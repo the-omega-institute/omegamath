@@ -723,8 +723,8 @@ private def inventory (lib strictDir : System.FilePath) (visible strict full wit
         pure (some path.toString)
       else pure none
       let directLift := OmegaChecks.InitBoundaries.EnvelopeCancellation.liftOperation? owner name == some name
-      let publicRingLift := owner == `Init.Grind.Ring.Envelope && directLift
-      let liftOperand ← if directLift then do
+      let publicRingLift := OmegaChecks.InitBoundaries.EnvelopeCancellation.hasPublicRingLift owner name
+      let liftOperand ← if directLift || publicRingLift then do
         let proof := ``OmegaChecks.InitBoundaries.RepresentativeQuotient.refuteEnvelopeCancellation
         if publicRingLift then
           OmegaChecks.InitBoundaries.RepresentativeQuotient.certifyPublicRingLift visible official witnesses info

@@ -130,7 +130,7 @@ EMBEDDING_CONGRUENCES = {ENVELOPE_INSTANCE.rsplit(".", 1)[0] + "." + name for na
 
 RING_ENVELOPE = "Init.Grind.Ring.Envelope"
 RING_PREFIX = "Lean.Grind.Ring.OfSemiring."
-PUBLIC_RING_LIFTS = {(RING_ENVELOPE, RING_PREFIX + op) for op in ("add", "sub", "mul", "neg")}
+PUBLIC_RING_LIFTS = {(RING_ENVELOPE, RING_PREFIX + op) for op in ("add", "sub", "mul", "neg", "npow", "nsmul", "zsmul")}
 RING_INSTANCE = RING_PREFIX + "ofSemiring"
 RING_INSTANCE_SITES = {RING_PREFIX + name for name in (
     "toQ_natCast", "toQ_pow", "instNoNatZeroDivisorsQOfAddRightCancel", "instIsCharPQOfAddRightCancel",

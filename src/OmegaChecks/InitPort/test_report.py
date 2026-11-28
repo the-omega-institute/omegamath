@@ -750,7 +750,7 @@ class CoverageTest(unittest.TestCase):
     def test_public_ring_lift_requires_refutation_of_the_exposed_primitive(self):
         owner = "Init.Grind.Ring.Envelope"
         proof = "OmegaChecks.InitBoundaries.RepresentativeQuotient.refuteEnvelopeCancellation"
-        for op in ("add", "sub", "mul", "neg"):
+        for op in ("add", "sub", "mul", "neg", "npow", "nsmul", "zsmul"):
             name = "Lean.Grind.Ring.OfSemiring." + op
             row = site(owner, name, kind="definition", pinnedLiftCoherenceRefuter=proof,
                        publicQuotientLift="Quot.lift", representativeRefuter=proof)
