@@ -22,3 +22,17 @@ end Omega.WellFoundedRelation
 namespace Omega.Nat
 export _root_.Nat (lt_wfRel strongRecOn)
 end Omega.Nat
+
+namespace Omega.Subrelation
+export _root_.Subrelation (accessible wf)
+end Omega.Subrelation
+namespace Omega.InvImage
+export _root_.InvImage (accAux accessible wf)
+end Omega.InvImage
+namespace Omega.Acc
+export _root_.Acc (transGen)
+end Omega.Acc
+
+namespace Omega.WellFounded
+export _root_.WellFounded (transGen)
+end Omega.WellFounded

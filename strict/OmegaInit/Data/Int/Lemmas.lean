@@ -480,3 +480,12 @@ port_proof Int.neg_inj
 port_proof Int.mul_left_comm
 
 port_proof Int.neg_mul_eq_mul_neg
+
+namespace Omega.Int
+private theorem negativeNatural {a b : Nat} :
+    Iff (Eq (ofNat a).neg (negSucc b)) (Eq a b.succ) :=
+  Iff.intro (fun h => ofNat_inj.mp ((Int.neg_neg (ofNat a)).symm.trans (congrArg Int.neg h)))
+    (fun h => congrArg (fun k => (ofNat k).neg) h)
+end Omega.Int
+
+port_proof Int.neg_ofNat_eq_negSucc_iff using Omega.Int.negativeNatural
