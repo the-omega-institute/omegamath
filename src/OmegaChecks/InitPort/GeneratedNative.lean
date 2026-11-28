@@ -512,9 +512,13 @@ private unsafe def install (source publicSource : Environment) (lib out : System
       let [before, after] := parts | throw <| IO.userError s!"missing runtime initializer {init}"
       IO.FS.writeFile file <| before ++ s!"extern lean_obj_res {upstreamInit}(uint8_t);\n" ++ decl ++
         s!"\nlean_obj_res upstream = {upstreamInit}(builtin);\nif (lean_io_result_is_error(upstream)) return upstream;\nlean_dec_ref(upstream);\n" ++ after
-    unless words.isEmpty do
-      IO.FS.withFile file .append fun h => do
-        for n in words do h.putStr (← OmegaChecks.InitPort.WordNative.wrapper source st.env n)
+    IO.FS.withFile file .append fun h => do
+      for n in words do h.putStr (← OmegaChecks.InitPort.WordNative.wrapper source st.env n)
+      -- The seed supplies the native signature and calls this external function from its initializer.
+      let width := `Omega.System.Platform.getNumBits
+      if owner == `OmegaInit.Prelude && oldNative.contains width then
+        if let some (.extern _ _ _ ⟨[.standard `all "omega_word_System_Platform_getNumBits"]⟩) := IR.findEnvDecl env width then
+          h.putStr (← OmegaChecks.InitPort.WordNative.wrapper source env width)
     let computable := NameSet.ofList <| part.constants.toList.filterMap fun ci =>
       if !ci.isUnsafe && !ci.isPartial && isNoncomputable env ci.name &&
           (IR.findEnvDecl st.env ci.name).isSome && (getSigCore? st.env impureSigExt ci.name).isSome then
