@@ -7,7 +7,7 @@ import all Init.Data.Nat.Lemmas
 namespace OmegaChecks.InitPort.Alternatives
 
 public theorem Nat.instLawfulBEq : type_of% @_root_.Nat.instLawfulBEq where
-  eq_of_beq := _root_.Nat.eq_of_beq_eq_true
+  eq_of_beq := fun {a b} h => @of_decide_eq_true (a = b) (instDecidableEqNat a b) h
   rfl := _root_.Nat.beq_refl _
 
 public theorem Nat.lt_sub_iff_add_lt' : type_of% @_root_.Nat.lt_sub_iff_add_lt' := by
