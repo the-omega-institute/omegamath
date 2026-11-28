@@ -357,10 +357,10 @@ public def conditionalConsequence? (owner name : Name) : Option (String × Name 
   if owner == `Init.Data.String.Lemmas.Pattern.Basic then
     if name == ``String.Slice.Pattern.Model.matchAt? then
       return ("∀ P : Prop, Decidable P", `OmegaChecks.InitInventory.StringPatterns.decidableOfForwardResult,
-        "The matcher returns some b at a iff IsLongestMatchAt pat a b (matchAt?_eq_some_iff)")
+        "The matcher returns some b at a iff IsLongestMatchAt pat a b (matchAt?_eq_some_iff). The compiled decision client erases the model proposition and needs opposite tags")
     if name == ``String.Slice.Pattern.Model.revMatchAt? then
       return ("∀ P : Prop, Decidable P", `OmegaChecks.InitInventory.StringPatterns.decidableOfBackwardResult,
-        "The matcher returns some a at b iff IsLongestRevMatchAt pat a b (revMatchAt?_eq_some_iff)")
+        "The matcher returns some a at b iff IsLongestRevMatchAt pat a b (revMatchAt?_eq_some_iff). The compiled decision client erases the model proposition and needs opposite tags")
     if name == ``String.Slice.Pattern.Model.matchAt?_cast || name == ``String.Slice.Pattern.Model.lt_of_matchAt?_eq_some then
       return ("∀ P : Prop, Decidable P", ``OmegaChecks.InitInventory.StringPatterns.decidableOfStrictForwardResult,
         "The matchAt? operand returns some b at a iff IsLongestMatchAt pat a b for every strict model")
@@ -370,7 +370,7 @@ public def conditionalConsequence? (owner name : Name) : Option (String × Name 
   if owner == `Init.Data.String.Lemmas.Pattern.Split.Basic && name == ``String.Slice.Pattern.Model.split then
     return ("OmegaChecks.InitInventory.StringPatterns.WeakExcludedMiddle",
       `OmegaChecks.InitInventory.StringPatterns.weakExcludedMiddleOfOfficialSplit,
-      "Pointwise agreement with Model.split (split_endPos, split_eq_of_isLongestMatchAt, split_eq_of_not_matchesAt)")
+      "Pointwise agreement with Model.split (split_endPos, split_eq_of_isLongestMatchAt, split_eq_of_not_matchesAt). On the one-character slice the accepting and rejecting strict models require two and one pieces respectively, with the model proposition erased")
   let (witness, behavior) ← match owner, name with
     | `Init.Data.Iterators.Consumers.Monadic.Collect, ``Std.IterM.toArray.go =>
       some (``OmegaChecks.InitBoundaries.Collector.limitedOmniscienceFromArrayAccumulator,
