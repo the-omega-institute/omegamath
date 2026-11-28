@@ -455,8 +455,12 @@ def main():
         if not args.modules:
             report(product, require_complete=args.require_complete)
             omegamath.build(product, product / "lib", args.j, product / "omegamath-audit.txt")
+        library = product / "lib"
+        lex_client = has_interfaces(product / "inventory.jsonl", {"Init.Data.List.Basic": {"List.lex"}}) and (
+            library / "OmegaInit/Data/List/Lex.olean").is_file()
+        if lex_client:
+            run("lean", HERE / "consumers/ListLexConsumer.lean", env={**os.environ, "LEAN_PATH": str(library)})
         if not args.isolated_only:
-            library = product / "lib"
             hosted = product / "hosted"
             make_view(library, hosted, foundation_files(library))
             link_other_roots(library, hosted)
@@ -475,8 +479,7 @@ def main():
             hosted_env = {**os.environ, "LEAN_PATH": str(hosted)}
             run("lean", "--stdin", text=True, input=probe, env=hosted_env)
             run("lean", HERE / "consumers/QuotientConsumer.lean", env=hosted_env)
-            if has_interfaces(product / "inventory.jsonl", {"Init.Data.List.Basic": {"List.lex"}}) and (
-                    hosted / "OmegaInit/Data/List/Lex.olean").is_file():
+            if lex_client:
                 run("lean", HERE / "consumers/ListLexConsumer.lean", env=hosted_env)
             if (hosted / "OmegaInit/Coe.olean").is_file():
                 run("lean", HERE / "consumers/CoercionConsumer.lean", env=hosted_env)

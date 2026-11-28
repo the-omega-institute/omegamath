@@ -58,7 +58,7 @@ def make_view(source, target, files, *, snapshot=False):
 def fingerprint(source, files):
     digest = hashlib.sha256(GENERATOR.read_bytes())
     digest.update((ROOT / "lean-toolchain").read_bytes())
-    for tool in ("InitPort/HostedProjection.lean", "InitPort/HostedBitwise.lean", "InitPort/HostedLexDefault.lean",
+    for tool in ("InitPort/HostedProjection.lean", "InitPort/HostedBitwise.lean", "InitCompiler/HostedLexDefault.lean",
                  "InitCompiler/CompilerMarkers.lean", "Interface.lean", "Interface/Equations.lean"):
         digest.update((GENERATOR.parents[1] / tool).read_bytes())
     for path in files:

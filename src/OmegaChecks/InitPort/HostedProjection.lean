@@ -2,7 +2,7 @@ import Lean
 import Lean.Replay
 import OmegaChecks.Interface
 import OmegaChecks.InitPort.HostedBitwise
-import OmegaChecks.InitPort.HostedLexDefault
+import OmegaChecks.InitCompiler.AutoParam
 
 /-! Share pinned physical roots with an ordinary Lean importer. -/
 
@@ -126,16 +126,21 @@ private def checkDigitComputation (source kernel : Environment) (moved : NameSet
   unless Kernel.isDefEqGuarded kernel {} inferred expected do
     throw <| IO.userError "hosted bitwise differs from the isolated digit computation"
 
+private def standaloneSyntax (env : Environment) (name : Name) : Bool :=
+  env.getModuleIdxFor? name == env.getModuleIdx? `OmegaInit.Tactics &&
+    (OmegaChecks.InitCompiler.AutoParam.helperPrefix.isPrefixOf name ||
+      OmegaChecks.InitCompiler.AutoParam.carrierName name ||
+      name == OmegaChecks.InitCompiler.AutoParam.tactic)
+
 private def hostedConstant (env : Environment) (moved : NameSet) (certificate : Expr)
     (ci : ConstantInfo) : IO ConstantInfo := do
   let changed := relocate moved ci
   if ci.name == `Omega.List.lex then
     let .defnInfo d := changed | throw <| IO.userError "expected a lex definition"
-    let type := d.type.replace fun e => do
-      guard (e.isAppOfArity `Omega.autoParam 2 && e.appArg!.isConstOf `Omega.List.lex._auto_1)
-      return mkApp2 (mkConst `autoParam e.getAppFn.constLevels!) e.appFn!.appArg!
-        (mkConst `OmegaChecks.InitPort.HostedLexDefault.tactic)
-    unless type != d.type do throw <| IO.userError "unexpected strict List.lex default"
+    let type := OmegaChecks.InitCompiler.AutoParam.annotateLex d.type
+    unless (type.find? fun e => e.isAppOfArity `autoParam 2 &&
+        e.appArg!.isConstOf OmegaChecks.InitCompiler.AutoParam.tactic).isSome do
+      throw <| IO.userError "unexpected strict List.lex default"
     return .defnInfo {d with type}
   unless moved.contains `Nat.xor do return changed
   if ci.name == `Omega.Nat.bitwise then
@@ -162,6 +167,9 @@ private def project (source output : System.FilePath) (env pinned : Environment)
   let idx := (env.getModuleIdx? owner).get!
   let mut shared : NameSet := {}
   for ci in strict[2]!.constants do
+    if standaloneSyntax env ci.name then
+      shared := shared.insert ci.name
+      continue
     unless owner.getRoot == `OmegaInit && physicalRoot ci.name && !moved.contains ci.name do continue
     if let some target := pinned.find? ci.name then
       unless sameImplementation ci target || sameEnumEliminator env pinned ci target do throw <| IO.userError s!"incompatible physical root {owner}/{ci.name}"
@@ -205,7 +213,7 @@ private def project (source output : System.FilePath) (env pinned : Environment)
       dataMeta.entries.filter (fun e => replaced.contains e.1 && !e.2.isEmpty)
     let imports := if shared.isEmpty && redirects.isEmpty then data.imports else data.imports.push {module := original}
     let imports := if lex then
-      imports.push {module := `OmegaChecks.InitPort.HostedLexDefault, isMeta := true}
+      imports.push {module := `OmegaChecks.InitCompiler.HostedLexDefault, isMeta := true}
     else imports
     let result := { data with
       constants
@@ -229,11 +237,11 @@ def write (source output : System.FilePath) (names : Array Name)
   searchPathRef.set (toolchain :: references)
   let original ← importModules imports {} (level := .private)
   let pinned ← if original.contains `List.lex then do
-    importModules (imports.push {module := `OmegaChecks.InitPort.HostedLexDefault, importAll := true})
+    importModules (imports.push {module := `OmegaChecks.InitCompiler.HostedLexDefault, importAll := true})
       {} (level := .private)
   else pure original
   if names.contains `OmegaInit.Data.List.Basic then
-    let mod := `OmegaChecks.InitPort.HostedLexDefault
+    let mod := `OmegaChecks.InitCompiler.HostedLexDefault
     let src ← findOLean mod
     let dst := modToFilePath output mod "olean"
     IO.FS.createDirAll dst.parent.get!
@@ -262,7 +270,7 @@ def write (source output : System.FilePath) (names : Array Name)
     if ci.isTheorem && operations.toArray.any (·.isPrefixOf n) then moved := moved.insert n
   let mut terms := {}
   for (n,ci) in env.constants.toList do
-    if moved.contains n || !pinned.contains n then
+    if !standaloneSyntax env n && (moved.contains n || !pinned.contains n) then
       let changed ← hostedConstant env moved certificate ci
       terms := terms.insert changed.name changed
   let checked ← pinned.toKernelEnv.replay terms

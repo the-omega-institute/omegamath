@@ -4,7 +4,7 @@ public import Init.Tactics
 
 /-! The hosted elaborator reads default tactics as values of its native syntax type. -/
 
-namespace OmegaChecks.InitPort.HostedLexDefault
+namespace OmegaChecks.InitCompiler.HostedLexDefault
 
 private def comparator (x : Bool := by exact fun a b => @Decidable.decide (_root_.Omega.LT.lt a b) _) :=
   x
@@ -12,4 +12,4 @@ private def comparator (x : Bool := by exact fun a b => @Decidable.decide (_root
 /-- The Boolean comparison uses the strict order and the decision procedure at the call site. -/
 public meta def tactic : Lean.Syntax := comparator._auto_1
 
-end OmegaChecks.InitPort.HostedLexDefault
+end OmegaChecks.InitCompiler.HostedLexDefault

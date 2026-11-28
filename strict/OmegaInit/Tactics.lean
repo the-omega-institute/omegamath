@@ -8,3 +8,7 @@ prelude
 public import OmegaInit.Prelude
 
 port_definition autoParam
+
+/- Omega.autoParam accepts Omega.Lean.Syntax. Lean recognizes the root autoParam and
+Lean.Syntax names when it runs an omitted binder's tactic. -/
+port_frontend_syntax

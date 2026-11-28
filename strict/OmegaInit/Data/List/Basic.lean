@@ -403,7 +403,3 @@ port_definition List.lex._auto_1
 port_definition List.lex
 port_structural_code List.lex on_arg 3
 port_proof List.cons_lex_cons by_reflexivity
-
-/- The isolated elaborator expects an explicit Boolean comparator for List.lex.
-The pinned tactic is preserved in List.lex._auto_1. Lean inserts tactics for its
-root autoParam constant, while the isolated signature uses Omega.autoParam. -/

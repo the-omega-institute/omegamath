@@ -3,6 +3,7 @@ import Lean.Compiler.LCNF.PhaseExt
 import Lean.Compiler.LCNF.PublicDeclsExt
 import Lean.Compiler.IR.CompilerM
 import OmegaChecks.InitCompiler.RootNames
+import OmegaChecks.InitCompiler.AutoParam
 import OmegaChecks.InitCompiler.StructuralEquations
 import OmegaChecks.InitCompiler.NaturalBootstrap
 import OmegaChecks.InitCompiler.Layout
@@ -29,6 +30,12 @@ builtin_initialize
   for (name, descr) in [(`coeNotation, coeNotation), (`coeFunNotation, coeFunNotation),
       (`coeSortNotation, coeSortNotation)] do
     addBuiltinLeadingParser `term (`OmegaChecks.InitCompiler ++ name) (coercionParser descr) 1000
+
+@[command_parser, builtin_command_parser] def frontendSyntax := leading_parser "port_frontend_syntax"
+
+@[builtin_command_elab frontendSyntax] def elabFrontendSyntax : CommandElab := fun _ => do
+  unless (← getMainModule) == `OmegaInit.Tactics do throwError "expected OmegaInit.Tactics"
+  liftCoreM <| withExporting AutoParam.install
 
 @[command_parser, builtin_command_parser] def physicalNaturals := leading_parser "port_kernel_naturals"
 @[builtin_command_elab physicalNaturals] def elabPhysicalNaturals : CommandElab := fun _ => installNaturalBootstrap
@@ -333,7 +340,11 @@ private def installRuntimeExtern (src : Environment) (name : Name) : CoreM Unit 
   liftCoreM <| withExporting do
     let value ← if stx[3].isNone then ofExcept (translateProofTerm src defn.value)
       else translateConstructiveBody src defn.value
-    let type ← ofExcept (translateProofTerm src defn.type)
+    let translated ← ofExcept (translateProofTerm src defn.type)
+    let type := if defn.name == `List.lex then AutoParam.annotateLex translated else translated
+    if defn.name == `List.lex then
+      unless type != translated && Kernel.isDefEqGuarded (← getEnv) {} translated type do
+        throwError "incorrect default comparison signature"
     let name := omegaName defn.name
     Lean.addDecl (.defnDecl {defn with name, type, value, all := defn.all.map omegaName}) (forceExpose := true)
     if isAuxRecursor src defn.name then modifyEnv (markAuxRecursor · name)
