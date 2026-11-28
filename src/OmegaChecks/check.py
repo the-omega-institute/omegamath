@@ -13,7 +13,7 @@ import tempfile
 import portable
 import scope as affected_scope
 from portable import BASIS, closure, root
-from strict_lake import BUILD, COMMON_SRC, lake_layout, strict_config
+from strict_lake import BUILD, COMMON_SRC, MATHLIB, MATHLIB_BUILD, MATHLIB_LAKE, lake_layout
 
 ROOT = Path(__file__).resolve().parents[2]
 LIB = ROOT / BUILD / "lib/lean"
@@ -22,7 +22,7 @@ SRC = ROOT / "src"
 
 STRICT = BASIS | {"OmegaMath"}
 TOPIC = "OmegaMath.Projective"
-AUDIT = ROOT / ".lake/build/bin/omegaAudit"
+AUDIT = portable.AUDIT
 # Resolved once: each `lake env` call re-reads the workspace configuration.
 ENV = {}
 FIB_ITERATOR = """Omega.Nat.rec (motive := fun _ => Omega.Bool → Omega.Nat)
@@ -35,7 +35,8 @@ def run(*args):
 
 
 def build(targets):
-    run("lake", "-f", strict_config(), "build", *("+" + target for target in targets))
+    lake, _ = lake_layout(True)
+    run(*lake, "build", *("+" + target for target in targets))
 
 
 @cache
@@ -62,9 +63,8 @@ def library_mathlib_only(graph, targets):
     candidates = library_backend_candidates(graph, closure(graph, targets))
     if not candidates:
         return {}
-    run("lake", "build", *("+" + name for name in terminal_modules(graph, candidates)))
-    official_path = portable.output("lake", "env", "printenv", "LEAN_PATH").strip()
-    return portable.backend_plan(official_path, candidates)["mathlibOnly"]
+    run(*MATHLIB_LAKE, "build", *("+" + name for name in terminal_modules(graph, candidates)))
+    return portable.backend_plan(audit_environment()["LEAN_PATH"], candidates, cwd=MATHLIB)["mathlibOnly"]
 
 
 def check_library(selected=()):
@@ -98,15 +98,16 @@ def check_library(selected=()):
         build(terminal_modules(graph, targets))
     roots = terminal_modules(graph, modules)
     if roots:
-        run("lake", "build", "omegaAudit")
+        run(*MATHLIB_LAKE, "build", "omegaAudit")
         subprocess.run([AUDIT, "--exact-roots", LIB, *roots, "--", *modules],
                        cwd=ROOT, env=audit_environment(), check=True)
 
 
-def lake_environment():
+def lake_environment(lake=None):
+    if lake is None:
+        lake, _ = lake_layout(True)
     script = "import json, os; print(json.dumps(dict(os.environ)))"
-    output = subprocess.run(["lake", "-f", strict_config(), "env", sys.executable, "-c", script], cwd=ROOT,
-                            stdout=subprocess.PIPE, text=True, check=True).stdout
+    output = portable.output(*lake, "env", sys.executable, "-c", script, env=portable.clean_environment())
     return json.loads(output)
 
 
@@ -114,11 +115,9 @@ def lean(*args, **options):
     return subprocess.run([ENV["LEAN"], *map(str, args)], cwd=ROOT, env=ENV, text=True, check=True, **options)
 
 
+@cache
 def audit_environment():
-    # The reference certificates are built by ordinary Lake. The audit explicitly
-    # sets a separate strict-only search path when it loads its inputs.
-    official = ROOT / ".lake/build/lib/lean"
-    return {**ENV, "LEAN_PATH": os.pathsep.join([str(official), ENV["LEAN_PATH"]])}
+    return lake_environment(MATHLIB_LAKE)
 
 
 def audit(name, modules, paths, error=None):
@@ -137,6 +136,7 @@ def audit(name, modules, paths, error=None):
 
 def check_audits():
     check_library()
+    run(*MATHLIB_LAKE, "build", "+OmegaChecks.Portable.Common")
     check_representation()
     build(["OmegaChecks.ModuleSurface"])
     with tempfile.TemporaryDirectory(prefix="omega-olean-") as tmp:
@@ -220,6 +220,31 @@ def check_consumer_exports():
             if (result.returncode != 0) != error or marker not in result.stdout + result.stderr:
                 raise RuntimeError(f"Expected {marker!r}: {result.stdout}{result.stderr}")
 
+        # Exercise the frozen host protocol using the same compiled local declarations.
+        certificate = tmp / "certificate.json"
+        inventory = tmp / "inventory.json"
+        environment = {**official, "OMEGA_FROZEN_INVENTORY": str(inventory),
+                       "OMEGA_FROZEN_CERTIFICATE": str(certificate)}
+        for side, env in [("strict", ENV), ("official", official)]:
+            base = tmp / side
+            source = base / (name + ".lean")
+            header = "module\nprelude\n" if side == "strict" else "module\n"
+            source.write_text(header + local)
+            subprocess.run([env["LEAN"], "-R", base, "-o", source.with_suffix(".olean"), source],
+                           cwd=ROOT, env=env, check=True)
+        for key, error in [("ns(ns(n0,1:A),4:item)", None),
+                           ("ns(ns(n0,1:A),7:missing)", "frozen declaration missing from compiled comparison")]:
+            inventory.write_text(json.dumps([{"moduleName": name, "paired": [key],
+                                              "officialOnly": [], "strictOnly": []}]))
+            result = subprocess.run([AUDIT, "--consumer", *paths, name], cwd=ROOT, env=environment,
+                                    text=True, capture_output=True)
+            if error is None:
+                if result.returncode or json.loads(certificate.read_bytes()) != []:
+                    raise RuntimeError(f"Expected a frozen comparison certificate: {result.stdout}{result.stderr}")
+                certificate.unlink()
+            elif not result.returncode or error not in result.stderr or certificate.exists():
+                raise RuntimeError(f"Expected {error!r}: {result.stdout}{result.stderr}")
+
 
 def check_representation():
     # Legacy importers load private .olean data. Cover ordinary elaboration in both file formats.
@@ -240,11 +265,12 @@ def check_representation():
     consumers.append(("import OmegaInit.Prelude\n"
                       "example (a : Omega.Nat) : Omega.Eq a.pred "
                       "(Omega.Nat.rec Omega.Nat.zero (fun n _ => n) a) := Omega.rfl\n", "Type mismatch"))
-    for lake in [["lake"], ["lake", "-f", strict_config()]]:
+    for lake in [["lake"], list(MATHLIB_LAKE), lake_layout(True)[0]]:
+        env = lake_environment(lake)
         for header in ["", "module\n"]:
             for consumer, error in consumers:
                 source = header + consumer
-                result = subprocess.run([*lake, "env", "lean", "--stdin"], cwd=ROOT,
+                result = subprocess.run([env["LEAN"], "--stdin"], cwd=ROOT, env=env,
                                         input=source, capture_output=True, text=True)
                 output = result.stdout + result.stderr
                 if error is None and result.returncode or error is not None and (
@@ -254,11 +280,11 @@ def check_representation():
 
 
 def check_fibonacci_reduction():
-    profiles = {"publication": (False, None), "common": (False, COMMON_SRC), "strict": (True, None)}
+    profiles = {"publication": ["lake"], "official": list(MATHLIB_LAKE),
+                "common": lake_layout(False, COMMON_SRC)[0], "strict": lake_layout(True)[0]}
     module = "OmegaMathlib.Data.Nat.Fib.Basic"
-    for mode, (strict, common_dir) in profiles.items():
-        lake, _ = lake_layout(strict, common_dir)
-        path = subprocess.check_output([*lake, "env", "printenv", "LEAN_PATH"], cwd=ROOT, text=True).strip()
+    for mode, lake in profiles.items():
+        env = lake_environment(lake)
         for header in ("", "module\n"):
             prefix = header + f"import {module}\n"
             named = "example : Omega.Eq (Omega.Nat.fib Omega.Nat.zero) Omega.Nat.zero := Omega.Nat.fib_zero\n"
@@ -266,9 +292,9 @@ def check_fibonacci_reduction():
             closed = [f"example : Omega.Eq (Omega.Nat.fib Omega.Nat.zero{'.succ' * n}) "
                       f"Omega.Nat.zero{'.succ' * value} := Omega.rfl\n" for n, value in [(0, 0), (5, 5)]]
             boolean = f"example (n : Omega.Nat) : Omega.Eq (Omega.Nat.fib n) ({FIB_ITERATOR}) := Omega.rfl\n"
-            for body, accepts in [(named, True), (boolean, False), *((s, mode == "publication") for s in closed)]:
+            for body, accepts in [(named, True), (boolean, False), *((s, mode in {"publication", "official"}) for s in closed)]:
                 proc = subprocess.run([ENV["LEAN"], "--stdin"], input=prefix + body, cwd=ROOT, text=True,
-                                      env={**os.environ, "LEAN_PATH": path}, capture_output=True)
+                                      env=env, capture_output=True)
                 if accepts != (proc.returncode == 0) or (not accepts and "type mismatch" not in proc.stdout.lower()):
                     raise RuntimeError(f"Unexpected Fibonacci reduction in {mode}:\n{prefix}{body}{proc.stdout}{proc.stderr}")
 
@@ -277,10 +303,11 @@ def check_module_surface():
     port = "OmegaMathlib.Logic.Function.Defs"
     prelude = "OmegaInit.Prelude"
     core = "OmegaInit.Core"
-    for lake in [["lake"], ["lake", "-f", strict_config()]]:
+    for lake in [["lake"], list(MATHLIB_LAKE), lake_layout(True)[0]]:
+        env = lake_environment(lake)
         header = "module\nprelude\nimport OmegaInit.Data.Nat.Basic\nopen Omega.Nat\n"
         for expression, visible in [("Omega.Nat.add_comm", True), ("add_comm", False)]:
-            result = subprocess.run([*lake, "env", "lean", "--stdin"], cwd=ROOT,
+            result = subprocess.run([env["LEAN"], "--stdin"], cwd=ROOT, env=env,
                                     input=header + f"#check {expression}\n", capture_output=True, text=True)
             if (result.returncode == 0) != visible or (not visible and "unknownIdentifier" not in result.stdout):
                 raise RuntimeError(f"Unexpected visibility of {expression}: {result.stdout}{result.stderr}")
@@ -475,8 +502,8 @@ def check_incremental():
     targets = terminal_modules(graph, modules)
     build(targets)
     artifacts = {name: LIB / (name.replace(".", "/") + ".olean") for name in modules}
-    manifest = json.loads((ROOT / "lake-manifest.json").read_text())
-    mathlib = ROOT / manifest["packagesDir"] / "mathlib/.lake/build/lib/lean"
+    manifest = json.loads((MATHLIB / "lake-manifest.json").read_text())
+    mathlib = MATHLIB / manifest["packagesDir"] / "mathlib/.lake/build/lib/lean"
     for name in modules:
         for dep in graph[name]:
             if root(dep) == "Mathlib":
@@ -528,17 +555,48 @@ def check_incremental():
 
 
 def check_ordinary_importer():
-    # A fresh ordinary importer must be able to apply project declarations to official types.
-    run("lake", "build", *("+" + name for name in sorted(affected_scope.IMPORTER_INPUTS)))
-    subprocess.run(["lake", "env", "lean", "--stdin"], cwd=ROOT, check=True, text=True, input="""
+    # A fresh product importer applies the project's declarations to Lean Init types.
+    subprocess.run(["lake", "build", *("+" + name for name in sorted(affected_scope.IMPORTER_INPUTS))],
+                   cwd=ROOT, env=portable.clean_environment(), check=True)
+    env = lake_environment(["lake"])
+    subprocess.run([env["LEAN"], "--stdin"], cwd=ROOT, env=env, check=True, text=True, input="""
 import OmegaMath
 import OmegaChecks.Portable.Common
-example : Nat.fib 0 = 0 := rfl
-example : Nat.fib 5 = 5 := rfl
-example (n : Nat) : Nat.fib (n + 2) = Nat.fib n + Nat.fib (n + 1) :=
+example : Omega.Nat.fib 0 = 0 := rfl
+example : Omega.Nat.fib 5 = 5 := rfl
+example (n : Nat) : Omega.Nat.fib (n + 2) = Omega.Nat.fib n + Omega.Nat.fib (n + 1) :=
   OmegaChecks.Portable.Common.fibonacciRecurrence n
 example {p q : Prop} (h : p ∧ q) : p := OmegaChecks.Portable.Common.projectLeft h
 """)
+
+
+def check_product_correspondence():
+    witness = ROOT / affected_scope.PRODUCT_WITNESS
+    environment = lake_environment(["lake"])
+    lean = environment["LEAN"]
+    imports = portable.parse_import_graph(lean, {"ProductCorrespondence": witness},
+                                          cwd=ROOT)["ProductCorrespondence"]
+    product = sorted(name for name in imports if root(name) in STRICT)
+    reference = sorted(name for name in imports if root(name) == "Mathlib")
+    unknown = imports - set(product) - set(reference) - {"Init", "Lean"}
+    if unknown or not product or not reference:
+        raise RuntimeError(f"unexpected product correspondence imports: {sorted(imports)}")
+    clean = portable.clean_environment()
+    subprocess.run(["lake", "build", *("+" + name for name in product)], cwd=ROOT, env=clean, check=True)
+    subprocess.run([*MATHLIB_LAKE, "build", *(f"@mathlib/+{name}:olean" for name in reference)],
+                   cwd=ROOT, env=clean, check=True)
+    runtime = Path(portable.output(lean, "--print-libdir", env=clean).strip()).resolve()
+    product_lib = (ROOT / ".lake/build/lib/lean").resolve()
+    product_path = [Path(path).resolve() for path in environment["LEAN_PATH"].split(os.pathsep)]
+    reference_path = [Path(path).resolve() for path in audit_environment()["LEAN_PATH"].split(os.pathsep)]
+    packages = portable.reference_packages()
+    if set(product_path) != {product_lib, runtime} or set(reference_path) != {
+            (MATHLIB_BUILD / "lib/lean").resolve(), runtime, *packages}:
+        raise RuntimeError(f"unexpected product or reference Lean paths: {product_path}, {reference_path}")
+    search_path = [product_lib, *(path for path in reference_path if path in packages), runtime]
+    subprocess.run([lean, "-j1", witness], cwd=ROOT, check=True,
+                   env={**clean, "LEAN_PATH": os.pathsep.join(map(str, search_path))})
+    print(f"Product mathematical correspondence verified: {witness.relative_to(ROOT)}", flush=True)
 
 
 def check_generated_init():
@@ -590,18 +648,20 @@ example {α : Type} (a : α) :
 
 
 def full_check(incremental=False):
-    manifest = ROOT / "lake-manifest.json"
-    initial = manifest.read_bytes()
+    manifests = {directory / "lake-manifest.json" for directory in (ROOT, MATHLIB)}
+    initial = {path: path.read_bytes() for path in manifests}
     check_ordinary_importer()
+    check_product_correspondence()
     check_audits()
     check_generated_init()
     run(sys.executable, "-B", SRC / "OmegaChecks/portable.py", "--backend", "both")
     check_fibonacci_reduction()
     if incremental:
         check_incremental()
-    if manifest.read_bytes() != initial:
-        raise RuntimeError("Lake manifest changed")
-    print("manifest SHA-256:", hashlib.sha256(initial).hexdigest())
+    for path, contents in sorted(initial.items()):
+        if path.read_bytes() != contents:
+            raise RuntimeError(f"Lake manifest changed: {path}")
+        print(f"{path.relative_to(ROOT)} SHA-256: {hashlib.sha256(contents).hexdigest()}")
 
 
 def scoped_check(scope):
@@ -619,6 +679,8 @@ def scoped_check(scope):
         check_library(scope["library"])
     if affected_scope.importer_affected(scope):
         check_ordinary_importer()
+    if scope["basis"] or scope.get("product"):
+        check_product_correspondence()
     if affected_scope.report_file(scope):
         portable.check(scope["consumers"], "both", basis_roots=scope["basis"], common_roots=scope["common"])
     if affected_scope.FIBONACCI in scope["basis"]:

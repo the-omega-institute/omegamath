@@ -2,7 +2,8 @@
 from collections import defaultdict
 from pathlib import Path
 
-from portable import BASIS, CERTIFICATE, ROOT, closure, consumers, import_graph, root
+from portable import (BASIS, CERTIFICATE, PRODUCT_FOUNDATION_SOURCES, ROOT, closure, consumers,
+                      import_graph, root, source_graph)
 
 
 LIBRARIES = BASIS | {"OmegaMath"}
@@ -11,17 +12,22 @@ AUDIT = "OmegaChecks.Audit"
 CHECK_INPUTS = {AUDIT, CERTIFICATE, "OmegaChecks.Portable.Exports", "OmegaChecks.Portable.ArtifactHashes",
                 "OmegaBuild.Commands", "OmegaBuild.Plan"}
 SHARED = {"lean-toolchain", "lakefile.toml", "lake-manifest.json",
+          "checks/mathlib/lakefile.toml", "checks/mathlib/lake-manifest.json",
           "src/OmegaChecks/check.py", "src/OmegaChecks/audit_cache.py", "src/OmegaChecks/portable.py",
           "src/OmegaChecks/scope.py", "src/OmegaChecks/strict_lake.py"}
 FIBONACCI = "OmegaMathlib.Data.Nat.Fib.Basic"
 IMPORTER_INPUTS = {"OmegaMath", "OmegaChecks.Portable.Common"}
 REQUIRED_MODULES = CHECK_INPUTS | IMPORTER_INPUTS | {FIBONACCI}
 REPORT_DIR = ".lake/build/omega-checks/"
+PRODUCT_WITNESS = "checks/mathlib/ProductCorrespondence.lean"
 
 
 def module_path(path):
     if not path.endswith(".lean"):
         return None
+    if path.startswith("checks/mathlib/src/"):
+        name = path.removeprefix("checks/mathlib/src/").removesuffix(".lean").replace("/", ".")
+        return name if root(name) == "OmegaMathlib" else None
     if path.startswith(("src/", "strict/")):
         directory, _, relative = path.partition("/")
         name = relative.removesuffix(".lean").replace("/", ".")
@@ -30,11 +36,11 @@ def module_path(path):
     return None
 
 
-def plan(graph, official_basis, changed, missing, shared):
+def plan(graph, official_basis, changed, missing, shared, *, product_basis=None):
     # Both sides can import a changed module, including a deleted target that
     # is still named by an import in the candidate.
     reverse = defaultdict(set)
-    for imports in (graph, official_basis):
+    for imports in (graph, official_basis, product_basis or {}):
         for name, deps in imports.items():
             for dep in deps:
                 reverse[dep].add(name)
@@ -69,14 +75,19 @@ def discover(changed_file):
     changed = {path: name for path in paths if (name := module_path(path))}
     shared = (paths & SHARED) | {path for path in paths if path == "src/OmegaChecks/InitCompiler.lean"
                                 or path.startswith(("src/OmegaChecks/InitCompiler/", "src/OmegaChecks/InitPort/"))}
-    if not (changed or shared):
+    product = PRODUCT_WITNESS in paths
+    if not (changed or shared or product):
         return plan({}, {}, set(), set(), [])
     _, graph = import_graph("lean")
     _, official_basis = import_graph("lean", official_basis=True)
+    _, product_basis = source_graph("lean", PRODUCT_FOUNDATION_SOURCES)
     missing = {name for path, name in changed.items() if not (ROOT / path).is_file()}
     if missing:
         print(f"Removed Omega scope inputs: {' '.join(sorted(missing))}", flush=True)
-    return plan(graph, official_basis, set(changed.values()), missing, shared)
+    result = plan(graph, official_basis, set(changed.values()), missing, shared, product_basis=product_basis)
+    if product:
+        result["product"] = True
+    return result
 
 
 def importer_affected(scope):
@@ -87,6 +98,8 @@ def cache_targets(scope):
     targets = set(scope["library"] + scope["basis"] + scope["consumers"] + scope["common"])
     if importer_affected(scope):
         targets.update(IMPORTER_INPUTS)
+    if scope.get("product"):
+        targets.add("OmegaMathlib")
     if targets:
         targets.update({AUDIT, CERTIFICATE})
     return sorted(targets)

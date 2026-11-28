@@ -10,6 +10,10 @@ import shutil
 import subprocess
 import tempfile
 
+from check import audit_environment
+from portable import AUDIT
+from strict_lake import MATHLIB_LAKE
+
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 DEFAULT_SEED = ROOT / ".lake/build/omega-strict/lib/lean"
@@ -69,12 +73,13 @@ def generate(stage, product, seed, roots, excluded):
     inventory = product / "inventory.jsonl"
     omissions = dict.fromkeys(excluded, "explicit exclusion")
     selection = product / "interface-rejections.jsonl"
-    run("lake", "build", "omegaAudit", "+OmegaChecks.Interface.Equations", "+OmegaChecks.InitCompiler.Proofs")
+    run(*MATHLIB_LAKE, "build", "omegaAudit", "+OmegaChecks.Interface.Equations", "+OmegaChecks.InitCompiler.Proofs")
+    env = audit_environment()
     with selection.open("w") as rejected:
         while True:
             exclusions = stage / "exclusions.json"
             exclusions.write_text(json.dumps(sorted(omissions.items())))
-            run("lake", "env", "lean", "--run", HERE / "Kernel.lean", seed, transfer, inventory, exclusions, *roots)
+            run(env["LEAN"], "--run", HERE / "Kernel.lean", seed, transfer, inventory, exclusions, *roots, env=env)
             run("lean", "--run", HERE / "Modules.lean", transfer, seed, artifact, *roots)
             graph = dict(json.loads((product / "modules.json").read_text()))
             try:
@@ -83,7 +88,7 @@ def generate(stage, product, seed, roots, excluded):
                 new = cyclic_declarations(stage / "candidate-edges.jsonl")
             else:
                 results = stage / "selection.jsonl"
-                run("lake", "env", "lean", "--run", HERE / "Select.lean", artifact, seed, transfer, results, *graph)
+                run(env["LEAN"], "--run", HERE / "Select.lean", artifact, seed, transfer, results, *graph, env=env)
                 with results.open() as stream:
                     new = dict(map(json.loads, stream))
                 if not new:
@@ -95,14 +100,13 @@ def generate(stage, product, seed, roots, excluded):
                     print(json.dumps([name, why]), file=rejected)
             omissions.update(new)
             rejected.flush()
-    run("lake", "env", "lean", "--run", HERE / "DuplicateSites.lean", product)
+    run(env["LEAN"], "--run", HERE / "DuplicateSites.lean", product, env=env)
     graph = dict(json.loads((product / "modules.json").read_text()))
     closure = list(TopologicalSorter(graph).static_order())
     run("lean", "--run", HERE / "ExportAxioms.lean", artifact, *graph)
     with (product / "audit.txt").open("w") as log:
-        audit = ROOT / ".lake/build/bin/omegaAudit"
-        checked = subprocess.run(["lake", "env", audit, "--exact-roots", artifact, *graph, "--", *closure],
-                                 cwd=ROOT, stdout=log, stderr=subprocess.STDOUT, check=False)
+        checked = subprocess.run([AUDIT, "--exact-roots", artifact, *graph, "--", *closure],
+                                 cwd=ROOT, env=env, stdout=log, stderr=subprocess.STDOUT, check=False)
     print((product / "audit.txt").read_text(), end="", flush=True)
     checked.check_returncode()
     with inventory.open() as stream:

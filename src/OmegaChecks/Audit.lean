@@ -42,9 +42,13 @@ private def checkUpstreamNames (strict publicStrict : Environment) : IO Unit := 
     discard <| OmegaChecks.ModuleSurface.check publicStrict
     return
   let targets := (owners.filter (·.getRoot == `Mathlib)).map fun name => s!"@mathlib/+{name}:olean"
-  let proc ← IO.Process.spawn { cmd := "lake", args := #["build", "+OmegaChecks.Interface.Equations"] ++ targets }
+  let build ← OmegaChecks.ModuleSurface.referenceLake (#["build", "+OmegaChecks.Interface.Equations"] ++ targets)
+  let proc ← IO.Process.spawn build
   unless (← proc.wait) == 0 do throw <| IO.userError s!"failed to build upstream interfaces {owners}"
-  initSearchPath sysroot [lib]
+  let reference ← IO.Process.output (← OmegaChecks.ModuleSurface.referenceLake #["env", "printenv", "LEAN_PATH"])
+  unless reference.exitCode == 0 do
+    throw <| IO.userError s!"failed to locate upstream artifacts: {reference.stderr}"
+  searchPathRef.set (lib :: System.SearchPath.parse reference.stdout.trimAscii.toString)
   owners := owners.push `OmegaChecks.Interface.Equations
   let reference ← importModules (owners.map fun moduleName => {module := moduleName}) {}
   for owner in reference.allImportedModuleNames do
@@ -155,7 +159,8 @@ private def reportOfficialAxioms (strict official : Environment) (modules : Arra
 
 private def testLibrary (selected : List String) : IO Unit := do
   let args := #["-B", "src/OmegaChecks/check.py", "--library"] ++ selected.toArray
-  let proc ← IO.Process.spawn { cmd := "python3", args }
+  let cwd ← OmegaChecks.ModuleSurface.checkoutRoot
+  let proc ← IO.Process.spawn { cmd := "python3", args, cwd := some cwd }
   unless (← proc.wait) == 0 do throw <| IO.userError "Omega library test failed"
 
 def main (args : List String) : IO Unit := do

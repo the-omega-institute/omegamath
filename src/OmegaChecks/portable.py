@@ -10,14 +10,15 @@ from pathlib import Path
 import shutil
 import subprocess
 import tempfile
-from strict_lake import BUILD, COMMON_SRC, ROOT, lake_layout, strict_config
+from strict_lake import COMMON_SRC, MATHLIB, MATHLIB_BUILD, MATHLIB_LAKE, ROOT, lake_layout
 
 
 SRC = ROOT / "src"
-AUDIT = ROOT / ".lake/build/bin/omegaAudit"
+AUDIT = MATHLIB_BUILD / "bin/omegaAudit"
 BASIS = {"OmegaInit", "OmegaMathlib"}
 FOUNDATION_SOURCES = ("src/OmegaInit.lean", "src/OmegaInit/*.lean",
-                      "src/OmegaMathlib.lean", "src/OmegaMathlib/*.lean")
+                      "checks/mathlib/src/OmegaMathlib.lean", "checks/mathlib/src/OmegaMathlib/*.lean")
+PRODUCT_FOUNDATION_SOURCES = ("src/OmegaMathlib.lean", "src/OmegaMathlib/*.lean")
 STRICT_SOURCES = ("strict/OmegaInit.lean", "strict/OmegaInit/*.lean",
                   "strict/OmegaMathlib.lean", "strict/OmegaMathlib/*.lean")
 LIBRARY_SOURCES = ("src/OmegaMath.lean", "src/OmegaMath/*.lean", "src/OmegaChecks.lean",
@@ -37,11 +38,15 @@ def import_graph(lean, *, official_basis=False, strict_only=False):
     pathspecs = FOUNDATION_SOURCES if official_basis else STRICT_SOURCES
     if not (official_basis or strict_only):
         pathspecs += LIBRARY_SOURCES
+    return source_graph(lean, pathspecs)
+
+
+def source_graph(lean, pathspecs):
     files = output("git", "ls-files", "-co", "--exclude-standard", "-z", "--", *pathspecs).split("\0")
     sources = {}
     for file in files:
         if file and (ROOT / file).is_file():
-            path = file.partition("/")[2]
+            path = (file.removeprefix("checks/mathlib/")).partition("/")[2]
             name = path.removesuffix(".lean").replace("/", ".")
             sources[name] = ROOT / file
     return sources, parse_import_graph(lean, sources, cwd=ROOT)
@@ -95,10 +100,12 @@ def backend_plan(official_path, names, environment=None, *, prepared=False, lake
         raw = output("lean", "--stdin", "--run", "OmegaBackendPlan.lean", official_path, *names,
                      input="import OmegaBuild.Plan\n", cwd=cwd, env=env)
     else:
-        target = "omegaBackendPlan" if cwd == ROOT else "@omegamath/omegaBackendPlan"
+        local = cwd in {ROOT, MATHLIB}
+        target = "omegaBackendPlan" if local else "@omegamath/omegaBackendPlan"
         command = ["lake"] if lake is None else lake
         subprocess.run([*command, "build", target], cwd=cwd, env=environment, check=True)
-        raw = output(ROOT / ".lake/build/bin/omegaBackendPlan", official_path, *names, cwd=cwd, env=environment)
+        build = MATHLIB_BUILD if cwd == MATHLIB else ROOT / ".lake/build"
+        raw = output(build / "bin/omegaBackendPlan", official_path, *names, cwd=cwd, env=environment)
     plan = json.loads(raw)
     for name, chain in plan["mathlibOnly"].items():
         if name not in names or not chain or chain[0] != name:
@@ -164,15 +171,15 @@ def regenerate_facades():
     basis = sorted(name for name in graph if root(name) in BASIS)
     if not BASIS.issubset(basis):
         raise RuntimeError("strict foundation roots are missing")
-    subprocess.run(["lake", "-f", strict_config(), "build", *("+" + name for name in basis)],
-                   cwd=ROOT, check=True)
-    generated, _ = derived_facades(lean, ROOT / BUILD / "lib/lean", basis,
-                                output("lake", "env", "printenv", "LEAN_PATH").strip())
+    lake, strict = lake_layout(True)
+    subprocess.run([*lake, "build", *("+" + name for name in basis)], cwd=ROOT, check=True)
+    generated, _ = derived_facades(lean, strict, basis,
+                                   output(*MATHLIB_LAKE, "env", "printenv", "LEAN_PATH").strip())
     changed = []
     with tempfile.TemporaryDirectory(dir=ROOT / ".lake") as temporary:
         for name, content in generated.items():
             relative = sources[name].relative_to(ROOT / "strict")
-            target = SRC / relative
+            target = (SRC if root(name) == "OmegaInit" else MATHLIB / "src") / relative
             if target.resolve() != target:
                 raise ValueError(f"refusing to write a facade through a symlink: {target}")
             if target.exists() and target.read_bytes() == content:
@@ -334,6 +341,12 @@ def write_official_report(path, plan, modules):
     atomic_json(path, data)
 
 
+def reference_packages():
+    manifest = json.loads((MATHLIB / "lake-manifest.json").read_text())
+    return {(MATHLIB / manifest["packagesDir"] / package["name"] / ".lake/build/lib/lean").resolve()
+            for package in manifest["packages"]}
+
+
 def check(only, backend="mathlib", destination=None, *, basis_roots=None, common_roots=()):
     lean = output("lake", "env", "printenv", "LEAN").strip()
     scoped = basis_roots is not None
@@ -348,8 +361,7 @@ def check(only, backend="mathlib", destination=None, *, basis_roots=None, common
         raise RuntimeError("no downstream consumers selected")
     print(f"Portable consumer targets ({len(selected)}): {' '.join(selected)}", flush=True)
     all_basis = {name for name in graph if root(name) in BASIS}
-    facades = {str(path.relative_to(SRC).with_suffix("")).replace(os.sep, "."): path
-               for prefix in BASIS for path in (*SRC.glob(prefix + ".lean"), *(SRC / prefix).rglob("*.lean"))}
+    facades, _ = import_graph(lean, official_basis=True)
     if all_basis != set(facades):
         raise RuntimeError(f"standard and strict module trees differ: {sorted(all_basis ^ set(facades))}")
     roots = [*selected, *basis_roots] if scoped else selected if only else [*selected, *all_basis]
@@ -375,15 +387,14 @@ def check(only, backend="mathlib", destination=None, *, basis_roots=None, common
         tracked.update(sources[name] for name in closure(graph, ["OmegaChecks.InitCompiler"]))
     tracked.update(official_sources.values())
     tracked.update(ROOT / file for file in ("lakefile.toml", "lake-manifest.json", "lean-toolchain"))
+    tracked.update(MATHLIB / file for file in ("lakefile.toml", "lake-manifest.json"))
     tracked.update([Path(__file__), SRC / "OmegaChecks/strict_lake.py", SRC / "OmegaChecks/Portable/ArtifactHashes.lean"])
     if backend != "mathlib":
         tracked.update((SRC / "OmegaBuild/Commands.lean", SRC / "OmegaBuild/Plan.lean"))
     if backend == "both":
         tracked.add(SRC / "OmegaChecks/Portable/Exports.lean")
     source_hashes = {path: source_fingerprint(path) for path in tracked}
-    manifest = json.loads((ROOT / "lake-manifest.json").read_text())
-    packages = {(ROOT / manifest["packagesDir"] / p["name"] / ".lake/build/lib/lean").resolve()
-                for p in manifest["packages"]}
+    packages = reference_packages()
     environment = clean_environment()
     if destination:
         destination = Path(destination).absolute()
@@ -393,7 +404,7 @@ def check(only, backend="mathlib", destination=None, *, basis_roots=None, common
         official_path = backend_artifacts(False, official_sources, official, packages, lean, environment)
         skipped = {}
         if backend != "mathlib":
-            plan = backend_plan(official_path, list(compiled), environment)
+            plan = backend_plan(official_path, list(compiled), environment, cwd=MATHLIB)
             skipped = plan["mathlibOnly"]
             strict_sources = {n: path for n, path in strict_sources.items() if n not in skipped}
             downstream = [n for n in downstream if n not in skipped]
@@ -409,7 +420,7 @@ def check(only, backend="mathlib", destination=None, *, basis_roots=None, common
             for name, expected in normal.items():
                 if facades[name].read_bytes() != expected:
                     raise RuntimeError(f"{facades[name]} does not re-export the compiled strict interface")
-                path = COMMON_SRC / facades[name].relative_to(SRC)
+                path = COMMON_SRC.joinpath(*name.split(".")).with_suffix(".lean")
                 path.parent.mkdir(parents=True, exist_ok=True)
                 if not path.exists() or path.read_bytes() != common[name]:
                     with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as f:
@@ -422,7 +433,7 @@ def check(only, backend="mathlib", destination=None, *, basis_roots=None, common
             common_path = backend_artifacts(False, common_sources, Path(temp) / "common", packages,
                                             lean, environment, COMMON_SRC)
         if backend == "both":
-            subprocess.run(["lake", "build", "omegaAudit"], cwd=ROOT, env=environment, check=True)
+            subprocess.run([*MATHLIB_LAKE, "build", "omegaAudit"], cwd=ROOT, env=environment, check=True)
         if common_modules:
             compare_consumers(strict_path, common_path, common_downstream, common_basis, environment)
             print(f"Common computational interface checked: {len(common_basis)} basis modules, "

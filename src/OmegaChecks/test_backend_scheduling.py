@@ -14,7 +14,8 @@ import strict_lake
 
 class StrictSchedulingTests(unittest.TestCase):
     def test_default_library_and_explicit_facets_keep_eligible_siblings(self):
-        config = Path("/omega-strict.toml")
+        config = strict_lake.strict_config()
+        reference_name = tomllib.loads((strict_lake.MATHLIB / "lakefile.toml").read_text())["name"]
         package = "omegamath"
         roots = ["+OmegaMath", f"@{package}/+OmegaMath.Marked:olean", "src/OmegaMath/Nested.lean:olean"]
         graph = {
@@ -30,6 +31,7 @@ class StrictSchedulingTests(unittest.TestCase):
                 "declarations": []}
         for args in (roots, []):
             with self.subTest(args=args), patch.object(strict_lake, "strict_config", return_value=config), \
+                 patch("check.audit_environment", return_value={"LEAN_PATH": "/official"}), \
                  patch.object(subprocess, "check_output") as output, patch.object(subprocess, "run") as run, \
                  patch.object(subprocess, "call", return_value=0) as build:
                 def respond(command, **kwargs):
@@ -41,12 +43,9 @@ class StrictSchedulingTests(unittest.TestCase):
                         return json.dumps({"imports": [{"errors": [], "result": {
                             "imports": [{"module": dep} for dep in graph[name]]
                         }} for name in sorted(graph)]})
-                    if command[-1] == "LEAN_PATH":
-                        self.assertEqual(command, ("lake", "env", "printenv", "LEAN_PATH"))
-                        return "/official\n"
                     if command[-1].endswith(":modules"):
                         return json.dumps([name for name in graph if name.startswith("OmegaMath")])
-                    self.assertEqual(command[0], portable.ROOT / ".lake/build/bin/omegaBackendPlan")
+                    self.assertEqual(command[0], strict_lake.MATHLIB_BUILD / "bin/omegaBackendPlan")
                     self.assertEqual(set(command[2:]), set(graph) - {"OmegaBuild.Commands", "OmegaMath.Portable"})
                     return json.dumps(plan)
 
@@ -58,8 +57,12 @@ class StrictSchedulingTests(unittest.TestCase):
                         else:
                             source = portable.ROOT / command[-1].removesuffix(":lean")
                         return subprocess.CompletedProcess(command, 0, stdout=str(source) + "\n")
-                    if command[:3] == ["lake", "--no-build", "build"]:
-                        self.assertEqual(command[3:], roots[1:])
+                    prefix = [*strict_lake.MATHLIB_LAKE, "--no-build", "build"]
+                    if command[:len(prefix)] == prefix:
+                        self.assertEqual(command[len(prefix):], [
+                            f"@{reference_name}/+OmegaMath.Marked:olean",
+                            str(portable.ROOT / roots[2]),
+                        ])
                         return subprocess.CompletedProcess(command, 3, stdout="", stderr="")
                     return subprocess.CompletedProcess(command, 0)
 
@@ -67,9 +70,9 @@ class StrictSchedulingTests(unittest.TestCase):
                 run.side_effect = execute
                 with patch.object(Path, "is_file", return_value=True):
                     self.assertEqual(strict_lake.strict_build(args), 0)
-                build.assert_called_once_with(["lake", "-f", config, "build", "+OmegaMath.Portable"],
+                build.assert_called_once_with([*strict_lake.MATHLIB_LAKE, "-f", config, "build", "+OmegaMath.Portable"],
                                               cwd=portable.ROOT)
-                self.assertIn(call(("lake", "build", "+OmegaMath"), cwd=portable.ROOT, text=True, check=True),
+                self.assertIn(call((*strict_lake.MATHLIB_LAKE, "build", "+OmegaMath"), cwd=portable.ROOT, text=True, check=True),
                               run.call_args_list)
 
 
@@ -168,10 +171,13 @@ class ArtifactStagingTests(unittest.TestCase):
 
 class FoundationLayoutTests(unittest.TestCase):
     def test_strict_and_common_disable_official_release_archives(self):
-        official = tomllib.loads((strict_lake.ROOT / "lakefile.toml").read_text())
+        root = strict_lake.ROOT
+        official = tomllib.loads((strict_lake.MATHLIB / "lakefile.toml").read_text())
         project = Path(self.enterContext(tempfile.TemporaryDirectory()))
-        source = (strict_lake.ROOT / "lakefile.toml").read_text()
-        (project / "lakefile.toml").write_text(source)
+        for file in ("lakefile.toml", "checks/mathlib/lakefile.toml"):
+            target = project / file
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes((root / file).read_bytes())
         with patch.object(strict_lake, "ROOT", project):
             for source_dir, build_dir, label in [
                 ("strict", strict_lake.BUILD, "strict"),
@@ -181,10 +187,10 @@ class FoundationLayoutTests(unittest.TestCase):
                     config = strict_lake.foundation_config(source_dir, build_dir, label)
                     overlay = tomllib.loads(config.read_text())
                     self.assertFalse(overlay["preferReleaseBuild"])
-                    self.assertEqual(overlay["buildDir"], build_dir)
+                    self.assertEqual(overlay["buildDir"], str(project / build_dir))
                     self.assertEqual(overlay["require"], official["require"])
                     basis = {lib["name"]: lib for lib in overlay["lean_lib"] if lib["name"] in portable.BASIS}
-                    self.assertTrue(all(lib["srcDir"] == source_dir for lib in basis.values()))
+                    self.assertTrue(all(lib["srcDir"] == str(project / source_dir) for lib in basis.values()))
                     self.assertEqual(basis["OmegaInit"].get("plugins"),
                                      ["OmegaChecks.InitCompiler:shared"] if label == "strict" else None)
 

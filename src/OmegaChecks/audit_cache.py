@@ -11,6 +11,7 @@ import tempfile
 SCHEMA = "omega-audit-result-v1"
 ROOT = Path(__file__).resolve().parents[2]
 RULES = ("lean-toolchain", "lakefile.toml", "lake-manifest.json",
+         "checks/mathlib/lakefile.toml", "checks/mathlib/lake-manifest.json",
          "src/OmegaChecks/check.py", "src/OmegaChecks/scope.py",
          "src/OmegaChecks/strict_lake.py", "src/OmegaChecks/portable.py", "src/OmegaChecks/audit_cache.py")
 KINDS = {"strict-kernel", "common-interface", "official-interface"}
