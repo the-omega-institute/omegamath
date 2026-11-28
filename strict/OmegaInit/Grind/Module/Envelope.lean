@@ -87,9 +87,26 @@ Its converse linearLiftFromPropext constructs precisely the restricted coherence
 /- instNoNatZeroDivisorsQOfAddRightCancel fixes the whole ofNatModule instance in the quotient
 class index. Nat realizes its additive cancellation and scalar hypotheses in the zero-axiom kernel.
 The canonical module then requires cancellation at the representative (1,0). -/
-/- The lifts nsmul, zsmul, add, sub and neg require related pairs to have equal
-classes. Their equations and the IntModule and ordered instances depend on
-those lifts. Q.exact and toQ_inj remain open under the zero-axiom requirement. -/
+/- Open declarations in Lean.Grind.IntModule.OfNatModule.
+
+The pinned implementations of add, sub, neg, nsmul and zsmul use quotient
+lifts. At the natural-number module, their coherence proofs identify the
+classes of (1, 1) and (0, 0). The exported upstream environment hides all five
+bodies and their unfolding equations. The representative-model refutation
+therefore applies to that choice of lift. Realizing the original operations
+with their specified computations remains open.
+
+The public statements of add_assoc, add_comm, add_zero and sub_eq_add_neg
+use these operations on arbitrary quotient elements. The statements of
+one_zsmul, zero_zsmul and zsmul_natCast_eq_nsmul use the scalar actions on
+arbitrary quotient elements. Each statement still needs its original operands.
+
+Q.exact asks for a witness of the representative relation from equality of
+quotient points. With additive right cancellation, toQ_inj asks for equality
+of the original elements from equality of their images. A decision procedure
+for the row of the relation at an embedded element suffices for that element
+by OmegaChecks.InitBoundaries.ModuleEnvelopeExact.injectiveAt. The universal
+statements have no such decision premise. -/
 public theorem mk_le_mk [LE α] [IsPreorder α] [OrderedAdd α] {a₁ a₂ b₁ b₂ : α} :
     Iff (LE.le (Add.add a₁ b₂) (Add.add a₂ b₁)) (LE.le (Add.add a₁ b₂) (Add.add a₂ b₁)) :=
   Iff.refl _
