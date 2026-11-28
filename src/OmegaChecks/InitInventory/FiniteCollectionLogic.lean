@@ -249,17 +249,17 @@ private theorem appendOne (l : List α) (x : α) : (l.concat x).length = l.lengt
 private def push (xs : Vector α n) (x : α) : Vector α (n+1) :=
   ⟨xs.toArray.push x, (appendOne xs.toArray.toList x).trans (congrArg Nat.succ xs.size_toArray)⟩
 /-- The size proof in the official push operation is irrelevant to definitional equality. -/
-def DecideSucc : Type 1 := ∀ {α : Type} {n : Nat} (P : Vector α (n+1) → Prop),
+def DecideSucc : Type (u+1) := ∀ {α : Type u} {n : Nat} (P : Vector α (n+1) → Prop),
   [Decidable (∀ (x : α) (xs : Vector α n), ¬ P (push xs x))] → Decidable (∃ xs, P xs)
-example : (type_of% (@Vector.instDecidableExistsVectorSucc.{0})) = DecideSucc := rfl
-theorem emOfVectorSucc (existsDec : DecideSucc) (p : Prop) : p ∨ ¬p := by
+example : (type_of% (@Vector.instDecidableExistsVectorSucc.{u})) = DecideSucc.{u} := rfl
+theorem emOfVectorSucc (existsDec : DecideSucc.{u}) (p : Prop) : p ∨ ¬p := by
   let goal := p ∨ ¬p
   have nn : ¬¬goal := fun ng => ng (.inr fun hp => ng (.inl hp))
-  let reject : Decidable (∀ (_ : Unit) (_ : Vector Unit 0), ¬goal) :=
-    .isFalse fun h => nn (h () ⟨#[], rfl⟩)
-  cases @existsDec Unit 0 (fun _ => goal) reject with
+  let reject : Decidable (∀ (_ : PUnit.{u+1}) (_ : Vector PUnit.{u+1} 0), ¬goal) :=
+    .isFalse fun h => nn (h PUnit.unit ⟨#[], rfl⟩)
+  cases @existsDec PUnit.{u+1} 0 (fun _ => goal) reject with
   | isTrue yes => exact yes.elim fun _ hp => hp
-  | isFalse no => exact (nn (fun hp => no ⟨⟨#[()], rfl⟩, hp⟩)).elim
+  | isFalse no => exact (nn (fun hp => no ⟨⟨#[PUnit.unit], rfl⟩, hp⟩)).elim
 
 private theorem endOfNonempty {α : Type u} (a : α) (as : List α) :
     ∃ (p : List α) (z : α), a :: as = p.concat z := by
@@ -288,7 +288,7 @@ private theorem decompose {α : Type u} {n : Nat} (v : Vector α (n+1)) :
     exact same eq
 
 /-- The official decision of universal absence is enough once excluded middle is supplied. -/
-noncomputable def ofExcludedMiddle (em : ∀ p : Prop, p ∨ ¬p) : DecideSucc := fun {α n} P d => by
+noncomputable def ofExcludedMiddle (em : ∀ p : Prop, p ∨ ¬p) : DecideSucc.{u} := fun {α n} P d => by
   cases d with
   | isTrue absent =>
     exact .isFalse fun ⟨v, h⟩ => (decompose v).elim fun xs h' => h'.elim fun x eq => absent x xs (eq ▸ h)
@@ -298,8 +298,13 @@ noncomputable def ofExcludedMiddle (em : ∀ p : Prop, p ∨ ¬p) : DecideSucc :
 
 
 theorem nonemptyDeciderIffExcludedMiddle :
-    Nonempty DecideSucc ↔ ∀ p : Prop, p ∨ ¬p :=
+    Nonempty DecideSucc.{u} ↔ ∀ p : Prop, p ∨ ¬p :=
   ⟨fun decider => decider.elim emOfVectorSucc, fun em => ⟨ofExcludedMiddle em⟩⟩
+
+open Lean in
+run_cmd
+  unless (← collectAxioms ``nonemptyDeciderIffExcludedMiddle).isEmpty do
+    throwError "the vector existence equivalence depends on axioms"
 
 end VectorExistence
 
