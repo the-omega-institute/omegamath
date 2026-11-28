@@ -16,13 +16,14 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          fetch-depth: 2
+          fetch-depth: 0
           persist-credentials: false
       - name: Install the pinned Lean toolchain
         shell: bash
         run: |
-          test "$(git rev-parse HEAD^)" = 164a7edba8e8d9d22de90610754ee6919f0015d4
-          test "$(git diff --name-only HEAD^ -- strict src checks/mathlib lean-toolchain lakefile.toml)" = ''
+          candidate=164a7edba8e8d9d22de90610754ee6919f0015d4
+          git merge-base --is-ancestor "$candidate" HEAD
+          git diff --exit-code "$candidate" HEAD -- strict src checks/mathlib lean-toolchain lakefile.toml
           export ELAN_HOME="$RUNNER_TEMP/omega-probe-elan"
           curl -fsSL --retry 2 https://github.com/leanprover/elan/releases/download/v4.2.0/elan-x86_64-unknown-linux-gnu.tar.gz \
             -o "$RUNNER_TEMP/elan.tar.gz"
@@ -34,7 +35,7 @@ jobs:
       - name: Compare the two unfinished modules
         shell: bash
         run: |
-          python3 -B .github/scripts/init6-native-linux.py | tee "$RUNNER_TEMP/init6-native-linux.jsonl"
+          python3 -B .github/scripts/init6-native-linux.py 2>&1 | tee "$RUNNER_TEMP/init6-native-linux.jsonl"
       - name: Retain resource observations
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

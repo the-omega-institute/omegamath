@@ -17,7 +17,7 @@ import portable
 import strict_lake
 
 scratch = ROOT / ".lake" / "init6-native-linux"
-scratch.mkdir()
+scratch.mkdir(parents=True)
 workspace = scratch / "workspace"
 workspace.mkdir()
 build = workspace / "build"
