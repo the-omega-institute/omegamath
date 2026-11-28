@@ -125,6 +125,8 @@ python3 src/OmegaChecks/InitPort/report.py .lake/init-port-all --require-complet
 
 同一检查也重放两世界 Kripke 反模型 `TwoWorlds.countermodel`。原子命题只在后继世界成立。根世界强制它的双重否定，也同时见证该命题及其否定都未被根世界强制。这排除了直觉主义命题逻辑中的双重否定消除和排中律。Sato 与 Garrigue 的 §4.2.2 在其依赖类型演算 CCω 中给出排中律反模型。§5 的归纳类型扩展覆盖列表。要用该结果判定 Lean 4.35 零公理内核中的不可导性，仍需证明模型支持该内核的一般归纳族、消去及定义等价规则。两个范围接口因此继续列入未解决项。[Kripke 语义与可靠性](https://plato.stanford.edu/entries/logic-intuitionistic/#KripBethSemaForIntuLogi) · [Sato 与 Garrigue 的模型](https://doi.org/10.1017/S0960129523000087)
 
+在 Park 的模型中，命题可以从某个自然数阶段才开始为真，没有任何阶段满足 `∀ p : Prop, p ∨ ¬p`。§5 解释了同一命题的任意两个证明定义等价、宇宙层级、归纳族、子单例命题向类型的消去和商类型的计算规则。§5.4 将实际 Lean 的一般互归纳与嵌套归纳留作待证。所引 Kaposi 与 von Raumer 定理 9 覆盖有限分支的互归纳族。以两种树 `A`、`B` 为例，`A` 有一个叶子，两种树分别有构造子 `(Nat → B) → A` 和 `(Nat → A) → B`。Lean 4.35 的零公理内核可重放两者的递归器。要对完整严格内核证明排中律不可导，还需解释这种可数分支的签名及其计算规则。[Park 定理 1.1、§5.4](https://arxiv.org/abs/2610.37498v1) · [Kaposi 与 von Raumer 定理 9、§5](https://doi.org/10.4230/LIPIcs.FSCD.2020.23)
+
 `Classical.not_and_iff_not_or_not` 的官方接口与弱排中律 `∀ p, ¬p ∨ ¬¬p` 可互推。三世界分叉 Kripke 模型中，一个叶子强制 `p`，另一个强制 `¬p`，因此根不强制弱排中律。空内核重放两个方向的转换和模型的可达关系、自反性、传递性、原子赋值单调性与根的反例。此反例适用于直觉主义命题逻辑；Lean 完整内核中的不可导性仍属于未解决项。
 
 在 Lean 4.35.0 中，`Classical.decide_not` 右端读取转换后判定的布尔值。普通导入下，这个布尔值按定义归约成输入标签的取反，整条等式由布尔双重取反得到零公理证明，可以按原类型直接调用。官方低优先级 `simp` 规则改写为 `!decide p`。严格端的右端 `!!decide (¬p)` 含有原匹配项，用作自动改写会重复展开。该规则在严格端仍有缺口。
