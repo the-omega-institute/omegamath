@@ -7,6 +7,8 @@ import OmegaInit.Data.Nat.Basic
 import OmegaInit.Data.Nat.Lemmas
 import OmegaInit.Data.Nat.Log2
 import OmegaInit.Data.Nat.Div.Basic
+import OmegaInit.Data.Bool
+import OmegaInit.WF
 import all OmegaInit.Prelude
 
 noncomputable section
@@ -370,4 +372,80 @@ port_proof Nat.xor_lt_two_pow
 
 namespace Nat
 export _root_.Omega.Nat (xor_lt_two_pow)
+end Nat
+
+namespace Omega.Nat
+attribute [local semireducible] Nat.bitwise
+theorem zero_and (x : Nat) : Eq (Nat.land zero x) zero := Omega.rfl
+theorem and_zero (x : Nat) : Eq (Nat.land x zero) zero :=
+  Nat.casesOn (motive := fun n => Eq (Nat.land n zero) zero) x Omega.rfl (fun _ => Omega.rfl)
+end Omega.Nat
+
+port_proof Nat.testBit_add by_constructive_casts
+port_proof Nat.testBit_div_two_pow by_constructive_casts
+port_proof Nat.testBit_one_zero by_constructive_casts
+port_proof Nat.testBit_shiftRight by_constructive_casts
+port_alternative_proof Nat.mod_two_pow_shiftLeft_mod_two_pow from OmegaChecks.InitPort.Alternatives.StringPattern.Encoding
+port_proof Nat.le_shiftLeft by_constructive_casts
+port_proof Nat.lt_of_shiftLeft_lt by_constructive_casts
+port_proof Nat.shiftLeft_eq_zero_iff by_constructive_casts
+port_proof Nat.shiftLeft_pos_iff by_constructive_casts
+port_proof Nat.testBit.eq_1 by_constructive_casts
+port_alternative_definition Nat.div2Induction from OmegaChecks.InitPort.Alternatives.NatBits
+port_proof Nat.testBit_zero using Omega.Nat.bit_as_parity
+port_alternative_proof Nat.testBit_eq_decide_div_mod_eq from OmegaChecks.InitPort.Alternatives.NatBits
+port_alternative_proof Nat.exists_testBit_ne_of_ne from OmegaChecks.InitPort.Alternatives.NatBits
+port_alternative_proof Nat.eq_of_testBit_eq from OmegaChecks.InitPort.Alternatives.NatBits
+
+port_proof Nat.eq_iff_testBit_eq by_constructive_casts
+port_proof Nat.and_self by_constructive_casts
+port_proof Nat.and_comm by_constructive_casts
+port_alternative_proof Nat.zero_or from OmegaChecks.InitPort.Alternatives.NatBits
+port_alternative_proof Nat.or_zero from OmegaChecks.InitPort.Alternatives.NatBits
+port_proof Nat.or_comm by_constructive_casts
+port_proof Nat.and_or_distrib_left by_constructive_casts
+port_proof Nat.and_or_distrib_right by_constructive_casts
+port_proof Nat.or_and_distrib_left by_constructive_casts
+port_proof Nat.or_and_distrib_right by_constructive_casts
+port_proof Nat.or_eq_zero_iff by_constructive_casts
+port_proof Nat.or_pos_iff by_constructive_casts
+port_proof Nat.instCommutativeHAnd by_constructive_casts
+port_proof Nat.instCommutativeHOr by_constructive_casts
+port_proof Nat.instIdempotentOpHAnd by_constructive_casts
+
+namespace Omega.Nat
+attribute [local semireducible] _root_.Nat.xor
+private theorem xor_bits (x y i : Nat) :
+    Eq (testBit (Nat.xor x y) i) (Bool.xor (testBit x i) (testBit y i)) :=
+  let op := @Omega.bne Bool (@Omega.instBEqOfDecidableEq Bool Omega.instDecidableEqBool)
+  let same : ∀ a b : Bool, Eq (op a b) (Bool.xor a b) := fun a =>
+    Bool.casesOn (motive := fun a => ∀ b, Eq (op a b) (Bool.xor a b)) a
+      (fun b => Bool.casesOn (motive := fun b => Eq (op Bool.false b) (Bool.xor Bool.false b)) b Omega.rfl Omega.rfl)
+      (fun b => Bool.casesOn (motive := fun b => Eq (op Bool.true b) (Bool.xor Bool.true b)) b Omega.rfl Omega.rfl)
+  (testBit_bitwise (f := op) Omega.rfl x y i).trans (same (testBit x i) (testBit y i))
+end Omega.Nat
+port_proof Nat.testBit_xor using Omega.Nat.xor_bits
+
+port_proof Nat.zero_xor by_constructive_casts
+port_proof Nat.xor_zero by_constructive_casts
+port_proof Nat.xor_comm by_constructive_casts
+port_proof Nat.xor_assoc by_constructive_casts
+port_proof Nat.and_xor_distrib_right by_constructive_casts
+port_proof Nat.and_xor_distrib_left by_constructive_casts
+port_proof Nat.instCommutativeHXor by_constructive_casts
+port_proof Nat.instAssociativeHXor by_constructive_casts
+
+attribute [instance] Omega.Nat.instCommutativeHAnd Omega.Nat.instIdempotentOpHAnd
+  Omega.Nat.instCommutativeHOr Omega.Nat.instAssociativeHXor Omega.Nat.instCommutativeHXor
+
+namespace Nat
+export _root_.Omega.Nat (
+  and_comm and_or_distrib_left and_or_distrib_right and_self and_xor_distrib_left
+  and_xor_distrib_right and_zero div2Induction eq_iff_testBit_eq eq_of_testBit_eq
+  exists_testBit_ne_of_ne instAssociativeHXor instCommutativeHAnd instCommutativeHOr
+  instCommutativeHXor instIdempotentOpHAnd le_shiftLeft lt_of_shiftLeft_lt
+  mod_two_pow_shiftLeft_mod_two_pow or_and_distrib_left or_and_distrib_right or_comm or_eq_zero_iff
+  or_pos_iff or_zero shiftLeft_eq_zero_iff shiftLeft_pos_iff testBit_add testBit_div_two_pow
+  testBit_eq_decide_div_mod_eq testBit_one_zero testBit_shiftRight testBit_xor testBit_zero xor_assoc
+  xor_comm xor_zero zero_and zero_or zero_xor)
 end Nat

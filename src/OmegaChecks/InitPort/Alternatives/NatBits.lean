@@ -59,6 +59,11 @@ public theorem Bool.decide_or : type_of% @_root_.Bool.decide_or := by
     | isTrue hq => exact decide_eq_true (Or.inr hq)
     | isFalse hq => exact decide_eq_false fun h => h.elim hp hq
 
+public noncomputable def Nat.div2Induction : type_of% @_root_.Nat.div2Induction :=
+  fun {_} n ind => _root_.Nat.strongRecOn n fun k ih => ind k fun pos =>
+    if h : k = 0 then False.elim ((Nat.not_lt_zero 0) (h ▸ pos))
+    else ih (k / 2) (Nat.div_lt_self pos (Nat.le_refl 2))
+
 public theorem Nat.mod_two_bne_zero : type_of% @_root_.Nat.mod_two_bne_zero := by
   intro a
   cases Nat.mod_two_eq_zero_or_one a with
@@ -75,13 +80,13 @@ public theorem Nat.testBit_eq_decide_div_mod_eq : type_of% @_root_.Nat.testBit_e
   intro i x
   induction i generalizing x with
   | zero =>
-    rw [Nat.testBit_zero, Nat.pow_zero, Nat.div_one]
+    rw [_root_.Nat.testBit_zero, Nat.pow_zero, Nat.div_one]
   | succ i ih =>
     rw [Nat.testBit_succ, ih, Nat.div_div_eq_div_mul, Nat.mul_comm 2, Nat.pow_succ]
 
 public theorem Nat.exists_testBit_ne_of_ne : type_of% @_root_.Nat.exists_testBit_ne_of_ne := by
   intro x y neq
-  induction y using Nat.div2Induction generalizing x with
+  induction y using _root_.Nat.div2Induction generalizing x with
   | ind y prior =>
     cases Nat.eq_zero_or_pos y with
     | inl e =>
@@ -96,7 +101,7 @@ public theorem Nat.exists_testBit_ne_of_ne : type_of% @_root_.Nat.exists_testBit
         obtain ⟨i, hi⟩ := prior ypos different
         exact ⟨i+1, fun h => hi ((Nat.testBit_succ x i).symm.trans (h.trans (Nat.testBit_succ y i)))⟩
       · refine ⟨0, fun h => low ?_⟩
-        rw [Nat.testBit_zero, Nat.testBit_zero] at h
+        rw [_root_.Nat.testBit_zero, _root_.Nat.testBit_zero] at h
         cases Nat.mod_two_eq_zero_or_one x with
         | inl hx =>
           cases Nat.mod_two_eq_zero_or_one y with
@@ -111,7 +116,7 @@ public theorem Nat.eq_of_testBit_eq : type_of% @_root_.Nat.eq_of_testBit_eq := b
   intro x y bits
   by_cases equal : x = y
   · exact equal
-  · obtain ⟨i, hi⟩ := Nat.exists_testBit_ne_of_ne equal
+  · obtain ⟨i, hi⟩ := _root_.Nat.exists_testBit_ne_of_ne equal
     exact False.elim (hi (bits i))
 
 public theorem Nat.shiftLeft_eq_zero_iff : type_of% @_root_.Nat.shiftLeft_eq_zero_iff := by
