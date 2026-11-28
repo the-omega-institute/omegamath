@@ -5,7 +5,13 @@ Authors: Paul Reichert
 -/
 module
 prelude
+public import OmegaInit.Data.Iterators.Consumers.Loop
+public import OmegaInit.Data.Iterators.ToIterator
 public import OmegaInit.Data.Slice.Basic
+
+port_definition Std.Slice.instToIterator with_native_code
+attribute [instance] Omega.Std.Slice.instToIterator
+port_definition Std.Slice.Internal.iter with_native_code
 
 port_native_records Std.Slice.SliceSize
 port_definition Std.Slice.SliceSize.noConfusionType
@@ -13,6 +19,10 @@ port_definition Std.Slice.SliceSize.noConfusion
 port_definition Std.Slice.SliceSize.mk.noConfusion
 port_definition Std.Slice.SliceSize.ctorIdx with_native_code
 port_definition Std.Slice.size with_native_code
+port_definition Std.Slice.instForInOfMonadOfToIteratorOfIteratorLoopId with_native_code
+attribute [instance] Omega.Std.Slice.instForInOfMonadOfToIteratorOfIteratorLoopId
+port_definition Std.Slice.foldlM with_native_code
+port_definition Std.Slice.foldl with_native_code
 
 /- Open: the unique field of Std.Slice.LawfulSliceSize compares size with
 Std.Iter.length at Std.IteratorLoop.defaultImplementation for every slice. Its

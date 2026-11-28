@@ -15,6 +15,7 @@ port_proof Std.IteratorLoop.WithWF.instWellFoundedRelation._proof_1
 port_definition Std.IteratorLoop.WithWF.instWellFoundedRelation with_native_code
 attribute [instance] Omega.Std.IteratorLoop.WithWF.instWellFoundedRelation
 port_proof Std.IteratorLoop.wellFounded_of_finite
+port_definition Std.IteratorLoop.finiteForIn' with_native_code
 
 port_definition Std.IterM.DefaultConsumers.forIn'.match_1 with_native_code
 port_definition Std.IterM.DefaultConsumers.forIn'.match_3 with_native_code

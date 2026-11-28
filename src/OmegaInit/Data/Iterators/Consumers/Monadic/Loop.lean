@@ -12,7 +12,7 @@ namespace Omega.Std.IterM.DefaultConsumers
 export _root_.Std.IterM.DefaultConsumers (forIn'.match_1 forIn'.match_3 forIn'.wf)
 end Omega.Std.IterM.DefaultConsumers
 namespace Omega.Std.IteratorLoop
-export _root_.Std.IteratorLoop (WellFounded WithWF casesOn forIn mk rec recOn rel wellFounded_of_finite)
+export _root_.Std.IteratorLoop (WellFounded WithWF casesOn finiteForIn' forIn mk rec recOn rel wellFounded_of_finite)
 end Omega.Std.IteratorLoop
 namespace Omega.Std.IteratorLoop.WithWF
 export _root_.Std.IteratorLoop.WithWF (acc casesOn instWellFoundedRelation it mk rec recOn)
