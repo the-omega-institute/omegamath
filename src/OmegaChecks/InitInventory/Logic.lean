@@ -374,6 +374,43 @@ end GrindQuantifiers
 
 namespace ClassicalDecisionEquations
 
+/-- Reflecting the flipped Boolean tag back into the original proposition supplies
+exactly double-negation elimination. -/
+theorem reflectionIffDoubleNegation :
+    ((p : Prop) → (h : Decidable (¬p)) → (!@decide (¬p) h).Reflects p) ↔
+      (∀ p : Prop, ¬¬p → p) := by
+  constructor
+  · intro reflect p nn
+    exact reflect p (.isFalse nn)
+  · intro dne p h
+    cases h with
+    | isTrue np => exact np
+    | isFalse nn => exact dne p nn
+
+/-- Inspect the proof argument still supplied to the public Boolean recursor on neutral inputs. -/
+private def checkPublicReflection (name : Name) : MetaM Unit := do
+  let ci ← getConstInfo name
+  Meta.forallTelescope ci.type fun xs equation => do
+    let some (_, _, right) := equation.eq? | throwError "expected an equation in {name}"
+    let env ← getEnv
+    let ctx ← getLCtx
+    let .ok recursor := Kernel.whnf env ctx right | throwError "cannot reduce {name}"
+    unless xs.size == 5 && recursor.isAppOfArity ``Bool.rec 5 do
+      throwError "changed public conditional recursor in {name}"
+    let p := if name == ``Classical.ite_not then xs[1]! else xs[0]!
+    let negativeTag := mkApp2 (mkConst ``Decidable.decide) (mkApp (mkConst ``Not) p) xs[2]!
+    let bit := mkApp (mkConst ``Bool.not) negativeTag
+    let reflection := mkApp2 (mkConst ``Bool.Reflects) bit p
+    let actual ← ofExceptKernelException (Kernel.check env ctx recursor.appArg!)
+    unless Kernel.isDefEqGuarded env ctx recursor.appFn!.appArg! bit &&
+        Kernel.isDefEqGuarded env ctx actual reflection do
+      throwError "the public conditional ceased to require reflection of the flipped tag"
+
+run_cmd
+  let env ← importModules #[{module := `Init.Classical}] {} (level := .exported)
+  for name in [``Classical.ite_not, ``Classical.dite_not] do
+    (checkPublicReflection name).run' |>.toIO' {fileName := "<public conditional>", fileMap := default} {env}
+
 abbrev Transfer := type_of% @Classical.decidable_of_decidable_not
 theorem decideNot (transfer : Transfer) (p : Prop) [hn : Decidable (¬p)] :
     @decide (¬p) hn = !(@decide p (@transfer p hn)) := by
