@@ -106,3 +106,6 @@ port_definition Int.pow.match_1
 port_definition Int.pow with_native_code
 port_definition Int.instNatPow with_native_code
 attribute [instance] Omega.Int.instNatPow
+
+port_definition Int.beq'
+port_definition Int.ble'
