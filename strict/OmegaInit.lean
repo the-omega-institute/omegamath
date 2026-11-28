@@ -55,6 +55,8 @@ public import OmegaInit.Data.Iterators.Consumers.Monadic.Loop
 public import OmegaInit.Data.Iterators.Lemmas.Combinators.FlatMap
 public import OmegaInit.Data.Iterators.Lemmas.Combinators.Monadic.FilterMap
 public import OmegaInit.Data.Option.Basic
+public import OmegaInit.Data.Option.BasicAux
+public import OmegaInit.Data.Option.Coe
 public import OmegaInit.Data.Option.Lemmas
 public import OmegaInit.Data.Option.Monadic
 public import OmegaInit.Data.Ord.Basic

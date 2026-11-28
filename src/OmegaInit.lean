@@ -50,6 +50,8 @@ public import OmegaInit.Data.List.ToArrayImpl
 public import OmegaInit.Data.Nat
 public import OmegaInit.Data.Option.Attach
 public import OmegaInit.Data.Option.Basic
+public import OmegaInit.Data.Option.BasicAux
+public import OmegaInit.Data.Option.Coe
 public import OmegaInit.Data.Option.Lemmas
 public import OmegaInit.Data.Option.Monadic
 public import OmegaInit.Data.Ord.Basic
