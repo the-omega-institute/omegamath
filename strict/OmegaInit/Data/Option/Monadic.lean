@@ -44,5 +44,5 @@ compare the original continuation that matches done and yield with mapping
 ForInStep.value. The four join and yield equations, forIn_join, forIn'_join,
 forIn_yield_eq_elim and forIn'_yield_eq_pelim, follow from that continuation
 law, as shown in TransformerLaws.OptionIteration. The original some branch
-still binds an arbitrary monadic callback. Option.elimM_map likewise rewrites
-binding a mapped action, using bind_map_left in the pinned proof. -/
+still binds an arbitrary monadic callback. Option.elimM_map and bind_map_left each imply the other
+for every lawful monad. See OptionIteration.bindMapLeftOfElimMap. -/
