@@ -385,7 +385,7 @@ private def installRuntimeExtern (src : Environment) (name : Name) : CoreM Unit 
 /-- Emit the pinned compiler replacement for a decision procedure after checking
 equality at every argument in the strict kernel. Its logical definition stays available. -/
 @[command_parser, builtin_command_parser] def portDecisionCode := leading_parser
-  "port_decision_code " >> ident >> " using " >> ident
+  "port_decision_code " >> ident >> " using " >> ident >> optional (" from " >> ident)
 
 @[builtin_command_elab portDecisionCode] def elabPortDecisionCode : CommandElab := fun stx => do
   let (src, original) ← officialDeclaration stx[1]
@@ -394,16 +394,32 @@ equality at every argument in the strict kernel. Its logical definition stays av
     | .global e => if e.fromDeclName == original.name then some e else none
     | _ => none) | throwErrorAt stx[1] "expected a pinned compiler replacement"
   let certificate ← liftTermElabM (realizeGlobalConstNoOverloadWithInfo stx[3])
+  let algorithm? ← if stx[4].isNone then pure none else do
+    let moduleName := stx[4][1].getId
+    let model ← alternativeSource moduleName
+    let nativeName := `OmegaChecks.InitPort.Alternatives.Runtime ++ entry.toDeclName
+    let some (.defnInfo algorithm) := model.find? nativeName | throwError "missing bounded decision implementation {nativeName}"
+    unless algorithm.safety == .safe && model.getModuleIdxFor? nativeName == model.getModuleIdx? moduleName do
+      throwError "unexpected owner or safety for {nativeName}"
+    let localConstant := fun n => isPrivateName n && model.getModuleIdxFor? n == model.getModuleIdx? moduleName
+    let body ← (Meta.deltaExpand algorithm.value localConstant (allowOpaque := true)).toIO'
+      {fileName := "<bounded decision implementation>", fileMap := default} {env := model}
+    pure (some (algorithm.levelParams, body))
   liftCoreM <| withoutExporting do
     let name := omegaName original.name
     let .defnInfo originalDef ← getConstInfo name | throwError "expected a strict definition"
-    let .defnInfo replacement ← getConstInfo (omegaName entry.toDeclName) | throwError "missing strict replacement"
     let levels := originalDef.levelParams.map Level.param
-    let rhs := mkConst replacement.name levels
+    let rhs ← match algorithm? with
+      | some (params, body) => do
+        unless params.length == levels.length do throwError "different universe binders for {entry.toDeclName}"
+        ofExcept (translateProofTerm src (body.instantiateLevelParams params levels))
+      | none => do
+        let .defnInfo replacement ← getConstInfo (omegaName entry.toDeclName) | throwError "missing strict replacement"
+        unless replacement.levelParams.length == levels.length do throwError "different replacement universes"
+        pure (mkConst replacement.name levels)
     let env ← getEnv
-    unless originalDef.levelParams.length == replacement.levelParams.length &&
-        Kernel.isDefEqGuarded env {} originalDef.type (replacement.type.instantiateLevelParams replacement.levelParams levels) do
-      throwError "replacement type differs from {name}"
+    let .ok rhsType := Kernel.check env {} rhs | throwError "invalid bounded decision implementation for {name}"
+    unless Kernel.isDefEqGuarded env {} originalDef.type rhsType do throwError "replacement type differs from {name}"
     let value ← Meta.MetaM.run' <| Meta.forallTelescopeReducing originalDef.type fun args result => do
       let result ← Meta.whnf result
       unless result.isAppOfArity `Decidable 1 do throwError "expected a decision procedure"

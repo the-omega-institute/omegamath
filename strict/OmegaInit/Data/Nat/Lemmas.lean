@@ -988,18 +988,21 @@ private theorem decisionAgreement {p : Prop} (x y : Decidable p) : Eq x y :=
 attribute [irreducible] allLTTR anyLTTR
 end Omega.Nat
 
+port_decision_code Nat.decidableBallLT using Omega.Nat.decisionAgreement from OmegaChecks.InitPort.Alternatives.NatOrder
 port_alternative_definition Nat.decidableBallLTTR from OmegaChecks.InitPort.Alternatives.NatOrder
+port_proof Nat.decidableBallLT_eq_decidableBallLTTR by_reflexivity
+port_decision_code Nat.decidableExistsLT using Omega.Nat.decisionAgreement from OmegaChecks.InitPort.Alternatives.NatOrder
 port_alternative_definition Nat.decidableExistsLTTR from OmegaChecks.InitPort.Alternatives.NatOrder
-port_alternative_definition Nat.decidableExistsLT'TR from OmegaChecks.InitPort.Alternatives.NatOrder
-port_decision_code Nat.decidableBallLT using Omega.Nat.decisionAgreement
-port_decision_code Nat.decidableExistsLT using Omega.Nat.decisionAgreement
+port_proof Nat.decidableExistsLT_eq_decidableExistsLTTR by_reflexivity
 
 port_alternative_proof Nat.decidableExistsLT'._proof_3 from OmegaChecks.InitPort.Alternatives.NatOrder
 port_alternative_proof Nat.decidableExistsLT'._proof_4 from OmegaChecks.InitPort.Alternatives.NatOrder
 port_alternative_proof Nat.decidableExistsLT'._proof_6 from OmegaChecks.InitPort.Alternatives.NatOrder
 port_definition Nat.decidableExistsLT'._f by_constructive_casts
 port_definition Nat.decidableExistsLT' by_constructive_casts
-port_decision_code Nat.decidableExistsLT' using Omega.Nat.decisionAgreement
+port_decision_code Nat.decidableExistsLT' using Omega.Nat.decisionAgreement from OmegaChecks.InitPort.Alternatives.NatOrder
+port_alternative_definition Nat.decidableExistsLT'TR from OmegaChecks.InitPort.Alternatives.NatOrder
+port_proof Nat.decidableExistsLT'_eq_decidableExistsLT'TR by_reflexivity
 port_alternative_proof Nat.decidableExistsLE'._proof_2 from OmegaChecks.InitPort.Alternatives.NatOrder
 port_alternative_proof Nat.decidableExistsLE'._proof_7 from OmegaChecks.InitPort.Alternatives.NatOrder
 port_definition Nat.decidableExistsLE' with_native_code by_constructive_casts
@@ -1014,17 +1017,6 @@ attribute [instance] Omega.Nat.decidableBallLT Omega.Nat.decidableForallFin Omeg
 namespace Nat
 export _root_.Omega.Nat (allLTTR anyLTTR mod_eq_sub_iff allLTTR_eq_true anyLTTR_eq_true
   decidableBallLTTR decidableExistsLTTR decidableExistsLT'TR decidableExistsLT' decidableExistsLE'
-  decidableBallLE decidableExistsLE decidableForallFin decidableExistsFin)
+  decidableBallLE decidableExistsLE decidableForallFin decidableExistsFin
+  decidableBallLT_eq_decidableBallLTTR decidableExistsLT_eq_decidableExistsLTTR decidableExistsLT'_eq_decidableExistsLT'TR)
 end Nat
-
-/- The pinned proofs of these compiler simplifications use function extensionality.
-Their axiom closures contain propext and Quot.sound. A zero-axiom proof of the
-equality of the entire functions remains open for each declaration.
-OmegaChecks.InitBoundaries.BoundedDecisions proves that each original type
-is equivalent to equality of the Boolean output functions on the full input
-(predicate, bound and decisions). Proof fields can be recovered by record η.
-
-* Nat.decidableBallLT_eq_decidableBallLTTR
-* Nat.decidableExistsLT_eq_decidableExistsLTTR
-* Nat.decidableExistsLT'_eq_decidableExistsLT'TR
--/
