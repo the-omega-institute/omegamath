@@ -8,6 +8,7 @@ import Lean.Replay
 import all Lean.Util.CollectAxioms
 public import OmegaChecks.InitInventory.Extensionality
 public import OmegaChecks.InitInventory.ReturnImage
+public import OmegaChecks.InitInventory.TransformerControl
 
 public section
 
