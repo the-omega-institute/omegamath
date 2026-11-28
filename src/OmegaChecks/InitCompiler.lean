@@ -8,6 +8,7 @@ import OmegaChecks.InitCompiler.NaturalBootstrap
 import OmegaChecks.InitCompiler.Layout
 import OmegaChecks.InitCompiler.Proofs
 import OmegaChecks.InitCompiler.CompilerMarkers
+import OmegaChecks.InitCompiler.Translation
 
 /-! Elaborate pinned Init declarations in strict prelude modules. -/
 
@@ -151,7 +152,8 @@ private def sourceValue (src : Environment) (value : Expr) (proofs : Syntax) : C
     ofExcept (translateWithPrivateProofs src (← getEnv) (← getMainModule) value names)
 
 /-- Restore the private kernel declaration at the lexical owner of the pinned helper. -/
-@[command_parser, builtin_command_parser] def portPrivate := leading_parser "port_private_declaration " >> ident
+@[command_parser, builtin_command_parser] def portPrivate := leading_parser
+  "port_private_declaration " >> ident >> optional " by_reflexivity"
 
 @[builtin_command_elab portPrivate] def elabPortPrivate : CommandElab := fun stx => do
   let owner ← getMainModule
@@ -164,6 +166,12 @@ private def sourceValue (src : Environment) (value : Expr) (proofs : Syntax) : C
   let some ci := src.find? sourceName | throwErrorAt stx[1] "unknown private declaration"
   let name := mkPrivateNameCore owner (omegaName helper)
   liftCoreM <| withoutExporting do
+    if !stx[2].isNone then
+      let .thmInfo t := ci | throwError "expected a private equation"
+      let type := InitKernelPort.translate InitKernelPort.portName t.type
+      let some value := elementaryProof? (← getEnv) type | throwError "expected a reflexive equation"
+      Lean.addDecl (.thmDecl {t with name, type, value, all := [name]})
+      return
     let type ← ofExcept (translateProofTerm src ci.type)
     match ci with
     | .thmInfo t =>

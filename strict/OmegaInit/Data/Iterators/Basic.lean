@@ -282,8 +282,14 @@ port_private_declaration Std.IterStep.successor.match_1.eq_1
 port_private_declaration Std.IterStep.successor.match_1.eq_2
 port_private_declaration Std.IterStep.successor.match_1.eq_3
 port_private_declaration Std.IterStep.successor.match_1.splitter
-attribute [backward_defeq] Omega.Std.Shrink.eq_1 Omega.Std.Shrink.deflate.eq_1 Omega.Std.Shrink.inflate.eq_1
+port_private_declaration Std.Shrink.eq_1 by_reflexivity
+port_private_declaration Std.Shrink.deflate.eq_1 by_reflexivity
+port_private_declaration Std.Shrink.inflate.eq_1 by_reflexivity
 port_proof cast.congr_simp
+
+namespace Omega.cast
+export _root_.cast (congr_simp)
+end Omega.cast
 
 attribute [irreducible] Omega.Std.Shrink Omega.Std.Shrink.deflate Omega.Std.Shrink.inflate
 
@@ -304,6 +310,13 @@ Std.Iterators.FinitenessRelation.mk.injEq
 Std.Iterators.ProductivenessRelation.mk.injEq
 Std.IterM.TerminationMeasures.Finite.mk.injEq
 Std.IterM.TerminationMeasures.Productive.mk.injEq
+
+Two private simp helpers equate the monadic and pure existential formulations
+of plausible succession. The pinned proofs use propositional extensionality.
+Their public callers above have direct constructive proofs.
+
+_private.Init.Data.Iterators.Basic.0.Std.Iter.IsPlausibleStep.isPlausibleSuccessor_of_yield._simp_1_1
+_private.Init.Data.Iterators.Basic.0.Std.Iter.IsPlausibleStep.isPlausibleSuccessor_of_skip._simp_1_1
 -/
 
 /- The generated iterator module installs these four handlers together with
