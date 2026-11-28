@@ -39,11 +39,11 @@ public theorem List.countP_flatMap : type_of% @_root_.List.countP_flatMap := by
 
 public theorem List.count_flatten : type_of% @_root_.List.count_flatten := by
   intros
-  apply List.countP_flatten
+  apply _root_.List.countP_flatten
 
 public theorem List.count_flatMap : type_of% @_root_.List.count_flatMap := by
   intros
-  apply List.countP_flatMap
+  apply _root_.List.countP_flatMap
 
 public theorem List.countP_filterMap : type_of% @_root_.List.countP_filterMap := by
   intro α β p f xs
@@ -59,7 +59,7 @@ public theorem List.countP_filterMap : type_of% @_root_.List.countP_filterMap :=
 
 public theorem List.count_filterMap : type_of% @_root_.List.count_filterMap := by
   intro β α inst b f xs
-  rw [_root_.List.count_eq_countP, List.countP_filterMap]
+  rw [_root_.List.count_eq_countP, _root_.List.countP_filterMap]
   apply _root_.List.countP_congr
   intro a _
   cases f a <;> rfl
@@ -137,11 +137,11 @@ public theorem List.count_erase : type_of% @_root_.List.count_erase := by
 
 public theorem List.count_erase_self : type_of% @_root_.List.count_erase_self := by
   intro α inst lawful a xs
-  rw [List.count_erase, ite_eq_left (beq_self_eq_true a)]
+  rw [_root_.List.count_erase, ite_eq_left (beq_self_eq_true a)]
 
 public theorem List.count_erase_of_ne : type_of% @_root_.List.count_erase_of_ne := by
   intro α inst lawful a b ne xs
-  rw [List.count_erase, ite_eq_right (fun h => ne (eq_of_beq h).symm), Nat.sub_zero]
+  rw [_root_.List.count_erase, ite_eq_right (fun h => ne (eq_of_beq h).symm), Nat.sub_zero]
 
 public theorem List.countP_replicate : type_of% @_root_.List.countP_replicate := by
   intro α p a n
@@ -152,6 +152,6 @@ public theorem List.countP_replicate : type_of% @_root_.List.countP_replicate :=
     | succ n ih =>
       rw [_root_.List.replicate_succ, _root_.List.countP_cons_of_pos h, ih]
   · rw [ite_eq_right h]
-    exact List.countP_eq_zero.mpr (fun x mem => (_root_.List.eq_of_mem_replicate mem) ▸ h)
+    exact _root_.List.countP_eq_zero.mpr (fun x mem => (_root_.List.eq_of_mem_replicate mem) ▸ h)
 
 end OmegaChecks.InitPort.Alternatives

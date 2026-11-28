@@ -9,7 +9,7 @@ namespace Omega
 export _root_ (List.decidableLex.match_1 List.decidableLex.match_11 List.decidableLex.match_13 List.decidableLex.match_3 List.decidableLex.match_5 List.decidableLex.match_7 List.decidableLex.match_9 List.eraseIdx.match_1 List.filter.match_1 List.findFinIdx?.go List.findFinIdx?.go.match_1 List.findIdx.go List.findIdx.go.match_1 List.findIdx?.go List.findSome?.match_1 List.getLast?.match_1 List.isEqv.match_1 List.lex.match_1 List.lookup.match_1 List.modifyHead.eq_1 List.modifyHead.eq_2 List.replicate.match_1 List.reverseAux.match_1 List.take.match_1)
 end Omega
 namespace Omega.List
-export _root_.List (IsPrefix Lex Mem Perm appendTR append_assoc append_cons append_eq append_nil concat_eq_append cons_append cons_lex_cons decidableLex drop drop_eq_nil_of_le drop_nil eraseIdx eraseIdx_cons_zero eraseIdx_nil filter filterMap filterMap_nil filter_nil finIdxOf? find? find?_cons find?_nil findFinIdx? findIdx findIdx? findIdx_nil findRev? findSome? findSome?_cons findSome?_nil findSomeRev? flatMap_append flatMap_cons flatMap_nil flatten_cons flatten_nil foldl_cons foldl_nil foldr foldr_cons foldr_nil head? head?_cons head?_nil headD headD_cons headD_nil idxOf idxOf? idxOf_nil instAppend instLE instLT instMembership isEmpty isEmpty_cons isEmpty_nil isEqv le length_add_eq_lengthTRAux length_append length_concat length_cons length_nil length_replicate length_singleton lex lookup lookup_cons lookup_nil lt map_cons map_nil mem_append_left mem_append_right modifyHead modifyHead_cons modifyHead_nil nil_append replicate replicate_succ replicate_zero reverse reverseAux reverseAux_cons reverseAux_eq_append reverseAux_nil reverseAux_reverseAux reverse_cons reverse_nil singleton tail tail? tail?_cons tail?_nil tailD tailD_cons tailD_nil tail_cons tail_nil take)
+export _root_.List (IsInfix IsPrefix IsSuffix Lex Mem Perm Sublist appendTR append_assoc append_cons append_eq append_nil concat_eq_append cons_append cons_lex_cons count countP decidableLex drop drop_eq_nil_of_le drop_nil erase eraseIdx eraseIdx_cons_zero eraseIdx_nil erase_cons filter filterMap filterMap_cons filterMap_nil filter_nil finIdxOf? find? find?_cons find?_nil findFinIdx? findIdx findIdx? findIdx_nil findRev? findSome? findSome?_cons findSome?_nil findSomeRev? flatMap_append flatMap_cons flatMap_nil flatten_cons flatten_nil foldl_cons foldl_nil foldr foldr_cons foldr_nil head? head?_cons head?_nil headD headD_cons headD_nil idxOf idxOf? idxOf_nil instAppend instLE instLT instMembership isEmpty isEmpty_cons isEmpty_nil isEqv le length_add_eq_lengthTRAux length_append length_concat length_cons length_nil length_replicate length_singleton lex lookup lookup_cons lookup_nil lt map_cons map_nil mem_append_left mem_append_right modifyHead modifyHead_cons modifyHead_nil nil_append replicate replicate_succ replicate_zero reverse reverseAux reverseAux_cons reverseAux_eq_append reverseAux_nil reverseAux_reverseAux reverse_cons reverse_nil singleton sum tail tail? tail?_cons tail?_nil tailD tailD_cons tailD_nil tail_cons tail_nil take)
 end Omega.List
 namespace Omega.List.Lex
 export _root_.List.Lex (casesOn cons nil rec recOn rel)
@@ -20,3 +20,11 @@ end Omega.List.Mem
 namespace Omega.List.Perm
 export _root_.List.Perm (casesOn cons nil rec recOn swap trans)
 end Omega.List.Perm
+
+namespace Omega.List.Sublist
+export _root_.List.Sublist (below brecOn casesOn cons cons_cons rec recOn slnil)
+end Omega.List.Sublist
+
+namespace Omega
+export _root_ (List.countP.go List.countP.go._f List.erase._f List.filter.eq_2 List.filterMap.match_1 List.getLastD.match_1 List.length.eq_1 List.length.eq_2 List.replicate.eq_2)
+end Omega

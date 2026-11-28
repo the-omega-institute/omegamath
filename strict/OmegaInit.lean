@@ -38,6 +38,7 @@ public import OmegaInit.Data.Int.OfNat
 public import OmegaInit.Data.List.Attach
 public import OmegaInit.Data.List.Basic
 public import OmegaInit.Data.List.BasicAux
+public import OmegaInit.Data.List.Count
 public import OmegaInit.Data.List.Erase
 public import OmegaInit.Data.List.Find
 public import OmegaInit.Data.List.Lemmas

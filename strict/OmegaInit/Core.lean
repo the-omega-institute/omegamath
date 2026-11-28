@@ -705,3 +705,6 @@ port_proof Decidable.not_and_iff_or_not by_constructive_casts
 namespace Decidable
 export _root_.Omega.Decidable (not_and_iff_or_not)
 end Decidable
+
+port_proof beq_of_eq by_constructive_casts
+port_proof beq_iff_eq by_constructive_casts
