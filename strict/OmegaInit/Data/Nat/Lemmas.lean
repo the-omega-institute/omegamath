@@ -15,6 +15,7 @@ import all OmegaInit.Data.Nat.Bitwise.Basic
 import OmegaInit.Data.Nat.Dvd
 import OmegaInit.Data.Nat.MinMax
 import OmegaInit.Data.Nat.Mod
+import OmegaInit.Data.Bool
 
 @[expose] public section
 
@@ -731,7 +732,7 @@ port_definition Nat.decidableExistsLE by_constructive_casts
 port_proof Nat.decidableForallFin._proof_1 by_constructive_casts
 port_definition Nat.decidableForallFin by_constructive_casts
 attribute [instance] Omega.Nat.decidableBallLT Omega.Nat.decidableForallFin Omega.Nat.decidableBallLE
-  Omega.Nat.decidableExistsLT Omega.Nat.decidableExistsLE Omega.Nat.decidableExistsFin
+  Omega.Nat.decidableExistsLT Omega.Nat.decidableExistsLE
 port_proof Nat.div_eq_self by_constructive_casts
 port_private_declaration Nat.zero_pow.match_1_1
 port_proof Nat.zero_pow by_constructive_casts
@@ -915,13 +916,111 @@ end Omega.Nat
 port_structural_code private Nat.allLTTR.loop on_arg 3 with_private_proofs Nat.allLTTR._proof_1, Nat.allLTTR._proof_2
 port_structural_code private Nat.anyLTTR.loop on_arg 3 with_private_proofs Nat.allLTTR._proof_1, Nat.allLTTR._proof_2
 namespace Omega.Nat
-@[inline, irreducible] public def allLTTR (n : Nat) (f : (i : Nat) → Nat.lt i n → Bool) : Bool :=
+@[inline] public def allLTTR (n : Nat) (f : (i : Nat) → Nat.lt i n → Bool) : Bool :=
   _root_.Omega.Nat.allLTTR.loop n f n (Nat.le_refl n)
 
-@[inline, irreducible] public def anyLTTR (n : Nat) (f : (i : Nat) → Nat.lt i n → Bool) : Bool :=
+@[inline] public def anyLTTR (n : Nat) (f : (i : Nat) → Nat.lt i n → Bool) : Bool :=
   _root_.Omega.Nat.anyLTTR.loop n f n (Nat.le_refl n)
+
+private theorem nextIndex {n j i : Nat} (hj : Nat.le j.succ n) (hlt : Nat.lt (Nat.sub n j.succ) i) :
+    Nat.le (Nat.sub n j) i :=
+  Eq.subst (motive := fun v => Nat.le v i) (Nat.succ_pred_eq_of_pos (Nat.zero_lt_sub_of_lt hj)) hlt
+
+private theorem lowerIndex {n j : Nat} (hj : Nat.le j.succ n) : Nat.lt (Nat.sub n j.succ) n :=
+  Nat.sub_lt (Nat.lt_of_lt_of_le (Nat.zero_lt_succ _) hj) (Nat.zero_lt_succ j)
+
+private theorem allLTTR_loop_eq_true {n : Nat} {f : (i : Nat) → Nat.lt i n → Bool} :
+    ∀ j (hj : Nat.le j n), Iff (Eq (_root_.Omega.Nat.allLTTR.loop n f j hj) Bool.true)
+      (∀ i, Nat.le (Nat.sub n j) i → ∀ h : Nat.lt i n, Eq (f i h) Bool.true) :=
+  Nat.rec
+    (motive := fun j => ∀ hj : Nat.le j n, Iff (Eq (_root_.Omega.Nat.allLTTR.loop n f j hj) Bool.true)
+      (∀ i, Nat.le (Nat.sub n j) i → ∀ h : Nat.lt i n, Eq (f i h) Bool.true))
+    (fun _ => Iff.intro (fun _ _ lo hi => False.elim (Nat.not_le_of_lt hi lo)) (fun _ => Omega.rfl))
+    (fun j ih hj => Bool.and_eq_true_iff.trans ((and_congr_right' (ih (Nat.le_of_succ_le hj))).trans
+      (Iff.intro
+        (fun both i lo hi => (Nat.eq_or_lt_of_le lo).elim
+          (fun eq => Eq.subst (motive := fun i => ∀ hi : Nat.lt i n, Eq (f i hi) Bool.true)
+            eq (fun _ => both.left) hi)
+          (fun lt => both.right i (nextIndex hj lt) hi))
+        (fun all => And.intro (all _ (Nat.le_refl _) (lowerIndex hj))
+          (fun i lo hi => all i (Nat.le_trans (Nat.sub_le_sub_left (Nat.le_succ j) _) lo) hi)))))
+
+private theorem anyLTTR_loop_eq_true {n : Nat} {f : (i : Nat) → Nat.lt i n → Bool} :
+    ∀ j (hj : Nat.le j n), Iff (Eq (_root_.Omega.Nat.anyLTTR.loop n f j hj) Bool.true)
+      (Exists (fun i => Exists (fun h : Nat.lt i n => And (Nat.le (Nat.sub n j) i) (Eq (f i h) Bool.true)))) :=
+  Nat.rec
+    (motive := fun j => ∀ hj : Nat.le j n, Iff (Eq (_root_.Omega.Nat.anyLTTR.loop n f j hj) Bool.true)
+      (Exists (fun i => Exists (fun h : Nat.lt i n => And (Nat.le (Nat.sub n j) i) (Eq (f i h) Bool.true)))))
+    (fun _ => Iff.intro (fun eq => Bool.noConfusion eq)
+      (fun witness => witness.elim (fun _ p => p.elim (fun h w => False.elim (Nat.not_le_of_lt h w.left)))))
+    (fun j ih hj => Bool.or_eq_true_iff.trans ((or_congr_right (ih (Nat.le_of_succ_le hj))).trans
+      (Iff.intro
+        (fun either => either.elim
+          (fun head => Exists.intro _ (Exists.intro (lowerIndex hj) (And.intro (Nat.le_refl _) head)))
+          (fun tail => tail.elim (fun i p => p.elim (fun hi w =>
+            Exists.intro i (Exists.intro hi (And.intro
+              (Nat.le_trans (Nat.sub_le_sub_left (Nat.le_succ j) _) w.left) w.right))))))
+        (fun witness => witness.elim (fun i p => p.elim (fun hi w =>
+          (Nat.eq_or_lt_of_le w.left).elim
+            (fun eq => Or.inl (Eq.subst (motive := fun i => ∀ hi : Nat.lt i n, Eq (f i hi) Bool.true)
+              eq.symm (fun _ => w.right) (lowerIndex hj)))
+            (fun lt => Or.inr (Exists.intro i (Exists.intro hi (And.intro (nextIndex hj lt) w.right))))))))))
+
+public theorem allLTTR_eq_true {n : Nat} {f : (i : Nat) → Nat.lt i n → Bool} :
+    Iff (Eq (allLTTR n f) Bool.true) (∀ i (h : Nat.lt i n), Eq (f i h) Bool.true) :=
+  (allLTTR_loop_eq_true (f := f) n (Nat.le_refl n)).trans (Iff.intro
+    (fun all i hi => all i (Eq.subst (motive := fun v => Nat.le v i) (Nat.sub_self n).symm (Nat.zero_le i)) hi)
+    (fun all i _ hi => all i hi))
+
+public theorem anyLTTR_eq_true {n : Nat} {f : (i : Nat) → Nat.lt i n → Bool} :
+    Iff (Eq (anyLTTR n f) Bool.true) (Exists (fun i => Exists (fun h : Nat.lt i n => Eq (f i h) Bool.true))) :=
+  (anyLTTR_loop_eq_true (f := f) n (Nat.le_refl n)).trans (Iff.intro
+    (fun witness => witness.elim (fun i p => p.elim (fun hi w => Exists.intro i (Exists.intro hi w.right))))
+    (fun witness => witness.elim (fun i p => p.elim (fun hi w => Exists.intro i (Exists.intro hi (And.intro
+      (Eq.subst (motive := fun v => Nat.le v i) (Nat.sub_self n).symm (Nat.zero_le i)) w))))))
+
+private theorem decisionAgreement {p : Prop} (x y : Decidable p) : Eq x y :=
+  Decidable.casesOn (motive := fun x => Eq x y) x (fun a ha =>
+    Decidable.casesOn (motive := fun y => Eq (Decidable.intro a ha) y) y (fun b hb =>
+      Bool.casesOn (motive := fun a => ∀ ha : Bool.Reflects a p,
+          Eq (Decidable.intro a ha) (Decidable.intro b hb)) a
+        (fun hn => Bool.casesOn (motive := fun b => ∀ hb : Bool.Reflects b p,
+          Eq (Decidable.intro Bool.false hn) (Decidable.intro b hb)) b
+          (fun _ => Omega.rfl) (fun hp => False.elim (hn hp)) hb)
+        (fun hp => Bool.casesOn (motive := fun b => ∀ hb : Bool.Reflects b p,
+          Eq (Decidable.intro Bool.true hp) (Decidable.intro b hb)) b
+          (fun hn => False.elim (hn hp)) (fun _ => Omega.rfl) hb) ha))
+
+attribute [irreducible] allLTTR anyLTTR
 end Omega.Nat
 
+port_alternative_definition Nat.decidableBallLTTR from OmegaChecks.InitPort.Alternatives.NatOrder
+port_alternative_definition Nat.decidableExistsLTTR from OmegaChecks.InitPort.Alternatives.NatOrder
+port_alternative_definition Nat.decidableExistsLT'TR from OmegaChecks.InitPort.Alternatives.NatOrder
+port_decision_code Nat.decidableBallLT using Omega.Nat.decisionAgreement
+port_decision_code Nat.decidableExistsLT using Omega.Nat.decisionAgreement
+
+port_alternative_proof Nat.decidableExistsLT'._proof_3 from OmegaChecks.InitPort.Alternatives.NatOrder
+port_alternative_proof Nat.decidableExistsLT'._proof_4 from OmegaChecks.InitPort.Alternatives.NatOrder
+port_alternative_proof Nat.decidableExistsLT'._proof_6 from OmegaChecks.InitPort.Alternatives.NatOrder
+port_definition Nat.decidableExistsLT'._f by_constructive_casts
+port_definition Nat.decidableExistsLT' by_constructive_casts
+port_decision_code Nat.decidableExistsLT' using Omega.Nat.decisionAgreement
+port_alternative_proof Nat.decidableExistsLE'._proof_2 from OmegaChecks.InitPort.Alternatives.NatOrder
+port_alternative_proof Nat.decidableExistsLE'._proof_7 from OmegaChecks.InitPort.Alternatives.NatOrder
+port_definition Nat.decidableExistsLE' with_native_code by_constructive_casts
+attribute [instance] Omega.Nat.decidableExistsLT' Omega.Nat.decidableExistsLE' Omega.Nat.decidableExistsFin
+
 namespace Nat
-export _root_.Omega.Nat (allLTTR anyLTTR mod_eq_sub_iff)
+export _root_.Omega.Nat (allLTTR anyLTTR mod_eq_sub_iff allLTTR_eq_true anyLTTR_eq_true
+  decidableBallLTTR decidableExistsLTTR decidableExistsLT'TR decidableExistsLT' decidableExistsLE')
 end Nat
+
+/- The pinned proofs of these compiler simplifications use function extensionality.
+Their axiom closures contain propext and Quot.sound. A zero-axiom proof of the
+equality of the entire functions remains open for each declaration.
+
+* Nat.decidableBallLT_eq_decidableBallLTTR
+* Nat.decidableExistsLT_eq_decidableExistsLTTR
+* Nat.decidableExistsLT'_eq_decidableExistsLT'TR
+-/

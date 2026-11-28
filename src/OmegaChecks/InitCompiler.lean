@@ -334,6 +334,41 @@ private def installRuntimeExtern (src : Environment) (name : Name) : CoreM Unit 
     setReducibilityStatus name (getReducibilityStatusCore src defn.name)
     if isProtected src defn.name then modifyEnv (addProtected · name)
 
+/-- Emit the pinned compiler replacement for a decision procedure after checking
+equality at every argument in the strict kernel. Its logical definition stays available. -/
+@[command_parser, builtin_command_parser] def portDecisionCode := leading_parser
+  "port_decision_code " >> ident >> " using " >> ident
+
+@[builtin_command_elab portDecisionCode] def elabPortDecisionCode : CommandElab := fun stx => do
+  let (src, original) ← officialDeclaration stx[1]
+  let some owner := src.getModuleIdxFor? original.name | throwError "missing official owner"
+  let some entry := (Compiler.CSimp.ext.ext.getModuleEntries src owner).findSome? (fun
+    | .global e => if e.fromDeclName == original.name then some e else none
+    | _ => none) | throwErrorAt stx[1] "expected a pinned compiler replacement"
+  let certificate ← liftTermElabM (realizeGlobalConstNoOverloadWithInfo stx[3])
+  liftCoreM <| withoutExporting do
+    let name := omegaName original.name
+    let .defnInfo originalDef ← getConstInfo name | throwError "expected a strict definition"
+    let .defnInfo replacement ← getConstInfo (omegaName entry.toDeclName) | throwError "missing strict replacement"
+    let levels := originalDef.levelParams.map Level.param
+    let rhs := mkConst replacement.name levels
+    let env ← getEnv
+    unless originalDef.levelParams.length == replacement.levelParams.length &&
+        Kernel.isDefEqGuarded env {} originalDef.type (replacement.type.instantiateLevelParams replacement.levelParams levels) do
+      throwError "replacement type differs from {name}"
+    let value ← Meta.MetaM.run' <| Meta.forallTelescopeReducing originalDef.type fun args result => do
+      let result ← Meta.whnf result
+      unless result.isAppOfArity `Decidable 1 do throwError "expected a decision procedure"
+      let lhs := mkAppN (mkConst name levels) args
+      let rhs := mkAppN rhs args
+      let expected ← Meta.mkForallFVars args (← Meta.mkEq lhs rhs)
+      let proof ← Meta.mkLambdaFVars args (mkApp3 (mkConst certificate) result.appArg! lhs rhs)
+      let .ok actual := Kernel.check env {} proof | throwError "invalid decision procedure certificate"
+      unless Kernel.isDefEqGuarded env {} actual expected do throwError "certificate proves a different equation"
+      Meta.mkLambdaFVars args rhs
+    let tmp := Compiler.mkUnsafeRecName name
+    compileStructuralEquation name {originalDef with name := tmp, all := [tmp], value}
+
 /-- Emit the builtin field entry using its kernel-checked forcing operation. -/
 @[command_parser, builtin_command_parser] def portThunkField := leading_parser "port_thunk_field_code"
 @[builtin_command_elab portThunkField] def elabPortThunkField : CommandElab := fun _ => do

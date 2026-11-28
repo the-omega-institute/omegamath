@@ -274,14 +274,36 @@ public theorem Nat.anyLTTR_eq_true : type_of% @_root_.Nat.anyLTTR_eq_true := by
   apply ((private_decl% _root_.Nat.anyLTTR_loop_eq_true) n (Nat.le_refl n)).trans
   exact ⟨fun ⟨i,hi,_,ok⟩ => ⟨i,hi,ok⟩, fun ⟨i,hi,ok⟩ => ⟨i,hi,Nat.sub_self n ▸ Nat.zero_le i,ok⟩⟩
 
-public noncomputable def Nat.decidableBallLTTR : type_of% @_root_.Nat.decidableBallLTTR :=
-  @_root_.Nat.decidableBallLT
+public def Nat.decidableBallLTTR : type_of% @_root_.Nat.decidableBallLTTR :=
+  fun n P inst => decidable_of_iff (_root_.Nat.allLTTR n (fun i h => decide (P i h)) = true)
+    (_root_.Nat.allLTTR_eq_true.trans ⟨fun all i h => of_decide_eq_true (all i h),
+      fun all i h => decide_eq_true (all i h)⟩)
 
-@[instance_reducible] public noncomputable def Nat.decidableExistsLTTR : type_of% @_root_.Nat.decidableExistsLTTR :=
-  @_root_.Nat.decidableExistsLT
+public def Nat.decidableExistsLTTR : type_of% @_root_.Nat.decidableExistsLTTR :=
+  fun {p} inst n => decidable_of_iff (_root_.Nat.anyLTTR n (fun i _ => decide (p i)) = true)
+    (_root_.Nat.anyLTTR_eq_true.trans ⟨fun ⟨i, h, yes⟩ => ⟨i, h, of_decide_eq_true yes⟩,
+      fun ⟨i, h, yes⟩ => ⟨i, h, decide_eq_true yes⟩⟩)
 
-public noncomputable def Nat.decidableExistsLT'TR : type_of% @_root_.Nat.decidableExistsLT'TR :=
-  @_root_.Nat.decidableExistsLT'
+public def Nat.decidableExistsLT'TR : type_of% @_root_.Nat.decidableExistsLT'TR :=
+  fun {k p} inst => decidable_of_iff (_root_.Nat.anyLTTR k (fun i h => decide (p i h)) = true)
+    (_root_.Nat.anyLTTR_eq_true.trans ⟨fun ⟨i, h, yes⟩ => ⟨i, h, of_decide_eq_true yes⟩,
+      fun ⟨i, h, yes⟩ => ⟨i, h, decide_eq_true yes⟩⟩)
+
+public theorem Nat.decidableExistsLT'._proof_3 : type_of% @_root_.Nat.decidableExistsLT'._proof_3 :=
+  fun _ ⟨i, h, _⟩ => _root_.Nat.not_lt_zero i h
+
+public theorem Nat.decidableExistsLT'._proof_4 : type_of% @_root_.Nat.decidableExistsLT'._proof_4 :=
+  fun _ p => (_root_.Nat.exists_lt_succ_right' (p := p)).mpr
+
+public theorem Nat.decidableExistsLT'._proof_6 : type_of% @_root_.Nat.decidableExistsLT'._proof_6 :=
+  fun _ p _ w _ _ _ _ => (_root_.Nat.exists_lt_succ_right' (p := p)).mp w
+
+public theorem Nat.decidableExistsLE'._proof_2 : type_of% @_root_.Nat.decidableExistsLE'._proof_2 :=
+  fun {_} _ h => _root_.Nat.le_of_lt_succ h
+
+public theorem Nat.decidableExistsLE'._proof_7 : type_of% @_root_.Nat.decidableExistsLE'._proof_7 :=
+  fun {_ _} => ⟨fun ⟨i, h, yes⟩ => ⟨i, _root_.Nat.le_of_lt_succ h, yes⟩,
+    fun ⟨i, h, yes⟩ => ⟨i, _root_.Nat.lt_succ_of_le h, yes⟩⟩
 
 public theorem Nat.succ_div_of_not_dvd : type_of% @_root_.Nat.succ_div_of_not_dvd :=
   fun h => Nat.succ_div_of_mod_ne_zero (fun eq => h (Nat.dvd_of_mod_eq_zero eq))

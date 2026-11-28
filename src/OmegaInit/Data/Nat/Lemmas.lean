@@ -132,5 +132,6 @@ export _root_.Nat (add_le_mul div_two_le_of_sub_le_div_two exists_lt_succ_left e
 end Omega.Nat
 
 namespace Omega.Nat
-export _root_.Nat (allLTTR anyLTTR mod_eq_sub_iff)
+export _root_.Nat (allLTTR anyLTTR mod_eq_sub_iff allLTTR_eq_true anyLTTR_eq_true
+  decidableBallLTTR decidableExistsLTTR decidableExistsLT'TR decidableExistsLT' decidableExistsLE')
 end Omega.Nat
