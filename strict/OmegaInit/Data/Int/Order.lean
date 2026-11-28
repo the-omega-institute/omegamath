@@ -305,6 +305,7 @@ port_proof Int.mul_le_mul_of_nonneg_left by_constructive_casts
 port_proof Int.mul_nonpos_of_nonneg_of_nonpos
 port_proof Int.sub_nonneg_of_le
 
+port_proof Int.le_of_not_le
 port_proof Int.lt_of_not_ge
 port_proof Int.not_le_of_gt
 port_proof Int.not_le
