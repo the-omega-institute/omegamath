@@ -50,7 +50,7 @@ def certificates(product):
 
 def _check_module(product, library, owner):
     with tempfile.TemporaryDirectory(dir=product) as temp:
-        result = subprocess.run(["lake", "env", "lean", "--run", HERE / "PointwiseOrderCheck.lean", library, owner, temp],
+        result = subprocess.run([*public_clients.REFERENCE_LAKE, "env", "lean", "--run", HERE / "PointwiseOrderCheck.lean", library, owner, temp],
                                 cwd=ROOT, stdout=subprocess.PIPE, text=True, check=True)
         checked = [json.loads(line) for line in result.stdout.splitlines()]
         names = {name for _, name in sites(checked)}

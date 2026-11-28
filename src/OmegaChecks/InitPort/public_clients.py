@@ -5,6 +5,7 @@ import subprocess
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
+REFERENCE_LAKE = ("lake", "-d", ROOT / "checks/mathlib")
 
 
 def check(library, directory, names, changed):

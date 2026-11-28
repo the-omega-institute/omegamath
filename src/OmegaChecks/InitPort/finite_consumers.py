@@ -47,7 +47,7 @@ def certificates(product, rows, category="finite"):
             directory.mkdir()
             (directory / "sites.txt").write_text("\n".join(names) + "\n")
         library = product / "lib"
-        result = subprocess.run(["lake", "env", "lean", "--run", HERE / "PublicConsumerCheck.lean", library, temp, category],
+        result = subprocess.run([*public_clients.REFERENCE_LAKE, "env", "lean", "--run", HERE / "PublicConsumerCheck.lean", library, temp, category],
                                 cwd=ROOT, stdout=subprocess.PIPE, text=True, check=True)
         checked = sorted(json.loads(line) for line in result.stdout.splitlines())
         if sites(checked) != selected:

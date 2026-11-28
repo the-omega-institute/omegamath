@@ -13,10 +13,10 @@ import fin_bounds
 import finite_consumers
 import order_consumers
 import scoped_consumers
+from public_clients import REFERENCE_LAKE
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
-REFERENCE_LAKE = ("lake", "-d", ROOT / "checks/mathlib")
 STRICT_SOURCES = ROOT / "strict/OmegaChecks/InitPort"
 
 

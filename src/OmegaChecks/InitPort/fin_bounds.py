@@ -6,6 +6,8 @@ from pathlib import Path
 import subprocess
 import tempfile
 
+import public_clients
+
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
@@ -23,7 +25,7 @@ def certificates(product):
     library = product / "lib"
     if not any((library / ("Omega" + owner.replace(".", "/") + ".olean")).is_file() for owner, _ in SITES):
         return []
-    result = subprocess.run(["lake", "env", "lean", "--run", HERE / "FinBoundCheck.lean", library],
+    result = subprocess.run([*public_clients.REFERENCE_LAKE, "env", "lean", "--run", HERE / "FinBoundCheck.lean", library],
                             cwd=ROOT, stdout=subprocess.PIPE, text=True, check=True)
     checked = [json.loads(line) for line in result.stdout.splitlines()]
     with tempfile.TemporaryDirectory(dir=product) as temp:

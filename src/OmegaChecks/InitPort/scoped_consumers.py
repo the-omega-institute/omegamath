@@ -65,7 +65,7 @@ def certificates(product, rows):
             directory = Path(temp) / owner
             directory.mkdir()
             (directory / "sites.txt").write_text("\n".join(names) + "\n")
-        result = subprocess.run(["lake", "env", "lean", "--run", HERE / "ScopedConsumerCheck.lean", library, temp],
+        result = subprocess.run([*public_clients.REFERENCE_LAKE, "env", "lean", "--run", HERE / "ScopedConsumerCheck.lean", library, temp],
                                 cwd=ROOT, capture_output=True, text=True)
         if result.returncode:
             raise ValueError(result.stderr + result.stdout)
