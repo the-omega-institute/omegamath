@@ -55,4 +55,74 @@ public theorem Nat.dfold_add : type_of% @_root_.Nat.dfold_add := by
     simp only [Nat.add_succ, Nat.dfold_succ, ih, -eq_self]
     rfl
 
+private noncomputable def reverseSpec (n : Nat) : {α : (i : Nat) → (h : autoParam (Nat.le i n) _root_.Nat.dfoldRev._auto_1) → Type u} →
+    (f : (i : Nat) → (h : Nat.lt i n) → α i.succ h → α i (Nat.le_of_lt h)) →
+    (init : α n (Nat.le_refl n)) → α 0 (Nat.zero_le n) :=
+  Nat.rec (motive := fun n => {α : (i : Nat) → Nat.le i n → Type u} →
+    ((i : Nat) → (h : Nat.lt i n) → α i.succ h → α i (Nat.le_of_lt h)) →
+    α n (Nat.le_refl n) → α 0 (Nat.zero_le n))
+    (fun {_} _ a => a)
+    (fun k ih {α} f a => @ih (fun i h => α i (Nat.le_step h))
+      (fun i h => f i (Nat.lt_succ_of_lt h)) (f k (Nat.lt_succ_self k) a)) n
+
+private abbrev Cursor (n : Nat) (α : (i : Nat) → Nat.le i n → Type u) :=
+  PSigma (fun j : Fin n.succ => α j.val (Nat.le_of_succ_le_succ j.isLt))
+
+private def retreat {n : Nat} {α : (i : Nat) → Nat.le i n → Type u}
+    (f : (i : Nat) → (h : Nat.lt i n) → α i.succ h → α i (Nat.le_of_lt h))
+    (s : Cursor n α) : Cursor n α :=
+  let i := s.1.val
+  have hi := Nat.le_of_succ_le_succ s.1.isLt
+  have hpred := Nat.le_trans (Nat.pred_le i) hi
+  let shift {j k : Nat} (w : Eq j k) {h : Nat.le j n} (a : α j h) (hk : Nat.le k n) : α k hk :=
+    Eq.rec (motive := fun t _ => (ht : Nat.le t n) → α t ht) (fun _ => a) w hk
+  PSigma.mk (Fin.mk (Nat.sub i 1) (Nat.succ_le_succ hpred)) (
+    @dite _ (Eq i 0) (Nat.decEq i 0)
+      (fun w => shift (w.trans (congrArg Nat.pred w).symm) s.2 hpred)
+      (fun nz =>
+        have w := Nat.succ_pred_eq_of_ne_zero nz
+        have lt := Eq.subst (motive := fun k => Nat.le k n) w.symm hi
+        f (Nat.sub i 1) lt (shift w.symm s.2 lt)))
+
+private noncomputable def finish {n : Nat} {α : (i : Nat) → Nat.le i n → Type u}
+    (f : (i : Nat) → (h : Nat.lt i n) → α i.succ h → α i (Nat.le_of_lt h))
+    (s : Cursor n α) : α 0 (Nat.zero_le _) :=
+  let hi := Nat.le_of_succ_le_succ s.1.isLt
+  reverseSpec s.1.val (α := fun i h => α i (Nat.le_trans h hi)) (fun i h => f i (Nat.lt_of_lt_of_le h hi)) s.2
+
+private theorem finishRetreat {n : Nat} {α : (i : Nat) → Nat.le i n → Type u}
+    (f : (i : Nat) → (h : Nat.lt i n) → α i.succ h → α i (Nat.le_of_lt h))
+    (s : Cursor n α) : Eq (finish f (retreat f s)) (finish f s) :=
+  Nat.casesOn (motive := fun j => ∀ (h : Nat.le j n) (a : α j h),
+    let t : Cursor n α := PSigma.mk (Fin.mk j (Nat.succ_le_succ h)) a
+    Eq (finish f (retreat f t)) (finish f t))
+    s.1.val (fun _ _ => rfl) (fun _ _ _ => rfl) (Nat.le_of_succ_le_succ s.1.isLt) s.2
+
+public noncomputable def Nat.dfoldRev (n : Nat) {α : (i : Nat) → (h : autoParam (Nat.le i n) _root_.Nat.dfoldRev._auto_1) → Type u}
+    (f : (i : Nat) → (h : Nat.lt i n) → α i.succ h → α i (Nat.le_of_lt h))
+    (init : α n (Nat.le_refl n)) : α 0 (Nat.zero_le n) :=
+  let s : Cursor n @α := PSigma.mk (Fin.mk n (Nat.lt_succ_self n)) init
+  finish f (_root_.Nat.fold n (fun _ _ => retreat f) s)
+
+private theorem preserveFinish {n : Nat} {α : (i : Nat) → Nat.le i n → Type u}
+    (f : (i : Nat) → (h : Nat.lt i n) → α i.succ h → α i (Nat.le_of_lt h))
+    (m : Nat) (s : Cursor n α) : Eq (finish f (_root_.Nat.fold m (fun _ _ => retreat f) s)) (finish f s) := by
+  induction m with
+  | zero => rfl
+  | succ k ih => rw [_root_.Nat.fold_succ, finishRetreat]; exact ih
+
+private theorem reverseSpec_eq (n : Nat) {α : (i : Nat) → Nat.le i n → Type u}
+    (f : (i : Nat) → (h : Nat.lt i n) → α i.succ h → α i (Nat.le_of_lt h))
+    (a : α n (Nat.le_refl n)) : Eq (reverseSpec n f a) (_root_.Nat.dfoldRev n f a) := by
+  induction n with
+  | zero => rfl
+  | succ k ih =>
+    rw [_root_.Nat.dfoldRev_succ]
+    exact ih (α := fun i h => α i (Nat.le_step h)) (fun i h => f i (Nat.lt_succ_of_lt h)) _
+
+public theorem dfoldRev_eq (n : Nat) {α : (i : Nat) → Nat.le i n → Type u}
+    (f : (i : Nat) → (h : Nat.lt i n) → α i.succ h → α i (Nat.le_of_lt h))
+    (a : α n (Nat.le_refl n)) : Eq (Nat.dfoldRev n f a) (_root_.Nat.dfoldRev n f a) :=
+  (preserveFinish f n (PSigma.mk (Fin.mk n (Nat.lt_succ_self n)) a)).trans (reverseSpec_eq n f a)
+
 end OmegaChecks.InitPort.Alternatives

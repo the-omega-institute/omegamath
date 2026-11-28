@@ -111,9 +111,10 @@ end Omega.Decidable.decide
 
 port_proof Bool.and_assoc by_finite_cases
 port_proof Bool.or_assoc by_finite_cases
+port_proof Bool.or_false by_finite_cases
 port_proof Bool.or_self by_finite_cases
 port_proof Bool.or_true by_finite_cases
 port_proof decide_eq_false_iff_not by_constructive_casts
 namespace Bool
-export _root_.Omega.Bool (and_assoc or_assoc or_self or_true)
+export _root_.Omega.Bool (and_assoc or_assoc or_false or_self or_true)
 end Bool

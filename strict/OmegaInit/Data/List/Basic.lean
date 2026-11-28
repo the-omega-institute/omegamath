@@ -437,3 +437,15 @@ port_inductive List.Sublist.below
 port_proof List.Sublist.brecOn
 
 port_proof List.filter.eq_2 by_reflexivity
+
+port_definition List.any.match_1 with_native_code
+port_definition List.any._f
+port_definition List.any
+port_structural_code List.any on_arg 2
+port_proof List.any_nil by_reflexivity
+port_proof List.any_cons by_reflexivity
+port_definition List.all._f
+port_definition List.all
+port_structural_code List.all on_arg 2
+port_proof List.all_nil by_reflexivity
+port_proof List.all_cons by_reflexivity

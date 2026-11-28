@@ -525,3 +525,8 @@ port_proof List.eq_replicate_iff by_constructive_casts
 
 port_definition List.filter_sublist._f by_constructive_casts
 port_proof List.filter_sublist by_constructive_casts
+
+port_proof List.any_map by_constructive_casts
+port_proof List.all_map by_constructive_casts
+port_proof List.any_append by_constructive_casts
+port_proof List.all_append by_constructive_casts
