@@ -168,6 +168,17 @@ jobs:
         if: steps.omega.outputs.mode == 'full'
         run: python3 -B src/OmegaChecks/check.py --full
 
+      - name: Record runner diagnostics after a failed full audit
+        if: failure() && steps.full.outcome == 'failure'
+        run: |
+          df -h "$GITHUB_WORKSPACE"
+          free -h
+          if [[ -r /sys/fs/cgroup/memory.events ]]; then
+            cat /sys/fs/cgroup/memory.events
+          fi
+          sudo -n journalctl -b -k --no-pager -n 30 --grep='Out of memory|Killed process|oom-kill' || true
+          sudo -n journalctl -b -u systemd-oomd --no-pager -n 15 || true
+
       - name: Run affected Omega checks
         id: affected
         if: steps.omega.outputs.mode == 'delta'
