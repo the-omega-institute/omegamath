@@ -15,6 +15,7 @@ meta import OmegaChecks.InitPort.TypeName
 import OmegaChecks.InitPort.NativeState
 meta import OmegaChecks.InitPort.NativeState
 import all Lean.Structure
+import all Lean.Meta.MethodSpecs
 
 public section
 open Lean
@@ -54,6 +55,32 @@ def mergeImports (a b : Array Import) : Array Import := Id.run do
   for i in b do
     if !(out.contains i) then out := out.push i
   return out
+
+private def methodSpecsEntries (source : Environment) (idx : ModuleIdx) (owner : Name)
+    (available : NameSet) (level : OLeanLevel) : IO (Array (Name × Array EnvExtensionEntry)) := do
+  let mut env := (← mkEmptyEnvironment).setMainModule owner
+  for tag in #[defeqAttr, backwardDefeqAttr] do
+    for n in tag.ext.getModuleEntries source idx (level := level) do
+      let name := renamed n
+      if available.contains name then env := tag.ext.addEntry (asyncDecl := name) env name
+  let ext := methodSpecsSimpExtension
+  for entry in ext.ext.getModuleEntries source idx (level := level) do
+    let .global (.thm rule) := entry | throw <| IO.userError "expected a pinned global method specification rule"
+    let .decl n post inv := rule.origin | throw <| IO.userError "expected a named method specification rule"
+    let name := renamed n
+    if available.contains name then
+      let keys := rule.keys.map fun k => match k with
+        | .const c a => .const (renamed c) a
+        | .proj c f a => .proj (renamed c) f a
+        | k => k
+      let translated := {rule with
+        keys := keys
+        origin := .decl name post inv
+        proof := InitKernelPort.translate renamed rule.proof}
+      env := ext.addEntry env (.thm translated)
+  let data ← mkModuleData env .private
+  return data.entries.filter fun e =>
+    #[ext.ext.name, defeqAttr.ext.name, backwardDefeqAttr.ext.name].contains e.1
 
 /-- Copy the elaborator's declaration tags from the same visibility level as the constants. -/
 private def elaboratorEntries (source visible seed : Environment) (idx : ModuleIdx) (owner : Name)
@@ -344,6 +371,10 @@ unsafe def main (args : List String) : IO Unit := do
         e.1 != Meta.coeDeclAttr.ext.name && e.1 != Meta.coeExt.ext.name && e.1 != neverExtractAttr.ext.name && e.1 != auxRecExt.name && e.1 != aliasExtension.name &&
         e.1 != Meta.Match.Extension.extension.name)) ++ replacement ++ instances ++ structures ++ tags
       let mut entries := entries
+      if owner == `OmegaInit.MethodSpecsSimp then
+        let replaced := #[methodSpecsSimpExtension.ext.name, defeqAttr.ext.name, backwardDefeqAttr.ext.name]
+        entries := entries.filter (fun e => !replaced.contains e.1) ++
+          (← methodSpecsEntries source idx owner available level)
       if let some compiled := nameCode then
         let generated ← OmegaChecks.InitPort.TypeName.publicCompilerEntries compiled
         for (key, extra) in generated do
