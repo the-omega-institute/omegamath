@@ -645,7 +645,6 @@ port_proof Nat.decidableBallLT._proof_7 by_constructive_casts
 port_proof Nat.decidableBallLT._proof_8 by_constructive_casts
 port_definition Nat.decidableBallLT._f by_constructive_casts
 port_definition Nat.decidableBallLT by_constructive_casts
-port_definition Nat.decidableBallLE by_constructive_casts
 port_proof Nat.div_div_self by_constructive_casts
 port_proof Nat.div_eq_iff_eq_mul_right by_constructive_casts
 port_proof Nat.div_eq_iff_eq_mul_left by_constructive_casts
@@ -708,7 +707,7 @@ port_alternative_proof Nat.two_pow_pred_lt_two_pow from OmegaChecks.InitPort.Alt
 port_alternative_proof Nat.two_pow_pred_mod_two_pow from OmegaChecks.InitPort.Alternatives.Word.BitVec
 
 namespace Nat
-export _root_.Omega.Nat (add_le_of_le_sub' add_lt_of_lt_sub' decidableBallLE decidableBallLT
+export _root_.Omega.Nat (add_le_of_le_sub' add_lt_of_lt_sub' decidableBallLT
   div_div_self div_eq_iff_eq_mul_left div_eq_iff_eq_mul_right div_eq_sub_mod_div
   div_le_div_of_mul_le_mul div_le_iff_le_mul_of_dvd div_mul_div_le_div dvd_div_iff_mul_dvd
   dvd_div_of_mul_dvd dvd_iff_le_div_mul dvd_sub_mod eq_div_iff_mul_eq_left le_of_sub_le_sub_left
@@ -726,13 +725,8 @@ port_proof Nat.decidableExistsLT._proof_10 by_constructive_casts
 port_proof Nat.decidableExistsLT._proof_5 by_constructive_casts
 port_definition Nat.decidableExistsLT._f by_constructive_casts
 port_definition Nat.decidableExistsLT by_constructive_casts
-port_definition Nat.decidableExistsFin by_constructive_casts
 port_proof Nat.decidableExistsLE._proof_1 by_constructive_casts
-port_definition Nat.decidableExistsLE by_constructive_casts
 port_proof Nat.decidableForallFin._proof_1 by_constructive_casts
-port_definition Nat.decidableForallFin by_constructive_casts
-attribute [instance] Omega.Nat.decidableBallLT Omega.Nat.decidableForallFin Omega.Nat.decidableBallLE
-  Omega.Nat.decidableExistsLT Omega.Nat.decidableExistsLE
 port_proof Nat.div_eq_self by_constructive_casts
 port_private_declaration Nat.zero_pow.match_1_1
 port_proof Nat.zero_pow by_constructive_casts
@@ -787,7 +781,7 @@ port_private_declaration Nat.succ_mod_succ_eq_zero_iff._simp_1_4
 port_proof Nat.succ_mod_succ_eq_zero_iff by_constructive_casts
 
 namespace Nat
-export _root_.Omega.Nat (decidableExistsFin decidableExistsLE decidableExistsLT decidableForallFin
+export _root_.Omega.Nat (decidableExistsLT
   div_eq_self div_pow div_pow_of_pos log2_two_pow lt_of_pow_dvd_right mul_div_lt_iff_not_dvd
   mul_pos_iff_of_pos_left mul_pos_iff_of_pos_right mul_sub_mod one_lt_mul_iff pos_of_mul_pos_left
   pos_of_mul_pos_right pow_dvd_pow_iff_le_right pow_dvd_pow_iff_le_right' pow_dvd_pow_iff_pow_le_pow
@@ -1009,11 +1003,18 @@ port_decision_code Nat.decidableExistsLT' using Omega.Nat.decisionAgreement
 port_alternative_proof Nat.decidableExistsLE'._proof_2 from OmegaChecks.InitPort.Alternatives.NatOrder
 port_alternative_proof Nat.decidableExistsLE'._proof_7 from OmegaChecks.InitPort.Alternatives.NatOrder
 port_definition Nat.decidableExistsLE' with_native_code by_constructive_casts
-attribute [instance] Omega.Nat.decidableExistsLT' Omega.Nat.decidableExistsLE' Omega.Nat.decidableExistsFin
+port_definition Nat.decidableBallLE with_native_code by_constructive_casts
+port_definition Nat.decidableExistsLE with_native_code by_constructive_casts
+port_definition Nat.decidableForallFin with_native_code by_constructive_casts
+port_definition Nat.decidableExistsFin with_native_code by_constructive_casts
+attribute [instance] Omega.Nat.decidableBallLT Omega.Nat.decidableForallFin Omega.Nat.decidableBallLE
+  Omega.Nat.decidableExistsLT Omega.Nat.decidableExistsLE Omega.Nat.decidableExistsLT'
+  Omega.Nat.decidableExistsLE' Omega.Nat.decidableExistsFin
 
 namespace Nat
 export _root_.Omega.Nat (allLTTR anyLTTR mod_eq_sub_iff allLTTR_eq_true anyLTTR_eq_true
-  decidableBallLTTR decidableExistsLTTR decidableExistsLT'TR decidableExistsLT' decidableExistsLE')
+  decidableBallLTTR decidableExistsLTTR decidableExistsLT'TR decidableExistsLT' decidableExistsLE'
+  decidableBallLE decidableExistsLE decidableForallFin decidableExistsFin)
 end Nat
 
 /- The pinned proofs of these compiler simplifications use function extensionality.
