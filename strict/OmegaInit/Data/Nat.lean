@@ -6,6 +6,7 @@ module
 prelude
 
 public import OmegaInit.Data.Nat.Bitwise
+public import OmegaInit.Data.Nat.Control
 public import OmegaInit.Data.Nat.Coprime
 public import OmegaInit.Data.Nat.Div
 public import OmegaInit.Data.Nat.Dvd
