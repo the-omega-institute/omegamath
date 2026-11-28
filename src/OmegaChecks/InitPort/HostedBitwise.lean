@@ -28,10 +28,16 @@ private theorem divGo (d fuel x : Nat) (h : x < fuel) :
 
 @[expose] public noncomputable def slowDiv (x y : Nat) : Nat :=
   Nat.rec (motive := fun _ => Nat) 0 (fun d _ => divisionSteps d x.succ x) y
-private theorem slowDiv_two (x : Nat) : slowDiv x 2 = Nat.div x 2 := by
-  unfold Nat.div
-  rw [dite_eq_left (show 0 < 2 from Nat.zero_lt_succ _)]
-  exact divGo 1 x.succ x (Nat.lt_succ_self _)
+public theorem sameDiv (x y : Nat) : slowDiv x y = Nat.div x y := by
+  cases y with
+  | zero =>
+    unfold Nat.div
+    rw [dite_eq_right (Nat.not_lt_zero _)]
+    rfl
+  | succ d =>
+    unfold Nat.div
+    rw [dite_eq_left (Nat.succ_pos _)]
+    exact divGo d x.succ x (Nat.lt_succ_self _)
 
 @[expose] public def fastMod (x y : Nat) : Nat := Nat.sub x (Nat.mul y (Nat.div x y))
 
@@ -52,9 +58,9 @@ private theorem slowDiv_two (x : Nat) : slowDiv x 2 = Nat.div x 2 := by
           Bool.casesOn (motive := fun _ => Nat) bit (Nat.add r r) (Nat.succ (Nat.add r r)))))
 
 public theorem sameSteps (mod : Nat → Nat → Nat)
-    (modDef : ∀ x y, mod x y = Nat.sub x (Nat.mul y (slowDiv x y)))
+    (modDef : ∀ x y, mod x y = Nat.sub x (Nat.mul y (Nat.div x y)))
     (f : Bool → Bool → Bool) (fuel x y : Nat) :
-    steps slowDiv mod f fuel x y = steps Nat.div fastMod f fuel x y := by
+    steps Nat.div mod f fuel x y = steps Nat.div fastMod f fuel x y := by
   induction fuel generalizing x y with
   | zero => rfl
   | succ fuel ih =>
@@ -67,11 +73,11 @@ public theorem sameSteps (mod : Nat → Nat → Nat)
         let sx := x.succ
         let sy := y.succ
         change form (f (Nat.beq (mod sx 2) 1) (Nat.beq (mod sy 2) 1))
-          (steps slowDiv mod f fuel (slowDiv sx 2) (slowDiv sy 2)) =
+          (steps Nat.div mod f fuel (Nat.div sx 2) (Nat.div sy 2)) =
           form (f (Nat.beq (fastMod sx 2) 1) (Nat.beq (fastMod sy 2) 1))
           (steps Nat.div fastMod f fuel (Nat.div sx 2) (Nat.div sy 2))
         have sameMod (z : Nat) : mod z 2 = fastMod z 2 := by
-          rw [modDef, slowDiv_two, fastMod]
-        rw [sameMod, sameMod, slowDiv_two, slowDiv_two, ih]
+          rw [modDef, fastMod]
+        rw [sameMod, sameMod, ih]
 
 end OmegaChecks.InitPort.HostedBitwise
