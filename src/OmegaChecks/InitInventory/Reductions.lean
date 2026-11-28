@@ -206,6 +206,7 @@ private def replayWitnesses (env : Environment) : IO Unit := do
       ``SumFunctions.identityOfEta, ``SumFunctions.constantsOfComposition, ``SumFunctions.swapIffIdentity] ++
     TransformerLaws.OptionIteration.directConsequences.map (fun row => row.2.2) ++
     TransformerLaws.OptionIteration.constructions ++
+    [``PureLift.ofLift, ``PureLift.liftOf, ``PureLift.iffLift] ++
     [``TransformerLaws.MapAfterBind.funextFromMapBind, ``TransformerLaws.MapAfterBind.funextFromStateRunSeq,
      ``TransformerLaws.MapAfterBind.funextFromExceptLiftBind, ``TransformerLaws.MapAfterBind.funextFromExceptLift,
      ``TransformerLaws.MapAfterBind.funextFromScanlCons] ++

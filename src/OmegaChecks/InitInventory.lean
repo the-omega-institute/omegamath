@@ -285,6 +285,8 @@ private def logicalConsequence? (owner name : Name) : Option (Name × Name) := d
     return (``funext, ``OmegaChecks.InitBoundaries.TransformerLaws.fromStateTWeakAttach)
   | `Init.Control.Lawful.MonadAttach.Instances, ``instLawfulMonadAttachStateTOfLawfulMonad =>
     return (``funext, ``OmegaChecks.InitBoundaries.TransformerLaws.fromStateTAttach)
+  | `Init.Control.Lawful.MonadLift.Lemmas, ``instMonadLiftTOfMonadLift_instMonadLiftTOfPure =>
+    return (``OmegaChecks.InitBoundaries.PureLift.OperationExtensionality, ``OmegaChecks.InitBoundaries.PureLift.ofLift)
   | `Init.Control.Lawful.MonadLift.Instances, ``ExceptT.lift_bind =>
     return (``funext, ``OmegaChecks.InitBoundaries.TransformerLaws.MapAfterBind.funextFromExceptLiftBind)
   | `Init.Control.Lawful.MonadLift.Instances, ``ExceptT.instLawfulMonadLift =>
