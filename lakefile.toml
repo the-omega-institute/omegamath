@@ -53,6 +53,15 @@ roots = [
   "OmegaChecks.Portable.Common",
 ]
 
+[[lean_lib]]
+name = "OmegaChecks.InitCompiler"
+srcDir = "src"
+
+[[lean_lib]]
+name = "OmegaChecks.InitPort"
+srcDir = "src"
+roots = ["OmegaChecks.InitPort"]
+
 [[lean_exe]]
 name = "omegaAudit"
 root = "OmegaChecks.Audit"
