@@ -948,3 +948,6 @@ port_proof Nat.lt_of_le_of_ne by_constructive_casts
 namespace Nat
 export _root_.Omega.Nat (lt_of_le_of_ne)
 end Nat
+
+port_definition panicCore with_native_code
+port_definition panic

@@ -31,6 +31,7 @@ public import OmegaInit.Data.Int.Order
 public import OmegaInit.Data.Int.OfNat
 public import OmegaInit.Data.List.Attach
 public import OmegaInit.Data.List.Basic
+public import OmegaInit.Data.List.BasicAux
 public import OmegaInit.Data.List.Erase
 public import OmegaInit.Data.List.Find
 public import OmegaInit.Data.List.Lemmas
@@ -52,6 +53,7 @@ public import OmegaInit.Data.Prod
 public import OmegaInit.Data.Range.Polymorphic.PRange
 public import OmegaInit.Data.String.Decode
 public import OmegaInit.Data.Slice.Operations
+public import OmegaInit.Data.String.Bootstrap
 public import OmegaInit.Data.String.Slice
 public import OmegaInit.Data.Sum
 public import OmegaInit.Data.ULift

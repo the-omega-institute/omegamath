@@ -1,0 +1,22 @@
+/-
+Copyright (c) 2019 Microsoft Corporation. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Author: Leonardo de Moura
+-/
+module
+prelude
+public import OmegaInit.Data.List.Basic
+public import OmegaInit.GetElem
+import OmegaInit.Data.Nat.Basic
+
+port_alternative_proof List.getElem_append_left from OmegaChecks.InitPort.Alternatives.VectorNested
+
+namespace Omega.List
+private theorem appendRightBound {α : Type u} {as bs : List α} {i : Nat}
+    (le : Nat.le as.length i) {lt : Nat.lt i (as.append bs).length} :
+    Nat.lt (Nat.sub i as.length) bs.length :=
+  Nat.sub_lt_left_of_lt_add le (Eq.mp (congrArg (Nat.lt i) length_append) lt)
+end Omega.List
+
+port_proof List.getElem_append_right._proof_1 using Omega.List.appendRightBound
+port_alternative_proof List.getElem_append_right from OmegaChecks.InitPort.Alternatives.VectorNested

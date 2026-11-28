@@ -11,7 +11,8 @@ import all OmegaInit.Data.Vector.Basic
 import OmegaInit.Data.Array.Bootstrap
 import OmegaInit.Data.Array.Lemmas
 import OmegaInit.Data.List.Lemmas
-import OmegaInit.Data.Nat.Basic
+public import OmegaInit.Data.Nat.Lemmas
+import OmegaInit.Data.List.BasicAux
 
 port_proof Vector.eq_mk by_constructive_casts
 port_proof Vector.toArray_inj by_constructive_casts
@@ -84,3 +85,17 @@ end Omega.Vector
 port_proof Vector.flatMap_singleton'._proof_1 by_constructive_casts
 port_proof Vector.flatten_replicate_singleton using Omega.Vector.singletonRows
 port_proof Vector.flatMap_replicate using Omega.Vector.mappedReplicas
+
+namespace Omega.Vector
+private theorem quotientBound {m n i : Nat} (h : Nat.lt i (Nat.mul n m)) : Nat.lt (Nat.div i m) n :=
+  (Nat.div_lt_iff_lt_mul (Nat.pos_of_lt_mul_left h)).mpr h
+
+private theorem flatMapBound {n m i : Nat} (h : Nat.lt i (Nat.mul n m)) : Nat.lt (Nat.div i m) n :=
+  quotientBound h
+end Omega.Vector
+port_proof Vector.getElem_flatten._proof_1 using Omega.Vector.quotientBound
+port_proof Vector.getElem_flatMap._proof_1 using Omega.Vector.flatMapBound
+port_alternative_proof Vector.getElem_flatten from OmegaChecks.InitPort.Alternatives.VectorNested
+port_alternative_proof Vector.getElem_flatMap from OmegaChecks.InitPort.Alternatives.VectorNested
+port_alternative_proof Vector.getElem?_flatten from OmegaChecks.InitPort.Alternatives.VectorNested
+port_alternative_proof Vector.getElem?_flatMap from OmegaChecks.InitPort.Alternatives.VectorNested

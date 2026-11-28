@@ -287,6 +287,9 @@ private def installRuntimeExtern (src : Environment) (name : Name) : CoreM Unit 
     | `Thunk.mk => some ("lean_mk_thunk", "lean_mk_thunk", #[(.erased, false), (.tobject, false)], .object)
     | `Thunk.pure => some ("lean_thunk_pure", "lean_thunk_pure", #[(.erased, false), (.tobject, false)], .object)
     | `Thunk.get => some ("lean_thunk_get_own", "lean_thunk_get_own", #[(.erased, false), (.object, true)], .tobject)
+    | `panicCore => some ("lean_panic_fn_borrowed", "omega_panic_core", #[(.erased, false), (.tobject, true), (.object, false)], .tobject)
+    | `String.ofByteArray => some ("lean_string_from_utf8_unchecked", "omega_string_of_bytes", #[(.object, false), (.erased, false)], .object)
+    | `String.ofList => some ("lean_string_mk", "omega_string_of_list", #[(.tobject, false)], .object)
     | `ByteArray.mk => some ("lean_byte_array_mk", "omega_byte_array_mk", #[(.object, false)], .object)
     | `ByteArray.emptyWithCapacity => some ("lean_mk_empty_byte_array", "omega_byte_array_empty", #[(.tobject, true)], .object)
     | `ByteArray.push => some ("lean_byte_array_push", "omega_byte_array_push", #[(.object, false), (.uint8, false)], .object)
@@ -401,8 +404,8 @@ equality at every argument in the strict kernel. Its logical definition stays av
       if isProtected src (exported.replacePrefix `Omega .anonymous) then
         modifyEnv (addProtected · exported)
     compilerLayouts (types.toArray.map (·.name)) ctors
-    if name == `ByteArray || name == `Thunk then
-      let ctor := name ++ `mk
+    if name == `ByteArray || name == `Thunk || name == `String then
+      let ctor := if name == `String then `String.ofByteArray else name ++ `mk
       installRuntimeExtern src ctor
       Lean.compileDecls #[omegaName ctor] (logErrors := true)
     for typ in types do

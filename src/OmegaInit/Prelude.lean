@@ -375,3 +375,7 @@ end Omega.Lean
 namespace Omega.Lean.Name
 export _root_.Lean.Name (mkStr2)
 end Omega.Lean.Name
+
+namespace Omega
+export _root_ (panic panicCore)
+end Omega
