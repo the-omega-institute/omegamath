@@ -1,5 +1,6 @@
 module
 public import Init.Data.Iterators.Consumers.Monadic.Loop
+public import OmegaInit.Control.Basic
 public import OmegaInit.Data.Iterators.Basic
 public import OmegaInit.WFExtrinsicFix
 
@@ -8,6 +9,9 @@ public section
 namespace Omega.Std
 export _root_.Std (IteratorLoop)
 end Omega.Std
+namespace Omega.Std.IterM
+export _root_.Std.IterM (first? fold instForIn' instForInOfIteratorLoop isEmpty length)
+end Omega.Std.IterM
 namespace Omega.Std.IterM.DefaultConsumers
 export _root_.Std.IterM.DefaultConsumers (forIn'.match_1 forIn'.match_3 forIn'.wf)
 end Omega.Std.IterM.DefaultConsumers

@@ -5,6 +5,7 @@ Authors: Paul Reichert
 -/
 module
 prelude
+public import OmegaInit.Control.Basic
 public import OmegaInit.Data.Iterators.Basic
 public import OmegaInit.WFExtrinsicFix
 
@@ -16,6 +17,16 @@ port_definition Std.IteratorLoop.WithWF.instWellFoundedRelation with_native_code
 attribute [instance] Omega.Std.IteratorLoop.WithWF.instWellFoundedRelation
 port_proof Std.IteratorLoop.wellFounded_of_finite
 port_definition Std.IteratorLoop.finiteForIn' with_native_code
+
+port_definition Std.IterM.instForIn' with_native_code
+port_definition Std.IterM.instForInOfIteratorLoop with_native_code
+attribute [instance] Omega.Std.IterM.instForInOfIteratorLoop
+port_definition Std.IterM.fold with_native_code
+port_definition Std.IterM.length with_native_code
+port_private_declaration Std.IterM.isEmpty._proof_1
+port_definition Std.IterM.isEmpty with_native_code
+port_private_declaration Std.IterM.first?._proof_1
+port_definition Std.IterM.first? with_native_code
 
 port_definition Std.IterM.DefaultConsumers.forIn'.match_1 with_native_code
 port_definition Std.IterM.DefaultConsumers.forIn'.match_3 with_native_code
