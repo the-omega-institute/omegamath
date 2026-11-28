@@ -167,7 +167,7 @@ namespace Omega.Subsingleton
 export _root_.Subsingleton (allEq casesOn elim intro rec recOn)
 end Omega.Subsingleton
 namespace Omega.Subtype
-export _root_.Subtype (instBEq instDecidableEq)
+export _root_.Subtype (ext instBEq instDecidableEq)
 end Omega.Subtype
 namespace Omega.Sum
 export _root_.Sum (casesOn ctorElim ctorElimType ctorIdx inhabitedLeft inhabitedRight inl inr noConfusion noConfusionType nonemptyLeft nonemptyRight rec recOn)

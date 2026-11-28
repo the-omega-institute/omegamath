@@ -723,3 +723,5 @@ port_proof Fin.mk.inj using Omega.Fin.mk.valueEq
 
 port_proof beq_of_eq by_constructive_casts
 port_proof beq_iff_eq by_constructive_casts
+
+port_proof Subtype.ext

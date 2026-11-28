@@ -20,3 +20,8 @@ port_proof Std.instAntisymmLeOfIsPartialOrder
 
 attribute [instance] Omega.Std.instIrreflOfAsymm Omega.Std.instAntisymmLeOfIsPartialOrder
   Omega.Std.instTransLeOfIsPreorder Omega.Std.instTotalLeOfIsLinearPreorder Omega.Std.instTransLtOfLeOfLawfulOrderLT
+
+port_proof Std.min_eq_or
+port_proof Std.max_eq_or
+port_proof Std.le_min_iff
+port_proof Std.max_le_iff
