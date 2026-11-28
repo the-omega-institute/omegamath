@@ -3,7 +3,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from report import check_coverage, verify_complete
+from report import coverage_totals, check_coverage, verify_complete
 
 
 def site(owner, name, **attributes):
@@ -304,6 +304,28 @@ class CoverageTest(unittest.TestCase):
         with patch("report.envelope_formation_certificates", return_value=[]), self.assertRaisesRegex(
                 ValueError, "live semiring computation"):
             verify_complete(data, Path("product"), *check_coverage(data))
+
+    def test_semiring_refutation_settles_only_the_pinned_operation(self):
+        owner = "Init.Grind.Ring.CommSemiringAdapter"
+        name = "Lean.Grind.CommRing.Expr.denoteSAsRing.eq_6"
+        image = "OmegaChecks.InitPort.SemiringImage.powImage"
+        refuter = "OmegaChecks.InitBoundaries.RepresentativeQuotient.refuteEnvelopeCancellation"
+        row = site(owner, name, matchingNameAndModule=True, strictModule="Omega" + owner,
+                   originalTypeChecked=False, semiringEquationRefuter=refuter,
+                   originalTypeGap="missing type dependencies: Omega.Lean.Grind.Ring.OfSemiring.ofSemiring")
+        data = inventory(row)
+        data.update(schemaVersion=6, certifiedSemiringEquations=[[owner, name, image, refuter]])
+        data["summary"]["originalTypesChecked"] = 0
+        self.assertEqual(check_coverage(data), (0, []))
+        self.assertEqual(coverage_totals(data, []), {"publicNonAxioms": 1, "callableAtOriginalType": 0,
+                                                    "certifiedExceptions": 1, "unresolved": 0})
+        for certs in ([], [[owner, name, image]], [[owner, name, image, "other"]],
+                      [[owner, name, image], [owner, name, image, refuter]]):
+            with self.subTest(certs=certs), self.assertRaisesRegex(ValueError, "semiring computation"):
+                check_coverage(data | {"certifiedSemiringEquations": certs})
+        row["semiringImageEquation"] = image
+        with self.assertRaisesRegex(ValueError, "semiring computation"):
+            check_coverage(data)
 
     def test_specified_choice_requires_the_observation_of_the_same_operand(self):
         owner, op, law, proof = ("Init.Data.Option.Lemmas", "Option.choice", "Option.isSome_choice",

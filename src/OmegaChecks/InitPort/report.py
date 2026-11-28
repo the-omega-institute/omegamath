@@ -163,13 +163,18 @@ SEMIRING_IMAGE_RULES = {"eq_4": "addImage", "eq_5": "mulImage", "eq_6": "powImag
 
 def semiring_image_sites(checks):
     sites = {}
-    for owner, name, witness in checks:
+    for check in checks:
+        if len(check) not in (3, 4):
+            raise ValueError("invalid semiring computation certificate")
+        owner, name, witness = check[:3]
+        refuter = check[3] if len(check) == 4 else None
         site = owner, name
         suffix = name.removeprefix(SEMIRING_IMAGE_PREFIX)
         if (site in sites or owner != SEMIRING_IMAGE_OWNER or not name.startswith(SEMIRING_IMAGE_PREFIX) or
-                suffix not in SEMIRING_IMAGE_RULES or witness != "OmegaChecks.InitPort.SemiringImage." + SEMIRING_IMAGE_RULES[suffix]):
+                (len(check) == 4 and refuter != ENVELOPE_REFUTER) or suffix not in SEMIRING_IMAGE_RULES or
+                witness != "OmegaChecks.InitPort.SemiringImage." + SEMIRING_IMAGE_RULES[suffix]):
             raise ValueError(f"invalid semiring computation certificate for {site}")
-        sites[site] = witness
+        sites[site] = witness, refuter
     return sites
 
 
@@ -471,11 +476,12 @@ def check_coverage(official):
                     any(row.get(flag) is not expected_safety for flag in ("strictUnsafe", "strictPartial")) or
                     private_type or orders):
                 raise ValueError(f"uncertified choice operand of the pinned type for {site}")
-        image = image_sites.get(site)
-        if row.get("semiringImageEquation") != image or (image and (
+        image, obstruction = image_sites.get(site, (None, None))
+        if (row.get("semiringImageEquation") != (None if obstruction else image) or
+                row.get("semiringEquationRefuter") != obstruction or (image and (
                 not port or row["kind"] != "theorem" or row.get("originalTypeChecked") is not False or
                 (row.get("originalTypeGap") or "").partition(". ")[0] != "missing type dependencies: Omega." + RING_INSTANCE or
-                any(row.get(flag) is not False for flag in ("unsafe", "partial", "strictUnsafe", "strictPartial")))):
+                any(row.get(flag) is not False for flag in ("unsafe", "partial", "strictUnsafe", "strictPartial"))))):
             raise ValueError(f"uncertified semiring computation for {site}")
         selection = specified.pop(site, None)
         if (row.get("specifiedChoiceOperand"), row.get("specifiedChoiceObservation")) != (selection or (None, None)) or (
@@ -896,7 +902,11 @@ def report(product, require_complete=False):
             if site in comparison_formations:
                 row["quotientOrderFormation"] = comparison_formations[site]
             if site in image_sites:
-                row["semiringImageEquation"] = image_sites[site]
+                image, refuter = image_sites[site]
+                if refuter:
+                    row["semiringEquationRefuter"] = refuter
+                else:
+                    row["semiringImageEquation"] = image
             if site in specified:
                 row["specifiedChoiceOperand"], row["specifiedChoiceObservation"] = specified[site]
             if site in ring_formations:
@@ -948,7 +958,7 @@ def report(product, require_complete=False):
                              "representativeRefuter", "refinedQuotientConsequence", "originalTypeGap",
                              "importAllOriginalTypeChecked", "originalTypeOrderDependencies", "originalTypeChoiceDependency", "finBoundProofReplacementChecked",
                              "pointwiseOrderTypeChecked", "finiteConsumerTypeChecked", "publicProjectionTypeChecked", "moduleBodyStrictImport", "originalTypeEnvelopeInstance", "originalTypeEnvelopeOrderInstance", "quotientOrderFormation", "quotientRingFormation",
-                             "specifiedChoiceOperand", "specifiedChoiceObservation", "semiringImageEquation"])
+                             "specifiedChoiceOperand", "specifiedChoiceObservation", "semiringImageEquation", "semiringEquationRefuter"])
             for row in official["declarations"]:
                 if row["originalTypeChecked"] or row["kind"] == "axiom":
                     continue
@@ -1001,7 +1011,8 @@ def report(product, require_complete=False):
                                  "true" if row.get("finiteConsumerTypeChecked") else "",
                                  "true" if row.get("publicProjectionTypeChecked") else "", row.get("moduleBodyStrictImport"), row.get("originalTypeEnvelopeInstance"),
                                  row.get("originalTypeEnvelopeOrderInstance"), row.get("quotientOrderFormation"), row.get("quotientRingFormation"),
-                                 row.get("specifiedChoiceOperand"), row.get("specifiedChoiceObservation"), row.get("semiringImageEquation")])
+                                 row.get("specifiedChoiceOperand"), row.get("specifiedChoiceObservation"), row.get("semiringImageEquation"),
+                                 row.get("semiringEquationRefuter")])
         reductions = stage / "init-public-reductions.tsv"
         with reductions.open("w", newline="") as f:
             writer = csv.writer(f, delimiter="\t", lineterminator="\n")
