@@ -403,3 +403,34 @@ port_definition List.lex._auto_1
 port_definition List.lex
 port_structural_code List.lex on_arg 3
 port_proof List.cons_lex_cons by_reflexivity
+
+port_definition List.countP.go._f
+port_definition List.countP.go
+port_structural_code List.countP.go on_arg 3
+port_definition List.countP with_native_code
+port_definition List.count with_native_code
+
+port_proof List.length.eq_2 by_reflexivity
+port_proof List.length.eq_1 by_reflexivity
+
+port_definition List.filterMap.match_1
+port_inductive List.Sublist
+port_definition List.IsSuffix
+port_definition List.IsInfix
+port_structural_code List.foldr on_arg 5
+port_definition List.sum with_native_code
+
+port_proof List.filterMap_cons by_reflexivity
+
+port_proof List.replicate.eq_2 by_reflexivity
+
+port_definition List.getLastD.match_1
+port_definition List.erase._f
+port_definition List.erase
+port_structural_code List.erase on_arg 2
+port_proof List.erase_cons by_constructive_casts
+
+port_inductive List.Sublist.below
+port_proof List.Sublist.brecOn
+
+port_proof List.filter.eq_2 by_reflexivity

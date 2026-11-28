@@ -720,3 +720,6 @@ private theorem valueEq {n a : Nat} {ha : Nat.lt a n} {b : Nat} {hb : Nat.lt b n
 end Omega.Fin.mk
 
 port_proof Fin.mk.inj using Omega.Fin.mk.valueEq
+
+port_proof beq_of_eq by_constructive_casts
+port_proof beq_iff_eq by_constructive_casts

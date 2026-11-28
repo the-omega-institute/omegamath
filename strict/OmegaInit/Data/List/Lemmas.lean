@@ -9,6 +9,9 @@ prelude
 public import OmegaInit.Core
 public import OmegaInit.Data.List.Basic
 import OmegaInit.Data.Nat.Basic
+import OmegaInit.PropLemmas
+import OmegaInit.SimpLemmas
+import OmegaInit.Data.Bool
 
 port_proof List.exists_cons_of_ne_nil
 port_proof List.head?_singleton by_reflexivity
@@ -503,3 +506,22 @@ The comparison gives a zero-axiom logical equivalence pointwise. Equality of
 those proposition types is equivalent to cross-type normalization of list
 equalities together with its empty/empty and empty/singleton values on PUnit
 (ContainerEquality.listComparisonNormalizationIff). -/
+
+port_alternative_proof List.mem_filter from OmegaChecks.InitPort.Alternatives.List
+port_alternative_proof List.filter_reverse from OmegaChecks.InitPort.Alternatives.List
+port_proof List.forall_mem_cons by_constructive_casts
+port_definition List.filter_filter._f by_constructive_casts
+port_proof List.filter_filter by_constructive_casts
+
+port_proof List.filter_cons by_constructive_casts
+port_proof List.length_filter_eq_length_iff by_constructive_casts
+port_definition List.filter_congr._f by_constructive_casts
+port_proof List.filter_congr by_constructive_casts
+port_alternative_proof List.mem_replicate from OmegaChecks.InitPort.Alternatives.List
+port_proof List.eq_of_mem_replicate by_constructive_casts
+port_definition List.eq_replicate_of_mem._f by_constructive_casts
+port_proof List.eq_replicate_of_mem by_constructive_casts
+port_proof List.eq_replicate_iff by_constructive_casts
+
+port_definition List.filter_sublist._f by_constructive_casts
+port_proof List.filter_sublist by_constructive_casts

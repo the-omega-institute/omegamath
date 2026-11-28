@@ -93,3 +93,12 @@ export _root_.Omega.Bool (and_false)
 end Bool
 
 port_proof ite_congr by_constructive_casts
+
+port_proof Bool.and_self by_constructive_casts
+port_proof Bool.and_true by_constructive_casts
+
+port_proof beq_self_eq_true by_constructive_casts
+
+namespace Bool
+export _root_.Omega.Bool (and_self and_true)
+end Bool
