@@ -76,6 +76,23 @@ public theorem Nat.testBit_zero : type_of% @_root_.Nat.testBit_zero := by
   rw [Nat.one_and_eq_mod_two, Nat.mod_two_bne_zero]
   rfl
 
+public theorem Nat.mod_two_eq_one_iff_testBit_zero : type_of% @_root_.Nat.mod_two_eq_one_iff_testBit_zero := by
+  intro x
+  rw [_root_.Nat.testBit_zero]
+  exact ⟨decide_eq_true, of_decide_eq_true⟩
+
+public theorem Nat.mod_two_eq_zero_iff_testBit_zero : type_of% @_root_.Nat.mod_two_eq_zero_iff_testBit_zero := by
+  intro x
+  rw [_root_.Nat.testBit_zero]
+  exact ⟨fun zero => decide_eq_false (fun one => Nat.zero_ne_one (zero.symm.trans one)),
+    fun bit => (Nat.mod_two_eq_zero_or_one x).resolve_right (of_decide_eq_false bit)⟩
+
+public theorem Nat.not_decide_mod_two_eq_one : type_of% @_root_.Nat.not_decide_mod_two_eq_one := by
+  intro x
+  cases Nat.mod_two_eq_zero_or_one x with
+  | inl h => rw [h]; rfl
+  | inr h => rw [h]; rfl
+
 public theorem Nat.testBit_eq_decide_div_mod_eq : type_of% @_root_.Nat.testBit_eq_decide_div_mod_eq := by
   intro i x
   induction i generalizing x with
@@ -150,9 +167,9 @@ public theorem Nat.and_one_is_mod : type_of% @_root_.Nat.and_one_is_mod :=
 
 public theorem Nat.or_mod_two_eq_one : type_of% @_root_.Nat.or_mod_two_eq_one := by
   intro a b
-  apply Nat.mod_two_eq_one_iff_testBit_zero.trans
+  apply _root_.Nat.mod_two_eq_one_iff_testBit_zero.trans
   rw [Nat.testBit_or]
-  exact Bool.or_eq_true_iff.trans (or_congr Nat.mod_two_eq_one_iff_testBit_zero.symm Nat.mod_two_eq_one_iff_testBit_zero.symm)
+  exact Bool.or_eq_true_iff.trans (or_congr _root_.Nat.mod_two_eq_one_iff_testBit_zero.symm _root_.Nat.mod_two_eq_one_iff_testBit_zero.symm)
 
 public theorem Nat.left_le_or : type_of% @_root_.Nat.left_le_or := by
   intro n m

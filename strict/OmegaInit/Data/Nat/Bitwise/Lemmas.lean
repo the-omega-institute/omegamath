@@ -7,6 +7,8 @@ import OmegaInit.Data.Nat.Basic
 import OmegaInit.Data.Nat.Lemmas
 import OmegaInit.Data.Nat.Log2
 import OmegaInit.Data.Nat.Div.Basic
+import OmegaInit.Data.Nat.Mod
+import OmegaInit.SimpLemmas
 import OmegaInit.Data.Bool
 import OmegaInit.WF
 import all OmegaInit.Prelude
@@ -448,4 +450,18 @@ export _root_.Omega.Nat (
   or_pos_iff or_zero shiftLeft_eq_zero_iff shiftLeft_pos_iff testBit_add testBit_div_two_pow
   testBit_eq_decide_div_mod_eq testBit_one_zero testBit_shiftRight testBit_xor testBit_zero xor_assoc
   xor_comm xor_zero zero_and zero_or zero_xor)
+end Nat
+
+port_alternative_proof Nat.mod_two_eq_one_iff_testBit_zero from OmegaChecks.InitPort.Alternatives.NatBits
+port_alternative_proof Nat.mod_two_eq_zero_iff_testBit_zero from OmegaChecks.InitPort.Alternatives.NatBits
+port_proof Nat.testBit_two_pow_add_gt by_constructive_casts
+port_alternative_proof Nat.not_decide_mod_two_eq_one from OmegaChecks.InitPort.Alternatives.NatBits
+port_alternative_proof Nat.testBit_two_pow_sub_one from OmegaChecks.InitPort.Alternatives.StringPattern.Encoding
+port_proof Nat.and_mod_two_eq_one by_constructive_casts
+port_alternative_proof Nat.or_mod_two_eq_one from OmegaChecks.InitPort.Alternatives.NatBits
+
+namespace Nat
+export _root_.Omega.Nat (
+  and_mod_two_eq_one mod_two_eq_one_iff_testBit_zero mod_two_eq_zero_iff_testBit_zero
+  not_decide_mod_two_eq_one or_mod_two_eq_one testBit_two_pow_add_gt testBit_two_pow_sub_one)
 end Nat

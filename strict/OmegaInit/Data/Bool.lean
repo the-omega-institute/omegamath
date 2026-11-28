@@ -722,3 +722,9 @@ port_alternative_proof Bool.beq_eq_decide_eq from OmegaChecks.InitPort.Alternati
 namespace Bool
 export _root_.Omega.Bool (beq_eq_decide_eq)
 end Bool
+
+port_definition Bool.toNat with_native_code
+
+namespace Bool
+export _root_.Omega.Bool (toNat)
+end Bool
