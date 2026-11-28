@@ -1,0 +1,830 @@
+From b561fb949e00ee28b8c17bfa03738bf3b3fdc27d Mon Sep 17 00:00:00 2001
+From: Loning <aloning@gmail.com>
+Date: Sat, 28 Nov 2026 12:49:43 +0800
+Subject: [PATCH 1/4] Prove the exact relationships among five monadic list and
+ array traversal gaps
+
+---
+ src/OmegaChecks/InitInventory.lean            |  3 +
+ src/OmegaChecks/InitInventory/Reductions.lean |  1 +
+ src/OmegaChecks/InitInventory/Traversal.lean  | 70 +++++++++++++++++++
+ 3 files changed, 74 insertions(+)
+
+diff --git a/src/OmegaChecks/InitInventory.lean b/src/OmegaChecks/InitInventory.lean
+index 99ee458a27a..a9f0887995d 100644
+--- a/src/OmegaChecks/InitInventory.lean
++++ b/src/OmegaChecks/InitInventory.lean
+@@ -114,6 +114,9 @@ missing official interface in the completeness check. -/
+ private def logicalConsequence? (owner name : Name) : Option (Name × Name) := do
+   if let some entry := OmegaChecks.InitBoundaries.ContainerEquality.witnesses.lookup name then
+     return entry
++  if owner == `Init.Data.Array.Monadic then
++    if let some result := OmegaChecks.InitBoundaries.MonadicCollectionEquations.comparisons.lookup name then
++      return result
+   if owner == `Init.Data.Array.MapIdx then
+     if name == ``List.mapIdxM_toArray then
+       return (``OmegaChecks.InitBoundaries.MonadicTraversal.IndexedMap.PairConversion,
+diff --git a/src/OmegaChecks/InitInventory/Reductions.lean b/src/OmegaChecks/InitInventory/Reductions.lean
+index 5bbbe9d9d23..56fffa2ef7f 100644
+--- a/src/OmegaChecks/InitInventory/Reductions.lean
++++ b/src/OmegaChecks/InitInventory/Reductions.lean
+@@ -161,6 +161,7 @@ private def replayWitnesses (env : Environment) : IO Unit := do
+     WeakRingOrder.witnesses.map (fun row => row.2.2) ++
+     [``MonadicTraversal.IndexedMap.singleton, ``MonadicTraversal.IndexedMap.fromList, ``MonadicTraversal.IndexedMap.fromArray] ++
+     [``MonadicTraversal.SingletonSearch.boolOfSingleton, ``MonadicTraversal.SingletonSearch.optionOfSingleton] ++
++    MonadicCollectionEquations.comparisons.map (fun row => row.2.2) ++
+     [``PublicAlgorithmEquations.ofLength, ``PublicAlgorithmEquations.ofClassifier] ++
+     [``MonadicTraversal.fromListFoldl, ``MonadicTraversal.fromListFoldr, ``ArrayLoopCongruence.listForInCongr] ++
+     [``funextFromFunextIff, ``PostconditionIdentity.rightIdentity, ``PostconditionIdentity.leftIdentity, ``PostconditionIdentity.ofMonad] ++
+diff --git a/src/OmegaChecks/InitInventory/Traversal.lean b/src/OmegaChecks/InitInventory/Traversal.lean
+index ce045698dd6..19251ce0387 100644
+--- a/src/OmegaChecks/InitInventory/Traversal.lean
++++ b/src/OmegaChecks/InitInventory/Traversal.lean
+@@ -4,6 +4,7 @@ import Lean.Replay
+ import all Lean.Util.CollectAxioms
+ import all Init.Data.Iterators.Basic
+ import all Init.Data.Array.Basic
++import Init.Data.Array.Monadic
+ import all Init.Data.Nat.Bitwise.Basic
+ import all Init.Data.List.Control
+ import Init.Data.List.ToArray
+@@ -578,4 +579,73 @@ theorem ofClassifier : (type_of% @Option.not_comp_isSome.{u}) ↔ BindClassifier
+ 
+ end PublicAlgorithmEquations
+ 
++namespace MonadicCollectionEquations
++
++/-- Mapping the two inverse container conversions across a lawful functor transports
++the complete traversal equality in either direction. -/
++private theorem mapToArrayIff {m : Type u → Type v} [Functor m] [LawfulFunctor m] {α : Type u}
++    (x : m (Array α)) (y : m (List α)) : x = List.toArray <$> y ↔ Array.toList <$> x = y := by
++  constructor
++  · intro eqn
++    rw [eqn, Functor.map_map]
++    exact id_map' y
++  · intro eqn
++    rw [← eqn, Functor.map_map]
++    exact (id_map' x).symm
++
++theorem filterM : (type_of% @Array.toList_filterM.{v}) ↔
++    (type_of% @List.filterM_toArray.{v}) := by
++  constructor
++  · intro law m α inst lm l p
++    exact (mapToArrayIff _ _).mpr (law (xs := l.toArray) (p := p))
++  · intro law m α inst lm xs p
++    cases xs with
++    | mk l => exact (mapToArrayIff _ _).mp (law (l := l) (p := p))
++
++theorem filterMBound : (type_of% @List.filterM_toArray'.{v}) ↔
++    (type_of% @List.filterM_toArray.{v}) := by
++  constructor
++  · intro law m α inst lm l p
++    exact law (l := l) (p := p) rfl
++  · intro law m α limit inst lm l p bound
++    cases bound
++    exact law
++
++theorem filterMapM : (type_of% @Array.toList_filterMapM.{u,v,w}) ↔
++    (type_of% @List.filterMapM_toArray.{u,v,w}) := by
++  constructor
++  · intro law m α β inst lm l f
++    exact (mapToArrayIff _ _).mpr (law (xs := l.toArray) (f := f))
++  · intro law m α β inst lm xs f
++    cases xs with
++    | mk l => exact (mapToArrayIff _ _).mp (law (l := l) (f := f))
++
++theorem filterMapMBound : (type_of% @List.filterMapM_toArray'.{u,v,w}) ↔
++    (type_of% @List.filterMapM_toArray.{u,v,w}) := by
++  constructor
++  · intro law m α β inst lm l f
++    exact law (l := l) (f := f) rfl
++  · intro law m α β limit inst lm l f bound
++    cases bound
++    exact law
++
++theorem flatMapM : (type_of% @Array.toList_flatMapM.{u,v,w}) ↔
++    (type_of% @List.flatMapM_toArray.{u,v,w}) := by
++  constructor
++  · intro law m α β inst lm l f
++    exact (mapToArrayIff _ _).mpr (law (xs := l.toArray) (f := f))
++  · intro law m α β inst lm xs f
++    cases xs with
++    | mk l => exact (mapToArrayIff _ _).mp (law (l := l) (f := f))
++
++def comparisons : List (Name × Name × Name) := [
++  (``Array.toList_filterM, ``List.filterM_toArray, ``filterM),
++  (``List.filterM_toArray', ``List.filterM_toArray, ``filterMBound),
++  (``Array.toList_filterMapM, ``List.filterMapM_toArray, ``filterMapM),
++  (``List.filterMapM_toArray', ``List.filterMapM_toArray, ``filterMapMBound),
++  (``Array.toList_flatMapM, ``List.flatMapM_toArray, ``flatMapM)
++]
++
++end MonadicCollectionEquations
++
+ end OmegaChecks.InitBoundaries
+
+From fadf34580aaea9f839260b33a8374b6036a1edcd Mon Sep 17 00:00:00 2001
+From: Loning <aloning@gmail.com>
+Date: Sat, 28 Nov 2026 12:32:57 +0800
+Subject: [PATCH 2/4] Restore the public fold and map reductions of strict
+ arrays
+
+---
+ .../InitPort/Alternatives/MonadicLists.lean   | 32 ++++++++--
+ src/OmegaChecks/InitPort/omegamath.py         |  5 ++
+ strict/OmegaInit/Data/Array/Basic.lean        |  9 +--
+ strict/OmegaInit/Data/Array/Bootstrap.lean    | 18 ------
+ strict/OmegaInit/Data/Array/Lemmas.lean       | 58 +------------------
+ 5 files changed, 35 insertions(+), 87 deletions(-)
+
+diff --git a/src/OmegaChecks/InitPort/Alternatives/MonadicLists.lean b/src/OmegaChecks/InitPort/Alternatives/MonadicLists.lean
+index e524568610a..831b342f6cf 100644
+--- a/src/OmegaChecks/InitPort/Alternatives/MonadicLists.lean
++++ b/src/OmegaChecks/InitPort/Alternatives/MonadicLists.lean
+@@ -450,7 +450,7 @@ public theorem Array.mapM.map.eq_def : type_of% @_root_.Array.mapM.map.eq_def :=
+   · rw [dite_eq_right h, List.drop_eq_nil_of_le (Nat.le_of_not_gt h)]
+     rfl
+ 
+-public theorem Array.map.eq_1 : type_of% @_root_.Array.map.eq_1 := by
++public theorem Array.toList_map : type_of% @_root_.Array.toList_map := by
+   intro α β f xs
+   have finish (l : List α) (acc : Array β) :
+       mapListInto (m := Id) (pure ∘ f) l acc = (acc.toList ++ l.map f).toArray := by
+@@ -462,9 +462,33 @@ public theorem Array.map.eq_1 : type_of% @_root_.Array.map.eq_1 := by
+       change (acc.push (f a)).toList ++ l.map f = acc.toList ++ (f a :: l.map f)
+       rw [_root_.Array.toList_push, _root_.List.append_assoc]
+       rfl
+-  apply Eq.symm
+-  exact (mapArrayList (m := Id) xs (pure ∘ f)).trans ((finish xs.toList #[]).trans
+-    (_root_.Array.ext' _root_.Array.toList_map.symm))
++  exact congrArg _root_.Array.toList ((mapArrayList (m := Id) xs (pure ∘ f)).trans (finish xs.toList #[]))
++
++public theorem List.map_toArray : type_of% @_root_.List.map_toArray := by
++  intros
++  exact _root_.Array.ext' _root_.Array.toList_map
++
++public theorem Array.size_map : type_of% @_root_.Array.size_map := by
++  intro α β f xs
++  exact (congrArg _root_.List.length (_root_.Array.toList_map (f := f) (xs := xs))).trans
++    (_root_.List.length_map f)
++
++public theorem Array.map_push : type_of% @_root_.Array.map_push := by
++  intros
++  apply _root_.Array.ext'
++  rw [_root_.Array.toList_map, _root_.Array.toList_push, _root_.Array.toList_push,
++    _root_.Array.toList_map, _root_.List.map_append]
++  rfl
++
++public theorem Array.map_id'' : type_of% @_root_.Array.map_id'' := by
++  intro α f h xs
++  exact _root_.Array.ext' (_root_.Array.toList_map.trans (_root_.List.map_id'' h _))
++
++public theorem Array.map_eq_empty_iff : type_of% @_root_.Array.map_eq_empty_iff := by
++  intro α β f xs
++  exact ⟨fun h => _root_.Array.eq_empty_of_size_eq_zero
++    (_root_.Array.size_map.symm.trans (congrArg _root_.Array.size h)),
++    fun h => h ▸ _root_.Array.map_empty⟩
+ 
+ public theorem Array.mapM_map : type_of% @_root_.Array.mapM_map := by
+   intro m α β γ mon law f g xs
+diff --git a/src/OmegaChecks/InitPort/omegamath.py b/src/OmegaChecks/InitPort/omegamath.py
+index 10e0ae94ca7..e6096c0930c 100644
+--- a/src/OmegaChecks/InitPort/omegamath.py
++++ b/src/OmegaChecks/InitPort/omegamath.py
+@@ -70,6 +70,11 @@ def build(basis, output, workers, audit_log):
+ prelude
+ import OmegaMath
+ #check Omega.Nat.fib
++example {α : Type u} (xs ys : Omega.Array α) :
++    Omega.Eq (Omega.Array.append xs ys)
++      (Omega.Array.foldl Omega.Array.push xs ys Omega.Nat.zero (Omega.Array.size ys)) := Omega.rfl
++example {α : Type u} {β : Type v} (f : α → β) (xs : Omega.Array α) :
++    Omega.Eq (Omega.Array.map f xs) (@Omega.Array.mapM α β Omega.Id Omega.Id.instMonad f xs) := Omega.rfl
+ example (a b : Omega.Nat) :
+     Omega.Eq ({ fst := a, snd := b } : Omega.Prod Omega.Nat Omega.Nat).fst a := Omega.rfl
+ example (p : Omega.Prod Omega.Nat Omega.Nat) (b : Omega.Nat) :
+diff --git a/strict/OmegaInit/Data/Array/Basic.lean b/strict/OmegaInit/Data/Array/Basic.lean
+index f1a54dc954d..6e605dd065c 100644
+--- a/strict/OmegaInit/Data/Array/Basic.lean
++++ b/strict/OmegaInit/Data/Array/Basic.lean
+@@ -21,20 +21,13 @@ theorem size_push {α : Type u} {xs : Array α} (v : α) :
+     Eq (Array.size (Array.push xs v)) (Nat.add (Array.size xs) (Nat.succ Nat.zero)) :=
+   List.length_concat.trans (Nat.add_one (Array.size xs)).symm
+ 
+-@[no_expose] protected def append {α : Type u} (as bs : Array α) : Array α :=
+-  Array.mk (List.append (Array.toList as) (Array.toList bs))
+-
+-@[no_expose] def map {α : Type u} {β : Type v} (f : α → β) (as : Array α) : Array β :=
+-  Array.mk (List.map f (Array.toList as))
+-
+ @[no_expose] def eraseIdxIfInBounds {α : Type u} (xs : Array α) (i : Nat) : Array α :=
+   Array.mk (List.eraseIdx (Array.toList xs) i)
+ 
+-attribute [irreducible] Array.append Array.map Array.eraseIdxIfInBounds
++attribute [irreducible] Array.eraseIdxIfInBounds
+ 
+ end Omega.Array
+ 
+-port_definition Array.instAppend
+ port_proof Array.toArray_toList by_reflexivity
+ port_proof Array.emptyWithCapacity_eq by_reflexivity
+ port_proof Array.mkEmpty_eq by_reflexivity
+diff --git a/strict/OmegaInit/Data/Array/Bootstrap.lean b/strict/OmegaInit/Data/Array/Bootstrap.lean
+index 079b3cff583..b9286089b69 100644
+--- a/strict/OmegaInit/Data/Array/Bootstrap.lean
++++ b/strict/OmegaInit/Data/Array/Bootstrap.lean
+@@ -6,7 +6,6 @@ Authors: Mario Carneiro
+ module
+ prelude
+ public import OmegaInit.Data.Array.Basic
+-import all OmegaInit.Data.Array.Basic
+ 
+ noncomputable section
+ 
+@@ -14,27 +13,10 @@ noncomputable section
+ 
+ namespace Omega.Array
+ 
+-attribute [local semireducible] Array.append
+-
+ theorem toList_push {α : Type u} {xs : Array α} {x : α} :
+     Eq (Array.toList (Array.push xs x)) (List.append (Array.toList xs) (List.cons x List.nil)) :=
+   List.concat_eq_append
+ 
+-theorem toList_append {α : Type u} {xs ys : Array α} :
+-    Eq (Array.toList (Array.append xs ys)) (List.append (Array.toList xs) (Array.toList ys)) :=
+-  Omega.rfl
+-
+-theorem append_empty {α : Type u} {xs : Array α} : Eq (Array.append xs Array.empty) xs :=
+-  ext' (List.append_nil (Array.toList xs))
+-
+-theorem empty_append {α : Type u} {xs : Array α} : Eq (Array.append Array.empty xs) xs :=
+-  Omega.rfl
+-
+-theorem append_assoc {α : Type u} {xs ys zs : Array α} :
+-    Eq (Array.append (Array.append xs ys) zs) (Array.append xs (Array.append ys zs)) :=
+-  ext' (List.append_assoc (Array.toList xs) (Array.toList ys) (Array.toList zs))
+-
+ end Omega.Array
+ 
+-port_proof Array.append_eq_append by_reflexivity
+ port_proof Array.toList_empty by_reflexivity
+diff --git a/strict/OmegaInit/Data/Array/Lemmas.lean b/strict/OmegaInit/Data/Array/Lemmas.lean
+index 1a2c6a471c7..3a23023660a 100644
+--- a/strict/OmegaInit/Data/Array/Lemmas.lean
++++ b/strict/OmegaInit/Data/Array/Lemmas.lean
+@@ -17,7 +17,7 @@ noncomputable section
+ 
+ namespace Omega.Array
+ 
+-attribute [local semireducible] Array.append Array.map Array.eraseIdxIfInBounds
++attribute [local semireducible] Array.eraseIdxIfInBounds
+ 
+ theorem toList_inj {α : Type u} {xs ys : Array α} :
+     Iff (Eq (Array.toList xs) (Array.toList ys)) (Eq xs ys) :=
+@@ -42,29 +42,6 @@ theorem eq_empty_iff_size_eq_zero : Iff (Eq xs Array.empty) (Eq (Array.size xs)
+ theorem toList_eraseIdxIfInBounds {α : Type u} {xs : Array α} {i : Nat} :
+     Eq (Array.toList (Array.eraseIdxIfInBounds xs i)) (List.eraseIdx (Array.toList xs) i) := Omega.rfl
+ 
+-theorem size_map {α : Type u} {β : Type v} {f : α → β} {xs : Array α} :
+-    Eq (Array.size (Array.map f xs)) (Array.size xs) := List.length_map f
+-
+-theorem map_push {α : Type u} {β : Type v} {f : α → β} {as : Array α} {x : α} :
+-    Eq (Array.map f (Array.push as x)) (Array.push (Array.map f as) (f x)) :=
+-  ext' List.map_concat
+-
+-theorem map_id {α : Type u} (xs : Array α) : Eq (Array.map id xs) xs := ext' (List.map_id _)
+-
+-theorem map_id'' {α : Type u} {f : α → α} (h : ∀ x, Eq (f x) x) (xs : Array α) :
+-    Eq (Array.map f xs) xs := ext' (List.map_id'' h _)
+-
+-theorem map_eq_empty_iff {α : Type u} {β : Type v} {f : α → β} {xs : Array α} :
+-    Iff (Eq (Array.map f xs) Array.empty) (Eq xs Array.empty) :=
+-  Iff.intro (fun h => eq_empty_of_size_eq_zero (size_map.symm.trans (congrArg Array.size h)))
+-    (congrArg (Array.map f))
+-
+-theorem eq_empty_of_map_eq_empty {α : Type u} {β : Type v} {f : α → β} {xs : Array α}
+-    (h : Eq (Array.map f xs) Array.empty) : Eq xs Array.empty := map_eq_empty_iff.mp h
+-
+-theorem map_map {α : Type u} {β : Type v} {γ : Type w} {f : α → β} {g : β → γ} {as : Array α} :
+-    Eq (Array.map g (Array.map f as)) (Array.map (fun x => g (f x)) as) := ext' List.map_map
+-
+ private theorem mapSection {α : Type u} {β : Type v} (pack : α → β) (unpack : β → α)
+     (h : ∀ x, Eq (pack (unpack x)) x) (xs : List β) :
+     Eq (List.map pack (List.map unpack xs)) xs := List.map_map.trans (List.map_id'' h xs)
+@@ -85,43 +62,10 @@ theorem array₃_induction {α : Type u} (P : Array (Array (Array α)) → Prop)
+     Eq.subst (motive := fun ys => P (List.toArray (List.map List.toArray ys))) roundtrip
+       (of (List.map (List.map Array.toList) lists))) xss
+ 
+-theorem size_append {α : Type u} {xs ys : Array α} :
+-    Eq (Array.size (Array.append xs ys)) (Nat.add (Array.size xs) (Array.size ys)) :=
+-  List.length_append
+-
+-theorem map_append {α : Type u} {β : Type v} {f : α → β} {xs ys : Array α} :
+-    Eq (Array.map f (Array.append xs ys)) (Array.append (Array.map f xs) (Array.map f ys)) :=
+-  ext' List.map_append
+-
+-theorem toArray_eq_append_iff {α : Type u} {xs : List α} {as bs : Array α} :
+-    Iff (Eq (List.toArray xs) (Array.append as bs)) (Eq xs (List.append (Array.toList as) (Array.toList bs))) :=
+-  Iff.intro (congrArg Array.toList) ext'
+-
+-theorem append_eq_toArray_iff {α : Type u} {xs ys : Array α} {as : List α} :
+-    Iff (Eq (Array.append xs ys) (List.toArray as)) (Eq (List.append (Array.toList xs) (Array.toList ys)) as) :=
+-  Iff.intro (congrArg Array.toList) ext'
+-
+-theorem append_eq_empty_iff {α : Type u} {xs ys : Array α} :
+-    Iff (Eq (Array.append xs ys) Array.empty) (And (Eq xs Array.empty) (Eq ys Array.empty)) :=
+-  Iff.intro (fun e =>
+-    let h := List.append_eq_nil_iff.mp (congrArg Array.toList e)
+-    And.intro (ext' h.left) (ext' h.right))
+-    (fun h => ext' (List.append_eq_nil_iff.mpr (And.intro (congrArg Array.toList h.left)
+-      (congrArg Array.toList h.right))))
+-
+-theorem empty_eq_append_iff {α : Type u} {xs ys : Array α} :
+-    Iff (Eq Array.empty (Array.append xs ys)) (And (Eq xs Array.empty) (Eq ys Array.empty)) :=
+-  Iff.intro (fun h => append_eq_empty_iff.mp h.symm) (fun h => (append_eq_empty_iff.mpr h).symm)
+-
+ end Omega.Array
+ 
+ port_proof Array.length_toList by_reflexivity
+-port_proof Array.toList_map by_reflexivity
+-port_proof List.map_toArray by_reflexivity
+-port_proof Array.map_empty by_reflexivity
+-port_proof Array.map_singleton by_reflexivity
+ port_proof Array.singleton_eq_toArray_singleton by_reflexivity
+-port_proof Array.map_id' using Omega.Array.map_id
+ 
+ port_proof Option.getD.eq_1 by_reflexivity
+ port_proof Option.getD.eq_2 by_reflexivity
+
+From c4c074058f0acda87af29cc1e578e2406df0608d Mon Sep 17 00:00:00 2001
+From: Loning <aloning@gmail.com>
+Date: Sat, 28 Nov 2026 12:48:03 +0800
+Subject: [PATCH 3/4] Keep pinned array reductions and lemmas in ordinary
+ strict source builds
+
+---
+ src/OmegaChecks/InitCompiler.lean             | 26 +++++++++
+ .../InitPort/Alternatives/Array.lean          | 11 ++++
+ src/OmegaChecks/strict_lake.py                |  6 ++-
+ strict/OmegaInit/Core.lean                    |  7 +++
+ strict/OmegaInit/Data/Array/Basic.lean        | 21 ++++++++
+ strict/OmegaInit/Data/Array/Bootstrap.lean    | 24 +++++++++
+ strict/OmegaInit/Data/Array/Lemmas.lean       | 54 +++++++++++++++++++
+ strict/OmegaInit/Data/List/Basic.lean         | 18 +++++++
+ strict/OmegaInit/Data/Nat/Basic.lean          |  7 +++
+ strict/OmegaInit/GetElem.lean                 | 16 ++++++
+ strict/OmegaInit/Prelude.lean                 | 18 +++++++
+ strict/OmegaInit/SimpLemmas.lean              |  4 ++
+ strict/OmegaInit/WF.lean                      | 11 ++++
+ 13 files changed, 221 insertions(+), 2 deletions(-)
+ create mode 100644 strict/OmegaInit/GetElem.lean
+
+diff --git a/src/OmegaChecks/InitCompiler.lean b/src/OmegaChecks/InitCompiler.lean
+index 0023ee4c01f..2cbb4159b4e 100644
+--- a/src/OmegaChecks/InitCompiler.lean
++++ b/src/OmegaChecks/InitCompiler.lean
+@@ -98,6 +98,32 @@ private def officialDeclaration (stx : Syntax) : CommandElabM (Environment × Co
+       | _ => throwError "this proof needs a constructive implementation"
+     if isProtected src info.name then modifyEnv (addProtected · target.name)
+ 
++/-- Replay a named constructive proof of the pinned interface in the isolated source seed. -/
++@[command_parser, builtin_command_parser] def portAlternativeProof := leading_parser
++  "port_alternative_proof " >> ident >> " from " >> ident
++
++@[builtin_command_elab portAlternativeProof] def elabPortAlternativeProof : CommandElab := fun stx => do
++  let (src, info) ← officialDeclaration stx[1]
++  let scope := `OmegaChecks.InitPort.Alternatives
++  let owner := stx[3].getId
++  unless scope.isPrefixOf owner && info.isTheorem do throwError "expected a constructive proof module"
++  let model ← importModules #[{module := owner}] {} (level := .private)
++  let name := scope ++ info.name
++  let some (.thmInfo proof) := model.find? name | throwError "missing constructive proof {name}"
++  unless model.getModuleIdxFor? name == model.getModuleIdx? owner do throwError "unexpected proof owner"
++  let localProof := fun n => isPrivateName n && (model.getModuleIdxFor? n).any fun i =>
++    scope.isPrefixOf model.header.moduleNames[i]!
++  let body ← (Meta.deltaExpand proof.value localProof (allowOpaque := true)).toIO'
++    {fileName := "<constructive proof>", fileMap := default} {env := model}
++  let params := (collectLevelParams {} proof.type).params.toList
++  let levels := (collectLevelParams {} info.type).params.toList.map Level.param
++  unless params.length == levels.length do throwError "different universe binders"
++  liftCoreM <| withExporting do
++    let type ← ofExcept (translateProofTerm src info.type)
++    let value ← ofExcept (translateProofTerm src (body.instantiateLevelParams params levels))
++    let target := omegaName info.name
++    Lean.addDecl (.thmDecl {info.toConstantVal with name := target, type, value, all := [target]})
++
+ @[command_parser, builtin_command_parser] def portCompilerMarkers := leading_parser "port_compiler_markers"
+ 
+ @[builtin_command_elab portCompilerMarkers] def elabPortCompilerMarkers : CommandElab := fun _ => do
+diff --git a/src/OmegaChecks/InitPort/Alternatives/Array.lean b/src/OmegaChecks/InitPort/Alternatives/Array.lean
+index 76f95384843..ad4eec9790a 100644
+--- a/src/OmegaChecks/InitPort/Alternatives/Array.lean
++++ b/src/OmegaChecks/InitPort/Alternatives/Array.lean
+@@ -226,6 +226,17 @@ public theorem Array.foldl_toList : type_of% @_root_.Array.foldl_toList := by
+   rw [dite_eq_left (Nat.le_refl _)]
+   exact (foldLeftLoop f xs xs.size 0 (Nat.le_refl _) b).symm
+ 
++public theorem Array.toList_append : type_of% @_root_.Array.toList_append := by
++  intro α xs ys
++  change (_root_.Array.foldl _root_.Array.push xs ys).toList = _
++  rw [← _root_.Array.foldl_toList]
++  induction ys.toList generalizing xs with
++  | nil => exact (_root_.List.append_nil _).symm
++  | cons a l ih =>
++    refine (ih (xs := xs.push a)).trans ?_
++    rw [_root_.Array.toList_push, _root_.List.append_assoc]
++    rfl
++
+ private theorem liftTrueBranch {p : Prop} [d : Decidable p] (h : p)
+     (yes : p → β → γ) (no : ¬p → β → γ) :
+     (fun b => if hp : p then yes hp b else no hp b) = yes h := by
+diff --git a/src/OmegaChecks/strict_lake.py b/src/OmegaChecks/strict_lake.py
+index 67b471d0cfc..bacb9107bb8 100644
+--- a/src/OmegaChecks/strict_lake.py
++++ b/src/OmegaChecks/strict_lake.py
+@@ -56,10 +56,12 @@ def foundation_config(source_dir, build_dir, label):
+         # The elaborator is a build input. The compiled prelude has no Lean imports.
+         omega_init = next(lib for lib in libraries if lib["name"] == "OmegaInit")
+         # Build the shared library once before independent module facets load it.
+-        omega_init["needs"] = ["OmegaChecks.InitCompiler:shared"]
++        omega_init["needs"] = ["OmegaChecks.InitCompiler:shared", "+OmegaChecks.InitPort.Alternatives.Array:olean",
++                               "+OmegaChecks.InitPort.Alternatives.MonadicLists:olean"]
+         omega_init["plugins"] = ["OmegaChecks.InitCompiler:shared"]
+         source = source.replace('name = "OmegaInit"\n', 'name = "OmegaInit"\n'
+-                                'needs = ["OmegaChecks.InitCompiler:shared"]\nplugins = ["OmegaChecks.InitCompiler:shared"]\n')
++                                'needs = ' + json.dumps(omega_init["needs"]) + '\n' +
++                                'plugins = ["OmegaChecks.InitCompiler:shared"]\n')
+     if tomllib.loads(source) != expected:
+         raise ValueError("unexpected strict Lake configuration")
+     return write_config(f"omega-{label}.toml", source)
+diff --git a/strict/OmegaInit/Core.lean b/strict/OmegaInit/Core.lean
+index 38bd109af97..f80c8ee1c32 100644
+--- a/strict/OmegaInit/Core.lean
++++ b/strict/OmegaInit/Core.lean
+@@ -567,3 +567,10 @@ end Omega.id
+ namespace PUnit
+ export _root_.Omega.PUnit (eq_punit ext subsingleton)
+ end PUnit
++
++port_definition InvImage
++
++port_proof dite_eq_left
++port_proof dite_eq_right
++port_definition Decidable.byCases
++port_proof Decidable.em
+diff --git a/strict/OmegaInit/Data/Array/Basic.lean b/strict/OmegaInit/Data/Array/Basic.lean
+index 6e605dd065c..bb6dece79a5 100644
+--- a/strict/OmegaInit/Data/Array/Basic.lean
++++ b/strict/OmegaInit/Data/Array/Basic.lean
+@@ -6,6 +6,9 @@ Authors: Leonardo de Moura
+ module
+ prelude
+ public import OmegaInit.Data.List.Basic
++public import OmegaInit.Control.Id
++public import OmegaInit.GetElem
++public import OmegaInit.WF
+ import OmegaInit.Data.Nat.Basic
+ 
+ noncomputable section
+@@ -39,3 +42,21 @@ port_proof Array.markLinear_eq by_reflexivity
+ port_definition Array.propagateMark
+ attribute [never_extract] Omega.Array.markLinear Omega.Array.propagateMark
+ port_proof Array.propagateMark_eq by_reflexivity
++
++port_proof Array.isEqv._proof_1
++port_definition Array.foldlM.loop.match_1
++port_definition Array.foldlM.loop._f
++port_definition Array.foldlM.loop
++port_definition Array.foldlM
++port_definition Array.foldl
++port_definition Array.append
++port_proof Array.mapM.map._unary._proof_1
++port_definition Array.mapM.map._unary
++port_definition Array.mapM.map
++port_definition Array.mapM
++port_definition Array.map
++port_definition Array.instAppend
++
++public theorem Omega.Array.foldlM.loop._proof_1 {α : Type u} (as : Omega.Array α) (stop : Omega.Nat)
++    (h : Omega.Nat.le stop (Omega.Array.size as)) (j : Omega.Nat) (hlt : Omega.Nat.lt j stop) :
++    Omega.Nat.lt j (Omega.Array.size as) := Omega.Nat.lt_of_lt_of_le hlt h
+diff --git a/strict/OmegaInit/Data/Array/Bootstrap.lean b/strict/OmegaInit/Data/Array/Bootstrap.lean
+index b9286089b69..0a7672e0579 100644
+--- a/strict/OmegaInit/Data/Array/Bootstrap.lean
++++ b/strict/OmegaInit/Data/Array/Bootstrap.lean
+@@ -6,6 +6,9 @@ Authors: Mario Carneiro
+ module
+ prelude
+ public import OmegaInit.Data.Array.Basic
++import OmegaInit.Data.List.Lemmas
++import OmegaInit.SimpLemmas
++import OmegaInit.Data.Nat.Basic
+ 
+ noncomputable section
+ 
+@@ -20,3 +23,24 @@ theorem toList_push {α : Type u} {xs : Array α} {x : α} :
+ end Omega.Array
+ 
+ port_proof Array.toList_empty by_reflexivity
++
++port_proof Array.append_eq_append
++port_proof Array.foldlM.loop.eq_def
++port_alternative_proof Array.foldl_toList from OmegaChecks.InitPort.Alternatives.Array
++port_alternative_proof Array.toList_append from OmegaChecks.InitPort.Alternatives.Array
++
++namespace Omega.Array
++
++public theorem append_empty {α : Type u} {xs : Array α} : Eq (Array.append xs Array.empty) xs :=
++  ext' (toList_append.trans (List.append_nil xs.toList))
++
++public theorem empty_append {α : Type u} {xs : Array α} : Eq (Array.append Array.empty xs) xs :=
++  ext' toList_append
++
++public theorem append_assoc {α : Type u} {xs ys zs : Array α} :
++    Eq (Array.append (Array.append xs ys) zs) (Array.append xs (Array.append ys zs)) :=
++  ext' (toList_append.trans ((congrArg (fun l => List.append l zs.toList) toList_append).trans
++    ((List.append_assoc xs.toList ys.toList zs.toList).trans
++      ((congrArg (List.append xs.toList) toList_append.symm).trans toList_append.symm))))
++
++end Omega.Array
+diff --git a/strict/OmegaInit/Data/Array/Lemmas.lean b/strict/OmegaInit/Data/Array/Lemmas.lean
+index 3a23023660a..3a46495d455 100644
+--- a/strict/OmegaInit/Data/Array/Lemmas.lean
++++ b/strict/OmegaInit/Data/Array/Lemmas.lean
+@@ -69,3 +69,57 @@ port_proof Array.singleton_eq_toArray_singleton by_reflexivity
+ 
+ port_proof Option.getD.eq_1 by_reflexivity
+ port_proof Option.getD.eq_2 by_reflexivity
++
++port_alternative_proof Array.toList_map from OmegaChecks.InitPort.Alternatives.MonadicLists
++port_alternative_proof Array.size_map from OmegaChecks.InitPort.Alternatives.MonadicLists
++port_alternative_proof Array.map_push from OmegaChecks.InitPort.Alternatives.MonadicLists
++port_alternative_proof List.map_toArray from OmegaChecks.InitPort.Alternatives.MonadicLists
++port_alternative_proof Array.map_id'' from OmegaChecks.InitPort.Alternatives.MonadicLists
++port_proof Array.map_empty by_reflexivity
++port_alternative_proof Array.map_eq_empty_iff from OmegaChecks.InitPort.Alternatives.MonadicLists
++port_proof Array.eq_empty_of_map_eq_empty
++
++namespace Omega.Array
++
++public theorem map_id {α : Type u} (xs : Array α) : Eq (map id xs) xs :=
++  map_id'' (fun _ => Omega.rfl) xs
++
++public theorem map_map {α : Type u} {β : Type v} {γ : Type w} {f : α → β} {g : β → γ} {as : Array α} :
++    Eq (map g (map f as)) (map (fun x => g (f x)) as) :=
++  ext' (toList_map.trans ((congrArg (List.map g) toList_map).trans (List.map_map.trans toList_map.symm)))
++
++public theorem size_append {α : Type u} {xs ys : Array α} :
++    Eq (size (Array.append xs ys)) (Nat.add (size xs) (size ys)) :=
++  (congrArg List.length toList_append).trans List.length_append
++
++public theorem map_append {α : Type u} {β : Type v} {f : α → β} {xs ys : Array α} :
++    Eq (map f (Array.append xs ys)) (Array.append (map f xs) (map f ys)) :=
++  let right := congrArg (List.append (List.map f xs.toList)) (toList_map (xs := ys) (f := f)).symm
++  let left := congrArg (fun l => List.append l (map f ys).toList) (toList_map (xs := xs) (f := f)).symm
++  ext' (toList_map.trans ((congrArg (List.map f) toList_append).trans
++    (List.map_append.trans (right.trans (left.trans toList_append.symm)))))
++
++public theorem toArray_eq_append_iff {α : Type u} {xs : List α} {as bs : Array α} :
++    Iff (Eq (List.toArray xs) (Array.append as bs)) (Eq xs (List.append as.toList bs.toList)) :=
++  Iff.intro (fun h => (congrArg Array.toList h).trans toList_append) (fun h => ext' (h.trans toList_append.symm))
++
++public theorem append_eq_toArray_iff {α : Type u} {xs ys : Array α} {as : List α} :
++    Iff (Eq (Array.append xs ys) (List.toArray as)) (Eq (List.append xs.toList ys.toList) as) :=
++  Iff.intro (fun h => toList_append.symm.trans (congrArg Array.toList h)) (fun h => ext' (toList_append.trans h))
++
++public theorem append_eq_empty_iff {α : Type u} {xs ys : Array α} :
++    Iff (Eq (Array.append xs ys) Array.empty) (And (Eq xs Array.empty) (Eq ys Array.empty)) :=
++  Iff.intro (fun h =>
++    let e := List.append_eq_nil_iff.mp (toList_append.symm.trans (congrArg Array.toList h))
++    And.intro (ext' e.left) (ext' e.right))
++    (fun h => ext' (toList_append.trans (List.append_eq_nil_iff.mpr (And.intro (congrArg Array.toList h.left)
++      (congrArg Array.toList h.right)))))
++
++public theorem empty_eq_append_iff {α : Type u} {xs ys : Array α} :
++    Iff (Eq Array.empty (Array.append xs ys)) (And (Eq xs Array.empty) (Eq ys Array.empty)) :=
++  Iff.intro (fun h => append_eq_empty_iff.mp h.symm) (fun h => (append_eq_empty_iff.mpr h).symm)
++
++end Omega.Array
++
++port_proof Array.map_singleton by_reflexivity
++port_proof Array.map_id' using Omega.Array.map_id
+diff --git a/strict/OmegaInit/Data/List/Basic.lean b/strict/OmegaInit/Data/List/Basic.lean
+index 5ac7eb215eb..32aecf659cb 100644
+--- a/strict/OmegaInit/Data/List/Basic.lean
++++ b/strict/OmegaInit/Data/List/Basic.lean
+@@ -268,3 +268,21 @@ end Omega.List
+ 
+ port_proof List.eraseIdx_nil by_reflexivity
+ port_proof List.eraseIdx_cons_zero by_reflexivity
++
++port_definition List.take.match_1
++port_definition List.drop._f
++port_definition List.drop
++port_proof List.drop_nil
++
++namespace Omega.List
++
++public theorem drop_eq_nil_of_le {α : Type u} {as : List α} {i : Nat} (h : Nat.le (length as) i) :
++    Eq (drop i as) nil :=
++  List.rec (motive := fun l => ∀ k, Nat.le (length l) k → Eq (drop k l) nil)
++    (fun k _ => drop_nil (i := k))
++    (fun a l ih k => Nat.casesOn
++      (motive := fun n => Nat.le (length (cons a l)) n → Eq (drop n (cons a l)) nil) k
++      (fun bound => False.elim (Nat.not_succ_le_zero _ bound))
++      (fun n bound => ih n (Nat.le_of_succ_le_succ bound))) as i h
++
++end Omega.List
+diff --git a/strict/OmegaInit/Data/Nat/Basic.lean b/strict/OmegaInit/Data/Nat/Basic.lean
+index d6607d715ed..4c18073f7bd 100644
+--- a/strict/OmegaInit/Data/Nat/Basic.lean
++++ b/strict/OmegaInit/Data/Nat/Basic.lean
+@@ -529,3 +529,10 @@ public section
+ namespace Nat
+ export _root_.Omega.Nat (add_assoc add_comm add_le_add add_le_add_iff_left add_le_add_iff_right add_le_add_left add_le_add_right add_left_cancel add_left_comm add_mul add_one add_one_inj add_one_le_add_one_iff add_one_le_iff add_one_le_of_lt add_one_lt_add_one_iff add_one_mul add_one_ne_add_one_iff add_one_ne_zero add_one_sub_one add_right_cancel add_right_comm add_sub_add_left add_sub_add_right add_sub_cancel add_sub_cancel_left add_sub_of_le add_sub_self_left add_succ and_forall_add_one beq_refl eq_zero_of_add_eq_zero eq_zero_of_add_eq_zero_left eq_zero_or_eq_succ_pred le_add_left le_add_left_of_le le_add_right le_add_right_of_le le_of_add_le_add_left le_of_add_le_add_right le_of_add_left_le le_of_add_right_le le_of_lt_add_one le_step le_sub_of_add_le le_total le_zero left_distrib lt_add_one_iff lt_add_one_of_le lt_add_one_of_lt lt_of_add_one_le lt_of_not_ge lt_succ lt_succ_iff lt_succ_of_lt mul_add mul_add_one mul_assoc mul_comm mul_le_mul mul_le_mul_left mul_le_mul_right mul_left_comm mul_lt_mul_of_pos_left mul_lt_mul_of_pos_right mul_one mul_pow mul_succ mul_two mul_zero not_add_one_le_zero not_le not_le_of_lt one_lt_two one_mul or_exists_add_one pow_add_one pow_le_pow_right pow_one pow_succ pow_zero pred_lt pred_succ pred_zero right_distrib sub_add_cancel sub_add_eq sub_le_of_le_add sub_self sub_self_add sub_sub sub_succ sub_succ_lt_self sub_zero succ_add succ_eq_add_one succ_inj succ_le_succ_iff succ_lt_succ succ_lt_succ_iff succ_mul succ_ne_succ_iff succ_ne_zero succ_pred_eq_of_ne_zero succ_sub_succ two_mul two_pos two_pow_pos zero_add zero_lt_one zero_lt_sub_of_lt zero_lt_two zero_mul zero_ne_add_one zero_sub zero_sub_one)
+ end Nat
++
++port_definition Nat.recAux
++port_proof Nat.ge_of_not_lt
++port_proof Nat.not_le_of_gt
++port_proof Nat.not_lt_of_ge
++port_definition Nat.casesAuxOn
++port_proof Nat.le_of_not_gt
+diff --git a/strict/OmegaInit/GetElem.lean b/strict/OmegaInit/GetElem.lean
+new file mode 100644
+index 00000000000..54de8124b62
+--- /dev/null
++++ b/strict/OmegaInit/GetElem.lean
+@@ -0,0 +1,16 @@
++/-
++Copyright (c) 2020 Microsoft Corporation. All rights reserved.
++Released under Apache 2.0 license as described in the file LICENSE.
++Authors: Leonardo de Moura, Mario Carneiro
++-/
++module
++prelude
++public import OmegaInit.Data.List.Basic
++import OmegaInit.Data.Nat.Basic
++
++port_native_records GetElem
++port_definition Array.instGetElemNatLtSize
++
++port_definition List.instGetElemNatLtLength
++port_definition List.getElem_cons_drop._f
++port_proof List.getElem_cons_drop
+diff --git a/strict/OmegaInit/Prelude.lean b/strict/OmegaInit/Prelude.lean
+index bf3d4e3f21d..fca870b0637 100644
+--- a/strict/OmegaInit/Prelude.lean
++++ b/strict/OmegaInit/Prelude.lean
+@@ -795,3 +795,21 @@ end Nat.succ
+ namespace Nat.zero
+ export _root_.Omega.Nat.zero (elim)
+ end Nat.zero
++
++port_proof Nat.lt_of_lt_of_le
++port_proof Nat.lt_add_one
++
++port_definition GE.ge
++port_definition Nat.eq_or_lt_of_le._f
++port_proof Nat.eq_or_lt_of_le
++port_proof Nat.le_succ_of_le
++port_definition Nat.lt_or_ge._f
++port_proof Nat.lt_or_ge
++port_definition GT.gt
++port_proof Nat.lt_trans
++port_proof decide_eq_false
++port_proof of_decide_eq_true
++port_proof Nat.lt_succ_self
++port_proof Nat.not_lt_zero
++port_proof Nat.le_of_lt_succ
++port_proof Nat.brecOn.eq
+diff --git a/strict/OmegaInit/SimpLemmas.lean b/strict/OmegaInit/SimpLemmas.lean
+index 35b6f2c31bc..0eec01b084f 100644
+--- a/strict/OmegaInit/SimpLemmas.lean
++++ b/strict/OmegaInit/SimpLemmas.lean
+@@ -78,3 +78,7 @@ end Bool
+ namespace Eq
+ export _root_.Omega.Eq (mpr_not mpr_prop)
+ end Eq
++
++port_proof ite_self
++
++port_proof dite_congr
+diff --git a/strict/OmegaInit/WF.lean b/strict/OmegaInit/WF.lean
+index a80378bafbb..7962aa9ab9e 100644
+--- a/strict/OmegaInit/WF.lean
++++ b/strict/OmegaInit/WF.lean
+@@ -5,6 +5,9 @@ Author: Leonardo de Moura
+ -/
+ module
+ prelude
++public import OmegaInit.Core
++import OmegaInit.SimpLemmas
++import OmegaInit.Data.Nat.Basic
+ 
+ noncomputable section
+ 
+@@ -17,3 +20,11 @@ namespace Omega
+ @[expose, implicit_reducible] public def wfParam {α : Sort u} (a : α) : α := a
+ 
+ end Omega
++
++port_definition WellFounded.Nat.eager
++port_proof WellFounded.Nat.fix.go._proof_1
++port_proof WellFounded.Nat.fix._proof_1
++port_definition WellFounded.Nat.fix.go
++port_proof WellFounded.Nat.eager_eq
++port_proof WellFounded.Nat.fix._proof_2
++port_definition WellFounded.Nat.fix
+
+From f48a4c5048e63d58ea33c86887c48cffc9177274 Mon Sep 17 00:00:00 2001
+From: Loning <aloning@gmail.com>
+Date: Sat, 28 Nov 2026 12:45:53 +0800
+Subject: [PATCH 4/4] Preserve the kernel numeral rule for the public Nat.xor
+ operation
+
+---
+ src/OmegaChecks/InitCompiler/RootNames.lean      |  3 ++-
+ src/OmegaChecks/InitPort/HostedProjection.lean   |  2 +-
+ src/OmegaChecks/InitPort/RootImports.lean        | 11 +++++++++++
+ src/OmegaChecks/Interface/Equations/Bitwise.lean |  5 +++++
+ 4 files changed, 19 insertions(+), 2 deletions(-)
+
+diff --git a/src/OmegaChecks/InitCompiler/RootNames.lean b/src/OmegaChecks/InitCompiler/RootNames.lean
+index df78bb0e1dd..e41c9d4a369 100644
+--- a/src/OmegaChecks/InitCompiler/RootNames.lean
++++ b/src/OmegaChecks/InitCompiler/RootNames.lean
+@@ -44,7 +44,7 @@ public def natPrimitives := #[
+   `instHAdd, `instOfNatNat, `rfl]
+ 
+ private def primitiveName (name : Name) :=
+-  [`Nat.div, `Nat.mod, `Nat.gcd].contains name || taskPrimitives.contains name || thunkPrimitives.contains name ||
++  [`Nat.div, `Nat.mod, `Nat.gcd, `Nat.xor].contains name || taskPrimitives.contains name || thunkPrimitives.contains name ||
+     binderAnnotations.contains name || natPrimitives.contains name || enumPrimitives.contains name
+ 
+ /-- The resolver looks up generated theorem names under their physical parent before consulting aliases. -/
+@@ -61,6 +61,7 @@ public def usesRoot (name : Name) := primitiveName name || reservedEquation name
+ 
+ public def isPrimitive (owner name : Name) : Bool :=
+   (owner == `OmegaInit.Data.Nat.Gcd && name == `Nat.gcd) ||
++  (owner == `OmegaInit.Data.Nat.Bitwise.Basic && name == `Nat.xor) ||
+   (owner.getRoot == `OmegaInit && reservedEquation name) ||
+   (owner == `OmegaInit.Core && (taskPrimitives.contains name || thunkPrimitives.contains name || enumPrimitives.contains name)) ||
+   (owner == `OmegaInit.Prelude && (binderAnnotations.contains name || natPrimitives.contains name || [`Nat.div, `Nat.mod].contains name))
+diff --git a/src/OmegaChecks/InitPort/HostedProjection.lean b/src/OmegaChecks/InitPort/HostedProjection.lean
+index 373190b059f..7722b65b407 100644
+--- a/src/OmegaChecks/InitPort/HostedProjection.lean
++++ b/src/OmegaChecks/InitPort/HostedProjection.lean
+@@ -127,7 +127,7 @@ def write (source output : System.FilePath) (names : Array Name)
+   searchPathRef.set [source]
+   let env ← importModules (names.map fun n => {module := n, importAll := true}) {} (level := .private)
+   let mut moved : NameSet := {}
+-  for n in #[`Nat.div, `Nat.mod, `Nat.gcd] do
++  for n in #[`Nat.div, `Nat.mod, `Nat.gcd, `Nat.xor] do
+     if let some raw := env.find? n then
+       let some host := pinned.find? n | throw <| IO.userError s!"missing official {n}"
+       unless sameImplementation raw host do
+diff --git a/src/OmegaChecks/InitPort/RootImports.lean b/src/OmegaChecks/InitPort/RootImports.lean
+index daafea8965f..00f6b5f93f5 100644
+--- a/src/OmegaChecks/InitPort/RootImports.lean
++++ b/src/OmegaChecks/InitPort/RootImports.lean
+@@ -6,6 +6,16 @@ open Lean
+ private def portName (n : Name) : Name :=
+   if OmegaChecks.InitCompiler.RootNames.usesRoot n then n else `Omega ++ n
+ 
++/-- The literal root evaluates arbitrary-precision XOR even though its exported body is sealed. -/
++private def checkNatXor (env : Environment) (root : Name) : IO Unit := do
++  let a := 2^127 + 2^73 + 1
++  let b := 2^131 + 2^73 + 13
++  let expected := 2^131 + 2^127 + 12
++  let xor := mkApp2 (mkConst (portName `Nat.xor)) (mkRawNatLit a) (mkRawNatLit b)
++  unless (Kernel.check env {} xor).isOk && Kernel.isDefEqGuarded env {} xor (mkRawNatLit expected) &&
++      !Kernel.isDefEqGuarded env {} xor (mkRawNatLit (expected + 1)) do
++    throw <| IO.userError s!"incorrect public Nat.xor numeral reduction under {root}"
++
+ /-- Check ordinary public visibility of the ported Init names from both generated entry points. -/
+ def main (args : List String) : IO Unit := do
+   let output :: basis :: modules := args | throw <| IO.userError "expected consumer library, basis library and modules"
+@@ -23,6 +33,7 @@ def main (args : List String) : IO Unit := do
+   let mut separate := 0
+   let mut structures := 0
+   for (root, env) in roots do
++    if env.contains (portName `Nat.xor) then checkNatXor env root
+     for owner in official.header.moduleNames do
+       let originalIdx := (official.getModuleIdx? owner).get!
+       let expected := (aliasExtension.getModuleEntries official originalIdx).filterMap fun (alias, target) =>
+diff --git a/src/OmegaChecks/Interface/Equations/Bitwise.lean b/src/OmegaChecks/Interface/Equations/Bitwise.lean
+index 6de4770469b..1f637ed8c31 100644
+--- a/src/OmegaChecks/Interface/Equations/Bitwise.lean
++++ b/src/OmegaChecks/Interface/Equations/Bitwise.lean
+@@ -43,4 +43,9 @@ public theorem Nat.bitwise (f : Bool → Bool → Bool) (n m : Nat) :
+     bitwiseSteps f n.succ n m = _root_.Nat.bitwise f n m :=
+   steps_eq f _ n m (Nat.lt_succ_self n)
+ 
++public theorem Nat.xor (a b : Nat) :
++    _root_.Nat.bitwise (@bne Bool (@instBEqOfDecidableEq Bool instDecidableEqBool)) a b = _root_.Nat.xor a b := by
++  unfold _root_.Nat.xor
++  rfl
++
+ end OmegaChecks.Interface.Equations
