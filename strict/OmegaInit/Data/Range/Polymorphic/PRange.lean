@@ -202,15 +202,24 @@ port_definition Std.instDecidableEqRii.decEq with_native_code
 port_definition Std.instDecidableEqRii with_native_code
 port_definition Std.Rii.instDecidableMem with_native_code
 
--- Keep the public registrations in Lean’s order, including priority ties.
+-- Preserve the instance search order of Init.Data.Range.Polymorphic.PRange.
+attribute [instance] Omega.Std.Rcc._sizeOf_inst
 attribute [instance] Omega.Std.instDecidableEqRcc
+attribute [instance] Omega.Std.Rco._sizeOf_inst
 attribute [instance] Omega.Std.instDecidableEqRco
+attribute [instance] Omega.Std.Rci._sizeOf_inst
 attribute [instance] Omega.Std.instDecidableEqRci
+attribute [instance] Omega.Std.Roc._sizeOf_inst
 attribute [instance] Omega.Std.instDecidableEqRoc
+attribute [instance] Omega.Std.Roo._sizeOf_inst
 attribute [instance] Omega.Std.instDecidableEqRoo
+attribute [instance] Omega.Std.Roi._sizeOf_inst
 attribute [instance] Omega.Std.instDecidableEqRoi
+attribute [instance] Omega.Std.Ric._sizeOf_inst
 attribute [instance] Omega.Std.instDecidableEqRic
+attribute [instance] Omega.Std.Rio._sizeOf_inst
 attribute [instance] Omega.Std.instDecidableEqRio
+attribute [instance] Omega.Std.Rii._sizeOf_inst
 attribute [instance] Omega.Std.instDecidableEqRii
 attribute [instance] Omega.Std.Rcc.instMembershipOfLE
 attribute [instance] Omega.Std.Rcc.instDecidableMemOfDecidableLE
