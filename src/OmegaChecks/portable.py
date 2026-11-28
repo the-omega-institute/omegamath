@@ -24,6 +24,7 @@ STRICT_SOURCES = ("strict/OmegaInit.lean", "strict/OmegaInit/*.lean",
 LIBRARY_SOURCES = ("src/OmegaMath.lean", "src/OmegaMath/*.lean", "src/OmegaChecks.lean",
                    "src/OmegaChecks/*.lean", "src/OmegaBuild.lean", "src/OmegaBuild/*.lean")
 CERTIFICATE = "OmegaChecks.Interface.Equations"
+HOSTED_CERTIFICATE = "OmegaChecks.InitPort.HostedBitwise"
 
 
 def root(name):
@@ -397,7 +398,10 @@ def check(only, backend="mathlib", destination=None, *, basis_roots=None, common
     official_sources = {name: facades[name] if root(name) in BASIS else sources[name]
                         for name in compiled}
     if backend == "both":
-        certificates = closure(graph, ["OmegaChecks.Interface.Equations"])
+        certificate_roots = [CERTIFICATE]
+        if host_modules(graph, compiled):
+            certificate_roots.append(HOSTED_CERTIFICATE)
+        certificates = closure(graph, certificate_roots)
         for name in certificates:
             official_sources[name] = sources[name]
 
