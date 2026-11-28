@@ -434,7 +434,7 @@ def check(only, backend="mathlib", destination=None, *, basis_roots=None, common
                                  if n in required and root(n) not in BASIS | {"OmegaMath"}}
                     hosted_stage = Path(temp) / "witnesses"
                     hosted_path = backend_artifacts(True, witnesses, hosted_stage, packages, lean,
-                                                   environment, snapshots=snapshots, hosted=(projection, key))
+                                                   environment, hosted=(projection, key))
 
         def compare_command(names):
             if not mixed.isdisjoint(names):
