@@ -62,6 +62,19 @@ private def compileStructuralEquation (name : Name) (tmp : DefinitionVal) : Core
     return ← getEnv
   installCompiledCode compiled name
 
+/-- Compile the two foundational fixpoints from their checked, terminating unfoldings. -/
+@[command_parser, builtin_command_parser] def wellFoundedCode := leading_parser "port_well_founded_fix_code"
+
+@[builtin_command_elab wellFoundedCode] def elabWellFoundedCode : CommandElab := fun _ => do
+  unless (← getMainModule) == `OmegaInit.WF do throwError "expected OmegaInit.WF"
+  liftCoreM <| withExporting do
+    for n in [`Omega.WellFounded.fixF, `Omega.WellFounded.fix] do
+      let .defnInfo d ← getConstInfo n | throwError "missing strict fixpoint {n}"
+      let env ← getEnv
+      let body ← Meta.MetaM.run' <| fixpointBody env d (n.appendAfter "_eq")
+      let name := Compiler.mkUnsafeRecName n
+      compileStructuralEquation n {d with name, all := [name], value := body, safety := .safe}
+
 @[command_parser, builtin_command_parser] def quotientInterfaces := leading_parser "port_quotient_interfaces"
 @[builtin_command_elab quotientInterfaces] def elabQuotientInterfaces : CommandElab := fun _ => do
   unless (← getMainModule) == `OmegaInit.Prelude do throwError "expected OmegaInit.Prelude"

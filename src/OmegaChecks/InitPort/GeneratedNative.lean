@@ -134,14 +134,7 @@ unfolding directly from the axiom-free strict fixpoint equation. -/
 private def compileFix (source strict : Environment) (n eqName : Name) : CoreM Unit := do
   let some (.defnInfo d) := strict.find? n | throwError "missing fixpoint {n}"
   let some (.thmInfo _) := strict.find? eqName | return
-  let levels := d.levelParams.map Level.param
-  let body ← withEnv strict <| Meta.MetaM.run' <| Meta.forallTelescope d.type fun args _ => do
-    let proof := mkAppN (mkConst eqName levels) args
-    let .ok eq := Kernel.check strict (← getLCtx) proof | throwError "invalid fixpoint equation"
-    let some (_, lhs, rhs) := eq.eq? | throwError "expected a fixpoint equation"
-    unless Kernel.isDefEqGuarded strict (← getLCtx) lhs (mkAppN (mkConst n levels) args) do
-      throwError "unexpected left-hand side of {eqName}"
-    Meta.mkLambdaFVars args rhs
+  let body ← withEnv strict <| Meta.MetaM.run' <| OmegaChecks.InitCompiler.fixpointBody strict d eqName
   let name := Compiler.mkUnsafeRecName n
   compileEquation source n {d with name, all := [name], value := body, safety := .safe}
 

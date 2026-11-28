@@ -222,4 +222,9 @@ public theorem Std.Iter.isPlausibleSuccessorOf_iff_exists : type_of% @_root_.Std
   · rintro ⟨s, hs, hp⟩
     exact ⟨s.mapIterator Iter.toIterM, (succMap _ _).trans (congrArg (Option.map Iter.toIterM) hs), hp⟩
 
+public theorem Std.IterM.DefaultConsumers.forIn'.wf._unary._proof_1 :
+    type_of% @_root_.Std.IterM.DefaultConsumers.forIn'.wf._unary._proof_1 := by
+  intro m α β iter γ Pl wf P
+  exact InvImage.wf _ (IteratorLoop.WithWF.instWellFoundedRelation α m Pl wf).wf
+
 end OmegaChecks.InitPort.Alternatives

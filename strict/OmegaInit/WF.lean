@@ -23,6 +23,7 @@ port_definition WellFounded.fixF
 port_proof WellFounded.fixF_eq
 port_definition WellFounded.fix
 port_proof WellFounded.fix_eq
+port_well_founded_fix_code
 port_native_records WellFoundedRelation
 port_private_declaration Nat.lt_wfRel.match_1
 port_proof Nat.lt_wfRel._proof_3 by_constructive_casts
@@ -71,5 +72,7 @@ port_proof Subrelation.wf
 port_proof InvImage.accAux
 port_proof InvImage.accessible
 port_proof InvImage.wf
+port_proof invImage._proof_1
+port_definition invImage with_native_code
 port_proof Acc.transGen
 port_proof WellFounded.transGen

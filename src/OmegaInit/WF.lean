@@ -5,7 +5,7 @@ public import OmegaInit.Core
 /-! Namespace aliases to the pinned public interface. -/
 public section
 namespace Omega
-export _root_ (Acc WellFounded WellFoundedRelation WellFounded.Nat.fix.go wfParam)
+export _root_ (Acc WellFounded WellFoundedRelation WellFounded.Nat.fix.go invImage invImage._proof_1 wfParam)
 end Omega
 namespace Omega.Acc
 export _root_.Acc (casesOn intro inv ndrec ndrecOn rec recOn)
