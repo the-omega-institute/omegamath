@@ -311,4 +311,57 @@ public theorem Nat.shiftLeft_xor_distrib : type_of% @_root_.Nat.shiftLeft_xor_di
   cases decide (j ≥ i) <;> rfl
 
 
+
+public theorem Nat.testBit_two_pow_add_eq : type_of% @_root_.Nat.testBit_two_pow_add_eq := by
+  intro x i
+  rw [_root_.Nat.testBit_eq_decide_div_mod_eq, _root_.Nat.testBit_eq_decide_div_mod_eq, Nat.add_div_left _ (Nat.two_pow_pos i), Nat.add_mod]
+  cases Nat.mod_two_eq_zero_or_one (x / 2^i) with
+  | inl even => rw [even]; rfl
+  | inr odd => rw [odd]; rfl
+
+public theorem Nat.testBit_mul_two_pow_add_eq : type_of% @_root_.Nat.testBit_mul_two_pow_add_eq := by
+  intro a b i
+  rw [_root_.Nat.testBit_eq_decide_div_mod_eq, _root_.Nat.testBit_eq_decide_div_mod_eq, Nat.mul_add_div (Nat.two_pow_pos _), Nat.add_mod]
+  cases Nat.mod_two_eq_zero_or_one a with
+  | inl first =>
+    rw [first]
+    cases Nat.mod_two_eq_zero_or_one (b / 2^i) with
+    | inl second => rw [second]; rfl
+    | inr second => rw [second]; rfl
+  | inr first =>
+    rw [first]
+    cases Nat.mod_two_eq_zero_or_one (b / 2^i) with
+    | inl second => rw [second]; rfl
+    | inr second => rw [second]; rfl
+
+public theorem Nat.testBit_two_pow_sub_succ : type_of% @_root_.Nat.testBit_two_pow_sub_succ := by
+  intro x n small i
+  induction i generalizing x n with
+  | zero =>
+    cases n with
+    | zero =>
+      have hz := Nat.lt_one_iff.mp small
+      cases hz
+      rfl
+    | succ n =>
+      have bound : x < 2 * 2^n := Nat.pow_succ' ▸ small
+      rw [_root_.Nat.testBit_zero, _root_.Nat.testBit_zero, Nat.pow_succ', Nat.mul_sub_mod bound,
+        decide_eq_true (Nat.zero_lt_succ n)]
+      cases Nat.mod_two_eq_zero_or_one x with
+      | inl even => rw [even]; rfl
+      | inr odd => rw [odd]; rfl
+  | succ j ih =>
+    cases n with
+    | zero =>
+      have hz := Nat.lt_one_iff.mp small
+      cases hz
+      exact Nat.zero_testBit _
+    | succ n =>
+      have bound : x < 2 * 2^n := Nat.pow_succ' ▸ small
+      have half : x / 2 < 2^n := (Nat.div_lt_iff_lt_mul Nat.zero_lt_two).mpr small
+      rw [_root_.Nat.testBit_succ, _root_.Nat.testBit_succ, Nat.pow_succ', Nat.mul_sub_div _ _ _ bound, ih half]
+      by_cases lt : j < n
+      · rw [decide_eq_true lt, decide_eq_true (Nat.succ_lt_succ lt)]
+      · rw [decide_eq_false lt, decide_eq_false (fun bad => lt (Nat.lt_of_succ_lt_succ bad))]
+
 end OmegaChecks.InitPort.Alternatives
