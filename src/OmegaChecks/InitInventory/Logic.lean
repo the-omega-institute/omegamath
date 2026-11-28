@@ -474,6 +474,30 @@ private theorem ofDecision {p : Prop} : Decidable p → p ∨ ¬p
 theorem ofPropDecidable (dec : type_of% @Classical.propDecidable) : type_of% @Classical.em :=
   fun p => ofDecision (dec p)
 
+@[noinline] def decisionAtTrue (select : type_of% @Classical.propDecidable) : Bool :=
+  @decide True (select True)
+
+@[noinline] def decisionAtFalse (select : type_of% @Classical.propDecidable) : Bool :=
+  @decide False (select False)
+
+theorem oppositeDecisionTags (select : type_of% @Classical.propDecidable) :
+    decisionAtTrue select ≠ decisionAtFalse select := by
+  unfold decisionAtTrue decisionAtFalse
+  letI := select True
+  letI := select False
+  rw [decide_eq_true True.intro, decide_eq_false (fun h : False => h)]
+  exact Bool.noConfusion
+
+/- Both compiled clients pass the same erased argument to the selector and return its tag. -/
+run_cmd
+  for name in [``decisionAtTrue, ``decisionAtFalse] do
+    let some (.fdecl _ #[select] .uint8
+      (.vdecl tag .tagged (.ap f #[.erased])
+        (.vdecl bit .uint8 (.unbox arg) (.ret (.var result)))) _) := IR.findEnvDecl (← getEnv) name
+      | throwError "unexpected compiled decision client {name}"
+    unless select.ty == .object && select.x == f && tag == arg && bit == result do
+      throwError "unexpected decision tag data flow in {name}"
+
 theorem ofInhabitedDecision (dec : type_of% @Classical.decidableInhabited) : type_of% @Classical.em :=
   fun p => ofDecision (dec p).default
 

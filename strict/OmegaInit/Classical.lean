@@ -38,3 +38,9 @@ parameters. For Type-valued fibers they are also equivalent to Pi.instNonempty.
 Their conclusions place the selected function inside Exists or Nonempty. In the
 specialization to Prop-valued fibers all three have zero-axiom terms, checked in
 OmegaChecks.InitBoundaries.PropositionalChoice. Choice for arbitrary fibers is open. -/
+
+/- Classical.propDecidable at True and at False must return opposite tags, as
+proved by ClassicalConsequences.oppositeDecisionTags. The pinned compiler
+erases both arguments to the same value when a client calls the selector.
+This rules out a uniform pure executable selector with this calling convention.
+The official declaration is noncomputable. Its logical type remains open. -/
