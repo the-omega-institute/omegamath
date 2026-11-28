@@ -195,6 +195,22 @@ private def hostedConstant (env : Environment) (moved : NameSet) (certificate di
         return .thmInfo {out with value := ← transportDigits env moved certificate th}
   return changed
 
+/-- Reindex imported simp rules when a physical arithmetic declaration moves in the hosted view. -/
+private def relocateSimp (moved : NameSet) (entry : Meta.SimpEntry) : Meta.SimpEntry := Id.run do
+  let rename := fun n => if moved.contains n then `Omega ++ n else n
+  match entry with
+  | .toUnfold n => return .toUnfold (rename n)
+  | .toUnfoldThms n thms => return .toUnfoldThms (rename n) (thms.map rename)
+  | .thm r =>
+    let origin := match r.origin with
+      | .decl n post inv => .decl (rename n) post inv
+      | other => other
+    let keys := r.keys.map fun
+      | .const n a => .const (rename n) a
+      | .proj n i a => .proj (rename n) i a
+      | key => key
+    return .thm {r with origin, keys, proof := renameTerm moved r.proof}
+
 private def project (source output : System.FilePath) (env pinned : Environment) (moved : NameSet) (certificate division : Expr) (owner : Name) : IO Unit := do
   let raw := modToFilePath source owner "olean"
   let path := modToFilePath output owner "olean"
@@ -214,7 +230,9 @@ private def project (source output : System.FilePath) (env pinned : Environment)
     moved.contains ci.name || ci.getUsedConstantsAsSet.toArray.any moved.contains ||
     (moved.contains `Nat.xor && (ci.name == `Omega.Nat.bitwise || needsDigitTransport ci))
   let lex := strict[2]!.constNames.contains `Omega.List.lex
-  if shared.isEmpty && !affected && !lex then return
+  let simp := Meta.simpExtension.ext
+  let hasSimp := !(simp.getModuleEntries env idx (level := .private)).isEmpty
+  if shared.isEmpty && !affected && !lex && !hasSimp then return
   IO.FS.createDirAll path.parent.get!
   let mut outputParts := #[]
   for data in strict, file in parts path, level in #[OLeanLevel.exported,.server,.private] do
@@ -237,7 +255,12 @@ private def project (source output : System.FilePath) (env pinned : Environment)
     let native := Compiler.implementedByAttr.ext
     for (decl, impl) in native.getModuleEntries env idx (level := level) do
       metadata := native.addEntry (asyncDecl := decl) metadata (decl, impl)
-    let replaced := #[aliasExtension.name, protectedExt.name, reducibilityCoreExt.name, native.name]
+    for entry in simp.getModuleEntries env idx (level := level) do
+      let entry := match entry with
+        | .global e => .global (relocateSimp moved e)
+        | .scoped ns e => .scoped ns (relocateSimp moved e)
+      metadata := simp.addEntry metadata entry
+    let replaced := #[aliasExtension.name, protectedExt.name, reducibilityCoreExt.name, native.name, simp.name]
     let mut redirects := #[]
     for n in data.constNames do
       if moved.contains n && (env.find? n).any (· matches .defnInfo _) then

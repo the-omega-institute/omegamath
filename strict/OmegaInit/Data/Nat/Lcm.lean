@@ -83,13 +83,15 @@ port_proof Nat.lcm_mul_right_left_eq_mul_of_lcm_eq_mul by_constructive_casts
 port_proof Nat.lcm_mul_left_left_eq_mul_of_lcm_eq_mul by_constructive_casts
 port_proof Nat.pow_lcm_pow by_constructive_casts
 
-/- The following pinned simp rewrites are available for explicit use in the strict module.
-Automatic simp registration remains open for these theorems:
-gcd_mul_lcm, lcm_mul_gcd, lcm_dvd_mul, gcd_dvd_mul, lcm_le_mul, gcd_le_mul, lcm_zero_left,
-lcm_zero_right, lcm_one_left, lcm_one_right, lcm_self, lcm_eq_zero_iff, lcm_pos_iff,
-lcm_mul_left_left, lcm_mul_left_right, lcm_mul_right_left, lcm_mul_right_right,
-lcm_lcm_self_right_left, lcm_lcm_self_right_right, lcm_lcm_self_left_left,
-lcm_lcm_self_left_right, lcm_eq_one_iff. -/
+attribute [simp] Omega.Nat.gcd_mul_lcm Omega.Nat.lcm_mul_gcd
+  Omega.Nat.lcm_zero_left Omega.Nat.lcm_zero_right Omega.Nat.lcm_one_left Omega.Nat.lcm_one_right
+  Omega.Nat.lcm_self Omega.Nat.lcm_mul_left_left Omega.Nat.lcm_mul_left_right
+  Omega.Nat.lcm_mul_right_left Omega.Nat.lcm_mul_right_right Omega.Nat.lcm_lcm_self_right_left
+  Omega.Nat.lcm_lcm_self_right_right Omega.Nat.lcm_lcm_self_left_left Omega.Nat.lcm_lcm_self_left_right
+
+/- Pinned simp preprocesses lcm_dvd_mul, gcd_dvd_mul, lcm_le_mul, gcd_le_mul,
+lcm_eq_zero_iff, lcm_pos_iff and lcm_eq_one_iff to equalities of propositions.
+The seven generated rewrite proofs use propext. The original theorems can be applied directly. -/
 
 public section
 namespace Nat
