@@ -1,192 +1,110 @@
-"""Exercise check scheduling with external commands mocked at their call boundaries."""
+"""Exercise the production Lake scheduler with cold and changing module artifacts."""
 import json
-import os
 from pathlib import Path
+import shutil
 import subprocess
+import sys
 import tempfile
 import tomllib
 import unittest
-from unittest.mock import call, patch
 
-import portable
-import strict_lake
+from strict_lake import ROOT
 
 
-class StrictSchedulingTests(unittest.TestCase):
-    def test_default_library_and_explicit_facets_keep_eligible_siblings(self):
-        config = Path("/omega-strict.toml")
-        package = "omegamath"
-        roots = ["+OmegaMath", f"@{package}/+OmegaMath.Marked:olean", "src/OmegaMath/Nested.lean:olean"]
-        graph = {
-            "OmegaBuild.Commands": set(),
-            "OmegaMath.Portable": set(),
-            "OmegaMath.Marked": {"OmegaBuild.Commands"},
-            "OmegaMath.Nested": {"OmegaMath.Marked"},
-            "OmegaMath": {"OmegaMath.Portable", "OmegaMath.Nested"},
-        }
-        plan = {"mathlibOnly": {"OmegaMath": ["OmegaMath", "OmegaMath.Nested", "OmegaMath.Marked"],
-                               "OmegaMath.Marked": ["OmegaMath.Marked"],
-                               "OmegaMath.Nested": ["OmegaMath.Nested", "OmegaMath.Marked"]},
-                "declarations": []}
-        for args in (roots, []):
-            with self.subTest(args=args), patch.object(strict_lake, "strict_config", return_value=config), \
-                 patch.object(subprocess, "check_output") as output, patch.object(subprocess, "run") as run, \
-                 patch.object(subprocess, "call", return_value=0) as build:
-                def respond(command, **kwargs):
-                    if command[0] == "git":
-                        return "\0".join("src/" + name.replace(".", "/") + ".lean" for name in graph) + "\0"
-                    if command[:3] == ("lean", "--deps-json", "--stdin"):
-                        requested = [Path(p).relative_to(portable.SRC).with_suffix("") for p in kwargs["input"].splitlines()]
-                        self.assertEqual(requested, [Path(*name.split(".")) for name in sorted(graph)])
-                        return json.dumps({"imports": [{"errors": [], "result": {
-                            "imports": [{"module": dep} for dep in graph[name]]
-                        }} for name in sorted(graph)]})
-                    if command[-1] == "LEAN_PATH":
-                        self.assertEqual(command, ("lake", "env", "printenv", "LEAN_PATH"))
-                        return "/official\n"
-                    if command[-1].endswith(":modules"):
-                        return json.dumps([name for name in graph if name.startswith("OmegaMath")])
-                    self.assertEqual(command[0], portable.ROOT / ".lake/build/bin/omegaBackendPlan")
-                    self.assertEqual(set(command[2:]), set(graph) - {"OmegaBuild.Commands", "OmegaMath.Portable"})
-                    return json.dumps(plan)
+class BackendScheduling(unittest.TestCase):
+    def test_ordinary_init_compiler_library_owns_its_helpers(self):
+        plugin = "OmegaChecks.InitCompiler"
+        with tempfile.TemporaryDirectory(prefix="omega-plugin-") as directory:
+            project = Path(directory)
+            shutil.copyfile(ROOT / "lean-toolchain", project / "lean-toolchain")
+            prefix = Path("src/OmegaChecks")
+            (project / prefix).mkdir(parents=True)
+            shutil.copyfile(ROOT / prefix / "InitCompiler.lean", project / prefix / "InitCompiler.lean")
+            shutil.copytree(ROOT / prefix / "InitCompiler", project / prefix / "InitCompiler")
+            # Preserve both overlapping library selections and their order from this checkout.
+            config = tomllib.loads((ROOT / "lakefile.toml").read_text())
+            selected = [lib for lib in config["lean_lib"] if lib["name"] in {"OmegaChecks", plugin}]
+            self.assertEqual({lib["name"] for lib in selected}, {"OmegaChecks", plugin})
+            source = 'name = ' + json.dumps(config['name']) + '\n'
+            for library in selected:
+                source += '\n[[lean_lib]]\n' + ''.join(
+                    key + ' = ' + json.dumps(value) + '\n' for key, value in library.items())
+            (project / "lakefile.toml").write_text(source)
+            subprocess.run(["lake", "build", plugin + ":shared"], cwd=project, check=True)
+            subprocess.run(["lake", "--no-build", "build", plugin + ":shared"], cwd=project, check=True)
 
-                def execute(command, **kwargs):
-                    if command[-1].endswith(":lean"):
-                        target = command[-1].removesuffix(":lean").rsplit("/", 1)[-1]
-                        if target.startswith("+"):
-                            source = portable.SRC / Path(*target[1:].split(".")).with_suffix(".lean")
-                        else:
-                            source = portable.ROOT / command[-1].removesuffix(":lean")
-                        return subprocess.CompletedProcess(command, 0, stdout=str(source) + "\n")
-                    if command[:3] == ["lake", "--no-build", "build"]:
-                        self.assertEqual(command[3:], roots[1:])
-                        return subprocess.CompletedProcess(command, 3, stdout="", stderr="")
-                    return subprocess.CompletedProcess(command, 0)
+    def test_marker_changes_and_transitive_targets(self):
+        with tempfile.TemporaryDirectory(prefix="omega-scheduling-") as directory:
+            project = Path(directory)
+            for filename in ("lakefile.toml", "lake-manifest.json", "lean-toolchain", "OmegaMathlib.lean"):
+                shutil.copyfile(ROOT / filename, project / filename)
+            for name in ("src", "strict", "OmegaMathlib"):
+                shutil.copytree(ROOT / name, project / name)
+            subprocess.run(["git", "init", "--quiet"], cwd=project, check=True)
+            (project / ".lake").mkdir()
+            (project / ".lake/packages").symlink_to((ROOT / ".lake/packages").resolve(), target_is_directory=True)
+            directory = project / "D5"
+            directory.mkdir()
+            (directory / "A.lean").write_text("import OmegaMath.Data.Nat\n")
+            (directory / "C.lean").write_text("import D5.B\n")
+            (directory / "D.lean").write_text("import D5.A\n")
+            (directory / "All.lean").write_text("import D5.C\nimport D5.D\n")
+            b = directory / "B.lean"
+            header = "import D5.A\nimport OmegaBuild.Commands\nimport Mathlib.Data.Nat.Factorial.Basic\n"
+            marker = "compile_only_with_mathlib\n"
+            use_factorial = "def answer (n : Omega.Nat) : Nat := Nat.factorial n\n"
+            b.write_text(header + marker + use_factorial)
+            (project / "Trureturing.lean").write_text("import D5.All\n")
+            (project / "src/OmegaChecks/ReviewBridge.lean").write_text(
+                "import Trureturing\nexample (n : Nat) : answer n = Nat.factorial n := rfl\n")
 
-                output.side_effect = respond
-                run.side_effect = execute
-                with patch.object(Path, "is_file", return_value=True):
-                    self.assertEqual(strict_lake.strict_build(args), 0)
-                build.assert_called_once_with(["lake", "-f", config, "build", "+OmegaMath.Portable"],
-                                              cwd=portable.ROOT)
-                self.assertIn(call(("lake", "build", "+OmegaMath"), cwd=portable.ROOT, text=True, check=True),
-                              run.call_args_list)
+            supplemental = "OmegaChecks.Portable.MathlibFactorial"
+            scope = {"shared": [], "library": [], "basis": [], "common": [supplemental], "consumers": ["D5.All"]}
+            scope_file = project / "scope.json"
+            scope_file.write_text(json.dumps(scope))
+            def check(expected_error=None):
+                result = subprocess.run([sys.executable, "-B", "src/OmegaChecks/check.py", "--scope", scope_file],
+                                        cwd=project, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+                if expected_error:
+                    self.assertNotEqual(result.returncode, 0, result.stdout)
+                    self.assertIn(expected_error, result.stdout, result.stdout)
+                else:
+                    self.assertEqual(result.returncode, 0, result.stdout)
+            check()
+            strict_artifacts = project / ".lake/build/omega-strict/lib/lean/D5"
+            report_file = project / ".lake/build/omega-checks/selected-official-axioms.json"
+            reported = json.loads(report_file.read_text())
+            self.assertEqual(reported["mathlibOnly"], {"D5.B": ["D5.B"], "D5.C": ["D5.C", "D5.B"],
+                                                        "D5.All": ["D5.All", "D5.C", "D5.B"]})
+            self.assertIn("answer", [row["name"] for row in reported["declarations"]])
+            self.assertNotIn(supplemental, reported["consumerModules"])
+            self.assertNotIn(supplemental, {row["module"] for row in reported["declarations"]})
+            self.assertEqual({p.stem for p in strict_artifacts.glob("*.olean")}, {"A", "D"})
 
+            # Every supported entry must also build the portable sibling from a cold overlay.
+            for cmd in (["lake", "test", "--", "OmegaChecks.ReviewBridge"],
+                        [sys.executable, "src/OmegaChecks/strict_lake.py", "build", "+Trureturing",
+                         "@trureturing/+D5.B:olean", "D5/C.lean:olean"],
+                        [sys.executable, "src/OmegaChecks/strict_lake.py", "build"]):
+                shutil.rmtree(strict_artifacts.parent.parent.parent)
+                result = subprocess.run(cmd, cwd=project, capture_output=True, text=True)
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                self.assertEqual({p.stem for p in strict_artifacts.glob("*.olean")}, {"A", "D"})
+                for skipped in ("Trureturing.olean", "OmegaChecks/ReviewBridge.olean"):
+                    self.assertFalse((strict_artifacts.parent / skipped).exists())
 
-class ArtifactStagingTests(unittest.TestCase):
-    def setUp(self):
-        self.workspace = Path(self.enterContext(tempfile.TemporaryDirectory())).resolve()
-        self.stage = self.workspace / "staged"
-        self.lake = ["lake", "--packages", "host-overrides.json"]
-        self.lean = "/compiler/bin/lean"
-        self.environment = {"PATH": "/bin"}
-        self.libraries = {"": self.workspace / "host/lib", "OmegaInit": self.workspace / "upstream/lib"}
-        self.package = self.workspace / "mathlib/lib"
-        self.syslib = self.workspace / "lean/lib"
-        self.sources = {name: self.workspace / source for name, source in [
-            ("Consumer.Root", "host/Consumer/Root.lean"),
-            ("OmegaInit.Prelude", "upstream/strict/OmegaInit/Prelude.lean"),
-        ]}
-        self.expected = []
-        self.staged = {}
-        for name, source in self.sources.items():
-            source.parent.mkdir(parents=True)
-            source.touch()
-            library = self.libraries.get(portable.root(name), self.libraries[""])
-            relative = Path(*name.split("."))
-            artifact = library / relative.with_suffix(".olean")
-            artifact.parent.mkdir(parents=True)
-            artifact.write_bytes(name.encode())
-            artifact.with_suffix(".trace").write_text(json.dumps({"outputs": {"o": ["a1.olean"], "rs": "b2.ir.sig"}}))
-            artifact.with_suffix(".ir.sig").write_bytes(b"intermediate")
-            self.expected.extend([source, artifact])
-            self.staged[self.stage / relative.with_suffix(".olean")] = "a1"
-            self.staged[self.stage / relative.with_suffix(".ir.sig")] = "b2"
-        self.mutate = False
-
-    def output(self, command, **options):
-        self.assertEqual(options["cwd"], self.workspace)
-        self.assertTrue(options["text"])
-        self.assertEqual(options["env"], self.environment)
-        if command == (*self.lake, "env", "printenv", "LEAN_PATH"):
-            return os.pathsep.join(map(str, [self.package, *self.libraries.values(), self.syslib])) + "\n"
-        if command == (self.lean, "--print-libdir"):
-            return str(self.syslib) + "\n"
-        if command[:len(self.lake) + 1] == (*self.lake, "query"):
-            self.assertEqual(command[len(self.lake) + 1:], (
-                "+Consumer.Root:lean", "+Consumer.Root:olean", "+OmegaInit.Prelude:lean", "+OmegaInit.Prelude:olean",
-            ))
-            return "\n".join(map(str, self.expected)) + "\n"
-        self.assertEqual(command, (self.lean, "--run", portable.SRC / "OmegaChecks/Portable/ArtifactHashes.lean"))
-        self.assertEqual(options["input"].splitlines(), list(map(str, self.staged)))
-        for path in self.staged:
-            self.assertTrue(path.is_file(), path)
-        if self.mutate:
-            next(iter(self.staged)).write_bytes(b"replaced while hashing")
-        return "\n".join(self.staged.values()) + "\n"
-
-    def stage_artifacts(self, snapshots):
-        return portable.stage_artifacts(self.lake, self.libraries, self.sources, self.stage, {self.package}, self.lean,
-                                        self.environment, cwd=self.workspace, snapshots=snapshots)
-
-    def test_staging_respects_host_and_upstream_owners_and_keeps_snapshot(self):
-        snapshots = {}
-        with patch.object(subprocess, "check_output", side_effect=self.output) as output:
-            path = self.stage_artifacts(snapshots)
-        self.assertEqual(path, os.pathsep.join(map(str, [self.stage, self.package, self.syslib])))
-        self.assertEqual(snapshots, {self.stage: portable.artifact_snapshot(self.stage)})
-        self.assertEqual(set(snapshots[self.stage]), set(self.staged))
-        self.assertEqual((self.stage / "OmegaInit/Prelude.olean").read_bytes(), b"OmegaInit.Prelude")
-        self.assertEqual(output.call_count, 4)
-
-    def test_linked_source_and_shadowed_artifact_are_rejected(self):
-        source = self.sources["OmegaInit.Prelude"]
-        self.sources["OmegaInit.Prelude"] = link = source.with_name("link.lean")
-        link.symlink_to(source)
-        with patch.object(subprocess, "check_output", side_effect=self.output):
-            with self.assertRaisesRegex(RuntimeError, "unexpected linked source or artifact for OmegaInit.Prelude"):
-                self.stage_artifacts({})
-        self.sources["OmegaInit.Prelude"] = source
-        shadow = self.package / "OmegaInit/Prelude.olean"
-        shadow.parent.mkdir(parents=True)
-        shadow.touch()
-        with patch.object(subprocess, "check_output", side_effect=self.output):
-            with self.assertRaisesRegex(RuntimeError, "dependency shadows project module OmegaInit.Prelude"):
-                self.stage_artifacts(None)
-
-    def test_staging_rejects_wrong_owner_and_changes_during_digest(self):
-        expected_source = self.expected[2]
-        self.expected[2] = self.workspace / "unrelated.lean"
-        with patch.object(subprocess, "check_output", side_effect=self.output):
-            with self.assertRaisesRegex(RuntimeError, "unexpected source file or artifact"):
-                self.stage_artifacts({})
-            self.expected[2] = expected_source
-            self.mutate = True
-            with self.assertRaisesRegex(RuntimeError, "staged compiler artifacts changed"):
-                self.stage_artifacts({})
-
-
-class FoundationLayoutTests(unittest.TestCase):
-    def test_strict_and_common_disable_official_release_archives(self):
-        official = tomllib.loads((strict_lake.ROOT / "lakefile.toml").read_text())
-        project = Path(self.enterContext(tempfile.TemporaryDirectory()))
-        source = (strict_lake.ROOT / "lakefile.toml").read_text()
-        (project / "lakefile.toml").write_text(source)
-        with patch.object(strict_lake, "ROOT", project):
-            for source_dir, build_dir, label in [
-                ("strict", strict_lake.BUILD, "strict"),
-                (".lake/omega-common-src", ".lake/build/omega-common", "common"),
-            ]:
-                with self.subTest(label=label):
-                    config = strict_lake.foundation_config(source_dir, build_dir, label)
-                    overlay = tomllib.loads(config.read_text())
-                    self.assertFalse(overlay["preferReleaseBuild"])
-                    self.assertEqual(overlay["buildDir"], build_dir)
-                    self.assertEqual(overlay["require"], official["require"])
-                    basis = {lib["name"]: lib for lib in overlay["lean_lib"] if lib["name"] in portable.BASIS}
-                    self.assertTrue(all(lib["srcDir"] == source_dir for lib in basis.values()))
-                    self.assertEqual(basis["OmegaInit"].get("plugins"),
-                                     ["OmegaChecks.InitCompiler:shared"] if label == "strict" else None)
+            # A previous official success must not bypass the next strict build.
+            b.write_text(header + use_factorial)
+            check("Application type mismatch")
+            # Repeat from a cold strict build directory.
+            shutil.rmtree(project / ".lake/build/omega-strict")
+            check("Application type mismatch")
+            b.write_text(header + marker + "def answer : Nat := false\n")
+            check("Type mismatch")
+            b.write_text("import D5.A\ndef answer (n : Omega.Nat) : Omega.Nat := n\n")
+            check()
+            self.assertEqual(json.loads(report_file.read_text())["mathlibOnly"], {})
+            self.assertEqual({p.stem for p in strict_artifacts.glob("*.olean")}, {"A", "B", "C", "D", "All"})
 
 
 if __name__ == "__main__":

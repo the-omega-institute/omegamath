@@ -2,17 +2,20 @@
 from collections import defaultdict
 from pathlib import Path
 
-from portable import BASIS, CERTIFICATE, ROOT, closure, consumers, import_graph, root
+from portable import BASIS, ROOT, closure, consumers, import_graph, root
 
 
 LIBRARIES = BASIS | {"OmegaMath"}
 CHECK_ROOTS = LIBRARIES | {"OmegaChecks"}
 AUDIT = "OmegaChecks.Audit"
+CERTIFICATE = "OmegaChecks.Interface.Equations"
 CHECK_INPUTS = {AUDIT, CERTIFICATE, "OmegaChecks.Portable.Exports", "OmegaChecks.Portable.ArtifactHashes",
                 "OmegaBuild.Commands", "OmegaBuild.Plan"}
 SHARED = {"lean-toolchain", "lakefile.toml", "lake-manifest.json",
           "src/OmegaChecks/check.py", "src/OmegaChecks/audit_cache.py", "src/OmegaChecks/portable.py",
-          "src/OmegaChecks/scope.py", "src/OmegaChecks/strict_lake.py"}
+          "src/OmegaChecks/scope.py", "src/OmegaChecks/strict_lake.py", "src/OmegaChecks/hosted.py",
+          "src/OmegaChecks/test_backend_plan.py", "src/OmegaChecks/test_backend_scheduling.py"}
+REG_INPUTS = {"Reg/lakefile.toml", "Reg/lake-manifest.json", "Meta/tools-release.json"}
 FIBONACCI = "OmegaMathlib.Data.Nat.Fib.Basic"
 IMPORTER_INPUTS = {"OmegaMath", "OmegaChecks.Portable.Common"}
 REQUIRED_MODULES = CHECK_INPUTS | IMPORTER_INPUTS | {FIBONACCI}
@@ -22,15 +25,17 @@ REPORT_DIR = ".lake/build/omega-checks/"
 def module_path(path):
     if not path.endswith(".lean"):
         return None
+    if path in {"Trureturing.lean", "OmegaMathlib.lean"} or path.startswith(("D5/", "Reg/", "OmegaMathlib/")):
+        return path.removesuffix(".lean").replace("/", ".")
     if path.startswith(("src/", "strict/")):
         directory, _, relative = path.partition("/")
         name = relative.removesuffix(".lean").replace("/", ".")
-        if root(name) in (CHECK_ROOTS | {"OmegaBuild"} if directory == "src" else BASIS):
+        if root(name) in (CHECK_ROOTS | {"OmegaBuild"} if directory == "src" else {"OmegaInit"}):
             return name
     return None
 
 
-def plan(graph, official_basis, changed, missing, shared):
+def plan(graph, official_basis, changed, missing, shared, reg_inputs):
     # Both sides can import a changed module, including a deleted target that
     # is still named by an import in the candidate.
     reverse = defaultdict(set)
@@ -47,6 +52,8 @@ def plan(graph, official_basis, changed, missing, shared):
     check_inputs = closure(graph, CHECK_INPUTS & graph.keys())
     shared = sorted(set(shared) | (changed & set(check_inputs)))
     affected = set(graph) if shared else set(changed)
+    if reg_inputs:
+        affected.update(name for name in graph if root(name) in {"Reg", "LeanInformationAuditInterface"})
     pending = list(affected)
     while pending:
         for importer in reverse[pending.pop()] - affected:
@@ -68,15 +75,19 @@ def discover(changed_file):
     paths = set(raw.decode().split("\0")) - {""}
     changed = {path: name for path in paths if (name := module_path(path))}
     shared = (paths & SHARED) | {path for path in paths if path == "src/OmegaChecks/InitCompiler.lean"
-                                or path.startswith(("src/OmegaChecks/InitCompiler/", "src/OmegaChecks/InitPort/"))}
-    if not (changed or shared):
-        return plan({}, {}, set(), set(), [])
-    _, graph = import_graph("lean")
-    _, official_basis = import_graph("lean", official_basis=True)
+                                or path.startswith(("src/OmegaChecks/InitCompiler/", "src/OmegaChecks/InitPort/",
+                                                    "strict/OmegaChecks/InitPort/"))}
+    reg_inputs = paths & REG_INPUTS
+    if not (changed or shared or reg_inputs):
+        return plan({}, {}, set(), set(), [], [])
+    _, graph = import_graph("lean", with_reg=True)
+    _, official_basis = import_graph("lean", ("src/OmegaInit.lean", "src/OmegaInit/*.lean",
+                                             "src/OmegaMathlib.lean", "src/OmegaMathlib/*.lean"),
+                                     official_basis=True)
     missing = {name for path, name in changed.items() if not (ROOT / path).is_file()}
     if missing:
         print(f"Removed Omega scope inputs: {' '.join(sorted(missing))}", flush=True)
-    return plan(graph, official_basis, set(changed.values()), missing, shared)
+    return plan(graph, official_basis, set(changed.values()), missing, shared, reg_inputs)
 
 
 def importer_affected(scope):
