@@ -61,6 +61,13 @@ srcDir = "src"
 name = "OmegaChecks.InitPort"
 srcDir = "src"
 roots = ["OmegaChecks.InitPort"]
+# Each program has its own Lean main entry point.
+globs = [
+  "OmegaChecks.InitPort.Kernel",
+  "OmegaChecks.InitPort.GeneratedNative",
+  "OmegaChecks.InitPort.MacroMethodsNative",
+  "OmegaChecks.InitPort.HostedProjection",
+]
 
 [[lean_exe]]
 name = "omegaAudit"
