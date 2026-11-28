@@ -31,6 +31,16 @@ def init_suffix(source):
     return match.group(1) if match else None
 
 
+def macro_entry(source, name):
+    # Lean emits different C prefixes for standalone and package-owned modules.
+    symbol = rf"(l_Omega_Lean_Macro_{name}|lp_\w+_Omega_Lean_Macro_{name})"
+    pattern = rf"^LEAN_EXPORT (?:lean_object\*|lean_obj_res) {symbol}\([^;\n]*\) \{{"
+    names = re.findall(pattern, source, re.MULTILINE)
+    if len(names) != 1:
+        raise ValueError(f"expected one native definition for Lean.Macro.{name}, found {names}")
+    return names[0]
+
+
 def link_owner(out, directory, parts):
     """Keep each input's private C symbols local and sequence its original initializers."""
     directory.mkdir(parents=True, exist_ok=True)
@@ -165,9 +175,12 @@ def compile_generated(stage, product, graph, seed_ir, owners=None, *, before_own
             run("lean", "-R", STRICT_SOURCES, "-c", macro_client, STRICT_SOURCES / "MacroMethodsConsumer.lean",
                 env={**os.environ, "LEAN_PATH": str(library)})
             app = stage / "check-macro-methods"
-            flags = ["-DCHECK_MACRO_METHODS_IMP"] if check_macro_reader else []
+            source = macro_source.read_text()
+            flags = []
+            if check_macro_reader:
+                flags.append("-DOMEGA_MACRO_GET_METHODS_IMP=" + macro_entry(source, "getMethodsImp"))
             if check_macro_writer:
-                flags.append("-DCHECK_MACRO_MK_METHODS_IMP")
+                flags.append("-DOMEGA_MACRO_MK_METHODS_IMP=" + macro_entry(source, "mkMethodsImp"))
             run("leanc", *flags, macro_source, macro_client, HERE / "consumers" / "macro_methods_consumer.c", "-o", app)
             run(app)
             if literals.is_file():
@@ -243,9 +256,12 @@ def compile_generated(stage, product, graph, seed_ir, owners=None, *, before_own
             obj = objects.get(owner)
             if obj is None:
                 suffix = owner.replace(".", "_")
-                adapter = adapters.get(suffix) or adapters.get("trureturing_" + suffix)
-                if adapter:
-                    obj = adapter[1]
+                matching = [adapter for label, adapter in adapters.items()
+                            if label == suffix or label.endswith("_" + suffix)]
+                if len(matching) > 1:
+                    raise ValueError(f"multiple native adapters for {owner}")
+                if matching:
+                    obj = matching[0][1]
                 elif seed_files[owner].is_file():
                     obj = (stage / "original-native" / Path(*owner.split("."))).with_suffix(".o")
                     compile_object((seed_files[owner], obj))
