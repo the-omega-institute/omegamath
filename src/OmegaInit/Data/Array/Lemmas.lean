@@ -14,3 +14,7 @@ end Omega.Array
 namespace Omega.List
 export _root_.List (map_toArray)
 end Omega.List
+
+namespace Omega.Array
+export _root_.Array (beq_empty_eq empty_beq_eq size_eq_of_beq push_beq_push replicate_beq_replicate)
+end Omega.Array

@@ -96,10 +96,112 @@ public theorem Array.map_inj : type_of% @_root_.Array.map_inj := by
   · rintro rfl
     rfl
 
+public theorem Array.beq_empty_eq : type_of% @_root_.Array.beq_empty_eq := by
+  intro α inst xs
+  cases xs with | mk xs => cases xs <;> rfl
+
+public theorem Array.empty_beq_eq : type_of% @_root_.Array.empty_beq_eq := by
+  intro α inst xs
+  cases xs with | mk xs => cases xs <;> rfl
+
+public theorem Array.size_eq_of_beq : type_of% @_root_.Array.size_eq_of_beq := by
+  intro α inst xs ys h
+  change _root_.Array.isEqv xs ys BEq.beq = true at h
+  by_cases eq : xs.size = ys.size
+  · exact eq
+  · unfold _root_.Array.isEqv at h
+    rw [dite_eq_right eq] at h
+    exact Bool.noConfusion h
+
+private theorem concatPrefix {α} (x : α) (l : List α) {i : Nat} (h : i < l.length)
+    (h' : i < (l.concat x).length) : (l.concat x)[i] = l[i] := by
+  induction l generalizing i with
+  | nil => exact False.elim (Nat.not_lt_zero i h)
+  | cons y l ih =>
+    cases i with
+    | zero => rfl
+    | succ i => exact ih (Nat.lt_of_succ_lt_succ h) (Nat.lt_of_succ_lt_succ h')
+
+private theorem concatLast {α} (x : α) (l : List α) (h : l.length < (l.concat x).length) :
+    (l.concat x)[l.length] = x := by
+  induction l with
+  | nil => rfl
+  | cons y l ih => exact ih (Nat.lt_of_succ_lt_succ h)
+
+private theorem congrBoth {α β γ} (f : α → β → γ) {a b : α} {c d : β} (ac : a = b) (bd : c = d) :
+    f a c = f b d := (congrArg (fun x => f x c) ac).trans (congrArg (f b) bd)
+
+private theorem pushedSize {α} (xs : Array α) (x : α) :
+    (xs.push x).size = xs.size + 1 := by
+  cases xs with | mk l =>
+    change (l.concat x).length = l.length + 1
+    induction l with
+    | nil => rfl
+    | cons a l ih => exact congrArg Nat.succ ih
+
+private theorem comparePrefix {α} (xs ys : Array α) (a b : α) (p : α → α → Bool) (same : xs.size = ys.size)
+    (sizes : (xs.push a).size = (ys.push b).size) (i : Nat) (hi : i ≤ xs.size) (hi' : i ≤ (xs.push a).size) :
+    _root_.Array.isEqvAux (xs.push a) (ys.push b) sizes p i hi' =
+      _root_.Array.isEqvAux xs ys same p i hi := by
+  induction i with
+  | zero => rfl
+  | succ i ih =>
+    have hiY : i < ys.size := same ▸ hi
+    have hiYp : i < (ys.push b).size := sizes ▸ hi'
+    change (p ((xs.push a)[i]'hi') ((ys.push b)[i]'(sizes ▸ hi')) && _) =
+      (p (xs[i]'hi) (ys[i]'hiY) && _)
+    have first := concatPrefix a xs.toList hi hi'
+    have second := concatPrefix b ys.toList hiY hiYp
+    exact congrBoth Bool.and (congrBoth p first second)
+      (ih (Nat.le_of_succ_le hi) (Nat.le_of_succ_le hi'))
+
+private theorem pushEqualSize {α} [BEq α] (xs ys : Array α) (a b : α) (same : xs.size = ys.size) :
+    (xs.push a == ys.push b) = (xs == ys && a == b) := by
+  have sizes := (pushedSize xs a).trans ((congrArg (· + 1) same).trans (pushedSize ys b).symm)
+  change _root_.Array.isEqv _ _ _ = (_root_.Array.isEqv _ _ _ && _)
+  unfold _root_.Array.isEqv
+  rw [dite_eq_left sizes, dite_eq_left same]
+  have final (j : Nat) (count : j = xs.size + 1) :
+      ∀ h : j ≤ (xs.push a).size, _root_.Array.isEqvAux (xs.push a) (ys.push b) sizes BEq.beq j h =
+        (_root_.Array.isEqvAux xs ys same BEq.beq xs.size (Nat.le_refl _) && a == b) := by
+    subst j
+    intro h
+    change (((xs.push a)[xs.size]'h == (ys.push b)[xs.size]'(sizes ▸ h)) && _) = _
+    have xa := concatLast a xs.toList h
+    have yb : (ys.push b)[xs.size]'(sizes ▸ h) = b := by
+      exact (getElem_congr_idx same).trans (concatLast b ys.toList _)
+    exact (congrBoth Bool.and (congrBoth BEq.beq xa yb)
+      (comparePrefix xs ys a b BEq.beq same sizes xs.size (Nat.le_refl _) _)).trans (Bool.and_comm _ _)
+  exact final _ (pushedSize xs a) (Nat.le_refl _)
+
+public theorem Array.push_beq_push : type_of% @_root_.Array.push_beq_push := by
+  intro α inst a b xs ys
+  by_cases same : xs.size = ys.size
+  · exact pushEqualSize xs ys a b same
+  · have diff : (xs.push a).size ≠ (ys.push b).size := fun eq =>
+      same (Nat.succ.inj ((pushedSize xs a).symm.trans (eq.trans (pushedSize ys b))))
+    change _root_.Array.isEqv _ _ _ = (_root_.Array.isEqv _ _ _ && _)
+    unfold _root_.Array.isEqv
+    rw [dite_eq_right diff, dite_eq_right same]
+    rfl
+
+private theorem replicateStep {α} (n : Nat) (a : α) :
+    _root_.Array.replicate (n+1) a = (_root_.Array.replicate n a).push a := by
+  change Array.mk (_root_.List.replicate (n+1) a) = Array.mk ((_root_.List.replicate n a).concat a)
+  apply congrArg Array.mk
+  induction n with
+  | zero => rfl
+  | succ n ih => exact congrArg (a :: ·) ih
+
 public theorem Array.replicate_beq_replicate : type_of% @_root_.Array.replicate_beq_replicate := by
-  intros
-  rw [← _root_.Array.beq_toList, _root_.Array.toList_replicate, _root_.Array.toList_replicate]
-  exact _root_.List.replicate_beq_replicate
+  intro α inst a b n
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    rw [replicateStep, replicateStep, _root_.Array.push_beq_push, ih]
+    change ((n == 0 || a == b) && a == b) = (a == b)
+    cases (a == b) <;> cases (n == 0) <;> rfl
+
 
 public theorem Array.filter_eq_append_iff : type_of% @_root_.Array.filter_eq_append_iff := by
   intro α xs ys zs p

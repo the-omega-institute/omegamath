@@ -9,6 +9,7 @@ public import OmegaInit.Data.Array.Basic
 public import OmegaInit.Core
 import OmegaInit.Data.Array.Bootstrap
 import OmegaInit.Data.List.Lemmas
+import OmegaInit.Data.Bool
 import all OmegaInit.Data.Array.Basic
 
 noncomputable section
@@ -131,3 +132,10 @@ List.findM?_toArray given List.findRevM?_toArray. That premise is equivalent to
 List.findM?_eq_findSomeM?, which changes the Boolean branch into a search for
 a tagged option. ReverseSearch.optionIff, boolIff and predicateIff prove these
 relations using the ported reverse search and the involution on lists. -/
+
+port_alternative_proof Array.beq_empty_eq from OmegaChecks.InitPort.Alternatives.Array
+port_alternative_proof Array.empty_beq_eq from OmegaChecks.InitPort.Alternatives.Array
+port_alternative_proof Array.size_eq_of_beq from OmegaChecks.InitPort.Alternatives.Array
+
+port_alternative_proof Array.push_beq_push from OmegaChecks.InitPort.Alternatives.Array
+port_alternative_proof Array.replicate_beq_replicate from OmegaChecks.InitPort.Alternatives.Array

@@ -14,3 +14,5 @@ port_definition Array.instGetElemNatLtSize
 port_definition List.instGetElemNatLtLength
 port_definition List.getElem_cons_drop._f
 port_proof List.getElem_cons_drop
+
+port_proof getElem_congr_idx

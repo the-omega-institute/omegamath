@@ -16,3 +16,7 @@ end Omega.GetElem
 namespace Omega.List
 export _root_.List (getElem_cons_drop instGetElemNatLtLength)
 end Omega.List
+
+namespace Omega
+export _root_ (getElem_congr_idx)
+end Omega

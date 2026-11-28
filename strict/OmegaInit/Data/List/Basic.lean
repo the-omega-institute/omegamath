@@ -360,3 +360,7 @@ port_definition List.lookup
 port_structural_code List.lookup on_arg 5
 port_proof List.lookup_nil by_reflexivity
 port_proof List.lookup_cons by_reflexivity
+
+port_structural_code List.replicate on_arg 2 using
+  fun {α} n a => Omega.Nat.casesOn (motive := fun _ => Omega.List α) n Omega.List.nil
+    (fun k => Omega.List.cons a (Omega.List.replicate k a))
