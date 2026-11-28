@@ -18,3 +18,12 @@ end Omega.List
 namespace Omega.Array
 export _root_.Array (beq_empty_eq empty_beq_eq size_eq_of_beq push_beq_push replicate_beq_replicate)
 end Omega.Array
+
+namespace Omega.Array
+export _root_.Array (
+  size_empty size_singleton size_pos_iff push_empty
+  isEmpty_empty push_eq_append append_singleton push_eq_append_singleton
+  append_singleton_assoc eq_empty_of_append_eq_empty size_replicate toList_replicate
+  replicate_zero replicate_one replicate_succ replicate_succ'
+  replicate_append_replicate map_replicate getElem_singleton lt_of_getElem)
+end Omega.Array
