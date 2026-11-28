@@ -43,6 +43,8 @@ public theorem deflate_inj {α : Type u} {x y : α} :
     ((Omega.congrArg inflate h).trans inflate_deflate)) (Omega.congrArg deflate)
 end Omega.Std.Shrink
 
+attribute [irreducible] Omega.Std.Shrink Omega.Std.Shrink.deflate Omega.Std.Shrink.inflate
+
 port_native_records Std.IterM, Std.Iter
 port_inductive Std.IterStep
 port_definition Std.Iter.toIterM with_native_code
