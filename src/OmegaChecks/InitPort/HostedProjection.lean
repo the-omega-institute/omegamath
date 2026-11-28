@@ -64,10 +64,17 @@ private def relocate (moved : NameSet) (ci : ConstantInfo) : ConstantInfo := Id.
   | .recInfo v => return .recInfo {v with toConstantVal := base v.toConstantVal, rules := v.rules.map fun r => {r with rhs := term r.rhs}}
   | .quotInfo v => return .quotInfo {v with toConstantVal := base v.toConstantVal}
 
-private def digitProofName (n : Name) : Bool :=
-  [`Omega.Nat.bitwise.eq_def, `Omega.Nat.one_and_eq_mod_two, `Omega.Nat.testBit_bitwise,
-    `Omega.Nat.bitwise_lt_two_pow, `Omega.Nat.and_lt_two_pow].contains
-    ((privateToUserName? n).getD n)
+private def needsDigitTransport (ci : ConstantInfo) : Bool :=
+  let n := ci.name
+  -- The source library proves this bound on the isolated digit recursion. The
+  -- generated Init proof uses public testBit lemmas already valid in the hosted view.
+  if n == `Omega.Nat.and_le_left then
+    let stepsBound := mkPrivateNameCore `OmegaInit.Data.Nat.Bitwise.Lemmas `Omega.Nat.steps_and_le
+    (ci.value? (allowOpaque := true)).any fun value => value.getUsedConstantsAsSet.contains stepsBound
+  else
+    [`Omega.Nat.bitwise.eq_def, `Omega.Nat.one_and_eq_mod_two, `Omega.Nat.testBit_bitwise,
+     `Omega.Nat.bitwise_lt_two_pow, `Omega.Nat.and_lt_two_pow].contains
+      ((privateToUserName? n).getD n)
 
 /-- Transport first-order occurrences of the digit computation one at a time. The original
 proof uses the isolated division and remainder. Each substitution is an equality of naturals. -/
@@ -153,7 +160,7 @@ private def hostedConstant (env : Environment) (moved : NameSet) (certificate : 
   if ci.name == `Nat.xor then
     if let some (.defnInfo impl) := env.find? ci.name then
       return relocate moved (.defnInfo impl)
-  if digitProofName ci.name then
+  if needsDigitTransport ci then
     if let .thmInfo th := ci then
       if let .thmInfo out := changed then
         return .thmInfo {out with value := ← transportDigits env moved certificate th}
@@ -176,7 +183,7 @@ private def project (source output : System.FilePath) (env pinned : Environment)
       shared := shared.insert ci.name
   let affected := strict[2]!.constants.any fun ci =>
     moved.contains ci.name || ci.getUsedConstantsAsSet.toArray.any moved.contains ||
-    (moved.contains `Nat.xor && (ci.name == `Omega.Nat.bitwise || digitProofName ci.name))
+    (moved.contains `Nat.xor && (ci.name == `Omega.Nat.bitwise || needsDigitTransport ci))
   let lex := strict[2]!.constNames.contains `Omega.List.lex
   if shared.isEmpty && !affected && !lex then return
   IO.FS.createDirAll path.parent.get!
