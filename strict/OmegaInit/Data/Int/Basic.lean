@@ -109,3 +109,7 @@ attribute [instance] Omega.Int.instNatPow
 
 port_definition Int.beq'
 port_definition Int.ble'
+
+port_definition Int.instMin with_native_code
+port_definition Int.instMax with_native_code
+attribute [instance] Omega.Int.instMin Omega.Int.instMax

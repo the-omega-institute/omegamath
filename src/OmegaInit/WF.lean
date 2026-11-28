@@ -13,6 +13,12 @@ end Omega.Acc
 namespace Omega.Nat
 export _root_.Nat (lt_wfRel strongRecOn)
 end Omega.Nat
+namespace Omega.Prod
+export _root_.Prod (Lex lex_def)
+end Omega.Prod
+namespace Omega.Prod.Lex
+export _root_.Prod.Lex (casesOn left rec recOn right)
+end Omega.Prod.Lex
 namespace Omega.WellFounded
 export _root_.WellFounded (apply casesOn fix fixF fixF_eq fix_eq induction intro rec recOn recursion transGen val_wrap wrap)
 end Omega.WellFounded

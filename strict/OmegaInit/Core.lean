@@ -711,3 +711,12 @@ port_proof Decidable.not_and_iff_or_not by_constructive_casts
 namespace Decidable
 export _root_.Omega.Decidable (not_and_iff_or_not)
 end Decidable
+
+namespace Omega.Fin.mk
+
+private theorem valueEq {n a : Nat} {ha : Nat.lt a n} {b : Nat} {hb : Nat.lt b n}
+    (h : Eq (Fin.mk a ha) (Fin.mk b hb)) : Eq a b := congrArg Fin.val h
+
+end Omega.Fin.mk
+
+port_proof Fin.mk.inj using Omega.Fin.mk.valueEq

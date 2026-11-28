@@ -495,3 +495,6 @@ proposition types of equivalent instances of integer equality or inequality.
 IntegerComparison.ofEq and ofNe check the consequences in the inventory. -/
 
 port_proof Int.add_sub_add_right by_constructive_casts
+
+port_proof Int.ofNat_eq_zero
+port_proof Int.add_neg_eq_sub by_reflexivity

@@ -86,6 +86,7 @@ public import OmegaInit.Internal.Order.Basic
 public import OmegaInit.LetFun
 public import OmegaInit.Meta.Defs
 public import OmegaInit.MetaTypes
+public import OmegaInit.Omega.Int
 public import OmegaInit.Omega.Logic
 public import OmegaInit.PropLemmas
 public import OmegaInit.SimpLemmas

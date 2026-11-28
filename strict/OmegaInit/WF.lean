@@ -76,3 +76,6 @@ port_proof invImage._proof_1
 port_definition invImage with_native_code
 port_proof Acc.transGen
 port_proof WellFounded.transGen
+
+port_inductive Prod.Lex
+port_alternative_proof Prod.lex_def from OmegaChecks.InitPort.Alternatives.Logic

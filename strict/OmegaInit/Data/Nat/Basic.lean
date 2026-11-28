@@ -715,3 +715,10 @@ port_proof Nat.add_lt_add by_constructive_casts
 namespace Nat
 export _root_.Omega.Nat (add_lt_add)
 end Nat
+
+port_proof Nat.lt_or_gt_of_ne by_constructive_casts
+port_proof Nat.ne_iff_lt_or_gt by_constructive_casts
+
+namespace Nat
+export _root_.Omega.Nat (lt_or_gt_of_ne ne_iff_lt_or_gt)
+end Nat

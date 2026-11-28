@@ -337,3 +337,19 @@ private theorem toNatPred (i : Int) : Eq ((i.sub 1).toNat) (Nat.sub i.toNat 1) :
     (fun _ => Omega.rfl)
 end Omega.Int
 port_proof Int.pred_toNat using Omega.Int.toNatPred
+
+namespace Omega.Int
+
+public protected theorem not_lt {a b : Int} : Iff (Not (a.lt b)) (b.le a) :=
+  ⟨fun h => (@Decidable.em _ (Int.decLe b a)).elim id
+      (fun denied => False.elim (h (Int.not_le.mp denied))),
+    fun h lt => Int.not_le.mpr lt h⟩
+
+end Omega.Int
+port_proof Int.natAbs_of_nonneg
+port_proof Int.neg_le_neg by_constructive_casts
+port_proof Int.neg_nonneg_of_nonpos by_constructive_casts
+port_proof Int.ofNat_natAbs_of_nonpos
+
+port_proof Int.min_def by_reflexivity
+port_proof Int.max_def by_reflexivity

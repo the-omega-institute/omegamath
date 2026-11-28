@@ -1,6 +1,7 @@
 module
 public import OmegaChecks.InitPort.Alternatives.Logic.Quotient
 public import Init.WFComputable
+public import Init.Omega.Int
 public import Init.Ext
 public import Init.SimpLemmas
 public import Init.PropLemmas
@@ -11,6 +12,52 @@ import all Init.System.Promise
 import all Init.ShareCommon
 
 namespace OmegaChecks.InitPort.Alternatives
+
+public theorem Lean.Omega.Int.ofNat_max : type_of% @_root_.Lean.Omega.Int.ofNat_max := by
+  intro a b
+  cases Nat.decLe a b with
+  | isTrue h =>
+    exact (congrArg Int.ofNat (ite_eq_left (t := b) (e := a) h)).trans
+      (ite_eq_left (h := Int.decLe _ _) (Int.ofNat_le.mpr h)).symm
+  | isFalse h =>
+    exact (congrArg Int.ofNat (ite_eq_right (t := b) (e := a) h)).trans
+      (ite_eq_right (h := Int.decLe _ _) (fun le => h (Int.ofNat_le.mp le))).symm
+
+public theorem Lean.Omega.Int.ofNat_min : type_of% @_root_.Lean.Omega.Int.ofNat_min := by
+  intro a b
+  cases Nat.decLe a b with
+  | isTrue h =>
+    exact (congrArg Int.ofNat (ite_eq_left (t := a) (e := b) h)).trans
+      (ite_eq_left (h := Int.decLe _ _) (Int.ofNat_le.mpr h)).symm
+  | isFalse h =>
+    exact (congrArg Int.ofNat (ite_eq_right (t := a) (e := b) h)).trans
+      (ite_eq_right (h := Int.decLe _ _) (fun le => h (Int.ofNat_le.mp le))).symm
+
+public theorem Lean.Omega.Prod.of_not_lex : type_of% @_root_.Lean.Omega.Prod.of_not_lex := by
+  intro α r dec β s p q denied
+  refine ⟨fun h => denied (_root_.Prod.lex_def.mpr (.inl h)), ?_⟩
+  cases dec p.1 q.1 with
+  | isFalse h => exact Or.inl h
+  | isTrue h => exact Or.inr (fun h' => denied (_root_.Prod.lex_def.mpr (.inr ⟨h, h'⟩)))
+
+public theorem Prod.lex_def : type_of% @_root_.Prod.lex_def := by
+  intro α β r s p q
+  constructor
+  · intro h
+    cases h with
+    | left b d h => exact Or.inl h
+    | right a h => exact Or.inr ⟨rfl, h⟩
+  · obtain ⟨a, b⟩ := p
+    obtain ⟨c, d⟩ := q
+    intro h
+    cases h with
+    | inl h => exact _root_.Prod.Lex.left _ _ h
+    | inr h =>
+      obtain ⟨e, h⟩ := h
+      change a = c at e
+      cases e
+      exact _root_.Prod.Lex.right _ h
+
 
 public theorem IO.Option.getOrBlock!._proof_1 :
     type_of% (private_decl% @_root_.IO.Option.getOrBlock!._proof_1) := by
