@@ -1,12 +1,9 @@
 module
 public import Init.Data.List.Lex
 public import OmegaInit.Data.List.Basic
-public import OmegaInit.Data.List.Lemmas
-public import OmegaInit.Data.Order.Lemmas
+public import OmegaInit.Data.Order.Classes
 public import OmegaInit.Data.BEq
-public import OmegaInit.Data.Bool
 public import OmegaInit.GetElem
-public import OmegaInit.PropLemmas
 
 public section
 

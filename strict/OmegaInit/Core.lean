@@ -701,3 +701,7 @@ port_private_declaration Decidable.not_and_iff_or_not.match_1_1
 port_private_declaration Decidable.not_and_iff_or_not.match_1_3
 port_private_declaration Decidable.not_and_iff_or_not.match_1_5
 port_proof Decidable.not_and_iff_or_not by_constructive_casts
+
+namespace Decidable
+export _root_.Omega.Decidable (not_and_iff_or_not)
+end Decidable

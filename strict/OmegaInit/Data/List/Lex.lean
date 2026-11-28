@@ -6,12 +6,13 @@ Authors: Kim Morrison
 module
 prelude
 public import OmegaInit.Data.List.Basic
-public import OmegaInit.Data.Order.Lemmas
+public import OmegaInit.Data.Order.Classes
+import OmegaInit.Data.Order.Lemmas
 public import OmegaInit.Data.BEq
-public import OmegaInit.Data.Bool
-public import OmegaInit.Data.List.Lemmas
+import OmegaInit.Data.Bool
+import OmegaInit.Data.List.Lemmas
 public import OmegaInit.GetElem
-public import OmegaInit.PropLemmas
+import OmegaInit.PropLemmas
 import OmegaInit.Data.Nat.Lemmas
 
 port_proof List.lex_lt by_reflexivity
@@ -78,7 +79,7 @@ port_alternative_proof List.lex_eq_true_iff_exists from OmegaChecks.InitPort.Alt
 port_alternative_proof List.lex_eq_false_iff_exists from OmegaChecks.InitPort.Alternatives.ListLex
 
 attribute [instance] Omega.List.ltIrrefl Omega.List.instReflLeOfIrreflLt
-  Omega.List.instTransLt Omega.List.instAsymmLt Omega.List.instTransLeOfIsLinearOrderOfLawfulOrderLT
+  Omega.List.instTransLt Omega.List.instTransLeOfIsLinearOrderOfLawfulOrderLT Omega.List.instAsymmLt
 
 /- The following original types have checked logical consequences. The named witnesses
 are in OmegaChecks.InitBoundaries.AbstractOrder and OmegaChecks.InitBoundaries.LexicographicOrder.

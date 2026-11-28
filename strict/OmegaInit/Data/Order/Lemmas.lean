@@ -18,5 +18,5 @@ port_proof Std.instTransLtOfLeOfLawfulOrderLT._proof_1 by_constructive_casts
 port_definition Std.instTransLtOfLeOfLawfulOrderLT
 port_proof Std.instAntisymmLeOfIsPartialOrder
 
-attribute [instance] Omega.Std.instIrreflOfAsymm Omega.Std.instTotalLeOfIsLinearPreorder
-  Omega.Std.instTransLeOfIsPreorder Omega.Std.instTransLtOfLeOfLawfulOrderLT Omega.Std.instAntisymmLeOfIsPartialOrder
+attribute [instance] Omega.Std.instIrreflOfAsymm Omega.Std.instAntisymmLeOfIsPartialOrder
+  Omega.Std.instTransLeOfIsPreorder Omega.Std.instTotalLeOfIsLinearPreorder Omega.Std.instTransLtOfLeOfLawfulOrderLT

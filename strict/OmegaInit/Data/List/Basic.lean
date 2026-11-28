@@ -240,6 +240,18 @@ port_proof List.foldl_nil by_reflexivity
 port_proof List.foldl_cons by_reflexivity
 
 port_inductive List.Lex
+port_definition List.decidableLex.match_1 with_native_code
+port_definition List.decidableLex.match_3
+port_definition List.decidableLex.match_5
+port_definition List.decidableLex.match_7
+port_definition List.decidableLex.match_9
+port_definition List.decidableLex.match_11
+port_definition List.decidableLex.match_13
+port_definition List.decidableLex._f
+port_definition List.decidableLex
+port_structural_code List.decidableLex on_arg 5
+attribute [instance] Omega.List.decidableLex
+
 port_definition List.lt
 port_definition List.instLT with_native_code
 port_definition List.le
@@ -391,17 +403,6 @@ port_definition List.lex._auto_1
 port_definition List.lex
 port_structural_code List.lex on_arg 3
 port_proof List.cons_lex_cons by_reflexivity
-port_definition List.decidableLex.match_1 with_native_code
-port_definition List.decidableLex.match_3
-port_definition List.decidableLex.match_5
-port_definition List.decidableLex.match_7
-port_definition List.decidableLex.match_9
-port_definition List.decidableLex.match_11
-port_definition List.decidableLex.match_13
-port_definition List.decidableLex._f
-port_definition List.decidableLex
-port_structural_code List.decidableLex on_arg 5
-attribute [instance] Omega.List.decidableLex
 
 /- The isolated elaborator expects an explicit Boolean comparator for List.lex.
 The pinned tactic is preserved in List.lex._auto_1. Lean inserts tactics for its
