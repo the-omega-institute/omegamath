@@ -13,11 +13,64 @@ import tomllib
 import unittest
 from unittest.mock import call, patch
 
+import check
 import portable
 import strict_lake
 
 
 class StrictSchedulingTests(unittest.TestCase):
+    def test_large_isolated_audit_prepares_dependencies_before_exact_targets(self):
+        compiler = "OmegaChecks.InitCompiler"
+        alternatives = "OmegaChecks.InitPort.Alternatives"
+        prelude = "OmegaInit.Prelude"
+        left, right = "OmegaMath.Left", "OmegaMath.Right"
+        leaves = {f"OmegaChecks.Leaf{i:02d}" for i in range(64)}
+        graph = {name: set() for name in leaves}
+        graph.update({compiler: {"Lean"}, alternatives: {compiler}, prelude: set(),
+                      left: leaves | {prelude}, right: {prelude}})
+        config = Path("/isolated/omega-isolated.toml")
+        command = [*strict_lake.MATHLIB_LAKE, "-f", config, "build"]
+        targets = ["+" + right, "+" + left]
+
+        for exit_code in (0, -signal.SIGTERM):
+            prepared = {"Lean"}
+            plugin_ready = False
+
+            def execute(args, *, cwd):
+                nonlocal plugin_ready
+                self.assertEqual(cwd, strict_lake.ROOT)
+                self.assertEqual(args[:len(command)], command)
+                batch = args[len(command):]
+                if batch == targets:
+                    self.assertEqual(prepared, set(graph) | {"Lean"})
+                elif batch == strict_lake.INIT_NEEDS:
+                    self.assertEqual(prepared, {compiler, alternatives, "Lean"})
+                    plugin_ready = True
+                else:
+                    self.assertLessEqual(len(batch), 16)
+                    for target in batch:
+                        name = target.removeprefix("+")
+                        self.assertNotIn(name, prepared)
+                        self.assertLessEqual(graph[name], prepared)
+                        if name == prelude:
+                            self.assertTrue(plugin_ready)
+                        prepared.add(name)
+                return subprocess.CompletedProcess(args, exit_code)
+
+            with self.subTest(exit_code=exit_code), \
+                 patch.object(check, "library_graph", return_value=graph), \
+                 patch.object(strict_lake, "isolated_config", return_value=config), \
+                 patch.object(subprocess, "run", side_effect=execute) as run, redirect_stdout(StringIO()):
+                if exit_code:
+                    with self.assertRaises(subprocess.CalledProcessError) as raised:
+                        check.build([right, left])
+                    self.assertEqual(raised.exception.returncode, exit_code)
+                    self.assertEqual(raised.exception.cmd, [*command, "+" + compiler, "+" + alternatives])
+                    self.assertEqual(run.call_count, 1)
+                else:
+                    check.build([right, left])
+                    self.assertEqual(run.call_args.args[0], [*command, *targets])
+
     def test_audit_reports_the_lake_command_when_the_child_is_terminated(self):
         target = "OmegaChecks.Portable.Common"
         config = Path("/isolated/omega-isolated.toml")

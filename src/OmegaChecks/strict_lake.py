@@ -16,6 +16,11 @@ MATHLIB_LAKE = ("lake", "-d", MATHLIB)
 MATHLIB_BUILD = MATHLIB / ".lake/build"
 BUILD = ".lake/build/omega-strict"
 COMMON_SRC = ROOT / ".lake/omega-common-src"
+INIT_PLUGIN = "OmegaChecks.InitCompiler:shared"
+INIT_NEEDS = [INIT_PLUGIN, "+OmegaChecks.InitPort.Alternatives:olean"]
+ISOLATED_BATCH_SIZE = 16
+# Avoid extra Lake startups when the import closure fits in four batches.
+ISOLATED_PREPARE_THRESHOLD = 4 * ISOLATED_BATCH_SIZE
 
 
 def byte_seed_object():
@@ -73,11 +78,11 @@ def foundation_config(source_dir, build_dir, label):
         # The elaborator is a build input. The compiled prelude has no Lean imports.
         omega_init = next(lib for lib in libraries if lib["name"] == "OmegaInit")
         # The plugin loads alternative proof modules on demand during elaboration.
-        omega_init["needs"] = ["OmegaChecks.InitCompiler:shared", "+OmegaChecks.InitPort.Alternatives:olean"]
-        omega_init["plugins"] = ["OmegaChecks.InitCompiler:shared"]
+        omega_init["needs"] = INIT_NEEDS
+        omega_init["plugins"] = [INIT_PLUGIN]
         source = source.replace('name = "OmegaInit"\n', 'name = "OmegaInit"\n'
                                 'needs = ' + json.dumps(omega_init["needs"]) + '\n' +
-                                'plugins = ["OmegaChecks.InitCompiler:shared"]\n')
+                                'plugins = ' + json.dumps(omega_init["plugins"]) + '\n')
     if tomllib.loads(source) != expected:
         raise ValueError(f"unexpected {label} Lake configuration")
     return write_config(f"omega-{label}.toml", source)
@@ -149,7 +154,38 @@ def run_profile(command):
     return subprocess.run(command, cwd=ROOT)
 
 
-def build_profiles(graph, selections, options=(), original=None):
+def isolated_preparation(graph, targets):
+    from portable import closure, root
+
+    modules = closure(graph, [target.removeprefix("+") for target in targets])
+    if len(modules) <= ISOLATED_PREPARE_THRESHOLD:
+        return
+    support = []
+    if any(root(name) == "OmegaInit" for name in modules):
+        # Lake loads these configured targets before any OmegaInit module.
+        needs = [target.split(":", 1)[0].removeprefix("+") for target in INIT_NEEDS]
+        support = closure(graph, needs)
+    support_names = set(support)
+    remaining = [name for name in modules if name not in support_names]
+    for group, needs in ((support, INIT_NEEDS if support else ()), (remaining, ())):
+        # Each prefix is dependency-closed in the parsed graph. Lake still
+        # validates its own traces and resolves all facets of the final targets.
+        for start in range(0, len(group), ISOLATED_BATCH_SIZE):
+            yield ["+" + name for name in group[start:start + ISOLATED_BATCH_SIZE]]
+        if needs:
+            yield needs
+
+
+def build_isolated(lake, graph, targets, *, prepare):
+    if prepare:
+        for batch in isolated_preparation(graph, targets):
+            result = run_profile([*lake, *batch])
+            if result.returncode:
+                return result
+    return run_profile([*lake, *targets])
+
+
+def build_profiles(graph, selections, options=(), original=None, *, prepare=False):
     from portable import closure, root
     from check import terminal_modules
 
@@ -158,13 +194,14 @@ def build_profiles(graph, selections, options=(), original=None):
     mixed = host_modules(graph, requested, require_omega=True)
     lake = [*MATHLIB_LAKE, "-f", isolated_config(), "build"]
     if not requested & mixed:
-        return run_profile([*lake, *(original if original is not None else [*options, *selections])])
+        targets = original if original is not None else [*options, *selections]
+        return build_isolated(lake, graph, targets, prepare=prepare)
     hosted = [target for target, names in selections.items() if names & mixed]
     independent = [target for target in selections if target not in hosted]
     required = {name for name in closure(graph, requested & mixed) if root(name) in foundations}
     independent.extend("+" + name for name in terminal_modules(graph, required))
     if independent:
-        result = run_profile([*lake, *options, *independent])
+        result = build_isolated(lake, graph, [*options, *independent], prepare=prepare)
         if result.returncode:
             return result
     # The isolated foundation is an input library to this build. Lake resolves

@@ -38,7 +38,7 @@ def run(*args):
 
 def build(targets):
     selections = {"+" + name: {name} for name in targets}
-    build_profiles(library_graph(), selections).check_returncode()
+    build_profiles(library_graph(), selections, prepare=True).check_returncode()
 
 
 @cache
