@@ -9,32 +9,41 @@ open Lean
 namespace OmegaChecks.InitCompiler.AutoParam
 
 public def tactic := `OmegaChecks.InitCompiler.HostedLexDefault.tactic
+private def sources : Array Import := #[
+  {module := `OmegaChecks.InitCompiler.HostedLexDefault, importAll := true},
+  {module := `Init.Data.Nat.Bitwise.Lemmas, importAll := true}]
+
 public def bitwiseTactics := #[
   `Nat.bitwise_div_two_pow._auto_9, `Nat.bitwise_mod_two_pow._auto_9,
   `Nat.bitwise_mul_two_pow._auto_9, `Nat.shiftLeft_bitwise_distrib._auto_5,
   `Nat.shiftRight_bitwise_distrib._auto_5]
 public def reflexivity := `OmegaChecks.InitCompiler.HostedLexDefault.reflexivity
-public def tacticNames := #[tactic, reflexivity].qsort Name.quickLt
 
-private def sources : Array Import := #[
-  {module := `OmegaChecks.InitCompiler.HostedLexDefault, importAll := true},
-  {module := `Init.Data.Nat.Bitwise.Lemmas, importAll := true}]
+private def hosted := `OmegaChecks.InitCompiler.HostedLexDefault
+public def tactics := #[tactic, reflexivity, hosted ++ `inferOrderInstance, hosted ++ `orderInfLaw,
+  hosted ++ `minEqOr, hosted ++ `maxEqOr]
 
-/-- Use the strict equality constructor for the pinned reflexivity default. -/
-public def annotateBitwise (type : Expr) : Expr :=
-  type.replace fun e => do
-    guard (e.isAppOfArity `Omega.autoParam 2)
-    let .const ported _ := e.appArg! | none
-    let original := ported.replacePrefix `Omega .anonymous
-    guard (bitwiseTactics.contains original)
-    return mkApp2 (mkConst `autoParam e.getAppFn.constLevels!) e.appFn!.appArg! (mkConst reflexivity)
+/-- Pinned default actions, in the order of each declaration's explicit optional binders.
+The upstream maximum factory also uses the infimum projection in its first default. -/
+private def orderDefaults : List (Name × List Name) := [
+  (`Std.IsPreorder.of_le, [`inferOrderInstance, `inferOrderInstance]),
+  (`Std.IsLinearPreorder.of_le, [`inferOrderInstance, `inferOrderInstance]),
+  (`Std.IsPartialOrder.of_le, [`inferOrderInstance, `inferOrderInstance, `inferOrderInstance]),
+  (`Std.IsLinearOrder.of_le, [`inferOrderInstance, `inferOrderInstance, `inferOrderInstance]),
+  (`Std.LawfulOrderMin.of_le_min_iff, [`orderInfLaw, `minEqOr]),
+  (`Std.LawfulOrderMin.of_min_le, [`minEqOr]),
+  (`Std.LawfulOrderMax.of_max_le_iff, [`orderInfLaw, `maxEqOr]),
+  (`Std.LawfulOrderMax.of_le_max, [`maxEqOr])]
+
+public def hasDefaults (name : Name) :=
+  name == `List.lex || bitwiseTactics.any (fun t => t.getPrefix == name) || orderDefaults.any (fun p => p.1 == name)
 
 public def helperPrefix := mkPrivateNameCore `OmegaInit.Tactics `OmegaInitFrontend
 public def carrierName (name : Name) :=
   name == `autoParam || (`Lean.Syntax).isPrefixOf name
 
 private def rename (original isolated : Environment) (name : Name) : Name :=
-  if carrierName name || tacticNames.contains name then name
+  if carrierName name || tactics.contains name then name
   else if isolated.contains (helperPrefix ++ name) then helperPrefix ++ name
   else if let some a := original.find? name then
     if isolated.getModuleIdxFor? name == isolated.getModuleIdx? `OmegaInit.Prelude &&
@@ -81,7 +90,7 @@ private abbrev Decls := Std.HashMap Name ConstantInfo
 
 private def syntaxClosure (original isolated : Environment) (checkInstalled := false) : CoreM Decls := do
   let mapName := rename original isolated
-  let mut todo := tacticNames.toList ++ [`autoParam]
+  let mut todo := `autoParam :: tactics.toList
   let mut seen : NameSet := {}
   let mut decls := {}
   while let n :: rest := todo do
@@ -91,7 +100,7 @@ private def syntaxClosure (original isolated : Environment) (checkInstalled := f
     let some ci := original.find? n | throwError "missing syntax dependency {n}"
     if ci.isAxiom || ci.isUnsafe || ci.isPartial then throwError "invalid syntax dependency {n}"
     let installed := mapName n
-    let support := tacticNames.contains installed || carrierName installed || helperPrefix.isPrefixOf installed
+    let support := tactics.contains installed || carrierName installed || helperPrefix.isPrefixOf installed
     if isolated.contains installed && !(checkInstalled && support) then continue
     if checkInstalled then
       if let .inductInfo i := ci then
@@ -129,7 +138,7 @@ private partial def addSyntaxConstant (decls : Decls) (n : Name) : StateT NameSe
   Lean.addDecl decl (forceExpose := true)
 
 private def nativeClosure (original : Environment) : IO (NameMap IR.Decl) := do
-  let mut pending := tacticNames.toList
+  let mut pending := tactics.toList
   let mut result : NameMap IR.Decl := {}
   while let n :: rest := pending do
     pending := rest
@@ -154,15 +163,21 @@ public def install : CoreM Unit := do
     unless ((← getEnv).setExporting false).find? n == some expected do throwError "syntax declaration differs at {n}"
   -- The interpreter resolves pinned external calls by their original, unprefixed native symbols.
   -- This prelude module contains type annotations and interpreter code only.
-  for name in tacticNames do
-    modifyEnv fun e => markMeta (e.setModulePackage none) name
+  modifyEnv fun e => tactics.foldl markMeta (e.setModulePackage none)
   for (n, code) in ← nativeClosure original do
     modifyEnv fun env => IR.declMapExt.addEntry (setDeclMeta env n) code
 
-public def annotateLex (type : Expr) : Expr :=
-  type.replace fun e => do
-    guard (e.isAppOfArity `Omega.autoParam 2 && e.appArg!.isConstOf `Omega.List.lex._auto_1)
-    return mkApp2 (mkConst `autoParam e.getAppFn.constLevels!) e.appFn!.appArg! (mkConst tactic)
+public def annotate (name : Name) (type : Expr) : Expr := Id.run do
+  let names := if name == `List.lex then [tactic] else
+    ((orderDefaults.lookup name).getD []).map (hosted ++ ·)
+  let source := `Omega ++ name
+  let pairs := if let some t := bitwiseTactics.find? (fun t => t.getPrefix == name) then
+    [(`Omega ++ t, reflexivity)]
+  else names.zipIdx.map fun (action, i) => (source.str s!"_auto_{2*i+1}", action)
+  return type.replace fun e => do
+    guard (e.isAppOfArity `Omega.autoParam 2)
+    let action ← pairs.lookup (← e.appArg!.constName?)
+    return mkApp2 (mkConst `autoParam e.getAppFn.constLevels!) e.appFn!.appArg! (mkConst action)
 
 /-- Frontend declarations checked against the translated pinned syntax and its dependencies. -/
 public def checkedSupport (strict reference : Environment) : IO NameSet := do
@@ -186,7 +201,7 @@ private def checkNativeSyntax (strict reference : Environment) : IO Unit := do
   let exported := IR.declMapExt.getModuleEntries strict owner
   let marked := declMetaExt.getModuleEntries strict owner (level := .private)
   unless marked == (expected.toList.toArray.map Prod.fst).qsort Name.quickLt &&
-      (metaExt.getModuleEntries strict owner).qsort Name.quickLt == tacticNames do
+      (metaExt.getModuleEntries strict owner).qsort Name.quickLt == tactics.qsort Name.quickLt do
     throw <| IO.userError "incorrect native frontend declaration set"
   for (name, code) in expected do
     let #[actual] := exported.filter (·.name == name)
@@ -203,14 +218,17 @@ public def checkedNames (strict : Environment) : IO NameSet := do
   checkNativeSyntax strict reference
   checkedSupport strict reference
 
-/-- Check the native syntax annotation and recover the original strict binder for dependency checks. -/
+/-- Recover the strict signature for comparison with the pinned constant. Its frontend
+annotation, syntax expression and original signature are checked independently. -/
 public def originalInterface (strict reference : Environment) (actual : ConstantInfo)
     (originalType : Expr) : IO ConstantInfo := do
   if actual.type.equal originalType then return actual
-  let expected := if actual.name == `Omega.List.lex then annotateLex originalType else annotateBitwise originalType
-  unless actual.type.equal expected && (Kernel.check strict {} originalType).isOk &&
-      Kernel.isDefEqGuarded strict {} actual.type originalType do
-    throw <| IO.userError s!"incorrect strict default argument annotation on {actual.name}"
+  let name := actual.name.replacePrefix `Omega .anonymous
+  -- The build and reference environments can store convertible levels, e.g. max 1 (u+1) and u+1.
+  let normalize := fun (e : Expr) => e.replaceLevel (some ∘ Level.normalize)
+  unless hasDefaults name && (normalize actual.type).equal (normalize (annotate name originalType)) &&
+      (Kernel.check strict {} originalType).isOk && Kernel.isDefEqGuarded strict {} actual.type originalType do
+    throw <| IO.userError s!"incorrect strict default annotation for {name}"
   if let some defaultTactic := bitwiseTactics.find? (fun n => actual.name == `Omega ++ n.getPrefix) then
     unless Kernel.isDefEqGuarded reference {} (mkConst defaultTactic)
         (mkConst `Nat.bitwise_div_two_pow._auto_9) do
@@ -219,6 +237,7 @@ public def originalInterface (strict reference : Environment) (actual : Constant
   match actual with
   | .defnInfo d => return .defnInfo {d with type := originalType}
   | .thmInfo t => return .thmInfo {t with type := originalType}
-  | _ => throw <| IO.userError s!"unexpected declaration with a default argument: {actual.name}"
+  | .axiomInfo a => return .axiomInfo {a with type := originalType}
+  | _ => throw <| IO.userError s!"unexpected default annotation on {name}"
 
 end OmegaChecks.InitCompiler.AutoParam

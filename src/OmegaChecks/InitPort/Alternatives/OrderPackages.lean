@@ -84,6 +84,12 @@ public theorem Fin.instLinearOrderPackage._proof_7 :
     type_of% @_root_.Fin.instLinearOrderPackage._proof_7 :=
   fun {_} _ _ => Fin.le_antisymm
 
+public theorem Std.IsLinearPreorder.of_le : type_of% @_root_.Std.IsLinearPreorder.of_le := by
+  intro α inst trans total
+  exact { le_refl := fun a => (total.total a a).elim id id
+          le_trans := fun _ _ _ => trans.trans
+          le_total := total.total }
+
 public theorem Std.LawfulOrderBEq.of_le : type_of% @_root_.Std.LawfulOrderBEq.of_le :=
   fun {_} _ _ h => ⟨h⟩
 

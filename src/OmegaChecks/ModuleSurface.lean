@@ -419,9 +419,9 @@ private def checkElaboration (env full : Environment) (reference? : Option Envir
       throw <| IO.userError s!"no elaboration correspondence for public {kind} entries in {owner}"
   for (ext, entries) in env.header.moduleData[idx]!.entries do
     if ext == metaExt.name && !entries.isEmpty then
-      let expected := InitCompiler.AutoParam.tacticNames
-      unless owner == `OmegaInit.Tactics && (metaExt.getModuleEntries env idx).qsort Name.quickLt == expected &&
-          expected.all (fun n => env.getModuleIdxFor? n == some idx) do
+      let tactics := InitCompiler.AutoParam.tactics
+      unless owner == `OmegaInit.Tactics && (metaExt.getModuleEntries env idx).qsort Name.quickLt == tactics.qsort Name.quickLt &&
+          tactics.all (fun n => env.getModuleIdxFor? n == some idx) do
         throw <| IO.userError s!"unexpected public meta declarations in {owner}"
       continue
     if owner == `OmegaInit.MethodSpecsSimp &&

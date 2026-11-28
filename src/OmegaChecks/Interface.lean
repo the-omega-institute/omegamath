@@ -185,8 +185,7 @@ private def compare (reference : Environment) (rename : Name → Name) (src dst 
     (foundation : Option (Environment × Environment) := none) :
     IO (Array Name) := do
   let src ← if let some (strict, _) := foundation then do
-    if src.name == `Omega ++ dst.name && (dst.name == `List.lex ||
-        OmegaChecks.InitCompiler.AutoParam.bitwiseTactics.any (fun t => t.getPrefix == dst.name)) then
+    if src.name == `Omega ++ dst.name && OmegaChecks.InitCompiler.AutoParam.hasDefaults dst.name then
       let type := dst.type.instantiateLevelParams dst.levelParams (src.levelParams.map Level.param)
       OmegaChecks.InitCompiler.AutoParam.originalInterface strict reference src
         (InitKernelPort.translate InitKernelPort.portName type)
@@ -389,8 +388,12 @@ where
         if hidden && getReducibilityStatusCore strict src.name != .irreducible then
           -- A physical kernel primitive retains the pinned legacy body and its original
           -- transparency. Compare the literal terms before admitting that behavior.
-          unless src.name == dst.name && src.type.equal dst.type &&
-              original.any (·.equal value) &&
+          let primitive := src.name == dst.name && src.type.equal dst.type && original.any (·.equal value)
+          -- The two sealed order factories have the pinned legacy body under namespace translation.
+          let type := translate rename (src.type.instantiateLevelParams src.levelParams (dst.levelParams.map Level.param))
+          let exactFactory := [`Min.leftLeaningOfLE, `Max.leftLeaningOfLE].contains dst.name &&
+            src.name == `Omega ++ dst.name && type.equal dst.type && original.any (·.equal body)
+          unless (primitive || exactFactory) &&
               getReducibilityStatusCore strict src.name == getReducibilityStatusCore reference dst.name do
             throw <| IO.userError s!"legacy importer can unfold the hidden implementation of {src.name}"
 

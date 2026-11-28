@@ -137,7 +137,7 @@ private def standaloneSyntax (env : Environment) (name : Name) : Bool :=
   env.getModuleIdxFor? name == env.getModuleIdx? `OmegaInit.Tactics &&
     (OmegaChecks.InitCompiler.AutoParam.helperPrefix.isPrefixOf name ||
       OmegaChecks.InitCompiler.AutoParam.carrierName name ||
-      OmegaChecks.InitCompiler.AutoParam.tacticNames.contains name)
+      OmegaChecks.InitCompiler.AutoParam.tactics.contains name)
 
 /-- Move a proof about the isolated subtraction algorithm across its equation with native division. -/
 private def transportDivision (env : Environment) (moved : NameSet) (certificate : Expr)
@@ -171,13 +171,17 @@ private def hostedConstant (env : Environment) (moved : NameSet) (certificate di
     if let .thmInfo th := ci then
       if let .thmInfo out := changed then
         return .thmInfo {out with value := ← transportDivision env moved division th}
-  if ci.name == `Omega.List.lex then
-    let .defnInfo d := changed | throw <| IO.userError "expected a lex definition"
-    let type := OmegaChecks.InitCompiler.AutoParam.annotateLex d.type
+  let original := ci.name.replacePrefix `Omega .anonymous
+  if ci.name.getRoot == `Omega && OmegaChecks.InitCompiler.AutoParam.hasDefaults original then
+    let type := OmegaChecks.InitCompiler.AutoParam.annotate original changed.type
     unless (type.find? fun e => e.isAppOfArity `autoParam 2 &&
-        e.appArg!.isConstOf OmegaChecks.InitCompiler.AutoParam.tactic).isSome do
-      throw <| IO.userError "unexpected strict List.lex default"
-    return .defnInfo {d with type}
+        (e.appArg!.constName?).any OmegaChecks.InitCompiler.AutoParam.tactics.contains).isSome do
+      throw <| IO.userError s!"unexpected strict defaults in {ci.name}"
+    match changed with
+    | .defnInfo d => return .defnInfo {d with type}
+    | .thmInfo t => return .thmInfo {t with type}
+    | .axiomInfo a => return .axiomInfo {a with type}
+    | _ => throw <| IO.userError s!"unexpected default annotation on {ci.name}"
   unless moved.contains `Nat.xor do return changed
   if ci.name == `Omega.Nat.bitwise then
     if let some (.defnInfo impl) := env.find? ci.name then
@@ -229,12 +233,11 @@ private def project (source output : System.FilePath) (env pinned : Environment)
   let affected := strict[2]!.constants.any fun ci =>
     moved.contains ci.name || ci.getUsedConstantsAsSet.toArray.any moved.contains ||
     (moved.contains `Nat.xor && (ci.name == `Omega.Nat.bitwise || needsDigitTransport ci))
-  let lex := strict[2]!.constNames.contains `Omega.List.lex
+  let hasDefaults := strict[2]!.constNames.any fun n =>
+    n.getRoot == `Omega && OmegaChecks.InitCompiler.AutoParam.hasDefaults (n.replacePrefix `Omega .anonymous)
   let simp := Meta.simpExtension.ext
   let hasSimp := !(simp.getModuleEntries env idx (level := .private)).isEmpty
-  let bitwise := original == `Init.Data.Nat.Bitwise.Lemmas && strict[2]!.constNames.any (fun n =>
-    OmegaChecks.InitCompiler.AutoParam.bitwiseTactics.any (fun t => n == `Omega ++ t.getPrefix))
-  if shared.isEmpty && !affected && !lex && !bitwise && !hasSimp then return
+  if shared.isEmpty && !affected && !hasDefaults && !hasSimp then return
   IO.FS.createDirAll path.parent.get!
   let mut outputParts := #[]
   for data in strict, file in parts path, level in #[OLeanLevel.exported,.server,.private] do
@@ -274,7 +277,7 @@ private def project (source output : System.FilePath) (env pinned : Environment)
     let entries := data.entries.filter (fun e => !replaced.contains e.1) ++
       dataMeta.entries.filter (fun e => replaced.contains e.1 && !e.2.isEmpty)
     let imports := if shared.isEmpty && redirects.isEmpty then data.imports else data.imports.push {module := original}
-    let imports := if lex || bitwise then
+    let imports := if hasDefaults then
       imports.push {module := `OmegaChecks.InitCompiler.HostedLexDefault, isMeta := true}
     else imports
     let result := { data with
@@ -298,11 +301,11 @@ def write (source output : System.FilePath) (names : Array Name)
   let toolchain ← getLibDir (← findSysroot)
   searchPathRef.set (toolchain :: references)
   let original ← importModules imports {} (level := .private)
-  let pinned ← if original.contains `List.lex || original.contains `Nat.bitwise_div_two_pow then do
+  let pinned ← if names.contains `OmegaInit.Tactics then do
     importModules (imports.push {module := `OmegaChecks.InitCompiler.HostedLexDefault, importAll := true})
       {} (level := .private)
   else pure original
-  if names.contains `OmegaInit.Data.List.Basic || names.contains `OmegaInit.Data.Nat.Bitwise.Lemmas then
+  if names.contains `OmegaInit.Tactics then
     let mod := `OmegaChecks.InitCompiler.HostedLexDefault
     let src ← findOLean mod
     let dst := modToFilePath output mod "olean"
@@ -343,11 +346,12 @@ def write (source output : System.FilePath) (names : Array Name)
       let changed ← hostedConstant env moved certificate division ci
       terms := terms.insert changed.name changed
   let checked ← pinned.toKernelEnv.replay terms
-  if let some lex := env.find? `Omega.List.lex then
-    let kernel := Environment.ofKernelEnv checked
-    let some hosted := kernel.find? lex.name | throw <| IO.userError "missing hosted List.lex"
-    unless Kernel.isDefEqGuarded kernel {} hosted.type (renameTerm moved lex.type) do
-      throw <| IO.userError "hosted List.lex differs from its isolated type"
+  let kernel := Environment.ofKernelEnv checked
+  for (n, ci) in env.constants.toList do
+    if n.getRoot == `Omega && OmegaChecks.InitCompiler.AutoParam.hasDefaults (n.replacePrefix `Omega .anonymous) then
+      let some hosted := kernel.find? n | throw <| IO.userError s!"missing hosted {n}"
+      unless Kernel.isDefEqGuarded kernel {} hosted.type (renameTerm moved ci.type) do
+        throw <| IO.userError s!"hosted {n} differs from its isolated type"
   if moved.contains `Nat.xor then
     checkDigitComputation env (Environment.ofKernelEnv checked) moved certificate
   -- Each physical proof occurrence has a body, including duplicated public equations.
