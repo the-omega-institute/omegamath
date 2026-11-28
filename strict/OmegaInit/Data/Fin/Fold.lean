@@ -19,6 +19,15 @@ port_proof Fin.foldl.eq_2
 port_proof Fin.foldl_zero
 port_proof Fin.foldl_succ
 
+port_definition Fin.foldr.loop.match_1 with_native_code
+port_definition Fin.foldr.loop._f
+port_definition Fin.foldr.loop
+port_structural_code Fin.foldr.loop on_arg 4 using
+  fun {α} n f j => Omega.Nat.casesOn (motive := fun j => Omega.Nat.le j n → α → α) j
+    (fun _ a => a)
+    (fun k h a => Omega.Fin.foldr.loop n f k (Omega.Nat.le_of_succ_le h) (f (Omega.Fin.mk k h) a))
+port_definition Fin.foldr with_native_code
+
 /- The four function equations below are characterized in
 OmegaChecks.InitInventory.TransformerLaws.FiniteFold. At a common universe u
 each is equivalent to extensionality for maps T → T for every T : Type u.

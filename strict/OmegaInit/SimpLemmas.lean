@@ -102,3 +102,12 @@ port_proof beq_self_eq_true by_constructive_casts
 namespace Bool
 export _root_.Omega.Bool (and_self and_true)
 end Bool
+
+port_proof Bool.or_assoc by_finite_cases
+port_proof Bool.and_assoc by_finite_cases
+port_proof Bool.or_false by_finite_cases
+
+public section
+namespace Bool
+export _root_.Omega.Bool (and_assoc or_assoc or_false)
+end Bool
