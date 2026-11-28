@@ -343,6 +343,12 @@ private def logicalConsequence? (owner name : Name) : Option (Name × Name) := d
   | `Init.Control.Lawful.Instances, ``StateT.ext_iff => return (``funext, ``OmegaChecks.InitBoundaries.funextFromStateExtIff)
   | `Init.Data.Function, ``Function.LeftInverse.id => return (``funext, ``OmegaChecks.InitBoundaries.funextFromLeftInverseId)
   | `Init.Data.Function, ``Function.RightInverse.id => return (``funext, ``OmegaChecks.InitBoundaries.funextFromRightInverseId)
+  | `Init.Data.Array.Monadic, ``Array.foldlM_subtype =>
+    return (``funext, ``OmegaChecks.InitBoundaries.MonadicTraversal.fromArrayFoldl)
+  | `Init.Data.Array.Monadic, ``Array.foldrM_subtype =>
+    return (``funext, ``OmegaChecks.InitBoundaries.MonadicTraversal.fromArrayFoldr)
+  | `Init.Data.List.Monadic, ``List.forIn'_loop_congr =>
+    return (``funext, ``OmegaChecks.InitBoundaries.ArrayLoopCongruence.fromListForInLoop)
   | `Init.Data.List.Monadic, ``List.foldlM_subtype =>
     return (``funext, ``OmegaChecks.InitBoundaries.MonadicTraversal.fromListFoldl)
   | `Init.Data.List.Monadic, ``List.foldrM_subtype =>

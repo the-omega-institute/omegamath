@@ -799,6 +799,19 @@ def check_strict_equivalences(product, stage):
     return {(owner, name): (condition, proof) for owner, name, condition, proof in json.loads(output.read_text())}
 
 
+def check_strict_traversal_congruence(product, stage):
+    lib = product / "lib"
+    modules = ("Array.Lemmas", "Array.Monadic", "List.Monadic", "Vector.Monadic")
+    owners = [f"Init.Data.{module}" for module in modules
+              if (lib / "OmegaInit" / "Data" / Path(*module.split("."))).with_suffix(".olean").is_file()]
+    if not owners:
+        return {}
+    output = stage / "strict-traversal-congruence.json"
+    subprocess.run([*REFERENCE_LAKE, "env", "lean", "--run", HERE / "TraversalCongruenceCheck.lean", lib, output, *owners],
+                   cwd=ROOT, check=True)
+    return {(owner, name): (target, proof) for owner, name, target, proof in json.loads(output.read_text())}
+
+
 def check_strict_fin_folds(product, stage):
     lib = product / "lib"
     if not (lib / "OmegaInit/Data/Fin/Fold.olean").is_file():
@@ -877,13 +890,14 @@ def report(product, require_complete=False):
         strict_choices = check_strict_reference_choices(product, stage, attempts)
         strict_matches = check_strict_longest_matches(product, stage)
         strict_folds = check_strict_fin_folds(product, stage)
+        strict_traversals = check_strict_traversal_congruence(product, stage)
         strict_equivalences = check_strict_equivalences(product, stage)
         admissibility = ("Init.Internal.Order.Basic", "Lean.Order.admissible")
         if attempts.get(admissibility, (None,))[0] in {"added", "existing"}:
             subprocess.run([*REFERENCE_LAKE, "env", "lean", "--run", HERE / "AdmissibilityCheck.lean", product / "lib"],
                            cwd=ROOT, check=True)
         pending = {site: (*result, "strictLogicalConsequenceWitness")
-                   for site, result in (strict_matches | strict_folds).items()}
+                   for site, result in (strict_matches | strict_folds | strict_traversals).items()}
         pending.update({site: (*result, "strictEquivalenceWitness") for site, result in strict_equivalences.items()})
         for row in official["declarations"]:
             site = (row["module"], row["name"])
