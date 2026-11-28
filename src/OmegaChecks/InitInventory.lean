@@ -20,6 +20,8 @@ meta import OmegaChecks.InitPort.EffectRun
 import OmegaChecks.InitInventory.DeclarationEvidence
 meta import OmegaChecks.InitInventory.DeclarationEvidence
 import OmegaChecks.InitInventory.Conditional
+import OmegaChecks.InitInventory.WeakRingComparison
+meta import OmegaChecks.InitInventory.WeakRingComparison
 meta import OmegaChecks.InitInventory.Conditional
 import OmegaChecks.InitInventory.FieldNormalization
 meta import OmegaChecks.InitInventory.FieldNormalization
@@ -978,6 +980,7 @@ def main (args : List String) : IO Unit := do
     {module := `OmegaChecks.InitInventory.RefinedQuotient}, {module := `OmegaChecks.InitInventory.StateFactory},
     {module := `OmegaChecks.InitInventory.ByteArrayReads}, {module := `OmegaChecks.InitInventory.EnvelopeOrder},
     {module := `OmegaChecks.InitInventory.EnvelopeProjection},
+    {module := `OmegaChecks.InitInventory.WeakRingComparison},
     {module := `OmegaChecks.InitInventory.FieldNormalization}] {} (level := .private)
   let lib ← getLibDir sysroot
   searchPathRef.set [lib]
@@ -997,6 +1000,7 @@ def main (args : List String) : IO Unit := do
   let full ← importModules strictImports {} (level := .private)
   if basis.contains `OmegaInit then
     OmegaChecks.InitBoundaries.FieldNormalization.FiniteStages.replay witnesses full
+    OmegaChecks.InitBoundaries.WeakRingComparison.replay witnesses full
   for owner in strict.allImportedModuleNames do
     unless owner.getRoot == `OmegaInit do
       throw <| IO.userError s!"expected a strict OmegaInit build, found import {owner}"

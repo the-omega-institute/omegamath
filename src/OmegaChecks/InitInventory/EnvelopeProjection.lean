@@ -12,7 +12,7 @@ namespace OmegaChecks.InitBoundaries.EnvelopeProjection
 open Ring.OfSemiring CommRing.OfCommSemiring
 attribute [local instance] Semiring.natCast Ring.intCast Ring.zsmul
 
-@[instance_reducible] private def productRing {α : Type} [CommRing α] : CommRing (α × α) where
+@[instance_reducible] public def productRing {α : Type} [CommRing α] : CommRing (α × α) where
   add a b := (a.1 + b.1, a.2 + b.2)
   mul a b := (a.1 * b.1, a.2 * b.2)
   neg a := (-a.1, -a.2)
