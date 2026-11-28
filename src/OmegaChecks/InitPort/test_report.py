@@ -544,6 +544,30 @@ class CoverageTest(unittest.TestCase):
             with self.subTest(invalid=invalid), self.assertRaisesRegex(ValueError, "finite consumer"):
                 check_coverage(data | {"certifiedFiniteConsumerTypes": invalid})
 
+    def test_only_the_boolean_decision_projection_consumes_its_live_certificate(self):
+        owner, name = "Init.Classical", "Classical.decide_not"
+        gap = ("missing type dependencies: Omega.Classical.decidable_of_decidable_not. "
+               "A definitionally equal reformulation checks in the public kernels.")
+        row = site(owner, name, matchingNameAndModule=True, strictModule="OmegaInit.Classical",
+                   originalTypeChecked=False, originalTypeGap=gap)
+        data = inventory(row)
+        data["schemaVersion"] = 6
+        data["summary"]["originalTypesChecked"] = 0
+        self.assertEqual(check_coverage(data), (0, [(owner, name)]))
+        row["publicProjectionTypeChecked"] = True
+        data["certifiedProjectionTypes"] = [[owner, name]]
+        data["summary"]["publicProjectionTypesChecked"] = 1
+        self.assertEqual(check_coverage(data), (0, []))
+        with patch("report.finite_consumers.certificates", return_value=[]), self.assertRaisesRegex(
+                ValueError, "live public projection"):
+            verify_complete(data, Path("product"), *check_coverage(data))
+        for bad_name, bad_gap in (("Classical.ite_not", gap), ("Classical.dite_not", gap),
+                                  (name, gap.replace("decidable_of_decidable_not", "propDecidable"))):
+            rejected = data | {"declarations": [row | {"name": bad_name, "originalTypeGap": bad_gap}],
+                               "certifiedProjectionTypes": [[owner, bad_name]]}
+            with self.subTest(name=bad_name, gap=bad_gap), self.assertRaisesRegex(ValueError, "public projection"):
+                check_coverage(rejected)
+
     def test_projected_ring_proposition_keeps_a_callable_complete_type(self):
         owner = "Init.Grind.Ring.Envelope"
         name = "Lean.Grind.Ring.OfSemiring.pow_zero"

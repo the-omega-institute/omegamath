@@ -70,6 +70,17 @@ private def checkedEnvelopePowZero (visible strict : Environment) (owner : Name)
   let translated := InitKernelPort.translate InitKernelPort.portName reduced
   guard ((Kernel.check strict {} translated).isOk && Kernel.isDefEqGuarded strict {} translated target))
 
+/-- The Boolean projection discards the proof used by the classical decision transfer. -/
+private def checkedDecisionProjection (visible strict : Environment) (owner : Name)
+    (source : ConstantInfo) (pinned target : Expr) (missing : Array Name) : Bool :=
+  owner == `Init.Classical && source.name == `Classical.decide_not && source.isTheorem &&
+  visible.getModuleIdxFor? source.name == visible.getModuleIdx? owner &&
+  missing == #[InitKernelPort.portName `Classical.decidable_of_decidable_not] && Id.run do
+    let common := InitKernelPort.translate InitKernelPort.originalName target
+    let lifted := InitKernelPort.translate InitKernelPort.portName common
+    return (Kernel.check visible {} common).isOk && Kernel.isDefEqGuarded visible {} pinned common &&
+      (Kernel.check strict {} lifted).isOk && Kernel.isDefEqGuarded strict {} lifted target
+
 /-- The order of functions uses the pointwise relation. Its antisymmetry proof is
 absent from the strict library. A theorem projecting just the relation can still
 have a common public type. Reduce only subterms involving the missing instances,
@@ -213,7 +224,8 @@ public def originalTypeGap? (official visible strict : Environment) (owner : Nam
   let missing := (expected.getUsedConstants.filter (fun n => !strict.contains n)).qsort Name.lt
   unless missing.isEmpty do
     let gap := "missing type dependencies: " ++ String.intercalate ", " (missing.toList.map Name.toString)
-    if checkedFinBound official strict owner source.name pinned target.type ||
+    if checkedDecisionProjection visible strict owner source pinned target.type missing ||
+        checkedFinBound official strict owner source.name pinned target.type ||
         checkedEnvelopePowZero visible strict owner source pinned target.type ||
         checkedOrderFields visible strict owner source pinned target.type missing ||
         EnvelopePublicTypes.checked visible strict owner source pinned target.type then
