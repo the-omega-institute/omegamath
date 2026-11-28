@@ -1,22 +1,19 @@
 module
 public import Init.Data.Range.Polymorphic.UpwardEnumerable
-public import OmegaInit.Data.Option.Basic
 public import OmegaInit.Data.Nat.Basic
+public import OmegaInit.Data.Option.Basic
 
+/-! Namespace aliases to the pinned public interface. -/
 public section
 namespace Omega.Std.PRange
-export _root_.Std.PRange (UpwardEnumerable InfinitelyUpwardEnumerable LawfulUpwardEnumerable)
-export _root_.Std.PRange.UpwardEnumerable (succ? succMany? isSome_succ? succ isSome_succMany? succMany)
+export _root_.Std.PRange (InfinitelyUpwardEnumerable LawfulUpwardEnumerable UpwardEnumerable isSome_succ? isSome_succMany? succ succ? succMany succMany?)
 end Omega.Std.PRange
-
-namespace Omega.Std.PRange.UpwardEnumerable
-export _root_.Std.PRange.UpwardEnumerable (mk succ? succMany? LT isSome_succ? succ isSome_succMany? succMany)
-end Omega.Std.PRange.UpwardEnumerable
-
-namespace Omega.Std.PRange.LawfulUpwardEnumerable
-export _root_.Std.PRange.LawfulUpwardEnumerable (mk ne_of_lt succMany?_zero succMany?_add_one)
-end Omega.Std.PRange.LawfulUpwardEnumerable
-
 namespace Omega.Std.PRange.InfinitelyUpwardEnumerable
-export _root_.Std.PRange.InfinitelyUpwardEnumerable (mk isSome_succ?)
+export _root_.Std.PRange.InfinitelyUpwardEnumerable (casesOn isSome_succ? mk rec recOn)
 end Omega.Std.PRange.InfinitelyUpwardEnumerable
+namespace Omega.Std.PRange.LawfulUpwardEnumerable
+export _root_.Std.PRange.LawfulUpwardEnumerable (casesOn mk ne_of_lt rec recOn succMany?_add_one succMany?_zero)
+end Omega.Std.PRange.LawfulUpwardEnumerable
+namespace Omega.Std.PRange.UpwardEnumerable
+export _root_.Std.PRange.UpwardEnumerable (LT casesOn isSome_succ? isSome_succMany? mk rec recOn succ succ? succMany succMany?)
+end Omega.Std.PRange.UpwardEnumerable
