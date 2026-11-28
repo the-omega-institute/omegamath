@@ -11,3 +11,6 @@ port_definition String.instInhabited
 @[extern "omega_string_append"]
 public opaque Omega.String.Internal.append : Omega.String → (@& Omega.String) → Omega.String :=
   fun _ _ => Omega.String.instInhabited.default
+
+@[extern "omega_string_length"]
+public opaque Omega.String.Internal.length : (@& Omega.String) → Nat := fun _ => Nat.zero

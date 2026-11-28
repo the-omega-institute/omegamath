@@ -7,6 +7,8 @@ prelude
 
 public import OmegaInit.Classical
 public import OmegaInit.Coe
+public import OmegaInit.Control.Do
+public import OmegaInit.Control.EState
 public import OmegaInit.Control.Except
 public import OmegaInit.Control.ExceptCps
 public import OmegaInit.Control.Lawful.Basic
@@ -31,6 +33,7 @@ public import OmegaInit.Data.Function
 public import OmegaInit.Data.Int
 public import OmegaInit.Data.Int.Lemmas
 public import OmegaInit.Data.Int.LemmasAux
+public import OmegaInit.Data.Int.Linear
 public import OmegaInit.Data.Int.Order
 public import OmegaInit.Data.Int.OfNat
 public import OmegaInit.Data.List.Attach
@@ -56,6 +59,9 @@ public import OmegaInit.Data.Ord.Basic
 public import OmegaInit.Data.Order.Classes
 public import OmegaInit.Data.PLift
 public import OmegaInit.Data.Prod
+public import OmegaInit.Data.RArray
+public import OmegaInit.Data.Range.Polymorphic.IntLemmas
+public import OmegaInit.Data.Range.Polymorphic.NatLemmas
 public import OmegaInit.Data.Range.Polymorphic.PRange
 public import OmegaInit.Data.String.Decode
 public import OmegaInit.Data.Slice.Operations
