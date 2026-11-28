@@ -59,7 +59,7 @@ def fingerprint(source, files):
     digest = hashlib.sha256(GENERATOR.read_bytes())
     digest.update((ROOT / "lean-toolchain").read_bytes())
     for tool in ("InitPort/HostedProjection.lean", "InitPort/HostedBitwise.lean", "InitCompiler/HostedLexDefault.lean",
-                 "InitCompiler/CompilerMarkers.lean", "Interface.lean", "Interface/Equations.lean"):
+                 "InitCompiler/AutoParam.lean", "InitCompiler/CompilerMarkers.lean", "Interface.lean", "Interface/Equations.lean"):
         digest.update((GENERATOR.parents[1] / tool).read_bytes())
     for path in files:
         digest.update(os.fsencode(path.relative_to(source)) + b"\0")
