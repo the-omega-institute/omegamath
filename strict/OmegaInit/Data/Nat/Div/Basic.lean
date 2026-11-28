@@ -368,3 +368,8 @@ port_proof Nat.mul_add_mod_self_left by_constructive_casts
 namespace Nat
 export _root_.Omega.Nat (mul_add_mod_self_left)
 end Nat
+
+port_proof Nat.add_div_left by_constructive_casts
+namespace Nat
+export _root_.Omega.Nat (add_div_left)
+end Nat

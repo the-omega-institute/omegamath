@@ -570,7 +570,8 @@ port_proof Nat.add_lt_add_left
 port_proof Nat.add_lt_add_right
 port_proof Nat.eq_zero_or_pos
 port_proof Nat.instNeZeroSucc
-attribute [instance] Omega.Nat.instNeZeroSucc Omega.Nat.instMax
+port_alternative_proof Nat.instLawfulBEq from OmegaChecks.InitPort.Alternatives.NatOrder
+attribute [instance] Omega.Nat.instLawfulBEq Omega.Nat.instNeZeroSucc Omega.Nat.instMax
 port_proof Nat.le_of_succ_le
 port_proof Nat.le_of_lt
 port_proof Nat.ne_of_lt
@@ -728,4 +729,8 @@ port_proof Nat.eq_zero_of_not_pos by_constructive_casts
 
 namespace Nat
 export _root_.Omega.Nat (eq_zero_of_not_pos lt_or_gt_of_ne ne_iff_lt_or_gt)
+end Nat
+
+namespace Nat
+export _root_.Omega.Nat (instLawfulBEq)
 end Nat
