@@ -149,6 +149,13 @@ attribute [instance] Omega.instLawfulFunctorOption
   StateT.run_seq — TransformerLaws.MapAfterBind.funextFromStateRunSeq
   StateT.seqLeft_eq — TransformerLaws.fromStateSeqLeft
   StateT.seqRight_eq — TransformerLaws.fromStateSeqRight
+TransformerControl.exceptIff and exceptControl reduce both exception controls to
+ExceptRoundTrip. optionIff and optionControl reduce the option controls to
+OptionRoundTrip. stateIff and stateControl reduce the state controls to
+StateRoundTrip. The three run_bind_lift laws follow from bind_map_left. For
+exceptions and options these lift laws also imply the control round trips.
+For state, stateRestoreIff identifies the remaining restoration under bind.
+
 Open in the strict source at the original type:
   instLawfulMonadStateRefT'
   EStateM.instLawfulMonad
