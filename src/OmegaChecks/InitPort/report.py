@@ -772,7 +772,7 @@ def report(product, require_complete=False):
         stage = Path(work)
         inventory = stage / "init-inventory.json"
         subprocess.run(["lake", "build", "+OmegaChecks.InitInventory", "+OmegaChecks.InitInventory.LinearEnvelopeOrder",
-                        "+OmegaChecks.InitPort.Translation",
+                        "+OmegaChecks.InitPort.Translation", "+OmegaChecks.InitPort.EnvelopeNaturalPremises",
                         "+OmegaChecks.InitPort.StrictReplay", "+OmegaChecks.InitPort.PublicTypeClient", "+OmegaChecks.InitPort.SemiringImage",
                         "+OmegaChecks.InitPort.Alternatives.InternalOrder"], cwd=ROOT, check=True)
         subprocess.run(["lake", "env", "lean", "--run", HERE.parent / "InitInventory.lean", product / "lib", inventory],
