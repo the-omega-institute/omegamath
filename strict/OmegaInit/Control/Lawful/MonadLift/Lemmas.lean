@@ -13,8 +13,12 @@ port_proof liftM_pure by_constructive_casts
 port_alternative_proof monadLift_seqRight from OmegaChecks.InitPort.Alternatives.Monad
 port_proof liftM_seqRight by_constructive_casts
 
-/- Open in the strict source at the original type:
-  instMonadLiftTOfMonadLift_instMonadLiftTOfPure
+/- instMonadLiftTOfMonadLift_instMonadLiftTOfPure compares the entire polymorphic pure
+operations of two monads. At equal output universes its exact type is equivalent to
+PureLift.OperationExtensionality by PureLift.iffLift. The realization of this equality
+in the strict kernel remains open.
+
+Other open original types:
   liftM_map
   liftM_seq
   liftM_seqLeft

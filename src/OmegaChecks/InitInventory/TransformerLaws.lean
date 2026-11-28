@@ -979,4 +979,39 @@ run_cmd
 
 end AttachDecision
 
+namespace PureLift
+
+/-- Pointwise equality determines a polymorphic pure operation on any carrier with bind. -/
+abbrev OperationExtensionality := ∀ (n : Type u → Type v) [Bind n] (f g : {α : Type u} → α → n α),
+    (∀ {α : Type u} (x : α), f x = g x) → @f = @g
+
+@[instance_reducible] private def withPure {n : Type u → Type v} [b : Bind n] (f : {α : Type u} → α → n α) : Monad n where
+  pure := f
+  bind := b.bind
+
+/-- Identity lift between two monads with the same bind compares their pure operations. -/
+theorem ofLift (rule : type_of% @instMonadLiftTOfMonadLift_instMonadLiftTOfPure.{u,v,v}) :
+    OperationExtensionality.{u,v} := by
+  intro n b f g point
+  let left : Monad n := withPure @f
+  let right : Monad n := withPure @g
+  let lift : MonadLift n n := ⟨fun x => x⟩
+  let inherited : @LawfulMonadLift n n left right lift :=
+    @LawfulMonadLift.mk n n left right lift (fun x => point x) (fun x k => rfl)
+  have e := @rule n n left right lift inherited
+  exact congrArg (fun i : MonadLiftT Id n => @i.monadLift) e
+
+/-- Equality of the pure operations gives equality of the one-field lift dictionaries. -/
+theorem liftOf (ext : OperationExtensionality.{u,w}) :
+    type_of% @instMonadLiftTOfMonadLift_instMonadLiftTOfPure.{u,v,w} := by
+  intro m n mm nn l law
+  apply congrArg (@MonadLiftT.mk Id n)
+  exact @ext n nn.toBind (fun {_} x => l.monadLift (pure (f := m) x)) (fun {_} x => pure (f := n) x)
+    (fun x => law.monadLift_pure x)
+
+theorem iffLift : (type_of% @instMonadLiftTOfMonadLift_instMonadLiftTOfPure.{u,v,v}) ↔ OperationExtensionality.{u,v} :=
+  ⟨ofLift, liftOf⟩
+
+end PureLift
+
 end OmegaChecks.InitBoundaries
