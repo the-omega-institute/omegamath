@@ -694,3 +694,16 @@ namespace Nat
 export _root_.Omega.Nat (
   testBit_mul_two_pow shiftLeft_and_distrib shiftLeft_mod_two_eq_one shiftLeft_xor_distrib testBit_shiftLeft)
 end Nat
+
+port_alternative_proof Nat.testBit_two_pow_add_eq from OmegaChecks.InitPort.Alternatives.NatBits
+port_alternative_proof Nat.testBit_mul_two_pow_add_eq from OmegaChecks.InitPort.Alternatives.NatBits
+
+namespace Nat
+export _root_.Omega.Nat (testBit_mul_two_pow_add_eq testBit_two_pow_add_eq)
+end Nat
+
+port_alternative_proof Nat.testBit_two_pow_sub_succ from OmegaChecks.InitPort.Alternatives.NatBits
+
+namespace Nat
+export _root_.Omega.Nat (testBit_two_pow_sub_succ)
+end Nat
