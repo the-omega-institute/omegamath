@@ -139,9 +139,38 @@ private def standaloneSyntax (env : Environment) (name : Name) : Bool :=
       OmegaChecks.InitCompiler.AutoParam.carrierName name ||
       name == OmegaChecks.InitCompiler.AutoParam.tactic)
 
-private def hostedConstant (env : Environment) (moved : NameSet) (certificate : Expr)
+/-- Move a proof about the isolated subtraction algorithm across its equation with native division. -/
+private def transportDivision (env : Environment) (moved : NameSet) (certificate : Expr)
+    (th : TheoremVal) : IO Expr := do
+  let some (.defnInfo d) := env.find? `Nat.div | throw <| IO.userError "missing isolated Nat.div"
+  let work : MetaM Expr := Meta.forallTelescope th.type fun xs target => do
+    let some call := target.find? (·.isAppOfArity `Nat.div 2) | throwError "missing quotient in {th.name}"
+    let args := call.getAppArgs
+    let before := renameTerm moved (mkAppN d.value args)
+    let after := renameTerm moved call
+    let motive ← Meta.withLocalDeclD `q (mkConst `Nat) fun q =>
+      Meta.mkLambdaFVars #[q] (renameTerm moved (target.replace fun e => if e == call then some q else none))
+    -- The zero branches of mod_add_div use the strict quotient's reduction.
+    let expanded ← Meta.deltaExpand th.value (fun n => [`Omega.Nat.zero_div, `Omega.Nat.div_zero].contains n)
+      (allowOpaque := true)
+    let proof := expanded.replace fun e => if e.isConstOf `Nat.div then some d.value else none
+    let result := mkAppN (renameTerm moved proof) xs
+    let equality := mkApp2 certificate (renameTerm moved args[0]!) (renameTerm moved args[1]!)
+    Meta.mkLambdaFVars xs (mkAppN (mkConst `Eq.subst [.succ .zero]) #[mkConst `Nat, motive, before, after, equality, result])
+  work.run'.toIO' {fileName := "<hosted division substitution>", fileMap := default} {env}
+
+private def hostedConstant (env : Environment) (moved : NameSet) (certificate division : Expr)
     (ci : ConstantInfo) : IO ConstantInfo := do
   let changed := relocate moved ci
+  if ci.name == `Nat.div && moved.contains ci.name then
+    let some (.defnInfo d) := env.find? ci.name | throw <| IO.userError "missing isolated Nat.div"
+    let .defnInfo out := relocate moved (.defnInfo d) | unreachable!
+    return .defnInfo {out with value := mkConst `Nat.div}
+  if moved.contains `Nat.div && [`Omega.Nat.le_div_iff_mul_le, `Omega.Nat.div_zero,
+      `Omega.Nat.zero_div, `Omega.Nat.mod_add_div].contains ci.name then
+    if let .thmInfo th := ci then
+      if let .thmInfo out := changed then
+        return .thmInfo {out with value := ← transportDivision env moved division th}
   if ci.name == `Omega.List.lex then
     let .defnInfo d := changed | throw <| IO.userError "expected a lex definition"
     let type := OmegaChecks.InitCompiler.AutoParam.annotateLex d.type
@@ -166,7 +195,7 @@ private def hostedConstant (env : Environment) (moved : NameSet) (certificate : 
         return .thmInfo {out with value := ← transportDigits env moved certificate th}
   return changed
 
-private def project (source output : System.FilePath) (env pinned : Environment) (moved : NameSet) (certificate : Expr) (owner : Name) : IO Unit := do
+private def project (source output : System.FilePath) (env pinned : Environment) (moved : NameSet) (certificate division : Expr) (owner : Name) : IO Unit := do
   let raw := modToFilePath source owner "olean"
   let path := modToFilePath output owner "olean"
   let strict := (← readModuleDataParts (parts raw)).map Prod.fst
@@ -190,7 +219,7 @@ private def project (source output : System.FilePath) (env pinned : Environment)
   let mut outputParts := #[]
   for data in strict, file in parts path, level in #[OLeanLevel.exported,.server,.private] do
     let remaining := data.constants.filter fun ci => !shared.contains ci.name
-    let constants ← remaining.mapM (hostedConstant env moved certificate)
+    let constants ← remaining.mapM (hostedConstant env moved certificate division)
     let mut metadata := (← mkEmptyEnvironment).setMainModule owner
     for (aliasName, target) in aliasExtension.getModuleEntries env idx (level := level) do
       let target := if moved.contains target then `Omega ++ target else target
@@ -200,7 +229,8 @@ private def project (source output : System.FilePath) (env pinned : Environment)
       metadata := addProtected metadata (renamed n)
     for (n, status) in reducibilityCoreExt.getModuleEntries env idx (level := level) do
       -- A hosted modulo uses its checked recurrence in place of the kernel's literal reduction.
-      let expose := (moved.contains `Nat.xor && [`Nat.xor, `Omega.Nat.bitwise].contains n) ||
+      let expose := (moved.contains `Nat.div && n == `Nat.div) ||
+        (moved.contains `Nat.xor && [`Nat.xor, `Omega.Nat.bitwise].contains n) ||
         (moved.contains `Nat.mod && n == `Omega.Nat.modCore)
       let status := if expose then .semireducible else status
       metadata := reducibilityCoreExt.addEntry (asyncDecl := renamed n) metadata (renamed n, status)
@@ -271,6 +301,13 @@ def write (source output : System.FilePath) (names : Array Name)
     certificates.getModuleIdx? mod == certificates.getModuleIdxFor? n
   let certificate ← (Meta.deltaExpand same.value localProof (allowOpaque := true)).toIO'
     {fileName := "<hosted bitwise certificate>", fileMap := default} {env := certificates}
+  let some (.thmInfo divEq) := certificates.find? `OmegaChecks.InitPort.HostedBitwise.sameDiv
+    | throw <| IO.userError "missing division equation"
+  let axioms ← (collectAxioms divEq.name : CoreM _).toIO'
+    {fileName := "<hosted division>", fileMap := default} {env := certificates}
+  unless axioms.isEmpty do throw <| IO.userError s!"hosted division certificate depends on {axioms}"
+  let division ← (Meta.deltaExpand divEq.value localProof (allowOpaque := true)).toIO'
+    {fileName := "<hosted division>", fileMap := default} {env := certificates}
   let certificate := mkApp2 certificate (renameTerm moved (mkConst `Nat.mod)) (mkConst `Omega.Nat.mod_def)
   let operations := moved
   for (n, ci) in env.constants.toList do
@@ -278,7 +315,7 @@ def write (source output : System.FilePath) (names : Array Name)
   let mut terms := {}
   for (n,ci) in env.constants.toList do
     if !standaloneSyntax env n && (moved.contains n || !pinned.contains n) then
-      let changed ← hostedConstant env moved certificate ci
+      let changed ← hostedConstant env moved certificate division ci
       terms := terms.insert changed.name changed
   let checked ← pinned.toKernelEnv.replay terms
   if let some lex := env.find? `Omega.List.lex then
@@ -294,13 +331,13 @@ def write (source output : System.FilePath) (names : Array Name)
       if let .thmInfo t := ci then
         let name := if moved.contains t.name then `Omega ++ t.name else t.name
         let some canonical := terms[name]? | continue
-        let some body := (← hostedConstant env moved certificate ci).value? (allowOpaque := true) | unreachable!
+        let some body := (← hostedConstant env moved certificate division ci).value? (allowOpaque := true) | unreachable!
         if (canonical.value? (allowOpaque := true)).any (·.equal body) then continue
         let kernel := Environment.ofKernelEnv checked
         let .ok type := Kernel.check kernel {} body | throw <| IO.userError s!"invalid hosted proof {name}"
         unless Kernel.isDefEqGuarded kernel {} type (renameTerm moved t.type) do
           throw <| IO.userError s!"hosted proof type mismatch for {name}"
-  for name in names do project source output env pinned moved certificate name
+  for name in names do project source output env pinned moved certificate division name
 
 
 /-- Compare imported foundation bytes with the kernel-replayed projection of the isolated library. -/

@@ -483,6 +483,13 @@ def main():
                 probe += "example {p q : Prop} (h : Omega.And p q) : p := Omega.And.left h\n"
             hosted_env = {**os.environ, "LEAN_PATH": str(hosted)}
             run("lean", "--stdin", text=True, input=probe, env=hosted_env)
+            if (hosted / "OmegaInit/Prelude.olean").is_file():
+                numerator = 2**137 + 73
+                denominator = 2**66 + 3
+                division = ("module\npublic import OmegaInit.Prelude\n"
+                            "public example : Omega.Nat.div 12 0 = 0 := rfl\n"
+                            f"public example : Omega.Nat.div {numerator} {denominator} = {numerator // denominator} := rfl\n")
+                run("lean", "--stdin", text=True, input=division, env=hosted_env)
             run("lean", HERE / "consumers/QuotientConsumer.lean", env=hosted_env)
             if lex_client:
                 run("lean", HERE / "consumers/ListLexConsumer.lean", env=hosted_env)
