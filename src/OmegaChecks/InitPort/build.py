@@ -496,6 +496,8 @@ def main():
             if has_interfaces(product / "inventory.jsonl", {
                     "Init.Data.Nat.Lcm": {"Nat.lcm_zero_right", "Nat.gcd_mul_lcm"}}):
                 run("lean", HERE / "consumers/NatLcmSimpConsumer.lean", env=hosted_env)
+            if has_interfaces(product / "inventory.jsonl", {"Init.Data.Nat.Sqrt.Lemmas": {"Nat.sqrt.eq_1"}}):
+                run("lean", HERE / "consumers/NatSqrtDefEqConsumer.lean", env=hosted_env)
             if (hosted / "OmegaInit/Coe.olean").is_file():
                 run("lean", HERE / "consumers/CoercionConsumer.lean", env=hosted_env)
             if has_interfaces(product / "inventory.jsonl", {

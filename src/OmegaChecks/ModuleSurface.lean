@@ -427,6 +427,8 @@ private def checkElaboration (env full : Environment) (reference? : Option Envir
     if owner == `OmegaInit.MethodSpecsSimp &&
         #[methodSpecsSimpExtension.ext.name, defeqAttr.ext.name, backwardDefeqAttr.ext.name].contains ext then
       continue
+    if owner == `OmegaInit.Data.Nat.Sqrt.Lemmas && ext == backwardDefeqAttr.ext.name then
+      continue
     unless entries.isEmpty || supportedExtension ext do
       throw <| IO.userError s!"no elaboration correspondence for public environment extension {ext} in {owner}"
 
@@ -571,6 +573,16 @@ private def checkClasses (strict reference : Environment) (owner : Name) (idx : 
         strictClasses.get? name != officialClasses.get? upstream then
       throw <| IO.userError s!"public class registration mismatch for {name} in {owner}"
 
+private def checkReflexiveTheorem (strict : Environment) (name : Name) : IO Unit := do
+  let some info := strict.find? name | throw <| IO.userError s!"missing theorem {name}"
+  let proof : MetaM Expr := Meta.forallTelescope info.type fun xs conclusion => do
+    let some (_, lhs, _) := conclusion.eq? | throwError "expected a equality"
+    Meta.mkLambdaFVars xs (← Meta.mkEqRefl lhs)
+  let term ← proof.run'.toIO' {fileName := "<reflexivity>", fileMap := default} {env := strict}
+  let .ok inferred := Kernel.check strict {} term | throw <| IO.userError s!"invalid reflexivity for {name}"
+  unless Kernel.isDefEqGuarded strict {} inferred info.type do
+    throw <| IO.userError s!"theorem {name} no longer holds by reflexivity"
+
 /-- Compare the stored rewrite, including its owner, indexing, orientation and proof. -/
 private def checkSimpTheorem (strict pinned : Environment) (idx officialIdx : ModuleIdx)
     (a b : Meta.SimpTheorem) : IO Unit := do
@@ -588,14 +600,19 @@ private def checkSimpTheorem (strict pinned : Environment) (idx officialIdx : Mo
       a.perm == b.perm && a.rfl == b.rfl && a.backwardRfl == b.backwardRfl do
     throw <| IO.userError s!"simp registration differs from {n}"
   if a.rfl || a.backwardRfl then
-    let some info := strict.find? name | throw <| IO.userError s!"missing simp theorem {name}"
-    let proof : MetaM Expr := Meta.forallTelescope info.type fun xs conclusion => do
-      let some (_, lhs, _) := conclusion.eq? | throwError "expected a equality"
-      Meta.mkLambdaFVars xs (← Meta.mkEqRefl lhs)
-    let term ← proof.run'.toIO' {fileName := "<simp theorem>", fileMap := default} {env := strict}
-    let .ok inferred := Kernel.check strict {} term | throw <| IO.userError s!"invalid reflexivity for {name}"
-    unless Kernel.isDefEqGuarded strict {} inferred info.type do
-      throw <| IO.userError s!"simp theorem {name} no longer holds by reflexivity"
+    checkReflexiveTheorem strict name
+
+/-- Check both transparency levels for each ported theorem in its own registration module.
+Check the reflexivity used by dsimp at the declaration’s import visibility. -/
+private def checkDefEqTags (strict full pinned : Environment) (owner : Name) (idx : ModuleIdx) : IO Unit := do
+  let some upstream := pinned.getModuleIdx? (counterpart owner) | throw <| IO.userError s!"missing {owner}"
+  for tag in #[defeqAttr, backwardDefeqAttr] do
+    let expected := ((tag.ext.getModuleEntries pinned upstream).map InitKernelPort.portName).filter
+      (fun n => strict.getModuleIdxFor? n == some idx)
+    let actual := tag.ext.getModuleEntries strict idx
+    unless actual.qsort Name.quickLt == expected.qsort Name.quickLt do
+      throw <| IO.userError s!"{tag.ext.name} tags differ in {owner}"
+    for n in actual do checkReflexiveTheorem (if isPrivateName n then full else strict) n
 
 /-- Compare an entire method-specification simp module in registration order. Both
 sides must export global theorem entries, with the same proof and discrimination keys. -/
@@ -603,10 +620,6 @@ private def checkMethodSpecsSimp (strict pinned : Environment) (idx : ModuleIdx)
   let some officialIdx := pinned.getModuleIdx? `Init.MethodSpecsSimp
     | throw <| IO.userError "missing pinned method specification simp module"
   let isPorted := fun n => strict.getModuleIdxFor? (InitKernelPort.portName n) == some idx
-  for tag in #[defeqAttr, backwardDefeqAttr] do
-    let expected := ((tag.ext.getModuleEntries pinned officialIdx).filter isPorted).map InitKernelPort.portName
-    unless (tag.ext.getModuleEntries strict idx).qsort Name.quickLt == expected.qsort Name.quickLt do
-      throw <| IO.userError s!"method specification simp tags differ for {tag.ext.name}"
   let ext := methodSpecsSimpExtension.ext
   let port := ext.getModuleEntries strict idx
   let source := (ext.getModuleEntries pinned officialIdx).filter fun
@@ -690,6 +703,8 @@ def check (strict : Environment) (full? : Option Environment := none) : IO (Arra
     let official := counterpart port
     let reference := withImportedAliases (← importModules #[{module := official}] {} (level := .exported))
     checkElaboration strict full (some pinned) port idx
+    if port == `OmegaInit.MethodSpecsSimp || port == `OmegaInit.Data.Nat.Sqrt.Lemmas then
+      checkDefEqTags strict full reference port idx
     if port == `OmegaInit.MethodSpecsSimp then checkMethodSpecsSimp strict reference idx
     if matcherOwners.contains port then
       checkMatchers strict full reference pinned port idx

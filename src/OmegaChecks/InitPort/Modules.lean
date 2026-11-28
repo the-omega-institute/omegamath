@@ -56,7 +56,7 @@ def mergeImports (a b : Array Import) : Array Import := Id.run do
     if !(out.contains i) then out := out.push i
   return out
 
-private def methodSpecsEntries (source : Environment) (idx : ModuleIdx) (owner : Name)
+private def rewriteAttributeEntries (source : Environment) (idx : ModuleIdx) (owner : Name)
     (available : NameSet) (level : OLeanLevel) : IO (Array (Name × Array EnvExtensionEntry)) := do
   let mut env := (← mkEmptyEnvironment).setMainModule owner
   for tag in #[defeqAttr, backwardDefeqAttr] do
@@ -371,10 +371,10 @@ unsafe def main (args : List String) : IO Unit := do
         e.1 != Meta.coeDeclAttr.ext.name && e.1 != Meta.coeExt.ext.name && e.1 != neverExtractAttr.ext.name && e.1 != auxRecExt.name && e.1 != aliasExtension.name &&
         e.1 != Meta.Match.Extension.extension.name)) ++ replacement ++ instances ++ structures ++ tags
       let mut entries := entries
-      if owner == `OmegaInit.MethodSpecsSimp then
+      if owner == `OmegaInit.MethodSpecsSimp || owner == `OmegaInit.Data.Nat.Sqrt.Lemmas then
         let replaced := #[methodSpecsSimpExtension.ext.name, defeqAttr.ext.name, backwardDefeqAttr.ext.name]
         entries := entries.filter (fun e => !replaced.contains e.1) ++
-          (← methodSpecsEntries source idx owner available level)
+          (← rewriteAttributeEntries source idx owner available level)
       if let some compiled := nameCode then
         let generated ← OmegaChecks.InitPort.TypeName.publicCompilerEntries compiled
         for (key, extra) in generated do

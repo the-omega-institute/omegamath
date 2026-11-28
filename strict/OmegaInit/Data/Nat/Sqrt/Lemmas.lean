@@ -13,9 +13,8 @@ import OmegaInit.Data.Nat.Mod
 
 port_alternative_proof Nat.sqrt_le from OmegaChecks.InitPort.Alternatives.NatSqrt
 port_alternative_proof Nat.lt_succ_sqrt from OmegaChecks.InitPort.Alternatives.NatSqrt
-/- The strict module exports the pinned equation body. Registration of its upstream
-`backward_defeq` tag is open in the strict module-surface checker. -/
 port_proof Nat.sqrt.eq_1 by_reflexivity exposing_proof
+attribute [backward_defeq] Omega.Nat.sqrt.eq_1
 
 public section
 namespace Nat
