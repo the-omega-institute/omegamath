@@ -156,6 +156,90 @@ public def certifyTransportPath (official : Environment) (source : ConstantInfo)
     discard <| ofExceptKernelException (Kernel.check clean {} pathType)
     unless Kernel.isDefEqGuarded clean {} soundType pathType do throwError "incomplete path type"
 
+/-- Project the index of a packed dependent result. -/
+private theorem packIndex {α : Sort u} {motive : α → Sort v} {x y : PSigma motive}
+    (same : x = y) : x.1 = y.1 := congrArg PSigma.fst same
+
+private theorem emptyOptionUnique : Subsingleton (Option Empty) where
+  allEq x y := by
+    cases x with
+    | none => cases y with
+              | none => rfl
+              | some z => exact z.elim
+    | some z => exact z.elim
+
+private def rawLiftSample {α : Sort u} {r : α → α → Prop} (q : Quot r) : Bool :=
+  q.pliftOn (fun _ _ => false) (fun _ _ _ _ _ => rfl)
+private def rawSubsingletonSample {α : Sort u} {r : α → α → Prop} (q : Quot r) : Option Empty :=
+  q.recOnSubsingleton (motive := fun _ => Option Empty) (h := fun _ => emptyOptionUnique) (fun _ => none)
+private def setoidLiftSample {α : Sort u} {s : Setoid α} (q : Quotient s) : Bool :=
+  q.pliftOn (fun _ _ => false) (fun _ _ _ _ _ => rfl)
+private def setoidSubsingletonSample {α : Sort u} {s : Setoid α} (q : Quotient s) : Option Empty :=
+  q.recOnSubsingleton (motive := fun _ => Option Empty) (h := fun _ => emptyOptionUnique) (fun _ => none)
+private def binarySubsingletonSample {α : Sort u} {s : Setoid α} (q : Quotient s) : Option Empty :=
+  Quotient.recOnSubsingleton₂ (motive := fun _ _ => Option Empty) (s := fun _ _ => emptyOptionUnique) q q (fun _ _ => none)
+
+public def publicPackedSample? (owner name : Lean.Name) : Option Lean.Name := do
+  guard (owner == `Init.Core)
+  [(``Quot.pliftOn, ``rawLiftSample), (``Quot.recOnSubsingleton, ``rawSubsingletonSample),
+    (``Quotient.pliftOn, ``setoidLiftSample), (``Quotient.recOnSubsingleton, ``setoidSubsingletonSample),
+    (``Quotient.recOnSubsingleton₂, ``binarySubsingletonSample)].lookup name
+
+open Lean Meta in
+/-- Check the primitive lift beneath the payload projection in the public neutral reduction.
+Projecting its required pair coherence gives the complete quotient soundness law. -/
+public def certifyPackedReduction (visible official witnesses : Environment)
+    (source : ConstantInfo) (sample : Name) : IO Name := do
+  let some exposed := visible.find? source.name | throw <| IO.userError "missing public quotient eliminator"
+  unless visible.getModuleIdxFor? source.name == visible.getModuleIdx? `Init.Core &&
+      exposed.isDefinition && exposed.type.equal source.type &&
+      publicPackedSample? `Init.Core source.name == some sample do
+    throw <| IO.userError s!"wrong public quotient eliminator {source.name}"
+  let sound := if source.name.getPrefix == `Quot then ``Quot.sound else ``Quotient.sound
+  let some law := official.find? sound | throw <| IO.userError s!"missing {sound}"
+  let some exampleDecl := witnesses.find? sample | throw <| IO.userError s!"missing sample for {source.name}"
+  let clean ← replayBoundaryDependencies official witnesses [``packIndex]
+  let some lemma := clean.find? ``packIndex | throw <| IO.userError "missing axiom-free pair projection"
+  let test : MetaM Unit := do
+    let u := Level.param `u
+    let value := exampleDecl.instantiateValueLevelParams! [u]
+    let owner := witnesses.getModuleIdxFor? sample
+    let value ← deltaExpand value (fun n => isPrivateName n && witnesses.getModuleIdxFor? n == owner) (allowOpaque := true)
+    let soundType := law.type.instantiateLevelParams law.levelParams [u]
+    forallTelescope soundType fun params goal => do
+      let #[α, rel, a, b, hab] := params | throwError "unexpected soundness parameters"
+      let some (quot, _, _) := goal.eq? | throwError "expected quotient equality"
+      withLocalDeclD `q quot fun q => do
+        let call := value.beta #[α,rel,q]
+        let ctx ← getLCtx
+        unless call.getAppFn.isConstOf source.name do throwError "wrong sample application"
+        let result ← ofExceptKernelException (Kernel.check visible ctx call)
+        let nf ← ofExceptKernelException (Kernel.whnf visible ctx call)
+        unless nf.getAppFn.isConstOf ``Eq.rec && nf.getAppNumArgs ≥ 6 && nf.getAppArgs[4]! == q do
+          throwError "expected transport to the neutral quotient input"
+        let payload := nf.getAppArgs[3]!
+        unless payload.isAppOfArity ``PSigma.snd 3 do throwError "missing packed payload"
+        let packed := payload.appArg!
+        unless packed.isAppOfArity ``Quot.lift 6 && packed.appArg! == q &&
+            nf.getAppArgs[1]!.isAppOfArity ``PSigma.fst 3 && nf.getAppArgs[1]!.appArg!.equal packed do
+          throwError "the public transport does not index its primitive quotient lift"
+        let branch := if source.name.getString! == "pliftOn" then mkConst ``Bool.false else
+          mkApp (mkConst ``Option.none [.zero]) (mkConst ``Empty)
+        let branchType ← ofExceptKernelException (Kernel.check visible ctx branch)
+        unless Kernel.isDefEqGuarded visible ctx result branchType do throwError "wrong sample result type"
+        if Kernel.isDefEqGuarded visible ctx call branch then throwError "the open reduction discarded its lift"
+        let partialLift := packed.appFn!.appFn!
+        let binder ← ofExceptKernelException (Kernel.check visible ctx partialLift)
+        let .forallE _ required _ _ ← ofExceptKernelException (Kernel.whnf visible ctx binder)
+          | throwError "missing primitive coherence binder"
+        withLocalDeclD `coherent required fun coherent => do
+          let path ← mkAppM lemma.name #[mkApp3 coherent a b hab]
+          let inferred ← ofExceptKernelException (Kernel.check witnesses (← getLCtx) path)
+          unless Kernel.isDefEqGuarded witnesses (← getLCtx) inferred goal do
+            throwError "pair coherence did not imply the complete soundness conclusion"
+  test.run'.toIO' {fileName := "<public dependent quotient reduction>", fileMap := default} {env := witnesses}
+  return sound
+
 end OmegaChecks.InitBoundaries.HeterogeneousQuotient
 
 namespace OmegaChecks.InitBoundaries.QuotientFibers
