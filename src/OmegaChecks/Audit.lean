@@ -27,13 +27,15 @@ private def checkUpstreamNames (strict publicStrict : Environment) : IO Unit := 
   let sysroot ← findSysroot
   let lib ← getLibDir sysroot
   let physical ← OmegaChecks.InitCompiler.naturalNames
+  initSearchPath sysroot [lib]
+  let syntaxSupport ← OmegaChecks.InitCompiler.AutoParam.checkedNames strict
   let mut bindings := #[]
   let mut owners ← OmegaChecks.ModuleSurface.officialModules strict lib
   for (name, _) in strict.constants.toList do
     let some idx := strict.getModuleIdxFor? name | continue
     let owner := strict.header.moduleNames[idx]!
     if !isStrict owner || isPrivateName name || name.isInternal then continue
-    if OmegaChecks.InitPort.NativeQuot.isSupport owner name then continue
+    if syntaxSupport.contains name || OmegaChecks.InitPort.NativeQuot.isSupport owner name then continue
     unless name.getRoot == `Omega || OmegaChecks.InitCompiler.RootNames.isPrimitive owner name ||
         (owner == `OmegaInit.Prelude && physical.contains name) do
       throw <| IO.userError s!"public name outside Omega: {name} in {owner}"
