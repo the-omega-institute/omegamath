@@ -676,7 +676,7 @@ port_prop_record Std.LeftIdentity
 port_prop_record Std.RightIdentity
 port_native_records Std.LawfulLeftIdentity, Std.LawfulRightIdentity, Std.Identity
 port_proof Std.Identity.toRightIdentity
-port_native_records Std.LawfulIdentity
+port_native_records Std.LawfulIdentity, Std.LawfulCommIdentity
 
 attribute [instance] Omega.Std.LawfulLeftIdentity.toLeftIdentity
 attribute [instance] Omega.Std.LawfulRightIdentity.toRightIdentity
@@ -685,6 +685,7 @@ attribute [instance] Omega.Std.Identity.toRightIdentity
 attribute [instance] Omega.Std.LawfulIdentity.toIdentity
 attribute [instance] Omega.Std.LawfulIdentity.toLawfulLeftIdentity
 attribute [instance] Omega.Std.LawfulIdentity.toLawfulRightIdentity
+attribute [instance] Omega.Std.LawfulCommIdentity.toLawfulIdentity
 
 port_proof gt_iff_lt by_constructive_casts
 port_proof Decidable.byContradiction by_constructive_casts

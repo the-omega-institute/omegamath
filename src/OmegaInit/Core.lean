@@ -113,7 +113,7 @@ namespace Omega.Sigma
 export _root_.Sigma (casesOn fst mk noConfusion noConfusionType rec recOn snd)
 end Omega.Sigma
 namespace Omega.Std
-export _root_.Std (Antisymm Associative Asymm Commutative IdempotentOp Identity Irrefl LawfulIdentity LawfulLeftIdentity LawfulRightIdentity LeftIdentity Refl RightIdentity Symm Total Trichotomous)
+export _root_.Std (Antisymm Associative Asymm Commutative IdempotentOp Identity Irrefl LawfulCommIdentity LawfulIdentity LawfulLeftIdentity LawfulRightIdentity LeftIdentity Refl RightIdentity Symm Total Trichotomous)
 end Omega.Std
 namespace Omega.Std.Antisymm
 export _root_.Std.Antisymm (antisymm casesOn mk rec recOn)
@@ -136,6 +136,9 @@ end Omega.Std.Identity
 namespace Omega.Std.Irrefl
 export _root_.Std.Irrefl (casesOn irrefl mk rec recOn)
 end Omega.Std.Irrefl
+namespace Omega.Std.LawfulCommIdentity
+export _root_.Std.LawfulCommIdentity (casesOn mk rec recOn toLawfulIdentity)
+end Omega.Std.LawfulCommIdentity
 namespace Omega.Std.LawfulIdentity
 export _root_.Std.LawfulIdentity (casesOn mk rec recOn toIdentity toLawfulLeftIdentity toLawfulRightIdentity)
 end Omega.Std.LawfulIdentity
