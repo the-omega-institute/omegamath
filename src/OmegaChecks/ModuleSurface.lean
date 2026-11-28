@@ -576,13 +576,16 @@ sides must export global theorem entries, with the same proof and discrimination
 private def checkMethodSpecsSimp (strict pinned : Environment) (idx : ModuleIdx) : IO Unit := do
   let some officialIdx := pinned.getModuleIdx? `Init.MethodSpecsSimp
     | throw <| IO.userError "missing pinned method specification simp module"
+  let isPorted := fun n => strict.getModuleIdxFor? (InitKernelPort.portName n) == some idx
   for tag in #[defeqAttr, backwardDefeqAttr] do
-    let expected := (tag.ext.getModuleEntries pinned officialIdx).map InitKernelPort.portName
+    let expected := ((tag.ext.getModuleEntries pinned officialIdx).filter isPorted).map InitKernelPort.portName
     unless (tag.ext.getModuleEntries strict idx).qsort Name.quickLt == expected.qsort Name.quickLt do
       throw <| IO.userError s!"method specification simp tags differ for {tag.ext.name}"
   let ext := methodSpecsSimpExtension.ext
   let port := ext.getModuleEntries strict idx
-  let source := ext.getModuleEntries pinned officialIdx
+  let source := (ext.getModuleEntries pinned officialIdx).filter fun
+    | .global (.thm rule) => isPorted rule.origin.key
+    | _ => true
   unless port.size == source.size do throw <| IO.userError "method specification simp count differs"
   let portKey (key : Meta.DiscrTree.Key) := match key with
     | .const n arity => .const (InitKernelPort.portName n) arity
@@ -600,6 +603,15 @@ private def checkMethodSpecsSimp (strict pinned : Environment) (idx : ModuleIdx)
         a.levelParams == b.levelParams && a.priority == b.priority && a.post == b.post &&
         a.perm == b.perm && a.rfl == b.rfl && a.backwardRfl == b.backwardRfl do
       throw <| IO.userError s!"method specification simp registration differs from {n}"
+    if a.rfl || a.backwardRfl then
+      let some info := strict.find? name | throw <| IO.userError s!"missing method specification {name}"
+      let proof : MetaM Expr := Meta.forallTelescope info.type fun xs conclusion => do
+        let some (_, lhs, _) := conclusion.eq? | throwError "expected a method specification equality"
+        Meta.mkLambdaFVars xs (← Meta.mkEqRefl lhs)
+      let term ← proof.run'.toIO' {fileName := "<method specification>", fileMap := default} {env := strict}
+      let .ok inferred := Kernel.check strict {} term | throw <| IO.userError s!"invalid reflexivity for {name}"
+      unless Kernel.isDefEqGuarded strict {} inferred info.type do
+        throw <| IO.userError s!"method specification {name} no longer holds by reflexivity"
 
 private def checkSimp (strict reference : Environment) (owner : Name) (idx : ModuleIdx) : IO Unit := do
   for entry in Meta.simpExtension.ext.getModuleEntries strict idx do
