@@ -5,6 +5,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from build import cyclic_declarations, snapshot_seed
+from generated_native import macro_entry
 
 
 class SeedSnapshotTest(unittest.TestCase):
@@ -71,6 +72,18 @@ class ModuleDependenciesTest(unittest.TestCase):
             rejected, order = cyclic_declarations(edges)
         self.assertEqual(set(rejected), {"convenience1", "convenience2"})
         self.assertLess(order.index("Early"), order.index("Late"))
+
+
+class NativeSymbolTest(unittest.TestCase):
+    def test_selects_the_emitted_definition_with_or_without_a_package(self):
+        for prefix in ("l_", "lp_omegamath_", "lp_external_package_"):
+            symbol = prefix + "Omega_Lean_Macro_getMethodsImp"
+            declaration = f"LEAN_EXPORT lean_object* {symbol}(lean_object*, lean_object*);"
+            definition = f"LEAN_EXPORT lean_object* {symbol}(lean_object* v_ctx, lean_object* v_state){{"
+            with self.subTest(prefix=prefix):
+                self.assertEqual(macro_entry(declaration + "\n" + definition, "getMethodsImp"), symbol)
+                with self.assertRaisesRegex(ValueError, "expected one native definition"):
+                    macro_entry(declaration, "getMethodsImp")
 
 
 if __name__ == "__main__":
