@@ -252,6 +252,14 @@ public theorem forIn'_congr [Monad m] [LawfulMonad m] {as bs : Option α} (w : a
   | none => rfl
   | some a => exact congrArg (fun x => x >>= _) (h a rfl b)
 
+public theorem forIn'_map : type_of% @_root_.Option.forIn'_map := by
+  intro m α β γ init _ _ o g f
+  cases o <;> rfl
+
+public theorem forIn_map : type_of% @_root_.Option.forIn_map := by
+  intro m α β γ init _ _ o g f
+  cases o <;> rfl
+
 public theorem forIn'_pure_yield_eq_pelim : type_of% @_root_.Option.forIn'_pure_yield_eq_pelim := by
   intro m α β _ _ o f b
   cases o with
