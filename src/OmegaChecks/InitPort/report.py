@@ -804,18 +804,31 @@ def check_strict_equivalences(product, stage):
     return {(owner, name): (condition, proof) for owner, name, condition, proof in json.loads(output.read_text())}
 
 
-def check_strict_traversal_congruence(product, stage):
+def check_strict_function_extensionality(product, stage, rows):
     lib = product / "lib"
-    modules = ("Array.Lemmas", "Array.Monadic", "List.Monadic", "Vector.Monadic",
-               "Iterators.Lemmas.Consumers.Monadic.Loop", "Iterators.Lemmas.Consumers.Loop")
-    owners = [f"Init.Data.{module}" for module in modules
-              if (lib / "OmegaInit" / "Data" / Path(*module.split("."))).with_suffix(".olean").is_file()]
-    if not owners:
+    full = (lib / "OmegaInit.olean").is_file()
+    traversal_names = {"ArrayLoopCongruence", "MonadicTraversal", "IteratorLoopCongruence"}
+    sites = []
+    for row in rows:
+        if row["matchingNameAndModule"] or row.get("logicalConsequence") != "funext" or row.get("requiredBehavior"):
+            continue
+        owner, name, witness = row["module"], row["name"], row["logicalConsequenceWitness"]
+        if not full and (witness.split(".")[-2] not in traversal_names or
+                         not (lib / Path(*("Omega" + owner).split("."))).with_suffix(".olean").is_file()):
+            continue
+        sites.append((owner, name, witness))
+    if not sites:
         return {}
-    output = stage / "strict-traversal-congruence.json"
-    subprocess.run([*REFERENCE_LAKE, "env", "lean", "--run", HERE / "TraversalCongruenceCheck.lean", lib, output, *owners],
-                   cwd=ROOT, check=True)
-    return {(owner, name): (target, proof) for owner, name, target, proof in json.loads(output.read_text())}
+    owners = ["OmegaInit"] if full else sorted({"Omega" + owner for owner, _, _ in sites})
+    request = stage / "function-extensionality-sites.json"
+    request.write_text(json.dumps(sites))
+    output = stage / "strict-function-extensionality.json"
+    subprocess.run([*REFERENCE_LAKE, "env", "lean", "--run", HERE / "FunctionExtensionalityCheck.lean",
+                    lib, request, output, *owners], cwd=ROOT, check=True)
+    proofs = {(owner, name): (target, proof) for owner, name, target, proof in json.loads(output.read_text())}
+    if len(proofs) != len(sites) or set(proofs) != {(owner, name) for owner, name, _ in sites}:
+        raise ValueError("strict function extensionality proofs differ from the requested sites")
+    return proofs
 
 
 def check_strict_fin_folds(product, stage):
@@ -896,14 +909,14 @@ def report(product, require_complete=False):
         strict_choices = check_strict_reference_choices(product, stage, attempts)
         strict_matches = check_strict_longest_matches(product, stage)
         strict_folds = check_strict_fin_folds(product, stage)
-        strict_traversals = check_strict_traversal_congruence(product, stage)
+        strict_extensionality = check_strict_function_extensionality(product, stage, official["declarations"])
         strict_equivalences = check_strict_equivalences(product, stage)
         admissibility = ("Init.Internal.Order.Basic", "Lean.Order.admissible")
         if attempts.get(admissibility, (None,))[0] in {"added", "existing"}:
             subprocess.run([*REFERENCE_LAKE, "env", "lean", "--run", HERE / "AdmissibilityCheck.lean", product / "lib"],
                            cwd=ROOT, check=True)
         pending = {site: (*result, "strictLogicalConsequenceWitness")
-                   for site, result in (strict_matches | strict_folds | strict_traversals).items()}
+                   for site, result in (strict_matches | strict_folds | strict_extensionality).items()}
         pending.update({site: (*result, "strictEquivalenceWitness") for site, result in strict_equivalences.items()})
         for row in official["declarations"]:
             site = (row["module"], row["name"])
