@@ -801,7 +801,8 @@ def check_strict_equivalences(product, stage):
 
 def check_strict_traversal_congruence(product, stage):
     lib = product / "lib"
-    modules = ("Array.Lemmas", "Array.Monadic", "List.Monadic", "Vector.Monadic")
+    modules = ("Array.Lemmas", "Array.Monadic", "List.Monadic", "Vector.Monadic",
+               "Iterators.Lemmas.Consumers.Monadic.Loop", "Iterators.Lemmas.Consumers.Loop")
     owners = [f"Init.Data.{module}" for module in modules
               if (lib / "OmegaInit" / "Data" / Path(*module.split("."))).with_suffix(".olean").is_file()]
     if not owners:
