@@ -4,6 +4,7 @@ import json
 import os
 import re
 from pathlib import Path
+import shlex
 import subprocess
 import sys
 import tempfile
@@ -143,6 +144,11 @@ def host_modules(graph, requested, *, require_omega=False):
     return {name for name in selected if root(name) not in {"OmegaInit", "OmegaMathlib", "OmegaMath"}}
 
 
+def run_profile(command):
+    print("Running " + shlex.join(map(str, command)), flush=True)
+    return subprocess.run(command, cwd=ROOT)
+
+
 def build_profiles(graph, selections, options=(), original=None):
     from portable import closure, root
     from check import terminal_modules
@@ -152,14 +158,14 @@ def build_profiles(graph, selections, options=(), original=None):
     mixed = host_modules(graph, requested, require_omega=True)
     lake = [*MATHLIB_LAKE, "-f", isolated_config(), "build"]
     if not requested & mixed:
-        return subprocess.call([*lake, *(original if original is not None else [*options, *selections])], cwd=ROOT)
+        return run_profile([*lake, *(original if original is not None else [*options, *selections])])
     hosted = [target for target, names in selections.items() if names & mixed]
     independent = [target for target in selections if target not in hosted]
     required = {name for name in closure(graph, requested & mixed) if root(name) in foundations}
     independent.extend("+" + name for name in terminal_modules(graph, required))
     if independent:
-        result = subprocess.call([*lake, *options, *independent], cwd=ROOT)
-        if result:
+        result = run_profile([*lake, *options, *independent])
+        if result.returncode:
             return result
     # The isolated foundation is an input library to this build. Lake resolves
     # the real witness targets and their facets; it cannot rebuild the foundation
@@ -171,7 +177,7 @@ def build_profiles(graph, selections, options=(), original=None):
     files = sorted(path for foundation in foundations for path in foundation_files(base, foundation))
     key = fingerprint(base, files)
     profile = hosted_config(strict_config().read_text(), key)
-    return subprocess.call([*MATHLIB_LAKE, "-f", profile, "build", *options, *hosted], cwd=ROOT)
+    return run_profile([*MATHLIB_LAKE, "-f", profile, "build", *options, *hosted])
 
 
 def hosted_config(config, key):
@@ -242,7 +248,7 @@ def strict_build(args):
     skipped = library_mathlib_only(graph, all_roots & graph.keys())
     if not skipped:
         original = [str(ROOT / arg) if arg.partition(":")[0].endswith(".lean") else arg for arg in args]
-        return build_profiles(graph, selections, options, original=original)
+        return build_profiles(graph, selections, options, original=original).returncode
     targets = []
     eligible = set()
     skipped_facets = []
@@ -267,7 +273,11 @@ def strict_build(args):
             return result.returncode
     targets.extend("+" + name for name in terminal_modules(graph, eligible))
     chosen = {target: selections.get(target, {target.removeprefix("+")}) for target in targets}
-    return build_profiles(graph, chosen, options) if chosen else 0
+    return build_profiles(graph, chosen, options).returncode if chosen else 0
+
+
+def shell_status(returncode):
+    return 128 - returncode if returncode < 0 else returncode
 
 
 if __name__ == "__main__":
@@ -278,6 +288,6 @@ if __name__ == "__main__":
             ret = strict_build([*args[:index], *args[index + 1:]])
             if ret == 0:
                 strict_config()
-            sys.exit(ret)
+            sys.exit(shell_status(ret))
     config = strict_config() if "env" in args else isolated_config()
-    sys.exit(subprocess.call([*MATHLIB_LAKE, "-f", config, *args], cwd=ROOT))
+    sys.exit(shell_status(subprocess.call([*MATHLIB_LAKE, "-f", config, *args], cwd=ROOT)))

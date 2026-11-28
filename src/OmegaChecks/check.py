@@ -9,12 +9,13 @@ from pathlib import Path
 import subprocess
 import sys
 import tempfile
+import traceback
 
 import portable
 import scope as affected_scope
 from portable import BASIS, closure, import_graph, root
 from strict_lake import (BUILD, COMMON_SRC, MATHLIB, MATHLIB_BUILD, MATHLIB_LAKE,
-                         build_profiles, isolated_config, lake_layout, strict_config)
+                         build_profiles, isolated_config, lake_layout, shell_status, strict_config)
 
 ROOT = Path(__file__).resolve().parents[2]
 LIB = ROOT / BUILD / "lib/lean"
@@ -37,9 +38,7 @@ def run(*args):
 
 def build(targets):
     selections = {"+" + name: {name} for name in targets}
-    result = build_profiles(library_graph(), selections)
-    if result:
-        raise subprocess.CalledProcessError(result, ["lake", "build", *selections])
+    build_profiles(library_graph(), selections).check_returncode()
 
 
 @cache
@@ -724,7 +723,7 @@ def scoped_check(scope):
         check_fibonacci_reduction()
 
 
-if __name__ == "__main__":
+def main():
     parser = argparse.ArgumentParser(description=__doc__)
     modes = parser.add_mutually_exclusive_group()
     modes.add_argument("--incremental", action="store_true")
@@ -762,3 +761,13 @@ if __name__ == "__main__":
     else:
         scope = json.loads(args.scope.read_text()) if args.scope else affected_scope.discover(args.changed)
         scoped_check(scope)
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except subprocess.CalledProcessError as error:
+        if error.returncode >= 0:
+            raise
+        traceback.print_exc()
+        sys.exit(shell_status(error.returncode))

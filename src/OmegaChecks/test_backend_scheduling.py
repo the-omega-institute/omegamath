@@ -1,8 +1,13 @@
 """Exercise check scheduling with external commands mocked at their call boundaries."""
+from contextlib import redirect_stderr, redirect_stdout
+from io import StringIO
 import json
 import os
 from pathlib import Path
+import runpy
+import signal
 import subprocess
+import sys
 import tempfile
 import tomllib
 import unittest
@@ -13,6 +18,37 @@ import strict_lake
 
 
 class StrictSchedulingTests(unittest.TestCase):
+    def test_audit_reports_the_lake_command_when_the_child_is_terminated(self):
+        target = "OmegaChecks.Portable.Common"
+        config = Path("/isolated/omega-isolated.toml")
+        command = [*strict_lake.MATHLIB_LAKE, "-f", config, "build", "+" + target]
+        script = strict_lake.ROOT / "src/OmegaChecks/check.py"
+        log = StringIO()
+        errors = StringIO()
+
+        def execute(args, **kwargs):
+            if args == ("lake", "build", "omegaAudit"):
+                self.assertEqual(kwargs, {"cwd": strict_lake.ROOT, "text": True, "check": True})
+                return subprocess.CompletedProcess(args, 0)
+            self.assertEqual(args, command)
+            self.assertEqual(kwargs, {"cwd": strict_lake.ROOT})
+            self.assertIn(str(config), log.getvalue())
+            self.assertIn("+" + target, log.getvalue())
+            return subprocess.CompletedProcess(args, -signal.SIGTERM)
+
+        with patch.object(sys, "argv", [str(script), "--library", target]), \
+             patch.object(portable, "import_graph", return_value=({}, {target: set()})), \
+             patch.object(portable, "output", return_value=json.dumps({"LEAN": "lean"})), \
+             patch.object(strict_lake, "isolated_config", return_value=config), \
+             patch.object(subprocess, "run", side_effect=execute) as run, \
+             redirect_stdout(log), redirect_stderr(errors):
+            with self.assertRaises(SystemExit) as raised:
+                runpy.run_path(str(script), run_name="__main__")
+        self.assertEqual(raised.exception.code, 143)
+        self.assertEqual(run.call_count, 2)
+        self.assertIn("SIGTERM", errors.getvalue())
+        self.assertIn(str(config), errors.getvalue())
+
     def test_default_library_and_explicit_facets_keep_eligible_siblings(self):
         with patch.object(strict_lake, "byte_seed_object", return_value=Path("/native/byte_seed.o")):
             config = strict_lake.isolated_config()
@@ -33,8 +69,7 @@ class StrictSchedulingTests(unittest.TestCase):
         for args in (roots, []):
             with self.subTest(args=args), patch.object(strict_lake, "isolated_config", return_value=config), \
                  patch("check.audit_environment", return_value={"LEAN_PATH": "/official"}), \
-                 patch.object(subprocess, "check_output") as output, patch.object(subprocess, "run") as run, \
-                 patch.object(subprocess, "call", return_value=0) as build:
+                 patch.object(subprocess, "check_output") as output, patch.object(subprocess, "run") as run:
                 def respond(command, **kwargs):
                     if command[0] == "git":
                         return "\0".join("src/" + name.replace(".", "/") + ".lean" for name in graph) + "\0"
@@ -71,8 +106,9 @@ class StrictSchedulingTests(unittest.TestCase):
                 run.side_effect = execute
                 with patch.object(Path, "is_file", return_value=True):
                     self.assertEqual(strict_lake.strict_build(args), 0)
-                build.assert_called_once_with([*strict_lake.MATHLIB_LAKE, "-f", config, "build", "+OmegaMath.Portable"],
-                                              cwd=portable.ROOT)
+                self.assertEqual(run.call_args_list.count(
+                    call([*strict_lake.MATHLIB_LAKE, "-f", config, "build", "+OmegaMath.Portable"],
+                         cwd=portable.ROOT)), 1)
                 self.assertIn(call((*strict_lake.MATHLIB_LAKE, "build", "+OmegaMath"), cwd=portable.ROOT, text=True, check=True),
                               run.call_args_list)
 
