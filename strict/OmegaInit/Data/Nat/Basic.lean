@@ -734,3 +734,8 @@ end Nat
 namespace Nat
 export _root_.Omega.Nat (instLawfulBEq)
 end Nat
+
+port_proof Nat.lt_of_lt_of_eq
+namespace Nat
+export _root_.Omega.Nat (lt_of_lt_of_eq)
+end Nat

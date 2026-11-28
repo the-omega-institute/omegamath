@@ -164,6 +164,9 @@ private def officialDeclaration (stx : Syntax) : CommandElabM (Environment × Co
       | .scoped .. => false
     let sizeHelper := registeredSize && referencesHelper src parent name [sizeInstance]
     let typeDependency := (src.find? parent).any fun decl => decl.type.getUsedConstants.contains name
+    let equation := parent ++ `eq_def
+    let equationOperand := src.getModuleIdxFor? equation == some idx &&
+      (src.find? equation).any fun decl => decl.type.getUsedConstants.contains name
     let usedByDefault := (getStructureInfo? src parent).isSome &&
       (getStructureFieldsFlattened src parent false).any fun f =>
         (getEffectiveDefaultFnForField? src parent f).any fun d => referencesHelper src parent name [d]
@@ -172,7 +175,7 @@ private def officialDeclaration (stx : Syntax) : CommandElabM (Environment × Co
       let wrapper := .str original suffix
       return src.getModuleIdxFor? wrapper == some idx &&
         referencesHelper src original name [wrapper]
-    unless fieldDefault || flatCtor || sizeHelper || typeDependency || usedByDefault || unaryEquation ||
+    unless fieldDefault || flatCtor || sizeHelper || typeDependency || equationOperand || usedByDefault || unaryEquation ||
         ((src.find? parent).isSome && referencesHelper src parent name [parent]) do
       throwErrorAt stx "expected an official implementation dependency"
   if info.isAxiom || info.isUnsafe || info.isPartial then throwErrorAt stx "inadmissible declaration"
@@ -372,6 +375,35 @@ private def installRuntimeExtern (src : Environment) (name : Name) : CoreM Unit 
     throwError "incompatible pinned native primitive {name}"
   let n := omegaName name
   modifyEnv fun env => externAttr.ext.addEntry (asyncDecl := n) env (n, ⟨[.standard `all symbol]⟩)
+
+/-- Restore the public matcher and structural equation data used by unfolding clients. -/
+@[command_parser, builtin_command_parser] def portEquationMetadata := leading_parser
+  "port_equation_metadata " >> ident
+
+@[builtin_command_elab portEquationMetadata] def elabPortEquationMetadata : CommandElab := fun stx => do
+  let (_, ci) ← officialDeclaration stx[1]
+  let name := ci.name
+  let target := omegaName name
+  let owner := (← getMainModule).replacePrefix `OmegaInit `Init
+  let source ← importModules #[{module := owner}] {} (level := .exported)
+  let env ← getEnv
+  unless env.contains target do throwError "missing ported definition {target}"
+  if let some kind := Compiler.getInlineAttribute? source name then
+    setEnv (← ofExcept (Compiler.setInlineAttribute (← getEnv) target kind))
+  let idx := (source.getModuleIdx? owner).get!
+  if let some entry := (Meta.Match.Extension.extension.getModuleEntries source idx).find? (·.name == name) then
+    modifyEnv fun env => Meta.Match.Extension.addMatcherInfo env target entry.info
+  if let some eqns := Elab.Structural.eqnInfoExt.find? source name then
+    let type ← ofExcept (translateProofTerm source eqns.type)
+    let value ← ofExcept (translateProofTerm source eqns.value)
+    let env ← getEnv
+    let .ok inferred := Kernel.check env {} value | throwError "ill-typed structural equation for {name}"
+    unless Kernel.isDefEqGuarded env {} inferred type && eqns.declName == name &&
+        (eqns.declNames.map omegaName).all env.contains do
+      throwError "structural equation differs from the ported definition {name}"
+    modifyEnv fun env => Elab.Structural.eqnInfoExt.insert env target
+      {eqns with declName := target, declNames := eqns.declNames.map omegaName, type, value}
+  if Meta.recExt.isTagged source name then liftCoreM (Meta.markAsRecursive target)
 
 @[command_parser, builtin_command_parser] def portCongrKinds := leading_parser
   "port_congr_kinds " >> ident

@@ -1000,3 +1000,8 @@ port_definition String.utf8ByteSize with_native_code
 port_definition String.rawEndPos with_native_code
 port_definition String.toRawSubstring with_native_code
 port_definition Lean.Name.mkStr4 with_native_code
+
+port_definition Nat.succ.noConfusion
+namespace Nat.succ
+export _root_.Omega.Nat.succ (noConfusion)
+end Nat.succ

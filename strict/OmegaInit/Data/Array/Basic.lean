@@ -87,3 +87,5 @@ port_definition Array.replicate with_native_code
 
 port_definition Array.flatMap
 port_definition Array.flatten
+
+port_proof Array.ext by_constructive_casts

@@ -429,8 +429,13 @@ private def checkElaboration (env full : Environment) (reference? : Option Envir
       continue
     if owner == `OmegaInit.Data.Nat.Sqrt.Lemmas && ext == backwardDefeqAttr.ext.name then
       continue
-    if owner == `OmegaInit.Data.Order.MinMaxOn &&
-        #[Meta.congrKindsExt.name, Linter.deprecatedAttr.ext.name].contains ext then
+    if owner == `OmegaInit.Data.Array.GetLit &&
+        #[Meta.recExt.name, Elab.Structural.eqnInfoExt.name, backwardDefeqAttr.ext.name].contains ext then
+      continue
+    if #[`OmegaInit.Data.Order.MinMaxOn, `OmegaInit.Data.Array.GetLit].contains owner &&
+        ext == Meta.congrKindsExt.name then
+      continue
+    if owner == `OmegaInit.Data.Order.MinMaxOn && ext == Linter.deprecatedAttr.ext.name then
       continue
     unless entries.isEmpty || supportedExtension ext do
       throw <| IO.userError s!"no elaboration correspondence for public environment extension {ext} in {owner}"
@@ -617,6 +622,33 @@ private def checkDefEqTags (strict full pinned : Environment) (owner : Name) (id
       throw <| IO.userError s!"{tag.ext.name} tags differ in {owner}"
     for n in actual do checkReflexiveTheorem (if isPrivateName n then full else strict) n
 
+/-- Ordinary array-literal clients unfold a structural recursion through its registered matcher. -/
+private def checkArrayLiteralEquations (strict pinned : Environment) (idx officialIdx : ModuleIdx) : IO Unit := do
+  let rename := InitKernelPort.portName
+  let eqns := Elab.Structural.eqnInfoExt
+  let actual := eqns.getModuleEntries strict idx
+  let expected := eqns.getModuleEntries pinned officialIdx
+  unless actual.size == expected.size && expected.size == 1 do
+    throw <| IO.userError "unexpected structural equation count for array literals"
+  for (name, b) in expected do
+    let some a := eqns.find? strict (rename name) | throw <| IO.userError s!"missing equation for {name}"
+    unless a.declName == rename b.declName && a.declNames == b.declNames.map rename &&
+        a.levelParams == b.levelParams && a.recArgPos == b.recArgPos &&
+        a.fixedParamPerms.numFixed == b.fixedParamPerms.numFixed &&
+        a.fixedParamPerms.perms == b.fixedParamPerms.perms && a.fixedParamPerms.revDeps == b.fixedParamPerms.revDeps &&
+        a.type == InitKernelPort.translate rename b.type && a.value == InitKernelPort.translate rename b.value do
+      throw <| IO.userError s!"structural equation differs for {name}"
+  unless Meta.recExt.getModuleEntries strict idx == (Meta.recExt.getModuleEntries pinned officialIdx).map rename do
+    throw <| IO.userError "recursive definition tags differ for array literals"
+  let matchers := Meta.Match.Extension.extension
+  unless (matchers.getModuleEntries strict idx).size == (matchers.getModuleEntries pinned officialIdx).size do
+    throw <| IO.userError "array literal matcher count differs"
+  for ci in pinned.header.moduleData[officialIdx]!.constants do
+    unless isPrivateName ci.name || ci.name.isInternal do
+      unless (Compiler.getInlineAttribute? strict (rename ci.name)) ==
+          (Compiler.getInlineAttribute? pinned ci.name) do
+        throw <| IO.userError s!"inline attribute differs for {ci.name}"
+
 /-- Compare an entire method-specification simp module in registration order. Both
 sides must export global theorem entries, with the same proof and discrimination keys. -/
 private def checkMethodSpecsSimp (strict pinned : Environment) (idx : ModuleIdx) : IO Unit := do
@@ -707,17 +739,20 @@ def check (strict : Environment) (full? : Option Environment := none) : IO (Arra
     let official := counterpart port
     let reference := withImportedAliases (← importModules #[{module := official}] {} (level := .exported))
     checkElaboration strict full (some pinned) port idx
-    if port == `OmegaInit.MethodSpecsSimp || port == `OmegaInit.Data.Nat.Sqrt.Lemmas then
+    if #[`OmegaInit.MethodSpecsSimp, `OmegaInit.Data.Nat.Sqrt.Lemmas, `OmegaInit.Data.Array.GetLit].contains port then
       checkDefEqTags strict full reference port idx
     if port == `OmegaInit.MethodSpecsSimp then checkMethodSpecsSimp strict reference idx
-    if port == `OmegaInit.Data.Order.MinMaxOn then
+    if #[`OmegaInit.Data.Order.MinMaxOn, `OmegaInit.Data.Array.GetLit].contains port then
       let some officialIdx := reference.getModuleIdx? official | throw <| IO.userError s!"missing {official}"
+      if port == `OmegaInit.Data.Array.GetLit then checkArrayLiteralEquations strict reference idx officialIdx
       let pinnedKinds := Meta.congrKindsExt.getModuleEntries reference officialIdx
       let expected := pinnedKinds.map fun (n, kinds) => (InitKernelPort.portName n, kinds)
       let actual := Meta.congrKindsExt.getModuleEntries strict idx
       unless actual.size == expected.size && expected.all (fun (n, kinds) =>
           actual.find? (·.1 == n) |>.any (·.2 == kinds)) do
         throw <| IO.userError s!"congruence argument kinds differ in {port}"
+    if port == `OmegaInit.Data.Order.MinMaxOn then
+      let some officialIdx := reference.getModuleIdx? official | throw <| IO.userError s!"missing {official}"
       let deprecations := Linter.deprecatedAttr.ext
       let entries := deprecations.getModuleEntries strict idx
       let expectedEntries := deprecations.getModuleEntries reference officialIdx

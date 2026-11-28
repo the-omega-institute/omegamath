@@ -12,7 +12,7 @@ namespace Omega
 export _root_ (Array.foldlM.loop Array.foldlM.loop.match_1 Array.isEqvAux.match_1 Array.mapM.map)
 end Omega
 namespace Omega.Array
-export _root_.Array (append emptyWithCapacity_eq eraseIdxIfInBounds ext' flatMap flatten foldl foldlM instAppend instBEq isEmpty isEqv isEqvAux map mapM markLinear markLinear_eq mkEmpty_eq propagateMark propagateMark_eq replicate size_eq_length_toList size_push toArray_toList zipWithM zipWithMAux)
+export _root_.Array (append emptyWithCapacity_eq eraseIdxIfInBounds ext ext' flatMap flatten foldl foldlM instAppend instBEq isEmpty isEqv isEqvAux map mapM markLinear markLinear_eq mkEmpty_eq propagateMark propagateMark_eq replicate size_eq_length_toList size_push toArray_toList zipWithM zipWithMAux)
 end Omega.Array
 namespace Omega.List
 export _root_.List (size_toArray toList_toArray)
