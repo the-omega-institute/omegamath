@@ -257,7 +257,7 @@ def check_representation():
     consumers.append(("import OmegaInit.Prelude\n"
                       "example (a : Omega.Nat) : Omega.Eq a.pred "
                       "(Omega.Nat.rec Omega.Nat.zero (fun n _ => n) a) := Omega.rfl\n", "Type mismatch"))
-    for lake in [["lake"], list(MATHLIB_LAKE), lake_layout(True)[0]]:
+    for lake in [["lake"], list(MATHLIB_LAKE), [*MATHLIB_LAKE, "-f", strict_config()]]:
         env = lake_environment(lake)
         for header in ["", "module\n"]:
             for consumer, error in consumers:
