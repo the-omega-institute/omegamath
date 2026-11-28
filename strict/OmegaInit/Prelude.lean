@@ -601,6 +601,7 @@ port_definition instNatPowNat with_native_code
 port_definition minOfLe with_native_code
 port_definition maxOfLe with_native_code
 port_definition instMinNat with_native_code
+attribute [instance] Omega.instMinNat
 port_definition Decidable.falseTrueCases with_native_code
 namespace Omega
 
