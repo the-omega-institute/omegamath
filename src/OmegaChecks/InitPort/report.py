@@ -782,7 +782,8 @@ def report(product, require_complete=False):
         subprocess.run(["lake", "build", "+OmegaChecks.InitInventory", "+OmegaChecks.InitInventory.LinearEnvelopeOrder",
                         "+OmegaChecks.InitPort.Translation", "+OmegaChecks.InitPort.EnvelopeNaturalPremises",
                         "+OmegaChecks.InitPort.StrictReplay", "+OmegaChecks.InitPort.PublicTypeClient", "+OmegaChecks.InitPort.SemiringImage",
-                        "+OmegaChecks.InitPort.Alternatives.InternalOrder"], cwd=ROOT, check=True)
+                        "+OmegaChecks.InitPort.Alternatives.InternalOrder", "+OmegaChecks.Interface",
+                        "+OmegaChecks.Interface.Equations"], cwd=ROOT, check=True)
         subprocess.run(["lake", "env", "lean", "--run", HERE.parent / "InitInventory.lean", product / "lib", inventory],
                        cwd=ROOT, check=True)
         official = json.loads(inventory.read_text())
