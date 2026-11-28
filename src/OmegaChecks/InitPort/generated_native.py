@@ -165,9 +165,18 @@ def compile_generated(stage, product, graph, seed_ir, owners=None, *, before_own
             run("lean", "-R", STRICT_SOURCES, "-c", macro_client, STRICT_SOURCES / "MacroMethodsConsumer.lean",
                 env={**os.environ, "LEAN_PATH": str(library)})
             app = stage / "check-macro-methods"
-            flags = ["-DCHECK_MACRO_METHODS_IMP"] if check_macro_reader else []
-            if check_macro_writer:
-                flags.append("-DCHECK_MACRO_MK_METHODS_IMP")
+            flags = []
+            implementation = macro_source.read_text()
+            for enabled, flag, name in [
+                (check_macro_reader, "CHECK_MACRO_METHODS_IMP", "getMethodsImp"),
+                (check_macro_writer, "CHECK_MACRO_MK_METHODS_IMP", "mkMethodsImp"),
+            ]:
+                if enabled:
+                    symbols = set(re.findall(rf"^LEAN_EXPORT lean_object\* (l\w*_Omega_Lean_Macro_{name})\(",
+                                             implementation, re.MULTILINE))
+                    if len(symbols) != 1:
+                        raise ValueError(f"expected one emitted C symbol for Macro.{name}, found {symbols}")
+                    flags.append(f"-D{flag}={symbols.pop()}")
             run("leanc", *flags, macro_source, macro_client, HERE / "consumers" / "macro_methods_consumer.c", "-o", app)
             run(app)
             if literals.is_file():
@@ -243,7 +252,9 @@ def compile_generated(stage, product, graph, seed_ir, owners=None, *, before_own
             obj = objects.get(owner)
             if obj is None:
                 suffix = owner.replace(".", "_")
-                adapter = adapters.get(suffix) or adapters.get("trureturing_" + suffix)
+                adapter = adapters.get(suffix)
+                if adapter is None and seed_files[owner].is_file():
+                    adapter = adapters.get(init_suffix(seed_files[owner]))
                 if adapter:
                     obj = adapter[1]
                 elif seed_files[owner].is_file():
