@@ -1,0 +1,48 @@
+name: Init strict compiler resource probe
+
+on:
+  push:
+    branches: [diagnostics/init6-native-linux-164a7ed]
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      LEAN_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Install the pinned Lean toolchain
+        shell: bash
+        run: |
+          test "$(git rev-parse HEAD^)" = 164a7edba8e8d9d22de90610754ee6919f0015d4
+          test "$(git diff --name-only HEAD^ -- strict src checks/mathlib lean-toolchain lakefile.toml)" = ''
+          export ELAN_HOME="$RUNNER_TEMP/omega-probe-elan"
+          curl -fsSL --retry 2 https://github.com/leanprover/elan/releases/download/v4.2.0/elan-x86_64-unknown-linux-gnu.tar.gz \
+            -o "$RUNNER_TEMP/elan.tar.gz"
+          tar -xzf "$RUNNER_TEMP/elan.tar.gz" -C "$RUNNER_TEMP" elan-init
+          "$RUNNER_TEMP/elan-init" -y --default-toolchain none --no-modify-path
+          "$ELAN_HOME/bin/elan" toolchain install "$(cat lean-toolchain)"
+          echo "ELAN_HOME=$ELAN_HOME" >> "$GITHUB_ENV"
+          echo "$ELAN_HOME/bin" >> "$GITHUB_PATH"
+      - name: Compare the two unfinished modules
+        shell: bash
+        run: |
+          python3 -B .github/scripts/init6-native-linux.py | tee "$RUNNER_TEMP/init6-native-linux.jsonl"
+      - name: Retain resource observations
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: init6-native-linux-${{ github.sha }}
+          path: |
+            ${{ runner.temp }}/init6-native-linux.jsonl
+            .lake/init6-native-linux/lean-events.jsonl
+          if-no-files-found: ignore
+          include-hidden-files: true
+          retention-days: 3
