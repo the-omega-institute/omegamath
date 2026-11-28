@@ -1005,3 +1005,8 @@ port_definition Nat.succ.noConfusion
 namespace Nat.succ
 export _root_.Omega.Nat.succ (noConfusion)
 end Nat.succ
+
+port_native_records Hashable
+namespace Omega
+export Hashable (hash)
+end Omega

@@ -39,6 +39,7 @@ public import OmegaInit.Data.Iterators.Lemmas.Basic
 public import OmegaInit.Data.Iterators.Lemmas.Combinators.FlatMap
 public import OmegaInit.Data.Iterators.Lemmas.Combinators.Monadic.FilterMap
 public import OmegaInit.Data.Iterators.Lemmas.Monadic.Basic
+public import OmegaInit.Data.LawfulHashable
 public import OmegaInit.Data.List.Attach
 public import OmegaInit.Data.List.Basic
 public import OmegaInit.Data.List.BasicAux
@@ -89,6 +90,7 @@ public import OmegaInit.Grind.Ordered.Module
 public import OmegaInit.Grind.PP
 public import OmegaInit.Grind.Ring.CommSolver
 public import OmegaInit.Grind.Ring.Envelope
+public import OmegaInit.Grind.ToInt
 public import OmegaInit.Grind.Util
 public import OmegaInit.Internal.Order.Basic
 public import OmegaInit.LetFun
