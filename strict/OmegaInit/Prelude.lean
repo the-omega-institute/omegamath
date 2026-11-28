@@ -382,6 +382,21 @@ attribute [instance] Omega.instDecidableNot
 port_native_records BEq
 port_definition DecidableEq
 
+namespace Omega
+
+public theorem Bool.decEq._proof_1 (a b : Bool) : Bool.Reflects (Bool.beq a b) (Eq a b) :=
+  Bool.casesOn (motive := fun a => Bool.Reflects (Bool.beq a b) (Eq a b)) a
+    (Bool.casesOn (motive := fun b => Bool.Reflects (Bool.beq Bool.false b) (Eq Bool.false b)) b
+      Omega.rfl (Bool.ne_true_of_eq_false Omega.rfl))
+    (Bool.casesOn (motive := fun b => Bool.Reflects (Bool.beq Bool.true b) (Eq Bool.true b)) b
+      (Bool.ne_false_of_eq_true Omega.rfl) Omega.rfl)
+
+end Omega
+
+port_definition Bool.decEq with_native_code
+port_definition instDecidableEqBool with_native_code
+attribute [instance] Omega.instDecidableEqBool
+
 port_definition instBEqOfDecidableEq with_native_code
 attribute [instance 500] Omega.instBEqOfDecidableEq
 
@@ -559,20 +574,6 @@ port_definition instPowOfHomogeneousPow with_native_code
 
 port_definition NonemptyType with_native_code
 port_definition instInhabitedNonemptyType with_native_code
-
-namespace Omega
-
-public theorem Bool.decEq._proof_1 (a b : Bool) : Bool.Reflects (Bool.beq a b) (Eq a b) :=
-  Bool.casesOn (motive := fun a => Bool.Reflects (Bool.beq a b) (Eq a b)) a
-    (Bool.casesOn (motive := fun b => Bool.Reflects (Bool.beq Bool.false b) (Eq Bool.false b)) b
-      Omega.rfl (Bool.ne_true_of_eq_false Omega.rfl))
-    (Bool.casesOn (motive := fun b => Bool.Reflects (Bool.beq Bool.true b) (Eq Bool.true b)) b
-      (Bool.ne_false_of_eq_true Omega.rfl) Omega.rfl)
-
-end Omega
-
-port_definition Bool.decEq with_native_code
-port_definition instDecidableEqBool with_native_code
 
 port_definition DecidableRel
 port_definition DecidableLT
