@@ -285,6 +285,8 @@ port_private_declaration Std.IterStep.successor.match_1.splitter
 attribute [backward_defeq] Omega.Std.Shrink.eq_1 Omega.Std.Shrink.deflate.eq_1 Omega.Std.Shrink.inflate.eq_1
 port_proof cast.congr_simp
 
+attribute [irreducible] Omega.Std.Shrink Omega.Std.Shrink.deflate Omega.Std.Shrink.inflate
+
 /- The composition theorem below equates functions on iterator steps. Its pinned
 proof applies function extensionality. The pointwise composition theorem above
 is available for every step.
