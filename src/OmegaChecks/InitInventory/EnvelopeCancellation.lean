@@ -85,11 +85,51 @@ public def liftOperation? (owner name : Name) : Option Name := do
   let n := privateToUserName name
   ops.find? fun op => n == op || n == op.str "eq_1"
 
+/-- Reduce on open quotient arguments as an importing client can. A definitionally equal
+implementation must expose the same primitive lift, even if it uses a different wrapper.
+Its unary coherence at two related representatives must yield the recorded equality. -/
+private def publicRingLiftClaim (visible witnesses : Environment) (source : ConstantInfo)
+    (params : Array Expr) (fixed : Nat) : MetaM Expr := do
+  let op := source.name
+  let owner := `Init.Grind.Ring.Envelope
+  let some (.defnInfo exported) := visible.find? op | throwError "operation {op} has no public body"
+  unless visible.getModuleIdxFor? op == visible.getModuleIdx? owner && liftOperation? owner op == some op &&
+      exported.type.equal source.type do throwError "wrong public operation {op}"
+  let some eqn := visible.find? (op.str "eq_1") | throwError "missing public unfolding for {op}"
+  let eqType := eqn.type.instantiateLevelParams eqn.levelParams [.zero]
+  let rest := params.foldl (fun (ty : Expr) arg => ty.bindingBody!.instantiate1 arg) eqType
+  Meta.forallTelescope rest fun qs conclusion => do
+    let some (_, lhs, rhs) := conclusion.eq? | throwError "expected unfolding equality for {op}"
+    let ctx ← getLCtx
+    let call := mkAppN (mkConst op [.zero]) (params ++ qs)
+    let arity := if op == ``Ring.OfSemiring.neg then 1 else 2
+    unless qs.size == arity && lhs == call &&
+        Kernel.isDefEqGuarded visible ctx call rhs do throwError "wrong public unfolding for {op}"
+    let primitive ← ofExceptKernelException (Kernel.whnf visible ctx call)
+    let equationBody ← ofExceptKernelException (Kernel.whnf visible ctx rhs)
+    unless primitive.isAppOfArity ``Quot.lift 6 && primitive.appArg! == qs[0]! &&
+        equationBody.isAppOfArity ``Quot.lift 6 && equationBody.appArg! == qs[0]! &&
+        Kernel.isDefEqGuarded visible ctx primitive equationBody do
+      throwError "expected a primitive lift on the first open quotient argument of {op}"
+    let primitive := if qs.size == 1 then primitive else
+      primitive.replaceFVar qs[1]! (mkAppN (mkConst ``Ring.OfSemiring.Q.mk [.zero]) (params.push (pair fixed 0)))
+    let partialLift := primitive.appFn!.appFn!
+    let type ← ofExceptKernelException (Kernel.check visible ctx partialLift)
+    let .forallE _ required _ _ ← ofExceptKernelException (Kernel.whnf visible ctx type)
+      | throwError "expected the primitive coherence argument of {op}"
+    unless !required.hasFVar do throwError "uninstantiated operand in the coherence of {op}"
+    Meta.withLocalDeclD `respect required fun respect => do
+      let related := mkApp (mkConst ``relatedAt) (mkRawNatLit 1)
+      let claim ← ofExceptKernelException (Kernel.check witnesses (← getLCtx)
+        (mkApp3 respect (pair 1 1) (pair 0 0) related))
+      unless !claim.hasFVar do throwError "coherence test returned an open equality for {op}"
+      return claim
+
 /-- Check the pinned operation and its unfolding equation at variable quotient arguments.
 The bare operation signatures also admit constant functions. The coherence proof for the
 specified representative computation must identify the classes of (1,1) and (0,0). -/
 private def liftEquationClaim (official witnesses : Environment) (owner op : Name)
-    (source : ConstantInfo) : IO Expr := do
+    (source : ConstantInfo) (visible? : Option Environment) : IO Expr := do
   let ring := owner == `Init.Grind.Ring.Envelope
   let fixture := if ring then ``natRing else ``natModule
   let some inst := (witnesses.find? fixture).bind ConstantInfo.value? | throw <| IO.userError s!"missing {fixture}"
@@ -131,15 +171,24 @@ private def liftEquationClaim (official witnesses : Environment) (owner op : Nam
         let claim ← ofExceptKernelException (Kernel.check witnesses (← getLCtx) (mkAppN respect args))
         unless !claim.hasFVar do throwError "coherence result depends on the supplied proof"
         return claim
-  (Meta.MetaM.run' test).toIO' {fileName := "<envelope lift coherence>", fileMap := default} {env := witnesses}
+  let claim ← (Meta.MetaM.run' test).toIO' {fileName := "<envelope lift coherence>", fileMap := default} {env := witnesses}
+  if let some visible := visible? then
+    unless ring && source.name == op do throw <| IO.userError s!"expected a direct ring operation, found {source.name}"
+    let primitive ← ((publicRingLiftClaim visible witnesses source params fixed).run').toIO'
+      {fileName := "<public primitive lift>", fileMap := default} {env := visible}
+    unless Kernel.isDefEqGuarded official {} primitive claim do
+      throw <| IO.userError s!"public primitive and wrapper coherence differ for {op}"
+    return primitive
+  return claim
 
 /-- Obtain an equality by applying the physical declaration or its cancellation field.
 Reduce both sides to the pinned quotient constructor and check its relation and payload.
 The returned equality is the observation in the representative model. -/
-public def counterexample (official witnesses : Environment) (source : ConstantInfo) (modelPoint : Name) : IO Expr := do
+public def counterexample (official witnesses : Environment) (source : ConstantInfo) (modelPoint : Name)
+    (visible? : Option Environment := none) : IO Expr := do
   let some idx := official.getModuleIdxFor? source.name | throw <| IO.userError s!"missing owner for {source.name}"
   let owner := official.header.moduleNames[idx]!
-  let claim ← if let some op := liftOperation? owner source.name then liftEquationClaim official witnesses owner op source else do
+  let claim ← if let some op := liftOperation? owner source.name then liftEquationClaim official witnesses owner op source visible? else do
     let some probe := observation? owner source.name
       | throw <| IO.userError s!"unexpected envelope declaration {source.name}"
     let some (.thmInfo template) := witnesses.find? probe | throw <| IO.userError s!"missing {probe}"

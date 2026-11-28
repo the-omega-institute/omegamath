@@ -14,9 +14,13 @@ port_definition Lean.Grind.Ring.OfSemiring.npow.match_1 with_native_code
 
 /- The public semiring relation and carrier require Lean.Grind.Semiring.
 Q.exact and toQ_inj have constructive proofs under the additional hypotheses
-in OmegaChecks.InitBoundaries.RingEnvelopeExact. The canonical quotient lifts
-for add, sub, mul and neg require identifying the classes of (1, 1) and (0, 0).
-OmegaChecks.InitBoundaries.EnvelopeCancellation checks these obligations.
+in OmegaChecks.InitBoundaries.RingEnvelopeExact. The exposed definitions of add, sub, mul and neg
+reduce to Quot.lift on the unknown first quotient argument. Over Nat, coherence of
+that primitive lift identifies the classes of (1,1) and (0,0). For add and sub the
+second input is the class of (0,0), and for mul it is the class of (1,0).
+RepresentativeQuotient.certifyPublicRingLift checks the exported reductions and
+the counterexample in the representative model. The bare operation types have
+constant implementations.
 The public types of instIsPreorderQ and instOrderedAddQ fix the unrestricted quotient
 comparison. Its representative coherence is equivalent to propext at universe zero
 by propextFromRingLift and ringLiftFromPropext in OmegaChecks.InitBoundaries.EnvelopeOrder.
