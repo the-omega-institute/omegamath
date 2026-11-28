@@ -15,3 +15,7 @@ port_definition Nat.toDigitsCore
 port_structural_code Nat.toDigitsCore on_arg 2
 port_definition Nat.toDigits with_native_code
 port_definition Nat.repr with_native_code
+
+namespace Nat
+export _root_.Omega.Nat (digitChar repr toDigits toDigitsCore)
+end Nat

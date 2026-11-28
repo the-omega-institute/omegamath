@@ -951,3 +951,4 @@ end Nat
 
 port_definition panicCore with_native_code
 port_definition panic
+attribute [never_extract] Omega.panicCore Omega.panic

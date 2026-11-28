@@ -18,6 +18,7 @@ port_proof List.getElem_cons_drop
 
 port_definition decidableGetElem? with_native_code
 port_definition outOfBounds with_native_code
+attribute [never_extract] Omega.outOfBounds
 port_definition GetElem?.match_1 with_native_code
 port_definition GetElem?.getElem!._default with_native_code
 port_native_records GetElem?
