@@ -636,7 +636,63 @@ def LiteralReflection := ∀ a b : Int, (a.beq' b = true) = (Poly.num a = Poly.n
 theorem literalReflection (rule : type_of% @Poly.beq'_eq) : LiteralReflection :=
   fun a b => rule (.num a) (.num b)
 
+/-- Positive scaling preserves the identity of these proposition types as well as their truth. -/
+def DoubledOrder := ∀ x : Int, (2 * x ≤ 0) = (x ≤ 0)
+def DoubledEquality := ∀ x : Int, (2 * x = 0) = (x = 0)
+
+theorem doubledOrder (rule : type_of% @norm_le_coeff) : DoubledOrder :=
+  fun x => rule (.leaf x) (.mulL 2 (.var 0)) (.num 0) (.add 1 0 (.num 0)) 2 rfl
+
+theorem doubledOrderTight (rule : type_of% @norm_le_coeff_tight) : DoubledOrder :=
+  fun x => rule (.leaf x) (.mulL 2 (.var 0)) (.num 0) (.add 1 0 (.num 0)) 2 rfl
+
+theorem doubledEquality (rule : type_of% @norm_eq_coeff) : DoubledEquality :=
+  fun x => rule (.leaf x) (.mulL 2 (.var 0)) (.num 0) (.add 1 0 (.num 0)) 2 rfl
+
+/-- Complementing a nonnegative sign yields the proposition for the matching negative successor. -/
+def NegativeSuccessorSign := ∀ n : Nat, (¬ Int.NonNeg (.ofNat n)) = Int.NonNeg (.negSucc n)
+def NaturalSign := ∀ n : Nat, (¬ Int.NonNeg (.negSucc n)) = Int.NonNeg (.ofNat n)
+
+theorem signOfNotLE (rule : type_of% @Int.not_le_eq) : NegativeSuccessorSign :=
+  fun n => rule 0 (.ofNat n)
+
+theorem signOfNotGE (rule : type_of% @Int.not_ge_eq) : NegativeSuccessorSign :=
+  signOfNotLE fun a b => rule b a
+
+theorem signOfNotLT (rule : type_of% @Int.not_lt_eq) : NaturalSign :=
+  fun n => rule (.ofNat n) 0
+
+theorem signOfNotGT (rule : type_of% @Int.not_gt_eq) : NaturalSign :=
+  signOfNotLT fun a b => rule b a
+
+theorem reverseNonStrict : (type_of% @Int.not_ge_eq) ↔ (type_of% @Int.not_le_eq) :=
+  ⟨fun rule a b => rule b a, fun rule a b => rule b a⟩
+
+theorem reverseStrict : (type_of% @Int.not_gt_eq) ↔ (type_of% @Int.not_lt_eq) :=
+  ⟨fun rule a b => rule b a, fun rule a b => rule b a⟩
+
+open Lean in
+run_cmd
+  let env ← getEnv
+  for name in [``doubledOrder, ``doubledOrderTight, ``doubledEquality,
+      ``signOfNotLE, ``signOfNotGE, ``signOfNotLT, ``signOfNotGT, ``reverseNonStrict, ``reverseStrict] do
+    unless (← collectAxioms name).isEmpty do throwError "integer reduction {name} uses axioms"
+  for law in [``DoubledOrder, ``DoubledEquality, ``NegativeSuccessorSign, ``NaturalSign] do
+    let some (.defnInfo info) := env.find? law | throwError "missing integer reflection {law}"
+    let arg := if law == ``DoubledOrder || law == ``DoubledEquality then
+      mkApp (mkConst ``Int.ofNat) (mkNatLit 1) else mkNatLit 0
+    let some (_, lhs, rhs) := (info.value.bindingBody!.instantiate1 arg).eq?
+      | throwError "expected equality of propositions in {law}"
+    if Kernel.isDefEqGuarded env {} lhs rhs then
+      throwError "the specialized integer reflection {law} is now definitional"
+
 def witnesses : List (Name × Name × Name) := [
+  (``Int.not_le_eq, ``NegativeSuccessorSign, ``signOfNotLE),
+  (``Int.not_ge_eq, ``NegativeSuccessorSign, ``signOfNotGE),
+  (``Int.not_lt_eq, ``NaturalSign, ``signOfNotLT),
+  (``Int.not_gt_eq, ``NaturalSign, ``signOfNotGT),
+  (``norm_eq_coeff, ``DoubledEquality, ``doubledEquality),
+  (``norm_le_coeff, ``DoubledOrder, ``doubledOrder),
   (``norm_eq_var_const, ``AddOneEqOne, ``addOneEqOne),
   (``norm_le_coeff_tight, ``OddBound, ``oddBound),
   (``Poly.beq'_eq, ``LiteralReflection, ``literalReflection),
