@@ -85,6 +85,7 @@ public import OmegaInit.Grind.Module.OfNatModule
 public import OmegaInit.Grind.Norm
 public import OmegaInit.Grind.Order
 public import OmegaInit.Grind.Ordered.Module
+public import OmegaInit.Grind.Ordered.Order
 public import OmegaInit.Grind.PP
 public import OmegaInit.Grind.Ring.CommSolver
 public import OmegaInit.Grind.Ring.Envelope
