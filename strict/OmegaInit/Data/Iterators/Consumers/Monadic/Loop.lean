@@ -36,3 +36,12 @@ arbitrary Boolean stream ever returns true. The reductions are
 limitedOmniscienceFromDefaultForIn and limitedOmniscienceFromDefaultLoop in
 OmegaChecks.InitBoundaries.Collector. The pinned .wf operation accepts an
 explicit well-foundedness proof. -/
+
+/- Std.IteratorLoop.WithWF.mk.injEq equates propositions through Eq.propIntro.
+The private helper below uses eq_false. Its public wellFounded_of_productive
+theorem has a constructive proof in OmegaChecks.InitPort.Alternatives.Collect.Steps.
+
+_private.Init.Data.Iterators.Consumers.Monadic.Loop.0.Std.IteratorLoop.wellFounded_of_productive._simp_1_2
+
+Std.IterM.DefaultConsumers.forIn'.wf._unsafe_rec is Lean's partial compiler
+worker. The strict .wf code executes the checked WellFounded.fix unfolding. -/
