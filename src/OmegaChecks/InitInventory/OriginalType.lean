@@ -148,9 +148,8 @@ private def checkFiniteConsumer (official visible strict : Environment) (owner :
   return .gap (s!"missing type dependencies: {names missing}. The upstream public interface hides the body of " ++
     s!"{names hiddenSlices}. {sourceResult} {strictResult}")
 
-/-- Check the public well-founded consumer used in string folding and search against
-the complete pinned and strict propositions. -/
-private def finiteStringLoopGap? (visible strict : Environment) (owner : Name)
+/-- Check a public well-founded loop spelling against the complete pinned and strict propositions. -/
+private def finiteLoopGap? (visible strict : Environment) (owner : Name)
     (source : ConstantInfo) (pinned target : Expr) (missing : Array Name) : Option String := do
   let original := missing.map InitKernelPort.originalName
   let search := original == #[`String.Slice.Pattern.ToForwardSearcher.DefaultForwardSearcher.instIteratorLoopIdSearchStep] ||
@@ -159,7 +158,14 @@ private def finiteStringLoopGap? (visible strict : Environment) (owner : Name)
     (`Std.Iter.joinString_eq, `Std.Iter.joinString),
     (`Std.Iter.intercalateString_eq, `Std.Iter.intercalateString)].any fun (theoremName, operation) =>
       source.name == theoremName && original.size == 2 && original.contains operation && original.contains `Std.Iter.toList
-  guard (search || fold)
+  let mapped := original == #[`Std.Iterators.Types.Map.instIteratorLoop] && (match owner with
+    | `Init.Data.String.Lemmas.Iterate =>
+      [`String.forIn_eq_forIn_chars, `String.Slice.forIn_eq_forIn_chars].contains source.name
+    | `Init.Data.Iterators.Lemmas.Combinators.FilterMap =>
+      [`Std.Iter.all_map, `Std.Iter.any_map, `Std.Iter.count_map, `Std.Iter.fold_map,
+       `Std.Iter.length_map].contains source.name
+    | _ => false)
+  guard (search || fold || mapped)
   guard (source.isTheorem && visible.getModuleIdxFor? source.name == visible.getModuleIdx? owner &&
     (visible.find? source.name).any (fun ci => ci.type.equal source.type))
   let helper := OmegaChecks.InitPort.LawfulLoop.helper
@@ -174,6 +180,7 @@ private def finiteStringLoopGap? (visible strict : Environment) (owner : Name)
     !Kernel.isDefEqGuarded visible {} published pinned)
   let absent := String.intercalate ", " (missing.toList.map Name.toString)
   let conclusion := if search then "The pinned public signature retains the default string search loop and fails this conversion."
+    else if mapped then "The pinned map iterator loop and its finite-loop spelling fail conversion in the upstream kernel."
     else "The pinned public string fold and its finite-loop spelling fail conversion in the upstream kernel."
   guard (!fold || !published.getUsedConstants.any isPrivateName)
   return s!"missing type dependencies: {absent}. The full type using Std.IterM.DefaultConsumers.forIn'.wf " ++
@@ -234,7 +241,7 @@ public def originalTypeGap? (official visible strict : Environment) (owner : Nam
     | .checked => return some (gap ++ ". The finite-iterator reformulation checks in both public kernels.")
     | .gap reason => return some reason
     | .notApplicable => pure ()
-    if let some gap := finiteStringLoopGap? visible strict owner source pinned target.type missing then
+    if let some gap := finiteLoopGap? visible strict owner source pinned target.type missing then
       return some gap
     if let some gap ← patternSkipGap? official visible strict owner source pinned target.type missing then
       return some gap
