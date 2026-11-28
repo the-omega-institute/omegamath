@@ -268,6 +268,23 @@ port_proof Std.PlausibleIterStep.skip.eq_1 by_reflexivity
 port_proof Std.PlausibleIterStep.yield.eq_1 by_reflexivity
 port_proof Std.PlausibleIterStep.yield.eq_def by_reflexivity
 
+port_alternative_proof Std.Iter.IsPlausibleStep.isPlausibleSuccessor_of_skip from OmegaChecks.InitPort.Alternatives.Collect.Steps
+port_alternative_proof Std.Iter.IsPlausibleStep.isPlausibleSuccessor_of_yield from OmegaChecks.InitPort.Alternatives.Collect.Steps
+port_proof Std.Iter.isPlausibleIndirectOutput_iff_isPlausibleIndirectOutput_toIterM
+port_proof Std.Iter.isPlausibleIndirectSuccessor_iff_isPlausibleIndirectSuccessor_toIterM
+port_proof Std.Iter.isPlausibleOutput_iff_exists
+port_proof Std.Iter.isPlausibleSuccessorOf_eq_invImage
+port_alternative_proof Std.Iter.isPlausibleSuccessorOf_iff_exists from OmegaChecks.InitPort.Alternatives.Collect.Steps
+port_alternative_proof Std.IterM.TerminationMeasures.Finite.Rel.of_productive from OmegaChecks.InitPort.Alternatives.Collect.Steps
+port_proof Std.PlausibleIterStep.done.congr_simp
+port_proof Std.PlausibleIterStep.skip.congr_simp
+port_private_declaration Std.IterStep.successor.match_1.eq_1
+port_private_declaration Std.IterStep.successor.match_1.eq_2
+port_private_declaration Std.IterStep.successor.match_1.eq_3
+port_private_declaration Std.IterStep.successor.match_1.splitter
+attribute [backward_defeq] Omega.Std.Shrink.eq_1 Omega.Std.Shrink.deflate.eq_1 Omega.Std.Shrink.inflate.eq_1
+port_proof cast.congr_simp
+
 /- The composition theorem below equates functions on iterator steps. Its pinned
 proof applies function extensionality. The pointwise composition theorem above
 is available for every step.
@@ -285,4 +302,12 @@ Std.Iterators.FinitenessRelation.mk.injEq
 Std.Iterators.ProductivenessRelation.mk.injEq
 Std.IterM.TerminationMeasures.Finite.mk.injEq
 Std.IterM.TerminationMeasures.Productive.mk.injEq
+-/
+
+/- These tactic macro handlers run in the Lean elaborator. Their official
+types mention Lean.Macro, which is outside the strict Init kernel library.
+Std._aux_Init_Data_Iterators_Basic___macroRules_tacticDecreasing_trivial_1
+Std._aux_Init_Data_Iterators_Basic___macroRules_tacticDecreasing_trivial_2
+Std._aux_Init_Data_Iterators_Basic___macroRules_tacticDecreasing_trivial_3
+Std._aux_Init_Data_Iterators_Basic___macroRules_tacticDecreasing_trivial_4
 -/

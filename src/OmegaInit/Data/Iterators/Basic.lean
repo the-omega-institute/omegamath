@@ -188,3 +188,16 @@ export _root_ (Std.Iter.Step.toMonadic._proof_1)
 export _root_ (Std.IterM.TerminationMeasures.instWellFoundedRelationProductive._proof_1)
 export _root_ (Std.IterM.Step.toPure._proof_1)
 end Omega
+
+namespace Omega
+export _root_ (Std.Iter.IsPlausibleStep.isPlausibleSuccessor_of_skip)
+export _root_ (Std.Iter.IsPlausibleStep.isPlausibleSuccessor_of_yield)
+export _root_ (Std.Iter.isPlausibleIndirectOutput_iff_isPlausibleIndirectOutput_toIterM)
+export _root_ (Std.Iter.isPlausibleIndirectSuccessor_iff_isPlausibleIndirectSuccessor_toIterM)
+export _root_ (Std.Iter.isPlausibleOutput_iff_exists)
+export _root_ (Std.Iter.isPlausibleSuccessorOf_eq_invImage)
+export _root_ (Std.Iter.isPlausibleSuccessorOf_iff_exists)
+export _root_ (Std.IterM.TerminationMeasures.Finite.Rel.of_productive)
+export _root_ (Std.PlausibleIterStep.done.congr_simp)
+export _root_ (Std.PlausibleIterStep.skip.congr_simp)
+end Omega
