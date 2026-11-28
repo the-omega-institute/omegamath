@@ -442,7 +442,7 @@ theorem compareLex_eq_eq {α : Sort u} {cmp₁ cmp₂ : α → α → Ordering} 
       (And (Eq (cmp₁ a b) Ordering.eq) (Eq (cmp₂ a b) Ordering.eq)) :=
   Ordering.then_eq_eq
 
-attribute [irreducible] Ordering.then Ordering.isEq Ordering.isNe Ordering.isLE Ordering.isLT Ordering.isGT Ordering.isGE
+attribute [irreducible] Ordering.then Ordering.isEq Ordering.isNe Ordering.isLT Ordering.isGT
 
 end Omega
 
