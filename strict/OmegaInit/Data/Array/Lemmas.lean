@@ -139,3 +139,5 @@ port_alternative_proof Array.size_eq_of_beq from OmegaChecks.InitPort.Alternativ
 
 port_alternative_proof Array.push_beq_push from OmegaChecks.InitPort.Alternatives.Array
 port_alternative_proof Array.replicate_beq_replicate from OmegaChecks.InitPort.Alternatives.Array
+
+port_proof Array.size_replicate

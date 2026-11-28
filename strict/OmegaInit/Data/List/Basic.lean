@@ -364,3 +364,5 @@ port_proof List.lookup_cons by_reflexivity
 port_structural_code List.replicate on_arg 2 using
   fun {α} n a => Omega.Nat.casesOn (motive := fun _ => Omega.List α) n Omega.List.nil
     (fun k => Omega.List.cons a (Omega.List.replicate k a))
+
+port_definition List.replicate.match_1 with_native_code

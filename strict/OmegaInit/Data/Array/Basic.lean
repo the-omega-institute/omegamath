@@ -84,3 +84,6 @@ port_definition Array.isEqv with_native_code
 port_definition Array.instBEq with_native_code
 attribute [instance] Omega.Array.instBEq
 port_definition Array.replicate with_native_code
+
+port_definition Array.flatMap
+port_definition Array.flatten

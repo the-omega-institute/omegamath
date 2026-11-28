@@ -55,6 +55,7 @@ public import OmegaInit.Data.Slice.Operations
 public import OmegaInit.Data.String.Slice
 public import OmegaInit.Data.Sum
 public import OmegaInit.Data.ULift
+public import OmegaInit.Data.Vector.Lemmas
 public import OmegaInit.Ext
 public import OmegaInit.Grind.Lemmas
 public import OmegaInit.Grind.Module.Basic

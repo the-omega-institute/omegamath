@@ -18,5 +18,5 @@ export _root_.List (size_toArray toList_toArray)
 end Omega.List
 
 namespace Omega.Array
-export _root_.Array (isEmpty isEqvAux isEqv instBEq replicate)
+export _root_.Array (flatMap flatten isEmpty isEqvAux isEqv instBEq replicate)
 end Omega.Array

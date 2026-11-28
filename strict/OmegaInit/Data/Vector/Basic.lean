@@ -1,0 +1,91 @@
+/-
+Copyright (c) 2024 Shreyas Srinivas. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Shreyas Srinivas, François G. Dorais, Kim Morrison
+-/
+
+module
+prelude
+public import OmegaInit.Data.Array.Basic
+import OmegaInit.Data.Array.Bootstrap
+import OmegaInit.Data.Array.Lemmas
+import OmegaInit.GetElem
+import OmegaInit.Data.Fin.Basic
+import OmegaInit.SimpLemmas
+
+port_native_records Vector
+port_definition Vector.noConfusionType
+port_definition Vector.noConfusion
+port_definition Vector.mk.noConfusion
+port_proof Vector.mk.inj
+port_definition Vector.toList with_native_code
+port_proof Vector.cast._proof_1 by_constructive_casts
+port_definition Vector.cast with_native_code
+port_proof Vector.get._proof_2
+namespace Omega.Vector
+private theorem indexInArray {α : Type u} {n : Nat} (xs : Vector α n) (i : Fin n) :
+    Nat.lt ((Fin.cast xs.size_toArray.symm i).val) xs.toArray.size :=
+  (Fin.cast xs.size_toArray.symm i).isLt
+end Omega.Vector
+port_proof Vector.get._proof_1 using Omega.Vector.indexInArray
+port_definition Vector.get with_native_code
+port_definition Vector.instGetElemNatLt with_native_code
+attribute [instance] Omega.Vector.instGetElemNatLt
+
+port_proof Vector.replicate._proof_1 by_constructive_casts
+port_definition Vector.replicate with_native_code
+
+namespace Omega.Vector
+
+private theorem foldSize {α : Type u} {β : Type v} {w : Nat}
+    (f : α → Array β) (width : ∀ a, Eq (f a).size w) (xs : List α) (acc : Array β) :
+    Eq (List.foldl (fun ys a => Array.append ys (f a)) acc xs).size
+      (Nat.add acc.size (Nat.mul xs.length w)) :=
+  List.rec (motive := fun xs => ∀ acc : Array β,
+    Eq (List.foldl (fun ys a => Array.append ys (f a)) acc xs).size
+      (Nat.add acc.size (Nat.mul xs.length w)))
+    (fun acc => (congrArg (Nat.add acc.size) (Nat.zero_mul w)).symm)
+    (fun a as ih acc => (ih (acc.append (f a))).trans
+      ((congrArg (fun k => Nat.add k (Nat.mul as.length w))
+          (Array.size_append.trans (congrArg (Nat.add acc.size) (width a)))).trans
+        ((Nat.add_assoc acc.size w _).trans
+          (congrArg (Nat.add acc.size) ((Nat.add_comm w _).trans (Nat.succ_mul as.length w).symm))))) xs acc
+
+private theorem flatSize {α : Type u} {β : Type v} {w : Nat} (f : α → Vector β w) (xs : Array α) :
+    Eq (Array.flatMap (fun a => (f a).toArray) xs).size (Nat.mul xs.size w) :=
+  (congrArg Array.size (Array.foldl_toList (init := Array.empty) (xs := xs)
+    (fun ys a => Array.append ys (f a).toArray)).symm).trans
+    ((foldSize (fun a => (f a).toArray) (fun a => (f a).size_toArray) xs.toList Array.empty).trans
+      (Nat.zero_add _))
+
+private theorem mappedFold {α : Type u} {β : Type v} (f : α → Array β) (xs : List α) (acc : Array β) :
+    Eq (List.foldl Array.append acc (List.map f xs))
+      (List.foldl (fun ys a => Array.append ys (f a)) acc xs) :=
+  List.rec (motive := fun xs => ∀ acc : Array β,
+    Eq (List.foldl Array.append acc (List.map f xs))
+      (List.foldl (fun ys a => Array.append ys (f a)) acc xs))
+    (fun _ => rfl) (fun a _ ih acc => ih (acc.append (f a))) xs acc
+
+private theorem flattenedSize {α : Type u} {w n : Nat} (xs : Vector (Vector α w) n) :
+    Eq (Array.flatten (xs.toArray.map Vector.toArray)).size (Nat.mul n w) :=
+  let a := xs.toArray
+  let mapped := a.map Vector.toArray
+  let unfoldFold := (Array.foldl_toList (xs := mapped) (init := Array.empty) Array.append).symm
+  let distribute := congrArg (List.foldl Array.append Array.empty)
+    (Array.toList_map (xs := a) (f := Vector.toArray))
+  (congrArg Array.size ((unfoldFold.trans distribute).trans
+    (mappedFold Vector.toArray a.toList Array.empty))).trans
+    ((foldSize Vector.toArray (fun x => x.size_toArray) a.toList Array.empty).trans
+      ((Nat.zero_add _).trans (congrArg (fun z => Nat.mul z w) xs.size_toArray)))
+
+private theorem flatMapSize.{v,u} {α : Type u} {n : Nat} {β : Type v} {m : Nat}
+    (xs : Vector α n) (f : α → Vector β m) :
+    Eq (Array.flatMap (fun a => (f a).toArray) xs.toArray).size (Nat.mul n m) :=
+  (flatSize f xs.toArray).trans (congrArg (fun z => Nat.mul z m) xs.size_toArray)
+
+end Omega.Vector
+
+port_proof Vector.flatten._proof_1 using Omega.Vector.flattenedSize
+port_definition Vector.flatten
+port_proof Vector.flatMap._proof_1 using Omega.Vector.flatMapSize
+port_definition Vector.flatMap
