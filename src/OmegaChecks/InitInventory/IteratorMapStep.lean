@@ -2,6 +2,8 @@ module
 public import Lean
 public import OmegaChecks.InitInventory.Extensionality
 import all Init.Data.Iterators.Basic
+import all Init.Data.Iterators.Combinators.Monadic.ULift
+import all Init.Data.Iterators.Lemmas.Combinators.Monadic.ULift
 import all Init.Data.Iterators.Combinators.Monadic.FlatMap
 import all Init.Data.Iterators.Lemmas.Combinators.Monadic.FlatMap
 import all Init.Data.Iterators.Combinators.Monadic.FilterMap
@@ -50,6 +52,31 @@ theorem bindCongruentAtOption {A : Type u} (x : Option A) : BindCongruentAt x :=
   cases x with
   | none => rfl
   | some a => exact agree a
+
+section
+
+universe w z
+variable {α β : Type u} {m : Type u → Type w} {n : Type max u v → Type z}
+
+private theorem rawStepULift {it : IterM (α := α) m β} [Iterator α m β] [Monad n]
+    [MonadLiftT m (ULiftT n)]
+    (respect : BindCongruentAt ((monadLift it.step : ULiftT n _).run)) :
+    type_of% (IterM.step_uLift (n := n) (it := it)) := by
+  apply respect
+  intro step
+  dsimp only
+  split <;> rename_i h
+  all_goals
+    apply congrArg pure
+    apply congrArg Shrink.deflate
+    apply Subtype.ext
+    exact congrArg (fun s => Types.ULiftIterator.Monadic.modifyStep s.val) h
+
+private theorem rawStepULiftOption {it : IterM (α := α) m β} [Iterator α m β]
+    [MonadLiftT m (ULiftT.{v} Option)] : type_of% (IterM.step_uLift (n := Option) (it := it)) :=
+  rawStepULift (n := Option) (it := it) (bindCongruentAtOption _)
+
+end
 
 private theorem rawStepFilterMap {α β γ : Type u} {m : Type u → Type v}
     [Iterator α m β] {it : IterM (α := α) m β} [Monad m] [LawfulMonad m] {f : β → Option γ}
@@ -312,9 +339,10 @@ local elab "cleanStep% " h:term : term => withExporting (isExporting := false) d
   let exp ← instantiateMVars (← elabTerm h none)
   let expr ← deltaExpand exp (fun n =>
     [``rawMapM, ``rawMap, ``rawFilter, ``rawFilterM, ``rawFlatMapM, ``rawFlatMapAfterM].contains n ||
-    [``rawStepFilterMap, ``rawStepMap, ``rawStepFilter].any (·.isPrefixOf n) ||
+    [``rawStepFilterMap, ``rawStepMap, ``rawStepFilter, ``rawStepULift, ``rawStepULiftOption].any (·.isPrefixOf n) ||
     ([``Std.IterM.step_filter, ``Std.IterM.step_filterMap, ``Std.IterM.step_map].any (·.isPrefixOf n) &&
       n != ``Std.IterM.step_filter._proof_1 && n != ``Std.IterM.step_filter._proof_2) ||
+    (``Std.IterM.step_uLift).isPrefixOf n || (``Std.Iterators.Types.ULiftIterator.instIterator).isPrefixOf n ||
     (``fromStep).isPrefixOf n || (``fromFlatMap).isPrefixOf n || n == ``branchReading ||
     (``Std.IterM.step_flatMapM).isPrefixOf n || (``Std.IterM.step_flatMapAfterM).isPrefixOf n ||
     (``Std.Iterators.Types.Flatten.instIterator).isPrefixOf n ||
@@ -334,6 +362,17 @@ local elab "cleanStep% " h:term : term => withExporting (isExporting := false) d
   let env ← getEnv
   unless Kernel.isDefEqGuarded env {} exp clean do throwError "rewritten expression differs from its source"
   return clean
+
+/-- The general `Std.IterM.step_uLift` remains open for arbitrary target monads. Pointwise
+congruence for the single lifted source action suffices for its pinned step equation. -/
+public theorem stepULiftOfBindCongruentAt.{u',v',w',z'} :
+    cleanStep% (type_of% (private_decl% @rawStepULift.{u',v',w',z'})) :=
+  @(cleanStep% (private_decl% @rawStepULift.{u',v',w',z'}))
+
+/-- With an optional target action, failure drops the continuation and success supplies one step to it. -/
+public theorem stepULiftOption.{u',v',w'} :
+    cleanStep% (type_of% (private_decl% @rawStepULiftOption.{u',v',w'})) :=
+  @(cleanStep% (private_decl% @rawStepULiftOption.{u',v',w'}))
 
 public theorem stepFilterMapOfBindCongruentAt.{u',v'} : cleanStep% (type_of% (private_decl% @rawStepFilterMap.{u',v'})) :=
   @(cleanStep% (private_decl% @rawStepFilterMap.{u',v'}))
@@ -368,7 +407,9 @@ run_cmd
   let env ← getEnv
   for rule in [``bindCongruentAtPure, ``bindCongruentAtOption] do
     unless (← collectAxioms rule).isEmpty do throwError "unexpected axiom in {rule}"
-  for (raw, witness) in [(``rawStepFilterMap, ``stepFilterMapOfBindCongruentAt),
+  for (raw, witness) in [(``rawStepULift, ``stepULiftOfBindCongruentAt),
+      (``rawStepULiftOption, ``stepULiftOption),
+      (``rawStepFilterMap, ``stepFilterMapOfBindCongruentAt),
       (``rawStepMap, ``stepMapOfBindCongruentAt), (``rawStepFilter, ``stepFilterOfBindCongruentAt),
       (``rawFlatMapM, ``funextOfFlatMapM),
       (``rawFlatMapAfterM, ``funextOfFlatMapAfterM), (``rawMap, ``funextOfMap), (``rawMapM, ``funextOfMapM),
