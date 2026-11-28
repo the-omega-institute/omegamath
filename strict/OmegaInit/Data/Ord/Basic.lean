@@ -451,3 +451,10 @@ port_proof Ordering.then.eq_1 by_reflexivity
 port_proof Ordering.then'.eq_1 by_reflexivity
 
 port_definition Ord.opposite with_native_code
+
+port_definition Ordering.ofNat with_native_code
+port_proof Ordering.ofNat_ctorIdx
+port_proof instDecidableEqOrdering._proof_1
+port_proof instDecidableEqOrdering._proof_2
+port_definition instDecidableEqOrdering with_native_code
+attribute [instance] Omega.instDecidableEqOrdering
