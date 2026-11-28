@@ -888,6 +888,13 @@ port_definition instDecidableEqChar.match_1
 port_proof instDecidableEqChar._proof_1
 port_definition instDecidableEqChar with_native_code
 attribute [instance] Omega.instDecidableEqChar
+attribute [instance] Omega.Applicative.toFunctor
+attribute [instance] Omega.Applicative.toPure
+attribute [instance] Omega.Applicative.toSeq
+attribute [instance] Omega.Applicative.toSeqLeft
+attribute [instance] Omega.Applicative.toSeqRight
+attribute [instance] Omega.Monad.toApplicative
+attribute [instance] Omega.Monad.toBind
 
 namespace Nat
 export _root_.Omega.Nat (isValidChar)

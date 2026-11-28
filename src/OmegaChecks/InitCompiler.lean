@@ -160,7 +160,10 @@ private def officialDeclaration (stx : Syntax) : CommandElabM (Environment × Co
       | .scoped .. => false
     let sizeHelper := registeredSize && referencesHelper src parent name [sizeInstance]
     let typeDependency := (src.find? parent).any fun decl => decl.type.getUsedConstants.contains name
-    unless fieldDefault || flatCtor || sizeHelper || typeDependency ||
+    let usedByDefault := (getStructureInfo? src parent).isSome &&
+      (getStructureFieldsFlattened src parent false).any fun f =>
+        (getEffectiveDefaultFnForField? src parent f).any fun d => referencesHelper src parent name [d]
+    unless fieldDefault || flatCtor || sizeHelper || typeDependency || usedByDefault ||
         ((src.find? parent).isSome && referencesHelper src parent name [parent]) do
       throwErrorAt stx "expected an official implementation dependency"
   if info.isAxiom || info.isUnsafe || info.isPartial then throwErrorAt stx "inadmissible declaration"
@@ -477,9 +480,12 @@ before the root PUnit used by Lean's ordinary structure elaborator is available.
   modifyEnv fun env => registerStructure env {structName := omegaName ci.name, fields}
 
 /-- Elaborate a pinned record and compile its projections in dependency order. -/
-@[command_parser, builtin_command_parser] def portNativeRecords := leading_parser "port_native_records " >> sepBy1 ident ","
+@[command_parser, builtin_command_parser] def portNativeRecords := leading_parser
+  "port_native_records " >> sepBy1 ident "," >> optional (" except_defaults " >> sepBy1 ident ",")
 
 @[builtin_command_elab portNativeRecords] def elabPortNativeRecords : CommandElab := fun stx => do
+  let omitted := stx[2][1].getSepArgs.map Syntax.getId
+  let mut remaining := omitted
   for id in stx[1].getSepArgs do
     let (src, ci) ← officialDeclaration id
     let some record := getStructureInfo? src ci.name | throwErrorAt id "expected an official record"
@@ -507,6 +513,9 @@ before the root PUnit used by Lean's ordinary structure elaborator is available.
         info.numParams info.i info.fromClass
     for field in getStructureFieldsFlattened src ci.name false do
       if let some defaultFn := getEffectiveDefaultFnForField? src ci.name field then
+        if omitted.contains defaultFn then
+          remaining := remaining.erase defaultFn
+          continue
         unless (← getEnv).contains (omegaName defaultFn) do
           let name := mkIdentFrom id defaultFn
           elabCommand (← `(command| port_definition $name:ident with_native_code))
@@ -514,6 +523,7 @@ before the root PUnit used by Lean's ordinary structure elaborator is available.
     if src.contains flatCtor then
       let name := mkIdentFrom id flatCtor
       elabCommand (← `(command| port_definition $name:ident with_native_code))
+  unless remaining.isEmpty do throwError "unknown field default {remaining}"
 
 /-- Compile the pinned constructor index and typed elimination functions of each inductive. -/
 @[command_parser, builtin_command_parser] def portConstructorEliminators := leading_parser
