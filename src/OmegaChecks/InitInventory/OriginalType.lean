@@ -166,7 +166,9 @@ private def finiteLoopGap? (visible strict : Environment) (owner : Name)
        `Std.Iter.length_map].contains source.name
     | _ => false)
   guard (search || fold || mapped)
-  guard (source.isTheorem && visible.getModuleIdxFor? source.name == visible.getModuleIdx? owner &&
+  let proofAlias := mapped && source.name == `Std.Iter.count_map &&
+    (source matches .defnInfo _) && (Kernel.check visible {} pinned).toOption.any Expr.isProp
+  guard ((source.isTheorem || proofAlias) && visible.getModuleIdxFor? source.name == visible.getModuleIdx? owner &&
     (visible.find? source.name).any (fun ci => ci.type.equal source.type))
   let helper := OmegaChecks.InitPort.LawfulLoop.helper
   let recovered := InitKernelPort.translate InitKernelPort.originalName target
