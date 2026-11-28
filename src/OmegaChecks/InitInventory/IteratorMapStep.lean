@@ -35,16 +35,30 @@ theorem pureMapMOfBindMapLeft (fusion : type_of% @bind_map_left.{u,v}) :
   exact pureMapOfBindMapLeft fusion (it := it) (f := fun a => PostconditionT.attachLift (f a))
 
 abbrev ContinuationExt := ∀ {A : Type u} {B : Type v} {f g : A → B}, (∀ a, f a = g a) → f = g
-private theorem bindCong (ext : ContinuationExt.{u,v}) {m : Type u → Type v} [Bind m] {A B : Type u}
-    {x : m A} {f g : A → m B} (h : ∀ a, f a = g a) : x >>= f = x >>= g :=
-  congrArg (fun k => x >>= k) (ext h)
+/-- A source action respects pointwise equality of the continuations bound to it. -/
+abbrev BindCongruentAt {m : Type u → Type v} [Bind m] {A : Type u} (x : m A) :=
+  ∀ {B : Type u} {f g : A → m B}, (∀ a, f a = g a) → x >>= f = x >>= g
 
-theorem stepFilterMapOfExt (ext : ContinuationExt.{u,v}) : type_of% @Std.IterM.step_filterMap.{u,v} := by
-  intro α β β' m inst it mon law f
-  refine (Std.IterM.step_filterMapWithPostcondition (it := it)
-    (f := fun b => pure (f b))).trans ?_
-  apply bindCong ext
+theorem bindCongruentAtPure {m : Type u → Type v} [Monad m] [LawfulMonad m] {A : Type u} (a : A) :
+    BindCongruentAt (pure (f := m) a) := by
+  intro B f g h
+  exact (pure_bind a f).trans ((h a).trans (pure_bind a g).symm)
+
+/-- A failed option discards its continuation and a successful option calls it once. -/
+theorem bindCongruentAtOption {A : Type u} (x : Option A) : BindCongruentAt x := by
+  intro B f g agree
+  cases x with
+  | none => rfl
+  | some a => exact agree a
+
+private theorem rawStepFilterMap {α β γ : Type u} {m : Type u → Type v}
+    [Iterator α m β] {it : IterM (α := α) m β} [Monad m] [LawfulMonad m] {f : β → Option γ}
+    (atStep : BindCongruentAt it.step) : type_of% (Std.IterM.step_filterMap (it := it) (f := f)) := by
+  apply atStep
   intro step
+  dsimp only [IterM.filterMap, IterM.filterMapWithPostcondition, IterM.InternalCombinators.filterMap,
+    IterM.map, IterM.mapWithPostcondition, IterM.InternalCombinators.map,
+    Types.FilterMap.instIterator, Types.Map.instIterator, Types.Map.instIterator._aux_3]
   generalize step.inflate = q
   cases q using PlausibleIterStep.casesOn
   · simp only [PostconditionT.operation_pure, PlausibleIterStep.skip, PlausibleIterStep.yield, pure_bind]
@@ -54,12 +68,14 @@ theorem stepFilterMapOfExt (ext : ContinuationExt.{u,v}) : type_of% @Std.IterM.s
   · rfl
   · rfl
 
-theorem stepMapOfExt (ext : ContinuationExt.{u,v}) : type_of% @Std.IterM.step_map.{u,v} := by
-  intro α β β' m inst it mon law f
-  refine (_root_.Std.IterM.step_filterMapWithPostcondition (it := it)
-    (f := fun b => PostconditionT.map some (pure (f b) : PostconditionT m β'))).trans ?_
-  apply bindCong ext
+private theorem rawStepMap {α β γ : Type u} {m : Type u → Type v}
+    [Iterator α m β] {it : IterM (α := α) m β} [Monad m] [LawfulMonad m] {f : β → γ}
+    (atStep : BindCongruentAt it.step) : type_of% (Std.IterM.step_map (it := it) (f := f)) := by
+  apply atStep
   intro step
+  dsimp only [IterM.filterMap, IterM.filterMapWithPostcondition, IterM.InternalCombinators.filterMap,
+    IterM.map, IterM.mapWithPostcondition, IterM.InternalCombinators.map,
+    Types.FilterMap.instIterator, Types.Map.instIterator, Types.Map.instIterator._aux_3]
   generalize step.inflate = q
   cases q using PlausibleIterStep.casesOn
   · simp only [PostconditionT.map, PostconditionT.operation_pure, map_pure, pure_bind]
@@ -67,11 +83,12 @@ theorem stepMapOfExt (ext : ContinuationExt.{u,v}) : type_of% @Std.IterM.step_ma
   · rfl
   · rfl
 
-theorem stepFilterOfExt (ext : ContinuationExt.{u,v}) : type_of% @Std.IterM.step_filter.{u,v} := by
-  intro α β m inst it mon law f
-  refine (stepFilterMapOfExt ext (it := it)
-    (f := fun b => if f b then some b else none)).trans ?_
-  apply bindCong ext
+private theorem rawStepFilter {α β : Type u} {m : Type u → Type v}
+    [Iterator α m β] {it : IterM (α := α) m β} [Monad m] [LawfulMonad m] {f : β → Bool}
+    (atStep : BindCongruentAt it.step) : type_of% (Std.IterM.step_filter (it := it) (f := f)) := by
+  refine (rawStepFilterMap (it := it)
+    (f := fun b => if f b then some b else none) atStep).trans ?_
+  apply atStep
   intro step
   generalize step.inflate = q
   cases q using PlausibleIterStep.casesOn
@@ -85,6 +102,24 @@ theorem stepFilterOfExt (ext : ContinuationExt.{u,v}) : type_of% @Std.IterM.step
       have select : (if f out then some out else none) = none := ite_eq_right hb
       split <;> rename_i hx <;> cases select.symm.trans hx <;> rfl
   all_goals rfl
+
+theorem stepFilterMapOfExt (ext : ContinuationExt.{u,v}) : type_of% @Std.IterM.step_filterMap.{u,v} := by
+  intros
+  apply rawStepFilterMap
+  intro B f g h
+  exact congrArg (fun k => _ >>= k) (ext h)
+
+theorem stepMapOfExt (ext : ContinuationExt.{u,v}) : type_of% @Std.IterM.step_map.{u,v} := by
+  intros
+  apply rawStepMap
+  intro B f g h
+  exact congrArg (fun k => _ >>= k) (ext h)
+
+theorem stepFilterOfExt (ext : ContinuationExt.{u,v}) : type_of% @Std.IterM.step_filter.{u,v} := by
+  intros
+  apply rawStepFilter
+  intro B f g h
+  exact congrArg (fun k => _ >>= k) (ext h)
 
 private theorem cancelFamilyCasts (s : {q : Type u → Type u // q = id}) :
     (fun (A : Type u) (a : A) =>
@@ -265,6 +300,11 @@ private def pack {A : Type u} (a : A) : Shrink A :=
 private def unpack {A : Type u} (a : Shrink A) : A :=
   cast (congrFun (Std.Internal.idOpaque (α := Type u)).property A) a
 
+private theorem filterYield : type_of% @Std.IterM.step_filter._proof_1.{u,v} :=
+  fun {_ _} [_] {_} _ h => ite_eq_left h
+private theorem filterSkip : type_of% @Std.IterM.step_filter._proof_2.{u,v} :=
+  fun {_ _} [_] {_} _ h => ite_eq_right h
+
 /- Expand the pinned step bodies and replace their simplifier-generated transport proofs.
 The resulting interface and proof are checked for definitional equality in the source kernel. -/
 open Lean Meta Elab Term in
@@ -272,6 +312,9 @@ local elab "cleanStep% " h:term : term => withExporting (isExporting := false) d
   let exp ← instantiateMVars (← elabTerm h none)
   let expr ← deltaExpand exp (fun n =>
     [``rawMapM, ``rawMap, ``rawFilter, ``rawFilterM, ``rawFlatMapM, ``rawFlatMapAfterM].contains n ||
+    [``rawStepFilterMap, ``rawStepMap, ``rawStepFilter].any (·.isPrefixOf n) ||
+    ([``Std.IterM.step_filter, ``Std.IterM.step_filterMap, ``Std.IterM.step_map].any (·.isPrefixOf n) &&
+      n != ``Std.IterM.step_filter._proof_1 && n != ``Std.IterM.step_filter._proof_2) ||
     (``fromStep).isPrefixOf n || (``fromFlatMap).isPrefixOf n || n == ``branchReading ||
     (``Std.IterM.step_flatMapM).isPrefixOf n || (``Std.IterM.step_flatMapAfterM).isPrefixOf n ||
     (``Std.Iterators.Types.Flatten.instIterator).isPrefixOf n ||
@@ -284,11 +327,22 @@ local elab "cleanStep% " h:term : term => withExporting (isExporting := false) d
     | .const n us =>
       if n == ``Shrink.inflate then some (Lean.mkConst ``unpack us)
       else if n == ``Shrink.deflate then some (Lean.mkConst ``pack us)
+      else if n == ``Std.IterM.step_filter._proof_1 then some (Lean.mkConst ``filterYield us)
+      else if n == ``Std.IterM.step_filter._proof_2 then some (Lean.mkConst ``filterSkip us)
       else none
     | _ => none
   let env ← getEnv
   unless Kernel.isDefEqGuarded env {} exp clean do throwError "rewritten expression differs from its source"
   return clean
+
+public theorem stepFilterMapOfBindCongruentAt.{u',v'} : cleanStep% (type_of% (private_decl% @rawStepFilterMap.{u',v'})) :=
+  @(cleanStep% (private_decl% @rawStepFilterMap.{u',v'}))
+
+public theorem stepMapOfBindCongruentAt.{u',v'} : cleanStep% (type_of% (private_decl% @rawStepMap.{u',v'})) :=
+  @(cleanStep% (private_decl% @rawStepMap.{u',v'}))
+
+public theorem stepFilterOfBindCongruentAt.{u',v'} : cleanStep% (type_of% (private_decl% @rawStepFilter.{u',v'})) :=
+  @(cleanStep% (private_decl% @rawStepFilter.{u',v'}))
 
 public theorem funextOfFlatMapM.{u',v'} : cleanStep% (type_of% (private_decl% @rawFlatMapM.{u',v'})) :=
   cleanStep% (private_decl% @rawFlatMapM.{u',v'})
@@ -312,7 +366,11 @@ public theorem funextOfFilterM.{u',v'} : cleanStep% (type_of% (private_decl% @ra
 open Lean in
 run_cmd
   let env ← getEnv
-  for (raw, witness) in [(``rawFlatMapM, ``funextOfFlatMapM),
+  for rule in [``bindCongruentAtPure, ``bindCongruentAtOption] do
+    unless (← collectAxioms rule).isEmpty do throwError "unexpected axiom in {rule}"
+  for (raw, witness) in [(``rawStepFilterMap, ``stepFilterMapOfBindCongruentAt),
+      (``rawStepMap, ``stepMapOfBindCongruentAt), (``rawStepFilter, ``stepFilterOfBindCongruentAt),
+      (``rawFlatMapM, ``funextOfFlatMapM),
       (``rawFlatMapAfterM, ``funextOfFlatMapAfterM), (``rawMap, ``funextOfMap), (``rawMapM, ``funextOfMapM),
       (``rawFilter, ``funextOfFilter), (``rawFilterM, ``funextOfFilterM)] do
     let before ← getConstInfo raw
@@ -320,6 +378,6 @@ run_cmd
     let levels := before.levelParams.map Level.param
     unless Kernel.isDefEqGuarded env {} before.type (after.type.instantiateLevelParams after.levelParams levels) &&
         (← collectAxioms witness).isEmpty do
-      throwError "invalid iterator step reduction {witness}"
+      throwError "invalid iterator step witness {witness} with axioms {← collectAxioms witness}"
 
 end OmegaChecks.InitBoundaries.IteratorStepLift

@@ -379,12 +379,21 @@ port_proof instDecidableNot._proof_1
 port_definition instDecidableNot with_native_code
 attribute [instance] Omega.instDecidableNot
 
+port_native_records BEq
+port_definition DecidableEq
+
+port_definition instBEqOfDecidableEq with_native_code
+attribute [instance 500] Omega.instBEqOfDecidableEq
+
 port_native_records Trans
 port_definition instTransEq with_native_code
 port_definition instTransEq_1 with_native_code
 
 namespace Omega
 attribute [instance] _root_.instOfNatNat instTransEq instTransEq_1 _root_.instHAdd _root_.instAddNat
+
+port_definition instDecidableEqNat with_native_code
+attribute [instance] Omega.instDecidableEqNat
 
 instance instLENat : LE Nat := LE.mk Nat.le
 instance instLTNat : LT Nat := LT.mk Nat.lt
@@ -531,12 +540,11 @@ port_definition MonadExcept.ofExcept with_native_code
 port_definition MonadExcept.orElse with_native_code
 port_definition MonadExcept.instOrElse with_native_code
 
-port_native_records BEq, Membership
+port_native_records Membership
 
 port_inductive Subtype
 port_definition Subtype.val with_native_code
 port_proof Subtype.property
-port_definition DecidableEq
 
 port_constructor_eliminators Bool, Nat, Option, List, Except, EStateM.Result
 
@@ -548,7 +556,6 @@ port_definition modifyGetThe with_native_code
 port_definition Pi.instInhabited with_native_code
 port_definition instSMulOfMul with_native_code
 port_definition instPowOfHomogeneousPow with_native_code
-port_definition instBEqOfDecidableEq with_native_code
 
 port_definition NonemptyType with_native_code
 port_definition instInhabitedNonemptyType with_native_code
@@ -598,7 +605,6 @@ namespace Omega
 
 end Omega
 
-port_definition instDecidableEqNat with_native_code
 
 port_definition Array.size with_native_code
 port_definition Array.mkArray0 with_native_code
@@ -882,6 +888,15 @@ port_definition instDecidableEqChar.match_1
 port_proof instDecidableEqChar._proof_1
 port_definition instDecidableEqChar with_native_code
 attribute [instance] Omega.instDecidableEqChar
+attribute [instance] Omega.Applicative.toFunctor
+attribute [instance] Omega.Applicative.toPure
+attribute [instance] Omega.Applicative.toSeq
+attribute [instance] Omega.Applicative.toSeqLeft
+attribute [instance] Omega.Applicative.toSeqRight
+attribute [instance] Omega.Monad.toApplicative
+attribute [instance] Omega.Monad.toBind
+attribute [instance] Omega.ReaderT.instMonadLift
+attribute [instance] Omega.ReaderT.instMonad
 
 namespace Nat
 export _root_.Omega.Nat (isValidChar)
@@ -948,3 +963,26 @@ port_proof Nat.lt_of_le_of_ne by_constructive_casts
 namespace Nat
 export _root_.Omega.Nat (lt_of_le_of_ne)
 end Nat
+
+port_definition panicCore with_native_code
+port_definition panic
+attribute [never_extract] Omega.panicCore Omega.panic
+
+port_definition List.cons.noConfusion
+port_proof List.brecOn.eq
+
+port_native_records Substring.Raw
+port_inductive Lean.SourceInfo
+port_inductive Lean.Syntax.Preresolved
+namespace Omega.Lean
+public inductive Syntax where
+  | missing
+  | node (info : SourceInfo) (kind : SyntaxNodeKind) (args : Omega.Array Syntax)
+  | atom (info : SourceInfo) (val : Omega.String)
+  | ident (info : SourceInfo) (rawVal : Omega.Substring.Raw) (val : Name) (preresolved : Omega.List Syntax.Preresolved)
+end Omega.Lean
+port_definition Lean.mkAtom with_native_code
+port_definition String.utf8ByteSize with_native_code
+port_definition String.rawEndPos with_native_code
+port_definition String.toRawSubstring with_native_code
+port_definition Lean.Name.mkStr4 with_native_code

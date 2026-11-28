@@ -1,0 +1,10 @@
+module
+public import Init.Data.List.BasicAux
+public import OmegaInit.Data.List.Basic
+public import OmegaInit.GetElem
+
+/-! Namespace aliases to the pinned public interface. -/
+public section
+namespace Omega.List
+export _root_.List (getElem_append_left getElem_append_right)
+end Omega.List

@@ -85,11 +85,157 @@ public def liftOperation? (owner name : Name) : Option Name := do
   let n := privateToUserName name
   ops.find? fun op => n == op || n == op.str "eq_1"
 
+private def scalarOperation (op : Name) : Bool :=
+  [``Ring.OfSemiring.npow, ``Ring.OfSemiring.nsmul, ``Ring.OfSemiring.zsmul].contains op
+
+public def hasPublicRingLift (owner op : Name) : Bool :=
+  owner == `Init.Grind.Ring.Envelope && (liftOperation? owner op == some op || scalarOperation op)
+
+private def primitiveCoherence (visible witnesses : Environment) (op : Name) (primitive : Expr) : MetaM Expr := do
+  let ctx ← getLCtx
+  let partialLift := primitive.appFn!.appFn!
+  let type ← ofExceptKernelException (Kernel.check visible ctx partialLift)
+  let .forallE _ required _ _ ← ofExceptKernelException (Kernel.whnf visible ctx type)
+    | throwError "expected the primitive coherence argument of {op}"
+  unless !required.hasFVar do throwError "uninstantiated operand in the coherence of {op}"
+  Meta.withLocalDeclD `respect required fun respect => do
+    let related := mkApp (mkConst ``relatedAt) (mkRawNatLit 1)
+    let claim ← ofExceptKernelException (Kernel.check witnesses (← getLCtx)
+      (mkApp3 respect (pair 1 1) (pair 0 0) related))
+    unless !claim.hasFVar do throwError "coherence test returned an open equality for {op}"
+    return claim
+
+section
+open Ring.OfSemiring
+private abbrev zeroRep := Q.mk (α := Nat) (0, 0)
+private abbrev unitRep := Q.mk (α := Nat) (1, 0)
+private abbrev additionAssociates (q : Q Nat) := add_assoc q zeroRep zeroRep
+private abbrev additionCommutes (q : Q Nat) := add_comm q zeroRep
+private abbrev addZero (q : Q Nat) := add_zero q
+private abbrev castNegative (i : Int) := intCast_neg (α := Nat) i
+private abbrev distributeLeft (q : Q Nat) := left_distrib q unitRep zeroRep
+private abbrev multiplicationAssociates (q : Q Nat) := mul_assoc q unitRep unitRep
+private abbrev multiplyOne (q : Q Nat) := mul_one q
+private abbrev negativeScalar (q : Q Nat) := neg_zsmul 1 q
+private abbrev oneMultiply (q : Q Nat) := one_mul q
+private abbrev powerSuccessor (q : Q Nat) := pow_succ q 0
+private abbrev distributeRight (q : Q Nat) := right_distrib unitRep zeroRep q
+private abbrev subtract (q : Q Nat) := sub_eq_add_neg q zeroRep
+private abbrev unfoldScalar (q : Q Nat) := zsmul.eq_1 (α := Nat) 1 q
+private abbrev multiplicationCommutes (q : Q Nat) := CommRing.OfCommSemiring.mul_comm q unitRep
+end
+
+/-- A Boolean flag selects the right endpoint of the instantiated equality. -/
+private def equalitySamples : List (Name × Name × Bool) := [
+  (``Ring.OfSemiring.add_assoc, ``additionAssociates, true),
+  (``Ring.OfSemiring.add_comm, ``additionCommutes, false),
+  (``Ring.OfSemiring.add_zero, ``addZero, false),
+  (``Ring.OfSemiring.intCast_neg, ``castNegative, true),
+  (``Ring.OfSemiring.left_distrib, ``distributeLeft, false),
+  (``Ring.OfSemiring.mul_assoc, ``multiplicationAssociates, true),
+  (``Ring.OfSemiring.mul_one, ``multiplyOne, false),
+  (``Ring.OfSemiring.neg_zsmul, ``negativeScalar, false),
+  (``Ring.OfSemiring.one_mul, ``oneMultiply, false),
+  (``Ring.OfSemiring.pow_succ, ``powerSuccessor, false),
+  (``Ring.OfSemiring.right_distrib, ``distributeRight, false),
+  (``Ring.OfSemiring.sub_eq_add_neg, ``subtract, false),
+  (``Ring.OfSemiring.zsmul.eq_1, ``unfoldScalar, false),
+  (``CommRing.OfCommSemiring.mul_comm, ``multiplicationCommutes, false)]
+
+public def hasPublicRingLiftEquality (owner op : Name) : Bool :=
+  owner == `Init.Grind.Ring.Envelope && equalitySamples.any (·.1 == op)
+
+/-- Start from a fully applied public theorem. Its type reduces to Eq on quotient data,
+so conversion of the whole type preserves both endpoints. The selected endpoint itself
+reduces to a primitive lift with the unspecialized variable in its scrutinee. -/
+private def equalityLiftClaim (visible witnesses : Environment) (source : ConstantInfo) : MetaM Expr := do
+  let op := source.name
+  let some (_, sample, useRight) := equalitySamples.find? (·.1 == op) | throwError "no public equation {op}"
+  let some test := witnesses.find? sample | throwError "missing sample {sample}"
+  let some body := test.value? | throwError "missing sample body {sample}"
+  unless source.isTheorem && !source.isUnsafe && !source.isPartial &&
+      visible.getModuleIdxFor? op == visible.getModuleIdx? `Init.Grind.Ring.Envelope &&
+      (visible.find? op).any (·.type.equal source.type) do throwError "wrong public theorem {op}"
+  Meta.forallTelescope test.type fun xs _ => do
+    let #[q] := xs | throwError "expected a single open input to {op}"
+    let call := (body.beta xs).replace fun t => do
+      guard (t.isConst && [``zeroRep, ``unitRep].contains t.constName!)
+      (witnesses.find? t.constName!).bind ConstantInfo.value?
+    unless call.getAppFn.isConstOf op do throwError "sample does not apply {op} directly"
+    let ctx ← getLCtx
+    let type ← ofExceptKernelException (Kernel.check visible ctx call)
+    let whole ← ofExceptKernelException (Kernel.whnf visible ctx type)
+    let some (carrier, lhs, rhs) := whole.eq? | throwError "expected a public equality for {op}"
+    let some ring := (witnesses.find? ``natRing).bind ConstantInfo.value? | throwError "missing natural semiring"
+    unless Kernel.isDefEqGuarded visible ctx carrier (mkApp2 (mkConst ``Ring.OfSemiring.Q [.zero]) (mkConst ``Nat) ring) do
+      throwError "not an equality of natural envelope elements: {op}"
+    let primitive ← ofExceptKernelException (Kernel.whnf visible ctx (if useRight then rhs else lhs))
+    unless primitive.isAppOfArity ``Quot.lift 6 && (primitive.appArg!.find? (· == q)).isSome do
+      throwError "no primitive lift on an open argument in the whole type of {op}"
+    primitiveCoherence visible witnesses op primitive
+
+/-- At exponent or scalar one the quotient input stays variable. The exposed operation
+reduces to the inner primitive lift of multiplication by the class of (1,0). -/
+private def unitScalarClaim (visible witnesses : Environment) (source : ConstantInfo) : MetaM Expr := do
+  let op := source.name
+  let some (.defnInfo exported) := visible.find? op | throwError "operation {op} has no public body"
+  unless visible.getModuleIdxFor? op == visible.getModuleIdx? `Init.Grind.Ring.Envelope &&
+      scalarOperation op && exported.type.equal source.type do throwError "wrong scalar operation {op}"
+  let some inst := (witnesses.find? ``natRing).bind ConstantInfo.value? | throwError "missing natural semiring"
+  let params := #[mkConst ``Nat, inst]
+  let opType := exported.type.instantiateLevelParams exported.levelParams [.zero]
+  let rest := params.foldl (fun (ty : Expr) arg => ty.bindingBody!.instantiate1 arg) opType
+  Meta.forallTelescope rest fun xs _ => do
+    let #[first, second] := xs | throwError "expected a scalar and a quotient for {op}"
+    let power := op == ``Ring.OfSemiring.npow
+    let arg := if power then first else second
+    let one := if op == ``Ring.OfSemiring.zsmul then mkApp (mkConst ``Int.ofNat) (mkRawNatLit 1) else mkRawNatLit 1
+    let args := if power then #[arg, one] else #[one, arg]
+    let call := mkAppN (mkConst op [.zero]) (params ++ args)
+    let ctx ← getLCtx
+    let type ← ofExceptKernelException (Kernel.check visible ctx call)
+    unless Kernel.isDefEqGuarded visible ctx type (mkAppN (mkConst ``Ring.OfSemiring.Q [.zero]) params) do
+      throwError "unexpected result type of {op}"
+    let primitive ← ofExceptKernelException (Kernel.whnf visible ctx call)
+    unless primitive.isAppOfArity ``Quot.lift 6 && primitive.appArg! == arg do
+      throwError "expected a primitive lift on the open quotient argument of {op}"
+    primitiveCoherence visible witnesses op primitive
+
+/-- Reduce on open quotient arguments as an importing client can. A definitionally equal
+implementation must expose the same primitive lift, even if it uses a different wrapper.
+Its unary coherence at two related representatives must yield the recorded equality. -/
+private def publicRingLiftClaim (visible witnesses : Environment) (source : ConstantInfo)
+    (params : Array Expr) (fixed : Nat) : MetaM Expr := do
+  let op := source.name
+  let owner := `Init.Grind.Ring.Envelope
+  let some (.defnInfo exported) := visible.find? op | throwError "operation {op} has no public body"
+  unless visible.getModuleIdxFor? op == visible.getModuleIdx? owner && liftOperation? owner op == some op &&
+      exported.type.equal source.type do throwError "wrong public operation {op}"
+  let some eqn := visible.find? (op.str "eq_1") | throwError "missing public unfolding for {op}"
+  let eqType := eqn.type.instantiateLevelParams eqn.levelParams [.zero]
+  let rest := params.foldl (fun (ty : Expr) arg => ty.bindingBody!.instantiate1 arg) eqType
+  Meta.forallTelescope rest fun qs conclusion => do
+    let some (_, lhs, rhs) := conclusion.eq? | throwError "expected unfolding equality for {op}"
+    let ctx ← getLCtx
+    let call := mkAppN (mkConst op [.zero]) (params ++ qs)
+    let arity := if op == ``Ring.OfSemiring.neg then 1 else 2
+    unless qs.size == arity && lhs == call &&
+        Kernel.isDefEqGuarded visible ctx call rhs do throwError "wrong public unfolding for {op}"
+    let primitive ← ofExceptKernelException (Kernel.whnf visible ctx call)
+    let equationBody ← ofExceptKernelException (Kernel.whnf visible ctx rhs)
+    unless primitive.isAppOfArity ``Quot.lift 6 && primitive.appArg! == qs[0]! &&
+        equationBody.isAppOfArity ``Quot.lift 6 && equationBody.appArg! == qs[0]! &&
+        Kernel.isDefEqGuarded visible ctx primitive equationBody do
+      throwError "expected a primitive lift on the first open quotient argument of {op}"
+    let primitive := if qs.size == 1 then primitive else
+      primitive.replaceFVar qs[1]! (mkAppN (mkConst ``Ring.OfSemiring.Q.mk [.zero]) (params.push (pair fixed 0)))
+    primitiveCoherence visible witnesses op primitive
+
 /-- Check the pinned operation and its unfolding equation at variable quotient arguments.
 The bare operation signatures also admit constant functions. The coherence proof for the
 specified representative computation must identify the classes of (1,1) and (0,0). -/
 private def liftEquationClaim (official witnesses : Environment) (owner op : Name)
-    (source : ConstantInfo) : IO Expr := do
+    (source : ConstantInfo) (visible? : Option Environment) : IO Expr := do
   let ring := owner == `Init.Grind.Ring.Envelope
   let fixture := if ring then ``natRing else ``natModule
   let some inst := (witnesses.find? fixture).bind ConstantInfo.value? | throw <| IO.userError s!"missing {fixture}"
@@ -131,15 +277,34 @@ private def liftEquationClaim (official witnesses : Environment) (owner op : Nam
         let claim ← ofExceptKernelException (Kernel.check witnesses (← getLCtx) (mkAppN respect args))
         unless !claim.hasFVar do throwError "coherence result depends on the supplied proof"
         return claim
-  (Meta.MetaM.run' test).toIO' {fileName := "<envelope lift coherence>", fileMap := default} {env := witnesses}
+  let claim ← (Meta.MetaM.run' test).toIO' {fileName := "<envelope lift coherence>", fileMap := default} {env := witnesses}
+  if let some visible := visible? then
+    unless ring && source.name == op do throw <| IO.userError s!"expected a direct ring operation, found {source.name}"
+    let primitive ← ((publicRingLiftClaim visible witnesses source params fixed).run').toIO'
+      {fileName := "<public primitive lift>", fileMap := default} {env := visible}
+    unless Kernel.isDefEqGuarded official {} primitive claim do
+      throw <| IO.userError s!"public primitive and wrapper coherence differ for {op}"
+    return primitive
+  return claim
 
 /-- Obtain an equality by applying the physical declaration or its cancellation field.
 Reduce both sides to the pinned quotient constructor and check its relation and payload.
 The returned equality is the observation in the representative model. -/
-public def counterexample (official witnesses : Environment) (source : ConstantInfo) (modelPoint : Name) : IO Expr := do
+public def counterexample (official witnesses : Environment) (source : ConstantInfo) (modelPoint : Name)
+    (visible? : Option Environment := none) : IO Expr := do
   let some idx := official.getModuleIdxFor? source.name | throw <| IO.userError s!"missing owner for {source.name}"
   let owner := official.header.moduleNames[idx]!
-  let claim ← if let some op := liftOperation? owner source.name then liftEquationClaim official witnesses owner op source else do
+  let claim ← if hasPublicRingLiftEquality owner source.name then do
+    let some visible := visible? | throw <| IO.userError s!"missing public kernel for {source.name}"
+    let _ ← replayBoundaryDependencies official witnesses [``relatedAt]
+    ((equalityLiftClaim visible witnesses source).run').toIO'
+      {fileName := "<public envelope equality>", fileMap := default} {env := visible}
+  else if scalarOperation source.name then do
+    let some visible := visible? | throw <| IO.userError s!"missing public kernel for {source.name}"
+    let _ ← replayBoundaryDependencies official witnesses [``relatedAt]
+    ((unitScalarClaim visible witnesses source).run').toIO'
+      {fileName := "<public scalar operation>", fileMap := default} {env := visible}
+  else if let some op := liftOperation? owner source.name then liftEquationClaim official witnesses owner op source visible? else do
     let some probe := observation? owner source.name
       | throw <| IO.userError s!"unexpected envelope declaration {source.name}"
     let some (.thmInfo template) := witnesses.find? probe | throw <| IO.userError s!"missing {probe}"

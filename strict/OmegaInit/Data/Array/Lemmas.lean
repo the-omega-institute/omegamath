@@ -9,6 +9,7 @@ public import OmegaInit.Data.Array.Basic
 public import OmegaInit.Core
 import OmegaInit.Data.Array.Bootstrap
 import OmegaInit.Data.List.Lemmas
+import OmegaInit.Data.Bool
 import all OmegaInit.Data.Array.Basic
 
 noncomputable section
@@ -125,9 +126,75 @@ port_proof Array.map_singleton by_reflexivity
 port_proof Array.map_id' using Omega.Array.map_id
 
 
+/- Open monadic predicates. Array.allM_toList, List.allM_toArray and List.allM_toArray'
+imply SingletonAll.ReaderEquality on the one-element input. The list branches on the
+Boolean predicate, and the array negates a search for failure. The reader functions
+agree on both Boolean constructors. Their equality as functions remains open. -/
+
 /- Open monadic searches. Array.findSomeRevM?_eq_findSomeM?_reverse is equivalent to
 List.findSomeM?_toArray. Array.findRevM?_eq_findM?_reverse is equivalent to
 List.findM?_toArray given List.findRevM?_toArray. That premise is equivalent to
 List.findM?_eq_findSomeM?, which changes the Boolean branch into a search for
 a tagged option. ReverseSearch.optionIff, boolIff and predicateIff prove these
 relations using the ported reverse search and the involution on lists. -/
+
+port_alternative_proof Array.beq_empty_eq from OmegaChecks.InitPort.Alternatives.Array
+port_alternative_proof Array.empty_beq_eq from OmegaChecks.InitPort.Alternatives.Array
+port_alternative_proof Array.size_eq_of_beq from OmegaChecks.InitPort.Alternatives.Array
+
+port_alternative_proof Array.push_beq_push from OmegaChecks.InitPort.Alternatives.Array
+port_alternative_proof Array.replicate_beq_replicate from OmegaChecks.InitPort.Alternatives.Array
+
+port_proof Array.size_empty by_reflexivity
+port_proof Array.size_singleton by_reflexivity
+port_proof Array.size_pos_iff
+port_proof Array.push_empty by_reflexivity
+port_proof Array.isEmpty_empty by_reflexivity
+
+port_alternative_proof Array.push_eq_append from OmegaChecks.InitPort.Alternatives.Extract
+port_proof Array.append_singleton by_reflexivity
+port_proof Array.push_eq_append_singleton by_reflexivity
+port_proof Array.append_singleton_assoc
+port_proof Array.eq_empty_of_append_eq_empty
+
+port_proof Array.size_replicate
+port_proof Array.toList_replicate by_reflexivity
+port_proof Array.replicate_zero by_reflexivity
+port_proof Array.replicate_one by_reflexivity
+
+namespace Omega.Array
+
+private theorem replicatePush {n : Nat} {α : Type u} {a : α} :
+    Eq (replicate (Nat.add n (Nat.succ Nat.zero)) a) ((replicate n a).push a) :=
+  ext' (List.replicate_succ'.trans toList_push.symm)
+
+private theorem replicateCons {n : Nat} {α : Type u} {a : α} :
+    Eq (replicate (Nat.add n (Nat.succ Nat.zero)) a) (Array.append (Array.push Array.empty a) (replicate n a)) :=
+  ext' (List.replicate_succ.trans (toList_append (xs := Array.push Array.empty a) (ys := replicate n a)).symm)
+
+private theorem replicateAppend {n : Nat} {α : Type u} {a : α} {m : Nat} :
+    Eq (Array.append (replicate n a) (replicate m a)) (replicate (Nat.add n m) a) :=
+  ext' (toList_append.trans List.replicate_append_replicate)
+
+private theorem mapReplicate {n : Nat} {α : Type u} {a : α} {β : Type v} {f : α → β} :
+    Eq (map f (replicate n a)) (replicate n (f a)) :=
+  ext' (toList_map.trans List.map_replicate)
+
+end Omega.Array
+
+port_proof Array.replicate_succ' using Omega.Array.replicateCons
+port_proof Array.replicate_succ using Omega.Array.replicatePush
+port_proof Array.replicate_append_replicate using Omega.Array.replicateAppend
+port_proof Array.map_replicate using Omega.Array.mapReplicate
+
+namespace Omega.Array
+
+public theorem getElem_singleton {α : Type u} {a : α} {i : Nat} (h : Nat.lt i (Nat.succ Nat.zero)) :
+    Eq (@GetElem.getElem _ _ _ _ Array.instGetElemNatLtSize (List.toArray (List.cons a List.nil)) i h) a :=
+  let xs := List.toArray (List.cons a List.nil)
+  Nat.casesOn (motive := fun j => ∀ hj : Nat.lt j (Nat.succ Nat.zero),
+    Eq (@GetElem.getElem _ _ _ _ Array.instGetElemNatLtSize xs j hj) a) i
+    (fun _ => Omega.rfl) (fun j hj => False.elim (Nat.not_lt_zero j (Nat.lt_of_succ_lt_succ hj))) h
+
+end Omega.Array
+port_proof Array.lt_of_getElem by_reflexivity

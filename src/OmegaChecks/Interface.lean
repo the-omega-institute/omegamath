@@ -1,5 +1,6 @@
 import Lean
 import OmegaChecks.InitCompiler.RootNames
+import OmegaChecks.InitCompiler.AutoParam
 import OmegaChecks.FieldMethods
 import OmegaChecks.InitPort.NativeQuot
 import OmegaChecks.InitPort.LawfulLoop
@@ -183,6 +184,13 @@ def checkInstalledEquation (strict reference : Environment) (name : Name) : IO U
 private def compare (reference : Environment) (rename : Name → Name) (src dst : ConstantInfo)
     (foundation : Option (Environment × Environment) := none) :
     IO (Array Name) := do
+  let src ← if let some (strict, _) := foundation then do
+    if src.name == `Omega.List.lex && dst.name == `List.lex then
+      let type := dst.type.instantiateLevelParams dst.levelParams (src.levelParams.map Level.param)
+      OmegaChecks.InitCompiler.AutoParam.originalInterface strict reference src
+        (InitKernelPort.translate InitKernelPort.portName type)
+    else pure src
+  else pure src
   let liftTerm := fun (e : Expr) =>
     translate rename (e.instantiateLevelParams src.levelParams (dst.levelParams.map Level.param))
   unless src.numLevelParams == dst.numLevelParams &&

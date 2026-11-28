@@ -6,11 +6,36 @@ Authors: Paul Reichert
 module
 prelude
 public import OmegaInit.Data.Range.Polymorphic.Int
+public import OmegaInit.Data.Range.Polymorphic.Iterators
+import OmegaInit.Data.Int.Order
+import OmegaInit.Data.Int.Lemmas
 
 port_proof Std.PRange.Int.succ?_eq by_reflexivity
 port_proof Std.PRange.Int.succMany?_eq by_reflexivity
 port_proof Std.PRange.Int.succ_eq by_reflexivity
 port_proof Std.PRange.Int.succMany_eq by_reflexivity
+
+port_proof Int.size_rcc by_reflexivity
+
+namespace Omega.Int
+private theorem halfOpenSize {a b : Int} :
+    Eq (Nat.sub ((b.add 1).sub a).toNat 1) (b.sub a).toNat :=
+  (Int.pred_toNat _).symm.trans (congrArg Int.toNat
+    ((congrArg (fun z : Int => z.sub 1) (Int.add_right_comm b 1 a.neg)).trans
+      (Int.add_sub_cancel (b.sub a) 1)))
+
+private theorem lowerOpenSize {a b : Int} :
+    Eq ((b.add 1).sub (a.add 1)).toNat (b.sub a).toNat :=
+  congrArg Int.toNat (Int.add_sub_add_right b 1 a)
+
+private theorem openSize {a b : Int} :
+    Eq (Nat.sub ((b.add 1).sub (a.add 1)).toNat 1) ((b.sub a).sub 1).toNat :=
+  (congrArg (fun n => Nat.sub n 1) (lowerOpenSize (a := a) (b := b))).trans (Int.pred_toNat _).symm
+end Omega.Int
+
+port_proof Int.size_rco using Omega.Int.halfOpenSize
+port_proof Int.size_roc using Omega.Int.lowerOpenSize
+port_proof Int.size_roo using Omega.Int.openSize
 
 /- The pinned lookup flags are coerced to propositions. For each open equation below,
 the first specialization forces (true = true) = Nat.le 1 1 and the second forces

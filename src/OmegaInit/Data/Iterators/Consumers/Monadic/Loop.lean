@@ -1,0 +1,19 @@
+module
+public import Init.Data.Iterators.Consumers.Monadic.Loop
+public import OmegaInit.Data.Iterators.Basic
+public import OmegaInit.WFExtrinsicFix
+
+/-! Namespace aliases to the pinned public interface. -/
+public section
+namespace Omega.Std
+export _root_.Std (IteratorLoop)
+end Omega.Std
+namespace Omega.Std.IterM.DefaultConsumers
+export _root_.Std.IterM.DefaultConsumers (forIn'.match_1 forIn'.match_3 forIn'.wf)
+end Omega.Std.IterM.DefaultConsumers
+namespace Omega.Std.IteratorLoop
+export _root_.Std.IteratorLoop (WellFounded WithWF casesOn forIn mk rec recOn rel wellFounded_of_finite)
+end Omega.Std.IteratorLoop
+namespace Omega.Std.IteratorLoop.WithWF
+export _root_.Std.IteratorLoop.WithWF (acc casesOn instWellFoundedRelation it mk rec recOn)
+end Omega.Std.IteratorLoop.WithWF

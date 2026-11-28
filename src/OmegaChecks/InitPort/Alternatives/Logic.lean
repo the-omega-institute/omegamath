@@ -57,6 +57,60 @@ public theorem let_body_congr : type_of% @_root_.let_body_congr :=
 public theorem have_congr' : type_of% @_root_.have_congr' :=
   @_root_.OmegaChecks.InitPort.Alternatives.let_congr
 
+public theorem Lean.Sym.cond_cond_congr : type_of% @_root_.Lean.Sym.cond_cond_congr :=
+  fun _ a b _ h => congrArg (fun bit => cond bit a b) h
+
+public theorem Lean.Sym.cond_cond_eq_false : type_of% @_root_.Lean.Sym.cond_cond_eq_false :=
+  fun _ a b h => congrArg (fun bit => cond bit a b) h
+
+public theorem Lean.Sym.cond_cond_eq_true : type_of% @_root_.Lean.Sym.cond_cond_eq_true :=
+  fun _ a b h => congrArg (fun bit => cond bit a b) h
+
+public theorem Lean.Sym.decide_eq_congr : type_of% @_root_.Lean.Sym.decide_eq_congr := by
+  rintro p _ rfl inst inst' b h
+  cases inst' with
+  | isTrue hp => exact (decide_eq_true hp).trans h
+  | isFalse hn => exact (decide_eq_false hn).trans h
+
+public theorem Lean.Sym.decide_isFalse : type_of% @_root_.Lean.Sym.decide_isFalse :=
+  fun _ {_ hp} => decide_eq_false hp
+
+public theorem Lean.Sym.decide_isTrue : type_of% @_root_.Lean.Sym.decide_isTrue :=
+  fun _ {_ hp} => decide_eq_true hp
+
+public theorem Lean.Sym.decide_isTrue_congr : type_of% @_root_.Lean.Sym.decide_isTrue_congr :=
+  fun _ _ h {_ hp} => decide_eq_true (h.mpr_prop hp)
+
+public theorem Lean.Sym.decide_isFalse_congr : type_of% @_root_.Lean.Sym.decide_isFalse_congr :=
+  fun _ _ h {_ hp} => decide_eq_false (h.mpr_not hp)
+
+public theorem Lean.Sym.decide_prop_eq_true : type_of% @_root_.Lean.Sym.decide_prop_eq_true :=
+  fun _ {_} h => decide_eq_true (h.mpr_prop True.intro)
+
+public theorem Lean.Sym.decide_prop_eq_false : type_of% @_root_.Lean.Sym.decide_prop_eq_false :=
+  fun _ {_} h => decide_eq_false (fun hp => h.mp hp)
+
+public theorem Lean.Sym.dite_false : type_of% @_root_.Lean.Sym.dite_false :=
+  fun {_} _ {_} _ _ {hp} => dite_eq_right hp
+
+public theorem Lean.Sym.dite_true : type_of% @_root_.Lean.Sym.dite_true :=
+  fun {_} _ {_} _ _ {hp} => dite_eq_left hp
+
+public theorem Lean.Sym.dite_false_congr : type_of% @_root_.Lean.Sym.dite_false_congr :=
+  fun {_} _ {_} _ _ _ h {hp} => dite_eq_right (h.mpr_not hp)
+
+public theorem Lean.Sym.dite_true_congr : type_of% @_root_.Lean.Sym.dite_true_congr :=
+  fun {_} _ {_} _ _ _ h {hp} => dite_eq_left (h.mpr_prop hp)
+
+public theorem Lean.Sym.ite_cond_congr : type_of% @_root_.Lean.Sym.ite_cond_congr := by
+  rintro α p inst a b _ inst' rfl
+  cases inst' with
+  | isTrue hp => exact ite_eq_left hp
+  | isFalse hn => exact ite_eq_right hn
+
+public theorem Lean.Sym.ite_of_decide_eq_false : type_of% @_root_.Lean.Sym.ite_of_decide_eq_false :=
+  fun {_} _ {_} _ _ {hp} => ite_eq_right (of_decide_eq_false hp)
+
 public theorem Lean.Sym.ite_of_decide_eq_true_congr :
     type_of% @_root_.Lean.Sym.ite_of_decide_eq_true_congr :=
   fun {_} _ {_} _ _ _ h {_ ht} => ite_eq_left (h.mpr (of_decide_eq_true ht))

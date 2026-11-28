@@ -9,7 +9,7 @@ public import OmegaInit.Data.List.Basic
 public import OmegaInit.Control.Id
 public import OmegaInit.GetElem
 public import OmegaInit.WF
-import OmegaInit.Data.Nat.Basic
+public import OmegaInit.Data.Nat.Basic
 
 noncomputable section
 
@@ -65,3 +65,25 @@ port_proof Array.zipWithMAux._unary._proof_1
 port_definition Array.zipWithMAux._unary
 port_definition Array.zipWithMAux
 port_definition Array.zipWithM
+
+port_definition Array.isEmpty with_native_code
+namespace Omega.Array
+public theorem isEqvAux._proof_1 {α : Type u} (xs ys : Array α) (hsz : Eq xs.size ys.size) (i : Nat)
+    (h : Nat.le (Nat.succ i) xs.size) : Nat.lt i ys.size :=
+  Eq.subst (motive := fun k => Nat.lt i k) hsz h
+
+public theorem isEqvAux._proof_2 {α : Type u} (xs : Array α) (i : Nat)
+    (h : Nat.le (Nat.succ i) xs.size) : Nat.le i xs.size :=
+  Nat.le_trans (Nat.le_succ i) h
+end Omega.Array
+port_definition Array.isEqvAux.match_1
+port_definition Array.isEqvAux._f
+port_definition Array.isEqvAux
+port_structural_code Array.isEqvAux on_arg 6
+port_definition Array.isEqv with_native_code
+port_definition Array.instBEq with_native_code
+attribute [instance] Omega.Array.instBEq
+port_definition Array.replicate with_native_code
+
+port_definition Array.flatMap
+port_definition Array.flatten

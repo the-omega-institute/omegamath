@@ -747,6 +747,62 @@ class CoverageTest(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "inconsistent representative"):
                     check_coverage(data)
 
+    def test_public_ring_lift_requires_refutation_of_the_exposed_primitive(self):
+        owner = "Init.Grind.Ring.Envelope"
+        proof = "OmegaChecks.InitBoundaries.RepresentativeQuotient.refuteEnvelopeCancellation"
+        for op in ("add", "sub", "mul", "neg", "npow", "nsmul", "zsmul"):
+            name = "Lean.Grind.Ring.OfSemiring." + op
+            row = site(owner, name, kind="definition", pinnedLiftCoherenceRefuter=proof,
+                       publicQuotientLift="Quot.lift", representativeRefuter=proof)
+            certificate = {"certifiedRepresentativeRefutations": [[owner, name, name, proof]]}
+            self.assertEqual(check_coverage(inventory(row) | certificate), (0, []))
+            for change in ({"publicQuotientLift": "Quot.ind"}, {"pinnedLiftCoherenceRefuter": None},
+                           {"module": "Init.Grind.Module.Envelope"}, {"representativeRefuter": None}):
+                with self.assertRaisesRegex(ValueError, "invalid public quotient lift"):
+                    check_coverage(inventory(row | change) | certificate)
+
+    def test_commutative_envelope_projection_checks_the_boolean_model_and_prefers_the_original_type(self):
+        owner = "Init.Grind.Ring.Envelope"
+        proof = "OmegaChecks.InitBoundaries.EnvelopeProjection.refuteProjection"
+        for operation in ("instNegQ", "instSubQ"):
+            name = "Lean.Grind.CommRing.OfCommSemiring." + operation
+            gap = site(owner, name, kind="definition")
+            row = gap | {"publicQuotientLift": "Quot.lift", "pinnedLiftCoherenceRefuter": proof,
+                         "representativeRefuter": proof}
+            certificates = {"certifiedRepresentativeRefutations": [[owner, name, name, proof]]}
+            self.assertEqual(check_coverage(inventory(gap)), (0, [(owner, name)]))
+            self.assertEqual(check_coverage(inventory(row) | certificates), (0, []))
+            with self.assertRaisesRegex(ValueError, "uncertified representative"):
+                check_coverage(inventory(row))
+            for change in ({"publicQuotientLift": None}, {"kind": "theorem"}, {"pinnedLiftCoherenceRefuter": None},
+                           {"unsafe": True}, {"partial": True}, {"name": name + "Other"}):
+                with self.subTest(name=name, change=change), self.assertRaises(ValueError):
+                    check_coverage(inventory(row | change) | certificates)
+            nat_model = "OmegaChecks.InitBoundaries.RepresentativeQuotient.refuteEnvelopeCancellation"
+            with self.assertRaisesRegex(ValueError, "invalid public quotient lift"):
+                check_coverage(inventory(row | {"pinnedLiftCoherenceRefuter": nat_model,
+                                                "representativeRefuter": nat_model}) |
+                               {"certifiedRepresentativeRefutations": [[owner, name, name, nat_model]]})
+            port = gap | {"matchingNameAndModule": True, "originalTypeChecked": True, "strictModule": "Omega" + owner}
+            self.assertEqual(check_coverage(inventory(port)), (0, []))
+            mismatched = inventory(port | {"originalTypeChecked": False, "originalTypeGap": "wrong public signature"})
+            mismatched["schemaVersion"] = 6
+            mismatched["summary"]["originalTypesChecked"] = 0
+            self.assertEqual(check_coverage(mismatched), (0, [(owner, name)]))
+            with self.assertRaisesRegex(ValueError, "inconsistent representative"):
+                check_coverage(inventory(row | port) | certificates)
+
+    def test_public_quotient_equality_requires_a_theorem_at_the_checked_site(self):
+        owner = "Init.Grind.Ring.Envelope"
+        name = "Lean.Grind.Ring.OfSemiring.add_comm"
+        proof = "OmegaChecks.InitBoundaries.RepresentativeQuotient.refuteEnvelopeCancellation"
+        row = site(owner, name, kind="theorem", representativeRefuter=proof,
+                   pinnedLiftCoherenceRefuter=proof, publicQuotientLift="Quot.lift")
+        cert = {"certifiedRepresentativeRefutations": [[owner, name, name, proof]]}
+        self.assertEqual(check_coverage(inventory(row) | cert), (0, []))
+        with self.assertRaisesRegex(ValueError, "inconsistent representative"):
+            check_coverage(inventory(row | {"kind": "definition"}) | cert)
+
     def test_representative_quotient_models_are_bound_to_the_statement_or_certified_path(self):
         for name, target, suffix in [("Quotient.sound", "Quotient.sound", "refuteSound"),
                                      ("instSubsingletonSquash", "instSubsingletonSquash", "refuteSquash"),

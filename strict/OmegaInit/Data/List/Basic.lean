@@ -6,6 +6,7 @@ Author: Leonardo de Moura
 module
 prelude
 public import OmegaInit.Prelude
+public import OmegaInit.Tactics
 import OmegaInit.Data.Nat.Basic
 
 noncomputable section
@@ -238,6 +239,25 @@ port_proof List.flatMap_nil by_reflexivity
 port_proof List.foldl_nil by_reflexivity
 port_proof List.foldl_cons by_reflexivity
 
+port_inductive List.Lex
+port_definition List.decidableLex.match_1 with_native_code
+port_definition List.decidableLex.match_3
+port_definition List.decidableLex.match_5
+port_definition List.decidableLex.match_7
+port_definition List.decidableLex.match_9
+port_definition List.decidableLex.match_11
+port_definition List.decidableLex.match_13
+port_definition List.decidableLex._f
+port_definition List.decidableLex
+port_structural_code List.decidableLex on_arg 5
+attribute [instance] Omega.List.decidableLex
+
+port_definition List.lt
+port_definition List.instLT with_native_code
+port_definition List.le
+port_definition List.instLE with_native_code
+attribute [instance] Omega.List.instLT Omega.List.instLE
+
 port_inductive List.Mem
 port_definition List.instMembership with_native_code
 
@@ -360,3 +380,26 @@ port_definition List.lookup
 port_structural_code List.lookup on_arg 5
 port_proof List.lookup_nil by_reflexivity
 port_proof List.lookup_cons by_reflexivity
+
+port_structural_code List.replicate on_arg 2 using
+  fun {α} n a => Omega.Nat.casesOn (motive := fun _ => Omega.List α) n Omega.List.nil
+    (fun k => Omega.List.cons a (Omega.List.replicate k a))
+
+port_definition List.replicate.match_1 with_native_code
+
+
+
+port_definition List.IsPrefix
+port_definition List.isEqv.match_1 with_native_code
+port_definition List.isEqv._f
+port_definition List.isEqv
+port_structural_code List.isEqv on_arg 2
+port_definition List.take._f
+port_definition List.take
+port_structural_code List.take on_arg 2
+port_definition List.lex.match_1 with_native_code
+port_definition List.lex._f
+port_definition List.lex._auto_1
+port_definition List.lex
+port_structural_code List.lex on_arg 3
+port_proof List.cons_lex_cons by_reflexivity

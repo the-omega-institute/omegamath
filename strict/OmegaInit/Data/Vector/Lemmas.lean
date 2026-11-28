@@ -1,0 +1,101 @@
+/-
+Copyright (c) 2024 Shreyas Srinivas. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Shreyas Srinivas, François G. Dorais, Kim Morrison
+-/
+
+module
+prelude
+public import OmegaInit.Data.Vector.Basic
+import all OmegaInit.Data.Vector.Basic
+import OmegaInit.Data.Array.Bootstrap
+import OmegaInit.Data.Array.Lemmas
+import OmegaInit.Data.List.Lemmas
+public import OmegaInit.Data.Nat.Lemmas
+import OmegaInit.Data.List.BasicAux
+
+port_proof Vector.eq_mk by_constructive_casts
+port_proof Vector.toArray_inj by_constructive_casts
+
+namespace Omega.Vector
+
+private theorem foldedReplicas {α : Type u} (n m : Nat) (a : α) (k : Nat) :
+    Eq (List.foldl Array.append (Array.replicate k a) (List.replicate n (Array.replicate m a)))
+      (Array.replicate (Nat.add k (Nat.mul n m)) a) :=
+  Nat.rec (motive := fun n => ∀ k,
+    Eq (List.foldl Array.append (Array.replicate k a) (List.replicate n (Array.replicate m a)))
+      (Array.replicate (Nat.add k (Nat.mul n m)) a))
+    (fun k => congrArg (fun z => Array.replicate (Nat.add k z) a) (Nat.zero_mul m).symm)
+    (fun j ih k =>
+      let combine : Eq ((Array.replicate k a).append (Array.replicate m a)) (Array.replicate (Nat.add k m) a) :=
+        Array.ext' (Array.toList_append.trans List.replicate_append_replicate)
+      (congrArg (fun v => List.foldl Array.append v (List.replicate j (Array.replicate m a))) combine).trans
+        ((ih (Nat.add k m)).trans (congrArg (fun z => Array.replicate z a)
+          ((Nat.add_assoc k m _).trans (congrArg (Nat.add k) ((Nat.add_comm m _).trans (Nat.succ_mul j m).symm)))))) n k
+
+private theorem rowsOfOneValue {α : Type u} {β : Type v} (f : α → β) (a : α) (n : Nat) :
+    Eq (List.map f (List.replicate n a)) (List.replicate n (f a)) :=
+  Nat.rec (motive := fun n => Eq (List.map f (List.replicate n a)) (List.replicate n (f a))) rfl
+    (fun _ ih => congrArg (List.cons (f a)) ih) n
+
+private theorem repeatedRows {n m : Nat} {α : Type u} {a : α} :
+    Eq (flatten (replicate n (replicate m a))) (replicate (Nat.mul n m) a) :=
+    let outer := (replicate n (replicate m a)).toArray
+    let mapped := outer.map Vector.toArray
+    let expose := (Array.foldl_toList (xs := mapped) (init := Array.empty) Array.append).symm
+    let rows := (Array.toList_map (xs := outer) (f := Vector.toArray)).trans
+      (rowsOfOneValue Vector.toArray (replicate m a) n)
+    toArray_inj.mp ((expose.trans (congrArg (List.foldl Array.append Array.empty) rows)).trans
+      ((foldedReplicas n m a 0).trans (congrArg (fun z => Array.replicate z a) (Nat.zero_add _))))
+
+end Omega.Vector
+
+port_proof Vector.flatten_replicate_replicate using Omega.Vector.repeatedRows
+
+namespace Omega.Vector
+
+private theorem singletonRows {n : Nat} {α : Type u} {a : α} :
+    Eq (flatten (replicate n (replicate 1 a))) (Vector.cast (Nat.mul_one n).symm (replicate n a)) :=
+  toArray_inj.mp ((congrArg Vector.toArray (flatten_replicate_replicate (n := n) (m := 1) (a := a))).trans
+    (congrArg (fun k => Array.replicate k a) (Nat.mul_one n)))
+
+private theorem replicateFold {α : Type u} {β : Type v} (f : α → Array β) (n : Nat) (a : α)
+    (acc : Array β) :
+    Eq (List.foldl (fun ys x => Array.append ys (f x)) acc (List.replicate n a))
+      (List.foldl Array.append acc (List.replicate n (f a))) :=
+  Nat.rec (motive := fun n => ∀ acc : Array β,
+    Eq (List.foldl (fun ys x => Array.append ys (f x)) acc (List.replicate n a))
+      (List.foldl Array.append acc (List.replicate n (f a))))
+    (fun _ => rfl) (fun _ ih acc => ih (acc.append (f a))) n acc
+
+private theorem mappedReplicas {α : Type u} {β : Type v} {m n : Nat} {a : α} {f : α → Vector β m} :
+    Eq ((replicate n a).flatMap f) (flatten (replicate n (f a))) :=
+  let source := (replicate n a).toArray
+  let target := (replicate n (f a)).toArray
+  let lhs := (Array.foldl_toList (xs := source) (init := Array.empty)
+    (fun acc a => Array.append acc (f a).toArray)).symm
+  let rhs := (Array.foldl_toList (xs := target.map Vector.toArray) (init := Array.empty) Array.append).symm
+  let rows := (Array.toList_map (xs := target) (f := Vector.toArray)).trans
+    (rowsOfOneValue Vector.toArray (f a) n)
+  toArray_inj.mp ((lhs.trans (replicateFold (fun a => (f a).toArray) n a Array.empty)).trans
+    (rhs.trans (congrArg (List.foldl Array.append Array.empty) rows)).symm)
+
+end Omega.Vector
+
+port_proof Vector.flatMap_singleton'._proof_1 by_constructive_casts
+port_proof Vector.flatten_replicate_singleton using Omega.Vector.singletonRows
+port_proof Vector.flatMap_replicate using Omega.Vector.mappedReplicas
+
+namespace Omega.Vector
+private theorem quotientBound {m n i : Nat} (h : Nat.lt i (Nat.mul n m)) : Nat.lt (Nat.div i m) n :=
+  (Nat.div_lt_iff_lt_mul (Nat.pos_of_lt_mul_left h)).mpr h
+
+private theorem flatMapBound {n m i : Nat} (h : Nat.lt i (Nat.mul n m)) : Nat.lt (Nat.div i m) n :=
+  quotientBound h
+end Omega.Vector
+port_proof Vector.getElem_flatten._proof_1 using Omega.Vector.quotientBound
+port_proof Vector.getElem_flatMap._proof_1 using Omega.Vector.flatMapBound
+port_alternative_proof Vector.getElem_flatten from OmegaChecks.InitPort.Alternatives.VectorNested
+port_alternative_proof Vector.getElem_flatMap from OmegaChecks.InitPort.Alternatives.VectorNested
+port_alternative_proof Vector.getElem?_flatten from OmegaChecks.InitPort.Alternatives.VectorNested
+port_alternative_proof Vector.getElem?_flatMap from OmegaChecks.InitPort.Alternatives.VectorNested

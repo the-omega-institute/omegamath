@@ -1,6 +1,7 @@
 module
 public import Lean
 import Lean.Replay
+import all OmegaChecks.InitPort.Alternatives.GrindRing
 import all Lean.Util.CollectAxioms
 public import OmegaChecks.InitInventory.Logic
 
@@ -635,7 +636,63 @@ def LiteralReflection := ∀ a b : Int, (a.beq' b = true) = (Poly.num a = Poly.n
 theorem literalReflection (rule : type_of% @Poly.beq'_eq) : LiteralReflection :=
   fun a b => rule (.num a) (.num b)
 
+/-- Positive scaling preserves the identity of these proposition types as well as their truth. -/
+def DoubledOrder := ∀ x : Int, (2 * x ≤ 0) = (x ≤ 0)
+def DoubledEquality := ∀ x : Int, (2 * x = 0) = (x = 0)
+
+theorem doubledOrder (rule : type_of% @norm_le_coeff) : DoubledOrder :=
+  fun x => rule (.leaf x) (.mulL 2 (.var 0)) (.num 0) (.add 1 0 (.num 0)) 2 rfl
+
+theorem doubledOrderTight (rule : type_of% @norm_le_coeff_tight) : DoubledOrder :=
+  fun x => rule (.leaf x) (.mulL 2 (.var 0)) (.num 0) (.add 1 0 (.num 0)) 2 rfl
+
+theorem doubledEquality (rule : type_of% @norm_eq_coeff) : DoubledEquality :=
+  fun x => rule (.leaf x) (.mulL 2 (.var 0)) (.num 0) (.add 1 0 (.num 0)) 2 rfl
+
+/-- Complementing a nonnegative sign yields the proposition for the matching negative successor. -/
+def NegativeSuccessorSign := ∀ n : Nat, (¬ Int.NonNeg (.ofNat n)) = Int.NonNeg (.negSucc n)
+def NaturalSign := ∀ n : Nat, (¬ Int.NonNeg (.negSucc n)) = Int.NonNeg (.ofNat n)
+
+theorem signOfNotLE (rule : type_of% @Int.not_le_eq) : NegativeSuccessorSign :=
+  fun n => rule 0 (.ofNat n)
+
+theorem signOfNotGE (rule : type_of% @Int.not_ge_eq) : NegativeSuccessorSign :=
+  signOfNotLE fun a b => rule b a
+
+theorem signOfNotLT (rule : type_of% @Int.not_lt_eq) : NaturalSign :=
+  fun n => rule (.ofNat n) 0
+
+theorem signOfNotGT (rule : type_of% @Int.not_gt_eq) : NaturalSign :=
+  signOfNotLT fun a b => rule b a
+
+theorem reverseNonStrict : (type_of% @Int.not_ge_eq) ↔ (type_of% @Int.not_le_eq) :=
+  ⟨fun rule a b => rule b a, fun rule a b => rule b a⟩
+
+theorem reverseStrict : (type_of% @Int.not_gt_eq) ↔ (type_of% @Int.not_lt_eq) :=
+  ⟨fun rule a b => rule b a, fun rule a b => rule b a⟩
+
+open Lean in
+run_cmd
+  let env ← getEnv
+  for name in [``doubledOrder, ``doubledOrderTight, ``doubledEquality,
+      ``signOfNotLE, ``signOfNotGE, ``signOfNotLT, ``signOfNotGT, ``reverseNonStrict, ``reverseStrict] do
+    unless (← collectAxioms name).isEmpty do throwError "integer reduction {name} uses axioms"
+  for law in [``DoubledOrder, ``DoubledEquality, ``NegativeSuccessorSign, ``NaturalSign] do
+    let some (.defnInfo info) := env.find? law | throwError "missing integer reflection {law}"
+    let arg := if law == ``DoubledOrder || law == ``DoubledEquality then
+      mkApp (mkConst ``Int.ofNat) (mkNatLit 1) else mkNatLit 0
+    let some (_, lhs, rhs) := (info.value.bindingBody!.instantiate1 arg).eq?
+      | throwError "expected equality of propositions in {law}"
+    if Kernel.isDefEqGuarded env {} lhs rhs then
+      throwError "the specialized integer reflection {law} is now definitional"
+
 def witnesses : List (Name × Name × Name) := [
+  (``Int.not_le_eq, ``NegativeSuccessorSign, ``signOfNotLE),
+  (``Int.not_ge_eq, ``NegativeSuccessorSign, ``signOfNotGE),
+  (``Int.not_lt_eq, ``NaturalSign, ``signOfNotLT),
+  (``Int.not_gt_eq, ``NaturalSign, ``signOfNotGT),
+  (``norm_eq_coeff, ``DoubledEquality, ``doubledEquality),
+  (``norm_le_coeff, ``DoubledOrder, ``doubledOrder),
   (``norm_eq_var_const, ``AddOneEqOne, ``addOneEqOne),
   (``norm_le_coeff_tight, ``OddBound, ``oddBound),
   (``Poly.beq'_eq, ``LiteralReflection, ``literalReflection),
@@ -658,5 +715,49 @@ def linearCertificates : List (Name × Name × Name × Name) := [
   (``eq_eq_true, ``ReflexiveEq, ``ofValidEq, ``reflexiveEqOfTest),
   (``le_eq_true, ``ReflexiveLE, ``ofValidLE, ``reflexiveLEOfTest),
   (``le_eq_false, ``SuccessorLEFalse, ``ofUnsatLE, ``successorLEOfTest)]
+
+namespace RingEquality
+
+open Lean.Grind Lean.Grind.CommRing
+
+/-- Identifying equality propositions before and after subtracting the right side. -/
+abbrev Difference {α : Type u} [Ring α] : Prop :=
+  ∀ a b : α, (a = b) = (a - b = 0)
+
+/-- The pinned two-variable context sends the comparison to its difference against zero. -/
+private theorem specialize {α : Type u} [Ring α] (a b : α)
+    (rule : (Expr.denote (.branch 1 (.leaf a) (.leaf b)) (.var 0) =
+             Expr.denote (.branch 1 (.leaf a) (.leaf b)) (.var 1)) =
+            (Expr.denote (.branch 1 (.leaf a) (.leaf b)) (.sub (.var 0) (.var 1)) =
+             Expr.denote (.branch 1 (.leaf a) (.leaf b)) (.num 0))) :
+    (a = b) = (a - b = 0) := rule
+
+theorem commutative : (type_of% @eq_norm_expr.{u}) ↔
+    (∀ {α : Type u} [CommRing α], Difference (α := α)) := by
+  constructor
+  · intro rule α _ a b
+    exact specialize a b (rule (.branch 1 (.leaf a) (.leaf b)) (.var 0) (.var 1)
+      (.sub (.var 0) (.var 1)) (.num 0) rfl)
+  · intro dif α _ ctx l r s t cert
+    have poly := OmegaChecks.InitPort.Alternatives.polyEqOfBeq
+      (p := (l.sub r).toPoly_k) (q := (s.sub t).toPoly_k) cert
+    have same := congrArg (Poly.denote ctx) poly
+    rw [Expr.toPoly_k_eq_toPoly, Expr.toPoly_k_eq_toPoly, Expr.denote_toPoly, Expr.denote_toPoly] at same
+    exact (dif _ _).trans ((congrArg (fun d : α => d = 0) same).trans (dif _ _).symm)
+
+theorem noncommutative : (type_of% @eq_norm_expr_nc.{u}) ↔
+    (∀ {α : Type u} [Ring α], Difference (α := α)) := by
+  constructor
+  · intro rule α _ a b
+    exact specialize a b (rule (.branch 1 (.leaf a) (.leaf b)) (.var 0) (.var 1)
+      (.sub (.var 0) (.var 1)) (.num 0) rfl)
+  · intro dif α _ ctx l r s t cert
+    have poly := OmegaChecks.InitPort.Alternatives.polyEqOfBeq
+      (p := (l.sub r).toPoly_nc) (q := (s.sub t).toPoly_nc) cert
+    have same := congrArg (Poly.denote ctx) poly
+    rw [Expr.denote_toPoly_nc, Expr.denote_toPoly_nc] at same
+    exact (dif _ _).trans ((congrArg (fun d : α => d = 0) same).trans (dif _ _).symm)
+
+end RingEquality
 
 end OmegaChecks.InitBoundaries

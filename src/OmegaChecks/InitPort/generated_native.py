@@ -256,12 +256,11 @@ def compile_generated(stage, product, graph, seed_ir, owners=None, *, before_own
             obj = objects.get(owner)
             if obj is None:
                 suffix = owner.replace(".", "_")
-                matching = [adapter for label, adapter in adapters.items()
-                            if label == suffix or label.endswith("_" + suffix)]
-                if len(matching) > 1:
-                    raise ValueError(f"multiple native adapters for {owner}")
-                if matching:
-                    obj = matching[0][1]
+                adapter = adapters.get(suffix)
+                if adapter is None and seed_files[owner].is_file():
+                    adapter = adapters.get(init_suffix(seed_files[owner]))
+                if adapter:
+                    obj = adapter[1]
                 elif seed_files[owner].is_file():
                     obj = (stage / "original-native" / Path(*owner.split("."))).with_suffix(".o")
                     compile_object((seed_files[owner], obj))

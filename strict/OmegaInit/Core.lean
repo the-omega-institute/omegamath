@@ -690,3 +690,18 @@ end Decidable
 
 port_inductive Relation.TransGen
 port_proof Relation.TransGen.trans
+
+port_native_records Std.Refl, Std.Irrefl, Std.Asymm, Std.Symm, Std.Total, Std.Antisymm, Std.Trichotomous
+port_proof List.cons.inj by_constructive_casts
+port_private_declaration decide_true.match_1_1
+port_proof decide_true by_constructive_casts
+port_private_declaration decide_false.match_1_1
+port_proof decide_false by_constructive_casts
+port_private_declaration Decidable.not_and_iff_or_not.match_1_1
+port_private_declaration Decidable.not_and_iff_or_not.match_1_3
+port_private_declaration Decidable.not_and_iff_or_not.match_1_5
+port_proof Decidable.not_and_iff_or_not by_constructive_casts
+
+namespace Decidable
+export _root_.Omega.Decidable (not_and_iff_or_not)
+end Decidable

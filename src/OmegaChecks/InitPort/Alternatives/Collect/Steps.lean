@@ -191,4 +191,40 @@ public theorem Std.IteratorLoop.wellFounded_of_productive.{w, v, x} :
     · exact hs
   · exact InvImage.wf _ Productive.wf
 
+public theorem Std.Iter.IsPlausibleStep.isPlausibleSuccessor_of_skip : type_of% @_root_.Std.Iter.IsPlausibleStep.isPlausibleSuccessor_of_skip := by
+  intro α β inst it' it h
+  exact Std.IterM.isPlausibleSuccessorOf_of_skip h
+
+public theorem Std.Iter.IsPlausibleStep.isPlausibleSuccessor_of_yield : type_of% @_root_.Std.Iter.IsPlausibleStep.isPlausibleSuccessor_of_yield := by
+  intro α β inst it' it out h
+  exact Std.IterM.isPlausibleSuccessorOf_of_yield h
+
+public theorem Std.IterM.TerminationMeasures.Finite.Rel.of_productive : type_of% @_root_.Std.IterM.TerminationMeasures.Finite.Rel.of_productive := by
+  intro α m β inst a b
+  let conv (x : IterM.TerminationMeasures.Productive α m) : IterM.TerminationMeasures.Finite α m := ⟨x.it⟩
+  have lift {x y : IterM.TerminationMeasures.Productive α m} (h : IterM.TerminationMeasures.Productive.Rel x y) :
+      IterM.TerminationMeasures.Finite.Rel (conv x) (conv y) := by
+    induction h with
+    | single edge => exact .single ⟨_, rfl, edge⟩
+    | tail _ edge ih => exact .tail ih ⟨_, rfl, edge⟩
+  exact lift
+public theorem Std.Iter.isPlausibleSuccessorOf_iff_exists : type_of% @_root_.Std.Iter.isPlausibleSuccessorOf_iff_exists := by
+  intro α β inst it' it
+  have succMap {A B : Type _} (f : A → B) (s : IterStep A β) :
+      (s.mapIterator f).successor = s.successor.map f := by cases s <;> rfl
+  have cancel (s : IterStep (IterM (α := α) Id β) β) :
+      (s.mapIterator IterM.toIter).mapIterator Iter.toIterM = s := by cases s <;> rfl
+  constructor
+  · rintro ⟨s, hs, hp⟩
+    refine ⟨s.mapIterator IterM.toIter, (succMap _ _).trans (congrArg (Option.map IterM.toIter) hs), ?_⟩
+    change it.toIterM.IsPlausibleStep _
+    exact (cancel s).symm ▸ hp
+  · rintro ⟨s, hs, hp⟩
+    exact ⟨s.mapIterator Iter.toIterM, (succMap _ _).trans (congrArg (Option.map Iter.toIterM) hs), hp⟩
+
+public theorem Std.IterM.DefaultConsumers.forIn'.wf._unary._proof_1 :
+    type_of% @_root_.Std.IterM.DefaultConsumers.forIn'.wf._unary._proof_1 := by
+  intro m α β iter γ Pl wf P
+  exact InvImage.wf _ (IteratorLoop.WithWF.instWellFoundedRelation α m Pl wf).wf
+
 end OmegaChecks.InitPort.Alternatives

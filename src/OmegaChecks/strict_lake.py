@@ -18,19 +18,21 @@ BUILD = ".lake/build/omega-strict"
 COMMON_SRC = ROOT / ".lake/omega-common-src"
 
 
-def byte_seed_object():
-    source = ROOT / "src/OmegaChecks/InitPort/byte_seed.c"
+def foundation_runtime_object():
+    source = ROOT / "src/OmegaChecks/InitPort/foundation_runtime.c"
     prefix = Path(subprocess.check_output(["lean", "--print-prefix"], cwd=ROOT, text=True).strip())
     digest = hashlib.sha256(str(prefix).encode())
-    for path in [source, source.with_name("strict_byte_array.h"), source.with_name("strict_nat.h"),
+    inputs = ("literal_runtime.c", "string_bootstrap_runtime.c", "byte_seed.c",
+              "strict_string.h", "strict_byte_array.h", "strict_nat.h")
+    for path in [source, *(source.with_name(name) for name in inputs),
                  prefix / "include/lean/lean.h", ROOT / "lean-toolchain"]:
         digest.update(path.read_bytes())
     folder = ROOT / BUILD / "native"
     folder.mkdir(parents=True, exist_ok=True)
-    target = folder / ("byte_seed-" + digest.hexdigest() + ".o")
+    target = folder / ("foundation-runtime-" + digest.hexdigest() + ".o")
     if not target.is_file():
         with tempfile.TemporaryDirectory(dir=folder) as tmp:
-            obj = Path(tmp) / "byte_seed.o"
+            obj = Path(tmp) / "foundation-runtime.o"
             subprocess.run(["leanc", "-fPIC", "-DLEAN_EXPORTING", "-c", source, "-o", obj], cwd=ROOT, check=True)
             os.replace(obj, target)
     return target
@@ -68,7 +70,7 @@ def foundation_config(source_dir, build_dir, label):
         field = rf"^(name = {name}\n(?:[^\[\n][^\n]*\n)*?srcDir = ){src_dir}$"
         source = re.sub(field, lambda match: match[1] + json.dumps(target["srcDir"]), source, flags=re.MULTILINE)
     if source_dir == "strict":
-        expected["moreLinkArgs"] = [*expected.get("moreLinkArgs", []), str(byte_seed_object())]
+        expected["moreLinkArgs"] = [*expected.get("moreLinkArgs", []), str(foundation_runtime_object())]
         source = "moreLinkArgs = " + json.dumps(expected["moreLinkArgs"]) + "\n" + source
         # The elaborator is a build input. The compiled prelude has no Lean imports.
         omega_init = next(lib for lib in libraries if lib["name"] == "OmegaInit")

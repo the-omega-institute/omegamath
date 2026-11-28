@@ -48,6 +48,7 @@ roots = [
   "OmegaChecks.Audit",
   "OmegaChecks.AuditCache",
   "OmegaChecks.FieldMethods",
+  "OmegaChecks.InitInventory.PointerObservations",
   "OmegaChecks.Interface",
   "OmegaChecks.ModuleSurface",
   "OmegaChecks.Portable.Common",
@@ -72,4 +73,9 @@ globs = [
 [[lean_exe]]
 name = "omegaAudit"
 root = "OmegaChecks.Audit"
+srcDir = "src"
+
+[[lean_exe]]
+name = "omegaPointerObservations"
+root = "OmegaChecks.InitPort.PointerObservations"
 srcDir = "src"

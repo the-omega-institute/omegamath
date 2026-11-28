@@ -1,6 +1,8 @@
 module
 
+import all Init.Control.EState
 import Init.Data.List.SplitOn.Basic
+public import OmegaChecks.InitCompiler.HostedLexDefault
 public import OmegaChecks.Interface.Equations.List
 public import OmegaChecks.Interface.Equations.Logic
 public import OmegaChecks.InitPort.ReferenceSwap
@@ -27,6 +29,23 @@ public import Mathlib.Data.Nat.Prime.Defs
 /-! Pointwise equations for strict arithmetic algorithms interpreted over official types. -/
 
 namespace OmegaChecks.Interface.Equations
+
+/-- The first action saves state, and only its error branch restores it for the fallback. -/
+public theorem EStateM.orElse' {ε σ α δ : Type u} [b : EStateM.Backtrackable δ σ]
+    (x₁ x₂ : EStateM ε σ α) (useFirstEx : Bool) :
+    (fun s => EStateM.Result.casesOn (x₁ s) EStateM.Result.ok fun e₁ s₁ =>
+      EStateM.Result.casesOn (x₂ (b.restore s₁ (b.save s))) EStateM.Result.ok fun e₂ s₂ =>
+        EStateM.Result.error (Bool.casesOn useFirstEx e₂ e₁) s₂) =
+      _root_.EStateM.orElse' x₁ x₂ useFirstEx := by
+  funext s
+  unfold _root_.EStateM.orElse'
+  cases h₁ : x₁ s with
+  | ok => rfl
+  | error e₁ s₁ =>
+    dsimp only
+    cases h₂ : x₂ (b.restore s₁ (b.save s)) with
+    | ok => rfl
+    | error => cases useFirstEx <;> rfl
 
 open Lean.Grind Lean.Grind.CommRing in
 public theorem Lean.Grind.CommRing.Expr.denoteSAsRing {α : Type u} [Lean.Grind.Semiring α]

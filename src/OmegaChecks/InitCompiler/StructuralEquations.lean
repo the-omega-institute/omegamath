@@ -113,4 +113,15 @@ public def directRecursorEquation (d : DefinitionVal) : MetaM Expr :=
     OmegaChecks.InitCompiler.checkConstructorEquations d.name d.levelParams d.type body (params.size - 1)
     return body
 
+/-- Use the strict unfolding theorem to recover the executable right-hand side of a fixpoint. -/
+public def fixpointBody (strict : Environment) (d : DefinitionVal) (equation : Name) : MetaM Expr :=
+  Meta.forallTelescope d.type fun args _ => do
+    let levels := d.levelParams.map Level.param
+    let proof := mkAppN (mkConst equation levels) args
+    let .ok eq := Kernel.check strict (← getLCtx) proof | throwError "invalid fixpoint equation"
+    let some (_, lhs, rhs) := eq.eq? | throwError "expected a fixpoint equation"
+    unless Kernel.isDefEqGuarded strict (← getLCtx) lhs (mkAppN (mkConst d.name levels) args) do
+      throwError "unexpected left-hand side of {equation}"
+    Meta.mkLambdaFVars args rhs
+
 end OmegaChecks.InitCompiler

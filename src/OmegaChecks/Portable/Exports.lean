@@ -1,6 +1,8 @@
 module
 import Lean
 import all Lean.Namespace
+meta import OmegaChecks.InitCompiler.AutoParam
+import OmegaChecks.InitCompiler.AutoParam
 meta import OmegaChecks.InitCompiler.RootNames
 import OmegaChecks.InitCompiler.RootNames
 meta import OmegaChecks.InitPort.NativeQuot
@@ -14,7 +16,11 @@ public def main (args : List String) : IO Unit := do
   searchPathRef.set (System.SearchPath.parse path)
   let env ← importModules (modules.toArray.map fun module => {module := module.toName}) {} (level := .exported)
   let selected := modules.toArray.map String.toName
+  let frontend ← if env.contains OmegaChecks.InitCompiler.AutoParam.tactic then
+    some <$> importModules #[{module := `OmegaInit.Tactics, importAll := true}] {} (level := .private)
+  else pure none
   searchPathRef.set (System.SearchPath.parse referencePath)
+  let syntaxSupport ← frontend.elim (pure ({} : NameSet)) OmegaChecks.InitCompiler.AutoParam.checkedNames
   let counterparts := selected.filterMap fun name =>
     if name == `OmegaMathlib then none else
       some ({module := name.replacePrefix name.getRoot (if name.getRoot == `OmegaInit then `Init else `Mathlib)} : Import)
@@ -42,7 +48,7 @@ public def main (args : List String) : IO Unit := do
       if name.getRoot != `Omega then
         -- Kernel and compiler primitives keep their literal names. The Omega aliases of
         -- public primitives are enumerated separately from the same module's export table.
-        if OmegaChecks.InitCompiler.RootNames.isPrimitive owner name ||
+        if syntaxSupport.contains name || OmegaChecks.InitCompiler.RootNames.isPrimitive owner name ||
             OmegaChecks.InitPort.NativeQuot.isSupport owner name then continue
         throw <| IO.userError s!"unexpected public interface name {name} in {owner}"
       let .str parent leaf := name | throw <| IO.userError s!"unnamed export in {owner}"

@@ -3,11 +3,13 @@ import Lean.Compiler.LCNF.PhaseExt
 import Lean.Compiler.LCNF.PublicDeclsExt
 import Lean.Compiler.IR.CompilerM
 import OmegaChecks.InitCompiler.RootNames
+import OmegaChecks.InitCompiler.AutoParam
 import OmegaChecks.InitCompiler.StructuralEquations
 import OmegaChecks.InitCompiler.NaturalBootstrap
 import OmegaChecks.InitCompiler.Layout
 import OmegaChecks.InitCompiler.Proofs
 import OmegaChecks.InitCompiler.CompilerMarkers
+import OmegaChecks.InitCompiler.Translation
 
 /-! Elaborate pinned Init declarations in strict prelude modules. -/
 
@@ -28,6 +30,12 @@ builtin_initialize
   for (name, descr) in [(`coeNotation, coeNotation), (`coeFunNotation, coeFunNotation),
       (`coeSortNotation, coeSortNotation)] do
     addBuiltinLeadingParser `term (`OmegaChecks.InitCompiler ++ name) (coercionParser descr) 1000
+
+@[command_parser, builtin_command_parser] def frontendSyntax := leading_parser "port_frontend_syntax"
+
+@[builtin_command_elab frontendSyntax] def elabFrontendSyntax : CommandElab := fun _ => do
+  unless (← getMainModule) == `OmegaInit.Tactics do throwError "expected OmegaInit.Tactics"
+  liftCoreM <| withExporting AutoParam.install
 
 @[command_parser, builtin_command_parser] def physicalNaturals := leading_parser "port_kernel_naturals"
 @[builtin_command_elab physicalNaturals] def elabPhysicalNaturals : CommandElab := fun _ => installNaturalBootstrap
@@ -60,6 +68,19 @@ private def compileStructuralEquation (name : Name) (tmp : DefinitionVal) : Core
       Lean.compileDecls #[name] (logErrors := true)
     return ← getEnv
   installCompiledCode compiled name
+
+/-- Compile the two foundational fixpoints from their checked, terminating unfoldings. -/
+@[command_parser, builtin_command_parser] def wellFoundedCode := leading_parser "port_well_founded_fix_code"
+
+@[builtin_command_elab wellFoundedCode] def elabWellFoundedCode : CommandElab := fun _ => do
+  unless (← getMainModule) == `OmegaInit.WF do throwError "expected OmegaInit.WF"
+  liftCoreM <| withExporting do
+    for n in [`Omega.WellFounded.fixF, `Omega.WellFounded.fix] do
+      let .defnInfo d ← getConstInfo n | throwError "missing strict fixpoint {n}"
+      let env ← getEnv
+      let body ← Meta.MetaM.run' <| fixpointBody env d (n.appendAfter "_eq")
+      let name := Compiler.mkUnsafeRecName n
+      compileStructuralEquation n {d with name, all := [name], value := body, safety := .safe}
 
 @[command_parser, builtin_command_parser] def quotientInterfaces := leading_parser "port_quotient_interfaces"
 @[builtin_command_elab quotientInterfaces] def elabQuotientInterfaces : CommandElab := fun _ => do
@@ -138,7 +159,11 @@ private def officialDeclaration (stx : Syntax) : CommandElabM (Environment × Co
       | .global entry => entry.globalName? == some sizeInstance
       | .scoped .. => false
     let sizeHelper := registeredSize && referencesHelper src parent name [sizeInstance]
-    unless fieldDefault || flatCtor || sizeHelper ||
+    let typeDependency := (src.find? parent).any fun decl => decl.type.getUsedConstants.contains name
+    let usedByDefault := (getStructureInfo? src parent).isSome &&
+      (getStructureFieldsFlattened src parent false).any fun f =>
+        (getEffectiveDefaultFnForField? src parent f).any fun d => referencesHelper src parent name [d]
+    unless fieldDefault || flatCtor || sizeHelper || typeDependency || usedByDefault ||
         ((src.find? parent).isSome && referencesHelper src parent name [parent]) do
       throwErrorAt stx "expected an official implementation dependency"
   if info.isAxiom || info.isUnsafe || info.isPartial then throwErrorAt stx "inadmissible declaration"
@@ -151,7 +176,8 @@ private def sourceValue (src : Environment) (value : Expr) (proofs : Syntax) : C
     ofExcept (translateWithPrivateProofs src (← getEnv) (← getMainModule) value names)
 
 /-- Restore the private kernel declaration at the lexical owner of the pinned helper. -/
-@[command_parser, builtin_command_parser] def portPrivate := leading_parser "port_private_declaration " >> ident
+@[command_parser, builtin_command_parser] def portPrivate := leading_parser
+  "port_private_declaration " >> ident >> optional " by_reflexivity"
 
 @[builtin_command_elab portPrivate] def elabPortPrivate : CommandElab := fun stx => do
   let owner ← getMainModule
@@ -164,6 +190,12 @@ private def sourceValue (src : Environment) (value : Expr) (proofs : Syntax) : C
   let some ci := src.find? sourceName | throwErrorAt stx[1] "unknown private declaration"
   let name := mkPrivateNameCore owner (omegaName helper)
   liftCoreM <| withoutExporting do
+    if !stx[2].isNone then
+      let .thmInfo t := ci | throwError "expected a private equation"
+      let type := InitKernelPort.translate InitKernelPort.portName t.type
+      let some value := elementaryProof? (← getEnv) type | throwError "expected a reflexive equation"
+      Lean.addDecl (.thmDecl {t with name, type, value, all := [name]})
+      return
     let type ← ofExcept (translateProofTerm src ci.type)
     match ci with
     | .thmInfo t =>
@@ -296,6 +328,9 @@ private def installRuntimeExtern (src : Environment) (name : Name) : CoreM Unit 
     | `Thunk.mk => some ("lean_mk_thunk", "lean_mk_thunk", #[(.erased, false), (.tobject, false)], .object)
     | `Thunk.pure => some ("lean_thunk_pure", "lean_thunk_pure", #[(.erased, false), (.tobject, false)], .object)
     | `Thunk.get => some ("lean_thunk_get_own", "lean_thunk_get_own", #[(.erased, false), (.object, true)], .tobject)
+    | `panicCore => some ("lean_panic_fn_borrowed", "omega_panic_core", #[(.erased, false), (.tobject, true), (.object, false)], .tobject)
+    | `String.ofByteArray => some ("lean_string_from_utf8_unchecked", "omega_string_of_bytes", #[(.object, false), (.erased, false)], .object)
+    | `String.ofList => some ("lean_string_mk", "omega_string_of_list", #[(.tobject, false)], .object)
     | `ByteArray.mk => some ("lean_byte_array_mk", "omega_byte_array_mk", #[(.object, false)], .object)
     | `ByteArray.emptyWithCapacity => some ("lean_mk_empty_byte_array", "omega_byte_array_empty", #[(.tobject, true)], .object)
     | `ByteArray.push => some ("lean_byte_array_push", "omega_byte_array_push", #[(.object, false), (.uint8, false)], .object)
@@ -317,7 +352,11 @@ private def installRuntimeExtern (src : Environment) (name : Name) : CoreM Unit 
   liftCoreM <| withExporting do
     let value ← if stx[3].isNone then ofExcept (translateProofTerm src defn.value)
       else translateConstructiveBody src defn.value
-    let type ← ofExcept (translateProofTerm src defn.type)
+    let translated ← ofExcept (translateProofTerm src defn.type)
+    let type := if defn.name == `List.lex then AutoParam.annotateLex translated else translated
+    if defn.name == `List.lex then
+      unless type != translated && Kernel.isDefEqGuarded (← getEnv) {} translated type do
+        throwError "incorrect default comparison signature"
     let name := omegaName defn.name
     Lean.addDecl (.defnDecl {defn with name, type, value, all := defn.all.map omegaName}) (forceExpose := true)
     if isAuxRecursor src defn.name then modifyEnv (markAuxRecursor · name)
@@ -410,13 +449,15 @@ equality at every argument in the strict kernel. Its logical definition stays av
       if isProtected src (exported.replacePrefix `Omega .anonymous) then
         modifyEnv (addProtected · exported)
     compilerLayouts (types.toArray.map (·.name)) ctors
-    if name == `ByteArray || name == `Thunk then
-      let ctor := name ++ `mk
+    if name == `ByteArray || name == `Thunk || name == `String then
+      let ctor := if name == `String then `String.ofByteArray else name ++ `mk
       installRuntimeExtern src ctor
       Lean.compileDecls #[omegaName ctor] (logErrors := true)
     for typ in types do
+      let original := typ.name.replacePrefix `Omega Name.anonymous
       Meta.MetaM.run' <| mkCasesOn typ.name
-      Meta.MetaM.run' <| mkRecOn typ.name
+      if src.contains (mkRecOnName original) then
+        Meta.MetaM.run' <| mkRecOn typ.name
     let some idx := src.getModuleIdx? owner | throwError "missing owner {owner}"
     for cls in classExtension.getModuleEntries src idx do
       if types.any (·.name == omegaName cls.name) then
@@ -448,9 +489,12 @@ before the root PUnit used by Lean's ordinary structure elaborator is available.
   modifyEnv fun env => registerStructure env {structName := omegaName ci.name, fields}
 
 /-- Elaborate a pinned record and compile its projections in dependency order. -/
-@[command_parser, builtin_command_parser] def portNativeRecords := leading_parser "port_native_records " >> sepBy1 ident ","
+@[command_parser, builtin_command_parser] def portNativeRecords := leading_parser
+  "port_native_records " >> sepBy1 ident "," >> optional (" except_defaults " >> sepBy1 ident ",")
 
 @[builtin_command_elab portNativeRecords] def elabPortNativeRecords : CommandElab := fun stx => do
+  let omitted := stx[2][1].getSepArgs.map Syntax.getId
+  let mut remaining := omitted
   for id in stx[1].getSepArgs do
     let (src, ci) ← officialDeclaration id
     let some record := getStructureInfo? src ci.name | throwErrorAt id "expected an official record"
@@ -478,6 +522,9 @@ before the root PUnit used by Lean's ordinary structure elaborator is available.
         info.numParams info.i info.fromClass
     for field in getStructureFieldsFlattened src ci.name false do
       if let some defaultFn := getEffectiveDefaultFnForField? src ci.name field then
+        if omitted.contains defaultFn then
+          remaining := remaining.erase defaultFn
+          continue
         unless (← getEnv).contains (omegaName defaultFn) do
           let name := mkIdentFrom id defaultFn
           elabCommand (← `(command| port_definition $name:ident with_native_code))
@@ -485,6 +532,7 @@ before the root PUnit used by Lean's ordinary structure elaborator is available.
     if src.contains flatCtor then
       let name := mkIdentFrom id flatCtor
       elabCommand (← `(command| port_definition $name:ident with_native_code))
+  unless remaining.isEmpty do throwError "unknown field default {remaining}"
 
 /-- Compile the pinned constructor index and typed elimination functions of each inductive. -/
 @[command_parser, builtin_command_parser] def portConstructorEliminators := leading_parser

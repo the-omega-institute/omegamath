@@ -1,0 +1,46 @@
+/-
+Copyright (c) 2024 Lean FRO. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Kim Morrison
+-/
+module
+prelude
+public import OmegaInit.Data.Int.Lemmas
+import OmegaInit.Data.Int.Order
+
+port_proof Int.zero_le_ofNat
+namespace Omega.Int
+
+private theorem negativeBelow (n m : Nat) : (ofNat n).neg.le (ofNat m) :=
+  Int.le_trans (le.intro n (Int.add_left_neg (ofNat n))) (natCast_nonneg m)
+
+private theorem castNonpos {n : Nat} : Iff ((ofNat n).le (ofNat Nat.zero)) (Eq n Nat.zero) :=
+  Iff.intro (fun h => Nat.eq_zero_of_le_zero (ofNat_le.mp h))
+    (fun h => ofNat_le.mpr (Nat.le_of_eq h))
+
+private theorem castNonzero {n : Nat} : Iff (Ne (ofNat n) (ofNat Nat.zero)) (Ne n Nat.zero) :=
+  Iff.intro (fun h same => h (congrArg ofNat same)) (fun h same => h (ofNat_inj.mp same))
+
+private theorem castNonzeroIffPos {n : Nat} : Iff (Ne (ofNat n) (ofNat Nat.zero)) (Nat.lt Nat.zero n) :=
+  castNonzero.trans Nat.pos_iff_ne_zero.symm
+
+end Omega.Int
+
+port_proof Int.neg_natCast_le_natCast using Omega.Int.negativeBelow
+port_proof Int.neg_natCast_le_ofNat using Omega.Int.negativeBelow
+port_proof Int.neg_ofNat_le_ofNat using Omega.Int.negativeBelow
+port_proof Int.neg_ofNat_le_natCast using Omega.Int.negativeBelow
+port_proof Int.ofNat_add_out by_reflexivity
+port_proof Int.ofNat_mul_out by_reflexivity
+port_proof Int.ofNat_add_one_out by_reflexivity
+port_proof Int.natCast_inj
+port_proof Int.natCast_sub
+port_proof Int.natCast_le_zero using Omega.Int.castNonpos
+port_proof Int.natCast_nonpos_iff using Omega.Int.castNonpos
+port_proof Int.natCast_ne_zero using Omega.Int.castNonzero
+port_proof Int.natCast_ne_zero_iff_pos using Omega.Int.castNonzeroIffPos
+port_proof Int.natCast_succ_pos using Omega.Int.ofNat_succ_pos
+
+/- Open comparison interfaces. Int.ble'_eq_true, Int.ble'_eq_false, Int.blt'_eq_true
+and Int.blt'_eq_false each imply that logically equivalent instances of the corresponding
+integer relation have equal proposition types (IntegerComparison in EqualityNormalization). -/

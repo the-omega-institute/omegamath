@@ -22,3 +22,9 @@ uniformly in a field, is equivalent to excluded middle for that field's equaliti
 In the two-stage residue model both equations fail at the root on two.
 See `OmegaChecks.InitBoundaries.FieldNormalization.inverseBranchesIffEquality` and
 `FiniteStages.inverseSplitCounterexample`. -/
+
+/- `Lean.Grind.CommRing.eq_norm_expr` and `eq_norm_expr_nc` are equivalent, for
+commutative rings and arbitrary rings respectively, to the identity of propositions
+`(a = b) = (a - b = 0)` for all pairs. A true comparison certificate identifies
+the two differences. The converse uses the two-variable certificate comparing
+`a = b` with `a - b = 0`. See `OmegaChecks.InitBoundaries.RingEquality`. -/

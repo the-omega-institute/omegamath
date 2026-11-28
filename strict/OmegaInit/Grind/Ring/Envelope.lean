@@ -14,9 +14,15 @@ port_definition Lean.Grind.Ring.OfSemiring.npow.match_1 with_native_code
 
 /- The public semiring relation and carrier require Lean.Grind.Semiring.
 Q.exact and toQ_inj have constructive proofs under the additional hypotheses
-in OmegaChecks.InitBoundaries.RingEnvelopeExact. The canonical quotient lifts
-for add, sub, mul and neg require identifying the classes of (1, 1) and (0, 0).
-OmegaChecks.InitBoundaries.EnvelopeCancellation checks these obligations.
+in OmegaChecks.InitBoundaries.RingEnvelopeExact. The exposed definitions of add, sub, mul and neg
+reduce to Quot.lift on the unknown first quotient argument. Over Nat, coherence of
+that primitive lift identifies the classes of (1,1) and (0,0). For add and sub the
+second input is the class of (0,0), and for mul it is the class of (1,0).
+At exponent one, npow also exposes Quot.lift on its quotient input. At scalar one,
+nsmul and zsmul expose the same lift and require the same identification.
+RepresentativeQuotient.certifyPublicRingLift checks the exported reductions and
+the counterexample in the representative model. The bare operation types have
+constant implementations.
 The public types of instIsPreorderQ and instOrderedAddQ fix the unrestricted quotient
 comparison. Its representative coherence is equivalent to propext at universe zero
 by propextFromRingLift and ringLiftFromPropext in OmegaChecks.InitBoundaries.EnvelopeOrder.
@@ -34,6 +40,34 @@ The natural-cast equality is in the second envelope. EnvelopeCancellation.nested
 constructs it for any semiring on the first envelope whose casts have the specified
 values. RingInstanceFormation checks these occurrences of the pinned instance. -/
 
+/- Lean.Grind.CommRing.OfCommSemiring.instNegQ and
+Lean.Grind.CommRing.OfCommSemiring.instSubQ use the pinned quotient lifts on a variable
+input even with a caller-supplied commutative ring. Over the two-element field, the
+coordinatewise ring on Bool × Bool supplies that premise in the representative model.
+Negation and subtraction from zero would identify (true, true) and (false, false).
+OmegaChecks.InitBoundaries.EnvelopeProjection.certify checks both public reductions. -/
+
 /- instOrderedRingQOfLawfulOrderLTOfExistsAddOfLT selects ofSemiring in its semiring index.
 Nat realizes the strict order, preorder, ordered ring and additive existence premises together.
 The selected quotient ring requires the pinned cancellation law on the representative (1,0). -/
+
+/- Each public theorem below specializes to an equality in Q Nat with an endpoint
+that reduces to Quot.lift on an open input. Its primitive coherence identifies
+the classes of (1,1) and (0,0). EnvelopeCancellation.equalityLiftClaim checks the
+type of an application of the whole theorem and the representative counterexample.
+The ring semiring specializations use its corresponding commutative instance for mul_comm.
+Lean.Grind.Ring.OfSemiring.add_assoc
+Lean.Grind.Ring.OfSemiring.add_comm
+Lean.Grind.Ring.OfSemiring.add_zero
+Lean.Grind.Ring.OfSemiring.intCast_neg
+Lean.Grind.Ring.OfSemiring.left_distrib
+Lean.Grind.Ring.OfSemiring.mul_assoc
+Lean.Grind.Ring.OfSemiring.mul_one
+Lean.Grind.Ring.OfSemiring.neg_zsmul
+Lean.Grind.Ring.OfSemiring.one_mul
+Lean.Grind.Ring.OfSemiring.pow_succ
+Lean.Grind.Ring.OfSemiring.right_distrib
+Lean.Grind.Ring.OfSemiring.sub_eq_add_neg
+Lean.Grind.Ring.OfSemiring.zsmul.eq_1
+Lean.Grind.CommRing.OfCommSemiring.mul_comm
+-/

@@ -131,6 +131,14 @@ EMBEDDING_CONGRUENCES = {ENVELOPE_INSTANCE.rsplit(".", 1)[0] + "." + name for na
 
 RING_ENVELOPE = "Init.Grind.Ring.Envelope"
 RING_PREFIX = "Lean.Grind.Ring.OfSemiring."
+PUBLIC_RING_LIFTS = {(RING_ENVELOPE, RING_PREFIX + op) for op in ("add", "sub", "mul", "neg", "npow", "nsmul", "zsmul")}
+PROJECTION_REFUTER = "OmegaChecks.InitBoundaries.EnvelopeProjection.refuteProjection"
+PUBLIC_RING_PROJECTIONS = {(RING_ENVELOPE, "Lean.Grind.CommRing.OfCommSemiring." + name)
+                           for name in ("instNegQ", "instSubQ")}
+PUBLIC_RING_LIFT_EQUATIONS = {(RING_ENVELOPE, RING_PREFIX + name) for name in (
+    "add_assoc", "add_comm", "add_zero", "intCast_neg", "left_distrib", "mul_assoc", "mul_one", "neg_zsmul",
+    "one_mul", "pow_succ", "right_distrib", "sub_eq_add_neg", "zsmul.eq_1")}
+PUBLIC_RING_LIFT_EQUATIONS.add((RING_ENVELOPE, "Lean.Grind.CommRing.OfCommSemiring.mul_comm"))
 RING_INSTANCE = RING_PREFIX + "ofSemiring"
 RING_INSTANCE_SITES = {RING_PREFIX + name for name in (
     "toQ_natCast", "toQ_pow", "instNoNatZeroDivisorsQOfAddRightCancel", "instIsCharPQOfAddRightCancel",
@@ -360,22 +368,32 @@ def check_coverage(official):
                     row["kind"] != "definition" or port or witness or strict or runtime or endpoint or argument):
                 raise ValueError(f"inconsistent transport path for {owner}/{name}")
         refuter = row.get("representativeRefuter")
+        public_lift = row.get("publicQuotientLift")
+        projection = site in PUBLIC_RING_PROJECTIONS
+        lift_refuter = PROJECTION_REFUTER if projection else ENVELOPE_REFUTER
+        if public_lift and ((not projection and site not in PUBLIC_RING_LIFTS and site not in PUBLIC_RING_LIFT_EQUATIONS) or
+                            public_lift != "Quot.lift" or
+                            row.get("pinnedLiftCoherenceRefuter") != lift_refuter or refuter != lift_refuter):
+            raise ValueError(f"invalid public quotient lift at {owner}/{name}")
         certified_model = by_refutation.pop(site, None)
         if bool(refuter) != bool(certified_model):
             raise ValueError(f"uncertified representative quotient counterexample for {owner}/{name}")
         if refuter:
             target = path or name
             decision = target == "Quotient.decidableEq"
-            suffix = {"Quotient.sound": "refuteSound", "instSubsingletonSquash": "refuteSquash",
-                      "Quotient.decidableEq": "refutePositiveDecision"}.get(target)
             expected_kind = "definition" if path or decision else "theorem"
             if site in ENVELOPE_COUNTEREXAMPLES:
-                suffix = "refuteEnvelopeCancellation"
+                expected_refuter = ENVELOPE_REFUTER
                 expected_kind = ENVELOPE_COUNTEREXAMPLES[site]
-            elif owner != "Init.Core":
-                suffix = None
-            if (not suffix or certified_model != (target, refuter) or
-                    refuter != "OmegaChecks.InitBoundaries.RepresentativeQuotient." + suffix or
+            elif public_lift:
+                expected_refuter = lift_refuter
+                expected_kind = "definition" if projection or site in PUBLIC_RING_LIFTS else "theorem"
+            else:
+                suffix = {"Quotient.sound": "refuteSound", "instSubsingletonSquash": "refuteSquash",
+                          "Quotient.decidableEq": "refutePositiveDecision"}.get(target)
+                expected_refuter = ("OmegaChecks.InitBoundaries.RepresentativeQuotient." + suffix
+                                    if owner == "Init.Core" and suffix else None)
+            if (certified_model != (target, refuter) or refuter != expected_refuter or
                     (path and path != "Quotient.sound") or row["kind"] != expected_kind or
                     (decision and (row.get("logicalConsequence") != "funext" or not row.get("requiredBehavior"))) or
                     row.get("unsafe") or row.get("partial") or port or witness or strict or runtime or endpoint or argument):
@@ -773,9 +791,10 @@ def report(product, require_complete=False):
         stage = Path(work)
         inventory = stage / "init-inventory.json"
         subprocess.run([*REFERENCE_LAKE, "build", "+OmegaChecks.InitInventory", "+OmegaChecks.InitInventory.LinearEnvelopeOrder",
-                        "+OmegaChecks.InitPort.Translation",
+                        "+OmegaChecks.InitPort.Translation", "+OmegaChecks.InitPort.EnvelopeNaturalPremises",
                         "+OmegaChecks.InitPort.StrictReplay", "+OmegaChecks.InitPort.PublicTypeClient", "+OmegaChecks.InitPort.SemiringImage",
-                        "+OmegaChecks.InitPort.Alternatives.InternalOrder"], cwd=ROOT, check=True)
+                        "+OmegaChecks.InitPort.Alternatives.InternalOrder", "+OmegaChecks.Interface",
+                        "+OmegaChecks.Interface.Equations"], cwd=ROOT, check=True)
         subprocess.run([*REFERENCE_LAKE, "env", "lean", "--run", HERE.parent / "InitInventory.lean", product / "lib", inventory],
                        cwd=ROOT, check=True)
         official = json.loads(inventory.read_text())
@@ -908,7 +927,7 @@ def report(product, require_complete=False):
                              "runtimeConflictWitness", "equationOperand", "operandImpliesAxiom", "operandReductionWitness",
                              "unchangedTypeAxioms", "unsafePackedObservation", "strictImpliesAxiom", "strictSelectionWitness",
                              "unconditionalLogicalConsequence", "unconditionalLogicalConsequenceWitness",
-                             "specializedEndpointType", "strictConstructorIff", "formationArgument", "transportPathType", "pinnedLiftCoherenceRefuter",
+                             "specializedEndpointType", "strictConstructorIff", "formationArgument", "transportPathType", "pinnedLiftCoherenceRefuter", "publicQuotientLift",
                              "strictLogicalConsequence", "strictLogicalConsequenceWitness", "strictEquivalenceWitness",
                              "representativeRefuter", "refinedQuotientConsequence", "originalTypeGap",
                              "importAllOriginalTypeChecked", "originalTypeOrderDependencies", "originalTypeChoiceDependency", "finBoundProofReplacementChecked",
@@ -954,7 +973,7 @@ def report(product, require_complete=False):
                                  row.get("strictImpliesAxiom"), row.get("strictSelectionWitness"),
                                  row.get("unconditionalLogicalConsequence"), row.get("unconditionalLogicalConsequenceWitness"),
                                  row.get("specializedEndpointType"), "true" if row.get("strictConstructorIff") else "",
-                                 row.get("formationArgument"), row.get("transportPathType"), row.get("pinnedLiftCoherenceRefuter"),
+                                 row.get("formationArgument"), row.get("transportPathType"), row.get("pinnedLiftCoherenceRefuter"), row.get("publicQuotientLift"),
                                  row.get("strictLogicalConsequence"), row.get("strictLogicalConsequenceWitness"),
                                  row.get("strictEquivalenceWitness"), row.get("representativeRefuter"),
                                  row.get("refinedQuotientConsequence"), row.get("originalTypeGap"),

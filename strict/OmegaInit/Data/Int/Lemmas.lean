@@ -489,3 +489,9 @@ private theorem negativeNatural {a b : Nat} :
 end Omega.Int
 
 port_proof Int.neg_ofNat_eq_negSucc_iff using Omega.Int.negativeNatural
+
+/- Open Int.beq'_eq and Int.beq'_ne. Each Boolean reflection rule identifies the
+proposition types of equivalent instances of integer equality or inequality.
+IntegerComparison.ofEq and ofNe check the consequences in the inventory. -/
+
+port_proof Int.add_sub_add_right by_constructive_casts

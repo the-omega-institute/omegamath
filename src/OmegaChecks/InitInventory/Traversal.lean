@@ -139,6 +139,55 @@ example (rule : type_of% @Array.toList_mapFinIdxM.{u,v,0}) : PairConversion.{u,v
 
 end IndexedMap
 
+namespace SingletonAll
+
+private def direct {m : Type → Type} [Monad m] (test : m Bool) : m Bool := do
+  match ← test with
+  | true => pure true
+  | false => pure false
+
+private def negatedAny {m : Type → Type} [Monad m] (test : m Bool) : m Bool := do
+  let failed : m Bool := do return !(← test)
+  let anyFailed : m Bool := do if (← failed) then pure true else pure false
+  return !(← anyFailed)
+
+/-- The two one-element tests with an arbitrary effectful Boolean predicate. -/
+def Singleton := ∀ {m : Type → Type} [Monad m] [LawfulMonad m] (test : m Bool),
+  direct test = negatedAny test
+
+private abbrev readBool : ReaderM Bool Bool := read
+
+/-- The list branches on the input. The array searches for a failed predicate
+and negates the result. -/
+def ReaderEquality : Prop := direct readBool = negatedAny readBool
+
+private theorem pointwise (b : Bool) : direct readBool b = negatedAny readBool b := by cases b <;> rfl
+
+theorem onReader (h : Singleton) : ReaderEquality := @h (ReaderM Bool) _ (lawful Bool) readBool
+
+example (rule : type_of% @Array.allM_toList.{0,0}) : Singleton := by
+  intro m mon law test
+  with_unfolding_all exact rule (as := #[()]) (p := fun _ => test)
+
+example (rule : type_of% @List.allM_toArray.{0,0}) : Singleton := by
+  intro m mon law test
+  with_unfolding_all exact (rule (l := [()]) (p := fun _ => test)).symm
+
+example (rule : type_of% @List.allM_toArray'.{0,0}) : Singleton := by
+  intro m mon law test
+  with_unfolding_all exact (rule (l := [()]) (p := fun _ => test) rfl).symm
+
+run_cmd
+  let env ← getEnv
+  let some (.defnInfo law) := env.find? ``ReaderEquality | throwError "missing reader equation"
+  let some (_, left, right) := law.value.eq? | throwError "expected a reader equation"
+  if Kernel.isDefEqGuarded env {} left right then
+    throwError "the two singleton allM readers are definitionally equal"
+  for name in [``pointwise, ``onReader] do
+    unless (← collectAxioms name).isEmpty do throwError "singleton allM witness {name} uses axioms"
+
+end SingletonAll
+
 namespace SingletonSearch
 
 /- The forward monadic search correspondences are open. Each public law specializes to

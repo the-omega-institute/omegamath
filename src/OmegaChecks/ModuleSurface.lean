@@ -11,6 +11,8 @@ import OmegaChecks.InitPort.ReferenceModify
 import OmegaChecks.InitPort.RandomState
 import Lean.Elab.ParseImportsFast
 import Lean.Compiler.LCNF.SpecInfo
+import all Lean.Compiler.MetaAttr
+import OmegaChecks.InitCompiler.AutoParam
 import all Lean.Structure
 import all Lean.AuxRecursor
 
@@ -415,6 +417,12 @@ private def checkElaboration (env full : Environment) (reference? : Option Envir
     if count != 0 then
       throw <| IO.userError s!"no elaboration correspondence for public {kind} entries in {owner}"
   for (ext, entries) in env.header.moduleData[idx]!.entries do
+    if ext == metaExt.name && !entries.isEmpty then
+      let tactic := InitCompiler.AutoParam.tactic
+      unless owner == `OmegaInit.Tactics && metaExt.getModuleEntries env idx == #[tactic] &&
+          env.getModuleIdxFor? tactic == some idx do
+        throw <| IO.userError s!"unexpected public meta declarations in {owner}"
+      continue
     unless entries.isEmpty || supportedExtension ext do
       throw <| IO.userError s!"no elaboration correspondence for public environment extension {ext} in {owner}"
 
@@ -584,6 +592,7 @@ def check (strict : Environment) (full? : Option Environment := none) : IO (Arra
     owner.getRoot == `OmegaInit && (strict.getModuleIdx? owner).any fun idx =>
       !(externAttr.ext.getModuleEntries strict idx).isEmpty
   let full := full?.getD strict
+  let syntaxSupport ← InitCompiler.AutoParam.checkedNames full
   let hasMatchers := fun (env : Environment) owner => (env.getModuleIdx? owner).any fun idx =>
     let ext := Meta.Match.Extension.extension
     !(ext.getModuleEntries env idx).isEmpty || !(ext.getModuleEntries env idx (level := .server)).isEmpty ||
@@ -645,7 +654,7 @@ def check (strict : Environment) (full? : Option Environment := none) : IO (Arra
       if data.imports.any (fun dep => dep.isExported && dep.importAll) then
         throw <| IO.userError s!"unverified public import all exposed by {owner}"
       for name in data.constNames do
-        if isPrivateName name || name.isInternal then continue
+        if isPrivateName name || name.isInternal || syntaxSupport.contains name then continue
         let expected := counterpart owner
         let translated := name.replacePrefix `Omega .anonymous
         unless reference.contains translated do

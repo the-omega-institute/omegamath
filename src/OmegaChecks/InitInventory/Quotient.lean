@@ -423,7 +423,8 @@ public def refuter? (owner name : Name) : Option Name := do
 /-- Check the interpreted primitive signatures and the Bool counterexample against
 the physical statement of the selected declaration. Replay every term of this
 argument in an environment that does not contain the quotient primitives. -/
-public def certify (official witnesses : Environment) (source : ConstantInfo) (refuter : Name) : IO Unit := do
+public def certify (official witnesses : Environment) (source : ConstantInfo) (refuter : Name)
+    (publicRingEnv? : Option Environment := none) : IO Unit := do
   let some proof := witnesses.find? refuter | throw <| IO.userError s!"missing {refuter}"
   let decision := source.name == ``Quotient.decidableEq
   let envelope := refuter == ``refuteEnvelopeCancellation
@@ -432,7 +433,7 @@ public def certify (official witnesses : Environment) (source : ConstantInfo) (r
     throw <| IO.userError s!"unexpected signature at {source.name}"
   let type := interpret official (source.type.instantiateLevelParams source.levelParams [.one])
   let expected ← if envelope then
-    EnvelopeCancellation.counterexample official witnesses source ``point
+    EnvelopeCancellation.counterexample official witnesses source ``point publicRingEnv?
   else if decision then do
     let some observation := witnesses.find? ``QuotientDecision.officialPositive
       | throw <| IO.userError "missing equality decision observation"
@@ -465,5 +466,13 @@ public def certify (official witnesses : Environment) (source : ConstantInfo) (r
     throw <| IO.userError s!"ill-formed counterexample for {source.name}"
   unless Kernel.isDefEqGuarded clean {} proof.type expected do
     throw <| IO.userError s!"counterexample has the wrong domain for {source.name}"
+
+/-- Check the primitive lift forced by public reduction on a neutral input and replay the
+representative-model refutation of its coherence. -/
+public def certifyPublicRingLift (visible official witnesses : Environment) (source : ConstantInfo) : IO Unit := do
+  unless EnvelopeCancellation.hasPublicRingLift `Init.Grind.Ring.Envelope source.name ||
+      EnvelopeCancellation.hasPublicRingLiftEquality `Init.Grind.Ring.Envelope source.name do
+    throw <| IO.userError s!"unexpected public ring operation {source.name}"
+  certify official witnesses source ``refuteEnvelopeCancellation (some visible)
 
 end OmegaChecks.InitBoundaries.RepresentativeQuotient

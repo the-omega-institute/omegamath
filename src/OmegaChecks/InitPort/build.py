@@ -224,7 +224,7 @@ def generate(stage, product, seed, roots, excluded):
     run("lake", "env", "lean", "--run", HERE / "Kernel.lean", "--prepare-quot", seed)
     order_file = stage / "candidate-order.json"
 
-    def distribute():
+    def distribute() -> dict[str, list[str]]:
         options = ["--order", order_file] if order_file.exists() else []
         run("lake", "env", "lean", "--run", HERE / "Modules.lean", *options, transfer, seed, artifact, *roots)
         return dict(json.loads((product / "modules.json").read_text()))
@@ -262,15 +262,16 @@ def generate(stage, product, seed, roots, excluded):
             omissions.update(new)
             rejected.flush()
     run(env["LEAN"], "--run", HERE / "DuplicateSites.lean", product, env=env)
-    graph = dict(json.loads((product / "modules.json").read_text()))
+    graph: dict[str, list[str]] = dict(json.loads((product / "modules.json").read_text()))
+    modules = graph.keys()
     closure = list(TopologicalSorter(graph).static_order())
     run("lake", "env", "lean", "--run", HERE / "ExportAxioms.lean", artifact, *graph)
     raw_task = stage / "raw-task.c"
-    if "OmegaInit.Core" in graph:
+    if "OmegaInit.Core" in modules:
         compile_tasks(stage, product, artifact, inventory, raw_task)
-    if "OmegaInit.Dynamic" in graph:
+    if "OmegaInit.Dynamic" in modules:
         compile_type_name(stage, product, artifact, inventory)
-    if "OmegaInit.System.ST" in graph:
+    if "OmegaInit.System.ST" in modules:
         compile_state_runtime(stage, product, artifact, inventory, "Reference", "reference",
                               {"Init.System.ST": {"ST.Prim.mkRef", "ST.mkRef", "ST.Ref.swap", "ST.Ref.set", "ST.Ref.ptrEq"}})
         if has_interfaces(inventory, {"Init.System.ST": {"ST.Prim.Ref.put", "ST.Ref.put"}}):
@@ -291,9 +292,9 @@ def generate(stage, product, seed, roots, excluded):
         if has_interfaces(inventory, pure_state):
             check_state_consumer(stage, artifact, "PureState", "pure_state", [product / "native" / "reference.o"])
             check_runtime_ir(stage, artifact, "Reference", "PureState")
-    if "OmegaInit.Data.Random" in graph:
+    if "OmegaInit.Data.Random" in modules:
         install_state_runtime(stage, product, artifact, "Random", "random-state")
-    if "OmegaInit.Control.StateRef" in graph:
+    if "OmegaInit.Control.StateRef" in modules:
         compile_state_runtime(stage, product, artifact, inventory, "StateRef", "state_ref", {
             "Init.Control.StateRef": {"StateRefT'.set"},
             "Init.System.ST": {"ST.mkRef", "ST.Ref.set", "ST.Ref.swap"},
@@ -315,7 +316,7 @@ def generate(stage, product, seed, roots, excluded):
         if paths and has_interfaces(inventory, path_interfaces):
             check_paths(stage, artifact, paths[0], product / "native" / "task_io.o",
                         check_read_into=has_interfaces(inventory, {"Init.System.IO": {"IO.FS.Handle.readBinToEndInto"}}))
-    if "OmegaInit.System.Promise" in graph:
+    if "OmegaInit.System.Promise" in modules:
         compile_state_runtime(stage, product, artifact, inventory, "Promise", "promise", {
             "Init.System.Promise": {"IO.Promise.new", "IO.Promise.resolve", "IO.Promise.isResolved", "IO.Promise.result?", "IO.Promise.resultD"},
             "Init.Core": {"Task.pure", "Task.get", "Task.map", "Task.bind"},
@@ -459,8 +460,12 @@ def main():
         if not args.modules:
             report(product, require_complete=args.require_complete)
             omegamath.build(product, product / "lib", args.j, product / "omegamath-audit.txt")
+        library = product / "lib"
+        lex_client = has_interfaces(product / "inventory.jsonl", {"Init.Data.List.Basic": {"List.lex"}}) and (
+            library / "OmegaInit/Data/List/Lex.olean").is_file()
+        if lex_client:
+            run("lean", HERE / "consumers/ListLexConsumer.lean", env={**os.environ, "LEAN_PATH": str(library)})
         if not args.isolated_only:
-            library = product / "lib"
             hosted = product / "hosted"
             make_view(library, hosted, foundation_files(library))
             link_other_roots(library, hosted)
@@ -479,6 +484,8 @@ def main():
             hosted_env = {**os.environ, "LEAN_PATH": str(hosted)}
             run("lean", "--stdin", text=True, input=probe, env=hosted_env)
             run("lean", HERE / "consumers/QuotientConsumer.lean", env=hosted_env)
+            if lex_client:
+                run("lean", HERE / "consumers/ListLexConsumer.lean", env=hosted_env)
             if (hosted / "OmegaInit/Coe.olean").is_file():
                 run("lean", HERE / "consumers/CoercionConsumer.lean", env=hosted_env)
             if has_interfaces(product / "inventory.jsonl", {

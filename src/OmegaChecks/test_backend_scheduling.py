@@ -50,7 +50,7 @@ class StrictSchedulingTests(unittest.TestCase):
         self.assertIn(str(config), errors.getvalue())
 
     def test_default_library_and_explicit_facets_keep_eligible_siblings(self):
-        with patch.object(strict_lake, "byte_seed_object", return_value=Path("/native/byte_seed.o")):
+        with patch.object(strict_lake, "foundation_runtime_object", return_value=Path("/native/foundation_runtime.o")):
             config = strict_lake.isolated_config()
         reference_name = tomllib.loads((strict_lake.MATHLIB / "lakefile.toml").read_text())["name"]
         package = "omegamath"
@@ -255,7 +255,7 @@ class FoundationLayoutTests(unittest.TestCase):
              project / ".lake/omega-common-src", project / ".lake/build/omega-common"),
         ]
         with patch.object(strict_lake, "ROOT", project), \
-             patch.object(strict_lake, "byte_seed_object", return_value=Path("/native/byte_seed.o")), \
+             patch.object(strict_lake, "foundation_runtime_object", return_value=Path("/native/foundation_runtime.o")), \
              patch("hosted.cached_view", return_value=project / ".lake/hosted"):
             for label, generate, basis, build in modes:
                 with self.subTest(mode=label):
