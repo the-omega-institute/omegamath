@@ -317,4 +317,138 @@ public theorem twoProbeOverlap_injective (p q r s u v w z : Int)
       nonperpendicular
   twoProbeOverlap_injective_of_determinant p q r s u v w z h₁ h₂ h₃ h₄ independent first second
 
+private def mirrorLeft (p q : Int) : Coordinates := ⟨p.add q, q.sub p⟩
+private def mirrorRight (p q : Int) : Coordinates := ⟨p.sub q, q.add p⟩
+
+private theorem one_ne_zero : Not (Eq Int.one Int.zero) :=
+  Int.ofNat_succ_ne_zero Nat.zero
+
+private theorem mirrors_nonzero (p q : Int) (h : Nonzero p q) :
+    And (Nonzero (mirrorLeft p q).p (mirrorLeft p q).q)
+        (Nonzero (mirrorRight p q).p (mirrorRight p q).q) :=
+  have left : Eq (projectiveMul p q Int.one Int.one) (mirrorLeft p q) :=
+    Eq.map₂ Coordinates.mk
+      (Eq.map₂ Int.add (Int.mul_one p) (Int.mul_one q))
+      (Eq.map₂ Int.sub (Int.mul_one q) (Int.mul_one p))
+  have right : Eq (projectiveMul p q Int.one.neg Int.one) (mirrorRight p q) :=
+    Eq.map₂ Coordinates.mk
+      (Eq.map₂ Int.add (Int.mul_one p)
+        ((Int.mul_neg q Int.one).trans (congrArg Int.neg (Int.mul_one q))))
+      ((Eq.map₂ Int.sub (Int.mul_one q)
+        ((Int.mul_neg p Int.one).trans (congrArg Int.neg (Int.mul_one p)))).trans
+        (congrArg q.add (Int.neg_neg p)))
+  let nz := fun r : Coordinates => Nonzero r.p r.q
+  And.intro
+    (Eq.subst (motive := nz) left (projective_mul_nonzero p q Int.one Int.one h (Or.inr one_ne_zero)))
+    (Eq.subst (motive := nz) right (projective_mul_nonzero p q Int.one.neg Int.one h (Or.inr one_ne_zero)))
+
+private theorem matches_of_degenerate (p q r s : Int)
+    (degenerate : Or (Eq ((q.mul r).sub (p.mul s)) Int.zero)
+      (Eq ((p.mul r).add (q.mul s)) Int.zero)) :
+    IntRatio.Equivalent (squaredOverlap (mirrorLeft p q).p (mirrorLeft p q).q r s)
+      (squaredOverlap (mirrorRight p q).p (mirrorRight p q).q r s) :=
+  let x := mirrorLeft p q
+  let y := mirrorRight p q
+  let a := (p.mul r).add (q.mul s)
+  let b := (q.mul r).sub (p.mul s)
+  have leftDot : Eq ((x.p.mul r).add (x.q.mul s)) (a.add b) :=
+    (Eq.map₂ Int.add (Int.add_mul p q r) (Int.sub_mul q p s)).trans
+      (Int.add_add_add_comm (p.mul r) (q.mul r) (q.mul s) (p.mul s).neg)
+  have rightDot : Eq ((y.p.mul r).add (y.q.mul s)) (a.sub b) :=
+    (Eq.map₂ Int.add (Int.sub_mul p q r) (Int.add_mul q p s)).trans
+      ((Int.add_add_add_comm (p.mul r) (q.mul r).neg (q.mul s) (p.mul s)).trans
+        ((congrArg a.add (Int.add_comm (q.mul r).neg (p.mul s))).trans
+          (congrArg a.add (Int.neg_sub (q.mul r) (p.mul s)).symm)))
+  have actualSquares : Eq (Int.square ((x.p.mul r).add (x.q.mul s)))
+      (Int.square ((y.p.mul r).add (y.q.mul s))) :=
+    degenerate.elim
+      (fun bz =>
+        have l := leftDot.trans ((congrArg a.add bz).trans (Int.add_zero a))
+        have j := rightDot.trans ((congrArg a.sub bz).trans (Int.sub_zero a))
+        congrArg Int.square (l.trans j.symm))
+      (fun az =>
+        have l := leftDot.trans ((congrArg (fun n : Int => n.add b) az).trans (Int.zero_add b))
+        have j := rightDot.trans ((congrArg (fun n : Int => n.sub b) az).trans (Int.zero_sub b))
+        (congrArg Int.square l).trans
+          ((Int.neg_mul_neg b b).symm.trans (congrArg Int.square j).symm))
+  have sameFirst : Eq (Int.square x.p) (Int.square y.q) :=
+    congrArg Int.square (Int.add_comm p q)
+  have sameSecond : Eq (Int.square x.q) (Int.square y.p) :=
+    (congrArg Int.square (Int.neg_sub p q).symm).trans (Int.neg_mul_neg _ _)
+  have sameNorm : Eq x.normSq y.normSq :=
+    Int.ofNat_inj.mp (x.normSq_cast.trans
+      ((Eq.map₂ Int.add sameFirst sameSecond).trans
+        ((Int.add_comm _ _).trans y.normSq_cast.symm)))
+  have sameRatio : Eq (squaredOverlap x.p x.q r s) (squaredOverlap y.p y.q r s) :=
+    Eq.map₂ IntRatio.value actualSquares
+      (congrArg (fun n : Nat => n.mul (normSq r s)) sameNorm)
+  Eq.subst (motive := fun t => IntRatio.Equivalent (squaredOverlap x.p x.q r s) t)
+    sameRatio (IntRatio.equivalent_refl _)
+
+private theorem mirrors_distinct (p q : Int) (h : Nonzero p q) :
+    Not (ProjectivelyEquivalent (mirrorLeft p q).p (mirrorLeft p q).q
+      (mirrorRight p q).p (mirrorRight p q).q) :=
+  fun equivalent =>
+    let x := mirrorLeft p q
+    let y := mirrorRight p q
+    have first : Eq (x.p.mul y.q) (Int.square x.p) :=
+      congrArg x.p.mul (Int.add_comm q p)
+    have second : Eq (x.q.mul y.p) (Int.square y.p).neg :=
+      (congrArg (fun n : Int => n.mul y.p) (Int.neg_sub p q).symm).trans (Int.neg_mul y.p y.p)
+    have negRelation := first.symm.trans (equivalent.right.right.trans
+      ((Int.mul_comm y.p x.q).trans second))
+    have sum : Eq ((Int.square x.p).add (Int.square y.p)) Int.zero :=
+      (congrArg (fun n : Int => n.add (Int.square y.p)) negRelation).trans (Int.add_left_neg _)
+    have zeros := (Int.sum_of_two_squares_eq_zero x.p y.p).mp sum
+    have yq := (Int.add_comm q p).trans zeros.left
+    (mirrors_nonzero p q h).right.elim (fun hy => hy zeros.right) (fun hy => hy yq)
+
+/-- Parallel or perpendicular probes admit a pair of distinct rays with
+    identical squared overlaps against both probes. -/
+public theorem twoProbeOverlap_collision (p q r s : Int)
+    (hpq : Nonzero p q)
+    (degenerate : Or (Eq ((p.mul s).sub (q.mul r)) Int.zero)
+      (Eq ((p.mul r).add (q.mul s)) Int.zero)) :
+    Exists (fun x : Coordinates => Exists (fun y : Coordinates =>
+      And (Nonzero x.p x.q) (And (Nonzero y.p y.q)
+        (And (Not (ProjectivelyEquivalent x.p x.q y.p y.q))
+          (And (IntRatio.Equivalent (squaredOverlap x.p x.q p q)
+            (squaredOverlap y.p y.q p q))
+            (IntRatio.Equivalent (squaredOverlap x.p x.q r s)
+              (squaredOverlap y.p y.q r s))))))) :=
+  have samples := mirrors_nonzero p q hpq
+  have self : Eq ((q.mul p).sub (p.mul q)) Int.zero :=
+    Int.sub_eq_zero.mpr (Int.mul_comm q p)
+  have other : Or (Eq ((q.mul r).sub (p.mul s)) Int.zero)
+      (Eq ((p.mul r).add (q.mul s)) Int.zero) :=
+    degenerate.elim (fun parallel => Or.inl (Int.sub_eq_zero.mpr
+      (Int.sub_eq_zero.mp parallel).symm)) Or.inr
+  Exists.intro (mirrorLeft p q) (Exists.intro (mirrorRight p q)
+    (And.intro samples.left (And.intro samples.right (And.intro (mirrors_distinct p q hpq)
+      (And.intro (matches_of_degenerate p q p q (Or.inl self))
+        (matches_of_degenerate p q r s other))))))
+
+/-- Two probes distinguish all rational projective rays exactly when they are
+    neither parallel nor perpendicular. -/
+public theorem twoProbeOverlap_injective_iff (p q r s : Int)
+    (hpq : Nonzero p q) (hrs : Nonzero r s) :
+    Iff
+      (∀ a b c d : Int, Nonzero a b → Nonzero c d →
+        IntRatio.Equivalent (squaredOverlap a b p q) (squaredOverlap c d p q) →
+        IntRatio.Equivalent (squaredOverlap a b r s) (squaredOverlap c d r s) →
+        ProjectivelyEquivalent a b c d)
+      (And (Not (Eq ((p.mul s).sub (q.mul r)) Int.zero))
+        (Not (Eq ((p.mul r).add (q.mul s)) Int.zero))) :=
+  Iff.intro
+    (fun recovers =>
+      have excludes (h : Or (Eq ((p.mul s).sub (q.mul r)) Int.zero)
+          (Eq ((p.mul r).add (q.mul s)) Int.zero)) : False :=
+        (twoProbeOverlap_collision p q r s hpq h).elim (fun x hy =>
+          hy.elim (fun y witness => witness.right.right.left
+            (recovers x.p x.q y.p y.q witness.left witness.right.left
+              witness.right.right.right.left witness.right.right.right.right)))
+      And.intro (fun h => excludes (Or.inl h)) (fun h => excludes (Or.inr h)))
+    (fun h a b c d hab hcd first second =>
+      twoProbeOverlap_injective a b c d p q r s hab hcd hpq hrs h.left h.right first second)
+
 end Omega.Projective.Circle
