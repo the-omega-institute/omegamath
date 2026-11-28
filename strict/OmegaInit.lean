@@ -13,6 +13,8 @@ public import OmegaInit.Control.Except
 public import OmegaInit.Control.ExceptCps
 public import OmegaInit.Control.Lawful.Basic
 public import OmegaInit.Control.Lawful.Instances
+public import OmegaInit.Control.Lawful.MonadAttach
+public import OmegaInit.Control.Lawful.MonadLift
 public import OmegaInit.Control.Option
 public import OmegaInit.Control.Reader
 public import OmegaInit.Control.State

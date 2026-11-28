@@ -895,6 +895,8 @@ attribute [instance] Omega.Applicative.toSeqLeft
 attribute [instance] Omega.Applicative.toSeqRight
 attribute [instance] Omega.Monad.toApplicative
 attribute [instance] Omega.Monad.toBind
+attribute [instance] Omega.ReaderT.instMonadLift
+attribute [instance] Omega.ReaderT.instMonad
 
 namespace Nat
 export _root_.Omega.Nat (isValidChar)

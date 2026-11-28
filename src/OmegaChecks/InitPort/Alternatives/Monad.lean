@@ -2,6 +2,7 @@ module
 public import Init.Control.Lawful.Instances
 public import Init.Control.Lawful.MonadLift.Lemmas
 public import Init.Data.Iterators.Internal.LawfulMonadLiftFunction
+public import Init.Control.Lawful.MonadAttach.Instances
 public import Init.Control.Lawful.MonadAttach.Lemmas
 public import Init.Control.StateCps
 public import Init.Control.ExceptCps
@@ -17,7 +18,7 @@ public theorem seqRight_eq_bind : type_of% @_root_.seqRight_eq_bind := by
 
 public theorem monadLift_seqRight : type_of% @_root_.monadLift_seqRight := by
   intros
-  rw [seqRight_eq_bind, seqRight_eq_bind, monadLift_bind]
+  rw [_root_.seqRight_eq_bind, _root_.seqRight_eq_bind, monadLift_bind]
 
 public theorem Std.Internal.instLawfulMonadLiftFunctionOfLawfulMonadLiftBindFunctionBindOfLawfulMonad :
     type_of% @_root_.Std.Internal.instLawfulMonadLiftFunctionOfLawfulMonadLiftBindFunctionBindOfLawfulMonad := by
@@ -39,7 +40,7 @@ public theorem Std.Internal.instLawfulMonadLiftFunctionOfLawfulMonadLiftBindFunc
 public theorem Std.Internal.LawfulMonadLiftFunction.lift_seqRight :
     type_of% @_root_.Std.Internal.LawfulMonadLiftFunction.lift_seqRight := by
   intros
-  rw [seqRight_eq_bind, seqRight_eq_bind]
+  rw [_root_.seqRight_eq_bind, _root_.seqRight_eq_bind]
   exact _root_.Std.Internal.LawfulMonadLiftFunction.lift_bind ..
 
 public theorem instLawfulMonadOption : LawfulMonad Option where
@@ -129,5 +130,28 @@ public theorem LawfulMonadAttach.canReturn_map_imp' : type_of% @_root_.LawfulMon
     _ = f <$> (Subtype.val <$> MonadAttach.attach x) := comp_map Subtype.val f _
     _ = f <$> x := congrArg (f <$> ·) WeaklyLawfulMonadAttach.map_attach
   exact LawfulMonadAttach.canReturn_map_imp (P := P) (same.symm ▸ h)
+
+public theorem instLawfulMonadAttachExcept : type_of% @_root_.instLawfulMonadAttachExcept := by
+  intro ε
+  refine { toWeaklyLawfulMonadAttach := inferInstance, canReturn_map_imp := ?_ }
+  intro α P x a h
+  cases x with
+  | error e => cases h
+  | ok b =>
+    cases b with
+    | mk v hv =>
+      change Except.ok v = Except.ok a at h
+      have eq : v = a := congrArg (fun z : Except ε α => match z with
+        | .error _ => v
+        | .ok w => w) h
+      exact eq ▸ hv
+
+public theorem instWeaklyLawfulMonadAttachOfLawfulMonad :
+    type_of% @_root_.instWeaklyLawfulMonadAttachOfLawfulMonad := by
+  intro m _ _
+  letI : MonadAttach m := MonadAttach.trivial
+  refine { map_attach := ?_ }
+  intro α x
+  exact (comp_map ..).symm.trans (id_map x)
 
 end OmegaChecks.InitPort.Alternatives
