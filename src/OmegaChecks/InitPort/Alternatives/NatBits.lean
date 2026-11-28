@@ -218,4 +218,97 @@ public theorem Nat.ne_zero_and_sub_one_eq_zero_iff_isPowerOfTwo :
     have hn : n ≠ 0 := fun e => Nat.not_isPowerOfTwo_zero (e ▸ h)
     exact ⟨hn, (Nat.and_sub_one_eq_zero_iff_isPowerOfTwo hn).mpr h⟩
 
+public theorem Nat.testBit_two_pow_mul_add : type_of% @_root_.Nat.testBit_two_pow_mul_add := by
+  intro a b i small j
+  by_cases low : j < i
+  · rw [ite_eq_left low]
+    have take (v : Nat) : (v % 2^i).testBit j = v.testBit j := by
+      rw [_root_.Nat.testBit_mod_two_pow, decide_eq_true low]
+      rfl
+    rw [← take (2^i * a + b), Nat.mul_add_mod_self_left, Nat.mod_eq_of_lt small]
+  · rw [ite_eq_right low]
+    have ge := Nat.le_of_not_lt low
+    have idx : j - i + i = j := Nat.sub_add_cancel ge
+    have shift := _root_.Nat.testBit_add (2^i * a + b) (j-i) i
+    rw [idx, Nat.mul_add_div (Nat.two_pow_pos _), Nat.div_eq_of_lt small, Nat.add_zero] at shift
+    exact shift
+
+
+public theorem Nat.testBit_two_pow_mul : type_of% @_root_.Nat.testBit_two_pow_mul := by
+  intro i a j
+  have base := _root_.Nat.testBit_two_pow_mul_add a (b := 0) (Nat.two_pow_pos i) j
+  rw [Nat.add_zero] at base
+  by_cases lt : j < i
+  · rw [ite_eq_left lt, Nat.zero_testBit] at base
+    rw [base, decide_eq_false (Nat.not_le_of_lt lt)]
+    rfl
+  · rw [ite_eq_right lt] at base
+    rw [base, decide_eq_true (Nat.le_of_not_lt lt)]
+    rfl
+
+public theorem Nat.two_pow_sub_one_mod_two : type_of% @_root_.Nat.two_pow_sub_one_mod_two := by
+  intro n
+  cases n with
+  | zero => rfl
+  | succ n =>
+    apply Eq.trans _ (Nat.mod_eq_of_lt (a := 1) (Nat.one_lt_two_pow (Nat.succ_ne_zero n))).symm
+    apply _root_.Nat.mod_two_eq_one_iff_testBit_zero.mpr
+    exact (Nat.testBit_two_pow_sub_one (n+1) 0).trans (decide_eq_true (Nat.zero_lt_succ n))
+
+public theorem Nat.xor_mod_two_eq_one : type_of% @_root_.Nat.xor_mod_two_eq_one := by
+  intro a b
+  apply _root_.Nat.mod_two_eq_one_iff_testBit_zero.trans
+  apply Iff.trans _ (not_congr (iff_congr _root_.Nat.mod_two_eq_one_iff_testBit_zero.symm _root_.Nat.mod_two_eq_one_iff_testBit_zero.symm))
+  rw [Nat.testBit_xor]
+  cases a.testBit 0 <;> cases b.testBit 0
+  · exact ⟨False.elim ∘ Bool.false_ne_true, fun h => False.elim (h Iff.rfl)⟩
+  · exact ⟨fun _ h => Bool.false_ne_true (h.mpr rfl), fun _ => rfl⟩
+  · exact ⟨fun _ h => Bool.false_ne_true (h.mp rfl), fun _ => rfl⟩
+  · exact ⟨False.elim ∘ Bool.false_ne_true, fun h => False.elim (h Iff.rfl)⟩
+
+public theorem Nat.shiftRight_and_distrib : type_of% @_root_.Nat.shiftRight_and_distrib := by
+  intros
+  rw [Nat.shiftRight_eq_div_pow, Nat.shiftRight_eq_div_pow, Nat.shiftRight_eq_div_pow, Nat.and_div_two_pow]
+
+public theorem Nat.shiftRight_or_distrib : type_of% @_root_.Nat.shiftRight_or_distrib := by
+  intros
+  rw [Nat.shiftRight_eq_div_pow, Nat.shiftRight_eq_div_pow, Nat.shiftRight_eq_div_pow, Nat.or_div_two_pow]
+
+public theorem Nat.shiftRight_xor_distrib : type_of% @_root_.Nat.shiftRight_xor_distrib := by
+  intros
+  rw [Nat.shiftRight_eq_div_pow, Nat.shiftRight_eq_div_pow, Nat.shiftRight_eq_div_pow, Nat.xor_div_two_pow]
+
+
+public theorem Nat.testBit_shiftLeft : type_of% @_root_.Nat.testBit_shiftLeft := by
+  intros
+  rw [Nat.shiftLeft_eq, Nat.testBit_mul_two_pow]
+
+public theorem Nat.shiftLeft_mod_two_eq_one : type_of% @_root_.Nat.shiftLeft_mod_two_eq_one := by
+  intro x i
+  cases i with
+  | zero => exact ⟨fun h => ⟨rfl, h⟩, And.right⟩
+  | succ i =>
+    apply Iff.intro
+    · intro h
+      have bit := _root_.Nat.mod_two_eq_one_iff_testBit_zero.mp h
+      rw [_root_.Nat.testBit_shiftLeft, decide_eq_false (Nat.not_succ_le_zero i)] at bit
+      exact False.elim (Bool.false_ne_true bit)
+    · intro h
+      exact False.elim (Nat.succ_ne_zero i h.1)
+
+public theorem Nat.shiftLeft_and_distrib : type_of% @_root_.Nat.shiftLeft_and_distrib := by
+  intro i a b
+  apply _root_.Nat.eq_of_testBit_eq
+  intro j
+  rw [_root_.Nat.testBit_shiftLeft, Nat.testBit_and, Nat.testBit_and, _root_.Nat.testBit_shiftLeft, _root_.Nat.testBit_shiftLeft]
+  cases decide (j ≥ i) <;> rfl
+
+public theorem Nat.shiftLeft_xor_distrib : type_of% @_root_.Nat.shiftLeft_xor_distrib := by
+  intro i a b
+  apply _root_.Nat.eq_of_testBit_eq
+  intro j
+  rw [_root_.Nat.testBit_shiftLeft, Nat.testBit_xor, Nat.testBit_xor, _root_.Nat.testBit_shiftLeft, _root_.Nat.testBit_shiftLeft]
+  cases decide (j ≥ i) <;> rfl
+
+
 end OmegaChecks.InitPort.Alternatives
