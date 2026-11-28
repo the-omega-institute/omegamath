@@ -65,7 +65,7 @@ class RangeTests(unittest.TestCase):
     def test_manual_validation_uses_the_exact_checkout_and_selects_full(self):
         self.git.return_value = self.checked_out
         base, changed = delta.scope("workflow_dispatch", {}, CANDIDATE)
-        self.assertEqual(delta.select(base, changed), {"full": True, "lean": True, "ci-tests": True})
+        self.assertEqual(delta.select(base, changed), {"full": True, "lean": True, "public": True, "ci-tests": True})
         with self.assertRaisesRegex(ValueError, "differs from the GitHub candidate"):
             delta.scope("workflow_dispatch", {}, HEAD)
         self.assertEqual(self.git.call_count, 2)
@@ -95,26 +95,47 @@ class SelectionTests(unittest.TestCase):
         with patch.object(delta, "git") as git:
             for base, changed in [(None, b""), (BASE, b".github/workflows/check.yml\0")]:
                 with self.subTest(base=base, changed=changed):
-                    self.assertEqual(delta.select(base, changed), {"full": True, "lean": True, "ci-tests": True})
+                    self.assertEqual(delta.select(base, changed), {"full": True, "lean": True, "public": True, "ci-tests": True})
             git.assert_not_called()
             git.return_value = result("ls-tree", stdout=b"")
-            self.assertEqual(delta.select(BASE, b""), {"full": True, "lean": True, "ci-tests": True})
+            self.assertEqual(delta.select(BASE, b""), {"full": True, "lean": True, "public": True, "ci-tests": True})
             git.assert_called_once_with("ls-tree", BASE, "--", delta.CHECKER)
+
+    def test_comparison_inputs_require_full_comparison(self):
+        with patch.object(delta, "git", return_value=result("ls-tree", stdout=b"checker")):
+            for path in [
+                b"checks/mathlib/src/OmegaMathlib.lean",
+                b"checks/mathlib/src/OmegaMathlib/Data/Nat/Fib/Basic.lean",
+                b"checks/mathlib/lakefile.toml",
+                b"checks/mathlib/lake-manifest.json",
+                b"checks/mathlib/lean-toolchain",
+            ]:
+                with self.subTest(path=path):
+                    self.assertEqual(delta.select(BASE, path + b"\0"),
+                                     {"full": True, "lean": True, "public": False, "ci-tests": False})
+
+    def test_release_changes_exercise_public_build_without_comparison(self):
+        with patch.object(delta, "git", return_value=result("ls-tree", stdout=b"checker")):
+            for path in [b".github/workflows/release.yml", b".github/scripts/omegamath-release-build.sh"]:
+                with self.subTest(path=path):
+                    self.assertEqual(delta.select(BASE, path + b"\0"),
+                                     {"full": False, "lean": False, "public": True, "ci-tests": True})
 
     def test_later_changes_select_the_affected_checks(self):
         with patch.object(delta, "git", return_value=result("ls-tree", stdout=b"checker")):
-            for changed, lean, ci_tests in [
-                (RENAMED, True, False),
-                (b"strict/OmegaInit/Prelude.lean\0", True, False),
-                (b"src/OmegaChecks/InitPort/build.py\0", True, False),
-                (b"lake-manifest.json\0", True, False),
-                (b".github/scripts/omega-audit-results.py\0", False, True),
-                (b"src/README.md\0README.md\0", False, False),
-                (b"", False, False),
+            for changed, lean, public, ci_tests in [
+                (RENAMED, True, True, False),
+                (b"strict/OmegaInit/Prelude.lean\0", True, False, False),
+                (b"src/OmegaChecks/InitPort/build.py\0", True, False, False),
+                (b"lake-manifest.json\0", True, True, False),
+                (b".github/scripts/omega-audit-results.py\0", False, False, True),
+                (b"src/README.md\0README.md\0", False, False, False),
+                (b"checks/mathlib/README.md\0", False, False, False),
+                (b"", False, False, False),
             ]:
                 with self.subTest(changed=changed):
                     self.assertEqual(delta.select(BASE, changed),
-                                     {"full": False, "lean": lean, "ci-tests": ci_tests})
+                                     {"full": False, "lean": lean, "public": public, "ci-tests": ci_tests})
 
 
 if __name__ == "__main__":

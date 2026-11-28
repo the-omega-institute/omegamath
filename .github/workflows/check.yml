@@ -59,26 +59,9 @@ jobs:
           python3 -B .github/scripts/test-omega-audit-results.py
           python3 -B .github/scripts/test-omegamath-release.py
 
-      - name: Reserve runner disk for Lean and Mathlib
-        if: steps.delta.outputs.lean == 'true'
-        run: |
-          # The complete Mathlib cache expands to about 7 GiB before Lean and project artifacts.
-          required_kib=$((13 * 1024 * 1024))
-          free_kib=$(df -Pk "$GITHUB_WORKSPACE" | awk 'NR == 2 { print $4 }')
-          if (( free_kib < required_kib )); then
-            # The Android SDK belongs to this disposable Ubuntu runner and is unused by this job.
-            sudo rm -rf -- /usr/local/lib/android/sdk
-          fi
-          df -h "$GITHUB_WORKSPACE" "$RUNNER_TEMP" "$HOME"
-          free_kib=$(df -Pk "$GITHUB_WORKSPACE" | awk 'NR == 2 { print $4 }')
-          if (( free_kib < required_kib )); then
-            echo "The Lean and full Mathlib cache need 13 GiB free on the runner workspace." >&2
-            exit 1
-          fi
-
       - name: Restore the pinned Lean toolchain
         id: elan
-        if: steps.delta.outputs.lean == 'true'
+        if: steps.delta.outputs.lean == 'true' || steps.delta.outputs.public == 'true'
         continue-on-error: true
         uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5
         with:
@@ -86,7 +69,7 @@ jobs:
           key: omega-elan-${{ runner.os }}-${{ runner.arch }}-4.2.0-${{ hashFiles('lean-toolchain') }}
 
       - name: Install the pinned Lean toolchain
-        if: steps.delta.outputs.lean == 'true'
+        if: steps.delta.outputs.lean == 'true' || steps.delta.outputs.public == 'true'
         run: |
           if [[ ! -x "$HOME/.elan/bin/elan" ]]; then
             curl -fsSL https://github.com/leanprover/elan/releases/download/v4.2.0/elan-x86_64-unknown-linux-gnu.tar.gz \
@@ -107,6 +90,10 @@ jobs:
         with:
           path: ~/.elan
           key: ${{ steps.elan.outputs.cache-primary-key }}
+
+      - name: Build and import the public package offline
+        if: steps.delta.outputs.public == 'true'
+        run: bash .github/scripts/omegamath-release-build.sh --public
 
       - name: Test Omega scope, backend selection, and audit cache
         if: steps.delta.outputs.lean == 'true'
@@ -135,13 +122,31 @@ jobs:
             fi
           fi
 
-      - name: Restore the complete pinned Mathlib cache
+      - name: Reserve runner disk for the Mathlib comparison
         if: steps.omega.outputs.needs-build == 'true'
+        run: |
+          # The complete Mathlib cache expands to about 7 GiB before Lean and project artifacts.
+          required_kib=$((13 * 1024 * 1024))
+          free_kib=$(df -Pk "$GITHUB_WORKSPACE" | awk 'NR == 2 { print $4 }')
+          if (( free_kib < required_kib )); then
+            # The Android SDK belongs to this disposable Ubuntu runner and is unused by this job.
+            sudo rm -rf -- /usr/local/lib/android/sdk
+          fi
+          df -h "$GITHUB_WORKSPACE" "$RUNNER_TEMP" "$HOME"
+          free_kib=$(df -Pk "$GITHUB_WORKSPACE" | awk 'NR == 2 { print $4 }')
+          if (( free_kib < required_kib )); then
+            echo "The Lean and full Mathlib cache need 13 GiB free on the runner workspace." >&2
+            exit 1
+          fi
+
+      - name: Restore the complete pinned Mathlib comparison cache
+        if: steps.omega.outputs.needs-build == 'true'
+        working-directory: checks/mathlib
         env:
           MATHLIB_CACHE_DIR: ${{ runner.temp }}/omega-mathlib-cache
         run: |
           lake exe cache get
-          lake --no-build build @mathlib/+Mathlib:olean
+          lake --no-cache --no-build build @mathlib/+Mathlib:olean
           lake exe cache clean!
           df -h "$GITHUB_WORKSPACE" "$RUNNER_TEMP"
 
@@ -167,8 +172,10 @@ jobs:
         run: python3 -B src/OmegaChecks/check.py --scope "$RUNNER_TEMP/omega-scope.json"
 
       - name: Verify the pinned build inputs
-        if: steps.omega.outcome == 'success'
-        run: git diff --exit-code HEAD -- lean-toolchain lakefile.toml lake-manifest.json
+        if: steps.omega.outcome == 'success' || steps.delta.outputs.public == 'true'
+        run: |
+          git diff --exit-code HEAD -- lean-toolchain lakefile.toml lake-manifest.json \
+            checks/mathlib/lean-toolchain checks/mathlib/lakefile.toml checks/mathlib/lake-manifest.json
 
       - name: Publish official declaration axiom dependencies
         if: steps.omega.outputs.report-file != ''

@@ -10,7 +10,11 @@ import subprocess
 
 CHECKER = "src/OmegaChecks/check.py"
 CI_INPUTS = {b".github/workflows/check.yml", b".github/scripts/omega-ci-delta.py"}
-CI_TESTS = CI_INPUTS | {
+RELEASE_BUILD_INPUTS = {
+    b".github/workflows/release.yml",
+    b".github/scripts/omegamath-release-build.sh",
+}
+CI_TESTS = CI_INPUTS | RELEASE_BUILD_INPUTS | {
     b".github/scripts/test-omega-ci-delta.py",
     b".github/scripts/omega-audit-results.py",
     b".github/scripts/test-omega-audit-results.py",
@@ -18,6 +22,11 @@ CI_TESTS = CI_INPUTS | {
     b".github/scripts/test-omegamath-release.py",
 }
 LEAN_INPUTS = {b"lean-toolchain", b"lake-manifest.json", b"lakefile.toml"}
+COMPARISON_INPUTS = {b"checks/mathlib/" + path for path in LEAN_INPUTS}
+PUBLIC_ROOTS = (b"src/OmegaInit", b"src/OmegaMathlib", b"src/OmegaMath", b"src/OmegaBuild")
+PUBLIC_MODULES = {root + b".lean" for root in PUBLIC_ROOTS}
+PUBLIC_DIRECTORIES = tuple(root + b"/" for root in PUBLIC_ROOTS)
+PUBLIC_INPUTS = LEAN_INPUTS | RELEASE_BUILD_INPUTS | PUBLIC_MODULES
 
 
 def oid(value):
@@ -60,14 +69,23 @@ def scope(event, payload, candidate):
 
 def select(base, changed):
     paths = set(changed.split(b"\0"))
-    full = (base is None or bool(paths & CI_INPUTS)
-            or git("ls-tree", base, "--", CHECKER).stdout == b"")
+    full_ci = (base is None or bool(paths & CI_INPUTS)
+               or git("ls-tree", base, "--", CHECKER).stdout == b"")
+    comparison_changed = bool(paths & COMPARISON_INPUTS) or any(
+        path.startswith(b"checks/mathlib/") and path.endswith((b".lean", b".py"))
+        for path in paths
+    )
+    full = full_ci or comparison_changed
     needs_lean = full or bool(paths & LEAN_INPUTS) or any(
         (path.startswith((b"src/", b"strict/")) and path.endswith(b".lean"))
         or (path.startswith(b"src/OmegaChecks/") and path.endswith(b".py"))
         for path in paths
     )
-    return {"full": full, "lean": needs_lean, "ci-tests": full or bool(paths & CI_TESTS)}
+    public = full_ci or bool(paths & PUBLIC_INPUTS) or any(
+        path.endswith(b".lean") and path.startswith(PUBLIC_DIRECTORIES)
+        for path in paths
+    )
+    return {"full": full, "lean": needs_lean, "public": public, "ci-tests": full_ci or bool(paths & CI_TESTS)}
 
 
 def main():
