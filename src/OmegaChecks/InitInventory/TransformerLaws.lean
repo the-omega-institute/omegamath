@@ -3,6 +3,7 @@ public import Lean
 import all Init.Data.List.Scan.Basic
 import all Init.Data.Option.Instances
 public import Init.Control.Lawful.MonadLift.Instances
+import all Init.Control.StateRef
 public import Init.Data.Option.Monadic
 import Lean.Replay
 import all Lean.Util.CollectAxioms
@@ -73,23 +74,23 @@ private theorem lawful {ε : Type u} (reset : ε → ε) (fixed : ∀ e, reset e
     bind_assoc := by intro _ _ _ x f g; cases x <;> first | rfl | exact congrArg Except.error (fixed _)
   }
 
-private def Graph {T : Type u} (f : T → T) := (x : T) × {y : T // f x = y}
-private def resetGraph {T : Type u} (f : T → T) (p : Graph f) : Graph f := ⟨p.1, f p.1, rfl⟩
-private theorem resetGraph_eq {T : Type u} (f : T → T) (p : Graph f) : resetGraph f p = p := by
+private def Graph {S T : Type u} (f : S → T) := (x : S) × {y : T // f x = y}
+private def resetGraph {S T : Type u} (f : S → T) (p : Graph f) : Graph f := ⟨p.1, f p.1, rfl⟩
+private theorem resetGraph_eq {S T : Type u} (f : S → T) (p : Graph f) : resetGraph f p = p := by
   rcases p with ⟨x,y,hy⟩
   cases hy
   rfl
 
-private abbrev ErrorM {T : Type u} (f : T → T) (α : Type u) := Except (Graph f) α
+private abbrev ErrorM {S T : Type u} (f : S → T) (α : Type u) := Except (Graph f) α
 
-private theorem readerIdentity {T : Type u} {f g : T → T} (agree : ∀ x, f x = g x)
-    (identityLaw : letI := exceptionMonad (resetGraph f); LawfulFunctor (ReaderT T (ErrorM f))) :
+private theorem readerIdentity {S T : Type u} {f g : S → T} (agree : ∀ x, f x = g x)
+    (identityLaw : letI := exceptionMonad (resetGraph f); LawfulFunctor (ReaderT S (ErrorM f))) :
     f = g := by
   letI := exceptionMonad (resetGraph f)
-  letI : LawfulFunctor (ReaderT T (ErrorM f)) := identityLaw
-  let input : ReaderT T (ErrorM f) PUnit := fun t => .error ⟨t, g t, agree t⟩
-  let output (a : ReaderT T (ErrorM f) PUnit) (t : T) :=
-    match a t with | .error s => s.2.val | .ok _ => t
+  letI : LawfulFunctor (ReaderT S (ErrorM f)) := identityLaw
+  let input : ReaderT S (ErrorM f) PUnit := fun t => .error ⟨t, g t, agree t⟩
+  let output (a : ReaderT S (ErrorM f) PUnit) (t : S) :=
+    match a t with | .error s => s.2.val | .ok _ => g t
   exact congrArg output (id_map input)
 
 private theorem viaFunctor (law : type_of% @ReaderT.instLawfulFunctor.{u,u})
@@ -119,6 +120,41 @@ private theorem viaState (law : type_of% @StateT.instLawfulMonad.{u,u})
   let output (a : StateT T (ErrorM f) PUnit) (t : T) :=
     match a t with | .error s => s.2.val | .ok _ => t
   exact congrArg output (id_map input)
+
+/-- Function extensionality for readers whose domain is a primitive reference. -/
+def RefArrowExt : Prop := ∀ {ω σ A : Type} {f g : ST.Ref ω σ → A}, (∀ r, f r = g r) → f = g
+
+private theorem refLaw (ext : RefArrowExt) : type_of% @instLawfulMonadStateRefT' := by
+  intro m ω σ _ _
+  change LawfulMonad (ReaderT (ST.Ref ω σ) m)
+  exact {
+    id_map := fun x => ext fun r => id_map (x r)
+    map_const := by
+      intro A B
+      exact congrArg (fun op (a : A) (x : ReaderT (ST.Ref ω σ) m B) s => op a (x s)) (LawfulFunctor.map_const (f := m))
+    comp_map := fun g h x => ext fun r => comp_map g h (x r)
+    seqLeft_eq := fun x y => ext fun r => seqLeft_eq (x r) (y r)
+    seqRight_eq := fun x y => ext fun r => seqRight_eq (x r) (y r)
+    pure_seq := fun f x => ext fun r => pure_seq f (x r)
+    map_pure := fun f x => ext fun _ => map_pure f x
+    seq_pure := fun f x => ext fun r => seq_pure (f r) x
+    seq_assoc := fun x f g => ext fun r => seq_assoc (x r) (f r) (g r)
+    bind_pure_comp := fun f x => ext fun r => bind_pure_comp f (x r)
+    bind_map := fun f x => ext fun r => bind_map (f r) (x r)
+    pure_bind := fun x f => ext fun r => pure_bind x (fun a => f a r)
+    bind_assoc := fun x f g => ext fun r => bind_assoc (x r) (fun a => f a r) (fun b => g b r)
+  }
+theorem stateRefIff : (type_of% @instLawfulMonadStateRefT') ↔ RefArrowExt := by
+  refine ⟨?_, refLaw⟩
+  intro law ω σ A f g agree
+  letI := exceptionMonad (resetGraph f)
+  letI : LawfulMonad (ErrorM f) := lawful (resetGraph f) (resetGraph_eq f)
+  exact readerIdentity agree
+    ((law (ω := ω) (σ := σ) (m := ErrorM f)).toLawfulApplicative.toLawfulFunctor)
+
+open Lean in
+run_cmd do
+  unless (← collectAxioms ``stateRefIff).isEmpty do throwError "state reference extensionality uses axioms"
 
 public theorem fromReaderTFunctor
     (law : type_of% @ReaderT.instLawfulFunctor.{max 1 u v, max 1 u v}) : type_of% @funext.{u,v} :=
