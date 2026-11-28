@@ -8,6 +8,20 @@ prelude
 public import OmegaInit.Control.Id
 public import OmegaInit.Data.Option.Basic
 
+private opaque Omega.Std.Internal.idOpaque {α : Sort u} :
+    Omega.Subtype (fun f : α → α => Eq f (@Omega.id α)) :=
+  Omega.Subtype.mk Omega.id (Eq.refl _)
+
+public def Omega.Std.Shrink (α : Type u) : Type u :=
+  Omega.Subtype.val (@Omega.Std.Internal.idOpaque (Type u)) α
+
+namespace Omega.Std.Shrink
+public def deflate {α : Type u} (x : α) : Std.Shrink α :=
+  cast (Omega.congrFun (Eq.symm (Omega.Subtype.property (@Omega.Std.Internal.idOpaque (Type u)))) α) x
+public def inflate {α : Type u} (x : Std.Shrink α) : α :=
+  cast (Omega.congrFun (Omega.Subtype.property (@Omega.Std.Internal.idOpaque (Type u))) α) x
+end Omega.Std.Shrink
+
 port_native_records Std.IterM, Std.Iter
 port_inductive Std.IterStep
 port_definition Std.Iter.toIterM with_native_code
@@ -42,6 +56,13 @@ port_proof Std.IterM.internalState_mk
 port_proof Std.Iter.internalState_toIterM
 port_proof Std.Iter.toIterM_mk
 port_proof Std.IterM.toIter_mk
+
+port_native_records Std.Iterator
+port_definition Std.IterM.IsPlausibleStep
+port_definition Std.IterM.Step
+port_definition Std.IterM.step with_native_code
+port_definition Std.Iter.IsPlausibleStep
+port_definition Std.Iter.Step
 
 /- The composition theorem below equates functions on iterator steps. Its pinned
 proof applies function extensionality. The pointwise composition theorem above
