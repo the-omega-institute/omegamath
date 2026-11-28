@@ -376,7 +376,6 @@ port_structural_code List.replicate on_arg 2 using
 port_definition List.replicate.match_1 with_native_code
 
 
-port_structural_code List.replicate on_arg 2
 
 port_definition List.IsPrefix
 port_definition List.isEqv.match_1 with_native_code
