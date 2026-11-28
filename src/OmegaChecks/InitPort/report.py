@@ -130,6 +130,7 @@ EMBEDDING_CONGRUENCES = {ENVELOPE_INSTANCE.rsplit(".", 1)[0] + "." + name for na
 
 RING_ENVELOPE = "Init.Grind.Ring.Envelope"
 RING_PREFIX = "Lean.Grind.Ring.OfSemiring."
+PUBLIC_RING_LIFTS = {(RING_ENVELOPE, RING_PREFIX + op) for op in ("add", "sub", "mul", "neg")}
 RING_INSTANCE = RING_PREFIX + "ofSemiring"
 RING_INSTANCE_SITES = {RING_PREFIX + name for name in (
     "toQ_natCast", "toQ_pow", "instNoNatZeroDivisorsQOfAddRightCancel", "instIsCharPQOfAddRightCancel",
@@ -359,6 +360,10 @@ def check_coverage(official):
                     row["kind"] != "definition" or port or witness or strict or runtime or endpoint or argument):
                 raise ValueError(f"inconsistent transport path for {owner}/{name}")
         refuter = row.get("representativeRefuter")
+        public_lift = row.get("publicQuotientLift")
+        if public_lift and (site not in PUBLIC_RING_LIFTS or public_lift != "Quot.lift" or
+                            row.get("pinnedLiftCoherenceRefuter") != ENVELOPE_REFUTER or refuter != ENVELOPE_REFUTER):
+            raise ValueError(f"invalid public quotient lift at {owner}/{name}")
         certified_model = by_refutation.pop(site, None)
         if bool(refuter) != bool(certified_model):
             raise ValueError(f"uncertified representative quotient counterexample for {owner}/{name}")
@@ -371,6 +376,9 @@ def check_coverage(official):
             if site in ENVELOPE_COUNTEREXAMPLES:
                 suffix = "refuteEnvelopeCancellation"
                 expected_kind = ENVELOPE_COUNTEREXAMPLES[site]
+            elif public_lift:
+                suffix = "refuteEnvelopeCancellation"
+                expected_kind = "definition"
             elif owner != "Init.Core":
                 suffix = None
             if (not suffix or certified_model != (target, refuter) or

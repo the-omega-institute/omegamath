@@ -747,6 +747,20 @@ class CoverageTest(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "inconsistent representative"):
                     check_coverage(data)
 
+    def test_public_ring_lift_requires_refutation_of_the_exposed_primitive(self):
+        owner = "Init.Grind.Ring.Envelope"
+        proof = "OmegaChecks.InitBoundaries.RepresentativeQuotient.refuteEnvelopeCancellation"
+        for op in ("add", "sub", "mul", "neg"):
+            name = "Lean.Grind.Ring.OfSemiring." + op
+            row = site(owner, name, kind="definition", pinnedLiftCoherenceRefuter=proof,
+                       publicQuotientLift="Quot.lift", representativeRefuter=proof)
+            certificate = {"certifiedRepresentativeRefutations": [[owner, name, name, proof]]}
+            self.assertEqual(check_coverage(inventory(row) | certificate), (0, []))
+            for change in ({"publicQuotientLift": "Quot.ind"}, {"pinnedLiftCoherenceRefuter": None},
+                           {"module": "Init.Grind.Module.Envelope"}, {"representativeRefuter": None}):
+                with self.assertRaisesRegex(ValueError, "invalid public quotient lift"):
+                    check_coverage(inventory(row | change) | certificate)
+
     def test_representative_quotient_models_are_bound_to_the_statement_or_certified_path(self):
         for name, target, suffix in [("Quotient.sound", "Quotient.sound", "refuteSound"),
                                      ("instSubsingletonSquash", "instSubsingletonSquash", "refuteSquash"),

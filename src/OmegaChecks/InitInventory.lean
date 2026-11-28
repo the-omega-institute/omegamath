@@ -722,9 +722,14 @@ private def inventory (lib strictDir : System.FilePath) (visible strict full wit
         certifiedTransportPaths := certifiedTransportPaths.push #[owner.toString, name.toString, path.toString]
         pure (some path.toString)
       else pure none
-      let liftOperand ← if OmegaChecks.InitBoundaries.EnvelopeCancellation.liftOperation? owner name == some name then do
+      let directLift := OmegaChecks.InitBoundaries.EnvelopeCancellation.liftOperation? owner name == some name
+      let publicRingLift := owner == `Init.Grind.Ring.Envelope && directLift
+      let liftOperand ← if directLift then do
         let proof := ``OmegaChecks.InitBoundaries.RepresentativeQuotient.refuteEnvelopeCancellation
-        OmegaChecks.InitBoundaries.RepresentativeQuotient.certify official witnesses info proof
+        if publicRingLift then
+          OmegaChecks.InitBoundaries.RepresentativeQuotient.certifyPublicRingLift visible official witnesses info
+        else
+          OmegaChecks.InitBoundaries.RepresentativeQuotient.certify official witnesses info proof
         pure (some proof.toString)
       else pure none
       if owner == `Init.Core && name == ``Quot.pliftOn then
@@ -733,11 +738,13 @@ private def inventory (lib strictDir : System.FilePath) (visible strict full wit
       if refinedModel then
         OmegaChecks.InitBoundaries.RefinedQuotient.certify official witnesses owner info
       let refutedStatement := if transportPath == some "Quotient.sound" then ``Quotient.sound else name
-      let refuter := OmegaChecks.InitBoundaries.RepresentativeQuotient.refuter? owner refutedStatement
+      let refuter := if publicRingLift then some ``OmegaChecks.InitBoundaries.RepresentativeQuotient.refuteEnvelopeCancellation
+        else OmegaChecks.InitBoundaries.RepresentativeQuotient.refuter? owner refutedStatement
       if let some proof := refuter then
         let some statement := localDecls.find? refutedStatement
           | throwError "missing definition site for {refutedStatement}"
-        OmegaChecks.InitBoundaries.RepresentativeQuotient.certify official witnesses statement proof
+        unless publicRingLift do
+          OmegaChecks.InitBoundaries.RepresentativeQuotient.certify official witnesses statement proof
         certifiedRepresentativeRefutations := certifiedRepresentativeRefutations.push
           #[owner.toString, name.toString, refutedStatement.toString, proof.toString]
       let formationArgument ← if owner == `Init.Core && name == ``Quot.liftIndepPr1 then do
@@ -879,6 +886,7 @@ private def inventory (lib strictDir : System.FilePath) (visible strict full wit
       else pure row
       let row := if refinedModel then row.setObjVal! "refinedQuotientConsequence"
         (toJson "The pinned operations in the refined interpretation imply Not (type of Quot.sound.{1})") else row
+      let row := if publicRingLift then row.setObjVal! "publicQuotientLift" (toJson "Quot.lift") else row
       let row := if let some proof := liftOperand then row.setObjVal! "pinnedLiftCoherenceRefuter" (toJson proof) else row
       let row := if let some proof := refuter then row.setObjVal! "representativeRefuter" (toJson proof.toString) else row
       let row := if let some path := transportPath then row.setObjVal! "transportPathType" (toJson path) else row
