@@ -190,12 +190,12 @@ specialization in OmegaChecks.InitBoundaries.IteratorStepLift.funextOfMapM.
 Std.IterM.step_mapM
 -/
 
-/- These original public types form in the strict kernel. The pinned proofs use
-bind_congr on continuations over the inner iterator step. The three conditional
-constructions stepFilterOfExt, stepFilterMapOfExt and stepMapOfExt in
-OmegaChecks.InitBoundaries.IteratorStepLift need only continuation extensionality
-at the input and result universes of the given monad. Each unconditional
-original type remains open.
+/- Each equation has a zero-axiom proof when binding the actual source step
+preserves pointwise equality of continuations. IteratorStepLift proves this
+condition for every pure action of a lawful monad and every action of the option
+monad. The witnesses in OmegaChecks.InitBoundaries.IteratorStepLift are
+stepFilterOfBindCongruentAt, stepFilterMapOfBindCongruentAt and
+stepMapOfBindCongruentAt. The unrestricted statements remain open.
 Std.IterM.step_filter
 Std.IterM.step_filterMap
 Std.IterM.step_map
