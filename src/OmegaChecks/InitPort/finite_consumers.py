@@ -17,7 +17,10 @@ def candidates(rows, category="finite"):
         return {(row["module"], row["name"]) for row in rows if row["matchingNameAndModule"] and
                 row["kind"] == "theorem" and row.get("originalTypeChecked") is False and
                 (row.get("originalTypeGap") or "").endswith(". A definitionally equal reformulation checks in the public kernels.") and
-                (row["module"] in {"Init.Grind.Ring.Envelope", "Init.Grind.Ring.CommSemiringAdapter"} or
+                (((row["module"], row["name"]) == ("Init.Classical", "Classical.decide_not") and
+                  row["originalTypeGap"].partition(". A ")[0] ==
+                  "missing type dependencies: Omega.Classical.decidable_of_decidable_not") or
+                 row["module"] in {"Init.Grind.Ring.Envelope", "Init.Grind.Ring.CommSemiringAdapter"} or
                  (row["module"] == "Init.Internal.Order.Basic" and
                   "ImplicationOrder.instOrder" in row["originalTypeGap"].partition(". ")[0]))}
     return {(row["module"], row["name"]) for row in rows if row["matchingNameAndModule"] and

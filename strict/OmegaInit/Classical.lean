@@ -44,3 +44,16 @@ proved by ClassicalConsequences.oppositeDecisionTags. The pinned compiler
 erases both arguments to the same value when a client calls the selector.
 This rules out a uniform pure executable selector with this calling convention.
 The official declaration is noncomputable. Its logical type remains open. -/
+
+namespace Omega.Classical
+
+/-- The transferred decision computes the opposite Boolean tag. The official low-priority
+`simp` rule rewrites `decide (¬p)` to `!decide p` using a classical decision for `p`.
+That decision is unavailable here. Registering the projected right side as a rewrite
+would reintroduce the left side inside its double negation. The strict rule is open. -/
+public protected theorem decide_not (p : Prop) [Decidable (Not p)] :
+    Eq (Decidable.decide (p := Not p)) (Bool.not (Bool.not (Decidable.decide (p := Not p)))) :=
+  Bool.casesOn (motive := fun b => Eq b (Bool.not (Bool.not b)))
+    (Decidable.decide (p := Not p)) Omega.rfl Omega.rfl
+
+end Omega.Classical

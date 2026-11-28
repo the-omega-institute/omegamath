@@ -127,4 +127,6 @@ python3 src/OmegaChecks/InitPort/report.py .lake/init-port-all --require-complet
 
 `Classical.not_and_iff_not_or_not` 的官方接口与弱排中律 `∀ p, ¬p ∨ ¬¬p` 可互推。三世界分叉 Kripke 模型中，一个叶子强制 `p`，另一个强制 `¬p`，因此根不强制弱排中律。空内核重放两个方向的转换和模型的可达关系、自反性、传递性、原子赋值单调性与根的反例。此反例适用于直觉主义命题逻辑；Lean 完整内核中的不可导性仍属于未解决项。
 
-`Classical.decide_not`、`Classical.ite_not` 和 `Classical.dite_not` 都接受 `Decidable (¬p)`，等式右端通过 `Classical.decidable_of_decidable_not` 取得 `Decidable p`。从官方类型中抽象出此转换函数后，三条等式均由无公理证明给出。实现这个对所有命题适用的转换函数可以推出排中律。
+在 Lean 4.35.0 中，`Classical.decide_not` 右端读取转换后判定的布尔值。普通导入下，这个布尔值按定义归约成输入标签的取反，整条等式由布尔双重取反得到零公理证明，可以按原类型直接调用。官方低优先级 `simp` 规则改写为 `!decide p`。严格端的右端 `!!decide (¬p)` 含有原匹配项，用作自动改写会重复展开。该规则在严格端仍有缺口。
+
+`Classical.ite_not` 和 `Classical.dite_not` 的右端通过 `Classical.decidable_of_decidable_not` 取得 `Decidable p`。从官方类型中抽象出此转换函数后，两条等式都有零公理证明。对所有命题实现这个转换函数可以推出排中律。

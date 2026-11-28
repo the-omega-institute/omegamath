@@ -48,6 +48,7 @@ public unsafe def main (args : List String) : IO Unit := do
           | throw <| IO.userError s!"unverified finite consumer at {name}"
       else
         let checked := match owner with
+          | `Init.Classical => checkedDecisionProjection visible strict owner src pinned dst.type missing
           | `Init.Grind.Ring.Envelope | `Init.Grind.Ring.CommSemiringAdapter =>
             checkedEnvelopePowZero visible strict owner src pinned dst.type ||
             checkedOrderFields visible strict owner src pinned dst.type missing ||
