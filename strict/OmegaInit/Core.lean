@@ -689,3 +689,4 @@ export _root_.Omega.Decidable (byContradiction of_not_not)
 end Decidable
 
 port_inductive Relation.TransGen
+port_proof Relation.TransGen.trans

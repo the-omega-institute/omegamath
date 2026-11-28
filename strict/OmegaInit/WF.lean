@@ -65,3 +65,11 @@ functions on an empty domain (MeasuredRecursion.ofFuelCongruence and
 ofFixEquation). For a step preserving pointwise agreement of its smaller
 recursive calls, goCongrOfRespectsCalls and fixEqOfRespectsCalls establish the
 two conclusions with no axioms. The unrestricted statements remain open. -/
+
+port_proof Subrelation.accessible
+port_proof Subrelation.wf
+port_proof InvImage.accAux
+port_proof InvImage.accessible
+port_proof InvImage.wf
+port_proof Acc.transGen
+port_proof WellFounded.transGen

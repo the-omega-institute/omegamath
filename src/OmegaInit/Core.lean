@@ -187,5 +187,5 @@ namespace Omega.Relation
 export _root_.Relation (TransGen)
 end Omega.Relation
 namespace Omega.Relation.TransGen
-export _root_.Relation.TransGen (casesOn rec recOn single tail)
+export _root_.Relation.TransGen (casesOn rec recOn single tail trans)
 end Omega.Relation.TransGen

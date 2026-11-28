@@ -140,6 +140,31 @@ port_definition Std.Iter.finitelyManySteps! with_native_code
 port_definition Std.Iter.finitelyManySkips with_native_code
 port_definition Std.Iter.finitelyManySkips! with_native_code
 
+port_prop_record Std.LawfulDeterministicIterator
+port_native_records Std.Iterators.FinitenessRelation, Std.Iterators.ProductivenessRelation
+port_definition Std.Iterators.Finite.mk._flat_ctor
+port_definition Std.Iterators.Productive.mk._flat_ctor
+port_definition Std.LawfulDeterministicIterator.mk._flat_ctor
+port_proof Std.IterM.TerminationMeasures.instWellFoundedRelationFinite._proof_1
+port_definition Std.IterM.TerminationMeasures.instWellFoundedRelationFinite with_native_code
+port_proof Std.IterM.TerminationMeasures.instWellFoundedRelationProductive._proof_1
+port_definition Std.IterM.TerminationMeasures.instWellFoundedRelationProductive with_native_code
+port_proof Std.IterM.ext
+port_proof Std.IterM.ext_iff
+port_proof Std.Iterators.Finite.wf_of_id
+port_proof Std.Iterators.Finite.of_finitenessRelation
+port_proof Std.Iterators.Productive.of_productivenessRelation
+port_proof Std.IterM.TerminationMeasures.Finite.rel_trans
+port_proof Std.IterM.TerminationMeasures.Finite.rel_of_skip
+port_proof Std.IterM.TerminationMeasures.Finite.rel_of_yield
+port_proof Std.IterM.TerminationMeasures.Productive.rel_of_skip
+port_proof Std.Iter.TerminationMeasures.Finite.rel_of_skip
+port_proof Std.Iter.TerminationMeasures.Finite.rel_of_yield
+port_proof Std.Iter.TerminationMeasures.Productive.rel_of_skip
+port_proof Std.IterM.isPlausibleSuccessorOf_of_skip
+port_proof Std.IterM.isPlausibleSuccessorOf_of_yield
+port_proof Std.Iterators.instProductiveOfFinte
+
 /- The composition theorem below equates functions on iterator steps. Its pinned
 proof applies function extensionality. The pointwise composition theorem above
 is available for every step.
