@@ -80,6 +80,31 @@ private theorem singletonWellFounded (P : Prop) :
   · intro absent
     exact ⟨fun _ => .intro _ (fun _ edge => (absent edge).elim)⟩
 
+/-- The one-state iterator with no edges is finite, while its self-loop never decreases. -/
+@[noinline] public def noEdgesTag (dec : FiniteDecision.{0,0}) : Bool :=
+  @decide _ (decideRelation @dec PUnit (fun _ _ => False))
+
+@[noinline] public def selfLoopTag (dec : FiniteDecision.{0,0}) : Bool :=
+  @decide _ (decideRelation @dec PUnit (fun _ _ => True))
+
+public theorem oppositeFiniteTags (dec : FiniteDecision.{0,0}) : noEdgesTag @dec ≠ selfLoopTag @dec := by
+  unfold noEdgesTag selfLoopTag
+  letI := decideRelation @dec PUnit (fun _ _ => False)
+  letI := decideRelation @dec PUnit (fun _ _ => True)
+  rw [decide_eq_true ((singletonWellFounded False).mpr id),
+    decide_eq_false (fun wf => (singletonWellFounded True).mp wf True.intro)]
+  exact Bool.noConfusion
+
+open Lean Elab.Command in
+run_cmd
+  let worker := (``decideRelation).str "_redArg"
+  for name in [``noEdgesTag, ``selfLoopTag] do
+    let some (.fdecl _ #[select] .uint8
+      (.vdecl tag .uint8 (.fap called #[.var arg]) (.ret (.var result))) _) := IR.findEnvDecl (← getEnv) name
+      | throwError "unexpected compiled finiteness client {name}"
+    unless select.ty == .object && select.x == arg && called == worker && tag == result do
+      throwError "compiled finiteness client {name} did not return the shared selector call"
+
 /-- Even the finiteness decisions on productive, one-state iterators decide the
 negation of every proposition, at the independent universes of the pinned equation. -/
 public def decideNegation (dec : FiniteDecision.{u,v}) (P : Prop) : Decidable (¬P) :=
@@ -112,6 +137,6 @@ run_cmd
       unless Kernel.isDefEqGuarded env {} actual (mkConst ``FiniteDecision levels) do
         throwError "Take finiteness decision differs from the bidirectional reduction"
   let official ← importModules #[{module := `Lean}] {} (level := .private)
-  discard <| replayBoundaryDependencies official env [``decideRelation, ``decideFinite, ``weakExcludedMiddle]
+  discard <| replayBoundaryDependencies official env [``decideRelation, ``decideFinite, ``weakExcludedMiddle, ``oppositeFiniteTags]
 
 end OmegaChecks.InitBoundaries.TakeFiniteness

@@ -20,7 +20,9 @@ namespace OmegaChecks.InitPort.Alternatives
 also allows yielding steps to contribute to the decrease. The pinned Take.Rel.eq_1
 selects its branch with a finiteness decision. Even on productive natural-number
 iterators, its Boolean tag on bounded program simulations decides halting
-(Collector.not_computable_take_finiteness_bit). -/
+(Collector.not_computable_take_finiteness_bit). The no-edge and self-loop clients
+in TakeFiniteness.oppositeFiniteTags require opposite tags. Both compile to the
+same call with the selector as their only runtime argument. -/
 public def Std.Iterators.Types.Take.Rel {α β : Type w} (m : Type w → Type v)
     [Monad m] [Iterator α m β] [Productive α m] (a b : IterM (α := Take α m) m β) : Prop :=
   a.internalState.countdown < b.internalState.countdown ∨
