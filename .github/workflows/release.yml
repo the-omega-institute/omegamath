@@ -1,0 +1,106 @@
+name: OmegaMath release
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag
+        required: true
+        type: string
+      source:
+        description: Full OmegaMath commit SHA, also the workflow ref's SHA
+        required: true
+        type: string
+      ci_run:
+        description: Successful dev check.yml run with the full check
+        required: true
+        type: string
+      ci_attempt:
+        description: Successful attempt of that run
+        required: true
+        type: string
+      candidate:
+        description: Verified RC tag to promote for stable
+        type: string
+
+permissions: {}
+concurrency:
+  group: omegamath-release-${{ inputs.tag }}
+  cancel-in-progress: false
+
+env:
+  RELEASE_TAG: ${{ inputs.tag }}
+  SOURCE_SHA: ${{ inputs.source }}
+  CI_RUN: ${{ inputs.ci_run }}
+  CI_ATTEMPT: ${{ inputs.ci_attempt }}
+  CANDIDATE_TAG: ${{ inputs.candidate }}
+
+jobs:
+  gate:
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Verify the independent CI attempt
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 .github/scripts/omegamath-release.py gate
+
+  build:
+    if: inputs.candidate == ''
+    needs: gate
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04-arm, macos-15]
+    runs-on: ${{ matrix.runner }}
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: leanprover/lean-action@ba3fdfe5c4476c925da13bf11a005ddb47e47aee # v1
+        with:
+          auto-config: 'false'
+          use-github-cache: 'false'
+          use-mathlib-cache: 'false'
+      - name: Build, pack and verify the Lake archive
+        run: bash .github/scripts/omegamath-release-build.sh "$RUNNER_TEMP/release"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: lake-${{ matrix.runner }}
+          path: ${{ runner.temp }}/release/*.tar.gz
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+
+  publish:
+    needs: [gate, build]
+    if: >-
+      ${{ !cancelled() && needs.gate.result == 'success' &&
+          (needs.build.result == 'success' ||
+           (inputs.candidate != '' && needs.build.result == 'skipped')) }}
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        if: inputs.candidate == ''
+        with:
+          pattern: lake-*
+          path: ${{ runner.temp }}/release
+          merge-multiple: true
+      - name: Publish and verify the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 .github/scripts/omegamath-release.py publish "$RUNNER_TEMP/release"
