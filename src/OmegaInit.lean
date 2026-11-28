@@ -75,6 +75,7 @@ public import OmegaInit.MetaTypes
 public import OmegaInit.Omega.Logic
 public import OmegaInit.PropLemmas
 public import OmegaInit.SimpLemmas
+public import OmegaInit.Sym.Lemmas
 public import OmegaInit.SizeOf
 public import OmegaInit.System.IO
 public import OmegaInit.WF
