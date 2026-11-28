@@ -475,6 +475,9 @@ def main():
             hosted_env = {**os.environ, "LEAN_PATH": str(hosted)}
             run("lean", "--stdin", text=True, input=probe, env=hosted_env)
             run("lean", HERE / "consumers/QuotientConsumer.lean", env=hosted_env)
+            if has_interfaces(product / "inventory.jsonl", {"Init.Data.List.Basic": {"List.lex"}}) and (
+                    hosted / "OmegaInit/Data/List/Lex.olean").is_file():
+                run("lean", HERE / "consumers/ListLexConsumer.lean", env=hosted_env)
             if (hosted / "OmegaInit/Coe.olean").is_file():
                 run("lean", HERE / "consumers/CoercionConsumer.lean", env=hosted_env)
             if has_interfaces(product / "inventory.jsonl", {

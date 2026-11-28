@@ -18,14 +18,22 @@ def foundation_files(source, module=None):
     return sorted(path for path in paths if path.is_file() and path.name.endswith(PARTS))
 
 
+def link_missing(source, target):
+    if target.is_dir() and not target.is_symlink() and source.is_dir():
+        for entry in source.iterdir():
+            link_missing(entry, target / entry.name)
+    else:
+        try:
+            target.symlink_to(os.path.relpath(source, target.parent))
+        except FileExistsError:
+            pass
+
+
 def link_other_roots(source, target):
     if source.is_dir():
         for path in source.iterdir():
             if path.name.split(".")[0] not in FOUNDATIONS:
-                try:
-                    (target / path.name).symlink_to(os.path.relpath(path, target))
-                except FileExistsError:
-                    pass
+                link_missing(path, target / path.name)
 
 
 def make_view(source, target, files, *, snapshot=False):
@@ -50,7 +58,7 @@ def make_view(source, target, files, *, snapshot=False):
 def fingerprint(source, files):
     digest = hashlib.sha256(GENERATOR.read_bytes())
     digest.update((ROOT / "lean-toolchain").read_bytes())
-    for tool in ("InitPort/HostedProjection.lean", "InitPort/HostedBitwise.lean",
+    for tool in ("InitPort/HostedProjection.lean", "InitPort/HostedBitwise.lean", "InitPort/HostedLexDefault.lean",
                  "InitCompiler/CompilerMarkers.lean", "Interface.lean", "Interface/Equations.lean"):
         digest.update((GENERATOR.parents[1] / tool).read_bytes())
     for path in files:

@@ -2,6 +2,7 @@ import Lean
 import Lean.Replay
 import OmegaChecks.Interface
 import OmegaChecks.InitPort.HostedBitwise
+import OmegaChecks.InitPort.HostedLexDefault
 
 /-! Share pinned physical roots with an ordinary Lean importer. -/
 
@@ -128,6 +129,14 @@ private def checkDigitComputation (source kernel : Environment) (moved : NameSet
 private def hostedConstant (env : Environment) (moved : NameSet) (certificate : Expr)
     (ci : ConstantInfo) : IO ConstantInfo := do
   let changed := relocate moved ci
+  if ci.name == `Omega.List.lex then
+    let .defnInfo d := changed | throw <| IO.userError "expected a lex definition"
+    let type := d.type.replace fun e => do
+      guard (e.isAppOfArity `Omega.autoParam 2 && e.appArg!.isConstOf `Omega.List.lex._auto_1)
+      return mkApp2 (mkConst `autoParam e.getAppFn.constLevels!) e.appFn!.appArg!
+        (mkConst `OmegaChecks.InitPort.HostedLexDefault.tactic)
+    unless type != d.type do throw <| IO.userError "unexpected strict List.lex default"
+    return .defnInfo {d with type}
   unless moved.contains `Nat.xor do return changed
   if ci.name == `Omega.Nat.bitwise then
     if let some (.defnInfo impl) := env.find? ci.name then
@@ -160,7 +169,8 @@ private def project (source output : System.FilePath) (env pinned : Environment)
   let affected := strict[2]!.constants.any fun ci =>
     moved.contains ci.name || ci.getUsedConstantsAsSet.toArray.any moved.contains ||
     (moved.contains `Nat.xor && (ci.name == `Omega.Nat.bitwise || digitProofName ci.name))
-  if shared.isEmpty && !affected then return
+  let lex := strict[2]!.constNames.contains `Omega.List.lex
+  if shared.isEmpty && !affected && !lex then return
   IO.FS.createDirAll path.parent.get!
   let mut outputParts := #[]
   for data in strict, file in parts path, level in #[OLeanLevel.exported,.server,.private] do
@@ -194,6 +204,9 @@ private def project (source output : System.FilePath) (env pinned : Environment)
     let entries := data.entries.filter (fun e => !replaced.contains e.1) ++
       dataMeta.entries.filter (fun e => replaced.contains e.1 && !e.2.isEmpty)
     let imports := if shared.isEmpty && redirects.isEmpty then data.imports else data.imports.push {module := original}
+    let imports := if lex then
+      imports.push {module := `OmegaChecks.InitPort.HostedLexDefault, isMeta := true}
+    else imports
     let result := { data with
       constants
       constNames := constants.map (·.name)
@@ -209,9 +222,24 @@ def write (source output : System.FilePath) (names : Array Name)
     throw <| IO.userError "expected isolated mathematical library modules"
   if let some paths := referencePath? then searchPathRef.set paths else initSearchPath (← findSysroot)
   let certificates ← importModules #[{module := `OmegaChecks.InitPort.HostedBitwise}] {} (level := .private)
-  searchPathRef.set [← getLibDir (← findSysroot)]
+  let references ← searchPathRef.get
   let upstream := names.filter (·.getRoot == `OmegaInit)
-  let pinned ← importModules (upstream.map fun n => {module := n.replacePrefix `OmegaInit `Init, importAll := true}) {} (level := .private)
+  let imports := upstream.map fun n => {module := n.replacePrefix `OmegaInit `Init, importAll := true : Import}
+  let toolchain ← getLibDir (← findSysroot)
+  searchPathRef.set (toolchain :: references)
+  let original ← importModules imports {} (level := .private)
+  let pinned ← if original.contains `List.lex then do
+    importModules (imports.push {module := `OmegaChecks.InitPort.HostedLexDefault, importAll := true})
+      {} (level := .private)
+  else pure original
+  if names.contains `OmegaInit.Data.List.Basic then
+    let mod := `OmegaChecks.InitPort.HostedLexDefault
+    let src ← findOLean mod
+    let dst := modToFilePath output mod "olean"
+    IO.FS.createDirAll dst.parent.get!
+    for part in parts src ++ #[src.withExtension "ir", (src.withExtension "ir").addExtension "sig"],
+        dest in parts dst ++ #[dst.withExtension "ir", (dst.withExtension "ir").addExtension "sig"] do
+      IO.FS.writeBinFile dest (← IO.FS.readBinFile part)
   searchPathRef.set [source]
   let env ← importModules (names.map fun n => {module := n, importAll := true}) {} (level := .private)
   let mut moved : NameSet := {}
@@ -238,6 +266,11 @@ def write (source output : System.FilePath) (names : Array Name)
       let changed ← hostedConstant env moved certificate ci
       terms := terms.insert changed.name changed
   let checked ← pinned.toKernelEnv.replay terms
+  if let some lex := env.find? `Omega.List.lex then
+    let kernel := Environment.ofKernelEnv checked
+    let some hosted := kernel.find? lex.name | throw <| IO.userError "missing hosted List.lex"
+    unless Kernel.isDefEqGuarded kernel {} hosted.type (renameTerm moved lex.type) do
+      throw <| IO.userError "hosted List.lex differs from its isolated type"
   if moved.contains `Nat.xor then
     checkDigitComputation env (Environment.ofKernelEnv checked) moved certificate
   -- Each physical proof occurrence has a body, including duplicated public equations.
