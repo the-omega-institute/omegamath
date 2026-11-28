@@ -126,6 +126,11 @@ port_proof Array.map_singleton by_reflexivity
 port_proof Array.map_id' using Omega.Array.map_id
 
 
+/- Open monadic predicates. Array.allM_toList, List.allM_toArray and List.allM_toArray'
+imply SingletonAll.ReaderEquality on the one-element input. The list branches on the
+Boolean predicate, and the array negates a search for failure. The reader functions
+agree on both Boolean constructors. Their equality as functions remains open. -/
+
 /- Open monadic searches. Array.findSomeRevM?_eq_findSomeM?_reverse is equivalent to
 List.findSomeM?_toArray. Array.findRevM?_eq_findM?_reverse is equivalent to
 List.findM?_toArray given List.findRevM?_toArray. That premise is equivalent to

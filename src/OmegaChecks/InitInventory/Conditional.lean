@@ -143,6 +143,10 @@ public def conditionalConsequence? (owner name : Name) : Option (String × Name 
     return ((``OmegaChecks.InitBoundaries.MonadicTraversal.SingletonSearch.PredicateFusion).toString,
       ``OmegaChecks.InitBoundaries.MonadicTraversal.SingletonSearch.predicateOfList,
       "On the singleton Unit list the Boolean reader branches directly in findM? and through an Option in findSomeM?")
+  if owner == `Init.Data.Array.Lemmas && [``Array.allM_toList, ``List.allM_toArray, ``List.allM_toArray'].contains name then
+    return ((``OmegaChecks.InitBoundaries.MonadicTraversal.SingletonAll.ReaderEquality).toString,
+      ``OmegaChecks.InitBoundaries.MonadicTraversal.SingletonAll.onReader,
+      "On the singleton Unit input the list branches on the predicate while the array negates its anyM search for failure")
   if owner == `Init.Data.List.ToArray || owner == `Init.Data.Array.Lemmas then
     let entry := match owner, name with
       | `Init.Data.List.ToArray, ``List.findM?_toArray
