@@ -4,8 +4,6 @@ import os
 from pathlib import Path
 import re
 import select
-import shutil
-import signal
 import subprocess
 import sys
 import time
@@ -104,7 +102,7 @@ for i, names in enumerate((support, prerequisites)):
 # two named compiler children with wait4 and a cgroup snapshot at exit.
 export_log = scratch / "lean-events.jsonl"
 wrapper = r'''#!/usr/bin/env python3
-import json, os, signal, sys, time
+import json, os, resource, signal, sys, time
 from pathlib import Path
 
 real = str(Path(__file__).with_name("lean-probe-real"))
@@ -133,7 +131,13 @@ def report(event, **data):
 
 child = os.fork()
 if child == 0:
-    os.execv(real, [real, *sys.argv[1:]])
+    args = sys.argv[1:]
+    if source.endswith("/OmegaInit/Data/Nat/Lemmas.lean"):
+        # Bound this diagnostic below the runner's observed pressure point.
+        address_space = 8 * 1024 ** 3
+        resource.setrlimit(resource.RLIMIT_AS, (address_space, address_space))
+        args = ["-M4096", *args]
+    os.execv(real, [real, *args])
 
 def terminate(sig, _frame):
     report("lean-signal", signal=sig)
@@ -169,23 +173,11 @@ lean.rename(real)
 try:
     lean.write_text(wrapper)
     lean.chmod(0o755)
-    pair = build_stage("pair", ["+" + target for target in TARGETS])
-    evidence("pair", TARGETS)
-    # Move only the probe's leaf outputs to retain them as evidence and make
-    # the two singleton invocations cold on the already-built dependencies.
-    for target in TARGETS:
-        relative = Path(*target.split("."))
-        for directory in (build / "lib" / "lean", build / "ir"):
-            prefix = directory / relative
-            for file in prefix.parent.glob(prefix.name + ".*"):
-                destination = scratch / "pair" / file.relative_to(build)
-                destination.parent.mkdir(parents=True, exist_ok=True)
-                shutil.move(file, destination)
-    singles = []
-    for target in TARGETS:
-        singles.append(build_stage(target, ["+" + target]))
-    evidence("singletons", TARGETS)
-    print(json.dumps({"pair": pair, "singletons": singles}), flush=True)
-    sys.exit(any(singles))
+    envelope = build_stage(TARGETS[1], ["+" + TARGETS[1]])
+    evidence("envelope", TARGETS[1:])
+    nat = build_stage(TARGETS[0], ["+" + TARGETS[0]])
+    evidence("nat", TARGETS[:1])
+    print(json.dumps({"envelope": envelope, "nat_with_memory_cap": nat}), flush=True)
+    sys.exit(bool(envelope or nat))
 finally:
     real.replace(lean)
