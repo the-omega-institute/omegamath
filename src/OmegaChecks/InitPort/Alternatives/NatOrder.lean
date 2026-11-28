@@ -274,7 +274,7 @@ public theorem Nat.anyLTTR_eq_true : type_of% @_root_.Nat.anyLTTR_eq_true := by
   apply ((private_decl% _root_.Nat.anyLTTR_loop_eq_true) n (Nat.le_refl n)).trans
   exact ⟨fun ⟨i,hi,_,ok⟩ => ⟨i,hi,ok⟩, fun ⟨i,hi,ok⟩ => ⟨i,hi,Nat.sub_self n ▸ Nat.zero_le i,ok⟩⟩
 
-/-- The compiler checks these short-circuit algorithms at each bounded predicate and decision instance. -/
+/- The compiler checks these short-circuit algorithms at each bounded predicate and decision instance. -/
 namespace Runtime
 
 public def Nat.decidableBallLTTR : type_of% @_root_.Nat.decidableBallLTTR :=
