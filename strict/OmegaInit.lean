@@ -23,6 +23,7 @@ public import OmegaInit.Data.Bool
 public import OmegaInit.Data.Dyadic.Basic
 public import OmegaInit.Data.Erased
 public import OmegaInit.Data.Fin.Basic
+public import OmegaInit.Data.Fin.Bitwise
 public import OmegaInit.Data.Fin.Log2
 public import OmegaInit.Data.Fin.MinMax
 public import OmegaInit.Data.Fin.OverflowAware

@@ -339,6 +339,9 @@ end Omega.Substring.Raw
 namespace Omega.Subtype
 export _root_.Subtype (casesOn mk noConfusion noConfusionType property rec recOn val)
 end Omega.Subtype
+namespace Omega.System.Platform
+export _root_.System.Platform (getNumBits numBits numBits_eq)
+end Omega.System.Platform
 namespace Omega.Trans
 export _root_.Trans (casesOn mk rec recOn trans)
 end Omega.Trans
@@ -346,20 +349,23 @@ namespace Omega.True
 export _root_.True (casesOn intro rec recOn)
 end Omega.True
 namespace Omega.UInt16
-export _root_.UInt16 (casesOn decEq noConfusion noConfusionType ofBitVec rec recOn toBitVec)
+export _root_.UInt16 (casesOn decEq noConfusion noConfusionType ofBitVec rec recOn size toBitVec)
 end Omega.UInt16
 namespace Omega.UInt32
 export _root_.UInt32 (casesOn decEq decLe decLt isValidChar noConfusion noConfusionType ofBitVec ofNatLT rec recOn size toBitVec toNat)
 end Omega.UInt32
 namespace Omega.UInt64
-export _root_.UInt64 (casesOn decEq noConfusion noConfusionType ofBitVec rec recOn toBitVec)
+export _root_.UInt64 (casesOn decEq noConfusion noConfusionType ofBitVec rec recOn size toBitVec)
 end Omega.UInt64
 namespace Omega.UInt8
-export _root_.UInt8 (casesOn decEq decLe decLt le lt noConfusion noConfusionType ofBitVec ofNat rec recOn toBitVec)
+export _root_.UInt8 (casesOn decEq decLe decLt le lt noConfusion noConfusionType ofBitVec ofNat rec recOn size toBitVec)
 end Omega.UInt8
 namespace Omega.ULift
 export _root_.ULift (casesOn down noConfusion noConfusionType rec recOn up)
 end Omega.ULift
+namespace Omega.USize
+export _root_.USize (size)
+end Omega.USize
 namespace Omega.XorOp
 export _root_.XorOp (casesOn mk rec recOn xor)
 end Omega.XorOp

@@ -201,6 +201,39 @@ private def pack (r : Nat) (b : Bool) : Nat :=
 
 private def digit (b : Bool) : Nat := Bool.casesOn (motive := fun _ => Nat) b zero (succ zero)
 
+private theorem pack_as_sum (r : Nat) (b : Bool) : Eq (pack r b) (Nat.add (Nat.add r r) (digit b)) :=
+  Bool.casesOn (motive := fun b => Eq (pack r b) (Nat.add (Nat.add r r) (digit b))) b Omega.rfl Omega.rfl
+
+private theorem and_digit_le (a b : Bool) : Nat.le (digit (Bool.and a b)) (digit a) :=
+  Bool.casesOn (motive := fun a => Nat.le (digit (Bool.and a b)) (digit a)) a (zero_le zero)
+    (Bool.casesOn (motive := fun b => Nat.le (digit (Bool.and Bool.true b)) (succ zero)) b
+      (zero_le _) (Nat.le_refl _))
+
+private theorem steps_and_le (fuel : Nat) : ∀ x y, Nat.le (steps Bool.and fuel x y) x :=
+  Nat.rec (motive := fun fuel => ∀ x y, Nat.le (steps Bool.and fuel x y) x)
+    (fun x _ => zero_le x)
+    (fun fuel ih x y => Nat.casesOn (motive := fun x => Nat.le (steps Bool.and (succ fuel) x y) x) x
+      (zero_le zero)
+      (fun i => Nat.casesOn (motive := fun y => Nat.le (steps Bool.and (succ fuel) (succ i) y) (succ i)) y
+        (zero_le _)
+        (fun j =>
+          let x := succ i
+          let y := succ j
+          let q := Nat.div x 2
+          let r := steps Bool.and fuel q (Nat.div y 2)
+          let a := Nat.beq (Nat.mod x 2) 1
+          let b := Nat.beq (Nat.mod y 2) 1
+          have hr := ih q (Nat.div y 2)
+          have low : Nat.le (digit (Bool.and a b)) (Nat.mod x 2) :=
+            Eq.subst (motive := Nat.le (digit (Bool.and a b)))
+              (bool_of_binary _ (Nat.mod_lt x Nat.zero_lt_two)) (and_digit_le a b)
+          have upper : Eq (Nat.add (Nat.add q q) (Nat.mod x 2)) x :=
+            (congrArg (fun t => Nat.add t (Nat.mod x 2)) (Nat.two_mul q).symm).trans (div_add_mod x 2)
+          Eq.subst (motive := fun v => Nat.le v x) (pack_as_sum r (Bool.and a b)).symm
+            (Eq.subst (motive := Nat.le _) upper (Nat.add_le_add (Nat.add_le_add hr hr) low))))) fuel
+
+theorem and_le_left {n m : Nat} : Nat.le (Nat.land n m) n := steps_and_le (succ n) n m
+
 private theorem packed_bounds (r : Nat) (b : Bool) :
     And (Nat.le (Nat.mul r (succ (succ zero))) (pack r b))
       (Nat.lt (pack r b) (Nat.mul (succ r) (succ (succ zero)))) :=
@@ -295,7 +328,7 @@ end Omega.Nat
 
 public section
 namespace Nat
-export _root_.Omega.Nat (and_lt_two_pow bitwise_lt_two_pow exists_ge_and_testBit_of_ge_two_pow exists_testBit_of_ne_zero ge_two_pow_of_testBit lt_pow_two_of_testBit one_and_eq_mod_two or_lt_two_pow testBit_add_one testBit_and testBit_bitwise testBit_div_two testBit_lt_two_pow testBit_of_two_pow_le_and_two_pow_add_one_gt testBit_or testBit_succ zero_testBit)
+export _root_.Omega.Nat (and_le_left and_lt_two_pow bitwise_lt_two_pow exists_ge_and_testBit_of_ge_two_pow exists_testBit_of_ne_zero ge_two_pow_of_testBit lt_pow_two_of_testBit one_and_eq_mod_two or_lt_two_pow testBit_add_one testBit_and testBit_bitwise testBit_div_two testBit_lt_two_pow testBit_of_two_pow_le_and_two_pow_add_one_gt testBit_or testBit_succ zero_testBit)
 end Nat
 
 namespace Omega.Nat
@@ -331,4 +364,10 @@ port_proof Nat.testBit_two_pow_of_ne using Omega.Nat.offBit
 
 namespace Nat
 export _root_.Omega.Nat (testBit_log2 testBit_two_pow_of_ne)
+end Nat
+
+port_proof Nat.xor_lt_two_pow
+
+namespace Nat
+export _root_.Omega.Nat (xor_lt_two_pow)
 end Nat
