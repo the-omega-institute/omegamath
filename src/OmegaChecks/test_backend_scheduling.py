@@ -259,6 +259,34 @@ class ArtifactStagingTests(unittest.TestCase):
                 self.stage_artifacts({})
 
 
+    def test_backend_stages_forward_snapshots_and_protect_the_lake_projection(self):
+        view = self.workspace / "projection"
+        view.mkdir()
+        (view / "OmegaInit.olean").write_bytes(b"projection")
+        common = self.workspace / "common"
+        snapshots = {view: portable.artifact_snapshot(view)}
+        args = (self.sources, self.stage, {self.package}, self.lean, self.environment)
+        with patch.object(portable, "ROOT", self.workspace), \
+             patch.object(portable, "lake_layout", return_value=(self.lake, self.libraries[""])) as layout, \
+             patch.object(portable, "stage_artifacts", return_value=str(self.stage)) as stage:
+            portable.backend_artifacts(False, *args, common, snapshots=snapshots)
+            layout.assert_called_once_with(False, common, hosted=None)
+            self.assertIs(stage.call_args.kwargs["snapshots"], snapshots)
+
+            def changed_projection(*args, **kwargs):
+                self.assertIs(kwargs["snapshots"], snapshots)
+                hosted_lib, key = layout.call_args.kwargs["hosted"]
+                self.assertEqual(key, "projection-key")
+                self.assertEqual((hosted_lib / "OmegaInit.olean").read_bytes(), b"projection")
+                (hosted_lib / "OmegaInit.olean").write_bytes(b"changed while Lake compiled")
+                return str(self.stage)
+
+            stage.side_effect = changed_projection
+            with self.assertRaisesRegex(RuntimeError, "hosted projection changed during Lake compilation"):
+                portable.backend_artifacts(True, *args, snapshots=snapshots, hosted=(view, "projection-key"))
+            self.assertEqual((view / "OmegaInit.olean").read_bytes(), b"projection")
+
+
 class FoundationLayoutTests(unittest.TestCase):
     def test_generated_descriptors_keep_every_source_under_the_upstream_checkout(self):
         root = strict_lake.ROOT
