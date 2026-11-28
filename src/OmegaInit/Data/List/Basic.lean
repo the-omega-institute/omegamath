@@ -1,6 +1,7 @@
 module
 public import Init.Data.List.Basic
 public import OmegaInit.Prelude
+public import OmegaInit.Tactics
 
 /-! Namespace aliases to the pinned public interface. -/
 public section
@@ -16,3 +17,11 @@ end Omega.List.Mem
 namespace Omega.List.Perm
 export _root_.List.Perm (casesOn cons nil rec recOn swap trans)
 end Omega.List.Perm
+
+namespace Omega.List
+export _root_.List (IsPrefix Lex cons_lex_cons decidableLex instLE instLT isEqv le lex lt take)
+end Omega.List
+
+namespace Omega.List.Lex
+export _root_.List.Lex (casesOn cons nil rec recOn rel)
+end Omega.List.Lex

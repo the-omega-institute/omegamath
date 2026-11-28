@@ -1,0 +1,22 @@
+/-
+Copyright (c) 2025 Lean FRO, LLC. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Paul Reichert
+-/
+module
+prelude
+public import OmegaInit.Data.Order.Classes
+
+port_proof Std.instIrreflOfAsymm
+port_proof Std.lt_iff_le_and_not_ge
+port_alternative_proof Std.lt_of_le_of_ne from OmegaChecks.InitPort.Alternatives.Order
+port_proof Std.instTotalLeOfIsLinearPreorder
+port_proof Std.le_total
+port_definition Std.instTransLeOfIsPreorder
+port_proof Std.le_trans
+port_proof Std.instTransLtOfLeOfLawfulOrderLT._proof_1 by_constructive_casts
+port_definition Std.instTransLtOfLeOfLawfulOrderLT
+port_proof Std.instAntisymmLeOfIsPartialOrder
+
+attribute [instance] Omega.Std.instIrreflOfAsymm Omega.Std.instTotalLeOfIsLinearPreorder
+  Omega.Std.instTransLeOfIsPreorder Omega.Std.instTransLtOfLeOfLawfulOrderLT Omega.Std.instAntisymmLeOfIsPartialOrder

@@ -549,6 +549,7 @@ port_definition Pi.instInhabited with_native_code
 port_definition instSMulOfMul with_native_code
 port_definition instPowOfHomogeneousPow with_native_code
 port_definition instBEqOfDecidableEq with_native_code
+attribute [instance 500] Omega.instBEqOfDecidableEq
 
 port_definition NonemptyType with_native_code
 port_definition instInhabitedNonemptyType with_native_code
@@ -599,6 +600,7 @@ namespace Omega
 end Omega
 
 port_definition instDecidableEqNat with_native_code
+attribute [instance] Omega.instDecidableEqNat
 
 port_definition Array.size with_native_code
 port_definition Array.mkArray0 with_native_code
@@ -952,3 +954,22 @@ end Nat
 port_definition panicCore with_native_code
 port_definition panic
 attribute [never_extract] Omega.panicCore Omega.panic
+
+port_definition List.cons.noConfusion
+port_proof List.brecOn.eq
+
+port_native_records Substring.Raw
+port_inductive Lean.SourceInfo
+port_inductive Lean.Syntax.Preresolved
+namespace Omega.Lean
+public inductive Syntax where
+  | missing
+  | node (info : SourceInfo) (kind : SyntaxNodeKind) (args : Omega.Array Syntax)
+  | atom (info : SourceInfo) (val : Omega.String)
+  | ident (info : SourceInfo) (rawVal : Omega.Substring.Raw) (val : Name) (preresolved : Omega.List Syntax.Preresolved)
+end Omega.Lean
+port_definition Lean.mkAtom with_native_code
+port_definition String.utf8ByteSize with_native_code
+port_definition String.rawEndPos with_native_code
+port_definition String.toRawSubstring with_native_code
+port_definition Lean.Name.mkStr4 with_native_code

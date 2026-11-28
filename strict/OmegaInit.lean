@@ -35,6 +35,7 @@ public import OmegaInit.Data.List.BasicAux
 public import OmegaInit.Data.List.Erase
 public import OmegaInit.Data.List.Find
 public import OmegaInit.Data.List.Lemmas
+public import OmegaInit.Data.List.Lex
 public import OmegaInit.Data.List.Monadic
 public import OmegaInit.Data.List.Perm
 public import OmegaInit.Data.List.Scan

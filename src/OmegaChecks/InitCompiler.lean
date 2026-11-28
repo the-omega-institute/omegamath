@@ -152,7 +152,8 @@ private def officialDeclaration (stx : Syntax) : CommandElabM (Environment × Co
       | .global entry => entry.globalName? == some sizeInstance
       | .scoped .. => false
     let sizeHelper := registeredSize && referencesHelper src parent name [sizeInstance]
-    unless fieldDefault || flatCtor || sizeHelper ||
+    let typeDependency := (src.find? parent).any fun decl => decl.type.getUsedConstants.contains name
+    unless fieldDefault || flatCtor || sizeHelper || typeDependency ||
         ((src.find? parent).isSome && referencesHelper src parent name [parent]) do
       throwErrorAt stx "expected an official implementation dependency"
   if info.isAxiom || info.isUnsafe || info.isPartial then throwErrorAt stx "inadmissible declaration"

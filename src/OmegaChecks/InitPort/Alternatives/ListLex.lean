@@ -26,7 +26,7 @@ private theorem removePrefix {α : Type u} [LT α] [irrefl : Std.Irrefl (α := �
     (h : pre ++ xs < pre ++ ys) : xs < ys := by
   induction pre with
   | nil => exact h
-  | cons a pre ih => exact ih (List.cons_lt_cons_self.mp h)
+  | cons a pre ih => exact ih (_root_.List.cons_lt_cons_self.mp h)
 
 public theorem List.append_left_le : type_of% @_root_.List.append_left_le := by
   intros
@@ -58,7 +58,7 @@ public theorem List.lex_eq_true_iff_lt : type_of% @_root_.List.lex_eq_true_iff_l
 
 public theorem List.lex_eq_false_iff_ge : type_of% @_root_.List.lex_eq_false_iff_ge := by
   intros
-  exact Bool.eq_false_iff.trans (not_congr List.lex_eq_true_iff_lt)
+  exact Bool.eq_false_iff.trans (not_congr _root_.List.lex_eq_true_iff_lt)
 
 public theorem List.lt_iff_exists : type_of% @_root_.List.lt_iff_exists := by
   intro α lt xs ys
@@ -261,8 +261,53 @@ public theorem List.map_le : type_of% @_root_.List.map_le := by
     exact deny (.inr (.inl (tri.trichotomous a b
       (fun lt => deny (.inl lt)) (fun gt => deny (.inr (.inr gt))))))
   · rintro (lt | rfl | gt)
-    · exact _root_.List.lt_asymm (List.map_lt monotone lt) backwards
+    · exact _root_.List.lt_asymm (_root_.List.map_lt monotone lt) backwards
     · exact _root_.List.lt_irrefl _ backwards
     · exact xy gt
+
+public theorem List.lex_asymm : type_of% @_root_.List.lex_asymm := by
+  intro α r asymm xs ys xy
+  induction xy with
+  | nil => exact _root_.List.not_lex_nil
+  | rel ab =>
+    intro ba
+    rcases _root_.List.cons_lex_cons_iff.mp ba with ba | ⟨rfl, _⟩
+    · exact asymm ab ba
+    · exact asymm ab ab
+  | cons _ ih =>
+    intro ba
+    rcases _root_.List.cons_lex_cons_iff.mp ba with aa | ⟨_, ba⟩
+    · exact asymm aa aa
+    · exact ih ba
+
+public theorem List.not_lt_of_cons_le_cons : type_of% @_root_.List.not_lt_of_cons_le_cons := by
+  intros
+  exact fun less => ‹_root_.List.le _ _› (_root_.List.Lex.rel less)
+
+public theorem List.lex.eq_2 : type_of% @_root_.List.lex.eq_2 := by
+  intro α inst xs lt
+  cases xs <;> rfl
+
+public theorem List.lex_eq_true_iff_lex : type_of% @_root_.List.lex_eq_true_iff_lex := by
+  intro α xs ys beq lawful lt
+  induction xs generalizing ys with
+  | nil =>
+    cases ys with
+    | nil => exact ⟨Bool.noConfusion, fun h => (_root_.List.not_lex_nil h).elim⟩
+    | cons => exact ⟨fun _ => _root_.List.Lex.nil, fun _ => rfl⟩
+  | cons x xs ih =>
+    cases ys with
+    | nil => exact ⟨Bool.noConfusion, fun h => (_root_.List.not_lex_nil h).elim⟩
+    | cons y ys =>
+      refine Iff.trans ?_ _root_.List.cons_lex_cons_iff.symm
+      refine Bool.or_eq_true_iff.trans (or_congr Iff.rfl ?_)
+      have beq : (x == y) = true ↔ x = y :=
+        ⟨LawfulBEq.eq_of_beq, fun eq => eq ▸ @BEq.rfl α beq (@LawfulBEq.toReflBEq α beq lawful) x⟩
+      exact Bool.and_eq_true_iff.trans (and_congr beq (ih (ys := ys)))
+
+public theorem List.lex_eq_decide_lex : type_of% @_root_.List.lex_eq_decide_lex := by
+  intros
+  apply Bool.eq_iff_iff.mpr
+  exact (_root_.List.lex_eq_true_iff_lex _).trans ⟨fun h => decide_eq_true h, fun h => of_decide_eq_true h⟩
 
 end OmegaChecks.InitPort.Alternatives

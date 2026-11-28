@@ -189,3 +189,47 @@ end Omega.Relation
 namespace Omega.Relation.TransGen
 export _root_.Relation.TransGen (casesOn rec recOn single tail trans)
 end Omega.Relation.TransGen
+
+namespace Omega
+export _root_ (decide_false decide_true)
+end Omega
+
+namespace Omega.Decidable
+export _root_.Decidable (not_and_iff_or_not)
+end Omega.Decidable
+
+namespace Omega.List.cons
+export _root_.List.cons (inj)
+end Omega.List.cons
+
+namespace Omega.Std
+export _root_.Std (Antisymm Asymm Irrefl Refl Symm Total Trichotomous)
+end Omega.Std
+
+namespace Omega.Std.Antisymm
+export _root_.Std.Antisymm (casesOn mk rec recOn antisymm)
+end Omega.Std.Antisymm
+
+namespace Omega.Std.Asymm
+export _root_.Std.Asymm (casesOn mk rec recOn asymm)
+end Omega.Std.Asymm
+
+namespace Omega.Std.Irrefl
+export _root_.Std.Irrefl (casesOn mk rec recOn irrefl)
+end Omega.Std.Irrefl
+
+namespace Omega.Std.Refl
+export _root_.Std.Refl (casesOn mk rec recOn refl)
+end Omega.Std.Refl
+
+namespace Omega.Std.Symm
+export _root_.Std.Symm (casesOn mk rec recOn symm)
+end Omega.Std.Symm
+
+namespace Omega.Std.Total
+export _root_.Std.Total (casesOn mk rec recOn total)
+end Omega.Std.Total
+
+namespace Omega.Std.Trichotomous
+export _root_.Std.Trichotomous (casesOn mk rec recOn trichotomous)
+end Omega.Std.Trichotomous

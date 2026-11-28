@@ -16,3 +16,7 @@ end Omega.Eq
 namespace Omega.Or
 export _root_.Or (imp imp_left imp_right)
 end Omega.Or
+
+namespace Omega.Bool
+export _root_.Bool (and_false)
+end Omega.Bool

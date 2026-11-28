@@ -379,3 +379,35 @@ end Omega.Lean.Name
 namespace Omega
 export _root_ (panic panicCore)
 end Omega
+
+namespace Omega.Lean
+export _root_.Lean (SourceInfo Syntax mkAtom)
+end Omega.Lean
+
+namespace Omega.Lean.Name
+export _root_.Lean.Name (mkStr4)
+end Omega.Lean.Name
+
+namespace Omega.Lean.SourceInfo
+export _root_.Lean.SourceInfo (casesOn none original rec recOn synthetic)
+end Omega.Lean.SourceInfo
+
+namespace Omega.Lean.Syntax
+export _root_.Lean.Syntax (Preresolved atom casesOn ident missing node rec recOn)
+end Omega.Lean.Syntax
+
+namespace Omega.Lean.Syntax.Preresolved
+export _root_.Lean.Syntax.Preresolved (casesOn decl «namespace» rec recOn)
+end Omega.Lean.Syntax.Preresolved
+
+namespace Omega.String
+export _root_.String (rawEndPos toRawSubstring utf8ByteSize)
+end Omega.String
+
+namespace Omega.Substring
+export _root_.Substring (Raw)
+end Omega.Substring
+
+namespace Omega.Substring.Raw
+export _root_.Substring.Raw (casesOn mk rec recOn startPos stopPos str)
+end Omega.Substring.Raw
