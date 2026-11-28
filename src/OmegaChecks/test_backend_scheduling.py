@@ -1,8 +1,13 @@
 """Exercise check scheduling with external commands mocked at their call boundaries."""
+from contextlib import redirect_stderr, redirect_stdout
+from io import StringIO
 import json
 import os
 from pathlib import Path
+import runpy
+import signal
 import subprocess
+import sys
 import tempfile
 import tomllib
 import unittest
@@ -13,8 +18,40 @@ import strict_lake
 
 
 class StrictSchedulingTests(unittest.TestCase):
+    def test_audit_reports_the_lake_command_when_the_child_is_terminated(self):
+        target = "OmegaChecks.Portable.Common"
+        config = Path("/isolated/omega-isolated.toml")
+        command = [*strict_lake.MATHLIB_LAKE, "-f", config, "build", "+" + target]
+        script = strict_lake.ROOT / "src/OmegaChecks/check.py"
+        log = StringIO()
+        errors = StringIO()
+
+        def execute(args, **kwargs):
+            if args == ("lake", "build", "omegaAudit"):
+                self.assertEqual(kwargs, {"cwd": strict_lake.ROOT, "text": True, "check": True})
+                return subprocess.CompletedProcess(args, 0)
+            self.assertEqual(args, command)
+            self.assertEqual(kwargs, {"cwd": strict_lake.ROOT})
+            self.assertIn(str(config), log.getvalue())
+            self.assertIn("+" + target, log.getvalue())
+            return subprocess.CompletedProcess(args, -signal.SIGTERM)
+
+        with patch.object(sys, "argv", [str(script), "--library", target]), \
+             patch.object(portable, "import_graph", return_value=({}, {target: set()})), \
+             patch.object(portable, "output", return_value=json.dumps({"LEAN": "lean"})), \
+             patch.object(strict_lake, "isolated_config", return_value=config), \
+             patch.object(subprocess, "run", side_effect=execute) as run, \
+             redirect_stdout(log), redirect_stderr(errors):
+            with self.assertRaises(SystemExit) as raised:
+                runpy.run_path(str(script), run_name="__main__")
+        self.assertEqual(raised.exception.code, 143)
+        self.assertEqual(run.call_count, 2)
+        self.assertIn("SIGTERM", errors.getvalue())
+        self.assertIn(str(config), errors.getvalue())
+
     def test_default_library_and_explicit_facets_keep_eligible_siblings(self):
-        config = strict_lake.strict_config()
+        with patch.object(strict_lake, "byte_seed_object", return_value=Path("/native/byte_seed.o")):
+            config = strict_lake.isolated_config()
         reference_name = tomllib.loads((strict_lake.MATHLIB / "lakefile.toml").read_text())["name"]
         package = "omegamath"
         roots = ["+OmegaMath", f"@{package}/+OmegaMath.Marked:olean", "src/OmegaMath/Nested.lean:olean"]
@@ -30,10 +67,9 @@ class StrictSchedulingTests(unittest.TestCase):
                                "OmegaMath.Nested": ["OmegaMath.Nested", "OmegaMath.Marked"]},
                 "declarations": []}
         for args in (roots, []):
-            with self.subTest(args=args), patch.object(strict_lake, "strict_config", return_value=config), \
+            with self.subTest(args=args), patch.object(strict_lake, "isolated_config", return_value=config), \
                  patch("check.audit_environment", return_value={"LEAN_PATH": "/official"}), \
-                 patch.object(subprocess, "check_output") as output, patch.object(subprocess, "run") as run, \
-                 patch.object(subprocess, "call", return_value=0) as build:
+                 patch.object(subprocess, "check_output") as output, patch.object(subprocess, "run") as run:
                 def respond(command, **kwargs):
                     if command[0] == "git":
                         return "\0".join("src/" + name.replace(".", "/") + ".lean" for name in graph) + "\0"
@@ -70,8 +106,9 @@ class StrictSchedulingTests(unittest.TestCase):
                 run.side_effect = execute
                 with patch.object(Path, "is_file", return_value=True):
                     self.assertEqual(strict_lake.strict_build(args), 0)
-                build.assert_called_once_with([*strict_lake.MATHLIB_LAKE, "-f", config, "build", "+OmegaMath.Portable"],
-                                              cwd=portable.ROOT)
+                self.assertEqual(run.call_args_list.count(
+                    call([*strict_lake.MATHLIB_LAKE, "-f", config, "build", "+OmegaMath.Portable"],
+                         cwd=portable.ROOT)), 1)
                 self.assertIn(call((*strict_lake.MATHLIB_LAKE, "build", "+OmegaMath"), cwd=portable.ROOT, text=True, check=True),
                               run.call_args_list)
 
@@ -169,30 +206,77 @@ class ArtifactStagingTests(unittest.TestCase):
                 self.stage_artifacts({})
 
 
+    def test_backend_stages_forward_snapshots_and_protect_the_lake_projection(self):
+        view = self.workspace / "projection"
+        view.mkdir()
+        (view / "OmegaInit.olean").write_bytes(b"projection")
+        common = self.workspace / "common"
+        snapshots = {view: portable.artifact_snapshot(view)}
+        args = (self.sources, self.stage, {self.package}, self.lean, self.environment)
+        with patch.object(portable, "ROOT", self.workspace), \
+             patch.object(portable, "lake_layout", return_value=(self.lake, self.libraries[""])) as layout, \
+             patch.object(portable, "stage_artifacts", return_value=str(self.stage)) as stage:
+            portable.backend_artifacts(False, *args, common, snapshots=snapshots)
+            layout.assert_called_once_with(False, common, hosted=None)
+            self.assertIs(stage.call_args.kwargs["snapshots"], snapshots)
+
+            def changed_projection(*args, **kwargs):
+                self.assertIs(kwargs["snapshots"], snapshots)
+                hosted_lib, key = layout.call_args.kwargs["hosted"]
+                self.assertEqual(key, "projection-key")
+                self.assertEqual((hosted_lib / "OmegaInit.olean").read_bytes(), b"projection")
+                (hosted_lib / "OmegaInit.olean").write_bytes(b"changed while Lake compiled")
+                return str(self.stage)
+
+            stage.side_effect = changed_projection
+            with self.assertRaisesRegex(RuntimeError, "hosted projection changed during Lake compilation"):
+                portable.backend_artifacts(True, *args, snapshots=snapshots, hosted=(view, "projection-key"))
+            self.assertEqual((view / "OmegaInit.olean").read_bytes(), b"projection")
+
+
 class FoundationLayoutTests(unittest.TestCase):
-    def test_strict_and_common_disable_official_release_archives(self):
+    def test_generated_descriptors_keep_every_source_under_the_upstream_checkout(self):
         root = strict_lake.ROOT
-        official = tomllib.loads((strict_lake.MATHLIB / "lakefile.toml").read_text())
-        project = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        temporary = Path(self.enterContext(tempfile.TemporaryDirectory())).resolve()
+        project = temporary / "upstream"
+        external = temporary / "consumer"
+        external.mkdir()
+        comparison = project / "checks/mathlib"
         for file in ("lakefile.toml", "checks/mathlib/lakefile.toml"):
             target = project / file
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_bytes((root / file).read_bytes())
-        with patch.object(strict_lake, "ROOT", project):
-            for source_dir, build_dir, label in [
-                ("strict", strict_lake.BUILD, "strict"),
-                (".lake/omega-common-src", ".lake/build/omega-common", "common"),
-            ]:
-                with self.subTest(label=label):
-                    config = strict_lake.foundation_config(source_dir, build_dir, label)
+        official = tomllib.loads((comparison / "lakefile.toml").read_text())
+        modes = [
+            ("reference", strict_lake.reference_config, None, comparison / ".lake/build"),
+            ("isolated", strict_lake.isolated_config, project / "strict", project / strict_lake.BUILD),
+            ("strict", strict_lake.strict_config, project / "strict", project / strict_lake.BUILD),
+            ("common", lambda: strict_lake.lake_layout(False, project / ".lake/omega-common-src")[0][-1],
+             project / ".lake/omega-common-src", project / ".lake/build/omega-common"),
+        ]
+        with patch.object(strict_lake, "ROOT", project), \
+             patch.object(strict_lake, "byte_seed_object", return_value=Path("/native/byte_seed.o")), \
+             patch("hosted.cached_view", return_value=project / ".lake/hosted"):
+            for label, generate, basis, build in modes:
+                with self.subTest(mode=label):
+                    config = generate()
                     overlay = tomllib.loads(config.read_text())
                     self.assertFalse(overlay["preferReleaseBuild"])
-                    self.assertEqual(overlay["buildDir"], str(project / build_dir))
+                    self.assertEqual(overlay["buildDir"], str(build))
                     self.assertEqual(overlay["require"], official["require"])
-                    basis = {lib["name"]: lib for lib in overlay["lean_lib"] if lib["name"] in portable.BASIS}
-                    self.assertTrue(all(lib["srcDir"] == str(project / source_dir) for lib in basis.values()))
-                    self.assertEqual(basis["OmegaInit"].get("plugins"),
-                                     ["OmegaChecks.InitCompiler:shared"] if label == "strict" else None)
+                    for key in ("lean_lib", "lean_exe"):
+                        originals = {item["name"]: item for item in official[key]}
+                        actual = {item["name"]: item for item in overlay[key]}
+                        self.assertEqual(actual.keys(), originals.keys())
+                        for name, original in originals.items():
+                            path = Path(actual[name]["srcDir"])
+                            self.assertTrue(path.is_absolute(), (label, key, name, path))
+                            expected = (basis if basis is not None and name in portable.BASIS
+                                        else (comparison / original["srcDir"]).resolve())
+                            self.assertEqual((external / path).resolve(), expected, (label, key, name))
+                    kernel = next(lib for lib in overlay["lean_lib"] if lib["name"] == "OmegaInit")
+                    self.assertEqual(kernel.get("plugins"),
+                                     ["OmegaChecks.InitCompiler:shared"] if label in {"isolated", "strict"} else None)
 
 
 if __name__ == "__main__":

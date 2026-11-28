@@ -97,7 +97,9 @@ jobs:
 
       - name: Test Omega scope, backend selection, and audit cache
         if: steps.delta.outputs.lean == 'true'
-        run: python3 -B -m unittest discover -s src/OmegaChecks -p 'test_*.py'
+        run: |
+          python3 -B -m unittest discover -s src/OmegaChecks -p 'test_*.py'
+          python3 -B -m unittest discover -s src/OmegaChecks/InitPort -p 'test_*.py'
 
       - name: Select affected Omega checks
         id: omega
@@ -165,6 +167,17 @@ jobs:
         id: full
         if: steps.omega.outputs.mode == 'full'
         run: python3 -B src/OmegaChecks/check.py --full
+
+      - name: Record runner diagnostics after a failed full audit
+        if: failure() && steps.full.outcome == 'failure'
+        run: |
+          df -h "$GITHUB_WORKSPACE"
+          free -h
+          if [[ -r /sys/fs/cgroup/memory.events ]]; then
+            cat /sys/fs/cgroup/memory.events
+          fi
+          sudo -n journalctl -b -k --no-pager -n 30 --grep='Out of memory|Killed process|oom-kill' || true
+          sudo -n journalctl -b -u systemd-oomd --no-pager -n 15 || true
 
       - name: Run affected Omega checks
         id: affected

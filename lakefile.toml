@@ -1,5 +1,5 @@
 name = "omegamath"
-version = "0.1.0"
+version = "0.2.0"
 keywords = ["mathematics", "formalization"]
 defaultTargets = ["OmegaMath", "OmegaMathlib", "OmegaInit", "OmegaBuild"]
 preferReleaseBuild = true
@@ -51,6 +51,22 @@ roots = [
   "OmegaChecks.Interface",
   "OmegaChecks.ModuleSurface",
   "OmegaChecks.Portable.Common",
+]
+
+[[lean_lib]]
+name = "OmegaChecks.InitCompiler"
+srcDir = "src"
+
+[[lean_lib]]
+name = "OmegaChecks.InitPort"
+srcDir = "src"
+roots = ["OmegaChecks.InitPort"]
+# The library root exposes the projector. Each command defines a separate Lean main.
+globs = [
+  "OmegaChecks.InitPort.Kernel",
+  "OmegaChecks.InitPort.GeneratedNative",
+  "OmegaChecks.InitPort.MacroMethodsNative",
+  "OmegaChecks.InitPort",
 ]
 
 [[lean_exe]]

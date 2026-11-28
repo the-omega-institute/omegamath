@@ -2,19 +2,21 @@
 from collections import defaultdict
 from pathlib import Path
 
-from portable import (BASIS, CERTIFICATE, PRODUCT_FOUNDATION_SOURCES, ROOT, closure, consumers,
+from portable import (BASIS, PRODUCT_FOUNDATION_SOURCES, ROOT, closure, consumers,
                       import_graph, root, source_graph)
 
 
 LIBRARIES = BASIS | {"OmegaMath"}
 CHECK_ROOTS = LIBRARIES | {"OmegaChecks"}
 AUDIT = "OmegaChecks.Audit"
+CERTIFICATE = "OmegaChecks.Interface.Equations"
 CHECK_INPUTS = {AUDIT, CERTIFICATE, "OmegaChecks.Portable.Exports", "OmegaChecks.Portable.ArtifactHashes",
                 "OmegaBuild.Commands", "OmegaBuild.Plan"}
 SHARED = {"lean-toolchain", "lakefile.toml", "lake-manifest.json",
           "checks/mathlib/lakefile.toml", "checks/mathlib/lake-manifest.json",
           "src/OmegaChecks/check.py", "src/OmegaChecks/audit_cache.py", "src/OmegaChecks/portable.py",
-          "src/OmegaChecks/scope.py", "src/OmegaChecks/strict_lake.py"}
+          "src/OmegaChecks/scope.py", "src/OmegaChecks/strict_lake.py", "src/OmegaChecks/hosted.py",
+          "src/OmegaChecks/test_backend_plan.py", "src/OmegaChecks/test_backend_scheduling.py"}
 FIBONACCI = "OmegaMathlib.Data.Nat.Fib.Basic"
 IMPORTER_INPUTS = {"OmegaMath", "OmegaChecks.Portable.Common"}
 REQUIRED_MODULES = CHECK_INPUTS | IMPORTER_INPUTS | {FIBONACCI}
@@ -31,7 +33,7 @@ def module_path(path):
     if path.startswith(("src/", "strict/")):
         directory, _, relative = path.partition("/")
         name = relative.removesuffix(".lean").replace("/", ".")
-        if root(name) in (CHECK_ROOTS | {"OmegaBuild"} if directory == "src" else BASIS):
+        if root(name) in (CHECK_ROOTS | {"OmegaBuild"} if directory == "src" else {"OmegaInit"}):
             return name
     return None
 
@@ -74,7 +76,8 @@ def discover(changed_file):
     paths = set(raw.decode().split("\0")) - {""}
     changed = {path: name for path in paths if (name := module_path(path))}
     shared = (paths & SHARED) | {path for path in paths if path == "src/OmegaChecks/InitCompiler.lean"
-                                or path.startswith(("src/OmegaChecks/InitCompiler/", "src/OmegaChecks/InitPort/"))}
+                                or path.startswith(("src/OmegaChecks/InitCompiler/", "src/OmegaChecks/InitPort/",
+                                                    "strict/OmegaChecks/InitPort/"))}
     product = PRODUCT_WITNESS in paths
     if not (changed or shared or product):
         return plan({}, {}, set(), set(), [])
