@@ -34,7 +34,7 @@ def init_suffix(source):
 def macro_entry(source, name):
     # Lean emits different C prefixes for standalone and package-owned modules.
     symbol = rf"(l_Omega_Lean_Macro_{name}|lp_\w+_Omega_Lean_Macro_{name})"
-    pattern = rf"^LEAN_EXPORT (?:lean_object\*|lean_obj_res) {symbol}\([^;\n]*\) \{{"
+    pattern = rf"^LEAN_EXPORT (?:lean_object\*|lean_obj_res) {symbol}\([^;\n]*\)[ \t]*\{{"
     names = re.findall(pattern, source, re.MULTILINE)
     if len(names) != 1:
         raise ValueError(f"expected one native definition for Lean.Macro.{name}, found {names}")

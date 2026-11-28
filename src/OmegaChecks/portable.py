@@ -24,6 +24,7 @@ STRICT_SOURCES = ("strict/OmegaInit.lean", "strict/OmegaInit/*.lean",
 LIBRARY_SOURCES = ("src/OmegaMath.lean", "src/OmegaMath/*.lean", "src/OmegaChecks.lean",
                    "src/OmegaChecks/*.lean", "src/OmegaBuild.lean", "src/OmegaBuild/*.lean")
 CERTIFICATE = "OmegaChecks.Interface.Equations"
+HOSTED_CERTIFICATE = "OmegaChecks.InitPort.HostedBitwise"
 
 
 def root(name):
@@ -200,17 +201,29 @@ def regenerate_facades():
 
 
 def backend_artifacts(strict, sources, stage, packages, lean, environment,
-                      common_dir=None, *, hosted=None):
+                      common_dir=None, *, snapshots=None, hosted=None):
     profile = None
+    compiler_inputs = {}
     if hosted:
         view, key = hosted
         # Lake's child compiler resolves external modules through the configured library.
         # Keep the verified projection immutable while Lake writes witness artifacts.
         hosted_lib = stage.parent / "hosted-lake"
+        if snapshots is not None and view not in snapshots:
+            snapshots[view] = artifact_snapshot(view)
         shutil.copytree(view, hosted_lib)
+        if snapshots is not None:
+            compiler_inputs = artifact_snapshot(hosted_lib)
+            expected = {path.relative_to(view): stamp[0] for path, stamp in snapshots[view].items()}
+            actual = {path.relative_to(hosted_lib): stamp[0] for path, stamp in compiler_inputs.items()}
+            if actual != expected:
+                raise RuntimeError(f"Lake's copy differs from the staged hosted projection: {view}")
         profile = (hosted_lib, key)
     lake, library = lake_layout(strict, common_dir, hosted=profile)
-    staged = stage_artifacts(lake, {"": library}, sources, stage, packages, lean, environment, cwd=ROOT)
+    staged = stage_artifacts(lake, {"": library}, sources, stage, packages, lean, environment,
+                             cwd=ROOT, snapshots=snapshots)
+    if any(not path.is_file() or source_fingerprint(path) != stamp for path, stamp in compiler_inputs.items()):
+        raise RuntimeError(f"hosted projection changed during Lake compilation: {hosted_lib}")
     return os.pathsep.join((str(view), staged)) if hosted else staged
 
 
@@ -319,6 +332,12 @@ def artifact_snapshot(directory):
     return {path: source_fingerprint(path) for path in directory.rglob("*") if path.is_file()}
 
 
+def verify_artifact_snapshots(snapshots):
+    for tree, expected in snapshots.items():
+        if artifact_snapshot(tree) != expected:
+            raise RuntimeError(f"staged artifacts changed during the backend check: {tree}")
+
+
 def atomic_json(path, value):
     with tempfile.TemporaryDirectory(dir=path.parent) as temp:
         file = Path(temp) / path.name
@@ -379,7 +398,10 @@ def check(only, backend="mathlib", destination=None, *, basis_roots=None, common
     official_sources = {name: facades[name] if root(name) in BASIS else sources[name]
                         for name in compiled}
     if backend == "both":
-        certificates = closure(graph, ["OmegaChecks.Interface.Equations"])
+        certificate_roots = [CERTIFICATE]
+        if host_modules(graph, compiled):
+            certificate_roots.append(HOSTED_CERTIFICATE)
+        certificates = closure(graph, certificate_roots)
         for name in certificates:
             official_sources[name] = sources[name]
 
@@ -405,8 +427,9 @@ def check(only, backend="mathlib", destination=None, *, basis_roots=None, common
     with tempfile.TemporaryDirectory(prefix="omega-portable-", dir=destination.parent if destination else None) as temp:
         temp = Path(temp).resolve()
         strict, official = (temp / x for x in ("strict", "standard"))
+        snapshots = {}
         official_path = backend_artifacts(False, official_sources, official, packages,
-                                          lean, environment)
+                                          lean, environment, snapshots=snapshots)
         skipped = {}
         mixed = set()
         if backend != "mathlib":
@@ -429,6 +452,7 @@ def check(only, backend="mathlib", destination=None, *, basis_roots=None, common
                     files = foundation_files(strict)
                     key = fingerprint(strict, files)
                     make_view(strict, projection, files, snapshot=True)
+                    snapshots[projection] = artifact_snapshot(projection)
                     required = set(closure(graph, mixed))
                     witnesses = {n: p for n, p in strict_sources.items()
                                  if n in required and root(n) not in BASIS | {"OmegaMath"}}
@@ -468,9 +492,10 @@ def check(only, backend="mathlib", destination=None, *, basis_roots=None, common
                     raise RuntimeError(f"generated interface changed before compilation: {path}")
                 common_sources[name] = path
             common_path = backend_artifacts(False, common_sources, Path(temp) / "common", packages,
-                                            lean, environment, COMMON_SRC)
+                                            lean, environment, COMMON_SRC, snapshots=snapshots)
         if backend == "both":
             subprocess.run([*MATHLIB_LAKE, "build", "omegaAudit"], cwd=ROOT, env=environment, check=True)
+        verify_artifact_snapshots(snapshots)
         if common_modules:
             for clients, command in comparison_groups(common_downstream, common_basis):
                 subprocess.run([*command, common_path, *clients, "--basis", *common_basis], cwd=ROOT,
@@ -498,6 +523,7 @@ def check(only, backend="mathlib", destination=None, *, basis_roots=None, common
             report_data["declarations"].extend(row for row in plan["declarations"] if row["module"] in reported)
             report_data["consumerModules"].extend(reported)
             atomic_json(staged_report, report_data)
+        verify_artifact_snapshots(snapshots)
         for path, original in source_hashes.items():
             if source_fingerprint(path) != original:
                 raise RuntimeError(f"source changed during the backend check: {path}")

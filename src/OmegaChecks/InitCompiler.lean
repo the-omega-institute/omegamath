@@ -224,6 +224,15 @@ private def translateConstructiveBody (source : Environment) (value : Expr) : Co
       | _ => throwError "this proof needs a constructive implementation"
     if isProtected src info.name then modifyEnv (addProtected · target.name)
 
+private initialize alternativeSources : IO.Ref (NameMap Environment) ← IO.mkRef {}
+
+/-- Commands in one Lean file can reuse many proofs from the same compiled module. -/
+private def alternativeSource (owner : Name) : IO Environment := do
+  if let some env := (← alternativeSources.get).find? owner then return env
+  let env ← importModules #[{module := owner}] {} (level := .private)
+  alternativeSources.modify (·.insert owner env)
+  return env
+
 /-- Use a checked constructive implementation of an official theorem or definition. -/
 @[command_parser, builtin_command_parser] def portAlternativeProof := leading_parser
   ("port_alternative_proof " <|> "port_alternative_definition ") >> ident >> " from " >> ident >> optional " with_recursor_code"
@@ -235,7 +244,7 @@ private def translateConstructiveBody (source : Environment) (value : Expr) : Co
   let isProof := stx[0].getAtomVal == "port_alternative_proof"
   if isProof && !stx[4].isNone then throwError "recursor code requires a definition"
   unless scope.isPrefixOf owner && info.isTheorem == isProof do throwError "unexpected alternative kind or module"
-  let model ← importModules #[{module := owner}] {} (level := .private)
+  let model ← alternativeSource owner
   let name := scope ++ info.name
   let some alt := model.find? name | throwError "missing constructive implementation {name}"
   unless alt.isTheorem == isProof && !alt.isUnsafe && !alt.isPartial &&

@@ -24,6 +24,9 @@ public import OmegaInit.Data.Int
 public import OmegaInit.Data.Int.Lemmas
 public import OmegaInit.Data.Int.OfNat
 public import OmegaInit.Data.Int.Order
+public import OmegaInit.Data.Iterators.Basic
+public import OmegaInit.Data.Iterators.Lemmas.Combinators.FlatMap
+public import OmegaInit.Data.Iterators.Lemmas.Combinators.Monadic.FilterMap
 public import OmegaInit.Data.List.Attach
 public import OmegaInit.Data.List.Basic
 public import OmegaInit.Data.List.Erase
@@ -34,9 +37,6 @@ public import OmegaInit.Data.List.Perm
 public import OmegaInit.Data.List.Scan
 public import OmegaInit.Data.Nat
 public import OmegaInit.Data.Option.Attach
-public import OmegaInit.Data.Iterators.Basic
-public import OmegaInit.Data.Iterators.Lemmas.Combinators.FlatMap
-public import OmegaInit.Data.Iterators.Lemmas.Combinators.Monadic.FilterMap
 public import OmegaInit.Data.Option.Basic
 public import OmegaInit.Data.Option.Lemmas
 public import OmegaInit.Data.Option.Monadic
