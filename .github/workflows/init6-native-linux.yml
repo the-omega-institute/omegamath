@@ -21,9 +21,10 @@ jobs:
       - name: Install the pinned Lean toolchain
         shell: bash
         run: |
-          candidate=164a7edba8e8d9d22de90610754ee6919f0015d4
+          candidate=58633263452e635d3df2926118ed9a7b81952e72
           git merge-base --is-ancestor "$candidate" HEAD
-          git diff --exit-code "$candidate" HEAD -- strict src checks/mathlib lean-toolchain lakefile.toml
+          git diff --exit-code "$candidate" HEAD -- strict src checks/mathlib lean-toolchain lakefile.toml lake-manifest.json
+          echo "OMEGA_PROBE_CANDIDATE=$candidate" >> "$GITHUB_ENV"
           export ELAN_HOME="$RUNNER_TEMP/omega-probe-elan"
           curl -fsSL --retry 2 https://github.com/leanprover/elan/releases/download/v4.2.0/elan-x86_64-unknown-linux-gnu.tar.gz \
             -o "$RUNNER_TEMP/elan.tar.gz"

@@ -4,6 +4,7 @@ import os
 from pathlib import Path
 import re
 import select
+import shutil
 import subprocess
 import sys
 import time
@@ -73,6 +74,7 @@ def build_stage(label, targets, *, show=True):
     log = scratch / (label + ".log")
     start = time.monotonic()
     snapshot(label + ":before")
+    os.environ["OMEGA_PROBE_STAGE"] = label
     with log.open("w") as stream:
         with subprocess.Popen([*lake, *targets], stdin=subprocess.DEVNULL, stdout=stream,
                               stderr=subprocess.STDOUT, start_new_session=True) as process:
@@ -86,7 +88,8 @@ def build_stage(label, targets, *, show=True):
 
 
 print(json.dumps({"arch": os.uname().machine, "kernel": os.uname().release,
-                  "candidate": subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
+                  "candidate": os.environ["OMEGA_PROBE_CANDIDATE"],
+                  "diagnostic_commit": subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
                   "lean": subprocess.check_output(["lean", "--version"], text=True).strip(),
                   "graph_modules": len(modules)}), flush=True)
 support = portable.closure(graph, needs)
@@ -102,7 +105,7 @@ for i, names in enumerate((support, prerequisites)):
 # two named compiler children with wait4 and a cgroup snapshot at exit.
 export_log = scratch / "lean-events.jsonl"
 wrapper = r'''#!/usr/bin/env python3
-import json, os, resource, signal, sys, time
+import json, os, signal, sys, time
 from pathlib import Path
 
 real = str(Path(__file__).with_name("lean-probe-real"))
@@ -113,7 +116,8 @@ if source is None:
 
 def report(event, **data):
     group = Path(os.environ["OMEGA_PROBE_CGROUP"])
-    result = {"event": event, "time_ns": time.time_ns(), "source": source, "pid": child, **data}
+    result = {"event": event, "stage": os.environ["OMEGA_PROBE_STAGE"], "time_ns": time.time_ns(),
+              "source": source, "pid": child, **data}
     for name in ("memory.current", "memory.peak", "memory.events"):
         path = group / name
         if path.is_file():
@@ -131,13 +135,7 @@ def report(event, **data):
 
 child = os.fork()
 if child == 0:
-    args = sys.argv[1:]
-    if source.endswith("/OmegaInit/Data/Nat/Lemmas.lean"):
-        # Bound this diagnostic below the runner's observed pressure point.
-        address_space = 8 * 1024 ** 3
-        resource.setrlimit(resource.RLIMIT_AS, (address_space, address_space))
-        args = ["-M4096", *args]
-    os.execv(real, [real, *args])
+    os.execv(real, [real, *sys.argv[1:]])
 
 def terminate(sig, _frame):
     report("lean-signal", signal=sig)
@@ -177,7 +175,19 @@ try:
     evidence("envelope", TARGETS[1:])
     nat = build_stage(TARGETS[0], ["+" + TARGETS[0]])
     evidence("nat", TARGETS[:1])
-    print(json.dumps({"envelope": envelope, "nat_with_memory_cap": nat}), flush=True)
-    sys.exit(bool(envelope or nat))
+    if envelope or nat:
+        sys.exit(1)
+    for target in TARGETS:
+        relative = Path(*target.split("."))
+        for directory in (build / "lib" / "lean", build / "ir"):
+            prefix = directory / relative
+            for file in prefix.parent.glob(prefix.name + ".*"):
+                destination = scratch / "singletons" / file.relative_to(build)
+                destination.parent.mkdir(parents=True, exist_ok=True)
+                shutil.move(file, destination)
+    pair = build_stage("pair", ["+" + target for target in TARGETS])
+    evidence("pair", TARGETS)
+    print(json.dumps({"envelope": envelope, "nat": nat, "pair": pair}), flush=True)
+    sys.exit(bool(pair))
 finally:
     real.replace(lean)
