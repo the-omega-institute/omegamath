@@ -692,4 +692,22 @@ public theorem Nat.le_div_two_of_div_two_lt_sub : type_of% @_root_.Nat.le_div_tw
       _ = _ := by rw [_root_.Nat.two_mul, _root_.Nat.add_comm 1, _root_.Nat.add_assoc]
   exact _root_.Nat.le_of_lt_succ ((_root_.Nat.add_lt_add_iff_left (k := a / 2)).mp (_root_.Nat.lt_of_lt_of_le lt hi))
 
+public theorem Nat.mod_eq_sub_iff : type_of% @_root_.Nat.mod_eq_sub_iff := by
+  intro a b c cp cb
+  have bp := _root_.Nat.lt_of_lt_of_le cp cb
+  have same : b ∣ a % b + c ↔ b ∣ a + c :=
+    ⟨fun h => _root_.Nat.dvd_of_mod_eq_zero ((_root_.Nat.mod_add_mod a b c).symm.trans (_root_.Nat.mod_eq_zero_of_dvd h)),
+      fun h => _root_.Nat.dvd_of_mod_eq_zero ((_root_.Nat.mod_add_mod a b c).trans (_root_.Nat.mod_eq_zero_of_dvd h))⟩
+  constructor
+  · intro eq
+    apply same.mp
+    rw [eq, _root_.Nat.sub_add_cancel cb]
+    exact _root_.Nat.dvd_refl _
+  · intro dvd
+    have pos := _root_.Nat.add_pos_right (a % b) cp
+    have small : a % b + c < 2 * b := by
+      rw [_root_.Nat.two_mul]
+      exact _root_.Nat.add_lt_add_of_lt_of_le (_root_.Nat.mod_lt _ bp) cb
+    exact _root_.Nat.eq_sub_of_add_eq (_root_.Nat.eq_of_dvd_of_lt_two_mul (_root_.Nat.ne_of_gt pos) (same.mpr dvd) small)
+
 end OmegaChecks.InitPort.Alternatives

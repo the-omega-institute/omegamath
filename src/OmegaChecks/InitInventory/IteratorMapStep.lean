@@ -2,6 +2,8 @@ module
 public import Lean
 public import OmegaChecks.InitInventory.Extensionality
 import all Init.Data.Iterators.Basic
+import all Init.Data.Iterators.Combinators.Monadic.FlatMap
+import all Init.Data.Iterators.Lemmas.Combinators.Monadic.FlatMap
 import all Init.Data.Iterators.Combinators.Monadic.FilterMap
 import all Init.Data.Iterators.Lemmas.Combinators.Monadic.FilterMap
 import all Init.Data.Iterators.Lemmas.Combinators.FilterMap
@@ -203,6 +205,48 @@ private theorem fromStep (rule : (type_of% @Std.IterM.step_mapWithPostcondition.
       IterM.InternalCombinators.filterMap, IterM.filterMapWithPostcondition] at out
     exact cancelShrinks% out
 
+@[instance_reducible] private def branchReading (T : Type u) :
+    Iterator (ULift.{u} Unit) (PairedBranch T) T where
+  IsPlausibleStep _ _ := True
+  step it := twin fun t k => k (.deflate ⟨.yield it t, trivial⟩)
+
+private theorem branchWeakAttachment (T : Type u) : letI := branchMonad T
+    letI := branchAttachment T
+    WeaklyLawfulMonadAttach (PairedBranch T) := by
+  letI := branchMonad T
+  letI := branchAttachment T
+  exact ⟨by intro A x; obtain ⟨_, rfl⟩ := twinExists x; rfl⟩
+
+/-- The outer iterator supplies the observation to the effectful callback. Flattening its
+result selects the first continuation when mapping and the second when binding directly. -/
+private theorem fromFlatMap (law : type_of% @Std.IterM.step_flatMapM.{u,u})
+    {T : Type u} {f g : T → T} (agree : ∀ t, f t = g t) : f = g := by
+  letI := branchMonad T
+  letI := branchLawful T
+  letI := branchAttachment T
+  letI := branchWeakAttachment T
+  letI := branchReading T
+  let it : IterM (α := ULift.{u} Unit) (PairedBranch T) T := ⟨⟨()⟩⟩
+  let Inner := IterM (α := ULift.{u} Unit) (PairedBranch T) T
+  let action (t : T) : PairedBranch T Inner :=
+    ⟨(fun _ _ => f t, fun _ _ => g t), congrArg (fun y (_ : T) (_ : Inner → T) => y) (agree t)⟩
+  have eq := law (it₁ := it) (f := action)
+  have out := congrArg (fun s : PairedBranch T _ => fun t => s.val.2 t (fun _ => t)) eq
+  dsimp +zetaDelta [IterM.step, IterM.flatMapM, IterM.flatMapAfterM, IterM.flattenAfter,
+    Types.Flatten.instIterator, IterM.mapM, IterM.mapWithPostcondition,
+    Types.Map.instIterator._aux_3, Types.Map.instIterator, Types.FilterMap.instIterator, Iterator.step,
+    it, branchReading, monadLift, liftM, PostconditionT.map, twin, branchAttachment,
+    action, PostconditionT.attachLift, MonadAttach.attach, Functor.map, Bind.bind,
+    Pure.pure, branchMonad, bind, pure, IterM.InternalCombinators.map] at out
+  exact cancelShrinks% out
+
+private theorem rawFlatMapM (law : type_of% @Std.IterM.step_flatMapM.{max 1 u v,max 1 u v}) :
+    type_of% @funext.{u,v} := funextFromEndomorphisms (fromFlatMap law)
+
+private theorem rawFlatMapAfterM (law : type_of% @Std.IterM.step_flatMapAfterM.{max 1 u v,max 1 u v}) :
+    type_of% @funext.{u,v} := rawFlatMapM (fun {_ _ _ _ _} [_] [_] [_] [_] [_] [_] {f it} =>
+      law (it₁ := it) (f := f) (it₂ := none))
+
 private theorem rawMap (law : type_of% @Std.IterM.step_mapWithPostcondition.{max 1 u v,max 1 u v,max 1 u v}) :
     type_of% @funext.{u,v} := funextFromEndomorphisms (fromStep (Or.inl law))
 
@@ -227,8 +271,12 @@ open Lean Meta Elab Term in
 local elab "cleanStep% " h:term : term => withExporting (isExporting := false) do
   let exp ← instantiateMVars (← elabTerm h none)
   let expr ← deltaExpand exp (fun n =>
-    [``rawMapM, ``rawMap, ``rawFilter, ``rawFilterM].contains n ||
-    (``fromStep).isPrefixOf n ||
+    [``rawMapM, ``rawMap, ``rawFilter, ``rawFilterM, ``rawFlatMapM, ``rawFlatMapAfterM].contains n ||
+    (``fromStep).isPrefixOf n || (``fromFlatMap).isPrefixOf n || n == ``branchReading ||
+    (``Std.IterM.step_flatMapM).isPrefixOf n || (``Std.IterM.step_flatMapAfterM).isPrefixOf n ||
+    (``Std.Iterators.Types.Flatten.instIterator).isPrefixOf n ||
+    (``Std.Iterators.Types.Flatten.IsPlausibleStep).isPrefixOf n ||
+    n == ``Std.IterM.flatMapM || n == ``Std.IterM.flatMapAfterM ||
     (``Std.IterM.step_filterWithPostcondition).isPrefixOf n ||
     (``Std.Iterators.Types.FilterMap.instIterator).isPrefixOf n ||
     n == ``allCancel || n == ``reading || (``Std.Iterators.Types.Map.instIterator).isPrefixOf n) true
@@ -241,6 +289,12 @@ local elab "cleanStep% " h:term : term => withExporting (isExporting := false) d
   let env ← getEnv
   unless Kernel.isDefEqGuarded env {} exp clean do throwError "rewritten expression differs from its source"
   return clean
+
+public theorem funextOfFlatMapM.{u',v'} : cleanStep% (type_of% (private_decl% @rawFlatMapM.{u',v'})) :=
+  cleanStep% (private_decl% @rawFlatMapM.{u',v'})
+
+public theorem funextOfFlatMapAfterM.{u',v'} : cleanStep% (type_of% (private_decl% @rawFlatMapAfterM.{u',v'})) :=
+  cleanStep% (private_decl% @rawFlatMapAfterM.{u',v'})
 
 public theorem funextOfMap.{u',v'} : cleanStep% (type_of% (private_decl% @rawMap.{u',v'})) :=
   cleanStep% (private_decl% @rawMap.{u',v'})
@@ -258,7 +312,8 @@ public theorem funextOfFilterM.{u',v'} : cleanStep% (type_of% (private_decl% @ra
 open Lean in
 run_cmd
   let env ← getEnv
-  for (raw, witness) in [(``rawMap, ``funextOfMap), (``rawMapM, ``funextOfMapM),
+  for (raw, witness) in [(``rawFlatMapM, ``funextOfFlatMapM),
+      (``rawFlatMapAfterM, ``funextOfFlatMapAfterM), (``rawMap, ``funextOfMap), (``rawMapM, ``funextOfMapM),
       (``rawFilter, ``funextOfFilter), (``rawFilterM, ``funextOfFilterM)] do
     let before ← getConstInfo raw
     let after ← getConstInfo witness

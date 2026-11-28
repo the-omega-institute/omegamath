@@ -144,6 +144,12 @@ private def officialDeclaration (stx : Syntax) : CommandElabM (Environment × Co
   if info.isAxiom || info.isUnsafe || info.isPartial then throwErrorAt stx "inadmissible declaration"
   return (src, info)
 
+private def sourceValue (src : Environment) (value : Expr) (proofs : Syntax) : CoreM Expr := do
+  if proofs.isNone then return ← ofExcept (translateProofTerm src value)
+  let names := proofs[1].getSepArgs.map Syntax.getId
+  withoutExporting do
+    ofExcept (translateWithPrivateProofs src (← getEnv) (← getMainModule) value names)
+
 /-- Restore the private kernel declaration at the lexical owner of the pinned helper. -/
 @[command_parser, builtin_command_parser] def portPrivate := leading_parser "port_private_declaration " >> ident
 
@@ -454,7 +460,8 @@ before the root PUnit used by Lean's ordinary structure elaborator is available.
       elabCommand (← `(command| port_definition $elim:ident with_native_code))
 
 @[command_parser, builtin_command_parser] def portStructuralCode := leading_parser
-  "port_structural_code " >> optional "private " >> ident >> " on_arg " >> numLit >> optional (" using " >> termParser)
+  "port_structural_code " >> optional "private " >> ident >> " on_arg " >> numLit >> optional (" using " >> termParser) >>
+  optional (" with_private_proofs " >> sepBy1 ident ",")
 
 open Compiler.LCNF in
 @[builtin_command_elab portStructuralCode] def elabPortStructuralCode : CommandElab := fun stx => do
@@ -473,14 +480,18 @@ open Compiler.LCNF in
     let name := mkPrivateNameCore owner (omegaName helper)
     liftCoreM <| withoutExporting do
       let type ← ofExcept (translateProofTerm src d.type)
-      let value ← ofExcept (translateProofTerm src d.value)
+      let value ← sourceValue src d.value stx[6]
       Lean.addDecl (.defnDecl {d with name, type, value, all := [name]})
     pure (src, .defnInfo d, name)
   let (recFn, body, type) ← if stx[5].isNone then do
     let equationName := Compiler.mkUnsafeRecName info.name
     let some (.defnInfo recFn) := src.find? equationName | throwError "missing recursive equations"
     unless recFn.safety == .partial && recFn.all == [equationName] do throwError "expected a single recursive definition"
-    pure (recFn, ← ofExcept (translateRecursiveBody src recFn name), ← ofExcept (translateProofTerm src recFn.type))
+    let body ← if stx[6].isNone then ofExcept (translateRecursiveBody src recFn name) else
+      withoutExporting do
+        ofExcept (translateWithPrivateProofs src (← getEnv) (← getMainModule) recFn.value
+          (stx[6][1].getSepArgs.map Syntax.getId) (some (recFn.name, name)))
+    pure (recFn, body, ← ofExcept (translateProofTerm src recFn.type))
   else do
     let .defnInfo d ← getConstInfo name | throwError "expected a strict definition"
     let body ← liftTermElabM do

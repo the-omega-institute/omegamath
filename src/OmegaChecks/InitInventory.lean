@@ -344,6 +344,10 @@ private def logicalConsequence? (owner name : Name) : Option (Name × Name) := d
     return (``funext, ``OmegaChecks.InitBoundaries.IteratorLoopCongruence.funextFromMonadicCongr)
   | `Init.Data.Iterators.Lemmas.Consumers.Monadic.Loop, ``Std.IterM.forIn'_congr =>
     return (``funext, ``OmegaChecks.InitBoundaries.IteratorLoopCongruence.funextFromMonadicCongr')
+  | `Init.Data.Iterators.Lemmas.Combinators.Monadic.FlatMap, ``Std.IterM.step_flatMapM =>
+    return (``funext, ``OmegaChecks.InitBoundaries.IteratorStepLift.funextOfFlatMapM)
+  | `Init.Data.Iterators.Lemmas.Combinators.Monadic.FlatMap, ``Std.IterM.step_flatMapAfterM =>
+    return (``funext, ``OmegaChecks.InitBoundaries.IteratorStepLift.funextOfFlatMapAfterM)
   | `Init.Data.Iterators.Lemmas.Combinators.Monadic.FilterMap, ``Std.IterM.step_filterWithPostcondition =>
     return (``funext, ``OmegaChecks.InitBoundaries.IteratorStepLift.funextOfFilter)
   | `Init.Data.Iterators.Lemmas.Combinators.Monadic.FilterMap, ``Std.IterM.step_filterM =>

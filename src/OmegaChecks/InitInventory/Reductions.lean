@@ -177,7 +177,8 @@ private def replayWitnesses (env : Environment) : IO Unit := do
     [``MonadicTraversal.fromListFoldl, ``MonadicTraversal.fromListFoldr, ``ArrayLoopCongruence.listForInCongr] ++
     [``funextFromFunextIff, ``PostconditionIdentity.rightIdentity, ``PostconditionIdentity.leftIdentity, ``PostconditionIdentity.ofMonad] ++
     [``IteratorStepLift.funextOfMap, ``IteratorStepLift.funextOfMapM,
-     ``IteratorStepLift.funextOfFilter, ``IteratorStepLift.funextOfFilterM] ++
+     ``IteratorStepLift.funextOfFilter, ``IteratorStepLift.funextOfFilterM,
+     ``IteratorStepLift.funextOfFlatMapM, ``IteratorStepLift.funextOfFlatMapAfterM] ++
     [``IteratorLoopLift.funextOfForIn, ``IteratorLoopLift.funextOfForIn', ``IteratorLoopLift.funextOfFold] ++
     [``PostconditionIdentity.pureImage, ``PostconditionIdentity.imageBind, ``PostconditionIdentity.associatedPredicates] ++
     [``ErasedSelection.ofLeft, ``ErasedSelection.ofRight, ``ErasedSelection.outOfSelection,

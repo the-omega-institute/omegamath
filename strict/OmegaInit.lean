@@ -19,6 +19,9 @@ public import OmegaInit.Data.Bool
 public import OmegaInit.Data.Dyadic.Basic
 public import OmegaInit.Data.Erased
 public import OmegaInit.Data.Fin.Basic
+public import OmegaInit.Data.Fin.Log2
+public import OmegaInit.Data.Fin.MinMax
+public import OmegaInit.Data.Fin.OverflowAware
 public import OmegaInit.Data.Float.Model.Unpacked.Sign
 public import OmegaInit.Data.Format.Basic
 public import OmegaInit.Data.Function

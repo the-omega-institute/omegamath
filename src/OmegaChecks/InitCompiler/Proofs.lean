@@ -51,6 +51,29 @@ private partial def translateTerm (env : Environment) (visiting : NameSet) (term
 public def translateProofTerm (env : Environment) (term : Expr) : Except String Expr :=
   (translateTerm env {} term).run' {}
 
+/-- A private proof may be referenced at its official site once a theorem of exactly
+the translated type has been checked there. Other private terms expand as usual. -/
+public def translateWithPrivateProofs (source target : Environment) (owner : Name) (term : Expr)
+    (names : Array Name) (recursive : Option (Name × Name) := none) : Except String Expr := do
+  let pinned := owner.replacePrefix `OmegaInit `Init
+  let mut helpers : Helpers := {}
+  for name in names do
+    let src := mkPrivateNameCore pinned name
+    let dst := mkPrivateNameCore owner (`Omega ++ name)
+    let some a := source.find? src | throw s!"missing private source theorem {src}"
+    let some b := target.find? dst | throw s!"missing private target theorem {dst}"
+    unless a.isTheorem && b.isTheorem && a.numLevelParams == b.numLevelParams do
+      throw s!"expected private theorems with matching universes for {name}"
+    let levels := a.levelParams.map Level.param
+    let expected ← translateProofTerm source a.type
+    unless Kernel.isDefEqGuarded target {} expected (b.type.instantiateLevelParams b.levelParams levels) do
+      throw s!"mismatched private proof type for {name}"
+    helpers := helpers.insert src (a.levelParams, mkConst dst levels)
+  if let some (src, dst) := recursive then
+    let some recFn := source.find? src | throw s!"missing recursive equation {src}"
+    helpers := helpers.insert src (recFn.levelParams, mkConst dst (recFn.levelParams.map Level.param))
+  (translateTerm source {} term).run' helpers
+
 /-- Translate a recursive equation with self-calls bound to its checked strict definition. -/
 public def translateRecursiveBody (env : Environment) (recFn : DefinitionVal) (target : Name) : Except String Expr :=
   let self := mkConst target (recFn.levelParams.map Level.param)

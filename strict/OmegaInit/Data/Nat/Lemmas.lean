@@ -897,3 +897,31 @@ export _root_.Omega.Nat (add_le_mul div_two_le_of_sub_le_div_two exists_lt_succ_
   exists_lt_succ_left' exists_lt_succ_right exists_lt_succ_right' forall_lt_succ_left
   forall_lt_succ_left' forall_lt_succ_right forall_lt_succ_right' le_div_two_of_div_two_lt_sub)
 end Nat
+
+port_alternative_proof Nat.mod_eq_sub_iff from OmegaChecks.InitPort.Alternatives.NatOrder
+
+end
+end
+
+public section
+
+namespace Omega.Nat
+private theorem allLTTR._proof_1 (n i : Nat) (h : Nat.le (Nat.succ i) n)
+    : Not (Nat.lt (Nat.sub n (Nat.succ i)) n) → False :=
+  fun contra => contra (Nat.sub_lt (Nat.lt_of_lt_of_le (Nat.zero_lt_succ i) h) (Nat.zero_lt_succ i))
+private theorem allLTTR._proof_2 (n i : Nat) (h : Nat.le (Nat.succ i) n) :
+    Not (Nat.le i n) → False := fun contra => contra (Nat.le_trans (Nat.le_succ i) h)
+end Omega.Nat
+port_structural_code private Nat.allLTTR.loop on_arg 3 with_private_proofs Nat.allLTTR._proof_1, Nat.allLTTR._proof_2
+port_structural_code private Nat.anyLTTR.loop on_arg 3 with_private_proofs Nat.allLTTR._proof_1, Nat.allLTTR._proof_2
+namespace Omega.Nat
+@[inline, irreducible] public def allLTTR (n : Nat) (f : (i : Nat) → Nat.lt i n → Bool) : Bool :=
+  _root_.Omega.Nat.allLTTR.loop n f n (Nat.le_refl n)
+
+@[inline, irreducible] public def anyLTTR (n : Nat) (f : (i : Nat) → Nat.lt i n → Bool) : Bool :=
+  _root_.Omega.Nat.anyLTTR.loop n f n (Nat.le_refl n)
+end Omega.Nat
+
+namespace Nat
+export _root_.Omega.Nat (allLTTR anyLTTR mod_eq_sub_iff)
+end Nat

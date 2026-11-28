@@ -130,3 +130,7 @@ export _root_.Nat (add_le_mul div_two_le_of_sub_le_div_two exists_lt_succ_left e
   exists_lt_succ_right exists_lt_succ_right' forall_lt_succ_left forall_lt_succ_left'
   forall_lt_succ_right forall_lt_succ_right' le_div_two_of_div_two_lt_sub)
 end Omega.Nat
+
+namespace Omega.Nat
+export _root_.Nat (allLTTR anyLTTR mod_eq_sub_iff)
+end Omega.Nat
