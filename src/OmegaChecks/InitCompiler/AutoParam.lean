@@ -14,8 +14,10 @@ public def carrierName (name : Name) :=
 
 private def rename (original isolated : Environment) (name : Name) : Name :=
   if carrierName name || name == tactic then name
+  else if isolated.contains (helperPrefix ++ name) then helperPrefix ++ name
   else if let some a := original.find? name then
-    if isolated.find? name == some a then name else helperPrefix ++ name
+    if isolated.getModuleIdxFor? name == isolated.getModuleIdx? `OmegaInit.Prelude &&
+        isolated.find? name == some a then name else helperPrefix ++ name
   else helperPrefix ++ name
 
 private partial def translate (mapName : Name → Name) (e : Expr) : Expr :=
@@ -56,7 +58,7 @@ private def copyConstant (mapName : Name → Name) (ci : ConstantInfo) : Constan
 
 private abbrev Decls := Std.HashMap Name ConstantInfo
 
-private def syntaxClosure (original isolated : Environment) : CoreM Decls := do
+private def syntaxClosure (original isolated : Environment) (checkInstalled := false) : CoreM Decls := do
   let mapName := rename original isolated
   let mut todo := [tactic, `autoParam]
   let mut seen : NameSet := {}
@@ -67,7 +69,9 @@ private def syntaxClosure (original isolated : Environment) : CoreM Decls := do
     seen := seen.insert n
     let some ci := original.find? n | throwError "missing syntax dependency {n}"
     if ci.isAxiom || ci.isUnsafe || ci.isPartial then throwError "invalid syntax dependency {n}"
-    if isolated.contains (mapName n) then continue
+    let installed := mapName n
+    let support := installed == tactic || carrierName installed || helperPrefix.isPrefixOf installed
+    if isolated.contains installed && !(checkInstalled && support) then continue
     let copied := copyConstant mapName ci
     decls := decls.insert copied.name copied
     let terms := ci.type :: (ci.value? (allowOpaque := true)).toList
@@ -129,5 +133,26 @@ public def annotateLex (type : Expr) : Expr :=
   type.replace fun e => do
     guard (e.isAppOfArity `Omega.autoParam 2 && e.appArg!.isConstOf `Omega.List.lex._auto_1)
     return mkApp2 (mkConst `autoParam e.getAppFn.constLevels!) e.appFn!.appArg! (mkConst tactic)
+
+/-- Recover the strict signature for comparison with the pinned constant. Its frontend
+annotation, syntax expression and ordinary original signature must independently check. -/
+public def originalInterface (strict reference : Environment) (actual : ConstantInfo)
+    (originalType : Expr) : IO ConstantInfo := do
+  let .defnInfo d := actual | throw <| IO.userError "expected a List.lex definition"
+  if d.type.equal originalType then return actual
+  unless d.type.equal (annotateLex originalType) && (Kernel.check strict {} originalType).isOk &&
+      Kernel.isDefEqGuarded strict {} d.type originalType do
+    throw <| IO.userError "incorrect strict List.lex comparator annotation"
+  let closure ← (syntaxClosure reference strict true).toIO'
+    {fileName := "<isolated frontend syntax>", fileMap := default} {env := strict}
+  let owner := strict.getModuleIdx? `OmegaInit.Tactics
+  for (name, expected) in closure do
+    let some present := strict.find? name | throw <| IO.userError s!"missing syntax {name}"
+    unless strict.getModuleIdxFor? name == owner && present == expected &&
+        present.type.equal expected.type &&
+        (present.value? (allowOpaque := true)).map ExprStructEq.mk ==
+          (expected.value? (allowOpaque := true)).map ExprStructEq.mk do
+      throw <| IO.userError s!"incorrect isolated syntax dependency {name}"
+  return .defnInfo {d with type := originalType}
 
 end OmegaChecks.InitCompiler.AutoParam

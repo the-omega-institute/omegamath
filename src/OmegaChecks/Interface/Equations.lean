@@ -2,6 +2,7 @@ module
 
 import all Init.Control.EState
 import Init.Data.List.SplitOn.Basic
+public import OmegaChecks.InitCompiler.HostedLexDefault
 public import OmegaChecks.Interface.Equations.List
 public import OmegaChecks.Interface.Equations.Logic
 public import OmegaChecks.InitPort.ReferenceSwap
