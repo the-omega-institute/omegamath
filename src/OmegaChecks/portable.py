@@ -423,7 +423,7 @@ def check(only, backend="mathlib", destination=None, *, basis_roots=None, common
                     mixed = host_modules(graph, strict_sources) & strict_sources.keys()
                 isolated_sources = {n: p for n, p in strict_sources.items() if n not in mixed}
                 strict_path = backend_artifacts(True, isolated_sources, strict, packages, lean,
-                                                environment, snapshots=snapshots)
+                                                environment)
                 if mixed:
                     projection = Path(temp) / "projection"
                     files = foundation_files(strict)
