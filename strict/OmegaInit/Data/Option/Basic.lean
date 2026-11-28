@@ -176,3 +176,46 @@ namespace Omega.Option
     (fun impossible => False.elim (Bool.decEq._proof_1 Bool.false Bool.true impossible)) (fun value _ => value) h
 
 end Omega.Option
+
+port_definition Option.elim.match_1 with_native_code
+port_definition Option.bind.match_1 with_native_code
+port_definition Option.orElse.match_1 with_native_code
+port_definition Option.or.match_1 with_native_code
+port_definition Option.merge.match_1 with_native_code
+port_definition Option.get.match_1
+port_definition Option.le.match_1 with_native_code
+port_definition Option.lt.match_1 with_native_code
+
+port_definition Option.SomeLtNone.lt.match_1
+port_definition Option.SomeLtNone.lt
+port_definition Option.SomeLtNone.le.match_1
+port_definition Option.SomeLtNone.le
+
+port_inductive Option.Rel
+
+port_proof Option.getM_none by_reflexivity
+port_proof Option.getM_some by_reflexivity
+port_proof Option.getDM_none by_reflexivity
+port_proof Option.getDM_some by_reflexivity
+port_proof Option.get_some by_reflexivity
+port_proof Option.some_get
+port_proof Option.get.congr_simp
+port_proof Option.mapM_none by_reflexivity
+port_proof Option.mapM_some by_reflexivity
+port_proof Option.mapA_eq_mapM by_reflexivity
+port_proof Option.sequence_none by_reflexivity
+port_proof Option.sequence_some by_reflexivity
+port_proof Option.min_some_some by_reflexivity
+port_proof Option.max_some_some by_reflexivity
+port_proof Option.min_none_left
+port_proof Option.min_none_right
+port_proof Option.max_none_left
+port_proof Option.max_none_right
+port_proof Option.instReflBEq
+port_proof Option.instLawfulBEq
+
+attribute [instance] Omega.Option.instReflBEq Omega.Option.instLawfulBEq
+
+/- Option.map_id equates the whole function Option.map id with id.
+The two constructor equations map_none and map_some give its value on each input.
+The equality between the functions remains open. -/
