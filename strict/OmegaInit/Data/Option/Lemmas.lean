@@ -5,6 +5,7 @@ Authors: Mario Carneiro
 -/
 module
 prelude
+import OmegaInit.Data.Bool
 public import OmegaInit.Core
 public import OmegaInit.Data.Option.Instances
 import all OmegaInit.Data.Option.Basic
@@ -109,6 +110,7 @@ port_proof Option.isSome_of_isSome_bind
 port_proof Option.isSome_apply_of_isSome_bind
 port_proof Option.get_bind
 port_proof Option.filter_some_pos
+port_proof Option.filter_some_neg by_constructive_casts
 port_proof Option.isSome_of_any
 port_proof Option.none_lt_some
 port_proof Option.none_le

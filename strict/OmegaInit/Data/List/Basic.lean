@@ -449,3 +449,9 @@ port_definition List.all
 port_structural_code List.all on_arg 2
 port_proof List.all_nil by_reflexivity
 port_proof List.all_cons by_reflexivity
+
+port_inductive List.Pairwise
+port_definition List.zipWith.match_1 with_native_code
+port_definition List.zipWith._f
+port_definition List.zipWith
+port_structural_code List.zipWith on_arg 5

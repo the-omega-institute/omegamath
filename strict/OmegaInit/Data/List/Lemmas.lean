@@ -530,3 +530,6 @@ port_proof List.any_map by_constructive_casts
 port_proof List.all_map by_constructive_casts
 port_proof List.any_append by_constructive_casts
 port_proof List.all_append by_constructive_casts
+
+port_proof List.cons_ne_self by_constructive_casts
+port_proof List.ne_cons_self by_constructive_casts

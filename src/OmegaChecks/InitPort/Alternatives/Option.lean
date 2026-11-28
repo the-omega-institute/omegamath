@@ -314,6 +314,16 @@ public theorem foldrM_toArray : type_of% @_root_.Option.foldrM_toArray := by
     change (f b a >>= pure) = _
     exact bind_pure _
 
+public theorem pairwise_toList : type_of% @_root_.Option.pairwise_toList := by
+  intro α P o
+  cases o with
+  | none => exact .nil
+  | some a => exact .cons (fun _ h => nomatch h) .nil
+
+public theorem toList_min : type_of% @_root_.Option.toList_min := by
+  intro α inst o other
+  cases o <;> cases other <;> rfl
+
 public theorem foldrM_toList : type_of% @_root_.Option.foldrM_toList := by
   intro m β α _ _ o a f
   cases o with
