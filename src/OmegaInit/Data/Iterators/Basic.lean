@@ -2,16 +2,25 @@ module
 public import Init.Data.Iterators.Basic
 public import OmegaInit.Control.Id
 public import OmegaInit.Data.Option.Basic
+public import OmegaInit.WF
 
 public section
 namespace Omega.Std
 export _root_.Std (Iter IterM IterStep Iterator PlausibleIterStep Shrink)
 end Omega.Std
 namespace Omega.Std.Iter
-export _root_.Std.Iter (IsPlausibleStep Step casesOn internalState internalState_toIterM mk rec
-  recOn step toIterM toIterM_comp_toIter toIterM_mk toIterM_toIter toIter_comp_toIterM
+export _root_.Std.Iter (IsPlausibleIndirectOutput IsPlausibleIndirectSuccessorOf IsPlausibleOutput
+  IsPlausibleSkipSuccessorOf IsPlausibleStep IsPlausibleSuccessorOf Step casesOn finitelyManySkips
+  finitelyManySkips! finitelyManySteps finitelyManySteps! internalState internalState_toIterM mk
+  rec recOn step step_eq toIterM toIterM_comp_toIter toIterM_mk toIterM_toIter toIter_comp_toIterM
   toIter_toIterM)
 end Omega.Std.Iter
+namespace Omega.Std.Iter.IsPlausibleIndirectOutput
+export _root_.Std.Iter.IsPlausibleIndirectOutput (casesOn direct indirect rec recOn trans)
+end Omega.Std.Iter.IsPlausibleIndirectOutput
+namespace Omega.Std.Iter.IsPlausibleIndirectSuccessorOf
+export _root_.Std.Iter.IsPlausibleIndirectSuccessorOf (casesOn cons_right rec recOn refl trans)
+end Omega.Std.Iter.IsPlausibleIndirectSuccessorOf
 namespace Omega.Std.Iter.Step
 export _root_.Std.Iter.Step (toMonadic)
 end Omega.Std.Iter.Step
@@ -19,12 +28,36 @@ namespace Omega.Std.Iter.mk
 export _root_.Std.Iter.mk (_flat_ctor)
 end Omega.Std.Iter.mk
 namespace Omega.Std.IterM
-export _root_.Std.IterM (IsPlausibleStep Step casesOn internalState internalState_mk mk mk'
-  mk_internalState rec recOn step toIter toIter_mk)
+export _root_.Std.IterM (IsPlausibleIndirectOutput IsPlausibleIndirectSuccessorOf
+  IsPlausibleOutput IsPlausibleSkipSuccessorOf IsPlausibleStep IsPlausibleSuccessorOf Step casesOn
+  finitelyManySkips finitelyManySkips! finitelyManySteps finitelyManySteps! internalState
+  internalState_mk mk mk' mk_internalState rec recOn step step_eq step_mk toIter toIter_mk)
 end Omega.Std.IterM
+namespace Omega.Std.IterM.IsPlausibleIndirectOutput
+export _root_.Std.IterM.IsPlausibleIndirectOutput (casesOn direct indirect rec recOn trans)
+end Omega.Std.IterM.IsPlausibleIndirectOutput
+namespace Omega.Std.IterM.IsPlausibleIndirectSuccessorOf
+export _root_.Std.IterM.IsPlausibleIndirectSuccessorOf (casesOn cons_right rec recOn refl single
+  trans)
+end Omega.Std.IterM.IsPlausibleIndirectSuccessorOf
 namespace Omega.Std.IterM.Step
 export _root_.Std.IterM.Step (toPure toPure_done toPure_skip toPure_yield val_toPure)
 end Omega.Std.IterM.Step
+namespace Omega.Std.IterM.TerminationMeasures
+export _root_.Std.IterM.TerminationMeasures (Finite Productive)
+end Omega.Std.IterM.TerminationMeasures
+namespace Omega.Std.IterM.TerminationMeasures.Finite
+export _root_.Std.IterM.TerminationMeasures.Finite (Rel casesOn it mk rec recOn)
+end Omega.Std.IterM.TerminationMeasures.Finite
+namespace Omega.Std.IterM.TerminationMeasures.Finite.mk
+export _root_.Std.IterM.TerminationMeasures.Finite.mk (_flat_ctor)
+end Omega.Std.IterM.TerminationMeasures.Finite.mk
+namespace Omega.Std.IterM.TerminationMeasures.Productive
+export _root_.Std.IterM.TerminationMeasures.Productive (Rel casesOn it mk rec recOn)
+end Omega.Std.IterM.TerminationMeasures.Productive
+namespace Omega.Std.IterM.TerminationMeasures.Productive.mk
+export _root_.Std.IterM.TerminationMeasures.Productive.mk (_flat_ctor)
+end Omega.Std.IterM.TerminationMeasures.Productive.mk
 namespace Omega.Std.IterM.mk
 export _root_.Std.IterM.mk (_flat_ctor)
 end Omega.Std.IterM.mk
@@ -42,6 +75,15 @@ end Omega.Std.Iterator
 namespace Omega.Std.Iterator.mk
 export _root_.Std.Iterator.mk (_flat_ctor)
 end Omega.Std.Iterator.mk
+namespace Omega.Std.Iterators
+export _root_.Std.Iterators (Finite Productive toIterM)
+end Omega.Std.Iterators
+namespace Omega.Std.Iterators.Finite
+export _root_.Std.Iterators.Finite (casesOn mk rec recOn wf)
+end Omega.Std.Iterators.Finite
+namespace Omega.Std.Iterators.Productive
+export _root_.Std.Iterators.Productive (casesOn mk rec recOn wf)
+end Omega.Std.Iterators.Productive
 namespace Omega.Std.PlausibleIterStep
 export _root_.Std.PlausibleIterStep (casesOn done skip yield)
 end Omega.Std.PlausibleIterStep

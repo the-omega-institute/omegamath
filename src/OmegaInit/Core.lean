@@ -182,3 +182,10 @@ end Omega
 namespace Omega.Decidable
 export _root_.Decidable (byContradiction of_not_not)
 end Omega.Decidable
+
+namespace Omega.Relation
+export _root_.Relation (TransGen)
+end Omega.Relation
+namespace Omega.Relation.TransGen
+export _root_.Relation.TransGen (casesOn rec recOn single tail)
+end Omega.Relation.TransGen

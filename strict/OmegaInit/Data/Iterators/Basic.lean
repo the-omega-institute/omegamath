@@ -7,6 +7,7 @@ module
 prelude
 public import OmegaInit.Control.Id
 public import OmegaInit.Data.Option.Basic
+public import OmegaInit.WF
 
 private opaque Omega.Std.Internal.idOpaque {α : Sort u} :
     Omega.Subtype (fun f : α → α => Eq f (@Omega.id α)) :=
@@ -105,6 +106,39 @@ port_proof Std.IterM.Step.toPure_yield
 port_proof Std.IterM.Step.toPure_skip
 port_proof Std.IterM.Step.toPure_done
 port_definition Std.Iter.step with_native_code
+
+port_definition Std.Iterators.toIterM with_native_code
+port_proof Std.IterM.step_eq
+port_proof Std.IterM.step_mk by_reflexivity
+port_proof Std.Iter.step_eq
+port_definition Std.IterM.IsPlausibleOutput
+port_definition Std.IterM.IsPlausibleSuccessorOf
+port_definition Std.IterM.IsPlausibleSkipSuccessorOf
+port_definition Std.Iter.IsPlausibleOutput
+port_definition Std.Iter.IsPlausibleSuccessorOf
+port_definition Std.Iter.IsPlausibleSkipSuccessorOf
+port_inductive Std.IterM.IsPlausibleIndirectOutput
+port_inductive Std.IterM.IsPlausibleIndirectSuccessorOf
+port_inductive Std.Iter.IsPlausibleIndirectOutput
+port_inductive Std.Iter.IsPlausibleIndirectSuccessorOf
+port_proof Std.IterM.IsPlausibleIndirectSuccessorOf.trans
+port_proof Std.IterM.IsPlausibleIndirectSuccessorOf.single
+port_proof Std.IterM.IsPlausibleIndirectOutput.trans
+port_proof Std.Iter.IsPlausibleIndirectSuccessorOf.trans
+port_proof Std.Iter.IsPlausibleIndirectOutput.trans
+port_prop_record Std.Iterators.Finite
+port_prop_record Std.Iterators.Productive
+port_native_records Std.IterM.TerminationMeasures.Finite, Std.IterM.TerminationMeasures.Productive
+port_definition Std.IterM.TerminationMeasures.Finite.Rel
+port_definition Std.IterM.TerminationMeasures.Productive.Rel
+port_definition Std.IterM.finitelyManySteps with_native_code
+port_definition Std.IterM.finitelyManySteps! with_native_code
+port_definition Std.IterM.finitelyManySkips with_native_code
+port_definition Std.IterM.finitelyManySkips! with_native_code
+port_definition Std.Iter.finitelyManySteps with_native_code
+port_definition Std.Iter.finitelyManySteps! with_native_code
+port_definition Std.Iter.finitelyManySkips with_native_code
+port_definition Std.Iter.finitelyManySkips! with_native_code
 
 /- The composition theorem below equates functions on iterator steps. Its pinned
 proof applies function extensionality. The pointwise composition theorem above
