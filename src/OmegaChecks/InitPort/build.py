@@ -298,7 +298,7 @@ def generate(stage, product, seed, roots, excluded):
             "Init.Control.StateRef": {"StateRefT'.set"},
             "Init.System.ST": {"ST.mkRef", "ST.Ref.set", "ST.Ref.swap"},
         }, [product / "native" / "reference.o"])
-    if "OmegaInit.System.IO" in graph:
+    if graph.get("OmegaInit.System.IO") is not None:
         compile_state_runtime(stage, product, artifact, inventory, "TaskIO", "task_io", {
             "Init.System.IO": {"IO.getTaskState", "IO.hasFinished", "IO.wait", "IO.waitAny", "IO.waitAny'", "IO.cancel", "IO.checkCanceled",
                                *(f"{ns}.{name}" for ns in ("BaseIO", "EIO", "IO")
