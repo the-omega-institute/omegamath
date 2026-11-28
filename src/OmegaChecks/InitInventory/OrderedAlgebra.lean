@@ -1,6 +1,7 @@
 module
 public import Lean
 import Lean.Replay
+import all OmegaChecks.InitPort.Alternatives.GrindRing
 import all Lean.Util.CollectAxioms
 public import OmegaChecks.InitInventory.Logic
 
@@ -658,5 +659,49 @@ def linearCertificates : List (Name × Name × Name × Name) := [
   (``eq_eq_true, ``ReflexiveEq, ``ofValidEq, ``reflexiveEqOfTest),
   (``le_eq_true, ``ReflexiveLE, ``ofValidLE, ``reflexiveLEOfTest),
   (``le_eq_false, ``SuccessorLEFalse, ``ofUnsatLE, ``successorLEOfTest)]
+
+namespace RingEquality
+
+open Lean.Grind Lean.Grind.CommRing
+
+/-- Identifying equality propositions before and after subtracting the right side. -/
+abbrev Difference {α : Type u} [Ring α] : Prop :=
+  ∀ a b : α, (a = b) = (a - b = 0)
+
+/-- The pinned two-variable context sends the comparison to its difference against zero. -/
+private theorem specialize {α : Type u} [Ring α] (a b : α)
+    (rule : (Expr.denote (.branch 1 (.leaf a) (.leaf b)) (.var 0) =
+             Expr.denote (.branch 1 (.leaf a) (.leaf b)) (.var 1)) =
+            (Expr.denote (.branch 1 (.leaf a) (.leaf b)) (.sub (.var 0) (.var 1)) =
+             Expr.denote (.branch 1 (.leaf a) (.leaf b)) (.num 0))) :
+    (a = b) = (a - b = 0) := rule
+
+theorem commutative : (type_of% @eq_norm_expr.{u}) ↔
+    (∀ {α : Type u} [CommRing α], Difference (α := α)) := by
+  constructor
+  · intro rule α _ a b
+    exact specialize a b (rule (.branch 1 (.leaf a) (.leaf b)) (.var 0) (.var 1)
+      (.sub (.var 0) (.var 1)) (.num 0) rfl)
+  · intro dif α _ ctx l r s t cert
+    have poly := OmegaChecks.InitPort.Alternatives.polyEqOfBeq
+      (p := (l.sub r).toPoly_k) (q := (s.sub t).toPoly_k) cert
+    have same := congrArg (Poly.denote ctx) poly
+    rw [Expr.toPoly_k_eq_toPoly, Expr.toPoly_k_eq_toPoly, Expr.denote_toPoly, Expr.denote_toPoly] at same
+    exact (dif _ _).trans ((congrArg (fun d : α => d = 0) same).trans (dif _ _).symm)
+
+theorem noncommutative : (type_of% @eq_norm_expr_nc.{u}) ↔
+    (∀ {α : Type u} [Ring α], Difference (α := α)) := by
+  constructor
+  · intro rule α _ a b
+    exact specialize a b (rule (.branch 1 (.leaf a) (.leaf b)) (.var 0) (.var 1)
+      (.sub (.var 0) (.var 1)) (.num 0) rfl)
+  · intro dif α _ ctx l r s t cert
+    have poly := OmegaChecks.InitPort.Alternatives.polyEqOfBeq
+      (p := (l.sub r).toPoly_nc) (q := (s.sub t).toPoly_nc) cert
+    have same := congrArg (Poly.denote ctx) poly
+    rw [Expr.denote_toPoly_nc, Expr.denote_toPoly_nc] at same
+    exact (dif _ _).trans ((congrArg (fun d : α => d = 0) same).trans (dif _ _).symm)
+
+end RingEquality
 
 end OmegaChecks.InitBoundaries
