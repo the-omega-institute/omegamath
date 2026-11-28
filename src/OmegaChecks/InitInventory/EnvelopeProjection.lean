@@ -56,8 +56,8 @@ private abbrev diagonal (b : Bool) := (b, b)
 
 private theorem related : @r Bool base.toSemiring (diagonal true) (diagonal false) := ⟨false, rfl⟩
 
-private theorem separate (r : Bool × Bool → Bool × Bool → Prop) :
-    RepresentativeQuotient.point r (diagonal true) ≠ RepresentativeQuotient.point r (diagonal false) :=
+public theorem refuteProjection (r : Bool × Bool → Bool × Bool → Prop) :
+    RepresentativeQuotient.point r (true, true) ≠ RepresentativeQuotient.point r (false, false) :=
   fun equal => Bool.noConfusion (congrArg Prod.fst equal)
 
 private abbrev negSample {α : Type} [s : CommSemiring α] [extra : CommRing (Q α)] (q : Q α) :=
@@ -66,18 +66,32 @@ private abbrev negSample {α : Type} [s : CommSemiring α] [extra : CommRing (Q 
 private abbrev subSample {α : Type} [s : CommSemiring α] [extra : CommRing (Q α)] (q : Q α) :=
   @Sub.sub _ (@instSubQ α s extra) (Q.mk (0, 0)) q
 
+private abbrev negSignature.{u} := ∀ {α : Type u} [CommSemiring α] [CommRing (Q α)], Neg (Q α)
+private abbrev subSignature.{u} := ∀ {α : Type u} [CommSemiring α] [CommRing (Q α)], Sub (Q α)
+
+public def supports (owner name : Name) : Bool :=
+  owner == `Init.Grind.Ring.Envelope && [``instNegQ, ``instSubQ].contains name
+
 /-- Inspect the pinned lift at an open quotient argument and arbitrary caller instance.
 Its coherence at the two related diagonal representatives would identify their payloads. -/
-public def certify (official visible evidence : Environment) (source : Name) : IO Unit := do
-  let sample ← if source == ``instNegQ then pure ``negSample else if source == ``instSubQ then
-    pure ``subSample else throw <| IO.userError s!"unknown envelope projection {source}"
+public def certifyDeclaration (official visible evidence : Environment) (owner : Name) (source : ConstantInfo) : IO Unit := do
+  let name := source.name
+  unless supports owner name && (source matches .defnInfo _) && !source.isUnsafe && !source.isPartial &&
+      source.numLevelParams == 1 do throw <| IO.userError s!"unexpected envelope projection {owner}/{name}"
+  let some idx := visible.getModuleIdx? owner | throw <| IO.userError s!"missing defining module {owner}"
+  let some exported := visible.find? name | throw <| IO.userError s!"missing public declaration {name}"
+  let (sample, signature) := if name == ``instNegQ then (``negSample, ``negSignature) else (``subSample, ``subSignature)
+  let some sig := evidence.find? signature | throw <| IO.userError s!"missing projected signature {signature}"
+  let expectedType := sig.instantiateValueLevelParams! (source.levelParams.map Level.param)
+  unless visible.getModuleIdxFor? name == some idx && exported.type.equal source.type &&
+      Kernel.isDefEqGuarded visible {} source.type expectedType do throw <| IO.userError s!"wrong public signature of {name}"
   let some test := evidence.find? sample | throw <| IO.userError s!"missing {sample}"
-  let clean ← replayBoundaryDependencies official evidence [``representativeRing, ``base, ``related, ``separate]
+  let clean ← replayBoundaryDependencies official evidence [``representativeRing, ``base, ``related, ``refuteProjection]
   let some actualRing := clean.find? ``representativeRing | throw <| IO.userError "missing representative ring"
   let pair := mkApp2 (mkConst ``Prod [0,0]) (mkConst ``Bool) (mkConst ``Bool)
   unless Kernel.isDefEqGuarded clean {} actualRing.type (mkApp (mkConst ``CommRing [0]) pair) do
     throw <| IO.userError "incorrect commutative ring on the representative carrier"
-  let some refuter := clean.find? ``separate | throw <| IO.userError "missing diagonal refutation"
+  let some refuter := clean.find? ``refuteProjection | throw <| IO.userError "missing diagonal refutation"
   let relation := Expr.forallE `x pair (.forallE `y pair (.sort .zero) .default) .default
   let point := mkApp2 (mkConst ``RepresentativeQuotient.point [1]) pair (.bvar 0)
   let d (b : Name) := mkApp (mkConst ``diagonal) (mkConst b)
@@ -89,23 +103,23 @@ public def certify (official visible evidence : Environment) (source : Name) : I
     let #[α, s, extra, q] := args | throwError "expected the two class instances and one quotient input"
     let ctx ← getLCtx
     let call := testBody.beta args
-    unless call.getUsedConstantsAsSet.contains source do throwError "missing public instance {source}"
+    unless call.getUsedConstantsAsSet.contains name do throwError "missing public instance {name}"
     let extraType ← Meta.inferType extra
     let quotientType ← Meta.inferType q
     unless Kernel.isDefEqGuarded visible ctx extraType (mkApp (mkConst ``CommRing [0]) quotientType) do
-      throwError "unexpected envelope class premise for {source}"
+      throwError "unexpected envelope class premise for {name}"
     let qType ← ofExceptKernelException (Kernel.whnf visible ctx quotientType)
     unless qType.isAppOfArity ``Quot 2 && Kernel.isDefEqGuarded visible ctx qType.getAppArgs[0]!
-        (mkApp2 (mkConst ``Prod [0,0]) α α) do throwError "unexpected quotient carrier of {source}"
+        (mkApp2 (mkConst ``Prod [0,0]) α α) do throwError "unexpected quotient carrier of {name}"
     let result ← ofExceptKernelException (Kernel.check visible ctx call)
     unless Kernel.isDefEqGuarded visible ctx result quotientType do throwError "unexpected projection result"
     let primitive ← ofExceptKernelException (Kernel.whnf visible ctx call)
     unless primitive.isAppOfArity ``Quot.lift 6 && primitive.appArg! == q do
-      throwError "no public primitive lift on the variable quotient for {source}"
+      throwError "no public primitive lift on the variable quotient for {name}"
     let partialLift := primitive.appFn!.appFn!
     let type ← ofExceptKernelException (Kernel.check visible ctx partialLift)
     let .forallE _ coherence _ _ ← ofExceptKernelException (Kernel.whnf visible ctx type)
-      | throwError "no primitive coherence for {source}"
+      | throwError "no primitive coherence for {name}"
     let specialized := (← Meta.mkLambdaFVars #[α,s] coherence).beta #[mkConst ``Bool, mkConst ``base]
     unless !specialized.hasFVar do throwError "coherence retained the arbitrary commutative ring or the variable"
     Meta.withLocalDeclD `respect specialized fun h => do
@@ -117,7 +131,11 @@ public def certify (official visible evidence : Environment) (source : Name) : I
       for (side, bit) in [(left, ``Bool.true), (right, ``Bool.false)] do
         let value ← ofExceptKernelException (Kernel.whnf evidence ctx side)
         unless value.isAppOfArity ``Quot.mk 3 && Kernel.isDefEqGuarded evidence ctx value.appArg! (d bit) do
-          throwError "wrong representative in the lift coherence of {source}"
+          throwError "wrong representative in the lift coherence of {name}"
   check.run' |>.toIO' {fileName := "<public commutative ring envelope>", fileMap := default} {env := evidence}
+
+public def certify (official visible evidence : Environment) (name : Name) : IO Unit := do
+  let some source := official.find? name | throw <| IO.userError s!"missing projection {name}"
+  certifyDeclaration official visible evidence `Init.Grind.Ring.Envelope source
 
 end OmegaChecks.InitBoundaries.EnvelopeProjection
