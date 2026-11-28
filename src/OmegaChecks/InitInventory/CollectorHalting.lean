@@ -91,6 +91,22 @@ theorem not_computable_search_output_length
       searchOutputLength (@measure) (fun fuel => (Code.evaln fuel c input).isSome)) :=
   not_computable_signal_bound _ (signalAtSearchOutputLength (@measure) correct) input
 
+/-- A loop with the pinned law on finite identity-monad iterators cannot compute even
+the output count of all bounded program simulations at one fixed input. -/
+theorem not_computable_lawful_loop_length
+    (loop : type_of% (@Std.IteratorLoop.defaultImplementation.{0, 0, 0, 0}))
+    (laws : ∀ {α β : Type} [inst : Iterator α Id β] [Finite α Id],
+      letI := @loop β α Id Id _ inst
+      LawfulIteratorLoop α Id Id) (input : Nat) :
+    ¬ Computable (fun c : Code => searchOutputLength
+      (fun {α β} [inst : Iterator α Id β] it => letI := @loop β α Id Id _ inst; it.length)
+      (fun fuel => (Code.evaln fuel c input).isSome)) := by
+  apply not_computable_search_output_length
+  intro α β inst finite it
+  let := @loop β α Id Id _ inst
+  let := @laws α β inst finite
+  exact Iter.length_toList_eq_length.symm
+
 /-- Use the iterator itself as the representation of a slice, with its original step function. -/
 def iteratorSliceLength
     (measure : ∀ {γ α β : Type} [ToIterator (Slice γ) Id α β] [Iterator α Id β], Slice γ → Nat)

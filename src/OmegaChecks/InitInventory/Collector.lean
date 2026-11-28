@@ -343,19 +343,30 @@ def limitedOmniscienceFromCollector (collect : type_of% (@Std.Iter.toList.{0}))
   limitedOmniscienceFromLength (fun it => (collect it).length)
     (fun it => congrArg List.length (correct it)) f
 
-/-- A universal default loop can count outputs before the first signal. It suffices that its
-identity-monad specialization agrees with the official loop on finite iterators. -/
-def limitedOmniscienceFromDefaultLoop (loop : type_of% (@Std.IteratorLoop.defaultImplementation.{0,0,0,0}))
-    (correct : ∀ {α β : Type} [inst : Iterator α Id β] [Finite α Id],
-      @loop β α Id Id _ inst = @IteratorLoop.defaultImplementation β α Id Id _ inst)
+/-- The constructor field of the pinned law characterizes the loop only on well-founded
+calls. Its finite identity-monad instances already characterize the output count. -/
+def limitedOmniscienceFromLawfulLoop (loop : type_of% (@Std.IteratorLoop.defaultImplementation.{0,0,0,0}))
+    (laws : ∀ {α β : Type} [inst : Iterator α Id β] [Finite α Id],
+      letI := @loop β α Id Id _ inst
+      LawfulIteratorLoop α Id Id)
     (f : Nat → Bool) : Decidable (∃ n, f n = true) := by
   apply limitedOmniscienceFromLength (f := f) (fun {α β} [inst : Iterator α Id β] it =>
     letI := @loop β α Id Id _ inst
     it.length)
   intro α β inst finite it
-  rw [correct]
-  letI : IteratorLoop α Id Id := .defaultImplementation
+  letI := @loop β α Id Id _ inst
+  letI := @laws α β inst finite
   exact Iter.length_toList_eq_length.symm
+
+/-- Agreement of whole identity-monad loop instances on finite iterators supplies the law. -/
+def limitedOmniscienceFromDefaultLoop (loop : type_of% (@Std.IteratorLoop.defaultImplementation.{0,0,0,0}))
+    (correct : ∀ {α β : Type} [inst : Iterator α Id β] [Finite α Id],
+      @loop β α Id Id _ inst = @IteratorLoop.defaultImplementation β α Id Id _ inst)
+    (f : Nat → Bool) : Decidable (∃ n, f n = true) := by
+  apply limitedOmniscienceFromLawfulLoop @loop (f := f)
+  intro α β inst finite
+  rw [correct]
+  exact @Std.instLawfulIteratorLoopDefaultImplementation β α Id Id _ _ inst finite
 
 /-- A default loop body that agrees on finite identity iterators can count all outputs
 before the first signal. -/

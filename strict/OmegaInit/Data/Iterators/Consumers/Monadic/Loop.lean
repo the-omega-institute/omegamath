@@ -49,6 +49,13 @@ limitedOmniscienceFromDefaultForIn and limitedOmniscienceFromDefaultLoop in
 OmegaChecks.InitBoundaries.Collector. The pinned .wf operation accepts an
 explicit well-foundedness proof. -/
 
+/- Std.LawfulIteratorLoop.mk, .lawful, .rec, .recOn and .casesOn refer to
+Std.IteratorLoop.defaultImplementation in their pinned types. The same operand
+is the loop instance in Std.instLawfulIteratorLoopDefaultImplementation.
+An unrestricted replacement satisfying the pinned law on finite identity-monad
+iterators would decide whether an arbitrary Boolean stream ever returns true
+(OmegaChecks.InitBoundaries.Collector.limitedOmniscienceFromLawfulLoop). -/
+
 /- Std.IteratorLoop.WithWF.mk.injEq equates propositions through Eq.propIntro.
 The private helper below uses eq_false. Its public wellFounded_of_productive
 theorem has a constructive proof in OmegaChecks.InitPort.Alternatives.Collect.Steps.
