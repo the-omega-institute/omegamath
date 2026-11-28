@@ -30,3 +30,11 @@ port_definition Id.instMonadAttach with_native_code
 
 port_definition ForIn.toArray with_native_code
 port_definition ForIn.toList with_native_code
+
+port_proof Id.instLawfulMonadAttach
+
+attribute [instance] Omega.Id.instMonad
+attribute [instance] Omega.Id.instOfNat
+attribute [instance] Omega.Id.instMonadLiftTOfPure
+attribute [instance] Omega.Id.instMonadAttach
+attribute [instance] Omega.Id.instLawfulMonadAttach

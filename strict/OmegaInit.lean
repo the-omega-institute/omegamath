@@ -7,9 +7,11 @@ prelude
 
 public import OmegaInit.Classical
 public import OmegaInit.Coe
+public import OmegaInit.Control.Except
 public import OmegaInit.Control.ExceptCps
 public import OmegaInit.Control.Lawful.Basic
 public import OmegaInit.Control.Lawful.Instances
+public import OmegaInit.Control.Option
 public import OmegaInit.Control.Reader
 public import OmegaInit.Control.StateCps
 public import OmegaInit.Core
