@@ -36,6 +36,13 @@ port_proof Option.toList_eq_singleton_iff by_constructive_casts
 port_proof Option.length_toList_eq_zero_iff by_constructive_casts
 port_proof Option.length_toList_eq_one_iff by_constructive_casts
 
+attribute [simp] Omega.Option.forIn'_toList Omega.Option.forIn_toList Omega.Option.foldlM_toList
+  Omega.Option.foldrM_toList Omega.Option.foldl_toList Omega.Option.foldr_toList Omega.Option.head?_toList
+
+/- The pinned simp rules for mem_toList, pairwise_toList, length_toList_le,
+toList_eq_nil_iff, toList_eq_singleton_iff and length_toList_eq_one_iff produce
+proposition equalities. Their generated rewrite proofs use propext. -/
+
 /- Open: Option.length_toList_choice_eq_one states that (Option.choice α).toList.length = 1
 for every inhabited type α. This forces a selector with the pinned type of Option.choice to
 return some a at each inhabited type, giving Classical.choice by extracting a.
