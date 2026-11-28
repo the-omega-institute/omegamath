@@ -185,6 +185,9 @@ private def logicalConsequence? (owner name : Name) : Option (Name × Name) := d
     if let some (_, _, witness) := OmegaChecks.InitBoundaries.ReferenceSelection.witnesses.find?
         (fun entry => entry.1 == owner && entry.2.1 == name) then
       return (``OmegaChecks.InitBoundaries.ReferenceSelection.Selection, witness)
+  if owner == `Init.Data.Int.Lemmas || owner == `Init.Data.Int.LemmasAux then
+    if let some result := OmegaChecks.InitBoundaries.IntegerComparison.witnesses.lookup name then
+      return result
   if owner == `Init.Data.Int.OfNat then
     if let some result := OmegaChecks.InitBoundaries.NaturalCastComparison.equivalences.lookup name then
       return result

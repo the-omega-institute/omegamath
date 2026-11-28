@@ -462,17 +462,13 @@ theorem rightIff : (type_of% @List.append_cancel_right_eq.{u}) ↔ CommonLast.{u
       rw [← snocAppend xs a s, ← snocAppend ys a s]
       exact (ih (xs ++ [a]) (ys ++ [a])).trans (rule a xs ys)
 
-private theorem bitEq {b c : Bool} (h : (b = true) ↔ (c = true)) : b = c := by
-  cases b <;> cases c
-  · rfl
-  · cases h.mpr rfl
-  · cases h.mp rfl
-  · rfl
+private theorem bitEq {b c value : Bool} (h : (b = value) ↔ (c = value)) : b = c := by
+  cases value <;> cases b <;> cases c <;> first | rfl | cases h.mpr rfl | cases h.mp rfl
 
-private theorem coherent {b c : Bool} {p q : Prop} (hb : (b = true) = p)
-    (hc : (c = true) = q) (h : p ↔ q) : p = q := by
+private theorem coherent {b c value : Bool} {p q : Prop} (hb : (b = value) = p)
+    (hc : (c = value) = q) (h : p ↔ q) : p = q := by
   have eq := bitEq ((Iff.of_eq hb).trans (h.trans (Iff.of_eq hc.symm)))
-  exact hb.symm.trans ((congrArg (fun t : Bool => t = true) eq).trans hc)
+  exact hb.symm.trans ((congrArg (fun t : Bool => t = value) eq).trans hc)
 
 /-- Logically equivalent list equalities have equal proposition types across element types. -/
 def ListEquality : Prop := ∀ {α β : Type u} [BEq α] [LawfulBEq α] [BEq β] [LawfulBEq β]
@@ -588,5 +584,40 @@ def witnesses : List (Name × Name × Name) := [
   (``Array.isNone_idxOf?, ``ArrayAbsence, ``ofArraySearch)]
 
 end ContainerEquality
+
+namespace IntegerComparison
+
+/-- Equivalent instances of the integer relation have equal proposition types. -/
+def Coherence (rel : Int → Int → Prop) : Prop :=
+  ∀ a b c d : Int, (rel a b ↔ rel c d) → rel a b = rel c d
+
+private theorem ofReflection {bit : Int → Int → Bool} {value : Bool} {rel : Int → Int → Prop}
+    (reflect : ∀ a b, (bit a b = value) = rel a b) : Coherence rel :=
+  fun a b c d h => ContainerEquality.coherent (reflect a b) (reflect c d) h
+
+abbrev Equality := Coherence (· = ·)
+abbrev Inequality := Coherence (· ≠ ·)
+abbrev LessEqual := Coherence (· ≤ ·)
+abbrev Less := Coherence (· < ·)
+abbrev NotLessEqual := Coherence (fun a b => ¬ a ≤ b)
+abbrev NotLess := Coherence (fun a b => ¬ a < b)
+
+theorem ofEq (rule : type_of% @Int.beq'_eq) : Equality := ofReflection rule
+theorem ofNe (rule : type_of% @Int.beq'_ne) : Inequality := ofReflection rule
+theorem ofLE (rule : type_of% @Int.ble'_eq_true) : LessEqual := ofReflection rule
+theorem ofLT (rule : type_of% @Int.blt'_eq_true) : Less := ofReflection rule
+theorem ofNotLE (rule : type_of% @Int.ble'_eq_false) : NotLessEqual := ofReflection rule
+theorem ofNotLT (rule : type_of% @Int.blt'_eq_false) : NotLess := ofReflection rule
+
+def witnesses : List (Name × Name × Name) := [
+  (``Int.beq'_eq, ``Equality, ``ofEq), (``Int.beq'_ne, ``Inequality, ``ofNe),
+  (``Int.ble'_eq_true, ``LessEqual, ``ofLE), (``Int.blt'_eq_true, ``Less, ``ofLT),
+  (``Int.ble'_eq_false, ``NotLessEqual, ``ofNotLE), (``Int.blt'_eq_false, ``NotLess, ``ofNotLT)]
+
+run_cmd
+  for (_, _, name) in witnesses do
+    unless (← collectAxioms name).isEmpty do throwError "integer comparison witness {name} uses axioms"
+
+end IntegerComparison
 
 end OmegaChecks.InitBoundaries
