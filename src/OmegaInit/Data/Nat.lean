@@ -13,6 +13,7 @@ public import OmegaInit.Data.Nat.MinMax
 public import OmegaInit.Data.Nat.Mod
 public import OmegaInit.Data.Nat.Order
 public import OmegaInit.Data.Nat.Power2
+public import OmegaInit.Data.Nat.Sqrt
 
 /-! Namespace aliases to the pinned public interface. -/
 public section

@@ -42,6 +42,7 @@ public import OmegaChecks.InitPort.Alternatives.NatFold
 public import OmegaChecks.InitPort.Alternatives.NatLinear
 public import OmegaChecks.InitPort.Alternatives.NatSOM
 public import OmegaChecks.InitPort.Alternatives.NatOrder
+public import OmegaChecks.InitPort.Alternatives.NatSqrt
 public import OmegaChecks.InitPort.Alternatives.OmegaIntList
 public import OmegaChecks.InitPort.Alternatives.Option
 public import OmegaChecks.InitPort.Alternatives.OrderPackages
