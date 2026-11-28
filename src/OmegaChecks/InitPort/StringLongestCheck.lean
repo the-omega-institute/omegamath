@@ -3,6 +3,7 @@ meta import OmegaChecks.InitPort.StrictReplay
 import OmegaChecks.InitPort.StrictReplay
 meta import OmegaChecks.InitPort.Translation
 import OmegaChecks.InitPort.Translation
+import OmegaChecks.InitInventory.SplitPositive
 
 open Lean InitKernelPort
 
@@ -13,6 +14,8 @@ public def main (args : List String) : IO Unit := do
   let target := `Classical.em
   let official ← importModules #[{module := owner}] {} (level := .private)
   let some em := official.find? target | throw <| IO.userError "missing official excluded middle"
+  let positiveSource ← importModules #[{module := `OmegaChecks.InitInventory.SplitPositive, importAll := true}]
+    {} (level := .private)
   searchPathRef.set [evidence, lib]
   let proofModule := `StrictStringLongest
   let env ← importModules #[{module := proofModule}] {} (level := .private)
@@ -32,6 +35,10 @@ public def main (args : List String) : IO Unit := do
         Kernel.isDefEqGuarded env {} proof.type expected do
       throw <| IO.userError s!"incorrect strict implication for {owner}/{name}"
   let count ← OmegaChecks.InitPort.replayStrict env.toKernelEnv (implications.map Prod.snd)
+  let positive := ``OmegaChecks.InitInventory.SplitPositive.weakEMOfPositive
+  let withPositive ← OmegaChecks.InitPort.restoreEvidence positiveSource env.toKernelEnv positive
+  let positiveCount ← OmegaChecks.InitPort.replayStrict withPositive #[portName positive]
+  IO.println s!"Replayed the positive split equation's implication of weak excluded middle with {positiveCount} declarations and zero axioms."
   let rows := implications.map fun (name, witness) => #[owner.toString, name.toString, target.toString, witness.toString]
   IO.FS.writeFile output (toJson rows).compress
   IO.println s!"Replayed {rows.size} strict longest-match implications of excluded middle with {count} declarations and zero axioms."

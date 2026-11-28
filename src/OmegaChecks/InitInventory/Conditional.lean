@@ -8,6 +8,7 @@ public import OmegaChecks.InitInventory.RangeLoopLift
 public import OmegaChecks.InitInventory.RangeCongruence
 public import OmegaChecks.InitInventory.FieldNormalization
 public import OmegaChecks.InitInventory.StringPatterns
+public import OmegaChecks.InitInventory.SplitPositive
 public import OmegaChecks.InitInventory.StringSearchLoops
 public import OmegaChecks.InitInventory.StringSplitLoops
 
@@ -373,10 +374,11 @@ public def conditionalConsequence? (owner name : Name) : Option (String × Name 
     if name == ``String.Slice.Pattern.Model.revMatchAt?_cast || name == ``String.Slice.Pattern.Model.lt_of_revMatchAt?_eq_some then
       return ("∀ P : Prop, Decidable P", ``OmegaChecks.InitInventory.StringPatterns.decidableOfStrictBackwardResult,
         "The revMatchAt? operand returns some a at b iff IsLongestRevMatchAt pat a b for every strict model")
-  if owner == `Init.Data.String.Lemmas.Pattern.Split.Basic && name == ``String.Slice.Pattern.Model.split then
-    return ("OmegaChecks.InitInventory.StringPatterns.WeakExcludedMiddle",
-      `OmegaChecks.InitInventory.StringPatterns.weakExcludedMiddleOfOfficialSplit,
-      "Pointwise agreement with Model.split (split_endPos, split_eq_of_isLongestMatchAt, split_eq_of_not_matchesAt). On the one-character slice the accepting and rejecting strict models require two and one pieces respectively, with the model proposition erased")
+  if owner == `Init.Data.String.Lemmas.Pattern.Split.Basic &&
+      [``String.Slice.Pattern.Model.split, ``String.Slice.Pattern.Model.split_eq_of_isLongestMatchAt].contains name then
+    return ((``OmegaChecks.InitInventory.StringPatterns.WeakExcludedMiddle).toString,
+      ``OmegaChecks.InitInventory.SplitPositive.weakEMOfPositive,
+      "A splitter of the original type satisfies the positive match equation. On aa one two-character match adds one segment and two single-character matches add two segments to the same endpoint result")
   let (witness, behavior) ← match owner, name with
     | `Init.Data.Iterators.Consumers.Monadic.Collect, ``Std.IterM.toArray.go =>
       some (``OmegaChecks.InitBoundaries.Collector.limitedOmniscienceFromArrayAccumulator,
