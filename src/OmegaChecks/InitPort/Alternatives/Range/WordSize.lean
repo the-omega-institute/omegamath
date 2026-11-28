@@ -504,6 +504,68 @@ public theorem Int32.instLawfulUpwardEnumerableLeast?._proof_2 :
     type_of% (private_decl% @_root_.Int32.instLawfulUpwardEnumerableLeast?._proof_2) :=
   fun _ lower impossible => impossible (Int.add_nonneg_iff_neg_le.mpr lower)
 
+/-- Reach a signed word from its minimum using the nonnegative distance in integers. -/
+private theorem signedLeast {α : Type} [UpwardEnumerable α] [Least? α]
+    (toInt : α → Int) (minimum : α) (least : Least?.least? = some minimum)
+    (lower : ∀ x, toInt minimum ≤ toInt x)
+    (step : ∀ x (n : Nat), toInt minimum + n = toInt x → succMany? n minimum = some x) :
+    LawfulUpwardEnumerableLeast? α where
+  least?_le x := by
+    let a := toInt minimum
+    let b := toInt x
+    let n := (b - a).toNat
+    refine ⟨minimum, least, n, step x n ?_⟩
+    have castn : (n : Int) = b - a := Int.toNat_of_nonneg (Int.sub_nonneg_of_le (lower x))
+    exact (congrArg (a + ·) castn).trans ((Int.add_comm _ _).trans (Int.sub_add_cancel _ _))
+
+public theorem Int8.instLawfulUpwardEnumerableLeast? :
+    type_of% (private_decl% @_root_.Int8.instLawfulUpwardEnumerableLeast?) := by
+  apply signedLeast _root_.Int8.toInt _root_.Int8.minValue rfl _root_.Int8.minValue_le_toInt
+  intro x n reach
+  have upper : _root_.Int8.minValue.toInt + n ≤ _root_.Int8.maxValueSealed.toInt := by
+    rw [_root_.Int8.maxValueSealed_def, reach]
+    exact x.toInt_le
+  unfold UpwardEnumerable.succMany? _root_.Int8.instUpwardEnumerable
+  dsimp only
+  rw [dite_eq_left upper]
+  exact congrArg some (_root_.Int8.toInt_inj.mp (_root_.Int8.toInt_ofIntLE.trans reach))
+
+public theorem Int16.instLawfulUpwardEnumerableLeast? :
+    type_of% (private_decl% @_root_.Int16.instLawfulUpwardEnumerableLeast?) := by
+  apply signedLeast _root_.Int16.toInt _root_.Int16.minValue rfl _root_.Int16.minValue_le_toInt
+  intro x n reach
+  have upper : _root_.Int16.minValue.toInt + n ≤ _root_.Int16.maxValueSealed.toInt := by
+    rw [_root_.Int16.maxValueSealed_def, reach]
+    exact x.toInt_le
+  unfold UpwardEnumerable.succMany? _root_.Int16.instUpwardEnumerable
+  dsimp only
+  rw [dite_eq_left upper]
+  exact congrArg some (_root_.Int16.toInt_inj.mp (_root_.Int16.toInt_ofIntLE.trans reach))
+
+public theorem Int32.instLawfulUpwardEnumerableLeast? :
+    type_of% (private_decl% @_root_.Int32.instLawfulUpwardEnumerableLeast?) := by
+  apply signedLeast _root_.Int32.toInt _root_.Int32.minValue rfl _root_.Int32.minValue_le_toInt
+  intro x n reach
+  have upper : _root_.Int32.minValue.toInt + n ≤ _root_.Int32.maxValueSealed.toInt := by
+    rw [_root_.Int32.maxValueSealed_def, reach]
+    exact x.toInt_le
+  unfold UpwardEnumerable.succMany? _root_.Int32.instUpwardEnumerable
+  dsimp only
+  rw [dite_eq_left upper]
+  exact congrArg some (_root_.Int32.toInt_inj.mp (_root_.Int32.toInt_ofIntLE.trans reach))
+
+public theorem Int64.instLawfulUpwardEnumerableLeast? :
+    type_of% (private_decl% @_root_.Int64.instLawfulUpwardEnumerableLeast?) := by
+  apply signedLeast _root_.Int64.toInt _root_.Int64.minValue rfl _root_.Int64.minValue_le_toInt
+  intro x n reach
+  have upper : _root_.Int64.minValue.toInt + n ≤ _root_.Int64.maxValueSealed.toInt := by
+    rw [_root_.Int64.maxValueSealed_def, reach]
+    exact x.toInt_le
+  unfold UpwardEnumerable.succMany? _root_.Int64.instUpwardEnumerable
+  dsimp only
+  rw [dite_eq_left upper]
+  exact congrArg some (_root_.Int64.toInt_inj.mp (_root_.Int64.toInt_ofIntLE.trans reach))
+
 public theorem Int64.instLawfulUpwardEnumerableLeast?._proof_2 :
     type_of% (private_decl% @_root_.Int64.instLawfulUpwardEnumerableLeast?._proof_2) :=
   fun _ lower impossible => impossible (Int.add_nonneg_iff_neg_le.mpr lower)
