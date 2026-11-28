@@ -306,8 +306,9 @@ Std.IterM.TerminationMeasures.Finite.mk.injEq
 Std.IterM.TerminationMeasures.Productive.mk.injEq
 -/
 
-/- These tactic macro handlers run in the Lean elaborator. Their official
-types mention Lean.Macro, which is outside the strict Init kernel library.
+/- The generated iterator module installs these four handlers together with
+their Lean.Macro dependencies. OmegaChecks.InitPort.IteratorMacroCheck
+checks their official types and bodies under ordinary import and empty-kernel replay.
 Std._aux_Init_Data_Iterators_Basic___macroRules_tacticDecreasing_trivial_1
 Std._aux_Init_Data_Iterators_Basic___macroRules_tacticDecreasing_trivial_2
 Std._aux_Init_Data_Iterators_Basic___macroRules_tacticDecreasing_trivial_3
