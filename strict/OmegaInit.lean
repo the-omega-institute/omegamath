@@ -13,6 +13,7 @@ public import OmegaInit.Control.Lawful.Basic
 public import OmegaInit.Control.Lawful.Instances
 public import OmegaInit.Control.Option
 public import OmegaInit.Control.Reader
+public import OmegaInit.Control.State
 public import OmegaInit.Control.StateCps
 public import OmegaInit.Core
 public import OmegaInit.Data.Array.Bootstrap
