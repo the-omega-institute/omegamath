@@ -8,6 +8,7 @@ import OmegaChecks.InitCompiler.StructuralEquations
 import OmegaChecks.InitCompiler.NaturalBootstrap
 import OmegaChecks.InitCompiler.Layout
 import OmegaChecks.InitCompiler.Proofs
+import OmegaChecks.InitCompiler.Recursion
 import OmegaChecks.InitCompiler.CompilerMarkers
 import OmegaChecks.InitCompiler.Translation
 
@@ -142,9 +143,12 @@ private def officialDeclaration (stx : Syntax) : CommandElabM (Environment × Co
   let name := stx.getId
   if isPrivateName name || name.hasMacroScopes then
     throwErrorAt stx "expected a public declaration"
-  let some idx := src.getModuleIdxFor? name | throwErrorAt stx "unknown upstream declaration"
-  unless src.header.moduleNames[idx]! == owner do throwErrorAt stx "expected a declaration from {owner}"
-  let some info := src.find? name | throwErrorAt stx "missing upstream declaration"
+  let some idx := src.getModuleIdx? owner | throwErrorAt stx "missing upstream module {owner}"
+  -- An elaborator-generated theorem can occur in more than one owner.
+  let site := if src.getModuleIdxFor? name == some idx then src.find? name
+    else src.header.moduleData[idx.toNat]!.constants.find? (·.name == name)
+  let some info := site
+    | throwErrorAt stx "expected a declaration from {owner}"
   if name.isInternalOrNum then
     let parent := name.getPrefix
     let structureName := parent.getPrefix
@@ -217,7 +221,9 @@ private def translateConstructiveBody (source : Environment) (value : Expr) : Co
   ofExcept (translateProofTerm source candidate)
 
 @[command_parser, builtin_command_parser] def portProof := leading_parser
-  "port_proof " >> ident >> optional (" using " >> ident) >> optional (" by_reflexivity" <|> " by_finite_cases" <|> " by_constructive_casts")
+  "port_proof " >> ident >> optional (" using " >> ident) >>
+    optional ((" by_reflexivity" <|> " by_finite_cases" <|> " by_constructive_casts" <|> " by_pointwise_recursion") >>
+      optional " exposing_proof")
 
 @[builtin_command_elab portProof] def elabPortProof : CommandElab := fun stx => do
   let (src, info) ← officialDeclaration stx[1]
@@ -233,13 +239,24 @@ private def translateConstructiveBody (source : Environment) (value : Expr) : Co
       let term ← if stx[3][0].getAtomVal == "by_constructive_casts" then do
         let some body := info.value? (allowOpaque := true) | throwError "expected a proof body"
         translateConstructiveBody src body
+      else if stx[3][0].getAtomVal == "by_pointwise_recursion" then do
+        let some body := info.value? (allowOpaque := true) | throwError "expected a fixed point equation"
+        let rule ← Recursion.loadRule
+        let specialized ← Recursion.specialize src rule info body
+        ofExcept (translateProofTerm src specialized)
       else if stx[3][0].getAtomVal == "by_finite_cases" then do
         let some body ← finiteProof? src info.type | throwError "no finite case proof for {info.name}"
         ofExcept (translateProofTerm src body)
       else do
         let some body := elementaryProof? (← getEnv) type | throwError "no reflexivity or assumption proof"
         pure body
-      Lean.addDecl (.thmDecl {target with value := term, all := [target.name]})
+      let expose := !stx[3][1].isNone
+      if expose then
+        let owner := (← getMainModule).replacePrefix `OmegaInit `Init
+        let publicEnv ← importModules #[{module := owner}] {} (level := .exported)
+        unless (publicEnv.find? info.name).any (·.isTheorem) do
+          throwError "the pinned public interface hides the proof"
+      Lean.addDecl (.thmDecl {target with value := term, all := [target.name]}) (forceExpose := expose)
     else if let some proof := implementation then
       Lean.addDecl (.thmDecl {target with value := mkConst proof levels, all := [target.name]})
     else
