@@ -449,3 +449,5 @@ end Omega
 port_proof compareLex.eq_1 by_reflexivity
 port_proof Ordering.then.eq_1 by_reflexivity
 port_proof Ordering.then'.eq_1 by_reflexivity
+
+port_definition Ord.opposite with_native_code

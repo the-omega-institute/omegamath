@@ -10,7 +10,19 @@ public import OmegaInit.Data.Order.Classes
 port_proof Std.instIrreflOfAsymm
 port_proof Std.lt_iff_le_and_not_ge
 port_alternative_proof Std.lt_of_le_of_ne from OmegaChecks.InitPort.Alternatives.Order
+port_proof Std.instReflLeOfIsPreorder
 port_proof Std.instTotalLeOfIsLinearPreorder
+
+namespace Omega.Std
+
+/- The strict kernel can use this reflexivity proof directly.
+The upstream propositional simp registration generates an equality with True. -/
+public theorem le_refl {α : Type u} [LE α] [Refl (LE.le : α → α → Prop)] (a : α) :
+    LE.le a a := Refl.refl a
+
+end Omega.Std
+
+port_proof Std.le_antisymm
 port_proof Std.le_total
 port_definition Std.instTransLeOfIsPreorder
 port_proof Std.le_trans
@@ -19,7 +31,8 @@ port_definition Std.instTransLtOfLeOfLawfulOrderLT
 port_proof Std.instAntisymmLeOfIsPartialOrder
 
 attribute [instance] Omega.Std.instIrreflOfAsymm Omega.Std.instAntisymmLeOfIsPartialOrder
-  Omega.Std.instTransLeOfIsPreorder Omega.Std.instTotalLeOfIsLinearPreorder Omega.Std.instTransLtOfLeOfLawfulOrderLT
+  Omega.Std.instTransLeOfIsPreorder Omega.Std.instReflLeOfIsPreorder
+  Omega.Std.instTotalLeOfIsLinearPreorder Omega.Std.instTransLtOfLeOfLawfulOrderLT
 
 port_proof Std.min_eq_or
 port_proof Std.max_eq_or
