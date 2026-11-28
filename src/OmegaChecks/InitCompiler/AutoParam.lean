@@ -1,5 +1,6 @@
 module
 public import Lean
+import all Lean.Compiler.MetaAttr
 import OmegaChecks.InitCompiler.HostedLexDefault
 
 /-! Keep the syntax read by the Lean elaborator in its native representation. -/
@@ -8,7 +9,7 @@ open Lean
 namespace OmegaChecks.InitCompiler.AutoParam
 
 public def tactic := `OmegaChecks.InitCompiler.HostedLexDefault.tactic
-public def helperPrefix := `OmegaInitFrontend
+public def helperPrefix := mkPrivateNameCore `OmegaInit.Tactics `OmegaInitFrontend
 public def carrierName (name : Name) :=
   name == `autoParam || (`Lean.Syntax).isPrefixOf name
 
@@ -72,6 +73,10 @@ private def syntaxClosure (original isolated : Environment) (checkInstalled := f
     let installed := mapName n
     let support := installed == tactic || carrierName installed || helperPrefix.isPrefixOf installed
     if isolated.contains installed && !(checkInstalled && support) then continue
+    if checkInstalled then
+      if let .inductInfo i := ci then
+        let nested := (List.range' 1 i.numNested).map (mkRecName i.all.head!).appendIndexAfter
+        todo := i.all.map mkRecName ++ nested ++ i.ctors ++ todo
     let copied := copyConstant mapName ci
     decls := decls.insert copied.name copied
     let terms := ci.type :: (ci.value? (allowOpaque := true)).toList
@@ -103,6 +108,20 @@ private partial def addSyntaxConstant (decls : Decls) (n : Name) : StateT NameSe
     | _ => throwError "unsupported syntax dependency {n}"
   Lean.addDecl decl (forceExpose := true)
 
+private def nativeClosure (original : Environment) : IO (NameMap IR.Decl) := do
+  let mut pending := [tactic]
+  let mut result : NameMap IR.Decl := {}
+  while let n :: rest := pending do
+    pending := rest
+    if result.contains n then continue
+    let some code := IR.findEnvDecl original n | throw <| IO.userError s!"missing native syntax operation {n}"
+    if let .extern .. := code then
+      let some idx := original.getModuleIdxFor? n | throw <| IO.userError s!"missing native owner {n}"
+      unless (original.getModulePackageByIdx? idx).isNone do throw <| IO.userError s!"unexpected native package {n}"
+    result := result.insert n code
+    pending := (IR.collectUsedDecls original [code]).toList ++ pending
+  return result
+
 /-- Install a checked copy of the literal syntax type and the closed interpreter expression. -/
 public def install : CoreM Unit := do
   let original ← importModules #[{module := `OmegaChecks.InitCompiler.HostedLexDefault, importAll := true}]
@@ -112,27 +131,56 @@ public def install : CoreM Unit := do
   let _ ← isolated.toKernelEnv.replay decls
   let _ ← (decls.toList.forM fun (n, _) => addSyntaxConstant decls n).run {}
   for (n, expected) in decls do
-    unless (← getEnv).find? n == some expected do throwError "syntax declaration differs at {n}"
+    unless ((← getEnv).setExporting false).find? n == some expected do throwError "syntax declaration differs at {n}"
   -- The interpreter resolves pinned external calls by their original, unprefixed native symbols.
   -- This prelude module contains type annotations and interpreter code only.
   modifyEnv fun e => markMeta (e.setModulePackage none) tactic
-  let mut pending := [tactic]
-  let mut used : NameSet := {}
-  while let n :: rest := pending do
-    pending := rest
-    if used.contains n then continue
-    used := used.insert n
-    let some code := IR.findEnvDecl original n | throwError "missing native syntax operation {n}"
-    if let .extern .. := code then
-      let some idx := original.getModuleIdxFor? n | throwError "missing native owner {n}"
-      unless (original.getModulePackageByIdx? idx).isNone do throwError "unexpected native package {n}"
+  for (n, code) in ← nativeClosure original do
     modifyEnv fun env => IR.declMapExt.addEntry (setDeclMeta env n) code
-    pending := (IR.collectUsedDecls original [code]).toList ++ pending
 
 public def annotateLex (type : Expr) : Expr :=
   type.replace fun e => do
     guard (e.isAppOfArity `Omega.autoParam 2 && e.appArg!.isConstOf `Omega.List.lex._auto_1)
     return mkApp2 (mkConst `autoParam e.getAppFn.constLevels!) e.appFn!.appArg! (mkConst tactic)
+
+/-- Frontend declarations checked against the translated pinned syntax and its dependencies. -/
+public def checkedSupport (strict reference : Environment) : IO NameSet := do
+  let closure ← (syntaxClosure reference strict true).toIO'
+    {fileName := "<isolated frontend syntax>", fileMap := default} {env := strict}
+  let owner := strict.getModuleIdx? `OmegaInit.Tactics
+  let mut checked : NameSet := {}
+  for (name, expected) in closure do
+    let some present := strict.find? name | throw <| IO.userError s!"missing syntax {name}"
+    unless strict.getModuleIdxFor? name == owner && present == expected &&
+        present.type.equal expected.type &&
+        (present.value? (allowOpaque := true)).map ExprStructEq.mk ==
+          (expected.value? (allowOpaque := true)).map ExprStructEq.mk do
+      throw <| IO.userError s!"incorrect isolated syntax dependency {name}"
+    checked := checked.insert name
+  return checked
+
+private def checkNativeSyntax (strict reference : Environment) : IO Unit := do
+  let some owner := strict.getModuleIdx? `OmegaInit.Tactics | throw <| IO.userError "missing strict tactic owner"
+  let expected ← nativeClosure reference
+  let exported := IR.declMapExt.getModuleEntries strict owner
+  let marked := declMetaExt.getModuleEntries strict owner (level := .private)
+  unless marked == (expected.toList.toArray.map Prod.fst).qsort Name.quickLt &&
+      (metaExt.getModuleEntries strict owner) == #[tactic] do
+    throw <| IO.userError "incorrect native frontend declaration set"
+  for (name, code) in expected do
+    let #[actual] := exported.filter (·.name == name)
+      | throw <| IO.userError s!"expected a unique native frontend operation {name}"
+    -- Hash-cons both trees together. Shared identity then checks every IR field,
+    -- including annotations the compiler omits when comparing function bodies.
+    let pair := ShareCommon.shareCommon' (actual, code)
+    unless (unsafe ptrEq pair.1 pair.2) do throw <| IO.userError s!"incorrect native frontend operation {name}"
+
+public def checkedNames (strict : Environment) : IO NameSet := do
+  if !strict.contains tactic then return {}
+  let reference ← importModules #[{module := `OmegaChecks.InitCompiler.HostedLexDefault, importAll := true}]
+    {} (level := .private)
+  checkNativeSyntax strict reference
+  checkedSupport strict reference
 
 /-- Recover the strict signature for comparison with the pinned constant. Its frontend
 annotation, syntax expression and ordinary original signature must independently check. -/
@@ -143,16 +191,7 @@ public def originalInterface (strict reference : Environment) (actual : Constant
   unless d.type.equal (annotateLex originalType) && (Kernel.check strict {} originalType).isOk &&
       Kernel.isDefEqGuarded strict {} d.type originalType do
     throw <| IO.userError "incorrect strict List.lex comparator annotation"
-  let closure ← (syntaxClosure reference strict true).toIO'
-    {fileName := "<isolated frontend syntax>", fileMap := default} {env := strict}
-  let owner := strict.getModuleIdx? `OmegaInit.Tactics
-  for (name, expected) in closure do
-    let some present := strict.find? name | throw <| IO.userError s!"missing syntax {name}"
-    unless strict.getModuleIdxFor? name == owner && present == expected &&
-        present.type.equal expected.type &&
-        (present.value? (allowOpaque := true)).map ExprStructEq.mk ==
-          (expected.value? (allowOpaque := true)).map ExprStructEq.mk do
-      throw <| IO.userError s!"incorrect isolated syntax dependency {name}"
+  discard <| checkedSupport strict reference
   return .defnInfo {d with type := originalType}
 
 end OmegaChecks.InitCompiler.AutoParam
