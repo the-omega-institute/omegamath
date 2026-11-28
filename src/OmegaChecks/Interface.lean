@@ -624,7 +624,7 @@ private def replayUpstreamEquations (reference : Environment) (names : Array Nam
     for name in results do matched := matched.insert name
   return matched
 
-/-- Canonical name spelling used by the frozen dependency Inspector. -/
+/-- Canonical name spelling for supplied declaration inventories. -/
 private def frozenNameKey : Name → String
   | .anonymous => "n0"
   | .str parent value => s!"ns({frozenNameKey parent},{value.utf8ByteSize}:{value})"
@@ -685,6 +685,15 @@ private def sharedConsumerNames (env other : Environment) (modules : Array Name)
           shared := shared.insert name
   return shared
 
+/-- Omitted dependencies must come from the same imported build on both sides. -/
+private def sameImportedModule (strictPath referencePath : System.SearchPath)
+    (reference : Environment) (owner : Name) : IO Bool := do
+  if owner.getRoot == `OmegaMath || (reference.getModuleIdx? owner).isNone then return false
+  let some strictFile ← SearchPath.findWithExt strictPath "olean" owner | return false
+  let some referenceFile ← SearchPath.findWithExt referencePath "olean" owner | return false
+  -- The same path also shares the private and exported parts of the module.
+  return strictFile.normalize == referenceFile.normalize
+
 /-- Check both export sets and their mathematical content after isolated downstream builds.
 The frozen inventory requires correspondence for every included shared declaration and
 compiler provenance for every one-sided declaration. -/
@@ -696,10 +705,10 @@ def checkConsumers (strict publicStrict reference : Environment) (modules : Arra
     let owner := strict.header.modules[idx]!.module
     if owner.getRoot == `OmegaInit || owner.getRoot == `OmegaMathlib then return official strict name
     return name
+  let officialSearchPath ← searchPathRef.get
   let officialOnly ← frozenRoots reference modules inventory (·.officialOnly)
   let strictOnly ← frozenRoots strict modules inventory (·.strictOnly)
   unless strictOnly.isEmpty do
-    let officialSearchPath ← searchPathRef.get
     searchPathRef.set strictSearchPath
     try
       discard <| checkDerived strict (sharedConsumerNames strict reference modules) strictOnly (some reference)
@@ -717,7 +726,7 @@ def checkConsumers (strict publicStrict reference : Environment) (modules : Arra
     | `OmegaMathlib => basis := basis.push (target, owner.replacePrefix `OmegaMathlib `Mathlib)
     | _ =>
       if modules.contains owner then pending := pending.push target
-      else if owner.getRoot == `OmegaMath || owner.getRoot == `D5 then
+      else unless ← sameImportedModule strictSearchPath officialSearchPath reference owner do
         throw <| IO.userError s!"project alias target missing from isolated consumer check: {owner}"
   while let some name := pending.back? do
     pending := pending.pop
@@ -735,7 +744,7 @@ def checkConsumers (strict publicStrict reference : Environment) (modules : Arra
         | `OmegaMathlib => basis := basis.push (dep, depOwner.replacePrefix `OmegaMathlib `Mathlib)
         | _ =>
           if modules.contains depOwner then pending := pending.push dep
-          else if depOwner.getRoot == `OmegaMath || depOwner.getRoot == `D5 then
+          else unless ← sameImportedModule strictSearchPath officialSearchPath reference depOwner do
             throw <| IO.userError s!"project dependency missing from isolated consumer check: {depOwner}"
   let isolated := isolated?.getD strict
   let bindings ← basis.mapM fun (name, owner) => do
