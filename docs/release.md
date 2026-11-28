@@ -1,13 +1,8 @@
 # OmegaMath releases
 
-Pin the OmegaMath source by its full Git commit and the Lake archive by its SHA-256 digest. Both are recorded in `omegamath-release.json` on the release. The first release uses the official `leanprover/lean4:v4.35.0` toolchain. The root Lake manifest has no external packages.
+Pin the OmegaMath source by its full Git commit and the Lake archive by its SHA-256 digest. Both are recorded in `omegamath-release.json` on the release. Use the toolchain recorded in the same manifest. The root Lake manifest has no external packages.
 
-| Consumer | Lake archive |
-| --- | --- |
-| GitHub Actions `ubuntu-24.04-arm` | `omegamath-aarch64-unknown-linux-gnu.tar.gz` |
-| macOS arm64 | `omegamath-arm64-apple-darwin24.6.0.tar.gz` |
-
-Each archive is an unmodified `lake pack` output with `OmegaInit`, `OmegaMathlib`, `OmegaMath`, `OmegaBuild.Commands` and the native `omegaBackendPlan` executable. The build and archive smoke test run offline with the pinned Lean toolchain. Mathlib is used for the independent comparison in `checks/mathlib`. [OmegaMath releases](https://github.com/the-omega-institute/omegamath/releases)
+Starting with v0.2.1, each release contains one Lake archive, `omegamath-aarch64-unknown-linux-gnu.tar.gz`. Linux arm64 CI builds it offline with the pinned Lean toolchain. It contains the compiled Lean modules, generated C and the native Linux `omegaBackendPlan` executable. Linux arm64 and macOS arm64 consumers use the same archive. Mathlib is used for the independent comparison in `checks/mathlib`. [OmegaMath releases](https://github.com/the-omega-institute/omegamath/releases)
 
 ## Downstream installation
 
@@ -20,7 +15,7 @@ git = "https://github.com/the-omega-institute/omegamath"
 rev = "FULL_OMEGAMATH_SOURCE_SHA"
 ~~~
 
-`preferReleaseBuild = true` lets Lake try the public archive URL when it finds a release tag at the pinned commit. Lake chooses one exact-match tag when several release tags point to the same commit. Stable carries the same bytes as the RC selected for promotion. For a digest-pinned installation, download the archive for the selected tag and verify its SHA-256 before extracting it.
+Lake uses the source checkout by default. To use the published build, install the archive for the selected tag into a fresh package build directory and verify its SHA-256 against the downstream pin.
 
 ~~~bash
 set -euo pipefail
@@ -31,8 +26,7 @@ set -euo pipefail
 lake env true
 pkg=.lake/packages/omegamath
 repo=https://github.com/the-omega-institute/omegamath
-archive=$(printf '%s\n' 'import Lake' '#eval IO.println (Lake.defaultBuildArchive `omegamath)' \
-  | lean --stdin)
+archive=omegamath-aarch64-unknown-linux-gnu.tar.gz
 test "$(git -C "$pkg" rev-parse HEAD)" = "$OMEGAMATH_SOURCE"
 
 download=$(mktemp -d)
@@ -41,39 +35,40 @@ curl --fail --silent --show-error --location \
   "$repo/releases/download/$OMEGAMATH_TAG/$archive" --output "$download/$archive"
 printf '%s  %s\n' "$OMEGAMATH_ARCHIVE_SHA256" "$download/$archive" | shasum -a 256 -c -
 
-test ! -e "$pkg/.lake/build"
-mkdir -p "$pkg/.lake/build"
-tar -xzf "$download/$archive" -C "$pkg/.lake/build"
-~~~
+build="$pkg/.lake/build"
+test ! -e "$build"
+mkdir -p "$build"
+case "$(uname -s)-$(uname -m)" in
+  Linux-aarch64) tar -xzf "$download/$archive" -C "$build" ;;
+  Darwin-arm64) tar -xzf "$download/$archive" -C "$build" --exclude '*.c.o*' ./lib/lean ./ir ;;
+  *) echo "Expected Linux arm64 or macOS arm64" >&2; exit 1 ;;
+esac
 
-Use the 64 hexadecimal digest characters after `sha256:` in the release manifest. The archive expands into the package’s standard Lake build directory. A public downstream workflow can use the same commands without a GitHub credential.
-
-Confirm that Lake can use the installed OmegaMath build.
-
-~~~bash
 lake --no-cache --no-build build \
-  @omegamath/OmegaInit @omegamath/OmegaMathlib @omegamath/OmegaMath \
-  @omegamath/OmegaBuild @omegamath/omegaBackendPlan
+  @omegamath/OmegaInit @omegamath/OmegaMathlib @omegamath/OmegaMath @omegamath/OmegaBuild
+lake --no-cache build @omegamath/omegaBackendPlan
 ~~~
+
+Use the 64 hexadecimal digest characters after `sha256:` in the manifest. On Linux arm64, Lake reuses the packed executable. On macOS arm64, it compiles the planner’s native objects from the packed C and links a local executable. Both platforms can import the packed Lean modules.
 
 ## Publication
 
-Use the base version from `lakefile.toml`. The preview tag is `vVERSION-rc.N`, where `N` is a positive integer, and the stable tag is `vVERSION`. Start with `v0.1.0-rc.1` and use a new RC number when another candidate is needed.
+Use the base version from `lakefile.toml`. The preview tag is `vVERSION-rc.N`, where `N` is a positive integer, and the stable tag is `vVERSION`. Use a new RC number for each candidate.
 
-Dispatch `release.yml` after the `Run full Omega check` step succeeds in `check.yml` on the exact landed `dev` commit. A successful `dev` push run can supply this result. If the push ran scoped checks, dispatch `check.yml` on `dev` for the same commit and wait for completion. Supply the full source SHA and the successful full check run and attempt numbers. The release workflow verifies the source, run and attempt, then builds both archives on native runners. Each runner builds in a clean workspace with networking disabled and checks that the root manifest has no packages. It unpacks the archive into a fresh downstream workspace, imports every compiled module, and runs the unpacked planner.
+Dispatch `release.yml` after the `Run full Omega check` step succeeds in `check.yml` on the exact landed `dev` commit. A successful `dev` push run can supply this result. If the push ran scoped checks, dispatch `check.yml` on `dev` for the same commit and wait for completion. Supply the full source SHA and the successful full check run and attempt numbers. The release workflow verifies the source, run and attempt, then builds the archive on `ubuntu-24.04-arm`. This runner builds in a clean workspace with networking disabled and checks that the root manifest has no packages. It unpacks the archive into a fresh downstream workspace, imports every compiled module, and runs the unpacked planner.
 
 ~~~bash
 gh workflow run release.yml --repo the-omega-institute/omegamath --ref dev \
-  -f tag=v0.1.0-rc.1 -f source="$SOURCE" \
+  -f tag=v0.2.1-rc.1 -f source="$SOURCE" \
   -f ci_run="$CI_RUN" -f ci_attempt="$CI_ATTEMPT"
 ~~~
 
-Use the Actions completion notification for the run result. Validate `v0.1.0-rc.1` in the downstream Linux arm64 runner and on macOS arm64 using the pinned source and archive digests. After both platforms pass, promote the accepted RC from its tag with the same source and CI attempt. For the first release, set `RC` to the actual accepted tag and use the following command.
+Use the Actions completion notification for the run result. Validate the published RC in the downstream Linux arm64 CI and on macOS arm64 using the same source and asset digest. Promote the accepted RC from its tag with the same source and CI attempt.
 
 ~~~bash
-RC=v0.1.0-rc.1
+RC=v0.2.1-rc.1
 gh workflow run release.yml --repo the-omega-institute/omegamath --ref "$RC" \
-  -f tag=v0.1.0 -f candidate="$RC" -f source="$SOURCE" \
+  -f tag=v0.2.1 -f candidate="$RC" -f source="$SOURCE" \
   -f ci_run="$CI_RUN" -f ci_attempt="$CI_ATTEMPT"
 ~~~
 

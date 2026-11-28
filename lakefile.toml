@@ -1,8 +1,8 @@
 name = "omegamath"
-version = "0.2.0"
+version = "0.2.1"
 keywords = ["mathematics", "formalization"]
 defaultTargets = ["OmegaMath", "OmegaMathlib", "OmegaInit", "OmegaBuild"]
-preferReleaseBuild = true
+preferReleaseBuild = false
 releaseRepo = "https://github.com/the-omega-institute/omegamath"
 testDriver = "omegaAudit"
 
