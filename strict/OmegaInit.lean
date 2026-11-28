@@ -47,6 +47,7 @@ public import OmegaInit.Data.Ord.Basic
 public import OmegaInit.Data.Order.Classes
 public import OmegaInit.Data.PLift
 public import OmegaInit.Data.Prod
+public import OmegaInit.Data.Range.Polymorphic.PRange
 public import OmegaInit.Data.String.Decode
 public import OmegaInit.Data.Slice.Operations
 public import OmegaInit.Data.String.Slice

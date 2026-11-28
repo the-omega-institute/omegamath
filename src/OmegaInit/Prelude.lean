@@ -365,3 +365,13 @@ end Omega
 namespace Omega.Nat
 export _root_.Nat (lt_of_le_of_ne)
 end Omega.Nat
+
+namespace Omega
+export _root_ (DecidableLE DecidableLT)
+end Omega
+namespace Omega.Lean
+export _root_.Lean (TrailingParserDescr)
+end Omega.Lean
+namespace Omega.Lean.Name
+export _root_.Lean.Name (mkStr2)
+end Omega.Lean.Name

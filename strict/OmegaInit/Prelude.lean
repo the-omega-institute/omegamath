@@ -568,6 +568,8 @@ port_definition Bool.decEq with_native_code
 port_definition instDecidableEqBool with_native_code
 
 port_definition DecidableRel
+port_definition DecidableLT
+port_definition DecidableLE
 port_definition Option.noConfusionType
 port_definition Option.noConfusion
 port_definition Option.some.noConfusion
@@ -921,8 +923,10 @@ port_proof String.ofList._proof_1
 port_definition String.ofList with_native_code
 port_inductive Lean.Name
 port_definition Lean.Name.mkStr1 with_native_code
+port_definition Lean.Name.mkStr2 with_native_code
 port_definition Lean.SyntaxNodeKind
 port_inductive Lean.ParserDescr
+port_definition Lean.TrailingParserDescr
 
 port_proof Nat.lt_of_le_of_lt
 port_proof Nat.pred_le_pred
