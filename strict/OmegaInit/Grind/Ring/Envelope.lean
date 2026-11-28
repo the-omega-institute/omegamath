@@ -43,3 +43,24 @@ values. RingInstanceFormation checks these occurrences of the pinned instance. -
 /- instOrderedRingQOfLawfulOrderLTOfExistsAddOfLT selects ofSemiring in its semiring index.
 Nat realizes the strict order, preorder, ordered ring and additive existence premises together.
 The selected quotient ring requires the pinned cancellation law on the representative (1,0). -/
+
+/- Each public theorem below specializes to an equality in Q Nat with an endpoint
+that reduces to Quot.lift on an open input. Its primitive coherence identifies
+the classes of (1,1) and (0,0). EnvelopeCancellation.equalityLiftClaim checks the
+type of an application of the whole theorem and the representative counterexample.
+The ring semiring specializations use its corresponding commutative instance for mul_comm.
+Lean.Grind.Ring.OfSemiring.add_assoc
+Lean.Grind.Ring.OfSemiring.add_comm
+Lean.Grind.Ring.OfSemiring.add_zero
+Lean.Grind.Ring.OfSemiring.intCast_neg
+Lean.Grind.Ring.OfSemiring.left_distrib
+Lean.Grind.Ring.OfSemiring.mul_assoc
+Lean.Grind.Ring.OfSemiring.mul_one
+Lean.Grind.Ring.OfSemiring.neg_zsmul
+Lean.Grind.Ring.OfSemiring.one_mul
+Lean.Grind.Ring.OfSemiring.pow_succ
+Lean.Grind.Ring.OfSemiring.right_distrib
+Lean.Grind.Ring.OfSemiring.sub_eq_add_neg
+Lean.Grind.Ring.OfSemiring.zsmul.eq_1
+Lean.Grind.CommRing.OfCommSemiring.mul_comm
+-/
