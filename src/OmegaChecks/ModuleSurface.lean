@@ -12,6 +12,7 @@ import OmegaChecks.InitPort.RandomState
 import Lean.Elab.ParseImportsFast
 import Lean.Compiler.LCNF.SpecInfo
 import all Lean.Compiler.MetaAttr
+import all Lean.Meta.MethodSpecs
 import OmegaChecks.InitCompiler.AutoParam
 import all Lean.Structure
 import all Lean.AuxRecursor
@@ -423,6 +424,9 @@ private def checkElaboration (env full : Environment) (reference? : Option Envir
           env.getModuleIdxFor? tactic == some idx do
         throw <| IO.userError s!"unexpected public meta declarations in {owner}"
       continue
+    if owner == `OmegaInit.MethodSpecsSimp &&
+        #[methodSpecsSimpExtension.ext.name, defeqAttr.ext.name, backwardDefeqAttr.ext.name].contains ext then
+      continue
     unless entries.isEmpty || supportedExtension ext do
       throw <| IO.userError s!"no elaboration correspondence for public environment extension {ext} in {owner}"
 
@@ -567,6 +571,36 @@ private def checkClasses (strict reference : Environment) (owner : Name) (idx : 
         strictClasses.get? name != officialClasses.get? upstream then
       throw <| IO.userError s!"public class registration mismatch for {name} in {owner}"
 
+/-- Compare an entire method-specification simp module in registration order. Both
+sides must export global theorem entries, with the same proof and discrimination keys. -/
+private def checkMethodSpecsSimp (strict pinned : Environment) (idx : ModuleIdx) : IO Unit := do
+  let some officialIdx := pinned.getModuleIdx? `Init.MethodSpecsSimp
+    | throw <| IO.userError "missing pinned method specification simp module"
+  for tag in #[defeqAttr, backwardDefeqAttr] do
+    let expected := (tag.ext.getModuleEntries pinned officialIdx).map InitKernelPort.portName
+    unless (tag.ext.getModuleEntries strict idx).qsort Name.quickLt == expected.qsort Name.quickLt do
+      throw <| IO.userError s!"method specification simp tags differ for {tag.ext.name}"
+  let ext := methodSpecsSimpExtension.ext
+  let port := ext.getModuleEntries strict idx
+  let source := ext.getModuleEntries pinned officialIdx
+  unless port.size == source.size do throw <| IO.userError "method specification simp count differs"
+  let portKey (key : Meta.DiscrTree.Key) := match key with
+    | .const n arity => .const (InitKernelPort.portName n) arity
+    | .proj n field arity => .proj (InitKernelPort.portName n) field arity
+    | key => key
+  for (actual, expected) in port.zip source do
+    let .global (.thm a) := actual | throw <| IO.userError "expected global method specification rewrite"
+    let .global (.thm b) := expected | throw <| IO.userError "unexpected pinned method specification entry"
+    let .decl n post inv := b.origin | throw <| IO.userError "expected a pinned method specification theorem"
+    let .decl name actualPost actualInv := a.origin | throw <| IO.userError "expected a method specification theorem"
+    let ported := InitKernelPort.portName n
+    unless name == ported && actualPost == post && actualInv == inv && strict.getModuleIdxFor? ported == some idx &&
+        pinned.getModuleIdxFor? n == some officialIdx && a.keys == b.keys.map portKey &&
+        a.proof.equal (InitKernelPort.translate InitKernelPort.portName b.proof) &&
+        a.levelParams == b.levelParams && a.priority == b.priority && a.post == b.post &&
+        a.perm == b.perm && a.rfl == b.rfl && a.backwardRfl == b.backwardRfl do
+      throw <| IO.userError s!"method specification simp registration differs from {n}"
+
 private def checkSimp (strict reference : Environment) (owner : Name) (idx : ModuleIdx) : IO Unit := do
   for entry in Meta.simpExtension.ext.getModuleEntries strict idx do
     -- Unfolding a public definition needs the same upstream instruction and the
@@ -622,6 +656,7 @@ def check (strict : Environment) (full? : Option Environment := none) : IO (Arra
     let official := counterpart port
     let reference := withImportedAliases (← importModules #[{module := official}] {} (level := .exported))
     checkElaboration strict full (some pinned) port idx
+    if port == `OmegaInit.MethodSpecsSimp then checkMethodSpecsSimp strict reference idx
     if matcherOwners.contains port then
       checkMatchers strict full reference pinned port idx
       if full?.isSome && port.getRoot == `OmegaInit then
