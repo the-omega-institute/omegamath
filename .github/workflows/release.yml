@@ -7,7 +7,7 @@ on:
         required: true
         type: string
       source:
-        description: Full OmegaMath commit SHA, also the workflow ref's SHA
+        description: Full OmegaMath source SHA admitted by the independent dev check
         required: true
         type: string
       ci_run:
@@ -59,7 +59,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          ref: ${{ github.sha }}
+          ref: ${{ inputs.source }}
           persist-credentials: false
       - uses: leanprover/lean-action@ba3fdfe5c4476c925da13bf11a005ddb47e47aee # v1
         with:
