@@ -188,6 +188,13 @@ def main (args : List String) : IO Unit := do
     let strictSearchPath := System.SearchPath.parse strictPath
     searchPathRef.set strictSearchPath
     let strict ← importModules imports {}
+    let mode ← IO.getEnv "OMEGA_CACHE_CONSUMER_MODE"
+    let report := (← IO.getEnv "OMEGA_OFFICIAL_AXIOM_REPORT").map System.FilePath.mk
+    let cacheable := (← IO.getEnv "OMEGA_AUDIT_CACHE").isSome &&
+      (← IO.getEnv "OMEGA_FROZEN_INVENTORY").isNone && (← IO.getEnv "OMEGA_FROZEN_CERTIFICATE").isNone &&
+      ((mode == some "common-interface" && report.isNone) || (mode == some "official-interface" && report.isSome))
+    -- Resolve hosted modules while the path still includes their official Init dependencies.
+    let strictFiles ← if cacheable then OmegaChecks.AuditCache.artifacts strict else pure #[]
     -- Public visibility is needed for the foundation equations. Consumers may also
     -- use Lean's legacy format, which cannot be imported in an exported context.
     let basis := strict.allImportedModuleNames.filter fun name =>
@@ -203,12 +210,6 @@ def main (args : List String) : IO Unit := do
       pure isolated
     else pure strict
     let publicStrict ← importModules (basis.map fun name => {module := name}) {} (level := .server)
-    let mode ← IO.getEnv "OMEGA_CACHE_CONSUMER_MODE"
-    let report := (← IO.getEnv "OMEGA_OFFICIAL_AXIOM_REPORT").map System.FilePath.mk
-    let cacheable := (← IO.getEnv "OMEGA_AUDIT_CACHE").isSome &&
-      (← IO.getEnv "OMEGA_FROZEN_INVENTORY").isNone && (← IO.getEnv "OMEGA_FROZEN_CERTIFICATE").isNone &&
-      ((mode == some "common-interface" && report.isNone) || (mode == some "official-interface" && report.isSome))
-    let strictFiles ← if cacheable then OmegaChecks.AuditCache.artifacts strict else pure #[]
     let basisFiles ← if cacheable && projection?.isSome then OmegaChecks.AuditCache.artifacts isolated else pure #[]
     searchPathRef.set (System.SearchPath.parse officialPath)
     let official ← importModules (imports.push { module := `OmegaChecks.Interface.Equations }) {}
