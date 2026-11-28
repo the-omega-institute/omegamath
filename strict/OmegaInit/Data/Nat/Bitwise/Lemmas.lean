@@ -1,6 +1,7 @@
 module
 prelude
 public import OmegaInit.Core
+public import OmegaInit.Tactics
 public import OmegaInit.Data.NeZero
 public import OmegaInit.Data.Nat.Bitwise.Basic
 import all OmegaInit.Data.Nat.Bitwise.Basic
@@ -706,4 +707,41 @@ port_alternative_proof Nat.testBit_two_pow_sub_succ from OmegaChecks.InitPort.Al
 
 namespace Nat
 export _root_.Omega.Nat (testBit_two_pow_sub_succ)
+end Nat
+
+namespace Omega.Nat
+
+private theorem maskedBits {f : Bool → Bool → Bool} {x y n : Nat}
+    (ff : Eq (f Bool.false Bool.false) Bool.false) :
+    Eq (Nat.mod (Nat.bitwise f x y) (Nat.pow 2 n))
+      (Nat.bitwise f (Nat.mod x (Nat.pow 2 n)) (Nat.mod y (Nat.pow 2 n))) :=
+  binaryMod (Nat.bitwise f) f (testBit_bitwise ff) ff
+
+private theorem scaledBits {f : Bool → Bool → Bool} {x y n : Nat}
+    (ff : Eq (f Bool.false Bool.false) Bool.false) :
+    Eq (Nat.mul (Nat.bitwise f x y) (Nat.pow 2 n))
+      (Nat.bitwise f (Nat.mul x (Nat.pow 2 n)) (Nat.mul y (Nat.pow 2 n))) :=
+  eq_of_testBit_eq fun i =>
+    let mask := @Decidable.decide (Nat.le n i) (Nat.decLe n i)
+    (testBit_mul_two_pow _ i n).trans ((congrArg (Bool.and mask) (testBit_bitwise ff x y (Nat.sub i n))).trans
+      ((maskFunction f ff mask _ _).trans
+        ((bothArgs f (testBit_mul_two_pow x i n).symm (testBit_mul_two_pow y i n).symm).trans
+          (testBit_bitwise ff _ _ i).symm)))
+
+end Omega.Nat
+
+port_definition Nat.bitwise_div_two_pow._auto_9
+port_proof Nat.bitwise_div_two_pow by_constructive_casts
+port_definition Nat.bitwise_mod_two_pow._auto_9
+port_proof Nat.bitwise_mod_two_pow using Omega.Nat.maskedBits
+port_definition Nat.bitwise_mul_two_pow._auto_9
+port_proof Nat.bitwise_mul_two_pow using Omega.Nat.scaledBits
+port_definition Nat.shiftLeft_bitwise_distrib._auto_5
+port_proof Nat.shiftLeft_bitwise_distrib by_constructive_casts
+port_definition Nat.shiftRight_bitwise_distrib._auto_5
+port_proof Nat.shiftRight_bitwise_distrib by_constructive_casts
+
+namespace Nat
+export _root_.Omega.Nat (bitwise_div_two_pow bitwise_mod_two_pow bitwise_mul_two_pow
+  shiftLeft_bitwise_distrib shiftRight_bitwise_distrib)
 end Nat

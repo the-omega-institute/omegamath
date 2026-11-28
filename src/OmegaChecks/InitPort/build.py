@@ -463,8 +463,19 @@ def main():
         library = product / "lib"
         lex_client = has_interfaces(product / "inventory.jsonl", {"Init.Data.List.Basic": {"List.lex"}}) and (
             library / "OmegaInit/Data/List/Lex.olean").is_file()
+        bitwise_client = has_interfaces(product / "inventory.jsonl", {"Init.Data.Nat.Bitwise.Lemmas": {
+            "Nat.bitwise_div_two_pow", "Nat.bitwise_mod_two_pow", "Nat.bitwise_mul_two_pow",
+            "Nat.shiftLeft_bitwise_distrib", "Nat.shiftRight_bitwise_distrib"}})
+        if bitwise_client:
+            run("lean", HERE / "consumers/NatBitwiseConsumer.lean", env={**os.environ, "LEAN_PATH": str(library)})
         if lex_client:
             run("lean", HERE / "consumers/ListLexConsumer.lean", env={**os.environ, "LEAN_PATH": str(library)})
+        order_factories = has_interfaces(product / "inventory.jsonl", {"Init.Data.Order.Factories": {
+            "Std.IsPreorder.of_le", "Std.IsPartialOrder.of_le", "Std.IsLinearPreorder.of_le", "Std.IsLinearOrder.of_le",
+            "Std.LawfulOrderMin.of_le_min_iff", "Std.LawfulOrderMin.of_min_le",
+            "Std.LawfulOrderMax.of_max_le_iff", "Std.LawfulOrderMax.of_le_max", "LE.ofLT"}})
+        if order_factories:
+            run("lean", HERE / "consumers/OrderFactoriesConsumer.lean", env={**os.environ, "LEAN_PATH": str(library)})
         if not args.isolated_only:
             hosted = product / "hosted"
             make_view(library, hosted, foundation_files(library))
@@ -491,8 +502,12 @@ def main():
                             f"public example : Omega.Nat.div {numerator} {denominator} = {numerator // denominator} := rfl\n")
                 run("lean", "--stdin", text=True, input=division, env=hosted_env)
             run("lean", HERE / "consumers/QuotientConsumer.lean", env=hosted_env)
+            if bitwise_client:
+                run("lean", HERE / "consumers/NatBitwiseConsumer.lean", env=hosted_env)
             if lex_client:
                 run("lean", HERE / "consumers/ListLexConsumer.lean", env=hosted_env)
+            if order_factories:
+                run("lean", HERE / "consumers/OrderFactoriesConsumer.lean", env=hosted_env)
             if has_interfaces(product / "inventory.jsonl", {
                     "Init.Data.Nat.Lcm": {"Nat.lcm_zero_right", "Nat.gcd_mul_lcm"}}):
                 run("lean", HERE / "consumers/NatLcmSimpConsumer.lean", env=hosted_env)

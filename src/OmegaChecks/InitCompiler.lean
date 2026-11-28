@@ -228,6 +228,13 @@ private def translateConstructiveBody (source : Environment) (value : Expr) : Co
     throwError "constructive replacement does not convert to the pinned body"
   ofExcept (translateProofTerm source candidate)
 
+private def annotateDefaultType (name : Name) (translated : Expr) : CoreM Expr := do
+  unless AutoParam.hasDefaults name do return translated
+  let annotated := AutoParam.annotate name translated
+  unless !annotated.equal translated && Kernel.isDefEqGuarded (← getEnv) {} translated annotated do
+    throwError "incorrect default signature for {name}"
+  return annotated
+
 @[command_parser, builtin_command_parser] def portProof := leading_parser
   "port_proof " >> ident >> optional (" using " >> ident) >>
     optional ((" by_reflexivity" <|> " by_finite_cases" <|> " by_constructive_casts" <|> " by_pointwise_recursion") >>
@@ -235,7 +242,7 @@ private def translateConstructiveBody (source : Environment) (value : Expr) : Co
 
 @[builtin_command_elab portProof] def elabPortProof : CommandElab := fun stx => do
   let (src, info) ← officialDeclaration stx[1]
-  let type ← ofExcept (translateProofTerm src info.type)
+  let type ← liftCoreM <| annotateDefaultType info.name (← ofExcept (translateProofTerm src info.type))
   let target := {info.toConstantVal with name := omegaName info.name, type}
   let levels := target.levelParams.map Level.param
   let implementation ← if stx[2].isNone then pure none
@@ -320,7 +327,7 @@ private def alternativeSource (owner : Name) : IO Environment := do
   let levels := (collectLevelParams {} info.type).params.toList.map Level.param
   unless params.length == levels.length do throwError "different universe binders"
   liftCoreM do
-    let type ← ofExcept (translateProofTerm src info.type)
+    let type ← annotateDefaultType info.name (← ofExcept (translateProofTerm src info.type))
     let value ← ofExcept (translateProofTerm src (body.instantiateLevelParams params levels))
     let target := omegaName info.name
     if isProof then
@@ -439,10 +446,7 @@ private def installRuntimeExtern (src : Environment) (name : Name) : CoreM Unit 
     let value ← if stx[3].isNone then ofExcept (translateProofTerm src defn.value)
       else translateConstructiveBody src defn.value
     let translated ← ofExcept (translateProofTerm src defn.type)
-    let type := if defn.name == `List.lex then AutoParam.annotateLex translated else translated
-    if defn.name == `List.lex then
-      unless type != translated && Kernel.isDefEqGuarded (← getEnv) {} translated type do
-        throwError "incorrect default comparison signature"
+    let type ← annotateDefaultType defn.name translated
     let name := omegaName defn.name
     let expose ← if stx[4].isNone then pure true else do
       let owner := (← getMainModule).replacePrefix `OmegaInit `Init
@@ -470,7 +474,8 @@ private def installRuntimeExtern (src : Environment) (name : Name) : CoreM Unit 
     if constructorElim && isSparseCasesOn src defn.name then
       unless (IR.findEnvDecl (← getEnv) name).isSome do throwError "missing native constructor eliminator {name}"
       modifyEnv (markSparseCasesOn · name)
-    setReducibilityStatus name (if expose then getReducibilityStatusCore src defn.name else .irreducible)
+    let exactFactory := [`Min.leftLeaningOfLE, `Max.leftLeaningOfLE].contains defn.name
+    setReducibilityStatus name (if expose || exactFactory then getReducibilityStatusCore src defn.name else .irreducible)
     if isProtected src defn.name then modifyEnv (addProtected · name)
 
 /-- Emit the pinned compiler replacement for a decision procedure after checking

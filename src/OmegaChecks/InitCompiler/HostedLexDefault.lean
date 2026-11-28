@@ -12,4 +12,20 @@ private def comparator (x : Bool := by exact fun a b => @Decidable.decide (_root
 /-- The Boolean comparison uses the strict order and the decision procedure at the call site. -/
 public meta def tactic : Lean.Syntax := comparator._auto_1
 
+private def reflexiveArgument (x : Bool := by exact _root_.rfl) := x
+
+/-- Reflexivity of the strict equality type used in bitwise default arguments. -/
+public meta def reflexivity : Lean.Syntax := reflexiveArgument._auto_1
+
+private def orderDefaults
+    (a : Bool := by exact _root_.Omega.inferInstance)
+    (b : Bool := by exact LawfulOrderInf.le_min_iff)
+    (c : Bool := by exact MinEqOr.min_eq_or)
+    (d : Bool := by exact MaxEqOr.max_eq_or) := (a, b, c, d)
+
+public meta def inferOrderInstance : Lean.Syntax := orderDefaults._auto_1
+public meta def orderInfLaw : Lean.Syntax := orderDefaults._auto_3
+public meta def minEqOr : Lean.Syntax := orderDefaults._auto_5
+public meta def maxEqOr : Lean.Syntax := orderDefaults._auto_7
+
 end OmegaChecks.InitCompiler.HostedLexDefault
