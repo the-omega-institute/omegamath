@@ -8,22 +8,27 @@ import tempfile
 import tomllib
 
 ROOT = Path(__file__).resolve().parents[2]
+MATHLIB = ROOT / "checks/mathlib"
+MATHLIB_LAKE = ("lake", "-d", MATHLIB)
+MATHLIB_BUILD = MATHLIB / ".lake/build"
 BUILD = ".lake/build/omega-strict"
 COMMON_SRC = ROOT / ".lake/omega-common-src"
 
 
 def foundation_config(source_dir, build_dir, label):
-    source = (ROOT / "lakefile.toml").read_text()
-    # Preserve the package, compiler options, manifest and all targets of the official build.
-    # Verify the generated TOML against the intended configuration before using it.
+    source = (ROOT / "checks/mathlib/lakefile.toml").read_text()
+    # The overlays use the reference workspace's pinned packages and test targets.
     expected = tomllib.loads(source)
-    expected["buildDir"] = str(build_dir)
+    package = tomllib.loads((ROOT / "lakefile.toml").read_text())["name"]
+    source = source.replace(f'name = {json.dumps(expected["name"])}\n', f'name = {json.dumps(package)}\n', 1)
+    expected["name"] = package
+    expected["buildDir"] = str(ROOT / build_dir)
     expected["preferReleaseBuild"] = False
     roots = {"OmegaInit", "OmegaMathlib"}
     libraries = [lib for lib in expected["lean_lib"] if lib["name"] in roots]
     if {lib["name"] for lib in libraries} != roots:
         raise ValueError("missing strict foundation library")
-    source = f"buildDir = {json.dumps(str(build_dir))}\n" + source
+    source = f'buildDir = {json.dumps(expected["buildDir"])}\n' + source
     release = "preferReleaseBuild = "
     official_release = [line for line in source.splitlines(keepends=True) if line.startswith(release)]
     if official_release:
@@ -31,11 +36,10 @@ def foundation_config(source_dir, build_dir, label):
     else:
         source = release + "false\n" + source
     for lib in libraries:
-        if lib.get("srcDir") != "src":
-            raise ValueError(f"unexpected official source directory for {lib['name']}")
-        lib["srcDir"] = str(source_dir)
+        reference = lib["srcDir"]
+        lib["srcDir"] = str(ROOT / source_dir)
         header = f'name = "{lib["name"]}"\nsrcDir = '
-        source = source.replace(header + '"src"', header + json.dumps(str(source_dir)))
+        source = source.replace(header + json.dumps(reference), header + json.dumps(lib["srcDir"]))
     if source_dir == "strict":
         # The elaborator is a build input. The compiled prelude has no Lean imports.
         omega_init = next(lib for lib in libraries if lib["name"] == "OmegaInit")
@@ -71,9 +75,9 @@ def lake_layout(strict, common_dir=None):
         build_dir = BUILD
         config = strict_config()
     else:
-        build_dir = ".lake/build"
+        build_dir = MATHLIB_BUILD
         config = None
-    command = ["lake", "-f", config] if config else ["lake"]
+    command = [*MATHLIB_LAKE, "-f", config] if config else list(MATHLIB_LAKE)
     return command, ROOT / build_dir / "lib/lean"
 
 
@@ -84,8 +88,9 @@ def strict_build(args):
     from portable import closure, import_graph, root
     from scope import module_path
 
-    lake = ["lake", "-f", strict_config()]
-    config = tomllib.loads((ROOT / "lakefile.toml").read_text())
+    overlay = strict_config()
+    lake = [*MATHLIB_LAKE, "-f", overlay]
+    config = tomllib.loads(overlay.read_text())
     package = config["name"]
     libraries = {lib["name"] for lib in config["lean_lib"]}
     executables = {exe["name"]: exe["root"] for exe in config["lean_exe"]}
@@ -102,6 +107,10 @@ def strict_build(args):
                 options.append(value)
         else:
             selections[arg] = set()
+    # File targets passed to this root entry point keep their original spelling
+    # relative to the caller, even though Lake's workspace is nested.
+    selections = {str(ROOT / target) if target.partition(":")[0].endswith(".lean") else target: names
+                  for target, names in selections.items()}
     if not selections:
         selections.update((target, set()) for target in config["defaultTargets"])
     for target in list(selections):
@@ -126,7 +135,8 @@ def strict_build(args):
     _, graph = import_graph("lean")
     skipped = library_mathlib_only(graph, all_roots & graph.keys())
     if not skipped:
-        return subprocess.call([*lake, "build", *args], cwd=ROOT)
+        file_targets = {arg: str(ROOT / arg) for arg in args if arg.partition(":")[0].endswith(".lean")}
+        return subprocess.call([*lake, "build", *(file_targets.get(arg, arg) for arg in args)], cwd=ROOT)
     targets = []
     eligible = set()
     skipped_facets = []
@@ -141,7 +151,10 @@ def strict_build(args):
     if skipped_facets:
         # Have Lake validate explicit facets on the official side even when all
         # their strict jobs are skipped. --no-build exits 3 for an unbuilt facet.
-        result = subprocess.run(["lake", "--no-build", "build", *skipped_facets],
+        reference = tomllib.loads((MATHLIB / "lakefile.toml").read_text())["name"]
+        qualified = [target.replace(f"@{package}/", f"@{reference}/", 1) if target.startswith(f"@{package}/")
+                     else target for target in skipped_facets]
+        result = subprocess.run([*MATHLIB_LAKE, "--no-build", "build", *qualified],
                                 cwd=ROOT, capture_output=True, text=True)
         if result.returncode not in (0, 3):
             sys.stderr.write(result.stdout + result.stderr)
@@ -156,4 +169,4 @@ if __name__ == "__main__":
         index = args.index("build")
         if all(option.startswith("-") for option in args[:index]):
             sys.exit(strict_build([*args[:index], *args[index + 1:]]))
-    sys.exit(subprocess.call(["lake", "-f", strict_config(), *args], cwd=ROOT))
+    sys.exit(subprocess.call([*MATHLIB_LAKE, "-f", strict_config(), *args], cwd=ROOT))

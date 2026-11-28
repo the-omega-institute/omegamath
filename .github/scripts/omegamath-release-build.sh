@@ -1,55 +1,119 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-output=${1:?Usage: bash .github/scripts/omegamath-release-build.sh /absolute/output/directory}
-if [[ "$output" != /* || -e "$output" || -e .lake/build ]]; then
-  echo 'Use a new absolute output directory and a checkout with no root .lake/build.' >&2
-  exit 2
-fi
+public_smoke() {
+  local output=$1
+  local work producer consumer package archive_name='' search_path
+  local targets=(OmegaInit OmegaMathlib OmegaMath OmegaBuild omegaBackendPlan)
+  local downstream_targets=()
 
-export ELAN_TOOLCHAIN
-ELAN_TOOLCHAIN=$(<lean-toolchain)
-archive_name=$(printf '%s\n' 'import Lake' '#eval IO.println (Lake.defaultBuildArchive `omegamath)' \
-  | lean --stdin)
+  export ELAN_TOOLCHAIN LAKE_CACHE_DIR=''
+  ELAN_TOOLCHAIN=$(<lean-toolchain)
+  unset LEAN_PATH LEAN_SRC_PATH
+  work=$(mktemp -d "${2%/}/omega-public.XXXXXXXX")
+  trap "$(printf 'rm -rf -- %q' "$work")" EXIT
+  consumer="$work/consumer"
+  package="$consumer/omegamath"
+  producer="$package"
+  if [[ "$output" != --public ]]; then
+    producer="$work/producer"
+  fi
+  mkdir -p "$producer" "$consumer"
+  cp -R lakefile.toml lake-manifest.json lean-toolchain src "$producer/"
+  cp lean-toolchain "$consumer/lean-toolchain"
 
-lake exe cache get
-lake --no-cache build OmegaInit OmegaMathlib OmegaMath OmegaBuild omegaBackendPlan
-lake pack
-test -s ".lake/$archive_name"
+  (
+    cd "$producer"
+    assert_packages lake-manifest.json
+    lake --no-cache update
+    assert_packages lake-manifest.json
+    lake --no-cache build
+    lake --no-cache build omegaBackendPlan
 
-# Consume a fresh copy of the pinned source as a dependency. Only the public
-# dependencies are shared with the producer.
-consumer=$(mktemp -d)
-trap 'rm -rf -- "$consumer"' EXIT
-mkdir -p "$consumer/omegamath/.lake" "$consumer/.lake"
-cp -R lakefile.toml lake-manifest.json lean-toolchain src strict "$consumer/omegamath/"
-ln -s "$PWD/.lake/packages" "$consumer/omegamath/.lake/packages"
-ln -s "$PWD/.lake/packages" "$consumer/.lake/packages"
-cp lean-toolchain "$consumer/lean-toolchain"
-cat > "$consumer/lakefile.toml" <<'TOML'
+    # Import every compiled public module from the downstream workspace.
+    cd .lake/build/lib/lean
+    find . -type f -name '*.olean' -print |
+      LC_ALL=C sort |
+      sed -e 's|^\./||' -e 's|\.olean$||' -e 's|/|.|g' -e 's|^|import |' > "$consumer/Smoke.lean"
+  )
+  test -s "$consumer/Smoke.lean"
+  cat >> "$consumer/Smoke.lean" <<'LEAN'
+
+example : Omega.Nat = Nat := rfl
+LEAN
+
+  if [[ "$output" != --public ]]; then
+    archive_name=$(printf '%s\n' 'import Lake' '#eval IO.println (Lake.defaultBuildArchive `omegamath)' |
+      lean --stdin)
+    lake -d "$producer" --no-cache pack
+    test -s "$producer/.lake/$archive_name"
+    mkdir "$package"
+    cp -R "$producer"/{lakefile.toml,lake-manifest.json,lean-toolchain,src} "$package/"
+    lake -d "$package" --no-cache unpack "$producer/.lake/$archive_name"
+  fi
+
+  cat > "$consumer/lakefile.toml" <<'TOML'
 name = "releaseSmoke"
 
 [[require]]
 name = "omegamath"
 path = "omegamath"
 TOML
-cat > "$consumer/Smoke.lean" <<'LEAN'
-import OmegaInit
-import OmegaMathlib
-import OmegaMath
-import OmegaBuild.Commands
+  lake -d "$consumer" --no-cache update
+  assert_packages "$consumer/lake-manifest.json" omegamath
+  for target in "${targets[@]}"; do
+    downstream_targets+=("@omegamath/$target")
+  done
+  lake -d "$consumer" --no-cache --no-build build "${downstream_targets[@]}"
+  lake -d "$consumer" --no-cache env lean "$consumer/Smoke.lean"
+  search_path=$(lake -d "$consumer" --no-cache env printenv LEAN_PATH)
+  "$package/.lake/build/bin/omegaBackendPlan" "$search_path" OmegaBuild.Commands
 
-compile_only_with_mathlib
-LEAN
+  if [[ "$output" != --public ]]; then
+    mkdir -p "$output"
+    cp "$producer/.lake/$archive_name" "$output/"
+  fi
+}
 
-lake -d "$consumer/omegamath" unpack "$PWD/.lake/$archive_name"
-MATHLIB_NO_CACHE_ON_UPDATE=1 lake -d "$consumer" update
-lake -d "$consumer" --no-cache --no-build build \
-  @omegamath/OmegaInit @omegamath/OmegaMathlib @omegamath/OmegaMath \
-  @omegamath/OmegaBuild @omegamath/omegaBackendPlan
-lake -d "$consumer" env lean "$consumer/Smoke.lean"
-search_path=$(lake -d "$consumer" env printenv LEAN_PATH)
-"$consumer/omegamath/.lake/build/bin/omegaBackendPlan" "$search_path" OmegaBuild.Commands
+assert_packages() {
+  python3 - "$@" <<'PY'
+import json
+from pathlib import Path
+import sys
 
-mkdir -p "$output"
-cp ".lake/$archive_name" "$output/"
+path = Path(sys.argv[1])
+packages = json.loads(path.read_text())["packages"]
+if not isinstance(packages, list):
+    raise SystemExit(f"{path}: packages must be an array")
+actual = [(package["name"], package["type"]) for package in packages]
+expected = [(name, "path") for name in sys.argv[2:]]
+if actual != expected:
+    raise SystemExit(f"{path}: expected packages {expected}, got {actual}")
+PY
+}
+
+if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
+  output=${1:?Usage: bash .github/scripts/omegamath-release-build.sh --public or /absolute/output/directory}
+  if [[ $# != 1 || ( "$output" != --public && ( "$output" != /* || -e "$output" || -L "$output" ) ) ]]; then
+    echo 'Pass --public or a new absolute output directory.' >&2
+    exit 2
+  fi
+
+  smoke=(bash -c 'source "$1"; public_smoke "$2" "$3"' bash "$0" "$output" "${RUNNER_TEMP:-${TMPDIR:-/tmp}}")
+  case "$(uname -s)" in
+    Darwin)
+      exec sandbox-exec -p '(version 1)(allow default)(deny network*)' "${smoke[@]}"
+      ;;
+    Linux)
+      # Reuse the hosted runner's existing sudo access to create the network
+      # namespace, then drop back to the runner user before executing Lake.
+      exec sudo -n unshare --net -- runuser -u "$(id -un)" -- env \
+        "PATH=$PATH" "TMPDIR=${TMPDIR:-/tmp}" "ELAN_HOME=${ELAN_HOME:-$HOME/.elan}" \
+        "LEAN_NUM_THREADS=${LEAN_NUM_THREADS:-1}" "${smoke[@]}"
+      ;;
+    *)
+      echo 'The offline smoke build requires Linux or macOS.' >&2
+      exit 2
+      ;;
+  esac
+fi

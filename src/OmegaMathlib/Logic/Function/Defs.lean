@@ -1,9 +1,18 @@
+/-
+Copyright (c) 2026 The Omega Institute. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+-/
 module
-public import Mathlib.Logic.Function.Defs
+prelude
+
 public import OmegaInit.Data.Function
 
-/-! Namespace aliases to the pinned public interface. -/
-public section
+@[expose] public section
+
 namespace Omega.Function
-export _root_.Function (Bijective)
+
+/-- A bijection is injective and surjective. -/
+def Bijective {α : Sort u} {β : Sort v} (f : α → β) : Prop :=
+  And (Injective f) (Surjective f)
+
 end Omega.Function

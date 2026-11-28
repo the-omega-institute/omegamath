@@ -1,17 +1,17 @@
 # OmegaMath releases
 
-Pin the OmegaMath source by its full Git commit and the Lake archive by its SHA-256 digest. Both are recorded in `omegamath-release.json` on the release. The first release uses the official `leanprover/lean4:v4.35.0` toolchain and the Mathlib revision in the source commit’s Lake manifest.
+Pin the OmegaMath source by its full Git commit and the Lake archive by its SHA-256 digest. Both are recorded in `omegamath-release.json` on the release. The first release uses the official `leanprover/lean4:v4.35.0` toolchain. The root Lake manifest has no external packages.
 
 | Consumer | Lake archive |
 | --- | --- |
 | GitHub Actions `ubuntu-24.04-arm` | `omegamath-aarch64-unknown-linux-gnu.tar.gz` |
 | macOS arm64 | `omegamath-arm64-apple-darwin24.6.0.tar.gz` |
 
-Each archive is an unmodified `lake pack` output with `OmegaInit`, `OmegaMathlib`, `OmegaMath`, `OmegaBuild.Commands` and the native `omegaBackendPlan` executable. Mathlib and its dependencies use their own artifacts. [OmegaMath releases](https://github.com/the-omega-institute/omegamath/releases)
+Each archive is an unmodified `lake pack` output with `OmegaInit`, `OmegaMathlib`, `OmegaMath`, `OmegaBuild.Commands` and the native `omegaBackendPlan` executable. The build and archive smoke test run offline with the pinned Lean toolchain. Mathlib is used for the independent comparison in `checks/mathlib`. [OmegaMath releases](https://github.com/the-omega-institute/omegamath/releases)
 
 ## Downstream installation
 
-Set the Git revision in the downstream Lake configuration to the release manifest’s `source` field. Use the same Lean toolchain and Mathlib revision. Run `lake update` when changing the pin and commit the downstream lock file.
+Set the Git revision in the downstream Lake configuration to the release manifest’s `source` field. Use the same Lean toolchain. Run `lake update` when changing the pin and commit the downstream lock file.
 
 ~~~toml
 [[require]]
@@ -48,7 +48,7 @@ tar -xzf "$download/$archive" -C "$pkg/.lake/build"
 
 Use the 64 hexadecimal digest characters after `sha256:` in the release manifest. The archive expands into the package’s standard Lake build directory. A public downstream workflow can use the same commands without a GitHub credential.
 
-After restoring the matching Mathlib artifacts, confirm that Lake can use the installed OmegaMath build.
+Confirm that Lake can use the installed OmegaMath build.
 
 ~~~bash
 lake --no-cache --no-build build \
@@ -60,7 +60,7 @@ lake --no-cache --no-build build \
 
 Use the base version from `lakefile.toml`. The preview tag is `vVERSION-rc.N`, where `N` is a positive integer, and the stable tag is `vVERSION`. Start with `v0.1.0-rc.1` and use a new RC number when another candidate is needed.
 
-Dispatch `release.yml` after the `Run full Omega check` step succeeds in `check.yml` on the exact landed `dev` commit. A successful `dev` push run can supply this result. If the push ran scoped checks, dispatch `check.yml` on `dev` for the same commit and wait for completion. Supply the full source SHA and the successful full check run and attempt numbers. The release workflow verifies the step and builds both archives on native runners. Each build verifies its archive in a fresh downstream workspace and runs the unpacked planner.
+Dispatch `release.yml` after the `Run full Omega check` step succeeds in `check.yml` on the exact landed `dev` commit. A successful `dev` push run can supply this result. If the push ran scoped checks, dispatch `check.yml` on `dev` for the same commit and wait for completion. Supply the full source SHA and the successful full check run and attempt numbers. The release workflow verifies the source, run and attempt, then builds both archives on native runners. Each runner builds in a clean workspace with networking disabled and checks that the root manifest has no packages. It unpacks the archive into a fresh downstream workspace, imports every compiled module, and runs the unpacked planner.
 
 ~~~bash
 gh workflow run release.yml --repo the-omega-institute/omegamath --ref dev \

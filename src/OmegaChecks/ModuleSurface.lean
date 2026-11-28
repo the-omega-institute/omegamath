@@ -11,9 +11,34 @@ def isBasis (owner : Name) : Bool :=
 private def counterpart (owner : Name) : Name :=
   owner.replacePrefix owner.getRoot (if owner.getRoot == `OmegaInit then `Init else `Mathlib)
 
+private partial def findCheckout (dir : System.FilePath) : IO (Option System.FilePath) := do
+  if ← (dir / "src/OmegaChecks/check.py").pathExists then return some dir
+  match dir.parent with
+  | some parent => findCheckout parent
+  | none => return none
+
+/-- Find the checkout from the audit executable or a Lean script run inside it. -/
+def checkoutRoot : IO System.FilePath := do
+  let app ← IO.FS.realPath (← IO.appPath)
+  if let some dir := app.parent then
+    if let some root ← findCheckout dir then return root
+  let cwd ← IO.currentDir
+  if let some root ← findCheckout cwd then return root
+  throw <| IO.userError s!"could not locate OmegaChecks from {app} or {cwd}"
+
+/-- Run a reference workspace command with its own search path. -/
+def referenceLake (args : Array String) : IO IO.Process.SpawnArgs := do
+  let cwd := (← checkoutRoot) / "checks/mathlib"
+  return {
+    cmd := "lake"
+    args := args
+    cwd := some cwd
+    env := #[("LEAN_PATH", none), ("LEAN_SRC_PATH", none)]
+  }
+
 /-- Resolve the Mathlib import index through the pinned Lake dependency. -/
 private def mathlibIndex : IO System.FilePath := do
-  let result ← IO.Process.output {cmd := "lake", args := #["query", "@mathlib/+Mathlib:lean"]}
+  let result ← IO.Process.output (← referenceLake #["query", "@mathlib/+Mathlib:lean"])
   unless result.exitCode == 0 do
     throw <| IO.userError s!"could not locate the pinned Mathlib sources: {result.stderr}"
   return result.stdout.trimAscii.toString

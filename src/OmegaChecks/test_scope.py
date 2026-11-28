@@ -147,13 +147,16 @@ class ScopeTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "NUL-separated"):
                 scope.discover(paths)
 
-    def test_discovery_reads_only_standalone_sources_and_both_foundation_graphs(self):
+    def test_discovery_reads_strict_reference_and_product_foundations(self):
         with TemporaryDirectory() as temporary:
             project = Path(temporary)
             strict = project / "strict/OmegaInit/Core.lean"
             official = project / "src/OmegaInit/Core.lean"
+            strict_fib = project / "strict/OmegaMathlib/Data/Nat/Fib/Basic.lean"
+            official_fib = project / "checks/mathlib/src/OmegaMathlib/Data/Nat/Fib/Basic.lean"
+            product_fib = project / "src/OmegaMathlib/Data/Nat/Fib/Basic.lean"
             consumer = project / "src/OmegaMath/Use.lean"
-            for path in (strict, official, consumer):
+            for path in (strict, official, strict_fib, official_fib, product_fib, consumer):
                 path.parent.mkdir(parents=True)
                 path.touch()
             paths = project / "changed"
@@ -164,12 +167,17 @@ class ScopeTests(unittest.TestCase):
                 self.assertTrue(text)
                 if args == ("git", "ls-files", "-co", "--exclude-standard", "-z", "--",
                             *portable.STRICT_SOURCES, *portable.LIBRARY_SOURCES):
-                    return "strict/OmegaInit/Core.lean\0src/OmegaMath/Use.lean\0"
+                    return "strict/OmegaInit/Core.lean\0" + str(strict_fib.relative_to(project)) + "\0src/OmegaMath/Use.lean\0"
                 if args == ("git", "ls-files", "-co", "--exclude-standard", "-z", "--", *portable.FOUNDATION_SOURCES):
-                    return "src/OmegaInit/Core.lean\0"
+                    return "src/OmegaInit/Core.lean\0" + str(official_fib.relative_to(project)) + "\0"
+                if args == ("git", "ls-files", "-co", "--exclude-standard", "-z", "--", *portable.PRODUCT_FOUNDATION_SOURCES):
+                    return str(product_fib.relative_to(project)) + "\0"
                 self.assertEqual(args, ("lean", "--deps-json", "--stdin"))
-                definitions = {strict: [], consumer: ["OmegaInit.Core"], official: ["Init.Core"]}
-                self.assertIn(input.splitlines(), [[str(strict), str(consumer)], [str(official)]])
+                definitions = {strict: [], consumer: ["OmegaInit.Core"], official: ["Init.Core"],
+                               strict_fib: [], official_fib: ["Mathlib.Data.Nat.Fib.Basic"],
+                               product_fib: ["OmegaInit.Core"]}
+                self.assertIn(input.splitlines(), [[str(strict), str(consumer), str(strict_fib)],
+                                                  [str(official), str(official_fib)], [str(product_fib)]])
                 return json.dumps({"imports": [{"errors": [], "result": {
                     "imports": [{"module": name} for name in definitions[Path(file)]]
                 }} for file in input.splitlines()]})
@@ -177,10 +185,11 @@ class ScopeTests(unittest.TestCase):
             with patch.object(scope, "ROOT", project), patch.object(portable, "ROOT", project), \
                  patch.object(subprocess, "check_output", side_effect=read) as process:
                 plan = scope.discover(paths)
-            self.assertEqual(process.call_count, 4)
-            self.assertEqual(plan, {"shared": [], "library": ["OmegaInit.Core", "OmegaMath.Use"],
-                                    "basis": ["OmegaInit.Core"], "consumers": ["OmegaMath.Use"],
-                                    "common": ["OmegaInit.Core"]})
+            self.assertEqual(process.call_count, 6)
+            self.assertEqual(scope.module_path(str(official_fib.relative_to(project))), scope.FIBONACCI)
+            self.assertEqual(plan, {"shared": [], "library": ["OmegaInit.Core", "OmegaMath.Use", scope.FIBONACCI],
+                                    "basis": ["OmegaInit.Core", scope.FIBONACCI], "consumers": ["OmegaMath.Use"],
+                                    "common": ["OmegaInit.Core", scope.FIBONACCI]})
 
 
 if __name__ == "__main__":

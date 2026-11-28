@@ -70,7 +70,7 @@ jobs:
           auto-config: 'false'
           use-github-cache: 'false'
           use-mathlib-cache: 'false'
-      - name: Build, pack and verify the Lake archive
+      - name: Build, pack and verify the Lake archive offline
         run: bash .github/scripts/omegamath-release-build.sh "$RUNNER_TEMP/release"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:

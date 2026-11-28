@@ -11,8 +11,9 @@ import tempfile
 import tomllib
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from check import library_mathlib_only, terminal_modules
-from portable import ROOT, closure, import_graph, root, source_fingerprint
+from check import audit_environment, library_mathlib_only, terminal_modules
+from portable import AUDIT, ROOT, closure, import_graph, root, source_fingerprint
+from strict_lake import MATHLIB_LAKE
 
 
 def lean_options(options, prefix=""):
@@ -61,11 +62,10 @@ def build(basis, output, workers, audit_log):
         raise RuntimeError("consumer sources changed during compilation")
     subprocess.run([lean, "--stdin"], cwd=ROOT, env=env, check=True, text=True,
                    input="module\nprelude\nimport OmegaMath\n#check Omega.Nat.fib\n")
-    audit = ROOT / ".lake/build/bin/omegaAudit"
-    subprocess.run(["lake", "build", "omegaAudit", "+OmegaChecks.Interface.Equations"], cwd=ROOT, check=True)
+    subprocess.run([*MATHLIB_LAKE, "build", "omegaAudit", "+OmegaChecks.Interface.Equations"], cwd=ROOT, check=True)
     with audit_log.open("w") as log:
-        result = subprocess.run(["lake", "env", audit, "--exact-roots", paths, *roots, "--", *modules],
-                                cwd=ROOT, stdout=log, stderr=subprocess.STDOUT)
+        result = subprocess.run([AUDIT, "--exact-roots", paths, *roots, "--", *modules],
+                                cwd=ROOT, env=audit_environment(), stdout=log, stderr=subprocess.STDOUT)
     print(audit_log.read_text(), end="", flush=True)
     result.check_returncode()
     print(f"Rebuilt {len(clients)} OmegaMath and OmegaMathlib modules against {basis / 'lib'}")
