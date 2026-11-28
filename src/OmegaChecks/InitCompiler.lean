@@ -406,8 +406,10 @@ equality at every argument in the strict kernel. Its logical definition stays av
       installRuntimeExtern src ctor
       Lean.compileDecls #[omegaName ctor] (logErrors := true)
     for typ in types do
+      let original := typ.name.replacePrefix `Omega Name.anonymous
       Meta.MetaM.run' <| mkCasesOn typ.name
-      Meta.MetaM.run' <| mkRecOn typ.name
+      if src.contains (mkRecOnName original) then
+        Meta.MetaM.run' <| mkRecOn typ.name
     let some idx := src.getModuleIdx? owner | throwError "missing owner {owner}"
     for cls in classExtension.getModuleEntries src idx do
       if types.any (·.name == omegaName cls.name) then

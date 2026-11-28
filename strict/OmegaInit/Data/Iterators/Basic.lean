@@ -7,6 +7,7 @@ module
 prelude
 public import OmegaInit.Control.Id
 public import OmegaInit.Data.Option.Basic
+public import OmegaInit.SizeOf
 public import OmegaInit.WF
 
 private opaque Omega.Std.Internal.idOpaque {α : Sort u} :
@@ -164,6 +165,108 @@ port_proof Std.Iter.TerminationMeasures.Productive.rel_of_skip
 port_proof Std.IterM.isPlausibleSuccessorOf_of_skip
 port_proof Std.IterM.isPlausibleSuccessorOf_of_yield
 port_proof Std.Iterators.instProductiveOfFinte
+
+port_inductive Std.Iter.IsPlausibleIndirectOutput.below
+port_inductive Std.Iter.IsPlausibleIndirectSuccessorOf.below
+port_inductive Std.IterM.IsPlausibleIndirectOutput.below
+port_inductive Std.IterM.IsPlausibleIndirectSuccessorOf.below
+port_proof Std.Iter.IsPlausibleIndirectOutput.brecOn
+port_proof Std.Iter.IsPlausibleIndirectSuccessorOf.brecOn
+port_proof Std.IterM.IsPlausibleIndirectOutput.brecOn
+port_proof Std.IterM.IsPlausibleIndirectSuccessorOf.brecOn
+port_definition Std.Iter.ctorIdx with_native_code
+port_definition Std.IterM.TerminationMeasures.Finite.ctorIdx with_native_code
+port_definition Std.IterM.TerminationMeasures.Productive.ctorIdx with_native_code
+port_definition Std.IterM.ctorIdx with_native_code
+port_definition Std.Iterator.ctorIdx with_native_code
+port_definition Std.Iterators.FinitenessRelation.ctorIdx with_native_code
+port_definition Std.Iterators.ProductivenessRelation.ctorIdx with_native_code
+port_constructor_eliminators Std.IterStep
+port_definition Std.Iter._sizeOf_1
+port_structural_code Std.Iter._sizeOf_1 on_arg 5 using
+  fun {_ _} [_] [_] x => Omega.Nat.add (Omega.Nat.succ Omega.Nat.zero) (Omega.sizeOf x.internalState)
+port_definition Std.Iter._sizeOf_inst with_native_code
+port_definition Std.IterM._sizeOf_1
+port_structural_code Std.IterM._sizeOf_1 on_arg 7 using
+  fun {_ _ _} [_] [_] [_] x => Omega.Nat.add (Omega.Nat.succ Omega.Nat.zero) (Omega.sizeOf x.internalState)
+port_definition Std.IterM._sizeOf_inst with_native_code
+port_definition Std.IterStep._sizeOf_1
+port_structural_code Std.IterStep._sizeOf_1 on_arg 5 using
+  fun {_ _} [_] [_] x => Omega.Std.IterStep.casesOn (motive := fun _ => Omega.Nat) x
+      (fun it out => Omega.Nat.add (Omega.Nat.add (Omega.Nat.succ Omega.Nat.zero) (Omega.sizeOf it)) (Omega.sizeOf out))
+      (fun it => Omega.Nat.add (Omega.Nat.succ Omega.Nat.zero) (Omega.sizeOf it)) (Omega.Nat.succ Omega.Nat.zero)
+port_definition Std.IterStep._sizeOf_inst with_native_code
+port_definition Std.Iterators.FinitenessRelation._sizeOf_1
+port_structural_code Std.Iterators.FinitenessRelation._sizeOf_1 on_arg 8 using
+  fun {_ _ _ _} [_] [_] [_] _ => Omega.Nat.succ Omega.Nat.zero
+port_definition Std.Iterators.FinitenessRelation._sizeOf_inst with_native_code
+port_definition Std.Iterators.ProductivenessRelation._sizeOf_1
+port_structural_code Std.Iterators.ProductivenessRelation._sizeOf_1 on_arg 8 using
+  fun {_ _ _ _} [_] [_] [_] _ => Omega.Nat.succ Omega.Nat.zero
+port_definition Std.Iterators.ProductivenessRelation._sizeOf_inst with_native_code
+port_definition Std.IterM.TerminationMeasures.Finite._sizeOf_1
+port_structural_code Std.IterM.TerminationMeasures.Finite._sizeOf_1 on_arg 8 using
+  fun {_ _ _ _} [_] [_] [_] x => Omega.Nat.add (Omega.Nat.succ Omega.Nat.zero) (Omega.Std.IterM._sizeOf_1 x.it)
+port_definition Std.IterM.TerminationMeasures.Finite._sizeOf_inst with_native_code
+port_definition Std.IterM.TerminationMeasures.Productive._sizeOf_1
+port_structural_code Std.IterM.TerminationMeasures.Productive._sizeOf_1 on_arg 8 using
+  fun {_ _ _ _} [_] [_] [_] x => Omega.Nat.add (Omega.Nat.succ Omega.Nat.zero) (Omega.Std.IterM._sizeOf_1 x.it)
+port_definition Std.IterM.TerminationMeasures.Productive._sizeOf_inst with_native_code
+port_definition Std.Iter.noConfusionType
+port_definition Std.IterM.noConfusionType
+port_definition Std.IterStep.noConfusionType
+port_definition Std.Iterator.noConfusionType
+port_definition Std.Iterators.FinitenessRelation.noConfusionType
+port_definition Std.Iterators.ProductivenessRelation.noConfusionType
+port_definition Std.IterM.TerminationMeasures.Finite.noConfusionType
+port_definition Std.IterM.TerminationMeasures.Productive.noConfusionType
+port_definition Std.Iter.noConfusion
+port_definition Std.IterM.noConfusion
+port_definition Std.IterStep.noConfusion
+port_definition Std.Iterator.noConfusion
+port_definition Std.Iter.mk.noConfusion
+port_definition Std.IterM.mk.noConfusion
+port_definition Std.IterStep.skip.noConfusion
+port_definition Std.IterStep.yield.noConfusion
+port_definition Std.Iterator.mk.noConfusion
+port_definition Std.Iterators.FinitenessRelation.noConfusion
+port_definition Std.Iterators.ProductivenessRelation.noConfusion
+port_definition Std.IterM.TerminationMeasures.Finite.noConfusion
+port_definition Std.IterM.TerminationMeasures.Productive.noConfusion
+port_definition Std.Iterators.FinitenessRelation.mk.noConfusion
+port_definition Std.Iterators.ProductivenessRelation.mk.noConfusion
+port_definition Std.IterM.TerminationMeasures.Finite.mk.noConfusion
+port_definition Std.IterM.TerminationMeasures.Productive.mk.noConfusion
+port_proof Std.Iter.mk.inj
+port_proof Std.IterM.mk.inj
+port_proof Std.IterStep.skip.inj
+port_proof Std.IterStep.yield.inj
+port_proof Std.Iterators.FinitenessRelation.mk.inj
+port_proof Std.Iterators.ProductivenessRelation.mk.inj
+port_proof Std.IterM.TerminationMeasures.Finite.mk.inj
+port_proof Std.IterM.TerminationMeasures.Productive.mk.inj
+port_proof Std.Iter.mk.sizeOf_spec
+port_proof Std.IterM.mk.sizeOf_spec
+port_proof Std.IterStep.done.sizeOf_spec
+port_proof Std.IterStep.skip.sizeOf_spec
+port_proof Std.IterStep.yield.sizeOf_spec
+port_proof Std.Iterators.FinitenessRelation.mk.sizeOf_spec
+port_proof Std.Iterators.ProductivenessRelation.mk.sizeOf_spec
+port_proof Std.IterM.TerminationMeasures.Finite.mk.sizeOf_spec
+port_proof Std.IterM.TerminationMeasures.Productive.mk.sizeOf_spec
+port_proof Std.Iter.IsPlausibleOutput.eq_1 by_reflexivity
+port_proof Std.Iter.IsPlausibleSuccessorOf.eq_1 by_reflexivity
+port_proof Std.IterM.IsPlausibleOutput.eq_1 by_reflexivity
+port_proof Std.IterM.IsPlausibleSuccessorOf.eq_1 by_reflexivity
+port_proof Std.IterM.TerminationMeasures.Finite.Rel.eq_1 by_reflexivity
+port_proof Std.IterM.TerminationMeasures.Productive.Rel.eq_1 by_reflexivity
+port_proof Std.IterStep.successor.eq_1 by_reflexivity
+port_proof Std.IterStep.successor.eq_2 by_reflexivity
+port_proof Std.IterStep.successor.eq_3 by_reflexivity
+port_proof Std.PlausibleIterStep.done.eq_1 by_reflexivity
+port_proof Std.PlausibleIterStep.skip.eq_1 by_reflexivity
+port_proof Std.PlausibleIterStep.yield.eq_1 by_reflexivity
+port_proof Std.PlausibleIterStep.yield.eq_def by_reflexivity
 
 /- The composition theorem below equates functions on iterator steps. Its pinned
 proof applies function extensionality. The pointwise composition theorem above
