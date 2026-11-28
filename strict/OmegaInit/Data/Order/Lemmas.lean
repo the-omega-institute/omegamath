@@ -38,3 +38,9 @@ port_proof Std.min_eq_or
 port_proof Std.max_eq_or
 port_proof Std.le_min_iff
 port_proof Std.max_le_iff
+
+port_proof Std.Total.rel_of_not_rel_swap
+port_proof Std.le_of_not_ge
+port_proof Std.not_le_of_gt
+port_proof Std.min_eq_ite by_constructive_casts
+port_proof Std.max_eq_ite by_constructive_casts

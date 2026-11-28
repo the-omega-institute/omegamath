@@ -26,6 +26,9 @@ public def main (args : List String) : IO Unit := do
       some ({module := name.replacePrefix name.getRoot (if name.getRoot == `OmegaInit then `Init else `Mathlib)} : Import)
   unsafe enableInitializersExecution
   let reference ← importModules counterparts {} (loadExts := true)
+  -- A later Init module can use a namespace prefix as a declaration, as for
+  -- Substring.Raw. The same Init facade must be produced for partial builds.
+  let initNames ← importModules #[{module := `Init}] {}
   let tokens := Parser.getTokenTable reference
   let identifier := fun (n : Name) => n.toStringWithToken (isToken := fun s => (tokens.find? s).isSome)
   let mut publicImports := #[]
@@ -39,6 +42,7 @@ public def main (args : List String) : IO Unit := do
     let aliases := (aliasExtension.getModuleEntries env idx).filterMap fun (alias, _) =>
       if alias.getRoot == `Omega then some alias else none
     let counterpart := owner.replacePrefix owner.getRoot (if owner.getRoot == `OmegaInit then `Init else `Mathlib)
+    let names := if owner.getRoot == `OmegaInit then initNames else reference
     let ownScopes := (reference.getModuleIdx? counterpart).map (Lean.namespacesExt.getModuleEntries reference)
       |>.getD #[]
     let mut opened : NameSet := {}
@@ -59,7 +63,7 @@ public def main (args : List String) : IO Unit := do
         seals := seals.push (owner.toString, upstream.toString)
       -- Generated lemmas such as id.eq_1 can have a declaration as prefix
       -- without that prefix being an exportable namespace in its owning module.
-      if (reference.find? original).any (fun info => !info.isInductive) || !reference.isNamespace original then
+      if (names.find? original).any (fun info => !info.isInductive) || !reference.isNamespace original then
         generated := generated.push upstream
       else
         opened := opened.insert original
@@ -69,7 +73,7 @@ public def main (args : List String) : IO Unit := do
     -- Preserve fresh upstream namespaces even when all their exported members are matchers.
     for upstream in generated do
       let mut scope := upstream.getPrefix
-      while !scope.isAnonymous && (!ownScopes.contains scope || reference.contains scope) do
+      while !scope.isAnonymous && (!ownScopes.contains scope || names.contains scope) do
         scope := scope.getPrefix
       if scope.isAnonymous || opened.toList.any (scope.isPrefixOf ·) then
         rows := rows.push #[owner.toString, "Omega", "_root_", identifier upstream]

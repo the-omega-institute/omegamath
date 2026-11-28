@@ -289,14 +289,16 @@ private def alternativeSource (owner : Name) : IO Environment := do
 
 /-- Use a checked constructive implementation of an official theorem or definition. -/
 @[command_parser, builtin_command_parser] def portAlternativeProof := leading_parser
-  ("port_alternative_proof " <|> "port_alternative_definition ") >> ident >> " from " >> ident >> optional " with_recursor_code"
+  ("port_alternative_proof " <|> "port_alternative_definition ") >> ident >> " from " >> ident >>
+    optional (" with_recursor_code" <|> " exposing_proof")
 
 @[builtin_command_elab portAlternativeProof] def elabPortAlternativeProof : CommandElab := fun stx => do
   let (src, info) ← officialDeclaration stx[1]
   let scope := `OmegaChecks.InitPort.Alternatives
   let owner := stx[3].getId
   let isProof := stx[0].getAtomVal == "port_alternative_proof"
-  if isProof && !stx[4].isNone then throwError "recursor code requires a definition"
+  let expose := !stx[4].isNone && stx[4][0].getAtomVal == "exposing_proof"
+  if !stx[4].isNone && isProof != expose then throwError "incompatible implementation option"
   unless scope.isPrefixOf owner && info.isTheorem == isProof do throwError "unexpected alternative kind or module"
   let model ← alternativeSource owner
   let name := scope ++ info.name
@@ -319,7 +321,12 @@ private def alternativeSource (owner : Name) : IO Environment := do
     let value ← ofExcept (translateProofTerm src (body.instantiateLevelParams params levels))
     let target := omegaName info.name
     if isProof then
+      if expose then
+        let original := (← getMainModule).replacePrefix `OmegaInit `Init
+        let publicEnv ← importModules #[{module := original}] {} (level := .exported)
+        unless (publicEnv.find? info.name).any (·.isTheorem) do throwError "the pinned public interface hides the proof"
       withExporting <| Lean.addDecl (.thmDecl {info.toConstantVal with name := target, type, value, all := [target]})
+        (forceExpose := expose)
     else
       let .defnInfo original := info | throwError "expected a safe definition"
       let d := {original with name := target, type, value, all := [target]}
@@ -366,8 +373,33 @@ private def installRuntimeExtern (src : Environment) (name : Name) : CoreM Unit 
   let n := omegaName name
   modifyEnv fun env => externAttr.ext.addEntry (asyncDecl := n) env (n, ⟨[.standard `all symbol]⟩)
 
+@[command_parser, builtin_command_parser] def portCongrKinds := leading_parser
+  "port_congr_kinds " >> ident
+
+@[builtin_command_elab portCongrKinds] def elabPortCongrKinds : CommandElab := fun stx => do
+  let (src, info) ← officialDeclaration stx[1]
+  let target := omegaName info.name
+  unless (← getEnv).contains target && info.isTheorem do throwError "expected a ported congruence theorem"
+  let some kinds := Meta.congrKindsExt.find? src info.name
+    | throwError "missing pinned congruence argument kinds for {info.name}"
+  modifyEnv fun env => Meta.congrKindsExt.insert env target kinds
+
+@[command_parser, builtin_command_parser] def portDeprecation := leading_parser
+  "port_deprecation " >> ident
+
+@[builtin_command_elab portDeprecation] def elabPortDeprecation : CommandElab := fun stx => do
+  let (src, info) ← officialDeclaration stx[1]
+  let some entry := Linter.deprecatedAttr.getParam? src info.name
+    | throwError "missing pinned deprecation for {info.name}"
+  let replacement := entry.newName?.map omegaName
+  let env ← getEnv
+  unless env.contains (omegaName info.name) && replacement.all env.contains do
+    throwError "missing ported declaration for deprecation of {info.name}"
+  Linter.setDeprecated (omegaName info.name) {entry with newName? := replacement}
+
 @[command_parser, builtin_command_parser] def portDefinition := leading_parser
-  "port_definition " >> ident >> optional " with_native_code" >> optional " by_constructive_casts"
+  "port_definition " >> ident >> optional " with_native_code" >> optional " by_constructive_casts" >>
+    optional " with_pinned_visibility"
 
 @[builtin_command_elab portDefinition] def elabPortDefinition : CommandElab := fun stx => do
   let (src, .defnInfo defn) ← officialDeclaration stx[1] | throwError "expected a safe definition"
@@ -380,7 +412,12 @@ private def installRuntimeExtern (src : Environment) (name : Name) : CoreM Unit 
       unless type != translated && Kernel.isDefEqGuarded (← getEnv) {} translated type do
         throwError "incorrect default comparison signature"
     let name := omegaName defn.name
-    Lean.addDecl (.defnDecl {defn with name, type, value, all := defn.all.map omegaName}) (forceExpose := true)
+    let expose ← if stx[4].isNone then pure true else do
+      let owner := (← getMainModule).replacePrefix `OmegaInit `Init
+      let publicEnv ← importModules #[{module := owner}] {} (level := .exported)
+      pure (publicEnv.hasExposedBody defn.name)
+    withExporting (isExporting := expose) do
+      Lean.addDecl (.defnDecl {defn with name, type, value, all := defn.all.map omegaName}) (forceExpose := expose)
     if isAuxRecursor src defn.name then modifyEnv (markAuxRecursor · name)
     let constructorElim := defn.name == defn.name.getPrefix ++ `elim &&
       ((src.find? defn.name.getPrefix) matches some (.ctorInfo _))
@@ -401,7 +438,7 @@ private def installRuntimeExtern (src : Environment) (name : Name) : CoreM Unit 
     if constructorElim && isSparseCasesOn src defn.name then
       unless (IR.findEnvDecl (← getEnv) name).isSome do throwError "missing native constructor eliminator {name}"
       modifyEnv (markSparseCasesOn · name)
-    setReducibilityStatus name (getReducibilityStatusCore src defn.name)
+    setReducibilityStatus name (if expose then getReducibilityStatusCore src defn.name else .irreducible)
     if isProtected src defn.name then modifyEnv (addProtected · name)
 
 /-- Emit the pinned compiler replacement for a decision procedure after checking

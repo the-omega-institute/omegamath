@@ -46,6 +46,7 @@ public import OmegaChecks.InitPort.Alternatives.NatPowMod
 public import OmegaChecks.InitPort.Alternatives.NatSqrt
 public import OmegaChecks.InitPort.Alternatives.OmegaIntList
 public import OmegaChecks.InitPort.Alternatives.Option
+public import OmegaChecks.InitPort.Alternatives.OrderMinMaxOn
 public import OmegaChecks.InitPort.Alternatives.OrderPackages
 public import OmegaChecks.InitPort.Alternatives.Powers
 public import OmegaChecks.InitPort.Alternatives.Range
