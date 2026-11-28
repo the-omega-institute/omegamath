@@ -33,3 +33,10 @@ public section
 namespace Omega.Std.PRange
 export _root_.Omega.Std.PRange.UpwardEnumerable (succ? succMany? isSome_succ? succ isSome_succMany? succMany)
 end Omega.Std.PRange
+
+port_native_records Std.PRange.Least?
+
+public section
+namespace Omega.Std.PRange
+export _root_.Omega.Std.PRange.Least? (least?)
+end Omega.Std.PRange

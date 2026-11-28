@@ -5,12 +5,14 @@ Authors: Paul Reichert
 -/
 module
 prelude
-public import OmegaInit.Data.Range.Polymorphic.UpwardEnumerable
+public import OmegaInit.Data.Range.Polymorphic.Instances
 public import OmegaInit.Data.Nat.Basic
 import OmegaInit.Data.Nat.Lemmas
 
 port_definition Std.PRange.instUpwardEnumerableNat with_native_code
 attribute [instance] Omega.Std.PRange.instUpwardEnumerableNat
+port_definition Std.PRange.instLeast?Nat with_native_code
+attribute [instance] Omega.Std.PRange.instLeast?Nat
 
 public theorem Omega.Std.PRange.instInfinitelyUpwardEnumerableNat :
     InfinitelyUpwardEnumerable Nat :=
@@ -27,3 +29,8 @@ end Omega.Std.PRange
 
 attribute [instance] Omega.Std.PRange.instLawfulUpwardEnumerableNat
 attribute [instance] Omega.Std.PRange.instInfinitelyUpwardEnumerableNat
+
+port_definition Std.PRange.instHasSizeNat with_native_code
+attribute [instance] Omega.Std.PRange.instHasSizeNat
+port_definition Std.PRange.instHasSizeNat_1 with_native_code
+attribute [instance] Omega.Std.PRange.instHasSizeNat_1

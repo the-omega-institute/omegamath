@@ -328,3 +328,12 @@ port_proof Int.neg_lt_neg_iff
 port_proof Int.neg_lt_zero_iff by_constructive_casts
 port_proof Int.neg_neg_of_pos
 port_proof Int.sub_lt_self
+
+namespace Omega.Int
+private theorem toNatPred (i : Int) : Eq ((i.sub 1).toNat) (Nat.sub i.toNat 1) :=
+  Int.casesOn (motive := fun i => Eq ((i.sub 1).toNat) (Nat.sub i.toNat 1)) i
+    (fun n => Nat.casesOn (motive := fun n => Eq (((ofNat n).sub 1).toNat) (Nat.sub n 1)) n
+      Omega.rfl (fun k => congrArg Int.toNat (Int.ofNat_sub (Nat.succ_le_succ (Nat.zero_le k))).symm))
+    (fun _ => Omega.rfl)
+end Omega.Int
+port_proof Int.pred_toNat using Omega.Int.toNatPred

@@ -20,3 +20,10 @@ end Omega.Std.PRange.LawfulUpwardEnumerable
 namespace Omega.Std.PRange.InfinitelyUpwardEnumerable
 export _root_.Std.PRange.InfinitelyUpwardEnumerable (mk isSome_succ?)
 end Omega.Std.PRange.InfinitelyUpwardEnumerable
+
+namespace Omega.Std.PRange
+export _root_.Std.PRange (Least? least?)
+end Omega.Std.PRange
+namespace Omega.Std.PRange.Least?
+export _root_.Std.PRange.Least? (mk least? casesOn rec recOn)
+end Omega.Std.PRange.Least?

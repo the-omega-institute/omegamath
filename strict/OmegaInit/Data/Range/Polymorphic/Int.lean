@@ -5,7 +5,7 @@ Authors: Paul Reichert
 -/
 module
 prelude
-public import OmegaInit.Data.Range.Polymorphic.UpwardEnumerable
+public import OmegaInit.Data.Range.Polymorphic.Instances
 public import OmegaInit.Data.Int.Basic
 import OmegaInit.Data.Int.Lemmas
 
@@ -30,3 +30,8 @@ end Omega.Std.PRange
 
 attribute [instance] Omega.Std.PRange.instLawfulUpwardEnumerableInt
 attribute [instance] Omega.Std.PRange.instInfinitelyUpwardEnumerableInt
+
+port_definition Std.PRange.instHasSizeInt with_native_code
+attribute [instance] Omega.Std.PRange.instHasSizeInt
+port_definition Std.PRange.instHasSizeInt_1 with_native_code
+attribute [instance] Omega.Std.PRange.instHasSizeInt_1

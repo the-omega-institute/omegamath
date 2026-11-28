@@ -6,11 +6,38 @@ Authors: Paul Reichert
 module
 prelude
 public import OmegaInit.Data.Range.Polymorphic.Nat
+public import OmegaInit.Data.Range.Polymorphic.Iterators
 
 port_proof Std.PRange.Nat.succ?_eq by_reflexivity
 port_proof Std.PRange.Nat.succMany?_eq by_reflexivity
 port_proof Std.PRange.Nat.succ_eq by_reflexivity
 port_proof Std.PRange.Nat.succMany_eq by_reflexivity
+
+port_proof Nat.size_rcc by_reflexivity
+
+namespace Omega.Nat
+private theorem halfOpenSize {a b : Nat} :
+    Eq (Nat.sub (Nat.sub b.succ a) 1) (Nat.sub b a) :=
+  (Nat.sub_sub b.succ a 1).trans (Nat.succ_sub_succ b a)
+
+private theorem openSize {a b : Nat} :
+    Eq (Nat.sub (Nat.sub b.succ a.succ) 1) (Nat.sub (Nat.sub b a) 1) :=
+  congrArg (fun s => Nat.sub s 1) (Nat.succ_sub_succ b a)
+
+private theorem lowerOpenSize {a b : Nat} :
+    Eq (Nat.sub b.succ a.succ) (Nat.sub b a) := Nat.succ_sub_succ b a
+end Omega.Nat
+
+port_proof Nat.size_rco using Omega.Nat.halfOpenSize
+port_proof Nat.size_roc using Omega.Nat.lowerOpenSize
+port_proof Nat.size_roo using Omega.Nat.openSize
+port_proof Nat.size_ric by_reflexivity
+port_proof Nat.size_rio by_reflexivity
+
+public section
+namespace Nat
+export _root_.Omega.Nat (size_rcc size_rco size_roc size_roo size_ric size_rio)
+end Nat
 
 /- The pinned lookup flags are coerced to propositions. For each open equation below,
 the first specialization forces (true = true) = Nat.le 1 1 and the second forces
