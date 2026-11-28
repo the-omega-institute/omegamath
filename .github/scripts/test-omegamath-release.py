@@ -77,7 +77,6 @@ class PromotionTests(unittest.TestCase):
         self.preview.mkdir()
         self.archives = {
             "omegamath-aarch64-unknown-linux-gnu.tar.gz": b"linux archive",
-            "omegamath-arm64-apple-darwin24.6.0.tar.gz": b"macOS archive",
         }
         for name, data in self.archives.items():
             (self.preview / name).write_bytes(data)
@@ -104,11 +103,14 @@ class PromotionTests(unittest.TestCase):
         api.assert_called_once_with(f"releases/tags/{self.candidate}")
         return digests
 
-    def test_rc_requires_an_archive_for_each_platform(self):
-        with self.assertRaisesRegex(ValueError, "one canonical Lake archive for each supported target"):
-            release.archive_names({next(iter(self.archives))})
+    def test_rc_requires_exactly_the_linux_arm64_archive(self):
+        linux = next(iter(self.archives))
+        macos = "omegamath-arm64-apple-darwin24.6.0.tar.gz"
+        for names in (set(), {macos}, {linux, macos}, {"omegamath-x86_64-unknown-linux-gnu.tar.gz"}):
+            with self.subTest(names=names), self.assertRaisesRegex(ValueError, "Linux arm64"):
+                release.archive_names(names)
 
-    def test_stable_keeps_both_archives_and_manifest_byte_for_byte(self):
+    def test_stable_keeps_archive_and_manifest_byte_for_byte(self):
         self.assertEqual(self.promote(), self.assets)
         for asset in self.preview.iterdir():
             self.assertEqual((self.promoted / asset.name).read_bytes(), asset.read_bytes())

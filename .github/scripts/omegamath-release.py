@@ -12,10 +12,7 @@ import tomllib
 
 
 REPO = "the-omega-institute/omegamath"
-ARCHIVE_TARGETS = (
-    re.compile(r"omegamath-aarch64-[a-z0-9-]*linux[a-z0-9.-]*\.tar\.gz"),
-    re.compile(r"omegamath-(arm64|aarch64)-apple-darwin[a-z0-9.]*\.tar\.gz"),
-)
+ARCHIVE = "omegamath-aarch64-unknown-linux-gnu.tar.gz"
 MANIFEST = "omegamath-release.json"
 
 
@@ -123,13 +120,9 @@ def verify_published(release, tag, source, assets, *, preview):
 
 
 def archive_names(names):
-    archives = sorted(names - {MANIFEST})
-    require(
-        len(archives) == len(ARCHIVE_TARGETS)
-        and all(sum(target.fullmatch(name) is not None for name in archives) == 1 for target in ARCHIVE_TARGETS),
-        f"Expected one canonical Lake archive for each supported target, got {archives}.",
-    )
-    return archives
+    archives = names - {MANIFEST}
+    require(archives == {ARCHIVE}, f"Expected the Linux arm64 Lake archive {ARCHIVE}, got {sorted(archives)}.")
+    return [ARCHIVE]
 
 
 def prepare_assets(directory, source, run, attempt, candidate, toolchain):
