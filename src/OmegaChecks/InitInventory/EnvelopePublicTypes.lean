@@ -2,6 +2,7 @@ module
 public import Lean
 import OmegaChecks.InitPort.Translation
 import OmegaChecks.InitInventory.EnvelopeOrder
+meta import OmegaChecks.InitInventory.EnvelopeProjection
 
 open Lean
 namespace OmegaChecks.InitInventory.EnvelopePublicTypes
@@ -131,5 +132,13 @@ public def reductionGap? (official visible strict : Environment) (owner : Name) 
   if representativeTypeMatches official strict pinned target then
     return message ++ " The private representative reduction converts to the exported strict statement."
   return message
+
+run_cmd do
+  let owner := `Init.Grind.Ring.Envelope
+  let official ← importModules #[{module := owner, importAll := true}] {}
+  let visible ← importModules #[{module := owner}] {} (level := .exported)
+  let evidence ← importModules #[{module := `OmegaChecks.InitInventory.EnvelopeProjection, importAll := true}] {}
+  for projection in [`Lean.Grind.CommRing.OfCommSemiring.instNegQ, `Lean.Grind.CommRing.OfCommSemiring.instSubQ] do
+    OmegaChecks.InitBoundaries.EnvelopeProjection.certify official visible evidence projection
 
 end OmegaChecks.InitInventory.EnvelopePublicTypes

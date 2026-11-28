@@ -40,6 +40,13 @@ The natural-cast equality is in the second envelope. EnvelopeCancellation.nested
 constructs it for any semiring on the first envelope whose casts have the specified
 values. RingInstanceFormation checks these occurrences of the pinned instance. -/
 
+/- Lean.Grind.CommRing.OfCommSemiring.instNegQ and
+Lean.Grind.CommRing.OfCommSemiring.instSubQ use the pinned quotient lifts on a variable
+input even with a caller-supplied commutative ring. Over the two-element field, the
+coordinatewise ring on Bool × Bool supplies that premise in the representative model.
+Negation and subtraction from zero would identify (true, true) and (false, false).
+OmegaChecks.InitBoundaries.EnvelopeProjection.certify checks both public reductions. -/
+
 /- instOrderedRingQOfLawfulOrderLTOfExistsAddOfLT selects ofSemiring in its semiring index.
 Nat realizes the strict order, preorder, ordered ring and additive existence premises together.
 The selected quotient ring requires the pinned cancellation law on the representative (1,0). -/
