@@ -719,11 +719,8 @@ end Nat
 port_proof Nat.lt_or_gt_of_ne by_constructive_casts
 port_proof Nat.ne_iff_lt_or_gt by_constructive_casts
 
-namespace Nat
-export _root_.Omega.Nat (lt_or_gt_of_ne ne_iff_lt_or_gt)
-
 port_proof Nat.eq_zero_of_not_pos by_constructive_casts
 
 namespace Nat
-export _root_.Omega.Nat (eq_zero_of_not_pos)
+export _root_.Omega.Nat (eq_zero_of_not_pos lt_or_gt_of_ne ne_iff_lt_or_gt)
 end Nat
