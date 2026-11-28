@@ -102,3 +102,9 @@ port_proof beq_self_eq_true by_constructive_casts
 namespace Bool
 export _root_.Omega.Bool (and_self and_true)
 end Bool
+
+port_proof Decidable.decide.congr_simp by_constructive_casts
+
+namespace Omega.Decidable.decide
+export _root_.Decidable.decide (congr_simp)
+end Omega.Decidable.decide

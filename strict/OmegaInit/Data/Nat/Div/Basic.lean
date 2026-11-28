@@ -362,3 +362,9 @@ namespace Nat
 export _root_.Omega.Nat (add_mod_left div_eq_of_eq_mul_right div_le_of_le_mul mul_div_left
   mul_div_mul_left mul_div_right)
 end Nat
+
+port_proof Nat.mul_add_mod_self_left by_constructive_casts
+
+namespace Nat
+export _root_.Omega.Nat (mul_add_mod_self_left)
+end Nat
