@@ -1,13 +1,12 @@
 # OmegaMath
 
-OmegaMath 是一个 Lean 4 数学库。同一份项目数学源码可以使用官方 Lean Init 和 Mathlib 编译，也可以使用本库的严格基础核验。官方工具链与 Mathlib 固定为 v4.35.0。该库可以在独立检出中构建。[工具链](lean-toolchain) · [依赖锁](lake-manifest.json)
+OmegaMath 是一个只依赖 Lean 4.35.0 工具链的数学库。发布包包含 `OmegaInit`、`OmegaMathlib` 和 `OmegaMath`。CI 在独立的 Lake 工作区中用固定版本的 Mathlib 对照公开接口，并用严格基础重放证明。[工具链](lean-toolchain) · [产品依赖锁](lake-manifest.json) · [对照工作区](checks/mathlib/lakefile.toml)
 
 ## 构建和导入
 
-在安装了 elan 的机器上，从仓库根目录运行以下命令。第一条取回固定版本的 Mathlib 编译缓存，第二条构建本库。
+安装指定版本的 Lean 后，从仓库根目录构建。
 
 ```sh
-lake exe cache get
 lake build
 ```
 
@@ -22,7 +21,7 @@ example (a k : Omega.Nat) :
   Omega.Nat.square_mul a k
 ```
 
-`src/OmegaMath/` 保存项目数学。`src/OmegaInit/` 和 `src/OmegaMathlib/` 把公共接口连接到固定版本的官方实现。`strict/` 保存用于交叉核验的严格实现。后端选择、对应证明以及定向检查的示例见[架构与验证说明](src/README.md)。
+`src/OmegaMath/` 保存可以在纯 Lean 工具链上使用的数学。`OmegaInit` 提供 Lean Init 接口，`OmegaMathlib` 提供已独立实现的 Mathlib 子集。需要 Mathlib 的宿主证明位于 trureturing 的 `D5.*`。维护者可在独立工作区运行 Mathlib 对照。[架构与验证说明](src/README.md) · [发布与下游安装](docs/release.md)
 
 ## 来源与许可
 

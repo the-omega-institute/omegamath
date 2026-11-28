@@ -1,12 +1,12 @@
 # Omega 数学模块的架构与验证
 
-`OmegaInit` 提供严格基础，`OmegaMathlib` 提供与钉版 Mathlib 对应的公开接口，`OmegaMath` 公开六卷的项目数学。项目数学与外部核验库位于 `src/`，严格后端的基础实现位于 `strict/`。Lean 导入使用模块名，例如 `import OmegaMath`。根包使用钉版工具链和依赖锁文件。宿主审计与混合消费示例位于 `OmegaChecks`。[Lake 配置](../lakefile.toml)
+运行 `lake build` 或从下游导入 `OmegaMath` 时，根包只需要固定版本的 Lean 工具链，Lake 依赖锁的 `packages` 为空。`src/OmegaInit` 导出官方 Lean Init 的名称，因此发布库中的 `Omega.Nat` 与 Lean 的 `Nat` 是同一类型。`src/OmegaMathlib` 用纯 Lean 实现所需的计算与定理，`src/OmegaMath` 提供六卷项目数学。[根包配置](../lakefile.toml) · [依赖锁](../lake-manifest.json) · [自然数接口](OmegaInit/Prelude.lean)
 
-普通 Lake 构建和下游导入使用钉版官方 Lean Init 与 Mathlib。编译器自动记录模块声明，官方构建照常编译带标记的模块及其下游；严格准入读取该记录并跳过这些模块。运行 `lake build +OmegaMath` 即可编译项目数学。Lake 从 `src/OmegaInit` 和 `src/OmegaMathlib` 读取与共享源码配套的官方名称别名。准入时，构建驱动在独立的工件目录中改用 `strict/OmegaInit` 和 `strict/OmegaMathlib`，以同一份项目数学源码做严格核验。[Lake 配置](../lakefile.toml) · [严格构建](OmegaChecks/strict_lake.py)
+CI 在独立的 `checks/mathlib` Lake 工作区固定 Mathlib 版本。其中的六个 `OmegaMathlib` 参考模块导出对应的 Mathlib 声明，用于核对同一份项目数学源码。严格后端另从 `strict/OmegaInit` 和 `strict/OmegaMathlib` 编译基础实现，在空内核中重放选中的证明并检查传递公理。核验程序和混合消费示例位于 `src/OmegaChecks`。[Mathlib 对照工作区](../checks/mathlib/lakefile.toml) · [严格构建](OmegaChecks/strict_lake.py)
 
 ## 选择编译后端
 
-`OmegaMathlib` 是钉版 Mathlib 已移植并核对过的严格子集。有共同接口时，消费模块写一份证明，在官方和严格后端编译。下面的等式使用 `OmegaMath` 的自然数乘法定理。
+从根包导入 `OmegaMathlib` 即可使用已移植的接口。下面的例子直接使用 `OmegaMath` 的自然数乘法定理，CI 也会以 Mathlib 参考接口和严格基础核对共享代码。
 
 ```lean
 prelude
@@ -16,7 +16,7 @@ example (a k : Omega.Nat) : Omega.Eq ((a.mul k).mul (a.mul k)) ((a.mul a).mul (k
   Omega.Nat.square_mul a k
 ```
 
-需要完整的官方接口时，导入 `OmegaBuild.Commands`，在所有 import 之后、数学声明之前写一次 `compile_only_with_mathlib`。该模块可以直接组合 Mathlib 的类型、定理、实例、记号和 tactics 与官方端的 OmegaMath 结果。这里的 `Omega.Nat` 在官方端就是 `Nat`，可以直接传给 Mathlib 的阶乘。
+依赖 Mathlib 或其下游证明的宿主数学放在 trureturing 的 `D5.*` 模块。例如，D5 可以直接把 `Omega.Nat` 传给 Mathlib 的阶乘函数。需要标明只走官方后端时，导入 `OmegaBuild.Commands`，在所有 import 之后、数学声明之前写一次 `compile_only_with_mathlib`。
 
 ```lean
 import OmegaBuild.Commands
@@ -28,9 +28,9 @@ compile_only_with_mathlib
 example (n : Omega.Nat) : Nat := Nat.factorial n
 ```
 
-任何直接或间接导入阶乘模块的消费者都只走官方后端。它们无需重复标记，共同上游和独立分支仍然双编。移除模块或其依赖上的最后一个标记后，严格端会再次编译这份源码。官方端的编译错误始终失败。对同时支持两端的模块，严格端的编译或导出对照失败也会报告。
+编译器会记录这个标记。核验器沿导入链将该 D5 模块及其下游列为只走官方后端，共同上游和独立分支仍可双编。移除最后一个标记后，严格端会再次检查适用的源码。
 
-本仓定向核验使用 `python3 src/OmegaChecks/portable.py --backend both <消费模块名>`。结果列出只在官方端编译的模块，并给出到显式标记的 import 链。CI 按相同规则选择严格目标。下游 Lake 包中的两个例子由[集成测试](OmegaChecks/test_backend_plan.py)编译。
+从仓库根目录运行 `python3 src/OmegaChecks/portable.py --backend both <仓内消费模块名>` 可定向核验。结果会列出只在官方端编译的模块，以及到显式标记的 import 链。CI 按同一规则选择严格目标。[后端计划测试](OmegaChecks/test_backend_plan.py)
 
 ## 六卷与模块树
 
@@ -121,11 +121,11 @@ OmegaMath
 
 - 计算读数时，导入 `OmegaMath.Projective.Basic`。这个模块定义 `Omega.Projective.kappa`，输入是坐标的绝对值。[定义](OmegaMath/Projective/Basic.lean) · [边界算例](OmegaChecks/Examples.lean)
 - 证明同比例放大坐标保持读数时，导入 `OmegaMath.Projective`。严格文件用 `prelude` 关闭隐式官方 Init 导入，`open Omega` 后可直接写 `Nat` 和 `Ratio`。[缩放定理](OmegaMath/Projective.lean) · [对角坐标的消费示例](OmegaChecks/ProjectiveOverlap.lean)
-- 混用两套数学时，可写 `open Omega renaming Nat → OmegaNat`，官方类型仍写 `Nat`。混合示例显式引入 Mathlib，审计程序则使用官方 Lean API。零公理承诺覆盖下文的严格入口及其传递依赖。[混用示例](OmegaChecks/Mixed.lean)
+- 在独立的 Mathlib 核验工作区可以运行显式导入 Mathlib 的混合示例，包括用 `open Omega renaming Nat → OmegaNat` 引入 Omega 名称。零公理核验覆盖严格入口及其传递依赖。[混用示例](OmegaChecks/Mixed.lean)
 
 ## 官方 Lean 的模块与名称
 
-`OmegaInit` 对照本仓钉版 Lean 的 `Init`。模块名前缀从 `Init` 换成 `OmegaInit`，公开声明在官方完整名字前加 `Omega.`。Lake 从 `src/` 解析模块路径。类型和运算按它们在官方编译产物中的声明位置组织。
+`OmegaInit` 对照本仓钉版 Lean 的 `Init`。模块名前缀从 `Init` 换成 `OmegaInit`，公开声明在官方完整名字前加 `Omega.`。表中链接指向严格后端实现。发布库中相同模块名由 `src/OmegaInit` 提供，对应的类型和运算来自官方 Lean Init。
 
 | 官方模块 | 官方声明 | 本仓源文件 | 本仓声明 |
 | --- | --- | --- | --- |
@@ -211,17 +211,18 @@ python3 src/OmegaChecks/check.py --full
 
 宿主若有额外的声明清单，可在调用 `omegaAudit --consumer` 时用 `OMEGA_FROZEN_INVENTORY` 传入包含 `moduleName`、`paired`、`officialOnly` 和 `strictOnly` 的 JSON 记录数组。配对项核对实际编译声明，包括私有声明。单边项须通过编译器来源检查。设置 `OMEGA_FROZEN_CERTIFICATE` 后，成功时写入通过核验的官方单边项，每项为模块名和声明键。
 
-数学对应使用 `lean-toolchain` 中的 Lean 版本和 `lake-manifest.json` 锁定的 Mathlib。审计检查移植模块的公开名称、声明所属模块和可观察的计算，并单独在空内核中重放严格闭包。官方与严格的依赖信息应按各自编译产物引用。对于历史测量，请同时注明来源提交、后端和实际检查范围。
+数学对应使用根目录 `lean-toolchain` 选定的 Lean，以及 `checks/mathlib/lake-manifest.json` 锁定的 Mathlib。审计检查移植模块的公开名称、声明所属模块和可观察的计算，并在空内核中重放严格闭包。引用历史测量时，请注明来源提交、后端和实际检查范围。[Mathlib 依赖锁](../checks/mathlib/lake-manifest.json)
 
-移植者新增严格基础模块或修改其公开接口后，在仓库根目录运行以下命令。它编译 `strict/` 下的移植，从实际导入图和编译后的公开名称生成 `src/OmegaInit`、`src/OmegaMathlib` 及其根模块的官方别名文件。将生成文件和严格源码一同提交，双端准入检查会按相同规则核对内容。
+移植者新增严格基础模块或修改其公开接口后，在仓库根目录运行以下命令。它编译 `strict/` 的移植，根据导入图和编译后的公开名称生成 `src/OmegaInit` 的官方 Init 别名和 `checks/mathlib/src/OmegaMathlib` 的 Mathlib 参考别名，也更新各自的入口模块。`src/OmegaMathlib` 的纯 Lean 实现随对应接口维护。[别名生成器](OmegaChecks/portable.py)
 
 ```sh
 python3 src/OmegaChecks/portable.py --regenerate-facades
 ```
 
-下游源码只写一次接口名。例如 `import OmegaMathlib.Data.Nat.Fib.Basic` 在官方环境中加载 `Mathlib.Data.Nat.Fib.Basic`，`Omega.Nat.fib` 由编译后的公开名自动解析到 `Nat.fib`。普通构建读取已入库的官方别名文件，每个环境各有自己的编译产物。对于使用全输入等价证明的不同算法，普通导入只能依赖已核对的公开方程。显式展开实现或局部改写透明性的源码需要在两个后端分别验证。用以下命令可以在本地选择某个环境，或运行双编译和导出核对。
+下游统一写 `import OmegaMathlib.Data.Nat.Fib.Basic`。根包通过自然数迭代计算 `Omega.Nat.fib`，Mathlib 对照工作区的同名模块导出上游 `Nat.fib`。严格后端从 `strict/` 编译相同接口。依赖可观察计算规则的证明可直接用 `Omega.Nat.fib_zero` 等公开定理。[根包实现](OmegaMathlib/Data/Nat/Fib/Basic.lean) · [Mathlib 参考接口](../checks/mathlib/src/OmegaMathlib/Data/Nat/Fib/Basic.lean) · [严格实现](../strict/OmegaMathlib/Data/Nat/Fib/Basic.lean)
 
-支持双端的消费者使用原始官方环境和严格环境分别编译。准入还为严格端口的共同公开计算规则生成一份独立的官方构建配置，在其中限制已封装实现的展开，并编译仓内的共同接口用例。以 Fibonacci 为例，普通官方发布允许用 `rfl` 计算 `fib 0`，严格环境和共同接口用例可用公开定理 `fib_zero`。下列双端核验命令同时准备这份配置。随后可用 `lake -f .lake/omega-common.toml env lean <文件>` 检查其他消费者是否只用到了共同计算规则。
+下面的命令选择严格后端、Mathlib 对照后端或两端比较。双端核验还会生成一份限制实现展开的配置，并用它编译共同接口用例。完成后，在根目录用 `lake -d checks/mathlib -f "$PWD/.lake/omega-common.toml" env lean "$PWD/Example.lean"` 可以检查自己的共同接口用例。
+
 ```sh
 python3 src/OmegaChecks/portable.py --backend strict OmegaChecks.Portable.Common
 python3 src/OmegaChecks/portable.py --backend mathlib OmegaChecks.Portable.Common
