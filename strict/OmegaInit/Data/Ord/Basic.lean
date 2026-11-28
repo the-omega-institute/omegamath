@@ -15,6 +15,11 @@ noncomputable section
 @[expose] public section
 
 port_inductive Ordering
+port_native_records Ord
+
+namespace Omega
+export Ord (compare)
+end Omega
 
 port_definition Ordering.ctorIdx
 port_definition Ordering.then._sparseCasesOn_1
