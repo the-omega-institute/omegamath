@@ -206,6 +206,45 @@ class ArtifactStagingTests(unittest.TestCase):
                 self.stage_artifacts({})
 
 
+    def test_hosted_consumer_and_frontend_share_the_first_import_directory(self):
+        view = self.workspace / "projection"
+        helper = Path("OmegaChecks/InitCompiler/HostedLexDefault.olean")
+        consumer = Path("OmegaChecks/Portable/FrozenDependencies.olean")
+        (view / helper).parent.mkdir(parents=True)
+        (view / helper).write_bytes(b"verified frontend")
+        snapshots = {view: portable.artifact_snapshot(view)}
+
+        def stage_witness(*args, **kwargs):
+            (self.stage / consumer).parent.mkdir(parents=True)
+            (self.stage / consumer).write_bytes(b"verified witness")
+            return os.pathsep.join(map(str, [self.stage, self.package]))
+
+        with patch.object(portable, "lake_layout", return_value=(self.lake, self.libraries[""])), \
+             patch.object(portable, "stage_artifacts", side_effect=stage_witness):
+            path = portable.backend_artifacts(True, self.sources, self.stage, {self.package},
+                                              self.lean, self.environment, snapshots=snapshots,
+                                              hosted=(view, "key"))
+        first = Path(path.split(os.pathsep)[0])
+        self.assertEqual((first / helper).read_bytes(), b"verified frontend")
+        self.assertEqual((first / consumer).read_bytes(), b"verified witness")
+        self.assertFalse((view / consumer).exists())
+
+    def test_consumer_staging_rejects_replacement_of_a_projected_file(self):
+        view = self.workspace / "projection"
+        view.mkdir()
+        name = "OmegaInit.olean"
+        (view / name).write_bytes(b"verified foundation")
+
+        def replace_foundation(*args, **kwargs):
+            (self.stage / name).write_bytes(b"replacement")
+            return str(self.stage)
+
+        with patch.object(portable, "lake_layout", return_value=(self.lake, self.libraries[""])), \
+             patch.object(portable, "stage_artifacts", side_effect=replace_foundation):
+            with self.assertRaisesRegex(RuntimeError, "staged consumers replaced a projected artifact"):
+                portable.backend_artifacts(True, self.sources, self.stage, {self.package},
+                                           self.lean, self.environment, snapshots={}, hosted=(view, "key"))
+
     def test_backend_stages_forward_snapshots_and_protect_the_lake_projection(self):
         view = self.workspace / "projection"
         view.mkdir()

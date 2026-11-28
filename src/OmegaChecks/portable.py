@@ -204,6 +204,7 @@ def backend_artifacts(strict, sources, stage, packages, lean, environment,
                       common_dir=None, *, snapshots=None, hosted=None):
     profile = None
     compiler_inputs = {}
+    projection_inputs = {}
     if hosted:
         view, key = hosted
         # Lake's child compiler resolves external modules through the configured library.
@@ -212,11 +213,16 @@ def backend_artifacts(strict, sources, stage, packages, lean, environment,
         if snapshots is not None and view not in snapshots:
             snapshots[view] = artifact_snapshot(view)
         shutil.copytree(view, hosted_lib)
+        # Lean resolves a top-level module prefix in the first directory containing it.
+        # Stage the checked projection and its consumers in one import directory.
+        shutil.copytree(view, stage)
         if snapshots is not None:
             compiler_inputs = artifact_snapshot(hosted_lib)
             expected = {path.relative_to(view): stamp[0] for path, stamp in snapshots[view].items()}
             actual = {path.relative_to(hosted_lib): stamp[0] for path, stamp in compiler_inputs.items()}
-            if actual != expected:
+            projection_inputs = artifact_snapshot(stage)
+            projected = {path.relative_to(stage): stamp[0] for path, stamp in projection_inputs.items()}
+            if actual != expected or projected != expected:
                 raise RuntimeError(f"Lake's copy differs from the staged hosted projection: {view}")
         profile = (hosted_lib, key)
     lake, library = lake_layout(strict, common_dir, hosted=profile)
@@ -224,7 +230,9 @@ def backend_artifacts(strict, sources, stage, packages, lean, environment,
                              cwd=ROOT, snapshots=snapshots)
     if any(not path.is_file() or source_fingerprint(path) != stamp for path, stamp in compiler_inputs.items()):
         raise RuntimeError(f"hosted projection changed during Lake compilation: {hosted_lib}")
-    return os.pathsep.join((str(view), staged)) if hosted else staged
+    if any(not path.is_file() or source_fingerprint(path) != stamp for path, stamp in projection_inputs.items()):
+        raise RuntimeError(f"staged consumers replaced a projected artifact: {stage}")
+    return staged
 
 
 def stage_artifacts(lake, libraries, sources, stage, packages, lean, environment, *, cwd, snapshots=None):
@@ -462,7 +470,7 @@ def check(only, backend="mathlib", destination=None, *, basis_roots=None, common
 
         def compare_command(names):
             if not mixed.isdisjoint(names):
-                return [AUDIT, "--hosted-consumer", strict, projection, hosted_path]
+                return [AUDIT, "--hosted-consumer", strict, hosted_stage, hosted_path]
             return [AUDIT, "--consumer", strict_path]
         def comparison_groups(names, ports):
             pure = [n for n in names if n not in mixed]
