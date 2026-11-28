@@ -1,0 +1,246 @@
+module
+public import OmegaChecks.InitInventory.Extensionality
+public import Init.Data.Range.Polymorphic.Lemmas
+import all Init.Data.Range.Polymorphic.Lemmas
+import all Init.Data.Range.Polymorphic.Iterators
+import all Init.Data.Iterators.Consumers.Loop
+import all OmegaChecks.InitPort.Alternatives.RangeLoop
+import all OmegaChecks.Interface.Equations.RangeLoop
+
+/-! The first range output reads a value into the accumulator. The next output
+applies the callback to that value and stops. Callback congruence on these two
+outputs identifies the entire readers. -/
+
+public section
+open Std Std.PRange
+namespace OmegaChecks.InitBoundaries.RangeCongruence
+universe u v z
+
+/-- Four successive values suffice for every combination of open and closed endpoints. -/
+private abbrev Index := ULift.{u} (Fin 4)
+
+private instance : UpwardEnumerable Index where
+  succ? a := (succ? a.down).map ULift.up
+  succMany? j a := (succMany? j a.down).map ULift.up
+
+private instance : LawfulUpwardEnumerable Index where
+  succMany?_zero a := congrArg (Option.map ULift.up) (succMany?_zero (a := a.down))
+  succMany?_add_one j a := by
+    change (succMany? (j + 1) a.down).map _ = ((succMany? j a.down).map _).bind _
+    rw [succMany?_add_one]
+    cases succMany? j a.down <;> rfl
+  ne_of_lt a b := by
+    rintro ⟨j, hj⟩ rfl
+    apply UpwardEnumerable.lt_irrefl (α := Fin 4)
+    refine ⟨j, ?_⟩
+    change (succMany? (j + 1) a.down).map ULift.up = some a at hj
+    cases e : succMany? (j + 1) a.down with
+    | none => rw [e] at hj; cases hj
+    | some q => rw [e] at hj; exact congrArg some (congrArg ULift.down (Option.some.inj hj))
+
+private instance leastIndex : Least? Index := ⟨some ⟨0⟩⟩
+
+private instance : LawfulUpwardEnumerableLeast? Index where
+  least?_le a := by
+    obtain ⟨b, hb, j, reach⟩ := UpwardEnumerable.least?_le (a := a.down)
+    have : b = 0 := (Option.some.inj hb).symm
+    subst b
+    exact ⟨⟨0⟩, rfl, j, congrArg (Option.map ULift.up) reach⟩
+
+private instance : LE Index := ⟨fun a b => a.down ≤ b.down⟩
+private instance : LT Index := ⟨fun a b => a.down < b.down⟩
+private instance : DecidableLT Index := fun a b => inferInstanceAs (Decidable (a.down < b.down))
+private instance : DecidableLE Index := fun a b => inferInstanceAs (Decidable (a.down ≤ b.down))
+
+private theorem reach_iff (j : Nat) (a b : Index) :
+    succMany? j a = some b ↔ succMany? j a.down = some b.down := by
+  change (succMany? j a.down).map ULift.up = some b ↔ _
+  cases succMany? j a.down with
+  | none => constructor <;> intro h <;> cases h
+  | some q => exact ⟨fun h => congrArg some (congrArg ULift.down (Option.some.inj h)),
+      fun h => congrArg (fun t => some (ULift.up t)) (Option.some.inj h)⟩
+
+private instance : LawfulUpwardEnumerableLE Index where
+  le_iff a b := (UpwardEnumerable.le_iff (a := a.down) (b := b.down)).trans <|
+    exists_congr fun j => (reach_iff j a b).symm
+
+private instance : LawfulUpwardEnumerableLT Index where
+  lt_iff a b := (UpwardEnumerable.lt_iff (a := a.down) (b := b.down)).trans <|
+    exists_congr fun j => (reach_iff (j + 1) a b).symm
+
+private theorem ends (a : Index) : succMany? 4 a = none := by
+  change (succMany? 4 a.down).map ULift.up = _
+  have done : ∀ k : Fin 4, succMany? 4 k = none := by decide
+  rw [done]; rfl
+
+private instance : Rxi.IsAlwaysFinite Index := ⟨fun a => ⟨4, ends a⟩⟩
+private instance : Rxc.IsAlwaysFinite Index := ⟨fun a _ => ⟨4, by rw [ends]; trivial⟩⟩
+private instance : Rxo.IsAlwaysFinite Index := ⟨fun a _ => ⟨4, by rw [ends]; trivial⟩⟩
+
+private def action {T : Type u} (f : T → T) (first : Bool) (s : Option T) :
+    ReaderM T (ForInStep (Option T)) :=
+  if first then fun t => .yield (some t)
+  else match s with
+    | none => fun _ => .done none
+    | some t => fun _ => .done (some (f t))
+
+private theorem actionCongr {T : Type u} {f g : T → T} (h : ∀ t, f t = g t)
+    (first : Bool) (s : Option T) : action f first s = action g first s := by
+  cases first with
+  | false =>
+    cases s with
+    | none => rfl
+    | some t => exact congrArg (fun y (_ : T) => ForInStep.done (some y)) (h t)
+  | true => rfl
+
+private def twoReads {T : Type u} (f : T → T) : ReaderM T (Option T) := do
+  match ← action f true none with
+  | .done c => return c
+  | .yield c =>
+    match ← action f false c with
+    | .done d | .yield d => return d
+
+def TwoReadCongruence.{w} : Prop := ∀ {T : Type w} {f g : T → T},
+  (∀ t, f t = g t) → twoReads f = twoReads g
+
+theorem funextOfTwoReads (congr : TwoReadCongruence.{max 1 u v}) : type_of% @funext.{u,v} := by
+  apply funextFromEndomorphisms
+  intro T f g h
+  exact congrArg (fun (q : ReaderM T (Option T)) t => (q t).getD t) (congr h)
+
+open OmegaChecks.InitPort.Alternatives (finiteRxcLoop finiteRxoLoop finiteRxiLoop finiteFix₃)
+private theorem succZero : succ? (⟨0⟩ : Index.{u}) = some ⟨1⟩ := rfl
+
+private theorem unfoldTwice {A : Sort _} {R : A → A → Prop} {C : A → Sort _}
+    (wf : WellFounded R) (step : ∀ x, (∀ y, R y x → C y) → C x) (x : A) :
+    wf.fix step x = step x (fun y _ => step y (fun z _ => wf.fix step z)) := by
+  calc
+    _ = WellFounded.fixF step x (Acc.intro x (fun y _ => Acc.intro y (fun z _ => wf.apply z))) := rfl
+    _ = _ := rfl
+
+/-- Bound the specialization to two outputs. The first callback saves the reader input
+and the second callback returns its image. -/
+private theorem ofRange {ρ : Type z} [mem : Membership Index.{u} ρ] (r : ρ) (first : Nat)
+    (inst : ∀ (T : Type u), ForIn' (ReaderM T) ρ Index mem)
+    (agree : ∀ {T : Type u} {f g : (a : Index) → a ∈ r → Option T → ReaderM T (ForInStep (Option T))},
+      (∀ a ha c, f a ha c = g a ha c) → (inst T).forIn' r none f = (inst T).forIn' r none g)
+    (compute : ∀ {T : Type u} (k : T → T),
+      (inst T).forIn' r none (fun a _ => action k (a.down.val == first)) = twoReads k) :
+    TwoReadCongruence.{u} := by
+  intro T f g h
+  exact (compute f).symm.trans <| (agree (fun a _ c => actionCongr h _ c)).trans (compute g)
+
+theorem ofRic (law : type_of% (@Std.Ric.forIn'_congr.{u,u})) : TwoReadCongruence.{u} := by
+  apply ofRange (Ric.mk (⟨1⟩ : Index.{u})) 0 (fun _ => inferInstance)
+    (fun h => law rfl rfl h)
+  intro T k
+  rw [← OmegaChecks.Interface.Equations.Std.Ric.instForIn'InferInstanceMembershipOfLawfulUpwardEnumerableOfLawfulUpwardEnumerableLEOfLawfulUpwardEnumerableLeast?OfMonadOfFiniteIteratorId]
+  dsimp only [forIn', ForIn'.forIn', OmegaChecks.InitPort.Alternatives.Std.Ric.instForIn'InferInstanceMembershipOfLawfulUpwardEnumerableOfLawfulUpwardEnumerableLEOfLawfulUpwardEnumerableLeast?OfMonadOfFiniteIteratorId,
+    Iter.instForIn', IteratorLoop.finiteForIn', IteratorLoop.forIn, finiteRxcLoop,
+    Ric.Internal.iter, Iter.toIterM, Least?.least?, leastIndex, succZero]
+  unfold finiteRxcLoop.loop finiteFix₃
+  rw [unfoldTwice]
+  rfl
+
+theorem ofRio (law : type_of% (@Std.Rio.forIn'_congr.{u,u})) : TwoReadCongruence.{u} := by
+  apply ofRange (Rio.mk (⟨2⟩ : Index.{u})) 0 (fun _ => inferInstance)
+    (fun h => law rfl rfl h)
+  intro T k
+  rw [← OmegaChecks.Interface.Equations.Std.Rio.instForIn'InferInstanceMembershipOfLawfulUpwardEnumerableOfLawfulUpwardEnumerableLTOfLawfulUpwardEnumerableLeast?OfMonadOfFiniteIteratorId]
+  dsimp only [forIn', ForIn'.forIn', OmegaChecks.InitPort.Alternatives.Std.Rio.instForIn'InferInstanceMembershipOfLawfulUpwardEnumerableOfLawfulUpwardEnumerableLTOfLawfulUpwardEnumerableLeast?OfMonadOfFiniteIteratorId,
+    Iter.instForIn', IteratorLoop.finiteForIn', IteratorLoop.forIn, finiteRxoLoop,
+    Rio.Internal.iter, Iter.toIterM, Least?.least?, leastIndex, succZero]
+  unfold finiteRxoLoop.loop finiteFix₃
+  rw [unfoldTwice]
+  rfl
+
+theorem ofRcc (law : type_of% (@Std.Rcc.forIn'_congr.{u,u})) : TwoReadCongruence.{u} := by
+  apply ofRange (Rcc.mk (⟨0⟩ : Index.{u}) ⟨1⟩) 0 (fun _ => inferInstance)
+    (fun h => law rfl rfl h)
+  intro T k
+  rw [← OmegaChecks.Interface.Equations.Std.Rcc.instForIn'InferInstanceMembershipOfLawfulUpwardEnumerableOfLawfulUpwardEnumerableLEOfMonadOfFiniteIteratorId]
+  dsimp only [forIn', ForIn'.forIn', OmegaChecks.InitPort.Alternatives.Std.Rcc.instForIn'InferInstanceMembershipOfLawfulUpwardEnumerableOfLawfulUpwardEnumerableLEOfMonadOfFiniteIteratorId,
+    Iter.instForIn', IteratorLoop.finiteForIn', IteratorLoop.forIn, finiteRxcLoop,
+    Rcc.Internal.iter, Iter.toIterM, Least?.least?, leastIndex, succZero]
+  unfold finiteRxcLoop.loop finiteFix₃
+  rw [unfoldTwice]
+  rfl
+
+theorem ofRco (law : type_of% (@Std.Rco.forIn'_congr.{u,u})) : TwoReadCongruence.{u} := by
+  apply ofRange (Rco.mk (⟨0⟩ : Index.{u}) ⟨2⟩) 0 (fun _ => inferInstance)
+    (fun h => law rfl rfl h)
+  intro T k
+  rw [← OmegaChecks.Interface.Equations.Std.Rco.instForIn'InferInstanceMembershipOfLawfulUpwardEnumerableOfLawfulUpwardEnumerableLEOfLawfulUpwardEnumerableLTOfMonadOfFiniteIteratorId]
+  dsimp only [forIn', ForIn'.forIn', OmegaChecks.InitPort.Alternatives.Std.Rco.instForIn'InferInstanceMembershipOfLawfulUpwardEnumerableOfLawfulUpwardEnumerableLEOfLawfulUpwardEnumerableLTOfMonadOfFiniteIteratorId,
+    Iter.instForIn', IteratorLoop.finiteForIn', IteratorLoop.forIn, finiteRxoLoop,
+    Rco.Internal.iter, Iter.toIterM, Least?.least?, leastIndex, succZero]
+  unfold finiteRxoLoop.loop finiteFix₃
+  rw [unfoldTwice]
+  rfl
+
+theorem ofRoc (law : type_of% (@Std.Roc.forIn'_congr.{u,u})) : TwoReadCongruence.{u} := by
+  apply ofRange (Roc.mk (⟨0⟩ : Index.{u}) ⟨2⟩) 1 (fun _ => inferInstance)
+    (fun h => law rfl rfl h)
+  intro T k
+  rw [← OmegaChecks.Interface.Equations.Std.Roc.instForIn'InferInstanceMembershipOfLawfulUpwardEnumerableOfLawfulUpwardEnumerableLEOfLawfulUpwardEnumerableLTOfMonadOfFiniteIteratorId]
+  dsimp only [forIn', ForIn'.forIn', OmegaChecks.InitPort.Alternatives.Std.Roc.instForIn'InferInstanceMembershipOfLawfulUpwardEnumerableOfLawfulUpwardEnumerableLEOfLawfulUpwardEnumerableLTOfMonadOfFiniteIteratorId,
+    Iter.instForIn', IteratorLoop.finiteForIn', IteratorLoop.forIn, finiteRxcLoop,
+    Roc.Internal.iter, Iter.toIterM, Least?.least?, leastIndex, succZero]
+  unfold finiteRxcLoop.loop finiteFix₃
+  rw [unfoldTwice]
+  rfl
+
+theorem ofRoo (law : type_of% (@Std.Roo.forIn'_congr.{u,u})) : TwoReadCongruence.{u} := by
+  apply ofRange (Roo.mk (⟨0⟩ : Index.{u}) ⟨3⟩) 1 (fun _ => inferInstance)
+    (fun h => law rfl rfl h)
+  intro T k
+  rw [← OmegaChecks.Interface.Equations.Std.Roo.instForIn'InferInstanceMembershipOfLawfulUpwardEnumerableOfLawfulUpwardEnumerableLTOfMonadOfFiniteIteratorId]
+  dsimp only [forIn', ForIn'.forIn', OmegaChecks.InitPort.Alternatives.Std.Roo.instForIn'InferInstanceMembershipOfLawfulUpwardEnumerableOfLawfulUpwardEnumerableLTOfMonadOfFiniteIteratorId,
+    Iter.instForIn', IteratorLoop.finiteForIn', IteratorLoop.forIn, finiteRxoLoop,
+    Roo.Internal.iter, Iter.toIterM, Least?.least?, leastIndex, succZero]
+  unfold finiteRxoLoop.loop finiteFix₃
+  rw [unfoldTwice]
+  rfl
+
+theorem ofRci (law : type_of% (@Std.Rci.forIn'_congr.{u,u})) : TwoReadCongruence.{u} := by
+  apply ofRange (Rci.mk (⟨0⟩ : Index.{u})) 0 (fun _ => inferInstance)
+    (fun h => law rfl rfl h)
+  intro T k
+  rw [← OmegaChecks.Interface.Equations.Std.Rci.instForIn'InferInstanceMembershipOfLawfulUpwardEnumerableOfLawfulUpwardEnumerableLEOfMonadOfFiniteIteratorId]
+  dsimp only [forIn', ForIn'.forIn', OmegaChecks.InitPort.Alternatives.Std.Rci.instForIn'InferInstanceMembershipOfLawfulUpwardEnumerableOfLawfulUpwardEnumerableLEOfMonadOfFiniteIteratorId,
+    Iter.instForIn', IteratorLoop.finiteForIn', IteratorLoop.forIn, finiteRxiLoop,
+    Rci.Internal.iter, Iter.toIterM, Least?.least?, leastIndex, succZero]
+  unfold finiteRxiLoop.loop finiteFix₃
+  rw [unfoldTwice]
+  rfl
+
+theorem ofRoi (law : type_of% (@Std.Roi.forIn'_congr.{u,u})) : TwoReadCongruence.{u} := by
+  apply ofRange (Roi.mk (⟨0⟩ : Index.{u})) 1 (fun _ => inferInstance)
+    (fun h => law rfl rfl h)
+  intro T k
+  rw [← OmegaChecks.Interface.Equations.Std.Roi.instForIn'InferInstanceMembershipOfLawfulUpwardEnumerableOfLawfulUpwardEnumerableLTOfMonadOfFiniteIteratorId]
+  dsimp only [forIn', ForIn'.forIn', OmegaChecks.InitPort.Alternatives.Std.Roi.instForIn'InferInstanceMembershipOfLawfulUpwardEnumerableOfLawfulUpwardEnumerableLTOfMonadOfFiniteIteratorId,
+    Iter.instForIn', IteratorLoop.finiteForIn', IteratorLoop.forIn, finiteRxiLoop,
+    Roi.Internal.iter, Iter.toIterM, Least?.least?, leastIndex, succZero]
+  unfold finiteRxiLoop.loop finiteFix₃
+  rw [unfoldTwice]
+  rfl
+
+theorem ofRii (law : type_of% (@Std.Rii.forIn'_congr.{u,u})) : TwoReadCongruence.{u} := by
+  apply ofRange.{u,0} (⟨⟩ : Rii Index.{u}) 0 (fun _ => inferInstance)
+    (fun h => law rfl rfl h)
+  intro T k
+  rw [← OmegaChecks.Interface.Equations.Std.Rii.instForIn'InferInstanceMembershipOfLawfulUpwardEnumerableOfLawfulUpwardEnumerableLeast?OfMonadOfFiniteIteratorId]
+  dsimp only [forIn', ForIn'.forIn', OmegaChecks.InitPort.Alternatives.Std.Rii.instForIn'InferInstanceMembershipOfLawfulUpwardEnumerableOfLawfulUpwardEnumerableLeast?OfMonadOfFiniteIteratorId,
+    Iter.instForIn', IteratorLoop.finiteForIn', IteratorLoop.forIn, finiteRxiLoop,
+    Rii.Internal.iter, Iter.toIterM, Least?.least?, leastIndex, succZero]
+  unfold finiteRxiLoop.loop finiteFix₃
+  rw [unfoldTwice]
+  rfl
+
+open Lean in
+run_cmd do
+  unless (← collectAxioms ``funextOfTwoReads).isEmpty do
+    throwError "the two-output reader witness uses axioms"
+
+end OmegaChecks.InitBoundaries.RangeCongruence

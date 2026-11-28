@@ -5,6 +5,7 @@ public import OmegaChecks.InitInventory.TakeFiniteness
 public import OmegaChecks.InitInventory.SliceCollection
 public import OmegaChecks.InitInventory.OpenRangeLoop
 public import OmegaChecks.InitInventory.RangeLoopLift
+public import OmegaChecks.InitInventory.RangeCongruence
 public import OmegaChecks.InitInventory.FieldNormalization
 public import OmegaChecks.InitInventory.StringPatterns
 public import OmegaChecks.InitInventory.StringSearchLoops
@@ -44,6 +45,11 @@ public def conditionalConsequence? (owner name : Name) : Option (String × Name 
     return ((``OmegaChecks.InitBoundaries.TakeFiniteness.RelationDecision).toString,
       ``OmegaChecks.InitBoundaries.TakeFiniteness.decideRelation,
       "The finiteness decision on the right of the original equation is equivalent to deciding well-foundedness of all binary relations on Type u")
+  if owner == `Init.Data.Range.Polymorphic.Lemmas && [``Std.Rcc.forIn'_congr, ``Std.Rco.forIn'_congr,
+      ``Std.Rci.forIn'_congr, ``Std.Roc.forIn'_congr, ``Std.Roo.forIn'_congr, ``Std.Roi.forIn'_congr,
+      ``Std.Ric.forIn'_congr, ``Std.Rio.forIn'_congr, ``Std.Rii.forIn'_congr].contains name then
+    return ((``funext).toString, ``OmegaChecks.InitBoundaries.RangeCongruence.funextOfTwoReads,
+      "The first output saves the reader input and the next applies the callback to it and stops, as checked for this range's finite loop")
   if owner == `Init.Data.Range.Polymorphic.RangeIterator && [``Std.Rxc.Iterator.instLawfulIteratorLoop,
       ``Std.Rxo.Iterator.instLawfulIteratorLoop, ``Std.Rxi.Iterator.instLawfulIteratorLoop].contains name then
     return ((``funext).toString, ``OmegaChecks.InitBoundaries.RangeLoopLift.funextFromTwoSteps,
