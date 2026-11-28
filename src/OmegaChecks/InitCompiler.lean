@@ -233,7 +233,7 @@ private def translateConstructiveBody (source : Environment) (value : Expr) : Co
 @[builtin_command_elab portProof] def elabPortProof : CommandElab := fun stx => do
   let (src, info) ← officialDeclaration stx[1]
   let type ← ofExcept (translateProofTerm src info.type)
-  let target := {info.toConstantVal with name := omegaName info.name, type}
+  let target := {info.toConstantVal with name := omegaName info.name, type := AutoParam.annotateBitwise type}
   let levels := target.levelParams.map Level.param
   let implementation ← if stx[2].isNone then pure none
     else some <$> liftTermElabM (realizeGlobalConstNoOverloadWithInfo stx[2][1])

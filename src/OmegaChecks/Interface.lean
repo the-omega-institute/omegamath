@@ -185,7 +185,8 @@ private def compare (reference : Environment) (rename : Name → Name) (src dst 
     (foundation : Option (Environment × Environment) := none) :
     IO (Array Name) := do
   let src ← if let some (strict, _) := foundation then do
-    if src.name == `Omega.List.lex && dst.name == `List.lex then
+    if src.name == `Omega ++ dst.name && (dst.name == `List.lex ||
+        OmegaChecks.InitCompiler.AutoParam.bitwiseTactics.any (fun t => t.getPrefix == dst.name)) then
       let type := dst.type.instantiateLevelParams dst.levelParams (src.levelParams.map Level.param)
       OmegaChecks.InitCompiler.AutoParam.originalInterface strict reference src
         (InitKernelPort.translate InitKernelPort.portName type)
