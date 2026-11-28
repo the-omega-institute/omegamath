@@ -14,6 +14,8 @@ CI_TESTS = CI_INPUTS | {
     b".github/scripts/test-omega-ci-delta.py",
     b".github/scripts/omega-audit-results.py",
     b".github/scripts/test-omega-audit-results.py",
+    b".github/scripts/omegamath-release.py",
+    b".github/scripts/test-omegamath-release.py",
 }
 LEAN_INPUTS = {b"lean-toolchain", b"lake-manifest.json", b"lakefile.toml"}
 

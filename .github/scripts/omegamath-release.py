@@ -73,9 +73,10 @@ def gate(source, run, attempt):
     actual = {field: result.get(field) for field in expected}
     require(actual == expected, f"Independent CI attempt mismatch. Expected {expected}, got {actual}.")
     require(result.get("event") in ("push", "workflow_dispatch"), "Expected a dev push or manual check run.")
+    job_name = f"Omega check ({result['event']})"
     pages = api(f"actions/runs/{run}/attempts/{attempt}/jobs?per_page=100", "--paginate", "--slurp")
-    jobs = [job for page in pages for job in page["jobs"] if job["name"] == "check"]
-    require(len(jobs) == 1, f"Expected one check job in run {run}, attempt {attempt}.")
+    jobs = [job for page in pages for job in page["jobs"] if job["name"] == job_name]
+    require(len(jobs) == 1, f"Expected one {job_name} job in run {run}, attempt {attempt}.")
     job = jobs[0]
     steps = [step for step in job["steps"] if step["name"] == "Run full Omega check"]
     require(
