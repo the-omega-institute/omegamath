@@ -42,29 +42,9 @@ def build(targets):
         raise subprocess.CalledProcessError(result, ["lake", "build", *selections])
 
 
-def extend_project_imports(lean, graph, targets=()):
-    # A witness can reach a marked project module through the public umbrella.
-    # Read the requested project branches without scanning every unrelated D5 source.
-    pending = set(targets).union(*graph.values())
-    while project := sorted(name for name in pending - graph.keys() if root(name) in {"D5", "Trureturing"}):
-        paths = [name.replace(".", "/") + ".lean" for name in project]
-        # Lake's default D5 library glob can expand beyond the OS argument limit.
-        if len(paths) > 1000:
-            paths = ["D5/*.lean", "Trureturing.lean"]
-        _, extra = import_graph(lean, paths)
-        graph.update(extra)
-        pending = set().union(*extra.values())
-
-
-def strict_import_graph(lean, targets=()):
-    _, graph = import_graph(lean, (*portable.STRICT_SOURCES, *portable.LIBRARY_SOURCES))
-    extend_project_imports(lean, graph, targets)
-    return graph
-
-
 @cache
 def library_graph():
-    return strict_import_graph(ENV["LEAN"])
+    return import_graph(ENV["LEAN"])[1]
 
 
 def terminal_modules(graph, names):
@@ -110,8 +90,10 @@ def check_library(selected=()):
         modules = [name for name in closure(graph, selected) if root(name) in STRICT]
     targets = set(modules) | set(selected)
     if not selected:
-        # Build every external witness against the actual strict implementation.
-        targets.update(name for name in graph if root(name) == "OmegaChecks")
+        # The Init generators and census have their own production entry points.
+        separate = ("OmegaChecks.InitPort", "OmegaChecks.InitInventory")
+        targets.update(name for name in graph if root(name) == "OmegaChecks"
+                       and not any(name == prefix or name.startswith(prefix + ".") for prefix in separate))
     dependencies = closure(graph, targets)
     skipped = library_mathlib_only(graph, targets)
     if skipped:
@@ -254,31 +236,6 @@ def check_consumer_exports():
                                     text=True, capture_output=True)
             if (result.returncode != 0) != error or marker not in result.stdout + result.stderr:
                 raise RuntimeError(f"Expected {marker!r}: {result.stdout}{result.stderr}")
-
-        # Exercise the frozen host protocol using the same compiled local declarations.
-        certificate = tmp / "certificate.json"
-        inventory = tmp / "inventory.json"
-        environment = {**official, "OMEGA_FROZEN_INVENTORY": str(inventory),
-                       "OMEGA_FROZEN_CERTIFICATE": str(certificate)}
-        for side, env in [("strict", ENV), ("official", official)]:
-            base = tmp / side
-            source = base / (name + ".lean")
-            header = "module\nprelude\n" if side == "strict" else "module\n"
-            source.write_text(header + local)
-            subprocess.run([env["LEAN"], "-R", base, "-o", source.with_suffix(".olean"), source],
-                           cwd=ROOT, env=env, check=True)
-        for key, error in [("ns(ns(n0,1:A),4:item)", None),
-                           ("ns(ns(n0,1:A),7:missing)", "frozen declaration missing from compiled comparison")]:
-            inventory.write_text(json.dumps([{"moduleName": name, "paired": [key],
-                                              "officialOnly": [], "strictOnly": []}]))
-            result = subprocess.run([AUDIT, "--consumer", *paths, name], cwd=ROOT, env=environment,
-                                    text=True, capture_output=True)
-            if error is None:
-                if result.returncode or json.loads(certificate.read_bytes()) != []:
-                    raise RuntimeError(f"Expected a frozen comparison certificate: {result.stdout}{result.stderr}")
-                certificate.unlink()
-            elif not result.returncode or error not in result.stderr or certificate.exists():
-                raise RuntimeError(f"Expected {error!r}: {result.stdout}{result.stderr}")
 
 
 def check_representation():

@@ -15,7 +15,6 @@ MATHLIB_LAKE = ("lake", "-d", MATHLIB)
 MATHLIB_BUILD = MATHLIB / ".lake/build"
 BUILD = ".lake/build/omega-strict"
 COMMON_SRC = ROOT / ".lake/omega-common-src"
-INSPECTOR = ROOT / "tools/lean-inspector-interface"
 
 
 def byte_seed_object():
@@ -113,7 +112,7 @@ def write_config(name, source):
     return config
 
 
-def lake_layout(strict, common_dir=None, *, with_reg=False, hosted=None):
+def lake_layout(strict, common_dir=None, *, hosted=None):
     label = "common" if common_dir else "strict"
     build_dir = ".lake/build/omega-common" if common_dir else BUILD if strict else MATHLIB_BUILD
     overlay = (foundation_config(str(common_dir), build_dir, label) if common_dir else
@@ -126,36 +125,7 @@ def lake_layout(strict, common_dir=None, *, with_reg=False, hosted=None):
         overlay = hosted_config("leanLibDir = " + json.dumps(str(hosted_lib)) + "\n" + base, hosted_key)
     command = [*MATHLIB_LAKE, "-f", overlay]
     library = hosted_lib if hosted else ROOT / build_dir / "lib/lean"
-    if not with_reg:
-        return command, library
-    libraries = {"": library}
-    reg = ROOT / "Reg"
-    command = ["lake", "-d", reg]
-    configs = {}
-    for name, directory, namespace in [("reg", reg, "Reg"), ("leanInspectorInterface", INSPECTOR, "LeanInformationAuditInterface")]:
-        text = (directory / "lakefile.toml").read_text()
-        original = tomllib.loads(text)["buildDir"]
-        build = (directory / original).resolve()
-        if overlay:
-            build = ROOT / build_dir / name
-            expected = {**tomllib.loads(text), "buildDir": str(build)}
-            text = text.replace(f'buildDir = "{original}"', f'buildDir = "{build}"')
-            if tomllib.loads(text) != expected:
-                raise ValueError(f"unable to isolate the build of {name}")
-            configs[name] = write_config(f"omega-{label}-{name}.toml", text)
-        libraries[namespace] = build / "lib/lean"
-    if overlay:
-        # Override both local dependencies inside the genuine Reg workspace.
-        # The inspector itself imports D5 and must share its backend.
-        manifest = json.loads((reg / "lake-manifest.json").read_text())
-        configs["omegamath"] = overlay
-        entries = [{**p, "configFile": str(configs[p["name"]])} for p in manifest["packages"]
-                   if p["type"] == "path"]
-        overrides = write_config(f"omega-{label}-reg-packages.json",
-                                 json.dumps({"version": manifest["version"], "packages": entries}))
-        command.extend(["-f", configs["reg"], "--packages", overrides])
-    return command, libraries
-
+    return command, library
 
 def host_modules(graph, requested, *, require_omega=False):
     """Find consumers of official imports, optionally requiring an Omega foundation as well."""
@@ -220,8 +190,8 @@ def hosted_config(config, key):
 def strict_build(args):
     # Resolve Lake's own module paths and library globs, including package-qualified
     # targets. Other commands continue to expose the raw overlay for inspection.
-    from check import library_mathlib_only, strict_import_graph, terminal_modules
-    from portable import closure, root
+    from check import library_mathlib_only, terminal_modules
+    from portable import closure, import_graph, root
     from scope import module_path
 
     overlay = isolated_config()
@@ -268,7 +238,7 @@ def strict_build(args):
                 if source.is_relative_to(ROOT) and (name := module_path(str(source.relative_to(ROOT)))):
                     selections[target].add(name)
     all_roots = set().union(*selections.values())
-    graph = strict_import_graph("lean", all_roots)
+    _, graph = import_graph("lean")
     skipped = library_mathlib_only(graph, all_roots & graph.keys())
     if not skipped:
         original = [str(ROOT / arg) if arg.partition(":")[0].endswith(".lean") else arg for arg in args]
