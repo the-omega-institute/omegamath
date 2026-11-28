@@ -137,7 +137,7 @@ private def standaloneSyntax (env : Environment) (name : Name) : Bool :=
   env.getModuleIdxFor? name == env.getModuleIdx? `OmegaInit.Tactics &&
     (OmegaChecks.InitCompiler.AutoParam.helperPrefix.isPrefixOf name ||
       OmegaChecks.InitCompiler.AutoParam.carrierName name ||
-      name == OmegaChecks.InitCompiler.AutoParam.tactic)
+      OmegaChecks.InitCompiler.AutoParam.tacticNames.contains name)
 
 /-- Move a proof about the isolated subtraction algorithm across its equation with native division. -/
 private def transportDivision (env : Environment) (moved : NameSet) (certificate : Expr)
@@ -214,7 +214,9 @@ private def project (source output : System.FilePath) (env pinned : Environment)
     moved.contains ci.name || ci.getUsedConstantsAsSet.toArray.any moved.contains ||
     (moved.contains `Nat.xor && (ci.name == `Omega.Nat.bitwise || needsDigitTransport ci))
   let lex := strict[2]!.constNames.contains `Omega.List.lex
-  if shared.isEmpty && !affected && !lex then return
+  let bitwise := original == `Init.Data.Nat.Bitwise.Lemmas && strict[2]!.constNames.any (fun n =>
+    OmegaChecks.InitCompiler.AutoParam.bitwiseTactics.any (fun t => n == `Omega ++ t.getPrefix))
+  if shared.isEmpty && !affected && !lex && !bitwise then return
   IO.FS.createDirAll path.parent.get!
   let mut outputParts := #[]
   for data in strict, file in parts path, level in #[OLeanLevel.exported,.server,.private] do
@@ -249,7 +251,7 @@ private def project (source output : System.FilePath) (env pinned : Environment)
     let entries := data.entries.filter (fun e => !replaced.contains e.1) ++
       dataMeta.entries.filter (fun e => replaced.contains e.1 && !e.2.isEmpty)
     let imports := if shared.isEmpty && redirects.isEmpty then data.imports else data.imports.push {module := original}
-    let imports := if lex then
+    let imports := if lex || bitwise then
       imports.push {module := `OmegaChecks.InitCompiler.HostedLexDefault, isMeta := true}
     else imports
     let result := { data with
@@ -273,11 +275,11 @@ def write (source output : System.FilePath) (names : Array Name)
   let toolchain ← getLibDir (← findSysroot)
   searchPathRef.set (toolchain :: references)
   let original ← importModules imports {} (level := .private)
-  let pinned ← if original.contains `List.lex then do
+  let pinned ← if original.contains `List.lex || original.contains `Nat.bitwise_div_two_pow then do
     importModules (imports.push {module := `OmegaChecks.InitCompiler.HostedLexDefault, importAll := true})
       {} (level := .private)
   else pure original
-  if names.contains `OmegaInit.Data.List.Basic then
+  if names.contains `OmegaInit.Data.List.Basic || names.contains `OmegaInit.Data.Nat.Bitwise.Lemmas then
     let mod := `OmegaChecks.InitCompiler.HostedLexDefault
     let src ← findOLean mod
     let dst := modToFilePath output mod "olean"

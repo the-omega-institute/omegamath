@@ -463,6 +463,11 @@ def main():
         library = product / "lib"
         lex_client = has_interfaces(product / "inventory.jsonl", {"Init.Data.List.Basic": {"List.lex"}}) and (
             library / "OmegaInit/Data/List/Lex.olean").is_file()
+        bitwise_client = has_interfaces(product / "inventory.jsonl", {"Init.Data.Nat.Bitwise.Lemmas": {
+            "Nat.bitwise_div_two_pow", "Nat.bitwise_mod_two_pow", "Nat.bitwise_mul_two_pow",
+            "Nat.shiftLeft_bitwise_distrib", "Nat.shiftRight_bitwise_distrib"}})
+        if bitwise_client:
+            run("lean", HERE / "consumers/NatBitwiseConsumer.lean", env={**os.environ, "LEAN_PATH": str(library)})
         if lex_client:
             run("lean", HERE / "consumers/ListLexConsumer.lean", env={**os.environ, "LEAN_PATH": str(library)})
         if not args.isolated_only:
@@ -491,6 +496,8 @@ def main():
                             f"public example : Omega.Nat.div {numerator} {denominator} = {numerator // denominator} := rfl\n")
                 run("lean", "--stdin", text=True, input=division, env=hosted_env)
             run("lean", HERE / "consumers/QuotientConsumer.lean", env=hosted_env)
+            if bitwise_client:
+                run("lean", HERE / "consumers/NatBitwiseConsumer.lean", env=hosted_env)
             if lex_client:
                 run("lean", HERE / "consumers/ListLexConsumer.lean", env=hosted_env)
             if (hosted / "OmegaInit/Coe.olean").is_file():
