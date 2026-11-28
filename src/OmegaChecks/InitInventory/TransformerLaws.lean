@@ -474,14 +474,27 @@ theorem readerStep (rule : SomeRule.{u,u,u}) : ReaderStep.{u} := by
   exact @rule (fun γ => σ → γ) (PUnit.{u+1}) β _ _ .unit b (fun _ _ => steps)
 
 
+theorem elimMapOfBindMapLeft (rule : type_of% @bind_map_left.{u,v}) : type_of% @Option.elimM_map.{u,v} := by
+  intro m α β γ mon laws x f y z
+  exact rule f x (fun opt => opt.elim y z)
+
+theorem bindMapLeftOfElimMap (rule : type_of% @Option.elimM_map.{u,v}) : type_of% @bind_map_left.{u,v} := by
+  intro m α β γ mon laws f x g
+  let y := x >>= fun a => g (f a)
+  have left := rule (f <$> x) some y g
+  have right := rule x (some ∘ f) y g
+  exact left.symm.trans ((congrArg (fun t => Option.elimM t y g) (LawfulFunctor.comp_map f some x).symm).trans right)
+
+
 def directConsequences : List (Name × Name × Name) := [
+  (``Option.elimM_map, ``bind_map_left, ``bindMapLeftOfElimMap),
   (``Option.forIn_some, ``ReaderStep, ``readerStep),
   (``Option.forIn'_some, ``SomeRule, ``ofDependentSome),
   (``Option.forIn_eq_elim, ``SomeRule, ``ofElim),
   (``Option.forIn'_eq_pelim, ``SomeRule, ``ofDependentElim)]
 
 def constructions : List Name :=
-  [``someOfFusion, ``dependentSome, ``dependentElim, ``elimRule, ``dependentYield, ``yieldRule, ``dependentJoin, ``joinRule]
+  [``elimMapOfBindMapLeft, ``someOfFusion, ``dependentSome, ``dependentElim, ``elimRule, ``dependentYield, ``yieldRule, ``dependentJoin, ``joinRule]
 
 end OptionIteration
 
