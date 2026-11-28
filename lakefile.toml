@@ -61,12 +61,12 @@ srcDir = "src"
 name = "OmegaChecks.InitPort"
 srcDir = "src"
 roots = ["OmegaChecks.InitPort"]
-# Each program has its own Lean main entry point.
+# The library root exposes the projector. Each command defines a separate Lean main.
 globs = [
   "OmegaChecks.InitPort.Kernel",
   "OmegaChecks.InitPort.GeneratedNative",
   "OmegaChecks.InitPort.MacroMethodsNative",
-  "OmegaChecks.InitPort.HostedProjection",
+  "OmegaChecks.InitPort",
 ]
 
 [[lean_exe]]
