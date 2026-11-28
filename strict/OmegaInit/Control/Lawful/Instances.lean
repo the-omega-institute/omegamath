@@ -156,6 +156,9 @@ StateRoundTrip. The three run_bind_lift laws follow from bind_map_left. For
 exceptions and options these lift laws also imply the control round trips.
 For state, stateRestoreIff identifies the remaining restoration under bind.
 
+TransformerLaws.stateRefIff reduces instLawfulMonadStateRefT' in both directions
+to equality of pointwise equal functions ST.Ref ω σ → A for ω, σ, A : Type.
+
 Open in the strict source at the original type:
   instLawfulMonadStateRefT'
   EStateM.instLawfulMonad
