@@ -11,14 +11,16 @@ public import Init.Control.ExceptCps
 
 namespace OmegaChecks.InitPort.Alternatives
 
-public theorem seqRight_eq_bind : type_of% @_root_.seqRight_eq_bind := by
+private theorem seqRightBind : type_of% @_root_.seqRight_eq_bind := by
   intro m α β _ _ x y
   rw [seqRight_eq, seq_eq_bind_map, map_eq_pure_bind, bind_assoc]
   exact congrArg (fun z : m β => x >>= fun _ => z) ((pure_bind _ _).trans (id_map y))
 
+public theorem seqRight_eq_bind : type_of% @_root_.seqRight_eq_bind := @seqRightBind
+
 public theorem monadLift_seqRight : type_of% @_root_.monadLift_seqRight := by
   intros
-  rw [_root_.seqRight_eq_bind, _root_.seqRight_eq_bind, monadLift_bind]
+  rw [seqRightBind, seqRightBind, monadLift_bind]
 
 public theorem Std.Internal.instLawfulMonadLiftFunctionOfLawfulMonadLiftBindFunctionBindOfLawfulMonad :
     type_of% @_root_.Std.Internal.instLawfulMonadLiftFunctionOfLawfulMonadLiftBindFunctionBindOfLawfulMonad := by
@@ -40,7 +42,7 @@ public theorem Std.Internal.instLawfulMonadLiftFunctionOfLawfulMonadLiftBindFunc
 public theorem Std.Internal.LawfulMonadLiftFunction.lift_seqRight :
     type_of% @_root_.Std.Internal.LawfulMonadLiftFunction.lift_seqRight := by
   intros
-  rw [_root_.seqRight_eq_bind, _root_.seqRight_eq_bind]
+  rw [seqRightBind, seqRightBind]
   exact _root_.Std.Internal.LawfulMonadLiftFunction.lift_bind ..
 
 public theorem instLawfulMonadOption : LawfulMonad Option where
