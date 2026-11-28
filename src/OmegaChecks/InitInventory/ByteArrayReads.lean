@@ -79,6 +79,47 @@ public theorem distinctTotalExtensions {a b : UInt8} (different : a ≠ b) :
 
 open Lean Meta
 
+private def first : USize := USize.ofFin ⟨0, USize.size_pos⟩
+
+private def firstByte (run : type_of% @ByteArray.forInUnsafe.loop.{0,0}) (stop : USize) : UInt8 :=
+  @run UInt8 Id _ ByteArray.empty (fun byte _ => ForInStep.done byte) stop first 0
+
+private def foldByte (run : type_of% @ByteArray.foldlMUnsafe.fold.{0,0}) (stop : USize) : UInt8 :=
+  Except.casesOn (motive := fun _ => UInt8)
+    (@run UInt8 (Except UInt8) _ (fun _ byte => .error byte) ByteArray.empty first stop 0) id id
+
+/-- The first callback returns the read byte immediately, using a completed step
+or an exception. At stop zero both workers return their accumulator. At stop one
+both publicly reduce to a False eliminator whose argument uses lcProof. The check
+compares the kernel terms to every literal byte without executing an invalid read. -/
+private def checkEmptyReads : MetaM Unit := do
+  let official ← importModules #[{module := `Init.Data.ByteArray.Basic}, {module := `Init.Data.UInt.Lemmas}]
+    {} (level := .exported)
+  let byte := fun n => mkApp (mkConst `UInt8.ofNat) (mkNatLit n)
+  for (probeName, workerName) in [(``firstByte, `ByteArray.forInUnsafe.loop),
+      (``foldByte, `ByteArray.foldlMUnsafe.fold)] do
+    let probe ← getConstInfo probeName
+    let worker := mkConst workerName [0, 0]
+    let call := fun stop => deltaExpand (probe.value!.beta #[worker, mkConst stop])
+      (fun n => n == ``first || n == ``last) (allowOpaque := true)
+    let done ← call ``first
+    unless Kernel.isDefEqGuarded official {} done (byte 0) do
+      throwError "zero-stop {workerName} did not return its initial byte"
+    let read ← call ``last
+    let reduced ← ofExceptKernelException (Kernel.whnf official {} read)
+    unless reduced.isAppOfArity `False.rec 3 do
+      throwError "unexpected empty-read reduction of {workerName}: {reduced.getAppFn}"
+    let refutation := reduced.getAppArgs[1]!
+    let type ← withEnv official (inferType refutation)
+    unless Kernel.isDefEqGuarded official {} type (mkConst `False) &&
+        refutation.getUsedConstants.contains `lcProof do
+      throwError "the {workerName} empty read does not expose the impossible bound"
+    for n in [:256] do
+      if Kernel.isDefEqGuarded official {} reduced (byte n) then
+        throwError "{workerName} computes literal byte {n} on the empty array"
+
+run_meta checkEmptyReads
+
 /-- Recover the bound and its branch condition from the worker's own uget call and
 match them against the zero-axiom empty-array counterexample. -/
 public def readAxiom (witnesses : Environment) (source : ConstantInfo) : MetaM Name := do
