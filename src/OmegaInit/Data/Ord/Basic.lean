@@ -6,7 +6,7 @@ public import OmegaInit.Data.Nat.Bitwise.Basic
 /-! Namespace aliases to the pinned public interface. -/
 public section
 namespace Omega
-export _root_ (Ord Ordering Ordering.isLE.match_1 Ordering.isLT.match_1 Ordering.then'.eq_1 Ordering.then.eq_1 Ordering.then.match_1 compare compareLex compareLex.eq_1 compareLex_eq_eq instDecidableEqOrdering)
+export _root_ (Ord Ordering Ordering.isLE.match_1 Ordering.isLT.match_1 Ordering.then'.eq_1 Ordering.then.eq_1 Ordering.then.match_1 compare compareLex compareLex.eq_1 compareLex_eq_eq compareOfLessAndEq instDecidableEqOrdering instOrdNat)
 end Omega
 namespace Omega.Ord
 export _root_.Ord (casesOn compare mk opposite rec recOn)
