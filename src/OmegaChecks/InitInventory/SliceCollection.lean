@@ -231,6 +231,36 @@ theorem lawfulSliceSizeIffFiniteLength {γ : Type u} {α β : Type v}
     rw [Iter.toList_ensureTermination]
     exact Iter.length_toList_eq_length
 
+/-- On an iterator that never stops, agreement conditional on finiteness cannot determine
+even the size of a unit slice. This holds for every proposed length function. -/
+theorem noFiniteOnlySliceSize (length : Slice Unit → Nat) :
+    letI := (private_decl% searchIterator) (fun _ => false)
+    ¬ (∀ n : Nat, (Finite Nat Id → ∀ s, n = length s) → ∀ s, n = length s) := by
+  letI := (private_decl% searchIterator) (fun _ => false)
+  have infinite : ¬ Finite Nat Id := by
+    intro fin
+    obtain ⟨_, found⟩ := hitOfSearchFinite (fun _ => false) fin
+    exact Bool.noConfusion found
+  intro extend
+  have size (n : Nat) := extend n (fun fin => (infinite fin).elim) ⟨()⟩
+  exact Nat.noConfusion ((size 0).trans (size 1).symm)
+
+/-- Holding the iterator fixed and varying only the size instance specializes the preceding
+counterexample to the pinned constructor and projection of `LawfulSliceSize`. -/
+theorem noFiniteOnlyLawfulSliceSize :
+    letI := (private_decl% searchIterator) (fun _ => false)
+    letI := ToIterator.of (γ := Slice Unit) Nat (β := Unit) (fun _ => ⟨0⟩)
+    ¬ (∀ n : Nat, letI : Slice.SliceSize Unit := ⟨fun _ => n⟩
+      (Finite Nat Id → Slice.LawfulSliceSize Unit) → Slice.LawfulSliceSize Unit) := by
+  letI := (private_decl% searchIterator) (fun _ => false)
+  letI := ToIterator.of (γ := Slice Unit) Nat (β := Unit) (fun _ => ⟨0⟩)
+  letI : IteratorLoop Nat Id Id := .defaultImplementation
+  intro extend
+  apply noFiniteOnlySliceSize (fun s => (ToIterator.iter s).length)
+  intro n h
+  letI : Slice.SliceSize Unit := ⟨fun _ => n⟩
+  exact (extend n (fun fin => ⟨h fin⟩)).lawful
+
 /-- A completed prefix determines the length chosen with a stream decision, including when global
 finiteness of the underlying iterator has not been established. -/
 theorem sliceLengthOfStreamDecision_of_completed (dec : StreamDecision) {γ : Type u} {α β : Type v}
@@ -253,11 +283,30 @@ theorem streamDecisionIffSliceLength : Nonempty StreamDecision ↔
   · rintro ⟨measure, correct⟩
     exact ⟨decideFromCompletedSliceLength (@measure) (@correct)⟩
 
+open Lean Meta in
+private def checkPublicSizeField : MetaM Unit := do
+  let ctor ← getConstInfo ``Slice.LawfulSliceSize.mk
+  forallTelescope ctor.type fun xs _ => do
+    unless xs.size == 7 do throwError "unexpected parameters of the pinned size law"
+    let field ← inferType xs.back!
+    forallTelescope field fun ys result => do
+      let some (_, size, length) := result.eq? | throwError "expected the size equation"
+      unless ys.size == 1 && size.isAppOf ``Slice.SliceSize.size && length.isAppOf ``Iter.length do
+        throwError "unexpected size law endpoints"
+      let neutral ← withTransparency .all <| whnf length
+      let names := neutral.getUsedConstants
+      unless names.contains ``IterM.length && names.contains ``IteratorLoop.defaultImplementation &&
+          !(Kernel.isDefEqGuarded (← getEnv) (← getLCtx) size length) do
+        throwError "the neutral length changed in the public size law"
+
 open Lean Elab.Command in
 run_cmd
+  let visible ← importModules #[{module := `Init.Data.Slice.Operations}] {} (level := .exported)
+  checkPublicSizeField.run' |>.toIO' {fileName := "<public slice size law>", fileMap := default} {env := visible}
   let official ← importModules #[{module := `Init}] {} (level := .private)
   discard <| replayBoundaryDependencies official (← getEnv)
     [``sliceListOfStreamDecision, ``sliceArrayOfStreamDecision, ``sliceReverseOfStreamDecision,
-     ``sliceLengthOfStreamDecision, ``collectCompleted, ``streamDecisionIffSliceLength]
+     ``sliceLengthOfStreamDecision, ``collectCompleted, ``streamDecisionIffSliceLength,
+     ``noFiniteOnlySliceSize]
 
 end OmegaChecks.InitBoundaries.Collector

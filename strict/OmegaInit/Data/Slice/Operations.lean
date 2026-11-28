@@ -33,7 +33,10 @@ For finite iterators, lawfulSliceSizeIffFiniteLength identifies the original
 field with the length of (ToIterator.iter s).ensureTermination.toList. The
 length observation for arbitrary iterators, agreeing on every finite slice,
 is equivalent to deciding existence of a signal in every Boolean stream
-(streamDecisionIffSliceLength).
+(streamDecisionIffSliceLength). On one nonterminating unit slice, the constant
+sizes zero and one both satisfy a law conditional on finiteness. The pinned
+field cannot hold for both, since each must equal the same iterator length
+(noFiniteOnlySliceSize and noFiniteOnlyLawfulSliceSize).
 
 Std.Slice.toList, .toArray and .toListRev also accept arbitrary iterators.
 A total implementation of any one of these three that agrees on every finite
