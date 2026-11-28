@@ -35,10 +35,8 @@ public import OmegaInit.Data.Int.Order
 public import OmegaInit.Data.Iterators.Basic
 public import OmegaInit.Data.Iterators.Consumers.Monadic.Access
 public import OmegaInit.Data.Iterators.Consumers.Monadic.Loop
-public import OmegaInit.Data.Iterators.Lemmas.Basic
 public import OmegaInit.Data.Iterators.Lemmas.Combinators.FlatMap
 public import OmegaInit.Data.Iterators.Lemmas.Combinators.Monadic.FilterMap
-public import OmegaInit.Data.Iterators.Lemmas.Monadic.Basic
 public import OmegaInit.Data.LawfulHashable
 public import OmegaInit.Data.List.Attach
 public import OmegaInit.Data.List.Basic
