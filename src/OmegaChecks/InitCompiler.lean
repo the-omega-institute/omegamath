@@ -167,7 +167,12 @@ private def officialDeclaration (stx : Syntax) : CommandElabM (Environment × Co
     let usedByDefault := (getStructureInfo? src parent).isSome &&
       (getStructureFieldsFlattened src parent false).any fun f =>
         (getEffectiveDefaultFnForField? src parent f).any fun d => referencesHelper src parent name [d]
-    unless fieldDefault || flatCtor || sizeHelper || typeDependency || usedByDefault ||
+    let unaryEquation := Id.run do
+      let .str (.str original "_unary") suffix := name | return false
+      let wrapper := .str original suffix
+      return src.getModuleIdxFor? wrapper == some idx &&
+        referencesHelper src original name [wrapper]
+    unless fieldDefault || flatCtor || sizeHelper || typeDependency || usedByDefault || unaryEquation ||
         ((src.find? parent).isSome && referencesHelper src parent name [parent]) do
       throwErrorAt stx "expected an official implementation dependency"
   if info.isAxiom || info.isUnsafe || info.isPartial then throwErrorAt stx "inadmissible declaration"
