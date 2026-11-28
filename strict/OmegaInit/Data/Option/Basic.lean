@@ -216,6 +216,8 @@ port_proof Option.instLawfulBEq
 
 attribute [instance] Omega.Option.instReflBEq Omega.Option.instLawfulBEq
 
-/- Option.map_id equates the whole function Option.map id with id.
-The two constructor equations map_none and map_some give its value on each input.
-The equality between the functions remains open. -/
+/- Open: Option.map_id equates two functions on Option α. The pointwise
+identity follows by cases on the input. OptionFunctions.mapIdIffRecursorIdentity
+identifies the original type with the whole-function η law for the two constructors.
+OptionFunctions.branchExtIff characterizes equality from branches using that η
+law together with postcomposition through the option eliminator. -/

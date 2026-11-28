@@ -58,6 +58,10 @@ meta import OmegaChecks.InitInventory.StrictRingOrder
 public import OmegaChecks.InitInventory.EnvelopeOrder
 import all OmegaChecks.InitInventory.EnvelopeOrder
 meta import OmegaChecks.InitInventory.EnvelopeOrder
+public import OmegaChecks.InitInventory.OptionFunctions
+import all OmegaChecks.InitInventory.OptionFunctions
+public import OmegaChecks.InitInventory.BoundedDecisions
+import all OmegaChecks.InitInventory.BoundedDecisions
 public import OmegaChecks.InitInventory.SumFunctions
 import all OmegaChecks.InitInventory.SumFunctions
 meta import OmegaChecks.InitInventory.SumFunctions
@@ -193,6 +197,10 @@ private def replayWitnesses (env : Environment) : IO Unit := do
       ``QuotientFibers.binaryOfUnaries, ``QuotientFibers.unaryIffBinary,
       ``QuotientFibers.liftFromProp, ``QuotientFibers.liftToProp,
       ``QuotientFibers.unaryOfSelection, ``QuotientFibers.setoidLiftOfSelection_mk] ++
+    [``OptionFunctions.mapIdIffRecursorIdentity, ``OptionFunctions.mapIdFunIff, ``OptionFunctions.mapIdLambdaIff,
+     ``OptionFunctions.branchExtIff, ``OptionFunctions.twoPointExt,
+     ``BoundedDecisions.decisionsIffTests, ``BoundedDecisions.allIff,
+     ``BoundedDecisions.existsIff, ``BoundedDecisions.depExistsIff] ++
     SumFunctions.consequences.map (fun row => row.2.2) ++
     [``SumFunctions.etaIffBranches, ``SumFunctions.etaOfComposition, ``SumFunctions.compositionOfEta,
       ``SumFunctions.identityOfEta, ``SumFunctions.constantsOfComposition, ``SumFunctions.swapIffIdentity] ++

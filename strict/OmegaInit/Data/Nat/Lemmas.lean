@@ -1019,6 +1019,9 @@ end Nat
 /- The pinned proofs of these compiler simplifications use function extensionality.
 Their axiom closures contain propext and Quot.sound. A zero-axiom proof of the
 equality of the entire functions remains open for each declaration.
+OmegaChecks.InitBoundaries.BoundedDecisions proves that each original type
+is equivalent to equality of the Boolean output functions on the full input
+(predicate, bound and decisions). Proof fields can be recovered by record η.
 
 * Nat.decidableBallLT_eq_decidableBallLTTR
 * Nat.decidableExistsLT_eq_decidableExistsLTTR
