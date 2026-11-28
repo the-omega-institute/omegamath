@@ -644,6 +644,7 @@ private def inventory (lib strictDir : System.FilePath) (visible strict full wit
         names := names.insert n
   let mut certifiedEndpoints : Array (Array String) := #[]
   let mut certifiedFormationArguments : Array (Array String) := #[]
+  let mut certifiedPublicLiftPaths : Array (Array String) := #[]
   let mut certifiedTransportPaths : Array (Array String) := #[]
   let mut certifiedRepresentativeRefutations : Array (Array String) := #[]
   let mut certifiedSites := 0
@@ -658,7 +659,7 @@ private def inventory (lib strictDir : System.FilePath) (visible strict full wit
   let mut nativeByModule := #[]
   let mut allNative := #[]
   if let some file := gaps then
-    file.putStrLn "module\tdeclaration\tkind\tunsafe\tpartial\tupstreamAxioms\timpliesAxiom\treductionWitness\tlogicalConsequence\tlogicalConsequenceWitness\trequiredBehavior\tabstractedDependency\truntimeConflictWitness\tequationOperand\toperandImpliesAxiom\toperandReductionWitness\tunchangedTypeAxioms\tunsafePackedObservation\tspecializedEndpointType\tunconditionalLogicalConsequence\tunconditionalLogicalConsequenceWitness\tstrictConstructorIff\tformationArgument\ttransportPathType\tpinnedLiftCoherenceRefuter\trepresentativeRefuter\trefinedQuotientConsequence\toriginalTypeGap"
+    file.putStrLn "module\tdeclaration\tkind\tunsafe\tpartial\tupstreamAxioms\timpliesAxiom\treductionWitness\tlogicalConsequence\tlogicalConsequenceWitness\trequiredBehavior\tabstractedDependency\truntimeConflictWitness\tequationOperand\toperandImpliesAxiom\toperandReductionWitness\tunchangedTypeAxioms\tunsafePackedObservation\tspecializedEndpointType\tunconditionalLogicalConsequence\tunconditionalLogicalConsequenceWitness\tstrictConstructorIff\tformationArgument\ttransportPathType\tpublicLiftCoherencePath\tpinnedLiftCoherenceRefuter\trepresentativeRefuter\trefinedQuotientConsequence\toriginalTypeGap"
   for owner in modules do
     let some idx := visible.getModuleIdx? owner | throwError "missing official module {owner}"
     let publicNames := visible.header.moduleData[idx]!.constNames.filter publicName
@@ -730,6 +731,15 @@ private def inventory (lib strictDir : System.FilePath) (visible strict full wit
       let publicInfo := publicStrict.find? strictName
       let matched := publicInfo.isSome
       let projection := !matched && OmegaChecks.InitBoundaries.EnvelopeProjection.supports owner name
+      let publicLiftPath ← if let some sample := OmegaChecks.InitBoundaries.HeterogeneousQuotient.publicPackedSample? owner name then do
+        let path ← OmegaChecks.InitBoundaries.HeterogeneousQuotient.certifyPackedReduction visible official witnesses info sample
+        if path == ``Quotient.sound then
+          let some sound := official.find? path | throwError "missing setoid quotient soundness"
+          OmegaChecks.InitBoundaries.RepresentativeQuotient.certify official witnesses sound
+            ``OmegaChecks.InitBoundaries.RepresentativeQuotient.refuteSound
+        certifiedPublicLiftPaths := certifiedPublicLiftPaths.push #[owner.toString, name.toString, path.toString]
+        pure (some path)
+      else pure none
       let directLift := OmegaChecks.InitBoundaries.EnvelopeCancellation.liftOperation? owner name == some name
       let publicRingLift := projection || OmegaChecks.InitBoundaries.EnvelopeCancellation.hasPublicRingLift owner name ||
         OmegaChecks.InitBoundaries.EnvelopeCancellation.hasPublicRingLiftEquality owner name
@@ -868,7 +878,7 @@ private def inventory (lib strictDir : System.FilePath) (visible strict full wit
             (operand.map fun _ => (``Classical.choice).toString).getD "", (operand.map (·.witness.toString)).getD "",
             String.intercalate "," (typeAxioms.toList.map Name.toString), packedObservation.getD "", endpointType.getD "",
             (additional.map Prod.fst).getD "", (additional.map (·.2.toString)).getD "", if constructorIff then "true" else "",
-            formationArgument.getD "", transportPath.getD "", liftOperand.getD "", (refuter.map Name.toString).getD "",
+            formationArgument.getD "", transportPath.getD "", (publicLiftPath.map Name.toString).getD "", liftOperand.getD "", (refuter.map Name.toString).getD "",
             if refinedModel then "The pinned operations in the refined interpretation imply Not (type of Quot.sound.{1})" else "",
             typeGap.getD ""]
       if info.isAxiom then
@@ -900,6 +910,7 @@ private def inventory (lib strictDir : System.FilePath) (visible strict full wit
       let row := if publicRingLift then row.setObjVal! "publicQuotientLift" (toJson "Quot.lift") else row
       let row := if let some proof := liftOperand then row.setObjVal! "pinnedLiftCoherenceRefuter" (toJson proof) else row
       let row := if let some proof := refuter then row.setObjVal! "representativeRefuter" (toJson proof.toString) else row
+      let row := if let some path := publicLiftPath then row.setObjVal! "publicLiftCoherencePath" (toJson path.toString) else row
       let row := if let some path := transportPath then row.setObjVal! "transportPathType" (toJson path) else row
       let row := if let some argument := formationArgument then row.setObjVal! "formationArgument" (toJson argument) else row
       let row := if constructorIff then row.setObjVal! "strictConstructorIff" (toJson true) else row
@@ -949,6 +960,7 @@ private def inventory (lib strictDir : System.FilePath) (visible strict full wit
     ("nativeByModule", Json.mkObj nativeByModule.toList), ("certifiedChoiceEndpoints", toJson certifiedEndpoints),
     ("certifiedRepresentativeRefutations", toJson certifiedRepresentativeRefutations),
     ("certifiedFormationArguments", toJson certifiedFormationArguments), ("certifiedTransportPaths", toJson certifiedTransportPaths),
+    ("certifiedPublicLiftPaths", toJson certifiedPublicLiftPaths),
     ("modules", toJson (modules.map Name.toString)), ("summary", summary), ("declarations", .arr rows)]
 
 def main (args : List String) : IO Unit := do

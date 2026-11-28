@@ -595,8 +595,14 @@ with the pinned always-true relation test (RepresentativeQuotient.refutePositive
 TwoStepQuotient.incompatible the path 0 → 1 → 2 gives a quotient interpretation
 preserving both primitive computation rules. Ambient quotient soundness identifies
 the endpoint classes, where the required branch returns false and true. This
-relative obstruction uses a nontransitive relation. The case of Quotient.pliftOn
-for setoids remains open. -/
+relative obstruction uses a nontransitive relation.
+
+Quot.pliftOn, Quot.recOnSubsingleton, Quotient.pliftOn, Quotient.recOnSubsingleton
+and Quotient.recOnSubsingleton₂ expose a transport of the second projection of a
+primitive lift on an open quotient input. The first projection of the coherence
+required by this lift yields Quot.sound for arbitrary relations and Quotient.sound
+for setoids. HeterogeneousQuotient.certifyPackedReduction checks the public
+reductions. These five original types without the public reductions remain open. -/
 port_definition Squash
 port_definition Squash.mk with_native_code
 port_proof Squash.ind

@@ -704,6 +704,16 @@ class CoverageTest(unittest.TestCase):
             with self.subTest(change=change), self.assertRaisesRegex(ValueError, "statement formation argument"):
                 check_coverage(inventory(row | change) | cert)
 
+    def test_public_packed_lift_requires_the_path_for_its_exact_eliminator(self):
+        row = site("Init.Core", "Quotient.pliftOn", kind="definition", publicLiftCoherencePath="Quotient.sound")
+        cert = [[row["module"], row["name"], row["publicLiftCoherencePath"]]]
+        self.assertEqual(check_coverage(dict(inventory(row), certifiedPublicLiftPaths=cert)), (0, []))
+        with self.assertRaisesRegex(ValueError, "uncertified public lift"):
+            check_coverage(inventory(row))
+        altered = {**row, "publicLiftCoherencePath": "Quot.sound"}
+        with self.assertRaisesRegex(ValueError, "invalid public lift"):
+            check_coverage(dict(inventory(altered), certifiedPublicLiftPaths=[["Init.Core", "Quotient.pliftOn", "Quot.sound"]]))
+
     def test_setoid_transport_path_requires_its_representative_counterexample(self):
         for carrier in ("Quot", "Quotient"):
             for recursor in (".rec", ".recOn"):

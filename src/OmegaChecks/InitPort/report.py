@@ -265,6 +265,10 @@ def check_coverage(official):
     by_transport = {(owner, name): path for owner, name, path in paths}
     if len(paths) != len(by_transport):
         raise ValueError("repeated transport path certificate")
+    lift_paths = official.get("certifiedPublicLiftPaths", [])
+    by_public_lift = {(owner, name): path for owner, name, path in lift_paths}
+    if len(lift_paths) != len(by_public_lift):
+        raise ValueError("repeated public lift coherence certificate")
     models = official.get("certifiedRepresentativeRefutations", [])
     by_refutation = {(owner, name): (target, proof) for owner, name, target, proof in models}
     if len(models) != len(by_refutation):
@@ -358,6 +362,16 @@ def check_coverage(official):
                 (operand, row.get("operandReductionWitness")) != FIX_FORMATIONS[site] or
                 row.get("operandImpliesAxiom") != "Classical.choice"):
             raise ValueError(f"incorrect unrestricted fixed-point formation argument for {owner}/{name}")
+        lift_path = row.get("publicLiftCoherencePath")
+        if lift_path != by_public_lift.pop(site, None):
+            raise ValueError(f"uncertified public lift coherence at {owner}/{name}")
+        if lift_path:
+            carrier, _, operation = name.partition(".")
+            if (owner != "Init.Core" or carrier not in ("Quot", "Quotient") or
+                    operation not in ("pliftOn", "recOnSubsingleton") and name != "Quotient.recOnSubsingleton₂" or
+                    lift_path != carrier + ".sound" or row["kind"] != "definition" or row.get("unsafe") or
+                    row.get("partial") or port or witness or strict or runtime or endpoint or argument):
+                raise ValueError(f"invalid public lift coherence at {owner}/{name}")
         path = row.get("transportPathType")
         if path != by_transport.pop(site, None):
             raise ValueError(f"uncertified transport path for {owner}/{name}")
@@ -544,7 +558,7 @@ def check_coverage(official):
             # prohibits supplying an unsafe implementation to such a witness.
             reductions += 1
         elif not any((selection, choice_operand, endpoint, argument, refuter, order_formation, ring_formation, embedding,
-                      path == "Quot.sound")):
+                      path == "Quot.sound", lift_path)):
             unresolved.append(site)
     if not image_sites.keys() <= sites:
         raise ValueError("semiring computation certificate has no declaration")
@@ -576,6 +590,8 @@ def check_coverage(official):
         raise ValueError("import all original type certificate has no definition site")
     if by_refutation:
         raise ValueError("representative quotient counterexample has no definition site")
+    if by_public_lift:
+        raise ValueError("public lift coherence certificate has no definition site")
     if by_transport:
         raise ValueError("transport path certificate has no definition site")
     if by_argument:
@@ -927,7 +943,7 @@ def report(product, require_complete=False):
                              "runtimeConflictWitness", "equationOperand", "operandImpliesAxiom", "operandReductionWitness",
                              "unchangedTypeAxioms", "unsafePackedObservation", "strictImpliesAxiom", "strictSelectionWitness",
                              "unconditionalLogicalConsequence", "unconditionalLogicalConsequenceWitness",
-                             "specializedEndpointType", "strictConstructorIff", "formationArgument", "transportPathType", "pinnedLiftCoherenceRefuter", "publicQuotientLift",
+                             "specializedEndpointType", "strictConstructorIff", "formationArgument", "transportPathType", "publicLiftCoherencePath", "pinnedLiftCoherenceRefuter", "publicQuotientLift",
                              "strictLogicalConsequence", "strictLogicalConsequenceWitness", "strictEquivalenceWitness",
                              "representativeRefuter", "refinedQuotientConsequence", "originalTypeGap",
                              "importAllOriginalTypeChecked", "originalTypeOrderDependencies", "originalTypeChoiceDependency", "finBoundProofReplacementChecked",
@@ -973,7 +989,7 @@ def report(product, require_complete=False):
                                  row.get("strictImpliesAxiom"), row.get("strictSelectionWitness"),
                                  row.get("unconditionalLogicalConsequence"), row.get("unconditionalLogicalConsequenceWitness"),
                                  row.get("specializedEndpointType"), "true" if row.get("strictConstructorIff") else "",
-                                 row.get("formationArgument"), row.get("transportPathType"), row.get("pinnedLiftCoherenceRefuter"), row.get("publicQuotientLift"),
+                                 row.get("formationArgument"), row.get("transportPathType"), row.get("publicLiftCoherencePath"), row.get("pinnedLiftCoherenceRefuter"), row.get("publicQuotientLift"),
                                  row.get("strictLogicalConsequence"), row.get("strictLogicalConsequenceWitness"),
                                  row.get("strictEquivalenceWitness"), row.get("representativeRefuter"),
                                  row.get("refinedQuotientConsequence"), row.get("originalTypeGap"),
