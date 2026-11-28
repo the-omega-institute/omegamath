@@ -80,6 +80,17 @@ class CoverageTest(unittest.TestCase):
         self.assertEqual(check_coverage(inventory({**cast, "kernelReductionAxiom": "lcProof"})),
                          (0, [("Init.Prelude", "unsafeCast")]))
 
+    def test_strict_contradiction_for_a_safe_inhabitant_of_unsafe_cast(self):
+        refuter = "OmegaChecks.InitBoundaries.noSafeCastAtProp"
+        cast = site("Init.Prelude", "unsafeCast", kind="definition", unsafe=True,
+                    impliesAxiom="sorryAx", reductionWitness="sorryAxFromUnsafeCast",
+                    kernelReductionAxiom="lcProof", safeCastRefuter=refuter)
+        self.assertEqual(check_coverage(inventory(cast)), (1, []))
+        with self.assertRaisesRegex(ValueError, "invalid safe cast refutation"):
+            check_coverage(inventory({**cast, "safeCastRefuter": "unverified"}))
+        with self.assertRaisesRegex(ValueError, "invalid safe cast refutation"):
+            check_coverage(inventory(site("Init.Core", "foreign", safeCastRefuter=refuter)))
+
     def test_safe_reduction_leaves_an_unsafe_declaration_open(self):
         cast = site("Init.Prelude", "testUnsafe", kind="definition", unsafe=True,
                     impliesAxiom="sorryAx", reductionWitness="sorryAxFromSafeImplementation")

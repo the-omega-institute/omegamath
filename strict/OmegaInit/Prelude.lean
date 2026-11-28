@@ -1010,3 +1010,8 @@ port_native_records Hashable
 namespace Omega
 export Hashable (hash)
 end Omega
+
+/- Init.Prelude.unsafeCast has no safe inhabitant at the official type.
+At universe levels 0, 0 it sends True.intro to False by choosing the implicit
+source True and target False. InitInventory.UnsafeCast.refuteSafeCast checks
+this application against the pinned signature and replays the implication. -/

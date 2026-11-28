@@ -340,6 +340,11 @@ def check_coverage(official):
                 raise ValueError(f"invalid byte array read boundary for {name}")
         elif reduction_axiom:
             raise ValueError(f"unexpected kernel reduction axiom for {owner}/{name}")
+        cast_refuter = row.get("safeCastRefuter")
+        if cast_refuter is not None and (site != ("Init.Prelude", "unsafeCast") or
+                cast_refuter != "OmegaChecks.InitBoundaries.noSafeCastAtProp" or
+                row["kind"] != "definition" or row.get("partial")):
+            raise ValueError(f"invalid safe cast refutation for {site}")
         runtime = row.get("runtimeConflictWitness")
         endpoint = row.get("specializedEndpointType")
         certificate = by_site.pop(site, None)
@@ -559,7 +564,7 @@ def check_coverage(official):
                     raise ValueError(f"inconsistent original type check for {owner}/{name}")
         elif axiom:
             direct += 1
-        elif (witness or strict) and not row.get("unsafe"):
+        elif cast_refuter or ((witness or strict) and not row.get("unsafe")):
             # These Lean reductions take a value usable by safe code. The kernel
             # prohibits supplying an unsafe implementation to such a witness.
             reductions += 1
@@ -1004,6 +1009,9 @@ def report(product, require_complete=False):
                     reason = f"dependency cycle through {dep}"
                 if row["matchingNameAndModule"]:
                     reason = row["originalTypeGap"]
+                if row.get("safeCastRefuter"):
+                    reason = ("Any safe inhabitant of the pinned signature at universe zero maps True.intro "
+                              "to False. Strict kernel witness: " + row["safeCastRefuter"])
                 writer.writerow([row["module"], name, row["kind"], str(row["unsafe"]).lower(),
                                  str(row["partial"]).lower(), ",".join(row["axioms"]), row["impliesAxiom"],
                                  " -> ".join(path), " ".join(reason.splitlines()), row["reductionWitness"],

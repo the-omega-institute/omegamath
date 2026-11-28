@@ -712,6 +712,9 @@ private def inventory (lib strictDir : System.FilePath) (visible strict full wit
       let some (_, axioms) := localAxioms.binSearch (name, #[]) (fun a b => Name.quickLt a.1 b.1)
         | throwError "missing official axiom closure for {owner}/{name}"
       let typeAxioms ← checkedTypeAxioms official info axioms
+      let safeCastRefuter ← if owner == `Init.Prelude && name == `unsafeCast then
+        some <$> OmegaChecks.InitInventory.UnsafeCast.refuteSafeCast official strict
+      else pure none
       let kernelReductionAxiom ← if owner == `Init.Prelude && name == `unsafeCast then
         some <$> OmegaChecks.InitInventory.UnsafeCast.reductionAxiom official
       else if owner == `Init.ShareCommon && name == `ShareCommon.StateFactory.get then
@@ -943,6 +946,8 @@ private def inventory (lib strictDir : System.FilePath) (visible strict full wit
         | none => row
       let row := if let some target := endpointType then row.setObjVal! "specializedEndpointType" (toJson target) else row
       let row := if addressCallback then row.setObjVal! "checkedAddressCallback" (toJson true) else row
+      let row := if let some refuter := safeCastRefuter then
+        row.setObjVal! "safeCastRefuter" (toJson refuter.toString) else row
       let row := if let some ax := kernelReductionAxiom then row.setObjVal! "kernelReductionAxiom" (toJson ax.toString) else row
       let row := if pointerHash then row.setObjVal! "checkedPointerHash" (toJson true) else row
       let row := if pointerComparison then row.setObjVal! "checkedPointerComparison" (toJson true) else row
