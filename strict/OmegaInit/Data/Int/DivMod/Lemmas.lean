@@ -8,6 +8,10 @@ prelude
 public import OmegaInit.Data.Int.DivMod.Basic
 public import OmegaInit.Data.Nat.Div.Basic
 import OmegaInit.Data.Int.Order
+import OmegaInit.Data.Int.Lemmas
+import OmegaInit.Data.Int.DivMod.Bootstrap
+import OmegaInit.Data.Nat.Div.Lemmas
+import OmegaInit.Data.Nat.Dvd
 
 public section
 namespace Omega.Int
@@ -34,3 +38,20 @@ theorem tdiv_eq_zero_iff_natAbs_lt_or_eq_zero {a b : Int} :
       (fun zero => (congrArg (Nat.div a.natAbs) (natAbs_eq_zero.mpr zero)).trans (Nat.div_zero a.natAbs)))))
 
 end Omega.Int
+
+port_proof Int.decidableDvd._proof_1
+port_definition Int.decidableDvd with_native_code
+attribute [instance] Omega.Int.decidableDvd
+namespace Omega.Int
+private theorem nonnegativeQuotient {a b : Int} :
+    (ofNat 0).le a → Eq (a.tdiv b) (a.ediv b) :=
+  Int.rec (motive := fun a => (ofNat 0).le a → Eq (a.tdiv b) (a.ediv b))
+    (fun n _ => Int.rec (motive := fun b => Eq ((ofNat n).tdiv b) ((ofNat n).ediv b))
+      (fun _ => rfl) (fun _ => rfl) b)
+    (fun n h => False.elim ((negSucc_not_nonneg n).mp h)) a
+end Omega.Int
+port_proof Int.tdiv_eq_ediv_of_nonneg using Omega.Int.nonnegativeQuotient
+port_proof Int.tdiv_zero by_constructive_casts
+port_alternative_proof Int.tdiv_eq_ediv from OmegaChecks.InitPort.Alternatives.Integer
+port_proof Int.tmod_add_mul_tdiv by_constructive_casts
+port_proof Int.tmod_add_tdiv_mul

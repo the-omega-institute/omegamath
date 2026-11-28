@@ -5,5 +5,6 @@ public import OmegaInit.Data.Nat.Div.Basic
 
 public section
 namespace Omega.Int
-export _root_.Int (natAbs_tdiv tdiv_eq_zero_iff_natAbs_lt_or_eq_zero)
+export _root_.Int (decidableDvd natAbs_tdiv tdiv_eq_ediv tdiv_eq_ediv_of_nonneg
+  tdiv_eq_zero_iff_natAbs_lt_or_eq_zero tdiv_zero tmod_add_mul_tdiv tmod_add_tdiv_mul)
 end Omega.Int
