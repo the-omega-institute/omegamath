@@ -2,7 +2,9 @@ module
 public import Init.Grind.FieldNormNum
 public import OmegaChecks.InitInventory.KripkeModels
 import all OmegaChecks.InitInventory.KripkeModels
+meta import OmegaChecks.InitPort.StrictReplay
 import OmegaChecks.InitPort.StrictReplay
+import OmegaChecks.InitPort.Alternatives.GrindField
 import Init.GrindInstances
 public import Lean
 import all Lean.Util.CollectAxioms
@@ -154,6 +156,34 @@ public theorem inverseSplitWithDecision {α : Type u} [Field α] (a : α) (d : D
   | isTrue h => cases h; exact Field.inv_zero
   | isFalse h => exact Field.mul_inv_cancel h
 
+/-- Forgetting the selected side of the conditional retains a disjunction
+of its two public equations. This elimination works with any supplied selector. -/
+public theorem inverseSplitBranches {α : Type u} [Field α] (a : α) (d : Decidable (a = 0))
+    (h : @ite Prop (a = 0) d (a⁻¹ = 0) (a * a⁻¹ = 1)) : a⁻¹ = 0 ∨ a * a⁻¹ = 1 := by
+  cases d with
+  | isTrue _ => exact Or.inl h
+  | isFalse _ => exact Or.inr h
+
+/-- Even the disjunction of the two equations of `inv_split`, uniformly over a field,
+is equivalent to excluded middle for equality of pairs in that field. -/
+public theorem inverseBranchesIffEquality {α : Type u} [Field α] :
+    (∀ a : α, a⁻¹ = 0 ∨ a * a⁻¹ = 1) ↔ (∀ a b : α, a = b ∨ a ≠ b) := by
+  constructor
+  · intro split a b
+    cases split (a - b) with
+    | inl h =>
+      have zero := OmegaChecks.InitPort.Alternatives.Lean.Grind.Field.inv_eq_zero_iff.mp h
+      exact Or.inl ((AddCommGroup.sub_eq_iff.mp zero).trans (AddCommMonoid.zero_add b))
+    | inr h =>
+      refine Or.inr fun eq => Field.zero_ne_one (α := α) ?_
+      subst b
+      rw [AddCommGroup.sub_self, Semiring.zero_mul] at h
+      exact h
+  · intro equality a
+    cases equality a 0 with
+    | inl h => exact Or.inl ((congrArg Inv.inv h).trans Field.inv_zero)
+    | inr h => exact Or.inr (Field.mul_inv_cancel h)
+
 /-- A decision for the zero test occurring in every pinned inverse split decides
 equality of any two elements by applying it to their difference. -/
 public def fieldEquality (zero : ∀ {α : Type u} [Field α] (a : α), Decidable (a = 0))
@@ -251,7 +281,11 @@ public theorem power (op : Rat → Int → Rat) (compute : op twoThirds (-1) = t
 
 
 run_cmd
-  for witness in #[``inverseSplitWithDecision, ``fieldEquality] do
+  let env ← Lean.getEnv
+  let some pinned := env.find? ``CommRing.inv_split | throwError "missing inverse split"
+  unless OmegaChecks.InitPort.typeNeedsConstant env pinned.type ``Classical.propDecidable do
+    throwError "the pinned inverse split no longer requires the classical selector"
+  for witness in #[``inverseSplitWithDecision, ``inverseSplitBranches, ``inverseBranchesIffEquality, ``fieldEquality] do
     unless (← Lean.collectAxioms witness).isEmpty do
       throwError "the supplied field decision needs extra axioms at {witness}"
   for witness in #[``inverseProduct, ``inverseNegative, ``productZero, ``powerZero, ``divideLeft, ``divideRight,
@@ -346,6 +380,15 @@ theorem powerRespectsParity {a b : Fin 8} (h : parity a = parity b) (n : Int) :
   cases n with
   | ofNat n => exact natLaw n
   | negSucc n => exact (operations.2 _ _ (natLaw (n + 1))).2
+
+/-- Both equations offered by `inv_split` fail at the root on two. Its zero test
+becomes true at the leaf, so persistent apartness also fails at the root. -/
+theorem inverseSplitCounterexample :
+    ¬(equalAt (valInv r2) r0 false ∨ equalAt (r2 * valInv r2) r1 false) ∧
+    ¬(equalAt r2 r0 false ∨ neg (equalAt r2 r0) false) ∧ equalAt r2 r0 true := by
+  refine ⟨by unfold equalAt; decide, ?_, rfl⟩
+  intro h
+  exact h.elim (by unfold equalAt; decide) (fun apart => apart true (fun _ => rfl) rfl)
 
 /-- Root counterexamples to `Field.inv_mul`, `Field.inv_neg` and `Field.of_mul_eq_zero`. -/
 theorem counterexamples :
@@ -455,15 +498,15 @@ theorem rationalPowerCounterexample :
 
 run_cmd
   for witness in #[``rootApart, ``persists, ``ringLaws, ``operations, ``cancel, ``inverseLaws,
-      ``powerLaws, ``powerRespectsParity, ``residueRing, ``fieldLaws, ``counterexamples,
+      ``powerLaws, ``powerRespectsParity, ``residueRing, ``fieldLaws, ``inverseSplitCounterexample, ``counterexamples,
       ``powerAndDivisionCounterexamples] do
     unless (← Lean.collectAxioms witness).isEmpty do
       throwError "finite residue model {witness} uses an axiom"
 
-/-- Recheck the algebra and all ten root counterexamples with the published strict operations. -/
+/-- Recheck the algebra and root counterexamples with the published strict operations. -/
 def replay (source strict : Lean.Environment) : IO Unit := do
   let mut kernel := strict.toKernelEnv
-  let roots := #[``residueRing, ``fieldLaws, ``operations, ``powerRespectsParity, ``counterexamples,
+  let roots := #[``residueRing, ``fieldLaws, ``operations, ``powerRespectsParity, ``inverseSplitCounterexample, ``counterexamples,
     ``powerAndDivisionCounterexamples, ``rationalInverseCounterexamples, ``rationalDivisionCounterexample,
     ``rationalPowerCounterexample]
   for root in roots do
