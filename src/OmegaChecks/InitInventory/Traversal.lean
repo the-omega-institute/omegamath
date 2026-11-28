@@ -9,6 +9,7 @@ import all Init.Data.Nat.Bitwise.Basic
 import all Init.Data.List.Control
 import Init.Data.List.ToArray
 import Init.Data.Array.Lemmas
+import Init.Data.Vector.Lemmas
 import all Init.Data.Array.MapIdx
 import all Init.Data.List.MapIdx
 import all Init.Data.Iterators.Consumers.Monadic.Loop
@@ -297,6 +298,46 @@ run_cmd
     unless (← collectAxioms witness).isEmpty do throwError "singleton search witness {witness} uses axioms"
 
 end SingletonSearch
+
+namespace VectorSearch
+
+/-- Every array has a vector of its own size with that array as its projection. -/
+private theorem acrossSizes {α : Type u} (P : Array α → Prop) :
+    (∀ {n} (v : Vector α n), P v.toArray) ↔ ∀ a, P a :=
+  ⟨fun h a => h a.toVector, fun h {_} v => h v.toArray⟩
+
+abbrev ArrayAll := type_of% @Array.allM_toList.{u,v}
+abbrev ArrayFind := type_of% @Array.findM?_toList.{0}
+abbrev ArrayFindSome := type_of% @Array.findSomeM?_toList.{u,v,w}
+
+/-- The vector predicate search has the same universe restrictions as the array law. -/
+theorem allIff : (type_of% @Vector.allM_toList.{u,v}) ↔ ArrayAll.{u,v} := by
+  constructor
+  · intro h m α mon laws p xs
+    exact (acrossSizes (fun a : Array α => a.toList.allM p = a.allM p)).mp (fun v => h (xs := v)) xs
+  · intro h m α n mon laws p xs
+    exact h (as := xs.toArray)
+
+/-- The Boolean-valued vector search restricts the array law to `Type → Type`. -/
+theorem findIff : (type_of% @Vector.findM?_toList) ↔ ArrayFind := by
+  constructor
+  · intro h m α mon laws p xs
+    exact (acrossSizes (fun a : Array α => a.toList.findM? p = a.findM? p)).mp (fun v => h (xs := v)) xs
+  · intro h m α n mon laws p xs
+    exact h (xs := xs.toArray)
+
+theorem findSomeIff : (type_of% @Vector.findSomeM?_toList.{u,v,w}) ↔ ArrayFindSome.{u,v,w} := by
+  constructor
+  · intro h m α β mon laws f xs
+    exact (acrossSizes (fun a : Array α => a.toList.findSomeM? f = a.findSomeM? f)).mp (fun v => h (xs := v)) xs
+  · intro h m α β n mon laws f xs
+    exact h (xs := xs.toArray)
+
+run_cmd
+  unless (← collectAxioms ``acrossSizes).isEmpty do
+    throwError "the vector projection equivalence depends on axioms"
+
+end VectorSearch
 
 namespace ReverseSearch
 

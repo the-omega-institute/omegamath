@@ -77,6 +77,16 @@ private def logicalConsequence? (owner name : Name) : Option (Name × Name) := d
     return entry
   if let some entry := OmegaChecks.InitBoundaries.MonadicZip.consequence? owner name then
     return entry
+  if owner == `Init.Data.Vector.Lemmas then
+    if name == ``Vector.allM_toList then
+      return (``OmegaChecks.InitBoundaries.MonadicTraversal.VectorSearch.ArrayAll,
+        ``OmegaChecks.InitBoundaries.MonadicTraversal.VectorSearch.allIff)
+    if name == ``Vector.findM?_toList then
+      return (``OmegaChecks.InitBoundaries.MonadicTraversal.VectorSearch.ArrayFind,
+        ``OmegaChecks.InitBoundaries.MonadicTraversal.VectorSearch.findIff)
+    if name == ``Vector.findSomeM?_toList then
+      return (``OmegaChecks.InitBoundaries.MonadicTraversal.VectorSearch.ArrayFindSome,
+        ``OmegaChecks.InitBoundaries.MonadicTraversal.VectorSearch.findSomeIff)
   if owner == `Init.Data.Array.Monadic then
     if let some result := OmegaChecks.InitBoundaries.MonadicCollectionEquations.comparisons.lookup name then
       return result

@@ -99,3 +99,14 @@ port_alternative_proof Vector.getElem_flatten from OmegaChecks.InitPort.Alternat
 port_alternative_proof Vector.getElem_flatMap from OmegaChecks.InitPort.Alternatives.VectorNested
 port_alternative_proof Vector.getElem?_flatten from OmegaChecks.InitPort.Alternatives.VectorNested
 port_alternative_proof Vector.getElem?_flatMap from OmegaChecks.InitPort.Alternatives.VectorNested
+
+/- The official `Vector.instDecidableExistsVectorSucc` decides existence from a
+decision of universal absence. Even for singleton vectors over `PUnit`, a constant
+predicate `p ∨ ¬p` would give excluded middle for every proposition. The exact
+equivalence at every universe is `nonemptyDeciderIffExcludedMiddle`
+in `OmegaChecks.InitInventory.FiniteCollectionLogic`. -/
+
+/- `Vector.allM_toList`, `Vector.findM?_toList` and `Vector.findSomeM?_toList`
+each require exactly the corresponding array conversion at the vector law's
+universes. Every array projects from a vector of its size. The equivalences are
+in `OmegaChecks.InitBoundaries.MonadicTraversal.VectorSearch`. -/
