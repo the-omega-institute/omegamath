@@ -470,7 +470,7 @@ public def certify (official witnesses : Environment) (source : ConstantInfo) (r
 /-- Check the primitive lift forced by public reduction on a neutral input and replay the
 representative-model refutation of its coherence. -/
 public def certifyPublicRingLift (visible official witnesses : Environment) (source : ConstantInfo) : IO Unit := do
-  unless EnvelopeCancellation.liftOperation? `Init.Grind.Ring.Envelope source.name == some source.name do
+  unless EnvelopeCancellation.hasPublicRingLift `Init.Grind.Ring.Envelope source.name do
     throw <| IO.userError s!"unexpected public ring operation {source.name}"
   certify official witnesses source ``refuteEnvelopeCancellation (some visible)
 

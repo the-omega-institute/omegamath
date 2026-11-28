@@ -18,6 +18,8 @@ in OmegaChecks.InitBoundaries.RingEnvelopeExact. The exposed definitions of add,
 reduce to Quot.lift on the unknown first quotient argument. Over Nat, coherence of
 that primitive lift identifies the classes of (1,1) and (0,0). For add and sub the
 second input is the class of (0,0), and for mul it is the class of (1,0).
+At exponent one, npow also exposes Quot.lift on its quotient input. At scalar one,
+nsmul and zsmul expose the same lift and require the same identification.
 RepresentativeQuotient.certifyPublicRingLift checks the exported reductions and
 the counterexample in the representative model. The bare operation types have
 constant implementations.

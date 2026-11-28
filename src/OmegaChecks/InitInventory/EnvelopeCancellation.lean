@@ -85,6 +85,53 @@ public def liftOperation? (owner name : Name) : Option Name := do
   let n := privateToUserName name
   ops.find? fun op => n == op || n == op.str "eq_1"
 
+private def scalarOperation (op : Name) : Bool :=
+  [``Ring.OfSemiring.npow, ``Ring.OfSemiring.nsmul, ``Ring.OfSemiring.zsmul].contains op
+
+public def hasPublicRingLift (owner op : Name) : Bool :=
+  owner == `Init.Grind.Ring.Envelope && (liftOperation? owner op == some op || scalarOperation op)
+
+private def primitiveCoherence (visible witnesses : Environment) (op : Name) (primitive : Expr) : MetaM Expr := do
+  let ctx ← getLCtx
+  let partialLift := primitive.appFn!.appFn!
+  let type ← ofExceptKernelException (Kernel.check visible ctx partialLift)
+  let .forallE _ required _ _ ← ofExceptKernelException (Kernel.whnf visible ctx type)
+    | throwError "expected the primitive coherence argument of {op}"
+  unless !required.hasFVar do throwError "uninstantiated operand in the coherence of {op}"
+  Meta.withLocalDeclD `respect required fun respect => do
+    let related := mkApp (mkConst ``relatedAt) (mkRawNatLit 1)
+    let claim ← ofExceptKernelException (Kernel.check witnesses (← getLCtx)
+      (mkApp3 respect (pair 1 1) (pair 0 0) related))
+    unless !claim.hasFVar do throwError "coherence test returned an open equality for {op}"
+    return claim
+
+/-- At exponent or scalar one the quotient input stays variable. The exposed operation
+reduces to the inner primitive lift of multiplication by the class of (1,0). -/
+private def unitScalarClaim (visible witnesses : Environment) (source : ConstantInfo) : MetaM Expr := do
+  let op := source.name
+  let some (.defnInfo exported) := visible.find? op | throwError "operation {op} has no public body"
+  unless visible.getModuleIdxFor? op == visible.getModuleIdx? `Init.Grind.Ring.Envelope &&
+      scalarOperation op && exported.type.equal source.type do throwError "wrong scalar operation {op}"
+  let some inst := (witnesses.find? ``natRing).bind ConstantInfo.value? | throwError "missing natural semiring"
+  let params := #[mkConst ``Nat, inst]
+  let opType := exported.type.instantiateLevelParams exported.levelParams [.zero]
+  let rest := params.foldl (fun (ty : Expr) arg => ty.bindingBody!.instantiate1 arg) opType
+  Meta.forallTelescope rest fun xs _ => do
+    let #[first, second] := xs | throwError "expected a scalar and a quotient for {op}"
+    let power := op == ``Ring.OfSemiring.npow
+    let arg := if power then first else second
+    let one := if op == ``Ring.OfSemiring.zsmul then mkApp (mkConst ``Int.ofNat) (mkRawNatLit 1) else mkRawNatLit 1
+    let args := if power then #[arg, one] else #[one, arg]
+    let call := mkAppN (mkConst op [.zero]) (params ++ args)
+    let ctx ← getLCtx
+    let type ← ofExceptKernelException (Kernel.check visible ctx call)
+    unless Kernel.isDefEqGuarded visible ctx type (mkAppN (mkConst ``Ring.OfSemiring.Q [.zero]) params) do
+      throwError "unexpected result type of {op}"
+    let primitive ← ofExceptKernelException (Kernel.whnf visible ctx call)
+    unless primitive.isAppOfArity ``Quot.lift 6 && primitive.appArg! == arg do
+      throwError "expected a primitive lift on the open quotient argument of {op}"
+    primitiveCoherence visible witnesses op primitive
+
 /-- Reduce on open quotient arguments as an importing client can. A definitionally equal
 implementation must expose the same primitive lift, even if it uses a different wrapper.
 Its unary coherence at two related representatives must yield the recorded equality. -/
@@ -113,17 +160,7 @@ private def publicRingLiftClaim (visible witnesses : Environment) (source : Cons
       throwError "expected a primitive lift on the first open quotient argument of {op}"
     let primitive := if qs.size == 1 then primitive else
       primitive.replaceFVar qs[1]! (mkAppN (mkConst ``Ring.OfSemiring.Q.mk [.zero]) (params.push (pair fixed 0)))
-    let partialLift := primitive.appFn!.appFn!
-    let type ← ofExceptKernelException (Kernel.check visible ctx partialLift)
-    let .forallE _ required _ _ ← ofExceptKernelException (Kernel.whnf visible ctx type)
-      | throwError "expected the primitive coherence argument of {op}"
-    unless !required.hasFVar do throwError "uninstantiated operand in the coherence of {op}"
-    Meta.withLocalDeclD `respect required fun respect => do
-      let related := mkApp (mkConst ``relatedAt) (mkRawNatLit 1)
-      let claim ← ofExceptKernelException (Kernel.check witnesses (← getLCtx)
-        (mkApp3 respect (pair 1 1) (pair 0 0) related))
-      unless !claim.hasFVar do throwError "coherence test returned an open equality for {op}"
-      return claim
+    primitiveCoherence visible witnesses op primitive
 
 /-- Check the pinned operation and its unfolding equation at variable quotient arguments.
 The bare operation signatures also admit constant functions. The coherence proof for the
@@ -188,7 +225,12 @@ public def counterexample (official witnesses : Environment) (source : ConstantI
     (visible? : Option Environment := none) : IO Expr := do
   let some idx := official.getModuleIdxFor? source.name | throw <| IO.userError s!"missing owner for {source.name}"
   let owner := official.header.moduleNames[idx]!
-  let claim ← if let some op := liftOperation? owner source.name then liftEquationClaim official witnesses owner op source visible? else do
+  let claim ← if scalarOperation source.name then do
+    let some visible := visible? | throw <| IO.userError s!"missing public kernel for {source.name}"
+    let _ ← replayBoundaryDependencies official witnesses [``relatedAt]
+    ((unitScalarClaim visible witnesses source).run').toIO'
+      {fileName := "<public scalar operation>", fileMap := default} {env := visible}
+  else if let some op := liftOperation? owner source.name then liftEquationClaim official witnesses owner op source visible? else do
     let some probe := observation? owner source.name
       | throw <| IO.userError s!"unexpected envelope declaration {source.name}"
     let some (.thmInfo template) := witnesses.find? probe | throw <| IO.userError s!"missing {probe}"
