@@ -9,7 +9,7 @@ namespace OmegaChecks.InitInventory.EnvelopePublicTypes
 private def supported (owner name : Name) : Bool :=
   (owner == `Init.Grind.Ring.Envelope &&
     name.getPrefix == `Lean.Grind.Ring.OfSemiring &&
-    ["ofNat_succ", "toQ_add", "toQ_lt", "toQ_mul", "toQ_ofNat", "toQ_zero"].contains name.getString!) ||
+    ["mul_zero", "zero_mul", "ofNat_succ", "toQ_add", "toQ_lt", "toQ_mul", "toQ_ofNat", "toQ_zero"].contains name.getString!) ||
   (owner == `Init.Grind.Ring.CommSemiringAdapter &&
     name.getPrefix == `Lean.Grind.CommRing.Expr.denoteSAsRing &&
     ["eq_1", "eq_2", "eq_7", "eq_8", "eq_9"].contains name.getString!)
@@ -47,6 +47,15 @@ public def checked (official strict : Environment) (owner : Name) (source : Cons
   guard (supported owner source.name && source.isTheorem)
   let entry ← official.find? source.name
   guard (entry.levelParams == source.levelParams && entry.type.equal source.type)
+  if source.name == `Lean.Grind.Ring.OfSemiring.mul_zero || source.name == `Lean.Grind.Ring.OfSemiring.zero_mul then
+    -- The public primitive uses its unrestricted coherence proof. Rebuild this lift on
+    -- the known zero factor and check the complete replacement in both public kernels.
+    let common := InitKernelPort.translate InitKernelPort.originalName target
+    let translated := InitKernelPort.translate InitKernelPort.portName common
+    guard ((Kernel.check official {} pinned).isOk && (Kernel.check official {} common).isOk &&
+      Kernel.isDefEqGuarded official {} pinned common && (Kernel.check strict {} translated).isOk &&
+      Kernel.isDefEqGuarded strict {} translated target)
+    return ()
   let reduced ← reduceType official strict {} pinned
   guard ((Kernel.check official {} pinned).isOk && (Kernel.check official {} reduced).isOk &&
     Kernel.isDefEqGuarded official {} pinned reduced)

@@ -167,4 +167,40 @@ public theorem Lean.Grind.Ring.OfSemiring.toQ_mul {α : Type u} [Semiring α] (a
   rw [Semiring.zero_mul, Semiring.mul_zero, Semiring.zero_mul, Semiring.add_zero, Semiring.add_zero]
   rfl
 
+section
+open _root_.Lean.Grind.Ring.OfSemiring
+attribute [local instance] Semiring.natCast
+
+set_option backward.proofsInPublic true
+
+/-- Multiplication by a known zero sends every representative to the zero class.
+Its specialized quotient lift only needs this constant-value coherence. -/
+public theorem Lean.Grind.Ring.OfSemiring.mul_zero {α : Type u} [Semiring α] (a : Q α) :
+    let branch : α × α → Q α := fun p => Prod.casesOn p (fun a b => Q.mk (a * ((0 : Nat) : α) + b * 0, a * 0 + b * ((0 : Nat) : α)))
+    let zeroAt (p : α × α) : branch p = natCast 0 := by
+      obtain ⟨a, b⟩ := p
+      dsimp only [branch, natCast]
+      rw [Semiring.natCast_zero, Semiring.mul_zero, Semiring.mul_zero, Semiring.add_zero]
+    Quot.lift branch (fun a b (_ : r α a b) => (zeroAt a).trans (zeroAt b).symm) a = natCast 0 := by
+  induction a using Quot.ind with
+  | _ p =>
+    obtain ⟨a, b⟩ := p
+    dsimp only [natCast]
+    rw [Semiring.natCast_zero, Semiring.mul_zero, Semiring.mul_zero, Semiring.add_zero]
+
+public theorem Lean.Grind.Ring.OfSemiring.zero_mul {α : Type u} [Semiring α] (a : Q α) :
+    let branch : α × α → Q α := fun p => Prod.casesOn p (fun a b => Q.mk (((0 : Nat) : α) * a + 0 * b, ((0 : Nat) : α) * b + 0 * a))
+    let zeroAt (p : α × α) : branch p = natCast 0 := by
+      obtain ⟨a, b⟩ := p
+      dsimp only [branch, natCast]
+      rw [Semiring.natCast_zero, Semiring.zero_mul, Semiring.zero_mul, Semiring.add_zero]
+    Quot.lift branch (fun a b (_ : r α a b) => (zeroAt a).trans (zeroAt b).symm) a = natCast 0 := by
+  induction a using Quot.ind with
+  | _ p =>
+    obtain ⟨a, b⟩ := p
+    dsimp only [natCast]
+    rw [Semiring.natCast_zero, Semiring.zero_mul, Semiring.zero_mul, Semiring.add_zero]
+
+end
+
 end OmegaChecks.InitPort.Alternatives
