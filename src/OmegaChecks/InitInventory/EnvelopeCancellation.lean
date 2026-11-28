@@ -123,6 +123,17 @@ private abbrev distributeRight (q : Q Nat) := right_distrib unitRep zeroRep q
 private abbrev subtract (q : Q Nat) := sub_eq_add_neg q zeroRep
 private abbrev unfoldScalar (q : Q Nat) := zsmul.eq_1 (α := Nat) 1 q
 private abbrev multiplicationCommutes (q : Q Nat) := CommRing.OfCommSemiring.mul_comm q unitRep
+
+-- Keep the first expression open. The second input is the additive or multiplicative unit.
+private abbrev addDenotation (e : CommRing.Expr) :=
+  CommRing.Expr.denoteSAsRing.eq_4 (.leaf (0 : Nat)) e (.natCast 0)
+private abbrev mulDenotation (e : CommRing.Expr) :=
+  CommRing.Expr.denoteSAsRing.eq_5 (.leaf (0 : Nat)) e (.natCast 1)
+private abbrev powDenotation (e : CommRing.Expr) :=
+  CommRing.Expr.denoteSAsRing.eq_6 (.leaf (0 : Nat)) e 1
+private abbrev casesDenotation (e : CommRing.Expr) :=
+  CommRing.Expr.denoteSAsRing.eq_def (.leaf (0 : Nat)) (.add e (.natCast 0))
+
 end
 
 /-- A Boolean flag selects the right endpoint of the instantiated equality. -/
@@ -142,6 +153,15 @@ private def equalitySamples : List (Name × Name × Bool) := [
   (``Ring.OfSemiring.zsmul.eq_1, ``unfoldScalar, false),
   (``CommRing.OfCommSemiring.mul_comm, ``multiplicationCommutes, false)]
 
+private def interpreterSamples : List (Name × Name × Bool) := [
+  (``CommRing.Expr.denoteSAsRing.eq_4, ``addDenotation, true),
+  (``CommRing.Expr.denoteSAsRing.eq_5, ``mulDenotation, true),
+  (``CommRing.Expr.denoteSAsRing.eq_6, ``powDenotation, true),
+  (``CommRing.Expr.denoteSAsRing.eq_def, ``casesDenotation, true)]
+
+private def hasInterpreterEquation (owner op : Name) : Bool :=
+  owner == `Init.Grind.Ring.CommSemiringAdapter && interpreterSamples.any (·.1 == op)
+
 public def hasPublicRingLiftEquality (owner op : Name) : Bool :=
   owner == `Init.Grind.Ring.Envelope && equalitySamples.any (·.1 == op)
 
@@ -150,11 +170,14 @@ so conversion of the whole type preserves both endpoints. The selected endpoint 
 reduces to a primitive lift with the unspecialized variable in its scrutinee. -/
 private def equalityLiftClaim (visible witnesses : Environment) (source : ConstantInfo) : MetaM Expr := do
   let op := source.name
-  let some (_, sample, useRight) := equalitySamples.find? (·.1 == op) | throwError "no public equation {op}"
+  let samples := equalitySamples ++ interpreterSamples
+  let some (_, sample, useRight) := samples.find? (·.1 == op) | throwError "no public equation {op}"
   let some test := witnesses.find? sample | throwError "missing sample {sample}"
   let some body := test.value? | throwError "missing sample body {sample}"
+  let owner := if interpreterSamples.any (·.1 == op) then
+      `Init.Grind.Ring.CommSemiringAdapter else `Init.Grind.Ring.Envelope
   unless source.isTheorem && !source.isUnsafe && !source.isPartial &&
-      visible.getModuleIdxFor? op == visible.getModuleIdx? `Init.Grind.Ring.Envelope &&
+      visible.getModuleIdxFor? op == visible.getModuleIdx? owner &&
       (visible.find? op).any (·.type.equal source.type) do throwError "wrong public theorem {op}"
   Meta.forallTelescope test.type fun xs _ => do
     let #[q] := xs | throwError "expected a single open input to {op}"
@@ -294,7 +317,7 @@ public def counterexample (official witnesses : Environment) (source : ConstantI
     (visible? : Option Environment := none) : IO Expr := do
   let some idx := official.getModuleIdxFor? source.name | throw <| IO.userError s!"missing owner for {source.name}"
   let owner := official.header.moduleNames[idx]!
-  let claim ← if hasPublicRingLiftEquality owner source.name then do
+  let claim ← if hasPublicRingLiftEquality owner source.name || hasInterpreterEquation owner source.name then do
     let some visible := visible? | throw <| IO.userError s!"missing public kernel for {source.name}"
     let _ ← replayBoundaryDependencies official witnesses [``relatedAt]
     ((equalityLiftClaim visible witnesses source).run').toIO'
