@@ -1,0 +1,111 @@
+/-
+Copyright (c) 2014 Microsoft Corporation. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Jeremy Avigad, Leonardo de Moura, Mario Carneiro, Markus Himmel
+-/
+module
+prelude
+public import OmegaInit.Data.Nat.Gcd
+import OmegaInit.Data.Nat.Dvd
+import OmegaInit.Data.Nat.Lemmas
+
+port_definition Nat.lcm with_native_code
+port_proof Nat.lcm_eq_mul_div by_constructive_casts
+port_proof Nat.gcd_mul_lcm by_constructive_casts
+port_proof Nat.lcm_mul_gcd by_constructive_casts
+port_proof Nat.lcm_dvd_mul by_constructive_casts
+port_proof Nat.gcd_dvd_mul by_constructive_casts
+port_proof Nat.lcm_le_mul by_constructive_casts
+port_proof Nat.gcd_le_mul by_constructive_casts
+port_proof Nat.lcm_comm by_constructive_casts
+port_proof Nat.instCommutativeLcm by_constructive_casts
+attribute [instance] Omega.Nat.instCommutativeLcm
+port_proof Nat.lcm_zero_left by_constructive_casts
+port_proof Nat.lcm_zero_right by_constructive_casts
+port_proof Nat.lcm_one_left by_constructive_casts
+port_proof Nat.lcm_one_right by_constructive_casts
+port_proof Nat.instLawfulIdentityLcmOfNat by_constructive_casts
+attribute [instance] Omega.Nat.instLawfulIdentityLcmOfNat
+port_private_declaration Nat.lcm_self.match_1_1
+port_proof Nat.lcm_self by_constructive_casts
+port_proof Nat.instIdempotentOpLcm by_constructive_casts
+attribute [instance] Omega.Nat.instIdempotentOpLcm
+port_proof Nat.dvd_lcm_left by_constructive_casts
+port_proof Nat.dvd_lcm_right by_constructive_casts
+port_private_declaration Nat.lcm_ne_zero.match_1_1
+port_proof Nat.lcm_ne_zero by_constructive_casts
+port_proof Nat.lcm_pos by_constructive_casts
+port_proof Nat.le_lcm_left by_constructive_casts
+port_proof Nat.le_lcm_right by_constructive_casts
+port_private_declaration Nat.lcm_dvd.match_1_1
+port_proof Nat.lcm_dvd by_constructive_casts
+port_private_declaration Nat.lcm_dvd_iff.match_1_1
+port_proof Nat.lcm_dvd_iff by_constructive_casts
+port_proof Nat.lcm_eq_left_iff_dvd by_constructive_casts
+port_proof Nat.lcm_eq_right_iff_dvd by_constructive_casts
+port_proof Nat.lcm_assoc by_constructive_casts
+port_proof Nat.instAssociativeLcm by_constructive_casts
+attribute [instance] Omega.Nat.instAssociativeLcm
+port_proof Nat.lcm_mul_left by_constructive_casts
+port_proof Nat.lcm_mul_right by_constructive_casts
+port_proof Nat.eq_zero_of_lcm_eq_zero by_constructive_casts
+port_proof Nat.lcm_eq_zero_iff by_constructive_casts
+port_proof Nat.lcm_pos_iff by_constructive_casts
+port_private_declaration Nat.lcm_eq_iff.match_1_1
+port_proof Nat.lcm_eq_iff by_constructive_casts
+port_proof Nat.lcm_div by_constructive_casts
+port_proof Nat.lcm_dvd_lcm_of_dvd_left by_constructive_casts
+port_proof Nat.lcm_dvd_lcm_of_dvd_right by_constructive_casts
+port_proof Nat.lcm_dvd_lcm_mul_left_left by_constructive_casts
+port_proof Nat.lcm_dvd_lcm_mul_right_left by_constructive_casts
+port_proof Nat.lcm_dvd_lcm_mul_left_right by_constructive_casts
+port_proof Nat.lcm_dvd_lcm_mul_right_right by_constructive_casts
+port_proof Nat.lcm_eq_left by_constructive_casts
+port_proof Nat.lcm_eq_right by_constructive_casts
+port_proof Nat.lcm_mul_left_left by_constructive_casts
+port_proof Nat.lcm_mul_left_right by_constructive_casts
+port_proof Nat.lcm_mul_right_left by_constructive_casts
+port_proof Nat.lcm_mul_right_right by_constructive_casts
+port_private_declaration Nat.lcm_lcm_self_right_left._simp_1_1
+port_proof Nat.lcm_lcm_self_right_left by_constructive_casts
+port_proof Nat.lcm_lcm_self_right_right by_constructive_casts
+port_proof Nat.lcm_lcm_self_left_left by_constructive_casts
+port_proof Nat.lcm_lcm_self_left_right by_constructive_casts
+port_proof Nat.lcm_eq_mul_iff by_constructive_casts
+port_proof Nat.lcm_eq_one_iff by_constructive_casts
+port_proof Nat.lcm_mul_right_dvd_mul_lcm by_constructive_casts
+port_proof Nat.lcm_mul_left_dvd_mul_lcm by_constructive_casts
+port_proof Nat.lcm_dvd_mul_self_left_iff_dvd_mul by_constructive_casts
+port_proof Nat.lcm_dvd_mul_self_right_iff_dvd_mul by_constructive_casts
+port_proof Nat.lcm_mul_right_right_eq_mul_of_lcm_eq_mul by_constructive_casts
+port_proof Nat.lcm_mul_left_right_eq_mul_of_lcm_eq_mul by_constructive_casts
+port_proof Nat.lcm_mul_right_left_eq_mul_of_lcm_eq_mul by_constructive_casts
+port_proof Nat.lcm_mul_left_left_eq_mul_of_lcm_eq_mul by_constructive_casts
+port_proof Nat.pow_lcm_pow by_constructive_casts
+
+/- The following pinned simp rewrites are available for explicit use in the strict module.
+Automatic simp registration remains open for these theorems:
+gcd_mul_lcm, lcm_mul_gcd, lcm_dvd_mul, gcd_dvd_mul, lcm_le_mul, gcd_le_mul, lcm_zero_left,
+lcm_zero_right, lcm_one_left, lcm_one_right, lcm_self, lcm_eq_zero_iff, lcm_pos_iff,
+lcm_mul_left_left, lcm_mul_left_right, lcm_mul_right_left, lcm_mul_right_right,
+lcm_lcm_self_right_left, lcm_lcm_self_right_right, lcm_lcm_self_left_left,
+lcm_lcm_self_left_right, lcm_eq_one_iff. -/
+
+public section
+namespace Nat
+export _root_.Omega.Nat (dvd_lcm_left dvd_lcm_right eq_zero_of_lcm_eq_zero gcd_dvd_mul gcd_le_mul gcd_mul_lcm
+  instAssociativeLcm instCommutativeLcm instIdempotentOpLcm instLawfulIdentityLcmOfNat lcm
+  lcm_assoc lcm_comm lcm_div lcm_dvd lcm_dvd_iff lcm_dvd_lcm_mul_left_left
+  lcm_dvd_lcm_mul_left_right lcm_dvd_lcm_mul_right_left lcm_dvd_lcm_mul_right_right
+  lcm_dvd_lcm_of_dvd_left lcm_dvd_lcm_of_dvd_right lcm_dvd_mul
+  lcm_dvd_mul_self_left_iff_dvd_mul lcm_dvd_mul_self_right_iff_dvd_mul lcm_eq_iff
+  lcm_eq_left lcm_eq_left_iff_dvd lcm_eq_mul_div lcm_eq_mul_iff lcm_eq_one_iff lcm_eq_right
+  lcm_eq_right_iff_dvd lcm_eq_zero_iff lcm_lcm_self_left_left lcm_lcm_self_left_right
+  lcm_lcm_self_right_left lcm_lcm_self_right_right lcm_le_mul lcm_mul_gcd lcm_mul_left
+  lcm_mul_left_dvd_mul_lcm lcm_mul_left_left lcm_mul_left_left_eq_mul_of_lcm_eq_mul
+  lcm_mul_left_right lcm_mul_left_right_eq_mul_of_lcm_eq_mul lcm_mul_right
+  lcm_mul_right_dvd_mul_lcm lcm_mul_right_left lcm_mul_right_left_eq_mul_of_lcm_eq_mul
+  lcm_mul_right_right lcm_mul_right_right_eq_mul_of_lcm_eq_mul lcm_ne_zero lcm_one_left
+  lcm_one_right lcm_pos lcm_pos_iff lcm_self lcm_zero_left lcm_zero_right le_lcm_left
+  le_lcm_right pow_lcm_pow)
+end Nat
