@@ -285,7 +285,7 @@ attribute [instance] Omega.List.instMembership
 port_proof List.append_eq by_reflexivity
 port_proof List.flatten_cons by_reflexivity
 
-port_definition List.eraseIdx.match_1
+port_definition List.eraseIdx.match_1 with_native_code
 namespace Omega.List
 
 def eraseIdx {α : Type u} : (l : List α) → (i : Nat) → List α := fun l i =>
@@ -296,12 +296,14 @@ def eraseIdx {α : Type u} : (l : List α) → (i : Nat) → List α := fun l i 
 
 end Omega.List
 
+port_structural_code List.eraseIdx on_arg 2
 port_proof List.eraseIdx_nil by_reflexivity
 port_proof List.eraseIdx_cons_zero by_reflexivity
 
-port_definition List.take.match_1
+port_definition List.take.match_1 with_native_code
 port_definition List.drop._f
 port_definition List.drop
+port_structural_code List.drop on_arg 2
 port_proof List.drop_nil
 
 namespace Omega.List
@@ -319,6 +321,7 @@ end Omega.List
 
 port_definition List.filter.match_1 with_native_code
 port_definition List.getLast?.match_1 with_native_code
+port_structural_code List.filter on_arg 3
 port_definition List.find?._f
 port_definition List.find?
 port_structural_code List.find? on_arg 3
