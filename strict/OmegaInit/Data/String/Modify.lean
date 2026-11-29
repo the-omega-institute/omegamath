@@ -56,5 +56,8 @@ port_definition String.Pos.Raw.modify with_native_code keeping_private_names wit
 
 port_proof String.Pos.byte.congr_simp by_constructive_rules exposing_proof keeping_private_names with_pinned_visibility
 
+port_private_declaration PSigma.casesOn._arg_pusher by_constructive_rules keeping_private_names
+port_private_declaration String.mapAux._unary.eq_def by_pointwise_recursion keeping_private_names
+
 port_direct_simp_rules
 port_defeq_tags

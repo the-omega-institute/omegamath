@@ -134,6 +134,8 @@ public import OmegaInit.Data.String.Iter.Basic
 public import OmegaInit.Data.String.Legacy
 public import OmegaInit.Data.String.Lemmas.Intercalate
 public import OmegaInit.Data.String.Lemmas.Iter
+public import OmegaInit.Data.String.Lemmas.Length
+public import OmegaInit.Data.String.Lemmas.Modify
 public import OmegaInit.Data.String.Lemmas.Pattern.Char
 public import OmegaInit.Data.String.Lemmas.Pattern.Memcmp
 public import OmegaInit.Data.String.Lemmas.Slice

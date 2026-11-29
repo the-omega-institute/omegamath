@@ -657,7 +657,8 @@ private def checkElaboration (env full : Environment) (reference? : Option Envir
       continue
     if hasPinnedDeprecations owner && ext == Linter.deprecatedAttr.ext.name then
       continue
-    if owner == `OmegaInit.Data.Iterators.Lemmas.Producers.List && ext == Meta.Tactic.Cbv.cbvEvalExt.ext.name then
+    if #[`OmegaInit.Data.Iterators.Lemmas.Producers.List, `OmegaInit.Data.String.Lemmas.Modify].contains owner &&
+        ext == Meta.Tactic.Cbv.cbvEvalExt.ext.name then
       continue
     unless entries.isEmpty || supportedExtension ext do
       throw <| IO.userError s!"no elaboration correspondence for public environment extension {ext} in {owner}"
@@ -879,16 +880,15 @@ private def checkExt (strict pinned : Environment) (idx officialIdx : ModuleIdx)
     let .global (.ext m) := b | throw <| IO.userError "expected a pinned global grind ext rule"
     unless n == InitKernelPort.portName m do throw <| IO.userError s!"grind ext rule differs for {m}"
 
-/-- Check that the exported finite spelling of a list collector is the upstream equation.
-The two public kernels index this equation at their respective collector heads. -/
-private def checkListCollectorType (strict pinned : Environment) (name : Name) : IO Unit := do
+/-- Check the exported equation at its translated type in the pinned public kernel. -/
+private def checkRewriteEquationType (strict pinned : Environment) (name : Name) : IO Unit := do
   let original := InitKernelPort.originalName name
-  let some a := strict.find? name | throw <| IO.userError s!"missing list collector theorem {name}"
+  let some a := strict.find? name | throw <| IO.userError s!"missing rewrite theorem {name}"
   let some b := pinned.find? original | throw <| IO.userError s!"missing pinned theorem {original}"
   let ty := InitKernelPort.translate InitKernelPort.originalName a.type
   unless a.levelParams == b.levelParams && (Kernel.check pinned {} ty).isOk &&
       Kernel.isDefEqGuarded pinned {} ty b.type do
-    throw <| IO.userError s!"list collector equation differs from {original}"
+    throw <| IO.userError s!"rewrite equation differs from {original}"
 
 private def finiteCollectorHead? (head : Name) : Option Name := do
   guard <| [`Std.Iter, `Std.IterM].contains head.getPrefix &&
@@ -911,23 +911,24 @@ private def sameCbvRule (a b : Meta.Tactic.Cbv.CbvEvalEntry) : Bool :=
     p.pattern.equal q.pattern && p.checkTypeMask? == q.checkTypeMask? &&
     p.varInfos?.map args == q.varInfos?.map args && masks p == masks q
 
-private def checkListCollectorCbv (strict pinned : Environment) (idx officialIdx : ModuleIdx) : IO Unit := do
+private def checkCbvRules (strict pinned : Environment) (idx officialIdx : ModuleIdx)
+    (expectedHead : Name → Option Name) : IO Unit := do
   let ext := Meta.Tactic.Cbv.cbvEvalExt.ext
   let actual := ext.getModuleEntries strict idx
   let expected := ext.getModuleEntries pinned officialIdx
-  unless actual.size == expected.size do throw <| IO.userError "list collector cbv rule count differs"
+  unless actual.size == expected.size do throw <| IO.userError "cbv rule count differs"
   for (a, b) in actual.zip expected do
-    let .global entry := a | throw <| IO.userError "expected a global strict list collector cbv rule"
-    let .global source := b | throw <| IO.userError "expected a global pinned list collector cbv rule"
-    let some head := finiteCollectorHead? source.appFn | throw <| IO.userError s!"unexpected cbv head {source.appFn}"
+    let .global entry := a | throw <| IO.userError "expected a global strict cbv rule"
+    let .global source := b | throw <| IO.userError "expected a global pinned cbv rule"
+    let some head := expectedHead source.appFn | throw <| IO.userError s!"unexpected cbv head {source.appFn}"
     let name := InitKernelPort.portName source.origin
     let compile (env : Environment) (decl : Name) :=
       (Meta.Tactic.Cbv.mkCbvTheoremFromConst decl).run'.toIO'
-        {fileName := "<list collector cbv rule>", fileMap := default} {env := withImportedClasses env}
+        {fileName := "<cbv rule>", fileMap := default} {env := withImportedClasses env}
     unless entry.origin == name && entry.appFn == head &&
         sameCbvRule entry (← compile strict name) && sameCbvRule source (← compile pinned source.origin) do
       throw <| IO.userError s!"cbv registration differs for {name}"
-    checkListCollectorType strict pinned name
+    checkRewriteEquationType strict pinned name
 
 /-- Compare the stored rewrite, including its owner, indexing, orientation and proof. -/
 private def checkSimpTheorem (strict pinned : Environment) (idx officialIdx : ModuleIdx)
@@ -948,7 +949,7 @@ private def checkSimpTheorem (strict pinned : Environment) (idx officialIdx : Mo
   if listProducerLemmas strict.header.moduleNames[idx]! then
     if let some (Meta.DiscrTree.Key.const rawHead _) := b.keys[0]? then
       if let some finiteHead := finiteCollectorHead? rawHead then
-        checkListCollectorType strict pinned name
+        checkRewriteEquationType strict pinned name
         let monadic := rawHead.getPrefix == `Std.IterM
         let producer := if monadic then `Omega.List.iterM else `Omega.List.iter
         let some it := expectedKeys.findIdx? (fun | .const n _ => n == producer | _ => false)
@@ -1082,7 +1083,11 @@ private def checkSimp (strict reference : Environment) (owner : Name) (idx : Mod
     let some officialIdx := reference.getModuleIdx? (counterpart owner)
       | throw <| IO.userError s!"missing simp registration owner for {owner}"
     if owner == `OmegaInit.Data.Iterators.Lemmas.Producers.List then
-      checkListCollectorCbv strict reference idx officialIdx
+      checkCbvRules strict reference idx officialIdx finiteCollectorHead?
+    if owner == `OmegaInit.Data.String.Lemmas.Modify then
+      checkCbvRules strict reference idx officialIdx fun head => do
+        guard (head == `String.map)
+        return InitKernelPort.portName head
     let source := ext.getModuleEntries reference officialIdx
     -- These modules register direct equations and omit proposition equalities generated by simp.
     let expected := if #[`OmegaInit.Data.FloatArray.Basic, `OmegaInit.Data.Range.Basic].contains owner then source.filter fun

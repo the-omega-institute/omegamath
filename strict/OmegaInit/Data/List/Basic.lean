@@ -645,4 +645,6 @@ theorem Omega.List.getLast._proof_2 {α : Type u} (b : α) (as : Omega.List α)
   Omega.List.noConfusion rfl (Omega.heq_of_eq h)
 port_definition List.getLast? with_native_code keeping_private_names with_pinned_visibility
 
+port_proof List.flatMap.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+
 port_direct_simp_rules
