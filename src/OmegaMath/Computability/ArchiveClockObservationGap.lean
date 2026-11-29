@@ -6,6 +6,7 @@ module
 public import OmegaMath.Computability.ArchiveClockObservationThreshold
 import all OmegaMath.Computability.ArchiveClockObservationThreshold
 import all OmegaMath.Computability.ArchiveClockFixedRate
+import all OmegaMath.Computability.ArchiveClockSparsePaths
 import Init.Omega
 
 /-! Omega original.
@@ -179,10 +180,7 @@ private theorem scanGapLayers_eq {n : Nat} (arcs : List (Fin n × Fin n × Nat))
         simp only [List.map_cons]
         rw [recursive, min_cons_swap]
 
-/-- Compute the largest left-minus-right cumulative gap at a fixed tick and
-common mean `1 + extra / d`. The exactness theorem requires a positive
-denominator dividing both periods. -/
-def observationRationalGap (p q : Nat) (hp : 0 < p) (hq : 0 < q)
+private def layeredObservationRationalGap (p q : Nat) (hp : 0 < p) (hq : 0 < q)
     (d extra : Nat) (observed : Nat → Nat) (tick : Nat) : Option Nat :=
   let table := observationDistanceTable p q hp hq (fun k => d * observed k)
   let costs := fun a b => table[(packPhase a).val][(packPhase b).val]
@@ -196,15 +194,14 @@ def observationRationalGap (p q : Nat) (hp : 0 < p) (hq : 0 < q)
   (costs start finish).map fun raw =>
     scanGapLayers arcs indexed b d extra ((p + q - 1) / d) 0 initial (raw / d)
 
-/-- The returned gap is the attained minimum of the directed phase constraints. -/
-theorem observationRationalGap_exact (p q : Nat) (hp : 0 < p) (hq : 0 < q)
+private theorem layeredObservationRationalGap_exact (p q : Nat) (hp : 0 < p) (hq : 0 < q)
     (d extra : Nat) (hd : 0 < d) (pd : d ∣ p) (qd : d ∣ q)
     (observed : Nat → Nat) (tick : Nat) :
     let a := rightAt p q hq tick
     let b := leftAt p q hp tick
     let slack := fixedRateSlack d (d + extra)
     let edge := RateLimitedEdge p q hp hq observed slack slack
-    ∃ gap, observationRationalGap p q hp hq d extra observed tick = some gap ∧
+    ∃ gap, layeredObservationRationalGap p q hp hq d extra observed tick = some gap ∧
       WeightedWalk edge a gap b ∧ ∀ w, WeightedWalk edge a w b → gap ≤ w := by
   dsimp only
   let cap := fun k => d * observed k
@@ -225,7 +222,7 @@ theorem observationRationalGap_exact (p q : Nat) (hp : 0 < p) (hq : 0 < q)
   cases result : candidates.min? with
   | none => exact (nonempty (List.min?_eq_none_iff.mp result)).elim
   | some gap =>
-    have computed : observationRationalGap p q hp hq d extra observed tick = some gap := by
+    have computed : layeredObservationRationalGap p q hp hq d extra observed tick = some gap := by
       change (costs a b).map _ = _
       rw [found]
       simp only [Option.map_some, Nat.mul_div_cancel_left _ hd, scanGapLayers_eq]
@@ -236,6 +233,50 @@ theorem observationRationalGap_exact (p q : Nat) (hp : 0 < p) (hq : 0 < q)
     obtain ⟨best, same, lower⟩ := certified.2 w path
     rw [result] at same
     simpa only [← Option.some.inj same] using lower
+
+/-- Compute the largest left-minus-right cumulative gap at a selected tick
+and common mean `1 + extra / d`. -/
+def observationRationalGap (p q : Nat) (hp : 0 < p) (hq : 0 < q)
+    (d extra : Nat) (observed : Nat → Nat) (tick : Nat) : Option Nat :=
+  if 0 < d ∧ d ∣ p ∧ d ∣ q then
+    sparseObservationRationalGap p q hp hq d extra observed tick
+  else
+    layeredObservationRationalGap p q hp hq d extra observed tick
+
+private theorem sparse_gap_agrees_with_layers (p q : Nat) (hp : 0 < p) (hq : 0 < q)
+    (d extra : Nat) (hd : 0 < d) (pd : d ∣ p) (qd : d ∣ q)
+    (obs : Nat → Nat) (tick : Nat) :
+    sparseObservationRationalGap p q hp hq d extra obs tick =
+      layeredObservationRationalGap p q hp hq d extra obs tick := by
+  obtain ⟨gap, result, reaches, least⟩ :=
+    layeredObservationRationalGap_exact p q hp hq d extra hd pd qd obs tick
+  have sparse := sparseObservationRationalGap_exact p q hp hq d extra obs tick
+  obtain ⟨value, found, below⟩ := sparse.2 gap reaches
+  have above := least value (sparse.1 value found)
+  rw [found, result, Nat.le_antisymm below above]
+
+private theorem observationRationalGap_eq_layers (p q : Nat) (hp : 0 < p) (hq : 0 < q)
+    (d extra : Nat) (obs : Nat → Nat) (tick : Nat) :
+    observationRationalGap p q hp hq d extra obs tick =
+      layeredObservationRationalGap p q hp hq d extra obs tick := by
+  unfold observationRationalGap
+  split
+  · rename_i admissible
+    exact sparse_gap_agrees_with_layers p q hp hq d extra admissible.1 admissible.2.1 admissible.2.2 obs tick
+  · rfl
+
+/-- The returned gap is the attained minimum of the directed phase constraints. -/
+theorem observationRationalGap_exact (p q : Nat) (hp : 0 < p) (hq : 0 < q)
+    (d extra : Nat) (hd : 0 < d) (pd : d ∣ p) (qd : d ∣ q)
+    (observed : Nat → Nat) (tick : Nat) :
+    let a := rightAt p q hq tick
+    let b := leftAt p q hp tick
+    let slack := fixedRateSlack d (d + extra)
+    let edge := RateLimitedEdge p q hp hq observed slack slack
+    ∃ gap, observationRationalGap p q hp hq d extra observed tick = some gap ∧
+      WeightedWalk edge a gap b ∧ ∀ w, WeightedWalk edge a w b → gap ≤ w := by
+  simpa only [observationRationalGap_eq_layers] using
+    layeredObservationRationalGap_exact p q hp hq d extra hd pd qd observed tick
 
 /-- Compute the baseline weight and cycle-block count of each candidate for
 one query tick. The same list can be evaluated at multiple excess numerators. -/
@@ -262,7 +303,8 @@ theorem observationRationalGapProfile_evaluate (p q : Nat) (hp : 0 < p) (hq : 0 
   let costs := observationDistance p q hp hq cap
   let a := rightAt p q hq tick
   let b := leftAt p q hp tick
-  unfold observationRationalGapProfile observationRationalGap
+  rw [observationRationalGap_eq_layers]
+  unfold observationRationalGapProfile layeredObservationRationalGap
   dsimp only
   change ((costs a b).map _).bind _ = (costs a b).map _
   cases result : costs a b with
