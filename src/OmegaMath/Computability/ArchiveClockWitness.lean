@@ -404,6 +404,57 @@ def allowedReplayAmbiguityWithin {State : Type u} {Action : Type v} {Reading : T
   Exists (fun x : State => Exists (fun y : State => And (allowed x)
     (And (allowed y) (replayAmbiguityWithin step cost sameReading x y budget))))
 
+private theorem archiveClocks_agree_of_depthCoverage {State : Type u} {Action : Type v}
+    {Reading : Type w} (step : State → Action → Option (PProd State Reading))
+    (cost : State → Action → Int) (covered : Nat → State → State → Prop) (limit : Nat)
+    (checked : ∀ depth x y a (l r : PProd State Reading), Nat.lt depth limit → covered depth x y →
+      Eq (step x a) (Option.some l) → Eq (step y a) (Option.some r) →
+      Eq l.snd r.snd → And (Eq (cost x a) (cost y a)) (covered depth.succ l.fst r.fst))
+    (archive : List (PProd Action Reading)) (depth : Nat) (x y : State) (left right : Int)
+    (fits : Nat.le (depth.add archive.length) limit) (initial : covered depth x y)
+    (leftClock : archiveHasClock step cost archive x left)
+    (rightClock : archiveHasClock step cost archive y right) : Eq left right :=
+  List.rec (motive := fun entries => ∀ (d : Nat) x y l r, Nat.le (d.add entries.length) limit → covered d x y →
+      archiveHasClock step cost entries x l → archiveHasClock step cost entries y r → Eq l r)
+    (fun _ _ _ _ _ _ _ atLeft atRight => atLeft.trans atRight.symm)
+    (fun entry suffix ih d p q _ _ bound reached atLeft atRight =>
+      have nextBound : Nat.le (d.succ.add suffix.length) limit :=
+        Eq.subst (motive := fun n => Nat.le n limit)
+          ((Nat.add_succ d suffix.length).trans (Nat.succ_add d suffix.length).symm) bound
+      have within : Nat.lt d limit := Nat.le_trans (Nat.le_add_right d.succ suffix.length) nextBound
+      atLeft.elim (fun nextP pl => atRight.elim (fun nextQ qr =>
+        have next := checked d p q entry.fst nextP nextQ within reached pl.left qr.left
+          (pl.right.left.trans qr.right.left.symm)
+        pl.right.right.elim (fun leftSuffix hl => qr.right.right.elim (fun rightSuffix hr =>
+          have remaining := ih d.succ nextP.fst nextQ.fst leftSuffix rightSuffix nextBound
+            next.right hl.left hr.left
+          hl.right.trans ((congrArg (fun c : Int => c.add leftSuffix) next.left).trans
+            ((congrArg (Int.add (cost q entry.fst)) remaining).trans hr.right.symm)))))))
+    archive depth x y left right fits initial leftClock rightClock
+
+/-- If every covered pair below the depth limit has a fully checked row and
+    each synchronized successor is covered at the next depth, every archive
+    within the limit has agreeing replays from the allowed starts. -/
+theorem noReplayAmbiguityWithin_of_depthCoverage {State : Type u} {Action : Type v}
+    {Reading : Type w} (step : State → Action → Option (PProd State Reading))
+    (cost : State → Action → Int) (sameReading : Reading → Reading → Bool)
+    (readingSound : ∀ a b, Iff (Eq (sameReading a b) Bool.true) (Eq a b))
+    (allowed : State → Prop) (limit : Nat) (covered : Nat → State → State → Prop)
+    (initial : ∀ x y, allowed x → allowed y → covered Nat.zero x y)
+    (checked : ∀ depth x y a (l r : PProd State Reading), Nat.lt depth limit → covered depth x y →
+      Eq (step x a) (Option.some l) → Eq (step y a) (Option.some r) →
+      Eq l.snd r.snd → And (Eq (cost x a) (cost y a)) (covered depth.succ l.fst r.fst)) :
+    Not (allowedReplayAmbiguityWithin step cost sameReading allowed limit) :=
+  fun ambiguous => ambiguous.elim (fun x first => first.elim (fun y pair =>
+    pair.right.right.elim (fun archive had => had.elim (fun l lhs => lhs.elim (fun r data =>
+      have fits : Nat.le (Nat.zero.add archive.length) limit :=
+        Eq.subst (motive := fun n => Nat.le n limit) (Nat.zero_add archive.length).symm data.left
+      have common := archiveClocks_agree_of_depthCoverage step cost covered limit checked archive Nat.zero x y l r
+        fits (initial x y pair.left pair.right.left)
+        ((replayArchiveClock_correct_iff step cost sameReading readingSound archive x l).mp data.right.left)
+        ((replayArchiveClock_correct_iff step cost sameReading readingSound archive y r).mp data.right.right.left)
+      data.right.right.right common)))))
+
 /-- A relation closed under synchronized steps of equal cost certifies agreement
     on entire archives from every related pair of states. -/
 theorem archiveClocks_agree_of_synchronizedClosure {State : Type u} {Action : Type v}
@@ -415,18 +466,10 @@ theorem archiveClocks_agree_of_synchronizedClosure {State : Type u} {Action : Ty
     (archive : List (PProd Action Reading)) (x y : State) (left right : Int)
     (fromRelated : related x y) (leftClock : archiveHasClock step cost archive x left)
     (rightClock : archiveHasClock step cost archive y right) : Eq left right :=
-  List.rec (motive := fun entries => ∀ x y l r, related x y →
-      archiveHasClock step cost entries x l → archiveHasClock step cost entries y r → Eq l r)
-    (fun _ _ _ _ _ atLeft atRight => atLeft.trans atRight.symm)
-    (fun entry _ ih p q _ _ relation atLeft atRight =>
-      atLeft.elim (fun nextP pl => atRight.elim (fun nextQ qr =>
-        have next := closed p q entry.fst nextP nextQ relation pl.left qr.left
-          (pl.right.left.trans qr.right.left.symm)
-        pl.right.right.elim (fun leftSuffix hl => qr.right.right.elim (fun rightSuffix hr =>
-          have remainder := ih nextP.fst nextQ.fst leftSuffix rightSuffix next.right hl.left hr.left
-          hl.right.trans ((congrArg (fun c : Int => c.add leftSuffix) next.left).trans
-            ((congrArg (Int.add (cost q entry.fst)) remainder).trans hr.right.symm)))))))
-    archive x y left right fromRelated leftClock rightClock
+  let limit := Nat.zero.add archive.length
+  archiveClocks_agree_of_depthCoverage step cost (fun _ => related) limit (fun _ p q a l r _ =>
+    closed p q a l r) archive Nat.zero x y left right (Nat.le_refl limit)
+      fromRelated leftClock rightClock
 
 /-- A closed relation covering all indexed initial pairs certifies the finite
     decoder on every successful replay. -/
