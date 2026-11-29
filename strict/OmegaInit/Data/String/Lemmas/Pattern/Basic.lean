@@ -17,6 +17,16 @@ port_proof String.Slice.Pattern.Model.isMatch_iff by_constructive_rules keeping_
 port_prop_record String.Slice.Pattern.Model.IsRevMatch
 port_proof String.Slice.Pattern.Model.isRevMatch_iff by_constructive_rules keeping_private_names with_pinned_visibility
 
+port_prop_record String.Slice.Pattern.Model.IsLongestMatch
+port_proof String.Slice.Pattern.Model.isLongestMatch_iff by_constructive_rules keeping_private_names with_pinned_visibility
+port_prop_record String.Slice.Pattern.Model.IsLongestRevMatch
+port_proof String.Slice.Pattern.Model.isLongestRevMatch_iff by_constructive_rules keeping_private_names with_pinned_visibility
+
+port_native_records String.Slice.Pattern.Model.LawfulForwardPatternModel
+attribute [instance] Omega.String.Slice.Pattern.Model.LawfulForwardPatternModel.toLawfulForwardPattern
+port_native_records String.Slice.Pattern.Model.LawfulBackwardPatternModel
+attribute [instance] Omega.String.Slice.Pattern.Model.LawfulBackwardPatternModel.toLawfulBackwardPattern
+
 /- String.Slice.Pattern.Model.matchAt? and String.Slice.Pattern.Model.revMatchAt?
    Matching the official success condition for every PatternModel decides every proposition.
    The reductions are OmegaChecks.InitInventory.StringPatterns.decidableOfForwardResult and
