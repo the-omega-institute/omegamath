@@ -459,27 +459,64 @@ theorem radius_iff_period_prefixes (next : S → S) (cost : S → A → Int) (ph
     rw [exactGap, ← replay]
     exact ⟨Int.le_trans fitted.1 extremes.1, Int.le_trans extremes.2 fitted.2⟩
 
-/-- The largest absolute signed gap over all words shorter than the period. -/
-@[expose] def maximumPrefixGap (next : S → S) (phaseOf : S → S → Phase A) (left right : S) :
-    Nat → Nat
+private def prefixGapByLength (next : S → S) (phaseOf : S → S → Phase A)
+    (left right : S) (low high : Int) : Nat → Nat
   | 0 => 0
   | ticks + 1 =>
     let phases := orbitPhases next phaseOf ticks left right
-    max (maximumPrefixGap next phaseOf left right ticks)
-      (max (minimum phases).natAbs (maximum phases).natAbs)
+    max (prefixGapByLength next phaseOf left right low high ticks)
+      (max (low + minimum phases).natAbs (high + maximum phases).natAbs)
 
-private theorem maximumPrefixGap_le (next : S → S) (phaseOf : S → S → Phase A)
+/-- Scan from the given states, signed prefix extremes, and largest gap so far. -/
+@[expose] def scanPrefixGap (next : S → S) (phaseOf : S → S → Phase A) :
+    Nat → S → S → Int → Int → Nat → Nat
+  | 0, _, _, _, _, largest => largest
+  | ticks + 1, left, right, low, high, largest =>
+    let phase := phaseOf left right
+    let current := max low.natAbs high.natAbs
+    scanPrefixGap next phaseOf ticks (next left) (next right)
+      (low + phase.difference phase.lowerAction) (high + phase.difference phase.upperAction)
+      (max largest current)
+
+private theorem prefixGapByLength_step (next : S → S) (phaseOf : S → S → Phase A) :
+    ∀ ticks left right low high,
+      prefixGapByLength next phaseOf left right low high (ticks + 1) =
+      max (max low.natAbs high.natAbs)
+        (prefixGapByLength next phaseOf (next left) (next right)
+          (low + (phaseOf left right).difference (phaseOf left right).lowerAction)
+          (high + (phaseOf left right).difference (phaseOf left right).upperAction) ticks)
+  | 0, _, _, _, _ => by simp [prefixGapByLength, orbitPhases, minimum, maximum]
+  | ticks + 1, left, right, low, high => by
+    rw [prefixGapByLength, prefixGapByLength_step next phaseOf ticks left right low high]
+    simp only [prefixGapByLength, orbitPhases, minimum, maximum, List.map_cons, List.sum_cons,
+      Nat.max_assoc, Int.add_assoc]
+
+private theorem scanPrefixGap_eq (next : S → S) (phaseOf : S → S → Phase A) :
+    ∀ ticks left right low high largest,
+      scanPrefixGap next phaseOf ticks left right low high largest =
+        max largest (prefixGapByLength next phaseOf left right low high ticks)
+  | 0, _, _, _, _, _ => by simp [scanPrefixGap, prefixGapByLength]
+  | ticks + 1, left, right, low, high, largest => by
+    rw [scanPrefixGap, scanPrefixGap_eq next phaseOf ticks, prefixGapByLength_step, Nat.max_assoc]
+
+/-- The largest absolute signed gap over all shorter words, computed by
+maintaining both extreme prefix charges along one pass through the orbit. -/
+@[expose] def maximumPrefixGap (next : S → S) (phaseOf : S → S → Phase A)
+    (left right : S) (period : Nat) : Nat :=
+  scanPrefixGap next phaseOf period left right 0 0 0
+
+private theorem prefixGapByLength_le (next : S → S) (phaseOf : S → S → Phase A)
     (left right : S) (width : Nat) :
-    ∀ period, maximumPrefixGap next phaseOf left right period ≤ width ↔
+    ∀ period, prefixGapByLength next phaseOf left right 0 0 period ≤ width ↔
     ∀ ticks < period,
       -(width : Int) ≤ minimum (orbitPhases next phaseOf ticks left right) ∧
       maximum (orbitPhases next phaseOf ticks left right) ≤ (width : Int)
-  | 0 => by simp [maximumPrefixGap]
+  | 0 => by simp [prefixGapByLength]
   | period + 1 => by
     let phases := orbitPhases next phaseOf period left right
     have ordered := minimum_le_maximum phases
-    have earlier := maximumPrefixGap_le next phaseOf left right width period
-    simp only [maximumPrefixGap, Nat.max_le, earlier]
+    have earlier := prefixGapByLength_le next phaseOf left right width period
+    simp only [prefixGapByLength, Int.zero_add, Nat.max_le, earlier]
     constructor
     · rintro ⟨previousBounds, lowerMagnitude, upperMagnitude⟩ ticks short
       rcases Nat.lt_succ_iff_lt_or_eq.mp short with previous | last
@@ -494,6 +531,15 @@ private theorem maximumPrefixGap_le (next : S → S) (phaseOf : S → S → Phas
         omega
       · change (maximum phases).natAbs ≤ width
         omega
+
+private theorem maximumPrefixGap_le (next : S → S) (phaseOf : S → S → Phase A)
+    (left right : S) (width period : Nat) :
+    maximumPrefixGap next phaseOf left right period ≤ width ↔
+    ∀ ticks < period,
+      -(width : Int) ≤ minimum (orbitPhases next phaseOf ticks left right) ∧
+      maximum (orbitPhases next phaseOf ticks left right) ≤ (width : Int) := by
+  rw [maximumPrefixGap, scanPrefixGap_eq, Nat.zero_max]
+  exact prefixGapByLength_le next phaseOf left right width period
 
 /-- When a finite radius exists, the least one is half the maximum prefix
 gap rounded up. -/
