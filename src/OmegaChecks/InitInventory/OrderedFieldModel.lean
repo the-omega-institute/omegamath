@@ -495,6 +495,74 @@ theorem ringCone (rule : type_of% @CommRing.not_lt_norm.{0}) (p : Prop) (dense :
 
 end QuotientModel
 
+
+/-- Weak comparison is the complement of the opposite strict comparison as
+soon as the particular weak comparison is stable under double negation. -/
+theorem stableComparison {α : Type u} [LE α] [LT α] [Std.IsLinearPreorder α] [Std.LawfulOrderLT α]
+    {a b : α} (stable : ¬¬a ≤ b → a ≤ b) : a ≤ b ↔ ¬b < a := by
+  constructor
+  · exact fun le lt => ((Std.LawfulOrderLT.lt_iff _ _).mp lt).2 le
+  · intro no
+    apply stable
+    intro denied
+    cases Std.IsLinearPreorder.le_total a b with
+    | inl le => exact denied le
+    | inr le => exact no ((Std.LawfulOrderLT.lt_iff _ _).mpr ⟨le, denied⟩)
+
+/-- The weak equivalence needs stability only at the two comparisons involved. -/
+theorem dualComparison {α : Type u} [LE α] [LT α] [Std.IsLinearPreorder α] [Std.LawfulOrderLT α]
+    {a b c d : α} (ab : ¬¬a ≤ b → a ≤ b) (cd : ¬¬c ≤ d → c ≤ d)
+    (strict : b < a ↔ d < c) : a ≤ b ↔ c ≤ d :=
+  (stableComparison ab).trans ((Iff.intro (fun no lt => no (strict.mpr lt))
+    (fun no lt => no (strict.mp lt))).trans (stableComparison cd).symm)
+
+open Lean.Grind.Field.IsOrdered
+
+theorem inverseNonnegativeIff [Inhabited Sound] [Inhabited TruthExt] :
+    (type_of% @inv_nonneg_iff.{0}) ↔ ∀ p : Prop, ¬¬p → p :=
+  ⟨inverseNonnegative, fun dne {_} _ _ _ _ _ _ {a} =>
+    dualComparison (dne _) (dne _) (inv_neg_iff)⟩
+
+theorem inverseNonpositiveIff [Inhabited Sound] [Inhabited TruthExt] :
+    (type_of% @inv_nonpos_iff.{0}) ↔ ∀ p : Prop, ¬¬p → p :=
+  ⟨inverseNonpositive, fun dne {_} _ _ _ _ _ _ {a} =>
+    dualComparison (dne _) (dne _) (inv_pos_iff)⟩
+
+theorem multiplyPositiveLeftIff [Inhabited Sound] [Inhabited TruthExt] :
+    (type_of% @mul_le_mul_iff_of_pos_left.{0}) ↔ ∀ p : Prop, ¬¬p → p :=
+  ⟨multiplyPositiveLeft, fun dne {_} _ _ _ _ _ _ {a b c} h =>
+    dualComparison (dne _) (dne _) (mul_lt_mul_iff_of_pos_left h)⟩
+
+theorem multiplyPositiveRightIff [Inhabited Sound] [Inhabited TruthExt] :
+    (type_of% @mul_le_mul_iff_of_pos_right.{0}) ↔ ∀ p : Prop, ¬¬p → p :=
+  ⟨multiplyPositiveRight, fun dne {_} _ _ _ _ _ _ {a b c} h =>
+    dualComparison (dne _) (dne _) (mul_lt_mul_iff_of_pos_right h)⟩
+
+theorem multiplyNegativeLeftIff [Inhabited Sound] [Inhabited TruthExt] :
+    (type_of% @mul_le_mul_iff_of_neg_left.{0}) ↔ ∀ p : Prop, ¬¬p → p :=
+  ⟨multiplyNegativeLeft, fun dne {_} _ _ _ _ _ _ {a b c} h =>
+    dualComparison (dne _) (dne _) (mul_lt_mul_iff_of_neg_left h)⟩
+
+theorem multiplyNegativeRightIff [Inhabited Sound] [Inhabited TruthExt] :
+    (type_of% @mul_le_mul_iff_of_neg_right.{0}) ↔ ∀ p : Prop, ¬¬p → p :=
+  ⟨multiplyNegativeRight, fun dne {_} _ _ _ _ _ _ {a b c} h =>
+    dualComparison (dne _) (dne _) (mul_lt_mul_iff_of_neg_right h)⟩
+
+theorem divideNegativeIff [Inhabited Sound] [Inhabited TruthExt] :
+    (type_of% @le_mul_inv_iff_le_mul_of_neg.{0}) ↔ ∀ p : Prop, ¬¬p → p :=
+  ⟨divideNegative, fun dne {_} _ _ _ _ _ _ a b {c} h =>
+    dualComparison (dne _) (dne _) (mul_inv_lt_iff_mul_lt_of_neg _ _ h)⟩
+
+theorem dividePositiveIff [Inhabited Sound] [Inhabited TruthExt] :
+    (type_of% @le_mul_inv_iff_mul_le.{0}) ↔ ∀ p : Prop, ¬¬p → p :=
+  ⟨dividePositive, fun dne {_} _ _ _ _ _ _ a b {c} h =>
+    dualComparison (dne _) (dne _) (mul_inv_lt_iff_lt_mul _ _ h)⟩
+
+theorem divideNegativeRightIff [Inhabited Sound] [Inhabited TruthExt] :
+    (type_of% @mul_inv_le_iff_mul_le_of_neg.{0}) ↔ ∀ p : Prop, ¬¬p → p :=
+  ⟨divideNegativeRight, fun dne {_} _ _ _ _ _ _ a c {b} h =>
+    dualComparison (dne _) (dne _) (lt_mul_inv_iff_lt_mul_of_neg _ _ h)⟩
+
 namespace TwoWorlds
 
 @[expose] def equalAt (w : Bool) (a b : R) := bif w then a.1 = b.1 else a = b
@@ -702,6 +770,9 @@ def replay (source strict : Environment) : IO Unit := do
     ``ringNonnegativeLeft, ``ringNonnegativeRight, ``ringNonpositiveLeft, ``ringNonpositiveRight,
     ``ringNegativeProduct, ``ringMixedRight, ``ringMixedLeft, ``ringNonnegativeProduct,
     ``ringProductSigns, ``ringSquare, ``moduleCone, ``ringCone,
+    ``inverseNonnegativeIff, ``inverseNonpositiveIff, ``multiplyPositiveLeftIff,
+    ``multiplyPositiveRightIff, ``multiplyNegativeLeftIff, ``multiplyNegativeRightIff,
+    ``divideNegativeIff, ``dividePositiveIff, ``divideNegativeRightIff,
     ``TwoWorlds.rootRing, ``TwoWorlds.fieldLaws, ``TwoWorlds.operations,
     ``TwoWorlds.equalSpec, ``TwoWorlds.equalityPersists, ``TwoWorlds.comparisonRespects, ``TwoWorlds.infinitesimal,
     ``TwoWorlds.nonzero, ``TwoWorlds.strictSpec, ``TwoWorlds.orderLaws, ``TwoWorlds.orderedProducts,
