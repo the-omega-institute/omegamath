@@ -57,15 +57,27 @@ theorem stateRef (lift : ∀ {m : Type → Type} {ω σ} [Monad m] [∀ α, Part
     (show StateRefT' ω σ Id (ST.Ref ω σ) from id)
     (fun r _ => f r) (fun r _ => g r) (fun r => congrArg (fun (b : A) (_ : ST.Ref ω σ) => b) (h r))
 
-/- The pinned types have a concrete order argument. Supplying that argument and
-the hypothesized instance introduces the existential used by the zero-axiom proofs. -/
-set_option linter.defProp false in
-@[expose] def pinnedReader (rule : type_of% @instMonoBindReaderT.{max 1 u v, max 1 u v}) : type_of% @funext.{u,v} :=
+/-- Monotonicity at any supplied reader order suffices. -/
+theorem suppliedReader (order : type_of% @instPartialOrderReaderT.{max 1 u v, max 1 u v})
+    (rule : ∀ {m : Type (max 1 u v) → Type (max 1 u v)} {ρ} [Monad m]
+      [base : ∀ α, PartialOrder (m α)] [MonoBind m],
+      @MonoBind (ReaderT ρ m) _ (fun α => @order m ρ α (base α))) : type_of% @funext.{u,v} :=
   reader (fun {_ _} _ _ _ => ⟨_, rule⟩)
 
 set_option linter.defProp false in
-@[expose] def pinnedState (rule : type_of% @instMonoBindStateT.{max 1 u v, max 1 u v}) : type_of% @funext.{u,v} :=
+@[expose] def pinnedReader (rule : type_of% @instMonoBindReaderT.{max 1 u v, max 1 u v}) : type_of% @funext.{u,v} :=
+  suppliedReader @instPartialOrderReaderT rule
+
+/-- Monotonicity at any supplied state order suffices. -/
+theorem suppliedState (order : type_of% @instPartialOrderStateT.{max 1 u v, max 1 u v})
+    (rule : ∀ {m : Type (max 1 u v) → Type (max 1 u v)} {ρ} [Monad m]
+      [base : ∀ α, PartialOrder (m α)] [MonoBind m],
+      @MonoBind (StateT ρ m) _ (fun α => @order m ρ α base)) : type_of% @funext.{u,v} :=
   state (fun {_ _} _ _ _ => ⟨_, rule⟩)
+
+set_option linter.defProp false in
+@[expose] def pinnedState (rule : type_of% @instMonoBindStateT.{max 1 u v, max 1 u v}) : type_of% @funext.{u,v} :=
+  suppliedState @instPartialOrderStateT rule
 
 set_option linter.defProp false in
 @[expose] def pinnedStateRef (rule : type_of% @instMonoBindStateRefT') : TransformerLaws.RefArrowExt :=
@@ -93,6 +105,6 @@ run_cmd
     let level := mkLevelMax .one (mkLevelMax u v)
     checkPinned visible env src dst [level, level]
   checkPinned visible env ``instMonoBindStateRefT' ``pinnedStateRef []
-  discard <| replayBoundaryDependencies full env [``reader, ``state, ``stateRef]
+  discard <| replayBoundaryDependencies full env [``suppliedReader, ``suppliedState, ``stateRef]
 
 end OmegaChecks.InitBoundaries.TransformerBindOrder

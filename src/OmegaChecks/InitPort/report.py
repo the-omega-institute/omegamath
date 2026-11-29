@@ -831,17 +831,25 @@ def check_strict_function_extensionality(product, stage, rows, checked_sites):
             continue
         sites.append((owner, name, witness))
     if not sites:
-        return {}
+        return {}, {}
     owners = ["OmegaInit"] if full else sorted({"Omega" + owner for owner, _, _ in sites})
     request = stage / "function-extensionality-sites.json"
     request.write_text(json.dumps(sites))
     output = stage / "strict-function-extensionality.json"
     subprocess.run([*REFERENCE_LAKE, "env", "lean", "--run", HERE / "FunctionExtensionalityCheck.lean",
                     lib, request, output, *owners], cwd=ROOT, check=True)
-    proofs = {(owner, name): (target, proof) for owner, name, target, proof in json.loads(output.read_text())}
-    if len(proofs) != len(sites) or set(proofs) != {(owner, name) for owner, name, _ in sites}:
+    proofs = {}
+    supplied_orders = {}
+    results = json.loads(output.read_text())
+    for owner, name, target, proof, *order in results:
+        if order:
+            parameter, = order
+            supplied_orders[owner, name] = {"parameter": parameter, "target": target, "witness": proof}
+        else:
+            proofs[owner, name] = (target, proof)
+    if len(results) != len(sites) or proofs.keys() | supplied_orders.keys() != {(owner, name) for owner, name, _ in sites}:
         raise ValueError("strict function extensionality proofs differ from the requested sites")
-    return proofs
+    return proofs, supplied_orders
 
 
 def check_strict_fin_folds(product, stage):
@@ -923,7 +931,8 @@ def report(product, require_complete=False):
         strict_choices = check_strict_reference_choices(product, stage, attempts)
         strict_matches = check_strict_longest_matches(product, stage)
         strict_folds = check_strict_fin_folds(product, stage)
-        strict_extensionality = check_strict_function_extensionality(product, stage, official["declarations"], strict_folds)
+        strict_extensionality, supplied_orders = check_strict_function_extensionality(
+            product, stage, official["declarations"], strict_folds)
         strict_equivalences = check_strict_equivalences(product, stage)
         admissibility = ("Init.Internal.Order.Basic", "Lean.Order.admissible")
         if attempts.get(admissibility, (None,))[0] in {"added", "existing"}:
@@ -934,6 +943,8 @@ def report(product, require_complete=False):
         pending.update({site: (*result, "strictEquivalenceWitness") for site, result in strict_equivalences.items()})
         for row in official["declarations"]:
             site = (row["module"], row["name"])
+            if site in supplied_orders:
+                row["strictOrderParameterizedConsequence"] = supplied_orders[site]
             if site in scopes:
                 row["moduleBodyStrictImport"] = scopes[site]
             if site in projections:
@@ -1005,6 +1016,7 @@ def report(product, require_complete=False):
                              "unconditionalLogicalConsequence", "unconditionalLogicalConsequenceWitness",
                              "specializedEndpointType", "strictConstructorIff", "formationArgument", "transportPathType", "publicLiftCoherencePath", "pinnedLiftCoherenceRefuter", "publicQuotientLift",
                              "strictLogicalConsequence", "strictLogicalConsequenceWitness", "strictEquivalenceWitness",
+                             "strictOrderParameterizedConsequence",
                              "representativeRefuter", "refinedQuotientConsequence", "originalTypeGap",
                              "importAllOriginalTypeChecked", "originalTypeOrderDependencies", "originalTypeChoiceDependency", "finBoundProofReplacementChecked",
                              "pointwiseOrderTypeChecked", "finiteConsumerTypeChecked", "publicProjectionTypeChecked", "moduleBodyStrictImport", "originalTypeEnvelopeInstance", "originalTypeEnvelopeOrderInstance", "quotientOrderFormation", "quotientRingFormation",
@@ -1054,7 +1066,9 @@ def report(product, require_complete=False):
                                  row.get("specializedEndpointType"), "true" if row.get("strictConstructorIff") else "",
                                  row.get("formationArgument"), row.get("transportPathType"), row.get("publicLiftCoherencePath"), row.get("pinnedLiftCoherenceRefuter"), row.get("publicQuotientLift"),
                                  row.get("strictLogicalConsequence"), row.get("strictLogicalConsequenceWitness"),
-                                 row.get("strictEquivalenceWitness"), row.get("representativeRefuter"),
+                                 row.get("strictEquivalenceWitness"),
+                                 json.dumps(row["strictOrderParameterizedConsequence"], sort_keys=True) if row.get("strictOrderParameterizedConsequence") else "",
+                                 row.get("representativeRefuter"),
                                  row.get("refinedQuotientConsequence"), row.get("originalTypeGap"),
                                  "true" if row.get("importAllOriginalTypeChecked") else "",
                                  json.dumps(row["originalTypeOrderDependencies"], sort_keys=True) if row.get("originalTypeOrderDependencies") else "",
