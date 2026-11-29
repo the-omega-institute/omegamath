@@ -6,6 +6,7 @@ public import OmegaChecks.InitInventory.SliceCollection
 public import OmegaChecks.InitInventory.OpenRangeLoop
 public import OmegaChecks.InitInventory.RangeLoopLift
 public import OmegaChecks.InitInventory.RangeCongruence
+public import OmegaChecks.InitInventory.OrderedFieldModel
 public import OmegaChecks.InitInventory.FieldNormalization
 public import OmegaChecks.InitInventory.StringPatterns
 public import OmegaChecks.InitInventory.SplitPositive
@@ -139,6 +140,21 @@ public def conditionalConsequence? (owner name : Name) : Option (String × Name 
   if owner == `Init.Grind.Ring.CommSolver && name == ``Lean.Grind.CommRing.inv_split then
     return ("∀ P : Prop, ¬¬ P → P", ``OmegaChecks.InitBoundaries.FieldNormalization.eliminateDoubleNegationFromFieldZero,
       "The conditional in the original statement uses a zero decision for every field element. The residue field construction uses propext and Quot.sound")
+  if owner == `Init.Grind.Ordered.Field then
+    let entry := match name with
+      | ``Lean.Grind.Field.IsOrdered.inv_nonneg_iff => some ``OmegaChecks.InitBoundaries.OrderedFieldModel.inverseNonnegative
+      | ``Lean.Grind.Field.IsOrdered.inv_nonpos_iff => some ``OmegaChecks.InitBoundaries.OrderedFieldModel.inverseNonpositive
+      | ``Lean.Grind.Field.IsOrdered.mul_le_mul_iff_of_pos_left => some ``OmegaChecks.InitBoundaries.OrderedFieldModel.multiplyPositiveLeft
+      | ``Lean.Grind.Field.IsOrdered.mul_le_mul_iff_of_pos_right => some ``OmegaChecks.InitBoundaries.OrderedFieldModel.multiplyPositiveRight
+      | ``Lean.Grind.Field.IsOrdered.mul_le_mul_iff_of_neg_left => some ``OmegaChecks.InitBoundaries.OrderedFieldModel.multiplyNegativeLeft
+      | ``Lean.Grind.Field.IsOrdered.mul_le_mul_iff_of_neg_right => some ``OmegaChecks.InitBoundaries.OrderedFieldModel.multiplyNegativeRight
+      | ``Lean.Grind.Field.IsOrdered.le_mul_inv_iff_mul_le => some ``OmegaChecks.InitBoundaries.OrderedFieldModel.dividePositive
+      | ``Lean.Grind.Field.IsOrdered.le_mul_inv_iff_le_mul_of_neg => some ``OmegaChecks.InitBoundaries.OrderedFieldModel.divideNegative
+      | ``Lean.Grind.Field.IsOrdered.mul_inv_le_iff_mul_le_of_neg => some ``OmegaChecks.InitBoundaries.OrderedFieldModel.divideNegativeRight
+      | _ => none
+    if let some witness := entry then
+      return ("∀ P : Prop, ¬¬ P → P", witness,
+        "The quotient construction takes propext and quotient soundness as parameters. The two-world rational polynomial field refutes the comparison at the root")
   if owner == `Init.Grind.Ring.Field || owner == `Init.Grind.FieldNormNum then
     let quotient := "The field construction uses propext and Quot.sound"
     let rational := quotient ++ ". Numeric zero splits suffice for inversion and follow from a supplied characteristic. Each target equality holds under double negation"
