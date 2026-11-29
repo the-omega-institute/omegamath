@@ -215,8 +215,8 @@ Std.IterM.step_mapM
 
 /- Each equation has a zero-axiom proof when binding the actual source step
 preserves pointwise equality of continuations. IteratorStepLift proves this
-condition for every pure action of a lawful monad and every action of the option
-monad. The witnesses in OmegaChecks.InitBoundaries.IteratorStepLift are
+condition for every pure action of a lawful monad, every Option and Except action,
+and compositions built from such actions by bind, OptionT or ExceptT. The witnesses in OmegaChecks.InitBoundaries.IteratorStepLift are
 stepFilterOfBindCongruentAt, stepFilterMapOfBindCongruentAt and
 stepMapOfBindCongruentAt. The unrestricted statements remain open.
 Std.IterM.step_filter

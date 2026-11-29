@@ -53,6 +53,39 @@ theorem bindCongruentAtOption {A : Type u} (x : Option A) : BindCongruentAt x :=
   | none => rfl
   | some a => exact agree a
 
+/-- Pointwise equality of continuations is preserved when such actions are sequenced. -/
+theorem bindCongruentAtBind {m : Type u → Type v} [Monad m] [LawfulMonad m]
+    {A B : Type u} {x : m A} {next : A → m B}
+    (source : BindCongruentAt x) (steps : ∀ a, BindCongruentAt (next a)) :
+    BindCongruentAt (x >>= next) := by
+  intro C f g agree
+  rw [bind_assoc, bind_assoc]
+  exact source (fun a => steps a agree)
+
+theorem bindCongruentAtExcept {E : Type v} {A : Type u} (x : Except E A) : BindCongruentAt x := by
+  intro B f g agree
+  cases x with
+  | error _ => rfl
+  | ok a => exact agree a
+
+theorem bindCongruentAtExceptT {m : Type u → Type v} [Monad m] {E A : Type u}
+    (x : ExceptT E m A) (underlying : BindCongruentAt x.run) : BindCongruentAt x := by
+  intro B f g agree
+  apply underlying
+  intro value
+  cases value with
+  | error _ => rfl
+  | ok a => exact agree a
+
+theorem bindCongruentAtOptionT {m : Type u → Type v} [Monad m] {A : Type u}
+    (x : OptionT m A) (underlying : BindCongruentAt x.run) : BindCongruentAt x := by
+  intro B f g agree
+  apply underlying
+  intro value
+  cases value with
+  | none => rfl
+  | some a => exact agree a
+
 section
 
 universe w z
@@ -405,7 +438,8 @@ public theorem funextOfFilterM.{u',v'} : cleanStep% (type_of% (private_decl% @ra
 open Lean in
 run_cmd
   let env ← getEnv
-  for rule in [``bindCongruentAtPure, ``bindCongruentAtOption] do
+  for rule in [``bindCongruentAtPure, ``bindCongruentAtOption, ``bindCongruentAtExcept,
+      ``bindCongruentAtBind, ``bindCongruentAtOptionT, ``bindCongruentAtExceptT] do
     unless (← collectAxioms rule).isEmpty do throwError "unexpected axiom in {rule}"
   for (raw, witness) in [(``rawStepULift, ``stepULiftOfBindCongruentAt),
       (``rawStepULiftOption, ``stepULiftOption),
