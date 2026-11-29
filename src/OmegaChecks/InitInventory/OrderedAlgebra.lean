@@ -912,6 +912,42 @@ theorem tightOrderIff : (type_of% @norm_le_coeff_tight) ↔ CeilingOrder := by
     rw [value, ← Poly.denote'_eq_denote] at rounded
     exact (law _ _ _ positive).trans (congrArg (· ≤ 0) rounded)
 
+theorem divCoeffFalseIff : (type_of% @eq_eq_false_of_divCoeff) ↔ NegativeEquality := by
+  constructor
+  · intro rule a b different
+    let d := a - b
+    let k : Int := (d.natAbs + 1 : Nat)
+    have positive : 0 < k := Int.natCast_pos.mpr (Nat.zero_lt_succ _)
+    have small : d.natAbs < k.natAbs := Nat.lt_succ_self _
+    have nonzero : d ≠ 0 := fun h => different (Int.sub_eq_zero.mp h)
+    have nondvd : ¬ k ∣ -d := fun divides => nonzero
+      (Int.eq_zero_of_dvd_of_natAbs_lt_natAbs (Int.dvd_neg.mp divides) small)
+    have remainder := (Int.emod_pos_of_not_dvd nondvd).resolve_left (Int.ne_of_gt positive)
+    apply rule (.leaf 0) (.num a) (.num b) k
+    unfold unsatEqDivCoeffCert
+    rw [literalDifference]
+    apply Bool.and_eq_true_iff.mpr
+    refine ⟨rfl, Bool.and_eq_true_iff.mpr ⟨(positiveMultiplier k).mpr positive, ?_⟩⟩
+    exact decide_eq_true (Int.neg_neg_of_pos remainder)
+  · intro law ctx lhs rhs k cert
+    apply law
+    intro equality
+    obtain ⟨divisible, test, reduced⟩ := (Bool.and_eq_true_iff.mp cert).imp_right Bool.and_eq_true_iff.mp
+    have positive := (positiveMultiplier _).mp test
+    let p := (lhs.sub rhs).norm
+    have negative : cmod p.getConst k < 0 := of_decide_eq_true reduced
+    have value := Poly.denote_div_eq_of_divCoeffs ctx p k divisible
+    change (Poly.div k p).denote ctx * k + cmod p.getConst k = _ at value
+    have zero : p.denote ctx = 0 :=
+      (Expr.denote_norm ctx (lhs.sub rhs)).trans (Int.sub_eq_zero.mpr equality)
+    rw [zero] at value
+    have product := Int.neg_eq_of_add_eq_zero ((Int.add_comm _ _).trans value)
+    have divides : k ∣ -cmod p.getConst k := ⟨(p.div k).denote ctx, product.trans (Int.mul_comm _ _)⟩
+    have low := Int.le_of_dvd (Int.neg_pos_of_neg negative) divides
+    have high := Int.neg_lt_neg (cmod_gt_of_pos p.getConst positive)
+    rw [Int.neg_neg] at high
+    exact (Int.not_le_of_gt high) low
+
 private theorem scaledNumber (k x : Int) (nz : k ≠ 0) :
     (Poly.num x).mul_k k = .num (k * x) := by
   unfold Poly.mul_k
@@ -1003,6 +1039,7 @@ def equivalences := [(``norm_eq, ``EqualityDifference, ``eqNormIff),
   (``le_eq_true, ``PositiveOrder, ``posLeIff), (``le_eq_false, ``NegativeOrder, ``negLeIff),
   (``dvd_eq_false, ``RefutedDivisibility, ``noDvdIff), (``norm_dvd_gcd, ``DivisibilityCancellation, ``dvdGcdIff),
   (``norm_le_coeff_tight, ``CeilingOrder, ``tightOrderIff),
+  (``eq_eq_false_of_divCoeff, ``NegativeEquality, ``divCoeffFalseIff),
   (``norm_eq_coeff, ``ScaledEquality, ``scaledEqualityIff), (``norm_le_coeff, ``ScaledOrder, ``scaledOrderIff),
   (``Int.not_le_eq, ``ComplementedSigns, ``notLEIff), (``Int.not_lt_eq, ``ComplementedSigns, ``notLTIff),
   (``Int.not_ge_eq, ``ComplementedSigns, ``notGEIff), (``Int.not_gt_eq, ``ComplementedSigns, ``notGTIff)]
