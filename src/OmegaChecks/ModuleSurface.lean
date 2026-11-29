@@ -520,7 +520,7 @@ private def checkElaboration (env full : Environment) (reference? : Option Envir
       throw <| IO.userError s!"no elaboration correspondence for public environment extension {ext} in {owner}"
 
 /-- Validate the metadata that ordinary field notation and structure literals consume. -/
-private def checkStructures (port ref : Environment) (owner : Name) (idx : ModuleIdx) : IO Unit := do
+private def checkStructures (port ref full pinned : Environment) (owner : Name) (idx : ModuleIdx) : IO Unit := do
   let rename := fun (n : Name) => Id.run do
     if let some lexical := privatePrefix? n then
       if (`_private.OmegaInit).isPrefixOf lexical then
@@ -529,9 +529,17 @@ private def checkStructures (port ref : Environment) (owner : Name) (idx : Modul
     return n.replacePrefix `Omega .anonymous
   for name in sparseCasesOnExt.getModuleEntries port idx do
     let original := rename name
-    unless port.getModuleIdxFor? name == some idx &&
-        ref.getModuleIdxFor? original == ref.getModuleIdx? (counterpart owner) &&
-        isSparseCasesOn ref original do
+    let some upstream := ref.getModuleIdx? (counterpart owner) | throw <| IO.userError s!"missing {counterpart owner}"
+    -- Exported extension entries also record private matchers whose declarations
+    -- and active tags are visible only in the full environment.
+    let hidden := isPrivateName name && !port.contains name
+    let target := if hidden then full else port
+    let source := if hidden then pinned else ref
+    unless (sparseCasesOnExt.getModuleEntries ref upstream).contains original &&
+        port.contains name == ref.contains original &&
+        (target.getModuleIdxFor? name).any (fun i => target.header.moduleNames[i]! == owner) &&
+        (source.getModuleIdxFor? original).any (fun i => source.header.moduleNames[i]! == counterpart owner) &&
+        isSparseCasesOn target name && isSparseCasesOn source original do
       throw <| IO.userError s!"unmatched sparse cases registration for {owner}/{name}"
   for name in Meta.completionBlackListExt.getModuleEntries port idx do
     unless port.getModuleIdxFor? name == some idx &&
@@ -966,7 +974,7 @@ def check (strict : Environment) (full? : Option Environment := none) : IO (Arra
         let some idx := strict.getModuleIdx? owner | throw <| IO.userError s!"missing module {owner}"
         if owner != port then checkElaboration strict full (some pinned) owner idx
         let data := strict.header.moduleData[idx]!
-        checkStructures strict reference owner idx
+        checkStructures strict reference full pinned owner idx
         checkInstances strict reference owner idx
         checkCoeFunctions strict reference owner idx
         let coercions := Meta.coeDeclAttr.ext

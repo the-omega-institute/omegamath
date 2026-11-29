@@ -6,7 +6,7 @@ public import OmegaInit.Prelude
 /-! Namespace aliases to the pinned public interface. -/
 public section
 namespace Omega
-export _root_ (ToString instToStringNat)
+export _root_ (ToString instToStringNat instToStringString)
 end Omega
 namespace Omega.ToString
 export _root_.ToString (casesOn mk rec recOn toString)

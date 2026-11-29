@@ -7,7 +7,9 @@ module
 prelude
 public import OmegaInit.Prelude
 public import OmegaInit.Data.Format.Basic
-import OmegaInit.Data.Nat.Div.Basic
+import all OmegaInit.Data.Nat.Bitwise.Basic
+import all OmegaInit.Data.Nat.Div.Basic
+import all OmegaInit.Prelude
 
 port_definition Nat.digitChar
 port_private_declaration Nat.toDigitsCore.match_1
@@ -30,4 +32,15 @@ port_definition Repr.addAppParen with_native_code
 port_definition reprArg with_native_code
 
 port_definition instReprNat with_native_code with_pinned_visibility
+
+port_definition repr with_native_code with_pinned_visibility
+port_native_records ReprAtom
+port_definition instReprAtomInt with_pinned_visibility
+port_private_declaration List.repr._sparseCasesOn_1 keeping_private_names
+port_private_declaration List.repr.match_1 keeping_private_names
+port_definition List.repr' with_native_code keeping_private_names with_pinned_visibility
+port_definition instReprListOfReprAtom with_native_code with_pinned_visibility
+
 attribute [instance] Omega.instReprNat
+attribute [instance] Omega.instReprListOfReprAtom
+attribute [instance] Omega.instReprAtomInt

@@ -6,11 +6,17 @@ public import OmegaInit.Prelude
 /-! Namespace aliases to the pinned public interface. -/
 public section
 namespace Omega
-export _root_ (Repr instReprNat reprArg reprPrec)
+export _root_ (Repr ReprAtom instReprAtomInt instReprListOfReprAtom instReprNat repr reprArg reprPrec)
 end Omega
+namespace Omega.List
+export _root_.List (repr')
+end Omega.List
 namespace Omega.Nat
 export _root_.Nat (digitChar repr toDigits toDigitsCore)
 end Omega.Nat
 namespace Omega.Repr
 export _root_.Repr (addAppParen casesOn mk rec recOn reprPrec)
 end Omega.Repr
+namespace Omega.ReprAtom
+export _root_.ReprAtom (casesOn mk rec recOn)
+end Omega.ReprAtom

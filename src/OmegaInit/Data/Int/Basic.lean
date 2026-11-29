@@ -2,6 +2,7 @@ module
 public import Init.Data.Int.Basic
 public import OmegaInit.Data.Cast
 public import OmegaInit.Data.Nat.Basic
+public import OmegaInit.SizeOf
 
 /-! Namespace aliases to the pinned public interface. -/
 public section

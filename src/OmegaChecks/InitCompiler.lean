@@ -291,6 +291,7 @@ private def sparseMatcherBody (source : Environment) (body : Expr) : CoreM Expr 
         else if stx[3].isNone then ofExcept (translateProofTerm src d.value)
         else pure (InitKernelPort.translate InitKernelPort.portName d.value)
       Lean.addDecl (.defnDecl {d with name, type, value := body, all := [name]})
+      if isSparseCasesOn src ci.name then modifyEnv (markSparseCasesOn · name)
       if !stx[3].isNone then
         let idx := (src.getModuleIdx? pinned).get!
         let matchers := Meta.Match.Extension.extension.getModuleEntries src idx (level := .private)
@@ -577,14 +578,15 @@ private def installRuntimeExtern (src : Environment) (name : Name) : CoreM Unit 
   Linter.setDeprecated (omegaName info.name) {entry with newName? := replacement}
 
 @[command_parser, builtin_command_parser] def portDefinition := leading_parser
-  "port_definition " >> ident >> optional (" with_native_code" <|> " with_meta_code") >> optional " by_constructive_casts" >>
-    optional " with_pinned_visibility"
+  "port_definition " >> ident >> optional (" with_native_code" <|> " with_meta_code") >>
+    optional (" by_constructive_casts" <|> " keeping_private_names") >> optional " with_pinned_visibility"
 
 @[builtin_command_elab portDefinition] def elabPortDefinition : CommandElab := fun stx => do
   let (src, .defnInfo defn) ← officialDeclaration stx[1] | throwError "expected a safe definition"
   liftCoreM <| withExporting do
     let syntaxEdit := [`Lean.Syntax.setArg, `Lean.Syntax.setArgs].contains defn.name
-    let value ← if syntaxEdit then pure (InitKernelPort.translate InitKernelPort.portName defn.value)
+    let keepPrivate := !stx[3].isNone && stx[3][0].getAtomVal == "keeping_private_names"
+    let value ← if syntaxEdit || keepPrivate then pure (InitKernelPort.translate InitKernelPort.portName defn.value)
       else if isSparseCasesOn src defn.name && (← withoutExporting getEnv).contains `Omega.Nat.one_and_eq_mod_two then
         sparseMatcherBody src defn.value
       else if stx[3].isNone then ofExcept (translateProofTerm src defn.value)

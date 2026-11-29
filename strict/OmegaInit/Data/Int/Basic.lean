@@ -6,6 +6,7 @@ module
 prelude
 public import OmegaInit.Data.Nat.Basic
 public import OmegaInit.Data.Cast
+public import OmegaInit.SizeOf
 
 noncomputable section
 
@@ -27,6 +28,10 @@ def negOfNat : Nat → Int := fun n =>
 
 end Int
 end Omega
+
+port_definition Int._sizeOf_1 with_pinned_visibility
+port_definition Int._sizeOf_inst with_pinned_visibility
+attribute [instance] Omega.Int._sizeOf_inst
 
 port_definition Int.negOfNat.match_1 with_native_code
 port_definition Int.subNatNat with_native_code
