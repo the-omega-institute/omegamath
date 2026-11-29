@@ -922,6 +922,11 @@ port_definition UInt8.ofNatLT with_native_code with_pinned_visibility
 port_proof instInhabitedUInt8._proof_1 by_constructive_casts
 port_definition instInhabitedUInt8 with_native_code with_pinned_visibility
 attribute [instance] Omega.instInhabitedUInt8
+port_definition UInt64.size
+port_definition UInt64.ofNatLT with_native_code with_pinned_visibility
+port_proof instInhabitedUInt64._proof_1 by_constructive_casts
+port_definition instInhabitedUInt64 with_native_code with_pinned_visibility
+attribute [instance] Omega.instInhabitedUInt64
 
 attribute [instance] Omega.instDecidableEqChar
 attribute [instance] Omega.instDecidableEqRaw
@@ -951,11 +956,6 @@ end Omega.System.Platform
 port_definition System.Platform.numBits with_native_code
 port_proof System.Platform.numBits_eq
 port_definition UInt16.size
-port_definition UInt64.size
-port_definition UInt64.ofNatLT with_native_code with_pinned_visibility
-port_proof instInhabitedUInt64._proof_1 by_constructive_casts
-port_definition instInhabitedUInt64 with_native_code with_pinned_visibility
-attribute [instance] Omega.instInhabitedUInt64
 port_definition USize.size
 port_native_records USize
 port_definition UInt32.size
