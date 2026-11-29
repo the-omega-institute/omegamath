@@ -59,6 +59,7 @@ public import OmegaChecks.InitInventory.TransformerLaws
 meta import OmegaChecks.InitInventory.VectorProjection
 public import OmegaChecks.InitInventory.VectorProjection
 public import OmegaChecks.InitInventory.Traversal
+meta import OmegaChecks.InitInventory.Traversal
 public import OmegaChecks.InitInventory.MonadicZip
 public import OmegaChecks.InitInventory.Scan
 meta import OmegaChecks.InitInventory.Scan
@@ -1039,7 +1040,7 @@ def main (args : List String) : IO Unit := do
     {module := `OmegaChecks.InitInventory.ByteArrayReads}, {module := `OmegaChecks.InitInventory.EnvelopeOrder},
     {module := `OmegaChecks.InitInventory.EnvelopeProjection},
     {module := `OmegaChecks.InitInventory.WeakRingComparison}, {module := `OmegaChecks.InitInventory.Scan},
-    {module := `OmegaChecks.InitInventory.MonadLift},
+    {module := `OmegaChecks.InitInventory.MonadLift}, {module := `OmegaChecks.InitInventory.Traversal},
     {module := `OmegaChecks.InitInventory.OrderedFieldModel},
     {module := `OmegaChecks.InitInventory.ULiftMonad},
     {module := `OmegaChecks.InitInventory.FieldNormalization},
@@ -1066,6 +1067,8 @@ def main (args : List String) : IO Unit := do
     discard <| OmegaChecks.InitPort.replayStrict kernel #[InitKernelPort.portName observation]
   if basis.contains `OmegaInit.Data.Iterators.Internal.LawfulMonadLiftFunction then
     OmegaChecks.InitBoundaries.MonadLift.replay witnesses full
+  if basis.contains `OmegaInit.Data.List.Monadic && basis.contains `OmegaInit.Data.Option.Monadic then
+    OmegaChecks.InitBoundaries.ListFoldIteration.replay witnesses full
   if basis.contains `OmegaInit.Data.List.Scan.Lemmas then
     OmegaChecks.InitBoundaries.Scan.replay witnesses full
   if basis.contains `OmegaInit then

@@ -68,3 +68,10 @@ port_alternative_proof List.foldlM_filterMap from OmegaChecks.InitPort.Alternati
 port_alternative_proof List.foldrM_filterMap from OmegaChecks.InitPort.Alternatives.MonadicLists.Folds
 port_alternative_proof List.forIn'_map from OmegaChecks.InitPort.Alternatives.MonadicLists
 port_alternative_proof List.forIn_map from OmegaChecks.InitPort.Alternatives.MonadicLists
+
+/- Open at the full lawful-monad types. List.forIn'_eq_foldlM and
+List.forIn_eq_foldlM imply each other by attaching membership proofs to the list.
+On a singleton, either gives Option.forIn_some. The same equivalence holds for
+List.forIn'_yield_eq_foldlM and List.forIn_yield_eq_foldlM, whose singleton
+specialization gives Option.forIn_yield_eq_elim. The six implications are
+checked in OmegaChecks.InitBoundaries.ListFoldIteration. -/

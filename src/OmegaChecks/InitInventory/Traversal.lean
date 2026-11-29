@@ -14,6 +14,9 @@ import all Init.Data.Array.MapIdx
 import all Init.Data.List.MapIdx
 import all Init.Data.Iterators.Consumers.Monadic.Loop
 import all Init.Prelude
+import all Init.Data.List.Monadic
+import Init.Data.Option.Monadic
+public import OmegaChecks.InitPort.StrictReplay
 public import OmegaChecks.InitInventory.Extensionality
 
 public section
@@ -952,5 +955,93 @@ def comparisons := directComparisons ++ [
   (``List.filterRevM_toArray', ``List.filterRevM_toArray, ``filterRevMBound)]
 
 end MonadicCollectionEquations
+
+namespace ListFoldIteration
+
+/-- Attaching membership proofs to the list supplies the evidence expected by the callback. -/
+private theorem attachLoop {m : Type u → Type v} [Monad m] [LawfulMonad m] {α : Type w} {β : Type u}
+    (l : List α) (init : β) (f : (a : α) → a ∈ l → β → m (ForInStep β)) :
+    forIn' l init f = forIn l.attach init (fun a b => f a.1 a.2 b) := by
+  have transport (z : List α) (e : z = l) :
+      forIn' z init (fun a h b => f a (e ▸ h) b) = forIn' l init f := by
+    cases e
+    rfl
+  let h := List.attach_map_subtype_val l
+  exact (transport _ h).symm.trans (List.forIn'_map
+    Subtype.val (fun a ha b => f a (h ▸ ha) b))
+
+private theorem foldBranches {m : Type u → Type v} [Monad m] {α : Type w} {β : Type u}
+    {P : α → Prop} (l : List {a // P a}) (k : (a : α) → P a → β → m β) :
+    (fun b => l.foldlM (fun s p => match p with | ⟨a,h⟩ => k a h s) b) =
+      fun b => l.foldlM (fun s p => k p.1 p.2 s) b := by
+  induction l with
+  | nil => rfl
+  | cons p ps ih =>
+    obtain ⟨a,h⟩ := p
+    exact congrArg (fun tail b => k a h b >>= tail) ih
+
+theorem plainOfMembership (law : type_of% @List.forIn'_eq_foldlM.{u,v,w}) :
+    type_of% @List.forIn_eq_foldlM.{u,v,w} := by
+  intro m α β mon lawful l f init
+  refine (law (fun a _ => f a) init).trans (congrArg _ ?_)
+  let k (s : ForInStep β) (a : α) : m (ForInStep β) :=
+    match s with | .yield b => f a b | .done b => pure (.done b)
+  refine (congrFun (foldBranches l.attach (fun a _ b => k b a)) _).trans ?_
+  exact (List.foldlM_map (f := Subtype.val) (g := k)).symm.trans
+    (congrArg (fun xs => xs.foldlM k (.yield init)) (List.attach_map_subtype_val l))
+
+theorem membershipOfPlain (law : type_of% @List.forIn_eq_foldlM.{u,v,w}) :
+    type_of% @List.forIn'_eq_foldlM.{u,v,w} := by
+  intro m α β mon lawful l f init
+  let k (a : α) (h : a ∈ l) (s : ForInStep β) : m (ForInStep β) :=
+    match s with | .yield b => f a h b | .done b => pure (.done b)
+  refine (attachLoop l init f).trans ((law (l := l.attach) (fun a => f a.1 a.2) init).trans ?_)
+  exact congrArg (Functor.map ForInStep.value) (congrFun (foldBranches l.attach k) _).symm
+
+theorem yieldPlainOfMembership (law : type_of% @List.forIn'_yield_eq_foldlM.{u,v,w}) :
+    type_of% @List.forIn_yield_eq_foldlM.{u,v,w} := by
+  intro m α β γ mon lawful l f g init
+  let k (s : β) (a : α) := g a s <$> f a s
+  refine (law (fun a _ => f a) (fun a _ => g a) init).trans ?_
+  refine (congrFun (foldBranches l.attach (fun a _ b => k b a)) _).trans ?_
+  exact (List.foldlM_map (f := Subtype.val) (g := k)).symm.trans
+    (congrArg (fun xs => xs.foldlM k init) (List.attach_map_subtype_val l))
+
+theorem yieldMembershipOfPlain (law : type_of% @List.forIn_yield_eq_foldlM.{u,v,w}) :
+    type_of% @List.forIn'_yield_eq_foldlM.{u,v,w} := by
+  intro m α β γ mon lawful l f g init
+  let k (a : α) (h : a ∈ l) (b : β) := g a h b <$> f a h b
+  refine (attachLoop l init _).trans ((law (l := l.attach)
+    (fun a => f a.1 a.2) (fun a => g a.1 a.2) init).trans ?_)
+  exact (congrFun (foldBranches l.attach k) _).symm
+
+/-- On a singleton, the pinned list fold executes the same action as the option loop. -/
+theorem optionSome (law : type_of% @List.forIn_eq_foldlM.{u,v,w}) :
+    type_of% @Option.forIn_some.{u,v,w} := by
+  intro m α β mon lawful a b f
+  have h := law (l := [a]) f b
+  change _ = ForInStep.value <$> (f a b >>= pure) at h
+  rw [bind_pure] at h
+  exact h.trans (bind_pure_comp _ _).symm
+
+theorem optionYield (law : type_of% @List.forIn_yield_eq_foldlM.{u,v,w}) :
+    type_of% @Option.forIn_yield_eq_elim.{u,v,w} := by
+  intro m α β γ mon lawful o f g init
+  cases o with
+  | none => rfl
+  | some a =>
+    have h := law (l := [a]) f g init
+    exact h.trans (bind_pure _)
+
+open InitKernelPort OmegaChecks.InitPort
+
+def replay (source strictEnv : Environment) : IO Unit := do
+  let roots := #[``plainOfMembership, ``membershipOfPlain, ``yieldPlainOfMembership, ``yieldMembershipOfPlain,
+    ``optionSome, ``optionYield]
+  let mut kernel := strictEnv.toKernelEnv
+  for root in roots do kernel ← restoreEvidence source kernel root
+  discard <| replayStrict kernel (roots.map portName)
+
+end ListFoldIteration
 
 end OmegaChecks.InitBoundaries
