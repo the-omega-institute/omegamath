@@ -112,3 +112,13 @@ universes. Every array projects from a vector of its size. The equivalences are
 in `OmegaChecks.InitBoundaries.MonadicTraversal.VectorSearch`. -/
 
 port_alternative_proof Vector.toArray_beq_toArray from OmegaChecks.InitPort.Alternatives.VectorNested
+
+namespace Omega.Vector
+private theorem entriesDetermine {α : Type u} {n : Nat} {xs ys : Vector α n}
+    (entry : ∀ (i : Nat) (h : Nat.lt i n), Eq
+      (@GetElem.getElem _ _ _ _ instGetElemNatLt xs i h)
+      (@GetElem.getElem _ _ _ _ instGetElemNatLt ys i h)) : Eq xs ys :=
+  toArray_inj.mp (Array.ext (xs.size_toArray.trans ys.size_toArray.symm)
+    (fun i hx _ => entry i (Eq.subst (motive := Nat.lt i) xs.size_toArray hx)))
+end Omega.Vector
+port_proof Vector.ext using Omega.Vector.entriesDetermine

@@ -211,3 +211,5 @@ port_proof Array.getElem?_toList by_constructive_casts
 port_definition Array.instLT with_pinned_visibility
 port_definition Array.instLE with_pinned_visibility
 port_definition Array.take with_native_code with_pinned_visibility
+
+port_proof Array.size.eq_1 by_reflexivity

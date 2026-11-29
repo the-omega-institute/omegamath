@@ -9,6 +9,7 @@ public import OmegaInit.Data.Array.Basic
 public import OmegaInit.Data.List.ToArray
 public import OmegaInit.Core
 import OmegaInit.Data.Array.Bootstrap
+import OmegaInit.Data.List.BasicAux
 import OmegaInit.Data.List.Lemmas
 import OmegaInit.Data.List.TakeDrop
 import OmegaInit.Data.Nat.Lemmas
@@ -249,3 +250,17 @@ port_proof Array.extract_loop_of_ge by_constructive_casts
 
 port_alternative_proof Array.toList_extract from OmegaChecks.InitPort.Alternatives.Extract
 port_proof List.extract_toArray by_constructive_casts
+
+port_proof Array.getElem_push_lt._proof_3 by_constructive_casts
+port_proof Array.getElem_push_lt by_constructive_casts
+port_proof Array.getElem_push_eq._proof_1 by_constructive_casts
+namespace Omega.Array
+private theorem lastPushed {α : Type u} {xs : Array α} {x : α} :
+    Eq (@GetElem.getElem _ _ _ _ instGetElemNatLtSize (xs.push x) xs.size ((size_push x).symm ▸ Nat.lt_succ_self xs.size)) x :=
+  let appendList := List.append xs.toList (List.cons x List.nil)
+  let position : Nat.lt xs.size (xs.push x).size := (size_push x).symm ▸ Nat.lt_succ_self xs.size
+  let inList := @getElem_congr_coll _ _ _ _ List.instGetElemNatLtLength _ appendList xs.size position
+    (toList_push (xs := xs) (x := x))
+  inList.trans ((List.getElem_append_right (Nat.le_refl _)).trans (@getElem_congr_idx _ _ _ _ List.instGetElemNatLtLength _ _ _ _ (Nat.sub_self xs.size)))
+end Omega.Array
+port_proof Array.getElem_push_eq using Omega.Array.lastPushed

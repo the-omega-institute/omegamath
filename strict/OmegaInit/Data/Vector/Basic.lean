@@ -118,7 +118,6 @@ private theorem vectorAppendSize {α : Type u} {n : Omega.Nat} {m : Omega.Nat}
 port_proof Vector.append._proof_1 using vectorAppendSize
 port_definition Vector.append with_native_code with_pinned_visibility
 port_definition Vector.instHAppendHAddNat with_native_code with_pinned_visibility
-attribute [instance] Omega.Vector.instHAppendHAddNat
 private theorem vectorPushSize {α : Type u} {n : Omega.Nat} (xs : Omega.Vector α n) (a : α) :
     Omega.Eq (xs.toArray.push a).size (Omega.Nat.succ n) :=
   (Omega.Array.size_push a).trans (Omega.congrArg Omega.Nat.succ xs.size_toArray)
@@ -127,4 +126,10 @@ port_proof Vector.push._proof_1 using vectorPushSize
 port_definition Vector.push with_native_code with_pinned_visibility
 port_proof Vector.reverse._proof_1 by_constructive_casts
 port_definition Vector.reverse with_native_code with_pinned_visibility
-attribute [instance] Omega.Vector.instBEq
+
+port_native_records Vector.Mem
+port_definition Vector.instMembership with_native_code with_pinned_visibility
+port_proof Vector.back._proof_1 by_constructive_casts
+port_definition Vector.back with_native_code with_pinned_visibility
+
+attribute [instance] Omega.Vector.instMembership Omega.Vector.instHAppendHAddNat Omega.Vector.instBEq
