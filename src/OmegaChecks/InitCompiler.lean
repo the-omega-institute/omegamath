@@ -10,6 +10,8 @@ import OmegaChecks.InitCompiler.RootNames
 import OmegaChecks.InitCompiler.AutoParam
 import OmegaChecks.InitCompiler.StructuralEquations
 import OmegaChecks.InitCompiler.NaturalBootstrap
+import OmegaChecks.InitCompiler.FloatArray
+import OmegaChecks.InitPort.ArraySafety
 import OmegaChecks.InitCompiler.Layout
 import OmegaChecks.InitCompiler.Proofs
 import OmegaChecks.InitCompiler.LoopProjection
@@ -201,7 +203,7 @@ private partial def referencesHelper (src : Environment) (root target : Name) (p
     let localNames := (used.getD #[]).toList.filter root.isPrefixOf
     return referencesHelper src root target (localNames ++ rest) (visited.insert name)
 
-private def officialDeclaration (stx : Syntax) : CommandElabM (Environment × ConstantInfo) := do
+private def officialDeclaration (stx : Syntax) (arrayAlternative := false) : CommandElabM (Environment × ConstantInfo) := do
   let moduleName ← getMainModule
   unless moduleName.getRoot == `OmegaInit do throwError "expected an OmegaInit module"
   let owner := moduleName.replacePrefix `OmegaInit `Init
@@ -257,8 +259,29 @@ private def officialDeclaration (stx : Syntax) : CommandElabM (Environment × Co
     unless smartUnfold || simpEquation || sparseElse || fieldDefault || flatCtor || sizeHelper || typeDependency || constructorDependency || equationOperand || usedByDefault || unaryEquation ||
         ((src.find? parent).isSome && referencesHelper src parent name [parent]) do
       throwErrorAt stx "expected an official implementation dependency"
-  if info.isAxiom || info.isUnsafe || info.isPartial then throwErrorAt stx "inadmissible declaration"
+  if info.isAxiom || (info.isUnsafe && !(arrayAlternative && InitPort.ArraySafety.isOriginal info false)) || info.isPartial then throwErrorAt stx "inadmissible declaration"
   return (src, info)
+
+/-- Restore the pinned simp unfolding entries. Named equations are registered separately. -/
+@[command_parser, builtin_command_parser] def portSimpUnfolding := leading_parser "port_simp_unfolding " >> ident
+
+@[builtin_command_elab portSimpUnfolding] def elabPortSimpUnfolding : CommandElab := fun stx => do
+  let (src, info) ← officialDeclaration stx[1]
+  let owner := (← getMainModule).replacePrefix `OmegaInit `Init
+  let idx := (src.getModuleIdx? owner).get!
+  let target := omegaName info.name
+  let env ← getEnv
+  unless env.contains target do throwError "missing strict simp definition {target}"
+  let simp := Meta.simpExtension
+  for e in simp.ext.getModuleEntries src idx do
+    match e with
+    | .global (.toUnfold n) => if n == info.name then simp.add (.toUnfold target) .global
+    | .global (.toUnfoldThms n thms) =>
+      if n == info.name then
+        let eqs := thms.map omegaName
+        unless eqs.all env.contains do throwError "missing strict unfolding equations for {target}"
+        simp.add (.toUnfoldThms target eqs) .global
+    | _ => pure ()
 
 private def sourceValue (src : Environment) (value : Expr) (proofs : Syntax) : CoreM Expr := do
   if proofs.isNone then return ← ofExcept (translateProofTerm src value)
@@ -579,7 +602,7 @@ private def annotateDefaultType (name : Name) (translated : Expr) : CoreM Expr :
     optional " keeping_private_names"
 
 @[builtin_command_elab portAlternativeProof] def elabPortAlternativeProof : CommandElab := fun stx => do
-  let (src, info) ← officialDeclaration stx[1]
+  let (src, info) ← officialDeclaration stx[1] (arrayAlternative := true)
   let scope := `OmegaChecks.InitPort.Alternatives
   let owner := stx[3].getId
   let isProof := stx[0].getAtomVal == "port_alternative_proof"
@@ -648,6 +671,10 @@ private def annotateDefaultType (name : Name) (translated : Expr) : CoreM Expr :
             throwError "expected the indexed state token carrier"
           pure {original.toConstantVal with name := target, type, value, hints := .regular 0, safety := .safe, all := [target]}
         | _ => throwError "expected a safe definition"
+      if d.safety == .unsafe then
+        unless InitPort.ArraySafety.isOriginal info false do throwError "expected a checked array operation"
+        if let .error ex := InitPort.ArraySafety.verify (← getEnv).toKernelEnv (.defnDecl d) 0 then
+          throwError "invalid bounded array implementation {target}: {ex.toMessageData {}}"
       withoutExporting <| Lean.addDecl (.defnDecl d)
       setReducibilityStatus target .irreducible
       withExporting do
@@ -699,8 +726,10 @@ private def installRuntimeExtern (src : Environment) (name : Name) : CoreM Unit 
     | `ByteArray.mk => some ("lean_byte_array_mk", "omega_byte_array_mk", #[(.object, false)], .object)
     | `ByteArray.emptyWithCapacity => some ("lean_mk_empty_byte_array", "omega_byte_array_empty", #[(.tobject, true)], .object)
     | `ByteArray.push => some ("lean_byte_array_push", "omega_byte_array_push", #[(.object, false), (.uint8, false)], .object)
-    | _ => RootNames.borrowedNatExtern? name |>.map fun (_, sym, arity) =>
-      (sym, sym, Array.replicate arity (.tobject, true), .tobject)
+    | _ => match InitPort.FloatArrayNative.spec? name with
+      | some (upstream, args, ret, borrows, _) => some (upstream, name.mangle "omega_word_", args.zip borrows, ret)
+      | none => RootNames.borrowedNatExtern? name |>.map fun (_, sym, arity) =>
+        (sym, sym, Array.replicate arity (.tobject, true), .tobject)
   let some (target, symbol, args, result) := spec | return
   let some (.extern _ ps ret ⟨[.standard `all upstream]⟩) := IR.findEnvDecl src name
     | throwError "missing pinned native primitive {name}"
@@ -980,7 +1009,7 @@ equality at every argument in the strict kernel. Its logical definition stays av
       if isProtected src (exported.replacePrefix `Omega .anonymous) then
         modifyEnv (addProtected · exported)
     compilerLayouts (types.toArray.map (·.name)) ctors
-    if #[`ByteArray, `Thunk, `String, `Task].contains name then
+    if #[`ByteArray, `FloatArray, `Thunk, `String, `Task].contains name then
       let ctor := if name == `String then `String.ofByteArray else if name == `Task then `Task.pure else name ++ `mk
       installRuntimeExtern src ctor
       Lean.compileDecls #[omegaName ctor] (logErrors := true)

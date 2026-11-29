@@ -51,6 +51,8 @@ roots = [
   "OmegaChecks.InitPort.CancelFlag",
   "OmegaChecks.InitPort.StateRunner",
   "OmegaChecks.InitPort.DynamicValue",
+  "OmegaChecks.InitPort.ArraySafety",
+  "OmegaChecks.InitPort.UnsafeUse",
   "OmegaChecks.InitPort.Translation",
 ]
 

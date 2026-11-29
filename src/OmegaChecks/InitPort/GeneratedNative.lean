@@ -509,6 +509,8 @@ private unsafe def install (source publicSource : Environment) (lib out : System
         | `OmegaInit.Data.Array.Set => #[`Omega.Array.set, `Omega.Array.set!]
         | `OmegaInit.Data.Array.Basic => #[`Omega.Array.swap]
         | `OmegaInit.Data.Array.BasicAux => #[`Omega.Array.mapMonoM, `Omega.Array.mapMono]
+        | `OmegaInit.Data.FloatArray.Basic => OmegaChecks.InitPort.FloatArrayNative.operations.toArray.map (`Omega ++ ·)
+        | `OmegaInit.Data.Float.Float => #[`Omega.Float.toString]
         | `OmegaInit.Data.ByteArray.Basic => #[`Omega.ByteArray.copySlice, `Omega.ByteArray.get!]
         | _ => #[]
       for n in sourcePrimitives do

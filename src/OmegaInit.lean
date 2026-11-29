@@ -50,6 +50,7 @@ public import OmegaInit.Data.Fin.Log2
 public import OmegaInit.Data.Fin.MinMax
 public import OmegaInit.Data.Fin.OverflowAware
 public import OmegaInit.Data.Float
+public import OmegaInit.Data.FloatArray
 public import OmegaInit.Data.Format.Basic
 public import OmegaInit.Data.Function
 public import OmegaInit.Data.Int

@@ -24,7 +24,7 @@ def foundation_runtime_object():
     digest = hashlib.sha256(str(prefix).encode())
     inputs = ("literal_runtime.c", "string_bootstrap_runtime.c", "task_runtime.c", "promise_runtime.c",
               "reference_runtime.c", "task_io_runtime.c", "est_out_elim.h", "strict_state.h", "byte_seed.c",
-              "strict_string.h", "strict_byte_array.h", "strict_nat.h", "strict_array_set.h",
+              "strict_string.h", "strict_byte_array.h", "strict_float_array.h", "float_bits.h", "strict_nat.h", "strict_array_set.h",
               "syntax_position.h", "strict_name.h", "array_map_runtime.h", "sep_array.h")
     for path in [source, *(source.with_name(name) for name in inputs),
                  prefix / "include/lean/lean.h", ROOT / "lean-toolchain"]:
