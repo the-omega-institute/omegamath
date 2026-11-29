@@ -29,6 +29,8 @@ port_definition Ordering.isLE._sparseCasesOn_1
 port_definition Ordering.isLE.match_1
 port_definition Ordering.isLT._sparseCasesOn_1
 port_definition Ordering.isLT.match_1
+port_definition Ordering.swap.match_1 with_native_code
+port_definition Ordering.swap with_native_code with_pinned_visibility
 port_definition Ordering.then
 port_definition Ordering.isEq
 port_definition Ordering.isNe
@@ -40,8 +42,6 @@ port_definition Ordering.isGE
 namespace Omega
 
 namespace Ordering
-
-def swap : Ordering → Ordering := Ordering.rec gt «eq» lt
 
 def then' (a b : Ordering) : Ordering := Ordering.rec a b a a
 
@@ -466,7 +466,6 @@ port_definition instOrdNat with_native_code
 port_definition instOrdInt with_native_code
 attribute [instance] Omega.instOrdNat Omega.instOrdInt
 
-port_definition Ordering.swap.match_1
 port_definition List.compareLex._sparseCasesOn_1
 port_definition List.compareLex.match_1
 port_definition List.compareLex._f
