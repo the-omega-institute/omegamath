@@ -64,3 +64,14 @@ _private.Init.Data.Iterators.Consumers.Monadic.Loop.0.Std.IteratorLoop.wellFound
 
 Std.IterM.DefaultConsumers.forIn'.wf._unsafe_rec is Lean's partial compiler
 worker. The strict .wf code executes the checked WellFounded.fix unfolding. -/
+
+port_definition Std.IterM.foldM with_native_code with_pinned_visibility
+port_definition Std.IterM.drain with_native_code with_pinned_visibility
+port_definition Std.IterM.anyM with_native_code with_pinned_visibility
+port_definition Std.IterM.any with_native_code with_pinned_visibility
+port_definition Std.IterM.allM with_native_code with_pinned_visibility
+port_definition Std.IterM.all with_native_code with_pinned_visibility
+port_definition Std.IterM.findSomeM? with_native_code with_pinned_visibility
+port_definition Std.IterM.findSome? with_native_code with_pinned_visibility
+port_definition Std.IterM.findM? with_native_code with_pinned_visibility
+port_definition Std.IterM.find? with_native_code with_pinned_visibility

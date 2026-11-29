@@ -1,0 +1,10 @@
+module
+public import Init.Data.Iterators.Lemmas.Consumers.Monadic.Collect
+public import OmegaInit.Control.Lawful
+public import OmegaInit.Data.Iterators.Consumers.Monadic.Collect
+
+/-! Namespace aliases to the pinned public interface. -/
+public section
+namespace Omega
+export _root_ (Std.IterM.Total.toArray.congr_simp Std.IterM.Total.toListRev.congr_simp Std.IterM.finitelyManySteps.congr_simp Std.IterM.toArray_eq_match_step.match_1)
+end Omega

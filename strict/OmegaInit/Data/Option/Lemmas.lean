@@ -152,7 +152,7 @@ port_proof Option.pmap_congr
 port_proof Option.pmap_none'
 port_proof Option.pmap_some'
 
-/- The public types of choice_eq_some and choice_eq_default use Option.choice.
+/- The public types of Option.choice_eq_some and Option.choice_eq_default use Option.choice.
 Both singleton laws are equivalent to returning some on inhabited subsingletons
 (OptionSelector.eqSomeIff and eqDefaultIff). Preserving Option.isSome_choice
 on every inhabited type yields Classical.choice by OptionSelector.fromSome. -/
@@ -169,3 +169,25 @@ private theorem mapNone {α : Type u} {x : Option α} {β : Type v} {f : α → 
 end Omega.Option
 port_proof Option.map_eq_none_iff using Omega.Option.mapNone
 port_proof Option.isSome_map by_constructive_casts
+
+/- Option.choice_eq_none_iff_not_nonempty
+The pinned law for Option.choice yields Classical.choice by OptionSelector.fromNoneEq. -/
+
+/- Option.get!_choice
+The pinned law for Option.choice yields Classical.choice by OptionSelector.fromGetBang. -/
+
+/- Option.getD_choice
+The pinned law for Option.choice yields Classical.choice by OptionSelector.fromGetD. -/
+
+/- Option.isNone_choice_eq_false
+The pinned law for Option.choice yields Classical.choice by OptionSelector.fromNoneFalse. -/
+
+/- Option.isNone_choice_iff_not_nonempty
+The pinned law for Option.choice yields Classical.choice by OptionSelector.fromNoneIff. -/
+
+/- Option.isSome_choice_iff_nonempty
+The pinned law for Option.choice yields Classical.choice by OptionSelector.fromSomeIff. -/
+
+/- Classical.choice.congr_simp
+The original endpoints use Classical.choice. Its type yields Classical.choice by
+ChoiceOperands.fromChoice. -/

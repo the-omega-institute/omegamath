@@ -19,22 +19,22 @@ in OmegaChecks.InitBoundaries.RingEnvelopeExact. The exposed definitions of add,
 reduce to Quot.lift on the unknown first quotient argument. Over Nat, coherence of
 that primitive lift identifies the classes of (1,1) and (0,0). For add and sub the
 second input is the class of (0,0), and for mul it is the class of (1,0).
-At exponent one, npow also exposes Quot.lift on its quotient input. At scalar one,
-nsmul and zsmul expose the same lift and require the same identification.
+At exponent one, Lean.Grind.Ring.OfSemiring.npow also exposes Quot.lift on its quotient input. At scalar one,
+Lean.Grind.Ring.OfSemiring.nsmul and Lean.Grind.Ring.OfSemiring.zsmul expose the same lift and require the same identification.
 RepresentativeQuotient.certifyPublicRingLift checks the exported reductions and
 the counterexample in the representative model. The bare operation types have
 constant implementations.
-The public types of instIsPreorderQ and instOrderedAddQ fix the unrestricted quotient
+The public types of Lean.Grind.Ring.OfSemiring.instIsPreorderQ and Lean.Grind.Ring.OfSemiring.instOrderedAddQ fix the unrestricted quotient
 comparison. Its representative coherence is equivalent to propext at universe zero
 by propextFromRingLift and ringLiftFromPropext in OmegaChecks.InitBoundaries.EnvelopeOrder.
 With propext, ringOrderFromPropext reconstructs the full pinned LE instance on the
 quotient. The bare LE type also admits the constant-false comparison. -/
-/- instLTQOfOrderedAdd uses that same canonical comparison in both directions,
+/- Lean.Grind.Ring.OfSemiring.instLTQOfOrderedAdd uses that same canonical comparison in both directions,
 at the two arbitrary quotient inputs. With propext, ringStrictOrderFromPropext
 reconstructs the pinned strict comparison and its public reduction. -/
 
-/- The official types of toQ_natCast, toQ_pow, instNoNatZeroDivisorsQOfAddRightCancel
-and instIsCharPQOfAddRightCancel use the semiring projection of ofSemiring. Its
+/- The official types of Lean.Grind.Ring.OfSemiring.toQ_natCast, Lean.Grind.Ring.OfSemiring.toQ_pow, Lean.Grind.Ring.OfSemiring.instNoNatZeroDivisorsQOfAddRightCancel
+and Lean.Grind.Ring.OfSemiring.instIsCharPQOfAddRightCancel use the semiring projection of ofSemiring. Its
 specified arithmetic on Nat representatives forces the classes of (1, 1) and (0, 0)
 to agree. Both class premises hold over the same Nat, with characteristic zero.
 The natural-cast equality is in the second envelope. EnvelopeCancellation.nestedNatCast
@@ -48,7 +48,7 @@ coordinatewise ring on Bool × Bool supplies that premise in the representative 
 Negation and subtraction from zero would identify (true, true) and (false, false).
 OmegaChecks.InitBoundaries.EnvelopeProjection.certify checks both public reductions. -/
 
-/- instOrderedRingQOfLawfulOrderLTOfExistsAddOfLT selects ofSemiring in its semiring index.
+/- Lean.Grind.Ring.OfSemiring.instOrderedRingQOfLawfulOrderLTOfExistsAddOfLT selects ofSemiring in its semiring index.
 Nat realizes the strict order, preorder, ordered ring and additive existence premises together.
 The selected quotient ring requires the pinned cancellation law on the representative (1,0). -/
 
@@ -78,3 +78,26 @@ port_definition Lean.Grind.Ring.OfSemiring.Q with_pinned_visibility
 port_definition Lean.Grind.Ring.OfSemiring.Q.mk with_pinned_visibility
 port_definition Lean.Grind.Ring.OfSemiring.toQ with_pinned_visibility
 port_definition Lean.Grind.Ring.OfSemiring.natCast with_pinned_visibility
+
+/- Lean.Grind.CommRing.OfCommSemiring.ofCommSemiring
+Lean.Grind.Ring.OfSemiring.neg_add_cancel
+Lean.Grind.Ring.OfSemiring.ofSemiring
+Lean.Grind.Ring.OfSemiring.add.eq_1
+Lean.Grind.Ring.OfSemiring.mul.eq_1
+Lean.Grind.Ring.OfSemiring.neg.eq_1
+Lean.Grind.Ring.OfSemiring.sub.eq_1
+The specified envelope arithmetic requires equality of the classes of (1,1) and (0,0). The
+representative interpretation separates them by RepresentativeQuotient.refuteEnvelopeCancellation. -/
+
+/- Lean.Grind.Ring.OfSemiring.add
+Lean.Grind.Ring.OfSemiring.mul
+Lean.Grind.Ring.OfSemiring.neg
+Lean.Grind.Ring.OfSemiring.sub
+The original computation uses Quot.lift on an open representative. Its coherence identifies the
+classes of (1,1) and (0,0) in the natural-number envelope. See
+RepresentativeQuotient.refuteEnvelopeCancellation. -/
+
+/- Lean.Grind.Ring.OfSemiring.instLEQOfOrderedAdd
+The pinned comparison uses Lean.Grind.Ring.OfSemiring.instLEQOfOrderedAdd. On the two-element
+field the specified cancellation and order computations imply propext
+(EnvelopeOrder.propextFromRingOrder). -/

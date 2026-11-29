@@ -14,3 +14,9 @@ port_native_records Std.Rxo.Iterator
 port_native_records Std.Rxi.Iterator
 
 attribute [unbox] Omega.Std.Rxc.Iterator Omega.Std.Rxo.Iterator Omega.Std.Rxi.Iterator
+
+/- Std.Rxc.Iterator.instIteratorLoop.loop.eq_1
+Std.Rxi.Iterator.instIteratorLoop.loop.eq_1
+Std.Rxo.Iterator.instIteratorLoop.loop.eq_1
+The equation contains the unrestricted WellFounded.extrinsicFix₃ before applying any termination
+premise. The operator supplies Classical.choice. -/

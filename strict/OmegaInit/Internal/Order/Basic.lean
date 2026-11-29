@@ -72,7 +72,7 @@ InternalOrder.ChainIteration.Generated uses any value satisfying is_sup.
 Its relation to the pinned predicate is officialIff. Reconstructing the
 unrestricted selector and the original family is open. -/
 
-/- The public flat_csup_eq and flat_csup_is_sup use flat_csup. Its specified
+/- The public Lean.Order.flat_csup_eq and Lean.Order.flat_csup_is_sup use Lean.Order.flat_csup. Its specified
 behavior selects a nonbottom point whenever the predicate has one, including
 predicates that are not chains.
 InternalOrder.choiceFromFlatPresence recovers Classical.choice from that behavior.
@@ -96,3 +96,23 @@ functions themselves. The argument works for every proposed target order.
 Lean.Order.instMonoBindStateRefT' yields the same conclusion on domains
 ST.Ref ω σ in Type. See TransformerBindOrder.reader, state and stateRef.
 The three pinned types explicitly pass their respective transformer orders. -/
+
+/- Lean.Order.EST.bot
+At the strict public representation OmegaStrictReference.Lean.Order.EST.bot recovers
+Classical.choice at universe one from the proposed operation. -/
+
+/- Lean.Order.ImplicationOrder.instCompleteLattice
+Every pair related by the pinned instance's rel field is also related by the replacement. The
+reduction InternalOrder.propextOfImplicationLattice yields propext. -/
+
+/- Lean.Order.ImplicationOrder.instOrder
+Every pair related by the pinned instance's rel field is also related by the replacement. The
+reduction InternalOrder.propextOfImplicationOrder yields propext. -/
+
+/- Lean.Order.ReverseImplicationOrder.instCompleteLattice
+Every pair related by the pinned instance's rel field is also related by the replacement. The
+reduction InternalOrder.propextOfReverseImplicationLattice yields propext. -/
+
+/- Lean.Order.ReverseImplicationOrder.instOrder
+Every pair related by the pinned instance's rel field is also related by the replacement. The
+reduction InternalOrder.propextOfReverseImplicationOrder yields propext. -/

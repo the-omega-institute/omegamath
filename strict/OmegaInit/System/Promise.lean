@@ -31,7 +31,7 @@ public opaque Promise.result? (promise : @& Promise α) : Task (Option α) :=
 
 /- Open: applying the private Option.getOrBlock! to none would select an element
 of any nonempty type. For Promise.result!, the same private handle pairs with
-any witness h : Nonempty α. Reading (result! ⟨Promise.logicalToken.snd, h⟩).get
+any witness h : Nonempty α. Reading (IO.Promise.result! ⟨Promise.logicalToken.snd, h⟩).get
 would therefore select an α from h, which requires choice. -/
 end Omega.IO
 

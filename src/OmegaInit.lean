@@ -82,6 +82,8 @@ public import OmegaInit.Data.Iterators.Lemmas.Combinators.FilterMap
 public import OmegaInit.Data.Iterators.Lemmas.Combinators.FlatMap
 public import OmegaInit.Data.Iterators.Lemmas.Combinators.Monadic.FilterMap
 public import OmegaInit.Data.Iterators.Lemmas.Consumers.Access
+public import OmegaInit.Data.Iterators.Lemmas.Consumers.Monadic.Collect
+public import OmegaInit.Data.Iterators.Lemmas.Consumers.Monadic.Loop
 public import OmegaInit.Data.Iterators.PostconditionMonad
 public import OmegaInit.Data.Iterators.Producers
 public import OmegaInit.Data.Iterators.Producers.List

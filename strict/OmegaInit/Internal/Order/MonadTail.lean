@@ -39,3 +39,7 @@ instMonadTailEIOOfNonempty and instMonadTailIO, InitBoundaries.InternalOrder.tai
 records the individual reductions from their order instances to excluded middle.
 The pinned ST.bot' returns an output whose type contains a chosen bottom value.
 InitBoundaries.InternalOrder.familyChoiceOfSTBottom recovers choice from this operation. -/
+
+/- Lean.Order.ST.bot'
+At the strict public representation OmegaStrictReference.Lean.Order.ST.bot' recovers
+Classical.choice at universe one from the proposed operation. -/

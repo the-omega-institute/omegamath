@@ -75,16 +75,16 @@ OmegaChecks.InitBoundaries.EnvelopeOrder.propextFromModuleLift.
 Conversely moduleLiftFromPropext derives that coherence at every universe, and
 moduleOrderFromPropext reconstructs the entire pinned LE instance with its binary
 quotient lift. The bare LE type also admits the constant-false comparison.
-The public types of instIsPreorderQ and instOrderedAddQ also fix that comparison
+The public types of Lean.Grind.IntModule.OfNatModule.instIsPreorderQ and Lean.Grind.IntModule.OfNatModule.instOrderedAddQ also fix that comparison
 at arbitrary quotient inputs. -/
-/- instLTQOfOrderedAdd reduces on arbitrary x and y to x ≤ y ∧ ¬ y ≤ x.
+/- Lean.Grind.IntModule.OfNatModule.instLTQOfOrderedAdd reduces on arbitrary x and y to x ≤ y ∧ ¬ y ≤ x.
 Both operands retain the full canonical quotient lift. With propext,
 moduleStrictOrderFromPropext reconstructs the pinned definition. -/
-/- instIsLinearPreorderQ additionally assumes a linear preorder on the base.
+/- Lean.Grind.IntModule.OfNatModule.instIsLinearPreorderQ additionally assumes a linear preorder on the base.
 LinearEnvelopeOrder.propextFromLinearLift uses a total relation on Nat whose
 comparisons at (1,0) and (2,1) reduce to any two equivalent propositions.
 Its converse linearLiftFromPropext constructs precisely the restricted coherence. -/
-/- instNoNatZeroDivisorsQOfAddRightCancel fixes the whole ofNatModule instance in the quotient
+/- Lean.Grind.IntModule.OfNatModule.instNoNatZeroDivisorsQOfAddRightCancel fixes the whole Lean.Grind.IntModule.OfNatModule.ofNatModule instance in the quotient
 class index. Nat realizes its additive cancellation and scalar hypotheses in the zero-axiom kernel.
 The canonical module then requires cancellation at the representative (1,0). -/
 /- Open declarations in Lean.Grind.IntModule.OfNatModule.
@@ -122,3 +122,30 @@ public theorem toQ_lt [LE α] [LT α] [LawfulOrderLT α] [IsPreorder α] [Ordere
     (fun h => And.intro (toQ_le.mpr h.left) (fun rev => h.right (toQ_le.mp rev)))).trans
     (LawfulOrderLT.lt_iff a b).symm
 end Omega.Lean.Grind.IntModule.OfNatModule
+
+/- Lean.Grind.IntModule.OfNatModule.add_zsmul
+Lean.Grind.IntModule.OfNatModule.instIsLinearOrderQ
+Lean.Grind.IntModule.OfNatModule.instIsPartialOrderQ
+Lean.Grind.IntModule.OfNatModule.neg_add_cancel
+The specified envelope arithmetic requires equality of the classes of (1,1) and (0,0). The
+representative interpretation separates them by RepresentativeQuotient.refuteEnvelopeCancellation. -/
+
+/- Lean.Grind.IntModule.OfNatModule.instLEQOfOrderedAdd
+The pinned comparison uses Lean.Grind.IntModule.OfNatModule.instLEQOfOrderedAdd. On the
+two-element field the specified cancellation and order computations imply propext
+(EnvelopeOrder.propextFromModuleOrder). -/
+
+/- Lean.Grind.IntModule.OfNatModule.mk_le_mk
+Lean.Grind.IntModule.OfNatModule.toQ_le
+The comparison in the original type uses Lean.Grind.IntModule.OfNatModule.instLEQOfOrderedAdd.
+Coherence for the representative lift yields propext by EnvelopeOrder.propextFromModuleLift. -/
+
+/- Lean.Grind.IntModule.OfNatModule.toQ_add
+Lean.Grind.IntModule.OfNatModule.toQ_smul
+Lean.Grind.IntModule.OfNatModule.toQ_zero
+The original type selects Lean.Grind.IntModule.OfNatModule.ofNatModule. Its pinned operations on
+natural-number representatives require the classes of (1,1) and (0,0) to agree. -/
+
+/- Lean.Grind.IntModule.OfNatModule.toQ_lt
+The comparison in the original type uses Lean.Grind.IntModule.OfNatModule.instLTQOfOrderedAdd.
+Coherence for the representative lift yields propext by EnvelopeOrder.propextFromModuleLift. -/

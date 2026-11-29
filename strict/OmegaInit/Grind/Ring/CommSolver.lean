@@ -306,3 +306,15 @@ attribute [instance] Power._sizeOf_inst instBEqPower instReflBEqPower instLawful
 attribute [instance] Mon._sizeOf_inst instBEqMon instReflBEqMon instLawfulBEqMon
 attribute [instance] instBEqPoly instReflBEqPoly instLawfulBEqPoly
 end Omega.Lean.Grind.CommRing
+
+/- Lean.Grind.CommRing.le_norm_expr
+The reduction EnvelopeOrder.propextFromLeNorm yields propext. -/
+
+/- Lean.Grind.CommRing.le_norm_expr_nc
+The reduction EnvelopeOrder.propextFromLeNormNC yields propext. -/
+
+/- Lean.Grind.CommRing.lt_norm_expr
+The reduction StrictRingOrder.propextFromLT yields propext. -/
+
+/- Lean.Grind.CommRing.lt_norm_expr_nc
+The reduction StrictRingOrder.propextFromLTNC yields propext. -/

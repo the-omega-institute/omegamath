@@ -190,3 +190,7 @@ port_proof Std.PRange.UpwardEnumerable.succMany.congr_simp by_constructive_casts
 port_proof Std.PRange.instAsymmLTOfLawfulUpwardEnumerable by_constructive_casts
 port_definition Std.PRange.UpwardEnumerable.ctorIdx with_native_code
 port_definition Std.PRange.Least?.ctorIdx with_native_code
+
+/- Exists.choose.congr_simp
+The original endpoints use Exists.choose. Its type yields Classical.choice by
+choiceFromExistsChoose. -/

@@ -10,7 +10,7 @@ namespace Omega.Std
 export _root_.Std (IteratorLoop)
 end Omega.Std
 namespace Omega.Std.IterM
-export _root_.Std.IterM (first? fold instForIn' instForInOfIteratorLoop isEmpty length)
+export _root_.Std.IterM (all allM any anyM drain find? findM? findSome? findSomeM? first? fold foldM instForIn' instForInOfIteratorLoop isEmpty length)
 end Omega.Std.IterM
 namespace Omega.Std.IterM.DefaultConsumers
 export _root_.Std.IterM.DefaultConsumers (forIn'.match_1 forIn'.match_3 forIn'.wf)
