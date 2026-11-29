@@ -159,6 +159,7 @@ public import OmegaInit.Grind.Norm
 public import OmegaInit.Grind.Offset
 public import OmegaInit.Grind.Order
 public import OmegaInit.Grind.Ordered.Field
+public import OmegaInit.Grind.Ordered.Int
 public import OmegaInit.Grind.Ordered.Module
 public import OmegaInit.Grind.Ordered.Order
 public import OmegaInit.Grind.Ordered.Ring
@@ -174,6 +175,7 @@ public import OmegaInit.Grind.ToInt
 public import OmegaInit.Grind.Util
 public import OmegaInit.GrindInstances.Nat
 public import OmegaInit.GrindInstances.Ring.Int
+public import OmegaInit.GrindInstances.Ring.Nat
 public import OmegaInit.Internal.Order.Basic
 public import OmegaInit.Internal.Order.MonadTail
 public import OmegaInit.Internal.Order.While
