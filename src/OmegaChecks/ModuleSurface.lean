@@ -1019,6 +1019,9 @@ def check (strict : Environment) (full? : Option Environment := none) : IO (Arra
           throw <| IO.userError s!"unmatched public alias {alias} for {target} exposed by {port} in {official}"
         let some home := strict.getModuleIdxFor? target | throw <| IO.userError s!"unknown alias target {target}"
         roots := roots.insert target (counterpart strict.header.moduleNames[home]!)
+    -- Each reference loads only its root's exported view with environment initializers disabled.
+    -- All retained names and owners in roots come from strict module data.
+    unsafe reference.freeRegions
   return roots.toList.toArray
 
 end OmegaChecks.ModuleSurface
