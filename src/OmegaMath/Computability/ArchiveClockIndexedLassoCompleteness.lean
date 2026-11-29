@@ -1325,6 +1325,69 @@ private theorem offDiagonal_in_pair_pool
   rw [archiveStartAt_get] at looked
   exact List.mem_map.mpr ⟨p, List.mem_of_getElem? looked, rfl⟩
 
+private theorem reachable_on_closed_rows (graph : IndexedGraph) (cycle : List Nat)
+    (origin entry target offset i : Nat)
+    (atEntry : followRows graph origin (cycle.take offset) = some entry)
+    (closed : followRows graph origin cycle = some origin)
+    (atTarget : followRows graph origin (cycle.take i) = some target) :
+    ∃ slots, followRows graph entry slots = some target := by
+  by_cases before : offset ≤ i
+  · have split : cycle.take i = cycle.take offset ++ (cycle.drop offset).take (i - offset) := by
+      simpa only [List.take_take, Nat.min_eq_left before, List.drop_take] using
+        (List.take_append_drop offset (cycle.take i)).symm
+    rw [split, followRows_append, atEntry] at atTarget
+    exact ⟨(cycle.drop offset).take (i - offset), atTarget⟩
+  · have back : followRows graph entry (cycle.drop offset) = some origin := by
+      rw [← List.take_append_drop offset cycle, followRows_append, atEntry] at closed
+      exact closed
+    refine ⟨cycle.drop offset ++ cycle.take i, ?_⟩
+    rw [followRows_append, back]
+    exact atTarget
+
+private theorem followRows_archive_reaches
+    (vertices : Array (PProd S S)) (index : PProd S S → Nat)
+    (located : ∀ p, vertices[index p]? = some p)
+    (step : S → A → Option (PProd S R)) (cost : S → A → Int)
+    (sameReading : R → R → Bool) (reflects : ∀ a b, sameReading a b = true ↔ a = b)
+    (actions : List A) (origin target : PProd S S) (slots : List Nat)
+    (goes : followRows (archiveIndexedGraph vertices index step cost sameReading actions)
+      (index origin) slots = some (index target)) : ArchiveReaches step cost origin target := by
+  obtain ⟨replay, _, arrives, walked⟩ := labelled_end_of_indexed_follow vertices index located
+    step cost sameReading reflects actions origin slots (index target) goes
+  have identifies : replay.finalPair = target := Option.some.inj (by
+    rw [← located replay.finalPair, arrives, located target])
+  exact ⟨replay.archive, replay.gap, identifies ▸ walked⟩
+
+
+/-- The reachable indexed pairs at which the two replays have distinct states. -/
+def reachableOffDiagonalRows (vertices : Array (PProd S S)) (index : PProd S S → Nat)
+    (graph : IndexedGraph) (origin : PProd S S) : List Nat :=
+  (reachableIndices graph [index origin]).filter fun row =>
+    match vertices[row]? with
+    | none => false
+    | some p => index ⟨p.fst, p.fst⟩ != row
+
+private theorem reachableOffDiagonalRows_mem
+    (vertices : Array (PProd S S)) (index : PProd S S → Nat)
+    (located : ∀ p, vertices[index p]? = some p)
+    (step : S → A → Option (PProd S R)) (cost : S → A → Int)
+    (sameReading : R → R → Bool) (reflects : ∀ a b, sameReading a b = true ↔ a = b)
+    (actions : List A) (complete : ∀ a, ∃ i, archiveStartAt actions i = some a)
+    (origin target : PProd S S) (reached : ArchiveReaches step cost origin target)
+    (different : target.fst ≠ target.snd) :
+    index target ∈ reachableOffDiagonalRows vertices index
+      (archiveIndexedGraph vertices index step cost sameReading actions) origin := by
+  have persisted := (archiveReachableIndices_iff vertices index located step cost
+    sameReading actions reflects complete [origin] (index target)).mpr
+    ⟨origin, by simp, target, reached, rfl⟩
+  refine List.mem_filter.mpr ⟨persisted, ?_⟩
+  rw [located target]
+  apply bne_iff_ne.mpr
+  intro same
+  have equal : (⟨target.fst, target.fst⟩ : PProd S S) = target := Option.some.inj (by
+    rw [← located _, same, located target])
+  exact different (congrArg PProd.snd equal)
+
 private theorem entry_combined_length_le
     (vertices : Array (PProd S S)) (index : PProd S S → Nat)
     (located : ∀ p, vertices[index p]? = some p)
@@ -1334,10 +1397,16 @@ private theorem entry_combined_length_le
     (listed : ∀ x, ∃ i, archiveStartAt states i = some x)
     (cycleVertices : List Nat) (separateCycle : cycleVertices.Nodup)
     (offDiagonal : ∀ r ∈ cycleVertices, ∃ p, index p = r ∧ p.fst ≠ p.snd)
+    (complete : ∀ a, ∃ i, archiveStartAt actions i = some a)
     (entry : RowDiscovery)
+    (cycleReached : ∀ r ∈ cycleVertices, ∃ slots, followRows
+      (archiveIndexedGraph vertices index step cost sameReading actions) entry.vertex slots = some r)
     (firstEntry : (discoverRows (archiveIndexedGraph vertices index step cost sameReading actions)
       index starts).find? (fun p => cycleVertices.contains p.vertex) = some entry) :
-    entry.reversedSlots.length + cycleVertices.length ≤ states.length.mul states.length.pred := by
+    entry.reversedSlots.length + cycleVertices.length ≤ states.length.mul states.length.pred ∧
+    ∃ x y, starts[entry.seed.1]? = some x ∧ starts[entry.seed.2]? = some y ∧
+      entry.reversedSlots.length + cycleVertices.length ≤ (reachableOffDiagonalRows vertices index
+        (archiveIndexedGraph vertices index step cost sameReading actions) ⟨x,y⟩).length := by
   let graph := archiveIndexedGraph vertices index step cost sameReading actions
   let q := discoverRows graph index starts
   let pool := (archiveOrderedStatePairs states).map index
@@ -1387,7 +1456,38 @@ private theorem entry_combined_length_le
     · obtain ⟨p, representation, different⟩ := offDiagonal r around
       exact representation ▸ offDiagonal_in_pair_pool index states listed different
   have size := unique.length_le_of_subset contained
-  simpa only [List.length_append, length, pool, List.length_map, archiveOrderedStatePairs_length] using size
+  refine ⟨by simpa only [List.length_append, length, pool, List.length_map,
+    archiveOrderedStatePairs_length] using size, x, y, hx, hy, ?_⟩
+  let reachable := reachableOffDiagonalRows vertices index graph ⟨x,y⟩
+  have inReach (p : PProd S S) (different : p.fst ≠ p.snd) (slots : List Nat)
+      (walk : followRows graph (index ⟨x,y⟩) slots = some (index p)) : index p ∈ reachable :=
+    reachableOffDiagonalRows_mem vertices index located step cost sameReading reflects actions complete
+      ⟨x,y⟩ p (followRows_archive_reaches vertices index located step cost sameReading reflects
+        actions ⟨x,y⟩ p slots walk) different
+  have reachableCover : front ++ cycleVertices ⊆ reachable := by
+    intro r both
+    rcases List.mem_append.mp both with before | around
+    · obtain ⟨t, ht⟩ := List.mem_iff_getElem?.mp before
+      have fits : t < entry.reversedSlots.length := by rw [← length]; exact (List.getElem?_eq_some_iff.mp ht).1
+      have inTrace : t < entry.reversedSlots.reverse.length := by simpa using fits
+      change (trace.take entry.reversedSlots.length)[t]? = some r at ht
+      rw [List.getElem?_take_of_lt fits] at ht
+      have follow := ((traceRows_spec graph entry.reversedSlots.reverse (index ⟨x,y⟩) trace traced).2 t
+        (Nat.le_of_lt inTrace)).trans ht
+      have inPrefix : r ∈ trace.take entry.reversedSlots.reverse.length := by simpa using before
+      have endAt : followRows graph (index ⟨x,y⟩) entry.reversedSlots.reverse = some (index finish) :=
+        finishIndex.symm ▸ reached
+      obtain ⟨p, indexed, different⟩ := trace_prefix_offDiagonal vertices index located step cost
+        sameReading reflects actions ⟨x,y⟩ finish entry.reversedSlots.reverse trace traced endAt
+        staysSeparate r inPrefix
+      exact indexed ▸ inReach p different _ (indexed.symm ▸ follow)
+    · obtain ⟨p, indexed, different⟩ := offDiagonal r around
+      obtain ⟨slots, follow⟩ := cycleReached r around
+      have fullWalk : followRows graph (index ⟨x,y⟩) (entry.reversedSlots.reverse ++ slots) = some r := by
+        rw [followRows_append, reached]
+        exact follow
+      exact indexed ▸ inReach p different _ (indexed.symm ▸ fullWalk)
+  simpa only [List.length_append, length] using unique.length_le_of_subset reachableCover
 
 private theorem accepted_indexed_closed_return
     (rows : Array (List (LabelledEdge (PProd S S) A R))) (index : PProd S S → Nat)
@@ -1442,7 +1542,12 @@ private theorem extractIndexedArchiveLasso_complete_of_unstable
     (starts : List S)
     (unstable : archiveIndexedStableForStarts vertices index step cost sameReading actions
       (states.length.mul states.length.pred) starts = false) :
-    ∃ w, extractIndexedArchiveLasso vertices index step cost sameReading actions states starts = some w := by
+    ∃ w, extractIndexedArchiveLasso vertices index step cost sameReading actions states starts = some w ∧
+      ∃ x y, archiveStartAt starts w.leftStart = some x ∧
+        archiveStartAt starts w.rightStart = some y ∧
+        w.initial.archive.length + w.cycle.archive.length ≤
+          (reachableOffDiagonalRows vertices index
+            (archiveIndexedGraph vertices index step cost sameReading actions) ⟨x,y⟩).length := by
   let graph := archiveIndexedGraph vertices index step cost sameReading actions
   let queue := discoverRows graph index starts
   let k := states.length.mul states.length.pred
@@ -1523,8 +1628,19 @@ private theorem extractIndexedArchiveLasso_complete_of_unstable
     atLoop entry.vertex traced beforeLoop foundOffset (by omega)
   obtain ⟨rotated, rotatedPaid⟩ :=
     rotate_closed_rows graph cycleSlots atLoop entry.vertex offset loopWeight atEntry aroundLoop loopPaid
-  have total := entry_combined_length_le vertices index located step cost sameReading reflects actions
-    states starts listed cycleVertices distinct separate entry foundEntry
+  have cycleReachable (v : Nat) (hv : v ∈ cycleVertices) :
+      ∃ slots, followRows graph entry.vertex slots = some v := by
+    obtain ⟨t, fits, found⟩ := inside hv
+    have prefixVisit : followRows graph (index frontReplay.finalPair) (slots.take (i + t)) = some v :=
+      ((traceRows_spec graph slots (index frontReplay.finalPair) path traced).2 (i+t) (by omega)).trans found
+    rw [List.take_add, followRows_append, beforeLoop, Option.bind_some] at prefixVisit
+    have fromLoop : followRows graph atLoop (cycleSlots.take t) = some v := by
+      dsimp only [cycleSlots]
+      simpa only [List.take_take, Nat.min_eq_left (Nat.le_of_lt fits)] using prefixVisit
+    exact reachable_on_closed_rows graph cycleSlots atLoop entry.vertex v offset t atEntry aroundLoop fromLoop
+  obtain ⟨total, leftSeed, rightSeed, firstSeed, secondSeed, seedTotal⟩ :=
+    entry_combined_length_le vertices index located step cost sameReading reflects actions
+      states starts listed cycleVertices distinct separate complete entry cycleReachable foundEntry
   obtain ⟨a, b, startA, startB, traceEntry⟩ :=
     discoverRows_valid graph index starts entry (Array.mem_of_find?_eq_some foundEntry)
   let rows := archiveLabelledRows vertices step cost sameReading actions
@@ -1532,13 +1648,17 @@ private theorem extractIndexedArchiveLasso_complete_of_unstable
     (cycleSlots.drop offset ++ cycleSlots.take offset) entry.vertex loopWeight
   rw [archiveLabelledRows_erase] at accepted
   obtain ⟨front, loop, replays, _⟩ := accepted traceEntry rotated rotatedPaid nonzero
-  have bound : entry.reversedSlots.reverse.length + (cycleSlots.drop offset ++ cycleSlots.take offset).length ≤ k := by
+  have slotLengths : entry.reversedSlots.reverse.length +
+      (cycleSlots.drop offset ++ cycleSlots.take offset).length =
+        entry.reversedSlots.length + cycleVertices.length := by
     have lengths := congrArg List.length (List.take_append_drop offset cycleSlots)
-    rw [List.length_append] at lengths
-    rw [cycleSize] at lengths
-    rw [List.length_reverse, List.length_append]
-    rw [count] at total
+    rw [List.length_append, cycleSize] at lengths
+    rw [List.length_reverse, List.length_append, count]
     omega
+  have bound : entry.reversedSlots.reverse.length +
+      (cycleSlots.drop offset ++ cycleSlots.take offset).length ≤ k := by
+    rw [slotLengths]
+    exact total
   have native : extractRowLasso graph index starts k =
       some ⟨entry.seed, entry.reversedSlots.reverse, cycleSlots.drop offset ++ cycleSlots.take offset⟩ := by
     unfold extractRowLasso
@@ -1553,8 +1673,16 @@ private theorem extractIndexedArchiveLasso_complete_of_unstable
     dsimp only [cycleVertices] at foundEntry foundOffset
     simp only [notEmpty, guard, ite_true, pure, bind, Option.bind_some, chosen,
       backtracked, traced, returned, foundEntry, foundOffset, cycleSlots]
-  refine ⟨⟨entry.seed.1, entry.seed.2, front, loop⟩, ?_⟩
-  change (show Option (IndexedArchiveLasso S A R) from match extractRowLasso graph index starts k with
+  have archived := (checkRowLasso_sound vertices index located step cost sameReading reflects
+    actions ⟨a,b⟩ entry.reversedSlots.reverse (cycleSlots.drop offset ++ cycleSlots.take offset)
+    front loop replays).1
+  have firstSeedArchive : archiveStartAt starts entry.seed.1 = some leftSeed := by
+    simpa only [archiveStartAt_get] using firstSeed
+  have secondSeedArchive : archiveStartAt starts entry.seed.2 = some rightSeed := by
+    simpa only [archiveStartAt_get] using secondSeed
+  refine ⟨⟨entry.seed.1, entry.seed.2, front, loop⟩, ?_, leftSeed, rightSeed,
+    firstSeedArchive, secondSeedArchive, ?_⟩
+  · change (show Option (IndexedArchiveLasso S A R) from match extractRowLasso graph index starts k with
     | none => none
     | some candidate =>
       if candidate.initial.length + candidate.cycle.length ≤ k then
@@ -1564,11 +1692,14 @@ private theorem extractIndexedArchiveLasso_complete_of_unstable
             ⟨candidate.seed.1, candidate.seed.2, replays.fst, replays.snd⟩
         | _, _ => none
       else none) = _
-  simp only [native, startA, startB, replays, Option.map_some, ite_eq_left bound]
+    simp only [native, startA, startB, replays, Option.map_some, ite_eq_left bound]
+  · change front.archive.length + loop.archive.length ≤ _
+    rw [archived, slotLengths]
+    exact seedTotal
 
 /-- With complete finite inputs, the extractor returns a labelled closed return exactly
 when no uniform clock decoder exists. -/
-theorem extractIndexedArchiveLasso_iff_no_uniform_decoder
+private theorem extractIndexedArchiveLasso_with_seed_bound_iff_no_uniform_decoder
     (vertices : Array (PProd S S)) (index : PProd S S → Nat)
     (located : ∀ p, vertices[index p]? = some p)
     (step : S → A → Option (PProd S R)) (cost : S → A → Int)
@@ -1577,10 +1708,15 @@ theorem extractIndexedArchiveLasso_iff_no_uniform_decoder
     (complete : ∀ a, ∃ i, archiveStartAt actions i = some a)
     (states : List S) (listed : ∀ x, ∃ i, archiveStartAt states i = some x)
     (compare : ∀ a b : S, a = b ∨ a ≠ b) (starts : List S) :
-    (∃ w, extractIndexedArchiveLasso vertices index step cost sameReading actions states starts = some w) ↔
+    (∃ w, extractIndexedArchiveLasso vertices index step cost sameReading actions states starts = some w ∧
+      ∃ x y, archiveStartAt starts w.leftStart = some x ∧
+        archiveStartAt starts w.rightStart = some y ∧
+        w.initial.archive.length + w.cycle.archive.length ≤
+          (reachableOffDiagonalRows vertices index
+            (archiveIndexedGraph vertices index step cost sameReading actions) ⟨x,y⟩).length) ↔
       ∀ r, ¬ HasUniformArchiveDecoder step cost sameReading starts r := by
   constructor
-  · intro ⟨w, found⟩ r decoder
+  · intro ⟨w, found, _⟩ r decoder
     obtain ⟨_, x, y, _, _, _, _, _, impossible⟩ :=
       extractIndexedArchiveLasso_sound vertices index located step cost sameReading reflects
         actions states starts w found
@@ -1612,5 +1748,117 @@ theorem extractIndexedArchiveLasso_iff_no_uniform_decoder
         obtain ⟨_, _, _, _, _, least⟩ := onStableStarts_leastRadius step cost sameReading
           reflects states listed compare (head :: tail) noReturns result first second short walked largest
         exact (unbounded _ (least _ |>.mpr (Nat.le_refl _))).elim
+
+
+
+/-- Every returned certificate fits within the number of distinct off-diagonal rows
+reachable from its own starting pair. -/
+theorem extractIndexedArchiveLasso_seed_bound
+    (vertices : Array (PProd S S)) (index : PProd S S → Nat)
+    (located : ∀ p, vertices[index p]? = some p)
+    (step : S → A → Option (PProd S R)) (cost : S → A → Int)
+    (sameReading : R → R → Bool) (actions : List A)
+    (reflects : ∀ a b, sameReading a b = true ↔ a = b)
+    (complete : ∀ a, ∃ i, archiveStartAt actions i = some a)
+    (states : List S) (listed : ∀ x, ∃ i, archiveStartAt states i = some x)
+    (compare : ∀ a b : S, a = b ∨ a ≠ b) (starts : List S)
+    (w : IndexedArchiveLasso S A R)
+    (found : extractIndexedArchiveLasso vertices index step cost sameReading actions states starts = some w) :
+    ∃ x y, archiveStartAt starts w.leftStart = some x ∧ archiveStartAt starts w.rightStart = some y ∧
+      w.initial.archive.length + w.cycle.archive.length ≤
+        (reachableOffDiagonalRows vertices index
+          (archiveIndexedGraph vertices index step cost sameReading actions) ⟨x,y⟩).length := by
+  obtain ⟨_, _, _, _, _, _, _, _, unbounded⟩ := extractIndexedArchiveLasso_sound vertices index
+    located step cost sameReading reflects actions states starts w found
+  obtain ⟨v, same, bound⟩ := (extractIndexedArchiveLasso_with_seed_bound_iff_no_uniform_decoder
+    vertices index located step cost sameReading actions reflects complete states listed compare starts).mpr unbounded
+  have equal : v = w := Option.some.inj (same.symm.trans found)
+  exact equal ▸ bound
+
+/-- With complete finite inputs, the extractor returns a labelled closed return exactly
+when no uniform clock decoder exists. -/
+theorem extractIndexedArchiveLasso_iff_no_uniform_decoder
+    (vertices : Array (PProd S S)) (index : PProd S S → Nat)
+    (located : ∀ p, vertices[index p]? = some p)
+    (step : S → A → Option (PProd S R)) (cost : S → A → Int)
+    (sameReading : R → R → Bool) (actions : List A)
+    (reflects : ∀ a b, sameReading a b = true ↔ a = b)
+    (complete : ∀ a, ∃ i, archiveStartAt actions i = some a)
+    (states : List S) (listed : ∀ x, ∃ i, archiveStartAt states i = some x)
+    (compare : ∀ a b : S, a = b ∨ a ≠ b) (starts : List S) :
+    (∃ w, extractIndexedArchiveLasso vertices index step cost sameReading actions states starts = some w) ↔
+      ∀ r, ¬ HasUniformArchiveDecoder step cost sameReading starts r := by
+  constructor
+  · intro ⟨w, found⟩ r decoder
+    obtain ⟨_, _, _, _, _, _, _, _, unbounded⟩ := extractIndexedArchiveLasso_sound vertices index
+      located step cost sameReading reflects actions states starts w found
+    exact unbounded r decoder
+  · intro unbounded
+    obtain ⟨w, found, _⟩ := (extractIndexedArchiveLasso_with_seed_bound_iff_no_uniform_decoder
+      vertices index located step cost sameReading actions reflects complete states listed compare starts).mpr unbounded
+    exact ⟨w, found⟩
+
+
+private theorem eraseRowDuplicates_nodup (rows : List Nat) : rows.eraseDups.Nodup := by
+  have loop (pending done : List Nat) (unique : done.Nodup) :
+      (List.eraseDupsBy.loop (fun a b : Nat => a == b) pending done).Nodup := by
+    induction pending generalizing done with
+    | nil =>
+      change done.reverse.Nodup
+      simpa only [List.Nodup, List.pairwise_reverse, ne_comm] using unique
+    | cons row pending ih =>
+      rw [List.eraseDupsBy.loop]
+      cases already : done.any (fun b => row == b) with
+      | true => exact ih done unique
+      | false =>
+        refine ih (row :: done) (List.nodup_cons.mpr ⟨?_, unique⟩)
+        intro present
+        have found : done.any (fun b => row == b) = true :=
+          List.any_eq_true.mpr ⟨row, present, beq_iff_eq.mpr rfl⟩
+        rw [already] at found
+        cases found
+  exact loop rows [] List.nodup_nil
+
+private theorem grow_nodup (next : Nat → List Nat) (pool pending : List Nat) :
+    (grow next pool pending).Nodup := by
+  fun_induction grow next pool pending with
+  | case1 pool pending none => exact eraseRowDuplicates_nodup _
+  | case2 pool pending v some ih => exact ih
+
+theorem reachableOffDiagonalRows_nodup (vertices : Array (PProd S S)) (index : PProd S S → Nat)
+    (graph : IndexedGraph) (origin : PProd S S) :
+    (reachableOffDiagonalRows vertices index graph origin).Nodup :=
+  List.filter_sublist.nodup (grow_nodup _ _ _)
+
+theorem reachableOffDiagonalRows_iff
+    (vertices : Array (PProd S S)) (index : PProd S S → Nat)
+    (located : ∀ p, vertices[index p]? = some p)
+    (step : S → A → Option (PProd S R)) (cost : S → A → Int)
+    (sameReading : R → R → Bool) (reflects : ∀ a b, sameReading a b = true ↔ a = b)
+    (actions : List A) (complete : ∀ a, ∃ i, archiveStartAt actions i = some a)
+    (origin : PProd S S) (row : Nat) :
+    row ∈ reachableOffDiagonalRows vertices index
+      (archiveIndexedGraph vertices index step cost sameReading actions) origin ↔
+      ∃ target, index target = row ∧ target.fst ≠ target.snd ∧ ArchiveReaches step cost origin target := by
+  constructor
+  · intro appears
+    obtain ⟨present, separate⟩ := List.mem_filter.mp appears
+    obtain ⟨root, seed, target, walk, address⟩ :=
+      (archiveReachableIndices_iff vertices index located step cost sameReading actions
+        reflects complete [origin] row).mp present
+    have sameRoot : root = origin := List.mem_singleton.mp seed
+    refine ⟨target, address, ?_, sameRoot ▸ walk⟩
+    intro diagonal
+    have id : (⟨target.fst, target.fst⟩ : PProd S S) = target := by
+      rcases target with ⟨x,y⟩
+      cases diagonal
+      rfl
+    have sameAddress : index ⟨target.fst, target.fst⟩ = index target := congrArg index id
+    rw [← address, located target] at separate
+    change (index ⟨target.fst, target.fst⟩ != index target) = true at separate
+    simp only [sameAddress, bne_self_eq_false, reduceCtorEq] at separate
+  · intro ⟨target, address, different, walked⟩
+    exact address ▸ reachableOffDiagonalRows_mem vertices index located step cost sameReading
+      reflects actions complete origin target walked different
 
 end Omega.Computability.ArchiveTables
