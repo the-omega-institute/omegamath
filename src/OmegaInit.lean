@@ -77,6 +77,7 @@ public import OmegaInit.Data.Iterators.Lemmas.Combinators.FlatMap
 public import OmegaInit.Data.Iterators.Lemmas.Combinators.Monadic.FilterMap
 public import OmegaInit.Data.Iterators.Lemmas.Combinators.Monadic.Take
 public import OmegaInit.Data.Iterators.Lemmas.Combinators.Take
+public import OmegaInit.Data.Iterators.Lemmas.Consumers
 public import OmegaInit.Data.Iterators.Lemmas.Consumers.Access
 public import OmegaInit.Data.Iterators.Lemmas.Consumers.Collect
 public import OmegaInit.Data.Iterators.Lemmas.Consumers.Loop

@@ -113,6 +113,7 @@ public import OmegaInit.Data.Iterators.Consumers.Monadic.Total
 public import OmegaInit.Data.Iterators.Internal
 public import OmegaInit.Data.Iterators.Lemmas.Combinators.FilterMap
 public import OmegaInit.Data.Iterators.Lemmas.Combinators.FlatMap
+public import OmegaInit.Data.Iterators.Lemmas.Consumers
 public import OmegaInit.Data.Iterators.Lemmas.Consumers.Access
 public import OmegaInit.Data.Iterators.Lemmas.Consumers.Collect
 public import OmegaInit.Data.Iterators.Lemmas.Consumers.Loop
