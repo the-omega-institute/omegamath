@@ -218,7 +218,13 @@ public def finiteOperations : List Rule := finiteInstances ++ [
   ⟨owner, `Std.IteratorLoop._finiteDefaultImplementation, ``IteratorLoop.defaultImplementation,
     ``finiteDefaultReference, ``finiteDefaultImplementation, ``finiteDefaultAgreement⟩]
 
-public def rules : List Rule := finiteOperations ++ [
+public def publicForInRule : Rule :=
+  ⟨owner, publicForIn, ``IterM.DefaultConsumers.forIn', ``reference, ``implementation, ``agreement⟩
+
+/-- Operations available to ordinary clients of the same defining module. -/
+public def publicOperations : List Rule := publicForInRule :: finiteOperations
+
+public def rules : List Rule := publicOperations ++ [
   ⟨owner, helper, ``IteratorLoop.defaultImplementation, ``reference, ``implementation, ``agreement⟩,
   ⟨RangeFix.owner, RangeFix.helper, ``Rxc.Iterator.instIteratorLoop.loop, ``RangeFix.reference,
     ``RangeFix.implementation, ``RangeFix.agreement⟩]

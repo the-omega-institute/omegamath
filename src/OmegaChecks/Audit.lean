@@ -71,7 +71,7 @@ private def checkUpstreamNames (strict publicStrict : Environment) : IO Unit := 
         throw <| IO.userError s!"the active official declaration {counterpart} differs from the entry stored in {owner}"
       throw <| IO.userError s!"official owner of {counterpart} is {actual}, expected {owner}"
   let reexports ← OmegaChecks.ModuleSurface.check publicStrict (some strict)
-  let support := OmegaChecks.InitPort.LawfulLoop.finiteOperations.toArray.filterMap fun rule =>
+  let support := OmegaChecks.InitPort.LawfulLoop.publicOperations.toArray.filterMap fun rule =>
     let name := InitKernelPort.portName rule.helper
     if strict.contains name then some (name, rule.owner) else none
   let slices := OmegaChecks.InitInventory.FiniteSliceTypes.agreements.filterMap fun (h, _, _) =>

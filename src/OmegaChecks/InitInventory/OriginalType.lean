@@ -128,13 +128,14 @@ Dropping just that witness must recover the original statement literally. -/
 public def finiteInstanceType? (official visible strict : Environment) (owner : Name)
     (source : ConstantInfo) (pinned target : Expr) (missing : Array Name) : IO (Option Expr) := do
   let #[absent] := missing | return none
-  let some rule := OmegaChecks.InitPort.LawfulLoop.finiteOperations.find? (fun rule =>
+  let some rule := OmegaChecks.InitPort.LawfulLoop.publicOperations.find? (fun rule =>
       InitKernelPort.portName rule.trigger == absent) | return none
   let some instanceInfo := visible.find? rule.trigger | return none
   let some helperOwner := strict.getModuleIdx? (rule.owner.replacePrefix `Init `OmegaInit) | return none
   let arity := instanceInfo.type.getForallArity
   let original := rule.trigger
   let helper := rule.helper
+  let direct := helper == OmegaChecks.InitPort.LawfulLoop.publicForIn
   let proofAlias := (source matches .defnInfo _) && (Kernel.check visible {} pinned).toOption.any Expr.isProp
   unless (source.isTheorem || proofAlias) &&
       (visible.find? source.name).any (fun ci => ci.type.equal source.type) &&
@@ -143,6 +144,9 @@ public def finiteInstanceType? (official visible strict : Environment) (owner : 
       (Kernel.check visible {} pinned).isOk do return none
   let rewrite := Lean.Meta.transform pinned (pre := fun call => do
     unless call.isAppOfArity original arity do return .continue
+    if direct then
+      let some specialized ← OmegaChecks.InitPort.LawfulLoop.forInWithWitness? call helper | return .continue
+      return .done (← instantiateMVars specialized)
     let loop ← Lean.Meta.inferType call
     unless loop.isAppOfArity ``Std.IteratorLoop 5 do return .continue
     let args := loop.getAppArgs
@@ -155,7 +159,9 @@ public def finiteInstanceType? (official visible strict : Environment) (owner : 
   unless mapped.getUsedConstants.contains helper && !mapped.hasMVar do return none
   let restored := mapped.replace fun e => do
     guard (e.isAppOfArity helper (arity + 1))
-    return mkAppN (mkConst original e.getAppFn.constLevels!) e.getAppArgs.pop
+    let args := e.getAppArgs
+    let operands := if direct then args.extract 0 9 ++ args.extract 10 args.size else args.pop
+    return mkAppN (mkConst original e.getAppFn.constLevels!) operands
   let translated := InitKernelPort.translate InitKernelPort.portName mapped
   unless restored.equal pinned && (Kernel.check strict {} translated).isOk &&
       Kernel.isDefEqGuarded strict {} translated target do return none

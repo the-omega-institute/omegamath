@@ -80,6 +80,9 @@ port_definition Std.IterM.find? with_native_code with_pinned_visibility
 
 namespace Omega.Std.IterM.DefaultConsumers
 private def forInWithWF.{w,w',x,x'} := @forIn'.wf.{w,w',x,x'}
+
+/-- The default loop at a call whose relation is well-founded. -/
+@[expose] public def _forInWithWF.{w,w',x,x'} := @forIn'.wf.{w,w',x,x'}
 end Omega.Std.IterM.DefaultConsumers
 
 port_proof Std.IteratorLoop.defaultImplementation._proof_1 by_constructive_rules

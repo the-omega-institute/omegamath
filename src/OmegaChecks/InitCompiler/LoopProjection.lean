@@ -10,6 +10,9 @@ namespace OmegaChecks.InitPort.LawfulLoop
 public def owner := `Init.Data.Iterators.Consumers.Monadic.Loop
 public def helper := mkPrivateNameCore owner `Std.IterM.DefaultConsumers.forInWithWF
 
+/-- The public computational counterpart for calls with a termination witness. -/
+public def publicForIn := `Std.IterM.DefaultConsumers._forInWithWF
+
 private def project (α m β iter n monad lift γ pl wf it init f : Expr) : MetaM Expr := do
   let predicate ← Meta.mkAppOptM ``IterM.IsPlausibleIndirectOutput #[α, β, m, iter, it]
   let witness ← Meta.mkAppOptM ``IteratorLoop.defaultImplementation._proof_1 #[β, α, m, iter, it]
@@ -40,14 +43,21 @@ public def specializeFiniteDefault? (sub : Expr) : MetaM (Option Expr) := do
     let call ← project α m β iter n monad lift γ pl wf it init f
     return some (mkApp constructor (← Meta.mkLambdaFVars xs call))
 
+/-- Insert the witness after the original callback relation, retaining every original operand. -/
+public def forInWithWitness? (sub : Expr) (callee : Name) : MetaM (Option Expr) := do
+  unless sub.getAppFn.isConstOf ``IterM.DefaultConsumers.forIn' do return none
+  let #[m, α, β, iter, _, _, _, γ, pl, _, _, _, _, _] := sub.getAppArgs | return none
+  let some wf ← termination? α m β iter γ pl | return none
+  let args := sub.getAppArgs
+  return some (mkAppN (mkConst callee sub.getAppFn.constLevels!)
+    (args.extract 0 9 ++ #[wf] ++ args.extract 9 args.size))
+
 /-- The source alias unfolds to the original projection. Only calls carrying the exact local
 termination witness can be expressed through it. -/
 public def specialize? (sub : Expr) : MetaM (Option Expr) := do
   if sub.getAppFn.isConstOf ``IteratorLoop.defaultImplementation then return ← specializeFiniteDefault? sub
   if sub.getAppFn.isConstOf ``IterM.DefaultConsumers.forIn' then
-    let #[m, α, β, iter, n, monad, lift, γ, pl, it, init, p, hp, f] := sub.getAppArgs | return none
-    let some wf ← termination? α m β iter γ pl | return none
-    return some (← Meta.mkAppOptM helper #[m, α, β, iter, n, monad, lift, γ, pl, wf, it, init, p, hp, f])
+    return ← forInWithWitness? sub helper
   unless sub.getAppFn.isConstOf ``IteratorLoop.forIn do return none
   let #[α, m, β, iter, n, loop, lift, γ, pl, it, init, f] := sub.getAppArgs | return none
   unless loop.getAppFn.isConstOf ``IteratorLoop.defaultImplementation do return none
