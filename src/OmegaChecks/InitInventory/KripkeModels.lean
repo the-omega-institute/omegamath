@@ -100,6 +100,71 @@ theorem membershipCountermodel :
       (neg (equalAt false true) none ∧ restrictName none false ∈ [restrictName none false])) := by
   exact ⟨.tail _ (.head _), fun h => equalityCountermodel.2.1 (h.imp_right And.left)⟩
 
+/-- At the left leaf the second name precedes the first, while the right leaf
+identifies the names. The root has no strict edges. -/
+def edge (w : Option Bool) (a b : Bool) : Prop :=
+  w = some false ∧ a = true ∧ b = false
+
+def lexAt (xs ys : List Bool) (w : Option Bool) : Prop :=
+  List.Lex (edge w) (xs.map (restrictName w)) (ys.map (restrictName w))
+
+private theorem mapLex {r s : Bool → Bool → Prop} (f : Bool → Bool)
+    (preserves : ∀ a b, r a b → s (f a) (f b)) {xs ys : List Bool} (h : List.Lex r xs ys) :
+    List.Lex s (xs.map f) (ys.map f) := by
+  induction h with
+  | nil => exact .nil
+  | rel h => exact .rel (preserves _ _ h)
+  | cons _ ih => exact .cons ih
+
+private theorem rootNames (xs : List Bool) : xs.map (restrictName none) = xs := by
+  induction xs with
+  | nil => rfl
+  | cons a xs ih => exact congrArg (List.cons a) ih
+
+/-- The order survives each restriction of the names to a later world. -/
+theorem lexPersists {u v : Option Bool} (uv : reaches u v) (xs ys : List Bool) :
+    lexAt xs ys u → lexAt xs ys v := by
+  rcases uv with root | same
+  · subst u
+    intro h
+    change List.Lex (edge none) (xs.map (restrictName none)) (ys.map (restrictName none)) at h
+    rw [rootNames, rootNames] at h
+    exact mapLex (restrictName v) (fun a b e => nomatch e.1) h
+  · subst v
+    exact id
+
+/-- Opposite strict edges never occur above any one world. Nevertheless the two
+list comparisons hold on different branches, refuting the pinned negative
+disjunction for lexicographic order at the root. -/
+theorem lexTotalCountermodel :
+    (∀ w a b, neg (fun v => edge v (restrictName v a) (restrictName v b)) w ∨
+      neg (fun v => edge v (restrictName v b) (restrictName v a)) w) ∧
+    ¬ (neg (lexAt [false] [true, true]) none ∨ neg (lexAt [true, true] [false]) none) := by
+  constructor
+  · intro w a b
+    cases a with
+    | false =>
+      left
+      intro v _ ⟨ev, bad, _⟩
+      cases ev
+      exact Bool.noConfusion bad
+    | true =>
+      cases b with
+      | false =>
+        right
+        intro v _ ⟨ev, bad, _⟩
+        cases ev
+        exact Bool.noConfusion bad
+      | true =>
+        left
+        intro v _ ⟨ev, _, bad⟩
+        cases ev
+        exact Bool.noConfusion bad
+  · have shorter : lexAt [false] [true, true] (some true) := List.Lex.cons List.Lex.nil
+    have reverse : lexAt [true, true] [false] (some false) := List.Lex.rel ⟨rfl, rfl, rfl⟩
+    exact fun claim => claim.elim (fun no => no (some true) (Or.inl rfl) shorter)
+      (fun no => no (some false) (Or.inl rfl) reverse)
+
 end ForkFrame
 
 end OmegaChecks.InitBoundaries

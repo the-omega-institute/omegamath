@@ -299,6 +299,7 @@ private def replayWitnesses (env : Environment) : IO Unit := do
       ``NaturalCancellation.polyLe,
       ``OptionalIndex.decidablePropExtOfIsSome, ``TwoWorlds.countermodel, ``ForkFrame.countermodel,
       ``ForkFrame.equalityCountermodel, ``ForkFrame.membershipCountermodel,
+      ``ForkFrame.lexPersists, ``ForkFrame.lexTotalCountermodel,
       ``ClassicalConsequences.weakMiddleOfDeMorgan, ``ClassicalConsequences.deMorganOfWeakMiddle] ++ ClassicalDecisionEquations.rules.map Prod.snd
   discard <| replayBoundaryDependencies official env roots
 

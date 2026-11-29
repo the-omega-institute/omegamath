@@ -94,6 +94,8 @@ are in OmegaChecks.InitBoundaries.AbstractOrder and OmegaChecks.InitBoundaries.L
   and List.instTotalLeOfAsymmLt carry the same comparison.
 * List.not_lex_total is equivalent to a ≠ b ∨ ¬¬a = b for all a and b (lexTotalIffWeakEquality).
   For a fixed carrier, lexTotalAt uses this condition only on its own elements.
+  ForkFrame.lexTotalCountermodel exhibits two lists ordered in opposite directions at two
+  leaves, although the required comparison of opposite head edges holds at every world.
 * List.left_le_left_of_cons_le_cons gives ¬¬a = b → a = b (stableEqualityOfHeadLE).
 * List.instIsLinearOrder gives ¬¬a = b → a = b (stableEqualityOfListOrder).
 * List.lt_of_le_of_lt gives a = b ∨ a ≠ b for arbitrary a and b (equalityCasesOfListComparison).
