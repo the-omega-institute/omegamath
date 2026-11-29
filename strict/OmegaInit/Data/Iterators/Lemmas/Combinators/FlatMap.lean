@@ -36,13 +36,13 @@ port_definition Std.Iter.toList_flatMapAfterM.match_1 with_native_code with_pinn
 port_alternative_proof Std.Iter.step_flatMapAfter from OmegaChecks.InitPort.Alternatives.IteratorSlice
 port_alternative_proof Std.Iter.step_flatMap from OmegaChecks.InitPort.Alternatives.IteratorSlice
 
-/- The following step equations specialize the source iterator to Id but allow an
-arbitrary lawful target monad. IteratorStepLift.pureFlatMapIff proves the original
-types equivalent. A filled inner iterator reduces by reflexivity. With no inner
-iterator, the skip and done branches use only the monad laws. At a yield,
+/- IteratorStepLift.pureFlatMapAfterIffInitial and pureFlatMapIff compare the
+original step equations for a pure source and an arbitrary lawful target monad.
+With an inner iterator present, the equation holds by reflexivity. The skip and
+done branches use the monad laws and Shrink.inflate_deflate. For a yield,
 pureFlatMapAfterOfBindCongruentAt proves the equation when binding the attached
-callback result respects pointwise equality of continuations. This holds for Option
-and Except. The original type quantifies over every lawful target monad.
+callback result respects pointwise equality of continuations. This holds for
+Option and Except. The yield branch for an arbitrary lawful target monad is open.
 Std.Iter.step_flatMapAfterM
 Std.Iter.step_flatMapM
 -/
