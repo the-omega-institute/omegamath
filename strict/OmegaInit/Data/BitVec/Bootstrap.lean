@@ -6,6 +6,50 @@ Authors: Joe Hendrix, Harun Khan, Alex Keizer, Abdalrhman M Mohamed, Siddharth B
 module
 prelude
 public import OmegaInit.Data.BitVec.Basic
+import all OmegaInit.Data.BitVec.Basic
+import OmegaInit.Data.Fin.Lemmas
+import OmegaInit.Data.Nat.Order
+import OmegaInit.Data.Order.Lemmas
+import OmegaInit.Omega
+import OmegaInit.Data.Option.Basic
+import OmegaInit.Data.Nat.Bitwise.Lemmas
 
 port_proof BitVec.eq_of_toNat_eq by_constructive_casts
 port_proof BitVec.toNat_ofNat by_reflexivity
+
+port_private_declaration BitVec.getElem_cons._proof_1 by_constructive_rules
+port_proof BitVec.getElem_cons._proof_2 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof BitVec.toNat_ofBool by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration BitVec.toNat_cons.match_1_1 keeping_private_names
+port_proof BitVec.toNat_cons by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration BitVec.getLsbD_of_ge.match_1_1 keeping_private_names
+port_private_declaration BitVec.getLsbD_of_ge._proof_1_4 by_constructive_rules
+port_private_declaration BitVec.getLsbD_of_ge._proof_1_3 by_constructive_rules
+port_proof BitVec.getLsbD_of_ge by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration BitVec.getElem_cons._proof_1_5 by_constructive_rules
+port_private_declaration BitVec.getElem_cons._proof_1_2 by_constructive_rules
+port_private_declaration BitVec.getElem_cons._proof_1_1 by_constructive_rules
+port_proof BitVec.getElem_cons by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof BitVec.toNat_setWidth' by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof BitVec.getLsbD.eq_1 by_reflexivity exposing_proof with_pinned_visibility
+port_proof BitVec.getElem_setWidth' by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration BitVec.getElem_setWidth._proof_1_4 by_constructive_rules
+port_proof BitVec.setWidth.eq_1 by_reflexivity exposing_proof with_pinned_visibility
+port_private_declaration BitVec.toNat_setWidth.match_1_1 keeping_private_names
+port_private_declaration BitVec.lt_two_pow_of_le by_constructive_rules
+port_proof BitVec.toNat_setWidth by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof BitVec.ofNat_toNat by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof BitVec.getElem_setWidth by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof BitVec.eq_of_getLsbD_eq by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof BitVec.eq_of_getElem_eq by_constructive_rules keeping_private_names with_pinned_visibility
+
+attribute [simp] Omega.BitVec.getLsbD_of_ge
+attribute [simp] Omega.BitVec.toNat_ofNat
+attribute [simp] Omega.BitVec.toNat_ofBool
+attribute [simp] Omega.BitVec.toNat_cons
+attribute [simp] Omega.BitVec.toNat_setWidth'
+attribute [simp] Omega.BitVec.toNat_setWidth
+attribute [simp] Omega.BitVec.ofNat_toNat
+attribute [simp] Omega.BitVec.getElem_setWidth
+attribute [defeq] Omega.BitVec.getLsbD.eq_1
+attribute [defeq] Omega.BitVec.setWidth.eq_1

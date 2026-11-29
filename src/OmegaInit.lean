@@ -34,6 +34,7 @@ public import OmegaInit.Data.Array.Subarray.Split
 public import OmegaInit.Data.BitVec.Basic
 public import OmegaInit.Data.BitVec.BasicAux
 public import OmegaInit.Data.BitVec.Bootstrap
+public import OmegaInit.Data.BitVec.Folds
 public import OmegaInit.Data.BitVec.Lemmas
 public import OmegaInit.Data.Bool
 public import OmegaInit.Data.ByteArray.Basic

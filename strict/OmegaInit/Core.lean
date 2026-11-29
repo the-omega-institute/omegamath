@@ -793,3 +793,12 @@ The reduction propextFromEqIffIff yields propext. -/
 
 /- iff_iff_eq
 The reduction propextFromIffIffEq yields propext. -/
+
+port_proof dif_neg by_constructive_casts
+port_proof dif_pos by_constructive_casts
+
+port_deprecation dif_pos
+port_deprecation if_pos
+port_deprecation dif_neg
+port_deprecation if_neg
+port_deprecation PUnit.subsingleton

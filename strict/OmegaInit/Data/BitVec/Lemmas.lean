@@ -7,8 +7,14 @@ module
 prelude
 public import OmegaInit.Data.BitVec.Basic
 import OmegaInit.Data.BitVec.Bootstrap
+import OmegaInit.Data.Nat.Order
+import OmegaInit.Data.Order.Lemmas
+import OmegaInit.Omega
+import OmegaInit.Data.Option.Basic
+import OmegaInit.Data.Fin.Lemmas
 import OmegaInit.Data.Nat.Bitwise.Lemmas
 import OmegaInit.Data.Nat.Div.Basic
+import all OmegaInit.Data.BitVec.Basic
 
 port_proof BitVec.lt_def by_constructive_casts
 port_proof BitVec.toNat_zero by_reflexivity
@@ -22,3 +28,17 @@ private theorem Omega.BitVec.positiveIffNonzero {n : Nat} (x : Omega.BitVec n) :
 port_proof BitVec.pos_iff_ne_zero using Omega.BitVec.positiveIffNonzero
 
 port_alternative_proof BitVec.extractLsb'_append_eq_right from OmegaChecks.InitPort.Alternatives.FloatPacking
+
+public theorem Omega.BitVec.setWidth_eq {n : Nat} (x : Omega.BitVec n) :
+    Omega.Eq (Omega.BitVec.setWidth n x) x :=
+  Omega.dite_eq_left (h := Nat.decLe n n) (Nat.le_refl n)
+attribute [simp] Omega.BitVec.setWidth_eq
+
+port_proof BitVec.setWidth_succ by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration BitVec.getLsbD_cons._proof_1_3 by_constructive_rules
+port_private_declaration BitVec.getLsbD_cons._proof_1_2 by_constructive_rules
+port_private_declaration BitVec.getLsbD_cons._proof_1_6 by_constructive_rules
+port_private_declaration BitVec.getLsbD_cons._proof_1_5 by_constructive_rules
+port_proof BitVec.getLsbD_cons by_constructive_rules keeping_private_names with_pinned_visibility
+
+attribute [defeq] Omega.BitVec.toNat_zero

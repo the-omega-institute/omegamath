@@ -141,7 +141,7 @@ private def hasPinnedGrindPatterns (owner : Name) : Bool :=
 
 private def hasPinnedDeprecations (owner : Name) : Bool :=
   hasPartialLexicographicOrder owner ||
-    #[`OmegaInit.Data.List.Pairwise, `OmegaInit.Data.Int.Gcd, `OmegaInit.Data.Int.ToString, `OmegaInit.Data.Order.MinMaxOn, `OmegaInit.Data.Order.LemmasExtra, `OmegaInit.Data.List.SplitOn.Basic,
+    #[`OmegaInit.Core, `OmegaInit.Data.List.Pairwise, `OmegaInit.Data.Int.Gcd, `OmegaInit.Data.Int.ToString, `OmegaInit.Data.Order.MinMaxOn, `OmegaInit.Data.Order.LemmasExtra, `OmegaInit.Data.List.SplitOn.Basic,
       `OmegaInit.Data.Iterators.Consumers.Monadic.Partial, `OmegaInit.Data.Stream, `OmegaInit.Omega.IntList].contains owner
 
 /-- The opaque .olean payload can be decoded only by its registered extension. Unknown
@@ -1123,7 +1123,7 @@ def check (strict : Environment) (full? : Option Environment := none) : IO (Arra
         let deprecations := Linter.deprecatedAttr.ext
         let entries := deprecations.getModuleEntries strict idx
         let expectedEntries := (deprecations.getModuleEntries reference officialIdx).filter fun (name, _) =>
-          !hasPartialLexicographicOrder port || strict.contains (InitKernelPort.portName name)
+          !(hasPartialLexicographicOrder port || port == `OmegaInit.Core) || strict.contains (InitKernelPort.portName name)
         unless entries.size == expectedEntries.size do throw <| IO.userError s!"deprecations differ in {port}"
         for (officialName, b) in expectedEntries do
           let n := InitKernelPort.portName officialName

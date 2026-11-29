@@ -39,6 +39,7 @@ public import OmegaInit.Data.BitVec.BasicAux
 public import OmegaInit.Data.BitVec.Basic
 public import OmegaInit.Data.BitVec.Bootstrap
 public import OmegaInit.Data.BitVec.Lemmas
+public import OmegaInit.Data.BitVec.Folds
 public import OmegaInit.Data.Char
 public import OmegaInit.Data.Bool
 public import OmegaInit.Data.ByteArray.Bootstrap

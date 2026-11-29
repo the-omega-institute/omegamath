@@ -58,3 +58,7 @@ attribute [scoped instance] instIntCast
 end Omega.Fin.IntCast
 
 attribute [instance] Omega.Fin.instNatPow
+
+port_proof Fin.is_lt by_constructive_casts
+
+port_proof Fin.is_le' by_constructive_rules keeping_private_names with_pinned_visibility

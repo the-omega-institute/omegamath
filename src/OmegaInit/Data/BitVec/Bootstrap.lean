@@ -4,6 +4,9 @@ public import OmegaInit.Data.BitVec.Basic
 
 /-! Namespace aliases to the pinned public interface. -/
 public section
+namespace Omega
+export _root_ (BitVec.getLsbD.eq_1 BitVec.setWidth.eq_1)
+end Omega
 namespace Omega.BitVec
-export _root_.BitVec (eq_of_toNat_eq toNat_ofNat)
+export _root_.BitVec (eq_of_getElem_eq eq_of_getLsbD_eq eq_of_toNat_eq getElem_cons getElem_setWidth getElem_setWidth' getLsbD_of_ge ofNat_toNat toNat_cons toNat_ofBool toNat_ofNat toNat_setWidth toNat_setWidth')
 end Omega.BitVec
