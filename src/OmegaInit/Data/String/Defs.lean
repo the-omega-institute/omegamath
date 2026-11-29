@@ -17,7 +17,7 @@ namespace Omega.List
 export _root_.List (utf8Encode_append utf8Encode_cons utf8Encode_nil utf8Encode_singleton)
 end Omega.List
 namespace Omega.String
-export _root_.String (Pos Slice append endPos exists_eq_ofList fromUTF8 instLEPos offset_endPos offset_startPos startPos toByteArray_append toByteArray_inj toByteArray_ofList toSlice toUTF8 toUTF8_eq_toByteArray)
+export _root_.String (Pos Slice append append_singleton endPos exists_eq_ofList fromUTF8 instLEPos offset_endPos offset_startPos pushn pushn_eq_repeat_push singleton_eq_ofList startPos toByteArray_append toByteArray_empty toByteArray_inj toByteArray_ofList toByteArray_push toByteArray_singleton toSlice toUTF8 toUTF8_eq_toByteArray)
 end Omega.String
 namespace Omega.String.Pos
 export _root_.String.Pos (casesOn isValid le_iff mk offset rec recOn)

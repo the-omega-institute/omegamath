@@ -898,3 +898,8 @@ port_proof Nat.eq_of_lt_succ_of_not_lt by_constructive_casts
 namespace Nat
 export _root_.Omega.Nat (lt_of_add_right_lt lt_of_add_left_lt eq_of_lt_succ_of_not_lt)
 end Nat
+port_proof Nat.gt_of_not_le by_constructive_rules keeping_private_names with_pinned_visibility
+
+namespace Nat
+export _root_.Omega.Nat (gt_of_not_le)
+end Nat

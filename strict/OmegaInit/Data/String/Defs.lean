@@ -48,10 +48,22 @@ port_proof String.offset_startPos by_constructive_rules keeping_private_names wi
 port_proof String.toSlice._proof_2 by_constructive_rules keeping_private_names with_pinned_visibility
 port_definition String.toSlice with_native_code keeping_private_names with_pinned_visibility
 
+port_proof String.toByteArray_empty by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.toByteArray_push by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.toByteArray_singleton by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.singleton_eq_ofList by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.append_singleton by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition String.pushn with_native_code keeping_private_names with_pinned_visibility
+port_proof String.pushn_eq_repeat_push by_constructive_rules keeping_private_names with_pinned_visibility
+
 attribute [simp] Omega.List.utf8Encode_nil
 attribute [simp] Omega.List.utf8Encode_append
 attribute [simp] Omega.String.toUTF8_eq_toByteArray
+attribute [simp] Omega.String.toByteArray_empty
 attribute [simp] Omega.String.toByteArray_append
 attribute [simp] Omega.String.toByteArray_ofList
+attribute [simp] Omega.String.toByteArray_push
+attribute [simp] Omega.String.toByteArray_singleton
+attribute [simp] Omega.String.append_singleton
 attribute [simp] Omega.String.offset_startPos
 attribute [simp] Omega.String.offset_endPos
