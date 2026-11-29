@@ -64,6 +64,8 @@ public import OmegaInit.Data.List.ToArrayImpl
 public import OmegaInit.Data.Nat
 public import OmegaInit.Data.Option.Attach
 public import OmegaInit.Data.Iterators.Basic
+public import OmegaInit.Data.Iterators.Combinators.Attach
+public import OmegaInit.Data.Iterators.Combinators.Monadic.Attach
 public import OmegaInit.Data.Iterators.PostconditionMonad
 public import OmegaInit.Data.Iterators.Combinators.Monadic.ULift
 public import OmegaInit.Data.Iterators.Combinators.ULift
