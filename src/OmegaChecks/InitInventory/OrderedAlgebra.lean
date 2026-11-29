@@ -883,6 +883,35 @@ private theorem positiveMultiplier (k : Int) : Int.blt' 0 k = true ↔ 0 < k := 
     exact ⟨fun h => Bool.noConfusion h,
       fun pos => (Int.not_lt_of_ge (Int.le_of_lt (Int.negSucc_lt_zero _)) pos).elim⟩
 
+/-- The rounded inequality test compares the ceiling of the difference with zero. -/
+def CeilingOrder := ∀ a b k : Int, 0 < k → (a ≤ b) = (cdiv (a - b) k ≤ 0)
+
+private theorem ceilingWithRemainder (x k r : Int) (positive : 0 < k) :
+    cdiv (x * k + cmod r k) k = x := by
+  have nz := Int.ne_of_gt positive
+  unfold cdiv cmod
+  rw [Int.neg_add, ← Int.neg_mul, Int.neg_neg, Int.mul_add_ediv_right _ _ nz,
+    Int.ediv_eq_zero_of_lt (Int.emod_nonneg _ nz) (Int.emod_lt_of_pos _ positive),
+    Int.add_zero, Int.neg_neg]
+
+theorem tightOrderIff : (type_of% @norm_le_coeff_tight) ↔ CeilingOrder := by
+  constructor
+  · intro rule a b k positive
+    apply rule (.leaf 0) (.num a) (.num b) (.num (cdiv (a - b) k)) k
+    unfold norm_le_coeff_tight_cert
+    rw [literalDifference]
+    exact Bool.and_eq_true_iff.mpr ⟨(positiveMultiplier k).mpr positive,
+      Bool.and_eq_true_iff.mpr ⟨rfl, (reflectedComparison _ _).mpr rfl⟩⟩
+  · intro law ctx lhs rhs p k cert
+    obtain ⟨test, divisible, comparison⟩ := (Bool.and_eq_true_iff.mp cert).imp_right Bool.and_eq_true_iff.mp
+    have positive := (positiveMultiplier _).mp test
+    have same := (reflectedComparison _ _).mp comparison
+    have value := Poly.denote_div_eq_of_divCoeffs ctx (lhs.sub rhs).norm k divisible
+    rw [← same, Expr.denote_norm] at value
+    have rounded := ceilingWithRemainder (p.denote ctx) k (lhs.sub rhs).norm.getConst positive
+    rw [value, ← Poly.denote'_eq_denote] at rounded
+    exact (law _ _ _ positive).trans (congrArg (· ≤ 0) rounded)
+
 private theorem scaledNumber (k x : Int) (nz : k ≠ 0) :
     (Poly.num x).mul_k k = .num (k * x) := by
   unfold Poly.mul_k
@@ -973,6 +1002,7 @@ def equivalences := [(``norm_eq, ``EqualityDifference, ``eqNormIff),
   (``eq_eq_true, ``ReflexiveEq, ``posEqIff), (``eq_eq_false, ``NegativeEquality, ``negEqIff),
   (``le_eq_true, ``PositiveOrder, ``posLeIff), (``le_eq_false, ``NegativeOrder, ``negLeIff),
   (``dvd_eq_false, ``RefutedDivisibility, ``noDvdIff), (``norm_dvd_gcd, ``DivisibilityCancellation, ``dvdGcdIff),
+  (``norm_le_coeff_tight, ``CeilingOrder, ``tightOrderIff),
   (``norm_eq_coeff, ``ScaledEquality, ``scaledEqualityIff), (``norm_le_coeff, ``ScaledOrder, ``scaledOrderIff),
   (``Int.not_le_eq, ``ComplementedSigns, ``notLEIff), (``Int.not_lt_eq, ``ComplementedSigns, ``notLTIff),
   (``Int.not_ge_eq, ``ComplementedSigns, ``notGEIff), (``Int.not_gt_eq, ``ComplementedSigns, ``notGTIff)]

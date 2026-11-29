@@ -190,7 +190,11 @@ Int.Internal.Linear.dvd_eq_false the equivalent condition is
 (a ∣ b) = False whenever a does not divide b. IntegerCancellation.dvdGcdIff
 and noDvdIff give both directions.
 
-Int.Internal.Linear.norm_le_coeff_tight Int.Internal.Linear.eq_eq_false
+Int.Internal.Linear.norm_le_coeff_tight is equivalent to
+(a ≤ b) = (cdiv (a - b) k ≤ 0) for every positive integer k, including
+non-exact quotients. IntegerCancellation.tightOrderIff proves both directions.
+
+Int.Internal.Linear.eq_eq_false
 Int.Internal.Linear.eq_eq_false_of_divCoeff Int.Internal.Linear.eq_eq_true
 Int.Internal.Linear.le_eq_false Int.Internal.Linear.le_eq_true
 -/
