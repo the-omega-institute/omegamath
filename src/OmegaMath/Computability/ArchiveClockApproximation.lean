@@ -1,6 +1,8 @@
 module
 prelude
 public import OmegaMath.Computability.ArchiveClock
+import OmegaInit.Data.Nat.Bitwise.Basic
+import OmegaInit.Data.Nat.Div.Basic
 
 /-! Omega original.
 
@@ -44,49 +46,32 @@ theorem archiveCenterWithin_endpoints (lower upper estimate : Int) (radius : Nat
       And.intro (Int.le_trans right reachesUpper)
         (Int.le_trans endpoints.right (Int.add_le_add_right left width)))
 
-/-- Rounded-up half of a natural number, computed with Euclidean division. -/
+/-- Rounded-up half of a natural number, computed by shifting its successor. -/
 def archiveRoundedHalf (spread : Nat) : Nat :=
-  (Omega.Arithmetic.divMod spread.succ Nat.zero.succ.succ).quotient
-
-private theorem quotientBelow (number divisor bound : Nat) (positive : Nat.lt Nat.zero divisor) :
-    Iff (Nat.lt (Omega.Arithmetic.divMod number divisor).quotient bound) (Nat.lt number (divisor.mul bound)) :=
-  let division := Omega.Arithmetic.divMod number divisor
-  let q := division.quotient
-  let r := division.remainder
-  have verified := Omega.Arithmetic.divMod_spec number divisor positive
-  have beforeNext : Nat.lt number (divisor.mul q.succ) :=
-    let residueBound := Omega.Arithmetic.add_lt_add_left verified.right (divisor.mul q)
-    Eq.subst (motive := fun a => Nat.lt a (divisor.mul q.succ)) verified.left.symm
-      (Eq.subst (motive := Nat.lt ((divisor.mul q).add r)) (Nat.mul_succ divisor q).symm residueBound)
-  have afterQuotient : Nat.le (divisor.mul q) number :=
-    Eq.subst (motive := Nat.le (divisor.mul q)) verified.left.symm (Nat.le_add_right (divisor.mul q) r)
-  Iff.intro
-    (fun earlier => Omega.Arithmetic.lt_of_lt_of_le beforeNext
-      (Omega.Arithmetic.mul_le_mul_left earlier divisor))
-    (fun within => (Omega.Arithmetic.le_or_lt bound q).elim
-      (fun tooHigh => False.elim (Omega.Arithmetic.lt_irrefl number
-        (Omega.Arithmetic.lt_of_lt_of_le within
-          (Nat.le_trans (Omega.Arithmetic.mul_le_mul_left tooHigh divisor) afterQuotient))))
-      (fun good => good))
+  Nat.shiftRight spread.succ Nat.zero.succ
 
 theorem archiveRoundedHalf_le_iff (spread radius : Nat) :
     Iff (Nat.le (archiveRoundedHalf spread) radius) (Nat.le spread (radius.add radius)) :=
   let two := Nat.zero.succ.succ
   have twoPositive : Nat.lt Nat.zero two := Nat.le.step (Nat.le_refl Nat.zero.succ)
-  have twiceSucc :
-      Eq (two.mul radius.succ) (radius.add radius).succ.succ :=
-    (Nat.two_mul radius.succ).trans
+  have divided : Eq (archiveRoundedHalf spread) (Nat.div spread.succ two) :=
+    Nat.shiftRight_eq_div_pow spread.succ Nat.zero.succ
+  have twiceSucc : Eq (radius.succ.mul two) (radius.add radius).succ.succ :=
+    (Nat.mul_two radius.succ).trans
       ((Nat.add_succ radius.succ radius).trans (congrArg Nat.succ (Nat.succ_add radius radius)))
-  let divCmp := quotientBelow spread.succ two radius.succ twoPositive
+  let divCmp := Nat.div_lt_iff_lt_mul
+    (x := spread.succ) (y := radius.succ) twoPositive
   let oneInside := Nat.lt_succ_iff (m := archiveRoundedHalf spread) (n := radius)
   Iff.intro
     (fun fits =>
-      let h := Eq.subst (motive := Nat.lt spread.succ) twiceSucc (divCmp.mp (oneInside.mpr fits))
+      let ltDiv := Eq.subst (motive := fun n => Nat.lt n radius.succ) divided (oneInside.mpr fits)
+      let h := Eq.subst (motive := Nat.lt spread.succ) twiceSucc (divCmp.mp ltDiv)
       Nat.le_of_succ_le_succ (Nat.le_of_succ_le_succ h))
     (fun fits =>
-      have four : Nat.lt spread.succ (radius.add radius).succ.succ :=
+      have before : Nat.lt spread.succ (radius.add radius).succ.succ :=
         Nat.succ_le_succ (Nat.succ_le_succ fits)
-      oneInside.mp (divCmp.mpr (Eq.subst (motive := Nat.lt spread.succ) twiceSucc.symm four)))
+      let ltDiv := divCmp.mpr (Eq.subst (motive := Nat.lt spread.succ) twiceSucc.symm before)
+      oneInside.mp (Eq.subst (motive := fun n => Nat.lt n radius.succ) divided.symm ltDiv))
 
 private theorem spreadAsTranslation (lower upper : Int) (ordered : Int.le lower upper) :
     Eq (lower.add (Int.ofNat (upper.sub lower).natAbs)) upper :=
