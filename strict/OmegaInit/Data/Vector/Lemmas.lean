@@ -13,6 +13,7 @@ import OmegaInit.Data.Array.Lemmas
 import OmegaInit.Data.List.Lemmas
 public import OmegaInit.Data.Nat.Lemmas
 import OmegaInit.Data.List.BasicAux
+import OmegaInit.Omega
 
 port_proof Vector.eq_mk by_constructive_casts
 port_proof Vector.toArray_inj by_constructive_casts
@@ -128,3 +129,14 @@ private theorem Omega.Vector.ltArraySize {α : Type u} {n : Omega.Nat} {xs : Ome
 
 port_proof Vector.getElem_mk._proof_2 using Omega.Vector.ltArraySize
 port_alternative_proof Vector.mk_isEqv_mk from OmegaChecks.InitPort.Alternatives.VectorNested
+
+port_proof Vector.eraseIdx_mk._proof_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration Vector.insertIdx_mk._proof_1 by_constructive_rules keeping_private_names
+port_proof Vector.insertIdx_mk._proof_2 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Vector.insertIdx_mk._proof_3 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Vector.getElem?_mk by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Vector.cast_mk._proof_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Vector.push_mk._proof_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Vector.mk_append_mk._proof_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration Vector.mem_mk.match_1_1 by_constructive_rules keeping_private_names
+port_proof Vector.mem_mk by_constructive_rules keeping_private_names with_pinned_visibility

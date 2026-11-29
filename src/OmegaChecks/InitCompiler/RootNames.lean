@@ -121,7 +121,7 @@ public def defeqTagModule (owner : Name) : Bool :=
 
 /-- Modules that publish direct, named simp theorems at their defining sites. -/
 public def directSimpModule (owner : Name) : Bool :=
-  [`OmegaInit.Data.Array.Erase, `OmegaInit.Data.Array.InsertIdx, `OmegaInit.Data.BitVec.Bootstrap, `OmegaInit.Data.BitVec.Bitblast, `OmegaInit.Data.BitVec.Lemmas, `OmegaInit.Data.ByteArray.Basic, `OmegaInit.Data.ByteArray.Lemmas,
+  [`OmegaInit.Data.Array.Erase, `OmegaInit.Data.Array.InsertIdx, `OmegaInit.Data.Vector.InsertIdx, `OmegaInit.Data.BitVec.Bootstrap, `OmegaInit.Data.BitVec.Bitblast, `OmegaInit.Data.BitVec.Lemmas, `OmegaInit.Data.ByteArray.Basic, `OmegaInit.Data.ByteArray.Lemmas,
     `OmegaInit.Data.List.Basic, `OmegaInit.Data.List.Lemmas, `OmegaInit.Data.List.Nat.Basic, `OmegaInit.Data.List.Nat.Erase,
     `OmegaInit.Data.List.Nat.InsertIdx, `OmegaInit.Data.List.Nat.Modify, `OmegaInit.Data.List.Sort.Basic, `OmegaInit.Data.String.Basic,
     `OmegaInit.Data.String.Lemmas.Intercalate, `OmegaInit.Data.String.Defs, `OmegaInit.Data.Int.Lemmas, `OmegaInit.Data.Int.Order, `OmegaInit.Data.Int.Pow,

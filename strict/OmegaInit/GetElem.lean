@@ -28,7 +28,6 @@ port_definition instGetElem?OfGetElemOfDecidable with_native_code
 attribute [instance 100] Omega.instGetElem?OfGetElemOfDecidable
 
 port_definition Fin.instGetElemFinVal with_native_code with_pinned_visibility
-attribute [instance] Omega.Fin.instGetElemFinVal
 
 port_proof getElem_congr by_constructive_casts
 port_proof getElem_congr_coll by_constructive_casts
@@ -47,7 +46,6 @@ port_definition List.get!Internal._f with_pinned_visibility
 port_definition List.get!Internal with_pinned_visibility
 port_structural_code List.get!Internal on_arg 3
 port_definition List.instGetElem?NatLtLength with_native_code with_pinned_visibility
-attribute [instance] Omega.List.instGetElem?NatLtLength
 port_proof List.get?Internal_eq_getElem? by_reflexivity
 port_proof List.get!Internal_eq_getElem! by_reflexivity
 
@@ -59,6 +57,10 @@ port_proof List.getElem?_eq_getElem by_constructive_casts
 port_definition LawfulGetElem.getElem?_def._autoParam
 port_definition LawfulGetElem.getElem!_def._autoParam
 port_native_records LawfulGetElem
+port_proof instLawfulGetElem by_constructive_rules keeping_private_names with_pinned_visibility
+attribute [instance 100] Omega.instLawfulGetElem
+attribute [instance] Omega.Fin.instGetElemFinVal
+attribute [instance] Omega.List.instGetElem?NatLtLength
 port_private_declaration List.getElem?_eq_none_iff.match_1_1
 port_definition List.getElem?_eq_none_iff._f by_constructive_casts
 port_proof List.getElem?_eq_none_iff by_constructive_casts

@@ -8,6 +8,7 @@ module
 prelude
 public import OmegaInit.Data.Array.Basic
 import OmegaInit.Data.Array.Bootstrap
+import OmegaInit.Data.Array.InsertIdx
 import OmegaInit.Data.Array.Lemmas
 import OmegaInit.GetElem
 import OmegaInit.Data.Fin.Basic
@@ -150,3 +151,13 @@ port_definition Vector.instLE with_pinned_visibility
 attribute [instance] Omega.Vector.instLT Omega.Vector.instLE
 port_definition Vector.lex._auto_1
 port_alternative_definition Vector.lex from OmegaChecks.InitPort.Alternatives.ArrayLex
+
+port_definition Vector.eraseIdx._auto_1 with_native_code keeping_private_names with_pinned_visibility
+port_proof Vector.eraseIdx._proof_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Vector.swapAt._proof_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Vector.eraseIdx with_native_code keeping_private_names with_pinned_visibility
+port_definition Vector.insertIdx._auto_1 with_native_code keeping_private_names with_pinned_visibility
+port_proof Vector.insertIdx._proof_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Vector.insertIdx._proof_2 by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Vector.insertIdx with_native_code keeping_private_names with_pinned_visibility
+port_proof Vector.mk.congr_simp by_constructive_rules keeping_private_names with_pinned_visibility
