@@ -65,12 +65,13 @@ public unsafe def writeCode (lib : System.FilePath) (mod : Name) (compiled : Env
   let data := old.map (·.1)
   let fullNames := NameSet.ofList data[2]!.constNames.toList
   let publicNames := NameSet.ofList data[0]!.constNames.toList
-  -- Full imports already index private kernel declarations. Ordinary imports can
-  -- load the full IR for macros, so neither IR part may expose a new kernel name.
+  -- Full imports already index private kernel declarations. Ordinary imports also
+  -- use the full IR for macros and must retain genuine native extern bindings.
   let preservePrivate (before after : ModuleData) := Id.run do
     let existing := NameSet.ofList before.extraConstNames.toList
     let extras := after.extraConstNames.filter fun n =>
-      !isPrivateName n || !fullNames.contains n || publicNames.contains n || existing.contains n
+      !isPrivateName n || !fullNames.contains n || publicNames.contains n ||
+        existing.contains n || isExtern compiled n
     return {after with extraConstNames := extras}
   let mut parts := #[]
   for (previous, _) in old, file in paths, level in levels do
