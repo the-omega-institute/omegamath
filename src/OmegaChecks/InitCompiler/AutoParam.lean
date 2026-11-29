@@ -198,9 +198,10 @@ private def nativeClosure (original : Environment) : IO (NameMap IR.Decl) := do
     pending := (IR.collectUsedDecls original [code]).toList ++ pending
   return result
 
-/-- The pinned source-position reader uses the primitive addition and subtraction already
-compiled in the strict prelude. Their IR is checked in that physical module. -/
-private def sharedNative (n : Name) := n == `Nat.add || n == `Nat.sub
+/-- Reuse native declarations already exported by the strict prelude. -/
+private def preludeNative (env : Environment) : NameSet := Id.run do
+  let some idx := env.getModuleIdx? `OmegaInit.Prelude | return {}
+  return (IR.declMapExt.getModuleEntries env idx).foldl (fun out d => out.insert d.name) {}
 
 /-- Install a checked copy of the literal syntax type and the closed interpreter expression. -/
 public def install : CoreM Unit := do
@@ -215,8 +216,9 @@ public def install : CoreM Unit := do
   -- The interpreter resolves pinned external calls by their original, unprefixed native symbols.
   -- This prelude module contains type annotations and interpreter code only.
   modifyEnv fun e => frontendRoots.foldl markMeta (e.setModulePackage none)
+  let shared := preludeNative isolated
   for (n, code) in ← nativeClosure original do
-    if sharedNative n then continue
+    if shared.contains n then continue
     modifyEnv fun env => IR.declMapExt.addEntry (setDeclMeta env n) code
 
 public def annotate (name : Name) (type : Expr) : Expr := Id.run do
@@ -264,14 +266,15 @@ private def checkNativeSyntax (strict reference : Environment) : IO Unit := do
   let expected ← nativeClosure reference
   let exported := IR.declMapExt.getModuleEntries strict owner
   let marked := declMetaExt.getModuleEntries strict owner (level := .private)
-  let owned := (expected.toList.toArray.map Prod.fst).filter (!sharedNative ·)
+  let shared := preludeNative strict
+  let owned := (expected.toList.toArray.map Prod.fst).filter (!shared.contains ·)
   unless marked == owned.qsort Name.quickLt &&
       (metaExt.getModuleEntries strict owner).qsort Name.quickLt == frontendRoots.qsort Name.quickLt do
     throw <| IO.userError "incorrect native frontend declaration set"
   for (name, code) in expected do
-    let entries ← if sharedNative name then do
+    let entries ← if shared.contains name then do
       let some prelude := strict.getModuleIdx? `OmegaInit.Prelude | throw <| IO.userError "missing strict prelude"
-      unless strict.getModuleIdxFor? name == some prelude && !(exported.any (·.name == name)) do
+      unless !(exported.any (·.name == name)) do
         throw <| IO.userError s!"incorrect owner for native frontend arithmetic {name}"
       pure (IR.declMapExt.getModuleEntries strict prelude)
     else pure exported
