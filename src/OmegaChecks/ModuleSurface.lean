@@ -440,7 +440,8 @@ private def checkElaboration (env full : Environment) (reference? : Option Envir
     if #[`OmegaInit.Data.Order.MinMaxOn, `OmegaInit.Data.Array.GetLit].contains owner &&
         ext == Meta.congrKindsExt.name then
       continue
-    if owner == `OmegaInit.Data.Order.MinMaxOn && ext == Linter.deprecatedAttr.ext.name then
+    if #[`OmegaInit.Data.Order.MinMaxOn, `OmegaInit.Data.Order.LemmasExtra].contains owner &&
+        ext == Linter.deprecatedAttr.ext.name then
       continue
     unless entries.isEmpty || supportedExtension ext do
       throw <| IO.userError s!"no elaboration correspondence for public environment extension {ext} in {owner}"
@@ -790,7 +791,7 @@ def check (strict : Environment) (full? : Option Environment := none) : IO (Arra
       unless actual.size == expected.size && expected.all (fun (n, kinds) =>
           actual.find? (·.1 == n) |>.any (·.2 == kinds)) do
         throw <| IO.userError s!"congruence argument kinds differ in {port}"
-    if port == `OmegaInit.Data.Order.MinMaxOn then
+    if #[`OmegaInit.Data.Order.MinMaxOn, `OmegaInit.Data.Order.LemmasExtra].contains port then
       let some officialIdx := reference.getModuleIdx? official | throw <| IO.userError s!"missing {official}"
       let deprecations := Linter.deprecatedAttr.ext
       let entries := deprecations.getModuleEntries strict idx

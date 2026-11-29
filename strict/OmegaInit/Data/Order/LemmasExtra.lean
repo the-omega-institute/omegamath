@@ -1,0 +1,57 @@
+/-
+Copyright (c) 2025 Lean FRO, LLC. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Paul Reichert
+-/
+module
+prelude
+public import OmegaInit.Data.Order.Classes
+public import OmegaInit.Data.Order.ClassesExtra
+public import OmegaInit.Data.Order.Ord
+import OmegaInit.Data.Bool
+import OmegaInit.PropLemmas
+import OmegaInit.Data.Order.FactoriesExtra
+import OmegaInit.Data.Order.Lemmas
+
+port_proof Std.compare_eq_eq_iff_eq
+port_proof Std.instTotalLeOfLawfulOrderOrd by_constructive_casts
+port_proof Std.instLawfulBEqOrdOfLawfulOrderOrdOfLawfulOrderBEq by_constructive_casts
+port_alternative_proof Std.instLawfulEqOrdOfLawfulOrderOrdOfIsPartialOrder from OmegaChecks.InitPort.Alternatives.OrderPackages
+port_alternative_proof Std.instLawfulEqOrdOfLawfulOrderOrdOfAntisymmLe from OmegaChecks.InitPort.Alternatives.OrderPackages
+port_alternative_proof Std.instAntisymmLeOfLawfulOrderOrdOfLawfulEqOrd from OmegaChecks.InitPort.Alternatives.OrderPackages
+port_alternative_proof Std.instOrientedOrdOfLawfulOrderOrd from OmegaChecks.InitPort.Alternatives.OrderPackages
+port_alternative_proof Std.instTransOrdOfLawfulOrderOrdOfIsPreorder from OmegaChecks.InitPort.Alternatives.OrderPackages
+port_proof Std.IsLinearPreorder.of_ord by_constructive_casts
+port_proof Std.IsLinearOrder.of_ord by_constructive_casts
+port_alternative_proof Std.LawfulOrderLT.of_ord from OmegaChecks.InitPort.Alternatives.OrderPackages
+port_alternative_proof Std.LawfulOrderBEq.of_ord from OmegaChecks.InitPort.Alternatives.OrderPackages
+port_proof Std.LawfulOrderInf.of_ord by_constructive_casts
+port_proof Std.LawfulOrderMin.of_ord by_constructive_casts
+port_proof Std.LawfulOrderSup.of_ord by_constructive_casts
+port_proof Std.LawfulOrderMax.of_ord by_constructive_casts
+port_alternative_proof Std.min_eq_ite_isLE_compare from OmegaChecks.InitPort.Alternatives.OrderPackages
+port_proof Std.min_eq_if_isLE_compare by_constructive_casts
+port_alternative_proof Std.max_eq_ite_isGE_compare from OmegaChecks.InitPort.Alternatives.OrderPackages
+port_proof Std.max_eq_if_isGE_compare by_constructive_casts
+port_alternative_proof Std.instLawfulOrderBEqOfLawfulBEqOrdOfLawfulOrderOrd from OmegaChecks.InitPort.Alternatives.OrderPackages
+
+attribute [instance] Omega.Std.instOrientedOrdOfLawfulOrderOrd
+attribute [instance] Omega.Std.instTransOrdOfLawfulOrderOrdOfIsPreorder
+attribute [instance] Omega.Std.instLawfulBEqOrdOfLawfulOrderOrdOfLawfulOrderBEq
+attribute [instance] Omega.Std.instLawfulEqOrdOfLawfulOrderOrdOfIsPartialOrder
+attribute [instance] Omega.Std.instTotalLeOfLawfulOrderOrd
+attribute [instance] Omega.Std.instLawfulEqOrdOfLawfulOrderOrdOfAntisymmLe
+attribute [instance] Omega.Std.instAntisymmLeOfLawfulOrderOrdOfLawfulEqOrd
+attribute [instance] Omega.Std.instLawfulOrderBEqOfLawfulBEqOrdOfLawfulOrderOrd
+
+port_deprecation Std.min_eq_if_isLE_compare
+port_deprecation Std.max_eq_if_isGE_compare
+
+/- Open: Classical.Order.instOrd is noncomputable. Its pinned comparison distinguishes
+the two constant relations True and False. Classical.Order.instLawfulOrderOrd forces
+different comparisons on two total test relations through isLE_compare. The compiled
+clients erase the relation. Neither official declaration exports a native implementation.
+The zero-axiom reductions are in OmegaChecks.InitBoundaries.ClassicalOrderDecisions.
+
+Std.instCommutativeMinOfLawfulOrderLeftLeaningMinOfIsLinearOrder implies double-negation
+stability of arbitrary equalities as proved by AbstractOrder.stableEqualityOfCommutativeMin. -/

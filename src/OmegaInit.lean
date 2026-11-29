@@ -66,6 +66,7 @@ public import OmegaInit.Data.Order.Classes
 public import OmegaInit.Data.Order.ClassesExtra
 public import OmegaInit.Data.Order.Factories
 public import OmegaInit.Data.Order.FactoriesExtra
+public import OmegaInit.Data.Order.LemmasExtra
 public import OmegaInit.Data.Order.MinMaxOn
 public import OmegaInit.Data.PLift
 public import OmegaInit.Data.Prod
