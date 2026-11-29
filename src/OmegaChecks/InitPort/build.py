@@ -4,7 +4,7 @@ from collections import Counter, defaultdict
 from filecmp import cmp
 from graphlib import CycleError, TopologicalSorter
 from path_io_test import check_paths
-from generated_native import check_runtime_ir, compile_generated
+from generated_native import check_runtime_ir, compile_generated, native_entry
 import json
 import omegamath
 from hosted import foundation_files, link_other_roots, make_view
@@ -174,7 +174,12 @@ def check_state_consumer(stage, artifact, tool, filename, objects):
     run("lean", "-R", STRICT_SOURCES, "-c", consumer, STRICT_SOURCES / (tool + "Consumer.lean"),
         env={**os.environ, "LEAN_PATH": str(artifact)})
     app = stage / (filename + "-consumer")
-    run("leanc", "-I", HERE, consumer, *objects, HERE / "consumers" / (filename + "_consumer.c"), "-o", app)
+    flags = []
+    if tool == "Promise":
+        bridge = (stage / "promise.c").read_text()
+        flags = ["-DOMEGA_PROMISE_RESULT=" + native_entry(bridge, "IO_Promise_result_x3f___boxed"),
+                 "-DOMEGA_PROMISE_DEFAULT=" + native_entry(bridge, "IO_Promise_resultD___boxed")]
+    run("leanc", "-I", HERE, *flags, consumer, *objects, HERE / "consumers" / (filename + "_consumer.c"), "-o", app)
     run(app)
 
 
@@ -321,7 +326,7 @@ def generate(stage, product, seed, roots, excluded):
         compile_state_runtime(stage, product, artifact, inventory, "Promise", "promise", {
             "Init.System.Promise": {"IO.Promise.new", "IO.Promise.resolve", "IO.Promise.isResolved", "IO.Promise.result?", "IO.Promise.resultD"},
             "Init.Core": {"Task.pure", "Task.get", "Task.map", "Task.bind"},
-        }, [raw_task])
+        }, [raw_task, product / "native/task.o"])
     sharing = []
 
     def install_sharing():

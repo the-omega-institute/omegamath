@@ -11,8 +11,8 @@ extern lean_obj_res omega_smoke_task_get(lean_obj_arg, lean_obj_arg);
 extern lean_obj_res omega_smoke_task_pattern(lean_obj_arg, lean_obj_arg);
 extern lean_obj_res omega_smoke_task_pure(lean_obj_arg, lean_obj_arg);
 /* The same lifted entries are used when Lean passes these operations as closures. */
-extern lean_obj_res l_Omega_IO_Promise_result_x3f___boxed(lean_obj_arg, lean_obj_arg);
-extern lean_obj_res l_Omega_IO_Promise_resultD___boxed(lean_obj_arg, lean_obj_arg, lean_obj_arg);
+extern lean_obj_res OMEGA_PROMISE_RESULT(lean_obj_arg, lean_obj_arg);
+extern lean_obj_res OMEGA_PROMISE_DEFAULT(lean_obj_arg, lean_obj_arg, lean_obj_arg);
 extern lean_obj_res l_omegaRawTaskRead(lean_obj_arg, lean_obj_arg);
 extern lean_obj_res runtime_initialize_PromiseConsumer(uint8_t builtin);
 
@@ -81,7 +81,7 @@ int main(void) {
     if (p == q) exit(5);
     lean_object *a = pending_result(p), *b = pending_result(q);
     lean_inc(q);
-    lean_object *boxed = l_Omega_IO_Promise_result_x3f___boxed(lean_box(0), q);
+    lean_object *boxed = OMEGA_PROMISE_RESULT(lean_box(0), q);
     lean_inc(p);
     lean_object *success = omega_smoke_default(lean_box(0), p, lean_box(99));
     check_resolved(p, 0);
@@ -103,7 +103,7 @@ int main(void) {
     lean_object *drop = allocate();
     lean_object *t = pending_result(drop);
     lean_inc(drop);
-    lean_object *defaulted = l_Omega_IO_Promise_resultD___boxed(lean_box(0), drop, lean_mk_string("fallback"));
+    lean_object *defaulted = OMEGA_PROMISE_DEFAULT(lean_box(0), drop, lean_mk_string("fallback"));
     lean_dec(drop);
     lean_object *none = omega_smoke_task_pattern(lean_box(0), t);
     if (none != lean_box(0)) exit(6);
