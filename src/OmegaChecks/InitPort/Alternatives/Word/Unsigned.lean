@@ -7,6 +7,26 @@ import all Init.Data.UInt.Lemmas
 
 namespace OmegaChecks.InitPort.Alternatives
 
+public theorem UInt8.toNat_ofNat_of_lt' : type_of% @_root_.UInt8.toNat_ofNat_of_lt' := by
+  intro n below
+  exact _root_.UInt8.toNat_ofNat'.trans (Nat.mod_eq_of_lt below)
+
+public theorem UInt16.toNat_ofNat_of_lt' : type_of% @_root_.UInt16.toNat_ofNat_of_lt' := by
+  intro n below
+  exact _root_.UInt16.toNat_ofNat'.trans (Nat.mod_eq_of_lt below)
+
+public theorem UInt32.toNat_ofNat_of_lt' : type_of% @_root_.UInt32.toNat_ofNat_of_lt' := by
+  intro n below
+  exact _root_.UInt32.toNat_ofNat'.trans (Nat.mod_eq_of_lt below)
+
+public theorem UInt64.toNat_ofNat_of_lt' : type_of% @_root_.UInt64.toNat_ofNat_of_lt' := by
+  intro n below
+  exact _root_.UInt64.toNat_ofNat'.trans (Nat.mod_eq_of_lt below)
+
+public theorem USize.toNat_ofNat_of_lt' : type_of% @_root_.USize.toNat_ofNat_of_lt' := by
+  intro n below
+  exact _root_.USize.toNat_ofNat'.trans (Nat.mod_eq_of_lt below)
+
 public theorem UInt16.toNat_toUInt32 : type_of% @_root_.UInt16.toNat_toUInt32 := by
   intro x
   exact (_root_.UInt32.toFin_val x.toUInt32).symm.trans ((congrArg Fin.val (_root_.UInt16.toFin_toUInt32 x)).trans
