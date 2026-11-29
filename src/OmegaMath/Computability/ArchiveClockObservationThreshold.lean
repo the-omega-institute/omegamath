@@ -8,163 +8,225 @@ import all OmegaMath.Computability.ArchiveClockFixedRate
 import all OmegaMath.Computability.ArchiveClockObservedPhaseGraph
 import Init.Data.List.FinRange
 import Init.Data.Vector.Lemmas
+import Init.Data.List.MinMax
 import Init.Omega
 
 public section
 namespace Omega.Computability.ArchiveTables.ArchivePhaseGraph
 
-private def IdentityEdge {V : Type} (a b : V) (weight : Nat) : Prop := a = b ∧ weight = 0
+private def WithUndirectedEdge {V : Type} (edge : V → V → Nat → Prop) (a b : V) (c : Nat)
+    (x y : V) (w : Nat) : Prop :=
+  edge x y w ∨ (x=a ∧ y=b ∧ w=c) ∨ (x=b ∧ y=a ∧ w=c)
 
-private theorem identityWalk_iff {V : Type} (a b : V) (weight : Nat) :
-    WeightedWalk IdentityEdge a weight b ↔ a = b ∧ weight = 0 := by
-  constructor
-  · intro path
-    induction path with
-    | nil => exact ⟨rfl,rfl⟩
-    | snoc _ edge previous =>
-      obtain ⟨rfl,rfl⟩ := edge
-      obtain ⟨rfl,rfl⟩ := previous
-      exact ⟨rfl,rfl⟩
-  · rintro ⟨rfl,rfl⟩
-    exact .nil
+private def UsesBridge {V : Type} (edge : V → V → Nat → Prop)
+    (start finish a b : V) (weight cost : Nat) : Prop :=
+  ∃ before after, WeightedWalk edge start before a ∧ WeightedWalk edge b after finish ∧
+    weight = before+cost+after
 
-private def PaddedEdge {V : Type} (edge : V → V → Nat → Prop) (a b : V) (weight : Nat) : Prop :=
-  edge a b weight ∨ IdentityEdge a b weight
-
-private theorem purge_padding {V : Type} {edge : V → V → Nat → Prop} {start finish : V} {w k : Nat}
-    (path : CountedWalk IdentityEdge (PaddedEdge edge) start w k finish) :
-    WeightedWalk edge start w finish := by
-  induction path with
-  | nil => exact .nil
-  | constant _ edge prior =>
-    obtain ⟨rfl,rfl⟩ := edge
-    exact Nat.add_zero _ ▸ prior
-  | growing _ step prior =>
-    rcases step with actual | ⟨rfl,rfl⟩
-    · exact .snoc prior actual
-    · exact Nat.add_zero _ ▸ prior
-
-private theorem SimpleWeightedWalk.toPadded {V : Type} {edge : V → V → Nat → Prop}
+private theorem SimpleWeightedWalk.finish_mem {V : Type} {edge : V → V → Nat → Prop}
     {start finish : V} {w : Nat} {seen : List V}
-    (path : SimpleWeightedWalk edge start w finish seen) :
-    ∃ count, CountedWalk IdentityEdge (PaddedEdge edge) start w count finish ∧ count+1 = seen.length := by
-  induction path with
-  | nil => exact ⟨0,.nil,rfl⟩
-  | snoc _ arc _ prior =>
-    obtain ⟨k, trace, size⟩ := prior
-    exact ⟨k+1, .growing trace (Or.inl arc), by simp; omega⟩
+    (route : SimpleWeightedWalk edge start w finish seen) : finish ∈ seen := by
+  cases route with
+  | nil => simp
+  | snoc => simp
 
-private theorem add_padding {V : Type} {edge : V → V → Nat → Prop}
-    {start finish : V} {w count : Nat}
-    (path : CountedWalk IdentityEdge (PaddedEdge edge) start w count finish) (extra : Nat) :
-    CountedWalk IdentityEdge (PaddedEdge edge) start w (count+extra) finish := by
-  induction extra with
-  | zero => exact path
-  | succ more prior =>
-    have extension : CountedWalk IdentityEdge (PaddedEdge edge) start (w+0)
-        ((count+more)+1) finish := .growing prior (Or.inr ⟨rfl,rfl⟩)
-    simpa only [Nat.add_zero, Nat.add_succ] using extension
+private theorem SimpleWeightedWalk.split_bridge {V : Type} {edge : V → V → Nat → Prop}
+    {start finish a b : V} {w c : Nat} {seen : List V}
+    (route : SimpleWeightedWalk (WithUndirectedEdge edge a b c) start w finish seen) :
+    WeightedWalk edge start w finish ∨
+      (a ∈ seen ∧ b ∈ seen ∧
+        (UsesBridge edge start finish a b w c ∨ UsesBridge edge start finish b a w c)) := by
+  induction route with
+  | nil => exact Or.inl .nil
+  | @snoc w x y c' seen previous link fresh prior =>
+    rcases link with old | ⟨forward, dest, cost⟩ | ⟨reverse, dest, cost⟩
+    · rcases prior with oldPath | ⟨seenA,seenB,route | route⟩
+      · exact Or.inl (.snoc oldPath old)
+      · obtain ⟨left,right,tailL,tailR,price⟩ := route
+        exact Or.inr ⟨List.mem_cons.mpr (Or.inr seenA),List.mem_cons.mpr (Or.inr seenB),
+          Or.inl ⟨left,right+c',tailL,.snoc tailR old,by omega⟩⟩
+      · obtain ⟨left,right,tailL,tailR,price⟩ := route
+        exact Or.inr ⟨List.mem_cons.mpr (Or.inr seenA),List.mem_cons.mpr (Or.inr seenB),
+          Or.inr ⟨left,right+c',tailL,.snoc tailR old,by omega⟩⟩
+    · subst x y c'
+      rcases prior with oldPath | ⟨_,seenB,_⟩
+      · exact Or.inr ⟨List.mem_cons.mpr (Or.inr previous.finish_mem), List.mem_cons.mpr (Or.inl rfl),
+          Or.inl ⟨w,0,oldPath,.nil,by simp⟩⟩
+      · exact False.elim (fresh seenB)
+    · subst x y c'
+      rcases prior with oldPath | ⟨seenA,_,_⟩
+      · exact Or.inr ⟨List.mem_cons.mpr (Or.inl rfl), List.mem_cons.mpr (Or.inr previous.finish_mem),
+          Or.inr ⟨w,0,oldPath,.nil,by simp⟩⟩
+      · exact False.elim (fresh seenA)
 
-private theorem bounded_padded_walk {n : Nat} {edge : Fin n → Fin n → Nat → Prop}
-    {start finish : Fin n} {w : Nat} (path : WeightedWalk edge start w finish) :
-    ∃ best, CountedWalk IdentityEdge (PaddedEdge edge) start best (n-1) finish ∧ best ≤ w := by
-  obtain ⟨best, seen, simple, bound⟩ := path.removeCycles
-  obtain ⟨count, trace, size⟩ := simple.toPadded
-  have lengthBound := simple.distinct.length_le_of_subset (fun v _ => List.mem_finRange v)
-  rw [List.length_finRange] at lengthBound
-  have fits : count ≤ n-1 := by omega
-  have route := add_padding trace (n-1-count)
-  have countEq : count+(n-1-count)=n-1 := by omega
-  exact ⟨best, countEq ▸ route, bound⟩
+private theorem observedAddition_paths {V : Type} [DecidableEq V] {edge : V → V → Nat → Prop}
+    {start finish a b : V} {w c : Nat}
+    (route : WeightedWalk (WithUndirectedEdge edge a b c) start w finish) :
+    ∃ smaller, smaller ≤ w ∧
+      (WeightedWalk edge start smaller finish ∨
+        UsesBridge edge start finish a b smaller c ∨ UsesBridge edge start finish b a smaller c) := by
+  obtain ⟨weight,seen,simple,short⟩ := route.removeCycles
+  refine ⟨weight,short,?_⟩
+  rcases simple.split_bridge with old | ⟨_,_,via⟩
+  · exact Or.inl old
+  · exact Or.inr via
 
-private def finiteDistanceTable {n : Nat} (arcs : List (Fin n × Fin n × Nat))
-    (start : Fin n) : Vector (Option Nat) n :=
-  let padded := arcs ++ (List.finRange n).map (fun v => (v,v,0))
-  countedWalkLayerTable padded (fun a b => if a = b then some 0 else none) start (n-1)
+private def throughEdge {V : Type} (costs : V → V → Option Nat)
+    (a b start finish : V) (c : Nat) : Option Nat :=
+  (costs start a).bind fun l => (costs b finish).map fun r => l+c+r
 
-private theorem finiteDistanceTable_exact {n : Nat} {edge : Fin n → Fin n → Nat → Prop}
-    (arcs : List (Fin n × Fin n × Nat)) (enumerates : ∀ a b w, (a,b,w) ∈ arcs ↔ edge a b w)
-    (start finish : Fin n) :
-    ExactMinimum (fun w => WeightedWalk edge start w finish) (finiteDistanceTable arcs start)[finish.val] := by
-  let padded := arcs ++ (List.finRange n).map (fun v => (v,v,0))
-  have paddedExact (a b : Fin n) (w : Nat) : (a,b,w) ∈ padded ↔ PaddedEdge edge a b w := by
-    simp only [padded, List.mem_append, enumerates]
-    refine or_congr_right ?_
-    constructor
-    · intro member
-      obtain ⟨v, _, eq⟩ := List.mem_map.mp member
-      cases eq
-      exact ⟨rfl,rfl⟩
-    · rintro ⟨rfl,rfl⟩
-      exact List.mem_map.mpr ⟨a,List.mem_finRange a,rfl⟩
-  let identityCost (a b : Fin n) : Option Nat := if a = b then some 0 else none
-  have identityExact (a b : Fin n) : ExactMinimum (fun w => WeightedWalk IdentityEdge a w b)
-      (identityCost a b) := by
+private def addEdgeDistance {V : Type} (costs : V → V → Option Nat)
+    (a b : V) (c : Nat) (start finish : V) : Option Nat :=
+  ([costs start finish, throughEdge costs a b start finish c,
+      throughEdge costs b a start finish c].filterMap id).min?
+
+private theorem WeightedWalk.in_extended {V : Type} {edge : V → V → Nat → Prop}
+    {start finish a b : V} {w c : Nat} (walk : WeightedWalk edge start w finish) :
+    WeightedWalk (WithUndirectedEdge edge a b c) start w finish := by
+  exact walk.mapVertices id (fun _ _ _ h => Or.inl h)
+
+private theorem addEdgeDistance_exact {V : Type} [DecidableEq V] {edge : V → V → Nat → Prop}
+    (costs : V → V → Option Nat)
+    (exactCost : ∀ x y, ExactMinimum (fun w => WeightedWalk edge x w y) (costs x y))
+    (a b : V) (c : Nat) (start finish : V) :
+    ExactMinimum (fun w => WeightedWalk (WithUndirectedEdge edge a b c) start w finish)
+      (addEdgeDistance costs a b c start finish) := by
+  have traverse (x y : V)
+      (link : WithUndirectedEdge edge a b c x y c) (w : Nat)
+      (reported : throughEdge costs x y start finish c = some w) :
+      WeightedWalk (WithUndirectedEdge edge a b c) start w finish := by
+    obtain ⟨left, before, after⟩ := Option.bind_eq_some_iff.mp reported
+    obtain ⟨right, past, rfl⟩ := Option.map_eq_some_iff.mp after
+    have initial := ((exactCost start x).1 _ before).in_extended (a := a) (b := b) (c := c)
+    have final := ((exactCost y finish).1 _ past).in_extended (a := a) (b := b) (c := c)
+    exact (.snoc initial link : WeightedWalk (WithUndirectedEdge edge a b c) start (left+c) y).append final
+  have costBound (x y : V) (w : Nat) (route : UsesBridge edge start finish x y w c) :
+      ∃ n, throughEdge costs x y start finish c = some n ∧ n ≤ w := by
+    obtain ⟨left,right,initial,final,rfl⟩ := route
+    obtain ⟨first,before,firstLe⟩ := (exactCost start x).2 _ initial
+    obtain ⟨last,after,lastLe⟩ := (exactCost y finish).2 _ final
+    exact ⟨first+c+last, by simp [throughEdge,before,after], by omega⟩
+  apply listMin_exact
+  · intro w candidate
+    obtain ⟨entry,present,found⟩ := List.mem_filterMap.mp candidate
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at present
+    rcases present with same | forward | reverse
+    · rw [same] at found
+      exact ((exactCost start finish).1 _ found).in_extended
+    · rw [forward] at found
+      exact traverse a b (Or.inr (Or.inl ⟨rfl,rfl,rfl⟩)) w found
+    · rw [reverse] at found
+      exact traverse b a (Or.inr (Or.inr ⟨rfl,rfl,rfl⟩)) w found
+  · intro w path
+    obtain ⟨shorter,short,before | forward | reverse⟩ := observedAddition_paths path
+    · obtain ⟨n,found,lower⟩ := (exactCost start finish).2 _ before
+      exact ⟨n,List.mem_filterMap.mpr ⟨costs start finish,by simp,found⟩,Nat.le_trans lower short⟩
+    · obtain ⟨n,found,lower⟩ := costBound a b _ forward
+      exact ⟨n,List.mem_filterMap.mpr ⟨throughEdge costs a b start finish c,by simp,found⟩,
+        Nat.le_trans lower short⟩
+    · obtain ⟨n,found,lower⟩ := costBound b a _ reverse
+      exact ⟨n,List.mem_filterMap.mpr ⟨throughEdge costs b a start finish c,by simp,found⟩,
+        Nat.le_trans lower short⟩
+
+private def UndirectedWeightedArcs {V : Type} (arcs : List (V × V × Nat))
+    (a b : V) (w : Nat) : Prop := (a,b,w) ∈ arcs ∨ (b,a,w) ∈ arcs
+
+private theorem UndirectedWeightedArcs.cons {V : Type} (arcs : List (V × V × Nat))
+    (a b : V) (w : Nat) :
+    UndirectedWeightedArcs ((a,b,w)::arcs) =
+      WithUndirectedEdge (UndirectedWeightedArcs arcs) a b w := by
+  funext x y c
+  apply propext
+  simp only [UndirectedWeightedArcs, WithUndirectedEdge, List.mem_cons, Prod.mk.injEq]
+  constructor
+  · rintro ((⟨rfl,rfl,rfl⟩ | existing) | (⟨rfl,rfl,rfl⟩ | existing))
+    · exact Or.inr (Or.inl ⟨rfl,rfl,rfl⟩)
+    · exact Or.inl (Or.inl existing)
+    · exact Or.inr (Or.inr ⟨rfl,rfl,rfl⟩)
+    · exact Or.inl (Or.inr existing)
+  · rintro ((existing | existing) | (⟨rfl,rfl,rfl⟩ | ⟨rfl,rfl,rfl⟩))
+    · exact Or.inl (Or.inr existing)
+    · exact Or.inr (Or.inr existing)
+    · exact Or.inl (Or.inl ⟨rfl,rfl,rfl⟩)
+    · exact Or.inr (Or.inl ⟨rfl,rfl,rfl⟩)
+
+private def distanceTableByInsertion {n : Nat} :
+    List (Fin n × Fin n × Nat) → Vector (Vector (Option Nat) n) n
+  | [] => Vector.ofFn fun a => Vector.ofFn fun b => if a = b then some 0 else none
+  | (a,b,w) :: remaining =>
+    let prior := distanceTableByInsertion remaining
+    Vector.ofFn fun source => Vector.ofFn fun finish =>
+      addEdgeDistance (fun x y => prior[x.val][y.val]) a b w source finish
+
+private theorem distanceTableByInsertion_exact {n : Nat} (arcs : List (Fin n × Fin n × Nat))
+    (a b : Fin n) : ExactMinimum (fun w => WeightedWalk (UndirectedWeightedArcs arcs) a w b)
+      (distanceTableByInsertion arcs)[a.val][b.val] := by
+  induction arcs generalizing a b with
+  | nil =>
+    simp only [distanceTableByInsertion, Vector.getElem_ofFn]
     constructor
     · intro w found
-      apply (identityWalk_iff a b w).2
-      unfold identityCost at found
       split at found
-      · rename_i same
-        exact ⟨same,(Option.some.inj found).symm⟩
+      · rename_i equal
+        have zero := Option.some.inj found
+        have same : a = b := Fin.eq_of_val_eq (congrArg Fin.val equal)
+        subst b w
+        exact .nil
       · cases found
-    · intro w route
-      obtain ⟨rfl,rfl⟩ := (identityWalk_iff a b w).1 route
-      exact ⟨0, by simp [identityCost], Nat.le_refl _⟩
-  obtain ⟨valid, least⟩ := countedWalkLayerTable_exact padded paddedExact identityCost identityExact
-    start finish (n-1)
-  constructor
-  · intro w found
-    exact purge_padding (valid w found)
-  · intro w route
-    obtain ⟨best, padded, lower⟩ := bounded_padded_walk route
-    obtain ⟨answer, found, smallest⟩ := least best padded
-    exact ⟨answer,found,Nat.le_trans smallest lower⟩
+    · intro w trace
+      cases trace with
+      | nil => simp
+      | snoc _ edge => simp [UndirectedWeightedArcs] at edge
+  | cons head tail prior =>
+    obtain ⟨x,y,weight⟩ := head
+    rw [UndirectedWeightedArcs.cons]
+    simp only [distanceTableByInsertion, Vector.getElem_ofFn]
+    exact addEdgeDistance_exact _ prior x y weight a b
 
 private def observationDistanceArcs (p q : Nat) (hp : 0 < p) (hq : 0 < q) (cap : Nat → Nat) :
     List (Fin (p+q) × Fin (p+q) × Nat) :=
   let left := fun k => packPhase (leftAt p q hp k)
   let right := fun k => packPhase (rightAt p q hq k)
   let ticks := List.range (p+q-Nat.gcd p q)
-  (ticks.map fun k => (left k, right k, cap k)) ++
-    (ticks.map fun k => (right k, left k, cap k)) ++
-    [(left 0,right 0,0),(right 0,left 0,0)]
+  (ticks.map fun k => (left k, right k, cap k)) ++ [(left 0,right 0,0)]
 
 private theorem observationDistanceArcs_exact (p q : Nat) (hp : 0 < p) (hq : 0 < q) (cap : Nat → Nat)
     (a b : Fin (p+q)) (weight : Nat) :
-    (a,b,weight) ∈ observationDistanceArcs p q hp hq cap ↔
+    UndirectedWeightedArcs (observationDistanceArcs p q hp hq cap) a b weight ↔
       ObservationOnlyEdge p q hp hq cap (unpackPhase a) (unpackPhase b) weight := by
   constructor
   · intro member
-    simp only [observationDistanceArcs, List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at member
-    rcases member with (forward | reverse) | first | second
+    simp only [UndirectedWeightedArcs, observationDistanceArcs, List.mem_append, List.mem_cons,
+      List.not_mem_nil, or_false] at member
+    rcases member with (forward | first) | (reverse | second)
     · obtain ⟨k, known, equal⟩ := List.mem_map.mp forward
       cases equal
       exact Or.inl ⟨k,List.mem_range.mp known,rfl,Or.inl ⟨unpack_pack_phase _,unpack_pack_phase _⟩⟩
+    · cases first
+      exact Or.inr (Or.inl ⟨unpack_pack_phase _,unpack_pack_phase _,rfl⟩)
     · obtain ⟨k, known, equal⟩ := List.mem_map.mp reverse
       cases equal
       exact Or.inl ⟨k,List.mem_range.mp known,rfl,Or.inr ⟨unpack_pack_phase _,unpack_pack_phase _⟩⟩
-    · cases first
-      exact Or.inr (Or.inl ⟨unpack_pack_phase _,unpack_pack_phase _,rfl⟩)
     · cases second
       exact Or.inr (Or.inr ⟨unpack_pack_phase _,unpack_pack_phase _,rfl⟩)
   · rintro (⟨k,known,rfl,⟨forward,reverse⟩ | ⟨reverse,forward⟩⟩ |
         ⟨forward,reverse,rfl⟩ | ⟨reverse,forward,rfl⟩)
-    · simp only [observationDistanceArcs, List.mem_append]
+    · simp only [UndirectedWeightedArcs, observationDistanceArcs, List.mem_append]
       exact Or.inl (Or.inl (List.mem_map.mpr ⟨k,List.mem_range.mpr known,by
         rw [← forward, ← reverse, pack_unpack_phase, pack_unpack_phase]⟩))
-    · simp only [observationDistanceArcs, List.mem_append]
-      exact Or.inl (Or.inr (List.mem_map.mpr ⟨k,List.mem_range.mpr known,by
+    · simp only [UndirectedWeightedArcs, observationDistanceArcs, List.mem_append]
+      exact Or.inr (Or.inl (List.mem_map.mpr ⟨k,List.mem_range.mpr known,by
         rw [← forward, ← reverse, pack_unpack_phase, pack_unpack_phase]⟩))
-    · simp only [observationDistanceArcs, List.mem_append, List.mem_cons, List.not_mem_nil, or_false]
-      exact Or.inr (Or.inl (by rw [← forward, ← reverse, pack_unpack_phase, pack_unpack_phase]))
-    · simp only [observationDistanceArcs, List.mem_append, List.mem_cons, List.not_mem_nil, or_false]
+    · simp only [UndirectedWeightedArcs, observationDistanceArcs, List.mem_append, List.mem_cons,
+        List.not_mem_nil, or_false]
+      exact Or.inl (Or.inr (by rw [← forward, ← reverse, pack_unpack_phase, pack_unpack_phase]))
+    · simp only [UndirectedWeightedArcs, observationDistanceArcs, List.mem_append, List.mem_cons,
+        List.not_mem_nil, or_false]
       exact Or.inr (Or.inr (by rw [← reverse, ← forward, pack_unpack_phase, pack_unpack_phase]))
 
 private def observationDistanceTable (p q : Nat) (hp : 0 < p) (hq : 0 < q) (cap : Nat → Nat) :
     Vector (Vector (Option Nat) (p+q)) (p+q) :=
-  let arcs := observationDistanceArcs p q hp hq cap
-  Vector.ofFn (finiteDistanceTable arcs)
+  distanceTableByInsertion (observationDistanceArcs p q hp hq cap)
 
 private def observationDistance (p q : Nat) (hp : 0 < p) (hq : 0 < q) (cap : Nat → Nat)
     (a b : Phase p q) : Option Nat :=
@@ -176,18 +238,19 @@ private theorem observationDistance_exact (p q : Nat) (hp : 0 < p) (hq : 0 < q) 
       (observationDistance p q hp hq cap a b) := by
   let edge := ObservationOnlyEdge p q hp hq cap
   let indexed (x y : Fin (p+q)) (w : Nat) := edge (unpackPhase x) (unpackPhase y) w
-  obtain ⟨valid, minimum⟩ := finiteDistanceTable_exact
-    (edge := indexed) (observationDistanceArcs p q hp hq cap)
-    (observationDistanceArcs_exact p q hp hq cap) (packPhase a) (packPhase b)
-  simp only [observationDistance, observationDistanceTable, Vector.getElem_ofFn]
+  obtain ⟨valid, minimum⟩ := distanceTableByInsertion_exact
+    (observationDistanceArcs p q hp hq cap) (packPhase a) (packPhase b)
+  simp only [observationDistance, observationDistanceTable]
   constructor
   · intro w found
-    have path := (valid w found).mapVertices unpackPhase (target := edge) (fun _ _ _ step => step)
+    have path := (valid w found).mapVertices unpackPhase (target := edge)
+      (fun x y cost arc => (observationDistanceArcs_exact p q hp hq cap x y cost).1 arc)
     simpa only [unpack_pack_phase] using path
   · intro w path
     apply minimum w
     apply path.mapVertices packPhase
     intro x y cost arc
+    apply (observationDistanceArcs_exact p q hp hq cap _ _ cost).2
     simpa [indexed,unpack_pack_phase] using arc
 
 private theorem observation_walk_reverse_weighted (p q : Nat) (hp : 0 < p) (hq : 0 < q)
