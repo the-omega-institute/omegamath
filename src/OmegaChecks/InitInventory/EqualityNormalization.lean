@@ -305,6 +305,57 @@ def witnesses : List (Name × (Name × Name)) := [
 
 end BooleanReflection
 
+namespace StringComparison
+
+/-- Reflect either the positive or the negative answer for a decidable relation. -/
+def Reflection {α : Type} (r : α → α → Prop) [DecidableRel r] (answer : Bool) : Prop :=
+  ∀ a b, decide (r a b) = answer → r a b = (if answer then True else False)
+
+private theorem readback {α β : Type} (r : β → β → Prop) [DecidableRel r]
+    (decode : α → β) (encode : β → α) (roundtrip : ∀ xs, decode (encode xs) = xs)
+    (answer : Bool) : Reflection (fun a b => r (decode a) (decode b)) answer ↔ Reflection r answer := by
+  constructor
+  · intro onSource xs ys obs
+    have test : decide (r (decode (encode xs)) (decode (encode ys))) = answer := by
+      rwa [roundtrip, roundtrip]
+    have rule := onSource (encode xs) (encode ys) test
+    change r (decode (encode xs)) (decode (encode ys)) = _ at rule
+    rwa [roundtrip, roundtrip] at rule
+  · intro onList a b obs
+    exact onList (decode a) (decode b) obs
+
+/-- The strict comparison of strings uses the lexicographic order on their characters. -/
+def StrictTrue := Reflection (fun a b : List Char => a < b) true
+def StrictFalse := Reflection (fun a b : List Char => a < b) false
+
+/-- Non-strict string comparison negates the strict comparison in the opposite direction. -/
+def NonStrictTrue := Reflection (fun a b : List Char => ¬ b < a) true
+def NonStrictFalse := Reflection (fun a b : List Char => ¬ b < a) false
+
+theorem ltTrue : (type_of% @Lean.Sym.String.lt_eq_true) ↔ StrictTrue :=
+  readback (fun a b : List Char => a < b) String.toList String.ofList
+    (fun _ => String.toList_ofList) true
+
+theorem ltFalse : (type_of% @Lean.Sym.String.lt_eq_false) ↔ StrictFalse :=
+  readback (fun a b : List Char => a < b) String.toList String.ofList
+    (fun _ => String.toList_ofList) false
+
+theorem leTrue : (type_of% @Lean.Sym.String.le_eq_true) ↔ NonStrictTrue :=
+  readback (fun a b : List Char => ¬ b < a) String.toList String.ofList
+    (fun _ => String.toList_ofList) true
+
+theorem leFalse : (type_of% @Lean.Sym.String.le_eq_false) ↔ NonStrictFalse :=
+  readback (fun a b : List Char => ¬ b < a) String.toList String.ofList
+    (fun _ => String.toList_ofList) false
+
+def equivalences : List (Name × Name × Name) := [
+  (``Lean.Sym.String.lt_eq_true, ``StrictTrue, ``ltTrue),
+  (``Lean.Sym.String.lt_eq_false, ``StrictFalse, ``ltFalse),
+  (``Lean.Sym.String.le_eq_true, ``NonStrictTrue, ``leTrue),
+  (``Lean.Sym.String.le_eq_false, ``NonStrictFalse, ``leFalse)]
+
+end StringComparison
+
 namespace NaturalComparison
 
 /-- Every pair of naturals fits in one finite type. Its cardinality remains arbitrary

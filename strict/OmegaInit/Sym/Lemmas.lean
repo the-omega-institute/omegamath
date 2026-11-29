@@ -84,7 +84,8 @@ Lean.Sym.Rat.le_eq_false -/
 /- Open rational comparison. BooleanReflection.ratLETrue derives (false = false) = True.
 Lean.Sym.Rat.le_eq_true -/
 
-/- Open original types. The pinned string comparison proofs use propext, Classical.choice and
-Quot.sound.
-Lean.Sym.String.le_eq_false Lean.Sym.String.le_eq_true Lean.Sym.String.lt_eq_false
-Lean.Sym.String.lt_eq_true -/
+/- Open string comparisons. StringComparison.ltTrue and ltFalse prove the two strict rules
+equivalent to reflection of lexicographic order on arbitrary lists of Unicode characters.
+StringComparison.leTrue and leFalse give the same result for negation of the reverse order.
+Lean.Sym.String.lt_eq_true Lean.Sym.String.lt_eq_false
+Lean.Sym.String.le_eq_true Lean.Sym.String.le_eq_false -/

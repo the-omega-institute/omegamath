@@ -255,6 +255,8 @@ private def logicalConsequence? (owner name : Name) : Option (Name × Name) := d
     if let some result := OmegaChecks.InitBoundaries.NaturalCastComparison.equivalences.lookup name then
       return result
   if owner == `Init.Sym.Lemmas then
+    if let some result := OmegaChecks.InitBoundaries.StringComparison.equivalences.lookup name then
+      return result
     if let some result := OmegaChecks.InitBoundaries.NaturalComparison.equivalences.lookup name then
       return result
   if owner == `Init.Data.Int.Linear then
@@ -1105,6 +1107,7 @@ def main (args : List String) : IO Unit := do
     {module := `OmegaChecks.InitInventory.EnvelopeProjection},
     {module := `OmegaChecks.InitInventory.WeakRingComparison}, {module := `OmegaChecks.InitInventory.Scan},
     {module := `OmegaChecks.InitInventory.MonadLift}, {module := `OmegaChecks.InitInventory.Traversal},
+    {module := `OmegaChecks.InitInventory.EqualityNormalization, importAll := true},
     {module := `OmegaChecks.InitInventory.OrderedFieldModel},
     {module := `OmegaChecks.InitInventory.ULiftMonad},
     {module := `OmegaChecks.InitInventory.FieldNormalization},
@@ -1137,6 +1140,11 @@ def main (args : List String) : IO Unit := do
     OmegaChecks.InitBoundaries.MonadicTraversal.ReverseSearch.RetainedResult.replay witnesses full
   if basis.contains `OmegaInit.Data.List.Monadic && basis.contains `OmegaInit.Data.Option.Monadic then
     OmegaChecks.InitBoundaries.ListFoldIteration.replay witnesses full
+  if basis.contains `OmegaInit.Sym.Lemmas && basis.contains `OmegaInit.Data.String.Basic then
+    let roots := OmegaChecks.InitBoundaries.StringComparison.equivalences.map (fun row => row.2.2)
+    let mut kernel := full.toKernelEnv
+    for root in roots do kernel ← OmegaChecks.InitPort.restoreEvidence witnesses kernel root
+    discard <| OmegaChecks.InitPort.replayStrict kernel (roots.toArray.map InitKernelPort.portName)
   if basis.contains `OmegaInit.Data.List.Scan.Lemmas then
     OmegaChecks.InitBoundaries.Scan.replay witnesses full
   if basis.contains `OmegaInit then
