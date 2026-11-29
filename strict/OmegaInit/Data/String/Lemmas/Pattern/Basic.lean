@@ -31,4 +31,10 @@ attribute [instance] Omega.String.Slice.Pattern.Model.LawfulBackwardPatternModel
    Matching the official success condition for every PatternModel decides every proposition.
    The reductions are OmegaChecks.InitInventory.StringPatterns.decidableOfForwardResult and
    decidableOfBackwardResult. For lawful forward and backward instances, the matching
-   positions are computed by String.Slice.Pos.skip? and String.Slice.Pos.revSkip?. -/
+   positions are computed by String.Slice.Pos.skip? and String.Slice.Pos.revSkip?.
+   The following TakeDrop.Basic theorems retain the sealed model selectors in their
+   public types. A proof relates the lawful skip implementation to those selectors.
+   String.Slice.Pattern.Model.Pos.skip?_eq_matchAt?
+   String.Slice.Pattern.Model.Pos.revSkip?_eq_revMatchAt?
+   String.Slice.Pattern.Model.Pos.skipWhile_eq
+   String.Slice.Pattern.Model.Pos.revSkipWhile_eq -/

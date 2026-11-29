@@ -1,4 +1,5 @@
 module
+import Init.Data.String.Lemmas.Pattern.Char
 import OmegaChecks.InitPort.StrictReplay
 import OmegaChecks.InitPort.PublicTypeClient
 import OmegaChecks.InitInventory.OriginalType
@@ -87,6 +88,21 @@ private def writePatternTransport (path : System.FilePath) (official visible str
       ("Strict.lean", translated, dst.name), ("StrictChanged.lean", changedResult translated, dst.name)] do
     let handle ← IO.FS.Handle.mk (path / file) .append
     handle.putStr (PublicTypeClient.client ty name dst.levelParams)
+
+private noncomputable def explicitForwardModel (model : String.Slice.Pattern.Model.PatternModel 'a')
+    (s : String.Slice) (p : s.Pos) := @String.Slice.Pattern.Model.matchAt? _ 'a' model s p
+
+private noncomputable def explicitBackwardModel (model : String.Slice.Pattern.Model.PatternModel 'a')
+    (s : String.Slice) (p : s.Pos) := @String.Slice.Pattern.Model.revMatchAt? _ 'a' model s p
+
+-- A character has a skip operation independently of the language selected at this call.
+run_cmd do
+  let env ← getEnv
+  for (sample, selector) in [(``explicitForwardModel, `String.Slice.Pattern.Model.matchAt?),
+      (``explicitBackwardModel, `String.Slice.Pattern.Model.revMatchAt?)] do
+    let some ci := env.find? sample | throwError "missing matcher control {sample}"
+    if (← OmegaChecks.InitInventory.patternSkipType? env ci.value! selector).isSome then
+      throwError "matched an arbitrary language to the default skip operation at {sample}"
 
 public unsafe def main (args : List String) : IO Unit := do
   let [lib, dir] := args | throw <| IO.userError "expected the strict library and client directory"

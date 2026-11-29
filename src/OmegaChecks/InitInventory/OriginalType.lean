@@ -276,14 +276,19 @@ private def finiteLoopGap? (visible strict : Environment) (owner : Name)
 /-- Spell each public matcher call using the forward or backward pattern instance resolved under its binders. -/
 public def patternSkipType? (official : Environment) (pinned : Expr) (model : Name) :
     IO (Option (Name × Name × Expr)) := do
-  let (operation, patternClass) ← match model with
-    | `String.Slice.Pattern.Model.matchAt? => pure (`String.Slice.Pos.skip?, `String.Slice.Pattern.ForwardPattern)
-    | `String.Slice.Pattern.Model.revMatchAt? => pure (`String.Slice.Pos.revSkip?, `String.Slice.Pattern.BackwardPattern)
+  let (operation, patternClass, lawClass) ← match model with
+    | `String.Slice.Pattern.Model.matchAt? => pure (`String.Slice.Pos.skip?, `String.Slice.Pattern.ForwardPattern,
+      `String.Slice.Pattern.Model.LawfulForwardPatternModel)
+    | `String.Slice.Pattern.Model.revMatchAt? => pure (`String.Slice.Pos.revSkip?, `String.Slice.Pattern.BackwardPattern,
+      `String.Slice.Pattern.Model.LawfulBackwardPatternModel)
     | _ => return none
   let specialize := Meta.transform pinned (pre := fun e => do
     unless e.isAppOfArity model 5 do return .continue
-    let #[carrier, pat, _, slice, pos] := e.getAppArgs | return .continue
+    let #[carrier, pat, modelInst, slice, pos] := e.getAppArgs | return .continue
     let inst ← Meta.synthInstance (mkApp2 (mkConst patternClass) carrier pat)
+    -- A second language can use the same pattern and executable matcher. The law
+    -- must identify that operation with this occurrence’s specific language.
+    let _ ← Meta.synthInstance (mkApp4 (mkConst lawClass) carrier pat inst modelInst)
     return .done (mkAppN (mkConst operation) #[carrier, slice, pos, pat, inst]))
   let result ← (specialize.run' |>.toIO' {fileName := "<pattern skip>", fileMap := default}
     {env := official}).toBaseIO

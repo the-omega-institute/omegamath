@@ -28,3 +28,15 @@ attribute [instance] Omega.String.Slice.Pattern.Model.CharPred.instPatternModelF
 attribute [instance] Omega.String.Slice.Pattern.Model.CharPred.instStrictPatternModelForallCharBool
 attribute [instance] Omega.String.Slice.Pattern.Model.CharPred.Decidable.instPatternModelForallCharPropOfDecidablePred
 attribute [instance] Omega.String.Slice.Pattern.Model.CharPred.Decidable.instStrictPatternModelForallCharProp
+
+/- These public theorem types refer to the general language selectors
+String.Slice.Pattern.Model.matchAt? or revMatchAt?. For the predicate instances,
+the lawful skip operation computes the same position. Its equality with the
+sealed official selector requires a proof. The original types remain open.
+String.Slice.Pattern.Model.CharPred.matchAt?_eq
+String.Slice.Pattern.Model.CharPred.revMatchAt?_eq
+String.Slice.Pattern.Model.CharPred.Decidable.matchAt?_eq
+String.Slice.Pattern.Model.CharPred.Decidable.matchAt?_eq_matchAt?_decide
+String.Slice.Pattern.Model.CharPred.Decidable.revMatchAt?_eq
+String.Slice.Pattern.Model.CharPred.Decidable.revMatchAt?_eq_revMatchAt?_decide
+-/

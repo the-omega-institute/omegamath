@@ -24,3 +24,13 @@ port_definition String.Slice.Pattern.Model.Char.instPatternModelChar with_native
 port_proof String.Slice.Pattern.Model.Char.instStrictPatternModelChar by_constructive_rules keeping_private_names with_pinned_visibility
 attribute [instance] Omega.String.Slice.Pattern.Model.Char.instPatternModelChar
 attribute [instance] Omega.String.Slice.Pattern.Model.Char.instStrictPatternModelChar
+
+/- These public theorem types refer to the general language selectors
+String.Slice.Pattern.Model.matchAt? or revMatchAt?. For the character instances,
+the lawful skip operation computes the same position. Its equality with the
+sealed official selector requires a proof. The original types remain open.
+String.Slice.Pattern.Model.Char.matchAt?_eq
+String.Slice.Pattern.Model.Char.matchAt?_eq_matchAt?_beq
+String.Slice.Pattern.Model.Char.revMatchAt?_eq
+String.Slice.Pattern.Model.Char.revMatchAt?_eq_revMatchAt?_beq
+-/
