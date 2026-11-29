@@ -1,5 +1,6 @@
 module
 import all Init.Data.Array.OfFn
+import all Init.Data.Vector.OfFn
 public import Init.Data.List.FinRange
 import all Init.Data.List.OfFn
 
@@ -267,9 +268,46 @@ theorem toListSingleton [LawfulMonad m] (f : Fin 1 → m α) :
 
 end Arrays
 
+namespace Vectors
+
+/-- Constructing an array from the list traversal recovers the underlying vector data. -/
+def FromList : Prop :=
+  ∀ {m : Type u → Type v} {α : Type u} [Monad m] [LawfulMonad m] {n} (f : Fin n → m α),
+    Vector.toArray <$> Vector.ofFnM f = Array.mk <$> List.ofFnM f
+
+theorem toListEquivalence : (type_of% @Vector.toList_ofFnM.{u,v}) ↔ FromList.{u,v} := by
+  constructor
+  · intro h m α mon law n f
+    exact (LawfulFunctor.comp_map (f := m) Vector.toList Array.mk _).trans
+      (congrArg (Array.mk <$> ·) (h (f := f)))
+  · intro h n m α mon law f
+    have a := congrArg (Array.toList <$> ·) (h f)
+    rw [← LawfulFunctor.comp_map, ← LawfulFunctor.comp_map] at a
+    exact a.trans (id_map _)
+
+theorem vectorListOfArray (projection : type_of% @Vector.toArray_ofFnM.{u,v})
+    (list : type_of% @Array.toList_ofFnM.{u,v}) : type_of% @Vector.toList_ofFnM.{u,v} := by
+  apply toListEquivalence.mpr
+  intro m α _ _ n f
+  exact (projection (f := f)).trans ((Arrays.toListEquivalence.mp @list) f)
+
+theorem vectorArrayOfList (vector : type_of% @Vector.toList_ofFnM.{u,v})
+    (array : type_of% @Array.toList_ofFnM.{u,v}) : type_of% @Vector.toArray_ofFnM.{u,v} := by
+  intros
+  exact ((toListEquivalence.mp @vector) _).trans ((Arrays.toListEquivalence.mp @array) _).symm
+
+theorem arrayListOfVector (projection : type_of% @Vector.toArray_ofFnM.{u,v})
+    (list : type_of% @Vector.toList_ofFnM.{u,v}) : type_of% @Array.toList_ofFnM.{u,v} := by
+  apply Arrays.toListEquivalence.mpr
+  intro m α _ _ n f
+  exact (projection (f := f)).symm.trans ((toListEquivalence.mp @list) f)
+
+end Vectors
+
 def equivalences : List (Lean.Name × Lean.Name × Lean.Name) := [
   (``List.ofFnM_succ, ``FirstAgreement, ``firstEquivalence),
   (``List.ofFnM_succ_last, ``LastAgreement, ``lastEquivalence),
-  (``Array.toList_ofFnM, ``Arrays.FromList, ``Arrays.toListEquivalence)]
+  (``Array.toList_ofFnM, ``Arrays.FromList, ``Arrays.toListEquivalence),
+  (``Vector.toList_ofFnM, ``Vectors.FromList, ``Vectors.toListEquivalence)]
 
 end OmegaChecks.InitBoundaries.FiniteSequence

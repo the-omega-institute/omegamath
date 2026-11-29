@@ -212,7 +212,7 @@ private def logicalConsequence? (owner name : Name) : Option (Name × Name) := d
       ``OmegaChecks.InitBoundaries.FinAddition.equivalence)
   if owner == `Init.Data.Vector.Count then
     if let some result := OmegaChecks.InitBoundaries.VectorCount.equivalences.lookup name then return result
-  if [`Init.Data.Array.OfFn, `Init.Data.List.FinRange, `Init.Data.List.OfFn].contains owner then
+  if [`Init.Data.Array.OfFn, `Init.Data.List.FinRange, `Init.Data.List.OfFn, `Init.Data.Vector.OfFn].contains owner then
     if let some entry := OmegaChecks.InitBoundaries.FiniteSequence.equivalences.lookup name then return entry
   if owner == `Init.Data.Range.Polymorphic.NatLemmas || owner == `Init.Data.Range.Polymorphic.IntLemmas then
     if let some result := OmegaChecks.InitBoundaries.RangeIndex.equivalences.lookup name then return result

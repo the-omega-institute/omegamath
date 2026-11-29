@@ -138,4 +138,6 @@ port_alternative_proof Vector.idRun_ofFnM from OmegaChecks.InitPort.Alternatives
 /- Open at the pinned types: Vector.ofFnM_succ, Vector.ofFnM_succ', and
 Vector.ofFnM_add split successive effects in an arbitrary lawful monad.
 Vector.toArray_ofFnM and Vector.toList_ofFnM compare the result with separate
-effectful array and list traversals. -/
+effectful array and list traversals. Together with Array.toList_ofFnM,
+any two of these three projection statements imply the third at its full
+pinned type. FiniteSequence.Vectors proves all three implications. -/

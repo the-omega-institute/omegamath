@@ -88,6 +88,11 @@ public def main (args : List String) : IO Unit := do
         ``FiniteSequence.Arrays.singleton, ``FiniteSequence.Arrays.toListSingleton] do
       kernel ← OmegaChecks.InitPort.restoreEvidence source kernel name
       roots := roots.push (portName name)
+  if owners.contains `Init.Data.Vector.OfFn then
+    for name in [``FiniteSequence.Vectors.vectorListOfArray, ``FiniteSequence.Vectors.vectorArrayOfList,
+        ``FiniteSequence.Vectors.arrayListOfVector] do
+      kernel ← OmegaChecks.InitPort.restoreEvidence source kernel name
+      roots := roots.push (portName name)
   if owners.contains `Init.Data.List.OfFn then
     for name in [``FiniteSequence.additionEquivalence, ``FiniteSequence.singleton, ``FiniteSequence.lastAtZero] do
       kernel ← OmegaChecks.InitPort.restoreEvidence source kernel name
