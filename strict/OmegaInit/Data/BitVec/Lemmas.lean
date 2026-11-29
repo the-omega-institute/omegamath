@@ -59,3 +59,9 @@ comparison theorems above give the equivalence and the reflexivity proof. -/
 
 port_proof BitVec.instIsLinearOrder by_constructive_rules with_pinned_visibility
 attribute [instance] Omega.BitVec.instIsLinearOrder
+
+/- BitVec.flattenListFast retains its pinned divide-and-conquer body and its
+reflexive equation. The public equality of the two complete functions,
+BitVec.flattenList_eq_flattenListFast, remains open without function
+extensionality. BitVec.flattenList.toNatAux_eq gives the pointwise result
+after converting the accumulated bits back to BitVec. -/

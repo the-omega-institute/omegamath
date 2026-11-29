@@ -2,14 +2,16 @@ module
 
 public import Init.Data.Nat.Bitwise.Lemmas
 public import Init.Data.BitVec.Lemmas
+import all Init.Data.BitVec.Lemmas
 public import OmegaChecks.InitPort.Alternatives.Word.BitwiseEquation
 import all Init.Data.Nat.Bitwise.Basic
 
 namespace OmegaChecks.Interface.Equations
 
 public theorem BitVec.flattenListFast {n : Nat} (xs : List (BitVec n)) :
-    _root_.BitVec.flattenList xs = _root_.BitVec.flattenListFast xs :=
-  congrArg (fun k => @k n xs) _root_.BitVec.flattenList_eq_flattenListFast
+    _root_.BitVec.flattenList xs = _root_.BitVec.flattenListFast xs := by
+  rw [_root_.BitVec.flattenListFast, _root_.BitVec.flattenList.toNatAux_eq,
+    _root_.BitVec.ofNat_toNat, _root_.BitVec.setWidth_eq]
 
 public abbrev bitwiseSteps := OmegaChecks.InitPort.bitwiseSteps
 
