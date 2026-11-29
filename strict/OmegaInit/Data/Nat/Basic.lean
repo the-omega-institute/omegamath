@@ -914,3 +914,7 @@ export _root_.Omega.Nat (gt_of_not_le)
 end Nat
 
 port_definition Nat.le_or_le with_native_code keeping_private_names with_pinned_visibility
+
+namespace Nat
+export _root_.Omega.Nat (le_or_le)
+end Nat
