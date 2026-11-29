@@ -1,6 +1,7 @@
 #include "literal_runtime.c"
 #include "string_bootstrap_runtime.c"
 #include "strict_array_set.h"
+#include "task_runtime.c"
 
 extern lean_obj_res lean_system_platform_nbits(lean_obj_arg unit);
 

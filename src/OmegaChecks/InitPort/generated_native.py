@@ -118,7 +118,7 @@ def check_linear_marks(stage, library, inputs, kind):
 
 
 def compile_generated(stage, product, graph, seed_ir, owners=None, *, before_owner=None,
-                      check_sharing=None, check_array_map=False, check_array_set=False, check_queue_array=False, check_split_on=False, check_macro_reader=False, check_macro_writer=False, check_syntax_array=False,
+                      check_sharing=None, check_array_map=False, check_array_set=False, check_queue_array=False, check_split_on=False, check_task_list=False, check_macro_reader=False, check_macro_writer=False, check_syntax_array=False,
                       check_strings=True, check_string_marks=False, check_byte_marks=False, check_literals=True, check_mixed=True, check_rat=True, check_bootstrap=True,
                       check_list_search=True, check_decoding=True, check_names=True, check_toolchain=True, check_thunks=False, check_persistent=False, check_exclusive=False,
                       check_guarded_pointer=False, check_effects=False, check_borrowed_arrays=False, check_address=False, check_pointer_comparison=False, check_shared_pointer=False,
@@ -228,6 +228,8 @@ def compile_generated(stage, product, graph, seed_ir, owners=None, *, before_own
             parts = [seed_files[owner]] if owner in seed_owners else []
             if adapter := adapters.get(init_suffix(source)):
                 adapter_source, obj = adapter
+                if owner == "OmegaInit.Core" and (stage / "task-mixed.c").is_file():
+                    adapter_source = stage / "task-mixed.c"
                 parts.append(adapter_source)
                 if owner == "OmegaInit.Prelude" and adapter_source == literals and macro_source.is_file():
                     parts.append(macro_source)
@@ -299,6 +301,7 @@ def compile_generated(stage, product, graph, seed_ir, owners=None, *, before_own
     observations = [(check_array_set, "OmegaInit.Data.Array.Set", "ArraySet", None),
                     (check_queue_array, "OmegaInit.Data.Queue", "QueueArray", None),
                     (check_split_on, "OmegaInit.Data.List.SplitOn.Basic", "SplitOn", None),
+                    (check_task_list, "OmegaInit.Task", "TaskMapList", None),
                     (check_syntax_array, "OmegaInit.Prelude", "SyntaxArray", "Omega.Lean.TSyntaxArray.mkImpl"),
                     (check_array_map, "OmegaInit.Data.Array.Basic", "UnsafeArrayMap", "Omega.Array.mapMUnsafe"),
                     (check_dynamic, "OmegaInit.Dynamic", "DynamicValue", None),

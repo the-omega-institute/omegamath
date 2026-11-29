@@ -506,6 +506,27 @@ port_definition instDecidableIff.match_1 with_native_code
 port_proof instDecidableIff._proof_1
 port_definition instDecidableIff with_native_code
 
+port_native_records Task
+namespace Omega
+export _root_ (Task)
+end Omega
+namespace Omega.Task
+export _root_.Task (pure get rec recOn casesOn)
+end Omega.Task
+port_definition Task.Priority
+port_definition Task.Priority.default with_native_code
+port_definition Task.Priority.max with_native_code
+port_definition Task.Priority.dedicated with_native_code
+port_definition Task.spawn with_native_code
+port_definition Task.map with_native_code
+port_definition Task.bind with_native_code
+port_equation_metadata Task.spawn
+port_equation_metadata Task.map
+port_equation_metadata Task.bind
+namespace Task
+export _root_.Omega.Task (Priority spawn map bind)
+end Task
+
 port_native_records Thunk
 port_definition Thunk.pure with_native_code
 port_definition Thunk.get with_native_code

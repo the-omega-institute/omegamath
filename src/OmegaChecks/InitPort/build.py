@@ -121,7 +121,8 @@ def cyclic_declarations(path):
 
 def compile_tasks(stage, product, artifact, inventory, raw):
     bridge = stage / "task.c"
-    run("lake", "env", "lean", "--run", HERE / "TaskNative.lean", artifact, raw, bridge)
+    mixed = [stage / "seed", stage / "task-mixed.c"] if (stage / "seed-native/OmegaInit/Core.c").is_file() else []
+    run("lake", "env", "lean", "--run", HERE / "TaskNative.lean", artifact, raw, bridge, *mixed)
     if not bridge.exists():
         return
     native = product / "native"
@@ -355,6 +356,7 @@ def generate(stage, product, seed, roots, excluded):
                       check_sharing=check_sharing,
                       check_syntax_array=has_interfaces(inventory, {"Init.Prelude": {"Lean.TSyntaxArray.mkImpl", "Lean.TSyntaxArray.rawImpl"}}),
                       check_array_set=has_interfaces(inventory, {"Init.Data.Array.Set": {"Array.set", "Array.setIfInBounds", "Array.set!"}}),
+                      check_task_list=has_interfaces(inventory, {"Init.Task": {"Task.mapList"}}),
                       check_split_on=has_interfaces(inventory, {"Init.Data.List.SplitOn.Basic": {"List.splitOn", "List.splitOnPTR"}}),
                       check_queue_array=has_interfaces(inventory, {"Init.Data.Queue": {"Std.Queue.toArray"},
                                                                   "Init.Data.Array.Basic": {"Array.swap", "Array.reverse"}}),

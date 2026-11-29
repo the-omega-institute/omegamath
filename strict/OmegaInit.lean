@@ -136,6 +136,7 @@ public import OmegaInit.Sym.Lemmas
 public import OmegaInit.SizeOf
 public import OmegaInit.Syntax
 public import OmegaInit.System.IO
+public import OmegaInit.Task
 public import OmegaInit.WF
 public import OmegaInit.WFExtrinsicFix
 public import OmegaInit.While

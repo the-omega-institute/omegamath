@@ -190,7 +190,7 @@ private def sourceValue (src : Environment) (value : Expr) (proofs : Syntax) : C
 
 /-- Restore the private kernel declaration at the lexical owner of the pinned helper. -/
 @[command_parser, builtin_command_parser] def portPrivate := leading_parser
-  "port_private_declaration " >> ident >> optional " by_reflexivity"
+  "port_private_declaration " >> ident >> optional " by_reflexivity" >> optional " keeping_private_names"
 
 @[builtin_command_elab portPrivate] def elabPortPrivate : CommandElab := fun stx => do
   let owner ← getMainModule
@@ -215,7 +215,14 @@ private def sourceValue (src : Environment) (value : Expr) (proofs : Syntax) : C
       Lean.addDecl (.thmDecl {t with name, type, value := ← ofExcept (translateProofTerm src t.value), all := [name]})
     | .defnInfo d =>
       unless d.safety == .safe && d.all == [d.name] do throwError "expected a total nonmutual definition"
-      Lean.addDecl (.defnDecl {d with name, type, value := ← ofExcept (translateProofTerm src d.value), all := [name]})
+      let body ← if stx[3].isNone then ofExcept (translateProofTerm src d.value)
+        else pure (InitKernelPort.translate InitKernelPort.portName d.value)
+      Lean.addDecl (.defnDecl {d with name, type, value := body, all := [name]})
+      if !stx[3].isNone then
+        let idx := (src.getModuleIdx? pinned).get!
+        let matchers := Meta.Match.Extension.extension.getModuleEntries src idx (level := .private)
+        if let some entry := matchers.find? (·.name == ci.name) then
+          modifyEnv fun env => Meta.Match.Extension.addMatcherInfo env name entry.info
       setReducibilityStatus name (getReducibilityStatusCore src ci.name)
       withOptions (fun opts => Elab.async.set opts false) do Lean.compileDecls #[name] (logErrors := false)
     | _ => throwError "expected a private theorem or total definition"
@@ -371,6 +378,14 @@ private def installRuntimeExtern (src : Environment) (name : Name) : CoreM Unit 
         #[(.erased, false), (.object, false), (.tobject, true), (.tobject, false), (.erased, false)], .object)
     | `Array.swap => some ("lean_array_fswap", "omega_word_Array_swap",
         #[(.erased, false), (.object, false), (.tobject, true), (.tobject, true), (.erased, false), (.erased, false)], .object)
+    | `Task.pure => some ("lean_task_pure", "lean_task_pure", #[(.erased, false), (.tobject, false)], .object)
+    | `Task.get => some ("lean_task_get_own", "lean_task_get_own", #[(.erased, false), (.object, false)], .tobject)
+    | `Task.spawn => some ("lean_task_spawn", "omega_task_spawn",
+        #[(.erased, false), (.tobject, false), (.tobject, false)], .object)
+    | `Task.map => some ("lean_task_map", "omega_task_map",
+        #[(.erased, false), (.erased, false), (.tobject, false), (.object, false), (.tobject, false), (.uint8, false)], .object)
+    | `Task.bind => some ("lean_task_bind", "omega_task_bind",
+        #[(.erased, false), (.erased, false), (.object, false), (.object, false), (.tobject, false), (.uint8, false)], .object)
     | `Thunk.mk => some ("lean_mk_thunk", "lean_mk_thunk", #[(.erased, false), (.tobject, false)], .object)
     | `Thunk.pure => some ("lean_thunk_pure", "lean_thunk_pure", #[(.erased, false), (.tobject, false)], .object)
     | `Thunk.get => some ("lean_thunk_get_own", "lean_thunk_get_own", #[(.erased, false), (.object, true)], .tobject)
@@ -589,8 +604,8 @@ equality at every argument in the strict kernel. Its logical definition stays av
       if isProtected src (exported.replacePrefix `Omega .anonymous) then
         modifyEnv (addProtected · exported)
     compilerLayouts (types.toArray.map (·.name)) ctors
-    if name == `ByteArray || name == `Thunk || name == `String then
-      let ctor := if name == `String then `String.ofByteArray else name ++ `mk
+    if #[`ByteArray, `Thunk, `String, `Task].contains name then
+      let ctor := if name == `String then `String.ofByteArray else if name == `Task then `Task.pure else name ++ `mk
       installRuntimeExtern src ctor
       Lean.compileDecls #[omegaName ctor] (logErrors := true)
     for typ in types do
@@ -693,7 +708,7 @@ before the root PUnit used by Lean's ordinary structure elaborator is available.
 
 @[command_parser, builtin_command_parser] def portStructuralCode := leading_parser
   "port_structural_code " >> optional "private " >> ident >> " on_arg " >> numLit >> optional (" using " >> termParser) >>
-  optional (" with_private_proofs " >> sepBy1 ident ",")
+  optional (" with_private_proofs " >> sepBy1 ident ",") >> optional " keeping_private_names"
 
 open Compiler.LCNF in
 @[builtin_command_elab portStructuralCode] def elabPortStructuralCode : CommandElab := fun stx => do
@@ -712,7 +727,8 @@ open Compiler.LCNF in
     let name := mkPrivateNameCore owner (omegaName helper)
     liftCoreM <| withoutExporting do
       let type ← ofExcept (translateProofTerm src d.type)
-      let value ← sourceValue src d.value stx[6]
+      let value ← if stx[7].isNone then sourceValue src d.value stx[6]
+        else pure (InitKernelPort.translate InitKernelPort.portName d.value)
       Lean.addDecl (.defnDecl {d with name, type, value, all := [name]})
     pure (src, .defnInfo d, name)
   let (recFn, body, type) ← if stx[5].isNone then do

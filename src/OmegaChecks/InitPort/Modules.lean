@@ -123,6 +123,7 @@ private def elaboratorEntries (source visible seed : Environment) (idx : ModuleI
   let mut inherited : NameSet := {}
   if let some old := seed.getModuleIdx? owner then
     for entry in matchers.getModuleEntries seed old (level := level) do
+      unless available.contains entry.name do continue
       inherited := inherited.insert entry.name
       env := Meta.Match.Extension.addMatcherInfo env entry.name entry.info
   -- MatcherInfo exports the same entries to ordinary and server imports.
