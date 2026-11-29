@@ -55,3 +55,68 @@ port_proof Std.IterM.all_eq_allM by_constructive_rules
 port_proof Std.IterM.allM_pure by_constructive_rules
 port_proof Std.IterM.findSomeM?_pure by_reflexivity
 port_proof Std.IterM.findM?_pure by_reflexivity
+
+namespace Omega.Std.IterM.DefaultConsumers
+open Iterators
+
+public theorem forIn'_eq_wf {m : Type w → Type w'} {α β : Type w} [Iterator α m β]
+    {n : Type x → Type x'} [Monad n] [LawfulMonad n]
+    {lift : ∀ γ δ, (γ → n δ) → m γ → n δ} {γ : Type x}
+    (Pl : β → γ → ForInStep γ → Prop) (wf : IteratorLoop.WellFounded α m Pl)
+    {it : IterM (α := α) m β} {init : γ}
+    {P : β → Prop} {hP : ∀ b, it.IsPlausibleIndirectOutput b → P b}
+    (f : (b : β) → P b → (c : γ) → n (Subtype (Pl b c))) :
+    Eq (_forInWithWF lift γ Pl wf it init P hP f) (forIn'.wf lift γ Pl wf it init P hP f) :=
+  Eq.refl _
+
+public theorem forIn'_eq_wf_of_finite {m : Type w → Type w'} {α β : Type w}
+    [Iterator α m β] [Finite α m] {n : Type x → Type x'} [Monad n] [LawfulMonad n]
+    {lift : ∀ γ δ, (γ → n δ) → m γ → n δ} {γ : Type x}
+    {it : IterM (α := α) m β} {init : γ}
+    {P : β → Prop} {hP : ∀ b, it.IsPlausibleIndirectOutput b → P b}
+    (f : (b : β) → P b → (c : γ) → n (Subtype (fun _ => True))) :
+    Eq (_forInWithWF lift γ (fun _ _ _ => True)
+        IteratorLoop.wellFounded_of_finite it init P hP f)
+      (forIn'.wf lift γ (fun _ _ _ => True)
+        IteratorLoop.wellFounded_of_finite it init P hP f) :=
+  Eq.refl _
+
+end Omega.Std.IterM.DefaultConsumers
+
+namespace Omega.Std
+open Iterators
+
+public theorem IterM.forIn'_eq {α β : Type w} {m : Type w → Type w'} [Iterator α m β] [Finite α m]
+    {n : Type w → Type w''} [Monad m] [Monad n] [LawfulMonad n] [IteratorLoop α m n]
+    [hl : LawfulIteratorLoop α m n]
+    [MonadLiftT m n] [LawfulMonadLiftT m n] {γ : Type w} {it : IterM (α := α) m β} {init : γ}
+    {f : (b : β) → it.IsPlausibleIndirectOutput b → γ → n (ForInStep γ)} :
+    letI : ForIn' n (IterM (α := α) m β) β _ := IterM.instForIn'
+    Eq (ForIn'.forIn' (α := β) (m := n) it init f)
+      (IterM.DefaultConsumers._forInWithWF (n := n)
+        (fun _ _ f x => Bind.bind (MonadLiftT.monadLift x) f) γ (fun _ _ _ => True)
+        IteratorLoop.wellFounded_of_finite it init _ (fun _ => id)
+        (fun b h c => Bind.bind (f b h c)
+          (fun step => Pure.pure ⟨step, True.intro⟩))) :=
+  hl.lawful (fun _ _ g x => Bind.bind (MonadLiftT.monadLift x) g) γ it init (fun _ _ _ => True)
+    IteratorLoop.wellFounded_of_finite
+      (fun b p c => Bind.bind (f b p c)
+          (fun step => Pure.pure ⟨step, True.intro⟩))
+
+public theorem IterM.forIn_eq {α β : Type w} {m : Type w → Type w'} [Iterator α m β] [Finite α m]
+    {n : Type w → Type w''} [Monad m] [Monad n] [LawfulMonad n] [IteratorLoop α m n]
+    [hl : LawfulIteratorLoop α m n]
+    [MonadLiftT m n] [LawfulMonadLiftT m n] {γ : Type w} {it : IterM (α := α) m β} {init : γ}
+    {f : β → γ → n (ForInStep γ)} :
+    Eq (ForIn.forIn it init f)
+      (IterM.DefaultConsumers._forInWithWF (n := n)
+        (fun _ _ f x => Bind.bind (MonadLiftT.monadLift x) f) γ (fun _ _ _ => True)
+        IteratorLoop.wellFounded_of_finite it init _ (fun _ => id)
+        (fun out _ acc => Bind.bind (f out acc)
+          (fun step => Pure.pure ⟨step, True.intro⟩))) :=
+  hl.lawful (fun _ _ g x => Bind.bind (MonadLiftT.monadLift x) g) γ it init (fun _ _ _ => True)
+    IteratorLoop.wellFounded_of_finite
+      (fun b _ c => Bind.bind (f b c)
+          (fun step => Pure.pure ⟨step, True.intro⟩))
+
+end Omega.Std
