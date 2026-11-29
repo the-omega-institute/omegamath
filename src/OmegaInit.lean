@@ -1,5 +1,6 @@
 module
 public import Init
+public import OmegaInit.ByCases
 public import OmegaInit.Classical
 public import OmegaInit.Coe
 public import OmegaInit.Control.Do

@@ -5,6 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 prelude
 
+public import OmegaInit.ByCases
 public import OmegaInit.Classical
 public import OmegaInit.Coe
 public import OmegaInit.Control.Do
