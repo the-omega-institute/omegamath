@@ -797,6 +797,32 @@ def LiteralReflection := ∀ a b : Int, (a.beq' b = true) = (Poly.num a = Poly.n
 theorem literalReflection (rule : type_of% @Poly.beq'_eq) : LiteralReflection :=
   fun a b => rule (.num a) (.num b)
 
+/-- Equal and unequal polynomial pairs have the two canonical Boolean equality types. -/
+def PolynomialEqualityForms :=
+  (∀ p : Poly, (p = p) = (true = true)) ∧
+  (∀ p q : Poly, p ≠ q → (p = q) = (false = true))
+
+theorem polynomialEqualityIff : (type_of% @Poly.beq'_eq) ↔ PolynomialEqualityForms := by
+  constructor
+  · intro rule
+    constructor
+    · intro p
+      have yes := (reflectedComparison p p).mpr rfl
+      exact (rule p p).symm.trans (congrArg (· = true) yes)
+    · intro p q ne
+      cases test : p.beq' q with
+      | false => exact (rule p q).symm.trans (congrArg (· = true) test)
+      | true => exact (ne ((reflectedComparison p q).mp test)).elim
+  · intro forms p q
+    cases test : p.beq' q with
+    | false =>
+      apply (forms.2 p q _).symm
+      exact fun eq => Bool.noConfusion (test.symm.trans ((reflectedComparison p q).mpr eq))
+    | true =>
+      have eq := (reflectedComparison p q).mp test
+      cases eq
+      exact (forms.1 p).symm
+
 /-- Positive scaling preserves the identity of these proposition types as well as their truth. -/
 def DoubledOrder := ∀ x : Int, (2 * x ≤ 0) = (x ≤ 0)
 def DoubledEquality := ∀ x : Int, (2 * x = 0) = (x = 0)
@@ -1040,6 +1066,7 @@ def equivalences := [(``norm_eq, ``EqualityDifference, ``eqNormIff),
   (``dvd_eq_false, ``RefutedDivisibility, ``noDvdIff), (``norm_dvd_gcd, ``DivisibilityCancellation, ``dvdGcdIff),
   (``norm_le_coeff_tight, ``CeilingOrder, ``tightOrderIff),
   (``eq_eq_false_of_divCoeff, ``NegativeEquality, ``divCoeffFalseIff),
+  (``Poly.beq'_eq, ``PolynomialEqualityForms, ``polynomialEqualityIff),
   (``norm_eq_coeff, ``ScaledEquality, ``scaledEqualityIff), (``norm_le_coeff, ``ScaledOrder, ``scaledOrderIff),
   (``Int.not_le_eq, ``ComplementedSigns, ``notLEIff), (``Int.not_lt_eq, ``ComplementedSigns, ``notLTIff),
   (``Int.not_ge_eq, ``ComplementedSigns, ``notGEIff), (``Int.not_gt_eq, ``ComplementedSigns, ``notGTIff)]

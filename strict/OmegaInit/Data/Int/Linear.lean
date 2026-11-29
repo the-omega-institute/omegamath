@@ -178,7 +178,9 @@ kind with True or False. The reverse implications use certificate soundness
 on arbitrary expressions, and literal comparisons give the forward implications.
 Int.Internal.Linear.norm_eq_var_const also has the full equality-difference
 condition for arbitrary integer literals, proved by IntegerCancellation.eqVarConstIff.
-Int.Internal.Linear.Poly.beq'_eq
+Int.Internal.Linear.Poly.beq'_eq is equivalent to the two equality types
+for identical and distinct polynomials given by IntegerCancellation.PolynomialEqualityForms.
+IntegerCancellation.polynomialEqualityIff proves both directions.
 Int.Internal.Linear.norm_eq_coeff and Int.Internal.Linear.norm_le_coeff each
 reduce in both directions to the integer comparison with zero after dividing
 the difference of the inputs by an arbitrary exact positive factor.
