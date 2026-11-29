@@ -166,8 +166,8 @@ public import OmegaInit.LetFun
 public import OmegaInit.Meta.Defs
 public import OmegaInit.MetaTypes
 public import OmegaInit.MethodSpecsSimp
+public import OmegaInit.Omega.Coeffs
 public import OmegaInit.Omega.Int
-public import OmegaInit.Omega.IntList
 public import OmegaInit.Omega.Logic
 public import OmegaInit.PropLemmas
 public import OmegaInit.SimpLemmas
