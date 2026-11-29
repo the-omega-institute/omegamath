@@ -1038,7 +1038,8 @@ private def checkGrindPatterns (strict pinned : Environment) (owner : Name) (idx
   if actual.isEmpty && #[`OmegaInit.Data.List.Lemmas, `OmegaInit.Data.List.Nat.Count].contains owner then return
   let source := ext.getModuleEntries pinned officialIdx
   let expected := if owner == `OmegaInit.Data.List.Lemmas then source.filter fun
-      | .global (.ematch t) => t.origin == .decl `List.contains_eq_mem || t.origin == .decl `List.length_tail
+      | .global (.ematch t) => [`List.getElem?_nil, `List.contains_eq_mem, `List.length_tail, `List.getElem?_append].any
+          (fun n => t.origin == .decl n)
       | _ => false
     else if owner == `OmegaInit.Data.Slice.Array.Iterator && !strict.contains `Omega.Std.Slice.toArray then
       -- This rule indexes the generic slice collector, which is absent on the finite backend.
