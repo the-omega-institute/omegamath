@@ -339,6 +339,20 @@ private theorem emptyFoldrM [Monad m] {n : Nat} (f : Fin n → α → m α) :
   delta foldrM.loop foldrM.loop._unary
   rw [unfoldFix]
 
+public theorem Fin.foldrM_loop : type_of% (private_decl% @_root_.Fin.foldrM_loop) := by
+  intro m n α i mon laws f x h
+  have boundFold (j : Nat) (hj : j ≤ n) (seed : m α) :
+      (seed >>= foldrM.loop (n+1) f ⟨j+1,Nat.succ_le_succ hj⟩) =
+        ((seed >>= foldrM.loop n (fun k => f k.succ) ⟨j,hj⟩) >>= f 0) := by
+    induction j generalizing seed with
+    | zero =>
+      rw [unfoldFoldrM, emptyFoldrM, emptyFoldrM, ← bind_assoc, bind_pure, bind_pure]
+      rfl
+    | succ j ih =>
+      rw [unfoldFoldrM, unfoldFoldrM (fun k => f k.succ), ← bind_assoc, ← bind_assoc]
+      exact ih (Nat.le_of_succ_le hj) _
+  simpa only [pure_bind] using boundFold i (Nat.le_of_succ_le_succ h) (pure x)
+
 public theorem Fin.foldrM_succ_last : type_of% @_root_.Fin.foldrM_succ_last := by
   intro m n α inst laws f
   have loops (i : Nat) (h : i ≤ n) :
