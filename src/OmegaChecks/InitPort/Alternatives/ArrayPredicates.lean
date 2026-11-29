@@ -1,6 +1,7 @@
 module
 import all Init.Data.Array.Basic
 import Init.Data.Array.Lemmas
+import OmegaChecks.InitPort.Alternatives.MonadicLists
 
 /-! Constructive interval specifications for short-circuit array predicates. -/
 
@@ -83,17 +84,8 @@ public theorem Array.any_eq_false : type_of% @_root_.Array.any_eq_false := by
     obtain ⟨i, hi, hit⟩ := Array.any_eq_true.mp any
     exact h i hi hit
 
-public theorem Array.any_toList : type_of% @_root_.Array.any_toList := by
-  intro α p xs
-  apply Bool.eq_iff_iff.mpr
-  constructor
-  · intro h
-    obtain ⟨x, m, hit⟩ := List.any_eq_true.mp h
-    obtain ⟨i, hi, eq⟩ := List.mem_iff_getElem.mp m
-    exact Array.any_eq_true.mpr ⟨i, hi, eq.symm ▸ hit⟩
-  · intro h
-    obtain ⟨i, hi, hit⟩ := Array.any_eq_true.mp h
-    exact List.any_eq_true.mpr ⟨xs[i], List.mem_iff_getElem.mpr ⟨i, hi, rfl⟩, hit⟩
+public theorem Array.any_toList : type_of% @_root_.Array.any_toList :=
+  @arrayAnyToListFromTraversal
 
 public theorem Array.all_iff_forall : type_of% @_root_.Array.all_iff_forall := by
   intro α p xs start stop

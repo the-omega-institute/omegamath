@@ -6,6 +6,9 @@ Authors: Mario Carneiro
 module
 prelude
 public import OmegaInit.Data.Array.Basic
+import all OmegaInit.Data.Array.Basic
+import OmegaInit.Data.List.Control
+import OmegaInit.GetElem
 import OmegaInit.Data.List.Lemmas
 import OmegaInit.SimpLemmas
 import OmegaInit.Data.Nat.Basic
@@ -44,3 +47,6 @@ public theorem append_assoc {α : Type u} {xs ys zs : Array α} :
       ((congrArg (List.append xs.toList) toList_append.symm).trans toList_append.symm))))
 
 end Omega.Array
+
+port_alternative_proof Array.foldlM_toList from OmegaChecks.InitPort.Alternatives.Array
+port_alternative_proof Array.foldrM_eq_reverse_foldlM_toList from OmegaChecks.InitPort.Alternatives.Array

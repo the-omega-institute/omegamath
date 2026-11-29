@@ -529,3 +529,5 @@ port_structural_code List.getLast on_arg 2 using
     (fun a tail _ => Omega.List.casesOn (motive := fun _ => α) tail a (fun b rest =>
       Omega.List.getLast (Omega.List.cons b rest) (fun same =>
         Omega.Bool.ne_true_of_eq_false Omega.rfl (Omega.congrArg Omega.List.isEmpty same)))) h
+
+port_proof List.drop_zero by_reflexivity

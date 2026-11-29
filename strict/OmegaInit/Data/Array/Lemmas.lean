@@ -6,9 +6,13 @@ Authors: Mario Carneiro, Kim Morrison
 module
 prelude
 public import OmegaInit.Data.Array.Basic
+public import OmegaInit.Data.List.ToArray
 public import OmegaInit.Core
 import OmegaInit.Data.Array.Bootstrap
 import OmegaInit.Data.List.Lemmas
+import OmegaInit.Data.List.TakeDrop
+import OmegaInit.Data.Nat.Lemmas
+import OmegaInit.Control.Lawful.Basic
 import OmegaInit.Data.Bool
 import all OmegaInit.Data.Array.Basic
 
@@ -198,3 +202,11 @@ public theorem getElem_singleton {α : Type u} {a : α} {i : Nat} (h : Nat.lt i 
 
 end Omega.Array
 port_proof Array.lt_of_getElem by_reflexivity
+
+port_proof Array.anyM.eq_1 by_reflexivity
+
+port_alternative_proof Array.any_toList from OmegaChecks.InitPort.Alternatives.ArrayPredicates
+port_proof Array.all_eq_not_any_not by_reflexivity
+
+port_alternative_proof Array.mem_map from OmegaChecks.InitPort.Alternatives.MonadicLists
+port_proof Array.mem_map_of_mem

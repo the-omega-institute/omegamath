@@ -6,6 +6,7 @@ Authors: Parikshit Khanna, Jeremy Avigad, Leonardo de Moura, Floris van Doorn, M
 module
 prelude
 public import OmegaInit.Data.List.Control
+import OmegaInit.Data.List.Lemmas
 import all OmegaInit.Data.Nat.Bitwise.Basic
 
 port_definition List.mapM'.match_1 with_native_code
@@ -41,3 +42,7 @@ end Omega.List
 
 port_proof List.zipWithM'_nil_right using Omega.List.zipWithM'_nil_rightImpl
 port_proof List.zipWithM_nil_right using Omega.List.zipWithM_nil_rightImpl
+
+port_definition List.forIn'_cons.match_1 with_native_code
+port_alternative_proof List.forIn'_cons from OmegaChecks.InitPort.Alternatives.MonadicLists
+port_alternative_proof List.forIn_cons from OmegaChecks.InitPort.Alternatives.MonadicLists

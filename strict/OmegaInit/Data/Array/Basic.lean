@@ -7,6 +7,8 @@ module
 prelude
 public import OmegaInit.Data.List.Basic
 public import OmegaInit.Control.Id
+public import OmegaInit.Control.Do
+import all OmegaInit.Data.Nat.Bitwise.Basic
 public import OmegaInit.GetElem
 public import OmegaInit.WF
 public import OmegaInit.Data.Nat.Basic
@@ -57,10 +59,10 @@ port_definition Array.foldlM with_native_code
 port_definition Array.foldl with_native_code
 port_definition Array.append with_native_code
 port_proof Array.mapM.map._unary._proof_1
-port_definition Array.mapM.map._unary
-port_definition Array.mapM.map
-port_definition Array.mapM
-port_definition Array.map
+port_definition Array.mapM.map._unary with_native_code with_pinned_visibility
+port_definition Array.mapM.map with_native_code with_pinned_visibility
+port_definition Array.mapM with_native_code with_pinned_visibility
+port_definition Array.map with_native_code with_pinned_visibility
 port_definition Array.instAppend with_native_code
 
 port_proof Array.zipWithMAux._unary._proof_1
@@ -151,8 +153,8 @@ port_definition Array.forRevM with_native_code with_pinned_visibility
 
 port_proof Array.anyM.loop._proof_1 by_constructive_casts
 port_proof Array.anyM.loop._proof_2 by_constructive_casts
-port_definition Array.anyM.loop by_constructive_casts
-port_definition Array.anyM by_constructive_casts with_pinned_visibility
+port_definition Array.anyM.loop with_native_code by_constructive_casts with_pinned_visibility
+port_definition Array.anyM with_native_code by_constructive_casts with_pinned_visibility
 port_definition Array.allM with_native_code with_pinned_visibility
 
 port_definition Array.ofFn.go.match_1 with_native_code
@@ -164,3 +166,40 @@ port_definition Array.ofFn with_native_code with_pinned_visibility
 public theorem Omega.Array.ofFn.go._proof_1 {n : Omega.Nat} (i : Omega.Nat) (h : Omega.Nat.le (Omega.Nat.succ i) n) :
     Omega.Nat.lt (Omega.Nat.sub (Omega.Nat.sub n i) 1) n :=
   Omega.Nat.lt_of_lt_of_le (Omega.Nat.sub_one_lt (Omega.Nat.sub_ne_zero_iff_lt.mpr h)) (Omega.Nat.sub_le n i)
+
+port_definition Array.instForMOfMonad with_native_code with_pinned_visibility
+port_definition Array.filterM with_native_code with_pinned_visibility
+port_definition Array.filterMapM.match_1 with_native_code with_pinned_visibility
+port_definition Array.filterMapM with_native_code with_pinned_visibility
+port_definition Array.flatMapM with_native_code with_pinned_visibility
+port_definition Array.filterRevM with_native_code with_pinned_visibility
+port_definition Array.findM? with_native_code with_pinned_visibility
+port_definition Array.findSomeM?._sparseCasesOn_1 with_native_code with_pinned_visibility
+port_definition Array.findSomeM?.match_1 with_native_code with_pinned_visibility
+port_definition Array.findSomeM? with_native_code with_pinned_visibility
+attribute [instance] Omega.Array.instForMOfMonad
+
+port_definition Array.any with_native_code with_pinned_visibility
+port_definition Array.all with_native_code with_pinned_visibility
+port_definition Array.find? with_native_code with_pinned_visibility
+port_definition Array.findSome? with_native_code with_pinned_visibility
+
+public theorem Omega.Array.forIn'.loop._proof_1 {α : Type u} (as : Omega.Array α) (i : Omega.Nat)
+    (h : Omega.Nat.le (Omega.Nat.succ i) as.size) : Omega.Nat.lt i as.size := h
+
+public theorem Omega.Array.forIn'.loop._proof_5 {α : Type u} (as : Omega.Array α) (i : Omega.Nat)
+    (h' : Omega.Nat.lt i as.size) : Omega.Nat.le i as.size := Omega.Nat.le_of_lt h'
+
+port_proof List.getElem_toArray._proof_1 by_constructive_casts
+port_proof List.getElem_toArray by_reflexivity
+
+namespace Omega.Array
+public theorem forIn'.loop._proof_2 {α : Type u} (as : Array α) (i : Nat) (h' : Nat.lt i as.size) :
+    Nat.lt (Nat.sub as.size 1) as.size := Nat.sub_one_lt_of_lt h'
+public theorem forIn'.loop._proof_3 {α : Type u} (as : Array α) (i : Nat) (this : Nat.lt (Nat.sub as.size 1) as.size) :
+    Nat.lt (Nat.sub (Nat.sub as.size 1) i) as.size := Nat.lt_of_le_of_lt (Nat.sub_le _ _) this
+public theorem forIn'.loop._proof_4 {α : Type u} (as : Array α) (i : Nat)
+    (this : Nat.lt (Nat.sub (Nat.sub as.size 1) i) as.size) :
+    @Membership.mem _ _ instMembership as (@GetElem.getElem _ _ _ _ instGetElemNatLtSize as _ this) :=
+  getElem_mem this
+end Omega.Array

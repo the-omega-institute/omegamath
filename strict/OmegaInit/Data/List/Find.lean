@@ -51,3 +51,5 @@ port_proof List.idxOf?_nil by_reflexivity
 port_proof List.finIdxOf?_nil by_reflexivity
 port_proof List.findIdx?_nil by_reflexivity
 port_proof List.findFinIdx?_nil by_reflexivity
+
+port_alternative_proof List.findSome?_guard from OmegaChecks.InitPort.Alternatives.MonadicLists

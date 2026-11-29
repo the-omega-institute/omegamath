@@ -105,6 +105,10 @@ private theorem arrayAnyPure [Monad m] [LawfulMonad m] (xs : Array α)
   rw [Array.anyM, dite_eq_left (Nat.le_refl _)]
   exact run 0
 
+public theorem arrayAnyToListFromTraversal : type_of% @_root_.Array.any_toList := by
+  intro α p xs
+  exact (arrayAnyPure (m := Id) xs p p (fun _ => rfl)).symm
+
 public theorem Array.anyM_pure : type_of% @_root_.Array.anyM_pure := by
   intro m α mon law p xs
   exact (arrayAnyPure xs _ p (fun _ => rfl)).trans (congrArg pure Array.any_toList)
@@ -285,6 +289,28 @@ public theorem Array.idRun_forIn'_yield_eq_foldl : type_of% @_root_.Array.idRun_
 public theorem Array.idRun_forIn_yield_eq_foldl : type_of% @_root_.Array.idRun_forIn_yield_eq_foldl := by
   intros
   exact _root_.Array.forIn_pure_yield_eq_foldl _ _
+
+public theorem Array.mem_map : type_of% @_root_.Array.mem_map := by
+  intro β α b f xs
+  apply _root_.Array.mem_def.trans
+  rw [_root_.Array.toList_map]
+  apply _root_.List.mem_map.trans
+  exact ⟨fun ⟨a, h, e⟩ => ⟨a, _root_.Array.mem_def.mpr h, e⟩,
+    fun ⟨a, h, e⟩ => ⟨a, _root_.Array.mem_def.mp h, e⟩⟩
+
+public theorem Array.forM_congr : type_of% @_root_.Array.forM_congr := by
+  intro m α mon as bs h f
+  cases h
+  rfl
+
+public theorem List.findSome?_guard : type_of% @_root_.List.findSome?_guard := by
+  intro α p xs
+  induction xs with
+  | nil => rfl
+  | cons a xs ih =>
+    rw [_root_.List.findSome?_cons, _root_.List.find?_cons]
+    unfold Option.guard
+    cases p a <;> first | exact ih | rfl
 
 public theorem Array.forM_append : type_of% @_root_.Array.forM_append := by
   intro m α mon law xs ys f

@@ -874,6 +874,24 @@ theorem filterMBound : (type_of% @List.filterM_toArray'.{v}) ↔
     cases bound
     exact law
 
+theorem filterRevM : (type_of% @Array.toList_filterRevM.{v}) ↔
+    (type_of% @List.filterRevM_toArray.{v}) := by
+  constructor
+  · intro law m α inst lm l p
+    exact (mapToArrayIff _ _).mpr (law (xs := l.toArray) (p := p))
+  · intro law m α inst lm xs p
+    cases xs with
+    | mk l => exact (mapToArrayIff _ _).mp (law (l := l) (p := p))
+
+theorem filterRevMBound : (type_of% @List.filterRevM_toArray'.{v}) ↔
+    (type_of% @List.filterRevM_toArray.{v}) := by
+  constructor
+  · intro law m α inst lm l p
+    exact law (l := l) (p := p) rfl
+  · intro law m α limit inst lm l p bound
+    cases bound
+    exact law
+
 theorem filterMapM : (type_of% @Array.toList_filterMapM.{u,v,w}) ↔
     (type_of% @List.filterMapM_toArray.{u,v,w}) := by
   constructor
@@ -904,6 +922,8 @@ theorem flatMapM : (type_of% @Array.toList_flatMapM.{u,v,w}) ↔
 def comparisons : List (Name × Name × Name) := [
   (``Array.toList_filterM, ``List.filterM_toArray, ``filterM),
   (``List.filterM_toArray', ``List.filterM_toArray, ``filterMBound),
+  (``Array.toList_filterRevM, ``List.filterRevM_toArray, ``filterRevM),
+  (``List.filterRevM_toArray', ``List.filterRevM_toArray, ``filterRevMBound),
   (``Array.toList_filterMapM, ``List.filterMapM_toArray, ``filterMapM),
   (``List.filterMapM_toArray', ``List.filterMapM_toArray, ``filterMapMBound),
   (``Array.toList_flatMapM, ``List.flatMapM_toArray, ``flatMapM)

@@ -23,6 +23,7 @@ public import OmegaInit.Data.Array.DecidableEq
 public import OmegaInit.Data.Array.GetLit
 public import OmegaInit.Data.Array.InsertionSort
 public import OmegaInit.Data.Array.Lemmas
+public import OmegaInit.Data.Array.Monadic
 public import OmegaInit.Data.Array.OfFn
 public import OmegaInit.Data.Array.Set
 public import OmegaInit.Data.Array.Subarray
@@ -89,6 +90,8 @@ public import OmegaInit.Data.List.Nat.BEq
 public import OmegaInit.Data.List.Perm
 public import OmegaInit.Data.List.Scan
 public import OmegaInit.Data.List.SplitOn.Basic
+public import OmegaInit.Data.List.TakeDrop
+public import OmegaInit.Data.List.ToArray
 public import OmegaInit.Data.List.ToArrayImpl
 public import OmegaInit.Data.Nat
 public import OmegaInit.Data.OfScientific.Basic

@@ -1,0 +1,10 @@
+module
+public import Init.Data.List.TakeDrop
+public import OmegaInit.Data.List.Basic
+public import OmegaInit.GetElem
+
+/-! Namespace aliases to the pinned public interface. -/
+public section
+namespace Omega.List
+export _root_.List (drop_eq_getElem_cons drop_length drop_of_length_le)
+end Omega.List

@@ -7,5 +7,5 @@ public import OmegaInit.Data.Option.Basic
 /-! Namespace aliases to the pinned public interface. -/
 public section
 namespace Omega.List
-export _root_.List (finIdxOf?_nil find?_cons_of_neg find?_cons_of_pos findFinIdx?_nil findIdx?_nil findSome?_cons_of_isNone findSome?_cons_of_isSome idxOf?_nil)
+export _root_.List (finIdxOf?_nil find?_cons_of_neg find?_cons_of_pos findFinIdx?_nil findIdx?_nil findSome?_cons_of_isNone findSome?_cons_of_isSome findSome?_guard idxOf?_nil)
 end Omega.List
