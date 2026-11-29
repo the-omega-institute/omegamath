@@ -1,0 +1,44 @@
+/-
+Copyright (c) 2025 Lean FRO, LLC. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Paul Reichert
+-/
+module
+
+prelude
+public import OmegaInit.Data.Range.Polymorphic.Instances
+import OmegaInit.Omega
+import OmegaInit.Data.BitVec.Bootstrap
+import OmegaInit.Data.BitVec.Lemmas
+import OmegaInit.Data.Nat.Lemmas
+import OmegaInit.Data.Option.Lemmas
+
+port_definition BitVec.instUpwardEnumerable with_native_code keeping_private_names with_pinned_visibility
+port_definition BitVec.instRxcHasSize with_native_code keeping_private_names with_pinned_visibility
+port_definition BitVec.instRxoHasSize with_native_code keeping_private_names with_pinned_visibility
+port_alternative_proof BitVec.succ?_eq_none from OmegaChecks.InitPort.Alternatives.Range.Enumeration by_constructive_rules keeping_private_names
+port_alternative_proof BitVec.succ?_eq_some from OmegaChecks.InitPort.Alternatives.Range.Enumeration by_constructive_rules keeping_private_names
+port_alternative_proof BitVec.instRxcLawfulHasSize from OmegaChecks.InitPort.Alternatives.Range.Enumeration by_constructive_rules keeping_private_names
+port_alternative_proof BitVec.instLawfulUpwardEnumerable from OmegaChecks.InitPort.Alternatives.Range.Enumeration by_constructive_rules keeping_private_names
+port_proof BitVec.instLawfulUpwardEnumerableLE by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof BitVec.instRxoLawfulHasSize by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof BitVec.instRxcIsAlwaysFinite by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition BitVec.instRxiHasSize with_native_code keeping_private_names with_pinned_visibility
+port_alternative_proof BitVec.instRxiLawfulHasSize from OmegaChecks.InitPort.Alternatives.Range.Enumeration by_constructive_rules keeping_private_names
+port_proof BitVec.instRxiIsAlwaysFinite by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof BitVec.instRxoIsAlwaysFinite by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof BitVec.instLawfulUpwardEnumerableLT by_constructive_rules keeping_private_names with_pinned_visibility
+
+attribute [instance] Omega.BitVec.instUpwardEnumerable
+attribute [instance] Omega.BitVec.instLawfulUpwardEnumerable
+attribute [instance] Omega.BitVec.instLawfulUpwardEnumerableLE
+attribute [instance] Omega.BitVec.instLawfulUpwardEnumerableLT
+attribute [instance] Omega.BitVec.instRxcHasSize
+attribute [instance] Omega.BitVec.instRxcLawfulHasSize
+attribute [instance] Omega.BitVec.instRxcIsAlwaysFinite
+attribute [instance] Omega.BitVec.instRxoHasSize
+attribute [instance] Omega.BitVec.instRxoLawfulHasSize
+attribute [instance] Omega.BitVec.instRxoIsAlwaysFinite
+attribute [instance] Omega.BitVec.instRxiHasSize
+attribute [instance] Omega.BitVec.instRxiLawfulHasSize
+attribute [instance] Omega.BitVec.instRxiIsAlwaysFinite

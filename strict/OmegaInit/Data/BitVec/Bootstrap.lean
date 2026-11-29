@@ -69,3 +69,5 @@ attribute [simp] Omega.BitVec.ofNat_toNat
 attribute [simp] Omega.BitVec.getElem_setWidth
 attribute [simp] Omega.BitVec.cons_msb_setWidth
 attribute [simp] Omega.BitVec.toNat_neg
+
+port_proof BitVec.ofNatLT.congr_simp by_constructive_rules keeping_private_names with_pinned_visibility

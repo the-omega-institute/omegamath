@@ -918,3 +918,9 @@ port_definition Nat.le_or_le with_native_code keeping_private_names with_pinned_
 namespace Nat
 export _root_.Omega.Nat (le_or_le)
 end Nat
+
+port_proof Nat.lt_asymm by_constructive_rules keeping_private_names with_pinned_visibility
+
+namespace Nat
+export _root_.Omega.Nat (lt_asymm)
+end Nat

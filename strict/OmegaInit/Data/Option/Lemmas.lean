@@ -11,6 +11,7 @@ public import OmegaInit.Core
 public import OmegaInit.Data.Option.Instances
 import all OmegaInit.Data.Option.Basic
 import OmegaInit.PropLemmas
+import OmegaInit.SimpLemmas
 
 namespace Omega.Option
 
@@ -201,3 +202,5 @@ private theorem isSomeIffExists {α : Type u} {x : Option α} :
     (fun a => Iff.intro (fun _ => Exists.intro a rfl) (fun _ => rfl))
 port_proof Option.isSome_iff_exists using isSomeIffExists
 end Omega.Option
+
+port_proof Option.dite_none_right_eq_some by_constructive_rules keeping_private_names with_pinned_visibility

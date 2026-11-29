@@ -654,6 +654,7 @@ port_definition BitVec.toNat with_native_code
 port_definition BitVec.ofNatLT with_native_code
 port_definition instLTBitVec with_native_code
 port_definition instLEBitVec with_native_code
+attribute [instance] Omega.instLTBitVec Omega.instLEBitVec
 port_proof instDecidableLtBitVec._proof_1
 port_definition instDecidableLtBitVec with_native_code
 port_proof instDecidableLeBitVec._proof_1
