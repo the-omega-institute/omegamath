@@ -531,3 +531,11 @@ port_structural_code List.getLast on_arg 2 using
         Omega.Bool.ne_true_of_eq_false Omega.rfl (Omega.congrArg Omega.List.isEmpty same)))) h
 
 port_proof List.drop_zero by_reflexivity
+
+port_proof List.nil_lex_nil by_reflexivity
+port_proof List.cons_lex_nil by_reflexivity
+port_proof List.lex_nil by_constructive_casts
+
+port_definition List.extract with_native_code with_pinned_visibility
+port_proof List.take_zero by_reflexivity
+port_proof List.take_nil by_constructive_casts

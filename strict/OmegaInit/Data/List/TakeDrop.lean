@@ -16,3 +16,11 @@ public theorem Omega.List.drop_of_length_le {α : Type u} {i : Omega.Nat} {l : O
 public theorem Omega.List.drop_length {α : Type u} {l : Omega.List α} :
     Omega.Eq (Omega.List.drop l.length l) Omega.List.nil :=
   Omega.List.drop_of_length_le (Omega.Nat.le_refl l.length)
+
+port_private_declaration List.length_drop.match_1_1 keeping_private_names
+port_definition List.length_drop._f by_constructive_casts with_pinned_visibility
+port_proof List.length_drop by_constructive_casts
+port_private_declaration List.take_append_drop.match_1_1 keeping_private_names
+port_definition List.take_append_drop._f by_constructive_casts with_pinned_visibility
+port_proof List.take_append_drop by_constructive_casts
+port_proof List.take_of_length_le by_constructive_casts

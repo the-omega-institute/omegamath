@@ -1113,3 +1113,4 @@ port_definition NonemptyType.type with_native_code
 port_definition Lean.instInhabitedName with_native_code
 
 port_definition Array.get!Internal with_native_code
+port_proof of_decide_eq_self_eq_true by_constructive_casts

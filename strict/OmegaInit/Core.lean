@@ -784,3 +784,5 @@ port_proof ge_iff_le._simp_1 by_reflexivity
 port_proof BEq.refl by_constructive_rules
 
 port_proof le_of_le_of_eq by_constructive_casts
+
+port_proof instLawfulBEq by_constructive_casts

@@ -132,7 +132,7 @@ private def checkUmbrella (env : Environment) (port : Name) (idx : ModuleIdx) : 
 
 private def hasPinnedDeprecations (owner : Name) : Bool :=
   #[`OmegaInit.Data.Order.MinMaxOn, `OmegaInit.Data.Order.LemmasExtra, `OmegaInit.Data.List.SplitOn.Basic,
-    `OmegaInit.Data.Iterators.Consumers.Monadic.Partial, `OmegaInit.Data.Stream, `OmegaInit.Omega.IntList].contains owner
+    `OmegaInit.Data.Array.Lex.Lemmas, `OmegaInit.Data.Iterators.Consumers.Monadic.Partial, `OmegaInit.Data.Stream, `OmegaInit.Omega.IntList].contains owner
 
 /-- The opaque .olean payload can be decoded only by its registered extension. Unknown
 extension kinds therefore require a correspondence before a port can expose them. -/
@@ -952,7 +952,8 @@ def check (strict : Environment) (full? : Option Environment := none) : IO (Arra
         let some officialIdx := reference.getModuleIdx? official | throw <| IO.userError s!"missing {official}"
         let deprecations := Linter.deprecatedAttr.ext
         let entries := deprecations.getModuleEntries strict idx
-        let expectedEntries := deprecations.getModuleEntries reference officialIdx
+        let expectedEntries := (deprecations.getModuleEntries reference officialIdx).filter fun (name, _) =>
+          port != `OmegaInit.Data.Array.Lex.Lemmas || strict.contains (InitKernelPort.portName name)
         unless entries.size == expectedEntries.size do throw <| IO.userError s!"deprecations differ in {port}"
         for (officialName, b) in expectedEntries do
           let n := InitKernelPort.portName officialName

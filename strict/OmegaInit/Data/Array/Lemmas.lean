@@ -12,6 +12,7 @@ import OmegaInit.Data.Array.Bootstrap
 import OmegaInit.Data.List.Lemmas
 import OmegaInit.Data.List.TakeDrop
 import OmegaInit.Data.Nat.Lemmas
+import OmegaInit.Data.Nat.MinMax
 import OmegaInit.Control.Lawful.Basic
 import OmegaInit.Data.Bool
 import all OmegaInit.Data.Array.Basic
@@ -240,3 +241,11 @@ end Omega.Array
 port_proof Array.size_ofFn using Omega.Array.enumerationSize
 
 port_alternative_proof Array.size_reverse from OmegaChecks.InitPort.Alternatives.ArrayReverse
+port_proof Array.extract.loop.eq_def by_pointwise_recursion
+port_proof Array.extract.loop.eq_1 by_constructive_casts
+port_proof Array.extract_loop_zero by_constructive_casts
+port_proof Array.extract_loop_succ by_constructive_casts
+port_proof Array.extract_loop_of_ge by_constructive_casts
+
+port_alternative_proof Array.toList_extract from OmegaChecks.InitPort.Alternatives.Extract
+port_proof List.extract_toArray by_constructive_casts
