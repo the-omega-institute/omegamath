@@ -754,6 +754,92 @@ private theorem fixed_rate_cycle_witness (p q d t : Nat) (hp : 0 < p) (hq : 0 < 
     rw [leftPrefix, rightPrefix]
     omega
 
+private theorem unit_slack (extra k : Nat) : fixedRateSlack 1 (1+extra) k = extra := by
+  simp only [fixedRateSlack, fractionalPulse, fractionalFloor, Nat.div_one, Nat.add_mul,
+    Nat.one_mul, ← Int.ofNat_add_ofNat]
+  omega
+
+private theorem scaled_base_divisible (p q : Nat) (hp : 0 < p) (hq : 0 < q)
+    (d : Nat) (observed : Nat → Nat) {x y : Phase p q} {weight steps : Nat}
+    (path : CountedWalk (ObservationOnlyEdge p q hp hq (fun k => d*observed k))
+      (BaselineStepEdge p q hp hq 1 1) x weight steps y) : d ∣ weight := by
+  induction path with
+  | nil => exact Nat.dvd_zero _
+  | constant _ link prior =>
+    apply Nat.dvd_add prior
+    rcases link with obs | lr | rl
+    · obtain ⟨k, _, rfl, _⟩ := obs
+      exact Nat.dvd_mul_right d (observed k)
+    · obtain ⟨_, _, rfl⟩ := lr
+      exact Nat.dvd_zero _
+    · obtain ⟨_, _, rfl⟩ := rl
+      exact Nat.dvd_zero _
+  | growing _ link prior =>
+    apply Nat.dvd_add prior
+    obtain ⟨k, _, _, _, rfl⟩ | ⟨k, _, _, _, rfl⟩ := link
+    · simpa only [unit_slack 0 k] using Nat.dvd_zero d
+    · simpa only [unit_slack 0 k] using Nat.dvd_zero d
+
+/-- A same-tick walk uses a multiple of the common denominator in cycle edges. -/
+theorem scaled_query_step_count_divisible (p q : Nat) (hp : 0 < p) (hq : 0 < q)
+    (d : Nat) (hd : 0 < d) (pDiv : d ∣ p) (qDiv : d ∣ q)
+    (observed : Nat → Nat) (tick : Nat) {weight steps : Nat}
+    (path : CountedWalk (ObservationOnlyEdge p q hp hq (fun k => d*observed k))
+      (BaselineStepEdge p q hp hq 1 1) (rightAt p q hq tick) weight steps (leftAt p q hp tick)) :
+    d ∣ steps := by
+  have route := path.evaluate 1
+  rw [Nat.mul_one,
+    ← rateLimited_eq_shifted p q hp hq (fun k => d*observed k) 1 1 1 (by omega) (by omega)] at route
+  have unit : fixedRateSlack 1 (1+1*1) = fun _ => 1 := funext (unit_slack 1)
+  rw [unit] at route
+  obtain ⟨cost, _, eq⟩ := (rational_clock_walk_scaled p q hp hq d 1 hd pDiv qDiv observed tick).2 _ route
+  have whole : d ∣ weight+steps := ⟨cost, eq⟩
+  exact (Nat.dvd_add_iff_right (scaled_base_divisible p q hp hq d observed path)).2 whole
+
+/-- The exact saturation test on the full common-denominator grid. Each
+block of `d` directed steps costs one unit of excess numerator. -/
+theorem rational_rate_clock_gap_saturation_iff (p q : Nat) (hp : 0 < p) (hq : 0 < q)
+    (observed : Nat → Nat) (d extra bound : Nat) (hd : 0 < d) (pDiv : d ∣ p) (qDiv : d ∣ q) (tick : Nat)
+    (observation : WeightedWalk (ObservationOnlyEdge p q hp hq (fun k => d*observed k))
+      (rightAt p q hq tick) (d*bound) (leftAt p q hp tick))
+    (minimum : ∀ n, WeightedWalk (ObservationOnlyEdge p q hp hq (fun k => d*observed k))
+      (rightAt p q hq tick) n (leftAt p q hp tick) → d*bound ≤ n) :
+    let start := rightAt p q hq tick
+    let finish := leftAt p q hp tick
+    let slack := fixedRateSlack d (d+extra)
+    let edge := RateLimitedEdge p q hp hq observed slack slack
+    (WeightedWalk edge start bound finish ∧
+      ∀ n, WeightedWalk edge start n finish → bound ≤ n) ↔
+      ∀ base blocks, CountedWalk (ObservationOnlyEdge p q hp hq (fun k => d*observed k))
+          (BaselineStepEdge p q hp hq 1 1) start (d*base) (d*blocks) finish →
+        0 < blocks → d*blocks < p+q → bound - base ≤ blocks*extra := by
+  have scaled := rational_clock_shortest_scaled_iff p q hp hq d extra hd pDiv qDiv observed tick bound
+  have paper := fixed_rate_clock_gap_saturation_iff p q hp hq (fun k => d*observed k)
+    1 1 extra (d*bound) (by omega) (by omega) (rightAt p q hq tick) (leftAt p q hp tick) observation minimum
+  have unit : fixedRateSlack 1 (1+1*extra) = fun _ => extra := by
+    rw [Nat.one_mul]
+    exact funext (unit_slack extra)
+  dsimp only at scaled paper ⊢
+  rw [scaled]
+  rw [unit] at paper
+  rw [paper]
+  have price (base blocks : Nat) :
+      d*bound - d*base ≤ d*blocks*extra ↔ bound - base ≤ blocks*extra := by
+    rw [← Nat.mul_sub_left_distrib, Nat.mul_assoc]
+    exact ⟨fun h => Nat.le_of_mul_le_mul_left h hd, Nat.mul_le_mul_left d⟩
+  constructor
+  · intro all base blocks route positive few
+    have stepsPositive : 0 < d*blocks := Nat.mul_pos hd positive
+    exact (price base blocks).1 (all _ _ route stepsPositive few)
+  · intro perBlock weight steps route positive few
+    obtain ⟨base, rfl⟩ := scaled_base_divisible p q hp hq d observed route
+    obtain ⟨blocks, rfl⟩ := scaled_query_step_count_divisible p q hp hq d hd pDiv qDiv observed tick route
+    have blockPositive : 0 < blocks := by
+      cases blocks with
+      | zero => simp at positive
+      | succ => omega
+    exact (price base blocks).2 (perBlock base blocks route blockPositive few)
+
 private theorem compensated_periodic {S : Type u} (step : S → S) (charge : S → Int) (x : S)
     (d t period : Nat) (hd : 0 < d) (divides : d ∣ period)
     (returns : clockOrbit step x period = x)
