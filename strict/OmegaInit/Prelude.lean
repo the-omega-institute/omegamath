@@ -450,7 +450,7 @@ end
 
 port_native_records Neg, Dvd
 port_native_records Zero, One
-port_native_records Mul, Div, Mod, Pow, NatPow, HomogeneousPow, SMul
+port_native_records Mul, Div, Inv, Mod, Pow, NatPow, HomogeneousPow, SMul
 port_native_records HMul, HDiv, HMod, HPow, HSMul
 port_native_records OrElse, AndThen, AndOp, XorOp, OrOp, Complement, ShiftLeft, ShiftRight
 port_native_records HOrElse, HAndThen, HAnd, HXor, HOr, HShiftLeft, HShiftRight

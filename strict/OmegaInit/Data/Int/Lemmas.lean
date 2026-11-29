@@ -498,3 +498,6 @@ port_proof Int.add_sub_add_right by_constructive_casts
 
 port_proof Int.ofNat_eq_zero
 port_proof Int.add_neg_eq_sub by_reflexivity
+
+port_proof Int.add_neg_one by_reflexivity
+port_proof Int.add_sub_assoc
