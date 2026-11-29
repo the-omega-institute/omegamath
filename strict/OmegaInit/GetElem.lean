@@ -8,8 +8,8 @@ prelude
 public import OmegaInit.Util
 public import OmegaInit.Data.List.Basic
 import OmegaInit.Data.Nat.Basic
-import OmegaInit.Data.Nat.Bitwise.Basic
-import OmegaInit.Data.Nat.Bitwise.Lemmas
+import all OmegaInit.Data.Nat.Bitwise.Basic
+import all OmegaInit.Data.Nat.Div.Basic
 
 port_native_records GetElem
 port_definition Array.instGetElemNatLtSize

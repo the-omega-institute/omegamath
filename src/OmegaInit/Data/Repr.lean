@@ -6,7 +6,7 @@ public import OmegaInit.Prelude
 /-! Namespace aliases to the pinned public interface. -/
 public section
 namespace Omega
-export _root_ (Repr reprArg reprPrec)
+export _root_ (Repr instReprNat reprArg reprPrec)
 end Omega
 namespace Omega.Nat
 export _root_.Nat (digitChar repr toDigits toDigitsCore)

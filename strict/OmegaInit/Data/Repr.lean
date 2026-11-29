@@ -28,3 +28,6 @@ end Omega
 
 port_definition Repr.addAppParen with_native_code
 port_definition reprArg with_native_code
+
+port_definition instReprNat with_native_code with_pinned_visibility
+attribute [instance] Omega.instReprNat
