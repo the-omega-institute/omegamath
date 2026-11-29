@@ -7,6 +7,8 @@ module
 prelude
 import all OmegaInit.Prelude
 public import OmegaInit.Data.Fin.Basic
+public import OmegaInit.Control.Lawful.Basic
+public import OmegaInit.WF
 
 port_definition Fin.foldl.match_1
 public theorem Omega.Fin.foldl._proof_1 (n : Nat) : Omega.NeZero (Nat.add n 1) :=
@@ -27,6 +29,13 @@ port_structural_code Fin.foldr.loop on_arg 4 using
     (fun _ a => a)
     (fun k h a => Omega.Fin.foldr.loop n f k (Omega.Nat.le_of_succ_le h) (f (Omega.Fin.mk k h) a))
 port_definition Fin.foldr with_native_code
+port_proof Fin.foldr_zero by_reflexivity
+port_alternative_proof Fin.foldr_succ from OmegaChecks.InitPort.Alternatives.Fin
+
+port_definition Fin.foldlM with_native_code
+port_proof Fin.foldlM_zero by_reflexivity
+port_alternative_proof Fin.foldlM_succ from OmegaChecks.InitPort.Alternatives.Fin
+port_alternative_proof Fin.foldlM_pure from OmegaChecks.InitPort.Alternatives.Fin
 
 /- The four function equations below are characterized in
 OmegaChecks.InitInventory.TransformerLaws.FiniteFold. At a common universe u

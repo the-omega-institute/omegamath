@@ -161,6 +161,16 @@ private theorem foldr_pointwise {α : Sort _} {n : Nat} {f g : Fin n → α → 
     rw [foldr_succ, foldr_succ, steps]
     exact congrArg (g 0) (ih (fun i x => steps i.succ x) _)
 
+public theorem Fin.foldr_succ : type_of% @_root_.Fin.foldr_succ := by
+  intro n α f x
+  have loop (i : Nat) (h : i ≤ n) (a : α) :
+      foldr.loop (n+1) f (i+1) (Nat.succ_le_succ h) a =
+        f 0 (foldr.loop n (fun j => f j.succ) i h a) := by
+    induction i generalizing a with
+    | zero => rfl
+    | succ i ih => exact ih (Nat.le_of_lt h) (f ⟨i+1, Nat.succ_le_succ h⟩ a)
+  exact loop n (Nat.le_refl n) x
+
 public theorem Fin.foldr_succ_last : type_of% @_root_.Fin.foldr_succ_last := by
   intro n α f x
   have loops (i : Nat) (h : i ≤ n) (x : α) :
@@ -218,19 +228,22 @@ private def foldlFuel [Monad m] (n : Nat) (f : α → Fin n → m α)
       fun a j recurse => if h : j < n then
           f a ⟨j,h⟩ >>= fun b => recurse ⟨b,j+1⟩ (by
             change n-(j+1) < n-j
-            omega)
+            exact Nat.sub_succ_lt_self n j h)
         else pure a)
     fuel.val ⟨x,i⟩ fuel.property
 
 private theorem unfoldFoldl [Monad m] (n : Nat) (f : α → Fin n → m α) (i : Nat)
     (k : Nat) (hk : n-i+1 = k) :
-    (fun a => foldlM.loop n f a i) = foldlFuel n f i ⟨k, by omega⟩ := by
+    (fun a => foldlM.loop n f a i) = foldlFuel n f i ⟨k, hk ▸ Nat.lt_succ_self _⟩ := by
   let eager := WellFounded.Nat.eager (n-i+1)
   have value : eager = k := (WellFounded.Nat.eager_eq _).trans hk
-  have enough : n-i < eager := by omega
+  have enough : n-i < eager := by
+    dsimp only [eager]
+    rw [WellFounded.Nat.eager_eq]
+    exact Nat.lt_succ_self _
   delta foldlM.loop foldlM.loop._unary WellFounded.Nat.fix
   exact congrArg (fun fuel => foldlFuel n f i fuel)
-    (Subtype.ext (a1 := ⟨eager,enough⟩) (a2 := ⟨k,by omega⟩) value)
+    (Subtype.ext (a1 := ⟨eager,enough⟩) (a2 := ⟨k,hk ▸ Nat.lt_succ_self _⟩) value)
 
 private theorem positiveBranch {p : Prop} [d : Decidable p] (hp : p) {α β : Sort _}
     (yes : α → p → β) (no : α → ¬p → β) :
@@ -242,7 +255,9 @@ private theorem positiveBranch {p : Prop} [d : Decidable p] (hp : p) {α β : So
 private theorem foldlMLt [Monad m] {n i : Nat} (f : α → Fin n → m α) (h : i < n) :
     (fun a => foldlM.loop n f a i) =
       fun a => f a ⟨i,h⟩ >>= fun b => foldlM.loop n f b (i+1) := by
-  rw [unfoldFoldl n f i _ rfl, unfoldFoldl n f (i+1) (n-i) (by omega)]
+  rw [unfoldFoldl n f i _ rfl, unfoldFoldl n f (i+1) (n-i) (by
+    rw [Nat.sub_succ]
+    exact Nat.succ_pred_eq_of_pos (Nat.sub_pos_of_lt h))]
   delta foldlFuel WellFounded.Nat.fix.go
   exact positiveBranch h _ _
 
@@ -262,7 +277,7 @@ public theorem Fin.foldlM.loop._unary.eq_def :
   · rw [dite_eq_left h]
     with_unfolding_all exact congrFun (foldlMLt f h) a
   · rw [dite_eq_right h]
-    have e := congrFun (unfoldFoldl n f i (Nat.succ 0) (by change n - i + 1 = 1; omega)) a
+    have e := congrFun (unfoldFoldl n f i (Nat.succ 0) (by rw [Nat.sub_eq_zero_of_le (Nat.le_of_not_gt h)])) a
     with_unfolding_all change foldlM.loop n f a i = pure a
     exact e.trans (by
       delta foldlFuel WellFounded.Nat.fix.go
@@ -271,7 +286,7 @@ public theorem Fin.foldlM.loop._unary.eq_def :
 
 private theorem foldlMEnd [Monad m] {n : Nat} (f : α → Fin n → m α) :
     (fun a => foldlM.loop n f a n) = pure := by
-  rw [unfoldFoldl n f n 1 (by omega)]
+  rw [unfoldFoldl n f n 1 (by rw [Nat.sub_self])]
   delta foldlFuel WellFounded.Nat.fix.go
   exact negativeBranch (Nat.lt_irrefl n) _ (fun a _ => pure a)
 
@@ -285,17 +300,17 @@ private theorem foldlMShift [Monad m] {n : Nat} (f : α → Fin (n+1) → m α)
     subst i
     exact (foldlMEnd f).trans (foldlMEnd _).symm
   | succ k ih =>
-    have hi : i < n := by omega
+    have hi : i < n := sum ▸ Nat.lt_add_of_pos_right (Nat.zero_lt_succ k)
     rw [foldlMLt f (Nat.succ_lt_succ hi), foldlMLt _ hi]
     exact congrArg (fun cont => fun a => f a ⟨i+1, Nat.succ_lt_succ hi⟩ >>= cont)
-      (ih (i+1) (by omega))
+      (ih (i+1) ((Nat.succ_add i k).trans sum))
 
 public theorem Fin.foldlM_loop._unary :
     type_of% (private_decl% @_root_.Fin.foldlM_loop._unary) := by
   intro m α n inst f p
   obtain ⟨i, x, h⟩ := p
   exact (congrFun (foldlMLt f h) x).trans (congrArg
-    (fun cont => f x ⟨i, h⟩ >>= cont) (foldlMShift f (n - i) i (by omega)))
+    (fun cont => f x ⟨i, h⟩ >>= cont) (foldlMShift f (n - i) i (Nat.add_sub_of_le (Nat.le_of_succ_le_succ h))))
 
 public theorem Fin.foldlM_succ : type_of% @_root_.Fin.foldlM_succ := by
   intro m α n inst f
@@ -355,25 +370,13 @@ public theorem Fin.foldr_eq_foldrM : type_of% @_root_.Fin.foldr_eq_foldrM := by
 
 public theorem Fin.foldlM_pure : type_of% @_root_.Fin.foldlM_pure := by
   intro m α x inst laws n f
-  have loops (k i : Nat) (sum : i+k=n) (x : α) :
-      foldlM.loop n (fun a j => pure (f a j)) x i =
-        (pure (foldl.loop n f x i) : m α) := by
-    induction k generalizing i x with
-    | zero =>
-      rw [Nat.add_zero] at sum
-      subst i
-      rw [congrFun (foldlMEnd _) _, foldl_loop_eq]
-    | succ k ih =>
-      have lt : i < n := by omega
-      rw [congrFun (foldlMLt _ lt) _, pure_bind, foldl_loop_lt _ _ lt]
-      exact ih (i+1) (by omega) _
-  have direct {k : Nat} (g : α → Fin k → α) (a : α) : foldl.loop k g a 0 = foldl k g a := by
-    induction k generalizing a with
-    | zero => exact (foldl_loop_eq g a).trans (foldl_zero g a).symm
-    | succ k ih =>
-      rw [foldl_loop g a (Nat.zero_lt_succ k), foldl_succ, ih]
-      rfl
-  exact (loops n 0 (Nat.zero_add _) x).trans (congrArg (pure (f := m)) (direct f x))
+  induction n generalizing x with
+  | zero => rw [Fin.foldlM_zero, foldl_zero]
+  | succ n ih =>
+    rw [Fin.foldlM_succ, foldl_succ]
+    dsimp only
+    rw [pure_bind]
+    exact ih
 
 public theorem Fin.foldl_eq_foldlM : type_of% @_root_.Fin.foldl_eq_foldlM := by
   intro α n f x

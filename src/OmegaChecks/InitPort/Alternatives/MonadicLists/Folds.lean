@@ -172,6 +172,18 @@ public theorem List.findM?_pure : type_of% @_root_.List.findM?_pure := by
     rw [_root_.List.findM?, pure_bind, List.find?_cons]
     cases p x <;> first | rfl | exact ih
 
+public theorem List.ofFn_succ : type_of% @_root_.List.ofFn_succ := by
+  intro α n f
+  exact Fin.foldr_succ (fun i xs => f i :: xs) []
+
+public theorem Fin.foldl_cons_eq_append : type_of% @_root_.Fin.foldl_cons_eq_append := by
+  intro n α f xs
+  induction n generalizing xs with
+  | zero => rfl
+  | succ n ih =>
+    rw [Fin.foldl_succ, _root_.List.ofFn_succ, List.reverse_cons, List.append_assoc]
+    exact ih (f := fun i => f i.succ) (xs := f 0 :: xs)
+
 public theorem List.ofFnM_zero : type_of% @_root_.List.ofFnM_zero := by
   intros
   unfold List.ofFnM
