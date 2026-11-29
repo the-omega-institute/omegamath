@@ -6,6 +6,7 @@ module
 prelude
 import all OmegaInit.Prelude
 public import OmegaInit.Data.Int.Basic
+import OmegaInit.Data.Bool
 import all OmegaInit.Data.Int.Basic
 
 @[expose] public section
@@ -507,3 +508,5 @@ port_proof Int.instCommutativeHMul
 port_proof Int.instLawfulIdentityHMulOfNat
 attribute [instance] Omega.Int.instCommutativeHMul Omega.Int.instAssociativeHMul
   Omega.Int.instLawfulIdentityHMulOfNat
+
+port_alternative_proof Int.beq'_eq_beq from OmegaChecks.InitPort.Alternatives.Integer

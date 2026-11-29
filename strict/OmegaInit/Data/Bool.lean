@@ -728,3 +728,10 @@ port_definition Bool.toNat with_native_code
 namespace Bool
 export _root_.Omega.Bool (toNat)
 end Bool
+
+port_proof Bool.cond_eq_ite by_finite_cases
+
+public section
+namespace Bool
+export _root_.Omega.Bool (cond_eq_ite)
+end Bool

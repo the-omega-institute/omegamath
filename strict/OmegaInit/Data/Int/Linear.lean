@@ -7,7 +7,11 @@ module
 prelude
 public import OmegaInit.Data.Int.Basic
 public import OmegaInit.Data.RArray
+import OmegaInit.Data.Int.Lemmas
+import OmegaInit.Data.Bool
 import OmegaInit.Data.Int.LemmasAux
+import all OmegaInit.Data.Nat.Bitwise.Basic
+public import OmegaInit.Data.Int.DivMod.Basic
 
 port_definition Int.Internal.Linear.Var
 port_definition Int.Internal.Linear.Context
@@ -18,6 +22,12 @@ port_constructor_eliminators Int.Internal.Linear.Expr, Int.Internal.Linear.Poly
 
 port_definition Int.Internal.Linear.hugeFuel with_native_code
 port_definition Int.Internal.Linear.Poly.beq'
+open Omega.Int.Internal.Linear in
+port_structural_code Int.Internal.Linear.Poly.beq' on_arg 1 using
+  fun p q => Poly.casesOn (motive := fun _ => Bool) p
+    (fun k => Poly.casesOn (motive := fun _ => Bool) q (fun j => Omega.Int.beq' k j) (fun _ _ _ => Bool.false))
+    (fun k x tail => Poly.casesOn (motive := fun _ => Bool) q (fun _ => Bool.false)
+      (fun j y rest => Bool.and (Omega.Int.beq' k j) (Bool.and (Nat.beq x y) (Poly.beq' tail rest))))
 port_definition Int.Internal.Linear.Poly.denote'.go
 port_definition Int.Internal.Linear.Poly.denote'
 port_definition Int.Internal.Linear.Poly.addConst_k
@@ -86,6 +96,59 @@ port_definition Int.Internal.Linear.Poly.num.noConfusion
 port_proof Int.Internal.Linear.Poly.num.inj
 port_definition Int.Internal.Linear.Poly.add.noConfusion
 port_proof Int.Internal.Linear.Poly.add.inj
+
+port_definition Int.Internal.Linear.Poly.insert._f
+port_definition Int.Internal.Linear.Poly.insert
+port_structural_code Int.Internal.Linear.Poly.insert on_arg 3
+port_definition Int.Internal.Linear.Poly.norm._f
+port_definition Int.Internal.Linear.Poly.norm
+port_structural_code Int.Internal.Linear.Poly.norm on_arg 1
+port_definition Int.Internal.Linear.Poly.combine'.match_1
+port_definition Int.Internal.Linear.Poly.combine'.match_3
+port_definition Int.Internal.Linear.Poly.combine'._f
+port_definition Int.Internal.Linear.Poly.combine'
+port_structural_code Int.Internal.Linear.Poly.combine' on_arg 1
+port_definition Int.Internal.Linear.Poly.combine with_native_code
+port_definition Int.Internal.Linear.Expr.norm with_native_code
+port_definition Int.Internal.Linear.norm_eq_cert with_native_code
+port_definition Int.Internal.Linear.norm_eq_var_cert with_native_code
+port_definition Int.Internal.Linear.norm_eq_var_const_cert with_native_code
+port_definition Int.Internal.Linear.instBEqPoly.beq._sparseCasesOn_1
+port_definition Int.Internal.Linear.Poly.isUnsatEq.match_1 with_native_code
+port_definition Int.Internal.Linear.Poly.isUnsatEq with_native_code
+port_definition Int.Internal.Linear.Poly.isValidEq with_native_code
+port_definition Int.Internal.Linear.Poly.isUnsatLe with_native_code
+port_definition Int.Internal.Linear.Poly.isValidLe with_native_code
+
+port_definition Int.Internal.Linear.cdiv with_native_code
+port_definition Int.Internal.Linear.cmod with_native_code
+port_definition Int.Internal.Linear.Poly.div._f
+port_definition Int.Internal.Linear.Poly.div
+port_structural_code Int.Internal.Linear.Poly.div on_arg 2
+port_definition Int.Internal.Linear.Poly.divCoeffs._f
+port_definition Int.Internal.Linear.Poly.divCoeffs
+port_structural_code Int.Internal.Linear.Poly.divCoeffs on_arg 2
+port_definition Int.Internal.Linear.Poly.divAll._f
+port_definition Int.Internal.Linear.Poly.divAll
+port_structural_code Int.Internal.Linear.Poly.divAll on_arg 2
+port_definition Int.Internal.Linear.norm_le_coeff_tight_cert with_native_code
+port_definition Int.Internal.Linear.unsatEqDivCoeffCert with_native_code
+
+port_alternative_proof Int.Internal.Linear.Poly.denote'_go_eq_denote from OmegaChecks.InitPort.Alternatives.Integer
+port_alternative_proof Int.Internal.Linear.Poly.denote'_eq_denote from OmegaChecks.InitPort.Alternatives.Integer
+port_alternative_proof Int.Internal.Linear.Poly.mul_k_eq_mul from OmegaChecks.InitPort.Alternatives.Integer
+port_proof Int.Internal.Linear.Poly.denote_addConst by_constructive_casts
+port_proof Int.Internal.Linear.Poly.brecOn.eq by_constructive_casts
+port_proof Int.Internal.Linear.Poly.denote.match_1.congr_eq_1 by_constructive_casts
+port_proof Int.Internal.Linear.Poly.denote.match_1.congr_eq_2 by_constructive_casts
+port_proof Int.Internal.Linear.Poly.insert.eq_def by_constructive_casts
+port_proof Int.Internal.Linear.Poly.insert.induct_unfolding by_constructive_casts
+port_proof Int.Internal.Linear.Poly.denote_insert by_constructive_casts
+port_proof Int.Internal.Linear.Poly.denote_norm by_constructive_casts
+port_proof Int.Internal.Linear.Poly.denote_append by_constructive_casts
+port_proof Int.Internal.Linear.Expr.toPoly'.go.induct by_constructive_casts
+port_proof Int.Internal.Linear.Expr.denote_toPoly'_go by_constructive_casts
+port_proof Int.Internal.Linear.Expr.denote_norm by_constructive_casts
 
 /- Open original types in the pinned module.
 

@@ -753,3 +753,10 @@ public section
 namespace Nat
 export _root_.Omega.Nat (sub_lt_sub_left)
 end Nat
+
+port_definition Nat.blt with_native_code
+
+public section
+namespace Nat
+export _root_.Omega.Nat (blt)
+end Nat

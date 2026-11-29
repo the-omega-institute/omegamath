@@ -107,8 +107,28 @@ port_definition Int.pow with_native_code
 port_definition Int.instNatPow with_native_code
 attribute [instance] Omega.Int.instNatPow
 
+private theorem omegaIntLawfulBEq : Omega.LawfulBEq Omega.Int :=
+  @Omega.LawfulBEq.mk Omega.Int _ (@Omega.ReflBEq.mk Omega.Int _
+    (fun {a} => Omega.decide_eq_true (Omega.rfl : Eq a a))) (fun h => Omega.of_decide_eq_true h)
+
+port_proof Int.instLawfulBEq using omegaIntLawfulBEq
+attribute [instance] Omega.Int.instLawfulBEq
+
 port_definition Int.beq'
+port_structural_code Int.beq' on_arg 1 using
+  fun a b => Omega.Int.casesOn (motive := fun _ => Bool) a
+    (fun x => Omega.Int.casesOn (motive := fun _ => Bool) b (fun y => Nat.beq x y) (fun _ => Bool.false))
+    (fun x => Omega.Int.casesOn (motive := fun _ => Bool) b (fun _ => Bool.false) (fun y => Nat.beq x y))
 port_definition Int.ble'
+port_definition Int.blt'
+port_structural_code Int.blt' on_arg 1 using
+  fun a b => Omega.Int.casesOn (motive := fun _ => Bool) a
+    (fun x => Omega.Int.casesOn (motive := fun _ => Bool) b (fun y => Omega.Nat.blt x y) (fun _ => Bool.false))
+    (fun x => Omega.Int.casesOn (motive := fun _ => Bool) b (fun _ => Bool.true) (fun y => Omega.Nat.blt y x))
+port_structural_code Int.ble' on_arg 1 using
+  fun a b => Omega.Int.casesOn (motive := fun _ => Bool) a
+    (fun x => Omega.Int.casesOn (motive := fun _ => Bool) b (fun y => Nat.ble x y) (fun _ => Bool.false))
+    (fun x => Omega.Int.casesOn (motive := fun _ => Bool) b (fun _ => Bool.true) (fun y => Nat.ble y x))
 
 port_definition Int.instMin with_native_code
 port_definition Int.instMax with_native_code
