@@ -10,8 +10,6 @@ public import OmegaInit.Data.Int.DivMod.Basic
 public import OmegaInit.WF
 import OmegaInit.Data.Int.Lemmas
 import OmegaInit.Data.Int.Order
-import OmegaInit.Data.Int.Bitwise.Lemmas
-import OmegaInit.Data.Fin.Lemmas
 import OmegaInit.PropLemmas
 
 port_proof Lean.Omega.Int.ofNat_pow
