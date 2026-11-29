@@ -119,6 +119,7 @@ public import OmegaInit.Grind.Ring.Basic
 public import OmegaInit.Grind.Ring.CommSolver
 public import OmegaInit.Grind.Ring.Envelope
 public import OmegaInit.Grind.Ring.Field
+public import OmegaInit.Grind.Ring.OfScientific
 public import OmegaInit.Grind.ToInt
 public import OmegaInit.Grind.Util
 public import OmegaInit.GrindInstances.Nat
