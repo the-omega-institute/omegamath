@@ -89,9 +89,11 @@ are in OmegaChecks.InitBoundaries.AbstractOrder and OmegaChecks.InitBoundaries.L
 * List.instLawfulOrderLTOfAsymmLt implies excluded middle (excludedMiddleOfListOrderLT).
 * List.le_iff_lt_or_eq implies excluded middle (excludedMiddleOfListLeIffLTOrEq).
 * List.le_iff_exists implies excluded middle (excludedMiddleOfListLeExists).
-* List.le_total and List.le_total_of_asymm imply weak excluded middle (weakMiddleOfListTotal).
-* List.instTotalLeOfAsymmLt implies weak excluded middle (weakMiddleOfListTotalInstance).
-* List.not_lex_total gives a ≠ b ∨ ¬¬a = b for arbitrary a and b (weakEqualityOfLexTotal).
+* List.le_total on small types is equivalent to weak excluded middle (listTotalIffWeakMiddle).
+  The same condition suffices at any universe (listTotalOfWeakMiddle). List.le_total_of_asymm
+  and List.instTotalLeOfAsymmLt carry the same comparison.
+* List.not_lex_total is equivalent to a ≠ b ∨ ¬¬a = b for all a and b (lexTotalIffWeakEquality).
+  For a fixed carrier, lexTotalAt uses this condition only on its own elements.
 * List.left_le_left_of_cons_le_cons gives ¬¬a = b → a = b (stableEqualityOfHeadLE).
 * List.instIsLinearOrder gives ¬¬a = b → a = b (stableEqualityOfListOrder).
 * List.lt_of_le_of_lt gives a = b ∨ a ≠ b for arbitrary a and b (equalityCasesOfListComparison).

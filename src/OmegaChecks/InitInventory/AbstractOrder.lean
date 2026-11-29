@@ -290,6 +290,31 @@ theorem weakEqualityOfLexTotal (law : type_of% @List.not_lex_total.{u}) : WeakEq
   · exact Or.inl fun eq => denied ((Subtype.ext eq : x = y) ▸ List.Lex.cons (a := x) List.Lex.nil)
   · exact Or.inr fun ne => denied (List.Lex.rel ⟨endpointsForward a b, fun g => ne (eqOfReverse g)⟩)
 
+/-- Weak equality cases suffice to lift the given comparison to two lists. When the heads
+are double-negated equal, irreflexivity rules out both strict head comparisons. -/
+theorem lexTotalAt {α : Type u} (weak : ∀ a b : α, a ≠ b ∨ ¬¬a = b)
+    {r : α → α → Prop} (compare : ∀ a b, ¬ r a b ∨ ¬ r b a) (xs ys : List α) :
+    ¬ List.Lex r xs ys ∨ ¬ List.Lex r ys xs := by
+  have irrefl (a : α) : ¬ r a a := (compare a a).elim id id
+  induction xs generalizing ys with
+  | nil => exact Or.inr List.not_lex_nil
+  | cons a xs ih =>
+    cases ys with
+    | nil => exact Or.inl List.not_lex_nil
+    | cons b ys =>
+      rcases weak a b with ne | nn
+      · exact (compare a b).imp
+          (fun no h => (List.cons_lex_cons_iff.mp h).elim no (fun tail => ne tail.1))
+          (fun no h => (List.cons_lex_cons_iff.mp h).elim no (fun tail => ne tail.1.symm))
+      · have ab : ¬ r a b := fun h => nn fun eq => irrefl a (eq ▸ h)
+        have ba : ¬ r b a := fun h => nn fun eq => irrefl a (eq ▸ h)
+        exact (ih ys).imp
+          (fun no h => (List.cons_lex_cons_iff.mp h).elim ab (fun tail => no tail.2))
+          (fun no h => (List.cons_lex_cons_iff.mp h).elim ba (fun tail => no tail.2))
+
+theorem lexTotalIffWeakEquality : (type_of% @List.not_lex_total.{u}) ↔ WeakEqualityCases.{u} :=
+  ⟨weakEqualityOfLexTotal, fun weak {_} {_} => lexTotalAt weak⟩
+
 private theorem optionLinear {T : Type u} [LE T] [o : IsLinearOrder T] : IsLinearOrder (Option T) where
   le_refl v := by cases v with | none => trivial | some t => exact o.le_refl t
   le_trans v w z vw wz := by
@@ -517,6 +542,17 @@ theorem weakMiddleOfVectorTotalInstance (total : type_of% @Vector.instTotalLeOfA
   letI := signedAsymm p
   apply weakMiddleOfSingletons p
   exact total.total (Vector.mk #[false] rfl) (Vector.mk #[true] rfl)
+
+/-- Weak excluded middle supplies both the weak head-equality cases and the
+comparison of opposite strict edges. -/
+theorem listTotalOfWeakMiddle (weak : ∀ p : Prop, ¬p ∨ ¬¬p) : type_of% @List.le_total.{u} := by
+  intro α lt asymm xs ys
+  exact lexTotalAt (fun a b => weak (a = b))
+    (r := (· < · : α → α → Prop))
+    (fun a b => (weak (a < b)).imp_right fun nn ba => nn (asymm.asymm b a ba)) ys xs
+
+theorem listTotalIffWeakMiddle : (type_of% @List.le_total.{0}) ↔ (∀ p : Prop, ¬p ∨ ¬¬p) :=
+  ⟨weakMiddleOfListTotal, listTotalOfWeakMiddle⟩
 
 private theorem singletonLe (p : Prop) (nn : ¬¬p) :
     letI : LT Bool := ⟨signed p⟩
