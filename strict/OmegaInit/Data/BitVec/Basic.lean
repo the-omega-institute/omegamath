@@ -241,8 +241,11 @@ attribute [instance] Omega.BitVec.instMax
 port_proof BitVec.cast.congr_simp by_constructive_casts
 port_congr_kinds BitVec.cast.congr_simp
 
-/- The parser descriptions
-BitVec.«term__#__» and BitVec.«term__#'__» and the functions
-BitVec.unexpandBitVecOfNat and BitVec.unexpandBitVecOfNatLt have their pinned
-types and bodies. Literal elaboration and printing require hosted parser, macro,
-and unexpander registrations for the strict BitVec.ofNat and BitVec.ofNatLT. -/
+attribute [term_parser] _root_.BitVec.«term__#__»
+namespace Omega.BitVec
+attribute [scoped term_parser] _root_.BitVec.«term__#'__»
+end Omega.BitVec
+attribute [macro BitVec.«term__#__»] OmegaChecks.InitCompiler.HostedBitVec.expandLiteral
+attribute [macro BitVec.«term__#'__»] OmegaChecks.InitCompiler.HostedBitVec.expandBounded
+attribute [app_unexpander Omega.BitVec.ofNat] _root_.BitVec.unexpandBitVecOfNat
+attribute [app_unexpander Omega.BitVec.ofNatLT] _root_.BitVec.unexpandBitVecOfNatLt

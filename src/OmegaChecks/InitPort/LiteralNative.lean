@@ -19,13 +19,6 @@ private def positionOps : List (Name × String × String × IR.IRType × IR.IRTy
   cursor `atEnd "omega_string_at_end" "lean_string_utf8_at_end" .uint8 .uint8 ++
   [(`String.Pos.Raw.isValid, "omega_string_valid_pos", "lean_string_is_valid_pos", .uint8, .uint8)]
 
-private structure TextOp where
-  name : Name
-  symbol : String
-  pinned : String
-  args : Array (IR.IRType × Bool)
-  result : IR.IRType
-
 private def textOps (owner : Name) : List TextOp :=
   let appendArgs := #[(IR.IRType.object, false), (.object, true)]
   match owner with
@@ -35,7 +28,7 @@ private def textOps (owner : Name) : List TextOp :=
     ⟨`String.Internal.append, "omega_string_append", "lean_string_append", appendArgs, .object⟩,
     ⟨`String.Internal.extract, "omega_string_extract", "lean_string_utf8_extract",
       #[(.object, true), (.tobject, true), (.tobject, true)], .object⟩,
-    ⟨`String.mk, "omega_string_of_list", "lean_string_mk", #[(.tobject, false)], .object⟩]
+    ⟨`String.mk, "omega_string_of_list", "lean_string_mk", #[(.tobject, false)], .object⟩] ++ formatStringOps
   | `OmegaInit.Data.String.Defs => [
     ⟨`String.append, "omega_string_append", "lean_string_append", appendArgs, .object⟩,
     ⟨`String.toUTF8, "omega_string_utf8", "lean_string_to_utf8", #[(.object, true)], .object⟩,

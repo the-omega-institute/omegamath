@@ -155,6 +155,9 @@ def official_basis_source(module, deps, exports, seals):
     lines = ["module", *("public import " + n for n in sorted(imports)), "",
              "/-! Namespace aliases to the pinned public interface. -/", "public section",
              *alias_sections(exports)]
+    if module == "OmegaInit.Data.BitVec.Basic":
+        lines.extend(["namespace Omega.BitVec", "attribute [scoped term_parser] _root_.BitVec.«term__#'__»",
+                      "end Omega.BitVec"])
     if seals:
         lines.extend(["", "set_option allowUnsafeReducibility true in",
                       "attribute [irreducible] " + " ".join("_root_." + name for name in sorted(seals))])
