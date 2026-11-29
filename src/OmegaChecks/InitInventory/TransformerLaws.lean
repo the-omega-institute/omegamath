@@ -486,7 +486,86 @@ theorem bindMapLeftOfElimMap (rule : type_of% @Option.elimM_map.{u,v}) : type_of
   exact left.symm.trans ((congrArg (fun t => Option.elimM t y g) (LawfulFunctor.comp_map f some x).symm).trans right)
 
 
+/-- Execute an action whose every result is wrapped in a yield tag. -/
+def yieldAction {m : Type u → Type v} [Monad m] {β : Type u} (x : m β) : m β :=
+  (ForInStep.yield <$> x) >>= fun r => match r with | .done b | .yield b => pure b
+
+def YieldIdentity : Prop := ∀ {m : Type u → Type v} [Monad m] [LawfulMonad m]
+  {β : Type u}, β → ∀ x : m β, yieldAction x = x
+
+theorem ofYield (law : type_of% @Option.forIn_yield_eq_elim.{u,v,w}) : YieldIdentity.{u,v} := by
+  intro m mon laws β b x
+  have p := law (some (PUnit.unit : PUnit.{w+1})) (fun _ _ => x) (fun _ _ b => b) b
+  exact p.trans (id_map _)
+
+theorem yieldOfIdentity (law : YieldIdentity.{u,v}) :
+    type_of% @Option.forIn'_yield_eq_pelim.{u,v,w} := by
+  intro m α β γ _ _ o f g b
+  cases o with
+  | none => rfl
+  | some a =>
+    let y := f a rfl b
+    let h := g a rfl b
+    have compose := (LawfulFunctor.comp_map h ForInStep.yield y)
+    exact (congrArg (fun z : m (ForInStep β) => z >>= fun r =>
+      match r with | .done v | .yield v => pure v) compose).trans (law b (h <$> y))
+
+theorem ofDependentYield (law : type_of% @Option.forIn'_yield_eq_pelim.{u,v,w}) : YieldIdentity.{u,v} := by
+  intro m mon laws β b x
+  exact (law (some (PUnit.unit : PUnit.{w+1})) (fun _ _ _ => x) (fun _ _ _ v => v) b).trans (id_map _)
+
+theorem plainYieldOfIdentity (law : YieldIdentity.{u,v}) : type_of% @Option.forIn_yield_eq_elim.{u,v,w} := by
+  intro m α β γ _ _ o f g b
+  cases o with
+  | none => rfl
+  | some a => exact yieldOfIdentity law (some a) (fun x _ => f x) (fun x _ => g x) b
+
+private def finish {m : Type u → Type v} [Monad m] {β : Type u} (x : m (ForInStep β)) : m β :=
+  x >>= fun r => match r with | .done b | .yield b => pure b
+
+/-- Repeating the yield step on the result of an existing loop. -/
+def StableAfterFinish : Prop := ∀ {m : Type u → Type v} [Monad m] [LawfulMonad m]
+  {β : Type u}, β → ∀ x : m (ForInStep β), yieldAction (finish x) = finish x
+
+private theorem pureYield {m : Type u → Type v} [Monad m] [LawfulMonad m]
+    {β : Type u} (b : β) : yieldAction (pure (f := m) b) = pure b := by
+  unfold yieldAction
+  rw [map_pure, pure_bind]
+
+abbrev DependentJoin : Prop := ∀ {m : Type u → Type v} {β : Type u} {α : Type w}
+    [Monad m] [LawfulMonad m] (b : β) (o : Option (Option α))
+    (f : (a : α) → a ∈ o.join → β → m (ForInStep β)),
+    forIn' o.join b f = forIn' o b (fun inner member b => ForInStep.yield <$>
+      forIn' inner b (fun a ha b' => f a (by cases o <;> cases member <;> exact ha) b'))
+
+example : DependentJoin.{u,v,w} = (type_of% @Option.forIn'_join.{u,v,w}) := rfl
+
+theorem stabilityOfDependentJoin (law : DependentJoin.{u,v,w}) : StableAfterFinish.{u,v} := by
+  intro m mon laws β b x
+  exact (law b (some (some (PUnit.unit : PUnit.{w+1}))) (fun _ _ _ => x)).symm
+
+theorem dependentJoinOfStable (law : StableAfterFinish.{u,v}) : DependentJoin.{u,v,w} := by
+  intro m β α _ _ b o f
+  cases o with
+  | none => rfl
+  | some nested =>
+    cases nested with
+    | none => exact (pureYield b).symm
+    | some a => exact (law b (f a rfl b)).symm
+
+theorem ofPlainJoin (law : type_of% @Option.forIn_join.{u,v,w}) : StableAfterFinish.{u,v} := by
+  intro m mon laws β b x
+  exact (law (init := b) (some (some (PUnit.unit : PUnit.{w+1}))) (fun _ _ => x)).symm
+
+theorem plainJoinOfStable (law : StableAfterFinish.{u,v}) : type_of% @Option.forIn_join.{u,v,w} := by
+  intro m α β b _ _ o f
+  exact dependentJoinOfStable law b o fun a _ => f a
+
 def directConsequences : List (Name × Name × Name) := [
+  (``Option.forIn_yield_eq_elim, ``YieldIdentity, ``ofYield),
+  (``Option.forIn'_yield_eq_pelim, ``YieldIdentity, ``ofDependentYield),
+  (``Option.forIn_join, ``StableAfterFinish, ``ofPlainJoin),
+  (``Option.forIn'_join, ``StableAfterFinish, ``stabilityOfDependentJoin),
   (``Option.elimM_map, ``bind_map_left, ``bindMapLeftOfElimMap),
   (``Option.forIn_some, ``ReaderStep, ``readerStep),
   (``Option.forIn'_some, ``SomeRule, ``ofDependentSome),
@@ -494,7 +573,8 @@ def directConsequences : List (Name × Name × Name) := [
   (``Option.forIn'_eq_pelim, ``SomeRule, ``ofDependentElim)]
 
 def constructions : List Name :=
-  [``elimMapOfBindMapLeft, ``someOfFusion, ``dependentSome, ``dependentElim, ``elimRule, ``dependentYield, ``yieldRule, ``dependentJoin, ``joinRule]
+  [``yieldOfIdentity, ``plainYieldOfIdentity, ``dependentJoinOfStable, ``plainJoinOfStable,
+   ``elimMapOfBindMapLeft, ``someOfFusion, ``dependentSome, ``dependentElim, ``elimRule, ``dependentYield, ``yieldRule, ``dependentJoin, ``joinRule]
 
 end OptionIteration
 
