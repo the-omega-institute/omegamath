@@ -51,4 +51,9 @@ noTerminatingCollectorOnZero checks the lengths against the official collector.
 For arbitrary slices whose iterator represents a partial recursive program,
 not_computable_slice_output_length proves that even a total output length
 agreeing on every finite slice cannot be computable as a function of the program.
-ListSlice and Subarray both supply finite iterators for their concrete elements. -/
+ListSlice and Subarray both supply finite iterators for their concrete elements.
+The public Std.Slice.Internal.toList_eq_toList_iter and toArray_eq_toArray_iter
+transport propositions about concrete slices and finite folds across the opaque
+collectors. For indexed subarray reads, Subarray.toList_eq also transports the
+length bound to the extracted interval. These proofs require explicit rewriting
+when only the public definitions of Init are imported. -/

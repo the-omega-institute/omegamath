@@ -34,11 +34,22 @@ private partial def source (e : Expr) (xs : List String := []) : String := Id.ru
   | .lit (.natVal n) => return toString n
   | _ => panic! "unhandled kernel expression"
 
+private def sectionWithUniverses (universes : List Name) : String :=
+  if universes.isEmpty then "section\n" else
+    "section\nuniverse " ++ String.intercalate " " (universes.map Name.toString) ++ "\n"
+
 public def client (typ : Expr) (n : Name) (universes : List Name) (compile : Bool := true) : String := Id.run do
-  let decl := if universes.isEmpty then "" else "universe " ++ String.intercalate " " (universes.map Name.toString) ++ "\n"
   let modifier := if compile then "" else "noncomputable "
   -- Rendered casesOn applications use kernel reduction, including for recursive matchers.
-  return "section\n" ++ decl ++ "set_option smartUnfolding false in\n" ++ modifier ++ "example : " ++ source typ ++ " :=\n  " ++
+  return sectionWithUniverses universes ++ "set_option smartUnfolding false in\n" ++ modifier ++ "example : " ++ source typ ++ " :=\n  " ++
     source (mkConst n (universes.map Level.param)) ++ "\nend\n"
+
+/-- Check both implications using each entire statement as a hypothesis. -/
+public def transport (typ : Expr) (n : Name) (universes : List Name) (tactic : String) : String :=
+  let pinned := "type_of% " ++ source (mkConst n (universes.map Level.param))
+  let finite := source typ
+  sectionWithUniverses universes ++
+    s!"example (h : {pinned}) : {finite} := by\n  {tactic}\n" ++
+    s!"example (h : {finite}) : {pinned} := by\n  {tactic}\nend\n"
 
 end OmegaChecks.InitPort.PublicTypeClient

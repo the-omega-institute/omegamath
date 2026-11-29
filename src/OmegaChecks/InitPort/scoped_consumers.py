@@ -76,17 +76,29 @@ def certificates(product, rows):
         by_import = defaultdict(set)
         for (owner, name), mode in certified.items():
             by_import[owner, mode].add(name)
+        for owner in grouped:
+            cases = Path(temp) / owner / "SliceTransportCases"
+            if cases.is_file():
+                client = cases.with_name("SliceTransport.lean")
+                client.write_text((HERE / "consumers/SliceTransport.lean").read_text() + "\n" + cases.read_text())
+                subprocess.run(["lean", client], cwd=ROOT, check=True)
         for (owner, mode), names in by_import.items():
             directory = Path(temp) / owner / mode
             public_clients.check(library, directory, names, "Changed")
             _reject_ordinary(library, directory / "OfficialOrdinary.lean", names, False)
             if mode != "ordinary":
                 _reject_ordinary(library, directory / "StrictOrdinary.lean", names, True)
-        if ("Init.Data.Array.Sort.Lemmas", "Subarray.toList_mergeSort") in certified:
-            source = (HERE / "consumers/SubarrayMergeSort.lean").read_text()
-            path = Path(temp) / "SubarrayMergeSort.lean"
-            for strict in (False, True):
-                path.write_text(source if strict else source.replace("import OmegaInit.", "import Init."))
-                env = dict(os.environ, LEAN_PATH=str(library)) if strict else os.environ
-                subprocess.run(["lean", path], cwd=ROOT, env=env, check=True)
+        examples = {
+            "SubarrayMergeSort.lean": {("Init.Data.Array.Sort.Lemmas", "Subarray.toList_mergeSort")},
+            "SubarrayIndex.lean": {("Init.Data.Slice.Array.Lemmas", "Subarray.getElem_toList"),
+                                   ("Init.Data.Slice.Array.Lemmas", "Subarray.getElem_eq_getElem_toList")},
+        }
+        for filename, required in examples.items():
+            if required <= certified.keys():
+                source = (HERE / "consumers" / filename).read_text()
+                path = Path(temp) / filename
+                for strict in (False, True):
+                    path.write_text(source if strict else source.replace("import OmegaInit.", "import Init."))
+                    env = dict(os.environ, LEAN_PATH=str(library)) if strict else os.environ
+                    subprocess.run(["lean", path], cwd=ROOT, env=env, check=True)
     return checks

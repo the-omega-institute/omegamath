@@ -54,6 +54,20 @@ private def checkExtractedRange (visible strict : Environment) (src dst : Consta
         !Kernel.isDefEqGuarded env {} actual shortened do
       throw <| IO.userError s!"the extracted range differs at {src.name}"
 
+private def writeSliceTransport (path : System.FilePath) (owner : Name)
+    (src : ConstantInfo) (common : Expr) (universes : List Name) : IO Unit := do
+  let proof ← match src.name with
+    | `Std.Slice.foldl_toArray => pure "transport_fold h Array Std.Slice.Internal.toArray_eq_toArray_iter"
+    | `Std.Slice.foldl_toList => pure "transport_fold h List Std.Slice.Internal.toList_eq_toList_iter"
+    -- The bound for each indexed access depends on the collection. SubarrayIndex transports it.
+    | `Subarray.getElem_toList | `Subarray.getElem_eq_getElem_toList => return
+    | _ =>
+      unless [`Init.Data.Slice.List.Lemmas, `Init.Data.Slice.Array.Lemmas,
+          `Init.Data.Array.Sort.Lemmas].contains owner do return
+      pure "transport_slice h"
+  let handle ← IO.FS.Handle.mk (path / "SliceTransportCases") .append
+  handle.putStr (PublicTypeClient.transport common src.name universes proof)
+
 public unsafe def main (args : List String) : IO Unit := do
   let [lib, dir] := args | throw <| IO.userError "expected the strict library and client directory"
   initSearchPath (← findSysroot)
@@ -82,6 +96,7 @@ public unsafe def main (args : List String) : IO Unit := do
           src.numLevelParams == dst.numLevelParams do continue
       let pinned := src.type.instantiateLevelParams src.levelParams (dst.levelParams.map Level.param)
       let common := translate originalName dst.type
+      writeSliceTransport entry.path owner src common dst.levelParams
       let lifted := translate portName common
       unless (visible.find? name).any (fun s => s.type.equal src.type) &&
           (strict.find? dst.name).any (fun s => s.type.equal dst.type) &&
