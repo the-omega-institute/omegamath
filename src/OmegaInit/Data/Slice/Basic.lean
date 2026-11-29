@@ -1,11 +1,12 @@
 module
 public import Init.Data.Slice.Basic
 public import OmegaInit.Core
+public import OmegaInit.SizeOf
 
 /-! Namespace aliases to the pinned public interface. -/
 public section
 namespace Omega
-export _root_ (Std.Slice.mk.noConfusion)
+export _root_ (Std.Slice.mk.noConfusion Std.Slice.mk.sizeOf_spec)
 end Omega
 namespace Omega.Std
 export _root_.Std (Slice)

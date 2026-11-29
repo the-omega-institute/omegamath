@@ -132,7 +132,8 @@ public def directSimpModule (owner : Name) : Bool :=
     `OmegaInit.Data.Option.Array, `OmegaInit.Data.Vector.DecidableEq, `OmegaInit.Data.Iterators.Combinators.Monadic.Append,
     `OmegaInit.Data.Iterators.Combinators.Monadic.Attach, `OmegaInit.Data.Iterators.Producers.Monadic.List,
     `OmegaInit.Data.Iterators.Combinators.Monadic.Take, `OmegaInit.Data.Iterators.Combinators.Monadic.ULift,
-    `OmegaInit.Data.Iterators.PostconditionMonad, `OmegaInit.Data.Range.Basic, `OmegaInit.Data.Range.Lemmas].contains owner
+    `OmegaInit.Data.Iterators.PostconditionMonad, `OmegaInit.Data.Range.Basic, `OmegaInit.Data.Range.Lemmas,
+    `OmegaInit.Data.Slice.Array.Iterator].contains owner
 
 /-- Keep the pinned simp entries whose marker and equation are present in this product. -/
 public def binderHintSimpEntries (source : Environment) (idx : ModuleIdx) (level : OLeanLevel)

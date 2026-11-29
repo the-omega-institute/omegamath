@@ -140,11 +140,16 @@ private def checkUmbrella (env : Environment) (port : Name) (idx : ModuleIdx) : 
 private def hasPartialLexicographicOrder (owner : Name) : Bool :=
   owner == `OmegaInit.Data.Array.Lex.Lemmas || owner == `OmegaInit.Data.Vector.Lex
 
+private def hasPinnedUnbox (owner : Name) : Bool :=
+  #[`OmegaInit.Data.Iterators.Combinators.Monadic.Attach, `OmegaInit.Data.Iterators.Combinators.Monadic.Take,
+    `OmegaInit.Data.Range.Polymorphic.RangeIterator, `OmegaInit.Data.Slice.Array.Iterator].contains owner
+
 private def hasPinnedGrindPatterns (owner : Name) : Bool :=
   #[`OmegaInit.Data.Array.Erase, `OmegaInit.Data.Array.InsertIdx,
     `OmegaInit.Data.List.Nat.Basic, `OmegaInit.Data.List.Nat.Count, `OmegaInit.Data.List.Nat.Erase,
     `OmegaInit.Data.List.Nat.InsertIdx, `OmegaInit.Data.List.Lemmas, `OmegaInit.Data.List.Pairwise,
-    `OmegaInit.Data.Char.Ordinal, `OmegaInit.Data.FloatArray.Basic, `OmegaInit.Data.Range.Basic].contains owner
+    `OmegaInit.Data.Char.Ordinal, `OmegaInit.Data.FloatArray.Basic, `OmegaInit.Data.Range.Basic,
+    `OmegaInit.Data.Slice.Array.Iterator].contains owner
 
 private def hasPinnedDeprecations (owner : Name) : Bool :=
   hasPartialLexicographicOrder owner ||
@@ -640,8 +645,7 @@ private def checkElaboration (env full : Environment) (reference? : Option Envir
       continue
     if hasPinnedListCompilerRule owner && ext == Compiler.CSimp.ext.ext.name then
       continue
-    if #[`OmegaInit.Data.Iterators.Combinators.Monadic.Attach, `OmegaInit.Data.Iterators.Combinators.Monadic.Take,
-        `OmegaInit.Data.Range.Polymorphic.RangeIterator].contains owner && ext == IR.UnboxResult.unboxAttr.ext.name then
+    if hasPinnedUnbox owner && ext == IR.UnboxResult.unboxAttr.ext.name then
       continue
     if #[`OmegaInit.Data.Iterators.Combinators.Append, `OmegaInit.Data.Iterators.Combinators.Attach, `OmegaInit.Data.Iterators.Combinators.Take,
         `OmegaInit.Data.Iterators.Producers.Monadic.List, `OmegaInit.Data.Iterators.Producers.List].contains owner && ext == Meta.Tactic.Cbv.cbvOpaqueExt.ext.name then
@@ -1021,9 +1025,15 @@ private def checkGrindPatterns (strict pinned : Environment) (owner : Name) (idx
   let actual := ext.getModuleEntries strict idx
   if actual.isEmpty && #[`OmegaInit.Data.List.Lemmas, `OmegaInit.Data.List.Nat.Count].contains owner then return
   let source := ext.getModuleEntries pinned officialIdx
-  let expected := if owner != `OmegaInit.Data.List.Lemmas then source else source.filter fun
-    | .global (.ematch t) => t.origin == .decl `List.contains_eq_mem || t.origin == .decl `List.length_tail
-    | _ => false
+  let expected := if owner == `OmegaInit.Data.List.Lemmas then source.filter fun
+      | .global (.ematch t) => t.origin == .decl `List.contains_eq_mem || t.origin == .decl `List.length_tail
+      | _ => false
+    else if owner == `OmegaInit.Data.Slice.Array.Iterator && !strict.contains `Omega.Std.Slice.toArray then
+      -- This rule indexes the generic slice collector, which is absent on the finite backend.
+      source.filter fun
+        | .global (.ematch t) => t.origin != .decl `Subarray.sliceToArray_eq_toArray
+        | _ => true
+    else source
   unless actual.size == expected.size do throw <| IO.userError s!"grind rule count differs in {owner}"
   for (entry, original) in actual.zip expected do
     let .global (.ematch a) := entry | throw <| IO.userError s!"unexpected grind entry in {owner}"
@@ -1203,8 +1213,7 @@ def check (strict : Environment) (full? : Option Environment := none) : IO (Arra
         InitCompiler.GrindHom.check strict reference idx upstream
       if OmegaChecks.InitCompiler.RootNames.defeqTagModule port then
         checkDefEqTags strict full reference port idx
-      if #[`OmegaInit.Data.Iterators.Combinators.Monadic.Attach, `OmegaInit.Data.Iterators.Combinators.Monadic.Take,
-          `OmegaInit.Data.Range.Polymorphic.RangeIterator].contains port then
+      if hasPinnedUnbox port then
         let some orig := reference.getModuleIdx? official | throw <| IO.userError s!"missing {official}"
         let unbox := IR.UnboxResult.unboxAttr.ext
         let expected := (unbox.getModuleEntries reference orig).map InitKernelPort.portName

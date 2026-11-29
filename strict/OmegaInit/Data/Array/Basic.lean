@@ -6,6 +6,8 @@ Authors: Leonardo de Moura
 module
 prelude
 public import OmegaInit.Data.List.Basic
+public import OmegaInit.Data.Repr
+import OmegaInit.Data.Format.Basic
 public import OmegaInit.Control.Id
 public import OmegaInit.Control.Do
 import all OmegaInit.Data.Nat.Bitwise.Basic
@@ -281,3 +283,7 @@ port_private_declaration Array.insertIdx.loop._unary._proof_10 by_constructive_r
 port_private_declaration Array.insertIdx.loop._unary.eq_def by_pointwise_recursion keeping_private_names
 port_private_declaration Array.insertIdx.loop.eq_def by_constructive_rules keeping_private_names
 port_proof List.getElem?_toArray by_constructive_rules keeping_private_names with_pinned_visibility
+
+port_definition Array.repr with_native_code with_pinned_visibility
+port_definition Array.instRepr with_native_code with_pinned_visibility
+attribute [instance] Omega.Array.instRepr
