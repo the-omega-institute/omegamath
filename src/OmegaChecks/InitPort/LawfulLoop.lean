@@ -3,7 +3,11 @@ public import OmegaChecks.InitCompiler.LoopProjection
 public import OmegaChecks.InitPort.RangeFix
 public import Init.Data.Iterators.Consumers.Monadic.Loop
 public import Init.Data.Iterators.Combinators.Monadic.FilterMap
+public import Init.Data.Iterators.Combinators.Monadic.Attach
+public import Init.Data.Iterators.Combinators.Monadic.ULift
 public import Init.Data.String.Pattern.Basic
+import all Init.Data.Iterators.Combinators.Monadic.Attach
+import all Init.Data.Iterators.Combinators.Monadic.ULift
 import all Init.Data.String.Pattern.Basic
 import all Init.Data.Iterators.Combinators.Monadic.FilterMap
 import all Init.Data.Iterators.Consumers.Monadic.Loop
@@ -72,6 +76,62 @@ public theorem finiteMapAgreement.{w,w',w'',x,x'} :
   rw [← agreement]
   rfl
 
+@[expose, instance_reducible] public def filterMapReference.{w,w',w'',x,x'}
+    {α β γ : Type w} {m : Type w → Type w'} {n : Type w → Type w''}
+    {o : Type x → Type x'} [Monad n] [Monad o] [Iterator α m β]
+    {lift : ⦃δ : Type w⦄ → m δ → n δ} {f : β → PostconditionT n (Option γ)}
+    [Finite (Types.FilterMap α m n lift f) n] : IteratorLoop (Types.FilterMap α m n lift f) n o :=
+  Types.FilterMap.instIteratorLoop
+
+@[expose, instance_reducible] public def attachReference.{w,w',x,x'}
+    {α β : Type w} {m : Type w → Type w'} [Monad m] {n : Type x → Type x'} [Monad n]
+    {P : β → Prop} [Iterator α m β] [Finite (Types.Attach α m P) m] :
+    IteratorLoop (Types.Attach α m P) m n :=
+  Types.Attach.instIteratorLoop
+
+@[expose, instance_reducible] public def liftReference.{s,w,v,u,x,y}
+    {α : Type w} {m : Type w → Type u} {n : Type (max w s) → Type v} {β : Type w}
+    {lift : ⦃γ : Type w⦄ → m γ → ULiftT.{s,w,v} n γ} {o : Type x → Type y}
+    [Monad n] [Monad o] [Iterator α m β] [Finite (Types.ULiftIterator α m n β lift) n] :
+    IteratorLoop (Types.ULiftIterator α m n β lift) n o :=
+  Types.ULiftIterator.instIteratorLoop
+
+@[expose, instance_reducible] public def filterMapImplementation.{w,w',w'',x,x'} :
+    type_of% @filterMapReference.{w,w',w'',x,x'} :=
+  fun {_ _ _ _ _ _} _ _ _ {_ _} _ => {
+    forIn := fun liftStep acc p it init =>
+      implementation liftStep acc p IteratorLoop.wellFounded_of_finite it init _ (fun _ h => h) }
+
+public theorem filterMapAgreement.{w,w',w'',x,x'} :
+    @filterMapReference.{w,w',w'',x,x'} = @filterMapImplementation.{w,w',w'',x,x'} := by
+  unfold filterMapImplementation
+  rw [← agreement]
+  rfl
+
+@[expose, instance_reducible] public def attachImplementation.{w,w',x,x'} :
+    type_of% @attachReference.{w,w',x,x'} :=
+  fun {_ _ _} _ {_} _ {_} _ _ => {
+    forIn := fun liftStep acc p it init =>
+      implementation liftStep acc p IteratorLoop.wellFounded_of_finite it init _ (fun _ h => h) }
+
+public theorem attachAgreement.{w,w',x,x'} :
+    @attachReference.{w,w',x,x'} = @attachImplementation.{w,w',x,x'} := by
+  unfold attachImplementation
+  rw [← agreement]
+  rfl
+
+@[expose, instance_reducible] public def liftImplementation.{s,w,v,u,x,y} :
+    type_of% @liftReference.{s,w,v,u,x,y} :=
+  fun {_ _ _ _ _ _} _ _ _ _ => {
+    forIn := fun liftStep acc p it init =>
+      implementation liftStep acc p IteratorLoop.wellFounded_of_finite it init _ (fun _ h => h) }
+
+public theorem liftAgreement.{s,w,v,u,x,y} :
+    @liftReference.{s,w,v,u,x,y} = @liftImplementation.{s,w,v,u,x,y} := by
+  unfold liftImplementation
+  rw [← agreement]
+  rfl
+
 open String.Slice.Pattern
 
 @[expose, instance_reducible] public def forwardSearchReference.{u} {ρ : Type} (pat : ρ)
@@ -122,6 +182,12 @@ public structure Rule where
 public def finiteInstances : List Rule := [
   ⟨finiteMapOwner, finiteMapHelper, ``Types.Map.instIteratorLoop, ``finiteMapReference,
     ``finiteMapImplementation, ``finiteMapAgreement⟩,
+  ⟨`Init.Data.Iterators.Combinators.Monadic.FilterMap, `Std.Iterators.Types.FilterMap._finiteIteratorLoop,
+    ``Types.FilterMap.instIteratorLoop, ``filterMapReference, ``filterMapImplementation, ``filterMapAgreement⟩,
+  ⟨`Init.Data.Iterators.Combinators.Monadic.Attach, `Std.Iterators.Types.Attach._finiteIteratorLoop,
+    ``Types.Attach.instIteratorLoop, ``attachReference, ``attachImplementation, ``attachAgreement⟩,
+  ⟨`Init.Data.Iterators.Combinators.Monadic.ULift, `Std.Iterators.Types.ULiftIterator._finiteIteratorLoop,
+    ``Types.ULiftIterator.instIteratorLoop, ``liftReference, ``liftImplementation, ``liftAgreement⟩,
   ⟨`Init.Data.String.Pattern.Basic, `String.Slice.Pattern.ToForwardSearcher.DefaultForwardSearcher._finiteIteratorLoop,
     ``ToForwardSearcher.DefaultForwardSearcher.instIteratorLoopIdSearchStep,
     ``forwardSearchReference, ``forwardSearchImplementation, ``forwardSearchAgreement⟩,

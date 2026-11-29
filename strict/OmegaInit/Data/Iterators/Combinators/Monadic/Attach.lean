@@ -51,3 +51,17 @@ attribute [simp] Omega.Std.Iterators.Types.Attach.mk.sizeOf_spec
 Attach.instIteratorLoop selects the default consumer even when the inner iterator can run forever.
 A total replacement agreeing on finite identity-monad inputs with the true predicate implies LPO
 by OmegaChecks.InitBoundaries.Collector.limitedOmniscienceFromAttachLoop. -/
+
+namespace Omega.Std.Iterators.Types
+/-- Traverse a finite Attach iterator with its termination witness. -/
+public instance (priority := 100) Attach._finiteIteratorLoop.{w,w',x,x'}
+    {α β : Type w} {m : Type w → Type w'} [Monad m] {n : Type x → Type x'} [Monad n]
+    {P : β → Prop} [Iterator α m β] [Finite (Attach α m P) m] :
+    IteratorLoop (Attach α m P) m n :=
+  let loop {σ δ : Type _} {m : Type _ → Type _} {n : Type _ → Type _}
+      [Iterator σ m δ] [Finite σ m] [Monad n] : IteratorLoop σ m n := {
+    forIn := fun liftStep acc p it init =>
+      IterM.DefaultConsumers.forIn'.wf liftStep acc p IteratorLoop.wellFounded_of_finite
+        it init _ (fun _ h => h) }
+  loop
+end Omega.Std.Iterators.Types

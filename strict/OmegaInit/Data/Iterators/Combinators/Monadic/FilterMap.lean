@@ -48,3 +48,18 @@ public instance (priority := 100) Map._finiteIteratorLoop
         it init _ (fun _ h => h) }
   loop
 end Omega.Std.Iterators.Types
+
+namespace Omega.Std.Iterators.Types
+/-- Traverse a finite FilterMap iterator with its termination witness. -/
+public instance (priority := 100) FilterMap._finiteIteratorLoop.{w,w',w'',x,x'}
+    {α β γ : Type w} {m : Type w → Type w'} {n : Type w → Type w''}
+    {o : Type x → Type x'} [Monad n] [Monad o] [Iterator α m β]
+    {lift : ⦃δ : Type w⦄ → m δ → n δ} {f : β → PostconditionT n (Option γ)}
+    [Finite (FilterMap α m n lift f) n] : IteratorLoop (FilterMap α m n lift f) n o :=
+  let loop {σ δ : Type _} {m : Type _ → Type _} {n : Type _ → Type _}
+      [Iterator σ m δ] [Finite σ m] [Monad n] : IteratorLoop σ m n := {
+    forIn := fun liftStep acc p it init =>
+      IterM.DefaultConsumers.forIn'.wf liftStep acc p IteratorLoop.wellFounded_of_finite
+        it init _ (fun _ h => h) }
+  loop
+end Omega.Std.Iterators.Types

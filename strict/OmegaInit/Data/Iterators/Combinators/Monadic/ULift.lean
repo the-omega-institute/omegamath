@@ -59,3 +59,18 @@ without a finiteness assumption. Its original implementation remains open.
 
 Std.Iterators.Types.ULiftIterator.mk.injEq requires equality of the two propositions.
 The constructor's injection and congruence give the forward and reverse implications. -/
+
+namespace Omega.Std.Iterators.Types
+/-- Traverse a finite ULiftIterator iterator with its termination witness. -/
+public instance (priority := 100) ULiftIterator._finiteIteratorLoop.{s,w,v,u,x,y}
+    {α : Type w} {m : Type w → Type u} {n : Type (max w s) → Type v} {β : Type w}
+    {lift : ⦃γ : Type w⦄ → m γ → ULiftT.{s,w,v} n γ} {o : Type x → Type y}
+    [Monad n] [Monad o] [Iterator α m β] [Finite (ULiftIterator α m n β lift) n] :
+    IteratorLoop (ULiftIterator α m n β lift) n o :=
+  let loop {σ δ : Type _} {m : Type _ → Type _} {n : Type _ → Type _}
+      [Iterator σ m δ] [Finite σ m] [Monad n] : IteratorLoop σ m n := {
+    forIn := fun liftStep acc p it init =>
+      IterM.DefaultConsumers.forIn'.wf liftStep acc p IteratorLoop.wellFounded_of_finite
+        it init _ (fun _ h => h) }
+  loop
+end Omega.Std.Iterators.Types
