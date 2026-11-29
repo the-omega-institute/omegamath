@@ -265,13 +265,6 @@ private theorem extendedNodePaths {State : Type u} {Action : Type v} {Reading : 
 
 
 
-/-- Look up an original start state by its zero-based position. -/
-@[expose] def archiveStartAt {A : Type u} (starts : List A) (index : Nat) : Option A :=
-  List.rec (motive := fun _ => Nat → Option A)
-    (fun _ => Option.none)
-    (fun head _ lookup offset =>
-      Nat.rec (motive := fun _ => Option A) (Option.some head) (fun prior _ => lookup prior) offset) starts index
-
 /-- A reported archive replays from its original start indices with unequal costs. -/
 def archiveMismatchReplays {State : Type u} {Action : Type v} {Reading : Type w}
     (step : State → Action → Option (PProd State Reading)) (cost : State → Action → Int)
