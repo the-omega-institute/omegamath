@@ -9,6 +9,8 @@ import all OmegaMath.Computability.ArchiveClockFractionalMean
 import all OmegaMath.Computability.ArchiveClockScaledTwoThree
 import all OmegaMath.Computability.ArchiveClockOneActionPeriod
 import all OmegaMath.Computability.ArchiveClockExactCycleCutoff
+import Init.Data.List.FinRange
+import Init.Data.List.Nat.Count
 import Init.Omega
 
 /-! Omega original.
@@ -274,6 +276,216 @@ private theorem fixedRateSlack_exact (d t k : Nat) (hd : 0 < d) (rate : d ≤ t)
   have positive := fractionalPulse_at_least_one d t k hd rate
   omega
 
+private def ShiftedEdge {V : Type} (fixed growingEdge : V → V → Nat → Prop) (offset : Nat)
+    (a b : V) (weight : Nat) : Prop :=
+  fixed a b weight ∨ ∃ base, growingEdge a b base ∧ weight = base + offset
+
+/-- A walk with its baseline weight and number of shifted step edges. -/
+inductive CountedWalk {V : Type} (fixed growingEdge : V → V → Nat → Prop)
+    (start : V) : Nat → Nat → V → Prop
+  | nil : CountedWalk fixed growingEdge start 0 0 start
+  | constant {w k : Nat} {a b : V} {cost : Nat} :
+      CountedWalk fixed growingEdge start w k a → fixed a b cost →
+        CountedWalk fixed growingEdge start (w + cost) k b
+  | growing {w k : Nat} {a b : V} {cost : Nat} :
+      CountedWalk fixed growingEdge start w k a → growingEdge a b cost →
+        CountedWalk fixed growingEdge start (w + cost) (k + 1) b
+
+private theorem CountedWalk.evaluate {V : Type} {fixed growingEdge : V → V → Nat → Prop}
+    {start finish : V} {w k : Nat} (path : CountedWalk fixed growingEdge start w k finish)
+    (offset : Nat) : WeightedWalk (ShiftedEdge fixed growingEdge offset) start (w + k * offset) finish := by
+  induction path with
+  | nil => simpa only [Nat.zero_mul, Nat.zero_add] using
+      (WeightedWalk.nil : WeightedWalk (ShiftedEdge fixed growingEdge offset) start 0 start)
+  | @constant w k a b c _ edge previous =>
+    rw [show w + c + k * offset = w + k * offset + c by omega]
+    exact .snoc previous (Or.inl edge)
+  | @growing w k a b c _ edge previous =>
+    rw [Nat.add_mul, Nat.one_mul, show w + c + (k * offset + offset) =
+          (w + k * offset) + (c + offset) by omega]
+    exact .snoc previous (Or.inr ⟨c, edge, rfl⟩)
+
+private theorem walks_with_fixed_origin {V : Type} {fixed growingEdge : V → V → Nat → Prop}
+    {start finish : V} {w : Nat} (path : CountedWalk fixed growingEdge start w 0 finish) :
+    WeightedWalk fixed start w finish := by
+  generalize countEq : (0 : Nat) = k at path
+  induction path with
+  | nil => exact .nil
+  | constant _ edge previous => exact .snoc (previous countEq) edge
+  | growing => omega
+
+private theorem fractionalFloor_shift (d t m k : Nat) (hd : 0 < d) :
+    fractionalFloor d (t + d*m) k = fractionalFloor d t k + (↑(k*m) : Int) := by
+  unfold fractionalFloor
+  rw [Nat.mul_add, Nat.mul_left_comm k d, Nat.add_mul_div_left _ _ hd, ← Int.ofNat_add_ofNat]
+
+private theorem fixedRateSlack_shift (d t m k : Nat) (hd : 0 < d) (rate : d ≤ t) :
+    fixedRateSlack d (t+d*m) k = fixedRateSlack d t k + m := by
+  have highRate : d ≤ t + d*m := by omega
+  have before := fixedRateSlack_exact d t k hd rate
+  have after := fixedRateSlack_exact d (t+d*m) k hd highRate
+  unfold fractionalPulse at before after
+  rw [fractionalFloor_shift d t m (k+1) hd, fractionalFloor_shift d t m k hd, Nat.add_mul,
+    Nat.one_mul, ← Int.ofNat_add_ofNat] at after
+  omega
+
+/-- The observed phase edges and the zero-cost links between the initial phases. -/
+def ObservationOnlyEdge (p q : Nat) (hp : 0 < p) (hq : 0 < q)
+    (observed : Nat → Nat) (x y : Phase p q) (weight : Nat) : Prop :=
+  (∃ k, k < p + q - Nat.gcd p q ∧ weight = observed k ∧
+    ((x = leftAt p q hp k ∧ y = rightAt p q hq k) ∨
+      (y = leftAt p q hp k ∧ x = rightAt p q hq k))) ∨
+  (x = leftAt p q hp 0 ∧ y = rightAt p q hq 0 ∧ weight = 0) ∨
+  (x = rightAt p q hq 0 ∧ y = leftAt p q hp 0 ∧ weight = 0)
+
+/-- The directed constraints imposed by a positive step at the baseline mean. -/
+def BaselineStepEdge (p q : Nat) (hp : 0 < p) (hq : 0 < q)
+    (d t : Nat) (x y : Phase p q) (weight : Nat) : Prop :=
+  (∃ k, k < p ∧ x = leftAt p q hp (k+1) ∧ y = leftAt p q hp k ∧
+    weight = fixedRateSlack d t k) ∨
+  (∃ k, k < q ∧ x = rightAt p q hq (k+1) ∧ y = rightAt p q hq k ∧
+    weight = fixedRateSlack d t k)
+
+private theorem rateLimited_eq_shifted (p q : Nat) (hp : 0 < p) (hq : 0 < q)
+    (observed : Nat → Nat) (d t m : Nat) (hd : 0 < d) (rate : d ≤ t) :
+    RateLimitedEdge p q hp hq observed (fixedRateSlack d (t+d*m)) (fixedRateSlack d (t+d*m)) =
+      ShiftedEdge (ObservationOnlyEdge p q hp hq observed) (BaselineStepEdge p q hp hq d t) m := by
+  funext x y w
+  apply propext
+  constructor
+  · rintro (obs | forward | backward | left | right)
+    · exact Or.inl (Or.inl obs)
+    · exact Or.inl (Or.inr (Or.inl forward))
+    · exact Or.inl (Or.inr (Or.inr backward))
+    · obtain ⟨k, inside, source, target, rfl⟩ := left
+      exact Or.inr ⟨_, Or.inl ⟨k, inside, source, target, rfl⟩, fixedRateSlack_shift d t m k hd rate⟩
+    · obtain ⟨k, inside, source, target, rfl⟩ := right
+      exact Or.inr ⟨_, Or.inr ⟨k, inside, source, target, rfl⟩, fixedRateSlack_shift d t m k hd rate⟩
+  · rintro ((obs | forward | backward) | ⟨base, (left | right), rfl⟩)
+    · exact Or.inl obs
+    · exact Or.inr (Or.inl forward)
+    · exact Or.inr (Or.inr (Or.inl backward))
+    · obtain ⟨k, inside, source, target, rfl⟩ := left
+      exact Or.inr (Or.inr (Or.inr (Or.inl ⟨k, inside, source, target,
+        (fixedRateSlack_shift d t m k hd rate).symm⟩)))
+    · obtain ⟨k, inside, source, target, rfl⟩ := right
+      exact Or.inr (Or.inr (Or.inr (Or.inr ⟨k, inside, source, target,
+        (fixedRateSlack_shift d t m k hd rate).symm⟩)))
+
+private inductive SimpleWeightedWalk {V : Type} (edge : V → V → Nat → Prop)
+    (start : V) : Nat → V → List V → Prop
+  | nil : SimpleWeightedWalk edge start 0 start [start]
+  | snoc {n : Nat} {a b : V} {w : Nat} {seen : List V} :
+      SimpleWeightedWalk edge start n a seen → edge a b w → b ∉ seen →
+        SimpleWeightedWalk edge start (n+w) b (b :: seen)
+
+private theorem SimpleWeightedWalk.distinct {V : Type} {edge : V → V → Nat → Prop}
+    {start finish : V} {n : Nat} {seen : List V}
+    (path : SimpleWeightedWalk edge start n finish seen) : seen.Nodup := by
+  induction path with
+  | nil => exact by simp
+  | snoc _ _ fresh previous => exact List.nodup_cons.mpr ⟨fresh, previous⟩
+
+private theorem SimpleWeightedWalk.prefixAt {V : Type} {edge : V → V → Nat → Prop}
+    {start finish v : V} {n : Nat} {seen : List V}
+    (path : SimpleWeightedWalk edge start n finish seen) (onPath : v ∈ seen) :
+    ∃ w shorter, SimpleWeightedWalk edge start w v shorter ∧ w ≤ n := by
+  induction path with
+  | nil =>
+    have same : v = start := List.mem_singleton.mp onPath
+    subst v
+    exact ⟨0, [start], .nil, Nat.le_refl _⟩
+  | @snoc n a b w seen priorPath tail fresh previous =>
+    rcases List.mem_cons.mp onPath with rfl | earlier
+    · exact ⟨n+w, v :: seen, .snoc priorPath tail fresh, Nat.le_refl _⟩
+    · obtain ⟨weight, shorter, result, bound⟩ := previous earlier
+      exact ⟨weight, shorter, result, by omega⟩
+
+private theorem WeightedWalk.removeCycles {V : Type} [DecidableEq V] {edge : V → V → Nat → Prop}
+    {start finish : V} {n : Nat} (path : WeightedWalk edge start n finish) :
+    ∃ w seen, SimpleWeightedWalk edge start w finish seen ∧ w ≤ n := by
+  induction path with
+  | nil => exact ⟨0, [start], .nil, Nat.le_refl _⟩
+  | @snoc n a b w path edge previous =>
+    obtain ⟨c, seen, simple, bound⟩ := previous
+    by_cases present : b ∈ seen
+    · obtain ⟨weight, shorter, earlierPath, prefixBound⟩ := simple.prefixAt present
+      exact ⟨weight, shorter, earlierPath, by omega⟩
+    · exact ⟨c+w, b :: seen, .snoc simple edge present, by omega⟩
+
+private theorem SimpleWeightedWalk.counted {V : Type} {edge fixed growing : V → V → Nat → Prop}
+    {start finish : V} {n offset : Nat} {seen : List V}
+    (path : SimpleWeightedWalk edge start n finish seen)
+    (labels : ∀ a b w, edge a b w → fixed a b w ∨
+      ∃ price, growing a b price ∧ w = price + offset) :
+    ∃ w k, CountedWalk fixed growing start w k finish ∧ n = w+k*offset ∧ k < seen.length := by
+  induction path with
+  | nil => exact ⟨0, 0, .nil, by simp, by simp⟩
+  | @snoc n a b w seen _ link _ previous =>
+    obtain ⟨cost, count, prior, price, countBound⟩ := previous
+    rcases labels a b w link with stays | changes
+    · exact ⟨cost+w, count, .constant prior stays, by omega, by simp; omega⟩
+    · obtain ⟨base, growingLink, rfl⟩ := changes
+      exact ⟨cost+base, count+1, .growing prior growingLink,
+        by rw [Nat.add_mul, Nat.one_mul]; omega, by simpa using countBound⟩
+
+private theorem WeightedWalk.exists_short_counted {V : Type} [DecidableEq V]
+    {edge fixed growing : V → V → Nat → Prop} {start finish : V} {n offset : Nat}
+    (path : WeightedWalk edge start n finish) (cover : List V) (covers : ∀ x, x ∈ cover)
+    (labels : ∀ a b w, edge a b w → fixed a b w ∨
+      ∃ price, growing a b price ∧ w = price + offset) :
+    ∃ w k, CountedWalk fixed growing start w k finish ∧ w+k*offset ≤ n ∧ k < cover.length := by
+  obtain ⟨shortWeight, seen, simple, bound⟩ := path.removeCycles
+  obtain ⟨base, count, trail, rfl, short⟩ := simple.counted labels
+  have bounded := simple.distinct.length_le_of_subset (fun v _ => covers v)
+  exact ⟨base, count, trail, bound, by omega⟩
+
+/-- Increasing the common mean by an integer `m` adds `m` to each
+directed step constraint. The observation-only shortest weight is attained
+exactly when all the competing walks satisfy the displayed inequality.
+Only walks with fewer shifted edges than phases need to be considered. -/
+theorem fixed_rate_clock_gap_saturation_iff (p q : Nat) (hp : 0 < p) (hq : 0 < q)
+    (observed : Nat → Nat) (d t m bound : Nat) (hd : 0 < d) (rate : d ≤ t)
+    (start finish : Phase p q)
+    (shortest : WeightedWalk (ObservationOnlyEdge p q hp hq observed) start bound finish)
+    (minimal : ∀ n, WeightedWalk (ObservationOnlyEdge p q hp hq observed) start n finish → bound ≤ n) :
+    let edge := RateLimitedEdge p q hp hq observed (fixedRateSlack d (t+d*m)) (fixedRateSlack d (t+d*m))
+    (WeightedWalk edge start bound finish ∧
+      ∀ n, WeightedWalk edge start n finish → bound ≤ n) ↔
+      ∀ w k, CountedWalk (ObservationOnlyEdge p q hp hq observed) (BaselineStepEdge p q hp hq d t)
+        start w k finish → 0 < k → k < p+q → bound - w ≤ k*m := by
+  dsimp only
+  rw [rateLimited_eq_shifted p q hp hq observed d t m hd rate]
+  constructor
+  · intro ⟨_, lower⟩ w k walk _ _
+    have result := lower _ (walk.evaluate m)
+    omega
+  · intro short
+    refine ⟨?_, ?_⟩
+    · clear minimal short
+      induction shortest with
+      | nil => exact .nil
+      | snoc _ edge previous => exact .snoc previous (Or.inl edge)
+    intro n trail
+    let cover : List (Phase p q) :=
+      (List.finRange p).map Sum.inl ++ (List.finRange q).map Sum.inr
+    have covers (x : Phase p q) : x ∈ cover := by
+      cases x with
+      | inl i => exact List.mem_append_left _ (List.mem_map.mpr ⟨i, List.mem_finRange i, rfl⟩)
+      | inr j => exact List.mem_append_right _ (List.mem_map.mpr ⟨j, List.mem_finRange j, rfl⟩)
+    have length : cover.length = p+q := by simp [cover]
+    obtain ⟨cost, shifts, route, weight, few⟩ :=
+      trail.exists_short_counted cover covers (fun _ _ _ h => h)
+    rw [length] at few
+    have limit : bound ≤ cost + shifts*m := by
+      by_cases positive : 0 < shifts
+      · have constraint := short cost shifts route positive few
+        omega
+      · have zero : shifts = 0 := by omega
+        subst shifts
+        simpa only [Nat.zero_mul, Nat.add_zero] using minimal cost (walks_with_fixed_origin route)
+    omega
+
 private theorem periodic_pulse_with_divisor (d t period : Nat) (hd : 0 < d)
     (divides : d ∣ period) (k : Nat) :
     fractionalPulse d t (k % period) = fractionalPulse d t k := by
@@ -398,6 +610,85 @@ private theorem compensated_step_slack {S : Type u} (step : S → S) (charge : S
   rw [fixedRateSlack_exact d t k hd rate]
   simp only [clockPrefixCharge, fractionalPulse]
   omega
+
+private def meanLift (d t extra k : Nat) : Int :=
+  fractionalFloor d t k + fractionalFloor d extra k - fractionalFloor d (t + extra) k
+
+private theorem meanLift_shift (d t extra k periods : Nat) (hd : 0 < d) :
+    meanLift d t extra (k + d * periods) = meanLift d t extra k := by
+  simp only [meanLift, fractionalFloor_add _ _ _ _ hd, Nat.mul_add, ← Int.ofNat_add_ofNat]
+  omega
+
+private theorem meanLift_respects_steps (d t extra k : Nat) (hd : 0 < d) (rate : d ≤ t)
+    (x y : Int) (valid : x - y ≤ (fixedRateSlack d t k : Int)) :
+    (x + meanLift d t extra k) - (y + meanLift d t extra (k + 1)) ≤
+      (fixedRateSlack d (t+extra) k : Int) := by
+  rw [fixedRateSlack_exact d t k hd rate] at valid
+  rw [fixedRateSlack_exact d (t+extra) k hd (by omega)]
+  have extraNonnegative := fractionalPulse_nonnegative d extra k
+  simp only [meanLift, fractionalPulse] at valid extraNonnegative ⊢
+  omega
+
+/-- A common extra nonnegative charge schedule preserves all observed gaps. -/
+theorem rate_limited_corrections_lift (p q d t extra : Nat) (hd : 0 < d) (rate : d ≤ t)
+    (divP : d ∣ p) (divQ : d ∣ q) (observed : Nat → Nat) (f g : Nat → Int)
+    (valid : RateLimitedCorrections p q observed (fixedRateSlack d t) (fixedRateSlack d t) f g) :
+    ∃ F G, RateLimitedCorrections p q observed (fixedRateSlack d (t+extra))
+        (fixedRateSlack d (t+extra)) F G ∧
+      ∀ k, F k - G k = f k - g k := by
+  obtain ⟨origin, fPeriod, gPeriod, tested, fStep, gStep⟩ := valid
+  let lift := meanLift d t extra
+  have periodic (period : Nat) (divides : d ∣ period) (k : Nat) :
+      lift (k+period) = lift k := by
+    obtain ⟨periods, rfl⟩ := divides
+    exact meanLift_shift d t extra k periods hd
+  refine ⟨fun k => f k + lift k, fun k => g k + lift k, ?_, by intro k; dsimp only; omega⟩
+  refine ⟨congrArg (fun x => x + lift 0) origin, ?_, ?_, ?_, ?_, ?_⟩
+  · intro k
+    dsimp only
+    rw [fPeriod, periodic p divP]
+  · intro k
+    dsimp only
+    rw [gPeriod, periodic q divQ]
+  · intro k early
+    have result := tested k early
+    dsimp only
+    omega
+  · intro k early
+    exact meanLift_respects_steps d t extra k hd rate _ _ (fStep k early)
+  · intro k early
+    exact meanLift_respects_steps d t extra k hd rate _ _ (gStep k early)
+
+/-- With a common denominator dividing the periods, the exact signed gap bound
+is monotone as the numerator of the mean increases. -/
+theorem fixed_rate_clock_gap_monotone (p q : Nat) (hp : 0 < p) (hq : 0 < q)
+    (d t extra : Nat) (hd : 0 < d) (rate : d ≤ t) (divP : d ∣ p) (divQ : d ∣ q)
+    (observed : Nat → Nat) (tick : Nat) :
+    let start := rightAt p q hq tick
+    let finish := leftAt p q hp tick
+    let low := RateLimitedEdge p q hp hq observed (fixedRateSlack d t) (fixedRateSlack d t)
+    let high := RateLimitedEdge p q hp hq observed (fixedRateSlack d (t+extra)) (fixedRateSlack d (t+extra))
+    ∃ a b, WeightedWalk low start a finish ∧
+      (∀ n, WeightedWalk low start n finish → a ≤ n) ∧ WeightedWalk high start b finish ∧
+      (∀ n, WeightedWalk high start n finish → b ≤ n) ∧ a ≤ b := by
+  obtain ⟨a, lowPath, lowLeast, _, f, g, _, _, fits, gap⟩ :=
+    rate_limited_corrections_exact p q hp hq observed (fixedRateSlack d t) (fixedRateSlack d t)
+      (rightAt p q hq tick) (leftAt p q hp tick)
+  obtain ⟨b, highPath, highLeast, upper, _⟩ :=
+    rate_limited_corrections_exact p q hp hq observed (fixedRateSlack d (t+extra)) (fixedRateSlack d (t+extra))
+      (rightAt p q hq tick) (leftAt p q hp tick)
+  obtain ⟨F, G, allFit, sameGap⟩ := rate_limited_corrections_lift p q d t extra hd rate divP divQ observed f g fits
+  have left_value (u v : Nat → Int) (period : ∀ k, u (k+p) = u k) :
+      phaseCorrection u v (leftAt p q hp tick) = u tick :=
+    (period_reduces_to_remainder u p period tick).symm
+  have right_value (u v : Nat → Int) (period : ∀ k, v (k+q) = v k) :
+      phaseCorrection u v (rightAt p q hq tick) = v tick :=
+    (period_reduces_to_remainder v q period tick).symm
+  have highGap := upper F G allFit
+  rw [left_value _ _ allFit.2.1, right_value _ _ allFit.2.2.1, sameGap] at highGap
+  rw [left_value _ _ fits.2.1, right_value _ _ fits.2.2.1] at gap
+  rw [gap] at highGap
+  exact ⟨a, b, lowPath, lowLeast, highPath, highLeast, by omega⟩
 
 /-- For fixed common mean `t / d ≥ 1`, the shortest directed observation
 walk gives the exact signed left-minus-right gap at the query tick. -/
