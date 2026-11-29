@@ -8,6 +8,9 @@ module
 prelude
 public import OmegaInit.Data.Range.Polymorphic.Iterators
 
+port_proof Std.PRange.UpwardEnumerable.exists_of_succ_le by_constructive_casts
+port_proof Std.PRange.UpwardEnumerable.exists_of_succ_lt by_constructive_casts
+
 port_proof Std.Ric.mem_of_mem_rcc
 port_proof Std.Ric.mem_of_mem_roc
 port_proof Std.Rio.mem_of_mem_rco
