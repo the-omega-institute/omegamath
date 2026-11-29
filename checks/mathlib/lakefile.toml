@@ -46,6 +46,7 @@ roots = [
   "OmegaChecks.InitCompiler",
   "OmegaChecks.InitPort.TypeName",
   "OmegaChecks.InitPort.LogicalHandle",
+  "OmegaChecks.InitInventory.StateFactory",
   "OmegaChecks.InitPort.ReferenceModify",
   "OmegaChecks.InitPort.CancelFlag",
   "OmegaChecks.InitPort.StateRunner",
