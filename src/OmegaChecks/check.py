@@ -429,20 +429,21 @@ def main (args : List String) : IO Unit := do
                 if ((result.returncode == 0) != accepted or
                         (not accepted and "public class registration mismatch" not in result.stderr)):
                     raise RuntimeError(f"Unexpected class metadata for {body}: {result.stdout}{result.stderr}")
-        for name, body, kind in [
-            (port, 'notation "$$$" => True', "parser"),
-            (core, 'notation "$$$" => True', "parser"),
-            (core, 'public instance Omega.extraNat : Inhabited Nat := ⟨Nat.zero⟩', "instance"),
-            (core, '@[deprecated "use True.intro" (since := "1")] public theorem '
-             'Omega.oldIntro : True := True.intro', "environment extension"),
+        deprecated = '@[deprecated "use True.intro" (since := "1")] public theorem Omega.oldIntro : True := True.intro'
+        for name, body, diagnostic in [
+            (port, 'notation "$$$" => True', "no elaboration correspondence for public parser"),
+            (core, 'notation "$$$" => True', "no elaboration correspondence for public parser"),
+            (core, 'public instance Omega.extraNat : Inhabited Nat := ⟨Nat.zero⟩', "no elaboration correspondence for public instance"),
+            (port, deprecated, "no elaboration correspondence for public environment extension"),
+            (core, deprecated, "deprecations differ in OmegaInit.Core"),
         ]:
             source = tmp.joinpath(*name.split(".")).with_suffix(".lean")
             source.write_text(f"module\nprelude\npublic import Lean\n{body}\n")
             lean("-R", tmp, "-o", source.with_suffix(".olean"), source)
             result = subprocess.run([ENV["LEAN"], "--run", probe, tmp, name], cwd=ROOT, env=ENV,
                                     capture_output=True, text=True)
-            if result.returncode == 0 or f"no elaboration correspondence for public {kind}" not in result.stderr:
-                raise RuntimeError(f"Expected {kind} rejection in {name}: {result.stdout}{result.stderr}")
+            if result.returncode == 0 or diagnostic not in result.stderr:
+                raise RuntimeError(f"Expected {diagnostic!r} in {name}: {result.stdout}{result.stderr}")
 
 
 def check_standard_admission():
