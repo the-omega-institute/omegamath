@@ -561,6 +561,15 @@ port_inductive List.Pairwise.below
 port_proof List.Pairwise.brecOn
 port_definition List.Subset by_constructive_casts with_pinned_visibility
 port_definition List.instHasSubset with_native_code by_constructive_casts with_pinned_visibility
+port_definition List.decidableBAll.match_1 with_native_code
+port_definition List.decidableBAll.match_3 with_native_code
+port_definition List.decidableBAll.match_5 with_native_code
+port_definition List.decidableBAll._f by_constructive_casts
+port_definition List.decidableBAll by_constructive_casts
+
+port_structural_code List.decidableBAll on_arg 4
+attribute [instance] Omega.List.decidableBAll
+
 attribute [instance] Omega.List.instHasSubset
 port_definition List.Nodup by_constructive_casts with_pinned_visibility
 port_proof List.pairwise_cons by_constructive_rules

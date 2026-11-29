@@ -12,6 +12,7 @@ import OmegaInit.Data.BitVec.Bootstrap
 import OmegaInit.Data.Nat.Order
 import OmegaInit.Data.Order.Lemmas
 import OmegaInit.Omega
+import OmegaInit.Data.Int.DivMod.Lemmas
 import OmegaInit.Data.Int.Pow
 import OmegaInit.Data.Option.Basic
 import OmegaInit.Data.Fin.Lemmas
@@ -85,17 +86,38 @@ port_proof BitVec.zero_and by_constructive_rules keeping_private_names with_pinn
 port_proof BitVec.zero_or by_constructive_rules keeping_private_names with_pinned_visibility
 port_proof BitVec.zero_xor by_constructive_rules keeping_private_names with_pinned_visibility
 
+
+
+port_proof BitVec.toNat_eq by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof BitVec.zero_sub by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof BitVec.toInt.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof BitVec.toNat_mod_cancel by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof BitVec.toInt_eq_toNat_bmod by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof BitVec.toInt_add by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof BitVec.sub_add_bmod_cancel by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof BitVec.toInt_sub by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof BitVec.toInt_mul by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof BitVec.toInt_zero by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof BitVec.toInt_neg by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof BitVec.toInt_not by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof BitVec.toInt_shiftLeft by_constructive_rules keeping_private_names with_pinned_visibility
+
+attribute [defeq] Omega.BitVec.toInt.eq_1
 attribute [defeq] Omega.BitVec.toNat_mul
 attribute [defeq] Omega.BitVec.toNat_umod
 attribute [defeq] Omega.BitVec.toNat_add
 attribute [defeq] Omega.BitVec.toNat_sub
 attribute [defeq] Omega.BitVec.not_def
+attribute [defeq] Omega.BitVec.zero_sub
 attribute [defeq] Omega.BitVec.toNat_and
 attribute [defeq] Omega.BitVec.toNat_xor
 attribute [defeq] Omega.BitVec.toNat_zero
 attribute [defeq] Omega.BitVec.toNat_or
 
 attribute [simp] Omega.BitVec.getElem_zero
+attribute [simp] Omega.BitVec.toNat_mod_cancel
+attribute [simp] Omega.BitVec.sub_add_bmod_cancel
+attribute [simp] Omega.BitVec.toInt_zero
 attribute [simp] Omega.BitVec.setWidth_eq
 attribute [simp] Omega.BitVec.toNat_allOnes
 attribute [simp] Omega.BitVec.getElem_allOnes
@@ -115,14 +137,20 @@ attribute [simp] Omega.BitVec.xor_self
 attribute [simp] Omega.BitVec.xor_zero
 attribute [simp] Omega.BitVec.zero_xor
 attribute [simp] Omega.BitVec.toNat_not
+attribute [simp] Omega.BitVec.toInt_not
 attribute [simp] Omega.BitVec.getElem_not
 attribute [simp] Omega.BitVec.not_zero
 attribute [simp] Omega.BitVec.xor_allOnes
 attribute [simp] Omega.BitVec.toNat_shiftLeft
+attribute [simp] Omega.BitVec.toInt_shiftLeft
 attribute [simp] Omega.BitVec.toNat_ushiftRight
 attribute [simp] Omega.BitVec.toNat_add
+attribute [simp] Omega.BitVec.toInt_add
 attribute [simp] Omega.BitVec.toNat_sub
+attribute [simp] Omega.BitVec.toInt_sub
+attribute [simp] Omega.BitVec.zero_sub
 attribute [simp] Omega.BitVec.toNat_mul
+attribute [simp] Omega.BitVec.toInt_mul
 attribute [simp] Omega.BitVec.toNat_udiv
 attribute [simp] Omega.BitVec.toNat_umod
 

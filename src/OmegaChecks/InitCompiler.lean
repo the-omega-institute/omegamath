@@ -100,6 +100,12 @@ private def compileStructuralEquation (name : Name) (tmp : DefinitionVal) : Core
   let compiled ← withoutModifyingEnv do
     modifyEnv (noncomputableExt.modifyState · (·.erase name))
     Lean.addDecl (.defnDecl tmp) (forceExpose := true)
+    -- ToLCNF uses the pinned erasure marker to infer the types of nested proofs.
+    -- The checked equation precedes it and only compiler extensions are retained.
+    let pinned ← officialEnvironment `Init.Prelude
+    let some (.axiomInfo marker) := pinned.find? `lcProof | throwError "missing pinned proof erasure marker"
+    unless marker.isUnsafe && !(← getEnv).contains marker.name do throwError "unexpected proof erasure marker"
+    Lean.addDecl (.axiomDecl marker)
     withOptions (fun o => (Elab.async.set o false).setBool `compiler.postponeCompile false) do
       Lean.compileDecls #[name] (logErrors := true)
     return ← getEnv

@@ -91,5 +91,40 @@ port_proof Int.ediv_le_of_le_mul by_constructive_rules
 port_proof Int.emod_sub_emod by_constructive_rules with_pinned_visibility
 port_proof Int.sub_emod_emod by_constructive_rules with_pinned_visibility
 
-attribute [simp] Omega.Int.tdiv_zero Omega.Int.emod_sub_emod Omega.Int.sub_emod_emod
-  Omega.Int.ediv_one Omega.Int.natAbs_tdiv
+
+port_proof Int.bmod_eq_emod_of_lt by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.emod_bmod by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.add_mul_bmod_self_left by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.bdiv_add_bmod by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.bmod_add_bdiv by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.bmod_add_bmod by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.add_bmod_eq_add_bmod_right by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.bmod_add_cancel_right by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.add_bmod_bmod by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.sub_bmod_bmod by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.emod_mul_bmod by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.bmod_mul_bmod by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.mul_bmod_bmod by_constructive_rules keeping_private_names with_pinned_visibility
+
+port_proof Int.add_emod_right by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.add_bmod_right by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.bmod_sub_bmod by_constructive_rules keeping_private_names with_pinned_visibility
+
+port_proof Int.bmod_neg by_constructive_rules keeping_private_names with_pinned_visibility
+
+attribute [simp] Omega.Int.tdiv_zero
+attribute [simp] Omega.Int.add_emod_right
+attribute [simp] Omega.Int.emod_sub_emod
+attribute [simp] Omega.Int.sub_emod_emod
+attribute [simp] Omega.Int.ediv_one
+attribute [simp] Omega.Int.natAbs_tdiv
+attribute [simp] Omega.Int.emod_bmod
+attribute [simp] Omega.Int.add_bmod_right
+attribute [simp] Omega.Int.add_mul_bmod_self_left
+attribute [simp] Omega.Int.emod_mul_bmod
+attribute [simp] Omega.Int.bmod_add_bmod
+attribute [simp] Omega.Int.bmod_sub_bmod
+attribute [simp] Omega.Int.add_bmod_bmod
+attribute [simp] Omega.Int.sub_bmod_bmod
+attribute [simp] Omega.Int.bmod_mul_bmod
+attribute [simp] Omega.Int.mul_bmod_bmod
