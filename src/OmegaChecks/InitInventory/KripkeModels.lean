@@ -100,6 +100,22 @@ theorem membershipCountermodel :
       (neg (equalAt false true) none ∧ restrictName none false ∈ [restrictName none false])) := by
   exact ⟨.tail _ (.head _), fun h => equalityCountermodel.2.1 (h.imp_right And.left)⟩
 
+/-- At the root the sought name occurs second. At the right leaf it also occurs
+first. No decomposition chosen at the root can keep its prefix free of that name
+through both restrictions. -/
+theorem firstOccurrenceCountermodel :
+    false ∈ [true, false] ∧
+    ¬ ∃ before after : List Bool, [true, false] = before ++ false :: after ∧
+      neg (fun w => restrictName w false ∈ before.map (restrictName w)) none := by
+  refine ⟨.tail _ (.head _), ?_⟩
+  rintro ⟨before, after, shape, absent⟩
+  cases before with
+  | nil => cases shape
+  | cons b bs =>
+    have head : true = b := (List.cons.inj shape).1
+    cases head
+    exact absent (some true) (.inl rfl) (.head _)
+
 /-- At the left leaf the second name precedes the first, while the right leaf
 identifies the names. The root has no strict edges. -/
 def edge (w : Option Bool) (a b : Bool) : Prop :=

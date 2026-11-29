@@ -15,6 +15,21 @@ theorem ofListMember (branch : type_of% (@List.eq_or_ne_mem_of_mem.{u})) : Equal
   intro α a b
   exact (branch (a := a) (b := b) (l := [a]) (.tail _ (.head _))).imp_right And.left
 
+/-- A split on equality of the two elements suffices for the whole membership law,
+even when equality is undecided for elements of other types. -/
+theorem listMemberAt {α : Type u} (compare : ∀ a b : α, a = b ∨ a ≠ b) :
+    type_of% (@List.eq_or_ne_mem_of_mem α) := by
+  intro a b xs h
+  rcases compare a b with eq | ne
+  · exact .inl eq
+  · cases h with
+    | head => exact (ne rfl).elim
+    | tail _ inside => exact .inr ⟨ne, inside⟩
+
+theorem listMemberIffEqualityCases :
+    (type_of% @List.eq_or_ne_mem_of_mem.{u}) ↔ EqualityCases.{u} :=
+  ⟨ofListMember, fun h {_} => listMemberAt h⟩
+
 theorem ofArrayMember (branch : type_of% (@Array.eq_or_ne_mem_of_mem.{u})) : EqualityCases.{u} := by
   intro α a b
   have mem : a ∈ (#[a].push b) := ⟨.head _⟩

@@ -248,7 +248,7 @@ private def replayWitnesses (env : Environment) : IO Unit := do
       ``LexicographicOrder.ofListNotLE, ``LexicographicOrder.ofArrayNotLE, ``LexicographicOrder.ofVectorNotLE,
       ``FiniteMembership.firstListMemberIffEqualityCases, ``FiniteMembership.runDecompositionIffEqualityCases,
       ``FiniteMembership.runInductionIffEqualityCases, ``FiniteMembership.ofRunDecomposition, ``FiniteMembership.ofRunInduction,
-      ``FiniteMembership.ofListMember, ``FiniteMembership.ofArrayMember,
+      ``FiniteMembership.listMemberIffEqualityCases, ``FiniteMembership.ofArrayMember,
       ``FiniteMembership.ofFirstListMember, ``FiniteMembership.ofFirstArrayMember,
       ``FiniteMembership.ofVectorMember, ``FiniteMembership.ofFirstVectorMember,
       ``choiceFromOptionPresence, ``VectorExistence.emOfVectorSucc, ``VectorExistence.nonemptyDeciderIffExcludedMiddle,
@@ -300,7 +300,7 @@ private def replayWitnesses (env : Environment) : IO Unit := do
       ``NaturalCancellation.polyLe,
       ``OptionalIndex.decidablePropExtOfIsSome, ``TwoWorlds.countermodel, ``ForkFrame.countermodel,
       ``ForkFrame.equalityCountermodel, ``ForkFrame.membershipCountermodel,
-      ``ForkFrame.lexPersists, ``ForkFrame.lexTotalCountermodel,
+      ``ForkFrame.firstOccurrenceCountermodel, ``ForkFrame.lexPersists, ``ForkFrame.lexTotalCountermodel,
       ``ClassicalConsequences.weakMiddleOfDeMorgan, ``ClassicalConsequences.deMorganOfWeakMiddle] ++ ClassicalDecisionEquations.rules.map Prod.snd
   discard <| replayBoundaryDependencies official env roots
 

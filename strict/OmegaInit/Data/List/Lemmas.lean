@@ -505,7 +505,10 @@ end Omega.absurd
 /- Open: List.eq_append_cons_of_mem returns the first occurrence and excludes
 the element from the preceding prefix. On [b, a] it distinguishes a = b from
 a ≠ b. List.eq_or_ne_mem_of_mem makes the same distinction directly for
-membership of a in b :: [a] (FiniteMembership.ofListMember).
+membership of a in b :: [a]. This rule is equivalent to equality cases
+(FiniteMembership.listMemberIffEqualityCases). In ForkFrame.firstOccurrenceCountermodel,
+the second entry at the root becomes equal to the first at a later world, so the
+prefix selected at the root cannot keep the requested element absent.
 List.eq_replicate_or_eq_replicate_append_cons and List.replicateRecOn
 make the same distinction on [a, b]. Their exact converse constructions for
 any element type with equality cases are in OmegaChecks.InitBoundaries.FiniteMembership.

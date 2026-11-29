@@ -284,7 +284,7 @@ private def logicalConsequence? (owner name : Name) : Option (Name × Name) := d
       ``OmegaChecks.InitBoundaries.FiniteMembership.runInductionIffEqualityCases)
   | `Init.Data.List.Lemmas, ``List.eq_or_ne_mem_of_mem =>
     return (``OmegaChecks.InitBoundaries.FiniteMembership.EqualityCases,
-      ``OmegaChecks.InitBoundaries.FiniteMembership.ofListMember)
+      ``OmegaChecks.InitBoundaries.FiniteMembership.listMemberIffEqualityCases)
   | `Init.Data.Array.Lemmas, ``Array.eq_or_ne_mem_of_mem =>
     return (``OmegaChecks.InitBoundaries.FiniteMembership.EqualityCases,
       ``OmegaChecks.InitBoundaries.FiniteMembership.ofArrayMember)
