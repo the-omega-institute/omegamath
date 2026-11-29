@@ -1,0 +1,28 @@
+module
+public import Init.Grind.Ring.CommSemiringAdapter
+public import OmegaInit.Grind.Ring.CommSolver
+public import OmegaInit.Grind.Ring.Envelope
+
+/-! Namespace aliases to the pinned public interface. -/
+public section
+namespace Omega
+export _root_ (Lean.Grind.CommRing.Expr.denoteS.eq_1 Lean.Grind.CommRing.Expr.denoteS.eq_2 Lean.Grind.CommRing.Expr.denoteS.eq_3 Lean.Grind.CommRing.Expr.denoteS.eq_4 Lean.Grind.CommRing.Expr.denoteS.eq_5 Lean.Grind.CommRing.Expr.denoteS.eq_6 Lean.Grind.CommRing.Expr.denoteS.eq_7 Lean.Grind.CommRing.Expr.denoteS.eq_8 Lean.Grind.CommRing.Expr.denoteS.eq_9 Lean.Grind.CommRing.Expr.denoteS.eq_def Lean.Grind.CommRing.Expr.denoteS.match_1 Lean.Grind.CommRing.Expr.denoteSAsRing.eq_3 Lean.Grind.CommRing.Expr.toPolyS.match_4 Lean.Grind.CommRing.Expr.toPolyS.match_4.congr_eq_1 Lean.Grind.CommRing.Expr.toPolyS.match_4.congr_eq_2 Lean.Grind.CommRing.Expr.toPolyS.match_4.congr_eq_3 Lean.Grind.CommRing.Expr.toPolyS.match_4.congr_eq_4 Lean.Grind.CommRing.Expr.toPolyS.match_4.congr_eq_5 Lean.Grind.CommRing.Expr.toPolyS.match_4.congr_eq_6 Lean.Grind.CommRing.Expr.toPolyS.match_4.congr_eq_7 Lean.Grind.CommRing.Expr.toPolyS.match_4.congr_eq_8 Lean.Grind.CommRing.Expr.toPolyS.match_4.congr_eq_9 Lean.Grind.CommRing.Poly.denoteS.eq_1 Lean.Grind.CommRing.Poly.denoteS.eq_2 Lean.Grind.CommRing.Poly.denoteS.eq_def Lean.Grind.CommRing.Poly.denoteS.match_1 Lean.Grind.CommRing.Var.denote.eq_1 Lean.Grind.CommRing.denoteSInt.eq_1)
+end Omega
+namespace Omega.Lean.Grind.CommRing
+export _root_.Lean.Grind.CommRing (denoteSInt denoteSInt_eq)
+end Omega.Lean.Grind.CommRing
+namespace Omega.Lean.Grind.CommRing.Expr
+export _root_.Lean.Grind.CommRing.Expr (denoteAsRing_eq denoteS denoteSAsRing)
+end Omega.Lean.Grind.CommRing.Expr
+namespace Omega.Lean.Grind.CommRing.Poly
+export _root_.Lean.Grind.CommRing.Poly (NonnegCoeffs denoteS num_zero_NonnegCoeffs)
+end Omega.Lean.Grind.CommRing.Poly
+namespace Omega.Lean.Grind.CommRing.Poly.NonnegCoeffs
+export _root_.Lean.Grind.CommRing.Poly.NonnegCoeffs (add below brecOn casesOn num rec recOn)
+end Omega.Lean.Grind.CommRing.Poly.NonnegCoeffs
+namespace Omega.Lean.Grind.CommRing.Poly.NonnegCoeffs.below
+export _root_.Lean.Grind.CommRing.Poly.NonnegCoeffs.below (add casesOn num rec)
+end Omega.Lean.Grind.CommRing.Poly.NonnegCoeffs.below
+namespace Omega.Lean.Grind.Ring.OfSemiring
+export _root_.Lean.Grind.Ring.OfSemiring (of_eq)
+end Omega.Lean.Grind.Ring.OfSemiring

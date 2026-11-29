@@ -19,6 +19,20 @@ group are checked in `OmegaChecks.InitBoundaries.RingEnvelopeExact`.
 open Lean.Grind Lean.Grind.CommRing
 namespace OmegaChecks.InitPort.Alternatives
 
+public theorem Lean.Grind.CommRing.Poly.num_zero_NonnegCoeffs : (Poly.num 0).NonnegCoeffs :=
+  Poly.NonnegCoeffs.num 0 (Int.le_refl 0)
+
+attribute [local instance] Semiring.natCast in
+public theorem Lean.Grind.CommRing.denoteSInt_eq {α : Type u} [Semiring α] (k : Int) :
+    denoteSInt (α := α) k = k.toNat := by
+  cases k with
+  | ofNat n => exact Semiring.ofNat_eq_natCast n
+  | negSucc n =>
+    have h : Int.negSucc n < 0 := Int.negSucc_lt_zero n
+    unfold denoteSInt
+    rw [decide_eq_true h]
+    exact Semiring.ofNat_eq_natCast 0
+
 /-- Every result of the semiring interpreter already lies in the image of the embedding. -/
 @[expose] public def Lean.Grind.CommRing.Expr.denoteSAsRing {α : Type u} [Semiring α] (ctx : Context α)
     (e : Expr) : Ring.OfSemiring.Q α :=

@@ -140,6 +140,7 @@ public import OmegaInit.Grind.Ordered.Order
 public import OmegaInit.Grind.Ordered.Ring
 public import OmegaInit.Grind.PP
 public import OmegaInit.Grind.Ring.Basic
+public import OmegaInit.Grind.Ring.CommSemiringAdapter
 public import OmegaInit.Grind.Ring.CommSolver
 public import OmegaInit.Grind.Ring.Envelope
 public import OmegaInit.Grind.Ring.Field

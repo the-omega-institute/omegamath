@@ -5,6 +5,7 @@ Authors: Leonardo de Moura, Kim Morrison
 -/
 module
 prelude
+public import OmegaInit.Grind.Ordered.Ring
 public import OmegaInit.Core
 
 port_proof Quot.lift.congr_simp
@@ -71,3 +72,9 @@ Lean.Grind.Ring.OfSemiring.sub_eq_add_neg
 Lean.Grind.Ring.OfSemiring.zsmul.eq_1
 Lean.Grind.CommRing.OfCommSemiring.mul_comm
 -/
+
+port_definition Lean.Grind.Ring.OfSemiring.r with_pinned_visibility
+port_definition Lean.Grind.Ring.OfSemiring.Q with_pinned_visibility
+port_definition Lean.Grind.Ring.OfSemiring.Q.mk with_pinned_visibility
+port_definition Lean.Grind.Ring.OfSemiring.toQ with_pinned_visibility
+port_definition Lean.Grind.Ring.OfSemiring.natCast with_pinned_visibility
