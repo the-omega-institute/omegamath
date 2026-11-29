@@ -16,6 +16,22 @@ public noncomputable def selector
     (read : {α : Type} → Omega.ST.Ref Omega.Unit α → Omega.ST Omega.Unit α) : Choice :=
   fun α h => (read (α := α) ⟨address, h⟩ world).val
 
+/-- A selector supplies the sealed logical fallback for taking a cell.
+The native operation removes the live payload from that particular cell. -/
+public noncomputable def logicalPrimTake (choice : Choice) {σ α : Type}
+    (r : @& Omega.ST.Ref σ α) : Omega.ST σ α :=
+  Omega.ST.pure (choice α r.h)
+
+/-- Lift the logical fallback at the same monad and state parameters as the public operation. -/
+public noncomputable def logicalTake (choice : Choice) {σ : Type} {m : Type → Type}
+    [lift : Omega.MonadLiftT (Omega.ST σ) m] {α : Type} (r : Omega.ST.Ref σ α) : m α :=
+  lift.monadLift (logicalPrimTake choice r)
+
+/-- The callback extracts the result type from the same choice of payload. -/
+public noncomputable def logicalModifyGetUnsafe (choice : Choice) {σ α β : Type}
+    (r : Omega.ST.Ref σ α) (f : α → Omega.Prod β α) : Omega.ST σ β :=
+  Omega.ST.pure (f (choice α r.h)).fst
+
 /-- At the concrete world, the successful return field must inhabit the requested type. -/
 public noncomputable def Lean.Order.ST.bot'
     (bottom : {α σ : Type} → [Omega.Nonempty α] → Omega.Void σ → Omega.ST.Out σ α) : Choice :=

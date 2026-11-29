@@ -35,6 +35,7 @@ public def main (args : List String) : IO Unit := do
   unless [`Omega.Void.mk, `Omega.ST.Prim.mkRef].all (fun n => env.getModuleIdxFor? n == env.getModuleIdx? `OmegaInit.System.ST) do
     throw <| IO.userError "strict constructors must belong to OmegaInit.System.ST"
   let mut checked : Array (String × String × String) := #[]
+  let mut logicalFallbacks := #[]
   for (owner, name, witness) in ReferenceSelection.witnesses do
     if name == `IO.Promise.result! then continue
     unless owners.contains (owner.replacePrefix `Init `OmegaInit) do continue
@@ -68,6 +69,19 @@ public def main (args : List String) : IO Unit := do
       safety := .safe
       hints := .opaque }
     let .ok next := kernelEnv.addDeclCore 0 1000 decl none | throw <| IO.userError s!"invalid strict selection from {name}"
+    -- For these unsafe operations the native call and the closed logical body have
+    -- different obligations. Check both directions for the latter at the exact type.
+    let fallback? := match name with
+      | `ST.Prim.Ref.take => some `OmegaStrictReference.logicalPrimTake
+      | `ST.Ref.take => some `OmegaStrictReference.logicalTake
+      | `ST.Prim.Ref.modifyGetUnsafe => some `OmegaStrictReference.logicalModifyGetUnsafe
+      | _ => none
+    if let some fallback := fallback? then
+      let some candidate := env.find? fallback | throw <| IO.userError s!"missing logical fallback for {name}"
+      unless ci.isUnsafe && !candidate.isUnsafe && candidate.levelParams.isEmpty &&
+          Kernel.isDefEqGuarded env {} candidate.type (.forallE `choice target type .default) do
+        throw <| IO.userError s!"logical fallback has a different type for {name}"
+      logicalFallbacks := logicalFallbacks.push fallback
     kernelEnv := next
     checked := checked.push (owner.toString, name.toString, n.toString)
   for (owner, name) in [(`Init.System.Promise, `IO.Promise.result!),
@@ -86,7 +100,7 @@ public def main (args : List String) : IO Unit := do
         Kernel.isDefEqGuarded env {} target output do
       throw <| IO.userError s!"incorrect strict state selection from {name}"
     checked := checked.push (owner.toString, name.toString, n.toString)
-  let mut roots := checked.map fun (_, _, witness) => witness.toName
+  let mut roots := (checked.map fun (_, _, witness) => witness.toName) ++ logicalFallbacks
   for (name, observer, valueProof) in ReferenceReadErasure.witnesses do
     unless checked.any (fun (_, n, _) => n.toName == name) do continue
     let some ci := official.find? name | throw <| IO.userError s!"missing original {name}"
@@ -98,4 +112,4 @@ public def main (args : List String) : IO Unit := do
     roots := roots.push (portName valueProof)
   let count ← OmegaChecks.InitPort.replayStrict kernelEnv roots
   IO.FS.writeFile output (toJson (checked.map fun (owner, name, proof) => #[owner, name, proof])).compress
-  IO.println s!"Replayed {checked.size} strict selection witnesses and {roots.size - checked.size} singleton reference observations over {count} declarations with zero axioms."
+  IO.println s!"Replayed {checked.size} strict selection witnesses with {logicalFallbacks.size} converse logical fallbacks and {roots.size - checked.size - logicalFallbacks.size} singleton reference observations over {count} declarations with zero axioms."

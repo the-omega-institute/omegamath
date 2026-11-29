@@ -120,7 +120,9 @@ port_handle_model ST.Prim.mkRef
 
 namespace Omega.ST.Prim
 /- Open: ST.Prim.inhabitedFromRef, ST.Prim.Ref.get and the unsafe ST.Prim.Ref.take would each return
-an element of any nonempty α when given a common handle and a world token. -/
+an element of any nonempty α when given a common handle and a world token.
+For the unsafe take the reduction concerns a total logical body. The live
+runtime reads and removes the stored value using lean_st_ref_take. -/
 @[extern "omega_st_ref_swap"]
 public opaque Ref.swap {σ α : Type} (r : @& Ref σ α) (a : α) : ST σ α := ST.pure a
 
@@ -135,11 +137,13 @@ end Omega.ST.Prim
 port_definition ST.Prim.Ref.set with_native_code with_pinned_visibility
 port_reference_modify
 /- Open: ST.Prim.Ref.modifyGet and ST.Prim.Ref.modifyGetUnsafe return a value
-from any nonempty payload via the callback a ↦ (a, a). -/
+from any nonempty payload via the callback a ↦ (a, a). For the unsafe variant
+this characterizes the logical body. Its native take and put act on the live cell. -/
 
 port_definition ST.mkRef with_native_code with_pinned_visibility
 /- Open: ST.Ref.get and ST.Ref.take specialize to the primitive state monad,
-where the common-handle construction yields choice. -/
+where a total logical body yields choice. The native take lifts the primitive
+operation through the supplied MonadLiftT instance. -/
 port_definition ST.Ref.set with_native_code with_pinned_visibility
 port_definition ST.Ref.swap with_native_code with_pinned_visibility
 port_reference_put ST.Ref.put
