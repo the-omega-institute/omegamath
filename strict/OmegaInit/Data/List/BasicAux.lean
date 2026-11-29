@@ -25,3 +25,7 @@ port_proof List.get.eq_2 by_reflexivity
 port_proof List.get.eq_def by_constructive_casts
 
 port_definition List.getD with_native_code by_constructive_casts with_pinned_visibility
+
+port_private_declaration List.lex_trichotomous.match_1_1 by_constructive_rules
+port_proof List.lex_trichotomous._f by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof List.lex_trichotomous by_constructive_rules keeping_private_names with_pinned_visibility

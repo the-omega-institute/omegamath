@@ -11,13 +11,13 @@ namespace Omega.UInt16
 export _root_.UInt16 (toBitVec_and toBitVec_not toBitVec_or toBitVec_shiftLeft toBitVec_shiftRight toBitVec_xor)
 end Omega.UInt16
 namespace Omega.UInt32
-export _root_.UInt32 (toBitVec_and toBitVec_not toBitVec_or toBitVec_shiftLeft toBitVec_shiftRight toBitVec_xor)
+export _root_.UInt32 (toBitVec_and toBitVec_not toBitVec_or toBitVec_shiftLeft toBitVec_shiftRight toBitVec_xor toNat_or toNat_shiftLeft)
 end Omega.UInt32
 namespace Omega.UInt64
 export _root_.UInt64 (toBitVec_and toBitVec_not toBitVec_or toBitVec_shiftLeft toBitVec_shiftRight toBitVec_xor)
 end Omega.UInt64
 namespace Omega.UInt8
-export _root_.UInt8 (toBitVec_and toBitVec_not toBitVec_or toBitVec_shiftLeft toBitVec_shiftRight toBitVec_xor)
+export _root_.UInt8 (toBitVec_and toBitVec_not toBitVec_or toBitVec_shiftLeft toBitVec_shiftRight toBitVec_xor toNat_and)
 end Omega.UInt8
 namespace Omega.USize
 export _root_.USize (toBitVec_and toBitVec_not toBitVec_or toBitVec_shiftLeft toBitVec_shiftRight toBitVec_xor)

@@ -1,4 +1,5 @@
 import Lean
+import OmegaChecks.InitCompiler.AlternativeProofs
 import OmegaChecks.InitCompiler.Dynamic
 import OmegaChecks.InitCompiler.GrindPatterns
 import Lean.Compiler.LCNF.PhaseExt
@@ -315,6 +316,44 @@ private def checkedAlternative (owner name : Name) (isProof : Bool) : CommandEla
     {fileName := "<constructive implementation>", fileMap := default} {env := model}
   return (model, alt, body)
 
+private initialize namedProofs : IO.Ref (NameMap (NameMap ConstantInfo)) ← IO.mkRef {}
+
+/-- Keep pinned proof names when a constructive implementation calls another ported proof.
+The caller has already checked the alternative's kind and owning module. -/
+private def namedAlternativeProof? (source destination : Environment) (owner : Name)
+    (info : ConstantInfo) (type : Expr) : CommandElabM (Option Expr) := do
+  let index ← match (← namedProofs.get).find? owner with
+    | some index => pure index
+    | none => do
+      let original := (← getMainModule).replacePrefix `OmegaInit `Init
+      let model ← pinnedEnvironment #[{module := owner, importAll := true}, {module := original, importAll := true}]
+      let index ← OmegaChecks.InitPort.alternativesIn model
+      namedProofs.modify (·.insert owner index)
+      pure index
+  let some raw := OmegaChecks.InitPort.alternativeBody? index info | return none
+  let check := fun candidate =>
+    let term := InitKernelPort.translate InitKernelPort.portName candidate
+    match Kernel.check destination {} term with
+    | .ok actual => if Kernel.isDefEqGuarded destination {} actual type then some term else none
+    | .error _ => none
+  if let some verified := check raw then return some verified
+  let rules ← loadConstructiveRules
+  let candidate := constructiveCasts source raw rules true
+  if let some verified := check candidate then return some verified
+  let final ← decidableProof source candidate rules
+  return check final
+
+/-- Keep the pinned type up to conversion when a proof term in a dependent index
+refers to a proposition equality absent from the strict environment. -/
+private def namedAlternativeType (src target : Environment) (type : Expr) : CommandElabM Expr := do
+  let literal := InitKernelPort.translate InitKernelPort.portName type
+  if (Kernel.check target {} literal).isOk then return literal
+  let rules ← loadConstructiveRules
+  let candidate ← decidableProof src (constructiveCasts src type rules true) rules
+  unless (Kernel.check src {} candidate).isOk && Kernel.isDefEqGuarded src {} candidate type do
+    throwError "the constructive indices do not have the pinned type"
+  return InitKernelPort.translate InitKernelPort.portName candidate
+
 /-- Restore the private kernel declaration at the lexical owner of the pinned helper. -/
 @[command_parser, builtin_command_parser] def portPrivate := leading_parser
   "port_private_declaration " >> ident >> optional (" by_reflexivity" <|> " by_pointwise_recursion" <|> " by_sparse_cases" <|> " by_constructive_rules") >>
@@ -339,16 +378,22 @@ private def checkedAlternative (owner name : Name) (isProof : Bool) : CommandEla
     unless (visible.find? sourceName).any ConstantInfo.isTheorem do
       throwError "the pinned interface hides the private equation"
   unless stx[6].isNone do
-    unless stx[2].isNone && stx[3].isNone && stx[4].isNone && stx[5].isNone do
+    unless stx[2].isNone && stx[4].isNone && stx[5].isNone do
       throwError "specify only one proof implementation"
     let .thmInfo t := ci | throwErrorAt stx[1] "expected a private theorem"
     let (_, alt, body) ← checkedAlternative stx[6][1].getId helper true
     let params := (collectLevelParams {} alt.type).params.toList
     let levels := t.levelParams.map Level.param
     unless params.length == levels.length do throwError "different universe binders"
+    let existing ← withoutExporting getEnv
+    let type ← if stx[3].isNone then pure (InitKernelPort.translate InitKernelPort.portName t.type)
+      else namedAlternativeType src existing t.type
+    let named ← if stx[3].isNone then pure none else
+      namedAlternativeProof? src existing stx[6][1].getId ci type
     liftCoreM <| withoutExporting do
-      let type := InitKernelPort.translate InitKernelPort.portName t.type
-      let value ← translateConstructiveBody src (body.instantiateLevelParams params levels) (← loadConstructiveRules) (← getEnv)
+      let value ← match named with
+        | some value => pure value
+        | none => translateConstructiveBody src (body.instantiateLevelParams params levels) (← loadConstructiveRules) existing
       Lean.addDecl (.thmDecl {t with name, type, value, all := [name]})
     return
   unless stx[5].isNone do
@@ -373,15 +418,16 @@ private def checkedAlternative (owner name : Name) (isProof : Bool) : CommandEla
       else Lean.addDecl decl
       return
     let constructive := !stx[2].isNone && stx[2][0].getAtomVal == "by_constructive_rules"
+    let existing ← if stx[3].isNone then pure none else some <$> withoutExporting getEnv
     let rules ← if constructive then loadConstructiveRules else pure {}
-    let type ← if constructive then translateConstructiveBody src ci.type rules
+    let type ← if constructive then translateConstructiveBody src ci.type rules existing
       else sourceType src ci.type (!stx[3].isNone)
     match ci with
     | .thmInfo t =>
       if sparse then throwError "expected a private definition"
       let value ← if constructive then do
           unless stx[4].isNone do throwError "constructive rules use the pinned proof"
-          translateConstructiveBody src t.value rules
+          translateConstructiveBody src t.value rules existing
         else do
           let body ← if stx[2].isNone then pure t.value else do
             let rule ← Recursion.loadRule
@@ -391,7 +437,7 @@ private def checkedAlternative (owner name : Name) (isProof : Bool) : CommandEla
     | .defnInfo d =>
       unless (sparse || constructive || stx[2].isNone) && stx[4].isNone do throwError "expected a private theorem"
       unless d.safety == .safe && d.all == [d.name] do throwError "expected a total nonmutual definition"
-      let body ← if constructive then translateConstructiveBody src d.value rules
+      let body ← if constructive then translateConstructiveBody src d.value rules existing
         else if sparse then sparseMatcherBody src d.value (!stx[3].isNone)
         else if stx[3].isNone then ofExcept (translateProofTerm src d.value)
         else pure (InitKernelPort.translate InitKernelPort.portName d.value)
@@ -463,7 +509,17 @@ private def annotateDefaultType (name : Name) (translated : Expr) : CoreM Expr :
         let some body := info.value? (allowOpaque := true) | throwError "expected a fixed point equation"
         let rule ← Recursion.loadRule
         let specialized ← Recursion.specialize src rule info body
-        ofExcept (translateProofTerm src specialized)
+        let candidate ← ofExcept (translateProofTerm src specialized)
+        let strict ← getEnv
+        if (Kernel.check strict {} candidate).toOption.any (Kernel.isDefEqGuarded strict {} · type) then pure candidate
+        else
+          let pinned := (← getMainModule).replacePrefix `OmegaInit `Init
+          unsafe enableInitializersExecution
+          let withExtensions ← importModules #[{module := pinned, importAll := true}] {} (loadExts := true)
+          let rules ← loadConstructiveRules
+          let prepared ← decidableProof withExtensions (constructiveCasts withExtensions body rules true) rules
+          let proof ← Recursion.specialize withExtensions rule info prepared
+          pure (InitKernelPort.translate InitKernelPort.portName proof)
       else if stx[3][0].getAtomVal == "by_finite_cases" then do
         let some body ← finiteProof? src info.type | throwError "no finite case proof for {info.name}"
         ofExcept (translateProofTerm src body)
@@ -553,10 +609,13 @@ private def annotateDefaultType (name : Name) (translated : Expr) : CoreM Expr :
       throwError "alternative type does not convert to the pinned public type for {info.name}"
     pure proposed
   else pure info.type
+  let type ← liftCoreM <| annotateDefaultType info.name (← ofExcept (translateProofTerm src pinnedType existing))
+  let named ← match existing with
+    | some target => if isProof then namedAlternativeProof? src target owner info type else pure none
+    | none => pure none
   liftCoreM do
-    let type ← annotateDefaultType info.name (← ofExcept (translateProofTerm src pinnedType existing))
     let body := body.instantiateLevelParams params levels
-    let value ← if useRules then
+    let value ← if let some verified := named then pure verified else if useRules then
         unless stx[5].isNone do throwError "constructive rules require the original proof dependencies"
         translateConstructiveBody src body (← loadConstructiveRules) existing
       else sourceValue src body stx[5]

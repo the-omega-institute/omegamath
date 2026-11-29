@@ -5,6 +5,7 @@ Authors: Dany Fabian, Sebastian Ullrich
 -/
 module
 prelude
+import OmegaInit.Data.Char.Basic
 public import OmegaInit.Core
 public import OmegaInit.Data.Int.Basic
 public import OmegaInit.Data.Nat.Bitwise.Basic
@@ -468,6 +469,8 @@ attribute [inline] Omega.compareOfLessAndEq
 port_definition instOrdNat with_native_code
 port_definition instOrdInt with_native_code
 attribute [instance] Omega.instOrdNat Omega.instOrdInt
+port_definition instOrdChar with_native_code keeping_private_names with_pinned_visibility
+attribute [instance] Omega.instOrdChar
 port_definition instOrdBitVec with_native_code with_pinned_visibility
 attribute [instance] Omega.instOrdBitVec
 

@@ -5,7 +5,7 @@ public import OmegaInit.Prelude
 /-! Namespace aliases to the pinned public interface. -/
 public section
 namespace Omega
-export _root_ (String.push.match_1)
+export _root_ (List.utf8Encode.eq_1 String.push.match_1)
 end Omega
 namespace Omega.Char
 export _root_.Char (toString)

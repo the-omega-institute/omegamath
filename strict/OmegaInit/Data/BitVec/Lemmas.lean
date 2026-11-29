@@ -5,6 +5,7 @@ Authors: Joe Hendrix, Harun Khan, Alex Keizer, Abdalrhman M Mohamed, Siddharth B
 -/
 module
 prelude
+import OmegaInit.Data.Nat.Mod
 public import OmegaInit.Data.BitVec.Basic
 public import OmegaInit.Data.Order.Classes
 import OmegaInit.Data.Order.Factories
@@ -95,8 +96,45 @@ attribute [defeq] Omega.BitVec.toNat_xor
 attribute [defeq] Omega.BitVec.toNat_zero
 attribute [defeq] Omega.BitVec.toNat_or
 
+
+port_proof BitVec.le_def by_constructive_casts
+port_proof BitVec.toNat_eq by_constructive_casts
+port_proof BitVec.le_antisymm by_constructive_casts
+port_proof BitVec.le_def._simp_1 by_reflexivity with_pinned_visibility
+port_proof BitVec.le_trans by_constructive_casts
+port_proof BitVec.le_total by_constructive_casts
+port_proof BitVec.not_le by_constructive_casts
+port_proof BitVec.le_refl by_constructive_casts
+/- BitVec.not_le._simp_1 rewrites a negated comparison as a proposition equality.
+BitVec.le_refl._simp_1 equates a reflexive comparison with True. The public
+comparison theorems above give the equivalence and the reflexivity proof. -/
+
+port_proof BitVec.instIsLinearOrder by_constructive_rules with_pinned_visibility
+attribute [instance] Omega.BitVec.instIsLinearOrder
+
+port_proof BitVec.slt_iff_toInt_lt by_constructive_rules with_pinned_visibility
+port_proof BitVec.sle_iff_toInt_le by_constructive_rules with_pinned_visibility
+port_private_declaration BitVec.eq_of_toInt_eq._proof_1_1 by_constructive_rules
+port_private_declaration BitVec.eq_of_toInt_eq._proof_1_4 by_constructive_rules
+port_private_declaration BitVec.eq_of_toInt_eq._proof_1_2 by_constructive_rules
+port_private_declaration BitVec.eq_of_toInt_eq._proof_1_3 by_constructive_rules
+port_proof BitVec.eq_of_toInt_eq by_constructive_rules with_pinned_visibility
+
+port_proof BitVec.extractLsb'_toNat by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof BitVec.toNat_inj by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof BitVec.setWidth_append_eq_shiftLeft_setWidth_or from OmegaChecks.InitPort.Alternatives.StringPattern.Encoding by_constructive_rules
+port_alternative_proof BitVec.shiftLeft_add from OmegaChecks.InitPort.Alternatives.StringPattern.Encoding by_constructive_rules
+port_alternative_proof BitVec.shiftLeft_or_distrib from OmegaChecks.InitPort.Alternatives.StringPattern.Encoding by_constructive_rules
+port_proof BitVec.setWidth_append_append_append_eq_shiftLeft_setWidth_or by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof BitVec.setWidth_append_eq_right from OmegaChecks.InitPort.Alternatives.StringPattern.Encoding by_constructive_rules
+port_alternative_proof BitVec.extractLsb'_append_extractLsb'_eq_extractLsb' from OmegaChecks.InitPort.Alternatives.StringPattern.Encoding by_constructive_rules
+port_proof BitVec.setWidth_append_append_eq_shiftLeft_setWidth_or by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof BitVec.setWidth_eq_extractLsb' from OmegaChecks.InitPort.Alternatives.StringPattern.Encoding by_constructive_rules
+
+attribute [defeq] Omega.BitVec.extractLsb'_toNat
 attribute [simp] Omega.BitVec.getElem_zero
 attribute [simp] Omega.BitVec.setWidth_eq
+attribute [simp] Omega.BitVec.extractLsb'_toNat
 attribute [simp] Omega.BitVec.toNat_allOnes
 attribute [simp] Omega.BitVec.getElem_allOnes
 attribute [simp] Omega.BitVec.toNat_or
@@ -125,26 +163,3 @@ attribute [simp] Omega.BitVec.toNat_sub
 attribute [simp] Omega.BitVec.toNat_mul
 attribute [simp] Omega.BitVec.toNat_udiv
 attribute [simp] Omega.BitVec.toNat_umod
-
-port_proof BitVec.le_def by_constructive_casts
-port_proof BitVec.toNat_eq by_constructive_casts
-port_proof BitVec.le_antisymm by_constructive_casts
-port_proof BitVec.le_def._simp_1 by_reflexivity with_pinned_visibility
-port_proof BitVec.le_trans by_constructive_casts
-port_proof BitVec.le_total by_constructive_casts
-port_proof BitVec.not_le by_constructive_casts
-port_proof BitVec.le_refl by_constructive_casts
-/- BitVec.not_le._simp_1 rewrites a negated comparison as a proposition equality.
-BitVec.le_refl._simp_1 equates a reflexive comparison with True. The public
-comparison theorems above give the equivalence and the reflexivity proof. -/
-
-port_proof BitVec.instIsLinearOrder by_constructive_rules with_pinned_visibility
-attribute [instance] Omega.BitVec.instIsLinearOrder
-
-port_proof BitVec.slt_iff_toInt_lt by_constructive_rules with_pinned_visibility
-port_proof BitVec.sle_iff_toInt_le by_constructive_rules with_pinned_visibility
-port_private_declaration BitVec.eq_of_toInt_eq._proof_1_1 by_constructive_rules
-port_private_declaration BitVec.eq_of_toInt_eq._proof_1_4 by_constructive_rules
-port_private_declaration BitVec.eq_of_toInt_eq._proof_1_2 by_constructive_rules
-port_private_declaration BitVec.eq_of_toInt_eq._proof_1_3 by_constructive_rules
-port_proof BitVec.eq_of_toInt_eq by_constructive_rules with_pinned_visibility

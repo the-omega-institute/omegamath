@@ -53,10 +53,15 @@ attribute [defeq] Omega.BitVec.getLsbD.eq_1
 attribute [defeq] Omega.BitVec.toNat_append
 attribute [defeq] Omega.BitVec.setWidth.eq_1
 
+
+port_proof BitVec.toNat_cast by_constructive_rules keeping_private_names with_pinned_visibility
+
+attribute [defeq] Omega.BitVec.toNat_cast
 attribute [simp] Omega.BitVec.getLsbD_of_ge
 attribute [simp] Omega.BitVec.toNat_ofNat
 attribute [simp] Omega.BitVec.toNat_append
 attribute [simp] Omega.BitVec.toNat_ofBool
+attribute [simp] Omega.BitVec.toNat_cast
 attribute [simp] Omega.BitVec.toNat_cons
 attribute [simp] Omega.BitVec.toNat_setWidth'
 attribute [simp] Omega.BitVec.toNat_setWidth

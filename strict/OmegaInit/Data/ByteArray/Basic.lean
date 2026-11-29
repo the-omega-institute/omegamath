@@ -69,3 +69,5 @@ attribute [simp] Omega.ByteArray.fastAppend_eq
 `OmegaChecks.InitBoundaries.PublicAlgorithmEquations.ofByteCopy` proves equivalence
 to `ByteCopyChunks`. The pointwise result `ByteArray.fastAppend_eq` is available.
 The full function equality remains open. -/
+
+port_definition ByteArray.extract with_native_code keeping_private_names with_pinned_visibility

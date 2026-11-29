@@ -1,11 +1,25 @@
 module
 public import Init.Data.String.Decode
+public import OmegaInit.Data.ByteArray.Basic
+public import OmegaInit.Data.UInt.Basic
 
 /-! Namespace aliases to the pinned public interface. -/
 public section
 namespace Omega
-export _root_ (ByteArray.utf8DecodeChar?.FirstByte)
+export _root_ (ByteArray.utf8DecodeChar?.FirstByte ByteArray.utf8DecodeChar?.FirstByte.done.elim ByteArray.utf8DecodeChar?.FirstByte.invalid.elim ByteArray.utf8DecodeChar?.FirstByte.oneMore.elim ByteArray.utf8DecodeChar?.FirstByte.threeMore.elim ByteArray.utf8DecodeChar?.FirstByte.twoMore.elim ByteArray.utf8DecodeChar?.assemble₁ ByteArray.utf8DecodeChar?.assemble₁.congr_simp ByteArray.utf8DecodeChar?.assemble₂ ByteArray.utf8DecodeChar?.assemble₂.eq_def ByteArray.utf8DecodeChar?.assemble₂.fun_cases_unfolding ByteArray.utf8DecodeChar?.assemble₂Unchecked ByteArray.utf8DecodeChar?.assemble₂Unchecked.eq_1 ByteArray.utf8DecodeChar?.assemble₃ ByteArray.utf8DecodeChar?.assemble₃.eq_def ByteArray.utf8DecodeChar?.assemble₃.fun_cases_unfolding ByteArray.utf8DecodeChar?.assemble₃Unchecked ByteArray.utf8DecodeChar?.assemble₃Unchecked.eq_1 ByteArray.utf8DecodeChar?.assemble₄ ByteArray.utf8DecodeChar?.assemble₄.eq_def ByteArray.utf8DecodeChar?.assemble₄Unchecked ByteArray.utf8DecodeChar?.assemble₄Unchecked.eq_1 ByteArray.utf8DecodeChar?.eq_def ByteArray.utf8DecodeChar?.fun_cases_unfolding ByteArray.utf8DecodeChar?.isInvalidContinuationByte ByteArray.utf8DecodeChar?.match_1 ByteArray.utf8DecodeChar?.match_1.congr_eq_1 ByteArray.utf8DecodeChar?.match_1.congr_eq_2 ByteArray.utf8DecodeChar?.match_1.congr_eq_3 ByteArray.utf8DecodeChar?.match_1.congr_eq_4 ByteArray.utf8DecodeChar?.match_1.congr_eq_5 ByteArray.utf8DecodeChar?.parseFirstByte Char.utf8Size.eq_def Char.utf8Size.fun_cases_unfolding)
 end Omega
+namespace Omega.ByteArray
+export _root_.ByteArray (le_size_of_utf8DecodeChar?_eq_some utf8DecodeChar? utf8DecodeChar?_eq_utf8DecodeChar?_extract utf8DecodeChar?_utf8EncodeChar_append)
+end Omega.ByteArray
 namespace Omega.ByteArray.utf8DecodeChar?.FirstByte
-export _root_.ByteArray.utf8DecodeChar?.FirstByte (done invalid oneMore rec recOn threeMore twoMore)
+export _root_.ByteArray.utf8DecodeChar?.FirstByte (casesOn ctorElim ctorElimType ctorIdx done invalid noConfusion noConfusionType oneMore rec recOn threeMore twoMore)
 end Omega.ByteArray.utf8DecodeChar?.FirstByte
+namespace Omega.Char
+export _root_.Char (utf8Size_eq_four_iff utf8Size_eq_one_iff utf8Size_eq_three_iff utf8Size_eq_two_iff utf8Size_le_four utf8Size_pos)
+end Omega.Char
+namespace Omega.List
+export _root_.List (utf8DecodeChar?_utf8Encode_cons)
+end Omega.List
+namespace Omega.String
+export _root_.String (length_utf8EncodeChar utf8EncodeChar_eq_singleton)
+end Omega.String

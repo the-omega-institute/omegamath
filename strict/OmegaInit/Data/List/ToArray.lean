@@ -33,3 +33,5 @@ port_alternative_proof List.findSome?_toArray from OmegaChecks.InitPort.Alternat
 port_proof Array.swap_def._proof_1 by_constructive_casts
 port_proof Array.swap_def by_constructive_casts
 port_proof List.push_toArray by_constructive_casts
+
+port_proof List.push_append_toArray by_constructive_rules keeping_private_names with_pinned_visibility
