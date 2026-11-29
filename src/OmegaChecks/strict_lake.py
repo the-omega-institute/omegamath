@@ -150,7 +150,13 @@ def host_modules(graph, requested, *, require_omega=False):
 
 def run_profile(command):
     print("Running " + shlex.join(map(str, command)), flush=True)
-    return subprocess.run(command, cwd=ROOT)
+    env = os.environ.copy()
+    if sys.platform == "darwin" and "DYLD_LIBRARY_PATH" in env:
+        # A nested Lake can inherit the outer package's older plugin under the same dylib name.
+        outer_lib = ROOT / ".lake/build/lib"
+        paths = env["DYLD_LIBRARY_PATH"].split(os.pathsep)
+        env["DYLD_LIBRARY_PATH"] = os.pathsep.join(p for p in paths if Path(p).resolve() != outer_lib)
+    return subprocess.run(command, cwd=ROOT, env=env)
 
 
 def build_profiles(graph, selections, options=(), original=None):
