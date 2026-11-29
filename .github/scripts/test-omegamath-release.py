@@ -13,6 +13,28 @@ RUN = 45
 ATTEMPT = 2
 
 
+class ReleaseInputTests(unittest.TestCase):
+    def test_dev_may_advance_after_source_admission(self):
+        head = "b" * 40
+        env = {"RELEASE_TAG": "v0.2.1-rc.1", "SOURCE_SHA": SOURCE, "CI_RUN": str(RUN),
+               "CI_ATTEMPT": str(ATTEMPT), "GITHUB_REF": "refs/heads/dev",
+               "GITHUB_SHA": head, "GITHUB_REPOSITORY": release.REPO}
+        with patch.dict(release.os.environ, env, clear=True), \
+             patch.object(release.subprocess, "run") as fetch, \
+             patch.object(release.subprocess, "check_output", side_effect=[
+                 head, 'version = "0.2.1"', "leanprover/lean4:v4.35.0"]) as read:
+            self.assertEqual(release.read_inputs()[1], SOURCE)
+            fetch.assert_called_once_with(["git", "fetch", "--no-tags", "--depth=1", "origin", SOURCE], check=True)
+            self.assertEqual(read.call_args_list[-2:], [
+                call(["git", "show", SOURCE + ":lakefile.toml"], text=True),
+                call(["git", "show", SOURCE + ":lean-toolchain"], text=True)])
+        env.update(CANDIDATE_TAG="v0.2.1-rc.1", GITHUB_REF="refs/tags/v0.2.1-rc.1", RELEASE_TAG="v0.2.1")
+        with patch.dict(release.os.environ, env, clear=True), \
+             patch.object(release.subprocess, "check_output", return_value=head), \
+             self.assertRaisesRegex(ValueError, "selected RC"):
+            release.read_inputs()
+
+
 class GateTests(unittest.TestCase):
     def setUp(self):
         self.run = {

@@ -30,28 +30,31 @@ def read_inputs():
     source = os.environ["SOURCE_SHA"]
     run, attempt = (int(os.environ[key]) for key in ("CI_RUN", "CI_ATTEMPT"))
     candidate = os.environ.get("CANDIDATE_TAG", "")
-    with Path("lakefile.toml").open("rb") as stream:
-        version = tomllib.load(stream)["version"]
+    head = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
+    ref = os.environ["GITHUB_REF"]
+    require(os.environ["GITHUB_REPOSITORY"].lower() == REPO
+            and re.fullmatch(r"[0-9a-f]{40}", source) and head == os.environ["GITHUB_SHA"]
+            and run > 0 and attempt > 0, "Invalid workflow checkout, source SHA or CI run identity.")
+    if candidate:
+        require(ref == f"refs/tags/{candidate}" and head == source,
+                "Promote from the selected RC tag at the verified source.")
+    else:
+        require(ref == "refs/heads/dev", "Dispatch the RC from dev.")
+    if source != head:
+        # Only read metadata here. The build job checks out and executes the
+        # candidate after the gate verifies its successful dev CI attempt.
+        subprocess.run(["git", "fetch", "--no-tags", "--depth=1", "origin", source], check=True)
+    config = subprocess.check_output(["git", "show", f"{source}:lakefile.toml"], text=True)
+    version = tomllib.loads(config)["version"]
     require(re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", version), f"Expected a base version in lakefile.toml, got {version}.")
     stable_tag = f"v{version}"
     preview_tag = re.compile(rf"{re.escape(stable_tag)}-rc\.[1-9][0-9]*")
-    ref = os.environ["GITHUB_REF"]
     if candidate:
-        require(
-            tag == stable_tag and preview_tag.fullmatch(candidate) and ref == f"refs/tags/{candidate}",
-            f"Dispatch {stable_tag} from its selected RC tag and enter that tag as candidate.",
-        )
+        require(tag == stable_tag and preview_tag.fullmatch(candidate),
+                f"Expected {stable_tag} with an RC of the same version.")
     else:
-        require(preview_tag.fullmatch(tag) and ref == "refs/heads/dev", f"Dispatch a {stable_tag}-rc.N tag from dev.")
-    head = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
-    require(
-        os.environ["GITHUB_REPOSITORY"].lower() == REPO
-        and re.fullmatch(r"[0-9a-f]{40}", source)
-        and os.environ["GITHUB_SHA"] == head == source
-        and run > 0 and attempt > 0,
-        "Use the full OmegaMath workflow SHA and a positive CI run and attempt number.",
-    )
-    toolchain = Path("lean-toolchain").read_text().strip()
+        require(preview_tag.fullmatch(tag), f"Expected a {stable_tag}-rc.N tag.")
+    toolchain = subprocess.check_output(["git", "show", f"{source}:lean-toolchain"], text=True).strip()
     require(toolchain, "lean-toolchain is empty.")
     return tag, source, run, attempt, candidate, toolchain
 
