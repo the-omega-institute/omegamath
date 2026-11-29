@@ -28,4 +28,18 @@ public meta def orderInfLaw : Lean.Syntax := orderDefaults._auto_3
 public meta def minEqOr : Lean.Syntax := orderDefaults._auto_5
 public meta def maxEqOr : Lean.Syntax := orderDefaults._auto_7
 
+private def reflexiveField (x : Bool := by exact fun _ => _root_.rfl) := x
+private def reflexivePair (x : Bool := by exact fun _ _ => _root_.rfl) := x
+private def oneMulField (x : Bool := by exact fun a => _root_.Eq.trans (mul_comm _ a) (mul_one a)) := x
+private def mulZeroField (x : Bool := by exact fun a => _root_.Eq.trans (mul_comm a _) (zero_mul a)) := x
+private def rightDistribField (x : Bool := by
+    exact fun a b c => _root_.Eq.trans (mul_comm _ c) (_root_.Eq.trans (left_distrib c a b)
+      (_root_.Omega.congr (_root_.Omega.congrArg _root_.HAdd.hAdd (mul_comm c a)) (mul_comm c b)))) := x
+
+public meta def ringUnary : Lean.Syntax := reflexiveField._auto_1
+public meta def ringBinary : Lean.Syntax := reflexivePair._auto_1
+public meta def ringOneMul : Lean.Syntax := oneMulField._auto_1
+public meta def ringMulZero : Lean.Syntax := mulZeroField._auto_1
+public meta def ringRightDistrib : Lean.Syntax := rightDistribField._auto_1
+
 end OmegaChecks.InitCompiler.HostedLexDefault

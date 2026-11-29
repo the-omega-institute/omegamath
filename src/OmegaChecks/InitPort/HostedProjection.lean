@@ -181,6 +181,7 @@ private def hostedConstant (env : Environment) (moved : NameSet) (certificate di
     | .defnInfo d => return .defnInfo {d with type}
     | .thmInfo t => return .thmInfo {t with type}
     | .axiomInfo a => return .axiomInfo {a with type}
+    | .ctorInfo c => return .ctorInfo {c with type}
     | _ => throw <| IO.userError s!"unexpected default annotation on {ci.name}"
   unless moved.contains `Nat.xor do return changed
   if ci.name == `Omega.Nat.bitwise then
