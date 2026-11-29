@@ -4,6 +4,7 @@ import OmegaChecks.InitPort.Translation
 import OmegaChecks.InitPort.StrictReplay
 meta import OmegaChecks.InitPort.StrictReplay
 import OmegaChecks.InitInventory.ULiftMonad
+import OmegaChecks.InitInventory.OptionTAttachment
 import OmegaChecks.InitInventory.EnvelopeCancellation
 import OmegaChecks.InitInventory.FlatOrderChoice
 meta import OmegaChecks.InitInventory.FlatOrderChoice
@@ -97,6 +98,13 @@ private def installedModules (dir : System.FilePath) (root : Name) : IO (Array N
 /-- Additional logical consequences with separate proof terms. These do not discharge a
 missing official interface in the completeness check. -/
 private def logicalConsequence? (owner name : Name) : Option (Name × Name) := do
+  if owner == `Init.Data.Option.Attach then
+    if name == ``OptionT.instWeaklyLawfulMonadAttachOfLawfulMonad then
+      return (``OmegaChecks.InitBoundaries.OptionTAttachment.ReaderIdentity,
+        ``OmegaChecks.InitBoundaries.OptionTAttachment.weakReader)
+    if name == ``OptionT.instLawfulMonadAttachOfLawfulMonad then
+      return (``OmegaChecks.InitBoundaries.OptionTAttachment.ReaderIdentity,
+        ``OmegaChecks.InitBoundaries.OptionTAttachment.strongReader)
   if owner == `Init.Data.Range.Polymorphic.Lemmas then
     if let some witness := OmegaChecks.InitBoundaries.RangeCongruence.extensionalityWitness? name then
       return (``funext, witness)
@@ -1099,6 +1107,7 @@ def main (args : List String) : IO Unit := do
   let sysroot ← findSysroot
   initSearchPath sysroot
   let witnesses ← importModules #[
+    {module := `OmegaChecks.InitInventory.OptionTAttachment, importAll := true},
     {module := `OmegaChecks.InitInventory.ChoiceOperands}, {module := `OmegaChecks.InitInventory.Quotient},
     {module := `OmegaChecks.InitInventory.RefinedQuotient}, {module := `OmegaChecks.InitInventory.StateFactory},
     {module := `OmegaChecks.InitInventory.FlatOrderChoice, importAll := true},
@@ -1154,6 +1163,7 @@ def main (args : List String) : IO Unit := do
     OmegaChecks.InitBoundaries.Scan.replay witnesses full
   if basis.contains `OmegaInit then
     OmegaChecks.InitBoundaries.IteratorStepLift.replayPureFlatMap witnesses full
+    OmegaChecks.InitBoundaries.OptionTAttachment.replay witnesses full
     OmegaChecks.InitBoundaries.FieldNormalization.FiniteStages.replay witnesses full
     OmegaChecks.InitBoundaries.WeakRingComparison.replay witnesses full
     OmegaChecks.InitBoundaries.OrderedFieldModel.replay witnesses full

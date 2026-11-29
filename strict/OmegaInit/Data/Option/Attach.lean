@@ -76,4 +76,10 @@ public theorem isNone_attachWith {α : Type u} {p : α → Prop}
 
 end Omega.Option
 
+/- `OptionT.instWeaklyLawfulMonadAttachOfLawfulMonad` requires equality of whole reader
+functions after attaching and projecting an optional value. Projection agrees at every input.
+`OptionT.instLawfulMonadAttachOfLawfulMonad` includes the same requirement and certifies every
+returned value. Both instances have zero-axiom constructions for Option and Except, and when
+the base bind preserves pointwise equal continuations. The arbitrary-monad cases remain open.
+See `OmegaChecks.InitInventory.OptionTAttachment`. -/
 port_defeq_tags
