@@ -508,6 +508,10 @@ def main():
         bitwise_client = has_interfaces(product / "inventory.jsonl", {"Init.Data.Nat.Bitwise.Lemmas": {
             "Nat.bitwise_div_two_pow", "Nat.bitwise_mod_two_pow", "Nat.bitwise_mul_two_pow",
             "Nat.shiftLeft_bitwise_distrib", "Nat.shiftRight_bitwise_distrib"}})
+        word_rings = has_interfaces(product / "inventory.jsonl", {
+            "Init.GrindInstances.Ring.BitVec": {"Lean.Grind.instCommRingBitVec"},
+            "Init.GrindInstances.Ring.SInt": {"Lean.Grind.instCommRingISize"},
+            "Init.GrindInstances.Ring.UInt": {"Lean.Grind.instCommRingUSize"}})
         ring_client = has_interfaces(product / "inventory.jsonl", {
             "Init.Grind.Ring.Basic": {"Lean.Grind.CommSemiring", "Lean.Grind.Ring"},
             "Init.Data.Nat.Basic": {"Nat.mul_comm", "Nat.mul_add"}})
@@ -528,6 +532,8 @@ def main():
             check_bitvec_literals({**os.environ, "LEAN_PATH": str(library)}, "BitVec")
         if int_prod_client:
             run("lean", HERE / "consumers/ListIntProd.lean", env={**os.environ, "LEAN_PATH": str(library)})
+        if word_rings:
+            run("lean", HERE / "consumers/WordRings.lean", env={**os.environ, "LEAN_PATH": str(library)})
         if ring_client:
             run("lean", HERE / "consumers/GrindRingDefaults.lean", env={**os.environ, "LEAN_PATH": str(library)})
         if bitwise_client:
@@ -579,6 +585,8 @@ def main():
                     "Init.Data.Iterators.Combinators.Monadic.Take": {"Std.Iterators.Types.Take.instIterator"}}):
                 run("lean", "-c", stage / "iterator-take-client.c",
                     HERE / "consumers/IteratorTakeConsumer.lean", env=hosted_env)
+            if word_rings:
+                run("lean", HERE / "consumers/WordRings.lean", env=hosted_env)
             if ring_client:
                 run("lean", HERE / "consumers/GrindRingDefaults.lean", env=hosted_env)
             if bitwise_client:

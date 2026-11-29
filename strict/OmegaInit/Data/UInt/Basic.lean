@@ -158,9 +158,37 @@ port_definition instLEUInt64 with_native_code keeping_private_names with_pinned_
 port_proof UInt64.decLe._proof_1 by_constructive_rules with_pinned_visibility
 port_definition UInt64.decLe with_native_code keeping_private_names with_pinned_visibility
 
+port_definition UInt8.ofInt with_native_code keeping_private_names with_pinned_visibility
+port_definition UInt8.pow.match_1 with_native_code keeping_private_names with_pinned_visibility
+port_definition UInt16.pow._f with_native_code keeping_private_names with_pinned_visibility
+port_definition UInt16.pow keeping_private_names with_pinned_visibility
+port_structural_code UInt16.pow on_arg 2
+port_definition instPowUInt16Nat with_native_code keeping_private_names with_pinned_visibility
+port_definition UInt16.ofInt with_native_code keeping_private_names with_pinned_visibility
+port_definition UInt64.ofInt with_native_code keeping_private_names with_pinned_visibility
+port_definition UInt64.pow._f with_native_code keeping_private_names with_pinned_visibility
+port_definition UInt64.pow keeping_private_names with_pinned_visibility
+port_structural_code UInt64.pow on_arg 2
+port_definition instPowUInt64Nat with_native_code keeping_private_names with_pinned_visibility
+port_definition UInt8.pow._f with_native_code keeping_private_names with_pinned_visibility
+port_definition UInt8.pow keeping_private_names with_pinned_visibility
+port_structural_code UInt8.pow on_arg 2
+port_definition instPowUInt8Nat with_native_code keeping_private_names with_pinned_visibility
+port_definition UInt32.ofInt with_native_code keeping_private_names with_pinned_visibility
+port_definition UInt32.pow._f with_native_code keeping_private_names with_pinned_visibility
+port_definition UInt32.pow keeping_private_names with_pinned_visibility
+port_structural_code UInt32.pow on_arg 2
+port_definition instPowUInt32Nat with_native_code keeping_private_names with_pinned_visibility
+port_definition USize.pow._f with_native_code keeping_private_names with_pinned_visibility
+port_definition USize.pow keeping_private_names with_pinned_visibility
+port_structural_code USize.pow on_arg 2
+port_definition instPowUSizeNat with_native_code keeping_private_names with_pinned_visibility
+port_definition USize.ofInt with_native_code keeping_private_names with_pinned_visibility
+
 attribute [instance] Omega.instAddUInt8
 attribute [instance] Omega.instSubUInt8
 attribute [instance] Omega.instMulUInt8
+attribute [instance] Omega.instPowUInt8Nat
 attribute [instance] Omega.instModUInt8
 attribute [instance] Omega.instDivUInt8
 attribute [instance] Omega.instComplementUInt8
@@ -173,6 +201,7 @@ attribute [instance] Omega.instShiftRightUInt8
 attribute [instance] Omega.instAddUInt16
 attribute [instance] Omega.instSubUInt16
 attribute [instance] Omega.instMulUInt16
+attribute [instance] Omega.instPowUInt16Nat
 attribute [instance] Omega.instModUInt16
 attribute [instance] Omega.instDivUInt16
 attribute [instance] Omega.instLTUInt16
@@ -187,6 +216,7 @@ attribute [instance] Omega.instShiftRightUInt16
 attribute [instance] Omega.UInt16.decLt
 attribute [instance] Omega.UInt16.decLe
 attribute [instance] Omega.instMulUInt32
+attribute [instance] Omega.instPowUInt32Nat
 attribute [instance] Omega.instModUInt32
 attribute [instance] Omega.instDivUInt32
 attribute [instance] Omega.instComplementUInt32
@@ -199,6 +229,7 @@ attribute [instance] Omega.instShiftRightUInt32
 attribute [instance] Omega.instAddUInt64
 attribute [instance] Omega.instSubUInt64
 attribute [instance] Omega.instMulUInt64
+attribute [instance] Omega.instPowUInt64Nat
 attribute [instance] Omega.instModUInt64
 attribute [instance] Omega.instDivUInt64
 attribute [instance] Omega.instLTUInt64
@@ -213,6 +244,7 @@ attribute [instance] Omega.instShiftRightUInt64
 attribute [instance] Omega.UInt64.decLt
 attribute [instance] Omega.UInt64.decLe
 attribute [instance] Omega.instMulUSize
+attribute [instance] Omega.instPowUSizeNat
 attribute [instance] Omega.instModUSize
 attribute [instance] Omega.instDivUSize
 attribute [instance] Omega.instComplementUSize

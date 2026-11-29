@@ -203,7 +203,6 @@ port_definition ISize.toInt16 with_native_code with_pinned_visibility
 port_definition ISize.toInt32 with_native_code with_pinned_visibility
 port_definition ISize.toInt64 with_native_code with_pinned_visibility
 
-
 port_definition Int32.lt with_native_code keeping_private_names with_pinned_visibility
 port_definition instLTInt32 with_native_code keeping_private_names with_pinned_visibility
 port_definition Int32.le with_native_code keeping_private_names with_pinned_visibility
@@ -290,11 +289,39 @@ port_definition Int16.decLe with_native_code keeping_private_names with_pinned_v
 port_private_declaration Int16.toBitVec.inj.match_1_1 by_constructive_rules
 port_proof Int16.toBitVec.inj by_constructive_rules with_pinned_visibility
 
+port_definition ISize.size with_native_code keeping_private_names with_pinned_visibility
+port_definition Int64.size with_native_code keeping_private_names with_pinned_visibility
+port_definition Int16.size with_native_code keeping_private_names with_pinned_visibility
+port_definition Int32.size with_native_code keeping_private_names with_pinned_visibility
+port_definition Int8.pow.match_1 with_native_code keeping_private_names with_pinned_visibility
+port_definition Int16.pow._f with_native_code keeping_private_names with_pinned_visibility
+port_definition Int16.pow keeping_private_names with_pinned_visibility
+port_structural_code Int16.pow on_arg 2
+port_definition instPowInt16Nat with_native_code keeping_private_names with_pinned_visibility
+port_definition Int64.pow._f with_native_code keeping_private_names with_pinned_visibility
+port_definition Int64.pow keeping_private_names with_pinned_visibility
+port_structural_code Int64.pow on_arg 2
+port_definition instPowInt64Nat with_native_code keeping_private_names with_pinned_visibility
+port_definition Int32.pow._f with_native_code keeping_private_names with_pinned_visibility
+port_definition Int32.pow keeping_private_names with_pinned_visibility
+port_structural_code Int32.pow on_arg 2
+port_definition instPowInt32Nat with_native_code keeping_private_names with_pinned_visibility
+port_definition ISize.pow._f with_native_code keeping_private_names with_pinned_visibility
+port_definition ISize.pow keeping_private_names with_pinned_visibility
+port_structural_code ISize.pow on_arg 2
+port_definition instPowISizeNat with_native_code keeping_private_names with_pinned_visibility
+port_definition Int8.pow._f with_native_code keeping_private_names with_pinned_visibility
+port_definition Int8.pow keeping_private_names with_pinned_visibility
+port_structural_code Int8.pow on_arg 2
+port_definition instPowInt8Nat with_native_code keeping_private_names with_pinned_visibility
+port_definition Int8.size with_native_code keeping_private_names with_pinned_visibility
+
 attribute [instance] Omega.Int8.instOfNat
 attribute [instance] Omega.Int8.instNeg
 attribute [instance] Omega.instAddInt8
 attribute [instance] Omega.instSubInt8
 attribute [instance] Omega.instMulInt8
+attribute [instance] Omega.instPowInt8Nat
 attribute [instance] Omega.instModInt8
 attribute [instance] Omega.instDivInt8
 attribute [instance] Omega.instLTInt8
@@ -313,6 +340,7 @@ attribute [instance] Omega.Int16.instNeg
 attribute [instance] Omega.instAddInt16
 attribute [instance] Omega.instSubInt16
 attribute [instance] Omega.instMulInt16
+attribute [instance] Omega.instPowInt16Nat
 attribute [instance] Omega.instModInt16
 attribute [instance] Omega.instDivInt16
 attribute [instance] Omega.instLTInt16
@@ -331,6 +359,7 @@ attribute [instance] Omega.Int32.instNeg
 attribute [instance] Omega.instAddInt32
 attribute [instance] Omega.instSubInt32
 attribute [instance] Omega.instMulInt32
+attribute [instance] Omega.instPowInt32Nat
 attribute [instance] Omega.instModInt32
 attribute [instance] Omega.instDivInt32
 attribute [instance] Omega.instLTInt32
@@ -349,6 +378,7 @@ attribute [instance] Omega.Int64.instNeg
 attribute [instance] Omega.instAddInt64
 attribute [instance] Omega.instSubInt64
 attribute [instance] Omega.instMulInt64
+attribute [instance] Omega.instPowInt64Nat
 attribute [instance] Omega.instModInt64
 attribute [instance] Omega.instDivInt64
 attribute [instance] Omega.instLTInt64
@@ -367,6 +397,7 @@ attribute [instance] Omega.ISize.instNeg
 attribute [instance] Omega.instAddISize
 attribute [instance] Omega.instSubISize
 attribute [instance] Omega.instMulISize
+attribute [instance] Omega.instPowISizeNat
 attribute [instance] Omega.instModISize
 attribute [instance] Omega.instDivISize
 attribute [instance] Omega.instLTISize

@@ -92,3 +92,24 @@ port_proof Fin.val_sub by_reflexivity with_pinned_visibility
 port_proof Fin.val_mod by_reflexivity with_pinned_visibility
 port_proof Fin.val_succ by_reflexivity with_pinned_visibility
 port_proof Fin.div_val by_reflexivity with_pinned_visibility
+
+port_private_declaration Fin.mul_assoc._simp_1_1 by_constructive_rules keeping_private_names
+port_proof Fin.mul_assoc by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Fin.mul_def by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Fin.mul_comm by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Fin.ofNat_add by_constructive_rules keeping_private_names with_pinned_visibility
+
+attribute [defeq] Omega.Fin.mul_def
+attribute [defeq] Omega.Fin.val_add
+attribute [defeq] Omega.Fin.val_succ
+attribute [defeq] Omega.Fin.natAdd_cast
+attribute [defeq] Omega.Fin.val_mod
+attribute [defeq] Omega.Fin.coe_natAdd
+attribute [defeq] Omega.Fin.val_mul
+attribute [defeq] Omega.Fin.div_val
+attribute [defeq] Omega.Fin.natAdd_last
+attribute [defeq] Omega.Fin.val_cast
+attribute [defeq] Omega.Fin.natAdd_mk
+attribute [defeq] Omega.Fin.val_natAdd
+attribute [defeq] Omega.Fin.val_sub
+attribute [defeq] Omega.Fin.castSucc_natAdd
