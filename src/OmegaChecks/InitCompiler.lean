@@ -201,7 +201,8 @@ private def sourceValue (src : Environment) (value : Expr) (proofs : Syntax) : C
 
 /-- Restore the private kernel declaration at the lexical owner of the pinned helper. -/
 @[command_parser, builtin_command_parser] def portPrivate := leading_parser
-  "port_private_declaration " >> ident >> optional " by_reflexivity" >> optional " keeping_private_names"
+  "port_private_declaration " >> ident >> optional (" by_reflexivity" <|> " by_pointwise_recursion") >>
+  optional " keeping_private_names" >> optional (" with_private_proofs " >> sepBy1 ident ",")
 
 @[builtin_command_elab portPrivate] def elabPortPrivate : CommandElab := fun stx => do
   let owner ← getMainModule
@@ -214,7 +215,7 @@ private def sourceValue (src : Environment) (value : Expr) (proofs : Syntax) : C
   let some ci := src.find? sourceName | throwErrorAt stx[1] "unknown private declaration"
   let name := mkPrivateNameCore owner (omegaName helper)
   liftCoreM <| withoutExporting do
-    if !stx[2].isNone then
+    if !stx[2].isNone && stx[2][0].getAtomVal == "by_reflexivity" then
       let .thmInfo t := ci | throwError "expected a private equation"
       let type := InitKernelPort.translate InitKernelPort.portName t.type
       let some value := elementaryProof? (← getEnv) type | throwError "expected a reflexive equation"
@@ -223,8 +224,12 @@ private def sourceValue (src : Environment) (value : Expr) (proofs : Syntax) : C
     let type ← ofExcept (translateProofTerm src ci.type)
     match ci with
     | .thmInfo t =>
-      Lean.addDecl (.thmDecl {t with name, type, value := ← ofExcept (translateProofTerm src t.value), all := [name]})
+      let body ← if stx[2].isNone then pure t.value else do
+        let rule ← Recursion.loadRule
+        Recursion.specialize src rule ci t.value (alignNatBranches := true)
+      Lean.addDecl (.thmDecl {t with name, type, value := ← sourceValue src body stx[4], all := [name]})
     | .defnInfo d =>
+      unless stx[2].isNone && stx[4].isNone do throwError "expected a private theorem"
       unless d.safety == .safe && d.all == [d.name] do throwError "expected a total nonmutual definition"
       let body ← if stx[3].isNone then ofExcept (translateProofTerm src d.value)
         else pure (InitKernelPort.translate InitKernelPort.portName d.value)
@@ -319,7 +324,7 @@ private def alternativeSource (owner : Name) : IO Environment := do
 /-- Use a checked constructive implementation of an official theorem or definition. -/
 @[command_parser, builtin_command_parser] def portAlternativeProof := leading_parser
   ("port_alternative_proof " <|> "port_alternative_definition ") >> ident >> " from " >> ident >>
-    optional (" with_recursor_code" <|> " exposing_proof")
+    optional (" with_recursor_code" <|> " exposing_proof") >> optional (" with_private_proofs " >> sepBy1 ident ",")
 
 @[builtin_command_elab portAlternativeProof] def elabPortAlternativeProof : CommandElab := fun stx => do
   let (src, info) ← officialDeclaration stx[1]
@@ -347,7 +352,7 @@ private def alternativeSource (owner : Name) : IO Environment := do
   unless params.length == levels.length do throwError "different universe binders"
   liftCoreM do
     let type ← annotateDefaultType info.name (← ofExcept (translateProofTerm src info.type))
-    let value ← ofExcept (translateProofTerm src (body.instantiateLevelParams params levels))
+    let value ← sourceValue src (body.instantiateLevelParams params levels) stx[5]
     let target := omegaName info.name
     if isProof then
       if expose then

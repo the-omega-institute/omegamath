@@ -29,6 +29,7 @@ public import OmegaInit.Data.Dyadic.Basic
 public import OmegaInit.Data.Erased
 public import OmegaInit.Data.Fin.Basic
 public import OmegaInit.Data.Fin.Bitwise
+public import OmegaInit.Data.Fin.Iterate
 public import OmegaInit.Data.Fin.Log2
 public import OmegaInit.Data.Fin.MinMax
 public import OmegaInit.Data.Fin.OverflowAware
@@ -159,9 +160,9 @@ public import OmegaInit.SizeOf
 public import OmegaInit.Sym.Lemmas
 public import OmegaInit.Syntax
 public import OmegaInit.System.IO
+public import OmegaInit.System.Platform
 public import OmegaInit.System.Promise
 public import OmegaInit.System.ST
-public import OmegaInit.System.Platform
 public import OmegaInit.Task
 public import OmegaInit.WF
 public import OmegaInit.WFExtrinsicFix

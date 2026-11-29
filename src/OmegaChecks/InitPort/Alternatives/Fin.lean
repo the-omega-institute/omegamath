@@ -3,6 +3,7 @@ module
 public import Init.Data.Fin.Lemmas
 public import Init.Data.Fin.Fold
 import all Init.Data.Fin.Fold
+import all Init.Data.Fin.Iterate
 import all Init.Data.Fin.Lemmas
 
 namespace OmegaChecks.InitPort.Alternatives
@@ -379,5 +380,22 @@ public theorem Fin.foldl_eq_foldlM : type_of% @_root_.Fin.foldl_eq_foldlM := by
   exact (Fin.foldlM_pure (m := Id) (x := x) (f := f)).symm
 
 public def Fin.foldlTR : type_of% @_root_.Fin.foldlTR := @_root_.Fin.foldl
+
+public theorem Fin.hIterate_elim : type_of% @_root_.Fin.hIterate_elim := by
+  intro P Q n f s init step
+  have loop (k i : Nat) (sum : i + k = n) (le : i ≤ n) (x : P i) (hx : Q i x) :
+      Q n (_root_.Fin.hIterateFrom P f i le x) := by
+    induction k generalizing i with
+    | zero =>
+      have e : i = n := sum
+      subst i
+      rw [private_decl% @_root_.Fin.hIterateFrom.eq_def, dite_eq_right (Nat.lt_irrefl n)]
+      exact hx
+    | succ k ih =>
+      have sum' : (i+1) + k = n := (Nat.succ_add i k).trans sum
+      have lt : i < n := Nat.le.intro sum'
+      rw [private_decl% @_root_.Fin.hIterateFrom.eq_def, dite_eq_left lt]
+      exact ih (i+1) sum' lt _ (step ⟨i,lt⟩ x hx)
+  exact loop n 0 (Nat.zero_add n) (Nat.zero_le n) s init
 
 end OmegaChecks.InitPort.Alternatives
