@@ -176,8 +176,9 @@ eq_eq_true, eq_eq_false, le_eq_true and le_eq_false are each equivalent to
 identifying all true, respectively false, integer comparisons of their own
 kind with True or False. The reverse implications use certificate soundness
 on arbitrary expressions, and literal comparisons give the forward implications.
-Int.Internal.Linear.Poly.beq'_eq Int.Internal.Linear.norm_eq
-Int.Internal.Linear.norm_eq_var Int.Internal.Linear.norm_eq_var_const
+Int.Internal.Linear.norm_eq_var_const also has the full equality-difference
+condition for arbitrary integer literals, proved by IntegerCancellation.eqVarConstIff.
+Int.Internal.Linear.Poly.beq'_eq
 Int.Internal.Linear.norm_eq_coeff and Int.Internal.Linear.norm_le_coeff each
 reduce in both directions to the integer comparison with zero after dividing
 the difference of the inputs by an arbitrary exact positive factor.

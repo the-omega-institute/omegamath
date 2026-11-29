@@ -693,6 +693,23 @@ private theorem literalDifference (a b : Int) :
   rw [numeralTerms, numeralTerms, Int.one_mul, Int.neg_one_mul, Int.add_zero]
   rfl
 
+theorem eqVarConstIff : (type_of% @norm_eq_var_const) ↔ EqualityDifference := by
+  constructor
+  · intro rule a b
+    apply Eq.symm
+    apply rule (.leaf a) (.sub (.var 0) (.num b)) (.num 0) 0 b
+    apply (reflectedComparison _ _).mpr
+    change (Expr.toPoly'.go 1 (.var 0) (Expr.toPoly'.go (-1) (.num b) (.num 0))).norm = _
+    rw [numeralTerms, Int.neg_one_mul, Int.add_zero]
+    rfl
+  · intro law c l r x k cert
+    have same := (reflectedComparison _ _).mp cert
+    have value := congrArg (Poly.denote c) same
+    rw [Expr.denote_norm] at value
+    change l.denote c - r.denote c = 1 * x.denote c + -k at value
+    rw [Int.one_mul] at value
+    exact (law _ _).trans ((congrArg (· = 0) value).trans (law _ _).symm)
+
 def NegativeEquality := ∀ a b : Int, a ≠ b → (a = b) = False
 def PositiveOrder := ∀ a b : Int, a ≤ b → (a ≤ b) = True
 def NegativeOrder := ∀ a b : Int, ¬ a ≤ b → (a ≤ b) = False
@@ -951,7 +968,8 @@ theorem dvdGcdIff : (type_of% @norm_dvd_gcd) ↔ DivisibilityCancellation := by
       _ = _ := law _ _ _ (bne_iff_ne.mp nz)
 
 def equivalences := [(``norm_eq, ``EqualityDifference, ``eqNormIff),
-  (``norm_eq_var, ``EqualityDifference, ``eqVarIff), (``norm_le, ``OrderDifference, ``leNormIff),
+  (``norm_eq_var, ``EqualityDifference, ``eqVarIff),
+  (``norm_eq_var_const, ``EqualityDifference, ``eqVarConstIff), (``norm_le, ``OrderDifference, ``leNormIff),
   (``eq_eq_true, ``ReflexiveEq, ``posEqIff), (``eq_eq_false, ``NegativeEquality, ``negEqIff),
   (``le_eq_true, ``PositiveOrder, ``posLeIff), (``le_eq_false, ``NegativeOrder, ``negLeIff),
   (``dvd_eq_false, ``RefutedDivisibility, ``noDvdIff), (``norm_dvd_gcd, ``DivisibilityCancellation, ``dvdGcdIff),
