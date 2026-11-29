@@ -43,9 +43,7 @@ public import OmegaInit.Data.BitVec.Decidable
 public import OmegaInit.Data.BitVec.Folds
 public import OmegaInit.Data.Char
 public import OmegaInit.Data.Bool
-public import OmegaInit.Data.ByteArray.Bootstrap
-public import OmegaInit.Data.ByteArray.Basic
-public import OmegaInit.Data.ByteArray.Extra
+public import OmegaInit.Data.ByteArray
 public import OmegaInit.Data.Dyadic.Basic
 public import OmegaInit.Data.Erased
 public import OmegaInit.Data.Fin.Basic
@@ -151,6 +149,7 @@ public import OmegaInit.Data.String.Decode
 public import OmegaInit.Data.Slice.Operations
 public import OmegaInit.Data.Array.Subarray.Split
 public import OmegaInit.Data.String.Bootstrap
+public import OmegaInit.Data.String.Iter.Basic
 public import OmegaInit.Data.String.PosRaw
 public import OmegaInit.Data.String.Slice
 public import OmegaInit.Data.Subtype

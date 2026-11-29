@@ -116,6 +116,30 @@ theorem not_computable_search_output_length
       searchOutputLength (@measure) (fun fuel => (Code.evaln fuel c input).isSome)) :=
   not_computable_signal_bound _ (signalAtSearchOutputLength (@measure) correct) input
 
+/-- Counting strings emitted by a finite iterator is enough to observe its stopping time. -/
+theorem not_computable_string_list_length (collect : type_of% @Std.Iter.toStringList)
+    (correct : ∀ {α β : Type} [Iterator α Id β] [Finite α Id] [ToString β] (it : Iter (α := α) β),
+      collect it = it.toStringList) (input : Nat) :
+    ¬ Computable (fun c : Code => searchOutputLength
+      (fun {α β} [Iterator α Id β] it => letI : ToString β := ⟨fun _ => ""⟩; (collect it).length)
+      (fun fuel => (Code.evaln fuel c input).isSome)) := by
+  apply not_computable_search_output_length
+  intro α β iter finite it
+  let _ : ToString β := ⟨fun _ => ""⟩
+  change (collect it).length = it.toList.length
+  rw [correct, Iter.toStringList, Iter.toList_map, List.length_map]
+
+/-- The size of the array returned by the string collector gives the same observation. -/
+theorem not_computable_string_array_size (collect : type_of% @Std.Iter.toStringArray)
+    (correct : ∀ {α β : Type} [Iterator α Id β] [Finite α Id] [ToString β] (it : Iter (α := α) β),
+      collect it = it.toStringArray) (input : Nat) :
+    ¬ Computable (fun c : Code => searchOutputLength
+      (fun {α β} [Iterator α Id β] it => letI : ToString β := ⟨fun _ => ""⟩; (collect it).size)
+      (fun fuel => (Code.evaln fuel c input).isSome)) := by
+  apply not_computable_string_list_length (fun it => (collect it).toList)
+  intro α β iter finite fmt it
+  rw [correct, Iter.toStringArray, Iter.toStringList, Iter.toList_toArray]
+
 /-- A loop with the pinned law on finite identity-monad iterators cannot compute even
 the output count of all bounded program simulations at one fixed input. -/
 theorem not_computable_lawful_loop_length

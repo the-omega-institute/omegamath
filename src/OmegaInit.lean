@@ -38,9 +38,7 @@ public import OmegaInit.Data.BitVec.Decidable
 public import OmegaInit.Data.BitVec.Folds
 public import OmegaInit.Data.BitVec.Lemmas
 public import OmegaInit.Data.Bool
-public import OmegaInit.Data.ByteArray.Basic
-public import OmegaInit.Data.ByteArray.Bootstrap
-public import OmegaInit.Data.ByteArray.Extra
+public import OmegaInit.Data.ByteArray
 public import OmegaInit.Data.Char
 public import OmegaInit.Data.Dyadic.Basic
 public import OmegaInit.Data.Erased
@@ -146,6 +144,7 @@ public import OmegaInit.Data.Range.Polymorphic.Stream
 public import OmegaInit.Data.Slice.Operations
 public import OmegaInit.Data.String.Bootstrap
 public import OmegaInit.Data.String.Decode
+public import OmegaInit.Data.String.Iter.Basic
 public import OmegaInit.Data.String.PosRaw
 public import OmegaInit.Data.String.Slice
 public import OmegaInit.Data.Subtype
@@ -163,9 +162,9 @@ public import OmegaInit.Data.Vector.Lex
 public import OmegaInit.Data.Vector.OfFn
 public import OmegaInit.Dynamic
 public import OmegaInit.Ext
-public import OmegaInit.Grind.Homo
 public import OmegaInit.Grind.Config
 public import OmegaInit.Grind.Ext
+public import OmegaInit.Grind.Homo
 public import OmegaInit.Grind.Injective
 public import OmegaInit.Grind.Lemmas
 public import OmegaInit.Grind.Module.Basic
