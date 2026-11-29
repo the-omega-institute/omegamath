@@ -11,3 +11,9 @@ public import OmegaInit.Data.SInt.Basic
 port_proof Lean.Grind.Int64.toInt_eq_toBitVec_toInt by_constructive_rules
 
 port_grind_hom_rules
+
+/- The pinned homomorphism engine applies propext to the following equivalences
+when registering equalities of propositions. These rewrite proofs require that axiom.
+  Int64.eq_iff_toBitVec_eq
+  Int64.le_iff_toInt_le
+  Int64.lt_iff_toInt_lt -/

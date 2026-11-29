@@ -13,3 +13,9 @@ port_proof Lean.Grind.Fin.val_ite by_constructive_rules
 port_proof Lean.Grind.Fin.val_OfNat_ofNat by_reflexivity
 
 port_grind_hom_rules
+
+/- The pinned homomorphism engine applies propext to the following equivalences
+when registering equalities of propositions. These rewrite proofs require that axiom.
+  Fin.le_def
+  Fin.lt_def
+  Lean.Grind.Fin.eq_iff_val_eq -/

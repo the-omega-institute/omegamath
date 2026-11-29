@@ -12,3 +12,9 @@ port_proof Lean.Grind.UInt32.toBitVec_ofNat by_reflexivity
 port_proof Lean.Grind.UInt32.toNat_eq_toBitVec_toNat by_reflexivity
 
 port_grind_hom_rules
+
+/- The pinned homomorphism engine applies propext to the following equivalences
+when registering equalities of propositions. These rewrite proofs require that axiom.
+  UInt32.eq_iff_toBitVec_eq
+  UInt32.le_iff_toBitVec_le
+  UInt32.lt_iff_toBitVec_lt -/

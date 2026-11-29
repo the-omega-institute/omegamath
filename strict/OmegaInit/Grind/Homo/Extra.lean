@@ -19,3 +19,7 @@ port_proof Lean.Grind.Int.emod_mul_emod by_constructive_rules
 port_proof Lean.Grind.Int.mul_emod_emod by_constructive_rules
 
 port_grind_hom_rules
+
+/- The pinned homomorphism engine applies propext to the following equivalences
+when registering equalities of propositions. These rewrite proofs require that axiom.
+  Nat.testBit_one_eq_true_iff_self_eq_zero -/
