@@ -109,6 +109,21 @@ class ScopeTests(unittest.TestCase):
                         entry()
                     build.assert_called_once_with(["OmegaChecks.Sibling"])
 
+    def test_affected_product_client_uses_generated_imports_and_preserves_other_targets(self):
+        client = "OmegaChecks.InitPort.consumers.SubarrayMergeSort"
+        graph = {client: {"OmegaInit.Data.Array.Sort.Lemmas", "OmegaInit.Data.Slice.Array.Lemmas"},
+                 "OmegaChecks.Other": set()}
+        with patch.object(check, "library_graph", return_value=graph), \
+             patch.object(check, "check_generated_clients") as generated, \
+             patch.object(check, "build") as seed, \
+             patch.object(check, "library_mathlib_only", return_value=set()):
+            check.check_library([client, "OmegaChecks.Other"])
+            generated.assert_called_once_with([client], graph)
+            seed.assert_called_once_with(["OmegaChecks.Other"])
+            seed.reset_mock()
+            check.check_library([client])
+            seed.assert_not_called()
+
     def test_current_builds_backend_programs_officially_and_tests_mixed_selections(self):
         graph = {"OmegaBuild.Commands": set(), "OmegaBuild.Plan": {"OmegaBuild.Commands"},
                  "OmegaChecks.Witness": set()}

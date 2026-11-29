@@ -69,11 +69,33 @@ def library_mathlib_only(graph, targets):
     return portable.backend_plan(audit_environment()["LEAN_PATH"], candidates, cwd=MATHLIB)["mathlibOnly"]
 
 
+def check_generated_clients(clients, graph):
+    """Compile standalone product clients against the generated Init modules they import."""
+    build(["OmegaInit"])
+    roots = sorted({dep.removeprefix("Omega") for name in clients for dep in graph[name]
+                    if root(dep) == "OmegaInit"})
+    with tempfile.TemporaryDirectory(prefix="omega-generated-clients-") as directory:
+        product = Path(directory) / "port"
+        run(sys.executable, "-B", SRC / "OmegaChecks/InitPort/build.py", product, *roots)
+        for name in clients:
+            view = "hosted" if any(root(dep) in {"Init", "Lean"} for dep in graph[name]) else "lib"
+            source = SRC / (name.replace(".", "/") + ".lean")
+            subprocess.run([ENV["LEAN"], source], cwd=ROOT, env={**ENV, "LEAN_PATH": str(product / view)},
+                           check=True)
+
+
 def check_library(selected=()):
     graph = library_graph()
     for name in selected:
         if name not in graph or root(name) not in STRICT | {"OmegaChecks", "OmegaBuild"}:
             raise ValueError(f"unknown Omega module {name}")
+    generated = [name for name in selected if name.startswith("OmegaChecks.InitPort.consumers.")
+                 and any(root(dep) == "OmegaInit" for dep in graph[name])]
+    if generated:
+        check_generated_clients(generated, graph)
+        selected = [name for name in selected if name not in generated]
+        if not selected:
+            return
     # The current check passes every changed program under src to the Lake test
     # driver. The command frontend and planner run in the official environment.
     support = {name for name in selected if root(name) == "OmegaBuild"}
