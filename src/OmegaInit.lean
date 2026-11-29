@@ -48,6 +48,8 @@ public import OmegaInit.Data.Fin.Iterate
 public import OmegaInit.Data.Fin.Log2
 public import OmegaInit.Data.Fin.MinMax
 public import OmegaInit.Data.Fin.OverflowAware
+public import OmegaInit.Data.Float.Model.Float
+public import OmegaInit.Data.Float.Model.Float32
 public import OmegaInit.Data.Float.Model.Format.Basic
 public import OmegaInit.Data.Float.Model.Format.Valid
 public import OmegaInit.Data.Float.Model.Unpacked.Operations.Add
