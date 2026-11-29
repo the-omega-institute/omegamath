@@ -4,6 +4,7 @@ import OmegaChecks.InitCompiler.GrindPatterns
 import Lean.Compiler.LCNF.PhaseExt
 import Lean.Compiler.LCNF.PublicDeclsExt
 import Lean.Compiler.IR.CompilerM
+import OmegaChecks.InitCompiler.GrindHom
 import OmegaChecks.InitCompiler.RootNames
 import OmegaChecks.InitCompiler.AutoParam
 import OmegaChecks.InitCompiler.StructuralEquations
@@ -680,6 +681,16 @@ private def installRuntimeExtern (src : Environment) (name : Name) : CoreM Unit 
       unless p.getUsedConstants.all (fun n => env.contains n || n == Name.mkSimple "[grind_dontcare]") do
         throwError "missing strict constant in grind pattern for {ci.name}"
     ext.add (.ematch rule) .global
+
+/-- Register the available homomorphism rewrites and predicates at their pinned import site. -/
+@[command_parser, builtin_command_parser] def portGrindHom := leading_parser "port_grind_hom_rules"
+
+@[builtin_command_elab portGrindHom] def elabPortGrindHom : CommandElab := fun _ => do
+  let owner ← getMainModule
+  unless GrindHom.isModule owner do throwError "expected an Init.Grind.Homo module"
+  let source := owner.replacePrefix `OmegaInit `Init
+  let reference ← pinnedEnvironment #[{module := source}] .exported
+  liftCoreM <| GrindHom.install (← getEnv) reference (reference.getModuleIdx? source).get!
 
 /-- Restore the public matcher and structural equation data used by unfolding clients. -/
 @[command_parser, builtin_command_parser] def portEquationMetadata := leading_parser

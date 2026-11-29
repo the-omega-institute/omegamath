@@ -2,6 +2,7 @@ module
 public import Lean
 public import OmegaChecks.InitCompiler.RootNames
 import OmegaChecks.InitPort.Translation
+import OmegaChecks.InitCompiler.GrindHom
 import OmegaChecks.InitCompiler.GrindPatterns
 import OmegaChecks.InitCompiler.Proofs
 import OmegaChecks.InitPort.UnsafeRuntime
@@ -541,6 +542,7 @@ private def checkElaboration (env full : Environment) (reference? : Option Envir
           (IR.findEnvDecl ref name).isSome && (IR.findEnvDecl env target).isSome do
         throw <| IO.userError s!"incorrect subarray syntax descriptor {target}"
   for (ext, entries) in env.header.moduleData[idx]!.entries do
+    if InitCompiler.GrindHom.isModule owner && InitCompiler.GrindHom.extension ext then continue
     if owner == `OmegaInit.Data.Array.Subarray && #[Parser.parserExtension.ext.name, Elab.macroAttribute.ext.ext.name].contains ext then continue
     if owner == `OmegaInit.Data.BitVec.Basic && #[Parser.parserExtension.ext.name, Elab.macroAttribute.ext.ext.name,
         PrettyPrinter.Delaborator.appUnexpanderAttribute.ext.ext.name].contains ext then continue
@@ -1035,6 +1037,9 @@ def check (strict : Environment) (full? : Option Environment := none) : IO (Arra
           !(Elab.Structural.eqnInfoExt.getModuleEntries strict idx).isEmpty) then
         let some officialIdx := reference.getModuleIdx? official | throw <| IO.userError s!"missing {official}"
         checkStructuralEquations strict reference idx officialIdx (· == `List.elem)
+      if InitCompiler.GrindHom.isModule port then
+        let some upstream := reference.getModuleIdx? official | throw <| IO.userError s!"missing {official}"
+        InitCompiler.GrindHom.check strict reference idx upstream
       if OmegaChecks.InitCompiler.RootNames.defeqTagModule port then
         checkDefEqTags strict full reference port idx
       if #[`OmegaInit.Data.Iterators.Combinators.Monadic.Attach, `OmegaInit.Data.Iterators.Combinators.Monadic.Take,
