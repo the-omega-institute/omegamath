@@ -1,0 +1,21 @@
+/-
+Copyright (c) 2025 Lean FRO, LLC. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Markus Himmel
+-/
+module
+
+prelude
+public import OmegaInit.Data.Float.Float
+public import OmegaInit.Data.SInt.Basic
+
+port_definition Float.toInt8 with_native_code keeping_private_names with_pinned_visibility
+port_definition Float.toInt16 with_native_code keeping_private_names with_pinned_visibility
+port_definition Float.toInt32 with_native_code keeping_private_names with_pinned_visibility
+port_definition Float.toInt64 with_native_code keeping_private_names with_pinned_visibility
+port_definition Float.toISize with_native_code keeping_private_names with_pinned_visibility
+port_definition Int8.toFloat with_native_code keeping_private_names with_pinned_visibility
+port_definition Int16.toFloat with_native_code keeping_private_names with_pinned_visibility
+port_definition Int32.toFloat with_native_code keeping_private_names with_pinned_visibility
+port_definition Int64.toFloat with_native_code keeping_private_names with_pinned_visibility
+port_definition ISize.toFloat with_native_code keeping_private_names with_pinned_visibility

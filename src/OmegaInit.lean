@@ -141,6 +141,8 @@ public import OmegaInit.Data.Range.Polymorphic.Map
 public import OmegaInit.Data.Range.Polymorphic.NatLemmas
 public import OmegaInit.Data.Range.Polymorphic.PRange
 public import OmegaInit.Data.Range.Polymorphic.Stream
+public import OmegaInit.Data.SInt.Float
+public import OmegaInit.Data.SInt.Float32
 public import OmegaInit.Data.Slice.Operations
 public import OmegaInit.Data.String.Bootstrap
 public import OmegaInit.Data.String.Decode
