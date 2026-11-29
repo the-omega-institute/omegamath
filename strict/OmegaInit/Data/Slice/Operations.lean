@@ -39,6 +39,12 @@ namespace Omega.Std.Slice
     (s : Std.Slice γ) [Std.Iterators.Finite α Id] : Array β :=
   Std.Iter.Total.toArray ⟨Internal.iter s⟩
 
+/-- Collect the slice in reverse order when its iterator carries a termination proof. -/
+@[nospecialize] public def _finiteToListRev {γ : Type u} {α β : Type v}
+    [Std.ToIterator (Std.Slice γ) Id α β] [Std.Iterator α Id β]
+    (s : Std.Slice γ) [Std.Iterators.Finite α Id] : List β :=
+  Std.Iter.Total.toListRev ⟨Internal.iter s⟩
+
 end Omega.Std.Slice
 
 /- Open: the unique field of Std.Slice.LawfulSliceSize compares size with
@@ -68,7 +74,7 @@ noTerminatingCollectorOnZero checks the lengths against the official collector.
 For arbitrary slices whose iterator represents a partial recursive program,
 not_computable_slice_output_length proves that even a total output length
 agreeing on every finite slice cannot be computable as a function of the program.
-The finite operations _finiteToList and _finiteToArray compute from a termination
+The finite operations _finiteToList, _finiteToArray and _finiteToListRev compute from a termination
 witness. ListSlice and Subarray supply that witness for their concrete elements.
 The public Std.Slice.Internal.toList_eq_toList_iter and toArray_eq_toArray_iter
 transport propositions about concrete slices and finite folds across the opaque

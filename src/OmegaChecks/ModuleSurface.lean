@@ -586,7 +586,8 @@ private def checkElaboration (env full : Environment) (reference? : Option Envir
     if owner == `OmegaInit.Data.BitVec.Basic && #[Parser.parserExtension.ext.name, Elab.macroAttribute.ext.ext.name,
         PrettyPrinter.Delaborator.appUnexpanderAttribute.ext.ext.name].contains ext then continue
     if owner == `OmegaInit.Data.Slice.Operations && ext == Compiler.nospecializeAttr.ext.name then
-      let expected := #[`Omega.Std.Slice._finiteToArray, `Omega.Std.Slice._finiteToList]
+      let expected := #[`Omega.Std.Slice._finiteToArray, `Omega.Std.Slice._finiteToList,
+        `Omega.Std.Slice._finiteToListRev].filter env.contains
       let actual := Compiler.nospecializeAttr.ext.getModuleEntries env idx
       unless actual.qsort Name.quickLt == expected.qsort Name.quickLt &&
           expected.all (fun n => env.getModuleIdxFor? n == some idx) do
