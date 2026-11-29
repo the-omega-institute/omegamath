@@ -4,6 +4,7 @@ set -euo pipefail
 public_smoke() {
   local output=$1
   local work producer consumer package archive_name='' search_path
+  local strict_product strict_lib
   local targets=(OmegaInit OmegaMathlib OmegaMath OmegaBuild omegaBackendPlan)
   local downstream_targets=()
 
@@ -43,6 +44,9 @@ example : Omega.Nat = Nat := rfl
 LEAN
 
   if [[ "$output" != --public ]]; then
+    strict_product="$work/strict-product"
+    build_strict "$strict_product"
+    install_strict "$strict_product" "$producer/.lake/build/strict"
     archive_name=$(printf '%s\n' 'import Lake' '#eval IO.println (Lake.defaultBuildArchive `omegamath)' |
       lean --stdin)
     lake -d "$producer" --no-cache pack
@@ -70,9 +74,46 @@ TOML
   "$package/.lake/build/bin/omegaBackendPlan" "$search_path" OmegaBuild.Commands
 
   if [[ "$output" != --public ]]; then
+    strict_lib="$package/.lake/build/strict/lib"
+    diff -qr "$producer/.lake/build/strict" "$package/.lake/build/strict"
+    verify_strict "$strict_lib" "$consumer"
     mkdir -p "$output"
     cp "$producer/.lake/$archive_name" "$output/"
   fi
+}
+
+build_strict() {
+  python3 src/OmegaChecks/strict_lake.py build OmegaInit
+  python3 src/OmegaChecks/InitPort/build.py --isolated-only "$1"
+}
+
+install_strict() {
+  local product=$1 destination=$2
+  mkdir -p "$destination"
+  mv "$product/lib" "$product/native" "$product/init-inventory.json" "$product/init-gaps.tsv" "$destination/"
+}
+
+verify_strict() {
+  local library=$1 consumer=$2
+  local modules=()
+  local name
+  for name in OmegaInit OmegaMathlib OmegaMath; do
+    test -s "$library/$name.olean.private"
+  done
+  while IFS= read -r name; do
+    modules+=("$name")
+  done < <(cd "$library" && find . -type f -name '*.olean' -print |
+    LC_ALL=C sort | sed -e 's|^\./||' -e 's|\.olean$||' -e 's|/|.|g')
+  {
+    printf 'module\nprelude\n'
+    printf 'import %s\n' "${modules[@]}"
+    cat <<'LEAN'
+#check Omega.Nat.fib
+example (n : Omega.Nat) : Omega.Eq n n := Omega.rfl
+LEAN
+  } > "$consumer/StrictSmoke.lean"
+  (cd "$consumer" && LEAN_PATH="$library" lean StrictSmoke.lean)
+  lake env lean --run src/OmegaChecks/InitPort/ExportAxioms.lean --check "$library" "${modules[@]}"
 }
 
 assert_packages() {

@@ -2,7 +2,7 @@
 
 Pin the OmegaMath source by its full Git commit and the Lake archive by its SHA-256 digest. Both are recorded in `omegamath-release.json` on the release. Use the toolchain recorded in the same manifest. The root Lake manifest has no external packages.
 
-Starting with v0.2.1, each release contains one Lake archive, `omegamath-aarch64-unknown-linux-gnu.tar.gz`. Linux arm64 CI builds it offline with the pinned Lean toolchain. It contains the compiled Lean modules, generated C and the native Linux `omegaBackendPlan` executable. Linux arm64 and macOS arm64 consumers use the same archive. Mathlib is used for the independent comparison in `checks/mathlib`. [OmegaMath releases](https://github.com/the-omega-institute/omegamath/releases)
+Starting with v0.2.1, each release contains one Lake archive, `omegamath-aarch64-unknown-linux-gnu.tar.gz`. Linux arm64 CI builds it offline with the pinned Lean toolchain. It contains the compiled public modules, generated C and the native Linux `omegaBackendPlan` executable. The strict backend is included under `strict/` in archives built with the strict release workflow. Linux arm64 and macOS arm64 consumers use the same archive. Mathlib is used for the independent comparison in `checks/mathlib`. [OmegaMath releases](https://github.com/the-omega-institute/omegamath/releases)
 
 ## Downstream installation
 
@@ -40,7 +40,7 @@ test ! -e "$build"
 mkdir -p "$build"
 case "$(uname -s)-$(uname -m)" in
   Linux-aarch64) tar -xzf "$download/$archive" -C "$build" ;;
-  Darwin-arm64) tar -xzf "$download/$archive" -C "$build" --exclude '*.c.o*' ./lib/lean ./ir ;;
+  Darwin-arm64) tar -xzf "$download/$archive" -C "$build" --exclude '*.c.o*' --exclude './bin' --exclude './strict/native' ;;
   *) echo "Expected Linux arm64 or macOS arm64" >&2; exit 1 ;;
 esac
 
@@ -51,11 +51,31 @@ lake --no-cache build @omegamath/omegaBackendPlan
 
 Use the 64 hexadecimal digest characters after `sha256:` in the manifest. On Linux arm64, Lake reuses the packed executable. On macOS arm64, it compiles the planner’s native objects from the packed C and links a local executable. Both platforms can import the packed Lean modules.
 
+## Using the strict backend
+
+Archives with a `strict/` directory supply the generated `OmegaInit` modules, the ported `OmegaMathlib` modules and the `OmegaMath` modules that support the strict backend. The installation above extracts their portable Lean artifacts and coverage inventory on both supported platforms.
+
+A strict client starts with `prelude` and can import a single module directly. From the downstream project, use the pinned Lean executable with the unpacked strict library as its search path.
+
+~~~lean
+module
+prelude
+import OmegaMathlib.Data.Nat.Fib.Basic
+
+example (n : Omega.Nat) : Omega.Eq (Omega.Nat.fib n) (Omega.Nat.fib n) := Omega.rfl
+~~~
+
+~~~bash
+LEAN_PATH="$PWD/$build/strict/lib" lean Example.lean
+~~~
+
+The `strict/native` directory supplies Linux arm64 link objects. The inventory records the checked public interfaces and the remaining gaps by module and declaration.
+
 ## Publication
 
 Use the base version from `lakefile.toml`. The preview tag is `vVERSION-rc.N`, where `N` is a positive integer, and the stable tag is `vVERSION`. Use a new RC number for each candidate.
 
-Dispatch `release.yml` after the `Run full Omega check` step succeeds in `check.yml` on the exact landed `dev` commit. A successful `dev` push run can supply this result. If the push ran scoped checks, dispatch `check.yml` on `dev` for the same commit and wait for completion. Supply the full source SHA and the successful full check run and attempt numbers. The gate runs from the dispatched workflow revision. An RC uses the version and toolchain from the supplied source even when dev advances after its full check. The workflow verifies the source, run and attempt, then checks out that source and builds the archive on `ubuntu-24.04-arm`. This runner builds in a clean workspace with networking disabled and checks that the root manifest has no packages. It unpacks the archive into a fresh downstream workspace, imports every compiled module, and runs the unpacked planner.
+Dispatch `release.yml` after the `Run full Omega check` step succeeds in `check.yml` on the exact landed `dev` commit. A successful `dev` push run can supply this result. If the push ran scoped checks, dispatch `check.yml` on `dev` for the same commit and wait for completion. Supply the full source SHA and the successful full check run and attempt numbers. The gate runs from the dispatched workflow revision. An RC uses the version and toolchain from the supplied source even when dev advances after its full check. The workflow verifies the source, run and attempt, then checks out that source and builds the archive on `ubuntu-24.04-arm`. The runner prepares the pinned Mathlib comparison dependencies before the offline build. It checks that the public root manifest has no packages, unpacks the archive into a fresh downstream workspace, imports each backend independently and runs the unpacked planner. The verifier replays the unpacked strict declarations and checks their public axiom dependencies.
 
 ~~~bash
 gh workflow run release.yml --repo the-omega-institute/omegamath --ref dev \

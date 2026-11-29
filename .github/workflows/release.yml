@@ -66,6 +66,23 @@ jobs:
           auto-config: 'false'
           use-github-cache: 'false'
           use-mathlib-cache: 'false'
+      - name: Prepare the pinned build-time comparison dependencies
+        working-directory: checks/mathlib
+        shell: python3 {0}
+        env:
+          MATHLIB_CACHE_DIR: ${{ runner.temp }}/omega-mathlib-cache
+          PYTHONPATH: ../../src/OmegaChecks
+        run: |
+          import subprocess
+          from portable import FOUNDATION_SOURCES, LIBRARY_SOURCES, import_graph
+
+          _, imports = import_graph("lean", (*FOUNDATION_SOURCES, *LIBRARY_SOURCES))
+          roots = sorted({name for deps in imports.values() for name in deps if name.split(".")[0] == "Mathlib"})
+          if roots:
+              subprocess.run(["lake", "exe", "cache", "get", *roots], check=True)
+              targets = [f"@mathlib/+{name}:olean" for name in roots]
+              subprocess.run(["lake", "--no-cache", "--no-build", "build", *targets], check=True)
+              subprocess.run(["lake", "exe", "cache", "clean!"], check=True)
       - name: Build, pack and verify the Lake archive offline
         run: bash .github/scripts/omegamath-release-build.sh "$RUNNER_TEMP/release"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
