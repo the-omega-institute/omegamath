@@ -57,6 +57,7 @@ public import OmegaInit.Data.LawfulHashable
 public import OmegaInit.Data.List.Attach
 public import OmegaInit.Data.List.Basic
 public import OmegaInit.Data.List.BasicAux
+public import OmegaInit.Data.List.ControlImpl
 public import OmegaInit.Data.List.Count
 public import OmegaInit.Data.List.Erase
 public import OmegaInit.Data.List.Find

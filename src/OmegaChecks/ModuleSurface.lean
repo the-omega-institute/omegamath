@@ -236,6 +236,9 @@ private def checkSubarraySyntax (env : Environment) (idx : ModuleIdx) : IO Unit 
           registered.any (fun | .global e => e.key == kind && e.declName == frontend ++ expansion | _ => false) do
         throw <| IO.userError s!"incorrect subarray macro for {kind}"
 
+private def hasPinnedListCompilerRule (owner : Name) : Bool :=
+  owner == `OmegaInit.Data.List.SplitOn.Basic || owner == `OmegaInit.Data.List.ControlImpl
+
 private def checkElaboration (env full : Environment) (reference? : Option Environment)
     (owner : Name) (idx : ModuleIdx) : IO Unit := do
   for (n, data) in externAttr.ext.getModuleEntries env idx do
@@ -503,7 +506,7 @@ private def checkElaboration (env full : Environment) (reference? : Option Envir
       continue
     if owner == `OmegaInit.Data.Iterators.Combinators.ULift && ext == Meta.Tactic.Cbv.cbvOpaqueExt.ext.name then
       continue
-    if owner == `OmegaInit.Data.List.SplitOn.Basic && ext == Compiler.CSimp.ext.ext.name then
+    if hasPinnedListCompilerRule owner && ext == Compiler.CSimp.ext.ext.name then
       continue
     if #[`OmegaInit.Data.Iterators.Combinators.Monadic.Attach, `OmegaInit.Data.Iterators.Combinators.Monadic.Take,
         `OmegaInit.Data.Range.Polymorphic.RangeIterator].contains owner && ext == IR.UnboxResult.unboxAttr.ext.name then
@@ -925,13 +928,13 @@ def check (strict : Environment) (full? : Option Environment := none) : IO (Arra
       unless actual.size == expected.size && expected.all (fun (n, kinds) =>
           actual.find? (·.1 == n) |>.any (·.2 == kinds)) do
         throw <| IO.userError s!"congruence argument kinds differ in {port}"
-    if port == `OmegaInit.Data.List.SplitOn.Basic then
+    if hasPinnedListCompilerRule port then
       let some upstream := reference.getModuleIdx? official | throw <| IO.userError s!"missing {official}"
       let rules := Compiler.CSimp.ext.ext
       let #[.global pinnedRule] := rules.getModuleEntries reference upstream
-        | throw <| IO.userError "expected one pinned global split compiler rule"
+        | throw <| IO.userError s!"expected one global compiler replacement rule in {official}"
       let #[.global rule] := rules.getModuleEntries strict idx
-        | throw <| IO.userError "expected one ported global split compiler rule"
+        | throw <| IO.userError s!"expected one global compiler replacement rule in {port}"
       unless rule.thmName == InitKernelPort.portName pinnedRule.thmName &&
           rule.fromDeclName == InitKernelPort.portName pinnedRule.fromDeclName &&
           rule.toDeclName == InitKernelPort.portName pinnedRule.toDeclName do
