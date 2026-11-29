@@ -875,3 +875,9 @@ port_proof Nat.sub_one_sub_lt_of_lt using Omega.Nat.reflectedBound
 namespace Nat
 export _root_.Omega.Nat (le_sub_one_of_lt sub_one_sub_lt_of_lt)
 end Nat
+
+port_proof Nat.sub_mul by_constructive_rules
+
+namespace Nat
+export _root_.Omega.Nat (sub_mul)
+end Nat

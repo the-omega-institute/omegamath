@@ -56,3 +56,32 @@ public section
 namespace Nat
 export _root_.Omega.Nat (succ_div_of_mod_eq_zero succ_div_of_mod_ne_zero)
 end Nat
+
+namespace Omega.Nat
+
+private theorem remainderParts (a z : Nat) :
+    Eq (Nat.add (Nat.mod a z) (Nat.mul (Nat.div a z) z)) a :=
+  (congrArg (Nat.add (Nat.mod a z)) (Nat.mul_comm (Nat.div a z) z)).trans (Nat.mod_add_div a z)
+
+private theorem equalRemainders {x y z : Nat} :
+    Iff (Eq (Nat.mod x z) (Nat.mod y z))
+      (Exists fun m => Exists fun n => Eq (Nat.add x (Nat.mul m z)) (Nat.add y (Nat.mul n z))) :=
+  Iff.intro (fun same =>
+    let a := Nat.mul (Nat.div x z) z
+    let b := Nat.mul (Nat.div y z) z
+    Exists.intro (Nat.div y z) (Exists.intro (Nat.div x z)
+      ((congrArg (fun t => Nat.add t b) (remainderParts x z).symm).trans
+        ((Nat.add_right_comm (Nat.mod x z) a b).trans
+          ((congrArg (fun t => Nat.add (Nat.add t b) a) same).trans
+            (congrArg (fun t => Nat.add t a) (remainderParts y z)))))))
+    (fun witnesses => witnesses.elim fun m inner => inner.elim fun n h =>
+      (Nat.add_mul_mod_self_right x m z).symm.trans
+        ((congrArg (fun t => Nat.mod t z) h).trans (Nat.add_mul_mod_self_right y n z)))
+
+end Omega.Nat
+
+port_proof Nat.mod_eq_mod_iff using Omega.Nat.equalRemainders
+
+namespace Nat
+export _root_.Omega.Nat (mod_eq_mod_iff)
+end Nat

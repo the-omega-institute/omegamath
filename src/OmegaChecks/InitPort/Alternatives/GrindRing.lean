@@ -3,6 +3,7 @@ public import OmegaChecks.InitPort.Alternatives.GrindSemiringAdapter
 import all Init.Grind.Ring.CommSemiringAdapter
 import all Init.Grind.Ring.CommSolver
 import all Init.Grind.Ring.Envelope
+import all Init.GrindInstances.Ring.Fin
 
 /-! Constructive proofs for the polynomial normalizer and its ring certificates. -/
 
@@ -1031,5 +1032,18 @@ public theorem Lean.Grind.OrderedAdd.zsmul_neg_iff :
   have pos := OrderedAdd.zsmul_pos_iff k (OrderedAdd.neg_pos_iff.mpr h)
   rw [IntModule.zsmul_neg] at pos
   exact OrderedAdd.neg_pos_iff.symm.trans pos
+
+open _root_.Fin.NatCast _root_.Fin.IntCast in
+public theorem Lean.Grind.Fin.intCast_neg : type_of% @_root_.Lean.Grind.Fin.intCast_neg := by
+  intro n _ i
+  cases i with
+  | ofNat k =>
+    cases k with
+    | zero =>
+      apply _root_.Fin.ext
+      change 0 % n = (n - 0 % n) % n
+      rw [Nat.zero_mod, Nat.sub_zero, Nat.mod_self]
+    | succ k => rfl
+  | negSucc k => exact (_root_.Lean.Grind.Fin.neg_neg (_root_.Fin.ofNat n (k+1))).symm
 
 end OmegaChecks.InitPort.Alternatives

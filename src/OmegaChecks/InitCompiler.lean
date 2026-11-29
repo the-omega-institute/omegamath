@@ -309,11 +309,16 @@ private def sparseMatcherBody (source : Environment) (body : Expr) (keepPrivate 
       else sourceType src ci.type (!stx[3].isNone)
     match ci with
     | .thmInfo t =>
-      if sparse || constructive then throwError "expected a private definition"
-      let body ← if stx[2].isNone then pure t.value else do
-        let rule ← Recursion.loadRule
-        Recursion.specialize src rule ci t.value (alignNatBranches := true)
-      Lean.addDecl (.thmDecl {t with name, type, value := ← sourceValue src body stx[4], all := [name]})
+      if sparse then throwError "expected a private definition"
+      let value ← if constructive then do
+          unless stx[4].isNone do throwError "constructive rules use the pinned proof"
+          translateConstructiveBody src t.value rules
+        else do
+          let body ← if stx[2].isNone then pure t.value else do
+            let rule ← Recursion.loadRule
+            Recursion.specialize src rule ci t.value (alignNatBranches := true)
+          sourceValue src body stx[4]
+      Lean.addDecl (.thmDecl {t with name, type, value, all := [name]})
     | .defnInfo d =>
       unless (sparse || constructive || stx[2].isNone) && stx[4].isNone do throwError "expected a private theorem"
       unless d.safety == .safe && d.all == [d.name] do throwError "expected a total nonmutual definition"
