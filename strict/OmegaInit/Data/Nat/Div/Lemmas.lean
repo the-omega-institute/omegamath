@@ -1,5 +1,6 @@
 module
 prelude
+import OmegaInit.Data.Nat.Lemmas
 public import OmegaInit.Core
 public import OmegaInit.Data.Nat.Div.Basic
 import OmegaInit.Data.Nat.Basic
@@ -84,4 +85,10 @@ port_proof Nat.mod_eq_mod_iff using Omega.Nat.equalRemainders
 
 namespace Nat
 export _root_.Omega.Nat (mod_eq_mod_iff)
+end Nat
+
+port_proof Nat.div_pos by_constructive_rules keeping_private_names with_pinned_visibility
+
+namespace Nat
+export _root_.Omega.Nat (div_pos)
 end Nat

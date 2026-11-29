@@ -527,3 +527,33 @@ port_proof Int.natCast_succ by_constructive_rules
 port_proof Int.toNat_sub by_constructive_rules
 
 port_proof Int.two_mul by_constructive_rules keeping_private_names with_pinned_visibility
+
+port_proof Int.mul_neg_one by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.cast_ofNat_Int by_constructive_rules keeping_private_names with_pinned_visibility
+
+attribute [defeq] Omega.Int.ofNat_add_ofNat
+attribute [defeq] Omega.Int.add_neg_one
+attribute [defeq] Omega.Int.natCast_add
+attribute [defeq] Omega.Int.negSucc_mul_ofNat
+attribute [defeq] Omega.Int.ofNat_mul_negSucc
+attribute [defeq] Omega.Int.negSucc_add_ofNat
+attribute [defeq] Omega.Int.neg_negSucc
+attribute [defeq] Omega.Int.cast_ofNat_Int
+attribute [defeq] Omega.Int.sub_eq_add_neg
+attribute [defeq] Omega.Int.neg_zero
+attribute [defeq] Omega.Int.neg_ofNat_succ
+attribute [defeq] Omega.Int.natCast_mul
+attribute [defeq] Omega.Int.natCast_one
+attribute [defeq] Omega.Int.natCast_succ
+attribute [defeq] Omega.Int.subNatNat.eq_1
+attribute [defeq] Omega.Int.ofNat_mul_ofNat
+attribute [defeq] Omega.Int.negSucc_mul_negSucc
+attribute [defeq] Omega.Ne.eq_1
+attribute [defeq] Omega.Int.negSucc_eq
+attribute [defeq] Omega.Int.natCast_zero
+attribute [defeq] Omega.Int.ofNat_add_negSucc
+attribute [defeq] Omega.Int.natCast_add_one
+attribute [defeq] Omega.Int.negSucc_add_negSucc
+attribute [defeq] Omega.Int.add_neg_eq_sub
+
+port_direct_simp_rules

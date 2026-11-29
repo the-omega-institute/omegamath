@@ -56,14 +56,6 @@ def mergeImports (a b : Array Import) : Array Import := Id.run do
     if !(out.contains i) then out := out.push i
   return out
 
-private def translateSimpRule (rule : Meta.SimpTheorem) (name : Name) (post inv : Bool) : Meta.SimpTheorem :=
-  let keys := rule.keys.flatMap fun
-    | .const n arity => #[.const (renamed n) arity]
-    | .proj n field arity => #[.proj (renamed n) field arity]
-    | .lit (.strVal "") => #[.const `Omega.String.ofList 1, .const `Omega.List.nil 1, .const `Omega.Char 0]
-    | key => #[key]
-  {rule with keys, origin := .decl name post inv, proof := InitKernelPort.translate renamed rule.proof}
-
 private def rewriteAttributeEntries (source : Environment) (idx : ModuleIdx) (owner : Name)
     (available : NameSet) (level : OLeanLevel) : IO (Array (Name × Array EnvExtensionEntry)) := do
   let mut env := (← mkEmptyEnvironment).setMainModule owner
@@ -77,7 +69,7 @@ private def rewriteAttributeEntries (source : Environment) (idx : ModuleIdx) (ow
     let .decl n post inv := rule.origin | throw <| IO.userError "expected a named method specification rule"
     let name := renamed n
     if available.contains name then
-      env := ext.addEntry env (.thm (translateSimpRule rule name post inv))
+      env := ext.addEntry env (.thm (InitKernelPort.translateSimpRule rule name post inv))
   let simp := if owner == `OmegaInit.BinderNameHint then Meta.simpExtension else ext
   if owner == `OmegaInit.BinderNameHint then
     -- The rewriter recognizes both declarations by their literal names.
@@ -97,7 +89,7 @@ private def directSimpEntries (source : Environment) (idx : ModuleIdx) (owner : 
     let .decl original post inv := rule.origin | continue
     let name := renamed original
     unless rule.proof.isConstOf original && available.contains name do continue
-    env := simp.addEntry env (.global (.thm (translateSimpRule rule name post inv)))
+    env := simp.addEntry env (.global (.thm (InitKernelPort.translateSimpRule rule name post inv)))
   let data ← mkModuleData env .private
   return data.entries.filter fun e => e.1 == simp.name
 

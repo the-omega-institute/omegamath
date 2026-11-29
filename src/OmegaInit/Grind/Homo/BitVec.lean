@@ -1,5 +1,6 @@
 module
 public import Init.Grind.Homo.BitVec
+public import OmegaInit.Data.BitVec.Bitblast
 public import OmegaInit.Data.BitVec.Bootstrap
 public import OmegaInit.Data.BitVec.Lemmas
 

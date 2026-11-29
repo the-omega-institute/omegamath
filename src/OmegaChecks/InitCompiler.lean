@@ -698,6 +698,23 @@ private def installRuntimeExtern (src : Environment) (name : Name) : CoreM Unit 
   let reference ← pinnedEnvironment #[{module := source}] .exported
   liftCoreM <| GrindHom.install (← getEnv) reference (reference.getModuleIdx? source).get!
 
+/-- Restore direct simp rules with the discrimination keys of their pinned statements. -/
+@[command_parser, builtin_command_parser] def portDirectSimp := leading_parser "port_direct_simp_rules"
+
+@[builtin_command_elab portDirectSimp] def elabPortDirectSimp : CommandElab := fun _ => do
+  let owner ← getMainModule
+  unless RootNames.directSimpModule owner do throwError "expected a module with pinned direct simp rules"
+  let source := owner.replacePrefix `OmegaInit `Init
+  let reference ← pinnedEnvironment #[{module := source}] .exported
+  let env ← getEnv
+  let idx := (reference.getModuleIdx? source).get!
+  for entry in Meta.simpExtension.ext.getModuleEntries reference idx do
+    let .global (.thm rule) := entry | continue
+    let .decl original post inv := rule.origin | continue
+    let name := InitKernelPort.portName original
+    unless rule.proof.isConstOf original && env.containsOnBranch name do continue
+    modifyEnv fun e => Meta.simpExtension.addEntry e (.thm (InitKernelPort.translateSimpRule rule name post inv))
+
 /-- Restore the public matcher and structural equation data used by unfolding clients. -/
 @[command_parser, builtin_command_parser] def portEquationMetadata := leading_parser
   "port_equation_metadata " >> ident

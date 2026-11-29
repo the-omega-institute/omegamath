@@ -26,4 +26,13 @@ public partial def translate (rename : Name → Name) (e : Expr) : Expr :=
     | .lit (.strVal s) => some (OmegaChecks.InitCompiler.RootNames.stringTerm s)
     | _ => none
 
+/-- Preserve the pinned simp discrimination keys, orientation and proof. -/
+public def translateSimpRule (rule : Meta.SimpTheorem) (name : Name) (post inv : Bool) : Meta.SimpTheorem :=
+  let keys := rule.keys.flatMap fun
+    | .const n arity => #[.const (portName n) arity]
+    | .proj n field arity => #[.proj (portName n) field arity]
+    | .lit (.strVal "") => #[.const `Omega.String.ofList 1, .const `Omega.List.nil 1, .const `Omega.Char 0]
+    | key => #[key]
+  {rule with keys, origin := .decl name post inv, proof := translate portName rule.proof}
+
 end InitKernelPort

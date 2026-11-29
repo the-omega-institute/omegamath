@@ -5,6 +5,10 @@ Authors: Jeremy Avigad, Mario Carneiro, Kim Morrison, Markus Himmel
 -/
 module
 prelude
+import all OmegaInit.Data.List.Basic
+import all OmegaInit.Data.Option.Basic
+import OmegaInit.Omega
+import OmegaInit.PropLemmas
 public import OmegaInit.Data.Int.DivMod.Basic
 public import OmegaInit.Data.Nat.Div.Basic
 import OmegaInit.Data.Int.Order
@@ -74,7 +78,6 @@ port_alternative_proof Int.le_of_mul_le_mul_left from OmegaChecks.InitPort.Alter
 port_proof Int.ediv_one by_constructive_casts
 port_alternative_proof Int.ediv_pos_of_pos_of_dvd from OmegaChecks.InitPort.Alternatives.Integer
 
-
 /- The pinned simp entries for Int.dvd_add_mul_self, Int.dvd_add_self_mul and
 Int.tdiv_eq_zero_iff_natAbs_lt_or_eq_zero use generated proposition equalities.
 The corresponding implications and equivalences are available directly. -/
@@ -90,7 +93,6 @@ port_proof Int.ediv_le_of_le_mul by_constructive_rules
 
 port_proof Int.emod_sub_emod by_constructive_rules with_pinned_visibility
 port_proof Int.sub_emod_emod by_constructive_rules with_pinned_visibility
-
 
 port_proof Int.bmod_eq_emod_of_lt by_constructive_rules keeping_private_names with_pinned_visibility
 port_proof Int.emod_bmod by_constructive_rules keeping_private_names with_pinned_visibility
@@ -117,12 +119,85 @@ port_proof Int.mul_le_of_le_ediv by_constructive_rules keeping_private_names wit
 port_proof Int.ediv_lt_of_lt_mul by_constructive_rules keeping_private_names with_pinned_visibility
 port_alternative_proof Int.bmod_eq_of_le_mul_two from OmegaChecks.InitPort.Alternatives.Word.BitVec by_constructive_rules
 
+port_private_declaration Int.tdiv_neg.match_1_1 keeping_private_names
+port_proof Int.tdiv_neg by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.bmod_neg_bmod by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration Int.neg_tdiv.match_1_1 keeping_private_names
+port_private_declaration Int.zero_tdiv.match_1_1 keeping_private_names
+port_proof Int.zero_tdiv by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.neg_tdiv by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.tmod_def by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.tmod_neg by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration Int.neg_tmod._proof_1_1 by_constructive_rules keeping_private_names
+port_proof Int.neg_tmod by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.natAbs_tmod by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.bmod_zero by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof Int.emod_two_eq from OmegaChecks.InitPort.Alternatives.Integer by_constructive_rules
+port_private_declaration Int.ediv_nonneg.match_1_1 keeping_private_names
+port_proof Int.ediv_nonneg by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.le_bmod by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.bmod_lt by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.dvd_emod_sub_self by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.dvd_bmod_sub_self by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration Int.bmod_eq_iff._proof_1_1 by_constructive_rules keeping_private_names
+port_private_declaration Int.bmod_eq_iff._proof_1_2 by_constructive_rules keeping_private_names
+port_proof Int.bmod_eq_iff by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.bmod_eq_of_le by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration Int.tmod_nonneg.match_1_1 keeping_private_names
+port_proof Int.tmod_nonneg by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration Int.fmod_zero.match_1_1 keeping_private_names
+port_proof Int.fmod_zero by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration Int.fmod_add_mul_fdiv.match_1_1 keeping_private_names
+port_proof Int.fmod_add_mul_fdiv by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.fmod_def by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration Int.fdiv_eq_ediv_of_nonneg.match_1_1 keeping_private_names
+port_proof Int.zero_fdiv by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration Int.fdiv_zero.match_1_1 keeping_private_names
+port_proof Int.fdiv_zero by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.fdiv_eq_ediv_of_nonneg by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.fmod_eq_emod_of_nonneg by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration Int.fmod_eq_zero_of_dvd.match_1_1 keeping_private_names
+port_private_declaration Int.mul_fdiv_cancel.match_1_1 keeping_private_names
+port_proof Int.mul_fdiv_cancel by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.mul_fmod_left by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.mul_fmod_right by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.fmod_eq_zero_of_dvd by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.emod_neg by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration Int.neg_fdiv_neg.match_1_1 keeping_private_names
+port_proof Int.neg_fdiv_neg by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration Int.neg_fmod_neg._proof_1_1 by_constructive_rules keeping_private_names
+port_proof Int.neg_fmod_neg by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.mul_add_ediv_left by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof Int.ediv_eq_neg_one_of_neg_of_le from OmegaChecks.InitPort.Alternatives.Integer.Division by_constructive_rules
+port_private_declaration Int.emod_lt_of_neg.match_1_1 keeping_private_names
+port_private_declaration Int.emod_lt_of_neg._proof_1_3 by_constructive_rules keeping_private_names
+port_proof Int.emod_lt_of_neg by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof Int.ediv_eq_one_of_neg_of_le from OmegaChecks.InitPort.Alternatives.Integer.Division by_constructive_rules
+port_alternative_proof Int.neg_ediv from OmegaChecks.InitPort.Alternatives.Integer.Division by_constructive_rules
+port_alternative_proof Int.neg_emod from OmegaChecks.InitPort.Alternatives.Integer.Division by_constructive_rules
+port_alternative_proof Int.fmod_eq_emod from OmegaChecks.InitPort.Alternatives.Integer.Division by_constructive_rules
+
+attribute [simp] Omega.Int.zero_tdiv
 attribute [simp] Omega.Int.tdiv_zero
+attribute [simp] Omega.Int.zero_fdiv
+attribute [simp] Omega.Int.fdiv_zero
+attribute [simp] Omega.Int.fmod_zero
 attribute [simp] Omega.Int.add_emod_right
+attribute [simp] Omega.Int.emod_neg
 attribute [simp] Omega.Int.emod_sub_emod
 attribute [simp] Omega.Int.sub_emod_emod
 attribute [simp] Omega.Int.ediv_one
+attribute [simp] Omega.Int.tdiv_neg
+attribute [simp] Omega.Int.neg_tdiv
 attribute [simp] Omega.Int.natAbs_tdiv
+attribute [simp] Omega.Int.tmod_neg
+attribute [simp] Omega.Int.neg_tmod
+attribute [simp] Omega.Int.natAbs_tmod
+attribute [simp] Omega.Int.mul_fdiv_cancel
+attribute [simp] Omega.Int.neg_fdiv_neg
+attribute [simp] Omega.Int.mul_fmod_left
+attribute [simp] Omega.Int.mul_fmod_right
+attribute [simp] Omega.Int.neg_fmod_neg
 attribute [simp] Omega.Int.emod_bmod
 attribute [simp] Omega.Int.add_bmod_right
 attribute [simp] Omega.Int.add_mul_bmod_self_left
@@ -133,3 +208,5 @@ attribute [simp] Omega.Int.add_bmod_bmod
 attribute [simp] Omega.Int.sub_bmod_bmod
 attribute [simp] Omega.Int.bmod_mul_bmod
 attribute [simp] Omega.Int.mul_bmod_bmod
+attribute [simp] Omega.Int.bmod_zero
+attribute [simp] Omega.Int.bmod_neg_bmod

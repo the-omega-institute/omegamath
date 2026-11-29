@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 prelude
+import OmegaInit.SimpLemmas
 public import OmegaInit.Core
 
 noncomputable section
@@ -747,3 +748,5 @@ attribute [instance] Omega.Bool.instDecidableForallOfDecidablePred
 namespace Bool
 export _root_.Omega.Bool (instDecidableForallOfDecidablePred)
 end Bool
+
+port_proof true_eq_decide_iff by_constructive_rules keeping_private_names with_pinned_visibility

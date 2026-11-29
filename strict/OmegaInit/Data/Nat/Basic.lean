@@ -575,8 +575,9 @@ port_proof Nat.instAssociativeHMul
 port_proof Nat.instCommutativeHMul
 port_proof Nat.instLawfulIdentityHMulOfNat
 port_definition Nat.instTransLtLe with_native_code keeping_private_names with_pinned_visibility
+port_definition Nat.instTransLeLt with_native_code keeping_private_names with_pinned_visibility
 attribute [instance] Omega.Nat.instLawfulBEq Omega.Nat.instCommutativeHMul
-  Omega.Nat.instLawfulIdentityHMulOfNat Omega.Nat.instAssociativeHMul Omega.Nat.instTransLtLe Omega.Nat.instNeZeroSucc Omega.Nat.instMax
+  Omega.Nat.instLawfulIdentityHMulOfNat Omega.Nat.instAssociativeHMul Omega.Nat.instTransLtLe Omega.Nat.instTransLeLt Omega.Nat.instNeZeroSucc Omega.Nat.instMax
 port_proof Nat.le_of_succ_le
 port_proof Nat.le_of_lt
 port_proof Nat.ne_of_lt
@@ -897,4 +898,11 @@ port_proof Nat.eq_of_lt_succ_of_not_lt by_constructive_casts
 
 namespace Nat
 export _root_.Omega.Nat (lt_of_add_right_lt lt_of_add_left_lt eq_of_lt_succ_of_not_lt)
+end Nat
+
+port_private_declaration Nat.sub_one_add_one_eq_of_pos.match_1_1 keeping_private_names
+port_proof Nat.sub_one_add_one_eq_of_pos by_constructive_rules keeping_private_names with_pinned_visibility
+
+namespace Nat
+export _root_.Omega.Nat (instTransLeLt sub_one_add_one_eq_of_pos)
 end Nat

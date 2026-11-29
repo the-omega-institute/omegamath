@@ -5,6 +5,7 @@ Authors: Leonardo de Moura, Jeremy Avigad, Floris van Doorn, Mario Carneiro
 -/
 module
 prelude
+import OmegaInit.SimpLemmas
 public import OmegaInit.Core
 
 /-! Constructive proofs of the propositional and quantifier laws from Lean Init. -/
@@ -619,3 +620,5 @@ public theorem decide_eq_true_iff {p : Prop} [Decidable p] : Iff (Eq (Decidable.
   Iff.intro of_decide_eq_true decide_eq_true
 
 end Omega
+
+port_proof decide_eq_decide by_constructive_rules keeping_private_names with_pinned_visibility

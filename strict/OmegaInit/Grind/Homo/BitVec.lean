@@ -7,6 +7,7 @@ module
 prelude
 public import OmegaInit.Data.BitVec.Bootstrap
 public import OmegaInit.Data.BitVec.Lemmas
+public import OmegaInit.Data.BitVec.Bitblast
 
 port_proof Lean.Grind.BitVec.toNat_OfNat_ofNat by_reflexivity
 port_proof Lean.Grind.BitVec.neg_two_pow_le_two_mul_toInt by_constructive_rules

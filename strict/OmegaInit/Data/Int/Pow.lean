@@ -22,3 +22,8 @@ port_proof Int.toNat_pow_of_nonneg by_constructive_rules
 port_private_declaration Int.natAbs_pow.match_1_1 keeping_private_names
 port_definition Int.natAbs_pow._f by_constructive_casts with_pinned_visibility
 port_proof Int.natAbs_pow by_constructive_casts
+
+port_proof Int.pow_pos by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof Int.two_pow_pred_sub_two_pow from OmegaChecks.InitPort.Alternatives.Word.BitVec by_constructive_rules
+
+port_direct_simp_rules
