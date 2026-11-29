@@ -266,7 +266,7 @@ private theorem extendedNodePaths {State : Type u} {Action : Type v} {Reading : 
 
 
 /-- Look up an original start state by its zero-based position. -/
-def archiveStartAt {A : Type u} (starts : List A) (index : Nat) : Option A :=
+@[expose] def archiveStartAt {A : Type u} (starts : List A) (index : Nat) : Option A :=
   List.rec (motive := fun _ => Nat → Option A)
     (fun _ => Option.none)
     (fun head _ lookup offset =>
