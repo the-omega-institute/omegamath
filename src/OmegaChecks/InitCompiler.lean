@@ -357,8 +357,13 @@ private def alternativeSource (owner : Name) : IO Environment := do
       withExporting <| Lean.addDecl (.thmDecl {info.toConstantVal with name := target, type, value, all := [target]})
         (forceExpose := expose)
     else
-      let .defnInfo original := info | throwError "expected a safe definition"
-      let d := {original with name := target, type, value, all := [target]}
+      let d : DefinitionVal ← match info with
+        | .defnInfo original => pure {original with name := target, type, value, all := [target]}
+        | .opaqueInfo original =>
+          unless original.name == `Void.nonemptyType && owner == `OmegaChecks.InitPort.Alternatives.StateToken do
+            throwError "expected the indexed state token carrier"
+          pure {original.toConstantVal with name := target, type, value, hints := .regular 0, safety := .safe, all := [target]}
+        | _ => throwError "expected a safe definition"
       withoutExporting <| Lean.addDecl (.defnDecl d)
       setReducibilityStatus target .irreducible
       withExporting do

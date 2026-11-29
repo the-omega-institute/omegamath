@@ -5,6 +5,7 @@ Authors: Luke Nelson, Jared Roesch, Leonardo de Moura, Sebastian Ullrich, Mac Ma
 -/
 module
 prelude
+public import OmegaInit.System.ST
 
 noncomputable section
 
@@ -36,3 +37,35 @@ inductive IO.TaskState where
   | finished
 
 end Omega
+
+namespace Omega
+public opaque IO.RealWorld.nonemptyType : NonemptyType.{0} :=
+  Omega.instInhabitedNonemptyType.default
+end Omega
+
+port_definition IO.RealWorld with_native_code
+port_proof IO.RealWorld.instNonempty
+attribute [instance] Omega.IO.RealWorld.instNonempty
+port_definition BaseIO with_native_code
+port_definition instMonadBaseIO._aux_1 with_native_code
+port_definition instMonadBaseIO._aux_3 with_native_code
+port_definition instMonadBaseIO._aux_5 with_native_code
+port_definition instMonadBaseIO._aux_7 with_native_code
+port_definition instMonadBaseIO._aux_9 with_native_code
+port_definition instMonadBaseIO._aux_11 with_native_code
+port_definition instMonadBaseIO._aux_13 with_native_code
+port_definition instMonadBaseIO with_native_code
+attribute [instance] Omega.instMonadBaseIO
+
+port_definition IO.instInhabitedTaskState.default with_native_code
+port_definition IO.instInhabitedTaskState with_native_code
+attribute [instance] Omega.IO.instInhabitedTaskState
+namespace Omega.IO
+@[extern "omega_io_get_task_state"]
+public opaque getTaskState {α : Type u} : (@& Task α) → BaseIO TaskState :=
+  fun _ => ST.pure TaskState.waiting
+end Omega.IO
+namespace Omega.IO
+@[irreducible, inline] public def hasFinished (task : Task α) : BaseIO Bool :=
+  ST.bind (getTaskState task) (fun s => ST.pure (s.casesOn Bool.false Bool.false Bool.true))
+end Omega.IO

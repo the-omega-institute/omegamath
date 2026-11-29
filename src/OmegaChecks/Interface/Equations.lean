@@ -1,5 +1,6 @@
 module
 
+import all Init.System.IO
 import all Init.Control.EState
 import Init.Data.List.SplitOn.Basic
 public import OmegaChecks.InitCompiler.HostedLexDefault
@@ -29,6 +30,19 @@ public import Mathlib.Data.Nat.Prime.Defs
 /-! Pointwise equations for strict arithmetic algorithms interpreted over official types. -/
 
 namespace OmegaChecks.Interface.Equations
+
+/-- Polling classifies all three runtime task states and preserves the returned world. -/
+public theorem IO.hasFinished {α : Type u} (task : Task α) :
+    ST.bind (IO.getTaskState task)
+      (fun s => ST.pure (s.casesOn (motive := fun _ => Bool) false false true)) =
+      _root_.IO.hasFinished task := by
+  have branches : (fun s : IO.TaskState => s.casesOn (motive := fun _ => Bool) false false true) =
+      (fun s : IO.TaskState => s matches .finished) := by
+    funext s
+    cases s <;> rfl
+  simp only [show ∀ s : IO.TaskState, s.casesOn (motive := fun _ => Bool) false false true =
+    (s matches .finished) from congrFun branches]
+  rfl
 
 /-- The first action saves state, and only its error branch restores it for the fallback. -/
 public theorem EStateM.orElse' {ε σ α δ : Type u} [b : EStateM.Backtrackable δ σ]

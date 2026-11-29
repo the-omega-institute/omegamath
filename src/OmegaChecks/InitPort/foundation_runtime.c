@@ -2,6 +2,7 @@
 #include "string_bootstrap_runtime.c"
 #include "strict_array_set.h"
 #include "task_runtime.c"
+#include "promise_runtime.c"
 #include "syntax_position.h"
 #include "strict_name.h"
 
@@ -100,4 +101,9 @@ LEAN_EXPORT lean_obj_res omega_word___private_OmegaInit_Dynamic_0__Omega_Dynamic
     lean_dec(name);
     lean_dec(value);
     return result;
+}
+
+extern uint8_t lean_io_get_task_state(b_lean_obj_arg);
+LEAN_EXPORT lean_obj_res omega_io_get_task_state(b_lean_obj_arg task, lean_obj_arg state) {
+    return state_result(lean_box(lean_io_get_task_state(task)), state);
 }

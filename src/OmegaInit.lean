@@ -159,6 +159,8 @@ public import OmegaInit.SizeOf
 public import OmegaInit.Sym.Lemmas
 public import OmegaInit.Syntax
 public import OmegaInit.System.IO
+public import OmegaInit.System.Promise
+public import OmegaInit.System.ST
 public import OmegaInit.System.Platform
 public import OmegaInit.Task
 public import OmegaInit.WF

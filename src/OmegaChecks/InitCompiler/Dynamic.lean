@@ -4,7 +4,7 @@ import OmegaChecks.InitPort.TypeName
 import OmegaChecks.InitPort.DynamicValue
 import OmegaChecks.InitPort.LogicalHandle
 
-/-! Rebuild the opaque and unsafe parts of Init.Dynamic with the checked logical models. -/
+/-! Construct the abstract handles of Init.Dynamic and Init.System.Promise from their checked models. -/
 
 open Lean Parser Elab Command
 namespace OmegaChecks.InitCompiler
@@ -12,6 +12,41 @@ open OmegaChecks.InitPort
 
 private def modelEnvironment (owner : Name) : IO Environment :=
   importModules #[{module := owner, importAll := true}] {} (level := .private)
+
+/-- Use the same private witness for the abstract carrier and its allocator. -/
+private def addHandleDeclaration (api : LogicalHandle.API) (ci : ConstantInfo) : CoreM Unit := do
+  let name := InitKernelPort.portName ci.name
+  let tr := InitKernelPort.translate InitKernelPort.portName
+  let cv := {ci.toConstantVal with name, type := tr ci.type}
+  let templates ← LogicalHandle.templates api (← modelEnvironment `OmegaChecks.InitPort.LogicalHandle)
+  if ci.name == api.pointed then
+    let pkg := templates.package
+    withoutExporting do
+      Lean.addDecl (.opaqueDecl {pkg with
+        name := api.strictToken, type := tr pkg.type, value := tr pkg.value, all := [api.strictToken]})
+      modifyEnv (addNoncomputable · api.strictToken)
+      Lean.addDecl (.defnDecl {cv with value := tr templates.family, hints := .regular 0, safety := .safe, all := [name]})
+  else
+    withExporting do Lean.addDecl (.opaqueDecl {cv with value := tr templates.allocation, isUnsafe := false, all := [name]})
+
+@[command_parser, builtin_command_parser] def portPromiseModel := leading_parser
+  "port_promise_model " >> ident
+
+@[builtin_command_elab portPromiseModel] def elabPortPromiseModel : CommandElab := fun stx => do
+  let api := LogicalHandle.promise
+  unless (← getMainModule) == api.privateOwner do throwError "expected the Promise definition module"
+  let src ← officialEnvironment api.owner
+  let n := if stx[1].getId == `IO.PromisePointed then api.pointed else stx[1].getId
+  unless n == api.pointed || n == api.allocator do throwErrorAt stx[1] "expected Promise carrier or allocator"
+  let some ci := src.find? n | throwErrorAt stx[1] "unknown pinned Promise declaration"
+  liftCoreM do
+    addHandleDeclaration api ci
+    if n == api.allocator then
+      unless getExternNameFor src `c n == some api.nativeAllocator do throwError "unexpected Promise allocator"
+      let name := InitKernelPort.portName n
+      withExporting do
+        modifyEnv fun e => externAttr.ext.addEntry (asyncDecl := name) e (name, ⟨[.standard `all "omega_io_promise_new"]⟩)
+        withOptions (Elab.async.set · false) do Lean.compileDecls #[name] (logErrors := true)
 
 @[command_parser, builtin_command_parser] def portDynamicModel := leading_parser
   "port_dynamic_model " >> ident
@@ -40,16 +75,7 @@ private def modelEnvironment (owner : Name) : IO Environment :=
       if n == `TypeNameData then setReducibilityStatus name .irreducible
       else withOptions (Elab.async.set · false) do Lean.compileDecls #[name] (logErrors := true)
     else if n == api.pointed || n == api.allocator then
-      let templates ← LogicalHandle.templates api (← modelEnvironment `OmegaChecks.InitPort.LogicalHandle)
-      if n == api.pointed then
-        let pkg := templates.package
-        withoutExporting do
-          Lean.addDecl (.opaqueDecl {pkg with
-            name := api.strictToken, type := tr pkg.type, value := tr pkg.value, all := [api.strictToken]})
-          modifyEnv (addNoncomputable · api.strictToken)
-          Lean.addDecl (.defnDecl {cv with value := tr templates.family, hints := .regular 0, safety := .safe, all := [name]})
-      else
-        withExporting do Lean.addDecl (.opaqueDecl {cv with value := tr templates.allocation, isUnsafe := false, all := [name]})
+      addHandleDeclaration api ci
     else if n == `Dynamic then
       let .defnInfo d := ci | throwError "expected Dynamic"
       withExporting (isExporting := false) do

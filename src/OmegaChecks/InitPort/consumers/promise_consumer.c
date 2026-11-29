@@ -48,12 +48,35 @@ static void expect(lean_object *result, size_t value) {
     if (lean_obj_tag(result) != 1 || lean_unbox(lean_ctor_get(result, 0)) != value) exit(4);
     lean_dec(result);
 }
+/* Signal after a worker starts, then suspend on the independent producer's promise. */
+static lean_obj_res read_on_worker(lean_obj_arg ready, lean_obj_arg task, lean_obj_arg unit) {
+    (void)unit;
+    resolve(ready, 1);
+    lean_dec(ready);
+    return omega_smoke_task_get(lean_box(0), task);
+}
+
+static void check_worker(void) {
+    lean_object *source = allocate(), *ready = allocate();
+    lean_object *started = pending_result(ready);
+    lean_object *reader = lean_alloc_closure((void *)read_on_worker, 3, 2);
+    lean_closure_set(reader, 0, ready);
+    lean_closure_set(reader, 1, pending_result(source));
+    lean_object *worker = lean_task_spawn(reader, lean_box(0));
+    expect(omega_smoke_task_get(lean_box(0), started), 1);
+    check_resolved(source, 0);
+    resolve(source, 89);
+    resolve(source, 97);
+    expect(omega_smoke_task_get(lean_box(0), worker), 89);
+    lean_dec(source);
+}
 int main(void) {
     lean_object *initialized = runtime_initialize_PromiseConsumer(1);
     if (lean_io_result_is_error(initialized)) return 1;
     lean_dec(initialized);
     lean_io_mark_end_initialization();
-    lean_init_task_manager();
+    lean_init_task_manager_using(2);
+    check_worker();
     lean_object *p = allocate(), *q = allocate();
     if (p == q) exit(5);
     lean_object *a = pending_result(p), *b = pending_result(q);
@@ -90,6 +113,6 @@ int main(void) {
     lean_dec(expected);
     lean_dec(fallback);
     lean_finalize_task_manager();
-    puts("promise creation, independent resolution, task projection, pattern matching, cancellation and fallback passed");
+    puts("promise creation, independent resolution, task projection, pattern matching, worker wake-up, drop and fallback passed");
     return 0;
 }
