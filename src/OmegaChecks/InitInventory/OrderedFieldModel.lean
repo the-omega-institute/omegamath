@@ -1,5 +1,7 @@
 module
 public import Init.Grind.Ordered.Field
+public import OmegaChecks.InitInventory.OrderedAlgebra
+import all OmegaChecks.InitInventory.OrderedAlgebra
 public import Init.GrindInstances.Ring.Rat
 import Init.Data.Rat.Lemmas
 import Init.Data.AC
@@ -422,6 +424,75 @@ theorem divideNegativeRight (rule : type_of% @mul_inv_le_iff_mul_le_of_neg.{0}) 
     (liftWeak (a := mul (scalar 0) (inv minusUnit)) (b := epsilon) (by decide +kernel))
 
 
+
+open Lean.Grind WeakRingOrder
+
+private theorem productAtRoot (rule : NonnegativeProducts.{0}) (p : Prop) (dense : ¬¬p) : p := by
+  letI := lawfulQ p dense
+  have sign := liftWeak (p := p) (a := scalar 0) (b := epsilon) (by decide +kernel)
+  apply recover (a := scalar 0) (b := mul epsilon epsilon) (by decide +kernel)
+  exact rule sign sign
+
+private theorem signedAtRoot (rule : SignedSquare.{0}) (p : Prop) (dense : ¬¬p) : p := by
+  letI := lawfulQ p dense
+  apply recover (a := scalar 0) (b := mul epsilon epsilon) (by decide +kernel)
+  exact rule (.inl (liftWeak (p := p) (a := scalar 0) (b := epsilon) (by decide +kernel)))
+
+private theorem squareAtRoot (rule : LinearSquare.{0}) (p : Prop) (dense : ¬¬p) : p := by
+  letI := lawfulQ p dense
+  apply recover (a := scalar 0) (b := mul epsilon epsilon) (by decide +kernel)
+  exact rule (mk p epsilon)
+
+private theorem sumAtRoot (rule : SumOfSquares.{0}) (p : Prop) (dense : ¬¬p) : p := by
+  letI := lawfulQ p dense
+  apply recover (a := scalar 0) (b := add (mul (mul (scalar 1) epsilon) epsilon) (scalar 0)) (by decide +kernel)
+  exact rule [mk p epsilon]
+
+theorem ringNonnegativeLeft (rule : type_of% @OrderedRing.mul_le_mul_of_nonneg_left.{0}) : ∀ p : Prop, ¬¬p → p :=
+  productAtRoot (fromLeft rule)
+
+theorem ringNonnegativeRight (rule : type_of% @OrderedRing.mul_le_mul_of_nonneg_right.{0}) : ∀ p : Prop, ¬¬p → p :=
+  productAtRoot (fromRight rule)
+
+theorem ringNonpositiveLeft (rule : type_of% @OrderedRing.mul_le_mul_of_nonpos_left.{0}) : ∀ p : Prop, ¬¬p → p :=
+  productAtRoot (fromLeftNeg rule)
+
+theorem ringNonpositiveRight (rule : type_of% @OrderedRing.mul_le_mul_of_nonpos_right.{0}) : ∀ p : Prop, ¬¬p → p :=
+  productAtRoot (fromRightNeg rule)
+
+theorem ringNegativeProduct (rule : type_of% @OrderedRing.mul_nonneg_of_nonpos_of_nonpos.{0}) : ∀ p : Prop, ¬¬p → p :=
+  productAtRoot (fromTwoNonpositive rule)
+
+theorem ringMixedRight (rule : type_of% @OrderedRing.mul_nonpos_of_nonneg_of_nonpos.{0}) : ∀ p : Prop, ¬¬p → p :=
+  productAtRoot (fromMixedRight rule)
+
+theorem ringMixedLeft (rule : type_of% @OrderedRing.mul_nonpos_of_nonpos_of_nonneg.{0}) : ∀ p : Prop, ¬¬p → p :=
+  productAtRoot (fromMixedLeft rule)
+
+theorem ringNonnegativeProduct (rule : type_of% @OrderedRing.mul_nonneg.{0}) : ∀ p : Prop, ¬¬p → p :=
+  signedAtRoot (signedSquareOfProduct rule)
+
+theorem ringProductSigns (rule : type_of% @OrderedRing.mul_nonneg_iff.{0}) : ∀ p : Prop, ¬¬p → p :=
+  squareAtRoot (squareOfProductSigns rule)
+
+theorem ringSquare (rule : type_of% @OrderedRing.sq_nonneg.{0}) : ∀ p : Prop, ¬¬p → p :=
+  sumAtRoot (sumsOfSquares rule)
+
+
+omit sound in
+private theorem denseCone (p : Prop) (dense : ¬¬p) : ¬¬ mk p epsilon ≤ mk p (scalar 0) :=
+  fun denied => dense fun hp => denied (.inr ⟨rfl, .inl hp⟩)
+
+theorem moduleCone (rule : type_of% @Linarith.not_lt_norm.{0}) (p : Prop) (dense : ¬¬p) : p := by
+  letI := lawfulQ p dense
+  apply recover (a := epsilon) (b := scalar 0) (by decide +kernel)
+  exact (linearRule.mp rule) (mk p epsilon) (denseCone p dense)
+
+theorem ringCone (rule : type_of% @CommRing.not_lt_norm.{0}) (p : Prop) (dense : ¬¬p) : p := by
+  letI := lawfulQ p dense
+  apply recover (a := epsilon) (b := scalar 0) (by decide +kernel)
+  exact (commRingRule.mp rule) (mk p epsilon) (denseCone p dense)
+
 end QuotientModel
 
 namespace TwoWorlds
@@ -594,6 +665,9 @@ def replay (source strict : Environment) : IO Unit := do
   let mut kernel := strict.toKernelEnv
   let roots := #[``inverseNonnegative, ``inverseNonpositive, ``multiplyPositiveLeft, ``multiplyPositiveRight,
     ``multiplyNegativeLeft, ``multiplyNegativeRight, ``dividePositive, ``divideNegative, ``divideNegativeRight,
+    ``ringNonnegativeLeft, ``ringNonnegativeRight, ``ringNonpositiveLeft, ``ringNonpositiveRight,
+    ``ringNegativeProduct, ``ringMixedRight, ``ringMixedLeft, ``ringNonnegativeProduct,
+    ``ringProductSigns, ``ringSquare, ``moduleCone, ``ringCone,
     ``TwoWorlds.rootRing, ``TwoWorlds.fieldLaws, ``TwoWorlds.operations,
     ``TwoWorlds.nonzero, ``TwoWorlds.strictSpec, ``TwoWorlds.orderLaws, ``TwoWorlds.orderedProducts,
     ``TwoWorlds.inverseFailures, ``TwoWorlds.multiplicationFailures, ``TwoWorlds.divisionFailures]
