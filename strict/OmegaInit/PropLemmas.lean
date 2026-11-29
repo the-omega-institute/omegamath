@@ -588,3 +588,11 @@ and right_iff_ite_iff do so when it is True. Each specialization takes an arbitr
 equivalence to equality. OmegaChecks.InitBoundaries checks these four reductions to
 propext in propextFromIteIffLeft, propextFromLeftIffIte, propextFromIteIffRight
 and propextFromRightIffIte. -/
+
+namespace Omega
+public theorem ite_eq_right_iff {α : Sort u} {p : Prop} [Decidable p] {x y : α} :
+    Iff (Eq (ite p x y) y) (p → Eq x y) :=
+  Iff.intro (fun h hp => (if_pos hp).symm.trans h)
+    (fun h => (Decidable.em p).elim (fun hp => (if_pos hp).trans (h hp))
+      (fun hn => if_neg hn))
+end Omega

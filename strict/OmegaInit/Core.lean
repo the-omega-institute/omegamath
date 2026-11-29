@@ -777,3 +777,5 @@ end Omega.Array.mk
 port_proof Array.mk.inj using Omega.Array.mk.listEq
 
 port_proof instNonemptyProd by_constructive_casts
+
+port_proof ge_iff_le._simp_1 by_reflexivity

@@ -5,6 +5,7 @@ Authors: Leonardo de Moura
 -/
 module
 prelude
+public import OmegaInit.Data.Bool
 public import OmegaInit.Data.Ord.Basic
 public import OmegaInit.SizeOf
 import OmegaInit.Data.Nat.Bitwise.Lemmas
@@ -178,3 +179,58 @@ port_definition Lean.Grind.CommRing.instBEqPoly with_pinned_visibility
 namespace Omega.Lean.Grind.CommRing
 attribute [instance] Power._sizeOf_inst instBEqPower Mon._sizeOf_inst instBEqMon instBEqPoly
 end Omega.Lean.Grind.CommRing
+
+port_private_declaration Lean.Grind.CommRing.Power.denote.match_1.splitter
+port_proof Lean.Grind.CommRing.Power.denote_eq by_constructive_casts
+port_proof Lean.Grind.CommRing.Mon.denote_ofVar by_constructive_casts
+port_definition Lean.Grind.CommRing.Poly.noConfusionType with_pinned_visibility
+port_definition Lean.Grind.CommRing.Poly.noConfusion with_pinned_visibility
+port_definition Lean.Grind.CommRing.Poly.add.noConfusion with_pinned_visibility
+port_definition Lean.Grind.CommRing.Poly.num.noConfusion with_pinned_visibility
+port_private_declaration Lean.Grind.CommRing.Poly.denote.match_1.splitter
+port_proof Lean.Grind.CommRing.Poly.denote.match_1.congr_eq_2 by_constructive_casts
+port_proof Lean.Grind.CommRing.Poly.addConst.go.eq_def by_constructive_casts
+port_proof Lean.Grind.CommRing.Poly.denote.match_1.congr_eq_1 by_constructive_casts
+port_proof Lean.Grind.CommRing.Poly.addConst.go.induct_unfolding by_constructive_casts
+port_proof Lean.Grind.CommRing.Poly.mulConst.go.eq_def by_constructive_casts
+port_proof Lean.Grind.CommRing.Poly.mulConst.go.induct_unfolding by_constructive_casts
+port_proof Lean.Grind.CommRing.Poly.concat.eq_def by_constructive_casts
+port_proof Lean.Grind.CommRing.Poly.concat.induct_unfolding by_constructive_casts
+port_proof Lean.Grind.CommRing.Poly.combine.go.match_1.congr_eq_1 by_constructive_casts
+port_private_declaration Lean.Grind.CommRing.Mon.mul.go.match_3.splitter
+port_proof Lean.Grind.CommRing.Poly.combine.go.eq_def by_constructive_casts
+port_proof Lean.Grind.CommRing.Poly.combine.go.match_1.congr_eq_4 by_constructive_casts
+port_proof Lean.Grind.CommRing.Poly.insert.go.match_1.congr_eq_3 by_constructive_casts
+port_proof Lean.Grind.CommRing.Poly.insert.go.match_1.congr_eq_2 by_constructive_casts
+port_proof Lean.Grind.CommRing.Poly.combine.go.match_1.congr_eq_3 by_constructive_casts
+port_private_declaration Lean.Grind.CommRing.Poly.insert.go.match_1.splitter
+port_proof Lean.Grind.CommRing.Poly.combine.go.match_1.congr_eq_2 by_constructive_casts
+port_proof Lean.Grind.CommRing.Poly.insert.go.match_1.congr_eq_1 by_constructive_casts
+port_private_declaration Lean.Grind.CommRing.Poly.combine.go.match_1.splitter
+port_proof Lean.Grind.CommRing.Mon.mul.go.match_3.congr_eq_2 by_constructive_casts
+port_proof Lean.Grind.CommRing.Mon.mul.go.match_3.congr_eq_1 by_constructive_casts
+port_proof Lean.Grind.CommRing.Poly.combine.go.induct_unfolding by_constructive_casts
+port_proof Lean.Grind.CommRing.Mon.revlexWF.match_1.congr_eq_3 by_constructive_casts
+port_private_declaration Lean.Grind.CommRing.Mon.revlexWF.match_1.splitter
+port_proof Lean.Grind.CommRing.Mon.revlexWF.match_1.congr_eq_2 by_constructive_casts
+port_proof Lean.Grind.CommRing.Mon.revlexWF.match_1.congr_eq_1 by_constructive_casts
+port_proof Lean.Grind.CommRing.Mon.revlexFuel.eq_def by_constructive_casts
+port_proof Lean.Grind.CommRing.Mon.revlexWF.match_1.congr_eq_4 by_constructive_casts
+port_proof Lean.Grind.CommRing.Mon.revlexFuel.induct_unfolding by_constructive_casts
+port_proof Lean.Grind.CommRing.Mon.revlexWF._unary.induct_unfolding by_constructive_casts
+port_proof Lean.Grind.CommRing.Mon.revlexWF.induct_unfolding by_constructive_casts
+port_alternative_proof Lean.Grind.CommRing.eq_of_powerRevlex from OmegaChecks.InitPort.Alternatives.GrindRing
+port_alternative_proof Lean.Grind.CommRing.Mon.eq_of_revlexWF from OmegaChecks.InitPort.Alternatives.GrindRing
+port_alternative_proof Lean.Grind.CommRing.Mon.eq_of_revlexFuel from OmegaChecks.InitPort.Alternatives.GrindRing
+port_proof Lean.Grind.CommRing.Mon.eq_of_revlex by_constructive_casts
+port_proof Lean.Grind.CommRing.Mon.eq_of_grevlex by_constructive_casts
+port_proof Lean.Grind.CommRing.Poly.mul.go.eq_def by_constructive_casts
+port_proof Lean.Grind.CommRing.Poly.mul.go.induct_unfolding by_constructive_casts
+port_proof Lean.Grind.CommRing.Poly.mulMon.go.eq_def by_constructive_casts
+port_proof Lean.Grind.CommRing.Poly.mulMon.go.induct_unfolding by_constructive_casts
+port_proof Lean.Grind.CommRing.Poly.pow.match_1.congr_eq_1 by_constructive_casts
+port_proof Lean.Grind.CommRing.Poly.pow.match_1.congr_eq_2 by_constructive_casts
+port_private_declaration Lean.Grind.CommRing.Poly.pow.match_1.splitter
+port_proof Lean.Grind.CommRing.Poly.pow.match_1.congr_eq_3 by_constructive_casts
+port_proof Lean.Grind.CommRing.Poly.pow.eq_def by_constructive_casts
+port_proof Lean.Grind.CommRing.Poly.pow.induct_unfolding by_constructive_casts

@@ -851,17 +851,7 @@ def run (strictPath artifacts : System.FilePath) (outPath : String) (exclude : S
     return .const (name.replacePrefix `OmegaChecks.InitPort.Alternatives .anonymous) levels
   alternatives := alternatives.insert `Lean.Grind.CommRing.Expr.denoteSAsRing.eq_def
     (.thmInfo {cases with value := casesBody})
-  let ruleModule := `OmegaChecks.InitCompiler.ProofRules
-  let ruleEnv ← importModules #[{module := ruleModule}] {} (level := .private)
-  let mut proofRules := {}
-  for name in #[`notLtDecidable, `notLtOrDecidable, `iteCongr, `diteCongr, `forallDomain, `decideCongr, `natBEq, `intBEq, `intBNe, `intBLt, `intBLe,
-                `polyBEq, `ringPowerBEq, `ringMonBEq, `ringPolyBEq] do
-    let some info := ruleEnv.find? (ruleModule ++ name) | throw <| IO.userError s!"missing proof rule {name}"
-    let .thmInfo th := info | throw <| IO.userError s!"expected a theorem for {name}"
-    let localRule := fun n => ruleEnv.getModuleIdxFor? n == ruleEnv.getModuleIdx? ruleModule
-    let body ← (Meta.deltaExpand th.value localRule (allowOpaque := true)).toIO'
-      {fileName := "<constructive transport>", fileMap := default} {env := ruleEnv}
-    proofRules := proofRules.insert name (.thmInfo {th with value := body})
+  let proofRules ← OmegaChecks.InitCompiler.loadConstructiveRules
   let lib ← getLibDir (← findSysroot)
   searchPathRef.set [lib]
   let allMods ← if modules.isEmpty then modulesIn lib else pure modules.toArray

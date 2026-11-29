@@ -9,7 +9,10 @@ public import OmegaInit.Data.Nat.Bitwise.Basic
 import OmegaInit.Data.Nat.Bitwise.Lemmas
 public import OmegaInit.Grind.Ring.CommSolver
 public import OmegaInit.Grind.Ring.Envelope
+import OmegaInit.Data.Order.Lemmas
 import OmegaInit.Data.Int.Order
+import OmegaInit.Data.Int.LemmasAux
+import OmegaInit.Data.Int.Pow
 
 port_inductive Lean.Grind.CommRing.Poly.NonnegCoeffs
 port_definition Lean.Grind.CommRing.Expr.toPolyS._sparseCasesOn_1 with_pinned_visibility
@@ -104,3 +107,25 @@ port_proof Lean.Grind.CommRing.Expr.toPolyS.eq_def by_constructive_casts
 port_proof Lean.Grind.CommRing.Expr.toPolyS_nc.eq_def by_constructive_casts
 port_proof Lean.Grind.CommRing.eq_normS_cert.eq_1 by_constructive_casts
 port_proof Lean.Grind.CommRing.eq_normS_nc_cert.eq_1 by_constructive_casts
+
+port_proof Lean.Grind.CommRing.Poly.denoteS_ofMon by_constructive_casts
+port_proof Lean.Grind.CommRing.Poly.denoteS_ofVar by_constructive_casts
+port_proof Lean.Grind.CommRing.Poly.insert.eq_def by_constructive_casts
+port_proof Lean.Grind.CommRing.Poly.insert.fun_cases_unfolding by_constructive_casts
+port_private_declaration Lean.Grind.CommRing.Expr.toPolyS.match_1.splitter._sparseCasesOn_3 by_sparse_cases
+port_private_declaration Lean.Grind.CommRing.Expr.toPolyS.match_1.splitter by_sparse_cases
+port_proof Lean.Grind.CommRing.Expr.toPolyS.induct_unfolding by_sparse_cases
+port_proof Lean.Grind.CommRing.Expr.toPolyS_nc.induct_unfolding by_sparse_cases
+port_proof Lean.Grind.CommRing.Poly.denoteS_addConst by_constructive_rules
+port_proof Lean.Grind.CommRing.Poly.denoteS_mulConst by_constructive_rules
+port_proof Lean.Grind.CommRing.Poly.denoteS_concat by_constructive_casts
+port_proof Lean.Grind.CommRing.Poly.denoteS_combine by_constructive_rules
+port_proof Lean.Grind.CommRing.Poly.mulConst_NonnegCoeffs by_constructive_rules
+port_proof Lean.Grind.CommRing.Poly.mulMon_NonnegCoeffs by_constructive_rules
+port_proof Lean.Grind.CommRing.Poly.addConst_NonnegCoeffs by_constructive_rules
+port_proof Lean.Grind.CommRing.Poly.concat_NonnegCoeffs by_constructive_casts
+port_proof Lean.Grind.CommRing.Poly.combine_NonnegCoeffs by_constructive_casts
+port_proof Lean.Grind.CommRing.Poly.mul_go_NonnegCoeffs by_constructive_casts
+port_proof Lean.Grind.CommRing.Poly.mul_NonnegCoeffs by_constructive_casts
+port_proof Lean.Grind.CommRing.Poly.pow_NonnegCoeffs by_constructive_casts
+port_proof Lean.Grind.CommRing.Expr.toPolyS_NonnegCoeffs by_constructive_rules

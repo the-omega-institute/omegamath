@@ -163,6 +163,22 @@ private theorem matchingPowers {p q : Power} {m n : Mon} {o : Ordering} (x : (p.
   cases hk
   exact congrArg (Mon.mult _) (ih order)
 
+public theorem Lean.Grind.CommRing.eq_of_powerRevlex :
+    type_of% @_root_.Lean.Grind.CommRing.eq_of_powerRevlex := by
+  intro x y eq
+  unfold powerRevlex at eq
+  apply Nat.le_antisymm <;> apply Nat.ge_of_not_lt
+  · intro hy
+    have h : y.blt x = true := Nat.ble_eq_true_of_le hy
+    rw [Bool.cond_pos h] at eq
+    cases hx : x.blt y with
+    | false => rw [Bool.cond_neg hx] at eq; cases eq
+    | true => rw [Bool.cond_pos hx] at eq; cases eq
+  · intro hx
+    have h : x.blt y = true := Nat.ble_eq_true_of_le hx
+    rw [Bool.cond_pos h] at eq
+    cases eq
+
 public theorem Lean.Grind.CommRing.Mon.eq_of_revlexWF : type_of% @_root_.Lean.Grind.CommRing.Mon.eq_of_revlexWF := by
   intro a b
   apply Mon.revlexWF.induct_unfolding (fun m n o => o = .eq → m = n) _ _ _ _ _ _ a b

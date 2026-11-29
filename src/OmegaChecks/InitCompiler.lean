@@ -189,7 +189,11 @@ private def officialDeclaration (stx : Syntax) : CommandElabM (Environment × Co
         referencesHelper src original name [wrapper]
     let sparseElse := name == parent ++ `else_eq && isSparseCasesOn src parent &&
       info.isTheorem && info.type.getUsedConstants.contains parent
-    unless sparseElse || fieldDefault || flatCtor || sizeHelper || typeDependency || constructorDependency || equationOperand || usedByDefault || unaryEquation ||
+    let simpEquation := match name with
+      | .str _ suffix => suffix.startsWith "_simp_" && info.isTheorem &&
+          (info.value? (allowOpaque := true)).any (fun proof => proof.getUsedConstants.contains parent)
+      | _ => false
+    unless simpEquation || sparseElse || fieldDefault || flatCtor || sizeHelper || typeDependency || constructorDependency || equationOperand || usedByDefault || unaryEquation ||
         ((src.find? parent).isSome && referencesHelper src parent name [parent]) do
       throwErrorAt stx "expected an official implementation dependency"
   if info.isAxiom || info.isUnsafe || info.isPartial then throwErrorAt stx "inadmissible declaration"
@@ -201,57 +205,15 @@ private def sourceValue (src : Environment) (value : Expr) (proofs : Syntax) : C
   withoutExporting do
     ofExcept (translateWithPrivateProofs src (← getEnv) (← getMainModule) value names)
 
-/-- Restore the private kernel declaration at the lexical owner of the pinned helper. -/
-@[command_parser, builtin_command_parser] def portPrivate := leading_parser
-  "port_private_declaration " >> ident >> optional (" by_reflexivity" <|> " by_pointwise_recursion") >>
-  optional " keeping_private_names" >> optional (" with_private_proofs " >> sepBy1 ident ",")
-
-@[builtin_command_elab portPrivate] def elabPortPrivate : CommandElab := fun stx => do
-  let owner ← getMainModule
-  unless owner.getRoot == `OmegaInit do throwError "expected an OmegaInit module"
-  let pinned := owner.replacePrefix `OmegaInit `Init
-  let src ← officialEnvironment pinned
-  let helper := stx[1].getId
-  let sourceName := mkPrivateNameCore pinned helper
-  unless src.getModuleIdxFor? sourceName == src.getModuleIdx? pinned do throwErrorAt stx[1] "invalid private owner"
-  let some ci := src.find? sourceName | throwErrorAt stx[1] "unknown private declaration"
-  let name := mkPrivateNameCore owner (omegaName helper)
-  liftCoreM <| withoutExporting do
-    if !stx[2].isNone && stx[2][0].getAtomVal == "by_reflexivity" then
-      let .thmInfo t := ci | throwError "expected a private equation"
-      let type := InitKernelPort.translate InitKernelPort.portName t.type
-      let some value := elementaryProof? (← getEnv) type | throwError "expected a reflexive equation"
-      Lean.addDecl (.thmDecl {t with name, type, value, all := [name]})
-      return
-    let type ← ofExcept (translateProofTerm src ci.type)
-    match ci with
-    | .thmInfo t =>
-      let body ← if stx[2].isNone then pure t.value else do
-        let rule ← Recursion.loadRule
-        Recursion.specialize src rule ci t.value (alignNatBranches := true)
-      Lean.addDecl (.thmDecl {t with name, type, value := ← sourceValue src body stx[4], all := [name]})
-    | .defnInfo d =>
-      unless stx[2].isNone && stx[4].isNone do throwError "expected a private theorem"
-      unless d.safety == .safe && d.all == [d.name] do throwError "expected a total nonmutual definition"
-      let body ← if stx[3].isNone then ofExcept (translateProofTerm src d.value)
-        else pure (InitKernelPort.translate InitKernelPort.portName d.value)
-      Lean.addDecl (.defnDecl {d with name, type, value := body, all := [name]})
-      if !stx[3].isNone then
-        let idx := (src.getModuleIdx? pinned).get!
-        let matchers := Meta.Match.Extension.extension.getModuleEntries src idx (level := .private)
-        if let some entry := matchers.find? (·.name == ci.name) then
-          modifyEnv fun env => Meta.Match.Extension.addMatcherInfo env name entry.info
-      setReducibilityStatus name (getReducibilityStatusCore src ci.name)
-      withOptions (fun opts => Elab.async.set opts false) do Lean.compileDecls #[name] (logErrors := false)
-    | _ => throwError "expected a private theorem or total definition"
-
 /-- The compiler emits reflexive comparisons of closed bit masks in sparse matchers.
 Use the arithmetic characterization when a strict port seals its bitwise implementation. -/
 private def sparseMatcherBody (source : Environment) (body : Expr) : CoreM Expr := do
   let rules ← officialEnvironment `OmegaChecks.InitCompiler.ProofRules
   let some (.thmInfo bit) := rules.find? ``ProofRules.constructorBit
     | throwError "missing sparse constructor mask proof"
-  let candidate := body.replace fun term => do
+  let expanded ← (Meta.deltaExpand body isPrivateName (allowOpaque := true)).toIO'
+    {fileName := "<sparse matcher>", fileMap := default} {env := source}
+  let candidate := expanded.replace fun term => do
     let value ← if term.isAppOfArity `Nat.ne_of_beq_eq_false 3 then some (mkConst `Bool.false)
       else if term.isAppOfArity `Nat.eq_of_beq_eq_true 3 then some (mkConst `Bool.true) else none
     let args := term.getAppArgs
@@ -266,11 +228,59 @@ private def sparseMatcherBody (source : Environment) (body : Expr) : CoreM Expr 
     throwError "constructor mask proof differs from the pinned matcher"
   ofExcept (translateProofTerm source candidate)
 
+/-- Restore the private kernel declaration at the lexical owner of the pinned helper. -/
+@[command_parser, builtin_command_parser] def portPrivate := leading_parser
+  "port_private_declaration " >> ident >> optional (" by_reflexivity" <|> " by_pointwise_recursion" <|> " by_sparse_cases") >>
+  optional " keeping_private_names" >> optional (" with_private_proofs " >> sepBy1 ident ",")
+
+@[builtin_command_elab portPrivate] def elabPortPrivate : CommandElab := fun stx => do
+  let owner ← getMainModule
+  unless owner.getRoot == `OmegaInit do throwError "expected an OmegaInit module"
+  let pinned := owner.replacePrefix `OmegaInit `Init
+  let src ← officialEnvironment pinned
+  let helper := stx[1].getId
+  let sourceName := mkPrivateNameCore pinned helper
+  unless src.getModuleIdxFor? sourceName == src.getModuleIdx? pinned do throwErrorAt stx[1] "invalid private owner"
+  let some ci := src.find? sourceName | throwErrorAt stx[1] "unknown private declaration"
+  let name := mkPrivateNameCore owner (omegaName helper)
+  liftCoreM <| withoutExporting do
+    let sparse := !stx[2].isNone && stx[2][0].getAtomVal == "by_sparse_cases"
+    if !stx[2].isNone && stx[2][0].getAtomVal == "by_reflexivity" then
+      let .thmInfo t := ci | throwError "expected a private equation"
+      let type := InitKernelPort.translate InitKernelPort.portName t.type
+      let some value := elementaryProof? (← getEnv) type | throwError "expected a reflexive equation"
+      Lean.addDecl (.thmDecl {t with name, type, value, all := [name]})
+      return
+    let type ← ofExcept (translateProofTerm src ci.type)
+    match ci with
+    | .thmInfo t =>
+      if sparse then throwError "expected a private sparse matcher definition"
+      let body ← if stx[2].isNone then pure t.value else do
+        let rule ← Recursion.loadRule
+        Recursion.specialize src rule ci t.value (alignNatBranches := true)
+      Lean.addDecl (.thmDecl {t with name, type, value := ← sourceValue src body stx[4], all := [name]})
+    | .defnInfo d =>
+      unless (sparse || stx[2].isNone) && stx[4].isNone do throwError "expected a private theorem"
+      unless d.safety == .safe && d.all == [d.name] do throwError "expected a total nonmutual definition"
+      let body ← if sparse then sparseMatcherBody src d.value
+        else if stx[3].isNone then ofExcept (translateProofTerm src d.value)
+        else pure (InitKernelPort.translate InitKernelPort.portName d.value)
+      Lean.addDecl (.defnDecl {d with name, type, value := body, all := [name]})
+      if !stx[3].isNone then
+        let idx := (src.getModuleIdx? pinned).get!
+        let matchers := Meta.Match.Extension.extension.getModuleEntries src idx (level := .private)
+        if let some entry := matchers.find? (·.name == ci.name) then
+          modifyEnv fun env => Meta.Match.Extension.addMatcherInfo env name entry.info
+      setReducibilityStatus name (getReducibilityStatusCore src ci.name)
+      withOptions (fun opts => Elab.async.set opts false) do Lean.compileDecls #[name] (logErrors := false)
+    | _ => throwError "expected a private theorem or total definition"
+
 /-- Remove proposition casts from a pinned body while preserving its definition in the
 official kernel. The strict kernel checks the translated term again at its original type. -/
-private def translateConstructiveBody (source : Environment) (value : Expr) : CoreM Expr := do
-  let candidate := constructiveCasts source value (useEquivalences := true)
-  let candidate ← decidableProof source candidate
+private def translateConstructiveBody (source : Environment) (value : Expr)
+    (rules : NameMap ConstantInfo := {}) : CoreM Expr := do
+  let candidate := constructiveCasts source value rules (useEquivalences := true)
+  let candidate ← decidableProof source candidate rules
   unless (Kernel.check source {} candidate).isOk && Kernel.isDefEqGuarded source {} value candidate do
     throwError "constructive replacement does not convert to the pinned body"
   ofExcept (translateProofTerm source candidate)
@@ -284,7 +294,7 @@ private def annotateDefaultType (name : Name) (translated : Expr) : CoreM Expr :
 
 @[command_parser, builtin_command_parser] def portProof := leading_parser
   "port_proof " >> ident >> optional (" using " >> ident) >>
-    optional ((" by_reflexivity" <|> " by_finite_cases" <|> " by_constructive_casts" <|> " by_sparse_cases" <|> " by_pointwise_recursion") >>
+    optional ((" by_reflexivity" <|> " by_finite_cases" <|> " by_constructive_casts" <|> " by_constructive_rules" <|> " by_sparse_cases" <|> " by_pointwise_recursion") >>
       optional " exposing_proof")
 
 @[builtin_command_elab portProof] def elabPortProof : CommandElab := fun stx => do
@@ -304,6 +314,9 @@ private def annotateDefaultType (name : Name) (translated : Expr) : CoreM Expr :
       let term ← if sparse then
         let some body := info.value? (allowOpaque := true) | throwError "expected a sparse matcher theorem"
         sparseMatcherBody src body
+      else if stx[3][0].getAtomVal == "by_constructive_rules" then do
+        let some body := info.value? (allowOpaque := true) | throwError "expected a proof body"
+        translateConstructiveBody src body (← loadConstructiveRules)
       else if stx[3][0].getAtomVal == "by_constructive_casts" then do
         let some body := info.value? (allowOpaque := true) | throwError "expected a proof body"
         translateConstructiveBody src body

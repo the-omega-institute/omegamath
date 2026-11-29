@@ -21,6 +21,25 @@ public def officialEnvironment (owner : Name) : IO Environment := do
   cachedOwner.set (some (owner, env))
   return env
 
+/-- Expand the local implementation of the transport rules once for each elaboration process. -/
+private initialize cachedRules : IO.Ref (Option (NameMap ConstantInfo)) ← IO.mkRef none
+
+public def loadConstructiveRules : IO (NameMap ConstantInfo) := do
+  if let some rules ← cachedRules.get then return rules
+  let ruleModule := `OmegaChecks.InitCompiler.ProofRules
+  let ruleEnv ← importModules #[{module := ruleModule}] {} (level := .private)
+  let mut proofRules := {}
+  for name in #[`notLtDecidable, `notLtOrDecidable, `iteCongr, `diteCongr, `forallDomain, `decideCongr, `natBEq, `intBEq, `intBNe, `intBLt, `intBLe,
+                `polyBEq, `ringPowerBEq, `ringMonBEq, `ringPolyBEq] do
+    let some info := ruleEnv.find? (ruleModule ++ name) | throw <| IO.userError s!"missing proof rule {name}"
+    let .thmInfo th := info | throw <| IO.userError s!"expected a theorem for {name}"
+    let localRule := fun n => ruleEnv.getModuleIdxFor? n == ruleEnv.getModuleIdx? ruleModule
+    let body ← (Meta.deltaExpand th.value localRule (allowOpaque := true)).toIO'
+      {fileName := "<constructive transport>", fileMap := default} {env := ruleEnv}
+    proofRules := proofRules.insert name (.thmInfo {th with value := body})
+  cachedRules.set (some proofRules)
+  return proofRules
+
 private abbrev Helpers := Std.HashMap Name (List Name × Expr)
 
 /-- Preserve sharing while expanding the private implementation of an official proof. -/

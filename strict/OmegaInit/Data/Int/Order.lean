@@ -5,6 +5,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 prelude
 public import OmegaInit.Data.Int.Basic
+public import OmegaInit.Data.Order.Classes
+import OmegaInit.Data.Order.Factories
 import OmegaInit.Data.Int.Lemmas
 import all OmegaInit.Data.Int.Basic
 import all OmegaInit.Prelude
@@ -363,3 +365,13 @@ port_proof Int.not_lt_of_ge by_constructive_casts
 port_proof Int.le_of_not_gt by_constructive_casts
 port_proof Int.sub_neg_of_lt by_constructive_casts
 port_proof Int.sub_nonpos_of_le by_constructive_casts
+
+port_proof Int.instIsLinearOrder by_constructive_casts
+attribute [instance] Omega.Int.instIsLinearOrder
+port_private_declaration Int.toNat_add.match_1_1
+port_proof Int.toNat_add by_constructive_casts
+port_private_declaration Int.toNat_mul.match_1_1
+port_proof Int.toNat_mul by_constructive_casts
+port_private_declaration Int.mul_nonneg.match_1_1
+port_proof Int.mul_nonneg by_constructive_casts
+port_proof Int.add_nonneg by_constructive_casts
