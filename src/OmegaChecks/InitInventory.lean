@@ -28,6 +28,8 @@ meta import OmegaChecks.InitInventory.OrderedFieldModel
 import OmegaChecks.InitInventory.WeakRingComparison
 meta import OmegaChecks.InitInventory.WeakRingComparison
 meta import OmegaChecks.InitInventory.Conditional
+import OmegaChecks.InitInventory.TakeFiniteness
+meta import OmegaChecks.InitInventory.TakeFiniteness
 import OmegaChecks.InitInventory.FieldNormalization
 meta import OmegaChecks.InitInventory.FieldNormalization
 meta import OmegaChecks.InitInventory.ChoiceOperands
@@ -820,6 +822,13 @@ private def inventory (lib strictDir : System.FilePath) (visible strict full wit
           (``Quot.indepCoherent).toString, (``Quot.sound).toString,
           (``OmegaChecks.InitBoundaries.HeterogeneousQuotient.soundOfLiftArgument).toString]
         pure (some (``Quot.indepCoherent).toString)
+      else if owner == `Init.Data.Iterators.Combinators.Monadic.Take && name == `Std.Iterators.Types.Take.Rel.eq_1 then do
+        let certify := OmegaChecks.InitBoundaries.TakeFiniteness.certifyFormation visible info
+        (Meta.MetaM.run' certify).toIO' {fileName := "<Take finiteness decision>", fileMap := default} {env := witnesses}
+        certifiedFormationArguments := certifiedFormationArguments.push #[owner.toString, name.toString,
+          (``Classical.propDecidable).toString, (``OmegaChecks.InitBoundaries.TakeFiniteness.RelationDecision).toString,
+          (``OmegaChecks.InitBoundaries.TakeFiniteness.decideRelation).toString]
+        pure (some (``Classical.propDecidable).toString)
       else if owner == `Init.Internal.Order.While && name == `Lean.Loop.forIn.eq_1 then do
         let certify := OmegaChecks.InitBoundaries.ChoiceOperands.checkLoopEndpoint visible info
         (Meta.MetaM.run' certify).toIO' {fileName := "<public loop endpoint>", fileMap := default} {env := visible}
@@ -1026,7 +1035,8 @@ def main (args : List String) : IO Unit := do
     {module := `OmegaChecks.InitInventory.MonadLift},
     {module := `OmegaChecks.InitInventory.OrderedFieldModel},
     {module := `OmegaChecks.InitInventory.ULiftMonad},
-    {module := `OmegaChecks.InitInventory.FieldNormalization}] {} (level := .private)
+    {module := `OmegaChecks.InitInventory.FieldNormalization},
+    {module := `OmegaChecks.InitInventory.TakeFiniteness}] {} (level := .private)
   let lib ← getLibDir sysroot
   searchPathRef.set [lib]
   let modules ← installedModules lib `Init
