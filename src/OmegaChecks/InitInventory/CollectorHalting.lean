@@ -2,6 +2,7 @@ module
 
 public import Mathlib.Computability.Halting
 public import OmegaChecks.InitInventory.Collector
+public import OmegaChecks.InitInventory.Logic
 public import OmegaChecks.InitInventory.StringSearchLoops
 import all Init.Data.Slice.Operations
 import all Init.Data.Iterators.ToIterator
@@ -24,6 +25,21 @@ private theorem boundedSignal_iff_halts (c : Code) (input : Nat) :
   · rintro ⟨value, h⟩
     obtain ⟨fuel, hit⟩ := Code.evaln_complete.mp h
     exact ⟨fuel, Option.isSome_iff_exists.mpr ⟨value, hit⟩⟩
+
+/-- The default decisions of the original interface would decide the halting of partial
+recursive codes on each fixed input by testing their bounded evaluations. -/
+theorem not_computable_inhabited_decision
+    (make : type_of% @Classical.decidableInhabited) (input : Nat) :
+    ¬ Computable (fun c : Code => ClassicalConsequences.inhabitedDecisionBit make
+      (fun fuel => (Code.evaln fuel c input).isSome)) := by
+  intro computes
+  apply ComputablePred.halting_problem input
+  apply ComputablePred.of_eq (p := fun c : Code => ClassicalConsequences.inhabitedDecisionBit make
+    (fun fuel => (Code.evaln fuel c input).isSome) = true)
+  · exact ⟨inferInstance, by simpa using computes⟩
+  · intro c
+    exact (ClassicalConsequences.inhabitedDecisionBit_iff make _).trans
+      (boundedSignal_iff_halts c input)
 
 /-- The raw finiteness bit required by the pinned `Take.Rel.eq_1` is noncomputable
 on bounded simulations, even with natural-number states, unit outputs and no skips. -/

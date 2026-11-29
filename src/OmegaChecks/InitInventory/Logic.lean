@@ -569,6 +569,43 @@ run_cmd
 theorem ofInhabitedDecision (dec : type_of% @Classical.decidableInhabited) : type_of% @Classical.em :=
   fun p => ofDecision (dec p).default
 
+/-- Decide occurrence on an arbitrary Boolean stream using the default decision. -/
+@[noinline] def inhabitedDecisionBit (make : type_of% @Classical.decidableInhabited) (s : Nat → Bool) : Bool :=
+  @decide (∃ n, s n = true) (make _).default
+
+theorem inhabitedDecisionBit_iff (make : type_of% @Classical.decidableInhabited) (s : Nat → Bool) :
+    inhabitedDecisionBit make s = true ↔ ∃ n, s n = true := by
+  letI := (make (∃ n, s n = true)).default
+  exact ⟨of_decide_eq_true, decide_eq_true⟩
+
+/-- Constant-false and constant-true streams force opposite results for any implementation. -/
+theorem noErasedInhabitedDecision (make : type_of% @Classical.decidableInhabited) :
+    ¬ ∃ native : Unit → Bool, ∀ s, native () = inhabitedDecisionBit make s := by
+  rintro ⟨native, same⟩
+  have appears := (inhabitedDecisionBit_iff make (fun _ => true)).mpr ⟨0, rfl⟩
+  have absent := (inhabitedDecisionBit_iff make (fun _ => false)).mp
+    ((same (fun _ => false)).symm.trans ((same (fun _ => true)).trans appears))
+  obtain ⟨_, bad⟩ := absent
+  exact Bool.noConfusion bad
+
+/- The pinned native client has a live stream argument. Its worker receives only the
+classifier, applies it to an erased proposition and returns the resulting decision tag. -/
+run_cmd
+  let env ← getEnv
+  let client := ``inhabitedDecisionBit
+  let worker := client ++ `_redArg
+  let some (.fdecl _ #[make, stream] .uint8
+    (.vdecl bit .uint8 (.fap called #[.var arg]) (.ret (.var result))) _) := IR.findEnvDecl env client
+    | throwError "unexpected stream decision client {client}"
+  unless make.ty == .object && stream.ty == .object && arg == make.x && called == worker && bit == result do
+    throwError "unexpected stream data flow in {client}"
+  let some (.fdecl _ #[make] .uint8
+    (.vdecl tag .tagged (.ap f #[.erased])
+      (.vdecl bit .uint8 (.unbox arg) (.ret (.var result)))) _) := IR.findEnvDecl env worker
+    | throwError "unexpected stream decision worker {worker}"
+  unless make.ty == .object && make.x == f && tag == arg && bit == result do
+    throwError "unexpected decision tag data flow in {worker}"
+
 theorem ofNonemptyDecision (dec : type_of% @Classical.instNonemptyDecidable) : type_of% @Classical.em :=
   fun p => (dec p).elim ofDecision
 
