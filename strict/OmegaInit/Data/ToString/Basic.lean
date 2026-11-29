@@ -15,3 +15,6 @@ port_definition instToStringString with_native_code with_pinned_visibility
 
 attribute [instance] Omega.instToStringString
 attribute [instance] Omega.instToStringNat
+
+port_definition instToStringFormat with_native_code with_pinned_visibility
+attribute [instance] Omega.instToStringFormat

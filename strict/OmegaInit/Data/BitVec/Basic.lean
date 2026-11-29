@@ -13,6 +13,7 @@ public meta import OmegaInit.Prelude
 public meta import OmegaInit.Meta.Defs
 public import OmegaInit.Data.BitVec.BasicAux
 public import OmegaInit.Data.UInt.BasicAux
+public import OmegaInit.Data.ToString.Basic
 public import OmegaInit.Data.Repr
 public import OmegaInit.GetElem
 import OmegaInit.Data.Nat.Bitwise.Lemmas
@@ -67,6 +68,8 @@ port_definition BitVec.toHex with_native_code with_pinned_visibility
 port_definition BitVec.repr with_native_code with_pinned_visibility
 port_definition BitVec.instRepr with_native_code with_pinned_visibility
 attribute [instance] Omega.BitVec.instRepr
+port_definition BitVec.instToString with_native_code with_pinned_visibility
+attribute [instance] Omega.BitVec.instToString
 port_definition BitVec.neg with_native_code with_pinned_visibility
 port_definition BitVec.instNeg with_native_code with_pinned_visibility
 attribute [instance] Omega.BitVec.instNeg
@@ -238,8 +241,7 @@ attribute [instance] Omega.BitVec.instMax
 port_proof BitVec.cast.congr_simp by_constructive_casts
 port_congr_kinds BitVec.cast.congr_simp
 
-/- The package supplies BitVec.instToString through the pinned Std.Format.pretty.
-The strict source still lacks its partial pretty printer. The parser descriptions
+/- The parser descriptions
 BitVec.«term__#__» and BitVec.«term__#'__» and the functions
 BitVec.unexpandBitVecOfNat and BitVec.unexpandBitVecOfNatLt have their pinned
 types and bodies. Literal elaboration and printing require hosted parser, macro,

@@ -1,11 +1,31 @@
 module
 
 public import Lean
+import OmegaChecks.InitPort.Translation
 
 /-! Check a recursive equation at every constructor of a structural argument. -/
 
 open Lean
 namespace OmegaChecks.InitCompiler
+
+/-- A pinned partial definition has a safe opaque face and a separate compiler-only recursion.
+Keep its original fallback in the kernel and translate the executable code on the strict types. -/
+public def pinnedPartialCode? (source : Environment) (ci : ConstantInfo) : Option DefinitionVal := do
+  let .opaqueInfo dst := ci | none
+  let sourceName := InitKernelPort.originalName dst.name
+  guard (sourceName.getRoot != `Omega && InitKernelPort.portName sourceName == dst.name &&
+    !isExtern source sourceName && (Compiler.getImplementedBy? source sourceName).isNone)
+  let some (.opaqueInfo src) := source.find? sourceName | none
+  let recName := Compiler.mkUnsafeRecName src.name
+  let some (.defnInfo d) := source.find? recName | none
+  let translate := InitKernelPort.translate InitKernelPort.portName
+  guard (source.getModuleIdxFor? recName == source.getModuleIdxFor? sourceName &&
+    !src.isUnsafe && !dst.isUnsafe && d.safety == DefinitionSafety.partial && d.all == [recName] &&
+    src.levelParams == dst.levelParams && d.levelParams == dst.levelParams &&
+    translate src.type == dst.type && translate d.type == dst.type && translate src.value == dst.value)
+  let name := Compiler.mkUnsafeRecName dst.name
+  let value := (translate d.value).replace fun e => if e.isConstOf name then some (.const dst.name e.constLevels!) else none
+  return {d with name, all := [name], type := dst.type, value, safety := .safe}
 
 private def forallConstructors (type : Expr) (check : Expr → MetaM Bool) : MetaM Bool := do
   let type ← Meta.whnf type

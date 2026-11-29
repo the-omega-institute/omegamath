@@ -22,6 +22,41 @@ LEAN_EXPORT lean_obj_res omega_word_mixHash(lean_obj_arg left, lean_obj_arg righ
     return lean_uint64_to_nat(value);
 }
 
+extern lean_obj_res lean_string_pushn(lean_obj_arg, uint32_t, lean_obj_arg);
+extern lean_obj_res lean_string_posof(lean_obj_arg, uint32_t);
+extern lean_obj_res lean_string_offsetofpos(lean_obj_arg, lean_obj_arg);
+
+LEAN_EXPORT lean_obj_res omega_word_String_Internal_pushn(lean_obj_arg text, lean_obj_arg c, lean_obj_arg n) {
+    lean_object *alias;
+    lean_object *s = omega_string_take_native(text, &alias);
+    uint32_t cp = lean_uint32_of_nat(c);
+    lean_dec(c);
+    lean_object *result = lean_string_pushn(s, cp, n);
+    if (alias) lean_dec_ref(alias);
+    return omega_take_string(result);
+}
+
+LEAN_EXPORT lean_obj_res omega_word_String_Internal_posOf(lean_obj_arg text, lean_obj_arg c) {
+    lean_object *s = omega_string_to_lean(text);
+    uint32_t cp = lean_uint32_of_nat(c);
+    lean_dec(text);
+    lean_dec(c);
+    return lean_string_posof(s, cp);
+}
+
+LEAN_EXPORT lean_obj_res omega_word_String_Internal_offsetOfPos(lean_obj_arg text, lean_obj_arg pos) {
+    lean_object *s = omega_string_to_lean(text);
+    lean_dec(text);
+    return lean_string_offsetofpos(s, pos);
+}
+
+LEAN_EXPORT lean_obj_res omega_word_String_Internal_next(b_lean_obj_arg text, b_lean_obj_arg pos) {
+    lean_object *s = omega_string_to_lean(text);
+    lean_object *result = lean_string_utf8_next(s, pos);
+    lean_dec(s);
+    return result;
+}
+
 LEAN_EXPORT lean_obj_res omega_word_Nat_powMod(b_lean_obj_arg base, b_lean_obj_arg exponent, b_lean_obj_arg modulus) {
     return lean_nat_powmod(base, exponent, modulus);
 }

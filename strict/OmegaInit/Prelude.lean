@@ -907,6 +907,12 @@ port_definition String.Pos.Raw.ctorIdx
 port_definition String.Pos.Raw.noConfusionType
 port_definition String.Pos.Raw.noConfusion
 port_definition String.Pos.Raw.mk.noConfusion
+port_definition instDecidableEqRaw.match_3
+port_definition instDecidableEqRaw.match_1
+port_proof instDecidableEqRaw._proof_1
+port_proof instDecidableEqRaw._proof_2
+port_definition instDecidableEqRaw with_native_code with_pinned_visibility
+
 port_proof Char.ext
 port_proof Char.val_eq_of_eq
 port_proof Char.ne_of_val_ne
@@ -915,6 +921,7 @@ port_definition instDecidableEqChar.match_1
 port_proof instDecidableEqChar._proof_1
 port_definition instDecidableEqChar with_native_code
 attribute [instance] Omega.instDecidableEqChar
+attribute [instance] Omega.instDecidableEqRaw
 attribute [instance] Omega.Applicative.toFunctor
 attribute [instance] Omega.Applicative.toPure
 attribute [instance] Omega.Applicative.toSeq

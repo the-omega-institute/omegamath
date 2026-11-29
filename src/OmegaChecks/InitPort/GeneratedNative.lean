@@ -29,25 +29,6 @@ open Lean Compiler LCNF OmegaChecks.InitPort.NativeState
 
 namespace GeneratedNative
 
-/-- A pinned partial definition has a safe opaque face and a separate compiler-only recursion.
-Keep its original fallback in the kernel and translate the executable code on the strict types. -/
-private def pinnedPartialCode? (source : Environment) (ci : ConstantInfo) : Option DefinitionVal := do
-  let .opaqueInfo dst := ci | none
-  let sourceName := InitKernelPort.originalName dst.name
-  guard (sourceName.getRoot != `Omega && InitKernelPort.portName sourceName == dst.name &&
-    !isExtern source sourceName && (Compiler.getImplementedBy? source sourceName).isNone)
-  let some (.opaqueInfo src) := source.find? sourceName | none
-  let recName := Compiler.mkUnsafeRecName src.name
-  let some (.defnInfo d) := source.find? recName | none
-  let translate := InitKernelPort.translate InitKernelPort.portName
-  guard (source.getModuleIdxFor? recName == source.getModuleIdxFor? sourceName &&
-    !src.isUnsafe && !dst.isUnsafe && d.safety == DefinitionSafety.partial && d.all == [recName] &&
-    src.levelParams == dst.levelParams && d.levelParams == dst.levelParams &&
-    translate src.type == dst.type && translate d.type == dst.type && translate src.value == dst.value)
-  let name := Compiler.mkUnsafeRecName dst.name
-  let value := (translate d.value).replace fun e => if e.isConstOf name then some (.const dst.name e.constLevels!) else none
-  return {d with name, all := [name], type := dst.type, value, safety := .safe}
-
 private def pinnedRecursion? (source : Environment) (strictName : Name) : Option DefinitionVal := do
   let recName := Compiler.mkUnsafeRecName (InitKernelPort.originalName strictName)
   let some (.defnInfo code) := source.find? recName | none
@@ -446,7 +427,7 @@ private unsafe def install (source publicSource : Environment) (lib out : System
         locals := locals ++ family
     | .opaqueInfo dst =>
       if !onlyLayouts && !oldNative.contains ci.name then
-        if let some d := pinnedPartialCode? source ci then
+        if let some d := OmegaChecks.InitCompiler.pinnedPartialCode? source ci then
           candidates := candidates.push ci.name
           partialCode := partialCode.insert ci.name d
         else

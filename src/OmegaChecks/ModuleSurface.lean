@@ -534,25 +534,33 @@ private def checkStructures (port ref full pinned : Environment) (owner : Name) 
         return lexical.replacePrefix `_private.OmegaInit `_private.Init ++
           (privateToUserName n).replacePrefix `Omega .anonymous
     return n.replacePrefix `Omega .anonymous
-  for name in sparseCasesOnExt.getModuleEntries port idx do
-    let original := rename name
-    let some upstream := ref.getModuleIdx? (counterpart owner) | throw <| IO.userError s!"missing {counterpart owner}"
-    -- Exported extension entries also record private matchers whose declarations
-    -- and active tags are visible only in the full environment.
-    let hidden := isPrivateName name && !port.contains name
-    let target := if hidden then full else port
-    let source := if hidden then pinned else ref
-    unless (sparseCasesOnExt.getModuleEntries ref upstream).contains original &&
-        port.contains name == ref.contains original &&
-        (target.getModuleIdxFor? name).any (fun i => target.header.moduleNames[i]! == owner) &&
-        (source.getModuleIdxFor? original).any (fun i => source.header.moduleNames[i]! == counterpart owner) &&
-        isSparseCasesOn target name && isSparseCasesOn source original do
-      throw <| IO.userError s!"unmatched sparse cases registration for {owner}/{name}"
-  for name in Meta.completionBlackListExt.getModuleEntries port idx do
-    unless port.getModuleIdxFor? name == some idx &&
-        ref.getModuleIdxFor? (rename name) == ref.getModuleIdx? (counterpart owner) &&
-        Meta.completionBlackListExt.isTagged ref (rename name) do
-      throw <| IO.userError s!"unmatched completion blacklist entry for {owner}/{name}"
+  let checkTags (kind : String) (entries : Environment → ModuleIdx → Array Name)
+      (isTagged : Environment → Name → Bool) : IO Unit := do
+    let names := entries port idx
+    if names.isEmpty then return
+    let some sourceIdx := ref.getModuleIdx? (counterpart owner)
+      | throw <| IO.userError s!"missing {kind} owner {owner}"
+    let originals := entries ref sourceIdx
+    for name in names do
+      let original := rename name
+      let exported := port.getModuleIdxFor? name == some idx
+      let upstreamExported := ref.getModuleIdxFor? original == some sourceIdx
+      let tagged := isTagged port name
+      unless exported == upstreamExported && tagged == isTagged ref original && originals.contains original do
+        throw <| IO.userError s!"unmatched {kind} entry for {owner}/{name}"
+      if isPrivateName name then
+        let some portIdx := full.getModuleIdx? owner
+          | throw <| IO.userError s!"missing private {kind} owner {owner}"
+        let some pinnedIdx := pinned.getModuleIdx? (counterpart owner)
+          | throw <| IO.userError s!"missing private {kind} reference {owner}"
+        unless full.getModuleIdxFor? name == some portIdx && pinned.getModuleIdxFor? original == some pinnedIdx &&
+            isTagged full name && isTagged pinned original do
+          throw <| IO.userError s!"unmatched private {kind} entry for {owner}/{name}"
+      else unless exported && tagged do
+        throw <| IO.userError s!"hidden public {kind} entry for {owner}/{name}"
+  checkTags "sparse cases" (fun env i => sparseCasesOnExt.getModuleEntries env i) isSparseCasesOn
+  checkTags "completion blacklist" (fun env i => Meta.completionBlackListExt.getModuleEntries env i)
+    (fun env n => Meta.completionBlackListExt.isTagged env n)
   for (name, info) in noConfusionExt.getModuleEntries port idx do
     let upstream := rename name
     let some sourceIdx := ref.getModuleIdx? (counterpart owner)
@@ -853,10 +861,13 @@ def check (strict : Environment) (full? : Option Environment := none) : IO (Arra
     env.header.moduleData[idx]!.constNames.any fun n => n == Meta.mkSmartUnfoldingNameFor n.getPrefix
   let matcherOwners := strict.allImportedModuleNames.filter fun owner =>
     isBasis owner && (hasMatchers strict owner || hasMatchers full owner)
-  let mut pinnedOwners := nativeOwners ++ matcherOwners.filter (!nativeOwners.contains ·)
-  if strict.getModuleIdx? `OmegaInit.Data.Array.Subarray |>.isSome then
-    unless pinnedOwners.contains `OmegaInit.Data.Array.Subarray do
-      pinnedOwners := pinnedOwners.push `OmegaInit.Data.Array.Subarray
+  let privateTagOwners := strict.allImportedModuleNames.filter fun owner =>
+    isBasis owner && (strict.getModuleIdx? owner).any fun idx =>
+      (sparseCasesOnExt.getModuleEntries strict idx).any isPrivateName ||
+      (Meta.completionBlackListExt.getModuleEntries strict idx).any isPrivateName
+  let pinnedOwners := strict.allImportedModuleNames.filter fun owner =>
+    nativeOwners.contains owner || matcherOwners.contains owner || privateTagOwners.contains owner ||
+    owner == `OmegaInit.Data.Array.Subarray
   let pinned ← importModules (pinnedOwners.map fun n => {module := counterpart n, importAll := true}) {}
   for port in strict.allImportedModuleNames do
     if !isBasis port then continue
