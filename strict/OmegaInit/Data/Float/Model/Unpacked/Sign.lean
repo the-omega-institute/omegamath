@@ -4,16 +4,48 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Julia M. Himmel
 -/
 module
+
 prelude
+public import OmegaInit.Data.Int.Basic
+public import OmegaInit.Data.BitVec.Basic
+public import OmegaInit.Data.Repr
+public import OmegaInit.Data.Ord.Basic
+import OmegaInit.SizeOf
 
-noncomputable section
+port_inductive Float.Model.UnpackedFloat.Sign
 
-public section
+port_definition Float.Model.UnpackedFloat.Sign.ctorIdx with_native_code keeping_private_names with_pinned_visibility
+port_definition Float.Model.UnpackedFloat.Sign.ofNat with_native_code keeping_private_names with_pinned_visibility
+port_proof Float.Model.UnpackedFloat.Sign.ofNat_ctorIdx by_constructive_casts
+port_proof Float.Model.UnpackedFloat.instDecidableEqSign._proof_1 by_constructive_casts
+port_definition Float.Model.UnpackedFloat.Sign.noConfusionType keeping_private_names with_pinned_visibility
+port_definition Float.Model.UnpackedFloat.Sign.noConfusion keeping_private_names with_pinned_visibility
+port_proof Float.Model.UnpackedFloat.instDecidableEqSign._proof_2 by_constructive_casts
+port_definition Float.Model.UnpackedFloat.Sign._sizeOf_1 keeping_private_names with_pinned_visibility
+port_definition Float.Model.UnpackedFloat.Sign._sizeOf_inst keeping_private_names with_pinned_visibility
+port_definition Float.Model.UnpackedFloat.Sign.instMul.match_1 with_native_code keeping_private_names with_pinned_visibility
+port_definition Float.Model.UnpackedFloat.Sign.instMul with_native_code keeping_private_names with_pinned_visibility
+port_private_declaration Float.Model.UnpackedFloat.instReprSign.repr.match_1 keeping_private_names
+port_definition Float.Model.UnpackedFloat.instReprSign.repr with_native_code keeping_private_names with_pinned_visibility
+port_definition Float.Model.UnpackedFloat.Sign.instDiv with_native_code keeping_private_names with_pinned_visibility
+port_definition Float.Model.UnpackedFloat.Sign.ofBitVec with_native_code keeping_private_names with_pinned_visibility
+port_definition Float.Model.UnpackedFloat.instReprSign with_native_code keeping_private_names with_pinned_visibility
+port_definition Float.Model.UnpackedFloat.Sign.ctorElimType keeping_private_names with_pinned_visibility
+port_definition Float.Model.UnpackedFloat.Sign.instNeg.match_1 with_native_code keeping_private_names with_pinned_visibility
+port_definition Float.Model.UnpackedFloat.Sign.instNeg with_native_code keeping_private_names with_pinned_visibility
+port_proof Float.Model.UnpackedFloat.Sign.negative.sizeOf_spec by_constructive_casts
+port_definition Float.Model.UnpackedFloat.Sign.ctorElim with_native_code keeping_private_names with_pinned_visibility
+port_definition Float.Model.UnpackedFloat.Sign.positive.elim with_native_code keeping_private_names with_pinned_visibility
+port_definition Float.Model.UnpackedFloat.instDecidableEqSign with_native_code keeping_private_names with_pinned_visibility
+port_definition Float.Model.UnpackedFloat.Sign.instOrd with_native_code keeping_private_names with_pinned_visibility
+port_definition Float.Model.UnpackedFloat.Sign.negative.elim with_native_code keeping_private_names with_pinned_visibility
+port_proof Float.Model.UnpackedFloat.Sign.positive.sizeOf_spec by_constructive_casts
+port_definition Float.Model.UnpackedFloat.Sign.toBitVec with_native_code keeping_private_names with_pinned_visibility
+port_definition Float.Model.UnpackedFloat.Sign.apply with_native_code keeping_private_names with_pinned_visibility
 
-namespace Omega
-
-inductive Float.Model.UnpackedFloat.Sign where
-  | negative
-  | positive
-
-end Omega
+attribute [instance] Omega.Float.Model.UnpackedFloat.instReprSign
+attribute [instance] Omega.Float.Model.UnpackedFloat.instDecidableEqSign
+attribute [instance] Omega.Float.Model.UnpackedFloat.Sign.instMul
+attribute [instance] Omega.Float.Model.UnpackedFloat.Sign.instDiv
+attribute [instance] Omega.Float.Model.UnpackedFloat.Sign.instNeg
+attribute [instance] Omega.Float.Model.UnpackedFloat.Sign.instOrd
