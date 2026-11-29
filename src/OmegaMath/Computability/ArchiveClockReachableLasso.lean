@@ -81,6 +81,7 @@ private theorem discovery_reachableIndices_iff (graph : IndexedGraph)
       · exact fromSeed i seed
       · exact closedT j (fromQueue j listedJ) i edge)
     row
+  rw [reachableIndices_eq_grow]
   exact exactP.trans ⟨fun h => h.elim id (fun outside => (Nat.not_le_of_lt within outside.1).elim),
     Or.inl⟩
 
@@ -105,7 +106,7 @@ private theorem discovery_reachable_count (vertices : Array (PProd S S)) (index 
     simp only [listed, List.filter_map, List.length_map, Function.comp_def]
   rw [← counts]
   have uniqueQueue : listed.Nodup := (discoverRows_bounded graph index starts).1
-  have uniqueReachable : reachable.Nodup := grow_nodup _ _ _
+  have uniqueReachable : reachable.Nodup := reachableIndices_nodup graph ((orderedStarts starts).map index)
   have same (row : Nat) : row ∈ reachable.filter predicate ↔ row ∈ listed.filter predicate := by
     rw [List.mem_filter, List.mem_filter]
     have within (yes : predicate row = true) : row < graph.size := by
