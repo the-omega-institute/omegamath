@@ -132,7 +132,7 @@ private def checkUmbrella (env : Environment) (port : Name) (idx : ModuleIdx) : 
 
 private def hasPinnedDeprecations (owner : Name) : Bool :=
   #[`OmegaInit.Data.Order.MinMaxOn, `OmegaInit.Data.Order.LemmasExtra, `OmegaInit.Data.List.SplitOn.Basic,
-    `OmegaInit.Data.Iterators.Consumers.Monadic.Partial].contains owner
+    `OmegaInit.Data.Iterators.Consumers.Monadic.Partial, `OmegaInit.Data.Stream].contains owner
 
 /-- The opaque .olean payload can be decoded only by its registered extension. Unknown
 extension kinds therefore require a correspondence before a port can expose them. -/
