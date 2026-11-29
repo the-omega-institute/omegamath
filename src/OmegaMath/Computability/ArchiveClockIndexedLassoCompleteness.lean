@@ -1355,13 +1355,16 @@ private theorem followRows_archive_reaches
   exact ⟨replay.archive, replay.gap, identifies ▸ walked⟩
 
 
+private def offDiagonalRow (vertices : Array (PProd S S)) (index : PProd S S → Nat)
+    (row : Nat) : Bool :=
+  match vertices[row]? with
+  | none => false
+  | some pair => index ⟨pair.fst, pair.fst⟩ != row
+
 /-- The reachable indexed pairs at which the two replays have distinct states. -/
 def reachableOffDiagonalRows (vertices : Array (PProd S S)) (index : PProd S S → Nat)
     (graph : IndexedGraph) (origin : PProd S S) : List Nat :=
-  (reachableIndices graph [index origin]).filter fun row =>
-    match vertices[row]? with
-    | none => false
-    | some p => index ⟨p.fst, p.fst⟩ != row
+  (reachableIndices graph [index origin]).filter (offDiagonalRow vertices index)
 
 private theorem reachableOffDiagonalRows_mem
     (vertices : Array (PProd S S)) (index : PProd S S → Nat)
@@ -1377,6 +1380,8 @@ private theorem reachableOffDiagonalRows_mem
     sameReading actions reflects complete [origin] (index target)).mpr
     ⟨origin, by simp, target, reached, rfl⟩
   refine List.mem_filter.mpr ⟨persisted, ?_⟩
+  change offDiagonalRow vertices index (index target) = true
+  unfold offDiagonalRow
   rw [located target]
   apply bne_iff_ne.mpr
   intro same
@@ -1876,6 +1881,8 @@ theorem reachableOffDiagonalRows_iff
       cases diagonal
       rfl
     have sameAddress : index ⟨target.fst, target.fst⟩ = index target := congrArg index id
+    change offDiagonalRow vertices index row = true at separate
+    unfold offDiagonalRow at separate
     rw [← address, located target] at separate
     change (index ⟨target.fst, target.fst⟩ != index target) = true at separate
     simp only [sameAddress, bne_self_eq_false, reduceCtorEq] at separate
