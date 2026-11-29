@@ -1571,4 +1571,529 @@ theorem searchArchiveClock_exhausted_replay_agreement {State : Type u} {Action :
       ((replayArchiveClock_correct_iff step cost sameReading readingSound archive x left).mp replayI)
       ((replayArchiveClock_correct_iff step cost sameReading readingSound archive y right).mp replayJ))
 
+section
+variable {State : Type u} {Action : Type v} {Reading : Type w}
+
+private def historyKeys (nodes : List (SearchNode State Action Reading)) : List (PProd State State) :=
+  List.rec List.nil (fun node _ rest => List.cons node.states rest) nodes
+
+private def rankedPairCovered (depth : Nat) (p : PProd State State)
+    (nodes : List (SearchNode State Action Reading)) : Prop :=
+  Or (Eq p.fst p.snd) (containsMatching
+    (fun node => And (sameUnorderedPair p node.states) (Nat.le (nodeDepth node) depth)) nodes)
+
+private theorem rankedPairCoveredAtBound (depth : Nat) (p : PProd State State)
+    (nodes : List (SearchNode State Action Reading))
+    (within : allSearchNodes (fun node => Nat.le (nodeDepth node) depth) nodes)
+    (covered : coversPair p (historyKeys nodes)) : rankedPairCovered depth p nodes :=
+  let known := fun (node : SearchNode State Action Reading) =>
+    And (sameUnorderedPair p node.states) (Nat.le (nodeDepth node) depth)
+  have combine : ∀ history : List (SearchNode State Action Reading),
+      allSearchNodes (fun node => Nat.le (nodeDepth node) depth) history →
+      containsMatching (sameUnorderedPair p) (historyKeys history) → containsMatching known history :=
+    List.rec (motive := fun history => allSearchNodes (fun node => Nat.le (nodeDepth node) depth) history →
+      containsMatching (sameUnorderedPair p) (historyKeys history) → containsMatching known history)
+      (fun _ impossible => impossible)
+      (fun _ _ ih sizes found => found.elim
+        (fun atHead => Or.inl (And.intro atHead sizes.left))
+        (fun inTail => Or.inr (ih sizes.right inTail)))
+  covered.elim Or.inl (fun present => Or.inr (combine nodes within present))
+
+private theorem rankedPairCoveredMonotone (lower upper : Nat) (p : PProd State State)
+    (nodes : List (SearchNode State Action Reading)) (ordered : Nat.le lower upper)
+    (covered : rankedPairCovered lower p nodes) : rankedPairCovered upper p nodes :=
+  covered.elim Or.inl (fun found => Or.inr (containsMatchingImplies nodes
+    (fun _ evidence => And.intro evidence.left (Nat.le_trans evidence.right ordered)) found))
+
+private theorem settledRowRanksSuccessors
+    (step : State → Action → Option (PProd State Reading)) (cost : State → Action → Int)
+    (actions : List Action) (p : PProd State State)
+    (history : List (SearchNode State Action Reading)) (limit : Nat)
+    (within : allSearchNodes (fun node => Nat.le (nodeDepth node) limit) history)
+    (settled : settledRow step cost actions p (historyKeys history)) :
+    ∀ a, containsMatching (Eq a) actions → ∀ l r,
+      Eq (step p.fst a) (Option.some l) → Eq (step p.snd a) (Option.some r) →
+        Eq l.snd r.snd → And (Eq (cost p.fst a) (cost p.snd a))
+          (rankedPairCovered limit ⟨l.fst, r.fst⟩ history) :=
+  fun a listed l r hl hr read =>
+    have next := settled a listed l r hl hr read
+    And.intro next.left (rankedPairCoveredAtBound limit ⟨l.fst, r.fst⟩ history within next.right)
+
+private def nodeIn {N : Type u} (node : N) (nodes : List N) : Prop :=
+  containsMatching (Eq node) nodes
+
+private def rankedHistoryExtension
+    (original : PendingSearch State Action Reading)
+    (originalHistory : List (SearchNode State Action Reading)) (limit : Nat)
+    (queue : PendingSearch State Action Reading)
+    (history : List (SearchNode State Action Reading)) : Prop :=
+  And (Eq (historyKeys history) queue.visited)
+    (And (allSearchNodes (fun node => Nat.le (nodeDepth node) limit) history)
+      (And (∀ node, nodeIn node originalHistory → nodeIn node history)
+        (And (∀ node, nodeIn node (queuedNodes original) → nodeIn node (queuedNodes queue))
+          (∀ node, nodeIn node history → Or (nodeIn node originalHistory) (nodeIn node (queuedNodes queue))))))
+
+private theorem extendRankedHistory
+    (sameState : State → State → Bool)
+    (original current : PendingSearch State Action Reading)
+    (originalHistory currentHistory : List (SearchNode State Action Reading))
+    (limit : Nat) (node : SearchNode State Action Reading) (nodeBound : Nat.le (nodeDepth node) limit)
+    (extension : rankedHistoryExtension original originalHistory limit current currentHistory) :
+    Exists (rankedHistoryExtension original originalHistory limit (enqueueSearchNode sameState node current)) :=
+  let Node := SearchNode State Action Reading
+  let Queue := PendingSearch State Action Reading
+  let skip := skipsSearchNode sameState node current
+  let add : Queue := ⟨current.front, List.cons node current.back, List.cons node.states current.visited⟩
+  let update := fun (bit : Bool) => Bool.rec (motive := fun _ => Queue) add current bit
+  let invariant := rankedHistoryExtension original originalHistory limit
+  checkBool (P := fun bit => Exists (invariant (update bit))) skip
+    (fun _ =>
+      have appended : Eq (queuedNodes add) ((queuedNodes current).append (List.cons node List.nil)) :=
+        (congrArg (List.append current.front)
+          (reverseOnto_append current.back List.nil (List.cons node List.nil))).trans
+          (appendAssociative current.front (reverseOnto current.back List.nil) (List.cons node List.nil)).symm
+      have retain (old : Node) (inQueue : nodeIn old (queuedNodes current)) : nodeIn old (queuedNodes add) :=
+        Eq.subst (motive := nodeIn old) appended.symm
+          ((containsMatchingAppend (Eq old) (queuedNodes current) (List.cons node List.nil)).mpr (Or.inl inQueue))
+      have join (fresh : Node) (same : Eq fresh node) : nodeIn fresh (queuedNodes add) :=
+        Eq.subst (motive := nodeIn fresh) appended.symm
+          ((containsMatchingAppend (Eq fresh) (queuedNodes current) (List.cons node List.nil)).mpr
+            (Or.inr (Or.inl same)))
+      Exists.intro (List.cons node currentHistory)
+        (And.intro (congrArg (List.cons node.states) extension.left)
+          (And.intro (And.intro nodeBound extension.right.left)
+            (And.intro (fun old had => Or.inr (extension.right.right.left old had))
+              (And.intro (fun old waiting => retain old (extension.right.right.right.left old waiting))
+                (fun candidate found => found.elim (fun fresh => Or.inr (join candidate fresh))
+                  (fun previous => (extension.right.right.right.right candidate previous).elim Or.inl
+                    (fun waiting => Or.inr (retain candidate waiting)))))))))
+    (fun _ => Exists.intro currentHistory extension)
+
+private def historyTracksRow
+    (original : PendingSearch State Action Reading) (known : List (SearchNode State Action Reading))
+    (limit : Nat) (out : Sum (ArchiveMismatch Action Reading) (PendingSearch State Action Reading)) : Prop :=
+  Sum.casesOn (motive := fun _ => Prop) out (fun _ => True) (fun next =>
+    Exists (rankedHistoryExtension original known limit next))
+
+private theorem scanFollowsRankedHistory
+    (sameState : State → State → Bool) (sameReading : Reading → Reading → Bool) (sameCost : Int → Int → Bool)
+    (step : State → Action → Option (PProd State Reading)) (cost : State → Action → Int)
+    (original : PendingSearch State Action Reading) (known : List (SearchNode State Action Reading))
+    (node : SearchNode State Action Reading) (actions : List Action)
+    (queue : PendingSearch State Action Reading) (history : List (SearchNode State Action Reading))
+    (tracked : rankedHistoryExtension original known (nodeDepth node).succ queue history) :
+    historyTracksRow original known (nodeDepth node).succ
+      (scanNodeActions sameState sameReading sameCost step cost actions node queue) :=
+  let Queue := PendingSearch State Action Reading
+  let Scan := Sum (ArchiveMismatch Action Reading) Queue
+  let limit := (nodeDepth node).succ
+  let valid := historyTracksRow original known limit
+  let scan := fun actions => scanNodeActions sameState sameReading sameCost step cost actions node
+  let Tracked := rankedHistoryExtension original known limit
+  List.rec (motive := fun actions => ∀ current prior, Tracked current prior → valid (scan actions current))
+    (fun _ prior evidence => Exists.intro prior evidence)
+    (fun action rest ih current prior evidence =>
+      let left := node.states.fst
+      let right := node.states.snd
+      let fallback := scan rest current
+      let compared := sameCost (cost left action) (cost right action)
+      let onPair := fun (l r : PProd State Reading) =>
+        let child := extendSearchNode node action l r
+        Bool.rec (motive := fun _ => Scan) fallback
+          (Bool.rec (motive := fun _ => Scan) (Sum.inl (searchNodeWitness child))
+            (scan rest (enqueueSearchNode sameState child current)) compared) (sameReading l.snd r.snd)
+      let onLeft := fun (l : PProd State Reading) => Option.casesOn (motive := fun _ => Scan)
+        (step right action) fallback (onPair l)
+      have skip := ih current prior evidence
+      checkOption (P := fun leftStep => valid (Option.casesOn (motive := fun _ => Scan) leftStep fallback onLeft))
+        (step left action) skip (fun l _ =>
+          checkOption (P := fun rightStep => valid (Option.casesOn (motive := fun _ => Scan) rightStep fallback (onPair l)))
+            (step right action) skip (fun r _ =>
+              let child := extendSearchNode node action l r
+              let advanced := enqueueSearchNode sameState child current
+              let hit : Scan := Sum.inl (searchNodeWitness child)
+              let runRest := scan rest advanced
+              let sameRead := Bool.rec (motive := fun _ => Scan) hit runRest compared
+              checkBool (P := fun flag => valid (Bool.rec (motive := fun _ => Scan) fallback sameRead flag))
+                (sameReading l.snd r.snd) (fun _ => skip) (fun _ =>
+                  checkBool (P := fun flag => valid (Bool.rec (motive := fun _ => Scan) hit runRest flag))
+                    compared (fun _ => True.intro) (fun _ =>
+                      have nextDepth : Nat.le (nodeDepth child) limit :=
+                        Eq.subst (motive := fun d => Nat.le d limit) (extendNodeDepth node action l r).symm
+                          (Nat.le_refl limit)
+                      (extendRankedHistory sameState original current known prior limit child nextDepth evidence).elim
+                        (fun next proof => ih advanced next proof))))))
+    actions queue history tracked
+
+private theorem seedBuildsRankedHistory (sameState : State → State → Bool)
+    (starts : List State) :
+    Exists (rankedHistoryExtension
+      (⟨List.nil, List.nil, List.nil⟩ : PendingSearch State Action Reading)
+      List.nil Nat.zero (seedSearch sameState starts)) :=
+  let Queue := PendingSearch State Action Reading
+  let Node := SearchNode State Action Reading
+  let blank : Queue := ⟨List.nil, List.nil, List.nil⟩
+  let keeps := rankedHistoryExtension blank List.nil Nat.zero
+  let step := fun (q : Queue) (node : Node) => enqueueSearchNode sameState node q
+  have seedsAfter (x : State) (index : Nat) (rest : List State) :
+      ∀ j (queue : Queue) past, keeps queue past →
+        Exists (keeps (seedSearchAfter sameState x index rest j queue)) :=
+    List.rec (motive := fun xs => ∀ j (q : Queue) past, keeps q past →
+      Exists (keeps (seedSearchAfter sameState x index xs j q)))
+      (fun _ _ past good => Exists.intro past good)
+      (fun y _ ih j q past good =>
+        let node : Node := ⟨⟨x, y⟩, index, j, List.nil⟩
+        (extendRankedHistory sameState blank q List.nil past Nat.zero node (Nat.le_refl Nat.zero) good).elim
+          (fun extended proof => ih j.succ (step q node) extended proof))
+      rest
+  (List.rec (motive := fun xs => ∀ i (q : Queue) past, keeps q past →
+      Exists (keeps (seedSearchFrom sameState xs i q)))
+    (fun _ _ past good => Exists.intro past good)
+    (fun x rest ih i q past good =>
+      (seedsAfter x i rest i.succ q past good).elim
+        (fun h evidence => ih i.succ (seedSearchAfter sameState x i rest i.succ q) h evidence))
+    starts Nat.zero blank List.nil)
+    (And.intro rfl (And.intro True.intro (And.intro (fun _ no => no)
+      (And.intro (fun _ no => no) (fun _ no => False.elim no)))))
+
+private theorem containsMatchingWitness {X : Type u} (P : X → Prop)
+    (nodes : List X) (found : containsMatching P nodes) :
+    Exists (fun node => And (nodeIn node nodes) (P node)) :=
+  List.rec (motive := fun xs => containsMatching P xs → Exists (fun node => And (nodeIn node xs) (P node)))
+    (fun no => False.elim no)
+    (fun node _ ih evidence => evidence.elim
+      (fun here => Exists.intro node (And.intro (Or.inl rfl) here))
+      (fun rest => (ih rest).elim (fun witness h => Exists.intro witness (And.intro (Or.inr h.left) h.right))))
+    nodes found
+
+private theorem memberMatches {X : Type u} (P : X → Prop)
+    (nodes : List X) (node : X) (present : nodeIn node nodes) (holds : P node) :
+    containsMatching P nodes :=
+  containsMatchingImplies nodes (fun _ equal => Eq.subst (motive := P) equal holds) present
+
+private theorem retainedNodesPreserveRanks
+    (earlier later : List (SearchNode State Action Reading))
+    (retains : ∀ node, nodeIn node earlier → nodeIn node later)
+    (depth : Nat) (p : PProd State State) (known : rankedPairCovered depth p earlier) :
+    rankedPairCovered depth p later :=
+  let spec := fun (node : SearchNode State Action Reading) =>
+    And (sameUnorderedPair p node.states) (Nat.le (nodeDepth node) depth)
+  known.elim Or.inl (fun present => Or.inr ((containsMatchingWitness spec earlier present).elim
+    (fun node h => memberMatches spec later node (retains node h.left) h.right)))
+
+private theorem popSplitsQueue (queue : PendingSearch State Action Reading) :
+    Option.casesOn (motive := fun _ => Prop) (popSearchNode queue) (Eq (queuedNodes queue) List.nil)
+      (fun picked => Eq (queuedNodes queue) (List.cons picked.fst (queuedNodes picked.snd))) :=
+  let Node := SearchNode State Action Reading
+  let Queue := PendingSearch State Action Reading
+  let Pop := Option (PProd Node Queue)
+  let Head := Option (PProd Node (List Node))
+  let rebuild := fun (head : Head) => Option.casesOn (motive := fun _ => List Node) head List.nil
+    (fun pair => List.cons pair.fst pair.snd)
+  let selected := fun (nodes : List Node) => List.casesOn (motive := fun _ => Head) nodes Option.none
+    (fun n rest => Option.some (PProd.mk n rest))
+  let fromQueue : Pop → Head := Option.map (fun picked => PProd.mk picked.fst (queuedNodes picked.snd))
+  have roundTrip : Eq (rebuild (selected (queuedNodes queue))) (queuedNodes queue) :=
+    List.casesOn (motive := fun nodes => Eq (rebuild (selected nodes)) nodes) (queuedNodes queue) rfl (fun _ _ => rfl)
+  have reconstructed := ((congrArg rebuild (queuedNodes_pop queue)).trans roundTrip).symm
+  (Option.casesOn (motive := fun result : Pop => Eq (queuedNodes queue) (rebuild (fromQueue result)) →
+      Option.casesOn (motive := fun _ => Prop) result (Eq (queuedNodes queue) List.nil)
+        (fun picked => Eq (queuedNodes queue) (List.cons picked.fst (queuedNodes picked.snd))))
+    (popSearchNode queue) (fun eq => eq) (fun _ eq => eq)) reconstructed
+
+private theorem orderedDepthsBoundsMember
+    (lower upper : Nat) (nodes : List (SearchNode State Action Reading))
+    (ordered : orderedDepths lower upper nodes) (chosen : SearchNode State Action Reading)
+    (present : nodeIn chosen nodes) : Nat.le lower (nodeDepth chosen) :=
+  List.rec (motive := fun entries => ∀ low, orderedDepths low upper entries →
+      nodeIn chosen entries → Nat.le low (nodeDepth chosen))
+    (fun _ _ empty => False.elim empty)
+    (fun node _ ih low ordered found => found.elim
+      (fun atHead => Eq.subst (motive := fun target => Nat.le low (nodeDepth target)) atHead.symm ordered.left)
+      (fun inTail => Nat.le_trans ordered.left (ih (nodeDepth node) ordered.right inTail)))
+    nodes lower ordered present
+
+private def rankedRow
+    (step : State → Action → Option (PProd State Reading)) (cost : State → Action → Int) (actions : List Action)
+    (p : PProd State State) (depth : Nat) (history : List (SearchNode State Action Reading)) : Prop :=
+  ∀ a, containsMatching (Eq a) actions → ∀ l r,
+    Eq (step p.fst a) (Option.some l) → Eq (step p.snd a) (Option.some r) →
+      Eq l.snd r.snd → And (Eq (cost p.fst a) (cost p.snd a)) (rankedPairCovered depth ⟨l.fst, r.fst⟩ history)
+
+private theorem transportRankedPair
+    (depth : Nat) (p q : PProd State State) (history : List (SearchNode State Action Reading))
+    (same : sameUnorderedPair p q) (covered : rankedPairCovered depth q history) :
+    rankedPairCovered depth p history :=
+  covered.elim
+    (fun diagonal => Or.inl (same.elim
+      (fun aligned => aligned.left.trans (diagonal.trans aligned.right.symm))
+      (fun reversed => reversed.left.trans (diagonal.symm.trans reversed.right.symm))))
+    (fun found => Or.inr (containsMatchingImplies history
+      (fun _ evidence => And.intro (matchingPairTrans same evidence.left) evidence.right) found))
+
+private theorem transportRankedRow
+    (step : State → Action → Option (PProd State Reading)) (cost : State → Action → Int)
+    (actions : List Action) (history : List (SearchNode State Action Reading))
+    (p q : PProd State State) (depth : Nat)
+    (same : sameUnorderedPair p q) (row : rankedRow step cost actions q depth history) :
+    rankedRow step cost actions p depth history :=
+  let move := fun (x y : State) (a : Action) (z : PProd State Reading) (e : Eq x y)
+      (f : Eq (step x a) (Option.some z)) => (congrArg (fun s => step s a) e).symm.trans f
+  fun a listed l r hl hr reading =>
+    same.elim
+      (fun aligned =>
+        let result := row a listed l r (move p.fst q.fst a l aligned.left hl)
+          (move p.snd q.snd a r aligned.right hr) reading
+        And.intro ((congrArg (fun s => cost s a) aligned.left).trans
+          (result.left.trans (congrArg (fun s => cost s a) aligned.right).symm)) result.right)
+      (fun reversed =>
+        let result := row a listed r l (move p.snd q.fst a r reversed.right hr)
+          (move p.fst q.snd a l reversed.left hl) reading.symm
+        And.intro ((congrArg (fun s => cost s a) reversed.left).trans
+          (result.left.symm.trans (congrArg (fun s => cost s a) reversed.right).symm))
+          (transportRankedPair depth ⟨l.fst, r.fst⟩ ⟨r.fst, l.fst⟩ history
+            (Or.inr (And.intro rfl rfl)) result.right))
+
+private def rankedHistoryClassifies
+    (step : State → Action → Option (PProd State Reading)) (cost : State → Action → Int)
+    (actions : List Action) (queue : PendingSearch State Action Reading)
+    (history : List (SearchNode State Action Reading)) : Prop :=
+  ∀ node, nodeIn node history →
+    Or (rankedRow step cost actions node.states (nodeDepth node).succ history) (nodeIn node (queuedNodes queue))
+
+private theorem headDepthExcludesShorter
+    (sameReading : Reading → Reading → Bool)
+    (readingSound : ∀ a b, Iff (Eq (sameReading a b) Bool.true) (Eq a b))
+    (step : State → Action → Option (PProd State Reading)) (cost : State → Action → Int)
+    (actions : List Action) (complete : ∀ a, containsMatching (Eq a) actions)
+    (allowed : State → Prop) (depth : Nat) (queue : PendingSearch State Action Reading)
+    (history : List (SearchNode State Action Reading))
+    (classifies : rankedHistoryClassifies step cost actions queue history)
+    (noEarlierPending : ∀ node, nodeIn node (queuedNodes queue) → Nat.le depth (nodeDepth node))
+    (initial : ∀ p q, allowed p → allowed q → rankedPairCovered Nat.zero ⟨p, q⟩ history) :
+    Not (allowedReplayAmbiguityWithin step cost sameReading allowed depth) :=
+  let covered := fun (d : Nat) (p q : State) => rankedPairCovered d ⟨p, q⟩ history
+  noReplayAmbiguityWithin_of_depthCoverage step cost sameReading readingSound allowed depth covered initial
+    (fun k p q a l r early reached hl hr reads =>
+      reached.elim
+        (fun diagonal =>
+          have shared := diagonalRowSettled step cost actions ⟨p, q⟩ (historyKeys history) diagonal
+            a (complete a) l r hl hr reads
+          have sameNext := hl.symm.trans ((congrArg (fun s => step s a) diagonal).trans hr)
+          And.intro shared.left (Or.inl (congrArg (fun (z : Option (PProd State Reading)) => (z.getD r).fst) sameNext)))
+        (fun hasNode =>
+          let proof := fun (node : SearchNode State Action Reading) =>
+            And (sameUnorderedPair ⟨p, q⟩ node.states) (Nat.le (nodeDepth node) k)
+          (containsMatchingWitness proof history hasNode).elim (fun row h =>
+            (classifies row h.left).elim
+              (fun settled =>
+                have processed := transportRankedRow step cost actions history ⟨p, q⟩ row.states
+                  (nodeDepth row).succ h.right.left settled a (complete a) l r hl hr reads
+                And.intro processed.left (rankedPairCoveredMonotone (nodeDepth row).succ k.succ ⟨l.fst, r.fst⟩
+                  history (Nat.succ_le_succ h.right.right) processed.right))
+              (fun pending =>
+                False.elim (Omega.Arithmetic.lt_irrefl k
+                  (Omega.Arithmetic.lt_of_lt_of_le early (Nat.le_trans (noEarlierPending row pending) h.right.right)))))))
+
+private theorem completedRowClassifiesRankedHistory
+    (step : State → Action → Option (PProd State Reading)) (cost : State → Action → Int) (actions : List Action)
+    (before after : PendingSearch State Action Reading)
+    (picked : PProd (SearchNode State Action Reading) (PendingSearch State Action Reading))
+    (got : Eq (popSearchNode before) (Option.some picked))
+    (known updated : List (SearchNode State Action Reading))
+    (old : rankedHistoryClassifies step cost actions before known)
+    (next : rankedHistoryExtension picked.snd known (nodeDepth picked.fst).succ after updated)
+    (scanned : settledRow step cost actions picked.fst.states after.visited) :
+    rankedHistoryClassifies step cost actions after updated :=
+  let Node := SearchNode State Action Reading
+  let Queue := PendingSearch State Action Reading
+  let Pop := Option (PProd Node Queue)
+  let historicalLists := fun (value : Pop) => Option.casesOn (motive := fun _ => Prop) value
+    (Eq (queuedNodes before) List.nil)
+    (fun pair => Eq (queuedNodes before) (List.cons pair.fst (queuedNodes pair.snd)))
+  have asList := Eq.subst (motive := historicalLists) got (popSplitsQueue before)
+  have rowAtDepth := settledRowRanksSuccessors step cost actions picked.fst.states updated (nodeDepth picked.fst).succ
+    next.right.left (Eq.subst (motive := settledRow step cost actions picked.fst.states) next.left.symm scanned)
+  let rowCertified := fun (node : Node) => rankedRow step cost actions node.states (nodeDepth node).succ updated
+  fun node member =>
+    (next.right.right.right.right node member).elim
+      (fun previous => (old node previous).elim
+        (fun processed => Or.inl (fun a listed l r hl hr read =>
+          have oldNext := processed a listed l r hl hr read
+          And.intro oldNext.left (retainedNodesPreserveRanks known updated next.right.right.left (nodeDepth node).succ
+            ⟨l.fst, r.fst⟩ oldNext.right)))
+        (fun waiting =>
+          let location := Eq.subst (motive := nodeIn node) asList waiting
+          location.elim
+            (fun taken => Or.inl (Eq.subst (motive := rowCertified) taken.symm rowAtDepth))
+            (fun still => Or.inr (next.right.right.right.left node still))))
+      Or.inr
+
+private theorem headDepthBoundsPending
+    (before : PendingSearch State Action Reading)
+    (picked : PProd (SearchNode State Action Reading) (PendingSearch State Action Reading))
+    (got : Eq (popSearchNode before) (Option.some picked))
+    (lower upper : Nat) (ordered : orderedDepths lower upper (queuedNodes before)) :
+    ∀ node, nodeIn node (queuedNodes before) → Nat.le (nodeDepth picked.fst) (nodeDepth node) :=
+  let Node := SearchNode State Action Reading
+  let Pop := Option (PProd Node (PendingSearch State Action Reading))
+  let historicalLists := fun (value : Pop) => Option.casesOn (motive := fun _ => Prop) value
+    (Eq (queuedNodes before) List.nil) (fun pair => Eq (queuedNodes before) (List.cons pair.fst (queuedNodes pair.snd)))
+  have asList := Eq.subst (motive := historicalLists) got (popSplitsQueue before)
+  have fromHead : orderedDepths (nodeDepth picked.fst) upper (queuedNodes picked.snd) :=
+    (Eq.subst (motive := orderedDepths lower upper) asList ordered).right
+  fun node member =>
+    let index := Eq.subst (motive := nodeIn node) asList member
+    index.elim
+      (fun first => Eq.subst (motive := fun (n : Node) => Nat.le (nodeDepth picked.fst) (nodeDepth n))
+        first.symm (Nat.le_refl (nodeDepth picked.fst)))
+      (fun remaining => orderedDepthsBoundsMember (nodeDepth picked.fst) upper (queuedNodes picked.snd)
+        fromHead node remaining)
+
+private def shortestResult (step : State → Action → Option (PProd State Reading))
+    (cost : State → Action → Int) (sameReading : Reading → Reading → Bool) (allowed : State → Prop)
+    (result : ArchiveSearchResult Action Reading) : Prop :=
+  ArchiveSearchResult.rec (motive := fun _ => Prop) True
+    (fun hit => Not (allowedReplayAmbiguityWithin step cost sameReading allowed hit.archive.length.pred)) True result
+
+private theorem rankedHistoryWiden
+    (history : List (SearchNode State Action Reading)) (lower upper : Nat) (grow : Nat.le lower upper)
+    (depths : allSearchNodes (fun node => Nat.le (nodeDepth node) lower) history) :
+    allSearchNodes (fun node => Nat.le (nodeDepth node) upper) history :=
+  List.rec (motive := fun entries => allSearchNodes (fun node => Nat.le (nodeDepth node) lower) entries →
+      allSearchNodes (fun node => Nat.le (nodeDepth node) upper) entries)
+    (fun no => no) (fun _ _ ih h => And.intro (Nat.le_trans h.left grow) (ih h.right)) history depths
+
+private def rankedSearchInvariant (step : State → Action → Option (PProd State Reading))
+    (cost : State → Action → Int) (actions : List Action) (allowed : State → Prop)
+    (lower upper : Nat) (queue : PendingSearch State Action Reading) (history : List (SearchNode State Action Reading)) :
+    Prop :=
+  And (Nat.le upper lower.succ)
+    (And (orderedDepths lower upper (queuedNodes queue))
+      (And (rankedHistoryClassifies step cost actions queue history)
+        (And (Eq (historyKeys history) queue.visited)
+          (And (allSearchNodes (fun node => Nat.le (nodeDepth node) upper) history)
+            (∀ p q, allowed p → allowed q → rankedPairCovered Nat.zero ⟨p, q⟩ history)))))
+
+private theorem runWithRankedHistory
+    (sameState : State → State → Bool)
+    (stateSound : ∀ x y, Iff (Eq (sameState x y) Bool.true) (Eq x y))
+    (sameReading : Reading → Reading → Bool)
+    (readingSound : ∀ x y, Iff (Eq (sameReading x y) Bool.true) (Eq x y))
+    (sameCost : Int → Int → Bool)
+    (costSound : ∀ x y, Iff (Eq (sameCost x y) Bool.true) (Eq x y))
+    (step : State → Action → Option (PProd State Reading)) (cost : State → Action → Int)
+    (actions : List Action) (complete : ∀ a, containsMatching (Eq a) actions) (allowed : State → Prop)
+    (fuel lower upper : Nat) (queue : PendingSearch State Action Reading)
+    (history : List (SearchNode State Action Reading))
+    (invariant : rankedSearchInvariant step cost actions allowed lower upper queue history) :
+    shortestResult step cost sameReading allowed (runArchiveSearch sameState sameReading sameCost step cost actions fuel queue) :=
+  let Node := SearchNode State Action Reading
+  let Queue := PendingSearch State Action Reading
+  let Result := ArchiveSearchResult Action Reading
+  let Scan := Sum (ArchiveMismatch Action Reading) Queue
+  let Popped := Option (PProd Node Queue)
+  let valid := shortestResult step cost sameReading allowed
+  let ready := rankedSearchInvariant step cost actions allowed
+  let run := runArchiveSearch sameState sameReading sameCost step cost actions
+  let scan := scanNodeActions sameState sameReading sameCost step cost actions
+  Nat.rec (motive := fun n => ∀ (lower upper : Nat) (queue : Queue) (history : List Node),
+      ready lower upper queue history → valid (run n queue))
+    (fun _ _ queue _ _ =>
+      Option.casesOn (motive := fun picked : Popped => valid
+        (Option.casesOn (motive := fun _ => Result) picked ArchiveSearchResult.exhausted
+          (fun _ => ArchiveSearchResult.fuelExhausted)))
+        (popSearchNode queue) True.intro (fun _ => True.intro))
+    (fun n ih bottom top waiting prior known =>
+      checkOption (P := fun picked => valid (scanNext scan (run n) picked)) (popSearchNode waiting)
+        True.intro (fun picked got =>
+          let head := picked.fst
+          let pending := picked.snd
+          let depth := nodeDepth head
+          let neverShorter := headDepthExcludesShorter sameReading readingSound step cost actions complete allowed
+            depth waiting prior known.right.right.left
+            (headDepthBoundsPending waiting picked got bottom top known.right.left)
+            known.right.right.right.right.right
+          let GoodPop := fun (picked : Popped) => Option.casesOn (motive := fun _ => Prop) picked True
+            (fun pair => And (Nat.le bottom (nodeDepth pair.fst))
+              (orderedDepths (nodeDepth pair.fst) top (queuedNodes pair.snd)))
+          have poppedOrder := Eq.subst (motive := GoodPop) got (popOrderedDepths waiting bottom top known.right.left)
+          have nextUpper : Nat.le top depth.succ := Nat.le_trans known.left (Nat.succ_le_succ poppedOrder.left)
+          have room := widenDepthBound depth top depth.succ (queuedNodes pending) nextUpper poppedOrder.right
+          let Visited := fun (picked : Popped) => Option.casesOn (motive := fun _ => Prop) picked True
+            (fun pair => Eq pair.snd.visited waiting.visited)
+          have sameVisited := Eq.subst (motive := Visited) got (popPreservesVisited waiting)
+          have pendingHistory : rankedHistoryExtension pending prior depth.succ pending prior :=
+            And.intro (known.right.right.right.left.trans sameVisited.symm)
+              (And.intro (rankedHistoryWiden prior top depth.succ nextUpper known.right.right.right.right.left)
+                (And.intro (fun _ h => h) (And.intro (fun _ h => h) (fun _ h => Or.inl h))))
+          let ranked := historyTracksRow pending prior depth.succ
+          let depthPass := fun (out : Scan) => Sum.casesOn (motive := fun _ => Prop) out
+            (fun h => Eq h.archive.length depth.succ) (fun q => orderedDepths depth depth.succ (queuedNodes q))
+          let verifiesRow := fun (out : Scan) => Sum.casesOn (motive := fun _ => Prop) out (fun _ => True)
+            (fun q => And (preservesCoverage pending.visited q.visited)
+              (allSearchNodes (fun a => scannedActionCovered (step head.states.fst a) (step head.states.snd a)
+                (cost head.states.fst a) (cost head.states.snd a) q.visited) actions))
+          let result := fun (out : Scan) => Sum.casesOn (motive := fun _ => Result) out ArchiveSearchResult.mismatch (run n)
+          (Sum.casesOn (motive := fun out => depthPass out → ranked out → verifiesRow out → valid (result out))
+            (scan head pending)
+            (fun _hit hitDepth _ _ => Eq.subst
+              (motive := fun d => Not (allowedReplayAmbiguityWithin step cost sameReading allowed d))
+              ((congrArg Nat.pred hitDepth).trans (Nat.pred_succ depth)).symm neverShorter)
+            (fun next ordered reps scanned => reps.elim (fun updated extendsHistory =>
+              have checked := scannedActionsSettleRow step cost actions head.states next.visited scanned.right
+              have classified := completedRowClassifiesRankedHistory step cost actions waiting next picked got prior updated
+                known.right.right.left extendsHistory checked
+              have initial := fun p q hp hq =>
+                retainedNodesPreserveRanks prior updated extendsHistory.right.right.left Nat.zero ⟨p, q⟩
+                  (known.right.right.right.right.right p q hp hq)
+              ih depth depth.succ next updated
+                (And.intro (Nat.le_refl depth.succ) (And.intro ordered (And.intro classified
+                  (And.intro extendsHistory.left (And.intro extendsHistory.right.left initial))))))))
+            (scanPreservesDepths sameState sameReading sameCost step cost actions head pending room)
+            (scanFollowsRankedHistory sameState sameReading sameCost step cost pending prior
+              head actions pending prior pendingHistory)
+            (scanRowCoverage sameState stateSound sameReading readingSound sameCost costSound
+              step cost head actions pending)))
+    fuel lower upper queue history invariant
+
+/-- With a complete action enumeration, a returned mismatch is shortest among
+    archives that replay with unequal costs from two listed starts. -/
+theorem searchArchiveClock_shortest
+    (sameState : State → State → Bool)
+    (stateSound : ∀ x y, Iff (Eq (sameState x y) Bool.true) (Eq x y))
+    (sameReading : Reading → Reading → Bool)
+    (readingSound : ∀ x y, Iff (Eq (sameReading x y) Bool.true) (Eq x y))
+    (sameCost : Int → Int → Bool)
+    (costSound : ∀ x y, Iff (Eq (sameCost x y) Bool.true) (Eq x y))
+    (step : State → Action → Option (PProd State Reading)) (cost : State → Action → Int)
+    (actions : List Action) (starts : List State) (fuel : Nat)
+    (complete : ∀ a, Exists (fun j => Eq (archiveStartAt actions j) (Option.some a)))
+    (hit : ArchiveMismatch Action Reading)
+    (found : Eq (searchArchiveClock sameState sameReading sameCost step cost actions starts fuel)
+      (ArchiveSearchResult.mismatch hit)) :
+    Not (allowedReplayAmbiguityWithin step cost sameReading
+      (fun x => Exists (fun j => Eq (archiveStartAt starts j) (Option.some x))) hit.archive.length.pred) :=
+  let allowed := fun (x : State) => Exists (fun j => Eq (archiveStartAt starts j) (Option.some x))
+  let first : PendingSearch State Action Reading := seedSearch sameState starts
+  let enumerated := fun a => (complete a).elim (fun j haveA => lookupYieldsMember actions j a haveA)
+  (seedBuildsRankedHistory (Action := Action) (Reading := Reading) sameState starts).elim
+    (fun history seeded =>
+      have classified : rankedHistoryClassifies step cost actions first history := fun node part =>
+        Or.inr ((seeded.right.right.right.right node part).elim False.elim (fun pending => pending))
+      have firstCoverage : ∀ p q, allowed p → allowed q → rankedPairCovered Nat.zero ⟨p, q⟩ history :=
+        fun p q fromP fromQ => fromP.elim (fun pi atP => fromQ.elim (fun qj atQ =>
+          have indexed := seedSearchCoversIndexedPair (Action := Action) (Reading := Reading)
+            sameState stateSound starts pi qj p q atP atQ
+          rankedPairCoveredAtBound Nat.zero ⟨p, q⟩ history seeded.right.left
+            (Eq.subst (motive := coversPair ⟨p, q⟩) seeded.left.symm indexed)))
+      have begins : rankedSearchInvariant step cost actions allowed Nat.zero Nat.zero first history :=
+        And.intro (Nat.le.step (Nat.le_refl Nat.zero)) (And.intro (seedSearchDepths sameState starts)
+          (And.intro classified (And.intro seeded.left (And.intro seeded.right.left firstCoverage))))
+      Eq.subst (motive := shortestResult step cost sameReading allowed) found
+        (runWithRankedHistory sameState stateSound sameReading readingSound sameCost costSound step cost actions
+          enumerated allowed fuel Nat.zero Nat.zero first history begins))
+
+end
+
 end Omega.Computability
