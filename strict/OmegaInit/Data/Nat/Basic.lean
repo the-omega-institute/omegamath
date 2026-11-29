@@ -932,3 +932,9 @@ port_proof Nat.sub_one_eq_self by_constructive_rules keeping_private_names with_
 namespace Nat
 export _root_.Omega.Nat (ne_add_one sub_one_eq_self)
 end Nat
+
+port_proof Nat.le_of_not_ge by_constructive_rules keeping_private_names with_pinned_visibility
+
+namespace Nat
+export _root_.Omega.Nat (le_of_not_ge)
+end Nat

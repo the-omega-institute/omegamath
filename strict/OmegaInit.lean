@@ -181,6 +181,7 @@ public import OmegaInit.Data.UInt.Basic
 public import OmegaInit.Data.UInt.Lemmas
 public import OmegaInit.Data.UInt.Log2
 public import OmegaInit.Data.Vector.DecidableEq
+public import OmegaInit.Data.Vector.Extract
 public import OmegaInit.Data.Vector.FinRange
 public import OmegaInit.Data.Vector.InsertIdx
 public import OmegaInit.Data.Vector.Lemmas

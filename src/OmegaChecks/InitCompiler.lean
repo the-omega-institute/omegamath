@@ -816,9 +816,13 @@ private def installRuntimeExtern (src : Environment) (name : Name) : CoreM Unit 
     throwError "grind theorem type differs for {ci.name}"
   for original in rules do
     let rule ← ofExcept (GrindPatterns.translate original)
-    for p in rule.patterns do
-      unless p.getUsedConstants.all (fun n => env.contains n || n == Name.mkSimple "[grind_dontcare]") do
-        throwError "missing strict constant in grind pattern for {ci.name}"
+    let operands := rule.cnstrs.filterMap fun
+      | .notDefEq _ rhs => some rhs.expr
+      | _ => none
+    for p in rule.patterns ++ operands do
+      for n in p.getUsedConstants do
+        unless env.contains n || n == Name.mkSimple "[grind_dontcare]" do
+          throwError "missing strict constant {n} in grind pattern for {ci.name}"
     ext.add (.ematch rule) .global
 
 /-- Register the available homomorphism rewrites and predicates at their pinned import site. -/

@@ -315,6 +315,33 @@ public theorem Array.popWhile_replicate : type_of% @_root_.Array.popWhile_replic
   rw [Array.popWhile_replicate_eq_filter_not, Array.filter_replicate Array.size_replicate]
   cases p a <;> rfl
 
+public theorem Array.extract_eq_self_iff : type_of% @_root_.Array.extract_eq_self_iff := by
+  intro α i j as
+  constructor
+  · intro same
+    have length := Array.size_extract.symm.trans (congrArg Array.size same)
+    have upper : as.size ≤ min j as.size := Nat.le_trans (Nat.le_of_eq length.symm) (Nat.sub_le ..)
+    have clipped := Nat.le_antisymm (Nat.min_le_right j as.size) upper
+    cases Nat.eq_zero_or_pos as.size with
+    | inl empty => exact Or.inl empty
+    | inr nonempty =>
+      cases Nat.eq_zero_or_pos i with
+      | inl start => exact Or.inr ⟨start, Nat.le_trans upper (Nat.min_le_left ..)⟩
+      | inr positive =>
+        have shorter := Nat.sub_lt nonempty positive
+        exact False.elim ((Nat.ne_of_lt shorter) ((congrArg (· - i) clipped).symm.trans length))
+  · intro h
+    cases h with
+    | inl empty =>
+      have stop := Nat.le_trans (Nat.min_le_right j as.size) (Nat.le_of_eq empty)
+      exact (Array.extract_eq_empty_of_le (Nat.le_trans stop (Nat.zero_le i))).trans
+        (Array.eq_empty_of_size_eq_zero empty).symm
+    | inr ends =>
+      obtain ⟨rfl, bound⟩ := ends
+      cases Nat.eq_or_lt_of_le bound with
+      | inl same => exact same ▸ Array.extract_size
+      | inr past => exact (Array.extract_of_size_lt past).trans Array.extract_size
+
 public theorem Array.extract_push : type_of% @_root_.Array.extract_push := by
   intro α as b start stop
   rw [_root_.Array.push_eq_append, _root_.Array.extract_append]

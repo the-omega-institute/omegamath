@@ -78,3 +78,5 @@ port_proof getElem!_pos by_constructive_rules
 port_proof getElem?_eq_some_iff by_constructive_rules
 
 port_proof getElem?_eq_some_getElem_iff by_constructive_rules keeping_private_names with_pinned_visibility
+
+port_proof some_getElem_eq_getElem?_iff by_constructive_rules keeping_private_names with_pinned_visibility

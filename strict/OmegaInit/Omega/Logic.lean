@@ -14,3 +14,5 @@ port_proof Lean.Omega.ite_disjunction by_constructive_casts
 
 port_proof Lean.Omega.Decidable.not_iff_iff_and_not_or_not_and by_constructive_rules keeping_private_names with_pinned_visibility
 port_proof Lean.Omega.Decidable.and_not_or_not_and_of_not_iff by_constructive_rules keeping_private_names with_pinned_visibility
+
+port_proof Lean.Omega.Decidable.or_not_not_of_not_and by_constructive_rules keeping_private_names with_pinned_visibility

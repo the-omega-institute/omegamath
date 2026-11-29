@@ -287,3 +287,7 @@ port_proof List.getElem?_toArray by_constructive_rules keeping_private_names wit
 port_definition Array.repr with_native_code with_pinned_visibility
 port_definition Array.instRepr with_native_code with_pinned_visibility
 attribute [instance] Omega.Array.instRepr
+
+port_definition Array.pop with_native_code keeping_private_names with_pinned_visibility
+port_private_declaration Array.size_pop.match_1_1 by_constructive_rules keeping_private_names
+port_proof Array.size_pop by_constructive_rules keeping_private_names with_pinned_visibility

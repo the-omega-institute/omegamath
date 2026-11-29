@@ -13,19 +13,20 @@ public def translate (rule : EMatchTheorem) : Except String EMatchTheorem := do
   let .decl decl := rule.origin | throw "expected a global grind declaration"
   unless rule.proof.isConstOf decl do
     throw s!"expected a named grind theorem for {decl}"
-  -- Comparing two bound variables uses only binder indices in either environment.
-  for c in rule.cnstrs do
-    unless c matches .notDefEq _ {expr := .bvar _, ..} do
-      throw s!"unsupported grind constraint in {decl}"
   let port := InitKernelPort.portName
+  let rename := fun n => if n == Name.mkSimple "[grind_dontcare]" then n else port n
+  let constraints ← rule.cnstrs.mapM fun
+    | .notDefEq lhs rhs =>
+      pure (.notDefEq lhs {rhs with expr := InitKernelPort.translate rename rhs.expr})
+    | _ => throw s!"unsupported grind constraint in {decl}"
   let symbol ← rule.symbols.mapM fun
     | .const n => pure (HeadIndex.const (port n))
     | .proj n i => pure (.proj (port n) i)
     | _ => throw "expected an indexed constant in the pinned grind pattern"
-  let rename := fun n => if n == Name.mkSimple "[grind_dontcare]" then n else port n
   return { rule with
     origin := .decl (port decl)
     proof := InitKernelPort.translate port rule.proof
+    cnstrs := constraints
     symbols := symbol
     patterns := rule.patterns.map (InitKernelPort.translate rename) }
 

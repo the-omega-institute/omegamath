@@ -5,13 +5,13 @@ public import OmegaInit.Data.Array.Basic
 /-! Namespace aliases to the pinned public interface. -/
 public section
 namespace Omega
-export _root_ (Vector Vector.mk.congr_simp Vector.mk.inj Vector.mk.noConfusion)
+export _root_ (Vector Vector.cast.congr_simp Vector.mk.congr_simp Vector.mk.inj Vector.mk.noConfusion)
 end Omega
 namespace Omega.Array
 export _root_.Array (toVector)
 end Omega.Array
 namespace Omega.Vector
-export _root_.Vector (Mem append back casesOn cast eraseIdx flatMap flatten get insertIdx instBEq instGetElemNatLt instHAppendHAddNat instLE instLT instMembership isEqv lex map mk noConfusion noConfusionType ofFn push rec recOn replicate reverse size_toArray swap toArray toList)
+export _root_.Vector (Mem append back casesOn cast eraseIdx extract flatMap flatten get insertIdx instBEq instGetElemNatLt instHAppendHAddNat instLE instLT instMembership isEqv lex map mk noConfusion noConfusionType ofFn pop push rec recOn replicate reverse set size_toArray swap toArray toList)
 end Omega.Vector
 namespace Omega.Vector.Mem
 export _root_.Vector.Mem (casesOn mk rec recOn val)
