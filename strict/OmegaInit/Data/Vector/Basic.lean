@@ -18,6 +18,17 @@ port_definition Vector.noConfusionType
 port_definition Vector.noConfusion
 port_definition Vector.mk.noConfusion
 port_proof Vector.mk.inj
+port_proof Array.toVector._proof_1 by_reflexivity
+port_definition Array.toVector with_native_code with_pinned_visibility
+port_definition Vector.swap._auto_1
+port_definition Vector.swap._auto_3
+namespace Omega.Vector
+private theorem arrayIndexOfBound {α : Type u} {n : Nat} (xs : Vector α n) (i : Nat) (h : Nat.lt i n) :
+    Nat.lt i xs.toArray.size := xs.size_toArray.symm ▸ h
+end Omega.Vector
+port_proof Vector.set._proof_1 using Omega.Vector.arrayIndexOfBound
+port_proof Vector.swap._proof_1 by_constructive_casts
+port_definition Vector.swap with_native_code with_pinned_visibility
 port_definition Vector.toList with_native_code
 port_proof Vector.cast._proof_1 by_constructive_casts
 port_definition Vector.cast with_native_code

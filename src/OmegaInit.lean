@@ -28,6 +28,7 @@ public import OmegaInit.Data.Array.Lemmas
 public import OmegaInit.Data.Array.Lex
 public import OmegaInit.Data.Array.Monadic
 public import OmegaInit.Data.Array.OfFn
+public import OmegaInit.Data.Array.QSort
 public import OmegaInit.Data.Array.Set
 public import OmegaInit.Data.Array.Subarray.Split
 public import OmegaInit.Data.BitVec.BasicAux

@@ -33,6 +33,7 @@ public import OmegaInit.Data.Array.FinRange
 public import OmegaInit.Data.Array.Lemmas
 public import OmegaInit.Data.Array.Monadic
 public import OmegaInit.Data.Array.OfFn
+public import OmegaInit.Data.Array.QSort
 public import OmegaInit.Data.Array.Set
 public import OmegaInit.Data.BitVec.BasicAux
 public import OmegaInit.Data.Char.Basic
