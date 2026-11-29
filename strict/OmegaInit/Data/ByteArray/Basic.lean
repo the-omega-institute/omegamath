@@ -9,6 +9,8 @@ public import OmegaInit.Data.ByteArray.Bootstrap
 public import OmegaInit.GetElem
 import OmegaInit.Data.List.Attach
 import OmegaInit.Data.Array.Basic
+import OmegaInit.Data.Array.Lemmas
+import OmegaInit.Data.Array.Bootstrap
 import OmegaInit.WF
 
 /-!
@@ -49,3 +51,15 @@ port_proof ByteArray.toList.loop._unary._proof_1 by_constructive_casts
 port_definition ByteArray.toList.loop._unary by_constructive_casts
 port_definition ByteArray.toList.loop with_pinned_visibility
 port_definition ByteArray.toList with_pinned_visibility
+
+port_definition ByteArray.copySlice with_native_code with_pinned_visibility
+port_definition ByteArray.fastAppend with_native_code with_pinned_visibility
+port_proof ByteArray.fastAppend.eq_1 by_reflexivity exposing_proof
+attribute [backward_defeq] Omega.ByteArray.fastAppend.eq_1
+port_alternative_proof ByteArray.fastAppend_eq from OmegaChecks.InitPort.Alternatives.ByteArray
+attribute [simp] Omega.ByteArray.fastAppend_eq
+
+/- `ByteArray.append_eq_fastAppend` equates the two complete functions.
+`OmegaChecks.InitBoundaries.PublicAlgorithmEquations.ofByteCopy` proves equivalence
+to `ByteCopyChunks`. The pointwise result `ByteArray.fastAppend_eq` is available.
+The full function equality remains open. -/

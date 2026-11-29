@@ -564,7 +564,7 @@ private def checkElaboration (env full : Environment) (reference? : Option Envir
       continue
     if owner == `OmegaInit.Data.Nat.Sqrt.Lemmas && ext == backwardDefeqAttr.ext.name then
       continue
-    if #[`OmegaInit.Data.ByteArray.Basic, `OmegaInit.Data.ByteArray.Bootstrap, `OmegaInit.Data.Int.Basic, `OmegaInit.BinderNameHint, `OmegaInit.Data.String.PosRaw].contains owner &&
+    if (OmegaChecks.InitCompiler.RootNames.defeqTagModule owner || owner == `OmegaInit.Data.Int.Basic) &&
         #[defeqAttr.ext.name, backwardDefeqAttr.ext.name].contains ext then
       continue
     if owner == `OmegaInit.Data.ByteArray.Bootstrap && ext == Meta.funIndInfoExt.name then

@@ -26,6 +26,23 @@ LEAN_EXPORT lean_obj_res omega_word_Nat_powMod(b_lean_obj_arg base, b_lean_obj_a
     return lean_nat_powmod(base, exponent, modulus);
 }
 
+extern lean_obj_res lean_byte_array_copy_slice(b_lean_obj_arg, lean_obj_arg, lean_obj_arg,
+                                                lean_obj_arg, lean_obj_arg, uint8_t);
+
+LEAN_EXPORT lean_obj_res omega_word_ByteArray_copySlice(b_lean_obj_arg src, lean_obj_arg src_off,
+        lean_obj_arg dest, lean_obj_arg dest_off, lean_obj_arg len, uint8_t exact) {
+    lean_object *source = omega_bytes_to_lean(src);
+    lean_object *alias;
+    lean_object *target = omega_bytes_native_owner(dest, &alias);
+    uintptr_t original = (uintptr_t)target;
+    lean_object *copied = lean_byte_array_copy_slice(source, src_off, target, dest_off, len, exact);
+    lean_dec_ref(source);
+    if (alias) lean_dec_ref(alias);
+    lean_object *result = omega_bytes_finish_update(dest, original, copied);
+    lean_dec_ref(copied);
+    return result;
+}
+
 LEAN_EXPORT lean_obj_res omega_word_ByteArray_get_x21(b_lean_obj_arg bytes, b_lean_obj_arg index) {
     if (!lean_is_scalar(index) || lean_unbox(index) >= omega_bytes_size(bytes)) return lean_box(0);
     lean_object *xs = lean_ctor_get(bytes, 0);

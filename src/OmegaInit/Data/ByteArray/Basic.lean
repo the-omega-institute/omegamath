@@ -6,8 +6,8 @@ public import OmegaInit.GetElem
 /-! Namespace aliases to the pinned public interface. -/
 public section
 namespace Omega
-export _root_ (ByteArray.get!.match_1 ByteArray.get.match_1 ByteArray.toList.loop)
+export _root_ (ByteArray.fastAppend.eq_1 ByteArray.get!.match_1 ByteArray.get.match_1 ByteArray.toList.loop)
 end Omega
 namespace Omega.ByteArray
-export _root_.ByteArray (append_eq get get! instAppend instGetElemNatUInt8LtSize toList)
+export _root_.ByteArray (append_eq copySlice fastAppend fastAppend_eq get get! instAppend instGetElemNatUInt8LtSize toList)
 end Omega.ByteArray

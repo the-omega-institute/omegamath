@@ -265,3 +265,5 @@ private theorem lastPushed {α : Type u} {xs : Array α} {x : α} :
 end Omega.Array
 port_proof Array.getElem_push_eq using Omega.Array.lastPushed
 port_alternative_proof Array.extract_size from OmegaChecks.InitPort.Alternatives.Extract
+
+port_proof Array.extract_empty_of_size_le_start by_constructive_casts
