@@ -65,8 +65,8 @@ public unsafe def writeCode (lib : System.FilePath) (mod : Name) (compiled : Env
   let data := old.map (·.1)
   let fullNames := NameSet.ofList data[2]!.constNames.toList
   let publicNames := NameSet.ofList data[0]!.constNames.toList
-  -- The runtime can resolve private kernel names from the full IR. Publishing them
-  -- as new auxiliary names also changes lookup of elaborator tags in ordinary imports.
+  -- Full imports already index private kernel declarations. Ordinary imports can
+  -- load the full IR for macros, so neither IR part may expose a new kernel name.
   let preservePrivate (before after : ModuleData) := Id.run do
     let existing := NameSet.ofList before.extraConstNames.toList
     let extras := after.extraConstNames.filter fun n =>
@@ -84,7 +84,7 @@ public unsafe def writeCode (lib : System.FilePath) (mod : Name) (compiled : Env
   let mut irParts := #[]
   for (previous, _) in old, file in #[sig, ir], fresh in news do
     let updated ← merge previous fresh selected computable
-    irParts := irParts.push (file, if file == sig then preservePrivate previous updated else updated)
+    irParts := irParts.push (file, preservePrivate previous updated)
   saveModuleDataParts (mod ++ `ir) irParts
 
 public def compile (env : Environment) (work : CoreM Unit) : IO Environment := do

@@ -1,5 +1,4 @@
 #include "../strict_string.h"
-#include <string.h>
 
 extern void lean_initialize_runtime_module(void);
 extern lean_obj_res initialize_BitVecConsumer(uint8_t);
@@ -21,7 +20,9 @@ int main(void) {
 
     lean_object *raw = omega_test_bitvec_string(lean_box(9), lean_box(11));
     lean_object *text = omega_string_to_lean(raw);
-    bool same_text = strcmp(lean_string_cstr(text), "0x00b#9") == 0;
+    lean_object *expected = lean_mk_string("0x00b#9");
+    bool same_text = lean_string_eq(text, expected);
+    lean_dec(expected);
     lean_dec(text);
     lean_dec(raw);
     return same_text ? 0 : 3;
