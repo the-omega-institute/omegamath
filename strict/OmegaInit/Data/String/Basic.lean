@@ -51,3 +51,10 @@ attribute [instance] Omega.String.instLT
 attribute [instance] Omega.String.decidableLT
 attribute [instance] Omega.String.instLE
 attribute [instance] Omega.String.decLE
+
+port_definition String.Pos.Raw.utf8GetAux.match_1 with_native_code keeping_private_names with_pinned_visibility
+port_definition String.Pos.Raw.utf8GetAux._f with_native_code keeping_private_names with_pinned_visibility
+port_definition String.Pos.Raw.utf8GetAux keeping_private_names with_pinned_visibility
+port_structural_code String.Pos.Raw.utf8GetAux on_arg 1 keeping_private_names
+port_definition String.Pos.Raw.get with_native_code keeping_private_names with_pinned_visibility
+port_definition String.Pos.Raw.next with_native_code keeping_private_names with_pinned_visibility

@@ -61,6 +61,15 @@ private partial def translateTerm (env : Environment) (visiting : NameSet) (term
     if info.isUnsafe || info.isPartial then throw s!"inadmissible private helper {n}"
     if let some target := existing then
       let renamed := InitKernelPort.portName n
+      if let .ctorInfo ctor := info then
+        if let some (.ctorInfo strictCtor) := target.find? renamed then
+          let levels := ctor.levelParams.map Level.param
+          let expected ← translateTerm env (visiting.insert n) ctor.type existing
+          if strictCtor.induct == InitKernelPort.portName ctor.induct && strictCtor.cidx == ctor.cidx &&
+              strictCtor.levelParams.length == levels.length &&
+              Kernel.isDefEqGuarded target {} expected (strictCtor.type.instantiateLevelParams strictCtor.levelParams levels) then
+            modify (·.insert n (ctor.levelParams, mkConst renamed levels))
+            continue
       if let some (.thmInfo proof) := target.find? renamed then
         if info.isTheorem && proof.levelParams.length == info.levelParams.length then
           let levels := info.levelParams.map Level.param

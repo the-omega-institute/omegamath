@@ -145,13 +145,15 @@ public import OmegaInit.Data.Range.Polymorphic.Map
 public import OmegaInit.Data.Range.Polymorphic.Stream
 public import OmegaInit.Data.Range.Polymorphic.NatLemmas
 public import OmegaInit.Data.Range.Polymorphic.PRange
-public import OmegaInit.Data.String.Decode
-public import OmegaInit.Data.Slice.Operations
 public import OmegaInit.Data.Array.Subarray.Split
+public import OmegaInit.Data.Slice.Operations
 public import OmegaInit.Data.String.Bootstrap
+public import OmegaInit.Data.String.Decode
 public import OmegaInit.Data.String.Iter.Basic
 public import OmegaInit.Data.String.PosRaw
 public import OmegaInit.Data.String.Slice
+public import OmegaInit.Data.String.Stream
+public import OmegaInit.Data.String.ToSlice
 public import OmegaInit.Data.Subtype
 public import OmegaInit.Data.Sum
 public import OmegaInit.Data.ULift

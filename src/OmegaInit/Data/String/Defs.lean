@@ -7,12 +7,27 @@ public section
 namespace Omega
 export _root_ (String.utf8EncodeChar.eq_def String.utf8EncodeChar.fun_cases_unfolding instAppendString)
 end Omega
+namespace Omega.ByteArray
+export _root_.ByteArray (isValidUTF8_empty)
+end Omega.ByteArray
 namespace Omega.ByteArray.IsValidUTF8
 export _root_.ByteArray.IsValidUTF8 (append)
 end Omega.ByteArray.IsValidUTF8
 namespace Omega.List
-export _root_.List (utf8Encode_append utf8Encode_cons utf8Encode_singleton)
+export _root_.List (utf8Encode_append utf8Encode_cons utf8Encode_nil utf8Encode_singleton)
 end Omega.List
 namespace Omega.String
-export _root_.String (append exists_eq_ofList fromUTF8 toByteArray_append toByteArray_inj toByteArray_ofList toUTF8 toUTF8_eq_toByteArray)
+export _root_.String (Pos Slice append endPos exists_eq_ofList fromUTF8 instLEPos offset_endPos offset_startPos startPos toByteArray_append toByteArray_inj toByteArray_ofList toSlice toUTF8 toUTF8_eq_toByteArray)
 end Omega.String
+namespace Omega.String.Pos
+export _root_.String.Pos (casesOn isValid le_iff mk offset rec recOn)
+end Omega.String.Pos
+namespace Omega.String.Pos.Raw
+export _root_.String.Pos.Raw (IsValid isValid_rawEndPos isValid_zero)
+end Omega.String.Pos.Raw
+namespace Omega.String.Pos.Raw.IsValid
+export _root_.String.Pos.Raw.IsValid (casesOn isValidUTF8_extract_zero le_rawEndPos rec recOn)
+end Omega.String.Pos.Raw.IsValid
+namespace Omega.String.Slice
+export _root_.String.Slice (casesOn endExclusive mk rec recOn startInclusive startInclusive_le_endExclusive str)
+end Omega.String.Slice

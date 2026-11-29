@@ -147,6 +147,8 @@ public import OmegaInit.Data.String.Decode
 public import OmegaInit.Data.String.Iter.Basic
 public import OmegaInit.Data.String.PosRaw
 public import OmegaInit.Data.String.Slice
+public import OmegaInit.Data.String.Stream
+public import OmegaInit.Data.String.ToSlice
 public import OmegaInit.Data.Subtype
 public import OmegaInit.Data.Sum
 public import OmegaInit.Data.ToString.Extra
