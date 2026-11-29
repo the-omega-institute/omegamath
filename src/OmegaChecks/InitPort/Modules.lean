@@ -87,6 +87,15 @@ private def directSimpEntries (source : Environment) (idx : ModuleIdx) (owner : 
   let simp := Meta.simpExtension.ext
   let mut env := (← mkEmptyEnvironment).setMainModule owner
   for entry in simp.getModuleEntries source idx (level := level) do
+    if owner == `OmegaInit.Data.Range.Basic then
+      match entry with
+      | .global (.toUnfold n) =>
+        if available.contains (renamed n) then env := simp.addEntry env (.global (.toUnfold (renamed n)))
+      | .global (.toUnfoldThms n eqs) =>
+        let eqs := eqs.map renamed
+        if available.contains (renamed n) && eqs.all available.contains then
+          env := simp.addEntry env (.global (.toUnfoldThms (renamed n) eqs))
+      | _ => pure ()
     let .global (.thm rule) := entry | continue
     let .decl original post inv := rule.origin | continue
     let name := renamed original
