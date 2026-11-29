@@ -6,6 +6,7 @@ import all Init.Data.Order.Lemmas
 import all Init.Grind.Ordered.Order
 import all Init.Data.Order.LemmasExtra
 import Lean.Replay
+meta import OmegaChecks.InitInventory.DeclarationEvidence
 import all Lean.Util.CollectAxioms
 public import OmegaChecks.InitInventory.AbstractOrder
 public import OmegaChecks.InitInventory.RangeSize
@@ -160,12 +161,30 @@ theorem lawfulOrderingResults (isLE : Ordering → Bool) (make : type_of% @Class
   differentResults (observe := totalOrderingResult (@make)) (accept := fun o => isLE o = true)
     fun p => @law Bool (totalTestOrder p) (totalTestOrder_total p) true false
 
+-- Each bare factory signature admits a computable inhabitant that ignores the order.
+-- The separation witnesses apply only after fixing the observations or supplying the lawful instance.
+example : type_of% @Classical.Order.instMin.{u} := fun {_} _ => ⟨fun x _ => x⟩
+example : type_of% @Classical.Order.instMax.{u} := fun {_} _ => ⟨fun x _ => x⟩
+example : type_of% @Classical.Order.instBEq.{u} := fun {_} _ => ⟨fun _ _ => false⟩
+example : type_of% @Classical.Order.instOrd.{u} := fun {_} _ => ⟨fun _ _ => Ordering.eq⟩
+
+example : ¬ BEqLaw (fun {_} _ => ⟨fun _ _ => false⟩) :=
+  fun law => lawfulEqualityResults _ law rfl
+example : ¬ OrdLELaw Ordering.isLE (fun {_} _ => ⟨fun _ _ => Ordering.eq⟩) :=
+  fun law => lawfulOrderingResults Ordering.isLE _ law rfl
+
 /- Every compiled result function passes only the constructor to its worker. The argument
 holding the test proposition is erased, for both constant and total relations. -/
 run_cmd
+  let env ← getEnv
+  for name in [``Classical.Order.instMin, ``Classical.Order.instMax, ``Classical.Order.instBEq,
+      ``Classical.Order.instOrd, ``Classical.Order.instLawfulOrderBEq, ``Classical.Order.instLawfulOrderOrd] do
+    let some idx := env.getModuleIdxFor? name | throwError "missing official declaration {name}"
+    if (OmegaChecks.InitInventory.nativeSignatures env idx).contains name || (IR.findEnvDecl env name).isSome then
+      throwError "the official order site {name} has an executable interface"
   for n in [``minResult, ``maxResult, ``equalityResult, ``orderingResult, ``totalOrderingResult] do
     let some (.fdecl _ #[make, relation] .uint8
-      (.vdecl tag .uint8 (.fap worker #[.var supplied]) (.ret (.var result))) _) := IR.findEnvDecl (← getEnv) n
+      (.vdecl tag .uint8 (.fap worker #[.var supplied]) (.ret (.var result))) _) := IR.findEnvDecl env n
       | throwError "unexpected compiled order client {n}"
     unless relation.ty == .erased && supplied == make.x && result == tag && worker == n.str "_redArg" do
       throwError "order client {n} retains a runtime argument other than its constructor"
