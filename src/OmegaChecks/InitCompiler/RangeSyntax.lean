@@ -1,0 +1,52 @@
+module
+prelude
+public import Init.Meta.Defs
+import all Init.Data.Range.Basic
+
+/-! The legacy range grammar and its positive-step constructors for strict naturals. -/
+
+open Lean
+namespace OmegaChecks.InitCompiler.RangeSyntax
+
+private meta def term := ParserDescr.cat `term 0
+private meta def colon := ParserDescr.symbol ":"
+private meta def seq := ParserDescr.binary `andthen
+private meta def limit (bounds : ParserDescr) := seq (seq bounds colon) term
+private meta def range (kind : Name) (bounds : ParserDescr) : ParserDescr :=
+  .node kind 1024 (seq (seq (.symbol "[") (.unary `withoutPosition bounds)) (.symbol "]"))
+
+public meta def untilIndex := range `Omega.Std.Legacy.Range.«term[:_]» (seq colon term)
+public meta def between := range `Omega.Std.Legacy.Range.«term[_:_]» (limit term)
+public meta def untilStep := range `Omega.Std.Legacy.Range.«term[:_:_]» (limit (seq colon term))
+public meta def betweenStep := range `Omega.Std.Legacy.Range.«term[_:_:_]» (limit (limit term))
+
+private meta def withKind (kind : Name) : ParserDescr → ParserDescr
+  | .node _ prec parser => .node kind prec parser
+  | other => other
+
+example : withKind `Std.Legacy.Range.«term[:_]» untilIndex = Std.Legacy.Range.«term[:_]» := rfl
+example : withKind `Std.Legacy.Range.«term[_:_]» between = Std.Legacy.Range.«term[_:_]» := rfl
+example : withKind `Std.Legacy.Range.«term[:_:_]» untilStep = Std.Legacy.Range.«term[:_:_]» := rfl
+example : withKind `Std.Legacy.Range.«term[_:_:_]» betweenStep = Std.Legacy.Range.«term[_:_:_]» := rfl
+
+private meta def callee (spelling : String) (name : Name) : Ident :=
+  ⟨.ident .none spelling.toRawSubstring name [.decl name []]⟩
+
+private meta def ctor := callee "Omega.Std.Legacy.Range.mk" `Omega.Std.Legacy.Range.mk
+private meta def decideTrue := callee "Omega.of_decide_eq_true" `Omega.of_decide_eq_true
+private meta def refl := callee "rfl" `rfl
+
+private meta def arg (stx : Syntax) (i : Nat) : TSyntax `term := ⟨stx[i]⟩
+
+public meta def expandUntil : Macro := fun stx => `($ctor 0 $(arg stx 2) 1 (by exact $decideTrue $refl))
+public meta def expandBetween : Macro := fun stx => `($ctor $(arg stx 1) $(arg stx 3) 1 (by exact $decideTrue $refl))
+public meta def expandUntilStep : Macro := fun stx =>
+  `($ctor 0 $(arg stx 2) $(arg stx 4) (by exact $decideTrue $refl))
+public meta def expandBetweenStep : Macro := fun stx =>
+  `($ctor $(arg stx 1) $(arg stx 3) $(arg stx 5) (by exact $decideTrue $refl))
+
+public meta def expandIndexBound : Macro := fun _ => do
+  let helper := callee "Omega.Membership.get_elem_helper" `Omega.Membership.get_elem_helper
+  `(tactic| (apply $helper; assumption; rfl))
+
+end OmegaChecks.InitCompiler.RangeSyntax

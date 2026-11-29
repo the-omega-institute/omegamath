@@ -55,26 +55,40 @@ builtin_initialize
 
 @[builtin_command_elab frontendSyntax] def elabFrontendSyntax : CommandElab := fun _ => do
   unless (← getMainModule) == `OmegaInit.Tactics do throwError "expected OmegaInit.Tactics"
-  liftCoreM <| withExporting AutoParam.install
+  liftCoreM <| withExporting do
+    AutoParam.install
+    let name := AutoParam.indexTactic
+    let (leading, parser) ← mkParserOfConstant (parserExtension.getState (← getEnv)).categories name
+    unless leading do throwError "expected a leading index tactic"
+    for tk in parser.info.collectTokens [] do Parser.addToken tk .global
+    modifyEnv fun env => addSyntaxNodeKind env name
+    parserExtension.add (.parser `tactic name leading parser 1000) .global
 
-/-- Install the subarray syntax in its owning module for downstream Lean clients. -/
-@[command_parser, builtin_command_parser] def sliceSyntax := leading_parser "port_subarray_syntax"
+/-- Install the strict term grammar and expanders at the pinned notation's lexical owner. -/
+@[command_parser, builtin_command_parser] def sliceSyntax := leading_parser
+  ("port_subarray_syntax" <|> "port_legacy_range_syntax")
 
-@[builtin_command_elab sliceSyntax] def elabSliceSyntax : CommandElab := fun _ => do
-  unless (← getMainModule) == `OmegaInit.Data.Array.Subarray do throwError "expected OmegaInit.Data.Array.Subarray"
+@[builtin_command_elab sliceSyntax] def elabSliceSyntax : CommandElab := fun stx => do
+  let subarray := stx[0].getAtomVal == "port_subarray_syntax"
+  let owner := if subarray then `OmegaInit.Data.Array.Subarray else `OmegaInit.Data.Range.Basic
+  unless (← getMainModule) == owner do throwError "expected {owner}"
+  let (frontend, rules) := if subarray then (`OmegaChecks.InitCompiler.SubarraySyntax, AutoParam.sliceNotations)
+    else (`OmegaChecks.InitCompiler.RangeSyntax, AutoParam.rangeNotations)
   liftCoreM do
-    for (kind, parser, expander) in AutoParam.sliceNotations do
-      let parserName := `OmegaChecks.InitCompiler.SubarraySyntax ++ parser
-      let expanderName := `OmegaChecks.InitCompiler.SubarraySyntax ++ expander
-      unless (← getEnv).contains kind do throwError "missing subarray syntax description {kind}"
-      let categories := (parserExtension.getState (← getEnv)).categories
-      let (leading, parser) ← mkParserOfConstant categories parserName
-      unless !leading do throwError "expected a trailing subarray parser"
-      for tk in parser.info.collectTokens [] do Parser.addToken tk .global
-      modifyEnv fun env => addSyntaxNodeKind env kind
-      parserExtension.add (.parser `term parserName false parser 1000) .global
+    let addMacro (kind expanderName : Name) := do
       let macroFn : Macro ← unsafe evalConstCheck Macro `Lean.Macro expanderName
       macroAttribute.ext.add { key := kind, declName := expanderName, value := macroFn, isBuiltin := false } .global
+    for (kind, parser, expander) in rules do
+      let parserName := frontend ++ parser
+      unless (← getEnv).contains kind do throwError "missing syntax description {kind}"
+      let categories := (parserExtension.getState (← getEnv)).categories
+      let (leading, parser) ← mkParserOfConstant categories parserName
+      unless leading != subarray do throwError "incorrect parser position at {kind}"
+      for tk in parser.info.collectTokens [] do Parser.addToken tk .global
+      modifyEnv fun env => addSyntaxNodeKind env kind
+      parserExtension.add (.parser `term parserName leading parser 1000) .global
+      addMacro kind (frontend ++ expander)
+    unless subarray do addMacro `tacticGet_elem_tactic_extensible AutoParam.rangeBound
 
 @[command_parser, builtin_command_parser] def physicalNaturals := leading_parser "port_kernel_naturals"
 @[builtin_command_elab physicalNaturals] def elabPhysicalNaturals : CommandElab := fun _ => installNaturalBootstrap
@@ -387,7 +401,8 @@ private def namedAlternativeType (src target : Environment) (type : Expr) : Comm
 @[command_parser, builtin_command_parser] def portPrivate := leading_parser
   "port_private_declaration " >> ident >> optional (" by_reflexivity" <|> " by_pointwise_recursion" <|> " by_sparse_cases" <|> " by_constructive_rules") >>
   optional " keeping_private_names" >> optional (" with_private_proofs " >> sepBy1 ident ",") >>
-  optional (" using " >> termParser) >> optional (" from " >> ident) >> optional " exposing_proof"
+  optional (" using " >> termParser) >> optional (" from " >> ident) >> optional " exposing_proof" >>
+  optional (" with_native_fix " >> ident)
 
 @[builtin_command_elab portPrivate] def elabPortPrivate : CommandElab := fun stx => do
   let owner ← getMainModule
@@ -435,6 +450,10 @@ private def namedAlternativeType (src target : Environment) (type : Expr) : Comm
       instantiateMVars proof
     liftCoreM <| withoutExporting <| Lean.addDecl (.thmDecl {t with name, type, value, all := [name]})
     return
+  let nativeFix ← if stx[8].isNone then pure none else do
+    unless ci.isDefinition && !stx[3].isNone && stx[2].isNone && stx[4].isNone do
+      throwError "expected a private definition with pinned dependencies"
+    some <$> liftTermElabM (realizeGlobalConstNoOverloadWithInfo stx[8][1])
   liftCoreM <| withoutExporting do
     let sparse := !stx[2].isNone && stx[2][0].getAtomVal == "by_sparse_cases"
     if !stx[2].isNone && stx[2][0].getAtomVal == "by_reflexivity" then
@@ -470,6 +489,16 @@ private def namedAlternativeType (src target : Environment) (type : Expr) : Comm
         else if sparse then sparseMatcherBody src d.value (!stx[3].isNone)
         else if stx[3].isNone then ofExcept (translateProofTerm src d.value)
         else pure (InitKernelPort.translate InitKernelPort.portName d.value)
+      let nativeBody ← nativeFix.mapM fun wrapper => do
+        let original := `Omega.WellFounded.Nat.fix
+        unless isPrivateName wrapper && body.getUsedConstants.contains original do throwError "missing private fixpoint"
+        let replacement := body.replace fun
+          | .const n us => if n == original then some (.const wrapper us) else none
+          | _ => none
+        let env ← getEnv
+        unless (Kernel.check env {} replacement).isOk && Kernel.isDefEqGuarded env {} body replacement do
+          throwError "private fixpoint wrapper does not reduce to the pinned definition"
+        pure replacement
       Lean.addDecl (.defnDecl {d with name, type, value := body, all := [name]})
       if !stx[3].isNone then
         let idx := (src.getModuleIdx? pinned).get!
@@ -479,7 +508,12 @@ private def namedAlternativeType (src target : Environment) (type : Expr) : Comm
       if isSparseCasesOn src ci.name then modifyEnv (markSparseCasesOn · name)
       if isAuxRecursor src ci.name then modifyEnv (markAuxRecursor · name)
       setReducibilityStatus name (getReducibilityStatusCore src ci.name)
-      withOptions (fun opts => Elab.async.set opts false) do Lean.compileDecls #[name] (logErrors := false)
+      if let some value := nativeBody then
+        -- A private call keeps the large fixed point out of client specialization templates.
+        let tmp := Compiler.mkUnsafeRecName name
+        compileStructuralEquation name {d with name := tmp, type, value, all := [tmp], safety := .safe}
+      else
+        withOptions (fun opts => Elab.async.set opts false) do Lean.compileDecls #[name] (logErrors := false)
     | .opaqueInfo d =>
       unless !d.isUnsafe && d.all == [d.name] && stx[2].isNone && stx[4].isNone do
         throwError "expected a safe, nonmutual opaque declaration"

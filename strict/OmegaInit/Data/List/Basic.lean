@@ -589,3 +589,11 @@ port_structural_code List.max on_arg 3 using
 
 port_proof List.sum_cons by_reflexivity
 port_proof List.sum_nil by_reflexivity
+
+port_definition List.range'.match_1 with_native_code with_pinned_visibility
+port_definition List.range'._f with_pinned_visibility
+port_definition List.range' with_pinned_visibility
+port_structural_code List.range' on_arg 2
+port_proof List.range'_zero by_reflexivity
+port_proof List.range'_one by_reflexivity
+port_proof List.range'_succ by_reflexivity
