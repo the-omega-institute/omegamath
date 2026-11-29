@@ -98,8 +98,10 @@ public import OmegaInit.Grind.Module.OfNatModule
 public import OmegaInit.Grind.Norm
 public import OmegaInit.Grind.Offset
 public import OmegaInit.Grind.Order
+public import OmegaInit.Grind.Ordered.Field
 public import OmegaInit.Grind.Ordered.Module
 public import OmegaInit.Grind.Ordered.Order
+public import OmegaInit.Grind.Ordered.Ring
 public import OmegaInit.Grind.PP
 public import OmegaInit.Grind.Ring.Basic
 public import OmegaInit.Grind.Ring.CommSolver

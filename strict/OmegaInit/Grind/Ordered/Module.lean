@@ -7,6 +7,8 @@ module
 prelude
 public import OmegaInit.Grind.Module.Basic
 public import OmegaInit.Data.Order.Classes
+import OmegaInit.Data.Order.Lemmas
+import OmegaInit.Grind.Ordered.Order
 
 port_prop_record Lean.Grind.OrderedAdd
 port_prop_record Lean.Grind.ExistsAddOfLT
@@ -32,3 +34,16 @@ public theorem add_le_add {a b c d : M} (hab : LE.le a b) (hcd : LE.le c d) :
   IsPreorder.le_trans _ _ _ (add_le_right a hcd) (add_le_left hab d)
 
 end Omega.Lean.Grind.OrderedAdd
+
+port_proof Lean.Grind.OrderedAdd.add_lt_left by_constructive_casts
+port_proof Lean.Grind.OrderedAdd.add_lt_right by_constructive_casts
+port_proof Lean.Grind.OrderedAdd.add_lt_left_iff by_constructive_casts
+port_proof Lean.Grind.OrderedAdd.add_lt_add by_constructive_casts
+port_alternative_proof Lean.Grind.OrderedAdd.neg_le_iff from OmegaChecks.InitPort.Alternatives.GrindRing
+port_proof Lean.Grind.OrderedAdd.le_neg_iff by_constructive_casts
+port_proof Lean.Grind.OrderedAdd.sub_nonneg_iff by_constructive_casts
+port_alternative_proof Lean.Grind.OrderedAdd.neg_lt_iff from OmegaChecks.InitPort.Alternatives.GrindRing
+port_proof Lean.Grind.OrderedAdd.lt_neg_iff by_constructive_casts
+port_proof Lean.Grind.OrderedAdd.neg_pos_iff by_constructive_casts
+port_proof Lean.Grind.OrderedAdd.sub_pos_iff by_constructive_casts
+port_proof Lean.Grind.OrderedAdd.neg_nonneg_iff by_constructive_casts

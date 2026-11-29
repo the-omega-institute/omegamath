@@ -55,3 +55,7 @@ on the arguments true and false for the two constant relations True and False.
 Classical.Order.instLawfulOrderBEq forces these distinct results of any proposed BEq
 operation. The compiled clients erase the relation. These official declarations have
 no native implementations. See OmegaChecks.InitBoundaries.ClassicalOrderDecisions. -/
+
+port_proof Std.le_of_lt
+port_proof Std.lt_of_le_of_lt by_constructive_casts
+port_proof Std.lt_of_lt_of_le by_constructive_casts
