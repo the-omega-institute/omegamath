@@ -39,6 +39,7 @@ public def tactics := #[tactic, reflexivity, hosted ++ `inferOrderInstance, host
 The upstream maximum factory also uses the infimum projection in its first default. -/
 private def defaultActions : List (Name × List Name) := [
   (`Array.insertionSort, [`tactic]), (`Array.set, [`arrayIndex]), (`Array.swap, [`arrayIndex, `arrayIndex]),
+  (`ByteArray.get, [`arrayIndex]),
   (`Std.IsPreorder.of_le, [`inferOrderInstance, `inferOrderInstance]),
   (`Std.IsLinearPreorder.of_le, [`inferOrderInstance, `inferOrderInstance]),
   (`Std.IsPartialOrder.of_le, [`inferOrderInstance, `inferOrderInstance, `inferOrderInstance]),

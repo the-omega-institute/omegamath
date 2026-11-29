@@ -435,7 +435,7 @@ private def checkElaboration (env full : Environment) (reference? : Option Envir
       continue
     if owner == `OmegaInit.Data.Nat.Sqrt.Lemmas && ext == backwardDefeqAttr.ext.name then
       continue
-    if #[`OmegaInit.Data.ByteArray.Bootstrap, `OmegaInit.Data.Int.Basic, `OmegaInit.BinderNameHint].contains owner &&
+    if #[`OmegaInit.Data.ByteArray.Bootstrap, `OmegaInit.Data.Int.Basic, `OmegaInit.BinderNameHint, `OmegaInit.Data.String.PosRaw].contains owner &&
         #[defeqAttr.ext.name, backwardDefeqAttr.ext.name].contains ext then
       continue
     if owner == `OmegaInit.Data.ByteArray.Bootstrap && ext == Meta.funIndInfoExt.name then
@@ -617,11 +617,15 @@ private def checkSimpTheorem (strict pinned : Environment) (idx officialIdx : Mo
     | .const n arity => .const (InitKernelPort.portName n) arity
     | .proj n field arity => .proj (InitKernelPort.portName n) field arity
     | key => key
+  -- Strict string literals are built from lists of characters.
+  let expectedKeys := b.keys.flatMap fun
+    | .lit (.strVal "") => #[.const `Omega.String.ofList 1, .const `Omega.List.nil 1, .const `Omega.Char 0]
+    | key => #[portKey key]
   let .decl n post inv := b.origin | throw <| IO.userError "expected a pinned simp theorem"
   let .decl name actualPost actualInv := a.origin | throw <| IO.userError "expected a simp theorem"
   let ported := InitKernelPort.portName n
   unless name == ported && actualPost == post && actualInv == inv && strict.getModuleIdxFor? ported == some idx &&
-      pinned.getModuleIdxFor? n == some officialIdx && a.keys == b.keys.map portKey &&
+      pinned.getModuleIdxFor? n == some officialIdx && a.keys == expectedKeys &&
       a.proof.equal (InitKernelPort.translate InitKernelPort.portName b.proof) &&
       a.levelParams == b.levelParams && a.priority == b.priority && a.post == b.post &&
       a.perm == b.perm && a.rfl == b.rfl && a.backwardRfl == b.backwardRfl do
@@ -688,7 +692,7 @@ private def checkMethodSpecsSimp (strict pinned : Environment) (idx : ModuleIdx)
 private def checkSimp (strict reference : Environment) (owner : Name) (idx : ModuleIdx) : IO Unit := do
   let ext := Meta.simpExtension.ext
   let entries := ext.getModuleEntries strict idx
-  let directRules := [`OmegaInit.Data.Nat.Lcm, `OmegaInit.Data.List.Int.Prod, `OmegaInit.Data.Option.List,
+  let directRules := [`OmegaInit.Data.String.PosRaw, `OmegaInit.Data.Nat.Lcm, `OmegaInit.Data.List.Int.Prod, `OmegaInit.Data.Option.List,
     `OmegaInit.Data.Vector.DecidableEq, `OmegaInit.Data.Iterators.Combinators.Monadic.Attach,
     `OmegaInit.Data.Iterators.Combinators.Monadic.Take, `OmegaInit.Data.Iterators.Combinators.Monadic.ULift,
     `OmegaInit.Data.Iterators.PostconditionMonad].contains owner
@@ -788,7 +792,7 @@ def check (strict : Environment) (full? : Option Environment := none) : IO (Arra
     let reference := withImportedAliases (← importModules #[{module := official}] {} (level := .exported))
     checkElaboration strict full (some pinned) port idx
     if #[`OmegaInit.BinderNameHint, `OmegaInit.MethodSpecsSimp, `OmegaInit.Data.Nat.Sqrt.Lemmas, `OmegaInit.Data.Array.GetLit,
-        `OmegaInit.Data.ByteArray.Bootstrap].contains port then
+        `OmegaInit.Data.ByteArray.Bootstrap, `OmegaInit.Data.String.PosRaw].contains port then
       checkDefEqTags strict full reference port idx
     if #[`OmegaInit.Data.Iterators.Combinators.Monadic.Attach, `OmegaInit.Data.Iterators.Combinators.Monadic.Take].contains port then
       let some orig := reference.getModuleIdx? official | throw <| IO.userError s!"missing {official}"

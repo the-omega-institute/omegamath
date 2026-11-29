@@ -7,6 +7,8 @@ module
 prelude
 public import OmegaInit.Prelude
 
+port_definition String.instOfNatRaw with_native_code
+attribute [instance] Omega.String.instOfNatRaw
 port_definition String.instInhabited
 @[extern "omega_string_append"]
 public opaque Omega.String.Internal.append : Omega.String → (@& Omega.String) → Omega.String :=

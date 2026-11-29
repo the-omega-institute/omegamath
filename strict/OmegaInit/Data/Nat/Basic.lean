@@ -744,3 +744,12 @@ port_definition Nat.one_pos
 namespace Nat
 export _root_.Omega.Nat (one_pos)
 end Nat
+
+port_private_declaration Nat.sub_lt_sub_left.match_1_1
+port_proof Nat.sub_lt_sub_left._f by_constructive_casts
+port_proof Nat.sub_lt_sub_left by_constructive_casts
+
+public section
+namespace Nat
+export _root_.Omega.Nat (sub_lt_sub_left)
+end Nat

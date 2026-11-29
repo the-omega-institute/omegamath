@@ -357,6 +357,9 @@ def generate(stage, product, seed, roots, excluded):
                       check_syntax_array=has_interfaces(inventory, {"Init.Prelude": {"Lean.TSyntaxArray.mkImpl", "Lean.TSyntaxArray.rawImpl"}}),
                       check_array_set=has_interfaces(inventory, {"Init.Data.Array.Set": {"Array.set", "Array.setIfInBounds", "Array.set!"}}),
                       check_task_list=has_interfaces(inventory, {"Init.Task": {"Task.mapList"}}),
+                      check_pos_raw=has_interfaces(inventory, {"Init.Data.String.PosRaw": {"String.getUTF8Byte",
+                        "String.Pos.Raw.offsetBy", "String.Pos.Raw.unoffsetBy", "String.Pos.Raw.byteDistance"},
+                        "Init.Data.ByteArray.Basic": {"ByteArray.get"}, "Init.Data.UInt.BasicAux": {"UInt8.toNat"}}),
                       check_char_basic=has_interfaces(inventory, {"Init.Data.Char.Basic": {"Char.ofUInt8", "Char.toUpper"}}),
                       check_vector_ord=has_interfaces(inventory, {"Init.Data.Ord.Vector": {"Vector.compareLex", "Vector.instOrd"}}),
                       check_platform=has_interfaces(inventory, {"Init.System.Platform": {
