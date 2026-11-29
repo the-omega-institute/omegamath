@@ -42,6 +42,17 @@ static lean_obj_res omega_array_list_set_at(lean_obj_arg xs, size_t i, lean_obj_
     }
 }
 
+/* Both indices are valid by the erased bound proofs. Keep both elements alive
+   while the two updates consume the list and possibly reuse its cells. */
+static lean_obj_res omega_array_list_swap(lean_obj_arg xs, b_lean_obj_arg i, b_lean_obj_arg j) {
+    lean_object *left = lean_ctor_get(omega_array_list_at(xs, i), 0);
+    lean_object *right = lean_ctor_get(omega_array_list_at(xs, j), 0);
+    lean_inc(left);
+    lean_inc(right);
+    xs = omega_array_list_set_at(xs, lean_unbox(i), right);
+    return omega_array_list_set_at(xs, lean_unbox(j), left);
+}
+
 static lean_obj_res omega_array_list_set_bang(lean_obj_arg xs, b_lean_obj_arg index, lean_obj_arg value) {
     if (lean_is_scalar(omega_array_list_at(xs, index))) {
         /* Let the pinned runtime report the bounds error and consume the rejected value. */

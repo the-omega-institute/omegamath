@@ -355,6 +355,8 @@ def generate(stage, product, seed, roots, excluded):
                       check_sharing=check_sharing,
                       check_syntax_array=has_interfaces(inventory, {"Init.Prelude": {"Lean.TSyntaxArray.mkImpl", "Lean.TSyntaxArray.rawImpl"}}),
                       check_array_set=has_interfaces(inventory, {"Init.Data.Array.Set": {"Array.set", "Array.setIfInBounds", "Array.set!"}}),
+                      check_queue_array=has_interfaces(inventory, {"Init.Data.Queue": {"Std.Queue.toArray"},
+                                                                  "Init.Data.Array.Basic": {"Array.swap", "Array.reverse"}}),
                       check_array_map=has_interfaces(inventory, {"Init.Data.Array.Basic": {"Array.mapMUnsafe", "Array.mapFinIdxMUnsafe"}}),
                       check_macro_writer=has_interfaces(inventory, {"Init.Prelude": {"Lean.Macro.mkMethodsImp"}}),
                       check_macro_reader=has_interfaces(inventory, {"Init.Prelude": {"Lean.Macro.getMethodsImp"}}),

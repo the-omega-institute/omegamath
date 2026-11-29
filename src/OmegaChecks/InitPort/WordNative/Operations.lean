@@ -198,7 +198,8 @@ public def supported (source : Environment) (owner name : Name) (boxedFloatArray
   let logarithm := owner == `OmegaInit.Data.Nat.Log2 && name == `Nat.log2
   let wordRepr := owner == `OmegaInit.Data.Repr && name == `USize.repr
   let borrowed := (owner == `OmegaInit.Prelude || owner == `OmegaInit.Data.Array.Basic) && (BorrowedNative.symbol? name).isSome
-  let arraySet := owner == `OmegaInit.Data.Array.Set && [`Array.set, `Array.set!].contains name
+  let arrayUpdate := (owner == `OmegaInit.Data.Array.Set && [`Array.set, `Array.set!].contains name) ||
+    (owner == `OmegaInit.Data.Array.Basic && name == `Array.swap)
   let floatIndex := owner == `OmegaInit.Data.FloatArray.Basic && floatArrayIndex name
   let byteOp := owner == `OmegaInit.Data.ByteArray.Basic && name.getPrefix == `ByteArray &&
     [`uget, `get, `get!, `uset, `set, `set!, `usize, `copySlice, `markLinear, `propagateMark, `beq, `decEq, `hash].contains method
@@ -245,7 +246,7 @@ public def supported (source : Environment) (owner name : Name) (boxedFloatArray
     `OmegaInit.Data.RArray, `OmegaInit.Data.Nat.Internal.Linear, `OmegaInit.Data.Nat.Fold, `OmegaInit.Data.Fin.Lemmas].contains owner && IndexedNative.supported name) ||
     ([`OmegaInit.Data.Float.Model.Float, `OmegaInit.Data.Float.Model.Float32].contains owner && modelOperation name) ||
     ([`OmegaInit.Prelude, `OmegaInit.Meta.Defs].contains owner && SyntaxPositionNative.supported name) ||
-    ((base || intPrimitive || platform || version || borrowed || arraySet || floatIndex || byteOp || textCompare || modular || stringOp || wordRepr || bitwise || logarithm || (inOwner && primitive)) && isExtern source name) ||
+    ((base || intPrimitive || platform || version || borrowed || arrayUpdate || floatIndex || byteOp || textCompare || modular || stringOp || wordRepr || bitwise || logarithm || (inOwner && primitive)) && isExtern source name) ||
     ((intOwner || [`OmegaInit.Data.Dyadic.Basic, `OmegaInit.Data.ByteArray.Extra, `OmegaInit.Data.ByteArray.Basic, `OmegaInit.Data.Int.Repr, `OmegaInit.Data.Repr, `OmegaInit.Data.Nat.Bitwise.Basic, `OmegaInit.Data.BitVec.Basic].contains owner || [`OmegaInit.Data.UInt.Basic, `OmegaInit.Data.SInt.Basic].contains owner) && usesPinnedFunction name)
 
 end OmegaChecks.InitPort.WordNative

@@ -195,7 +195,7 @@ public def wrapper (source strict : Environment) (n : Name) : IO String := do
     return s!"\nLEAN_EXPORT lean_obj_res {entry}(lean_obj_arg q, lean_obj_arg f) \{ return lean_apply_1(f, q); }\n"
   if FloatArrayNative.operations.contains official && FloatArrayNative.boxed strict then
     return ← FloatArrayNative.wrapper source strict n (symbol n)
-  if [`Array.set, `Array.set!].contains official then
+  if [`Array.set, `Array.set!, `Array.swap].contains official then
     let some target := strict.find? n | throw <| IO.userError "missing strict array update"
     unless Kernel.isDefEqGuarded strict {} target.type (InitKernelPort.translate InitKernelPort.portName ci.type) do
       throw <| IO.userError "different strict array update type"
@@ -206,16 +206,20 @@ public def wrapper (source strict : Environment) (n : Name) : IO String := do
       | throw <| IO.userError "missing pinned array update primitive"
     let some (.extern _ actual .tobject ⟨[.standard `all entry]⟩) := IR.findEnvDecl strict n
       | throw <| IO.userError "missing strict array update primitive"
-    let bounded := official == `Array.set
-    let proof : Array IR.IRType := if bounded then #[.erased] else #[]
-    let proofBorrow := if bounded then #[false] else #[]
-    unless native == (if bounded then "lean_array_fset" else "lean_array_set") &&
+    let swap := official == `Array.swap
+    let boundCount := if swap then 2 else if official == `Array.set then 1 else 0
+    let proof := Array.replicate boundCount IR.IRType.erased
+    let proofBorrow := Array.replicate boundCount false
+    let primitive := if swap then "lean_array_fswap" else if boundCount == 1 then "lean_array_fset" else "lean_array_set"
+    unless native == primitive &&
         field.fieldIdx == 0 && args.map (·.ty) == #[.erased, .object, .tobject, .tobject] ++ proof &&
         actual.map (·.ty) == #[.erased, .tobject, .tobject, .tobject] ++ proof &&
-        args.map (·.borrow) == #[false, false, true, false] ++ proofBorrow &&
+        args.map (·.borrow) == #[false, false, true, swap] ++ proofBorrow &&
         actual.map (·.borrow) == args.map (·.borrow) && entry == symbol n do
       throw <| IO.userError s!"incompatible array update ABI: {args.map fun a => (a.ty, a.borrow)}/{actual.map fun a => (a.ty, a.borrow)}"
-    let call := if bounded then "omega_array_list_set_at(xs, lean_unbox(i), v)" else "omega_array_list_set_bang(xs, i, v)"
+    if swap then
+      return s!"\n#include \"strict_array_set.h\"\nLEAN_EXPORT lean_obj_res {entry}(lean_obj_arg xs, b_lean_obj_arg i, b_lean_obj_arg j) \{ return omega_array_list_swap(xs, i, j); }\n"
+    let call := if boundCount == 1 then "omega_array_list_set_at(xs, lean_unbox(i), v)" else "omega_array_list_set_bang(xs, i, v)"
     return s!"\n#include \"strict_array_set.h\"\nLEAN_EXPORT lean_obj_res {entry}(lean_obj_arg xs, b_lean_obj_arg i, lean_obj_arg v) \{ return {call}; }\n"
   if floatArrayIndex official then
     let some target := strict.find? n | throw <| IO.userError s!"missing strict float array index {n}"

@@ -516,10 +516,13 @@ private unsafe def install (source publicSource : Environment) (lib out : System
       for n in words do h.putStr (← OmegaChecks.InitPort.WordNative.wrapper source st.env n)
       -- Seed C calls these symbols from the external foundation runtime. The standalone
       -- product supplies each wrapper in its owning native object.
-      if owner == `OmegaInit.Data.Array.Set then
-        for n in #[`Omega.Array.set, `Omega.Array.set!] do
-          if oldNative.contains n && isExtern env n then
-            h.putStr (← OmegaChecks.InitPort.WordNative.wrapper source env n)
+      let arrayUpdates := match owner with
+        | `OmegaInit.Data.Array.Set => #[`Omega.Array.set, `Omega.Array.set!]
+        | `OmegaInit.Data.Array.Basic => #[`Omega.Array.swap]
+        | _ => #[]
+      for n in arrayUpdates do
+        if oldNative.contains n && isExtern env n then
+          h.putStr (← OmegaChecks.InitPort.WordNative.wrapper source env n)
       -- The platform-width symbol is used during initialization.
       let width := `Omega.System.Platform.getNumBits
       if owner == `OmegaInit.Prelude && oldNative.contains width then

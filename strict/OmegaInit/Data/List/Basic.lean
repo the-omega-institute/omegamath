@@ -458,3 +458,5 @@ port_definition List.zipWith.match_1 with_native_code
 port_definition List.zipWith._f
 port_definition List.zipWith
 port_structural_code List.zipWith on_arg 5
+
+port_proof List.length_set by_constructive_casts

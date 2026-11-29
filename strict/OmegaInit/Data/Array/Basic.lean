@@ -10,6 +10,7 @@ public import OmegaInit.Control.Id
 public import OmegaInit.GetElem
 public import OmegaInit.WF
 public import OmegaInit.Data.Nat.Basic
+public import OmegaInit.Data.Array.Set
 
 noncomputable section
 
@@ -44,22 +45,23 @@ attribute [never_extract] Omega.Array.markLinear Omega.Array.propagateMark
 port_proof Array.propagateMark_eq by_reflexivity
 
 port_proof Array.isEqv._proof_1
+public theorem Omega.Array.foldlM.loop._proof_1 {α : Type u} (as : Omega.Array α) (stop : Omega.Nat)
+    (h : Omega.Nat.le stop (Omega.Array.size as)) (j : Omega.Nat) (hlt : Omega.Nat.lt j stop) :
+    Omega.Nat.lt j (Omega.Array.size as) := Omega.Nat.lt_of_lt_of_le hlt h
+
 port_definition Array.foldlM.loop.match_1
 port_definition Array.foldlM.loop._f
 port_definition Array.foldlM.loop
-port_definition Array.foldlM
-port_definition Array.foldl
-port_definition Array.append
+port_structural_code Array.foldlM.loop on_arg 9
+port_definition Array.foldlM with_native_code
+port_definition Array.foldl with_native_code
+port_definition Array.append with_native_code
 port_proof Array.mapM.map._unary._proof_1
 port_definition Array.mapM.map._unary
 port_definition Array.mapM.map
 port_definition Array.mapM
 port_definition Array.map
-port_definition Array.instAppend
-
-public theorem Omega.Array.foldlM.loop._proof_1 {α : Type u} (as : Omega.Array α) (stop : Omega.Nat)
-    (h : Omega.Nat.le stop (Omega.Array.size as)) (j : Omega.Nat) (hlt : Omega.Nat.lt j stop) :
-    Omega.Nat.lt j (Omega.Array.size as) := Omega.Nat.lt_of_lt_of_le hlt h
+port_definition Array.instAppend with_native_code
 
 port_proof Array.zipWithMAux._unary._proof_1
 port_definition Array.zipWithMAux._unary
@@ -89,3 +91,30 @@ port_definition Array.flatMap
 port_definition Array.flatten
 
 port_proof Array.ext by_constructive_casts
+
+port_proof Array.size_set by_constructive_casts
+port_definition Array.swap._auto_1
+port_definition Array.swap._auto_3
+port_proof Array.swap._proof_1 by_constructive_casts
+port_definition Array.swap with_native_code with_pinned_visibility
+port_proof Array.size_swap by_constructive_casts
+
+port_proof Array.reverse._proof_4 by_constructive_casts
+port_proof Array.reverse._proof_5 by_constructive_casts
+port_proof Array.reverse.loop._unary._proof_2 by_constructive_casts
+port_proof Array.reverse._proof_1 by_constructive_casts
+port_proof Array.reverse.termination by_constructive_casts
+port_proof Array.reverse.loop._unary._proof_1 by_constructive_casts
+public theorem Omega.Array.reverse._proof_2 {α : Type u} (as : Omega.Array α) (j : Omega.Fin as.size) :
+    Omega.Nat.lt j.val as.size := j.isLt
+port_proof Array.reverse.loop._unary._proof_3 by_constructive_casts
+port_proof Array.reverse._proof_3 by_constructive_casts
+port_definition Array.reverse.loop._unary with_native_code with_pinned_visibility
+port_definition Array.reverse.loop with_native_code with_pinned_visibility
+port_definition Array.reverse with_native_code with_pinned_visibility
+port_proof Array.reverse.loop._unary._proof_4 by_constructive_casts
+port_proof Array.reverse.loop._unary._proof_5 by_constructive_casts
+port_proof Array.reverse.loop._unary.eq_def by_pointwise_recursion
+port_proof Array.reverse.loop._proof_1 by_constructive_casts
+port_proof Array.reverse.loop._proof_2 by_constructive_casts
+port_proof Array.reverse.loop.eq_def by_constructive_casts

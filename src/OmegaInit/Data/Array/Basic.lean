@@ -1,6 +1,7 @@
 module
 public import Init.Data.Array.Basic
 public import OmegaInit.Control.Id
+public import OmegaInit.Data.Array.Set
 public import OmegaInit.Data.List.Basic
 public import OmegaInit.Data.Nat.Basic
 public import OmegaInit.GetElem
@@ -9,10 +10,10 @@ public import OmegaInit.WF
 /-! Namespace aliases to the pinned public interface. -/
 public section
 namespace Omega
-export _root_ (Array.foldlM.loop Array.foldlM.loop.match_1 Array.isEqvAux.match_1 Array.mapM.map)
+export _root_ (Array.foldlM.loop Array.foldlM.loop.match_1 Array.isEqvAux.match_1 Array.mapM.map Array.reverse.loop Array.reverse.loop.eq_def Array.reverse.termination)
 end Omega
 namespace Omega.Array
-export _root_.Array (append emptyWithCapacity_eq eraseIdxIfInBounds ext ext' flatMap flatten foldl foldlM instAppend instBEq isEmpty isEqv isEqvAux map mapM markLinear markLinear_eq mkEmpty_eq propagateMark propagateMark_eq replicate size_eq_length_toList size_push toArray_toList zipWithM zipWithMAux)
+export _root_.Array (append emptyWithCapacity_eq eraseIdxIfInBounds ext ext' flatMap flatten foldl foldlM instAppend instBEq isEmpty isEqv isEqvAux map mapM markLinear markLinear_eq mkEmpty_eq propagateMark propagateMark_eq replicate reverse size_eq_length_toList size_push size_set size_swap swap toArray_toList zipWithM zipWithMAux)
 end Omega.Array
 namespace Omega.List
 export _root_.List (size_toArray toList_toArray)

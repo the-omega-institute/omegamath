@@ -11,5 +11,5 @@ namespace Omega.Std
 export _root_.Std (Queue)
 end Omega.Std
 namespace Omega.Std.Queue
-export _root_.Std.Queue (casesOn ctorIdx dList dequeue? eList empty enqueue enqueueAll filterM instEmptyCollection instInhabited isEmpty mk noConfusion noConfusionType rec recOn)
+export _root_.Std.Queue (casesOn ctorIdx dList dequeue? eList empty enqueue enqueueAll filterM instEmptyCollection instInhabited isEmpty mk noConfusion noConfusionType rec recOn toArray)
 end Omega.Std.Queue

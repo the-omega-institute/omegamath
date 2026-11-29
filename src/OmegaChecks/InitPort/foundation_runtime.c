@@ -19,3 +19,7 @@ LEAN_EXPORT lean_obj_res omega_word_Array_set(lean_obj_arg xs, b_lean_obj_arg i,
 LEAN_EXPORT lean_obj_res omega_word_Array_set_x21(lean_obj_arg xs, b_lean_obj_arg i, lean_obj_arg value) {
     return omega_array_list_set_bang(xs, i, value);
 }
+
+LEAN_EXPORT lean_obj_res omega_word_Array_swap(lean_obj_arg xs, b_lean_obj_arg i, b_lean_obj_arg j) {
+    return omega_array_list_swap(xs, i, j);
+}

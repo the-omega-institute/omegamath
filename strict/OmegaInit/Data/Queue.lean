@@ -7,6 +7,7 @@ module
 prelude
 public import OmegaInit.Data.List.Control
 import OmegaInit.SizeOf
+import OmegaInit.Data.Array.Basic
 
 port_native_records Std.Queue
 port_definition Std.Queue.ctorIdx
@@ -30,8 +31,7 @@ port_definition Std.Queue.filterM with_native_code
 
 attribute [instance] Omega.Std.Queue.instEmptyCollection Omega.Std.Queue.instInhabited
 
-/- Std.Queue.toArray is callable in the generated product. Its source entry depends
-on Array.reverse and its private well-founded loop at Init.Data.Array.Basic. -/
+port_definition Std.Queue.toArray with_native_code
 
 /- Open: Std.Queue.mk.injEq identifies constructor equality and the conjunction of
 the two field equalities as propositions. Std.Queue.mk.inj provides the forward
