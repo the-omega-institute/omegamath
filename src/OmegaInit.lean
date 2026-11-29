@@ -54,7 +54,9 @@ public import OmegaInit.Data.Iterators.Combinators.Monadic.Take
 public import OmegaInit.Data.Iterators.Combinators.Monadic.ULift
 public import OmegaInit.Data.Iterators.Combinators.Take
 public import OmegaInit.Data.Iterators.Combinators.ULift
+public import OmegaInit.Data.Iterators.Consumers.Collect
 public import OmegaInit.Data.Iterators.Consumers.Monadic.Access
+public import OmegaInit.Data.Iterators.Consumers.Monadic.Collect
 public import OmegaInit.Data.Iterators.Consumers.Monadic.Loop
 public import OmegaInit.Data.Iterators.Consumers.Monadic.Partial
 public import OmegaInit.Data.Iterators.Consumers.Monadic.Total
