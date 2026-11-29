@@ -1035,6 +1035,11 @@ namespace Nat.succ
 export _root_.Omega.Nat.succ (noConfusion)
 end Nat.succ
 
+namespace Omega
+@[extern "omega_word_mixHash"] public opaque mixHash (u₁ u₂ : UInt64) : UInt64 :=
+  UInt64.ofBitVec (BitVec.ofNat 64 0)
+end Omega
+
 port_native_records Hashable
 namespace Omega
 export Hashable (hash)

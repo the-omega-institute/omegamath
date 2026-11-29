@@ -15,6 +15,13 @@ LEAN_EXPORT lean_obj_res omega_word_System_Platform_getNumBits(lean_obj_arg unit
     return lean_system_platform_nbits(unit);
 }
 
+LEAN_EXPORT lean_obj_res omega_word_mixHash(lean_obj_arg left, lean_obj_arg right) {
+    uint64_t value = lean_uint64_mix_hash(lean_uint64_of_nat(left), lean_uint64_of_nat(right));
+    lean_dec(left);
+    lean_dec(right);
+    return lean_uint64_to_nat(value);
+}
+
 LEAN_EXPORT lean_obj_res omega_word_Nat_powMod(b_lean_obj_arg base, b_lean_obj_arg exponent, b_lean_obj_arg modulus) {
     return lean_nat_powmod(base, exponent, modulus);
 }

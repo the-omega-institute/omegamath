@@ -10,6 +10,7 @@ public import OmegaInit.Data.Bool
 public import OmegaInit.Data.Int.DivMod.Basic
 public import OmegaInit.WF
 public import OmegaInit.Data.BitVec.BasicAux
+public import OmegaInit.Data.UInt.BasicAux
 public import OmegaInit.Data.Repr
 public import OmegaInit.GetElem
 import OmegaInit.Data.Nat.Bitwise.Lemmas
@@ -182,6 +183,19 @@ port_proof BitVec.mul_eq by_reflexivity
 port_proof BitVec.udiv_eq by_reflexivity
 port_proof BitVec.umod_eq by_reflexivity
 port_proof BitVec.zero_eq by_reflexivity
+private theorem Omega.BitVec.hash.smallerWidth (n : Nat) (bv : Omega.BitVec n)
+    (h : Omega.Not (Nat.le n 64)) : Nat.lt (Nat.sub n 64) n :=
+  Nat.sub_lt (Nat.zero_lt_of_lt (Nat.lt_of_not_ge h)) (Nat.zero_lt_succ 63)
+
+port_proof BitVec.hash._unary._proof_1 using Omega.BitVec.hash.smallerWidth
+port_definition BitVec.hash._unary with_native_code with_pinned_visibility
+port_definition BitVec.hash with_native_code with_pinned_visibility
+port_private_declaration PSigma.casesOn._arg_pusher
+port_proof BitVec.hash._unary.eq_def by_pointwise_recursion
+port_proof BitVec.hash.eq_def by_constructive_casts
+port_definition BitVec.instHashable with_native_code with_pinned_visibility
+attribute [instance] Omega.BitVec.instHashable
+
 port_definition BitVec.ofBoolListBE.match_1 with_pinned_visibility
 port_definition BitVec.ofBoolListBE._f with_pinned_visibility
 port_definition BitVec.ofBoolListBE with_pinned_visibility
@@ -217,8 +231,7 @@ attribute [instance] Omega.BitVec.instMax
 port_proof BitVec.cast.congr_simp by_constructive_casts
 port_congr_kinds BitVec.cast.congr_simp
 
-/- BitVec.hash, BitVec.hash.eq_def and BitVec.instHashable require the native
-UInt64 mixHash primitive and the well-founded hash equation. BitVec.instToString requires
+/- BitVec.instToString requires
 the format pretty printer. The two literal parsers BitVec.«term__#__» and BitVec.«term__#'__»,
 and BitVec.unexpandBitVecOfNat and BitVec.unexpandBitVecOfNatLt, require their
 hosted parser, macro and unexpander registrations. -/
