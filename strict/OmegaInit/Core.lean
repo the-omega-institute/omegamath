@@ -594,6 +594,12 @@ Quotient.recOn require this equality in the type of the branch coherence proof.
 Quotient.decidableEq also returns a positive decision on these two representatives
 with the pinned always-true relation test (RepresentativeQuotient.refutePositiveDecision). -/
 
+/- Open: Quotient.exact quantifies over every setoid. An observation constant on related
+representatives proves the original implication whenever equality of the observations reflects
+the relation. For arbitrary setoids, soundness for the single quotient of Prop by Iff reduces
+exactness at every universe to recognizing its class of True. Exactness at universe one supplies
+this recognition. See QuotientDecision.exactOfClassMap, exactOfTruthReflection and truthReflectionOfExact. -/
+
 /- Quot.pliftOn computes the supplied branch at each representative. In
 TwoStepQuotient.incompatible the path 0 → 1 → 2 gives a quotient interpretation
 preserving both primitive computation rules. Ambient quotient soundness identifies

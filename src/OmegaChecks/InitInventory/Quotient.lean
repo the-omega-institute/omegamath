@@ -348,6 +348,36 @@ public theorem exactOfDecidable {α : Sort u} {s : Setoid α} [d : ∀ a b, Deci
   change decide (s.r a a) = decide (s.r a b) at h'
   exact of_decide_eq_true (h'.symm.trans (decide_eq_true (s.iseqv.refl a)))
 
+/-- A relation represented by equality of observations reflects class equality at the
+original carrier universe, including when equality of the observations has no decider. -/
+public theorem exactOfClassMap {α : Sort u} {β : Sort v} {s : Setoid α} (observe : α → β)
+    (invariant : ∀ {x y}, s.r x y → observe x = observe y) {a b : α}
+    (reflect : observe a = observe b → s.r a b) (h : Quotient.mk s a = Quotient.mk s b) : s.r a b :=
+  reflect (congrArg (Quotient.lift observe (fun _ _ rel => invariant rel)) h)
+
+/-- The quotient of propositions by logical equivalence. -/
+public def iffSetoid : Setoid Prop := ⟨Iff, ⟨fun _ => Iff.rfl, Iff.symm, Iff.trans⟩⟩
+
+/-- It suffices to recognize the class of True in one fixed small quotient, given
+soundness only for that quotient. The argument applies at every carrier universe. -/
+public theorem exactOfTruthReflection
+    (sound : ∀ {p q : Prop}, (p ↔ q) → Quotient.mk iffSetoid p = Quotient.mk iffSetoid q)
+    (reflect : ∀ p : Prop, Quotient.mk iffSetoid True = Quotient.mk iffSetoid p → p) :
+    type_of% @Quotient.exact.{u} := by
+  intro α s a b h
+  apply exactOfClassMap (fun x => Quotient.mk iffSetoid (s.r a x)) _ _ h
+  · intro x y xy
+    exact sound ⟨fun ax => s.iseqv.trans ax xy, fun ay => s.iseqv.trans ay (s.iseqv.symm xy)⟩
+  · intro eq
+    have start : Quotient.mk iffSetoid True = Quotient.mk iffSetoid (s.r a a) :=
+      sound ⟨fun _ => s.iseqv.refl a, fun _ => True.intro⟩
+    exact reflect _ (start.trans eq)
+
+/-- At universe one, recognizing True is also necessary. -/
+public theorem truthReflectionOfExact (exactClasses : type_of% @Quotient.exact.{1})
+    (p : Prop) (h : Quotient.mk iffSetoid True = Quotient.mk iffSetoid p) : p :=
+  (@exactClasses Prop iffSetoid True p h).mp True.intro
+
 /-- Restricted soundness suffices to realize the full decision interface. -/
 public def ofSound (sound : DecidableRelationSound.{u}) : type_of% @Quotient.decidableEq.{u} := by
   intro α s d x y

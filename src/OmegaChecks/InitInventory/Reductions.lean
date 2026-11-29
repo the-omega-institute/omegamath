@@ -230,6 +230,8 @@ private def replayWitnesses (env : Environment) : IO Unit := do
     [``HeterogeneousQuotient.hrecOn, ``HeterogeneousQuotient.hrecOnSetoid,
      ``HeterogeneousQuotient.soundOfPairCoherence, ``HeterogeneousQuotient.setoidSoundOfPairCoherence,
      ``HeterogeneousQuotient.firstOfCoherence, ``QuotientDecision.ofSound,
+     ``QuotientDecision.exactOfClassMap, ``QuotientDecision.exactOfTruthReflection,
+     ``QuotientDecision.truthReflectionOfExact,
      ``QuotientDecision.exactOfDecidable, ``QuotientDecision.decisionsOnRepresentatives,
      ``QuotientDecision.soundFromAgreement, ``QuotientDecision.funextOfPositiveDecision] ++
     [``ClassicalOrderDecisions.fromLawfulBEq, ``ClassicalOrderDecisions.fromLawfulOrd,
