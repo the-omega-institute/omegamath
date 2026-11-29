@@ -200,6 +200,22 @@ private def finiteLoopGap? (visible strict : Environment) (owner : Name)
   return s!"missing type dependencies: {absent}. The full type using Std.IterM.DefaultConsumers.forIn'.wf " ++
     "checks in both public environments and converts to the strict signature. " ++ conclusion
 
+/-- Spell each public matcher call using the forward or backward pattern instance resolved under its binders. -/
+public def patternSkipType? (official : Environment) (pinned : Expr) (model : Name) :
+    IO (Option (Name × Name × Expr)) := do
+  let (operation, patternClass) ← match model with
+    | `String.Slice.Pattern.Model.matchAt? => pure (`String.Slice.Pos.skip?, `String.Slice.Pattern.ForwardPattern)
+    | `String.Slice.Pattern.Model.revMatchAt? => pure (`String.Slice.Pos.revSkip?, `String.Slice.Pattern.BackwardPattern)
+    | _ => return none
+  let specialize := Meta.transform pinned (pre := fun e => do
+    unless e.isAppOfArity model 5 do return .continue
+    let #[carrier, pat, _, slice, pos] := e.getAppArgs | return .continue
+    let inst ← Meta.synthInstance (mkApp2 (mkConst patternClass) carrier pat)
+    return .done (mkAppN (mkConst operation) #[carrier, slice, pos, pat, inst]))
+  let result ← (specialize.run' |>.toIO' {fileName := "<pattern skip>", fileMap := default}
+    {env := official}).toBaseIO
+  return result.toOption.map fun concrete => (operation, patternClass, concrete)
+
 /-- Compare the concrete forward or backward skip call with the model call wherever it
 occurs in the full signature. The character and predicate instances and the pattern
 available to a generic position are resolved under the declaration's binders. -/
@@ -209,21 +225,11 @@ private def patternSkipGap? (official visible strict : Environment) (owner : Nam
       `Init.Data.String.Lemmas.Pattern.TakeDrop.Basic].contains owner do return none
   let #[absent] := missing | return none
   let model := InitKernelPort.originalName absent
-  let (operation, patternClass) ← match model with
-    | `String.Slice.Pattern.Model.matchAt? => pure (`String.Slice.Pos.skip?, `String.Slice.Pattern.ForwardPattern)
-    | `String.Slice.Pattern.Model.revMatchAt? => pure (`String.Slice.Pos.revSkip?, `String.Slice.Pattern.BackwardPattern)
-    | _ => return none
   let some publicModel := visible.find? model | return none
   unless source.isTheorem && visible.getModuleIdxFor? source.name == visible.getModuleIdx? owner &&
       (visible.find? source.name).any (fun entry => entry.type.equal source.type) &&
       (publicModel.value? (allowOpaque := true)).isNone do return none
-  let specialize := Meta.transform pinned (pre := fun e => do
-    unless e.isAppOfArity model 5 do return .continue
-    let #[carrier, pat, _, slice, pos] := e.getAppArgs | return .continue
-    let inst ← Meta.synthInstance (mkApp2 (mkConst patternClass) carrier pat)
-    return .done (mkAppN (mkConst operation) #[carrier, slice, pos, pat, inst]))
-  let .ok concrete ← (specialize.run' |>.toIO' {fileName := "<pattern skip>", fileMap := default}
-    {env := official}).toBaseIO | return none
+  let some (operation, patternClass, concrete) ← patternSkipType? official pinned model | return none
   let translated := InitKernelPort.translate InitKernelPort.portName concrete
   unless !concrete.hasMVar && !concrete.getUsedConstants.contains model &&
       (Kernel.check visible {} pinned).isOk && (Kernel.check visible {} concrete).isOk &&

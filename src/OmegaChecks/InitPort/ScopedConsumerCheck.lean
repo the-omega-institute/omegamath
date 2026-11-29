@@ -1,7 +1,9 @@
 module
 import OmegaChecks.InitPort.StrictReplay
 import OmegaChecks.InitPort.PublicTypeClient
+import OmegaChecks.InitInventory.OriginalType
 meta import OmegaChecks.InitPort.StrictReplay
+meta import OmegaChecks.InitInventory.OriginalType
 meta import OmegaChecks.InitPort.PublicTypeClient
 
 open Lean Meta InitKernelPort OmegaChecks.InitPort
@@ -68,6 +70,24 @@ private def writeSliceTransport (path : System.FilePath) (owner : Name)
   let handle ← IO.FS.Handle.mk (path / "SliceTransportCases") .append
   handle.putStr (PublicTypeClient.transport common src.name universes proof)
 
+/-- Check the common matcher signature before generating the two public transport directions. -/
+private def writePatternTransport (path : System.FilePath) (official visible strict : Environment)
+    (src dst : ConstantInfo) (pinned : Expr) : IO Unit := do
+  let #[absent] := (translate portName pinned).getUsedConstants.filter (!strict.contains ·)
+    | throw <| IO.userError s!"expected one missing pattern model at {src.name}"
+  let some (_, _, concrete) ← OmegaChecks.InitInventory.patternSkipType? official pinned (originalName absent)
+    | throw <| IO.userError s!"cannot resolve the matcher of {src.name}"
+  let translated := translate portName concrete
+  unless (Kernel.check visible {} concrete).isOk && !converts visible concrete pinned &&
+      converts strict translated dst.type do
+    throw <| IO.userError s!"unexpected matcher signature for {src.name}"
+  let transport ← IO.FS.Handle.mk (path / "Official.lean") .append
+  transport.putStr (PublicTypeClient.transport concrete src.name dst.levelParams "transport_matcher h")
+  for (file, ty, name) in [("OfficialChanged.lean", changedResult pinned, src.name),
+      ("Strict.lean", translated, dst.name), ("StrictChanged.lean", changedResult translated, dst.name)] do
+    let handle ← IO.FS.Handle.mk (path / file) .append
+    handle.putStr (PublicTypeClient.client ty name dst.levelParams)
+
 public unsafe def main (args : List String) : IO Unit := do
   let [lib, dir] := args | throw <| IO.userError "expected the strict library and client directory"
   initSearchPath (← findSysroot)
@@ -77,7 +97,10 @@ public unsafe def main (args : List String) : IO Unit := do
     let strictOwner := owner.replacePrefix `Init `OmegaInit
     searchPathRef.set officialPath
     let visible ← importModules #[{module := owner}] {} (level := .exported)
-    let expanded ← importModules #[{module := owner, importAll := true}] {}
+    let patternDir := entry.path / "PatternTransport"
+    let patternNames ← if ← patternDir.isDir then IO.FS.lines (patternDir / "sites.txt") else pure #[]
+    unless patternNames.isEmpty do enableInitializersExecution
+    let expanded ← importModules #[{module := owner, importAll := true}] {} (loadExts := !patternNames.isEmpty)
     searchPathRef.set [lib]
     let strict ← importModules #[{module := strictOwner}] {} (level := .exported)
     let collectOwner := `OmegaInit.Data.Iterators.Consumers.Collect
@@ -95,6 +118,10 @@ public unsafe def main (args : List String) : IO Unit := do
           full.getModuleIdxFor? dst.name == full.getModuleIdx? strictOwner &&
           src.numLevelParams == dst.numLevelParams do continue
       let pinned := src.type.instantiateLevelParams src.levelParams (dst.levelParams.map Level.param)
+      if patternNames.contains line then
+        writePatternTransport patternDir expanded visible strict src dst pinned
+        roots := roots.push dst.name
+        continue
       let common := translate originalName dst.type
       writeSliceTransport entry.path owner src common dst.levelParams
       let lifted := translate portName common

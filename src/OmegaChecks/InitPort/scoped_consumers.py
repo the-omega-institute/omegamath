@@ -54,10 +54,13 @@ def _reject_ordinary(library, client, names, strict):
 
 def certificates(product, rows):
     selected = candidates(rows)
-    if not selected:
+    patterns = {(row["module"], row["name"]) for row in rows if row["matchingNameAndModule"] and
+                row.get("originalTypeChecked") is False and row["kind"] == "theorem" and
+                "The exported upstream model has no visible body." in (row.get("originalTypeGap") or "")}
+    if not selected and not patterns:
         return []
     grouped = defaultdict(list)
-    for owner, name in sorted(finite_consumers.sites(selected)):
+    for owner, name in sorted(finite_consumers.sites(selected | patterns)):
         grouped[owner].append(name)
     library = product / "lib"
     with tempfile.TemporaryDirectory(dir=product) as temp:
@@ -65,6 +68,16 @@ def certificates(product, rows):
             directory = Path(temp) / owner
             directory.mkdir()
             (directory / "sites.txt").write_text("\n".join(names) + "\n")
+            matcher_names = [name for name in names if (owner, name) in patterns]
+            if matcher_names:
+                clients = directory / "PatternTransport"
+                clients.mkdir()
+                (clients / "sites.txt").write_text("\n".join(matcher_names) + "\n")
+                (clients / "Official.lean").write_text((HERE / "consumers/PatternTransport.lean").read_text() + "\n")
+                for variant in ("OfficialChanged", "Strict", "StrictChanged"):
+                    module = owner.replace("Init.", "OmegaInit.", 1) if variant.startswith("Strict") else owner
+                    (clients / (variant + ".lean")).write_text(
+                        f"module\nprelude\nimport {module}\nset_option linter.unusedVariables false\n")
         result = subprocess.run([*public_clients.REFERENCE_LAKE, "env", "lean", "--run", HERE / "ScopedConsumerCheck.lean", library, temp],
                                 cwd=ROOT, capture_output=True, text=True)
         if result.returncode:
@@ -77,6 +90,10 @@ def certificates(product, rows):
         for (owner, name), mode in certified.items():
             by_import[owner, mode].add(name)
         for owner in grouped:
+            matcher_clients = Path(temp) / owner / "PatternTransport"
+            if matcher_clients.is_dir():
+                names = {name for module, name in patterns if module == owner}
+                public_clients.check(library, matcher_clients, names, "Changed")
             cases = Path(temp) / owner / "SliceTransportCases"
             if cases.is_file():
                 client = cases.with_name("SliceTransport.lean")
