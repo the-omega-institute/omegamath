@@ -205,6 +205,24 @@ public theorem List.getElem_ofFn : type_of% @_root_.List.getElem_ofFn := by
       simp only [_root_.List.ofFn_succ, _root_.List.getElem_cons_succ]
       exact ih (f := fun j => f j.succ) _
 
+public theorem List.getElem?_ofFn : type_of% @_root_.List.getElem?_ofFn := by
+  intro n α i f
+  induction n generalizing i with
+  | zero =>
+    rw [dite_eq_right (Nat.not_lt_zero i)]
+    rfl
+  | succ n ih =>
+    rw [_root_.List.ofFn_succ (f := f)]
+    cases i with
+    | zero => rw [dite_eq_left (Nat.zero_lt_succ _)]; rfl
+    | succ i =>
+      change (_root_.List.ofFn (fun j => f j.succ))[i]? = _
+      rw [ih]
+      by_cases h : i < n
+      · rw [dite_eq_left h, dite_eq_left (Nat.succ_lt_succ h)]
+        rfl
+      · rw [dite_eq_right h, dite_eq_right (fun h' => h (Nat.lt_of_succ_lt_succ h'))]
+
 public theorem List.head_ofFn : type_of% @_root_.List.head_ofFn := by
   intro α n f h
   cases n with

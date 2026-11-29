@@ -18,5 +18,5 @@ namespace Omega.GetElem?
 export _root_.GetElem? (casesOn getElem! getElem? match_1 mk rec recOn toGetElem)
 end Omega.GetElem?
 namespace Omega.List
-export _root_.List (get!Internal get!Internal_eq_getElem! get?Internal get?Internal_eq_getElem? getElem_cons_drop getElem_mem instGetElem?NatLtLength instGetElemNatLtLength)
+export _root_.List (get!Internal get!Internal_eq_getElem! get?Internal get?Internal_eq_getElem? getElem?_eq_getElem getElem_cons_drop getElem_mem instGetElem?NatLtLength instGetElemNatLtLength)
 end Omega.List
