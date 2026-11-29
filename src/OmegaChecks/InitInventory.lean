@@ -57,6 +57,8 @@ public import OmegaChecks.InitInventory.Traversal
 public import OmegaChecks.InitInventory.MonadicZip
 public import OmegaChecks.InitInventory.Scan
 meta import OmegaChecks.InitInventory.Scan
+public import OmegaChecks.InitInventory.MonadLift
+meta import OmegaChecks.InitInventory.MonadLift
 meta import OmegaChecks.InitInventory.MonadicZip
 public import OmegaChecks.InitInventory.Collector
 public import OmegaChecks.InitInventory.StringPatternMatchers
@@ -1018,6 +1020,7 @@ def main (args : List String) : IO Unit := do
     {module := `OmegaChecks.InitInventory.ByteArrayReads}, {module := `OmegaChecks.InitInventory.EnvelopeOrder},
     {module := `OmegaChecks.InitInventory.EnvelopeProjection},
     {module := `OmegaChecks.InitInventory.WeakRingComparison}, {module := `OmegaChecks.InitInventory.Scan},
+    {module := `OmegaChecks.InitInventory.MonadLift},
     {module := `OmegaChecks.InitInventory.OrderedFieldModel},
     {module := `OmegaChecks.InitInventory.FieldNormalization}] {} (level := .private)
   let lib ← getLibDir sysroot
@@ -1040,6 +1043,8 @@ def main (args : List String) : IO Unit := do
     let observation := ``OmegaChecks.InitBoundaries.FactoryCarriers.smallObservableFactory
     let kernel ← OmegaChecks.InitPort.restoreEvidence witnesses full.toKernelEnv observation
     discard <| OmegaChecks.InitPort.replayStrict kernel #[InitKernelPort.portName observation]
+  if basis.contains `OmegaInit.Data.Iterators.Internal.LawfulMonadLiftFunction then
+    OmegaChecks.InitBoundaries.MonadLift.replay witnesses full
   if basis.contains `OmegaInit.Data.List.Scan.Lemmas then
     OmegaChecks.InitBoundaries.Scan.replay witnesses full
   if basis.contains `OmegaInit then

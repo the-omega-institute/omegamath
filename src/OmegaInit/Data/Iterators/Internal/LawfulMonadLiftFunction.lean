@@ -1,0 +1,15 @@
+module
+public import Init.Data.Iterators.Internal.LawfulMonadLiftFunction
+public import OmegaInit.Control.Lawful.MonadLift
+
+/-! Namespace aliases to the pinned public interface. -/
+public section
+namespace Omega.Std.Internal
+export _root_.Std.Internal (LawfulMonadLiftBindFunction LawfulMonadLiftFunction idToMonad instLawfulMonadLiftBindFunctionBindMonadLiftOfLawfulMonadLiftTOfLawfulMonad instLawfulMonadLiftBindFunctionFlipForallBindOfLawfulMonad instLawfulMonadLiftBindFunctionIdRunOfLawfulMonad instLawfulMonadLiftFunctionId instLawfulMonadLiftFunctionMonadLiftOfLawfulMonadLiftT instLawfulMonadLiftFunctionOfLawfulMonadLiftBindFunctionBindOfLawfulMonad instLawfulMonadLiftOfLawfulMonadLiftFunction)
+end Omega.Std.Internal
+namespace Omega.Std.Internal.LawfulMonadLiftBindFunction
+export _root_.Std.Internal.LawfulMonadLiftBindFunction (casesOn id liftBind_bind liftBind_pure mk rec recOn)
+end Omega.Std.Internal.LawfulMonadLiftBindFunction
+namespace Omega.Std.Internal.LawfulMonadLiftFunction
+export _root_.Std.Internal.LawfulMonadLiftFunction (casesOn idToMonad lift_bind lift_pure lift_seqRight mk rec recOn)
+end Omega.Std.Internal.LawfulMonadLiftFunction

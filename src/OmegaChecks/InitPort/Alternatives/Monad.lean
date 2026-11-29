@@ -22,6 +22,41 @@ public theorem monadLift_seqRight : type_of% @_root_.monadLift_seqRight := by
   intros
   rw [seqRightBind, seqRightBind, monadLift_bind]
 
+public theorem Std.Internal.instLawfulMonadLiftFunctionId :
+    type_of% @_root_.Std.Internal.instLawfulMonadLiftFunctionId := by
+  intro m _
+  exact ⟨fun _ => rfl, fun _ _ => rfl⟩
+
+public theorem Std.Internal.LawfulMonadLiftFunction.idToMonad :
+    type_of% @_root_.Std.Internal.LawfulMonadLiftFunction.idToMonad := by
+  intro m _ _
+  constructor
+  · intro α a
+    rfl
+  · intro α β x f
+    exact (pure_bind (m := m) x.run (fun t => (pure (f t).run : m β))).symm
+
+public theorem Std.Internal.LawfulMonadLiftBindFunction.id :
+    type_of% @_root_.Std.Internal.LawfulMonadLiftBindFunction.id := by
+  intro m _ _
+  exact ⟨fun _ _ => rfl, fun _ _ _ => rfl⟩
+
+public theorem Std.Internal.instLawfulMonadLiftBindFunctionBindMonadLiftOfLawfulMonadLiftTOfLawfulMonad :
+    type_of% @_root_.Std.Internal.instLawfulMonadLiftBindFunctionBindMonadLiftOfLawfulMonadLiftTOfLawfulMonad := by
+  intro m _ n _ _ _ _
+  constructor
+  · intro γ δ f a
+    change monadLift (pure a : m γ) >>= f = f a
+    rw [monadLift_pure, pure_bind]
+  · intro β γ δ f x g
+    change monadLift (x >>= g) >>= f = (monadLift x : n β) >>= fun b => (monadLift (g b) : n γ) >>= f
+    rw [monadLift_bind, bind_assoc]
+
+public theorem Std.Internal.instLawfulMonadLiftBindFunctionFlipForallBindOfLawfulMonad :
+    type_of% @_root_.Std.Internal.instLawfulMonadLiftBindFunctionFlipForallBindOfLawfulMonad := by
+  intro m _ _
+  exact ⟨fun f a => pure_bind .., fun f x g => bind_assoc ..⟩
+
 public theorem Std.Internal.instLawfulMonadLiftFunctionOfLawfulMonadLiftBindFunctionBindOfLawfulMonad :
     type_of% @_root_.Std.Internal.instLawfulMonadLiftFunctionOfLawfulMonadLiftBindFunctionBindOfLawfulMonad := by
   intro m n _ _ lift _ _
