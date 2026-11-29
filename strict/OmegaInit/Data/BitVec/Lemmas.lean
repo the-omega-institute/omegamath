@@ -148,3 +148,9 @@ port_private_declaration BitVec.eq_of_toInt_eq._proof_1_4 by_constructive_rules
 port_private_declaration BitVec.eq_of_toInt_eq._proof_1_2 by_constructive_rules
 port_private_declaration BitVec.eq_of_toInt_eq._proof_1_3 by_constructive_rules
 port_proof BitVec.eq_of_toInt_eq by_constructive_rules with_pinned_visibility
+
+/- BitVec.flattenListFast retains its pinned divide-and-conquer body and its
+reflexive equation. The public equality of the two complete functions,
+BitVec.flattenList_eq_flattenListFast, remains open without function
+extensionality. BitVec.flattenList.toNatAux_eq gives the pointwise result
+after converting the accumulated bits back to BitVec. -/

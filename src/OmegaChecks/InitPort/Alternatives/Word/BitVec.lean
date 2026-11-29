@@ -33,9 +33,6 @@ public theorem BitVec.le_two_mul_toInt {w : Nat} {x : BitVec w} : -(2 ^ w : Int)
 public theorem BitVec.two_mul_toInt_lt {w : Nat} {x : BitVec w} : 2 * x.toInt < (2 ^ w : Int) :=
   (signedBounds x).2
 
-public def BitVec.flattenListFast : type_of% @_root_.BitVec.flattenListFast :=
-  @_root_.BitVec.flattenList
-
 public theorem Nat.one_mod_two_pow_eq_one : type_of% @_root_.Nat.one_mod_two_pow_eq_one := by
   intro n
   cases n with

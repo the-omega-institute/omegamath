@@ -170,6 +170,10 @@ port_definition BitVec.flattenList.match_1 with_pinned_visibility
 port_proof BitVec.flattenList._proof_3 by_constructive_casts
 port_definition BitVec.flattenList._f with_pinned_visibility
 port_definition BitVec.flattenList with_pinned_visibility
+port_structural_code BitVec.flattenList on_arg 2 using
+  fun {n} xs => Omega.List.casesOn (motive := fun ys => Omega.BitVec (Omega.Nat.mul n (Omega.List.length ys)))
+    xs (Omega.BitVec.ofNat 0 0) (fun x rest =>
+      Omega.BitVec.cast (Omega.BitVec.flattenList._proof_3 x rest) (Omega.BitVec.append x (Omega.BitVec.flattenList rest)))
 port_definition BitVec.concat with_native_code with_pinned_visibility
 port_definition BitVec.shiftConcat with_native_code with_pinned_visibility
 port_proof BitVec.cons._proof_1 by_constructive_casts
