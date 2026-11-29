@@ -768,3 +768,10 @@ are propextFromEqIffIff, propextFromIffIffEq, propextFromPropIntro and propextFr
 
 For instDecidableEqOfIff, the pinned positive branch must accept a proof of P ↔ Q.
 Reading that branch supplies P = Q, as checked by ConstructorNormalization.propextOfDecision. -/
+
+namespace Omega.Array.mk
+private theorem listEq {α : Type u} {xs ys : List α} (h : Eq (Array.mk xs) (Array.mk ys)) :
+    Eq xs ys := congrArg Array.toList h
+end Omega.Array.mk
+
+port_proof Array.mk.inj using Omega.Array.mk.listEq

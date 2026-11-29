@@ -65,6 +65,7 @@ public import OmegaInit.Data.List.Scan
 public import OmegaInit.Data.List.SplitOn.Basic
 public import OmegaInit.Data.List.ToArrayImpl
 public import OmegaInit.Data.Nat
+public import OmegaInit.Data.Option.Array
 public import OmegaInit.Data.Option.Attach
 public import OmegaInit.Data.Iterators.Basic
 public import OmegaInit.Data.Iterators.Combinators.Append

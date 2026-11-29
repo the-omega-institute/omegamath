@@ -27,3 +27,7 @@ attribute [instance 100] Omega.instGetElem?OfGetElemOfDecidable
 port_proof getElem_congr by_constructive_casts
 port_proof getElem_congr_coll by_constructive_casts
 port_proof getElem_congr_idx by_constructive_casts
+
+port_private_declaration List.getElem_mem.match_1_1
+port_definition List.getElem_mem._f by_constructive_casts
+port_proof List.getElem_mem by_constructive_casts

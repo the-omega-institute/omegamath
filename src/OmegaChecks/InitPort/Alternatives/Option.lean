@@ -299,16 +299,52 @@ public theorem toArray_bind : type_of% @_root_.Option.toArray_bind := by
   intro α β o f
   cases o with
   | none => rfl
-  | some x => exact (_root_.Array.flatMap_singleton (f := Option.toArray ∘ f)).symm
+  | some x =>
+    change (f x).toArray = #[] ++ (f x).toArray
+    cases f x <;> rfl
 
 public theorem toArray_join : type_of% @_root_.Option.toArray_join := by
   intro α o
   exact toArray_bind (o := o) (f := id)
 
+public theorem toArray_min : type_of% @_root_.Option.toArray_min := by
+  intro α _ o other
+  cases o <;> cases other <;> rfl'
+
+public theorem forIn'_toArray : type_of% @_root_.Option.forIn'_toArray := by
+  intro m α β _ o b f
+  cases o <;> rfl'
+
+public theorem forIn_toArray : type_of% @_root_.Option.forIn_toArray := by
+  intro m α β _ o b f
+  cases o <;> rfl'
+
+public theorem foldlM_toArray : type_of% @_root_.Option.foldlM_toArray := by
+  intro m β α _ _ o a f
+  cases o with
+  | none => rfl
+  | some b => exact bind_pure (f a b)
+
+public theorem foldl_toArray : type_of% @_root_.Option.foldl_toArray := by
+  intro β α o a f
+  cases o <;> rfl
+
+public theorem foldr_toArray : type_of% @_root_.Option.foldr_toArray := by
+  intro β α o a f
+  cases o <;> rfl
+
+public theorem toArray_filter : type_of% @_root_.Option.toArray_filter := by
+  intro α o p
+  cases o with
+  | none => rfl
+  | some a =>
+    change (if p a then some a else none).toArray = (if p a then #[a] else #[])
+    cases p a <;> rfl
+
 public theorem foldrM_toArray : type_of% @_root_.Option.foldrM_toArray := by
   intro m β α _ _ o a f
   cases o with
-  | none => exact Array.foldrM_empty
+  | none => rfl
   | some b =>
     change (#[].push b).foldrM f a = f b a
     change (f b a >>= pure) = _

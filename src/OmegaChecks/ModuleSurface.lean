@@ -694,7 +694,7 @@ private def checkSimp (strict reference : Environment) (owner : Name) (idx : Mod
   let ext := Meta.simpExtension.ext
   let entries := ext.getModuleEntries strict idx
   let directRules := [`OmegaInit.Data.String.PosRaw, `OmegaInit.Data.Nat.Lcm, `OmegaInit.Data.List.Int.Prod, `OmegaInit.Data.Option.List,
-    `OmegaInit.Data.Vector.DecidableEq, `OmegaInit.Data.Iterators.Combinators.Monadic.Append,
+    `OmegaInit.Data.Option.Array, `OmegaInit.Data.Vector.DecidableEq, `OmegaInit.Data.Iterators.Combinators.Monadic.Append,
     `OmegaInit.Data.Iterators.Combinators.Monadic.Attach, `OmegaInit.Data.Iterators.Producers.Monadic.List,
     `OmegaInit.Data.Iterators.Combinators.Monadic.Take, `OmegaInit.Data.Iterators.Combinators.Monadic.ULift,
     `OmegaInit.Data.Iterators.PostconditionMonad].contains owner

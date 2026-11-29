@@ -84,7 +84,6 @@ port_definition Array.isEqvAux
 port_structural_code Array.isEqvAux on_arg 6
 port_definition Array.isEqv with_native_code
 port_definition Array.instBEq with_native_code
-attribute [instance] Omega.Array.instBEq
 port_definition Array.replicate with_native_code
 
 port_definition Array.flatMap
@@ -118,3 +117,31 @@ port_proof Array.reverse.loop._unary.eq_def by_pointwise_recursion
 port_proof Array.reverse.loop._proof_1 by_constructive_casts
 port_proof Array.reverse.loop._proof_2 by_constructive_casts
 port_proof Array.reverse.loop.eq_def by_constructive_casts
+
+port_native_records Array.Mem
+port_definition Array.instMembership with_native_code
+attribute [instance] Omega.Array.instMembership Omega.Array.instBEq
+port_definition Array.foldrM.fold._f
+port_definition Array.foldrM.fold
+port_structural_code Array.foldrM.fold on_arg 7
+port_definition Array.foldrM with_native_code
+port_definition Array.foldr with_native_code
+port_definition Array.filter with_native_code
+port_definition Array.zipWith
+
+port_proof Array.forIn'._proof_1 by_constructive_casts
+port_private_declaration Array.mem_def.match_1_1
+port_proof Array.mem_def by_constructive_casts
+port_proof Array.getElem_toList by_reflexivity
+port_proof Array.getElem_mem by_constructive_casts
+port_definition Array.forIn'.loop.match_1 with_native_code
+port_definition Array.forIn'.loop._f
+port_definition Array.forIn'.loop
+port_structural_code Array.forIn'.loop on_arg 7
+port_definition Array.forIn' with_native_code
+port_definition Array.instForIn'InferInstanceMembershipOfMonad with_native_code
+attribute [instance] Omega.Array.instForIn'InferInstanceMembershipOfMonad
+
+public theorem Omega.List.mem_toArray {α : Type u} {a : α} {l : List α} :
+    Iff (@Membership.mem _ _ Array.instMembership (List.toArray l) a)
+      (@Membership.mem _ _ List.instMembership l a) := Array.mem_def

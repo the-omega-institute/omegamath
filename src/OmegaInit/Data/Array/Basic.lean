@@ -10,11 +10,14 @@ public import OmegaInit.WF
 /-! Namespace aliases to the pinned public interface. -/
 public section
 namespace Omega
-export _root_ (Array.foldlM.loop Array.foldlM.loop.match_1 Array.isEqvAux.match_1 Array.mapM.map Array.reverse.loop Array.reverse.loop.eq_def Array.reverse.termination)
+export _root_ (Array.foldlM.loop Array.foldlM.loop.match_1 Array.foldrM.fold Array.forIn'.loop Array.forIn'.loop.match_1 Array.isEqvAux.match_1 Array.mapM.map Array.reverse.loop Array.reverse.loop.eq_def Array.reverse.termination)
 end Omega
 namespace Omega.Array
-export _root_.Array (append emptyWithCapacity_eq eraseIdxIfInBounds ext ext' flatMap flatten foldl foldlM instAppend instBEq isEmpty isEqv isEqvAux map mapM markLinear markLinear_eq mkEmpty_eq propagateMark propagateMark_eq replicate reverse size_eq_length_toList size_push size_set size_swap swap toArray_toList zipWithM zipWithMAux)
+export _root_.Array (Mem append emptyWithCapacity_eq eraseIdxIfInBounds ext ext' filter flatMap flatten foldl foldlM foldr foldrM forIn' getElem_mem getElem_toList instAppend instBEq instForIn'InferInstanceMembershipOfMonad instMembership isEmpty isEqv isEqvAux map mapM markLinear markLinear_eq mem_def mkEmpty_eq propagateMark propagateMark_eq replicate reverse size_eq_length_toList size_push size_set size_swap swap toArray_toList zipWith zipWithM zipWithMAux)
 end Omega.Array
+namespace Omega.Array.Mem
+export _root_.Array.Mem (casesOn mk rec recOn val)
+end Omega.Array.Mem
 namespace Omega.List
-export _root_.List (size_toArray toList_toArray)
+export _root_.List (mem_toArray size_toArray toList_toArray)
 end Omega.List
