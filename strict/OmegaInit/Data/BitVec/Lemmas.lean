@@ -92,3 +92,11 @@ comparison theorems above give the equivalence and the reflexivity proof. -/
 
 port_proof BitVec.instIsLinearOrder by_constructive_rules with_pinned_visibility
 attribute [instance] Omega.BitVec.instIsLinearOrder
+
+port_proof BitVec.slt_iff_toInt_lt by_constructive_rules with_pinned_visibility
+port_proof BitVec.sle_iff_toInt_le by_constructive_rules with_pinned_visibility
+port_private_declaration BitVec.eq_of_toInt_eq._proof_1_1 by_constructive_rules
+port_private_declaration BitVec.eq_of_toInt_eq._proof_1_4 by_constructive_rules
+port_private_declaration BitVec.eq_of_toInt_eq._proof_1_2 by_constructive_rules
+port_private_declaration BitVec.eq_of_toInt_eq._proof_1_3 by_constructive_rules
+port_proof BitVec.eq_of_toInt_eq by_constructive_rules with_pinned_visibility

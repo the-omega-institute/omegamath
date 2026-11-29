@@ -203,6 +203,93 @@ port_definition ISize.toInt16 with_native_code with_pinned_visibility
 port_definition ISize.toInt32 with_native_code with_pinned_visibility
 port_definition ISize.toInt64 with_native_code with_pinned_visibility
 
+
+port_definition Int32.lt with_native_code keeping_private_names with_pinned_visibility
+port_definition instLTInt32 with_native_code keeping_private_names with_pinned_visibility
+port_definition Int32.le with_native_code keeping_private_names with_pinned_visibility
+port_definition instLEInt32 with_native_code keeping_private_names with_pinned_visibility
+port_definition Int32.decEq.match_1 with_native_code keeping_private_names with_pinned_visibility
+port_proof Int32.decEq._proof_1 by_constructive_rules with_pinned_visibility
+port_definition Int32.noConfusionType keeping_private_names with_pinned_visibility
+port_definition Int32.noConfusion keeping_private_names with_pinned_visibility
+port_proof Int32.decEq._proof_2 by_constructive_rules with_pinned_visibility
+port_definition Int32.decEq with_native_code keeping_private_names with_pinned_visibility
+port_definition instDecidableEqInt32 with_native_code keeping_private_names with_pinned_visibility
+port_private_declaration Int32.toBitVec.inj.match_1_1 by_constructive_rules
+port_proof Int32.toBitVec.inj by_constructive_rules with_pinned_visibility
+port_definition Int32.decLt._aux_1 with_native_code keeping_private_names with_pinned_visibility
+port_definition Int32.decLt with_native_code keeping_private_names with_pinned_visibility
+port_definition Int32.decLe._aux_1 with_native_code keeping_private_names with_pinned_visibility
+port_definition Int32.decLe with_native_code keeping_private_names with_pinned_visibility
+port_definition ISize.le with_native_code keeping_private_names with_pinned_visibility
+port_definition instLEISize with_native_code keeping_private_names with_pinned_visibility
+port_private_declaration ISize.toBitVec.inj.match_1_1 by_constructive_rules
+port_proof ISize.toBitVec.inj by_constructive_rules with_pinned_visibility
+port_definition ISize.lt with_native_code keeping_private_names with_pinned_visibility
+port_definition instLTISize with_native_code keeping_private_names with_pinned_visibility
+port_definition ISize.decLe._aux_1 with_native_code keeping_private_names with_pinned_visibility
+port_definition ISize.decLe with_native_code keeping_private_names with_pinned_visibility
+port_proof ISize.decEq._proof_1 by_constructive_rules with_pinned_visibility
+port_definition ISize.noConfusionType keeping_private_names with_pinned_visibility
+port_definition ISize.noConfusion keeping_private_names with_pinned_visibility
+port_proof ISize.decEq._proof_2 by_constructive_rules with_pinned_visibility
+port_definition ISize.decEq.match_1 with_native_code keeping_private_names with_pinned_visibility
+port_definition ISize.decEq with_native_code keeping_private_names with_pinned_visibility
+port_definition instDecidableEqISize with_native_code keeping_private_names with_pinned_visibility
+port_definition ISize.decLt._aux_1 with_native_code keeping_private_names with_pinned_visibility
+port_definition ISize.decLt with_native_code keeping_private_names with_pinned_visibility
+port_definition Int64.noConfusionType keeping_private_names with_pinned_visibility
+port_definition Int64.noConfusion keeping_private_names with_pinned_visibility
+port_proof Int64.decEq._proof_2 by_constructive_rules with_pinned_visibility
+port_definition Int64.decEq.match_1 with_native_code keeping_private_names with_pinned_visibility
+port_proof Int64.decEq._proof_1 by_constructive_rules with_pinned_visibility
+port_definition Int64.decEq with_native_code keeping_private_names with_pinned_visibility
+port_definition instDecidableEqInt64 with_native_code keeping_private_names with_pinned_visibility
+port_definition Int64.lt with_native_code keeping_private_names with_pinned_visibility
+port_definition instLTInt64 with_native_code keeping_private_names with_pinned_visibility
+port_definition Int64.decLt._aux_1 with_native_code keeping_private_names with_pinned_visibility
+port_definition Int64.decLt with_native_code keeping_private_names with_pinned_visibility
+port_definition Int64.le with_native_code keeping_private_names with_pinned_visibility
+port_definition instLEInt64 with_native_code keeping_private_names with_pinned_visibility
+port_definition Int64.decLe._aux_1 with_native_code keeping_private_names with_pinned_visibility
+port_definition Int64.decLe with_native_code keeping_private_names with_pinned_visibility
+port_private_declaration Int64.toBitVec.inj.match_1_1 by_constructive_rules
+port_proof Int64.toBitVec.inj by_constructive_rules with_pinned_visibility
+port_proof Int8.decEq._proof_1 by_constructive_rules with_pinned_visibility
+port_definition Int8.decEq.match_1 with_native_code keeping_private_names with_pinned_visibility
+port_definition Int8.noConfusionType keeping_private_names with_pinned_visibility
+port_definition Int8.noConfusion keeping_private_names with_pinned_visibility
+port_proof Int8.decEq._proof_2 by_constructive_rules with_pinned_visibility
+port_definition Int8.decEq with_native_code keeping_private_names with_pinned_visibility
+port_definition instDecidableEqInt8 with_native_code keeping_private_names with_pinned_visibility
+port_definition Int8.lt with_native_code keeping_private_names with_pinned_visibility
+port_definition instLTInt8 with_native_code keeping_private_names with_pinned_visibility
+port_definition Int8.decLt._aux_1 with_native_code keeping_private_names with_pinned_visibility
+port_definition Int8.decLt with_native_code keeping_private_names with_pinned_visibility
+port_definition Int8.le with_native_code keeping_private_names with_pinned_visibility
+port_definition instLEInt8 with_native_code keeping_private_names with_pinned_visibility
+port_private_declaration Int8.toBitVec.inj.match_1_1 by_constructive_rules
+port_proof Int8.toBitVec.inj by_constructive_rules with_pinned_visibility
+port_definition Int8.decLe._aux_1 with_native_code keeping_private_names with_pinned_visibility
+port_definition Int8.decLe with_native_code keeping_private_names with_pinned_visibility
+port_definition Int16.lt with_native_code keeping_private_names with_pinned_visibility
+port_definition instLTInt16 with_native_code keeping_private_names with_pinned_visibility
+port_definition Int16.noConfusionType keeping_private_names with_pinned_visibility
+port_definition Int16.noConfusion keeping_private_names with_pinned_visibility
+port_proof Int16.decEq._proof_2 by_constructive_rules with_pinned_visibility
+port_proof Int16.decEq._proof_1 by_constructive_rules with_pinned_visibility
+port_definition Int16.decEq.match_1 with_native_code keeping_private_names with_pinned_visibility
+port_definition Int16.decEq with_native_code keeping_private_names with_pinned_visibility
+port_definition instDecidableEqInt16 with_native_code keeping_private_names with_pinned_visibility
+port_definition Int16.decLt._aux_1 with_native_code keeping_private_names with_pinned_visibility
+port_definition Int16.decLt with_native_code keeping_private_names with_pinned_visibility
+port_definition Int16.le with_native_code keeping_private_names with_pinned_visibility
+port_definition instLEInt16 with_native_code keeping_private_names with_pinned_visibility
+port_definition Int16.decLe._aux_1 with_native_code keeping_private_names with_pinned_visibility
+port_definition Int16.decLe with_native_code keeping_private_names with_pinned_visibility
+port_private_declaration Int16.toBitVec.inj.match_1_1 by_constructive_rules
+port_proof Int16.toBitVec.inj by_constructive_rules with_pinned_visibility
+
 attribute [instance] Omega.Int8.instOfNat
 attribute [instance] Omega.Int8.instNeg
 attribute [instance] Omega.instAddInt8
@@ -210,12 +297,17 @@ attribute [instance] Omega.instSubInt8
 attribute [instance] Omega.instMulInt8
 attribute [instance] Omega.instModInt8
 attribute [instance] Omega.instDivInt8
+attribute [instance] Omega.instLTInt8
+attribute [instance] Omega.instLEInt8
 attribute [instance] Omega.instComplementInt8
 attribute [instance] Omega.instAndOpInt8
 attribute [instance] Omega.instOrOpInt8
 attribute [instance] Omega.instXorOpInt8
 attribute [instance] Omega.instShiftLeftInt8
 attribute [instance] Omega.instShiftRightInt8
+attribute [instance] Omega.instDecidableEqInt8
+attribute [instance] Omega.Int8.decLt
+attribute [instance] Omega.Int8.decLe
 attribute [instance] Omega.Int16.instOfNat
 attribute [instance] Omega.Int16.instNeg
 attribute [instance] Omega.instAddInt16
@@ -223,12 +315,17 @@ attribute [instance] Omega.instSubInt16
 attribute [instance] Omega.instMulInt16
 attribute [instance] Omega.instModInt16
 attribute [instance] Omega.instDivInt16
+attribute [instance] Omega.instLTInt16
+attribute [instance] Omega.instLEInt16
 attribute [instance] Omega.instComplementInt16
 attribute [instance] Omega.instAndOpInt16
 attribute [instance] Omega.instOrOpInt16
 attribute [instance] Omega.instXorOpInt16
 attribute [instance] Omega.instShiftLeftInt16
 attribute [instance] Omega.instShiftRightInt16
+attribute [instance] Omega.instDecidableEqInt16
+attribute [instance] Omega.Int16.decLt
+attribute [instance] Omega.Int16.decLe
 attribute [instance] Omega.Int32.instOfNat
 attribute [instance] Omega.Int32.instNeg
 attribute [instance] Omega.instAddInt32
@@ -236,12 +333,17 @@ attribute [instance] Omega.instSubInt32
 attribute [instance] Omega.instMulInt32
 attribute [instance] Omega.instModInt32
 attribute [instance] Omega.instDivInt32
+attribute [instance] Omega.instLTInt32
+attribute [instance] Omega.instLEInt32
 attribute [instance] Omega.instComplementInt32
 attribute [instance] Omega.instAndOpInt32
 attribute [instance] Omega.instOrOpInt32
 attribute [instance] Omega.instXorOpInt32
 attribute [instance] Omega.instShiftLeftInt32
 attribute [instance] Omega.instShiftRightInt32
+attribute [instance] Omega.instDecidableEqInt32
+attribute [instance] Omega.Int32.decLt
+attribute [instance] Omega.Int32.decLe
 attribute [instance] Omega.Int64.instOfNat
 attribute [instance] Omega.Int64.instNeg
 attribute [instance] Omega.instAddInt64
@@ -249,12 +351,17 @@ attribute [instance] Omega.instSubInt64
 attribute [instance] Omega.instMulInt64
 attribute [instance] Omega.instModInt64
 attribute [instance] Omega.instDivInt64
+attribute [instance] Omega.instLTInt64
+attribute [instance] Omega.instLEInt64
 attribute [instance] Omega.instComplementInt64
 attribute [instance] Omega.instAndOpInt64
 attribute [instance] Omega.instOrOpInt64
 attribute [instance] Omega.instXorOpInt64
 attribute [instance] Omega.instShiftLeftInt64
 attribute [instance] Omega.instShiftRightInt64
+attribute [instance] Omega.instDecidableEqInt64
+attribute [instance] Omega.Int64.decLt
+attribute [instance] Omega.Int64.decLe
 attribute [instance] Omega.ISize.instOfNat
 attribute [instance] Omega.ISize.instNeg
 attribute [instance] Omega.instAddISize
@@ -262,9 +369,14 @@ attribute [instance] Omega.instSubISize
 attribute [instance] Omega.instMulISize
 attribute [instance] Omega.instModISize
 attribute [instance] Omega.instDivISize
+attribute [instance] Omega.instLTISize
+attribute [instance] Omega.instLEISize
 attribute [instance] Omega.instComplementISize
 attribute [instance] Omega.instAndOpISize
 attribute [instance] Omega.instOrOpISize
 attribute [instance] Omega.instXorOpISize
 attribute [instance] Omega.instShiftLeftISize
 attribute [instance] Omega.instShiftRightISize
+attribute [instance] Omega.instDecidableEqISize
+attribute [instance] Omega.ISize.decLt
+attribute [instance] Omega.ISize.decLe

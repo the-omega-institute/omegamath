@@ -612,3 +612,10 @@ port_proof Decidable.not_not by_constructive_rules with_pinned_visibility
 namespace Decidable
 export _root_.Omega.Decidable (imp_iff_not_or not_not)
 end Decidable
+
+namespace Omega
+
+public theorem decide_eq_true_iff {p : Prop} [Decidable p] : Iff (Eq (Decidable.decide p) Bool.true) p :=
+  Iff.intro of_decide_eq_true decide_eq_true
+
+end Omega
