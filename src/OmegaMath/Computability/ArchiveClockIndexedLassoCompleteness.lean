@@ -812,7 +812,7 @@ private theorem enqueue_contains (search : RowSearch) (p : RowDiscovery)
 
 private def RowSearch.expanded (graph : IndexedGraph) (search : RowSearch) (front : Nat) : Prop :=
     ∀ position < front, ∀ p, search.queue[position]? = some p →
-      ∀ e ∈ graph.getD p.vertex [], e.fst ∈ search.queued
+      ∀ e ∈ graph.getD p.vertex [], e.fst < search.seen.size → e.fst ∈ search.queued
 
 private def RowSearch.Extends (old next : RowSearch) : Prop :=
   next.seen.size = old.seen.size ∧
@@ -879,28 +879,26 @@ private theorem extend_spec (search : RowSearch) (parent : RowDiscovery)
 
 private theorem expanded_succ (graph : IndexedGraph) (search : RowSearch) (front : Nat)
     (parent : RowDiscovery) (chosen : search.queue[front]? = some parent)
-    (expanded : search.expanded graph front) (good : search.consistent)
-    (wellFormed : ∀ v e, e ∈ graph.getD v [] → e.fst < search.seen.size) :
+    (expanded : search.expanded graph front) (good : search.consistent) :
     (search.extend parent (graph.getD parent.vertex [])).expanded graph (front + 1) := by
   obtain ⟨kept, _, added⟩ := extend_spec search parent (graph.getD parent.vertex []) good
   have frontFits : front < search.queue.size := (Array.getElem?_eq_some_iff.mp chosen).1
-  intro i earlier p found e isEdge
+  intro i earlier p found e isEdge fits
   by_cases same : i = front
   · subst i
     have eq := Option.some.inj ((kept.2.2 front parent chosen).symm.trans found)
     subst p
-    exact added e isEdge (wellFormed parent.vertex e isEdge)
+    exact added e isEdge (kept.1 ▸ fits)
   · have earlierFront : i < front := by omega
     have within : i < search.queue.size := Nat.lt_trans earlierFront frontFits
     have old : search.queue[i]? = some search.queue[i] := Array.getElem?_eq_getElem within
     have eq := Option.some.inj ((kept.2.2 i _ old).symm.trans found)
     subst p
-    exact kept.2.1 (expanded i earlierFront _ old e isEdge)
+    exact kept.2.1 (expanded i earlierFront _ old e isEdge (kept.1 ▸ fits))
 
 private theorem explore_complete (graph : IndexedGraph) (fuel front : Nat) (search : RowSearch)
     (good : search.consistent) (earlier : search.expanded graph front)
-    (bounded : search.seen.size ≤ front + fuel)
-    (wellFormed : ∀ v e, e ∈ graph.getD v [] → e.fst < search.seen.size) :
+    (bounded : search.seen.size ≤ front + fuel) :
     let final := RowSearch.explore graph fuel front search
     search.Extends final ∧ final.consistent ∧ final.expanded graph final.queue.size := by
   induction fuel generalizing front search with
@@ -920,15 +918,12 @@ private theorem explore_complete (graph : IndexedGraph) (fuel front : Nat) (sear
       exact earlier i (Nat.lt_of_lt_of_le listed exhausted)
     | some parent =>
       let next := search.extend parent (graph.getD parent.vertex [])
-      have advanced := expanded_succ graph search front parent picked earlier good wellFormed
+      have advanced := expanded_succ graph search front parent picked earlier good
       obtain ⟨kept, consistent, _⟩ := extend_spec search parent (graph.getD parent.vertex []) good
       have sized : next.seen.size = search.seen.size := kept.1
       have nextBound : next.seen.size ≤ front.succ + rest := by
         omega
-      have nextGood : ∀ v e, e ∈ graph.getD v [] → e.fst < next.seen.size := by
-        intro v e included
-        exact kept.1.symm ▸ wellFormed v e included
-      obtain ⟨finish, valid, expanded⟩ := ih front.succ next consistent advanced nextBound nextGood
+      obtain ⟨finish, valid, expanded⟩ := ih front.succ next consistent advanced nextBound
       exact ⟨kept.trans finish, valid, expanded⟩
 
 private theorem seed_fold_spec {S : Type u} (index : PProd S S → Nat) (positions outer : List (S × Nat))
@@ -954,14 +949,15 @@ private theorem seed_fold_spec {S : Type u} (index : PProd S S → Nat) (positio
       exact later.2.1 (added r inRight fits)
     · exact tailAdded l others r inRight (old.1.symm ▸ fits)
 
-private theorem discoverRows_complete {S : Type u} (graph : IndexedGraph)
-    (index : PProd S S → Nat) (starts : List S)
-    (indexed : ∀ p, index p < graph.size)
-    (wellFormed : ∀ v e, e ∈ graph.getD v [] → e.fst < graph.size) :
+private theorem discoverRows_bounded {S : Type u} (graph : IndexedGraph)
+    (index : PProd S S → Nat) (starts : List S) :
     let queue := discoverRows graph index starts
     (queue.toList.map RowDiscovery.vertex).Nodup ∧
-    (∀ x ∈ starts, ∀ y ∈ starts, index ⟨x,y⟩ ∈ queue.toList.map RowDiscovery.vertex) ∧
-    ∀ p ∈ queue, ∀ e ∈ graph.getD p.vertex [], e.fst ∈ queue.toList.map RowDiscovery.vertex := by
+    (∀ row ∈ queue.toList.map RowDiscovery.vertex, row < graph.size) ∧
+    (∀ x ∈ starts, ∀ y ∈ starts, index ⟨x,y⟩ < graph.size →
+      index ⟨x,y⟩ ∈ queue.toList.map RowDiscovery.vertex) ∧
+    ∀ p ∈ queue, ∀ e ∈ graph.getD p.vertex [], e.fst < graph.size →
+      e.fst ∈ queue.toList.map RowDiscovery.vertex := by
   let initial : RowSearch := ⟨Array.replicate graph.size false, #[]⟩
   have startGood : initial.consistent := by
     unfold RowSearch.consistent RowSearch.queued
@@ -978,22 +974,36 @@ private theorem discoverRows_complete {S : Type u} (graph : IndexedGraph)
   obtain ⟨kept, good, seedInQueue⟩ := seed_fold_spec index positions positions initial startGood
   have sizes : seeds.seen.size = graph.size := by simpa [initial] using kept.1
   have fits : seeds.seen.size ≤ 0 + graph.size := by simp [sizes]
-  have targets : ∀ v e, e ∈ graph.getD v [] → e.fst < seeds.seen.size := by
-    rw [sizes]
-    exact wellFormed
   obtain ⟨extended, unique, all⟩ := explore_complete graph graph.size 0 seeds good
-    (fun i tiny => (Nat.not_lt_zero i tiny).elim) fits targets
-  refine ⟨unique.1, ?_, ?_⟩
-  · intro x left y right
+    (fun i tiny => (Nat.not_lt_zero i tiny).elim) fits
+  have finalSize := extended.1.trans sizes
+  refine ⟨unique.1, ?_, ?_, ?_⟩
+  · intro row member
+    rw [← finalSize]
+    exact (Array.getElem?_eq_some_iff.mp ((unique.2 row).mpr member)).1
+  · intro x left y right indexed
     obtain ⟨i, hi⟩ := List.mem_iff_getElem?.mp left
     obtain ⟨j, hj⟩ := List.mem_iff_getElem?.mp right
     have posI : positions[i]? = some (x, i) := by simp [positions, List.getElem?_zipIdx, hi]
     have posJ : positions[j]? = some (y, j) := by simp [positions, List.getElem?_zipIdx, hj]
     exact extended.2.1 (seedInQueue (x,i) (List.mem_of_getElem? posI)
-      (y,j) (List.mem_of_getElem? posJ) (by simpa [initial] using indexed ⟨x,y⟩))
-  · intro parent inQueue e member
+      (y,j) (List.mem_of_getElem? posJ) (by simpa [initial] using indexed))
+  · intro parent inQueue e member withinGraph
     obtain ⟨i, within, selected⟩ := Array.mem_iff_getElem.mp inQueue
     exact all i within parent ((Array.getElem?_eq_getElem within).trans (congrArg some selected)) e member
+      (finalSize.symm ▸ withinGraph)
+
+private theorem discoverRows_complete {S : Type u} (graph : IndexedGraph)
+    (index : PProd S S → Nat) (starts : List S)
+    (indexed : ∀ p, index p < graph.size)
+    (wellFormed : ∀ v e, e ∈ graph.getD v [] → e.fst < graph.size) :
+    let queue := discoverRows graph index starts
+    (queue.toList.map RowDiscovery.vertex).Nodup ∧
+    (∀ x ∈ starts, ∀ y ∈ starts, index ⟨x,y⟩ ∈ queue.toList.map RowDiscovery.vertex) ∧
+    ∀ p ∈ queue, ∀ e ∈ graph.getD p.vertex [], e.fst ∈ queue.toList.map RowDiscovery.vertex := by
+  obtain ⟨unique, _, seeded, closed⟩ := discoverRows_bounded graph index starts
+  exact ⟨unique, fun x hx y hy => seeded x hx y hy (indexed ⟨x,y⟩),
+    fun p hp e he => closed p hp e he (wellFormed p.vertex e he)⟩
 
 private theorem archiveGraph_targets_bounded
     (vertices : Array (PProd S S)) (index : PProd S S → Nat)
@@ -1606,12 +1616,10 @@ private theorem accepted_indexed_closed_return
   have same := loopEnd.trans endpoint.symm
   simp only [checkRowLasso, start, accepted, same, gap, true_and, ite_eq_left nonzero]
 
-private theorem followRows_stays_queued (graph : IndexedGraph) (queue : Array RowDiscovery)
-    (closed : ∀ p ∈ queue, ∀ e ∈ graph.getD p.vertex [], e.fst ∈ queue.toList.map RowDiscovery.vertex)
-    (slots : List Nat) (origin last : Nat)
-    (start : origin ∈ queue.toList.map RowDiscovery.vertex)
-    (walk : followRows graph origin slots = some last) :
-    last ∈ queue.toList.map RowDiscovery.vertex := by
+private theorem followRows_in_closed_set (graph : IndexedGraph) (P : Nat → Prop)
+    (closed : ∀ u, P u → ∀ edge ∈ graph.getD u [], P edge.fst)
+    (slots : List Nat) (origin last : Nat) (start : P origin)
+    (walk : followRows graph origin slots = some last) : P last := by
   induction slots generalizing origin with
   | nil => exact (Option.some.inj walk) ▸ start
   | cons slot rest ih =>
@@ -1619,10 +1627,20 @@ private theorem followRows_stays_queued (graph : IndexedGraph) (queue : Array Ro
     cases edge : (graph.getD origin [])[slot]? with
     | none => simp only [edge, reduceCtorEq] at walk
     | some e =>
-      obtain ⟨parent, present, row⟩ := List.mem_map.mp start
-      have next := closed parent (by simpa using present) e
-        (row.symm ▸ List.mem_of_getElem? edge)
-      exact ih e.fst next (by simpa only [edge] using walk)
+      exact ih e.fst (closed origin start e (List.mem_of_getElem? edge))
+        (by simpa only [edge] using walk)
+
+private theorem followRows_stays_queued (graph : IndexedGraph) (queue : Array RowDiscovery)
+    (closed : ∀ p ∈ queue, ∀ e ∈ graph.getD p.vertex [], e.fst ∈ queue.toList.map RowDiscovery.vertex)
+    (slots : List Nat) (origin last : Nat)
+    (start : origin ∈ queue.toList.map RowDiscovery.vertex)
+    (walk : followRows graph origin slots = some last) :
+    last ∈ queue.toList.map RowDiscovery.vertex := by
+  refine followRows_in_closed_set graph (· ∈ queue.toList.map RowDiscovery.vertex) ?_
+    slots origin last start walk
+  intro u member e edge
+  obtain ⟨parent, present, rfl⟩ := List.mem_map.mp member
+  exact closed parent (by simpa using present) e edge
 
 /-- Increase in the upper signed-cost bound between two consecutive table layers. -/
 def indexedUpperGrowth (graph : IndexedGraph) (horizon row : Nat) : Int :=
@@ -1784,7 +1802,7 @@ private theorem extractIndexedArchiveLassoAt_complete_of_unstable
         ⟨List.mem_of_getElem? firstSeed, List.mem_of_getElem? secondSeed⟩
     exact Nat.le_trans (offDiagonalSeed_count_le_pool vertices index located step cost
       sameReading actions reflects complete starts ⟨leftSeed, rightSeed⟩ allowed) small
-  have native : extractRowLasso graph index starts k =
+  have native : extractRowLasso graph starts (fun _ => discoverRows graph index starts) k =
       some ⟨entry.seed, entry.reversedSlots.reverse, cycleSlots.drop offset ++ cycleSlots.take offset⟩ := by
     unfold extractRowLasso
     have chosen : queue.find? (fun p => decide
@@ -1807,7 +1825,8 @@ private theorem extractIndexedArchiveLassoAt_complete_of_unstable
     simpa only [archiveStartAt_get] using secondSeed
   refine ⟨⟨entry.seed.1, entry.seed.2, front, loop⟩, ?_,
     ⟨leftSeed, rightSeed, firstSeedArchive, secondSeedArchive, ?_⟩, ?_⟩
-  · change (show Option (IndexedArchiveLasso S A R) from match extractRowLasso graph index starts k with
+  · change (show Option (IndexedArchiveLasso S A R) from
+    match extractRowLasso graph starts (fun _ => discoverRows graph index starts) k with
     | none => none
     | some candidate =>
       if candidate.initial.length + candidate.cycle.length ≤ k then
