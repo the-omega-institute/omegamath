@@ -55,3 +55,5 @@ port_proof Int.tdiv_zero by_constructive_casts
 port_alternative_proof Int.tdiv_eq_ediv from OmegaChecks.InitPort.Alternatives.Integer
 port_proof Int.tmod_add_mul_tdiv by_constructive_casts
 port_proof Int.tmod_add_tdiv_mul
+
+port_alternative_proof Int.emod_eq_emod_iff_emod_sub_eq_zero from OmegaChecks.InitPort.Alternatives.Integer
