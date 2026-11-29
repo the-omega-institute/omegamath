@@ -7,6 +7,7 @@ module
 prelude
 public import OmegaInit.Data.Iterators.PostconditionMonad
 public import OmegaInit.Data.Iterators.Consumers.Monadic.Loop
+import OmegaInit.PropLemmas
 
 port_native_records Std.Iterators.Types.FilterMap
 port_definition Std.Iterators.Types.Map with_native_code with_pinned_visibility
@@ -39,9 +40,14 @@ port_private_declaration Std.Iterators.Types.FilterMap.instFinitenessRelation ke
 port_proof Std.Iterators.Types.FilterMap.instFinite by_constructive_rules keeping_private_names with_pinned_visibility
 port_proof Std.Iterators.Types.Map.instFinite by_constructive_rules keeping_private_names with_pinned_visibility
 
-attribute [instance] Omega.Std.Iterators.Types.FilterMap.instFinite Omega.Std.Iterators.Types.Map.instFinite
+port_private_declaration Std.Iterators.Types.Map.instProductivenessRelation._proof_1 by_constructive_rules keeping_private_names
+port_private_declaration Std.Iterators.Types.Map.instProductivenessRelation._proof_2 by_constructive_rules keeping_private_names
+port_private_declaration Std.Iterators.Types.Map.instProductivenessRelation keeping_private_names
+port_proof Std.Iterators.Types.Map.instProductive by_constructive_rules keeping_private_names with_pinned_visibility
 
 attribute [instance] Omega.Std.Iterators.Types.FilterMap.instIterator Omega.Std.Iterators.Types.Map.instIterator
+attribute [instance] Omega.Std.Iterators.Types.FilterMap.instFinite Omega.Std.Iterators.Types.Map.instFinite
+attribute [instance] Omega.Std.Iterators.Types.Map.instProductive
 
 namespace Omega.Std.Iterators.Types
 /-- Traverse a mapped finite iterator using its termination witness. -/

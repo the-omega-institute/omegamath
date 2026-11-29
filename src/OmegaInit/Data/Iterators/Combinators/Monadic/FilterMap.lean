@@ -6,7 +6,7 @@ public import OmegaInit.Data.Iterators.PostconditionMonad
 /-! Namespace aliases to the pinned public interface. -/
 public section
 namespace Omega
-export _root_ (Std.Iterators.Types.FilterMap.instIterator.match_1 Std.Iterators.Types.FilterMap.instIterator.match_3 Std.Iterators.Types.Map.instFinite Std.Iterators.Types.Map.instIterator)
+export _root_ (Std.Iterators.Types.FilterMap.instIterator.match_1 Std.Iterators.Types.FilterMap.instIterator.match_3 Std.Iterators.Types.Map.instFinite Std.Iterators.Types.Map.instIterator Std.Iterators.Types.Map.instProductive)
 end Omega
 namespace Omega.Std.IterM
 export _root_.Std.IterM (filter filterM filterMap filterMapM filterMapWithPostcondition filterWithPostcondition map mapM mapWithPostcondition)
