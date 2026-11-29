@@ -112,6 +112,7 @@ public import OmegaInit.Data.Iterators.Lemmas.Consumers.Monadic
 public import OmegaInit.Data.Iterators.Lemmas.Combinators.Monadic.FilterMap
 public import OmegaInit.Data.Iterators.Lemmas.Combinators.Monadic.Take
 public import OmegaInit.Data.Iterators.Lemmas.Combinators.Take
+public import OmegaInit.Data.Iterators.Lemmas.Producers
 public import OmegaInit.Data.Iterators.Producers.List
 public import OmegaInit.Data.Iterators.Producers
 public import OmegaInit.Data.Iterators.Producers.Monadic.List
