@@ -21,7 +21,9 @@ port_proof Lean.Grind.Field.IsOrdered.mul_lt_mul_iff_of_neg_right by_constructiv
 port_proof Lean.Grind.Field.IsOrdered.mul_lt_mul_iff_of_pos_left by_constructive_casts
 port_proof Lean.Grind.Field.IsOrdered.mul_lt_mul_iff_of_pos_right by_constructive_casts
 
-/- The following original weak inequalities remain open.
+/- Each original weak comparison fails in the two-world field over rational
+   polynomials modulo ε³. The root retains ε and ε². The leaf retains only the
+   constant term. The strict order compares constant terms at both worlds.
    Lean.Grind.Field.IsOrdered.inv_nonneg_iff
    Lean.Grind.Field.IsOrdered.inv_nonpos_iff
    Lean.Grind.Field.IsOrdered.le_mul_inv_iff_le_mul_of_neg
@@ -31,4 +33,7 @@ port_proof Lean.Grind.Field.IsOrdered.mul_lt_mul_iff_of_pos_right by_constructiv
    Lean.Grind.Field.IsOrdered.mul_le_mul_iff_of_neg_right
    Lean.Grind.Field.IsOrdered.mul_le_mul_iff_of_pos_left
    Lean.Grind.Field.IsOrdered.mul_le_mul_iff_of_pos_right
-   The checked order consequences are in OmegaChecks.InitInventory.OrderedAlgebra. -/
+   Under propositional extensionality and quotient soundness, each statement
+   at universe zero implies double-negation elimination for every proposition.
+   The reductions, field laws and counterexamples are checked in
+   OmegaChecks.InitInventory.OrderedFieldModel. -/
