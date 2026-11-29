@@ -99,3 +99,5 @@ theorem not_perm_cons_nil {α : Type u} {l : List α} {a : α} : Not (Perm (cons
   fun h => cons_ne_nil a l h.eq_nil
 
 end Omega.List
+
+port_defeq_tags

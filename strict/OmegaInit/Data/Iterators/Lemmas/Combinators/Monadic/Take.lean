@@ -42,3 +42,5 @@ port_private_declaration Std.IterM.toArray_eq_match_step.match_1.splitter keepin
 unrestricted Std.IterM.toList. Collection at zero has a finite-iterator proof
 in OmegaChecks.InitPort.Alternatives.Collect. The second equality for an
 arbitrary lawful monad remains open. -/
+
+port_defeq_tags

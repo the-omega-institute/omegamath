@@ -38,3 +38,5 @@ port_proof List.eraseIdx_sublist._f by_constructive_rules keeping_private_names 
 port_proof List.eraseIdx_sublist by_constructive_rules keeping_private_names with_pinned_visibility
 port_proof List.length_eraseIdx_le by_constructive_rules keeping_private_names with_pinned_visibility
 port_proof List.length_eraseIdx by_constructive_rules keeping_private_names with_pinned_visibility
+
+port_defeq_tags

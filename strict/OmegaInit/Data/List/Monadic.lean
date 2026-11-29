@@ -96,3 +96,5 @@ map/bind or bind/map laws in their induction steps.
 List.allM_eq_not_anyM_not, applied to the singleton Unit list in the Boolean
 reader monad, implies SingletonAll.ListReaderEquality. The two reader functions
 agree on both inputs and have different kernel normal forms. -/
+
+port_defeq_tags

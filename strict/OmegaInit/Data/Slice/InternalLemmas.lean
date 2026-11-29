@@ -34,3 +34,5 @@ end Omega.Std.Slice.Internal
 
 /- Internal.size_eq_length_iter requires the upstream LawfulSliceSize field,
 which assigns an unrestricted default loop length to every slice. -/
+
+port_defeq_tags

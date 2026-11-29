@@ -49,3 +49,5 @@ public theorem Iter.forIn_eq {α β : Type w} [Iterator α Id β] [Finite α Id]
           (fun step => Pure.pure ⟨step, True.intro⟩))
 
 end Omega.Std
+
+port_defeq_tags

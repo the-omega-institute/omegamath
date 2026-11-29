@@ -94,7 +94,30 @@ public def defeqTagModule (owner : Name) : Bool :=
     `OmegaInit.Data.ByteArray.Basic, `OmegaInit.Data.ByteArray.Bootstrap, `OmegaInit.Data.ByteArray.Lemmas,
     `OmegaInit.Data.BitVec.Bootstrap, `OmegaInit.Data.BitVec.Lemmas, `OmegaInit.Data.Int.Lemmas, `OmegaInit.Data.Char.Lemmas, `OmegaInit.Data.Int.ToString, `OmegaInit.Data.String.PosRaw,
     `OmegaInit.Data.String.Lemmas.Intercalate, `OmegaInit.Data.Fin.Lemmas,
-    `OmegaInit.Data.SInt.Lemmas, `OmegaInit.Data.UInt.Lemmas, `OmegaInit.GrindInstances.Ring.UInt].contains owner
+    `OmegaInit.Data.SInt.Lemmas, `OmegaInit.Data.UInt.Lemmas, `OmegaInit.GrindInstances.Ring.UInt,
+    `OmegaInit.Data.Iterators.Lemmas.Combinators.Monadic.Append,
+    `OmegaInit.Data.Iterators.Lemmas.Combinators.Monadic.FilterMap,
+    `OmegaInit.Data.Iterators.Lemmas.Combinators.Monadic.Take,
+    `OmegaInit.Data.Iterators.Lemmas.Combinators.Monadic.ULift,
+    `OmegaInit.Data.Iterators.Lemmas.Consumers.Collect,
+    `OmegaInit.Data.Iterators.Lemmas.Consumers.Loop,
+    `OmegaInit.Data.List.Erase,
+    `OmegaInit.Data.List.Monadic,
+    `OmegaInit.Data.List.Nat.Basic,
+    `OmegaInit.Data.List.Nat.InsertIdx,
+    `OmegaInit.Data.List.Perm,
+    `OmegaInit.Data.List.Sort.Lemmas,
+    `OmegaInit.Data.List.TakeDrop,
+    `OmegaInit.Data.Option.Attach,
+    `OmegaInit.Data.Option.Lemmas,
+    `OmegaInit.Data.Range.Polymorphic.BitVec,
+    `OmegaInit.Data.Range.Polymorphic.Int,
+    `OmegaInit.Data.Rat.Lemmas,
+    `OmegaInit.Data.Slice.Array.Iterator,
+    `OmegaInit.Data.Slice.InternalLemmas,
+    `OmegaInit.Data.String.Iterate,
+    `OmegaInit.Data.String.Lemmas.Pattern.Basic,
+    `OmegaInit.Data.String.Pattern.Basic].contains owner
 
 /-- Modules that publish direct, named simp theorems at their defining sites. -/
 public def directSimpModule (owner : Name) : Bool :=

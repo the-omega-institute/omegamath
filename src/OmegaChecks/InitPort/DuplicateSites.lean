@@ -60,7 +60,14 @@ private def copyImports (strict : Environment) (graph : ModuleGraph)
       available := available ++ reachable graph imported
   return extra
 
-private def copyModule (dir : System.FilePath) (strict source : Environment)
+/-- A private import merges the extension tables of multiple visibility levels.
+Read the serialized name list of this exact part when preserving its registrations. -/
+private unsafe def storedTags (part : ModuleData) (tag : TagAttribute) : Array Name :=
+  match part.entries.find? (·.1 == tag.ext.name) with
+  | some (_, entries) => entries.map fun entry => unsafeCast entry
+  | none => #[]
+
+private unsafe def copyModule (dir : System.FilePath) (strict source : Environment)
     (owner : Name) (names imports : Array Name) : IO Unit := do
   let file := modToFilePath dir owner "olean"
   let files := #[file, file.addExtension "server", file.addExtension "private"]
@@ -95,10 +102,10 @@ private def copyModule (dir : System.FilePath) (strict source : Environment)
     let tags := if OmegaChecks.InitCompiler.RootNames.defeqTagModule owner then
       #[defeqAttr, backwardDefeqAttr] else #[]
     for tag in tags do
-      let existing := tag.ext.getModuleEntries strict (strict.getModuleIdx? owner).get! (level := level)
+      let existing := storedTags part tag
       for n in existing do
         attributes := tag.ext.addEntry (asyncDecl := n) attributes n
-      for original in tag.ext.getModuleEntries source (source.getModuleIdx? upstream).get! (level := level) do
+      for original in storedTags view tag do
         let n := portName original
         if names.contains n && available.contains n && !existing.contains n then
           attributes := tag.ext.addEntry (asyncDecl := n) attributes n
@@ -133,7 +140,7 @@ private def checkCopies (owner : Name) (names : Array Name) : IO Unit := do
     unless Kernel.isDefEqGuarded localEnv {} inferred thm.type do
       throw <| IO.userError s!"local proof type mismatch for {n} in {owner}"
 
-def main (args : List String) : IO Unit := do
+unsafe def main (args : List String) : IO Unit := do
   let [directory] := args | throw <| IO.userError "expected the generated product directory"
   let product := System.FilePath.mk directory
   let path := product / "modules.json"

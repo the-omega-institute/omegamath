@@ -41,3 +41,5 @@ port_proof List.splitAt_eq by_constructive_rules with_pinned_visibility
 port_private_declaration List.take_left.match_1_1 by_constructive_rules keeping_private_names
 port_definition List.take_left._f with_native_code keeping_private_names with_pinned_visibility
 port_proof List.take_left by_constructive_rules keeping_private_names with_pinned_visibility
+
+port_defeq_tags

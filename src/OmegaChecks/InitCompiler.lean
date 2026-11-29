@@ -823,6 +823,22 @@ private def installRuntimeExtern (src : Environment) (name : Name) : CoreM Unit 
   let reference ← pinnedEnvironment #[{module := source}] .exported
   liftCoreM <| GrindHom.install (← getEnv) reference (reference.getModuleIdx? source).get!
 
+/-- Restore both pinned reflexive rewrite attributes for theorems defined in this module. -/
+@[command_parser, builtin_command_parser] def portDefeqTags := leading_parser "port_defeq_tags"
+
+@[builtin_command_elab portDefeqTags] def elabPortDefeqTags : CommandElab := fun _ => do
+  let owner ← getMainModule
+  unless RootNames.defeqTagModule owner do throwError "expected a module with pinned defeq registrations"
+  let source := owner.replacePrefix `OmegaInit `Init
+  let reference ← pinnedEnvironment #[{module := source}] .private
+  let index := (reference.getModuleIdx? source).get!
+  let env ← getEnv
+  for tag in #[defeqAttr, backwardDefeqAttr] do
+    for original in tag.ext.getModuleEntries reference index do
+      let name := InitKernelPort.portName original
+      if env.containsOnBranch name then
+        modifyEnv fun e => tag.ext.addEntry (asyncDecl := name) e name
+
 /-- Restore direct simp rules with the discrimination keys of their pinned statements. -/
 @[command_parser, builtin_command_parser] def portDirectSimp := leading_parser "port_direct_simp_rules"
 

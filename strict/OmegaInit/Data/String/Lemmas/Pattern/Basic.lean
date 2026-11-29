@@ -38,3 +38,5 @@ attribute [instance] Omega.String.Slice.Pattern.Model.LawfulBackwardPatternModel
    String.Slice.Pattern.Model.Pos.revSkip?_eq_revMatchAt?
    String.Slice.Pattern.Model.Pos.skipWhile_eq
    String.Slice.Pattern.Model.Pos.revSkipWhile_eq -/
+
+port_defeq_tags

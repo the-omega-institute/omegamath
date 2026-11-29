@@ -42,3 +42,5 @@ attribute [instance] Omega.BitVec.instRxoIsAlwaysFinite
 attribute [instance] Omega.BitVec.instRxiHasSize
 attribute [instance] Omega.BitVec.instRxiLawfulHasSize
 attribute [instance] Omega.BitVec.instRxiIsAlwaysFinite
+
+port_defeq_tags

@@ -75,3 +75,5 @@ public theorem isNone_attachWith {α : Type u} {p : α → Prop}
     o (fun _ => isNone_none.trans isNone_none.symm) (fun _ _ => isNone_some.trans isNone_some.symm) H
 
 end Omega.Option
+
+port_defeq_tags

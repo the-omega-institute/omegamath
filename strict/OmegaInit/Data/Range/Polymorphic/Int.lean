@@ -35,3 +35,5 @@ port_definition Std.PRange.instHasSizeInt with_native_code
 attribute [instance] Omega.Std.PRange.instHasSizeInt
 port_definition Std.PRange.instHasSizeInt_1 with_native_code
 attribute [instance] Omega.Std.PRange.instHasSizeInt_1
+
+port_defeq_tags
