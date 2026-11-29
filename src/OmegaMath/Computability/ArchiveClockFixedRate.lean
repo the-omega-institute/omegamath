@@ -611,6 +611,85 @@ private theorem compensated_step_slack {S : Type u} (step : S → S) (charge : S
   simp only [clockPrefixCharge, fractionalPulse]
   omega
 
+private def meanLift (d t extra k : Nat) : Int :=
+  fractionalFloor d t k + fractionalFloor d extra k - fractionalFloor d (t + extra) k
+
+private theorem meanLift_shift (d t extra k periods : Nat) (hd : 0 < d) :
+    meanLift d t extra (k + d * periods) = meanLift d t extra k := by
+  simp only [meanLift, fractionalFloor_add _ _ _ _ hd, Nat.mul_add, ← Int.ofNat_add_ofNat]
+  omega
+
+private theorem meanLift_respects_steps (d t extra k : Nat) (hd : 0 < d) (rate : d ≤ t)
+    (x y : Int) (valid : x - y ≤ (fixedRateSlack d t k : Int)) :
+    (x + meanLift d t extra k) - (y + meanLift d t extra (k + 1)) ≤
+      (fixedRateSlack d (t+extra) k : Int) := by
+  rw [fixedRateSlack_exact d t k hd rate] at valid
+  rw [fixedRateSlack_exact d (t+extra) k hd (by omega)]
+  have extraNonnegative := fractionalPulse_nonnegative d extra k
+  simp only [meanLift, fractionalPulse] at valid extraNonnegative ⊢
+  omega
+
+/-- A common extra nonnegative charge schedule preserves all observed gaps. -/
+theorem rate_limited_corrections_lift (p q d t extra : Nat) (hd : 0 < d) (rate : d ≤ t)
+    (divP : d ∣ p) (divQ : d ∣ q) (observed : Nat → Nat) (f g : Nat → Int)
+    (valid : RateLimitedCorrections p q observed (fixedRateSlack d t) (fixedRateSlack d t) f g) :
+    ∃ F G, RateLimitedCorrections p q observed (fixedRateSlack d (t+extra))
+        (fixedRateSlack d (t+extra)) F G ∧
+      ∀ k, F k - G k = f k - g k := by
+  obtain ⟨origin, fPeriod, gPeriod, tested, fStep, gStep⟩ := valid
+  let lift := meanLift d t extra
+  have periodic (period : Nat) (divides : d ∣ period) (k : Nat) :
+      lift (k+period) = lift k := by
+    obtain ⟨periods, rfl⟩ := divides
+    exact meanLift_shift d t extra k periods hd
+  refine ⟨fun k => f k + lift k, fun k => g k + lift k, ?_, by intro k; dsimp only; omega⟩
+  refine ⟨congrArg (fun x => x + lift 0) origin, ?_, ?_, ?_, ?_, ?_⟩
+  · intro k
+    dsimp only
+    rw [fPeriod, periodic p divP]
+  · intro k
+    dsimp only
+    rw [gPeriod, periodic q divQ]
+  · intro k early
+    have result := tested k early
+    dsimp only
+    omega
+  · intro k early
+    exact meanLift_respects_steps d t extra k hd rate _ _ (fStep k early)
+  · intro k early
+    exact meanLift_respects_steps d t extra k hd rate _ _ (gStep k early)
+
+/-- With a common denominator dividing the periods, the exact signed gap bound
+is monotone as the numerator of the mean increases. -/
+theorem fixed_rate_clock_gap_monotone (p q : Nat) (hp : 0 < p) (hq : 0 < q)
+    (d t extra : Nat) (hd : 0 < d) (rate : d ≤ t) (divP : d ∣ p) (divQ : d ∣ q)
+    (observed : Nat → Nat) (tick : Nat) :
+    let start := rightAt p q hq tick
+    let finish := leftAt p q hp tick
+    let low := RateLimitedEdge p q hp hq observed (fixedRateSlack d t) (fixedRateSlack d t)
+    let high := RateLimitedEdge p q hp hq observed (fixedRateSlack d (t+extra)) (fixedRateSlack d (t+extra))
+    ∃ a b, WeightedWalk low start a finish ∧
+      (∀ n, WeightedWalk low start n finish → a ≤ n) ∧ WeightedWalk high start b finish ∧
+      (∀ n, WeightedWalk high start n finish → b ≤ n) ∧ a ≤ b := by
+  obtain ⟨a, lowPath, lowLeast, _, f, g, _, _, fits, gap⟩ :=
+    rate_limited_corrections_exact p q hp hq observed (fixedRateSlack d t) (fixedRateSlack d t)
+      (rightAt p q hq tick) (leftAt p q hp tick)
+  obtain ⟨b, highPath, highLeast, upper, _⟩ :=
+    rate_limited_corrections_exact p q hp hq observed (fixedRateSlack d (t+extra)) (fixedRateSlack d (t+extra))
+      (rightAt p q hq tick) (leftAt p q hp tick)
+  obtain ⟨F, G, allFit, sameGap⟩ := rate_limited_corrections_lift p q d t extra hd rate divP divQ observed f g fits
+  have left_value (u v : Nat → Int) (period : ∀ k, u (k+p) = u k) :
+      phaseCorrection u v (leftAt p q hp tick) = u tick :=
+    (period_reduces_to_remainder u p period tick).symm
+  have right_value (u v : Nat → Int) (period : ∀ k, v (k+q) = v k) :
+      phaseCorrection u v (rightAt p q hq tick) = v tick :=
+    (period_reduces_to_remainder v q period tick).symm
+  have highGap := upper F G allFit
+  rw [left_value _ _ allFit.2.1, right_value _ _ allFit.2.2.1, sameGap] at highGap
+  rw [left_value _ _ fits.2.1, right_value _ _ fits.2.2.1] at gap
+  rw [gap] at highGap
+  exact ⟨a, b, lowPath, lowLeast, highPath, highLeast, by omega⟩
+
 /-- For fixed common mean `t / d ≥ 1`, the shortest directed observation
 walk gives the exact signed left-minus-right gap at the query tick. -/
 theorem fixed_rate_clock_gap_exact {S : Type u}
