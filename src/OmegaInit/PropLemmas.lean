@@ -11,7 +11,7 @@ namespace Omega.And
 export _root_.And (imp imp_left imp_right)
 end Omega.And
 namespace Omega.Decidable
-export _root_.Decidable (by_contra not_and_iff_not_or_not not_imp_iff_and_not not_imp_not of_not_imp)
+export _root_.Decidable (by_contra imp_iff_not_or not_and_iff_not_or_not not_imp_iff_and_not not_imp_not of_not_imp)
 end Omega.Decidable
 namespace Omega.Exists
 export _root_.Exists (imp imp' nonempty)

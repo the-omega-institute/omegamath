@@ -606,4 +606,14 @@ where
       catch _ => pure ()
     Meta.mkDecideProof goal
 
+/-- Remove proposition casts from a pinned body while preserving its definition in the
+official kernel. The strict kernel checks the translated term again at its original type. -/
+public def translateConstructiveBody (source : Environment) (value : Expr)
+    (rules : NameMap ConstantInfo := {}) : IO Expr := do
+  let candidate := constructiveCasts source value rules (useEquivalences := true)
+  let candidate ← decidableProof source candidate rules
+  unless (Kernel.check source {} candidate).isOk && Kernel.isDefEqGuarded source {} value candidate do
+    throw <| IO.userError "constructive replacement does not convert to the pinned body"
+  IO.ofExcept (translateProofTerm source candidate)
+
 end OmegaChecks.InitCompiler

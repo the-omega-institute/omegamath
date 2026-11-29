@@ -6,11 +6,11 @@ public import OmegaInit.Data.List.Basic
 /-! Namespace aliases to the pinned public interface. -/
 public section
 namespace Omega
-export _root_ (List.IsInfix.sublist List.IsPrefix.isInfix List.IsPrefix.sublist List.IsSuffix.isInfix List.IsSuffix.sublist)
+export _root_ (List.IsInfix.sublist List.IsPrefix.isInfix List.IsPrefix.sublist List.IsSuffix.isInfix List.IsSuffix.sublist List.Subset.refl)
 end Omega
 namespace Omega.List
-export _root_.List (nil_sublist replicate_sublist_replicate sublist_append_left sublist_append_right sublist_cons_self tail_sublist)
+export _root_.List (append_sublist_append_left cons_sublist_cons drop_sublist drop_suffix nil_sublist replicate_sublist_replicate singleton_sublist sublist_append_iff sublist_append_left sublist_append_right sublist_cons_self sublist_nil sublist_of_cons_sublist subset_nil tail_sublist take_prefix take_sublist)
 end Omega.List
 namespace Omega.List.Sublist
-export _root_.List.Sublist (eq_of_length length_le refl trans)
+export _root_.List.Sublist (append append_left append_right eq_of_length length_le refl subset trans)
 end Omega.List.Sublist

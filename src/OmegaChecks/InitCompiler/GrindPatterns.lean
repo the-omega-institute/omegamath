@@ -7,12 +7,16 @@ open Lean Meta.Grind
 
 namespace OmegaChecks.InitCompiler.GrindPatterns
 
-/-- Translate the published, unconditional E-matching pattern. Grind's wildcard is
+/-- Translate the published E-matching pattern. Grind's wildcard is
 an internal pattern token and has no corresponding kernel declaration. -/
 public def translate (rule : EMatchTheorem) : Except String EMatchTheorem := do
   let .decl decl := rule.origin | throw "expected a global grind declaration"
-  unless rule.proof.isConstOf decl && rule.cnstrs.isEmpty do
-    throw s!"expected an unconditional grind theorem for {decl}"
+  unless rule.proof.isConstOf decl do
+    throw s!"expected a named grind theorem for {decl}"
+  -- Comparing two bound variables uses only binder indices in either environment.
+  for c in rule.cnstrs do
+    unless c matches .notDefEq _ {expr := .bvar _, ..} do
+      throw s!"unsupported grind constraint in {decl}"
   let port := InitKernelPort.portName
   let symbol ← rule.symbols.mapM fun
     | .const n => pure (HeadIndex.const (port n))

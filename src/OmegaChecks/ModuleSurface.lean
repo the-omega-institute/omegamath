@@ -3,6 +3,7 @@ public import Lean
 public import OmegaChecks.InitCompiler.RootNames
 import OmegaChecks.InitPort.Translation
 import OmegaChecks.InitCompiler.GrindPatterns
+import OmegaChecks.InitCompiler.Proofs
 import OmegaChecks.InitPort.UnsafeRuntime
 import OmegaChecks.InitPort.WordNative
 import OmegaChecks.InitPort.FloatArrayNative
@@ -136,7 +137,7 @@ private def hasPartialLexicographicOrder (owner : Name) : Bool :=
 
 private def hasPinnedDeprecations (owner : Name) : Bool :=
   hasPartialLexicographicOrder owner ||
-    #[`OmegaInit.Data.Int.Gcd, `OmegaInit.Data.Order.MinMaxOn, `OmegaInit.Data.Order.LemmasExtra, `OmegaInit.Data.List.SplitOn.Basic,
+    #[`OmegaInit.Data.List.Pairwise, `OmegaInit.Data.Int.Gcd, `OmegaInit.Data.Order.MinMaxOn, `OmegaInit.Data.Order.LemmasExtra, `OmegaInit.Data.List.SplitOn.Basic,
       `OmegaInit.Data.Iterators.Consumers.Monadic.Partial, `OmegaInit.Data.Stream, `OmegaInit.Omega.IntList].contains owner
 
 /-- The opaque .olean payload can be decoded only by its registered extension. Unknown
@@ -176,6 +177,19 @@ private def sameMatcherInfo (a b : Meta.MatcherInfo) : Bool :=
   a.overlaps.map.size == b.overlaps.map.size &&
   a.overlaps.map.all fun i set => (b.overlaps.map[i]?).any fun other => set.toList == other.toList
 
+/-- A matcher whose dependent binders contain proof casts can keep the pinned
+metadata when its compiled type and body are the exact checked translations. -/
+private def matchesPinnedDefinition (source target : Environment) (name : Name) : IO Bool := do
+  if InitKernelPort.exactDefinition source target.toKernelEnv name then return true
+  unless isPrivateName name do return false
+  let some (.defnInfo original) := source.find? name | return false
+  let some (.defnInfo installed) := target.find? (InitKernelPort.portName name) | return false
+  unless original.levelParams == installed.levelParams && original.safety == installed.safety &&
+      original.safety == .safe do return false
+  let rules ← InitCompiler.loadConstructiveRules
+  return installed.type.equal (← InitCompiler.translateConstructiveBody source original.type rules) &&
+    installed.value.equal (← InitCompiler.translateConstructiveBody source original.value rules)
+
 private def checkMatchers (strict full visible pinned : Environment) (owner : Name) (idx : ModuleIdx) : IO Unit := do
   let ext := Meta.Match.Extension.extension
   let entries := ext.getModuleEntries strict idx
@@ -193,7 +207,7 @@ private def checkMatchers (strict full visible pinned : Environment) (owner : Na
         strict.getModuleIdxFor? entry.name == some idx &&
         visible.getModuleIdxFor? upstream == some origIdx &&
         original.any (fun e => e.name == upstream && sameMatcherInfo entry.info e.info) &&
-        InitKernelPort.exactDefinition pinned full.toKernelEnv upstream do
+        (← matchesPinnedDefinition pinned full upstream) do
       throw <| IO.userError s!"unmatched matcher registration for {entry.name} in {owner}"
 
   for constant in strict.header.moduleData[idx]!.constants do
@@ -503,7 +517,7 @@ private def checkElaboration (env full : Environment) (reference? : Option Envir
       continue
     if owner == `OmegaInit.Data.ByteArray.Bootstrap && ext == Meta.funIndInfoExt.name then
       continue
-    if #[`OmegaInit.Data.List.Nat.Count, `OmegaInit.Data.List.Lemmas].contains owner &&
+    if #[`OmegaInit.Data.List.Nat.Count, `OmegaInit.Data.List.Lemmas, `OmegaInit.Data.List.Pairwise].contains owner &&
         ext == Meta.Grind.grindExt.ext.name then continue
     if owner == `OmegaInit.Data.List.Basic &&
         #[Meta.recExt.name, Elab.Structural.eqnInfoExt.name].contains ext then
@@ -779,9 +793,9 @@ private def checkArrayLiteralEquations (strict pinned : Environment) (idx offici
 private def checkListGrindPatterns (strict pinned : Environment) (owner : Name) (idx officialIdx : ModuleIdx) : IO Unit := do
   let ext := Meta.Grind.grindExt.ext
   let actual := ext.getModuleEntries strict idx
-  if actual.isEmpty then return
+  if actual.isEmpty && owner != `OmegaInit.Data.List.Pairwise then return
   let source := ext.getModuleEntries pinned officialIdx
-  let expected := if owner == `OmegaInit.Data.List.Nat.Count then source else source.filter fun
+  let expected := if owner != `OmegaInit.Data.List.Lemmas then source else source.filter fun
     | .global (.ematch t) => t.origin == .decl `List.contains_eq_mem || t.origin == .decl `List.length_tail
     | _ => false
   unless actual.size == expected.size do throw <| IO.userError s!"grind rule count differs in {owner}"
@@ -940,7 +954,7 @@ def check (strict : Environment) (full? : Option Environment := none) : IO (Arra
             actual.all (fun n => strict.getModuleIdxFor? n == some idx && (IR.findEnvDecl strict n).isSome) do
           throw <| IO.userError "incorrect bitvector literal declaration metadata"
       checkElaboration strict full (some pinned) port idx
-      if #[`OmegaInit.Data.List.Nat.Count, `OmegaInit.Data.List.Lemmas].contains port then
+      if #[`OmegaInit.Data.List.Nat.Count, `OmegaInit.Data.List.Lemmas, `OmegaInit.Data.List.Pairwise].contains port then
         let some officialIdx := reference.getModuleIdx? official | throw <| IO.userError s!"missing {official}"
         checkListGrindPatterns strict reference port idx officialIdx
       if port == `OmegaInit.Data.List.Basic && (!(Meta.recExt.getModuleEntries strict idx).isEmpty ||

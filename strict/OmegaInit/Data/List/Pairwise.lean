@@ -97,3 +97,103 @@ port_proof List.getElem_inj by_constructive_rules
 port_proof List.getD_inj by_constructive_rules
 port_proof List.getElem!_inj by_constructive_rules
 port_proof List.Nodup.count_of_mem by_constructive_rules
+
+port_deprecation List.getElem?_inj
+port_deprecation List.getElem_inj
+port_deprecation List.getD_inj
+port_deprecation List.getElem!_inj
+
+port_grind_pattern List.Pairwise.sublist
+port_grind_pattern List.Pairwise.of_cons
+port_grind_pattern List.Pairwise.tail
+port_grind_pattern List.pairwise_singleton
+port_grind_pattern List.pairwise_pair
+port_grind_pattern List.pairwise_map
+port_grind_pattern List.Pairwise.map
+port_grind_pattern List.pairwise_filterMap
+port_grind_pattern List.Pairwise.filterMap
+port_grind_pattern List.pairwise_filter
+port_grind_pattern List.Pairwise.filter
+port_grind_pattern List.pairwise_append
+port_grind_pattern List.pairwise_middle
+port_grind_pattern List.pairwise_flatten
+port_grind_pattern List.pairwise_flatMap
+port_grind_pattern List.pairwise_reverse
+port_grind_pattern List.pairwise_replicate
+port_grind_pattern List.Pairwise.drop
+port_grind_pattern List.Pairwise.take
+port_grind_pattern List.pairwise_pmap
+port_grind_pattern List.Pairwise.pmap
+port_grind_pattern List.nodup_iff_pairwise_ne
+port_grind_pattern List.Nodup.getElem_inj
+port_grind_pattern List.nodup_nil
+port_grind_pattern List.nodup_cons
+port_grind_pattern List.nodup_append
+port_grind_pattern List.Nodup.sublist
+port_grind_pattern List.nodup_replicate
+port_grind_pattern List.Nodup.count
+port_grind_pattern List.nodup_iff_count
+
+/- The pinned simplifier generates the following proposition equalities. Their proof
+closures use propext. Constructive proofs at these exact signatures remain open.
+List.Nodup.getElem_inj._simp_1
+List.Pairwise.and._simp_1_1
+List.Pairwise.and._simp_1_2
+List.Pairwise.forall_of_forall_of_flip._simp_1_1
+List.nodup_cons._simp_1
+List.nodup_cons._simp_1_2
+List.nodup_cons._simp_1_3
+List.nodup_iff_count._simp_1_1
+List.nodup_iff_count._simp_1_2
+List.nodup_iff_count._simp_1_3
+List.nodup_iff_count._simp_1_4
+List.nodup_iff_count_eq_ite._simp_1_1
+List.nodup_iff_count_of_mem._simp_1_1
+List.nodup_iff_count_of_mem._simp_1_2
+List.nodup_iff_count_of_mem._simp_1_3
+List.nodup_iff_count_of_mem._simp_1_4
+List.nodup_iff_count_of_mem._simp_1_5
+List.nodup_iff_eq_of_getElem_eq._simp_1_2
+List.nodup_iff_eq_of_getElem_eq._simp_1_3
+List.nodup_iff_eq_of_getElem_eq._simp_1_4
+List.nodup_iff_eq_of_getElem_eq._simp_1_5
+List.nodup_iff_eq_of_getElem_eq._simp_1_6
+List.nodup_nil._simp_1
+List.nodup_replicate._simp_1
+List.pairwise_append._simp_1_1
+List.pairwise_append._simp_1_2
+List.pairwise_append._simp_1_3
+List.pairwise_append._simp_1_4
+List.pairwise_append_comm._simp_1_1
+List.pairwise_append_comm._simp_1_2
+List.pairwise_filterMap._simp_1_1
+List.pairwise_flatMap._simp_1_1
+List.pairwise_flatMap._simp_1_2
+List.pairwise_flatten._simp_1_1
+List.pairwise_flatten._simp_1_2
+List.pairwise_flatten._simp_1_3
+List.pairwise_flatten._simp_1_4
+List.pairwise_flatten._simp_1_5
+List.pairwise_flatten._simp_1_6
+List.pairwise_flatten._simp_1_7
+List.pairwise_flatten._simp_1_8
+List.pairwise_iff_getElem._simp_1_1
+List.pairwise_iff_getElem._simp_1_2
+List.pairwise_iff_getElem._simp_1_3
+List.pairwise_iff_getElem._simp_1_4
+List.pairwise_iff_getElem._simp_1_7
+List.pairwise_map._simp_1_1
+List.pairwise_map._simp_1_2
+List.pairwise_middle._simp_1_1
+List.pairwise_middle._simp_1_2
+List.pairwise_pmap._simp_1_1
+List.pairwise_pmap._simp_1_2
+List.pairwise_pmap._simp_1_3
+List.pairwise_pmap._simp_1_4
+List.pairwise_replicate._simp_1
+List.pairwise_replicate._simp_1_1
+List.pairwise_replicate._simp_1_2
+List.pairwise_replicate._simp_1_3
+List.pairwise_replicate._simp_1_4
+List.pairwise_reverse._simp_1_1
+List.pairwise_reverse._simp_1_2 -/

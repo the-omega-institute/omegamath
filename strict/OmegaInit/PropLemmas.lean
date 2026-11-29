@@ -606,3 +606,7 @@ private theorem impIffNotOr {a b : Prop} [d : Decidable a] : Iff (a → b) (Or (
 end Omega
 
 port_proof Decidable.imp_iff_not_or using Omega.impIffNotOr
+
+namespace Decidable
+export _root_.Omega.Decidable (imp_iff_not_or)
+end Decidable

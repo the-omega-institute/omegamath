@@ -269,16 +269,6 @@ private def sparseMatcherBody (source : Environment) (body : Expr) (keepPrivate 
   if keepPrivate then return InitKernelPort.translate InitKernelPort.portName candidate
   ofExcept (translateProofTerm source candidate)
 
-/-- Remove proposition casts from a pinned body while preserving its definition in the
-official kernel. The strict kernel checks the translated term again at its original type. -/
-private def translateConstructiveBody (source : Environment) (value : Expr)
-    (rules : NameMap ConstantInfo := {}) : CoreM Expr := do
-  let candidate := constructiveCasts source value rules (useEquivalences := true)
-  let candidate ← decidableProof source candidate rules
-  unless (Kernel.check source {} candidate).isOk && Kernel.isDefEqGuarded source {} value candidate do
-    throwError "constructive replacement does not convert to the pinned body"
-  ofExcept (translateProofTerm source candidate)
-
 /-- Restore the private kernel declaration at the lexical owner of the pinned helper. -/
 @[command_parser, builtin_command_parser] def portPrivate := leading_parser
   "port_private_declaration " >> ident >> optional (" by_reflexivity" <|> " by_pointwise_recursion" <|> " by_sparse_cases" <|> " by_constructive_rules") >>
@@ -573,16 +563,17 @@ private def installRuntimeExtern (src : Environment) (name : Name) : CoreM Unit 
   let rules := (ext.ext.getModuleEntries src idx).filterMap fun
     | .global (.ematch t) => if t.origin == .decl ci.name then some t else none
     | _ => none
-  let #[rule] := rules | throwError "expected one global grind pattern for {ci.name}"
-  let rule ← ofExcept (GrindPatterns.translate rule)
+  unless !rules.isEmpty do throwError "missing global grind patterns for {ci.name}"
   let env ← getEnv
   let some proof := env.find? (omegaName ci.name) | throwError "missing grind theorem {ci.name}"
   unless proof.isTheorem && proof.type.equal (InitKernelPort.translate InitKernelPort.portName ci.type) do
     throwError "grind theorem type differs for {ci.name}"
-  for p in rule.patterns do
-    unless p.getUsedConstants.all (fun n => env.contains n || n == Name.mkSimple "[grind_dontcare]") do
-      throwError "missing strict constant in grind pattern for {ci.name}"
-  ext.add (.ematch rule) .global
+  for original in rules do
+    let rule ← ofExcept (GrindPatterns.translate original)
+    for p in rule.patterns do
+      unless p.getUsedConstants.all (fun n => env.contains n || n == Name.mkSimple "[grind_dontcare]") do
+        throwError "missing strict constant in grind pattern for {ci.name}"
+    ext.add (.ematch rule) .global
 
 /-- Restore the public matcher and structural equation data used by unfolding clients. -/
 @[command_parser, builtin_command_parser] def portEquationMetadata := leading_parser

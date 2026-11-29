@@ -6,7 +6,7 @@ public import OmegaInit.Util
 /-! Namespace aliases to the pinned public interface. -/
 public section
 namespace Omega
-export _root_ (GetElem GetElem.getElem.congr_simp GetElem? LawfulGetElem List.get?Internal.match_1 decidableGetElem? getElem?_neg getElem?_pos getElem_congr getElem_congr_coll getElem_congr_idx instGetElem?OfGetElemOfDecidable outOfBounds)
+export _root_ (GetElem GetElem.getElem.congr_simp GetElem? LawfulGetElem List.get?Internal.match_1 decidableGetElem? getElem!_pos getElem?_eq_some_iff getElem?_neg getElem?_pos getElem_congr getElem_congr_coll getElem_congr_idx instGetElem?OfGetElemOfDecidable outOfBounds)
 end Omega
 namespace Omega.Array
 export _root_.Array (instGetElem?NatLtSize instGetElemNatLtSize instLawfulGetElemNatLtSize)
