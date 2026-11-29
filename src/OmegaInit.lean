@@ -71,6 +71,7 @@ public import OmegaInit.Data.Order.LemmasExtra
 public import OmegaInit.Data.Order.MinMaxOn
 public import OmegaInit.Data.PLift
 public import OmegaInit.Data.Prod
+public import OmegaInit.Data.Queue
 public import OmegaInit.Data.RArray
 public import OmegaInit.Data.Range.Polymorphic.IntLemmas
 public import OmegaInit.Data.Range.Polymorphic.NatLemmas
