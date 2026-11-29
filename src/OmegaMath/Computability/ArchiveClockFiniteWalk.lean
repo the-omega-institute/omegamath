@@ -405,6 +405,42 @@ theorem archive_discrepancy_has_state_horizon (start : PProd S S)
     let size := Eq.subst (motive := Nat.le (List.length short)) (archiveOrderedStatePairs_length states) found.left
     Exists.intro short (Exists.intro terminal (And.intro size found.right))
 
+/-- A cover of reachable off-diagonal pairs gives the short replay horizon. -/
+theorem archive_replay_gap_bound_iff_pair_cover_horizon (sameReading : R → R → Bool)
+    (correct : ∀ x y, Iff (Eq (sameReading x y) Bool.true) (Eq x y)) (start : PProd S S) (limit : Int)
+    (compare : ∀ x y : S, Or (Eq x y) (Not (Eq x y))) (pool : List (PProd S S))
+    (covers : ∀ {record finish weight}, Not (Eq finish.fst finish.snd) →
+      archiveWeightedWalk step cost record start finish weight →
+      Exists (fun i => Eq (archiveStartAt pool i) (.some finish))) :
+    let within (record : List (PProd A R)) := ∀ left right,
+      Eq (replayArchiveClock step cost sameReading record start.fst) (Option.some left) →
+      Eq (replayArchiveClock step cost sameReading record start.snd) (Option.some right) →
+      And ((left.sub right).le limit) ((right.sub left).le limit)
+    Iff (∀ record, within record)
+      (And (∀ {initial segment atPair offset weight},
+        archiveWeightedWalk step cost initial start atPair offset →
+        archiveWeightedWalk step cost segment atPair atPair weight → Eq weight Int.zero)
+        (∀ record, Nat.le (List.length record) pool.length → within record)) :=
+  Iff.intro
+    (fun bounds => And.intro
+      (fun reaches closed => bounded_replays_force_closed_archive_zero step cost sameReading correct
+        reaches closed limit bounds)
+      (fun record _ => bounds record))
+    (fun evidence record left right runL runR =>
+      let run := matching_replays_form_weighted_walk step cost sameReading correct record
+        start.fst start.snd left right runL runR
+      run.elim fun _ path =>
+        (archive_discrepancy_has_off_diagonal_witness step cost start compare pool covers evidence.left path).elim
+          fun shorter rest => rest.elim fun _ found =>
+        (weighted_walk_has_matching_replays step cost sameReading correct found.right).elim fun lo remaining =>
+          remaining.elim fun hi compatible =>
+        have fits := evidence.right shorter found.left lo hi compatible.left compatible.right.left
+        have gap := compatible.right.right
+        have opposite := (Int.neg_sub lo hi).symm.trans
+          ((congrArg Int.neg gap).trans (Int.neg_sub left right))
+        And.intro (Eq.subst (motive := fun d : Int => d.le limit) gap fits.left)
+          (Eq.subst (motive := fun d : Int => d.le limit) opposite fits.right))
+
 /-- A finite state enumeration determines how far to check replay gaps once
     reachable closed segments have zero weight. -/
 theorem archive_replay_gap_bound_iff_state_horizon (sameReading : R → R → Bool)
@@ -420,25 +456,25 @@ theorem archive_replay_gap_bound_iff_state_horizon (sameReading : R → R → Bo
         archiveWeightedWalk step cost initial start atPair offset →
         archiveWeightedWalk step cost segment atPair atPair weight → Eq weight Int.zero)
         (∀ record, Nat.le (List.length record) (states.length.mul states.length.pred) → within record)) :=
-  Iff.intro
-    (fun bounds => And.intro
-      (fun reaches closed => bounded_replays_force_closed_archive_zero step cost sameReading correct
-        reaches closed limit bounds)
-      (fun record _ => bounds record))
-    (fun evidence record left right runL runR =>
-      let run := matching_replays_form_weighted_walk step cost sameReading correct record
-        start.fst start.snd left right runL runR
-      run.elim fun _ path =>
-        (archive_discrepancy_has_state_horizon step cost start compare states listsStates evidence.left path).elim
-          fun shorter rest => rest.elim fun _ found =>
-        (weighted_walk_has_matching_replays step cost sameReading correct found.right).elim fun lo remaining =>
-          remaining.elim fun hi compatible =>
-        have fits := evidence.right shorter found.left lo hi compatible.left compatible.right.left
-        have gap := compatible.right.right
-        have opposite := (Int.neg_sub lo hi).symm.trans
-          ((congrArg Int.neg gap).trans (Int.neg_sub left right))
-        And.intro (Eq.subst (motive := fun d : Int => d.le limit) gap fits.left)
-          (Eq.subst (motive := fun d : Int => d.le limit) opposite fits.right))
+  let pool := archiveOrderedStatePairs states
+  have covers : ∀ {record finish weight}, Not (Eq finish.fst finish.snd) →
+      archiveWeightedWalk step cost record start finish weight →
+      Exists (fun i => Eq (archiveStartAt pool i) (.some finish)) :=
+    fun different _ => archiveOrderedStatePairs_covers states _ (listsStates _) (listsStates _) different
+  Eq.subst (motive := fun length => Iff (∀ record,
+      ∀ left right,
+        Eq (replayArchiveClock step cost sameReading record start.fst) (.some left) →
+        Eq (replayArchiveClock step cost sameReading record start.snd) (.some right) →
+        And ((left.sub right).le limit) ((right.sub left).le limit))
+      (And (∀ {initial segment atPair offset weight},
+        archiveWeightedWalk step cost initial start atPair offset →
+        archiveWeightedWalk step cost segment atPair atPair weight → Eq weight Int.zero)
+        (∀ record, Nat.le record.length length → ∀ left right,
+          Eq (replayArchiveClock step cost sameReading record start.fst) (.some left) →
+          Eq (replayArchiveClock step cost sameReading record start.snd) (.some right) →
+          And ((left.sub right).le limit) ((right.sub left).le limit))))
+    (archiveOrderedStatePairs_length states)
+    (archive_replay_gap_bound_iff_pair_cover_horizon step cost sameReading correct start limit compare pool covers)
 
 private def ReplayCuts (w : List (PProd A R)) (x z : PProd S S) (d : Int)
     (P : PProd S S → List (PProd A R) → List (PProd A R) → Int → Int → Prop) :=
