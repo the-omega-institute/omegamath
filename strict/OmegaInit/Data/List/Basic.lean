@@ -427,6 +427,10 @@ port_definition List.IsSuffix
 port_definition List.IsInfix
 port_structural_code List.foldr on_arg 5
 port_definition List.sum with_native_code
+port_definition List.prod with_native_code
+port_proof List.prod_nil by_reflexivity
+port_proof List.prod_cons by_reflexivity
+port_proof List.prod_eq_foldr by_reflexivity
 
 port_proof List.filterMap_cons by_reflexivity
 

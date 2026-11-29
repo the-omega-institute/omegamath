@@ -533,3 +533,39 @@ port_proof List.all_append by_constructive_casts
 
 port_proof List.cons_ne_self by_constructive_casts
 port_proof List.ne_cons_self by_constructive_casts
+
+namespace Omega.List
+
+private theorem proveProdAppend {α : Type u} [Mul α] [One α]
+    [unit : Std.LawfulLeftIdentity (Mul.mul : α → α → α) One.one]
+    [assoc : Std.Associative (Mul.mul : α → α → α)] {l₁ l₂ : List α} :
+    Eq (prod (List.append l₁ l₂)) (Mul.mul (prod l₁) (prod l₂)) :=
+  List.rec (motive := fun xs => Eq (prod (List.append xs l₂)) (Mul.mul (prod xs) (prod l₂)))
+    (unit.left_id (prod l₂)).symm
+    (fun a xs ih => (congrArg (Mul.mul a) ih).trans (assoc.assoc a (prod xs) (prod l₂)).symm) l₁
+
+private theorem proveProdSingleton {α : Type u} [Mul α] [One α]
+    [unit : Std.LawfulRightIdentity (Mul.mul : α → α → α) One.one] {x : α} :
+    Eq (prod (cons x nil)) x := unit.right_id x
+
+end Omega.List
+
+port_proof List.prod_append using Omega.List.proveProdAppend
+port_proof List.prod_singleton using Omega.List.proveProdSingleton
+
+namespace Omega.List
+
+private theorem proveProdReverse {α : Type u} [One α] [Mul α]
+    [assoc : Std.Associative (Mul.mul : α → α → α)]
+    [comm : Std.Commutative (Mul.mul : α → α → α)]
+    [unit : Std.LawfulLeftIdentity (Mul.mul : α → α → α) One.one] (xs : List α) :
+    Eq (prod (reverse xs)) (prod xs) :=
+  List.rec (motive := fun ys => Eq (prod (reverse ys)) (prod ys)) Omega.rfl
+    (fun a ys ih => (congrArg prod (reverse_cons (a := a) (as := ys))).trans
+      (prod_append.trans ((congrArg (Mul.mul (prod (reverse ys)))
+        ((comm.comm a One.one).trans (unit.left_id a))).trans
+          ((comm.comm (prod (reverse ys)) a).trans (congrArg (Mul.mul a) ih))))) xs
+
+end Omega.List
+
+port_proof List.prod_reverse using Omega.List.proveProdReverse

@@ -501,3 +501,9 @@ port_proof Int.add_neg_eq_sub by_reflexivity
 
 port_proof Int.add_neg_one by_reflexivity
 port_proof Int.add_sub_assoc
+
+port_proof Int.instAssociativeHMul
+port_proof Int.instCommutativeHMul
+port_proof Int.instLawfulIdentityHMulOfNat
+attribute [instance] Omega.Int.instCommutativeHMul Omega.Int.instAssociativeHMul
+  Omega.Int.instLawfulIdentityHMulOfNat

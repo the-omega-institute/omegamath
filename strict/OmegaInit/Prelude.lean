@@ -404,8 +404,23 @@ port_native_records Trans
 port_definition instTransEq with_native_code
 port_definition instTransEq_1 with_native_code
 
+attribute [instance] _root_.instOfNatNat Omega.instTransEq Omega.instTransEq_1 _root_.instHAdd
+
+port_inductive Append
+port_definition Append.append
+port_inductive HAppend
+port_definition HAppend.hAppend
+port_definition instHAppendOfAppend
+
+port_native_records Mul, Div, Inv, Mod, Pow, NatPow, HomogeneousPow, SMul
+port_native_records HMul, HDiv, HMod, HPow, HSMul
+port_definition instHMul with_native_code
+port_definition instHPow with_native_code
+port_definition instPowNat with_native_code
+attribute [instance, default_instance] Omega.instHMul Omega.instHPow Omega.instPowNat Omega.instHAppendOfAppend
+
 namespace Omega
-attribute [instance] _root_.instOfNatNat instTransEq instTransEq_1 _root_.instHAdd _root_.instAddNat
+attribute [instance] _root_.instAddNat
 
 port_definition instDecidableEqNat with_native_code
 attribute [instance] Omega.instDecidableEqNat
@@ -433,12 +448,6 @@ namespace Omega
 def Array.empty {α : Type u} : Array α := Array.emptyWithCapacity Nat.zero
 end Omega
 
-port_inductive Append
-port_definition Append.append
-port_inductive HAppend
-port_definition HAppend.hAppend
-port_definition instHAppendOfAppend
-
 port_native_records Sub, HSub
 port_definition instHSub with_native_code
 port_definition instSubNat
@@ -450,17 +459,12 @@ end
 
 port_native_records Neg, Dvd
 port_native_records Zero, One
-port_native_records Mul, Div, Inv, Mod, Pow, NatPow, HomogeneousPow, SMul
-port_native_records HMul, HDiv, HMod, HPow, HSMul
 port_native_records OrElse, AndThen, AndOp, XorOp, OrOp, Complement, ShiftLeft, ShiftRight
 port_native_records HOrElse, HAndThen, HAnd, HXor, HOr, HShiftLeft, HShiftRight
 
-port_definition instHMul with_native_code
 port_definition instHDiv with_native_code
 port_definition instHMod with_native_code
-port_definition instHPow with_native_code
 port_definition instHSMul with_native_code
-port_definition instPowNat with_native_code
 port_definition instHOrElseOfOrElse with_native_code
 port_definition instHAndThenOfAndThen with_native_code
 port_definition instHAndOfAndOp with_native_code

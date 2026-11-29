@@ -477,6 +477,10 @@ def main():
         ring_client = has_interfaces(product / "inventory.jsonl", {
             "Init.Grind.Ring.Basic": {"Lean.Grind.CommSemiring", "Lean.Grind.Ring"},
             "Init.Data.Nat.Basic": {"Nat.mul_comm", "Nat.mul_add"}})
+        int_prod_client = has_interfaces(product / "inventory.jsonl", {"Init.Data.List.Int.Prod": {
+            "List.prod_replicate_int", "List.prod_append_int", "List.prod_reverse_int"}})
+        if int_prod_client:
+            run("lean", HERE / "consumers/ListIntProd.lean", env={**os.environ, "LEAN_PATH": str(library)})
         if ring_client:
             run("lean", HERE / "consumers/GrindRingDefaults.lean", env={**os.environ, "LEAN_PATH": str(library)})
         if bitwise_client:
@@ -515,6 +519,8 @@ def main():
                             f"public example : Omega.Nat.div {numerator} {denominator} = {numerator // denominator} := rfl\n")
                 run("lean", "--stdin", text=True, input=division, env=hosted_env)
             run("lean", HERE / "consumers/QuotientConsumer.lean", env=hosted_env)
+            if int_prod_client:
+                run("lean", HERE / "consumers/ListIntProd.lean", env=hosted_env)
             if ring_client:
                 run("lean", HERE / "consumers/GrindRingDefaults.lean", env=hosted_env)
             if bitwise_client:
