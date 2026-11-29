@@ -29,7 +29,7 @@ commutative rings and arbitrary rings respectively, to the identity of propositi
 the two differences. The converse uses the two-variable certificate comparing
 `a = b` with `a - b = 0`. See `OmegaChecks.InitBoundaries.RingEquality`. -/
 
-/- `Lean.Grind.CommRing.not_lt_norm` yields double-negation elimination given
+/- `Lean.Grind.CommRing.not_lt_norm` is equivalent to double-negation elimination given
 propositional extensionality and quotient soundness. In the two-world polynomial
 model, ε ≤ 0 holds at the leaf and fails at the root. See
 `OmegaChecks.InitBoundaries.OrderedFieldModel.ringCone`. -/
