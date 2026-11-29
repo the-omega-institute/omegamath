@@ -893,9 +893,13 @@ def run (strictPath artifacts : System.FilePath) (outPath : String) (exclude : S
   let base ← importModules seedModules {}
   OmegaChecks.InitPort.NativeQuot.checkSupport base
   for (_, ci) in base.constants.toList do
-    if ci.isAxiom || ci.isUnsafe || ci.isPartial then
+    if ci.isAxiom || ci.isPartial ||
+        (ci.isUnsafe && !OmegaChecks.InitPort.UnsafeRuntime.isOriginal ci true) then
       throw <| IO.userError s!"invalid strict seed {ci.name}"
-  let initial ← (← mkEmptyEnvironment).toKernelEnv.replay base.constants.map₁
+  let initial ← OmegaChecks.InitPort.UnsafeRuntime.replay base.constants.map₁
+  for (_, ci) in base.constants.toList do
+    unless initial.find? ci.name == some ci do
+      throw <| IO.userError s!"incomplete strict seed replay for {ci.name}"
   let output ← IO.FS.Handle.mk outPath .write
   let config ← IO.ofExcept <| Json.parse (← IO.FS.readFile exclude)
   let exclusions : Array (String × String) ← IO.ofExcept <| do
