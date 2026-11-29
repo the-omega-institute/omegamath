@@ -404,6 +404,55 @@ def allowedReplayAmbiguityWithin {State : Type u} {Action : Type v} {Reading : T
   Exists (fun x : State => Exists (fun y : State => And (allowed x)
     (And (allowed y) (replayAmbiguityWithin step cost sameReading x y budget))))
 
+/-- A relation closed under synchronized steps of equal cost certifies agreement
+    on entire archives from every related pair of states. -/
+theorem archiveClocks_agree_of_synchronizedClosure {State : Type u} {Action : Type v}
+    {Reading : Type w} (step : State → Action → Option (PProd State Reading))
+    (cost : State → Action → Int) (related : State → State → Prop)
+    (closed : ∀ x y a (nextX nextY : PProd State Reading), related x y →
+      Eq (step x a) (Option.some nextX) → Eq (step y a) (Option.some nextY) →
+      Eq nextX.snd nextY.snd → And (Eq (cost x a) (cost y a)) (related nextX.fst nextY.fst))
+    (archive : List (PProd Action Reading)) (x y : State) (left right : Int)
+    (fromRelated : related x y) (leftClock : archiveHasClock step cost archive x left)
+    (rightClock : archiveHasClock step cost archive y right) : Eq left right :=
+  List.rec (motive := fun entries => ∀ x y l r, related x y →
+      archiveHasClock step cost entries x l → archiveHasClock step cost entries y r → Eq l r)
+    (fun _ _ _ _ _ atLeft atRight => atLeft.trans atRight.symm)
+    (fun entry _ ih p q _ _ relation atLeft atRight =>
+      atLeft.elim (fun nextP pl => atRight.elim (fun nextQ qr =>
+        have next := closed p q entry.fst nextP nextQ relation pl.left qr.left
+          (pl.right.left.trans qr.right.left.symm)
+        pl.right.right.elim (fun leftSuffix hl => qr.right.right.elim (fun rightSuffix hr =>
+          have remainder := ih nextP.fst nextQ.fst leftSuffix rightSuffix next.right hl.left hr.left
+          hl.right.trans ((congrArg (fun c : Int => c.add leftSuffix) next.left).trans
+            ((congrArg (Int.add (cost q entry.fst)) remainder).trans hr.right.symm)))))))
+    archive x y left right fromRelated leftClock rightClock
+
+/-- A closed relation covering all indexed initial pairs certifies the finite
+    decoder on every successful replay. -/
+theorem recoverFiniteArchive_of_synchronizedClosure {State : Type u} {Action : Type v}
+    {Reading : Type w} (step : State → Action → Option (PProd State Reading))
+    (cost : State → Action → Int) (sameReading : Reading → Reading → Bool)
+    (readingSound : ∀ a b, Iff (Eq (sameReading a b) Bool.true) (Eq a b))
+    (related : State → State → Prop)
+    (closed : ∀ x y a (nextX nextY : PProd State Reading), related x y →
+      Eq (step x a) (Option.some nextX) → Eq (step y a) (Option.some nextY) →
+      Eq nextX.snd nextY.snd → And (Eq (cost x a) (cost y a)) (related nextX.fst nextY.fst))
+    (initial : Nat → State) (starts : Nat)
+    (initialPairs : ∀ i j, Nat.lt i starts → Nat.lt j starts → related (initial i) (initial j))
+    (archive : List (PProd Action Reading)) (i : Nat) (total : Int) (inside : Nat.lt i starts)
+    (replays : Eq (replayArchiveClock step cost sameReading archive (initial i)) (Option.some total)) :
+    Eq (recoverFiniteArchive (fun path index => replayArchiveClock step cost sameReading path (initial index))
+      starts archive) (Option.some total) :=
+  let replay := fun path index => replayArchiveClock step cost sameReading path (initial index)
+  (recoverFiniteArchive_correct_iff replay starts).mpr
+    (fun path j k left right hj hk rj rk =>
+      archiveClocks_agree_of_synchronizedClosure step cost related closed path (initial j) (initial k) left right
+        (initialPairs j k hj hk)
+        ((replayArchiveClock_correct_iff step cost sameReading readingSound path (initial j) left).mp rj)
+        ((replayArchiveClock_correct_iff step cost sameReading readingSound path (initial k) right).mp rk))
+    archive i total inside replays
+
 /-- A mismatch found at a depth is globally shortest when earlier depths have
     no reachable mismatches from any allowed start pair. -/
 theorem first_reachable_mismatch_is_shortest {State : Type u} {Action : Type v} {Reading : Type w}
