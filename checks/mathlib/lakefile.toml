@@ -69,4 +69,5 @@ srcDir = "../../src"
 [[lean_exe]]
 name = "omegaAudit"
 root = "OmegaChecks.Audit"
+supportInterpreter = true
 srcDir = "../../src"
