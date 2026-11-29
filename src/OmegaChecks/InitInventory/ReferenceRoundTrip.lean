@@ -46,6 +46,18 @@ public theorem primAlloc (alloc : type_of% @ST.Prim.mkRef) (read : type_of% @ST.
 public theorem alloc (alloc : type_of% @ST.mkRef) (read : type_of% @ST.Ref.get) :
     readsInitialValue (alloc (m := ST Unit)) (read (m := ST Unit)) → False := noAlloc
 
+/-- Taking a newly allocated cell also returns the initial payload before the cell is emptied. -/
+public theorem primTake (alloc : type_of% @ST.Prim.mkRef) (take : type_of% @ST.Prim.Ref.take) :
+    readsInitialValue alloc take → False := noAlloc
+
+public theorem take (alloc : type_of% @ST.mkRef) (take : type_of% @ST.Ref.take) :
+    readsInitialValue (alloc (m := ST Unit)) (take (m := ST Unit)) → False := noAlloc
+
+/-- A modifier with callback `x ↦ (x, x)` recovers the original payload and puts it back. -/
+public theorem primModifyGetUnsafe (alloc : type_of% @ST.Prim.mkRef)
+    (update : type_of% @ST.Prim.Ref.modifyGetUnsafe) :
+    readsInitialValue alloc (fun r => update r (fun x => (x, x))) → False := noAlloc
+
 public theorem primSet (write : type_of% @ST.Prim.Ref.set) (read : type_of% @ST.Prim.Ref.get) :
     readsWrittenValue write read → False := noWrite
 public theorem set (write : type_of% @ST.Ref.set) (read : type_of% @ST.Ref.get) :

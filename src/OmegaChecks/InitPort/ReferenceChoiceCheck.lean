@@ -3,6 +3,8 @@ meta import OmegaChecks.InitPort.StrictReplay
 import OmegaChecks.InitPort.StrictReplay
 meta import OmegaChecks.InitPort.Translation
 meta import OmegaChecks.InitInventory.ReferenceReadErasure
+meta import OmegaChecks.InitInventory.ReferenceRoundTrip
+import all OmegaChecks.InitInventory.ReferenceRoundTrip
 meta import OmegaChecks.InitInventory.ReferenceSelection
 import OmegaChecks.InitPort.Translation
 import all OmegaChecks.InitInventory.ReferenceReadErasure
@@ -15,6 +17,7 @@ public def main (args : List String) : IO Unit := do
   let lib :: evidence :: output :: owners := args | throw <| IO.userError "expected strict library, strict proof module, output, and owners"
   let official ← importModules #[{module := `OmegaChecks.InitInventory.ReferenceReadErasure, importAll := true},
     {module := `OmegaChecks.InitInventory.ReferenceSelection, importAll := true},
+    {module := `OmegaChecks.InitInventory.ReferenceRoundTrip, importAll := true},
     {module := `Init.Internal.Order.MonadTail, importAll := true}] {} (level := .private)
   let owners := owners.toArray.map String.toName
   searchPathRef.set [evidence, lib]
@@ -110,6 +113,20 @@ public def main (args : List String) : IO Unit := do
       throw <| IO.userError s!"reference observer has a different input from {name}"
     kernelEnv ← OmegaChecks.InitPort.restoreEvidence official kernelEnv valueProof
     roots := roots.push (portName valueProof)
+  let mut roundTrips := 0
+  if owners.contains `OmegaInit.System.ST then
+    for (name, refuter) in [(``ST.Prim.Ref.take, ``ReferenceRoundTrip.primTake),
+        (``ST.Ref.take, ``ReferenceRoundTrip.take),
+        (``ST.Prim.Ref.modifyGetUnsafe, ``ReferenceRoundTrip.primModifyGetUnsafe)] do
+      let some source := official.find? name | throw <| IO.userError s!"missing official {name}"
+      let some proof := official.find? refuter | throw <| IO.userError s!"missing allocation law {refuter}"
+      let .forallE _ _ (.forallE _ input _ _) _ := proof.type
+        | throw <| IO.userError s!"unexpected allocation law at {refuter}"
+      unless source.isUnsafe && Kernel.isDefEqGuarded official {} input source.type do
+        throw <| IO.userError s!"allocation law has a different reader type for {name}"
+      kernelEnv ← OmegaChecks.InitPort.restoreEvidence official kernelEnv refuter
+      roots := roots.push (portName refuter)
+      roundTrips := roundTrips + 1
   let count ← OmegaChecks.InitPort.replayStrict kernelEnv roots
   IO.FS.writeFile output (toJson (checked.map fun (owner, name, proof) => #[owner, name, proof])).compress
-  IO.println s!"Replayed {checked.size} strict selection witnesses with {logicalFallbacks.size} converse logical fallbacks and {roots.size - checked.size - logicalFallbacks.size} singleton reference observations over {count} declarations with zero axioms."
+  IO.println s!"Replayed {checked.size} strict selection witnesses with {logicalFallbacks.size} converse logical fallbacks and {roots.size - checked.size - logicalFallbacks.size - roundTrips} singleton observations and {roundTrips} refutations of allocation round trips over {count} declarations with zero axioms."
