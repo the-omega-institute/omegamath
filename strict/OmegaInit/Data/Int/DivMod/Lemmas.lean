@@ -74,7 +74,6 @@ port_alternative_proof Int.le_of_mul_le_mul_left from OmegaChecks.InitPort.Alter
 port_proof Int.ediv_one by_constructive_casts
 port_alternative_proof Int.ediv_pos_of_pos_of_dvd from OmegaChecks.InitPort.Alternatives.Integer
 
-attribute [simp] Omega.Int.tdiv_zero Omega.Int.ediv_one Omega.Int.natAbs_tdiv
 
 /- The pinned simp entries for Int.dvd_add_mul_self, Int.dvd_add_self_mul and
 Int.tdiv_eq_zero_iff_natAbs_lt_or_eq_zero use generated proposition equalities.
@@ -88,3 +87,9 @@ port_proof Int.lt_ediv_add_one_mul_self by_constructive_rules
 
 port_proof Int.le_ediv_of_mul_le by_constructive_rules
 port_proof Int.ediv_le_of_le_mul by_constructive_rules
+
+port_proof Int.emod_sub_emod by_constructive_rules with_pinned_visibility
+port_proof Int.sub_emod_emod by_constructive_rules with_pinned_visibility
+
+attribute [simp] Omega.Int.tdiv_zero Omega.Int.emod_sub_emod Omega.Int.sub_emod_emod
+  Omega.Int.ediv_one Omega.Int.natAbs_tdiv

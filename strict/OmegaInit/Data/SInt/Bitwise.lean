@@ -1,0 +1,44 @@
+/-
+Copyright (c) 2025 Lean FRO, LLC. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Markus Himmel
+-/
+module
+
+prelude
+import OmegaInit.Data.UInt.Bitwise
+import OmegaInit.System.Platform
+import OmegaInit.Data.SInt.Lemmas
+public import OmegaInit.Ext
+public import OmegaInit.Data.SInt.Basic
+
+port_proof Int8.toBitVec_and by_reflexivity with_pinned_visibility
+port_proof Int8.toBitVec_or by_reflexivity with_pinned_visibility
+port_proof Int8.toBitVec_xor by_reflexivity with_pinned_visibility
+port_proof Int8.toBitVec_shiftLeft by_reflexivity with_pinned_visibility
+port_proof Int8.toBitVec_shiftRight by_reflexivity with_pinned_visibility
+port_proof Int8.toBitVec_not by_reflexivity with_pinned_visibility
+port_proof Int16.toBitVec_and by_reflexivity with_pinned_visibility
+port_proof Int16.toBitVec_or by_reflexivity with_pinned_visibility
+port_proof Int16.toBitVec_xor by_reflexivity with_pinned_visibility
+port_proof Int16.toBitVec_shiftLeft by_reflexivity with_pinned_visibility
+port_proof Int16.toBitVec_shiftRight by_reflexivity with_pinned_visibility
+port_proof Int16.toBitVec_not by_reflexivity with_pinned_visibility
+port_proof Int32.toBitVec_and by_reflexivity with_pinned_visibility
+port_proof Int32.toBitVec_or by_reflexivity with_pinned_visibility
+port_proof Int32.toBitVec_xor by_reflexivity with_pinned_visibility
+port_proof Int32.toBitVec_shiftLeft by_reflexivity with_pinned_visibility
+port_proof Int32.toBitVec_shiftRight by_reflexivity with_pinned_visibility
+port_proof Int32.toBitVec_not by_reflexivity with_pinned_visibility
+port_proof Int64.toBitVec_and by_reflexivity with_pinned_visibility
+port_proof Int64.toBitVec_or by_reflexivity with_pinned_visibility
+port_proof Int64.toBitVec_xor by_reflexivity with_pinned_visibility
+port_proof Int64.toBitVec_shiftLeft by_reflexivity with_pinned_visibility
+port_proof Int64.toBitVec_shiftRight by_reflexivity with_pinned_visibility
+port_proof Int64.toBitVec_not by_reflexivity with_pinned_visibility
+port_proof ISize.toBitVec_and by_reflexivity with_pinned_visibility
+port_proof ISize.toBitVec_or by_reflexivity with_pinned_visibility
+port_proof ISize.toBitVec_xor by_reflexivity with_pinned_visibility
+port_proof ISize.toBitVec_shiftLeft by_reflexivity with_pinned_visibility
+port_proof ISize.toBitVec_shiftRight by_reflexivity with_pinned_visibility
+port_proof ISize.toBitVec_not by_reflexivity with_pinned_visibility

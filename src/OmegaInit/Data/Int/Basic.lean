@@ -7,7 +7,7 @@ public import OmegaInit.SizeOf
 /-! Namespace aliases to the pinned public interface. -/
 public section
 namespace Omega
-export _root_ (Int Int.add.match_1 Int.decEq.match_1 Int.neg.match_1 Int.negOfNat.match_1 Int.negSucc.noConfusion Int.ofNat.inj Int.ofNat.noConfusion Int.pow.match_1 IntCast IntCast.mk.noConfusion instCoeHTCTIntOfIntCast instCoeTailIntOfIntCast instIntCastInt instNatCastInt instOfNat)
+export _root_ (Int Int.add.match_1 Int.decEq.match_1 Int.neg.match_1 Int.negOfNat.match_1 Int.negSucc.noConfusion Int.ofNat.inj Int.ofNat.noConfusion Int.pow.match_1 Int.toNat.match_1 IntCast IntCast.mk.noConfusion instCoeHTCTIntOfIntCast instCoeTailIntOfIntCast instIntCastInt instNatCastInt instOfNat)
 end Omega
 namespace Omega.Int
 export _root_.Int (NonNeg add beq' ble' blt' casesOn cast cast_eq ctorIdx decEq decLe decLt decNonneg instAdd instDecidableEq instDvd instLEInt instLTInt instLawfulBEq instMax instMin instMul instNatPow instNegInt instSub le lt mul natAbs neg negOfNat negSucc noConfusion noConfusionType ofNat ofNat_zero pow rec recOn sign sub subNatNat toNat)

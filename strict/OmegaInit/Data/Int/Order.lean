@@ -425,3 +425,6 @@ port_proof Int.min_eq_left by_constructive_rules
 port_proof Int.min_eq_right by_constructive_rules
 port_proof Int.max_eq_right by_constructive_rules
 port_proof Int.max_eq_left by_constructive_rules
+
+port_proof Int.ofNat_max_zero by_constructive_rules
+port_proof Int.ofNat_toNat by_constructive_rules with_pinned_visibility

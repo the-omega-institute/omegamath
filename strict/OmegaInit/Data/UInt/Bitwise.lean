@@ -1,0 +1,48 @@
+/-
+Copyright (c) 2024 Lean FRO, LLC. All Rights Reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Markus Himmel, Mac Malone
+-/
+module
+
+prelude
+import OmegaInit.System.Platform
+import OmegaInit.Data.UInt.Lemmas
+import OmegaInit.Data.Fin.Bitwise
+import OmegaInit.Data.BitVec.Lemmas
+import OmegaInit.Data.BitVec.Bootstrap
+public import OmegaInit.Ext
+public import OmegaInit.Data.UInt.Basic
+public import OmegaInit.Data.Nat.Lemmas
+public import OmegaInit.Data.Nat.Bitwise
+
+port_proof UInt8.toBitVec_and by_reflexivity with_pinned_visibility
+port_proof UInt8.toBitVec_or by_reflexivity with_pinned_visibility
+port_proof UInt8.toBitVec_xor by_reflexivity with_pinned_visibility
+port_proof UInt8.toBitVec_shiftLeft by_reflexivity with_pinned_visibility
+port_proof UInt8.toBitVec_shiftRight by_reflexivity with_pinned_visibility
+port_proof UInt8.toBitVec_not by_reflexivity with_pinned_visibility
+port_proof UInt16.toBitVec_and by_reflexivity with_pinned_visibility
+port_proof UInt16.toBitVec_or by_reflexivity with_pinned_visibility
+port_proof UInt16.toBitVec_xor by_reflexivity with_pinned_visibility
+port_proof UInt16.toBitVec_shiftLeft by_reflexivity with_pinned_visibility
+port_proof UInt16.toBitVec_shiftRight by_reflexivity with_pinned_visibility
+port_proof UInt16.toBitVec_not by_reflexivity with_pinned_visibility
+port_proof UInt32.toBitVec_and by_reflexivity with_pinned_visibility
+port_proof UInt32.toBitVec_or by_reflexivity with_pinned_visibility
+port_proof UInt32.toBitVec_xor by_reflexivity with_pinned_visibility
+port_proof UInt32.toBitVec_shiftLeft by_reflexivity with_pinned_visibility
+port_proof UInt32.toBitVec_shiftRight by_reflexivity with_pinned_visibility
+port_proof UInt32.toBitVec_not by_reflexivity with_pinned_visibility
+port_proof UInt64.toBitVec_and by_reflexivity with_pinned_visibility
+port_proof UInt64.toBitVec_or by_reflexivity with_pinned_visibility
+port_proof UInt64.toBitVec_xor by_reflexivity with_pinned_visibility
+port_proof UInt64.toBitVec_shiftLeft by_reflexivity with_pinned_visibility
+port_proof UInt64.toBitVec_shiftRight by_reflexivity with_pinned_visibility
+port_proof UInt64.toBitVec_not by_reflexivity with_pinned_visibility
+port_proof USize.toBitVec_and by_reflexivity with_pinned_visibility
+port_proof USize.toBitVec_or by_reflexivity with_pinned_visibility
+port_proof USize.toBitVec_xor by_reflexivity with_pinned_visibility
+port_proof USize.toBitVec_shiftLeft by_reflexivity with_pinned_visibility
+port_proof USize.toBitVec_shiftRight by_reflexivity with_pinned_visibility
+port_proof USize.toBitVec_not by_reflexivity with_pinned_visibility

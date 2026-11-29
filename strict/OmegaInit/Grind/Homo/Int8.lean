@@ -6,7 +6,9 @@ Authors: Andres Erbsen, Leonardo de Moura
 module
 prelude
 public import OmegaInit.Data.UInt.Lemmas
-public import OmegaInit.Data.SInt.Basic
+public import OmegaInit.Data.UInt.Bitwise
+public import OmegaInit.Data.SInt.Lemmas
+public import OmegaInit.Data.SInt.Bitwise
 
 port_proof Lean.Grind.Int8.toInt_eq_toBitVec_toInt by_constructive_rules
 

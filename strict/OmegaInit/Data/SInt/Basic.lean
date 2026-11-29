@@ -63,4 +63,208 @@ port_definition Int32.ofIntClamp with_native_code keeping_private_names with_pin
 port_definition Int64.ofIntClamp with_native_code keeping_private_names with_pinned_visibility
 port_definition Int8.ofIntClamp with_native_code keeping_private_names with_pinned_visibility
 
-attribute [instance] Omega.Int8.instOfNat Omega.Int8.instNeg Omega.Int16.instOfNat Omega.Int16.instNeg Omega.Int32.instOfNat Omega.Int32.instNeg Omega.Int64.instOfNat Omega.Int64.instNeg
+port_definition UInt8.toInt8 with_native_code with_pinned_visibility
+port_definition UInt16.toInt16 with_native_code with_pinned_visibility
+port_definition UInt32.toInt32 with_native_code with_pinned_visibility
+port_definition UInt64.toInt64 with_native_code with_pinned_visibility
+port_definition USize.toISize with_native_code with_pinned_visibility
+port_definition Int8.add with_native_code with_pinned_visibility
+port_definition instAddInt8 with_native_code with_pinned_visibility
+port_definition Int8.sub with_native_code with_pinned_visibility
+port_definition instSubInt8 with_native_code with_pinned_visibility
+port_definition Int8.mul with_native_code with_pinned_visibility
+port_definition instMulInt8 with_native_code with_pinned_visibility
+port_definition Int8.div with_native_code with_pinned_visibility
+port_definition instDivInt8 with_native_code with_pinned_visibility
+port_definition Int8.mod with_native_code with_pinned_visibility
+port_definition instModInt8 with_native_code with_pinned_visibility
+port_definition Int8.land with_native_code with_pinned_visibility
+port_definition instAndOpInt8 with_native_code with_pinned_visibility
+port_definition Int8.lor with_native_code with_pinned_visibility
+port_definition instOrOpInt8 with_native_code with_pinned_visibility
+port_definition Int8.xor with_native_code with_pinned_visibility
+port_definition instXorOpInt8 with_native_code with_pinned_visibility
+port_definition Int8.shiftLeft with_native_code with_pinned_visibility
+port_definition instShiftLeftInt8 with_native_code with_pinned_visibility
+port_definition Int8.shiftRight with_native_code with_pinned_visibility
+port_definition instShiftRightInt8 with_native_code with_pinned_visibility
+port_definition Int8.complement with_native_code with_pinned_visibility
+port_definition instComplementInt8 with_native_code with_pinned_visibility
+port_definition Int8.toInt16 with_native_code with_pinned_visibility
+port_definition Int8.toInt32 with_native_code with_pinned_visibility
+port_definition Int8.toInt64 with_native_code with_pinned_visibility
+port_definition Int8.toISize with_native_code with_pinned_visibility
+port_definition Int16.add with_native_code with_pinned_visibility
+port_definition instAddInt16 with_native_code with_pinned_visibility
+port_definition Int16.sub with_native_code with_pinned_visibility
+port_definition instSubInt16 with_native_code with_pinned_visibility
+port_definition Int16.mul with_native_code with_pinned_visibility
+port_definition instMulInt16 with_native_code with_pinned_visibility
+port_definition Int16.div with_native_code with_pinned_visibility
+port_definition instDivInt16 with_native_code with_pinned_visibility
+port_definition Int16.mod with_native_code with_pinned_visibility
+port_definition instModInt16 with_native_code with_pinned_visibility
+port_definition Int16.land with_native_code with_pinned_visibility
+port_definition instAndOpInt16 with_native_code with_pinned_visibility
+port_definition Int16.lor with_native_code with_pinned_visibility
+port_definition instOrOpInt16 with_native_code with_pinned_visibility
+port_definition Int16.xor with_native_code with_pinned_visibility
+port_definition instXorOpInt16 with_native_code with_pinned_visibility
+port_definition Int16.shiftLeft with_native_code with_pinned_visibility
+port_definition instShiftLeftInt16 with_native_code with_pinned_visibility
+port_definition Int16.shiftRight with_native_code with_pinned_visibility
+port_definition instShiftRightInt16 with_native_code with_pinned_visibility
+port_definition Int16.complement with_native_code with_pinned_visibility
+port_definition instComplementInt16 with_native_code with_pinned_visibility
+port_definition Int16.toInt8 with_native_code with_pinned_visibility
+port_definition Int16.toInt32 with_native_code with_pinned_visibility
+port_definition Int16.toInt64 with_native_code with_pinned_visibility
+port_definition Int16.toISize with_native_code with_pinned_visibility
+port_definition Int32.add with_native_code with_pinned_visibility
+port_definition instAddInt32 with_native_code with_pinned_visibility
+port_definition Int32.sub with_native_code with_pinned_visibility
+port_definition instSubInt32 with_native_code with_pinned_visibility
+port_definition Int32.mul with_native_code with_pinned_visibility
+port_definition instMulInt32 with_native_code with_pinned_visibility
+port_definition Int32.div with_native_code with_pinned_visibility
+port_definition instDivInt32 with_native_code with_pinned_visibility
+port_definition Int32.mod with_native_code with_pinned_visibility
+port_definition instModInt32 with_native_code with_pinned_visibility
+port_definition Int32.land with_native_code with_pinned_visibility
+port_definition instAndOpInt32 with_native_code with_pinned_visibility
+port_definition Int32.lor with_native_code with_pinned_visibility
+port_definition instOrOpInt32 with_native_code with_pinned_visibility
+port_definition Int32.xor with_native_code with_pinned_visibility
+port_definition instXorOpInt32 with_native_code with_pinned_visibility
+port_definition Int32.shiftLeft with_native_code with_pinned_visibility
+port_definition instShiftLeftInt32 with_native_code with_pinned_visibility
+port_definition Int32.shiftRight with_native_code with_pinned_visibility
+port_definition instShiftRightInt32 with_native_code with_pinned_visibility
+port_definition Int32.complement with_native_code with_pinned_visibility
+port_definition instComplementInt32 with_native_code with_pinned_visibility
+port_definition Int32.toInt8 with_native_code with_pinned_visibility
+port_definition Int32.toInt16 with_native_code with_pinned_visibility
+port_definition Int32.toInt64 with_native_code with_pinned_visibility
+port_definition Int32.toISize with_native_code with_pinned_visibility
+port_definition Int64.add with_native_code with_pinned_visibility
+port_definition instAddInt64 with_native_code with_pinned_visibility
+port_definition Int64.sub with_native_code with_pinned_visibility
+port_definition instSubInt64 with_native_code with_pinned_visibility
+port_definition Int64.mul with_native_code with_pinned_visibility
+port_definition instMulInt64 with_native_code with_pinned_visibility
+port_definition Int64.div with_native_code with_pinned_visibility
+port_definition instDivInt64 with_native_code with_pinned_visibility
+port_definition Int64.mod with_native_code with_pinned_visibility
+port_definition instModInt64 with_native_code with_pinned_visibility
+port_definition Int64.land with_native_code with_pinned_visibility
+port_definition instAndOpInt64 with_native_code with_pinned_visibility
+port_definition Int64.lor with_native_code with_pinned_visibility
+port_definition instOrOpInt64 with_native_code with_pinned_visibility
+port_definition Int64.xor with_native_code with_pinned_visibility
+port_definition instXorOpInt64 with_native_code with_pinned_visibility
+port_definition Int64.shiftLeft with_native_code with_pinned_visibility
+port_definition instShiftLeftInt64 with_native_code with_pinned_visibility
+port_definition Int64.shiftRight with_native_code with_pinned_visibility
+port_definition instShiftRightInt64 with_native_code with_pinned_visibility
+port_definition Int64.complement with_native_code with_pinned_visibility
+port_definition instComplementInt64 with_native_code with_pinned_visibility
+port_definition Int64.toInt8 with_native_code with_pinned_visibility
+port_definition Int64.toInt16 with_native_code with_pinned_visibility
+port_definition Int64.toInt32 with_native_code with_pinned_visibility
+port_definition Int64.toISize with_native_code with_pinned_visibility
+port_definition ISize.add with_native_code with_pinned_visibility
+port_definition instAddISize with_native_code with_pinned_visibility
+port_definition ISize.sub with_native_code with_pinned_visibility
+port_definition instSubISize with_native_code with_pinned_visibility
+port_definition ISize.mul with_native_code with_pinned_visibility
+port_definition instMulISize with_native_code with_pinned_visibility
+port_definition ISize.div with_native_code with_pinned_visibility
+port_definition instDivISize with_native_code with_pinned_visibility
+port_definition ISize.mod with_native_code with_pinned_visibility
+port_definition instModISize with_native_code with_pinned_visibility
+port_definition ISize.land with_native_code with_pinned_visibility
+port_definition instAndOpISize with_native_code with_pinned_visibility
+port_definition ISize.lor with_native_code with_pinned_visibility
+port_definition instOrOpISize with_native_code with_pinned_visibility
+port_definition ISize.xor with_native_code with_pinned_visibility
+port_definition instXorOpISize with_native_code with_pinned_visibility
+port_definition ISize.shiftLeft with_native_code with_pinned_visibility
+port_definition instShiftLeftISize with_native_code with_pinned_visibility
+port_definition ISize.shiftRight with_native_code with_pinned_visibility
+port_definition instShiftRightISize with_native_code with_pinned_visibility
+port_definition ISize.ofNat with_native_code with_pinned_visibility
+port_definition ISize.instOfNat with_native_code with_pinned_visibility
+port_definition ISize.complement with_native_code with_pinned_visibility
+port_definition instComplementISize with_native_code with_pinned_visibility
+port_definition ISize.neg with_native_code with_pinned_visibility
+port_definition ISize.instNeg with_native_code with_pinned_visibility
+port_definition ISize.toInt8 with_native_code with_pinned_visibility
+port_definition ISize.toInt16 with_native_code with_pinned_visibility
+port_definition ISize.toInt32 with_native_code with_pinned_visibility
+port_definition ISize.toInt64 with_native_code with_pinned_visibility
+
+attribute [instance] Omega.Int8.instOfNat
+attribute [instance] Omega.Int8.instNeg
+attribute [instance] Omega.instAddInt8
+attribute [instance] Omega.instSubInt8
+attribute [instance] Omega.instMulInt8
+attribute [instance] Omega.instModInt8
+attribute [instance] Omega.instDivInt8
+attribute [instance] Omega.instComplementInt8
+attribute [instance] Omega.instAndOpInt8
+attribute [instance] Omega.instOrOpInt8
+attribute [instance] Omega.instXorOpInt8
+attribute [instance] Omega.instShiftLeftInt8
+attribute [instance] Omega.instShiftRightInt8
+attribute [instance] Omega.Int16.instOfNat
+attribute [instance] Omega.Int16.instNeg
+attribute [instance] Omega.instAddInt16
+attribute [instance] Omega.instSubInt16
+attribute [instance] Omega.instMulInt16
+attribute [instance] Omega.instModInt16
+attribute [instance] Omega.instDivInt16
+attribute [instance] Omega.instComplementInt16
+attribute [instance] Omega.instAndOpInt16
+attribute [instance] Omega.instOrOpInt16
+attribute [instance] Omega.instXorOpInt16
+attribute [instance] Omega.instShiftLeftInt16
+attribute [instance] Omega.instShiftRightInt16
+attribute [instance] Omega.Int32.instOfNat
+attribute [instance] Omega.Int32.instNeg
+attribute [instance] Omega.instAddInt32
+attribute [instance] Omega.instSubInt32
+attribute [instance] Omega.instMulInt32
+attribute [instance] Omega.instModInt32
+attribute [instance] Omega.instDivInt32
+attribute [instance] Omega.instComplementInt32
+attribute [instance] Omega.instAndOpInt32
+attribute [instance] Omega.instOrOpInt32
+attribute [instance] Omega.instXorOpInt32
+attribute [instance] Omega.instShiftLeftInt32
+attribute [instance] Omega.instShiftRightInt32
+attribute [instance] Omega.Int64.instOfNat
+attribute [instance] Omega.Int64.instNeg
+attribute [instance] Omega.instAddInt64
+attribute [instance] Omega.instSubInt64
+attribute [instance] Omega.instMulInt64
+attribute [instance] Omega.instModInt64
+attribute [instance] Omega.instDivInt64
+attribute [instance] Omega.instComplementInt64
+attribute [instance] Omega.instAndOpInt64
+attribute [instance] Omega.instOrOpInt64
+attribute [instance] Omega.instXorOpInt64
+attribute [instance] Omega.instShiftLeftInt64
+attribute [instance] Omega.instShiftRightInt64
+attribute [instance] Omega.ISize.instOfNat
+attribute [instance] Omega.ISize.instNeg
+attribute [instance] Omega.instAddISize
+attribute [instance] Omega.instSubISize
+attribute [instance] Omega.instMulISize
+attribute [instance] Omega.instModISize
+attribute [instance] Omega.instDivISize
+attribute [instance] Omega.instComplementISize
+attribute [instance] Omega.instAndOpISize
+attribute [instance] Omega.instOrOpISize
+attribute [instance] Omega.instXorOpISize
+attribute [instance] Omega.instShiftLeftISize
+attribute [instance] Omega.instShiftRightISize

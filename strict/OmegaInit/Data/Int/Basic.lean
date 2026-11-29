@@ -152,3 +152,5 @@ port_definition instCoeHTCTIntOfIntCast with_native_code
 attribute [instance] Omega.instIntCastInt Omega.instCoeTailIntOfIntCast Omega.instCoeHTCTIntOfIntCast
 attribute [coe, match_pattern] Omega.Int.cast
 attribute [defeq, simp] Omega.Int.cast_eq
+
+port_definition Int.toNat.match_1 with_native_code with_pinned_visibility

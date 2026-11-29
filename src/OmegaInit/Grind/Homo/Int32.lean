@@ -1,6 +1,8 @@
 module
 public import Init.Grind.Homo.Int32
-public import OmegaInit.Data.SInt.Basic
+public import OmegaInit.Data.SInt.Bitwise
+public import OmegaInit.Data.SInt.Lemmas
+public import OmegaInit.Data.UInt.Bitwise
 public import OmegaInit.Data.UInt.Lemmas
 
 /-! Namespace aliases to the pinned public interface. -/

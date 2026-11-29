@@ -6,6 +6,9 @@ Authors: Andres Erbsen, Leonardo de Moura
 module
 prelude
 public import OmegaInit.Data.UInt.Lemmas
+public import OmegaInit.Data.UInt.Bitwise
+public import OmegaInit.Data.SInt.Lemmas
+public import OmegaInit.Data.SInt.Bitwise
 
 port_proof Lean.Grind.UInt64.toBitVec_OfNat_ofNat by_reflexivity
 port_proof Lean.Grind.UInt64.toBitVec_ofNat by_reflexivity

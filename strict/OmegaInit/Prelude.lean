@@ -1137,3 +1137,6 @@ port_proof of_decide_eq_self_eq_true by_constructive_casts
 /- unsafeCast
 A safe implementation at this polymorphic cast type specializes to a proof of False. The pinned
 implementation uses unsafe kernel reduction. See noSafeCastAtProp. -/
+
+port_definition USize.ofNatLT with_native_code with_pinned_visibility
+port_proof USize.size_eq by_constructive_rules

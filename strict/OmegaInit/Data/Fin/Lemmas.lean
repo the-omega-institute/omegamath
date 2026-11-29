@@ -85,3 +85,10 @@ attribute [instance] Omega.Fin.instNatPow
 port_proof Fin.is_lt by_constructive_casts
 
 port_proof Fin.is_le' by_constructive_rules keeping_private_names with_pinned_visibility
+
+port_proof Fin.val_add by_reflexivity with_pinned_visibility
+port_proof Fin.val_mul by_reflexivity with_pinned_visibility
+port_proof Fin.val_sub by_reflexivity with_pinned_visibility
+port_proof Fin.val_mod by_reflexivity with_pinned_visibility
+port_proof Fin.val_succ by_reflexivity with_pinned_visibility
+port_proof Fin.div_val by_reflexivity with_pinned_visibility

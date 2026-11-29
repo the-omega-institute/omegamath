@@ -382,7 +382,7 @@ namespace Omega.ULift
 export _root_.ULift (casesOn down noConfusion noConfusionType rec recOn up)
 end Omega.ULift
 namespace Omega.USize
-export _root_.USize (casesOn ofBitVec rec recOn size toBitVec)
+export _root_.USize (casesOn ofBitVec ofNatLT rec recOn size size_eq toBitVec)
 end Omega.USize
 namespace Omega.XorOp
 export _root_.XorOp (casesOn mk rec recOn xor)

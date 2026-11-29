@@ -44,3 +44,12 @@ port_proof Int.natCast_succ_pos using Omega.Int.ofNat_succ_pos
 /- Open comparison interfaces. Int.ble'_eq_true, Int.ble'_eq_false, Int.blt'_eq_true
 and Int.blt'_eq_false each imply that logically equivalent instances of the corresponding
 integer relation have equal proposition types (IntegerComparison in EqualityNormalization). -/
+
+private theorem integerNaturalSub (a : Omega.Int) (b : Nat) :
+    Omega.Eq ((a.sub (Omega.Int.ofNat b)).toNat) (Nat.sub a.toNat b) :=
+  Omega.Int.casesOn (motive := fun x => Omega.Eq ((x.sub (Omega.Int.ofNat b)).toNat) (Nat.sub x.toNat b)) a
+    (fun n => Omega.Int.toNat_sub n b)
+    (fun n => (Nat.casesOn (motive := fun k => Omega.Eq (((Omega.Int.negSucc n).sub (Omega.Int.ofNat k)).toNat) 0)
+      b Omega.rfl (fun _ => Omega.rfl)).trans (Omega.Nat.zero_sub b).symm)
+
+port_proof Int.toNat_sub' using integerNaturalSub
