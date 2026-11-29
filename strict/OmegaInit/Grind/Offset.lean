@@ -34,8 +34,8 @@ port_alternative_proof Lean.Grind.Nat.unsat_lo_lo from OmegaChecks.InitPort.Alte
 port_alternative_proof Lean.Grind.Nat.unsat_lo_ro from OmegaChecks.InitPort.Alternatives.GrindOrder
 
 /- Open at the original types. These constraints assert equality of the inductive
-natural-number comparison with True or False. The corresponding implication or negation
-can be constructed from the bounds. The equalities themselves remain open.
+natural-number comparison with True or False. At zero and unit offsets, each positive rule
+is equivalent to NatOffsetReflection.Positive and each negative rule to NatOffsetReflection.Negative.
   le_eq_false_of_lo
   le_eq_true_of_le
   le_eq_true_of_lo

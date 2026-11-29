@@ -31,6 +31,8 @@ import OmegaChecks.InitInventory.EnvelopeProjection
 meta import OmegaChecks.InitInventory.EnvelopeProjection
 import OmegaChecks.InitInventory.RefinedQuotient
 meta import OmegaChecks.InitInventory.RefinedQuotient
+meta import OmegaChecks.InitInventory.NatOffsetReflection
+import OmegaChecks.InitInventory.NatOffsetReflection
 meta import OmegaChecks.InitInventory.OrderedAlgebra
 meta import OmegaChecks.InitInventory.Order
 meta import OmegaChecks.InitInventory.Logic
@@ -180,6 +182,8 @@ private def logicalConsequence? (owner name : Name) : Option (Name × Name) := d
     | `Init.Classical, ``Classical.skolem => return (result, ``OmegaChecks.InitBoundaries.PropositionalChoice.ofSkolem)
     | `Init.Prelude, ``Pi.instNonempty => return (result, ``OmegaChecks.InitBoundaries.PropositionalChoice.ofProducts)
     | _, _ => pure ()
+  if owner == `Init.Grind.Offset then
+    if let some result := OmegaChecks.InitBoundaries.NatOffsetReflection.equivalences.lookup name then return result
   if let some result := OmegaChecks.InitBoundaries.WeakRingOrder.stabilityEquivalences.lookup name then
     return result
   if owner == `Init.Control.Lawful.MonadAttach.Lemmas then

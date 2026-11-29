@@ -3,6 +3,8 @@ meta import OmegaChecks.InitPort.StrictReplay
 import OmegaChecks.InitPort.StrictReplay
 meta import OmegaChecks.InitPort.Translation
 import OmegaChecks.InitPort.Translation
+meta import OmegaChecks.InitInventory.NatOffsetReflection
+import OmegaChecks.InitInventory.NatOffsetReflection
 meta import OmegaChecks.InitInventory.OrderedAlgebra
 import OmegaChecks.InitInventory.OrderedAlgebra
 meta import OmegaChecks.InitInventory.TransformerLaws
@@ -27,6 +29,7 @@ public def main (args : List String) : IO Unit := do
     {module := `OmegaChecks.InitInventory.VectorProjection, importAll := true},
     {module := `OmegaChecks.InitInventory.ConstraintReflection, importAll := true},
     {module := `OmegaChecks.InitInventory.OrderedAlgebra, importAll := true},
+    {module := `OmegaChecks.InitInventory.NatOffsetReflection, importAll := true},
     {module := `OmegaChecks.InitInventory.TransformerLaws, importAll := true}] {} (level := .private)
   searchPathRef.set [lib]
   let strict ← importModules (owners.toArray.map fun owner => {module := owner.replacePrefix `Init `OmegaInit}) {} (level := .private)
@@ -35,7 +38,7 @@ public def main (args : List String) : IO Unit := do
     (``Sum.forall_sum, ``SumFunctionEta, ``sumForallIffEta) ::
     (``Lean.Omega.Constraint.combine_sat, ``ConstraintReflection.AndReflection,
     ``ConstraintReflection.equivalence) :: (RangeIndex.equivalences ++ TransformerLaws.ReturnImage.equivalences ++
-      WeakRingOrder.stabilityEquivalences ++ VectorCount.equivalences)
+      WeakRingOrder.stabilityEquivalences ++ NatOffsetReflection.equivalences ++ VectorCount.equivalences)
   let entries := laws.filter fun (name, _, _) =>
     owners.any fun owner => source.getModuleIdxFor? name == source.getModuleIdx? owner
   let mut rows := #[]
