@@ -5,6 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 public import OmegaMath.Computability.ArchiveClockReachableHorizon
 import all OmegaMath.Computability.ArchiveClockReachableHorizon
+import all OmegaMath.Computability.ArchiveClockRankedPotential
 import all OmegaMath.Computability.ArchiveClockIndexedLassoCompleteness
 
 import all OmegaMath.Computability.ArchiveClockIndexedRadius
@@ -128,7 +129,7 @@ def indexedUniformArchiveRadiusAtReachableHorizon
     let graph := archiveIndexedGraph vertices index step cost sameReading actions
     let reachable := reachableIndices graph ((orderedStarts starts).map index)
     let horizon := (reachable.filter (offDiagonalRow vertices index)).length
-    if indexedStableOn graph horizon reachable then
+    if indexedStableWithPotentials graph reachable (offDiagonalRow vertices index) then
       recoverUniformArchiveRadius vertices index step cost sameReading actions horizon head tail
     else none
 
@@ -176,14 +177,16 @@ theorem indexedUniformArchiveRadiusAtReachableHorizon_correct
     let reachable := reachableIndices graph ((orderedStarts starts).map index)
     let horizon := (reachable.filter (offDiagonalRow vertices index)).length
     let stable := indexedStableOn graph horizon reachable
-    have completeDecision : stable = true ↔ ∃ r, HasUniformArchiveDecoder step cost sameReading starts r :=
-      indexedArchiveStableAtReachableHorizon_iff_has_decoder vertices index located step cost
-        sameReading actions reflects complete starts
+    have completeDecision : stable = true ↔ ∃ r, HasUniformArchiveDecoder step cost sameReading starts r := by
+      simpa only [indexedArchiveStableAtReachableHorizon, indexedStableWithPotentials_eq] using
+        (indexedArchiveStableAtReachableHorizon_iff_has_decoder vertices index located step cost
+          sameReading actions reflects complete starts)
     cases test : stable with
     | false =>
       have checked := test
       dsimp only [stable, horizon, reachable, graph, starts] at checked
-      simp only [indexedUniformArchiveRadiusAtReachableHorizon, checked, Bool.false_eq_true, ite_false]
+      simp only [indexedUniformArchiveRadiusAtReachableHorizon, indexedStableWithPotentials_eq, checked,
+        Bool.false_eq_true, ite_false]
       intro r decoder
       have yes := completeDecision.mpr ⟨r, decoder⟩
       rw [test] at yes
@@ -198,7 +201,7 @@ theorem indexedUniformArchiveRadiusAtReachableHorizon_correct
       have checked := test
       dsimp only [stable, horizon, reachable, graph, starts] at checked
       dsimp only [horizon, reachable, graph, starts] at selected
-      simp only [indexedUniformArchiveRadiusAtReachableHorizon, checked, ite_true,
+      simp only [indexedUniformArchiveRadiusAtReachableHorizon, indexedStableWithPotentials_eq, checked, ite_true,
         recoverUniformArchiveRadius, selected, nativeReplayCost_eq,
         leftRun, rightRun, nativeRoundedHalf_eq]
       exact ⟨least, first, second, short, trivial, trivial, gap.symm ▸ nonneg,
