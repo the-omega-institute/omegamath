@@ -157,7 +157,7 @@ public theorem Lean.Data.AC.Context.evalList_removeNeutrals :
   | nil => rfl
   | cons x xs =>
     have result := neutralLoop ctx (x :: xs) (consNonempty x xs)
-    change evalList α ctx (match removeNeutrals.loop ctx (x :: xs) with | [] => [x] | l => l) = _
+    dsimp only [removeNeutrals]
     cases ends : removeNeutrals.loop ctx (x :: xs) with
     | cons z zs =>
       rw [ends] at result

@@ -8,6 +8,8 @@ prelude
 public import OmegaInit.Util
 public import OmegaInit.Data.List.Basic
 import OmegaInit.Data.Nat.Basic
+import OmegaInit.Data.Nat.Bitwise.Basic
+import OmegaInit.Data.Nat.Bitwise.Lemmas
 
 port_native_records GetElem
 port_definition Array.instGetElemNatLtSize
@@ -31,3 +33,16 @@ port_proof getElem_congr_idx by_constructive_casts
 port_private_declaration List.getElem_mem.match_1_1
 port_definition List.getElem_mem._f by_constructive_casts
 port_proof List.getElem_mem by_constructive_casts
+
+port_definition List.get?Internal._sparseCasesOn_1 with_pinned_visibility
+port_definition List.get?Internal.match_1 with_pinned_visibility
+port_definition List.get?Internal._f with_pinned_visibility
+port_definition List.get?Internal with_pinned_visibility
+port_structural_code List.get?Internal on_arg 2
+port_definition List.get!Internal._f with_pinned_visibility
+port_definition List.get!Internal with_pinned_visibility
+port_structural_code List.get!Internal on_arg 3
+port_definition List.instGetElem?NatLtLength with_native_code with_pinned_visibility
+attribute [instance] Omega.List.instGetElem?NatLtLength
+port_proof List.get?Internal_eq_getElem? by_reflexivity
+port_proof List.get!Internal_eq_getElem! by_reflexivity

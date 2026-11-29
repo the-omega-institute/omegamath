@@ -243,7 +243,13 @@ private def sparseMatcherBody (source : Environment) (body : Expr) : CoreM Expr 
     let shift := mask.appArg!.getAppArgs
     guard (shift.all (fun e => e matches .lit (.natVal _)))
     return mkApp term.appFn! (mkApp4 bit.value shift[0]! shift[1]! value args[2]!)
-  unless (Kernel.check source {} candidate).isOk && Kernel.isDefEqGuarded source {} candidate body do
+  let comparison ← if source.contains `Nat.one_and_eq_mod_two && source.contains `Nat.shiftRight_eq_div_pow then
+      pure source
+    else
+      let pinned := (← getMainModule).replacePrefix `OmegaInit `Init
+      importModules #[{module := pinned, importAll := true},
+        {module := `OmegaChecks.InitCompiler.ProofRules, importAll := true}] {}
+  unless (Kernel.check comparison {} candidate).isOk && Kernel.isDefEqGuarded comparison {} candidate body do
     throwError "constructor mask proof differs from the pinned matcher"
   ofExcept (translateProofTerm source candidate)
 

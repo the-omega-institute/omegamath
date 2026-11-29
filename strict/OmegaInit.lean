@@ -21,6 +21,7 @@ public import OmegaInit.Control.State
 public import OmegaInit.Control.StateRef
 public import OmegaInit.Control.StateCps
 public import OmegaInit.Core
+public import OmegaInit.Data.AC
 public import OmegaInit.Data.Array.BasicAux
 public import OmegaInit.Data.Array.Bootstrap
 public import OmegaInit.Data.Array.DecidableEq

@@ -7,6 +7,7 @@ module
 prelude
 public import OmegaInit.Prelude
 public import OmegaInit.Tactics
+public import OmegaInit.SimpLemmas
 import OmegaInit.Data.Nat.Basic
 
 noncomputable section
@@ -243,6 +244,11 @@ port_proof List.foldl_cons by_reflexivity
 
 port_definition List.instBEq with_native_code
 attribute [instance] Omega.List.instBEq
+
+port_proof List.instReflBEq by_constructive_casts
+attribute [instance] Omega.List.instReflBEq
+port_alternative_proof List.instLawfulBEq from OmegaChecks.InitPort.Alternatives.List
+attribute [instance] Omega.List.instLawfulBEq
 
 port_inductive List.Lex
 port_definition List.decidableLex.match_1 with_native_code
