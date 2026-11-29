@@ -74,7 +74,7 @@ def certificates(product, rows):
                 clients.mkdir()
                 (clients / "sites.txt").write_text("\n".join(matcher_names) + "\n")
                 (clients / "Official.lean").write_text((HERE / "consumers/PatternTransport.lean").read_text() + "\n")
-                for variant in ("OfficialChanged", "Strict", "StrictChanged"):
+                for variant in ("OfficialChanged", "Strict", "StrictChanged", "StrictPinned"):
                     module = owner.replace("Init.", "OmegaInit.", 1) if variant.startswith("Strict") else owner
                     (clients / (variant + ".lean")).write_text(
                         f"module\nprelude\nimport {module}\nset_option linter.unusedVariables false\n")
@@ -94,6 +94,7 @@ def certificates(product, rows):
             if matcher_clients.is_dir():
                 names = {name for module, name in patterns if module == owner}
                 public_clients.check(library, matcher_clients, names, "Changed")
+                _reject_ordinary(library, matcher_clients / "StrictPinned.lean", names, True)
             cases = Path(temp) / owner / "SliceTransportCases"
             if cases.is_file():
                 client = cases.with_name("SliceTransport.lean")

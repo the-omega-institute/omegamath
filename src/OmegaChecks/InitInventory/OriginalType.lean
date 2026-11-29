@@ -2,6 +2,7 @@ module
 public import Lean
 import OmegaChecks.InitPort.Translation
 import OmegaChecks.InitPort.LawfulLoop
+import OmegaChecks.InitPort.PatternMatch
 import OmegaChecks.InitCompiler.FiniteCollectors
 import OmegaChecks.InitInventory.EnvelopePublicTypes
 import OmegaChecks.InitInventory.FiniteSliceTypes
@@ -293,6 +294,33 @@ public def patternSkipType? (official : Environment) (pinned : Expr) (model : Na
   let result ← (specialize.run' |>.toIO' {fileName := "<pattern skip>", fileMap := default}
     {env := official}).toBaseIO
   return result.toOption.map fun concrete => (operation, patternClass, concrete)
+
+/-- The public selector carries its particular language, executable matcher and law at every call.
+Its reference unfolds to the pinned selector; the strict implementation evaluates the lawful matcher. -/
+public def lawfulMatcherType? (official visible strict templates : Environment) (owner : Name)
+    (source : ConstantInfo) (pinned target : Expr) (missing : Array Name) : IO (Option Expr) := do
+  let #[absent] := missing | return none
+  let some rule := OmegaChecks.InitPort.PatternMatch.lawfulMatchers.find? (fun rule =>
+    InitKernelPort.portName rule.original == absent) | return none
+  let helper := InitKernelPort.portName rule.helper
+  unless source.isTheorem && (visible.find? source.name).any (fun entry => entry.type.equal source.type) &&
+      visible.getModuleIdxFor? source.name == visible.getModuleIdx? owner &&
+      strict.contains helper && strict.getModuleIdxFor? helper == strict.getModuleIdx? (rule.owner.replacePrefix `Init `OmegaInit) do
+    return none
+  let elaborator ← OmegaChecks.InitPort.PatternMatch.addReferences official templates [rule]
+  let reference ← OmegaChecks.InitPort.PatternMatch.addReferences visible templates [rule]
+  let rewrite := Meta.transform pinned (pre := fun call => do
+    unless call.isAppOfArity rule.original 5 do return .continue
+    let some specialized ← OmegaChecks.InitPort.PatternMatch.specialize? rule call | return .continue
+    return .done (← instantiateMVars specialized))
+  let .ok mapped ← (rewrite.run' |>.toIO' {fileName := "<lawful matcher>", fileMap := default}
+      {env := elaborator}).toBaseIO | return none
+  let translated := InitKernelPort.translate InitKernelPort.portName mapped
+  unless mapped.getUsedConstants.contains rule.helper && !mapped.hasMVar &&
+      (Kernel.check visible {} pinned).isOk && (Kernel.check reference {} mapped).isOk &&
+      Kernel.isDefEqGuarded reference {} mapped pinned && (Kernel.check strict {} translated).isOk &&
+      Kernel.isDefEqGuarded strict {} translated target do return none
+  return some translated
 
 /-- Compare the concrete forward or backward skip call with the model call wherever it
 occurs in the full signature. The character and predicate instances and the pattern

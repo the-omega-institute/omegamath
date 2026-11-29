@@ -27,8 +27,8 @@ attribute [instance] Omega.String.Slice.Pattern.Model.Char.instStrictPatternMode
 
 /- These public theorem types refer to the general language selectors
 String.Slice.Pattern.Model.matchAt? or revMatchAt?. For the character instances,
-the lawful skip operation computes the same position. Its equality with the
-sealed official selector requires a proof. The original types remain open.
+matchAtOfLawful? and revMatchAtOfLawful? compute the position in the selected
+language. Forming the literal types still requires the general selectors.
 String.Slice.Pattern.Model.Char.matchAt?_eq
 String.Slice.Pattern.Model.Char.matchAt?_eq_matchAt?_beq
 String.Slice.Pattern.Model.Char.revMatchAt?_eq

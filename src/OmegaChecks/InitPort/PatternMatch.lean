@@ -45,15 +45,17 @@ private def charOwner := `Init.Data.String.Lemmas.Pattern.Split.Char
 
 private def ringOwner := `Init.Grind.Ring.CommSemiringAdapter
 
-public def rules : List MatchRule := [
+public def lawfulMatchers : List MatchRule := [
+  ⟨owner, ``matchAt?, `String.Slice.Pattern.Model.matchAtOfLawful?,
+    ``forward, ``skip, ``forward_eq⟩,
+  ⟨owner, ``revMatchAt?, `String.Slice.Pattern.Model.revMatchAtOfLawful?,
+    ``backward, ``revSkip, ``backward_eq⟩]
+
+public def rules : List MatchRule := lawfulMatchers ++ [
   ⟨`Init.Classical, ``Classical.epsilon, mkPrivateNameCore `Init.Classical `Classical.selectSingleton,
     ``SingletonSelection.epsilon, ``SingletonSelection.witness, ``SingletonSelection.epsilonAgreement⟩,
   ⟨`Init.Data.Erased, ``Erased.out, mkPrivateNameCore `Init.Data.Erased `Erased.outOfMk,
     ``SingletonSelection.erased, ``SingletonSelection.witness, ``SingletonSelection.erasedAgreement⟩,
-  ⟨owner, ``matchAt?, mkPrivateNameCore owner `String.Slice.Pos.matchWithForwardPattern,
-    ``forward, ``skip, ``forward_eq⟩,
-  ⟨owner, ``revMatchAt?, mkPrivateNameCore owner `String.Slice.Pos.matchWithBackwardPattern,
-    ``backward, ``revSkip, ``backward_eq⟩,
   ⟨predOwner, ``Model.split, mkPrivateNameCore predOwner `String.Slice.splitOnBool,
     ``CharacterSplit.boolReference, ``CharacterSplit.split, ``CharacterSplit.boolAgreement⟩,
   ⟨predOwner, ``Model.split, mkPrivateNameCore predOwner `String.Slice.splitOnDecidablePred,
@@ -118,9 +120,9 @@ public def specialize? (rule : MatchRule) (sub : Expr) : MetaM (Option Expr) := 
     return some (← Meta.mkAppOptM rule.helper #[ρ, pat, model, none, none, s, p])
   catch _ => return none
 
-public def addReferences (source templates : Environment) : IO Environment := do
+public def addReferences (source templates : Environment) (selected := rules) : IO Environment := do
   let mut env := source
-  for rule in rules do
+  for rule in selected do
     unless (source.getModuleIdx? rule.owner).isSome && source.contains rule.original do continue
     let some (.defnInfo ref) := templates.find? rule.reference | throw <| IO.userError s!"missing {rule.reference}"
     unless ref.type.getUsedConstants.all source.contains && ref.value.getUsedConstants.all source.contains do continue

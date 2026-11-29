@@ -2,12 +2,14 @@ module
 import Init.Data.String.Lemmas.Pattern.Char
 import OmegaChecks.InitPort.StrictReplay
 import OmegaChecks.InitPort.PublicTypeClient
+import OmegaChecks.InitPort.PatternMatch
 import OmegaChecks.InitInventory.OriginalType
+meta import OmegaChecks.InitPort.PatternMatch
 meta import OmegaChecks.InitPort.StrictReplay
 meta import OmegaChecks.InitInventory.OriginalType
 meta import OmegaChecks.InitPort.PublicTypeClient
 
-open Lean Meta InitKernelPort OmegaChecks.InitPort
+open Lean Meta InitKernelPort OmegaChecks.InitPort OmegaChecks.InitInventory
 
 private def changedResult : Expr → Expr
   | .forallE n type body bi => .forallE n type (changedResult body) bi
@@ -73,7 +75,7 @@ private def writeSliceTransport (path : System.FilePath) (owner : Name)
 
 /-- Check the common matcher signature before generating the two public transport directions. -/
 private def writePatternTransport (path : System.FilePath) (official visible strict : Environment)
-    (src dst : ConstantInfo) (pinned : Expr) : IO Unit := do
+    (src dst : ConstantInfo) (pinned : Expr) (lawful? : Option Expr) : IO Unit := do
   let #[absent] := (translate portName pinned).getUsedConstants.filter (!strict.contains ·)
     | throw <| IO.userError s!"expected one missing pattern model at {src.name}"
   let some (_, _, concrete) ← OmegaChecks.InitInventory.patternSkipType? official pinned (originalName absent)
@@ -82,10 +84,13 @@ private def writePatternTransport (path : System.FilePath) (official visible str
   unless (Kernel.check visible {} concrete).isOk && !converts visible concrete pinned &&
       converts strict translated dst.type do
     throw <| IO.userError s!"unexpected matcher signature for {src.name}"
+  let strictType := lawful?.getD translated
   let transport ← IO.FS.Handle.mk (path / "Official.lean") .append
+  transport.putStr (PublicTypeClient.client pinned src.name dst.levelParams)
   transport.putStr (PublicTypeClient.transport concrete src.name dst.levelParams "transport_matcher h")
   for (file, ty, name) in [("OfficialChanged.lean", changedResult pinned, src.name),
-      ("Strict.lean", translated, dst.name), ("StrictChanged.lean", changedResult translated, dst.name)] do
+      ("Strict.lean", strictType, dst.name), ("StrictChanged.lean", changedResult strictType, dst.name),
+      ("StrictPinned.lean", translate portName pinned, dst.name)] do
     let handle ← IO.FS.Handle.mk (path / file) .append
     handle.putStr (PublicTypeClient.client ty name dst.levelParams)
 
@@ -113,6 +118,7 @@ public unsafe def main (args : List String) : IO Unit := do
     let strictOwner := owner.replacePrefix `Init `OmegaInit
     searchPathRef.set officialPath
     let visible ← importModules #[{module := owner}] {} (level := .exported)
+    let matcherTemplates ← importModules #[{module := `OmegaChecks.InitPort.PatternMatch}] {}
     let patternDir := entry.path / "PatternTransport"
     let patternNames ← if ← patternDir.isDir then IO.FS.lines (patternDir / "sites.txt") else pure #[]
     unless patternNames.isEmpty do enableInitializersExecution
@@ -135,7 +141,22 @@ public unsafe def main (args : List String) : IO Unit := do
           src.numLevelParams == dst.numLevelParams do continue
       let pinned := src.type.instantiateLevelParams src.levelParams (dst.levelParams.map Level.param)
       if patternNames.contains line then
-        writePatternTransport patternDir expanded visible strict src dst pinned
+        let missing := (translate portName pinned).getUsedConstants.filter (!strict.contains ·)
+        let some rule := PatternMatch.lawfulMatchers.find? (fun r => missing == #[portName r.original])
+          | throw <| IO.userError s!"expected a sealed matcher at {name}"
+        let helper := portName rule.helper
+        let transported ← if strict.contains helper then do
+          let some ty ← lawfulMatcherType? expanded visible strict matcherTemplates owner src pinned dst.type missing
+            | throw <| IO.userError s!"invalid lawful model in the public matcher signature for {name}"
+          if (Kernel.check strict {} (translate portName pinned)).isOk then
+            throw <| IO.userError s!"the strict kernel formed the literal sealed model signature for {name}"
+          unless roots.contains helper do
+            discard <| checkCertifiedFunction full matcherTemplates (translate originalName) rule.owner
+              helper rule.reference rule.agreement
+            roots := roots.push helper
+          pure (some ty)
+        else pure none
+        writePatternTransport patternDir expanded visible strict src dst pinned transported
         roots := roots.push dst.name
         continue
       let common := translate originalName dst.type
