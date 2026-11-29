@@ -38,7 +38,7 @@ public def main (args : List String) : IO Unit := do
     (``Sum.forall_sum, ``SumFunctionEta, ``sumForallIffEta) ::
     (``Lean.Omega.Constraint.combine_sat, ``ConstraintReflection.AndReflection,
     ``ConstraintReflection.equivalence) :: (RangeIndex.equivalences ++ TransformerLaws.ReturnImage.equivalences ++
-      WeakRingOrder.stabilityEquivalences ++ NatOffsetReflection.equivalences ++ VectorCount.equivalences)
+      IntegerCancellation.equivalences ++ WeakRingOrder.stabilityEquivalences ++ NatOffsetReflection.equivalences ++ VectorCount.equivalences)
   let entries := laws.filter fun (name, _, _) =>
     owners.any fun owner => source.getModuleIdxFor? name == source.getModuleIdx? owner
   let mut rows := #[]

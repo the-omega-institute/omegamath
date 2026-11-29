@@ -1,6 +1,7 @@
 module
 public import Lean
 import Lean.Replay
+import all OmegaChecks.InitCompiler.ProofRules
 import all OmegaChecks.InitPort.Alternatives.GrindRing
 import all Lean.Util.CollectAxioms
 public import OmegaChecks.InitInventory.Logic
@@ -541,6 +542,58 @@ def AddOneEq := ∀ a b : Int, (a + 1 = b + 1) = (a = b)
 def AddOneLE := ∀ a b : Int, (a + 1 ≤ b + 1) = (a ≤ b)
 private abbrev difference : Poly := .add (-1) 1 (.add 1 0 (.num 0))
 
+/-- Subtracting the right argument from both sides preserves the equality proposition. -/
+def EqualityDifference := ∀ a b : Int, (a = b) = (a - b = 0)
+
+/-- Subtracting the right argument from both sides preserves the order proposition. -/
+def OrderDifference := ∀ a b : Int, (a ≤ b) = (a - b ≤ 0)
+
+/-- Inline the checked comparison proof so that empty-kernel replay needs only pinned Init. -/
+private theorem reflectedComparison : type_of% @OmegaChecks.InitCompiler.ProofRules.polyBEq := by
+  run_tac
+    let .thmInfo proof ← getConstInfo ``OmegaChecks.InitCompiler.ProofRules.polyBEq
+      | throwError "missing polynomial comparison proof"
+    let env ← getEnv
+    let owner := env.getModuleIdxFor? proof.name
+    let body ← Meta.deltaExpand proof.value (fun n => env.getModuleIdxFor? n == owner) (allowOpaque := true)
+    (← Elab.Tactic.getMainGoal).assign body
+
+private theorem certified (c : Context) (a b : Int.Internal.Linear.Expr) (p : Poly) (h : norm_eq_cert a b p) :
+    p.denote' c = a.denote c - b.denote c := by
+  have same := (reflectedComparison p (a.sub b).norm).mp h
+  rw [same, Poly.denote'_eq_denote, Expr.denote_norm]
+  rfl
+
+theorem eqNormIff : (type_of% @norm_eq) ↔ EqualityDifference := by
+  constructor
+  · intro normalize a b
+    have value := certified (pairCtx a b) (.var 0) (.var 1) difference rfl
+    exact (normalize (pairCtx a b) (.var 0) (.var 1) difference rfl).trans (congrArg (· = 0) value)
+  · intro law c a b p h
+    exact (law _ _).trans (congrArg (· = 0) (certified c a b p h).symm)
+
+theorem leNormIff : (type_of% @norm_le) ↔ OrderDifference := by
+  constructor
+  · intro normalize a b
+    have value := certified (pairCtx a b) (.var 0) (.var 1) difference rfl
+    exact (normalize (pairCtx a b) (.var 0) (.var 1) difference rfl).trans (congrArg (· ≤ 0) value)
+  · intro law c a b p h
+    exact (law _ _).trans (congrArg (· ≤ 0) (certified c a b p h).symm)
+
+theorem eqVarIff : (type_of% @norm_eq_var) ↔ EqualityDifference := by
+  constructor
+  · intro normalize a b
+    exact (normalize (pairCtx b a) (.sub (.var 1) (.var 0)) (.num 0) 1 0 rfl).symm
+  · intro law c l r x y h
+    have same := (reflectedComparison _ _).mp h
+    have value := congrArg (Poly.denote c) same
+    rw [Expr.denote_norm] at value
+    change l.denote c - r.denote c = 1 * x.denote c + ((-1) * y.denote c + 0) at value
+    rw [Int.one_mul, Int.neg_one_mul, Int.add_zero] at value
+    exact (law _ _).trans ((congrArg (· = 0) value).trans (law _ _).symm)
+
+def equivalences := [(``norm_eq, ``EqualityDifference, ``eqNormIff),
+  (``norm_eq_var, ``EqualityDifference, ``eqVarIff), (``norm_le, ``OrderDifference, ``leNormIff)]
 
 theorem eqVar (rule : type_of% @norm_eq_var) : AddOneEq := by
   intro a b

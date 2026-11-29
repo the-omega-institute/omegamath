@@ -166,7 +166,10 @@ Int.Internal.Linear.Expr.mulR.injEq Int.Internal.Linear.Poly.num.injEq
 Int.Internal.Linear.Poly.add.injEq
 
 The pinned reflection rules below use propext. IntegerCancellation records
-necessary identities between propositions for each original type.
+necessary identities between propositions for each original type. Its eqNormIff
+and eqVarIff prove that norm_eq and norm_eq_var are each equivalent to the single
+law (a = b) = (a - b = 0) for all integers. Its leNormIff gives the corresponding
+law (a ≤ b) = (a - b ≤ 0) for norm_le.
 Int.Internal.Linear.Poly.beq'_eq Int.Internal.Linear.norm_eq
 Int.Internal.Linear.norm_eq_var Int.Internal.Linear.norm_eq_var_const
 Int.Internal.Linear.norm_eq_coeff Int.Internal.Linear.norm_le_coeff
