@@ -37,7 +37,8 @@ private partial def source (e : Expr) (xs : List String := []) : String := Id.ru
 public def client (typ : Expr) (n : Name) (universes : List Name) (compile : Bool := true) : String := Id.run do
   let decl := if universes.isEmpty then "" else "universe " ++ String.intercalate " " (universes.map Name.toString) ++ "\n"
   let modifier := if compile then "" else "noncomputable "
-  return "section\n" ++ decl ++ modifier ++ "example : " ++ source typ ++ " :=\n  " ++
+  -- Rendered casesOn applications use kernel reduction, including for recursive matchers.
+  return "section\n" ++ decl ++ "set_option smartUnfolding false in\n" ++ modifier ++ "example : " ++ source typ ++ " :=\n  " ++
     source (mkConst n (universes.map Level.param)) ++ "\nend\n"
 
 end OmegaChecks.InitPort.PublicTypeClient
