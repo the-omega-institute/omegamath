@@ -44,7 +44,9 @@ public import OmegaInit.Data.Int.OfNat
 public import OmegaInit.Data.Int.Order
 public import OmegaInit.Data.Int.Pow
 public import OmegaInit.Data.Iterators.Basic
+public import OmegaInit.Data.Iterators.Combinators.Append
 public import OmegaInit.Data.Iterators.Combinators.Attach
+public import OmegaInit.Data.Iterators.Combinators.Monadic.Append
 public import OmegaInit.Data.Iterators.Combinators.Monadic.Attach
 public import OmegaInit.Data.Iterators.Combinators.Monadic.Take
 public import OmegaInit.Data.Iterators.Combinators.Monadic.ULift
