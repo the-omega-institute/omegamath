@@ -31,4 +31,9 @@ attribute [always_inline, inline] Omega.Std.Iter.Total.toArray Omega.Std.Iter.To
 skip indefinitely. Agreement on finite inputs by a total implementation would
 decide whether any Boolean stream ever returns true, as shown by
 OmegaChecks.InitBoundaries.Collector.limitedOmniscienceFromArray,
-limitedOmniscienceFromReverse, and limitedOmniscienceFromCollector. -/
+limitedOmniscienceFromReverse, and limitedOmniscienceFromCollector.
+The same consequence follows from the respective Std.Iter.toArray_eq_match_step,
+Std.Iter.toListRev_eq_match_step, or Std.Iter.toList_eq_match_step on finite
+iterators over Nat with Unit output. The corresponding witnesses are
+limitedOmniscienceFromArrayStep, limitedOmniscienceFromReverseStep, and
+limitedOmniscienceFromListStep. -/

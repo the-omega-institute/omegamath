@@ -1013,6 +1013,68 @@ private example := limitedOmniscienceFromMonadicReverseStep (@IterM.toListRev)
     dsimp only [bind, pure, Id.instMonad]
     cases it.step.inflate.val <;> rfl))
 
+private def decideFromPureLengthStep
+    (measure : ∀ [Iterator Nat Id Unit], Iter (α := Nat) Unit → Nat)
+    (step : ∀ [Iterator Nat Id Unit] [Finite Nat Id] (it : Iter (α := Nat) Unit),
+      measure it = match it.step.val with
+        | .yield it' _ => (measure it').succ
+        | .skip it' => measure it'
+        | .done => 0)
+    (f : Nat → Bool) : Decidable (∃ n, f n = true) := by
+  let len (g : Nat → Bool) (k : Nat) := @measure (searchIterator g) (search k)
+  apply decideFromSearchLengthSteps len _ f
+  rintro g sticky ⟨n, hit⟩ k
+  letI := searchIterator g
+  letI := searchFinite sticky hit
+  have eq := step (search k)
+  rw [searchStep g k] at eq
+  cases flag : g k <;> simpa only [len, flag] using eq
+
+/-- The pure list step equation measures the number of yields before the first signal. -/
+def limitedOmniscienceFromListStep (collect : type_of% @Iter.toList.{0})
+    (step : ∀ [Iterator Nat Id Unit] [Finite Nat Id] (it : Iter (α := Nat) Unit),
+      collect it = match it.step.val with
+        | .yield it' out => out :: collect it'
+        | .skip it' => collect it'
+        | .done => []) (f : Nat → Bool) : Decidable (∃ n, f n = true) := by
+  apply decideFromPureLengthStep (fun it => (collect it).length) _ f
+  intro inst finite it
+  have eq := congrArg List.length (step it)
+  cases h : it.step.val <;> simpa only [h, List.length_cons, List.length_nil] using eq
+
+/-- Prepending the yielded singleton makes array size a search counter. -/
+def limitedOmniscienceFromArrayStep (collect : type_of% @Iter.toArray.{0})
+    (step : ∀ [Iterator Nat Id Unit] [Finite Nat Id] (it : Iter (α := Nat) Unit),
+      collect it = match it.step.val with
+        | .yield it' out => #[out] ++ collect it'
+        | .skip it' => collect it'
+        | .done => #[]) (f : Nat → Bool) : Decidable (∃ n, f n = true) := by
+  apply decideFromPureLengthStep (fun it => (collect it).size) _ f
+  intro inst finite it
+  have eq := congrArg Array.size (step it)
+  cases h : it.step.val <;> simpa only [h, Array.size_append, List.size_toArray,
+    List.length_cons, List.length_nil, Nat.zero_add, Nat.one_add] using eq
+
+/-- Appending the yielded singleton makes the reverse collector's length a search counter. -/
+def limitedOmniscienceFromReverseStep (collect : type_of% @Iter.toListRev.{0})
+    (step : ∀ [Iterator Nat Id Unit] [Finite Nat Id] (it : Iter (α := Nat) Unit),
+      collect it = match it.step.val with
+        | .yield it' out => collect it' ++ [out]
+        | .skip it' => collect it'
+        | .done => []) (f : Nat → Bool) : Decidable (∃ n, f n = true) := by
+  apply decideFromPureLengthStep (fun it => (collect it).length) _ f
+  intro inst finite it
+  have eq := congrArg List.length (step it)
+  cases h : it.step.val <;> simpa only [h, List.length_append, List.length_cons,
+    List.length_nil] using eq
+
+private example := limitedOmniscienceFromListStep (@Iter.toList)
+  (fun it => (Iter.toList_eq_match_step (it := it)).trans (by cases it.step.val <;> rfl))
+private example := limitedOmniscienceFromArrayStep (@Iter.toArray)
+  (fun it => (Iter.toArray_eq_match_step (it := it)).trans (by cases it.step.val <;> rfl))
+private example := limitedOmniscienceFromReverseStep (@Iter.toListRev)
+  (fun it => (Iter.toListRev_eq_match_step (it := it)).trans (by cases it.step.val <;> rfl))
+
 end Collector
 
 end OmegaChecks.InitBoundaries
