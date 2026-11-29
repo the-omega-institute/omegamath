@@ -2,6 +2,7 @@ module
 prelude
 public import OmegaMath.Arithmetic.Euclidean.ClockReadout
 public import OmegaMath.Arithmetic.Euclidean.GCD
+public import OmegaMath.Arithmetic.Euclidean.JointClockReadout
 public import OmegaMath.Arithmetic.Euclidean.Prime
 public import OmegaMath.Arithmetic.Euclidean.SquareObstruction
 
