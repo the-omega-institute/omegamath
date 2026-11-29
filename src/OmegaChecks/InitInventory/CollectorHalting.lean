@@ -97,6 +97,28 @@ private theorem not_computable_signal_bound (observe : (Nat → Bool) → Nat)
       obtain ⟨value, h⟩ := Option.isSome_iff_exists.mp before
       exact Option.isSome_iff_exists.mpr ⟨value, Code.evaln_mono (Nat.le_succ i) h⟩
 
+/-- Matching index zero on every finite iterator already forces a noncomputable
+output on the iterators that search bounded program simulations. -/
+theorem not_computable_lookup_zero_of_finite_agreement (lookup : type_of% @Iter.atIdxSlow?.{0})
+    (correct : ∀ {α β : Type} [Iterator α Id β] [Finite α Id] (it : Iter (α := α) β),
+      lookup 0 it = it.atIdxSlow? 0) (input : Nat) :
+    ¬ Computable (fun c : Code => firstSignalIndex @lookup (fun fuel => (Code.evaln fuel c input).isSome)) :=
+  not_computable_signal_bound _ (fun g => firstSignalIndex_hits @lookup correct g) input
+
+/-- Even at index zero, the raw natural returned by the official lookup on bounded program
+simulations cannot be computed for all codes on a fixed input. -/
+theorem not_computable_lookup_zero (input : Nat) :
+    ¬ Computable (fun c : Code => firstSignalIndex (@Iter.atIdxSlow?)
+      (fun fuel => (Code.evaln fuel c input).isSome)) :=
+  not_computable_lookup_zero_of_finite_agreement (@Iter.atIdxSlow?) (fun _ => rfl) input
+
+set_option linter.deprecated false in
+/-- The deprecated partial view runs the same unrestricted lookup. -/
+theorem not_computable_partial_lookup_zero (input : Nat) :
+    ¬ Computable (fun c : Code => firstSignalIndex (fun i it => Iter.Partial.atIdxSlow? i ⟨it⟩)
+      (fun fuel => (Code.evaln fuel c input).isSome)) :=
+  not_computable_lookup_zero input
+
 /-- The search index itself bounds the halting time whenever the program halts.
 This follows from the original fixed-point equation for the candidate search. -/
 theorem not_computable_find_index (search : type_of% @Lean.Order.Example.find)

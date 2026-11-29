@@ -594,30 +594,32 @@ private theorem firstIndexHit {f : Nat → Bool} (sticky : ∀ i, f i = true →
       obtain ⟨j, hj, h⟩ := ih (k+1) (by omega)
       exact ⟨j, by rw [unroll, e]; exact hj, h⟩
 
+/-- Read index zero from the iterator that skips until the signal becomes true. -/
+def firstSignalIndex (lookup : type_of% (@Std.Iter.atIdxSlow?.{0})) (f : Nat → Bool) : Nat :=
+  letI := indexIterator f
+  (lookup 0 (⟨some 0⟩ : Iter (α := Option Nat) Nat)).getD 0
+
+theorem firstSignalIndex_hits (lookup : type_of% (@Std.Iter.atIdxSlow?.{0}))
+    (correct : ∀ {α β : Type} [Iterator α Id β] [Finite α Id] (it : Iter (α := α) β),
+      lookup 0 it = it.atIdxSlow? 0) (f : Nat → Bool) (sticky : ∀ i, f i = true → f (i+1) = true)
+    {n : Nat} (hit : f n = true) : f (firstSignalIndex @lookup f) = true := by
+  letI := indexIterator f
+  letI := indexFinite sticky hit
+  obtain ⟨j, hj, sign⟩ := firstIndexHit sticky hit 0
+  unfold firstSignalIndex
+  rw [correct _, hj]
+  exact sign
+
 /-- The unrestricted lookup accepts iterators that skip before their first output.
 For a stream with a signal its first output can be the location of that signal. -/
 def limitedOmniscienceFromLookup (lookup : type_of% (@Std.Iter.atIdxSlow?.{0}))
     (correct : ∀ {α β : Type} [Iterator α Id β] [Finite α Id] (i : Nat) (it : Iter (α := α) β),
       lookup i it = it.atIdxSlow? i) (f : Nat → Bool) : Decidable (∃ i, f i = true) := by
-  letI := indexIterator (seen f)
-  let it : Iter (α := Option Nat) Nat := ⟨some 0⟩
-  cases h : lookup 0 it with
-  | none =>
-    refine isFalse fun ⟨k, hk⟩ => ?_
-    have yes := seen_of_hit f k hk
-    letI := indexFinite (seenSticky f) yes
-    obtain ⟨j, hj, _⟩ := firstIndexHit (seenSticky f) yes 0
-    cases h.symm.trans ((correct 0 it).trans hj)
-  | some j =>
-    cases e : seen f j with
-    | true => exact isTrue (hit_of_seen f j e)
-    | false =>
-      refine isFalse fun ⟨k, hk⟩ => ?_
-      have yes := seen_of_hit f k hk
-      letI := indexFinite (seenSticky f) yes
-      obtain ⟨j', hj, sign⟩ := firstIndexHit (seenSticky f) yes 0
-      cases Option.some.inj (h.symm.trans ((correct 0 it).trans hj))
-      exact Bool.noConfusion (e.symm.trans sign)
+  cases sign : seen f (firstSignalIndex @lookup (seen f)) with
+  | true => exact isTrue (hit_of_seen f _ sign)
+  | false =>
+    exact isFalse fun ⟨i, hi⟩ => Bool.noConfusion (sign.symm.trans
+      (firstSignalIndex_hits @lookup (correct 0) _ (seenSticky f) (seen_of_hit f i hi)))
 
 /-- The empty array accumulator suffices to recover the unrestricted array collector. -/
 def limitedOmniscienceFromArrayAccumulator (go : type_of% @IterM.toArray.go.{0,0})

@@ -30,7 +30,11 @@ port_proof Nat.lt_wfRel.eq_1 by_reflexivity
 forever. On the searching iterator in OmegaChecks.InitBoundaries.Collector,
 agreement at index zero on productive instances would decide whether an arbitrary
 Boolean stream ever returns true (limitedOmniscienceFromLookup and
-limitedOmniscienceFromPartialLookup). The unrestricted implementations remain open.
+limitedOmniscienceFromPartialLookup). Even for a single fixed program input,
+the index returned on bounded simulations is not a total computable function of
+the program code. The pinned Mathlib proofs are not_computable_lookup_zero and
+not_computable_partial_lookup_zero in OmegaChecks.InitBoundaries.Collector. The
+unrestricted implementations remain open.
 
 Both Std.Iter.atIdxSlow?.eq_1 and WellFounded.extrinsicFix₂.congr_simp mention
 the unrestricted WellFounded.extrinsicFix₂ in their statements. Its original
