@@ -19,6 +19,22 @@ def inventory(*rows):
 
 
 class CoverageTest(unittest.TestCase):
+    def test_take_decision_requires_the_live_two_client_refutation(self):
+        module = "Init.Data.Iterators.Combinators.Monadic.Take"
+        name = "Std.Iterators.Types.Take.Rel.eq_1"
+        proof = "Omega.OmegaChecks.InitBoundaries.TakeFiniteness.oppositeFiniteTags"
+        row = site(module, name, logicalConsequenceWitness="OmegaChecks.InitBoundaries.TakeFiniteness.decideRelation")
+        data = inventory(row)
+        self.assertEqual(check_coverage(data)[1], [(module, name)])
+        row["erasedDecisionRefuter"] = proof
+        with self.assertRaisesRegex(ValueError, "inconsistent erased finiteness"):
+            check_coverage(data)
+        data["certifiedTakeDecision"] = [[module, name, proof]]
+        self.assertEqual(check_coverage(data)[1], [])
+        with patch("report.envelope_formation_certificates", return_value=[]), self.assertRaisesRegex(
+                ValueError, "live Take decision"):
+            verify_complete(data, Path("product"), *check_coverage(data))
+
     def test_completion_checks_safety_and_partiality_at_matching_sites(self):
         for flags in ({"unsafe": True}, {"strictUnsafe": True}, {"partial": True}, {"strictPartial": None}):
             with self.subTest(flags=flags):

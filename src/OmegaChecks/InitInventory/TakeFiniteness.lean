@@ -95,12 +95,13 @@ public theorem oppositeFiniteTags (dec : FiniteDecision.{0,0}) : noEdgesTag @dec
     decide_eq_false (fun wf => (singletonWellFounded True).mp wf True.intro)]
   exact Bool.noConfusion
 
-open Lean Elab.Command in
-run_cmd
+open Lean in
+/-- Both exported observations must return the same worker call on their only argument. -/
+public def checkTagIR (env : Environment) : CoreM Unit := do
   let worker := (``decideRelation).str "_redArg"
   for name in [``noEdgesTag, ``selfLoopTag] do
     let some (.fdecl _ #[select] .uint8
-      (.vdecl tag .uint8 (.fap called #[.var arg]) (.ret (.var result))) _) := IR.findEnvDecl (← getEnv) name
+      (.vdecl tag .uint8 (.fap called #[.var arg]) (.ret (.var result))) _) := IR.findEnvDecl env name
       | throwError "unexpected compiled finiteness client {name}"
     unless select.ty == .object && select.x == arg && called == worker && tag == result do
       throwError "compiled finiteness client {name} did not return the shared selector call"
@@ -118,24 +119,30 @@ public theorem weakExcludedMiddle (dec : FiniteDecision.{u,v}) (P : Prop) : ¬P 
   | .isFalse possible => .inr possible
 
 
-open Lean Meta Elab.Command in
-run_cmd
-  let env ← getEnv
+open Lean Meta in
+/-- Abstract the decision in the right hand side of the pinned Take equation. -/
+public def checkEquation (env : Environment) : MetaM Unit := do
   let owner := `Init.Data.Iterators.Combinators.Monadic.Take
   let some idx := env.getModuleIdx? owner | throwError "missing Take module"
   let some equation := env.header.moduleData[idx]!.constants.find? (·.name == `Std.Iterators.Types.Take.Rel.eq_1)
     | throwError "missing Take relation equation in its defining module"
   let [u, v] := equation.levelParams | throwError "unexpected Take equation universes"
   let levels := [Level.param u, Level.param v]
+  forallTelescope (equation.type.instantiateLevelParams equation.levelParams levels) fun xs conclusion => do
+    let some (_, _, branches) := conclusion.eq? | throwError "missing Take relation equation"
+    unless branches.isAppOfArity ``dite 5 do throwError "missing Take finiteness branches"
+    let dec := branches.getAppArgs[2]!
+    unless dec.isAppOfArity ``Classical.propDecidable 1 do throwError "unexpected Take finiteness decision"
+    let actual ← mkForallFVars xs (← inferType dec)
+    unless Kernel.isDefEqGuarded env {} actual (mkConst ``FiniteDecision levels) do
+      throwError "Take finiteness decision differs from the bidirectional reduction"
+
+open Lean Elab.Command in
+run_cmd
+  let env ← getEnv
   liftTermElabM do
-    forallTelescope (equation.type.instantiateLevelParams equation.levelParams levels) fun xs conclusion => do
-      let some (_, _, branches) := conclusion.eq? | throwError "missing Take relation equation"
-      unless branches.isAppOfArity ``dite 5 do throwError "missing Take finiteness branches"
-      let dec := branches.getAppArgs[2]!
-      unless dec.isAppOfArity ``Classical.propDecidable 1 do throwError "unexpected Take finiteness decision"
-      let actual ← mkForallFVars xs (← inferType dec)
-      unless Kernel.isDefEqGuarded env {} actual (mkConst ``FiniteDecision levels) do
-        throwError "Take finiteness decision differs from the bidirectional reduction"
+    checkTagIR env
+    checkEquation env
   let official ← importModules #[{module := `Lean}] {} (level := .private)
   discard <| replayBoundaryDependencies official env [``decideRelation, ``decideFinite, ``weakExcludedMiddle, ``oppositeFiniteTags]
 
