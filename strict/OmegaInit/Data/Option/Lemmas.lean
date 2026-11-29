@@ -191,3 +191,12 @@ The pinned law for Option.choice yields Classical.choice by OptionSelector.fromS
 /- Classical.choice.congr_simp
 The original endpoints use Classical.choice. Its type yields Classical.choice by
 ChoiceOperands.fromChoice. -/
+
+namespace Omega.Option
+public theorem isSome_iff_exists {α : Type u} {x : Option α} :
+    Iff (Eq x.isSome Bool.true) (Exists fun a => Eq x (some a)) :=
+  Option.casesOn (motive := fun x => Iff (Eq x.isSome Bool.true) (Exists fun a => Eq x (some a))) x
+    (Iff.intro (fun h => Bool.noConfusion h)
+      (fun h => Exists.elim h (fun _ ha => congrArg Option.isSome ha)))
+    (fun a => Iff.intro (fun _ => Exists.intro a rfl) (fun _ => rfl))
+end Omega.Option

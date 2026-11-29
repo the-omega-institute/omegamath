@@ -808,3 +808,5 @@ port_deprecation dif_neg
 port_deprecation if_neg
 port_deprecation PUnit.subsingleton
 port_proof instLawfulBEqChar by_constructive_rules keeping_private_names with_pinned_visibility
+
+port_proof Char.mk.inj by_constructive_rules keeping_private_names with_pinned_visibility

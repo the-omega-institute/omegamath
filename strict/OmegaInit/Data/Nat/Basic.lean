@@ -912,3 +912,5 @@ port_proof Nat.gt_of_not_le by_constructive_rules keeping_private_names with_pin
 namespace Nat
 export _root_.Omega.Nat (gt_of_not_le)
 end Nat
+
+port_definition Nat.le_or_le with_native_code keeping_private_names with_pinned_visibility

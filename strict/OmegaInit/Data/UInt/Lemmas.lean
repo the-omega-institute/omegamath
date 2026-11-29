@@ -384,6 +384,9 @@ port_proof UInt16.ofNat_mod_size by_constructive_rules keeping_private_names wit
 port_proof UInt32.toNat_zero by_constructive_rules keeping_private_names with_pinned_visibility
 port_proof UInt64.toNat_zero by_constructive_rules keeping_private_names with_pinned_visibility
 
+port_proof UInt8.toNat_mod_size by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof UInt8.toUInt8_toUInt32 by_constructive_rules keeping_private_names with_pinned_visibility
+
 port_direct_simp_rules
 
 attribute [backward_defeq] Omega.USize.ofInt.eq_1

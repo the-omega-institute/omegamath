@@ -5,6 +5,7 @@ Author: Leonardo de Moura, Mario Carneiro
 -/
 module
 prelude
+import OmegaInit.Data.Nat.Lemmas
 import OmegaInit.Data.List.Lemmas
 public import OmegaInit.Data.String.PosRaw
 import OmegaInit.Data.ByteArray.Lemmas
@@ -94,5 +95,38 @@ attribute [instance] Omega.String.instInhabitedPos_1
 
 public theorem Omega.String.Pos.Raw.IsValidForSlice.le_utf8ByteSize {s : Omega.String.Slice} {p : Omega.String.Pos.Raw}
     (h : p.IsValidForSlice s) : Omega.Nat.le p.byteIdx s.utf8ByteSize := h.le_rawEndPos
+
+public theorem Omega.String.Pos.Raw.IsValid.le_utf8ByteSize {s : String} {p : Omega.String.Pos.Raw}
+    (h : p.IsValid s) : Omega.Nat.le p.byteIdx s.utf8ByteSize := h.le_rawEndPos
+port_alternative_proof String.Slice.getUTF8Byte._proof_3 from OmegaChecks.InitPort.Alternatives.StringSlice by_constructive_rules keeping_private_names
+port_definition String.Slice.getUTF8Byte with_native_code keeping_private_names with_pinned_visibility
+port_private_declaration String.Slice.Pos.ext.match_1 by_constructive_rules keeping_private_names
+port_proof String.Slice.Pos.ext by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof String.Slice.Pos.byte._proof_4 from OmegaChecks.InitPort.Alternatives.StringSlice by_constructive_rules keeping_private_names
+port_definition String.Slice.Pos.byte with_native_code keeping_private_names with_pinned_visibility
+port_private_declaration String.Pos.Raw.isValid_iff_isValidUTF8_extract_zero.match_1_3 by_constructive_rules keeping_private_names
+port_private_declaration String.Pos.Raw.isValid_iff_isValidUTF8_extract_zero.match_1_1 by_constructive_rules keeping_private_names
+port_proof String.Pos.Raw.isValid_iff_isValidUTF8_extract_zero by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.size_toByteArray by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.utf8ByteSize_append by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration String.Pos.ext.match_1 by_constructive_rules keeping_private_names
+port_proof String.Pos.ext by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.Slice.Pos.ext_iff by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.utf8ByteSize_empty by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.utf8ByteSize_eq_zero_iff by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.rawEndPos_eq_zero_iff by_constructive_rules keeping_private_names with_pinned_visibility
+
+port_definition String.Slice.Pos.IsAtEnd with_native_code keeping_private_names with_pinned_visibility
+port_proof String.Slice.Pos.isAtEnd_iff by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.Slice.instDecidableEqPos.decEq._proof_2 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.Slice.instDecidableEqPos.decEq._proof_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition String.Slice.instDecidableEqPos.decEq.match_1 with_native_code keeping_private_names with_pinned_visibility
+port_definition String.Slice.Pos.noConfusionType with_native_code keeping_private_names with_pinned_visibility
+port_definition String.Slice.Pos.noConfusion with_native_code keeping_private_names with_pinned_visibility
+port_definition String.Slice.Pos.mk.noConfusion with_native_code keeping_private_names with_pinned_visibility
+port_proof String.Slice.instDecidableEqPos.decEq._proof_3 by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition String.Slice.instDecidableEqPos.decEq with_native_code keeping_private_names with_pinned_visibility
+port_definition String.Slice.instDecidableEqPos with_native_code keeping_private_names with_pinned_visibility
+port_definition String.instDecidableIsAtEnd_1 with_native_code keeping_private_names with_pinned_visibility
 
 port_direct_simp_rules

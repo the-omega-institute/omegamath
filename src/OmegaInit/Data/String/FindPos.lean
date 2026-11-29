@@ -1,0 +1,12 @@
+module
+public import Init.Data.String.FindPos
+public import OmegaInit.Data.String.Basic
+
+/-! Namespace aliases to the pinned public interface. -/
+public section
+namespace Omega.String.Slice
+export _root_.String.Slice (posLE posLT)
+end Omega.String.Slice
+namespace Omega.String.Slice.Pos
+export _root_.String.Slice.Pos (prev)
+end Omega.String.Slice.Pos

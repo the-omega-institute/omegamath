@@ -1,0 +1,19 @@
+/-
+Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Markus Himmel
+-/
+module
+
+prelude
+public import OmegaInit.Data.String.Basic
+import all OmegaInit.Data.String.Defs
+import OmegaInit.Omega
+
+port_proof String.Slice.isEmpty_eq by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.Slice.isEmpty_iff by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.Slice.startPos_eq_endPos_iff by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.Slice.isEmpty_sliceFrom by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof String.Slice.isEmpty_sliceFrom_eq_false_iff from OmegaChecks.InitPort.Alternatives.StringSlice by_constructive_rules keeping_private_names
+port_alternative_proof String.Slice.isEmpty_sliceTo from OmegaChecks.InitPort.Alternatives.StringSlice by_constructive_rules keeping_private_names
+port_alternative_proof String.Slice.isEmpty_sliceTo_eq_false_iff from OmegaChecks.InitPort.Alternatives.StringSlice by_constructive_rules keeping_private_names

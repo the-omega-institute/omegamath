@@ -619,4 +619,6 @@ port_proof List.dropLast_singleton by_constructive_rules keeping_private_names w
 port_proof List.dropLast_nil by_constructive_rules keeping_private_names with_pinned_visibility
 port_proof List.dropLast_cons_cons by_constructive_rules keeping_private_names with_pinned_visibility
 
+port_proof List.head.congr_simp by_constructive_rules keeping_private_names with_pinned_visibility
+
 port_direct_simp_rules

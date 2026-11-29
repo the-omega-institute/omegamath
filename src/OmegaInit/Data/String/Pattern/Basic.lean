@@ -3,11 +3,12 @@ public import Init.Data.String.Pattern.Basic
 public import OmegaInit.Data.Iterators.Consumers.Monadic.Loop
 public import OmegaInit.Data.String.Basic
 public import OmegaInit.Data.String.Defs
+public import OmegaInit.Data.String.FindPos
 
 /-! Namespace aliases to the pinned public interface. -/
 public section
 namespace Omega
-export _root_ (String.Slice.Pattern.ToBackwardSearcher.instInhabitedDefaultBackwardSearcher.default String.Slice.Pattern.ToForwardSearcher.instInhabitedDefaultForwardSearcher.default)
+export _root_ (String.Slice.Pattern.ToBackwardSearcher.DefaultBackwardSearcher.instIteratorIdSearchStepOfBackwardPattern.match_1 String.Slice.Pattern.ToBackwardSearcher.DefaultBackwardSearcher.instIteratorIdSearchStepOfBackwardPattern.match_3 String.Slice.Pattern.ToBackwardSearcher.instInhabitedDefaultBackwardSearcher.default String.Slice.Pattern.ToForwardSearcher.DefaultForwardSearcher.instIteratorIdSearchStepOfForwardPattern.match_1 String.Slice.Pattern.ToForwardSearcher.DefaultForwardSearcher.instIteratorIdSearchStepOfForwardPattern.match_3 String.Slice.Pattern.ToForwardSearcher.instInhabitedDefaultForwardSearcher.default)
 end Omega
 namespace Omega.String.Slice.Pattern
 export _root_.String.Slice.Pattern (BackwardPattern ForwardPattern LawfulBackwardPattern LawfulForwardPattern SearchStep StrictBackwardPattern StrictForwardPattern ToBackwardSearcher ToForwardSearcher)
@@ -37,11 +38,11 @@ namespace Omega.String.Slice.Pattern.ToBackwardSearcher
 export _root_.String.Slice.Pattern.ToBackwardSearcher (DefaultBackwardSearcher casesOn defaultImplementation instInhabitedDefaultBackwardSearcher mk rec recOn toSearcher)
 end Omega.String.Slice.Pattern.ToBackwardSearcher
 namespace Omega.String.Slice.Pattern.ToBackwardSearcher.DefaultBackwardSearcher
-export _root_.String.Slice.Pattern.ToBackwardSearcher.DefaultBackwardSearcher (casesOn currPos iter mk rec recOn)
+export _root_.String.Slice.Pattern.ToBackwardSearcher.DefaultBackwardSearcher (casesOn currPos instIteratorIdSearchStepOfBackwardPattern iter mk rec recOn)
 end Omega.String.Slice.Pattern.ToBackwardSearcher.DefaultBackwardSearcher
 namespace Omega.String.Slice.Pattern.ToForwardSearcher
 export _root_.String.Slice.Pattern.ToForwardSearcher (DefaultForwardSearcher casesOn defaultImplementation instInhabitedDefaultForwardSearcher mk rec recOn toSearcher)
 end Omega.String.Slice.Pattern.ToForwardSearcher
 namespace Omega.String.Slice.Pattern.ToForwardSearcher.DefaultForwardSearcher
-export _root_.String.Slice.Pattern.ToForwardSearcher.DefaultForwardSearcher (casesOn currPos iter mk rec recOn)
+export _root_.String.Slice.Pattern.ToForwardSearcher.DefaultForwardSearcher (casesOn currPos instIteratorIdSearchStepOfForwardPattern iter mk rec recOn)
 end Omega.String.Slice.Pattern.ToForwardSearcher.DefaultForwardSearcher
