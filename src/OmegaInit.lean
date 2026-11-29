@@ -23,6 +23,7 @@ public import OmegaInit.Data.Array.DecidableEq
 public import OmegaInit.Data.Array.GetLit
 public import OmegaInit.Data.Array.InsertionSort
 public import OmegaInit.Data.Array.Lemmas
+public import OmegaInit.Data.Array.Lex.Basic
 public import OmegaInit.Data.Array.Monadic
 public import OmegaInit.Data.Array.OfFn
 public import OmegaInit.Data.Array.Set

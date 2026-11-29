@@ -48,7 +48,7 @@ public def frontendRoots := tactics ++ sliceNotations.flatMap fun (_, parser, ex
 /-- Pinned default actions, in the order of each declaration's explicit optional binders.
 The upstream maximum factory also uses the infimum projection in its first default. -/
 private def defaultActions : List (Name × List Name) := [
-  (`Array.insertionSort, [`tactic]), (`Array.set, [`arrayIndex]), (`Array.swap, [`arrayIndex, `arrayIndex]),
+  (`Array.lex, [`tactic]), (`Array.insertionSort, [`tactic]), (`Array.set, [`arrayIndex]), (`Array.swap, [`arrayIndex, `arrayIndex]),
   (`ByteArray.get, [`arrayIndex]),
   (`Std.IsPreorder.of_le, [`inferOrderInstance, `inferOrderInstance]),
   (`Std.IsLinearPreorder.of_le, [`inferOrderInstance, `inferOrderInstance]),
