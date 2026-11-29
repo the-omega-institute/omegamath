@@ -69,3 +69,7 @@ port_proof Array.instLawfulGetElemNatLtSize by_constructive_casts
 port_proof List.getElem?_eq_none by_constructive_casts
 attribute [instance] Omega.List.instLawfulGetElemNatLtLength Omega.Array.instGetElem?NatLtSize
 attribute [instance] Omega.Array.instLawfulGetElemNatLtSize
+
+port_proof getElem!_pos by_constructive_rules
+
+port_proof getElem?_eq_some_iff by_constructive_rules

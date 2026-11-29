@@ -596,3 +596,13 @@ public theorem ite_eq_right_iff {α : Sort u} {p : Prop} [Decidable p] {x y : α
     (fun h => (Decidable.em p).elim (fun hp => (if_pos hp).trans (h hp))
       (fun hn => if_neg hn))
 end Omega
+
+namespace Omega
+
+private theorem impIffNotOr {a b : Prop} [d : Decidable a] : Iff (a → b) (Or (Not a) b) :=
+  Iff.intro (fun h => (Decidable.em a).elim (fun ha => Or.inr (h ha)) Or.inl)
+    (fun either ha => either.elim (fun hn => False.elim (hn ha)) (fun hb => hb))
+
+end Omega
+
+port_proof Decidable.imp_iff_not_or using Omega.impIffNotOr

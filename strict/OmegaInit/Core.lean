@@ -576,6 +576,7 @@ port_definition instDecidableEqPSigma with_native_code
 port_definition Decidable.byCases.match_1 with_native_code
 port_definition iteInduction with_native_code
 port_definition instDecidableDite with_native_code
+port_native_records HasSubset
 port_native_records HasEquiv
 port_definition instHasEquivOfSetoid with_native_code
 

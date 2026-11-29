@@ -268,9 +268,19 @@ private def sparseMatcherBody (source : Environment) (body : Expr) (keepPrivate 
   if keepPrivate then return InitKernelPort.translate InitKernelPort.portName candidate
   ofExcept (translateProofTerm source candidate)
 
+/-- Remove proposition casts from a pinned body while preserving its definition in the
+official kernel. The strict kernel checks the translated term again at its original type. -/
+private def translateConstructiveBody (source : Environment) (value : Expr)
+    (rules : NameMap ConstantInfo := {}) : CoreM Expr := do
+  let candidate := constructiveCasts source value rules (useEquivalences := true)
+  let candidate ← decidableProof source candidate rules
+  unless (Kernel.check source {} candidate).isOk && Kernel.isDefEqGuarded source {} value candidate do
+    throwError "constructive replacement does not convert to the pinned body"
+  ofExcept (translateProofTerm source candidate)
+
 /-- Restore the private kernel declaration at the lexical owner of the pinned helper. -/
 @[command_parser, builtin_command_parser] def portPrivate := leading_parser
-  "port_private_declaration " >> ident >> optional (" by_reflexivity" <|> " by_pointwise_recursion" <|> " by_sparse_cases") >>
+  "port_private_declaration " >> ident >> optional (" by_reflexivity" <|> " by_pointwise_recursion" <|> " by_sparse_cases" <|> " by_constructive_rules") >>
   optional " keeping_private_names" >> optional (" with_private_proofs " >> sepBy1 ident ",") >>
   optional (" using " >> termParser)
 
@@ -302,18 +312,22 @@ private def sparseMatcherBody (source : Environment) (body : Expr) (keepPrivate 
       let some value := elementaryProof? (← getEnv) type | throwError "expected a reflexive equation"
       Lean.addDecl (.thmDecl {t with name, type, value, all := [name]})
       return
-    let type ← sourceType src ci.type (!stx[3].isNone)
+    let constructive := !stx[2].isNone && stx[2][0].getAtomVal == "by_constructive_rules"
+    let rules ← if constructive then loadConstructiveRules else pure {}
+    let type ← if constructive then translateConstructiveBody src ci.type rules
+      else sourceType src ci.type (!stx[3].isNone)
     match ci with
     | .thmInfo t =>
-      if sparse then throwError "expected a private sparse matcher definition"
+      if sparse || constructive then throwError "expected a private definition"
       let body ← if stx[2].isNone then pure t.value else do
         let rule ← Recursion.loadRule
         Recursion.specialize src rule ci t.value (alignNatBranches := true)
       Lean.addDecl (.thmDecl {t with name, type, value := ← sourceValue src body stx[4], all := [name]})
     | .defnInfo d =>
-      unless (sparse || stx[2].isNone) && stx[4].isNone do throwError "expected a private theorem"
+      unless (sparse || constructive || stx[2].isNone) && stx[4].isNone do throwError "expected a private theorem"
       unless d.safety == .safe && d.all == [d.name] do throwError "expected a total nonmutual definition"
-      let body ← if sparse then sparseMatcherBody src d.value (!stx[3].isNone)
+      let body ← if constructive then translateConstructiveBody src d.value rules
+        else if sparse then sparseMatcherBody src d.value (!stx[3].isNone)
         else if stx[3].isNone then ofExcept (translateProofTerm src d.value)
         else pure (InitKernelPort.translate InitKernelPort.portName d.value)
       Lean.addDecl (.defnDecl {d with name, type, value := body, all := [name]})
@@ -336,16 +350,6 @@ private def sparseMatcherBody (source : Environment) (body : Expr) (keepPrivate 
         | throwError "expected the pinned private partial definition and its recursion"
       compileStructuralEquation name code
     | _ => throwError "expected a private theorem, definition, or opacity boundary"
-
-/-- Remove proposition casts from a pinned body while preserving its definition in the
-official kernel. The strict kernel checks the translated term again at its original type. -/
-private def translateConstructiveBody (source : Environment) (value : Expr)
-    (rules : NameMap ConstantInfo := {}) : CoreM Expr := do
-  let candidate := constructiveCasts source value rules (useEquivalences := true)
-  let candidate ← decidableProof source candidate rules
-  unless (Kernel.check source {} candidate).isOk && Kernel.isDefEqGuarded source {} value candidate do
-    throwError "constructive replacement does not convert to the pinned body"
-  ofExcept (translateProofTerm source candidate)
 
 private def annotateDefaultType (name : Name) (translated : Expr) : CoreM Expr := do
   unless AutoParam.hasDefaults name do return translated

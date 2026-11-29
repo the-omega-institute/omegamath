@@ -122,3 +122,26 @@ end Bool
 port_proof beq_eq_false_iff_ne by_constructive_rules
 
 /- The isolated simplifier cannot register this Omega.Iff without the host True. -/
+
+namespace Omega
+
+private theorem andCongrRightIff {a b c : Prop} :
+    Iff (Iff (And a b) (And a c)) (a → Iff b c) :=
+  Iff.intro
+    (fun equivalence ha => Iff.intro (fun hb => (equivalence.mp (And.intro ha hb)).right)
+      (fun hc => (equivalence.mpr (And.intro ha hc)).right))
+    (fun change => Iff.intro (fun h => And.intro h.left ((change h.left).mp h.right))
+      (fun h => And.intro h.left ((change h.left).mpr h.right)))
+
+private theorem andCongrLeftIff {a c b : Prop} :
+    Iff (Iff (And a c) (And b c)) (c → Iff a b) :=
+  Iff.intro
+    (fun equivalence hc => Iff.intro (fun ha => (equivalence.mp (And.intro ha hc)).left)
+      (fun hb => (equivalence.mpr (And.intro hb hc)).left))
+    (fun change => Iff.intro (fun h => And.intro ((change h.right).mp h.left) h.right)
+      (fun h => And.intro ((change h.right).mpr h.left) h.right))
+
+end Omega
+
+port_proof and_congr_right_iff using Omega.andCongrRightIff
+port_proof and_congr_left_iff using Omega.andCongrLeftIff

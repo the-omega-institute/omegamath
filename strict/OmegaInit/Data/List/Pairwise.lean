@@ -1,0 +1,99 @@
+/-
+Copyright (c) 2014 Parikshit Khanna. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Parikshit Khanna, Jeremy Avigad, Leonardo de Moura, Floris van Doorn, Mario Carneiro
+-/
+module
+
+prelude
+public import OmegaInit.Data.List.Attach
+import OmegaInit.PropLemmas
+import OmegaInit.SimpLemmas
+import OmegaInit.Data.List.BasicAux
+import OmegaInit.Data.List.Lemmas
+import OmegaInit.ByCases
+import OmegaInit.Data.List.Count
+import OmegaInit.Data.List.Sublist
+import OmegaInit.Data.List.TakeDrop
+import OmegaInit.Data.Option.Lemmas
+
+port_proof List.Nodup.eq_1 by_constructive_rules
+port_alternative_proof List.Nodup.eq_of_getElem?_eq from OmegaChecks.InitPort.Alternatives.ListPairwise
+port_private_declaration List.Nodup.getElem!_inj._simp_1_1 keeping_private_names
+port_alternative_proof List.Nodup.getElem?_inj from OmegaChecks.InitPort.Alternatives.ListPairwise
+port_proof List.Pairwise.and by_constructive_rules
+port_proof List.Pairwise.forall_of_forall_of_flip by_constructive_rules
+port_private_declaration List.Pairwise.imp.match_1_1 keeping_private_names
+port_private_declaration List.Pairwise.imp.match_1_7 keeping_private_names
+port_proof List.Pairwise.imp_of_mem by_constructive_rules
+port_private_declaration List.Pairwise.imp₂.match_1_1 keeping_private_names
+port_proof List.Pairwise.of_cons by_constructive_rules
+port_private_declaration List.Pairwise.sublist.match_1_1 keeping_private_names
+port_private_declaration List.Pairwise.sublist.match_1_7 keeping_private_names
+port_private_declaration List.Pairwise.tail.match_1_1 keeping_private_names
+port_proof List.nodup_cons by_constructive_rules
+port_alternative_proof List.nodup_iff_eq_of_getElem_eq from OmegaChecks.InitPort.Alternatives.ListPairwise
+port_private_declaration List.nodup_iff_eq_of_getElem_eq.match_1_7 by_constructive_rules keeping_private_names
+port_proof List.nodup_iff_pairwise_ne by_constructive_rules
+port_proof List.nodup_nil by_constructive_rules
+port_alternative_proof List.nodup_replicate from OmegaChecks.InitPort.Alternatives.ListPairwise
+port_private_declaration List.pairwise_and_iff.match_1_1 keeping_private_names
+port_proof List.pairwise_append by_constructive_rules
+port_alternative_proof List.pairwise_append_comm from OmegaChecks.InitPort.Alternatives.ListPairwise
+port_alternative_proof List.pairwise_filter from OmegaChecks.InitPort.Alternatives.ListPairwise
+port_alternative_proof List.pairwise_filterMap from OmegaChecks.InitPort.Alternatives.ListPairwise
+port_private_declaration List.pairwise_filterMap.match_1_2 keeping_private_names
+port_alternative_proof List.pairwise_flatten from OmegaChecks.InitPort.Alternatives.ListPairwise
+port_private_declaration List.pairwise_iff_forall_sublist.match_1_1 keeping_private_names
+port_alternative_proof List.pairwise_iff_getElem from OmegaChecks.InitPort.Alternatives.ListPairwise
+port_private_declaration List.pairwise_iff_getElem.match_1_5 keeping_private_names
+port_proof List.pairwise_map by_constructive_rules
+port_alternative_proof List.pairwise_middle from OmegaChecks.InitPort.Alternatives.ListPairwise
+port_alternative_proof List.pairwise_of_forall from OmegaChecks.InitPort.Alternatives.ListPairwise
+port_proof List.pairwise_pair by_constructive_rules
+port_proof List.pairwise_pmap by_constructive_rules
+port_alternative_proof List.pairwise_replicate from OmegaChecks.InitPort.Alternatives.ListPairwise
+port_proof List.pairwise_reverse by_constructive_rules
+port_proof List.pairwise_singleton by_constructive_rules
+port_proof List.rel_of_pairwise_cons by_constructive_rules
+port_proof List.nodup_iff_count_of_mem by_constructive_rules
+port_alternative_proof List.pairwise_flatMap from OmegaChecks.InitPort.Alternatives.ListPairwise
+port_proof List.Nodup.eq_of_getElem_eq by_constructive_rules
+port_proof List.Pairwise.iff_of_mem by_constructive_rules
+port_proof List.Pairwise.imp by_constructive_rules
+port_proof List.Pairwise.pmap by_constructive_rules
+port_proof List.Pairwise.rel_getElem_of_lt by_constructive_rules
+port_proof List.Pairwise.sublist by_constructive_rules
+port_proof List.Pairwise.tail by_constructive_rules
+port_proof List.getElem?_inj by_constructive_rules
+port_proof List.nodup_append by_constructive_rules
+port_private_declaration List.nodup_iff_eq_of_getElem_eq._simp_1_1 by_reflexivity
+port_proof List.pairwise_iff_forall_sublist by_constructive_rules
+port_proof List.nodup_iff_count by_constructive_rules
+port_proof List.nodup_iff_count_eq_ite by_constructive_rules
+port_proof List.Nodup.getElem_inj by_constructive_rules
+port_proof List.Nodup.sublist by_constructive_rules
+port_proof List.Pairwise.and_mem by_constructive_rules
+port_proof List.Pairwise.drop by_constructive_rules
+port_proof List.Pairwise.filter by_constructive_rules
+port_proof List.Pairwise.filterMap by_constructive_rules
+port_proof List.Pairwise.forall_sublist by_constructive_rules
+port_proof List.Pairwise.iff by_constructive_rules
+port_proof List.Pairwise.imp_mem by_constructive_rules
+port_proof List.Pairwise.imp₂ by_constructive_rules
+port_proof List.Pairwise.map by_constructive_rules
+port_proof List.Pairwise.of_map by_constructive_rules
+port_proof List.Pairwise.rel_of_mem_append by_constructive_rules
+port_proof List.Pairwise.rel_of_mem_take_of_mem_drop by_constructive_rules
+port_proof List.Pairwise.take by_constructive_rules
+port_proof List.pairwise_and_iff by_constructive_rules
+port_proof List.pairwise_of_forall_mem_list by_constructive_rules
+port_proof List.pairwise_of_forall_sublist by_constructive_rules
+port_alternative_proof List.Nodup.getD_inj from OmegaChecks.InitPort.Alternatives.ListPairwise
+port_alternative_proof List.Nodup.getElem!_inj from OmegaChecks.InitPort.Alternatives.ListPairwise
+port_proof List.Nodup.count by_constructive_rules
+port_proof List.Sublist.nodup by_constructive_rules
+port_proof List.getElem_inj by_constructive_rules
+port_proof List.getD_inj by_constructive_rules
+port_proof List.getElem!_inj by_constructive_rules
+port_proof List.Nodup.count_of_mem by_constructive_rules

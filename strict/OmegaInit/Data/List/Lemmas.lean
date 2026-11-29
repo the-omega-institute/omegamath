@@ -626,3 +626,22 @@ end Omega.List
 /- The official facade registers length_tail, contains_eq_mem and replace_of_not_mem
    with simp, and the first two with grind. The isolated surface verifier does not
    support these public simp rewrite entries at this owner. -/
+
+port_proof List.forall_mem_nil by_constructive_casts
+
+port_proof List.forall_mem_map by_constructive_rules
+
+port_proof List.forall_mem_ne by_constructive_rules
+
+port_proof List.getD_eq_getElem?_getD by_constructive_rules
+
+port_alternative_proof List.mem_filterMap from OmegaChecks.InitPort.Alternatives.List
+
+port_definition List.getElem_of_mem._f by_constructive_casts
+port_proof List.getElem_of_mem by_constructive_rules
+port_proof List.mem_iff_getElem by_constructive_rules
+
+port_proof List.getElem_replicate by_constructive_rules
+
+port_proof List.mem_singleton_self by_constructive_rules
+port_proof List.append_of_mem by_constructive_rules

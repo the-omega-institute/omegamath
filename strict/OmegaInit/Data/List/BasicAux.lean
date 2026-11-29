@@ -23,3 +23,5 @@ port_alternative_proof List.getElem_append_right from OmegaChecks.InitPort.Alter
 
 port_proof List.get.eq_2 by_reflexivity
 port_proof List.get.eq_def by_constructive_casts
+
+port_definition List.getD with_native_code by_constructive_casts with_pinned_visibility

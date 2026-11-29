@@ -8,6 +8,7 @@ module
 prelude
 public import OmegaInit.Core
 public import OmegaInit.Data.List.Basic
+import OmegaInit.Data.List.TakeDrop
 import OmegaInit.Data.List.Lemmas
 import OmegaInit.Data.Nat.Lemmas
 
@@ -31,3 +32,26 @@ port_proof List.Sublist.length_le by_constructive_casts
 port_proof List.Sublist.eq_of_length by_constructive_casts
 
 port_proof List.replicate_sublist_replicate by_constructive_casts
+
+port_proof List.Sublist.subset by_constructive_rules
+
+port_proof List.take_prefix by_constructive_rules
+port_proof List.drop_suffix by_constructive_rules
+port_proof List.Subset.refl by_constructive_rules
+port_proof List.subset_nil by_constructive_rules
+port_proof List.sublist_nil by_constructive_rules
+port_proof List.drop_sublist by_constructive_rules
+port_proof List.take_sublist by_constructive_rules
+port_proof List.sublist_of_cons_sublist by_constructive_rules
+port_proof List.cons_sublist_cons by_constructive_rules
+port_private_declaration List.append_sublist_append_left.match_1_1 keeping_private_names
+port_definition List.append_sublist_append_left._f by_constructive_casts
+port_proof List.append_sublist_append_left by_constructive_rules
+port_proof List.Sublist.append_left by_constructive_rules
+port_private_declaration List.Sublist.append_right.match_1_1 keeping_private_names
+port_private_declaration List.Sublist.append_right.match_1_7 keeping_private_names
+port_proof List.Sublist.append_right by_constructive_rules
+port_proof List.Sublist.append by_constructive_rules
+port_proof List.sublist_append_iff by_constructive_rules
+
+port_proof List.singleton_sublist by_constructive_rules

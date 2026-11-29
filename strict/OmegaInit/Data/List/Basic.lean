@@ -555,3 +555,13 @@ attribute [instance] Omega.List.instDecidableMemOfLawfulBEq
 /- Ordinary imports expose the pinned elem body. The isolated surface verifier
    does not support the elaborator recursion tag for this module. -/
 port_equation_metadata List.insert
+
+port_inductive List.Mem.below
+port_proof List.Mem.brecOn
+port_inductive List.Pairwise.below
+port_proof List.Pairwise.brecOn
+port_definition List.Subset by_constructive_casts with_pinned_visibility
+port_definition List.instHasSubset with_native_code by_constructive_casts with_pinned_visibility
+attribute [instance] Omega.List.instHasSubset
+port_definition List.Nodup by_constructive_casts with_pinned_visibility
+port_proof List.pairwise_cons by_constructive_rules
