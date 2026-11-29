@@ -33,4 +33,11 @@ whether any Boolean stream ever returns true. The reductions in
 OmegaChecks.InitBoundaries.Collector are limitedOmniscienceFromArrayAccumulator,
 limitedOmniscienceFromReverseAccumulator, limitedOmniscienceFromMonadicArray,
 limitedOmniscienceFromMonadicReverse, and limitedOmniscienceFromMonadicCollector.
-The three Total interfaces supply the well-founded step relation through Finite. -/
+The three Total interfaces supply the well-founded step relation through Finite.
+
+The corresponding Std.IterM.toArray_eq_match_step, Std.IterM.toList_eq_match_step,
+and Std.IterM.toListRev_eq_match_step require the unrestricted collector again at
+the successor. Preserving each step law even just for finite identity-monad inputs
+with Nat state and Unit output suffices for the same decision, by
+limitedOmniscienceFromMonadicArrayStep, limitedOmniscienceFromMonadicListStep,
+and limitedOmniscienceFromMonadicReverseStep. -/

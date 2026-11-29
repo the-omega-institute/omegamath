@@ -422,6 +422,18 @@ public def conditionalConsequence? (owner name : Name) : Option (String × Name 
     return ((``OmegaChecks.InitInventory.StringPatterns.WeakExcludedMiddle).toString,
       ``OmegaChecks.InitInventory.SplitPositive.weakEMOfPositive,
       "A splitter of the original type satisfies the positive match equation. On aa one two-character match adds one segment and two single-character matches add two segments to the same endpoint result")
+  if owner == `Init.Data.Iterators.Lemmas.Consumers.Monadic.Collect then
+    let witness := match name with
+      | ``Std.IterM.toList_eq_match_step =>
+        some ``OmegaChecks.InitBoundaries.Collector.limitedOmniscienceFromMonadicListStep
+      | ``Std.IterM.toArray_eq_match_step =>
+        some ``OmegaChecks.InitBoundaries.Collector.limitedOmniscienceFromMonadicArrayStep
+      | ``Std.IterM.toListRev_eq_match_step =>
+        some ``OmegaChecks.InitBoundaries.Collector.limitedOmniscienceFromMonadicReverseStep
+      | _ => none
+    if let some witness := witness then
+      return ("∀ f : Nat → Bool, Decidable (∃ n, f n = true)", witness,
+        "A collector of the original unrestricted type satisfies this step equation on finite identity-monad iterators with Nat state and Unit output")
   let (witness, behavior) ← match owner, name with
     | `Init.Data.Iterators.Consumers.Monadic.Collect, ``Std.IterM.toArray.go =>
       some (``OmegaChecks.InitBoundaries.Collector.limitedOmniscienceFromArrayAccumulator,

@@ -87,9 +87,10 @@ private theorem length_hits {f : Nat → Bool} (sticky : ∀ i, f i = true → f
     | false =>
       rw [e] at l
       change len k = (len (k+1)).succ at l
-      have eq : n - (k+1) = fuel := by omega
+      have eq : n - (k+1) = fuel := (Nat.sub_succ n k).trans (congrArg Nat.pred h)
       have out := ih (k+1) eq
-      exact (congrArg f (by omega : k + len k = k + 1 + len (k + 1))).trans out
+      have advance : k + len k = k + 1 + len (k+1) := l ▸ (Nat.succ_add k _).symm
+      exact (congrArg f advance).trans out
 
 /-- The stream has signalled at or before the given index. -/
 def seen (f : Nat → Bool) : Nat → Bool
@@ -914,6 +915,103 @@ run_cmd
       throwError "stream decision from terminating results must be axiom-free"
 
 end WhileSearch
+
+/-- A counter available on every stream decides occurrence if its step equation holds
+on sticky streams with a hit. Its value on all-false streams is unrestricted. -/
+def decideFromSearchLengthSteps (len : (Nat → Bool) → Nat → Nat)
+    (step : ∀ g : Nat → Bool, (∀ i, g i = true → g (i+1) = true) → (∃ n, g n = true) →
+      ∀ k, len g k = (match g k with | true => 0 | false => (len g (k+1)).succ))
+    (f : Nat → Bool) : Decidable (∃ n, f n = true) := by
+  apply WhileSearch.decideFromStoppingIndex (fun g => len g 0) _ f
+  rintro g sticky ⟨n, hit⟩
+  simpa only [Nat.zero_add] using length_hits sticky hit (len g) (step g sticky ⟨n, hit⟩) 0
+
+run_cmd
+  unless (← collectAxioms ``decideFromSearchLengthSteps).isEmpty do
+    throwError "the decision from stream length equations must be axiom-free"
+
+/-- Only the output length on finite identity-monad iterators is constrained. -/
+private def LengthStep
+    (measure : ∀ [Iterator Nat Id Unit], IterM (α := Nat) Id Unit → Nat) : Prop :=
+  ∀ [Iterator Nat Id Unit] [Finite Nat Id] (it : IterM (α := Nat) Id Unit),
+    measure it = match it.step.run.inflate.val with
+      | .yield it' _ => (measure it').succ
+      | .skip it' => measure it'
+      | .done => 0
+
+private def decideFromLengthStep
+    (measure : ∀ [Iterator Nat Id Unit], IterM (α := Nat) Id Unit → Nat)
+    (step : LengthStep (@measure)) (f : Nat → Bool) : Decidable (∃ n, f n = true) := by
+  let len (g : Nat → Bool) (k : Nat) := @measure (searchIterator g) ⟨k⟩
+  apply decideFromSearchLengthSteps len _ f
+  rintro g sticky ⟨n, hit⟩ k
+  letI := searchIterator g
+  letI := searchFinite sticky hit
+  have eq := step (⟨k⟩ : IterM (α := Nat) Id Unit)
+  have actual : (⟨k⟩ : IterM (α := Nat) Id Unit).step.run.inflate.val = next g ⟨k⟩ :=
+    congrArg Subtype.val Shrink.inflate_deflate
+  rw [actual] at eq
+  cases flag : g k <;> simpa only [len, next, flag] using eq
+
+/-- An unrestricted list collector satisfying the pinned one-step law on finite
+identity-monad inputs decides Boolean stream occurrence. -/
+def limitedOmniscienceFromMonadicListStep (collect : type_of% @IterM.toList.{0,0})
+    (step : ∀ [Iterator Nat Id Unit] [Finite Nat Id] (it : IterM (α := Nat) Id Unit),
+      collect it = (do
+        match (← it.step).inflate.val with
+        | .yield it' out => return out :: (← collect it')
+        | .skip it' => collect it'
+        | .done => return [])) (f : Nat → Bool) : Decidable (∃ n, f n = true) := by
+  apply decideFromLengthStep (fun it => (collect it).run.length) _ f
+  intro inst finite it
+  have eq := congrArg List.length (step it)
+  dsimp only [Id.run, bind, pure, Id.instMonad] at eq ⊢
+  cases h : it.step.inflate.val <;> simpa only [h, List.length_cons, List.length_nil] using eq
+
+/-- The forward array step increases size by one at a yield and returns zero at done. -/
+def limitedOmniscienceFromMonadicArrayStep (collect : type_of% @IterM.toArray.{0,0})
+    (step : ∀ [Iterator Nat Id Unit] [Finite Nat Id] (it : IterM (α := Nat) Id Unit),
+      collect it = (do
+        match (← it.step).inflate.val with
+        | .yield it' out => return #[out] ++ (← collect it')
+        | .skip it' => collect it'
+        | .done => return #[])) (f : Nat → Bool) : Decidable (∃ n, f n = true) := by
+  apply decideFromLengthStep (fun it => (collect it).run.size) _ f
+  intro inst finite it
+  have eq := congrArg Array.size (step it)
+  dsimp only [Id.run, bind, pure, Id.instMonad] at eq ⊢
+  cases h : it.step.inflate.val <;>
+    simpa only [h, Array.size_append, List.size_toArray, List.length_cons, List.length_nil,
+      Nat.zero_add, Nat.one_add] using eq
+
+/-- The reverse list step appends the yielded singleton and gives the same decision. -/
+def limitedOmniscienceFromMonadicReverseStep (collect : type_of% @IterM.toListRev.{0,0})
+    (step : ∀ [Iterator Nat Id Unit] [Finite Nat Id] (it : IterM (α := Nat) Id Unit),
+      collect it = (do
+        match (← it.step).inflate.val with
+        | .yield it' out => return (← collect it') ++ [out]
+        | .skip it' => collect it'
+        | .done => return [])) (f : Nat → Bool) : Decidable (∃ n, f n = true) := by
+  apply decideFromLengthStep (fun it => (collect it).run.length) _ f
+  intro inst finite it
+  have eq := congrArg List.length (step it)
+  dsimp only [Id.run, bind, pure, Id.instMonad] at eq ⊢
+  cases h : it.step.inflate.val <;>
+    simpa only [h, List.length_append, List.length_cons, List.length_nil] using eq
+
+/-- The pinned laws supply the required equations on the search state and output types. -/
+private example := limitedOmniscienceFromMonadicListStep (@IterM.toList)
+  (fun it => (IterM.toList_eq_match_step (it := it)).trans (by
+    dsimp only [bind, pure, Id.instMonad]
+    cases it.step.inflate.val <;> rfl))
+private example := limitedOmniscienceFromMonadicArrayStep (@IterM.toArray)
+  (fun it => (IterM.toArray_eq_match_step (it := it)).trans (by
+    dsimp only [bind, pure, Id.instMonad]
+    cases it.step.inflate.val <;> rfl))
+private example := limitedOmniscienceFromMonadicReverseStep (@IterM.toListRev)
+  (fun it => (IterM.toListRev_eq_match_step (it := it)).trans (by
+    dsimp only [bind, pure, Id.instMonad]
+    cases it.step.inflate.val <;> rfl))
 
 end Collector
 
