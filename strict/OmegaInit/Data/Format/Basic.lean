@@ -11,7 +11,6 @@ import all OmegaInit.Data.Nat.Bitwise.Basic
 import all OmegaInit.Data.Nat.Div.Basic
 import all OmegaInit.Prelude
 import OmegaInit.Control.State
-import OmegaInit.Data.Nat.Bitwise.Lemmas
 
 noncomputable section
 
@@ -78,8 +77,8 @@ end Omega.Std.Format
 port_private_declaration Std.Format.be.match_8 keeping_private_names
 port_private_declaration Std.Format.be.match_6 keeping_private_names
 port_definition Std.Format.FlattenAllowability.ctorIdx with_native_code keeping_private_names with_pinned_visibility
-port_private_declaration Std.Format.instBEqFlattenAllowability.beq._sparseCasesOn_1 by_sparse_cases keeping_private_names
-port_private_declaration Std.Format.instBEqFlattenAllowability.beq._sparseCasesOn_2 by_sparse_cases keeping_private_names
+port_private_declaration Std.Format.instBEqFlattenAllowability.beq._sparseCasesOn_1 keeping_private_names
+port_private_declaration Std.Format.instBEqFlattenAllowability.beq._sparseCasesOn_2 keeping_private_names
 port_private_declaration Std.Format.instBEqFlattenAllowability.beq.match_1 keeping_private_names
 port_definition Std.Format.instBEqFlattenAllowability.beq with_native_code keeping_private_names with_pinned_visibility
 port_definition Std.Format.instBEqFlattenAllowability with_native_code keeping_private_names with_pinned_visibility
@@ -94,13 +93,13 @@ port_definition Std.Format.brecOn keeping_private_names with_pinned_visibility
 port_private_declaration Std.Format.spaceUptoLine.match_1 keeping_private_names
 port_private_declaration Std.Format.spaceUptoLine._f keeping_private_names
 port_structural_code private Std.Format.spaceUptoLine on_arg 1 keeping_private_names
-port_private_declaration Std.Format.FlattenAllowability.shouldFlatten._sparseCasesOn_1 by_sparse_cases keeping_private_names
+port_private_declaration Std.Format.FlattenAllowability.shouldFlatten._sparseCasesOn_1 keeping_private_names
 port_private_declaration Std.Format.FlattenAllowability.shouldFlatten.match_1 keeping_private_names
 port_definition Std.Format.FlattenAllowability.shouldFlatten with_native_code keeping_private_names with_pinned_visibility
 port_private_declaration Std.Format.spaceUptoLine' keeping_private_names
 port_private_declaration Std.Format.pushGroup keeping_private_names
 port_private_declaration Std.Format.be.match_4 keeping_private_names
-port_private_declaration Std.Format.be._sparseCasesOn_1 by_sparse_cases keeping_private_names
+port_private_declaration Std.Format.be._sparseCasesOn_1 keeping_private_names
 port_private_declaration Std.Format.be.match_1 keeping_private_names
 port_private_declaration Std.Format.be keeping_private_names
 port_definition Std.Format.prettyM with_native_code keeping_private_names with_pinned_visibility
