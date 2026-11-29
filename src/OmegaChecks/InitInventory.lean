@@ -55,6 +55,8 @@ meta import OmegaChecks.InitInventory.VectorProjection
 public import OmegaChecks.InitInventory.VectorProjection
 public import OmegaChecks.InitInventory.Traversal
 public import OmegaChecks.InitInventory.MonadicZip
+public import OmegaChecks.InitInventory.Scan
+meta import OmegaChecks.InitInventory.Scan
 meta import OmegaChecks.InitInventory.MonadicZip
 public import OmegaChecks.InitInventory.Collector
 public import OmegaChecks.InitInventory.StringPatternMatchers
@@ -319,6 +321,12 @@ private def logicalConsequence? (owner name : Name) : Option (Name × Name) := d
     return (``funext, ``OmegaChecks.InitBoundaries.TransformerLaws.fromStateSeqLeft)
   | `Init.Control.Lawful.Instances, ``StateT.seqRight_eq =>
     return (``funext, ``OmegaChecks.InitBoundaries.TransformerLaws.fromStateSeqRight)
+  | `Init.Data.List.Scan.Lemmas, ``List.scanrM_concat =>
+    return (``OmegaChecks.InitBoundaries.Scan.InitialEffect, ``OmegaChecks.InitBoundaries.Scan.ofConcat)
+  | `Init.Data.List.Scan.Lemmas, ``List.scanrM_reverse =>
+    return (``List.scanrM_eq_scanlM_reverse, ``OmegaChecks.InitBoundaries.Scan.conversionOfReverse)
+  | `Init.Data.List.Scan.Lemmas, ``List.scanrM_eq_scanlM_reverse =>
+    return (``List.scanrM_reverse, ``OmegaChecks.InitBoundaries.Scan.reverseOfConversion)
   | `Init.Data.List.Scan.Lemmas, ``List.scanlM_cons =>
     return (``funext, ``OmegaChecks.InitBoundaries.TransformerLaws.MapAfterBind.funextFromScanlCons)
   | `Init.Control.Lawful.Basic, ``map_bind =>
@@ -1009,7 +1017,7 @@ def main (args : List String) : IO Unit := do
     {module := `OmegaChecks.InitInventory.RefinedQuotient}, {module := `OmegaChecks.InitInventory.StateFactory},
     {module := `OmegaChecks.InitInventory.ByteArrayReads}, {module := `OmegaChecks.InitInventory.EnvelopeOrder},
     {module := `OmegaChecks.InitInventory.EnvelopeProjection},
-    {module := `OmegaChecks.InitInventory.WeakRingComparison},
+    {module := `OmegaChecks.InitInventory.WeakRingComparison}, {module := `OmegaChecks.InitInventory.Scan},
     {module := `OmegaChecks.InitInventory.OrderedFieldModel},
     {module := `OmegaChecks.InitInventory.FieldNormalization}] {} (level := .private)
   let lib ← getLibDir sysroot
@@ -1032,6 +1040,8 @@ def main (args : List String) : IO Unit := do
     let observation := ``OmegaChecks.InitBoundaries.FactoryCarriers.smallObservableFactory
     let kernel ← OmegaChecks.InitPort.restoreEvidence witnesses full.toKernelEnv observation
     discard <| OmegaChecks.InitPort.replayStrict kernel #[InitKernelPort.portName observation]
+  if basis.contains `OmegaInit.Data.List.Scan.Lemmas then
+    OmegaChecks.InitBoundaries.Scan.replay witnesses full
   if basis.contains `OmegaInit then
     OmegaChecks.InitBoundaries.FieldNormalization.FiniteStages.replay witnesses full
     OmegaChecks.InitBoundaries.WeakRingComparison.replay witnesses full
