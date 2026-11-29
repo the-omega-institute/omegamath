@@ -47,6 +47,19 @@ public theorem Nat.dfold_succ : type_of% @_root_.Nat.dfold_succ := by
   simp only [Nat.dfoldCast_trans]
   rfl
 
+public theorem Nat.dfold.eq_1 : type_of% (private_decl% @_root_.Nat.dfold.eq_1) := by
+  intro n
+  induction n with
+  | zero =>
+    intro α f init
+    exact _root_.Nat.dfold_zero f init
+  | succ n ih =>
+    intro α f init
+    rw [_root_.Nat.dfold_succ, _root_.Nat.dfold_loop_succ (w := Nat.le_refl _)]
+    apply congrArg (f n _)
+    rw [ih, _root_.Nat.dfoldCast_trans]
+    rfl
+
 public theorem Nat.dfold_add : type_of% @_root_.Nat.dfold_add := by
   intro n m α f init
   induction m with
