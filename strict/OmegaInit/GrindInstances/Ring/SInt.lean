@@ -85,3 +85,15 @@ attribute [instance] Omega.Lean.Grind.instCommRingInt64
 attribute [instance] Omega.Lean.Grind.instIsCharPInt64HPowNatOfNat
 attribute [instance] Omega.Lean.Grind.instCommRingISize
 attribute [instance] Omega.Lean.Grind.instIsCharPISizeHPowNatOfNatNumBits
+
+/- The pinned private simplifier proofs below conclude equalities between propositions.
+The following open declarations use propext in their upstream proofs.
+Lean.Grind.instIsCharPISizeHPowNatOfNatNumBits._simp_1
+Lean.Grind.instIsCharPInt16HPowNatOfNat._simp_1
+Lean.Grind.instIsCharPInt32HPowNatOfNat._simp_1
+Lean.Grind.instIsCharPInt64HPowNatOfNat._simp_1
+Lean.Grind.instIsCharPInt8HPowNatOfNat._simp_1
+Lean.Grind.instIsCharPInt8HPowNatOfNat._simp_2
+Lean.Grind.instIsCharPInt8HPowNatOfNat._simp_3
+Lean.Grind.instIsCharPInt8HPowNatOfNat._simp_4
+-/
