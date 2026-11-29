@@ -59,6 +59,12 @@ private def visitedPair {State : Type u} (sameState : State → State → Bool)
           (Bool.and (sameState left pair.snd) (sameState right pair.fst)))
         found) visited
 
+private def skipsSearchNode {State : Type u} {Action : Type v} {Reading : Type w}
+    (sameState : State → State → Bool) (node : SearchNode State Action Reading)
+    (pending : PendingSearch State Action Reading) : Bool :=
+  Bool.or (sameState node.states.fst node.states.snd)
+    (visitedPair sameState node.states.fst node.states.snd pending.visited)
+
 private def enqueueSearchNode {State : Type u} {Action : Type v} {Reading : Type w}
     (sameState : State → State → Bool) (node : SearchNode State Action Reading)
     (pending : PendingSearch State Action Reading) : PendingSearch State Action Reading :=
@@ -67,8 +73,7 @@ private def enqueueSearchNode {State : Type u} {Action : Type v} {Reading : Type
       back := List.cons node pending.back
       visited := List.cons ⟨node.states.fst, node.states.snd⟩ pending.visited }
     pending
-    (Bool.or (sameState node.states.fst node.states.snd)
-      (visitedPair sameState node.states.fst node.states.snd pending.visited))
+    (skipsSearchNode sameState node pending)
 
 private def seedSearchAfter {State : Type u} {Action : Type v} {Reading : Type w}
     (sameState : State → State → Bool) (left : State) (leftIndex : Nat) (tail : List State)
@@ -169,6 +174,57 @@ private theorem reverseOnto_append {A : Type u} (xs ys zs : List A) :
       Eq (reverseOnto entries (tail.append zs)) ((reverseOnto entries tail).append zs))
     (fun _ => rfl)
     (fun head _ ih tail => ih (List.cons head tail)) xs ys
+
+private theorem appendAssociative {A : Type u} (xs ys zs : List A) :
+    Eq ((xs.append ys).append zs) (xs.append (ys.append zs)) :=
+  List.rec (motive := fun left => Eq ((left.append ys).append zs) (left.append (ys.append zs)))
+    rfl (fun head _ ih => congrArg (List.cons head) ih) xs
+
+private theorem appendEmpty {A : Type u} (xs : List A) : Eq (xs.append List.nil) xs :=
+  List.rec (motive := fun list => Eq (list.append List.nil) list)
+    rfl (fun head _ ih => congrArg (List.cons head) ih) xs
+
+private def queuedNodes {State : Type u} {Action : Type v} {Reading : Type w}
+    (pending : PendingSearch State Action Reading) : List (SearchNode State Action Reading) :=
+  pending.front.append (reverseOnto pending.back List.nil)
+
+private theorem queuedNodes_enqueue {State : Type u} {Action : Type v} {Reading : Type w}
+    (sameState : State → State → Bool) (node : SearchNode State Action Reading)
+    (pending : PendingSearch State Action Reading) :
+    Eq (queuedNodes (enqueueSearchNode sameState node pending))
+      (Bool.rec (motive := fun _ => List (SearchNode State Action Reading))
+        ((queuedNodes pending).append (List.cons node List.nil)) (queuedNodes pending)
+        (skipsSearchNode sameState node pending)) :=
+  let Nodes := List (SearchNode State Action Reading)
+  let extension := List.cons node List.nil
+  let added : PendingSearch State Action Reading :=
+    ⟨pending.front, List.cons node pending.back, List.cons node.states pending.visited⟩
+  Bool.rec (motive := fun skip =>
+    Eq (queuedNodes (Bool.rec (motive := fun _ => PendingSearch State Action Reading) added pending skip))
+      (Bool.rec (motive := fun _ => Nodes) ((queuedNodes pending).append extension) (queuedNodes pending) skip))
+    ((congrArg (List.append pending.front) (reverseOnto_append pending.back List.nil extension)).trans
+      (appendAssociative pending.front (reverseOnto pending.back List.nil) extension).symm)
+    rfl (skipsSearchNode sameState node pending)
+
+private theorem queuedNodes_pop {State : Type u} {Action : Type v} {Reading : Type w}
+    (pending : PendingSearch State Action Reading) :
+    Eq (Option.map (fun pair => PProd.mk pair.fst (queuedNodes pair.snd)) (popSearchNode pending))
+      (List.casesOn (queuedNodes pending) Option.none (fun node rest => Option.some ⟨node, rest⟩)) :=
+  let Node := SearchNode State Action Reading
+  let Queue := PendingSearch State Action Reading
+  let Pop := Option (PProd Node Queue)
+  let Head := Option (PProd Node (List Node))
+  let toNodes : Pop → Head := Option.map (fun pair => PProd.mk pair.fst (queuedNodes pair.snd))
+  let takeHead := fun (nodes : List Node) => List.casesOn (motive := fun _ => Head)
+    nodes Option.none (fun node rest => Option.some (PProd.mk node rest))
+  let statement := fun (queue : Queue) => Eq (toNodes (popSearchNode queue)) (takeHead (queuedNodes queue))
+  PendingSearch.rec (motive := statement) (fun front back visited =>
+    List.casesOn (motive := fun nodes => statement ⟨nodes, back, visited⟩) front
+      (List.casesOn (motive := fun nodes => Eq (toNodes (List.casesOn (motive := fun _ => Pop)
+          nodes Option.none (fun node rest => Option.some ⟨node, ⟨rest, List.nil, visited⟩⟩)))
+          (takeHead nodes)) (reverseOnto back List.nil) rfl
+        (fun node rest => congrArg (fun queue => Option.some (PProd.mk node queue)) (appendEmpty rest)))
+      (fun _ _ => rfl)) pending
 
 private theorem extendedNodeArchive {State : Type u} {Action : Type v} {Reading : Type w}
     (node : SearchNode State Action Reading) (action : Action)
@@ -309,8 +365,7 @@ private theorem enqueuePreservesValidity {State : Type u} {Action : Type v} {Rea
       validPendingSearch step cost starts (Bool.rec (motive := fun _ => PendingSearch State Action Reading)
         added pending duplicate))
     addedValid pendingValid
-    (Bool.or (sameState node.states.fst node.states.snd)
-      (visitedPair sameState node.states.fst node.states.snd pending.visited))
+    (skipsSearchNode sameState node pending)
 
 private theorem checkBool {P : Bool → Prop} (b : Bool)
     (ifFalse : Eq b Bool.false → P Bool.false) (ifTrue : Eq b Bool.true → P Bool.true) : P b :=
@@ -321,6 +376,164 @@ private theorem checkOption {A : Type u} {P : Option A → Prop} (value : Option
     P value :=
   (Option.casesOn (motive := fun known => Eq value known → P known)
     value (fun _ => ifNone) ifSome) rfl
+
+private def nodeDepth {State : Type u} {Action : Type v} {Reading : Type w}
+    (node : SearchNode State Action Reading) : Nat :=
+  (searchNodeWitness node).archive.length
+
+private theorem extendNodeDepth {State : Type u} {Action : Type v} {Reading : Type w}
+    (node : SearchNode State Action Reading) (action : Action)
+    (leftNext rightNext : PProd State Reading) :
+    Eq (nodeDepth (extendSearchNode node action leftNext rightNext)) (nodeDepth node).succ :=
+  let archive := (searchNodeWitness node).archive
+  let edge : PProd Action Reading := ⟨action, leftNext.snd⟩
+  have extra : Eq (List.length (archive.append (List.cons edge List.nil))) archive.length.succ :=
+    List.rec (motive := fun path => Eq (List.length (path.append (List.cons edge List.nil))) path.length.succ)
+      rfl (fun _ _ ih => congrArg Nat.succ ih) archive
+  (congrArg List.length (extendedNodeArchive node action leftNext rightNext)).trans extra
+
+/-- Depths are nondecreasing between the two inclusive bounds. -/
+private def orderedDepths {State : Type u} {Action : Type v} {Reading : Type w}
+    (lower upper : Nat) (nodes : List (SearchNode State Action Reading)) : Prop :=
+  List.rec (motive := fun _ => Nat → Prop) (fun before => Nat.le before upper)
+    (fun node _ remaining before => And (Nat.le before (nodeDepth node)) (remaining (nodeDepth node)))
+    nodes lower
+
+private theorem widenDepthBound {State : Type u} {Action : Type v} {Reading : Type w}
+    (lower upper extra : Nat) (nodes : List (SearchNode State Action Reading))
+    (grows : Nat.le upper extra) (ordered : orderedDepths lower upper nodes) :
+    orderedDepths lower extra nodes :=
+  List.rec (motive := fun entries => ∀ lo, orderedDepths lo upper entries → orderedDepths lo extra entries)
+    (fun _ bound => Nat.le_trans bound grows)
+    (fun node _ ih _ bound => And.intro bound.left (ih (nodeDepth node) bound.right))
+    nodes lower ordered
+
+private theorem enqueueAtDepthBound {State : Type u} {Action : Type v} {Reading : Type w}
+    (sameState : State → State → Bool) (node : SearchNode State Action Reading)
+    (pending : PendingSearch State Action Reading) (lower upper : Nat)
+    (atBound : Eq (nodeDepth node) upper) (ordered : orderedDepths lower upper (queuedNodes pending)) :
+    orderedDepths lower upper (queuedNodes (enqueueSearchNode sameState node pending)) :=
+  let Add := fun (nodes : List (SearchNode State Action Reading)) => List.append nodes (List.cons node List.nil)
+  have appendAtBound : ∀ lo nodes, orderedDepths lo upper nodes → orderedDepths lo upper (Add nodes) :=
+    fun lo nodes => List.rec
+      (motive := fun entries => ∀ floor, orderedDepths floor upper entries → orderedDepths floor upper (Add entries))
+      (fun floor bound => And.intro
+        (Eq.subst (motive := fun n => Nat.le floor n) atBound.symm bound)
+        (Eq.subst (motive := fun n => Nat.le n upper) atBound.symm (Nat.le_refl upper)))
+      (fun entry _ ih _ bound => And.intro bound.left (ih (nodeDepth entry) bound.right))
+      nodes lo
+  have next := Bool.rec (motive := fun skip => orderedDepths lower upper
+      (Bool.rec (motive := fun _ => List (SearchNode State Action Reading))
+        (Add (queuedNodes pending)) (queuedNodes pending) skip))
+    (appendAtBound lower (queuedNodes pending) ordered) ordered (skipsSearchNode sameState node pending)
+  Eq.subst (motive := orderedDepths lower upper) (queuedNodes_enqueue sameState node pending).symm next
+
+private theorem scanPreservesDepths {State : Type u} {Action : Type v} {Reading : Type w}
+    (sameState : State → State → Bool) (sameReading : Reading → Reading → Bool)
+    (sameCost : Int → Int → Bool) (step : State → Action → Option (PProd State Reading))
+    (cost : State → Action → Int) (actions : List Action) (node : SearchNode State Action Reading)
+    (pending : PendingSearch State Action Reading)
+    (ordered : orderedDepths (nodeDepth node) (nodeDepth node).succ (queuedNodes pending)) :
+    Sum.casesOn (motive := fun _ => Prop) (scanNodeActions sameState sameReading sameCost step cost actions node pending)
+      (fun witness => Eq witness.archive.length (nodeDepth node).succ)
+      (fun rest => orderedDepths (nodeDepth node) (nodeDepth node).succ (queuedNodes rest)) :=
+  let Queue := PendingSearch State Action Reading
+  let Scan := Sum (ArchiveMismatch Action Reading) Queue
+  let depth := nodeDepth node
+  let orderedQueue := fun (queue : Queue) => orderedDepths depth depth.succ (queuedNodes queue)
+  let valid := fun (result : Scan) => Sum.casesOn (motive := fun _ => Prop) result
+    (fun witness => Eq witness.archive.length depth.succ) orderedQueue
+  let scan := fun actions => scanNodeActions sameState sameReading sameCost step cost actions node
+  List.rec (motive := fun actions => ∀ queue, orderedQueue queue → valid (scan actions queue))
+    (fun _ good => good)
+    (fun action rest ih queue good =>
+      let fallback := scan rest queue
+      let onPair := fun (left right : PProd State Reading) =>
+        let child := extendSearchNode node action left right
+        Bool.rec (motive := fun _ => Scan) fallback
+          (Bool.rec (motive := fun _ => Scan) (Sum.inl (searchNodeWitness child))
+            (scan rest (enqueueSearchNode sameState child queue))
+            (sameCost (cost node.states.fst action) (cost node.states.snd action)))
+          (sameReading left.snd right.snd)
+      let onLeft := fun (left : PProd State Reading) => Option.casesOn (motive := fun _ => Scan)
+        (step node.states.snd action) fallback (onPair left)
+      have skip := ih queue good
+      checkOption (P := fun result => valid (Option.casesOn (motive := fun _ => Scan) result fallback onLeft))
+        (step node.states.fst action) skip (fun left _ =>
+          checkOption (P := fun result => valid
+              (Option.casesOn (motive := fun _ => Scan) result fallback (onPair left)))
+            (step node.states.snd action) skip (fun right _ =>
+              let child := extendSearchNode node action left right
+              let updated := enqueueSearchNode sameState child queue
+              let compared := sameCost (cost node.states.fst action) (cost node.states.snd action)
+              let hit : Scan := Sum.inl (searchNodeWitness child)
+              let proceed : Scan := scan rest updated
+              have nextDepth := extendNodeDepth node action left right
+              let result := Bool.rec (motive := fun _ => Scan) hit proceed compared
+              checkBool (P := fun same => valid (Bool.rec (motive := fun _ => Scan) fallback result same))
+                (sameReading left.snd right.snd) (fun _ => skip) (fun _ =>
+                  checkBool (P := fun same => valid (Bool.rec (motive := fun _ => Scan) hit proceed same))
+                    compared (fun _ => nextDepth)
+                    (fun _ => ih updated (enqueueAtDepthBound sameState child queue depth depth.succ nextDepth good))))))
+    actions pending ordered
+
+private theorem orderedDepthsBound {State : Type u} {Action : Type v} {Reading : Type w}
+    (lower upper : Nat) (nodes : List (SearchNode State Action Reading)) :
+    orderedDepths lower upper nodes → Nat.le lower upper :=
+  List.rec (motive := fun entries => ∀ lo, orderedDepths lo upper entries → Nat.le lo upper)
+    (fun _ bound => bound)
+    (fun node _ ih _ bound => Nat.le_trans bound.left (ih (nodeDepth node) bound.right))
+    nodes lower
+
+private theorem popOrderedDepths {State : Type u} {Action : Type v} {Reading : Type w}
+    (pending : PendingSearch State Action Reading) (lower upper : Nat)
+    (ordered : orderedDepths lower upper (queuedNodes pending)) :
+    Option.casesOn (motive := fun _ => Prop) (popSearchNode pending) True
+      (fun picked => And (Nat.le lower (nodeDepth picked.fst))
+        (orderedDepths (nodeDepth picked.fst) upper (queuedNodes picked.snd))) :=
+  let Node := SearchNode State Action Reading
+  let Queue := PendingSearch State Action Reading
+  let Head := Option (PProd Node (List Node))
+  let Pop := Option (PProd Node Queue)
+  let valid := fun (picked : Head) => Option.casesOn (motive := fun _ => Prop) picked True
+    (fun pair => And (Nat.le lower (nodeDepth pair.fst)) (orderedDepths (nodeDepth pair.fst) upper pair.snd))
+  let toNodes : Pop → Head := Option.map (fun picked => PProd.mk picked.fst (queuedNodes picked.snd))
+  let takeHead := fun (nodes : List Node) => List.casesOn (motive := fun _ => Head)
+    nodes Option.none (fun head rest => Option.some (PProd.mk head rest))
+  have fromList : valid (takeHead (queuedNodes pending)) :=
+    (List.casesOn (motive := fun nodes => orderedDepths lower upper nodes → valid (takeHead nodes))
+      (queuedNodes pending) (fun _ => True.intro) (fun _ _ evidence => evidence)) ordered
+  have mapped : valid (toNodes (popSearchNode pending)) :=
+    Eq.subst (motive := valid) (queuedNodes_pop pending).symm fromList
+  (Option.casesOn (motive := fun picked : Pop => valid (toNodes picked) →
+      Option.casesOn (motive := fun _ => Prop) picked True (fun pair =>
+        And (Nat.le lower (nodeDepth pair.fst)) (orderedDepths (nodeDepth pair.fst) upper (queuedNodes pair.snd))))
+    (popSearchNode pending) (fun proof => proof) (fun _ proof => proof)) mapped
+
+private theorem seedSearchDepths {State : Type u} {Action : Type v} {Reading : Type w}
+    (sameState : State → State → Bool) (starts : List State) :
+    orderedDepths Nat.zero Nat.zero
+      (queuedNodes (seedSearch (Action := Action) (Reading := Reading) sameState starts)) :=
+  let Queue := PendingSearch State Action Reading
+  let zeroDepth := fun (queue : Queue) => orderedDepths Nat.zero Nat.zero (queuedNodes queue)
+  have after : ∀ (left : State) leftIndex tail index (queue : Queue), zeroDepth queue →
+      zeroDepth (seedSearchAfter sameState left leftIndex tail index queue) :=
+    fun left leftIndex tail =>
+      List.rec (motive := fun states => ∀ i (queue : Queue), zeroDepth queue →
+          zeroDepth (seedSearchAfter sameState left leftIndex states i queue))
+        (fun _ _ evidence => evidence)
+        (fun right _ ih index queue evidence =>
+          let root : SearchNode State Action Reading := ⟨⟨left, right⟩, leftIndex, index, List.nil⟩
+          ih index.succ (enqueueSearchNode sameState root queue)
+            (enqueueAtDepthBound sameState root queue Nat.zero Nat.zero rfl evidence))
+        tail
+  List.rec (motive := fun states => ∀ i (queue : Queue), zeroDepth queue →
+      zeroDepth (seedSearchFrom sameState states i queue))
+    (fun _ _ evidence => evidence)
+    (fun left tail ih index queue evidence =>
+      ih index.succ (seedSearchAfter sameState left index tail index.succ queue)
+        (after left index tail index.succ queue evidence))
+    starts Nat.zero ⟨List.nil, List.nil, List.nil⟩ (Nat.le_refl Nat.zero)
 
 private theorem falseDoesNotEqualTrue (h : Eq Bool.false Bool.true) : False :=
   Eq.subst (motive := fun b => Bool.rec (motive := fun _ => Prop) True False b) h True.intro
@@ -550,5 +763,80 @@ theorem searchArchiveClock_sound {State : Type u} {Action : Type v} {Reading : T
   have beforeReturning := validRun fuel (seedSearch sameState starts) (seedSearchValid sameState step cost starts)
   Eq.subst (motive := ValidResult) found beforeReturning
 
+
+/-- A mismatch uses at least one action and at most as many actions as the
+    search's budget of pair scans. -/
+theorem searchArchiveClock_length_bounds {State : Type u} {Action : Type v} {Reading : Type w}
+    (sameState : State → State → Bool) (sameReading : Reading → Reading → Bool)
+    (sameCost : Int → Int → Bool) (step : State → Action → Option (PProd State Reading))
+    (cost : State → Action → Int) (actions : List Action) (starts : List State) (fuel : Nat)
+    (witness : ArchiveMismatch Action Reading)
+    (found : Eq (searchArchiveClock sameState sameReading sameCost step cost actions starts fuel)
+      (ArchiveSearchResult.mismatch witness)) :
+    And (Nat.le Nat.one witness.archive.length) (Nat.le witness.archive.length fuel) :=
+  let Queue := PendingSearch State Action Reading
+  let Result := ArchiveSearchResult Action Reading
+  let Popped := Option (PProd (SearchNode State Action Reading) Queue)
+  let scan := scanNodeActions sameState sameReading sameCost step cost actions
+  let run := runArchiveSearch sameState sameReading sameCost step cost actions
+  let lengthWithin := fun (lo hi : Nat) (hit : ArchiveMismatch Action Reading) =>
+    And (Nat.le lo.succ hit.archive.length) (Nat.le hit.archive.length hi)
+  let valid := fun (lo hi : Nat) (res : Result) => ArchiveSearchResult.rec (motive := fun _ => Prop)
+    True (lengthWithin lo hi) True res
+  have boundedRun : ∀ (n lo hi : Nat) (queue : Queue),
+      Nat.le hi (Nat.succ lo) → orderedDepths lo hi (queuedNodes queue) → valid lo (hi.add n) (run n queue) :=
+    Nat.rec (motive := fun n => ∀ (lo hi : Nat) (queue : Queue),
+        Nat.le hi (Nat.succ lo) → orderedDepths lo hi (queuedNodes queue) → valid lo (hi.add n) (run n queue))
+      (fun lo hi queue _ _ => Option.casesOn
+        (motive := fun picked : Popped => valid lo (hi.add Nat.zero)
+          (Option.casesOn (motive := fun _ => Result) picked ArchiveSearchResult.exhausted
+            (fun _ => ArchiveSearchResult.fuelExhausted)))
+        (popSearchNode queue) True.intro (fun _ => True.intro))
+      (fun n ih lo hi queue span ordered =>
+        let goodPop := fun (picked : Popped) => Option.casesOn (motive := fun _ => Prop) picked True
+          (fun pair => And (Nat.le lo (nodeDepth pair.fst))
+            (orderedDepths (nodeDepth pair.fst) hi (queuedNodes pair.snd)))
+        checkOption (P := fun picked => valid lo (hi.add n.succ) (scanNext scan (run n) picked))
+          (popSearchNode queue) True.intro (fun picked pickedEq =>
+            let node := picked.fst
+            let rest := picked.snd
+            let d := nodeDepth node
+            have evidence : goodPop (Option.some picked) := Eq.subst (motive := goodPop) pickedEq
+              (popOrderedDepths queue lo hi ordered)
+            have dUpper := orderedDepthsBound d hi (queuedNodes rest) evidence.right
+            have depthSpan : Nat.le hi lo.succ := span
+            have lowerSteps : Nat.le lo.succ d.succ := Nat.succ_le_succ evidence.left
+            have room := widenDepthBound d hi d.succ (queuedNodes rest)
+              (Nat.le_trans depthSpan lowerSteps) evidence.right
+            let validRow := fun (out : Sum (ArchiveMismatch Action Reading) Queue) =>
+              Sum.casesOn (motive := fun _ => Prop) out (fun hit => Eq hit.archive.length d.succ)
+                (fun next => orderedDepths d d.succ (queuedNodes next))
+            have fixedRow := scanPreservesDepths sameState sameReading sameCost step cost actions node rest room
+            let result := fun out => Sum.casesOn (motive := fun _ => Result)
+              out ArchiveSearchResult.mismatch (run n)
+            have shifted (upper : Nat) : Eq (upper.succ.add n) (upper.add n.succ) :=
+              (Nat.succ_add upper n).trans (Nat.add_succ upper n).symm
+            (Sum.casesOn (motive := fun out => validRow out → valid lo (hi.add n.succ) (result out))
+              (scan node rest)
+              (fun _ atDepth =>
+                have hUpper : Nat.le d.succ (hi.add n.succ) :=
+                  Eq.subst (motive := fun bound => Nat.le d.succ bound) (shifted hi)
+                    (Nat.le_trans (Nat.succ_le_succ dUpper) (Nat.le_add_right hi.succ n))
+                Eq.subst (motive := fun len => And (Nat.le lo.succ len) (Nat.le len (hi.add n.succ)))
+                  atDepth.symm (And.intro (Nat.succ_le_succ evidence.left) hUpper))
+              (fun next depths =>
+                let widen := fun res => valid d (d.succ.add n) res → valid lo (hi.add n.succ) res
+                (ArchiveSearchResult.rec (motive := widen)
+                  (fun v => v)
+                  (fun _hit v => And.intro (Nat.le_trans lowerSteps v.left)
+                    (Nat.le_trans v.right (Eq.subst (motive := fun bound => Nat.le (d.succ.add n) bound)
+                      (shifted hi) (Nat.add_le_add_right (Nat.succ_le_succ dUpper) n))))
+                  (fun v => v) (run n next)) (ih d d.succ next (Nat.le_refl d.succ) depths))) fixedRow))
+  let seeds := seedSearch sameState starts
+  have verified := boundedRun fuel Nat.zero Nat.zero seeds (Nat.le.step (Nat.le_refl Nat.zero)) (seedSearchDepths sameState starts)
+  have bounds : lengthWithin Nat.zero (Nat.zero.add fuel) witness :=
+    Eq.subst (motive := valid Nat.zero (Nat.zero.add fuel)) found verified
+  And.intro bounds.left (Eq.subst (motive := fun hi => Nat.le witness.archive.length hi)
+    (Nat.zero_add fuel) bounds.right)
 
 end Omega.Computability
