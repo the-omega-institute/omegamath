@@ -469,4 +469,70 @@ theorem riiArrayDirections :
     letI : LawfulUpwardEnumerableLT α := ⟨fun _ _ => Iff.rfl⟩
     exact (h (f := fun a _ acc => callback a Std.Rii.mem acc)).symm
 
+namespace RoiDecision
+
+@[instance_reducible] def rangeDecidableLT {α : Type u} [LT α] [DecidableEq α] [UpwardEnumerable α]
+    [LawfulUpwardEnumerableLT α] [Rxi.IsAlwaysFinite α] [LawfulUpwardEnumerable α] : DecidableLT α :=
+  fun a b => decidable_of_iff (b ∈ (a<...*).toList) Std.Roi.mem_toList_iff_mem
+
+/-- A decision procedure at every pinned finite upward enumeration. -/
+abbrev AllFiniteLT.{w} := (α : Type w) → [LT α] → [UpwardEnumerable α] →
+  [LawfulUpwardEnumerableLT α] → [Rxi.IsAlwaysFinite α] → [LawfulUpwardEnumerable α] → DecidableLT α
+
+/-- Each label determines a chain of two points. Comparing its ends detects label equality. -/
+private def next : Sum T T → Option (Sum T T)
+  | .inl x => some (.inr x)
+  | .inr _ => none
+
+private instance pairedEnum (T : Type u) : UpwardEnumerable (Sum T T) where
+  succ? := next
+  succMany? n x := match n with | 0 => some x | 1 => next x | _ + 2 => none
+
+private instance pairedLaw (T : Type u) : LawfulUpwardEnumerable (Sum T T) where
+  succMany?_zero _ := rfl
+  succMany?_add_one n x := by cases n with
+    | zero => rfl
+    | succ n => cases n <;> cases x <;> rfl
+  ne_of_lt a b := by
+    rintro ⟨n, h⟩ rfl
+    cases n <;> cases a <;> cases h
+
+private instance pairedLT (T : Type u) : LT (Sum T T) where
+  lt a b := match a, b with | .inl x, .inr y => x = y | _, _ => False
+
+private instance pairedCompat (T : Type u) : LawfulUpwardEnumerableLT (Sum T T) where
+  lt_iff a b := by
+    constructor
+    · cases a <;> cases b <;> intro h
+      all_goals first | exact False.elim h | cases h; exact ⟨0, rfl⟩
+    · rintro ⟨n, h⟩
+      cases n <;> cases a <;> cases b <;> cases h
+      rfl
+
+private instance pairedFinite (T : Type u) : Rxi.IsAlwaysFinite (Sum T T) :=
+  ⟨fun _ => ⟨2, rfl⟩⟩
+
+def equalityFromFiniteLT (build : AllFiniteLT.{u}) (T : Type u) : DecidableEq T :=
+  fun x y => @build (Sum T T) _ _ _ _ _ (.inl x) (.inr y)
+
+@[instance_reducible] def finiteLTFromEquality (eq : (T : Type u) → DecidableEq T) : AllFiniteLT.{u} := by
+  intro T lt enum compat finite law
+  letI := eq T
+  exact rangeDecidableLT
+
+theorem listForwardOfReverse (α : Type u) [DecidableEq α]
+    (rev : type_of% @Std.Roi.forIn'_toList_eq_forIn'.{u,v}) :
+    type_of% (@Std.Roi.forIn'_eq_forIn'_toList.{u,v} α) := by
+  intro r lt enum lawfulLT finite lawful γ init m monad law f
+  letI : DecidableLT α := rangeDecidableLT
+  exact (rev (r := r) (f := fun a ha acc => f a (Std.Roi.mem_toList_iff_mem.mp ha) acc)).symm
+
+theorem arrayForwardOfReverse (α : Type u) [DecidableEq α]
+    (rev : type_of% @Std.Roi.forIn'_toArray_eq_forIn'.{u,v}) :
+    type_of% (@Std.Roi.forIn'_eq_forIn'_toArray.{u,v} α) := by
+  intro r lt enum lawfulLT finite lawful γ init m monad law f
+  letI : DecidableLT α := rangeDecidableLT
+  exact (rev (r := r) (f := fun a ha acc => f a (Std.Roi.mem_toArray_iff_mem.mp ha) acc)).symm
+
+end RoiDecision
 end OmegaChecks.InitBoundaries.RangeCongruence
