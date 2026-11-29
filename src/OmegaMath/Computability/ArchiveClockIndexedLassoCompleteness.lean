@@ -242,16 +242,15 @@ private theorem indexedChoiceWeight_split (graph : IndexedGraph) (origin : Nat)
         · simp only [indexedChoicesGap, chosen, frontWeight, Option.map_some]
         · rwa [Int.add_assoc, sum]
 
-private theorem firstRowsReturn_nonzero (graph : IndexedGraph) (origin : Nat)
+private theorem firstRowsReturn_charge_ge_growth (graph : IndexedGraph) (origin : Nat)
     (slots : List Nat) (i j : Nat) (returned : firstRowsReturn graph origin slots = some (i, j))
     (k : Nat) (within : slots.length ≤ k + 1) (weight : Int)
-    (paid : indexedChoicesGap graph origin slots = some weight)
-    (growth : upperAt graph k origin < weight) :
+    (paid : indexedChoicesGap graph origin slots = some weight) :
     ∃ atLoop loopWeight,
       followRows graph origin (slots.take i) = some atLoop ∧
       followRows graph atLoop ((slots.drop i).take (j - i)) = some atLoop ∧
       indexedChoicesGap graph atLoop ((slots.drop i).take (j - i)) = some loopWeight ∧
-      loopWeight ≠ 0 := by
+      weight - upperAt graph k origin ≤ loopWeight := by
   obtain ⟨earlier, inPath, atLoop, before, closes⟩ := firstRowsReturn_sound graph origin slots i j returned
   let initial := slots.take i
   let cycle := (slots.drop i).take (j - i)
@@ -269,16 +268,13 @@ private theorem firstRowsReturn_nonzero (graph : IndexedGraph) (origin : Nat)
   have afterEq : after = atLoop := Option.some.inj (closes'.symm.trans closes)
   subst after
   refine ⟨atLoop, c, before, closes, cycleWeight, ?_⟩
-  intro zero
   have removed := indexedChoiceWeight_append graph origin atLoop initial remainder before a d
     initialWeight remainderWeight
-  have equal : a + d = weight := by omega
-  rw [equal] at removed
   have shorter : (initial ++ remainder).length ≤ k := by
     simp only [initial, remainder, List.length_append, List.length_take, List.length_drop]
     omega
-  exact (Int.not_le.mpr growth)
-    (indexedChoiceWeight_le graph (initial ++ remainder) origin k shorter weight removed)
+  have capped := indexedChoiceWeight_le graph (initial ++ remainder) origin k shorter (a + d) removed
+  omega
 
 private theorem traceRows_exists_of_weight (graph : IndexedGraph) (origin : Nat) (slots : List Nat)
     (gap : Int) (witness : indexedChoicesGap graph origin slots = some gap) :
@@ -425,7 +421,7 @@ private theorem growingTrace_has_nonzero_return
       followRows graph (index origin) (slots.take i) = some atLoop ∧
       followRows graph atLoop ((slots.drop i).take (j - i)) = some atLoop ∧
       indexedChoicesGap graph atLoop ((slots.drop i).take (j - i)) = some loopWeight ∧
-      loopWeight ≠ 0 := by
+      upperAt graph (k + 1) (index origin) - upperAt graph k (index origin) ≤ loopWeight := by
   let graph := archiveIndexedGraph vertices index step cost sameReading actions
   let k := states.length.mul states.length.pred
   let weight := upperAt graph (k + 1) (index origin)
@@ -458,7 +454,7 @@ private theorem growingTrace_has_nonzero_return
   have returned : firstRowsReturn graph (index origin) slots = some (i, j) := by
     simp only [firstRowsReturn, traced, Option.bind_some, repeatAt]
   obtain ⟨atLoop, loopWeight, before, around, loopPaid, nonzero⟩ :=
-    firstRowsReturn_nonzero graph (index origin) slots i j returned k within weight paid grew
+    firstRowsReturn_charge_ge_growth graph (index origin) slots i j returned k within weight paid
   exact ⟨slots, i, j, atLoop, loopWeight, recovered, returned, soon, before, around, loopPaid, nonzero⟩
 
 private theorem rotate_closed_rows (graph : IndexedGraph) (cycle : List Nat)
@@ -1531,6 +1527,20 @@ private theorem followRows_stays_queued (graph : IndexedGraph) (queue : Array Ro
         (row.symm ▸ List.mem_of_getElem? edge)
       exact ih e.fst next (by simpa only [edge] using walk)
 
+/-- Increase in the upper signed-cost bound between two consecutive table layers. -/
+def indexedUpperGrowth (graph : IndexedGraph) (horizon row : Nat) : Int :=
+  upperAt graph (horizon + 1) row - upperAt graph horizon row
+
+private def archiveLassoCoversTableGrowth
+    (vertices : Array (PProd S S)) (index : PProd S S → Nat)
+    (step : S → A → Option (PProd S R)) (cost : S → A → Int)
+    (sameReading : R → R → Bool) (actions : List A) (states starts : List S)
+    (w : IndexedArchiveLasso S A R) : Prop :=
+  ∃ x ∈ starts, ∃ y ∈ starts, ∃ p, ArchiveReaches step cost ⟨x,y⟩ p ∧
+    let graph := archiveIndexedGraph vertices index step cost sameReading actions
+    let increase := indexedUpperGrowth graph (states.length.mul states.length.pred) (index p)
+    0 < increase ∧ increase ≤ w.cycle.gap
+
 private theorem extractIndexedArchiveLasso_complete_of_unstable
     (vertices : Array (PProd S S)) (index : PProd S S → Nat)
     (located : ∀ p, vertices[index p]? = some p)
@@ -1543,11 +1553,12 @@ private theorem extractIndexedArchiveLasso_complete_of_unstable
     (unstable : archiveIndexedStableForStarts vertices index step cost sameReading actions
       (states.length.mul states.length.pred) starts = false) :
     ∃ w, extractIndexedArchiveLasso vertices index step cost sameReading actions states starts = some w ∧
-      ∃ x y, archiveStartAt starts w.leftStart = some x ∧
+      (∃ x y, archiveStartAt starts w.leftStart = some x ∧
         archiveStartAt starts w.rightStart = some y ∧
         w.initial.archive.length + w.cycle.archive.length ≤
           (reachableOffDiagonalRows vertices index
-            (archiveIndexedGraph vertices index step cost sameReading actions) ⟨x,y⟩).length := by
+            (archiveIndexedGraph vertices index step cost sameReading actions) ⟨x,y⟩).length) ∧
+      archiveLassoCoversTableGrowth vertices index step cost sameReading actions states starts w := by
   let graph := archiveIndexedGraph vertices index step cost sameReading actions
   let queue := discoverRows graph index starts
   let k := states.length.mul states.length.pred
@@ -1557,7 +1568,7 @@ private theorem extractIndexedArchiveLasso_complete_of_unstable
   have growingIn := Array.mem_of_find?_eq_some selected
   obtain ⟨x, y, left, right, reached⟩ :=
     discoverRows_valid graph index starts growing growingIn
-  obtain ⟨frontReplay, prefixGap, prefixEnd, _⟩ := labelled_end_of_indexed_follow vertices index located
+  obtain ⟨frontReplay, _, prefixEnd, beforeGrowth⟩ := labelled_end_of_indexed_follow vertices index located
     step cost sameReading reflects actions ⟨x,y⟩ growing.reversedSlots.reverse growing.vertex reached
   have notEmpty : (!starts.isEmpty) = true := by
     cases starts with
@@ -1566,8 +1577,13 @@ private theorem extractIndexedArchiveLasso_complete_of_unstable
   have grew : upperAt graph k (index frontReplay.finalPair) < upperAt graph (k + 1) (index frontReplay.finalPair) :=
     prefixEnd.symm ▸ growth
   obtain ⟨slots, i, j, atLoop, loopWeight, backtracked, firstReturn, within, beforeLoop, aroundLoop,
-    loopPaid, nonzero⟩ := growingTrace_has_nonzero_return vertices index located step cost sameReading
+    loopPaid, growthCharge⟩ := growingTrace_has_nonzero_return vertices index located step cost sameReading
       reflects actions frontReplay.finalPair states listed grew
+  have positive : 0 < loopWeight := by
+    have toBound : upperAt graph (k + 1) (index frontReplay.finalPair) -
+        upperAt graph k (index frontReplay.finalPair) ≤ loopWeight := growthCharge
+    omega
+  have nonzero : loopWeight ≠ 0 := Int.ne_of_gt positive
   have walked : indexedChoicesGap graph (index frontReplay.finalPair) slots =
       some (upperAt graph (k + 1) (index frontReplay.finalPair)) := by
     obtain ⟨other, found, _, paid, _⟩ :=
@@ -1647,7 +1663,7 @@ private theorem extractIndexedArchiveLasso_complete_of_unstable
   have accepted := accepted_indexed_closed_return rows index ⟨a,b⟩ entry.reversedSlots.reverse
     (cycleSlots.drop offset ++ cycleSlots.take offset) entry.vertex loopWeight
   rw [archiveLabelledRows_erase] at accepted
-  obtain ⟨front, loop, replays, _⟩ := accepted traceEntry rotated rotatedPaid nonzero
+  obtain ⟨front, loop, replays, originalCharge⟩ := accepted traceEntry rotated rotatedPaid nonzero
   have slotLengths : entry.reversedSlots.reverse.length +
       (cycleSlots.drop offset ++ cycleSlots.take offset).length =
         entry.reversedSlots.length + cycleVertices.length := by
@@ -1680,8 +1696,8 @@ private theorem extractIndexedArchiveLasso_complete_of_unstable
     simpa only [archiveStartAt_get] using firstSeed
   have secondSeedArchive : archiveStartAt starts entry.seed.2 = some rightSeed := by
     simpa only [archiveStartAt_get] using secondSeed
-  refine ⟨⟨entry.seed.1, entry.seed.2, front, loop⟩, ?_, leftSeed, rightSeed,
-    firstSeedArchive, secondSeedArchive, ?_⟩
+  refine ⟨⟨entry.seed.1, entry.seed.2, front, loop⟩, ?_,
+    ⟨leftSeed, rightSeed, firstSeedArchive, secondSeedArchive, ?_⟩, ?_⟩
   · change (show Option (IndexedArchiveLasso S A R) from match extractRowLasso graph index starts k with
     | none => none
     | some candidate =>
@@ -1696,6 +1712,11 @@ private theorem extractIndexedArchiveLasso_complete_of_unstable
   · change front.archive.length + loop.archive.length ≤ _
     rw [archived, slotLengths]
     exact seedTotal
+  · refine ⟨x, List.mem_of_getElem? left, y, List.mem_of_getElem? right, frontReplay.finalPair,
+      ⟨frontReplay.archive, frontReplay.gap, beforeGrowth⟩, ?_⟩
+    change 0 < upperAt graph (k + 1) (index frontReplay.finalPair) - upperAt graph k (index frontReplay.finalPair) ∧
+      upperAt graph (k + 1) (index frontReplay.finalPair) - upperAt graph k (index frontReplay.finalPair) ≤ loop.gap
+    exact ⟨by omega, originalCharge.symm ▸ growthCharge⟩
 
 /-- With complete finite inputs, the extractor returns a labelled closed return exactly
 when no uniform clock decoder exists. -/
@@ -1709,11 +1730,12 @@ private theorem extractIndexedArchiveLasso_with_seed_bound_iff_no_uniform_decode
     (states : List S) (listed : ∀ x, ∃ i, archiveStartAt states i = some x)
     (compare : ∀ a b : S, a = b ∨ a ≠ b) (starts : List S) :
     (∃ w, extractIndexedArchiveLasso vertices index step cost sameReading actions states starts = some w ∧
-      ∃ x y, archiveStartAt starts w.leftStart = some x ∧
+      (∃ x y, archiveStartAt starts w.leftStart = some x ∧
         archiveStartAt starts w.rightStart = some y ∧
         w.initial.archive.length + w.cycle.archive.length ≤
           (reachableOffDiagonalRows vertices index
-            (archiveIndexedGraph vertices index step cost sameReading actions) ⟨x,y⟩).length) ↔
+            (archiveIndexedGraph vertices index step cost sameReading actions) ⟨x,y⟩).length) ∧
+      archiveLassoCoversTableGrowth vertices index step cost sameReading actions states starts w) ↔
       ∀ r, ¬ HasUniformArchiveDecoder step cost sameReading starts r := by
   constructor
   · intro ⟨w, found, _⟩ r decoder
@@ -1770,7 +1792,7 @@ theorem extractIndexedArchiveLasso_seed_bound
           (archiveIndexedGraph vertices index step cost sameReading actions) ⟨x,y⟩).length := by
   obtain ⟨_, _, _, _, _, _, _, _, unbounded⟩ := extractIndexedArchiveLasso_sound vertices index
     located step cost sameReading reflects actions states starts w found
-  obtain ⟨v, same, bound⟩ := (extractIndexedArchiveLasso_with_seed_bound_iff_no_uniform_decoder
+  obtain ⟨v, same, bound, _⟩ := (extractIndexedArchiveLasso_with_seed_bound_iff_no_uniform_decoder
     vertices index located step cost sameReading actions reflects complete states listed compare starts).mpr unbounded
   have equal : v = w := Option.some.inj (same.symm.trans found)
   exact equal ▸ bound
@@ -1860,5 +1882,30 @@ theorem reachableOffDiagonalRows_iff
   · intro ⟨target, address, different, walked⟩
     exact address ▸ reachableOffDiagonalRows_mem vertices index located step cost sameReading
       reflects actions complete origin target walked different
+
+
+/-- The returned cycle has positive signed cost. It pays at least the increase
+in the upper table at a reachable row used to recover the cycle. -/
+theorem extractIndexedArchiveLasso_cycle_covers_growth
+    (vertices : Array (PProd S S)) (index : PProd S S → Nat)
+    (located : ∀ p, vertices[index p]? = some p)
+    (step : S → A → Option (PProd S R)) (cost : S → A → Int)
+    (sameReading : R → R → Bool) (actions : List A)
+    (reflects : ∀ a b, sameReading a b = true ↔ a = b)
+    (complete : ∀ a, ∃ i, archiveStartAt actions i = some a)
+    (states : List S) (listed : ∀ x, ∃ i, archiveStartAt states i = some x)
+    (compare : ∀ a b : S, a = b ∨ a ≠ b) (starts : List S)
+    (w : IndexedArchiveLasso S A R)
+    (found : extractIndexedArchiveLasso vertices index step cost sameReading actions states starts = some w) :
+    ∃ x ∈ starts, ∃ y ∈ starts, ∃ p, ArchiveReaches step cost ⟨x,y⟩ p ∧
+      let graph := archiveIndexedGraph vertices index step cost sameReading actions
+      let increase := indexedUpperGrowth graph (states.length.mul states.length.pred) (index p)
+      0 < increase ∧ increase ≤ w.cycle.gap := by
+  obtain ⟨_, _, _, _, _, _, _, _, unbounded⟩ := extractIndexedArchiveLasso_sound vertices index
+    located step cost sameReading reflects actions states starts w found
+  obtain ⟨v, same, _, charge⟩ := (extractIndexedArchiveLasso_with_seed_bound_iff_no_uniform_decoder
+    vertices index located step cost sameReading actions reflects complete states listed compare starts).mpr unbounded
+  have equal : v = w := Option.some.inj (same.symm.trans found)
+  exact equal ▸ charge
 
 end Omega.Computability.ArchiveTables
