@@ -36,7 +36,8 @@ public import OmegaInit.Data.Int.OfNat
 public import OmegaInit.Data.Int.Order
 public import OmegaInit.Data.Int.Pow
 public import OmegaInit.Data.Iterators.Basic
-public import OmegaInit.Data.Iterators.PostconditionMonad
+public import OmegaInit.Data.Iterators.Combinators.Attach
+public import OmegaInit.Data.Iterators.Combinators.Monadic.Attach
 public import OmegaInit.Data.Iterators.Combinators.Monadic.ULift
 public import OmegaInit.Data.Iterators.Consumers.Monadic.Access
 public import OmegaInit.Data.Iterators.Consumers.Monadic.Loop
@@ -44,6 +45,7 @@ public import OmegaInit.Data.Iterators.Consumers.Monadic.Partial
 public import OmegaInit.Data.Iterators.Consumers.Monadic.Total
 public import OmegaInit.Data.Iterators.Lemmas.Combinators.FlatMap
 public import OmegaInit.Data.Iterators.Lemmas.Combinators.Monadic.FilterMap
+public import OmegaInit.Data.Iterators.PostconditionMonad
 public import OmegaInit.Data.LawfulHashable
 public import OmegaInit.Data.List.Attach
 public import OmegaInit.Data.List.Basic

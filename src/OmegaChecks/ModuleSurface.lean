@@ -10,6 +10,8 @@ import OmegaChecks.InitPort.StateRunner
 import OmegaChecks.InitPort.ReferenceModify
 import OmegaChecks.InitPort.RandomState
 import Lean.Elab.ParseImportsFast
+import Lean.Compiler.IR.UnboxResult
+import Lean.Meta.Tactic.Cbv.Opaque
 import Lean.Compiler.LCNF.SpecInfo
 import all Lean.Compiler.MetaAttr
 import all Lean.Meta.MethodSpecs
@@ -444,6 +446,10 @@ private def checkElaboration (env full : Environment) (reference? : Option Envir
     if #[`OmegaInit.Data.Order.MinMaxOn, `OmegaInit.Data.Array.GetLit].contains owner &&
         ext == Meta.congrKindsExt.name then
       continue
+    if owner == `OmegaInit.Data.Iterators.Combinators.Monadic.Attach && ext == IR.UnboxResult.unboxAttr.ext.name then
+      continue
+    if owner == `OmegaInit.Data.Iterators.Combinators.Attach && ext == Meta.Tactic.Cbv.cbvOpaqueExt.ext.name then
+      continue
     if hasPinnedDeprecations owner && ext == Linter.deprecatedAttr.ext.name then
       continue
     unless entries.isEmpty || supportedExtension ext do
@@ -679,7 +685,8 @@ private def checkSimp (strict reference : Environment) (owner : Name) (idx : Mod
   let ext := Meta.simpExtension.ext
   let entries := ext.getModuleEntries strict idx
   let directRules := [`OmegaInit.Data.Nat.Lcm, `OmegaInit.Data.Option.List,
-    `OmegaInit.Data.Vector.DecidableEq, `OmegaInit.Data.Iterators.Combinators.Monadic.ULift,
+    `OmegaInit.Data.Vector.DecidableEq, `OmegaInit.Data.Iterators.Combinators.Monadic.Attach,
+    `OmegaInit.Data.Iterators.Combinators.Monadic.ULift,
     `OmegaInit.Data.Iterators.PostconditionMonad].contains owner
   if directRules || #[`OmegaInit.Data.Order.MinMaxOn, `OmegaInit.Data.ByteArray.Bootstrap].contains owner then
     let some officialIdx := reference.getModuleIdx? (counterpart owner)
@@ -769,6 +776,20 @@ def check (strict : Environment) (full? : Option Environment := none) : IO (Arra
     if #[`OmegaInit.MethodSpecsSimp, `OmegaInit.Data.Nat.Sqrt.Lemmas, `OmegaInit.Data.Array.GetLit,
         `OmegaInit.Data.ByteArray.Bootstrap].contains port then
       checkDefEqTags strict full reference port idx
+    if port == `OmegaInit.Data.Iterators.Combinators.Monadic.Attach then
+      let some orig := reference.getModuleIdx? official | throw <| IO.userError s!"missing {official}"
+      let unbox := IR.UnboxResult.unboxAttr.ext
+      unless unbox.getModuleEntries strict idx == (unbox.getModuleEntries reference orig).map InitKernelPort.portName do
+        throw <| IO.userError s!"unbox registrations differ in {port}"
+    if port == `OmegaInit.Data.Iterators.Combinators.Attach then
+      let some orig := reference.getModuleIdx? official | throw <| IO.userError s!"missing {official}"
+      let cbv := Meta.Tactic.Cbv.cbvOpaqueExt.ext
+      let actual := cbv.getModuleEntries strict idx
+      let upstream := cbv.getModuleEntries reference orig
+      unless actual.size == upstream.size && (actual.zip upstream).all (fun
+          | (.global a, .global b) => a == InitKernelPort.portName b
+          | _ => false) do
+        throw <| IO.userError s!"cbv_opaque registrations differ in {port}"
     if port == `OmegaInit.Data.Int.Basic then
       let some sourceIdx := reference.getModuleIdx? official | throw <| IO.userError s!"missing {official}"
       for tag in #[defeqAttr, backwardDefeqAttr] do
