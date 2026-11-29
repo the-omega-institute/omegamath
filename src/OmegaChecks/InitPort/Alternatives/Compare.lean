@@ -162,9 +162,8 @@ public theorem Array.compareLex.go_succ : type_of% (private_decl% @_root_.Array.
       consArrayAt x xs i _ (Nat.lt_of_not_ge hx), consArrayAt y ys i _ (Nat.lt_of_not_ge hy)]
     rw [hcmp] <;> assumption
 
-public theorem List.compareLex_eq_compareLex_toArray : type_of% @_root_.List.compareLex_eq_compareLex_toArray := by
-  intro α cmp xs ys
-  unfold _root_.Array.compareLex
+private theorem compareWithIndexLoop {α : Type u} (cmp : α → α → Ordering) (xs ys : List α) :
+    _root_.List.compareLex cmp xs ys = _root_.Array.compareLex.go cmp xs.toArray ys.toArray 0 := by
   have emptyBound : ([] : List α).toArray.size ≤ 0 := Nat.le_refl 0
   induction xs generalizing ys with
   | nil =>
@@ -189,6 +188,14 @@ public theorem List.compareLex_eq_compareLex_toArray : type_of% @_root_.List.com
       cases cmp x y with
       | lt | gt => rfl
       | eq => exact (ih (ys := ys)).trans (private_decl% _root_.Array.compareLex.go_succ).symm
+
+public theorem List.compareLex_eq_compareLex_toArray : type_of% @_root_.List.compareLex_eq_compareLex_toArray := by
+  intro α cmp xs ys
+  exact compareWithIndexLoop cmp xs ys
+
+public theorem Array.compareLex.eq_1 : type_of% (private_decl% @_root_.Array.compareLex.eq_1) := by
+  intro α cmp xs ys
+  exact (_root_.Array.compareLex_eq_compareLex_toList (cmp := cmp)).trans (compareWithIndexLoop cmp xs.toList ys.toList)
 
 public theorem isLE_compareOfLessAndEq : type_of% @_root_.isLE_compareOfLessAndEq := by
   intro α lt le decLt decLe decEq antisymm notLE total x y
