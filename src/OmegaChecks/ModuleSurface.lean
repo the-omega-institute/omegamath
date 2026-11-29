@@ -128,6 +128,10 @@ private def checkUmbrella (env : Environment) (port : Name) (idx : ModuleIdx) : 
   unless (classExtension.getModuleEntries env idx).isEmpty do
     throw <| IO.userError s!"unmatched class registration in the {port} umbrella"
 
+private def hasPinnedDeprecations (owner : Name) : Bool :=
+  #[`OmegaInit.Data.Order.MinMaxOn, `OmegaInit.Data.Order.LemmasExtra,
+    `OmegaInit.Data.Iterators.Consumers.Monadic.Partial].contains owner
+
 /-- The opaque .olean payload can be decoded only by its registered extension. Unknown
 extension kinds therefore require a correspondence before a port can expose them. -/
 private def supportedExtension (name : Name) : Bool :=
@@ -440,8 +444,7 @@ private def checkElaboration (env full : Environment) (reference? : Option Envir
     if #[`OmegaInit.Data.Order.MinMaxOn, `OmegaInit.Data.Array.GetLit].contains owner &&
         ext == Meta.congrKindsExt.name then
       continue
-    if #[`OmegaInit.Data.Order.MinMaxOn, `OmegaInit.Data.Order.LemmasExtra].contains owner &&
-        ext == Linter.deprecatedAttr.ext.name then
+    if hasPinnedDeprecations owner && ext == Linter.deprecatedAttr.ext.name then
       continue
     unless entries.isEmpty || supportedExtension ext do
       throw <| IO.userError s!"no elaboration correspondence for public environment extension {ext} in {owner}"
@@ -792,7 +795,7 @@ def check (strict : Environment) (full? : Option Environment := none) : IO (Arra
       unless actual.size == expected.size && expected.all (fun (n, kinds) =>
           actual.find? (·.1 == n) |>.any (·.2 == kinds)) do
         throw <| IO.userError s!"congruence argument kinds differ in {port}"
-    if #[`OmegaInit.Data.Order.MinMaxOn, `OmegaInit.Data.Order.LemmasExtra].contains port then
+    if hasPinnedDeprecations port then
       let some officialIdx := reference.getModuleIdx? official | throw <| IO.userError s!"missing {official}"
       let deprecations := Linter.deprecatedAttr.ext
       let entries := deprecations.getModuleEntries strict idx
