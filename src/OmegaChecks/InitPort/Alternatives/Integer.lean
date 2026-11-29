@@ -118,6 +118,22 @@ public theorem Int.instLawfulBEq : type_of% @_root_.Int.instLawfulBEq where
   rfl := decide_eq_true rfl
   eq_of_beq h := of_decide_eq_true h
 
+public theorem Int.emod_eq_emod_iff_emod_sub_eq_zero :
+    type_of% @_root_.Int.emod_eq_emod_iff_emod_sub_eq_zero := by
+  intro m n k
+  constructor
+  · intro h
+    rw [_root_.Int.sub_emod, h, _root_.Int.sub_self, _root_.Int.zero_emod]
+  · intro h
+    calc
+      m % n = (m - k + k) % n := congrArg (fun z : Int => z % n) (_root_.Int.sub_add_cancel ..).symm
+      _ = ((m - k) % n + k % n) % n := _root_.Int.add_emod ..
+      _ = k % n := by rw [h, _root_.Int.zero_add, _root_.Int.emod_emod]
+
+public theorem Int.pow_zero : type_of% @_root_.Int.pow_zero := by
+  intro m
+  cases m <;> rfl
+
 public theorem Int.pow_succ : type_of% @_root_.Int.pow_succ := by
   intro m n
   cases m with

@@ -150,24 +150,25 @@ public theorem Lean.Grind.OrderedRing.sq_pos : type_of% @_root_.Lean.Grind.Order
     exact OrderedRing.mul_pos_of_neg_of_neg neg neg
 
 
-private theorem congruentNumerals {α : Type u} [Ring α] (p : Nat)
-    (criterion : ∀ t : Nat, OfNat.ofNat (α := α) t = 0 ↔ t % p = 0)
-    {x y : Nat} (le : y ≤ x) : OfNat.ofNat (α := α) x = OfNat.ofNat y ↔ x % p = y % p := by
-  have sub := (private_decl% _root_.Lean.Grind.IsCharP.mk'_aux) p le
-  have ofSub := (Ring.ofNat_sub (α := α) le).symm
-  exact AddCommGroup.sub_eq_zero_iff.symm.trans <|
-    (Iff.of_eq (congrArg (fun t : α => t = 0) ofSub)).trans <|
-    (criterion (x-y)).trans (sub.trans Nat.mod_eq_mod_iff.symm)
-
 set_option linter.defProp false in
 @[instance_reducible] public def Lean.Grind.IsCharP.mk' : type_of% @_root_.Lean.Grind.IsCharP.mk' := by
   intro p α ring criterion
+  have congruentNumerals {x y : Nat} (le : y ≤ x) :
+      OfNat.ofNat (α := α) x = OfNat.ofNat y ↔ x % p = y % p := by
+    have sub := (Ring.ofNat_sub (α := α) le).symm
+    have castMod : (x-y) % p = 0 ↔ (Int.ofNat x - Int.ofNat y) % Int.ofNat p = 0 := by
+      have diff : Int.ofNat (x-y) = Int.ofNat x - Int.ofNat y := Int.ofNat_sub le
+      exact Int.ofNat_eq_zero.symm.trans (Iff.of_eq (congrArg (fun z : Int => z % Int.ofNat p = 0) diff))
+    exact AddCommGroup.sub_eq_zero_iff.symm.trans <|
+      (Iff.of_eq (congrArg (fun t : α => t = 0) sub)).trans <|
+        (criterion (x-y)).trans (castMod.trans (_root_.Int.emod_eq_emod_iff_emod_sub_eq_zero.symm.trans Int.ofNat_inj))
+
   constructor
   intro x y
   cases Nat.le_total y x with
-  | inl le => exact congruentNumerals p criterion le
+  | inl le => exact congruentNumerals le
   | inr le =>
-    have h := congruentNumerals p criterion le
+    have h := congruentNumerals le
     exact ⟨fun e => (h.mp e.symm).symm, fun e => (h.mpr e.symm).symm⟩
 
 set_option linter.defProp false in

@@ -7,7 +7,11 @@ module
 prelude
 public import OmegaInit.Grind.Module.Basic
 public import OmegaInit.Tactics
+import OmegaInit.Data.Nat.Dvd
+import OmegaInit.Data.Int.DivMod.Bootstrap
+import OmegaInit.Data.Int.DivMod.Lemmas
 import OmegaInit.Data.Int.Order
+import OmegaInit.Data.Int.Pow
 import OmegaInit.Data.Int.LemmasAux
 import OmegaInit.Data.Nat.Lemmas
 
@@ -121,9 +125,21 @@ port_proof Lean.Grind.Ring.zsmul_eq_intCast_mul
 
 port_alternative_proof Lean.Grind.no_int_zero_divisors from OmegaChecks.InitPort.Alternatives.GrindRing
 
-/- The generated Init product supplies the following declarations at their original
-types. Their source imports still need the constructive proofs of integer cast
-additivity and the corresponding characteristic and exponent laws.
-  Lean.Grind.IsCharP.intCast_emod, intCast_eq_zero_iff, intCast_ext_iff, mk'
-  Lean.Grind.Ring.intCast_add, intCast_nat_sub, intCast_pow, intCast_sub, neg_ofNat_sub,
-    ofNat_sub, toIntModule -/
+port_alternative_proof Lean.Grind.Ring.intCast_nat_sub from OmegaChecks.InitPort.Alternatives.GrindRing
+
+port_alternative_proof Lean.Grind.Ring.intCast_add from OmegaChecks.InitPort.Alternatives.GrindRing
+
+port_proof Lean.Grind.Ring.intCast_sub
+port_proof Lean.Grind.Ring.ofNat_sub
+port_alternative_proof Lean.Grind.Ring.neg_ofNat_sub from OmegaChecks.InitPort.Alternatives.GrindRing
+port_proof Lean.Grind.Ring.toIntModule._proof_3
+port_definition Lean.Grind.Ring.toIntModule with_native_code
+attribute [instance] Omega.Lean.Grind.Ring.toIntModule
+
+port_alternative_proof Lean.Grind.IsCharP.intCast_eq_zero_iff from OmegaChecks.InitPort.Alternatives.GrindRing
+port_alternative_proof Lean.Grind.IsCharP.intCast_emod from OmegaChecks.InitPort.Alternatives.GrindRing
+port_proof Lean.Grind.IsCharP.intCast_ext_iff by_constructive_casts
+
+port_alternative_definition Lean.Grind.IsCharP.mk' from OmegaChecks.InitPort.Alternatives.GrindField
+
+port_proof Lean.Grind.Ring.intCast_pow by_constructive_casts
