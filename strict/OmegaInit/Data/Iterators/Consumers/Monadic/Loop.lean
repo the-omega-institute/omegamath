@@ -37,7 +37,11 @@ port_proof Std.IterM.DefaultConsumers.forIn'.wf._unary._proof_3
 port_proof Std.IterM.DefaultConsumers.forIn'.wf._unary._proof_4
 port_proof Std.IterM.DefaultConsumers.forIn'.wf._unary._proof_5
 port_proof Std.IterM.DefaultConsumers.forIn'.wf._unary._proof_6
+port_proof Std.IterM.DefaultConsumers.forIn'.wf._unary._proof_7
+port_proof Std.IterM.DefaultConsumers.forIn'.wf._unary._proof_8
+port_proof Std.IterM.DefaultConsumers.forIn'.wf._unary._proof_9
 port_definition Std.IterM.DefaultConsumers.forIn'.wf._unary with_native_code
+port_proof Std.IterM.DefaultConsumers.forIn'.wf._unary.eq_def by_pointwise_recursion with_pinned_visibility
 port_definition Std.IterM.DefaultConsumers.forIn'.wf with_native_code
 
 /- Std.IterM.DefaultConsumers.forIn' uses WellFounded.extrinsicFix₃ on the loop
