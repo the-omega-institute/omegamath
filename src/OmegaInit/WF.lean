@@ -15,7 +15,7 @@ namespace Omega.Nat
 export _root_.Nat (lt_wfRel strongRecOn)
 end Omega.Nat
 namespace Omega.Prod
-export _root_.Prod (Lex lex lexAccessible lex_def)
+export _root_.Prod (Lex instWellFoundedRelation lex lexAccessible lex_def)
 end Omega.Prod
 namespace Omega.Prod.Lex
 export _root_.Prod.Lex (casesOn left rec recOn right)

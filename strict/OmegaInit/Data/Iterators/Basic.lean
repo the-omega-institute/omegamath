@@ -167,6 +167,7 @@ port_proof Std.Iter.TerminationMeasures.Productive.rel_of_skip
 port_proof Std.IterM.isPlausibleSuccessorOf_of_skip
 port_proof Std.IterM.isPlausibleSuccessorOf_of_yield
 port_proof Std.Iterators.instProductiveOfFinte
+attribute [instance] Omega.Std.Iterators.instProductiveOfFinte
 
 port_inductive Std.Iter.IsPlausibleIndirectOutput.below
 port_inductive Std.Iter.IsPlausibleIndirectSuccessorOf.below

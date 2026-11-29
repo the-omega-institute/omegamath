@@ -86,4 +86,6 @@ port_proof Prod.lexAccessible
 port_definition Prod.lex.match_1 with_pinned_visibility
 port_proof Prod.lex._proof_1
 port_definition Prod.lex with_native_code with_pinned_visibility
+port_definition Prod.instWellFoundedRelation with_native_code with_pinned_visibility
+attribute [instance] Omega.Prod.instWellFoundedRelation
 port_alternative_proof Prod.lex_def from OmegaChecks.InitPort.Alternatives.Logic

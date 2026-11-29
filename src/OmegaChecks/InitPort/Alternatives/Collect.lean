@@ -469,6 +469,7 @@ public theorem Std.Iter.atIdxSlow?_append {α₁ α₂ β : Type w}
     rw [ih (it₂ := it₂), Nat.succ_sub_succ]
     by_cases hn : n < len
     · rw [if_pos hn, if_pos (Nat.succ_lt_succ hn)]
+      rfl
     · rw [if_neg hn, if_neg (fun h => hn (Nat.lt_of_succ_lt_succ h))]
   | skip_case n it it' h hs ih =>
     rw [Std.Iter.atIdxSlow?_eq_match (it := it.append it₂), Iter.step_append, hs,
@@ -563,6 +564,7 @@ public theorem Std.Iter.atIdxSlow?_take {α β}
       rw [ih]
       by_cases hl : l < k
       · rw [if_pos hl, if_pos (Nat.succ_lt_succ hl)]
+        rfl
       · rw [if_neg hl, if_neg (fun h => hl (Nat.lt_of_succ_lt_succ h))]
   case skip_case l it next h hs ih =>
     rw [Std.Iter.atIdxSlow?_eq_match (it := it.take k), Iter.step_take]

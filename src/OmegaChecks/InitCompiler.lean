@@ -324,7 +324,7 @@ private def alternativeSource (owner : Name) : IO Environment := do
 /-- Use a checked constructive implementation of an official theorem or definition. -/
 @[command_parser, builtin_command_parser] def portAlternativeProof := leading_parser
   ("port_alternative_proof " <|> "port_alternative_definition ") >> ident >> " from " >> ident >>
-    optional (" with_recursor_code" <|> " exposing_proof") >> optional (" with_private_proofs " >> sepBy1 ident ",")
+    optional (" with_recursor_code" <|> " exposing_proof" <|> " with_equivalent_type") >> optional (" with_private_proofs " >> sepBy1 ident ",")
 
 @[builtin_command_elab portAlternativeProof] def elabPortAlternativeProof : CommandElab := fun stx => do
   let (src, info) ← officialDeclaration stx[1]
@@ -332,7 +332,8 @@ private def alternativeSource (owner : Name) : IO Environment := do
   let owner := stx[3].getId
   let isProof := stx[0].getAtomVal == "port_alternative_proof"
   let expose := !stx[4].isNone && stx[4][0].getAtomVal == "exposing_proof"
-  if !stx[4].isNone && isProof != expose then throwError "incompatible implementation option"
+  let equivalent := !stx[4].isNone && stx[4][0].getAtomVal == "with_equivalent_type"
+  if !stx[4].isNone && isProof != (expose || equivalent) then throwError "incompatible implementation option"
   unless scope.isPrefixOf owner && info.isTheorem == isProof do throwError "unexpected alternative kind or module"
   let model ← alternativeSource owner
   let name := scope ++ info.name
@@ -350,8 +351,22 @@ private def alternativeSource (owner : Name) : IO Environment := do
   let params := (collectLevelParams {} alt.type).params.toList
   let levels := (collectLevelParams {} info.type).params.toList.map Level.param
   unless params.length == levels.length do throwError "different universe binders"
+  let pinnedType ← if equivalent then do
+    let originalOwner := (← getMainModule).replacePrefix `OmegaInit `Init
+    let visible ← importModules #[{module := originalOwner}] {} (level := .exported)
+    let proposed := (alt.type.instantiateLevelParams params levels).replace fun
+      | .const n us => if scope.isPrefixOf n then some (.const (n.replacePrefix scope .anonymous) us) else none
+      | _ => none
+    unless (visible.find? info.name).any (fun decl => decl.type.equal info.type) do
+      throwError "missing pinned public type for {info.name}"
+    unless (Kernel.check visible {} proposed).isOk do
+      throwError "invalid public spelling for {info.name}"
+    unless Kernel.isDefEqGuarded visible {} proposed info.type do
+      throwError "alternative type does not convert to the pinned public type for {info.name}"
+    pure proposed
+  else pure info.type
   liftCoreM do
-    let type ← annotateDefaultType info.name (← ofExcept (translateProofTerm src info.type))
+    let type ← annotateDefaultType info.name (← ofExcept (translateProofTerm src pinnedType))
     let value ← sourceValue src (body.instantiateLevelParams params levels) stx[5]
     let target := omegaName info.name
     if isProof then
