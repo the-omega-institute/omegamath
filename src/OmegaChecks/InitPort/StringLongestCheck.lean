@@ -35,10 +35,12 @@ public def main (args : List String) : IO Unit := do
         Kernel.isDefEqGuarded env {} proof.type expected do
       throw <| IO.userError s!"incorrect strict implication for {owner}/{name}"
   let count ← OmegaChecks.InitPort.replayStrict env.toKernelEnv (implications.map Prod.snd)
-  let positive := ``OmegaChecks.InitInventory.SplitPositive.weakEMOfPositive
-  let withPositive ← OmegaChecks.InitPort.restoreEvidence positiveSource env.toKernelEnv positive
-  let positiveCount ← OmegaChecks.InitPort.replayStrict withPositive #[portName positive]
-  IO.println s!"Replayed the positive split equation's implication of weak excluded middle with {positiveCount} declarations and zero axioms."
+  for (root, observation) in [
+      (``OmegaChecks.InitInventory.SplitPositive.weakEMOfPositive, "positive split implies weak excluded middle"),
+      (``OmegaChecks.InitInventory.SplitPositive.endAndMissAllowIncorrectSplit, "endpoint and miss laws admit an incorrect split")] do
+    let withProof ← OmegaChecks.InitPort.restoreEvidence positiveSource env.toKernelEnv root
+    let proofCount ← OmegaChecks.InitPort.replayStrict withProof #[portName root]
+    IO.println s!"Replayed {observation} with {proofCount} declarations and zero axioms."
   let rows := implications.map fun (name, witness) => #[owner.toString, name.toString, target.toString, witness.toString]
   IO.FS.writeFile output (toJson rows).compress
   IO.println s!"Replayed {rows.size} strict longest-match implications of excluded middle with {count} declarations and zero axioms."

@@ -74,4 +74,34 @@ public theorem weakEMOfPositive (split : type_of% @String.Slice.Pattern.Model.sp
 example : PositiveLaw (@String.Slice.Pattern.Model.split) =
     (type_of% @String.Slice.Pattern.Model.split_eq_of_isLongestMatchAt) := rfl
 
+/-- The three endpoint and miss equations in the original types of the pinned split module. -/
+public abbrev EndAndMissLaws (split : type_of% @String.Slice.Pattern.Model.split) : Prop :=
+  (∀ {ρ : Type} {pat : ρ} [PatternModel pat] [StrictPatternModel pat]
+    {s : String.Slice} {first : s.Pos}, split pat first s.endPos (String.Slice.Pos.le_endPos _) =
+      [s.subslice first s.endPos (String.Slice.Pos.le_endPos _)]) ∧
+  (∀ {ρ : Type} {pat : ρ} [PatternModel pat] [StrictPatternModel pat]
+    {s : String.Slice} {first start : s.Pos} (stop : s.Pos) (h : start ≤ stop) {le}
+    (_ : ∀ p, start ≤ p → p < stop → ¬ MatchesAt pat p),
+      split pat first start le = split pat first stop (Nat.le_trans le h)) ∧
+  (∀ {ρ : Type} {pat : ρ} [PatternModel pat] [StrictPatternModel pat]
+    {s : String.Slice} {first start : s.Pos} {le} (h : start ≠ s.endPos) (_ : ¬ MatchesAt pat start),
+      split pat first start le = split pat first (start.next h) (Nat.le_trans le (Nat.le_of_lt String.Slice.Pos.lt_next)))
+
+example : EndAndMissLaws (@String.Slice.Pattern.Model.split) =
+    ((type_of% @split_endPos) ∧ (type_of% @split_eq_of_not_matchesAt) ∧
+      (type_of% @split_eq_next_of_not_matchesAt)) := rfl
+
+/-- Returning one suffix satisfies all three equations. A pattern that matches the whole of
+`aa` demands two segments from the positive equation at the same input. -/
+public theorem endAndMissAllowIncorrectSplit :
+    ∃ split : type_of% @String.Slice.Pattern.Model.split, EndAndMissLaws split ∧ ¬ PositiveLaw split := by
+  let suffix : type_of% @String.Slice.Pattern.Model.split :=
+    fun {_} _ _ _ {s} first _ _ => [s.subslice first s.endPos (String.Slice.Pos.le_endPos _)]
+  refine ⟨@suffix, ⟨by intros; rfl, by intros; rfl, by intros; rfl⟩, ?_⟩
+  intro positive
+  letI := model True
+  letI := strict True
+  have equation := positive (first := letters.startPos) (hle := Nat.le_refl _) (whole True trivial)
+  exact (by decide : (1 : Nat) ≠ 2) (congrArg List.length equation)
+
 end OmegaChecks.InitInventory.SplitPositive
