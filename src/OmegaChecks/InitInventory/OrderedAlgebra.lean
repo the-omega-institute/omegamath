@@ -592,9 +592,6 @@ theorem eqVarIff : (type_of% @norm_eq_var) ↔ EqualityDifference := by
     rw [Int.one_mul, Int.neg_one_mul, Int.add_zero] at value
     exact (law _ _).trans ((congrArg (· = 0) value).trans (law _ _).symm)
 
-def equivalences := [(``norm_eq, ``EqualityDifference, ``eqNormIff),
-  (``norm_eq_var, ``EqualityDifference, ``eqVarIff), (``norm_le, ``OrderDifference, ``leNormIff)]
-
 theorem eqVar (rule : type_of% @norm_eq_var) : AddOneEq := by
   intro a b
   exact rule (pairCtx b a) (plusOne 1) (plusOne 0) 1 0 rfl
@@ -677,6 +674,105 @@ theorem ofValidLE : (type_of% @le_eq_true) → ReflexiveLE :=
 
 theorem ofUnsatLE : (type_of% @le_eq_false) → SuccessorLEFalse :=
   successorLEOfTest Poly.isUnsatLe rfl
+
+private theorem numeralTerms (k a z : Int) :
+    Expr.toPoly'.go k (.num a) (.num z) = .num (k * a + z) := by
+  letI : BEq Int := @instBEqOfDecidableEq Int Int.instDecidableEq
+  unfold Expr.toPoly'.go
+  cases test : a == 0 with
+  | true =>
+    have h : a = 0 := @LawfulBEq.eq_of_beq Int _ Int.instLawfulBEq _ _ test
+    subst a
+    rw [Int.mul_zero, Int.zero_add]
+    rfl
+  | false => rfl
+
+private theorem literalDifference (a b : Int) :
+    (Expr.sub (.num a) (.num b)).norm = .num (a - b) := by
+  change (Expr.toPoly'.go 1 (.num a) (Expr.toPoly'.go (-1) (.num b) (.num 0))).norm = _
+  rw [numeralTerms, numeralTerms, Int.one_mul, Int.neg_one_mul, Int.add_zero]
+  rfl
+
+def NegativeEquality := ∀ a b : Int, a ≠ b → (a = b) = False
+def PositiveOrder := ∀ a b : Int, a ≤ b → (a ≤ b) = True
+def NegativeOrder := ∀ a b : Int, ¬ a ≤ b → (a ≤ b) = False
+
+private theorem normalizedAt (c : Context) (l r : Int.Internal.Linear.Expr) {z : Int} (hp : (l.sub r).norm = .num z) :
+    l.denote c - r.denote c = z :=
+  (Expr.denote_norm c (l.sub r)).symm.trans (congrArg (Poly.denote c) hp)
+
+theorem posEqIff : (type_of% @eq_eq_true) ↔ ReflexiveEq := by
+  constructor
+  · exact ofValidEq
+  · intro law c l r cert
+    cases hp : (l.sub r).norm with
+    | num z =>
+      rw [hp] at cert
+      have h : z = 0 := beq_iff_eq.mp cert
+      have eq := Int.sub_eq_zero.mp ((normalizedAt c l r hp).trans h)
+      exact (congrArg (fun x : Int => l.denote c = x) eq.symm).trans (law _)
+    | add k x p => rw [hp] at cert; exact nomatch cert
+
+theorem negEqIff : (type_of% @eq_eq_false) ↔ NegativeEquality := by
+  constructor
+  · intro rule a b ne
+    apply rule (.leaf 0) (.num a) (.num b)
+    rw [literalDifference]
+    change (!(a - b).beq' 0) = true
+    cases test : (a - b).beq' 0 with
+    | false => rfl
+    | true =>
+      have same := (reflectedComparison (.num (a - b)) (.num 0)).mp test
+      exact False.elim (ne (Int.sub_eq_zero.mp (Poly.num.inj same)))
+  · intro law c l r cert
+    apply law
+    cases hp : (l.sub r).norm with
+    | num z =>
+      rw [hp] at cert
+      change (!(z.beq' 0)) = true at cert
+      have ne : z ≠ 0 := fun same => by
+        have hit : z.beq' 0 = true :=
+          (reflectedComparison (.num z) (.num 0)).mpr (congrArg Poly.num same)
+        rw [hit] at cert
+        exact Bool.noConfusion cert
+      exact fun eq => ne ((normalizedAt c l r hp).symm.trans (Int.sub_eq_zero.mpr eq))
+    | add k x p => rw [hp] at cert; exact nomatch cert
+
+theorem posLeIff : (type_of% @le_eq_true) ↔ PositiveOrder := by
+  constructor
+  · intro rule a b le
+    apply rule (.leaf 0) (.num a) (.num b)
+    rw [literalDifference]
+    exact decide_eq_true (Int.sub_nonpos_of_le le)
+  · intro law c l r cert
+    apply law
+    cases hp : (l.sub r).norm with
+    | num z =>
+      rw [hp] at cert
+      apply Int.le_of_sub_nonpos
+      rw [normalizedAt c l r hp]
+      exact of_decide_eq_true cert
+    | add k x p => rw [hp] at cert; exact nomatch cert
+
+theorem negLeIff : (type_of% @le_eq_false) ↔ NegativeOrder := by
+  constructor
+  · intro rule a b neg
+    apply rule (.leaf 0) (.num a) (.num b)
+    rw [literalDifference]
+    exact decide_eq_true (Int.sub_pos_of_lt (Int.not_le.mp neg))
+  · intro law c l r cert
+    apply law
+    cases hp : (l.sub r).norm with
+    | num z =>
+      rw [hp] at cert
+      have positive : 0 < z := of_decide_eq_true cert
+      exact fun le => (Int.not_le_of_gt positive) ((normalizedAt c l r hp) ▸ (Int.sub_nonpos_of_le le))
+    | add k x p => rw [hp] at cert; exact nomatch cert
+
+def equivalences := [(``norm_eq, ``EqualityDifference, ``eqNormIff),
+  (``norm_eq_var, ``EqualityDifference, ``eqVarIff), (``norm_le, ``OrderDifference, ``leNormIff),
+  (``eq_eq_true, ``ReflexiveEq, ``posEqIff), (``eq_eq_false, ``NegativeEquality, ``negEqIff),
+  (``le_eq_true, ``PositiveOrder, ``posLeIff), (``le_eq_false, ``NegativeOrder, ``negLeIff)]
 
 /-- Tightening an odd bound divides by two and rounds its constant upward. -/
 def OddBound := ∀ a : Int, (2 * a + 1 ≤ 0) = (a + 1 ≤ 0)

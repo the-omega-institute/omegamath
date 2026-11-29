@@ -169,7 +169,11 @@ The pinned reflection rules below use propext. IntegerCancellation records
 necessary identities between propositions for each original type. Its eqNormIff
 and eqVarIff prove that norm_eq and norm_eq_var are each equivalent to the single
 law (a = b) = (a - b = 0) for all integers. Its leNormIff gives the corresponding
-law (a ≤ b) = (a - b ≤ 0) for norm_le.
+law (a ≤ b) = (a - b ≤ 0) for norm_le. The four true/false certificates
+eq_eq_true, eq_eq_false, le_eq_true and le_eq_false are each equivalent to
+identifying all true, respectively false, integer comparisons of their own
+kind with True or False. The reverse implications use certificate soundness
+on arbitrary expressions, and literal comparisons give the forward implications.
 Int.Internal.Linear.Poly.beq'_eq Int.Internal.Linear.norm_eq
 Int.Internal.Linear.norm_eq_var Int.Internal.Linear.norm_eq_var_const
 Int.Internal.Linear.norm_eq_coeff Int.Internal.Linear.norm_le_coeff
