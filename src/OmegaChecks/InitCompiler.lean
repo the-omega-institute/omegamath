@@ -1,4 +1,5 @@
 import Lean
+import OmegaChecks.InitCompiler.Dynamic
 import Lean.Compiler.LCNF.PhaseExt
 import Lean.Compiler.LCNF.PublicDeclsExt
 import Lean.Compiler.IR.CompilerM

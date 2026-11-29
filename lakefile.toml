@@ -55,10 +55,6 @@ roots = [
 ]
 
 [[lean_lib]]
-name = "OmegaChecks.InitCompiler"
-srcDir = "src"
-
-[[lean_lib]]
 name = "OmegaChecks.InitPort"
 srcDir = "src"
 roots = ["OmegaChecks.InitPort"]
@@ -68,6 +64,17 @@ globs = [
   "OmegaChecks.InitPort.GeneratedNative",
   "OmegaChecks.InitPort.MacroMethodsNative",
   "OmegaChecks.InitPort",
+]
+
+[[lean_lib]]
+name = "OmegaChecks.InitCompiler"
+srcDir = "src"
+roots = [
+  "OmegaChecks.InitCompiler",
+  "OmegaChecks.InitPort.TypeName",
+  "OmegaChecks.InitPort.LogicalHandle",
+  "OmegaChecks.InitPort.DynamicValue",
+  "OmegaChecks.InitPort.Translation",
 ]
 
 [[lean_exe]]

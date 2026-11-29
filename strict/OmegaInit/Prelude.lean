@@ -1106,3 +1106,6 @@ port_native_records Lean.MonadQuotation
 port_definition Lean.PrettyPrinter.instMonadQuotationUnexpandM with_native_code
 port_definition Lean.Syntax.node2 with_native_code
 port_definition Lean.Syntax.node1 with_native_code
+
+port_definition NonemptyType.type with_native_code
+port_definition Lean.instInhabitedName with_native_code

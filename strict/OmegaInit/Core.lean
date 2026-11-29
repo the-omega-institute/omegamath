@@ -775,3 +775,5 @@ private theorem listEq {α : Type u} {xs ys : List α} (h : Eq (Array.mk xs) (Ar
 end Omega.Array.mk
 
 port_proof Array.mk.inj using Omega.Array.mk.listEq
+
+port_proof instNonemptyProd by_constructive_casts

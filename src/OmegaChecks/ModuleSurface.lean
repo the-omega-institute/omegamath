@@ -424,6 +424,13 @@ private def checkElaboration (env full : Environment) (reference? : Option Envir
     if count != 0 then
       throw <| IO.userError s!"no elaboration correspondence for public {kind} entries in {owner}"
   for (ext, entries) in env.header.moduleData[idx]!.entries do
+    if owner == `OmegaInit.Dynamic && ext == Compiler.nospecializeAttr.ext.name then
+      let some ref := reference? | throw <| IO.userError "missing pinned Dynamic module"
+      let some source := ref.getModuleIdx? `Init.Dynamic | throw <| IO.userError "missing pinned Dynamic metadata"
+      unless Compiler.nospecializeAttr.ext.getModuleEntries env idx ==
+          (Compiler.nospecializeAttr.ext.getModuleEntries ref source).map InitKernelPort.portName do
+        throw <| IO.userError "incorrect Dynamic specialization exclusions"
+      continue
     if ext == metaExt.name && !entries.isEmpty then
       if owner == `OmegaInit.Grind.Injective then continue
       let tactics := InitCompiler.AutoParam.tactics
@@ -482,14 +489,18 @@ private def checkStructures (port ref : Environment) (owner : Name) (idx : Modul
       throw <| IO.userError s!"unmatched completion blacklist entry for {owner}/{name}"
   for (name, info) in noConfusionExt.getModuleEntries port idx do
     let upstream := rename name
-    let some original := noConfusionExt.find? ref upstream
+    let some sourceIdx := ref.getModuleIdx? (counterpart owner)
+      | throw <| IO.userError s!"missing no-confusion owner {owner}"
+    let some (_, original) := (noConfusionExt.getModuleEntries ref sourceIdx).find? (·.1 == upstream)
       | throw <| IO.userError s!"missing upstream no-confusion registration for {name}"
     let same := match info, original with
       | .regular a l r, .regular b x y => a == b && l == x && r == y
       | .perCtor a f, .perCtor b g => a == b && f == g
       | _, _ => false
-    unless same && port.getModuleIdxFor? name == some idx &&
-        ref.getModuleIdxFor? upstream == ref.getModuleIdx? (counterpart owner) do
+    let visible := (noConfusionExt.find? port name).isSome
+    unless same && visible == (noConfusionExt.find? ref upstream).isSome &&
+        ((isPrivateName name && !visible) ||
+          (port.getModuleIdxFor? name == some idx && ref.getModuleIdxFor? upstream == some sourceIdx)) do
       throw <| IO.userError s!"no-confusion metadata mismatch for {owner}/{name}"
   for s in structureExt.getModuleEntries port idx do
     let some (.inductInfo ind) := port.find? s.structName
@@ -514,10 +525,14 @@ private def checkStructures (port ref : Environment) (owner : Name) (idx : Modul
   for (name, info) in projectionFnInfoExt.getModuleEntries port idx do
     let some (.ctorInfo ctor) := port.find? info.ctorName
       | throw <| IO.userError s!"projection {name} has no constructor {info.ctorName} in {owner}"
-    let some target := ref.getProjectionFnInfo? (rename name)
+    let some sourceIdx := ref.getModuleIdx? (counterpart owner)
+      | throw <| IO.userError s!"missing projection owner {owner}"
+    let some (_, target) := (projectionFnInfoExt.getModuleEntries ref sourceIdx).find? (·.1 == rename name)
       | throw <| IO.userError s!"unmatched projection {name} in {owner}"
-    unless port.getModuleIdxFor? name == some idx &&
-        ref.getModuleIdxFor? (rename name) == ref.getModuleIdx? (counterpart owner) &&
+    let visible := (port.getProjectionFnInfo? name).isSome
+    unless visible == (ref.getProjectionFnInfo? (rename name)).isSome &&
+        ((isPrivateName name && !visible) ||
+          (port.getModuleIdxFor? name == some idx && ref.getModuleIdxFor? (rename name) == some sourceIdx)) &&
         info.i < ctor.numFields && info.numParams == ctor.numParams && rename info.ctorName == target.ctorName &&
         info.numParams == target.numParams && info.i == target.i && info.fromClass == target.fromClass do
       throw <| IO.userError s!"projection metadata mismatch for {name} in {owner}"

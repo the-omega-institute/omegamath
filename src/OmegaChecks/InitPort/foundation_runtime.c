@@ -3,6 +3,7 @@
 #include "strict_array_set.h"
 #include "task_runtime.c"
 #include "syntax_position.h"
+#include "strict_name.h"
 
 extern lean_obj_res lean_system_platform_nbits(lean_obj_arg unit);
 
@@ -71,5 +72,32 @@ LEAN_EXPORT lean_obj_res omega_word_Lean_Syntax_getHeadInfo_x3f(lean_obj_arg syn
 LEAN_EXPORT lean_obj_res omega_word_Lean_Syntax_getTailPos_x3f(lean_obj_arg syntax, uint8_t canonical) {
     lean_object *result = omega_syntax_position(syntax, true, canonical, NULL, l_Lean_Syntax_getTailPos_x3f);
     lean_dec(syntax);
+    return result;
+}
+
+extern lean_obj_res l___private_Init_Dynamic_0__Dynamic_mkImpl(lean_obj_arg, lean_obj_arg, lean_obj_arg);
+extern lean_obj_res l___private_Init_Dynamic_0__Dynamic_get_x3fImpl(lean_obj_arg, b_lean_obj_arg, b_lean_obj_arg);
+extern lean_obj_res l___private_Init_Dynamic_0__Dynamic_typeNameImpl(b_lean_obj_arg);
+
+LEAN_EXPORT lean_obj_res omega_word___private_OmegaInit_Dynamic_0__Omega_Dynamic_mkImpl(lean_obj_arg tag, lean_obj_arg value) {
+    lean_object *name = omega_name_to_lean(tag);
+    lean_dec(tag);
+    return l___private_Init_Dynamic_0__Dynamic_mkImpl(lean_box(0), name, value);
+}
+
+LEAN_EXPORT lean_obj_res omega_word___private_OmegaInit_Dynamic_0__Omega_Dynamic_get_x3fImpl(lean_obj_arg value, lean_obj_arg tag) {
+    lean_object *name = omega_name_to_lean(tag);
+    lean_object *result = l___private_Init_Dynamic_0__Dynamic_get_x3fImpl(lean_box(0), value, name);
+    lean_dec(name);
+    lean_dec(value);
+    lean_dec(tag);
+    return result;
+}
+
+LEAN_EXPORT lean_obj_res omega_word___private_OmegaInit_Dynamic_0__Omega_Dynamic_typeNameImpl(lean_obj_arg value) {
+    lean_object *name = l___private_Init_Dynamic_0__Dynamic_typeNameImpl(value);
+    lean_object *result = omega_name_from_lean(name);
+    lean_dec(name);
+    lean_dec(value);
     return result;
 }

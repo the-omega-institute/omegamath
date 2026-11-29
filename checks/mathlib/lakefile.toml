@@ -42,6 +42,13 @@ srcDir = "../../src"
 [[lean_lib]]
 name = "OmegaChecks.InitCompiler"
 srcDir = "../../src"
+roots = [
+  "OmegaChecks.InitCompiler",
+  "OmegaChecks.InitPort.TypeName",
+  "OmegaChecks.InitPort.LogicalHandle",
+  "OmegaChecks.InitPort.DynamicValue",
+  "OmegaChecks.InitPort.Translation",
+]
 
 [[lean_lib]]
 name = "OmegaBuild"
