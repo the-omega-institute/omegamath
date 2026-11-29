@@ -133,3 +133,9 @@ port_proof Vector.back._proof_1 by_constructive_casts
 port_definition Vector.back with_native_code with_pinned_visibility
 
 attribute [instance] Omega.Vector.instMembership Omega.Vector.instHAppendHAddNat Omega.Vector.instBEq
+
+port_definition Vector.instLT with_pinned_visibility
+port_definition Vector.instLE with_pinned_visibility
+attribute [instance] Omega.Vector.instLT Omega.Vector.instLE
+port_definition Vector.lex._auto_1
+port_alternative_definition Vector.lex from OmegaChecks.InitPort.Alternatives.ArrayLex

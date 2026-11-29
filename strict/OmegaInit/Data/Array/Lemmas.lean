@@ -264,3 +264,4 @@ private theorem lastPushed {α : Type u} {xs : Array α} {x : α} :
   inList.trans ((List.getElem_append_right (Nat.le_refl _)).trans (@getElem_congr_idx _ _ _ _ List.instGetElemNatLtLength _ _ _ _ (Nat.sub_self xs.size)))
 end Omega.Array
 port_proof Array.getElem_push_eq using Omega.Array.lastPushed
+port_alternative_proof Array.extract_size from OmegaChecks.InitPort.Alternatives.Extract

@@ -344,6 +344,12 @@ public theorem Vector.isEqv_eq_decide : type_of% @_root_.Vector.isEqv_eq_decide 
   intro α n xs ys r
   exact Bool.eq_iff_iff.mpr (_root_.Vector.isEqv_iff_rel.trans ⟨decide_eq_true, of_decide_eq_true⟩)
 
+public theorem Vector.mk_isEqv_mk : type_of% @_root_.Vector.mk_isEqv_mk := by
+  intro α n r xs ys hx hy
+  cases hx
+  symm
+  exact dite_eq_left hy.symm
+
 public theorem Vector.isEqv_toArray : type_of% @_root_.Vector.isEqv_toArray := by
   intro α n r beq xs ys
   obtain ⟨xs, rfl⟩ := xs

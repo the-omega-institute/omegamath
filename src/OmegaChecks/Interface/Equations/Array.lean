@@ -86,7 +86,7 @@ public theorem Array.lex {α : Type u} [BEq α] (xs ys : Array α) (lt : α → 
     xs.toList.lex ys.toList lt = xs.lex ys lt := _root_.Array.lex_toList
 
 public theorem Vector.lex {α : Type u} {n : Nat} [BEq α] (xs ys : Vector α n) (lt : α → α → Bool) :
-    xs.toArray.lex ys.toArray lt = xs.lex ys lt := _root_.Vector.lex_toArray
+    xs.toArray.toList.lex ys.toArray.toList lt = xs.lex ys lt := _root_.Vector.lex_toList
 
 public theorem Array.append {α : Type u} (as bs : Array α) :
     _root_.Array.mk (List.append as.toList bs.toList) = _root_.Array.append as bs :=

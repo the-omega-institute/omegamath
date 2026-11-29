@@ -9,7 +9,7 @@ namespace OmegaChecks.InitPort.Alternatives
   xs.toList.lex ys.toList lt
 
 @[expose] public def Vector.lex {α : Type u} {n : Nat} [BEq α] (xs ys : _root_.Vector α n)
-    (lt : α → α → Bool) : Bool := Array.lex xs.toArray ys.toArray lt
+    (lt : α → α → Bool) : Bool := xs.toArray.toList.lex ys.toArray.toList lt
 
 public theorem List.lex_toArray {α : Type u} [BEq α] {lt : α → α → Bool} {xs ys : _root_.List α} :
     Array.lex xs.toArray ys.toArray lt = xs.lex ys lt := rfl

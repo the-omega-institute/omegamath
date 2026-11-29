@@ -8,7 +8,7 @@ namespace Omega
 export _root_ (Vector Vector.mk.inj Vector.mk.noConfusion)
 end Omega
 namespace Omega.Vector
-export _root_.Vector (Mem append back casesOn cast flatMap flatten get instBEq instGetElemNatLt instHAppendHAddNat instMembership isEqv map mk noConfusion noConfusionType ofFn push rec recOn replicate reverse size_toArray toArray toList)
+export _root_.Vector (Mem append back casesOn cast flatMap flatten get instBEq instGetElemNatLt instHAppendHAddNat instLE instLT instMembership isEqv lex map mk noConfusion noConfusionType ofFn push rec recOn replicate reverse size_toArray toArray toList)
 end Omega.Vector
 namespace Omega.Vector.Mem
 export _root_.Vector.Mem (casesOn mk rec recOn val)

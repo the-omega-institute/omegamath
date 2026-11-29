@@ -122,3 +122,9 @@ private theorem entriesDetermine {α : Type u} {n : Nat} {xs ys : Vector α n}
     (fun i hx _ => entry i (Eq.subst (motive := Nat.lt i) xs.size_toArray hx)))
 end Omega.Vector
 port_proof Vector.ext using Omega.Vector.entriesDetermine
+private theorem Omega.Vector.ltArraySize {α : Type u} {n : Omega.Nat} {xs : Omega.Array α}
+    {size : Omega.Eq xs.size n} {i : Omega.Nat} (h : Omega.Nat.lt i n) : Omega.Nat.lt i xs.size :=
+  Omega.Eq.subst (motive := Omega.Nat.lt i) size.symm h
+
+port_proof Vector.getElem_mk._proof_2 using Omega.Vector.ltArraySize
+port_alternative_proof Vector.mk_isEqv_mk from OmegaChecks.InitPort.Alternatives.VectorNested
