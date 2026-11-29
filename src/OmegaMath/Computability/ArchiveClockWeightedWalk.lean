@@ -63,7 +63,7 @@ public theorem weighted_walk_has_matching_replays (sameReading : R → R → Boo
     Exists.intro left (Exists.intro right (And.intro (run start.fst finish.fst left inputs.left)
       (And.intro (run start.snd finish.snd right inputs.right.left) inputs.right.right)))
 
-private theorem join {p q : List (PProd A R)} {x y z : PProd S S} {d e : Int}
+theorem append_weighted_archive_walk {p q : List (PProd A R)} {x y z : PProd S S} {d e : Int}
     (hp : archiveWeightedWalk step cost p x y d) (hq : archiveWeightedWalk step cost q y z e) :
     archiveWeightedWalk step cost (p.append q) x z (d.add e) :=
   Exists.elim hp fun a rest => Exists.elim rest fun b front =>
@@ -82,10 +82,10 @@ public theorem delete_zero_weight_archive_loop {p loop q : List (PProd A R)}
     (hq : archiveWeightedWalk step cost q y z e) :
     And (archiveWeightedWalk step cost ((p.append loop).append q) x z (d.add e))
       (archiveWeightedWalk step cost (p.append q) x z (d.add e)) :=
-  have withLoop := join step cost hp hl
+  have withLoop := append_weighted_archive_walk step cost hp hl
   have joined := Eq.subst (motive := archiveWeightedWalk step cost (p.append loop) x y)
     (Int.add_zero d) withLoop
-  And.intro (join step cost joined hq) (join step cost hp hq)
+  And.intro (append_weighted_archive_walk step cost joined hq) (append_weighted_archive_walk step cost hp hq)
 
 private theorem split_replay (front back : List (PProd A R)) (start finish : S) (total : Int)
     (run : archiveEnds step cost (front.append back) start finish total) :
@@ -160,7 +160,7 @@ private theorem repeat_closed_walk {segment : List (PProd A R)} {atPair : PProd 
         (congrArg (fun w : Int => w.add (head.mul weight)) (Int.one_mul weight).symm).trans
           ((Int.add_mul Int.one head weight).symm.trans (congrArg (fun i : Int => i.mul weight) advance))
       Eq.subst (motive := archiveWeightedWalk step cost (repeatArchiveSegment segment n.succ) atPair atPair)
-        next (join step cost closed previous)) count
+        next (append_weighted_archive_walk step cost closed previous)) count
 
 /-- After reaching a closed synchronized segment, each repetition adds its
     signed replay discrepancy once. -/
@@ -169,7 +169,7 @@ public theorem repeat_closed_archive_walk {initial segment : List (PProd A R)} {
     (closed : archiveWeightedWalk step cost segment atPair atPair weight) (count : Nat) :
     archiveWeightedWalk step cost (initial.append (repeatArchiveSegment segment count)) start atPair
       (offset.add ((Int.ofNat count).mul weight)) :=
-  join step cost reaches (repeat_closed_walk step cost closed count)
+  append_weighted_archive_walk step cost reaches (repeat_closed_walk step cost closed count)
 
 private noncomputable def reversePair (pair : PProd S S) : PProd S S := PProd.mk pair.snd pair.fst
 

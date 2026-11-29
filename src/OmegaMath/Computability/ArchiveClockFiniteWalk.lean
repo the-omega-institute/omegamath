@@ -1,0 +1,298 @@
+module
+prelude
+public import OmegaMath.Computability.ArchiveClockWeightedWalk
+
+/-! Omega original.
+
+A finite witness bound for signed replay discrepancies. The finite cover
+lists reachable ordered state pairs. Zero-weight returns are removable.
+-/
+
+@[expose] public section
+
+namespace Omega.Computability
+open Omega
+
+universe u v w
+variable {X : Type u} {V : Type v}
+private def Walk (E : X → X → Prop) (s t : X) : Prop :=
+  ∀ P : X → Prop, P s → (∀ {x y}, P x → E x y → P y) → P t
+private theorem stay {E : X → X → Prop} {s : X} : Walk E s s := fun _ h _ => h
+private theorem extend {E : X → X → Prop} {s x y} (w : Walk E s x) (e : E x y) :
+    Walk E s y := fun P h f => f (w P h f) e
+
+variable (key : X → V)
+private def OnPath (v : V) (xs : List X) : Prop :=
+  List.rec False (fun x _ rest => Or (Eq v (key x)) rest) xs
+private def Fresh (y : X) (xs : List X) := Not (OnPath key (key y) xs)
+private def Simple (E : X → X → Prop) (s : X) (vs : List X) : X → Prop :=
+  List.rec (motive := fun _ => X → Prop) (Eq s)
+    (fun x xs prev y => And (prev x) (And (E x y) (Fresh key y (.cons x xs)))) vs
+
+private abbrev InPool (v : V) (xs : List V) := OnPath (fun w => w) v xs
+private def Cut (v : V) (xs : List V) := Exists (fun ys : List V => And (Eq xs.length ys.length.succ)
+  (∀ w, Not (Eq w v) → InPool w xs → InPool w ys))
+private theorem remove (v : V) (xs : List V) (h : InPool v xs) : Cut v xs :=
+  List.rec (motive := fun xs => InPool v xs → Cut v xs) (fun no => False.elim no)
+    (fun a rest ih hit => hit.elim
+      (fun eq => Exists.intro rest (And.intro rfl (fun _ ne occurs =>
+        occurs.elim (fun same => False.elim (ne (same.trans eq.symm))) (fun tail => tail))))
+      (fun tail => (ih tail).elim (fun ys cut => Exists.intro (.cons a ys)
+        (And.intro (congrArg Nat.succ cut.left) (fun w ne occurs =>
+          occurs.elim Or.inl (fun inRest => Or.inr (cut.right w ne inRest))))))) xs h
+
+variable {S : Type u} {A : Type v} {O : Type w}
+variable (step : S → A → Option (PProd S O)) (cost : S → A → Int)
+private abbrev Pair (S : Type u) := PProd S S
+private abbrev Cfg (S : Type u) := PProd (Pair S) Int
+private noncomputable abbrev proj {S : Type u} (x : Cfg S) := x.fst
+private def Edge (x y : Cfg S) : Prop := Exists (fun a => Exists (fun r =>
+  And (Eq (step x.fst.fst a) (.some ⟨y.fst.fst, r⟩))
+    (And (Eq (step x.fst.snd a) (.some ⟨y.fst.snd, r⟩))
+      (Eq y.snd (x.snd.add ((cost x.fst.fst a).sub (cost x.fst.snd a)))))))
+private theorem orderedPairBound (initial : PProd S S) {t : Cfg S}
+    (cmp : ∀ u v : Pair S, Or (Eq u v) (Not (Eq u v)))
+    (zero : ∀ {x y}, Walk (Edge step cost) ⟨initial, Int.zero⟩ x →
+      Walk (Edge step cost) x y → Eq (proj y) (proj x) → Eq x.snd y.snd)
+    (pool : List (Pair S)) (cover : ∀ {x}, Walk (Edge step cost) ⟨initial, Int.zero⟩ x → InPool (proj x) pool)
+    (path : Walk (Edge step cost) ⟨initial, Int.zero⟩ t) :
+    Exists (fun vs => And (Simple proj (Edge step cost) ⟨initial, Int.zero⟩ vs t)
+      (Nat.lt vs.length pool.length)) :=
+  let edgeRel := Edge step cost
+  let origin : Cfg S := ⟨initial, Int.zero⟩
+  let result := fun y => Exists (fun vs => Simple proj edgeRel origin vs y)
+  have base : Simple proj edgeRel origin .nil origin := rfl
+  let covered := fun (xs : List (Cfg S)) => ∀ v, OnPath proj v xs → InPool v pool
+  let Tracked := fun x vs => And (Walk edgeRel origin x) (covered (.cons x vs))
+  have track (vs : List (Cfg S)) : ∀ x, Simple proj edgeRel origin vs x → Tracked x vs :=
+    let add {x xs} (w : Walk edgeRel origin x) (tail : covered xs) : Tracked x xs := And.intro w
+      (fun _ hit => hit.elim (fun eq => Eq.subst (motive := fun v => InPool v pool) eq.symm (cover w)) (tail _))
+    List.rec (motive := fun xs => ∀ x, Simple proj edgeRel origin xs x → Tracked x xs)
+      (fun _ p => add (Eq.subst (motive := Walk edgeRel origin) p stay) (fun _ no => False.elim no))
+      (fun x _ ih _ p => let earlier := ih x p.left
+                         add (extend earlier.left p.right.left) earlier.right) vs
+  let finish {x y vs} (p : Simple proj edgeRel origin vs x) (tail : Walk edgeRel x y)
+      (repeatKey : Eq (proj y) (proj x)) : result y :=
+    Exists.intro vs (Eq.subst (motive := Simple proj edgeRel origin vs)
+      (Eq.map₂ PProd.mk repeatKey.symm (zero (track vs x p).left tail repeatKey)) p)
+  let Seek := fun (vs : List (Cfg S)) => ∀ x, Simple proj edgeRel origin vs x → ∀ y,
+    (∀ {b}, Walk edgeRel b x → Walk edgeRel b y) → Or (Fresh proj y (.cons x vs)) (result y)
+  have seek (vs : List (Cfg S)) : Seek vs :=
+    List.rec (motive := Seek)
+      (fun x p y ext => (cmp (proj y) (proj x)).elim
+        (fun h => .inr (finish p (ext stay) h))
+        (fun h => .inl (fun hit => hit.elim h (fun f => f))))
+      (fun prev _ ih x p y ext => (cmp (proj y) (proj x)).elim
+        (fun h => .inr (finish p (ext stay) h))
+        (fun h => (ih prev p.left y (fun q => ext (extend q p.right.left))).elim
+          (fun rest => .inl (fun hit => hit.elim h rest)) .inr)) vs
+  have bounded (vs : List (Cfg S)) : ∀ y, Simple proj edgeRel origin vs y → ∀ ps : List (Pair S),
+      (∀ v, OnPath proj v (.cons y vs) → InPool v ps) → Nat.lt vs.length ps.length :=
+    let B := fun xs : List (Cfg S) => ∀ y, Simple proj edgeRel origin xs y → ∀ ps : List (Pair S),
+      (∀ v, OnPath proj v (.cons y xs) → InPool v ps) → Nat.lt xs.length ps.length
+    List.rec (motive := B)
+      (fun y _ ps all => (remove (proj y) ps (all _ (.inl rfl))).elim (fun rest cut =>
+        Eq.subst (motive := Nat.lt Nat.zero) cut.left.symm (Nat.succ_le_succ (Nat.zero_le rest.length))))
+      (fun prev xs ih y p ps all => (remove (proj y) ps (all _ (.inl rfl))).elim (fun rest cut =>
+        have smaller := ih prev p.left rest (fun v hit => cut.right v
+          (fun eq => p.right.right (Eq.subst (motive := fun u => OnPath proj u (.cons prev xs)) eq hit))
+          (all v (.inr hit)))
+        Eq.subst (motive := Nat.lt (List.cons prev xs).length) cut.left.symm
+          (Nat.succ_le_succ smaller))) vs
+  have simple := path result (Exists.intro .nil base) (fun {x y} ih edge =>
+      ih.elim (fun vs p => (seek vs x p y (fun q => extend q edge)).elim
+        (fun fresh => Exists.intro (.cons x vs) (And.intro p (And.intro edge fresh)))
+        (fun found => found)))
+  simple.elim (fun vs p => Exists.intro vs (And.intro p (bounded vs t p pool (track vs t p).right)))
+
+variable {S : Type u} {A : Type v} {R : Type w}
+variable (step : S → A → Option (PProd S R)) (cost : S → A → Int)
+
+private theorem empty_weighted (pair : Pair S) : archiveWeightedWalk step cost .nil pair pair Int.zero :=
+  Exists.intro Int.zero (Exists.intro Int.zero
+    (And.intro (And.intro rfl rfl) (And.intro (And.intro rfl rfl) (Int.sub_self Int.zero))))
+
+private theorem length_append_entry (record : List (PProd A R)) (entry : PProd A R) :
+    Eq (record.append (.cons entry .nil)).length record.length.succ :=
+  List.rec (motive := fun xs => Eq (xs.append (.cons entry .nil)).length xs.length.succ)
+    rfl (fun _ _ ih => congrArg Nat.succ ih) record
+
+private def EdgeArchive (x y : Cfg S) (entry : PProd A R) (gap : Int) : Prop :=
+  And (archiveWeightedWalk step cost (.cons entry .nil) x.fst y.fst gap) (Eq y.snd (x.snd.add gap))
+
+private theorem edge_archive {x y : Cfg S} (edge : Edge step cost x y) :
+    Exists (fun entry => Exists (fun gap => EdgeArchive step cost x y entry gap)) :=
+  edge.elim fun action rest => rest.elim fun reading lines =>
+    let gap := (cost x.fst.fst action).sub (cost x.fst.snd action)
+    let left := archiveEnds_single step cost x.fst.fst y.fst.fst action reading lines.left
+    let right := archiveEnds_single step cost x.fst.snd y.fst.snd action reading lines.right.left
+    Exists.intro ⟨action, reading⟩ (Exists.intro gap
+      (And.intro (Exists.intro _ (Exists.intro _ (And.intro left (And.intro right rfl)))) lines.right.right))
+
+private def Realized (x y : Cfg S) (record : List (PProd A R)) (gap : Int) : Prop :=
+  And (archiveWeightedWalk step cost record x.fst y.fst gap) (Eq y.snd (x.snd.add gap))
+
+private theorem realized_empty (x : Cfg S) : Realized step cost x x .nil Int.zero :=
+  And.intro (empty_weighted step cost x.fst) (Int.add_zero x.snd).symm
+
+private theorem extend_realization {x y z : Cfg S} {record : List (PProd A R)} {entry : PProd A R}
+    {g h : Int} (front : Realized step cost x y record g) (last : EdgeArchive step cost y z entry h) :
+    Realized step cost x z (record.append (.cons entry .nil)) (g.add h) :=
+  And.intro (append_weighted_archive_walk step cost front.left last.left)
+    (last.right.trans ((congrArg (fun total : Int => total.add h) front.right).trans (Int.add_assoc x.snd g h)))
+
+private theorem graph_has_archive {x y : Cfg S} (walk : Walk (Edge step cost) x y) :
+    Exists (fun record => Exists (fun gap => Realized step cost x y record gap)) :=
+  walk (fun endpoint => Exists (fun record => Exists (fun gap => Realized step cost x endpoint record gap)))
+    (Exists.intro .nil (Exists.intro Int.zero (realized_empty step cost x)))
+    (fun earlier edge => earlier.elim fun record rest => rest.elim fun g front =>
+      (edge_archive step cost edge).elim fun entry remaining => remaining.elim fun h last =>
+      Exists.intro (record.append (.cons entry .nil)) (Exists.intro (g.add h)
+        (extend_realization step cost front last)))
+
+private theorem simple_has_archive {x y : Cfg S} (path : List (Cfg S))
+    (simple : Simple proj (Edge step cost) x path y) :
+    Exists (fun record => Exists (fun gap =>
+      And (Eq (List.length record) path.length) (Realized step cost x y record gap))) :=
+  List.rec (motive := fun p => ∀ y, Simple proj (Edge step cost) x p y →
+    Exists (fun record => Exists (fun gap =>
+      And (Eq (List.length record) p.length) (Realized step cost x y record gap))))
+    (fun _ equal => Exists.intro .nil (Exists.intro Int.zero (And.intro rfl
+      (Eq.subst (motive := fun z => Realized step cost x z .nil Int.zero) equal (realized_empty step cost x)))))
+    (fun prev _ ih _ s => (ih prev s.left).elim fun record rest => rest.elim fun g front =>
+      (edge_archive step cost s.right.left).elim fun entry remaining => remaining.elim fun h last =>
+      have len := (length_append_entry record entry).trans (congrArg Nat.succ front.left)
+      Exists.intro (record.append (.cons entry .nil)) (Exists.intro (g.add h)
+        (And.intro len (extend_realization step cost front.right last)))) path y simple
+
+private theorem singleton_replay (entry : PProd A R) (origin finish : S) (total : Int)
+    (replay : archiveEnds step cost (.cons entry .nil) origin finish total) :
+    And (Eq (step origin entry.fst) (.some ⟨finish, entry.snd⟩)) (Eq total (cost origin entry.fst)) :=
+  replay.elim fun _ seen => seen.right.right.elim fun _ tail =>
+    have terminal := Eq.map₂ PProd.mk tail.left.left seen.right.left
+    And.intro (seen.left.trans (congrArg Option.some terminal))
+      (tail.right.trans ((congrArg (cost origin entry.fst).add tail.left.right).trans (Int.add_zero _)))
+
+private theorem singleton_edge {entry : PProd A R} {origin finish : Pair S} {gap : Int}
+    (recorded : archiveWeightedWalk step cost (.cons entry .nil) origin finish gap) (offset : Int) :
+    Edge step cost ⟨origin, offset⟩ ⟨finish, offset.add gap⟩ :=
+  recorded.elim fun left rest => rest.elim fun right witnesses =>
+    let l := singleton_replay step cost entry origin.fst finish.fst left witnesses.left
+    let r := singleton_replay step cost entry origin.snd finish.snd right witnesses.right.left
+    have discrepancy := witnesses.right.right.symm.trans (Eq.map₂ Int.sub l.right r.right)
+    Exists.intro entry.fst (Exists.intro entry.snd
+      (And.intro l.left (And.intro r.left (congrArg offset.add discrepancy))))
+
+private theorem empty_endpoints {start finish : Pair S} {gap : Int}
+    (recorded : archiveWeightedWalk step cost .nil start finish gap) : And (Eq start finish) (Eq gap Int.zero) :=
+  recorded.elim fun _ rest => rest.elim fun _ witnesses =>
+    And.intro (Eq.map₂ PProd.mk witnesses.left.left witnesses.right.left.left)
+      (witnesses.right.right.symm.trans ((Eq.map₂ Int.sub witnesses.left.right witnesses.right.left.right).trans
+        (Int.sub_self Int.zero)))
+
+private theorem archive_has_graph (record : List (PProd A R)) {start finish : Pair S} {gap : Int}
+    (recorded : archiveWeightedWalk step cost record start finish gap) (offset : Int) :
+    Walk (Edge step cost) ⟨start, offset⟩ ⟨finish, offset.add gap⟩ :=
+  List.rec (motive := fun record => ∀ start finish gap, archiveWeightedWalk step cost record start finish gap →
+      ∀ offset, Walk (Edge step cost) ⟨start, offset⟩ ⟨finish, offset.add gap⟩)
+    (fun x y d empty offset =>
+      let eq := empty_endpoints step cost empty
+      have terminal : Eq (PProd.mk x offset) (PProd.mk y (offset.add d)) :=
+        Eq.map₂ PProd.mk eq.left (((congrArg offset.add eq.right).trans (Int.add_zero _)).symm)
+      Eq.subst (motive := Walk (Edge step cost) ⟨x, offset⟩) terminal stay)
+    (fun entry _ ih x y d entire offset =>
+      (split_weighted_archive_walk step cost (front := .cons entry .nil) entire).elim fun mid costs =>
+        costs.elim fun h rest => rest.elim fun t parts =>
+        let one := singleton_edge step cost parts.left offset
+        let tail := ih mid y t parts.right.left (offset.add h)
+        have total : Eq ((offset.add h).add t) (offset.add d) :=
+          (Int.add_assoc offset h t).trans (congrArg offset.add parts.right.right.symm)
+        have combined := fun P base advance => tail P (advance base one) advance
+        Eq.subst (motive := fun v => Walk (Edge step cost) ⟨x, offset⟩ ⟨y, v⟩) total combined)
+    record start finish gap recorded offset
+
+private theorem indexed_in_pool (pool : List (PProd S S)) (pair : PProd S S) (index : Nat)
+    (found : Eq (archiveStartAt pool index) (.some pair)) : InPool pair pool :=
+  List.rec (motive := fun pool => ∀ i, Eq (archiveStartAt pool i) (.some pair) → InPool pair pool)
+    (fun _ impossible => False.elim (Eq.subst (motive := fun value : Option (PProd S S) =>
+      Option.casesOn (motive := fun _ => Prop) value True (fun _ => False)) impossible True.intro))
+    (fun head entries tail i =>
+      Nat.rec (motive := fun n => Eq (archiveStartAt (.cons head entries) n) (.some pair) → InPool pair (.cons head entries))
+        (fun eq => Or.inl (congrArg (fun o : Option (PProd S S) => o.getD head) eq.symm))
+        (fun _ _ eq => Or.inr (tail _ eq)) i) pool index found
+
+/-- A finite list covering the reachable ordered pairs gives a finite horizon
+    for signed replay discrepancies when every reachable return has weight zero. -/
+theorem archive_discrepancy_has_short_witness (start : PProd S S)
+    (compare : ∀ x y : PProd S S, Or (Eq x y) (Not (Eq x y))) (pool : List (PProd S S))
+    (covers : ∀ {record finish weight}, archiveWeightedWalk step cost record start finish weight →
+      Exists (fun i => Eq (archiveStartAt pool i) (.some finish)))
+    (zero : ∀ {initial segment atPair offset weight},
+      archiveWeightedWalk step cost initial start atPair offset →
+      archiveWeightedWalk step cost segment atPair atPair weight → Eq weight Int.zero)
+    {record finish weight} (walk : archiveWeightedWalk step cost record start finish weight) :
+    Exists (fun short => And (Nat.lt (List.length short) pool.length)
+      (archiveWeightedWalk step cost short start finish weight)) :=
+  let root := PProd.mk start Int.zero
+  let dest := PProd.mk finish weight
+  have graph : Walk (Edge step cost) root dest :=
+    Eq.subst (motive := fun d => Walk (Edge step cost) root ⟨finish, d⟩)
+      (Int.zero_add weight) (archive_has_graph step cost record walk Int.zero)
+  have reachable : ∀ {x}, Walk (Edge step cost) root x → InPool (proj x) pool :=
+    fun reaches => (graph_has_archive step cost reaches).elim fun _ tail => tail.elim fun _ run =>
+      (covers run.left).elim fun i found => indexed_in_pool pool _ i found
+  have closes : ∀ {x y}, Walk (Edge step cost) root x → Walk (Edge step cost) x y →
+      Eq (proj y) (proj x) → Eq x.snd y.snd :=
+    fun reaches returns eq =>
+      (graph_has_archive step cost reaches).elim fun _ rest => rest.elim fun _ prefixRun =>
+      (graph_has_archive step cost returns).elim fun segment rest => rest.elim fun gap segmentRun =>
+      have loop := Eq.subst (motive := fun p => archiveWeightedWalk step cost segment _ p gap)
+        eq segmentRun.left
+      have gapZero := zero prefixRun.left loop
+      ((segmentRun.right.trans (congrArg _ gapZero)).trans (Int.add_zero _)).symm
+  (orderedPairBound step cost start compare closes pool reachable graph).elim fun path certificate =>
+    (simple_has_archive step cost path certificate.left).elim fun short rest => rest.elim fun gap realized =>
+    have len := Eq.subst (motive := fun n => Nat.lt n pool.length) realized.left.symm certificate.right
+    have exactGap := (realized.right.right.trans (Int.zero_add gap)).symm
+    let valid := Eq.subst (motive := archiveWeightedWalk step cost short start finish) exactGap realized.right.left
+    Exists.intro short (And.intro len valid)
+
+
+/-- A fixed pair of starts admits the prescribed replay gap bound precisely
+    when returns weigh zero and the bound holds on the finite horizon. -/
+theorem archive_replay_gap_bound_iff_closed_zero_and_short (sameReading : R → R → Bool)
+    (correct : ∀ x y, Iff (Eq (sameReading x y) Bool.true) (Eq x y)) (start : PProd S S) (limit : Int)
+    (compare : ∀ x y : PProd S S, Or (Eq x y) (Not (Eq x y))) (pool : List (PProd S S))
+    (covers : ∀ {record finish weight}, archiveWeightedWalk step cost record start finish weight →
+      Exists (fun i => Eq (archiveStartAt pool i) (.some finish))) :
+    let within (record : List (PProd A R)) := ∀ left right,
+      Eq (replayArchiveClock step cost sameReading record start.fst) (Option.some left) →
+      Eq (replayArchiveClock step cost sameReading record start.snd) (Option.some right) →
+      And ((left.sub right).le limit) ((right.sub left).le limit)
+    Iff (∀ record, within record)
+      (And (∀ {initial segment atPair offset weight},
+        archiveWeightedWalk step cost initial start atPair offset →
+        archiveWeightedWalk step cost segment atPair atPair weight → Eq weight Int.zero)
+        (∀ record, Nat.lt (List.length record) pool.length → within record)) :=
+  Iff.intro
+    (fun bounds => And.intro
+      (fun reaches closed => bounded_replays_force_closed_archive_zero step cost sameReading correct
+        reaches closed limit bounds)
+      (fun record _ => bounds record))
+    (fun evidence record left right runL runR =>
+      let run := matching_replays_form_weighted_walk step cost sameReading correct record
+        start.fst start.snd left right runL runR
+      run.elim fun _ path =>
+        (archive_discrepancy_has_short_witness step cost start compare pool covers evidence.left path).elim
+          fun shorter found =>
+        (weighted_walk_has_matching_replays step cost sameReading correct found.right).elim fun lo rest =>
+          rest.elim fun hi compatible =>
+        have fits := evidence.right shorter found.left lo hi compatible.left compatible.right.left
+        have gap := compatible.right.right
+        have opposite := (Int.neg_sub lo hi).symm.trans
+          ((congrArg Int.neg gap).trans (Int.neg_sub left right))
+        And.intro (Eq.subst (motive := fun d : Int => d.le limit) gap fits.left)
+          (Eq.subst (motive := fun d : Int => d.le limit) opposite fits.right))
+
+
+end Omega.Computability
