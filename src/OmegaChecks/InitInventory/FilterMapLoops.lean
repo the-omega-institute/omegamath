@@ -5,6 +5,9 @@ public import Init.Data.Iterators.Lemmas.Combinators.Monadic.FilterMap
 import all Init.Data.Iterators.Consumers.Monadic.Loop
 import all Init.Data.Iterators.PostconditionMonad
 import Init.Data.Iterators.Lemmas.Consumers.Monadic.Loop
+import Init.Data.Iterators.Lemmas.Consumers.Loop
+import Init.Data.Iterators.Lemmas.Combinators.FilterMap
+import Init.Data.Iterators.Lemmas.Producers.List
 /-! Counting the outputs of an identity map or an always-successful filter through
 the original monadic loop suffices to locate a signal on every terminating search.
 Each counter uses the specified candidate at the original unrestricted instance type. -/
@@ -280,5 +283,46 @@ run_cmd
       if bit.isSome then queried := queried + 1 else counted := counted + 1
     unless counted == 29 && queried == 10 do
       throwError "found {counted} counting and {queried} Boolean equations"
+
+/- Replacing the unrestricted instances on both sides by an implementation that returns the
+initial accumulator makes all twelve effectful Boolean equations hold simultaneously.
+A successful test on one element distinguishes this model from the official loop. -/
+universe u v w x y
+@[instance_reducible] private def initialMap : type_of% @Map.instIteratorLoop.{u,v,w,x,y} := by
+  intros
+  exact ⟨fun _ _ _ _ acc _ => pure acc⟩
+@[instance_reducible] private def initialFilter : type_of% @FilterMap.instIteratorLoop.{u,v,w,x,y} := by
+  intros
+  exact ⟨fun _ _ _ _ acc _ => pure acc⟩
+
+open Lean Meta Elab Command in
+run_cmd
+  liftTermElabM do
+    for consumer in ["all", "allM", "any", "anyM"] do
+      for combinator in ["filterM", "filterMapM", "mapM"] do
+        let name := `Std.IterM ++ Name.mkSimple (consumer ++ "_" ++ combinator)
+        let ci ← getConstInfo name
+        let statement := ci.type.replace fun e => do
+          let .const fn ls := e | none
+          if fn == ``Map.instIteratorLoop then some (mkConst ``initialMap ls)
+          else if fn == ``FilterMap.instIteratorLoop then some (mkConst ``initialFilter ls)
+          else none
+        unless statement.getUsedConstants.contains ``initialMap do throwError "missing map loop at {name}"
+        unless (statement.getUsedConstants.contains ``initialFilter) == (combinator != "mapM") do
+          throwError "unexpected filter loop at {name}"
+        forallTelescope statement fun xs eqn => do
+          let some (_, lhs, _) := eqn.eq? | throwError "expected equality at {name}"
+          let proof ← mkLambdaFVars xs (← mkEqRefl lhs)
+          let env ← getEnv
+          let .ok inferred := Kernel.check env {} proof | throwError "invalid proof at {name}"
+          unless Kernel.isDefEqGuarded env {} inferred statement do
+            throwError "the initial-value model does not satisfy {name}"
+
+example : ([0].iter.map id).any (fun _ => true) = true := by
+  rw [← Iter.any_toList, Iter.toList_map, List.toList_iter]
+  rfl
+example : (@IterM.any _ _ _ _ _ (initialMap (α := ListIterator Nat) (m := Id) (n := Id) (o := Id)
+    (lift := fun _ => monadLift) (f := fun x : Nat => pure (id x))) (fun _ => true)
+    ([0].iter.toIterM.map id)).down = false := by rfl
 
 end OmegaChecks.InitBoundaries.Collector.FilterMapEquations

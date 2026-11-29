@@ -107,7 +107,12 @@ For any/all and anyM/allM with pure mapping or filtering, the iterator that
 emits the first successful bounded-simulation index supplies a Boolean
 observation instead. not_computable_filter_map_bit excludes a total
 computable observer distinguishing programs returning zero from those
-returning one, even at a fixed input. -/
+returning one, even at a fixed input.
+For mapM, filterM and filterMapM combined with any, anyM, all or allM, both
+sides instead invoke a replacement loop. FilterMapEquations verifies all
+twelve equations for the loop returning the initial accumulator, alongside
+its disagreement with the official any test on a singleton. These equations
+alone allow this behavior. The official loop still requires finite agreement. -/
 
 /- The official public types refer to Std.Iterators.Types.FilterMap.instIteratorLoop.
 The default loop used here must also run on potentially infinite iterators.
