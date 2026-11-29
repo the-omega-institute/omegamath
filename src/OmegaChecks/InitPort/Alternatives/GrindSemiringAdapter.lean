@@ -19,6 +19,21 @@ group are checked in `OmegaChecks.InitBoundaries.RingEnvelopeExact`.
 open Lean.Grind Lean.Grind.CommRing
 namespace OmegaChecks.InitPort.Alternatives
 
+public theorem Lean.Grind.CommRing.Poly.insert_Nonneg :
+    type_of% @_root_.Lean.Grind.CommRing.Poly.insert_Nonneg := by
+  intro k m p hk hp
+  fun_cases Poly.insert
+  · exact hp
+  · exact Poly.addConst_NonnegCoeffs hk hp
+  · fun_induction Poly.insert.go
+    · exact .add _ _ _ hk hp
+    · cases hp; assumption
+    · cases hp
+      exact .add _ _ _ (Int.add_nonneg hk (by assumption)) (by assumption)
+    · exact .add _ _ _ hk hp
+    · cases hp
+      exact .add _ _ _ (by assumption) (by apply_assumption; assumption)
+
 public theorem Lean.Grind.CommRing.Poly.num_zero_NonnegCoeffs : (Poly.num 0).NonnegCoeffs :=
   Poly.NonnegCoeffs.num 0 (Int.le_refl 0)
 

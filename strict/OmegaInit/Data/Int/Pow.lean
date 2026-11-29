@@ -16,3 +16,5 @@ port_alternative_proof Int.pow_zero from OmegaChecks.InitPort.Alternatives.Integ
 port_alternative_proof Int.pow_succ from OmegaChecks.InitPort.Alternatives.Integer
 
 port_proof Int.pow_nonneg by_constructive_casts
+
+port_proof Int.toNat_pow_of_nonneg by_constructive_rules

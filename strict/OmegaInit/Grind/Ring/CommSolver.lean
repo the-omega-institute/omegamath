@@ -5,6 +5,8 @@ Authors: Leonardo de Moura
 -/
 module
 prelude
+import OmegaInit.LawfulBEqTactics
+import OmegaInit.Data.BEq
 public import OmegaInit.Data.Bool
 public import OmegaInit.Data.Ord.Basic
 public import OmegaInit.SizeOf
@@ -176,9 +178,6 @@ port_definition Lean.Grind.CommRing.instBEqPoly.beq with_pinned_visibility
 port_structural_code Lean.Grind.CommRing.instBEqPoly.beq on_arg 1
 port_definition Lean.Grind.CommRing.instBEqPoly with_pinned_visibility
 
-namespace Omega.Lean.Grind.CommRing
-attribute [instance] Power._sizeOf_inst instBEqPower Mon._sizeOf_inst instBEqMon instBEqPoly
-end Omega.Lean.Grind.CommRing
 
 port_private_declaration Lean.Grind.CommRing.Power.denote.match_1.splitter
 port_proof Lean.Grind.CommRing.Power.denote_eq by_constructive_casts
@@ -234,3 +233,76 @@ port_private_declaration Lean.Grind.CommRing.Poly.pow.match_1.splitter
 port_proof Lean.Grind.CommRing.Poly.pow.match_1.congr_eq_3 by_constructive_casts
 port_proof Lean.Grind.CommRing.Poly.pow.eq_def by_constructive_casts
 port_proof Lean.Grind.CommRing.Poly.pow.induct_unfolding by_constructive_casts
+
+port_proof Lean.Grind.CommRing.Mon.denote_concat by_constructive_rules
+port_proof Lean.Grind.CommRing.Mon.mul.go.eq_def by_constructive_rules
+port_private_declaration Lean.Grind.CommRing.Mon.mul.go.match_1.splitter
+port_proof Lean.Grind.CommRing.Mon.mul.go.match_1.congr_eq_3 by_constructive_rules
+port_proof Lean.Grind.CommRing.Mon.mul.go.match_1.congr_eq_2 by_constructive_rules
+port_proof Lean.Grind.CommRing.Mon.mul.go.match_1.congr_eq_1 by_constructive_rules
+port_proof Lean.Grind.CommRing.Mon.mul.go.induct_unfolding by_constructive_rules
+port_alternative_proof Lean.Grind.CommRing.Mon.denote_mul from OmegaChecks.InitPort.Alternatives.GrindRing by_constructive_rules
+port_proof Lean.Grind.CommRing.instBEqMon.beq.eq_1 by_constructive_rules
+port_proof Lean.Grind.CommRing.instBEqMon.beq_spec_1 by_constructive_rules
+port_definition Lean.Grind.CommRing.Mon.noConfusionType with_pinned_visibility
+port_definition Lean.Grind.CommRing.Mon.noConfusion with_pinned_visibility
+port_definition Lean.Grind.CommRing.Mon.mult.noConfusion with_pinned_visibility
+port_private_declaration Lean.Grind.CommRing.instBEqMon.beq.match_1.splitter._sparseCasesOn_3 by_sparse_cases
+port_private_declaration Lean.Grind.CommRing.instBEqMon.beq.match_1.splitter._sparseCasesOn_5 by_sparse_cases
+port_private_declaration Lean.Grind.CommRing.instBEqMon.beq.match_1.splitter by_sparse_cases
+port_proof Lean.Grind.CommRing.Mon.brecOn.eq by_constructive_rules
+port_proof Lean.Grind.CommRing.instBEqMon.beq._sparseCasesOn_1.else_eq by_sparse_cases
+port_proof Lean.Grind.CommRing.instBEqMon.beq._sparseCasesOn_2.else_eq by_sparse_cases
+port_proof Lean.Grind.CommRing.instBEqMon.beq.eq_def by_sparse_cases
+port_proof Lean.Grind.CommRing.instBEqMon.beq.eq_3 by_sparse_cases
+port_proof Lean.Grind.CommRing.instBEqMon.beq_spec_3 by_constructive_rules
+port_proof Lean.Grind.CommRing.instBEqPower.beq.eq_1 by_constructive_rules
+port_proof Lean.Grind.CommRing.instBEqPower.beq_spec_1 by_constructive_rules
+port_proof Lean.Grind.CommRing.instReflBEqPower by_constructive_rules
+port_proof Lean.Grind.CommRing.instBEqMon.beq.eq_2 by_constructive_rules
+port_proof Lean.Grind.CommRing.instBEqMon.beq_spec_2 by_constructive_rules
+port_proof Lean.Grind.CommRing.instReflBEqMon by_constructive_rules
+port_proof Lean.Grind.CommRing.instLawfulBEqPower by_constructive_rules
+port_proof Lean.Grind.CommRing.instLawfulBEqMon by_constructive_rules
+port_proof Lean.Grind.CommRing.instBEqPoly.beq.eq_2 by_constructive_rules
+port_proof Lean.Grind.CommRing.instBEqPoly.beq_spec_2 by_constructive_rules
+port_proof Lean.Grind.CommRing.instBEqPoly.beq.eq_1 by_constructive_rules
+port_proof Lean.Grind.CommRing.instBEqPoly.beq_spec_1 by_constructive_rules
+port_proof Lean.Grind.CommRing.instReflBEqPoly by_constructive_rules
+port_private_declaration Lean.Grind.CommRing.instBEqPoly.beq.match_1.splitter._sparseCasesOn_3 by_sparse_cases
+port_private_declaration Lean.Grind.CommRing.instBEqPoly.beq.match_1.splitter._sparseCasesOn_5 by_sparse_cases
+port_private_declaration Lean.Grind.CommRing.instBEqPoly.beq.match_1.splitter by_sparse_cases
+port_proof Lean.Grind.CommRing.instBEqPoly.beq._sparseCasesOn_2.else_eq by_sparse_cases
+port_proof Lean.Grind.CommRing.instBEqPoly.beq._sparseCasesOn_1.else_eq by_sparse_cases
+port_proof Lean.Grind.CommRing.instBEqPoly.beq.eq_def by_sparse_cases
+port_proof Lean.Grind.CommRing.instBEqPoly.beq.eq_3 by_sparse_cases
+port_proof Lean.Grind.CommRing.instBEqPoly.beq_spec_3 by_constructive_rules
+port_proof Lean.Grind.CommRing.instLawfulBEqPoly by_constructive_rules
+port_proof Lean.Grind.CommRing.Poly.pow_nc.eq_def by_constructive_rules
+port_proof Lean.Grind.CommRing.Poly.pow_nc.induct_unfolding by_constructive_rules
+port_proof Lean.Grind.CommRing.Poly.mul_nc.go.eq_def by_constructive_rules
+port_proof Lean.Grind.CommRing.Poly.mul_nc.go.induct_unfolding by_constructive_rules
+port_proof Lean.Grind.CommRing.Poly.insert.go.eq_def by_constructive_rules
+port_proof Lean.Grind.CommRing.Poly.insert.go.induct_unfolding by_constructive_rules
+port_proof Lean.Grind.CommRing.Poly.mulMon_nc.go.eq_def by_constructive_rules
+port_proof Lean.Grind.CommRing.Poly.mulMon_nc.go.induct_unfolding by_constructive_rules
+port_proof Lean.Grind.CommRing.Mon.mulPow_nc.eq_def by_constructive_rules
+port_proof Lean.Grind.CommRing.Mon.denote.match_1.congr_eq_2 by_constructive_rules
+port_private_declaration Lean.Grind.CommRing.Mon.denote.match_1.splitter
+port_proof Lean.Grind.CommRing.Mon.denote.match_1.congr_eq_1 by_constructive_rules
+port_proof Lean.Grind.CommRing.Mon.mulPow_nc.fun_cases_unfolding by_constructive_rules
+port_proof Lean.Grind.CommRing.Mon.denote_mulPow_nc by_constructive_rules
+port_private_declaration Lean.Grind.CommRing.Mon.mul_nc.match_1.splitter._sparseCasesOn_3 by_sparse_cases
+port_private_declaration Lean.Grind.CommRing.Mon.mul_nc.match_1.splitter by_sparse_cases
+port_proof Lean.Grind.CommRing.Mon.mul_nc.eq_def by_sparse_cases
+port_proof Lean.Grind.CommRing.Mon.mul_nc.match_1.congr_eq_2 by_sparse_cases
+port_proof Lean.Grind.CommRing.Mon.mul_nc.match_1.congr_eq_1 by_sparse_cases
+port_proof Lean.Grind.CommRing.Mon.mul_nc.match_1.congr_eq_3 by_sparse_cases
+port_proof Lean.Grind.CommRing.Mon.mul_nc.induct_unfolding by_sparse_cases
+port_proof Lean.Grind.CommRing.Mon.denote_mul_nc by_constructive_rules
+
+namespace Omega.Lean.Grind.CommRing
+attribute [instance] Power._sizeOf_inst instBEqPower instReflBEqPower instLawfulBEqPower
+attribute [instance] Mon._sizeOf_inst instBEqMon instReflBEqMon instLawfulBEqMon
+attribute [instance] instBEqPoly instReflBEqPoly instLawfulBEqPoly
+end Omega.Lean.Grind.CommRing

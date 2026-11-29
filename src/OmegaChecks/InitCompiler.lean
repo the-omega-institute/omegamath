@@ -366,7 +366,7 @@ private def alternativeSource (owner : Name) : IO Environment := do
 /-- Use a checked constructive implementation of an official theorem or definition. -/
 @[command_parser, builtin_command_parser] def portAlternativeProof := leading_parser
   ("port_alternative_proof " <|> "port_alternative_definition ") >> ident >> " from " >> ident >>
-    optional (" with_recursor_code" <|> " exposing_proof" <|> " with_equivalent_type") >>
+    optional (" with_recursor_code" <|> " exposing_proof" <|> " with_equivalent_type" <|> " by_constructive_rules") >>
     optional (" with_private_proofs " >> sepBy1 ident ",") >> optional (" unfolding " >> ident)
 
 @[builtin_command_elab portAlternativeProof] def elabPortAlternativeProof : CommandElab := fun stx => do
@@ -376,8 +376,9 @@ private def alternativeSource (owner : Name) : IO Environment := do
   let isProof := stx[0].getAtomVal == "port_alternative_proof"
   let expose := !stx[4].isNone && stx[4][0].getAtomVal == "exposing_proof"
   let equivalent := !stx[4].isNone && stx[4][0].getAtomVal == "with_equivalent_type"
+  let useRules := !stx[4].isNone && stx[4][0].getAtomVal == "by_constructive_rules"
   unless equivalent || stx[6].isNone do throwError "type unfolding requires a checked equivalent type"
-  if !stx[4].isNone && isProof != (expose || equivalent) then throwError "incompatible implementation option"
+  if !stx[4].isNone && isProof != (expose || equivalent || useRules) then throwError "incompatible implementation option"
   unless scope.isPrefixOf owner && info.isTheorem == isProof do throwError "unexpected alternative kind or module"
   let model ← alternativeSource owner
   let name := scope ++ info.name
@@ -417,7 +418,11 @@ private def alternativeSource (owner : Name) : IO Environment := do
   else pure info.type
   liftCoreM do
     let type ← annotateDefaultType info.name (← ofExcept (translateProofTerm src pinnedType))
-    let value ← sourceValue src (body.instantiateLevelParams params levels) stx[5]
+    let body := body.instantiateLevelParams params levels
+    let value ← if useRules then
+        unless stx[5].isNone do throwError "constructive rules require the original proof dependencies"
+        translateConstructiveBody src body (← loadConstructiveRules)
+      else sourceValue src body stx[5]
     let target := omegaName info.name
     if isProof then
       if expose then

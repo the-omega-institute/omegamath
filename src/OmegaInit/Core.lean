@@ -11,7 +11,7 @@ namespace Omega.And
 export _root_.And (comm elim symm)
 end Omega.And
 namespace Omega.BEq
-export _root_.BEq (rfl)
+export _root_.BEq (refl rfl)
 end Omega.BEq
 namespace Omega.Bool
 export _root_.Bool (of_not_eq_false of_not_eq_true)

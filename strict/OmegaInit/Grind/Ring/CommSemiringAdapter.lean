@@ -129,3 +129,25 @@ port_proof Lean.Grind.CommRing.Poly.mul_go_NonnegCoeffs by_constructive_casts
 port_proof Lean.Grind.CommRing.Poly.mul_NonnegCoeffs by_constructive_casts
 port_proof Lean.Grind.CommRing.Poly.pow_NonnegCoeffs by_constructive_casts
 port_proof Lean.Grind.CommRing.Expr.toPolyS_NonnegCoeffs by_constructive_rules
+
+port_proof Lean.Grind.CommRing.Poly.denoteS_mulMon by_constructive_rules
+port_proof Lean.Grind.CommRing.Poly.denoteS_mul_go by_constructive_rules
+port_proof Lean.Grind.CommRing.Poly.denoteS_mul by_constructive_rules
+port_proof Lean.Grind.CommRing.Poly.denoteS_pow by_constructive_rules
+port_proof Lean.Grind.CommRing.Expr.denoteS_toPolyS by_constructive_rules
+port_proof Lean.Grind.CommRing.eq_normS by_constructive_rules
+port_alternative_proof Lean.Grind.CommRing.Poly.insert_Nonneg from OmegaChecks.InitPort.Alternatives.GrindSemiringAdapter
+port_proof Lean.Grind.CommRing.Poly.mulMon_nc_go_NonnegCoeffs by_constructive_rules
+port_proof Lean.Grind.CommRing.Poly.mulMon_nc_NonnegCoeffs by_constructive_rules
+port_proof Lean.Grind.CommRing.Poly.mul_nc_go_NonnegCoeffs by_constructive_rules
+port_proof Lean.Grind.CommRing.Poly.mul_nc_NonnegCoeffs by_constructive_rules
+port_proof Lean.Grind.CommRing.Poly.pow_nc_NonnegCoeffs by_constructive_rules
+port_proof Lean.Grind.CommRing.Poly.denoteS_insert by_constructive_rules
+port_proof Lean.Grind.CommRing.Poly.denoteS_mulMon_nc_go by_constructive_rules
+port_proof Lean.Grind.CommRing.Poly.denoteS_mulMon_nc by_constructive_rules
+port_proof Lean.Grind.CommRing.Poly.denoteS_mul_nc_go by_constructive_rules
+port_proof Lean.Grind.CommRing.Poly.denoteS_mul_nc by_constructive_rules
+port_proof Lean.Grind.CommRing.Poly.denoteS_pow_nc by_constructive_rules
+port_proof Lean.Grind.CommRing.Expr.toPolyS_nc_NonnegCoeffs by_constructive_rules
+port_proof Lean.Grind.CommRing.Expr.denoteS_toPolyS_nc by_constructive_rules
+port_proof Lean.Grind.CommRing.eq_normS_nc by_constructive_rules

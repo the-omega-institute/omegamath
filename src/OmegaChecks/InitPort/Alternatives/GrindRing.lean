@@ -179,6 +179,21 @@ public theorem Lean.Grind.CommRing.eq_of_powerRevlex :
     rw [Bool.cond_pos h] at eq
     cases eq
 
+open AddCommMonoid NatModule Semiring CommSemiring in
+public theorem Lean.Grind.CommRing.Mon.denote_mul : type_of% @_root_.Lean.Grind.CommRing.Mon.denote_mul := by
+  intro α _ ctx m n
+  unfold Mon.mul
+  generalize hugeFuel = fuel
+  fun_induction Mon.mul.go <;> simp [Mon.denote, Mon.denote_concat, one_mul,
+    mul_assoc, mul_left_comm, CommSemiring.mul_comm, *]
+  next h₁ h₂ _ =>
+    have eqOfBlt {a b : Nat} (hab : a.blt b = false) (hba : b.blt a = false) : a = b :=
+      @_root_.Lean.Grind.CommRing.eq_of_powerRevlex a b (by
+        unfold powerRevlex
+        rw [Bool.cond_neg hab, Bool.cond_neg hba])
+    have same := eqOfBlt h₁ h₂
+    simp [Power.denote_eq, pow_add, same]
+
 public theorem Lean.Grind.CommRing.Mon.eq_of_revlexWF : type_of% @_root_.Lean.Grind.CommRing.Mon.eq_of_revlexWF := by
   intro a b
   apply Mon.revlexWF.induct_unfolding (fun m n o => o = .eq → m = n) _ _ _ _ _ _ a b
