@@ -2,11 +2,13 @@ module
 public import Lean
 import all Init.Data.Iterators.Basic
 import all Init.Data.Iterators.Combinators.Monadic.Take
+import OmegaChecks.InitPort.Alternatives.Collect.Steps
+import OmegaChecks.InitPort.Alternatives.Logic
 public import OmegaChecks.InitInventory.Replay
 meta import OmegaChecks.InitInventory.Replay
 
 namespace OmegaChecks.InitBoundaries.TakeFiniteness
-open Std Std.Iterators
+open Std Std.Iterators Std.Iterators.Types
 universe u v
 
 public abbrev RelationDecision := (α : Type u) → (r : α → α → Prop) → Decidable (WellFounded r)
@@ -118,6 +120,45 @@ public theorem weakExcludedMiddle (dec : FiniteDecision.{u,v}) (P : Prop) : ¬P 
   | .isFalse possible => .inr possible
 
 
+/-- A supplied finiteness decision identifies the strict relation pointwise with
+the finite or productive branch in the pinned unfolding. -/
+public theorem relationBranch {α β : Type w} {m : Type w → Type v}
+    [Monad m] [Iterator α m β] [Productive α m] [d : Decidable (Finite α m)]
+    (a b : IterM (α := Take α m) m β) :
+    (a.internalState.countdown < b.internalState.countdown ∨
+      a.internalState.countdown = b.internalState.countdown ∧
+        (a.internalState.inner.finitelyManySkips.Rel b.internalState.inner.finitelyManySkips ∨
+        Finite α m ∧ a.internalState.inner.finitelyManySteps!.Rel b.internalState.inner.finitelyManySteps!)) ↔
+      (if _ : Finite α m then
+        InvImage (Prod.Lex Nat.lt_wfRel.rel IterM.TerminationMeasures.Finite.Rel)
+          (fun it : IterM (α := Take α m) m β => (it.internalState.countdown, it.internalState.inner.finitelyManySteps))
+      else
+        InvImage (Prod.Lex Nat.lt_wfRel.rel IterM.TerminationMeasures.Productive.Rel)
+          (fun it : IterM (α := Take α m) m β => (it.internalState.countdown, it.internalState.inner.finitelyManySkips))) a b := by
+  cases d with
+  | isTrue hf =>
+    change _ ↔ Prod.Lex _ _ _ _
+    refine Iff.trans ?_ OmegaChecks.InitPort.Alternatives.Prod.lex_def.symm
+    constructor
+    · rintro (hlt | ⟨heq, hp | ⟨_, hfin⟩⟩)
+      · exact Or.inl hlt
+      · exact Or.inr ⟨heq, OmegaChecks.InitPort.Alternatives.Std.IterM.TerminationMeasures.Finite.Rel.of_productive hp⟩
+      · exact Or.inr ⟨heq, hfin⟩
+    · rintro (hlt | ⟨heq, hfin⟩)
+      · exact Or.inl hlt
+      · exact Or.inr ⟨heq, Or.inr ⟨hf, hfin⟩⟩
+  | isFalse hnf =>
+    change _ ↔ Prod.Lex _ _ _ _
+    refine Iff.trans ?_ OmegaChecks.InitPort.Alternatives.Prod.lex_def.symm
+    constructor
+    · rintro (hlt | ⟨heq, hp | ⟨hf, _⟩⟩)
+      · exact Or.inl hlt
+      · exact Or.inr ⟨heq, hp⟩
+      · exact False.elim (hnf hf)
+    · rintro (hlt | ⟨heq, hp⟩)
+      · exact Or.inl hlt
+      · exact Or.inr ⟨heq, Or.inl hp⟩
+
 open Lean Meta Elab.Command in
 run_cmd
   let env ← getEnv
@@ -125,17 +166,23 @@ run_cmd
   let some idx := env.getModuleIdx? owner | throwError "missing Take module"
   let some equation := env.header.moduleData[idx]!.constants.find? (·.name == `Std.Iterators.Types.Take.Rel.eq_1)
     | throwError "missing Take relation equation in its defining module"
+  let pub ← importModules #[{module := owner}] {} (level := .exported)
   let [u, v] := equation.levelParams | throwError "unexpected Take equation universes"
   let levels := [Level.param u, Level.param v]
   liftTermElabM do
     forallTelescope (equation.type.instantiateLevelParams equation.levelParams levels) fun xs conclusion => do
-      let some (_, _, branches) := conclusion.eq? | throwError "missing Take relation equation"
+      let some (_, lhs, branches) := conclusion.eq? | throwError "missing Take relation equation"
       unless branches.isAppOfArity ``dite 5 do throwError "missing Take finiteness branches"
+      let reflexive ← mkForallFVars xs (mkApp conclusion.appFn! lhs)
+      unless Kernel.isDefEqGuarded pub {} equation.type reflexive do
+        throwError "the pinned public Take equation is no longer definitionally reflexive"
       let dec := branches.getAppArgs[2]!
       unless dec.isAppOfArity ``Classical.propDecidable 1 do throwError "unexpected Take finiteness decision"
       let actual ← mkForallFVars xs (← inferType dec)
       unless Kernel.isDefEqGuarded env {} actual (mkConst ``FiniteDecision levels) do
         throwError "Take finiteness decision differs from the bidirectional reduction"
+  unless (← collectAxioms ``relationBranch).isEmpty do
+    throwError "the pointwise Take branch correspondence uses axioms"
   let official ← importModules #[{module := `Lean}] {} (level := .private)
   discard <| replayBoundaryDependencies official env [``decideRelation, ``decideFinite, ``weakExcludedMiddle, ``oppositeFiniteTags]
 
