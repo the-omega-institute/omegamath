@@ -508,6 +508,11 @@ def main():
                             f"public example : Omega.Nat.div {numerator} {denominator} = {numerator // denominator} := rfl\n")
                 run("lean", "--stdin", text=True, input=division, env=hosted_env)
             run("lean", HERE / "consumers/QuotientConsumer.lean", env=hosted_env)
+            if has_interfaces(product / "inventory.jsonl", {
+                    "Init.Data.Iterators.Combinators.Take": {"Std.Iter.take"},
+                    "Init.Data.Iterators.Combinators.Monadic.Take": {"Std.Iterators.Types.Take.instIterator"}}):
+                run("lean", "-c", stage / "iterator-take-client.c",
+                    HERE / "consumers/IteratorTakeConsumer.lean", env=hosted_env)
             if ring_client:
                 run("lean", HERE / "consumers/GrindRingDefaults.lean", env=hosted_env)
             if bitwise_client:

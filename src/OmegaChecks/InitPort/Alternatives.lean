@@ -1,6 +1,7 @@
 module
 
 public import OmegaChecks.InitPort.Alternatives.IteratorAttach
+public import OmegaChecks.InitPort.Alternatives.IteratorTake
 public import OmegaChecks.InitPort.Alternatives.Postcondition
 public import Lean
 public import OmegaChecks.InitPort.Alternatives.AC
