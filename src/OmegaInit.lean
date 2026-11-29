@@ -38,6 +38,7 @@ public import OmegaInit.Data.BitVec.Lemmas
 public import OmegaInit.Data.Bool
 public import OmegaInit.Data.ByteArray.Basic
 public import OmegaInit.Data.ByteArray.Bootstrap
+public import OmegaInit.Data.ByteArray.Extra
 public import OmegaInit.Data.Char
 public import OmegaInit.Data.Dyadic.Basic
 public import OmegaInit.Data.Erased
@@ -154,6 +155,7 @@ public import OmegaInit.Data.String.Slice
 public import OmegaInit.Data.Subtype
 public import OmegaInit.Data.Sum
 public import OmegaInit.Data.ToString.Extra
+public import OmegaInit.Data.UInt.Basic
 public import OmegaInit.Data.UInt.BasicAux
 public import OmegaInit.Data.UInt.Lemmas
 public import OmegaInit.Data.UInt.Log2
