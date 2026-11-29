@@ -5,6 +5,7 @@ Author: Leonardo de Moura
 -/
 module
 prelude
+public import OmegaInit.SizeOf
 public import OmegaInit.Core
 public import OmegaInit.SizeOf
 import OmegaInit.SimpLemmas
@@ -89,3 +90,9 @@ port_definition Prod.lex with_native_code with_pinned_visibility
 port_definition Prod.instWellFoundedRelation with_native_code with_pinned_visibility
 attribute [instance] Omega.Prod.instWellFoundedRelation
 port_alternative_proof Prod.lex_def from OmegaChecks.InitPort.Alternatives.Logic
+
+port_definition Prod.instWellFoundedRelation with_pinned_visibility
+port_definition measure with_pinned_visibility
+port_definition sizeOfWFRel with_pinned_visibility
+attribute [instance 100] Omega.sizeOfWFRel
+attribute [instance] Omega.Prod.instWellFoundedRelation

@@ -754,7 +754,7 @@ namespace Nat
 export _root_.Omega.Nat (sub_lt_sub_left)
 end Nat
 
-port_definition Nat.blt with_native_code
+port_definition Nat.blt with_native_code with_pinned_visibility
 
 public section
 namespace Nat

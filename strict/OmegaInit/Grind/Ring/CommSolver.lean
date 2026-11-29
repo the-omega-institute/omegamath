@@ -5,6 +5,10 @@ Authors: Leonardo de Moura
 -/
 module
 prelude
+public import OmegaInit.Data.Ord.Basic
+public import OmegaInit.SizeOf
+import OmegaInit.Data.Nat.Bitwise.Lemmas
+public import OmegaInit.Data.Nat.Bitwise.Basic
 public import OmegaInit.Data.RArray
 public import OmegaInit.Grind.Ring.Field
 public import OmegaInit.Grind.Ordered.Ring
@@ -64,3 +68,113 @@ port_definition Lean.Grind.CommRing.Mon.denote._f with_pinned_visibility
 port_definition Lean.Grind.CommRing.Mon.denote with_pinned_visibility
 port_structural_code Lean.Grind.CommRing.Mon.denote on_arg 4
 port_proof Lean.Grind.CommRing.Expr.brecOn.eq by_constructive_casts
+
+port_definition Lean.Grind.CommRing.Mon.degree._f with_pinned_visibility
+port_definition Lean.Grind.CommRing.Mon.degree with_pinned_visibility
+port_structural_code Lean.Grind.CommRing.Mon.degree on_arg 1
+port_definition Lean.Grind.CommRing.powerRevlex with_pinned_visibility
+port_definition Lean.Grind.CommRing.Mon.revlexWF.match_1 with_pinned_visibility
+port_definition Lean.Grind.CommRing.Power._sizeOf_1 with_pinned_visibility
+port_definition Lean.Grind.CommRing.Power._sizeOf_inst with_pinned_visibility
+port_definition Lean.Grind.CommRing.Mon._sizeOf_1 with_pinned_visibility
+port_definition Lean.Grind.CommRing.Mon._sizeOf_inst with_pinned_visibility
+port_alternative_proof Lean.Grind.CommRing.Mon.revlexWF._unary._proof_3 from OmegaChecks.InitPort.Alternatives.GrindRing
+port_proof Lean.Grind.CommRing.Mon.revlexWF._unary._proof_1 by_constructive_casts
+port_alternative_proof Lean.Grind.CommRing.Mon.revlexWF._unary._proof_2 from OmegaChecks.InitPort.Alternatives.GrindRing
+port_alternative_proof Lean.Grind.CommRing.Mon.revlexWF._unary._proof_4 from OmegaChecks.InitPort.Alternatives.GrindRing
+port_definition Lean.Grind.CommRing.Mon.revlexWF._unary with_pinned_visibility
+port_definition Lean.Grind.CommRing.Mon.revlexWF with_native_code with_pinned_visibility
+port_alternative_proof Lean.Grind.CommRing.Mon.revlexWF._unary.eq_def from OmegaChecks.InitPort.Alternatives.GrindRing
+port_proof Lean.Grind.CommRing.Mon.revlexWF.eq_def by_pointwise_recursion
+port_definition Lean.Grind.CommRing.Mon.mul.go.match_3 with_pinned_visibility
+port_definition Lean.Grind.CommRing.Mon.revlexFuel._f with_pinned_visibility
+port_definition Lean.Grind.CommRing.Mon.revlexFuel with_pinned_visibility
+port_structural_code Lean.Grind.CommRing.Mon.revlexFuel on_arg 1
+port_definition Lean.Grind.CommRing.hugeFuel with_pinned_visibility
+port_definition Lean.Grind.CommRing.Mon.revlex with_pinned_visibility
+port_definition Lean.Grind.CommRing.Mon.grevlex with_pinned_visibility
+port_definition Lean.Grind.CommRing.Poly.combine.go.match_1 with_pinned_visibility
+port_definition Lean.Grind.CommRing.Poly.insert.go.match_1 with_pinned_visibility
+port_definition Lean.Grind.CommRing.Poly.denote.match_1 with_pinned_visibility
+port_definition Lean.Grind.CommRing.Poly.addConst.go._f with_pinned_visibility
+port_definition Lean.Grind.CommRing.Poly.addConst.go with_pinned_visibility
+port_structural_code Lean.Grind.CommRing.Poly.addConst.go on_arg 2
+port_definition Lean.Grind.CommRing.Poly.addConst with_pinned_visibility
+port_definition Lean.Grind.CommRing.Poly.concat._f with_pinned_visibility
+port_definition Lean.Grind.CommRing.Poly.concat with_pinned_visibility
+port_structural_code Lean.Grind.CommRing.Poly.concat on_arg 1
+port_definition Lean.Grind.CommRing.Poly.combine.go._f with_pinned_visibility
+port_definition Lean.Grind.CommRing.Poly.combine.go with_pinned_visibility
+port_structural_code Lean.Grind.CommRing.Poly.combine.go on_arg 1
+port_definition Lean.Grind.CommRing.Poly.combine with_pinned_visibility
+port_definition Lean.Grind.CommRing.Poly.pow.match_1 with_pinned_visibility
+port_definition Lean.Grind.CommRing.Poly.mulConst.go._f with_pinned_visibility
+port_definition Lean.Grind.CommRing.Poly.mulConst.go with_pinned_visibility
+port_structural_code Lean.Grind.CommRing.Poly.mulConst.go on_arg 2
+port_definition Lean.Grind.CommRing.Poly.mulConst with_pinned_visibility
+port_definition Lean.Grind.CommRing.Power.varLt with_pinned_visibility
+port_definition Lean.Grind.CommRing.Mon.concat._f with_pinned_visibility
+port_definition Lean.Grind.CommRing.Mon.concat with_pinned_visibility
+port_structural_code Lean.Grind.CommRing.Mon.concat on_arg 1
+port_definition Lean.Grind.CommRing.Mon.mul.go.match_1 with_pinned_visibility
+port_definition Lean.Grind.CommRing.Mon.mul.go._f with_pinned_visibility
+port_definition Lean.Grind.CommRing.Mon.mul.go with_pinned_visibility
+port_structural_code Lean.Grind.CommRing.Mon.mul.go on_arg 1
+port_definition Lean.Grind.CommRing.Mon.mul with_pinned_visibility
+port_definition Lean.Grind.CommRing.Poly.mulMon.go._f with_pinned_visibility
+port_definition Lean.Grind.CommRing.Poly.mulMon.go with_pinned_visibility
+port_structural_code Lean.Grind.CommRing.Poly.mulMon.go on_arg 3
+port_definition Lean.Grind.CommRing.instBEqPower.beq.match_1 with_pinned_visibility
+port_definition Lean.Grind.CommRing.instBEqPower.beq with_pinned_visibility
+port_definition Lean.Grind.CommRing.instBEqPower with_pinned_visibility
+port_definition Lean.Grind.CommRing.Mon.ctorIdx with_pinned_visibility
+port_definition Lean.Grind.CommRing.instBEqMon.beq._sparseCasesOn_2 with_pinned_visibility
+port_definition Lean.Grind.CommRing.instBEqMon.beq._sparseCasesOn_1 with_pinned_visibility
+port_definition Lean.Grind.CommRing.instBEqMon.beq.match_1 with_pinned_visibility
+port_definition Lean.Grind.CommRing.instBEqMon.beq._f with_pinned_visibility
+port_definition Lean.Grind.CommRing.instBEqMon.beq with_pinned_visibility
+port_structural_code Lean.Grind.CommRing.instBEqMon.beq on_arg 1
+port_definition Lean.Grind.CommRing.instBEqMon with_pinned_visibility
+port_definition Lean.Grind.CommRing.Poly.mulMon with_pinned_visibility
+port_definition Lean.Grind.CommRing.Poly.mul.go._f with_pinned_visibility
+port_definition Lean.Grind.CommRing.Poly.mul.go with_pinned_visibility
+port_structural_code Lean.Grind.CommRing.Poly.mul.go on_arg 2
+port_definition Lean.Grind.CommRing.Poly.mul with_pinned_visibility
+port_definition Lean.Grind.CommRing.Poly.pow._f with_pinned_visibility
+port_definition Lean.Grind.CommRing.Poly.pow with_pinned_visibility
+port_structural_code Lean.Grind.CommRing.Poly.pow on_arg 2
+port_definition Lean.Grind.CommRing.Poly.ofMon with_pinned_visibility
+port_definition Lean.Grind.CommRing.Mon.ofVar with_pinned_visibility
+port_definition Lean.Grind.CommRing.Poly.ofVar with_pinned_visibility
+port_definition Lean.Grind.CommRing.Poly.insert.go._f with_pinned_visibility
+port_definition Lean.Grind.CommRing.Poly.insert.go with_pinned_visibility
+port_structural_code Lean.Grind.CommRing.Poly.insert.go on_arg 3
+port_definition Lean.Grind.CommRing.Poly.insert with_pinned_visibility
+port_definition Lean.Grind.CommRing.Mon.mul_nc.match_1 with_pinned_visibility
+port_definition Lean.Grind.CommRing.Mon.mulPow_nc with_pinned_visibility
+port_definition Lean.Grind.CommRing.Mon.mul_nc._f with_pinned_visibility
+port_definition Lean.Grind.CommRing.Mon.mul_nc with_pinned_visibility
+port_structural_code Lean.Grind.CommRing.Mon.mul_nc on_arg 1
+port_definition Lean.Grind.CommRing.Poly.mulMon_nc.go._f with_pinned_visibility
+port_definition Lean.Grind.CommRing.Poly.mulMon_nc.go with_pinned_visibility
+port_structural_code Lean.Grind.CommRing.Poly.mulMon_nc.go on_arg 3
+port_definition Lean.Grind.CommRing.Poly.mulMon_nc with_pinned_visibility
+port_definition Lean.Grind.CommRing.Poly.mul_nc.go._f with_pinned_visibility
+port_definition Lean.Grind.CommRing.Poly.mul_nc.go with_pinned_visibility
+port_structural_code Lean.Grind.CommRing.Poly.mul_nc.go on_arg 2
+port_definition Lean.Grind.CommRing.Poly.mul_nc with_pinned_visibility
+port_definition Lean.Grind.CommRing.Poly.pow_nc._f with_pinned_visibility
+port_definition Lean.Grind.CommRing.Poly.pow_nc with_pinned_visibility
+port_structural_code Lean.Grind.CommRing.Poly.pow_nc on_arg 2
+port_definition Lean.Grind.CommRing.Poly.ctorIdx with_pinned_visibility
+port_definition Lean.Grind.CommRing.instBEqPoly.beq._sparseCasesOn_1 with_pinned_visibility
+port_definition Lean.Grind.CommRing.instBEqPoly.beq._sparseCasesOn_2 with_pinned_visibility
+port_definition Lean.Grind.CommRing.instBEqPoly.beq.match_1 with_pinned_visibility
+port_definition Lean.Grind.CommRing.instBEqPoly.beq._f with_pinned_visibility
+port_definition Lean.Grind.CommRing.instBEqPoly.beq with_pinned_visibility
+port_structural_code Lean.Grind.CommRing.instBEqPoly.beq on_arg 1
+port_definition Lean.Grind.CommRing.instBEqPoly with_pinned_visibility
+
+namespace Omega.Lean.Grind.CommRing
+attribute [instance] Power._sizeOf_inst instBEqPower Mon._sizeOf_inst instBEqMon instBEqPoly
+end Omega.Lean.Grind.CommRing

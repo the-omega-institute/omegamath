@@ -90,3 +90,17 @@ kernel conversions. The original instance dependency remains open. -/
 envelope to reflect disequality for every additive right-cancellative semiring.
 RingEnvelopeExact.adapterIff proves the equivalence. The unrestricted claim
 remains open. -/
+
+port_definition Lean.Grind.CommRing.Expr.toPolyS._f with_pinned_visibility
+port_definition Lean.Grind.CommRing.Expr.toPolyS with_pinned_visibility
+port_structural_code Lean.Grind.CommRing.Expr.toPolyS on_arg 1
+port_definition Lean.Grind.CommRing.Expr.toPolyS_nc._f with_pinned_visibility
+port_definition Lean.Grind.CommRing.Expr.toPolyS_nc with_pinned_visibility
+port_structural_code Lean.Grind.CommRing.Expr.toPolyS_nc on_arg 1
+port_definition Lean.Grind.CommRing.eq_normS_cert with_native_code with_pinned_visibility
+port_definition Lean.Grind.CommRing.eq_normS_nc_cert with_native_code with_pinned_visibility
+port_private_declaration Lean.Grind.CommRing.Expr.toPolyS.match_4.splitter
+port_proof Lean.Grind.CommRing.Expr.toPolyS.eq_def by_constructive_casts
+port_proof Lean.Grind.CommRing.Expr.toPolyS_nc.eq_def by_constructive_casts
+port_proof Lean.Grind.CommRing.eq_normS_cert.eq_1 by_constructive_casts
+port_proof Lean.Grind.CommRing.eq_normS_nc_cert.eq_1 by_constructive_casts
