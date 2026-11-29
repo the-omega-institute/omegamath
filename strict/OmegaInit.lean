@@ -19,6 +19,7 @@ public import OmegaInit.Control.StateCps
 public import OmegaInit.Core
 public import OmegaInit.Data.Array.Bootstrap
 public import OmegaInit.Data.Array.GetLit
+public import OmegaInit.Data.Array.InsertionSort
 public import OmegaInit.Data.Array.Lemmas
 public import OmegaInit.Data.Array.Set
 public import OmegaInit.Data.BitVec.BasicAux
