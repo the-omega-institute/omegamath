@@ -15,12 +15,12 @@ public def bitwiseTactics := #[
   `Nat.shiftRight_bitwise_distrib._auto_5]
 public def reflexivity := `OmegaChecks.InitCompiler.HostedLexDefault.reflexivity
 private def ringFields := #[
-  (`Lean.Grind.Semiring.ofNat_succ._autoParam, `ringIntros),
-  (`Lean.Grind.Semiring.ofNat_eq_natCast._autoParam, `ringOfNatEqNatCast),
-  (`Lean.Grind.Semiring.nsmul_eq_natCast_mul._autoParam, `ringNsmulEq),
-  (`Lean.Grind.Ring.zsmul_natCast_eq_nsmul._autoParam, `ringZsmulEq),
-  (`Lean.Grind.Ring.intCast_ofNat._autoParam, `ringIntCastOfNat),
-  (`Lean.Grind.Ring.intCast_neg._autoParam, `ringIntCastNeg),
+  (`Lean.Grind.Semiring.ofNat_succ._autoParam, `ringUnary),
+  (`Lean.Grind.Semiring.ofNat_eq_natCast._autoParam, `ringUnary),
+  (`Lean.Grind.Semiring.nsmul_eq_natCast_mul._autoParam, `ringBinary),
+  (`Lean.Grind.Ring.zsmul_natCast_eq_nsmul._autoParam, `ringBinary),
+  (`Lean.Grind.Ring.intCast_ofNat._autoParam, `ringUnary),
+  (`Lean.Grind.Ring.intCast_neg._autoParam, `ringUnary),
   (`Lean.Grind.CommSemiring.one_mul._autoParam, `ringOneMul),
   (`Lean.Grind.CommSemiring.mul_zero._autoParam, `ringMulZero),
   (`Lean.Grind.CommSemiring.right_distrib._autoParam, `ringRightDistrib)]
@@ -28,7 +28,7 @@ private def ringFields := #[
 private def hostedRingField (n : Name) := `OmegaChecks.InitCompiler.HostedLexDefault ++ n
 
 public def tacticNames :=
-  (#[tactic, reflexivity] ++ ringFields.map (hostedRingField ∘ Prod.snd)).qsort Name.quickLt
+  (#[tactic, reflexivity] ++ ringFields.map (hostedRingField ∘ Prod.snd)).toList.eraseDups.toArray.qsort Name.quickLt
 
 public def annotateRing (type : Expr) : Expr :=
   type.replace fun e => do

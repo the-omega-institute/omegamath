@@ -466,6 +466,11 @@ def main():
         bitwise_client = has_interfaces(product / "inventory.jsonl", {"Init.Data.Nat.Bitwise.Lemmas": {
             "Nat.bitwise_div_two_pow", "Nat.bitwise_mod_two_pow", "Nat.bitwise_mul_two_pow",
             "Nat.shiftLeft_bitwise_distrib", "Nat.shiftRight_bitwise_distrib"}})
+        ring_client = has_interfaces(product / "inventory.jsonl", {
+            "Init.Grind.Ring.Basic": {"Lean.Grind.CommSemiring", "Lean.Grind.Ring"},
+            "Init.Data.Nat.Basic": {"Nat.mul_comm", "Nat.mul_add"}})
+        if ring_client:
+            run("lean", HERE / "consumers/GrindRingDefaults.lean", env={**os.environ, "LEAN_PATH": str(library)})
         if bitwise_client:
             run("lean", HERE / "consumers/NatBitwiseConsumer.lean", env={**os.environ, "LEAN_PATH": str(library)})
         if lex_client:
@@ -496,6 +501,8 @@ def main():
                             f"public example : Omega.Nat.div {numerator} {denominator} = {numerator // denominator} := rfl\n")
                 run("lean", "--stdin", text=True, input=division, env=hosted_env)
             run("lean", HERE / "consumers/QuotientConsumer.lean", env=hosted_env)
+            if ring_client:
+                run("lean", HERE / "consumers/GrindRingDefaults.lean", env=hosted_env)
             if bitwise_client:
                 run("lean", HERE / "consumers/NatBitwiseConsumer.lean", env=hosted_env)
             if lex_client:

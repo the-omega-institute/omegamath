@@ -1,7 +1,6 @@
 module
 prelude
 public import Init.Tactics
-public import Init.Grind.Ring.Basic
 
 /-! The hosted elaborator reads default tactics as values of its native syntax type. -/
 
@@ -18,19 +17,18 @@ private def reflexiveArgument (x : Bool := by exact _root_.rfl) := x
 /-- Reflexivity of the strict equality type used in bitwise default arguments. -/
 public meta def reflexivity : Lean.Syntax := reflexiveArgument._auto_1
 
-public meta def ringIntros : Lean.Syntax := Lean.Grind.Semiring.ofNat_succ._autoParam
-public meta def ringOneMul : Lean.Syntax := Lean.Grind.CommSemiring.one_mul._autoParam
-public meta def ringMulZero : Lean.Syntax := Lean.Grind.CommSemiring.mul_zero._autoParam
-public meta def ringRightDistrib : Lean.Syntax := Lean.Grind.CommSemiring.right_distrib._autoParam
+private def reflexiveField (x : Bool := by exact fun _ => _root_.rfl) := x
+private def reflexivePair (x : Bool := by exact fun _ _ => _root_.rfl) := x
+private def oneMulField (x : Bool := by exact fun a => _root_.Eq.trans (mul_comm _ a) (mul_one a)) := x
+private def mulZeroField (x : Bool := by exact fun a => _root_.Eq.trans (mul_comm a _) (zero_mul a)) := x
+private def rightDistribField (x : Bool := by
+    exact fun a b c => _root_.Eq.trans (mul_comm _ c) (_root_.Eq.trans (left_distrib c a b)
+      (_root_.Omega.congr (_root_.Omega.congrArg _root_.HAdd.hAdd (mul_comm c a)) (mul_comm c b)))) := x
 
-public meta def ringOfNatEqNatCast : Lean.Syntax := Lean.Grind.Semiring.ofNat_eq_natCast._autoParam
-
-public meta def ringNsmulEq : Lean.Syntax := Lean.Grind.Semiring.nsmul_eq_natCast_mul._autoParam
-
-public meta def ringZsmulEq : Lean.Syntax := Lean.Grind.Ring.zsmul_natCast_eq_nsmul._autoParam
-
-public meta def ringIntCastOfNat : Lean.Syntax := Lean.Grind.Ring.intCast_ofNat._autoParam
-
-public meta def ringIntCastNeg : Lean.Syntax := Lean.Grind.Ring.intCast_neg._autoParam
+public meta def ringUnary : Lean.Syntax := reflexiveField._auto_1
+public meta def ringBinary : Lean.Syntax := reflexivePair._auto_1
+public meta def ringOneMul : Lean.Syntax := oneMulField._auto_1
+public meta def ringMulZero : Lean.Syntax := mulZeroField._auto_1
+public meta def ringRightDistrib : Lean.Syntax := rightDistribField._auto_1
 
 end OmegaChecks.InitCompiler.HostedLexDefault
