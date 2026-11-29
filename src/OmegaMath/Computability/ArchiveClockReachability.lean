@@ -26,6 +26,17 @@ termination_by pool.length
 decreasing_by
   have hm := List.mem_of_find?_eq_some _h
   simpa [List.length_erase_of_mem hm] using Nat.sub_lt (List.length_pos_of_mem hm) (Nat.zero_lt_succ 0)
+
+private theorem grow_keeps_pending (next : Nat → List Nat) (pool pending : List Nat) :
+    pending ⊆ grow next pool pending := by
+  fun_induction grow next pool pending with
+  | case1 pool pending h =>
+    intro u hu
+    exact List.mem_eraseDups.mpr hu
+  | case2 pool pending v h ih =>
+    intro u hu
+    exact ih (List.mem_append_right _ hu)
+
 private theorem grow_exact (next : Nat → List Nat) (P : Nat → Prop)
     (stepP : ∀ x, P x → ∀ y ∈ next x, P y) (pool pending : List Nat)
     (sound : ∀ x ∈ pending, P x)
@@ -55,6 +66,10 @@ private theorem grow_exact (next : Nat → List Nat) (P : Nat → Prop)
 /-- Expand each discovered row once. Merge duplicate seeds and endpoints. -/
 def reachableIndices (graph : IndexedGraph) (seeds : List Nat) : List Nat :=
   grow (fun i => (graph.getD i []).map PProd.fst) (List.range graph.size) seeds
+
+private theorem reachableIndices_keeps_seeds (graph : IndexedGraph) (seeds : List Nat) :
+    seeds ⊆ reachableIndices graph seeds :=
+  grow_keeps_pending _ _ seeds
 
 private theorem listed_iff_mem (xs : List V) (value : V) :
     Listed value xs ↔ value ∈ xs := by
