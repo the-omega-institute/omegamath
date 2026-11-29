@@ -52,7 +52,9 @@ port_proof Lean.Grind.OrderedRing.zero_le_one by_constructive_casts
 port_alternative_proof Lean.Grind.OrderedRing.instIsCharPOfNatNatOfLawfulOrderLT from OmegaChecks.InitPort.Alternatives.GrindField
 attribute [instance] Omega.Lean.Grind.OrderedRing.instIsCharPOfNatNatOfLawfulOrderLT
 
-/- The following original weak inequalities remain open.
+/- The following original weak inequalities would force ε² to be nonnegative
+   in the root order on rational polynomials modulo ε³. The root has 0 ≤ ε
+   and compares the quadratic coefficient in reverse order.
    Lean.Grind.OrderedRing.mul_le_mul_of_nonneg_left
    Lean.Grind.OrderedRing.mul_le_mul_of_nonneg_right
    Lean.Grind.OrderedRing.mul_le_mul_of_nonpos_left
@@ -63,4 +65,6 @@ attribute [instance] Omega.Lean.Grind.OrderedRing.instIsCharPOfNatNatOfLawfulOrd
    Lean.Grind.OrderedRing.mul_nonpos_of_nonneg_of_nonpos
    Lean.Grind.OrderedRing.mul_nonpos_of_nonpos_of_nonneg
    Lean.Grind.OrderedRing.sq_nonneg
-   The checked order consequences are in OmegaChecks.InitInventory.OrderedAlgebra. -/
+   With propositional extensionality and quotient soundness, each original
+   signature yields double-negation elimination. See the ring reductions in
+   OmegaChecks.InitInventory.OrderedFieldModel. -/

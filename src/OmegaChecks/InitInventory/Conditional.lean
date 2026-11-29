@@ -140,21 +140,34 @@ public def conditionalConsequence? (owner name : Name) : Option (String × Name 
   if owner == `Init.Grind.Ring.CommSolver && name == ``Lean.Grind.CommRing.inv_split then
     return ("∀ P : Prop, ¬¬ P → P", ``OmegaChecks.InitBoundaries.FieldNormalization.eliminateDoubleNegationFromFieldZero,
       "The conditional in the original statement uses a zero decision for every field element. The residue field construction uses propext and Quot.sound")
-  if owner == `Init.Grind.Ordered.Field then
-    let entry := match name with
-      | ``Lean.Grind.Field.IsOrdered.inv_nonneg_iff => some ``OmegaChecks.InitBoundaries.OrderedFieldModel.inverseNonnegative
-      | ``Lean.Grind.Field.IsOrdered.inv_nonpos_iff => some ``OmegaChecks.InitBoundaries.OrderedFieldModel.inverseNonpositive
-      | ``Lean.Grind.Field.IsOrdered.mul_le_mul_iff_of_pos_left => some ``OmegaChecks.InitBoundaries.OrderedFieldModel.multiplyPositiveLeft
-      | ``Lean.Grind.Field.IsOrdered.mul_le_mul_iff_of_pos_right => some ``OmegaChecks.InitBoundaries.OrderedFieldModel.multiplyPositiveRight
-      | ``Lean.Grind.Field.IsOrdered.mul_le_mul_iff_of_neg_left => some ``OmegaChecks.InitBoundaries.OrderedFieldModel.multiplyNegativeLeft
-      | ``Lean.Grind.Field.IsOrdered.mul_le_mul_iff_of_neg_right => some ``OmegaChecks.InitBoundaries.OrderedFieldModel.multiplyNegativeRight
-      | ``Lean.Grind.Field.IsOrdered.le_mul_inv_iff_mul_le => some ``OmegaChecks.InitBoundaries.OrderedFieldModel.dividePositive
-      | ``Lean.Grind.Field.IsOrdered.le_mul_inv_iff_le_mul_of_neg => some ``OmegaChecks.InitBoundaries.OrderedFieldModel.divideNegative
-      | ``Lean.Grind.Field.IsOrdered.mul_inv_le_iff_mul_le_of_neg => some ``OmegaChecks.InitBoundaries.OrderedFieldModel.divideNegativeRight
-      | _ => none
+  if [`Init.Grind.Ordered.Field, `Init.Grind.Ordered.Ring, `Init.Grind.Ordered.Linarith,
+      `Init.Grind.Ring.CommSolver].contains owner then
+    let entry := match owner, name with
+      | `Init.Grind.Ordered.Field, ``Lean.Grind.Field.IsOrdered.inv_nonneg_iff => some ``OmegaChecks.InitBoundaries.OrderedFieldModel.inverseNonnegative
+      | `Init.Grind.Ordered.Field, ``Lean.Grind.Field.IsOrdered.inv_nonpos_iff => some ``OmegaChecks.InitBoundaries.OrderedFieldModel.inverseNonpositive
+      | `Init.Grind.Ordered.Field, ``Lean.Grind.Field.IsOrdered.mul_le_mul_iff_of_pos_left => some ``OmegaChecks.InitBoundaries.OrderedFieldModel.multiplyPositiveLeft
+      | `Init.Grind.Ordered.Field, ``Lean.Grind.Field.IsOrdered.mul_le_mul_iff_of_pos_right => some ``OmegaChecks.InitBoundaries.OrderedFieldModel.multiplyPositiveRight
+      | `Init.Grind.Ordered.Field, ``Lean.Grind.Field.IsOrdered.mul_le_mul_iff_of_neg_left => some ``OmegaChecks.InitBoundaries.OrderedFieldModel.multiplyNegativeLeft
+      | `Init.Grind.Ordered.Field, ``Lean.Grind.Field.IsOrdered.mul_le_mul_iff_of_neg_right => some ``OmegaChecks.InitBoundaries.OrderedFieldModel.multiplyNegativeRight
+      | `Init.Grind.Ordered.Field, ``Lean.Grind.Field.IsOrdered.le_mul_inv_iff_mul_le => some ``OmegaChecks.InitBoundaries.OrderedFieldModel.dividePositive
+      | `Init.Grind.Ordered.Field, ``Lean.Grind.Field.IsOrdered.le_mul_inv_iff_le_mul_of_neg => some ``OmegaChecks.InitBoundaries.OrderedFieldModel.divideNegative
+      | `Init.Grind.Ordered.Field, ``Lean.Grind.Field.IsOrdered.mul_inv_le_iff_mul_le_of_neg => some ``OmegaChecks.InitBoundaries.OrderedFieldModel.divideNegativeRight
+      | `Init.Grind.Ordered.Ring, ``Lean.Grind.OrderedRing.mul_le_mul_of_nonneg_left => some ``OmegaChecks.InitBoundaries.OrderedFieldModel.ringNonnegativeLeft
+      | `Init.Grind.Ordered.Ring, ``Lean.Grind.OrderedRing.mul_le_mul_of_nonneg_right => some ``OmegaChecks.InitBoundaries.OrderedFieldModel.ringNonnegativeRight
+      | `Init.Grind.Ordered.Ring, ``Lean.Grind.OrderedRing.mul_le_mul_of_nonpos_left => some ``OmegaChecks.InitBoundaries.OrderedFieldModel.ringNonpositiveLeft
+      | `Init.Grind.Ordered.Ring, ``Lean.Grind.OrderedRing.mul_le_mul_of_nonpos_right => some ``OmegaChecks.InitBoundaries.OrderedFieldModel.ringNonpositiveRight
+      | `Init.Grind.Ordered.Ring, ``Lean.Grind.OrderedRing.mul_nonneg_of_nonpos_of_nonpos => some ``OmegaChecks.InitBoundaries.OrderedFieldModel.ringNegativeProduct
+      | `Init.Grind.Ordered.Ring, ``Lean.Grind.OrderedRing.mul_nonpos_of_nonneg_of_nonpos => some ``OmegaChecks.InitBoundaries.OrderedFieldModel.ringMixedRight
+      | `Init.Grind.Ordered.Ring, ``Lean.Grind.OrderedRing.mul_nonpos_of_nonpos_of_nonneg => some ``OmegaChecks.InitBoundaries.OrderedFieldModel.ringMixedLeft
+      | `Init.Grind.Ordered.Ring, ``Lean.Grind.OrderedRing.mul_nonneg => some ``OmegaChecks.InitBoundaries.OrderedFieldModel.ringNonnegativeProduct
+      | `Init.Grind.Ordered.Ring, ``Lean.Grind.OrderedRing.mul_nonneg_iff => some ``OmegaChecks.InitBoundaries.OrderedFieldModel.ringProductSigns
+      | `Init.Grind.Ordered.Ring, ``Lean.Grind.OrderedRing.sq_nonneg => some ``OmegaChecks.InitBoundaries.OrderedFieldModel.ringSquare
+      | `Init.Grind.Ordered.Linarith, ``Lean.Grind.Linarith.not_lt_norm => some ``OmegaChecks.InitBoundaries.OrderedFieldModel.moduleCone
+      | `Init.Grind.Ring.CommSolver, ``Lean.Grind.CommRing.not_lt_norm => some ``OmegaChecks.InitBoundaries.OrderedFieldModel.ringCone
+      | _, _ => none
     if let some witness := entry then
       return ("∀ P : Prop, ¬¬ P → P", witness,
-        "The quotient construction takes propext and quotient soundness as parameters. The two-world rational polynomial field refutes the comparison at the root")
+        "The quotient construction takes propext and quotient soundness as parameters. The comparison fails at the root of the two-world rational polynomial model")
   if owner == `Init.Grind.Ring.Field || owner == `Init.Grind.FieldNormNum then
     let quotient := "The field construction uses propext and Quot.sound"
     let rational := quotient ++ ". Numeric zero splits suffice for inversion and follow from a supplied characteristic. Each target equality holds under double negation"
