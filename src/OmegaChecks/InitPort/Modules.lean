@@ -327,11 +327,6 @@ unsafe def main (args : List String) : IO Unit := do
             if !(mappedImports.any (·.module == target)) then
               mappedImports := mappedImports.push {module := target, isExported := false}
       if !edges.isEmpty then edgeInfo.putStrLn (toJson #[owner.toString, originalName.toString, (toJson (edges.map Name.toString)).compress]).compress
-    -- These public array-slice types call the finite list collector directly.
-    -- The pinned slice collector hides that dependency in its body.
-    if official == `Init.Data.Slice.Array.Lemmas then
-      mappedImports := mappedImports.map fun i =>
-        if i.module == `OmegaInit.Data.Iterators.Consumers.Collect then { i with isExported := true } else i
     for i in mappedImports do
       unless i.module.getRoot == `OmegaInit do throw <| IO.userError s!"{owner} import {i.module}"
     let path := modToFilePath out owner "olean"
