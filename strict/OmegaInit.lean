@@ -109,9 +109,11 @@ public import OmegaInit.Data.Iterators.Internal
 public import OmegaInit.Data.Iterators.Lemmas.Combinators.FilterMap
 public import OmegaInit.Data.Iterators.Lemmas.Combinators.FlatMap
 public import OmegaInit.Data.Iterators.Lemmas.Consumers.Access
+public import OmegaInit.Data.Iterators.Lemmas.Consumers.Collect
 public import OmegaInit.Data.Iterators.Lemmas.Consumers.Monadic
 public import OmegaInit.Data.Iterators.Lemmas.Combinators.Monadic.FilterMap
 public import OmegaInit.Data.Iterators.Lemmas.Combinators.Monadic.Take
+public import OmegaInit.Data.Iterators.Lemmas.Combinators.Take
 public import OmegaInit.Data.Iterators.Producers.List
 public import OmegaInit.Data.Iterators.Producers
 public import OmegaInit.Data.Iterators.Producers.Monadic.List
