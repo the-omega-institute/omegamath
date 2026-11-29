@@ -1,0 +1,61 @@
+/-
+Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Julia M. Himmel
+-/
+module
+
+prelude
+public import OmegaInit.Data.Float.Model.Unpacked.Basic
+public import OmegaInit.Data.Float.Model.Format.Basic
+public import OmegaInit.Data.Float.Model.Unpacked.Sign
+import OmegaInit.SizeOf
+import OmegaInit.Data.Nat.Bitwise.Basic
+
+port_inductive Float.Model.UnpackedFloat.Accuracy
+port_native_records Float.Model.UnpackedFloat.ExtendedMantissa
+port_definition Float.Model.UnpackedFloat.round.match_1 with_native_code keeping_private_names with_pinned_visibility
+port_definition Float.Model.UnpackedFloat.decreaseExponent with_native_code keeping_private_names with_pinned_visibility
+port_definition Float.Model.UnpackedFloat.normalize.match_1 with_native_code keeping_private_names with_pinned_visibility
+port_definition Float.Model.UnpackedFloat.ExtendedMantissa.ctorIdx keeping_private_names with_pinned_visibility
+port_definition Float.Model.UnpackedFloat.roundWithAccuracy.match_1 with_native_code keeping_private_names with_pinned_visibility
+port_definition Float.Model.UnpackedFloat.Accuracy.ctorElimType keeping_private_names with_pinned_visibility
+port_definition Float.Model.UnpackedFloat.ExtendedMantissa.shiftRightOne with_native_code keeping_private_names with_pinned_visibility
+port_definition Float.Model.UnpackedFloat.Accuracy._sizeOf_1 keeping_private_names with_pinned_visibility
+port_definition Float.Model.UnpackedFloat.ExtendedMantissa._sizeOf_1 keeping_private_names with_pinned_visibility
+port_definition Float.Model.UnpackedFloat.ExtendedMantissa.instHShiftRightNat with_native_code keeping_private_names with_pinned_visibility
+port_definition Float.Model.UnpackedFloat.Accuracy.noConfusionType keeping_private_names with_pinned_visibility
+port_definition Float.Model.UnpackedFloat.Accuracy.roundToNearestEven.match_1 with_native_code keeping_private_names with_pinned_visibility
+port_definition Float.Model.UnpackedFloat.Accuracy.ctorIdx with_native_code keeping_private_names with_pinned_visibility
+port_definition Float.Model.UnpackedFloat.Accuracy._sizeOf_inst keeping_private_names with_pinned_visibility
+port_definition Float.Model.UnpackedFloat.ExtendedMantissa.noConfusionType keeping_private_names with_pinned_visibility
+port_definition Float.Model.UnpackedFloat.ExtendedMantissa.accuracy.match_1 with_native_code keeping_private_names with_pinned_visibility
+port_definition Float.Model.UnpackedFloat.ExtendedMantissa._sizeOf_inst keeping_private_names with_pinned_visibility
+port_definition Float.Model.UnpackedFloat.Accuracy.noConfusion keeping_private_names with_pinned_visibility
+port_definition Float.Model.UnpackedFloat.Accuracy.roundToNearestEven with_native_code keeping_private_names with_pinned_visibility
+port_definition Float.Model.UnpackedFloat.ExtendedMantissa.ofMantissaAndAccuracy with_native_code keeping_private_names with_pinned_visibility
+port_definition Float.Model.UnpackedFloat.Accuracy.ctorElim with_native_code keeping_private_names with_pinned_visibility
+port_proof Float.Model.UnpackedFloat.Accuracy.inexact.sizeOf_spec by_constructive_casts
+port_proof Float.Model.UnpackedFloat.Accuracy.exact.sizeOf_spec by_constructive_casts
+port_definition Float.Model.UnpackedFloat.ExtendedMantissa.noConfusion keeping_private_names with_pinned_visibility
+port_definition Float.Model.UnpackedFloat.ExtendedMantissa.accuracy with_native_code keeping_private_names with_pinned_visibility
+port_proof Float.Model.UnpackedFloat.ExtendedMantissa.mk.sizeOf_spec by_constructive_casts
+port_definition Float.Model.UnpackedFloat.Accuracy.inexact.noConfusion keeping_private_names with_pinned_visibility
+port_definition Float.Model.UnpackedFloat.shiftToExponent with_native_code keeping_private_names with_pinned_visibility
+port_definition Float.Model.UnpackedFloat.Accuracy.inexact.elim with_native_code keeping_private_names with_pinned_visibility
+port_definition Float.Model.UnpackedFloat.Accuracy.exact.elim with_native_code keeping_private_names with_pinned_visibility
+port_definition Float.Model.UnpackedFloat.ExtendedMantissa.mk.noConfusion keeping_private_names with_pinned_visibility
+port_definition Float.Model.UnpackedFloat.ExtendedMantissa.roundedMantissa with_native_code keeping_private_names with_pinned_visibility
+port_definition Float.Model.UnpackedFloat.shiftToTargetExponent with_native_code keeping_private_names with_pinned_visibility
+port_definition Float.Model.UnpackedFloat.roundWithAccuracy with_native_code keeping_private_names with_pinned_visibility
+port_definition Float.Model.UnpackedFloat.round with_native_code keeping_private_names with_pinned_visibility
+port_definition Float.Model.UnpackedFloat.normalize with_native_code keeping_private_names with_pinned_visibility
+
+port_proof Float.Model.UnpackedFloat.Accuracy.inexact.inj by_constructive_casts
+port_proof Float.Model.UnpackedFloat.ExtendedMantissa.mk.inj by_constructive_casts
+
+attribute [instance] Omega.Float.Model.UnpackedFloat.ExtendedMantissa.instHShiftRightNat
+
+/- Open: Accuracy.inexact.injEq and ExtendedMantissa.mk.injEq equate
+constructor equality with equality of the fields as propositions. The pinned
+proofs use propext. The respective inj lemmas recover the field equalities. -/

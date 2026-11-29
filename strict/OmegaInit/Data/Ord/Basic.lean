@@ -10,12 +10,15 @@ public import OmegaInit.Data.Int.Basic
 public import OmegaInit.Data.Nat.Bitwise.Basic
 import all OmegaInit.Data.Nat.Bitwise.Basic
 import all OmegaInit.Prelude
+import OmegaInit.SizeOf
 
 noncomputable section
 
 @[expose] public section
 
 port_inductive Ordering
+port_definition Ordering._sizeOf_1 keeping_private_names with_pinned_visibility
+port_definition Ordering._sizeOf_inst keeping_private_names with_pinned_visibility
 port_native_records Ord
 
 namespace Omega
