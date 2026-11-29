@@ -18,6 +18,17 @@ import strict_lake
 
 
 class StrictSchedulingTests(unittest.TestCase):
+    def test_nested_lake_excludes_the_outer_macos_plugin_directory(self):
+        outer = str(strict_lake.ROOT / ".lake/build/lib")
+        command = ["lake", "build", "+OmegaInit"]
+        with patch.object(sys, "platform", "darwin"), \
+             patch.dict(os.environ, {"DYLD_LIBRARY_PATH": os.pathsep.join(["/before", outer, "/after"])}), \
+             patch.object(subprocess, "run") as run, redirect_stdout(StringIO()):
+            strict_lake.run_profile(command)
+            env = run.call_args.kwargs["env"]
+            self.assertEqual(env["DYLD_LIBRARY_PATH"], os.pathsep.join(["/before", "/after"]))
+            self.assertEqual(os.environ["DYLD_LIBRARY_PATH"], os.pathsep.join(["/before", outer, "/after"]))
+
     def test_audit_reports_the_lake_command_when_the_child_is_terminated(self):
         target = "OmegaChecks.Portable.Common"
         config = Path("/isolated/omega-isolated.toml")
