@@ -24,3 +24,6 @@ port_proof Thunk.ext_iff
 namespace Thunk
 export _root_.Omega.Thunk (ext ext_iff)
 end Thunk
+
+/- The backward direction of propext_iff converts an arbitrary equivalence of propositions
+to their equality. Its full pinned type entails propext by InitBoundaries.propextFromPropextIff. -/

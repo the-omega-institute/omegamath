@@ -1040,3 +1040,6 @@ end Omega
 At universe levels 0, 0 it sends True.intro to False by choosing the implicit
 source True and target False. InitInventory.UnsafeCast.refuteSafeCast checks
 this application against the pinned signature and replays the implication. -/
+
+/- Classical.ofNonempty takes Nonempty α to an element of α at the same universe.
+Passing the instance explicitly gives Classical.choice. See InitBoundaries.choiceFromOfNonempty. -/

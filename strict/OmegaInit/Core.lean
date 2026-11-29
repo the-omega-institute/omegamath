@@ -759,3 +759,12 @@ port_proof Subtype.ext
 
 port_proof ge_iff_le
 port_proof lt_of_eq_of_lt
+
+/- The following pinned interfaces recover propext for arbitrary propositions P and Q.
+Given P ↔ Q, eq_iff_iff.mpr and iff_iff_eq.mp each yield P = Q. Eq.propIntro
+takes the two directions separately. Iff.subst with the predicate Eq P transports
+reflexivity to P = Q. The corresponding reductions in OmegaChecks.InitBoundaries
+are propextFromEqIffIff, propextFromIffIffEq, propextFromPropIntro and propextFromIffSubst.
+
+For instDecidableEqOfIff, the pinned positive branch must accept a proof of P ↔ Q.
+Reading that branch supplies P = Q, as checked by ConstructorNormalization.propextOfDecision. -/

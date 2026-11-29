@@ -581,3 +581,10 @@ public section
 namespace Decidable
 export _root_.Omega.Decidable (by_contra of_not_imp not_imp_iff_and_not not_and_iff_not_or_not not_imp_not)
 end Decidable
+
+/- The official conclusions of ite_iff_left_iff and left_iff_ite_iff give
+propositional equality when the guard is False. The conclusions of ite_iff_right_iff
+and right_iff_ite_iff do so when it is True. Each specialization takes an arbitrary
+equivalence to equality. OmegaChecks.InitBoundaries checks these four reductions to
+propext in propextFromIteIffLeft, propextFromLeftIffIte, propextFromIteIffRight
+and propextFromRightIffIte. -/
