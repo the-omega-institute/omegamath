@@ -66,5 +66,5 @@ attribute [instance] Omega.Lean.Grind.OrderedRing.instIsCharPOfNatNatOfLawfulOrd
    Lean.Grind.OrderedRing.mul_nonpos_of_nonpos_of_nonneg
    Lean.Grind.OrderedRing.sq_nonneg
    With propositional extensionality and quotient soundness, each original
-   signature yields double-negation elimination. See the ring reductions in
+   signature is equivalent to double-negation elimination. See the ring reductions in
    OmegaChecks.InitInventory.OrderedFieldModel. -/
