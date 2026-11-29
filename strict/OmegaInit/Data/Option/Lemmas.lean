@@ -206,3 +206,7 @@ end Omega.Option
 port_proof Option.dite_none_right_eq_some by_constructive_rules keeping_private_names with_pinned_visibility
 
 port_proof Option.map_eq_some_iff by_constructive_rules keeping_private_names with_pinned_visibility
+
+/- Option.mem_some_self carries both defeq and backward_defeq upstream. Its conclusion
+is option membership. Checking these registrations requires reducing membership to
+equality before constructing the reflexivity term. -/

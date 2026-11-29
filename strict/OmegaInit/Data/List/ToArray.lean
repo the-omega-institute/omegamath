@@ -44,3 +44,7 @@ List.findRevM?_toArray is equivalent to List.findM?_eq_findSomeM?
 List.zipWithMAux_toArray_zero and List.zipWithM_toArray require the corresponding
 two-element traversals to agree in every lawful monad. MonadicZip.pairOfAccumulatorConversion
 retains the starting array prefix and pairOfArrayConversion takes an empty prefix. -/
+
+/- The pinned backward_defeq registration of the private Array.eraseIdxIfInBounds.eq_1
+requires definitional equality with the array erasure body in Init.Data.List.ToArray.
+The strict kernel rejects the reflexivity term for this equation at that defining site. -/

@@ -219,3 +219,7 @@ port_proof ByteArray.utf8Size_utf8DecodeChar by_constructive_rules keeping_priva
 
 port_proof UInt8.instDecidableIsUTF8FirstByte._proof_1 by_constructive_rules keeping_private_names with_pinned_visibility
 port_definition UInt8.instDecidableIsUTF8FirstByte with_native_code keeping_private_names with_pinned_visibility
+
+/- The pinned backward_defeq registrations of String.utf8EncodeCharFast.eq_def and
+String.utf8EncodeCharFast.eq_1 require the public fast encoder to unfold to the
+pinned right-hand sides. The strict kernel rejects reflexivity at both equations. -/
