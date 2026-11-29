@@ -1,5 +1,6 @@
 module
 public import Init.Data.List.Basic
+public import OmegaInit.Core
 public import OmegaInit.Prelude
 public import OmegaInit.SimpLemmas
 public import OmegaInit.Tactics

@@ -76,15 +76,10 @@ public import OmegaInit.Data.Option.Array
 public import OmegaInit.Data.Option
 public import OmegaInit.Data.Option.Attach
 public import OmegaInit.Data.Iterators.Basic
-public import OmegaInit.Data.Iterators.Combinators.Append
+public import OmegaInit.Data.Iterators.Combinators
 public import OmegaInit.Data.Iterators.Combinators.Attach
-public import OmegaInit.Data.Iterators.Combinators.Take
-public import OmegaInit.Data.Iterators.Combinators.Monadic.Append
 public import OmegaInit.Data.Iterators.Combinators.Monadic.Attach
-public import OmegaInit.Data.Iterators.Combinators.Monadic.Take
 public import OmegaInit.Data.Iterators.PostconditionMonad
-public import OmegaInit.Data.Iterators.Combinators.Monadic.ULift
-public import OmegaInit.Data.Iterators.Combinators.ULift
 public import OmegaInit.Data.Iterators.Consumers
 public import OmegaInit.Data.Iterators.Consumers.Access
 public import OmegaInit.Data.Iterators.Consumers.Collect
