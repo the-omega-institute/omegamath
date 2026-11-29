@@ -10,6 +10,7 @@ import OmegaChecks.InitCompiler.StructuralEquations
 import OmegaChecks.InitCompiler.NaturalBootstrap
 import OmegaChecks.InitCompiler.Layout
 import OmegaChecks.InitCompiler.Proofs
+import OmegaChecks.InitCompiler.LoopProjection
 import OmegaChecks.InitCompiler.Recursion
 import OmegaChecks.InitCompiler.CompilerMarkers
 import OmegaChecks.InitCompiler.Translation
@@ -139,6 +140,28 @@ private def compileStructuralEquation (name : Name) (tmp : DefinitionVal) : Core
 
 private def omegaName (n : Name) := if RootNames.usesRoot n then n else `Omega ++ n
 
+/-- In the loop law the caller supplies well-foundedness for the very same callback.
+Use the terminating projection at that occurrence, as in the kernel port. -/
+private def loopLawType (src : Environment) (type : Expr) : CoreM Expr := do
+  let source := `Std.IterM.DefaultConsumers.forIn'
+  let some (.defnInfo wf) := src.find? (source ++ `wf) | throwError "missing the well-founded loop"
+  let body := Meta.forallTelescope wf.type fun xs _ => do
+    unless xs.size == 15 && (← Meta.inferType xs[9]!).getAppFn.isConstOf `Std.IteratorLoop.WellFounded do
+      throwError "unexpected well-founded loop signature"
+    let run := mkConst source (wf.levelParams.map Level.param)
+    Meta.mkLambdaFVars xs (mkAppN run (xs.eraseIdx! 9))
+  let reference ← body.run' |>.toIO' {fileName := "<pinned iterator loop>", fileMap := default} {env := src}
+  let alias := OmegaChecks.InitPort.LawfulLoop.helper
+  let referenceEnv ← ofExceptKernelException <| src.addDeclCore 0 1000
+    (.defnDecl {wf with name := alias, value := reference, all := [alias]}) none
+  let rewrite := Meta.transform type (pre := fun e => do
+    if let some call ← OmegaChecks.InitPort.LawfulLoop.specialize? e then return .done call
+    return .continue)
+  let checked ← (rewrite.run' |>.toIO' {fileName := "<iterator loop law>", fileMap := default} {env := referenceEnv})
+  unless checked.getUsedConstants.contains alias && (Kernel.check referenceEnv {} checked).isOk &&
+      Kernel.isDefEqGuarded referenceEnv {} type checked do throwError "the terminating projection changes the loop law"
+  pure (InitKernelPort.translate InitKernelPort.portName checked)
+
 private def sourceGroup (src : Environment) (owner name : Name) : CoreM (Declaration × Array Name) := do
   let some (.inductInfo target) := src.find? name | throwError "{name} is not an official inductive"
   let mut types := []
@@ -150,7 +173,9 @@ private def sourceGroup (src : Environment) (owner name : Name) : CoreM (Declara
     if i.isUnsafe || i.numNested != 0 then throwError "unsupported unsafe or nested inductive {n}"
     let fields ← i.ctors.mapM fun c => do
       let some (.ctorInfo val) := src.find? c | throwError "missing constructor {c}"
-      return {name := omegaName c, type := AutoParam.annotate c (← ofExcept (translateProofTerm src val.type)) : Constructor}
+      let type ← if c == `Std.LawfulIteratorLoop.mk then loopLawType src val.type
+        else ofExcept (translateProofTerm src val.type)
+      return {name := omegaName c, type := AutoParam.annotate c type : Constructor}
     ctors := ctors ++ fields.toArray.map (·.name)
     types := {name := omegaName n, type := ← ofExcept (translateProofTerm src i.type), ctors := fields} :: types
   return (.inductDecl target.levelParams target.numParams types.reverse false, ctors)
@@ -407,7 +432,8 @@ private def annotateDefaultType (name : Name) (translated : Expr) : CoreM Expr :
   unless existing.isNone || (!stx[3].isNone && stx[3][0].getAtomVal == "by_constructive_rules") do
     throwError "retaining private proofs requires constructive rules"
   let type ← liftCoreM do
-    let translated ← if sparse then sparseMatcherBody src info.type else ofExcept (translateProofTerm src info.type existing)
+    let translated ← if info.name == `Std.LawfulIteratorLoop.lawful then loopLawType src info.type
+      else if sparse then sparseMatcherBody src info.type else ofExcept (translateProofTerm src info.type existing)
     annotateDefaultType info.name translated
   let target := {info.toConstantVal with name := omegaName info.name, type}
   let levels := target.levelParams.map Level.param

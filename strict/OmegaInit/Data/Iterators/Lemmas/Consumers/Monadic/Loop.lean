@@ -45,16 +45,13 @@ choiceFromFix₃. -/
 The equation contains the unrestricted WellFounded.extrinsicFix₃ before applying any termination
 premise. The operator supplies Classical.choice. -/
 
-/- The following generated-product statements await these dependencies in the strict source.
-Omega.Std.LawfulIteratorLoop:
-Std.IterM.forM_eq_forIn
-Std.IterM.forIn_pure_yield_eq_fold
-Std.IterM.anyM_eq_forIn
-Std.IterM.any_eq_anyM
-Std.IterM.anyM_pure
-Std.IterM.allM_eq_forIn
-Std.IterM.all_eq_allM
-Std.IterM.allM_pure
-Std.IterM.findSomeM?_pure
-Std.IterM.findM?_pure
--/
+port_proof Std.IterM.forM_eq_forIn by_constructive_rules
+port_proof Std.IterM.forIn_pure_yield_eq_fold by_constructive_rules
+port_proof Std.IterM.anyM_eq_forIn by_constructive_rules
+port_proof Std.IterM.any_eq_anyM by_constructive_rules
+port_proof Std.IterM.anyM_pure by_constructive_rules
+port_proof Std.IterM.allM_eq_forIn by_constructive_rules
+port_proof Std.IterM.all_eq_allM by_constructive_rules
+port_proof Std.IterM.allM_pure by_constructive_rules
+port_proof Std.IterM.findSomeM?_pure by_reflexivity
+port_proof Std.IterM.findM?_pure by_reflexivity

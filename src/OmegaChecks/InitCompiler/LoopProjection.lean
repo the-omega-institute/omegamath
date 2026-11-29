@@ -1,0 +1,58 @@
+module
+public import Lean
+public import Init.Data.Iterators.Consumers.Monadic.Loop
+import all Init.Data.Iterators.Consumers.Monadic.Loop
+
+open Lean Std Std.Iterators
+
+namespace OmegaChecks.InitPort.LawfulLoop
+
+public def owner := `Init.Data.Iterators.Consumers.Monadic.Loop
+public def helper := mkPrivateNameCore owner `Std.IterM.DefaultConsumers.forInWithWF
+
+private def project (α m β iter n monad lift γ pl wf it init f : Expr) : MetaM Expr := do
+  let predicate ← Meta.mkAppOptM ``IterM.IsPlausibleIndirectOutput #[α, β, m, iter, it]
+  let witness ← Meta.mkAppOptM ``IteratorLoop.defaultImplementation._proof_1 #[β, α, m, iter, it]
+  Meta.mkAppOptM helper #[m, α, β, iter, n, monad, lift, γ, pl, wf, it, init, predicate, witness, f]
+
+private def termination? (α m β iter γ pl : Expr) : MetaM (Option Expr) := do
+  let expected ← Meta.mkAppOptM ``IteratorLoop.WellFounded #[α, m, β, iter, γ, pl]
+  if let some wf ← (← getLCtx).getFVars.findSomeM? (fun var => do
+    let t ← Meta.inferType var
+    return if t.getAppFn.isConstOf ``IteratorLoop.WellFounded && (← Meta.isDefEq t expected) then some var else none) then
+    return some wf
+  let constraint ← Meta.mkAppOptM ``Finite #[α, m, β, iter]
+  let some fin ← Meta.synthInstance? constraint | return none
+  return some (← Meta.mkAppOptM ``IteratorLoop.wellFounded_of_finite #[m, α, β, γ, iter, fin, pl])
+
+/-- A finite iterator supplies termination for every callback, so the entire default
+instance is represented by its checked well-founded projection. -/
+public def specializeFiniteDefault? (sub : Expr) : MetaM (Option Expr) := do
+  unless sub.getAppFn.isConstOf ``IteratorLoop.defaultImplementation do return none
+  let #[β, α, m, n, monad, iter] := sub.getAppArgs | return none
+  let constraint ← Meta.mkAppOptM ``Finite #[α, m, β, iter]
+  let some fin ← Meta.synthInstance? constraint | return none
+  let constructor := mkAppN (mkConst ``IteratorLoop.mk sub.getAppFn.constLevels!) #[α, m, β, iter, n]
+  let .forallE _ field _ _ ← Meta.whnf (← Meta.inferType constructor) | return none
+  Meta.forallBoundedTelescope field (some 6) fun xs _ => do
+    let #[lift, γ, pl, it, init, f] := xs | return none
+    let wf ← Meta.mkAppOptM ``IteratorLoop.wellFounded_of_finite #[m, α, β, γ, iter, fin, pl]
+    let call ← project α m β iter n monad lift γ pl wf it init f
+    return some (mkApp constructor (← Meta.mkLambdaFVars xs call))
+
+/-- The source alias unfolds to the original projection. Only calls carrying the exact local
+termination witness can be expressed through it. -/
+public def specialize? (sub : Expr) : MetaM (Option Expr) := do
+  if sub.getAppFn.isConstOf ``IteratorLoop.defaultImplementation then return ← specializeFiniteDefault? sub
+  if sub.getAppFn.isConstOf ``IterM.DefaultConsumers.forIn' then
+    let #[m, α, β, iter, n, monad, lift, γ, pl, it, init, p, hp, f] := sub.getAppArgs | return none
+    let some wf ← termination? α m β iter γ pl | return none
+    return some (← Meta.mkAppOptM helper #[m, α, β, iter, n, monad, lift, γ, pl, wf, it, init, p, hp, f])
+  unless sub.getAppFn.isConstOf ``IteratorLoop.forIn do return none
+  let #[α, m, β, iter, n, loop, lift, γ, pl, it, init, f] := sub.getAppArgs | return none
+  unless loop.getAppFn.isConstOf ``IteratorLoop.defaultImplementation do return none
+  let #[_, _, _, _, monad, _] := loop.getAppArgs | return none
+  let some wf ← termination? α m β iter γ pl | return none
+  return some (← project α m β iter n monad lift γ pl wf it init f)
+
+end OmegaChecks.InitPort.LawfulLoop

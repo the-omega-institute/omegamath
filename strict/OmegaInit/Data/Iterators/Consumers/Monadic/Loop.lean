@@ -7,6 +7,7 @@ module
 prelude
 public import OmegaInit.Control.Basic
 public import OmegaInit.Data.Iterators.Basic
+public import OmegaInit.Data.Iterators.Internal.LawfulMonadLiftFunction
 public import OmegaInit.WFExtrinsicFix
 
 port_definition Std.IteratorLoop.rel
@@ -53,12 +54,9 @@ limitedOmniscienceFromDefaultForIn and limitedOmniscienceFromDefaultLoop in
 OmegaChecks.InitBoundaries.Collector. The pinned .wf operation accepts an
 explicit well-foundedness proof. -/
 
-/- Std.LawfulIteratorLoop.mk, .lawful, .rec, .recOn and .casesOn refer to
-Std.IteratorLoop.defaultImplementation in their pinned types. The same operand
-is the loop instance in Std.instLawfulIteratorLoopDefaultImplementation.
-An unrestricted replacement satisfying the pinned law on finite identity-monad
-iterators would decide whether an arbitrary Boolean stream ever returns true
-(OmegaChecks.InitBoundaries.Collector.limitedOmniscienceFromLawfulLoop). -/
+/- The callback in Std.LawfulIteratorLoop.lawful carries a proof of well-foundedness.
+The strict constructor, projection and recursors evaluate that occurrence of the default loop
+using Std.IterM.DefaultConsumers.forIn'.wf. The unrestricted default instance remains open. -/
 
 /- Std.IteratorLoop.WithWF.mk.injEq equates propositions through Eq.propIntro.
 The private helper below uses eq_false. Its public wellFounded_of_productive
@@ -79,3 +77,13 @@ port_definition Std.IterM.findSomeM? with_native_code with_pinned_visibility
 port_definition Std.IterM.findSome? with_native_code with_pinned_visibility
 port_definition Std.IterM.findM? with_native_code with_pinned_visibility
 port_definition Std.IterM.find? with_native_code with_pinned_visibility
+
+namespace Omega.Std.IterM.DefaultConsumers
+private def forInWithWF.{w,w',x,x'} := @forIn'.wf.{w,w',x,x'}
+end Omega.Std.IterM.DefaultConsumers
+
+port_proof Std.IteratorLoop.defaultImplementation._proof_1 by_constructive_rules
+port_prop_record Std.LawfulIteratorLoop
+
+port_definition Std.IterM.instForMOfIteratorLoop with_native_code with_pinned_visibility
+attribute [instance] Omega.Std.IterM.instForMOfIteratorLoop
