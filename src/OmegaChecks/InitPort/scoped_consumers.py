@@ -12,7 +12,7 @@ import public_clients
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
-SLICE_MODULES = {"Init.Data.Slice.Array.Lemmas", "Init.Data.Slice.List.Lemmas",
+SLICE_MODULES = {"Init.Data.Array.Sort.Lemmas", "Init.Data.Slice.Array.Lemmas", "Init.Data.Slice.List.Lemmas",
                  "Init.Data.Slice.InternalLemmas", "Init.Data.Slice.Lemmas"}
 MODULES = SLICE_MODULES | {"Init.Grind.Module.Envelope"}
 
@@ -21,7 +21,7 @@ def scopes(checks):
     result = {}
     for owner, name, mode in checks:
         valid_modes = {"ordinary", "all"}
-        if owner == "Init.Data.Slice.Array.Lemmas":
+        if owner in {"Init.Data.Slice.Array.Lemmas", "Init.Data.Array.Sort.Lemmas"}:
             valid_modes.add("with-collect")
         if owner not in MODULES or mode not in valid_modes or (owner, name) in result:
             raise ValueError(f"invalid module-body conversion certificate at {owner}/{name}")
@@ -82,4 +82,11 @@ def certificates(product, rows):
             _reject_ordinary(library, directory / "OfficialOrdinary.lean", names, False)
             if mode != "ordinary":
                 _reject_ordinary(library, directory / "StrictOrdinary.lean", names, True)
-        return checks
+        if ("Init.Data.Array.Sort.Lemmas", "Subarray.toList_mergeSort") in certified:
+            source = (HERE / "consumers/SubarrayMergeSort.lean").read_text()
+            path = Path(temp) / "SubarrayMergeSort.lean"
+            for strict in (False, True):
+                path.write_text(source if strict else source.replace("import OmegaInit.", "import Init."))
+                env = dict(os.environ, LEAN_PATH=str(library)) if strict else os.environ
+                subprocess.run(["lean", path], cwd=ROOT, env=env, check=True)
+    return checks

@@ -67,7 +67,7 @@ public unsafe def main (args : List String) : IO Unit := do
     searchPathRef.set [lib]
     let strict ← importModules #[{module := strictOwner}] {} (level := .exported)
     let collectOwner := `OmegaInit.Data.Iterators.Consumers.Collect
-    let withCollect ← if owner == `Init.Data.Slice.Array.Lemmas then
+    let withCollect ← if [`Init.Data.Slice.Array.Lemmas, `Init.Data.Array.Sort.Lemmas].contains owner then
       importModules #[{module := strictOwner}, {module := collectOwner}] {} (level := .exported)
       else pure strict
     let full ← importModules #[{module := strictOwner, importAll := true}] {}
@@ -108,6 +108,8 @@ public unsafe def main (args : List String) : IO Unit := do
           if suffix == "Ordinary" && singleImport then continue
           let access := if suffix == "Ordinary" || singleImport then s!"import {mod}"
             else if isStrict && ordinaryWithCollect then s!"import {mod}\nimport {collectOwner}"
+            else if !isStrict && owner == `Init.Data.Array.Sort.Lemmas then
+              s!"import all {mod}\nimport all Init.Data.Slice.Operations"
             else s!"import all {mod}"
           if !(← file.pathExists) then
             IO.FS.writeFile file s!"module\nprelude\n{access}\nset_option autoImplicit false\nset_option linter.unusedVariables false\n"
