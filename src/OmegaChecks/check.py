@@ -321,10 +321,12 @@ def check_defeq_sites():
 
         upstream = Path(subprocess.check_output([ENV["LEAN"], "--print-prefix"], text=True).strip()) / "lib/lean/Init"
         (root / "Init").mkdir()
-        for artifact in upstream.glob("Prelude.*"):
+        for artifact in upstream.parent.glob("Init.*"):
+            (root / artifact.name).symlink_to(artifact)
+        for artifact in upstream.iterdir():
             (root / "Init" / artifact.name).symlink_to(artifact)
 
-        def compile_site(family, site, shared, moved, changed_binder=False):
+        def compile_site(family, site, shared, moved, changed_binder=False, exposed=False):
             namespace = "Omega." if family == "OmegaInit" else ""
             path = root / family / f"DefEqSite{site}.lean"
             path.parent.mkdir(exist_ok=True)
@@ -338,12 +340,24 @@ def check_defeq_sites():
             for name, active in (("defeqSiteShared", shared), ("defeqSiteMoved", moved)):
                 if active:
                     text += f"attribute [defeq] {namespace}{name}\n"
+            if exposed:
+                original = f"{namespace}defeqSiteShared"
+                template = f"{namespace}defeqSiteSharedBody"
+                text = text.replace("public import Init.Prelude\n", "public import Init.Prelude\nmeta import Lean\n")
+                text = text.replace(f"public theorem {original} (", f"private theorem {template} (")
+                expose = (f"run_cmd Lean.Elab.Command.liftCoreM do\n"
+                          f"  let .thmInfo t ← Lean.getConstInfo ``{template} | throwError \"missing theorem\"\n"
+                          f"  Lean.withExporting <| Lean.addDecl (.thmDecl {{t with name := `{original}, "
+                          f"all := [`{original}]}}) (forceExpose := true)\n")
+                text = text.replace(f"attribute [defeq] {original}\n", expose + f"attribute [defeq] {original}\n")
             path.write_text(text)
             lean("-R", root, "-o", path.with_suffix(".olean"), path)
 
-        compile_site("Init", "A", True, True)
+        compile_site("Init", "A", True, True, exposed=True)
         compile_site("Init", "B", True, False)
         for left, right, reason in [
+            ((True, True, False, True), (True, False), None),
+            ((True, True, False, True), (True, False, True), "incompatible theorem at"),
             ((True, True), (True, False), None),
             ((True, True), (False, False), "tags differ in OmegaInit.DefEqSiteB"),
             ((True, True), (True, True), "tags differ in OmegaInit.DefEqSiteB"),

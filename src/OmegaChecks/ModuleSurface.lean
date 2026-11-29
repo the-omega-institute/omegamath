@@ -980,6 +980,24 @@ private def checkSimpTheorem (strict pinned : Environment) (idx officialIdx : Mo
   if a.rfl || a.backwardRfl then
     checkReflexiveTheorem strict name
 
+/-- A module can hide its proof while another owner exports a proof of the same equation.
+The serialized placeholder must match the pinned hidden declaration and the actual local proof. -/
+private def hiddenDefEqCopy (site full pinned : Environment) (home upstream : ModuleIdx)
+    (owner original name : Name) : Bool := Id.run do
+  let some (.axiomInfo official) := pinned.header.moduleData[upstream]!.constants.find? (·.name == original)
+    | return false
+  let some (.axiomInfo hidden) := site.header.moduleData[home]!.constants.find? (·.name == name)
+    | return false
+  let some (.thmInfo active) := site.find? name | return false
+  let some localIdx := full.getModuleIdx? owner | return false
+  let some (.thmInfo proof) := full.header.moduleData[localIdx]!.constants.find? (·.name == name)
+    | return false
+  return wasOriginallyTheorem pinned original && !official.isUnsafe && !hidden.isUnsafe &&
+    hidden.levelParams == official.levelParams &&
+    hidden.levelParams == active.levelParams && hidden.levelParams == proof.levelParams &&
+    hidden.type.equal (InitKernelPort.translate InitKernelPort.portName official.type) &&
+    hidden.type.equal active.type && hidden.type.equal proof.type && Interface.declaredIn full name owner
+
 /-- Check both transparency levels for each ported theorem in its own registration module.
 Check the reflexivity used by dsimp at the declaration’s import visibility. -/
 def checkDefEqTags (strict full pinned : Environment) (owner : Name) (idx : ModuleIdx) : IO Unit := do
@@ -991,7 +1009,7 @@ def checkDefEqTags (strict full pinned : Environment) (owner : Name) (idx : Modu
       let site := if isPrivateName name then full else strict
       let some home := site.getModuleIdx? owner | throw <| IO.userError s!"missing {owner}"
       if site.header.moduleData[home]!.constNames.contains name then
-        unless Interface.declaredIn site name owner do
+        unless Interface.declaredIn site name owner || hiddenDefEqCopy site full pinned home upstream owner original name do
           throw <| IO.userError s!"incompatible theorem at {owner}.{name}"
         expected := expected.push name
     let actual := tag.ext.getModuleEntries strict idx
