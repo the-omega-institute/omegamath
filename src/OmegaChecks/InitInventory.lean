@@ -49,6 +49,7 @@ import all Lean.Util.CollectAxioms
 import all Lean.Environment
 meta import OmegaChecks.InitInventory.FinAddition
 public import OmegaChecks.InitInventory.FinAddition
+public import OmegaChecks.InitInventory.FiniteFold
 meta import OmegaChecks.InitInventory.FiniteSequence
 public import OmegaChecks.InitInventory.FiniteSequence
 meta import OmegaChecks.InitInventory.RangeIndex
@@ -91,6 +92,14 @@ private def installedModules (dir : System.FilePath) (root : Name) : IO (Array N
 /-- Additional logical consequences with separate proof terms. These do not discharge a
 missing official interface in the completeness check. -/
 private def logicalConsequence? (owner name : Name) : Option (Name × Name) := do
+  if owner == `Init.Data.Fin.Fold then
+    let witness ← match name with
+      | ``Fin.foldlM_succ_last => some ``OmegaChecks.InitBoundaries.TransformerLaws.FiniteFold.Pinned.leftSuccessor
+      | ``Fin.foldrM_succ => some ``OmegaChecks.InitBoundaries.TransformerLaws.FiniteFold.Pinned.rightSuccessor
+      | ``Fin.foldlM_add => some ``OmegaChecks.InitBoundaries.TransformerLaws.FiniteFold.Pinned.leftAddition
+      | ``Fin.foldrM_add => some ``OmegaChecks.InitBoundaries.TransformerLaws.FiniteFold.Pinned.rightAddition
+      | _ => none
+    return (``funext, witness)
   if owner == `Init.Data.Iterators.Combinators.Monadic.ULift && name == ``Std.Iterators.instLawfulMonadULiftT then
     return (``OmegaChecks.InitBoundaries.ULiftMonad.AllSequencing, ``OmegaChecks.InitBoundaries.ULiftMonad.sequencingOfInstance)
   if let some entry := OmegaChecks.InitBoundaries.ContainerEquality.witnesses.lookup name then

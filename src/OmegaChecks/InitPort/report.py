@@ -815,7 +815,7 @@ def check_strict_equivalences(product, stage):
     return {(owner, name): (condition, proof) for owner, name, condition, proof in json.loads(output.read_text())}
 
 
-def check_strict_function_extensionality(product, stage, rows):
+def check_strict_function_extensionality(product, stage, rows, checked_sites):
     lib = product / "lib"
     full = (lib / "OmegaInit.olean").is_file()
     traversal_names = {"ArrayLoopCongruence", "MonadicTraversal", "IteratorLoopCongruence"}
@@ -824,6 +824,8 @@ def check_strict_function_extensionality(product, stage, rows):
         if row["matchingNameAndModule"] or row.get("logicalConsequence") != "funext" or row.get("requiredBehavior"):
             continue
         owner, name, witness = row["module"], row["name"], row["logicalConsequenceWitness"]
+        if (owner, name) in checked_sites:
+            continue
         if not full and (witness.split(".")[-2] not in traversal_names or
                          not (lib / Path(*("Omega" + owner).split("."))).with_suffix(".olean").is_file()):
             continue
@@ -921,7 +923,7 @@ def report(product, require_complete=False):
         strict_choices = check_strict_reference_choices(product, stage, attempts)
         strict_matches = check_strict_longest_matches(product, stage)
         strict_folds = check_strict_fin_folds(product, stage)
-        strict_extensionality = check_strict_function_extensionality(product, stage, official["declarations"])
+        strict_extensionality = check_strict_function_extensionality(product, stage, official["declarations"], strict_folds)
         strict_equivalences = check_strict_equivalences(product, stage)
         admissibility = ("Init.Internal.Order.Basic", "Lean.Order.admissible")
         if attempts.get(admissibility, (None,))[0] in {"added", "existing"}:
@@ -973,7 +975,7 @@ def report(product, require_complete=False):
                 direct = (row.get("unconditionalLogicalConsequence") == target and
                           bool(row.get("unconditionalLogicalConsequenceWitness")))
                 primary = (row.get("logicalConsequence") == target and
-                           (not row.get("requiredBehavior") or site in strict_folds))
+                           not row.get("requiredBehavior"))
                 if row["kind"] != "theorem" or not (direct or primary):
                     raise ValueError(f"official logical consequence differs from strict proof for {site}")
                 row["strictLogicalConsequence"] = target

@@ -43,6 +43,8 @@ port_alternative_proof Fin.foldlM_pure from OmegaChecks.InitPort.Alternatives.Fi
 /- The four function equations below are characterized in
 OmegaChecks.InitInventory.TransformerLaws.FiniteFold. At a common universe u
 each is equivalent to extensionality for maps T → T for every T : Type u.
+OmegaChecks.InitInventory.FiniteFold replays the implication from each pinned
+signature to dependent function extensionality in the empty kernel.
 
 Fin.foldlM_succ_last at length one equates binding a callback to pure with
 binding pure to the callback. Its equivalence is iffLeftSuccessor.

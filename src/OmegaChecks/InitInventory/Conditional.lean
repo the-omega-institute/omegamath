@@ -219,15 +219,6 @@ public def conditionalConsequence? (owner name : Name) : Option (String × Name 
     if let some (target, witness) := entry then
       return (target.toString, witness,
         "On the singleton Unit input the array traverses one ForInStep and the list branches directly on the predicate result")
-  if owner == `Init.Data.Fin.Fold then
-    let witness ← match name with
-      | ``Fin.foldlM_succ_last | ``Fin.foldrM_succ =>
-        some ``OmegaChecks.InitBoundaries.TransformerLaws.FiniteFold.funextOfMoveUnit
-      | ``Fin.foldlM_add | ``Fin.foldrM_add =>
-        some ``OmegaChecks.InitBoundaries.TransformerLaws.FiniteFold.funextOfRepeatUnit
-      | _ => none
-    return ((``funext).toString, witness,
-      "The zero-step fold is pure and the one-step fold binds its callback to pure, as in the pinned zero and successor equations")
   if owner == `Init.Grind.Ring.Envelope || owner == `Init.Grind.Module.Envelope then
     if name == ``Lean.Grind.Ring.OfSemiring.instLEQOfOrderedAdd ||
         name == ``Lean.Grind.IntModule.OfNatModule.instLEQOfOrderedAdd then
