@@ -73,6 +73,28 @@ private theorem directedArcs_mem {n : Nat} (arcs : List (Fin n × Fin n × Nat))
   · intro member
     exact List.mem_filterMap.mpr ⟨(source,finish,cost), member, by simp⟩
 
+private def incomingTable {n : Nat} (arcs : List (Fin n × Fin n × Nat)) :
+    Vector (List (Fin n × Nat)) n :=
+  arcs.foldr (fun (source, target, price) rows =>
+    rows.set target.val ((source, price) :: rows[target.val]) target.isLt) (Vector.replicate n [])
+
+private theorem incomingTable_entry {n : Nat} (arcs : List (Fin n × Fin n × Nat))
+    (finish : Fin n) : (incomingTable arcs)[finish.val] = directedArcs arcs finish := by
+  induction arcs with
+  | nil => simp [incomingTable, directedArcs]
+  | cons head tail prior =>
+    obtain ⟨source, target, price⟩ := head
+    simp only [incomingTable, List.foldr_cons]
+    change ((incomingTable tail).set target.val
+      ((source, price) :: (incomingTable tail)[target.val]) target.isLt)[finish.val] = _
+    by_cases same : target = finish
+    · subst target
+      rw [Vector.getElem_set_self, prior]
+      simp [directedArcs]
+    · have indices : target.val ≠ finish.val := fun eq => same (Fin.eq_of_val_eq eq)
+      rw [Vector.getElem_set_ne _ _ indices, prior]
+      simp [directedArcs, same]
+
 private def sparsePass {n : Nat} (incoming : Vector (List (Fin n × Nat)) n)
     (previous : Vector (Option Nat) n) : Vector (Option Nat) n :=
   Vector.ofFn fun x =>
@@ -251,7 +273,7 @@ def sparseObservationRationalGap (p q : Nat) (hp : 0 < p) (hq : 0 < q)
     (d extra : Nat) (observed : Nat → Nat) (tick : Nat) : Option Nat :=
   let slack := fixedRateSlack d (d + extra)
   let arcs := directedClockArcs p q hp hq observed slack
-  let incoming := Vector.ofFn (directedArcs arcs)
+  let incoming := incomingTable arcs
   let a := packPhase (rightAt p q hq tick)
   let b := packPhase (leftAt p q hp tick)
   (sparseDistancesFast incoming a (p+q-1))[b.val]
@@ -267,13 +289,13 @@ theorem sparseObservationRationalGap_exact (p q : Nat) (hp : 0 < p) (hq : 0 < q)
   dsimp only
   let slack := fixedRateSlack d (d + extra)
   let arcs := directedClockArcs p q hp hq observed slack
-  let incoming := Vector.ofFn (directedArcs arcs)
+  let incoming := incomingTable arcs
   let a := rightAt p q hq tick
   let b := leftAt p q hp tick
   let edge := RateLimitedEdge p q hp hq observed slack slack
   let indexed (x y : Fin (p+q)) (w : Nat) := edge (unpackPhase x) (unpackPhase y) w
   have enumerates (x y : Fin (p+q)) (cost : Nat) : (x,cost) ∈ incoming[y.val] ↔ indexed x y cost := by
-    simp only [incoming, Vector.getElem_ofFn]
+    simp only [incoming, incomingTable_entry]
     exact (directedArcs_mem arcs x y cost).trans (directedClockArcs_exact p q hp hq observed slack x y cost)
   have table := sparseDistances_exact incoming enumerates (packPhase a) (packPhase b)
   unfold sparseObservationRationalGap
