@@ -57,19 +57,67 @@ port_proof BitVec.toNat_xor by_constructive_rules keeping_private_names with_pin
 port_proof BitVec.toNat_shiftLeft by_constructive_rules keeping_private_names with_pinned_visibility
 port_proof BitVec.toNat_ushiftRight by_constructive_rules keeping_private_names with_pinned_visibility
 
+
+
+port_proof BitVec.getElem_and by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof BitVec.toNat_allOnes by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof BitVec.getElem_allOnes by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof BitVec.allOnes_and by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof BitVec.and_allOnes by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof BitVec.getElem_zero by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof BitVec.and_zero by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof BitVec.not_def by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof BitVec.toNat_not by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof BitVec.getElem_not by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof BitVec.getElem_or by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof BitVec.getElem_xor by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof BitVec.not_zero by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof BitVec.or_zero by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof BitVec.xor_allOnes by_constructive_rules keeping_private_names with_pinned_visibility
+private theorem bitwiseXorSelf {w : Nat} {x : Omega.BitVec w} :
+    Omega.Eq (Omega.BitVec.xor x x) (Omega.BitVec.ofNat w 0) :=
+  Omega.BitVec.eq_of_getElem_eq fun _ hi =>
+    (Omega.BitVec.getElem_xor hi).trans ((Omega.Bool.xor_self _).trans (Omega.BitVec.getElem_zero hi).symm)
+
+port_proof BitVec.xor_self using bitwiseXorSelf
+port_proof BitVec.xor_zero by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof BitVec.zero_and by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof BitVec.zero_or by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof BitVec.zero_xor by_constructive_rules keeping_private_names with_pinned_visibility
+
 attribute [defeq] Omega.BitVec.toNat_mul
 attribute [defeq] Omega.BitVec.toNat_umod
 attribute [defeq] Omega.BitVec.toNat_add
 attribute [defeq] Omega.BitVec.toNat_sub
+attribute [defeq] Omega.BitVec.not_def
 attribute [defeq] Omega.BitVec.toNat_and
 attribute [defeq] Omega.BitVec.toNat_xor
 attribute [defeq] Omega.BitVec.toNat_zero
 attribute [defeq] Omega.BitVec.toNat_or
 
+attribute [simp] Omega.BitVec.getElem_zero
 attribute [simp] Omega.BitVec.setWidth_eq
+attribute [simp] Omega.BitVec.toNat_allOnes
+attribute [simp] Omega.BitVec.getElem_allOnes
 attribute [simp] Omega.BitVec.toNat_or
+attribute [simp] Omega.BitVec.getElem_or
+attribute [simp] Omega.BitVec.or_zero
+attribute [simp] Omega.BitVec.zero_or
 attribute [simp] Omega.BitVec.toNat_and
+attribute [simp] Omega.BitVec.getElem_and
+attribute [simp] Omega.BitVec.and_zero
+attribute [simp] Omega.BitVec.zero_and
+attribute [simp] Omega.BitVec.and_allOnes
+attribute [simp] Omega.BitVec.allOnes_and
 attribute [simp] Omega.BitVec.toNat_xor
+attribute [simp] Omega.BitVec.getElem_xor
+attribute [simp] Omega.BitVec.xor_self
+attribute [simp] Omega.BitVec.xor_zero
+attribute [simp] Omega.BitVec.zero_xor
+attribute [simp] Omega.BitVec.toNat_not
+attribute [simp] Omega.BitVec.getElem_not
+attribute [simp] Omega.BitVec.not_zero
+attribute [simp] Omega.BitVec.xor_allOnes
 attribute [simp] Omega.BitVec.toNat_shiftLeft
 attribute [simp] Omega.BitVec.toNat_ushiftRight
 attribute [simp] Omega.BitVec.toNat_add

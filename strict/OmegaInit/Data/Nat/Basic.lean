@@ -574,8 +574,9 @@ port_alternative_proof Nat.instLawfulBEq from OmegaChecks.InitPort.Alternatives.
 port_proof Nat.instAssociativeHMul
 port_proof Nat.instCommutativeHMul
 port_proof Nat.instLawfulIdentityHMulOfNat
+port_definition Nat.instTransLtLe with_native_code keeping_private_names with_pinned_visibility
 attribute [instance] Omega.Nat.instLawfulBEq Omega.Nat.instCommutativeHMul
-  Omega.Nat.instLawfulIdentityHMulOfNat Omega.Nat.instAssociativeHMul Omega.Nat.instNeZeroSucc Omega.Nat.instMax
+  Omega.Nat.instLawfulIdentityHMulOfNat Omega.Nat.instAssociativeHMul Omega.Nat.instTransLtLe Omega.Nat.instNeZeroSucc Omega.Nat.instMax
 port_proof Nat.le_of_succ_le
 port_proof Nat.le_of_lt
 port_proof Nat.ne_of_lt
@@ -887,7 +888,7 @@ export _root_.Omega.Nat (sub_mul)
 end Nat
 
 namespace Nat
-export _root_.Omega.Nat (instAssociativeHMul instCommutativeHMul instLawfulIdentityHMulOfNat)
+export _root_.Omega.Nat (instAssociativeHMul instCommutativeHMul instLawfulIdentityHMulOfNat instTransLtLe)
 end Nat
 
 port_proof Nat.lt_of_add_right_lt by_constructive_casts

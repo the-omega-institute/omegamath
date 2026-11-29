@@ -6,5 +6,5 @@ public import OmegaInit.Data.Order.Classes
 /-! Namespace aliases to the pinned public interface. -/
 public section
 namespace Omega.BitVec
-export _root_.BitVec (eq_of_toInt_eq extractLsb'_append_eq_right getLsbD_cons instIsLinearOrder le_antisymm le_def le_refl le_total le_trans le_two_mul_toInt lt_def not_le pos_iff_ne_zero setWidth_eq setWidth_succ sle_iff_toInt_le slt_iff_toInt_lt toNat_add toNat_and toNat_eq toNat_mul toNat_or toNat_pos toNat_shiftLeft toNat_sub toNat_udiv toNat_umod toNat_ushiftRight toNat_xor toNat_zero two_mul_toInt_lt)
+export _root_.BitVec (allOnes_and and_allOnes and_zero eq_of_toInt_eq extractLsb'_append_eq_right getElem_allOnes getElem_and getElem_not getElem_or getElem_xor getElem_zero getLsbD_cons instIsLinearOrder le_antisymm le_def le_refl le_total le_trans le_two_mul_toInt lt_def not_def not_le not_zero or_zero pos_iff_ne_zero setWidth_eq setWidth_succ sle_iff_toInt_le slt_iff_toInt_lt toNat_add toNat_allOnes toNat_and toNat_eq toNat_mul toNat_not toNat_or toNat_pos toNat_shiftLeft toNat_sub toNat_udiv toNat_umod toNat_ushiftRight toNat_xor toNat_zero two_mul_toInt_lt xor_allOnes xor_self xor_zero zero_and zero_or zero_xor)
 end Omega.BitVec
