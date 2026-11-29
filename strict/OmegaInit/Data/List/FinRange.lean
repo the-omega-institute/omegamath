@@ -28,3 +28,7 @@ private theorem rangeSuccLast {n : Nat} :
 
 end Omega.List
 port_proof List.finRange_succ_last using Omega.List.rangeSuccLast
+
+/- Open: List.ofFnM_succ compares the two effectful computations at each
+finite input. FiniteSequence.firstEquivalence proves that its full pinned
+type is equivalent to agreement with structural recursion from index zero. -/

@@ -49,6 +49,8 @@ import all Lean.Util.CollectAxioms
 import all Lean.Environment
 meta import OmegaChecks.InitInventory.FinAddition
 public import OmegaChecks.InitInventory.FinAddition
+meta import OmegaChecks.InitInventory.FiniteSequence
+public import OmegaChecks.InitInventory.FiniteSequence
 meta import OmegaChecks.InitInventory.RangeIndex
 public import OmegaChecks.InitInventory.ConstraintReflection
 public import OmegaChecks.InitInventory.RangeIndex
@@ -210,6 +212,12 @@ private def logicalConsequence? (owner name : Name) : Option (Name × Name) := d
       ``OmegaChecks.InitBoundaries.FinAddition.equivalence)
   if owner == `Init.Data.Vector.Count then
     if let some result := OmegaChecks.InitBoundaries.VectorCount.equivalences.lookup name then return result
+  if owner == `Init.Data.List.FinRange && name == ``List.ofFnM_succ then
+    return (``OmegaChecks.InitBoundaries.FiniteSequence.FirstAgreement,
+      ``OmegaChecks.InitBoundaries.FiniteSequence.firstEquivalence)
+  if owner == `Init.Data.List.OfFn && name == ``List.ofFnM_succ_last then
+    return (``OmegaChecks.InitBoundaries.FiniteSequence.LastAgreement,
+      ``OmegaChecks.InitBoundaries.FiniteSequence.lastEquivalence)
   if owner == `Init.Data.Range.Polymorphic.NatLemmas || owner == `Init.Data.Range.Polymorphic.IntLemmas then
     if let some result := OmegaChecks.InitBoundaries.RangeIndex.equivalences.lookup name then return result
   if owner == `Init.System.ST || owner == `Init.Control.StateRef || owner == `Init.System.Promise then

@@ -13,6 +13,8 @@ meta import OmegaChecks.InitInventory.ConstraintReflection
 import OmegaChecks.InitInventory.ConstraintReflection
 meta import OmegaChecks.InitInventory.FinAddition
 import OmegaChecks.InitInventory.FinAddition
+meta import OmegaChecks.InitInventory.FiniteSequence
+import OmegaChecks.InitInventory.FiniteSequence
 meta import OmegaChecks.InitInventory.RangeCongruence
 import OmegaChecks.InitInventory.RangeCongruence
 meta import OmegaChecks.InitInventory.RangeIndex
@@ -28,6 +30,7 @@ public def main (args : List String) : IO Unit := do
   let owners := if owners.isEmpty then [`Init.Data.Range.Polymorphic.NatLemmas] else owners.map String.toName
   let source ← importModules #[{module := `OmegaChecks.InitInventory.RangeIndex},
     {module := `OmegaChecks.InitInventory.RangeCongruence, importAll := true},
+    {module := `OmegaChecks.InitInventory.FiniteSequence, importAll := true},
     {module := `OmegaChecks.InitInventory.FinAddition, importAll := true},
     {module := `OmegaChecks.InitInventory.VectorProjection, importAll := true},
     {module := `OmegaChecks.InitInventory.ConstraintReflection, importAll := true},
@@ -37,7 +40,9 @@ public def main (args : List String) : IO Unit := do
   searchPathRef.set [lib]
   let strict ← importModules (owners.toArray.map fun owner => {module := owner.replacePrefix `Init `OmegaInit}) {} (level := .private)
   let mut kernel := strict.toKernelEnv
-  let laws := (``Fin.natAdd_zero, ``FinAddition.BoundedZeroAddition, ``FinAddition.equivalence) ::
+  let laws := (
+    ``List.ofFnM_succ, ``FiniteSequence.FirstAgreement, ``FiniteSequence.firstEquivalence) ::
+    (``List.ofFnM_succ_last, ``FiniteSequence.LastAgreement, ``FiniteSequence.lastEquivalence) :: (``Fin.natAdd_zero, ``FinAddition.BoundedZeroAddition, ``FinAddition.equivalence) ::
     (``Sum.forall_sum, ``SumFunctionEta, ``sumForallIffEta) ::
     (``Lean.Omega.Constraint.combine_sat, ``ConstraintReflection.AndReflection,
     ``ConstraintReflection.equivalence) :: (RangeIndex.equivalences ++ TransformerLaws.ReturnImage.equivalences ++
@@ -65,6 +70,10 @@ public def main (args : List String) : IO Unit := do
       throw <| IO.userError s!"incorrect complete equivalence {name}"
     rows := rows.push #[sourceOwner.toString, name.toString, condition.toString, (portName witness).toString]
     roots := roots.push (portName witness)
+  if owners.contains `Init.Data.List.OfFn then
+    for name in [``FiniteSequence.additionEquivalence, ``FiniteSequence.singleton, ``FiniteSequence.lastAtZero] do
+      kernel ← OmegaChecks.InitPort.restoreEvidence source kernel name
+      roots := roots.push (portName name)
   if owners.contains `Init.Data.Range.Polymorphic.Lemmas then
     for kind in ["Rcc", "Rco", "Rci", "Roc", "Roo", "Roi", "Ric", "Rio", "Rii"] do
       for container in ["List", "Array"] do
