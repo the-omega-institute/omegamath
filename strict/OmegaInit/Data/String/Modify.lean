@@ -1,0 +1,60 @@
+/-
+Copyright (c) 2016 Microsoft Corporation. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Author: Leonardo de Moura, Mario Carneiro
+-/
+module
+
+prelude
+public import OmegaInit.Data.String.Termination
+import OmegaInit.Data.ByteArray.Lemmas
+import OmegaInit.Data.Char.Lemmas
+
+/-!
+# Modification operations on strings
+
+This file contains operations on strings which modify the string, like `set` or `map`.
+There will usually not be a `String.Slice` version of these operations.
+-/
+
+port_definition String.Pos.Raw.set.match_1 with_native_code keeping_private_names with_pinned_visibility
+port_definition String.Pos.Raw.set with_native_code keeping_private_names with_pinned_visibility
+port_definition String.capitalize with_native_code keeping_private_names with_pinned_visibility
+port_definition String.decapitalize with_native_code keeping_private_names with_pinned_visibility
+port_proof String.Pos.set._proof_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition String.Pos.set with_native_code keeping_private_names with_pinned_visibility
+port_definition String.Pos.modify with_native_code keeping_private_names with_pinned_visibility
+port_proof String.Pos.set.eq_1 by_reflexivity exposing_proof with_pinned_visibility
+port_proof String.Pos.set_eq_append by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.Pos.Raw.isValid_add_char_set by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition String.Pos.pastSet with_native_code keeping_private_names with_pinned_visibility
+port_definition String.Pos.pastModify with_native_code keeping_private_names with_pinned_visibility
+port_proof String.Pos.offset_pastSet by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.Pos.splits_pastSet by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.remainingBytes_pastSet by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.remainingBytes_pastModify by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration String.mapAux._unary._proof_1 keeping_private_names from OmegaChecks.InitPort.Alternatives.StringTransforms
+port_definition String.mapAux._unary with_native_code keeping_private_names with_pinned_visibility
+port_definition String.mapAux with_native_code keeping_private_names with_pinned_visibility
+port_definition String.map with_native_code keeping_private_names with_pinned_visibility
+port_definition String.modify with_native_code keeping_private_names with_pinned_visibility
+port_definition String.set with_native_code keeping_private_names with_pinned_visibility
+port_definition String.toLower with_native_code keeping_private_names with_pinned_visibility
+port_definition String.toUpper with_native_code keeping_private_names with_pinned_visibility
+port_definition String.Internal.capitalizeImpl with_native_code keeping_private_names with_pinned_visibility
+port_private_declaration String.Pos.appendRight._proof_1 by_constructive_rules keeping_private_names
+port_definition String.Pos.appendRight with_native_code keeping_private_names with_pinned_visibility
+port_proof String.Pos.Raw.IsValid.set_of_le by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.Pos.Raw.IsValid.modify_of_le by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration String.Pos.toModifyOfLE._proof_1 by_constructive_rules keeping_private_names
+port_definition String.Pos.toModifyOfLE with_native_code keeping_private_names with_pinned_visibility
+port_proof String.Pos.offset_toModifyOfLE by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration String.Pos.toSetOfLE._proof_1 by_constructive_rules keeping_private_names
+port_definition String.Pos.toSetOfLE with_native_code keeping_private_names with_pinned_visibility
+port_proof String.Pos.offset_toSetOfLE by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition String.Pos.Raw.modify with_native_code keeping_private_names with_pinned_visibility
+
+port_proof String.Pos.byte.congr_simp by_constructive_rules exposing_proof keeping_private_names with_pinned_visibility
+
+port_direct_simp_rules
+port_defeq_tags

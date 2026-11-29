@@ -6,8 +6,10 @@ Author: Markus Himmel
 module
 
 prelude
+public import OmegaInit.Data.String.Lemmas.Splits
 public import OmegaInit.Data.String.FindPos
 import OmegaInit.Data.Option.Lemmas
+import OmegaInit.Data.Nat.Basic
 import OmegaInit.Omega
 import OmegaInit.ByCases
 import OmegaInit.Data.String.Lemmas.FindPos
@@ -22,3 +24,22 @@ port_definition String.Slice.Pos.down with_native_code keeping_private_names wit
 port_proof String.Slice.Pos.inner_down by_constructive_rules keeping_private_names with_pinned_visibility
 attribute [instance] Omega.String.Slice.Pos.instWellFoundedRelation
 attribute [instance] Omega.String.Slice.Pos.instWellFoundedRelationDown
+
+port_definition String.Slice.Pos.remainingBytes with_native_code keeping_private_names with_pinned_visibility
+port_definition String.Pos.remainingBytes with_native_code keeping_private_names with_pinned_visibility
+port_proof String.Pos.remainingBytes_eq_byteDistance by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.Pos.remainingBytes_eq by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.Pos.Splits.remainingBytes_eq by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.Slice.Pos.remainingBytes_eq_byteDistance by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.Slice.Pos.remainingBytes_eq by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration String.Slice.Pos.lt_iff_remainingBytes_lt._proof_1_3 using
+  fun _p _q _ hq notIff => notIff (Omega.Iff.intro
+    (fun lt => Omega.Nat.sub_lt_sub_left (Omega.Nat.lt_of_lt_of_le lt hq) lt)
+    (fun lt => Omega.Nat.lt_of_not_le (fun reverse =>
+      Omega.Nat.not_le_of_lt lt (Omega.Nat.sub_le_sub_left reverse _))))
+port_private_declaration String.Slice.Pos.lt_iff_remainingBytes_lt._simp_1_1 by_reflexivity
+port_private_declaration String.Slice.Pos.lt_iff_remainingBytes_lt._simp_1_2 by_reflexivity
+port_proof String.Slice.Pos.lt_iff_remainingBytes_lt by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.Pos.remainingBytes_toSlice by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration String.Pos.lt_iff_remainingBytes_lt._simp_1_1 by_constructive_rules keeping_private_names
+port_proof String.Pos.lt_iff_remainingBytes_lt by_constructive_rules keeping_private_names with_pinned_visibility

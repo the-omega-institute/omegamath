@@ -5,7 +5,7 @@ public import OmegaInit.Data.String.Basic
 /-! Namespace aliases to the pinned public interface. -/
 public section
 namespace Omega
-export _root_ (String.Slice.mk.congr_simp String.Slice.pos.congr_simp)
+export _root_ (String.Pos.byte.congr_simp String.Slice.mk.congr_simp String.Slice.pos.congr_simp)
 end Omega
 namespace Omega.String
 export _root_.String (append_eq_empty_iff append_eq_left_iff cast_pos empty_eq_iff ofList_cons push_inj push_ne_empty singleton_append_inj singleton_inj singleton_ne_empty sliceFrom_slice sliceTo_slice)

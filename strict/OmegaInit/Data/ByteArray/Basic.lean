@@ -73,3 +73,7 @@ The full function equality remains open. -/
 port_definition ByteArray.extract with_native_code keeping_private_names with_pinned_visibility
 
 port_proof ByteArray.ext_iff by_constructive_rules keeping_private_names with_pinned_visibility
+
+port_definition ByteArray.set._auto_1 with_native_code keeping_private_names with_pinned_visibility
+port_definition ByteArray.set.match_1 with_native_code keeping_private_names with_pinned_visibility
+port_definition ByteArray.set with_native_code keeping_private_names with_pinned_visibility

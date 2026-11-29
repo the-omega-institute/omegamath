@@ -186,3 +186,5 @@ end PUnit.unit
 namespace Unit
 export _root_.Omega.Unit (sizeOf)
 end Unit
+
+port_proof String.ofByteArray.congr_simp by_constructive_rules keeping_private_names with_pinned_visibility

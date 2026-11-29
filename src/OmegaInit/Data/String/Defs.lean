@@ -23,7 +23,7 @@ namespace Omega.String.Pos
 export _root_.String.Pos (IsAtEnd casesOn ext ext_iff isAtEnd_iff isValid le_iff le_refl lt_iff mk noConfusion noConfusionType offset rec recOn)
 end Omega.String.Pos
 namespace Omega.String.Pos.Raw
-export _root_.String.Pos.Raw (IsValid IsValidForSlice isValidForSlice_rawEndPos isValid_iff_isValidUTF8_extract_zero isValid_rawEndPos isValid_zero offsetBy_sliceRawEndPos_left)
+export _root_.String.Pos.Raw (IsValid IsValidForSlice isValidForSlice_rawEndPos isValid_iff_isValidUTF8_extract_zero isValid_of_eq_rawEndPos isValid_rawEndPos isValid_zero offsetBy_sliceRawEndPos_left)
 end Omega.String.Pos.Raw
 namespace Omega.String.Pos.Raw.IsValid
 export _root_.String.Pos.Raw.IsValid (casesOn isValidUTF8_extract_zero le_rawEndPos le_utf8ByteSize rec recOn)
