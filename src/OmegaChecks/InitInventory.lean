@@ -5,6 +5,7 @@ import OmegaChecks.InitPort.StrictReplay
 meta import OmegaChecks.InitPort.StrictReplay
 import OmegaChecks.InitInventory.ULiftMonad
 import OmegaChecks.InitInventory.OptionTAttachment
+meta import OmegaChecks.InitInventory.OptionTAttachment
 import OmegaChecks.InitInventory.EnvelopeCancellation
 import OmegaChecks.InitInventory.FlatOrderChoice
 meta import OmegaChecks.InitInventory.FlatOrderChoice
