@@ -130,9 +130,6 @@ port_structural_code Int.ble' on_arg 1 using
     (fun x => Omega.Int.casesOn (motive := fun _ => Bool) b (fun y => Nat.ble x y) (fun _ => Bool.false))
     (fun x => Omega.Int.casesOn (motive := fun _ => Bool) b (fun _ => Bool.true) (fun y => Nat.ble y x))
 
-port_alternative_proof Int.instLawfulBEq from OmegaChecks.InitPort.Alternatives.Integer
-attribute [instance] Omega.Int.instLawfulBEq
-
 port_definition Int.instMin with_native_code
 port_definition Int.instMax with_native_code
 attribute [instance] Omega.Int.instMin Omega.Int.instMax
