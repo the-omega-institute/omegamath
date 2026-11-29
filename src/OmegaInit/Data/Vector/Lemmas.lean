@@ -6,5 +6,5 @@ public import OmegaInit.Data.Vector.Basic
 /-! Namespace aliases to the pinned public interface. -/
 public section
 namespace Omega.Vector
-export _root_.Vector (eq_mk flatMap_replicate flatten_replicate_replicate flatten_replicate_singleton getElem?_flatMap getElem?_flatten getElem_flatMap getElem_flatten toArray_inj)
+export _root_.Vector (eq_mk flatMap_replicate flatten_replicate_replicate flatten_replicate_singleton getElem?_flatMap getElem?_flatten getElem_flatMap getElem_flatten toArray_beq_toArray toArray_inj)
 end Omega.Vector

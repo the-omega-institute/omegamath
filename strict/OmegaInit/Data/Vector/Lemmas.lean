@@ -110,3 +110,5 @@ in `OmegaChecks.InitInventory.FiniteCollectionLogic`. -/
 each require exactly the corresponding array conversion at the vector law's
 universes. Every array projects from a vector of its size. The equivalences are
 in `OmegaChecks.InitBoundaries.MonadicTraversal.VectorSearch`. -/
+
+port_alternative_proof Vector.toArray_beq_toArray from OmegaChecks.InitPort.Alternatives.VectorNested

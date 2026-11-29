@@ -1,4 +1,5 @@
 module
+public import Init.Data.Ord.Array
 
 public import OmegaChecks.InitPort.WordFold
 public import OmegaChecks.InitPort.WordForIn
@@ -20,6 +21,11 @@ import all OmegaChecks.InitPort.Alternatives.ByteArray
 /-! Pointwise correspondence between the strict list-backed array operations and pinned Init. -/
 
 namespace OmegaChecks.Interface.Equations
+
+public theorem Array.compareLex {α : Type u} (cmp : α → α → Ordering) (a₁ a₂ : Array α) :
+    List.compareLex cmp a₁.toList a₂.toList = _root_.Array.compareLex cmp a₁ a₂ :=
+  _root_.Array.compareLex_eq_compareLex_toList.symm
+
 
 public theorem Array.findSomeRevM? {α : Type u} {β : Type v} {m : Type v → Type w}
     [Monad m] (f : α → m (Option β)) (xs : Array α) :

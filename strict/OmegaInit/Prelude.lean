@@ -600,8 +600,24 @@ port_structural_code List.foldl on_arg 5 using
   fun {α β} f acc xs => Omega.List.casesOn (motive := fun _ : Omega.List β => α) xs acc
     (fun x tail => Omega.List.foldl f (f acc x) tail)
 port_definition List.lengthTRAux.match_1 with_native_code
-port_structural_code List.lengthTRAux on_arg 2
-port_structural_code List.length on_arg 2
+port_structural_code List.lengthTRAux on_arg 2 using
+  fun {α} xs acc => Omega.List.casesOn (motive := fun _ => Omega.Nat) xs acc
+    (fun _ tail => Omega.List.lengthTRAux tail (Omega.Nat.succ acc))
+
+namespace Omega.List
+
+private theorem lengthTRAuxSucc {α : Type u} (xs : List α) (acc : Nat) :
+    Eq (lengthTRAux xs acc.succ) (lengthTRAux xs acc).succ :=
+  List.rec (motive := fun l => ∀ k : Nat, Eq (lengthTRAux l k.succ) (lengthTRAux l k).succ)
+    (fun _ => Omega.rfl) (fun _ _ ih k => ih k.succ) xs acc
+
+private theorem lengthCode {α : Type u} (xs : List α) : Eq (length xs) (lengthTRAux xs Nat.zero) :=
+  List.rec (motive := fun l => Eq (length l) (lengthTRAux l Nat.zero)) Omega.rfl
+    (fun _ tail ih => (congrArg Nat.succ ih).trans (lengthTRAuxSucc tail Nat.zero).symm) xs
+
+end Omega.List
+
+port_pointwise_code List.length using Omega.List.lengthCode
 
 port_definition instMulNat with_native_code
 port_definition instNatPowNat with_native_code

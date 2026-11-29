@@ -465,3 +465,25 @@ attribute [inline] Omega.compareOfLessAndEq
 port_definition instOrdNat with_native_code
 port_definition instOrdInt with_native_code
 attribute [instance] Omega.instOrdNat Omega.instOrdInt
+
+port_definition Ordering.swap.match_1
+port_definition List.compareLex._sparseCasesOn_1
+port_definition List.compareLex.match_1
+port_definition List.compareLex._f
+port_definition List.compareLex
+port_structural_code List.compareLex on_arg 3 using
+  fun {α} cmp xs ys => Omega.List.casesOn (motive := fun _ => Omega.Ordering) xs
+    (Omega.List.casesOn (motive := fun _ => Omega.Ordering) ys Omega.Ordering.eq (fun _ _ => Omega.Ordering.lt))
+    (fun x xt => Omega.List.casesOn (motive := fun _ => Omega.Ordering) ys Omega.Ordering.gt
+      (fun y yt => Omega.Ordering.casesOn (motive := fun _ => Omega.Ordering) (cmp x y)
+        Omega.Ordering.lt (Omega.List.compareLex cmp xt yt) Omega.Ordering.gt))
+port_definition List.instOrd with_native_code with_pinned_visibility
+attribute [instance] Omega.List.instOrd
+port_proof List.compare_eq_compareLex by_reflexivity
+port_proof List.compareLex_nil_nil by_reflexivity
+port_proof List.compareLex_nil_cons by_reflexivity
+port_proof List.compareLex_cons_nil by_reflexivity
+
+port_proof List.compareLex.eq_4 by_reflexivity
+port_alternative_proof List.compareLex_cons_cons from OmegaChecks.InitPort.Alternatives.Compare
+port_alternative_proof List.isLE_compareLex_nil_left from OmegaChecks.InitPort.Alternatives.Compare

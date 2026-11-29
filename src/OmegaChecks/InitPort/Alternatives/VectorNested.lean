@@ -325,6 +325,15 @@ private theorem relatedPrefix {α : Type u} (xs ys : Array α) (sz : xs.size = y
     · intro all
       exact ⟨all i (Nat.lt_succ_self i), (ih _).mpr (fun j hj => all j (Nat.lt_succ_of_lt hj))⟩
 
+public theorem Array.isEqv_iff_rel : type_of% @_root_.Array.isEqv_iff_rel := by
+  intro α xs ys r
+  unfold _root_.Array.isEqv
+  split
+  next same =>
+    exact (relatedPrefix xs ys same r xs.size (Nat.le_refl _)).trans
+      ⟨fun all => ⟨same, all⟩, fun ⟨_, all⟩ => all⟩
+  next different => exact ⟨(fun h => nomatch h), fun ⟨same, _⟩ => (different same).elim⟩
+
 public theorem Vector.isEqv_iff_rel : type_of% @_root_.Vector.isEqv_iff_rel := by
   intro α n xs ys r
   obtain ⟨xs, rfl⟩ := xs
@@ -337,6 +346,12 @@ public theorem Vector.isEqv_eq_decide : type_of% @_root_.Vector.isEqv_eq_decide 
 
 public theorem Vector.isEqv_toArray : type_of% @_root_.Vector.isEqv_toArray := by
   intro α n r beq xs ys
+  obtain ⟨xs, rfl⟩ := xs
+  obtain ⟨ys, sz⟩ := ys
+  exact dite_eq_left sz.symm
+
+public theorem Vector.toArray_beq_toArray : type_of% @_root_.Vector.toArray_beq_toArray := by
+  intro α n beq xs ys
   obtain ⟨xs, rfl⟩ := xs
   obtain ⟨ys, sz⟩ := ys
   exact dite_eq_left sz.symm

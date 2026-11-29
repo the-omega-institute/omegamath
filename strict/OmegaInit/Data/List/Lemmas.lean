@@ -569,3 +569,5 @@ private theorem proveProdReverse {α : Type u} [One α] [Mul α]
 end Omega.List
 
 port_proof List.prod_reverse using Omega.List.proveProdReverse
+
+port_proof List.cons_beq_cons by_reflexivity
