@@ -859,6 +859,22 @@ private def finiteCollectorHead? (head : Name) : Option Name := do
     [`toList, `toListRev, `toArray].contains (Name.mkSimple head.getString!)
   return InitKernelPort.portName (head.getPrefix ++ `Total ++ Name.mkSimple head.getString!)
 
+/-- Cbv uses class information when compiling the matcher's argument masks. -/
+private def withImportedClasses (env : Environment) : Environment :=
+  let entries := Array.ofFn fun (i : Fin env.header.modules.size) => classExtension.getModuleEntries env i.val
+  classExtension.setState env (mkStateFromImportedEntries ClassState.addEntry {} entries).switch
+
+/-- The built-in equality on symbolic theorems compares only their proof expression. -/
+private def sameCbvRule (a b : Meta.Tactic.Cbv.CbvEvalEntry) : Bool :=
+  let args := fun (i : Meta.Sym.ProofInstInfo) => i.argsInfo.map fun v => (v.isProof, v.isInstance)
+  let masks := fun (p : Meta.Sym.Pattern) => p.fnInfos.toList.map fun (n, i) => (n, args i)
+  let p := a.thm.pattern
+  let q := b.thm.pattern
+  a == b && a.thm.rhs.equal b.thm.rhs && a.thm.rhsVarMask == b.thm.rhsVarMask &&
+    a.thm.perm == b.thm.perm && p.levelParams == q.levelParams && p.varTypes == q.varTypes &&
+    p.pattern.equal q.pattern && p.checkTypeMask? == q.checkTypeMask? &&
+    p.varInfos?.map args == q.varInfos?.map args && masks p == masks q
+
 private def checkListCollectorCbv (strict pinned : Environment) (idx officialIdx : ModuleIdx) : IO Unit := do
   let ext := Meta.Tactic.Cbv.cbvEvalExt.ext
   let actual := ext.getModuleEntries strict idx
@@ -871,9 +887,9 @@ private def checkListCollectorCbv (strict pinned : Environment) (idx officialIdx
     let name := InitKernelPort.portName source.origin
     let compile (env : Environment) (decl : Name) :=
       (Meta.Tactic.Cbv.mkCbvTheoremFromConst decl).run'.toIO'
-        {fileName := "<list collector cbv rule>", fileMap := default} {env}
+        {fileName := "<list collector cbv rule>", fileMap := default} {env := withImportedClasses env}
     unless entry.origin == name && entry.appFn == head &&
-        entry == (← compile strict name) && source == (← compile pinned source.origin) do
+        sameCbvRule entry (← compile strict name) && sameCbvRule source (← compile pinned source.origin) do
       throw <| IO.userError s!"cbv registration differs for {name}"
     checkListCollectorType strict pinned name
 
