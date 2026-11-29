@@ -26,6 +26,10 @@ port_definition GetElem?.getElem!._default with_native_code
 port_native_records GetElem?
 port_definition instGetElem?OfGetElemOfDecidable with_native_code
 attribute [instance 100] Omega.instGetElem?OfGetElemOfDecidable
+
+port_definition Fin.instGetElemFinVal with_native_code with_pinned_visibility
+attribute [instance] Omega.Fin.instGetElemFinVal
+
 port_proof getElem_congr by_constructive_casts
 port_proof getElem_congr_coll by_constructive_casts
 port_proof getElem_congr_idx by_constructive_casts

@@ -11,6 +11,9 @@ end Omega
 namespace Omega.Array
 export _root_.Array (instGetElem?NatLtSize instGetElemNatLtSize instLawfulGetElemNatLtSize)
 end Omega.Array
+namespace Omega.Fin
+export _root_.Fin (instGetElemFinVal)
+end Omega.Fin
 namespace Omega.GetElem
 export _root_.GetElem (casesOn getElem mk rec recOn)
 end Omega.GetElem

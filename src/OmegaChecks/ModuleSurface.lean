@@ -505,7 +505,8 @@ private def checkElaboration (env full : Environment) (reference? : Option Envir
     if owner == `OmegaInit.Data.Array.GetLit &&
         #[Meta.recExt.name, Elab.Structural.eqnInfoExt.name, backwardDefeqAttr.ext.name].contains ext then
       continue
-    if #[`OmegaInit.Data.Order.MinMaxOn, `OmegaInit.Data.Array.GetLit, `OmegaInit.Data.Array.QSort.Basic].contains owner &&
+    if #[`OmegaInit.Data.Order.MinMaxOn, `OmegaInit.Data.Array.GetLit, `OmegaInit.Data.Array.QSort.Basic,
+        `OmegaInit.Data.BitVec.Basic].contains owner &&
         ext == Meta.congrKindsExt.name then
       continue
     if owner == `OmegaInit.Data.Iterators.Combinators.ULift && ext == Meta.Tactic.Cbv.cbvOpaqueExt.ext.name then
@@ -932,7 +933,8 @@ def check (strict : Environment) (full? : Option Environment := none) : IO (Arra
         unless pinnedName == `Std.Iter.uLift && strictName == InitKernelPort.portName pinnedName do
           throw <| IO.userError s!"cbv opacity differs for {port}"
       if port == `OmegaInit.MethodSpecsSimp then checkMethodSpecsSimp strict reference idx
-      if #[`OmegaInit.Data.Order.MinMaxOn, `OmegaInit.Data.Array.GetLit, `OmegaInit.Data.Array.QSort.Basic].contains port then
+      if #[`OmegaInit.Data.Order.MinMaxOn, `OmegaInit.Data.Array.GetLit, `OmegaInit.Data.Array.QSort.Basic,
+          `OmegaInit.Data.BitVec.Basic].contains port then
         let some officialIdx := reference.getModuleIdx? official | throw <| IO.userError s!"missing {official}"
         if port == `OmegaInit.Data.Array.GetLit then checkArrayLiteralEquations strict reference idx officialIdx
         let pinnedKinds := Meta.congrKindsExt.getModuleEntries reference officialIdx
