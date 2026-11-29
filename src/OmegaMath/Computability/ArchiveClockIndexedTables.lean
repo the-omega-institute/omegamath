@@ -110,19 +110,23 @@ private theorem equalBounds_eq_true (a b : Bounds) : equalBounds a b = true ↔ 
   simp only [equalBounds, Bool.and_eq_true, beq_iff_eq]
   exact ⟨fun h => PProd.ext h.1 h.2, fun h => ⟨congrArg PProd.fst h, congrArg PProd.snd h⟩⟩
 
-/-- Compare two successive layers on the supplied reachable vertices. -/
+/-- Compare two successive layers by advancing only the supplied vertices. -/
 def indexedStableOn (graph : IndexedGraph) (k : Nat) (reachable : List Nat) : Bool :=
   let previous := indexedBounds graph k
-  let next := advance graph previous
-  reachable.all fun v => equalBounds (next.getD v zeroBounds) (previous.getD v zeroBounds)
+  let atVertex := fun v => previous.getD v zeroBounds
+  reachable.all fun v => equalBounds (nativeRow atVertex (graph.getD v [])) (atVertex v)
 
 private theorem indexedStableOn_iff (graph : IndexedGraph) (k : Nat) (reachable : List Nat) :
     indexedStableOn graph k reachable = true ↔
       ∀ v ∈ reachable, (indexedBounds graph k.succ).getD v ⟨0, 0⟩ =
         (indexedBounds graph k).getD v ⟨0, 0⟩ := by
-  unfold indexedStableOn
-  rw [List.all_eq_true]
-  simp only [equalBounds_eq_true, indexedBounds_succ, zeroBounds]
+  have advanceAt (v : Nat) : (advance graph (indexedBounds graph k)).getD v zeroBounds =
+      nativeRow (fun i => (indexedBounds graph k).getD i zeroBounds) (graph.getD v []) :=
+    getD_map _ graph v []
+  change indexedStableOn graph k reachable = true ↔
+    ∀ v ∈ reachable, (indexedBounds graph k.succ).getD v zeroBounds =
+      (indexedBounds graph k).getD v zeroBounds
+  simp only [indexedStableOn, List.all_eq_true, equalBounds_eq_true, indexedBounds_succ, advanceAt]
 
 /-- Materialize the adjacency lists in the supplied vertex order. -/
 def encodeRows (vertices : Array V) (index : V → Nat)
