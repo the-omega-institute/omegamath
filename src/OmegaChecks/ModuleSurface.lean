@@ -5,6 +5,7 @@ public import OmegaChecks.InitCompiler.RootNames
 import OmegaChecks.InitPort.Translation
 import OmegaChecks.DeclarationSite
 import OmegaChecks.InitCompiler.GrindHom
+import OmegaChecks.InitCompiler.IntToBitVec
 import OmegaChecks.InitCompiler.GrindPatterns
 import OmegaChecks.InitCompiler.Proofs
 import OmegaChecks.InitPort.UnsafeRuntime
@@ -621,6 +622,7 @@ private def checkElaboration (env full : Environment) (reference? : Option Envir
           tactics.all (fun n => env.getModuleIdxFor? n == some idx) do
         throw <| IO.userError s!"unexpected public meta declarations in {owner}"
       continue
+    if InitCompiler.IntToBitVec.isModule owner && InitCompiler.IntToBitVec.extension ext then continue
     if owner == `OmegaInit.MethodSpecsSimp &&
         #[methodSpecsSimpExtension.ext.name, defeqAttr.ext.name, backwardDefeqAttr.ext.name].contains ext then
       continue
@@ -1267,6 +1269,7 @@ def check (strict : Environment) (full? : Option Environment := none) : IO (Arra
           | throw <| IO.userError s!"unexpected cbv opacity entries in {port}"
         unless pinnedName == `Std.Iter.uLift && strictName == InitKernelPort.portName pinnedName do
           throw <| IO.userError s!"cbv opacity differs for {port}"
+      if InitCompiler.IntToBitVec.isModule port then InitCompiler.IntToBitVec.check strict full reference port
       if port == `OmegaInit.MethodSpecsSimp then checkMethodSpecsSimp strict reference idx
       let some officialIdx := reference.getModuleIdx? official | throw <| IO.userError s!"missing {official}"
       if port == `OmegaInit.Data.Array.GetLit then checkArrayLiteralEquations strict reference idx officialIdx

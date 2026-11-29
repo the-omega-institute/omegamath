@@ -6,6 +6,7 @@ import Lean.Compiler.LCNF.PhaseExt
 import Lean.Compiler.LCNF.PublicDeclsExt
 import Lean.Compiler.IR.CompilerM
 import OmegaChecks.InitCompiler.GrindHom
+import OmegaChecks.InitCompiler.IntToBitVec
 import OmegaChecks.InitCompiler.RootNames
 import OmegaChecks.InitCompiler.AutoParam
 import OmegaChecks.InitCompiler.StructuralEquations
@@ -834,6 +835,15 @@ private def installRuntimeExtern (src : Environment) (name : Name) : CoreM Unit 
   let source := owner.replacePrefix `OmegaInit `Init
   let reference ← pinnedEnvironment #[{module := source}] .exported
   liftCoreM <| GrindHom.install (← getEnv) reference (reference.getModuleIdx? source).get!
+
+/-- Install platform-width rewrites in both pinned int_toBitVec simplifiers. -/
+@[command_parser, builtin_command_parser] def portWordConversion := leading_parser "port_int_to_bitvec_rules"
+
+@[builtin_command_elab portWordConversion] def elabPortWordConversion : CommandElab := fun _ => do
+  let owner ← getMainModule
+  let source := owner.replacePrefix `OmegaInit `Init
+  let reference ← pinnedEnvironment #[{module := source}] .private
+  liftCoreM <| IntToBitVec.install (← getEnv) reference owner
 
 /-- Restore both pinned reflexive rewrite attributes for theorems defined in this module. -/
 @[command_parser, builtin_command_parser] def portDefeqTags := leading_parser "port_defeq_tags"

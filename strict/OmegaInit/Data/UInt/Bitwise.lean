@@ -50,3 +50,9 @@ port_proof USize.toBitVec_not by_reflexivity with_pinned_visibility
 port_proof UInt32.toNat_or by_constructive_rules keeping_private_names with_pinned_visibility
 port_proof UInt32.toNat_shiftLeft by_constructive_rules keeping_private_names with_pinned_visibility
 port_proof UInt8.toNat_and by_constructive_rules keeping_private_names with_pinned_visibility
+
+port_proof Bool.toBitVec_toUSize by_constructive_rules keeping_private_names with_pinned_visibility
+
+namespace Bool
+export _root_.Omega.Bool (toBitVec_toUSize)
+end Bool

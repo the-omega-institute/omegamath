@@ -11,3 +11,4 @@ public import OmegaInit.Data.UInt.Basic
 public import OmegaInit.Data.UInt.Log2
 public import OmegaInit.Data.UInt.Lemmas
 public import OmegaInit.Data.UInt.Bitwise
+public import OmegaInit.Data.UInt.IntToBitVec

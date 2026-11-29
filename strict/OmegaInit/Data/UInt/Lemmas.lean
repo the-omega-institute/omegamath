@@ -5,6 +5,7 @@ Authors: Leonardo de Moura, François G. Dorais, Mario Carneiro, Mac Malone, Mar
 -/
 module
 prelude
+import OmegaInit.ByCases
 import OmegaInit.Data.Int.Order
 import OmegaInit.Data.Int.DivMod.Bootstrap
 import OmegaInit.Data.Int.Lemmas
@@ -444,6 +445,19 @@ port_proof UInt32.ofNatLT_toNat by_constructive_rules keeping_private_names with
 port_proof UInt8.ofNatLT_toNat by_constructive_rules keeping_private_names with_pinned_visibility
 port_proof UInt16.ofNatLT_toNat by_constructive_rules keeping_private_names with_pinned_visibility
 
-port_direct_simp_rules
 
 attribute [backward_defeq] Omega.USize.ofInt.eq_1
+
+port_proof USize.eq_iff_toBitVec_eq by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof USize.ne_of_toBitVec_ne by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof USize.toBitVec_ne_of_ne by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof USize.ne_iff_toBitVec_ne by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof USize.max_def by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof USize.toBitVec_max by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof USize.min_def by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof USize.toBitVec_min by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof USize.toBitVec_ofFin by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof USize.toBitVec_ofNatLT by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof USize.toBitVec_pow by_constructive_rules keeping_private_names with_pinned_visibility
+
+port_direct_simp_rules

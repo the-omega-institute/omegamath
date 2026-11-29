@@ -46,9 +46,9 @@ private def charOwner := `Init.Data.String.Lemmas.Pattern.Split.Char
 private def ringOwner := `Init.Grind.Ring.CommSemiringAdapter
 
 public def lawfulMatchers : List MatchRule := [
-  ⟨owner, ``matchAt?, `String.Slice.Pattern.Model.matchAtOfLawful?,
+  ⟨owner, ``matchAt?, mkPrivateNameCore owner `String.Slice.Pos.matchWithForwardPattern,
     ``forward, ``skip, ``forward_eq⟩,
-  ⟨owner, ``revMatchAt?, `String.Slice.Pattern.Model.revMatchAtOfLawful?,
+  ⟨owner, ``revMatchAt?, mkPrivateNameCore owner `String.Slice.Pos.matchWithBackwardPattern,
     ``backward, ``revSkip, ``backward_eq⟩]
 
 public def rules : List MatchRule := lawfulMatchers ++ [

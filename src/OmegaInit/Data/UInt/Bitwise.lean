@@ -7,6 +7,9 @@ public import OmegaInit.Ext
 
 /-! Namespace aliases to the pinned public interface. -/
 public section
+namespace Omega.Bool
+export _root_.Bool (toBitVec_toUSize)
+end Omega.Bool
 namespace Omega.UInt16
 export _root_.UInt16 (toBitVec_and toBitVec_not toBitVec_or toBitVec_shiftLeft toBitVec_shiftRight toBitVec_xor)
 end Omega.UInt16

@@ -321,10 +321,27 @@ port_proof ISize.toInt_ofInt_of_two_pow_numBits_le by_constructive_rules keeping
 port_alternative_proof ISize.toInt_ofInt_of_le from OmegaChecks.InitPort.Alternatives.Word.Signed by_constructive_rules
 port_alternative_proof ISize.toInt_ofNat_of_lt from OmegaChecks.InitPort.Alternatives.Word.Signed by_constructive_rules
 
-port_direct_simp_rules
 
 attribute [defeq] Omega.ISize.toInt.eq_1
 attribute [defeq] Omega.Int64.toInt.eq_1
 attribute [defeq] Omega.Int8.toInt.eq_1
 attribute [defeq] Omega.Int16.toInt.eq_1
 attribute [defeq] Omega.Int32.toInt.eq_1
+
+port_proof ISize.eq_iff_toBitVec_eq by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof ISize.ne_iff_toBitVec_ne by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof ISize.max_def by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof ISize.maxValue.eq_1 by_reflexivity with_pinned_visibility
+port_proof ISize.toInt_maxValue by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof ISize.toBitVec_maxValue by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof ISize.min_def by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof ISize.minValue.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof ISize.toInt_minValue by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof ISize.toBitVec_minValue by_constructive_rules keeping_private_names with_pinned_visibility
+
+port_proof ISize.le_iff_toBitVec_sle by_reflexivity with_pinned_visibility
+port_proof ISize.lt_iff_toBitVec_slt by_reflexivity with_pinned_visibility
+
+port_direct_simp_rules
+
+attribute [defeq] Omega.ISize.maxValue.eq_1 Omega.ISize.minValue.eq_1

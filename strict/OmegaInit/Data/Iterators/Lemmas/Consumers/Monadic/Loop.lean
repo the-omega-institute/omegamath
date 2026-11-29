@@ -38,6 +38,11 @@ port_proof Std.IterM.findSome?_eq_findSomeM? by_constructive_rules
 port_proof Std.IterM.findM?_eq_findSomeM? by_constructive_rules
 port_proof Std.IterM.find?_eq_findM? by_constructive_rules
 
+/- Std.IterM.DefaultConsumers.forIn'.congr_simp and Std.IterM.DefaultConsumers.forIn_eq
+Both pinned types contain an unrestricted default loop. Neither supplies a termination witness.
+For any supplied loop of its pinned type, `IteratorLoopLift.UnrestrictedLoop.congruence` proves
+argument congruence and `.instanceEquation` proves the default instance projection. -/
+
 /- Std.IterM.DefaultConsumers.forIn'_eq_forIn'
 A reader iterator emits its input once. Two pointwise equal callbacks can stop immediately with
 `f t` and `g t`, so congruence of the well-founded result entails dependent function extensionality.

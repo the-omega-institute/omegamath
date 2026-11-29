@@ -8,34 +8,13 @@ namespace OmegaChecks.InitCompiler.GrindHom
 
 public def isModule (owner : Name) : Bool := owner.getPrefix == `OmegaInit.Grind.Homo
 
-private def translateRule (rule : Sym.Simp.Theorem) : Sym.Simp.Theorem := Id.run do
-  let rename := InitKernelPort.portName
-  let convert := InitKernelPort.translate rename
-  let p := rule.pattern
-  let pattern := { p with
-    varTypes := p.varTypes.map convert
-    pattern := convert p.pattern
-    fnInfos := p.fnInfos.mapKey rename }
-  return { rule with expr := convert rule.expr, rhs := convert rule.rhs, pattern }
-
-private def flags (info : Sym.ProofInstInfo) := info.argsInfo.map fun a => (a.isProof, a.isInstance)
-
-private def sameRule (a b : Sym.Simp.Theorem) : Bool :=
-  let x := a.pattern
-  let y := b.pattern
-  a.expr.equal b.expr && a.rhs.equal b.rhs && a.perm == b.perm && a.rhsVarMask == b.rhsVarMask &&
-    x.pattern.equal y.pattern && x.levelParams == y.levelParams &&
-    x.varTypes.size == y.varTypes.size && (x.varTypes.zip y.varTypes).all (fun (i,j) => i.equal j) &&
-    x.varInfos?.map flags == y.varInfos?.map flags && x.checkTypeMask? == y.checkTypeMask? &&
-    (x.fnInfos.mapVal flags).toList == (y.fnInfos.mapVal flags).toList
-
 /-- All pinned global entries whose named declarations are provided in this strict import closure. -/
 private def rules (strict reference : Environment) (idx : ModuleIdx) (level : OLeanLevel) : Array Sym.Simp.Theorem :=
   (Grind.homoExt.ext.getModuleEntries reference idx (level := level)).filterMap fun
     | .global rule => do
       let .const name _ := rule.expr | none
       guard (strict.contains (InitKernelPort.portName name))
-      return translateRule rule
+      return InitKernelPort.translateSymSimpRule rule
     | _ => none
 
 private def predicates (strict reference : Environment) (idx : ModuleIdx) (level : OLeanLevel) :=
@@ -72,7 +51,7 @@ public def check (strict reference : Environment) (idx upstream : ModuleIdx) : I
   let actual := Grind.homoExt.ext.getModuleEntries strict idx
   unless actual.size == expected.size do throw <| IO.userError "homomorphism rule count differs"
   for (item, rule) in actual.zip expected do
-    unless (match item with | .global r => sameRule r rule | _ => false) do
+    unless (match item with | .global r => InitKernelPort.sameSymSimpRule r rule | _ => false) do
       throw <| IO.userError s!"grind homomorphism rule differs for {rule.expr}"
   let mappedPredicates := predicates strict reference upstream .exported
   let actualPredicates := Grind.homoPredExt.ext.getModuleEntries strict idx

@@ -2,7 +2,7 @@ module
 public import Lean
 public import OmegaChecks.InitCompiler.RootNames
 
-open Lean
+open Lean Meta
 
 namespace InitKernelPort
 
@@ -42,5 +42,26 @@ public def translateSimpRule (rule : Meta.SimpTheorem) (name : Name) (post inv :
     | .lit (.strVal "") => #[.const `Omega.String.ofList 1, .const `Omega.List.nil 1, .const `Omega.Char 0]
     | key => #[key]
   {rule with keys, origin := .decl name post inv, proof := translate portName rule.proof}
+
+public def translateSymSimpRule (rule : Sym.Simp.Theorem) : Sym.Simp.Theorem := Id.run do
+  let rename := InitKernelPort.portName
+  let convert := InitKernelPort.translate rename
+  let p := rule.pattern
+  let pattern := { p with
+    varTypes := p.varTypes.map convert
+    pattern := convert p.pattern
+    fnInfos := p.fnInfos.mapKey rename }
+  return { rule with expr := convert rule.expr, rhs := convert rule.rhs, pattern }
+
+private def flags (info : Sym.ProofInstInfo) := info.argsInfo.map fun a => (a.isProof, a.isInstance)
+
+public def sameSymSimpRule (a b : Sym.Simp.Theorem) : Bool :=
+  let x := a.pattern
+  let y := b.pattern
+  a.expr.equal b.expr && a.rhs.equal b.rhs && a.perm == b.perm && a.rhsVarMask == b.rhsVarMask &&
+    x.pattern.equal y.pattern && x.levelParams == y.levelParams &&
+    x.varTypes.size == y.varTypes.size && (x.varTypes.zip y.varTypes).all (fun (i,j) => i.equal j) &&
+    x.varInfos?.map flags == y.varInfos?.map flags && x.checkTypeMask? == y.checkTypeMask? &&
+    (x.fnInfos.mapVal flags).toList == (y.fnInfos.mapVal flags).toList
 
 end InitKernelPort

@@ -411,3 +411,18 @@ attribute [instance] Omega.instShiftRightISize
 attribute [instance] Omega.instDecidableEqISize
 attribute [instance] Omega.ISize.decLt
 attribute [instance] Omega.ISize.decLe
+
+port_definition Bool.toISize with_native_code with_pinned_visibility
+port_definition ISize.toBitVec32 with_native_code with_pinned_visibility
+port_definition ISize.toBitVec64 with_native_code with_pinned_visibility
+port_definition ISize.abs with_native_code with_pinned_visibility
+port_definition instMaxISize with_native_code with_pinned_visibility
+port_definition instMinISize with_native_code with_pinned_visibility
+port_definition ISize.ofBitVec with_native_code with_pinned_visibility
+
+attribute [instance] Omega.instMaxISize
+attribute [instance] Omega.instMinISize
+
+namespace Bool
+export _root_.Omega.Bool (toISize)
+end Bool

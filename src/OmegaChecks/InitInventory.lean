@@ -1145,9 +1145,12 @@ def main (args : List String) : IO Unit := do
     let kernel ← OmegaChecks.InitPort.restoreEvidence witnesses kernel roundtrip
     discard <| OmegaChecks.InitPort.replayStrict kernel #[InitKernelPort.portName observation, InitKernelPort.portName roundtrip]
   if basis.contains `OmegaInit || basis.contains `OmegaInit.Data.Iterators.Lemmas.Consumers.Monadic.Loop then
-    let root := ``OmegaChecks.InitBoundaries.IteratorLoopLift.DefaultCongruence.fromWellFounded
-    let kernel ← OmegaChecks.InitPort.restoreEvidence witnesses full.toKernelEnv root
-    discard <| OmegaChecks.InitPort.replayStrict kernel #[InitKernelPort.portName root]
+    let roots := #[``OmegaChecks.InitBoundaries.IteratorLoopLift.DefaultCongruence.fromWellFounded,
+      ``OmegaChecks.InitBoundaries.IteratorLoopLift.UnrestrictedLoop.congruence,
+      ``OmegaChecks.InitBoundaries.IteratorLoopLift.UnrestrictedLoop.instanceEquation]
+    let mut kernel := full.toKernelEnv
+    for root in roots do kernel ← OmegaChecks.InitPort.restoreEvidence witnesses kernel root
+    discard <| OmegaChecks.InitPort.replayStrict kernel (roots.map InitKernelPort.portName)
   if basis.contains `OmegaInit.Data.Iterators.Internal.LawfulMonadLiftFunction then
     OmegaChecks.InitBoundaries.MonadLift.replay witnesses full
   if basis.contains `OmegaInit.Data.List.ToArray then
