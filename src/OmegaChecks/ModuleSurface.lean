@@ -452,7 +452,8 @@ private def checkElaboration (env full : Environment) (reference? : Option Envir
       continue
     if #[`OmegaInit.Data.Iterators.Combinators.Monadic.Attach, `OmegaInit.Data.Iterators.Combinators.Monadic.Take].contains owner && ext == IR.UnboxResult.unboxAttr.ext.name then
       continue
-    if #[`OmegaInit.Data.Iterators.Combinators.Append, `OmegaInit.Data.Iterators.Combinators.Attach, `OmegaInit.Data.Iterators.Combinators.Take].contains owner && ext == Meta.Tactic.Cbv.cbvOpaqueExt.ext.name then
+    if #[`OmegaInit.Data.Iterators.Combinators.Append, `OmegaInit.Data.Iterators.Combinators.Attach, `OmegaInit.Data.Iterators.Combinators.Take,
+        `OmegaInit.Data.Iterators.Producers.Monadic.List, `OmegaInit.Data.Iterators.Producers.List].contains owner && ext == Meta.Tactic.Cbv.cbvOpaqueExt.ext.name then
       continue
     if hasPinnedDeprecations owner && ext == Linter.deprecatedAttr.ext.name then
       continue
@@ -694,7 +695,7 @@ private def checkSimp (strict reference : Environment) (owner : Name) (idx : Mod
   let entries := ext.getModuleEntries strict idx
   let directRules := [`OmegaInit.Data.String.PosRaw, `OmegaInit.Data.Nat.Lcm, `OmegaInit.Data.List.Int.Prod, `OmegaInit.Data.Option.List,
     `OmegaInit.Data.Vector.DecidableEq, `OmegaInit.Data.Iterators.Combinators.Monadic.Append,
-    `OmegaInit.Data.Iterators.Combinators.Monadic.Attach,
+    `OmegaInit.Data.Iterators.Combinators.Monadic.Attach, `OmegaInit.Data.Iterators.Producers.Monadic.List,
     `OmegaInit.Data.Iterators.Combinators.Monadic.Take, `OmegaInit.Data.Iterators.Combinators.Monadic.ULift,
     `OmegaInit.Data.Iterators.PostconditionMonad].contains owner
   if directRules || #[`OmegaInit.BinderNameHint, `OmegaInit.Data.Order.MinMaxOn, `OmegaInit.Data.ByteArray.Bootstrap].contains owner then
@@ -800,7 +801,8 @@ def check (strict : Environment) (full? : Option Environment := none) : IO (Arra
       let unbox := IR.UnboxResult.unboxAttr.ext
       unless unbox.getModuleEntries strict idx == (unbox.getModuleEntries reference orig).map InitKernelPort.portName do
         throw <| IO.userError s!"unbox registrations differ in {port}"
-    if #[`OmegaInit.Data.Iterators.Combinators.Append, `OmegaInit.Data.Iterators.Combinators.Attach, `OmegaInit.Data.Iterators.Combinators.Take].contains port then
+    if #[`OmegaInit.Data.Iterators.Combinators.Append, `OmegaInit.Data.Iterators.Combinators.Attach, `OmegaInit.Data.Iterators.Combinators.Take,
+        `OmegaInit.Data.Iterators.Producers.Monadic.List, `OmegaInit.Data.Iterators.Producers.List].contains port then
       let some orig := reference.getModuleIdx? official | throw <| IO.userError s!"missing {official}"
       let cbv := Meta.Tactic.Cbv.cbvOpaqueExt.ext
       let actual := cbv.getModuleEntries strict idx

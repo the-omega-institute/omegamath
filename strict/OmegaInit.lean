@@ -83,6 +83,8 @@ public import OmegaInit.Data.Iterators.Consumers.Monadic.Total
 public import OmegaInit.Data.Iterators.Internal
 public import OmegaInit.Data.Iterators.Lemmas.Combinators.FlatMap
 public import OmegaInit.Data.Iterators.Lemmas.Combinators.Monadic.FilterMap
+public import OmegaInit.Data.Iterators.Producers.List
+public import OmegaInit.Data.Iterators.Producers.Monadic.List
 public import OmegaInit.Data.OfScientific.Basic
 public import OmegaInit.Data.Option.Basic
 public import OmegaInit.Data.Option.BasicAux

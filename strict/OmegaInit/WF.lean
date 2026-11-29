@@ -6,6 +6,7 @@ Author: Leonardo de Moura
 module
 prelude
 public import OmegaInit.Core
+public import OmegaInit.SizeOf
 import OmegaInit.SimpLemmas
 import OmegaInit.Data.Nat.Basic
 
@@ -74,6 +75,9 @@ port_proof InvImage.accessible
 port_proof InvImage.wf
 port_proof invImage._proof_1
 port_definition invImage with_native_code
+port_definition measure with_native_code
+port_definition sizeOfWFRel with_native_code
+attribute [instance 100] Omega.sizeOfWFRel
 port_proof Acc.transGen
 port_proof WellFounded.transGen
 
