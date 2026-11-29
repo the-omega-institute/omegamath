@@ -861,3 +861,17 @@ private theorem negativeRows :
       ⟨⟨le, fun a b => le b a⟩, ⟨h.left, fun a b => h.left b a⟩⟩)
 
 end Omega.Nat
+
+namespace Omega.Nat
+private theorem predBound {a b : Nat} : Nat.lt a b → Nat.le a (Nat.sub b 1) :=
+  Nat.casesOn (motive := fun b => Nat.lt a b → Nat.le a (Nat.sub b 1)) b
+    (fun h => False.elim (Nat.not_lt_zero _ h)) (fun _ h => Nat.le_of_succ_le_succ h)
+private theorem reflectedBound {a b : Nat} (h : Nat.lt a b) : Nat.lt (Nat.sub (Nat.sub b 1) a) b :=
+  Nat.lt_of_le_of_lt (Nat.sub_le _ _) (Nat.sub_one_lt_of_lt h)
+end Omega.Nat
+port_proof Nat.le_sub_one_of_lt using Omega.Nat.predBound
+port_proof Nat.sub_one_sub_lt_of_lt using Omega.Nat.reflectedBound
+
+namespace Nat
+export _root_.Omega.Nat (le_sub_one_of_lt sub_one_sub_lt_of_lt)
+end Nat

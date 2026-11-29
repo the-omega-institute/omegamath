@@ -1111,3 +1111,5 @@ port_definition Lean.Syntax.node1 with_native_code
 
 port_definition NonemptyType.type with_native_code
 port_definition Lean.instInhabitedName with_native_code
+
+port_definition Array.get!Internal with_native_code

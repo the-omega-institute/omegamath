@@ -50,3 +50,18 @@ port_proof List.get!Internal_eq_getElem! by_reflexivity
 port_proof GetElem.getElem.congr_simp by_constructive_casts
 
 port_proof List.getElem?_eq_getElem by_constructive_casts
+
+port_definition LawfulGetElem.getElem?_def._autoParam
+port_definition LawfulGetElem.getElem!_def._autoParam
+port_native_records LawfulGetElem
+port_private_declaration List.getElem?_eq_none_iff.match_1_1
+port_definition List.getElem?_eq_none_iff._f by_constructive_casts
+port_proof List.getElem?_eq_none_iff by_constructive_casts
+port_proof List.instLawfulGetElemNatLtLength by_constructive_casts
+port_proof getElem?_neg by_constructive_casts
+port_proof getElem?_pos by_constructive_casts
+port_definition Array.instGetElem?NatLtSize with_native_code
+port_proof Array.instLawfulGetElemNatLtSize by_constructive_casts
+port_proof List.getElem?_eq_none by_constructive_casts
+attribute [instance] Omega.List.instLawfulGetElemNatLtLength Omega.Array.instGetElem?NatLtSize
+attribute [instance] Omega.Array.instLawfulGetElemNatLtSize

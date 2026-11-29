@@ -6,6 +6,9 @@ Authors: François G. Dorais
 module
 prelude
 public import OmegaInit.Data.List.OfFn
+import OmegaInit.Data.List.Lemmas
+import OmegaInit.GetElem
+import OmegaInit.Data.Fin.Lemmas
 import all OmegaInit.Data.Fin.Fold
 import all OmegaInit.Prelude
 
@@ -32,3 +35,7 @@ port_proof List.finRange_succ_last using Omega.List.rangeSuccLast
 /- Open: List.ofFnM_succ compares the two effectful computations at each
 finite input. FiniteSequence.firstEquivalence proves that its full pinned
 type is equivalent to agreement with structural recursion from index zero. -/
+
+port_proof List.length_finRange by_constructive_casts
+port_proof List.getElem_finRange by_constructive_casts
+port_alternative_proof List.finRange_reverse from OmegaChecks.InitPort.Alternatives.ListFinRange

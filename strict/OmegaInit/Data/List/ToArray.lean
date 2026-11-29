@@ -29,3 +29,6 @@ port_proof Array.forIn'.loop.eq_1 by_reflexivity
 port_proof Array.forIn'.loop.eq_2 by_reflexivity
 port_alternative_proof List.find?_toArray from OmegaChecks.InitPort.Alternatives.List
 port_alternative_proof List.findSome?_toArray from OmegaChecks.InitPort.Alternatives.List
+
+port_proof Array.swap_def._proof_1 by_constructive_casts
+port_proof Array.swap_def by_constructive_casts

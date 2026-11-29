@@ -21,6 +21,7 @@ public import OmegaInit.Data.Array.Attach
 public import OmegaInit.Data.Array.BasicAux
 public import OmegaInit.Data.Array.Bootstrap
 public import OmegaInit.Data.Array.DecidableEq
+public import OmegaInit.Data.Array.FinRange
 public import OmegaInit.Data.Array.GetLit
 public import OmegaInit.Data.Array.InsertionSort
 public import OmegaInit.Data.Array.Lemmas

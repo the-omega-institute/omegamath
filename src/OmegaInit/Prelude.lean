@@ -25,7 +25,7 @@ namespace Omega.Applicative
 export _root_.Applicative (casesOn mk rec recOn toFunctor toPure toSeq toSeqLeft toSeqRight)
 end Omega.Applicative
 namespace Omega.Array
-export _root_.Array (appendCore casesOn empty emptyWithCapacity extract getD getInternal mk mkArray0 mkArray1 mkArray2 mkArray3 mkArray4 mkArray5 mkArray6 mkArray7 mkArray8 mkEmpty push rec recOn size toList)
+export _root_.Array (appendCore casesOn empty emptyWithCapacity extract get!Internal getD getInternal mk mkArray0 mkArray1 mkArray2 mkArray3 mkArray4 mkArray5 mkArray6 mkArray7 mkArray8 mkEmpty push rec recOn size toList)
 end Omega.Array
 namespace Omega.BEq
 export _root_.BEq (beq casesOn mk rec recOn)

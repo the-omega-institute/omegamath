@@ -215,3 +215,26 @@ port_alternative_proof Array.toList_filter' from OmegaChecks.InitPort.Alternativ
 port_proof Array.toList_filter by_constructive_casts
 port_alternative_proof Array.toList_filterMap' from OmegaChecks.InitPort.Alternatives.Array
 port_alternative_proof Array.toList_filterMap from OmegaChecks.InitPort.Alternatives.Array
+
+port_proof Array.getElem_set_ne._proof_1 by_constructive_casts
+port_proof Array.getElem_set_ne by_constructive_casts
+port_proof Array.getElem?_set_ne by_constructive_casts
+port_proof Array.getElem_set_self._proof_1 by_constructive_casts
+port_proof Array.getElem_set_self by_constructive_casts
+port_proof Array.getElem?_set_self by_constructive_casts
+port_proof Array.getElem?_set by_constructive_casts
+port_proof Array.getElem?_swap by_constructive_casts
+port_proof Array.getElem?_eq_getElem by_constructive_casts
+port_alternative_proof Array.toList_reverse from OmegaChecks.InitPort.Alternatives.ArrayReverse
+
+namespace Omega.Array
+private theorem enumerationSize {α : Type u} {n : Nat} {f : Fin n → α} : Eq (ofFn f).size n :=
+  let go : ∀ (i : Nat) (h : Nat.le i n) (acc : Array α), Eq (ofFn.go f acc i h).size (Nat.add acc.size i) :=
+    fun i => Nat.rec (motive := fun i => ∀ (h : Nat.le i n) (acc : Array α),
+      Eq (ofFn.go f acc i h).size (Nat.add acc.size i))
+      (fun _ _ => Omega.rfl) (fun j ih h acc =>
+        (ih (Nat.le_of_succ_le h) _).trans
+          ((congrArg (fun z => Nat.add z j) (size_push _)).trans (Nat.succ_add acc.size j))) i
+  (go n (Nat.le_refl _) (Array.emptyWithCapacity n)).trans (Nat.zero_add n)
+end Omega.Array
+port_proof Array.size_ofFn using Omega.Array.enumerationSize

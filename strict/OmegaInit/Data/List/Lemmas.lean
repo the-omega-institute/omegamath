@@ -10,6 +10,7 @@ public import OmegaInit.Core
 import all OmegaInit.Data.List.Control
 public import OmegaInit.Data.List.Basic
 import OmegaInit.Data.Nat.Basic
+import OmegaInit.Data.List.BasicAux
 import OmegaInit.PropLemmas
 import OmegaInit.SimpLemmas
 import OmegaInit.Data.Bool
@@ -576,3 +577,27 @@ port_proof List.cons_beq_cons by_reflexivity
 port_proof List.foldrM.eq_1 by_reflexivity
 port_proof List.foldlM_reverse by_reflexivity
 port_proof List.filterMap_reverse by_constructive_casts
+
+port_proof List.nil_eq by_constructive_casts
+port_private_declaration List.ext_getElem?.match_1_1
+port_definition List.ext_getElem?._f by_constructive_casts
+port_proof List.ext_getElem? by_constructive_casts
+port_proof List.getElem_set_ne._proof_1 by_constructive_casts
+port_private_declaration List.getElem_set_ne.match_1_1
+port_definition List.getElem_set_ne._f by_constructive_casts
+port_proof List.getElem_set_ne by_constructive_casts
+port_private_declaration List.getElem_set_self.match_1_1
+port_definition List.getElem_set_self._f by_constructive_casts
+port_proof List.getElem_set_self by_constructive_casts
+port_private_declaration List.getElem?_reverse'.match_1_1
+port_proof List.getElem?_append_left by_constructive_casts
+port_definition List.getElem?_reverse'._f by_constructive_casts
+port_proof List.getElem?_reverse' by_constructive_casts
+
+port_alternative_proof List.ext_getElem from OmegaChecks.InitPort.Alternatives.Extract
+port_proof List.getElem?_reverse by_constructive_casts
+port_proof List.getElem_reverse._proof_1 by_constructive_casts
+port_proof List.getElem_reverse by_constructive_casts
+port_definition List.getElem?_map._f by_constructive_casts
+port_proof List.getElem?_map by_constructive_casts
+port_proof List.getElem_map by_constructive_casts

@@ -6,10 +6,10 @@ public import OmegaInit.Util
 /-! Namespace aliases to the pinned public interface. -/
 public section
 namespace Omega
-export _root_ (GetElem GetElem.getElem.congr_simp GetElem? List.get?Internal.match_1 decidableGetElem? getElem_congr getElem_congr_coll getElem_congr_idx instGetElem?OfGetElemOfDecidable outOfBounds)
+export _root_ (GetElem GetElem.getElem.congr_simp GetElem? LawfulGetElem List.get?Internal.match_1 decidableGetElem? getElem?_neg getElem?_pos getElem_congr getElem_congr_coll getElem_congr_idx instGetElem?OfGetElemOfDecidable outOfBounds)
 end Omega
 namespace Omega.Array
-export _root_.Array (instGetElemNatLtSize)
+export _root_.Array (instGetElem?NatLtSize instGetElemNatLtSize instLawfulGetElemNatLtSize)
 end Omega.Array
 namespace Omega.GetElem
 export _root_.GetElem (casesOn getElem mk rec recOn)
@@ -17,6 +17,9 @@ end Omega.GetElem
 namespace Omega.GetElem?
 export _root_.GetElem? (casesOn getElem! getElem? match_1 mk rec recOn toGetElem)
 end Omega.GetElem?
+namespace Omega.LawfulGetElem
+export _root_.LawfulGetElem (casesOn getElem!_def getElem?_def mk rec recOn)
+end Omega.LawfulGetElem
 namespace Omega.List
-export _root_.List (get!Internal get!Internal_eq_getElem! get?Internal get?Internal_eq_getElem? getElem?_eq_getElem getElem_cons_drop getElem_mem instGetElem?NatLtLength instGetElemNatLtLength)
+export _root_.List (get!Internal get!Internal_eq_getElem! get?Internal get?Internal_eq_getElem? getElem?_eq_getElem getElem?_eq_none getElem?_eq_none_iff getElem_cons_drop getElem_mem instGetElem?NatLtLength instGetElemNatLtLength instLawfulGetElemNatLtLength)
 end Omega.List
