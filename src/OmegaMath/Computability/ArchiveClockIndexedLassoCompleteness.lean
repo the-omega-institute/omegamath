@@ -439,9 +439,7 @@ private theorem growingTrace_has_nonzero_return
     omega
   let pool := (archiveOrderedStatePairs states).map index
   have small : pool.length ≤ k := by
-    dsimp only [pool, k]
-    rw [List.length_map, archiveOrderedStatePairs_length]
-    exact Nat.le_refl _
+    simpa only [pool, k, List.length_map, archiveOrderedStatePairs_length] using Nat.le_refl k
   have covered : path.take (k + 1) ⊆ pool := by
     intro row fromTrace
     obtain ⟨n, h⟩ := List.mem_iff_getElem?.mp fromTrace
