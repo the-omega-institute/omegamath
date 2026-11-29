@@ -195,23 +195,28 @@ public def wrapper (source strict : Environment) (n : Name) : IO String := do
     return s!"\nLEAN_EXPORT lean_obj_res {entry}(lean_obj_arg q, lean_obj_arg f) \{ return lean_apply_1(f, q); }\n"
   if FloatArrayNative.operations.contains official && FloatArrayNative.boxed strict then
     return ← FloatArrayNative.wrapper source strict n (symbol n)
-  if official == `Array.set! then
+  if [`Array.set, `Array.set!].contains official then
     let some target := strict.find? n | throw <| IO.userError "missing strict array update"
-    unless target.type == InitKernelPort.translate InitKernelPort.portName ci.type do
+    unless Kernel.isDefEqGuarded strict {} target.type (InitKernelPort.translate InitKernelPort.portName ci.type) do
       throw <| IO.userError "different strict array update type"
     let some (some field) := impureTrivialStructureInfoExt.find? strict `Omega.Array
       | throw <| IO.userError "strict array does not erase to its list"
     IndexedNative.checkDataTypes source strict [`List]
-    let some (.extern _ args .object ⟨[.standard `all "lean_array_set"]⟩) := IR.findEnvDecl source official
+    let some (.extern _ args .object ⟨[.standard `all native]⟩) := IR.findEnvDecl source official
       | throw <| IO.userError "missing pinned array update primitive"
     let some (.extern _ actual .tobject ⟨[.standard `all entry]⟩) := IR.findEnvDecl strict n
       | throw <| IO.userError "missing strict array update primitive"
-    unless field.fieldIdx == 0 && args.map (·.ty) == #[.erased, .object, .tobject, .tobject] &&
-        actual.map (·.ty) == #[.erased, .tobject, .tobject, .tobject] &&
-        args.map (·.borrow) == #[false, false, true, false] &&
+    let bounded := official == `Array.set
+    let proof : Array IR.IRType := if bounded then #[.erased] else #[]
+    let proofBorrow := if bounded then #[false] else #[]
+    unless native == (if bounded then "lean_array_fset" else "lean_array_set") &&
+        field.fieldIdx == 0 && args.map (·.ty) == #[.erased, .object, .tobject, .tobject] ++ proof &&
+        actual.map (·.ty) == #[.erased, .tobject, .tobject, .tobject] ++ proof &&
+        args.map (·.borrow) == #[false, false, true, false] ++ proofBorrow &&
         actual.map (·.borrow) == args.map (·.borrow) && entry == symbol n do
       throw <| IO.userError s!"incompatible array update ABI: {args.map fun a => (a.ty, a.borrow)}/{actual.map fun a => (a.ty, a.borrow)}"
-    return s!"\n#include \"strict_array_set.h\"\nLEAN_EXPORT lean_obj_res {entry}(lean_obj_arg xs, b_lean_obj_arg i, lean_obj_arg v) \{ return omega_array_list_set_bang(xs, i, v); }\n"
+    let call := if bounded then "omega_array_list_set_at(xs, lean_unbox(i), v)" else "omega_array_list_set_bang(xs, i, v)"
+    return s!"\n#include \"strict_array_set.h\"\nLEAN_EXPORT lean_obj_res {entry}(lean_obj_arg xs, b_lean_obj_arg i, lean_obj_arg v) \{ return {call}; }\n"
   if floatArrayIndex official then
     let some target := strict.find? n | throw <| IO.userError s!"missing strict float array index {n}"
     unless target.type == InitKernelPort.translate InitKernelPort.portName ci.type do

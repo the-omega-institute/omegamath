@@ -1,5 +1,6 @@
 #include "literal_runtime.c"
 #include "string_bootstrap_runtime.c"
+#include "strict_array_set.h"
 
 extern lean_obj_res lean_system_platform_nbits(lean_obj_arg unit);
 
@@ -9,4 +10,12 @@ LEAN_EXPORT lean_obj_res omega_word_System_Platform_getNumBits(lean_obj_arg unit
 
 LEAN_EXPORT lean_obj_res omega_word_Nat_powMod(b_lean_obj_arg base, b_lean_obj_arg exponent, b_lean_obj_arg modulus) {
     return lean_nat_powmod(base, exponent, modulus);
+}
+
+LEAN_EXPORT lean_obj_res omega_word_Array_set(lean_obj_arg xs, b_lean_obj_arg i, lean_obj_arg value) {
+    return omega_array_list_set_at(xs, lean_unbox(i), value);
+}
+
+LEAN_EXPORT lean_obj_res omega_word_Array_set_x21(lean_obj_arg xs, b_lean_obj_arg i, lean_obj_arg value) {
+    return omega_array_list_set_bang(xs, i, value);
 }

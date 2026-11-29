@@ -21,11 +21,12 @@ public def reflexivity := `OmegaChecks.InitCompiler.HostedLexDefault.reflexivity
 
 private def hosted := `OmegaChecks.InitCompiler.HostedLexDefault
 public def tactics := #[tactic, reflexivity, hosted ++ `inferOrderInstance, hosted ++ `orderInfLaw,
-  hosted ++ `minEqOr, hosted ++ `maxEqOr]
+  hosted ++ `minEqOr, hosted ++ `maxEqOr, hosted ++ `arrayIndex]
 
 /-- Pinned default actions, in the order of each declaration's explicit optional binders.
 The upstream maximum factory also uses the infimum projection in its first default. -/
-private def orderDefaults : List (Name × List Name) := [
+private def defaultActions : List (Name × List Name) := [
+  (`Array.set, [`arrayIndex]),
   (`Std.IsPreorder.of_le, [`inferOrderInstance, `inferOrderInstance]),
   (`Std.IsLinearPreorder.of_le, [`inferOrderInstance, `inferOrderInstance]),
   (`Std.IsPartialOrder.of_le, [`inferOrderInstance, `inferOrderInstance, `inferOrderInstance]),
@@ -36,7 +37,7 @@ private def orderDefaults : List (Name × List Name) := [
   (`Std.LawfulOrderMax.of_le_max, [`maxEqOr])]
 
 public def hasDefaults (name : Name) :=
-  name == `List.lex || bitwiseTactics.any (fun t => t.getPrefix == name) || orderDefaults.any (fun p => p.1 == name)
+  name == `List.lex || bitwiseTactics.any (fun t => t.getPrefix == name) || defaultActions.any (fun p => p.1 == name)
 
 public def helperPrefix := mkPrivateNameCore `OmegaInit.Tactics `OmegaInitFrontend
 public def carrierName (name : Name) :=
@@ -169,7 +170,7 @@ public def install : CoreM Unit := do
 
 public def annotate (name : Name) (type : Expr) : Expr := Id.run do
   let names := if name == `List.lex then [tactic] else
-    ((orderDefaults.lookup name).getD []).map (hosted ++ ·)
+    ((defaultActions.lookup name).getD []).map (hosted ++ ·)
   let source := `Omega ++ name
   let pairs := if let some t := bitwiseTactics.find? (fun t => t.getPrefix == name) then
     [(`Omega ++ t, reflexivity)]

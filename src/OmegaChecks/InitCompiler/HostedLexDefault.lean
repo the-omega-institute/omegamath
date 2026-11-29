@@ -28,4 +28,9 @@ public meta def orderInfLaw : Lean.Syntax := orderDefaults._auto_3
 public meta def minEqOr : Lean.Syntax := orderDefaults._auto_5
 public meta def maxEqOr : Lean.Syntax := orderDefaults._auto_7
 
+private def arrayBound (proof : Bool := by
+    first | assumption | get_elem_tactic | exact _root_.Omega.of_decide_eq_true _root_.rfl) := proof
+
+public meta def arrayIndex : Lean.Syntax := arrayBound._auto_1
+
 end OmegaChecks.InitCompiler.HostedLexDefault
