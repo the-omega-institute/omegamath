@@ -176,6 +176,17 @@ private theorem pointwise (b : Bool) : direct readBool b = negatedAny readBool b
 
 theorem onReader (h : Singleton) : ReaderEquality := @h (ReaderM Bool) _ (lawful Bool) readBool
 
+/-- Negating the Boolean reader before and after its constructor split. -/
+def ListReaderEquality : Prop :=
+  direct readBool = ((! ·) <$> direct ((! ·) <$> readBool) : ReaderM Bool Bool)
+
+private theorem listPointwise (b : Bool) :
+    direct readBool b = !direct ((! ·) <$> readBool) b := by cases b <;> rfl
+
+theorem ofListNegation (rule : type_of% @List.allM_eq_not_anyM_not.{0,0}) : ListReaderEquality := by
+  letI := lawful Bool
+  with_unfolding_all exact rule (m := ReaderM Bool) (p := fun _ : Unit => readBool) (as := [()])
+
 example (rule : type_of% @Array.allM_toList.{0,0}) : Singleton := by
   intro m mon law test
   with_unfolding_all exact rule (as := #[()]) (p := fun _ => test)
@@ -190,11 +201,12 @@ example (rule : type_of% @List.allM_toArray'.{0,0}) : Singleton := by
 
 run_cmd
   let env ← getEnv
-  let some (.defnInfo law) := env.find? ``ReaderEquality | throwError "missing reader equation"
-  let some (_, left, right) := law.value.eq? | throwError "expected a reader equation"
-  if Kernel.isDefEqGuarded env {} left right then
-    throwError "the two singleton allM readers are definitionally equal"
-  for name in [``pointwise, ``onReader] do
+  for name in [``ReaderEquality, ``ListReaderEquality] do
+    let some (.defnInfo law) := env.find? name | throwError "missing reader equation {name}"
+    let some (_, left, right) := law.value.eq? | throwError "expected a reader equation"
+    if Kernel.isDefEqGuarded env {} left right then
+      throwError "the two singleton allM readers in {name} are definitionally equal"
+  for name in [``pointwise, ``onReader, ``listPointwise, ``ofListNegation] do
     unless (← collectAxioms name).isEmpty do throwError "singleton allM witness {name} uses axioms"
 
 end SingletonAll

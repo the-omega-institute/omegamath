@@ -75,3 +75,24 @@ On a singleton, either gives Option.forIn_some. The same equivalence holds for
 List.forIn'_yield_eq_foldlM and List.forIn_yield_eq_foldlM, whose singleton
 specialization gives Option.forIn_yield_eq_elim. The six implications are
 checked in OmegaChecks.InitBoundaries.ListFoldIteration. -/
+
+/- Open. List.foldlM_subtype, List.foldrM_subtype, List.forIn'_congr and
+List.forIn'_loop_congr imply dependent function extensionality at the universes
+of MonadicTraversal.fromListFoldl, fromListFoldr, ArrayLoopCongruence.listForInCongr
+and fromListForInLoop.
+
+List.mapM'_eq_mapM and List.zipWithM'_eq_mapM_id_zipWith imply one another.
+List.mapM_cons implies the unary conversion. List.zipWithM'_eq_zipWithM and
+List.zipWithM_cons_cons also imply one another (MonadicZip). List.mapM_append
+uses the cons equation in its pinned induction.
+
+List.filterMapM_loop_eq and List.flatMapM_loop_eq compare continuations
+after an arbitrary monadic action. Their pinned proofs use funext. The pinned
+proofs of List.filterMapM_cons and List.flatMapM_cons use the respective loop
+equation under funext. The pinned proofs of
+List.foldlM_cons_eq_append and List.mapM_eq_reverse_foldlM_cons use the
+map/bind or bind/map laws in their induction steps.
+
+List.allM_eq_not_anyM_not, applied to the singleton Unit list in the Boolean
+reader monad, implies SingletonAll.ListReaderEquality. The two reader functions
+agree on both inputs and have different kernel normal forms. -/

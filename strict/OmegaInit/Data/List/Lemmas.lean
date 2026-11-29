@@ -269,7 +269,10 @@ theorem filter_cons_of_neg {α : Type u} {p : α → Bool} {a : α} {l : List α
 /- Open: List.filterMap_eq_filter asks for equality of the two functions before a
 list is supplied. The pinned public bodies of filterMap and filter recurse with
 different steps. The pointwise agreement follows by list induction and a Boolean
-case split, as in OmegaChecks.InitPort.Alternatives.List.filterGuard. -/
+case split, as in OmegaChecks.InitPort.Alternatives.List.filterGuard.
+List.filterMap_some_fun, List.map_id_fun, List.map_id_fun' and List.map_const_fun
+also compare whole functions. The pinned proofs use funext. List.filterMap_some
+and List.map_id give the first two computations on an arbitrary input list. -/
 theorem filterMap_cons_some {α : Type u} {β : Type v} {f : α → Option β} {a : α} {l : List α} {b : β}
     (h : Eq (f a) (Option.some b)) : Eq (filterMap f (cons a l)) (cons b (filterMap f l)) :=
   congrArg (fun o => Option.casesOn (motive := fun _ => List β) o (filterMap f l) (fun x => cons x (filterMap f l))) h
@@ -501,7 +504,9 @@ end Omega.absurd
 
 /- Open: List.eq_append_cons_of_mem returns the first occurrence and excludes
 the element from the preceding prefix. On [b, a] it distinguishes a = b from
-a ≠ b. List.eq_replicate_or_eq_replicate_append_cons and List.replicateRecOn
+a ≠ b. List.eq_or_ne_mem_of_mem makes the same distinction directly for
+membership of a in b :: [a] (FiniteMembership.ofListMember).
+List.eq_replicate_or_eq_replicate_append_cons and List.replicateRecOn
 make the same distinction on [a, b]. Their exact converse constructions for
 any element type with equality cases are in OmegaChecks.InitBoundaries.FiniteMembership.
 List.isEqv_eq identifies the boolean test's truth proposition with list equality.

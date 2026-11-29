@@ -53,3 +53,7 @@ port_proof List.findIdx?_nil by_reflexivity
 port_proof List.findFinIdx?_nil by_reflexivity
 
 port_alternative_proof List.findSome?_guard from OmegaChecks.InitPort.Alternatives.MonadicLists
+
+/- Open. List.isNone_idxOf? would turn logically equivalent nonmembership
+statements for two different lists and element types into equal propositions
+(ContainerEquality.ofListSearch). The Boolean index search itself is executable. -/

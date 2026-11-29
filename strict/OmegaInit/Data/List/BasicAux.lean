@@ -29,3 +29,8 @@ port_definition List.getD with_native_code by_constructive_casts with_pinned_vis
 port_private_declaration List.lex_trichotomous.match_1_1 by_constructive_rules
 port_proof List.lex_trichotomous._f by_constructive_rules keeping_private_names with_pinned_visibility
 port_proof List.lex_trichotomous by_constructive_rules keeping_private_names with_pinned_visibility
+
+/- Open. List.append_cancel_left_eq and List.append_cancel_right_eq equate
+the equality propositions before and after cancellation. ContainerEquality.leftIff
+and rightIff reduce the exact original types to cancellation of a single common
+head or last element, respectively. -/

@@ -35,3 +35,12 @@ port_proof Array.swap_def by_constructive_casts
 port_proof List.push_toArray by_constructive_casts
 
 port_proof List.push_append_toArray by_constructive_rules keeping_private_names with_pinned_visibility
+
+/- Open. On a singleton, List.findM?_toArray and List.findSomeM?_toArray
+compare two complete reader functions (MonadicTraversal.SingletonSearch).
+List.findRevM?_toArray is equivalent to List.findM?_eq_findSomeM?
+(MonadicTraversal.ReverseSearch.predicateIff).
+
+List.zipWithMAux_toArray_zero and List.zipWithM_toArray require the corresponding
+two-element traversals to agree in every lawful monad. MonadicZip.pairOfAccumulatorConversion
+retains the starting array prefix and pairOfArrayConversion takes an empty prefix. -/
