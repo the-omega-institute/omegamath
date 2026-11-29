@@ -561,6 +561,20 @@ private def installRuntimeExtern (src : Environment) (name : Name) : CoreM Unit 
   let n := omegaName name
   modifyEnv fun env => externAttr.ext.addEntry (asyncDecl := n) env (n, ⟨[.standard `all symbol]⟩)
 
+/-- Apply the host attribute syntax to ported theorems without regenerating their iff lemmas. -/
+@[command_parser, builtin_command_parser] def portExt := leading_parser "port_ext " >> many1 ident
+
+@[builtin_command_elab portExt] def elabPortExt : CommandElab := fun stx => do
+  let ids := stx[1].getArgs.map (fun id => (⟨id⟩ : Ident))
+  elabCommand (← `(attribute [ext (iff := false) 1000] $ids*))
+
+/-- Register structures for grind's constructor eta propagation in prelude modules. -/
+@[command_parser, builtin_command_parser] def portGrindExt := leading_parser "port_grind_ext " >> many1 ident
+
+@[builtin_command_elab portGrindExt] def elabPortGrindExt : CommandElab := fun stx => do
+  let ids := stx[1].getArgs.map (fun id => (⟨id⟩ : Ident))
+  elabCommand (← `(attribute [grind ext] $ids*))
+
 /-- Install the pinned rule, including user-selected E-matching patterns. -/
 @[command_parser, builtin_command_parser] def portGrindPattern := leading_parser
   "port_grind_pattern " >> ident

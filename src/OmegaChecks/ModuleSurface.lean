@@ -567,6 +567,8 @@ private def checkElaboration (env full : Environment) (reference? : Option Envir
       continue
     if #[`OmegaInit.Data.List.Nat.Count, `OmegaInit.Data.List.Lemmas, `OmegaInit.Data.List.Pairwise].contains owner &&
         ext == Meta.Grind.grindExt.ext.name then continue
+    if owner == `OmegaInit.Ext && ext == Meta.Ext.extExtension.ext.name then continue
+    if #[`OmegaInit.Ext, `OmegaInit.Grind.Ext].contains owner && ext == Meta.Grind.grindExt.ext.name then continue
     if owner == `OmegaInit.Data.List.Basic &&
         #[Meta.recExt.name, Elab.Structural.eqnInfoExt.name].contains ext then
       continue
@@ -765,13 +767,38 @@ private def checkReflexiveTheorem (strict : Environment) (name : Name) : IO Unit
   unless Kernel.isDefEqGuarded strict {} inferred info.type do
     throw <| IO.userError s!"theorem {name} no longer holds by reflexivity"
 
+private def portKey : Meta.DiscrTree.Key → Meta.DiscrTree.Key
+  | .const n arity => .const (InitKernelPort.portName n) arity
+  | .proj n field arity => .proj (InitKernelPort.portName n) field arity
+  | key => key
+
+/-- Compare the exported tactic tables in order, omitting only the extensionality axioms. -/
+private def checkExt (strict pinned : Environment) (idx officialIdx : ModuleIdx) : IO Unit := do
+  let ext := Meta.Ext.extExtension.ext
+  let source := (ext.getModuleEntries pinned officialIdx).filter fun
+    | .global t => ![`funext, `propext].contains t.declName
+    | _ => true
+  let actual := ext.getModuleEntries strict idx
+  unless actual.size == source.size do throw <| IO.userError "ext theorem count differs"
+  for (a, b) in actual.zip source do
+    let .global t := a | throw <| IO.userError "expected a global ext theorem"
+    let .global u := b | throw <| IO.userError "expected a pinned global ext theorem"
+    unless t == {u with declName := InitKernelPort.portName u.declName, keys := u.keys.map portKey} do
+      throw <| IO.userError s!"ext rule differs for {u.declName}"
+  let grind := Meta.Grind.grindExt.ext
+  let source := (grind.getModuleEntries pinned officialIdx).filter fun
+    | .global (.ext n) => n != `funext
+    | _ => true
+  let actual := grind.getModuleEntries strict idx
+  unless actual.size == source.size do throw <| IO.userError "grind ext rule count differs"
+  for (a, b) in actual.zip source do
+    let .global (.ext n) := a | throw <| IO.userError "expected a global grind ext rule"
+    let .global (.ext m) := b | throw <| IO.userError "expected a pinned global grind ext rule"
+    unless n == InitKernelPort.portName m do throw <| IO.userError s!"grind ext rule differs for {m}"
+
 /-- Compare the stored rewrite, including its owner, indexing, orientation and proof. -/
 private def checkSimpTheorem (strict pinned : Environment) (idx officialIdx : ModuleIdx)
     (a b : Meta.SimpTheorem) : IO Unit := do
-  let portKey (key : Meta.DiscrTree.Key) := match key with
-    | .const n arity => .const (InitKernelPort.portName n) arity
-    | .proj n field arity => .proj (InitKernelPort.portName n) field arity
-    | key => key
   -- Strict string literals are built from lists of characters.
   let expectedKeys := b.keys.flatMap fun
     | .lit (.strVal "") => #[.const `Omega.String.ofList 1, .const `Omega.List.nil 1, .const `Omega.Char 0]
@@ -998,6 +1025,9 @@ def check (strict : Environment) (full? : Option Environment := none) : IO (Arra
             actual.all (fun n => strict.getModuleIdxFor? n == some idx && (IR.findEnvDecl strict n).isSome) do
           throw <| IO.userError "incorrect bitvector literal declaration metadata"
       checkElaboration strict full (some pinned) port idx
+      if port == `OmegaInit.Grind.Ext || (port == `OmegaInit.Ext && strict.contains `Omega.Prod.ext) then
+        let some officialIdx := reference.getModuleIdx? official | throw <| IO.userError s!"missing {official}"
+        checkExt strict reference idx officialIdx
       if #[`OmegaInit.Data.List.Nat.Count, `OmegaInit.Data.List.Lemmas, `OmegaInit.Data.List.Pairwise].contains port then
         let some officialIdx := reference.getModuleIdx? official | throw <| IO.userError s!"missing {official}"
         checkListGrindPatterns strict reference port idx officialIdx

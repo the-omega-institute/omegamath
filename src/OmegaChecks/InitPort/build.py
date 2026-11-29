@@ -586,6 +586,8 @@ def main():
                 run("lean", HERE / "consumers/SetoidQuotientConsumer.lean", env=hosted_env)
             if (hosted / "OmegaInit/Ext.olean").is_file():
                 run("lean", HERE / "consumers/ThunkExtConsumer.lean", env=hosted_env)
+            if args.seed is None and (hosted / "OmegaInit/Grind/Ext.olean").is_file():
+                run("lean", HERE / "consumers/GrindExt.lean", env={**hosted_env, "LEAN_ABORT_ON_PANIC": "1"})
             if (hosted / "OmegaInit/Data/Erased.olean").is_file():
                 run("lean", HERE / "consumers/ErasedConsumer.lean", env=hosted_env)
             search_modules = ("Data/Array/Lemmas", "Data/List/Monadic", "Data/Vector/Lemmas", "Internal/Order/Lemmas")

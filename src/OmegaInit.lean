@@ -149,6 +149,7 @@ public import OmegaInit.Data.Vector.OfFn
 public import OmegaInit.Dynamic
 public import OmegaInit.Ext
 public import OmegaInit.Grind.Config
+public import OmegaInit.Grind.Ext
 public import OmegaInit.Grind.Injective
 public import OmegaInit.Grind.Lemmas
 public import OmegaInit.Grind.Module.Basic

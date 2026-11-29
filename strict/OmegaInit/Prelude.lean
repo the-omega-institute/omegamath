@@ -27,9 +27,7 @@ set_option genCtorIdx false
 
 port_inductive Option
 port_inductive List
-port_inductive Prod
-port_definition Prod.fst with_native_code
-port_definition Prod.snd with_native_code
+port_native_records Prod
 
 namespace Omega
 
@@ -563,9 +561,7 @@ port_definition MonadExcept.instOrElse with_native_code
 
 port_native_records Membership
 
-port_inductive Subtype
-port_definition Subtype.val with_native_code
-port_proof Subtype.property
+port_native_records Subtype
 
 port_constructor_eliminators Bool, Nat, Option, List, Except, EStateM.Result
 
