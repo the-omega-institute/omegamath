@@ -10,6 +10,7 @@ public import OmegaInit.Data.Bool
 public import OmegaInit.Data.Int.DivMod.Basic
 public import OmegaInit.WF
 public import OmegaInit.Data.BitVec.BasicAux
+public import OmegaInit.Data.Repr
 public import OmegaInit.GetElem
 import OmegaInit.Data.Nat.Bitwise.Lemmas
 import OmegaInit.Data.Nat.Lemmas
@@ -55,6 +56,9 @@ port_definition BitVec.ofInt with_native_code with_pinned_visibility
 port_definition BitVec.instIntCast with_native_code with_pinned_visibility
 attribute [instance] Omega.BitVec.instIntCast
 port_definition BitVec.toHex with_native_code with_pinned_visibility
+port_definition BitVec.repr with_native_code with_pinned_visibility
+port_definition BitVec.instRepr with_native_code with_pinned_visibility
+attribute [instance] Omega.BitVec.instRepr
 port_definition BitVec.neg with_native_code with_pinned_visibility
 port_definition BitVec.instNeg with_native_code with_pinned_visibility
 attribute [instance] Omega.BitVec.instNeg
@@ -214,8 +218,7 @@ port_proof BitVec.cast.congr_simp by_constructive_casts
 port_congr_kinds BitVec.cast.congr_simp
 
 /- BitVec.hash, BitVec.hash.eq_def and BitVec.instHashable require the native
-UInt64 mixHash primitive and the well-founded hash equation. BitVec.repr,
-BitVec.instRepr and BitVec.instToString require the format representation and
-pretty printer. The two literal parsers BitVec.«term__#__» and BitVec.«term__#'__»,
+UInt64 mixHash primitive and the well-founded hash equation. BitVec.instToString requires
+the format pretty printer. The two literal parsers BitVec.«term__#__» and BitVec.«term__#'__»,
 and BitVec.unexpandBitVecOfNat and BitVec.unexpandBitVecOfNatLt, require their
 hosted parser, macro and unexpander registrations. -/
