@@ -56,6 +56,8 @@ public def fromErrorState (σ : Type) (world : Void σ)
 private def stateCases : List (Name × Name × Name × Name) := [
   (`Init.Internal.Order.Basic, ``instCCPOESTOfNonempty, ``estRel, ``fromErrorState),
   (`Init.Internal.Order.Basic, ``instCCPOEIOOfNonempty, ``eioRel, ``fromErrorState),
+  (`Init.Internal.Order.Basic, ``instMonoBindEST, ``estRel, ``fromErrorState),
+  (`Init.Internal.Order.Basic, ``instMonoBindEIO, ``eioRel, ``fromErrorState),
   (`Init.Internal.Order.MonadTail, ``instCCPOSTOfNonempty, ``stRel, ``fromState),
   (`Init.Internal.Order.MonadTail, ``instMonadTailST, ``stTail, ``fromState),
   (`Init.Internal.Order.MonadTail, ``instMonadTailBaseIO, ``baseTail, ``fromState),
@@ -67,10 +69,31 @@ public def supports (owner name : Name) :=
   stateCases.any (fun (o, n, _, _) => o == owner && n == name)
 
 private def checkSource (visible : Environment) (owner : Name) (source : ConstantInfo) : MetaM Unit := do
-  unless !source.isUnsafe && !source.isPartial && (source matches .defnInfo _) &&
+  let subject := [``instMonoBindEST, ``instMonoBindEIO].contains source.name
+  unless !source.isUnsafe && !source.isPartial && (if subject then source.isTheorem else source matches .defnInfo _) &&
       (visible.getModuleIdx? owner).isSome && visible.getModuleIdxFor? source.name == visible.getModuleIdx? owner &&
-      (visible.find? source.name).any (fun ci => ci.type.equal source.type && ci.value?.isSome) do
+      (visible.find? source.name).any (fun ci => ci.type.equal source.type && (subject || ci.value?.isSome)) do
     throwError "missing public order instance {owner}/{source.name}"
+
+/-- Read the order family from the original MonoBind type. Substituting a fresh
+order changes that type even with proof irrelevance and public unfolding enabled. -/
+private def subjectRelation (env : Environment) (source : ConstantInfo) (α h x y region field : Expr) : MetaM Expr := do
+  let est := source.name == ``instMonoBindEST
+  let order := if est then ``instCCPOESTOfNonempty else ``instCCPOEIOOfNonempty
+  unless OmegaChecks.InitPort.typeNeedsConstant env source.type order do throwError "missing order in {source.name}"
+  let args := if est then #[α, region, h] else #[α, h]
+  let subject ← instantiateForall source.type args
+  unless subject.isAppOfArity ``MonoBind 3 do throwError "missing MonoBind subject in {source.name}"
+  let family := subject.appArg!
+  let ctx ← getLCtx
+  let familyTy ← ofExceptKernelException (Kernel.check env ctx family)
+  withLocalDeclD `alternative familyTy fun other => do
+    if Kernel.isDefEqGuarded env (← getLCtx) subject (mkApp subject.appFn! other) then
+      throwError "irrelevant order family in {source.name}"
+  let carrier := mkApp subject.getAppArgs[0]! α
+  let result := mkApp4 field.getAppFn carrier (mkApp family α) x y
+  unless Kernel.isDefEqGuarded env ctx result field do throwError "the order in {source.name} differs from the CCPO"
+  return result
 
 /-- With compared functions kept free, only the type, nonemptiness and world may occur
 in the point index of the exported relation. The original type of choice fixes its universe. -/
@@ -78,14 +101,15 @@ private def certifyState (visible witnesses : Environment) (source : ConstantInf
     MetaM Expr := do
   let some projection := (witnesses.find? template).bind ConstantInfo.value? | throwError "missing {template}"
   let some ax := visible.find? ``Classical.choice | throwError "missing pinned choice type"
-  unless projection.getUsedConstants.contains source.name do throwError "projection misses {source.name}"
+  unless source.isTheorem || projection.getUsedConstants.contains source.name do throwError "projection misses {source.name}"
   lambdaTelescope projection fun params field => do
     let #[α, h, x, y] := params | throwError "expected two parameters and two compared functions"
     unless field.isAppOfArity ``PartialOrder.rel 4 do throwError "expected public relation projection"
+    let region := if [``eioRel, ``eioTail, ``baseTail].contains template then mkConst ``IO.RealWorld else mkConst ``Unit
+    let field ← if source.isTheorem then subjectRelation visible source α h x y region field else pure field
     let _ ← ofExceptKernelException (Kernel.check visible (← getLCtx) field)
     let .forallE w domain pred _ ← ofExceptKernelException (Kernel.whnf visible (← getLCtx) field)
       | throwError "expected pointwise relation in {source.name}"
-    let region := if [``eioRel, ``eioTail, ``baseTail].contains template then mkConst ``IO.RealWorld else mkConst ``Unit
     unless Kernel.isDefEqGuarded visible (← getLCtx) domain (mkApp (mkConst ``Void) region) do
       throwError "wrong state region in {source.name}"
     withLocalDeclD w domain fun world => do

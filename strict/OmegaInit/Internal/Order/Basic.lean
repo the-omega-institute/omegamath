@@ -122,3 +122,10 @@ Preserving their public pointwise comparisons exposes the data index of FlatOrde
 at every world. At error and success type α the index contains an α on either branch.
 FlatOrderChoice.fromErrorState recovers small choice using the strict initial world
 for the selected region (Unit for EST and IO.RealWorld for EIO). -/
+
+/- Lean.Order.instMonoBindEST and Lean.Order.instMonoBindEIO.
+The order family is a data parameter of MonoBind in each official theorem type.
+Replacing it by a fresh family changes the type in the public kernel. At equal
+error and success type α its public pointwise comparison contains the same
+FlatOrder.rel index as the corresponding CCPO above. Forming that subject
+with its original order therefore requires small choice. -/

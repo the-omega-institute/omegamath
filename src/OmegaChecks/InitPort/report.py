@@ -272,6 +272,12 @@ FLAT_ORDER_INDICES = {
 }
 
 
+FLAT_ORDER_SUBJECTS = {
+    ("Init.Internal.Order.Basic", "Lean.Order.instMonoBindEST"),
+    ("Init.Internal.Order.Basic", "Lean.Order.instMonoBindEIO"),
+}
+
+
 def check_coverage(official):
     """Count physical sites from the fresh Lean inventory, including repeated names."""
     modules = set(official["modules"])
@@ -368,8 +374,8 @@ def check_coverage(official):
             raise ValueError(f"invalid safe cast refutation for {site}")
         flat_index = flat_order_indices.pop(site, None)
         if row.get("publicFlatOrderIndexImplies") != flat_index or (flat_index and (
-                flat_index != "Classical.choice" or site not in FLAT_ORDER_INDICES or
-                row["kind"] != "definition" or row["unsafe"] or row["partial"] or port or witness or strict or
+                flat_index != "Classical.choice" or site not in FLAT_ORDER_INDICES | FLAT_ORDER_SUBJECTS or
+                row["kind"] != ("theorem" if site in FLAT_ORDER_SUBJECTS else "definition") or row["unsafe"] or row["partial"] or port or witness or strict or
                 row.get("originalTypeChecked") is not False or row.get("originalTypeGap") is not None)):
             raise ValueError(f"uncertified public flat order index for {owner}/{name}")
         runtime = row.get("runtimeConflictWitness")
