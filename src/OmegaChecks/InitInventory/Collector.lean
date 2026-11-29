@@ -537,7 +537,9 @@ private def indexStep (f : Nat → Bool) (it : IterM (α := Option Nat) Id Nat) 
 
 @[instance_reducible] private def indexIterator (f : Nat → Bool) : Iterator (Option Nat) Id Nat where
   IsPlausibleStep it s := s = indexStep f it
-  step it := pure (.deflate ⟨indexStep f it, rfl⟩)
+  step it :=
+    let value : {s // s = indexStep f it} := ⟨indexStep f it, rfl⟩
+    pure (cast (congrFun (Std.Internal.idOpaque (α := Type)).property.symm _) value)
 
 private theorem indexFinite {f : Nat → Bool} (sticky : ∀ i, f i = true → f (i+1) = true)
     {n : Nat} (hit : f n = true) :
