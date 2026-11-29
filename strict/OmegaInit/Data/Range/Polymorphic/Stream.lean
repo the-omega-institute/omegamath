@@ -1,0 +1,36 @@
+/-
+Copyright (c) 2025 Lean FRO, LLC. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Paul Reichert
+-/
+module
+prelude
+public import OmegaInit.Data.Range.Polymorphic.Iterators
+public import OmegaInit.Data.Stream
+
+port_definition Std.PRange.instToStreamRccIterIteratorOfUpwardEnumerable with_native_code with_pinned_visibility
+attribute [instance] Omega.Std.PRange.instToStreamRccIterIteratorOfUpwardEnumerable
+
+port_definition Std.PRange.instToStreamRcoIterIteratorOfUpwardEnumerable with_native_code with_pinned_visibility
+attribute [instance] Omega.Std.PRange.instToStreamRcoIterIteratorOfUpwardEnumerable
+
+port_definition Std.PRange.instToStreamRciIterIteratorOfUpwardEnumerable with_native_code with_pinned_visibility
+attribute [instance] Omega.Std.PRange.instToStreamRciIterIteratorOfUpwardEnumerable
+
+port_definition Std.PRange.instToStreamRocIterIteratorOfUpwardEnumerable with_native_code with_pinned_visibility
+attribute [instance] Omega.Std.PRange.instToStreamRocIterIteratorOfUpwardEnumerable
+
+port_definition Std.PRange.instToStreamRooIterIteratorOfUpwardEnumerable with_native_code with_pinned_visibility
+attribute [instance] Omega.Std.PRange.instToStreamRooIterIteratorOfUpwardEnumerable
+
+port_definition Std.PRange.instToStreamRoiIterIteratorOfUpwardEnumerableOfLeast? with_native_code with_pinned_visibility
+attribute [instance] Omega.Std.PRange.instToStreamRoiIterIteratorOfUpwardEnumerableOfLeast?
+
+port_definition Std.PRange.instToStreamRicIterIteratorOfUpwardEnumerableOfLeast? with_native_code with_pinned_visibility
+attribute [instance] Omega.Std.PRange.instToStreamRicIterIteratorOfUpwardEnumerableOfLeast?
+
+port_definition Std.PRange.instToStreamRioIterIteratorOfUpwardEnumerableOfLeast? with_native_code with_pinned_visibility
+attribute [instance] Omega.Std.PRange.instToStreamRioIterIteratorOfUpwardEnumerableOfLeast?
+
+port_definition Std.PRange.instToStreamRiiIterIteratorOfUpwardEnumerableOfLeast? with_native_code with_pinned_visibility
+attribute [instance] Omega.Std.PRange.instToStreamRiiIterIteratorOfUpwardEnumerableOfLeast?

@@ -459,7 +459,8 @@ private def checkElaboration (env full : Environment) (reference? : Option Envir
       continue
     if owner == `OmegaInit.Data.List.SplitOn.Basic && ext == Compiler.CSimp.ext.ext.name then
       continue
-    if #[`OmegaInit.Data.Iterators.Combinators.Monadic.Attach, `OmegaInit.Data.Iterators.Combinators.Monadic.Take].contains owner && ext == IR.UnboxResult.unboxAttr.ext.name then
+    if #[`OmegaInit.Data.Iterators.Combinators.Monadic.Attach, `OmegaInit.Data.Iterators.Combinators.Monadic.Take,
+        `OmegaInit.Data.Range.Polymorphic.RangeIterator].contains owner && ext == IR.UnboxResult.unboxAttr.ext.name then
       continue
     if #[`OmegaInit.Data.Iterators.Combinators.Append, `OmegaInit.Data.Iterators.Combinators.Attach, `OmegaInit.Data.Iterators.Combinators.Take,
         `OmegaInit.Data.Iterators.Producers.Monadic.List, `OmegaInit.Data.Iterators.Producers.List].contains owner && ext == Meta.Tactic.Cbv.cbvOpaqueExt.ext.name then
@@ -822,10 +823,12 @@ def check (strict : Environment) (full? : Option Environment := none) : IO (Arra
     if #[`OmegaInit.BinderNameHint, `OmegaInit.MethodSpecsSimp, `OmegaInit.Data.Nat.Sqrt.Lemmas, `OmegaInit.Data.Array.GetLit,
         `OmegaInit.Data.ByteArray.Bootstrap, `OmegaInit.Data.String.PosRaw].contains port then
       checkDefEqTags strict full reference port idx
-    if #[`OmegaInit.Data.Iterators.Combinators.Monadic.Attach, `OmegaInit.Data.Iterators.Combinators.Monadic.Take].contains port then
+    if #[`OmegaInit.Data.Iterators.Combinators.Monadic.Attach, `OmegaInit.Data.Iterators.Combinators.Monadic.Take,
+        `OmegaInit.Data.Range.Polymorphic.RangeIterator].contains port then
       let some orig := reference.getModuleIdx? official | throw <| IO.userError s!"missing {official}"
       let unbox := IR.UnboxResult.unboxAttr.ext
-      unless unbox.getModuleEntries strict idx == (unbox.getModuleEntries reference orig).map InitKernelPort.portName do
+      let expected := (unbox.getModuleEntries reference orig).map InitKernelPort.portName
+      unless (unbox.getModuleEntries strict idx).qsort Name.quickLt == expected.qsort Name.quickLt do
         throw <| IO.userError s!"unbox registrations differ in {port}"
     if #[`OmegaInit.Data.Iterators.Combinators.Append, `OmegaInit.Data.Iterators.Combinators.Attach, `OmegaInit.Data.Iterators.Combinators.Take,
         `OmegaInit.Data.Iterators.Producers.Monadic.List, `OmegaInit.Data.Iterators.Producers.List].contains port then

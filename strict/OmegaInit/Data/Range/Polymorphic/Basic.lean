@@ -10,3 +10,7 @@ public import OmegaInit.Data.Range.Polymorphic.PRange
 port_native_records Std.Rxc.HasSize
 port_native_records Std.Rxo.HasSize
 port_native_records Std.Rxi.HasSize
+
+port_prop_record Std.Rxc.LawfulHasSize
+port_prop_record Std.Rxo.LawfulHasSize
+port_prop_record Std.Rxi.LawfulHasSize

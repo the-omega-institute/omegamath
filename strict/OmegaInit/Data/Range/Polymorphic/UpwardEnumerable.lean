@@ -5,6 +5,7 @@ Authors: Paul Reichert
 -/
 module
 prelude
+public import OmegaInit.Data.Order.Classes
 public import OmegaInit.Data.Option.Basic
 public import OmegaInit.Data.Nat.Basic
 
@@ -40,3 +41,8 @@ public section
 namespace Omega.Std.PRange
 export _root_.Omega.Std.PRange.Least? (least?)
 end Omega.Std.PRange
+
+port_definition Std.PRange.UpwardEnumerable.LE with_pinned_visibility
+port_prop_record Std.PRange.LawfulUpwardEnumerableLE
+port_prop_record Std.PRange.LawfulUpwardEnumerableLT
+port_prop_record Std.PRange.LawfulUpwardEnumerableLeast?

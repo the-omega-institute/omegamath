@@ -158,3 +158,14 @@ Both singleton laws are equivalent to returning some on inhabited subsingletons
 on every inhabited type yields Classical.choice by OptionSelector.fromSome. -/
 
 port_proof Option.wellFounded_lt
+
+namespace Omega.Option
+private theorem mapNone {α : Type u} {x : Option α} {β : Type v} {f : α → β} :
+    Iff (Eq (Option.map f x) none) (Eq x none) :=
+  Option.casesOn (motive := fun t => Iff (Eq (Option.map f t) none) (Eq t none)) x
+    (Iff.intro (fun _ => rfl) (fun _ => rfl))
+    (fun v => Iff.intro (fun h => False.elim (Option.some_ne_none (f v) h))
+      (fun h => False.elim (Option.some_ne_none v h)))
+end Omega.Option
+port_proof Option.map_eq_none_iff using Omega.Option.mapNone
+port_proof Option.isSome_map by_constructive_casts
