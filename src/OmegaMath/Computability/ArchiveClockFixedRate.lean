@@ -840,6 +840,116 @@ theorem rational_rate_clock_gap_saturation_iff (p q : Nat) (hp : 0 < p) (hq : 0 
       | succ => omega
     exact (price base blocks).2 (perBlock base blocks route blockPositive few)
 
+private def midpointDefect (d t e k : Nat) : Int :=
+  fractionalFloor d t k + fractionalFloor d (t + 2*e) k - 2 * fractionalFloor d (t + e) k
+
+private theorem midpointDefect_period (d t e k p : Nat) (hd : 0 < d) (divides : d ∣ p) :
+    midpointDefect d t e (k+p) = midpointDefect d t e k := by
+  obtain ⟨m, rfl⟩ := divides
+  simp only [midpointDefect, fractionalFloor_add _ _ _ _ hd, Nat.mul_add,
+    ← Int.ofNat_add_ofNat]
+  rw [show m * (2*e) = 2 * (m*e) by
+    rw [← Nat.mul_assoc, Nat.mul_comm m 2, Nat.mul_assoc]]
+  omega
+
+private theorem midpointDefect_step (d t e k : Nat) (hd : 0 < d) (rate : d ≤ t) :
+    (fixedRateSlack d t k : Int) + (fixedRateSlack d (t+2*e) k : Int) =
+      2 * (fixedRateSlack d (t+e) k : Int) + midpointDefect d t e (k+1) - midpointDefect d t e k := by
+  rw [fixedRateSlack_exact d t k hd rate, fixedRateSlack_exact d (t+2*e) k hd (by omega),
+    fixedRateSlack_exact d (t+e) k hd (by omega)]
+  simp only [fractionalPulse, midpointDefect]
+  omega
+
+private def MeanEdge (p q : Nat) (hp : 0 < p) (hq : 0 < q) (d t : Nat) (observed : Nat → Nat) :
+    Phase p q → Phase p q → Nat → Prop :=
+  RateLimitedEdge p q hp hq observed (fixedRateSlack d t) (fixedRateSlack d t)
+
+private theorem split_mean_edge (p q : Nat) (hp : 0 < p) (hq : 0 < q)
+    (d t e : Nat) (hd : 0 < d) (rate : d ≤ t) (pDiv : d ∣ p) (qDiv : d ∣ q)
+    (observed : Nat → Nat) (x y : Phase p q) (weight : Nat)
+    (edge : MeanEdge p q hp hq d (t+e) observed x y weight) :
+    let defect := phaseCorrection (midpointDefect d t e) (midpointDefect d t e)
+    ∃ lo hi, MeanEdge p q hp hq d t observed x y lo ∧
+      MeanEdge p q hp hq d (t+2*e) observed x y hi ∧
+        (lo : Int) + (hi : Int) = 2*(weight : Int) + defect x - defect y := by
+  let defect : Phase p q → Int := phaseCorrection (midpointDefect d t e) (midpointDefect d t e)
+  have left (k : Nat) : defect (leftAt p q hp k) = midpointDefect d t e k :=
+    (period_reduces_to_remainder _ p (fun j => midpointDefect_period d t e j p hd pDiv) k).symm
+  have right (k : Nat) : defect (rightAt p q hq k) = midpointDefect d t e k :=
+    (period_reduces_to_remainder _ q (fun j => midpointDefect_period d t e j q hd qDiv) k).symm
+  change ∃ lo hi : Nat, _ ∧ _ ∧ (lo : Int) + (hi : Int) = 2*(weight : Int) + defect x - defect y
+  rcases edge with obs | lr | rl | lstep | rstep
+  · refine ⟨weight, weight, Or.inl obs, Or.inl obs, ?_⟩
+    obtain ⟨k, _, _, direction | direction⟩ := obs
+    · obtain ⟨rfl,rfl⟩ := direction
+      rw [left, right]
+      omega
+    · obtain ⟨rfl,rfl⟩ := direction
+      rw [left, right]
+      omega
+  · refine ⟨weight, weight, Or.inr (Or.inl lr), Or.inr (Or.inl lr), ?_⟩
+    obtain ⟨rfl, rfl, rfl⟩ := lr
+    rw [left, right]
+    omega
+  · refine ⟨weight, weight, Or.inr (Or.inr (Or.inl rl)), Or.inr (Or.inr (Or.inl rl)), ?_⟩
+    obtain ⟨rfl, rfl, rfl⟩ := rl
+    rw [left, right]
+    omega
+  · obtain ⟨k, early, rfl, rfl, rfl⟩ := lstep
+    refine ⟨_, _, Or.inr (Or.inr (Or.inr (Or.inl ⟨k, early, rfl, rfl, rfl⟩))),
+      Or.inr (Or.inr (Or.inr (Or.inl ⟨k, early, rfl, rfl, rfl⟩))), ?_⟩
+    rw [left, left]
+    exact midpointDefect_step d t e k hd rate
+  · obtain ⟨k, early, rfl, rfl, rfl⟩ := rstep
+    refine ⟨_, _, Or.inr (Or.inr (Or.inr (Or.inr ⟨k, early, rfl, rfl, rfl⟩))),
+      Or.inr (Or.inr (Or.inr (Or.inr ⟨k, early, rfl, rfl, rfl⟩))), ?_⟩
+    rw [right, right]
+    exact midpointDefect_step d t e k hd rate
+
+private theorem split_mean_walk (p q : Nat) (hp : 0 < p) (hq : 0 < q)
+    (d t e : Nat) (hd : 0 < d) (rate : d ≤ t) (pDiv : d ∣ p) (qDiv : d ∣ q)
+    (observed : Nat → Nat) {start finish : Phase p q} {weight : Nat}
+    (path : WeightedWalk (MeanEdge p q hp hq d (t+e) observed) start weight finish) :
+    let defect := phaseCorrection (midpointDefect d t e) (midpointDefect d t e)
+    ∃ lo hi, WeightedWalk (MeanEdge p q hp hq d t observed) start lo finish ∧
+      WeightedWalk (MeanEdge p q hp hq d (t+2*e) observed) start hi finish ∧
+        (lo : Int) + (hi : Int) = 2*(weight : Int) + defect start - defect finish := by
+  dsimp only
+  induction path with
+  | nil => exact ⟨0, 0, .nil, .nil, by omega⟩
+  | @snoc n x y w _ edge previous =>
+    obtain ⟨lo, hi, lowWalk, highWalk, weights⟩ := previous
+    obtain ⟨le, he, lowEdge, highEdge, weightsEdge⟩ :=
+      split_mean_edge p q hp hq d t e hd rate pDiv qDiv observed x y w edge
+    exact ⟨lo+le, hi+he, .snoc lowWalk lowEdge, .snoc highWalk highEdge, by omega⟩
+
+/-- For equally spaced numerators at a common admissible denominator, the
+exact directed gap is concave. -/
+theorem rational_mean_gap_concave (p q : Nat) (hp : 0 < p) (hq : 0 < q)
+    (d t e : Nat) (hd : 0 < d) (rate : d ≤ t) (pDiv : d ∣ p) (qDiv : d ∣ q)
+    (observed : Nat → Nat) (tick : Nat) :
+    let start := rightAt p q hq tick
+    let finish := leftAt p q hp tick
+    let Shortest (num cost : Nat) :=
+      let edge := RateLimitedEdge p q hp hq observed (fixedRateSlack d num) (fixedRateSlack d num)
+      WeightedWalk edge start cost finish ∧
+      ∀ n, WeightedWalk edge start n finish → cost ≤ n
+    ∀ lo mid hi, Shortest t lo → Shortest (t+e) mid → Shortest (t+2*e) hi → lo+hi ≤ 2*mid := by
+  dsimp only
+  intro lo mid hi low middle high
+  obtain ⟨a, b, lowWalk, highWalk, weights⟩ :=
+    split_mean_walk p q hp hq d t e hd rate pDiv qDiv observed middle.1
+  have left := (period_reduces_to_remainder (midpointDefect d t e) p
+    (fun j => midpointDefect_period d t e j p hd pDiv) tick).symm
+  have right := (period_reduces_to_remainder (midpointDefect d t e) q
+    (fun j => midpointDefect_period d t e j q hd qDiv) tick).symm
+  change (a : Int) + (b : Int) = 2 * (mid : Int) +
+    midpointDefect d t e (tick%q) - midpointDefect d t e (tick%p) at weights
+  rw [left, right] at weights
+  have lowBound := low.2 _ lowWalk
+  have highBound := high.2 _ highWalk
+  omega
+
 private theorem compensated_periodic {S : Type u} (step : S → S) (charge : S → Int) (x : S)
     (d t period : Nat) (hd : 0 < d) (divides : d ∣ period)
     (returns : clockOrbit step x period = x)
@@ -869,6 +979,85 @@ private theorem compensated_step_slack {S : Type u} (step : S → S) (charge : S
   rw [fixedRateSlack_exact d t k hd rate]
   simp only [clockPrefixCharge, fractionalPulse]
   omega
+
+private def meanLift (d t extra k : Nat) : Int :=
+  fractionalFloor d t k + fractionalFloor d extra k - fractionalFloor d (t + extra) k
+
+private theorem meanLift_shift (d t extra k periods : Nat) (hd : 0 < d) :
+    meanLift d t extra (k + d * periods) = meanLift d t extra k := by
+  simp only [meanLift, fractionalFloor_add _ _ _ _ hd, Nat.mul_add, ← Int.ofNat_add_ofNat]
+  omega
+
+private theorem meanLift_respects_steps (d t extra k : Nat) (hd : 0 < d) (rate : d ≤ t)
+    (x y : Int) (valid : x - y ≤ (fixedRateSlack d t k : Int)) :
+    (x + meanLift d t extra k) - (y + meanLift d t extra (k + 1)) ≤
+      (fixedRateSlack d (t+extra) k : Int) := by
+  rw [fixedRateSlack_exact d t k hd rate] at valid
+  rw [fixedRateSlack_exact d (t+extra) k hd (by omega)]
+  have extraNonnegative := fractionalPulse_nonnegative d extra k
+  simp only [meanLift, fractionalPulse] at valid extraNonnegative ⊢
+  omega
+
+/-- A common extra nonnegative charge schedule preserves all observed gaps. -/
+theorem rate_limited_corrections_lift (p q d t extra : Nat) (hd : 0 < d) (rate : d ≤ t)
+    (divP : d ∣ p) (divQ : d ∣ q) (observed : Nat → Nat) (f g : Nat → Int)
+    (valid : RateLimitedCorrections p q observed (fixedRateSlack d t) (fixedRateSlack d t) f g) :
+    ∃ F G, RateLimitedCorrections p q observed (fixedRateSlack d (t+extra))
+        (fixedRateSlack d (t+extra)) F G ∧
+      ∀ k, F k - G k = f k - g k := by
+  obtain ⟨origin, fPeriod, gPeriod, tested, fStep, gStep⟩ := valid
+  let lift := meanLift d t extra
+  have periodic (period : Nat) (divides : d ∣ period) (k : Nat) :
+      lift (k+period) = lift k := by
+    obtain ⟨periods, rfl⟩ := divides
+    exact meanLift_shift d t extra k periods hd
+  refine ⟨fun k => f k + lift k, fun k => g k + lift k, ?_, by intro k; dsimp only; omega⟩
+  refine ⟨congrArg (fun x => x + lift 0) origin, ?_, ?_, ?_, ?_, ?_⟩
+  · intro k
+    dsimp only
+    rw [fPeriod, periodic p divP]
+  · intro k
+    dsimp only
+    rw [gPeriod, periodic q divQ]
+  · intro k early
+    have result := tested k early
+    dsimp only
+    omega
+  · intro k early
+    exact meanLift_respects_steps d t extra k hd rate _ _ (fStep k early)
+  · intro k early
+    exact meanLift_respects_steps d t extra k hd rate _ _ (gStep k early)
+
+/-- With a common denominator dividing the periods, the exact signed gap bound
+is monotone as the numerator of the mean increases. -/
+theorem fixed_rate_clock_gap_monotone (p q : Nat) (hp : 0 < p) (hq : 0 < q)
+    (d t extra : Nat) (hd : 0 < d) (rate : d ≤ t) (divP : d ∣ p) (divQ : d ∣ q)
+    (observed : Nat → Nat) (tick : Nat) :
+    let start := rightAt p q hq tick
+    let finish := leftAt p q hp tick
+    let low := RateLimitedEdge p q hp hq observed (fixedRateSlack d t) (fixedRateSlack d t)
+    let high := RateLimitedEdge p q hp hq observed (fixedRateSlack d (t+extra)) (fixedRateSlack d (t+extra))
+    ∃ a b, WeightedWalk low start a finish ∧
+      (∀ n, WeightedWalk low start n finish → a ≤ n) ∧ WeightedWalk high start b finish ∧
+      (∀ n, WeightedWalk high start n finish → b ≤ n) ∧ a ≤ b := by
+  obtain ⟨a, lowPath, lowLeast, _, f, g, _, _, fits, gap⟩ :=
+    rate_limited_corrections_exact p q hp hq observed (fixedRateSlack d t) (fixedRateSlack d t)
+      (rightAt p q hq tick) (leftAt p q hp tick)
+  obtain ⟨b, highPath, highLeast, upper, _⟩ :=
+    rate_limited_corrections_exact p q hp hq observed (fixedRateSlack d (t+extra)) (fixedRateSlack d (t+extra))
+      (rightAt p q hq tick) (leftAt p q hp tick)
+  obtain ⟨F, G, allFit, sameGap⟩ := rate_limited_corrections_lift p q d t extra hd rate divP divQ observed f g fits
+  have left_value (u v : Nat → Int) (period : ∀ k, u (k+p) = u k) :
+      phaseCorrection u v (leftAt p q hp tick) = u tick :=
+    (period_reduces_to_remainder u p period tick).symm
+  have right_value (u v : Nat → Int) (period : ∀ k, v (k+q) = v k) :
+      phaseCorrection u v (rightAt p q hq tick) = v tick :=
+    (period_reduces_to_remainder v q period tick).symm
+  have highGap := upper F G allFit
+  rw [left_value _ _ allFit.2.1, right_value _ _ allFit.2.2.1, sameGap] at highGap
+  rw [left_value _ _ fits.2.1, right_value _ _ fits.2.2.1] at gap
+  rw [gap] at highGap
+  exact ⟨a, b, lowPath, lowLeast, highPath, highLeast, by omega⟩
 
 /-- For fixed common mean `t / d ≥ 1`, the shortest directed observation
 walk gives the exact signed left-minus-right gap at the query tick. -/
@@ -1023,5 +1212,121 @@ theorem fixed_rate_clock_gap_saturates (p q : Nat) (hp : 0 < p) (hq : 0 < q)
       omega
   have equal : cost = bound := by omega
   exact ⟨equal ▸ limitedRoute, equal ▸ limitedMinimal⟩
+
+private theorem concave_nat_sequence_bounds (f : Nat → Nat) (bound cutoff : Nat)
+    (concave : ∀ k, f k + f (k+2) ≤ 2 * f (k+1))
+    (eventually : ∀ k, cutoff ≤ k → f k = bound) :
+    ∀ n, min n bound ≤ f n ∧ f n ≤ bound := by
+  have stepMonotone (n : Nat) : f n ≤ f (n+1) := by
+    by_cases ordered : f n ≤ f (n+1)
+    · exact ordered
+    have decreases : f (n+1) < f n := by omega
+    have descending (k : Nat) : f (n+k+1) < f (n+k) := by
+      induction k with
+      | zero => simpa only [Nat.add_zero] using decreases
+      | succ k previous =>
+        have valid := concave (n+k)
+        change f (n + (k+1) + 1) < f (n + (k+1))
+        rw [show n + (k+1) + 1 = n+k+2 by omega, show n + (k+1) = n+k+1 by omega]
+        omega
+    have drop (k : Nat) : f (n+k) + k ≤ f n := by
+      induction k with
+      | zero => simp
+      | succ k previous =>
+        have lower := descending k
+        change f (n + (k+1)) + (k+1) ≤ f n
+        rw [show n + (k+1) = n+k+1 by omega]
+        omega
+    have impossible := drop (f n + 1)
+    omega
+  have allMonotone (n m : Nat) (ordered : n ≤ m) : f n ≤ f m := by
+    induction ordered with
+    | refl => exact Nat.le_refl _
+    | step _ previous => exact Nat.le_trans previous (stepMonotone _)
+  have upper (n : Nat) : f n ≤ bound := by
+    have future := allMonotone n (n+cutoff) (by omega)
+    rw [eventually (n+cutoff) (by omega)] at future
+    exact future
+  have grows (n : Nat) (early : f n < bound) : f n < f (n+1) := by
+    by_cases growing : f n < f (n+1)
+    · exact growing
+    have stops : f (n+1) ≤ f n := by omega
+    have nonincrease (k : Nat) : f (n+k+1) ≤ f (n+k) := by
+      induction k with
+      | zero => simpa only [Nat.add_zero] using stops
+      | succ k prior =>
+        have valid := concave (n+k)
+        change f (n + (k+1) + 1) ≤ f (n + (k+1))
+        rw [show n + (k+1) + 1 = n+k+2 by omega, show n + (k+1) = n+k+1 by omega]
+        omega
+    have stays (k : Nat) : f (n+k) ≤ f n := by
+      induction k with
+      | zero => simp
+      | succ k prior =>
+        have later := nonincrease k
+        change f (n + (k+1)) ≤ f n
+        rw [show n + (k+1) = n+k+1 by omega]
+        omega
+    have future := stays cutoff
+    rw [eventually (n+cutoff) (by omega)] at future
+    omega
+  intro n
+  refine ⟨?_, upper n⟩
+  induction n with
+  | zero => simp
+  | succ n prior =>
+    by_cases early : f n < bound
+    · have growth := grows n early
+      omega
+    · have larger := stepMonotone n
+      omega
+
+/-- If the observation-only gap is `C`, a mean of `1 + C / d` suffices.
+At the intermediate mean `1 + extra / d` the signed bound is at least
+`min extra C`. -/
+theorem fixed_rate_clock_gap_saturates_at_fractional_threshold
+    (p q : Nat) (hp : 0 < p) (hq : 0 < q) (d : Nat) (hd : 0 < d)
+    (pDiv : d ∣ p) (qDiv : d ∣ q) (observed : Nat → Nat) (tick : Nat) :
+    let start := rightAt p q hq tick
+    let finish := leftAt p q hp tick
+    let only := WeightedOriginEdge p q hp hq observed
+    ∃ bound, WeightedWalk only (commonOriginPhase p q hp finish) bound
+        (commonOriginPhase p q hp start) ∧
+      (∀ n, WeightedWalk only (commonOriginPhase p q hp finish) n
+        (commonOriginPhase p q hp start) → bound ≤ n) ∧
+      ∀ extra : Nat,
+        let edge := RateLimitedEdge p q hp hq observed (fixedRateSlack d (d+extra))
+          (fixedRateSlack d (d+extra))
+        ∃ exactGap, WeightedWalk edge start exactGap finish ∧
+          (∀ n, WeightedWalk edge start n finish → exactGap ≤ n) ∧
+          min extra bound ≤ exactGap ∧ exactGap ≤ bound := by
+  classical
+  obtain ⟨bound, route, minimal, saturate⟩ := fixed_rate_clock_gap_saturates p q hp hq observed tick
+  let start := rightAt p q hq tick
+  let finish := leftAt p q hp tick
+  let edge (extra : Nat) := RateLimitedEdge p q hp hq observed
+          (fixedRateSlack d (d+extra)) (fixedRateSlack d (d+extra))
+  have optimum (extra : Nat) :
+      ∃ n, WeightedWalk (edge extra) start n finish ∧
+        ∀ m, WeightedWalk (edge extra) start m finish → n ≤ m := by
+    obtain ⟨n, path, least, _⟩ := rate_limited_corrections_exact p q hp hq observed
+      (fixedRateSlack d (d+extra)) (fixedRateSlack d (d+extra)) start finish
+    exact ⟨n, path, least⟩
+  let f (extra : Nat) := Classical.choose (optimum extra)
+  have spec (extra : Nat) : WeightedWalk (edge extra) start (f extra) finish ∧
+      ∀ m, WeightedWalk (edge extra) start m finish → f extra ≤ m :=
+    Classical.choose_spec (optimum extra)
+  have concave (extra : Nat) : f extra + f (extra+2) ≤ 2*f (extra+1) := by
+    have check := rational_mean_gap_concave p q hp hq d (d+extra) 1 hd (by omega)
+      pDiv qDiv observed tick
+    exact check _ _ _
+      (spec extra)
+      (by simpa only [Nat.add_assoc] using spec (extra+1))
+      (by simpa only [Nat.mul_one, Nat.add_assoc] using spec (extra+2))
+  have eventually (extra : Nat) (enough : (bound+1)*d ≤ extra) : f extra = bound := by
+    obtain ⟨path, best⟩ := saturate d (d+extra) hd (by omega)
+    exact Nat.le_antisymm ((spec extra).2 _ path) (best _ (spec extra).1)
+  refine ⟨bound, route, minimal, fun extra => ⟨f extra, (spec extra).1, (spec extra).2, ?_⟩⟩
+  exact concave_nat_sequence_bounds f bound ((bound+1)*d) concave eventually extra
 
 end Omega.Computability.ArchiveTables.ArchivePhaseGraph
