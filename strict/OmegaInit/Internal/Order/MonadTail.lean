@@ -43,3 +43,10 @@ InitBoundaries.InternalOrder.familyChoiceOfSTBottom recovers choice from this op
 /- Lean.Order.ST.bot'
 At the strict public representation OmegaStrictReference.Lean.Order.ST.bot' recovers
 Classical.choice at universe one from the proposed operation. -/
+
+/- Lean.Order.instMonadTailId and Lean.Order.instMonadTailExcept expose the selected
+index of FlatOrder.rel through their partial-order comparison, before any two values
+are supplied. At arbitrary nonempty α this index yields an α in Id and an
+Except Empty α for the exception instance. FlatOrderChoice.fromExcept recovers
+an α in the latter case. Preserving either public reduction therefore provides
+the full type of Classical.choice on Type u. -/

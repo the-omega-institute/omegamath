@@ -72,6 +72,19 @@ class CoverageTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "incomplete axiom reduction"):
             check_coverage(inventory(site("Init.Core", "t", impliesAxiom="propext")))
 
+    def test_public_flat_order_data_index_requires_the_checked_choice_selector(self):
+        owner = "Init.Internal.Order.MonadTail"
+        name = "Lean.Order.instMonadTailExcept"
+        row = site(owner, name, kind="definition", publicFlatOrderIndexImplies="Classical.choice")
+        data = inventory(row)
+        with self.assertRaisesRegex(ValueError, "uncertified public flat order index"):
+            check_coverage(data)
+        data["certifiedFlatOrderIndices"] = [[owner, name, "Classical.choice"]]
+        self.assertEqual(check_coverage(data), (0, []))
+        for changes in ({"unsafe": True}, {"kind": "theorem"}, {"publicFlatOrderIndexImplies": "propext"}):
+            with self.subTest(changes=changes), self.assertRaisesRegex(ValueError, "uncertified public flat order index"):
+                check_coverage({**data, "declarations": [{**row, **changes}]})
+
     def test_unsafe_cast_requires_its_pinned_kernel_reduction(self):
         cast = site("Init.Prelude", "unsafeCast", kind="definition", unsafe=True,
                     impliesAxiom="sorryAx", reductionWitness="sorryAxFromUnsafeCast")
