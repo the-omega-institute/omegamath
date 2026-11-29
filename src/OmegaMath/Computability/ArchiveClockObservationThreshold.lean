@@ -272,12 +272,84 @@ private theorem updateDistanceRows_entry {n : Nat} (prior : Vector (Vector (Opti
       (Option.isNone_iff_eq_none.mp unreachable.1) (Option.isNone_iff_eq_none.mp unreachable.2)).symm
   · rw [Vector.getElem_ofFn]
 
+private def populatedColumns {n : Nat} (row : Vector (Option Nat) n) : List (Fin n) :=
+  (List.finRange n).filter fun column => row[column.val].isSome
+
+private def offerColumns {n : Nat} (columns : List (Fin n)) (row : Vector (Option Nat) n)
+    (offer : Fin n → Option Nat) : Vector (Option Nat) n :=
+  columns.foldl (fun acc column =>
+    acc.set column.val (acc[column.val].or (offer column)) column.isLt) row
+
+private theorem offerColumns_entry {n : Nat} (columns : List (Fin n))
+    (row : Vector (Option Nat) n) (offer : Fin n → Option Nat) (finish : Fin n) :
+    (offerColumns columns row offer)[finish.val] =
+      if finish ∈ columns then row[finish.val].or (offer finish) else row[finish.val] := by
+  induction columns generalizing row with
+  | nil => simp [offerColumns]
+  | cons column remaining previous =>
+    simp only [offerColumns, List.foldl_cons]
+    change (offerColumns remaining _ offer)[finish.val] = _
+    rw [previous, Vector.getElem_set]
+    by_cases same : column = finish
+    · subst column
+      cases row[finish.val] <;> cases offer finish <;> simp
+    · have different : column.val ≠ finish.val := fun eq => same (Fin.eq_of_val_eq eq)
+      have reversed : finish ≠ column := Ne.symm same
+      simp [different, reversed]
+
+private def offerAcross {n : Nat} (sourceCosts : Vector (Option Nat) n)
+    (columns : List (Fin n)) (leftCost : Option Nat) (weight : Nat)
+    (row : Vector (Option Nat) n) : Vector (Option Nat) n :=
+  match leftCost with
+  | none => row
+  | some before =>
+    offerColumns columns row (fun finish => sourceCosts[finish.val].map fun after => before + weight + after)
+
+private theorem offerAcross_entry {n : Nat} (sourceCosts : Vector (Option Nat) n)
+    (leftCost : Option Nat) (weight : Nat) (row : Vector (Option Nat) n) (finish : Fin n) :
+    (offerAcross sourceCosts (populatedColumns sourceCosts) leftCost weight row)[finish.val] =
+      row[finish.val].or (leftCost.bind
+        fun before => sourceCosts[finish.val].map fun after => before + weight + after) := by
+  cases leftCost with
+  | none => simp [offerAcross]
+  | some before =>
+    rw [offerAcross, offerColumns_entry]
+    simp only [populatedColumns, List.mem_filter, List.mem_finRange, true_and]
+    cases sourceCosts[finish.val] <;> cases row[finish.val] <;> rfl
+
+private def updatePopulatedColumns {n : Nat} (prior : Vector (Vector (Option Nat) n) n)
+    (a b : Fin n) (weight : Nat) : Vector (Vector (Option Nat) n) n :=
+  let costs := fun (x y : Fin n) => prior[x.val][y.val]
+  match costs a b with
+  | some _ => updateDistanceRows prior a b weight
+  | none =>
+    let left := prior[a.val]
+    let right := prior[b.val]
+    let leftColumns := populatedColumns left
+    let rightColumns := populatedColumns right
+    Vector.ofFn fun source =>
+      let row := prior[source.val]
+      let forward := offerAcross right rightColumns row[a.val] weight row
+      offerAcross left leftColumns row[b.val] weight forward
+
+private theorem updatePopulatedColumns_entry {n : Nat} (prior : Vector (Vector (Option Nat) n) n)
+    (a b : Fin n) (weight : Nat) (source finish : Fin n) :
+    (updatePopulatedColumns prior a b weight)[source.val][finish.val] =
+      addEdgeDistanceFast (fun (x y : Fin n) => prior[x.val][y.val]) a b weight source finish := by
+  unfold updatePopulatedColumns
+  dsimp only
+  split
+  · exact updateDistanceRows_entry prior a b weight source finish
+  · rename_i separated
+    rw [Vector.getElem_ofFn, offerAcross_entry, offerAcross_entry, Option.or_assoc]
+    simp [addEdgeDistanceFast, separated, throughEdge]
+
 private def distanceTableByInsertion {n : Nat} :
     List (Fin n × Fin n × Nat) → Vector (Vector (Option Nat) n) n
   | [] => Vector.ofFn fun a => Vector.ofFn fun b => if a = b then some 0 else none
   | (a,b,w) :: remaining =>
     let prior := distanceTableByInsertion remaining
-    updateDistanceRows prior a b w
+    updatePopulatedColumns prior a b w
 
 private theorem distanceTableByInsertion_exact {n : Nat} (arcs : List (Fin n × Fin n × Nat))
     (a b : Fin n) : ExactMinimum (fun w => WeightedWalk (UndirectedWeightedArcs arcs) a w b)
@@ -302,7 +374,7 @@ private theorem distanceTableByInsertion_exact {n : Nat} (arcs : List (Fin n × 
     obtain ⟨x,y,weight⟩ := head
     rw [UndirectedWeightedArcs.cons]
     simp only [distanceTableByInsertion]
-    rw [updateDistanceRows_entry]
+    rw [updatePopulatedColumns_entry]
     rw [addEdgeDistanceFast_eq (edge := UndirectedWeightedArcs tail)
       (fun _ _ _ h => h.elim Or.inr Or.inl) _ prior]
     exact addEdgeDistance_exact _ prior x y weight a b
