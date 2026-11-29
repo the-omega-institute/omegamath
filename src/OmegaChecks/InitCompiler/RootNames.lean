@@ -88,6 +88,17 @@ private def primitiveUnfolding (name : Name) : Bool :=
 
 public def usesRoot (name : Name) := primitiveName name || reservedEquation name || primitiveUnfolding name
 
+/-- Modules that publish direct, named simp theorems at their defining sites. -/
+public def directSimpModule (owner : Name) : Bool :=
+  [`OmegaInit.Data.ByteArray.Basic, `OmegaInit.Data.ByteArray.Lemmas,
+    `OmegaInit.Data.String.Defs, `OmegaInit.Data.Int.DivMod.Lemmas, `OmegaInit.Data.Int.Gcd, `OmegaInit.Data.String.PosRaw,
+    `OmegaInit.Data.Nat.Lcm, `OmegaInit.Data.List.Int.Prod, `OmegaInit.Data.List.Nat.Prod,
+    `OmegaInit.Data.Option.List,
+    `OmegaInit.Data.Option.Array, `OmegaInit.Data.Vector.DecidableEq, `OmegaInit.Data.Iterators.Combinators.Monadic.Append,
+    `OmegaInit.Data.Iterators.Combinators.Monadic.Attach, `OmegaInit.Data.Iterators.Producers.Monadic.List,
+    `OmegaInit.Data.Iterators.Combinators.Monadic.Take, `OmegaInit.Data.Iterators.Combinators.Monadic.ULift,
+    `OmegaInit.Data.Iterators.PostconditionMonad].contains owner
+
 /-- Keep the pinned simp entries whose marker and equation are present in this product. -/
 public def binderHintSimpEntries (source : Environment) (idx : ModuleIdx) (level : OLeanLevel)
     (available : Name → Bool) :=
