@@ -2,6 +2,8 @@ module
 public import OmegaChecks.InitInventory.Collector
 import all OmegaChecks.InitInventory.Collector
 public import Init.Data.Iterators.Lemmas.Combinators.Monadic.FilterMap
+import all Init.Data.Iterators.Lemmas.Combinators.Monadic.FilterMap
+import Init.Data.Iterators.Lemmas.Producers.Monadic.List
 import all Init.Data.Iterators.Consumers.Monadic.Loop
 import all Init.Data.Iterators.PostconditionMonad
 import Init.Data.Iterators.Lemmas.Consumers.Monadic.Loop
@@ -324,5 +326,55 @@ example : ([0].iter.map id).any (fun _ => true) = true := by
 example : (@IterM.any _ _ _ _ _ (initialMap (α := ListIterator Nat) (m := Id) (n := Id) (o := Id)
     (lift := fun _ => monadLift) (f := fun x : Nat => pure (id x))) (fun _ => true)
     ([0].iter.toIterM.map id)).down = false := by rfl
+
+/- All collector-combinator equations of the defining module still hold when each traversal
+discards the entire iterator. Checking all three operations on one output distinguishes those
+candidates from the official collectors. -/
+private def emptyList : type_of% @IterM.toList.{u,v} := by intros; exact pure []
+private def emptyReverse : type_of% @IterM.toListRev.{u,v} := by intros; exact pure []
+private def emptyArray : type_of% @IterM.toArray.{u,v} := by intros; exact pure #[]
+
+private theorem idPure {A : Type u} (a : A) : (pure a : Id A) = a := rfl
+
+open Lean Meta Elab Command Term in
+run_cmd
+  liftTermElabM do
+    let env ← getEnv
+    let some idx := env.getModuleIdx? `Init.Data.Iterators.Lemmas.Combinators.Monadic.FilterMap
+      | throwError "missing monadic filter-map module"
+    let ops := [(``IterM.toList, ``emptyList), (``IterM.toListRev, ``emptyReverse), (``IterM.toArray, ``emptyArray)]
+    let mut checked : Nat := 0
+    for site in env.header.moduleData[idx]!.constants do
+      let relevant := site.name.getPrefix == `Std.IterM || site.name.getPrefix == `Std.IterM.InternalConsumers
+      unless relevant && site.type.getUsedConstants.any (fun n => ops.any (·.1 == n)) do continue
+      let statement := site.type.replace fun e => do
+        let .const n ls := e | none
+        return mkConst (← ops.lookup n) ls
+      let proof ← elabTermEnsuringType (← `(by
+        intros
+        first | rfl | simp [emptyList, emptyArray, emptyReverse, Id.run, idPure, map_pure])) statement
+      synthesizeSyntheticMVarsNoPostponing
+      let proof ← instantiateMVars proof
+      if proof.hasSorry then throwError "unfinished empty-collector model at {site.name}"
+      let got ← ofExceptKernelException (Kernel.check env {} proof)
+      unless Kernel.isDefEqGuarded env {} got statement do
+        throwError "the empty model does not satisfy {site.name}"
+      checked := checked + 1
+    unless checked == 70 do throwError "expected 70 monadic collector equations, found {checked}"
+
+example : emptyList ([0].iterM Id) ≠ ([0].iterM Id).toList := by
+  rw [List.toList_iterM]
+  change ([] : List Nat) ≠ [0]
+  decide
+
+example : emptyReverse ([0].iterM Id) ≠ ([0].iterM Id).toListRev := by
+  rw [List.toListRev_iterM]
+  change ([] : List Nat) ≠ [0]
+  decide
+
+example : emptyArray ([0].iterM Id) ≠ ([0].iterM Id).toArray := by
+  rw [List.toArray_iterM]
+  change (#[] : Array Nat) ≠ #[0]
+  decide
 
 end OmegaChecks.InitBoundaries.Collector.FilterMapEquations
