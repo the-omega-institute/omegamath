@@ -100,6 +100,11 @@ the two inputs coincide and the two prescribed outputs differ for each operation
 The lift computes propositionally on arbitrary representatives. The kernel's
 judgmental lift computation is a separate requirement for a full countermodel.
 
+ModuleEnvelopeExact constructs all five pinned operations if adding a common
+summand to both coordinates preserves their quotient point. Addition and negation
+with their representative computations and the public cancellation law imply
+this same condition. The uniform diagonal equality remains open.
+
 The public statements of add_assoc, add_comm, add_zero and sub_eq_add_neg
 use these operations on arbitrary quotient elements. The statements of
 one_zsmul, zero_zsmul and zsmul_natCast_eq_nsmul use the scalar actions on
