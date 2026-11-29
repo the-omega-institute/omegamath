@@ -128,6 +128,53 @@ private theorem rationalGapCandidates_exact
         (by simpa only [← Option.some.inj minFound] using below) hd
       exact ⟨bound, List.mem_cons_self, Nat.le_trans low (by simpa only [Nat.zero_mul, Nat.add_zero] using noMore)⟩
 
+private def scanGapLayers {n : Nat} (arcs : List (Fin n × Fin n × Nat))
+    (dist : Fin n → Fin n → Option Nat) (finish : Fin n) (d extra : Nat) :
+    Nat → Nat → Vector (Option Nat) n → Nat → Nat
+  | 0, _, _, best => best
+  | rows + 1, block, table, best =>
+    if best ≤ (block + 1) * extra then best
+    else
+      let next := advanceLayerTable arcs dist table d
+      let updated := match next[finish.val] with
+        | none => best
+        | some weight => min best (weight / d + (block + 1) * extra)
+      scanGapLayers arcs dist finish d extra rows (block + 1) next updated
+
+private theorem min_cons_swap (best candidate : Nat) (rest : List Nat) :
+    (min best candidate :: rest).min? = (best :: candidate :: rest).min? := by
+  rw [List.min?_cons, List.min?_cons (x := best), List.min?_cons (x := candidate)]
+  cases rest.min? <;> simp [Nat.min_assoc]
+
+private theorem scanGapLayers_eq {n : Nat} (arcs : List (Fin n × Fin n × Nat))
+    (dist : Fin n → Fin n → Option Nat) (finish : Fin n) (d extra : Nat)
+    (rows block : Nat) (table : Vector (Option Nat) n) (best : Nat) :
+    some (scanGapLayers arcs dist finish d extra rows block table best) =
+      (best :: (collectLayerPrices arcs dist finish d rows block table).map
+        (fun (base, k) => base + k * extra)).min? := by
+  induction rows generalizing block table best with
+  | zero => simp [scanGapLayers, collectLayerPrices]
+  | succ rows recursive =>
+    simp only [scanGapLayers]
+    split
+    · rename_i stop
+      symm
+      apply List.min?_eq_some_iff.mpr
+      refine ⟨List.mem_cons_self, ?_⟩
+      intro v member
+      rcases List.mem_cons.mp member with rfl | later
+      · exact Nat.le_refl _
+      obtain ⟨⟨base,k⟩, present, rfl⟩ := List.mem_map.mp later
+      have order := collectLayerPrices_above arcs dist finish d (rows + 1) block table present
+      exact Nat.le_trans (Nat.le_trans stop (Nat.mul_le_mul_right extra (Nat.succ_le_of_lt order)))
+        (Nat.le_add_left _ _)
+    · simp only [collectLayerPrices]
+      cases current : (advanceLayerTable arcs dist table d)[finish.val] with
+      | none => simpa only [current] using recursive (block + 1) (advanceLayerTable arcs dist table d) best
+      | some w =>
+        simp only [List.map_cons]
+        rw [recursive, min_cons_swap]
+
 /-- Compute the largest left-minus-right cumulative gap at a fixed tick and
 common mean `1 + extra / d`. The exactness theorem requires a positive
 denominator dividing both periods. -/
@@ -137,8 +184,13 @@ def observationRationalGap (p q : Nat) (hp : 0 < p) (hq : 0 < q)
   let costs := fun a b => table[(packPhase a).val][(packPhase b).val]
   let start := rightAt p q hq tick
   let finish := leftAt p q hp tick
-  (costs start finish).bind fun raw =>
-    (rationalGapCandidates p q hp hq d extra costs tick (raw / d)).min?
+  let arcs := unitCycleArcs p q hp hq
+  let a := packPhase start
+  let b := packPhase finish
+  let indexed := fun u v => costs (unpackPhase u) (unpackPhase v)
+  let initial := countedWalkLayerTable arcs indexed a 0
+  (costs start finish).map fun raw =>
+    scanGapLayers arcs indexed b d extra ((p + q - 1) / d) 0 initial (raw / d)
 
 /-- The returned gap is the attained minimum of the directed phase constraints. -/
 theorem observationRationalGap_exact (p q : Nat) (hp : 0 < p) (hq : 0 < q)
@@ -170,10 +222,9 @@ theorem observationRationalGap_exact (p q : Nat) (hp : 0 < p) (hq : 0 < q)
   | none => exact (nonempty (List.min?_eq_none_iff.mp result)).elim
   | some gap =>
     have computed : observationRationalGap p q hp hq d extra observed tick = some gap := by
-      change (costs a b).bind _ = _
+      change (costs a b).map _ = _
       rw [found]
-      change (rationalGapCandidates p q hp hq d extra costs tick ((d * bound) / d)).min? = _
-      rw [Nat.mul_div_cancel_left _ hd]
+      simp only [Option.map_some, Nat.mul_div_cancel_left _ hd, scanGapLayers_eq]
       exact result
     change ExactMinimum _ candidates.min? at certified
     refine ⟨gap, computed, certified.1 gap result, ?_⟩
