@@ -184,8 +184,9 @@ public def loadAlternatives : IO (NameMap ConstantInfo) := do
       unless original.isTheorem do
         unless original matches .defnInfo _ do continue
         unless (Kernel.check env {} original.type).toOption == some (.sort .zero) do continue
-      -- Generated equations have a separate owner and parent check above.
-      if (Meta.declFromEqLikeName env user).isSome then continue
+      -- An importer may generate the same equation in its own private namespace.
+      -- Only use a template registered against the official defining equation.
+      if (Meta.declFromEqLikeName env user).isSome && !equationScope.isPrefixOf alt.name then continue
       let type := alt.type.instantiateLevelParams alt.levelParams (original.levelParams.map Level.param)
       if (Kernel.check env {} type).isOk && Kernel.isDefEqGuarded env {} original.type type then
         aligned := aligned.insert original.name alt
