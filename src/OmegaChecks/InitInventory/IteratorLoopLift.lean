@@ -1,4 +1,5 @@
 module
+public import Lean
 import all OmegaChecks.InitInventory.TransformerLaws
 import all OmegaChecks.InitInventory.IteratorMapStep
 import all OmegaChecks.InitInventory.Traversal
@@ -98,6 +99,51 @@ private theorem foldEndomorphisms (rule : type_of% @Std.Iter.foldM_eq_foldM_toIt
 
 theorem funextOfFold (law : type_of% @Std.Iter.foldM_eq_foldM_toIterM.{max 1 u v,max 1 u v}) :
     type_of% @funext.{u,v} := funextFromEndomorphisms (foldEndomorphisms law)
+
+namespace UnrestrictedLoop
+
+-- Replace a named operation in a pinned signature before its arguments are supplied.
+open Lean Meta Elab Term in
+local elab "withOperation% " pat:term " replacing " name:ident " by " op:term : term => do
+  let type ← elabType pat
+  let original ← realizeGlobalConstNoOverloadWithInfo name
+  let op ← elabTerm op none
+  unless type.getUsedConstants.contains original do throwError "missing operation {original}"
+  return type.replace fun term => if term.isConstOf original then some op else none
+
+/-- Congruence needs only equality of the four arguments that change. -/
+theorem congruence.{w,w',x,x'}
+    (loop : type_of% @IterM.DefaultConsumers.forIn'.{w,w',x,x'}) :
+    withOperation% (type_of% @IterM.DefaultConsumers.forIn'.congr_simp.{w,w',x,x'})
+      replacing IterM.DefaultConsumers.forIn' by @loop := by
+  intro m α β iter n mon lift lift' first γ pl it it' second init init' third P hp f g fourth
+  cases first
+  cases second
+  cases third
+  cases fourth
+  rfl
+
+@[instance_reducible] def instanceFromLoop.{w,w',x,x'}
+    (loop : type_of% @IterM.DefaultConsumers.forIn'.{w,w',x,x'}) :
+    type_of% @IteratorLoop.defaultImplementation.{w,w',x,x'} :=
+  fun {_ _ _ _} _ _ => ⟨fun lift γ Pl it init f => loop lift γ Pl it init _ (fun _ h => h) f⟩
+
+/-- The default instance projects the supplied operation at the iterator's output predicate. -/
+theorem instanceEquation.{w,w',x,x'}
+    (loop : type_of% @IterM.DefaultConsumers.forIn'.{w,w',x,x'}) :
+    withOperation% (withOperation% (type_of% @IterM.DefaultConsumers.forIn_eq.{w,w',x,x'})
+      replacing IterM.DefaultConsumers.forIn' by @loop)
+      replacing IteratorLoop.defaultImplementation by (@instanceFromLoop.{w,w',x,x'} @loop) := by
+  intros
+  rfl
+
+-- Supplying the pinned operation restores both original signatures at all four universes.
+example : type_of% @IterM.DefaultConsumers.forIn'.congr_simp.{w,w',x,x'} :=
+  congruence (@IterM.DefaultConsumers.forIn')
+example : type_of% @IterM.DefaultConsumers.forIn_eq.{w,w',x,x'} :=
+  instanceEquation (@IterM.DefaultConsumers.forIn')
+
+end UnrestrictedLoop
 
 namespace DefaultCongruence
 open scoped IteratorStepLift
