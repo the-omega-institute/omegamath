@@ -1107,6 +1107,7 @@ def main (args : List String) : IO Unit := do
     {module := `OmegaChecks.InitInventory.EnvelopeProjection},
     {module := `OmegaChecks.InitInventory.WeakRingComparison}, {module := `OmegaChecks.InitInventory.Scan},
     {module := `OmegaChecks.InitInventory.MonadLift}, {module := `OmegaChecks.InitInventory.Traversal},
+    {module := `OmegaChecks.InitInventory.IteratorLoopLift, importAll := true},
     {module := `OmegaChecks.InitInventory.EqualityNormalization, importAll := true},
     {module := `OmegaChecks.InitInventory.OrderedFieldModel},
     {module := `OmegaChecks.InitInventory.ULiftMonad},
@@ -1134,6 +1135,10 @@ def main (args : List String) : IO Unit := do
     let roundtrip := ``OmegaChecks.InitPort.FactoryModel.read_write
     let kernel ← OmegaChecks.InitPort.restoreEvidence witnesses kernel roundtrip
     discard <| OmegaChecks.InitPort.replayStrict kernel #[InitKernelPort.portName observation, InitKernelPort.portName roundtrip]
+  if basis.contains `OmegaInit || basis.contains `OmegaInit.Data.Iterators.Lemmas.Consumers.Monadic.Loop then
+    let root := ``OmegaChecks.InitBoundaries.IteratorLoopLift.DefaultCongruence.fromWellFounded
+    let kernel ← OmegaChecks.InitPort.restoreEvidence witnesses full.toKernelEnv root
+    discard <| OmegaChecks.InitPort.replayStrict kernel #[InitKernelPort.portName root]
   if basis.contains `OmegaInit.Data.Iterators.Internal.LawfulMonadLiftFunction then
     OmegaChecks.InitBoundaries.MonadLift.replay witnesses full
   if basis.contains `OmegaInit.Data.List.ToArray then

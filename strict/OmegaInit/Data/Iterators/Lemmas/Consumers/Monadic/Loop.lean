@@ -38,6 +38,12 @@ port_proof Std.IterM.findSome?_eq_findSomeM? by_constructive_rules
 port_proof Std.IterM.findM?_eq_findSomeM? by_constructive_rules
 port_proof Std.IterM.find?_eq_findM? by_constructive_rules
 
+/- Std.IterM.DefaultConsumers.forIn'_eq_forIn'
+A reader iterator emits its input once. Two pointwise equal callbacks can stop immediately with
+`f t` and `g t`, so congruence of the well-founded result entails dependent function extensionality.
+`IteratorLoopLift.DefaultCongruence.fromWellFounded` proves this implication in the strict kernel.
+The pinned law supplies termination at both calls, as checked by `DefaultCongruence.fromPinned`. -/
+
 /- WellFounded.extrinsicFix₃.congr_simp
 The original endpoints use WellFounded.extrinsicFix₃. Its type yields Classical.choice by
 choiceFromFix₃. -/

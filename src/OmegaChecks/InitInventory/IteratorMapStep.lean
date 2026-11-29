@@ -258,7 +258,7 @@ private theorem allCancel : (fun (A : Type u) (a : A) => Shrink.inflate (Shrink.
 
 /- Use congruence for the entire cancellation function so it can also be rewritten under a binder. -/
 open Lean Meta Elab Term in
-local elab "cancelShrinks% " h:term : term => do
+scoped elab "cancelShrinks% " h:term : term => do
   let proof ← elabTerm h none
   let type ← inferType proof
   let some sub := type.find? (fun x => x.getAppFn.isConstOf ``Shrink.inflate &&

@@ -19,6 +19,10 @@ namespace OmegaChecks.InitInventory
 
 /-- The conclusion uses the indicated semantic agreement in addition to the public type. -/
 public def conditionalConsequence? (owner name : Name) : Option (String × Name × String) := do
+  if owner == `Init.Data.Iterators.Lemmas.Consumers.Monadic.Loop &&
+      name == ``Std.IterM.DefaultConsumers.forIn'_eq_forIn' then
+    return ("funext", ``OmegaChecks.InitBoundaries.IteratorLoopLift.DefaultCongruence.fromWellFounded,
+      "The default loop agrees with its well-founded implementation on the termination witness in the pinned law")
   if owner == `Init.Data.Iterators.Lemmas.Combinators.Monadic.FilterMap then
     if let some witness := OmegaChecks.InitBoundaries.Collector.FilterMapEquations.bitWitness? name then
       return ("A total test of the output of every halting program", witness,

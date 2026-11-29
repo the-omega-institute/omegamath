@@ -1,6 +1,8 @@
 module
 import all OmegaChecks.InitInventory.TransformerLaws
+import all OmegaChecks.InitInventory.IteratorMapStep
 import all OmegaChecks.InitInventory.Traversal
+import all OmegaChecks.InitPort.LawfulLoop
 public import Init.Data.Iterators.Lemmas.Consumers.Loop
 import all Init.Data.Iterators.Consumers.Loop
 import all Init.Data.Iterators.Consumers.Monadic.Loop
@@ -97,4 +99,82 @@ private theorem foldEndomorphisms (rule : type_of% @Std.Iter.foldM_eq_foldM_toIt
 theorem funextOfFold (law : type_of% @Std.Iter.foldM_eq_foldM_toIterM.{max 1 u v,max 1 u v}) :
     type_of% @funext.{u,v} := funextFromEndomorphisms (foldEndomorphisms law)
 
+namespace DefaultCongruence
+open scoped IteratorStepLift
+
+private abbrev State := ULift.{u} Unit
+
+/-- Each reader input is the first output of its iterator. -/
+@[instance_reducible] private def source (T : Type u) : Iterator State.{u} (ReaderM T) T where
+  IsPlausibleStep _ s := match s with | .yield .. => True | _ => False
+  step it t := .deflate ⟨.yield it t, trivial⟩
+
+private abbrev Stops {T : Type u} (_ : T) (_ : Option T) (s : ForInStep (Option T)) :=
+  match s with | .done _ => True | .yield _ => False
+
+private theorem stopsWF {T : Type u} : letI := source T; IteratorLoop.WellFounded State.{u} (ReaderM T) Stops := by
+  letI := source T
+  constructor
+  intro x
+  apply Acc.intro
+  intro y step
+  rcases step with ⟨_, _, again⟩ | ⟨skip, _⟩
+  · exact False.elim again
+  · exact False.elim skip
+
+private abbrev finish {T : Type u} (f : T → T) (t : T) (_ : True) (c : Option T) :
+    ReaderM T {s // Stops t c s} := fun _ => ⟨.done (some (f t)), trivial⟩
+
+private def observe {T : Type u} (f : T → T) : T → Option T :=
+  letI := source T
+  IterM.DefaultConsumers.forIn'.wf (n := ReaderM T) (fun _ _ k a t => k (a t) t) (Option T)
+    Stops stopsWF (⟨⟨()⟩⟩ : IterM (α := State.{u}) (ReaderM T) T) none (fun _ => True) (fun _ _ => trivial) (finish f)
+
+private theorem computes {T : Type u} (f : T → T) : observe f = fun t => some (f t) := by
+  letI := source T
+  have eq := IterM.DefaultConsumers.forIn'.wf.eq_def (n := ReaderM T) (fun _ _ k a t => k (a t) t) (Option T)
+    Stops stopsWF (⟨⟨()⟩⟩ : IterM (α := State.{u}) (ReaderM T) T) none (fun _ => True) (fun _ _ => trivial) (finish f)
+  dsimp only [IterM.step, Iterator.step, source] at eq
+  exact cancelShrinks% eq
+
+/-- The pinned congruence law with its termination witness made explicit at both calls. -/
+abbrev Congruence.{w,w',x,x'} (loop : type_of% @IterM.DefaultConsumers.forIn'.wf.{w,w',x,x'}) :=
+  ∀ {m : Type w → Type w'} {α β : Type w} [iter : Iterator α m β] {n : Type x → Type x'}
+    [mon : Monad n] [LawfulMonad n] {lift : ∀ γ δ, (γ → n δ) → m γ → n δ} {γ : Type x}
+    {it : IterM (α := α) m β} {init : γ} {P : β → Prop} {hp : ∀ b, it.IsPlausibleIndirectOutput b → P b}
+    {Q : β → Prop} {hq : ∀ b, it.IsPlausibleIndirectOutput b → Q b} (Pl : β → γ → ForInStep γ → Prop)
+    {f : (b : β) → P b → (c : γ) → n (Subtype (Pl b c))}
+    {g : (b : β) → Q b → (c : γ) → n (Subtype (Pl b c))} (wf : IteratorLoop.WellFounded α m Pl),
+    (∀ b c hP hQ, f b hP c = g b hQ c) →
+    @loop m α β iter n mon lift γ Pl wf it init P hp f = @loop m α β iter n mon lift γ Pl wf it init Q hq g
+
+open OmegaChecks.InitPort.LawfulLoop in
+example : (type_of% @IterM.DefaultConsumers.forIn'_eq_forIn'.{w,w',x,x'}) =
+    Congruence (@reference.{w,w',x,x'}) := rfl
+
+private theorem endomorphisms (rule : Congruence (@IterM.DefaultConsumers.forIn'.wf.{u,u,u,u}))
+    {T : Type u} {f g : T → T} (agree : ∀ t, f t = g t) : f = g := by
+  letI := source T
+  letI := (private_decl% MonadicTraversal.lawful) T
+  have eq : observe f = observe g := @rule (ReaderM T) State.{u} T _ (ReaderM T) _ _
+    (fun _ _ k a t => k (a t) t) _ ⟨⟨()⟩⟩ none _ (fun _ _ => trivial) _ (fun _ _ => trivial)
+    Stops (finish f) (finish g) stopsWF (fun b c _ _ =>
+      congrArg (fun w (_ : T) => (⟨.done (some w), trivial⟩ : Subtype (Stops b c))) (agree b))
+  rw [computes, computes] at eq
+  exact congrArg (fun z : T → Option T => fun t => (z t).getD t) eq
+
+/-- Equality of the reader results yields dependent function extensionality. -/
+theorem fromWellFounded (rule : Congruence (@IterM.DefaultConsumers.forIn'.wf.{max 1 u v,max 1 u v,max 1 u v,max 1 u v})) :
+    type_of% @funext.{u,v} := funextFromEndomorphisms (endomorphisms rule)
+
+open OmegaChecks.InitPort.LawfulLoop in
+/-- On the official backend, the termination premise identifies both calls with their well-founded implementations. -/
+theorem fromPinned (rule : type_of% @IterM.DefaultConsumers.forIn'_eq_forIn'.{max 1 u v,max 1 u v,max 1 u v,max 1 u v}) :
+    type_of% @funext.{u,v} := by
+  apply fromWellFounded
+  change Congruence (@implementation.{max 1 u v,max 1 u v,max 1 u v,max 1 u v})
+  rw [← agreement]
+  exact @rule
+
+end DefaultCongruence
 end OmegaChecks.InitBoundaries.IteratorLoopLift
