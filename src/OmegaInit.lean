@@ -16,6 +16,7 @@ public import OmegaInit.Data.Array.Bootstrap
 public import OmegaInit.Data.Array.GetLit
 public import OmegaInit.Data.Array.Lemmas
 public import OmegaInit.Data.Array.Set
+public import OmegaInit.Data.BitVec.BasicAux
 public import OmegaInit.Data.Bool
 public import OmegaInit.Data.ByteArray.Bootstrap
 public import OmegaInit.Data.Dyadic.Basic
@@ -67,6 +68,7 @@ public import OmegaInit.Data.Option.Attach
 public import OmegaInit.Data.Option.Basic
 public import OmegaInit.Data.Option.BasicAux
 public import OmegaInit.Data.Option.Coe
+public import OmegaInit.Data.Option.Function
 public import OmegaInit.Data.Option.Lemmas
 public import OmegaInit.Data.Option.List
 public import OmegaInit.Data.Option.Monadic
@@ -113,6 +115,7 @@ public import OmegaInit.Grind.Ring.Envelope
 public import OmegaInit.Grind.Ring.Field
 public import OmegaInit.Grind.ToInt
 public import OmegaInit.Grind.Util
+public import OmegaInit.GrindInstances.Nat
 public import OmegaInit.Internal.Order.Basic
 public import OmegaInit.LetFun
 public import OmegaInit.Meta.Defs

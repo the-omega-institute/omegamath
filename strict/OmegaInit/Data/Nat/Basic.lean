@@ -739,3 +739,8 @@ port_proof Nat.lt_of_lt_of_eq
 namespace Nat
 export _root_.Omega.Nat (lt_of_lt_of_eq)
 end Nat
+
+port_definition Nat.one_pos
+namespace Nat
+export _root_.Omega.Nat (one_pos)
+end Nat
