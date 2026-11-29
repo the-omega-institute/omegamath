@@ -1148,6 +1148,7 @@ def main (args : List String) : IO Unit := do
   if basis.contains `OmegaInit.Data.List.Scan.Lemmas then
     OmegaChecks.InitBoundaries.Scan.replay witnesses full
   if basis.contains `OmegaInit then
+    OmegaChecks.InitBoundaries.IteratorStepLift.replayPureFlatMap witnesses full
     OmegaChecks.InitBoundaries.FieldNormalization.FiniteStages.replay witnesses full
     OmegaChecks.InitBoundaries.WeakRingComparison.replay witnesses full
     OmegaChecks.InitBoundaries.OrderedFieldModel.replay witnesses full

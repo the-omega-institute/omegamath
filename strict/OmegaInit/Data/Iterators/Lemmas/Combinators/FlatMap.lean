@@ -37,8 +37,12 @@ port_alternative_proof Std.Iter.step_flatMapAfter from OmegaChecks.InitPort.Alte
 port_alternative_proof Std.Iter.step_flatMap from OmegaChecks.InitPort.Alternatives.IteratorSlice
 
 /- The following step equations specialize the source iterator to Id but allow an
-arbitrary lawful target monad. The filled inner iterator case reduces by
-reflexivity. The zero-axiom proof of the initial case remains open.
+arbitrary lawful target monad. IteratorStepLift.pureFlatMapIff proves the original
+types equivalent. A filled inner iterator reduces by reflexivity. With no inner
+iterator, the skip and done branches use only the monad laws. At a yield,
+pureFlatMapAfterOfBindCongruentAt proves the equation when binding the attached
+callback result respects pointwise equality of continuations. This holds for Option
+and Except. The original type quantifies over every lawful target monad.
 Std.Iter.step_flatMapAfterM
 Std.Iter.step_flatMapM
 -/

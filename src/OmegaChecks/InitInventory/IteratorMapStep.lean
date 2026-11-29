@@ -1,9 +1,13 @@
 module
 public import Lean
+public import OmegaChecks.InitPort.StrictReplay
 public import OmegaChecks.InitInventory.Extensionality
 import all Init.Data.Iterators.Basic
 import all Init.Data.Iterators.Combinators.Monadic.ULift
 import all Init.Data.Iterators.Lemmas.Combinators.Monadic.ULift
+import all Init.Data.Iterators.Lemmas.Combinators.FlatMap
+import all Init.Data.Iterators.Combinators.FlatMap
+import all Init.Data.Iterators.Combinators.FilterMap
 import all Init.Data.Iterators.Combinators.Monadic.FlatMap
 import all Init.Data.Iterators.Lemmas.Combinators.Monadic.FlatMap
 import all Init.Data.Iterators.Combinators.Monadic.FilterMap
@@ -180,6 +184,65 @@ theorem stepFilterOfExt (ext : ContinuationExt.{u,v}) : type_of% @Std.IterM.step
   apply rawStepFilter
   intro B f g h
   exact congrArg (fun k => _ >>= k) (ext h)
+
+/-- Both pinned equations require the same step on an empty inner iterator. -/
+theorem pureFlatMapIff :
+    (type_of% @Std.Iter.step_flatMapAfterM.{u,v}) ↔ (type_of% @Std.Iter.step_flatMapM.{u,v}) := by
+  constructor
+  · intro law α β α₂ γ m _ _ _ _ _ _ f it
+    exact law (it₁ := it) (it₂ := none) (f := f)
+  · intro law α β α₂ γ m _ _ _ _ _ _ f it inner
+    cases inner with
+    | none => exact law (it₁ := it) (f := f)
+    | some it₂ => rfl
+
+/-- The callback at a yielded output contributes the only action whose continuations change. -/
+theorem pureFlatMapAfterOfBindCongruentAt {α β α₂ γ : Type u} {m : Type u → Type v}
+    [Monad m] [MonadAttach m] [LawfulMonad m] [WeaklyLawfulMonadAttach m]
+    [Iterator α Id β] [Iterator α₂ m γ] {f : β → m (IterM (α := α₂) m γ)}
+    {it₁ : Iter (α := α) β} {it₂ : Option (IterM (α := α₂) m γ)}
+    (respect : ∀ b, BindCongruentAt (MonadAttach.attach (f b))) :
+    type_of% (Std.Iter.step_flatMapAfterM (it₁ := it₁) (it₂ := it₂) (f := f)) := by
+  cases it₂ with
+  | some it₂ => rfl
+  | none =>
+    unfold Iter.flatMapAfterM IterM.flatMapAfterM IterM.step
+    dsimp only [IterM.flattenAfter, Iterator.step, Types.Flatten.instIterator, IterM.step, IterM.mapM,
+      IterM.mapWithPostcondition, Iter.mapWithPostcondition, Types.Map.instIterator,
+      Types.Map.instIterator._aux_3, Types.FilterMap.instIterator, Iter.toIterM,
+      IterM.InternalCombinators.map, IterM.InternalCombinators.filterMap, monadLift, liftM]
+    dsimp only [Iter.step, IterM.step, Iter.toIterM]
+    generalize (Iterator.step (m := Id) (α := α) {internalState := it₁.internalState}).run = step
+    cases hs : step.inflate using PlausibleIterStep.casesOn
+    all_goals erw [LawfulMonad.pure_bind]
+    all_goals erw [hs]
+    all_goals dsimp only [PostconditionT.operation_pure, PostconditionT.operation_map,
+      IterM.Step.toPure, IterStep.mapIterator, PlausibleIterStep.skip, PlausibleIterStep.yield,
+      PlausibleIterStep.done, PostconditionT.attachLift]
+    all_goals repeat (first
+      | erw [PostconditionT.operation_map]
+      | erw [PostconditionT.operation_pure]
+      | erw [LawfulMonad.pure_bind]
+      | erw [LawfulApplicative.map_pure]
+      | erw [Shrink.inflate_deflate]
+      ) <;> try dsimp only
+    all_goals try rfl
+    erw [← LawfulMonad.bind_pure_comp, bind_assoc, bind_assoc]
+    apply respect
+    intro a
+    repeat first | erw [pure_bind] | erw [Shrink.inflate_deflate]
+    rfl
+
+/-- Failure drops the next step, and success calls it with the attached value. -/
+theorem pureFlatMapAfterOption {α β α₂ γ : Type u} [Iterator α Id β] [Iterator α₂ Option γ]
+    {f : β → Option (IterM (α := α₂) Option γ)} {it₁ : Iter (α := α) β} {it₂} :
+    type_of% (Std.Iter.step_flatMapAfterM (it₁ := it₁) (it₂ := it₂) (f := f)) :=
+  pureFlatMapAfterOfBindCongruentAt fun _ => bindCongruentAtOption _
+
+theorem pureFlatMapExcept {ε α β α₂ γ : Type u} [Iterator α Id β] [Iterator α₂ (Except ε) γ]
+    {f : β → Except ε (IterM (α := α₂) (Except ε) γ)} {it : Iter (α := α) β} :
+    type_of% (Std.Iter.step_flatMapM (it₁ := it) (f := f)) :=
+  pureFlatMapAfterOfBindCongruentAt (it₂ := none) (f := f) fun _ => bindCongruentAtExcept _
 
 private theorem cancelFamilyCasts (s : {q : Type u → Type u // q = id}) :
     (fun (A : Type u) (a : A) =>
@@ -454,5 +517,12 @@ run_cmd
     unless Kernel.isDefEqGuarded env {} before.type (after.type.instantiateLevelParams after.levelParams levels) &&
         (← collectAxioms witness).isEmpty do
       throwError "invalid iterator step witness {witness} with axioms {← collectAxioms witness}"
+
+open Lean InitKernelPort OmegaChecks.InitPort in
+public def replayPureFlatMap (source strict : Environment) : IO Unit := do
+  let mut env := strict.toKernelEnv
+  let roots := #[``pureFlatMapIff, ``pureFlatMapAfterOfBindCongruentAt, ``pureFlatMapAfterOption, ``pureFlatMapExcept]
+  for root in roots do env ← restoreEvidence source env root
+  discard <| replayStrict env (roots.map portName)
 
 end OmegaChecks.InitBoundaries.IteratorStepLift
