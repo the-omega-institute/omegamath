@@ -1046,6 +1046,12 @@ namespace Omega
 export Hashable (hash)
 end Omega
 
+namespace Omega
+@[extern "omega_string_hash"] public protected opaque String.hash (s : @& String) : UInt64 :=
+  instInhabitedUInt64.default
+end Omega
+port_definition instHashableString with_native_code keeping_private_names with_pinned_visibility
+
 /- Init.Prelude.unsafeCast has no safe inhabitant at the official type.
 At universe levels 0, 0 it sends True.intro to False by choosing the implicit
 source True and target False. InitInventory.UnsafeCast.refuteSafeCast checks
@@ -1150,6 +1156,7 @@ attribute [instance] Omega.instMonadLiftTOfMonadLift
 attribute [instance] Omega.instMonadLiftT
 attribute [instance] Omega.ReaderT.instMonadLift
 attribute [instance] Omega.ReaderT.instMonad
+attribute [instance] Omega.instHashableString
 
 port_definition Fin.noConfusionType with_native_code keeping_private_names with_pinned_visibility
 port_definition Fin.noConfusion with_native_code keeping_private_names with_pinned_visibility

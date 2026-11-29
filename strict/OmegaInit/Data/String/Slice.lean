@@ -45,3 +45,7 @@ port_definition String.Slice.instBEq with_native_code keeping_private_names with
 attribute [instance] Omega.String.Slice.instBEq
 port_definition String.Slice.front? with_native_code keeping_private_names with_pinned_visibility
 port_definition String.Slice.front with_native_code keeping_private_names with_pinned_visibility
+
+port_definition String.Slice.hash with_native_code keeping_private_names with_pinned_visibility
+port_definition String.Slice.instHashable with_native_code keeping_private_names with_pinned_visibility
+attribute [instance] Omega.String.Slice.instHashable

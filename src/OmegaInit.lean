@@ -132,6 +132,7 @@ public import OmegaInit.Data.String.Hashable
 public import OmegaInit.Data.String.Iter
 public import OmegaInit.Data.String.Iter.Basic
 public import OmegaInit.Data.String.Legacy
+public import OmegaInit.Data.String.Lemmas.Hashable
 public import OmegaInit.Data.String.Lemmas.Intercalate
 public import OmegaInit.Data.String.Lemmas.Iter
 public import OmegaInit.Data.String.Lemmas.Length

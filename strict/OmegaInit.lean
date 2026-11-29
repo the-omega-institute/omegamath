@@ -143,6 +143,7 @@ public import OmegaInit.Data.String.Lemmas.Iter
 public import OmegaInit.Data.String.Lemmas.Pattern.Char
 public import OmegaInit.Data.String.Lemmas.Pattern.Memcmp
 public import OmegaInit.Data.String.Lemmas.Splits
+public import OmegaInit.Data.String.Lemmas.Hashable
 public import OmegaInit.Data.String.Lemmas.Slice
 public import OmegaInit.Data.String.Modify
 public import OmegaInit.Data.String.Lemmas.Modify
