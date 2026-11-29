@@ -186,6 +186,8 @@ private def compare (reference : Environment) (rename : Name → Name) (src dst 
     IO (Array Name) := do
   let src ← if let some (strict, _) := foundation then do
     if src.name == `Omega ++ dst.name && (dst.name == `List.lex ||
+        (`Lean.Grind).isPrefixOf dst.name &&
+          (reference.getModuleIdx? `Init.Grind.Ring.Basic).any (fun i => reference.getModuleIdxFor? dst.name == some i) ||
         OmegaChecks.InitCompiler.AutoParam.bitwiseTactics.any (fun t => t.getPrefix == dst.name)) then
       let type := dst.type.instantiateLevelParams dst.levelParams (src.levelParams.map Level.param)
       OmegaChecks.InitCompiler.AutoParam.originalInterface strict reference src

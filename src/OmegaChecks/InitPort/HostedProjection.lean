@@ -216,7 +216,8 @@ private def project (source output : System.FilePath) (env pinned : Environment)
   let lex := strict[2]!.constNames.contains `Omega.List.lex
   let bitwise := original == `Init.Data.Nat.Bitwise.Lemmas && strict[2]!.constNames.any (fun n =>
     OmegaChecks.InitCompiler.AutoParam.bitwiseTactics.any (fun t => n == `Omega ++ t.getPrefix))
-  if shared.isEmpty && !affected && !lex && !bitwise then return
+  let nativeDefaults := lex || bitwise || original == `Init.Grind.Ring.Basic
+  if shared.isEmpty && !affected && !nativeDefaults then return
   IO.FS.createDirAll path.parent.get!
   let mut outputParts := #[]
   for data in strict, file in parts path, level in #[OLeanLevel.exported,.server,.private] do
@@ -251,7 +252,7 @@ private def project (source output : System.FilePath) (env pinned : Environment)
     let entries := data.entries.filter (fun e => !replaced.contains e.1) ++
       dataMeta.entries.filter (fun e => replaced.contains e.1 && !e.2.isEmpty)
     let imports := if shared.isEmpty && redirects.isEmpty then data.imports else data.imports.push {module := original}
-    let imports := if lex || bitwise then
+    let imports := if nativeDefaults then
       imports.push {module := `OmegaChecks.InitCompiler.HostedLexDefault, isMeta := true}
     else imports
     let result := { data with
@@ -279,7 +280,8 @@ def write (source output : System.FilePath) (names : Array Name)
     importModules (imports.push {module := `OmegaChecks.InitCompiler.HostedLexDefault, importAll := true})
       {} (level := .private)
   else pure original
-  if names.contains `OmegaInit.Data.List.Basic || names.contains `OmegaInit.Data.Nat.Bitwise.Lemmas then
+  if names.contains `OmegaInit.Data.List.Basic || names.contains `OmegaInit.Data.Nat.Bitwise.Lemmas ||
+      names.contains `OmegaInit.Grind.Ring.Basic then
     let mod := `OmegaChecks.InitCompiler.HostedLexDefault
     let src ← findOLean mod
     let dst := modToFilePath output mod "olean"

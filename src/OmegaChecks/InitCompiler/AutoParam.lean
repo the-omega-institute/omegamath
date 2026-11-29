@@ -14,7 +14,29 @@ public def bitwiseTactics := #[
   `Nat.bitwise_mul_two_pow._auto_9, `Nat.shiftLeft_bitwise_distrib._auto_5,
   `Nat.shiftRight_bitwise_distrib._auto_5]
 public def reflexivity := `OmegaChecks.InitCompiler.HostedLexDefault.reflexivity
-public def tacticNames := #[tactic, reflexivity].qsort Name.quickLt
+private def ringFields := #[
+  (`Lean.Grind.Semiring.ofNat_succ._autoParam, `ringIntros),
+  (`Lean.Grind.Semiring.ofNat_eq_natCast._autoParam, `ringOfNatEqNatCast),
+  (`Lean.Grind.Semiring.nsmul_eq_natCast_mul._autoParam, `ringNsmulEq),
+  (`Lean.Grind.Ring.zsmul_natCast_eq_nsmul._autoParam, `ringZsmulEq),
+  (`Lean.Grind.Ring.intCast_ofNat._autoParam, `ringIntCastOfNat),
+  (`Lean.Grind.Ring.intCast_neg._autoParam, `ringIntCastNeg),
+  (`Lean.Grind.CommSemiring.one_mul._autoParam, `ringOneMul),
+  (`Lean.Grind.CommSemiring.mul_zero._autoParam, `ringMulZero),
+  (`Lean.Grind.CommSemiring.right_distrib._autoParam, `ringRightDistrib)]
+
+private def hostedRingField (n : Name) := `OmegaChecks.InitCompiler.HostedLexDefault ++ n
+
+public def tacticNames :=
+  (#[tactic, reflexivity] ++ ringFields.map (hostedRingField ∘ Prod.snd)).qsort Name.quickLt
+
+public def annotateRing (type : Expr) : Expr :=
+  type.replace fun e => do
+    guard (e.isAppOfArity `Omega.autoParam 2)
+    let .const ported _ := e.appArg! | none
+    let some (_, native) := ringFields.find? (fun (n, _) => ported == `Omega ++ n) | none
+    return mkApp2 (mkConst `autoParam e.getAppFn.constLevels!) e.appFn!.appArg! (mkConst (hostedRingField native))
+
 
 private def sources : Array Import := #[
   {module := `OmegaChecks.InitCompiler.HostedLexDefault, importAll := true},
@@ -207,7 +229,7 @@ public def checkedNames (strict : Environment) : IO NameSet := do
 public def originalInterface (strict reference : Environment) (actual : ConstantInfo)
     (originalType : Expr) : IO ConstantInfo := do
   if actual.type.equal originalType then return actual
-  let expected := if actual.name == `Omega.List.lex then annotateLex originalType else annotateBitwise originalType
+  let expected := if actual.name == `Omega.List.lex then annotateLex originalType else annotateRing (annotateBitwise originalType)
   unless actual.type.equal expected && (Kernel.check strict {} originalType).isOk &&
       Kernel.isDefEqGuarded strict {} actual.type originalType do
     throw <| IO.userError s!"incorrect strict default argument annotation on {actual.name}"
@@ -219,6 +241,8 @@ public def originalInterface (strict reference : Environment) (actual : Constant
   match actual with
   | .defnInfo d => return .defnInfo {d with type := originalType}
   | .thmInfo t => return .thmInfo {t with type := originalType}
+  | .ctorInfo c => return .ctorInfo {c with type := originalType}
+  | .recInfo r => return .recInfo {r with type := originalType}
   | _ => throw <| IO.userError s!"unexpected declaration with a default argument: {actual.name}"
 
 end OmegaChecks.InitCompiler.AutoParam
