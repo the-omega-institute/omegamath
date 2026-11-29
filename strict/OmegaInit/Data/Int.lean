@@ -7,6 +7,7 @@ prelude
 public import OmegaInit.Data.Int.Bitwise
 public import OmegaInit.Data.Int.Compare
 public import OmegaInit.Data.Int.DivMod
+public import OmegaInit.Data.Int.Gcd
 public import OmegaInit.Data.Int.Order
 public import OmegaInit.Data.Int.OfNat
 public import OmegaInit.Data.Int.Lemmas

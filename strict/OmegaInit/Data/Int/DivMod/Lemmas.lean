@@ -57,3 +57,14 @@ port_proof Int.tmod_add_mul_tdiv by_constructive_casts
 port_proof Int.tmod_add_tdiv_mul
 
 port_alternative_proof Int.emod_eq_emod_iff_emod_sub_eq_zero from OmegaChecks.InitPort.Alternatives.Integer
+
+port_proof Int.eq_zero_of_ediv_eq_zero by_constructive_casts
+port_alternative_proof Int.natAbs_ediv_of_dvd from OmegaChecks.InitPort.Alternatives.Integer
+port_proof Int.ofNat_dvd_right by_constructive_casts
+
+port_proof Int.dvd_add by_constructive_casts
+port_proof Int.dvd_sub by_constructive_casts
+port_proof Int.dvd_add_left by_constructive_casts
+port_proof Int.dvd_add_mul_self by_constructive_casts
+port_proof Int.dvd_add_self_mul by_constructive_casts
+port_proof Int.mul_dvd_mul by_constructive_casts

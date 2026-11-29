@@ -39,6 +39,12 @@ builtin_initialize
   let decl : Ident := ⟨stx[1]⟩
   elabCommand (← `(attribute [simp ↓] $decl))
 
+/-- Apply Lean's norm_cast elimination attribute in the strict prelude parser. -/
+@[command_parser, builtin_command_parser] def normCastElim := leading_parser "port_norm_cast_elim " >> ident
+@[builtin_command_elab normCastElim] def elabNormCastElim : CommandElab := fun stx => do
+  let decl : Ident := ⟨stx[1]⟩
+  elabCommand (← `(attribute [norm_cast elim] $decl))
+
 @[command_parser, builtin_command_parser] def frontendSyntax := leading_parser "port_frontend_syntax"
 
 @[builtin_command_elab frontendSyntax] def elabFrontendSyntax : CommandElab := fun _ => do

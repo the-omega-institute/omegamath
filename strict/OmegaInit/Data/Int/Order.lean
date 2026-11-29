@@ -398,3 +398,17 @@ port_proof Int.add_one_le_of_lt by_constructive_casts
 port_proof Int.le_of_add_le_add_right by_constructive_casts
 port_proof Int.zero_lt_one by_constructive_casts
 port_proof Int.mul_lt_mul_of_pos_right by_constructive_casts
+
+namespace Omega.Int
+
+private theorem neIffLtOrGt {a b : Int} : Iff (Not (Eq a b)) (Or (Int.lt a b) (Int.lt b a)) :=
+  Iff.intro
+    (fun h => (Int.lt_trichotomy a b).elim Or.inl
+      (fun rest => rest.elim (fun eq => False.elim (h eq)) Or.inr))
+    (fun split => split.elim Int.ne_of_lt Int.ne_of_gt)
+
+end Omega.Int
+
+port_proof Int.ne_iff_lt_or_gt using Omega.Int.neIffLtOrGt
+port_proof Int.lt_or_gt_of_ne by_constructive_casts
+port_proof Int.eq_neg_natAbs_of_nonpos by_constructive_casts

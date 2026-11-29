@@ -135,7 +135,7 @@ private def hasPartialLexicographicOrder (owner : Name) : Bool :=
 
 private def hasPinnedDeprecations (owner : Name) : Bool :=
   hasPartialLexicographicOrder owner ||
-    #[`OmegaInit.Data.Order.MinMaxOn, `OmegaInit.Data.Order.LemmasExtra, `OmegaInit.Data.List.SplitOn.Basic,
+    #[`OmegaInit.Data.Int.Gcd, `OmegaInit.Data.Order.MinMaxOn, `OmegaInit.Data.Order.LemmasExtra, `OmegaInit.Data.List.SplitOn.Basic,
       `OmegaInit.Data.Iterators.Consumers.Monadic.Partial, `OmegaInit.Data.Stream, `OmegaInit.Omega.IntList].contains owner
 
 /-- The opaque .olean payload can be decoded only by its registered extension. Unknown
@@ -519,6 +519,8 @@ private def checkElaboration (env full : Environment) (reference? : Option Envir
     if #[`OmegaInit.Data.Iterators.Combinators.Append, `OmegaInit.Data.Iterators.Combinators.Attach, `OmegaInit.Data.Iterators.Combinators.Take,
         `OmegaInit.Data.Iterators.Producers.Monadic.List, `OmegaInit.Data.Iterators.Producers.List].contains owner && ext == Meta.Tactic.Cbv.cbvOpaqueExt.ext.name then
       continue
+    if owner == `OmegaInit.Data.Int.Gcd && ext == Meta.NormCast.normCastExt.up.ext.name then
+      continue
     if hasPinnedDeprecations owner && ext == Linter.deprecatedAttr.ext.name then
       continue
     unless entries.isEmpty || supportedExtension ext do
@@ -773,7 +775,7 @@ private def checkMethodSpecsSimp (strict pinned : Environment) (idx : ModuleIdx)
 private def checkSimp (strict reference : Environment) (owner : Name) (idx : ModuleIdx) : IO Unit := do
   let ext := Meta.simpExtension.ext
   let entries := ext.getModuleEntries strict idx
-  let directRules := [`OmegaInit.Data.String.PosRaw, `OmegaInit.Data.Nat.Lcm, `OmegaInit.Data.List.Int.Prod, `OmegaInit.Data.Option.List,
+  let directRules := [`OmegaInit.Data.Int.Gcd, `OmegaInit.Data.String.PosRaw, `OmegaInit.Data.Nat.Lcm, `OmegaInit.Data.List.Int.Prod, `OmegaInit.Data.Option.List,
     `OmegaInit.Data.Option.Array, `OmegaInit.Data.Vector.DecidableEq, `OmegaInit.Data.Iterators.Combinators.Monadic.Append,
     `OmegaInit.Data.Iterators.Combinators.Monadic.Attach, `OmegaInit.Data.Iterators.Producers.Monadic.List,
     `OmegaInit.Data.Iterators.Combinators.Monadic.Take, `OmegaInit.Data.Iterators.Combinators.Monadic.ULift,
@@ -963,6 +965,17 @@ def check (strict : Environment) (full? : Option Environment := none) : IO (Arra
             rule.fromDeclName == InitKernelPort.portName pinnedRule.fromDeclName &&
             rule.toDeclName == InitKernelPort.portName pinnedRule.toDeclName do
           throw <| IO.userError s!"compiler replacement differs from {official}"
+      if port == `OmegaInit.Data.Int.Gcd then
+        let ext := Meta.NormCast.normCastExt.up.ext
+        let some officialIdx := reference.getModuleIdx? official | throw <| IO.userError s!"missing {official}"
+        let actual := ext.getModuleEntries strict idx
+        let expected := ext.getModuleEntries reference officialIdx
+        unless actual.size == 2 && actual.size == expected.size do
+          throw <| IO.userError "integer gcd and lcm cast rule count differs"
+        for (a, b) in actual.zip expected do
+          let .global (.thm rule) := a | throw <| IO.userError "expected a global strict cast rule"
+          let .global (.thm pinnedRule) := b | throw <| IO.userError "expected a global pinned cast rule"
+          checkSimpTheorem strict reference idx officialIdx rule pinnedRule
       if hasPinnedDeprecations port then
         let some officialIdx := reference.getModuleIdx? official | throw <| IO.userError s!"missing {official}"
         let deprecations := Linter.deprecatedAttr.ext

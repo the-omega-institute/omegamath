@@ -691,4 +691,17 @@ public theorem Int.cooper_resolution_dvd_right : type_of% @_root_.Int.cooper_res
     · rw [Int.mul_neg]; omega
     · rw [Int.mul_neg, ← Int.neg_mul]; exact divides
 
+public theorem Int.gcd_le_left {a : Int} (b : Int) (ha : 0 < a) : (a.gcd b : Int) ≤ a :=
+  Int.le_trans (Int.ofNat_le.mpr (Int.gcd_le_natAbs_left b (Int.ne_of_gt ha)))
+    (Int.le_of_eq (Int.eq_natAbs_of_nonneg (Int.le_of_lt ha)).symm)
+
+public theorem Int.gcd_le_right {b : Int} (a : Int) (hb : 0 < b) : (a.gcd b : Int) ≤ b :=
+  Int.le_trans (Int.ofNat_le.mpr (Int.gcd_le_natAbs_right a (Int.ne_of_gt hb)))
+    (Int.le_of_eq (Int.eq_natAbs_of_nonneg (Int.le_of_lt hb)).symm)
+
+public theorem Int.eq_zero_of_lcm_eq_zero {m n : Int} (h : m.lcm n = 0) : m = 0 ∨ n = 0 :=
+  if hm : m = 0 then Or.inl hm
+  else if hn : n = 0 then Or.inr hn
+  else False.elim (Int.lcm_ne_zero hm hn h)
+
 end OmegaChecks.InitPort.Alternatives
