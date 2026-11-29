@@ -1,11 +1,12 @@
 module
 public import Init.WF
 public import OmegaInit.Core
+public import OmegaInit.SizeOf
 
 /-! Namespace aliases to the pinned public interface. -/
 public section
 namespace Omega
-export _root_ (Acc InvImage.accAux InvImage.accessible InvImage.wf Prod.lex.match_1 Subrelation.accessible Subrelation.wf WellFounded WellFounded.Nat.fix.go WellFoundedRelation invImage wfParam)
+export _root_ (Acc InvImage.accAux InvImage.accessible InvImage.wf Prod.lex.match_1 Subrelation.accessible Subrelation.wf WellFounded WellFounded.Nat.fix.go WellFoundedRelation invImage measure sizeOfWFRel wfParam)
 end Omega
 namespace Omega.Acc
 export _root_.Acc (casesOn intro inv ndrec ndrecOn rec recOn transGen)
