@@ -191,3 +191,10 @@ port_proof Int.dvd_of_bmod_eq_zero by_constructive_rules keeping_private_names w
 port_proof Int.dvd_iff_bmod_eq_zero by_constructive_rules keeping_private_names with_pinned_visibility
 
 port_direct_simp_rules
+
+/- Open: Int.dvd_eq_true_of_mod_eq_zero requires (a ∣ b) = True whenever a ∣ b.
+At a = 1 and b = 0, its computed premise gives (∃ k : Int, 0 = 1 * k) = True.
+Int.dvd_eq_false_of_mod_ne_zero requires (a ∣ b) = False whenever a does not divide b.
+At a = 0 and b = 1 it gives (∃ k : Int, 1 = 0 * k) = False.
+In each direction Int.dvd_iff_emod_eq_zero converts the divisibility premise to the
+pinned remainder test. The corresponding equalities of propositions remain open. -/
