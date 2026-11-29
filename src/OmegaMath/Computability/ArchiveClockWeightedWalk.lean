@@ -21,6 +21,40 @@ public def archiveWeightedWalk (p : List (PProd A R)) (x y : PProd S S) (d : Int
     And (archiveEnds step cost p x.fst y.fst l)
       (And (archiveEnds step cost p x.snd y.snd r) (Eq (l.sub r) d))))
 
+private theorem archiveEnds_deterministic (record : List (PProd A R))
+    (origin finish1 finish2 : S) (total1 total2 : Int)
+    (first : archiveEnds step cost record origin finish1 total1)
+    (second : archiveEnds step cost record origin finish2 total2) :
+    And (Eq finish1 finish2) (Eq total1 total2) :=
+  List.rec (motive := fun word => ∀ start charge1 charge2,
+      archiveEnds step cost word start finish1 charge1 → archiveEnds step cost word start finish2 charge2 →
+      And (Eq finish1 finish2) (Eq charge1 charge2))
+    (fun _ _ _ left right => And.intro (left.left.symm.trans right.left) (left.right.trans right.right.symm))
+    (fun entry tail ih start _ _ run1 run2 =>
+      run1.elim fun next1 one => run2.elim fun next2 two =>
+      one.right.right.elim fun rest1 left => two.right.right.elim fun rest2 right =>
+      have same : Eq next2.fst next1.fst :=
+        congrArg (fun o : Option (PProd S R) => (o.getD next1).fst) (two.left.symm.trans one.left)
+      have sameRun := Eq.subst (motive := fun x => archiveEnds step cost tail x finish2 rest2) same right.left
+      let outcome := ih next1.fst rest1 rest2 left.left sameRun
+      And.intro outcome.left
+        (left.right.trans ((congrArg (cost start entry.fst).add outcome.right).trans right.right.symm)))
+    record origin total1 total2 first second
+
+/-- Once both replays occupy the same state, every common suffix keeps them
+    together and contributes zero signed cost. -/
+theorem archive_weighted_walk_from_same_state {record : List (PProd A R)}
+    {start finish : PProd S S} {gap : Int} (same : Eq start.fst start.snd)
+    (walk : archiveWeightedWalk step cost record start finish gap) :
+    And (Eq finish.fst finish.snd) (Eq gap Int.zero) :=
+  walk.elim fun left rest => rest.elim fun right replays =>
+    have fromLeft := Eq.subst (motive := fun origin => archiveEnds step cost record origin finish.snd right)
+      same.symm replays.right.left
+    let agree := archiveEnds_deterministic step cost record start.fst finish.fst finish.snd
+      left right replays.left fromLeft
+    And.intro agree.left (replays.right.right.symm.trans
+      ((congrArg (fun value : Int => value.sub right) agree.right).trans (Int.sub_self right)))
+
 private theorem replay_has_endpoint (record : List (PProd A R)) (start : S) (total : Int)
     (replay : archiveHasClock step cost record start total) :
     Exists (fun finish => archiveEnds step cost record start finish total) :=

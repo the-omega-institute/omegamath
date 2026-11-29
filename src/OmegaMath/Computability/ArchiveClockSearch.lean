@@ -2224,6 +2224,83 @@ private theorem pairEnumerationLength (states : List State) :
         ((congrArg (fun size => Nat.add size (enumerateUnorderedPairs rest).length) (pairedLength head rest)).trans
           (congrArg (Nat.add rest.length) ih))) states
 
+private def bothPairOrientations (pairs : List (PProd State State)) : List (PProd State State) :=
+  List.rec List.nil (fun pair _ rest => List.cons pair (List.cons ⟨pair.snd, pair.fst⟩ rest)) pairs
+
+/-- List both orientations of each unordered pair of distinct indices. -/
+def archiveOrderedStatePairs (states : List State) : List (PProd State State) :=
+  bothPairOrientations (enumerateUnorderedPairs states)
+
+private theorem bothPairOrientationsLength (pairs : List (PProd State State)) :
+    Eq (bothPairOrientations pairs).length (pairs.length.add pairs.length) :=
+  List.rec (motive := fun xs => Eq (bothPairOrientations xs).length (xs.length.add xs.length))
+    (Nat.zero_add Nat.zero).symm
+    (fun _ xs ih => (congrArg (fun n : Nat => n.succ.succ) ih).trans
+      (((Nat.succ_add xs.length xs.length.succ).trans
+        (congrArg Nat.succ (Nat.add_succ xs.length xs.length))).symm)) pairs
+
+private theorem doubledPairBudget (n : Nat) :
+    Eq ((archiveStatePairBudget n).add (archiveStatePairBudget n)) (n.mul n.pred) :=
+  have rearrange (x y : Nat) : Eq ((x.add y).add (x.add y)) ((y.add y).add (x.add x)) :=
+    (Nat.add_assoc x y (x.add y)).trans
+      ((congrArg x.add (((Nat.add_assoc y x y).symm.trans (congrArg (fun z : Nat => z.add y) (Nat.add_comm y x))).trans
+        (Nat.add_assoc x y y))).trans
+        ((Nat.add_assoc x x (y.add y)).symm.trans (Nat.add_comm (x.add x) (y.add y))))
+  have advance (x : Nat) : Eq ((x.mul x.pred).add (x.add x)) (x.succ.mul x) :=
+    Nat.rec (motive := fun x => Eq ((x.mul x.pred).add (x.add x)) (x.succ.mul x))
+      ((congrArg (fun z : Nat => (Nat.zero.mul z).add (Nat.zero.add Nat.zero)) Nat.pred_zero).trans
+        ((congrArg (Nat.add (Nat.zero.mul Nat.zero)) (Nat.zero_add Nat.zero)).trans
+          ((Nat.add_zero _).trans ((Nat.mul_zero Nat.zero).trans (Nat.mul_zero Nat.one).symm))))
+      (fun previous _ =>
+        let x := previous.succ
+        (congrArg (fun z : Nat => (x.mul z).add (x.add x)) (Nat.pred_succ previous)).trans
+          (((Nat.add_assoc (x.mul previous) x x).symm.trans
+            (congrArg (fun z : Nat => z.add x) (Nat.mul_succ x previous).symm)).trans (Nat.succ_mul x x).symm)) x
+  Nat.rec (motive := fun x => Eq ((archiveStatePairBudget x).add (archiveStatePairBudget x)) (x.mul x.pred))
+    ((Nat.zero_add Nat.zero).trans ((Nat.mul_zero Nat.zero).symm.trans
+      (congrArg Nat.zero.mul Nat.pred_zero.symm)))
+    (fun x ih => (rearrange x (archiveStatePairBudget x)).trans
+      ((congrArg (fun z : Nat => z.add (x.add x)) ih).trans
+        ((advance x).trans (congrArg x.succ.mul (Nat.pred_succ x).symm)))) n
+
+theorem archiveOrderedStatePairs_length (states : List State) :
+    Eq (archiveOrderedStatePairs states).length (states.length.mul states.length.pred) :=
+  (bothPairOrientationsLength (enumerateUnorderedPairs states)).trans
+    ((Eq.map₂ Nat.add (pairEnumerationLength states) (pairEnumerationLength states)).trans
+      (doubledPairBudget states.length))
+
+private theorem orientationsContain (p : PProd State State) (pairs : List (PProd State State))
+    (listed : containsMatching (sameUnorderedPair p) pairs) :
+    containsMatching (Eq p) (bothPairOrientations pairs) :=
+  List.rec (motive := fun xs => containsMatching (sameUnorderedPair p) xs →
+      containsMatching (Eq p) (bothPairOrientations xs)) (fun absent => absent)
+    (fun _ _ ih appears => appears.elim
+      (fun here => here.elim (fun forward => Or.inl (Eq.map₂ PProd.mk forward.left forward.right))
+        (fun reversed => Or.inr (Or.inl (Eq.map₂ PProd.mk reversed.left reversed.right))))
+      (fun later => Or.inr (Or.inr (ih later)))) pairs listed
+
+private theorem memberHasArchiveIndex {Item : Type u} (items : List Item) (value : Item)
+    (listed : containsMatching (Eq value) items) :
+    Exists (fun i => Eq (archiveStartAt items i) (Option.some value)) :=
+  List.rec (motive := fun xs => containsMatching (Eq value) xs →
+    Exists (fun i => Eq (archiveStartAt xs i) (Option.some value)))
+    (fun absent => False.elim absent)
+    (fun _ _ ih found => found.elim
+      (fun here => Exists.intro Nat.zero (congrArg Option.some here.symm))
+      (fun later => (ih later).elim fun i atIndex => Exists.intro i.succ atIndex)) items listed
+
+theorem archiveOrderedStatePairs_covers (states : List State) (pair : PProd State State)
+    (firstListed : Exists (fun i => Eq (archiveStartAt states i) (Option.some pair.fst)))
+    (secondListed : Exists (fun i => Eq (archiveStartAt states i) (Option.some pair.snd)))
+    (different : Not (Eq pair.fst pair.snd)) :
+    Exists (fun i => Eq (archiveStartAt (archiveOrderedStatePairs states) i) (Option.some pair)) :=
+  let member := fun state (known : Exists (fun i => Eq (archiveStartAt states i) (Option.some state))) =>
+    known.elim (fun i hi => lookupYieldsMember states i state hi)
+  let listed := enumerateUnorderedPairsCovers states pair.fst pair.snd
+    (member pair.fst firstListed) (member pair.snd secondListed) different
+  memberHasArchiveIndex (archiveOrderedStatePairs states) pair
+    (orientationsContain pair (enumerateUnorderedPairs states) listed)
+
 /-- A complete finite state enumeration gives a scan budget of one visit per
     unordered pair of distinct indices. The result decides the supplied action list. -/
 theorem searchArchiveClock_decidesWithinPairBudget
