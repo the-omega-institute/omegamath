@@ -918,6 +918,7 @@ port_definition UInt8.size
 port_definition UInt16.size
 port_definition UInt64.size
 port_definition USize.size
+port_native_records USize
 port_definition UInt32.size
 port_definition UInt32.ofNatLT with_native_code
 port_proof Char.ofNatAux._private_1
