@@ -762,3 +762,6 @@ port_proof List.getElem?_set_self by_constructive_rules keeping_private_names wi
 port_proof List.set_eq_of_length_le by_constructive_rules keeping_private_names with_pinned_visibility
 
 port_direct_simp_rules
+
+port_private_declaration List.intercalate_cons_of_ne_nil.match_1_1 by_constructive_rules keeping_private_names
+port_proof List.intercalate_cons_of_ne_nil by_constructive_rules keeping_private_names with_pinned_visibility

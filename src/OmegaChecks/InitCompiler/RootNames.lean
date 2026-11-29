@@ -107,6 +107,7 @@ public def defeqTagModule (owner : Name) : Bool :=
     `OmegaInit.Data.List.Nat.InsertIdx,
     `OmegaInit.Data.List.Perm,
     `OmegaInit.Data.List.Sort.Lemmas,
+    `OmegaInit.Data.List.SplitOn.Lemmas,
     `OmegaInit.Data.List.TakeDrop,
     `OmegaInit.Data.Option.Attach,
     `OmegaInit.Data.Option.Lemmas,
@@ -123,7 +124,7 @@ public def defeqTagModule (owner : Name) : Bool :=
 public def directSimpModule (owner : Name) : Bool :=
   [`OmegaInit.Data.Array.Erase, `OmegaInit.Data.Array.InsertIdx, `OmegaInit.Data.Vector.Extract, `OmegaInit.Data.Vector.InsertIdx, `OmegaInit.Data.BitVec.Bootstrap, `OmegaInit.Data.BitVec.Bitblast, `OmegaInit.Data.BitVec.Lemmas, `OmegaInit.Data.ByteArray.Basic, `OmegaInit.Data.ByteArray.Lemmas,
     `OmegaInit.Data.List.Basic, `OmegaInit.Data.List.Lemmas, `OmegaInit.Data.List.Nat.Basic, `OmegaInit.Data.List.Nat.Erase,
-    `OmegaInit.Data.List.Nat.InsertIdx, `OmegaInit.Data.List.Nat.Modify, `OmegaInit.Data.List.Sort.Basic, `OmegaInit.Data.String.Basic,
+    `OmegaInit.Data.List.Nat.InsertIdx, `OmegaInit.Data.List.Nat.Modify, `OmegaInit.Data.List.Sort.Basic, `OmegaInit.Data.List.SplitOn.Lemmas, `OmegaInit.Data.String.Basic,
     `OmegaInit.Data.String.Lemmas.Intercalate, `OmegaInit.Data.String.Defs, `OmegaInit.Data.Int.Lemmas, `OmegaInit.Data.Int.Order, `OmegaInit.Data.Int.Pow,
     `OmegaInit.Data.UInt.Lemmas, `OmegaInit.Data.SInt.Lemmas,
     `OmegaInit.Data.Int.DivMod.Lemmas, `OmegaInit.Data.Int.Gcd, `OmegaInit.Data.Int.ToString, `OmegaInit.Data.String.PosRaw,

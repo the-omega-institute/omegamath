@@ -1,0 +1,76 @@
+/-
+Copyright (c) 2014 Parikshit Khanna. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Parikshit Khanna, Jeremy Avigad, Leonardo de Moura, Floris van Doorn, Mario Carneiro, Markus Himmel
+-/
+module
+
+prelude
+public import OmegaInit.Data.List.SplitOn.Basic
+import all OmegaInit.Data.List.SplitOn.Basic
+import OmegaInit.Data.List.Nat.Modify
+import OmegaInit.ByCases
+import OmegaInit.Data.Bool
+import OmegaInit.Data.BEq
+
+port_proof List.splitOnPPrepend_cons_neg by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof List.splitOnPPrepend_nil_right by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof List.splitOnPPrepend_cons_pos by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof List.splitOnPPrepend_cons_eq_ite by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration List.splitOnP_cons_eq_ite_splitOnPPrepend._simp_1_1 by_constructive_rules keeping_private_names
+port_proof List.splitOnP_cons_eq_ite_splitOnPPrepend by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof List.splitOnPPrepend_eq_modifyHead from OmegaChecks.InitPort.Alternatives.List.SplitOn
+port_alternative_proof List.splitOnP_cons_eq_ite_modifyHead from OmegaChecks.InitPort.Alternatives.List.SplitOn
+port_proof List.splitOn_eq_splitOnP by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof List.splitOn_cons_eq_ite_modifyHead by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof List.splitOnPPrepend_ne_nil from OmegaChecks.InitPort.Alternatives.List.SplitOn
+port_proof List.splitOnP_ne_nil by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof List.splitOn_ne_nil by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof List.intercalate_splitOn from OmegaChecks.InitPort.Alternatives.List.SplitOn
+port_proof List.splitOnPPrepend_cons_eq_if by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof List.splitOnPPrepend_nil by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof List.splitOnP_append_cons from OmegaChecks.InitPort.Alternatives.StringTransforms
+port_alternative_proof List.splitOnP_eq_singleton from OmegaChecks.InitPort.Alternatives.StringTransforms
+port_proof List.splitOnP_append_cons_of_forall_mem by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof List.splitOnP_cons by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof List.splitOnP_cons_eq_if_modifyHead by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof List.splitOnP_cons_eq_if_splitOnPPrepend by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof List.splitOnP_eq_single by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof List.splitOnP_eq_splitOnPPrepend by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof List.splitOnP_first by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof List.splitOnP_nil by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration List.splitOnP_spec.flatten_zipWith from OmegaChecks.InitPort.Alternatives.List.SplitOn
+port_alternative_proof List.splitOnP_spec from OmegaChecks.InitPort.Alternatives.List.SplitOn
+port_proof List.splitOn_append_cons_of_beq by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof List.splitOn_append_cons_of_forall_mem_beq_eq_false by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof List.splitOn_append_cons_self by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof List.splitOn_append_cons_self_of_not_mem by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof List.splitOn_cons_eq_if_modifyHead by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof List.splitOn_eq_singleton_of_beq_eq_false by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof List.splitOn_eq_singleton by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof List.splitOn_intercalate from OmegaChecks.InitPort.Alternatives.List.SplitOn
+port_proof List.splitOn_nil by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof List.splitOnP.go_acc by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof List.splitOnP.go_ne_nil by_constructive_rules keeping_private_names with_pinned_visibility
+
+port_private_declaration List.splitOnPPrepend.eq_1 by_reflexivity exposing_proof
+port_private_declaration List.splitOnPPrepend.eq_2 by_reflexivity exposing_proof
+
+/- Three pinned simp certificates use `eq_false`, whose proof depends on `propext`.
+Each certificate equates the proposition that its split is empty with `False`.
+A zero-axiom proof of each of the following equalities remains open:
+* `List.splitOnPPrepend_ne_nil._simp_1`, for `List.splitOnPPrepend p xs acc = []`
+* `List.splitOnP_ne_nil._simp_1`, for `List.splitOnP p xs = []`
+* `List.splitOn_ne_nil._simp_1`, for `List.splitOn a xs = []`
+The three corresponding nonemptiness theorems are available above. -/
+port_direct_simp_rules
+port_deprecation List.splitOnP.go_ne_nil
+port_deprecation List.splitOnPPrepend_cons_eq_if
+port_deprecation List.splitOnP_cons_eq_if_splitOnPPrepend
+port_deprecation List.splitOnP.go_acc
+port_deprecation List.splitOnP_cons_eq_if_modifyHead
+port_deprecation List.splitOnP_cons
+port_deprecation List.splitOnP_eq_single
+port_deprecation List.splitOnP_first
+port_deprecation List.splitOn_cons_eq_if_modifyHead
+port_defeq_tags
