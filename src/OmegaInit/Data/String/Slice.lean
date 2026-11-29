@@ -6,7 +6,7 @@ public import OmegaInit.Data.String.Pattern
 /-! Namespace aliases to the pinned public interface. -/
 public section
 namespace Omega.String.Slice
-export _root_.String.Slice (instHAppend intercalate join skipPrefix? skipSuffix?)
+export _root_.String.Slice (back back? beq front front? instBEq instHAppend intercalate join skipPrefix? skipSuffix?)
 end Omega.String.Slice
 namespace Omega.String.Slice.Pos
 export _root_.String.Slice.Pos (revSkip? skip?)

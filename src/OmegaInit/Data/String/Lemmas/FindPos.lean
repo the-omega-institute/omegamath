@@ -14,5 +14,5 @@ namespace Omega.String.Slice
 export _root_.String.Slice (le_posLE_iff le_posLT_iff offset_posLE_le)
 end Omega.String.Slice
 namespace Omega.String.Slice.Pos
-export _root_.String.Slice.Pos (le_prev_iff_lt next_prev prev_lt prev_lt_iff_le prev_ne_endPos prevn_add_one prevn_zero)
+export _root_.String.Slice.Pos (le_prev_iff_lt next_prev prev?_eq_none prev?_eq_none_iff prev?_eq_some_prev prev_lt prev_lt_iff_le prev_ne_endPos prevn_add_one prevn_zero)
 end Omega.String.Slice.Pos

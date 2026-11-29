@@ -1,0 +1,68 @@
+/-
+Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Markus Himmel
+-/
+module
+
+prelude
+public import OmegaInit.Data.String.Slice
+import all OmegaInit.Data.String.Slice
+import OmegaInit.Data.String.Lemmas.Pattern.Memcmp
+import OmegaInit.Data.String.Lemmas.Splits
+import OmegaInit.Data.String.Lemmas.Basic
+import OmegaInit.Data.ByteArray.Lemmas
+import OmegaInit.Data.String.Lemmas.IsEmpty
+import OmegaInit.Data.String.Lemmas.FindPos
+import OmegaInit.PropLemmas
+import OmegaInit.Data.List.Lemmas
+public import OmegaInit.Data.BEq
+
+port_proof String.Slice.Pos.get?_eq_none_iff by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.Pos.get?_toSlice by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration String.Pos.get?_eq_none_iff._simp_1_1 by_constructive_rules keeping_private_names
+port_proof String.Pos.get?_eq_none_iff by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.Pos.get?_endPos by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.Slice.Pos.get?_eq_dite by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration String.Pos.get?_eq_dite._simp_1_1 by_constructive_rules keeping_private_names
+port_proof String.Pos.get?_eq_dite by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.Pos.get?_eq_dif by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.Pos.get?_eq_none by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.Slice.Pos.get?_eq_some_get by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration String.Pos.get?_eq_some_get._simp_1_1 by_constructive_rules keeping_private_names
+port_proof String.Pos.get?_eq_some_get by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.Slice.back?_eq_get? by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof String.Slice.back?_eq from OmegaChecks.InitPort.Alternatives.StringSearch by_constructive_rules keeping_private_names
+port_proof String.Slice.back_eq by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.Slice.beq_eq_true_iff by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.Slice.beq_eq_decide by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof String.Slice.beq_eq_false_iff from OmegaChecks.InitPort.Alternatives.StringSearch by_constructive_rules keeping_private_names
+port_proof String.Slice.instEquivBEq by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof String.Slice.beq_list_iff from OmegaChecks.InitPort.Alternatives.StringSearch by_constructive_rules keeping_private_names
+port_proof String.Slice.beq_list_eq_decide by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof String.Slice.beq_list_eq_false_iff from OmegaChecks.InitPort.Alternatives.StringSearch by_constructive_rules keeping_private_names
+port_proof String.Slice.Pos.get?_eq_none by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof String.Slice.front?_eq from OmegaChecks.InitPort.Alternatives.StringSearch by_constructive_rules keeping_private_names
+port_proof String.Slice.front?_eq_get? by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.Slice.front_eq by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.Slice.Pos.get?_endPos by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.Slice.Pos.get?_eq_dif by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.Slice.back.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.Slice.front.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.Slice.Pos.get?.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.Slice.Pattern.Internal.memcmpSlice.congr_simp by_constructive_rules keeping_private_names with_pinned_visibility
+
+attribute [instance] Omega.String.Slice.instEquivBEq
+/- These four generated simp equations identify propositions. The equivalences above
+provide both implications. Their proposition equalities are still open.
+String.Slice.beq_eq_true_iff._simp_1
+String.Slice.beq_eq_false_iff._simp_1
+String.Slice.Pos.get?_eq_none_iff._simp_1
+String.Pos.get?_eq_none_iff._simp_1
+-/
+port_direct_simp_rules
+port_deprecation String.Slice.Pos.get?_eq_dif
+port_deprecation String.Pos.get?_eq_dif
+
+port_private_declaration String.Slice.beq.eq_1 by_reflexivity exposing_proof
+port_defeq_tags

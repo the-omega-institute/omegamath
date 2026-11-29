@@ -5,7 +5,7 @@ public import OmegaInit.Core
 /-! Namespace aliases to the pinned public interface. -/
 public section
 namespace Omega
-export _root_ (EquivBEq PartialEquivBEq instEquivBEqOfLawfulBEq instSymmEqBoolBeqTrueOfPartialEquivBEq)
+export _root_ (EquivBEq PartialEquivBEq equivBEq_of_iff_apply_eq instEquivBEqOfLawfulBEq instSymmEqBoolBeqTrueOfPartialEquivBEq)
 end Omega
 namespace Omega.BEq
 export _root_.BEq (comm symm)

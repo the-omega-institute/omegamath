@@ -335,4 +335,7 @@ port_proof String.Slice.Pos.offset_sliceFrom by_constructive_rules keeping_priva
 port_proof String.Slice.Pos.cast_le_cast_iff by_constructive_rules keeping_private_names with_pinned_visibility
 port_proof String.Slice.Pos.cast_le_cast_iff._simp_1 by_reflexivity with_pinned_visibility
 
+port_definition String.Slice.Pos.get? with_native_code keeping_private_names with_pinned_visibility
+port_definition String.Pos.get? with_native_code keeping_private_names with_pinned_visibility
+
 port_direct_simp_rules

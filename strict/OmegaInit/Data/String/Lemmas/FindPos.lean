@@ -40,3 +40,7 @@ port_proof String.Pos.prevn_toSlice by_constructive_rules keeping_private_names 
 port_proof String.Pos.toSlice_prevn by_constructive_rules keeping_private_names with_pinned_visibility
 port_alternative_proof String.Pos.next_prev._proof_2 from OmegaChecks.InitPort.Alternatives.StringSearch by_constructive_rules keeping_private_names
 port_alternative_proof String.Pos.next_prev from OmegaChecks.InitPort.Alternatives.StringSearch by_constructive_rules keeping_private_names
+
+port_proof String.Slice.Pos.prev?_eq_none_iff by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.Slice.Pos.prev?_eq_none by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.Slice.Pos.prev?_eq_some_prev by_constructive_rules keeping_private_names with_pinned_visibility

@@ -21,3 +21,5 @@ attribute [instance] Omega.EquivBEq.toPartialEquivBEq Omega.EquivBEq.toReflBEq
 attribute [instance 100] Omega.instEquivBEqOfLawfulBEq
 
 port_proof BEq.comm by_constructive_rules keeping_private_names with_pinned_visibility
+
+port_alternative_proof equivBEq_of_iff_apply_eq from OmegaChecks.InitPort.Alternatives.StringSearch by_constructive_rules keeping_private_names

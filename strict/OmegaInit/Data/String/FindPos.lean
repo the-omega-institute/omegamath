@@ -31,3 +31,5 @@ port_structural_code String.Slice.Pos.prevn on_arg 3 using
       (@Omega.instDecidableNot _ (@Omega.String.Slice.instDecidableEqPos s p s.startPos))
       (fun h => Omega.String.Slice.Pos.prevn (p.prev h) k) (fun _ => p))
 port_definition String.Pos.prevn with_native_code keeping_private_names with_pinned_visibility
+
+port_definition String.Slice.Pos.prev? with_native_code keeping_private_names with_pinned_visibility
