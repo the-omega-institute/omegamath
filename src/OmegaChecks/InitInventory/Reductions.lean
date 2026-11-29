@@ -168,7 +168,8 @@ private def replayWitnesses (env : Environment) : IO Unit := do
       ``GrindNormalization.completeIff, ``GrindNormalization.propextOfLookaheadAndNegative,
       ``GrindNormalization.crossedCongruences] ++
     [``BooleanReflection.trueComparisons, ``BooleanReflection.falseComparisons,
-      ``BooleanReflection.ratLETrueIff, ``BooleanReflection.ratLEFalseIff] ++
+      ``BooleanReflection.ratLETrueIff, ``BooleanReflection.ratLEFalseIff,
+      ``BooleanReflection.positiveBooleanIff, ``BooleanReflection.negativeBooleanIff] ++
     InternalOrder.decisionChains.map Prod.snd ++ InternalOrder.tailDecisionChains.map Prod.snd ++
     OrderTags.equivalences.map (fun row => row.2.2) ++ [``OrderTags.propextFromOrderRules] ++
     [``RangeSize.emOfClosed, ``RangeSize.emOfOpen, ``RangeSize.closedOfEM, ``RangeSize.openOfEM] ++
