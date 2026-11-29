@@ -34,6 +34,8 @@ port_proof Lean.Grind.Field.IsOrdered.mul_lt_mul_iff_of_pos_right by_constructiv
    Lean.Grind.Field.IsOrdered.mul_le_mul_iff_of_pos_left
    Lean.Grind.Field.IsOrdered.mul_le_mul_iff_of_pos_right
    Under propositional extensionality and quotient soundness, each statement
-   at universe zero implies double-negation elimination for every proposition.
+   at universe zero is equivalent to double-negation elimination for every proposition.
+   Each weak equivalence follows from its opposite strict equivalence whenever
+   the two weak comparisons are stable under double negation.
    The reductions, field laws and counterexamples are checked in
    OmegaChecks.InitInventory.OrderedFieldModel. -/
