@@ -29,7 +29,7 @@ private def listTraversal (n : Name) : Bool :=
 
 public def supported (n : Name) : Bool :=
   envelopeLift n || attachment n || linear n || quotientEliminator n || listTraversal n ||
-  [`withPtrEq, `ShareCommon.shareCommon', `Array.mapMono, `List.mapMonoM, `List.flatMapMTR.loop, `List.splitOn, `List.splitOnPTR, `BitVec.flattenListFast].contains n ||
+  [`withPtrEq, `ShareCommon.shareCommon', `Array.mapMono, `Array.mapMonoM, `List.mapMonoM, `List.flatMapMTR.loop, `List.splitOn, `List.splitOnPTR, `BitVec.flattenListFast].contains n ||
   [`Acc.recC, `Acc.ndrecC, `Acc.ndrecOnC, `WellFounded.fixFC,
    `Lean.Grind.CommRing.Mon.revlexWF, `Lean.Grind.CommRing.Mon.revlexFuel, `Lean.Grind.CommRing.Mon.revlex,
    `Lean.Grind.CommRing.Mon.grevlex, `Lean.Grind.CommRing.Power.revlex,
@@ -148,6 +148,22 @@ public def wrapper (source strict : Environment) (n : Name) (symbol : String) : 
     unless args.size == 7 && args[3]!.x == x && args[4]!.x == y && args[5]!.x == callback && returned == result do
       throw <| IO.userError s!"envelope quotient lift changed its representative arguments {official}"
     checkDataTypes source strict [`Prod]
+  if official == `Array.mapMonoM then
+    let impl := mkPrivateNameCore `Init.Data.Array.BasicAux `mapMonoMImp
+    let some (.fdecl _ pinned .tobject ..) := IR.findEnvDecl source impl
+      | throw <| IO.userError "missing pinned monomorphic array traversal"
+    let some (.extern _ actual .tobject ⟨[.standard `all entry]⟩) := IR.findEnvDecl strict n
+      | throw <| IO.userError "missing strict monomorphic array traversal"
+    let some (some field) := impureTrivialStructureInfoExt.find? strict `Omega.Array
+      | throw <| IO.userError "strict array traversal requires its list field"
+    unless Compiler.getImplementedBy? source official == some impl && field.fieldIdx == 0 &&
+        getSymbolStem source impl == "l___private_Init_Data_Array_BasicAux_0__mapMonoMImp" &&
+        pinned.map (·.ty) == #[.erased, .erased, .object, .object, .tobject] && pinned.all (!·.borrow) &&
+        actual.map (·.ty) == #[.erased, .erased, .object, .tobject, .tobject] && entry == symbol do
+      throw <| IO.userError s!"incompatible monomorphic traversal {pinned.map fun a => (a.ty,a.borrow)} / {actual.map fun a => (a.ty,a.borrow)}"
+    checkDataTypes source strict [`List, `Monad, `Applicative]
+    let retained := (actual.extract 2 5).zipWith (fun a x => if a.borrow then "lean_inc(" ++ x ++ "); " else "") #["monad", "xs", "f"]
+    return s!"\n#include \"array_map_runtime.h\"\nLEAN_EXPORT lean_obj_res {entry}(lean_obj_arg monad, lean_obj_arg xs, lean_obj_arg f) \{ {String.join retained.toList}return omega_array_map_mono_m(monad, xs, f); }\n"
   if official == `Array.mapMono then
     let some (.fdecl _ args .object ..) := IR.findEnvDecl source official
       | throw <| IO.userError "missing pinned array map"

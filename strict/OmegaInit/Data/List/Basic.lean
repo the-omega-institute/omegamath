@@ -468,3 +468,5 @@ port_definition List.zipWith
 port_structural_code List.zipWith on_arg 5
 
 port_proof List.length_set by_constructive_casts
+
+port_alternative_proof List.of_concat_eq_concat from OmegaChecks.InitPort.Alternatives.List

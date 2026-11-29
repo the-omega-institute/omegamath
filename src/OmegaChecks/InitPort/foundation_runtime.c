@@ -1,6 +1,7 @@
 #include "literal_runtime.c"
 #include "string_bootstrap_runtime.c"
 #include "strict_array_set.h"
+#include "array_map_runtime.h"
 #include "task_runtime.c"
 #include "promise_runtime.c"
 #include "task_io_runtime.c"
@@ -16,6 +17,14 @@ LEAN_EXPORT lean_obj_res omega_word_System_Platform_getNumBits(lean_obj_arg unit
 
 LEAN_EXPORT lean_obj_res omega_word_Nat_powMod(b_lean_obj_arg base, b_lean_obj_arg exponent, b_lean_obj_arg modulus) {
     return lean_nat_powmod(base, exponent, modulus);
+}
+
+LEAN_EXPORT lean_obj_res omega_word_Array_mapMono(lean_obj_arg xs, lean_obj_arg f) {
+    return omega_array_list_map_mono(xs, f);
+}
+
+LEAN_EXPORT lean_obj_res omega_word_Array_mapMonoM(lean_obj_arg monad, lean_obj_arg xs, lean_obj_arg f) {
+    return omega_array_map_mono_m(monad, xs, f);
 }
 
 LEAN_EXPORT lean_obj_res omega_word_Array_set(lean_obj_arg xs, b_lean_obj_arg i, lean_obj_arg value) {

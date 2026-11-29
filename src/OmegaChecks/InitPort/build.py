@@ -378,6 +378,8 @@ def generate(stage, product, seed, roots, excluded):
                       check_split_on=has_interfaces(inventory, {"Init.Data.List.SplitOn.Basic": {"List.splitOn", "List.splitOnPTR"}}),
                       check_queue_array=has_interfaces(inventory, {"Init.Data.Queue": {"Std.Queue.toArray"},
                                                                   "Init.Data.Array.Basic": {"Array.swap", "Array.reverse"}}),
+                      check_array_basic_aux=has_interfaces(inventory, {"Init.Data.Array.BasicAux": {
+                          "Array.mapM'", "Array.mapMonoM", "Array.mapMono"}}),
                       check_array_map=has_interfaces(inventory, {"Init.Data.Array.Basic": {"Array.mapMUnsafe", "Array.mapFinIdxMUnsafe"}}),
                       check_macro_writer=has_interfaces(inventory, {"Init.Prelude": {"Lean.Macro.mkMethodsImp"}}),
                       check_macro_reader=has_interfaces(inventory, {"Init.Prelude": {"Lean.Macro.getMethodsImp"}}),
