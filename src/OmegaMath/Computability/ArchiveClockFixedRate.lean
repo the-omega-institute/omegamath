@@ -1457,4 +1457,331 @@ theorem fixed_rate_clock_gap_saturates_at_fractional_threshold
   refine ⟨bound, route, minimal, fun extra => ⟨f extra, (spec extra).1, (spec extra).2, ?_⟩⟩
   exact concave_nat_sequence_bounds f bound ((bound+1)*d) concave eventually extra
 
+private def requiredNumeratorExcess (observationWeight baselineWeight blocks : Nat) : Nat :=
+  (observationWeight - baselineWeight + blocks - 1) / blocks
+
+private theorem requiredNumeratorExcess_le_iff (bound baseline blocks extra : Nat)
+    (positive : 0 < blocks) :
+    requiredNumeratorExcess bound baseline blocks ≤ extra ↔ bound - baseline ≤ blocks * extra := by
+  rw [requiredNumeratorExcess, Nat.div_le_iff_le_mul positive, Nat.mul_comm extra blocks]
+  omega
+
+private def meanThresholdExcess (bound : Nat) : List (Nat × Nat) → Nat
+  | [] => 0
+  | (baseline, blocks) :: tail =>
+    max (requiredNumeratorExcess bound baseline blocks) (meanThresholdExcess bound tail)
+
+private theorem meanThresholdExcess_le_iff (bound extra : Nat) (layers : List (Nat × Nat))
+    (positive : ∀ baseline blocks, (baseline, blocks) ∈ layers → 0 < blocks) :
+    meanThresholdExcess bound layers ≤ extra ↔
+      ∀ baseline blocks, (baseline, blocks) ∈ layers → bound - baseline ≤ blocks * extra := by
+  induction layers with
+  | nil => simp [meanThresholdExcess]
+  | cons entry rest prior =>
+    obtain ⟨baseline, blocks⟩ := entry
+    have thisPositive := positive baseline blocks (List.mem_cons.mpr (Or.inl rfl))
+    have restPositive (b k : Nat) (member : (b,k) ∈ rest) : 0 < k :=
+      positive b k (List.mem_cons.mpr (Or.inr member))
+    rw [meanThresholdExcess, Nat.max_le, requiredNumeratorExcess_le_iff _ _ _ _ thisPositive, prior restPositive]
+    constructor
+    · intro ⟨first, others⟩ b k member
+      rcases List.mem_cons.mp member with firstPair | inRest
+      · cases firstPair
+        exact first
+      · exact others b k inRest
+    · intro all
+      exact ⟨all baseline blocks (List.mem_cons.mpr (Or.inl rfl)),
+        fun b k member => all b k (List.mem_cons.mpr (Or.inr member))⟩
+
+private def packPhase {p q : Nat} : Phase p q → Fin (p+q) :=
+  Sum.elim (Fin.castAdd q) (Fin.natAdd p)
+
+private def unpackPhase {p q : Nat} : Fin (p+q) → Phase p q :=
+  Fin.addCases Sum.inl Sum.inr
+
+private theorem unpack_pack_phase {p q : Nat} (phase : Phase p q) :
+    unpackPhase (packPhase phase) = phase := by
+  cases phase with
+  | inl i => exact Fin.addCases_left i
+  | inr i => exact Fin.addCases_right i
+
+private theorem pack_unpack_phase {p q : Nat} (index : Fin (p+q)) :
+    packPhase (unpackPhase (p := p) (q := q) index) = index := by
+  refine Fin.addCases (fun i => ?_) (fun j => ?_) index
+  · unfold unpackPhase
+    rw [Fin.addCases_left]
+    rfl
+  · unfold unpackPhase
+    rw [Fin.addCases_right]
+    rfl
+
+private theorem unit_slack_zero (k : Nat) : fixedRateSlack 1 1 k = 0 := by
+  simp [fixedRateSlack, fractionalPulse, fractionalFloor]
+
+private def unitCycleArcs (p q : Nat) (hp : 0 < p) (hq : 0 < q) :
+    List (Fin (p+q) × Fin (p+q) × Nat) :=
+  (List.finRange p).map (fun i => (packPhase (leftAt p q hp (i.val+1)), packPhase (leftAt p q hp i.val), 0)) ++
+  (List.finRange q).map (fun i => (packPhase (rightAt p q hq (i.val+1)), packPhase (rightAt p q hq i.val), 0))
+
+private theorem unitCycleArcs_exact (p q : Nat) (hp : 0 < p) (hq : 0 < q)
+    (a b : Fin (p+q)) (weight : Nat) :
+    (a,b,weight) ∈ unitCycleArcs p q hp hq ↔
+      BaselineStepEdge p q hp hq 1 1 (unpackPhase a) (unpackPhase b) weight := by
+  constructor
+  · intro entry
+    rw [unitCycleArcs, List.mem_append] at entry
+    rcases entry with left | right
+    · obtain ⟨i, _, h⟩ := List.mem_map.mp left
+      cases h
+      exact Or.inl ⟨i.val, i.isLt, unpack_pack_phase _, unpack_pack_phase _, (unit_slack_zero _).symm⟩
+    · obtain ⟨i, _, h⟩ := List.mem_map.mp right
+      cases h
+      exact Or.inr ⟨i.val, i.isLt, unpack_pack_phase _, unpack_pack_phase _, (unit_slack_zero _).symm⟩
+  · rintro (⟨k, early, fromPhase, toPhase, rfl⟩ | ⟨k, early, fromPhase, toPhase, rfl⟩)
+    · refine List.mem_append_left _ (List.mem_map.mpr ⟨⟨k,early⟩, List.mem_finRange _, ?_⟩)
+      rw [← fromPhase, ← toPhase, pack_unpack_phase, pack_unpack_phase, unit_slack_zero]
+    · refine List.mem_append_right _ (List.mem_map.mpr ⟨⟨k,early⟩, List.mem_finRange _, ?_⟩)
+      rw [← fromPhase, ← toPhase, pack_unpack_phase, pack_unpack_phase, unit_slack_zero]
+
+private theorem WeightedWalk.mapVertices {V W : Type} {source : V → V → Nat → Prop}
+    {target : W → W → Nat → Prop} (map : V → W)
+    (edgeMap : ∀ a b w, source a b w → target (map a) (map b) w)
+    {a b : V} {w : Nat} (path : WeightedWalk source a w b) :
+    WeightedWalk target (map a) w (map b) := by
+  induction path with
+  | nil => exact .nil
+  | snoc _ step prior => exact .snoc prior (edgeMap _ _ _ step)
+
+private theorem CountedWalk.mapVertices {V W : Type} {fixed step : V → V → Nat → Prop}
+    {fixed' step' : W → W → Nat → Prop} (map : V → W)
+    (fixedMap : ∀ a b w, fixed a b w → fixed' (map a) (map b) w)
+    (stepMap : ∀ a b w, step a b w → step' (map a) (map b) w)
+    {a b : V} {w k : Nat} (path : CountedWalk fixed step a w k b) :
+    CountedWalk fixed' step' (map a) w k (map b) := by
+  induction path with
+  | nil => exact .nil
+  | constant _ step prior => exact .constant prior (fixedMap _ _ _ step)
+  | growing _ step prior => exact .growing prior (stepMap _ _ _ step)
+
+private def scaledCountedWalkCosts (p q : Nat) (hp : 0 < p) (hq : 0 < q)
+    (observationCosts : Phase p q → Phase p q → Option Nat)
+    (start finish : Phase p q) (count : Nat) : Option Nat :=
+  (countedWalkLayerTable (unitCycleArcs p q hp hq)
+    (fun a b => observationCosts (unpackPhase a) (unpackPhase b)) (packPhase start) count)[(packPhase finish).val]
+
+private theorem scaledCountedWalkCosts_exact (p q : Nat) (hp : 0 < p) (hq : 0 < q)
+    (fixed : Phase p q → Phase p q → Nat → Prop)
+    (observationCosts : Phase p q → Phase p q → Option Nat)
+    (observationExact : ∀ a b, ExactMinimum (fun w => WeightedWalk fixed a w b) (observationCosts a b))
+    (start finish : Phase p q) (count : Nat) :
+    ExactMinimum
+      (fun w => CountedWalk fixed (BaselineStepEdge p q hp hq 1 1) start w count finish)
+      (scaledCountedWalkCosts p q hp hq observationCosts start finish count) := by
+  let indexedFixed (a b : Fin (p+q)) (w : Nat) := fixed (unpackPhase a) (unpackPhase b) w
+  let indexedStep (a b : Fin (p+q)) (w : Nat) :=
+    BaselineStepEdge p q hp hq 1 1 (unpackPhase a) (unpackPhase b) w
+  have obs (a b : Fin (p+q)) :
+      ExactMinimum (fun w => WeightedWalk indexedFixed a w b)
+        (observationCosts (unpackPhase a) (unpackPhase b)) := by
+    obtain ⟨valid, least⟩ := observationExact (unpackPhase a) (unpackPhase b)
+    constructor
+    · intro w found
+      have trace := (valid w found).mapVertices packPhase (target := indexedFixed) (by
+        intro x y n link
+        simpa [indexedFixed, unpack_pack_phase] using link)
+      simpa only [pack_unpack_phase] using trace
+    · intro w path
+      exact least w (path.mapVertices unpackPhase (source := indexedFixed) (fun _ _ _ link => link))
+  have evaluated := countedWalkLayerTable_exact
+    (fixed := indexedFixed) (step := indexedStep) (unitCycleArcs p q hp hq)
+    (unitCycleArcs_exact p q hp hq)
+    (fun a b => observationCosts (unpackPhase a) (unpackPhase b)) obs (packPhase start) (packPhase finish) count
+  obtain ⟨valid, least⟩ := evaluated
+  constructor
+  · intro w found
+    have trace := (valid w found).mapVertices unpackPhase
+      (fixed := indexedFixed) (step := indexedStep)
+      (fixed' := fixed) (step' := BaselineStepEdge p q hp hq 1 1)
+      (fun _ _ _ link => link) (fun _ _ _ link => link)
+    simpa only [unpack_pack_phase] using trace
+  · intro w path
+    apply least w
+    apply path.mapVertices packPhase
+    · intro a b cost edge
+      simpa [indexedFixed, unpack_pack_phase] using edge
+    · intro a b cost edge
+      simpa [indexedStep, unpack_pack_phase] using edge
+
+private theorem unscaledCountedWalkCosts_exact
+    (p q : Nat) (hp : 0 < p) (hq : 0 < q) (d : Nat) (hd : 0 < d)
+    (observed : Nat → Nat) (observationCosts : Phase p q → Phase p q → Option Nat)
+    (observationExact : ∀ a b, ExactMinimum
+      (fun w => WeightedWalk (ObservationOnlyEdge p q hp hq (fun k => d*observed k)) a w b)
+      (observationCosts a b))
+    (start finish : Phase p q) (blocks : Nat) :
+    ExactMinimum (fun w => CountedWalk (ObservationOnlyEdge p q hp hq (fun k => d*observed k))
+      (BaselineStepEdge p q hp hq 1 1) start (d*w) (d*blocks) finish)
+      ((scaledCountedWalkCosts p q hp hq observationCosts start finish (d*blocks)).map (· / d)) := by
+  obtain ⟨valid, least⟩ := scaledCountedWalkCosts_exact p q hp hq _ observationCosts
+    observationExact start finish (d*blocks)
+  constructor
+  · intro w result
+    obtain ⟨raw, found, rfl⟩ := Option.map_eq_some_iff.mp result
+    have route := valid raw found
+    obtain ⟨base, rfl⟩ := scaled_base_divisible p q hp hq d observed route
+    simpa only [Nat.mul_div_cancel_left _ hd] using route
+  · intro w route
+    obtain ⟨best, found, bound⟩ := least _ route
+    have trace := valid _ found
+    obtain ⟨base, rfl⟩ := scaled_base_divisible p q hp hq d observed trace
+    refine ⟨base, ?_, Nat.le_of_mul_le_mul_left bound hd⟩
+    simp only [found, Option.map_some, Nat.mul_div_cancel_left _ hd]
+
+private def advanceLayerTable {n : Nat} (arcs : List (Fin n × Fin n × Nat))
+    (observationCosts : Fin n → Fin n → Option Nat)
+    (table : Vector (Option Nat) n) : Nat → Vector (Option Nat) n
+  | 0 => table
+  | k+1 =>
+    let previous := advanceLayerTable arcs observationCosts table k
+    Vector.ofFn fun finish =>
+      countedWalkLayer arcs (fun a => previous[a.val]) (fun b => observationCosts b finish)
+
+private theorem advance_countedWalkLayerTable {n : Nat} (arcs : List (Fin n × Fin n × Nat))
+    (observationCosts : Fin n → Fin n → Option Nat) (start : Fin n) (current advance : Nat) :
+    advanceLayerTable arcs observationCosts (countedWalkLayerTable arcs observationCosts start current) advance =
+      countedWalkLayerTable arcs observationCosts start (current+advance) := by
+  induction advance with
+  | zero => rfl
+  | succ k prior =>
+    rw [show current + (k+1) = (current+k)+1 by omega]
+    simp only [advanceLayerTable, prior, countedWalkLayerTable]
+
+private def collectLayerPrices {n : Nat} (arcs : List (Fin n × Fin n × Nat))
+    (observationCosts : Fin n → Fin n → Option Nat) (finish : Fin n) (d : Nat) :
+    Nat → Nat → Vector (Option Nat) n → List (Nat × Nat)
+  | 0, _, _ => []
+  | rows+1, block, table =>
+    let next := advanceLayerTable arcs observationCosts table d
+    let rest := collectLayerPrices arcs observationCosts finish d rows (block+1) next
+    match next[finish.val] with
+    | none => rest
+    | some weight => (weight/d,block+1) :: rest
+
+private theorem collectLayerPrices_mem {n : Nat} (arcs : List (Fin n × Fin n × Nat))
+    (observationCosts : Fin n → Fin n → Option Nat) (start finish : Fin n) (d : Nat)
+    (rows current baseline block : Nat) :
+    let table := countedWalkLayerTable arcs observationCosts start (d*current)
+    let cost := fun k => (countedWalkLayerTable arcs observationCosts start (d*k))[finish.val]
+    (baseline,block) ∈ collectLayerPrices arcs observationCosts finish d rows current table ↔
+      current < block ∧ block ≤ current+rows ∧ (cost block).map (· / d) = some baseline := by
+  dsimp only
+  induction rows generalizing current with
+  | zero =>
+    simp only [collectLayerPrices, List.not_mem_nil, Nat.add_zero, false_iff, not_and]
+    exact fun h le _ => absurd le (Nat.not_le_of_gt h)
+  | succ rows prior =>
+    simp only [collectLayerPrices, advance_countedWalkLayerTable, ← Nat.mul_succ]
+    cases e : (countedWalkLayerTable arcs observationCosts start (d*(current+1)))[finish.val] with
+    | none =>
+      rw [prior (current+1)]
+      constructor
+      · intro ⟨after, before, found⟩
+        exact ⟨by omega, by omega, found⟩
+      · intro ⟨after, before, found⟩
+        have different : block ≠ current+1 := by
+          intro same
+          rw [same,e] at found
+          cases found
+        exact ⟨by omega, by omega, found⟩
+    | some weight =>
+      rw [List.mem_cons, prior (current+1)]
+      constructor
+      · rintro (same | ⟨after,before,found⟩)
+        · have blockEq := congrArg Prod.snd same
+          have costEq := congrArg Prod.fst same
+          dsimp only at blockEq costEq
+          subst block baseline
+          exact ⟨by omega, by omega, by rw [e]; rfl⟩
+        · exact ⟨by omega, by omega, found⟩
+      · intro ⟨after,before,found⟩
+        by_cases same : block = current+1
+        · subst block
+          rw [e] at found
+          have costEq := Option.some.inj found
+          exact Or.inl (by simp [costEq])
+        · exact Or.inr ⟨by omega, by omega, found⟩
+
+/-- Compute the least excess numerator on the common-denominator grid.
+The supplied observation matrix contains distances multiplied by the denominator. -/
+def rationalSaturationExcess (p q : Nat) (hp : 0 < p) (hq : 0 < q) (d : Nat)
+    (observationCosts : Phase p q → Phase p q → Option Nat) (tick bound : Nat) : Nat :=
+  let start := packPhase (rightAt p q hq tick)
+  let finish := packPhase (leftAt p q hp tick)
+  let limit := (p+q-1)/d
+  let costs := fun a b => observationCosts (unpackPhase a) (unpackPhase b)
+  let arcs := unitCycleArcs p q hp hq
+  meanThresholdExcess bound (collectLayerPrices arcs costs finish d limit 0
+    (countedWalkLayerTable arcs costs start 0))
+
+/-- With exact observation distances, saturation occurs precisely at and above
+the computed excess numerator. -/
+theorem rationalSaturationExcess_exact
+    (p q : Nat) (hp : 0 < p) (hq : 0 < q) (d : Nat) (hd : 0 < d) (pDiv : d ∣ p) (qDiv : d ∣ q)
+    (observed : Nat → Nat) (observationCosts : Phase p q → Phase p q → Option Nat)
+    (observationExact : ∀ a b, ExactMinimum
+      (fun w => WeightedWalk (ObservationOnlyEdge p q hp hq (fun k => d*observed k)) a w b)
+      (observationCosts a b))
+    (tick bound extra : Nat)
+    (queryObservation : observationCosts (rightAt p q hq tick) (leftAt p q hp tick) = some (d*bound)) :
+    let start := rightAt p q hq tick
+    let finish := leftAt p q hp tick
+    let slack := fixedRateSlack d (d+extra)
+    let edge := RateLimitedEdge p q hp hq observed slack slack
+    rationalSaturationExcess p q hp hq d observationCosts tick bound ≤ extra ↔
+      WeightedWalk edge start bound finish ∧
+        ∀ n, WeightedWalk edge start n finish → bound ≤ n := by
+  let start := rightAt p q hq tick
+  let finish := leftAt p q hp tick
+  let Obs := ObservationOnlyEdge p q hp hq (fun k => d*observed k)
+  let rows := (p+q-1)/d
+  let indexedCosts := fun a b => observationCosts (unpackPhase a) (unpackPhase b)
+  let arcs := unitCycleArcs p q hp hq
+  let initial := countedWalkLayerTable arcs indexedCosts (packPhase start) 0
+  let entries := collectLayerPrices arcs indexedCosts (packPhase finish) d rows 0 initial
+  let price (k : Nat) :=
+    (scaledCountedWalkCosts p q hp hq observationCosts start finish (d*k)).map (· / d)
+  obtain ⟨valid, least⟩ := observationExact start finish
+  have shortest : WeightedWalk Obs start (d*bound) finish := valid _ queryObservation
+  have best (w : Nat) (route : WeightedWalk Obs start w finish) : d*bound ≤ w := by
+    obtain ⟨cost, found, lower⟩ := least w route
+    rw [queryObservation] at found
+    have equal := Option.some.inj found
+    subst cost
+    exact lower
+  have formula := rational_rate_clock_gap_saturation_iff p q hp hq observed d extra bound hd pDiv qDiv
+    tick shortest best
+  have costs (blocks : Nat) := unscaledCountedWalkCosts_exact p q hp hq d hd observed observationCosts
+    observationExact start finish blocks
+  have within (blocks : Nat) : blocks ≤ rows ↔ d*blocks < p+q := by
+    change blocks ≤ (p+q-1)/d ↔ _
+    rw [Nat.le_div_iff_mul_le hd, Nat.mul_comm blocks d]
+    omega
+  have stored (weight blocks : Nat) :
+      (weight,blocks) ∈ entries ↔ 0 < blocks ∧ d*blocks < p+q ∧ price blocks = some weight := by
+    have layer := collectLayerPrices_mem arcs indexedCosts (packPhase start) (packPhase finish) d
+      rows 0 weight blocks
+    simpa only [Nat.mul_zero, Nat.zero_add, within blocks, price, scaledCountedWalkCosts, entries, initial] using layer
+  dsimp only at formula ⊢
+  rw [formula]
+  change meanThresholdExcess bound entries ≤ extra ↔ _
+  rw [meanThresholdExcess_le_iff bound extra entries (fun w k h => ((stored w k).1 h).1)]
+  constructor
+  · intro all weight blocks path positive fits
+    obtain ⟨bestWeight, found, lower⟩ := (costs blocks).2 _ path
+    have constraint := all bestWeight blocks ((stored bestWeight blocks).2 ⟨positive,fits,found⟩)
+    omega
+  · intro constraints weight blocks member
+    obtain ⟨positive, fits, found⟩ := (stored weight blocks).1 member
+    exact constraints weight blocks ((costs blocks).1 _ found) positive fits
+
 end Omega.Computability.ArchiveTables.ArchivePhaseGraph
