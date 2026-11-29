@@ -78,3 +78,36 @@ port_proof String.Slice.Pattern.ToBackwardSearcher.DefaultBackwardSearcher.instI
 port_definition String.Slice.Pattern.ToBackwardSearcher.DefaultBackwardSearcher.instIteratorIdSearchStepOfBackwardPattern.match_3 with_native_code keeping_private_names with_pinned_visibility
 port_definition String.Slice.Pattern.ToBackwardSearcher.DefaultBackwardSearcher.instIteratorIdSearchStepOfBackwardPattern with_native_code keeping_private_names with_pinned_visibility
 attribute [instance] Omega.String.Slice.Pattern.ToBackwardSearcher.DefaultBackwardSearcher.instIteratorIdSearchStepOfBackwardPattern
+
+namespace Omega.String.Slice.Pattern
+/-- Run the default forward searcher using its finite traversal witness. -/
+public instance (priority := 100) ToForwardSearcher.DefaultForwardSearcher._finiteIteratorLoop.{u}
+    {ρ : Type} (pat : ρ) {s : String.Slice} [ForwardPattern pat]
+    [Std.Iterators.Finite (ToForwardSearcher.DefaultForwardSearcher pat s) Id] :
+    Std.IteratorLoop (ToForwardSearcher.DefaultForwardSearcher pat s) Id Id.{u} :=
+  let loop {α β : Type} [Std.Iterator α Id β] [Std.Iterators.Finite α Id] :
+      Std.IteratorLoop α Id Id.{u} := {
+    forIn := fun liftStep acc p it init =>
+      Std.IterM.DefaultConsumers.forIn'.wf liftStep acc p Std.IteratorLoop.wellFounded_of_finite
+        it init _ (fun _ h => h) }
+  loop
+/-- Run the default backward searcher using its finite traversal witness. -/
+public instance (priority := 100) ToBackwardSearcher.DefaultBackwardSearcher._finiteIteratorLoop.{u}
+    {ρ : Type} (pat : ρ) {s : String.Slice} [BackwardPattern pat]
+    [Std.Iterators.Finite (ToBackwardSearcher.DefaultBackwardSearcher pat s) Id] :
+    Std.IteratorLoop (ToBackwardSearcher.DefaultBackwardSearcher pat s) Id Id.{u} :=
+  let loop {α β : Type} [Std.Iterator α Id β] [Std.Iterators.Finite α Id] :
+      Std.IteratorLoop α Id Id.{u} := {
+    forIn := fun liftStep acc p it init =>
+      Std.IterM.DefaultConsumers.forIn'.wf liftStep acc p Std.IteratorLoop.wellFounded_of_finite
+        it init _ (fun _ h => h) }
+  loop
+end Omega.String.Slice.Pattern
+
+/- Open: ToForwardSearcher.DefaultForwardSearcher.instIteratorLoopIdSearchStep and
+ToBackwardSearcher.DefaultBackwardSearcher.instIteratorLoopIdSearchStep (in String.Slice.Pattern)
+accept patterns that can match zero bytes forever. The checked reductions
+OmegaChecks.InitBoundaries.Collector.limitedOmniscienceFromForwardSearchLoop and
+limitedOmniscienceFromBackwardSearchLoop turn an implementation agreeing with the
+official well-founded callbacks into a decision procedure for signals in arbitrary
+Boolean streams. The finite instances require a termination witness at the call. -/

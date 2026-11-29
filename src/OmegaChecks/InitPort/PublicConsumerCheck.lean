@@ -43,7 +43,7 @@ public unsafe def main (args : List String) : IO Unit := do
         throw <| IO.userError s!"universe parameters or defining modules differ for {name}"
       let pinned := src.type.instantiateLevelParams src.levelParams (dst.levelParams.map Level.param)
       let missing := (translate portName pinned).getUsedConstants.filter fun d => !strict.contains d
-      let mapped ← if category == "finite" then finiteMappedType? official visible strict owner src pinned dst.type missing
+      let mapped ← if category == "finite" then finiteInstanceType? official visible strict owner src pinned dst.type missing
         else pure none
       if category == "finite" && mapped.isNone then
         let .checked ← checkFiniteConsumer official visible strict owner src pinned dst.type missing

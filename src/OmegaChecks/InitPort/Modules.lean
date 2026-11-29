@@ -216,14 +216,15 @@ private def instanceEntries (source seed : Environment) (idx : ModuleIdx) (avail
     env := match scope with
       | some ns => ext.addScopedEntry env (renamed ns) translated
       | none => ext.addEntry env translated
-  -- Mapped character iterators get the terminating specialization when the
-  -- unrestricted upstream instance is absent. Preserve its seed priority and keys.
-  if owner == (OmegaChecks.InitPort.LawfulLoop.finiteMapOwner.replacePrefix `Init `OmegaInit) then
-    let name := renamed OmegaChecks.InitPort.LawfulLoop.finiteMapHelper
+  -- Copy the finite loop instances that the strict owner exports at this level.
+  let finite := OmegaChecks.InitPort.LawfulLoop.finiteInstances.filterMap fun rule =>
+    if owner == rule.owner.replacePrefix `Init `OmegaInit then some (renamed rule.helper) else none
+  if !finite.isEmpty then
     if let some seedIdx := seed.getModuleIdx? owner then
       for entry in ext.ext.getModuleEntries seed seedIdx (level := level) do
         if let .global v := entry then
-          if v.globalName? == some name && available.contains name then env := ext.addEntry env v
+          if v.globalName?.any (fun n => finite.contains n && available.contains n) then
+            env := ext.addEntry env v
   let defaults := Meta.defaultInstanceExtension
   for entry in defaults.getModuleEntries source idx (level := level) do
     if available.contains (renamed entry.instanceName) then

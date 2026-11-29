@@ -122,21 +122,26 @@ private def checkedOrderFields (visible strict : Environment) (owner : Name)
     (Kernel.check visible {} reduced).isOk && Kernel.isDefEqGuarded visible {} pinned reduced &&
     (Kernel.check strict {} translated).isOk && Kernel.isDefEqGuarded strict {} translated target
 
-/-- Elaborate the termination witness at each actual use of the pinned map loop.
+/-- Elaborate the termination witness at each actual use of a pinned loop.
 Dropping just that witness must recover the original statement literally. -/
-public def finiteMappedType? (official visible strict : Environment) (owner : Name)
+public def finiteInstanceType? (official visible strict : Environment) (owner : Name)
     (source : ConstantInfo) (pinned target : Expr) (missing : Array Name) : IO (Option Expr) := do
-  let original := ``Std.Iterators.Types.Map.instIteratorLoop
-  let helper := OmegaChecks.InitPort.LawfulLoop.finiteMapHelper
+  let #[absent] := missing | return none
+  let some rule := OmegaChecks.InitPort.LawfulLoop.finiteInstances.find? (fun rule =>
+      InitKernelPort.portName rule.trigger == absent) | return none
+  let some instanceInfo := visible.find? rule.trigger | return none
+  let some helperOwner := strict.getModuleIdx? (rule.owner.replacePrefix `Init `OmegaInit) | return none
+  let arity := instanceInfo.type.getForallArity
+  let original := rule.trigger
+  let helper := rule.helper
   let proofAlias := (source matches .defnInfo _) && (Kernel.check visible {} pinned).toOption.any Expr.isProp
-  unless (source.isTheorem || proofAlias) && missing == #[InitKernelPort.portName original] &&
+  unless (source.isTheorem || proofAlias) &&
       (visible.find? source.name).any (fun ci => ci.type.equal source.type) &&
       visible.getModuleIdxFor? source.name == visible.getModuleIdx? owner &&
-      strict.getModuleIdxFor? (InitKernelPort.portName helper) ==
-        strict.getModuleIdx? (OmegaChecks.InitPort.LawfulLoop.finiteMapOwner.replacePrefix `Init `OmegaInit) &&
+      strict.getModuleIdxFor? (InitKernelPort.portName helper) == some helperOwner &&
       (Kernel.check visible {} pinned).isOk do return none
   let rewrite := Lean.Meta.transform pinned (pre := fun call => do
-    unless call.isAppOfArity original 11 do return .continue
+    unless call.isAppOfArity original arity do return .continue
     let loop ← Lean.Meta.inferType call
     unless loop.isAppOfArity ``Std.IteratorLoop 5 do return .continue
     let args := loop.getAppArgs
@@ -144,11 +149,11 @@ public def finiteMappedType? (official visible strict : Environment) (owner : Na
     let some witness ← Lean.Meta.synthInstance? finite | return .continue
     let specialized := mkAppN (mkConst helper call.getAppFn.constLevels!) call.getAppArgs
     return .done (mkApp specialized (← instantiateMVars witness)))
-  let .ok mapped ← (rewrite.run' |>.toIO' {fileName := "<finite map>", fileMap := default} {env := official}).toBaseIO
+  let .ok mapped ← (rewrite.run' |>.toIO' {fileName := "<finite loop>", fileMap := default} {env := official}).toBaseIO
     | return none
   unless mapped.getUsedConstants.contains helper && !mapped.hasMVar do return none
   let restored := mapped.replace fun e => do
-    guard (e.isAppOfArity helper 12)
+    guard (e.isAppOfArity helper (arity + 1))
     return mkAppN (mkConst original e.getAppFn.constLevels!) e.getAppArgs.pop
   let translated := InitKernelPort.translate InitKernelPort.portName mapped
   unless restored.equal pinned && (Kernel.check strict {} translated).isOk &&
@@ -291,7 +296,7 @@ public def originalTypeGap? (official visible strict : Environment) (owner : Nam
         checkedOrderFields visible strict owner source pinned target.type missing ||
         EnvelopePublicTypes.checked visible strict owner source pinned target.type then
       return some (gap ++ ". A definitionally equal reformulation checks in the public kernels.")
-    if (← finiteMappedType? official visible strict owner source pinned target.type missing).isSome then
+    if (← finiteInstanceType? official visible strict owner source pinned target.type missing).isSome then
       return some (gap ++ ". The finite-iterator reformulation checks in both public kernels.")
     match ← checkFiniteConsumer official visible strict owner source pinned target.type missing with
     | .checked => return some (gap ++ ". The finite-iterator reformulation checks in both public kernels.")

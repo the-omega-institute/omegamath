@@ -71,9 +71,9 @@ private def checkUpstreamNames (strict publicStrict : Environment) : IO Unit := 
         throw <| IO.userError s!"the active official declaration {counterpart} differs from the entry stored in {owner}"
       throw <| IO.userError s!"official owner of {counterpart} is {actual}, expected {owner}"
   let reexports ← OmegaChecks.ModuleSurface.check publicStrict (some strict)
-  let mapSupport := InitKernelPort.portName OmegaChecks.InitPort.LawfulLoop.finiteMapHelper
-  let support := if strict.contains mapSupport then
-    #[(mapSupport, OmegaChecks.InitPort.LawfulLoop.finiteMapOwner)] else #[]
+  let support := OmegaChecks.InitPort.LawfulLoop.finiteInstances.toArray.filterMap fun rule =>
+    let name := InitKernelPort.portName rule.helper
+    if strict.contains name then some (name, rule.owner) else none
   OmegaChecks.Interface.check strict publicStrict reference (bindings ++ reexports ++ support)
   IO.println s!"Upstream names and owning modules matched for {bindings.size} declarations in {owners}."
 

@@ -3,6 +3,8 @@ public import OmegaChecks.InitCompiler.LoopProjection
 public import OmegaChecks.InitPort.RangeFix
 public import Init.Data.Iterators.Consumers.Monadic.Loop
 public import Init.Data.Iterators.Combinators.Monadic.FilterMap
+public import Init.Data.String.Pattern.Basic
+import all Init.Data.String.Pattern.Basic
 import all Init.Data.Iterators.Combinators.Monadic.FilterMap
 import all Init.Data.Iterators.Consumers.Monadic.Loop
 import all Init.WFExtrinsicFix
@@ -70,6 +72,42 @@ public theorem finiteMapAgreement.{w,w',w'',x,x'} :
   rw [← agreement]
   rfl
 
+open String.Slice.Pattern
+
+@[expose, instance_reducible] public def forwardSearchReference.{u} {ρ : Type} (pat : ρ)
+    {s : String.Slice} [ForwardPattern pat] [Finite (ToForwardSearcher.DefaultForwardSearcher pat s) Id] :
+    IteratorLoop (ToForwardSearcher.DefaultForwardSearcher pat s) Id Id.{u} :=
+  ToForwardSearcher.DefaultForwardSearcher.instIteratorLoopIdSearchStep pat
+
+@[expose, instance_reducible] public def forwardSearchImplementation.{u} :
+    type_of% @forwardSearchReference.{u} :=
+  fun {_} _ {_} _ _ => {
+    forIn := fun liftStep acc p it init =>
+      implementation liftStep acc p IteratorLoop.wellFounded_of_finite it init _ (fun _ h => h) }
+
+public theorem forwardSearchAgreement.{u} :
+    @forwardSearchReference.{u} = @forwardSearchImplementation.{u} := by
+  unfold forwardSearchImplementation
+  rw [← agreement]
+  rfl
+
+@[expose, instance_reducible] public def backwardSearchReference.{u} {ρ : Type} (pat : ρ)
+    {s : String.Slice} [BackwardPattern pat] [Finite (ToBackwardSearcher.DefaultBackwardSearcher pat s) Id] :
+    IteratorLoop (ToBackwardSearcher.DefaultBackwardSearcher pat s) Id Id.{u} :=
+  ToBackwardSearcher.DefaultBackwardSearcher.instIteratorLoopIdSearchStep pat
+
+@[expose, instance_reducible] public def backwardSearchImplementation.{u} :
+    type_of% @backwardSearchReference.{u} :=
+  fun {_} _ {_} _ _ => {
+    forIn := fun liftStep acc p it init =>
+      implementation liftStep acc p IteratorLoop.wellFounded_of_finite it init _ (fun _ h => h) }
+
+public theorem backwardSearchAgreement.{u} :
+    @backwardSearchReference.{u} = @backwardSearchImplementation.{u} := by
+  unfold backwardSearchImplementation
+  rw [← agreement]
+  rfl
+
 public def finiteMapOwner := `Init.Data.Iterators.Combinators.Monadic.FilterMap
 public def finiteMapHelper := `Std.Iterators.Types.Map._finiteIteratorLoop
 
@@ -81,10 +119,18 @@ public structure Rule where
   implementation : Name
   agreement : Name
 
-public def rules : List Rule := [
-  ⟨owner, helper, ``IteratorLoop.defaultImplementation, ``reference, ``implementation, ``agreement⟩,
+public def finiteInstances : List Rule := [
   ⟨finiteMapOwner, finiteMapHelper, ``Types.Map.instIteratorLoop, ``finiteMapReference,
     ``finiteMapImplementation, ``finiteMapAgreement⟩,
+  ⟨`Init.Data.String.Pattern.Basic, `String.Slice.Pattern.ToForwardSearcher.DefaultForwardSearcher._finiteIteratorLoop,
+    ``ToForwardSearcher.DefaultForwardSearcher.instIteratorLoopIdSearchStep,
+    ``forwardSearchReference, ``forwardSearchImplementation, ``forwardSearchAgreement⟩,
+  ⟨`Init.Data.String.Pattern.Basic, `String.Slice.Pattern.ToBackwardSearcher.DefaultBackwardSearcher._finiteIteratorLoop,
+    ``ToBackwardSearcher.DefaultBackwardSearcher.instIteratorLoopIdSearchStep,
+    ``backwardSearchReference, ``backwardSearchImplementation, ``backwardSearchAgreement⟩]
+
+public def rules : List Rule := finiteInstances ++ [
+  ⟨owner, helper, ``IteratorLoop.defaultImplementation, ``reference, ``implementation, ``agreement⟩,
   ⟨RangeFix.owner, RangeFix.helper, ``Rxc.Iterator.instIteratorLoop.loop, ``RangeFix.reference,
     ``RangeFix.implementation, ``RangeFix.agreement⟩]
 
