@@ -9,6 +9,8 @@ import all OmegaMath.Computability.ArchiveClockIndexedTables
 import all OmegaMath.Computability.ArchiveClockLassoEnumeration
 import all OmegaMath.Computability.ArchiveClockFiniteWalk
 import Init.Data.Array.Lemmas
+import Std.Data.HashSet.Lemmas
+import Std.Data.TreeSet.Lemmas
 
 /-! Omega original.
 
@@ -63,13 +65,208 @@ private theorem grow_exact (next : Nat → List Nat) (P : Nat → Prop)
           (fun done => .inr fun y hy => List.mem_append_right _ (done y hy))
     · exact fun T seeds => least T (fun x hx => seeds x (List.mem_append_right _ hx))
 
+private def eraseDupsWith (seen : Std.HashSet Nat) (earlier : List Nat) : List Nat → List Nat
+  | [] => earlier.reverse
+  | u :: tail =>
+    if seen.contains u then eraseDupsWith seen earlier tail
+    else eraseDupsWith (seen.insert u) (u :: earlier) tail
+
+private theorem eraseDupsWith_eq (seen : Std.HashSet Nat) (earlier tail : List Nat)
+    (contents : ∀ u, u ∈ seen ↔ u ∈ earlier) :
+    eraseDupsWith seen earlier tail = List.eraseDupsBy.loop (· == ·) tail earlier := by
+  induction tail generalizing seen earlier with
+  | nil => rfl
+  | cons u tail ih =>
+    have same : seen.contains u = earlier.any (fun v => u == v) := by
+      apply Bool.eq_iff_iff.mpr
+      rw [Std.HashSet.contains_iff_mem, contents]
+      constructor
+      · intro present
+        exact List.any_eq_true.mpr ⟨u, present, beq_self_eq_true u⟩
+      · intro found
+        obtain ⟨v, present, sameValue⟩ := List.any_eq_true.mp found
+        exact (beq_iff_eq.mp sameValue) ▸ present
+    cases chosen : earlier.any (fun v => u == v) with
+    | true => simpa only [eraseDupsWith, List.eraseDupsBy.loop, same, chosen, ite_true]
+        using ih seen earlier contents
+    | false =>
+      simp only [eraseDupsWith, List.eraseDupsBy.loop, same, chosen, Bool.false_eq_true, ite_false]
+      apply ih
+      intro v
+      rw [Std.HashSet.mem_insert, List.mem_cons, contents]
+      simp only [beq_iff_eq]
+      exact or_congr ⟨Eq.symm, Eq.symm⟩ Iff.rfl
+
+private def extendFrontier (size : Nat) (expanded : Std.HashSet Nat)
+    (frontier : Std.TreeSet Nat) (discovered : List Nat) : Std.TreeSet Nat :=
+  discovered.foldl (fun work u =>
+    if u < size && !expanded.contains u then work.insert u else work) frontier
+
+private theorem mem_extendFrontier (size : Nat) (expanded : Std.HashSet Nat)
+    (frontier : Std.TreeSet Nat) (discovered : List Nat) (u : Nat) :
+    u ∈ extendFrontier size expanded frontier discovered ↔
+      u ∈ frontier ∨ u < size ∧ u ∉ expanded ∧ u ∈ discovered := by
+  induction discovered generalizing frontier with
+  | nil => simp [extendFrontier]
+  | cons v rest ih =>
+    simp only [extendFrontier, List.foldl_cons] at ih ⊢
+    rw [ih]
+    by_cases valid : v < size ∧ v ∉ expanded
+    · have take : (decide (v < size) && !expanded.contains v) = true := by
+        simpa only [Bool.and_eq_true, decide_eq_true_eq, Bool.not_eq_true',
+          Std.HashSet.contains_eq_false_iff_not_mem] using valid
+      rw [ite_eq_left take, Std.TreeSet.mem_insert, List.mem_cons]
+      simp only [Nat.compare_eq_eq]
+      constructor
+      · rintro ((same | present) | ⟨within, fresh, found⟩)
+        · subst v
+          exact Or.inr ⟨valid.1, valid.2, Or.inl rfl⟩
+        · exact Or.inl present
+        · exact Or.inr ⟨within, fresh, Or.inr found⟩
+      · rintro (present | ⟨within, fresh, same | found⟩)
+        · exact Or.inl (Or.inr present)
+        · exact Or.inl (Or.inl same.symm)
+        · exact Or.inr ⟨within, fresh, found⟩
+    · have skip : ¬ (decide (v < size) && !expanded.contains v) = true := by
+        simpa only [Bool.and_eq_true, decide_eq_true_eq, Bool.not_eq_true',
+          Std.HashSet.contains_eq_false_iff_not_mem] using valid
+      rw [ite_eq_right skip, List.mem_cons]
+      constructor
+      · rintro (present | ⟨within, fresh, found⟩)
+        · exact Or.inl present
+        · exact Or.inr ⟨within, fresh, Or.inr found⟩
+      · rintro (present | ⟨within, fresh, same | found⟩)
+        · exact Or.inl present
+        · subst v; exact (valid ⟨within, fresh⟩).elim
+        · exact Or.inr ⟨within, fresh, found⟩
+
+private def growFrontier (next : Nat → List Nat) (size : Nat) :
+    Nat → List Nat → Std.TreeSet Nat → Std.HashSet Nat → List Nat
+  | 0, pending, _, _ => eraseDupsWith {} [] pending
+  | fuel+1, pending, frontier, expanded =>
+    match frontier.min? with
+    | none => eraseDupsWith {} [] pending
+    | some u =>
+      let expanded := expanded.insert u
+      let discovered := next u
+      growFrontier next size fuel (discovered ++ pending)
+        (extendFrontier size expanded (frontier.erase u) discovered) expanded
+
+private def fastReachableIndices (graph : IndexedGraph) (seeds : List Nat) : List Nat :=
+  growFrontier (fun u => (graph.getD u []).map PProd.fst) graph.size graph.size seeds
+    (extendFrontier graph.size {} {} seeds) {}
+
+private theorem frontier_min_eq_find (frontier : Std.TreeSet Nat) (pool pending : List Nat)
+    (sorted : pool.Pairwise (· < ·))
+    (exactFrontier : ∀ u, u ∈ frontier ↔ u ∈ pool ∧ u ∈ pending) :
+    frontier.min? = pool.find? pending.contains := by
+  cases found : pool.find? pending.contains with
+  | none =>
+    cases best : frontier.min? with
+    | none => rfl
+    | some u =>
+      obtain ⟨remaining, discovered⟩ := (exactFrontier u).mp
+        (Std.TreeSet.min?_eq_some_iff_mem_and_forall.mp best).1
+      exact (List.find?_eq_none.mp found u remaining (List.contains_iff_mem.mpr discovered)).elim
+  | some u =>
+    apply Std.TreeSet.min?_eq_some_iff_mem_and_forall.mpr
+    refine ⟨(exactFrontier u).mpr
+      ⟨List.mem_of_find?_eq_some found, List.contains_iff_mem.mp (List.find?_some found)⟩, ?_⟩
+    obtain ⟨earlier, later, shape, skipped⟩ := List.find?_eq_some_iff_append.mp found |>.2
+    intro v inFrontier
+    obtain ⟨remaining, discovered⟩ := (exactFrontier v).mp inFrontier
+    rw [shape, List.mem_append, List.mem_cons] at remaining
+    rcases remaining with before | rfl | after
+    · have rejected := skipped v before
+      simp only [List.contains_iff_mem.mpr discovered, Bool.not_true, Bool.false_eq_true] at rejected
+    · simp
+    · rw [shape, List.pairwise_append] at sorted
+      have lower := (List.pairwise_cons.mp sorted.2.1).1 v after
+      exact Std.isLE_compare.mpr (Nat.le_of_lt lower)
+
+private theorem eraseDupsWith_empty (pending : List Nat) : eraseDupsWith {} [] pending = pending.eraseDups := by
+  exact eraseDupsWith_eq {} [] pending (by intro u; simp)
+
+private theorem growFrontier_eq_grow (next : Nat → List Nat) (size fuel : Nat)
+    (pool pending : List Nat) (frontier : Std.TreeSet Nat) (expanded : Std.HashSet Nat)
+    (fuelCount : pool.length = fuel) (sorted : pool.Pairwise (· < ·))
+    (inPool : ∀ u, u ∈ pool ↔ u < size ∧ u ∉ expanded)
+    (inFrontier : ∀ u, u ∈ frontier ↔ u ∈ pool ∧ u ∈ pending) :
+    growFrontier next size fuel pending frontier expanded = grow next pool pending := by
+  induction fuel generalizing pool pending frontier expanded with
+  | zero =>
+    have empty := List.length_eq_zero_iff.mp fuelCount
+    subst pool
+    rw [growFrontier, grow.eq_def, List.find?_nil]
+    exact eraseDupsWith_empty pending
+  | succ fuel ih =>
+    have choose := frontier_min_eq_find frontier pool pending sorted inFrontier
+    rw [growFrontier, choose, grow.eq_def]
+    cases picked : pool.find? pending.contains with
+    | none => exact eraseDupsWith_empty pending
+    | some u =>
+      have present := List.mem_of_find?_eq_some picked
+      have still : (pool.erase u).length = fuel := by
+        rw [List.length_erase_of_mem present, fuelCount]
+        rfl
+      have ordered : (pool.erase u).Pairwise (· < ·) := sorted.erase u
+      have unique : pool.Nodup := sorted.imp (fun h => Nat.ne_of_lt h)
+      have remaining (v : Nat) :
+          v ∈ pool.erase u ↔ v < size ∧ v ∉ expanded.insert u := by
+        rw [unique.mem_erase_iff, inPool, Std.HashSet.mem_insert, beq_iff_eq]
+        constructor
+        · rintro ⟨different, within, fresh⟩
+          exact ⟨within, fun seen => seen.elim (fun same => different same.symm) fresh⟩
+        · rintro ⟨within, fresh⟩
+          exact ⟨fun same => fresh (Or.inl same.symm), within, fun seen => fresh (Or.inr seen)⟩
+      apply ih _ _ _ _ still ordered remaining
+      intro v
+      simp only [mem_extendFrontier, Std.TreeSet.mem_erase, inFrontier,
+        List.mem_append]
+      constructor
+      · rintro (⟨different, inOriginal, known⟩ | ⟨within, fresh, new⟩)
+        · exact ⟨unique.mem_erase_iff.mpr
+            ⟨fun same => different (Nat.compare_eq_eq.mpr same.symm), inOriginal⟩, Or.inr known⟩
+        · exact ⟨(remaining v).mpr ⟨within, fresh⟩, Or.inl new⟩
+      · rintro ⟨stays, new | known⟩
+        · exact Or.inr ⟨((remaining v).mp stays).1, ((remaining v).mp stays).2, new⟩
+        · obtain ⟨diff, original⟩ := unique.mem_erase_iff.mp stays
+          exact Or.inl ⟨fun same => diff (Nat.compare_eq_eq.mp same).symm, original, known⟩
+
+private theorem fastReachableIndices_eq (graph : IndexedGraph) (seeds : List Nat) :
+    fastReachableIndices graph seeds =
+      grow (fun u => (graph.getD u []).map PProd.fst) (List.range graph.size) seeds := by
+  unfold fastReachableIndices
+  apply growFrontier_eq_grow
+  · exact List.length_range
+  · exact List.pairwise_lt_range
+  · intro u; simp
+  · intro u; simp [mem_extendFrontier]
+
+-- A lone seed high in the index can entail many scans of unrelated rows.
+private def useOrderedFrontier (size : Nat) : List Nat → Bool
+  | [seed] => decide (128 ≤ size ∧ size / 2 ≤ seed)
+  | _ => false
+
 /-- Expand each discovered row once. Merge duplicate seeds and endpoints. -/
 def reachableIndices (graph : IndexedGraph) (seeds : List Nat) : List Nat :=
-  grow (fun i => (graph.getD i []).map PProd.fst) (List.range graph.size) seeds
+  if useOrderedFrontier graph.size seeds then
+    fastReachableIndices graph seeds
+  else
+    grow (fun i => (graph.getD i []).map PProd.fst) (List.range graph.size) seeds
+
+private theorem reachableIndices_eq_grow (graph : IndexedGraph) (seeds : List Nat) :
+    reachableIndices graph seeds =
+      grow (fun u => (graph.getD u []).map PProd.fst) (List.range graph.size) seeds := by
+  unfold reachableIndices
+  split
+  · exact fastReachableIndices_eq graph seeds
+  · rfl
 
 private theorem reachableIndices_keeps_seeds (graph : IndexedGraph) (seeds : List Nat) :
-    seeds ⊆ reachableIndices graph seeds :=
-  grow_keeps_pending _ _ seeds
+    seeds ⊆ reachableIndices graph seeds := by
+  rw [reachableIndices_eq_grow]
+  exact grow_keeps_pending _ _ seeds
 
 private theorem listed_iff_mem (xs : List V) (value : V) :
     Listed value xs ↔ value ∈ xs := by
@@ -100,7 +297,7 @@ theorem archiveReachableIndices_iff
     rw [encodeRows_at vertices index _ p (located p), nativeEdges_eq, List.map_map]
     rfl
   change ∀ i, i ∈ reachableIndices graph (roots.map index) ↔ _
-  unfold reachableIndices
+  simp only [reachableIndices_eq_grow]
   rw [show graph.size = vertices.size by simp [graph, archiveIndexedGraph, encodeRows]]
   apply grow_exact
   · rintro _ ⟨root, allowed, p, reached, rfl⟩ j hj

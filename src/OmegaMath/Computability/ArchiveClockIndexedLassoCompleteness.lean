@@ -499,10 +499,15 @@ private theorem grow_nodup (next : Nat → List Nat) (pool pending : List Nat) :
   | case1 pool pending none => exact eraseRowDuplicates_nodup _
   | case2 pool pending v some ih => exact ih
 
+private theorem reachableIndices_nodup (graph : IndexedGraph) (seeds : List Nat) :
+    (reachableIndices graph seeds).Nodup := by
+  rw [reachableIndices_eq_grow]
+  exact grow_nodup _ _ _
+
 theorem reachableOffDiagonalRows_nodup (vertices : Array (PProd S S)) (index : PProd S S → Nat)
     (graph : IndexedGraph) (origin : PProd S S) :
     (reachableOffDiagonalRows vertices index graph origin).Nodup :=
-  List.filter_sublist.nodup (grow_nodup _ _ _)
+  List.filter_sublist.nodup (reachableIndices_nodup graph [index origin])
 
 theorem reachableOffDiagonalRows_iff
     (vertices : Array (PProd S S)) (index : PProd S S → Nat)
@@ -1862,7 +1867,7 @@ private theorem offDiagonalPool_count_le_global
   let reachable := reachableIndices graph (roots.map index)
   dsimp only
   have unique : (reachable.filter (offDiagonalRow vertices index)).Nodup :=
-    List.filter_sublist.nodup (grow_nodup _ _ _)
+    List.filter_sublist.nodup (reachableIndices_nodup graph (roots.map index))
   have covered : reachable.filter (offDiagonalRow vertices index) ⊆
       (archiveOrderedStatePairs states).map index := by
     intro row yes
