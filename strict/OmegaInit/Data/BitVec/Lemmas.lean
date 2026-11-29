@@ -155,7 +155,6 @@ attribute [simp] Omega.BitVec.toNat_udiv
 attribute [simp] Omega.BitVec.toNat_umod
 
 port_proof BitVec.le_def by_constructive_casts
-port_proof BitVec.toNat_eq by_constructive_casts
 port_proof BitVec.le_antisymm by_constructive_casts
 port_proof BitVec.le_def._simp_1 by_reflexivity with_pinned_visibility
 port_proof BitVec.le_trans by_constructive_casts
