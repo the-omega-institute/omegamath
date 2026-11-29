@@ -5,6 +5,7 @@ import OmegaChecks.InitPort.DynamicValue
 import OmegaChecks.InitPort.LogicalHandle
 import OmegaChecks.InitPort.ReferenceModify
 import OmegaChecks.InitPort.CancelFlag
+import OmegaChecks.InitPort.StateRunner
 
 /-! Construct the abstract handles of Init.Dynamic, Init.System.Promise and Init.System.ST from their checked models. -/
 
@@ -147,6 +148,35 @@ private def addHandleDeclaration (api : LogicalHandle.API) (ci : ConstantInfo) :
       setReducibilityStatus target .irreducible
     withExporting do
       withOptions (Elab.async.set · false) do Lean.compileDecls #[target] (logErrors := true)
+
+/-- Retain the initial state as a witness for the runner's sealed reference read. -/
+@[command_parser, builtin_command_parser] def portStateRunner := leading_parser "port_state_runner " >> ident
+
+@[builtin_command_elab portStateRunner] def elabPortStateRunner : CommandElab := fun stx => do
+  unless (← getMainModule) == `OmegaInit.Control.StateRef do throwError "expected the state transformer module"
+  let src ← officialEnvironment StateRunner.owner
+  let templates ← modelEnvironment `OmegaChecks.InitPort.StateRunner
+  let n := stx[1].getId
+  unless StateRunner.consumers.contains n do throwErrorAt stx[1] "unexpected state runner"
+  let some (.defnInfo d) := src.find? n | throwErrorAt stx[1] "missing state runner"
+  let value ← StateRunner.body src templates d
+  let tr := InitKernelPort.translate InitKernelPort.portName
+  let name := InitKernelPort.portName n
+  liftCoreM do
+    if n == `StateRefT'.run then
+      let .opaqueInfo read ← StateRunner.model src templates | throwError "expected a sealed runner read"
+      let target := InitKernelPort.portName read.name
+      withoutExporting do
+        Lean.addDecl (.opaqueDecl {read with
+          name := target, type := tr read.type, value := tr read.value, all := [target]})
+      withExporting do
+        modifyEnv fun e => externAttr.ext.addEntry (asyncDecl := target) e (target, ⟨[.standard `all "omega_state_ref_read_with_initial"]⟩)
+        withOptions (Elab.async.set · false) do Lean.compileDecls #[target] (logErrors := true)
+    withoutExporting do
+      Lean.addDecl (.defnDecl {d with name, type := tr d.type, value := tr value, all := [name]})
+      setReducibilityStatus name .irreducible
+    withExporting do
+      withOptions (Elab.async.set · false) do Lean.compileDecls #[name] (logErrors := true)
 
 @[command_parser, builtin_command_parser] def portDynamicModel := leading_parser
   "port_dynamic_model " >> ident

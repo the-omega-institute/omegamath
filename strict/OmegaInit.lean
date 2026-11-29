@@ -17,6 +17,7 @@ public import OmegaInit.Control.Lawful
 public import OmegaInit.Control.Option
 public import OmegaInit.Control.Reader
 public import OmegaInit.Control.State
+public import OmegaInit.Control.StateRef
 public import OmegaInit.Control.StateCps
 public import OmegaInit.Core
 public import OmegaInit.Data.Array.Bootstrap
@@ -167,6 +168,7 @@ public import OmegaInit.SizeOfLemmas
 public import OmegaInit.Syntax
 public import OmegaInit.System.CancelToken
 public import OmegaInit.System.IO
+public import OmegaInit.System.IOError
 public import OmegaInit.System.Promise
 public import OmegaInit.System.ST
 public import OmegaInit.System.Platform

@@ -5,6 +5,7 @@ Authors: Luke Nelson, Jared Roesch, Leonardo de Moura, Sebastian Ullrich, Mac Ma
 -/
 module
 prelude
+public import OmegaInit.System.IOError
 public import OmegaInit.System.ST
 
 noncomputable section
@@ -56,6 +57,29 @@ port_definition instMonadBaseIO._aux_11 with_native_code
 port_definition instMonadBaseIO._aux_13 with_native_code
 port_definition instMonadBaseIO with_native_code
 attribute [instance] Omega.instMonadBaseIO
+
+port_definition EIO with_native_code with_pinned_visibility
+port_definition BaseIO.toEIO with_native_code with_pinned_visibility
+port_definition instMonadLiftBaseIOEIO with_native_code with_pinned_visibility
+attribute [instance] Omega.instMonadLiftBaseIOEIO
+port_definition EIO.toBaseIO with_native_code with_pinned_visibility
+port_definition instMonadEIO._aux_1 with_native_code with_pinned_visibility
+port_definition instMonadEIO._aux_3 with_native_code with_pinned_visibility
+port_definition instMonadEIO._aux_5 with_native_code with_pinned_visibility
+port_definition instMonadEIO._aux_7 with_native_code with_pinned_visibility
+port_definition instMonadEIO._aux_9 with_native_code with_pinned_visibility
+port_definition instMonadEIO._aux_11 with_native_code with_pinned_visibility
+port_definition instMonadEIO._aux_13 with_native_code with_pinned_visibility
+port_definition instMonadEIO with_native_code with_pinned_visibility
+attribute [instance] Omega.instMonadEIO
+port_definition instMonadExceptOfEIO._aux_1 with_native_code with_pinned_visibility
+port_definition instMonadExceptOfEIO._aux_3 with_native_code with_pinned_visibility
+port_definition instMonadExceptOfEIO with_native_code with_pinned_visibility
+attribute [instance] Omega.instMonadExceptOfEIO
+port_definition EIO.throw with_native_code with_pinned_visibility
+port_definition EIO.tryCatch with_native_code with_pinned_visibility
+port_definition IO with_native_code with_pinned_visibility
+attribute [always_inline, inline] Omega.BaseIO.toEIO Omega.EIO.toBaseIO
 
 port_definition IO.instInhabitedTaskState.default with_native_code
 port_definition IO.instInhabitedTaskState with_native_code

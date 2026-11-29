@@ -923,6 +923,8 @@ attribute [instance] Omega.Applicative.toSeqRight
 attribute [instance] Omega.Monad.toApplicative
 attribute [instance] Omega.Monad.toBind
 attribute [instance] Omega.instNonemptyOfMonad
+attribute [instance] Omega.instMonadLiftTOfMonadLift
+attribute [instance] Omega.instMonadLiftT
 attribute [instance] Omega.ReaderT.instMonadLift
 attribute [instance] Omega.ReaderT.instMonad
 
