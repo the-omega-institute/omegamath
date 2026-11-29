@@ -240,7 +240,7 @@ public def conditionalConsequence? (owner name : Name) : Option (String × Name 
       "On the Boolean additive monoid, the proposed structure computes the official negation on (true,false), addition of the swapped and original representatives, and zero")
   if owner == `Init.ShareCommon && name == ``ShareCommon.StateFactory.get then
     return ("False", ``OmegaChecks.InitBoundaries.FactoryCarriers.noGetCast,
-      "The pinned reader casts its lifted small factory type to the lifted type of all implementations")
+      "The pinned private reader body casts its lifted small factory type to the lifted type of all implementations")
   if owner == `Init.ShareCommon && [``ShareCommon.StateFactory.mk, ``ShareCommon.StateFactory.mkImpl].contains name then
     return ("False", ``OmegaChecks.InitBoundaries.FactoryCarriers.noCarrierEmbedding,
       "Packing and decoding each constant-map builder jointly preserve an injection from its supplied map carrier into its decoded Map type")

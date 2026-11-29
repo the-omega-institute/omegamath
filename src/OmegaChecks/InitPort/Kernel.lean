@@ -504,6 +504,21 @@ partial def visit (n : Name) : M Bool := do
   let allocator := OmegaChecks.InitPort.LogicalHandle.implementation? n
   let dynamicOp := OmegaChecks.InitPort.DynamicValue.operation? n |>.filter (· != n)
   let atomicUpdate := n == OmegaChecks.InitPort.ReferenceModify.implementation
+  if n == `ShareCommon.StateFactory.get then
+    let api := OmegaChecks.InitPort.LogicalHandle.shareFactory
+    let .defnInfo getter := ci | throw <| IO.userError "missing pinned factory reader"
+    let some handle := c.handles.find? api.pointed | throw <| IO.userError "missing factory handle"
+    let some body := handle.reader | throw <| IO.userError "missing strict factory reader"
+    unless getter.safety == .unsafe && getter.value.isAppOfArity `unsafeCast 2 &&
+        (c.publicSource.find? n).any (fun v => v.value?.isNone) do
+      throw <| IO.userError "unexpected body or visibility of pinned factory reader"
+    unless ← visit api.pointed do return ← record n (.blocked "missing factory handle" (some api.pointed))
+    for dep in usedConstants ci.type ++ usedConstants body do
+      unless dep == handle.package.name || (← visit dep) do return ← record n (.blocked "missing factory reader dependency" (some dep))
+    let .ok decl := translateDecl ci ci.type body | return ← record n (.blocked "invalid factory reader")
+    let .ok env ← checkWithRetry (← get).env decl c.maxHeartbeats | return ← record n (.blocked "kernel rejected factory reader")
+    modify fun state => {state with env}
+    return ← record n .added
   let readsMethods := n == `Lean.Macro.getMethodsImp
   if mapRef.isSome || n == `Array.modifyMUnsafe || allocator.isSome || dynamicOp.isSome || atomicUpdate || readsMethods then
     let .defnInfo native := ci | return ← record n (.blocked "missing native implementation")

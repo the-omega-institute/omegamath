@@ -311,6 +311,7 @@ private def checkElaboration (env full : Environment) (reference? : Option Envir
             throw <| IO.userError s!"invalid pinned object observation ABI for {original}"
         let symbol := if original == `ShareCommon.Object.hash then "omega_share_common_object_hash" else pinned
         pure (`OmegaInit.ShareCommon, symbol)
+      | `Omega.ShareCommon.StateFactory.get => pure (`OmegaInit.ShareCommon, "l_ShareCommon_StateFactory_get")
       | `Omega.ShareCommon.StateFactory.mk => pure (`OmegaInit.ShareCommon, "omega_share_common_factory_mk")
       | `Omega.ShareCommon.State.mk => pure (`OmegaInit.ShareCommon, "l_ShareCommon_mkStateImpl")
       | `Omega.ShareCommon.State.shareCommon => pure (`OmegaInit.ShareCommon, "lean_state_sharecommon")

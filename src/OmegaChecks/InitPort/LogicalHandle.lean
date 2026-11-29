@@ -1,5 +1,6 @@
 module
 public import Lean
+import all OmegaChecks.InitInventory.StateFactory
 import all Init.System.Promise
 import all Init.ShareCommon
 import all Init.Dynamic
@@ -21,11 +22,13 @@ private def shareCarrier.{u} (s : ShareCommon.StateFactory) : NonemptyType.{u} :
 private noncomputable def shareAllocate.{u} (s : ShareCommon.StateFactory) : (shareCarrier.{u} s).type :=
   (shareToken s).2
 
-private noncomputable opaque factoryToken.{u} : (T : Type u) ×' T := ⟨PUnit, PUnit.unit⟩
-private def factoryCarrier.{u} : NonemptyType.{u} := ⟨factoryToken.1, ⟨factoryToken.2⟩⟩
+private noncomputable opaque factoryToken.{u} : FactoryModel.Package.{u} := FactoryModel.package
+private noncomputable def factoryCarrier.{u} : NonemptyType.{u} := FactoryModel.pointed factoryToken
 private def factoryRepresentative.{u} : NonemptyType.{u} := ⟨PUnit, ⟨PUnit.unit⟩⟩
-private noncomputable def makeFactory (_ : ShareCommon.StateFactoryBuilder) : factoryCarrier.{0}.type :=
-  factoryToken.2
+private noncomputable def makeFactory (b : ShareCommon.StateFactoryBuilder) : factoryCarrier.{0}.type :=
+  FactoryModel.write factoryToken b
+private noncomputable def getFactory (h : factoryCarrier.{0}.type) : ShareCommon.StateFactoryImpl :=
+  FactoryModel.read factoryToken h
 
 -- Prelude precedes dependent pairs. A sealed branch selects a pointed carrier using Bool.rec.
 private noncomputable opaque methodsTag : Bool := false
@@ -122,6 +125,7 @@ public structure Templates where
   package : OpaqueVal
   family : Expr
   allocation : Expr
+  reader : Option Expr := none
 
 public def templates (api : API) (env : Environment) : IO Templates := do
   let (pkgName, familyName, allocName) :=
@@ -141,15 +145,27 @@ public def templates (api : API) (env : Environment) : IO Templates := do
     let .thmInfo proof ← env.find? n | none
     guard ((privateToUserName n).getRoot == `OmegaChecks)
     return proof.value
-  return ⟨{pkg with name := api.tokenName, all := [api.tokenName]}, renameTemplate api (forOfficial family api.pointed (inlineProof family.value)),
-    renameTemplate api (forOfficial alloc api.allocator (inlineProof alloc.value))⟩
+  let expand (term : Expr) : IO Expr := do
+    if api.pointed != shareFactory.pointed then return term
+    (Meta.deltaExpand term (fun n => `OmegaChecks.InitPort.FactoryModel |>.isPrefixOf (privateToUserName n))
+      (allowOpaque := true)).toIO' {fileName := "<factory representation>", fileMap := default} {env}
+  let reader ← if api.pointed == shareFactory.pointed then do
+    let some getter := (env.find? ``getFactory).bind ConstantInfo.value? | throw <| IO.userError "missing factory reader"
+    pure <| some (renameTemplate api (← expand getter))
+  else pure none
+  return {
+    package := {pkg with name := api.tokenName, all := [api.tokenName], type := ← expand pkg.type, value := ← expand pkg.value}
+    family := renameTemplate api (← expand (forOfficial family api.pointed (inlineProof family.value)))
+    allocation := renameTemplate api (← expand (forOfficial alloc api.allocator (inlineProof alloc.value)))
+    reader }
 
 /-- The private logical witness is a closed term with no executable entry point. -/
 public def checkToken (api : API) (strict publicStrict reference : Environment) (renameTerm : Expr → Expr) : IO Unit := do
   let pkg := (← templates api reference).package
+  let sameTerm := if api.pointed == shareFactory.pointed then Expr.eqv else Expr.equal
   let some (.opaqueInfo actual) := strict.find? api.strictToken | throw <| IO.userError "missing opaque handle token"
   unless !actual.isUnsafe && actual.levelParams == pkg.levelParams && actual.all == [api.strictToken] &&
-      (renameTerm actual.type).equal pkg.type && (renameTerm actual.value).equal pkg.value &&
+      sameTerm (renameTerm actual.type) pkg.type && sameTerm (renameTerm actual.value) pkg.value &&
       strict.getModuleIdxFor? api.strictToken == strict.getModuleIdx? api.privateOwner &&
       !publicStrict.contains api.strictToken && isNoncomputable strict api.strictToken &&
       (IR.findEnvDecl strict api.strictToken).isNone do
@@ -160,7 +176,8 @@ public def checkBody (api : API) (strict publicStrict reference : Environment) (
   let pkg ← templates api reference
   let family := name == api.pointed
   let expected := if family then pkg.family else pkg.allocation
-  unless (family || name == api.allocator) && (renameTerm value).equal expected do
+  let sameTerm := if api.pointed == shareFactory.pointed then Expr.eqv else Expr.equal
+  unless (family || name == api.allocator) && sameTerm (renameTerm value) expected do
     throw <| IO.userError "handle implementation differs from the checked logical model"
   checkToken api strict publicStrict reference renameTerm
   let some (.opaqueInfo original) := reference.find? api.pointed | throw <| IO.userError "missing official handle carrier"
@@ -176,5 +193,34 @@ public def checkBody (api : API) (strict publicStrict reference : Environment) (
       reference.getModuleIdxFor? api.pointed == reference.getModuleIdx? api.owner &&
       nativeMatches do
     throw <| IO.userError "unexpected pinned handle representation"
+
+public def factoryGet := `ShareCommon.StateFactory.get
+
+/-- The compiled reader retains the borrowed input and returns that same factory. -/
+public def factoryGetABI (env : Environment) : Bool := Id.run do
+  let some (.fdecl _ #[p] .object (.inc x 1 _ false (.ret (.var y))) info) := IR.findEnvDecl env factoryGet
+    | return false
+  return p.ty == .tobject && p.borrow && x == p.x && y == x && info.sorryDep?.isNone
+
+public def isFactoryGet (ci : ConstantInfo) (strict : Bool) : Bool := Id.run do
+  let .defnInfo d := ci | return false
+  let ren := fun (n : Name) => if strict then `Omega ++ n else n
+  let type := .forallE `x (mkConst (ren `ShareCommon.StateFactory)) (mkConst (ren `ShareCommon.StateFactoryImpl)) .default
+  unless d.name == ren factoryGet && d.levelParams.isEmpty && d.type.eqv type &&
+      d.safety == .unsafe && d.all == [d.name] do return false
+  if !strict then
+    return d.value == mkApp2 (mkConst `unsafeCast [1, 2]) (mkConst `ShareCommon.StateFactory) (mkConst `ShareCommon.StateFactoryImpl)
+  let .lam _ _ result .default := d.value | return false
+  return result.isAppOfArity (ren `ShareCommon.StateFactoryImpl.mk) 7 &&
+    result.getUsedConstants.contains shareFactory.strictToken
+
+public def checkFactoryGet (strict publicStrict reference : Environment) (original model : ConstantInfo)
+    (renameTerm : Expr → Expr) : IO Unit := do
+  let some body := (← templates shareFactory reference).reader | throw <| IO.userError "missing factory reader model"
+  unless isFactoryGet original false && isFactoryGet model true && factoryGetABI reference &&
+      (renameTerm model.value!).eqv body &&
+      (publicStrict.find? model.name).any (fun d => d.isUnsafe && d.value?.isNone) do
+    throw <| IO.userError "incorrect private factory reader or public signature"
+  checkToken shareFactory strict publicStrict reference renameTerm
 
 end OmegaChecks.InitPort.LogicalHandle

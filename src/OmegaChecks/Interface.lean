@@ -230,6 +230,9 @@ private def compare (reference : Environment) (rename : Name → Name) (src dst 
       throw <| IO.userError s!"official declaration is not a proof for {src.name}"
   | .defnInfo x, .defnInfo y =>
     if let some (strict, publicStrict) := foundation then
+      if y.name == OmegaChecks.InitPort.LogicalHandle.factoryGet then
+        OmegaChecks.InitPort.LogicalHandle.checkFactoryGet strict publicStrict reference dst src liftTerm
+        return deps ++ x.value.getUsedConstants
       if OmegaChecks.InitPort.DynamicValue.isAlias (.defnInfo x) true then
         let some publicName := OmegaChecks.InitPort.DynamicValue.operation? y.name | throw <| IO.userError "unexpected dynamic operation"
         OmegaChecks.InitPort.LogicalHandle.checkOpaqueImplementation `Init.Dynamic publicName reference y (liftTerm x.value)

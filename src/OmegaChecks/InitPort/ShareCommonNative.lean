@@ -3,6 +3,7 @@ import all Lean.Environment
 import all Lean.OriginalConstKind
 import all Lean.Compiler.LCNF.ToImpureType
 import all Lean.Compiler.LCNF.MonoTypes
+import Lean.Compiler.BorrowedAnnotation
 import Lean.Compiler.LCNF.EmitC
 import OmegaChecks.InitPort.NativeState
 meta import OmegaChecks.InitPort.NativeState
@@ -25,6 +26,8 @@ public unsafe def main (args : List String) : IO Unit := do
     unless impl == expected && params.map (fun a => (a.ty, a.borrow)) == #[(input, false)] &&
         impl.mangle (pre := "l_") == handle.nativeAllocator do
       throw <| IO.userError s!"unexpected native ABI for {handle.allocator}"
+  let get := LogicalHandle.factoryGet
+  unless LogicalHandle.factoryGetABI official do throw <| IO.userError "unexpected native factory reader"
   let share := `ShareCommon.State.shareCommon
   let shareSymbol := "lean_state_sharecommon"
   let shareArgs := #[(IR.IRType.erased, false), (.tobject, true), (.tobject, false), (.tobject, false)]
@@ -39,6 +42,7 @@ public unsafe def main (args : List String) : IO Unit := do
   let entries : List (Name × String × Array (IR.IRType × Bool) × IR.IRType) := [
     (api.allocator, api.nativeAllocator, #[(.tobject, false)], .tobject),
     (factory.allocator, "omega_share_common_factory_mk", #[(.object, false)], .tobject),
+    (get, get.mangle "l_", #[borrowed], .object),
     (share, shareSymbol, shareArgs, .object),
     (eq, "lean_sharecommon_eq", #[borrowed, borrowed], .uint8),
     (hash, "omega_share_common_object_hash", #[borrowed], .tobject)]
@@ -75,11 +79,32 @@ public unsafe def main (args : List String) : IO Unit := do
       unless info.ctorInfo.cidx == 0 && info.ctorInfo.size == 6 && info.ctorInfo.usize == 0 && info.ctorInfo.ssize == 0 do
         throw <| IO.userError "factory builder differs from the six-callback native layout"
     NativeState.writeCode lib api.privateOwner built NativeState.layouts
+  if env.contains (`Omega ++ get) then
+    let name := `ShareCommon.StateFactoryImpl
+    let built ← NativeState.compileLayouts env (`Omega ++ name)
+    for (e, ctor) in [(official, name ++ `mk), (built, `Omega ++ name ++ `mk)] do
+      let some layout := Compiler.LCNF.ctorLayoutExt.find? e ctor | throw <| IO.userError "missing factory implementation layout"
+      let #[.erased, .erased, .object 0 _, .object 1 _, .object 2 _, .object 3 _, .object 4 _] := layout.fieldInfo
+        | throw <| IO.userError "unexpected factory implementation fields"
+      unless layout.ctorInfo.cidx == 0 && layout.ctorInfo.size == 5 && layout.ctorInfo.usize == 0 && layout.ctorInfo.ssize == 0 do
+        throw <| IO.userError "factory representation differs from the five native callbacks"
+    if !interpreter then NativeState.writeCode lib api.privateOwner built NativeState.layouts
   let env ← importModules #[{module := api.privateOwner, importAll := true}] {}
   let wrappers := [`ShareCommon.instInhabitedState, `ShareCommonT.run, `ShareCommonM.run].map (`Omega ++ ·)
   let wrappers := if interpreter then [] else wrappers.filter env.contains
   let names := roots.map (fun (n, _) => `Omega ++ n) ++ wrappers
   let ctx ← NativeState.localEnv env api.privateOwner names.toArray
+  -- The pinned compiler inferred a borrowed parameter from its identity implementation.
+  -- Record that convention when compiling the extern at the original public type.
+  let ctx ← if roots.any (fun entry => entry.1 == get) then do
+    let target := `Omega ++ get
+    let some (.defnInfo d) := ctx.find? target | throw <| IO.userError "missing factory getter"
+    let .forallE n domain result bi := d.type | throw <| IO.userError "expected factory getter argument"
+    let code := ConstantInfo.defnInfo {d with type := .forallE n (markBorrowed domain) result bi}
+    let kernel := ctx.toKernelEnv
+    pure <| Environment.ofKernelEnv {kernel with constants := {kernel.constants with
+      map₁ := kernel.constants.map₁.insert target code, map₂ := kernel.constants.map₂.erase target}}
+  else pure ctx
   let compiled ← NativeState.compile ctx do
     for (n, symbol, _, _) in roots do
       let strict := `Omega ++ n

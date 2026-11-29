@@ -81,13 +81,16 @@ def link_owner(out, directory, parts):
     return out
 
 
-def check_runtime_ir(stage, library, adapter, consumer):
+def check_runtime_ir(stage, library, adapter, consumer, *, factory_reader=False):
     check = stage / (consumer + "-ir")
     check.mkdir()
     source = check / "extern.c"
     run("lake", "env", "lean", "--run", HERE / (adapter + "Native.lean"), "--interpreter", library, source)
     shim = check / ("extern" + (sysconfig.get_config_var("SHLIB_SUFFIX") or ".so"))
     run("leanc", "-shared", "-fPIC", "-DLEAN_EXPORTING", "-I", HERE, source, "-o", shim)
+    if factory_reader:
+        run("lean", "-R", STRICT_SOURCES, "-o", check / "FactoryReadConsumer.olean", STRICT_SOURCES / "FactoryReadConsumer.lean",
+            env={**os.environ, "LEAN_PATH": str(library)})
     run("lean", "-R", STRICT_SOURCES, "-o", check / (consumer + "Consumer.olean"), STRICT_SOURCES / (consumer + "Consumer.lean"),
         env={**os.environ, "LEAN_PATH": str(library)})
     run("lake", "env", "lean", "--load-dynlib=" + str(shim), "--run", HERE / "consumers" / (consumer + "IRConsumer.lean"),

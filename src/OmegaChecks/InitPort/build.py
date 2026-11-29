@@ -180,12 +180,17 @@ def has_interfaces(inventory, required):
     return all((mod, name) in installed for mod, names in required.items() for name in names)
 
 
-def check_state_consumer(stage, artifact, tool, filename, objects):
+def check_state_consumer(stage, artifact, tool, filename, objects, *, factory_reader=False):
     consumer = stage / (filename + "-consumer.c")
     run("lean", "-R", STRICT_SOURCES, "-c", consumer, STRICT_SOURCES / (tool + "Consumer.lean"),
         env={**os.environ, "LEAN_PATH": str(artifact)})
     app = stage / (filename + "-consumer")
     flags = []
+    if factory_reader:
+        reader = stage / "factory-reader.c"
+        run("lean", "-R", STRICT_SOURCES, "-c", reader, STRICT_SOURCES / "FactoryReadConsumer.lean",
+            env={**os.environ, "LEAN_PATH": str(artifact)})
+        flags = ["-DOMEGA_FACTORY_READER", reader]
     if tool == "Promise":
         bridge = (stage / "promise.c").read_text()
         flags = ["-DOMEGA_PROMISE_RESULT=" + native_entry(bridge, "IO_Promise_result_x3f___boxed"),
@@ -347,10 +352,11 @@ def generate(stage, product, seed, roots, excluded):
         required = {"Init.ShareCommon": {"ShareCommon.StateFactory.mk", "ShareCommon.State.mk",
                                          "ShareCommon.State.shareCommon", "ShareCommonM.run"}}
         if sharing and has_interfaces(inventory, required):
+            reader = has_interfaces(inventory, {"Init.ShareCommon": {"ShareCommon.StateFactory.get"}})
             if objects is None:
-                check_runtime_ir(stage, artifact, "ShareCommon", "ShareCommon")
+                check_runtime_ir(stage, artifact, "ShareCommon", "ShareCommon", factory_reader=reader)
             else:
-                check_state_consumer(stage, artifact, "ShareCommon", "share_common", objects)
+                check_state_consumer(stage, artifact, "ShareCommon", "share_common", objects, factory_reader=reader)
         if sharing and has_interfaces(inventory, {"Init.ShareCommon": {"ShareCommon.Object.eq", "ShareCommon.Object.hash"}}):
             if objects is None:
                 check_runtime_ir(stage, artifact, "ShareCommon", "ShareObject")

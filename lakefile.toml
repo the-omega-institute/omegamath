@@ -49,6 +49,7 @@ roots = [
   "OmegaChecks.AuditCache",
   "OmegaChecks.FieldMethods",
   "OmegaChecks.InitInventory.PointerObservations",
+  "OmegaChecks.InitInventory.StateFactory",
   "OmegaChecks.Interface",
   "OmegaChecks.ModuleSurface",
   "OmegaChecks.Portable.Common",

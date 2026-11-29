@@ -359,7 +359,7 @@ def check_coverage(official):
             if reduction_axiom != "lcProof" or port or axiom or not row.get("unsafe") or target != "sorryAx":
                 raise ValueError("invalid pinned reduction boundary for unsafeCast")
         elif site == ("Init.ShareCommon", "ShareCommon.StateFactory.get"):
-            if (reduction_axiom != "lcProof" or port or axiom or not row.get("unsafe")
+            if (reduction_axiom != "lcProof" or axiom or not row.get("unsafe")
                     or row.get("logicalConsequence") != "False"
                     or row.get("logicalConsequenceWitness") != "OmegaChecks.InitBoundaries.FactoryCarriers.noGetCast"):
                 raise ValueError("invalid pinned reduction boundary for ShareCommon.StateFactory.get")
@@ -371,6 +371,12 @@ def check_coverage(official):
                 raise ValueError(f"invalid byte array read boundary for {name}")
         elif reduction_axiom:
             raise ValueError(f"unexpected kernel reduction axiom for {owner}/{name}")
+        factory_read = site == ("Init.ShareCommon", "ShareCommon.StateFactory.get") and port
+        if row.get("checkedFactoryRead", False) is not factory_read or (factory_read and (
+                row.get("strictUnsafe") is not True or row.get("strictNativeSignature") is not True or
+                row.get("originalTypeChecked") is not True or row.get("kind") != "definition" or
+                row.get("strictModule") != "OmegaInit.ShareCommon" or row.get("partial") or row.get("strictPartial"))):
+            raise ValueError(f"uncertified native factory reader at {site}")
         cast_refuter = row.get("safeCastRefuter")
         if cast_refuter is not None and (site != ("Init.Prelude", "unsafeCast") or
                 cast_refuter != "OmegaChecks.InitBoundaries.noSafeCastAtProp" or

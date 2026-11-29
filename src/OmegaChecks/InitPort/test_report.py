@@ -96,6 +96,18 @@ class CoverageTest(unittest.TestCase):
         data["certifiedEmptyReadMajors"] = [[owner, name, "False"]]
         self.assertEqual(check_coverage(data), (0, []))
 
+    def test_factory_reader_requires_its_native_and_logical_checks(self):
+        owner, name = "Init.ShareCommon", "ShareCommon.StateFactory.get"
+        row = site(owner, name, kind="definition", unsafe=True, kernelReductionAxiom="lcProof",
+                   logicalConsequence="False", logicalConsequenceWitness="OmegaChecks.InitBoundaries.FactoryCarriers.noGetCast")
+        self.assertEqual(check_coverage(inventory(row)), (0, [(owner, name)]))
+        port = {**row, "matchingNameAndModule": True, "originalTypeChecked": True, "strictModule": "OmegaInit.ShareCommon",
+                "strictUnsafe": True, "strictNativeSignature": True, "checkedFactoryRead": True}
+        self.assertEqual(check_coverage(inventory(port)), (0, []))
+        for key in ("checkedFactoryRead", "strictUnsafe", "strictNativeSignature", "originalTypeChecked"):
+            with self.subTest(key=key), self.assertRaisesRegex(ValueError, "uncertified native factory reader"):
+                check_coverage(inventory({**port, key: False}))
+
     def test_unsafe_cast_requires_its_pinned_kernel_reduction(self):
         cast = site("Init.Prelude", "unsafeCast", kind="definition", unsafe=True,
                     impliesAxiom="sorryAx", reductionWitness="sorryAxFromUnsafeCast")

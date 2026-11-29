@@ -18,6 +18,8 @@ meta import OmegaChecks.InitInventory.OriginalType
 import OmegaChecks.InitInventory.ConstructorIff
 meta import OmegaChecks.InitInventory.ConstructorIff
 meta import OmegaChecks.InitCompiler.RootNames
+import OmegaChecks.InitPort.LogicalHandle
+meta import OmegaChecks.InitPort.LogicalHandle
 import OmegaChecks.InitPort.UnsafeRuntime
 meta import OmegaChecks.InitPort.UnsafeRuntime
 import OmegaChecks.InitPort.EffectRun
@@ -899,6 +901,18 @@ private def inventory (lib strictDir : System.FilePath) (visible strict full wit
       else pure none
       let observer := (owner == `Init.Util && [`isExclusiveUnsafe, `ptrAddrUnsafe].contains name) ||
         (owner == `Init.ShareCommon && [`ShareCommon.Object.eq, `ShareCommon.Object.hash].contains name)
+      let factoryGet := matched && owner == `Init.ShareCommon && name == OmegaChecks.InitPort.LogicalHandle.factoryGet
+      if factoryGet then
+        let some dst := strictInfo | throwError "missing factory getter"
+        unless (visible.find? name).any (fun ci => ci.isUnsafe && ci.value?.isNone) &&
+            officialSigs.contains name && strictSigs.contains strictName do
+          throwError "missing public or native factory read signature"
+        OmegaChecks.InitPort.LogicalHandle.checkFactoryGet full strict witnesses info dst
+          (InitKernelPort.translate InitKernelPort.originalName)
+        let some (.extern _ #[p] .object ⟨[.standard `all symbol]⟩) := IR.findEnvDecl full strictName
+          | throwError "missing native factory getter"
+        unless p.ty == .tobject && p.borrow && symbol == name.mangle "l_" do
+          throwError "incorrect borrow, result, or symbol for factory getter"
       let checkedUnsafeRuntime ← if matched && observer then do
         let some dst := full.find? strictName | throwError "missing private observation {strictName}"
         let some symbol := OmegaChecks.InitPort.UnsafeRuntime.observerSymbol? official owner name false
@@ -1022,6 +1036,7 @@ private def inventory (lib strictDir : System.FilePath) (visible strict full wit
         | none => row
       let row := if let some target := endpointType then row.setObjVal! "specializedEndpointType" (toJson target) else row
       let row := if addressCallback then row.setObjVal! "checkedAddressCallback" (toJson true) else row
+      let row := if factoryGet then row.setObjVal! "checkedFactoryRead" (toJson true) else row
       let row := if emptyRead then row.setObjVal! "publicEmptyReadMajor" (toJson "False") else row
       let row := if flatOrderChoice then row.setObjVal! "publicFlatOrderIndexImplies" (toJson "Classical.choice") else row
       let row := if let some refuter := safeCastRefuter then
@@ -1079,6 +1094,7 @@ def main (args : List String) : IO Unit := do
     {module := `OmegaChecks.InitInventory.ChoiceOperands}, {module := `OmegaChecks.InitInventory.Quotient},
     {module := `OmegaChecks.InitInventory.RefinedQuotient}, {module := `OmegaChecks.InitInventory.StateFactory},
     {module := `OmegaChecks.InitInventory.FlatOrderChoice, importAll := true},
+    {module := `OmegaChecks.InitPort.LogicalHandle, importAll := true},
     {module := `OmegaChecks.InitInventory.ByteArrayReads, importAll := true}, {module := `OmegaChecks.InitInventory.EnvelopeOrder},
     {module := `OmegaChecks.InitInventory.EnvelopeProjection},
     {module := `OmegaChecks.InitInventory.WeakRingComparison}, {module := `OmegaChecks.InitInventory.Scan},
@@ -1106,7 +1122,9 @@ def main (args : List String) : IO Unit := do
   if basis.contains `OmegaInit.ShareCommon then
     let observation := ``OmegaChecks.InitBoundaries.FactoryCarriers.smallObservableFactory
     let kernel ← OmegaChecks.InitPort.restoreEvidence witnesses full.toKernelEnv observation
-    discard <| OmegaChecks.InitPort.replayStrict kernel #[InitKernelPort.portName observation]
+    let roundtrip := ``OmegaChecks.InitPort.FactoryModel.read_write
+    let kernel ← OmegaChecks.InitPort.restoreEvidence witnesses kernel roundtrip
+    discard <| OmegaChecks.InitPort.replayStrict kernel #[InitKernelPort.portName observation, InitKernelPort.portName roundtrip]
   if basis.contains `OmegaInit.Data.Iterators.Internal.LawfulMonadLiftFunction then
     OmegaChecks.InitBoundaries.MonadLift.replay witnesses full
   if basis.contains `OmegaInit.Data.List.ToArray then
