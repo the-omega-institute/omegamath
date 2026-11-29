@@ -5,6 +5,7 @@ Authors: Mario Carneiro
 -/
 module
 prelude
+public import OmegaInit.WF
 import OmegaInit.Data.Bool
 public import OmegaInit.Core
 public import OmegaInit.Data.Option.Instances
@@ -155,3 +156,5 @@ port_proof Option.pmap_some'
 Both singleton laws are equivalent to returning some on inhabited subsingletons
 (OptionSelector.eqSomeIff and eqDefaultIff). Preserving Option.isSome_choice
 on every inhabited type yields Classical.choice by OptionSelector.fromSome. -/
+
+port_proof Option.wellFounded_lt
