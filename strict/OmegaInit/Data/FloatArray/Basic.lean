@@ -1,0 +1,122 @@
+/-
+Copyright (c) 2020 Microsoft Corporation. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Author: Leonardo de Moura
+-/
+module
+
+prelude
+public import OmegaInit.Data.Float.Float
+import OmegaInit.Ext
+public import OmegaInit.GetElem
+public import OmegaInit.Data.ToString.Extra
+
+import OmegaInit.SizeOf
+import OmegaInit.Data.Array.Basic
+
+port_native_records FloatArray
+port_definition FloatArray.ctorIdx keeping_private_names with_pinned_visibility
+port_definition FloatArray.noConfusionType keeping_private_names with_pinned_visibility
+port_definition FloatArray.noConfusion keeping_private_names with_pinned_visibility
+port_definition FloatArray.mk.noConfusion keeping_private_names with_pinned_visibility
+port_definition FloatArray._sizeOf_1 keeping_private_names with_pinned_visibility
+port_definition FloatArray._sizeOf_inst keeping_private_names with_pinned_visibility
+port_proof FloatArray.mk.sizeOf_spec by_constructive_casts
+port_proof FloatArray.mk.inj by_constructive_casts
+
+port_private_declaration FloatArray.instBEq.beq.match_1 keeping_private_names
+port_definition FloatArray.instBEq.beq with_native_code keeping_private_names with_pinned_visibility
+port_definition FloatArray.instBEq with_native_code keeping_private_names with_pinned_visibility
+port_private_declaration FloatArray.ext.match_1 keeping_private_names
+port_proof FloatArray.ext by_constructive_casts
+port_proof FloatArray.ext_iff by_constructive_casts
+
+port_definition FloatArray.emptyWithCapacity with_native_code keeping_private_names with_pinned_visibility
+port_definition FloatArray.empty with_native_code keeping_private_names with_pinned_visibility
+port_definition FloatArray.instInhabited with_native_code keeping_private_names with_pinned_visibility
+port_definition FloatArray.instEmptyCollection with_native_code keeping_private_names with_pinned_visibility
+
+port_private_declaration FloatArray.push.match_1 keeping_private_names
+port_definition FloatArray.push with_native_code keeping_private_names with_pinned_visibility
+port_private_declaration FloatArray.size.match_1 keeping_private_names
+port_definition FloatArray.size with_native_code keeping_private_names with_pinned_visibility
+port_definition FloatArray.usize with_native_code keeping_private_names with_pinned_visibility
+
+port_private_declaration FloatArray.uget.match_1 keeping_private_names
+port_definition FloatArray.uget with_native_code keeping_private_names with_pinned_visibility
+port_definition FloatArray.get._auto_1 keeping_private_names with_pinned_visibility
+port_private_declaration FloatArray.get.match_1 keeping_private_names
+port_definition FloatArray.get with_native_code keeping_private_names with_pinned_visibility
+port_private_declaration FloatArray.get!.match_1 keeping_private_names
+port_definition FloatArray.get! with_native_code keeping_private_names with_pinned_visibility
+port_definition FloatArray.get? with_native_code keeping_private_names with_pinned_visibility
+port_definition FloatArray.instGetElemNatFloatLtSize with_native_code keeping_private_names with_pinned_visibility
+port_definition FloatArray.instGetElemUSizeFloatLtNatToNatSize with_native_code keeping_private_names with_pinned_visibility
+
+port_definition FloatArray.uset._auto_1 keeping_private_names with_pinned_visibility
+port_private_declaration FloatArray.uset.match_1 keeping_private_names
+port_definition FloatArray.uset with_native_code keeping_private_names with_pinned_visibility
+port_definition FloatArray.set._auto_1 keeping_private_names with_pinned_visibility
+port_private_declaration FloatArray.set.match_1 keeping_private_names
+port_definition FloatArray.set with_native_code keeping_private_names with_pinned_visibility
+port_private_declaration FloatArray.set!.match_1 keeping_private_names
+port_definition FloatArray.set! with_native_code keeping_private_names with_pinned_visibility
+
+port_definition FloatArray.markLinear with_native_code keeping_private_names with_pinned_visibility
+port_proof FloatArray.markLinear_eq by_reflexivity
+port_definition FloatArray.propagateMark with_native_code keeping_private_names with_pinned_visibility
+port_proof FloatArray.propagateMark_eq by_reflexivity
+
+port_definition FloatArray.isEmpty with_native_code keeping_private_names with_pinned_visibility
+port_private_declaration FloatArray.toList.loop keeping_private_names
+port_definition FloatArray.toList with_native_code keeping_private_names with_pinned_visibility
+
+port_private_declaration FloatArray.forInUnsafe.loop.match_1 keeping_private_names
+
+/- The pinned private traversal and fold workers use lcProof for the subscript bound.
+Their public unsafe entry points use the checked, fuel-bounded word loops. -/
+attribute [local csimp] Omega.Nat.rec_eq_recCompiled
+port_alternative_definition FloatArray.forInUnsafe from OmegaChecks.InitPort.Alternatives.WordForIn
+port_private_declaration FloatArray.forIn.loop._proof_1 keeping_private_names
+port_private_declaration FloatArray.forIn._proof_1 keeping_private_names
+port_private_declaration FloatArray.forIn.loop._proof_2 keeping_private_names
+port_private_declaration FloatArray.forIn.loop._proof_3 keeping_private_names
+port_private_declaration FloatArray.forIn.loop.match_1 keeping_private_names
+port_private_declaration FloatArray.forIn.loop._proof_4 keeping_private_names
+port_private_declaration FloatArray.forIn.loop._f keeping_private_names
+port_structural_code private FloatArray.forIn.loop on_arg 6 keeping_private_names
+port_definition FloatArray.forIn with_native_code keeping_private_names with_pinned_visibility
+port_definition FloatArray.instForInFloatOfMonad with_native_code keeping_private_names with_pinned_visibility
+
+port_alternative_definition FloatArray.foldlMUnsafe from OmegaChecks.InitPort.Alternatives.WordFold
+port_private_declaration FloatArray.foldlM.loop.match_1 keeping_private_names
+port_private_declaration FloatArray.foldlM.loop._proof_1 keeping_private_names
+port_private_declaration FloatArray.foldlM.loop._f keeping_private_names
+port_structural_code private FloatArray.foldlM.loop on_arg 8 keeping_private_names
+port_definition FloatArray.foldlM with_native_code keeping_private_names with_pinned_visibility
+port_definition FloatArray.foldl with_native_code keeping_private_names with_pinned_visibility
+
+port_private_declaration List.toFloatArray.match_1 keeping_private_names
+port_private_declaration List.toFloatArray.loop._f keeping_private_names
+port_structural_code private List.toFloatArray.loop on_arg 1 keeping_private_names
+port_definition List.toFloatArray with_native_code keeping_private_names with_pinned_visibility
+port_definition instToStringFloatArray with_native_code keeping_private_names with_pinned_visibility
+
+attribute [instance] Omega.FloatArray._sizeOf_inst Omega.FloatArray.instBEq
+attribute [instance] Omega.FloatArray.instInhabited Omega.FloatArray.instEmptyCollection
+attribute [instance] Omega.FloatArray.instGetElemNatFloatLtSize Omega.FloatArray.instGetElemUSizeFloatLtNatToNatSize
+attribute [instance] Omega.FloatArray.instForInFloatOfMonad Omega.instToStringFloatArray
+attribute [never_extract] Omega.FloatArray.markLinear Omega.FloatArray.propagateMark
+attribute [defeq] Omega.FloatArray.markLinear_eq
+attribute [defeq] Omega.FloatArray.propagateMark_eq
+attribute [simp] Omega.FloatArray.mk.sizeOf_spec
+port_simp_unfolding FloatArray.usize
+attribute [simp] Omega.FloatArray.markLinear_eq Omega.FloatArray.propagateMark_eq
+port_grind_pattern FloatArray.mk.sizeOf_spec
+port_grind_pattern FloatArray.markLinear_eq
+port_grind_pattern FloatArray.propagateMark_eq
+port_ext Omega.FloatArray.ext
+
+/- FloatArray.mk.injEq identifies the constructor equality proposition with a field equality
+proposition. The pinned proof uses propext. FloatArray.mk.inj and FloatArray.ext give
+the two directions. -/

@@ -13,6 +13,7 @@ public import OmegaInit.GetElem
 public import OmegaInit.WF
 public import OmegaInit.Data.Nat.Basic
 public import OmegaInit.Data.Array.Set
+public import OmegaInit.Data.UInt.BasicAux
 
 noncomputable section
 
@@ -122,7 +123,13 @@ port_proof Array.reverse.loop.eq_def by_constructive_casts
 
 port_native_records Array.Mem
 port_definition Array.instMembership with_native_code
-attribute [instance] Omega.Array.instMembership Omega.Array.instBEq
+port_definition Array.uget with_native_code keeping_private_names with_pinned_visibility
+port_definition Array.uset with_native_code keeping_private_names with_pinned_visibility
+port_proof Array.uget.eq_1 by_reflexivity
+attribute [defeq, simp] Omega.Array.uget.eq_1
+port_simp_unfolding Array.uget
+port_definition Array.instGetElemUSizeLtNatToNatSize with_native_code keeping_private_names with_pinned_visibility
+attribute [instance] Omega.Array.instMembership Omega.Array.instGetElemUSizeLtNatToNatSize Omega.Array.instBEq
 port_definition Array.foldrM.fold._f
 port_definition Array.foldrM.fold
 port_structural_code Array.foldrM.fold on_arg 7

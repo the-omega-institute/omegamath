@@ -1,6 +1,8 @@
 #include "literal_runtime.c"
 #include "string_bootstrap_runtime.c"
 #include "strict_array_set.h"
+#include "strict_float_array.h"
+#include "float_bits.h"
 #include "array_map_runtime.h"
 #include "task_runtime.c"
 #include "promise_runtime.c"
@@ -50,6 +52,50 @@ LEAN_EXPORT lean_obj_res omega_word_ByteArray_get_x21(b_lean_obj_arg bytes, b_le
     lean_object *byte = lean_ctor_get(xs, 0);
     lean_inc(byte);
     return byte;
+}
+
+LEAN_EXPORT lean_obj_res omega_word_Float_toString(lean_obj_arg value) {
+    lean_object *native = lean_float_to_string(omega_float_from_nat_bits(value));
+    lean_dec(value);
+    lean_object *result = omega_string_from_lean(native);
+    lean_dec(native);
+    return result;
+}
+
+LEAN_EXPORT lean_obj_res omega_word_FloatArray_mk(lean_obj_arg data) {
+    return omega_float_array_wrap_list(data);
+}
+
+LEAN_EXPORT lean_obj_res omega_word_FloatArray_emptyWithCapacity(b_lean_obj_arg capacity) {
+    return omega_float_array_empty(capacity);
+}
+
+LEAN_EXPORT lean_obj_res omega_word_FloatArray_get_x21(b_lean_obj_arg xs, b_lean_obj_arg index) {
+    return omega_float_list_get(lean_ctor_get(xs, 0), index);
+}
+
+LEAN_EXPORT lean_obj_res omega_word_FloatArray_set_x21(lean_obj_arg xs, b_lean_obj_arg index, lean_obj_arg value) {
+    return omega_float_array_set(xs, index, value);
+}
+
+LEAN_EXPORT lean_obj_res omega_word_FloatArray_set(lean_obj_arg xs, b_lean_obj_arg index, lean_obj_arg value) {
+    return omega_float_array_set(xs, index, value);
+}
+
+LEAN_EXPORT lean_obj_res omega_word_FloatArray_uset(lean_obj_arg xs, lean_obj_arg index, lean_obj_arg value) {
+    return omega_float_array_uset(xs, index, value);
+}
+
+LEAN_EXPORT lean_obj_res omega_word_FloatArray_push(lean_obj_arg xs, lean_obj_arg value) {
+    return omega_float_array_push(xs, value);
+}
+
+LEAN_EXPORT lean_obj_res omega_word_FloatArray_markLinear(lean_obj_arg xs) {
+    return omega_float_array_mark(xs);
+}
+
+LEAN_EXPORT lean_obj_res omega_word_FloatArray_propagateMark(b_lean_obj_arg src, lean_obj_arg dst) {
+    return omega_float_array_propagate(src, dst);
 }
 
 LEAN_EXPORT lean_obj_res omega_word_Array_mapMono(lean_obj_arg xs, lean_obj_arg f) {

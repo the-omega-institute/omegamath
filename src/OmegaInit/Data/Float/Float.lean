@@ -6,8 +6,11 @@ public import OmegaInit.Data.ToString.Basic
 /-! Namespace aliases to the pinned public interface. -/
 public section
 namespace Omega
-export _root_ (Float Float.ofModel.inj Float.ofModel.noConfusion Float.ofModel.sizeOf_spec instDecidableEqFloat instDecidableEqFloat.decEq instDecidableEqFloat.decEq.match_1 instNonemptyFloat)
+export _root_ (Float Float.ofModel.inj Float.ofModel.noConfusion Float.ofModel.sizeOf_spec instBEqFloat instDecidableEqFloat instDecidableEqFloat.decEq instDecidableEqFloat.decEq.match_1 instInhabitedFloat instNonemptyFloat instToStringFloat)
 end Omega
 namespace Omega.Float
-export _root_.Float (casesOn ctorIdx inf nan noConfusion noConfusionType ofBits ofModel rec recOn toBits toModel)
+export _root_.Float (beq casesOn ctorIdx inf nan noConfusion noConfusionType ofBits ofModel rec recOn toBits toModel toString)
 end Omega.Float
+namespace Omega.UInt64
+export _root_.UInt64 (toFloat)
+end Omega.UInt64

@@ -30,8 +30,18 @@ port_definition instDecidableEqFloat.decEq.match_1 with_native_code keeping_priv
 port_definition instDecidableEqFloat.decEq with_native_code keeping_private_names with_pinned_visibility
 port_definition instDecidableEqFloat with_native_code keeping_private_names with_pinned_visibility
 
-attribute [instance] Omega.instDecidableEqFloat
-attribute [instance] Omega.instNonemptyFloat
+port_definition Float.beq with_native_code keeping_private_names with_pinned_visibility
+port_definition instBEqFloat with_native_code keeping_private_names with_pinned_visibility
+port_definition UInt64.toFloat with_native_code keeping_private_names with_pinned_visibility
+port_definition instInhabitedFloat with_native_code keeping_private_names with_pinned_visibility
+
+@[extern "omega_word_Float_toString"]
+public opaque Omega.Float.toString : Omega.Float → Omega.String :=
+  fun _ => Omega.String.instInhabited.default
+
+port_definition instToStringFloat with_native_code keeping_private_names with_pinned_visibility
+attribute [instance] Omega.Float._sizeOf_inst Omega.instDecidableEqFloat Omega.instNonemptyFloat
+attribute [instance] Omega.instBEqFloat Omega.instToStringFloat Omega.instInhabitedFloat
 
 /- Open: Float.ofModel.injEq equates two propositions. Its pinned proof uses
 propext. Float.ofModel.inj gives injectivity of the model constructor. -/

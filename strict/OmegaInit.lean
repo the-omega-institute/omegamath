@@ -53,6 +53,7 @@ public import OmegaInit.Data.Fin.Log2
 public import OmegaInit.Data.Fin.MinMax
 public import OmegaInit.Data.Fin.OverflowAware
 public import OmegaInit.Data.Float
+public import OmegaInit.Data.FloatArray
 public import OmegaInit.Data.SInt.Float
 public import OmegaInit.Data.SInt.Float32
 public import OmegaInit.Data.Format.Basic
