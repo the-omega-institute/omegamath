@@ -91,12 +91,12 @@ attribute [instance] Omega.String.Slice.Pattern.ToForwardSearcher.DefaultForward
 
 namespace Omega.String.Slice.Pattern
 /-- Run the default forward searcher using its finite traversal witness. -/
-public instance (priority := 100) ToForwardSearcher.DefaultForwardSearcher._finiteIteratorLoop.{u}
+public instance (priority := 100) ToForwardSearcher.DefaultForwardSearcher._finiteIteratorLoop.{u_1}
     {ρ : Type} (pat : ρ) {s : String.Slice} [ForwardPattern pat]
     [Std.Iterators.Finite (ToForwardSearcher.DefaultForwardSearcher pat s) Id] :
-    Std.IteratorLoop (ToForwardSearcher.DefaultForwardSearcher pat s) Id Id.{u} :=
+    Std.IteratorLoop (ToForwardSearcher.DefaultForwardSearcher pat s) Id Id.{u_1} :=
   let loop {α β : Type} [Std.Iterator α Id β] [Std.Iterators.Finite α Id] :
-      Std.IteratorLoop α Id Id.{u} := {
+      Std.IteratorLoop α Id Id.{u_1} := {
     forIn := fun liftStep acc p it init =>
       Std.IterM.DefaultConsumers.forIn'.wf liftStep acc p Std.IteratorLoop.wellFounded_of_finite
         it init _ (fun _ h => h) }
@@ -109,12 +109,12 @@ attribute [instance] Omega.String.Slice.Pattern.ToBackwardSearcher.DefaultBackwa
 
 namespace Omega.String.Slice.Pattern
 /-- Run the default backward searcher using its finite traversal witness. -/
-public instance (priority := 100) ToBackwardSearcher.DefaultBackwardSearcher._finiteIteratorLoop.{u}
+public instance (priority := 100) ToBackwardSearcher.DefaultBackwardSearcher._finiteIteratorLoop.{u_1}
     {ρ : Type} (pat : ρ) {s : String.Slice} [BackwardPattern pat]
     [Std.Iterators.Finite (ToBackwardSearcher.DefaultBackwardSearcher pat s) Id] :
-    Std.IteratorLoop (ToBackwardSearcher.DefaultBackwardSearcher pat s) Id Id.{u} :=
+    Std.IteratorLoop (ToBackwardSearcher.DefaultBackwardSearcher pat s) Id Id.{u_1} :=
   let loop {α β : Type} [Std.Iterator α Id β] [Std.Iterators.Finite α Id] :
-      Std.IteratorLoop α Id Id.{u} := {
+      Std.IteratorLoop α Id Id.{u_1} := {
     forIn := fun liftStep acc p it init =>
       Std.IterM.DefaultConsumers.forIn'.wf liftStep acc p Std.IteratorLoop.wellFounded_of_finite
         it init _ (fun _ h => h) }
