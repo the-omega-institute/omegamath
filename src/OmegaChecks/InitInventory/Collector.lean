@@ -569,59 +569,79 @@ private theorem indexFinite {f : Nat → Bool} (sticky : ∀ i, f i = true → f
       change n - (k + 1) + 1 < n - k + 1
       omega
 
-private theorem firstIndexHit {f : Nat → Bool} (sticky : ∀ i, f i = true → f (i+1) = true)
-    {n : Nat} (hit : f n = true) (k : Nat) :
-    letI := indexIterator f
-    ∃ j, (⟨some k⟩ : Iter (α := Option Nat) Nat).atIdxSlow? 0 = some j ∧ f j = true := by
+/-- The state contains the position of the next bounded simulation to inspect. -/
+def lookupSignalAt (lookup : type_of% (@Std.Iter.atIdxSlow?.{0})) (f : Nat → Bool) (k : Nat) : Option Nat :=
   letI := indexIterator f
-  letI := indexFinite sticky hit
-  have unroll (k : Nat) :
-      (⟨some k⟩ : Iter (α := Option Nat) Nat).atIdxSlow? 0 =
-        if f k then some k else (⟨some (k+1)⟩ : Iter (α := Option Nat) Nat).atIdxSlow? 0 := by
-    rw [Iter.atIdxSlow?_eq_match]
-    have eq := congrArg (fun q => (IterM.Step.toPure (it := (⟨some k⟩ : Iter (α := Option Nat) Nat).toIterM) q).val)
-      (Shrink.inflate_deflate (x := (⟨indexStep f ⟨some k⟩, rfl⟩ : (⟨some k⟩ : IterM (α := Option Nat) Id Nat).Step)))
-    change (⟨some k⟩ : Iter (α := Option Nat) Nat).step.val = _ at eq
-    rw [eq]
-    cases e : f k <;> simp [IterM.Step.toPure, indexStep, e, IterStep.mapIterator, IterM.toIter]
-  generalize heq : n - k = fuel
-  induction fuel generalizing k with
-  | zero =>
-    have yes := signal_after sticky hit (Nat.le_of_sub_eq_zero heq)
-    exact ⟨k, by rw [unroll, yes]; rfl, yes⟩
-  | succ fuel ih =>
-    cases e : f k with
-    | true => exact ⟨k, by rw [unroll, e]; rfl, e⟩
-    | false =>
-      obtain ⟨j, hj, h⟩ := ih (k+1) (by omega)
-      exact ⟨j, by rw [unroll, e]; exact hj, h⟩
+  lookup 0 (⟨some k⟩ : Iter (α := Option Nat) Nat)
 
 /-- Read index zero from the iterator that skips until the signal becomes true. -/
 def firstSignalIndex (lookup : type_of% (@Std.Iter.atIdxSlow?.{0})) (f : Nat → Bool) : Nat :=
+  (lookupSignalAt @lookup f 0).getD 0
+
+/-- Once a sticky signal has a hit, the search iterator is finite. The lookup then
+returns its current position on a hit and otherwise continues at the successor. -/
+def LookupZeroSteps (lookup : type_of% (@Std.Iter.atIdxSlow?.{0})) : Prop :=
+  ∀ (f : Nat → Bool), (∀ i, f i = true → f (i+1) = true) → (∃ n, f n = true) →
+    ∀ k, lookupSignalAt @lookup f k = if f k then some k else lookupSignalAt @lookup f (k+1)
+
+theorem firstSignalIndex_hits_of_steps (lookup : type_of% (@Std.Iter.atIdxSlow?.{0}))
+    (steps : LookupZeroSteps @lookup) (f : Nat → Bool) (sticky : ∀ i, f i = true → f (i+1) = true)
+    {n : Nat} (hit : f n = true) : f (firstSignalIndex @lookup f) = true := by
+  have unroll := steps f sticky ⟨n, hit⟩
+  have reaches (fuel k : Nat) (enough : n ≤ k + fuel) :
+      f ((lookupSignalAt @lookup f k).getD 0) = true := by
+    induction fuel generalizing k with
+    | zero =>
+      have yes := signal_after sticky hit (Nat.add_zero k ▸ enough)
+      rw [unroll, yes]
+      exact yes
+    | succ fuel ih =>
+      cases atK : f k with
+      | true => rw [unroll, atK]; exact atK
+      | false => rw [unroll, atK]; exact ih (k+1) (Nat.succ_add k fuel ▸ enough)
+  exact reaches n 0 ((Nat.zero_add n).symm ▸ Nat.le_refl n)
+
+theorem lookupZeroStepsOfFiniteAgreement (lookup : type_of% (@Std.Iter.atIdxSlow?.{0}))
+    (correct : ∀ {α β : Type} [Iterator α Id β] [Finite α Id] (it : Iter (α := α) β),
+      lookup 0 it = it.atIdxSlow? 0) : LookupZeroSteps @lookup := by
+  intro f sticky occurs k
+  obtain ⟨n, hit⟩ := occurs
   letI := indexIterator f
-  (lookup 0 (⟨some 0⟩ : Iter (α := Option Nat) Nat)).getD 0
+  letI := indexFinite sticky hit
+  unfold lookupSignalAt
+  rw [correct _, correct (⟨some (k+1)⟩ : Iter (α := Option Nat) Nat)]
+  rw [Iter.atIdxSlow?_eq_match]
+  have eq := congrArg (fun q => (IterM.Step.toPure (it := (⟨some k⟩ : Iter (α := Option Nat) Nat).toIterM) q).val)
+      (Shrink.inflate_deflate (x := (⟨indexStep f ⟨some k⟩, rfl⟩ : (⟨some k⟩ : IterM (α := Option Nat) Id Nat).Step)))
+  change (⟨some k⟩ : Iter (α := Option Nat) Nat).step.val = _ at eq
+  rw [eq]
+  cases e : f k <;> simp [IterM.Step.toPure, indexStep, e, IterStep.mapIterator, IterM.toIter]
 
 theorem firstSignalIndex_hits (lookup : type_of% (@Std.Iter.atIdxSlow?.{0}))
     (correct : ∀ {α β : Type} [Iterator α Id β] [Finite α Id] (it : Iter (α := α) β),
       lookup 0 it = it.atIdxSlow? 0) (f : Nat → Bool) (sticky : ∀ i, f i = true → f (i+1) = true)
-    {n : Nat} (hit : f n = true) : f (firstSignalIndex @lookup f) = true := by
-  letI := indexIterator f
-  letI := indexFinite sticky hit
-  obtain ⟨j, hj, sign⟩ := firstIndexHit sticky hit 0
-  unfold firstSignalIndex
-  rw [correct _, hj]
-  exact sign
+    {n : Nat} (hit : f n = true) : f (firstSignalIndex @lookup f) = true :=
+  firstSignalIndex_hits_of_steps @lookup (lookupZeroStepsOfFiniteAgreement @lookup correct) f sticky hit
+
+/-- The finite-step equation alone decides whether an arbitrary Boolean stream has a hit. -/
+def limitedOmniscienceFromLookupSteps (lookup : type_of% (@Std.Iter.atIdxSlow?.{0}))
+    (steps : LookupZeroSteps @lookup) (f : Nat → Bool) : Decidable (∃ i, f i = true) := by
+  cases sign : seen f (firstSignalIndex @lookup (seen f)) with
+  | true => exact isTrue (hit_of_seen f _ sign)
+  | false =>
+    exact isFalse fun ⟨i, hi⟩ => Bool.noConfusion (sign.symm.trans
+      (firstSignalIndex_hits_of_steps @lookup steps _ (seenSticky f) (seen_of_hit f i hi)))
+
+run_cmd
+  unless (← collectAxioms ``limitedOmniscienceFromLookupSteps).isEmpty do
+    throwError "the finite-step lookup reduction depends on axioms"
 
 /-- The unrestricted lookup accepts iterators that skip before their first output.
 For a stream with a signal its first output can be the location of that signal. -/
 def limitedOmniscienceFromLookup (lookup : type_of% (@Std.Iter.atIdxSlow?.{0}))
     (correct : ∀ {α β : Type} [Iterator α Id β] [Finite α Id] (i : Nat) (it : Iter (α := α) β),
-      lookup i it = it.atIdxSlow? i) (f : Nat → Bool) : Decidable (∃ i, f i = true) := by
-  cases sign : seen f (firstSignalIndex @lookup (seen f)) with
-  | true => exact isTrue (hit_of_seen f _ sign)
-  | false =>
-    exact isFalse fun ⟨i, hi⟩ => Bool.noConfusion (sign.symm.trans
-      (firstSignalIndex_hits @lookup (correct 0) _ (seenSticky f) (seen_of_hit f i hi)))
+      lookup i it = it.atIdxSlow? i) (f : Nat → Bool) : Decidable (∃ i, f i = true) :=
+  limitedOmniscienceFromLookupSteps @lookup (lookupZeroStepsOfFiniteAgreement @lookup (correct 0)) f
 
 /-- The empty array accumulator suffices to recover the unrestricted array collector. -/
 def limitedOmniscienceFromArrayAccumulator (go : type_of% @IterM.toArray.go.{0,0})

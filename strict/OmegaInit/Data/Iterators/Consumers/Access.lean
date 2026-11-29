@@ -28,9 +28,9 @@ port_proof Nat.lt_wfRel.eq_1 by_reflexivity
 
 /- Std.Iter.atIdxSlow? and Std.Iter.Partial.atIdxSlow? accept iterators that can skip
 forever. On the searching iterator in OmegaChecks.InitBoundaries.Collector,
-agreement at index zero on productive instances would decide whether an arbitrary
-Boolean stream ever returns true (limitedOmniscienceFromLookup and
-limitedOmniscienceFromPartialLookup). Even for a single fixed program input,
+the step equation at index zero on finite searches decides whether an arbitrary
+Boolean stream ever returns true. The reduction limitedOmniscienceFromLookupSteps
+has zero axioms. Even for a single fixed program input,
 the index returned on bounded simulations is not a total computable function of
 the program code. The pinned Mathlib proofs are not_computable_lookup_zero and
 not_computable_partial_lookup_zero in OmegaChecks.InitBoundaries.Collector. The
