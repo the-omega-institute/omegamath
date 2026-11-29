@@ -493,7 +493,7 @@ def limitedOmniscienceFromStringArray (collect : type_of% @Std.Iter.toStringArra
   intro α β inst fin fmt it
   rw [correct, Iter.toStringArray, Iter.toStringList, Iter.toList_toArray]
 
-private theorem markerLength (xs : List β) :
+theorem markerLength (xs : List β) :
     (String.join (xs.map (fun _ => String.singleton 'x'))).toList.length = xs.length := by
   rw [String.toList_join]
   induction xs with
@@ -513,14 +513,7 @@ def limitedOmniscienceFromStringJoin (join : type_of% @Std.Iter.joinString)
   rw [correct]
   exact markerLength _
 
-def limitedOmniscienceFromStringIntercalate (join : type_of% @Std.Iter.intercalateString)
-    (correct : ∀ {α β : Type} [Iterator α Id β] [Finite α Id] [ToString β]
-      (s : String.Slice) (it : Iter (α := α) β), join s it = s.copy.intercalate (it.toList.map toString))
-    (f : Nat → Bool) : Decidable (∃ n, f n = true) := by
-  apply limitedOmniscienceFromStringJoin (fun it => join "".toSlice it) _ f
-  intro α β inst fin fmt it
-  rw [correct, String.copy_toSlice]
-  generalize it.toList.map toString = xs
+theorem emptyIntercalate_eq_join (xs : List String) : "".intercalate xs = String.join xs := by
   induction xs with
   | nil => exact String.intercalate_nil.trans String.join_nil.symm
   | cons x xs ih =>
@@ -528,6 +521,15 @@ def limitedOmniscienceFromStringIntercalate (join : type_of% @Std.Iter.intercala
     cases xs with
     | nil => rw [String.intercalate_singleton, String.intercalate_nil, String.append_empty]
     | cons y ys => rw [String.intercalate_cons_cons, String.append_empty]
+
+def limitedOmniscienceFromStringIntercalate (join : type_of% @Std.Iter.intercalateString)
+    (correct : ∀ {α β : Type} [Iterator α Id β] [Finite α Id] [ToString β]
+      (s : String.Slice) (it : Iter (α := α) β), join s it = s.copy.intercalate (it.toList.map toString))
+    (f : Nat → Bool) : Decidable (∃ n, f n = true) := by
+  apply limitedOmniscienceFromStringJoin (fun it => join "".toSlice it) _ f
+  intro α β inst fin fmt it
+  rw [correct, String.copy_toSlice]
+  exact emptyIntercalate_eq_join _
 
 private def indexStep (f : Nat → Bool) (it : IterM (α := Option Nat) Id Nat) :
     IterStep (IterM (α := Option Nat) Id Nat) Nat :=

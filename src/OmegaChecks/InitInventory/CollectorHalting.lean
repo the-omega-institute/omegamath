@@ -196,6 +196,36 @@ theorem not_computable_string_array_size (collect : type_of% @Std.Iter.toStringA
   intro α β iter finite fmt it
   rw [correct, Iter.toStringArray, Iter.toStringList, Iter.toList_toArray]
 
+/-- Rendering each item as one character makes the joined length count all finite outputs. -/
+theorem not_computable_join_string_length (join : type_of% @Std.Iter.joinString)
+    (correct : ∀ {α β : Type} [Iterator α Id β] [Finite α Id] [ToString β] (it : Iter (α := α) β),
+      join it = String.join (it.toList.map toString)) (input : Nat) :
+    ¬ Computable (fun c : Code => searchOutputLength
+      (fun {α β} [Iterator α Id β] it =>
+        letI : ToString β := ⟨fun _ => String.singleton 'x'⟩
+        (join it).toList.length)
+      (fun fuel => (Code.evaln fuel c input).isSome)) := by
+  apply not_computable_search_output_length
+  intro α β iter finite it
+  letI : ToString β := ⟨fun _ => String.singleton 'x'⟩
+  change (join it).toList.length = it.toList.length
+  rw [correct]
+  exact markerLength _
+
+/-- The empty separator gives the same output length for the original intercalation interface. -/
+theorem not_computable_intercalate_string_length (join : type_of% @Std.Iter.intercalateString)
+    (correct : ∀ {α β : Type} [Iterator α Id β] [Finite α Id] [ToString β]
+      (s : String.Slice) (it : Iter (α := α) β), join s it = s.copy.intercalate (it.toList.map toString))
+    (input : Nat) :
+    ¬ Computable (fun c : Code => searchOutputLength
+      (fun {α β} [Iterator α Id β] it =>
+        letI : ToString β := ⟨fun _ => String.singleton 'x'⟩
+        (join "".toSlice it).toList.length)
+      (fun fuel => (Code.evaln fuel c input).isSome)) := by
+  apply not_computable_join_string_length (fun it => join "".toSlice it)
+  intro α β iter finite fmt it
+  rw [correct, String.copy_toSlice, emptyIntercalate_eq_join]
+
 /-- A loop with the pinned law on finite identity-monad iterators cannot compute even
 the output count of all bounded program simulations at one fixed input. -/
 theorem not_computable_lawful_loop_length
