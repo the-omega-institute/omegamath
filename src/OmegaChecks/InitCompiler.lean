@@ -491,6 +491,21 @@ private def installRuntimeExtern (src : Environment) (name : Name) : CoreM Unit 
     setReducibilityStatus name (if expose || exactLegacyBody then getReducibilityStatusCore src defn.name else .irreducible)
     if isProtected src defn.name then modifyEnv (addProtected · name)
 
+/-- Compile a pointwise equation checked against the original strict function. -/
+@[command_parser, builtin_command_parser] def portPointwiseCode := leading_parser
+  "port_pointwise_code " >> ident >> " using " >> ident
+
+@[builtin_command_elab portPointwiseCode] def elabPortPointwiseCode : CommandElab := fun stx => do
+  let (_, info) ← officialDeclaration stx[1]
+  let certificate ← liftTermElabM (realizeGlobalConstNoOverloadWithInfo stx[3])
+  liftCoreM <| withExporting do
+    let .defnInfo d ← getConstInfo (omegaName info.name) | throwError "expected a strict definition"
+    unless (← withoutExporting (getConstInfo certificate)).isTheorem do throwError "expected a kernel-checked pointwise theorem"
+    let env ← getEnv
+    let body ← Meta.MetaM.run' <| fixpointBody env d certificate
+    let tmp := Compiler.mkUnsafeRecName d.name
+    compileStructuralEquation d.name {d with name := tmp, all := [tmp], value := body, safety := .safe}
+
 /-- Emit the pinned compiler replacement for a decision procedure after checking
 equality at every argument in the strict kernel. Its logical definition stays available. -/
 @[command_parser, builtin_command_parser] def portDecisionCode := leading_parser

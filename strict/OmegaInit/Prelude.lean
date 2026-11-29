@@ -591,7 +591,9 @@ port_structural_code List.flatten on_arg 2 using
     (fun head rest => Omega.List.append head (Omega.List.flatten rest))
 port_definition List.flatMap with_native_code
 port_definition List.foldl.match_1 with_native_code
-port_structural_code List.foldl on_arg 5
+port_structural_code List.foldl on_arg 5 using
+  fun {α β} f acc xs => Omega.List.casesOn (motive := fun _ : Omega.List β => α) xs acc
+    (fun x tail => Omega.List.foldl f (f acc x) tail)
 port_definition List.lengthTRAux.match_1 with_native_code
 port_structural_code List.lengthTRAux on_arg 2
 port_structural_code List.length on_arg 2

@@ -129,7 +129,7 @@ private def checkUmbrella (env : Environment) (port : Name) (idx : ModuleIdx) : 
     throw <| IO.userError s!"unmatched class registration in the {port} umbrella"
 
 private def hasPinnedDeprecations (owner : Name) : Bool :=
-  #[`OmegaInit.Data.Order.MinMaxOn, `OmegaInit.Data.Order.LemmasExtra,
+  #[`OmegaInit.Data.Order.MinMaxOn, `OmegaInit.Data.Order.LemmasExtra, `OmegaInit.Data.List.SplitOn.Basic,
     `OmegaInit.Data.Iterators.Consumers.Monadic.Partial].contains owner
 
 /-- The opaque .olean payload can be decoded only by its registered extension. Unknown
@@ -443,6 +443,8 @@ private def checkElaboration (env full : Environment) (reference? : Option Envir
       continue
     if #[`OmegaInit.Data.Order.MinMaxOn, `OmegaInit.Data.Array.GetLit].contains owner &&
         ext == Meta.congrKindsExt.name then
+      continue
+    if owner == `OmegaInit.Data.List.SplitOn.Basic && ext == Compiler.CSimp.ext.ext.name then
       continue
     if hasPinnedDeprecations owner && ext == Linter.deprecatedAttr.ext.name then
       continue
@@ -795,6 +797,17 @@ def check (strict : Environment) (full? : Option Environment := none) : IO (Arra
       unless actual.size == expected.size && expected.all (fun (n, kinds) =>
           actual.find? (·.1 == n) |>.any (·.2 == kinds)) do
         throw <| IO.userError s!"congruence argument kinds differ in {port}"
+    if port == `OmegaInit.Data.List.SplitOn.Basic then
+      let some upstream := reference.getModuleIdx? official | throw <| IO.userError s!"missing {official}"
+      let rules := Compiler.CSimp.ext.ext
+      let #[.global pinnedRule] := rules.getModuleEntries reference upstream
+        | throw <| IO.userError "expected one pinned global split compiler rule"
+      let #[.global rule] := rules.getModuleEntries strict idx
+        | throw <| IO.userError "expected one ported global split compiler rule"
+      unless rule.thmName == InitKernelPort.portName pinnedRule.thmName &&
+          rule.fromDeclName == InitKernelPort.portName pinnedRule.fromDeclName &&
+          rule.toDeclName == InitKernelPort.portName pinnedRule.toDeclName do
+        throw <| IO.userError s!"compiler replacement differs from {official}"
     if hasPinnedDeprecations port then
       let some officialIdx := reference.getModuleIdx? official | throw <| IO.userError s!"missing {official}"
       let deprecations := Linter.deprecatedAttr.ext

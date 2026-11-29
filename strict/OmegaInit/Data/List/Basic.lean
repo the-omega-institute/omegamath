@@ -97,7 +97,9 @@ def reverseAux {α : Type u} : List α → List α → List α := fun xs acc =>
 end Omega.List
 
 port_definition List.reverseAux.match_1 with_native_code
-port_structural_code List.reverseAux on_arg 2
+port_structural_code List.reverseAux on_arg 2 using
+  fun {α} xs acc => Omega.List.casesOn (motive := fun _ => Omega.List α) xs acc
+    (fun x tail => Omega.List.reverseAux tail (Omega.List.cons x acc))
 
 namespace Omega.List
 
