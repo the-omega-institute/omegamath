@@ -954,4 +954,120 @@ theorem fixed_rate_clock_gap_saturates (p q : Nat) (hp : 0 < p) (hq : 0 < q)
   have equal : cost = bound := by omega
   exact ⟨equal ▸ limitedRoute, equal ▸ limitedMinimal⟩
 
+private theorem concave_nat_sequence_bounds (f : Nat → Nat) (bound cutoff : Nat)
+    (concave : ∀ k, f k + f (k+2) ≤ 2 * f (k+1))
+    (eventually : ∀ k, cutoff ≤ k → f k = bound) :
+    ∀ n, min n bound ≤ f n ∧ f n ≤ bound := by
+  have stepMonotone (n : Nat) : f n ≤ f (n+1) := by
+    by_cases ordered : f n ≤ f (n+1)
+    · exact ordered
+    have decreases : f (n+1) < f n := by omega
+    have descending (k : Nat) : f (n+k+1) < f (n+k) := by
+      induction k with
+      | zero => simpa only [Nat.add_zero] using decreases
+      | succ k previous =>
+        have valid := concave (n+k)
+        change f (n + (k+1) + 1) < f (n + (k+1))
+        rw [show n + (k+1) + 1 = n+k+2 by omega, show n + (k+1) = n+k+1 by omega]
+        omega
+    have drop (k : Nat) : f (n+k) + k ≤ f n := by
+      induction k with
+      | zero => simp
+      | succ k previous =>
+        have lower := descending k
+        change f (n + (k+1)) + (k+1) ≤ f n
+        rw [show n + (k+1) = n+k+1 by omega]
+        omega
+    have impossible := drop (f n + 1)
+    omega
+  have allMonotone (n m : Nat) (ordered : n ≤ m) : f n ≤ f m := by
+    induction ordered with
+    | refl => exact Nat.le_refl _
+    | step _ previous => exact Nat.le_trans previous (stepMonotone _)
+  have upper (n : Nat) : f n ≤ bound := by
+    have future := allMonotone n (n+cutoff) (by omega)
+    rw [eventually (n+cutoff) (by omega)] at future
+    exact future
+  have grows (n : Nat) (early : f n < bound) : f n < f (n+1) := by
+    by_cases growing : f n < f (n+1)
+    · exact growing
+    have stops : f (n+1) ≤ f n := by omega
+    have nonincrease (k : Nat) : f (n+k+1) ≤ f (n+k) := by
+      induction k with
+      | zero => simpa only [Nat.add_zero] using stops
+      | succ k prior =>
+        have valid := concave (n+k)
+        change f (n + (k+1) + 1) ≤ f (n + (k+1))
+        rw [show n + (k+1) + 1 = n+k+2 by omega, show n + (k+1) = n+k+1 by omega]
+        omega
+    have stays (k : Nat) : f (n+k) ≤ f n := by
+      induction k with
+      | zero => simp
+      | succ k prior =>
+        have later := nonincrease k
+        change f (n + (k+1)) ≤ f n
+        rw [show n + (k+1) = n+k+1 by omega]
+        omega
+    have future := stays cutoff
+    rw [eventually (n+cutoff) (by omega)] at future
+    omega
+  intro n
+  refine ⟨?_, upper n⟩
+  induction n with
+  | zero => simp
+  | succ n prior =>
+    by_cases early : f n < bound
+    · have growth := grows n early
+      omega
+    · have larger := stepMonotone n
+      omega
+
+/-- If the observation-only gap is `C`, a mean of `1 + C / d` suffices.
+At the intermediate mean `1 + extra / d` the signed bound is at least
+`min extra C`. -/
+theorem fixed_rate_clock_gap_saturates_at_fractional_threshold
+    (p q : Nat) (hp : 0 < p) (hq : 0 < q) (d : Nat) (hd : 0 < d)
+    (pDiv : d ∣ p) (qDiv : d ∣ q) (observed : Nat → Nat) (tick : Nat) :
+    let start := rightAt p q hq tick
+    let finish := leftAt p q hp tick
+    let only := WeightedOriginEdge p q hp hq observed
+    ∃ bound, WeightedWalk only (commonOriginPhase p q hp finish) bound
+        (commonOriginPhase p q hp start) ∧
+      (∀ n, WeightedWalk only (commonOriginPhase p q hp finish) n
+        (commonOriginPhase p q hp start) → bound ≤ n) ∧
+      ∀ extra : Nat,
+        let edge := RateLimitedEdge p q hp hq observed (fixedRateSlack d (d+extra))
+          (fixedRateSlack d (d+extra))
+        ∃ exactGap, WeightedWalk edge start exactGap finish ∧
+          (∀ n, WeightedWalk edge start n finish → exactGap ≤ n) ∧
+          min extra bound ≤ exactGap ∧ exactGap ≤ bound := by
+  classical
+  obtain ⟨bound, route, minimal, saturate⟩ := fixed_rate_clock_gap_saturates p q hp hq observed tick
+  let start := rightAt p q hq tick
+  let finish := leftAt p q hp tick
+  let edge (extra : Nat) := RateLimitedEdge p q hp hq observed
+          (fixedRateSlack d (d+extra)) (fixedRateSlack d (d+extra))
+  have optimum (extra : Nat) :
+      ∃ n, WeightedWalk (edge extra) start n finish ∧
+        ∀ m, WeightedWalk (edge extra) start m finish → n ≤ m := by
+    obtain ⟨n, path, least, _⟩ := rate_limited_corrections_exact p q hp hq observed
+      (fixedRateSlack d (d+extra)) (fixedRateSlack d (d+extra)) start finish
+    exact ⟨n, path, least⟩
+  let f (extra : Nat) := Classical.choose (optimum extra)
+  have spec (extra : Nat) : WeightedWalk (edge extra) start (f extra) finish ∧
+      ∀ m, WeightedWalk (edge extra) start m finish → f extra ≤ m :=
+    Classical.choose_spec (optimum extra)
+  have concave (extra : Nat) : f extra + f (extra+2) ≤ 2*f (extra+1) := by
+    have check := rational_mean_gap_concave p q hp hq d (d+extra) 1 hd (by omega)
+      pDiv qDiv observed tick
+    exact check _ _ _
+      (spec extra)
+      (by simpa only [Nat.add_assoc] using spec (extra+1))
+      (by simpa only [Nat.mul_one, Nat.add_assoc] using spec (extra+2))
+  have eventually (extra : Nat) (enough : (bound+1)*d ≤ extra) : f extra = bound := by
+    obtain ⟨path, best⟩ := saturate d (d+extra) hd (by omega)
+    exact Nat.le_antisymm ((spec extra).2 _ path) (best _ (spec extra).1)
+  refine ⟨bound, route, minimal, fun extra => ⟨f extra, (spec extra).1, (spec extra).2, ?_⟩⟩
+  exact concave_nat_sequence_bounds f bound ((bound+1)*d) concave eventually extra
+
 end Omega.Computability.ArchiveTables.ArchivePhaseGraph
