@@ -15,7 +15,7 @@ import OmegaInit.Data.Iterators.Lemmas.Consumers.Monadic.Collect
 import OmegaInit.Data.List.ToArray
 
 port_proof List.iterM.eq_1 by_reflexivity with_pinned_visibility
-port_proof Std.IterM.step.eq_1 by_reflexivity with_pinned_visibility
+port_proof Std.IterM.step.eq_1 by_reflexivity exposing_proof with_pinned_visibility
 port_proof List.step_iterM_nil by_reflexivity with_pinned_visibility
 port_proof List.step_iterM_cons by_reflexivity with_pinned_visibility
 port_definition List.step_iterM.match_1 with_native_code with_pinned_visibility

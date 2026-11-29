@@ -170,8 +170,8 @@ port_proof Lean.Data.AC.sort.eq_1 by_reflexivity
 port_proof Lean.Data.AC.sort.loop.eq_1 by_reflexivity
 port_proof Lean.Data.AC.sort.loop.eq_2 by_reflexivity
 port_proof Lean.Data.AC.sort.loop.eq_def by_constructive_casts
-port_proof Option.isSome.eq_1 by_reflexivity
-port_proof Option.isSome.eq_2 by_reflexivity
+port_proof Option.isSome.eq_1 by_reflexivity exposing_proof
+port_proof Option.isSome.eq_2 by_reflexivity exposing_proof
 
 attribute [instance] Omega.Lean.Data.AC.Expr._sizeOf_inst
 attribute [instance] Omega.Lean.Data.AC.instInhabitedExpr

@@ -26,4 +26,4 @@ port_definition List.flatMapMTR with_native_code with_pinned_visibility
 port_proof List.flatMapM_eq_flatMapMTR by_reflexivity
 attribute [csimp] Omega.List.flatMapM_eq_flatMapMTR
 port_proof List.flatMapMTR.eq_1 by_reflexivity
-port_proof List.flatMapM.eq_1 by_reflexivity
+port_proof List.flatMapM.eq_1 by_reflexivity exposing_proof
