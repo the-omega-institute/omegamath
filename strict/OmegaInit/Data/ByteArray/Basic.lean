@@ -23,6 +23,10 @@ The pinned unsafe workers have independent machine-word endpoints.
 For an empty array with cursor zero and endpoint one, the pinned logical
 bodies supply the impossible bound from `lcProof`. Both observed bytes
 reduce to a `False.rec` and fail conversion to each of the 256 byte literals.
+Abstracting the bound at every occurrence in either public reduction reconstructs
+the observed byte under precisely `0 < 0`. The extracted proof of `(0 < 0) → False`
+checks as a safe theorem. Keeping the original `lcProof` in that proof fails the
+same kernel check.
 The native workers call `lean_byte_array_uget` with an erased bound proof.
 That primitive requires an in-bounds address.
 

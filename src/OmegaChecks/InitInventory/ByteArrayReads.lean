@@ -320,6 +320,33 @@ private def checkEmptyReads : MetaM Unit := do
     unless Kernel.isDefEqGuarded official {} type (mkConst `False) &&
         refutation.getUsedConstants.contains `lcProof do
       throwError "the {workerName} empty read does not expose the impossible bound"
+    let some invalid := refutation.find? (·.isAppOfArity `lcProof 1)
+      | throwError "missing bounds proof in the empty-read observation"
+    let bound := invalid.appArg!
+    let closedBound := mkApp2 (mkConst `Nat.lt) (mkRawNatLit 0) (mkRawNatLit 0)
+    unless Kernel.isDefEqGuarded official {} bound closedBound do
+      throwError "the bound in the empty-read observation of {workerName} is not 0 < 0"
+    -- Replace every occurrence, including the proof embedded in the motive of False.rec.
+    withLocalDeclD `bound closedBound fun h => do
+      let ctx ← getLCtx
+      let result := reduced.replace fun t => if t.equal invalid then some h else none
+      let argument := result.getAppArgs[1]!
+      let resultType ← ofExceptKernelException (Kernel.check official ctx result)
+      let argumentType ← ofExceptKernelException (Kernel.check official ctx argument)
+      unless !result.getUsedConstants.contains `lcProof && argument.containsFVar h.fvarId! &&
+          Kernel.isDefEqGuarded official ctx resultType (mkConst `UInt8) &&
+          Kernel.isDefEqGuarded official ctx argumentType (mkConst `False) &&
+          Kernel.isDefEqGuarded official ctx result read do
+        throwError "abstracting the exact bound did not reconstruct the public {workerName} observation"
+      let required ← mkArrow closedBound (mkConst `False)
+      let env ← getEnv
+      let name := `OmegaChecks.InitBoundaries.ByteArrayReads.emptyReadRefutation
+      let safe (body : Expr) := env.toKernelEnv.addDeclCore 0 1000 (.thmDecl {
+        name, levelParams := [], type := required, value := body, all := [name] }) none
+      let witness ← mkLambdaFVars #[h] argument
+      let retainingUnsafe ← mkLambdaFVars #[h] refutation
+      unless (safe witness).isOk && !(safe retainingUnsafe).isOk do
+        throwError "safe checking did not distinguish the supplied bound from lcProof in {workerName}"
     for n in [:256] do
       if Kernel.isDefEqGuarded official {} reduced (byte n) then
         throwError "{workerName} computes literal byte {n} on the empty array"
