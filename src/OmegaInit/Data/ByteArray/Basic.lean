@@ -9,5 +9,5 @@ namespace Omega
 export _root_ (ByteArray.get.match_1)
 end Omega
 namespace Omega.ByteArray
-export _root_.ByteArray (get instGetElemNatUInt8LtSize)
+export _root_.ByteArray (append_eq get instAppend instGetElemNatUInt8LtSize)
 end Omega.ByteArray

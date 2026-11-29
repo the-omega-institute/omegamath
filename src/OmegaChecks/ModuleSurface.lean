@@ -560,7 +560,7 @@ private def checkElaboration (env full : Environment) (reference? : Option Envir
       continue
     if owner == `OmegaInit.Data.Nat.Sqrt.Lemmas && ext == backwardDefeqAttr.ext.name then
       continue
-    if #[`OmegaInit.Data.ByteArray.Bootstrap, `OmegaInit.Data.Int.Basic, `OmegaInit.BinderNameHint, `OmegaInit.Data.String.PosRaw].contains owner &&
+    if #[`OmegaInit.Data.ByteArray.Basic, `OmegaInit.Data.ByteArray.Bootstrap, `OmegaInit.Data.Int.Basic, `OmegaInit.BinderNameHint, `OmegaInit.Data.String.PosRaw].contains owner &&
         #[defeqAttr.ext.name, backwardDefeqAttr.ext.name].contains ext then
       continue
     if owner == `OmegaInit.Data.ByteArray.Bootstrap && ext == Meta.funIndInfoExt.name then
@@ -896,7 +896,8 @@ private def checkMethodSpecsSimp (strict pinned : Environment) (idx : ModuleIdx)
 private def checkSimp (strict reference : Environment) (owner : Name) (idx : ModuleIdx) : IO Unit := do
   let ext := Meta.simpExtension.ext
   let entries := ext.getModuleEntries strict idx
-  let directRules := [`OmegaInit.Data.Int.DivMod.Lemmas, `OmegaInit.Data.Int.Gcd, `OmegaInit.Data.String.PosRaw, `OmegaInit.Data.Nat.Lcm, `OmegaInit.Data.List.Int.Prod, `OmegaInit.Data.List.Nat.Prod, `OmegaInit.Data.Option.List,
+  let directRules := [`OmegaInit.Data.ByteArray.Basic, `OmegaInit.Data.ByteArray.Lemmas,
+    `OmegaInit.Data.String.Defs, `OmegaInit.Data.Int.DivMod.Lemmas, `OmegaInit.Data.Int.Gcd, `OmegaInit.Data.String.PosRaw, `OmegaInit.Data.Nat.Lcm, `OmegaInit.Data.List.Int.Prod, `OmegaInit.Data.List.Nat.Prod, `OmegaInit.Data.Option.List,
     `OmegaInit.Data.Option.Array, `OmegaInit.Data.Vector.DecidableEq, `OmegaInit.Data.Iterators.Combinators.Monadic.Append,
     `OmegaInit.Data.Iterators.Combinators.Monadic.Attach, `OmegaInit.Data.Iterators.Producers.Monadic.List,
     `OmegaInit.Data.Iterators.Combinators.Monadic.Take, `OmegaInit.Data.Iterators.Combinators.Monadic.ULift,
@@ -1036,7 +1037,7 @@ def check (strict : Environment) (full? : Option Environment := none) : IO (Arra
         let some officialIdx := reference.getModuleIdx? official | throw <| IO.userError s!"missing {official}"
         checkStructuralEquations strict reference idx officialIdx (· == `List.elem)
       if #[`OmegaInit.BinderNameHint, `OmegaInit.MethodSpecsSimp, `OmegaInit.Data.Nat.Sqrt.Lemmas, `OmegaInit.Data.Array.GetLit,
-          `OmegaInit.Data.ByteArray.Bootstrap, `OmegaInit.Data.String.PosRaw].contains port then
+          `OmegaInit.Data.ByteArray.Basic, `OmegaInit.Data.ByteArray.Bootstrap, `OmegaInit.Data.String.PosRaw].contains port then
         checkDefEqTags strict full reference port idx
       if #[`OmegaInit.Data.Iterators.Combinators.Monadic.Attach, `OmegaInit.Data.Iterators.Combinators.Monadic.Take,
           `OmegaInit.Data.Range.Polymorphic.RangeIterator].contains port then

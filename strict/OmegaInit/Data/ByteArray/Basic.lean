@@ -33,3 +33,9 @@ port_definition ByteArray.get.match_1 with_native_code
 port_definition ByteArray.get with_native_code
 port_definition ByteArray.instGetElemNatUInt8LtSize with_native_code
 attribute [instance] Omega.ByteArray.instGetElemNatUInt8LtSize
+
+port_definition ByteArray.instAppend with_native_code with_pinned_visibility
+attribute [instance] Omega.ByteArray.instAppend
+port_proof ByteArray.append_eq by_reflexivity
+attribute [defeq] Omega.ByteArray.append_eq
+attribute [simp] Omega.ByteArray.append_eq
