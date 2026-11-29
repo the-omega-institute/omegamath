@@ -540,6 +540,10 @@ def main():
             run("lean", HERE / "consumers/NatBitwiseConsumer.lean", env={**os.environ, "LEAN_PATH": str(library)})
         if lex_client:
             run("lean", HERE / "consumers/ListLexConsumer.lean", env={**os.environ, "LEAN_PATH": str(library)})
+        string_chars = has_interfaces(product / "inventory.jsonl", {"Init.Data.String.Lemmas.Iterate": {
+            "String.Slice.forIn_eq_forIn_chars", "String.forIn_eq_forIn_chars"}})
+        if string_chars:
+            run("lean", HERE / "consumers/StringCharTraversal.lean", env={**os.environ, "LEAN_PATH": str(library)})
         order_factories = has_interfaces(product / "inventory.jsonl", {"Init.Data.Order.Factories": {
             "Std.IsPreorder.of_le", "Std.IsPartialOrder.of_le", "Std.IsLinearPreorder.of_le", "Std.IsLinearOrder.of_le",
             "Std.LawfulOrderMin.of_le_min_iff", "Std.LawfulOrderMin.of_min_le",
@@ -593,6 +597,8 @@ def main():
                 run("lean", HERE / "consumers/NatBitwiseConsumer.lean", env=hosted_env)
             if lex_client:
                 run("lean", HERE / "consumers/ListLexConsumer.lean", env=hosted_env)
+            if string_chars:
+                run("lean", HERE / "consumers/StringCharTraversal.lean", env=hosted_env)
             if order_factories:
                 run("lean", HERE / "consumers/OrderFactoriesConsumer.lean", env=hosted_env)
             if has_interfaces(product / "inventory.jsonl", {

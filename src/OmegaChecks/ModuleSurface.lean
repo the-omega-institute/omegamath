@@ -7,6 +7,7 @@ import OmegaChecks.InitCompiler.GrindPatterns
 import OmegaChecks.InitCompiler.Proofs
 import OmegaChecks.InitPort.UnsafeRuntime
 import OmegaChecks.InitPort.WordNative
+import OmegaChecks.InitPort.LawfulLoop
 import OmegaChecks.InitPort.FloatArrayNative
 import OmegaChecks.InitPort.BufferReference
 import OmegaChecks.InitPort.StateRunner
@@ -775,6 +776,17 @@ private def checkInstances (env reference : Environment) (owner : Name) (idx : M
     let (scope, v) := load e
     let some name := v.globalName? | throw <| IO.userError s!"unnamed public instance in {owner}"
     let .const n us := v.val | throw <| IO.userError s!"invalid public instance term in {owner}"
+    if counterpart owner == OmegaChecks.InitPort.LawfulLoop.finiteMapOwner &&
+        name == InitKernelPort.portName OmegaChecks.InitPort.LawfulLoop.finiteMapHelper then
+      let some strict := env.find? name | throw <| IO.userError s!"missing finite map instance {name}"
+      let finiteArg := strict.type.getForallArity - 1
+      let sameCandidate := actual.any fun (s, t) =>
+        s.isNone && t.val.equal (.const `Std.Iterators.Types.Map.instIteratorLoop us) &&
+        t.keys == v.keys.map key && t.synthOrder.push finiteArg == v.synthOrder &&
+        t.attrKind == v.attrKind && v.priority < t.priority
+      unless name == n && scope.isNone && v.priority == 100 && sameCandidate do
+        throw <| IO.userError s!"invalid finite map instance registration in {owner}"
+      continue
     unless name == n && (name.getRoot == `Omega || OmegaChecks.InitCompiler.RootNames.isPrimitive owner name) && env.contains name && reference.contains (rename name) do
       throw <| IO.userError s!"no elaboration correspondence for public instance {name} in {owner}"
     -- Preserve the relative order of registered candidates, including priority ties.

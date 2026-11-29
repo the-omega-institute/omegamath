@@ -43,10 +43,12 @@ public unsafe def main (args : List String) : IO Unit := do
         throw <| IO.userError s!"universe parameters or defining modules differ for {name}"
       let pinned := src.type.instantiateLevelParams src.levelParams (dst.levelParams.map Level.param)
       let missing := (translate portName pinned).getUsedConstants.filter fun d => !strict.contains d
-      if category == "finite" then
+      let mapped ← if category == "finite" then finiteMappedType? official visible strict owner src pinned dst.type missing
+        else pure none
+      if category == "finite" && mapped.isNone then
         let .checked ← checkFiniteConsumer official visible strict owner src pinned dst.type missing
           | throw <| IO.userError s!"unverified finite consumer at {name}"
-      else
+      else if category == "projection" then
         let checked := match owner with
           | `Init.Data.String.Lemmas.Iterate => checkedSliceForIn visible strict owner src pinned dst.type missing
           | `Init.Classical => checkedDecisionProjection visible strict owner src pinned dst.type missing
@@ -60,15 +62,15 @@ public unsafe def main (args : List String) : IO Unit := do
               checkedOrderFields visible strict owner src pinned dst.type missing
           | _ => false
         unless src.isTheorem && checked do throw <| IO.userError s!"unverified public projection for {name}"
-      let common := translate originalName dst.type
-      let lifted := translate portName common
+      let common := if mapped.isSome then pinned else translate originalName dst.type
+      let lifted := mapped.getD (translate portName common)
       let wrong := falseResult common
       unless (Kernel.check visible {} common).isOk && Kernel.isDefEqGuarded visible {} common pinned &&
           (Kernel.check strict {} lifted).isOk && Kernel.isDefEqGuarded strict {} lifted dst.type &&
           (Kernel.check visible {} wrong).isOk && !Kernel.isDefEqGuarded visible {} common wrong do
         throw <| IO.userError s!"cannot certify the complete public type for {name}"
       roots := roots.push dst.name
-      let statements := #[(common, name), (wrong, name), (lifted, dst.name), (translate portName wrong, dst.name)]
+      let statements := #[(common, name), (wrong, name), (lifted, dst.name), (falseResult lifted, dst.name)]
       -- The pinned code generator exposes these elimination rules to logical clients only.
       let logical := (src matches .recInfo _) || (name.getString! == "recOn" &&
         (official.find? (name.getPrefix ++ `rec)).any (fun ci => ci matches .recInfo _))

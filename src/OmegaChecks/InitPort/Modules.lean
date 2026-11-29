@@ -195,7 +195,7 @@ private def structureEntries (source port : Environment) (idx : ModuleIdx) (owne
 
 /-- Replay the official candidate order, including scoped instances and priority ties.
 Only publish entries whose implementation is available at this definition site. -/
-private def instanceEntries (source : Environment) (idx : ModuleIdx) (available : NameSet)
+private def instanceEntries (source seed : Environment) (idx : ModuleIdx) (available : NameSet)
     (owner : Name) (level : OLeanLevel) : IO (Array (Name × Array EnvExtensionEntry)) := do
   let mut env := (← mkEmptyEnvironment).setMainModule owner
   let ext := Meta.instanceExtension
@@ -216,6 +216,14 @@ private def instanceEntries (source : Environment) (idx : ModuleIdx) (available 
     env := match scope with
       | some ns => ext.addScopedEntry env (renamed ns) translated
       | none => ext.addEntry env translated
+  -- Mapped character iterators get the terminating specialization when the
+  -- unrestricted upstream instance is absent. Preserve its seed priority and keys.
+  if owner == (OmegaChecks.InitPort.LawfulLoop.finiteMapOwner.replacePrefix `Init `OmegaInit) then
+    let name := renamed OmegaChecks.InitPort.LawfulLoop.finiteMapHelper
+    if let some seedIdx := seed.getModuleIdx? owner then
+      for entry in ext.ext.getModuleEntries seed seedIdx (level := level) do
+        if let .global v := entry then
+          if v.globalName? == some name && available.contains name then env := ext.addEntry env v
   let defaults := Meta.defaultInstanceExtension
   for entry in defaults.getModuleEntries source idx (level := level) do
     if available.contains (renamed entry.instanceName) then
@@ -366,9 +374,15 @@ unsafe def main (args : List String) : IO Unit := do
     let withMetadata ← mkModuleData metadata
     let selected := #[classExtension.name, protectedExt.name, reducibilityCoreExt.name]
     let replacement := withMetadata.entries.filter (fun e => selected.contains e.1 && !e.2.isEmpty)
+    -- A terminating loop or matcher may already come from the seed. Its public
+    -- clients need the same definition for conversion regardless of its origin.
+    let seedHelpers := orig[2]!.constants.filter fun ci =>
+      exposedHelpers.any fun (n, home) => home == official && renamed n == ci.name
     for i in [:3] do
       let previous := orig[i]!
       let mut cs := previous.constants
+      for helper in seedHelpers do
+        unless cs.any (·.name == helper.name) do cs := cs.push helper
       for (n,new) in group do
         if i == 2 || exposedHelpers.any (·.1 == n) then cs := cs.push new
         else if let some exposed := publiclyDeclared.find? n then
@@ -383,7 +397,7 @@ unsafe def main (args : List String) : IO Unit := do
         for e in Meta.instanceExtension.ext.getModuleEntries monolith old (level := level) do
           let v := match e with | .global v | .scoped _ v => v
           if let some n := v.globalName? then available := available.insert n
-      let instances ← instanceEntries source idx available owner level
+      let instances ← instanceEntries source monolith idx available owner level
       let structures ← structureEntries source monolith idx owner available level
       let congruences ← InitKernelPort.congruenceEntries source monolith idx owner available level
       let tags ← elaboratorEntries source surface monolith idx owner available level

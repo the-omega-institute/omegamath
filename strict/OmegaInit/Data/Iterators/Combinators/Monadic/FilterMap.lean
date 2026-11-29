@@ -34,3 +34,17 @@ port_definition Std.Iterators.Types.Map.instIterator._aux_3 with_native_code wit
 port_definition Std.Iterators.Types.Map.instIterator with_native_code with_pinned_visibility
 
 attribute [instance] Omega.Std.Iterators.Types.FilterMap.instIterator Omega.Std.Iterators.Types.Map.instIterator
+
+namespace Omega.Std.Iterators.Types
+/-- Traverse a mapped finite iterator using its termination witness. -/
+public instance (priority := 100) Map._finiteIteratorLoop
+    {α β γ : Type w} {m : Type w → Type w'} {n : Type w → Type w''}
+    {o : Type x → Type x'} [Monad n] [Monad o] [Iterator α m β]
+    {lift : ⦃δ : Type w⦄ → m δ → n δ} {f : β → PostconditionT n γ}
+    [Finite (Map α m n lift f) n] : IteratorLoop (Map α m n lift f) n o :=
+  let loop {σ δ : Type w} [Iterator σ n δ] [Finite σ n] : IteratorLoop σ n o := {
+    forIn := fun liftStep acc p it init =>
+      IterM.DefaultConsumers.forIn'.wf liftStep acc p IteratorLoop.wellFounded_of_finite
+        it init _ (fun _ h => h) }
+  loop
+end Omega.Std.Iterators.Types

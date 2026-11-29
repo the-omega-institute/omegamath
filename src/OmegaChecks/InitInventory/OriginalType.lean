@@ -122,6 +122,39 @@ private def checkedOrderFields (visible strict : Environment) (owner : Name)
     (Kernel.check visible {} reduced).isOk && Kernel.isDefEqGuarded visible {} pinned reduced &&
     (Kernel.check strict {} translated).isOk && Kernel.isDefEqGuarded strict {} translated target
 
+/-- Elaborate the termination witness at each actual use of the pinned map loop.
+Dropping just that witness must recover the original statement literally. -/
+public def finiteMappedType? (official visible strict : Environment) (owner : Name)
+    (source : ConstantInfo) (pinned target : Expr) (missing : Array Name) : IO (Option Expr) := do
+  let original := ``Std.Iterators.Types.Map.instIteratorLoop
+  let helper := OmegaChecks.InitPort.LawfulLoop.finiteMapHelper
+  let proofAlias := (source matches .defnInfo _) && (Kernel.check visible {} pinned).toOption.any Expr.isProp
+  unless (source.isTheorem || proofAlias) && missing == #[InitKernelPort.portName original] &&
+      (visible.find? source.name).any (fun ci => ci.type.equal source.type) &&
+      visible.getModuleIdxFor? source.name == visible.getModuleIdx? owner &&
+      strict.getModuleIdxFor? (InitKernelPort.portName helper) ==
+        strict.getModuleIdx? (OmegaChecks.InitPort.LawfulLoop.finiteMapOwner.replacePrefix `Init `OmegaInit) &&
+      (Kernel.check visible {} pinned).isOk do return none
+  let rewrite := Lean.Meta.transform pinned (pre := fun call => do
+    unless call.isAppOfArity original 11 do return .continue
+    let loop ← Lean.Meta.inferType call
+    unless loop.isAppOfArity ``Std.IteratorLoop 5 do return .continue
+    let args := loop.getAppArgs
+    let finite ← Lean.Meta.mkAppOptM ``Std.Iterators.Finite #[args[0]!, args[1]!, args[2]!, args[3]!]
+    let some witness ← Lean.Meta.synthInstance? finite | return .continue
+    let specialized := mkAppN (mkConst helper call.getAppFn.constLevels!) call.getAppArgs
+    return .done (mkApp specialized (← instantiateMVars witness)))
+  let .ok mapped ← (rewrite.run' |>.toIO' {fileName := "<finite map>", fileMap := default} {env := official}).toBaseIO
+    | return none
+  unless mapped.getUsedConstants.contains helper && !mapped.hasMVar do return none
+  let restored := mapped.replace fun e => do
+    guard (e.isAppOfArity helper 12)
+    return mkAppN (mkConst original e.getAppFn.constLevels!) e.getAppArgs.pop
+  let translated := InitKernelPort.translate InitKernelPort.portName mapped
+  unless restored.equal pinned && (Kernel.check strict {} translated).isOk &&
+      Kernel.isDefEqGuarded strict {} translated target do return none
+  return some translated
+
 private inductive FiniteConsumerType where
   | notApplicable
   | checked
@@ -258,6 +291,8 @@ public def originalTypeGap? (official visible strict : Environment) (owner : Nam
         checkedOrderFields visible strict owner source pinned target.type missing ||
         EnvelopePublicTypes.checked visible strict owner source pinned target.type then
       return some (gap ++ ". A definitionally equal reformulation checks in the public kernels.")
+    if (← finiteMappedType? official visible strict owner source pinned target.type missing).isSome then
+      return some (gap ++ ". The finite-iterator reformulation checks in both public kernels.")
     match ← checkFiniteConsumer official visible strict owner source pinned target.type missing with
     | .checked => return some (gap ++ ". The finite-iterator reformulation checks in both public kernels.")
     | .gap reason => return some reason

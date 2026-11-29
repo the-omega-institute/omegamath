@@ -2,6 +2,8 @@ module
 public import OmegaChecks.InitCompiler.LoopProjection
 public import OmegaChecks.InitPort.RangeFix
 public import Init.Data.Iterators.Consumers.Monadic.Loop
+public import Init.Data.Iterators.Combinators.Monadic.FilterMap
+import all Init.Data.Iterators.Combinators.Monadic.FilterMap
 import all Init.Data.Iterators.Consumers.Monadic.Loop
 import all Init.WFExtrinsicFix
 
@@ -48,6 +50,29 @@ public theorem agreement.{w,w',x,x'} : @reference.{w,w',x,x'} = @implementation.
   funext m α β iter n monad lift γ Pl wf it init P hp f
   exact agreeOn Pl wf f
 
+/-- The ordinary iterator instance on a mapped state, specialized to a finite carrier. -/
+@[expose, instance_reducible] public def finiteMapReference.{w,w',w'',x,x'}
+    {α β γ : Type w} {m : Type w → Type w'} {n : Type w → Type w''}
+    {o : Type x → Type x'} [Monad n] [Monad o] [Iterator α m β]
+    {lift : ⦃δ : Type w⦄ → m δ → n δ} {f : β → PostconditionT n γ}
+    [Finite (Types.Map α m n lift f) n] : IteratorLoop (Types.Map α m n lift f) n o :=
+  Types.Map.instIteratorLoop
+
+@[expose, instance_reducible] public def finiteMapImplementation.{w,w',w'',x,x'} :
+    type_of% @finiteMapReference.{w,w',w'',x,x'} :=
+  fun {_ _ _ _ _ _} _ _ _ {_ _} _ => {
+    forIn := fun liftStep acc p it init =>
+      implementation liftStep acc p IteratorLoop.wellFounded_of_finite it init _ (fun _ h => h) }
+
+public theorem finiteMapAgreement.{w,w',w'',x,x'} :
+    @finiteMapReference.{w,w',w'',x,x'} = @finiteMapImplementation.{w,w',w'',x,x'} := by
+  unfold finiteMapImplementation
+  rw [← agreement]
+  rfl
+
+public def finiteMapOwner := `Init.Data.Iterators.Combinators.Monadic.FilterMap
+public def finiteMapHelper := `Std.Iterators.Types.Map._finiteIteratorLoop
+
 public structure Rule where
   owner : Name
   helper : Name
@@ -58,6 +83,8 @@ public structure Rule where
 
 public def rules : List Rule := [
   ⟨owner, helper, ``IteratorLoop.defaultImplementation, ``reference, ``implementation, ``agreement⟩,
+  ⟨finiteMapOwner, finiteMapHelper, ``Types.Map.instIteratorLoop, ``finiteMapReference,
+    ``finiteMapImplementation, ``finiteMapAgreement⟩,
   ⟨RangeFix.owner, RangeFix.helper, ``Rxc.Iterator.instIteratorLoop.loop, ``RangeFix.reference,
     ``RangeFix.implementation, ``RangeFix.agreement⟩]
 
