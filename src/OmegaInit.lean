@@ -121,12 +121,7 @@ public import OmegaInit.Data.Option.Function
 public import OmegaInit.Data.Option.Lemmas
 public import OmegaInit.Data.Option.List
 public import OmegaInit.Data.Option.Monadic
-public import OmegaInit.Data.Ord.Array
-public import OmegaInit.Data.Ord.Basic
-public import OmegaInit.Data.Ord.BitVec
-public import OmegaInit.Data.Ord.SInt
-public import OmegaInit.Data.Ord.UInt
-public import OmegaInit.Data.Ord.Vector
+public import OmegaInit.Data.Ord
 public import OmegaInit.Data.Order.Classes
 public import OmegaInit.Data.Order.ClassesExtra
 public import OmegaInit.Data.Order.Factories

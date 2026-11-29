@@ -41,3 +41,5 @@ port_definition String.push with_native_code keeping_private_names with_pinned_v
 port_definition String.singleton with_native_code with_pinned_visibility
 port_definition Char.toString with_native_code with_pinned_visibility
 attribute [inline] Omega.String.singleton Omega.Char.toString
+
+port_proof List.utf8Encode.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility

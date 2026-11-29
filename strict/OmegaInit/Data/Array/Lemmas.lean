@@ -5,6 +5,7 @@ Authors: Mario Carneiro, Kim Morrison
 -/
 module
 prelude
+import OmegaInit.Data.List.Nat.TakeDrop
 public import OmegaInit.Data.Array.Basic
 public import OmegaInit.Data.List.ToArray
 public import OmegaInit.Core
@@ -267,3 +268,11 @@ port_proof Array.getElem_push_eq using Omega.Array.lastPushed
 port_alternative_proof Array.extract_size from OmegaChecks.InitPort.Alternatives.Extract
 
 port_proof Array.extract_empty_of_size_le_start by_constructive_casts
+
+port_proof Array.size_extract_loop by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Array.size_extract by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Array.getElem_extract_aux by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof Array.getElem_extract from OmegaChecks.InitPort.Alternatives.Extract by_constructive_rules
+port_proof Array.extract_empty by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Array.extract_congr by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Array.getElem_append_left by_constructive_rules keeping_private_names with_pinned_visibility

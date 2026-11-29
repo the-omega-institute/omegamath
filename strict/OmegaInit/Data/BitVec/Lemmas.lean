@@ -207,6 +207,18 @@ port_proof BitVec.msb_intMin by_constructive_rules keeping_private_names with_pi
 port_proof BitVec.ne_intMin_of_msb_eq_false by_constructive_rules keeping_private_names with_pinned_visibility
 port_proof BitVec.toInt_neg_eq_of_msb by_constructive_rules keeping_private_names with_pinned_visibility
 
+port_proof BitVec.extractLsb'_toNat by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof BitVec.toNat_inj by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof BitVec.setWidth_append_eq_shiftLeft_setWidth_or from OmegaChecks.InitPort.Alternatives.StringPattern.Encoding by_constructive_rules
+port_alternative_proof BitVec.shiftLeft_add from OmegaChecks.InitPort.Alternatives.StringPattern.Encoding by_constructive_rules
+port_alternative_proof BitVec.shiftLeft_or_distrib from OmegaChecks.InitPort.Alternatives.StringPattern.Encoding by_constructive_rules
+port_proof BitVec.setWidth_append_append_append_eq_shiftLeft_setWidth_or by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof BitVec.setWidth_append_eq_right from OmegaChecks.InitPort.Alternatives.StringPattern.Encoding by_constructive_rules
+port_alternative_proof BitVec.extractLsb'_append_extractLsb'_eq_extractLsb' from OmegaChecks.InitPort.Alternatives.StringPattern.Encoding by_constructive_rules
+port_proof BitVec.setWidth_append_append_eq_shiftLeft_setWidth_or by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof BitVec.setWidth_eq_extractLsb' from OmegaChecks.InitPort.Alternatives.StringPattern.Encoding by_constructive_rules
+
+attribute [defeq] Omega.BitVec.extractLsb'_toNat
 attribute [defeq] Omega.BitVec.toInt.eq_1
 attribute [defeq] Omega.BitVec.toNat_mul
 attribute [defeq] Omega.BitVec.toNat_umod
@@ -235,6 +247,7 @@ attribute [simp] Omega.BitVec.toNat_ofInt
 attribute [simp] Omega.BitVec.toInt_ofInt
 attribute [simp] Omega.BitVec.toInt_zero
 attribute [simp] Omega.BitVec.setWidth_eq
+attribute [simp] Omega.BitVec.extractLsb'_toNat
 attribute [simp] Omega.BitVec.toNat_allOnes
 attribute [simp] Omega.BitVec.getElem_allOnes
 attribute [simp] Omega.BitVec.toNat_or

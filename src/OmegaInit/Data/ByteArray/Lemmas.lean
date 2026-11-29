@@ -5,8 +5,8 @@ public import OmegaInit.Data.ByteArray.Basic
 /-! Namespace aliases to the pinned public interface. -/
 public section
 namespace Omega.ByteArray
-export _root_.ByteArray (fastAppend_eq_copySlice)
+export _root_.ByteArray (data_append data_extract extract_append_eq_right extract_extract extract_zero_size fastAppend_eq_copySlice getElem_append_left getElem_extract getElem_extract_aux size_append size_extract toList_data_append)
 end Omega.ByteArray
 namespace Omega.List
-export _root_.List (toByteArray_append)
+export _root_.List (data_toByteArray getElem_toByteArray size_toByteArray toByteArray_append)
 end Omega.List

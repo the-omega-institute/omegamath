@@ -5,6 +5,7 @@ Author: Leonardo de Moura, Mario Carneiro
 -/
 module
 prelude
+import OmegaInit.Data.List.Lemmas
 public import OmegaInit.Data.String.PosRaw
 import OmegaInit.Data.ByteArray.Lemmas
 
@@ -18,4 +19,16 @@ port_definition String.append with_native_code with_pinned_visibility
 port_definition instAppendString with_native_code with_pinned_visibility
 attribute [instance] Omega.instAppendString
 port_proof String.toByteArray_append by_reflexivity
-attribute [simp] Omega.List.utf8Encode_append Omega.String.toUTF8_eq_toByteArray Omega.String.toByteArray_append
+
+port_proof List.utf8Encode_singleton by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.utf8EncodeChar.eq_def by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.utf8EncodeChar.fun_cases_unfolding by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof List.utf8Encode_cons by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.toByteArray_ofList by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.toByteArray_inj by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.exists_eq_ofList by_constructive_rules keeping_private_names with_pinned_visibility
+
+attribute [simp] Omega.List.utf8Encode_append
+attribute [simp] Omega.String.toUTF8_eq_toByteArray
+attribute [simp] Omega.String.toByteArray_append
+attribute [simp] Omega.String.toByteArray_ofList

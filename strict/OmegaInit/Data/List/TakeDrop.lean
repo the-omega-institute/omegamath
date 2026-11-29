@@ -25,3 +25,7 @@ port_definition List.take_append_drop._f by_constructive_casts with_pinned_visib
 port_proof List.take_append_drop by_constructive_casts
 port_proof List.take_of_length_le by_constructive_casts
 port_proof List.take_length by_constructive_casts
+
+port_private_declaration List.drop_left.match_1_1 by_constructive_rules
+port_proof List.drop_left._f by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof List.drop_left by_constructive_rules keeping_private_names with_pinned_visibility

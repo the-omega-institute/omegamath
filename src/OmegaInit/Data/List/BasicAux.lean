@@ -9,5 +9,5 @@ namespace Omega
 export _root_ (List.get.eq_2 List.get.eq_def)
 end Omega
 namespace Omega.List
-export _root_.List (getD getElem_append_left getElem_append_right)
+export _root_.List (getD getElem_append_left getElem_append_right lex_trichotomous)
 end Omega.List

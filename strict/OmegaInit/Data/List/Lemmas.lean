@@ -6,6 +6,7 @@ Authors: Parikshit Khanna, Jeremy Avigad, Leonardo de Moura, Floris van Doorn, M
 -/
 module
 prelude
+import OmegaInit.Data.Nat.Internal.Linear
 public import OmegaInit.Core
 import all OmegaInit.Data.List.Control
 public import OmegaInit.Data.List.Basic
@@ -683,3 +684,10 @@ private theorem proveSumReverse {α : Type u} [Zero α] [Add α]
 end Omega.List
 
 port_proof List.sum_reverse using Omega.List.proveSumReverse
+
+port_proof List.getElem_of_eq by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof List.get_of_eq by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof List.eq_getElem_of_length_eq_one._proof_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration List.eq_getElem_of_length_eq_one.match_1_1 by_constructive_rules
+port_proof List.eq_getElem_of_length_eq_one by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof List.singleton_append by_constructive_rules keeping_private_names with_pinned_visibility

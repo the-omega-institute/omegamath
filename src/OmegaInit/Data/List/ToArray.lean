@@ -11,5 +11,5 @@ namespace Omega.Array
 export _root_.Array (swap_def)
 end Omega.Array
 namespace Omega.List
-export _root_.List (append_toArray find?_toArray findSome?_toArray foldlM_toArray forIn'_toArray forIn_toArray forM_toArray forM_toArray' push_toArray)
+export _root_.List (append_toArray find?_toArray findSome?_toArray foldlM_toArray forIn'_toArray forIn_toArray forM_toArray forM_toArray' push_append_toArray push_toArray)
 end Omega.List
