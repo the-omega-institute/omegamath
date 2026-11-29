@@ -25,6 +25,93 @@ port_proof Std.IterM.step_filterMapWithPostcondition._proof_5 by_constructive_ru
 port_proof Std.IterM.step_filterMapWithPostcondition by_reflexivity
 port_proof Std.IterM.step_filterMapM by_reflexivity
 
+namespace Omega
+open Std Std.Iterators
+universe u v w
+
+public theorem Std.IterM.toList_mapWithPostcondition_eq_toList_filterMapWithPostcondition
+    {α β γ : Type u} {m : Type u → Type v} {n : Type u → Type w}
+    [Monad m] [LawfulMonad m] [Monad n] [LawfulMonad n]
+    [MonadLiftT m n] [LawfulMonadLiftT m n] [Iterator α m β] [Finite α m]
+    {f : β → PostconditionT n γ} {it : IterM (α := α) m β} :
+    Eq (IterM.Total.toList (IterM.Total.mk (it.mapWithPostcondition f)))
+      (IterM.Total.toList (IterM.Total.mk (it.filterMapWithPostcondition (fun b => PostconditionT.map Option.some (f b))))) :=
+  Eq.refl _
+
+public theorem Std.IterM.toList_filterMapM_eq_toList_filterMapWithPostcondition
+    {α β γ : Type u} {m : Type u → Type v} {n : Type u → Type w}
+    [Monad m] [LawfulMonad m] [Monad n] [MonadAttach n] [LawfulMonad n] [WeaklyLawfulMonadAttach n]
+    [MonadLiftT m n] [LawfulMonadLiftT m n] [Iterator α m β] [Finite α m]
+    {f : β → n (Option γ)} {it : IterM (α := α) m β} :
+    Eq (IterM.Total.toList (IterM.Total.mk (it.filterMapM f)))
+      (IterM.Total.toList (IterM.Total.mk (it.filterMapWithPostcondition (fun b => PostconditionT.attachLift (f b))))) :=
+  Eq.refl _
+
+public theorem Std.IterM.toList_mapM_eq_toList_mapWithPostcondition
+    {α β γ : Type u} {m : Type u → Type v} {n : Type u → Type w}
+    [Monad m] [LawfulMonad m] [Monad n] [MonadAttach n] [LawfulMonad n] [WeaklyLawfulMonadAttach n]
+    [MonadLiftT m n] [LawfulMonadLiftT m n] [Iterator α m β] [Finite α m]
+    {f : β → n γ} {it : IterM (α := α) m β} :
+    Eq (IterM.Total.toList (IterM.Total.mk (it.mapM f)))
+      (IterM.Total.toList (IterM.Total.mk (it.mapWithPostcondition (fun b => PostconditionT.attachLift (f b))))) :=
+  Eq.refl _
+
+public theorem Std.IterM.toListRev_mapWithPostcondition_eq_toListRev_filterMapWithPostcondition
+    {α β γ : Type u} {m : Type u → Type v} {n : Type u → Type w}
+    [Monad m] [LawfulMonad m] [Monad n] [LawfulMonad n]
+    [MonadLiftT m n] [LawfulMonadLiftT m n] [Iterator α m β] [Finite α m]
+    {f : β → PostconditionT n γ} {it : IterM (α := α) m β} :
+    Eq (IterM.Total.toListRev (IterM.Total.mk (it.mapWithPostcondition f)))
+      (IterM.Total.toListRev (IterM.Total.mk (it.filterMapWithPostcondition (fun b => PostconditionT.map Option.some (f b))))) :=
+  Eq.refl _
+
+public theorem Std.IterM.toListRev_filterMapM_eq_toListRev_filterMapWithPostcondition
+    {α β γ : Type u} {m : Type u → Type v} {n : Type u → Type w}
+    [Monad m] [LawfulMonad m] [Monad n] [MonadAttach n] [LawfulMonad n] [WeaklyLawfulMonadAttach n]
+    [MonadLiftT m n] [LawfulMonadLiftT m n] [Iterator α m β] [Finite α m]
+    {f : β → n (Option γ)} {it : IterM (α := α) m β} :
+    Eq (IterM.Total.toListRev (IterM.Total.mk (it.filterMapM f)))
+      (IterM.Total.toListRev (IterM.Total.mk (it.filterMapWithPostcondition (fun b => PostconditionT.attachLift (f b))))) :=
+  Eq.refl _
+
+public theorem Std.IterM.toListRev_mapM_eq_toListRev_mapWithPostcondition
+    {α β γ : Type u} {m : Type u → Type v} {n : Type u → Type w}
+    [Monad m] [LawfulMonad m] [Monad n] [MonadAttach n] [LawfulMonad n] [WeaklyLawfulMonadAttach n]
+    [MonadLiftT m n] [LawfulMonadLiftT m n] [Iterator α m β] [Finite α m]
+    {f : β → n γ} {it : IterM (α := α) m β} :
+    Eq (IterM.Total.toListRev (IterM.Total.mk (it.mapM f)))
+      (IterM.Total.toListRev (IterM.Total.mk (it.mapWithPostcondition (fun b => PostconditionT.attachLift (f b))))) :=
+  Eq.refl _
+
+public theorem Std.IterM.toArray_mapWithPostcondition_eq_toArray_filterMapWithPostcondition
+    {α β γ : Type u} {m : Type u → Type v} {n : Type u → Type w}
+    [Monad m] [LawfulMonad m] [Monad n] [LawfulMonad n]
+    [MonadLiftT m n] [LawfulMonadLiftT m n] [Iterator α m β] [Finite α m]
+    {f : β → PostconditionT n γ} {it : IterM (α := α) m β} :
+    Eq (IterM.Total.toArray (IterM.Total.mk (it.mapWithPostcondition f)))
+      (IterM.Total.toArray (IterM.Total.mk (it.filterMapWithPostcondition (fun b => PostconditionT.map Option.some (f b))))) :=
+  Eq.refl _
+
+public theorem Std.IterM.toArray_filterMapM_eq_toArray_filterMapWithPostcondition
+    {α β γ : Type u} {m : Type u → Type v} {n : Type u → Type w}
+    [Monad m] [LawfulMonad m] [Monad n] [MonadAttach n] [LawfulMonad n] [WeaklyLawfulMonadAttach n]
+    [MonadLiftT m n] [LawfulMonadLiftT m n] [Iterator α m β] [Finite α m]
+    {f : β → n (Option γ)} {it : IterM (α := α) m β} :
+    Eq (IterM.Total.toArray (IterM.Total.mk (it.filterMapM f)))
+      (IterM.Total.toArray (IterM.Total.mk (it.filterMapWithPostcondition (fun b => PostconditionT.attachLift (f b))))) :=
+  Eq.refl _
+
+public theorem Std.IterM.toArray_mapM_eq_toArray_mapWithPostcondition
+    {α β γ : Type u} {m : Type u → Type v} {n : Type u → Type w}
+    [Monad m] [LawfulMonad m] [Monad n] [MonadAttach n] [LawfulMonad n] [WeaklyLawfulMonadAttach n]
+    [MonadLiftT m n] [LawfulMonadLiftT m n] [Iterator α m β] [Finite α m]
+    {f : β → n γ} {it : IterM (α := α) m β} :
+    Eq (IterM.Total.toArray (IterM.Total.mk (it.mapM f)))
+      (IterM.Total.toArray (IterM.Total.mk (it.mapWithPostcondition (fun b => PostconditionT.attachLift (f b))))) :=
+  Eq.refl _
+
+end Omega
+
 /- Every list, reverse-list and array collector equation in this module admits the
 same empty-result model. FilterMapEquations checks their complete statements and
 each model's disagreement with the official result on a singleton. The 61 open

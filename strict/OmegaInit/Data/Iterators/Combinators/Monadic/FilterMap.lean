@@ -33,6 +33,14 @@ port_definition Std.Iterators.Types.Map.instIterator._aux_1 with_native_code wit
 port_definition Std.Iterators.Types.Map.instIterator._aux_3 with_native_code with_pinned_visibility
 port_definition Std.Iterators.Types.Map.instIterator with_native_code with_pinned_visibility
 
+port_private_declaration Std.Iterators.Types.FilterMap.instFinitenessRelation._proof_1 by_constructive_rules keeping_private_names
+port_private_declaration Std.Iterators.Types.FilterMap.instFinitenessRelation._proof_2 by_constructive_rules keeping_private_names
+port_private_declaration Std.Iterators.Types.FilterMap.instFinitenessRelation keeping_private_names
+port_proof Std.Iterators.Types.FilterMap.instFinite by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.Iterators.Types.Map.instFinite by_constructive_rules keeping_private_names with_pinned_visibility
+
+attribute [instance] Omega.Std.Iterators.Types.FilterMap.instFinite Omega.Std.Iterators.Types.Map.instFinite
+
 attribute [instance] Omega.Std.Iterators.Types.FilterMap.instIterator Omega.Std.Iterators.Types.Map.instIterator
 
 namespace Omega.Std.Iterators.Types

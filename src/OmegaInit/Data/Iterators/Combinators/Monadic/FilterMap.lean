@@ -6,7 +6,7 @@ public import OmegaInit.Data.Iterators.PostconditionMonad
 /-! Namespace aliases to the pinned public interface. -/
 public section
 namespace Omega
-export _root_ (Std.Iterators.Types.FilterMap.instIterator.match_1 Std.Iterators.Types.FilterMap.instIterator.match_3 Std.Iterators.Types.Map.instIterator)
+export _root_ (Std.Iterators.Types.FilterMap.instIterator.match_1 Std.Iterators.Types.FilterMap.instIterator.match_3 Std.Iterators.Types.Map.instFinite Std.Iterators.Types.Map.instIterator)
 end Omega
 namespace Omega.Std.IterM
 export _root_.Std.IterM (filter filterM filterMap filterMapM filterMapWithPostcondition filterWithPostcondition map mapM mapWithPostcondition)
@@ -18,7 +18,7 @@ namespace Omega.Std.Iterators.Types
 export _root_.Std.Iterators.Types (FilterMap Map)
 end Omega.Std.Iterators.Types
 namespace Omega.Std.Iterators.Types.FilterMap
-export _root_.Std.Iterators.Types.FilterMap (PlausibleStep casesOn inner instIterator mk rec recOn)
+export _root_.Std.Iterators.Types.FilterMap (PlausibleStep casesOn inner instFinite instIterator mk rec recOn)
 end Omega.Std.Iterators.Types.FilterMap
 namespace Omega.Std.Iterators.Types.FilterMap.PlausibleStep
 export _root_.Std.Iterators.Types.FilterMap.PlausibleStep (casesOn done rec recOn skip yieldNone yieldSome)
