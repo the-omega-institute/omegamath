@@ -132,6 +132,24 @@ public theorem liftAgreement.{s,w,v,u,x,y} :
   rw [← agreement]
   rfl
 
+/-- The pinned default traversal at a call whose iterator is finite. -/
+@[expose, instance_reducible] public def finiteDefaultReference.{w,w',x,x'}
+    {β α : Type w} {m : Type w → Type w'} {n : Type x → Type x'}
+    [Monad n] [Iterator α m β] [Finite α m] : IteratorLoop α m n :=
+  IteratorLoop.defaultImplementation
+
+@[expose, instance_reducible] public def finiteDefaultImplementation.{w,w',x,x'} :
+    type_of% @finiteDefaultReference.{w,w',x,x'} :=
+  fun {_ _ _ _} _ _ _ => {
+    forIn := fun liftStep acc p it init =>
+      implementation liftStep acc p IteratorLoop.wellFounded_of_finite it init _ (fun _ h => h) }
+
+public theorem finiteDefaultAgreement.{w,w',x,x'} :
+    @finiteDefaultReference.{w,w',x,x'} = @finiteDefaultImplementation.{w,w',x,x'} := by
+  unfold finiteDefaultImplementation
+  rw [← agreement]
+  rfl
+
 open String.Slice.Pattern
 
 @[expose, instance_reducible] public def forwardSearchReference.{u} {ρ : Type} (pat : ρ)
@@ -195,7 +213,12 @@ public def finiteInstances : List Rule := [
     ``ToBackwardSearcher.DefaultBackwardSearcher.instIteratorLoopIdSearchStep,
     ``backwardSearchReference, ``backwardSearchImplementation, ``backwardSearchAgreement⟩]
 
-public def rules : List Rule := finiteInstances ++ [
+/-- The default operation is selected explicitly in the pinned type of the lawfulness instance. -/
+public def finiteOperations : List Rule := finiteInstances ++ [
+  ⟨owner, `Std.IteratorLoop._finiteDefaultImplementation, ``IteratorLoop.defaultImplementation,
+    ``finiteDefaultReference, ``finiteDefaultImplementation, ``finiteDefaultAgreement⟩]
+
+public def rules : List Rule := finiteOperations ++ [
   ⟨owner, helper, ``IteratorLoop.defaultImplementation, ``reference, ``implementation, ``agreement⟩,
   ⟨RangeFix.owner, RangeFix.helper, ``Rxc.Iterator.instIteratorLoop.loop, ``RangeFix.reference,
     ``RangeFix.implementation, ``RangeFix.agreement⟩]

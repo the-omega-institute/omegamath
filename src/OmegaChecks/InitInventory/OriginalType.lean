@@ -128,7 +128,7 @@ Dropping just that witness must recover the original statement literally. -/
 public def finiteInstanceType? (official visible strict : Environment) (owner : Name)
     (source : ConstantInfo) (pinned target : Expr) (missing : Array Name) : IO (Option Expr) := do
   let #[absent] := missing | return none
-  let some rule := OmegaChecks.InitPort.LawfulLoop.finiteInstances.find? (fun rule =>
+  let some rule := OmegaChecks.InitPort.LawfulLoop.finiteOperations.find? (fun rule =>
       InitKernelPort.portName rule.trigger == absent) | return none
   let some instanceInfo := visible.find? rule.trigger | return none
   let some helperOwner := strict.getModuleIdx? (rule.owner.replacePrefix `Init `OmegaInit) | return none

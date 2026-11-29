@@ -87,3 +87,12 @@ port_prop_record Std.LawfulIteratorLoop
 
 port_definition Std.IterM.instForMOfIteratorLoop with_native_code with_pinned_visibility
 attribute [instance] Omega.Std.IterM.instForMOfIteratorLoop
+
+namespace Omega.Std.IteratorLoop
+/-- The default traversal with a termination witness for this iterator. -/
+@[expose, instance_reducible] public def _finiteDefaultImplementation.{w,w',x,x'}
+    {β α : Type w} {m : Type w → Type w'} {n : Type x → Type x'}
+    [Monad n] [Iterator α m β] [Iterators.Finite α m] : IteratorLoop α m n where
+  forIn liftStep acc p it init :=
+    IterM.DefaultConsumers.forIn'.wf liftStep acc p wellFounded_of_finite it init _ (fun _ h => h)
+end Omega.Std.IteratorLoop
