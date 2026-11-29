@@ -479,6 +479,37 @@ theorem ofTypeDecidableEq (classify : type_of% @Classical.typeDecidableEq.{1}) :
   have eq := (correct spike).mp ((same spike off).trans ((correct zero).mpr rfl))
   exact Bool.noConfusion ((decide_eq_true (rfl : bound = bound)).symm.trans (congrFun eq bound))
 
+/-- Test the proposed polymorphic equality decision at two propositions. -/
+@[noinline] def equalityOfProps (classify : type_of% @Classical.typeDecidableEq.{1})
+    (p q : Prop) : Bool :=
+  @decide (p = q) (classify Prop p q)
+
+theorem oppositeEqualityTags (classify : type_of% @Classical.typeDecidableEq.{1}) :
+    equalityOfProps classify True True ≠ equalityOfProps classify True False := by
+  unfold equalityOfProps
+  letI := classify Prop True True
+  letI := classify Prop True False
+  rw [decide_eq_true (rfl : True = True), decide_eq_false (fun h : True = False => h.mp True.intro)]
+  exact Bool.noConfusion
+
+/- The public client drops both propositions and its worker passes three erased operands. -/
+run_cmd
+  let env ← getEnv
+  let client := ``equalityOfProps
+  let worker := client ++ `_redArg
+  let some (.fdecl _ #[select, p, q] .uint8
+    (.vdecl bit .uint8 (.fap target #[.var arg]) (.ret (.var result))) _) := IR.findEnvDecl env client
+    | throwError "unexpected proposition equality client {client}"
+  unless select.ty == .object && p.ty == .erased && q.ty == .erased &&
+      target == worker && arg == select.x && bit == result do
+    throwError "unexpected erased operands in {client}"
+  let some (.fdecl _ #[select] .uint8
+    (.vdecl tag .tagged (.ap f #[.erased, .erased, .erased])
+      (.vdecl bit .uint8 (.unbox arg) (.ret (.var result)))) _) := IR.findEnvDecl env worker
+    | throwError "unexpected proposition equality worker {worker}"
+  unless select.ty == .object && select.x == f && tag == arg && bit == result do
+    throwError "unexpected equality tag data flow in {worker}"
+
 /-- De Morgan's law on a proposition and its negation yields weak excluded middle. -/
 theorem weakMiddleOfDeMorgan (law : type_of% @Classical.not_and_iff_not_or_not) (p : Prop) :
     ¬p ∨ ¬¬p :=

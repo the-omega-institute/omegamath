@@ -147,7 +147,8 @@ private def replayWitnesses (env : Environment) : IO Unit := do
   let roots := (reductions.map fun (_, _, _, witness) => witness) ++
     [``MeasuredRecursion.goCongrOfRespectsCalls, ``MeasuredRecursion.fixEqOfRespectsCalls] ++
     ClassicalConsequences.witnesses.map Prod.snd ++
-    [``ClassicalConsequences.ofTypeDecidableEq, ``ClassicalConsequences.oppositeDecisionTags,
+    [``ClassicalConsequences.ofTypeDecidableEq, ``ClassicalConsequences.oppositeEqualityTags,
+     ``ClassicalConsequences.oppositeDecisionTags,
      ``ClassicalDecisionEquations.reflectionIffDoubleNegation] ++
     [``MacroReferences.noQueryRoundTrip, ``MacroReferences.noRoundTrip] ++
     [``DynamicRoundTrip.noRoundTrip, ``FactoryCarriers.noCarrierEmbedding, ``FactoryCarriers.noGetCast] ++
