@@ -24,10 +24,28 @@ theorem seqOfBindCongr (f : m (α → β)) (x : m α) : lift (f <*> x) = lift f 
 theorem seqLeftOfBindCongr (x : m α) (y : m β) : lift (x <* y) = (lift x : n α) <* (lift y : n β) := by
   rw [seqLeft_eq, seqLeft_eq, seqOfBindCongr (lift := lift) congr, mapOfBindCongr (lift := lift) congr]
 
+omit congr in
+/-- Preservation of sequencing also preserves maps, by sequencing a pure function. -/
+theorem mapOfSeq (seq : type_of% @LawfulMonadLiftFunction.lift_seq.{u,v,w}) :
+    type_of% @LawfulMonadLiftFunction.lift_map.{u,v,w} := by
+  intro m n _ _ lift _ _ _ α β f x
+  calc
+    lift (f <$> x) = lift (pure f <*> x) := congrArg _ (pure_seq f x).symm
+    _ = lift (pure f) <*> lift x := seq (lift := lift) (pure f) x
+    _ = pure f <*> lift x := congrArg (· <*> lift x) (LawfulMonadLiftFunction.lift_pure (lift := lift) f)
+    _ = f <$> lift x := pure_seq _ _
+
+omit congr in
+/-- The left-sequencing equation follows from sequencing and its pure-function case. -/
+theorem seqLeftOfSeq (seq : type_of% @LawfulMonadLiftFunction.lift_seq.{u,v,w}) :
+    type_of% @LawfulMonadLiftFunction.lift_seqLeft.{u,v,w} := by
+  intro m n _ _ lift _ _ _ α β x y
+  rw [seqLeft_eq, seqLeft_eq, seq (lift := lift), mapOfSeq seq (lift := lift)]
+
 open Lean InitKernelPort OmegaChecks.InitPort
 
 public def replay (source strictEnv : Environment) : IO Unit := do
-  let roots := #[``mapOfBindCongr, ``seqOfBindCongr, ``seqLeftOfBindCongr]
+  let roots := #[``mapOfBindCongr, ``seqOfBindCongr, ``seqLeftOfBindCongr, ``mapOfSeq, ``seqLeftOfSeq]
   let mut kernel := strictEnv.toKernelEnv
   for root in roots do kernel ← restoreEvidence source kernel root
   discard <| replayStrict kernel (roots.map portName)

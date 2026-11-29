@@ -28,12 +28,10 @@ attribute [instance] Omega.Std.Internal.instLawfulMonadLiftFunctionId
   Omega.Std.Internal.instLawfulMonadLiftBindFunctionIdRunOfLawfulMonad
   Omega.Std.Internal.instLawfulMonadLiftBindFunctionFlipForallBindOfLawfulMonad
 
-/- Std.Internal.LawfulMonadLiftFunction.lift_map remains open. Rewriting map
-as bind and pure gives continuations equal at each input by lift_pure.
-MonadLift.mapOfBindCongr proves the equation when bind accepts pointwise
-equality. The original type quantifies over arbitrary lawful target monads.
-Std.Internal.LawfulMonadLiftFunction.lift_seq remains open at the corresponding
-bind of a function-valued action, where the pointwise equation is lift_map.
-Std.Internal.LawfulMonadLiftFunction.lift_seqLeft remains open at the map and
-sequential application in the pinned seqLeft_eq law. MonadLift.seqOfBindCongr
-and MonadLift.seqLeftOfBindCongr prove these laws under the same condition. -/
+/- The three remaining statements reduce to Std.Internal.LawfulMonadLiftFunction.lift_seq.
+At the pinned types, MonadLift.mapOfSeq specializes its function action to a pure
+function to obtain Std.Internal.LawfulMonadLiftFunction.lift_map. Applying both
+equations to the pinned seqLeft_eq gives Std.Internal.LawfulMonadLiftFunction.lift_seqLeft
+in MonadLift.seqLeftOfSeq. The remaining lift_seq compares continuations under the
+target bind. MonadLift.seqOfBindCongr supplies it when that bind respects pointwise
+equality. The original quantifiers range over all lawful target monads. -/
