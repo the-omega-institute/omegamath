@@ -243,4 +243,126 @@ run_cmd do
   unless (← collectAxioms ``funextOfTwoReads).isEmpty do
     throwError "the two-output reader witness uses axioms"
 
+/- Membership transport cancels inside each callback by proof irrelevance. -/
+local macro "flip_traversal " member:ident : tactic =>
+  `(tactic| constructor <;> intro h <;> intros <;> rename_i callback <;> first
+    | exact (h (f := fun a ha acc => callback a (($member).mpr ha) acc)).symm
+    | exact (h (f := fun a ha acc => callback a (($member).mp ha) acc)).symm)
+
+@[instance_reducible] private def decideRangeLT {α : Type u} [LE α] [DecidableLE α] [LT α]
+    [UpwardEnumerable α] [LawfulUpwardEnumerable α] [LawfulUpwardEnumerableLE α]
+    [LawfulUpwardEnumerableLT α] : DecidableLT α := fun a b =>
+  decidable_of_iff (a ≤ b ∧ ¬ b ≤ a) ⟨fun ⟨ab, ba⟩ =>
+    UpwardEnumerable.lt_iff.mpr (UpwardEnumerable.lt_of_le_of_ne
+      (UpwardEnumerable.le_iff.mp ab) (fun eq => ba (eq ▸ ab))), fun ab =>
+    ⟨UpwardEnumerable.le_iff.mpr (UpwardEnumerable.le_of_lt (UpwardEnumerable.lt_iff.mp ab)),
+      fun ba => UpwardEnumerable.not_ge_of_lt (UpwardEnumerable.lt_iff.mp ab)
+        (UpwardEnumerable.le_iff.mp ba)⟩⟩
+
+theorem rccListDirections :
+    (type_of% @Std.Rcc.forIn'_eq_forIn'_toList.{u,v}) ↔
+      (type_of% @Std.Rcc.forIn'_toList_eq_forIn'.{u,v}) := by
+  flip_traversal Std.Rcc.mem_toList_iff_mem
+
+theorem rcoListDirections :
+    (type_of% @Std.Rco.forIn'_eq_forIn'_toList.{u,v}) ↔
+      (type_of% @Std.Rco.forIn'_toList_eq_forIn'.{u,v}) := by
+  flip_traversal Std.Rco.mem_toList_iff_mem
+
+theorem rciListDirections :
+    (type_of% @Std.Rci.forIn'_eq_forIn'_toList.{u,v}) ↔
+      (type_of% @Std.Rci.forIn'_toList_eq_forIn'.{u,v}) := by
+  flip_traversal Std.Rci.mem_toList_iff_mem
+
+attribute [local instance] decideRangeLT in
+theorem rocListDirections :
+    (type_of% @Std.Roc.forIn'_eq_forIn'_toList.{u,v}) ↔
+      (type_of% @Std.Roc.forIn'_toList_eq_forIn'.{u,v}) := by
+  flip_traversal Std.Roc.mem_toList_iff_mem
+
+theorem rooListDirections :
+    (type_of% @Std.Roo.forIn'_eq_forIn'_toList.{u,v}) ↔
+      (type_of% @Std.Roo.forIn'_toList_eq_forIn'.{u,v}) := by
+  flip_traversal Std.Roo.mem_toList_iff_mem
+
+theorem roiListReverseOfForward :
+    (type_of% @Std.Roi.forIn'_eq_forIn'_toList.{u,v}) →
+      (type_of% @Std.Roi.forIn'_toList_eq_forIn'.{u,v}) := by
+  intro h
+  intros
+  rename_i callback
+  exact (h (f := fun a ha acc => callback a (Std.Roi.mem_toList_iff_mem.mpr ha) acc)).symm
+
+theorem ricListDirections :
+    (type_of% @Std.Ric.forIn'_eq_forIn'_toList.{u,v}) ↔
+      (type_of% @Std.Ric.forIn'_toList_eq_forIn'.{u,v}) := by
+  flip_traversal Std.Ric.mem_toList_iff_mem
+
+theorem rioListDirections :
+    (type_of% @Std.Rio.forIn'_eq_forIn'_toList.{u,v}) ↔
+      (type_of% @Std.Rio.forIn'_toList_eq_forIn'.{u,v}) := by
+  flip_traversal Std.Rio.mem_toList_iff_mem
+
+theorem riiListDirections :
+    (type_of% @Std.Rii.forIn'_eq_forIn'_toList.{u,v}) ↔
+      (type_of% @Std.Rii.forIn'_toList_eq_forIn'.{u,v}) := by
+  constructor <;> intro h α <;> intros <;> rename_i callback
+  · exact (h (f := fun a _ acc => callback a Std.Rii.mem_toList acc)).symm
+  · letI : LT α := ⟨UpwardEnumerable.LT⟩
+    letI : LawfulUpwardEnumerableLT α := ⟨fun _ _ => Iff.rfl⟩
+    exact (h (f := fun a _ acc => callback a Std.Rii.mem acc)).symm
+
+theorem rccArrayDirections :
+    (type_of% @Std.Rcc.forIn'_eq_forIn'_toArray.{u,v}) ↔
+      (type_of% @Std.Rcc.forIn'_toArray_eq_forIn'.{u,v}) := by
+  flip_traversal Std.Rcc.mem_toArray_iff_mem
+
+theorem rcoArrayDirections :
+    (type_of% @Std.Rco.forIn'_eq_forIn'_toArray.{u,v}) ↔
+      (type_of% @Std.Rco.forIn'_toArray_eq_forIn'.{u,v}) := by
+  flip_traversal Std.Rco.mem_toArray_iff_mem
+
+theorem rciArrayDirections :
+    (type_of% @Std.Rci.forIn'_eq_forIn'_toArray.{u,v}) ↔
+      (type_of% @Std.Rci.forIn'_toArray_eq_forIn'.{u,v}) := by
+  flip_traversal Std.Rci.mem_toArray_iff_mem
+
+attribute [local instance] decideRangeLT in
+theorem rocArrayDirections :
+    (type_of% @Std.Roc.forIn'_eq_forIn'_toArray.{u,v}) ↔
+      (type_of% @Std.Roc.forIn'_toArray_eq_forIn'.{u,v}) := by
+  flip_traversal Std.Roc.mem_toArray_iff_mem
+
+theorem rooArrayDirections :
+    (type_of% @Std.Roo.forIn'_eq_forIn'_toArray.{u,v}) ↔
+      (type_of% @Std.Roo.forIn'_toArray_eq_forIn'.{u,v}) := by
+  flip_traversal Std.Roo.mem_toArray_iff_mem
+
+theorem roiArrayReverseOfForward :
+    (type_of% @Std.Roi.forIn'_eq_forIn'_toArray.{u,v}) →
+      (type_of% @Std.Roi.forIn'_toArray_eq_forIn'.{u,v}) := by
+  intro h
+  intros
+  rename_i callback
+  exact (h (f := fun a ha acc => callback a (Std.Roi.mem_toArray_iff_mem.mpr ha) acc)).symm
+
+theorem ricArrayDirections :
+    (type_of% @Std.Ric.forIn'_eq_forIn'_toArray.{u,v}) ↔
+      (type_of% @Std.Ric.forIn'_toArray_eq_forIn'.{u,v}) := by
+  flip_traversal Std.Ric.mem_toArray_iff_mem
+
+theorem rioArrayDirections :
+    (type_of% @Std.Rio.forIn'_eq_forIn'_toArray.{u,v}) ↔
+      (type_of% @Std.Rio.forIn'_toArray_eq_forIn'.{u,v}) := by
+  flip_traversal Std.Rio.mem_toArray_iff_mem
+
+theorem riiArrayDirections :
+    (type_of% @Std.Rii.forIn'_eq_forIn'_toArray.{u,v}) ↔
+      (type_of% @Std.Rii.forIn'_toArray_eq_forIn'.{u,v}) := by
+  constructor <;> intro h α <;> intros <;> rename_i callback
+  · exact (h (f := fun a _ acc => callback a Std.Rii.mem_toArray acc)).symm
+  · letI : LT α := ⟨UpwardEnumerable.LT⟩
+    letI : LawfulUpwardEnumerableLT α := ⟨fun _ _ => Iff.rfl⟩
+    exact (h (f := fun a _ acc => callback a Std.Rii.mem acc)).symm
+
 end OmegaChecks.InitBoundaries.RangeCongruence

@@ -13,6 +13,8 @@ meta import OmegaChecks.InitInventory.ConstraintReflection
 import OmegaChecks.InitInventory.ConstraintReflection
 meta import OmegaChecks.InitInventory.FinAddition
 import OmegaChecks.InitInventory.FinAddition
+meta import OmegaChecks.InitInventory.RangeCongruence
+import OmegaChecks.InitInventory.RangeCongruence
 meta import OmegaChecks.InitInventory.RangeIndex
 import OmegaChecks.InitInventory.RangeIndex
 meta import OmegaChecks.InitInventory.VectorProjection
@@ -25,6 +27,7 @@ public def main (args : List String) : IO Unit := do
   let lib :: output :: owners := args | throw <| IO.userError "expected strict library, JSON output and owners"
   let owners := if owners.isEmpty then [`Init.Data.Range.Polymorphic.NatLemmas] else owners.map String.toName
   let source ← importModules #[{module := `OmegaChecks.InitInventory.RangeIndex},
+    {module := `OmegaChecks.InitInventory.RangeCongruence, importAll := true},
     {module := `OmegaChecks.InitInventory.FinAddition, importAll := true},
     {module := `OmegaChecks.InitInventory.VectorProjection, importAll := true},
     {module := `OmegaChecks.InitInventory.ConstraintReflection, importAll := true},
@@ -62,6 +65,29 @@ public def main (args : List String) : IO Unit := do
       throw <| IO.userError s!"incorrect complete equivalence {name}"
     rows := rows.push #[sourceOwner.toString, name.toString, condition.toString, (portName witness).toString]
     roots := roots.push (portName witness)
+  if owners.contains `Init.Data.Range.Polymorphic.Lemmas then
+    for kind in ["Rcc", "Rco", "Rci", "Roc", "Roo", "Roi", "Ric", "Rio", "Rii"] do
+      for container in ["List", "Array"] do
+        let suffix := if kind == "Roi" then "ReverseOfForward" else "Directions"
+        let witness := Name.str `OmegaChecks.InitBoundaries.RangeCongruence (kind.toLower ++ container ++ suffix)
+        let owner := Name.str `Std kind
+        let fstLaw := Name.str owner ("forIn'_eq_forIn'_to" ++ container)
+        let sndLaw := Name.str owner ("forIn'_to" ++ container ++ "_eq_forIn'")
+        kernel ← OmegaChecks.InitPort.restoreEvidence source kernel witness
+        let some eqv := kernel.find? (portName witness) | throw <| IO.userError s!"missing {witness}"
+        let levels := eqv.levelParams.map Level.param
+        let lawType (name : Name) := do
+          let some info := source.find? name | throw <| IO.userError s!"missing {name}"
+          unless info.isTheorem && info.levelParams.length == levels.length do
+            throw <| IO.userError s!"incorrect theorem {name}"
+          return translate portName (info.type.instantiateLevelParams info.levelParams levels)
+        let fstType ← lawType fstLaw
+        let sndType ← lawType sndLaw
+        let expected := if kind == "Roi" then .forallE .anonymous fstType sndType .default
+          else mkApp2 (mkConst `Omega.Iff) fstType sndType
+        unless eqv.isTheorem && Kernel.isDefEqGuarded (.ofKernelEnv kernel) {} eqv.type expected do
+          throw <| IO.userError s!"incorrect traversal implication {witness}"
+        roots := roots.push (portName witness)
   if owners.any ([`Init.Data.Range.Polymorphic.NatLemmas, `Init.Data.Range.Polymorphic.IntLemmas].contains ·) then
     for (condition, witness, law) in [
         (``RangeIndex.LEReflection, ``RangeIndex.leReflectionIffBle, ``Nat.ble_eq),
