@@ -88,8 +88,7 @@ public import OmegaInit.Data.List.Pairwise
 public import OmegaInit.Data.List.Perm
 public import OmegaInit.Data.List.Scan
 public import OmegaInit.Data.List.Sort.Basic
-public import OmegaInit.Data.List.SplitOn.Basic
-public import OmegaInit.Data.List.SplitOn.Lemmas
+public import OmegaInit.Data.List.SplitOn
 public import OmegaInit.Data.List.TakeDrop
 public import OmegaInit.Data.List.ToArray
 public import OmegaInit.Data.List.ToArrayImpl
