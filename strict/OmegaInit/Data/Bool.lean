@@ -750,3 +750,11 @@ export _root_.Omega.Bool (instDecidableForallOfDecidablePred)
 end Bool
 
 port_proof true_eq_decide_iff by_constructive_rules keeping_private_names with_pinned_visibility
+
+port_alternative_proof Bool.decide_and from OmegaChecks.InitPort.Alternatives.NatBits
+
+namespace Bool
+export _root_.Omega.Bool (decide_and)
+end Bool
+
+port_direct_simp_rules

@@ -14,6 +14,11 @@ import OmegaInit.Data.Iterators.Lemmas.Consumers.Collect
 import OmegaInit.Data.Iterators.Lemmas.Consumers.Access
 import OmegaInit.Data.Iterators.Lemmas.Basic
 import OmegaInit.Omega
+import all OmegaInit.Data.Iterators.Consumers.Collect
+import all OmegaInit.Data.Iterators.Consumers.Monadic.Collect
+import OmegaInit.Data.Array.Bootstrap
+import OmegaInit.Data.Array.Lemmas
+import OmegaInit.Data.List.Lemmas
 
 port_definition Std.Iter.step_append.match_1 with_native_code with_pinned_visibility
 port_private_declaration Std.Iter.step_append.match_1.eq_1 by_reflexivity
@@ -33,11 +38,8 @@ port_proof Std.Iter.step_append by_constructive_rules keeping_private_names
 port_alternative_proof Std.Iter.atIdxSlow?_appendSnd from OmegaChecks.InitPort.Alternatives.Collect with_equivalent_type unfolding Std.Iter.ensureTermination
 port_alternative_proof Std.Iter.atIdxSlow?_append_of_productive from OmegaChecks.InitPort.Alternatives.Collect with_equivalent_type unfolding Std.Iter.ensureTermination
 
-/- The pinned statements use an unrestricted collector, index lookup or loop instance.
-The generated strict product checks the corresponding finite or productive specialization.
-Std.Iter.atIdxSlow?_append
-Std.Iter.atIdxSlow?_append_of_eq_some
-Std.Iter.toArray_append
-Std.Iter.toListRev_append
-Std.Iter.toList_append
--/
+port_alternative_proof Std.Iter.atIdxSlow?_append_of_eq_some from OmegaChecks.InitPort.Alternatives.Collect with_equivalent_type unfolding Std.Iter.ensureTermination
+port_alternative_proof Std.Iter.atIdxSlow?_append from OmegaChecks.InitPort.Alternatives.Collect with_equivalent_type unfolding Std.Iter.ensureTermination
+port_alternative_proof Std.Iter.toList_append from OmegaChecks.InitPort.Alternatives.Collect with_equivalent_type unfolding Std.Iter.ensureTermination
+port_alternative_proof Std.Iter.toListRev_append from OmegaChecks.InitPort.Alternatives.Collect with_equivalent_type unfolding Std.IterM.ensureTermination
+port_alternative_proof Std.Iter.toArray_append from OmegaChecks.InitPort.Alternatives.Collect with_equivalent_type unfolding Std.IterM.ensureTermination

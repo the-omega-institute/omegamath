@@ -1161,3 +1161,5 @@ port_definition UInt8.ofBitVec.noConfusion with_native_code keeping_private_name
 port_definition UInt32.ofBitVec.noConfusion with_native_code keeping_private_names with_pinned_visibility
 port_definition UInt64.ofBitVec.noConfusion with_native_code keeping_private_names with_pinned_visibility
 port_definition USize.ofBitVec.noConfusion with_native_code keeping_private_names with_pinned_visibility
+
+port_definition Lean.Name.mkStr3 with_native_code with_pinned_visibility

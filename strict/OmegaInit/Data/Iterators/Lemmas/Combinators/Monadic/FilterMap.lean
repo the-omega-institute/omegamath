@@ -5,6 +5,11 @@ Authors: Paul Reichert
 -/
 module
 prelude
+public import OmegaInit.Data.Iterators.Combinators.Monadic.FilterMap
+public import OmegaInit.Data.Iterators.Consumers.Monadic.Collect
+public import OmegaInit.Data.List.Control
+import all OmegaInit.Data.Iterators.Combinators.Monadic.FilterMap
+import all OmegaInit.Data.Iterators.Basic
 public import OmegaInit.Control.MonadAttach
 public import OmegaInit.Data.Option.Basic
 
@@ -13,6 +18,12 @@ port_definition Std.IterM.step_filterMapM.match_1 with_native_code
 port_definition Std.IterM.step_filterM.match_1 with_native_code
 port_definition Std.IterM.forIn_filterMapWithPostcondition.match_1 with_native_code
 port_definition Std.IterM.toList_filterMapWithPostcondition_filterMapWithPostcondition.match_1 with_native_code
+
+port_definition Std.IterM.step_filterMapWithPostcondition.match_1 with_native_code with_pinned_visibility
+port_definition Std.IterM.step_filterMapWithPostcondition.match_3 with_native_code with_pinned_visibility
+port_proof Std.IterM.step_filterMapWithPostcondition._proof_5 by_constructive_rules with_pinned_visibility
+port_proof Std.IterM.step_filterMapWithPostcondition by_reflexivity
+port_proof Std.IterM.step_filterMapM by_reflexivity
 
 /- Every list, reverse-list and array collector equation in this module admits the
 same empty-result model. FilterMapEquations checks their complete statements and

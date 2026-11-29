@@ -574,10 +574,11 @@ port_alternative_proof Nat.instLawfulBEq from OmegaChecks.InitPort.Alternatives.
 port_proof Nat.instAssociativeHMul
 port_proof Nat.instCommutativeHMul
 port_proof Nat.instLawfulIdentityHMulOfNat
+port_definition Nat.instTransLe with_native_code keeping_private_names with_pinned_visibility
 port_definition Nat.instTransLtLe with_native_code keeping_private_names with_pinned_visibility
 port_definition Nat.instTransLeLt with_native_code keeping_private_names with_pinned_visibility
 attribute [instance] Omega.Nat.instLawfulBEq Omega.Nat.instCommutativeHMul
-  Omega.Nat.instLawfulIdentityHMulOfNat Omega.Nat.instAssociativeHMul Omega.Nat.instTransLtLe Omega.Nat.instTransLeLt Omega.Nat.instNeZeroSucc Omega.Nat.instMax
+  Omega.Nat.instLawfulIdentityHMulOfNat Omega.Nat.instAssociativeHMul Omega.Nat.instTransLe Omega.Nat.instTransLtLe Omega.Nat.instTransLeLt Omega.Nat.instNeZeroSucc Omega.Nat.instMax
 port_proof Nat.le_of_succ_le
 port_proof Nat.le_of_lt
 port_proof Nat.ne_of_lt
@@ -948,5 +949,5 @@ port_proof Nat.le_pred_iff_lt by_constructive_rules keeping_private_names with_p
 port_proof Nat.le_pred_of_lt by_constructive_rules keeping_private_names with_pinned_visibility
 
 namespace Nat
-export _root_.Omega.Nat (le_pred_iff_lt le_pred_of_lt lt_pred_iff)
+export _root_.Omega.Nat (instTransLe le_pred_iff_lt le_pred_of_lt lt_pred_iff)
 end Nat

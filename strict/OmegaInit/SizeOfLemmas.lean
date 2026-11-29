@@ -31,11 +31,11 @@ port_alternative_proof UInt64.sizeOf from OmegaChecks.InitPort.Alternatives.Word
 port_alternative_proof USize.sizeOf from OmegaChecks.InitPort.Alternatives.Word.Unsigned
 port_alternative_proof Char.sizeOf from OmegaChecks.InitPort.Alternatives.Word.Unsigned
 
-port_proof UInt8.toNat.eq_1 by_reflexivity
-port_proof UInt16.toNat.eq_1 by_reflexivity
-port_proof UInt32.toNat.eq_1 by_reflexivity
-port_proof UInt64.toNat.eq_1 by_reflexivity
-port_proof USize.toNat.eq_1 by_reflexivity
+port_proof UInt8.toNat.eq_1 by_reflexivity exposing_proof
+port_proof UInt16.toNat.eq_1 by_reflexivity exposing_proof
+port_proof UInt32.toNat.eq_1 by_reflexivity exposing_proof
+port_proof UInt64.toNat.eq_1 by_reflexivity exposing_proof
+port_proof USize.toNat.eq_1 by_reflexivity exposing_proof
 port_proof Char.toNat.eq_1 by_reflexivity
 port_proof SizeOf.sizeOf.congr_simp
 

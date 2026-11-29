@@ -40,7 +40,7 @@ port_definition Std.Iterators.Types.Take.instIterator.match_1 with_native_code w
 port_definition Std.Iterators.Types.Take.instIterator with_native_code with_pinned_visibility
 attribute [instance] Omega.Std.Iterators.Types.Take.instIterator
 
-port_proof InvImage.eq_1
+port_proof InvImage.eq_1 by_reflexivity exposing_proof
 port_proof Std.IterM.finitelyManySkips.congr_simp
 port_proof Std.IterM.finitelyManySteps.congr_simp
 port_proof Std.Iterators.Types.Take.mk.congr_simp

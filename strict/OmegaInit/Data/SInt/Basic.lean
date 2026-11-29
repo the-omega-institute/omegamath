@@ -335,6 +335,10 @@ attribute [instance] Omega.instShiftRightInt8
 attribute [instance] Omega.instDecidableEqInt8
 attribute [instance] Omega.Int8.decLt
 attribute [instance] Omega.Int8.decLe
+port_definition instMaxInt8 with_native_code with_pinned_visibility
+port_definition instMinInt8 with_native_code with_pinned_visibility
+attribute [instance] Omega.instMaxInt8
+attribute [instance] Omega.instMinInt8
 attribute [instance] Omega.Int16.instOfNat
 attribute [instance] Omega.Int16.instNeg
 attribute [instance] Omega.instAddInt16
@@ -354,6 +358,10 @@ attribute [instance] Omega.instShiftRightInt16
 attribute [instance] Omega.instDecidableEqInt16
 attribute [instance] Omega.Int16.decLt
 attribute [instance] Omega.Int16.decLe
+port_definition instMaxInt16 with_native_code with_pinned_visibility
+port_definition instMinInt16 with_native_code with_pinned_visibility
+attribute [instance] Omega.instMaxInt16
+attribute [instance] Omega.instMinInt16
 attribute [instance] Omega.Int32.instOfNat
 attribute [instance] Omega.Int32.instNeg
 attribute [instance] Omega.instAddInt32
@@ -373,6 +381,10 @@ attribute [instance] Omega.instShiftRightInt32
 attribute [instance] Omega.instDecidableEqInt32
 attribute [instance] Omega.Int32.decLt
 attribute [instance] Omega.Int32.decLe
+port_definition instMaxInt32 with_native_code with_pinned_visibility
+port_definition instMinInt32 with_native_code with_pinned_visibility
+attribute [instance] Omega.instMaxInt32
+attribute [instance] Omega.instMinInt32
 attribute [instance] Omega.Int64.instOfNat
 attribute [instance] Omega.Int64.instNeg
 attribute [instance] Omega.instAddInt64
@@ -392,6 +404,10 @@ attribute [instance] Omega.instShiftRightInt64
 attribute [instance] Omega.instDecidableEqInt64
 attribute [instance] Omega.Int64.decLt
 attribute [instance] Omega.Int64.decLe
+port_definition instMaxInt64 with_native_code with_pinned_visibility
+port_definition instMinInt64 with_native_code with_pinned_visibility
+attribute [instance] Omega.instMaxInt64
+attribute [instance] Omega.instMinInt64
 attribute [instance] Omega.ISize.instOfNat
 attribute [instance] Omega.ISize.instNeg
 attribute [instance] Omega.instAddISize

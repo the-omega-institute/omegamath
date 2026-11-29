@@ -48,8 +48,8 @@ end Omega.Std.PRange.UpwardEnumerable.Map
 
 port_proof Std.PRange.UpwardEnumerable.Map.le_iff using Omega.Std.PRange.UpwardEnumerable.Map.transferLE
 port_proof Std.PRange.UpwardEnumerable.Map.lt_iff using Omega.Std.PRange.UpwardEnumerable.Map.transferLT
-port_proof Std.PRange.UpwardEnumerable.LE.eq_1 by_reflexivity
-port_proof Std.PRange.UpwardEnumerable.LT.eq_1 by_reflexivity
+port_proof Std.PRange.UpwardEnumerable.LE.eq_1 by_reflexivity exposing_proof
+port_proof Std.PRange.UpwardEnumerable.LT.eq_1 by_reflexivity exposing_proof
 port_alternative_proof Std.PRange.LawfulUpwardEnumerable.ofMap from OmegaChecks.InitPort.Alternatives.Collect.Range
 port_alternative_proof Std.PRange.instPreservesLTOfLawfulOrderLTOfPreservesLE from OmegaChecks.InitPort.Alternatives.Collect.Range
 port_alternative_proof Std.PRange.LawfulUpwardEnumerableLE.ofMap from OmegaChecks.InitPort.Alternatives.Collect.Range

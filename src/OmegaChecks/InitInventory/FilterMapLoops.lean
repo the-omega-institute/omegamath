@@ -377,4 +377,64 @@ example : emptyArray ([0].iterM Id) ≠ ([0].iterM Id).toArray := by
   change (#[] : Array Nat) ≠ #[0]
   decide
 
+/-- Quantifying over a pure iterator is equivalent to quantifying over its identity-monad
+representation, for every predicate on the full iterator. -/
+theorem allPureIffAllId {α β : Type u} {P : IterM (α := α) Id β → Prop} :
+    (∀ it : Iter (α := α) β, P it.toIterM) ↔ ∀ it, P it :=
+  ⟨fun proof it => proof it.toIter, fun proof it => proof it.toIterM⟩
+
+example : (type_of% @Std.Iter.toList_mapWithPostcondition.{u,v}) ↔
+    (type_of% @Std.IterM.toList_mapWithPostcondition.{u,v}) := by
+  constructor
+  · intro pureLaw
+    intros
+    rename_i f it
+    exact (allPureIffAllId (P := fun it =>
+      (it.mapWithPostcondition f).toList = it.toList.run.mapM (fun b => (f b).run))).mp
+        (fun it => pureLaw (it := it)) it
+  · intro monadicLaw
+    intro α β γ inst it m
+    intros
+    exact allPureIffAllId.mpr (fun it => monadicLaw (it := it)) it
+
+example : (type_of% @Std.Iter.toList_mapM.{u,v}) ↔
+    (type_of% @Std.IterM.toList_mapM.{u,v}) := by
+  constructor
+  · intro pureLaw
+    intros
+    rename_i f it
+    exact allPureIffAllId (P := fun it => (it.mapM f).toList = it.toList.run.mapM f) |>.mp
+      (fun it => pureLaw (it := it)) it
+  · intro monadicLaw
+    intro α β γ inst it m
+    intros
+    exact allPureIffAllId.mpr (fun it => monadicLaw (it := it)) it
+
+example : (type_of% @Std.Iter.toArray_mapWithPostcondition.{u,v}) ↔
+    (type_of% @Std.IterM.toArray_mapWithPostcondition.{u,v}) := by
+  constructor
+  · intro pureLaw
+    intros
+    rename_i f it
+    exact (allPureIffAllId (P := fun it =>
+      (it.mapWithPostcondition f).toArray = it.toArray.run.mapM (fun b => (f b).run))).mp
+        (fun it => pureLaw (it := it)) it
+  · intro monadicLaw
+    intro α β γ inst it m
+    intros
+    exact allPureIffAllId.mpr (fun it => monadicLaw (it := it)) it
+
+example : (type_of% @Std.Iter.toArray_mapM.{u,v}) ↔
+    (type_of% @Std.IterM.toArray_mapM.{u,v}) := by
+  constructor
+  · intro pureLaw
+    intros
+    rename_i f it
+    exact allPureIffAllId (P := fun it => (it.mapM f).toArray = it.toArray.run.mapM f) |>.mp
+      (fun it => pureLaw (it := it)) it
+  · intro monadicLaw
+    intro α β γ inst it m
+    intros
+    exact allPureIffAllId.mpr (fun it => monadicLaw (it := it)) it
+
 end OmegaChecks.InitBoundaries.Collector.FilterMapEquations

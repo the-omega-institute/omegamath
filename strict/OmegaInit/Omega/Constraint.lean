@@ -59,10 +59,10 @@ port_definition Lean.Omega.tidy?.match_1 with_native_code with_pinned_visibility
 port_private_declaration Lean.Omega.tidy?.match_1.eq_1 keeping_private_names
 port_private_declaration Lean.Omega.tidy?.match_1.eq_2 keeping_private_names
 port_private_declaration Lean.Omega.tidy?.match_1.splitter keeping_private_names
-port_proof Option.merge.eq_1 by_constructive_casts
-port_proof Option.merge.eq_2 by_constructive_casts
-port_proof Option.merge.eq_3 by_constructive_casts
-port_proof Option.merge.eq_4 by_constructive_casts
+port_proof Option.merge.eq_1 by_constructive_casts exposing_proof
+port_proof Option.merge.eq_2 by_constructive_casts exposing_proof
+port_proof Option.merge.eq_3 by_constructive_casts exposing_proof
+port_proof Option.merge.eq_4 by_constructive_casts exposing_proof
 port_private_declaration Option.merge.match_1.eq_1 keeping_private_names
 port_private_declaration Option.merge.match_1.eq_2 keeping_private_names
 port_private_declaration Option.merge.match_1.eq_3 keeping_private_names

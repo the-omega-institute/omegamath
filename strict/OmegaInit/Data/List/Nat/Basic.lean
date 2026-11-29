@@ -18,9 +18,9 @@ import OmegaInit.Data.Nat.MinMax
 import OmegaInit.Data.Option.Lemmas
 import OmegaInit.Omega
 
-port_proof List.eraseIdx.eq_1 by_reflexivity
-port_proof List.eraseIdx.eq_2 by_reflexivity
-port_proof List.eraseIdx.eq_3 by_reflexivity
+port_proof List.eraseIdx.eq_1 by_reflexivity exposing_proof
+port_proof List.eraseIdx.eq_2 by_reflexivity exposing_proof
+port_proof List.eraseIdx.eq_3 by_reflexivity exposing_proof
 port_proof List.eraseIdx.eq_def by_constructive_casts
 
 port_proof List.append_eq_append_iff_of_size_eq_left by_constructive_rules keeping_private_names with_pinned_visibility

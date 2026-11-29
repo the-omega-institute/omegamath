@@ -1,0 +1,272 @@
+/-
+Copyright (c) 2025 Lean FRO, LLC. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Paul Reichert
+-/
+module
+
+prelude
+public import OmegaInit.Data.Order.LemmasExtra  -- shake: keep (instance inlined by `haveI`)
+public import OmegaInit.Data.Order.FactoriesExtra
+public import OmegaInit.Data.Order.Factories -- shake: keep (autoparam filling `Min.leftLeaningOfLE`)
+public import OmegaInit.Data.Order.Lemmas -- shake: keep (everyone applying these factories needs this)
+import OmegaInit.Data.Bool
+import OmegaInit.PropLemmas
+
+port_native_records Std.PreorderPackage
+port_definition Std.Packages.PreorderOfLEArgs.beq._autoParam with_pinned_visibility
+port_definition Std.Packages.PreorderOfLEArgs.beq_iff_le_and_ge._autoParam with_pinned_visibility
+port_definition Std.Packages.PreorderOfLEArgs.decidableLE._autoParam with_pinned_visibility
+port_definition Std.Packages.PreorderOfLEArgs.decidableLT._autoParam with_pinned_visibility
+port_definition Std.Packages.PreorderOfLEArgs.le._autoParam with_pinned_visibility
+port_definition Std.Packages.PreorderOfLEArgs.le_refl._autoParam with_pinned_visibility
+port_definition Std.Packages.PreorderOfLEArgs.le_trans._autoParam with_pinned_visibility
+port_definition Std.Packages.PreorderOfLEArgs.lt._autoParam with_pinned_visibility
+port_definition Std.Packages.PreorderOfLEArgs.lt_iff._autoParam with_pinned_visibility
+port_native_records Std.Packages.PreorderOfLEArgs
+port_native_records Std.PartialOrderPackage
+port_definition Std.Packages.PartialOrderOfLEArgs.le_antisymm._autoParam with_pinned_visibility
+port_native_records Std.Packages.PartialOrderOfLEArgs
+port_native_records Std.LinearPreorderPackage
+port_proof Std.Packages.LinearPreorderOfLEArgs._proof_9 by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Std.Packages.LinearPreorderOfLEArgs.isGE_compare._autoParam with_pinned_visibility
+port_definition Std.Packages.LinearPreorderOfLEArgs.isLE_compare._autoParam with_pinned_visibility
+port_definition Std.Packages.LinearPreorderOfLEArgs.le_total._autoParam with_pinned_visibility
+port_definition Std.Packages.LinearPreorderOfLEArgs.ord._autoParam with_pinned_visibility
+port_native_records Std.Packages.LinearPreorderOfLEArgs
+port_native_records Std.LinearOrderPackage
+port_definition Std.Packages.LinearOrderOfLEArgs.max._autoParam with_pinned_visibility
+port_definition Std.Packages.LinearOrderOfLEArgs.max_eq._autoParam with_pinned_visibility
+port_definition Std.Packages.LinearOrderOfLEArgs.min._autoParam with_pinned_visibility
+port_definition Std.Packages.LinearOrderOfLEArgs.min_eq._autoParam with_pinned_visibility
+port_native_records Std.Packages.LinearOrderOfLEArgs
+port_definition Std.PreorderPackage.ofLE._auto_1 with_native_code keeping_private_names with_pinned_visibility
+port_proof Std.PreorderPackage.ofLE._proof_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.PreorderPackage.ofLE._proof_2 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.PreorderPackage.ofLE._proof_3 by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Std.PreorderPackage.ofLE with_native_code keeping_private_names with_pinned_visibility
+port_definition Std.LinearPreorderPackage.ofLE._auto_1 with_native_code keeping_private_names with_pinned_visibility
+port_proof Std.LinearPreorderPackage.ofLE._proof_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Std.LinearPreorderPackage.ofLE with_native_code keeping_private_names with_pinned_visibility
+port_definition Std.LinearOrderPackage.ofLE._auto_1 with_native_code keeping_private_names with_pinned_visibility
+port_alternative_proof Std.LinearOrderPackage.ofLE._proof_1 from OmegaChecks.InitPort.Alternatives.Order
+port_alternative_proof Std.LinearOrderPackage.ofLE._proof_2 from OmegaChecks.InitPort.Alternatives.Order
+port_definition Std.PartialOrderPackage.ofLE._auto_1 with_native_code keeping_private_names with_pinned_visibility
+port_definition Std.PartialOrderPackage.ofLE with_native_code keeping_private_names with_pinned_visibility
+port_definition Std.Packages.LinearOrderOfLEArgs.toPartialOrderOfLEArgs with_native_code keeping_private_names with_pinned_visibility
+port_proof Std.LinearOrderPackage.ofLE._proof_3 by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Std.LinearOrderPackage.ofLE with_native_code keeping_private_names with_pinned_visibility
+
+port_definition Std.instDecidableLE with_native_code keeping_private_names with_pinned_visibility
+port_definition Std.instDecidableLT with_native_code keeping_private_names with_pinned_visibility
+port_proof Std.PartialOrderPackage.toIsPartialOrder by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.LinearPreorderPackage.toIsLinearPreorder by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Std.LinearOrderPackage.toPartialOrderPackage with_native_code keeping_private_names with_pinned_visibility
+port_proof Std.LinearOrderPackage.toIsLinearOrder by_constructive_rules keeping_private_names with_pinned_visibility
+
+port_definition Std.Packages.LinearPreorderOfOrdArgs.beq._autoParam with_pinned_visibility
+port_definition Std.Packages.LinearPreorderOfOrdArgs.beq_iff._autoParam with_pinned_visibility
+port_definition Std.Packages.LinearPreorderOfOrdArgs.decidableLE._autoParam with_pinned_visibility
+port_definition Std.Packages.LinearPreorderOfOrdArgs.decidableLT._autoParam with_pinned_visibility
+port_definition Std.Packages.LinearPreorderOfOrdArgs.lawfulOrderOrd._autoParam with_pinned_visibility
+port_definition Std.Packages.LinearPreorderOfOrdArgs.le._autoParam with_pinned_visibility
+port_definition Std.Packages.LinearPreorderOfOrdArgs.lt._autoParam with_pinned_visibility
+port_definition Std.Packages.LinearPreorderOfOrdArgs.lt_iff._autoParam with_pinned_visibility
+port_definition Std.Packages.LinearPreorderOfOrdArgs.ord._autoParam with_pinned_visibility
+port_definition Std.Packages.LinearPreorderOfOrdArgs.transOrd._autoParam with_pinned_visibility
+port_native_records Std.Packages.LinearPreorderOfOrdArgs
+port_definition Std.Packages.LinearOrderOfOrdArgs.eq_of_compare._autoParam with_pinned_visibility
+port_definition Std.Packages.LinearOrderOfOrdArgs.max._autoParam with_pinned_visibility
+port_definition Std.Packages.LinearOrderOfOrdArgs.max_eq._autoParam with_pinned_visibility
+port_definition Std.Packages.LinearOrderOfOrdArgs.min._autoParam with_pinned_visibility
+port_definition Std.Packages.LinearOrderOfOrdArgs.min_eq._autoParam with_pinned_visibility
+port_native_records Std.Packages.LinearOrderOfOrdArgs
+port_definition Std.Packages.PartialOrderOfLEArgs.noConfusionType with_native_code keeping_private_names with_pinned_visibility
+port_definition Std.Packages.PartialOrderOfLEArgs.noConfusion with_native_code keeping_private_names with_pinned_visibility
+port_definition Std.LinearOrderPackage.noConfusionType with_native_code keeping_private_names with_pinned_visibility
+port_definition Std.LinearOrderPackage.noConfusion with_native_code keeping_private_names with_pinned_visibility
+port_definition Std.LinearOrderPackage.mk.noConfusion with_native_code keeping_private_names with_pinned_visibility
+port_definition Std.LinearPreorderPackage.ofOrd._auto_1 with_native_code keeping_private_names with_pinned_visibility
+port_alternative_proof Std.LinearPreorderPackage.ofOrd._proof_1 from OmegaChecks.InitPort.Alternatives.Order
+port_proof Std.LinearPreorderPackage.ofOrd._proof_2 by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof Std.LinearPreorderPackage.ofOrd._proof_3 from OmegaChecks.InitPort.Alternatives.Order
+port_proof Std.LinearPreorderPackage.ofOrd._proof_6 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.LinearPreorderPackage.ofOrd._proof_8 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.LinearPreorderPackage.ofOrd._proof_4 by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof Std.LinearPreorderPackage.ofOrd._proof_9 from OmegaChecks.InitPort.Alternatives.Order
+port_proof Std.LinearPreorderPackage.ofOrd._proof_7 by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Std.LinearPreorderPackage.ofOrd with_native_code keeping_private_names with_pinned_visibility
+port_definition Std.LinearOrderPackage.ofOrd._auto_1 with_native_code keeping_private_names with_pinned_visibility
+port_alternative_proof Std.LinearOrderPackage.ofOrd._proof_1 from OmegaChecks.InitPort.Alternatives.Order
+port_alternative_proof Std.LinearOrderPackage.ofOrd._proof_2 from OmegaChecks.InitPort.Alternatives.Order
+port_alternative_proof Std.LinearOrderPackage.ofOrd._proof_3 from OmegaChecks.InitPort.Alternatives.Order
+port_definition Std.LinearOrderPackage.ofOrd with_native_code keeping_private_names with_pinned_visibility
+port_definition Std.Packages.LinearOrderOfOrdArgs.noConfusionType with_native_code keeping_private_names with_pinned_visibility
+port_definition Std.Packages.LinearOrderOfOrdArgs.noConfusion with_native_code keeping_private_names with_pinned_visibility
+port_definition Std.Packages.LinearOrderOfOrdArgs.mk.noConfusion with_native_code keeping_private_names with_pinned_visibility
+port_proof Std.Packages.LinearOrderOfOrdArgs.mk.inj by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Std.Packages.PreorderOfLEArgs.noConfusionType with_native_code keeping_private_names with_pinned_visibility
+port_definition Std.Packages.PreorderOfLEArgs.noConfusion with_native_code keeping_private_names with_pinned_visibility
+port_definition Std.FactoryInstances.instMinOfOrd with_native_code keeping_private_names with_pinned_visibility
+port_proof Std.FactoryInstances.instLawfulOrderLeftLeaningMinOfOrd by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Std.Packages.LinearPreorderOfLEArgs.noConfusionType with_native_code keeping_private_names with_pinned_visibility
+port_definition Std.LinearPreorderPackage.noConfusionType with_native_code keeping_private_names with_pinned_visibility
+port_definition Std.LinearPreorderPackage.noConfusion with_native_code keeping_private_names with_pinned_visibility
+port_definition Std.LinearPreorderPackage.mk.noConfusion with_native_code keeping_private_names with_pinned_visibility
+port_definition Std.PartialOrderPackage.noConfusionType with_native_code keeping_private_names with_pinned_visibility
+port_definition Std.PartialOrderPackage.noConfusion with_native_code keeping_private_names with_pinned_visibility
+port_definition Std.PartialOrderPackage.mk.noConfusion with_native_code keeping_private_names with_pinned_visibility
+port_definition Std.Packages.LinearOrderOfLEArgs.noConfusionType with_native_code keeping_private_names with_pinned_visibility
+port_definition Std.Packages.LinearOrderOfLEArgs.noConfusion with_native_code keeping_private_names with_pinned_visibility
+port_definition Std.FactoryInstances.instOrdOfDecidableLE with_native_code keeping_private_names with_pinned_visibility
+port_definition Std.Packages.PreorderOfLEArgs._sizeOf_1 keeping_private_names with_pinned_visibility
+port_structural_code Std.Packages.PreorderOfLEArgs._sizeOf_1 on_arg 2 using
+  fun {_} [_] x =>
+    let leSize := Omega.Nat.add (Omega.Nat.succ Omega.Nat.zero) (Omega.sizeOf x.le)
+    let ltSize := Omega.Nat.add leSize (Omega.sizeOf x.lt)
+    Omega.Nat.add ltSize (Omega.sizeOf x.beq)
+port_definition Std.Packages.PreorderOfLEArgs._sizeOf_inst with_native_code keeping_private_names with_pinned_visibility
+port_proof Std.Packages.PreorderOfLEArgs.mk.sizeOf_spec by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Std.FactoryInstances.instMaxOfOrd with_native_code keeping_private_names with_pinned_visibility
+port_definition Std.FactoryInstances.beqOfDecidableLE with_native_code keeping_private_names with_pinned_visibility
+port_definition Std.PreorderPackage.noConfusionType with_native_code keeping_private_names with_pinned_visibility
+port_definition Std.PreorderPackage.noConfusion with_native_code keeping_private_names with_pinned_visibility
+port_definition Std.PreorderPackage.mk.noConfusion with_native_code keeping_private_names with_pinned_visibility
+port_definition Std.LinearPreorderPackage.ctorIdx with_native_code keeping_private_names with_pinned_visibility
+port_definition Std.PartialOrderPackage.ctorIdx with_native_code keeping_private_names with_pinned_visibility
+port_definition Std.Packages.LinearPreorderOfOrdArgs.noConfusionType with_native_code keeping_private_names with_pinned_visibility
+port_definition Std.Packages.LinearPreorderOfOrdArgs.noConfusion with_native_code keeping_private_names with_pinned_visibility
+port_definition Std.Packages.LinearPreorderOfOrdArgs.mk.noConfusion with_native_code keeping_private_names with_pinned_visibility
+port_proof Std.Packages.LinearPreorderOfOrdArgs.mk.inj by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Std.Packages.LinearOrderOfOrdArgs.ctorIdx with_native_code keeping_private_names with_pinned_visibility
+port_definition Std.Packages.PreorderOfLEArgs.mk.noConfusion with_native_code keeping_private_names with_pinned_visibility
+port_definition Std.Packages.PartialOrderOfLEArgs.mk.noConfusion with_native_code keeping_private_names with_pinned_visibility
+port_proof Std.Packages.PartialOrderOfLEArgs.mk.inj by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Std.Packages.LinearPreorderOfLEArgs.ctorIdx with_native_code keeping_private_names with_pinned_visibility
+port_definition Std.PreorderPackage.ctorIdx with_native_code keeping_private_names with_pinned_visibility
+port_definition Std.Packages.LinearPreorderOfLEArgs.noConfusion with_native_code keeping_private_names with_pinned_visibility
+port_definition Std.Packages.LinearPreorderOfLEArgs.mk.noConfusion with_native_code keeping_private_names with_pinned_visibility
+port_proof Std.FactoryInstances.instLawfulOrderLeftLeaningMaxOfOrd by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.Packages.LinearPreorderOfLEArgs.mk.inj by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Std.Packages.PartialOrderOfLEArgs.ctorIdx with_native_code keeping_private_names with_pinned_visibility
+port_definition Std.Packages.LinearPreorderOfLEArgs._sizeOf_1 keeping_private_names with_pinned_visibility
+port_structural_code Std.Packages.LinearPreorderOfLEArgs._sizeOf_1 on_arg 2 using
+  fun {_} [_] x =>
+    let parentSize := Omega.Nat.add (Omega.Nat.succ Omega.Nat.zero) (Omega.Std.Packages.PreorderOfLEArgs._sizeOf_1 x.toPreorderOfLEArgs)
+    Omega.Nat.add parentSize (Omega.sizeOf x.ord)
+port_definition Std.Packages.LinearPreorderOfLEArgs._sizeOf_inst with_native_code keeping_private_names with_pinned_visibility
+port_definition Std.Packages.LinearOrderOfLEArgs._sizeOf_1 keeping_private_names with_pinned_visibility
+port_structural_code Std.Packages.LinearOrderOfLEArgs._sizeOf_1 on_arg 2 using
+  fun {_} [_] x =>
+    let parentSize := Omega.Nat.add (Omega.Nat.succ Omega.Nat.zero) (Omega.Std.Packages.LinearPreorderOfLEArgs._sizeOf_1 x.toLinearPreorderOfLEArgs)
+    let minSize := Omega.Nat.add parentSize (Omega.sizeOf x.min)
+    Omega.Nat.add minSize (Omega.sizeOf x.max)
+port_definition Std.Packages.LinearOrderOfLEArgs._sizeOf_inst with_native_code keeping_private_names with_pinned_visibility
+port_proof Std.Packages.LinearOrderOfLEArgs.mk.sizeOf_spec by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.Packages.PreorderOfLEArgs.mk.inj by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Std.Packages.LinearPreorderOfOrdArgs.ctorIdx with_native_code keeping_private_names with_pinned_visibility
+port_proof Std.FactoryInstances.instLawfulOrderBEqOfDecidableLE by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Std.Packages.LinearOrderOfLEArgs.ctorIdx with_native_code keeping_private_names with_pinned_visibility
+port_definition Std.Packages.LinearPreorderOfOrdArgs._sizeOf_1 keeping_private_names with_pinned_visibility
+port_structural_code Std.Packages.LinearPreorderOfOrdArgs._sizeOf_1 on_arg 2 using
+  fun {_} [_] x =>
+    let ordSize := Omega.Nat.add (Omega.Nat.succ Omega.Nat.zero) (Omega.sizeOf x.ord)
+    let transOrdSize := Omega.Nat.add ordSize (Omega.sizeOf x.transOrd)
+    let leSize := Omega.Nat.add transOrdSize (Omega.sizeOf x.le)
+    let lawfulOrderOrdSize := Omega.Nat.add leSize (Omega.sizeOf x.lawfulOrderOrd)
+    let ltSize := Omega.Nat.add lawfulOrderOrdSize (Omega.sizeOf x.lt)
+    Omega.Nat.add ltSize (Omega.sizeOf x.beq)
+port_definition Std.Packages.LinearPreorderOfOrdArgs._sizeOf_inst with_native_code keeping_private_names with_pinned_visibility
+port_proof Std.Packages.LinearPreorderOfOrdArgs.mk.sizeOf_spec by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof Std.OrientedCmp.of_gt_iff_lt from OmegaChecks.InitPort.Alternatives.Order
+port_private_declaration Std.FactoryInstances.isGE_compare by_constructive_rules keeping_private_names
+port_private_declaration Std.FactoryInstances.isLE_compare by_constructive_rules keeping_private_names
+port_proof Std.FactoryInstances.instLawfulOrderOrdOfDecidableLE by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.Packages.LinearPreorderOfLEArgs.mk.sizeOf_spec by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof Std.FactoryInstances.decidableLTOfLE._proof_1 from OmegaChecks.InitPort.Alternatives.OrderPackages
+port_alternative_proof Std.FactoryInstances.decidableLTOfLE._proof_2 from OmegaChecks.InitPort.Alternatives.OrderPackages
+port_definition Std.FactoryInstances.decidableLTOfLE with_native_code keeping_private_names with_pinned_visibility
+port_definition Std.Packages.LinearOrderOfLEArgs.mk.noConfusion with_native_code keeping_private_names with_pinned_visibility
+port_proof Std.Packages.LinearOrderOfLEArgs.mk.inj by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Std.Packages.PreorderOfLEArgs.ctorIdx with_native_code keeping_private_names with_pinned_visibility
+port_definition Std.Packages.LinearOrderOfOrdArgs._sizeOf_1 keeping_private_names with_pinned_visibility
+port_structural_code Std.Packages.LinearOrderOfOrdArgs._sizeOf_1 on_arg 2 using
+  fun {_} [_] x =>
+    let parentSize := Omega.Nat.add (Omega.Nat.succ Omega.Nat.zero) (Omega.Std.Packages.LinearPreorderOfOrdArgs._sizeOf_1 x.toLinearPreorderOfOrdArgs)
+    let minSize := Omega.Nat.add parentSize (Omega.sizeOf x.min)
+    Omega.Nat.add minSize (Omega.sizeOf x.max)
+port_definition Std.Packages.LinearOrderOfOrdArgs._sizeOf_inst with_native_code keeping_private_names with_pinned_visibility
+port_proof Std.Packages.LinearOrderOfOrdArgs.mk.sizeOf_spec by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Std.LinearOrderPackage.ctorIdx with_native_code keeping_private_names with_pinned_visibility
+port_definition Std.Packages.PartialOrderOfLEArgs._sizeOf_1 keeping_private_names with_pinned_visibility
+port_structural_code Std.Packages.PartialOrderOfLEArgs._sizeOf_1 on_arg 2 using
+  fun {_} [_] x =>
+    Omega.Nat.add (Omega.Nat.succ Omega.Nat.zero) (Omega.Std.Packages.PreorderOfLEArgs._sizeOf_1 x.toPreorderOfLEArgs)
+port_definition Std.Packages.PartialOrderOfLEArgs._sizeOf_inst with_native_code keeping_private_names with_pinned_visibility
+port_proof Std.Packages.PartialOrderOfLEArgs.mk.sizeOf_spec by_constructive_rules keeping_private_names with_pinned_visibility
+
+attribute [instance] Omega.Std.PreorderPackage.toLE
+attribute [instance] Omega.Std.PreorderPackage.toLT
+attribute [instance] Omega.Std.PreorderPackage.toBEq
+attribute [instance] Omega.Std.PreorderPackage.toLawfulOrderLT
+attribute [instance] Omega.Std.PreorderPackage.toLawfulOrderBEq
+attribute [instance] Omega.Std.PreorderPackage.toIsPreorder
+attribute [instance] Omega.Std.instDecidableLE
+attribute [instance] Omega.Std.instDecidableLT
+namespace Omega.Std.FactoryInstances
+attribute [scoped instance] _root_.Omega.Std.FactoryInstances.beqOfDecidableLE
+end Omega.Std.FactoryInstances
+attribute [instance] Omega.Std.FactoryInstances.instLawfulOrderBEqOfDecidableLE
+attribute [instance] Omega.Std.Packages.PreorderOfLEArgs._sizeOf_inst
+attribute [instance] Omega.Std.PartialOrderPackage.toPreorderPackage
+attribute [instance] Omega.Std.PartialOrderPackage.toIsPartialOrder
+attribute [instance] Omega.Std.Packages.PartialOrderOfLEArgs._sizeOf_inst
+namespace Omega.Std.FactoryInstances
+attribute [scoped instance] _root_.Omega.Std.FactoryInstances.instOrdOfDecidableLE
+end Omega.Std.FactoryInstances
+attribute [instance] Omega.Std.FactoryInstances.instLawfulOrderOrdOfDecidableLE
+attribute [instance] Omega.Std.LinearPreorderPackage.toPreorderPackage
+attribute [instance] Omega.Std.LinearPreorderPackage.toOrd
+attribute [instance] Omega.Std.LinearPreorderPackage.toLawfulOrderOrd
+attribute [instance] Omega.Std.LinearPreorderPackage.toIsLinearPreorder
+attribute [instance] Omega.Std.Packages.LinearPreorderOfLEArgs._sizeOf_inst
+attribute [instance] Omega.Std.LinearOrderPackage.toLinearPreorderPackage
+attribute [instance] Omega.Std.LinearOrderPackage.toPartialOrderPackage
+attribute [instance] Omega.Std.LinearOrderPackage.toMin
+attribute [instance] Omega.Std.LinearOrderPackage.toMax
+attribute [instance] Omega.Std.LinearOrderPackage.toLawfulOrderMin
+attribute [instance] Omega.Std.LinearOrderPackage.toLawfulOrderMax
+attribute [instance] Omega.Std.LinearOrderPackage.toIsLinearOrder
+attribute [instance] Omega.Std.Packages.LinearOrderOfLEArgs._sizeOf_inst
+namespace Omega.Std.FactoryInstances
+attribute [scoped instance] _root_.Omega.LE.ofOrd
+end Omega.Std.FactoryInstances
+namespace Omega.Std.FactoryInstances
+attribute [scoped instance] _root_.Omega.LT.ofOrd
+end Omega.Std.FactoryInstances
+namespace Omega.Std.FactoryInstances
+attribute [scoped instance] _root_.Omega.BEq.ofOrd
+end Omega.Std.FactoryInstances
+attribute [instance] Omega.Std.Packages.LinearPreorderOfOrdArgs._sizeOf_inst
+namespace Omega.Std.FactoryInstances
+attribute [scoped instance] _root_.Omega.Std.FactoryInstances.instMinOfOrd
+end Omega.Std.FactoryInstances
+namespace Omega.Std.FactoryInstances
+attribute [scoped instance] _root_.Omega.Std.FactoryInstances.instMaxOfOrd
+end Omega.Std.FactoryInstances
+attribute [instance] Omega.Std.FactoryInstances.instLawfulOrderLeftLeaningMinOfOrd
+attribute [instance] Omega.Std.FactoryInstances.instLawfulOrderLeftLeaningMaxOfOrd
+attribute [instance] Omega.Std.Packages.LinearOrderOfOrdArgs._sizeOf_inst
+
+port_direct_simp_rules
+
+/- The pinned constructor-injectivity equalities below use Eq.propIntro and propext.
+Constructor elimination gives implications between these propositions. An axiom-free
+proof of equality of the propositions remains open for each original type.
+  Std.Packages.PreorderOfLEArgs.mk.injEq
+  Std.Packages.PartialOrderOfLEArgs.mk.injEq
+  Std.Packages.LinearPreorderOfLEArgs.mk.injEq
+  Std.Packages.LinearPreorderOfOrdArgs.mk.injEq
+  Std.Packages.LinearOrderOfLEArgs.mk.injEq
+  Std.Packages.LinearOrderOfOrdArgs.mk.injEq
+-/

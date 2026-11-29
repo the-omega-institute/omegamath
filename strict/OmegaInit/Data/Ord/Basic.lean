@@ -469,6 +469,8 @@ attribute [inline] Omega.compareOfLessAndEq
 port_definition instOrdNat with_native_code
 port_definition instOrdInt with_native_code
 attribute [instance] Omega.instOrdNat Omega.instOrdInt
+port_definition instOrdFin with_native_code keeping_private_names with_pinned_visibility
+attribute [instance] Omega.instOrdFin
 port_definition instOrdChar with_native_code keeping_private_names with_pinned_visibility
 attribute [instance] Omega.instOrdChar
 port_definition instOrdBitVec with_native_code with_pinned_visibility
@@ -502,3 +504,7 @@ port_alternative_proof compareOfLessAndEq_eq_eq from OmegaChecks.InitPort.Altern
 port_alternative_proof isLE_compareOfLessAndEq from OmegaChecks.InitPort.Alternatives.Compare
 port_proof compareOfLessAndEq_eq_swap by_constructive_rules with_pinned_visibility
 port_proof isGE_compareOfLessAndEq by_constructive_rules with_pinned_visibility
+
+port_definition Ordering.noConfusionType with_native_code keeping_private_names with_pinned_visibility
+
+port_definition Ordering.noConfusion with_native_code keeping_private_names with_pinned_visibility

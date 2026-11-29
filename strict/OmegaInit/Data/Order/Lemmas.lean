@@ -5,6 +5,7 @@ Authors: Paul Reichert
 -/
 module
 prelude
+import OmegaInit.PropLemmas
 public import OmegaInit.Data.Order.Classes
 import OmegaInit.SimpLemmas
 
@@ -66,3 +67,11 @@ port_proof Std.not_le by_constructive_rules with_pinned_visibility
 port_proof Std.instAsymmLtOfLawfulOrderLT by_constructive_rules keeping_private_names with_pinned_visibility
 port_proof Std.lt_irrefl by_constructive_rules keeping_private_names with_pinned_visibility
 port_proof Std.ne_of_lt by_constructive_rules keeping_private_names with_pinned_visibility
+
+port_proof Std.left_le_max by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.right_le_max by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.max_eq_of_maxOfLe by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.lawfulOrderSup_maxOfLe by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.lawfulOrderLeftLeaningMin_minOfLe by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.instLawfulOrderLeftLeaningMaxOfIsLinearOrderOfLawfulOrderSup by_constructive_rules keeping_private_names with_pinned_visibility
+attribute [instance] Omega.Std.instLawfulOrderLeftLeaningMaxOfIsLinearOrderOfLawfulOrderSup

@@ -11,11 +11,11 @@ public import OmegaInit.Data.Iterators.Consumers.Monadic.Collect
 
 namespace Omega
 
-@[irreducible] public def Std.Iter.Total.toArray {α β : Type u} [Std.Iterator α Id β]
+@[expose, irreducible] public def Std.Iter.Total.toArray {α β : Type u} [Std.Iterator α Id β]
     [Std.Iterators.Finite α Id] (it : Std.Iter.Total (α := α) β) : Array β :=
   Id.run (Std.IterM.Total.toArray (Std.IterM.ensureTermination (Std.Iter.toIterM it.it)))
 
-@[irreducible] public def Std.Iter.Total.toListRev {α β : Type u} [Std.Iterator α Id β]
+@[expose, irreducible] public def Std.Iter.Total.toListRev {α β : Type u} [Std.Iterator α Id β]
     [Std.Iterators.Finite α Id] (it : Std.Iter.Total (α := α) β) : List β :=
   Id.run (Std.IterM.Total.toListRev (Std.IterM.ensureTermination (Std.Iter.toIterM it.it)))
 

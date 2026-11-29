@@ -65,7 +65,9 @@ Std.Iter.step_mapWithPostcondition
 
 /- The original collection equations use the unrestricted collector. The finite
 implementations supplied by the generated library have a different public
-type wherever the upstream interface hides the collector body.
+type wherever the upstream interface hides the collector body. For mapM and
+mapWithPostcondition, FilterMapEquations.allPureIffAllId identifies each list or
+array equation with its full monadic statement on an identity-monad source.
 Std.Iter.toArray_filterMapWithPostcondition_filterMapWithPostcondition
 Std.Iter.toArray_mapM
 Std.Iter.toArray_mapWithPostcondition

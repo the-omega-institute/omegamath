@@ -215,4 +215,12 @@ public theorem Std.instTransOrdOfLawfulOrderOrdOfIsPreorder :
   intro α ord le law order
   exact { isLE_trans := fun h₁ h₂ => isLE_compare.mpr (Std.le_trans (isLE_compare.mp h₁) (isLE_compare.mp h₂)) }
 
+public theorem Std.FactoryInstances.decidableLTOfLE._proof_1 :
+    type_of% @_root_.Std.FactoryInstances.decidableLTOfLE._proof_1 :=
+  fun a b h => (Std.LawfulOrderLT.lt_iff a b).mpr h
+
+public theorem Std.FactoryInstances.decidableLTOfLE._proof_2 :
+    type_of% @_root_.Std.FactoryInstances.decidableLTOfLE._proof_2 :=
+  fun a b h lt => h ((Std.LawfulOrderLT.lt_iff a b).mp lt)
+
 end OmegaChecks.InitPort.Alternatives

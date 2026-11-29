@@ -198,6 +198,10 @@ attribute [instance] Omega.instOrOpUInt8
 attribute [instance] Omega.instXorOpUInt8
 attribute [instance] Omega.instShiftLeftUInt8
 attribute [instance] Omega.instShiftRightUInt8
+port_definition instMaxUInt8 with_native_code with_pinned_visibility
+port_definition instMinUInt8 with_native_code with_pinned_visibility
+attribute [instance] Omega.instMaxUInt8
+attribute [instance] Omega.instMinUInt8
 attribute [instance] Omega.instAddUInt16
 attribute [instance] Omega.instSubUInt16
 attribute [instance] Omega.instMulUInt16
@@ -215,6 +219,10 @@ attribute [instance] Omega.instShiftLeftUInt16
 attribute [instance] Omega.instShiftRightUInt16
 attribute [instance] Omega.UInt16.decLt
 attribute [instance] Omega.UInt16.decLe
+port_definition instMaxUInt16 with_native_code with_pinned_visibility
+port_definition instMinUInt16 with_native_code with_pinned_visibility
+attribute [instance] Omega.instMaxUInt16
+attribute [instance] Omega.instMinUInt16
 attribute [instance] Omega.instMulUInt32
 attribute [instance] Omega.instPowUInt32Nat
 attribute [instance] Omega.instModUInt32
@@ -243,6 +251,10 @@ attribute [instance] Omega.instShiftLeftUInt64
 attribute [instance] Omega.instShiftRightUInt64
 attribute [instance] Omega.UInt64.decLt
 attribute [instance] Omega.UInt64.decLe
+port_definition instMaxUInt64 with_native_code with_pinned_visibility
+port_definition instMinUInt64 with_native_code with_pinned_visibility
+attribute [instance] Omega.instMaxUInt64
+attribute [instance] Omega.instMinUInt64
 attribute [instance] Omega.instMulUSize
 attribute [instance] Omega.instPowUSizeNat
 attribute [instance] Omega.instModUSize

@@ -15,7 +15,7 @@ import OmegaInit.Data.Option.Lemmas
 import OmegaInit.Grind.Util
 import OmegaInit.Omega
 
-port_proof List.insertIdx.eq_1 by_constructive_casts
+port_proof List.insertIdx.eq_1 by_constructive_casts exposing_proof
 
 port_proof List.eraseIdx_insertIdx_self by_constructive_rules keeping_private_names with_pinned_visibility
 port_private_declaration List.length_insertIdx.match_1_1 by_constructive_rules keeping_private_names

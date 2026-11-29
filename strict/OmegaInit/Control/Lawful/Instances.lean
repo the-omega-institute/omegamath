@@ -110,13 +110,13 @@ port_proof controlAt.eq_1 by_reflexivity
 port_proof EStateM.adaptExcept.eq_1 by_reflexivity
 port_proof EStateM.bind.eq_1 by_reflexivity
 port_proof EStateM.map.eq_1 by_reflexivity
-port_proof EStateM.run.eq_1 by_reflexivity
+port_proof EStateM.run.eq_1 by_reflexivity exposing_proof
 port_proof ExceptT.bind.eq_1 by_reflexivity
 port_proof ExceptT.bindCont.eq_1 by_reflexivity
 port_proof ExceptT.bindCont.eq_2 by_reflexivity
 port_proof ExceptT.lift.eq_1 by_reflexivity
-port_proof ExceptT.map.eq_1 by_reflexivity
-port_proof ExceptT.mk.eq_1 by_reflexivity
+port_proof ExceptT.map.eq_1 by_reflexivity exposing_proof
+port_proof ExceptT.mk.eq_1 by_reflexivity exposing_proof
 port_proof ExceptT.pure.eq_1 by_reflexivity
 port_proof ExceptT.run.eq_1 by_reflexivity
 port_proof ExceptT.tryCatch.eq_1 by_reflexivity
@@ -128,7 +128,7 @@ port_proof OptionT.lift.eq_1 by_reflexivity
 port_proof OptionT.mk.eq_1 by_reflexivity
 port_proof OptionT.pure.eq_1 by_reflexivity
 port_proof OptionT.run.eq_1 by_reflexivity
-port_proof ReaderT.run.eq_1 by_reflexivity
+port_proof ReaderT.run.eq_1 by_reflexivity exposing_proof
 
 attribute [instance] Omega.instLawfulMonadExcept
 attribute [instance] Omega.instLawfulApplicativeExcept

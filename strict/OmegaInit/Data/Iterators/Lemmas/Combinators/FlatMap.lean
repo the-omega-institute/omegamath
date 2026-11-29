@@ -26,7 +26,7 @@ port_alternative_proof Std.Iterators.Types.Flatten.IsPlausibleStep.outerYield_fl
 port_proof Std.Iterators.Types.Flatten.IsPlausibleStep.outerYield_flatMap_pure
 port_proof Std.Iter.flatMap.eq_1 by_reflexivity
 port_proof Std.Iter.flatMapM.eq_1 by_reflexivity
-port_proof Std.Iter.step.eq_1 by_reflexivity
+port_proof Std.Iter.step.eq_1 by_reflexivity exposing_proof
 port_definition Std.Iter.step_flatMapAfter.match_1 with_native_code with_pinned_visibility
 port_definition Std.Iter.step_flatMapAfterM.match_1 with_native_code with_pinned_visibility
 port_definition Std.Iter.step_flatMapAfterM.match_3 with_native_code with_pinned_visibility
