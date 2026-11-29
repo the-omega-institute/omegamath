@@ -239,6 +239,9 @@ port_proof List.flatMap_nil by_reflexivity
 port_proof List.foldl_nil by_reflexivity
 port_proof List.foldl_cons by_reflexivity
 
+port_definition List.instBEq with_native_code
+attribute [instance] Omega.List.instBEq
+
 port_inductive List.Lex
 port_definition List.decidableLex.match_1 with_native_code
 port_definition List.decidableLex.match_3
