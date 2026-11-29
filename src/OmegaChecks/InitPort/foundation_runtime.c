@@ -2,6 +2,7 @@
 #include "string_bootstrap_runtime.c"
 #include "strict_array_set.h"
 #include "task_runtime.c"
+#include "syntax_position.h"
 
 extern lean_obj_res lean_system_platform_nbits(lean_obj_arg unit);
 
@@ -56,4 +57,19 @@ LEAN_EXPORT lean_obj_res omega_word_System_Platform_getTarget(lean_obj_arg unit)
 
 LEAN_EXPORT lean_obj_res omega_word_System_Platform_Internal_getHardwareConcurrency(lean_obj_arg unit) {
     return lean_uint32_to_nat(lean_internal_get_hardware_concurrency(unit));
+}
+
+extern lean_obj_res l_Lean_Syntax_getHeadInfo_x3f(b_lean_obj_arg);
+extern lean_obj_res l_Lean_Syntax_getTailPos_x3f(b_lean_obj_arg, uint8_t);
+
+LEAN_EXPORT lean_obj_res omega_word_Lean_Syntax_getHeadInfo_x3f(lean_obj_arg syntax) {
+    lean_object *result = omega_syntax_position(syntax, false, 0, l_Lean_Syntax_getHeadInfo_x3f, NULL);
+    lean_dec(syntax);
+    return result;
+}
+
+LEAN_EXPORT lean_obj_res omega_word_Lean_Syntax_getTailPos_x3f(lean_obj_arg syntax, uint8_t canonical) {
+    lean_object *result = omega_syntax_position(syntax, true, canonical, NULL, l_Lean_Syntax_getTailPos_x3f);
+    lean_dec(syntax);
+    return result;
 }

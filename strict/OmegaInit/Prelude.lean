@@ -1051,3 +1051,56 @@ public theorem _proof_1 {α : Type u} (head : α) (as : List α) (i : Nat)
     Nat.le (Nat.succ i) (List.length as) := Nat.le_of_succ_le_succ h
 
 end Omega.List.get
+
+port_definition Lean.PrettyPrinter.UnexpandM
+port_definition Lean.PrettyPrinter.Unexpander
+port_definition Lean.Name.below
+port_definition Lean.Name.brecOn.go
+port_definition Lean.Name.brecOn
+port_private_declaration Lean.Name.beq.match_1
+port_definition String.decEq.match_3
+port_definition String.decEq.match_1
+port_proof String.decEq._proof_1 by_constructive_casts
+port_proof String.decEq._proof_2 by_constructive_casts
+port_definition String.decEq with_native_code
+port_definition instDecidableEqString with_native_code
+port_definition Lean.Name.beq._f
+port_definition Lean.Name.beq
+port_structural_code Lean.Name.beq on_arg 1
+port_definition Lean.Name.instBEq with_native_code
+port_private_declaration Lean.Syntax.getKind.match_1
+port_definition Lean.Name.mkSimple
+port_definition Lean.identKind
+port_definition Lean.Syntax.getKind with_native_code
+port_definition Lean.Syntax.isOfKind with_native_code
+port_private_declaration Lean.Syntax.setKind.match_1
+port_definition Lean.Syntax.getArg with_native_code
+port_definition Lean.Syntax.getNumArgs
+port_definition Lean.Syntax.isNodeOf
+port_definition Lean.nullKind
+port_definition Lean.Syntax.matchesNull with_native_code
+port_definition Lean.SyntaxNodeKinds
+port_native_records Lean.TSyntax
+port_native_records Lean.MonadRef
+port_private_declaration Lean.SourceInfo.fromRef.match_1
+port_private_declaration Lean.SourceInfo.getPos?.match_1
+port_definition Lean.SourceInfo.getPos?
+/- The pinned partial queries expose an opaque zero-axiom kernel value.
+Their runtime entries traverse strict child arrays and run the pinned position query at each node. -/
+namespace Omega.Lean.Syntax
+@[extern "omega_word_Lean_Syntax_getHeadInfo_x3f"]
+public opaque getHeadInfo? (_ : Syntax) : Option SourceInfo := .none
+end Omega.Lean.Syntax
+port_definition Lean.Syntax.getHeadInfo
+port_definition Lean.Syntax.getPos?
+namespace Omega.Lean.Syntax
+@[extern "omega_word_Lean_Syntax_getTailPos_x3f"]
+public opaque getTailPos? (_ : Syntax) (canonicalOnly := Bool.false) : Option String.Pos.Raw := .none
+end Omega.Lean.Syntax
+port_definition Lean.SourceInfo.fromRef with_native_code
+port_definition Lean.MonadRef.mkInfoFromRefPos with_native_code
+port_definition Lean.MacroScope
+port_native_records Lean.MonadQuotation
+port_definition Lean.PrettyPrinter.instMonadQuotationUnexpandM with_native_code
+port_definition Lean.Syntax.node2 with_native_code
+port_definition Lean.Syntax.node1 with_native_code

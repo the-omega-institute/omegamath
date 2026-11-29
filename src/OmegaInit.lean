@@ -119,6 +119,7 @@ public import OmegaInit.Data.Vector.DecidableEq
 public import OmegaInit.Data.Vector.Lemmas
 public import OmegaInit.Ext
 public import OmegaInit.Grind.Config
+public import OmegaInit.Grind.Injective
 public import OmegaInit.Grind.Lemmas
 public import OmegaInit.Grind.Module.Basic
 public import OmegaInit.Grind.Module.Envelope

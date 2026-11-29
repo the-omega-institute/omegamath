@@ -473,7 +473,7 @@ private def installRuntimeExtern (src : Environment) (name : Name) : CoreM Unit 
   Linter.setDeprecated (omegaName info.name) {entry with newName? := replacement}
 
 @[command_parser, builtin_command_parser] def portDefinition := leading_parser
-  "port_definition " >> ident >> optional " with_native_code" >> optional " by_constructive_casts" >>
+  "port_definition " >> ident >> optional (" with_native_code" <|> " with_meta_code") >> optional " by_constructive_casts" >>
     optional " with_pinned_visibility"
 
 @[builtin_command_elab portDefinition] def elabPortDefinition : CommandElab := fun stx => do
@@ -486,6 +486,10 @@ private def installRuntimeExtern (src : Environment) (name : Name) : CoreM Unit 
     let translated ← ofExcept (translateProofTerm src defn.type)
     let type ← annotateDefaultType defn.name translated
     let name := omegaName defn.name
+    let metaCode := !stx[2].isNone && stx[2][0].getAtomVal == "with_meta_code"
+    if metaCode then
+      unless isMarkedMeta src defn.name do throwError "expected an upstream meta definition"
+      modifyEnv (markMeta · name)
     let expose ← if stx[4].isNone then pure true else do
       let owner := (← getMainModule).replacePrefix `OmegaInit `Init
       let publicEnv ← importModules #[{module := owner}] {} (level := .exported)

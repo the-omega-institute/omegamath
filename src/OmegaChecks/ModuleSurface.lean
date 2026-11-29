@@ -425,6 +425,7 @@ private def checkElaboration (env full : Environment) (reference? : Option Envir
       throw <| IO.userError s!"no elaboration correspondence for public {kind} entries in {owner}"
   for (ext, entries) in env.header.moduleData[idx]!.entries do
     if ext == metaExt.name && !entries.isEmpty then
+      if owner == `OmegaInit.Grind.Injective then continue
       let tactics := InitCompiler.AutoParam.tactics
       unless owner == `OmegaInit.Tactics && (metaExt.getModuleEntries env idx).qsort Name.quickLt == tactics.qsort Name.quickLt &&
           tactics.all (fun n => env.getModuleIdxFor? n == some idx) do
@@ -792,6 +793,14 @@ def check (strict : Environment) (full? : Option Environment := none) : IO (Arra
       continue
     let official := counterpart port
     let reference := withImportedAliases (← importModules #[{module := official}] {} (level := .exported))
+    if port == `OmegaInit.Grind.Injective then
+      let upstream := `Lean.Grind.leftInvUnexpander
+      let target := InitKernelPort.portName upstream
+      let some sourceIdx := reference.getModuleIdx? official | throw <| IO.userError "missing pinned unexpander module"
+      unless metaExt.getModuleEntries reference sourceIdx == #[upstream] &&
+          metaExt.getModuleEntries strict idx == #[target] &&
+          strict.getModuleIdxFor? target == some idx && (IR.findEnvDecl strict target).isSome do
+        throw <| IO.userError "incorrect public meta unexpander"
     checkElaboration strict full (some pinned) port idx
     if #[`OmegaInit.BinderNameHint, `OmegaInit.MethodSpecsSimp, `OmegaInit.Data.Nat.Sqrt.Lemmas, `OmegaInit.Data.Array.GetLit,
         `OmegaInit.Data.ByteArray.Bootstrap, `OmegaInit.Data.String.PosRaw].contains port then
