@@ -1664,8 +1664,9 @@ private theorem extractIndexedArchiveLassoAt_complete_of_unstable
     (reflects : ∀ a b, sameReading a b = true ↔ a = b)
     (complete : ∀ a, ∃ i, archiveStartAt actions i = some a)
     (starts : List S) (k : Nat)
-    (small : ((reachableIndices (archiveIndexedGraph vertices index step cost sameReading actions)
-      ((orderedStarts starts).map index)).filter (offDiagonalRow vertices index)).length ≤ k)
+    (small : ∀ root ∈ orderedStarts starts,
+      (reachableOffDiagonalRows vertices index
+        (archiveIndexedGraph vertices index step cost sameReading actions) root).length ≤ k)
     (unstable : archiveIndexedStableForStarts vertices index step cost sameReading actions k starts = false) :
     ∃ w, extractIndexedArchiveLassoAt vertices index step cost sameReading actions k starts = some w ∧
       (∃ x y, archiveStartAt starts w.leftStart = some x ∧
@@ -1690,16 +1691,16 @@ private theorem extractIndexedArchiveLassoAt_complete_of_unstable
     | cons head tail => rfl
   have grew : upperAt graph k (index frontReplay.finalPair) < upperAt graph (k + 1) (index frontReplay.finalPair) :=
     prefixEnd.symm ▸ growth
-  let pool := (reachableIndices graph ((orderedStarts starts).map index)).filter (offDiagonalRow vertices index)
+  let pool := reachableOffDiagonalRows vertices index graph ⟨x,y⟩
   have seedAllowed : (⟨x,y⟩ : PProd S S) ∈ orderedStarts starts :=
     (mem_orderedStarts starts ⟨x,y⟩).mpr ⟨List.mem_of_getElem? left, List.mem_of_getElem? right⟩
   have growReach : ArchiveReaches step cost ⟨x,y⟩ frontReplay.finalPair :=
     ⟨frontReplay.archive, frontReplay.gap, beforeGrowth⟩
   obtain ⟨slots, i, j, atLoop, loopWeight, backtracked, firstReturn, within, beforeLoop, aroundLoop,
     loopPaid, growthCharge⟩ := growingTrace_has_nonzero_return vertices index located step cost sameReading
-      reflects actions frontReplay.finalPair k pool small
-      (fun p later different => offDiagonalFromStart_in_pool vertices index located step cost sameReading
-        actions reflects complete starts ⟨x,y⟩ seedAllowed p
+      reflects actions frontReplay.finalPair k pool (small _ seedAllowed)
+      (fun p later different => reachableOffDiagonalRows_mem vertices index located step cost sameReading
+        reflects actions complete ⟨x,y⟩ p
         (archiveReachable_trans step cost growReach later) different) grew
   have positive : 0 < loopWeight := by
     have toBound : upperAt graph (k + 1) (index frontReplay.finalPair) -
@@ -1800,8 +1801,7 @@ private theorem extractIndexedArchiveLassoAt_complete_of_unstable
     have allowed : (⟨leftSeed, rightSeed⟩ : PProd S S) ∈ orderedStarts starts :=
       (mem_orderedStarts starts ⟨leftSeed, rightSeed⟩).mpr
         ⟨List.mem_of_getElem? firstSeed, List.mem_of_getElem? secondSeed⟩
-    exact Nat.le_trans (offDiagonalSeed_count_le_pool vertices index located step cost
-      sameReading actions reflects complete starts ⟨leftSeed, rightSeed⟩ allowed) small
+    exact small _ allowed
   have native : extractRowLasso graph starts (fun _ => discoverRows graph index starts) k =
       some ⟨entry.seed, entry.reversedSlots.reverse, cycleSlots.drop offset ++ cycleSlots.take offset⟩ := by
     unfold extractRowLasso
@@ -1915,7 +1915,9 @@ private theorem extractIndexedArchiveLasso_with_seed_bound_iff_no_uniform_decode
     have sized := offDiagonalPool_count_le_global vertices index located step cost sameReading
       actions reflects complete states listed starts
     apply extractIndexedArchiveLassoAt_complete_of_unstable vertices index located step cost
-      sameReading actions reflects complete starts k sized
+      sameReading actions reflects complete starts k (fun root allowed =>
+        Nat.le_trans (offDiagonalSeed_count_le_pool vertices index located step cost sameReading
+          actions reflects complete starts root allowed) sized)
     let stable := archiveIndexedStableForStarts vertices index step cost sameReading actions k starts
     change stable = false
     cases checked : stable with

@@ -170,6 +170,49 @@ theorem extractIndexedArchiveLassoAtReachableHorizon_sound
   exact extractIndexedArchiveLassoAt_sound vertices index located step cost sameReading reflects actions
     _ starts w found
 
+private theorem extractIndexedArchiveLassoAt_iff_no_uniform_decoder_of_seed_bound
+    (vertices : Array (PProd S S)) (index : PProd S S → Nat)
+    (located : ∀ p, vertices[index p]? = some p)
+    (step : S → A → Option (PProd S R)) (cost : S → A → Int)
+    (sameReading : R → R → Bool) (actions : List A)
+    (reflects : ∀ a b, sameReading a b = true ↔ a = b)
+    (complete : ∀ a, ∃ i, archiveStartAt actions i = some a)
+    (starts : List S) (k : Nat)
+    (small : ∀ root ∈ orderedStarts starts,
+      (reachableOffDiagonalRows vertices index
+        (archiveIndexedGraph vertices index step cost sameReading actions) root).length ≤ k) :
+    (∃ w, extractIndexedArchiveLassoAt vertices index step cost sameReading actions k starts = some w) ↔
+      ∀ r, ¬ HasUniformArchiveDecoder step cost sameReading starts r := by
+  constructor
+  · intro ⟨w, found⟩ r decoder
+    obtain ⟨_, _, _, _, _, _, _, _, unbounded⟩ := extractIndexedArchiveLassoAt_sound
+      vertices index located step cost sameReading reflects actions k starts w found
+    exact unbounded r decoder
+  · intro unbounded
+    let graph := archiveIndexedGraph vertices index step cost sameReading actions
+    let reachable := reachableIndices graph ((orderedStarts starts).map index)
+    let cutoff := (reachable.filter (offDiagonalRow vertices index)).length
+    let stable := archiveIndexedStableForStarts vertices index step cost sameReading actions k starts
+    have pooled := offDiagonalSeed_count_le_pool vertices index located step cost sameReading
+      actions reflects complete starts
+    have stableAtK := indexedStableOn_iff_of_reachable_horizon vertices index located step cost
+      sameReading actions reflects complete starts k small
+    have stableAtCutoff := indexedStableOn_iff_of_reachable_horizon vertices index located step cost
+      sameReading actions reflects complete starts cutoff pooled
+    have correct : stable = true ↔ ∃ r, HasUniformArchiveDecoder step cost sameReading starts r :=
+      stableAtK.trans (stableAtCutoff.symm.trans
+        (indexedArchiveStableAtReachableHorizon_iff_has_decoder vertices index located step cost
+          sameReading actions reflects complete starts))
+    have unstable : stable = false := by
+      cases test : stable with
+      | false => rfl
+      | true =>
+        obtain ⟨r, decoder⟩ := correct.mp test
+        exact (unbounded r decoder).elim
+    obtain ⟨w, found, _, _⟩ := extractIndexedArchiveLassoAt_complete_of_unstable vertices index
+      located step cost sameReading actions reflects complete starts k small unstable
+    exact ⟨w, found⟩
+
 /-- With complete actions and pair indices, the reachable search returns a certificate
 exactly when no finite uniform decoder exists. -/
 theorem extractIndexedArchiveLassoAtReachableHorizon_iff_no_uniform_decoder
@@ -181,29 +224,9 @@ theorem extractIndexedArchiveLassoAtReachableHorizon_iff_no_uniform_decoder
     (complete : ∀ a, ∃ i, archiveStartAt actions i = some a) (starts : List S) :
     (∃ w, extractIndexedArchiveLassoAtReachableHorizon vertices index step cost
       sameReading actions starts = some w) ↔ ∀ r, ¬ HasUniformArchiveDecoder step cost sameReading starts r := by
-  constructor
-  · intro ⟨w, found⟩ r decoder
-    obtain ⟨_, _, _, _, _, _, _, _, unbounded⟩ := extractIndexedArchiveLassoAtReachableHorizon_sound
-      vertices index located step cost sameReading reflects actions starts w found
-    exact unbounded r decoder
-  · intro unbounded
-    let graph := archiveIndexedGraph vertices index step cost sameReading actions
-    let reachable := reachableIndices graph ((orderedStarts starts).map index)
-    let cutoff := (reachable.filter (offDiagonalRow vertices index)).length
-    let stable := archiveIndexedStableForStarts vertices index step cost sameReading actions cutoff starts
-    have correct : stable = true ↔ ∃ r, HasUniformArchiveDecoder step cost sameReading starts r :=
-      indexedArchiveStableAtReachableHorizon_iff_has_decoder vertices index located step cost
-        sameReading actions reflects complete starts
-    have unstable : stable = false := by
-      cases test : stable with
-      | false => rfl
-      | true =>
-        obtain ⟨r, decoder⟩ := correct.mp test
-        exact (unbounded r decoder).elim
-    obtain ⟨w, found, _, _⟩ := extractIndexedArchiveLassoAt_complete_of_unstable vertices index located
-      step cost sameReading actions reflects complete starts cutoff (Nat.le_refl cutoff) unstable
-    refine ⟨w, ?_⟩
-    rw [extractIndexedArchiveLassoAtReachableHorizon_eq vertices index step cost sameReading actions starts]
-    exact found
+  simp only [extractIndexedArchiveLassoAtReachableHorizon_eq vertices index step cost sameReading actions starts]
+  exact extractIndexedArchiveLassoAt_iff_no_uniform_decoder_of_seed_bound vertices index located step cost
+    sameReading actions reflects complete starts _
+    (offDiagonalSeed_count_le_pool vertices index located step cost sameReading actions reflects complete starts)
 
 end Omega.Computability.ArchiveTables
