@@ -188,7 +188,8 @@ private def replayWitnesses (env : Environment) : IO Unit := do
     [``funextFromFunextIff, ``PostconditionIdentity.rightIdentity, ``PostconditionIdentity.leftIdentity, ``PostconditionIdentity.ofMonad] ++
     [``IteratorStepLift.funextOfMap, ``IteratorStepLift.funextOfMapM,
      ``IteratorStepLift.funextOfFilter, ``IteratorStepLift.funextOfFilterM,
-     ``IteratorStepLift.funextOfFlatMapM, ``IteratorStepLift.funextOfFlatMapAfterM] ++
+     ``IteratorStepLift.funextOfFlatMapM, ``IteratorStepLift.funextOfFlatMapAfterM,
+     ``IteratorStepLift.pureFlatMapAfterIffInitialReplay] ++
     [``IteratorLoopLift.funextOfForIn, ``IteratorLoopLift.funextOfForIn', ``IteratorLoopLift.funextOfFold] ++
     [``PostconditionIdentity.pureImage, ``PostconditionIdentity.imageBind, ``PostconditionIdentity.associatedPredicates] ++
     [``ErasedSelection.ofLeft, ``ErasedSelection.ofRight, ``ErasedSelection.outOfSelection,

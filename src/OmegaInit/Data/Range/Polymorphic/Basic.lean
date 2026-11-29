@@ -4,6 +4,30 @@ public import OmegaInit.Data.Range.Polymorphic.PRange
 
 /-! Namespace aliases to the pinned public interface. -/
 public section
+namespace Omega.Std.Rcc
+export _root_.Std.Rcc (mem_iff)
+end Omega.Std.Rcc
+namespace Omega.Std.Rci
+export _root_.Std.Rci (mem_iff)
+end Omega.Std.Rci
+namespace Omega.Std.Rco
+export _root_.Std.Rco (mem_iff)
+end Omega.Std.Rco
+namespace Omega.Std.Ric
+export _root_.Std.Ric (mem_iff)
+end Omega.Std.Ric
+namespace Omega.Std.Rio
+export _root_.Std.Rio (mem_iff)
+end Omega.Std.Rio
+namespace Omega.Std.Roc
+export _root_.Std.Roc (mem_iff)
+end Omega.Std.Roc
+namespace Omega.Std.Roi
+export _root_.Std.Roi (mem_iff)
+end Omega.Std.Roi
+namespace Omega.Std.Roo
+export _root_.Std.Roo (mem_iff)
+end Omega.Std.Roo
 namespace Omega.Std.Rxc
 export _root_.Std.Rxc (HasSize LawfulHasSize size_eq_zero_iff_not_le)
 end Omega.Std.Rxc

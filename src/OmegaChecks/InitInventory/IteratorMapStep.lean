@@ -13,6 +13,9 @@ import all Init.Data.Iterators.Lemmas.Combinators.Monadic.FlatMap
 import all Init.Data.Iterators.Combinators.Monadic.FilterMap
 import all Init.Data.Iterators.Lemmas.Combinators.Monadic.FilterMap
 import all Init.Data.Iterators.Lemmas.Combinators.FilterMap
+import all Init.Data.Iterators.Lemmas.Combinators.FlatMap
+import all Init.Data.Iterators.Combinators.FlatMap
+import all OmegaChecks.InitPort.Alternatives.IteratorSlice
 
 /-! Monadic mapping and filtering can expose which of two equal continuations is used. -/
 
@@ -417,6 +420,21 @@ private theorem rawFilter (law : type_of% @Std.IterM.step_filterWithPostconditio
 private theorem rawFilterM (law : type_of% @Std.IterM.step_filterM.{max 1 u v,max 1 u v,max 1 u v}) :
     type_of% @funext.{u,v} := funextFromEndomorphisms (fromStep (Or.inr (Or.inr (Or.inr law))))
 
+private theorem toPureStep : type_of% @Std.IterM.Step.toPure._proof_1.{u} := by
+  rintro α β inst it ⟨s, h⟩
+  cases s <;> exact h
+
+/-- An initial pure flatMap step determines the equation at every optional inner iterator. -/
+public theorem pureFlatMapAfterIffInitial :
+    (type_of% @Iter.step_flatMapAfterM.{u,v}) ↔ (type_of% @Iter.step_flatMapM.{u,v}) := by
+  constructor
+  · intro after α β α₂ γ m mon att law weak outer inner f it
+    exact after (f := f) (it₁ := it) (it₂ := none)
+  · intro initial α β α₂ γ m mon att law weak outer inner f it current
+    cases current with
+    | none => exact initial (f := f) (it₁ := it)
+    | some _ => rfl
+
 /-- These transports use the equality stored in the pinned shrinking representation. -/
 private def pack {A : Type u} (a : A) : Shrink A :=
   cast (congrFun (Std.Internal.idOpaque (α := Type u)).property.symm A) a
@@ -434,22 +452,35 @@ open Lean Meta Elab Term in
 local elab "cleanStep% " h:term : term => withExporting (isExporting := false) do
   let exp ← instantiateMVars (← elabTerm h none)
   let expr ← deltaExpand exp (fun n =>
-    [``rawMapM, ``rawMap, ``rawFilter, ``rawFilterM, ``rawFlatMapM, ``rawFlatMapAfterM].contains n ||
+    [``pureFlatMapAfterIffInitial, ``rawMapM, ``rawMap, ``rawFilter, ``rawFilterM, ``rawFlatMapM, ``rawFlatMapAfterM].contains n ||
     [``rawStepFilterMap, ``rawStepMap, ``rawStepFilter, ``rawStepULift, ``rawStepULiftOption].any (·.isPrefixOf n) ||
     ([``Std.IterM.step_filter, ``Std.IterM.step_filterMap, ``Std.IterM.step_map].any (·.isPrefixOf n) &&
       n != ``Std.IterM.step_filter._proof_1 && n != ``Std.IterM.step_filter._proof_2) ||
     (``Std.IterM.step_uLift).isPrefixOf n || (``Std.Iterators.Types.ULiftIterator.instIterator).isPrefixOf n ||
     (``fromStep).isPrefixOf n || (``fromFlatMap).isPrefixOf n || n == ``branchReading ||
+    (``Std.Iter.step_flatMapM).isPrefixOf n || (``Std.Iter.step_flatMapAfterM).isPrefixOf n ||
+    (``Std.Iter.flatMapM).isPrefixOf n || (``Std.Iter.flatMapAfterM).isPrefixOf n ||
     (``Std.IterM.step_flatMapM).isPrefixOf n || (``Std.IterM.step_flatMapAfterM).isPrefixOf n ||
     (``Std.Iterators.Types.Flatten.instIterator).isPrefixOf n ||
-    (``Std.Iterators.Types.Flatten.IsPlausibleStep).isPrefixOf n ||
+    n == ``Std.Iter.step ||
+    ((``Std.Iterators.Types.Flatten.IsPlausibleStep).isPrefixOf n &&
+      n != ``Std.Iterators.Types.Flatten.IsPlausibleStep.outerYield_flatMapM_pure) ||
     n == ``Std.IterM.flatMapM || n == ``Std.IterM.flatMapAfterM ||
     (``Std.IterM.step_filterWithPostcondition).isPrefixOf n ||
     (``Std.Iterators.Types.FilterMap.instIterator).isPrefixOf n ||
     n == ``allCancel || n == ``reading || (``Std.Iterators.Types.Map.instIterator).isPrefixOf n) true
+  let yieldProof := ``OmegaChecks.InitPort.Alternatives.Std.Iterators.Types.Flatten.IsPlausibleStep.outerYield_flatMapM_pure
+  let withYield := expr.replace fun
+    | .const n us => if n == ``Std.Iterators.Types.Flatten.IsPlausibleStep.outerYield_flatMapM_pure then
+        some (Lean.mkConst yieldProof us) else none
+    | _ => none
+  let expr ← deltaExpand withYield (fun n => n == yieldProof || n == ``Std.IterM.Step.toPure ||
+    (``Std.Iterators.Types.Map.instIterator).isPrefixOf n || (``Std.Iterators.Types.FilterMap.instIterator).isPrefixOf n ||
+    (``Std.Iterators.Types.Flatten.IsPlausibleStep.outerYield_flatMapM).isPrefixOf n) true
   let clean := expr.replace fun
     | .const n us =>
-      if n == ``Shrink.inflate then some (Lean.mkConst ``unpack us)
+      if n == ``Std.IterM.Step.toPure._proof_1 then some (Lean.mkConst ``toPureStep us)
+      else if n == ``Shrink.inflate then some (Lean.mkConst ``unpack us)
       else if n == ``Shrink.deflate then some (Lean.mkConst ``pack us)
       else if n == ``Std.IterM.step_filter._proof_1 then some (Lean.mkConst ``filterYield us)
       else if n == ``Std.IterM.step_filter._proof_2 then some (Lean.mkConst ``filterSkip us)
@@ -478,6 +509,11 @@ public theorem stepMapOfBindCongruentAt.{u',v'} : cleanStep% (type_of% (private_
 
 public theorem stepFilterOfBindCongruentAt.{u',v'} : cleanStep% (type_of% (private_decl% @rawStepFilter.{u',v'})) :=
   @(cleanStep% (private_decl% @rawStepFilter.{u',v'}))
+
+/-- Zero-axiom replay of the equivalence at the complete pinned types. -/
+public theorem pureFlatMapAfterIffInitialReplay.{u',v'} :
+    cleanStep% (type_of% (@pureFlatMapAfterIffInitial.{u',v'})) :=
+  cleanStep% (@pureFlatMapAfterIffInitial.{u',v'})
 
 public theorem funextOfFlatMapM.{u',v'} : cleanStep% (type_of% (private_decl% @rawFlatMapM.{u',v'})) :=
   cleanStep% (private_decl% @rawFlatMapM.{u',v'})
@@ -508,7 +544,7 @@ run_cmd
       (``rawStepULiftOption, ``stepULiftOption),
       (``rawStepFilterMap, ``stepFilterMapOfBindCongruentAt),
       (``rawStepMap, ``stepMapOfBindCongruentAt), (``rawStepFilter, ``stepFilterOfBindCongruentAt),
-      (``rawFlatMapM, ``funextOfFlatMapM),
+      (``pureFlatMapAfterIffInitial, ``pureFlatMapAfterIffInitialReplay), (``rawFlatMapM, ``funextOfFlatMapM),
       (``rawFlatMapAfterM, ``funextOfFlatMapAfterM), (``rawMap, ``funextOfMap), (``rawMapM, ``funextOfMapM),
       (``rawFilter, ``funextOfFilter), (``rawFilterM, ``funextOfFilterM)] do
     let before ← getConstInfo raw

@@ -448,8 +448,6 @@ port_proof Int.sign_eq_neg_one_of_neg by_constructive_rules keeping_private_name
 port_private_declaration Int.mul_sign_self.match_1_1 keeping_private_names
 port_proof Int.mul_sign_self by_constructive_rules keeping_private_names with_pinned_visibility
 
-port_direct_simp_rules
-
 port_proof Int.instLawfulOrderLT by_constructive_rules keeping_private_names with_pinned_visibility
 attribute [instance] Omega.Int.instLawfulOrderLT
 
@@ -458,3 +456,9 @@ attribute [instance] Omega.Int.instLawfulOrderLeftLeaningMin
 
 port_proof Int.instLawfulOrderLeftLeaningMax by_constructive_rules keeping_private_names with_pinned_visibility
 attribute [instance] Omega.Int.instLawfulOrderLeftLeaningMax
+
+port_definition Int.instTransLtLe with_native_code keeping_private_names with_pinned_visibility
+port_private_declaration Int.toNat_eq_max.match_1_1 keeping_private_names
+port_proof Int.toNat_eq_max by_constructive_rules keeping_private_names with_pinned_visibility
+
+port_direct_simp_rules

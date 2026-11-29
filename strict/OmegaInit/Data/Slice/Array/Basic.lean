@@ -1,0 +1,31 @@
+/-
+Copyright (c) 2025 Lean FRO, LLC. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Paul Reichert
+-/
+module
+
+prelude
+public import OmegaInit.Data.Array.Subarray
+public import OmegaInit.Data.Slice.Notation
+public import OmegaInit.Data.Range.Polymorphic.Nat
+
+port_definition instSliceableArrayNatSubarray_1 with_native_code keeping_private_names with_pinned_visibility
+port_definition instSliceableArrayNatSubarray with_native_code keeping_private_names with_pinned_visibility
+port_definition instSliceableArrayNatSubarray_2 with_native_code keeping_private_names with_pinned_visibility
+port_definition instSliceableArrayNatSubarray_4 with_native_code keeping_private_names with_pinned_visibility
+port_definition instSliceableArrayNatSubarray_3 with_native_code keeping_private_names with_pinned_visibility
+port_definition instSliceableArrayNatSubarray_5 with_native_code keeping_private_names with_pinned_visibility
+port_definition instSliceableArrayNatSubarray_6 with_native_code keeping_private_names with_pinned_visibility
+port_definition instSliceableArrayNatSubarray_7 with_native_code keeping_private_names with_pinned_visibility
+port_definition instSliceableArrayNatSubarray_8 with_native_code keeping_private_names with_pinned_visibility
+
+attribute [instance] Omega.instSliceableArrayNatSubarray
+attribute [instance] Omega.instSliceableArrayNatSubarray_1
+attribute [instance] Omega.instSliceableArrayNatSubarray_2
+attribute [instance] Omega.instSliceableArrayNatSubarray_3
+attribute [instance] Omega.instSliceableArrayNatSubarray_4
+attribute [instance] Omega.instSliceableArrayNatSubarray_5
+attribute [instance] Omega.instSliceableArrayNatSubarray_6
+attribute [instance] Omega.instSliceableArrayNatSubarray_7
+attribute [instance] Omega.instSliceableArrayNatSubarray_8

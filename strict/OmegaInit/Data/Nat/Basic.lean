@@ -951,3 +951,10 @@ port_proof Nat.le_pred_of_lt by_constructive_rules keeping_private_names with_pi
 namespace Nat
 export _root_.Omega.Nat (instTransLe le_pred_iff_lt le_pred_of_lt lt_pred_iff)
 end Nat
+
+port_proof Nat.le_of_not_ge by_constructive_rules keeping_private_names with_pinned_visibility
+
+public section
+namespace Nat
+export _root_.Omega.Nat (le_of_not_ge)
+end Nat

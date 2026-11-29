@@ -653,3 +653,9 @@ public theorem dite_eq_left_iff {α : Sort u} {p : Prop} [Decidable p] {x : α}
       (fun hn => (dite_eq_right hn).trans (eq hn)))
 
 end Omega
+
+port_proof Decidable.not_or_of_imp by_constructive_rules keeping_private_names with_pinned_visibility
+
+namespace Decidable
+export _root_.Omega.Decidable (not_or_of_imp)
+end Decidable

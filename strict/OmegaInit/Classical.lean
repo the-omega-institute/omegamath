@@ -33,6 +33,36 @@ as proved by OmegaChecks.InitBoundaries.propextFromPropComplete. -/
 returns x. The pinned type refers directly to Classical.epsilon, whose full type gives
 Classical.choice by applying it to the constantly true predicate. -/
 
+/- The following original types imply excluded middle for an arbitrary proposition.
+OmegaChecks.InitBoundaries.ClassicalConsequences.witnesses pairs each name with
+its checked reduction.
+
+Classical.and_or_imp
+Classical.byCases
+Classical.byContradiction
+Classical.decidableInhabited
+Classical.decidable_of_decidable_not
+Classical.em
+Classical.exists_or_forall_not
+Classical.forall_or_exists_not
+Classical.imp_and_neg_imp_iff
+Classical.imp_iff_left_iff
+Classical.imp_iff_right_iff
+Classical.instNonemptyDecidable
+Classical.not_exists_not
+Classical.not_forall
+Classical.not_forall_not
+Classical.not_iff
+Classical.not_imp
+Classical.not_imp_iff_and_not
+Classical.not_not
+Classical.or_iff_not_imp_left
+Classical.or_iff_not_imp_right
+
+Classical.not_and_iff_not_or_not is equivalent to weak excluded middle.
+ClassicalConsequences.weakMiddleOfDeMorgan and deMorganOfWeakMiddle verify
+the two implications. -/
+
 /- Classical.axiomOfChoice and Classical.skolem are equivalent at identical universe
 parameters. For Type-valued fibers they are also equivalent to Pi.instNonempty.
 Their conclusions place the selected function inside Exists or Nonempty. In the

@@ -1,12 +1,29 @@
 module
 public import OmegaChecks.InitPort.Alternatives.Integer.Division
 public import Init.Data.Int.Pow
+import all Init.Data.Int.Pow
+import all Init.Data.Int.LemmasAux
 public import Init.Data.Int.Cooper
 import all Init.Data.Int.Cooper
 import all Init.Data.Dyadic.Basic
 import all Init.Data.Int.Linear
 
 namespace OmegaChecks.InitPort.Alternatives
+
+public theorem Int.pow_lt_pow_of_lt._proof_1_1 : type_of% (private_decl% @_root_.Int.pow_lt_pow_of_lt._proof_1_1) := by
+  intro a _ _ ha hn
+  exact hn (Int.le_of_lt (Int.lt_trans (by decide : (0 : Int) < 1) ha))
+public theorem Int.pow_lt_pow_of_lt._proof_1_3 : type_of% (private_decl% @_root_.Int.pow_lt_pow_of_lt._proof_1_3) := by
+  intro a _ _ ha hbc step hn
+  apply hn (step ?_ hbc)
+  cases a with
+  | ofNat a => exact Int.ofNat_lt.mp ha
+  | negSucc n => exact (Int.not_lt.mpr (Int.le_trans (Int.le_of_lt (Int.negSucc_lt_zero n)) (by decide : (0 : Int) ≤ 1)) ha).elim
+public theorem Int.toNat_eq_zero : type_of% @_root_.Int.toNat_eq_zero := by
+  intro a
+  cases a with
+  | ofNat n => exact Int.natCast_le_zero.symm
+  | negSucc n => exact ⟨fun _ => Int.le_of_lt (Int.negSucc_lt_zero n), fun _ => rfl⟩
 
 public theorem Int.lt_asymm : type_of% @_root_.Int.lt_asymm :=
   fun h => Int.not_lt.mpr (Int.le_of_lt h)
