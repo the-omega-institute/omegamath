@@ -58,5 +58,7 @@ attribute [simp] Omega.Std.Iterators.Types.Take.mk.sizeOf_spec
 /- Take.mk.injEq asks for equality of propositions. Take.mk.inj supplies its forward implication.
 Take.Rel.eq_1 selects a branch by deciding finiteness of the inner iterator. The required
 decision yields a decision for well-foundedness by OmegaChecks.InitBoundaries.TakeFiniteness.decideRelation.
+The no-edge and self-loop cases require opposite answers to the same erased native call
+(OmegaChecks.InitBoundaries.TakeFiniteness.oppositeFiniteTags).
 A total Take.instIteratorLoop agreeing on finite identity-monad inputs implies LPO
 by OmegaChecks.InitBoundaries.Collector.limitedOmniscienceFromTakeLoop. -/

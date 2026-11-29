@@ -2,6 +2,8 @@ module
 public import Lean
 import all Init.Data.Iterators.Basic
 import all Init.Data.Iterators.Combinators.Monadic.Take
+import OmegaChecks.InitPort.StrictReplay
+meta import OmegaChecks.InitPort.StrictReplay
 public import OmegaChecks.InitInventory.Replay
 meta import OmegaChecks.InitInventory.Replay
 
@@ -118,25 +120,37 @@ public theorem weakExcludedMiddle (dec : FiniteDecision.{u,v}) (P : Prop) : ¬P 
   | .isFalse possible => .inr possible
 
 
+open Lean Meta in
+/-- Check the full type of the decision argument before applying its well-foundedness reduction. -/
+public def certifyFormation (visible : Environment) (equation : ConstantInfo) : MetaM Unit := do
+  let env ← getEnv
+  unless equation.isTheorem &&
+      visible.getModuleIdxFor? equation.name == visible.getModuleIdx? `Init.Data.Iterators.Combinators.Monadic.Take &&
+      (Kernel.check visible {} equation.type).isOk &&
+      OmegaChecks.InitPort.typeNeedsConstant visible equation.type ``Classical.propDecidable do
+    throwError "the pinned Take relation equation must require the classical decision"
+  let [u, v] := equation.levelParams | throwError "unexpected Take equation universes"
+  let levels := [Level.param u, Level.param v]
+  forallTelescope equation.type fun xs conclusion => do
+    let some (_, _, branches) := conclusion.eq? | throwError "missing Take relation equation"
+    unless branches.isAppOfArity ``dite 5 do throwError "missing Take finiteness branches"
+    let dec := branches.getAppArgs[2]!
+    unless dec.isAppOfArity ``Classical.propDecidable 1 do throwError "unexpected Take finiteness decision"
+    let actual ← mkForallFVars xs (← inferType dec)
+    unless Kernel.isDefEqGuarded env {} actual (mkConst ``FiniteDecision levels) do
+      throwError "Take finiteness decision differs from the bidirectional reduction"
+    let .ok reductionType := Kernel.check env {} (mkConst ``decideRelation levels)
+      | throwError "invalid Take finiteness reduction"
+    unless Kernel.isDefEqGuarded env {} reductionType (← mkArrow actual (mkConst ``RelationDecision [.param u])) do
+      throwError "the decision must decide well-foundedness at the state universe"
+
 open Lean Meta Elab.Command in
 run_cmd
   let env ← getEnv
-  let owner := `Init.Data.Iterators.Combinators.Monadic.Take
-  let some idx := env.getModuleIdx? owner | throwError "missing Take module"
-  let some equation := env.header.moduleData[idx]!.constants.find? (·.name == `Std.Iterators.Types.Take.Rel.eq_1)
-    | throwError "missing Take relation equation in its defining module"
-  let [u, v] := equation.levelParams | throwError "unexpected Take equation universes"
-  let levels := [Level.param u, Level.param v]
-  liftTermElabM do
-    forallTelescope (equation.type.instantiateLevelParams equation.levelParams levels) fun xs conclusion => do
-      let some (_, _, branches) := conclusion.eq? | throwError "missing Take relation equation"
-      unless branches.isAppOfArity ``dite 5 do throwError "missing Take finiteness branches"
-      let dec := branches.getAppArgs[2]!
-      unless dec.isAppOfArity ``Classical.propDecidable 1 do throwError "unexpected Take finiteness decision"
-      let actual ← mkForallFVars xs (← inferType dec)
-      unless Kernel.isDefEqGuarded env {} actual (mkConst ``FiniteDecision levels) do
-        throwError "Take finiteness decision differs from the bidirectional reduction"
   let official ← importModules #[{module := `Lean}] {} (level := .private)
+  let visible ← importModules #[{module := `Init.Data.Iterators.Combinators.Monadic.Take}] {} (level := .exported)
+  let some equation := official.find? `Std.Iterators.Types.Take.Rel.eq_1 | throwError "missing Take equation"
+  liftTermElabM <| certifyFormation visible equation
   discard <| replayBoundaryDependencies official env [``decideRelation, ``decideFinite, ``weakExcludedMiddle, ``oppositeFiniteTags]
 
 end OmegaChecks.InitBoundaries.TakeFiniteness

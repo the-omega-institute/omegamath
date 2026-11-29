@@ -29,7 +29,11 @@ SELECTOR_SPECIFICATIONS = {
     ("Init.Classical", "Classical.epsilon_spec_aux"): "Classical.epsilon",
 }
 
+TAKE_RELATION_SITE = ("Init.Data.Iterators.Combinators.Monadic.Take", "Std.Iterators.Types.Take.Rel.eq_1")
+TAKE_DECISION = "OmegaChecks.InitBoundaries.TakeFiniteness."
+
 FORMATION_TARGETS = {
+    TAKE_RELATION_SITE: ("Classical.propDecidable", TAKE_DECISION + "RelationDecision"),
     ("Init.Core", "Quot.liftIndepPr1"): ("Quot.indepCoherent", "Quot.sound"),
     ("Init.Internal.Order.While", "Lean.Loop.forIn.eq_1"): ("Lean.Loop.forIn", "Classical.choice"),
 }
@@ -367,6 +371,8 @@ def check_coverage(official):
                          row["kind"] != "theorem" or row.get("unsafe") or row.get("partial") or
                          not row.get("requiredBehavior") or port or witness or strict or runtime or endpoint):
             raise ValueError(f"inconsistent statement formation argument for {owner}/{name}")
+        if argument and site == TAKE_RELATION_SITE and row.get("logicalConsequenceWitness") != TAKE_DECISION + "decideRelation":
+            raise ValueError(f"incorrect Take well-foundedness reduction for {site}")
         if argument and site in FIX_FORMATIONS and (
                 (argument, row.get("logicalConsequenceWitness")) != FIX_FORMATIONS[site] or
                 (operand, row.get("operandReductionWitness")) != FIX_FORMATIONS[site] or

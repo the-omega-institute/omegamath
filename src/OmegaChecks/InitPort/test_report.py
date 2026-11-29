@@ -729,6 +729,18 @@ class CoverageTest(unittest.TestCase):
             with self.subTest(mismatch=mismatch), self.assertRaisesRegex(ValueError, "statement formation argument"):
                 check_coverage(inventory(row | mismatch) | certificate)
 
+    def test_take_finiteness_requires_the_reduction_of_the_pinned_decision(self):
+        owner, name = "Init.Data.Iterators.Combinators.Monadic.Take", "Std.Iterators.Types.Take.Rel.eq_1"
+        dep = "Classical.propDecidable"
+        scope = "OmegaChecks.InitBoundaries.TakeFiniteness."
+        row = site(owner, name, formationArgument=dep, logicalConsequence=scope + "RelationDecision",
+                   logicalConsequenceWitness=scope + "decideRelation", requiredBehavior="decide finiteness")
+        cert = [owner, name, dep, row["logicalConsequence"], row["logicalConsequenceWitness"]]
+        self.assertEqual(check_coverage(inventory(row) | {"certifiedFormationArguments": [cert]}), (0, []))
+        row["logicalConsequenceWitness"] = cert[-1] = scope + "oppositeFiniteTags"
+        with self.assertRaisesRegex(ValueError, "well-foundedness reduction"):
+            check_coverage(inventory(row) | {"certifiedFormationArguments": [cert]})
+
     def test_fixed_point_equations_require_the_unrestricted_operator_as_an_endpoint(self):
         owner = "Init.WFExtrinsicFix"
         op = "WellFounded.partialExtrinsicFix₂"
