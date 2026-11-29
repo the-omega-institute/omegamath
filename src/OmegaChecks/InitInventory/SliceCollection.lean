@@ -1,4 +1,5 @@
 module
+public import Init.Data.Slice.Array.Lemmas
 public import OmegaChecks.InitInventory.Collector
 import all OmegaChecks.InitInventory.Collector
 public import OmegaChecks.InitInventory.Replay
@@ -216,6 +217,20 @@ theorem sliceLengthOfStreamDecision_eq (dec : StreamDecision) {γ : Type u} {α 
     [ToIterator (Slice γ) Id α β] [Iterator α Id β] [Finite α Id] (s : Slice γ) :
     sliceLengthOfStreamDecision dec s = s.toList.length :=
   congrArg List.length (sliceListOfStreamDecision_eq dec s)
+
+/-- A subarray and its array copy have the same list of elements. Hence proving
+either traversal comparison suffices for both collection representations. -/
+theorem subarrayArrayIffList : (type_of% @Subarray.forIn_toArray.{u,v,w}) ↔ (type_of% @Subarray.forIn_toList.{u,v,w}) := by
+  constructor
+  · intro law α s m mon lawful γ init f
+    exact (congrArg (fun xs : List α => forIn xs init f) (Subarray.toList_toArray (xs := s)).symm).trans
+      ((Array.forIn_toList (xs := s.toArray)).trans (law (s := s)))
+  · intro law α s m mon lawful γ init f
+    exact (Array.forIn_toList (xs := s.toArray)).symm.trans
+      ((congrArg (fun xs : List α => forIn xs init f) (Subarray.toList_toArray (xs := s))).trans (law (s := s)))
+
+theorem subarrayReverseIffList : (type_of% @Subarray.forIn_eq_forIn_toList.{u,v,w}) ↔ (type_of% @Subarray.forIn_toList.{u,v,w}) := by
+  constructor <;> intro law α s m mon lawful γ init f <;> exact (law (s := s)).symm
 
 /-- When the iterator is finite, the original field can be constructed and consumed using the total collector. -/
 theorem lawfulSliceSizeIffFiniteLength {γ : Type u} {α β : Type v}

@@ -74,6 +74,13 @@ noTerminatingCollectorOnZero checks the lengths against the official collector.
 For arbitrary slices whose iterator represents a partial recursive program,
 not_computable_slice_output_length proves that even a total output length
 agreeing on every finite slice cannot be computable as a function of the program.
+ListSlice.instLawfulSliceSizeTakeListIteratorIdListSliceData and
+Subarray.instLawfulSliceSizeSubarrayIteratorSubarrayData both have the full
+LawfulSliceSize class as result. On these concrete finite iterators, the size
+fields are witnessed by ListSlice.size_eq_length_toList and the symmetry of
+Subarray.length_toList. lawfulSliceSizeIffFiniteLength identifies these fields
+with the pinned class on the reference backend.
+
 The finite operations _finiteToList, _finiteToArray and _finiteToListRev compute from a termination
 witness. ListSlice and Subarray supply that witness for their concrete elements.
 The public Std.Slice.Internal.toList_eq_toList_iter and toArray_eq_toArray_iter
