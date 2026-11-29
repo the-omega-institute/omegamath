@@ -571,7 +571,11 @@ port_proof Nat.add_lt_add_right
 port_proof Nat.eq_zero_or_pos
 port_proof Nat.instNeZeroSucc
 port_alternative_proof Nat.instLawfulBEq from OmegaChecks.InitPort.Alternatives.NatOrder
-attribute [instance] Omega.Nat.instLawfulBEq Omega.Nat.instNeZeroSucc Omega.Nat.instMax
+port_proof Nat.instAssociativeHMul
+port_proof Nat.instCommutativeHMul
+port_proof Nat.instLawfulIdentityHMulOfNat
+attribute [instance] Omega.Nat.instLawfulBEq Omega.Nat.instCommutativeHMul
+  Omega.Nat.instLawfulIdentityHMulOfNat Omega.Nat.instAssociativeHMul Omega.Nat.instNeZeroSucc Omega.Nat.instMax
 port_proof Nat.le_of_succ_le
 port_proof Nat.le_of_lt
 port_proof Nat.ne_of_lt
@@ -880,4 +884,8 @@ port_proof Nat.sub_mul by_constructive_rules
 
 namespace Nat
 export _root_.Omega.Nat (sub_mul)
+end Nat
+
+namespace Nat
+export _root_.Omega.Nat (instAssociativeHMul instCommutativeHMul instLawfulIdentityHMulOfNat)
 end Nat

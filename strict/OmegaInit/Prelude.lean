@@ -420,6 +420,9 @@ attribute [instance, default_instance] Omega.instHMul Omega.instHPow Omega.instP
 
 namespace Omega
 attribute [instance] _root_.instAddNat
+port_definition instMulNat with_native_code
+port_definition instNatPowNat with_native_code
+attribute [instance] Omega.instMulNat Omega.instNatPowNat
 
 port_definition instDecidableEqNat with_native_code
 attribute [instance] Omega.instDecidableEqNat
@@ -616,8 +619,6 @@ end Omega.List
 
 port_pointwise_code List.length using Omega.List.lengthCode
 
-port_definition instMulNat with_native_code
-port_definition instNatPowNat with_native_code
 port_definition minOfLe with_native_code
 port_definition maxOfLe with_native_code
 port_definition instMinNat with_native_code
