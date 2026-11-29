@@ -75,6 +75,15 @@ public unsafe def main (args : List String) : IO Unit := do
           (Kernel.check strict {} lifted).isOk && Kernel.isDefEqGuarded strict {} lifted dst.type &&
           (Kernel.check visible {} wrong).isOk && !Kernel.isDefEqGuarded visible {} common wrong do
         throw <| IO.userError s!"cannot certify the complete public type for {name}"
+      if name == `Std.Slice.Internal.toListRev_eq_toListRev_iter then
+        for (env, statement, reverse, forward) in [
+            (visible, common, `Std.Iter.toListRev, `Std.Iter.toList),
+            (strict, lifted, portName `Std.Iter.Total.toListRev, portName `Std.Iter.Total.toList)] do
+          let changed := statement.replace fun
+            | .const n ls => if n == reverse then some (.const forward ls) else none
+            | _ => none
+          unless (Kernel.check env {} changed).isOk && !Kernel.isDefEqGuarded env {} statement changed do
+            throw <| IO.userError s!"reversing only one collector was not distinguished at {name}"
       roots := roots.push dst.name
       for (helper, _, _) in FiniteSliceTypes.agreements do
         if lifted.getUsedConstants.contains (portName helper) then roots := roots.push (portName helper)

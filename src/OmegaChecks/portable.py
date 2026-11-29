@@ -157,8 +157,8 @@ def official_basis_source(module, deps, exports, seals):
              *alias_sections(exports)]
     if module == "OmegaInit.Data.Slice.Operations":
         lines.extend(["", "namespace Omega.Std.Slice"])
-        for method, result in (("toList", "List"), ("toArray", "Array")):
-            lines.extend([f"public abbrev _finiteTo{result} {{γ : Type u}} {{α β : Type v}}",
+        for method, result in (("toList", "List"), ("toArray", "Array"), ("toListRev", "List")):
+            lines.extend([f"public abbrev _finiteTo{method[2:]} {{γ : Type u}} {{α β : Type v}}",
                           "    [_root_.Std.ToIterator (_root_.Std.Slice γ) Id α β] [_root_.Std.Iterator α Id β]",
                           f"    (s : _root_.Std.Slice γ) [_root_.Std.Iterators.Finite α Id] : {result} β :=",
                           f"  _root_.Std.Slice.{method} s"])
