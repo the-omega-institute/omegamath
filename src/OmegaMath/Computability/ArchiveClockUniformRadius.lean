@@ -63,13 +63,34 @@ private theorem decoder_iff_all_pair_gaps (s : List S) (r : Nat) :
           let gap := (pairs i j x y hx.left hy.left w c b.fst hx.right hy.right).left
           And.intro ((twice c b.fst t).mp gap) (Int.add_le_add_right below t))) rfl))
 
-/-- Every reachable closed return has zero weight, and short gaps are bounded. -/
-def ArchiveRadiusCertificate (s states : List S) (D : Nat) : Prop :=
+/-- Short signed bounds and zero closed returns at a supplied archive horizon. -/
+def ArchiveRadiusCertificateAt (s : List S) (horizon D : Nat) : Prop :=
   ForArchiveStartPairs s (fun x y => And
     (∀ {p l z a b}, archiveWeightedWalk step cost p (PProd.mk x y) z a →
       archiveWeightedWalk step cost l z z b → Eq b Int.zero)
-    (∀ w, Nat.le (List.length w) (states.length.mul states.length.pred) →
+    (∀ w, Nat.le (List.length w) horizon →
       ArchivePairGapWithin step cost eqB x y (Int.ofNat D) w))
+
+/-- Every reachable closed return has zero weight, and short gaps are bounded. -/
+def ArchiveRadiusCertificate (s states : List S) (D : Nat) : Prop :=
+  ArchiveRadiusCertificateAt step cost eqB s (states.length.mul states.length.pred) D
+
+/-- A cover of all reachable off-diagonal pairs suffices for a uniform radius certificate. -/
+theorem archive_uniform_radius_iff_pair_cover (s : List S) (pool : List (PProd S S)) (r : Nat)
+    (good : ∀ x y, Iff (Eq (eqB x y) Bool.true) (Eq x y))
+    (cmp : ∀ x y : S, Or (Eq x y) (Not (Eq x y)))
+    (covered : ForArchiveStartPairs s (fun x y =>
+      ∀ {record finish weight}, Not (Eq finish.fst finish.snd) →
+        archiveWeightedWalk step cost record (PProd.mk x y) finish weight →
+        Exists (fun i => Eq (archiveStartAt pool i) (.some finish)))) :
+    Iff (HasUniformArchiveDecoder step cost eqB s r)
+      (ArchiveRadiusCertificateAt step cost eqB s pool.length (r.add r)) :=
+  let horizon := fun i j x y hx hy =>
+    archive_replay_gap_bound_iff_pair_cover_horizon step cost eqB good
+      (PProd.mk x y) (Int.ofNat (r.add r)) cmp pool (covered i j x y hx hy)
+  let bridge := decoder_iff_all_pair_gaps step cost eqB s r
+  Iff.intro (fun d i j x y hx hy => (horizon i j x y hx hy).mp (bridge.mp d i j x y hx hy))
+    (fun f => bridge.mpr fun i j x y hx hy => (horizon i j x y hx hy).mpr (f i j x y hx hy))
 
 /-- A uniform radius is certified by zero returns and twice-radius short bounds. -/
 theorem archive_uniform_radius_iff (s states : List S) (r : Nat)
