@@ -185,7 +185,7 @@ private def sourceGroup (src : Environment) (owner name : Name) : CoreM (Declara
       let some (.ctorInfo val) := src.find? c | throwError "missing constructor {c}"
       let type ← if c == `Std.LawfulIteratorLoop.mk then loopLawType src val.type
         else ofExcept (translateProofTerm src val.type)
-      return {name := omegaName c, type := AutoParam.annotate c type : Constructor}
+      return {name := InitKernelPort.portName c, type := AutoParam.annotate c type : Constructor}
     ctors := ctors ++ fields.toArray.map (·.name)
     types := {name := omegaName n, type := ← ofExcept (translateProofTerm src i.type), ctors := fields} :: types
   return (.inductDecl target.levelParams target.numParams types.reverse false, ctors)
@@ -1043,7 +1043,7 @@ before the root PUnit used by Lean's ordinary structure elaborator is available.
     let projection := mkIdentFrom id entry.projFn
     elabCommand (← `(command| port_proof $projection:ident))
     let strictName := omegaName entry.projFn
-    modifyEnv fun env => addProjectionFnInfo env strictName (omegaName proj.ctorName)
+    modifyEnv fun env => addProjectionFnInfo env strictName (InitKernelPort.portName proj.ctorName)
       proj.numParams proj.i proj.fromClass
     fields := fields.push {entry with projFn := strictName}
   modifyEnv fun env => registerStructure env {structName := omegaName ci.name, fields}
@@ -1078,7 +1078,7 @@ before the root PUnit used by Lean's ordinary structure elaborator is available.
       else
         elabCommand (← `(command| port_definition $name:ident with_native_code))
       let some info := src.getProjectionFnInfo? sourceName | throwErrorAt id "missing projection info {sourceName}"
-      modifyEnv fun env => addProjectionFnInfo env (omegaName sourceName) (omegaName info.ctorName)
+      modifyEnv fun env => addProjectionFnInfo env (omegaName sourceName) (InitKernelPort.portName info.ctorName)
         info.numParams info.i info.fromClass
     for field in getStructureFieldsFlattened src ci.name false do
       if let some defaultFn := getEffectiveDefaultFnForField? src ci.name field then

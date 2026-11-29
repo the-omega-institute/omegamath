@@ -37,8 +37,12 @@ port_proof List.getElem_toByteArray._proof_1 by_constructive_rules keeping_priva
 port_proof List.getElem_toByteArray by_constructive_rules keeping_private_names with_pinned_visibility
 port_proof ByteArray.getElem_append_left by_constructive_rules keeping_private_names with_pinned_visibility
 
+
+port_alternative_proof ByteArray.extract_same from OmegaChecks.InitPort.Alternatives.Extract by_constructive_rules
+
 attribute [simp] Omega.ByteArray.data_extract
 attribute [simp] Omega.ByteArray.extract_zero_size
+attribute [simp] Omega.ByteArray.extract_same
 attribute [simp] Omega.List.toByteArray_append
 attribute [simp] Omega.ByteArray.toList_data_append
 attribute [simp] Omega.ByteArray.data_append
