@@ -959,8 +959,11 @@ def report(product, require_complete=False):
                 row["strictImpliesAxiom"] = "Classical.choice.{1}"
             if consequence := pending.pop(site, None):
                 target, proof, column = consequence
-                if (row.get("logicalConsequence") != target or row["kind"] != "theorem" or
-                        (row.get("requiredBehavior") and site not in strict_folds)):
+                direct = (row.get("unconditionalLogicalConsequence") == target and
+                          bool(row.get("unconditionalLogicalConsequenceWitness")))
+                primary = (row.get("logicalConsequence") == target and
+                           (not row.get("requiredBehavior") or site in strict_folds))
+                if row["kind"] != "theorem" or not (direct or primary):
                     raise ValueError(f"official logical consequence differs from strict proof for {site}")
                 row["strictLogicalConsequence"] = target
                 row[column] = proof
