@@ -5,6 +5,7 @@ Authors: Joe Hendrix, Harun Khan, Alex Keizer, Abdalrhman M Mohamed, Siddharth B
 -/
 module
 prelude
+import OmegaInit.Prelude
 import all OmegaInit.Data.Nat.Bitwise.Basic
 import all OmegaInit.Data.Int.LemmasAux
 import all OmegaInit.Data.Nat.Mod
@@ -236,65 +237,6 @@ attribute [defeq] Omega.BitVec.toNat_or
 
 attribute [backward_defeq] Omega.BitVec.twoPow.eq_1
 
-attribute [simp] Omega.BitVec.getLsbD_zero
-attribute [simp] Omega.BitVec.getElem_zero
-attribute [simp] Omega.BitVec.toNat_mod_cancel
-attribute [simp] Omega.BitVec.sub_toNat_mod_cancel
-attribute [simp] Omega.BitVec.sub_sub_toNat_cancel
-attribute [simp] Omega.BitVec.sub_add_bmod_cancel
-attribute [simp] Omega.BitVec.msb_zero
-attribute [simp] Omega.BitVec.toNat_ofInt
-attribute [simp] Omega.BitVec.toInt_ofInt
-attribute [simp] Omega.BitVec.toInt_zero
-attribute [simp] Omega.BitVec.setWidth_eq
-attribute [simp] Omega.BitVec.extractLsb'_toNat
-attribute [simp] Omega.BitVec.toNat_allOnes
-attribute [simp] Omega.BitVec.getElem_allOnes
-attribute [simp] Omega.BitVec.toNat_or
-attribute [simp] Omega.BitVec.getElem_or
-attribute [simp] Omega.BitVec.or_zero
-attribute [simp] Omega.BitVec.zero_or
-attribute [simp] Omega.BitVec.toNat_and
-attribute [simp] Omega.BitVec.getElem_and
-attribute [simp] Omega.BitVec.and_zero
-attribute [simp] Omega.BitVec.zero_and
-attribute [simp] Omega.BitVec.and_allOnes
-attribute [simp] Omega.BitVec.allOnes_and
-attribute [simp] Omega.BitVec.toNat_xor
-attribute [simp] Omega.BitVec.getElem_xor
-attribute [simp] Omega.BitVec.xor_self
-attribute [simp] Omega.BitVec.xor_zero
-attribute [simp] Omega.BitVec.zero_xor
-attribute [simp] Omega.BitVec.toNat_not
-attribute [simp] Omega.BitVec.toInt_not
-attribute [simp] Omega.BitVec.getElem_not
-attribute [simp] Omega.BitVec.not_zero
-attribute [simp] Omega.BitVec.xor_allOnes
-attribute [simp] Omega.BitVec.toNat_shiftLeft
-attribute [simp] Omega.BitVec.toInt_shiftLeft
-attribute [simp] Omega.BitVec.toNat_ushiftRight
-attribute [simp] Omega.BitVec.toInt_sshiftRight
-attribute [simp] Omega.BitVec.toNat_add
-attribute [simp] Omega.BitVec.zero_add
-attribute [simp] Omega.BitVec.toInt_add
-attribute [simp] Omega.BitVec.toNat_sub
-attribute [simp] Omega.BitVec.toInt_sub
-attribute [simp] Omega.BitVec.zero_sub
-attribute [simp] Omega.BitVec.toInt_neg_of_not_negOverflow
-attribute [simp] Omega.BitVec.neg_zero
-attribute [simp] Omega.BitVec.neg_neg
-attribute [simp] Omega.BitVec.sub_neg
-attribute [simp] Omega.BitVec.toNat_mul
-attribute [simp] Omega.BitVec.toInt_mul
-attribute [simp] Omega.BitVec.toNat_udiv
-attribute [simp] Omega.BitVec.toNat_umod
-attribute [simp] Omega.BitVec.umod_zero
-attribute [simp] Omega.BitVec.umod_self
-attribute [simp] Omega.BitVec.msb_umod
-attribute [simp] Omega.BitVec.smod_zero
-attribute [simp] Omega.BitVec.toNat_twoPow
-attribute [simp] Omega.BitVec.toNat_intMin
-
 port_proof BitVec.le_def._simp_1 by_reflexivity with_pinned_visibility
 port_proof BitVec.le_trans by_constructive_casts
 port_proof BitVec.le_total by_constructive_casts
@@ -315,3 +257,34 @@ reflexive equation. The public equality of the two complete functions,
 BitVec.flattenList_eq_flattenListFast, remains open without function
 extensionality. BitVec.flattenList.toNatAux_eq gives the pointwise result
 after converting the accumulated bits back to BitVec. -/
+
+port_proof BitVec.add_zero by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof BitVec.add_comm by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof BitVec.add_assoc by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration BitVec.eq_of_toFin_eq.match_1_1 keeping_private_names
+port_proof BitVec.eq_of_toFin_eq by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof BitVec.mul_assoc by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof BitVec.toNat_one from OmegaChecks.InitPort.Alternatives.Word.BitVec by_constructive_rules
+port_alternative_proof BitVec.mul_one from OmegaChecks.InitPort.Alternatives.Word.BitVec by_constructive_rules
+port_proof BitVec.mul_comm by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof BitVec.one_mul by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof BitVec.mul_add by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof BitVec.add_mul by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof BitVec.zero_mul by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof BitVec.mul_zero by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof BitVec.pow_zero by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof BitVec.pow_succ by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof BitVec.ofNat_add by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof BitVec.toInt_inj by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof BitVec.add_left_neg by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof BitVec.sub_eq_add_neg by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof BitVec.neg_mul by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof BitVec.ofInt_mul by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof BitVec.neg_eq_neg_one_mul by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof BitVec.ofInt_natCast by_constructive_rules keeping_private_names with_pinned_visibility
+
+port_direct_simp_rules
+
+attribute [defeq] Omega.BitVec.pow_succ
+attribute [defeq] Omega.BitVec.pow_zero
+attribute [defeq] Omega.BitVec.ofInt_natCast

@@ -5,6 +5,7 @@ Authors: Jeremy Avigad, Mario Carneiro, Kim Morrison, Markus Himmel
 -/
 module
 prelude
+import OmegaInit.ByCases
 import all OmegaInit.Data.List.Basic
 import all OmegaInit.Data.Option.Basic
 import OmegaInit.Omega
@@ -177,36 +178,16 @@ port_alternative_proof Int.neg_ediv from OmegaChecks.InitPort.Alternatives.Integ
 port_alternative_proof Int.neg_emod from OmegaChecks.InitPort.Alternatives.Integer.Division by_constructive_rules
 port_alternative_proof Int.fmod_eq_emod from OmegaChecks.InitPort.Alternatives.Integer.Division by_constructive_rules
 
-attribute [simp] Omega.Int.zero_tdiv
-attribute [simp] Omega.Int.tdiv_zero
-attribute [simp] Omega.Int.zero_fdiv
-attribute [simp] Omega.Int.fdiv_zero
-attribute [simp] Omega.Int.fmod_zero
-attribute [simp] Omega.Int.add_emod_right
-attribute [simp] Omega.Int.emod_neg
-attribute [simp] Omega.Int.emod_sub_emod
-attribute [simp] Omega.Int.sub_emod_emod
-attribute [simp] Omega.Int.ediv_one
-attribute [simp] Omega.Int.tdiv_neg
-attribute [simp] Omega.Int.neg_tdiv
-attribute [simp] Omega.Int.natAbs_tdiv
-attribute [simp] Omega.Int.tmod_neg
-attribute [simp] Omega.Int.neg_tmod
-attribute [simp] Omega.Int.natAbs_tmod
-attribute [simp] Omega.Int.mul_fdiv_cancel
-attribute [simp] Omega.Int.neg_fdiv_neg
-attribute [simp] Omega.Int.mul_fmod_left
-attribute [simp] Omega.Int.mul_fmod_right
-attribute [simp] Omega.Int.neg_fmod_neg
-attribute [simp] Omega.Int.emod_bmod
-attribute [simp] Omega.Int.add_bmod_right
-attribute [simp] Omega.Int.add_mul_bmod_self_left
-attribute [simp] Omega.Int.emod_mul_bmod
-attribute [simp] Omega.Int.bmod_add_bmod
-attribute [simp] Omega.Int.bmod_sub_bmod
-attribute [simp] Omega.Int.add_bmod_bmod
-attribute [simp] Omega.Int.sub_bmod_bmod
-attribute [simp] Omega.Int.bmod_mul_bmod
-attribute [simp] Omega.Int.mul_bmod_bmod
-attribute [simp] Omega.Int.bmod_zero
-attribute [simp] Omega.Int.bmod_neg_bmod
+port_alternative_proof Int.natCast_eq_zero from OmegaChecks.InitPort.Alternatives.Integer by_constructive_rules
+port_private_declaration Int.zero_bmod._proof_1_1 by_constructive_rules keeping_private_names
+port_proof Int.zero_bmod by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration Int.toNat_emod.match_1_1 keeping_private_names
+port_proof Int.toNat_emod by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration Int.bmod_eq_zero_of_dvd.match_1_1 keeping_private_names
+port_private_declaration Int.mul_bmod_right._proof_1_1 by_constructive_rules keeping_private_names
+port_proof Int.mul_bmod_right by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.bmod_eq_zero_of_dvd by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.dvd_of_bmod_eq_zero by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.dvd_iff_bmod_eq_zero by_constructive_rules keeping_private_names with_pinned_visibility
+
+port_direct_simp_rules

@@ -11,7 +11,7 @@ namespace Omega
 export _root_ (Fin.mk.inj_iff Fin.ofNat.congr_simp)
 end Omega
 namespace Omega.Fin
-export _root_.Fin (castSucc_natAdd cast_natAdd_zero coe_natAdd div_val ext ext_iff instIsLinearOrder instLawfulOrderLT instNatPow intCast is_le' is_lt le_def lt_def mk_eq_zero natAdd_cast natAdd_last natAdd_mk npow pow_succ pow_zero val_add val_cast val_mod val_mul val_natAdd val_pow val_sub val_succ zero_eq_mk zero_le)
+export _root_.Fin (castSucc_natAdd cast_natAdd_zero coe_natAdd div_val ext ext_iff instIsLinearOrder instLawfulOrderLT instNatPow intCast is_le' is_lt le_def lt_def mk_eq_zero mul_assoc mul_comm mul_def natAdd_cast natAdd_last natAdd_mk npow ofNat_add pow_succ pow_zero val_add val_cast val_mod val_mul val_natAdd val_pow val_sub val_succ zero_eq_mk zero_le)
 end Omega.Fin
 namespace Omega.Fin.IntCast
 export _root_.Fin.IntCast (instIntCast)

@@ -556,4 +556,6 @@ attribute [defeq] Omega.Int.natCast_add_one
 attribute [defeq] Omega.Int.negSucc_add_negSucc
 attribute [defeq] Omega.Int.add_neg_eq_sub
 
+port_proof Int.neg_eq_zero by_constructive_rules keeping_private_names with_pinned_visibility
+
 port_direct_simp_rules

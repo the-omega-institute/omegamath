@@ -1149,3 +1149,7 @@ attribute [instance] Omega.instMonadLiftTOfMonadLift
 attribute [instance] Omega.instMonadLiftT
 attribute [instance] Omega.ReaderT.instMonadLift
 attribute [instance] Omega.ReaderT.instMonad
+
+port_definition Fin.noConfusionType with_native_code keeping_private_names with_pinned_visibility
+port_definition Fin.noConfusion with_native_code keeping_private_names with_pinned_visibility
+port_definition Fin.mk.noConfusion with_native_code keeping_private_names with_pinned_visibility

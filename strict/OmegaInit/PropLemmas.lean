@@ -622,3 +622,13 @@ public theorem decide_eq_true_iff {p : Prop} [Decidable p] : Iff (Eq (Decidable.
 end Omega
 
 port_proof decide_eq_decide by_constructive_rules keeping_private_names with_pinned_visibility
+
+namespace Omega
+
+public theorem ite_eq_left_iff {α : Sort u} {p : Prop} [Decidable p] {x y : α} :
+    Iff (Eq (ite p x y) x) (Not p → Eq y x) :=
+  Iff.intro (fun h hn => (ite_eq_right hn).symm.trans h)
+    (fun h => (Decidable.em p).elim (fun hp => ite_eq_left hp)
+      (fun hn => (ite_eq_right hn).trans (h hn)))
+
+end Omega
