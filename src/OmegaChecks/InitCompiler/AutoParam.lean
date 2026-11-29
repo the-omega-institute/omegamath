@@ -33,7 +33,7 @@ private def ringFields := #[
 private def hosted := `OmegaChecks.InitCompiler.HostedLexDefault
 public def tactics := #[tactic, reflexivity, hosted ++ `inferOrderInstance, hosted ++ `orderInfLaw,
   hosted ++ `minEqOr, hosted ++ `maxEqOr, hosted ++ `arrayIndex, hosted ++ `ringUnary, hosted ++ `ringBinary,
-  hosted ++ `ringOneMul, hosted ++ `ringMulZero, hosted ++ `ringRightDistrib]
+  hosted ++ `ringOneMul, hosted ++ `ringMulZero, hosted ++ `ringRightDistrib, hosted ++ `formatBound]
 
 /-- Pinned default actions, in the order of each declaration's explicit optional binders.
 The upstream maximum factory also uses the infimum projection in its first default. -/
@@ -53,9 +53,12 @@ private def ringSignature (n : Name) :=
     [`Lean.Grind.Semiring, `Lean.Grind.Ring, `Lean.Grind.CommSemiring, `Lean.Grind.CommRing].any
       (fun c => n == c ++ `mk._flat_ctor)
 
+private def formatSignature (name : Name) :=
+  [`Float.Model.Format.mk, `Float.Model.Format.mk.noConfusion, `Float.Model.Format.mk._flat_ctor].contains name
+
 public def hasDefaults (name : Name) :=
   name == `List.lex || bitwiseTactics.any (fun t => t.getPrefix == name) || defaultActions.any (fun p => p.1 == name) ||
-    ringSignature name
+    ringSignature name || formatSignature name
 
 public def helperPrefix := mkPrivateNameCore `OmegaInit.Tactics `OmegaInitFrontend
 public def carrierName (name : Name) :=
@@ -192,6 +195,9 @@ public def annotate (name : Name) (type : Expr) : Expr := Id.run do
   let source := `Omega ++ name
   let pairs := if ringSignature name then
     ringFields.toList.map fun (field, action) => (`Omega ++ field, hosted ++ action)
+  else if formatSignature name then
+    [(`Omega.Float.Model.Format.hm._autoParam, hosted ++ `formatBound),
+     (`Omega.Float.Model.Format.he._autoParam, hosted ++ `formatBound)]
   else if let some t := bitwiseTactics.find? (fun t => t.getPrefix == name) then
     [(`Omega ++ t, reflexivity)]
   else names.zipIdx.map fun (action, i) => (source.str s!"_auto_{2*i+1}", action)

@@ -33,6 +33,7 @@ public import OmegaInit.Data.Fin.OverflowAware
 public import OmegaInit.Data.Float.Model.Unpacked.Sign
 public import OmegaInit.Data.Format.Basic
 public import OmegaInit.Data.Function
+public import OmegaInit.Data.Float.Model.Format.Basic
 public import OmegaInit.Data.Int
 public import OmegaInit.Data.Int.Lemmas
 public import OmegaInit.Data.Int.LemmasAux
@@ -94,6 +95,7 @@ public import OmegaInit.Data.ULift
 public import OmegaInit.Data.Vector.DecidableEq
 public import OmegaInit.Data.Vector.Lemmas
 public import OmegaInit.Ext
+public import OmegaInit.Grind.Config
 public import OmegaInit.Grind.Lemmas
 public import OmegaInit.Grind.Module.Basic
 public import OmegaInit.Grind.Module.Envelope
@@ -121,6 +123,7 @@ public import OmegaInit.PropLemmas
 public import OmegaInit.SimpLemmas
 public import OmegaInit.Sym.Lemmas
 public import OmegaInit.SizeOf
+public import OmegaInit.Syntax
 public import OmegaInit.System.IO
 public import OmegaInit.WF
 public import OmegaInit.WFExtrinsicFix

@@ -483,8 +483,8 @@ private def installRuntimeExtern (src : Environment) (name : Name) : CoreM Unit 
     if constructorElim && isSparseCasesOn src defn.name then
       unless (IR.findEnvDecl (← getEnv) name).isSome do throwError "missing native constructor eliminator {name}"
       modifyEnv (markSparseCasesOn · name)
-    let exactFactory := [`Min.leftLeaningOfLE, `Max.leftLeaningOfLE].contains defn.name
-    setReducibilityStatus name (if expose || exactFactory then getReducibilityStatusCore src defn.name else .irreducible)
+    -- Ordinary imports hide sealed bodies. An explicit `import all` also sees their pinned reducibility.
+    setReducibilityStatus name (getReducibilityStatusCore src defn.name)
     if isProtected src defn.name then modifyEnv (addProtected · name)
 
 /-- Emit the pinned compiler replacement for a decision procedure after checking

@@ -33,6 +33,11 @@ private def arrayBound (proof : Bool := by
 
 public meta def arrayIndex : Lean.Syntax := arrayBound._auto_1
 
+private def decidedBound (proof : Bool := by
+    exact _root_.Omega.of_decide_eq_true _root_.rfl) := proof
+
+public meta def formatBound : Lean.Syntax := decidedBound._auto_1
+
 private def reflexiveField (x : Bool := by exact fun _ => _root_.rfl) := x
 private def reflexivePair (x : Bool := by exact fun _ _ => _root_.rfl) := x
 private def oneMulField (x : Bool := by exact fun a => _root_.Eq.trans (mul_comm _ a) (mul_one a)) := x
