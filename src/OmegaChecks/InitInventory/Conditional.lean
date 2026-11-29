@@ -122,6 +122,20 @@ public def conditionalConsequence? (owner name : Name) : Option (String × Name 
     if let some witness := flat then
       return ("∀ P : Prop, P ∨ ¬P", witness,
         "Unfold strict admissibility at the pinned flat partial order, quantifying over every chain supremum without requiring a choice of supremum")
+  if owner == `Init.Grind.Lemmas then
+    let positive := "Every inhabited proposition can be identified with True"
+    let negative := "Every refuted proposition can be identified with False"
+    let entry := match name with
+      | ``Lean.Grind.or_of_and_eq_false =>
+        some ("∀ p : Prop, ¬p ∨ ¬¬p", ``OmegaChecks.InitBoundaries.GrindNormalization.deMorganIffWeakEM, negative)
+      | ``Lean.Grind.of_eq_eq_true =>
+        some ("Classical.em", ``OmegaChecks.InitBoundaries.GrindNormalization.equalTruthIffEM, positive)
+      | ``Lean.Grind.of_eq_eq_false =>
+        some ("Classical.em", ``OmegaChecks.InitBoundaries.GrindNormalization.unequalTruthIffEM, positive ++ ". " ++ negative)
+      | ``Lean.Grind.of_forall_eq_false =>
+        some ("Classical.em", ``OmegaChecks.InitBoundaries.GrindNormalization.failedForallIffEM, negative)
+      | _ => none
+    if let some result := entry then return result
   if owner == `Init.Grind.Ring.CommSolver && name == ``Lean.Grind.CommRing.inv_split then
     return ("∀ P : Prop, ¬¬ P → P", ``OmegaChecks.InitBoundaries.FieldNormalization.eliminateDoubleNegationFromFieldZero,
       "The conditional in the original statement uses a zero decision for every field element. The residue field construction uses propext and Quot.sound")

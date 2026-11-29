@@ -88,3 +88,9 @@ end Omega.Lean.Grind
 
 port_proof Lean.Grind.decide_eq_true using Omega.Lean.Grind.decideTrue
 port_proof Lean.Grind.decide_eq_false using Omega.Lean.Grind.decideFalse
+
+/- The original statements of Lean.Grind.or_of_and_eq_false, Lean.Grind.of_eq_eq_true,
+Lean.Grind.of_eq_eq_false and Lean.Grind.of_forall_eq_false remain open. With the
+corresponding truth-value equalities for inhabited or refuted propositions, the
+first is equivalent to weak excluded middle and the other three to excluded middle.
+The constructive equivalences are in OmegaChecks.InitInventory.Logic. -/

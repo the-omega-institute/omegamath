@@ -805,6 +805,84 @@ theorem inhabitedPropExtOfEqTrue (eqTrue : type_of% @eq_true_eq_id) :
 
 namespace GrindNormalization
 
+/-- The negative conjunction propagator is equivalent to weak excluded middle
+when a refuted conjunction may be identified with False. -/
+theorem deMorganIffWeakEM (negative : RefutedPropExt) :
+    (type_of% @Lean.Grind.or_of_and_eq_false) ↔ (∀ p : Prop, ¬p ∨ ¬¬p) := by
+  constructor
+  · intro rule p
+    exact @rule p (¬p) (negative _ (fun h => h.2 h.1))
+  · intro weak p q zero
+    cases weak p with
+    | inl np => exact .inl np
+    | inr nn => exact .inr (fun hq => nn (fun hp => zero.mp ⟨hp, hq⟩))
+
+/-- Testing a reflexive proposition equality yields excluded middle for that proposition. -/
+theorem equalTruthIffEM (positive : InhabitedPropExt) :
+    (type_of% @Lean.Grind.of_eq_eq_true) ↔ (type_of% @Classical.em) := by
+  constructor
+  · intro rule p
+    exact (@rule p p (positive _ rfl)).elim (fun h => .inl h.1) (fun h => .inr h.1)
+  · intro em p q same
+    have eq := same.mpr True.intro
+    cases eq
+    exact (em p).elim (fun hp => .inl ⟨hp, hp⟩) (fun np => .inr ⟨np, np⟩)
+
+/-- Distinguishing a proposition from its negation suffices for the forward
+implication. The converse identifies two inhabited or two refuted propositions. -/
+theorem unequalTruthIffEM (positive : InhabitedPropExt) (negative : RefutedPropExt) :
+    (type_of% @Lean.Grind.of_eq_eq_false) ↔ (type_of% @Classical.em) := by
+  constructor
+  · intro rule p
+    have different : p ≠ ¬p := fun e =>
+      let np : ¬p := fun hp => e.mp hp hp
+      np (e.mpr np)
+    exact (@rule p (¬p) (negative _ different)).elim (fun h => .inl h.1) (fun h => .inr h.1)
+  · intro em p q apart
+    cases em p with
+    | inl hp =>
+      cases em q with
+      | inl hq => exact False.elim (apart.mp ((positive _ hp).trans (positive _ hq).symm))
+      | inr nq => exact .inl ⟨hp, nq⟩
+    | inr np =>
+      cases em q with
+      | inl hq => exact .inr ⟨np, hq⟩
+      | inr nq => exact False.elim (apart.mp ((negative _ np).trans (negative _ nq).symm))
+
+private theorem failedForallOfEM (em : type_of% @Classical.em) :
+    type_of% @Lean.Grind.of_forall_eq_false.{u} := by
+  intro α pred eq
+  cases em (∃ a, ¬pred a) with
+  | inl found => exact found
+  | inr no =>
+    apply False.elim
+    apply eq.mp
+    intro a
+    exact (em (pred a)).elim id (fun np => False.elim (no ⟨a, np⟩))
+
+/-- At universe zero, taking the domain to be proofs of `p` and the predicate
+to be False recovers double-negation elimination. -/
+theorem failedForallIffEM (negative : RefutedPropExt) :
+    (type_of% @Lean.Grind.of_forall_eq_false.{0}) ↔ (type_of% @Classical.em) := by
+  refine ⟨?_, failedForallOfEM⟩
+  intro rule
+  apply excludedMiddleFromDNE
+  intro p nn
+  obtain ⟨hp, _⟩ := rule p (fun _ => False) (negative _ nn)
+  exact hp
+
+/-- Lifting the proposition gives the same test for every data universe. -/
+theorem failedForallTypeIffEM (negative : RefutedPropExt) :
+    (type_of% @Lean.Grind.of_forall_eq_false.{u+1}) ↔ (type_of% @Classical.em) := by
+  refine ⟨?_, failedForallOfEM⟩
+  intro rule
+  apply excludedMiddleFromDNE
+  intro p nn
+  let A := PULift.{u+1} p
+  have none : ¬ (∀ _ : A, False) := fun universal => nn (fun hp => universal ⟨hp⟩)
+  obtain ⟨w, _⟩ := rule A (fun _ => False) (negative _ none)
+  exact w.down
+
 theorem normalizePositive (rule : type_of% @Lean.Grind.eq_true_eq) : InhabitedPropExt :=
   fun p hp => (rule p).mpr hp
 
