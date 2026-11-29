@@ -126,6 +126,24 @@ private theorem widenBound {n m : Nat} (i : Nat) (h : Nat.lt i n) : Nat.lt i (Na
   Nat.lt_of_lt_of_le h (Nat.le_add_right _ _)
 end Omega.Nat
 
+port_private_declaration Nat.fold._proof_1 using Omega.Nat.lt_succ_self
+port_private_declaration Nat.fold._proof_2 using Omega.Nat.toNext
+port_private_declaration Nat.fold.eq_2 using fun x n f => Omega.Nat.forwardSucc n f x
+port_private_declaration Nat.foldRev.eq_2 using fun x n f => Omega.Nat.reverseSucc n f x
+port_private_declaration Nat.any.eq_2 using fun _ f => Omega.Nat.anySucc f
+port_private_declaration Nat.all.eq_2 using fun _ f => Omega.Nat.allSucc f
+
+port_private_declaration Nat.fold.match_1
+port_private_declaration Nat.any.match_1
+port_private_declaration Nat.fold.eq_def using
+  fun n => Nat.casesOn n (fun _ _ => rfl) (fun k f x => Omega.Nat.forwardSucc k f x)
+port_private_declaration Nat.foldRev.eq_def using
+  fun n => Nat.casesOn n (fun _ _ => rfl) (fun k f x => Omega.Nat.reverseSucc k f x)
+port_private_declaration Nat.any.eq_def using
+  fun n => Nat.casesOn n (fun _ => rfl) (fun _ f => Omega.Nat.anySucc f)
+port_private_declaration Nat.all.eq_def using
+  fun n => Nat.casesOn n (fun _ => rfl) (fun _ f => Omega.Nat.allSucc f)
+
 port_proof Nat.fold_succ._proof_1 using Omega.Nat.lt_succ_self
 port_proof Nat.fold_succ._proof_2 using Omega.Nat.toNext
 port_proof Nat.fold_congr._proof_2 using Omega.Nat.transferBound
@@ -356,6 +374,10 @@ public theorem dfoldRev_add._proof_8 {n m : Nat} : Nat.le (Nat.add n m) (Nat.add
 end Omega.Nat
 
 port_proof Nat.dfold_congr._proof_11 by_constructive_casts
+port_private_declaration Nat.dfoldRev._proof_10 using fun _ _ h => Omega.Nat.le_step h
+port_private_declaration Nat.dfoldRev._proof_11 using Omega.Nat.toNext
+port_private_declaration Nat.dfoldRev._proof_12 using Omega.Nat.lt_succ_self
+port_private_declaration Nat.dfoldRev.eq_2 using fun _ _ f init => Omega.Nat.depRevSucc f init
 port_proof Nat.dfoldRev_congr._proof_5 by_constructive_casts
 port_proof Nat.dfold_zero by_reflexivity
 port_proof Nat.dfold_succ using Omega.Nat.depSucc
@@ -382,11 +404,33 @@ end Omega.Nat
 port_proof Nat.dfold_add using Omega.Nat.splitDependent
 port_proof Nat.dfoldRev_zero by_reflexivity
 port_proof Nat.dfoldRev_succ using Omega.Nat.depRevSucc
+port_private_declaration Nat.dfoldRev._proof_1 using Omega.Nat.dfold_zero._proof_5
+port_private_declaration Nat.dfoldRev._proof_2 using Omega.Nat.dfold_zero._proof_4
+port_private_declaration Nat.dfoldRev._proof_6 using Omega.Nat.dfold_zero._proof_7
+port_private_declaration Nat.dfoldRev._proof_7 using fun n => @Omega.Nat.dfold_succ._proof_6 n
+port_private_declaration Nat.dfoldRev._proof_8 using fun n => @Omega.Nat.dfold_succ._proof_5 n
+port_private_declaration Nat.dfoldRev._proof_9 using fun n => Omega.Nat.le_refl n.succ
+port_private_declaration Nat.dfoldRev.match_1
+namespace Omega.Nat
+port_private_declaration Nat.dfoldRev.eq_def using fun n {α} f init =>
+  @Nat.casesOn (fun k => ∀ {β : (i : Nat) → Nat.le i k → Type _}
+    (step : (i : Nat) → (h : Nat.lt i k) → β i.succ h → β i (Nat.le_of_lt h))
+    (last : β k (Nat.le_refl k)), Eq (dfoldRev k step last)
+      (dfoldRev.match_1 (fun j {γ} _ _ => γ 0 (Nat.zero_le j)) k step last
+        (fun _ _ x => x) (fun j γ g x => dfoldRev j (α := fun i h => γ i (Nat.le_step h))
+          (fun i h => g i (Nat.lt_succ_of_lt h)) (g j (Nat.lt_succ_self j) x)))) n
+    (fun {_} _ _ => rfl) (fun _ {_} step last => depRevSucc step last) α f init
+end Omega.Nat
 port_proof Nat.dfoldRev_congr by_constructive_casts
 port_proof Nat.dfoldRev_add by_constructive_casts
 
 /- The strict module exposes the twelve zero and successor equations and the
-three Prod interval definitions for direct rewriting. ModuleSurface admits simp
+three Prod interval definitions for direct rewriting. The private eq_2 and
+eq_def proofs of fold, foldRev, any, all and dfoldRev have the pinned kernel
+types. In an import-all client, Lean still generates reserved equation names
+from the strict bodies. Use the public *_succ theorems for successor rewriting.
+
+ModuleSurface admits simp
 theorem registrations only for Init.Data.Nat.Lcm and requires an exposed body
 for simp unfolding. The pinned interval definitions seal their bodies.
 

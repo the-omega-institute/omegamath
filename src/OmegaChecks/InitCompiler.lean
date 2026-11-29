@@ -256,7 +256,8 @@ private def sparseMatcherBody (source : Environment) (body : Expr) : CoreM Expr 
 /-- Restore the private kernel declaration at the lexical owner of the pinned helper. -/
 @[command_parser, builtin_command_parser] def portPrivate := leading_parser
   "port_private_declaration " >> ident >> optional (" by_reflexivity" <|> " by_pointwise_recursion" <|> " by_sparse_cases") >>
-  optional " keeping_private_names" >> optional (" with_private_proofs " >> sepBy1 ident ",")
+  optional " keeping_private_names" >> optional (" with_private_proofs " >> sepBy1 ident ",") >>
+  optional (" using " >> termParser)
 
 @[builtin_command_elab portPrivate] def elabPortPrivate : CommandElab := fun stx => do
   let owner ← getMainModule
@@ -268,6 +269,16 @@ private def sparseMatcherBody (source : Environment) (body : Expr) : CoreM Expr 
   unless src.getModuleIdxFor? sourceName == src.getModuleIdx? pinned do throwErrorAt stx[1] "invalid private owner"
   let some ci := src.find? sourceName | throwErrorAt stx[1] "unknown private declaration"
   let name := mkPrivateNameCore owner (omegaName helper)
+  unless stx[5].isNone do
+    let .thmInfo t := ci | throwErrorAt stx[1] "expected a private theorem"
+    unless stx[2].isNone && stx[3].isNone && stx[4].isNone do throwError "specify only one proof implementation"
+    let type := InitKernelPort.translate InitKernelPort.portName t.type
+    let value ← liftTermElabM do
+      let proof ← Term.elabTermEnsuringType stx[5][1] type
+      Term.synthesizeSyntheticMVarsNoPostponing
+      instantiateMVars proof
+    liftCoreM <| withoutExporting <| Lean.addDecl (.thmDecl {t with name, type, value, all := [name]})
+    return
   liftCoreM <| withoutExporting do
     let sparse := !stx[2].isNone && stx[2][0].getAtomVal == "by_sparse_cases"
     if !stx[2].isNone && stx[2][0].getAtomVal == "by_reflexivity" then
