@@ -369,6 +369,22 @@ private theorem nativeRoundedHalf_eq (spread : Nat) :
     change spread ≤ (spread + 1) / 2 + (spread + 1) / 2
     omega
 
+private def recoverUniformArchiveRadius
+    (vertices : Array (PProd S S)) (index : PProd S S → Nat)
+    (step : S → A → Option (PProd S R)) (cost : S → A → Int)
+    (sameReading : R → R → Bool) (actions : List A) (horizon : Nat) (head : S) (tail : List S) :
+    Option (PProd Nat (Option (UniformArchiveWitness S A R))) :=
+  let rows := archiveLabelledRows vertices step cost sameReading actions
+  match recoverStartPairReplay rows index horizon head tail with
+  | none => none
+  | some result =>
+    let run := nativeReplayCost step cost sameReading result.replay.archive
+    match run result.origin.fst, run result.origin.snd with
+    | some left, some right =>
+      some ⟨(result.replay.gap.toNat + 1) / 2,
+        some ⟨result.positions, result.origin, result.replay.archive, left, right⟩⟩
+    | _, _ => none
+
 /-- Return the least uniform radius and the paired archive proving its sharpness.
     The empty start list has radius zero. Growing discrepancies return none. -/
 def indexedUniformArchiveRadius
@@ -381,16 +397,7 @@ def indexedUniformArchiveRadius
   | head :: tail =>
     let horizon := states.length.mul states.length.pred
     if archiveIndexedStableForStarts vertices index step cost sameReading actions horizon starts then
-      let rows := archiveLabelledRows vertices step cost sameReading actions
-      match recoverStartPairReplay rows index horizon head tail with
-      | none => none
-      | some result =>
-        let run := nativeReplayCost step cost sameReading result.replay.archive
-        match run result.origin.fst, run result.origin.snd with
-        | some left, some right =>
-          some ⟨(result.replay.gap.toNat + 1) / 2,
-            some ⟨result.positions, result.origin, result.replay.archive, left, right⟩⟩
-        | _, _ => none
+      recoverUniformArchiveRadius vertices index step cost sameReading actions horizon head tail
     else none
 
 theorem indexedUniformArchiveRadius_correct
@@ -457,7 +464,7 @@ theorem indexedUniformArchiveRadius_correct
       dsimp only [stable, starts, horizon] at test
       have selection := selected
       dsimp only [horizon] at selection
-      simp only [indexedUniformArchiveRadius, test, ite_true, selection, nativeReplayCost_eq, nativeRoundedHalf_eq,
+      simp only [indexedUniformArchiveRadius, test, ite_true, recoverUniformArchiveRadius, selection, nativeReplayCost_eq, nativeRoundedHalf_eq,
         leftRun, rightRun]
       have empty : ShortGap step cost horizon result.origin 0 :=
         ⟨[], result.origin, Nat.zero_le _, empty_weighted step cost result.origin⟩
