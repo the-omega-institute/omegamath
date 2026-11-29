@@ -736,7 +736,7 @@ class CoverageTest(unittest.TestCase):
         row = site(owner, name, formationArgument=dep, logicalConsequence=scope + "RelationDecision",
                    logicalConsequenceWitness=scope + "decideRelation", requiredBehavior="decide finiteness")
         cert = [owner, name, dep, row["logicalConsequence"], row["logicalConsequenceWitness"]]
-        self.assertEqual(check_coverage(inventory(row) | {"certifiedFormationArguments": [cert]}), (0, []))
+        self.assertEqual(check_coverage(inventory(row) | {"certifiedFormationArguments": [cert]}), (0, [(owner, name)]))
         row["logicalConsequenceWitness"] = cert[-1] = scope + "oppositeFiniteTags"
         with self.assertRaisesRegex(ValueError, "well-foundedness reduction"):
             check_coverage(inventory(row) | {"certifiedFormationArguments": [cert]})

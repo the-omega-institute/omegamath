@@ -574,7 +574,10 @@ def check_coverage(official):
             # These Lean reductions take a value usable by safe code. The kernel
             # prohibits supplying an unsafe implementation to such a witness.
             reductions += 1
-        elif not any((selection, choice_operand, endpoint, argument, refuter, order_formation, ring_formation, embedding,
+        # For Take, formation certifies the well-foundedness decision and its computational obstruction.
+        # This alone does not exclude a closed noncomputable term in the kernel.
+        elif not any((selection, choice_operand, endpoint, argument and site != TAKE_RELATION_SITE,
+                      refuter, order_formation, ring_formation, embedding,
                       path == "Quot.sound", lift_path)):
             unresolved.append(site)
     if not image_sites.keys() <= sites:

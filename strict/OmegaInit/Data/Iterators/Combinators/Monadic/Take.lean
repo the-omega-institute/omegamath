@@ -59,6 +59,8 @@ attribute [simp] Omega.Std.Iterators.Types.Take.mk.sizeOf_spec
 Take.Rel.eq_1 selects a branch by deciding finiteness of the inner iterator. The required
 decision yields a decision for well-foundedness by OmegaChecks.InitBoundaries.TakeFiniteness.decideRelation.
 The no-edge and self-loop cases require opposite answers to the same erased native call
-(OmegaChecks.InitBoundaries.TakeFiniteness.oppositeFiniteTags).
+(OmegaChecks.InitBoundaries.TakeFiniteness.oppositeFiniteTags). Even at equal countdowns,
+a yield with no possible skip distinguishes the propositions in the two branches
+(OmegaChecks.InitBoundaries.TakeFiniteness.distinctBranches). The original theorem remains open.
 A total Take.instIteratorLoop agreeing on finite identity-monad inputs implies LPO
 by OmegaChecks.InitBoundaries.Collector.limitedOmniscienceFromTakeLoop. -/

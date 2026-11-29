@@ -120,6 +120,37 @@ public theorem weakExcludedMiddle (dec : FiniteDecision.{u,v}) (P : Prop) : ¬P 
   | .isFalse possible => .inr possible
 
 
+/-- At equal countdowns, a possible yield is a step and cannot form a chain of skips.
+This is a difference between the two relations in the public equation, evaluated in Prop. -/
+public def oneYieldBranches : Prop × Prop :=
+  letI := iterator.{0,0} Nat.lt
+  letI := productive.{0,0} Nat.lt
+  letI := (finiteIff.{0,0} Nat.lt).mpr Nat.lt_wfRel.wf
+  let next := (⟨0⟩ : IterM (α := Nat) UnitM PUnit).take 1
+  let prev := (⟨1⟩ : IterM (α := Nat) UnitM PUnit).take 1
+  (Prod.Lex Nat.lt IterM.TerminationMeasures.Finite.Rel
+    (next.internalState.countdown, next.internalState.inner.finitelyManySteps)
+    (prev.internalState.countdown, prev.internalState.inner.finitelyManySteps),
+   Prod.Lex Nat.lt IterM.TerminationMeasures.Productive.Rel
+    (next.internalState.countdown, next.internalState.inner.finitelyManySkips)
+    (prev.internalState.countdown, prev.internalState.inner.finitelyManySkips))
+
+public theorem distinctBranches : oneYieldBranches.1 ∧ ¬ oneYieldBranches.2 := by
+  letI := iterator.{0,0} Nat.lt
+  unfold oneYieldBranches
+  dsimp only
+  constructor
+  · apply Prod.Lex.right
+    apply Relation.TransGen.single
+    exact IterM.isPlausibleSuccessorOf_of_yield (out := PUnit.unit) (Nat.zero_lt_succ 0)
+  · intro chain
+    cases chain with
+    | left _ _ h => exact Nat.lt_irrefl _ h
+    | right _ skip =>
+      cases skip with
+      | single impossible => exact impossible
+      | tail _ impossible => exact impossible
+
 open Lean Meta in
 /-- Check the full type of the decision argument before applying its well-foundedness reduction. -/
 public def certifyFormation (visible : Environment) (equation : ConstantInfo) : MetaM Unit := do
@@ -151,6 +182,6 @@ run_cmd
   let visible ← importModules #[{module := `Init.Data.Iterators.Combinators.Monadic.Take}] {} (level := .exported)
   let some equation := official.find? `Std.Iterators.Types.Take.Rel.eq_1 | throwError "missing Take equation"
   liftTermElabM <| certifyFormation visible equation
-  discard <| replayBoundaryDependencies official env [``decideRelation, ``decideFinite, ``weakExcludedMiddle, ``oppositeFiniteTags]
+  discard <| replayBoundaryDependencies official env [``decideRelation, ``decideFinite, ``weakExcludedMiddle, ``oppositeFiniteTags, ``distinctBranches]
 
 end OmegaChecks.InitBoundaries.TakeFiniteness
