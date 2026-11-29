@@ -3,6 +3,7 @@ public import Init.Data.Array.Subarray
 public import OmegaInit.Data.Array.Basic
 public import OmegaInit.Data.Slice.Operations
 public import OmegaInit.Prelude
+public import OmegaInit.Tactics
 
 /-! Namespace aliases to the pinned public interface. -/
 public section

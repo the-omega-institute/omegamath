@@ -4,6 +4,7 @@ import all Init.System.IO
 import all Init.Control.EState
 import Init.Data.List.SplitOn.Basic
 public import OmegaChecks.InitCompiler.HostedLexDefault
+public import OmegaChecks.InitCompiler.SubarraySyntax
 public import OmegaChecks.Interface.Equations.List
 public import OmegaChecks.Interface.Equations.Logic
 public import OmegaChecks.InitPort.ReferenceSwap

@@ -498,6 +498,10 @@ def main():
             "Init.Data.Nat.Basic": {"Nat.mul_comm", "Nat.mul_add"}})
         int_prod_client = has_interfaces(product / "inventory.jsonl", {"Init.Data.List.Int.Prod": {
             "List.prod_replicate_int", "List.prod_append_int", "List.prod_reverse_int"}})
+        subarray_syntax = has_interfaces(product / "inventory.jsonl", {"Init.Data.Array.Subarray": {
+            "Array.toSubarray", "Array.«term__[_:_]»", "Array.«term__[_:]»", "Array.«term__[:_]»"}})
+        if subarray_syntax:
+            run("lean", HERE / "consumers/SubarraySyntax.lean", env={**os.environ, "LEAN_PATH": str(library)})
         if int_prod_client:
             run("lean", HERE / "consumers/ListIntProd.lean", env={**os.environ, "LEAN_PATH": str(library)})
         if ring_client:
@@ -538,6 +542,8 @@ def main():
                             f"public example : Omega.Nat.div {numerator} {denominator} = {numerator // denominator} := rfl\n")
                 run("lean", "--stdin", text=True, input=division, env=hosted_env)
             run("lean", HERE / "consumers/QuotientConsumer.lean", env=hosted_env)
+            if subarray_syntax:
+                run("lean", HERE / "consumers/SubarraySyntax.lean", env=hosted_env)
             if int_prod_client:
                 run("lean", HERE / "consumers/ListIntProd.lean", env=hosted_env)
             if has_interfaces(product / "inventory.jsonl", {

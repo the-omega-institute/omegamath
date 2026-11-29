@@ -2,6 +2,7 @@ module
 public import Lean
 import all Lean.Compiler.MetaAttr
 import OmegaChecks.InitCompiler.HostedLexDefault
+import OmegaChecks.InitCompiler.SubarraySyntax
 
 /-! Keep the syntax read by the Lean elaborator in its native representation. -/
 
@@ -11,6 +12,7 @@ namespace OmegaChecks.InitCompiler.AutoParam
 public def tactic := `OmegaChecks.InitCompiler.HostedLexDefault.tactic
 private def sources : Array Import := #[
   {module := `OmegaChecks.InitCompiler.HostedLexDefault, importAll := true},
+  {module := `OmegaChecks.InitCompiler.SubarraySyntax, importAll := true},
   {module := `Init.Data.Nat.Bitwise.Lemmas, importAll := true}]
 
 public def bitwiseTactics := #[
@@ -34,6 +36,14 @@ private def hosted := `OmegaChecks.InitCompiler.HostedLexDefault
 public def tactics := #[tactic, reflexivity, hosted ++ `inferOrderInstance, hosted ++ `orderInfLaw,
   hosted ++ `minEqOr, hosted ++ `maxEqOr, hosted ++ `arrayIndex, hosted ++ `ringUnary, hosted ++ `ringBinary,
   hosted ++ `ringOneMul, hosted ++ `ringMulZero, hosted ++ `ringRightDistrib, hosted ++ `formatBound]
+
+public def sliceNotations := #[
+  (`Omega.Array.«term__[_:_]», `between, `expandBetween),
+  (`Omega.Array.«term__[_:]», `fromIndex, `expandFrom),
+  (`Omega.Array.«term__[:_]», `untilIndex, `expandUntil)]
+
+public def frontendRoots := tactics ++ sliceNotations.flatMap fun (_, parser, expand) =>
+  #[`OmegaChecks.InitCompiler.SubarraySyntax ++ parser, `OmegaChecks.InitCompiler.SubarraySyntax ++ expand]
 
 /-- Pinned default actions, in the order of each declaration's explicit optional binders.
 The upstream maximum factory also uses the infimum projection in its first default. -/
@@ -63,10 +73,10 @@ public def hasDefaults (name : Name) :=
 
 public def helperPrefix := mkPrivateNameCore `OmegaInit.Tactics `OmegaInitFrontend
 public def carrierName (name : Name) :=
-  name == `autoParam || (`Lean.Syntax).isPrefixOf name
+  name == `autoParam || name == `Lean.Macro || name == `Lean.TrailingParserDescr || (`Lean.Syntax).isPrefixOf name
 
 private def rename (original isolated : Environment) (name : Name) : Name :=
-  if carrierName name || tactics.contains name then name
+  if carrierName name || frontendRoots.contains name then name
   else if isolated.contains (helperPrefix ++ name) then helperPrefix ++ name
   else if let some a := original.find? name then
     if isolated.getModuleIdxFor? name == isolated.getModuleIdx? `OmegaInit.Prelude &&
@@ -103,8 +113,15 @@ private def copyConstant (mapName : Name → Name) (ci : ConstantInfo) : Constan
       toConstantVal := base v.toConstantVal
       ctors := v.ctors.map mapName, all := v.all.map mapName}
   | .ctorInfo v => return .ctorInfo {v with toConstantVal := base v.toConstantVal, induct := mapName v.induct}
-  | .recInfo v => return .recInfo {v with
-      toConstantVal := base v.toConstantVal
+  | .recInfo v =>
+    -- The kernel names a minor premise after its constructor. A private constructor's
+    -- physical name changes when its inductive is installed in the isolated module.
+    let type := (term v.type).replace fun
+      | .forallE n d b bi => if isPrivateName n && v.rules.any (·.ctor == n) then
+          some (.forallE (mapName n) d b bi) else none
+      | _ => none
+    return .recInfo {v with
+      toConstantVal := {base v.toConstantVal with type}
       all := v.all.map mapName
       rules := v.rules.map fun r => {r with ctor := mapName r.ctor, rhs := term r.rhs}}
   | _ => return ci
@@ -113,7 +130,7 @@ private abbrev Decls := Std.HashMap Name ConstantInfo
 
 private def syntaxClosure (original isolated : Environment) (checkInstalled := false) : CoreM Decls := do
   let mapName := rename original isolated
-  let mut todo := `autoParam :: tactics.toList
+  let mut todo := `autoParam :: frontendRoots.toList
   let mut seen : NameSet := {}
   let mut decls := {}
   while let n :: rest := todo do
@@ -123,7 +140,7 @@ private def syntaxClosure (original isolated : Environment) (checkInstalled := f
     let some ci := original.find? n | throwError "missing syntax dependency {n}"
     if ci.isAxiom || ci.isUnsafe || ci.isPartial then throwError "invalid syntax dependency {n}"
     let installed := mapName n
-    let support := tactics.contains installed || carrierName installed || helperPrefix.isPrefixOf installed
+    let support := frontendRoots.contains installed || carrierName installed || helperPrefix.isPrefixOf installed
     if isolated.contains installed && !(checkInstalled && support) then continue
     if checkInstalled then
       if let .inductInfo i := ci then
@@ -161,7 +178,7 @@ private partial def addSyntaxConstant (decls : Decls) (n : Name) : StateT NameSe
   Lean.addDecl decl (forceExpose := true)
 
 private def nativeClosure (original : Environment) : IO (NameMap IR.Decl) := do
-  let mut pending := tactics.toList
+  let mut pending := frontendRoots.toList
   let mut result : NameMap IR.Decl := {}
   while let n :: rest := pending do
     pending := rest
@@ -173,6 +190,10 @@ private def nativeClosure (original : Environment) : IO (NameMap IR.Decl) := do
     result := result.insert n code
     pending := (IR.collectUsedDecls original [code]).toList ++ pending
   return result
+
+/-- The pinned source-position reader uses the primitive addition and subtraction already
+compiled in the strict prelude. Their IR is checked in that physical module. -/
+private def sharedNative (n : Name) := n == `Nat.add || n == `Nat.sub
 
 /-- Install a checked copy of the literal syntax type and the closed interpreter expression. -/
 public def install : CoreM Unit := do
@@ -186,8 +207,9 @@ public def install : CoreM Unit := do
     unless ((← getEnv).setExporting false).find? n == some expected do throwError "syntax declaration differs at {n}"
   -- The interpreter resolves pinned external calls by their original, unprefixed native symbols.
   -- This prelude module contains type annotations and interpreter code only.
-  modifyEnv fun e => tactics.foldl markMeta (e.setModulePackage none)
+  modifyEnv fun e => frontendRoots.foldl markMeta (e.setModulePackage none)
   for (n, code) in ← nativeClosure original do
+    if sharedNative n then continue
     modifyEnv fun env => IR.declMapExt.addEntry (setDeclMeta env n) code
 
 public def annotate (name : Name) (type : Expr) : Expr := Id.run do
@@ -228,11 +250,18 @@ private def checkNativeSyntax (strict reference : Environment) : IO Unit := do
   let expected ← nativeClosure reference
   let exported := IR.declMapExt.getModuleEntries strict owner
   let marked := declMetaExt.getModuleEntries strict owner (level := .private)
-  unless marked == (expected.toList.toArray.map Prod.fst).qsort Name.quickLt &&
-      (metaExt.getModuleEntries strict owner).qsort Name.quickLt == tactics.qsort Name.quickLt do
+  let owned := (expected.toList.toArray.map Prod.fst).filter (!sharedNative ·)
+  unless marked == owned.qsort Name.quickLt &&
+      (metaExt.getModuleEntries strict owner).qsort Name.quickLt == frontendRoots.qsort Name.quickLt do
     throw <| IO.userError "incorrect native frontend declaration set"
   for (name, code) in expected do
-    let #[actual] := exported.filter (·.name == name)
+    let entries ← if sharedNative name then do
+      let some prelude := strict.getModuleIdx? `OmegaInit.Prelude | throw <| IO.userError "missing strict prelude"
+      unless strict.getModuleIdxFor? name == some prelude && !(exported.any (·.name == name)) do
+        throw <| IO.userError s!"incorrect owner for native frontend arithmetic {name}"
+      pure (IR.declMapExt.getModuleEntries strict prelude)
+    else pure exported
+    let #[actual] := entries.filter (·.name == name)
       | throw <| IO.userError s!"expected a unique native frontend operation {name}"
     -- Hash-cons both trees together. Shared identity then checks every IR field,
     -- including annotations the compiler omits when comparing function bodies.

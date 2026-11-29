@@ -7,6 +7,7 @@ module
 
 prelude
 public meta import OmegaInit.Prelude
+public meta import OmegaInit.Tactics
 public import OmegaInit.Data.Array.Basic
 public import OmegaInit.Data.Slice.Operations
 
@@ -80,6 +81,8 @@ port_definition Subarray.findRev? with_native_code with_pinned_visibility
 port_definition Array.«term__[:_]» with_meta_code with_pinned_visibility
 port_definition Array.«term__[_:]» with_meta_code with_pinned_visibility
 port_definition Array.«term__[_:_]» with_meta_code with_pinned_visibility
+
+port_subarray_syntax
 
 namespace Omega.Std.Slice.Internal.SubarrayData
 

@@ -207,6 +207,35 @@ private def checkMatchers (strict full visible pinned : Environment) (owner : Na
         return !(ext.getModuleEntries strict home).any (·.name == matcher) then
       throw <| IO.userError s!"unregistered smart unfolding matcher in {constant.name}: {missing}"
 
+/-- Compare the exported grammar and dispatch tables with the corresponding pinned registrations. -/
+private def checkSubarraySyntax (env : Environment) (idx : ModuleIdx) : IO Unit := do
+  let ref ← importModules #[{module := `Init.Data.Array.Subarray}] {}
+  let orig := (ref.getModuleIdx? `Init.Data.Array.Subarray).get!
+  let parsers := Parser.parserExtension.ext
+  let macros := Elab.macroAttribute.ext.ext
+  let rules := InitCompiler.AutoParam.sliceNotations
+  let frontend := `OmegaChecks.InitCompiler.SubarraySyntax
+  for level in #[OLeanLevel.exported, .server, .private] do
+    let actual := parsers.getModuleEntries env idx (level := level)
+    let expected := parsers.getModuleEntries ref orig (level := level)
+    unless actual.size == expected.size do throw <| IO.userError "incorrect subarray parser entries"
+    for entry in actual, pinned in expected do
+      let ok := match entry, pinned with
+        | .global (.token a), .global (.token b) => a == b
+        | .global (.kind a), .global (.kind b) => rules.any (fun r => r.1 == a && a == `Omega ++ b)
+        | .global (.parser cat a p), .global (.parser cat₀ b p₀) =>
+          cat == cat₀ && p == p₀ && rules.any (fun (kind, parser, _) => kind == `Omega ++ b && a == frontend ++ parser)
+        | _, _ => false
+      unless ok do throw <| IO.userError "incorrect subarray syntax registration"
+    let registered := macros.getModuleEntries env idx (level := level)
+    let original := macros.getModuleEntries ref orig (level := level)
+    unless registered.size == rules.size && original.size == rules.size do
+      throw <| IO.userError "incorrect subarray macro count"
+    for (kind, _, expansion) in rules do
+      unless original.any (fun | .global e => `Omega ++ e.key == kind && ref.getModuleIdxFor? e.declName == some orig | _ => false) &&
+          registered.any (fun | .global e => e.key == kind && e.declName == frontend ++ expansion | _ => false) do
+        throw <| IO.userError s!"incorrect subarray macro for {kind}"
+
 private def checkElaboration (env full : Environment) (reference? : Option Environment)
     (owner : Name) (idx : ModuleIdx) : IO Unit := do
   for (n, data) in externAttr.ext.getModuleEntries env idx do
@@ -416,12 +445,13 @@ private def checkElaboration (env full : Environment) (reference? : Option Envir
     let (name, _) := match entry with
       | .global value | .scoped _ value => value
     throw <| IO.userError s!"unverified public reducibility override for {name} in {owner}"
+  if owner == `OmegaInit.Data.Array.Subarray then checkSubarraySyntax env idx
   let extensions := #[
     ("parser", (Parser.parserExtension.ext.getModuleEntries env idx).size),
     ("macro", (Elab.macroAttribute.ext.ext.getModuleEntries env idx).size),
     ("term elaborator", (Elab.Term.termElabAttribute.ext.ext.getModuleEntries env idx).size)]
   for (kind, count) in extensions do
-    if count != 0 then
+    if count != 0 && !(owner == `OmegaInit.Data.Array.Subarray && (kind == "parser" || kind == "macro")) then
       throw <| IO.userError s!"no elaboration correspondence for public {kind} entries in {owner}"
   if owner == `OmegaInit.Data.Array.Subarray then
     let some ref := reference? | throw <| IO.userError "missing pinned subarray module"
@@ -439,6 +469,7 @@ private def checkElaboration (env full : Environment) (reference? : Option Envir
           (IR.findEnvDecl ref name).isSome && (IR.findEnvDecl env target).isSome do
         throw <| IO.userError s!"incorrect subarray syntax descriptor {target}"
   for (ext, entries) in env.header.moduleData[idx]!.entries do
+    if owner == `OmegaInit.Data.Array.Subarray && #[Parser.parserExtension.ext.name, Elab.macroAttribute.ext.ext.name].contains ext then continue
     if #[`OmegaInit.Dynamic, `OmegaInit.System.ST].contains owner && ext == Compiler.nospecializeAttr.ext.name then
       let some ref := reference? | throw <| IO.userError s!"missing reference for {owner}"
       let some source := ref.getModuleIdx? (counterpart owner) | throw <| IO.userError s!"missing metadata for {owner}"
@@ -449,7 +480,7 @@ private def checkElaboration (env full : Environment) (reference? : Option Envir
       continue
     if ext == metaExt.name && !entries.isEmpty then
       if #[`OmegaInit.Grind.Injective, `OmegaInit.Data.Array.Subarray].contains owner then continue
-      let tactics := InitCompiler.AutoParam.tactics
+      let tactics := InitCompiler.AutoParam.frontendRoots
       unless owner == `OmegaInit.Tactics && (metaExt.getModuleEntries env idx).qsort Name.quickLt == tactics.qsort Name.quickLt &&
           tactics.all (fun n => env.getModuleIdxFor? n == some idx) do
         throw <| IO.userError s!"unexpected public meta declarations in {owner}"

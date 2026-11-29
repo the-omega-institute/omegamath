@@ -45,6 +45,25 @@ builtin_initialize
   unless (← getMainModule) == `OmegaInit.Tactics do throwError "expected OmegaInit.Tactics"
   liftCoreM <| withExporting AutoParam.install
 
+/-- Install the subarray syntax in its owning module for downstream Lean clients. -/
+@[command_parser, builtin_command_parser] def sliceSyntax := leading_parser "port_subarray_syntax"
+
+@[builtin_command_elab sliceSyntax] def elabSliceSyntax : CommandElab := fun _ => do
+  unless (← getMainModule) == `OmegaInit.Data.Array.Subarray do throwError "expected OmegaInit.Data.Array.Subarray"
+  liftCoreM do
+    for (kind, parser, expander) in AutoParam.sliceNotations do
+      let parserName := `OmegaChecks.InitCompiler.SubarraySyntax ++ parser
+      let expanderName := `OmegaChecks.InitCompiler.SubarraySyntax ++ expander
+      unless (← getEnv).contains kind do throwError "missing subarray syntax description {kind}"
+      let categories := (parserExtension.getState (← getEnv)).categories
+      let (leading, parser) ← mkParserOfConstant categories parserName
+      unless !leading do throwError "expected a trailing subarray parser"
+      for tk in parser.info.collectTokens [] do Parser.addToken tk .global
+      modifyEnv fun env => addSyntaxNodeKind env kind
+      parserExtension.add (.parser `term parserName false parser 1000) .global
+      let macroFn : Macro ← unsafe evalConstCheck Macro `Lean.Macro expanderName
+      macroAttribute.ext.add { key := kind, declName := expanderName, value := macroFn, isBuiltin := false } .global
+
 @[command_parser, builtin_command_parser] def physicalNaturals := leading_parser "port_kernel_naturals"
 @[builtin_command_elab physicalNaturals] def elabPhysicalNaturals : CommandElab := fun _ => installNaturalBootstrap
 

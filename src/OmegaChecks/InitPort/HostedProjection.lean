@@ -137,7 +137,7 @@ private def standaloneSyntax (env : Environment) (name : Name) : Bool :=
   env.getModuleIdxFor? name == env.getModuleIdx? `OmegaInit.Tactics &&
     (OmegaChecks.InitCompiler.AutoParam.helperPrefix.isPrefixOf name ||
       OmegaChecks.InitCompiler.AutoParam.carrierName name ||
-      OmegaChecks.InitCompiler.AutoParam.tactics.contains name)
+      OmegaChecks.InitCompiler.AutoParam.frontendRoots.contains name)
 
 /-- Move a proof about the isolated subtraction algorithm across its equation with native division. -/
 private def transportDivision (env : Environment) (moved : NameSet) (certificate : Expr)
@@ -238,7 +238,8 @@ private def project (source output : System.FilePath) (env pinned : Environment)
     n.getRoot == `Omega && OmegaChecks.InitCompiler.AutoParam.hasDefaults (n.replacePrefix `Omega .anonymous)
   let simp := Meta.simpExtension.ext
   let hasSimp := !(simp.getModuleEntries env idx (level := .private)).isEmpty
-  if shared.isEmpty && !affected && !hasDefaults && !hasSimp then return
+  let hasSubarraySyntax := owner == `OmegaInit.Data.Array.Subarray && !(Parser.parserExtension.ext.getModuleEntries env idx).isEmpty
+  if shared.isEmpty && !affected && !hasDefaults && !hasSimp && !hasSubarraySyntax then return
   IO.FS.createDirAll path.parent.get!
   let mut outputParts := #[]
   for data in strict, file in parts path, level in #[OLeanLevel.exported,.server,.private] do
@@ -281,6 +282,7 @@ private def project (source output : System.FilePath) (env pinned : Environment)
     let imports := if hasDefaults then
       imports.push {module := `OmegaChecks.InitCompiler.HostedLexDefault, isMeta := true}
     else imports
+    let imports := if hasSubarraySyntax then imports.push {module := `OmegaChecks.InitCompiler.SubarraySyntax, isMeta := true} else imports
     let result := { data with
       constants
       constNames := constants.map (·.name)
@@ -302,12 +304,13 @@ def write (source output : System.FilePath) (names : Array Name)
   let toolchain ← getLibDir (← findSysroot)
   searchPathRef.set (toolchain :: references)
   let original ← importModules imports {} (level := .private)
+  let frontends := #[`OmegaChecks.InitCompiler.HostedLexDefault, `OmegaChecks.InitCompiler.SubarraySyntax]
   let pinned ← if names.contains `OmegaInit.Tactics then do
-    importModules (imports.push {module := `OmegaChecks.InitCompiler.HostedLexDefault, importAll := true})
+    importModules (imports ++ frontends.map (fun m => {module := m, importAll := true}))
       {} (level := .private)
   else pure original
-  if names.contains `OmegaInit.Tactics then
-    let mod := `OmegaChecks.InitCompiler.HostedLexDefault
+  for mod in frontends do
+    unless names.contains `OmegaInit.Tactics do continue
     let src ← findOLean mod
     let dst := modToFilePath output mod "olean"
     IO.FS.createDirAll dst.parent.get!
