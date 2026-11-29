@@ -364,6 +364,10 @@ private def alternativeSource (owner : Name) : IO Environment := do
 /-- Use the checked runtime symbols for the strict byte layout and native memoized thunks. -/
 private def installRuntimeExtern (src : Environment) (name : Name) : CoreM Unit := do
   let spec : Option (String × String × Array (IR.IRType × Bool) × IR.IRType) := match name with
+    | `Array.set! => some ("lean_array_set", "omega_word_Array_set_x21",
+        #[(.erased, false), (.object, false), (.tobject, true), (.tobject, false)], .object)
+    | `Array.set => some ("lean_array_fset", "omega_word_Array_set",
+        #[(.erased, false), (.object, false), (.tobject, true), (.tobject, false), (.erased, false)], .object)
     | `Thunk.mk => some ("lean_mk_thunk", "lean_mk_thunk", #[(.erased, false), (.tobject, false)], .object)
     | `Thunk.pure => some ("lean_thunk_pure", "lean_thunk_pure", #[(.erased, false), (.tobject, false)], .object)
     | `Thunk.get => some ("lean_thunk_get_own", "lean_thunk_get_own", #[(.erased, false), (.object, true)], .tobject)

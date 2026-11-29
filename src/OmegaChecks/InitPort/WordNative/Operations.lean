@@ -198,7 +198,7 @@ public def supported (source : Environment) (owner name : Name) (boxedFloatArray
   let logarithm := owner == `OmegaInit.Data.Nat.Log2 && name == `Nat.log2
   let wordRepr := owner == `OmegaInit.Data.Repr && name == `USize.repr
   let borrowed := (owner == `OmegaInit.Prelude || owner == `OmegaInit.Data.Array.Basic) && (BorrowedNative.symbol? name).isSome
-  let arraySet := owner == `OmegaInit.Data.Array.Set && name == `Array.set!
+  let arraySet := owner == `OmegaInit.Data.Array.Set && [`Array.set, `Array.set!].contains name
   let floatIndex := owner == `OmegaInit.Data.FloatArray.Basic && floatArrayIndex name
   let byteOp := owner == `OmegaInit.Data.ByteArray.Basic && name.getPrefix == `ByteArray &&
     [`uget, `get, `get!, `uset, `set, `set!, `usize, `copySlice, `markLinear, `propagateMark, `beq, `decEq, `hash].contains method

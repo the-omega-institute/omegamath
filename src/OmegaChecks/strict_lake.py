@@ -23,7 +23,7 @@ def foundation_runtime_object():
     prefix = Path(subprocess.check_output(["lean", "--print-prefix"], cwd=ROOT, text=True).strip())
     digest = hashlib.sha256(str(prefix).encode())
     inputs = ("literal_runtime.c", "string_bootstrap_runtime.c", "byte_seed.c",
-              "strict_string.h", "strict_byte_array.h", "strict_nat.h")
+              "strict_string.h", "strict_byte_array.h", "strict_nat.h", "strict_array_set.h")
     for path in [source, *(source.with_name(name) for name in inputs),
                  prefix / "include/lean/lean.h", ROOT / "lean-toolchain"]:
         digest.update(path.read_bytes())
