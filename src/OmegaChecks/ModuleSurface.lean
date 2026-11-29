@@ -10,6 +10,7 @@ import OmegaChecks.InitPort.StateRunner
 import OmegaChecks.InitPort.ReferenceModify
 import OmegaChecks.InitPort.RandomState
 import Lean.Elab.ParseImportsFast
+import Lean.Meta.Tactic.Cbv.Opaque
 import Lean.Compiler.LCNF.SpecInfo
 import all Lean.Compiler.MetaAttr
 import all Lean.Meta.MethodSpecs
@@ -444,6 +445,8 @@ private def checkElaboration (env full : Environment) (reference? : Option Envir
     if #[`OmegaInit.Data.Order.MinMaxOn, `OmegaInit.Data.Array.GetLit].contains owner &&
         ext == Meta.congrKindsExt.name then
       continue
+    if owner == `OmegaInit.Data.Iterators.Combinators.ULift && ext == Meta.Tactic.Cbv.cbvOpaqueExt.ext.name then
+      continue
     if owner == `OmegaInit.Data.List.SplitOn.Basic && ext == Compiler.CSimp.ext.ext.name then
       continue
     if hasPinnedDeprecations owner && ext == Linter.deprecatedAttr.ext.name then
@@ -787,6 +790,15 @@ def check (strict : Environment) (full? : Option Environment := none) : IO (Arra
         unless a.funName == InitKernelPort.portName b.funName && a.funIndName == InitKernelPort.portName b.funIndName &&
             a.levelMask == b.levelMask && a.params == b.params do
           throw <| IO.userError s!"functional induction differs for {key}"
+    if port == `OmegaInit.Data.Iterators.Combinators.ULift then
+      let some upstream := reference.getModuleIdx? official | throw <| IO.userError s!"missing {official}"
+      let ext := Meta.Tactic.Cbv.cbvOpaqueExt.ext
+      let #[.global pinnedName] := ext.getModuleEntries reference upstream
+        | throw <| IO.userError s!"unexpected cbv opacity entries in {official}"
+      let #[.global strictName] := ext.getModuleEntries strict idx
+        | throw <| IO.userError s!"unexpected cbv opacity entries in {port}"
+      unless pinnedName == `Std.Iter.uLift && strictName == InitKernelPort.portName pinnedName do
+        throw <| IO.userError s!"cbv opacity differs for {port}"
     if port == `OmegaInit.MethodSpecsSimp then checkMethodSpecsSimp strict reference idx
     if #[`OmegaInit.Data.Order.MinMaxOn, `OmegaInit.Data.Array.GetLit].contains port then
       let some officialIdx := reference.getModuleIdx? official | throw <| IO.userError s!"missing {official}"
