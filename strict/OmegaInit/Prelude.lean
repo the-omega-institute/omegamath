@@ -1048,8 +1048,8 @@ Passing the instance explicitly gives Classical.choice. See InitBoundaries.choic
 
 namespace Omega.List.get
 
-public theorem _proof_1 {α : Type u} (head : α) (as : List α) (i : Nat)
-    (h : Nat.lt (Nat.succ i) (List.length (.cons head as))) :
+public theorem _proof_1 {α : Type u} (_ : α) (as : List α) (i : Nat)
+    (h : Nat.lt (Nat.succ i) (Nat.succ (List.length as))) :
     Nat.le (Nat.succ i) (List.length as) := Nat.le_of_succ_le_succ h
 
 end Omega.List.get

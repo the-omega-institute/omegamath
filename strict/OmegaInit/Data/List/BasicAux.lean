@@ -20,3 +20,6 @@ end Omega.List
 
 port_proof List.getElem_append_right._proof_1 using Omega.List.appendRightBound
 port_alternative_proof List.getElem_append_right from OmegaChecks.InitPort.Alternatives.VectorNested
+
+port_proof List.get.eq_2 by_reflexivity
+port_proof List.get.eq_def by_constructive_casts

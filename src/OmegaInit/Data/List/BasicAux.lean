@@ -5,6 +5,9 @@ public import OmegaInit.GetElem
 
 /-! Namespace aliases to the pinned public interface. -/
 public section
+namespace Omega
+export _root_ (List.get.eq_2 List.get.eq_def)
+end Omega
 namespace Omega.List
 export _root_.List (getElem_append_left getElem_append_right)
 end Omega.List
