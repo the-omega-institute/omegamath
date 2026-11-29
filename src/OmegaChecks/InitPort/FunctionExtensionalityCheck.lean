@@ -107,6 +107,23 @@ public def main (args : List String) : IO Unit := do
           Kernel.isDefEqGuarded (.ofKernelEnv kernel) {} eqv.type expected do
         throw <| IO.userError s!"incorrect same-universe equivalence for {name}"
       roots := roots.push (portName iffName)
+      if kind == "Roi" then
+        for container in ["List", "Array"] do
+          let suffix := "forIn'_eq_forIn'_to" ++ container
+          let witness := scope ++ `RoiFromClosed ++ (container.toLower ++ "OfClosed").toName
+          kernel ← restore source kernel witness
+          let some reduction := kernel.find? (portName witness) | throw <| IO.userError s!"missing {witness}"
+          let levels := reduction.levelParams.map Level.param
+          let types ← [`Std.Rci, `Std.Roi].mapM fun owner => do
+            let some site := source.find? (owner.str suffix) | throw <| IO.userError s!"missing {owner}.{suffix}"
+            unless site.isTheorem && site.levelParams.length == levels.length do
+              throw <| IO.userError s!"wrong signature at {owner}.{suffix}"
+            pure (translate portName (site.type.instantiateLevelParams site.levelParams levels))
+          let [closed, opened] := types | throw <| IO.userError "expected a pair of range laws"
+          unless reduction.isTheorem && Kernel.isDefEqGuarded (.ofKernelEnv kernel) {} reduction.type
+              (.forallE .anonymous closed opened .default) do
+            throw <| IO.userError s!"incorrect endpoint reduction {witness}"
+          roots := roots.push (portName witness)
     roots := roots.push port
     rows := rows.push row
   let count ← replayStrict kernel roots
