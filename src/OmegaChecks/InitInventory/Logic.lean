@@ -464,13 +464,19 @@ def DiscontinuousZeroTest : Prop :=
     (∀ f, test f = true ↔ f = fun _ => false) ∧
     ¬ ∃ bound : Nat, ∀ f, (∀ i, i < bound → f i = false) → test f = test (fun _ => false)
 
+def streamIsZero (select : type_of% @Classical.typeDecidableEq.{1}) (f : Nat → Bool) : Bool :=
+  @decide _ (select (Nat → Bool) f (fun _ => false))
+
+theorem streamIsZero_iff (select : type_of% @Classical.typeDecidableEq.{1}) (f : Nat → Bool) :
+    streamIsZero select f = true ↔ f = fun _ => false := by
+  letI := select (Nat → Bool) f (fun _ => false)
+  exact ⟨of_decide_eq_true, decide_eq_true⟩
+
 theorem ofTypeDecidableEq (classify : type_of% @Classical.typeDecidableEq.{1}) :
     DiscontinuousZeroTest := by
   let zero : Nat → Bool := fun _ => false
-  let test (f : Nat → Bool) := @decide (f = zero) (classify (Nat → Bool) f zero)
-  have correct (f : Nat → Bool) : test f = true ↔ f = zero := by
-    letI := classify (Nat → Bool) f zero
-    exact ⟨of_decide_eq_true, decide_eq_true⟩
+  let test := streamIsZero classify
+  have correct (f : Nat → Bool) : test f = true ↔ f = zero := streamIsZero_iff classify f
   refine ⟨test, correct, ?_⟩
   intro ⟨bound, same⟩
   let spike (i : Nat) := decide (i = bound)

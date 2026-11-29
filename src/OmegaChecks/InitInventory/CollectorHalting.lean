@@ -41,6 +41,40 @@ theorem not_computable_inhabited_decision
     exact (ClassicalConsequences.inhabitedDecisionBit_iff make _).trans
       (boundedSignal_iff_halts c input)
 
+/-- Compare the bounded evaluation stream of a code with the constantly false stream using
+the selector at its pinned universe. The negative equality tag detects termination. -/
+def differentFromZeroStream (select : type_of% @Classical.typeDecidableEq.{1}) (c : Code)
+    (input : Nat) : Bool :=
+  !(ClassicalConsequences.streamIsZero select (fun fuel => (Code.evaln fuel c input).isSome))
+
+theorem differentFromZeroStream_iff (select : type_of% @Classical.typeDecidableEq.{1})
+    (c : Code) (input : Nat) :
+    differentFromZeroStream select c input = true ↔ (c.eval input).Dom := by
+  let signal := fun fuel => (Code.evaln fuel c input).isSome
+  change (!ClassicalConsequences.streamIsZero select signal) = true ↔ _
+  rw [Bool.not_eq_true', Bool.eq_false_iff, ← boundedSignal_iff_halts]
+  apply (not_congr (ClassicalConsequences.streamIsZero_iff select signal)).trans
+  constructor
+  · intro different
+    by_contra absent
+    apply different
+    funext fuel
+    exact Bool.eq_false_iff.mpr (fun present => absent ⟨fuel, present⟩)
+  · rintro ⟨fuel, present⟩ same
+    exact Bool.noConfusion (present.symm.trans (congrFun same fuel))
+
+/-- Even on bounded-evaluation streams, the original polymorphic equality operation cannot
+give a total computable comparison with zero. Each fixed input gives the halting problem. -/
+theorem not_computable_stream_equality (select : type_of% @Classical.typeDecidableEq.{1})
+    (input : Nat) :
+    ¬ Computable (fun c : Code => differentFromZeroStream select c input) := by
+  intro computes
+  apply ComputablePred.halting_problem input
+  apply ComputablePred.of_eq (p := fun c : Code => differentFromZeroStream select c input = true)
+  · exact ⟨inferInstance, by simpa using computes⟩
+  · intro c
+    exact differentFromZeroStream_iff select c input
+
 /-- The raw finiteness bit required by the pinned `Take.Rel.eq_1` is noncomputable
 on bounded simulations, even with natural-number states, unit outputs and no skips. -/
 theorem not_computable_take_finiteness_bit

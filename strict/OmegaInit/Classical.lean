@@ -48,8 +48,11 @@ The official declaration is noncomputable. Its logical type remains open. -/
 /- Classical.typeDecidableEq must return different Boolean tags for True = True
 and True = False. ClassicalConsequences.oppositeEqualityTags proves this from the
 original type. The compiled equality client passes the same erased operands in
-both cases, ruling out a pure executable implementation. The official declaration
-is noncomputable. Its logical type remains open. -/
+both cases, ruling out a pure executable implementation. On Boolean streams,
+comparison with zero also decides halting on each fixed input. Both implications
+are proved by Collector.differentFromZeroStream_iff and the computability
+boundary by Collector.not_computable_stream_equality in InitInventory.CollectorHalting.
+The logical type remains open. -/
 
 /- Open: the right sides of Classical.ite_not and Classical.dite_not both use
 Bool.rec with motive (fun b => b.Reflects p → α) and a final argument of type
