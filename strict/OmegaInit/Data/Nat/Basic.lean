@@ -760,3 +760,103 @@ public section
 namespace Nat
 export _root_.Omega.Nat (blt)
 end Nat
+
+port_proof Nat.beq.eq_1 by_reflexivity
+port_proof Nat.beq.eq_2 by_reflexivity
+port_proof Nat.beq.eq_3 by_reflexivity
+port_proof Nat.beq.eq_4 by_reflexivity
+port_proof Nat.beq.eq_def by_constructive_casts
+
+namespace Omega.Nat.beq
+export _root_.Nat.beq (eq_1 eq_2 eq_3 eq_4 eq_def)
+end Omega.Nat.beq
+
+/- The open Nat.beq_eq, Nat.beq_eq_true_eq, Nat.not_beq_eq_true_eq and Nat.ble_eq
+compare proposition types. Their Boolean tests are unchanged when both arguments
+are successors. Each original type is equivalent to its two boundary rows and
+cancellation of a common successor in the proposition, as checked below.
+Nat.blt_eq is exactly the restriction of Nat.ble_eq to positive left arguments. -/
+namespace Omega.Nat
+
+private abbrev Reflects (test : Nat → Nat → Bool) (rel : Nat → Nat → Prop) :=
+  ∀ a b, Eq (Eq (test a b) Bool.true) (rel a b)
+
+private abbrev Boundary (test : Nat → Nat → Bool) (rel : Nat → Nat → Prop) :=
+  And (∀ b, Eq (Eq (test zero b) Bool.true) (rel zero b))
+      (∀ a, Eq (Eq (test (succ a) zero) Bool.true) (rel (succ a) zero))
+
+private abbrev Cancel (rel : Nat → Nat → Prop) :=
+  ∀ a b, Eq (rel (succ a) (succ b)) (rel a b)
+
+private theorem reflectionBySuccessors (test : Nat → Nat → Bool) (rel : Nat → Nat → Prop)
+    (step : ∀ a b, Eq (test (succ a) (succ b)) (test a b)) :
+    Iff (Reflects test rel) (And (Boundary test rel) (Cancel rel)) :=
+  Iff.intro
+    (fun law => ⟨⟨law zero, fun a => law (succ a) zero⟩,
+      fun a b => (law (succ a) (succ b)).symm.trans
+        ((congrArg (fun bit => Eq bit Bool.true) (step a b)).trans (law a b))⟩)
+    (fun parts a => Nat.rec (motive := fun m =>
+      ∀ n, Eq (Eq (test m n) Bool.true) (rel m n)) parts.left.left
+      (fun m ih n => Nat.casesOn (motive := fun k =>
+        Eq (Eq (test (succ m) k) Bool.true) (rel (succ m) k)) n
+        (parts.left.right m)
+        (fun k => (congrArg (fun bit => Eq bit Bool.true) (step m k)).trans
+          ((ih k).trans (parts.right m k).symm))) a)
+
+private theorem equalityReflection :
+    Iff (∀ {a b : Nat}, Eq (Eq (Nat.beq a b) Bool.true) (Eq a b))
+      (And (Boundary Nat.beq Eq) (Cancel (@Eq Nat))) :=
+  let equivalence := reflectionBySuccessors Nat.beq Eq (fun _ _ => rfl)
+  Iff.intro (fun rule => equivalence.mp (fun a b => @rule a b))
+    (fun rows {a b} => equivalence.mpr rows a b)
+
+private theorem instanceEqualityReflection :
+    Iff (∀ a b : Nat, Eq (Eq (BEq.beq a b) Bool.true) (Eq a b))
+      (And (Boundary Nat.beq Eq) (Cancel (@Eq Nat))) :=
+  reflectionBySuccessors Nat.beq Eq (fun _ _ => rfl)
+
+private theorem inequalityReflection :
+    Iff (∀ a b : Nat, Eq (Eq (Bool.not (BEq.beq a b)) Bool.true) (Not (Eq a b)))
+      (And (Boundary (fun a b => Bool.not (Nat.beq a b)) (fun a b => Not (Eq a b)))
+        (Cancel (fun a b => Not (Eq a b)))) :=
+  reflectionBySuccessors _ _ (fun _ _ => rfl)
+
+private theorem orderReflection :
+    Iff (∀ {a b : Nat}, Eq (Eq (Nat.ble a b) Bool.true) (Nat.le a b))
+      (And (Boundary Nat.ble Nat.le) (Cancel Nat.le)) :=
+  let equivalence := reflectionBySuccessors Nat.ble Nat.le (fun _ _ => rfl)
+  Iff.intro (fun rule => equivalence.mp (fun a b => @rule a b))
+    (fun rows {a b} => equivalence.mpr rows a b)
+
+private theorem strictRows :
+    Iff (Reflects Nat.ble Nat.le)
+      (And (∀ {a b : Nat}, Eq (Eq (Nat.blt a b) Bool.true) (Nat.lt a b))
+        (∀ b, Eq (Eq (Nat.ble zero b) Bool.true) (Nat.le zero b))) :=
+  Iff.intro (fun rule => ⟨fun {a b} => rule (succ a) b, rule zero⟩)
+    (fun h a => Nat.casesOn (motive := fun a =>
+      ∀ b, Eq (Eq (Nat.ble a b) Bool.true) (Nat.le a b)) a h.right
+      (fun k b => @h.left k b))
+
+/- Reversing the two arguments gives Nat.not_ge_eq from Nat.not_le_eq, and
+Nat.not_gt_eq from Nat.not_lt_eq. Together the latter two comparison directions
+recover successor cancellation for ≤. Conversely their zero row and that
+cancellation extend the strict-negative comparison to all nonstrict inputs. -/
+private abbrev NotLE := ∀ a b : Nat, Eq (Not (Nat.le a b)) (Nat.le (succ b) a)
+private abbrev NotLT := ∀ a b : Nat, Eq (Not (Nat.lt a b)) (Nat.le b a)
+
+private abbrev NotGE := ∀ a b : Nat, Eq (Not (Nat.le b a)) (Nat.le (succ a) b)
+private abbrev NotGT := ∀ a b : Nat, Eq (Not (Nat.lt b a)) (Nat.le a b)
+
+private theorem negativeRows :
+    Iff (And (And NotLE NotGE) (And NotLT NotGT))
+      (And NotLT (And (∀ b, Eq (Not (Nat.le zero b)) (Nat.le (succ b) zero)) (Cancel Nat.le))) :=
+  Iff.intro
+    (fun h => ⟨h.right.left, h.left.left zero,
+      fun a b => (h.left.left (succ b) a).symm.trans (h.right.left b a)⟩)
+    (fun h =>
+      let le : NotLE := fun a => Nat.casesOn (motive := fun a =>
+        ∀ b, Eq (Not (Nat.le a b)) (Nat.le (succ b) a)) a h.right.left
+        (fun k b => (h.left k b).trans (h.right.right b k).symm)
+      ⟨⟨le, fun a b => le b a⟩, ⟨h.left, fun a b => h.left b a⟩⟩)
+
+end Omega.Nat
