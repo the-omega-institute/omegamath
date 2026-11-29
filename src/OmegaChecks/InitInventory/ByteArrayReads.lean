@@ -52,6 +52,9 @@ public def forInWith (read : ByteArray → USize → UInt8) : type_of% @ByteArra
       | .yield c => scan fuel (i + 1) c
   exact scan (stop.toNat - i.toNat) i b
 
+public def foldCount (i stop : USize) : Nat :=
+  if i.toNat ≤ stop.toNat then stop.toNat - i.toNat else USize.size - i.toNat + stop.toNat
+
 /-- The machine counter wraps when the initial index is above the independent stop. -/
 public def foldWith (read : ByteArray → USize → UInt8) : type_of% @ByteArray.foldlMUnsafe.fold.{v,w} := by
   intro β m mm f xs i stop b
@@ -59,9 +62,83 @@ public def foldWith (read : ByteArray → USize → UInt8) : type_of% @ByteArray
     match fuel with
     | 0 => pure b
     | fuel + 1 => do scan fuel (i + 1) (← f b (read xs i))
-  let count := if i.toNat ≤ stop.toNat then stop.toNat - i.toNat
-    else USize.size - i.toNat + stop.toNat
-  exact scan count i b
+  exact scan (foldCount i stop) i b
+
+private theorem addressBeforeWrap {address width : Nat} (h : address < width) :
+    address % width = address := by
+  cases address with
+  | zero => rfl
+  | succ _ => exact ite_eq_right (Nat.not_le_of_gt h)
+
+private theorem intervalEnd {start stop : Nat} (h : start ≤ stop) :
+    start + (stop - start) = stop := by
+  induction start generalizing stop with
+  | zero => exact Nat.zero_add _
+  | succ i ih =>
+    cases stop with
+    | zero => exact False.elim (Nat.not_succ_le_zero _ h)
+    | succ s =>
+      rw [Nat.succ_sub_succ_eq_sub, Nat.succ_add]
+      exact congrArg Nat.succ (ih (Nat.le_of_succ_le_succ h))
+
+private theorem emptyDistance {stop start : Nat} (h : stop ≤ start) : stop - start = 0 := by
+  induction start generalizing stop with
+  | zero => exact Nat.eq_zero_of_le_zero h
+  | succ i ih =>
+    cases stop with
+    | zero => exact Nat.zero_sub _
+    | succ j => exact (Nat.succ_sub_succ_eq_sub j i).trans (ih (Nat.le_of_succ_le_succ h))
+
+private theorem boundOfLastRead {start stop width size : Nat} (step : start < stop)
+    (fits : stop ≤ width) (reads : ∀ k < stop - start, (start + k) % width < size) :
+    stop ≤ size := by
+  have finish := intervalEnd (Nat.le_of_lt step)
+  cases distance : stop - start with
+  | zero => exact False.elim (Nat.not_le_of_gt step (Nat.le_of_sub_eq_zero distance))
+  | succ k =>
+    have last : (start + k).succ = stop := (congrArg (start + ·) distance).symm.trans finish
+    have inRange : start + k < width := Nat.le_trans (Nat.le_of_eq last) fits
+    have valid := reads k (distance ▸ Nat.lt_succ_self _)
+    exact last ▸ (addressBeforeWrap inRange ▸ valid)
+
+/-- Every read in a non-wrapping run is valid exactly when the run is empty or its
+exclusive endpoint is within the array. An early return can visit a shorter prefix. -/
+public theorem forInReadDomain (xs : ByteArray) (i stop : USize) :
+    (∀ k < stop.toNat - i.toNat, (i.toNat + k) % USize.size < xs.size) ↔
+      stop.toNat ≤ i.toNat ∨ stop.toNat ≤ xs.size := by
+  constructor
+  · intro reads
+    cases Nat.lt_or_ge i.toNat stop.toNat with
+    | inl step => exact Or.inr (boundOfLastRead step (Nat.le_of_lt stop.toNat_lt_size) reads)
+    | inr empty => exact Or.inl empty
+  · intro domain k step
+    cases Nat.lt_or_ge i.toNat stop.toNat with
+    | inr empty => exact False.elim (Nat.not_lt_zero _ (emptyDistance empty ▸ step))
+    | inl forward =>
+      have before : i.toNat + k < stop.toNat :=
+        intervalEnd (Nat.le_of_lt forward) ▸ Nat.add_lt_add_left step i.toNat
+      have small := Nat.lt_trans before stop.toNat_lt_size
+      exact (addressBeforeWrap small).symm ▸ Nat.lt_of_lt_of_le before
+        (domain.resolve_left (Nat.not_le_of_gt forward))
+
+/-- A wrapping fold visits the last machine address before reaching its independent
+endpoint. An unwrapped fold has the same address interval as the for-in worker. -/
+public theorem foldReadDomain (xs : ByteArray) (i stop : USize) :
+    (∀ k < foldCount i stop, (i.toNat + k) % USize.size < xs.size) ↔
+      (if i.toNat ≤ stop.toNat then stop.toNat ≤ i.toNat ∨ stop.toNat ≤ xs.size
+       else USize.size ≤ xs.size) := by
+  by_cases forward : i.toNat ≤ stop.toNat
+  · have count : foldCount i stop = stop.toNat - i.toNat := ite_eq_left forward
+    rw [count, ite_eq_left forward]
+    exact forInReadDomain xs i stop
+  · have count : foldCount i stop = USize.size - i.toNat + stop.toNat := ite_eq_right forward
+    rw [count, ite_eq_right forward]
+    constructor
+    · intro reads
+      exact boundOfLastRead i.toNat_lt_size (Nat.le_refl _) fun k step =>
+        reads k (Nat.lt_of_lt_of_le step (Nat.le_add_right _ _))
+    · intro domain k _
+      exact Nat.lt_of_lt_of_le (Nat.mod_lt _ USize.size_pos) domain
 
 /-- The same index and empty array distinguish two total extensions through both
 original callback types. Both underlying readers agree with every in-bounds read. -/
