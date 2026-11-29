@@ -94,10 +94,10 @@ public def conditionalConsequence? (owner name : Name) : Option (String × Name 
   if owner == `Init.Data.Order.Lemmas || owner == `Init.Data.Order.LemmasExtra then
     if name == ``Classical.Order.instLawfulOrderBEq then
       return ("∀ P : Prop, Decidable P", ``OmegaChecks.InitBoundaries.ClassicalOrderDecisions.fromLawfulBEq,
-        "The translated equality constructor and its public lawful instance use the same BEq operation")
+        "The candidate BEq operation with its pinned lawful field must give distinct equalityResult outputs for True and False. The compiled client erases the proposition and calls the same worker")
     if name == ``Classical.Order.instLawfulOrderOrd then
       return ("∀ P : Prop, Decidable P", ``OmegaChecks.InitBoundaries.ClassicalOrderDecisions.fromLawfulOrd,
-        "The translated comparison constructor and the isLE_compare field of its public lawful instance use the same Ord operation")
+        "The candidate Ord operation with its pinned isLE_compare field must give distinct totalOrderingResult outputs on two total relations. The compiled client erases the proposition and calls the same worker")
     let observation := match owner, name with
       | `Init.Data.Order.Lemmas, ``Classical.Order.instBEq =>
         some (``OmegaChecks.InitBoundaries.ClassicalOrderDecisions.fromBEq, "beq true false is true")
@@ -110,7 +110,7 @@ public def conditionalConsequence? (owner name : Name) : Option (String × Name 
       | _, _ => none
     if let some (proof, result) := observation then
       return ("∀ P : Prop, Decidable P", proof,
-        s!"When x ≤ y on Bool is the constant proposition P, {result} exactly when P holds")
+        s!"When x ≤ y on Bool is the constant proposition P, {result} exactly when P holds. The pinned results differ at True and False, and the compiled client erases P before calling the candidate")
   if owner == `Init.Internal.Order.Basic then
     if name == ``Lean.Order.admissible_or then
       return ("∀ P : Prop, ¬P ∨ ¬¬P", ``OmegaChecks.InitBoundaries.InternalOrder.weakExcludedMiddleOfOr,

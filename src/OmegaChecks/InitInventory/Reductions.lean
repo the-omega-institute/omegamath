@@ -229,7 +229,8 @@ private def replayWitnesses (env : Environment) : IO Unit := do
      ``HeterogeneousQuotient.firstOfCoherence, ``QuotientDecision.ofSound,
      ``QuotientDecision.exactOfDecidable, ``QuotientDecision.decisionsOnRepresentatives,
      ``QuotientDecision.soundFromAgreement, ``QuotientDecision.funextOfPositiveDecision] ++
-    [``ClassicalOrderDecisions.fromLawfulBEq, ``ClassicalOrderDecisions.fromLawfulOrd] ++
+    [``ClassicalOrderDecisions.fromLawfulBEq, ``ClassicalOrderDecisions.fromLawfulOrd,
+      ``ClassicalOrderDecisions.lawfulEqualityResults, ``ClassicalOrderDecisions.lawfulOrderingResults] ++
     ContainerEquality.witnesses.map (fun row => row.2.2) ++
     [``ConstructorNormalization.propextOfDecision, ``ConstructorNormalization.addCancelOfSucc,
      ``ConstructorNormalization.prefixEqualityOfCons] ++

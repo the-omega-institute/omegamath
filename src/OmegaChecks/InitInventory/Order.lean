@@ -111,8 +111,66 @@ private theorem officialOrd (p : Prop) :
   change (if p then if p then Ordering.eq else .lt else .gt) = .eq ↔ p
   by_cases h : p <;> simp [h]
 
+/-- The Bool input is fixed. Only the proposition inside the order relation varies. -/
+@[noinline] def minResult (make : type_of% @Classical.Order.instMin.{0}) (p : Prop) : Bool :=
+  (@make Bool (testOrder p)).min true false
+
+@[noinline] def maxResult (make : type_of% @Classical.Order.instMax.{0}) (p : Prop) : Bool :=
+  (@make Bool (testOrder p)).max true false
+
+@[noinline] def equalityResult (make : type_of% @Classical.Order.instBEq.{0}) (p : Prop) : Bool :=
+  (@make Bool (testOrder p)).beq true false
+
+@[noinline] def orderingResult (make : type_of% @Classical.Order.instOrd.{0}) (p : Prop) : Ordering :=
+  (@make Bool (testOrder p)).compare true false
+
+@[noinline] def totalOrderingResult (make : type_of% @Classical.Order.instOrd.{0}) (p : Prop) : Ordering :=
+  (@make Bool (totalTestOrder p)).compare true false
+
+private theorem differentResults {α : Type} {observe : Prop → α} {accept : α → Prop}
+    (reflects : ∀ p, accept (observe p) ↔ p) : observe True ≠ observe False :=
+  fun eq => (reflects False).mp (eq ▸ (reflects True).mpr True.intro)
+
+theorem pinnedMinResults :
+    minResult (@Classical.Order.instMin) True ≠ minResult (@Classical.Order.instMin) False :=
+  differentResults (observe := minResult _) (accept := (· = true)) officialMin
+
+theorem pinnedMaxResults :
+    maxResult (@Classical.Order.instMax) True ≠ maxResult (@Classical.Order.instMax) False :=
+  differentResults (observe := maxResult _) (accept := (· = true)) officialMax
+
+theorem pinnedEqualityResults :
+    equalityResult (@Classical.Order.instBEq) True ≠ equalityResult (@Classical.Order.instBEq) False :=
+  differentResults (observe := equalityResult _) (accept := (· = true)) officialBEq
+
+theorem pinnedOrderingResults :
+    orderingResult (@Classical.Order.instOrd) True ≠ orderingResult (@Classical.Order.instOrd) False :=
+  differentResults (observe := orderingResult _) (accept := (· = Ordering.eq)) officialOrd
+
+/-- The public lawful equality field forces the two results apart for every proposed operation. -/
+theorem lawfulEqualityResults (make : type_of% @Classical.Order.instBEq.{0}) (law : BEqLaw (@make)) :
+    equalityResult (@make) True ≠ equalityResult (@make) False :=
+  differentResults (observe := equalityResult (@make)) (accept := (· = true)) fun p =>
+    ((@law Bool (testOrder p)).beq_iff_le_and_ge true false).trans ⟨And.left, fun h => ⟨h, h⟩⟩
+
+/-- Both test relations here are total. The forward comparison alone distinguishes the two cases. -/
+theorem lawfulOrderingResults (isLE : Ordering → Bool) (make : type_of% @Classical.Order.instOrd.{0})
+    (law : OrdLELaw isLE (@make)) :
+    totalOrderingResult (@make) True ≠ totalOrderingResult (@make) False :=
+  differentResults (observe := totalOrderingResult (@make)) (accept := fun o => isLE o = true)
+    fun p => @law Bool (totalTestOrder p) (totalTestOrder_total p) true false
+
+/- Every compiled result function passes only the constructor to its worker. The argument
+holding the test proposition is erased, for both constant and total relations. -/
 run_cmd
-  for name in [``fromMin, ``fromMax, ``fromBEq, ``fromOrd, ``fromLawfulBEq, ``fromLawfulOrd] do
+  for n in [``minResult, ``maxResult, ``equalityResult, ``orderingResult, ``totalOrderingResult] do
+    let some (.fdecl _ #[make, relation] .uint8
+      (.vdecl tag .uint8 (.fap worker #[.var supplied]) (.ret (.var result))) _) := IR.findEnvDecl (← getEnv) n
+      | throwError "unexpected compiled order client {n}"
+    unless relation.ty == .erased && supplied == make.x && result == tag && worker == n.str "_redArg" do
+      throwError "order client {n} retains a runtime argument other than its constructor"
+  for name in [``fromMin, ``fromMax, ``fromBEq, ``fromOrd, ``fromLawfulBEq, ``fromLawfulOrd,
+      ``lawfulEqualityResults, ``lawfulOrderingResults] do
     unless (← collectAxioms name).isEmpty do throwError "order observation uses axioms: {name}"
 
 end ClassicalOrderDecisions

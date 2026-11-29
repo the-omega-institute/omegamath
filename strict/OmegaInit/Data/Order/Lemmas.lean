@@ -44,3 +44,11 @@ port_proof Std.le_of_not_ge
 port_proof Std.not_le_of_gt
 port_proof Std.min_eq_ite by_constructive_casts
 port_proof Std.max_eq_ite by_constructive_casts
+
+/- Open: Classical.Order.instMin, instMax and instBEq compute different Bool results
+on true and false for the two constant relations True and False. Lean erases the relation
+in each of those three clients. Classical.Order.instLawfulOrderBEq requires the same
+two different results of any proposed BEq constructor. In Init.Data.Order.LemmasExtra,
+Classical.Order.instOrd also distinguishes the two constant relations, while
+Classical.Order.instLawfulOrderOrd distinguishes two total test relations via isLE_compare.
+See ClassicalOrderDecisions in OmegaChecks.InitInventory.Order for the pinned observations and compiled clients. -/
