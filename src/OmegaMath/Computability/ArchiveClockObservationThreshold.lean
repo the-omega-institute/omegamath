@@ -128,6 +128,95 @@ private theorem addEdgeDistance_exact {V : Type} [DecidableEq V] {edge : V → V
       exact ⟨n,List.mem_filterMap.mpr ⟨throughEdge costs b a start finish c,by simp,found⟩,
         Nat.le_trans lower short⟩
 
+private theorem WeightedWalk.flipDirection {V : Type} {edge : V → V → Nat → Prop}
+    (symm : ∀ x y w, edge x y w → edge y x w)
+    {a b : V} {w : Nat} (path : WeightedWalk edge a w b) :
+    WeightedWalk edge b w a := by
+  induction path with
+  | nil => exact .nil
+  | @snoc n x y c _ link prior =>
+    have one : WeightedWalk edge y c x := by
+      simpa only [Nat.zero_add] using WeightedWalk.snoc WeightedWalk.nil (symm x y c link)
+    simpa only [Nat.add_comm c n] using one.append prior
+
+private theorem disconnect_missing_routes {V : Type} {edge : V → V → Nat → Prop}
+    (symm : ∀ x y w, edge x y w → edge y x w)
+    (costs : V → V → Option Nat)
+    (exactCost : ∀ x y, ExactMinimum (fun w => WeightedWalk edge x w y) (costs x y))
+    (a b start finish : V) (c : Nat)
+    (separated : costs a b = none) :
+    (costs start finish = none ∨
+      (throughEdge costs a b start finish c = none ∧ throughEdge costs b a start finish c = none)) ∧
+    (throughEdge costs a b start finish c = none ∨ throughEdge costs b a start finish c = none) := by
+  have oldNoPath : ¬ ∃ n, WeightedWalk edge a n b := by
+    intro ⟨n, trace⟩
+    obtain ⟨best, found, _⟩ := (exactCost a b).2 n trace
+    rw [separated] at found
+    cases found
+  have givenBeforeAfter (x y : V) (w : Nat) (found : throughEdge costs x y start finish c = some w) :
+      ∃ left right, WeightedWalk edge start left x ∧ WeightedWalk edge y right finish := by
+    obtain ⟨left, first, after⟩ := Option.bind_eq_some_iff.mp found
+    obtain ⟨right, second, _⟩ := Option.map_eq_some_iff.mp after
+    exact ⟨left,right,(exactCost start x).1 left first,(exactCost y finish).1 right second⟩
+  have reversal (s t : V) (w : Nat) (trace : WeightedWalk edge s w t) :
+      WeightedWalk edge t w s := trace.flipDirection symm
+  refine ⟨?_,?_⟩
+  · cases h : costs start finish with
+    | none => exact Or.inl rfl
+    | some w =>
+      have known := (exactCost start finish).1 _ h
+      apply Or.inr
+      constructor
+      · cases forward : throughEdge costs a b start finish c with
+        | none => rfl
+        | some value =>
+          obtain ⟨left,right,first,last⟩ := givenBeforeAfter a b value forward
+          exact False.elim (oldNoPath ⟨_,((reversal _ _ _ first).append known).append
+            (reversal _ _ _ last)⟩)
+      · cases reverse : throughEdge costs b a start finish c with
+        | none => rfl
+        | some value =>
+          obtain ⟨left,right,first,last⟩ := givenBeforeAfter b a value reverse
+          exact False.elim (oldNoPath ⟨_,(last.append (reversal _ _ _ known)).append first⟩)
+  · cases forward : throughEdge costs a b start finish c with
+    | none => exact Or.inl rfl
+    | some firstWeight =>
+      apply Or.inr
+      cases reverse : throughEdge costs b a start finish c with
+      | none => rfl
+      | some secondWeight =>
+        obtain ⟨left,right,first,last⟩ := givenBeforeAfter a b firstWeight forward
+        obtain ⟨left',right',first',last'⟩ := givenBeforeAfter b a secondWeight reverse
+        exact False.elim (oldNoPath ⟨_,(reversal _ _ _ first).append first'⟩)
+
+private def addEdgeDistanceFast {V : Type} (costs : V → V → Option Nat)
+    (a b : V) (c : Nat) : V → V → Option Nat :=
+  match costs a b with
+  | some _ => addEdgeDistance costs a b c
+  | none => fun start finish => (costs start finish).or
+      ((throughEdge costs a b start finish c).or (throughEdge costs b a start finish c))
+
+private theorem addEdgeDistanceFast_eq {V : Type} {edge : V → V → Nat → Prop}
+    (symm : ∀ x y w, edge x y w → edge y x w)
+    (costs : V → V → Option Nat)
+    (exactCost : ∀ x y, ExactMinimum (fun w => WeightedWalk edge x w y) (costs x y))
+    (a b : V) (c : Nat) (start finish : V) :
+    addEdgeDistanceFast costs a b c start finish = addEdgeDistance costs a b c start finish := by
+  cases separated : costs a b with
+  | some old => simp [addEdgeDistanceFast,separated]
+  | none =>
+    simp only [addEdgeDistanceFast,separated]
+    obtain ⟨h1,h2⟩ := disconnect_missing_routes symm costs exactCost a b start finish c separated
+    unfold addEdgeDistance
+    rcases h1 with noOld | ⟨noLeft,noRight⟩
+    · rcases h2 with noLeft | noRight
+      · rw [noOld,noLeft]
+        cases throughEdge costs b a start finish c <;> rfl
+      · rw [noOld,noRight]
+        cases throughEdge costs a b start finish c <;> rfl
+    · rw [noLeft,noRight]
+      cases costs start finish <;> rfl
+
 private def UndirectedWeightedArcs {V : Type} (arcs : List (V × V × Nat))
     (a b : V) (w : Nat) : Prop := (a,b,w) ∈ arcs ∨ (b,a,w) ∈ arcs
 
@@ -155,8 +244,9 @@ private def distanceTableByInsertion {n : Nat} :
   | [] => Vector.ofFn fun a => Vector.ofFn fun b => if a = b then some 0 else none
   | (a,b,w) :: remaining =>
     let prior := distanceTableByInsertion remaining
+    let update := addEdgeDistanceFast (fun x y => prior[x.val][y.val]) a b w
     Vector.ofFn fun source => Vector.ofFn fun finish =>
-      addEdgeDistance (fun x y => prior[x.val][y.val]) a b w source finish
+      update source finish
 
 private theorem distanceTableByInsertion_exact {n : Nat} (arcs : List (Fin n × Fin n × Nat))
     (a b : Fin n) : ExactMinimum (fun w => WeightedWalk (UndirectedWeightedArcs arcs) a w b)
@@ -181,6 +271,8 @@ private theorem distanceTableByInsertion_exact {n : Nat} (arcs : List (Fin n × 
     obtain ⟨x,y,weight⟩ := head
     rw [UndirectedWeightedArcs.cons]
     simp only [distanceTableByInsertion, Vector.getElem_ofFn]
+    rw [addEdgeDistanceFast_eq (edge := UndirectedWeightedArcs tail)
+      (fun _ _ _ h => h.elim Or.inr Or.inl) _ prior]
     exact addEdgeDistance_exact _ prior x y weight a b
 
 private def observationDistanceArcs (p q : Nat) (hp : 0 < p) (hq : 0 < q) (cap : Nat → Nat) :
