@@ -243,6 +243,110 @@ run_cmd do
   unless (← collectAxioms ``funextOfTwoReads).isEmpty do
     throwError "the two-output reader witness uses axioms"
 
+/-- Pointwise equal endomorphisms of every type in this universe are equal. -/
+def EndomorphismExtensionality.{w} : Prop := ∀ {T : Type w} {f g : T → T}, (∀ x, f x = g x) → f = g
+
+private theorem extOfTwoReads (h : TwoReadCongruence.{u}) : EndomorphismExtensionality.{u} := by
+  intro T f g agree
+  exact congrArg (fun (q : ReaderM T (Option T)) x => (q x).getD x) (h agree)
+
+private theorem extForFunctions (ext : EndomorphismExtensionality.{u}) {A B : Type u}
+    {f g : A → B} (agree : ∀ x, f x = g x) : f = g := by
+  let embed (h : A → B) (s : Sum A B) : Sum A B := Sum.rec (fun x => .inr (h x)) Sum.inr s
+  have eq : embed f = embed g := ext (fun s => by
+    cases s with
+    | inl x => exact congrArg Sum.inr (agree x)
+    | inr x => rfl)
+  exact congrArg (fun k x => Sum.rec (motive := fun _ => B) (fun _ => f x) id (k (.inl x))) eq
+
+private theorem callbackEq (ext : EndomorphismExtensionality.{u}) {A B C : Type u} {P : A → Prop}
+    {f g : (x : A) → P x → B → C} (h : ∀ x p b, f x p b = g x p b) : f = g := by
+  let pack (k : (x : A) → P x → B → C) (t : Subtype P × B) := k t.1.val t.1.property t.2
+  have eq : pack f = pack g := extForFunctions ext fun t => h _ _ _
+  exact congrArg (fun k x hx b => k (⟨x, hx⟩, b)) eq
+
+/-- Pack the membership evidence and the accumulator into the domain of a single callback. -/
+local macro "range_congr_from_ext " e:ident : tactic =>
+  `(tactic| (intros; subst_eqs; rename_i init r f g agree
+             exact congrArg (fun k => forIn' r init k) (callbackEq $e (f := f) (g := g) agree)))
+
+theorem rccExt : (type_of% @Std.Rcc.forIn'_congr.{u,u}) ↔ EndomorphismExtensionality.{u} := by
+  refine ⟨fun law => extOfTwoReads (ofRcc law), fun ext => ?_⟩
+  range_congr_from_ext ext
+
+theorem funextOfRcc (law : type_of% @Std.Rcc.forIn'_congr.{max 1 u v, max 1 u v}) : type_of% @funext.{u,v} :=
+  funextOfTwoReads (ofRcc law)
+
+theorem rcoExt : (type_of% @Std.Rco.forIn'_congr.{u,u}) ↔ EndomorphismExtensionality.{u} := by
+  refine ⟨fun law => extOfTwoReads (ofRco law), fun ext => ?_⟩
+  range_congr_from_ext ext
+
+theorem funextOfRco (law : type_of% @Std.Rco.forIn'_congr.{max 1 u v, max 1 u v}) : type_of% @funext.{u,v} :=
+  funextOfTwoReads (ofRco law)
+
+theorem rciExt : (type_of% @Std.Rci.forIn'_congr.{u,u}) ↔ EndomorphismExtensionality.{u} := by
+  refine ⟨fun law => extOfTwoReads (ofRci law), fun ext => ?_⟩
+  range_congr_from_ext ext
+
+theorem funextOfRci (law : type_of% @Std.Rci.forIn'_congr.{max 1 u v, max 1 u v}) : type_of% @funext.{u,v} :=
+  funextOfTwoReads (ofRci law)
+
+theorem rocExt : (type_of% @Std.Roc.forIn'_congr.{u,u}) ↔ EndomorphismExtensionality.{u} := by
+  refine ⟨fun law => extOfTwoReads (ofRoc law), fun ext => ?_⟩
+  range_congr_from_ext ext
+
+theorem funextOfRoc (law : type_of% @Std.Roc.forIn'_congr.{max 1 u v, max 1 u v}) : type_of% @funext.{u,v} :=
+  funextOfTwoReads (ofRoc law)
+
+theorem rooExt : (type_of% @Std.Roo.forIn'_congr.{u,u}) ↔ EndomorphismExtensionality.{u} := by
+  refine ⟨fun law => extOfTwoReads (ofRoo law), fun ext => ?_⟩
+  range_congr_from_ext ext
+
+theorem funextOfRoo (law : type_of% @Std.Roo.forIn'_congr.{max 1 u v, max 1 u v}) : type_of% @funext.{u,v} :=
+  funextOfTwoReads (ofRoo law)
+
+theorem roiExt : (type_of% @Std.Roi.forIn'_congr.{u,u}) ↔ EndomorphismExtensionality.{u} := by
+  refine ⟨fun law => extOfTwoReads (ofRoi law), fun ext => ?_⟩
+  range_congr_from_ext ext
+
+theorem funextOfRoi (law : type_of% @Std.Roi.forIn'_congr.{max 1 u v, max 1 u v}) : type_of% @funext.{u,v} :=
+  funextOfTwoReads (ofRoi law)
+
+theorem ricExt : (type_of% @Std.Ric.forIn'_congr.{u,u}) ↔ EndomorphismExtensionality.{u} := by
+  refine ⟨fun law => extOfTwoReads (ofRic law), fun ext => ?_⟩
+  range_congr_from_ext ext
+
+theorem funextOfRic (law : type_of% @Std.Ric.forIn'_congr.{max 1 u v, max 1 u v}) : type_of% @funext.{u,v} :=
+  funextOfTwoReads (ofRic law)
+
+theorem rioExt : (type_of% @Std.Rio.forIn'_congr.{u,u}) ↔ EndomorphismExtensionality.{u} := by
+  refine ⟨fun law => extOfTwoReads (ofRio law), fun ext => ?_⟩
+  range_congr_from_ext ext
+
+theorem funextOfRio (law : type_of% @Std.Rio.forIn'_congr.{max 1 u v, max 1 u v}) : type_of% @funext.{u,v} :=
+  funextOfTwoReads (ofRio law)
+
+theorem riiExt : (type_of% @Std.Rii.forIn'_congr.{u,u}) ↔ EndomorphismExtensionality.{u} := by
+  refine ⟨fun law => extOfTwoReads (ofRii law), fun ext => ?_⟩
+  range_congr_from_ext ext
+
+theorem funextOfRii (law : type_of% @Std.Rii.forIn'_congr.{max 1 u v, max 1 u v}) : type_of% @funext.{u,v} :=
+  funextOfTwoReads (ofRii law)
+
+/-- The range forms have one pinned law per pair of endpoints. -/
+def extensionalityWitness? (law : Lean.Name) : Option Lean.Name :=
+  match law with
+  | ``Std.Rcc.forIn'_congr => some ``funextOfRcc
+  | ``Std.Rco.forIn'_congr => some ``funextOfRco
+  | ``Std.Rci.forIn'_congr => some ``funextOfRci
+  | ``Std.Roc.forIn'_congr => some ``funextOfRoc
+  | ``Std.Roo.forIn'_congr => some ``funextOfRoo
+  | ``Std.Roi.forIn'_congr => some ``funextOfRoi
+  | ``Std.Ric.forIn'_congr => some ``funextOfRic
+  | ``Std.Rio.forIn'_congr => some ``funextOfRio
+  | ``Std.Rii.forIn'_congr => some ``funextOfRii
+  | _ => none
+
 /- Membership transport cancels inside each callback by proof irrelevance. -/
 local macro "flip_traversal " member:ident : tactic =>
   `(tactic| constructor <;> intro h <;> intros <;> rename_i callback <;> first

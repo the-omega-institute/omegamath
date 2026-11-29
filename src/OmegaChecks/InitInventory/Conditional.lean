@@ -64,11 +64,6 @@ public def conditionalConsequence? (owner name : Name) : Option (String × Name 
     return ("∀ f : Nat → Bool, Decidable (∃ n, f n = true)",
       ``OmegaChecks.InitBoundaries.Collector.limitedOmniscienceFromLawfulLoop,
       "The unrestricted default-loop operand in the pinned type satisfies the pinned LawfulIteratorLoop field on finite identity-monad iterators")
-  if owner == `Init.Data.Range.Polymorphic.Lemmas && [``Std.Rcc.forIn'_congr, ``Std.Rco.forIn'_congr,
-      ``Std.Rci.forIn'_congr, ``Std.Roc.forIn'_congr, ``Std.Roo.forIn'_congr, ``Std.Roi.forIn'_congr,
-      ``Std.Ric.forIn'_congr, ``Std.Rio.forIn'_congr, ``Std.Rii.forIn'_congr].contains name then
-    return ((``funext).toString, ``OmegaChecks.InitBoundaries.RangeCongruence.funextOfTwoReads,
-      "The first output saves the reader input and the next applies the callback to it and stops, as checked for this range's finite loop")
   if owner == `Init.Data.Range.Polymorphic.RangeIterator && [``Std.Rxc.Iterator.instLawfulIteratorLoop,
       ``Std.Rxo.Iterator.instLawfulIteratorLoop, ``Std.Rxi.Iterator.instLawfulIteratorLoop].contains name then
     return ((``funext).toString, ``OmegaChecks.InitBoundaries.RangeLoopLift.funextFromTwoSteps,

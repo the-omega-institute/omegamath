@@ -868,6 +868,11 @@ def check_strict_function_extensionality(product, stage, rows, checked_sites):
     lib = product / "lib"
     full = (lib / "OmegaInit.olean").is_file()
     traversal_names = {"ArrayLoopCongruence", "MonadicTraversal", "IteratorLoopCongruence"}
+    range_owner = "Init.Data.Range.Polymorphic.Lemmas"
+    finite_range = "OmegaInit.Data.Range.Polymorphic.Fin"
+    range_model = (lib / Path(*finite_range.split("."))).with_suffix(".olean").is_file()
+    if range_model:
+        traversal_names.add("RangeCongruence")
     sites = []
     for row in rows:
         if row["matchingNameAndModule"] or row.get("logicalConsequence") != "funext" or row.get("requiredBehavior"):
@@ -882,6 +887,8 @@ def check_strict_function_extensionality(product, stage, rows, checked_sites):
     if not sites:
         return {}, {}
     owners = ["OmegaInit"] if full else sorted({"Omega" + owner for owner, _, _ in sites})
+    if not full and any(owner == range_owner for owner, _, _ in sites):
+        owners.append(finite_range)
     request = stage / "function-extensionality-sites.json"
     request.write_text(json.dumps(sites))
     output = stage / "strict-function-extensionality.json"

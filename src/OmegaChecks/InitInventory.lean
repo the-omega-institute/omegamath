@@ -97,6 +97,9 @@ private def installedModules (dir : System.FilePath) (root : Name) : IO (Array N
 /-- Additional logical consequences with separate proof terms. These do not discharge a
 missing official interface in the completeness check. -/
 private def logicalConsequence? (owner name : Name) : Option (Name × Name) := do
+  if owner == `Init.Data.Range.Polymorphic.Lemmas then
+    if let some witness := OmegaChecks.InitBoundaries.RangeCongruence.extensionalityWitness? name then
+      return (``funext, witness)
   if owner == `Init.Internal.Order.Basic then
     match name with
     | ``Lean.Order.instMonoBindReaderT => return (``funext, ``OmegaChecks.InitBoundaries.TransformerBindOrder.pinnedReader)

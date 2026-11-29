@@ -20,6 +20,21 @@ private def sourceLevels (rule proof : ConstantInfo) : MetaM (List Level) := do
   if levels.any Level.hasMVar then throwError "unresolved source universe in {proof.name}"
   return levels
 
+/-- The generated range instance uses the finite loop itself. The kernel must accept
+the translated instance comparison by reflexivity at every argument. -/
+private def forallRefl? : Expr → Option Expr
+  | .forallE n d b bi => return .lam n d (← forallRefl? b) bi
+  | type => do
+    let .const `Eq levels := type.getAppFn | none
+    let #[t, x, _] := type.getAppArgs | none
+    return mkApp2 (.const `Eq.refl levels) t x
+
+private def rangeHelper? (owner : Name) (proof : ConstantInfo) : Option Expr := do
+  if owner == `OmegaChecks.InitPort.Alternatives.RangeLoop then
+    return ← proof.value? (allowOpaque := true)
+  guard (owner == `OmegaChecks.Interface.Equations.RangeLoop && proof.isTheorem)
+  forallRefl? proof.type
+
 private def suppliedOrder? (name : Name) : Option (Name × Name) :=
   match name with
   | `Lean.Order.instMonoBindReaderT =>
@@ -47,7 +62,9 @@ public def main (args : List String) : IO Unit := do
     let levels ← ((sourceLevels rule original).run').toIO' {fileName := "<source signature>", fileMap := default} {env := source}
     let orderInfo := suppliedOrder? name
     let witnessName := orderInfo.map (·.2) |>.getD witness
-    kernel ← restoreEvidence source kernel witnessName
+    let range := owner == `Init.Data.Range.Polymorphic.Lemmas
+    let restore := if range then restoreEvidenceWith rangeHelper? else restoreEvidence
+    kernel ← restore source kernel witnessName
     let port := portName witnessName
     let some proof := kernel.find? port | throw <| IO.userError s!"missing {port}"
     let [u, v] := proof.levelParams.map Level.param | throw <| IO.userError s!"expected two universes in {port}"
@@ -76,6 +93,20 @@ public def main (args : List String) : IO Unit := do
     let env := Environment.ofKernelEnv kernel
     unless (Kernel.check env {} expected).isOk && Kernel.isDefEqGuarded env {} expected proof.type do
       throw <| IO.userError s!"incorrect strict implication for {name}"
+    if range then
+      let .str (.str `Std kind) "forIn'_congr" := name | throw <| IO.userError s!"unexpected range law {name}"
+      let scope := `OmegaChecks.InitBoundaries.RangeCongruence
+      let iffName := scope.str (kind.toLower ++ "Ext")
+      kernel ← restore source kernel iffName
+      let some eqv := kernel.find? (portName iffName) | throw <| IO.userError s!"missing {iffName}"
+      let [level] := eqv.levelParams.map Level.param | throw <| IO.userError "expected one common universe"
+      let site := translate portName (rule.type.instantiateLevelParams rule.levelParams [level, level])
+      let cond := mkConst (portName (scope.str "EndomorphismExtensionality")) [level]
+      let expected := mkApp2 (mkConst `Omega.Iff) site cond
+      unless rule.levelParams.length == 2 && eqv.isTheorem &&
+          Kernel.isDefEqGuarded (.ofKernelEnv kernel) {} eqv.type expected do
+        throw <| IO.userError s!"incorrect same-universe equivalence for {name}"
+      roots := roots.push (portName iffName)
     roots := roots.push port
     rows := rows.push row
   let count ← replayStrict kernel roots

@@ -18,20 +18,23 @@ public def typeNeedsConstant (visible : Environment) (type : Expr) (name : Name)
   | .error (.unknownConstant _ missing) => missing == name
   | _ => false
 
-/-- Import the proof helpers from the inventory and use the existing strict declarations for Init. -/
-public partial def restoreEvidence (source : Environment) (kernel : Kernel.Environment)
+/-- Rebuild inventory proofs. A caller can supply a constructive body for an additional helper.
+Every body is checked against the translated type before it enters the fresh kernel. -/
+public partial def restoreEvidenceWith (extra : Name → ConstantInfo → Option Expr) (source : Environment) (kernel : Kernel.Environment)
     (n : Name) : IO Kernel.Environment := do
   let name := portName n
   if (kernel.find? name).isSome then return kernel
   let some proof := source.find? n | throw <| IO.userError s!"missing source {n}"
   let some modIdx := source.getModuleIdxFor? n | throw <| IO.userError s!"missing module {n}"
-  unless (`OmegaChecks.InitInventory).isPrefixOf source.header.moduleNames[modIdx.toNat]! do
-    throw <| IO.userError s!"missing strict dependency {name}"
+  let owner := source.header.moduleNames[modIdx.toNat]!
+  let body ← if (`OmegaChecks.InitInventory).isPrefixOf owner then
+    (proof.value? (allowOpaque := true)).elim (throw <| IO.userError s!"missing proof body {n}") pure
+  else
+    (extra owner proof).elim (throw <| IO.userError s!"missing strict dependency {name}") pure
   let mut kernel := kernel
-  for dep in proof.getUsedConstantsAsSet do
-    kernel ← restoreEvidence source kernel dep
+  for dep in proof.type.getUsedConstants ++ body.getUsedConstants do
+    kernel ← restoreEvidenceWith extra source kernel dep
   let type := translate portName proof.type
-  let some body := proof.value? (allowOpaque := true) | throw <| IO.userError s!"missing proof body {n}"
   let value := translate portName body
   let decl ← match proof with
     | .thmInfo t => pure (Declaration.thmDecl {t with name, type, value, all := [name]})
@@ -39,6 +42,9 @@ public partial def restoreEvidence (source : Environment) (kernel : Kernel.Envir
     | _ => throw <| IO.userError s!"unsupported witness dependency {name}"
   let .ok next := kernel.addDeclCore 0 1000 decl none | throw <| IO.userError s!"failed to check evidence {name}"
   return next
+
+/-- Import the proof helpers from the inventory and use the existing strict declarations for Init. -/
+public def restoreEvidence := restoreEvidenceWith (fun _ _ => none)
 
 /-- Replay the named declarations and their transitive dependencies in an empty kernel. -/
 public def replayStrict (env : Kernel.Environment) (roots : Array Name) : IO Nat := do

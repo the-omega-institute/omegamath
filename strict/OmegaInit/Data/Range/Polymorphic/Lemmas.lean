@@ -23,6 +23,12 @@ recovers decidable strict comparison from decidable weak comparison. Rii uses
 the strict relation of the enumeration itself. The reverse Roi law requires a
 decidable strict comparison on the element type.
 
+For all nine forIn'_congr laws, specializing the complete signature to one
+universe is equivalent to function extensionality for endomorphisms on every
+type in that universe. The specialization at max 1 u v entails dependent
+function extensionality at arbitrary u and v. The strict kernel checks both
+directions using two successive outputs of the finite range instance.
+
 The original proof of each open law reaches the dependency shown here.
 Std.Rcc.forIn'_congr    _private.Init.Data.Range.Polymorphic.Lemmas.0.Std.Rcc.forIn'_congr._simp_1_1
 Std.Rcc.forIn'_eq_forIn'_toArray    Array.forIn'_congr
