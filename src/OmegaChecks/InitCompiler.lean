@@ -595,7 +595,8 @@ private def annotateDefaultType (name : Name) (translated : Expr) : CoreM Expr :
         let some body ← finiteProof? src info.type | throwError "no finite case proof for {info.name}"
         ofExcept (translateProofTerm src body)
       else do
-        let some body := elementaryProof? (← getEnv) type | throwError "no reflexivity or assumption proof"
+        let some body := elementaryProof? (← withoutExporting getEnv) type
+          | throwError "no reflexivity or assumption proof"
         pure body
       let expose := !stx[3][1].isNone
       if expose then

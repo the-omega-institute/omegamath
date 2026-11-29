@@ -154,6 +154,10 @@ port_proof String.byteIdx_rawEndPos by_constructive_rules keeping_private_names 
 
 port_proof String.Pos.Raw.isValid_of_eq_rawEndPos by_constructive_rules keeping_private_names with_pinned_visibility
 
+port_definition String.instDecidableLePos_1 with_native_code keeping_private_names with_pinned_visibility
+port_definition String.Slice.Pos._sizeOf_1 keeping_private_names with_pinned_visibility
+port_definition String.Slice.Pos._sizeOf_inst keeping_private_names with_pinned_visibility
+
 port_direct_simp_rules
 
 attribute [instance] Omega.instAppendString
