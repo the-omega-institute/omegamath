@@ -62,9 +62,9 @@ The constructor's injection and congruence give the forward and reverse implicat
 
 namespace Omega.Std.Iterators.Types
 /-- Traverse a finite ULiftIterator iterator with its termination witness. -/
-public instance (priority := 100) ULiftIterator._finiteIteratorLoop.{s,w,v,u,x,y}
-    {α : Type w} {m : Type w → Type u} {n : Type (max w s) → Type v} {β : Type w}
-    {lift : ⦃γ : Type w⦄ → m γ → ULiftT.{s,w,v} n γ} {o : Type x → Type y}
+public instance (priority := 100) ULiftIterator._finiteIteratorLoop.{v,u,v',u',x,x'}
+    {α : Type u} {m : Type u → Type u'} {n : Type (max u v) → Type v'} {β : Type u}
+    {lift : ⦃γ : Type u⦄ → m γ → ULiftT.{v,u,v'} n γ} {o : Type x → Type x'}
     [Monad n] [Monad o] [Iterator α m β] [Finite (ULiftIterator α m n β lift) n] :
     IteratorLoop (ULiftIterator α m n β lift) n o :=
   let loop {σ δ : Type _} {m : Type _ → Type _} {n : Type _ → Type _}

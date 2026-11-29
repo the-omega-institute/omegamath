@@ -89,9 +89,9 @@ public theorem finiteMapAgreement.{w,w',w'',x,x'} :
     IteratorLoop (Types.Attach α m P) m n :=
   Types.Attach.instIteratorLoop
 
-@[expose, instance_reducible] public def liftReference.{s,w,v,u,x,y}
-    {α : Type w} {m : Type w → Type u} {n : Type (max w s) → Type v} {β : Type w}
-    {lift : ⦃γ : Type w⦄ → m γ → ULiftT.{s,w,v} n γ} {o : Type x → Type y}
+@[expose, instance_reducible] public def liftReference.{v,u,v',u',x,x'}
+    {α : Type u} {m : Type u → Type u'} {n : Type (max u v) → Type v'} {β : Type u}
+    {lift : ⦃γ : Type u⦄ → m γ → ULiftT.{v,u,v'} n γ} {o : Type x → Type x'}
     [Monad n] [Monad o] [Iterator α m β] [Finite (Types.ULiftIterator α m n β lift) n] :
     IteratorLoop (Types.ULiftIterator α m n β lift) n o :=
   Types.ULiftIterator.instIteratorLoop
@@ -120,14 +120,14 @@ public theorem attachAgreement.{w,w',x,x'} :
   rw [← agreement]
   rfl
 
-@[expose, instance_reducible] public def liftImplementation.{s,w,v,u,x,y} :
-    type_of% @liftReference.{s,w,v,u,x,y} :=
+@[expose, instance_reducible] public def liftImplementation.{v,u,v',u',x,x'} :
+    type_of% @liftReference.{v,u,v',u',x,x'} :=
   fun {_ _ _ _ _ _} _ _ _ _ => {
     forIn := fun liftStep acc p it init =>
       implementation liftStep acc p IteratorLoop.wellFounded_of_finite it init _ (fun _ h => h) }
 
-public theorem liftAgreement.{s,w,v,u,x,y} :
-    @liftReference.{s,w,v,u,x,y} = @liftImplementation.{s,w,v,u,x,y} := by
+public theorem liftAgreement.{v,u,v',u',x,x'} :
+    @liftReference.{v,u,v',u',x,x'} = @liftImplementation.{v,u,v',u',x,x'} := by
   unfold liftImplementation
   rw [← agreement]
   rfl
