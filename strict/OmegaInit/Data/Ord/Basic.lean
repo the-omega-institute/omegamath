@@ -468,6 +468,8 @@ attribute [inline] Omega.compareOfLessAndEq
 port_definition instOrdNat with_native_code
 port_definition instOrdInt with_native_code
 attribute [instance] Omega.instOrdNat Omega.instOrdInt
+port_definition instOrdBitVec with_native_code with_pinned_visibility
+attribute [instance] Omega.instOrdBitVec
 
 port_definition List.compareLex._sparseCasesOn_1
 port_definition List.compareLex.match_1
@@ -489,3 +491,7 @@ port_proof List.compareLex_cons_nil by_reflexivity
 port_proof List.compareLex.eq_4 by_reflexivity
 port_alternative_proof List.compareLex_cons_cons from OmegaChecks.InitPort.Alternatives.Compare
 port_alternative_proof List.isLE_compareLex_nil_left from OmegaChecks.InitPort.Alternatives.Compare
+
+port_proof compareOfLessAndEq_eq_swap_of_lt_iff_not_gt_and_ne by_constructive_casts
+port_alternative_proof lt_iff_not_gt_and_ne_of_antisymm_of_total_of_not_le from OmegaChecks.InitPort.Alternatives.Compare
+port_alternative_proof compareOfLessAndEq_eq_eq from OmegaChecks.InitPort.Alternatives.Compare

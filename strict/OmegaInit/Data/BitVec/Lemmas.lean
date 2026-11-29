@@ -42,3 +42,15 @@ port_private_declaration BitVec.getLsbD_cons._proof_1_5 by_constructive_rules
 port_proof BitVec.getLsbD_cons by_constructive_rules keeping_private_names with_pinned_visibility
 
 attribute [defeq] Omega.BitVec.toNat_zero
+
+port_proof BitVec.le_def by_constructive_casts
+port_proof BitVec.toNat_eq by_constructive_casts
+port_proof BitVec.le_antisymm by_constructive_casts
+port_proof BitVec.le_def._simp_1 by_reflexivity with_pinned_visibility
+port_proof BitVec.le_trans by_constructive_casts
+port_proof BitVec.le_total by_constructive_casts
+port_proof BitVec.not_le by_constructive_casts
+port_proof BitVec.le_refl by_constructive_casts
+/- BitVec.not_le._simp_1 rewrites a negated comparison as a proposition equality.
+BitVec.le_refl._simp_1 equates a reflexive comparison with True. The public
+comparison theorems above give the equivalence and the reflexivity proof. -/

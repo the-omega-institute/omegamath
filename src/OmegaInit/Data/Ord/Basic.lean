@@ -7,7 +7,7 @@ public import OmegaInit.Data.Nat.Bitwise.Basic
 /-! Namespace aliases to the pinned public interface. -/
 public section
 namespace Omega
-export _root_ (List.compareLex.eq_4 List.compareLex.match_1 Ord Ordering Ordering.isLE.match_1 Ordering.isLT.match_1 Ordering.swap.match_1 Ordering.then'.eq_1 Ordering.then.eq_1 Ordering.then.match_1 compare compareLex compareLex.eq_1 compareLex_eq_eq compareOfLessAndEq instDecidableEqOrdering instOrdInt instOrdNat)
+export _root_ (List.compareLex.eq_4 List.compareLex.match_1 Ord Ordering Ordering.isLE.match_1 Ordering.isLT.match_1 Ordering.swap.match_1 Ordering.then'.eq_1 Ordering.then.eq_1 Ordering.then.match_1 compare compareLex compareLex.eq_1 compareLex_eq_eq compareOfLessAndEq compareOfLessAndEq_eq_eq compareOfLessAndEq_eq_swap_of_lt_iff_not_gt_and_ne instDecidableEqOrdering instOrdBitVec instOrdInt instOrdNat lt_iff_not_gt_and_ne_of_antisymm_of_total_of_not_le)
 end Omega
 namespace Omega.List
 export _root_.List (compareLex compareLex_cons_cons compareLex_cons_nil compareLex_nil_cons compareLex_nil_nil compare_eq_compareLex instOrd isLE_compareLex_nil_left)

@@ -20,6 +20,8 @@ port_proof Std.LawfulEqOrd.compare_eq_iff_eq
 port_proof Std.OrientedCmp.isGE_eq_isLE
 
 port_native_records Std.TransCmp, Std.LawfulBEqCmp
+port_proof Std.instReflCmpOfOrientedCmp by_constructive_casts
+attribute [instance] Omega.Std.instReflCmpOfOrientedCmp
 attribute [instance] Omega.Std.TransCmp.toOrientedCmp Omega.Std.LawfulEqCmp.toReflCmp
 port_definition Std.TransOrd
 port_definition Std.LawfulBEqOrd
@@ -62,3 +64,6 @@ port_proof Array.instOrientedCmpCompareLex by_constructive_casts
 attribute [instance] Omega.Array.instOrientedCmpCompareLex
 port_proof Array.instTransCmpCompareLex by_constructive_casts
 attribute [instance] Omega.Array.instTransCmpCompareLex
+
+port_alternative_proof Std.TransOrd.compareOfLessAndEq_of_lt_trans_of_lt_iff from OmegaChecks.InitPort.Alternatives.Compare
+port_alternative_proof Std.TransOrd.compareOfLessAndEq_of_antisymm_of_trans_of_total_of_not_le from OmegaChecks.InitPort.Alternatives.Compare

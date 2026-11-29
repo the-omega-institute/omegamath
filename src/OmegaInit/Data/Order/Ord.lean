@@ -6,7 +6,7 @@ public import OmegaInit.Data.Ord.Array
 /-! Namespace aliases to the pinned public interface. -/
 public section
 namespace Omega
-export _root_ (Std.LawfulBEqOrd.compare_eq_iff_beq Std.LawfulEqOrd.compare_eq_iff_eq Std.LawfulEqOrd.eq_of_compare Std.TransOrd.isLE_trans)
+export _root_ (Std.LawfulBEqOrd.compare_eq_iff_beq Std.LawfulEqOrd.compare_eq_iff_eq Std.LawfulEqOrd.eq_of_compare Std.TransOrd.compareOfLessAndEq_of_antisymm_of_trans_of_total_of_not_le Std.TransOrd.compareOfLessAndEq_of_lt_trans_of_lt_iff Std.TransOrd.isLE_trans)
 end Omega
 namespace Omega.Array
 export _root_.Array (instLawfulBEqCmpCompareLex instLawfulEqCmpCompareLex instOrientedCmpCompareLex instReflCmpCompareLex instTransCmpCompareLex)
@@ -15,7 +15,7 @@ namespace Omega.List
 export _root_.List (instLawfulBEqCmpCompareLex instLawfulEqCmpCompareLex instOrientedCmpCompareLex instReflCmpCompareLex instTransCmpCompareLex)
 end Omega.List
 namespace Omega.Std
-export _root_.Std (LawfulBEqCmp LawfulBEqOrd LawfulEqCmp LawfulEqOrd OrientedCmp OrientedOrd ReflCmp ReflOrd TransCmp TransOrd)
+export _root_.Std (LawfulBEqCmp LawfulBEqOrd LawfulEqCmp LawfulEqOrd OrientedCmp OrientedOrd ReflCmp ReflOrd TransCmp TransOrd instReflCmpOfOrientedCmp)
 end Omega.Std
 namespace Omega.Std.LawfulBEqCmp
 export _root_.Std.LawfulBEqCmp (casesOn compare_eq_iff_beq mk rec recOn)
