@@ -108,16 +108,34 @@ public theorem Lean.Grind.OrderedRing.nonneg_intCast_of_nonneg :
 public theorem Lean.Grind.OrderedRing.neg_intCast_of_neg :
     type_of% @_root_.Lean.Grind.OrderedRing.neg_intCast_of_neg := by
   intro α _ _ _ _ _ _ x h
-  have pos := OrderedRing.pos_intCast_of_pos (R := α) (-x) (Int.neg_pos_of_neg h)
+  have pos := _root_.Lean.Grind.OrderedRing.pos_intCast_of_pos (R := α) (-x) (Int.neg_pos_of_neg h)
   rw [Ring.intCast_neg] at pos
   exact OrderedAdd.neg_pos_iff.mp pos
 
 public theorem Lean.Grind.OrderedRing.nonpos_intCast_of_nonpos :
     type_of% @_root_.Lean.Grind.OrderedRing.nonpos_intCast_of_nonpos := by
   intro α _ _ _ _ _ _ x h
-  have pos := OrderedRing.nonneg_intCast_of_nonneg (R := α) (-x) (Int.neg_nonneg_of_nonpos h)
+  have pos := _root_.Lean.Grind.OrderedRing.nonneg_intCast_of_nonneg (R := α) (-x) (Int.neg_nonneg_of_nonpos h)
   rw [Ring.intCast_neg] at pos
   exact OrderedAdd.neg_nonneg_iff.mp pos
+
+public theorem Lean.Grind.OrderedRing.le_of_intCast_le_intCast :
+    type_of% @_root_.Lean.Grind.OrderedRing.le_of_intCast_le_intCast := by
+  intro α ring le lt law pre ord a b h
+  apply Int.le_of_not_gt
+  intro gt
+  have sign := _root_.Lean.Grind.OrderedRing.neg_intCast_of_neg (R := α) (b - a) (Int.sub_neg_of_lt gt)
+  rw [Ring.intCast_sub] at sign
+  exact Preorder.not_ge_of_lt sign (OrderedAdd.sub_nonneg_iff.mpr h)
+
+public theorem Lean.Grind.OrderedRing.lt_of_intCast_lt_intCast :
+    type_of% @_root_.Lean.Grind.OrderedRing.lt_of_intCast_lt_intCast := by
+  intro α ring le lt law pre ord a b h
+  apply Int.lt_of_not_ge
+  intro ge
+  have sign := _root_.Lean.Grind.OrderedRing.nonpos_intCast_of_nonpos (R := α) (b - a) (Int.sub_nonpos_of_le ge)
+  rw [Ring.intCast_sub] at sign
+  exact Preorder.not_ge_of_lt (OrderedAdd.sub_pos_iff.mpr h) sign
 
 end
 
@@ -173,7 +191,7 @@ set_option linter.defProp false in
     exact ⟨fun e => (h.mp e.symm).symm, fun e => (h.mpr e.symm).symm⟩
 
 set_option linter.defProp false in
-@[instance_reducible] public def Lean.Grind.OrderedRing.instIsCharPOfNatNatOfLawfulOrderLT :
+public theorem Lean.Grind.OrderedRing.instIsCharPOfNatNatOfLawfulOrderLT :
     type_of% @_root_.Lean.Grind.OrderedRing.instIsCharPOfNatNatOfLawfulOrderLT := by
   intro α ring le lt law pre ord
   constructor
@@ -206,10 +224,10 @@ public theorem Lean.Grind.OrderedRing.mul_pos_iff : type_of% @_root_.Lean.Grind.
     | inl pa =>
       cases strictSign nb with
       | inl pb => exact .inl ⟨pa,pb⟩
-      | inr nb => exact False.elim (notNeg (OrderedRing.mul_neg_of_pos_of_neg pa nb))
+      | inr nb => exact False.elim (notNeg (_root_.Lean.Grind.OrderedRing.mul_neg_of_pos_of_neg pa nb))
     | inr na =>
       cases strictSign nb with
-      | inl pb => exact False.elim (notNeg (OrderedRing.mul_neg_of_neg_of_pos na pb))
+      | inl pb => exact False.elim (notNeg (_root_.Lean.Grind.OrderedRing.mul_neg_of_neg_of_pos na pb))
       | inr nb => exact .inr ⟨na,nb⟩
   · rintro (⟨pa,pb⟩ | ⟨na,nb⟩)
     · exact OrderedRing.mul_pos pa pb
@@ -269,7 +287,7 @@ public theorem Lean.Grind.Field.IsOrdered.inv_neg_iff :
   · exact forward
   · intro neg
     apply forward
-    rwa [Field.inv_inv]
+    rwa [_root_.Lean.Grind.Field.inv_inv]
 
 set_option linter.defProp false in
 @[instance_reducible] public def Lean.Grind.instIsCharPIntOfNatNat :

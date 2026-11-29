@@ -727,3 +727,5 @@ port_proof beq_of_eq by_constructive_casts
 port_proof beq_iff_eq by_constructive_casts
 
 port_proof Subtype.ext
+
+port_proof ge_iff_le

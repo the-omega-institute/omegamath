@@ -52,3 +52,7 @@ two different results of any proposed BEq constructor. In Init.Data.Order.Lemmas
 Classical.Order.instOrd also distinguishes the two constant relations, while
 Classical.Order.instLawfulOrderOrd distinguishes two total test relations via isLE_compare.
 See ClassicalOrderDecisions in OmegaChecks.InitInventory.Order for the pinned observations and compiled clients. -/
+
+port_proof Std.le_of_lt
+port_proof Std.lt_of_le_of_lt by_constructive_casts
+port_proof Std.lt_of_lt_of_le by_constructive_casts

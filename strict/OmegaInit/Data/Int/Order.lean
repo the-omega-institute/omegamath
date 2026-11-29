@@ -354,3 +354,12 @@ port_proof Int.ofNat_natAbs_of_nonpos
 
 port_proof Int.min_def by_reflexivity
 port_proof Int.max_def by_reflexivity
+
+port_proof Int.natCast_pos
+port_proof Int.neg_le_neg_iff by_constructive_casts
+port_proof Int.zero_le_neg_iff by_constructive_casts
+port_proof Int.zero_lt_neg_iff by_constructive_casts
+port_proof Int.not_lt_of_ge by_constructive_casts
+port_proof Int.le_of_not_gt by_constructive_casts
+port_proof Int.sub_neg_of_lt by_constructive_casts
+port_proof Int.sub_nonpos_of_le by_constructive_casts
