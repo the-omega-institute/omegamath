@@ -29,13 +29,14 @@ public theorem Lean.Grind.Field.inv_eq_zero_iff : type_of% @_root_.Lean.Grind.Fi
   constructor
   · intro h
     have e := congrArg Inv.inv h
-    rwa [Field.inv_inv, Field.inv_zero] at e
+    rwa [_root_.Lean.Grind.Field.inv_inv, Field.inv_zero] at e
   · rintro rfl
     exact Field.inv_zero
 
 public theorem Lean.Grind.Field.zero_eq_inv_iff : type_of% @_root_.Lean.Grind.Field.zero_eq_inv_iff := by
   intro α _ a
-  exact ⟨fun h => (Field.inv_eq_zero_iff.mp h.symm).symm, fun h => (Field.inv_eq_zero_iff.mpr h.symm).symm⟩
+  exact ⟨fun h => (_root_.Lean.Grind.Field.inv_eq_zero_iff.mp h.symm).symm,
+    fun h => (_root_.Lean.Grind.Field.inv_eq_zero_iff.mpr h.symm).symm⟩
 
 section
 attribute [local instance] Semiring.natCast Ring.intCast
@@ -233,13 +234,13 @@ public theorem Lean.Grind.Field.zpow_add_one : type_of% @_root_.Lean.Grind.Field
     rw [Field.zpow_neg, Field.zpow_natCast]
     have inv (j : Nat) : ((a ^ j)⁻¹ : α) = a⁻¹ ^ j := by
       apply Eq.symm
-      apply Field.eq_inv_of_mul_eq_one
+      apply _root_.Lean.Grind.Field.eq_inv_of_mul_eq_one
       exact (CommSemiring.mul_comm ..).trans (natPowerUnit a nz j)
     rw [inv, inv, Semiring.pow_succ, Semiring.mul_assoc, Field.inv_mul_cancel nz, Semiring.mul_one]
 
 public theorem Lean.Grind.Field.zpow_sub_one : type_of% @_root_.Lean.Grind.Field.zpow_sub_one := by
   intro α _ a nz n
-  have e := congrArg (fun t : α => t * a⁻¹) (Field.zpow_add_one nz (n-1))
+  have e := congrArg (fun t : α => t * a⁻¹) (_root_.Lean.Grind.Field.zpow_add_one nz (n-1))
   rw [Int.sub_add_cancel, Semiring.mul_assoc, Field.mul_inv_cancel nz, Semiring.mul_one] at e
   exact e.symm
 
