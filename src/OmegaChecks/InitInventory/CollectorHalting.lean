@@ -139,6 +139,45 @@ theorem not_computable_filter_map_count (counter : FilterMapEquations.FiniteCoun
       (fun fuel => (Code.evaln fuel c input).isSome)) :=
   not_computable_signal_bound _ (fun g => signalAtSearchOutputLength (@counter.val) counter.property g) input
 
+/-- Apply an all/any observation to the iterator emitting the first successful
+bounded simulation. On a halting program the predicate tests its unique result. -/
+def readsZero {all : Bool} (reader : FilterMapEquations.SingletonBit all) (c : Code) (input : Nat) : Bool :=
+  FilterMapEquations.observeFirst reader (fun k => (Code.evaln k c input).isSome)
+    (fun k => Code.evaln k c input == some 0)
+
+theorem readsZero_of_returns {all : Bool} (reader : FilterMapEquations.SingletonBit all) {c : Code}
+    {input output : Nat} (h : output ∈ c.eval input) : readsZero reader c input = (output == 0) := by
+  obtain ⟨fuel, atFuel⟩ := Code.evaln_complete.mp h
+  have hit := Option.isSome_iff_exists.mpr ⟨output, atFuel⟩
+  obtain ⟨k, present, bit⟩ := FilterMapEquations.observeFirst_spec reader
+    (fun k => (Code.evaln k c input).isSome) (fun k => Code.evaln k c input == some 0) (n := fuel)
+    (fun i seen => by
+      obtain ⟨x, hx⟩ := Option.isSome_iff_exists.mp seen
+      exact Option.isSome_iff_exists.mpr ⟨x, Code.evaln_mono (Nat.le_succ i) hx⟩) hit
+  obtain ⟨x, hx⟩ := Option.isSome_iff_exists.mp present
+  have same : x = output := Part.mem_unique (Code.evaln_sound hx) h
+  simpa [readsZero, hx, same] using bit
+
+/-- A computable reader would predict whether a terminating program returns zero.
+Kleene's fixed point applied to the opposite constant program contradicts each possible answer. -/
+theorem not_computable_filter_map_bit {all : Bool} (reader : FilterMapEquations.SingletonBit all)
+    (input : Nat) : ¬ Computable (fun c : Code => readsZero reader c input) := by
+  intro compute
+  obtain ⟨c, eqn⟩ := Code.fixed_point
+    (compute.cond (Computable.const (Code.const 1)) (Computable.const (Code.const 0)))
+  have self := congrFun eqn input
+  cases result : readsZero reader c input with
+  | false =>
+    have returns : 0 ∈ c.eval input := by
+      rw [← self]
+      simp [result, Code.eval_const]
+    simpa [result] using readsZero_of_returns reader returns
+  | true =>
+    have returns : 1 ∈ c.eval input := by
+      rw [← self]
+      simp [result, Code.eval_const]
+    simpa [result] using readsZero_of_returns reader returns
+
 /-- Matching index zero on every finite iterator already forces a noncomputable
 output on the iterators that search bounded program simulations. -/
 theorem not_computable_lookup_zero_of_finite_agreement (lookup : type_of% @Iter.atIdxSlow?.{0})

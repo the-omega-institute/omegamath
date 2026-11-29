@@ -1,5 +1,6 @@
 module
 public import OmegaChecks.InitInventory.Collector
+import all OmegaChecks.InitInventory.Collector
 public import Init.Data.Iterators.Lemmas.Combinators.Monadic.FilterMap
 import all Init.Data.Iterators.Consumers.Monadic.Loop
 import all Init.Data.Iterators.PostconditionMonad
@@ -141,6 +142,93 @@ def forIn_filterMapM (loop : FilterLoop) (law : lawAt% Std.IterM.forIn_filterMap
 def forIn_filterMapWithPostcondition (loop : FilterLoop) (law : lawAt% Std.IterM.forIn_filterMapWithPostcondition (@loop)) : FiniteCount := by
   countWith it using (law (n := Id) (o := Id) (it := it.toIterM) (f := fun b => pure (some b)) (init := start) (g := yieldInc))
 
+abbrev ObservationBit := ∀ [Iterator (Option Nat) Id Nat], Iter (α := Option Nat) Nat → (Nat → Bool) → Bool
+abbrev SingletonBit (all : Bool) := { observe : ObservationBit //
+  ∀ [Iterator (Option Nat) Id Nat] [Finite (Option Nat) Id] (it : Iter (α := Option Nat) Nat) (p : Nat → Bool),
+    letI : IteratorLoop (Option Nat) Id Id := .defaultImplementation
+    observe it p = (if all then it.toIterM.all p else it.toIterM.any p).down }
+
+local macro "bitWith " it:ident pred:ident " using " application:term : tactic =>
+  `(tactic| (
+    refine ⟨?observe, ?sound⟩
+    case sound =>
+      intro inst finite $it $pred
+      letI : IteratorLoop (Option Nat) Id Id := .defaultImplementation
+      exact congrArg ULift.down $application))
+
+def any_map (loop : MapLoop) (law : lawAt% Std.IterM.any_map (@loop)) : SingletonBit false := by
+  bitWith it p using (law (it := it.toIterM) (f := id) (p := p))
+
+def any_filterMap (loop : FilterLoop) (law : lawAt% Std.IterM.any_filterMap (@loop)) : SingletonBit false := by
+  bitWith it p using (law (it := it.toIterM) (f := some) (p := p))
+
+def all_map (loop : MapLoop) (law : lawAt% Std.IterM.all_map (@loop)) : SingletonBit true := by
+  bitWith it p using (law (it := it.toIterM) (f := id) (p := p))
+
+def all_filterMap (loop : FilterLoop) (law : lawAt% Std.IterM.all_filterMap (@loop)) : SingletonBit true := by
+  bitWith it p using (law (it := it.toIterM) (f := some) (p := p))
+
+def anyM_map (loop : MapLoop) (law : lawAt% Std.IterM.anyM_map (@loop)) : SingletonBit false := by
+  bitWith it p using (law (it := it.toIterM) (f := id) (p := (fun x => pure (.up (p x)))))
+
+def anyM_filterMap (loop : FilterLoop) (law : lawAt% Std.IterM.anyM_filterMap (@loop)) : SingletonBit false := by
+  bitWith it p using (law (it := it.toIterM) (f := some) (p := (fun x => pure (.up (p x)))))
+
+def anyM_filter (loop : FilterLoop) (law : lawAt% Std.IterM.anyM_filter (@loop)) : SingletonBit false := by
+  bitWith it p using (law (it := it.toIterM) (f := fun _ => true) (p := (fun x => pure (.up (p x)))))
+
+def allM_map (loop : MapLoop) (law : lawAt% Std.IterM.allM_map (@loop)) : SingletonBit true := by
+  bitWith it p using (law (it := it.toIterM) (f := id) (p := (fun x => pure (.up (p x)))))
+
+def allM_filterMap (loop : FilterLoop) (law : lawAt% Std.IterM.allM_filterMap (@loop)) : SingletonBit true := by
+  bitWith it p using (law (it := it.toIterM) (f := some) (p := (fun x => pure (.up (p x)))))
+
+def allM_filter (loop : FilterLoop) (law : lawAt% Std.IterM.allM_filter (@loop)) : SingletonBit true := by
+  bitWith it p using (law (it := it.toIterM) (f := fun _ => true) (p := (fun x => pure (.up (p x)))))
+/-- The iterator skips unsuccessful stages, emits their first successful index, then ends. -/
+def observeFirst {all : Bool} (candidate : SingletonBit all) (signal predicate : Nat → Bool) : Bool :=
+  letI := indexIterator signal
+  candidate.val (⟨some 0⟩ : Iter (α := Option Nat) Nat) predicate
+
+theorem observeFirst_spec {all : Bool} (candidate : SingletonBit all) (signal predicate : Nat → Bool)
+    (sticky : ∀ i, signal i = true → signal (i+1) = true) {n} (hit : signal n = true) :
+    ∃ k, signal k = true ∧ observeFirst candidate signal predicate = predicate k := by
+  letI := indexIterator signal
+  letI := indexFinite sticky hit
+  letI : IteratorLoop (Option Nat) Id Id := .defaultImplementation
+  let stage (s : Option Nat) : IterM (α := Option Nat) Id Nat := ⟨s⟩
+  have event (s : Option Nat) : (stage s).step.inflate.val = indexStep signal (stage s) :=
+    congrArg Subtype.val (Shrink.inflate_deflate (x := (⟨indexStep signal (stage s), rfl⟩ : (stage s).Step)))
+  let result (s : Option Nat) := (if all then (stage s).all predicate else (stage s).any predicate).down
+  have terminal : result none = all := by
+    cases all <;> simp only [result, Bool.false_eq_true, ite_false, ite_true]
+    · rw [IterM.any_eq_match_step]
+      simp [bind, pure, event, indexStep, stage]
+    · rw [IterM.all_eq_match_step]
+      simp [bind, pure, event, indexStep, stage]
+  have out (k : Nat) : result (some k) =
+      if signal k then predicate k else result (some (k+1)) := by
+    cases all <;> simp only [result, Bool.false_eq_true, ite_false, ite_true] at terminal ⊢
+    · rw [IterM.any_eq_match_step]
+      cases hs : signal k <;> cases hp : predicate k <;>
+        simp [bind, pure, event, indexStep, stage, hs, hp] at terminal ⊢ <;> assumption
+    · rw [IterM.all_eq_match_step]
+      cases hs : signal k <;> cases hp : predicate k <;>
+        simp [bind, pure, event, indexStep, stage, hs, hp] at terminal ⊢ <;> assumption
+  have reaches (fuel i : Nat) (enough : n ≤ i+fuel) : ∃ k, signal k = true ∧ result (some i) = predicate k := by
+    induction fuel generalizing i with
+    | zero =>
+      have hi := signal_after sticky hit (Nat.add_zero i ▸ enough)
+      exact ⟨i, hi, by rw [out, hi]; rfl⟩
+    | succ fuel ih =>
+      cases h : signal i with
+      | true => exact ⟨i, h, by rw [out, h]; rfl⟩
+      | false =>
+        obtain ⟨k, hhit, eqn⟩ := ih (i+1) (by omega)
+        exact ⟨k, hhit, by rw [out, h]; exact eqn⟩
+  obtain ⟨k, hk, eqn⟩ := reaches n 0 (by omega)
+  exact ⟨k, hk, (candidate.property (⟨some 0⟩ : Iter _ ) predicate).trans eqn⟩
+
 open Lean in
 def counterWitness? (site : Name) : Option Name := do
   guard <| site.getPrefix == `Std.IterM
@@ -152,6 +240,15 @@ def counterWitness? (site : Name) : Option Name := do
   guard counted
   return `OmegaChecks.InitBoundaries.Collector.FilterMapEquations ++ Name.mkSimple name
 
+open Lean in
+def bitWitness? (site : Name) : Option Name := do
+  guard <| site.getPrefix == `Std.IterM
+  let name := site.getString!
+  guard <| ["any", "all", "anyM", "allM"].any fun consumer =>
+    (if consumer.endsWith "M" then ["map", "filterMap", "filter"] else ["map", "filterMap"]).any
+      fun op => name == consumer ++ "_" ++ op
+  return `OmegaChecks.InitBoundaries.Collector.FilterMapEquations ++ Name.mkSimple name
+
 /- Every displayed run uses the replacement loop, and its executable count is independent
 of the proof of the equation. Restoring the official instance recovers the complete pinned rule. -/
 open Lean Meta Elab Command in
@@ -160,13 +257,17 @@ run_cmd
     let env ← getEnv
     let some owner := env.getModuleIdx? `Init.Data.Iterators.Lemmas.Combinators.Monadic.FilterMap
       | throwError "missing monadic filter-map module"
-    let mut checked : Nat := 0
+    let mut counted : Nat := 0
+    let mut queried : Nat := 0
     for src in env.header.moduleData[owner]!.constants do
-      let some witness := counterWitness? src.name | continue
+      let bit := bitWitness? src.name
+      let some witness := (counterWitness? src.name).orElse (fun _ => bit) | continue
       let typ ← inferType (mkConst witness)
       forallTelescope typ fun xs conclusion => do
         let #[loop, law] := xs | throwError "expected an instance and its equation for {witness}"
-        unless ← isDefEq conclusion (mkConst ``FiniteCount) do throwError "invalid count for {witness}"
+        let expected := if bit.isSome then mkApp (mkConst ``SingletonBit) (toExpr (src.name.getString!.startsWith "all"))
+          else mkConst ``FiniteCount
+        unless ← isDefEq conclusion expected do throwError "invalid observation for {witness}"
         let original := src.type.instantiateLevelParams src.levelParams (src.levelParams.map fun _ => .zero)
         let [op] := [``Map.instIteratorLoop, ``FilterMap.instIteratorLoop].filter original.getUsedConstants.contains
           | throwError "unexpected source instances for {witness}"
@@ -176,7 +277,8 @@ run_cmd
         let count ← withTransparency .all (whnf (mkProj ``Subtype 0 application))
         unless count.containsFVar loop.fvarId! && !count.containsFVar law.fvarId! do
           throwError "the executable observation must use the supplied loop alone at {witness}"
-      checked := checked + 1
-    unless checked == 29 do throwError "expected 29 counting equations, found {checked}"
+      if bit.isSome then queried := queried + 1 else counted := counted + 1
+    unless counted == 29 && queried == 10 do
+      throwError "found {counted} counting and {queried} Boolean equations"
 
 end OmegaChecks.InitBoundaries.Collector.FilterMapEquations

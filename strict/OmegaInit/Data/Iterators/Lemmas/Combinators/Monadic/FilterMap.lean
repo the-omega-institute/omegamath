@@ -102,7 +102,12 @@ The same run works for each map equation and the length/count aliases.
 OmegaChecks.InitBoundaries.Collector.FilterMapEquations checks these runs
 against each official equation with the specified unrestricted loop replaced.
 not_computable_filter_map_count proves the resulting number is not a total
-computable observation of bounded evaluations at any fixed program input. -/
+computable observation of bounded evaluations at any fixed program input.
+For any/all and anyM/allM with pure mapping or filtering, the iterator that
+emits the first successful bounded-simulation index supplies a Boolean
+observation instead. not_computable_filter_map_bit excludes a total
+computable observer distinguishing programs returning zero from those
+returning one, even at a fixed input. -/
 
 /- The official public types refer to Std.Iterators.Types.FilterMap.instIteratorLoop.
 The default loop used here must also run on potentially infinite iterators.
