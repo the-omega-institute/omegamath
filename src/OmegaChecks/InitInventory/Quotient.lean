@@ -462,6 +462,13 @@ public theorem induction_mk {α : Sort u} {r : α → α → Prop} {p : carrier 
 public theorem lift_mk {α : Sort u} {r : α → α → Prop} {β : Sort v}
     (f : α → β) (h : ∀ a b, r a b → f a = f b) (a : α) : lift f h (point r a) = f a := rfl
 
+/-- Equality of two representative points eliminates to reflexivity of their setoid. -/
+public theorem exactOnRepresentatives {α : Sort u} {s : Setoid α} {a b : α}
+    (h : point s.r a = point s.r b) : s.r a b := by
+  change a = b at h
+  cases h
+  exact s.iseqv.refl a
+
 public theorem refuteSound
     (law : ∀ {α : Type} {s : Setoid α} {a b : α}, s.r a b → a = b) : False :=
   Bool.noConfusion (@law Bool (Setoid.trivial Bool) false true trivial)
@@ -505,6 +512,20 @@ private def interpret (official : Environment) (type : Expr) : Expr :=
     let .const n levels := t | none
     let (_, target) ← primitives.find? (·.1 == n)
     return mkConst target levels
+
+-- Compare both polymorphic types before specializing the carrier or the setoid.
+run_cmd
+  let env ← getEnv
+  let source ← getConstInfo ``Quotient.exact
+  let proof ← getConstInfo ``exactOnRepresentatives
+  let officialType := source.type.instantiateLevelParams source.levelParams (proof.levelParams.map Level.param)
+  let representativeType := interpret env officialType
+  unless Kernel.isDefEqGuarded env {} representativeType proof.type do
+    throwError "unexpected representative interpretation of Quotient.exact"
+  if Kernel.isDefEqGuarded env {} officialType proof.type then
+    throwError "the native quotient unexpectedly reduces to its representative type"
+  unless (← collectAxioms ``exactOnRepresentatives).isEmpty do
+    throwError "quotient exactness on representatives uses axioms"
 
 /-- Normalize the interpreted eliminator at a symbolic representative. Compare its branch
 and argument separately, since weak head reduction does not reduce arguments. -/
