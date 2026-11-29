@@ -21,6 +21,8 @@ meta import OmegaChecks.InitInventory.RangeIndex
 import OmegaChecks.InitInventory.RangeIndex
 meta import OmegaChecks.InitInventory.Traversal
 import OmegaChecks.InitInventory.Traversal
+meta import OmegaChecks.InitInventory.StringTraversal
+import OmegaChecks.InitInventory.StringTraversal
 meta import OmegaChecks.InitInventory.VectorProjection
 import OmegaChecks.InitInventory.VectorProjection
 
@@ -39,9 +41,12 @@ public def main (args : List String) : IO Unit := do
     {module := `OmegaChecks.InitInventory.OrderedAlgebra, importAll := true},
     {module := `OmegaChecks.InitInventory.NatOffsetReflection, importAll := true},
     {module := `OmegaChecks.InitInventory.Traversal, importAll := true},
+    {module := `OmegaChecks.InitInventory.StringTraversal, importAll := true},
     {module := `OmegaChecks.InitInventory.TransformerLaws, importAll := true}] {} (level := .private)
   searchPathRef.set [lib]
   let strict ← importModules (owners.toArray.map fun owner => {module := owner.replacePrefix `Init `OmegaInit}) {} (level := .private)
+  if owners.contains `Init.Data.String.Lemmas.Iterate then
+    StringTraversal.replay source strict
   let mut kernel := strict.toKernelEnv
   let laws := (``Fin.natAdd_zero, ``FinAddition.BoundedZeroAddition, ``FinAddition.equivalence) ::
     (``Sum.forall_sum, ``SumFunctionEta, ``sumForallIffEta) ::

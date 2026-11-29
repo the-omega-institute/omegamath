@@ -853,7 +853,8 @@ def check_strict_equivalences(product, stage):
     for owner in ("Init.Grind.Offset", "Init.Grind.Order", "Init.Grind.Ordered.Linarith", "Init.Grind.Ring.CommSolver",
                   "Init.Data.Sum.Lemmas", "Init.Data.Vector.Count", "Init.Data.Fin.Lemmas",
                   "Init.Data.Int.Linear", "Init.Data.Range.Polymorphic.Lemmas", "Init.Data.Array.Monadic",
-                  "Init.Data.Array.OfFn", "Init.Data.List.OfFn", "Init.Data.List.FinRange"):
+                  "Init.Data.Array.OfFn", "Init.Data.List.OfFn", "Init.Data.List.FinRange",
+                  "Init.Data.String.Lemmas.Iterate"):
         if (lib / Path(*("Omega" + owner).split("."))).with_suffix(".olean").is_file():
             owners.append(owner)
     if not owners:
@@ -922,7 +923,8 @@ def report(product, require_complete=False):
         stage = Path(work)
         inventory = stage / "init-inventory.json"
         subprocess.run([*REFERENCE_LAKE, "build", "+OmegaChecks.InitInventory", "+OmegaChecks.InitInventory.LinearEnvelopeOrder",
-                        "+OmegaChecks.InitInventory.ReferenceReadErasure", "+OmegaChecks.InitPort.Translation",
+                        "+OmegaChecks.InitInventory.ReferenceReadErasure", "+OmegaChecks.InitInventory.StringTraversal",
+                        "+OmegaChecks.InitPort.Translation",
                         "+OmegaChecks.InitPort.EnvelopeNaturalPremises",
                         "+OmegaChecks.InitPort.StrictReplay", "+OmegaChecks.InitPort.PublicTypeClient", "+OmegaChecks.InitPort.SemiringImage",
                         "+OmegaChecks.InitPort.Alternatives.InternalOrder", "+OmegaChecks.Interface",
