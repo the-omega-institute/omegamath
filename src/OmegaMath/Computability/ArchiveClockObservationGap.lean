@@ -17,14 +17,18 @@ minimum-weight routes with each feasible number of cycle-edge blocks.
 public section
 namespace Omega.Computability.ArchiveTables.ArchivePhaseGraph
 
-private def rationalGapCandidates (p q : Nat) (hp : 0 < p) (hq : 0 < q) (d extra : Nat)
-    (costs : Phase p q → Phase p q → Option Nat) (tick bound : Nat) : List Nat :=
+private def rationalGapLayers (p q : Nat) (hp : 0 < p) (hq : 0 < q) (d : Nat)
+    (costs : Phase p q → Phase p q → Option Nat) (tick : Nat) : List (Nat × Nat) :=
   let a := packPhase (rightAt p q hq tick)
   let b := packPhase (leftAt p q hp tick)
   let indexed := fun u v => costs (unpackPhase u) (unpackPhase v)
   let arcs := unitCycleArcs p q hp hq
   let initial := countedWalkLayerTable arcs indexed a 0
-  bound :: (collectLayerPrices arcs indexed b d ((p + q - 1)/d) 0 initial).map
+  collectLayerPrices arcs indexed b d ((p + q - 1) / d) 0 initial
+
+private def rationalGapCandidates (p q : Nat) (hp : 0 < p) (hq : 0 < q) (d extra : Nat)
+    (costs : Phase p q → Phase p q → Option Nat) (tick bound : Nat) : List Nat :=
+  bound :: (rationalGapLayers p q hp hq d costs tick).map
     (fun (baseline, blocks) => baseline + blocks * extra)
 
 private theorem rationalGapCandidates_exact
@@ -232,5 +236,39 @@ theorem observationRationalGap_exact (p q : Nat) (hp : 0 < p) (hq : 0 < q)
     obtain ⟨best, same, lower⟩ := certified.2 w path
     rw [result] at same
     simpa only [← Option.some.inj same] using lower
+
+/-- Compute the baseline weight and cycle-block count of each candidate for
+one query tick. The same list can be evaluated at multiple excess numerators. -/
+def observationRationalGapProfile (p q : Nat) (hp : 0 < p) (hq : 0 < q)
+    (d : Nat) (observed : Nat → Nat) (tick : Nat) : Option (List (Nat × Nat)) :=
+  let table := observationDistanceTable p q hp hq (fun k => d * observed k)
+  let costs := fun a b => table[(packPhase a).val][(packPhase b).val]
+  let start := rightAt p q hq tick
+  let finish := leftAt p q hp tick
+  (costs start finish).map fun bound =>
+    (bound / d, 0) :: rationalGapLayers p q hp hq d costs tick
+
+/-- Return the least candidate weight at the chosen excess numerator. -/
+def evaluateGapProfile (profile : List (Nat × Nat)) (extra : Nat) : Option Nat :=
+  (profile.map fun (base, blocks) => base + blocks * extra).min?
+
+/-- Evaluating the precomputed candidates agrees with the single-mean program. -/
+theorem observationRationalGapProfile_evaluate (p q : Nat) (hp : 0 < p) (hq : 0 < q)
+    (d extra : Nat) (observed : Nat → Nat) (tick : Nat) :
+    (observationRationalGapProfile p q hp hq d observed tick).bind
+        (fun profile => evaluateGapProfile profile extra) =
+      observationRationalGap p q hp hq d extra observed tick := by
+  let cap := fun k => d * observed k
+  let costs := observationDistance p q hp hq cap
+  let a := rightAt p q hq tick
+  let b := leftAt p q hp tick
+  unfold observationRationalGapProfile observationRationalGap
+  dsimp only
+  change ((costs a b).map _).bind _ = (costs a b).map _
+  cases result : costs a b with
+  | none => rfl
+  | some weight =>
+    dsimp [evaluateGapProfile, rationalGapLayers]
+    simp only [List.map_cons, Nat.zero_mul, Nat.add_zero, scanGapLayers_eq]
 
 end Omega.Computability.ArchiveTables.ArchivePhaseGraph
