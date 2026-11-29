@@ -295,18 +295,16 @@ public def patternSkipType? (official : Environment) (pinned : Expr) (model : Na
     {env := official}).toBaseIO
   return result.toOption.map fun concrete => (operation, patternClass, concrete)
 
-/-- The public selector carries its particular language, executable matcher and law at every call.
-Its reference unfolds to the pinned selector; the strict implementation evaluates the lawful matcher. -/
+/-- Resolve the language, operation and law under the original binders. Unfold the reference
+in the standard kernel and its executable implementation in the strict public kernel. -/
 public def lawfulMatcherType? (official visible strict templates : Environment) (owner : Name)
     (source : ConstantInfo) (pinned target : Expr) (missing : Array Name) : IO (Option Expr) := do
   let #[absent] := missing | return none
   let some rule := OmegaChecks.InitPort.PatternMatch.lawfulMatchers.find? (fun rule =>
     InitKernelPort.portName rule.original == absent) | return none
-  let helper := InitKernelPort.portName rule.helper
+  let some (.defnInfo impl) := templates.find? rule.implementation | return none
   unless source.isTheorem && (visible.find? source.name).any (fun entry => entry.type.equal source.type) &&
-      visible.getModuleIdxFor? source.name == visible.getModuleIdx? owner &&
-      strict.contains helper && strict.getModuleIdxFor? helper == strict.getModuleIdx? (rule.owner.replacePrefix `Init `OmegaInit) do
-    return none
+      visible.getModuleIdxFor? source.name == visible.getModuleIdx? owner do return none
   let elaborator ← OmegaChecks.InitPort.PatternMatch.addReferences official templates [rule]
   let reference ← OmegaChecks.InitPort.PatternMatch.addReferences visible templates [rule]
   let rewrite := Meta.transform pinned (pre := fun call => do
@@ -315,7 +313,11 @@ public def lawfulMatcherType? (official visible strict templates : Environment) 
     return .done (← instantiateMVars specialized))
   let .ok mapped ← (rewrite.run' |>.toIO' {fileName := "<lawful matcher>", fileMap := default}
       {env := elaborator}).toBaseIO | return none
-  let translated := InitKernelPort.translate InitKernelPort.portName mapped
+  let concrete := mapped.replace fun e => do
+    let .const n levels := e | none
+    guard (n == rule.helper)
+    return impl.value.instantiateLevelParams impl.levelParams levels
+  let translated := InitKernelPort.translate InitKernelPort.portName concrete
   unless mapped.getUsedConstants.contains rule.helper && !mapped.hasMVar &&
       (Kernel.check visible {} pinned).isOk && (Kernel.check reference {} mapped).isOk &&
       Kernel.isDefEqGuarded reference {} mapped pinned && (Kernel.check strict {} translated).isOk &&

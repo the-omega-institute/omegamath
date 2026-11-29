@@ -7,7 +7,6 @@ module
 
 prelude
 public import OmegaInit.Data.String.Pattern.Basic
-public import OmegaInit.Data.String.Slice
 
 port_native_records String.Slice.Pattern.Model.PatternModel
 port_prop_record String.Slice.Pattern.Model.StrictPatternModel
@@ -28,24 +27,13 @@ attribute [instance] Omega.String.Slice.Pattern.Model.LawfulForwardPatternModel.
 port_native_records String.Slice.Pattern.Model.LawfulBackwardPatternModel
 attribute [instance] Omega.String.Slice.Pattern.Model.LawfulBackwardPatternModel.toLawfulBackwardPattern
 
-namespace Omega.String.Slice.Pattern.Model
-/-- Compute the position selected by a lawful forward matcher for this language. -/
-@[expose] public def matchAtOfLawful? {ρ : Type} (pat : ρ) [PatternModel pat] [ForwardPattern pat]
-    [LawfulForwardPatternModel pat] {s : String.Slice} (p : s.Pos) : Option s.Pos :=
-  p.skip? pat
-
-/-- Compute the position selected by a lawful backward matcher for this language. -/
-@[expose] public def revMatchAtOfLawful? {ρ : Type} (pat : ρ) [PatternModel pat] [BackwardPattern pat]
-    [LawfulBackwardPatternModel pat] {s : String.Slice} (p : s.Pos) : Option s.Pos :=
-  p.revSkip? pat
-end Omega.String.Slice.Pattern.Model
-
 /- String.Slice.Pattern.Model.matchAt? and String.Slice.Pattern.Model.revMatchAt?
    Matching the official success condition for every PatternModel decides every proposition.
    The reductions are OmegaChecks.InitInventory.StringPatterns.decidableOfForwardResult and
    decidableOfBackwardResult. For lawful forward and backward instances, the matching
-   positions are computed by matchAtOfLawful? and revMatchAtOfLawful?. The literal
-   types of the following TakeDrop.Basic theorems mention the general selectors.
+   positions are computed by String.Slice.Pos.skip? and String.Slice.Pos.revSkip?.
+   The following TakeDrop.Basic theorems retain the sealed model selectors in their
+   public types. A proof relates the lawful skip implementation to those selectors.
    String.Slice.Pattern.Model.Pos.skip?_eq_matchAt?
    String.Slice.Pattern.Model.Pos.revSkip?_eq_revMatchAt?
    String.Slice.Pattern.Model.Pos.skipWhile_eq

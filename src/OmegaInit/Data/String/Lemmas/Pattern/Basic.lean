@@ -1,7 +1,6 @@
 module
 public import Init.Data.String.Lemmas.Pattern.Basic
 public import OmegaInit.Data.String.Pattern.Basic
-public import OmegaInit.Data.String.Slice
 
 /-! Namespace aliases to the pinned public interface. -/
 public section
@@ -32,13 +31,3 @@ end Omega.String.Slice.Pattern.Model.PatternModel
 namespace Omega.String.Slice.Pattern.Model.StrictPatternModel
 export _root_.String.Slice.Pattern.Model.StrictPatternModel (casesOn mk not_matches_empty rec recOn)
 end Omega.String.Slice.Pattern.Model.StrictPatternModel
-
-namespace Omega.String.Slice.Pattern.Model
-@[expose] public noncomputable def matchAtOfLawful? {ρ : Type} (pat : ρ) [PatternModel pat] [_root_.String.Slice.Pattern.ForwardPattern pat]
-    [LawfulForwardPatternModel pat] {s : String.Slice} (p : s.Pos) : Option s.Pos :=
-  _root_.String.Slice.Pattern.Model.matchAt? pat p
-
-@[expose] public noncomputable def revMatchAtOfLawful? {ρ : Type} (pat : ρ) [PatternModel pat] [_root_.String.Slice.Pattern.BackwardPattern pat]
-    [LawfulBackwardPatternModel pat] {s : String.Slice} (p : s.Pos) : Option s.Pos :=
-  _root_.String.Slice.Pattern.Model.revMatchAt? pat p
-end Omega.String.Slice.Pattern.Model

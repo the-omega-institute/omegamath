@@ -31,8 +31,8 @@ attribute [instance] Omega.String.Slice.Pattern.Model.CharPred.Decidable.instStr
 
 /- These public theorem types refer to the general language selectors
 String.Slice.Pattern.Model.matchAt? or revMatchAt?. For the predicate instances,
-matchAtOfLawful? and revMatchAtOfLawful? compute the position in the selected
-language. Forming the literal types still requires the general selectors.
+the lawful skip operation computes the same position. Its equality with the
+sealed official selector requires a proof. The original types remain open.
 String.Slice.Pattern.Model.CharPred.matchAt?_eq
 String.Slice.Pattern.Model.CharPred.revMatchAt?_eq
 String.Slice.Pattern.Model.CharPred.Decidable.matchAt?_eq

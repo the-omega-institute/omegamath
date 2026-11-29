@@ -75,7 +75,7 @@ private def writeSliceTransport (path : System.FilePath) (owner : Name)
 
 /-- Check the common matcher signature before generating the two public transport directions. -/
 private def writePatternTransport (path : System.FilePath) (official visible strict : Environment)
-    (src dst : ConstantInfo) (pinned : Expr) (lawful? : Option Expr) : IO Unit := do
+    (src dst : ConstantInfo) (pinned lawful : Expr) : IO Unit := do
   let #[absent] := (translate portName pinned).getUsedConstants.filter (!strict.contains ·)
     | throw <| IO.userError s!"expected one missing pattern model at {src.name}"
   let some (_, _, concrete) ← OmegaChecks.InitInventory.patternSkipType? official pinned (originalName absent)
@@ -84,12 +84,13 @@ private def writePatternTransport (path : System.FilePath) (official visible str
   unless (Kernel.check visible {} concrete).isOk && !converts visible concrete pinned &&
       converts strict translated dst.type do
     throw <| IO.userError s!"unexpected matcher signature for {src.name}"
-  let strictType := lawful?.getD translated
+  unless converts strict lawful translated do
+    throw <| IO.userError s!"lawful operation differs from its public skip call for {src.name}"
   let transport ← IO.FS.Handle.mk (path / "Official.lean") .append
   transport.putStr (PublicTypeClient.client pinned src.name dst.levelParams)
   transport.putStr (PublicTypeClient.transport concrete src.name dst.levelParams "transport_matcher h")
   for (file, ty, name) in [("OfficialChanged.lean", changedResult pinned, src.name),
-      ("Strict.lean", strictType, dst.name), ("StrictChanged.lean", changedResult strictType, dst.name),
+      ("Strict.lean", translated, dst.name), ("StrictChanged.lean", changedResult translated, dst.name),
       ("StrictPinned.lean", translate portName pinned, dst.name)] do
     let handle ← IO.FS.Handle.mk (path / file) .append
     handle.putStr (PublicTypeClient.client ty name dst.levelParams)
@@ -145,17 +146,14 @@ public unsafe def main (args : List String) : IO Unit := do
         let some rule := PatternMatch.lawfulMatchers.find? (fun r => missing == #[portName r.original])
           | throw <| IO.userError s!"expected a sealed matcher at {name}"
         let helper := portName rule.helper
-        let transported ← if strict.contains helper then do
-          let some ty ← lawfulMatcherType? expanded visible strict matcherTemplates owner src pinned dst.type missing
-            | throw <| IO.userError s!"invalid lawful model in the public matcher signature for {name}"
-          if (Kernel.check strict {} (translate portName pinned)).isOk then
-            throw <| IO.userError s!"the strict kernel formed the literal sealed model signature for {name}"
-          unless roots.contains helper do
-            discard <| checkCertifiedFunction full matcherTemplates (translate originalName) rule.owner
-              helper rule.reference rule.agreement
-            roots := roots.push helper
-          pure (some ty)
-        else pure none
+        let some transported ← lawfulMatcherType? expanded visible strict matcherTemplates owner src pinned dst.type missing
+          | throw <| IO.userError s!"invalid lawful model in the public matcher signature for {name}"
+        if (Kernel.check strict {} (translate portName pinned)).isOk then
+          throw <| IO.userError s!"the strict kernel formed the literal sealed model signature for {name}"
+        unless roots.contains helper do
+          discard <| checkCertifiedFunction full matcherTemplates (translate originalName) rule.owner
+            helper rule.reference rule.agreement
+          roots := roots.push helper
         writePatternTransport patternDir expanded visible strict src dst pinned transported
         roots := roots.push dst.name
         continue
