@@ -36,7 +36,10 @@ is equivalent to deciding existence of a signal in every Boolean stream
 (streamDecisionIffSliceLength). On one nonterminating unit slice, the constant
 sizes zero and one both satisfy a law conditional on finiteness. The pinned
 field cannot hold for both, since each must equal the same iterator length
-(noFiniteOnlySliceSize and noFiniteOnlyLawfulSliceSize).
+(noFiniteOnlySliceSize and noFiniteOnlyLawfulSliceSize). On the Bool-state
+iterator of MixedSlice.lawfulSizeAtCompletedState one state stops immediately
+and the other skips to itself. The global loop relation fails well-foundedness.
+Even at the stopped state the pinned size field refers to the opaque fixpoint.
 
 Std.Slice.toList, .toArray and .toListRev also accept arbitrary iterators.
 A total implementation of any one of these three that agrees on every finite
