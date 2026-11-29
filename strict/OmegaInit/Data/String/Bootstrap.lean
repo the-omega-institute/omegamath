@@ -6,6 +6,7 @@ Author: Leonardo de Moura, Mario Carneiro
 module
 prelude
 public import OmegaInit.Prelude
+import OmegaInit.Data.ByteArray.Bootstrap
 
 port_definition String.instOfNatRaw with_native_code
 attribute [instance] Omega.String.instOfNatRaw
@@ -31,3 +32,8 @@ namespace Omega.String.Internal
   fun _ _ _ => String.instInhabited.default
 
 end Omega.String.Internal
+
+port_definition String.push.match_1 with_native_code keeping_private_names
+port_private_declaration String.push.match_2 keeping_private_names
+port_proof String.push._proof_5 by_constructive_casts
+port_definition String.push with_native_code keeping_private_names with_pinned_visibility

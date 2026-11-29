@@ -7,6 +7,9 @@ module
 prelude
 public import OmegaInit.Data.ByteArray.Bootstrap
 public import OmegaInit.GetElem
+import OmegaInit.Data.List.Attach
+import OmegaInit.Data.Array.Basic
+import OmegaInit.WF
 
 /-!
 The pinned unsafe workers have independent machine-word endpoints.
@@ -39,3 +42,10 @@ attribute [instance] Omega.ByteArray.instAppend
 port_proof ByteArray.append_eq by_reflexivity
 attribute [defeq] Omega.ByteArray.append_eq
 attribute [simp] Omega.ByteArray.append_eq
+
+port_definition ByteArray.get!.match_1 with_native_code
+port_definition ByteArray.get! with_native_code with_pinned_visibility
+port_proof ByteArray.toList.loop._unary._proof_1 by_constructive_casts
+port_definition ByteArray.toList.loop._unary by_constructive_casts
+port_definition ByteArray.toList.loop with_pinned_visibility
+port_definition ByteArray.toList with_pinned_visibility

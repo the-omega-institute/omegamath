@@ -26,6 +26,15 @@ LEAN_EXPORT lean_obj_res omega_word_Nat_powMod(b_lean_obj_arg base, b_lean_obj_a
     return lean_nat_powmod(base, exponent, modulus);
 }
 
+LEAN_EXPORT lean_obj_res omega_word_ByteArray_get_x21(b_lean_obj_arg bytes, b_lean_obj_arg index) {
+    if (!lean_is_scalar(index) || lean_unbox(index) >= omega_bytes_size(bytes)) return lean_box(0);
+    lean_object *xs = lean_ctor_get(bytes, 0);
+    for (size_t i = lean_unbox(index); i > 0; --i) xs = lean_ctor_get(xs, 1);
+    lean_object *byte = lean_ctor_get(xs, 0);
+    lean_inc(byte);
+    return byte;
+}
+
 LEAN_EXPORT lean_obj_res omega_word_Array_mapMono(lean_obj_arg xs, lean_obj_arg f) {
     return omega_array_list_map_mono(xs, f);
 }

@@ -548,6 +548,8 @@ private def installRuntimeExtern (src : Environment) (name : Name) : CoreM Unit 
     | `panicCore => some ("lean_panic_fn_borrowed", "omega_panic_core", #[(.erased, false), (.tobject, true), (.object, false)], .tobject)
     | `String.ofByteArray => some ("lean_string_from_utf8_unchecked", "omega_string_of_bytes", #[(.object, false), (.erased, false)], .object)
     | `String.ofList => some ("lean_string_mk", "omega_string_of_list", #[(.tobject, false)], .object)
+    | `String.push => some ("lean_string_push", "omega_string_push", #[(.object, false), (.uint32, false)], .object)
+    | `ByteArray.get! => some ("lean_byte_array_get", "omega_word_ByteArray_get_x21", #[(.object, true), (.tobject, true)], .uint8)
     | `ByteArray.mk => some ("lean_byte_array_mk", "omega_byte_array_mk", #[(.object, false)], .object)
     | `ByteArray.emptyWithCapacity => some ("lean_mk_empty_byte_array", "omega_byte_array_empty", #[(.tobject, true)], .object)
     | `ByteArray.push => some ("lean_byte_array_push", "omega_byte_array_push", #[(.object, false), (.uint8, false)], .object)
