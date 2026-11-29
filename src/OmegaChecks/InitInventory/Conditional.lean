@@ -20,6 +20,10 @@ namespace OmegaChecks.InitInventory
 /-- The conclusion uses the indicated semantic agreement in addition to the public type. -/
 public def conditionalConsequence? (owner name : Name) : Option (String × Name × String) := do
   if owner == `Init.Data.Iterators.Lemmas.Combinators.Monadic.FilterMap then
+    if let some witness := OmegaChecks.InitBoundaries.Collector.FilterMapEquations.bitWitness? name then
+      return ("A total test of the output of every halting program", witness,
+        "The original equation holds at the unrestricted candidate loop. Its Boolean test on the single output " ++
+        "of a bounded simulation distinguishes zero from all other returns at any fixed input")
     if let some witness := OmegaChecks.InitBoundaries.Collector.FilterMapEquations.counterWitness? name then
       return ("A total observation that counts every finite iterator", witness,
         "The original equation holds for the replacement unrestricted iterator-loop instance. " ++
