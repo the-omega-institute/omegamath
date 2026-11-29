@@ -412,6 +412,34 @@ private theorem countedWalkLayer_exact {V : Type} {fixed step : V → V → Nat 
     refine ⟨c'+u+v', List.mem_filterMap.mpr ⟨(a,b,u), (enumerates a b u).2 stepEdge, ?_⟩, by omega⟩
     simp [countedWalkCandidate, costBefore, costAfter]
 
+private def reachableStepCosts {V : Type} (arcs : List (V × V × Nat))
+    (initial : V → Option Nat) : List (V × Nat) :=
+  arcs.filterMap fun (source, target, cost) =>
+    (initial source).map fun initialCost => (target, initialCost + cost)
+
+private def layerFromReachableSteps {V : Type} (steps : List (V × Nat))
+    (tail : V → Option Nat) : Option Nat :=
+  (steps.filterMap fun (target, price) => (tail target).map fun rest => price + rest).min?
+
+private theorem layerFromReachableSteps_eq {V : Type} (arcs : List (V × V × Nat))
+    (initial tail : V → Option Nat) :
+    layerFromReachableSteps (reachableStepCosts arcs initial) tail =
+      countedWalkLayer arcs initial tail := by
+  unfold layerFromReachableSteps reachableStepCosts countedWalkLayer
+  rw [List.filterMap_filterMap]
+  congr 2
+  funext arc
+  rcases arc with ⟨source, target, cost⟩
+  change ((initial source).map fun price => (target, price + cost)).bind _ =
+    (initial source).bind fun price => (tail target).map fun rest => price + cost + rest
+  cases initial source <;> rfl
+
+private def nextCountedLayer {n : Nat} (arcs : List (Fin n × Fin n × Nat))
+    (observationCosts : Fin n → Fin n → Option Nat) (previous : Vector (Option Nat) n) :
+    Vector (Option Nat) n :=
+  let steps := reachableStepCosts arcs fun a => previous[a.val]
+  Vector.ofFn fun finish => layerFromReachableSteps steps (fun b => observationCosts b finish)
+
 /-- Compute minimum weights with exactly the requested number of directed
 cycle edges, materializing one finite layer before evaluating the next. -/
 def countedWalkLayerTable {n : Nat} (arcs : List (Fin n × Fin n × Nat))
@@ -420,8 +448,7 @@ def countedWalkLayerTable {n : Nat} (arcs : List (Fin n × Fin n × Nat))
   | 0 => Vector.ofFn (observationCosts start)
   | k+1 =>
     let previous := countedWalkLayerTable arcs observationCosts start k
-    Vector.ofFn fun finish =>
-      countedWalkLayer arcs (fun a => previous[a.val]) (fun b => observationCosts b finish)
+    nextCountedLayer arcs observationCosts previous
 
 /-- The table is exact when its arc list and observation distances are exact. -/
 theorem countedWalkLayerTable_exact {n : Nat} {fixed step : Fin n → Fin n → Nat → Prop}
@@ -438,7 +465,7 @@ theorem countedWalkLayerTable_exact {n : Nat} {fixed step : Fin n → Fin n → 
     exact ⟨fun w h => CountedWalk.noStep_iff.mpr (valid w h),
       fun w route => minimum w (CountedWalk.noStep_iff.mp route)⟩
   | succ k prior =>
-    simp only [countedWalkLayerTable, Vector.getElem_ofFn]
+    simp only [countedWalkLayerTable, nextCountedLayer, Vector.getElem_ofFn, layerFromReachableSteps_eq]
     exact countedWalkLayer_exact arcs enumerates start finish k _ _ prior
       (fun b => observationExact b finish)
 
@@ -1643,8 +1670,7 @@ private def advanceLayerTable {n : Nat} (arcs : List (Fin n × Fin n × Nat))
   | 0 => table
   | k+1 =>
     let previous := advanceLayerTable arcs observationCosts table k
-    Vector.ofFn fun finish =>
-      countedWalkLayer arcs (fun a => previous[a.val]) (fun b => observationCosts b finish)
+    nextCountedLayer arcs observationCosts previous
 
 private theorem advance_countedWalkLayerTable {n : Nat} (arcs : List (Fin n × Fin n × Nat))
     (observationCosts : Fin n → Fin n → Option Nat) (start : Fin n) (current advance : Nat) :
@@ -1711,6 +1737,62 @@ private theorem collectLayerPrices_mem {n : Nat} (arcs : List (Fin n × Fin n ×
           exact Or.inl (by simp [costEq])
         · exact Or.inr ⟨by omega, by omega, found⟩
 
+private def maximumLayerPrice {n : Nat} (arcs : List (Fin n × Fin n × Nat))
+    (dist : Fin n → Fin n → Option Nat) (finish : Fin n) (d bound : Nat) :
+    Nat → Nat → Vector (Option Nat) n → Nat → Nat
+  | 0, _, _, best => best
+  | remaining + 1, block, table, best =>
+    if bound ≤ (block + 1) * best then best
+    else
+      let next := advanceLayerTable arcs dist table d
+      let updated := match next[finish.val] with
+        | none => best
+        | some weight => max best (requiredNumeratorExcess bound (weight / d) (block + 1))
+      maximumLayerPrice arcs dist finish d bound remaining (block + 1) next updated
+
+private theorem collectLayerPrices_above {n : Nat} (arcs : List (Fin n × Fin n × Nat))
+    (dist : Fin n → Fin n → Option Nat) (finish : Fin n) (d : Nat)
+    (rows block : Nat) (table : Vector (Option Nat) n) {baseline k : Nat}
+    (member : (baseline, k) ∈ collectLayerPrices arcs dist finish d rows block table) :
+    block < k := by
+  induction rows generalizing block table with
+  | zero => simp [collectLayerPrices] at member
+  | succ rows previous =>
+    simp only [collectLayerPrices] at member
+    split at member
+    · exact Nat.lt_trans (Nat.lt_succ_self _) (previous _ _ member)
+    · rcases List.mem_cons.mp member with same | later
+      · cases same
+        omega
+      · exact Nat.lt_trans (Nat.lt_succ_self _) (previous _ _ later)
+
+private theorem maximumLayerPrice_eq {n : Nat} (arcs : List (Fin n × Fin n × Nat))
+    (dist : Fin n → Fin n → Option Nat) (finish : Fin n) (d bound : Nat)
+    (rows block : Nat) (table : Vector (Option Nat) n) (best : Nat) :
+    maximumLayerPrice arcs dist finish d bound rows block table best =
+      max best (meanThresholdExcess bound (collectLayerPrices arcs dist finish d rows block table)) := by
+  induction rows generalizing block table best with
+  | zero => simp [maximumLayerPrice, collectLayerPrices, meanThresholdExcess]
+  | succ rows previous =>
+    simp only [maximumLayerPrice]
+    split
+    · rename_i enough
+      symm
+      apply Nat.max_eq_left
+      apply (meanThresholdExcess_le_iff bound best _
+        (fun _ k member => Nat.lt_of_le_of_lt (Nat.zero_le block)
+          (collectLayerPrices_above arcs dist finish d (rows + 1) block table member))).2
+      intro baseline k member
+      have before := collectLayerPrices_above arcs dist finish d (rows + 1) block table member
+      exact Nat.le_trans (Nat.sub_le _ _) (Nat.le_trans enough
+        (Nat.mul_le_mul_right best (Nat.succ_le_of_lt before)))
+    · simp only [collectLayerPrices]
+      cases value : (advanceLayerTable arcs dist table d)[finish.val] with
+      | none => simpa only [value] using previous (block + 1) (advanceLayerTable arcs dist table d) best
+      | some weight =>
+        simp only [meanThresholdExcess]
+        rw [previous, Nat.max_assoc]
+
 /-- Compute the least excess numerator on the common-denominator grid.
 The supplied observation matrix contains distances multiplied by the denominator. -/
 def rationalSaturationExcess (p q : Nat) (hp : 0 < p) (hq : 0 < q) (d : Nat)
@@ -1720,8 +1802,7 @@ def rationalSaturationExcess (p q : Nat) (hp : 0 < p) (hq : 0 < q) (d : Nat)
   let limit := (p+q-1)/d
   let costs := fun a b => observationCosts (unpackPhase a) (unpackPhase b)
   let arcs := unitCycleArcs p q hp hq
-  meanThresholdExcess bound (collectLayerPrices arcs costs finish d limit 0
-    (countedWalkLayerTable arcs costs start 0))
+  maximumLayerPrice arcs costs finish d bound limit 0 (countedWalkLayerTable arcs costs start 0) 0
 
 /-- With exact observation distances, saturation occurs precisely at and above
 the computed excess numerator. -/
@@ -1773,6 +1854,8 @@ theorem rationalSaturationExcess_exact
     simpa only [Nat.mul_zero, Nat.zero_add, within blocks, price, scaledCountedWalkCosts, entries, initial] using layer
   dsimp only at formula ⊢
   rw [formula]
+  change maximumLayerPrice arcs indexedCosts (packPhase finish) d bound rows 0 initial 0 ≤ extra ↔ _
+  rw [maximumLayerPrice_eq, Nat.zero_max]
   change meanThresholdExcess bound entries ≤ extra ↔ _
   rw [meanThresholdExcess_le_iff bound extra entries (fun w k h => ((stored w k).1 h).1)]
   constructor
