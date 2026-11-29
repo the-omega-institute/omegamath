@@ -29,7 +29,7 @@ namespace Omega.String.Pos.Raw.IsValid
 export _root_.String.Pos.Raw.IsValid (casesOn isValidUTF8_extract_zero le_rawEndPos rec recOn)
 end Omega.String.Pos.Raw.IsValid
 namespace Omega.String.Pos.Raw.IsValidForSlice
-export _root_.String.Pos.Raw.IsValidForSlice (casesOn isValid_offsetBy le_rawEndPos mk rec recOn)
+export _root_.String.Pos.Raw.IsValidForSlice (casesOn isValid_offsetBy le_rawEndPos le_utf8ByteSize mk rec recOn)
 end Omega.String.Pos.Raw.IsValidForSlice
 namespace Omega.String.Slice
 export _root_.String.Slice (Pos byteIdx_rawEndPos casesOn endExclusive endPos isEmpty mk offset_endPos offset_startInclusive_add_self offset_startPos rawEndPos rec recOn startInclusive startInclusive_le_endExclusive startPos str utf8ByteSize utf8ByteSize_eq)

@@ -19,6 +19,11 @@ port_definition String.Slice.Pattern.SearchStep.endPos with_native_code keeping_
 port_proof String.Slice.Pattern.SearchStep.endPos_rejected by_reflexivity with_pinned_visibility
 port_proof String.Slice.Pattern.SearchStep.endPos_matched by_reflexivity with_pinned_visibility
 
+port_private_declaration String.Slice.Pattern.SearchStep.ofSliceFrom.match_1 by_constructive_rules keeping_private_names
+port_definition String.Slice.Pattern.SearchStep.ofSliceFrom with_native_code keeping_private_names with_pinned_visibility
+port_proof String.Slice.Pattern.SearchStep.startPos_ofSliceFrom by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.Slice.Pattern.SearchStep.endPos_ofSliceFrom by_constructive_rules keeping_private_names with_pinned_visibility
+
 port_native_records String.Slice.Pattern.ForwardPattern
 port_prop_record String.Slice.Pattern.LawfulForwardPattern
 port_prop_record String.Slice.Pattern.StrictForwardPattern

@@ -25,8 +25,11 @@ namespace Omega.String.Pos
 export _root_.String.Pos (isValidUTF8_extract)
 end Omega.String.Pos
 namespace Omega.String.Pos.Raw
-export _root_.String.Pos.Raw (atEnd extract get lt_next next utf8GetAux)
+export _root_.String.Pos.Raw (atEnd extract get isValidForSlice_sliceFrom isValidForSlice_sliceTo lt_next next utf8GetAux)
 end Omega.String.Pos.Raw
 namespace Omega.String.Slice
-export _root_.String.Slice (copy)
+export _root_.String.Slice (copy rawEndPos_sliceTo sliceFrom sliceTo utf8ByteSize_sliceFrom utf8ByteSize_sliceTo)
 end Omega.String.Slice
+namespace Omega.String.Slice.Pos
+export _root_.String.Slice.Pos (ofSliceFrom ofSliceTo offset_str offset_str_le_offset_endExclusive str)
+end Omega.String.Slice.Pos
