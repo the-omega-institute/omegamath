@@ -21,4 +21,19 @@ public def exactDefinition (source : Environment) (target : Kernel.Environment) 
   return installed.levelParams == original.levelParams && installed.safety == original.safety &&
     installed.type.equal (translate portName original.type) && installed.value.equal (translate portName original.value)
 
+/-- Serialize argument kinds for the congruence theorems emitted at this physical
+definition site. Lean's extension exporter needs an environment containing their names. -/
+public def congruenceEntries (source strict : Environment) (idx : ModuleIdx) (owner : Name)
+    (available : NameSet) (level : OLeanLevel) : IO (Array (Name × Array EnvExtensionEntry)) := do
+  let congr := Meta.congrKindsExt
+  let mut env := strict.setMainModule owner
+  for (name, kinds) in congr.getModuleEntries source idx (level := level) do
+    let target := portName name
+    if available.contains target then
+      env := congr.addEntry (asyncDecl := target) env (target, kinds)
+  let some ext := (← persistentEnvExtensionsRef.get).find? (·.name == congr.name)
+    | throw <| IO.userError "congruence argument extension unavailable"
+  let entries := (ext.exportEntriesFn env (ext.getState env)).get level
+  return if entries.isEmpty then #[] else #[(ext.name, entries)]
+
 end InitKernelPort

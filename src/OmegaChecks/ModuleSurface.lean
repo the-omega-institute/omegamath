@@ -147,7 +147,7 @@ private def supportedExtension (name : Name) : Bool :=
    externAttr.ext.name, aliasExtension.name, classExtension.name, Meta.instanceExtension.ext.name, Meta.defaultInstanceExtension.name,
    Meta.simpExtension.ext.name, auxRecExt.name, noConfusionExt.name, privateToUserName sparseCasesOnExt.name, Meta.completionBlackListExt.name,
    protectedExt.name, Meta.coeDeclAttr.ext.name, Meta.coeExt.ext.name, matchPatternAttr.ext.name, Elab.Term.elabAsElim.ext.name, neverExtractAttr.ext.name, reducibilityCoreExt.name,
-   privateToUserName structureExt.name, projectionFnInfoExt.name, Meta.Match.Extension.extension.name,
+   privateToUserName structureExt.name, projectionFnInfoExt.name, Meta.Match.Extension.extension.name, Meta.congrKindsExt.name,
    -- Module provenance, compiled representation and kernel bookkeeping in the pinned toolchain.
    `Lean.namespacesExt, `Lean.noncomputableExt, `Lean.Compiler.inlineAttrs, `Lean.exportedAxiomsExt,
    `Lean.privateConstKindsExt, `Lean.modPkgExt, `Lean.IR.declMapExt, `Lean.Compiler.LCNF.baseExt,
@@ -524,10 +524,6 @@ private def checkElaboration (env full : Environment) (reference? : Option Envir
       continue
     if owner == `OmegaInit.Data.Array.GetLit &&
         #[Meta.recExt.name, Elab.Structural.eqnInfoExt.name, backwardDefeqAttr.ext.name].contains ext then
-      continue
-    if #[`OmegaInit.ByCases, `OmegaInit.GetElem, `OmegaInit.Data.Order.MinMaxOn, `OmegaInit.Data.Array.GetLit, `OmegaInit.Data.Array.QSort.Basic,
-        `OmegaInit.Data.BitVec.Basic].contains owner &&
-        ext == Meta.congrKindsExt.name then
       continue
     if owner == `OmegaInit.Data.Iterators.Combinators.ULift && ext == Meta.Tactic.Cbv.cbvOpaqueExt.ext.name then
       continue
@@ -1008,19 +1004,20 @@ def check (strict : Environment) (full? : Option Environment := none) : IO (Arra
         unless pinnedName == `Std.Iter.uLift && strictName == InitKernelPort.portName pinnedName do
           throw <| IO.userError s!"cbv opacity differs for {port}"
       if port == `OmegaInit.MethodSpecsSimp then checkMethodSpecsSimp strict reference idx
-      if #[`OmegaInit.ByCases, `OmegaInit.GetElem, `OmegaInit.Data.Order.MinMaxOn, `OmegaInit.Data.Array.GetLit, `OmegaInit.Data.Array.QSort.Basic,
-          `OmegaInit.Data.BitVec.Basic].contains port then
-        let some officialIdx := reference.getModuleIdx? official | throw <| IO.userError s!"missing {official}"
-        if port == `OmegaInit.Data.Array.GetLit then checkArrayLiteralEquations strict reference idx officialIdx
-        let pinnedKinds := Meta.congrKindsExt.getModuleEntries reference officialIdx
-        let checked := if port == `OmegaInit.GetElem then
-          pinnedKinds.filter (·.1 == `GetElem.getElem.congr_simp)
-        else pinnedKinds
-        let expected := checked.map fun (n, kinds) => (InitKernelPort.portName n, kinds)
-        let actual := Meta.congrKindsExt.getModuleEntries strict idx
-        let acceptDetached := actual.isEmpty && (port == `OmegaInit.ByCases || port == `OmegaInit.GetElem)
-        unless acceptDetached || (actual.size == expected.size && expected.all (fun (n, kinds) =>
-            actual.find? (·.1 == n) |>.any (·.2 == kinds))) do
+      let some officialIdx := reference.getModuleIdx? official | throw <| IO.userError s!"missing {official}"
+      if port == `OmegaInit.Data.Array.GetLit then checkArrayLiteralEquations strict reference idx officialIdx
+      let pinnedKinds := Meta.congrKindsExt.getModuleEntries reference officialIdx
+      let actualKinds := Meta.congrKindsExt.getModuleEntries strict idx
+      unless pinnedKinds.isEmpty && actualKinds.isEmpty do
+        let complete := #[`OmegaInit.Data.Order.MinMaxOn, `OmegaInit.Data.Array.GetLit,
+          `OmegaInit.Data.Array.QSort.Basic, `OmegaInit.Data.BitVec.Basic].contains port
+        -- One congruence theorem can occur in several official modules. Inspect this
+        -- module's own constants even if ordinary name lookup chooses another owner.
+        let declared := NameSet.ofList strict.header.moduleData[idx]!.constNames.toList
+        let expected := pinnedKinds.filter fun (n, _) => complete || declared.contains (InitKernelPort.portName n)
+        let detached := actualKinds.isEmpty && #[`OmegaInit.ByCases, `OmegaInit.GetElem].contains port
+        unless detached || (actualKinds.size == expected.size && expected.all (fun (n, kinds) =>
+            actualKinds.find? (·.1 == InitKernelPort.portName n) |>.any (·.2 == kinds))) do
           throw <| IO.userError s!"congruence argument kinds differ in {port}"
       if hasPinnedListCompilerRule port then
         let some upstream := reference.getModuleIdx? official | throw <| IO.userError s!"missing {official}"

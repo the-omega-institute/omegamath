@@ -414,6 +414,11 @@ private def annotateDefaultType (name : Name) (translated : Expr) : CoreM Expr :
         Lean.addDecl (.defnDecl definition) (forceExpose := proof.hints == .abbrev)
         setReducibilityStatus target.name (getReducibilityStatusCore src info.name)
       | _ => throwError "this proof needs a constructive implementation"
+    let owner := (← getMainModule).replacePrefix `OmegaInit `Init
+    let congruences := Meta.congrKindsExt
+    let idx := (src.getModuleIdx? owner).get!
+    if let some (_, kinds) := (congruences.getModuleEntries src idx).find? (·.1 == info.name) then
+      modifyEnv fun env => congruences.insert env target.name kinds
     if isProtected src info.name then modifyEnv (addProtected · target.name)
 
 /-- Use a checked constructive implementation of an official theorem or definition. -/

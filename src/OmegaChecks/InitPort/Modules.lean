@@ -369,13 +369,14 @@ unsafe def main (args : List String) : IO Unit := do
           if let some n := v.globalName? then available := available.insert n
       let instances ← instanceEntries source idx available owner level
       let structures ← structureEntries source monolith idx owner available level
+      let congruences ← InitKernelPort.congruenceEntries source monolith idx owner available level
       let tags ← elaboratorEntries source surface monolith idx owner available level
       let entries := (previous.entries.filter (fun e =>
         !selected.contains e.1 && e.1 != Meta.instanceExtension.ext.name && e.1 != Meta.defaultInstanceExtension.name &&
         e.1 != structureExt.name && e.1 != projectionFnInfoExt.name &&
         e.1 != matchPatternAttr.ext.name && e.1 != Elab.Term.elabAsElim.ext.name &&
         e.1 != Meta.coeDeclAttr.ext.name && e.1 != Meta.coeExt.ext.name && e.1 != neverExtractAttr.ext.name && e.1 != auxRecExt.name && e.1 != aliasExtension.name &&
-        e.1 != Meta.Match.Extension.extension.name)) ++ replacement ++ instances ++ structures ++ tags
+        e.1 != Meta.Match.Extension.extension.name && e.1 != Meta.congrKindsExt.name)) ++ replacement ++ instances ++ structures ++ congruences ++ tags
       let mut entries := entries
       if #[`OmegaInit.MethodSpecsSimp, `OmegaInit.Data.Nat.Sqrt.Lemmas, `OmegaInit.BinderNameHint].contains owner then
         let simp := if owner == `OmegaInit.BinderNameHint then Meta.simpExtension else methodSpecsSimpExtension

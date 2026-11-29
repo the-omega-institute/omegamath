@@ -1,4 +1,5 @@
 import OmegaChecks.Interface
+import OmegaChecks.InitPort.Translation
 
 open Lean
 
@@ -90,11 +91,15 @@ private def copyModule (dir : System.FilePath) (strict source : Environment)
     constants := constants.qsort fun a b => Name.quickLt a.name b.name
     let edges := part.imports ++ imports.map fun n => {module := n, isExported := false}
     let aliasEntries := (← mkModuleData aliases .private).entries.filter (·.1 == aliasExtension.name)
+    let available := NameSet.ofList (constants.toList.map (·.name))
+    let congruences ← InitKernelPort.congruenceEntries source strict (source.getModuleIdx? upstream).get!
+      owner available level
     let data := { part with
       constants
       constNames := constants.map (·.name)
       imports := edges
-      entries := part.entries.filter (fun e => e.1 != protectedExt.name && e.1 != aliasExtension.name) ++ protectedEntries ++ aliasEntries }
+      entries := part.entries.filter (fun e => e.1 != protectedExt.name && e.1 != aliasExtension.name &&
+        e.1 != Meta.congrKindsExt.name) ++ protectedEntries ++ aliasEntries ++ congruences }
     output := output.push (path, data)
   saveModuleDataParts owner output
 
