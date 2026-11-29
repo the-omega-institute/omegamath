@@ -5,6 +5,7 @@ import OmegaChecks.FieldMethods
 import OmegaChecks.InitPort.NativeQuot
 import OmegaChecks.InitPort.LawfulLoop
 import OmegaChecks.InitPort.PatternMatch
+import OmegaChecks.InitInventory.FiniteSliceTypes
 import OmegaChecks.InitPort.WordFold
 import OmegaChecks.InitPort.WordForIn
 import OmegaChecks.InitPort.ReferenceSwap
@@ -32,6 +33,8 @@ private def official (strict : Environment) (n : Name) : Name := Id.run do
     return rule.reference
   if let some rule := OmegaChecks.InitPort.PatternMatch.rules.find? (fun r => InitKernelPort.portName r.helper == n) then
     return rule.reference
+  if let some (_, reference, _) := OmegaChecks.InitInventory.FiniteSliceTypes.agreements.find?
+      (fun r => InitKernelPort.portName r.1 == n) then return reference
   if let some user := privateToUserName? n then
     if let some idx := strict.getModuleIdxFor? n then
       if strict.header.moduleNames[idx]!.getRoot == `OmegaInit && user.getRoot == `Omega then
@@ -441,6 +444,9 @@ def checkSites (strict publicStrict reference : Environment) (bindings : Array (
       else if let some rule := OmegaChecks.InitPort.PatternMatch.rules.find? (fun r =>
           owner == r.owner && InitKernelPort.portName r.helper == name) then
         OmegaChecks.InitPort.checkCertifiedFunction strict reference (translate (official strict)) owner name rule.reference rule.agreement
+      else if let some (_, ref, agreement) := OmegaChecks.InitInventory.FiniteSliceTypes.agreements.find?
+          (fun r => owner == OmegaChecks.InitInventory.FiniteSliceTypes.owner && InitKernelPort.portName r.1 == name) then
+        OmegaChecks.InitPort.checkCertifiedFunction strict reference (translate (official strict)) owner name ref agreement
       else do
         let dst := official strict name
         unless declaredIn reference dst owner do

@@ -9,6 +9,7 @@ import OmegaChecks.InitPort.Alternatives
 import OmegaChecks.InitPort.Arithmetic
 import OmegaChecks.InitPort.LogicalHandle
 import OmegaChecks.InitPort.ReferenceSpecialization
+import OmegaChecks.InitInventory.FiniteSliceTypes
 import OmegaChecks.InitPort.TypeName
 import OmegaChecks.InitPort.Translation
 import OmegaChecks.InitPort.NativeQuot
@@ -26,6 +27,8 @@ namespace InitKernelPort
 def moduleOf (env : Environment) (n : Name) : Option Name := do
   if let some rule := OmegaChecks.InitPort.LawfulLoop.rules.find? (·.helper == n) then return rule.owner
   if let some rule := OmegaChecks.InitPort.PatternMatch.rules.find? (·.helper == n) then return rule.owner
+  if OmegaChecks.InitInventory.FiniteSliceTypes.agreements.any (·.1 == n) then
+    return OmegaChecks.InitInventory.FiniteSliceTypes.owner
   let i ← env.getModuleIdxFor? n
   return env.header.moduleNames[i]!
 
@@ -703,6 +706,17 @@ partial def visit (n : Name) : M Bool := do
       if (Kernel.check current {} original).isOk &&
           Kernel.isDefEqGuarded current {} original (translate portName type) then
         type := ci.type
+  -- Keep finite slice calls in exported theorem types when the terminating iterator
+  -- is hidden at the official definition site. Its body remains a private import.
+  if ci.isTheorem && OmegaChecks.InitInventory.FiniteSliceTypes.usesCollector ci.type &&
+      !type.equal ci.type && !Kernel.isDefEqGuarded c.publicSource {} ci.type type then
+    let named ← OmegaChecks.InitInventory.FiniteSliceTypes.specialize c.source ci.type
+    if !named.equal ci.type && (Kernel.check c.source {} named).isOk &&
+        Kernel.isDefEqGuarded c.source {} named ci.type && (← (usedConstants named).toList.allM visit) then
+      let strict := Environment.ofKernelEnv (← get).env
+      let lifted := translate portName named
+      if (Kernel.check strict {} lifted).isOk && Kernel.isDefEqGuarded strict {} lifted (translate portName type) then
+        type := named
   -- The public ForIn instance for string slices unfolds to traversal of its characters.
   -- Check its declared spelling before exporting a type that mentions a private loop.
   if n == `String.Slice.forIn_eq_forIn_chars then
@@ -857,6 +871,7 @@ def run (strictPath artifacts : System.FilePath) (outPath : String) (exclude : S
   for api in OmegaChecks.InitPort.LogicalHandle.apis do
     handles := handles.insert api.pointed (← OmegaChecks.InitPort.LogicalHandle.templates api handleEnv)
   let typeNameTemplates ← OmegaChecks.InitPort.TypeName.templates (← importModules #[{module := `OmegaChecks.InitPort.TypeName}] {} (level := .private))
+  let sliceTemplates ← importModules #[{module := `OmegaChecks.InitInventory.FiniteSliceTypes}] {} (level := .private)
   let loopTemplates ← importModules #[{module := `OmegaChecks.InitPort.LawfulLoop}] {} (level := .private)
   let mut alternatives ← OmegaChecks.InitPort.loadAlternatives
   let inlineLoop := fun n => (loopTemplates.getModuleIdxFor? n).any fun idx =>
@@ -900,6 +915,7 @@ def run (strictPath artifacts : System.FilePath) (outPath : String) (exclude : S
     unless OmegaChecks.InitPort.EffectRun.isOriginal (.defnInfo runner) false do
       throw <| IO.userError "unexpected pinned unsafeBaseIO"
     alternatives := alternatives.insert runner.name (.defnInfo {runner with value := OmegaChecks.InitPort.EffectRun.withInitialWorld runner.value})
+  let source ← OmegaChecks.InitInventory.FiniteSliceTypes.addReferences source sliceTemplates
   let source ← OmegaChecks.InitPort.LawfulLoop.addReferences source loopTemplates
   let source ← OmegaChecks.InitPort.PatternMatch.addReferences source patternTemplates
   let mut referenceModels := {}

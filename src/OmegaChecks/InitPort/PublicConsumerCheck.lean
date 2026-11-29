@@ -1,5 +1,7 @@
 module
+import OmegaChecks.InitInventory.FiniteSliceTypes
 import all OmegaChecks.InitInventory.OriginalType
+import OmegaChecks.InitPort.CertifiedFunction
 import OmegaChecks.InitPort.PublicTypeClient
 import OmegaChecks.InitPort.StrictReplay
 meta import OmegaChecks.InitInventory.OriginalType
@@ -27,6 +29,7 @@ public unsafe def main (args : List String) : IO Unit := do
     let visible ← importModules #[{module := owner}] {} (level := .exported)
     enableInitializersExecution
     let official ← importModules #[{module := owner, importAll := true}] {} (loadExts := true)
+    let reference ← importModules #[{module := `OmegaChecks.InitInventory.FiniteSliceTypes}] {}
     searchPathRef.set [lib]
     let strict ← importModules #[{module := strictOwner}] {} (level := .exported)
     let full ← importModules #[{module := strictOwner, importAll := true}] {}
@@ -35,7 +38,8 @@ public unsafe def main (args : List String) : IO Unit := do
       let header := s!"module\nprelude\nimport {mod}\nset_option autoImplicit false\nset_option linter.unusedVariables false\n"
       clients := clients ++ #[header, header]
     let mut roots := #[]
-    for line in (← IO.FS.lines file) do
+    let sites ← IO.FS.lines file
+    for line in sites do
       let name := line.toName
       let some src := official.find? name | throw <| IO.userError s!"missing {name}"
       let some dst := strict.find? (portName name) | throw <| IO.userError s!"missing strict {name}"
@@ -45,6 +49,8 @@ public unsafe def main (args : List String) : IO Unit := do
       let missing := (translate portName pinned).getUsedConstants.filter fun d => !strict.contains d
       let mapped ← if category == "finite" then finiteInstanceType? official visible strict owner src pinned dst.type missing
         else pure none
+      let mapped ← if category == "finite" && mapped.isNone then
+        FiniteSliceTypes.specializedType? official visible strict owner src pinned dst.type missing else pure mapped
       if category == "finite" && mapped.isNone then
         let .checked ← checkFiniteConsumer official visible strict owner src pinned dst.type missing
           | throw <| IO.userError s!"unverified finite consumer at {name}"
@@ -70,13 +76,19 @@ public unsafe def main (args : List String) : IO Unit := do
           (Kernel.check visible {} wrong).isOk && !Kernel.isDefEqGuarded visible {} common wrong do
         throw <| IO.userError s!"cannot certify the complete public type for {name}"
       roots := roots.push dst.name
+      for (helper, _, _) in FiniteSliceTypes.agreements do
+        if lifted.getUsedConstants.contains (portName helper) then roots := roots.push (portName helper)
       let statements := #[(common, name), (wrong, name), (lifted, dst.name), (falseResult lifted, dst.name)]
       -- The pinned code generator exposes these elimination rules to logical clients only.
       let logical := (src matches .recInfo _) || (name.getString! == "recOn" &&
         (official.find? (name.getPrefix ++ `rec)).any (fun ci => ci matches .recInfo _))
       for (typ, term) in statements, i in [:4] do
         clients := clients.modify i (· ++ PublicTypeClient.client typ term dst.levelParams (!logical))
+    for (helper, ref, agreement) in FiniteSliceTypes.agreements do
+      if roots.contains (portName helper) then
+        discard <| checkCertifiedFunction full reference (translate originalName) FiniteSliceTypes.owner
+          (portName helper) ref agreement
     let _ ← replayStrict full.toKernelEnv roots
     for body in clients, filename in ["Official", "OfficialChanged", "Strict", "StrictChanged"] do
       IO.FS.writeFile (entry.path / (filename ++ ".lean")) body
-    for name in roots do IO.println (toJson #[owner.toString, (originalName name).toString]).compress
+    for name in sites do IO.println (toJson #[owner.toString, name]).compress
