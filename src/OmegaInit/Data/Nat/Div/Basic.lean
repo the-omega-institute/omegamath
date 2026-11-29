@@ -1,6 +1,7 @@
 module
 public import Init.Data.Nat.Div.Basic
 public import OmegaInit.Core
+public import OmegaInit.Data.NeZero
 public import OmegaInit.WF
 
 /-! Namespace aliases to the pinned public interface. -/

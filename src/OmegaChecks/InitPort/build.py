@@ -358,6 +358,8 @@ def generate(stage, product, seed, roots, excluded):
                       check_array_set=has_interfaces(inventory, {"Init.Data.Array.Set": {"Array.set", "Array.setIfInBounds", "Array.set!"}}),
                       check_task_list=has_interfaces(inventory, {"Init.Task": {"Task.mapList"}}),
                       check_char_basic=has_interfaces(inventory, {"Init.Data.Char.Basic": {"Char.ofUInt8", "Char.toUpper"}}),
+                      check_platform=has_interfaces(inventory, {"Init.System.Platform": {
+                          "System.Platform.target", "System.Platform.Internal.getHardwareConcurrency"}}),
                       check_uint_basic=has_interfaces(inventory, {"Init.Data.UInt.BasicAux": {"UInt64.ofNatClamp", "USize.decLe"}}),
                       check_insertion_sort=has_interfaces(inventory, {"Init.Data.Array.InsertionSort": {"Array.insertionSort"}}),
                       check_split_on=has_interfaces(inventory, {"Init.Data.List.SplitOn.Basic": {"List.splitOn", "List.splitOnPTR"}}),

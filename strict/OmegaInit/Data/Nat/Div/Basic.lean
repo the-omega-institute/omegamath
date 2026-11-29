@@ -5,6 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 prelude
 public import OmegaInit.Core
+public import OmegaInit.Data.NeZero
 import OmegaInit.Data.Nat.Basic
 public import OmegaInit.WF
 import all OmegaInit.Prelude

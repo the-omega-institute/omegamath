@@ -24,3 +24,36 @@ LEAN_EXPORT lean_obj_res omega_word_Array_set_x21(lean_obj_arg xs, b_lean_obj_ar
 LEAN_EXPORT lean_obj_res omega_word_Array_swap(lean_obj_arg xs, b_lean_obj_arg i, b_lean_obj_arg j) {
     return omega_array_list_swap(xs, i, j);
 }
+
+extern uint8_t lean_system_platform_windows(lean_obj_arg);
+extern uint8_t lean_system_platform_osx(lean_obj_arg);
+extern uint8_t lean_system_platform_linux(lean_obj_arg);
+extern uint8_t lean_system_platform_emscripten(lean_obj_arg);
+extern uint32_t lean_internal_get_hardware_concurrency(lean_obj_arg);
+
+LEAN_EXPORT uint8_t omega_word_System_Platform_getIsWindows(lean_obj_arg unit) {
+    return lean_system_platform_windows(unit);
+}
+
+LEAN_EXPORT uint8_t omega_word_System_Platform_getIsOSX(lean_obj_arg unit) {
+    return lean_system_platform_osx(unit);
+}
+
+LEAN_EXPORT uint8_t omega_word_System_Platform_getIsLinux(lean_obj_arg unit) {
+    return lean_system_platform_linux(unit);
+}
+
+LEAN_EXPORT uint8_t omega_word_System_Platform_getIsEmscripten(lean_obj_arg unit) {
+    return lean_system_platform_emscripten(unit);
+}
+
+LEAN_EXPORT lean_obj_res omega_word_System_Platform_getTarget(lean_obj_arg unit) {
+    lean_object *native = lean_system_platform_target(unit);
+    lean_object *target = omega_string_from_lean(native);
+    lean_dec(native);
+    return target;
+}
+
+LEAN_EXPORT lean_obj_res omega_word_System_Platform_Internal_getHardwareConcurrency(lean_obj_arg unit) {
+    return lean_uint32_to_nat(lean_internal_get_hardware_concurrency(unit));
+}
