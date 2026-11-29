@@ -4,12 +4,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import OmegaMath.Computability.ArchiveClockUniformRadius
-import all OmegaMath.Computability.ArchiveClockUniformRadius
+public import OmegaMath.Computability.ArchiveClockPeriodicActions
 import Init.Omega
-import OmegaBuild.Commands
-
-compile_only_with_mathlib
 
 /-! Omega original.
 
@@ -120,50 +116,13 @@ private theorem bounded_iff (delta : A → Int) (best worst : A)
 
 
 open Omega.Computability
+open Omega.Computability.ArchivePeriodicActions (costAlong)
 
-@[expose] def step (state : Bool) (_ : A) : Option (PProd Bool PUnit.{1}) :=
-  some ⟨!state, .unit⟩
+@[expose] def step : Bool → A → Option (PProd Bool PUnit.{1}) :=
+  ArchivePeriodicActions.fixedStep Bool.not
 
-@[expose] def sameReading (_ _ : PUnit.{1}) : Bool := true
-
-private def record (word : List A) : List (PProd A PUnit.{1}) :=
-  word.map fun action => ⟨action, .unit⟩
-
-private def actionWord (archive : List (PProd A PUnit.{1})) : List A :=
-  archive.map PProd.fst
-
-private theorem record_actionWord (archive : List (PProd A PUnit.{1})) :
-    record (actionWord archive) = archive := by
-  induction archive with
-  | nil => rfl
-  | cons entry rest ih =>
-    obtain ⟨action, ⟨⟩⟩ := entry
-    exact congrArg (List.cons ⟨action, .unit⟩) ih
-
-private def charge (cost : Bool → A → Int) : List A → Bool → Int
-  | [], _ => 0
-  | action :: rest, state => cost state action + charge cost rest (!state)
-
-private theorem replay_charge (cost : Bool → A → Int) (word : List A) (start : Bool) :
-    replayArchiveClock step cost sameReading (record word) start = some (charge cost word start) := by
-  induction word generalizing start with
-  | nil => rfl
-  | cons action rest ih =>
-    change Option.map (cost start action).add
-      (replayArchiveClock step cost sameReading (record rest) (!start)) = _
-    rw [ih]
-    rfl
-
-private theorem charge_gap (cost : Bool → A → Int) (word : List A) :
-    charge cost word false - charge cost word true =
-      gap (fun action => cost false action - cost true action) word := by
-  induction word with
-  | nil => rfl
-  | cons action rest ih =>
-    change (cost false action + charge cost rest true) -
-      (cost true action + charge cost rest false) =
-      cost false action - cost true action - gap _ rest
-    omega
+@[expose] def sameReading : PUnit.{1} → PUnit.{1} → Bool :=
+  ArchivePeriodicActions.sameReading
 
 
 @[expose] def starts : List Bool := [false, true]
@@ -171,38 +130,25 @@ private theorem charge_gap (cost : Bool → A → Int) (word : List A) :
 @[expose] def costDifference (cost : Bool → A → Int) (action : A) : Int :=
   cost false action - cost true action
 
+private theorem charge_gap (cost : Bool → A → Int) (word : List A) :
+    costAlong Bool.not cost word false - costAlong Bool.not cost word true =
+      gap (costDifference cost) word := by
+  induction word with
+  | nil => rfl
+  | cons action rest ih =>
+    change (cost false action + costAlong Bool.not cost rest true) -
+      (cost true action + costAlong Bool.not cost rest false) =
+      costDifference cost action - gap (costDifference cost) rest
+    dsimp only [costDifference] at *
+    omega
+
 private theorem decoder_iff_word_bounds (cost : Bool → A → Int) (r : Nat) :
     HasUniformArchiveDecoder step cost sameReading starts r ↔
     ∀ word,
       -(↑(r + r) : Int) ≤ gap (costDifference cost) word ∧
       gap (costDifference cost) word ≤ (↑(r + r) : Int) := by
-  rw [decoder_iff_all_pair_gaps]
-  constructor
-  · intro fits word
-    have h := fits 0 1 false true rfl rfl (record word)
-      (charge cost word false) (charge cost word true)
-      (replay_charge cost word false) (replay_charge cost word true)
-    have forward := h.1
-    have backward := h.2
-    change charge cost word false - charge cost word true ≤ (↑(r + r) : Int) at forward
-    change charge cost word true - charge cost word false ≤ (↑(r + r) : Int) at backward
-    have exactGap : charge cost word false - charge cost word true = gap (costDifference cost) word :=
-      charge_gap cost word
-    constructor <;> omega
-  · intro fits i j x y _ _ archive left right hl hr
-    let word := actionWord archive
-    have replayLeft := replay_charge cost word x
-    have replayRight := replay_charge cost word y
-    have covers : record word = archive := record_actionWord archive
-    rw [covers] at replayLeft replayRight
-    have leftCost := Option.some.inj (hl.symm.trans replayLeft)
-    have rightCost := Option.some.inj (hr.symm.trans replayRight)
-    have gapBounds := fits word
-    have exactGap : charge cost word false - charge cost word true = gap (costDifference cost) word :=
-      charge_gap cost word
-    change left - right ≤ (↑(r + r) : Int) ∧ right - left ≤ (↑(r + r) : Int)
-    rw [leftCost, rightCost]
-    cases x <;> cases y <;> constructor <;> omega
+  simpa only [step, sameReading, starts, charge_gap] using
+    ArchivePeriodicActions.decoder_iff_word_bounds Bool.not cost false true r
 
 /-- When the action differences attain their minimum and maximum, a finite
 decoder radius is possible exactly if these extremes agree. The least radius
