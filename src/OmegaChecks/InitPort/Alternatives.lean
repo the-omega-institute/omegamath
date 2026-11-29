@@ -22,6 +22,7 @@ public import OmegaChecks.InitPort.Alternatives.FilePath
 public import OmegaChecks.InitPort.Alternatives.Fin
 public import OmegaChecks.InitPort.Alternatives.Float
 public import OmegaChecks.InitPort.Alternatives.FloatFraction
+public import OmegaChecks.InitPort.Alternatives.FloatPacking
 public import OmegaChecks.InitPort.Alternatives.GeneratedProofs
 public import OmegaChecks.InitPort.Alternatives.GrindAC
 public import OmegaChecks.InitPort.Alternatives.GrindField

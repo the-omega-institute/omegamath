@@ -1,0 +1,17 @@
+/-
+Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Julia M. Himmel
+-/
+module
+
+prelude
+public import OmegaInit.Data.Float.Model.Unpacked.Pack.Basic
+public import OmegaInit.Data.Float.Model.Format.Valid
+import OmegaInit.Data.Nat.Lemmas
+import OmegaInit.Data.Nat.Bitwise.Lemmas
+import OmegaInit.Data.Nat.Div.Basic
+
+port_alternative_proof Float.Model.UnpackedFloat.unpackMantissa_packComponents from OmegaChecks.InitPort.Alternatives.FloatPacking
+port_alternative_proof Float.Model.UnpackedFloat.unpackExponent_packComponents from OmegaChecks.InitPort.Alternatives.FloatPacking
+port_alternative_proof Float.Model.UnpackedFloat.valid_pack from OmegaChecks.InitPort.Alternatives.FloatPacking

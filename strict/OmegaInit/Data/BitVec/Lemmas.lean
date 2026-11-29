@@ -7,6 +7,8 @@ module
 prelude
 public import OmegaInit.Data.BitVec.Basic
 import OmegaInit.Data.BitVec.Bootstrap
+import OmegaInit.Data.Nat.Bitwise.Lemmas
+import OmegaInit.Data.Nat.Div.Basic
 
 port_proof BitVec.lt_def by_constructive_casts
 port_proof BitVec.toNat_zero by_reflexivity
@@ -18,3 +20,5 @@ private theorem Omega.BitVec.positiveIffNonzero {n : Nat} (x : Omega.BitVec n) :
     (fun nz => Omega.Nat.pos_of_ne_zero (fun h => nz (Omega.BitVec.eq_of_toNat_eq h)))
 
 port_proof BitVec.pos_iff_ne_zero using Omega.BitVec.positiveIffNonzero
+
+port_alternative_proof BitVec.extractLsb'_append_eq_right from OmegaChecks.InitPort.Alternatives.FloatPacking
