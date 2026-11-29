@@ -4,6 +4,7 @@ import OmegaChecks.InitPort.Translation
 import OmegaChecks.InitPort.LawfulLoop
 import OmegaChecks.InitCompiler.FiniteCollectors
 import OmegaChecks.InitInventory.EnvelopePublicTypes
+import OmegaChecks.InitInventory.FiniteSliceTypes
 
 open Lean
 namespace OmegaChecks.InitInventory
@@ -291,7 +292,8 @@ public def originalTypeGap? (official visible strict : Environment) (owner : Nam
         checkedOrderFields visible strict owner source pinned target.type missing ||
         EnvelopePublicTypes.checked visible strict owner source pinned target.type then
       return some (gap ++ ". A definitionally equal reformulation checks in the public kernels.")
-    if (← finiteMappedType? official visible strict owner source pinned target.type missing).isSome then
+    if (← finiteMappedType? official visible strict owner source pinned target.type missing).isSome ||
+        (← FiniteSliceTypes.specializedType? official visible strict owner source pinned target.type missing).isSome then
       return some (gap ++ ". The finite-iterator reformulation checks in both public kernels.")
     match ← checkFiniteConsumer official visible strict owner source pinned target.type missing with
     | .checked => return some (gap ++ ". The finite-iterator reformulation checks in both public kernels.")
