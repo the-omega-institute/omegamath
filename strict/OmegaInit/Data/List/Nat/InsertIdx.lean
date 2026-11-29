@@ -87,3 +87,5 @@ port_grind_pattern List.insertIdx_comm
 port_grind_pattern List.eraseIdx_insertIdx_self
 port_grind_pattern List.getElem_insertIdx
 port_grind_pattern List.getElem?_insertIdx
+
+port_defeq_tags

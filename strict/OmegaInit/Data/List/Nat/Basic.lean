@@ -86,3 +86,5 @@ port_grind_pattern List.dropLast_reverse
 port_grind_pattern List.length_intersperse
 port_grind_pattern List.getElem?_intersperse
 port_grind_pattern List.getElem_intersperse
+
+port_defeq_tags
