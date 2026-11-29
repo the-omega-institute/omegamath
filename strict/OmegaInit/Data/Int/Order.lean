@@ -393,3 +393,4 @@ port_private_declaration Int.le_min.match_1_1
 port_proof Int.le_min by_constructive_casts
 port_private_declaration Int.max_le.match_1_1
 port_proof Int.max_le by_constructive_casts
+port_proof Int.add_one_le_of_lt by_constructive_casts

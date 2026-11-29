@@ -9,3 +9,4 @@ public import OmegaInit.Prelude
 import OmegaInit.PropLemmas
 
 port_proof Lean.Omega.and_not_not_of_not_or
+port_proof Lean.Omega.ite_disjunction by_constructive_casts
