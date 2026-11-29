@@ -28,9 +28,9 @@ def run(*args, **options):
     subprocess.run(args, cwd=ROOT, check=True, **options)
 
 
-def check_bitvec_literals(environment):
+def check_bitvec_literals(environment, type_name):
     output = subprocess.check_output(["lean", HERE / "consumers/BitVecLiterals.lean"], cwd=ROOT, env=environment, text=True)
-    if output.splitlines() != ["7#3 : BitVec 3", "0#'⋯ : BitVec 1"]:
+    if output.splitlines() != [f"7#3 : {type_name} 3", f"0#'⋯ : {type_name} 1"]:
         raise RuntimeError(f"unexpected bitvector literal display: {output}")
 
 
@@ -512,7 +512,7 @@ def main():
         bitvec_literals = has_interfaces(product / "inventory.jsonl", {"Init.Data.BitVec.Basic": {
             "BitVec.unexpandBitVecOfNat", "BitVec.unexpandBitVecOfNatLt"}})
         if bitvec_literals:
-            check_bitvec_literals({**os.environ, "LEAN_PATH": str(library)})
+            check_bitvec_literals({**os.environ, "LEAN_PATH": str(library)}, "BitVec")
         if int_prod_client:
             run("lean", HERE / "consumers/ListIntProd.lean", env={**os.environ, "LEAN_PATH": str(library)})
         if ring_client:
@@ -553,7 +553,7 @@ def main():
                             f"public example : Omega.Nat.div {numerator} {denominator} = {numerator // denominator} := rfl\n")
                 run("lean", "--stdin", text=True, input=division, env=hosted_env)
             if bitvec_literals:
-                check_bitvec_literals(hosted_env)
+                check_bitvec_literals(hosted_env, "Omega.BitVec")
             run("lean", HERE / "consumers/QuotientConsumer.lean", env=hosted_env)
             if subarray_syntax:
                 run("lean", HERE / "consumers/SubarraySyntax.lean", env=hosted_env)
