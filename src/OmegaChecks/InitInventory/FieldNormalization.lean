@@ -178,7 +178,8 @@ public theorem inverseBranchesIffEquality {α : Type u} [Field α] :
   · intro split a b
     cases split (a - b) with
     | inl h =>
-      have zero := OmegaChecks.InitPort.Alternatives.Lean.Grind.Field.inv_eq_zero_iff.mp h
+      have twice := OmegaChecks.InitPort.Alternatives.Lean.Grind.Field.inv_inv (a - b)
+      have zero := twice.symm.trans ((congrArg Inv.inv h).trans Field.inv_zero)
       exact Or.inl ((AddCommGroup.sub_eq_iff.mp zero).trans (AddCommMonoid.zero_add b))
     | inr h =>
       refine Or.inr fun eq => Field.zero_ne_one (α := α) ?_
