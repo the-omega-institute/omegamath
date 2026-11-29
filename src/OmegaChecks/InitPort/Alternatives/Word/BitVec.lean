@@ -4,6 +4,35 @@ public import Init.Data.SInt.Lemmas
 
 namespace OmegaChecks.InitPort.Alternatives
 
+private theorem signedBounds {w : Nat} (x : BitVec w) :
+    -(2 ^ w : Int) ≤ 2 * x.toInt ∧ 2 * x.toInt < (2 ^ w : Int) := by
+  let a : Int := x.toNat
+  let p : Int := (2 ^ w : Nat)
+  have lt : a < p := Int.ofNat_lt.mpr x.isLt
+  have na : 0 ≤ a := Int.natCast_nonneg _
+  have np : 0 < p := Int.lt_of_le_of_lt na lt
+  change -p ≤ 2 * x.toInt ∧ 2 * x.toInt < p
+  unfold BitVec.toInt
+  split
+  next h =>
+    exact ⟨Int.le_trans (Int.neg_nonpos_of_nonneg (Int.le_of_lt np)) (Int.mul_nonneg (by decide) na),
+      Int.ofNat_lt.mpr h⟩
+  next h =>
+    have s : p ≤ 2 * a := Int.ofNat_le.mpr (Nat.le_of_not_gt h)
+    have small : 2 * (a - p) ≤ 0 :=
+      Int.mul_nonpos_of_nonneg_of_nonpos (by decide) (Int.sub_nonpos_of_le (Int.le_of_lt lt))
+    have diff : 2 * (a - p) = 2 * a - (p + p) :=
+      (Int.mul_sub ..).trans (congrArg (fun v => 2 * a - v) (Int.two_mul p))
+    have lower := Int.sub_le_sub_right s (p + p)
+    rw [← Int.sub_sub p p p, Int.sub_self, Int.zero_sub, ← diff] at lower
+    exact ⟨lower, Int.lt_of_le_of_lt small np⟩
+
+public theorem BitVec.le_two_mul_toInt {w : Nat} {x : BitVec w} : -(2 ^ w : Int) ≤ 2 * x.toInt :=
+  (signedBounds x).1
+
+public theorem BitVec.two_mul_toInt_lt {w : Nat} {x : BitVec w} : 2 * x.toInt < (2 ^ w : Int) :=
+  (signedBounds x).2
+
 public def BitVec.flattenListFast : type_of% @_root_.BitVec.flattenListFast :=
   @_root_.BitVec.flattenList
 

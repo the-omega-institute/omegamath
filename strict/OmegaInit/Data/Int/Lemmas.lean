@@ -525,3 +525,5 @@ port_proof Int.sub_eq_zero_of_eq by_constructive_casts
 port_proof Int.natCast_succ by_constructive_rules
 
 port_proof Int.toNat_sub by_constructive_rules
+
+port_proof Int.two_mul by_constructive_rules keeping_private_names with_pinned_visibility

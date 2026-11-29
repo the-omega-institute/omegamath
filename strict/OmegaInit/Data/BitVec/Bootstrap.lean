@@ -43,16 +43,24 @@ port_proof BitVec.getElem_setWidth by_constructive_rules keeping_private_names w
 port_proof BitVec.eq_of_getLsbD_eq by_constructive_rules keeping_private_names with_pinned_visibility
 port_proof BitVec.eq_of_getElem_eq by_constructive_rules keeping_private_names with_pinned_visibility
 
+
+port_proof BitVec.cons_msb_setWidth by_constructive_rules keeping_private_names with_pinned_visibility
+
+port_proof BitVec.toNat_neg by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof BitVec.toNat_append by_constructive_rules keeping_private_names with_pinned_visibility
+
+attribute [defeq] Omega.BitVec.getLsbD.eq_1
+attribute [defeq] Omega.BitVec.toNat_append
+attribute [defeq] Omega.BitVec.setWidth.eq_1
+
 attribute [simp] Omega.BitVec.getLsbD_of_ge
 attribute [simp] Omega.BitVec.toNat_ofNat
+attribute [simp] Omega.BitVec.toNat_append
 attribute [simp] Omega.BitVec.toNat_ofBool
 attribute [simp] Omega.BitVec.toNat_cons
 attribute [simp] Omega.BitVec.toNat_setWidth'
 attribute [simp] Omega.BitVec.toNat_setWidth
 attribute [simp] Omega.BitVec.ofNat_toNat
 attribute [simp] Omega.BitVec.getElem_setWidth
-attribute [defeq] Omega.BitVec.getLsbD.eq_1
-attribute [defeq] Omega.BitVec.setWidth.eq_1
-
-port_proof BitVec.cons_msb_setWidth by_constructive_rules keeping_private_names with_pinned_visibility
 attribute [simp] Omega.BitVec.cons_msb_setWidth
+attribute [simp] Omega.BitVec.toNat_neg

@@ -5,6 +5,7 @@ Authors: Andres Erbsen, Leonardo de Moura
 -/
 module
 prelude
+public import OmegaInit.Grind.Homo.BitVec
 public import OmegaInit.Grind.Homo.Fin
 public import OmegaInit.Grind.Homo.Extra
 public import OmegaInit.Grind.Homo.UInt8
