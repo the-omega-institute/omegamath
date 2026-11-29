@@ -95,6 +95,10 @@ classes of (1, 1) and (0, 0). The exported upstream environment hides all five
 bodies and their unfolding equations. The representative-model refutation
 therefore applies to that choice of lift. Realizing the original operations
 with their specified computations remains open.
+RefinedQuotient.Concrete normalizes (1,2) to (0,1). In this presentation
+the two inputs coincide and the two prescribed outputs differ for each operation.
+The lift computes propositionally on arbitrary representatives. The kernel's
+judgmental lift computation is a separate requirement for a full countermodel.
 
 The public statements of add_assoc, add_comm, add_zero and sub_eq_add_neg
 use these operations on arbitrary quotient elements. The statements of
