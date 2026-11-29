@@ -18,6 +18,17 @@ open Std Std.PRange
 
 namespace OmegaChecks.InitPort.Alternatives
 
+public theorem BitVec.Signed.sle_iff_rotate_le_rotate._proof_1_28 :
+    type_of% (private_decl% @_root_.BitVec.Signed.sle_iff_rotate_le_rotate._proof_1_28) :=
+  fun n x y hx hy h => h ⟨fun le => Nat.sub_le_sub_right le _, fun le => by
+    have both := Nat.add_le_add_right le (2 ^ n)
+    rw [Nat.sub_add_cancel (Nat.le_of_not_gt hx), Nat.sub_add_cancel (Nat.le_of_not_gt hy)] at both
+    exact both⟩
+
+public theorem BitVec.Signed.sle_iff_rotate_le_rotate._proof_1_11 :
+    type_of% (private_decl% @_root_.BitVec.Signed.sle_iff_rotate_le_rotate._proof_1_11) :=
+  fun _ _ _ h => h Nat.add_le_add_iff_right.symm
+
 private theorem enumerableImage {α : Type u} {β : Type v} [UpwardEnumerable α] [UpwardEnumerable β]
     [LawfulUpwardEnumerable α] (f : α → β) (g : β → α)
     (left : ∀ a, g (f a) = a) (right : ∀ b, f (g b) = b)

@@ -26,4 +26,8 @@ port_proof Int.natAbs_pow by_constructive_casts
 port_proof Int.pow_pos by_constructive_rules keeping_private_names with_pinned_visibility
 port_alternative_proof Int.two_pow_pred_sub_two_pow from OmegaChecks.InitPort.Alternatives.Word.BitVec by_constructive_rules
 
+port_private_declaration Int.pow_lt_pow_of_lt._proof_1_1 keeping_private_names from OmegaChecks.InitPort.Alternatives.Integer
+port_private_declaration Int.pow_lt_pow_of_lt._proof_1_3 keeping_private_names from OmegaChecks.InitPort.Alternatives.Integer
+port_proof Int.pow_lt_pow_of_lt by_constructive_rules keeping_private_names with_pinned_visibility
+
 port_direct_simp_rules

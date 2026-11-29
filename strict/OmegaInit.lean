@@ -126,6 +126,7 @@ public import OmegaInit.Data.Range.Polymorphic.IntLemmas
 public import OmegaInit.Data.Range.Polymorphic.Lemmas
 public import OmegaInit.Data.Range.Polymorphic.Map
 public import OmegaInit.Data.Range.Polymorphic.Stream
+public import OmegaInit.Data.Range.Polymorphic.SInt
 public import OmegaInit.Data.Range.Polymorphic.NatLemmas
 public import OmegaInit.Data.Range.Polymorphic.PRange
 public import OmegaInit.Data.Array.Subarray.Split

@@ -53,3 +53,5 @@ private theorem integerNaturalSub (a : Omega.Int) (b : Nat) :
       b Omega.rfl (fun _ => Omega.rfl)).trans (Omega.Nat.zero_sub b).symm)
 
 port_proof Int.toNat_sub' using integerNaturalSub
+
+port_alternative_proof Int.toNat_eq_zero from OmegaChecks.InitPort.Alternatives.Integer by_constructive_rules
