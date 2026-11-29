@@ -21,6 +21,7 @@ public import OmegaInit.Data.Array.Bootstrap
 public import OmegaInit.Data.Array.GetLit
 public import OmegaInit.Data.Array.Lemmas
 public import OmegaInit.Data.Bool
+public import OmegaInit.Data.ByteArray.Bootstrap
 public import OmegaInit.Data.Dyadic.Basic
 public import OmegaInit.Data.Erased
 public import OmegaInit.Data.Fin.Basic

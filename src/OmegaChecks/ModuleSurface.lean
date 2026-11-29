@@ -429,6 +429,9 @@ private def checkElaboration (env full : Environment) (reference? : Option Envir
       continue
     if owner == `OmegaInit.Data.Nat.Sqrt.Lemmas && ext == backwardDefeqAttr.ext.name then
       continue
+    if owner == `OmegaInit.Data.ByteArray.Bootstrap &&
+        #[defeqAttr.ext.name, backwardDefeqAttr.ext.name, Meta.funIndInfoExt.name].contains ext then
+      continue
     if owner == `OmegaInit.Data.Array.GetLit &&
         #[Meta.recExt.name, Elab.Structural.eqnInfoExt.name, backwardDefeqAttr.ext.name].contains ext then
       continue
@@ -669,7 +672,7 @@ private def checkMethodSpecsSimp (strict pinned : Environment) (idx : ModuleIdx)
 private def checkSimp (strict reference : Environment) (owner : Name) (idx : ModuleIdx) : IO Unit := do
   let ext := Meta.simpExtension.ext
   let entries := ext.getModuleEntries strict idx
-  if owner == `OmegaInit.Data.Nat.Lcm || owner == `OmegaInit.Data.Order.MinMaxOn then
+  if #[`OmegaInit.Data.Nat.Lcm, `OmegaInit.Data.Order.MinMaxOn, `OmegaInit.Data.ByteArray.Bootstrap].contains owner then
     let some officialIdx := reference.getModuleIdx? (counterpart owner)
       | throw <| IO.userError s!"missing simp registration owner for {owner}"
     let source := ext.getModuleEntries reference officialIdx
@@ -739,8 +742,20 @@ def check (strict : Environment) (full? : Option Environment := none) : IO (Arra
     let official := counterpart port
     let reference := withImportedAliases (← importModules #[{module := official}] {} (level := .exported))
     checkElaboration strict full (some pinned) port idx
-    if #[`OmegaInit.MethodSpecsSimp, `OmegaInit.Data.Nat.Sqrt.Lemmas, `OmegaInit.Data.Array.GetLit].contains port then
+    if #[`OmegaInit.MethodSpecsSimp, `OmegaInit.Data.Nat.Sqrt.Lemmas, `OmegaInit.Data.Array.GetLit,
+        `OmegaInit.Data.ByteArray.Bootstrap].contains port then
       checkDefEqTags strict full reference port idx
+    if port == `OmegaInit.Data.ByteArray.Bootstrap then
+      let some officialIdx := reference.getModuleIdx? official | throw <| IO.userError s!"missing {official}"
+      let expected := Meta.funIndInfoExt.getModuleEntries reference officialIdx
+      let actual := Meta.funIndInfoExt.getModuleEntries strict idx
+      unless actual.size == expected.size do throw <| IO.userError s!"functional induction count differs in {port}"
+      for (key, b) in expected do
+        let some a := Meta.funIndInfoExt.find? strict (InitKernelPort.portName key)
+          | throw <| IO.userError s!"missing functional induction for {key}"
+        unless a.funName == InitKernelPort.portName b.funName && a.funIndName == InitKernelPort.portName b.funIndName &&
+            a.levelMask == b.levelMask && a.params == b.params do
+          throw <| IO.userError s!"functional induction differs for {key}"
     if port == `OmegaInit.MethodSpecsSimp then checkMethodSpecsSimp strict reference idx
     if #[`OmegaInit.Data.Order.MinMaxOn, `OmegaInit.Data.Array.GetLit].contains port then
       let some officialIdx := reference.getModuleIdx? official | throw <| IO.userError s!"missing {official}"

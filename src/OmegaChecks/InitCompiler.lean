@@ -400,6 +400,10 @@ private def installRuntimeExtern (src : Environment) (name : Name) : CoreM Unit 
   let idx := (source.getModuleIdx? owner).get!
   if let some entry := (Meta.Match.Extension.extension.getModuleEntries source idx).find? (·.name == name) then
     modifyEnv fun env => Meta.Match.Extension.addMatcherInfo env target entry.info
+  if let some (_, ind) := (Meta.funIndInfoExt.getModuleEntries source idx).find? (·.1 == name) then
+    unless ind.funIndName == name && env.contains (omegaName ind.funName) do
+      throwError "missing ported function for induction theorem {target}"
+    liftCoreM <| Meta.setFunIndInfo {ind with funName := omegaName ind.funName, funIndName := target}
   if let some eqns := Elab.Structural.eqnInfoExt.find? source name then
     let type ← ofExcept (translateProofTerm source eqns.type)
     let value ← ofExcept (translateProofTerm source eqns.value)
