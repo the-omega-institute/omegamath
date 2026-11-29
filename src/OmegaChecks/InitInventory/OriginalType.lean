@@ -81,6 +81,18 @@ private def checkedDecisionProjection (visible strict : Environment) (owner : Na
     return (Kernel.check visible {} common).isOk && Kernel.isDefEqGuarded visible {} pinned common &&
       (Kernel.check strict {} lifted).isOk && Kernel.isDefEqGuarded strict {} lifted target
 
+/-- String slices traverse their character iterator through the exported ForIn instance.
+Use the instance projection for the second traversal and compare the complete public law. -/
+private def checkedSliceForIn (visible strict : Environment) (owner : Name) (src : ConstantInfo)
+    (pinned target : Expr) (missing : Array Name) : Bool := Id.run do
+  unless owner == `Init.Data.String.Lemmas.Iterate && src.name == `String.Slice.forIn_eq_forIn_chars &&
+      src.isTheorem && missing == #[InitKernelPort.portName `Std.Iterators.Types.Map.instIteratorLoop] &&
+      visible.getModuleIdxFor? src.name == visible.getModuleIdx? owner do return false
+  let common := InitKernelPort.translate InitKernelPort.originalName target
+  let lifted := InitKernelPort.translate InitKernelPort.portName common
+  return (Kernel.check visible {} common).isOk && Kernel.isDefEqGuarded visible {} pinned common &&
+    (Kernel.check strict {} lifted).isOk && Kernel.isDefEqGuarded strict {} lifted target
+
 /-- The order of functions uses the pointwise relation. Its antisymmetry proof is
 absent from the strict library. A theorem projecting just the relation can still
 have a common public type. Reduce only subterms involving the missing instances,
@@ -234,6 +246,7 @@ public def originalTypeGap? (official visible strict : Environment) (owner : Nam
   unless missing.isEmpty do
     let gap := "missing type dependencies: " ++ String.intercalate ", " (missing.toList.map Name.toString)
     if checkedDecisionProjection visible strict owner source pinned target.type missing ||
+        checkedSliceForIn visible strict owner source pinned target.type missing ||
         checkedFinBound official strict owner source.name pinned target.type ||
         checkedEnvelopePowZero visible strict owner source pinned target.type ||
         checkedOrderFields visible strict owner source pinned target.type missing ||

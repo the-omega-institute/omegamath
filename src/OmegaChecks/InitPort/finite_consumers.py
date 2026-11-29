@@ -20,6 +20,7 @@ def candidates(rows, category="finite"):
                 (((row["module"], row["name"]) == ("Init.Classical", "Classical.decide_not") and
                   row["originalTypeGap"].partition(". A ")[0] ==
                   "missing type dependencies: Omega.Classical.decidable_of_decidable_not") or
+                 (row["module"], row["name"]) == ("Init.Data.String.Lemmas.Iterate", "String.Slice.forIn_eq_forIn_chars") or
                  row["module"] in {"Init.Grind.Ring.Envelope", "Init.Grind.Ring.CommSemiringAdapter"} or
                  (row["module"] == "Init.Internal.Order.Basic" and
                   "ImplicationOrder.instOrder" in row["originalTypeGap"].partition(". ")[0]))}

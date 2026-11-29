@@ -79,6 +79,7 @@ structure Context where
   maxHeartbeats : Nat
   excluded : NameMap String
   publicNames : NameSet
+  publicSource : Environment
   literalProofs : NameMap ConstantInfo
   alternatives : NameMap ConstantInfo
   proofRules : NameMap ConstantInfo
@@ -683,6 +684,16 @@ partial def visit (n : Name) : M Bool := do
       if (Kernel.check current {} original).isOk &&
           Kernel.isDefEqGuarded current {} original (translate portName type) then
         type := ci.type
+  -- The public ForIn instance for string slices unfolds to traversal of its characters.
+  -- Check its declared spelling before exporting a type that mentions a private loop.
+  if n == `String.Slice.forIn_eq_forIn_chars then
+    if let some candidate := OmegaChecks.InitPort.alternativeType? c.alternatives ci then
+      let visible := c.publicSource
+      let strict := Environment.ofKernelEnv (← get).env
+      let ported := translate portName candidate
+      if (Kernel.check visible {} candidate).isOk && Kernel.isDefEqGuarded visible {} ci.type candidate &&
+          (Kernel.check strict {} ported).isOk && Kernel.isDefEqGuarded strict {} ported (translate portName type) then
+        type := candidate
   let some body := ci.value? (allowOpaque := true) | return ← record n (.blocked "no kernel body")
   let checkValue (value : Expr) (budget : Nat) : M Outcome := do
     let value ← OmegaChecks.InitCompiler.finiteCollectors c.source value (withinImplementation := true)
@@ -709,6 +720,14 @@ partial def visit (n : Name) : M Bool := do
   -- A binary comparison certificate for a Unicode or machine-word bound may
   -- exhaust the ordinary budget while the kernel checks its numeral conversions.
   let comparisonBudget := 400 * c.maxHeartbeats
+  if n == `String.Slice.RevByteIterator.instForInCharOfMonad then
+    -- Keep the named finite loop in the instance body. Its reference unfolds to
+    -- the original default loop and its strict implementation uses the finiteness proof.
+    let finite ← OmegaChecks.InitCompiler.finiteCollectors c.source body
+    unless finite.getUsedConstants.contains OmegaChecks.InitPort.LawfulLoop.helper &&
+        Kernel.isDefEqGuarded c.source {} finite body do
+      throw <| IO.userError s!"cannot specialize the public character traversal at {n}"
+    return ← record n (← attempt finite)
   if let some alt := OmegaChecks.InitPort.alternativeBody? c.alternatives ci then
     let result ← attempt alt
     if result matches .added then return ← record n .added
@@ -901,7 +920,7 @@ def run (strictPath artifacts : System.FilePath) (outPath : String) (exclude : S
   let excluded := exclusions.foldl (init := ({} : NameMap String)) fun acc (n, r) => acc.insert n.toName r
   let maxHeartbeats := (← IO.getEnv "OMEGA_PORT_HEARTBEATS").bind String.toNat? |>.getD 5000
   let literalProofs ← loadLiteralProofs strictPath
-  let ctx := {source,base,publicNames,excluded,output,maxHeartbeats,literalProofs,alternatives,proofRules,referenceTemplates,referenceModels,handles,typeNameTemplates,recursionRule : Context}
+  let ctx := {source,base,publicNames,publicSource := vis,excluded,output,maxHeartbeats,literalProofs,alternatives,proofRules,referenceTemplates,referenceModels,handles,typeNameTemplates,recursionRule : Context}
   let action : M Unit := do
     for owner in source.header.moduleNames, data in source.header.moduleData do
       if owner.getRoot == `Init then
