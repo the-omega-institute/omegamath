@@ -12,5 +12,5 @@ namespace Omega.List
 export _root_.List (append_sublist_append_left cons_sublist_cons drop_sublist drop_suffix nil_sublist replicate_sublist_replicate singleton_sublist sublist_append_iff sublist_append_left sublist_append_right sublist_cons_self sublist_nil sublist_of_cons_sublist subset_nil tail_sublist take_prefix take_sublist)
 end Omega.List
 namespace Omega.List.Sublist
-export _root_.List.Sublist (append append_left append_right eq_of_length length_le refl subset trans)
+export _root_.List.Sublist (append append_left append_right eq_of_length length_eq length_le mem refl subset trans)
 end Omega.List.Sublist

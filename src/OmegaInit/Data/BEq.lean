@@ -8,7 +8,7 @@ namespace Omega
 export _root_ (EquivBEq PartialEquivBEq instEquivBEqOfLawfulBEq instSymmEqBoolBeqTrueOfPartialEquivBEq)
 end Omega
 namespace Omega.BEq
-export _root_.BEq (symm)
+export _root_.BEq (comm symm)
 end Omega.BEq
 namespace Omega.EquivBEq
 export _root_.EquivBEq (casesOn mk rec recOn toPartialEquivBEq toReflBEq)

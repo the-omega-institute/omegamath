@@ -10,6 +10,9 @@ public import OmegaInit.Data.List.Attach
 public import OmegaInit.Data.List.Basic
 public import OmegaInit.Data.Option.Basic
 import OmegaInit.Data.Bool
+import OmegaInit.SimpLemmas
+import OmegaInit.Data.Nat.Lemmas
+import OmegaInit.Data.Option.Lemmas
 
 namespace Omega.List
 
@@ -57,3 +60,25 @@ port_alternative_proof List.findSome?_guard from OmegaChecks.InitPort.Alternativ
 /- Open. List.isNone_idxOf? would turn logically equivalent nonmembership
 statements for two different lists and element types into equal propositions
 (ContainerEquality.ofListSearch). The Boolean index search itself is executable. -/
+
+port_private_declaration List.findIdx?_go_succ by_constructive_rules keeping_private_names
+port_private_declaration List.findIdx?_go_eq keeping_private_names from OmegaChecks.InitPort.Alternatives.List
+port_alternative_proof List.findIdx?_cons from OmegaChecks.InitPort.Alternatives.List by_constructive_rules keeping_private_names
+port_private_declaration List.findFinIdx?.go.match_1.splitter by_constructive_rules keeping_private_names
+port_proof List.findFinIdx?.go.eq_def by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof List.findFinIdx?.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration List.findIdx.go.match_1.splitter by_constructive_rules keeping_private_names
+port_proof List.findIdx?.go.eq_def by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof List.findIdx?_go_eq_map_findFinIdx?_go_val._unary by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof List.findIdx?_go_eq_map_findFinIdx?_go_val by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof List.findIdx?_eq_map_findFinIdx?_val by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof List.idxOf?_cons from OmegaChecks.InitPort.Alternatives.List by_constructive_rules keeping_private_names
+port_proof List.finIdxOf?.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof List.idxOf?_eq_map_finIdxOf?_val by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof List.findIdx.go.eq_def by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration List.findIdx_cons.findIdx_go_succ._f by_constructive_rules keeping_private_names
+port_private_declaration List.findIdx_cons.findIdx_go_succ keeping_private_names from OmegaChecks.InitPort.Alternatives.List
+port_proof List.findIdx_cons by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof List.idxOf_cons by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof List.findIdx_eq_getD_findIdx? from OmegaChecks.InitPort.Alternatives.List by_constructive_rules keeping_private_names
+port_proof List.idxOf.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility

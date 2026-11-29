@@ -460,6 +460,8 @@ private def namedAlternativeType (src target : Environment) (type : Expr) : Comm
     let existing ← if stx[3].isNone then pure none else some <$> withoutExporting getEnv
     let rules ← if constructive then loadConstructiveRules else pure {}
     let type ← if constructive then translateConstructiveBody src ci.type rules existing
+      else if !stx[2].isNone && stx[2][0].getAtomVal == "by_pointwise_recursion" && existing.isSome then
+        pure (InitKernelPort.translate InitKernelPort.portName ci.type)
       else sourceType src ci.type (!stx[3].isNone)
     match ci with
     | .thmInfo t =>
@@ -473,8 +475,14 @@ private def namedAlternativeType (src target : Environment) (type : Expr) : Comm
             unsafe enableInitializersExecution
             let withExtensions ← importModules #[{module := pinned, importAll := true}] {} (loadExts := true)
             let rule ← Recursion.loadRule
-            let specialized ← Recursion.specialize withExtensions rule ci t.value (alignNatBranches := true)
-            translateConstructiveBody withExtensions specialized (← loadConstructiveRules) existing
+            let specialized ← Recursion.specialize withExtensions rule ci t.value
+            let candidate := InitKernelPort.translate InitKernelPort.portName specialized
+            let strict ← getEnv
+            if (Kernel.check strict {} candidate).toOption.any (Kernel.isDefEqGuarded strict {} · type) then
+              pure candidate
+            else
+              let aligned ← Recursion.specialize withExtensions rule ci t.value (alignNatBranches := true)
+              translateConstructiveBody withExtensions aligned (← loadConstructiveRules) existing
           else
             let body ← if stx[2].isNone then pure t.value else do
               let rule ← Recursion.loadRule

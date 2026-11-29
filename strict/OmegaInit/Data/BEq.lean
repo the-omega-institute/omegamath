@@ -5,6 +5,7 @@ Authors: Mario Carneiro, Markus Himmel
 -/
 module
 prelude
+import OmegaInit.Data.Bool
 public import OmegaInit.Core
 
 port_native_records PartialEquivBEq
@@ -18,3 +19,5 @@ port_proof instEquivBEqOfLawfulBEq by_constructive_casts
 
 attribute [instance] Omega.EquivBEq.toPartialEquivBEq Omega.EquivBEq.toReflBEq
 attribute [instance 100] Omega.instEquivBEqOfLawfulBEq
+
+port_proof BEq.comm by_constructive_rules keeping_private_names with_pinned_visibility

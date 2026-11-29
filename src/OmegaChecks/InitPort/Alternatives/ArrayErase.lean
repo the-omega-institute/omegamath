@@ -239,7 +239,7 @@ public theorem Array.eraseIdxIfInBounds_eq : type_of% @_root_.Array.eraseIdxIfIn
 public theorem Array.eraseIdx_ne_empty_iff : type_of% @_root_.Array.eraseIdx_ne_empty_iff := by
   intro α xs i h
   rw [← Array.size_pos_iff, Array.size_eraseIdx]
-  omega
+  exact Nat.sub_pos_iff_lt
 
 public theorem Array.size_eq_countP_add_countP : type_of% @_root_.Array.size_eq_countP_add_countP := by
   intro α p xs

@@ -924,3 +924,11 @@ port_proof Nat.lt_asymm by_constructive_rules keeping_private_names with_pinned_
 namespace Nat
 export _root_.Omega.Nat (lt_asymm)
 end Nat
+
+public theorem Omega.Nat.ne_add_one (n : Omega.Nat) : Omega.Ne n (Omega.Nat.add n (.succ .zero)) :=
+  Omega.Nat.ne_of_lt (Omega.Nat.lt_succ_self n)
+port_proof Nat.sub_one_eq_self by_constructive_rules keeping_private_names with_pinned_visibility
+
+namespace Nat
+export _root_.Omega.Nat (ne_add_one sub_one_eq_self)
+end Nat

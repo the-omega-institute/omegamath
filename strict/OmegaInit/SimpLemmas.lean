@@ -158,3 +158,16 @@ port_proof iff_and_self by_constructive_rules with_pinned_visibility
 port_private_declaration or_self.match_1_1 by_constructive_rules keeping_private_names
 port_proof bne.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
 port_proof bne_eq_false_iff_eq by_constructive_rules keeping_private_names with_pinned_visibility
+
+port_proof or_iff_right_iff_imp by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Bool.not_eq_eq_eq_not by_constructive_rules keeping_private_names with_pinned_visibility
+
+private theorem Omega.iteRightOfEqFalse {α : Sort u} {c : Prop} {decision : Omega.Decidable c}
+    (a b : α) (h : Omega.Eq c Omega.False) : Omega.Eq (@Omega.ite α c decision a b) b :=
+  Omega.ite_eq_right (Omega.of_eq_false h)
+
+port_proof ite_eq_right_of_eq_false using Omega.iteRightOfEqFalse
+
+namespace Bool
+export _root_.Omega.Bool (not_eq_eq_eq_not)
+end Bool

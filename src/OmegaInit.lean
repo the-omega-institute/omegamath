@@ -21,8 +21,10 @@ public import OmegaInit.Data.Array.Attach
 public import OmegaInit.Data.Array.BasicAux
 public import OmegaInit.Data.Array.Bootstrap
 public import OmegaInit.Data.Array.DecidableEq
+public import OmegaInit.Data.Array.Erase
 public import OmegaInit.Data.Array.FinRange
 public import OmegaInit.Data.Array.GetLit
+public import OmegaInit.Data.Array.InsertIdx
 public import OmegaInit.Data.Array.InsertionSort
 public import OmegaInit.Data.Array.Lemmas
 public import OmegaInit.Data.Array.Lex
@@ -157,9 +159,9 @@ public import OmegaInit.Data.String.Lemmas.Intercalate
 public import OmegaInit.Data.String.Lemmas.Iter
 public import OmegaInit.Data.String.Lemmas.Pattern.Char
 public import OmegaInit.Data.String.Length
+public import OmegaInit.Data.String.Pattern.Basic
 public import OmegaInit.Data.String.PosRaw
 public import OmegaInit.Data.String.Slice
-public import OmegaInit.Data.String.Pattern.Basic
 public import OmegaInit.Data.String.Stream
 public import OmegaInit.Data.String.ToSlice
 public import OmegaInit.Data.Subtype

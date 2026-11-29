@@ -414,6 +414,19 @@ public theorem List.find?_toArray : type_of% @_root_.List.find?_toArray := by
     rw [List.forIn_cons, _root_.List.find?_cons]
     cases hp : p a <;> first | exact ih | rfl
 
+public theorem List.findIdx_cons.findIdx_go_succ :
+    type_of% (private_decl% @_root_.List.findIdx_cons.findIdx_go_succ) := by
+  intro α p xs
+  induction xs with
+  | nil => intro n; rfl
+  | cons a xs ih =>
+    intro n
+    change (if p a then n + 1 else _root_.List.findIdx.go p xs (n + 1 + 1)) =
+      (if p a then n else _root_.List.findIdx.go p xs (n + 1)) + 1
+    cases p a with
+    | true => rfl
+    | false => exact ih (n + 1)
+
 public theorem List.findIdx?_go_eq : type_of% (private_decl% @_root_.List.findIdx?_go_eq) := by
   intro α p xs i
   induction i with

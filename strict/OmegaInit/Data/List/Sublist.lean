@@ -55,3 +55,6 @@ port_proof List.Sublist.append by_constructive_rules
 port_proof List.sublist_append_iff by_constructive_rules
 
 port_proof List.singleton_sublist by_constructive_rules
+
+port_proof List.Sublist.mem by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof List.Sublist.length_eq by_constructive_rules keeping_private_names with_pinned_visibility
