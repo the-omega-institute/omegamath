@@ -15,6 +15,7 @@ import OmegaChecks.InitPort.RandomState
 import Lean.Elab.ParseImportsFast
 import Lean.Compiler.IR.UnboxResult
 import Lean.Meta.Tactic.Cbv.Opaque
+import Lean.Meta.Tactic.Cbv.CbvEvalExt
 import Lean.Compiler.LCNF.SpecInfo
 import all Lean.Compiler.MetaAttr
 import all Lean.Meta.MethodSpecs
@@ -144,6 +145,10 @@ private def hasPinnedDeprecations (owner : Name) : Bool :=
   hasPartialLexicographicOrder owner ||
     #[`OmegaInit.Core, `OmegaInit.Data.Char.Lemmas, `OmegaInit.Data.List.Pairwise, `OmegaInit.Data.Int.Gcd, `OmegaInit.Data.Int.ToString, `OmegaInit.Data.Order.MinMaxOn, `OmegaInit.Data.Order.LemmasExtra, `OmegaInit.Data.List.SplitOn.Basic,
       `OmegaInit.Data.Iterators.Consumers.Monadic.Partial, `OmegaInit.Data.Stream, `OmegaInit.Omega.IntList].contains owner
+
+private def listProducerLemmas (owner : Name) : Bool :=
+  owner == `OmegaInit.Data.Iterators.Lemmas.Producers.List ||
+    owner == `OmegaInit.Data.Iterators.Lemmas.Producers.Monadic.List
 
 /-- The opaque .olean payload can be decoded only by its registered extension. Unknown
 extension kinds therefore require a correspondence before a port can expose them. -/
@@ -628,6 +633,8 @@ private def checkElaboration (env full : Environment) (reference? : Option Envir
       continue
     if hasPinnedDeprecations owner && ext == Linter.deprecatedAttr.ext.name then
       continue
+    if owner == `OmegaInit.Data.Iterators.Lemmas.Producers.List && ext == Meta.Tactic.Cbv.cbvEvalExt.ext.name then
+      continue
     unless entries.isEmpty || supportedExtension ext do
       throw <| IO.userError s!"no elaboration correspondence for public environment extension {ext} in {owner}"
 
@@ -836,16 +843,66 @@ private def checkExt (strict pinned : Environment) (idx officialIdx : ModuleIdx)
     let .global (.ext m) := b | throw <| IO.userError "expected a pinned global grind ext rule"
     unless n == InitKernelPort.portName m do throw <| IO.userError s!"grind ext rule differs for {m}"
 
+/-- Check that the exported finite spelling of a list collector is the upstream equation.
+The two public kernels index this equation at their respective collector heads. -/
+private def checkListCollectorType (strict pinned : Environment) (name : Name) : IO Unit := do
+  let original := InitKernelPort.originalName name
+  let some a := strict.find? name | throw <| IO.userError s!"missing list collector theorem {name}"
+  let some b := pinned.find? original | throw <| IO.userError s!"missing pinned theorem {original}"
+  let ty := InitKernelPort.translate InitKernelPort.originalName a.type
+  unless a.levelParams == b.levelParams && (Kernel.check pinned {} ty).isOk &&
+      Kernel.isDefEqGuarded pinned {} ty b.type do
+    throw <| IO.userError s!"list collector equation differs from {original}"
+
+private def finiteCollectorHead? (head : Name) : Option Name := do
+  guard <| [`Std.Iter, `Std.IterM].contains head.getPrefix &&
+    [`toList, `toListRev, `toArray].contains (Name.mkSimple head.getString!)
+  return InitKernelPort.portName (head.getPrefix ++ `Total ++ Name.mkSimple head.getString!)
+
+private def checkListCollectorCbv (strict pinned : Environment) (idx officialIdx : ModuleIdx) : IO Unit := do
+  let ext := Meta.Tactic.Cbv.cbvEvalExt.ext
+  let actual := ext.getModuleEntries strict idx
+  let expected := ext.getModuleEntries pinned officialIdx
+  unless actual.size == expected.size do throw <| IO.userError "list collector cbv rule count differs"
+  for (a, b) in actual.zip expected do
+    let .global entry := a | throw <| IO.userError "expected a global strict list collector cbv rule"
+    let .global source := b | throw <| IO.userError "expected a global pinned list collector cbv rule"
+    let some head := finiteCollectorHead? source.appFn | throw <| IO.userError s!"unexpected cbv head {source.appFn}"
+    let name := InitKernelPort.portName source.origin
+    let compile (env : Environment) (decl : Name) :=
+      (Meta.Tactic.Cbv.mkCbvTheoremFromConst decl).run'.toIO'
+        {fileName := "<list collector cbv rule>", fileMap := default} {env}
+    unless entry.origin == name && entry.appFn == head &&
+        entry == (← compile strict name) && source == (← compile pinned source.origin) do
+      throw <| IO.userError s!"cbv registration differs for {name}"
+    checkListCollectorType strict pinned name
+
 /-- Compare the stored rewrite, including its owner, indexing, orientation and proof. -/
 private def checkSimpTheorem (strict pinned : Environment) (idx officialIdx : ModuleIdx)
     (a b : Meta.SimpTheorem) : IO Unit := do
   -- Strict string literals are built from lists of characters.
-  let expectedKeys := b.keys.flatMap fun
+  let mut expectedKeys := b.keys.flatMap fun
     | .lit (.strVal "") => #[.const `Omega.String.ofList 1, .const `Omega.List.nil 1, .const `Omega.Char 0]
     | key => #[portKey key]
   let .decl n post inv := b.origin | throw <| IO.userError "expected a pinned simp theorem"
   let .decl name actualPost actualInv := a.origin | throw <| IO.userError "expected a simp theorem"
   let ported := InitKernelPort.portName n
+  if listProducerLemmas strict.header.moduleNames[idx]! then
+    if let some (Meta.DiscrTree.Key.const rawHead _) := b.keys[0]? then
+      if let some finiteHead := finiteCollectorHead? rawHead then
+        checkListCollectorType strict pinned name
+        let monadic := rawHead.getPrefix == `Std.IterM
+        let producer := if monadic then `Omega.List.iterM else `Omega.List.iter
+        let some it := expectedKeys.findIdx? (fun | .const n _ => n == producer | _ => false)
+          | throw <| IO.userError s!"missing list producer in pinned simp index {n}"
+        let .const _ arity := expectedKeys[0]! | throw <| IO.userError s!"invalid collector index {n}"
+        let wrapper := finiteHead.getPrefix ++ `mk
+        -- Total.mk carries the same state and output types as the pinned collector.
+        -- The extra argument of Total's collector is its Finite instance.
+        let wrapperArity := if monadic then 4 else 3
+        expectedKeys := #[.const finiteHead (arity + 1)] ++ expectedKeys.extract 1 it ++
+          #[.star, .const wrapper wrapperArity] ++ expectedKeys.extract 1 (wrapperArity + 1) ++
+          expectedKeys.extract it expectedKeys.size
   unless name == ported && actualPost == post && actualInv == inv && strict.getModuleIdxFor? ported == some idx &&
       pinned.getModuleIdxFor? n == some officialIdx && a.keys == expectedKeys &&
       a.proof.equal (InitKernelPort.translate InitKernelPort.portName b.proof) &&
@@ -938,10 +995,12 @@ private def checkSimp (strict reference : Environment) (owner : Name) (idx : Mod
   let entries := ext.getModuleEntries strict idx
   let directRules := OmegaChecks.InitCompiler.RootNames.directSimpModule owner
   let arrayLookup := owner == `OmegaInit.Data.Array.Basic && !entries.isEmpty
-  if arrayLookup || directRules || #[`OmegaInit.Data.Int.Cooper, `OmegaInit.BinderNameHint, `OmegaInit.Data.Order.MinMaxOn,
+  if arrayLookup || directRules || listProducerLemmas owner || #[`OmegaInit.Data.Int.Cooper, `OmegaInit.BinderNameHint, `OmegaInit.Data.Order.MinMaxOn,
       `OmegaInit.Data.ByteArray.Bootstrap, `OmegaInit.SizeOfLemmas, `OmegaInit.Data.FloatArray.Basic, `OmegaInit.Data.Range.Basic].contains owner then
     let some officialIdx := reference.getModuleIdx? (counterpart owner)
       | throw <| IO.userError s!"missing simp registration owner for {owner}"
+    if owner == `OmegaInit.Data.Iterators.Lemmas.Producers.List then
+      checkListCollectorCbv strict reference idx officialIdx
     let source := ext.getModuleEntries reference officialIdx
     -- These modules register direct equations and omit proposition equalities generated by simp.
     let expected := if #[`OmegaInit.Data.FloatArray.Basic, `OmegaInit.Data.Range.Basic].contains owner then source.filter fun
