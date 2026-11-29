@@ -369,6 +369,116 @@ private theorem fixed_rate_cycle_witness (p q d t : Nat) (hp : 0 < p) (hq : 0 < 
     rw [leftPrefix, rightPrefix]
     omega
 
+private def midpointDefect (d t e k : Nat) : Int :=
+  fractionalFloor d t k + fractionalFloor d (t + 2*e) k - 2 * fractionalFloor d (t + e) k
+
+private theorem midpointDefect_period (d t e k p : Nat) (hd : 0 < d) (divides : d ∣ p) :
+    midpointDefect d t e (k+p) = midpointDefect d t e k := by
+  obtain ⟨m, rfl⟩ := divides
+  simp only [midpointDefect, fractionalFloor_add _ _ _ _ hd, Nat.mul_add,
+    ← Int.ofNat_add_ofNat]
+  rw [show m * (2*e) = 2 * (m*e) by
+    rw [← Nat.mul_assoc, Nat.mul_comm m 2, Nat.mul_assoc]]
+  omega
+
+private theorem midpointDefect_step (d t e k : Nat) (hd : 0 < d) (rate : d ≤ t) :
+    (fixedRateSlack d t k : Int) + (fixedRateSlack d (t+2*e) k : Int) =
+      2 * (fixedRateSlack d (t+e) k : Int) + midpointDefect d t e (k+1) - midpointDefect d t e k := by
+  rw [fixedRateSlack_exact d t k hd rate, fixedRateSlack_exact d (t+2*e) k hd (by omega),
+    fixedRateSlack_exact d (t+e) k hd (by omega)]
+  simp only [fractionalPulse, midpointDefect]
+  omega
+
+private def MeanEdge (p q : Nat) (hp : 0 < p) (hq : 0 < q) (d t : Nat) (observed : Nat → Nat) :
+    Phase p q → Phase p q → Nat → Prop :=
+  RateLimitedEdge p q hp hq observed (fixedRateSlack d t) (fixedRateSlack d t)
+
+private theorem split_mean_edge (p q : Nat) (hp : 0 < p) (hq : 0 < q)
+    (d t e : Nat) (hd : 0 < d) (rate : d ≤ t) (pDiv : d ∣ p) (qDiv : d ∣ q)
+    (observed : Nat → Nat) (x y : Phase p q) (weight : Nat)
+    (edge : MeanEdge p q hp hq d (t+e) observed x y weight) :
+    let defect := phaseCorrection (midpointDefect d t e) (midpointDefect d t e)
+    ∃ lo hi, MeanEdge p q hp hq d t observed x y lo ∧
+      MeanEdge p q hp hq d (t+2*e) observed x y hi ∧
+        (lo : Int) + (hi : Int) = 2*(weight : Int) + defect x - defect y := by
+  let defect : Phase p q → Int := phaseCorrection (midpointDefect d t e) (midpointDefect d t e)
+  have left (k : Nat) : defect (leftAt p q hp k) = midpointDefect d t e k :=
+    (period_reduces_to_remainder _ p (fun j => midpointDefect_period d t e j p hd pDiv) k).symm
+  have right (k : Nat) : defect (rightAt p q hq k) = midpointDefect d t e k :=
+    (period_reduces_to_remainder _ q (fun j => midpointDefect_period d t e j q hd qDiv) k).symm
+  change ∃ lo hi : Nat, _ ∧ _ ∧ (lo : Int) + (hi : Int) = 2*(weight : Int) + defect x - defect y
+  rcases edge with obs | lr | rl | lstep | rstep
+  · refine ⟨weight, weight, Or.inl obs, Or.inl obs, ?_⟩
+    obtain ⟨k, _, _, direction | direction⟩ := obs
+    · obtain ⟨rfl,rfl⟩ := direction
+      rw [left, right]
+      omega
+    · obtain ⟨rfl,rfl⟩ := direction
+      rw [left, right]
+      omega
+  · refine ⟨weight, weight, Or.inr (Or.inl lr), Or.inr (Or.inl lr), ?_⟩
+    obtain ⟨rfl, rfl, rfl⟩ := lr
+    rw [left, right]
+    omega
+  · refine ⟨weight, weight, Or.inr (Or.inr (Or.inl rl)), Or.inr (Or.inr (Or.inl rl)), ?_⟩
+    obtain ⟨rfl, rfl, rfl⟩ := rl
+    rw [left, right]
+    omega
+  · obtain ⟨k, early, rfl, rfl, rfl⟩ := lstep
+    refine ⟨_, _, Or.inr (Or.inr (Or.inr (Or.inl ⟨k, early, rfl, rfl, rfl⟩))),
+      Or.inr (Or.inr (Or.inr (Or.inl ⟨k, early, rfl, rfl, rfl⟩))), ?_⟩
+    rw [left, left]
+    exact midpointDefect_step d t e k hd rate
+  · obtain ⟨k, early, rfl, rfl, rfl⟩ := rstep
+    refine ⟨_, _, Or.inr (Or.inr (Or.inr (Or.inr ⟨k, early, rfl, rfl, rfl⟩))),
+      Or.inr (Or.inr (Or.inr (Or.inr ⟨k, early, rfl, rfl, rfl⟩))), ?_⟩
+    rw [right, right]
+    exact midpointDefect_step d t e k hd rate
+
+private theorem split_mean_walk (p q : Nat) (hp : 0 < p) (hq : 0 < q)
+    (d t e : Nat) (hd : 0 < d) (rate : d ≤ t) (pDiv : d ∣ p) (qDiv : d ∣ q)
+    (observed : Nat → Nat) {start finish : Phase p q} {weight : Nat}
+    (path : WeightedWalk (MeanEdge p q hp hq d (t+e) observed) start weight finish) :
+    let defect := phaseCorrection (midpointDefect d t e) (midpointDefect d t e)
+    ∃ lo hi, WeightedWalk (MeanEdge p q hp hq d t observed) start lo finish ∧
+      WeightedWalk (MeanEdge p q hp hq d (t+2*e) observed) start hi finish ∧
+        (lo : Int) + (hi : Int) = 2*(weight : Int) + defect start - defect finish := by
+  dsimp only
+  induction path with
+  | nil => exact ⟨0, 0, .nil, .nil, by omega⟩
+  | @snoc n x y w _ edge previous =>
+    obtain ⟨lo, hi, lowWalk, highWalk, weights⟩ := previous
+    obtain ⟨le, he, lowEdge, highEdge, weightsEdge⟩ :=
+      split_mean_edge p q hp hq d t e hd rate pDiv qDiv observed x y w edge
+    exact ⟨lo+le, hi+he, .snoc lowWalk lowEdge, .snoc highWalk highEdge, by omega⟩
+
+/-- For equally spaced numerators at a common admissible denominator, the
+exact directed gap is concave. -/
+theorem rational_mean_gap_concave (p q : Nat) (hp : 0 < p) (hq : 0 < q)
+    (d t e : Nat) (hd : 0 < d) (rate : d ≤ t) (pDiv : d ∣ p) (qDiv : d ∣ q)
+    (observed : Nat → Nat) (tick : Nat) :
+    let start := rightAt p q hq tick
+    let finish := leftAt p q hp tick
+    let Shortest (num cost : Nat) :=
+      let edge := RateLimitedEdge p q hp hq observed (fixedRateSlack d num) (fixedRateSlack d num)
+      WeightedWalk edge start cost finish ∧
+      ∀ n, WeightedWalk edge start n finish → cost ≤ n
+    ∀ lo mid hi, Shortest t lo → Shortest (t+e) mid → Shortest (t+2*e) hi → lo+hi ≤ 2*mid := by
+  dsimp only
+  intro lo mid hi low middle high
+  obtain ⟨a, b, lowWalk, highWalk, weights⟩ :=
+    split_mean_walk p q hp hq d t e hd rate pDiv qDiv observed middle.1
+  have left := (period_reduces_to_remainder (midpointDefect d t e) p
+    (fun j => midpointDefect_period d t e j p hd pDiv) tick).symm
+  have right := (period_reduces_to_remainder (midpointDefect d t e) q
+    (fun j => midpointDefect_period d t e j q hd qDiv) tick).symm
+  change (a : Int) + (b : Int) = 2 * (mid : Int) +
+    midpointDefect d t e (tick%q) - midpointDefect d t e (tick%p) at weights
+  rw [left, right] at weights
+  have lowBound := low.2 _ lowWalk
+  have highBound := high.2 _ highWalk
+  omega
+
 private theorem compensated_periodic {S : Type u} (step : S → S) (charge : S → Int) (x : S)
     (d t period : Nat) (hd : 0 < d) (divides : d ∣ period)
     (returns : clockOrbit step x period = x)
