@@ -936,9 +936,11 @@ private def inventory (lib strictDir : System.FilePath) (visible strict full wit
         if name == `unsafeBaseIO then OmegaChecks.InitPort.EffectRun.checkWorld full.toKernelEnv
       let flatOrderChoice := !matched && OmegaChecks.InitBoundaries.FlatOrderChoice.supports owner name
       if flatOrderChoice then
-        let certify := OmegaChecks.InitBoundaries.FlatOrderChoice.certify visible official witnesses info
-        (Meta.MetaM.run' certify).toIO' {fileName := "<public flat order index>", fileMap := default} {env := witnesses}
-        if name == ``Order.instMonadTailExcept then
+        let certify := OmegaChecks.InitBoundaries.FlatOrderChoice.certify visible official witnesses owner info
+        let state? ← (Meta.MetaM.run' certify).toIO' {fileName := "<public flat order index>", fileMap := default} {env := witnesses}
+        if let some (decoder, region) := state? then
+          discard <| OmegaChecks.InitBoundaries.FlatOrderChoice.replayState witnesses full.toKernelEnv decoder region
+        else if name == ``Order.instMonadTailExcept then
           let decoder := ``OmegaChecks.InitBoundaries.FlatOrderChoice.fromExcept
           let kernel ← OmegaChecks.InitPort.restoreEvidence witnesses full.toKernelEnv decoder
           discard <| OmegaChecks.InitPort.replayStrict kernel #[InitKernelPort.portName decoder]

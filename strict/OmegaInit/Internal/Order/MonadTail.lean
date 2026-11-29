@@ -50,3 +50,11 @@ are supplied. At arbitrary nonempty α this index yields an α in Id and an
 Except Empty α for the exception instance. FlatOrderChoice.fromExcept recovers
 an α in the latter case. Preserving either public reduction therefore provides
 the full type of Classical.choice on Type u. -/
+
+/- Lean.Order.instCCPOSTOfNonempty, Lean.Order.instMonadTailST, Lean.Order.instMonadTailBaseIO,
+Lean.Order.instMonadTailESTOfNonempty and Lean.Order.instMonadTailEIOOfNonempty.
+Preserving their public pointwise comparisons exposes the data index of FlatOrder.rel
+at each world, independently of the two compared actions. At a strict initial world
+the ST result supplies an α. Setting both the EST error and success type to α does
+the same in either branch. FlatOrderChoice.fromState and fromErrorState recover
+the type of Classical.choice on Type from these indices. -/

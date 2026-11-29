@@ -259,6 +259,19 @@ def envelope_formation_certificates(product, program="EnvelopeOrderFormation.lea
     return [json.loads(line) for line in result.stdout.splitlines()]
 
 
+FLAT_ORDER_INDICES = {
+    ("Init.Internal.Order.Basic", "Lean.Order.instCCPOESTOfNonempty"),
+    ("Init.Internal.Order.Basic", "Lean.Order.instCCPOEIOOfNonempty"),
+    ("Init.Internal.Order.MonadTail", "Lean.Order.instCCPOSTOfNonempty"),
+    ("Init.Internal.Order.MonadTail", "Lean.Order.instMonadTailId"),
+    ("Init.Internal.Order.MonadTail", "Lean.Order.instMonadTailExcept"),
+    ("Init.Internal.Order.MonadTail", "Lean.Order.instMonadTailST"),
+    ("Init.Internal.Order.MonadTail", "Lean.Order.instMonadTailBaseIO"),
+    ("Init.Internal.Order.MonadTail", "Lean.Order.instMonadTailESTOfNonempty"),
+    ("Init.Internal.Order.MonadTail", "Lean.Order.instMonadTailEIOOfNonempty"),
+}
+
+
 def check_coverage(official):
     """Count physical sites from the fresh Lean inventory, including repeated names."""
     modules = set(official["modules"])
@@ -355,8 +368,7 @@ def check_coverage(official):
             raise ValueError(f"invalid safe cast refutation for {site}")
         flat_index = flat_order_indices.pop(site, None)
         if row.get("publicFlatOrderIndexImplies") != flat_index or (flat_index and (
-                flat_index != "Classical.choice" or owner != "Init.Internal.Order.MonadTail" or
-                name not in ("Lean.Order.instMonadTailId", "Lean.Order.instMonadTailExcept") or
+                flat_index != "Classical.choice" or site not in FLAT_ORDER_INDICES or
                 row["kind"] != "definition" or row["unsafe"] or row["partial"] or port or witness or strict or
                 row.get("originalTypeChecked") is not False or row.get("originalTypeGap") is not None)):
             raise ValueError(f"uncertified public flat order index for {owner}/{name}")

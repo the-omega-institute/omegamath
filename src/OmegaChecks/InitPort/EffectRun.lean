@@ -64,7 +64,8 @@ public def isOriginal (ci : ConstantInfo) (strict : Bool) : Bool := Id.run do
 public def withInitialWorld (body : Expr) : Expr :=
   body.replace fun e => if e.eqv nativeWorld then some initialWorld else none
 
-public def checkWorld (env : Kernel.Environment) : IO Unit := do
+/-- Extract the closed strict token used by the native-runner model for the real-world region. -/
+public def strictWorld (env : Kernel.Environment) : IO Expr := do
   let some (.opaqueInfo allocator) := env.find? (InitKernelPort.portName `Void.mk)
     | throw <| IO.userError "missing region-indexed token allocator"
   let .lam _ _ (.lam _ _ body _) _ := allocator.value
@@ -73,6 +74,10 @@ public def checkWorld (env : Kernel.Environment) : IO Unit := do
   let token := (body.lowerLooseBVars 1 1).instantiate1 (mkConst (InitKernelPort.portName `IO.RealWorld))
   unless token.eqv (InitKernelPort.translate InitKernelPort.portName initialWorld) do
     throw <| IO.userError "effect runner and region allocator have different initial tokens"
+  return token
+
+public def checkWorld (env : Kernel.Environment) : IO Unit := do
+  discard <| strictWorld env
 
 /-- Recheck the complete chain with safe copies before replaying the original unsafe declarations. -/
 public def replay (base : Kernel.Environment) (constants : Std.HashMap Name ConstantInfo) : IO Kernel.Environment := do

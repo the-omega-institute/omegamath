@@ -116,3 +116,9 @@ reduction InternalOrder.propextOfReverseImplicationLattice yields propext. -/
 /- Lean.Order.ReverseImplicationOrder.instOrder
 Every pair related by the pinned instance's rel field is also related by the replacement. The
 reduction InternalOrder.propextOfReverseImplicationOrder yields propext. -/
+
+/- Lean.Order.instCCPOESTOfNonempty and Lean.Order.instCCPOEIOOfNonempty.
+Preserving their public pointwise comparisons exposes the data index of FlatOrder.rel
+at every world. At error and success type α the index contains an α on either branch.
+FlatOrderChoice.fromErrorState recovers small choice using the strict initial world
+for the selected region (Unit for EST and IO.RealWorld for EIO). -/
