@@ -66,6 +66,26 @@ theorem conversionOfReverse (law : type_of% @List.scanrM_reverse.{u,v,w}) :
 theorem reverseIff : (type_of% @List.scanrM_reverse.{u,v,w}) ↔
     (type_of% @List.scanrM_eq_scanlM_reverse.{u,v,w}) := ⟨conversionOfReverse, reverseOfConversion⟩
 
+/-- One input produces a list with two known constructors, on which reversal cancels
+definitionally even inside the mapped function. -/
+theorem singletonConversion {m : Type u → Type v} [Monad m] [LawfulMonad m]
+    {α : Type w} {β : Type u} (f : α → β → m β) (old : β) (a : α) :
+    List.scanrM f old [a] = List.reverse <$> List.scanlM (flip f) old [a] := by
+  change (f a old >>= fun b => pure [b, old]) =
+    List.reverse <$> (List.reverse <$> (f a old >>= fun b => pure [b, old]))
+  rw [bind_pure_comp, Functor.map_map, Functor.map_map]
+  rfl
+
+/-- Tagging two inputs separately lets the second effect depend on the result of
+an arbitrary first effect. -/
+theorem twoEffectsOfConversion (law : type_of% @List.scanrM_eq_scanlM_reverse.{u,v,0})
+    {m : Type u → Type v} [Monad m] [LawfulMonad m] {β : Type u}
+    (old : β) (first : m β) (next : β → m β) :
+    let action := first >>= fun a => next a >>= fun b => pure [b, a, old]
+    action = List.reverse <$> (List.reverse <$> action) := by
+  let step : Bool → β → m β := fun flag last => if flag then next last else first
+  exact law (init := old) (f := step) (as := [true, false])
+
 /-- Pointwise equality of the continuations suffices when a fixed action is bound. -/
 def BindCongr (m : Type u → Type v) [Monad m] : Prop :=
   ∀ {A B : Type u} (x : m A) (k l : A → m B), (∀ a, k a = l a) → (x >>= k) = (x >>= l)
@@ -141,7 +161,7 @@ open Lean InitKernelPort OmegaChecks.InitPort
 
 public def replay (source strictEnv : Environment) : IO Unit := do
   let roots := #[``concatIff, ``reverseIff, ``conversionOfInvolution,
-    ``consOfBindCongr, ``concatOfBindCongr, ``conversionOfBindCongr, ``exceptBindCongr, ``optionBindCongr]
+    ``singletonConversion, ``twoEffectsOfConversion, ``consOfBindCongr, ``concatOfBindCongr, ``conversionOfBindCongr, ``exceptBindCongr, ``optionBindCongr]
   let mut kernel := strictEnv.toKernelEnv
   for root in roots do kernel ← restoreEvidence source kernel root
   discard <| replayStrict kernel (roots.map portName)
