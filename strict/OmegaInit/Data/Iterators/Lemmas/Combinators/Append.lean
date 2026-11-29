@@ -9,6 +9,7 @@ public import OmegaInit.Data.Iterators.Combinators.Append
 public import OmegaInit.Data.Iterators.Lemmas.Combinators.Monadic.Append
 public import OmegaInit.Data.Iterators.Consumers.Collect
 public import OmegaInit.Data.Iterators.Consumers.Access
+import all OmegaInit.Data.Iterators.Consumers.Access
 import OmegaInit.Data.Iterators.Lemmas.Consumers.Collect
 import OmegaInit.Data.Iterators.Lemmas.Consumers.Access
 import OmegaInit.Data.Iterators.Lemmas.Basic
@@ -29,12 +30,13 @@ port_proof Std.Iter.append_eq_toIter_append_toIterM by_reflexivity
 port_proof Std.Iter.Intermediate.step_appendSnd by_constructive_rules keeping_private_names
 port_proof Std.Iter.step_append by_constructive_rules keeping_private_names
 
+port_alternative_proof Std.Iter.atIdxSlow?_appendSnd from OmegaChecks.InitPort.Alternatives.Collect with_equivalent_type unfolding Std.Iter.ensureTermination
+port_alternative_proof Std.Iter.atIdxSlow?_append_of_productive from OmegaChecks.InitPort.Alternatives.Collect with_equivalent_type unfolding Std.Iter.ensureTermination
+
 /- The pinned statements use an unrestricted collector, index lookup or loop instance.
 The generated strict product checks the corresponding finite or productive specialization.
 Std.Iter.atIdxSlow?_append
-Std.Iter.atIdxSlow?_appendSnd
 Std.Iter.atIdxSlow?_append_of_eq_some
-Std.Iter.atIdxSlow?_append_of_productive
 Std.Iter.toArray_append
 Std.Iter.toListRev_append
 Std.Iter.toList_append
