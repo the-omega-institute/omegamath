@@ -3,8 +3,9 @@ Copyright (c) 2026 The Omega Institute. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
-public import OmegaMath.Computability.ArchiveClockIndexedLassoCompleteness
+public import OmegaMath.Computability.ArchiveClockRankedPotential
 import all OmegaMath.Computability.ArchiveClockIndexedLassoCompleteness
+import all OmegaMath.Computability.ArchiveClockRankedPotential
 import all OmegaMath.Computability.ArchiveClockShortestReplay
 import all OmegaMath.Computability.ArchiveClockLabels
 import all OmegaMath.Computability.ArchiveClockIndexedRadius
@@ -169,7 +170,7 @@ def indexedArchiveStableAtReachableHorizon
     (sameReading : R → R → Bool) (actions : List A) (starts : List S) : Bool :=
   let graph := archiveIndexedGraph vertices index step cost sameReading actions
   let rows := reachableIndices graph ((orderedStarts starts).map index)
-  indexedStableOn graph (rows.filter (offDiagonalRow vertices index)).length rows
+  indexedStableWithPotentials graph rows (offDiagonalRow vertices index)
 
 /-- The reachable-row cutoff detects every reachable closed walk of nonzero signed cost. -/
 theorem indexedArchiveStableAtReachableHorizon_iff
@@ -189,7 +190,8 @@ theorem indexedArchiveStableAtReachableHorizon_iff
   let k := (rows.filter (offDiagonalRow vertices index)).length
   have fits := offDiagonalSeed_count_le_pool vertices index located step cost sameReading actions
     reflects complete starts
-  change indexedStableOn graph k rows = true ↔ _
+  change indexedStableWithPotentials graph rows (offDiagonalRow vertices index) = true ↔ _
+  rw [indexedStableWithPotentials_eq]
   refine (indexedStableOn_iff_of_reachable_horizon vertices index located step cost sameReading
     actions reflects complete starts k fits).trans ?_
   constructor

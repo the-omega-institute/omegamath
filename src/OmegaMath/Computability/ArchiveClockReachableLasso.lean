@@ -12,6 +12,7 @@ import all OmegaMath.Computability.ArchiveClockIndexedLassoCompleteness
 import all OmegaMath.Computability.ArchiveClockIndexedRadius
 import all OmegaMath.Computability.ArchiveClockIndexedTables
 import all OmegaMath.Computability.ArchiveClockReachability
+import all OmegaMath.Computability.ArchiveClockRankedPotential
 
 /-! Omega original.
 
@@ -199,10 +200,14 @@ private theorem extractIndexedArchiveLassoAt_iff_no_uniform_decoder_of_seed_boun
       sameReading actions reflects complete starts k small
     have stableAtCutoff := indexedStableOn_iff_of_reachable_horizon vertices index located step cost
       sameReading actions reflects complete starts cutoff pooled
-    have correct : stable = true ↔ ∃ r, HasUniformArchiveDecoder step cost sameReading starts r :=
-      stableAtK.trans (stableAtCutoff.symm.trans
+    have pooledDecision :
+        indexedStableOn graph cutoff reachable = true ↔
+          ∃ r, HasUniformArchiveDecoder step cost sameReading starts r := by
+      simpa only [indexedArchiveStableAtReachableHorizon, indexedStableWithPotentials_eq] using
         (indexedArchiveStableAtReachableHorizon_iff_has_decoder vertices index located step cost
-          sameReading actions reflects complete starts))
+          sameReading actions reflects complete starts)
+    have correct : stable = true ↔ ∃ r, HasUniformArchiveDecoder step cost sameReading starts r :=
+      stableAtK.trans (stableAtCutoff.symm.trans pooledDecision)
     have unstable : stable = false := by
       cases test : stable with
       | false => rfl
