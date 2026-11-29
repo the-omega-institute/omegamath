@@ -51,10 +51,6 @@ for arity in ("", "₂", "₃"):
             FORMATION_TARGETS[site] = (operator, "Classical.choice")
 
 
-TAKE_DECISION_SITE = ("Init.Data.Iterators.Combinators.Monadic.Take", "Std.Iterators.Types.Take.Rel.eq_1")
-TAKE_DECISION_REFUTER = "Omega.OmegaChecks.InitBoundaries.TakeFiniteness.oppositeFiniteTags"
-
-
 UNSAFE_OBSERVERS = {
     ("Init.Util", "ptrAddrUnsafe"): "lean_ptr_addr",
     ("Init.Util", "isExclusiveUnsafe"): "lean_is_exclusive_obj",
@@ -262,9 +258,6 @@ def envelope_formation_certificates(product, program="EnvelopeOrderFormation.lea
 def check_coverage(official):
     """Count physical sites from the fresh Lean inventory, including repeated names."""
     modules = set(official["modules"])
-    take_checks = official.get("certifiedTakeDecision", [])
-    if take_checks and take_checks != [[*TAKE_DECISION_SITE, TAKE_DECISION_REFUTER]]:
-        raise ValueError("invalid Take finiteness decision certificate")
     certificates = official.get("certifiedChoiceEndpoints", [])
     by_site = {(owner, name): (operand, witness) for owner, name, operand, witness in certificates}
     if len(by_site) != len(certificates):
@@ -557,12 +550,6 @@ def check_coverage(official):
                 any(row.get(flag) is not False for flag in ("unsafe", "partial", "strictUnsafe", "strictPartial")) or
                 private_type or equivalent or choice_operand or pointwise or finite or projected)):
             raise ValueError(f"uncertified module-body import requirement for {site}")
-        take = bool(take_checks) and site == TAKE_DECISION_SITE
-        if row.get("erasedDecisionRefuter") != (TAKE_DECISION_REFUTER if take else None) or (take and (
-                row["kind"] != "theorem" or row.get("unsafe") or row.get("partial") or port or
-                row.get("originalTypeChecked") or witness or strict or runtime or
-                row.get("logicalConsequenceWitness") != "OmegaChecks.InitBoundaries.TakeFiniteness.decideRelation")):
-            raise ValueError(f"inconsistent erased finiteness decision for {site}")
         if port:
             if axiom or witness or (runtime and not (unsafe_runtime or effect or comparison or pointer_hash)) or row["strictModule"] != "Omega" + owner:
                 raise ValueError(f"inconsistent strict match for {owner}/{name}")
@@ -581,11 +568,9 @@ def check_coverage(official):
             # These Lean reductions take a value usable by safe code. The kernel
             # prohibits supplying an unsafe implementation to such a witness.
             reductions += 1
-        elif not any((take, selection, choice_operand, endpoint, argument, refuter, order_formation, ring_formation, embedding,
+        elif not any((selection, choice_operand, endpoint, argument, refuter, order_formation, ring_formation, embedding,
                       path == "Quot.sound", lift_path)):
             unresolved.append(site)
-    if take_checks and TAKE_DECISION_SITE not in sites:
-        raise ValueError("Take decision certificate lacks its pinned equation")
     if not image_sites.keys() <= sites:
         raise ValueError("semiring computation certificate has no declaration")
     if specified:
@@ -675,9 +660,6 @@ def verify_complete(official, product, reductions, unresolved):
                          f"{models} statements, required paths or computations refuted in the representative quotient model, "
                          f"{embedding_types} embedding equations whose pinned instance is refuted in that model. "
                          f"Examples: {examples}. See init-gaps.tsv.")
-    take = official.get("certifiedTakeDecision", [])
-    if take and envelope_formation_certificates(product, "TakeDecisionCheck.lean") != take:
-        raise ValueError("live Take decision certificate differs from inventory")
     order_checks = official.get("certifiedOrderTypeDependencies", [])
     if order_checks and order_certificates(product) != order_checks:
         raise ValueError("live implication order certificates differ from inventory")
@@ -880,8 +862,6 @@ def report(product, require_complete=False):
         official["certifiedImportAllOriginalTypes"] = promise_checks
         official["summary"]["importAllOriginalTypesChecked"] = len(promise_checks)
         promise_sites = {(owner, name) for owner, name, _, _ in promise_checks}
-        take_checks = envelope_formation_certificates(product, "TakeDecisionCheck.lean")
-        official["certifiedTakeDecision"] = take_checks
         order_checks = order_certificates(product)
         official["certifiedOrderTypeDependencies"] = order_checks
         orders = order_dependencies(order_checks)
@@ -940,8 +920,6 @@ def report(product, require_complete=False):
         pending.update({site: (*result, "strictEquivalenceWitness") for site, result in strict_equivalences.items()})
         for row in official["declarations"]:
             site = (row["module"], row["name"])
-            if take_checks and site == TAKE_DECISION_SITE:
-                row["erasedDecisionRefuter"] = take_checks[0][2]
             if site in scopes:
                 row["moduleBodyStrictImport"] = scopes[site]
             if site in projections:
@@ -1013,7 +991,7 @@ def report(product, require_complete=False):
                              "representativeRefuter", "refinedQuotientConsequence", "originalTypeGap",
                              "importAllOriginalTypeChecked", "originalTypeOrderDependencies", "originalTypeChoiceDependency", "finBoundProofReplacementChecked",
                              "pointwiseOrderTypeChecked", "finiteConsumerTypeChecked", "publicProjectionTypeChecked", "moduleBodyStrictImport", "originalTypeEnvelopeInstance", "originalTypeEnvelopeOrderInstance", "quotientOrderFormation", "quotientRingFormation",
-                             "specifiedChoiceOperand", "specifiedChoiceObservation", "semiringImageEquation", "semiringEquationRefuter", "erasedDecisionRefuter"])
+                             "specifiedChoiceOperand", "specifiedChoiceObservation", "semiringImageEquation", "semiringEquationRefuter"])
             for row in official["declarations"]:
                 if row["originalTypeChecked"] or row["kind"] == "axiom":
                     continue
@@ -1044,9 +1022,6 @@ def report(product, require_complete=False):
                     reason = f"dependency cycle through {dep}"
                 if row["matchingNameAndModule"]:
                     reason = row["originalTypeGap"]
-                if row.get("erasedDecisionRefuter"):
-                    reason = ("The pinned dependent branch needs a uniform finiteness decision. "
-                              "The no-edge and self-loop clients compile to the same selector call and require opposite Boolean tags.")
                 if row.get("safeCastRefuter"):
                     reason = ("Any safe inhabitant of the pinned signature at universe zero maps True.intro "
                               "to False. Strict kernel witness: " + row["safeCastRefuter"])
@@ -1073,7 +1048,7 @@ def report(product, require_complete=False):
                                  "true" if row.get("publicProjectionTypeChecked") else "", row.get("moduleBodyStrictImport"), row.get("originalTypeEnvelopeInstance"),
                                  row.get("originalTypeEnvelopeOrderInstance"), row.get("quotientOrderFormation"), row.get("quotientRingFormation"),
                                  row.get("specifiedChoiceOperand"), row.get("specifiedChoiceObservation"), row.get("semiringImageEquation"),
-                                 row.get("semiringEquationRefuter"), row.get("erasedDecisionRefuter")])
+                                 row.get("semiringEquationRefuter")])
         reductions = stage / "init-public-reductions.tsv"
         with reductions.open("w", newline="") as f:
             writer = csv.writer(f, delimiter="\t", lineterminator="\n")
