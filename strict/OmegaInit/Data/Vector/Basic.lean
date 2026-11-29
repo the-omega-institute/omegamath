@@ -104,4 +104,27 @@ port_proof Vector.isEqv._proof_1 using Omega.Vector.sameArraySizes
 port_proof Vector.isEqv._proof_2 using Omega.Vector.vectorSizeBound
 port_definition Vector.isEqv with_native_code
 port_definition Vector.instBEq with_native_code
+
+port_proof Vector.ofFn._proof_1 by_constructive_casts
+port_definition Vector.ofFn with_native_code with_pinned_visibility
+port_proof Vector.map._proof_1 by_constructive_casts
+port_definition Vector.map with_native_code with_pinned_visibility
+private theorem vectorAppendSize {α : Type u} {n : Omega.Nat} {m : Omega.Nat}
+    (xs : Omega.Vector α n) (ys : Omega.Vector α m) :
+    Omega.Eq (Omega.Array.append xs.toArray ys.toArray).size (Omega.Nat.add n m) :=
+  Omega.Array.size_append.trans ((Omega.congrArg (fun k => Omega.Nat.add k ys.toArray.size) xs.size_toArray).trans
+    (Omega.congrArg (Omega.Nat.add n) ys.size_toArray))
+
+port_proof Vector.append._proof_1 using vectorAppendSize
+port_definition Vector.append with_native_code with_pinned_visibility
+port_definition Vector.instHAppendHAddNat with_native_code with_pinned_visibility
+attribute [instance] Omega.Vector.instHAppendHAddNat
+private theorem vectorPushSize {α : Type u} {n : Omega.Nat} (xs : Omega.Vector α n) (a : α) :
+    Omega.Eq (xs.toArray.push a).size (Omega.Nat.succ n) :=
+  (Omega.Array.size_push a).trans (Omega.congrArg Omega.Nat.succ xs.size_toArray)
+
+port_proof Vector.push._proof_1 using vectorPushSize
+port_definition Vector.push with_native_code with_pinned_visibility
+port_proof Vector.reverse._proof_1 by_constructive_casts
+port_definition Vector.reverse with_native_code with_pinned_visibility
 attribute [instance] Omega.Vector.instBEq

@@ -238,3 +238,5 @@ private theorem enumerationSize {α : Type u} {n : Nat} {f : Fin n → α} : Eq 
   (go n (Nat.le_refl _) (Array.emptyWithCapacity n)).trans (Nat.zero_add n)
 end Omega.Array
 port_proof Array.size_ofFn using Omega.Array.enumerationSize
+
+port_alternative_proof Array.size_reverse from OmegaChecks.InitPort.Alternatives.ArrayReverse
