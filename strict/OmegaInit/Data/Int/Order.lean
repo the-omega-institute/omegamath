@@ -417,3 +417,11 @@ port_proof Int.eq_neg_natAbs_of_nonpos by_constructive_casts
 
 port_proof Int.le_add_of_nonneg_left by_constructive_casts
 port_proof Int.le_add_of_sub_left_le by_constructive_casts
+
+port_proof Int.le_of_lt_add_one by_constructive_rules
+port_proof Int.lt_add_of_sub_left_lt by_constructive_rules
+
+port_proof Int.min_eq_left by_constructive_rules
+port_proof Int.min_eq_right by_constructive_rules
+port_proof Int.max_eq_right by_constructive_rules
+port_proof Int.max_eq_left by_constructive_rules

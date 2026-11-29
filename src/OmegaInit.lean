@@ -88,7 +88,7 @@ public import OmegaInit.Data.List.Count
 public import OmegaInit.Data.List.Erase
 public import OmegaInit.Data.List.Find
 public import OmegaInit.Data.List.Impl
-public import OmegaInit.Data.List.Int.Prod
+public import OmegaInit.Data.List.Int
 public import OmegaInit.Data.List.Lemmas
 public import OmegaInit.Data.List.Lex
 public import OmegaInit.Data.List.Monadic

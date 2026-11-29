@@ -503,6 +503,12 @@ port_proof Int.add_neg_eq_sub by_reflexivity
 port_proof Int.add_neg_one by_reflexivity
 port_proof Int.add_sub_assoc
 
+port_proof Int.instCommutativeHAdd
+port_proof Int.instLawfulIdentityHAddOfNat
+port_proof Int.instAssociativeHAdd
+attribute [instance] Omega.Int.instCommutativeHAdd Omega.Int.instLawfulIdentityHAddOfNat
+  Omega.Int.instAssociativeHAdd
+
 port_proof Int.instAssociativeHMul
 port_proof Int.instCommutativeHMul
 port_proof Int.instLawfulIdentityHMulOfNat
@@ -515,3 +521,5 @@ port_private_declaration Int.neg_eq_neg_one_mul.match_1_1
 port_proof Int.neg_eq_neg_one_mul by_constructive_casts
 port_proof Int.sub_neg by_constructive_casts
 port_proof Int.sub_eq_zero_of_eq by_constructive_casts
+
+port_proof Int.natCast_succ by_constructive_rules

@@ -645,3 +645,41 @@ port_proof List.getElem_replicate by_constructive_rules
 
 port_proof List.mem_singleton_self by_constructive_rules
 port_proof List.append_of_mem by_constructive_rules
+
+port_proof List.ne_nil_of_mem by_constructive_rules
+
+namespace Omega.List
+
+private theorem proveSumAppend {α : Type u} [Add α] [Zero α]
+    [unit : Std.LawfulLeftIdentity (Add.add : α → α → α) Zero.zero]
+    [assoc : Std.Associative (Add.add : α → α → α)] {l₁ l₂ : List α} :
+    Eq (sum (List.append l₁ l₂)) (Add.add (sum l₁) (sum l₂)) :=
+  List.rec (motive := fun xs => Eq (sum (List.append xs l₂)) (Add.add (sum xs) (sum l₂)))
+    (unit.left_id (sum l₂)).symm
+    (fun a xs ih => (congrArg (Add.add a) ih).trans (assoc.assoc a (sum xs) (sum l₂)).symm) l₁
+
+private theorem proveSumSingleton {α : Type u} [Add α] [Zero α]
+    [unit : Std.LawfulRightIdentity (Add.add : α → α → α) Zero.zero] {x : α} :
+    Eq (sum (cons x nil)) x := unit.right_id x
+
+end Omega.List
+
+port_proof List.sum_append using Omega.List.proveSumAppend
+port_proof List.sum_singleton using Omega.List.proveSumSingleton
+
+namespace Omega.List
+
+private theorem proveSumReverse {α : Type u} [Zero α] [Add α]
+    [assoc : Std.Associative (Add.add : α → α → α)]
+    [comm : Std.Commutative (Add.add : α → α → α)]
+    [unit : Std.LawfulLeftIdentity (Add.add : α → α → α) Zero.zero] (xs : List α) :
+    Eq (sum (reverse xs)) (sum xs) :=
+  List.rec (motive := fun ys => Eq (sum (reverse ys)) (sum ys)) Omega.rfl
+    (fun a ys ih => (congrArg sum (reverse_cons (a := a) (as := ys))).trans
+      (sum_append.trans ((congrArg (Add.add (sum (reverse ys)))
+        ((comm.comm a Zero.zero).trans (unit.left_id a))).trans
+          ((comm.comm (sum (reverse ys)) a).trans (congrArg (Add.add a) ih))))) xs
+
+end Omega.List
+
+port_proof List.sum_reverse using Omega.List.proveSumReverse

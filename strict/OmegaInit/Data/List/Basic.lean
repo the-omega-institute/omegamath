@@ -564,3 +564,19 @@ port_definition List.instHasSubset with_native_code by_constructive_casts with_p
 attribute [instance] Omega.List.instHasSubset
 port_definition List.Nodup by_constructive_casts with_pinned_visibility
 port_proof List.pairwise_cons by_constructive_rules
+
+port_definition List.min? with_native_code with_pinned_visibility
+port_definition List.min with_pinned_visibility
+port_structural_code List.min on_arg 3 using
+  fun {α} inst xs h => Omega.List.casesOn (motive := fun ys => Omega.Ne ys Omega.List.nil → α) xs
+    (fun invalid => False.casesOn (fun _ => α) (invalid Omega.rfl))
+    (fun a tail _ => Omega.List.foldl (@Omega.Min.min α inst) a tail) h
+port_definition List.max? with_native_code with_pinned_visibility
+port_definition List.max with_pinned_visibility
+port_structural_code List.max on_arg 3 using
+  fun {α} inst xs h => Omega.List.casesOn (motive := fun ys => Omega.Ne ys Omega.List.nil → α) xs
+    (fun invalid => False.casesOn (fun _ => α) (invalid Omega.rfl))
+    (fun a tail _ => Omega.List.foldl (@Omega.Max.max α inst) a tail) h
+
+port_proof List.sum_cons by_reflexivity
+port_proof List.sum_nil by_reflexivity

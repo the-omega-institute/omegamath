@@ -92,7 +92,7 @@ public def usesRoot (name : Name) := primitiveName name || reservedEquation name
 public def directSimpModule (owner : Name) : Bool :=
   [`OmegaInit.Data.ByteArray.Basic, `OmegaInit.Data.ByteArray.Lemmas,
     `OmegaInit.Data.String.Defs, `OmegaInit.Data.Int.DivMod.Lemmas, `OmegaInit.Data.Int.Gcd, `OmegaInit.Data.String.PosRaw,
-    `OmegaInit.Data.Nat.Lcm, `OmegaInit.Data.List.Int.Prod, `OmegaInit.Data.List.Nat.Prod,
+    `OmegaInit.Data.Nat.Lcm, `OmegaInit.Data.List.Int.Sum, `OmegaInit.Data.List.Int.Prod, `OmegaInit.Data.List.Nat.Prod,
     `OmegaInit.Data.Option.List,
     `OmegaInit.Data.Option.Array, `OmegaInit.Data.Vector.DecidableEq, `OmegaInit.Data.Iterators.Combinators.Monadic.Append,
     `OmegaInit.Data.Iterators.Combinators.Monadic.Attach, `OmegaInit.Data.Iterators.Producers.Monadic.List,

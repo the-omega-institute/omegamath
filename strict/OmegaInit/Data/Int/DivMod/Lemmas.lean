@@ -79,3 +79,12 @@ attribute [simp] Omega.Int.tdiv_zero Omega.Int.ediv_one Omega.Int.natAbs_tdiv
 /- The pinned simp entries for Int.dvd_add_mul_self, Int.dvd_add_self_mul and
 Int.tdiv_eq_zero_iff_natAbs_lt_or_eq_zero use generated proposition equalities.
 The corresponding implications and equivalences are available directly. -/
+
+port_proof Int.le_of_mul_le_mul_right by_constructive_rules
+port_proof Int.lt_of_mul_lt_mul_left by_constructive_rules
+port_proof Int.lt_of_mul_lt_mul_right by_constructive_rules
+port_proof Int.ediv_mul_le by_constructive_rules
+port_proof Int.lt_ediv_add_one_mul_self by_constructive_rules
+
+port_proof Int.le_ediv_of_mul_le by_constructive_rules
+port_proof Int.ediv_le_of_le_mul by_constructive_rules
