@@ -7,7 +7,7 @@ import all Init.Data.Array.Basic
 import Init.Data.Array.Monadic
 import all Init.Data.Nat.Bitwise.Basic
 import all Init.Data.List.Control
-import Init.Data.List.ToArray
+import all Init.Data.List.ToArray
 import Init.Data.Array.Lemmas
 import Init.Data.Vector.Lemmas
 import all Init.Data.Array.MapIdx
@@ -411,6 +411,72 @@ abbrev BoolForwardOfBackward := ReverseBoolList.{w} → ForwardBoolList.{w}
 
 theorem boolOfArray (reverse : type_of% @Array.findRevM?_eq_findM?_reverse.{w}) :
     BoolForwardOfBackward.{w} := fun backward => (boolIff backward).mp reverse
+
+namespace RetainedResult
+
+/-- The bounded strict traversal reconstructs a successful option from its payload. -/
+def rebuild {α : Type u} {β : Type v} {m : Type v → Type w} [Monad m]
+    (f : α → m (Option β)) (xs : Array α) : (i : Nat) → i ≤ xs.size → m (Option β) :=
+  Nat.rec (motive := fun i => i ≤ xs.size → _) (fun _ => pure none)
+    (fun i prev hi => f xs[i] >>= fun r => Option.casesOn r (prev (Nat.le_of_lt hi)) (fun b => pure (some b)))
+
+def search {α : Type u} {β : Type v} {m : Type v → Type w} [Monad m]
+    (f : α → m (Option β)) (xs : Array α) : m (Option β) :=
+  rebuild f xs xs.size (Nat.le_refl _)
+
+/-- Returning a successful input or rebuilding it agrees inside an arbitrary bind. -/
+def Branches (m : Type v → Type w) [Monad m] :=
+  ∀ {β : Type v} (act rest : m (Option β)),
+    (act >>= fun r => Option.casesOn r rest (fun b => pure (some b))) =
+    (act >>= fun r => Option.casesOn r rest (fun _ => pure r))
+
+theorem sufficient {α : Type u} {β : Type v} {m : Type v → Type w} [Monad m] (branches : Branches m)
+    (f : α → m (Option β)) (as : Array α) :
+    search f as = (private_decl% @Array.findSomeRevM?.find) f as as.size (Nat.le_refl _) := by
+  have loop (i : Nat) (h : i ≤ as.size) : rebuild f as i h = Array.findSomeRevM?.find f as i h := by
+    induction i with
+    | zero => rfl
+    | succ i ih =>
+      rw [Array.findSomeRevM?.find.eq_2]
+      unfold Array.findSomeRevM?.find.match_1
+      exact (branches _ _).trans (congrArg
+        (fun rest => f as[i] >>= fun r => Option.casesOn r rest (fun _ => pure r))
+        (ih (Nat.le_of_lt h)))
+  exact loop _ _
+
+/-- The original loop equation and the published list comparison already impose
+this law on a singleton with an arbitrary action. -/
+theorem necessary (loop : type_of% (private_decl% @Array.findSomeRevM?.eq_1.{u,v,w}))
+    {β : Type v} {m : Type v → Type w} [Monad m] [LawfulMonad m] (action : m (Option β)) :
+    (action >>= fun r => Option.casesOn r (pure none) (fun b => pure (some b))) =
+    (action >>= fun r => Option.casesOn r (pure none) (fun _ => pure r)) := by
+  let f := fun (_ : PUnit.{u+1}) => action
+  have onList : List.findSomeM? f [PUnit.unit].reverse =
+      (action >>= fun r => Option.casesOn r (pure none) (fun b => pure (some b))) := by
+    rw [List.reverse_singleton, List.findSomeM?_cons, List.findSomeM?_nil]
+    unfold List.findSomeM?_cons.match_1
+    rfl
+  refine onList.symm.trans ((List.findSomeRevM?_toArray f [PUnit.unit]).symm.trans ((loop f #[PUnit.unit]).trans ?_))
+  change Array.findSomeRevM?.find f #[PUnit.unit] 1 _ = _
+  rw [Array.findSomeRevM?.find.eq_2, Array.findSomeRevM?.find.eq_1]
+  unfold Array.findSomeRevM?.find.match_1
+  rfl
+
+open InitKernelPort OmegaChecks.InitPort
+
+def replay (source strictEnv : Environment) : IO Unit := do
+  let roots := #[``sufficient, ``necessary]
+  let mut kernel := strictEnv.toKernelEnv
+  for root in roots do kernel ← restoreEvidence source kernel root
+  let actual := portName `Array.findSomeRevM?
+  let model := portName ``search
+  let some operation := kernel.find? actual | throw <| IO.userError s!"missing {actual}"
+  let levels := operation.levelParams.map Level.param
+  unless Kernel.isDefEqGuarded (Environment.ofKernelEnv kernel) {} (.const actual levels) (.const model levels) do
+    throw <| IO.userError s!"bounded search does not convert to {actual}"
+  discard <| replayStrict kernel (roots.map portName)
+
+end RetainedResult
 
 end ReverseSearch
 

@@ -214,3 +214,11 @@ attribute [instance] Omega.Array.instLT Omega.Array.instLE
 port_definition Array.take with_native_code with_pinned_visibility
 
 port_proof Array.size.eq_1 by_reflexivity
+
+/- The private equation Array.findSomeRevM?.eq_1 is emitted in Init.Data.List.ToArray.
+The official search returns its matched option r in the some branch. The strict
+bounded search returns some b for its payload b. Agreement after an arbitrary
+bind suffices for the complete equation. On a singleton the equation already
+forces this agreement with a pure none tail in every lawful monad.
+MonadicTraversal.ReverseSearch.RetainedResult checks both implications.
+The unrestricted private equation remains open. -/

@@ -1067,6 +1067,8 @@ def main (args : List String) : IO Unit := do
     discard <| OmegaChecks.InitPort.replayStrict kernel #[InitKernelPort.portName observation]
   if basis.contains `OmegaInit.Data.Iterators.Internal.LawfulMonadLiftFunction then
     OmegaChecks.InitBoundaries.MonadLift.replay witnesses full
+  if basis.contains `OmegaInit.Data.List.ToArray then
+    OmegaChecks.InitBoundaries.MonadicTraversal.ReverseSearch.RetainedResult.replay witnesses full
   if basis.contains `OmegaInit.Data.List.Monadic && basis.contains `OmegaInit.Data.Option.Monadic then
     OmegaChecks.InitBoundaries.ListFoldIteration.replay witnesses full
   if basis.contains `OmegaInit.Data.List.Scan.Lemmas then
