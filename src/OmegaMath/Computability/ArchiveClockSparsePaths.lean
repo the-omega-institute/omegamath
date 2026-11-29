@@ -73,15 +73,56 @@ private theorem directedArcs_mem {n : Nat} (arcs : List (Fin n × Fin n × Nat))
   · intro member
     exact List.mem_filterMap.mpr ⟨(source,finish,cost), member, by simp⟩
 
+private def sparsePass {n : Nat} (incoming : Vector (List (Fin n × Nat)) n)
+    (previous : Vector (Option Nat) n) : Vector (Option Nat) n :=
+  Vector.ofFn fun x =>
+    let prices := incoming[x.val].filterMap fun (parent, stepCost) =>
+      previous[parent.val].map (· + stepCost)
+    (previous[x.val].toList ++ prices).min?
+
 private def sparseDistances {n : Nat} (incoming : Vector (List (Fin n × Nat)) n)
     (start : Fin n) : Nat → Vector (Option Nat) n
   | 0 => Vector.ofFn fun x => if x = start then some 0 else none
-  | budget+1 =>
-    let previous := sparseDistances incoming start budget
-    Vector.ofFn fun x =>
-      let prices := incoming[x.val].filterMap fun (parent, stepCost) =>
-        previous[parent.val].map (· + stepCost)
-      ((previous[x.val]).toList ++ prices).min?
+  | budget+1 => sparsePass incoming (sparseDistances incoming start budget)
+
+private theorem sparseDistances_successor {n : Nat}
+    (incoming : Vector (List (Fin n × Nat)) n) (start : Fin n) (fuel : Nat) :
+    sparseDistances incoming start (fuel+1) = sparsePass incoming (sparseDistances incoming start fuel) :=
+  rfl
+
+private def untilFixed {α : Type} [DecidableEq α] (step : α → α) : Nat → α → α
+  | 0, state => state
+  | fuel+1, state =>
+    let next := step state
+    if next = state then next else untilFixed step fuel next
+
+private theorem untilFixed_eq_iterate {α : Type} [DecidableEq α] (step : α → α)
+    (f : Nat → α) (successor : ∀ k, f (k+1) = step (f k)) (fuel offset : Nat) :
+    untilFixed step fuel (f offset) = f (offset + fuel) := by
+  induction fuel generalizing offset with
+  | zero => rfl
+  | succ fuel prior =>
+    simp only [untilFixed, ← successor]
+    split
+    · rename_i fixed
+      have future (k : Nat) : f (offset + k) = f offset := by
+        induction k with
+        | zero => rfl
+        | succ k kPrior =>
+          rw [Nat.add_succ, successor, kPrior, ← successor, fixed]
+      exact fixed.trans (future (fuel+1)).symm
+    · rw [prior, Nat.succ_add, Nat.add_succ]
+
+private def sparseDistancesFast {n : Nat} (incoming : Vector (List (Fin n × Nat)) n)
+    (start : Fin n) (budget : Nat) : Vector (Option Nat) n :=
+  untilFixed (sparsePass incoming) budget (sparseDistances incoming start 0)
+
+private theorem sparseDistancesFast_eq {n : Nat} (incoming : Vector (List (Fin n × Nat)) n)
+    (start : Fin n) (budget : Nat) :
+    sparseDistancesFast incoming start budget = sparseDistances incoming start budget := by
+  unfold sparseDistancesFast
+  simpa only [Nat.zero_add] using untilFixed_eq_iterate (sparsePass incoming)
+    (sparseDistances incoming start) (sparseDistances_successor incoming start) budget 0
 
 private theorem sparseDistances_bounded {n : Nat} {edge : Fin n → Fin n → Nat → Prop}
     (incoming : Vector (List (Fin n × Nat)) n)
@@ -105,7 +146,7 @@ private theorem sparseDistances_bounded {n : Nat} {edge : Fin n → Fin n → Na
       cases path
       exact ⟨0, by simp, Nat.le_refl _⟩
   | succ fuel previous =>
-    simp only [sparseDistances, Vector.getElem_ofFn]
+    simp only [sparseDistances, sparsePass, Vector.getElem_ofFn]
     apply listMin_exact
     · intro w member
       rcases List.mem_append.mp member with earlier | moved
@@ -213,7 +254,7 @@ def sparseObservationRationalGap (p q : Nat) (hp : 0 < p) (hq : 0 < q)
   let incoming := Vector.ofFn (directedArcs arcs)
   let a := packPhase (rightAt p q hq tick)
   let b := packPhase (leftAt p q hp tick)
-  (sparseDistances incoming a (p+q-1))[b.val]
+  (sparseDistancesFast incoming a (p+q-1))[b.val]
 
 theorem sparseObservationRationalGap_exact (p q : Nat) (hp : 0 < p) (hq : 0 < q)
     (d extra : Nat) (observed : Nat → Nat) (tick : Nat) :
@@ -235,6 +276,9 @@ theorem sparseObservationRationalGap_exact (p q : Nat) (hp : 0 < p) (hq : 0 < q)
     simp only [incoming, Vector.getElem_ofFn]
     exact (directedArcs_mem arcs x y cost).trans (directedClockArcs_exact p q hp hq observed slack x y cost)
   have table := sparseDistances_exact incoming enumerates (packPhase a) (packPhase b)
+  unfold sparseObservationRationalGap
+  dsimp only
+  rw [sparseDistancesFast_eq]
   constructor
   · intro w computed
     have lifted := (table.1 w computed).mapVertices unpackPhase (target := edge) (fun _ _ _ h => h)
