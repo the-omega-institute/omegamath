@@ -493,6 +493,179 @@ private theorem periodic_pulse_with_divisor (d t period : Nat) (hd : 0 < d)
     (fun j => fractionalPulse_periodic d t j hd)
   rw [remainder (k % period), remainder k, Nat.mod_mod_of_dvd k divides]
 
+private def meanRemainder (d t k : Nat) : Int := (↑((k*t)%d) : Int)
+
+private theorem meanRemainder_mod (d t period k : Nat) (divides : d ∣ period) :
+    meanRemainder d t (k%period) = meanRemainder d t k := by
+  unfold meanRemainder
+  rw [Nat.mul_mod (k%period) t d, Nat.mod_mod_of_dvd k divides, ← Nat.mul_mod k t d]
+
+private theorem scaled_slack (d extra k : Nat) (hd : 0 < d) :
+    (extra : Int) = (d : Int) * (fixedRateSlack d (d+extra) k : Int) +
+      meanRemainder d (d+extra) (k+1) - meanRemainder d (d+extra) k := by
+  let t := d+extra
+  have block (j : Nat) :
+      meanRemainder d t j + (d : Int) * fractionalFloor d t j = (↑(j*t) : Int) := by
+    simp only [meanRemainder, fractionalFloor, Int.ofNat_mul_ofNat, Int.ofNat_add_ofNat]
+    rw [Nat.mod_add_div]
+  have now := block k
+  have next := block (k+1)
+  rw [Nat.add_mul, Nat.one_mul, ← Int.ofNat_add_ofNat] at next
+  rw [fixedRateSlack_exact d (d+extra) k hd (by omega)]
+  change (extra : Int) = (d : Int) * (fractionalPulse d t k - 1) +
+    meanRemainder d t (k+1) - meanRemainder d t k
+  simp only [fractionalPulse, Int.mul_sub, Int.mul_one]
+  have total : (t : Int) = (d : Int) + (extra : Int) := by
+    simp [t]
+  omega
+
+private theorem scaled_clock_edges (p q : Nat) (hp : 0 < p) (hq : 0 < q)
+    (d extra : Nat) (hd : 0 < d) (pDiv : d ∣ p) (qDiv : d ∣ q)
+    (observed : Nat → Nat) (x y : Phase p q) :
+    let rem := phaseCorrection (meanRemainder d (d+extra)) (meanRemainder d (d+extra))
+    let raw := RateLimitedEdge p q hp hq observed (fixedRateSlack d (d+extra)) (fixedRateSlack d (d+extra))
+    let scaled := RateLimitedEdge p q hp hq (fun k => d*observed k) (fun _ => extra) (fun _ => extra)
+    (∀ w, raw x y w → ∃ z, scaled x y z ∧ (z : Int) = (d : Int)*(w : Int) + rem x-rem y) ∧
+    (∀ z, scaled x y z → ∃ w, raw x y w ∧ (z : Int) = (d : Int)*(w : Int) + rem x-rem y) := by
+  let rem : Phase p q → Int := phaseCorrection (meanRemainder d (d+extra)) (meanRemainder d (d+extra))
+  have left (k : Nat) : rem (leftAt p q hp k) = meanRemainder d (d+extra) k :=
+    meanRemainder_mod d (d+extra) p k pDiv
+  have right (k : Nat) : rem (rightAt p q hq k) = meanRemainder d (d+extra) k :=
+    meanRemainder_mod d (d+extra) q k qDiv
+  have obsSame (k : Nat)
+      (direction : (x = leftAt p q hp k ∧ y = rightAt p q hq k) ∨
+        (y = leftAt p q hp k ∧ x = rightAt p q hq k)) : rem x = rem y := by
+    obtain ⟨rfl,rfl⟩ | ⟨rfl,rfl⟩ := direction
+    · rw [left, right]
+    · rw [left, right]
+  dsimp only [rem] at left right obsSame
+  dsimp only
+  constructor
+  · rintro w (obs | lr | rl | ls | rs)
+    · obtain ⟨k, early, rfl, direction⟩ := obs
+      refine ⟨d*observed k, Or.inl ⟨k, early, rfl, direction⟩, ?_⟩
+      rw [← Int.ofNat_mul_ofNat, obsSame k direction]; omega
+    · refine ⟨w, Or.inr (Or.inl lr), ?_⟩
+      obtain ⟨rfl, rfl, rfl⟩ := lr
+      rw [left, right]; simp
+    · refine ⟨w, Or.inr (Or.inr (Or.inl rl)), ?_⟩
+      obtain ⟨rfl, rfl, rfl⟩ := rl
+      rw [left, right]; simp
+    · obtain ⟨k, early, rfl, rfl, rfl⟩ := ls
+      refine ⟨extra, Or.inr (Or.inr (Or.inr (Or.inl ⟨k, early, rfl, rfl, rfl⟩))), ?_⟩
+      rw [left, left]; exact scaled_slack d extra k hd
+    · obtain ⟨k, early, rfl, rfl, rfl⟩ := rs
+      refine ⟨extra, Or.inr (Or.inr (Or.inr (Or.inr ⟨k, early, rfl, rfl, rfl⟩))), ?_⟩
+      rw [right, right]; exact scaled_slack d extra k hd
+  · rintro z (obs | lr | rl | ls | rs)
+    · obtain ⟨k, early, rfl, direction⟩ := obs
+      refine ⟨observed k, Or.inl ⟨k, early, rfl, direction⟩, ?_⟩
+      rw [← Int.ofNat_mul_ofNat, obsSame k direction]; omega
+    · refine ⟨z, Or.inr (Or.inl lr), ?_⟩
+      obtain ⟨rfl, rfl, rfl⟩ := lr
+      rw [left, right]; simp
+    · refine ⟨z, Or.inr (Or.inr (Or.inl rl)), ?_⟩
+      obtain ⟨rfl, rfl, rfl⟩ := rl
+      rw [left, right]; simp
+    · obtain ⟨k, early, rfl, rfl, rfl⟩ := ls
+      refine ⟨_, Or.inr (Or.inr (Or.inr (Or.inl ⟨k, early, rfl, rfl, rfl⟩))), ?_⟩
+      rw [left, left]; exact scaled_slack d z k hd
+    · obtain ⟨k, early, rfl, rfl, rfl⟩ := rs
+      refine ⟨_, Or.inr (Or.inr (Or.inr (Or.inr ⟨k, early, rfl, rfl, rfl⟩))), ?_⟩
+      rw [right, right]; exact scaled_slack d z k hd
+
+private theorem scaled_clock_walks (p q : Nat) (hp : 0 < p) (hq : 0 < q)
+    (d extra : Nat) (hd : 0 < d) (pDiv : d ∣ p) (qDiv : d ∣ q)
+    (observed : Nat → Nat) (start finish : Phase p q) :
+    let rem := phaseCorrection (meanRemainder d (d+extra)) (meanRemainder d (d+extra))
+    let raw := RateLimitedEdge p q hp hq observed (fixedRateSlack d (d+extra)) (fixedRateSlack d (d+extra))
+    let scaled := RateLimitedEdge p q hp hq (fun k => d*observed k) (fun _ => extra) (fun _ => extra)
+    (∀ w, WeightedWalk raw start w finish →
+      ∃ z, WeightedWalk scaled start z finish ∧ (z : Int) = (d : Int)*(w : Int) + rem start-rem finish) ∧
+    (∀ z, WeightedWalk scaled start z finish →
+      ∃ w, WeightedWalk raw start w finish ∧ (z : Int) = (d : Int)*(w : Int) + rem start-rem finish) := by
+  dsimp only
+  constructor
+  · intro w walk
+    induction walk with
+    | nil => exact ⟨0, .nil, by simp⟩
+    | @snoc w x y b _ link earlier =>
+      obtain ⟨z, initial, price⟩ := earlier
+      obtain ⟨a, last, endPrice⟩ := (scaled_clock_edges p q hp hq d extra hd pDiv qDiv observed x y).1 b link
+      refine ⟨z+a, .snoc initial last, ?_⟩
+      simp only [← Int.ofNat_add_ofNat, Int.mul_add]
+      omega
+  · intro z walk
+    induction walk with
+    | nil => exact ⟨0, .nil, by simp⟩
+    | @snoc z x y a _ link earlier =>
+      obtain ⟨w, initial, price⟩ := earlier
+      obtain ⟨b, last, endPrice⟩ := (scaled_clock_edges p q hp hq d extra hd pDiv qDiv observed x y).2 a link
+      refine ⟨w+b, .snoc initial last, ?_⟩
+      simp only [← Int.ofNat_add_ofNat, Int.mul_add]
+      omega
+
+/-- At a same-tick query, scaling the observation allowances by the
+common denominator gives uniform cycle edge weights and scales each path weight. -/
+theorem rational_clock_walk_scaled (p q : Nat) (hp : 0 < p) (hq : 0 < q)
+    (d extra : Nat) (hd : 0 < d) (pDiv : d ∣ p) (qDiv : d ∣ q)
+    (observed : Nat → Nat) (tick : Nat) :
+    let start := rightAt p q hq tick
+    let finish := leftAt p q hp tick
+    let slack := fixedRateSlack d (d+extra)
+    let raw := RateLimitedEdge p q hp hq observed slack slack
+    let scaled := RateLimitedEdge p q hp hq (fun k => d*observed k) (fun _ => extra) (fun _ => extra)
+    (∀ cost, WeightedWalk raw start cost finish → WeightedWalk scaled start (d*cost) finish) ∧
+    (∀ weight, WeightedWalk scaled start weight finish →
+      ∃ cost, WeightedWalk raw start cost finish ∧ weight = d*cost) := by
+  let start := rightAt p q hq tick
+  let finish := leftAt p q hp tick
+  let rem : Phase p q → Int := phaseCorrection (meanRemainder d (d+extra)) (meanRemainder d (d+extra))
+  have same : rem start = rem finish :=
+    (meanRemainder_mod d (d+extra) q tick qDiv).trans (meanRemainder_mod d (d+extra) p tick pDiv).symm
+  have transport := scaled_clock_walks p q hp hq d extra hd pDiv qDiv observed start finish
+  dsimp only
+  constructor
+  · intro cost raw
+    obtain ⟨z, scaled, price⟩ := transport.1 _ raw
+    change (z : Int) = (d : Int)*(cost : Int) + rem start-rem finish at price
+    rw [same, Int.ofNat_mul_ofNat] at price
+    have eq : z = d*cost := by omega
+    exact eq ▸ scaled
+  · intro weight scaled
+    obtain ⟨w, raw, price⟩ := transport.2 _ scaled
+    change (weight : Int) = (d : Int)*(w : Int) + rem start-rem finish at price
+    rw [same, Int.ofNat_mul_ofNat] at price
+    exact ⟨w, raw, by omega⟩
+
+/-- Uniform cycle weights compute the fixed rational mean bound after division
+by the common denominator. -/
+theorem rational_clock_shortest_scaled_iff (p q : Nat) (hp : 0 < p) (hq : 0 < q)
+    (d extra : Nat) (hd : 0 < d) (pDiv : d ∣ p) (qDiv : d ∣ q)
+    (observed : Nat → Nat) (tick cost : Nat) :
+    let start := rightAt p q hq tick
+    let finish := leftAt p q hp tick
+    let slack := fixedRateSlack d (d+extra)
+    let IsShortest (edge : Phase p q → Phase p q → Nat → Prop) (weight : Nat) :=
+      WeightedWalk edge start weight finish ∧
+      ∀ w, WeightedWalk edge start w finish → weight ≤ w
+    IsShortest (RateLimitedEdge p q hp hq observed slack slack) cost ↔
+      IsShortest (RateLimitedEdge p q hp hq (fun k => d*observed k) (fun _ => extra) (fun _ => extra))
+        (d*cost) := by
+  obtain ⟨raise, lower⟩ := rational_clock_walk_scaled p q hp hq d extra hd pDiv qDiv observed tick
+  dsimp only
+  constructor
+  · intro ⟨walk, least⟩
+    refine ⟨raise _ walk, ?_⟩
+    intro w target
+    obtain ⟨base, trail, rfl⟩ := lower w target
+    exact Nat.mul_le_mul_left d (least _ trail)
+  · intro ⟨walk, least⟩
+    obtain ⟨base, trail, eq⟩ := lower _ walk
+    have same := Nat.eq_of_mul_eq_mul_left hd eq
+    subst base
+    exact ⟨trail, fun w route => Nat.le_of_mul_le_mul_left (least _ (raise _ route)) hd⟩
+
 private theorem fixed_rate_cycle_witness (p q d t : Nat) (hp : 0 < p) (hq : 0 < q)
     (hd : 0 < d) (rate : d ≤ t) (pDiv : d ∣ p) (qDiv : d ∣ q)
     (observed : Nat → Nat) (f g : Nat → Int) (fZero : f 0 = 0) (gZero : g 0 = 0)
