@@ -21,6 +21,7 @@ public import OmegaInit.Data.Array.Set
 public import OmegaInit.Data.BitVec.BasicAux
 public import OmegaInit.Data.Bool
 public import OmegaInit.Data.ByteArray.Bootstrap
+public import OmegaInit.Data.Char.Basic
 public import OmegaInit.Data.Dyadic.Basic
 public import OmegaInit.Data.Erased
 public import OmegaInit.Data.Fin.Basic
