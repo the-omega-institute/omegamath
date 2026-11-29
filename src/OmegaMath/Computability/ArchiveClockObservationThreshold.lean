@@ -239,14 +239,45 @@ private theorem UndirectedWeightedArcs.cons {V : Type} (arcs : List (V × V × N
     · exact Or.inl (Or.inl ⟨rfl,rfl,rfl⟩)
     · exact Or.inr (Or.inl ⟨rfl,rfl,rfl⟩)
 
+private theorem row_unreachable_update {V : Type} (costs : V → V → Option Nat)
+    (a b : V) (w : Nat) (source finish : V)
+    (left : costs source a = none) (right : costs source b = none) :
+    addEdgeDistanceFast costs a b w source finish = costs source finish := by
+  have forward : throughEdge costs a b source finish w = none := by simp [throughEdge,left]
+  have reverse : throughEdge costs b a source finish w = none := by simp [throughEdge,right]
+  cases link : costs a b with
+  | none => simp [addEdgeDistanceFast,link,forward,reverse]
+  | some value =>
+    simp only [addEdgeDistanceFast,link,addEdgeDistance,forward,reverse]
+    cases costs source finish <;> rfl
+
+private def updateDistanceRows {n : Nat} (prior : Vector (Vector (Option Nat) n) n)
+    (a b : Fin n) (w : Nat) : Vector (Vector (Option Nat) n) n :=
+  let costs := fun (x y : Fin n) => prior[x.val][y.val]
+  let update := addEdgeDistanceFast costs a b w
+  Vector.ofFn fun source =>
+    let row := prior[source.val]
+    if row[a.val].isNone && row[b.val].isNone then row
+    else Vector.ofFn (update source)
+
+private theorem updateDistanceRows_entry {n : Nat} (prior : Vector (Vector (Option Nat) n) n)
+    (a b : Fin n) (w : Nat) (source finish : Fin n) :
+    (updateDistanceRows prior a b w)[source.val][finish.val] =
+      addEdgeDistanceFast (fun (x y : Fin n) => prior[x.val][y.val]) a b w source finish := by
+  simp only [updateDistanceRows, Vector.getElem_ofFn]
+  split
+  · rename_i missed
+    have unreachable := (Bool.and_eq_true _ _).mp missed
+    exact (row_unreachable_update (fun (x y : Fin n) => prior[x.val][y.val]) a b w source finish
+      (Option.isNone_iff_eq_none.mp unreachable.1) (Option.isNone_iff_eq_none.mp unreachable.2)).symm
+  · rw [Vector.getElem_ofFn]
+
 private def distanceTableByInsertion {n : Nat} :
     List (Fin n × Fin n × Nat) → Vector (Vector (Option Nat) n) n
   | [] => Vector.ofFn fun a => Vector.ofFn fun b => if a = b then some 0 else none
   | (a,b,w) :: remaining =>
     let prior := distanceTableByInsertion remaining
-    let update := addEdgeDistanceFast (fun x y => prior[x.val][y.val]) a b w
-    Vector.ofFn fun source => Vector.ofFn fun finish =>
-      update source finish
+    updateDistanceRows prior a b w
 
 private theorem distanceTableByInsertion_exact {n : Nat} (arcs : List (Fin n × Fin n × Nat))
     (a b : Fin n) : ExactMinimum (fun w => WeightedWalk (UndirectedWeightedArcs arcs) a w b)
@@ -270,7 +301,8 @@ private theorem distanceTableByInsertion_exact {n : Nat} (arcs : List (Fin n × 
   | cons head tail prior =>
     obtain ⟨x,y,weight⟩ := head
     rw [UndirectedWeightedArcs.cons]
-    simp only [distanceTableByInsertion, Vector.getElem_ofFn]
+    simp only [distanceTableByInsertion]
+    rw [updateDistanceRows_entry]
     rw [addEdgeDistanceFast_eq (edge := UndirectedWeightedArcs tail)
       (fun _ _ _ h => h.elim Or.inr Or.inl) _ prior]
     exact addEdgeDistance_exact _ prior x y weight a b
