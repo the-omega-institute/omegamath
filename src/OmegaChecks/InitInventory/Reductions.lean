@@ -255,7 +255,7 @@ private def replayWitnesses (env : Environment) : IO Unit := do
       ``AbstractOrder.excludedMiddleOfTrichotomy, ``AbstractOrder.excludedMiddleOfLTTrichotomy,
       ``AbstractOrder.excludedMiddleOfTrichotomousTotal, ``AbstractOrder.excludedMiddleOfNegationTotal,
       ``InternalOrder.familyChoiceOfSTBottom, ``InternalOrder.familyChoiceOfStateBottom, ``InternalOrder.limitedOmniscienceOfSearch,
-      ``InternalOrder.limitedOmniscienceOfSearchEquation,
+      ``InternalOrder.limitedOmniscienceOfSearchEquation, ``InternalOrder.searchSpecIffLowerBound,
       ``InternalOrder.funextOfCompletePointwiseOrder, ``InternalOrder.funextOfChainCompletePointwiseOrder,
       ``InternalOrder.funextOfReaderOrder, ``InternalOrder.funextOfStateOrder,
       ``InternalOrder.funextOfPointwiseOrder, ``InternalOrder.propextOfImplicationOrder,

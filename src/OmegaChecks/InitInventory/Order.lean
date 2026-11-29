@@ -1018,6 +1018,54 @@ def limitedOmniscienceOfSearchEquation (search : type_of% @Example.find) (law : 
   if hit : f ((search f 0).getD 0) = true then .isTrue ⟨_, hit⟩
   else .isFalse fun existsHit => hit ((signalAtSearchResult search law f).mpr existsHit)
 
+/-- The original statement about every returned search index. -/
+abbrev SearchSpec (search : type_of% @Example.find) :=
+  ∀ {f : Nat → Bool} (n m), search f n = some m → n ≤ m ∧ f m = true
+
+example : SearchSpec Example.find = (type_of% @Example.find_spec) := rfl
+
+/-- The returned index cannot precede the start of the search. -/
+abbrev SearchLowerBound (search : type_of% @Example.find) :=
+  ∀ {f : Nat → Bool} (n m), search f n = some m → n ≤ m
+
+/-- Under the fixed-point equation, the lower bound forces validity at the returned index.
+Otherwise the same result propagates to the next position and violates its lower bound. -/
+theorem searchSpecIffLowerBound (search : type_of% @Example.find) (law : SearchEquation search) :
+    SearchSpec search ↔ SearchLowerBound search := by
+  refine ⟨fun spec {_} n m found => (spec n m found).1, ?_⟩
+  intro lower f n m found
+  have le := lower n m found
+  refine ⟨le, ?_⟩
+  have distance : ∃ k, m = n + k := by
+    clear found
+    induction le with
+    | refl => exact ⟨0, rfl⟩
+    | step _ ih =>
+      obtain ⟨k, rfl⟩ := ih
+      exact ⟨k + 1, rfl⟩
+  obtain ⟨k, rfl⟩ := distance
+  have step (i : Nat) : search f i = (if f i then some i else search f (i + 1)) :=
+    congrFun (law (f := f)) i
+  clear le
+  induction k generalizing n with
+  | zero =>
+    cases flag : f n with
+    | true => exact rfl
+    | false =>
+      have miss : ¬ f n = true := fun hit => Bool.noConfusion (flag.symm.trans hit)
+      have next := ((step n).trans (ite_eq_right miss)).symm.trans found
+      exact False.elim (Nat.not_succ_le_self n (lower (n + 1) n next))
+  | succ k ih =>
+    cases flag : f n with
+    | true =>
+      have eq := Option.some.inj (((step n).trans (ite_eq_left flag)).symm.trans found)
+      exact eq ▸ flag
+    | false =>
+      have miss : ¬ f n = true := fun hit => Bool.noConfusion (flag.symm.trans hit)
+      have next := ((step n).trans (ite_eq_right miss)).symm.trans found
+      have same : (n + 1) + k = n + (k + 1) := Nat.succ_add n k
+      exact (congrArg f same).symm.trans (ih (n + 1) (next.trans (congrArg some same).symm))
+
 def limitedOmniscienceOfSearch (search : type_of% @Example.find)
     (step : ∀ f n, search f n = if f n then some n else search f (n+1))
     (valid : ∀ f n m, search f n = some m → f m = true) (f : Nat → Bool) :

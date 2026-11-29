@@ -354,6 +354,10 @@ public def conditionalConsequence? (owner name : Name) : Option (String × Name 
       return ("OmegaChecks.InitBoundaries.InternalOrder.UniqueChoice",
         ``OmegaChecks.InitBoundaries.InternalOrder.uniqueChoiceOfChainSup,
         "The pinned supremum constructor keeps the chain selector as its result index, including the empty chain on every inhabited subsingleton")
+    if name == ``Lean.Order.Example.find_spec then
+      return ((``OmegaChecks.InitBoundaries.InternalOrder.SearchLowerBound).toString,
+        ``OmegaChecks.InitBoundaries.InternalOrder.searchSpecIffLowerBound,
+        "For a search satisfying the pinned find_eq equation, find_spec is equivalent to the lower bound on returned indices")
     if name == ``Lean.Order.Example.find || name == ``Lean.Order.Example.find_eq then
       return ("∀ f : Nat → Bool, Decidable (∃ n, f n = true)",
         ``OmegaChecks.InitBoundaries.InternalOrder.limitedOmniscienceOfSearchEquation,
