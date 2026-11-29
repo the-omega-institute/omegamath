@@ -80,7 +80,7 @@ On chains, FlatSelection.smallChainSelections characterizes the small-universe
 supremum law, and eqIffChainLaw characterizes agreement with a certified supremum.
 At universe zero propSup returns the bottom and propSupLaw supplies the exact law. -/
 
-port_definition Lean.Order.Example.findF with_native_code
+port_definition Lean.Order.Example.findF with_native_code with_pinned_visibility
 
 /- Lean.Order.Example.find and Lean.Order.Example.find_eq are open. A total search
 satisfying the pinned equation would decide whether any Boolean stream ever returns
