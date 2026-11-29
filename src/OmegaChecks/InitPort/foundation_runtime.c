@@ -3,6 +3,7 @@
 #include "strict_array_set.h"
 #include "task_runtime.c"
 #include "promise_runtime.c"
+#include "reference_runtime.c"
 #include "syntax_position.h"
 #include "strict_name.h"
 

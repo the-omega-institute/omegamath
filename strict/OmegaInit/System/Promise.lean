@@ -7,7 +7,7 @@ module
 prelude
 public import OmegaInit.System.IO
 
-port_promise_model IO.PromisePointed
+port_handle_model IO.PromisePointed
 
 namespace Omega.IO
 public structure Promise (α : Type) : Type where
@@ -18,7 +18,7 @@ public instance [s : Nonempty α] : Nonempty (Promise α) :=
   ⟨⟨Promise.logicalToken.snd, s⟩⟩
 end Omega.IO
 
-port_promise_model IO.Promise.new
+port_handle_model IO.Promise.new
 
 namespace Omega.IO
 @[extern "omega_io_promise_resolve"]

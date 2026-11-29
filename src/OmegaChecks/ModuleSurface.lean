@@ -424,12 +424,13 @@ private def checkElaboration (env full : Environment) (reference? : Option Envir
     if count != 0 then
       throw <| IO.userError s!"no elaboration correspondence for public {kind} entries in {owner}"
   for (ext, entries) in env.header.moduleData[idx]!.entries do
-    if owner == `OmegaInit.Dynamic && ext == Compiler.nospecializeAttr.ext.name then
-      let some ref := reference? | throw <| IO.userError "missing pinned Dynamic module"
-      let some source := ref.getModuleIdx? `Init.Dynamic | throw <| IO.userError "missing pinned Dynamic metadata"
-      unless Compiler.nospecializeAttr.ext.getModuleEntries env idx ==
-          (Compiler.nospecializeAttr.ext.getModuleEntries ref source).map InitKernelPort.portName do
-        throw <| IO.userError "incorrect Dynamic specialization exclusions"
+    if #[`OmegaInit.Dynamic, `OmegaInit.System.ST].contains owner && ext == Compiler.nospecializeAttr.ext.name then
+      let some ref := reference? | throw <| IO.userError s!"missing reference for {owner}"
+      let some source := ref.getModuleIdx? (counterpart owner) | throw <| IO.userError s!"missing metadata for {owner}"
+      let actual := Compiler.nospecializeAttr.ext.getModuleEntries env idx
+      let expected := (Compiler.nospecializeAttr.ext.getModuleEntries ref source).map InitKernelPort.portName
+      unless actual.qsort Name.quickLt == expected.qsort Name.quickLt do
+        throw <| IO.userError s!"incorrect specialization exclusions for {owner}"
       continue
     if ext == metaExt.name && !entries.isEmpty then
       if owner == `OmegaInit.Grind.Injective then continue

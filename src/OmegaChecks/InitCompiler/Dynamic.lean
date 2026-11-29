@@ -3,8 +3,9 @@ import OmegaChecks.InitCompiler.Proofs
 import OmegaChecks.InitPort.TypeName
 import OmegaChecks.InitPort.DynamicValue
 import OmegaChecks.InitPort.LogicalHandle
+import OmegaChecks.InitPort.ReferenceModify
 
-/-! Construct the abstract handles of Init.Dynamic and Init.System.Promise from their checked models. -/
+/-! Construct the abstract handles of Init.Dynamic, Init.System.Promise and Init.System.ST from their checked models. -/
 
 open Lean Parser Elab Command
 namespace OmegaChecks.InitCompiler
@@ -26,27 +27,88 @@ private def addHandleDeclaration (api : LogicalHandle.API) (ci : ConstantInfo) :
         name := api.strictToken, type := tr pkg.type, value := tr pkg.value, all := [api.strictToken]})
       modifyEnv (addNoncomputable · api.strictToken)
       Lean.addDecl (.defnDecl {cv with value := tr templates.family, hints := .regular 0, safety := .safe, all := [name]})
+      unless isPrivateName ci.name do setReducibilityStatus name .irreducible
   else
     withExporting do Lean.addDecl (.opaqueDecl {cv with value := tr templates.allocation, isUnsafe := false, all := [name]})
 
-@[command_parser, builtin_command_parser] def portPromiseModel := leading_parser
-  "port_promise_model " >> ident
+@[command_parser, builtin_command_parser] def portHandleModel := leading_parser
+  "port_handle_model " >> ident
 
-@[builtin_command_elab portPromiseModel] def elabPortPromiseModel : CommandElab := fun stx => do
-  let api := LogicalHandle.promise
-  unless (← getMainModule) == api.privateOwner do throwError "expected the Promise definition module"
+@[builtin_command_elab portHandleModel] def elabPortHandleModel : CommandElab := fun stx => do
+  let owner ← getMainModule
+  let (api, symbol) ← if owner == LogicalHandle.promise.privateOwner then
+    pure (LogicalHandle.promise, "omega_io_promise_new")
+    else if owner == LogicalHandle.referenceCell.privateOwner then
+      pure (LogicalHandle.referenceCell, "omega_st_mk_ref")
+    else throwError "expected the Promise or ST definition module"
   let src ← officialEnvironment api.owner
-  let n := if stx[1].getId == `IO.PromisePointed then api.pointed else stx[1].getId
-  unless n == api.pointed || n == api.allocator do throwErrorAt stx[1] "expected Promise carrier or allocator"
-  let some ci := src.find? n | throwErrorAt stx[1] "unknown pinned Promise declaration"
+  let n := if stx[1].getId == privateToUserName api.pointed then api.pointed else stx[1].getId
+  unless n == api.pointed || n == api.allocator do throwErrorAt stx[1] "expected handle carrier or allocator"
+  let some ci := src.find? n | throwErrorAt stx[1] "unknown upstream declaration"
   liftCoreM do
     addHandleDeclaration api ci
     if n == api.allocator then
-      unless getExternNameFor src `c n == some api.nativeAllocator do throwError "unexpected Promise allocator"
+      unless getExternNameFor src `c n == some api.nativeAllocator do throwError "unexpected allocator"
       let name := InitKernelPort.portName n
       withExporting do
-        modifyEnv fun e => externAttr.ext.addEntry (asyncDecl := name) e (name, ⟨[.standard `all "omega_io_promise_new"]⟩)
+        modifyEnv fun e => externAttr.ext.addEntry (asyncDecl := name) e (name, ⟨[.standard `all symbol]⟩)
         withOptions (Elab.async.set · false) do Lean.compileDecls #[name] (logErrors := true)
+
+/-- The official unsafe put operations have total kernel bodies at their original types. -/
+@[command_parser, builtin_command_parser] def portReferencePut := leading_parser "port_reference_put " >> ident
+
+@[builtin_command_elab portReferencePut] def elabPortReferencePut : CommandElab := fun stx => do
+  unless (← getMainModule) == `OmegaInit.System.ST do throwError "expected the reference definition module"
+  let src ← officialEnvironment ReferenceModify.owner
+  let n := stx[1].getId
+  let some ci := src.find? n | throwErrorAt stx[1] "unknown reference operation"
+  let target := InitKernelPort.portName n
+  let tr := InitKernelPort.translate InitKernelPort.portName
+  liftCoreM do
+    match ci with
+    | .opaqueInfo d =>
+      unless n == `ST.Prim.Ref.put && d.isUnsafe && getExternNameFor src `c n == some "lean_st_ref_put" do
+        throwError "expected the pinned unsafe put"
+      withExporting do
+        Lean.addDecl (.opaqueDecl {d with name := target, type := tr d.type, value := tr d.value, all := [target]})
+        modifyEnv fun e => externAttr.ext.addEntry (asyncDecl := target) e (target, ⟨[.standard `all "omega_st_ref_put"]⟩)
+    | .defnInfo d =>
+      unless n == `ST.Ref.put && d.safety == .unsafe do throwError "expected the lifted unsafe put"
+      withoutExporting do
+        Lean.addDecl (.defnDecl {d with name := target, type := tr d.type, value := tr d.value, all := [target]})
+        setReducibilityStatus target .irreducible
+    | _ => throwError "expected a reference operation"
+    withExporting do
+      withOptions (Elab.async.set · false) do Lean.compileDecls #[target] (logErrors := true)
+
+/-- Build the checked optional read and retain the pinned atomic implementation for execution. -/
+@[command_parser, builtin_command_parser] def portReferenceModify := leading_parser "port_reference_modify"
+
+@[builtin_command_elab portReferenceModify] def elabPortReferenceModify : CommandElab := fun _ => do
+  unless (← getMainModule) == `OmegaInit.System.ST do throwError "expected the reference definition module"
+  let src ← officialEnvironment ReferenceModify.owner
+  let templates ← modelEnvironment `OmegaChecks.InitPort.ReferenceModify
+  let some (.defnInfo d) := src.find? ReferenceModify.consumer | throwError "missing reference update"
+  let some (.defnInfo imp) := src.find? ReferenceModify.implementation | throwError "missing atomic update"
+  let .opaqueInfo support ← ReferenceModify.model src templates | throwError "expected a sealed read"
+  let body ← ReferenceModify.body src templates d
+  ReferenceModify.checkImplementation src imp (mkConst d.name)
+  let tr := InitKernelPort.translate InitKernelPort.portName
+  let readName := InitKernelPort.portName support.name
+  let update := InitKernelPort.portName d.name
+  let atomic := InitKernelPort.portName imp.name
+  liftCoreM do
+    withoutExporting do
+      Lean.addDecl (.opaqueDecl {support with
+        name := readName, type := tr support.type, value := tr support.value, all := [readName]})
+      Lean.addDecl (.defnDecl {d with name := update, type := tr d.type, value := tr body, all := [update]})
+      setReducibilityStatus update .irreducible
+      Lean.addDecl (.defnDecl {imp with name := atomic, type := tr imp.type, value := mkConst update, all := [atomic]})
+      setReducibilityStatus atomic .irreducible
+    withExporting do
+      for (name, symbol) in #[(readName, "omega_st_ref_read_for_modify"), (update, "omega_st_ref_modify")] do
+        modifyEnv fun e => externAttr.ext.addEntry (asyncDecl := name) e (name, ⟨[.standard `all symbol]⟩)
+      withOptions (Elab.async.set · false) do Lean.compileDecls #[readName, update, atomic] (logErrors := true)
 
 @[command_parser, builtin_command_parser] def portDynamicModel := leading_parser
   "port_dynamic_model " >> ident

@@ -356,6 +356,13 @@ private def alternativeSource (owner : Name) : IO Environment := do
         unless (publicEnv.find? info.name).any (·.isTheorem) do throwError "the pinned public interface hides the proof"
       withExporting <| Lean.addDecl (.thmDecl {info.toConstantVal with name := target, type, value, all := [target]})
         (forceExpose := expose)
+    else if info.name == `Void.mk && owner == `OmegaChecks.InitPort.Alternatives.StateToken then
+      let .opaqueInfo original := info | throwError "expected the state token constructor"
+      unless getExternNameFor src `c info.name == some "lean_void_mk" do throwError "unexpected token primitive"
+      withExporting do
+        Lean.addDecl (.opaqueDecl {original with name := target, type, value, all := [target]})
+        modifyEnv fun e => externAttr.ext.addEntry (asyncDecl := target) e (target, ⟨[.standard `all "lean_void_mk"]⟩)
+        withOptions (Elab.async.set · false) do Lean.compileDecls #[target] (logErrors := true)
     else
       let d : DefinitionVal ← match info with
         | .defnInfo original => pure {original with name := target, type, value, all := [target]}
