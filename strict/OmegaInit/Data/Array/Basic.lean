@@ -203,3 +203,5 @@ public theorem forIn'.loop._proof_4 {α : Type u} (as : Array α) (i : Nat)
     @Membership.mem _ _ instMembership as (@GetElem.getElem _ _ _ _ instGetElemNatLtSize as _ this) :=
   getElem_mem this
 end Omega.Array
+
+port_definition Array.filterMap with_native_code with_pinned_visibility

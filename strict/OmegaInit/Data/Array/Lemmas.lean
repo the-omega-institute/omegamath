@@ -210,3 +210,8 @@ port_proof Array.all_eq_not_any_not by_reflexivity
 
 port_alternative_proof Array.mem_map from OmegaChecks.InitPort.Alternatives.MonadicLists
 port_proof Array.mem_map_of_mem
+
+port_alternative_proof Array.toList_filter' from OmegaChecks.InitPort.Alternatives.Array
+port_proof Array.toList_filter by_constructive_casts
+port_alternative_proof Array.toList_filterMap' from OmegaChecks.InitPort.Alternatives.Array
+port_alternative_proof Array.toList_filterMap from OmegaChecks.InitPort.Alternatives.Array

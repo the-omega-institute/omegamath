@@ -12,12 +12,16 @@ public theorem List.attach_congr : type_of% @_root_.List.attach_congr := by
   · intros
     rw [_root_.List.getElem_map]
 
+private theorem mapAttached (xs : _root_.List α) (p q : α → Prop)
+    (hp : ∀ a ∈ xs, p a) (hq : ∀ a ∈ xs, q a) (cast : ∀ a, q a → p a) :
+    xs.attachWith p hp = (xs.attachWith q hq).map (fun a => ⟨a.val, cast a.val a.property⟩) := by
+  induction xs with
+  | nil => rfl
+  | cons a xs ih => exact congrArg (_root_.List.cons _) (ih _ _)
+
 public theorem List.attachWith_eq_map_attach : type_of% @_root_.List.attachWith_eq_map_attach := by
-  intros
-  apply _root_.List.ext_getElem
-  · rw [_root_.List.length_map, _root_.List.length_attachWith, _root_.List.length_attach]
-  · intros
-    rw [_root_.List.getElem_map, _root_.List.getElem_attach, _root_.List.getElem_attachWith]
+  intro α xs p hp
+  exact mapAttached xs p (· ∈ xs) hp (fun _ h => h) hp
 
 public theorem List.map_attachWith : type_of% @_root_.List.map_attachWith := by
   intros

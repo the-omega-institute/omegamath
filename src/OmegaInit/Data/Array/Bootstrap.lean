@@ -8,5 +8,5 @@ namespace Omega
 export _root_ (Array.foldlM.loop.eq_def)
 end Omega
 namespace Omega.Array
-export _root_.Array (append_assoc append_empty append_eq_append empty_append foldlM_toList foldl_toList foldrM_eq_reverse_foldlM_toList toList_append toList_empty toList_push)
+export _root_.Array (append_assoc append_empty append_eq_append empty_append foldlM_toList foldl_toList foldrM_eq_reverse_foldlM_toList foldrM_toList toList_append toList_empty toList_push)
 end Omega.Array

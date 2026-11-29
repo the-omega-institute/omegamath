@@ -7,6 +7,9 @@ module
 prelude
 public import OmegaInit.Data.List.Control
 import OmegaInit.Data.List.Lemmas
+import all OmegaInit.Data.List.Attach
+import OmegaInit.BinderNameHint
+import OmegaInit.Control.Lawful.Basic
 import all OmegaInit.Data.Nat.Bitwise.Basic
 
 port_definition List.mapM'.match_1 with_native_code
@@ -46,3 +49,22 @@ port_proof List.zipWithM_nil_right using Omega.List.zipWithM_nil_rightImpl
 port_definition List.forIn'_cons.match_1 with_native_code
 port_alternative_proof List.forIn'_cons from OmegaChecks.InitPort.Alternatives.MonadicLists
 port_alternative_proof List.forIn_cons from OmegaChecks.InitPort.Alternatives.MonadicLists
+
+port_proof List.forIn'.loop.eq_2 by_reflexivity
+port_definition List.foldlM_attachWith.match_1 with_native_code with_pinned_visibility
+port_definition List.foldlM_unattach.match_1 with_native_code with_pinned_visibility
+port_definition List.foldlM_filterMap.match_1 with_native_code with_pinned_visibility
+port_alternative_proof List.forIn_pure_yield_eq_foldl from OmegaChecks.InitPort.Alternatives.MonadicLists.Folds
+port_alternative_proof List.forIn'_pure_yield_eq_foldl from OmegaChecks.InitPort.Alternatives.MonadicLists.Folds
+port_alternative_proof List.forM_map from OmegaChecks.InitPort.Alternatives.MonadicLists.Folds
+port_alternative_proof List.foldrM_map from OmegaChecks.InitPort.Alternatives.MonadicLists.Folds
+port_alternative_proof List.foldlM_attachWith from OmegaChecks.InitPort.Alternatives.MonadicLists.Folds
+port_alternative_proof List.foldrM_attachWith from OmegaChecks.InitPort.Alternatives.MonadicLists.Folds
+port_alternative_proof List.foldlM_unattach from OmegaChecks.InitPort.Alternatives.MonadicLists.Folds
+port_alternative_proof List.foldrM_unattach from OmegaChecks.InitPort.Alternatives.MonadicLists.Folds
+port_alternative_proof List.foldlM_filter from OmegaChecks.InitPort.Alternatives.MonadicLists.Folds
+port_alternative_proof List.foldrM_filter from OmegaChecks.InitPort.Alternatives.MonadicLists.Folds
+port_alternative_proof List.foldlM_filterMap from OmegaChecks.InitPort.Alternatives.MonadicLists.Folds
+port_alternative_proof List.foldrM_filterMap from OmegaChecks.InitPort.Alternatives.MonadicLists.Folds
+port_alternative_proof List.forIn'_map from OmegaChecks.InitPort.Alternatives.MonadicLists
+port_alternative_proof List.forIn_map from OmegaChecks.InitPort.Alternatives.MonadicLists

@@ -7,6 +7,7 @@ Authors: Parikshit Khanna, Jeremy Avigad, Leonardo de Moura, Floris van Doorn, M
 module
 prelude
 public import OmegaInit.Core
+import all OmegaInit.Data.List.Control
 public import OmegaInit.Data.List.Basic
 import OmegaInit.Data.Nat.Basic
 import OmegaInit.PropLemmas
@@ -571,3 +572,7 @@ end Omega.List
 port_proof List.prod_reverse using Omega.List.proveProdReverse
 
 port_proof List.cons_beq_cons by_reflexivity
+
+port_proof List.foldrM.eq_1 by_reflexivity
+port_proof List.foldlM_reverse by_reflexivity
+port_proof List.filterMap_reverse by_constructive_casts

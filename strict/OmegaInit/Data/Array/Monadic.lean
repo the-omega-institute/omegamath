@@ -6,8 +6,10 @@ Authors: Kim Morrison
 module
 prelude
 public import OmegaInit.Data.Array.Basic
-public import OmegaInit.Data.Array.Lemmas
+public import OmegaInit.Data.Array.Attach
 import all OmegaInit.Data.Array.Basic
+import OmegaInit.BinderNameHint
+import all OmegaInit.Data.List.Attach
 import OmegaInit.Data.List.Control
 import OmegaInit.Data.Array.Bootstrap
 import OmegaInit.Data.List.Monadic
@@ -36,6 +38,37 @@ port_alternative_proof Array.findSomeM?_pure from OmegaChecks.InitPort.Alternati
 port_alternative_proof Array.forM_congr from OmegaChecks.InitPort.Alternatives.MonadicLists
 port_alternative_proof Array.mapM_map from OmegaChecks.InitPort.Alternatives.MonadicLists
 port_alternative_proof Array.forIn'_map from OmegaChecks.InitPort.Alternatives.MonadicLists
+
+port_definition Array.foldlM_attachWith.match_1 with_native_code with_pinned_visibility
+port_definition Array.foldlM_filterMap.match_1 with_native_code with_pinned_visibility
+port_definition Array.foldlM_unattach.match_1 with_native_code with_pinned_visibility
+port_definition Array.forIn'_eq_foldlM.match_1 with_native_code with_pinned_visibility
+port_alternative_proof Array.foldrM_map from OmegaChecks.InitPort.Alternatives.MonadicLists
+port_alternative_proof Array.forIn'_pure_yield_eq_foldl from OmegaChecks.InitPort.Alternatives.MonadicLists
+port_alternative_proof Array.forIn_pure_yield_eq_foldl from OmegaChecks.InitPort.Alternatives.MonadicLists
+port_alternative_proof Array.idRun_forIn'_yield_eq_foldl from OmegaChecks.InitPort.Alternatives.MonadicLists
+port_alternative_proof Array.idRun_forIn_yield_eq_foldl from OmegaChecks.InitPort.Alternatives.MonadicLists
+port_proof Array.forIn_map by_constructive_casts
+port_proof Array.forM_map by_constructive_casts
+port_alternative_proof Array.mapM_subtype from OmegaChecks.InitPort.Alternatives.MonadicLists
+port_proof Array.mapM_unattach by_constructive_casts
+port_proof Array.mapM_wfParam by_constructive_casts
+port_alternative_proof Array.filterMapM_subtype from OmegaChecks.InitPort.Alternatives.MonadicLists
+port_proof Array.filterMapM_unattach by_constructive_casts
+port_alternative_proof Array.filterMapM_wfParam from OmegaChecks.InitPort.Alternatives.MonadicLists
+port_alternative_proof Array.flatMapM_subtype from OmegaChecks.InitPort.Alternatives.MonadicLists
+port_proof Array.flatMapM_unattach by_constructive_casts
+port_alternative_proof Array.flatMapM_wfParam from OmegaChecks.InitPort.Alternatives.MonadicLists
+port_alternative_proof Array.foldlM_attachWith from OmegaChecks.InitPort.Alternatives.MonadicLists
+port_alternative_proof Array.foldrM_attachWith from OmegaChecks.InitPort.Alternatives.MonadicLists
+port_alternative_proof Array.foldlM_unattach from OmegaChecks.InitPort.Alternatives.MonadicLists
+port_alternative_proof Array.foldrM_unattach from OmegaChecks.InitPort.Alternatives.MonadicLists
+port_alternative_proof Array.foldlM_wfParam from OmegaChecks.InitPort.Alternatives.MonadicLists
+port_alternative_proof Array.foldrM_wfParam from OmegaChecks.InitPort.Alternatives.MonadicLists
+port_alternative_proof Array.foldlM_filter from OmegaChecks.InitPort.Alternatives.MonadicLists
+port_alternative_proof Array.foldlM_filterMap from OmegaChecks.InitPort.Alternatives.MonadicLists
+port_alternative_proof Array.foldrM_filter from OmegaChecks.InitPort.Alternatives.MonadicLists
+port_alternative_proof Array.foldrM_filterMap from OmegaChecks.InitPort.Alternatives.MonadicLists
 
 /- At their official types, Array.foldlM_subtype, Array.foldrM_subtype and
 Array.forIn'_congr imply function extensionality (InitInventory.Traversal).

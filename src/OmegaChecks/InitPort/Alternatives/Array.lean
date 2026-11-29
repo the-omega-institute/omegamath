@@ -599,6 +599,10 @@ public theorem Array.foldrM_eq_reverse_foldlM_toList :
     | nil => rfl
     | cons a as => exact (nonempty (Nat.zero_lt_succ _)).elim
 
+public theorem Array.foldrM_toList : type_of% @_root_.Array.foldrM_toList := by
+  intros
+  exact Array.foldrM_eq_reverse_foldlM_toList.symm
+
 private theorem foldRightLoop {α : Type u} {β : Type v} (f : α → β → β) (xs : _root_.Array α)
     (i : Nat) (h : i ≤ xs.size) (b : β) :
     (_root_.Array.foldrM.fold (m := Id) (fun a b => pure (f a b)) xs 0 i h b).run =

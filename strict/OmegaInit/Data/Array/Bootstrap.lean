@@ -50,3 +50,5 @@ end Omega.Array
 
 port_alternative_proof Array.foldlM_toList from OmegaChecks.InitPort.Alternatives.Array
 port_alternative_proof Array.foldrM_eq_reverse_foldlM_toList from OmegaChecks.InitPort.Alternatives.Array
+
+port_alternative_proof Array.foldrM_toList from OmegaChecks.InitPort.Alternatives.Array

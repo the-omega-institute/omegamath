@@ -20,6 +20,40 @@ public theorem Array.pmap_eq_pmapImpl : @_root_.Array.pmap = @Array.pmapImpl := 
 
 public theorem Vector.pmap_eq_pmapImpl : @_root_.Vector.pmap = @Vector.pmapImpl := rfl
 
+public theorem List.attach_toArray._proof_1 : type_of% @_root_.List.attach_toArray._proof_1 := by
+  intro α xs a ha
+  exact _root_.Array.Mem.mk ha
+
+public theorem Array.toList_attach._proof_1 : type_of% @_root_.Array.toList_attach._proof_1 := by
+  intro α xs a ha
+  exact _root_.Array.Mem.mk ha
+
+public theorem List.unattach_attachWith : type_of% @_root_.List.unattach_attachWith := by
+  intro α p xs h
+  induction xs with
+  | nil => rfl
+  | cons a xs ih => exact congrArg (_root_.List.cons a) ih
+
+public theorem List.length_attachWith : type_of% @_root_.List.length_attachWith := by
+  intro α p xs h
+  induction xs with
+  | nil => rfl
+  | cons a xs ih => exact congrArg Nat.succ ih
+
+public theorem Array.unattach_attach : type_of% @_root_.Array.unattach_attach := by
+  intro α xs
+  apply _root_.Array.ext'
+  rw [_root_.Array.toList_unattach, _root_.Array.toList_attach]
+  exact List.unattach_attachWith
+
+public theorem Array.size_attachWith : type_of% @_root_.Array.size_attachWith := by
+  intro α p xs h
+  exact List.length_attachWith
+
+public theorem Array.size_unattach : type_of% @_root_.Array.size_unattach := by
+  intros
+  exact _root_.Array.size_map
+
 public theorem Array.attach_congr : type_of% @_root_.Array.attach_congr := by
   intro α xs ys h
   subst ys

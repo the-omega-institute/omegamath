@@ -14,7 +14,7 @@ namespace Omega
 export _root_ (Array.anyM.loop Array.filterMapM.match_1 Array.findSomeM?.match_1 Array.foldlM.loop Array.foldlM.loop.match_1 Array.foldrM.fold Array.forIn'.loop Array.forIn'.loop.match_1 Array.isEqvAux.match_1 Array.mapM.map Array.ofFn.go Array.ofFn.go.match_1 Array.reverse.loop Array.reverse.loop.eq_def Array.reverse.termination)
 end Omega
 namespace Omega.Array
-export _root_.Array (Mem all allM any anyM append emptyWithCapacity_eq eraseIdxIfInBounds ext ext' filter filterM filterMapM filterRevM find? findM? findSome? findSomeM? flatMap flatMapM flatten foldl foldlM foldr foldrM forIn' forM forRevM getElem_mem getElem_toList instAppend instBEq instForIn'InferInstanceMembershipOfMonad instForMOfMonad instMembership isEmpty isEqv isEqvAux map mapM markLinear markLinear_eq mem_def mkEmpty_eq ofFn propagateMark propagateMark_eq replicate reverse size_eq_length_toList size_push size_set size_swap swap toArray_toList zipWith zipWithM zipWithMAux)
+export _root_.Array (Mem all allM any anyM append emptyWithCapacity_eq eraseIdxIfInBounds ext ext' filter filterM filterMap filterMapM filterRevM find? findM? findSome? findSomeM? flatMap flatMapM flatten foldl foldlM foldr foldrM forIn' forM forRevM getElem_mem getElem_toList instAppend instBEq instForIn'InferInstanceMembershipOfMonad instForMOfMonad instMembership isEmpty isEqv isEqvAux map mapM markLinear markLinear_eq mem_def mkEmpty_eq ofFn propagateMark propagateMark_eq replicate reverse size_eq_length_toList size_push size_set size_swap swap toArray_toList zipWith zipWithM zipWithMAux)
 end Omega.Array
 namespace Omega.Array.Mem
 export _root_.Array.Mem (casesOn mk rec recOn val)

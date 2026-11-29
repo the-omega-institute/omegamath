@@ -282,6 +282,20 @@ public theorem Array.findSomeM?_pure : type_of% @_root_.Array.findSomeM?_pure :=
       | some b => rw [pure_bind, pure_bind, List.findSome?_cons, hp]
 
 
+public theorem Array.forIn'_pure_yield_eq_foldl : type_of% @_root_.Array.forIn'_pure_yield_eq_foldl := by
+  intro m α β mon law xs f init
+  cases xs with
+  | mk l =>
+    rw [List.forIn'_toArray, _root_.List.forIn'_pure_yield_eq_foldl, ← _root_.Array.foldl_toList,
+      _root_.Array.toList_attach, _root_.List.attachWith_eq_map_attach, _root_.List.foldl_map]
+
+public theorem Array.forIn_pure_yield_eq_foldl : type_of% @_root_.Array.forIn_pure_yield_eq_foldl := by
+  intro m α β mon law xs f init
+  cases xs with
+  | mk l =>
+    rw [List.forIn_toArray, _root_.List.forIn_pure_yield_eq_foldl]
+    exact congrArg pure (_root_.Array.foldl_toList _)
+
 public theorem Array.idRun_forIn'_yield_eq_foldl : type_of% @_root_.Array.idRun_forIn'_yield_eq_foldl := by
   intros
   exact _root_.Array.forIn'_pure_yield_eq_foldl _ _
