@@ -25,7 +25,7 @@ private def resultDSymbol := "omega_io_promise_result_d"
 private def resultSymbol := "lean_io_promise_result_opt"
 private def resolvedSymbol := "omega_io_promise_is_resolved"
 
-public unsafe def install (lib output : System.FilePath) : IO Unit := do
+public unsafe def install (lib output : System.FilePath) (mixed : Option (System.FilePath × System.FilePath)) : IO Unit := do
   let original ← importModules #[{module := `Init.System.Promise}] {}
   verify original `IO.Promise.new #[(.erased, false), (.erased, false), (.void, false)] .tobject "lean_io_promise_new"
   verify original `IO.Promise.resolve #[(.erased, false), (.tobject, false), (.tobject, true), (.void, false)]
@@ -72,10 +72,10 @@ public unsafe def install (lib output : System.FilePath) : IO Unit := do
   if compiled.contains resultD then
     verify compiled resultD #[(.erased, false), (.tobject, false), (.tobject, false)] .object resultDSymbol
   writeCode lib owner compiled (layouts ++ codeExtensions)
-  emitBridge compiled owner "src/OmegaChecks/InitPort/promise_runtime.c" output
+  emitSeededBridge compiled owner "src/OmegaChecks/InitPort/promise_runtime.c" output mixed
 
 end PromiseNative
 
 public unsafe def main (args : List String) : IO Unit := do
-  let [lib, output] := args | throw <| IO.userError "expected strict library and native C output"
-  PromiseNative.install lib output
+  let (lib, output, mixed) ← seededBridgeArgs args
+  PromiseNative.install lib output mixed

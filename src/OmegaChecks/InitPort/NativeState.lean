@@ -175,6 +175,13 @@ public def emitBridge (compiled : Environment) (owner : Name) (runtime : Option 
     | none => pure c
   IO.FS.writeFile output source
 
+public def seededBridgeArgs (args : List String) :
+    IO (System.FilePath × System.FilePath × Option (System.FilePath × System.FilePath)) := do
+  match args with
+  | [lib, output] => return (lib, output, none)
+  | [lib, output, seed, supplement] => return (lib, output, some (seed, supplement))
+  | _ => throw <| IO.userError "expected strict library, C output, and optionally a seed library and mixed C output"
+
 /-- Emit a standalone bridge and the additional entries needed alongside a source seed. -/
 public def emitSeededBridge (compiled : Environment) (owner : Name) (runtime : Option System.FilePath)
     (output : System.FilePath) (mixed : Option (System.FilePath × System.FilePath)) : IO Unit := do

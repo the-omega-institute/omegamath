@@ -12,11 +12,7 @@ open Lean Compiler.LCNF OmegaChecks.InitPort.NativeState
 
 /-- Compile the transformer setter and the private state read used by its runners. -/
 public unsafe def main (args : List String) : IO Unit := do
-  let lib :: output :: extra := args | throw <| IO.userError "expected strict library and C output"
-  let mixed : Option (System.FilePath × System.FilePath) ← match extra with
-    | [] => pure none
-    | [seed, destination] => pure (some (seed, destination))
-    | _ => throw <| IO.userError "expected a seed library and mixed C output"
+  let (lib, output, mixed) ← seededBridgeArgs args
   let original ← importModules #[{module := `Init.System.ST}] {}
   searchPathRef.set [lib]
   let owner := `OmegaInit.Control.StateRef

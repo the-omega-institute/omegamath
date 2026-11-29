@@ -139,9 +139,6 @@ end ReferenceNative
 
 public unsafe def main (args : List String) : IO Unit := do
   let (interpreter, args) := if args.head? == some "--interpreter" then (true, args.drop 1) else (false, args)
-  match args with
-  | [lib, output] => ReferenceNative.install lib output interpreter none
-  | [lib, output, seed, mixed] =>
-    if interpreter then throw <| IO.userError "mixed native output requires compiled code"
-    ReferenceNative.install lib output false (some (seed, mixed))
-  | _ => throw <| IO.userError "expected strict library, C output, and optionally a seed library and mixed C output"
+  let (lib, output, mixed) ← seededBridgeArgs args
+  if interpreter && mixed.isSome then throw <| IO.userError "mixed native output requires compiled code"
+  ReferenceNative.install lib output interpreter mixed
