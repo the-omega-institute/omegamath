@@ -17,6 +17,9 @@ end Omega.Lean.Order.CCPO
 namespace Omega.Lean.Order.CompleteLattice
 export _root_.Lean.Order.CompleteLattice (casesOn ctorIdx has_sup mk noConfusion noConfusionType rec recOn toPartialOrder)
 end Omega.Lean.Order.CompleteLattice
+namespace Omega.Lean.Order.Example
+export _root_.Lean.Order.Example (findF)
+end Omega.Lean.Order.Example
 namespace Omega.Lean.Order.FlatOrder.rel
 export _root_.Lean.Order.FlatOrder.rel (bot casesOn rec recOn refl)
 end Omega.Lean.Order.FlatOrder.rel
