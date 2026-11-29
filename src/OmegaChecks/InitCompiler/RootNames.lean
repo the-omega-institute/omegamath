@@ -25,6 +25,11 @@ by their root names. These objects remain inductives, constructors and recursors
 public def taskPrimitives : Array Name :=
   #[`Task, `Task.pure, `Task.get, `Task.rec, `Task.recOn, `Task.casesOn]
 
+/-- Decimal literal elaboration constructs the root class and its projection directly. -/
+public def scientificPrimitives : Array Name :=
+  #[`OfScientific, `OfScientific.mk, `OfScientific.rec, `OfScientific.recOn,
+    `OfScientific.casesOn, `OfScientific.ofScientific, `OfScientific.mk._flat_ctor]
+
 /-- The compiler lowers raw thunk case analysis to the memoizing root getter. -/
 public def thunkPrimitives : Array Name :=
   #[`Thunk, `Thunk.mk, `Thunk.fn, `Thunk.get, `Thunk.pure, `Thunk.rec, `Thunk.recOn, `Thunk.casesOn]
@@ -69,7 +74,7 @@ public def natPrimitives := #[
 
 private def primitiveName (name : Name) :=
   [`Nat.div, `Nat.mod, `Nat.gcd, `Nat.xor].contains name || taskPrimitives.contains name || thunkPrimitives.contains name ||
-    coercionPrimitives.contains name || binderAnnotations.contains name || natPrimitives.contains name || enumPrimitives.contains name
+    coercionPrimitives.contains name || scientificPrimitives.contains name || binderAnnotations.contains name || natPrimitives.contains name || enumPrimitives.contains name
 
 /-- The resolver looks up generated theorem names under their physical parent before consulting aliases. -/
 private def reservedEquation : Name → Bool
@@ -100,6 +105,7 @@ public def isPrimitive (owner name : Name) : Bool :=
   (owner == `OmegaInit.Data.Nat.Bitwise.Basic && name == `Nat.xor) ||
   (owner.getRoot == `OmegaInit && reservedEquation name) ||
   (owner == `OmegaInit.Coe && coercionPrimitives.contains name) ||
+  (owner == `OmegaInit.Data.OfScientific.Basic && scientificPrimitives.contains name) ||
   (owner == `OmegaInit.Core && (taskPrimitives.contains name || thunkPrimitives.contains name || enumPrimitives.contains name)) ||
   (owner == `OmegaInit.Prelude && (binderAnnotations.contains name || natPrimitives.contains name || [`Nat.div, `Nat.mod].contains name))
 
