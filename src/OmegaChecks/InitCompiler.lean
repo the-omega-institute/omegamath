@@ -166,22 +166,11 @@ private def omegaName (n : Name) := if RootNames.usesRoot n then n else `Omega +
 
 /-- In the loop law the caller supplies well-foundedness for the very same callback.
 Use the terminating projection at that occurrence, as in the kernel port. -/
-private def loopLawType (src : Environment) (type : Expr) (publicCall := false) : CoreM Expr := do
-  let source := `Std.IterM.DefaultConsumers.forIn'
-  let some (.defnInfo wf) := src.find? (source ++ `wf) | throwError "missing the well-founded loop"
-  let body := Meta.forallTelescope wf.type fun xs _ => do
-    unless xs.size == 15 && (← Meta.inferType xs[9]!).getAppFn.isConstOf `Std.IteratorLoop.WellFounded do
-      throwError "unexpected well-founded loop signature"
-    let run := mkConst source (wf.levelParams.map Level.param)
-    Meta.mkLambdaFVars xs (mkAppN run (xs.eraseIdx! 9))
-  let reference ← body.run' |>.toIO' {fileName := "<pinned iterator loop>", fileMap := default} {env := src}
-  let alias := if publicCall then OmegaChecks.InitPort.LawfulLoop.publicForIn else OmegaChecks.InitPort.LawfulLoop.helper
-  let referenceEnv ← ofExceptKernelException <| src.addDeclCore 0 1000
-    (.defnDecl {wf with name := alias, value := reference, all := [alias]}) none
+private def loopLawType (src : Environment) (type : Expr) : CoreM Expr := do
+  let alias := OmegaChecks.InitPort.LawfulLoop.publicForIn
+  let referenceEnv ← OmegaChecks.InitPort.LawfulLoop.withReference src alias
   let rewrite := Meta.transform type (pre := fun e => do
-    let call ← if publicCall then OmegaChecks.InitPort.LawfulLoop.forInWithWitness? e alias
-      else OmegaChecks.InitPort.LawfulLoop.specialize? e
-    if let some term := call then return .done term
+    if let some term ← OmegaChecks.InitPort.LawfulLoop.publicCall? e then return .done term
     return .continue)
   let checked ← (rewrite.run' |>.toIO' {fileName := "<iterator loop law>", fileMap := default} {env := referenceEnv})
   unless checked.getUsedConstants.contains alias && (Kernel.check referenceEnv {} checked).isOk &&
@@ -684,7 +673,7 @@ private def annotateDefaultType (name : Name) (translated : Expr) : CoreM Expr :
     pure proposed
   else pure info.type
   let type ← liftCoreM do
-    let translated ← if terminating then loopLawType src pinnedType (publicCall := true)
+    let translated ← if terminating then loopLawType src pinnedType
       else ofExcept (translateProofTerm src pinnedType existing)
     annotateDefaultType info.name translated
   let named ← match existing with

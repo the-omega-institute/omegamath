@@ -124,11 +124,38 @@ private def checkedOrderFields (visible strict : Environment) (owner : Name)
     (Kernel.check visible {} reduced).isOk && Kernel.isDefEqGuarded visible {} pinned reduced &&
     (Kernel.check strict {} translated).isOk && Kernel.isDefEqGuarded strict {} translated target
 
+/-- The lawfulness field supplies termination even for an iterator with infinite paths.
+Check the entire record interface with a transparent reference to the pinned default loop. -/
+private def lawfulRecordType? (official visible strict : Environment) (owner : Name)
+    (source : ConstantInfo) (pinned target : Expr) : IO (Option Expr) := do
+  let helper := OmegaChecks.InitPort.LawfulLoop.publicForIn
+  unless owner == OmegaChecks.InitPort.LawfulLoop.owner &&
+      source.name.getPrefix == ``Std.LawfulIteratorLoop &&
+      (visible.find? source.name).any (fun ci => ci.type.equal source.type) &&
+      visible.getModuleIdxFor? source.name == visible.getModuleIdx? owner &&
+      strict.getModuleIdxFor? (InitKernelPort.portName helper) == strict.getModuleIdx? (owner.replacePrefix `Init `OmegaInit) do
+    return none
+  let reference ← OmegaChecks.InitPort.LawfulLoop.withReference visible helper
+  let elaborator ← OmegaChecks.InitPort.LawfulLoop.withReference official helper
+  let rewrite := Lean.Meta.transform pinned (pre := fun term => do
+    let some call ← OmegaChecks.InitPort.LawfulLoop.projectDefault? term helper | return .continue
+    return .done (← instantiateMVars call))
+  let .ok common ← (rewrite.run' |>.toIO' {fileName := "<public lawfulness field>", fileMap := default}
+      {env := elaborator}).toBaseIO | return none
+  let translated := InitKernelPort.translate InitKernelPort.portName common
+  unless common.getUsedConstants.contains helper && !common.hasMVar &&
+      (Kernel.check visible {} pinned).isOk && (Kernel.check reference {} common).isOk &&
+      Kernel.isDefEqGuarded reference {} common pinned && (Kernel.check strict {} translated).isOk &&
+      Kernel.isDefEqGuarded strict {} translated target do return none
+  return some translated
+
 /-- Elaborate the termination witness at each actual use of a pinned loop.
 Dropping just that witness must recover the original statement literally. -/
 public def finiteInstanceType? (official visible strict : Environment) (owner : Name)
     (source : ConstantInfo) (pinned target : Expr) (missing : Array Name) : IO (Option Expr) := do
   let #[absent] := missing | return none
+  if absent == InitKernelPort.portName ``Std.IteratorLoop.defaultImplementation then
+    if let some mapped ← lawfulRecordType? official visible strict owner source pinned target then return some mapped
   let some rule := OmegaChecks.InitPort.LawfulLoop.publicOperations.find? (fun rule =>
       InitKernelPort.portName rule.trigger == absent) | return none
   let some instanceInfo := visible.find? rule.trigger | return none
