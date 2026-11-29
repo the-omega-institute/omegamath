@@ -117,7 +117,7 @@ private def sourceGroup (src : Environment) (owner name : Name) : CoreM (Declara
     if i.isUnsafe || i.numNested != 0 then throwError "unsupported unsafe or nested inductive {n}"
     let fields ← i.ctors.mapM fun c => do
       let some (.ctorInfo val) := src.find? c | throwError "missing constructor {c}"
-      return {name := omegaName c, type := ← ofExcept (translateProofTerm src val.type) : Constructor}
+      return {name := omegaName c, type := AutoParam.annotate c (← ofExcept (translateProofTerm src val.type)) : Constructor}
     ctors := ctors ++ fields.toArray.map (·.name)
     types := {name := omegaName n, type := ← ofExcept (translateProofTerm src i.type), ctors := fields} :: types
   return (.inductDecl target.levelParams target.numParams types.reverse false, ctors)
@@ -155,7 +155,8 @@ private def officialDeclaration (stx : Syntax) : CommandElabM (Environment × Co
     let field := parent.replacePrefix structureName .anonymous
     let fieldDefault := (getStructureInfo? src structureName).isSome &&
       (getStructureFieldsFlattened src structureName false).contains field &&
-      getEffectiveDefaultFnForField? src structureName field == some name
+      (getEffectiveDefaultFnForField? src structureName field == some name ||
+       getAutoParamFnForField? src structureName field == some name)
     let flatCtor := (getStructureInfo? src structureName).isSome &&
       mkFlatCtorOfStructCtorName (getStructureCtor src structureName).name == name
     let sizeInstance := parent ++ `_sizeOf_inst

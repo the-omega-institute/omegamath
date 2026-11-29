@@ -18,10 +18,22 @@ public def bitwiseTactics := #[
   `Nat.bitwise_mul_two_pow._auto_9, `Nat.shiftLeft_bitwise_distrib._auto_5,
   `Nat.shiftRight_bitwise_distrib._auto_5]
 public def reflexivity := `OmegaChecks.InitCompiler.HostedLexDefault.reflexivity
+private def ringFields := #[
+  (`Lean.Grind.Semiring.ofNat_succ._autoParam, `ringUnary),
+  (`Lean.Grind.Semiring.ofNat_eq_natCast._autoParam, `ringUnary),
+  (`Lean.Grind.Semiring.nsmul_eq_natCast_mul._autoParam, `ringBinary),
+  (`Lean.Grind.Ring.zsmul_natCast_eq_nsmul._autoParam, `ringBinary),
+  (`Lean.Grind.Ring.intCast_ofNat._autoParam, `ringUnary),
+  (`Lean.Grind.Ring.intCast_neg._autoParam, `ringUnary),
+  (`Lean.Grind.CommSemiring.one_mul._autoParam, `ringOneMul),
+  (`Lean.Grind.CommSemiring.mul_zero._autoParam, `ringMulZero),
+  (`Lean.Grind.CommSemiring.right_distrib._autoParam, `ringRightDistrib)]
+
 
 private def hosted := `OmegaChecks.InitCompiler.HostedLexDefault
 public def tactics := #[tactic, reflexivity, hosted ++ `inferOrderInstance, hosted ++ `orderInfLaw,
-  hosted ++ `minEqOr, hosted ++ `maxEqOr, hosted ++ `arrayIndex]
+  hosted ++ `minEqOr, hosted ++ `maxEqOr, hosted ++ `arrayIndex, hosted ++ `ringUnary, hosted ++ `ringBinary,
+  hosted ++ `ringOneMul, hosted ++ `ringMulZero, hosted ++ `ringRightDistrib]
 
 /-- Pinned default actions, in the order of each declaration's explicit optional binders.
 The upstream maximum factory also uses the infimum projection in its first default. -/
@@ -36,8 +48,14 @@ private def defaultActions : List (Name × List Name) := [
   (`Std.LawfulOrderMax.of_max_le_iff, [`orderInfLaw, `maxEqOr]),
   (`Std.LawfulOrderMax.of_le_max, [`maxEqOr])]
 
+private def ringSignature (n : Name) :=
+  [`Lean.Grind.Semiring.mk, `Lean.Grind.Ring.mk].any (fun c => n == c || n == c ++ `noConfusion) ||
+    [`Lean.Grind.Semiring, `Lean.Grind.Ring, `Lean.Grind.CommSemiring, `Lean.Grind.CommRing].any
+      (fun c => n == c ++ `mk._flat_ctor)
+
 public def hasDefaults (name : Name) :=
-  name == `List.lex || bitwiseTactics.any (fun t => t.getPrefix == name) || defaultActions.any (fun p => p.1 == name)
+  name == `List.lex || bitwiseTactics.any (fun t => t.getPrefix == name) || defaultActions.any (fun p => p.1 == name) ||
+    ringSignature name
 
 public def helperPrefix := mkPrivateNameCore `OmegaInit.Tactics `OmegaInitFrontend
 public def carrierName (name : Name) :=
@@ -172,7 +190,9 @@ public def annotate (name : Name) (type : Expr) : Expr := Id.run do
   let names := if name == `List.lex then [tactic] else
     ((defaultActions.lookup name).getD []).map (hosted ++ ·)
   let source := `Omega ++ name
-  let pairs := if let some t := bitwiseTactics.find? (fun t => t.getPrefix == name) then
+  let pairs := if ringSignature name then
+    ringFields.toList.map fun (field, action) => (`Omega ++ field, hosted ++ action)
+  else if let some t := bitwiseTactics.find? (fun t => t.getPrefix == name) then
     [(`Omega ++ t, reflexivity)]
   else names.zipIdx.map fun (action, i) => (source.str s!"_auto_{2*i+1}", action)
   return type.replace fun e => do
@@ -239,6 +259,8 @@ public def originalInterface (strict reference : Environment) (actual : Constant
   | .defnInfo d => return .defnInfo {d with type := originalType}
   | .thmInfo t => return .thmInfo {t with type := originalType}
   | .axiomInfo a => return .axiomInfo {a with type := originalType}
+  | .ctorInfo c => return .ctorInfo {c with type := originalType}
+  | .recInfo r => return .recInfo {r with type := originalType}
   | _ => throw <| IO.userError s!"unexpected default annotation on {name}"
 
 end OmegaChecks.InitCompiler.AutoParam
