@@ -8,6 +8,8 @@ import OmegaChecks.InitPort.PatternMatch
 meta import OmegaChecks.InitPort.PatternMatch
 import OmegaChecks.InitPort.LogicalHandle
 meta import OmegaChecks.InitPort.LogicalHandle
+import OmegaChecks.InitCompiler.GrindHom
+meta import OmegaChecks.InitCompiler.GrindHom
 import OmegaChecks.InitCompiler.RootNames
 meta import OmegaChecks.InitCompiler.RootNames
 import OmegaChecks.InitPort.TypeName
@@ -392,6 +394,13 @@ unsafe def main (args : List String) : IO Unit := do
       if OmegaChecks.InitCompiler.RootNames.directSimpModule owner then
         entries := entries.filter (fun e => e.1 != Meta.simpExtension.ext.name) ++
           (← directSimpEntries source idx owner available level)
+      if OmegaChecks.InitCompiler.GrindHom.isModule owner then
+        let action := OmegaChecks.InitCompiler.GrindHom.install monolith source idx level
+        let initial := (← mkEmptyEnvironment).setMainModule owner
+        let (_, state) ← action.toIO {fileName := "<generated grind module>", fileMap := default} {env := initial}
+        let restored ← mkModuleData state.env .private
+        let isHom := OmegaChecks.InitCompiler.GrindHom.extension
+        entries := entries.filter (fun e => !isHom e.1) ++ restored.entries.filter (fun e => isHom e.1)
       if let some compiled := nameCode then
         let generated ← OmegaChecks.InitPort.TypeName.publicCompilerEntries compiled
         for (key, extra) in generated do
