@@ -88,6 +88,11 @@ private def primitiveUnfolding (name : Name) : Bool :=
 
 public def usesRoot (name : Name) := primitiveName name || reservedEquation name || primitiveUnfolding name
 
+/-- Modules whose pinned defeq and backward-defeq theorem registrations are reproduced at each visibility. -/
+public def defeqTagModule (owner : Name) : Bool :=
+  #[`OmegaInit.BinderNameHint, `OmegaInit.MethodSpecsSimp, `OmegaInit.Data.Nat.Sqrt.Lemmas, `OmegaInit.Data.Array.GetLit,
+    `OmegaInit.Data.ByteArray.Basic, `OmegaInit.Data.ByteArray.Bootstrap, `OmegaInit.Data.String.PosRaw].contains owner
+
 /-- Modules that publish direct, named simp theorems at their defining sites. -/
 public def directSimpModule (owner : Name) : Bool :=
   [`OmegaInit.Data.ByteArray.Basic, `OmegaInit.Data.ByteArray.Lemmas,

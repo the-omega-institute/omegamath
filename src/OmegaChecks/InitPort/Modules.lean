@@ -225,7 +225,7 @@ private def instanceEntries (source : Environment) (idx : ModuleIdx) (available 
 /-- Definitions with pointwise computation equations checked by the interface audit. -/
 private def sealedImplementation (n : Name) : Bool :=
   [`Fin.natAdd, `Option.isNone, `Array.modifyMUnsafe, `Lean.Grind.CommRing.Expr.denoteSAsRing,
-    `Quot.hrecOn, `ByteArray.fastAppend, `String.utf8EncodeCharFast, `Char.succ?, `Std.Iter.Total.atIdxSlow?, `Std.IterM.Total.toArray, `Std.IterM.Total.toListRev, `Std.Iterators.Types.Take.Rel,
+    `Quot.hrecOn, `String.utf8EncodeCharFast, `Char.succ?, `Std.Iter.Total.atIdxSlow?, `Std.IterM.Total.toArray, `Std.IterM.Total.toListRev, `Std.Iterators.Types.Take.Rel,
     `instSliceSizeListSliceData, `List.instAppendListSlice,
     `List.instToStringListSlice, `instIteratorLoopSubarrayIteratorIdOfMonad,
     `Std.Iterators.Types.ListIterator.instIteratorLoop,
@@ -391,11 +391,12 @@ unsafe def main (args : List String) : IO Unit := do
         e.1 != Meta.coeDeclAttr.ext.name && e.1 != Meta.coeExt.ext.name && e.1 != neverExtractAttr.ext.name && e.1 != auxRecExt.name && e.1 != aliasExtension.name &&
         e.1 != Meta.Match.Extension.extension.name && e.1 != Meta.congrKindsExt.name)) ++ replacement ++ instances ++ structures ++ congruences ++ tags
       let mut entries := entries
-      if #[`OmegaInit.MethodSpecsSimp, `OmegaInit.Data.Nat.Sqrt.Lemmas, `OmegaInit.BinderNameHint].contains owner then
-        let simp := if owner == `OmegaInit.BinderNameHint then Meta.simpExtension else methodSpecsSimpExtension
-        let replaced := #[simp.ext.name, defeqAttr.ext.name, backwardDefeqAttr.ext.name]
-        entries := entries.filter (fun e => !replaced.contains e.1) ++
-          (← rewriteAttributeEntries source idx owner available level)
+      if OmegaChecks.InitCompiler.RootNames.defeqTagModule owner then
+        let mut replaced := #[defeqAttr.ext.name, backwardDefeqAttr.ext.name]
+        if owner == `OmegaInit.BinderNameHint then replaced := replaced.push Meta.simpExtension.ext.name
+        if owner == `OmegaInit.MethodSpecsSimp then replaced := replaced.push methodSpecsSimpExtension.ext.name
+        let attributes ← rewriteAttributeEntries source idx owner available level
+        entries := entries.filter (fun e => !replaced.contains e.1) ++ attributes.filter (fun e => replaced.contains e.1)
       if OmegaChecks.InitCompiler.RootNames.directSimpModule owner then
         entries := entries.filter (fun e => e.1 != Meta.simpExtension.ext.name) ++
           (← directSimpEntries source idx owner available level)

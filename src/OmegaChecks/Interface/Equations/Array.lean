@@ -15,8 +15,6 @@ import all OmegaChecks.InitPort.Alternatives.ArrayFind
 public import OmegaChecks.InitPort.ArrayModify
 public import Init.Data.Vector.Lex
 public import Init.Data.Vector.Attach
-public import OmegaChecks.InitPort.Alternatives.ByteArray
-import all OmegaChecks.InitPort.Alternatives.ByteArray
 
 /-! Pointwise correspondence between the strict list-backed array operations and pinned Init. -/
 
@@ -46,10 +44,6 @@ public theorem Array.findSomeRevM? {α : Type u} {β : Type v} {m : Type v → T
       | none => exact ih _
       | some => rfl
   exact eq _ _
-
-public theorem ByteArray.fastAppend (a b : ByteArray) :
-    OmegaChecks.InitPort.Alternatives.ByteArray.fastAppend a b = a.fastAppend b :=
-  _root_.ByteArray.fastAppend_eq.symm
 
 public theorem List.pmapImpl {α : Type u} {β : Type v} {P : α → Prop}
     (f : ∀ a, P a → β) (xs : List α) (h : ∀ a ∈ xs, P a) :

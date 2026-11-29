@@ -1031,8 +1031,7 @@ def check (strict : Environment) (full? : Option Environment := none) : IO (Arra
           !(Elab.Structural.eqnInfoExt.getModuleEntries strict idx).isEmpty) then
         let some officialIdx := reference.getModuleIdx? official | throw <| IO.userError s!"missing {official}"
         checkStructuralEquations strict reference idx officialIdx (· == `List.elem)
-      if #[`OmegaInit.BinderNameHint, `OmegaInit.MethodSpecsSimp, `OmegaInit.Data.Nat.Sqrt.Lemmas, `OmegaInit.Data.Array.GetLit,
-          `OmegaInit.Data.ByteArray.Basic, `OmegaInit.Data.ByteArray.Bootstrap, `OmegaInit.Data.String.PosRaw].contains port then
+      if OmegaChecks.InitCompiler.RootNames.defeqTagModule port then
         checkDefEqTags strict full reference port idx
       if #[`OmegaInit.Data.Iterators.Combinators.Monadic.Attach, `OmegaInit.Data.Iterators.Combinators.Monadic.Take,
           `OmegaInit.Data.Range.Polymorphic.RangeIterator].contains port then
