@@ -1,6 +1,7 @@
 module
 prelude
 public import OmegaMath.Computability.ArchiveClockWitness
+public import OmegaMathlib.Data.Nat.Choose.Basic
 
 /-! Omega original.
 
@@ -376,6 +377,51 @@ private theorem checkOption {A : Type u} {P : Option A → Prop} (value : Option
     P value :=
   (Option.casesOn (motive := fun known => Eq value known → P known)
     value (fun _ => ifNone) ifSome) rfl
+
+private theorem scanPreservesInvariant {State : Type u} {Action : Type v} {Reading : Type w}
+    (sameState : State → State → Bool) (sameReading : Reading → Reading → Bool) (sameCost : Int → Int → Bool)
+    (step : State → Action → Option (PProd State Reading)) (cost : State → Action → Int)
+    (node : SearchNode State Action Reading) (actions : List Action)
+    (validQueue : PendingSearch State Action Reading → Prop)
+    (validWitness : ArchiveMismatch Action Reading → Prop)
+    (checksWitness : ∀ a l r, validWitness (searchNodeWitness (extendSearchNode node a l r)))
+    (checksOffer : ∀ a l r queue, validQueue queue →
+      validQueue (enqueueSearchNode sameState (extendSearchNode node a l r) queue))
+    (queue : PendingSearch State Action Reading) (good : validQueue queue) :
+    Sum.casesOn (motive := fun _ => Prop) (scanNodeActions sameState sameReading sameCost step cost actions node queue)
+      validWitness validQueue :=
+  let Queue := PendingSearch State Action Reading
+  let Scan := Sum (ArchiveMismatch Action Reading) Queue
+  let valid := fun (out : Scan) => Sum.casesOn (motive := fun _ => Prop) out validWitness validQueue
+  let scan := fun actions => scanNodeActions sameState sameReading sameCost step cost actions node
+  List.rec (motive := fun actions => ∀ q, validQueue q → valid (scan actions q))
+    (fun _ evidence => evidence)
+    (fun action more ih q evidence =>
+      let fallback := scan more q
+      let compared := sameCost (cost node.states.fst action) (cost node.states.snd action)
+      let onPair := fun (l r : PProd State Reading) =>
+        let child := extendSearchNode node action l r
+        Bool.rec (motive := fun _ => Scan) fallback
+          (Bool.rec (motive := fun _ => Scan) (Sum.inl (searchNodeWitness child))
+            (scan more (enqueueSearchNode sameState child q)) compared) (sameReading l.snd r.snd)
+      let onLeft := fun (l : PProd State Reading) => Option.casesOn (motive := fun _ => Scan)
+        (step node.states.snd action) fallback (onPair l)
+      have skip := ih q evidence
+      checkOption (P := fun l => valid (Option.casesOn (motive := fun _ => Scan) l fallback onLeft))
+        (step node.states.fst action) skip (fun l _ =>
+          checkOption (P := fun r => valid (Option.casesOn (motive := fun _ => Scan) r fallback (onPair l)))
+            (step node.states.snd action) skip (fun r _ =>
+              let child := extendSearchNode node action l r
+              let advanced := enqueueSearchNode sameState child q
+              let hit : Scan := Sum.inl (searchNodeWitness child)
+              let next := scan more advanced
+              let onReading := Bool.rec (motive := fun _ => Scan) hit next compared
+              checkBool (P := fun flag => valid (Bool.rec (motive := fun _ => Scan) fallback onReading flag))
+                (sameReading l.snd r.snd) (fun _ => skip) (fun _ =>
+                  checkBool (P := fun flag => valid (Bool.rec (motive := fun _ => Scan) hit next flag))
+                    compared (fun _ => checksWitness action l r)
+                    (fun _ => ih advanced (checksOffer action l r q evidence))))))
+    actions queue good
 
 private def nodeDepth {State : Type u} {Action : Type v} {Reading : Type w}
     (node : SearchNode State Action Reading) : Nat :=
@@ -1395,46 +1441,16 @@ private theorem scanFollowsRankedHistory
     (tracked : rankedHistoryExtension original known (nodeDepth node).succ queue history) :
     historyTracksRow original known (nodeDepth node).succ
       (scanNodeActions sameState sameReading sameCost step cost actions node queue) :=
-  let Queue := PendingSearch State Action Reading
-  let Scan := Sum (ArchiveMismatch Action Reading) Queue
   let limit := (nodeDepth node).succ
-  let valid := historyTracksRow original known limit
-  let scan := fun actions => scanNodeActions sameState sameReading sameCost step cost actions node
-  let Tracked := rankedHistoryExtension original known limit
-  List.rec (motive := fun actions => ∀ current prior, Tracked current prior → valid (scan actions current))
-    (fun _ prior evidence => Exists.intro prior evidence)
-    (fun action rest ih current prior evidence =>
-      let left := node.states.fst
-      let right := node.states.snd
-      let fallback := scan rest current
-      let compared := sameCost (cost left action) (cost right action)
-      let onPair := fun (l r : PProd State Reading) =>
-        let child := extendSearchNode node action l r
-        Bool.rec (motive := fun _ => Scan) fallback
-          (Bool.rec (motive := fun _ => Scan) (Sum.inl (searchNodeWitness child))
-            (scan rest (enqueueSearchNode sameState child current)) compared) (sameReading l.snd r.snd)
-      let onLeft := fun (l : PProd State Reading) => Option.casesOn (motive := fun _ => Scan)
-        (step right action) fallback (onPair l)
-      have skip := ih current prior evidence
-      checkOption (P := fun leftStep => valid (Option.casesOn (motive := fun _ => Scan) leftStep fallback onLeft))
-        (step left action) skip (fun l _ =>
-          checkOption (P := fun rightStep => valid (Option.casesOn (motive := fun _ => Scan) rightStep fallback (onPair l)))
-            (step right action) skip (fun r _ =>
-              let child := extendSearchNode node action l r
-              let advanced := enqueueSearchNode sameState child current
-              let hit : Scan := Sum.inl (searchNodeWitness child)
-              let runRest := scan rest advanced
-              let sameRead := Bool.rec (motive := fun _ => Scan) hit runRest compared
-              checkBool (P := fun flag => valid (Bool.rec (motive := fun _ => Scan) fallback sameRead flag))
-                (sameReading l.snd r.snd) (fun _ => skip) (fun _ =>
-                  checkBool (P := fun flag => valid (Bool.rec (motive := fun _ => Scan) hit runRest flag))
-                    compared (fun _ => True.intro) (fun _ =>
-                      have nextDepth : Nat.le (nodeDepth child) limit :=
-                        Eq.subst (motive := fun d => Nat.le d limit) (extendNodeDepth node action l r).symm
-                          (Nat.le_refl limit)
-                      (extendRankedHistory sameState original current known prior limit child nextDepth evidence).elim
-                        (fun next proof => ih advanced next proof))))))
-    actions queue history tracked
+  let Keeps := fun next => Exists (rankedHistoryExtension original known limit next)
+  scanPreservesInvariant sameState sameReading sameCost step cost node actions Keeps (fun _ => True)
+    (fun _ _ _ => True.intro)
+    (fun a l r current evidence => evidence.elim (fun prior proof =>
+      let child := extendSearchNode node a l r
+      have within : Nat.le (nodeDepth child) limit :=
+        Eq.subst (motive := fun depth => Nat.le depth limit) (extendNodeDepth node a l r).symm (Nat.le_refl limit)
+      extendRankedHistory sameState original current known prior limit child within proof))
+    queue (Exists.intro history tracked)
 
 private theorem seedBuildsRankedHistory (sameState : State → State → Bool)
     (starts : List State) :
@@ -1913,6 +1929,330 @@ theorem searchArchiveClock_exhausted_replay_agreement
       (verifyRankedArchiveSearch sameState stateSound sameReading readingSound sameCost costSound step cost actions
         starts fuel actionsComplete)
   agree archive x y left right (Exists.intro i atI) (Exists.intro j atJ) replayI replayJ
+
+private def visitPairsDistinct (entries : List (PProd State State)) : Prop :=
+  List.rec (motive := fun _ => Prop) True
+    (fun pair rest valid => And (Not (Eq pair.fst pair.snd))
+      (And (Not (containsMatching (sameUnorderedPair pair) rest)) valid)) entries
+
+private def queueAccountsForVisits (processed : Nat)
+    (queue : PendingSearch State Action Reading) : Prop :=
+  And (visitPairsDistinct queue.visited)
+    (Eq queue.visited.length (processed.add (queuedNodes queue).length))
+
+private theorem lengthAppendSingleton {A : Type u} (xs : List A) (entry : A) :
+    Eq (xs.append (List.cons entry List.nil)).length xs.length.succ :=
+  List.rec (motive := fun items => Eq (items.append (List.cons entry List.nil)).length items.length.succ)
+    rfl (fun _ _ ih => congrArg Nat.succ ih) xs
+
+private theorem enqueueAccountsForVisits (sameState : State → State → Bool)
+    (stateSound : ∀ x y, Iff (Eq (sameState x y) Bool.true) (Eq x y))
+    (processed : Nat) (node : SearchNode State Action Reading)
+    (queue : PendingSearch State Action Reading) (valid : queueAccountsForVisits processed queue) :
+    queueAccountsForVisits processed (enqueueSearchNode sameState node queue) :=
+  let Queue := PendingSearch State Action Reading
+  let added : Queue := ⟨queue.front, List.cons node queue.back, List.cons node.states queue.visited⟩
+  let decision := skipsSearchNode sameState node queue
+  let exact := skipsSearchNodeCorrect sameState stateSound node queue
+  checkBool (P := fun flag => queueAccountsForVisits processed
+      (Bool.rec (motive := fun _ => Queue) added queue flag)) decision
+    (fun offered =>
+      have new : Not (coversPair node.states queue.visited) :=
+        fun h => falseDoesNotEqualTrue (offered.symm.trans (exact.mpr h))
+      have fresh := And.intro (fun diag => new (Or.inl diag)) (And.intro (fun old => new (Or.inr old)) valid.left)
+      have queueAppended : Eq (queuedNodes added) ((queuedNodes queue).append (List.cons node List.nil)) :=
+        (congrArg (List.append queue.front) (reverseOnto_append queue.back List.nil (List.cons node List.nil))).trans
+          (appendAssociative queue.front (reverseOnto queue.back List.nil) (List.cons node List.nil)).symm
+      have increment := (congrArg List.length queueAppended).trans (lengthAppendSingleton (queuedNodes queue) node)
+      And.intro fresh ((congrArg Nat.succ valid.right).trans
+        ((Nat.add_succ processed (queuedNodes queue).length).symm.trans
+          (congrArg (Nat.add processed) increment.symm))))
+    (fun _ => valid)
+
+private theorem popAccountsForVisits (processed : Nat) (queue : PendingSearch State Action Reading)
+    (valid : queueAccountsForVisits processed queue)
+    (pair : PProd (SearchNode State Action Reading) (PendingSearch State Action Reading))
+    (popped : Eq (popSearchNode queue) (Option.some pair)) :
+    queueAccountsForVisits processed.succ pair.snd :=
+  let Popped := Option (PProd (SearchNode State Action Reading) (PendingSearch State Action Reading))
+  let Visited := fun (result : Popped) => Option.casesOn (motive := fun _ => Prop) result True
+    (fun found => Eq found.snd.visited queue.visited)
+  let Pending := fun (result : Popped) => Option.casesOn (motive := fun _ => Prop) result
+    (Eq (queuedNodes queue) List.nil) (fun found => Eq (queuedNodes queue) (List.cons found.fst (queuedNodes found.snd)))
+  have visits : Eq pair.snd.visited queue.visited :=
+    Eq.subst (motive := Visited) popped (popPreservesVisited queue)
+  have rows : Eq (queuedNodes queue) (List.cons pair.fst (queuedNodes pair.snd)) :=
+    Eq.subst (motive := Pending) popped (popSplitsQueue queue)
+  let remaining := (queuedNodes pair.snd).length
+  And.intro (Eq.subst (motive := visitPairsDistinct) visits.symm valid.left)
+    ((congrArg List.length visits).trans (valid.right.trans
+      ((congrArg (fun nodes => processed.add (List.length nodes)) rows).trans
+        ((Nat.add_succ processed remaining).trans (Nat.succ_add processed remaining).symm))))
+
+private theorem seedsAccountForVisits (sameState : State → State → Bool)
+    (stateSound : ∀ x y, Iff (Eq (sameState x y) Bool.true) (Eq x y)) (starts : List State) :
+    queueAccountsForVisits Nat.zero (seedSearch (Action := Action) (Reading := Reading) sameState starts) :=
+  let Queue := PendingSearch State Action Reading
+  let Node := SearchNode State Action Reading
+  let valid := queueAccountsForVisits (State := State) (Action := Action) (Reading := Reading) Nat.zero
+  let push := enqueueSearchNode (Action := Action) (Reading := Reading) sameState
+  have after (left : State) (index : Nat) (tail : List State) :
+      ∀ j (queue : Queue), valid queue → valid (seedSearchAfter sameState left index tail j queue) :=
+    List.rec (motive := fun entries => ∀ j (queue : Queue), valid queue →
+      valid (seedSearchAfter sameState left index entries j queue))
+      (fun _ _ h => h)
+      (fun right _ ih j queue h =>
+        let node : Node := ⟨⟨left, right⟩, index, j, List.nil⟩
+        ih j.succ (push node queue) (enqueueAccountsForVisits sameState stateSound Nat.zero node queue h))
+      tail
+  List.rec (motive := fun entries => ∀ index (queue : Queue), valid queue →
+    valid (seedSearchFrom sameState entries index queue))
+    (fun _ _ h => h)
+    (fun left tail ih index queue h =>
+      ih index.succ (seedSearchAfter sameState left index tail index.succ queue)
+        (after left index tail index.succ queue h))
+    starts Nat.zero ⟨List.nil, List.nil, List.nil⟩ (And.intro True.intro (Nat.add_zero Nat.zero).symm)
+
+private theorem runDecidesAtCapacity
+    (sameState : State → State → Bool)
+    (stateSound : ∀ x y, Iff (Eq (sameState x y) Bool.true) (Eq x y))
+    (sameReading : Reading → Reading → Bool) (sameCost : Int → Int → Bool)
+    (step : State → Action → Option (PProd State Reading)) (cost : State → Action → Int)
+    (actions : List Action) (capacity : Nat)
+    (bounded : ∀ entries : List (PProd State State), visitPairsDistinct entries → Nat.le entries.length capacity)
+    (fuel processed : Nat) (initial : PendingSearch State Action Reading)
+    (room : Nat.le capacity (processed.add fuel)) (accounted : queueAccountsForVisits processed initial) :
+    ArchiveSearchResult.rec (motive := fun _ => Prop) True (fun _ => True) False
+      (runArchiveSearch sameState sameReading sameCost step cost actions fuel initial) :=
+  let Queue := PendingSearch State Action Reading
+  let Result := ArchiveSearchResult Action Reading
+  let Popped := Option (PProd (SearchNode State Action Reading) Queue)
+  let Scan := Sum (ArchiveMismatch Action Reading) Queue
+  let run := runArchiveSearch sameState sameReading sameCost step cost actions
+  let scan := scanNodeActions sameState sameReading sameCost step cost actions
+  let valid := fun (out : Result) => ArchiveSearchResult.rec (motive := fun _ => Prop)
+    True (fun _ => True) False out
+  Nat.rec (motive := fun n => ∀ (count : Nat) (queue : Queue), Nat.le capacity (count.add n) →
+      queueAccountsForVisits count queue → valid (run n queue))
+    (fun count queue budget accounted =>
+      (Option.casesOn (motive := fun picked : Popped => Eq (popSearchNode queue) picked → valid
+          (Option.casesOn (motive := fun _ => Result) picked ArchiveSearchResult.exhausted
+            (fun _ => ArchiveSearchResult.fuelExhausted)))
+        (popSearchNode queue) (fun _ => True.intro) (fun picked got =>
+          let remaining := (queuedNodes picked.snd).length
+          have newCount := popAccountsForVisits count queue accounted picked got
+          have fit : Nat.le (count.succ.add remaining) count :=
+            Eq.subst (motive := fun n => Nat.le n count) newCount.right
+              (Nat.le_trans (bounded picked.snd.visited newCount.left)
+                (Eq.subst (motive := Nat.le capacity) (Nat.add_zero count) budget))
+          Omega.Arithmetic.lt_irrefl count (Nat.le_trans (Nat.le_add_right count.succ remaining) fit))) rfl)
+    (fun n ih count queue budget accounted =>
+      checkOption (P := fun picked => valid (scanNext scan (run n) picked)) (popSearchNode queue)
+        True.intro (fun picked got =>
+          have newCount := popAccountsForVisits count queue accounted picked got
+          have fit : Nat.le capacity (count.succ.add n) :=
+            Eq.subst (motive := Nat.le capacity)
+              ((Nat.add_succ count n).trans (Nat.succ_add count n).symm) budget
+          let verified := fun (out : Scan) => Sum.casesOn (motive := fun _ => Prop)
+            out (fun _ => True) (queueAccountsForVisits count.succ)
+          let finish := fun (out : Scan) => Sum.casesOn (motive := fun _ => Result)
+            out ArchiveSearchResult.mismatch (run n)
+          (Sum.casesOn (motive := fun out => verified out → valid (finish out))
+            (scan picked.fst picked.snd) (fun _ _ => True.intro)
+            (fun next proof => ih count.succ next fit proof))
+            (scanPreservesInvariant sameState sameReading sameCost step cost picked.fst actions
+              (queueAccountsForVisits count.succ) (fun _ => True) (fun _ _ _ => True.intro)
+              (fun a l r q h => enqueueAccountsForVisits sameState stateSound count.succ
+                (extendSearchNode picked.fst a l r) q h) picked.snd newCount)))
+    fuel processed initial room accounted
+
+private theorem searchArchiveClock_decidesAtCapacity
+    (sameState : State → State → Bool)
+    (stateSound : ∀ x y, Iff (Eq (sameState x y) Bool.true) (Eq x y))
+    (sameReading : Reading → Reading → Bool) (sameCost : Int → Int → Bool)
+    (step : State → Action → Option (PProd State Reading)) (cost : State → Action → Int)
+    (actions : List Action) (starts : List State) (capacity fuel : Nat)
+    (bounded : ∀ entries : List (PProd State State), visitPairsDistinct entries → Nat.le entries.length capacity)
+    (enough : Nat.le capacity fuel) :
+    Not (Eq (searchArchiveClock sameState sameReading sameCost step cost actions starts fuel)
+      ArchiveSearchResult.fuelExhausted) :=
+  let initial : PendingSearch State Action Reading := seedSearch sameState starts
+  have decider := runDecidesAtCapacity sameState stateSound sameReading sameCost step cost actions capacity
+    bounded fuel Nat.zero initial (Eq.subst (motive := Nat.le capacity) (Nat.zero_add fuel).symm enough)
+    (seedsAccountForVisits sameState stateSound starts)
+  fun undecided => Eq.subst (motive := fun (outcome : ArchiveSearchResult Action Reading) =>
+    ArchiveSearchResult.rec (motive := fun _ => Prop) True (fun _ => True) False outcome) undecided decider
+
+private theorem lengthInsertBetween {A : Type u} (before suffix : List A) (entry : A) :
+    Eq (before.append (List.cons entry suffix)).length (before.append suffix).length.succ :=
+  List.rec (motive := fun items => Eq (items.append (List.cons entry suffix)).length (items.append suffix).length.succ)
+    rfl (fun _ _ ih => congrArg Nat.succ ih) before
+
+private theorem splitAtMatching {A : Type u} (P : A → Prop) (entries : List A)
+    (found : containsMatching P entries) :
+    Exists (fun before : List A => Exists (fun entry : A => Exists (fun suffix : List A =>
+      And (Eq entries (before.append (List.cons entry suffix))) (P entry)))) :=
+  List.rec (motive := fun xs => containsMatching P xs →
+    Exists (fun before : List A => Exists (fun entry : A => Exists (fun suffix : List A =>
+      And (Eq xs (before.append (List.cons entry suffix))) (P entry)))))
+    (fun impossible => False.elim impossible)
+    (fun head tail ih evidence => evidence.elim
+      (fun atHead => Exists.intro List.nil (Exists.intro head (Exists.intro tail (And.intro rfl atHead))))
+      (fun inTail => (ih inTail).elim (fun front result => result.elim (fun entry hasTail =>
+        hasTail.elim (fun rest details => Exists.intro (List.cons head front)
+          (Exists.intro entry (Exists.intro rest (And.intro (congrArg (List.cons head) details.left) details.right))))))))
+    entries found
+
+private theorem samePairSymmetric (p q : PProd State State) (related : sameUnorderedPair p q) :
+    sameUnorderedPair q p :=
+  related.elim (fun direct => Or.inl (And.intro direct.left.symm direct.right.symm))
+    (fun reversed => Or.inr (And.intro reversed.right.symm reversed.left.symm))
+
+private theorem enumeratesAllDistinctPairsLength (entries enumeration : List (PProd State State))
+    (distinct : visitPairsDistinct entries)
+    (covered : ∀ p, containsMatching (Eq p) entries → containsMatching (sameUnorderedPair p) enumeration) :
+    Nat.le entries.length enumeration.length :=
+  let Pair := PProd State State
+  let Covered := fun (entries enumeration : List Pair) =>
+    ∀ p, containsMatching (Eq p) entries → containsMatching (sameUnorderedPair p) enumeration
+  List.rec (motive := fun xs => ∀ enumeration : List Pair, visitPairsDistinct xs → Covered xs enumeration →
+      Nat.le xs.length enumeration.length)
+    (fun keys _ _ => Nat.zero_le keys.length)
+    (fun head tail ih keys valid mapped =>
+      (splitAtMatching (sameUnorderedPair head) keys (mapped head (Or.inl rfl))).elim
+        (fun before h => h.elim (fun entry r => r.elim (fun suffix chosen =>
+          let trimmed := before.append suffix
+          have headGone (p : Pair) (present : containsMatching (Eq p) tail) :
+              containsMatching (sameUnorderedPair p) trimmed :=
+            let accepts := sameUnorderedPair p
+            have inFull := Eq.subst (motive := containsMatching accepts) chosen.left
+              (mapped p (Or.inr present))
+            have sides := (containsMatchingAppend accepts before (List.cons entry suffix)).mp inFull
+            have survives := sides.elim Or.inl (fun atOrAfter => atOrAfter.elim
+              (fun atEntry =>
+                have same := matchingPairTrans (a := head) (b := entry) (c := p)
+                  chosen.right (samePairSymmetric p entry atEntry)
+                have repeated := containsMatchingImplies tail
+                  (fun _ equals => Eq.subst (motive := sameUnorderedPair head) equals same) present
+                False.elim (valid.right.left repeated))
+              (fun after => Or.inr after))
+            (containsMatchingAppend accepts before suffix).mpr survives
+          have removeOne := (congrArg List.length chosen.left).trans (lengthInsertBetween before suffix entry)
+          Eq.subst (motive := fun size => Nat.le tail.length.succ size) removeOne.symm
+            (Nat.succ_le_succ (ih trimmed valid.right.right headGone))))))
+    entries enumeration distinct covered
+
+private theorem distinctEntryHasDifferentStates (p : PProd State State) (entries : List (PProd State State))
+    (valid : visitPairsDistinct entries) (present : containsMatching (Eq p) entries) : Not (Eq p.fst p.snd) :=
+  List.rec (motive := fun xs => visitPairsDistinct xs → containsMatching (Eq p) xs → Not (Eq p.fst p.snd))
+    (fun _ no => False.elim no)
+    (fun _ _ ih list found => found.elim
+      (fun atHead => Eq.subst (motive := fun (pair : PProd State State) => Not (Eq pair.fst pair.snd))
+        atHead.symm list.left)
+      (fun rest => ih list.right.right rest))
+    entries valid present
+
+private def pairsWith (left : State) (rest : List State) : List (PProd State State) :=
+  List.rec List.nil (fun right _ more => List.cons ⟨left, right⟩ more) rest
+
+private def enumerateUnorderedPairs (states : List State) : List (PProd State State) :=
+  List.rec List.nil (fun first rest tailPairs => (pairsWith first rest).append tailPairs) states
+
+private theorem pairsWithCovers (source x y : State) (rest : List State)
+    (compared : Or (And (Eq x source) (containsMatching (Eq y) rest))
+      (And (Eq y source) (containsMatching (Eq x) rest))) :
+    containsMatching (sameUnorderedPair ⟨x, y⟩) (pairsWith source rest) :=
+  let covered := fun (state : State) (others : List State) => containsMatching (Eq state) others
+  let check := fun (tail : List State) => Or (And (Eq x source) (covered y tail))
+    (And (Eq y source) (covered x tail))
+  List.rec (motive := fun tail => check tail → containsMatching (sameUnorderedPair ⟨x, y⟩) (pairsWith source tail))
+    (fun missing => missing.elim (fun absent => False.elim absent.right) (fun absent => False.elim absent.right))
+    (fun _ _ ih here => here.elim
+      (fun forwards => forwards.right.elim
+        (fun first => Or.inl (Or.inl (And.intro forwards.left first)))
+        (fun later => Or.inr (ih (Or.inl (And.intro forwards.left later)))))
+      (fun backwards => backwards.right.elim
+        (fun first => Or.inl (Or.inr (And.intro first backwards.left)))
+        (fun later => Or.inr (ih (Or.inr (And.intro backwards.left later))))))
+    rest compared
+
+private theorem enumerateUnorderedPairsCovers (states : List State) (x y : State)
+    (hx : containsMatching (Eq x) states) (hy : containsMatching (Eq y) states) (offDiag : Not (Eq x y)) :
+    containsMatching (sameUnorderedPair ⟨x, y⟩) (enumerateUnorderedPairs states) :=
+  let accepts := sameUnorderedPair ⟨x, y⟩
+  List.rec (motive := fun states => containsMatching (Eq x) states → containsMatching (Eq y) states →
+      containsMatching accepts (enumerateUnorderedPairs states))
+    (fun missing _ => False.elim missing)
+    (fun head rest ih hasX hasY =>
+      let cell := containsMatchingAppend accepts (pairsWith head rest) (enumerateUnorderedPairs rest)
+      cell.mpr (hasX.elim
+        (fun hereX => hasY.elim
+          (fun hereY => False.elim (offDiag (hereX.trans hereY.symm)))
+          (fun restY => Or.inl (pairsWithCovers head x y rest (Or.inl (And.intro hereX restY)))))
+        (fun restX => hasY.elim
+          (fun hereY => Or.inl (pairsWithCovers head x y rest (Or.inr (And.intro hereY restX))))
+          (fun restY => Or.inr (ih restX restY)))))
+    states hx hy
+
+/-- The number of unordered pairs of distinct indices from a list of length `n`. -/
+@[expose] def archiveStatePairBudget (n : Nat) : Nat :=
+  Nat.rec (motive := fun _ => Nat) Nat.zero (fun previous budget => previous.add budget) n
+
+theorem archiveStatePairBudget_eq_choose (n : Nat) :
+    Eq (archiveStatePairBudget n) (Nat.choose n Nat.zero.succ.succ) :=
+  have chooseOne : ∀ k, Eq (Nat.choose k Nat.zero.succ) k :=
+    Nat.rec (motive := fun k => Eq (Nat.choose k Nat.zero.succ) k)
+      (Nat.choose_zero_succ Nat.zero)
+      (fun previous ih => (Nat.choose_succ_succ previous Nat.zero).trans
+        ((congrArg (fun size => Nat.add size (Nat.choose previous Nat.zero.succ))
+          (Nat.choose_zero_right previous)).trans
+          ((congrArg (Nat.add Nat.zero.succ) ih).trans
+            ((Nat.succ_add Nat.zero previous).trans (congrArg Nat.succ (Nat.zero_add previous))))))
+  Nat.rec (motive := fun k => Eq (archiveStatePairBudget k) (Nat.choose k Nat.zero.succ.succ))
+    (Nat.choose_zero_succ Nat.zero.succ).symm
+    (fun previous ih => (congrArg (Nat.add previous) ih).trans
+      ((congrArg (fun size => Nat.add size (Nat.choose previous Nat.zero.succ.succ))
+        (chooseOne previous).symm).trans (Nat.choose_succ_succ previous Nat.zero.succ).symm))
+    n
+
+private theorem pairEnumerationLength (states : List State) :
+    Eq (enumerateUnorderedPairs states).length (archiveStatePairBudget states.length) :=
+  have appendLength {A : Type u} (before after : List A) :
+      Eq (before.append after).length (before.length.add after.length) :=
+    List.rec (motive := fun left => Eq (left.append after).length (left.length.add after.length))
+      (Nat.zero_add after.length).symm
+      (fun _ rest ih => (congrArg Nat.succ ih).trans (Nat.succ_add rest.length after.length).symm) before
+  have pairedLength (left : State) (states : List State) : Eq (pairsWith left states).length states.length :=
+    List.rec (motive := fun items => Eq (pairsWith left items).length items.length)
+      rfl (fun _ _ ih => congrArg Nat.succ ih) states
+  List.rec (motive := fun states => Eq (enumerateUnorderedPairs states).length (archiveStatePairBudget states.length))
+    rfl (fun head rest ih =>
+      (appendLength (pairsWith head rest) (enumerateUnorderedPairs rest)).trans
+        ((congrArg (fun size => Nat.add size (enumerateUnorderedPairs rest).length) (pairedLength head rest)).trans
+          (congrArg (Nat.add rest.length) ih))) states
+
+/-- A complete finite state enumeration gives a scan budget of one visit per
+    unordered pair of distinct indices. The result decides the supplied action list. -/
+theorem searchArchiveClock_decidesWithinPairBudget
+    (sameState : State → State → Bool)
+    (stateSound : ∀ x y, Iff (Eq (sameState x y) Bool.true) (Eq x y))
+    (sameReading : Reading → Reading → Bool) (sameCost : Int → Int → Bool)
+    (step : State → Action → Option (PProd State Reading)) (cost : State → Action → Int)
+    (actions : List Action) (starts everyState : List State) (fuel : Nat)
+    (stateEnumeration : ∀ s, Exists (fun j => Eq (archiveStartAt everyState j) (Option.some s)))
+    (enough : Nat.le (archiveStatePairBudget everyState.length) fuel) :
+    Not (Eq (searchArchiveClock sameState sameReading sameCost step cost actions starts fuel)
+      ArchiveSearchResult.fuelExhausted) :=
+  let listsAll := fun s => (stateEnumeration s).elim (fun j found => lookupYieldsMember everyState j s found)
+  let pairs := enumerateUnorderedPairs everyState
+  searchArchiveClock_decidesAtCapacity sameState stateSound sameReading sameCost step cost actions starts
+    (archiveStatePairBudget everyState.length) fuel
+    (fun entries distinct =>
+      have extended := enumeratesAllDistinctPairsLength entries pairs distinct (fun p found =>
+        enumerateUnorderedPairsCovers everyState p.fst p.snd (listsAll p.fst) (listsAll p.snd)
+          (distinctEntryHasDifferentStates p entries distinct found))
+      Eq.subst (motive := Nat.le entries.length) (pairEnumerationLength everyState) extended)
+    enough
 
 end
 
