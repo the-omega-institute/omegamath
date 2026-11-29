@@ -28,6 +28,12 @@ def run(*args, **options):
     subprocess.run(args, cwd=ROOT, check=True, **options)
 
 
+def check_bitvec_literals(environment):
+    output = subprocess.check_output(["lean", HERE / "consumers/BitVecLiterals.lean"], cwd=ROOT, env=environment, text=True)
+    if output.splitlines() != ["7#3 : BitVec 3", "0#'⋯ : BitVec 1"]:
+        raise RuntimeError(f"unexpected bitvector literal display: {output}")
+
+
 def all_modules():
     prefix = subprocess.check_output(["lean", "--print-prefix"], cwd=ROOT, text=True).strip()
     lib = Path(prefix) / "lib" / "lean"
@@ -364,6 +370,7 @@ def generate(stage, product, seed, roots, excluded):
     compile_generated(stage, product, graph, stage / "seed-native",
                       before_owner={"OmegaInit.ShareCommon": install_sharing},
                       check_sharing=check_sharing,
+                      check_bitvec=has_interfaces(inventory, {"Init.Data.BitVec.Basic": {"BitVec.hash", "BitVec.instToString"}}),
                       check_syntax_array=has_interfaces(inventory, {"Init.Prelude": {"Lean.TSyntaxArray.mkImpl", "Lean.TSyntaxArray.rawImpl"}}),
                       check_array_set=has_interfaces(inventory, {"Init.Data.Array.Set": {"Array.set", "Array.setIfInBounds", "Array.set!"}}),
                       check_task_list=has_interfaces(inventory, {"Init.Task": {"Task.mapList"}}),
@@ -502,6 +509,10 @@ def main():
             "Array.toSubarray", "Array.«term__[_:_]»", "Array.«term__[_:]»", "Array.«term__[:_]»"}})
         if subarray_syntax:
             run("lean", HERE / "consumers/SubarraySyntax.lean", env={**os.environ, "LEAN_PATH": str(library)})
+        bitvec_literals = has_interfaces(product / "inventory.jsonl", {"Init.Data.BitVec.Basic": {
+            "BitVec.unexpandBitVecOfNat", "BitVec.unexpandBitVecOfNatLt"}})
+        if bitvec_literals:
+            check_bitvec_literals({**os.environ, "LEAN_PATH": str(library)})
         if int_prod_client:
             run("lean", HERE / "consumers/ListIntProd.lean", env={**os.environ, "LEAN_PATH": str(library)})
         if ring_client:
@@ -541,6 +552,8 @@ def main():
                             "public example : Omega.Nat.div 12 0 = 0 := rfl\n"
                             f"public example : Omega.Nat.div {numerator} {denominator} = {numerator // denominator} := rfl\n")
                 run("lean", "--stdin", text=True, input=division, env=hosted_env)
+            if bitvec_literals:
+                check_bitvec_literals(hosted_env)
             run("lean", HERE / "consumers/QuotientConsumer.lean", env=hosted_env)
             if subarray_syntax:
                 run("lean", HERE / "consumers/SubarraySyntax.lean", env=hosted_env)

@@ -3,6 +3,7 @@ public import Lean
 import all Lean.Compiler.MetaAttr
 import OmegaChecks.InitCompiler.HostedLexDefault
 import OmegaChecks.InitCompiler.SubarraySyntax
+import OmegaChecks.InitCompiler.HostedBitVec
 
 /-! Keep the syntax read by the Lean elaborator in its native representation. -/
 
@@ -10,10 +11,9 @@ open Lean
 namespace OmegaChecks.InitCompiler.AutoParam
 
 public def tactic := `OmegaChecks.InitCompiler.HostedLexDefault.tactic
-private def sources : Array Import := #[
-  {module := `OmegaChecks.InitCompiler.HostedLexDefault, importAll := true},
-  {module := `OmegaChecks.InitCompiler.SubarraySyntax, importAll := true},
-  {module := `Init.Data.Nat.Bitwise.Lemmas, importAll := true}]
+public def hostedModules := #[`OmegaChecks.InitCompiler.HostedLexDefault, `OmegaChecks.InitCompiler.SubarraySyntax, `OmegaChecks.InitCompiler.HostedBitVec]
+private def sources : Array Import := (hostedModules.push `Init.Data.Nat.Bitwise.Lemmas).map fun m =>
+  {module := m, importAll := true}
 
 public def bitwiseTactics := #[
   `Nat.bitwise_div_two_pow._auto_9, `Nat.bitwise_mod_two_pow._auto_9,
@@ -37,12 +37,16 @@ public def tactics := #[tactic, reflexivity, hosted ++ `inferOrderInstance, host
   hosted ++ `minEqOr, hosted ++ `maxEqOr, hosted ++ `arrayIndex, hosted ++ `partitionIndex, hosted ++ `ringUnary, hosted ++ `ringBinary,
   hosted ++ `ringOneMul, hosted ++ `ringMulZero, hosted ++ `ringRightDistrib, hosted ++ `formatBound]
 
+public def bitVecFrontend := #[`BitVec.«term__#__», `BitVec.«term__#'__»,
+  `BitVec.unexpandBitVecOfNat, `BitVec.unexpandBitVecOfNatLt,
+  `OmegaChecks.InitCompiler.HostedBitVec.expandLiteral, `OmegaChecks.InitCompiler.HostedBitVec.expandBounded]
+
 public def sliceNotations := #[
   (`Omega.Array.«term__[_:_]», `between, `expandBetween),
   (`Omega.Array.«term__[_:]», `fromIndex, `expandFrom),
   (`Omega.Array.«term__[:_]», `untilIndex, `expandUntil)]
 
-public def frontendRoots := tactics ++ sliceNotations.flatMap fun (_, parser, expand) =>
+public def frontendRoots := tactics ++ bitVecFrontend ++ sliceNotations.flatMap fun (_, parser, expand) =>
   #[`OmegaChecks.InitCompiler.SubarraySyntax ++ parser, `OmegaChecks.InitCompiler.SubarraySyntax ++ expand]
 
 /-- Pinned default actions, in the order of each declaration's explicit optional binders.
@@ -75,7 +79,8 @@ public def hasDefaults (name : Name) :=
 
 public def helperPrefix := mkPrivateNameCore `OmegaInit.Tactics `OmegaInitFrontend
 public def carrierName (name : Name) :=
-  name == `autoParam || name == `Lean.Macro || name == `Lean.TrailingParserDescr || (`Lean.Syntax).isPrefixOf name
+  name == `autoParam || (`Lean.Syntax).isPrefixOf name || (`Lean.ParserDescr).isPrefixOf name ||
+    [`Lean.TrailingParserDescr, `Lean.Macro, `Lean.PrettyPrinter.Unexpander].contains name
 
 private def rename (original isolated : Environment) (name : Name) : Name :=
   if carrierName name || frontendRoots.contains name then name
@@ -231,6 +236,12 @@ public def annotate (name : Name) (type : Expr) : Expr := Id.run do
     let action ← pairs.lookup (← e.appArg!.constName?)
     return mkApp2 (mkConst `autoParam e.getAppFn.constLevels!) e.appFn!.appArg! (mkConst action)
 
+/-- A kernel-generated recursor derives its minor-premise binder name from the relocated
+constructor. Compare the binder annotations and types in their original order. -/
+private partial def recursorType (e : Expr) : Expr := e.replace fun
+  | .forallE _ d b bi => some (.forallE .anonymous (recursorType d) (recursorType b) bi)
+  | t => if t.isApp then some (mkApp (recursorType t.appFn!) (recursorType t.appArg!)) else none
+
 /-- Frontend declarations checked against the translated pinned syntax and its dependencies. -/
 public def checkedSupport (strict reference : Environment) : IO NameSet := do
   let closure ← (syntaxClosure reference strict true).toIO'
@@ -239,8 +250,9 @@ public def checkedSupport (strict reference : Environment) : IO NameSet := do
   let mut checked : NameSet := {}
   for (name, expected) in closure do
     let some present := strict.find? name | throw <| IO.userError s!"missing syntax {name}"
-    unless strict.getModuleIdxFor? name == owner && present == expected &&
-        present.type.equal expected.type &&
+    let sameType := present.type.equal expected.type || (present matches .recInfo _) &&
+      (recursorType present.type).equal (recursorType expected.type)
+    unless strict.getModuleIdxFor? name == owner && present == expected && sameType &&
         (present.value? (allowOpaque := true)).map ExprStructEq.mk ==
           (expected.value? (allowOpaque := true)).map ExprStructEq.mk do
       throw <| IO.userError s!"incorrect isolated syntax dependency {name}"

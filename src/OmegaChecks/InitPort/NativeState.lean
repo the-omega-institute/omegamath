@@ -62,9 +62,20 @@ public unsafe def writeCode (lib : System.FilePath) (mod : Name) (compiled : Env
   let paths := #[path, path.addExtension "server", path.addExtension "private"]
   let levels := #[OLeanLevel.exported, .server, .private]
   let old ← readModuleDataParts paths
+  let data := old.map (·.1)
+  let fullNames := NameSet.ofList data[2]!.constNames.toList
+  let publicNames := NameSet.ofList data[0]!.constNames.toList
+  -- The runtime can resolve private kernel names from the full IR. Publishing them
+  -- as new auxiliary names also changes lookup of elaborator tags in ordinary imports.
+  let preservePrivate (before after : ModuleData) := Id.run do
+    let existing := NameSet.ofList before.extraConstNames.toList
+    let extras := after.extraConstNames.filter fun n =>
+      !isPrivateName n || !fullNames.contains n || publicNames.contains n || existing.contains n
+    return {after with extraConstNames := extras}
   let mut parts := #[]
   for (previous, _) in old, file in paths, level in levels do
-    parts := parts.push (file, ← merge previous (← mkModuleData compiled level) selected computable)
+    let updated ← merge previous (← mkModuleData compiled level) selected computable
+    parts := parts.push (file, if level == .private then updated else preservePrivate previous updated)
   saveModuleDataParts mod parts
   let ir := path.withExtension "ir"
   let sig := ir.addExtension "sig"
@@ -72,7 +83,8 @@ public unsafe def writeCode (lib : System.FilePath) (mod : Name) (compiled : Env
   let news := #[← mkModuleData compiled .exported, Lean.mkIRData compiled]
   let mut irParts := #[]
   for (previous, _) in old, file in #[sig, ir], fresh in news do
-    irParts := irParts.push (file, ← merge previous fresh selected computable)
+    let updated ← merge previous fresh selected computable
+    irParts := irParts.push (file, if file == sig then preservePrivate previous updated else updated)
   saveModuleDataParts (mod ++ `ir) irParts
 
 public def compile (env : Environment) (work : CoreM Unit) : IO Environment := do
@@ -88,6 +100,23 @@ public def compileLayouts (env : Environment) (name : Name) : IO Environment := 
     if name == `Omega.String then OmegaChecks.InitCompiler.prepareStringLayout
     (← compileDeclsRef.get) #[name] {}
     if name == `Omega.String then OmegaChecks.InitCompiler.finishStringLayout
+
+public structure TextOp where
+  name : Name
+  symbol : String
+  pinned : String
+  args : Array (IR.IRType × Bool)
+  result : IR.IRType
+
+/-- The pinned string primitives used by the strict pretty printer. -/
+public def formatStringOps : List TextOp := [
+    ⟨`String.Internal.pushn, "omega_string_pushn", "lean_string_pushn",
+      #[(.object, false), (.uint32, false), (.tobject, false)], .object⟩,
+    ⟨`String.Internal.posOf, "omega_string_pos_of", "lean_string_posof", #[(.object, false), (.uint32, false)], .tobject⟩,
+    ⟨`String.Internal.offsetOfPos, "omega_string_offset_of_pos", "lean_string_offsetofpos",
+      #[(.object, false), (.tobject, false)], .tobject⟩,
+    ⟨`String.Internal.next, "omega_string_internal_next", "lean_string_utf8_next",
+      #[(.object, true), (.tobject, true)], .tobject⟩]
 
 public def verify (env : Environment) (n : Name) (args : Array (IR.IRType × Bool))
     (ret : IR.IRType) (symbol : String) : IO Unit := do

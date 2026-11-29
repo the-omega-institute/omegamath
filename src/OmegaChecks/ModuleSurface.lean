@@ -157,6 +157,41 @@ private def supportedExtension (name : Name) : Bool :=
    `Lean.Compiler.LCNF.impureTrivialStructureInfoExt, `Lean.Compiler.LCNF.ctorLayoutExt,
    `Lean.indirectModUseExt, `Lean.deprecatedModuleExt].contains (privateToUserName name)
 
+/-- Compare scope, precedence, token order and dispatch targets for the two pinned literal forms. -/
+private def checkBitVecNotation (env reference : Environment) (idx : ModuleIdx) : IO Unit := do
+  let some src := reference.getModuleIdx? `Init.Data.BitVec.Basic | throw <| IO.userError "missing bitvector notation source"
+  let parsers := Parser.parserExtension.ext
+  let parserKey (isPort : Bool) (entry : ScopedEnvExtension.Entry Parser.ParserExtension.OLeanEntry) := Id.run do
+    let (scope, data) := match entry with
+      | .global v => (Name.anonymous, v)
+      | .scoped n v => (if isPort then n else `Omega ++ n, v)
+    match data with
+    | .token s => return (scope, "token", s, Name.anonymous, Name.anonymous, 0)
+    | .kind k => return (scope, "kind", "", k, .anonymous, 0)
+    | .parser cat n prio => return (scope, "parser", "", cat, n, prio)
+    | .category cat n _ => return (scope, "category", "", cat, n, 0)
+  unless (parsers.getModuleEntries env idx).map (parserKey true) ==
+      (parsers.getModuleEntries reference src).map (parserKey false) do
+    throw <| IO.userError "incorrect bitvector literal parser registrations"
+  let globalPairs := fun (entries : Array (ScopedEnvExtension.Entry KeyedDeclsAttribute.OLeanEntry)) =>
+    entries.map fun
+      | .global v => (Name.anonymous, v.key, v.declName)
+      | .scoped scope v => (scope, v.key, v.declName)
+  let macros := Elab.macroAttribute.ext.ext
+  let expectedMacros := globalPairs (macros.getModuleEntries reference src)
+  let substitutions := [
+    (`BitVec.«_aux_Init_Data_BitVec_Basic___macroRules_BitVec_term__#___1», `OmegaChecks.InitCompiler.HostedBitVec.expandLiteral),
+    (`BitVec.«_aux_Init_Data_BitVec_Basic___macroRules_BitVec_term__#'___1», `OmegaChecks.InitCompiler.HostedBitVec.expandBounded)]
+  let expected ← expectedMacros.mapM fun (scope, key, implementation) => do
+    let some target := substitutions.lookup implementation | throw <| IO.userError s!"unknown bitvector macro {implementation}"
+    pure (scope, key, target)
+  let printers := PrettyPrinter.Delaborator.appUnexpanderAttribute.ext.ext
+  let expectedPrinters := (globalPairs (printers.getModuleEntries reference src)).map fun (scope, key, n) =>
+    (scope, InitKernelPort.portName key, n)
+  unless expected.size == 2 && globalPairs (macros.getModuleEntries env idx) == expected &&
+      expectedPrinters.size == 2 && globalPairs (printers.getModuleEntries env idx) == expectedPrinters do
+    throw <| IO.userError "incorrect bitvector literal macro or unexpander registrations"
+
 /-- The compiler may specialize a private helper inside a publicly callable definition. -/
 private def checkSpecializations (env : Environment) (owner : Name) : IO Unit := do
   let some idx := env.getModuleIdx? owner | throw <| IO.userError s!"missing native owner {owner}"
@@ -414,6 +449,14 @@ private def checkElaboration (env full : Environment) (reference? : Option Envir
           if let some ref := reference? then
             InitPort.NativeState.verify ref (InitKernelPort.originalName n) args .tobject symbol
           pure (moduleName, symbol)
+        else if let some op := InitPort.NativeState.formatStringOps.find? (fun op => n == InitKernelPort.portName op.name) then
+          let some ref := reference? | throw <| IO.userError s!"missing pinned formatter primitive {n}"
+          InitPort.NativeState.checkStrictString full
+          InitPort.NativeState.checkErasedField full `Omega.Char
+          InitPort.NativeState.checkErasedField full `Omega.String.Pos.Raw
+          InitPort.NativeState.verify ref op.name op.args op.result op.pinned
+          InitPort.NativeState.verify full n (op.args.map fun (_, borrow) => (.tobject, borrow)) .tobject op.symbol
+          pure (`OmegaInit.Data.String.Bootstrap, op.symbol)
         else if n == InitKernelPort.portName InitPort.RandomState.support then
           pure (`OmegaInit.Data.Random, "omega_std_gen_ref")
         else if n == InitKernelPort.portName InitPort.ReferenceModify.support then
@@ -472,8 +515,11 @@ private def checkElaboration (env full : Environment) (reference? : Option Envir
     ("parser", (Parser.parserExtension.ext.getModuleEntries env idx).size),
     ("macro", (Elab.macroAttribute.ext.ext.getModuleEntries env idx).size),
     ("term elaborator", (Elab.Term.termElabAttribute.ext.ext.getModuleEntries env idx).size)]
+  if owner == `OmegaInit.Data.BitVec.Basic then
+    let some ref := reference? | throw <| IO.userError "missing pinned bitvector literal registrations"
+    checkBitVecNotation env ref idx
   for (kind, count) in extensions do
-    if count != 0 && !(owner == `OmegaInit.Data.Array.Subarray && (kind == "parser" || kind == "macro")) then
+    if count != 0 && !(#[`OmegaInit.Data.Array.Subarray, `OmegaInit.Data.BitVec.Basic].contains owner && (kind == "parser" || kind == "macro")) then
       throw <| IO.userError s!"no elaboration correspondence for public {kind} entries in {owner}"
   if owner == `OmegaInit.Data.Array.Subarray then
     let some ref := reference? | throw <| IO.userError "missing pinned subarray module"
@@ -492,6 +538,8 @@ private def checkElaboration (env full : Environment) (reference? : Option Envir
         throw <| IO.userError s!"incorrect subarray syntax descriptor {target}"
   for (ext, entries) in env.header.moduleData[idx]!.entries do
     if owner == `OmegaInit.Data.Array.Subarray && #[Parser.parserExtension.ext.name, Elab.macroAttribute.ext.ext.name].contains ext then continue
+    if owner == `OmegaInit.Data.BitVec.Basic && #[Parser.parserExtension.ext.name, Elab.macroAttribute.ext.ext.name,
+        PrettyPrinter.Delaborator.appUnexpanderAttribute.ext.ext.name].contains ext then continue
     if #[`OmegaInit.Dynamic, `OmegaInit.System.ST].contains owner && ext == Compiler.nospecializeAttr.ext.name then
       let some ref := reference? | throw <| IO.userError s!"missing reference for {owner}"
       let some source := ref.getModuleIdx? (counterpart owner) | throw <| IO.userError s!"missing metadata for {owner}"

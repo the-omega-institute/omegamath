@@ -127,7 +127,7 @@ def compile_generated(stage, product, graph, seed_ir, owners=None, *, before_own
                       check_list_search=True, check_decoding=True, check_names=True, check_toolchain=True, check_thunks=False, check_persistent=False, check_exclusive=False,
                       check_guarded_pointer=False, check_effects=False, check_borrowed_arrays=False, check_address=False, check_pointer_comparison=False, check_shared_pointer=False,
                       check_list_pointer=False, check_pointer_hash=False, check_address_callback=False, check_dynamic=False,
-                      check_uint_basic=False, check_pos_raw=False, check_char_basic=False, check_vector_ord=False, check_platform=False):
+                      check_bitvec=False, check_uint_basic=False, check_pos_raw=False, check_char_basic=False, check_vector_ord=False, check_platform=False):
     """Compile generated owners in import order and preserve the native symbols of existing owners."""
     requested = set(graph if owners is None else owners)
     selected = [owner for owner in TopologicalSorter(graph).static_order()
@@ -304,7 +304,8 @@ def compile_generated(stage, product, graph, seed_ir, owners=None, *, before_own
             run("leanc", client, HERE / "consumers" / "thunk_consumer.c", *dependency_objects(dependencies), "-o", app)
             run(app, timeout=30)
 
-    observations = [(check_array_set, "OmegaInit.Data.Array.Set", "ArraySet", None),
+    observations = [(check_bitvec, "OmegaInit.Data.BitVec.Basic", "BitVec", None),
+                    (check_array_set, "OmegaInit.Data.Array.Set", "ArraySet", None),
                     (check_queue_array, "OmegaInit.Data.Queue", "QueueArray", None),
                     (check_char_basic, "OmegaInit.Data.Char.Basic", "CharBasic", None),
                     (check_vector_ord, "OmegaInit.Data.Ord.Vector", "VectorOrd", None),

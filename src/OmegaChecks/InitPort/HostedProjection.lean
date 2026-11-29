@@ -13,7 +13,7 @@ namespace OmegaChecks.HostedProjection
 private def parts (path : System.FilePath) := #[path, path.addExtension "server", path.addExtension "private"]
 
 private def frontends (names : Array Name) : Array Name :=
-  if names.contains `OmegaInit.Tactics then #[`OmegaChecks.InitCompiler.HostedLexDefault, `OmegaChecks.InitCompiler.SubarraySyntax] else #[]
+  if names.contains `OmegaInit.Tactics then OmegaChecks.InitCompiler.AutoParam.hostedModules else #[]
 
 private def frontendParts (p : System.FilePath) :=
   parts p ++ #[p.withExtension "ir", (p.withExtension "ir").addExtension "sig"]
@@ -245,7 +245,9 @@ private def project (source output : System.FilePath) (env pinned : Environment)
   let simp := Meta.simpExtension.ext
   let hasSimp := !(simp.getModuleEntries env idx (level := .private)).isEmpty
   let hasSubarraySyntax := owner == `OmegaInit.Data.Array.Subarray && !(Parser.parserExtension.ext.getModuleEntries env idx).isEmpty
-  if shared.isEmpty && !affected && !hasDefaults && !hasSimp && !hasSubarraySyntax then return
+  let hasBitVecNotation := owner == `OmegaInit.Data.BitVec.Basic &&
+    !(Parser.parserExtension.ext.getModuleEntries env idx).isEmpty
+  if shared.isEmpty && !affected && !hasDefaults && !hasSimp && !hasBitVecNotation && !hasSubarraySyntax then return
   IO.FS.createDirAll path.parent.get!
   let mut outputParts := #[]
   for data in strict, file in parts path, level in #[OLeanLevel.exported,.server,.private] do
@@ -274,6 +276,22 @@ private def project (source output : System.FilePath) (env pinned : Environment)
         | .scoped ns e => .scoped ns (relocateSimp moved e)
       metadata := simp.addEntry metadata entry
     let replaced := #[aliasExtension.name, protectedExt.name, reducibilityCoreExt.name, native.name, simp.name]
+    -- The host has already imported the pinned global parser. Re-registering it builds
+    -- two identical parse trees. Only the strict namespace's scoped parser is additional.
+    let replaced ← if hasBitVecNotation then do
+      let ext := Parser.parserExtension
+      for entry in ext.ext.getModuleEntries env idx (level := level) do
+        let .scoped ns stored := entry | continue
+        let active : Parser.ParserExtension.Entry ← match stored with
+          | .token value => pure (.token value)
+          | .parser cat decl prio => do
+            let (leading, p) ← (Parser.mkParserOfConstant (ext.getState pinned).categories decl)
+              {env := pinned, opts := {}}
+            pure (.parser cat decl leading p prio)
+          | _ => throw <| IO.userError "unexpected scoped bitvector parser metadata"
+        metadata := ext.addScopedEntry metadata ns active
+      pure (replaced.push ext.ext.name)
+    else pure replaced
     let mut redirects := #[]
     for n in data.constNames do
       if moved.contains n && (env.find? n).any (· matches .defnInfo _) then
@@ -285,6 +303,9 @@ private def project (source output : System.FilePath) (env pinned : Environment)
     let entries := data.entries.filter (fun e => !replaced.contains e.1) ++
       dataMeta.entries.filter (fun e => replaced.contains e.1 && !e.2.isEmpty)
     let imports := if shared.isEmpty && redirects.isEmpty then data.imports else data.imports.push {module := original}
+    let imports := if hasBitVecNotation then
+      imports.push {module := `OmegaChecks.InitCompiler.HostedBitVec, isMeta := true}
+    else imports
     let imports := if hasDefaults then
       imports.push {module := `OmegaChecks.InitCompiler.HostedLexDefault, isMeta := true}
     else imports
