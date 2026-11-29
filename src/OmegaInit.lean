@@ -113,6 +113,7 @@ public import OmegaInit.Data.String.Slice
 public import OmegaInit.Data.Subtype
 public import OmegaInit.Data.Sum
 public import OmegaInit.Data.UInt.BasicAux
+public import OmegaInit.Data.UInt.Log2
 public import OmegaInit.Data.ULift
 public import OmegaInit.Data.Vector.DecidableEq
 public import OmegaInit.Data.Vector.Lemmas
