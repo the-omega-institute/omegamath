@@ -1117,6 +1117,7 @@ def main (args : List String) : IO Unit := do
     {module := `OmegaChecks.InitInventory.WeakRingComparison}, {module := `OmegaChecks.InitInventory.Scan},
     {module := `OmegaChecks.InitInventory.MonadLift}, {module := `OmegaChecks.InitInventory.Traversal},
     {module := `OmegaChecks.InitInventory.IteratorLoopLift, importAll := true},
+    {module := `OmegaChecks.InitInventory.IteratorMapStep, importAll := true},
     {module := `OmegaChecks.InitInventory.EqualityNormalization, importAll := true},
     {module := `OmegaChecks.InitInventory.OrderedFieldModel},
     {module := `OmegaChecks.InitInventory.ULiftMonad},
