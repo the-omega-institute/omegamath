@@ -637,7 +637,15 @@ and Quotient.recOnSubsingleton₂ expose a transport of the second projection of
 primitive lift on an open quotient input. The first projection of the coherence
 required by this lift yields Quot.sound for arbitrary relations and Quotient.sound
 for setoids. HeterogeneousQuotient.certifyPackedReduction checks the public
-reductions. These five original types without the public reductions remain open. -/
+reductions. These five original types without the public reductions remain open.
+
+For relations whose related representatives are equal, StrictQuotientFibers
+uses the quotient lift of the identity to recover a representative of every point.
+Omega.StrictQuotient.recOn computes a branch in any dependent fiber, and pliftOn
+passes the equality with the representative to its branch. These cover the unary
+Quot and Quotient recursors with their original data arguments on these relations.
+For such a setoid, Omega.StrictQuotient.decidableEq preserves the supplied
+relation decision's Boolean tag on every pair of representatives. -/
 port_definition Squash
 port_definition Squash.mk with_native_code
 port_proof Squash.ind

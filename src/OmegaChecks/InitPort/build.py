@@ -503,6 +503,8 @@ def main():
             report(product, require_complete=args.require_complete)
             omegamath.build(product, product / "lib", args.j, product / "omegamath-audit.txt")
         library = product / "lib"
+        if has_interfaces(product / "inventory.jsonl", {"Init.Core": {"Quotient.mk", "decidable_of_decidable_of_iff"}}):
+            run("lean", STRICT_SOURCES / "StrictQuotientFibers.lean", env={**os.environ, "LEAN_PATH": str(library)})
         lex_client = has_interfaces(product / "inventory.jsonl", {"Init.Data.List.Basic": {"List.lex"}}) and (
             library / "OmegaInit/Data/List/Lex.olean").is_file()
         bitwise_client = has_interfaces(product / "inventory.jsonl", {"Init.Data.Nat.Bitwise.Lemmas": {
