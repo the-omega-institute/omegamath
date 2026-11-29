@@ -486,7 +486,7 @@ private def checkElaboration (env full : Environment) (reference? : Option Envir
         throw <| IO.userError s!"incorrect specialization exclusions for {owner}"
       continue
     if ext == metaExt.name && !entries.isEmpty then
-      if #[`OmegaInit.Grind.Injective, `OmegaInit.Data.Array.Subarray].contains owner then continue
+      if #[`OmegaInit.Grind.Injective, `OmegaInit.Data.Array.Subarray, `OmegaInit.Data.BitVec.Basic].contains owner then continue
       let tactics := InitCompiler.AutoParam.frontendRoots
       unless owner == `OmegaInit.Tactics && (metaExt.getModuleEntries env idx).qsort Name.quickLt == tactics.qsort Name.quickLt &&
           tactics.all (fun n => env.getModuleIdxFor? n == some idx) do
@@ -885,6 +885,15 @@ def check (strict : Environment) (full? : Option Environment := none) : IO (Arra
             metaExt.getModuleEntries strict idx == #[target] &&
             strict.getModuleIdxFor? target == some idx && (IR.findEnvDecl strict target).isSome do
           throw <| IO.userError "incorrect public meta unexpander"
+      if port == `OmegaInit.Data.BitVec.Basic then
+        let names := #[`BitVec.«term__#__», `BitVec.«term__#'__», `BitVec.unexpandBitVecOfNat, `BitVec.unexpandBitVecOfNatLt]
+        let some sourceIdx := reference.getModuleIdx? official | throw <| IO.userError s!"missing {official}"
+        let expected := (metaExt.getModuleEntries reference sourceIdx).filter names.contains
+        let actual := metaExt.getModuleEntries strict idx
+        unless expected.size == names.size &&
+            (expected.map InitKernelPort.portName).qsort Name.quickLt == actual.qsort Name.quickLt &&
+            actual.all (fun n => strict.getModuleIdxFor? n == some idx && (IR.findEnvDecl strict n).isSome) do
+          throw <| IO.userError "incorrect bitvector literal declaration metadata"
       checkElaboration strict full (some pinned) port idx
       if #[`OmegaInit.BinderNameHint, `OmegaInit.MethodSpecsSimp, `OmegaInit.Data.Nat.Sqrt.Lemmas, `OmegaInit.Data.Array.GetLit,
           `OmegaInit.Data.ByteArray.Bootstrap, `OmegaInit.Data.String.PosRaw].contains port then

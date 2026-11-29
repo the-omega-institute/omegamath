@@ -1111,6 +1111,7 @@ port_definition Lean.MonadRef.mkInfoFromRefPos with_native_code
 port_definition Lean.MacroScope
 port_native_records Lean.MonadQuotation
 port_definition Lean.PrettyPrinter.instMonadQuotationUnexpandM with_native_code
+port_definition Lean.Syntax.node3 with_native_code
 port_definition Lean.Syntax.node2 with_native_code
 port_definition Lean.Syntax.node1 with_native_code
 

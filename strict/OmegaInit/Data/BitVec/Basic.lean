@@ -9,6 +9,8 @@ public import OmegaInit.Data.Int.Bitwise.Basic
 public import OmegaInit.Data.Bool
 public import OmegaInit.Data.Int.DivMod.Basic
 public import OmegaInit.WF
+public meta import OmegaInit.Prelude
+public meta import OmegaInit.Meta.Defs
 public import OmegaInit.Data.BitVec.BasicAux
 public import OmegaInit.Data.UInt.BasicAux
 public import OmegaInit.Data.Repr
@@ -56,6 +58,11 @@ port_proof BitVec.ofInt._proof_1 by_constructive_casts
 port_definition BitVec.ofInt with_native_code with_pinned_visibility
 port_definition BitVec.instIntCast with_native_code with_pinned_visibility
 attribute [instance] Omega.BitVec.instIntCast
+port_definition BitVec.«term__#__» with_meta_code with_pinned_visibility
+port_definition BitVec.«term__#'__» with_meta_code with_pinned_visibility
+port_definition BitVec.unexpandBitVecOfNat with_meta_code with_pinned_visibility
+port_definition BitVec.unexpandBitVecOfNatLt with_meta_code with_pinned_visibility
+
 port_definition BitVec.toHex with_native_code with_pinned_visibility
 port_definition BitVec.repr with_native_code with_pinned_visibility
 port_definition BitVec.instRepr with_native_code with_pinned_visibility
@@ -231,7 +238,9 @@ attribute [instance] Omega.BitVec.instMax
 port_proof BitVec.cast.congr_simp by_constructive_casts
 port_congr_kinds BitVec.cast.congr_simp
 
-/- BitVec.instToString requires
-the format pretty printer. The two literal parsers BitVec.«term__#__» and BitVec.«term__#'__»,
-and BitVec.unexpandBitVecOfNat and BitVec.unexpandBitVecOfNatLt, require their
-hosted parser, macro and unexpander registrations. -/
+/- The package supplies BitVec.instToString through the pinned Std.Format.pretty.
+The strict source still lacks its partial pretty printer. The parser descriptions
+BitVec.«term__#__» and BitVec.«term__#'__» and the functions
+BitVec.unexpandBitVecOfNat and BitVec.unexpandBitVecOfNatLt have their pinned
+types and bodies. Literal elaboration and printing require hosted parser, macro,
+and unexpander registrations for the strict BitVec.ofNat and BitVec.ofNatLT. -/
