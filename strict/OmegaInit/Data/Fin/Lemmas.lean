@@ -5,6 +5,7 @@ Authors: Leonardo de Moura, Robert Y. Lewis, Keeley Hoek, Mario Carneiro
 -/
 module
 prelude
+public import OmegaInit.Data.Order.Classes
 public import OmegaInit.Data.Fin.Basic
 public import OmegaInit.Data.Nat.PowMod
 public import OmegaInit.Data.Int.Basic
@@ -56,6 +57,28 @@ end Omega.Fin.NatCast
 namespace Omega.Fin.IntCast
 attribute [scoped instance] instIntCast
 end Omega.Fin.IntCast
+
+
+namespace Omega.Fin
+
+public theorem zero_le [NeZero n] (a : Fin n) : Nat.le Nat.zero a.val := Nat.zero_le _
+
+attribute [local instance] Omega.instLEFin Omega.instLTFin
+
+public instance instIsLinearOrder {n : Nat} : @Std.IsLinearOrder (Fin n) (@instLEFin n) where
+  le_refl a := Nat.le_refl a.val
+  le_trans _ _ _ := Nat.le_trans
+  le_antisymm _ _ h k := Fin.ext (Nat.le_antisymm h k)
+  le_total a b := Nat.le_total a.val b.val
+
+public instance instLawfulOrderLT {n : Nat} : @Std.LawfulOrderLT (Fin n) (@instLTFin n) (@instLEFin n) where
+  lt_iff _ _ := Iff.intro (fun h => And.intro (Nat.le_of_lt h) (Nat.not_le_of_lt h))
+    (fun h => Nat.lt_of_not_ge h.right)
+
+end Omega.Fin
+
+port_proof Fin.le_def by_constructive_rules
+port_proof Fin.lt_def by_constructive_rules
 
 attribute [instance] Omega.Fin.instNatPow
 
