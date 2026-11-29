@@ -92,7 +92,8 @@ private def copyModule (dir : System.FilePath) (strict source : Environment)
     let edges := part.imports ++ imports.map fun n => {module := n, isExported := false}
     let available := NameSet.ofList (constants.toList.map (·.name))
     -- A generated theorem may be tagged independently at each of its defining sites.
-    let tags := #[defeqAttr, backwardDefeqAttr]
+    let tags := if OmegaChecks.InitCompiler.RootNames.defeqTagModule owner then
+      #[defeqAttr, backwardDefeqAttr] else #[]
     for tag in tags do
       let existing := tag.ext.getModuleEntries strict (strict.getModuleIdx? owner).get! (level := level)
       for n in existing do
