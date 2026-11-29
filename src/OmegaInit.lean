@@ -101,6 +101,7 @@ public import OmegaInit.Data.Option.Lemmas
 public import OmegaInit.Data.Option.List
 public import OmegaInit.Data.Option.Monadic
 public import OmegaInit.Data.Ord
+public import OmegaInit.Data.Order
 public import OmegaInit.Data.Order.Classes
 public import OmegaInit.Data.Order.ClassesExtra
 public import OmegaInit.Data.Order.Factories
