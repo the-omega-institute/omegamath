@@ -41,8 +41,9 @@ port_proof Option.mapM_guard by_constructive_casts
 
 /- Open: Option.forIn_some, forIn'_some, forIn_eq_elim and forIn'_eq_pelim
 compare the original continuation that matches done and yield with mapping
-ForInStep.value. The four join and yield equations, forIn_join, forIn'_join,
-forIn_yield_eq_elim and forIn'_yield_eq_pelim, follow from that continuation
-law, as shown in TransformerLaws.OptionIteration. The original some branch
-still binds an arbitrary monadic callback. Option.elimM_map and bind_map_left each imply the other
+ForInStep.value. In TransformerLaws.OptionIteration, forIn_yield_eq_elim
+and forIn'_yield_eq_pelim are each equivalent to YieldIdentity on an inhabited
+accumulator type. The two join equations forIn_join and forIn'_join are each
+equivalent to StableAfterFinish, which requires the identity only on results
+of an existing step. Option.elimM_map and bind_map_left each imply the other
 for every lawful monad. See OptionIteration.bindMapLeftOfElimMap. -/
