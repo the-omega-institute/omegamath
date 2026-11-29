@@ -106,3 +106,5 @@ private theorem sameFields {α : Type u} {xs ys : Array α} {a b c d : Nat}
       h.left c d h.right.left h.right.right hcd hdy)
 
 end Omega.Std.Slice.Internal.SubarrayData
+
+port_private_declaration Array.toSubarray._proof_1 by_constructive_rules keeping_private_names

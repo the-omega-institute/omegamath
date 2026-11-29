@@ -1,0 +1,13 @@
+module
+public import Init.Data.Slice.Array.Lemmas
+public import OmegaInit.Data.Array.Subarray.Split
+public import OmegaInit.Data.List.Control
+public import OmegaInit.Data.Nat.MinMax
+public import OmegaInit.Data.Slice.Array.Basic
+public import OmegaInit.Data.Slice.Array.Iterator
+
+/-! Namespace aliases to the pinned public interface. -/
+public section
+namespace Omega.Array
+export _root_.Array (mkSlice_rcc_eq_mkSlice_rco mkSlice_rci_eq_mkSlice_rco mkSlice_ric_eq_mkSlice_rco mkSlice_ric_eq_mkSlice_rio mkSlice_rii_eq_mkSlice_rci mkSlice_rii_eq_mkSlice_rco mkSlice_rii_eq_mkSlice_rio mkSlice_rio_eq_mkSlice_rco mkSlice_roc_eq_mkSlice_rco mkSlice_roc_eq_mkSlice_roo mkSlice_roi_eq_mkSlice_rci mkSlice_roi_eq_mkSlice_rco mkSlice_roo_eq_mkSlice_rco size_mkSlice_rcc size_mkSlice_rci size_mkSlice_rco size_mkSlice_ric size_mkSlice_rii size_mkSlice_rio size_mkSlice_roc size_mkSlice_roi size_mkSlice_roo start_mkSlice_rco start_toSubarray stop_mkSlice_rco stop_toSubarray toSubarray_eq_min)
+end Omega.Array
