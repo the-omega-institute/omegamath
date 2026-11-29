@@ -26,3 +26,6 @@ at each input. The original function equality is equivalent to equality of these
 two projections for every bound. See OmegaChecks.InitInventory.FinAddition.
 Specializing the definition of natAdd at zero would change the public reduction
 of val_natAdd at a variable offset. -/
+
+port_proof Fin.natAdd_last by_reflexivity
+port_proof Fin.castSucc_natAdd by_reflexivity

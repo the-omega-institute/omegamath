@@ -176,6 +176,67 @@ public theorem List.ofFn_succ : type_of% @_root_.List.ofFn_succ := by
   intro α n f
   exact Fin.foldr_succ (fun i xs => f i :: xs) []
 
+public theorem List.ofFn_succ_last : type_of% @_root_.List.ofFn_succ_last := by
+  intro α n f
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    rw [_root_.List.ofFn_succ]
+    have e := ih (f := fun i => f i.succ)
+    rw [e, _root_.List.ofFn_succ (f := fun i => f i.castSucc)]
+    rfl
+
+public theorem List.map_ofFn : type_of% @_root_.List.map_ofFn := by
+  intro n α β f g
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    rw [_root_.List.ofFn_succ, _root_.List.ofFn_succ (f := g ∘ f)]
+    exact congrArg (g (f 0) :: ·) (ih (f := fun i => f i.succ))
+
+public theorem List.getElem_ofFn : type_of% @_root_.List.getElem_ofFn := by
+  intro n α i f h
+  induction n generalizing i with
+  | zero => exact (False.elim (Nat.not_lt_zero _ h))
+  | succ n ih =>
+    cases i with
+    | zero => simp only [_root_.List.ofFn_succ, _root_.List.getElem_cons_zero]; rfl
+    | succ i =>
+      simp only [_root_.List.ofFn_succ, _root_.List.getElem_cons_succ]
+      exact ih (f := fun j => f j.succ) _
+
+public theorem List.ofFn_getElem : type_of% @_root_.List.ofFn_getElem := by
+  intro α xs
+  induction xs with
+  | nil => rfl
+  | cons a xs ih =>
+    rw [_root_.List.ofFn_succ]
+    exact congrArg (a :: ·) ih
+
+public theorem List.mem_ofFn : type_of% @_root_.List.mem_ofFn := by
+  intro α n f a
+  induction n with
+  | zero =>
+    constructor
+    · intro h
+      exact nomatch h
+    · intro ⟨i, _⟩
+      exact Fin.elim0 i
+  | succ n ih =>
+    rw [_root_.List.ofFn_succ]
+    constructor
+    · intro h
+      cases h with
+      | head => exact ⟨0, rfl⟩
+      | tail _ h =>
+        obtain ⟨i, hi⟩ := (ih (f := fun i => f i.succ)).mp h
+        exact ⟨i.succ, hi⟩
+    · intro ⟨i, h⟩
+      obtain ⟨i, hi⟩ := i
+      cases i with
+      | zero => exact h ▸ .head _
+      | succ i => exact .tail _ ((ih (f := fun i => f i.succ)).mpr ⟨⟨i, Nat.lt_of_succ_lt_succ hi⟩, h⟩)
+
 public theorem Fin.foldl_cons_eq_append : type_of% @_root_.Fin.foldl_cons_eq_append := by
   intro n α f xs
   induction n generalizing xs with

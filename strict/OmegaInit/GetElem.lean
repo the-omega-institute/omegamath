@@ -46,3 +46,5 @@ port_definition List.instGetElem?NatLtLength with_native_code with_pinned_visibi
 attribute [instance] Omega.List.instGetElem?NatLtLength
 port_proof List.get?Internal_eq_getElem? by_reflexivity
 port_proof List.get!Internal_eq_getElem! by_reflexivity
+
+port_proof GetElem.getElem.congr_simp by_constructive_casts

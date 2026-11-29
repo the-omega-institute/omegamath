@@ -7,6 +7,7 @@ module
 prelude
 import all OmegaInit.Prelude
 public import OmegaInit.Data.Fin.Basic
+import OmegaInit.Data.Fin.Lemmas
 public import OmegaInit.Control.Lawful.Basic
 public import OmegaInit.WF
 
@@ -31,6 +32,8 @@ port_structural_code Fin.foldr.loop on_arg 4 using
 port_definition Fin.foldr with_native_code
 port_proof Fin.foldr_zero by_reflexivity
 port_alternative_proof Fin.foldr_succ from OmegaChecks.InitPort.Alternatives.Fin
+port_alternative_proof Fin.foldr_succ_last from OmegaChecks.InitPort.Alternatives.Fin
+port_alternative_proof Fin.foldr_add from OmegaChecks.InitPort.Alternatives.Fin
 
 port_definition Fin.foldlM with_native_code
 port_proof Fin.foldlM_zero by_reflexivity
