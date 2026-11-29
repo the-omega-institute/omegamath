@@ -247,8 +247,8 @@ private def sparseMatcherBody (source : Environment) (body : Expr) : CoreM Expr 
       pure source
     else
       let pinned := (← getMainModule).replacePrefix `OmegaInit `Init
-      importModules #[{module := pinned, importAll := true},
-        {module := `OmegaChecks.InitCompiler.ProofRules, importAll := true}] {}
+      pinnedEnvironment #[{module := pinned, importAll := true},
+        {module := `OmegaChecks.InitCompiler.ProofRules, importAll := true}]
   unless (Kernel.check comparison {} candidate).isOk && Kernel.isDefEqGuarded comparison {} candidate body do
     throwError "constructor mask proof differs from the pinned matcher"
   ofExcept (translateProofTerm source candidate)
@@ -359,7 +359,7 @@ private def annotateDefaultType (name : Name) (translated : Expr) : CoreM Expr :
       let expose := !stx[3][1].isNone
       if expose then
         let owner := (← getMainModule).replacePrefix `OmegaInit `Init
-        let publicEnv ← importModules #[{module := owner}] {} (level := .exported)
+        let publicEnv ← pinnedEnvironment #[{module := owner}] .exported
         unless (publicEnv.find? info.name).any (·.isTheorem) do
           throwError "the pinned public interface hides the proof"
       Lean.addDecl (.thmDecl {target with value := term, all := [target.name]}) (forceExpose := expose)
@@ -379,15 +379,6 @@ private def annotateDefaultType (name : Name) (translated : Expr) : CoreM Expr :
       | _ => throwError "this proof needs a constructive implementation"
     if isProtected src info.name then modifyEnv (addProtected · target.name)
 
-private initialize alternativeSources : IO.Ref (NameMap Environment) ← IO.mkRef {}
-
-/-- Commands in one Lean file can reuse many proofs from the same compiled module. -/
-private def alternativeSource (owner : Name) : IO Environment := do
-  if let some env := (← alternativeSources.get).find? owner then return env
-  let env ← importModules #[{module := owner}] {} (level := .private)
-  alternativeSources.modify (·.insert owner env)
-  return env
-
 /-- Use a checked constructive implementation of an official theorem or definition. -/
 @[command_parser, builtin_command_parser] def portAlternativeProof := leading_parser
   ("port_alternative_proof " <|> "port_alternative_definition ") >> ident >> " from " >> ident >>
@@ -405,7 +396,7 @@ private def alternativeSource (owner : Name) : IO Environment := do
   unless equivalent || stx[6].isNone do throwError "type unfolding requires a checked equivalent type"
   if !stx[4].isNone && isProof != (expose || equivalent || useRules) then throwError "incompatible implementation option"
   unless scope.isPrefixOf owner && info.isTheorem == isProof do throwError "unexpected alternative kind or module"
-  let model ← alternativeSource owner
+  let model ← officialEnvironment owner
   let name := scope ++ info.name
   let some alt := model.find? name | throwError "missing constructive implementation {name}"
   unless alt.isTheorem == isProof && !alt.isUnsafe && !alt.isPartial &&
@@ -423,7 +414,7 @@ private def alternativeSource (owner : Name) : IO Environment := do
   unless params.length == levels.length do throwError "different universe binders"
   let pinnedType ← if equivalent then do
     let originalOwner := (← getMainModule).replacePrefix `OmegaInit `Init
-    let visible ← importModules #[{module := originalOwner}] {} (level := .exported)
+    let visible ← pinnedEnvironment #[{module := originalOwner}] .exported
     let type ← if stx[6].isNone then pure alt.type else do
       let wrapper := stx[6][1].getId
       unless alt.type.getUsedConstants.contains wrapper && (src.find? wrapper).any (· matches .defnInfo _) do
@@ -452,7 +443,7 @@ private def alternativeSource (owner : Name) : IO Environment := do
     if isProof then
       if expose then
         let original := (← getMainModule).replacePrefix `OmegaInit `Init
-        let publicEnv ← importModules #[{module := original}] {} (level := .exported)
+        let publicEnv ← pinnedEnvironment #[{module := original}] .exported
         unless (publicEnv.find? info.name).any (·.isTheorem) do throwError "the pinned public interface hides the proof"
       withExporting <| Lean.addDecl (.thmDecl {info.toConstantVal with name := target, type, value, all := [target]})
         (forceExpose := expose)
@@ -537,7 +528,7 @@ private def installRuntimeExtern (src : Environment) (name : Name) : CoreM Unit 
   let name := ci.name
   let target := omegaName name
   let owner := (← getMainModule).replacePrefix `OmegaInit `Init
-  let source ← importModules #[{module := owner}] {} (level := .exported)
+  let source ← pinnedEnvironment #[{module := owner}] .exported
   let env ← getEnv
   unless env.contains target do throwError "missing ported definition {target}"
   if let some kind := Compiler.getInlineAttribute? source name then
@@ -607,7 +598,7 @@ private def installRuntimeExtern (src : Environment) (name : Name) : CoreM Unit 
       modifyEnv (markMeta · name)
     let expose ← if stx[4].isNone then pure true else do
       let owner := (← getMainModule).replacePrefix `OmegaInit `Init
-      let publicEnv ← importModules #[{module := owner}] {} (level := .exported)
+      let publicEnv ← pinnedEnvironment #[{module := owner}] .exported
       pure (publicEnv.hasExposedBody defn.name)
     withExporting (isExporting := expose) do
       Lean.addDecl (.defnDecl {defn with name, type, value, all := defn.all.map omegaName}) (forceExpose := expose)
@@ -664,7 +655,7 @@ equality at every argument in the strict kernel. Its logical definition stays av
   let certificate ← liftTermElabM (realizeGlobalConstNoOverloadWithInfo stx[3])
   let algorithm? ← if stx[4].isNone then pure none else do
     let moduleName := stx[4][1].getId
-    let model ← alternativeSource moduleName
+    let model ← officialEnvironment moduleName
     let nativeName := `OmegaChecks.InitPort.Alternatives.Runtime ++ entry.toDeclName
     let some (.defnInfo algorithm) := model.find? nativeName | throwError "missing bounded decision implementation {nativeName}"
     unless algorithm.safety == .safe && model.getModuleIdxFor? nativeName == model.getModuleIdx? moduleName do

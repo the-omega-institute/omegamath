@@ -11,15 +11,19 @@ import OmegaChecks.InitCompiler.NatProofs
 open Lean
 namespace OmegaChecks.InitCompiler
 
-private initialize cachedOwner : IO.Ref (Option (Name × Environment)) ← IO.mkRef none
+private initialize importedViews : IO.Ref (List ((Array Import × OLeanLevel) × Environment)) ←
+  IO.mkRef []
 
-/-- The Lean frontend repeatedly elaborates declarations in the same source module. -/
-public def officialEnvironment (owner : Name) : IO Environment := do
-  if let some (cached, env) ← cachedOwner.get then
-    if cached == owner then return env
-  let env ← importModules #[{module := owner}] {}
-  cachedOwner.set (some (owner, env))
+/-- Share each pinned import view across the commands elaborated in one Lean frontend. -/
+public def pinnedEnvironment (imports : Array Import) (level := OLeanLevel.private) : IO Environment := do
+  let key := (imports, level)
+  if let some env := (← importedViews.get).lookup key then return env
+  let env ← importModules imports {} (level := level)
+  importedViews.modify ((key, env) :: ·)
   return env
+
+public def officialEnvironment (owner : Name) : IO Environment :=
+  pinnedEnvironment #[{module := owner}]
 
 /-- Expand the local implementation of the transport rules once for each elaboration process. -/
 private initialize cachedRules : IO.Ref (Option (NameMap ConstantInfo)) ← IO.mkRef none
@@ -27,7 +31,7 @@ private initialize cachedRules : IO.Ref (Option (NameMap ConstantInfo)) ← IO.m
 public def loadConstructiveRules : IO (NameMap ConstantInfo) := do
   if let some rules ← cachedRules.get then return rules
   let ruleModule := `OmegaChecks.InitCompiler.ProofRules
-  let ruleEnv ← importModules #[{module := ruleModule}] {} (level := .private)
+  let ruleEnv ← pinnedEnvironment #[{module := ruleModule}]
   let mut proofRules := {}
   for name in #[`notLtDecidable, `notLtOrDecidable, `iteCongr, `diteCongr, `forallDomain, `decideCongr, `natBEq, `intBEq, `intBNe, `intBLt, `intBLe,
                 `polyBEq, `ringPowerBEq, `ringMonBEq, `ringPolyBEq] do
