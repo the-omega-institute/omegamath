@@ -49,8 +49,10 @@ attribute [simp] Omega.Std.Iterators.ULiftT.run_pure Omega.Std.Iterators.ULiftT.
 attribute [simp] Omega.Std.Iterators.Types.ULiftIterator.mk.sizeOf_spec
 attribute [always_inline, inline] Omega.Std.Iterators.ULiftT.run Omega.Std.Iterators.Types.ULiftIterator.Monadic.modifyStep Omega.Std.IterM.uLift
 
-/- Std.Iterators.instLawfulMonadULiftT remains open. The pinned applicative
-associativity proof uses function extensionality for continuations of an arbitrary monad.
+/- Std.Iterators.instLawfulMonadULiftT remains open. Its original type is
+equivalent to the three sequencing laws seqLeft_eq, seq_pure and seq_assoc for the
+lifted operations. ULiftMonad.instanceIff constructs the other ten laws from the
+base monad laws in OmegaChecks.InitInventory.ULiftMonad.
 
 Std.Iterators.Types.ULiftIterator.instIteratorLoop uses the default loop on an iterator
 without a finiteness assumption. Its original implementation remains open.

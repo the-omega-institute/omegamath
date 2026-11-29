@@ -3,6 +3,7 @@ public import Lean
 import OmegaChecks.InitPort.Translation
 import OmegaChecks.InitPort.StrictReplay
 meta import OmegaChecks.InitPort.StrictReplay
+import OmegaChecks.InitInventory.ULiftMonad
 import OmegaChecks.InitInventory.EnvelopeCancellation
 import OmegaChecks.InitInventory.ModuleEnvelopeExact
 import OmegaChecks.InitInventory.PublicReduction
@@ -85,6 +86,8 @@ private def installedModules (dir : System.FilePath) (root : Name) : IO (Array N
 /-- Additional logical consequences with separate proof terms. These do not discharge a
 missing official interface in the completeness check. -/
 private def logicalConsequence? (owner name : Name) : Option (Name × Name) := do
+  if owner == `Init.Data.Iterators.Combinators.Monadic.ULift && name == ``Std.Iterators.instLawfulMonadULiftT then
+    return (``OmegaChecks.InitBoundaries.ULiftMonad.AllSequencing, ``OmegaChecks.InitBoundaries.ULiftMonad.sequencingOfInstance)
   if let some entry := OmegaChecks.InitBoundaries.ContainerEquality.witnesses.lookup name then
     return entry
   if let some entry := OmegaChecks.InitBoundaries.MonadicZip.consequence? owner name then
@@ -1022,6 +1025,7 @@ def main (args : List String) : IO Unit := do
     {module := `OmegaChecks.InitInventory.WeakRingComparison}, {module := `OmegaChecks.InitInventory.Scan},
     {module := `OmegaChecks.InitInventory.MonadLift},
     {module := `OmegaChecks.InitInventory.OrderedFieldModel},
+    {module := `OmegaChecks.InitInventory.ULiftMonad},
     {module := `OmegaChecks.InitInventory.FieldNormalization}] {} (level := .private)
   let lib ← getLibDir sysroot
   searchPathRef.set [lib]
