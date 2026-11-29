@@ -623,9 +623,9 @@ port_proof List.contains_eq_mem using containsDecideMem
 
 end Omega.List
 
-/- The official facade registers length_tail, contains_eq_mem and replace_of_not_mem
-   with simp, and the first two with grind. The isolated surface verifier does not
-   support these public simp rewrite entries at this owner. -/
+attribute [simp] Omega.List.contains_eq_mem Omega.List.length_tail Omega.List.replace_of_not_mem
+port_grind_pattern List.contains_eq_mem
+port_grind_pattern List.length_tail
 
 port_proof List.forall_mem_nil by_constructive_casts
 

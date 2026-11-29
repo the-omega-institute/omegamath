@@ -52,6 +52,7 @@ port_proof List.get?Internal_eq_getElem? by_reflexivity
 port_proof List.get!Internal_eq_getElem! by_reflexivity
 
 port_proof GetElem.getElem.congr_simp by_constructive_casts
+port_congr_kinds GetElem.getElem.congr_simp
 
 port_proof List.getElem?_eq_getElem by_constructive_casts
 

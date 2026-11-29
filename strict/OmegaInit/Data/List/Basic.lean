@@ -552,8 +552,7 @@ port_proof List.mem_of_elem_eq_true by_constructive_rules
 port_proof List.instDecidableMemOfLawfulBEq._proof_1 by_constructive_rules
 port_definition List.instDecidableMemOfLawfulBEq with_native_code by_constructive_casts with_pinned_visibility
 attribute [instance] Omega.List.instDecidableMemOfLawfulBEq
-/- Ordinary imports expose the pinned elem body. The isolated surface verifier
-   does not support the elaborator recursion tag for this module. -/
+port_equation_metadata List.elem
 port_equation_metadata List.insert
 
 port_inductive List.Mem.below

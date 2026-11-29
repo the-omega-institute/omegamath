@@ -582,6 +582,9 @@ def main():
                 source = (HERE / "consumers/ListSearchConsumer.lean").read_text()
                 client = source.replace("import Init.", "import OmegaInit.").replace("_root_.", "Omega.")
                 run("lean", "--stdin", text=True, input=client, env=hosted_env)
+            if args.seed is None and (hosted / "OmegaInit/Data/List/Nat/Count.olean").is_file():
+                run("lean", HERE / "consumers/ListCountTactics.lean",
+                    env={**hosted_env, "LEAN_ABORT_ON_PANIC": "1"})
             if has_interfaces(product / "inventory.jsonl", {"Init.Data.List.Basic": {
                     "List.elem", "List.contains", "List.insert"}}):
                 run("lean", HERE / "consumers/ListMembership.lean", env=hosted_env)

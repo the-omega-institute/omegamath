@@ -2,6 +2,7 @@ module
 public import Lean
 public import OmegaChecks.InitCompiler.RootNames
 import OmegaChecks.InitPort.Translation
+import OmegaChecks.InitCompiler.GrindPatterns
 import OmegaChecks.InitPort.UnsafeRuntime
 import OmegaChecks.InitPort.WordNative
 import OmegaChecks.InitPort.FloatArrayNative
@@ -502,10 +503,15 @@ private def checkElaboration (env full : Environment) (reference? : Option Envir
       continue
     if owner == `OmegaInit.Data.ByteArray.Bootstrap && ext == Meta.funIndInfoExt.name then
       continue
+    if #[`OmegaInit.Data.List.Nat.Count, `OmegaInit.Data.List.Lemmas].contains owner &&
+        ext == Meta.Grind.grindExt.ext.name then continue
+    if owner == `OmegaInit.Data.List.Basic &&
+        #[Meta.recExt.name, Elab.Structural.eqnInfoExt.name].contains ext then
+      continue
     if owner == `OmegaInit.Data.Array.GetLit &&
         #[Meta.recExt.name, Elab.Structural.eqnInfoExt.name, backwardDefeqAttr.ext.name].contains ext then
       continue
-    if #[`OmegaInit.Data.Order.MinMaxOn, `OmegaInit.Data.Array.GetLit, `OmegaInit.Data.Array.QSort.Basic,
+    if #[`OmegaInit.ByCases, `OmegaInit.GetElem, `OmegaInit.Data.Order.MinMaxOn, `OmegaInit.Data.Array.GetLit, `OmegaInit.Data.Array.QSort.Basic,
         `OmegaInit.Data.BitVec.Basic].contains owner &&
         ext == Meta.congrKindsExt.name then
       continue
@@ -736,14 +742,15 @@ private def checkDefEqTags (strict full pinned : Environment) (owner : Name) (id
       throw <| IO.userError s!"{tag.ext.name} tags differ in {owner}"
     for n in actual do checkReflexiveTheorem (if isPrivateName n then full else strict) n
 
-/-- Ordinary array-literal clients unfold a structural recursion through its registered matcher. -/
-private def checkArrayLiteralEquations (strict pinned : Environment) (idx officialIdx : ModuleIdx) : IO Unit := do
+/-- Compare the recursion metadata used by ordinary unfolding at the selected definitions. -/
+private def checkStructuralEquations (strict pinned : Environment) (idx officialIdx : ModuleIdx)
+    (selected : Name → Bool) : IO Unit := do
   let rename := InitKernelPort.portName
   let eqns := Elab.Structural.eqnInfoExt
   let actual := eqns.getModuleEntries strict idx
-  let expected := eqns.getModuleEntries pinned officialIdx
+  let expected := (eqns.getModuleEntries pinned officialIdx).filter fun (n, _) => selected n
   unless actual.size == expected.size && expected.size == 1 do
-    throw <| IO.userError "unexpected structural equation count for array literals"
+    throw <| IO.userError "unexpected structural equation count"
   for (name, b) in expected do
     let some a := eqns.find? strict (rename name) | throw <| IO.userError s!"missing equation for {name}"
     unless a.declName == rename b.declName && a.declNames == b.declNames.map rename &&
@@ -752,8 +759,13 @@ private def checkArrayLiteralEquations (strict pinned : Environment) (idx offici
         a.fixedParamPerms.perms == b.fixedParamPerms.perms && a.fixedParamPerms.revDeps == b.fixedParamPerms.revDeps &&
         a.type == InitKernelPort.translate rename b.type && a.value == InitKernelPort.translate rename b.value do
       throw <| IO.userError s!"structural equation differs for {name}"
-  unless Meta.recExt.getModuleEntries strict idx == (Meta.recExt.getModuleEntries pinned officialIdx).map rename do
-    throw <| IO.userError "recursive definition tags differ for array literals"
+  let pinnedTags := (Meta.recExt.getModuleEntries pinned officialIdx).filter selected
+  unless Meta.recExt.getModuleEntries strict idx == pinnedTags.map rename do
+    throw <| IO.userError "recursive definition tags differ"
+
+private def checkArrayLiteralEquations (strict pinned : Environment) (idx officialIdx : ModuleIdx) : IO Unit := do
+  checkStructuralEquations strict pinned idx officialIdx (fun _ => true)
+  let rename := InitKernelPort.portName
   let matchers := Meta.Match.Extension.extension
   unless (matchers.getModuleEntries strict idx).size == (matchers.getModuleEntries pinned officialIdx).size do
     throw <| IO.userError "array literal matcher count differs"
@@ -762,6 +774,22 @@ private def checkArrayLiteralEquations (strict pinned : Environment) (idx offici
       unless (Compiler.getInlineAttribute? strict (rename ci.name)) ==
           (Compiler.getInlineAttribute? pinned ci.name) do
         throw <| IO.userError s!"inline attribute differs for {ci.name}"
+
+/-- Compare each registered theorem and its E-matching search keys in pinned order. -/
+private def checkListGrindPatterns (strict pinned : Environment) (owner : Name) (idx officialIdx : ModuleIdx) : IO Unit := do
+  let ext := Meta.Grind.grindExt.ext
+  let actual := ext.getModuleEntries strict idx
+  if actual.isEmpty then return
+  let source := ext.getModuleEntries pinned officialIdx
+  let expected := if owner == `OmegaInit.Data.List.Nat.Count then source else source.filter fun
+    | .global (.ematch t) => t.origin == .decl `List.contains_eq_mem || t.origin == .decl `List.length_tail
+    | _ => false
+  unless actual.size == expected.size do throw <| IO.userError s!"grind rule count differs in {owner}"
+  for (entry, original) in actual.zip expected do
+    let .global (.ematch a) := entry | throw <| IO.userError s!"unexpected grind entry in {owner}"
+    let .global (.ematch b) := original | throw <| IO.userError s!"unexpected upstream grind entry in {owner}"
+    unless InitCompiler.GrindPatterns.same a (← IO.ofExcept (InitCompiler.GrindPatterns.translate b)) do
+      throw <| IO.userError s!"grind pattern differs for {b.proof}"
 
 /-- Compare an entire method-specification simp module in registration order. Both
 sides must export global theorem entries, with the same proof and discrimination keys. -/
@@ -788,13 +816,17 @@ private def checkSimp (strict reference : Environment) (owner : Name) (idx : Mod
     `OmegaInit.Data.Iterators.Combinators.Monadic.Attach, `OmegaInit.Data.Iterators.Producers.Monadic.List,
     `OmegaInit.Data.Iterators.Combinators.Monadic.Take, `OmegaInit.Data.Iterators.Combinators.Monadic.ULift,
     `OmegaInit.Data.Iterators.PostconditionMonad].contains owner
-  if directRules || #[`OmegaInit.Data.Int.Cooper, `OmegaInit.BinderNameHint, `OmegaInit.Data.Order.MinMaxOn,
+  let membershipRules := owner == `OmegaInit.Data.List.Lemmas && !entries.isEmpty
+  if directRules || membershipRules || #[`OmegaInit.Data.Int.Cooper, `OmegaInit.BinderNameHint, `OmegaInit.Data.Order.MinMaxOn,
       `OmegaInit.Data.ByteArray.Bootstrap, `OmegaInit.SizeOfLemmas].contains owner then
     let some officialIdx := reference.getModuleIdx? (counterpart owner)
       | throw <| IO.userError s!"missing simp registration owner for {owner}"
     let source := ext.getModuleEntries reference officialIdx
     -- These modules register direct equations and omit proposition equalities generated by simp.
-    let expected := if directRules then source.filter fun
+    let expected := if membershipRules then source.filter fun
+      | .global (.thm r) => #[`List.contains_eq_mem, `List.length_tail, `List.replace_of_not_mem].contains r.origin.key
+      | _ => false
+      else if directRules then source.filter fun
       | .global (.thm r) => r.proof.isConstOf r.origin.key &&
           strict.getModuleIdxFor? (InitKernelPort.portName r.origin.key) == some idx
       | _ => false
@@ -908,6 +940,13 @@ def check (strict : Environment) (full? : Option Environment := none) : IO (Arra
             actual.all (fun n => strict.getModuleIdxFor? n == some idx && (IR.findEnvDecl strict n).isSome) do
           throw <| IO.userError "incorrect bitvector literal declaration metadata"
       checkElaboration strict full (some pinned) port idx
+      if #[`OmegaInit.Data.List.Nat.Count, `OmegaInit.Data.List.Lemmas].contains port then
+        let some officialIdx := reference.getModuleIdx? official | throw <| IO.userError s!"missing {official}"
+        checkListGrindPatterns strict reference port idx officialIdx
+      if port == `OmegaInit.Data.List.Basic && (!(Meta.recExt.getModuleEntries strict idx).isEmpty ||
+          !(Elab.Structural.eqnInfoExt.getModuleEntries strict idx).isEmpty) then
+        let some officialIdx := reference.getModuleIdx? official | throw <| IO.userError s!"missing {official}"
+        checkStructuralEquations strict reference idx officialIdx (· == `List.elem)
       if #[`OmegaInit.BinderNameHint, `OmegaInit.MethodSpecsSimp, `OmegaInit.Data.Nat.Sqrt.Lemmas, `OmegaInit.Data.Array.GetLit,
           `OmegaInit.Data.ByteArray.Bootstrap, `OmegaInit.Data.String.PosRaw].contains port then
         checkDefEqTags strict full reference port idx
@@ -955,15 +994,19 @@ def check (strict : Environment) (full? : Option Environment := none) : IO (Arra
         unless pinnedName == `Std.Iter.uLift && strictName == InitKernelPort.portName pinnedName do
           throw <| IO.userError s!"cbv opacity differs for {port}"
       if port == `OmegaInit.MethodSpecsSimp then checkMethodSpecsSimp strict reference idx
-      if #[`OmegaInit.Data.Order.MinMaxOn, `OmegaInit.Data.Array.GetLit, `OmegaInit.Data.Array.QSort.Basic,
+      if #[`OmegaInit.ByCases, `OmegaInit.GetElem, `OmegaInit.Data.Order.MinMaxOn, `OmegaInit.Data.Array.GetLit, `OmegaInit.Data.Array.QSort.Basic,
           `OmegaInit.Data.BitVec.Basic].contains port then
         let some officialIdx := reference.getModuleIdx? official | throw <| IO.userError s!"missing {official}"
         if port == `OmegaInit.Data.Array.GetLit then checkArrayLiteralEquations strict reference idx officialIdx
         let pinnedKinds := Meta.congrKindsExt.getModuleEntries reference officialIdx
-        let expected := pinnedKinds.map fun (n, kinds) => (InitKernelPort.portName n, kinds)
+        let checked := if port == `OmegaInit.GetElem then
+          pinnedKinds.filter (·.1 == `GetElem.getElem.congr_simp)
+        else pinnedKinds
+        let expected := checked.map fun (n, kinds) => (InitKernelPort.portName n, kinds)
         let actual := Meta.congrKindsExt.getModuleEntries strict idx
-        unless actual.size == expected.size && expected.all (fun (n, kinds) =>
-            actual.find? (·.1 == n) |>.any (·.2 == kinds)) do
+        let acceptDetached := actual.isEmpty && (port == `OmegaInit.ByCases || port == `OmegaInit.GetElem)
+        unless acceptDetached || (actual.size == expected.size && expected.all (fun (n, kinds) =>
+            actual.find? (·.1 == n) |>.any (·.2 == kinds))) do
           throw <| IO.userError s!"congruence argument kinds differ in {port}"
       if hasPinnedListCompilerRule port then
         let some upstream := reference.getModuleIdx? official | throw <| IO.userError s!"missing {official}"

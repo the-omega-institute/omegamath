@@ -38,9 +38,6 @@ port_private_declaration List.filter.match_1.eq_1 keeping_private_names
 port_private_declaration List.filter.match_1.eq_2 keeping_private_names
 port_private_declaration List.filter.match_1.splitter keeping_private_names
 port_private_declaration List.le_countP_tail._proof_1_1 keeping_private_names
-/- The pinned grind rules for countP_set, count_set, countP_replace, count_replace
-and count_insert, and the patterns for le_countP_tail and le_count_tail, are
-available through the official facade. The isolated prelude has no grind parser. -/
 port_proof List.Sublist.le_countP by_constructive_rules
 port_proof List.countP_replace by_constructive_rules
 port_proof List.countP_set by_constructive_rules
@@ -56,3 +53,11 @@ port_proof List.IsInfix.le_count by_constructive_rules
 port_proof List.IsPrefix.le_count by_constructive_rules
 port_proof List.IsSuffix.le_count by_constructive_rules
 port_proof List.le_count_tail by_constructive_rules
+
+port_grind_pattern List.countP_set
+port_grind_pattern List.count_set
+port_grind_pattern List.countP_replace
+port_grind_pattern List.count_replace
+port_grind_pattern List.count_insert
+port_grind_pattern List.le_countP_tail
+port_grind_pattern List.le_count_tail

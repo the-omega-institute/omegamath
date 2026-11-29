@@ -15,4 +15,5 @@ port_proof apply_ite by_finite_cases
 port_proof dite_eq_ite by_reflexivity
 port_proof dif_eq_if by_reflexivity
 port_proof ite.congr_simp by_constructive_casts
+port_congr_kinds ite.congr_simp
 port_definition «tacticBy_cases_:_» with_native_code

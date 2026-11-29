@@ -121,7 +121,8 @@ end Bool
 
 port_proof beq_eq_false_iff_ne by_constructive_rules
 
-/- The isolated simplifier cannot register this Omega.Iff without the host True. -/
+/- The pinned simp rewrite uses beq_eq_false_iff_ne._simp_1, a proposition
+   equality proved with propext. Its constructive iff is available above. -/
 
 namespace Omega
 

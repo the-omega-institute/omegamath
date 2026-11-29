@@ -1,5 +1,6 @@
 import Lean
 import OmegaChecks.InitCompiler.Dynamic
+import OmegaChecks.InitCompiler.GrindPatterns
 import Lean.Compiler.LCNF.PhaseExt
 import Lean.Compiler.LCNF.PublicDeclsExt
 import Lean.Compiler.IR.CompilerM
@@ -559,6 +560,29 @@ private def installRuntimeExtern (src : Environment) (name : Name) : CoreM Unit 
     throwError "incompatible pinned native primitive {name}"
   let n := omegaName name
   modifyEnv fun env => externAttr.ext.addEntry (asyncDecl := n) env (n, ⟨[.standard `all symbol]⟩)
+
+/-- Install the pinned rule, including user-selected E-matching patterns. -/
+@[command_parser, builtin_command_parser] def portGrindPattern := leading_parser
+  "port_grind_pattern " >> ident
+
+@[builtin_command_elab portGrindPattern] def elabPortGrindPattern : CommandElab := fun stx => do
+  let (src, ci) ← officialDeclaration stx[1]
+  let owner := (← getMainModule).replacePrefix `OmegaInit `Init
+  let idx := (src.getModuleIdx? owner).get!
+  let ext := Meta.Grind.grindExt
+  let rules := (ext.ext.getModuleEntries src idx).filterMap fun
+    | .global (.ematch t) => if t.origin == .decl ci.name then some t else none
+    | _ => none
+  let #[rule] := rules | throwError "expected one global grind pattern for {ci.name}"
+  let rule ← ofExcept (GrindPatterns.translate rule)
+  let env ← getEnv
+  let some proof := env.find? (omegaName ci.name) | throwError "missing grind theorem {ci.name}"
+  unless proof.isTheorem && proof.type.equal (InitKernelPort.translate InitKernelPort.portName ci.type) do
+    throwError "grind theorem type differs for {ci.name}"
+  for p in rule.patterns do
+    unless p.getUsedConstants.all (fun n => env.contains n || n == Name.mkSimple "[grind_dontcare]") do
+      throwError "missing strict constant in grind pattern for {ci.name}"
+  ext.add (.ematch rule) .global
 
 /-- Restore the public matcher and structural equation data used by unfolding clients. -/
 @[command_parser, builtin_command_parser] def portEquationMetadata := leading_parser
