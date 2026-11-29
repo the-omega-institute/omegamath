@@ -470,3 +470,24 @@ port_structural_code List.zipWith on_arg 5
 port_proof List.length_set by_constructive_casts
 
 port_alternative_proof List.of_concat_eq_concat from OmegaChecks.InitPort.Alternatives.List
+
+port_definition List.eraseIdx._f
+port_definition List.takeWhile._f
+port_definition List.takeWhile with_pinned_visibility
+port_structural_code List.takeWhile on_arg 3
+port_definition List.eraseP._f
+port_definition List.eraseP with_pinned_visibility
+port_structural_code List.eraseP on_arg 3
+port_definition List.replace.match_1 with_native_code
+port_definition List.replace._f
+port_definition List.replace with_pinned_visibility
+port_structural_code List.replace on_arg 3
+port_definition List.zipIdx._f
+port_definition List.zipIdx with_pinned_visibility
+port_structural_code List.zipIdx on_arg 2
+port_definition List.modifyTailIdx.go._f
+port_definition List.modifyTailIdx.go with_pinned_visibility
+port_structural_code List.modifyTailIdx.go on_arg 3
+port_definition List.modifyTailIdx with_native_code with_pinned_visibility
+port_definition List.modify with_native_code with_pinned_visibility
+port_definition List.insertIdx with_native_code with_pinned_visibility
