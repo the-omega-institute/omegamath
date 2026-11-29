@@ -1,0 +1,41 @@
+/-
+Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Sebastian Graf
+-/
+module
+prelude
+public import OmegaInit.Internal.Order.Basic
+public import OmegaInit.Control.Except
+public import OmegaInit.Control.Option
+public import OmegaInit.Control.State
+
+port_native_records Lean.Order.MonadTail
+attribute [instance] Omega.Lean.Order.MonadTail.instCCPO
+port_definition Lean.Order.MonadTail.ctorIdx with_native_code
+port_definition Lean.Order.MonadTail.noConfusionType
+port_definition Lean.Order.MonadTail.noConfusion
+port_definition Lean.Order.MonadTail.mk.noConfusion
+
+port_proof ReaderT.bind.eq_1 by_reflexivity
+port_proof StateT.bind.eq_1 by_reflexivity
+port_proof Lean.Order.instMonadTailExceptT._proof_2
+port_proof Lean.Order.instMonadTailExceptT._proof_1
+port_definition Lean.Order.instMonadTailExceptT with_native_code
+attribute [instance] Omega.Lean.Order.instMonadTailExceptT
+port_proof Lean.Order.instMonadTailOptionT._proof_1
+port_definition Lean.Order.instMonadTailOptionT with_native_code
+attribute [instance] Omega.Lean.Order.instMonadTailOptionT
+
+/- MonadTail.monotone_bind_right has a checked pointwise formulation in the
+generated product. Its pinned type refers to the pointwise partial order instOrderPi.
+The StateT and ReaderT instances instMonadTailStateT and instMonadTailReaderT use
+instCCPOPi. The same ReaderT instance is required by instMonadTailStateRefT'.
+Constructing these three transformer instances at their original types remains open.
+
+For instCCPOSTOfNonempty, instMonadTailId, instMonadTailOption, instMonadTailExcept,
+instMonadTailST, instMonadTailBaseIO, instMonadTailESTOfNonempty,
+instMonadTailEIOOfNonempty and instMonadTailIO, InitBoundaries.InternalOrder.tailDecisionChains
+records the individual reductions from their order instances to excluded middle.
+The pinned ST.bot' returns an output whose type contains a chosen bottom value.
+InitBoundaries.InternalOrder.familyChoiceOfSTBottom recovers choice from this operation. -/

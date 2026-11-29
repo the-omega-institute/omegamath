@@ -535,6 +535,7 @@ port_native_records Applicative, Monad
 
 port_definition instInhabitedForallOfMonad with_native_code
 port_definition instInhabitedOfMonad with_native_code
+port_proof instNonemptyOfMonad by_constructive_casts
 port_definition ReaderT.read with_native_code
 port_definition ReaderT.pure with_native_code
 port_definition ReaderT.bind with_native_code
@@ -921,6 +922,7 @@ attribute [instance] Omega.Applicative.toSeqLeft
 attribute [instance] Omega.Applicative.toSeqRight
 attribute [instance] Omega.Monad.toApplicative
 attribute [instance] Omega.Monad.toBind
+attribute [instance] Omega.instNonemptyOfMonad
 attribute [instance] Omega.ReaderT.instMonadLift
 attribute [instance] Omega.ReaderT.instMonad
 

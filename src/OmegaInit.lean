@@ -60,6 +60,7 @@ public import OmegaInit.Data.Iterators.Internal
 public import OmegaInit.Data.Iterators.Lemmas.Combinators.FlatMap
 public import OmegaInit.Data.Iterators.Lemmas.Combinators.Monadic.FilterMap
 public import OmegaInit.Data.Iterators.Producers.List
+public import OmegaInit.Data.Iterators.Producers
 public import OmegaInit.Data.Iterators.Producers.Monadic.List
 public import OmegaInit.Data.Iterators.PostconditionMonad
 public import OmegaInit.Data.LawfulHashable
@@ -81,6 +82,7 @@ public import OmegaInit.Data.List.ToArrayImpl
 public import OmegaInit.Data.Nat
 public import OmegaInit.Data.OfScientific.Basic
 public import OmegaInit.Data.Option.Array
+public import OmegaInit.Data.Option
 public import OmegaInit.Data.Option.Attach
 public import OmegaInit.Data.Option.Basic
 public import OmegaInit.Data.Option.BasicAux
@@ -141,6 +143,8 @@ public import OmegaInit.Grind.ToInt
 public import OmegaInit.Grind.Util
 public import OmegaInit.GrindInstances.Nat
 public import OmegaInit.Internal.Order.Basic
+public import OmegaInit.Internal.Order.MonadTail
+public import OmegaInit.Internal.Order.While
 public import OmegaInit.LetFun
 public import OmegaInit.Meta.Defs
 public import OmegaInit.MetaTypes
