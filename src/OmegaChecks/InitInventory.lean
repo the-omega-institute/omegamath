@@ -49,6 +49,7 @@ import all Lean.Util.CollectAxioms
 import all Lean.Environment
 meta import OmegaChecks.InitInventory.FinAddition
 public import OmegaChecks.InitInventory.FinAddition
+public import OmegaChecks.InitInventory.TransformerBindOrder
 public import OmegaChecks.InitInventory.FiniteFold
 meta import OmegaChecks.InitInventory.FiniteSequence
 public import OmegaChecks.InitInventory.FiniteSequence
@@ -92,6 +93,13 @@ private def installedModules (dir : System.FilePath) (root : Name) : IO (Array N
 /-- Additional logical consequences with separate proof terms. These do not discharge a
 missing official interface in the completeness check. -/
 private def logicalConsequence? (owner name : Name) : Option (Name × Name) := do
+  if owner == `Init.Internal.Order.Basic then
+    match name with
+    | ``Lean.Order.instMonoBindReaderT => return (``funext, ``OmegaChecks.InitBoundaries.TransformerBindOrder.pinnedReader)
+    | ``Lean.Order.instMonoBindStateT => return (``funext, ``OmegaChecks.InitBoundaries.TransformerBindOrder.pinnedState)
+    | ``Lean.Order.instMonoBindStateRefT' => return (``OmegaChecks.InitBoundaries.TransformerLaws.RefArrowExt,
+        ``OmegaChecks.InitBoundaries.TransformerBindOrder.pinnedStateRef)
+    | _ => pure ()
   if owner == `Init.Data.Fin.Fold then
     let witness ← match name with
       | ``Fin.foldlM_succ_last => some ``OmegaChecks.InitBoundaries.TransformerLaws.FiniteFold.Pinned.leftSuccessor

@@ -87,3 +87,12 @@ satisfying the pinned equation would decide whether any Boolean stream ever retu
 true, by InternalOrder.limitedOmniscienceOfSearchEquation. Lean.Order.Example.find_spec
 is also open. For such a search its conclusion is equivalent to bounding each
 returned index below by the starting index, by InternalOrder.searchSpecIffLowerBound. -/
+
+/- Lean.Order.instMonoBindReaderT and Lean.Order.instMonoBindStateT each imply
+dependent function extensionality. For the base monad Id ordered by equality,
+right monotonicity makes bind preserve pointwise equality of continuations.
+Reading the environment or state as the first action recovers equality of the
+functions themselves. The argument works for every proposed target order.
+Lean.Order.instMonoBindStateRefT' yields the same conclusion on domains
+ST.Ref ω σ in Type. See TransformerBindOrder.reader, state and stateRef.
+The three pinned types explicitly pass their respective transformer orders. -/
