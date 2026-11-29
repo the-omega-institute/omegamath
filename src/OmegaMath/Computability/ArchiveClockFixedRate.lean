@@ -1784,4 +1784,108 @@ theorem rationalSaturationExcess_exact
     obtain ⟨positive, fits, found⟩ := (stored weight blocks).1 member
     exact constraints weight blocks ((costs blocks).1 _ found) positive fits
 
+/-- Observations preserve the residue of a phase modulo the common period
+divisor, and each directed cycle edge decreases that residue by one. -/
+private theorem query_step_count_gcd (p q : Nat) (hp : 0 < p) (hq : 0 < q)
+    (observed : Nat → Nat) (tick : Nat) {weight count : Nat}
+    (walk : CountedWalk (ObservationOnlyEdge p q hp hq observed)
+      (BaselineStepEdge p q hp hq 1 1) (rightAt p q hq tick) weight count (leftAt p q hp tick)) :
+    Nat.gcd p q ∣ count := by
+  let g := Nat.gcd p q
+  let index : Phase p q → Nat := Sum.elim Fin.val Fin.val
+  have leftResidue (k : Nat) : index (leftAt p q hp k) % g = k % g :=
+    Nat.mod_mod_of_dvd k (Nat.gcd_dvd_left p q)
+  have rightResidue (k : Nat) : index (rightAt p q hq k) % g = k % g :=
+    Nat.mod_mod_of_dvd k (Nat.gcd_dvd_right p q)
+  have fixedResidue {a b w} (edge : ObservationOnlyEdge p q hp hq observed a b w) :
+      index b % g = index a % g := by
+    rcases edge with ⟨k, _, _, ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩⟩ | ⟨rfl, rfl, _⟩ | ⟨rfl, rfl, _⟩
+    all_goals rw [leftResidue, rightResidue]
+  have stepResidue {a b w} (edge : BaselineStepEdge p q hp hq 1 1 a b w) :
+      (1 + index b) % g = index a % g := by
+    rcases edge with ⟨k, _, rfl, rfl, _⟩ | ⟨k, _, rfl, rfl, _⟩
+    · rw [leftResidue, Nat.add_mod_eq_add_mod_left 1 (leftResidue k), Nat.add_comm 1 k]
+    · rw [rightResidue, Nat.add_mod_eq_add_mod_left 1 (rightResidue k), Nat.add_comm 1 k]
+  have preserves {a b w n} (path : CountedWalk (ObservationOnlyEdge p q hp hq observed)
+      (BaselineStepEdge p q hp hq 1 1) a w n b) : (n + index b) % g = index a % g := by
+    induction path with
+    | nil => simp only [Nat.zero_add]
+    | constant _ edge previous =>
+      exact (Nat.add_mod_eq_add_mod_left _ (fixedResidue edge)).trans previous
+    | growing _ edge previous =>
+      rw [Nat.add_assoc, Nat.add_mod_eq_add_mod_left _ (stepResidue edge), previous]
+  have residue := preserves walk
+  rw [Nat.add_mod_eq_add_mod_left count (leftResidue tick), rightResidue] at residue
+  rw [← Nat.add_mod_mod count tick g] at residue
+  have balanced := Nat.add_mod_eq_add_mod_left (g - tick % g)
+    (residue.trans (Nat.mod_mod tick g).symm)
+  have sum : g - tick % g + tick % g = g :=
+    Nat.sub_add_cancel (Nat.le_of_lt (Nat.mod_lt tick (Nat.gcd_pos_of_pos_left q hp)))
+  rw [Nat.add_left_comm (g - tick % g) count, sum, Nat.add_mod_right, Nat.mod_self] at balanced
+  exact Nat.dvd_of_mod_eq_zero balanced
+
+/-- A numerator increase changes the signed bound by at most the increase
+times `(p+q-gcd(p,q))/d`, where `d` divides both periods. -/
+theorem rationalGap_excess_lipschitz (p q : Nat) (hp : 0 < p) (hq : 0 < q)
+    (d e shift : Nat) (hd : 0 < d) (pd : d ∣ p) (qd : d ∣ q)
+    (obs : Nat → Nat) (tick low high : Nat) :
+    let a := rightAt p q hq tick
+    let b := leftAt p q hp tick
+    let edge (excess : Nat) := RateLimitedEdge p q hp hq obs
+      (fixedRateSlack d (d+excess)) (fixedRateSlack d (d+excess))
+    WeightedWalk (edge e) a low b →
+    (∀ w, WeightedWalk (edge (e+shift)) a w b → high ≤ w) →
+    high ≤ low + ((p+q-Nat.gcd p q)/d)*shift := by
+  dsimp only
+  intro route minimum
+  let a := rightAt p q hq tick
+  let b := leftAt p q hp tick
+  let cap := fun k => d*obs k
+  let fixed := ObservationOnlyEdge p q hp hq cap
+  let growth := BaselineStepEdge p q hp hq 1 1
+  have scaled := (rational_clock_walk_scaled p q hp hq d e hd pd qd obs tick).1 _ route
+  have unit (u : Nat) : fixedRateSlack 1 (1+1*u) = (fun _ => u) := by
+    rw [Nat.one_mul]
+    exact funext (unit_slack u)
+  have graph (u : Nat) :
+      RateLimitedEdge p q hp hq cap (fun _ => u) (fun _ => u) = ShiftedEdge fixed growth u := by
+    have converted := rateLimited_eq_shifted p q hp hq cap 1 1 u (by omega) (by omega)
+    rw [unit] at converted
+    exact converted
+  change WeightedWalk (RateLimitedEdge p q hp hq cap (fun _ => e) (fun _ => e)) a (d*low) b at scaled
+  rw [graph] at scaled
+  let cover : List (Phase p q) := (List.finRange p).map Sum.inl ++ (List.finRange q).map Sum.inr
+  have covers (x : Phase p q) : x ∈ cover := by
+    cases x with
+    | inl i => exact List.mem_append_left _ (List.mem_map.mpr ⟨i,List.mem_finRange i,rfl⟩)
+    | inr j => exact List.mem_append_right _ (List.mem_map.mpr ⟨j,List.mem_finRange j,rfl⟩)
+  obtain ⟨base,count,walk,cheap,small⟩ :=
+    scaled.exists_short_counted cover covers (fun _ _ _ h => h)
+  have divisible := query_step_count_gcd p q hp hq cap tick walk
+  have coverSize : cover.length = p+q := by simp [cover]
+  rw [coverSize] at small
+  have gapMultiple := Nat.dvd_sub (Nat.dvd_add (Nat.gcd_dvd_left p q) (Nat.gcd_dvd_right p q))
+    divisible
+  have countBound : count ≤ p+q-Nat.gcd p q := by
+    have gapBound := Nat.le_of_dvd (Nat.sub_pos_of_lt small) gapMultiple
+    omega
+  obtain ⟨blocks, rfl⟩ := scaled_query_step_count_divisible p q hp hq d hd pd qd obs tick walk
+  have blocksBound : blocks ≤ (p+q-Nat.gcd p q)/d := by
+    rw [Nat.le_div_iff_mul_le hd,Nat.mul_comm blocks d]
+    exact countBound
+  have lift := walk.evaluate (e+shift)
+  rw [← graph] at lift
+  obtain ⟨up, elevated, price⟩ :=
+    (rational_clock_walk_scaled p q hp hq d (e+shift) hd pd qd obs tick).2 _ lift
+  have elevatedMin := minimum _ elevated
+  have scaledMin := Nat.mul_le_mul_left d elevatedMin
+  have stepBound := Nat.mul_le_mul_left d (Nat.mul_le_mul_right shift blocksBound)
+  have goal := Nat.le_of_mul_le_mul_left (c := d) (a := high)
+    (b := low+((p+q-Nat.gcd p q)/d)*shift)
+  apply goal _ hd
+  rw [Nat.mul_add]
+  rw [Nat.mul_add] at price
+  simp only [Nat.mul_assoc] at price cheap
+  omega
+
 end Omega.Computability.ArchiveTables.ArchivePhaseGraph
