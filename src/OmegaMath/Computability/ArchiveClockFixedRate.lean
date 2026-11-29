@@ -466,4 +466,91 @@ theorem fixed_rate_clock_gap_exact {S : Type u}
     · rw [gap, ← phase_left f g fPeriod, ← phase_right f g gPeriod, attained]
 
 
+private theorem clamp_gap_le (lo hi x y : Int) :
+    ((min hi (max lo x)) - (min hi (max lo y))).natAbs ≤ (x - y).natAbs := by
+  omega
+
+private theorem fixedRateSlack_of_mean_bound (d t bound k : Nat) (hd : 0 < d)
+    (meanBound : (bound+1)*d ≤ t) : bound ≤ fixedRateSlack d t k := by
+  have holds : k*t + (bound+1)*d ≤ (k+1)*t := by
+    calc
+      _ ≤ k*t + t := Nat.add_le_add_left meanBound _
+      _ = _ := by rw [Nat.add_mul, Nat.one_mul]
+  have floors := Nat.div_le_div_right (c := d) holds
+  rw [Nat.add_mul_div_right _ _ hd] at floors
+  simp only [fixedRateSlack, fractionalPulse, fractionalFloor]
+  omega
+
+/-- Once the mean exceeds the observation-only bound by at least one, the
+positive step costs no longer tighten the exact directed query bound. -/
+theorem fixed_rate_clock_gap_saturates (p q : Nat) (hp : 0 < p) (hq : 0 < q)
+    (observed : Nat → Nat) (tick : Nat) :
+    let edge := WeightedOriginEdge p q hp hq observed
+    let start := rightAt p q hq tick
+    let finish := leftAt p q hp tick
+    ∃ bound, WeightedWalk edge (commonOriginPhase p q hp finish) bound
+        (commonOriginPhase p q hp start) ∧
+      (∀ n, WeightedWalk edge (commonOriginPhase p q hp finish) n
+        (commonOriginPhase p q hp start) → bound ≤ n) ∧
+      ∀ (d t : Nat), 0 < d → (bound+1)*d ≤ t →
+        let limited := RateLimitedEdge p q hp hq observed (fixedRateSlack d t) (fixedRateSlack d t)
+        WeightedWalk limited start bound finish ∧
+          (∀ n, WeightedWalk limited start n finish → bound ≤ n) := by
+  obtain ⟨bound, route, minimal, unrestricted, f, g, fZero, gZero, fPeriod, gPeriod,
+    observedGap, absoluteGap⟩ := weighted_origin_gap_exact p q hp hq tick observed
+  refine ⟨bound, route, minimal, ?_⟩
+  intro d t hd meanBound
+  obtain ⟨cost, limitedRoute, limitedMinimal, limitedUpper, u, v, _, _, uFits, exactCost⟩ :=
+    rate_limited_corrections_exact p q hp hq observed (fixedRateSlack d t) (fixedRateSlack d t)
+      (rightAt p q hq tick) (leftAt p q hp tick)
+  have leftPhase (a b : Nat → Int) (periodic : ∀ k, a (k+p) = a k) :
+      phaseCorrection a b (leftAt p q hp tick) = a tick :=
+    (period_reduces_to_remainder a p periodic tick).symm
+  have rightPhase (a b : Nat → Int) (periodic : ∀ k, b (k+q) = b k) :
+      phaseCorrection a b (rightAt p q hq tick) = b tick :=
+    (period_reduces_to_remainder b q periodic tick).symm
+  obtain ⟨origin, uPeriod, vPeriod, uTested, _, _⟩ := uFits
+  rw [leftPhase _ _ uPeriod, rightPhase _ _ vPeriod] at exactCost
+  have costLe := unrestricted u v origin uPeriod vPeriod uTested
+  have attained (a b : Nat → Int) (sameOrigin : a 0 = b 0)
+      (aPeriod : ∀ k, a (k+p) = a k) (bPeriod : ∀ k, b (k+q) = b k)
+      (tested : ∀ k, k < p+q-Nat.gcd p q → (a k-b k).natAbs ≤ observed k)
+      (signedGap : a tick - b tick = (bound : Int)) : bound ≤ cost := by
+    let clamp (x : Int) := min (a tick) (max (b tick) x)
+    have ordered : b tick ≤ a tick := by omega
+    have range (x : Int) : b tick ≤ clamp x ∧ clamp x ≤ a tick := by
+      dsimp [clamp]
+      omega
+    have slack (x y : Int) (k : Nat) :
+        clamp x - clamp y ≤ (fixedRateSlack d t k : Int) := by
+      have first := (range x).2
+      have second := (range y).1
+      have stepBound := fixedRateSlack_of_mean_bound d t bound k hd meanBound
+      omega
+    have fits : RateLimitedCorrections p q observed (fixedRateSlack d t) (fixedRateSlack d t)
+        (clamp ∘ a) (clamp ∘ b) :=
+      ⟨congrArg clamp sameOrigin, fun k => congrArg clamp (aPeriod k),
+        fun k => congrArg clamp (bPeriod k),
+        fun k early => Nat.le_trans (clamp_gap_le (b tick) (a tick) (a k) (b k)) (tested k early),
+        fun k _ => slack (a k) (a (k+1)) k, fun k _ => slack (b k) (b (k+1)) k⟩
+    have upper := limitedUpper _ _ fits
+    rw [leftPhase _ _ (fun k => congrArg clamp (aPeriod k)),
+      rightPhase _ _ (fun k => congrArg clamp (bPeriod k))] at upper
+    change clamp (a tick) - clamp (b tick) ≤ (cost : Int) at upper
+    have clampHigh : clamp (a tick) = a tick := by dsimp [clamp]; omega
+    have clampLow : clamp (b tick) = b tick := by dsimp [clamp]; omega
+    rw [clampHigh, clampLow] at upper
+    omega
+  have boundLe : bound ≤ cost := by
+    by_cases nonnegative : g tick ≤ f tick
+    · exact attained f g (fZero.trans gZero.symm) fPeriod gPeriod observedGap (by omega)
+    · refine attained (fun k => -f k) (fun k => -g k)
+        (by rw [fZero, gZero]) (fun k => congrArg Int.neg (fPeriod k))
+        (fun k => congrArg Int.neg (gPeriod k)) ?_ (by omega)
+      intro k early
+      have test := observedGap k early
+      omega
+  have equal : cost = bound := by omega
+  exact ⟨equal ▸ limitedRoute, equal ▸ limitedMinimal⟩
+
 end Omega.Computability.ArchiveTables.ArchivePhaseGraph
