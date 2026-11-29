@@ -94,9 +94,6 @@ port_proof String.Slice.Pattern.ToBackwardSearcher.DefaultBackwardSearcher.instF
 attribute [instance] Omega.String.Slice.Pattern.ToForwardSearcher.instInhabitedDefaultForwardSearcher
 attribute [instance] Omega.String.Slice.Pattern.ToForwardSearcher.DefaultForwardSearcher.instIteratorIdSearchStepOfForwardPattern
 attribute [instance] Omega.String.Slice.Pattern.ToForwardSearcher.DefaultForwardSearcher.instFiniteIdSearchStepOfStrictForwardPattern
-attribute [instance] Omega.String.Slice.Pattern.ToBackwardSearcher.instInhabitedDefaultBackwardSearcher
-attribute [instance] Omega.String.Slice.Pattern.ToBackwardSearcher.DefaultBackwardSearcher.instIteratorIdSearchStepOfBackwardPattern
-attribute [instance] Omega.String.Slice.Pattern.ToBackwardSearcher.DefaultBackwardSearcher.instFiniteIdSearchStepOfStrictBackwardPattern
 
 namespace Omega.String.Slice.Pattern
 /-- Run the default forward searcher using its finite traversal witness. -/
@@ -110,6 +107,13 @@ public instance (priority := 100) ToForwardSearcher.DefaultForwardSearcher._fini
       Std.IterM.DefaultConsumers.forIn'.wf liftStep acc p Std.IteratorLoop.wellFounded_of_finite
         it init _ (fun _ h => h) }
   loop
+end Omega.String.Slice.Pattern
+
+attribute [instance] Omega.String.Slice.Pattern.ToBackwardSearcher.instInhabitedDefaultBackwardSearcher
+attribute [instance] Omega.String.Slice.Pattern.ToBackwardSearcher.DefaultBackwardSearcher.instIteratorIdSearchStepOfBackwardPattern
+attribute [instance] Omega.String.Slice.Pattern.ToBackwardSearcher.DefaultBackwardSearcher.instFiniteIdSearchStepOfStrictBackwardPattern
+
+namespace Omega.String.Slice.Pattern
 /-- Run the default backward searcher using its finite traversal witness. -/
 public instance (priority := 100) ToBackwardSearcher.DefaultBackwardSearcher._finiteIteratorLoop.{u}
     {ρ : Type} (pat : ρ) {s : String.Slice} [BackwardPattern pat]
