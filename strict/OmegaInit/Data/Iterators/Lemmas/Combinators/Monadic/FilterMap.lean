@@ -96,6 +96,14 @@ Std.IterM.toListRev_map_eq_toListRev_mapM
 Std.IterM.toListRev_map_mapM
 -/
 
+/- On the identity monad, each fold, foldM and forIn equation below gives a
+count of the input by keeping every output and incrementing an accumulator.
+The same run works for each map equation and the length/count aliases.
+OmegaChecks.InitBoundaries.Collector.FilterMapEquations checks these runs
+against each official equation with the specified unrestricted loop replaced.
+not_computable_filter_map_count proves the resulting number is not a total
+computable observation of bounded evaluations at any fixed program input. -/
+
 /- The official public types refer to Std.Iterators.Types.FilterMap.instIteratorLoop.
 The default loop used here must also run on potentially infinite iterators.
 Collector.limitedOmniscienceFromFilterMapLoop gives limited omniscience from its specified

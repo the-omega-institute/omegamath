@@ -319,7 +319,7 @@ theorem signalAtSearchOutputLength
   change g (len 0) = true
   simpa only [Nat.zero_add] using length_hits sticky hit len unroll 0
 
-private def limitedOmniscienceFromLength
+def limitedOmniscienceFromLength
     (measure : ∀ {α β : Type} [Iterator α Id β], Iter (α := α) β → Nat)
     (correct : ∀ {α β : Type} [Iterator α Id β] [Finite α Id] (it : Iter (α := α) β),
       measure it = it.toList.length) (f : Nat → Bool) : Decidable (∃ n, f n = true) := by

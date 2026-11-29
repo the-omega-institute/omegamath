@@ -1,5 +1,6 @@
 module
 
+public import OmegaChecks.InitInventory.FilterMapLoops
 public import OmegaChecks.InitInventory.Reductions
 public import OmegaChecks.InitInventory.TakeFiniteness
 public import OmegaChecks.InitInventory.SliceDefaultLength
@@ -18,6 +19,11 @@ namespace OmegaChecks.InitInventory
 
 /-- The conclusion uses the indicated semantic agreement in addition to the public type. -/
 public def conditionalConsequence? (owner name : Name) : Option (String × Name × String) := do
+  if owner == `Init.Data.Iterators.Lemmas.Combinators.Monadic.FilterMap then
+    if let some witness := OmegaChecks.InitBoundaries.Collector.FilterMapEquations.counterWitness? name then
+      return ("A total observation that counts every finite iterator", witness,
+        "The original equation holds for the replacement unrestricted iterator-loop instance. " ++
+        "Its identity-monad counting run locates a hit on a terminating search and gives limited omniscience through decideFromCount")
   if owner == `Init.Data.Erased && [``Erased.out, ``Erased.out_mk].contains name then
     return ((``OmegaChecks.InitBoundaries.ErasedSelection.SingletonSelection).toString,
       ``OmegaChecks.InitBoundaries.ErasedSelection.ofLeft,

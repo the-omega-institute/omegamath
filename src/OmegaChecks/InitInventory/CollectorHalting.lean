@@ -2,6 +2,7 @@ module
 
 public import Mathlib.Computability.Halting
 public import OmegaChecks.InitInventory.Collector
+public import OmegaChecks.InitInventory.FilterMapLoops
 public import OmegaChecks.InitInventory.Order
 public import OmegaChecks.InitInventory.StringSearchLoops
 import all Init.Data.Slice.Operations
@@ -130,6 +131,13 @@ private theorem not_computable_signal_bound (observe : (Nat → Bool) → Nat)
         (fun fuel => (Code.evaln fuel c input).isSome) (fun i before => ?_) (n := k) hit
       obtain ⟨value, h⟩ := Option.isSome_iff_exists.mp before
       exact Option.isSome_iff_exists.mpr ⟨value, Code.evaln_mono (Nat.le_succ i) h⟩
+
+/-- The observation extracted from a finite map, filter, or fold equation cannot run
+as a total computable function on all bounded evaluations at any fixed input. -/
+theorem not_computable_filter_map_count (counter : FilterMapEquations.FiniteCount) (input : Nat) :
+    ¬ Computable (fun c : Code => searchOutputLength (@counter.val)
+      (fun fuel => (Code.evaln fuel c input).isSome)) :=
+  not_computable_signal_bound _ (fun g => signalAtSearchOutputLength (@counter.val) counter.property g) input
 
 /-- Matching index zero on every finite iterator already forces a noncomputable
 output on the iterators that search bounded program simulations. -/
