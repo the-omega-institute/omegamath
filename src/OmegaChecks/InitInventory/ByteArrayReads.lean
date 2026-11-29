@@ -140,6 +140,97 @@ public theorem foldReadDomain (xs : ByteArray) (i stop : USize) :
     · intro domain k _
       exact Nat.lt_of_lt_of_le (Nat.mod_lt _ USize.size_pos) domain
 
+private def covers (xs : ByteArray) (i : USize) : Nat → Prop
+  | 0 => True
+  | n + 1 => i.toNat < xs.size ∧ covers xs (i + 1) n
+
+private theorem coversLinear (xs : ByteArray) (fuel : Nat) (i : USize)
+    (size : i.toNat + fuel ≤ xs.size) (word : i.toNat + fuel ≤ USize.size) : covers xs i fuel := by
+  induction fuel generalizing i with
+  | zero => trivial
+  | succ n ih =>
+    refine ⟨Nat.lt_of_lt_of_le (Nat.lt_succ_of_le (Nat.le_add_right _ _)) size, ?_⟩
+    cases n with
+    | zero => trivial
+    | succ k =>
+      have fits : i.toNat + 1 < USize.size := Nat.lt_of_lt_of_le
+        (Nat.succ_lt_succ (Nat.lt_succ_of_le (Nat.le_add_right _ k))) word
+      have one : (1 : USize).toNat = 1 := addressBeforeWrap (show 1 < USize.size from by
+        cases USize.size_eq with
+        | inl e => rw [e]; decide
+        | inr e => rw [e]; decide)
+      have next : (i + 1).toNat = i.toNat + 1 := (USize.toNat_add i 1).trans
+        ((congrArg (fun n => (i.toNat + n) % USize.size) one).trans (addressBeforeWrap fits))
+      apply ih
+      · rw [next, Nat.add_right_comm i.toNat 1]; exact size
+      · rw [next, Nat.add_right_comm i.toNat 1]; exact word
+
+private theorem coversWord {xs : ByteArray} (h : USize.size ≤ xs.size) (n : Nat) (i : USize) :
+    covers xs i n := by
+  induction n generalizing i with
+  | zero => trivial
+  | succ n ih => exact ⟨Nat.lt_of_lt_of_le i.toNat_lt_size h, ih (i + 1)⟩
+
+private theorem coversForIn {xs : ByteArray} {i stop : USize}
+    (h : stop.toNat ≤ i.toNat ∨ stop.toNat ≤ xs.size) : covers xs i (stop.toNat - i.toNat) := by
+  cases Nat.lt_or_ge i.toNat stop.toNat with
+  | inr done => rw [emptyDistance done]; trivial
+  | inl more =>
+    have endPos := intervalEnd (Nat.le_of_lt more)
+    exact coversLinear xs _ i (endPos.symm ▸ h.resolve_left (Nat.not_le_of_gt more))
+      (endPos.symm ▸ Nat.le_of_lt stop.toNat_lt_size)
+
+section
+variable {p q : ByteArray → USize → UInt8} {xs : ByteArray}
+variable (same : ∀ (i : USize), i.toNat < xs.size → p xs i = q xs i)
+
+include same
+private theorem forInScan_eq {β : Type v} {m : Type v → Type w} [Monad m]
+    (f : UInt8 → β → m (ForInStep β)) (fuel : Nat) (i : USize) (h : covers xs i fuel) :
+    forInWith.scan p xs f fuel i = forInWith.scan q xs f fuel i := by
+  induction fuel generalizing i with
+  | zero => rfl
+  | succ n ih =>
+    change (fun b => f (p xs i) b >>= fun s => match s with
+      | .done c => pure c
+      | .yield c => forInWith.scan p xs f n (i + 1) c) = _
+    rw [same i h.1, ih (i + 1) h.2]
+    rfl
+
+private theorem foldScan_eq {β : Type v} {m : Type v → Type w} [Monad m]
+    (f : β → UInt8 → m β) (fuel : Nat) (i : USize) (h : covers xs i fuel) :
+    foldWith.scan p f xs fuel i = foldWith.scan q f xs fuel i := by
+  induction fuel generalizing i with
+  | zero => rfl
+  | succ n ih =>
+    change (fun b => f b (p xs i) >>= fun c => foldWith.scan p f xs n (i + 1) c) = _
+    rw [same i h.1, ih (i + 1) h.2]
+    rfl
+
+/-- Any two total extensions of the same in-bounds byte reader preserve the entire
+for-in action on its read domain, including callbacks that exit early. -/
+public theorem forIn_eq_on_read_domain {β : Type v} {m : Type v → Type w} [Monad m]
+    (f : UInt8 → β → m (ForInStep β)) (stop i : USize)
+    (h : stop.toNat ≤ i.toNat ∨ stop.toNat ≤ xs.size) :
+    @forInWith p β m _ xs f stop i = @forInWith q β m _ xs f stop i :=
+  forInScan_eq same f _ i (coversForIn h)
+
+/-- The fold agrees as a function of its initial accumulator through the complete
+word interval, including a wrap when all word addresses are valid. -/
+public theorem fold_eq_on_read_domain {β : Type v} {m : Type v → Type w} [Monad m]
+    (f : β → UInt8 → m β) (i stop : USize)
+    (h : if i.toNat ≤ stop.toNat then stop.toNat ≤ i.toNat ∨ stop.toNat ≤ xs.size
+         else USize.size ≤ xs.size) : @foldWith p β m _ f xs i stop = @foldWith q β m _ f xs i stop := by
+  apply foldScan_eq same
+  unfold foldCount
+  by_cases forward : i.toNat ≤ stop.toNat
+  · rw [ite_eq_left forward] at h ⊢
+    exact coversForIn h
+  · rw [ite_eq_right forward] at h ⊢
+    exact coversWord h _ _
+
+end
+
 /-- The same index and empty array distinguish two total extensions through both
 original callback types. Both underlying readers agree with every in-bounds read. -/
 public theorem distinctTotalExtensions {a b : UInt8} (different : a ≠ b) :
@@ -155,6 +246,44 @@ public theorem distinctTotalExtensions {a b : UInt8} (different : a ≠ b) :
     different, different⟩
 
 open Lean Meta
+
+private partial def readArgs? (body : IR.FnBody) : Option (Array IR.Arg) :=
+  match body with
+  | .vdecl _ .uint8 (.fap `ByteArray.uget args) _ => some args
+  | _ => if body.isTerminal then none else readArgs? body.body
+
+private partial def guardedRead (body : IR.FnBody) (test yes : Name)
+    (testArgs readArgs : Array IR.Arg) : Bool :=
+  match body with
+  | .vdecl x .uint8 (.fap called args) (.case `UInt8 y .uint8 branches) =>
+    match branches with
+    | #[.ctor whenFalse first, .ctor whenTrue second] =>
+      x == y && called == test && args == testArgs &&
+        whenFalse.name == `Bool.false && whenTrue.name == `Bool.true &&
+        readArgs? first == (if yes == `Bool.false then some readArgs else none) &&
+        readArgs? second == (if yes == `Bool.true then some readArgs else none)
+    | _ => false
+  | _ => !body.isTerminal && guardedRead body.body test yes testArgs readArgs
+
+private def checkNativeReads : MetaM Unit := do
+  let env ← getEnv
+  let some (.extern _ params .uint8 ⟨[.standard `all entry]⟩) := IR.findEnvDecl env `ByteArray.uget
+    | throwError "missing byte-array machine-word read"
+  unless entry == "lean_byte_array_uget" && params.map (fun p => (p.ty, p.borrow)) ==
+      #[(.object, true), (.usize, false), (.erased, false)] do
+    throwError "unexpected native byte read signature for {entry}"
+  for (worker, indexed) in [(`ByteArray.forInUnsafe.loop, true), (`ByteArray.foldlMUnsafe.fold, false)] do
+    let inner := worker ++ `_redArg
+    let some wrapper := IR.findEnvDecl env worker | throwError "missing native wrapper {worker}"
+    let some (.fdecl _ params _ body _) := IR.findEnvDecl env inner | throwError "missing native loop {inner}"
+    let #[_, arrayOrCallback, callbackOrArray, a, b, _] := params | throwError "unexpected parameters of {inner}"
+    let (array, cursor, stop, test, readBranch) := if indexed then
+      (arrayOrCallback, b, a, `USize.decLt, `Bool.true) else (callbackOrArray, a, b, `USize.decEq, `Bool.false)
+    unless (IR.collectUsedDecls env [wrapper]).contains inner && guardedRead body test readBranch
+        #[.var cursor.x, .var stop.x] #[.var array.x, .var cursor.x, .erased] do
+      throwError "unexpected guarded machine-word read in {worker}"
+
+run_meta checkNativeReads
 
 private def first : USize := USize.ofFin ⟨0, USize.size_pos⟩
 

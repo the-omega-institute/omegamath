@@ -15,13 +15,17 @@ The pinned unsafe workers have independent machine-word endpoints.
 * `ByteArray.foldlMUnsafe.fold` reads at `i` whenever `i != stop`, including when
   incrementing the cursor will wrap around the machine word.
 
-For an empty array with cursor zero and endpoint one, both reads require a proof
-of `0 < 0`. The pinned kernel bodies supply `lcProof`. Their exposed byte on this
-input reduces to `False.rec` and differs from every literal byte. The native
-`lean_byte_array_uget` requires an in-bounds address. Thus these two declarations
-have no zero-axiom port preserving that reduction on every official input.
-`OmegaChecks.InitBoundaries.ByteArrayReads` checks the reduction and gives the
-precise address bounds in `forInReadDomain` and `foldReadDomain`.
+For an empty array with cursor zero and endpoint one, the pinned logical
+bodies supply the impossible bound from `lcProof`. Both observed bytes
+reduce to a `False.rec` and fail conversion to each of the 256 byte literals.
+The native workers call `lean_byte_array_uget` with an erased bound proof.
+That primitive requires an in-bounds address.
+
+Both unsafe function types admit closed total implementations. In
+`OmegaChecks.InitBoundaries.ByteArrayReads`, `forIn_eq_on_read_domain` and
+`fold_eq_on_read_domain` prove that all extensions of the same in-bounds reader
+give identical actions throughout their respective read domains. Their use as
+full ports remains open at the pinned out-of-bounds public kernel reduction.
 -/
 
 port_definition ByteArray.get._auto_1
