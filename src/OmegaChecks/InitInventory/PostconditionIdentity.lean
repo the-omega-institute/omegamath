@@ -1,5 +1,7 @@
 module
 public import Init.Data.Iterators.PostconditionMonad
+import all Init.Data.Iterators.PostconditionMonad
+meta import OmegaChecks.InitInventory.Replay
 
 public section
 namespace OmegaChecks.InitBoundaries.PostconditionIdentity
@@ -69,5 +71,42 @@ theorem associatedPredicates (law : type_of% (@PostconditionT.bind_assoc.{0,0}))
   let action (s : Prop) : PostconditionT Silent Unit := ⟨fun _ => s, ()⟩
   exact congrArg (fun (t : PostconditionT Silent Unit) => t.Property ())
     (law (x := action p) (f := fun _ => action q) (g := fun _ => action r))
+
+section
+
+universe u v
+variable {m : Type u → Type v} [Monad m] [LawfulMonad m] {α β : Type u}
+/-- Erasure commutes with bind when the outer operation respects pointwise equality of continuations. -/
+theorem runBindOfCongruentOperation {x : PostconditionT m α} {f : α → PostconditionT m β}
+    (respect : ∀ {B : Type u} {g h : Subtype x.Property → m B},
+      (∀ a, g a = h a) → x.operation >>= g = x.operation >>= h) :
+    (x.bind f).run = x.run >>= fun a => (f a).run := by
+  let tag (a : Subtype x.Property) (b : Subtype (f a.val).Property) :
+      Subtype (x.bind f).Property := ⟨b.val, a.val, a.property, b.property⟩
+  let k (a : Subtype x.Property) := tag a <$> (f a.val).operation
+  change Subtype.val <$> (x.operation >>= k) = (Subtype.val <$> x.operation) >>= _
+  rw [← bind_pure_comp, bind_assoc, ← bind_pure_comp, bind_assoc]
+  apply respect
+  intro a
+  rw [pure_bind, bind_pure_comp]
+  exact (Functor.map_map (tag a) Subtype.val (f a.val).operation)
+
+/-- A failed optional operation discards its callback, and a successful one invokes it once. -/
+theorem runBindOption {x : PostconditionT Option α} {f : α → PostconditionT Option β} :
+    (x >>= f).run = x.run >>= fun a => (f a).run := by
+  rcases x with ⟨p, op⟩
+  cases op with
+  | none => rfl
+  | some a =>
+    dsimp only [PostconditionT.run, Bind.bind, PostconditionT.bind, Std.Iterators.instMonadPostconditionT,
+      Functor.map, Option.map, Option.bind, instMonadOption]
+    cases (f a.val).operation <;> rfl
+
+end
+
+open Lean Elab.Command in
+run_cmd
+  let official ← importModules #[{module := `Init}] {} (level := .private)
+  discard <| replayBoundaryDependencies official (← getEnv) [``runBindOfCongruentOperation, ``runBindOption]
 
 end OmegaChecks.InitBoundaries.PostconditionIdentity

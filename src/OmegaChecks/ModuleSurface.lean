@@ -684,7 +684,8 @@ private def checkSimp (strict reference : Environment) (owner : Name) (idx : Mod
   let ext := Meta.simpExtension.ext
   let entries := ext.getModuleEntries strict idx
   let directRules := [`OmegaInit.Data.Nat.Lcm, `OmegaInit.Data.Option.List,
-    `OmegaInit.Data.Vector.DecidableEq, `OmegaInit.Data.Iterators.Combinators.Monadic.ULift].contains owner
+    `OmegaInit.Data.Vector.DecidableEq, `OmegaInit.Data.Iterators.Combinators.Monadic.ULift,
+    `OmegaInit.Data.Iterators.PostconditionMonad].contains owner
   if directRules || #[`OmegaInit.Data.Order.MinMaxOn, `OmegaInit.Data.ByteArray.Bootstrap].contains owner then
     let some officialIdx := reference.getModuleIdx? (counterpart owner)
       | throw <| IO.userError s!"missing simp registration owner for {owner}"

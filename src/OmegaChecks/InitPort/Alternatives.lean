@@ -1,5 +1,6 @@
 module
 
+public import OmegaChecks.InitPort.Alternatives.Postcondition
 public import Lean
 public import OmegaChecks.InitPort.Alternatives.AC
 public import OmegaChecks.InitPort.Alternatives.Array
