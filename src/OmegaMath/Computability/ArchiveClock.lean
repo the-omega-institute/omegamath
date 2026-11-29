@@ -31,6 +31,13 @@ open Omega
             (sameReading next.snd entry.snd)))
     archive initial
 
+/-- Look up an original start state by its zero-based position. -/
+@[expose] public def archiveStartAt {A : Type u} (starts : List A) (index : Nat) : Option A :=
+  List.rec (motive := fun _ => Nat → Option A)
+    (fun _ => Option.none)
+    (fun head _ lookup offset =>
+      Nat.rec (motive := fun _ => Option A) (Option.some head) (fun prior _ => lookup prior) offset) starts index
+
 /-- Use the last successful replay in the indexed set of allowed starts. -/
 @[expose] public def recoverFiniteArchive {Archive : Type u} {Cost : Type v}
     (replay : Archive → Nat → Option Cost) (starts : Nat) (archive : Archive) : Option Cost :=
