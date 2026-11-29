@@ -1,6 +1,7 @@
 #include <lean/lean.h>
 
 extern void lean_initialize_runtime_module(void);
+extern lean_obj_res initialize_ArraySetConsumer(uint8_t);
 extern lean_obj_res omega_test_array_set(lean_obj_arg, lean_obj_arg, lean_obj_arg, lean_obj_arg);
 extern lean_obj_res omega_test_array_set_guarded(lean_obj_arg, lean_obj_arg, lean_obj_arg);
 extern lean_obj_res omega_test_array_set_bang(lean_obj_arg, lean_obj_arg, lean_obj_arg);
@@ -19,6 +20,10 @@ static size_t at(b_lean_obj_arg xs, size_t i) {
 
 int main(void) {
     lean_initialize_runtime_module();
+    lean_object *init = initialize_ArraySetConsumer(1);
+    if (lean_io_result_is_error(init)) return 4;
+    lean_dec(init);
+    lean_io_mark_end_initialization();
     lean_set_panic_messages(false);
     lean_set_exit_on_panic(false);
     for (unsigned op = 0; op < 3; ++op) {
