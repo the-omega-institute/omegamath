@@ -601,3 +601,28 @@ port_proof List.getElem_reverse by_constructive_casts
 port_definition List.getElem?_map._f by_constructive_casts
 port_proof List.getElem?_map by_constructive_casts
 port_proof List.getElem_map by_constructive_casts
+
+port_proof List.length_tail by_constructive_casts
+port_proof List.replace_of_not_mem by_constructive_rules
+
+namespace Omega.List
+
+private theorem elemMem {α : Type u} [BEq α] [LawfulBEq α] {a : α} {as : List α} :
+    Iff (Eq (elem a as) Bool.true) (Mem a as) :=
+  Iff.intro mem_of_elem_eq_true elem_eq_true_of_mem
+
+port_proof List.elem_iff using elemMem
+
+private theorem containsDecideMem {α : Type u} [BEq α] [LawfulBEq α] (a : α) (as : List α) :
+    Eq (contains as a) (@Decidable.decide (Mem a as) (instDecidableMemOfLawfulBEq a as)) :=
+  Bool.eq_iff_iff.mpr (Iff.intro
+    (fun h => @decide_eq_true (Mem a as) (instDecidableMemOfLawfulBEq a as) (elem_iff.mp h))
+    (fun h => elem_iff.mpr (@of_decide_eq_true (Mem a as) (instDecidableMemOfLawfulBEq a as) h)))
+
+port_proof List.contains_eq_mem using containsDecideMem
+
+end Omega.List
+
+/- The official facade registers length_tail, contains_eq_mem and replace_of_not_mem
+   with simp, and the first two with grind. The isolated surface verifier does not
+   support these public simp rewrite entries at this owner. -/

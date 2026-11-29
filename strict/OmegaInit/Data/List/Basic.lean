@@ -539,3 +539,19 @@ port_proof List.lex_nil by_constructive_casts
 port_definition List.extract with_native_code with_pinned_visibility
 port_proof List.take_zero by_reflexivity
 port_proof List.take_nil by_constructive_casts
+
+port_definition List.elem._f with_native_code keeping_private_names with_pinned_visibility
+port_definition List.elem keeping_private_names with_pinned_visibility
+port_structural_code List.elem on_arg 4
+port_definition List.contains with_native_code by_constructive_casts with_pinned_visibility
+port_definition List.insert with_native_code by_constructive_casts with_pinned_visibility
+port_proof List.elem_eq_true_of_mem by_constructive_rules
+port_private_declaration List.mem_of_elem_eq_true.match_1_1 keeping_private_names
+port_definition List.mem_of_elem_eq_true._f by_constructive_casts
+port_proof List.mem_of_elem_eq_true by_constructive_rules
+port_proof List.instDecidableMemOfLawfulBEq._proof_1 by_constructive_rules
+port_definition List.instDecidableMemOfLawfulBEq with_native_code by_constructive_casts with_pinned_visibility
+attribute [instance] Omega.List.instDecidableMemOfLawfulBEq
+/- Ordinary imports expose the pinned elem body. The isolated surface verifier
+   does not support the elaborator recursion tag for this module. -/
+port_equation_metadata List.insert

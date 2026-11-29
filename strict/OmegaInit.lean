@@ -74,6 +74,7 @@ public import OmegaInit.Data.List.Impl
 public import OmegaInit.Data.List.Lex
 public import OmegaInit.Data.List.Monadic
 public import OmegaInit.Data.List.Nat.BEq
+public import OmegaInit.Data.List.Nat.Count
 public import OmegaInit.Data.List.Perm
 public import OmegaInit.Data.List.Scan
 public import OmegaInit.Data.List.SplitOn.Basic

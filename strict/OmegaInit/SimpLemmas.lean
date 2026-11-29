@@ -118,3 +118,7 @@ port_proof decide_eq_false_iff_not by_constructive_casts
 namespace Bool
 export _root_.Omega.Bool (and_assoc or_assoc or_false or_self or_true)
 end Bool
+
+port_proof beq_eq_false_iff_ne by_constructive_rules
+
+/- The isolated simplifier cannot register this Omega.Iff without the host True. -/
