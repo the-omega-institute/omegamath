@@ -16,6 +16,12 @@ their parities coincide. Under `¬¬ P`, a nonzero class must have odd parity. O
 residues are their own multiplicative inverses. On even residues the inverse swaps
 two and four and fixes zero and six.
 
+In an arbitrary field, inversion of a rational image follows from zero tests for
+the images of its numerator's absolute value and its denominator. Given a field
+characteristic, reducing those two integers modulo the characteristic supplies both tests. Constructively,
+the inversion, verification, division, and integer power equations each hold under
+double negation. Double-negation elimination at their target equalities suffices.
+
 The reductions use propositional extensionality and quotient soundness. Division
 and integer powers expose the rational operation and the single value it must take
 so that the reduction itself does not import the choice dependencies of those
@@ -205,6 +211,20 @@ public theorem eliminateDoubleNegationFromFieldZero
   | isTrue h => exact propositionOfEquality P (i := 2) (j := 0) (by decide) h
   | isFalse h => exact False.elim (nn (fun p => h (Quotient.sound (s := residueSetoid P) (Or.inr ⟨p, rfl⟩))))
 
+/-- Over the quotient model, even the split for the single numeral two in
+every field is equivalent to double-negation elimination. -/
+public theorem castTwoSplitIffDoubleNegation :
+    (∀ (α : Type) [Field α], (2 : α) = 0 ∨ (2 : α) ≠ 0) ↔ (∀ P : Prop, ¬¬ P → P) := by
+  constructor
+  · intro split P nn
+    letI := quotientField P nn
+    cases split (Q P) with
+    | inl h => exact propositionOfEquality P (i := 2) (j := 0) (by decide) h
+    | inr apart =>
+      exact False.elim (nn fun p => apart (Quotient.sound (s := residueSetoid P) (Or.inr ⟨p, rfl⟩)))
+  · intro dne α _
+    exact dne _ (fun absent => absent (.inr (fun zero => absent (.inl zero))))
+
 /-- The even residues expose product, power, and division laws that distinguish the quotient
 before its parity classes are identified. -/
 public theorem inverseProduct (rule : type_of% @Field.inv_mul.{0}) (P : Prop) (nn : ¬¬ P) : P := by
@@ -236,6 +256,115 @@ public theorem divideRight (rule : type_of% @Field.div_div_right.{0}) (P : Prop)
     (rule (x := mk P 1) (y := mk P 2) (z := mk P 4))
 
 open Lean.Grind.Field.NormNum
+
+private theorem castNum (α : Type u) [Field α] (r : Rat) :
+    (r.num : α) = (r.num.sign : α) * (r.num.natAbs : α) := by
+  calc
+    _ = ((r.num.sign * (r.num.natAbs : Int) : Int) : α) := congrArg (Int.cast (R := α)) (Int.sign_mul_natAbs _).symm
+    _ = _ := (Ring.intCast_mul ..).trans (congrArg (_ * ·) (Ring.intCast_natCast ..))
+
+private theorem inverseDen {α : Type u} [Field α] {r : Rat}
+    (hn : (r.num : α) ≠ 0) : ((r⁻¹).den : α) ≠ 0 := by
+  have nz : r.num ≠ 0 := fun h => hn ((congrArg (Int.cast (R := α)) h).trans Ring.intCast_zero)
+  rw [Rat.den_inv, ite_eq_right (fun yes => False.elim (nz yes))]
+  exact fun h => hn ((castNum α r).trans ((congrArg (_ * ·) h).trans (Semiring.mul_zero _)))
+
+/-- Zero tests for the two natural numbers in a reduced fraction suffice for inversion. -/
+public theorem inverseWithCastSplits {α : Type u} [Field α] (r : Rat)
+    (num : (r.num.natAbs : α) = 0 ∨ (r.num.natAbs : α) ≠ 0)
+    (den : (r.den : α) = 0 ∨ (r.den : α) ≠ 0) :
+    (ofRat r⁻¹ : α) = (ofRat r)⁻¹ := by
+  by_cases hn : r.num = 0
+  · have hz := Rat.num_eq_zero.mp hn
+    subst r
+    rw [Rat.inv_zero]
+    change (Int.cast (R := α) 0) / _ = ((Int.cast (R := α) 0) / _)⁻¹
+    rw [Ring.intCast_zero, Field.div_eq_mul_inv, Semiring.zero_mul, Field.inv_zero]
+  · have invDen : (r⁻¹).den = r.num.natAbs := (Rat.den_inv _).trans (ite_eq_right (fun yes => False.elim (hn yes)))
+    cases num with
+    | inl nz =>
+      have numerator := (castNum α r).trans ((congrArg (_ * ·) nz).trans (Semiring.mul_zero _))
+      rw [ofRat, ofRat, invDen, nz, numerator, Field.div_eq_mul_inv, Field.inv_zero,
+          Semiring.mul_zero, Field.div_eq_mul_inv, Semiring.zero_mul, Field.inv_zero]
+    | inr nz =>
+      cases den with
+      | inl dz =>
+        rw [ofRat, ofRat, Rat.num_inv, Ring.intCast_mul, Ring.intCast_natCast, dz,
+            Semiring.mul_zero, Field.div_eq_mul_inv, Semiring.zero_mul, Field.div_eq_mul_inv,
+            Field.inv_zero, Semiring.mul_zero, Field.inv_zero]
+      | inr dz =>
+        apply Field.eq_inv_of_mul_eq_one
+        rw [← _root_.Lean.Grind.Field.NormNum.ofRat_mul' (invDen ▸ nz) dz,
+            Rat.inv_mul_cancel _ (fun rz => hn (Rat.num_eq_zero.mpr rz))]
+        change (Int.cast (R := α) 1) / (Nat.cast (R := α) 1) = 1
+        rw [Field.div_eq_mul_inv, Ring.intCast_one, Semiring.natCast_one, Field.inv_one, Semiring.mul_one]
+
+/-- A supplied characteristic decides the two local tests by modular arithmetic. -/
+public theorem inverseInCharacteristic {α : Type u} [Field α] (p : Nat) [IsCharP α p] (r : Rat) :
+    (ofRat r⁻¹ : α) = (ofRat r)⁻¹ := by
+  have split (n : Nat) : (n : α) = 0 ∨ (n : α) ≠ 0 := by
+    let criterion := IsCharP.natCast_eq_zero_iff (α := α) p n
+    by_cases h : n % p = 0
+    · exact .inl (criterion.mpr h)
+    · exact .inr (fun eq => h (criterion.mp eq))
+  exact inverseWithCastSplits r (split _) (split _)
+
+private theorem verifyWithInverse {α : Type u} [Field α] (a : α) (r s : Rat)
+    (check : s == r⁻¹) (input : a = ofRat r) (inv : (ofRat r⁻¹ : α) = (ofRat r)⁻¹) :
+    a⁻¹ = ofRat s := by
+  cases eq_of_beq check
+  cases input
+  exact inv.symm
+
+private theorem divideWithInverse {α : Type u} [Field α] {a b : Rat}
+    (ha : (a.den : α) ≠ 0) (hb : (b.num : α) ≠ 0)
+    (inv : (ofRat b⁻¹ : α) = (ofRat b)⁻¹) :
+    (ofRat (a / b) : α) = ofRat a / ofRat b := by
+  rw [Rat.div_def, ofRat_mul' ha (inverseDen hb), inv, Field.div_eq_mul_inv (ofRat a)]
+
+private theorem powerWithInverse {α : Type u} [Field α] {a : Rat} (ha : (a.den : α) ≠ 0) (n : Int)
+    (inv : (ofRat (a ^ n.natAbs)⁻¹ : α) = (ofRat (a ^ n.natAbs))⁻¹) :
+    (ofRat (a ^ n) : α) = ofRat a ^ n := by
+  cases n with
+  | ofNat n =>
+    rw [Int.ofNat_eq_natCast, Rat.zpow_natCast, Field.zpow_natCast, ofRat_npow' ha]
+  | negSucc n =>
+    change ofRat (a ^ (-((n + 1 : Nat) : Int))) = (ofRat a : α) ^ (-((n + 1 : Nat) : Int))
+    change (ofRat (a ^ (n + 1))⁻¹ : α) = (ofRat (a ^ (n + 1)))⁻¹ at inv
+    rw [Rat.zpow_neg, Field.zpow_neg, Rat.zpow_natCast, Field.zpow_natCast, inv, ofRat_npow' ha]
+
+/-- In a field of any supplied characteristic, all three normalization rules
+following inversion hold under their pinned rational data hypotheses. -/
+public theorem normalizationInCharacteristic {α : Type u} [Field α] (p : Nat) [IsCharP α p] :
+    (∀ (a : α) (r s : Rat), s == r⁻¹ → a = ofRat r → a⁻¹ = ofRat s) ∧
+    (∀ a b : Rat, (a.den : α) ≠ 0 → (b.num : α) ≠ 0 →
+      (ofRat (a / b) : α) = ofRat a / ofRat b) ∧
+    (∀ a : Rat, (a.den : α) ≠ 0 → ∀ n : Int, (ofRat (a ^ n) : α) = ofRat a ^ n) :=
+  ⟨fun a r s chk h => verifyWithInverse a r s chk h (inverseInCharacteristic p r),
+   fun _ b ha hb => divideWithInverse ha hb (inverseInCharacteristic p b),
+   fun _ ha n => powerWithInverse ha n (inverseInCharacteristic p _)⟩
+
+private theorem splitUnderNegation (p : Prop) : ¬¬ (p ∨ ¬ p) :=
+  fun absent => absent (.inr (fun yes => absent (.inl yes)))
+
+/-- The original inversion equality holds under double negation in every field. -/
+public theorem inverseNotNot {α : Type u} [Field α] (r : Rat) :
+    ¬¬ ((ofRat r⁻¹ : α) = (ofRat r)⁻¹) :=
+  fun refute => splitUnderNegation _ fun num =>
+    splitUnderNegation _ fun den => refute (inverseWithCastSplits r num den)
+
+public theorem verifyInvNotNot {α : Type u} [Field α] (a : α) (r s : Rat)
+    (check : s == r⁻¹) (input : a = ofRat r) : ¬¬ (a⁻¹ = ofRat s) :=
+  fun refute => inverseNotNot r fun inv => refute (verifyWithInverse a r s check input inv)
+
+public theorem divideNotNot {α : Type u} [Field α] {a b : Rat}
+    (ha : (a.den : α) ≠ 0) (hb : (b.num : α) ≠ 0) :
+    ¬¬ ((ofRat (a / b) : α) = ofRat a / ofRat b) :=
+  fun refute => inverseNotNot b fun inv => refute (divideWithInverse ha hb inv)
+
+public theorem powerNotNot {α : Type u} [Field α] {a : Rat} (ha : (a.den : α) ≠ 0)
+    (n : Int) : ¬¬ ((ofRat (a ^ n) : α) = ofRat a ^ n) :=
+  fun refute => inverseNotNot (a ^ n.natAbs) fun inv => refute (powerWithInverse ha n inv)
 
 private theorem inverseR : twoThirds⁻¹ = threeHalves := by decide +kernel
 public theorem dividedR : 1 / threeHalves = twoThirds := by decide +kernel
@@ -289,7 +418,7 @@ run_cmd
     unless (← Lean.collectAxioms witness).isEmpty do
       throwError "the supplied field decision needs extra axioms at {witness}"
   for witness in #[``inverseProduct, ``inverseNegative, ``productZero, ``powerZero, ``divideLeft, ``divideRight,
-      ``inverse, ``verifyInv, ``divide, ``power, ``eliminateDoubleNegationFromFieldZero] do
+      ``inverse, ``verifyInv, ``divide, ``power, ``eliminateDoubleNegationFromFieldZero, ``castTwoSplitIffDoubleNegation] do
     let axioms ← Lean.collectAxioms witness
     unless axioms.all (#[`propext, `Quot.sound].contains ·) do
       throwError "field normalization reduction {witness} uses extra axioms: {axioms}"
@@ -508,7 +637,8 @@ def replay (source strict : Lean.Environment) : IO Unit := do
   let mut kernel := strict.toKernelEnv
   let roots := #[``residueRing, ``fieldLaws, ``operations, ``powerRespectsParity, ``inverseSplitCounterexample, ``counterexamples,
     ``powerAndDivisionCounterexamples, ``rationalInverseCounterexamples, ``rationalDivisionCounterexample,
-    ``rationalPowerCounterexample]
+    ``rationalPowerCounterexample, ``inverseWithCastSplits, ``inverseInCharacteristic, ``normalizationInCharacteristic,
+    ``inverseNotNot, ``verifyInvNotNot, ``divideNotNot, ``powerNotNot]
   for root in roots do
     kernel ← OmegaChecks.InitPort.restoreEvidence source kernel root
   discard <| OmegaChecks.InitPort.replayStrict kernel (roots.map InitKernelPort.portName)
