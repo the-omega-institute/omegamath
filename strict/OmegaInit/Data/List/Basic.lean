@@ -597,4 +597,12 @@ port_definition List.intersperse keeping_private_names with_pinned_visibility
 port_structural_code List.intersperse on_arg 3 keeping_private_names
 port_definition List.intercalate with_native_code keeping_private_names with_pinned_visibility
 
+port_definition List.range'.match_1 with_native_code with_pinned_visibility
+port_definition List.range'._f with_pinned_visibility
+port_definition List.range' with_pinned_visibility
+port_structural_code List.range' on_arg 2
+port_proof List.range'_zero by_reflexivity
+port_proof List.range'_one by_reflexivity
+port_proof List.range'_succ by_reflexivity
+
 port_direct_simp_rules

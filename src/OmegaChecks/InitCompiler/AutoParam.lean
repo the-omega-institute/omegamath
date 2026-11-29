@@ -3,6 +3,7 @@ public import Lean
 import all Lean.Compiler.MetaAttr
 import OmegaChecks.InitCompiler.HostedLexDefault
 import OmegaChecks.InitCompiler.SubarraySyntax
+import OmegaChecks.InitCompiler.RangeSyntax
 import OmegaChecks.InitCompiler.HostedBitVec
 
 /-! Keep the syntax read by the Lean elaborator in its native representation. -/
@@ -11,7 +12,7 @@ open Lean
 namespace OmegaChecks.InitCompiler.AutoParam
 
 public def tactic := `OmegaChecks.InitCompiler.HostedLexDefault.tactic
-public def hostedModules := #[`OmegaChecks.InitCompiler.HostedLexDefault, `OmegaChecks.InitCompiler.SubarraySyntax, `OmegaChecks.InitCompiler.HostedBitVec]
+public def hostedModules := #[`OmegaChecks.InitCompiler.HostedLexDefault, `OmegaChecks.InitCompiler.SubarraySyntax, `OmegaChecks.InitCompiler.HostedBitVec, `OmegaChecks.InitCompiler.RangeSyntax]
 private def sources : Array Import := (hostedModules.push `Init.Data.Nat.Bitwise.Lemmas).map fun m =>
   {module := m, importAll := true}
 
@@ -46,8 +47,21 @@ public def sliceNotations := #[
   (`Omega.Array.«term__[_:]», `fromIndex, `expandFrom),
   (`Omega.Array.«term__[:_]», `untilIndex, `expandUntil)]
 
-public def frontendRoots := tactics ++ bitVecFrontend ++ sliceNotations.flatMap fun (_, parser, expand) =>
-  #[`OmegaChecks.InitCompiler.SubarraySyntax ++ parser, `OmegaChecks.InitCompiler.SubarraySyntax ++ expand]
+public def rangeNotations := #[
+  (`Omega.Std.Legacy.Range.«term[:_]», `untilIndex, `expandUntil),
+  (`Omega.Std.Legacy.Range.«term[_:_]», `between, `expandBetween),
+  (`Omega.Std.Legacy.Range.«term[:_:_]», `untilStep, `expandUntilStep),
+  (`Omega.Std.Legacy.Range.«term[_:_:_]», `betweenStep, `expandBetweenStep)]
+
+public def indexTactic := `tacticGet_elem_tactic_extensible
+public def rangeBound := `OmegaChecks.InitCompiler.RangeSyntax.expandIndexBound
+
+private def notationRoots (frontend : Name) (rules : Array (Name × Name × Name)) : Array Name :=
+  rules.flatMap fun (_, parser, expand) => #[frontend ++ parser, frontend ++ expand]
+
+public def frontendRoots := tactics ++ bitVecFrontend ++
+  notationRoots `OmegaChecks.InitCompiler.SubarraySyntax sliceNotations ++
+  notationRoots `OmegaChecks.InitCompiler.RangeSyntax rangeNotations ++ #[rangeBound, indexTactic]
 
 /-- Pinned default actions, in the order of each declaration's explicit optional binders.
 The upstream maximum factory also uses the infimum projection in its first default. -/

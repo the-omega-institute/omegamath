@@ -129,6 +129,7 @@ public import OmegaInit.Data.PLift
 public import OmegaInit.Data.Prod
 public import OmegaInit.Data.Queue
 public import OmegaInit.Data.RArray
+public import OmegaInit.Data.Range
 public import OmegaInit.Data.Range.Polymorphic.Char
 public import OmegaInit.Data.Range.Polymorphic.Fin
 public import OmegaInit.Data.Range.Polymorphic.IntLemmas

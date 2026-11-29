@@ -138,7 +138,7 @@ private def hasPartialLexicographicOrder (owner : Name) : Bool :=
 
 private def hasPinnedGrindPatterns (owner : Name) : Bool :=
   #[`OmegaInit.Data.List.Nat.Count, `OmegaInit.Data.List.Lemmas, `OmegaInit.Data.List.Pairwise,
-    `OmegaInit.Data.Char.Ordinal, `OmegaInit.Data.FloatArray.Basic].contains owner
+    `OmegaInit.Data.Char.Ordinal, `OmegaInit.Data.FloatArray.Basic, `OmegaInit.Data.Range.Basic].contains owner
 
 private def hasPinnedDeprecations (owner : Name) : Bool :=
   hasPartialLexicographicOrder owner ||
@@ -267,17 +267,19 @@ private def checkMatchers (strict full visible pinned : Environment) (owner : Na
       throw <| IO.userError s!"unregistered smart unfolding matcher in {constant.name}: {missing}"
 
 /-- Compare the exported grammar and dispatch tables with the corresponding pinned registrations. -/
-private def checkSubarraySyntax (env : Environment) (idx : ModuleIdx) : IO Unit := do
-  let ref ← importModules #[{module := `Init.Data.Array.Subarray}] {}
-  let orig := (ref.getModuleIdx? `Init.Data.Array.Subarray).get!
+private def checkRangeSyntax (env : Environment) (owner : Name) (idx : ModuleIdx) : IO Unit := do
+  let upstream := counterpart owner
+  let ref ← importModules #[{module := upstream}] {}
+  let orig := (ref.getModuleIdx? upstream).get!
+  let subarray := owner == `OmegaInit.Data.Array.Subarray
   let parsers := Parser.parserExtension.ext
   let macros := Elab.macroAttribute.ext.ext
-  let rules := InitCompiler.AutoParam.sliceNotations
-  let frontend := `OmegaChecks.InitCompiler.SubarraySyntax
+  let rules := if subarray then InitCompiler.AutoParam.sliceNotations else InitCompiler.AutoParam.rangeNotations
+  let frontend := if subarray then `OmegaChecks.InitCompiler.SubarraySyntax else `OmegaChecks.InitCompiler.RangeSyntax
   for level in #[OLeanLevel.exported, .server, .private] do
     let actual := parsers.getModuleEntries env idx (level := level)
     let expected := parsers.getModuleEntries ref orig (level := level)
-    unless actual.size == expected.size do throw <| IO.userError "incorrect subarray parser entries"
+    unless actual.size == expected.size do throw <| IO.userError "incorrect range parser entries"
     for entry in actual, pinned in expected do
       let ok := match entry, pinned with
         | .global (.token a), .global (.token b) => a == b
@@ -285,15 +287,22 @@ private def checkSubarraySyntax (env : Environment) (idx : ModuleIdx) : IO Unit 
         | .global (.parser cat a p), .global (.parser cat₀ b p₀) =>
           cat == cat₀ && p == p₀ && rules.any (fun (kind, parser, _) => kind == `Omega ++ b && a == frontend ++ parser)
         | _, _ => false
-      unless ok do throw <| IO.userError "incorrect subarray syntax registration"
+      unless ok do throw <| IO.userError "incorrect range syntax registration"
     let registered := macros.getModuleEntries env idx (level := level)
     let original := macros.getModuleEntries ref orig (level := level)
-    unless registered.size == rules.size && original.size == rules.size do
-      throw <| IO.userError "incorrect subarray macro count"
+    let macroCount := rules.size + (if subarray then 0 else 1)
+    unless registered.size == macroCount && original.size == macroCount do
+      throw <| IO.userError "incorrect range macro count"
     for (kind, _, expansion) in rules do
       unless original.any (fun | .global e => `Omega ++ e.key == kind && ref.getModuleIdxFor? e.declName == some orig | _ => false) &&
           registered.any (fun | .global e => e.key == kind && e.declName == frontend ++ expansion | _ => false) do
-        throw <| IO.userError s!"incorrect subarray macro for {kind}"
+        throw <| IO.userError s!"incorrect range macro for {kind}"
+
+    unless subarray do
+      let key := `tacticGet_elem_tactic_extensible
+      unless original.any (fun | .global e => e.key == key && ref.getModuleIdxFor? e.declName == some orig | _ => false) &&
+          registered.any (fun | .global e => e.key == key && e.declName == InitCompiler.AutoParam.rangeBound | _ => false) do
+        throw <| IO.userError "incorrect legacy range index tactic"
 
 private def hasPinnedListCompilerRule (owner : Name) : Bool :=
   owner == `OmegaInit.Data.List.SplitOn.Basic || owner == `OmegaInit.Data.List.ControlImpl
@@ -516,7 +525,27 @@ private def checkElaboration (env full : Environment) (reference? : Option Envir
     let (name, _) := match entry with
       | .global value | .scoped _ value => value
     throw <| IO.userError s!"unverified public reducibility override for {name} in {owner}"
-  if owner == `OmegaInit.Data.Array.Subarray then checkSubarraySyntax env idx
+  let hasRangeSyntax := #[`OmegaInit.Data.Array.Subarray, `OmegaInit.Data.Range.Basic].contains owner
+  if hasRangeSyntax then checkRangeSyntax env owner idx
+  let hasIndexTactic := owner == `OmegaInit.Tactics
+  if hasIndexTactic then
+    let upstream ← importModules #[{module := `Init.Tactics}] {}
+    let orig := (upstream.getModuleIdx? `Init.Tactics).get!
+    let indexTactic := InitCompiler.AutoParam.indexTactic
+    let ext := Parser.parserExtension.ext
+    for level in #[OLeanLevel.exported, .server, .private] do
+      let expected := (ext.getModuleEntries upstream orig (level := level)).filter fun
+        | .global (.token s) => s == "get_elem_tactic_extensible"
+        | .global (.kind k) => k == indexTactic
+        | .global (.parser cat k _) => cat == `tactic && k == indexTactic
+        | _ => false
+      let actual := ext.getModuleEntries env idx (level := level)
+      unless actual.size == 2 && expected.size == 2 && (actual.zip expected).all (fun (a, b) =>
+        match a, b with
+        | .global (.token s), .global (.token t) => s == t
+        | .global (.kind k), .global (.kind j) => k == j
+        | .global (.parser cat n p), .global (.parser cat' n' p') => cat == cat' && n == n' && p == p'
+        | _, _ => false) do throw <| IO.userError "incorrect extensible index tactic grammar"
   let extensions := #[
     ("parser", (Parser.parserExtension.ext.getModuleEntries env idx).size),
     ("macro", (Elab.macroAttribute.ext.ext.getModuleEntries env idx).size),
@@ -525,13 +554,15 @@ private def checkElaboration (env full : Environment) (reference? : Option Envir
     let some ref := reference? | throw <| IO.userError "missing pinned bitvector literal registrations"
     checkBitVecNotation env ref idx
   for (kind, count) in extensions do
-    if count != 0 && !(#[`OmegaInit.Data.Array.Subarray, `OmegaInit.Data.BitVec.Basic].contains owner && (kind == "parser" || kind == "macro")) then
+    if count != 0 && !(hasIndexTactic && kind == "parser") && !((hasRangeSyntax || owner == `OmegaInit.Data.BitVec.Basic) && (kind == "parser" || kind == "macro")) then
       throw <| IO.userError s!"no elaboration correspondence for public {kind} entries in {owner}"
-  if owner == `OmegaInit.Data.Array.Subarray then
-    let some ref := reference? | throw <| IO.userError "missing pinned subarray module"
+  if hasRangeSyntax then
+    let some ref := reference? | throw <| IO.userError "missing pinned notation module"
     let some orig := ref.getModuleIdx? (counterpart owner)
-      | throw <| IO.userError "missing pinned subarray module index"
-    let names := #[`Array.«term__[:_]», `Array.«term__[_:]», `Array.«term__[_:_]»]
+      | throw <| IO.userError "missing pinned notation module index"
+    let rules := if owner == `OmegaInit.Data.Array.Subarray then InitCompiler.AutoParam.sliceNotations
+      else InitCompiler.AutoParam.rangeNotations
+    let names := rules.map fun r => InitKernelPort.originalName r.1
     let source := metaExt.getModuleEntries ref orig
     unless (metaExt.getModuleEntries env idx).qsort Name.quickLt ==
         (names.map InitKernelPort.portName).qsort Name.quickLt do
@@ -541,10 +572,11 @@ private def checkElaboration (env full : Environment) (reference? : Option Envir
       unless source.contains name && ref.getModuleIdxFor? name == some orig &&
           env.getModuleIdxFor? target == some idx && InitKernelPort.exactDefinition ref full.toKernelEnv name &&
           (IR.findEnvDecl ref name).isSome && (IR.findEnvDecl env target).isSome do
-        throw <| IO.userError s!"incorrect subarray syntax descriptor {target}"
+        throw <| IO.userError s!"incorrect range syntax descriptor {target}"
   for (ext, entries) in env.header.moduleData[idx]!.entries do
     if InitCompiler.GrindHom.isModule owner && InitCompiler.GrindHom.extension ext then continue
-    if owner == `OmegaInit.Data.Array.Subarray && #[Parser.parserExtension.ext.name, Elab.macroAttribute.ext.ext.name].contains ext then continue
+    if hasIndexTactic && ext == Parser.parserExtension.ext.name then continue
+    if hasRangeSyntax && #[Parser.parserExtension.ext.name, Elab.macroAttribute.ext.ext.name].contains ext then continue
     if owner == `OmegaInit.Data.BitVec.Basic && #[Parser.parserExtension.ext.name, Elab.macroAttribute.ext.ext.name,
         PrettyPrinter.Delaborator.appUnexpanderAttribute.ext.ext.name].contains ext then continue
     if #[`OmegaInit.Dynamic, `OmegaInit.System.ST].contains owner && ext == Compiler.nospecializeAttr.ext.name then
@@ -556,7 +588,7 @@ private def checkElaboration (env full : Environment) (reference? : Option Envir
         throw <| IO.userError s!"incorrect specialization exclusions for {owner}"
       continue
     if ext == metaExt.name && !entries.isEmpty then
-      if #[`OmegaInit.Grind.Injective, `OmegaInit.Data.Array.Subarray, `OmegaInit.Data.BitVec.Basic].contains owner then continue
+      if hasRangeSyntax || #[`OmegaInit.Grind.Injective, `OmegaInit.Data.BitVec.Basic].contains owner then continue
       let tactics := InitCompiler.AutoParam.frontendRoots
       unless owner == `OmegaInit.Tactics && (metaExt.getModuleEntries env idx).qsort Name.quickLt == tactics.qsort Name.quickLt &&
           tactics.all (fun n => env.getModuleIdxFor? n == some idx) do
@@ -907,13 +939,13 @@ private def checkSimp (strict reference : Environment) (owner : Name) (idx : Mod
   let directRules := OmegaChecks.InitCompiler.RootNames.directSimpModule owner
   let arrayLookup := owner == `OmegaInit.Data.Array.Basic && !entries.isEmpty
   if arrayLookup || directRules || #[`OmegaInit.Data.Int.Cooper, `OmegaInit.BinderNameHint, `OmegaInit.Data.Order.MinMaxOn,
-      `OmegaInit.Data.ByteArray.Bootstrap, `OmegaInit.SizeOfLemmas, `OmegaInit.Data.FloatArray.Basic].contains owner then
+      `OmegaInit.Data.ByteArray.Bootstrap, `OmegaInit.SizeOfLemmas, `OmegaInit.Data.FloatArray.Basic, `OmegaInit.Data.Range.Basic].contains owner then
     let some officialIdx := reference.getModuleIdx? (counterpart owner)
       | throw <| IO.userError s!"missing simp registration owner for {owner}"
     let source := ext.getModuleEntries reference officialIdx
     -- These modules register direct equations and omit proposition equalities generated by simp.
-    let expected := if owner == `OmegaInit.Data.FloatArray.Basic then source.filter fun
-      | .global (.thm r) => r.origin.key != `FloatArray.mk.injEq
+    let expected := if #[`OmegaInit.Data.FloatArray.Basic, `OmegaInit.Data.Range.Basic].contains owner then source.filter fun
+      | .global (.thm r) => !#[`FloatArray.mk.injEq, `Std.Legacy.Range.mk.injEq].contains r.origin.key
       | _ => true
       else if arrayLookup then source.filter fun
       | .global (.thm r) => r.origin.key == `Array.uget.eq_1
@@ -995,7 +1027,7 @@ def check (strict : Environment) (full? : Option Environment := none) : IO (Arra
       (Meta.completionBlackListExt.getModuleEntries strict idx).any isPrivateName
   let pinnedOwners := strict.allImportedModuleNames.filter fun owner =>
     nativeOwners.contains owner || matcherOwners.contains owner || privateTagOwners.contains owner ||
-    owner == `OmegaInit.Data.Array.Subarray
+    #[`OmegaInit.Data.Array.Subarray, `OmegaInit.Data.Range.Basic].contains owner
   let pinned ← importModules (pinnedOwners.map fun n => {module := counterpart n, importAll := true}) {}
   for port in strict.allImportedModuleNames do
     if !isBasis port then continue

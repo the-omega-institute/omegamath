@@ -244,10 +244,12 @@ private def project (source output : System.FilePath) (env pinned : Environment)
     n.getRoot == `Omega && OmegaChecks.InitCompiler.AutoParam.hasDefaults (n.replacePrefix `Omega .anonymous)
   let simp := Meta.simpExtension.ext
   let hasSimp := !(simp.getModuleEntries env idx (level := .private)).isEmpty
-  let hasSubarraySyntax := owner == `OmegaInit.Data.Array.Subarray && !(Parser.parserExtension.ext.getModuleEntries env idx).isEmpty
+  let syntaxModule := if owner == `OmegaInit.Data.Array.Subarray then some `OmegaChecks.InitCompiler.SubarraySyntax
+    else if owner == `OmegaInit.Data.Range.Basic then some `OmegaChecks.InitCompiler.RangeSyntax else none
+  let syntaxModule := syntaxModule.filter fun _ => !(Parser.parserExtension.ext.getModuleEntries env idx).isEmpty
   let hasBitVecNotation := owner == `OmegaInit.Data.BitVec.Basic &&
     !(Parser.parserExtension.ext.getModuleEntries env idx).isEmpty
-  if shared.isEmpty && !affected && !hasDefaults && !hasSimp && !hasBitVecNotation && !hasSubarraySyntax then return
+  if shared.isEmpty && !affected && !hasDefaults && !hasSimp && !hasBitVecNotation && syntaxModule.isNone then return
   IO.FS.createDirAll path.parent.get!
   let mut outputParts := #[]
   for data in strict, file in parts path, level in #[OLeanLevel.exported,.server,.private] do
@@ -278,7 +280,8 @@ private def project (source output : System.FilePath) (env pinned : Environment)
     let replaced := #[aliasExtension.name, protectedExt.name, reducibilityCoreExt.name, native.name, simp.name]
     -- The host has already imported the pinned global parser. Re-registering it builds
     -- two identical parse trees. Only the strict namespace's scoped parser is additional.
-    let replaced ← if hasBitVecNotation then do
+    let replaced ← if owner == `OmegaInit.Tactics then pure (replaced.push Parser.parserExtension.ext.name)
+    else if hasBitVecNotation then do
       let ext := Parser.parserExtension
       for entry in ext.ext.getModuleEntries env idx (level := level) do
         let .scoped ns stored := entry | continue
@@ -309,7 +312,7 @@ private def project (source output : System.FilePath) (env pinned : Environment)
     let imports := if hasDefaults then
       imports.push {module := `OmegaChecks.InitCompiler.HostedLexDefault, isMeta := true}
     else imports
-    let imports := if hasSubarraySyntax then imports.push {module := `OmegaChecks.InitCompiler.SubarraySyntax, isMeta := true} else imports
+    let imports := if let some module := syntaxModule then imports.push {module, isMeta := true} else imports
     let result := { data with
       constants
       constNames := constants.map (·.name)

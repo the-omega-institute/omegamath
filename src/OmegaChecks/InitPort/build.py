@@ -517,6 +517,11 @@ def main():
             "Array.toSubarray", "Array.«term__[_:_]»", "Array.«term__[_:]»", "Array.«term__[:_]»"}})
         if subarray_syntax:
             run("lean", HERE / "consumers/SubarraySyntax.lean", env={**os.environ, "LEAN_PATH": str(library)})
+        range_syntax = has_interfaces(product / "inventory.jsonl", {"Init.Data.Range.Basic": {
+            "Std.Legacy.Range", "Std.Legacy.Range.«term[:_]»", "Std.Legacy.Range.«term[_:_]»",
+            "Std.Legacy.Range.«term[:_:_]»", "Std.Legacy.Range.«term[_:_:_]»"}})
+        if range_syntax:
+            run("lean", HERE / "consumers/LegacyRange.lean", env={**os.environ, "LEAN_PATH": str(library)})
         bitvec_literals = has_interfaces(product / "inventory.jsonl", {"Init.Data.BitVec.Basic": {
             "BitVec.unexpandBitVecOfNat", "BitVec.unexpandBitVecOfNatLt"}})
         if bitvec_literals:
@@ -565,6 +570,8 @@ def main():
             run("lean", HERE / "consumers/QuotientConsumer.lean", env=hosted_env)
             if subarray_syntax:
                 run("lean", HERE / "consumers/SubarraySyntax.lean", env=hosted_env)
+            if range_syntax:
+                run("lean", HERE / "consumers/LegacyRange.lean", env=hosted_env)
             if int_prod_client:
                 run("lean", HERE / "consumers/ListIntProd.lean", env=hosted_env)
             if has_interfaces(product / "inventory.jsonl", {
