@@ -19,6 +19,8 @@ meta import OmegaChecks.InitInventory.RangeCongruence
 import OmegaChecks.InitInventory.RangeCongruence
 meta import OmegaChecks.InitInventory.RangeIndex
 import OmegaChecks.InitInventory.RangeIndex
+meta import OmegaChecks.InitInventory.Traversal
+import OmegaChecks.InitInventory.Traversal
 meta import OmegaChecks.InitInventory.VectorProjection
 import OmegaChecks.InitInventory.VectorProjection
 
@@ -36,18 +38,17 @@ public def main (args : List String) : IO Unit := do
     {module := `OmegaChecks.InitInventory.ConstraintReflection, importAll := true},
     {module := `OmegaChecks.InitInventory.OrderedAlgebra, importAll := true},
     {module := `OmegaChecks.InitInventory.NatOffsetReflection, importAll := true},
+    {module := `OmegaChecks.InitInventory.Traversal, importAll := true},
     {module := `OmegaChecks.InitInventory.TransformerLaws, importAll := true}] {} (level := .private)
   searchPathRef.set [lib]
   let strict ← importModules (owners.toArray.map fun owner => {module := owner.replacePrefix `Init `OmegaInit}) {} (level := .private)
   let mut kernel := strict.toKernelEnv
-  let laws := (
-    ``List.ofFnM_succ, ``FiniteSequence.FirstAgreement, ``FiniteSequence.firstEquivalence) ::
-    (``Array.toList_ofFnM, ``FiniteSequence.Arrays.FromList, ``FiniteSequence.Arrays.toListEquivalence) ::
-    (``List.ofFnM_succ_last, ``FiniteSequence.LastAgreement, ``FiniteSequence.lastEquivalence) :: (``Fin.natAdd_zero, ``FinAddition.BoundedZeroAddition, ``FinAddition.equivalence) ::
+  let laws := (``Fin.natAdd_zero, ``FinAddition.BoundedZeroAddition, ``FinAddition.equivalence) ::
     (``Sum.forall_sum, ``SumFunctionEta, ``sumForallIffEta) ::
     (``Lean.Omega.Constraint.combine_sat, ``ConstraintReflection.AndReflection,
-    ``ConstraintReflection.equivalence) :: (RangeIndex.equivalences ++ TransformerLaws.ReturnImage.equivalences ++
-      IntegerCancellation.equivalences ++ WeakRingOrder.stabilityEquivalences ++ NatOffsetReflection.equivalences ++ VectorCount.equivalences)
+    ``ConstraintReflection.equivalence) :: (FiniteSequence.equivalences ++ MonadicCollectionEquations.comparisons ++
+      RangeIndex.equivalences ++ TransformerLaws.ReturnImage.equivalences ++ IntegerCancellation.equivalences ++
+      WeakRingOrder.stabilityEquivalences ++ NatOffsetReflection.equivalences ++ VectorCount.equivalences)
   let entries := laws.filter fun (name, _, _) =>
     owners.any fun owner => source.getModuleIdxFor? name == source.getModuleIdx? owner
   let mut rows := #[]
@@ -62,12 +63,22 @@ public def main (args : List String) : IO Unit := do
           continue
     kernel ← OmegaChecks.InitPort.restoreEvidence source kernel witness
     let some proof := kernel.find? (portName witness) | throw <| IO.userError s!"missing {witness}"
-    let some target := kernel.find? (portName condition) | throw <| IO.userError s!"missing {condition}"
     let levels := proof.levelParams.map Level.param
     let original := src.type.instantiateLevelParams src.levelParams levels
-    let expected := mkApp2 (mkConst `Omega.Iff) (translate portName original) (mkConst (portName condition) levels)
+    -- A comparison between two unported laws uses the second law's proposition.
+    let rhs ← if MonadicCollectionEquations.comparisons.lookup name == some (condition, witness) then do
+      let some target := source.find? condition | throw <| IO.userError s!"missing pinned law {condition}"
+      unless target.isTheorem && target.levelParams.length == levels.length &&
+          source.getModuleIdxFor? condition == some ownerIdx do
+        throw <| IO.userError s!"invalid pinned law {condition}"
+      pure (translate portName (target.type.instantiateLevelParams target.levelParams levels))
+    else do
+      let some target := kernel.find? (portName condition) | throw <| IO.userError s!"missing {condition}"
+      unless target.levelParams.length == levels.length do throw <| IO.userError s!"invalid universes for {condition}"
+      pure (mkConst (portName condition) levels)
+    let expected := mkApp2 (mkConst `Omega.Iff) (translate portName original) rhs
     unless src.isTheorem && proof.isTheorem && src.levelParams.length == levels.length &&
-        target.levelParams.length == levels.length && Kernel.isDefEqGuarded (.ofKernelEnv kernel) {} proof.type expected do
+        Kernel.isDefEqGuarded (.ofKernelEnv kernel) {} proof.type expected do
       throw <| IO.userError s!"incorrect complete equivalence {name}"
     rows := rows.push #[sourceOwner.toString, name.toString, condition.toString, (portName witness).toString]
     roots := roots.push (portName witness)

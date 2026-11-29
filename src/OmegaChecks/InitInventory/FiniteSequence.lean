@@ -267,4 +267,9 @@ theorem toListSingleton [LawfulMonad m] (f : Fin 1 → m α) :
 
 end Arrays
 
+def equivalences : List (Lean.Name × Lean.Name × Lean.Name) := [
+  (``List.ofFnM_succ, ``FirstAgreement, ``firstEquivalence),
+  (``List.ofFnM_succ_last, ``LastAgreement, ``lastEquivalence),
+  (``Array.toList_ofFnM, ``Arrays.FromList, ``Arrays.toListEquivalence)]
+
 end OmegaChecks.InitBoundaries.FiniteSequence

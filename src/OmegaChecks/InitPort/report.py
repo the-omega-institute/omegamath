@@ -803,7 +803,7 @@ def check_strict_equivalences(product, stage):
         owners.append("Init.Control.Lawful.MonadAttach.Lemmas")
     for owner in ("Init.Grind.Offset", "Init.Grind.Order", "Init.Grind.Ordered.Linarith", "Init.Grind.Ring.CommSolver",
                   "Init.Data.Sum.Lemmas", "Init.Data.Vector.Count", "Init.Data.Fin.Lemmas",
-                  "Init.Data.Int.Linear", "Init.Data.Range.Polymorphic.Lemmas",
+                  "Init.Data.Int.Linear", "Init.Data.Range.Polymorphic.Lemmas", "Init.Data.Array.Monadic",
                   "Init.Data.Array.OfFn", "Init.Data.List.OfFn", "Init.Data.List.FinRange"):
         if (lib / Path(*("Omega" + owner).split("."))).with_suffix(".olean").is_file():
             owners.append(owner)

@@ -177,7 +177,8 @@ private def replayWitnesses (env : Environment) : IO Unit := do
     WeakRingOrder.witnesses.map (fun row => row.2.2) ++
     [``MonadicTraversal.IndexedMap.singleton, ``MonadicTraversal.IndexedMap.fromList, ``MonadicTraversal.IndexedMap.fromArray] ++
     [``MonadicTraversal.SingletonSearch.boolOfSingleton, ``MonadicTraversal.SingletonSearch.optionOfSingleton] ++
-    MonadicCollectionEquations.comparisons.map (fun row => row.2.2) ++
+    MonadicCollectionEquations.directComparisons.map (fun row => row.2.2) ++
+    [``MonadicCollectionEquations.reverseDirections, ``MonadicCollectionEquations.reverseBound] ++
     [``PublicAlgorithmEquations.ofLength, ``PublicAlgorithmEquations.ofClassifier,
      ``PublicAlgorithmEquations.ofReplicate, ``PublicAlgorithmEquations.ofMap,
      ``PublicAlgorithmEquations.ofAppend, ``PublicAlgorithmEquations.ofByteCopy] ++

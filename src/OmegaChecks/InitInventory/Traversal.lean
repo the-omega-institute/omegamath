@@ -874,8 +874,17 @@ theorem filterMBound : (type_of% @List.filterM_toArray'.{v}) ↔
     cases bound
     exact law
 
-theorem filterRevM : (type_of% @Array.toList_filterRevM.{v}) ↔
-    (type_of% @List.filterRevM_toArray.{v}) := by
+/-- Transport across the array/list isomorphism for any array traversal. The
+official reverse filter supplies the operation when the law is specialized. -/
+abbrev ReverseTraversal :=
+  {m : Type → Type v} → {α : Type} → [Monad m] →
+    (α → m Bool) → Array α → Nat → Nat → m (Array α)
+
+theorem reverseDirections (run : ReverseTraversal.{v}) :
+    (∀ {m : Type → Type v} {α} [Monad m] [LawfulMonad m] {xs : Array α} {p : α → m Bool},
+      Array.toList <$> run p xs xs.size 0 = xs.toList.filterRevM p) ↔
+    (∀ {m : Type → Type v} {α} [Monad m] [LawfulMonad m] {l : List α} {p : α → m Bool},
+      run p l.toArray l.length 0 = List.toArray <$> l.filterRevM p) := by
   constructor
   · intro law m α inst lm l p
     exact (mapToArrayIff _ _).mpr (law (xs := l.toArray) (p := p))
@@ -883,14 +892,25 @@ theorem filterRevM : (type_of% @Array.toList_filterRevM.{v}) ↔
     cases xs with
     | mk l => exact (mapToArrayIff _ _).mp (law (l := l) (p := p))
 
-theorem filterRevMBound : (type_of% @List.filterRevM_toArray'.{v}) ↔
-    (type_of% @List.filterRevM_toArray.{v}) := by
+theorem reverseBound (run : ReverseTraversal.{v}) :
+    (∀ {m : Type → Type v} {α start} [Monad m] [LawfulMonad m] {l : List α} {p : α → m Bool},
+      start = l.length → run p l.toArray start 0 = List.toArray <$> l.filterRevM p) ↔
+    (∀ {m : Type → Type v} {α} [Monad m] [LawfulMonad m] {l : List α} {p : α → m Bool},
+      run p l.toArray l.length 0 = List.toArray <$> l.filterRevM p) := by
   constructor
   · intro law m α inst lm l p
-    exact law (l := l) (p := p) rfl
+    exact law rfl
   · intro law m α limit inst lm l p bound
     cases bound
     exact law
+
+theorem filterRevM : (type_of% @Array.toList_filterRevM.{v}) ↔
+    (type_of% @List.filterRevM_toArray.{v}) :=
+  reverseDirections (fun p xs start stop => xs.filterRevM p start stop)
+
+theorem filterRevMBound : (type_of% @List.filterRevM_toArray'.{v}) ↔
+    (type_of% @List.filterRevM_toArray.{v}) :=
+  reverseBound (fun p xs start stop => xs.filterRevM p start stop)
 
 theorem filterMapM : (type_of% @Array.toList_filterMapM.{u,v,w}) ↔
     (type_of% @List.filterMapM_toArray.{u,v,w}) := by
@@ -919,15 +939,17 @@ theorem flatMapM : (type_of% @Array.toList_flatMapM.{u,v,w}) ↔
     cases xs with
     | mk l => exact (mapToArrayIff _ _).mp (law (l := l) (f := f))
 
-def comparisons : List (Name × Name × Name) := [
+def directComparisons : List (Name × Name × Name) := [
   (``Array.toList_filterM, ``List.filterM_toArray, ``filterM),
   (``List.filterM_toArray', ``List.filterM_toArray, ``filterMBound),
-  (``Array.toList_filterRevM, ``List.filterRevM_toArray, ``filterRevM),
-  (``List.filterRevM_toArray', ``List.filterRevM_toArray, ``filterRevMBound),
   (``Array.toList_filterMapM, ``List.filterMapM_toArray, ``filterMapM),
   (``List.filterMapM_toArray', ``List.filterMapM_toArray, ``filterMapMBound),
   (``Array.toList_flatMapM, ``List.flatMapM_toArray, ``flatMapM)
 ]
+
+def comparisons := directComparisons ++ [
+  (``Array.toList_filterRevM, ``List.filterRevM_toArray, ``filterRevM),
+  (``List.filterRevM_toArray', ``List.filterRevM_toArray, ``filterRevMBound)]
 
 end MonadicCollectionEquations
 
