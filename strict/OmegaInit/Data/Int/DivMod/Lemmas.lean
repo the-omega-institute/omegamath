@@ -68,3 +68,14 @@ port_proof Int.dvd_add_left by_constructive_casts
 port_proof Int.dvd_add_mul_self by_constructive_casts
 port_proof Int.dvd_add_self_mul by_constructive_casts
 port_proof Int.mul_dvd_mul by_constructive_casts
+
+port_proof Int.dvd_add_right by_constructive_casts
+port_alternative_proof Int.le_of_mul_le_mul_left from OmegaChecks.InitPort.Alternatives.Integer
+port_proof Int.ediv_one by_constructive_casts
+port_alternative_proof Int.ediv_pos_of_pos_of_dvd from OmegaChecks.InitPort.Alternatives.Integer
+
+attribute [simp] Omega.Int.tdiv_zero Omega.Int.ediv_one Omega.Int.natAbs_tdiv
+
+/- The pinned simp entries for Int.dvd_add_mul_self, Int.dvd_add_self_mul and
+Int.tdiv_eq_zero_iff_natAbs_lt_or_eq_zero use generated proposition equalities.
+The corresponding implications and equivalences are available directly. -/

@@ -6,6 +6,7 @@ module
 prelude
 public import OmegaInit.Data.Int.Bitwise
 public import OmegaInit.Data.Int.Compare
+public import OmegaInit.Data.Int.Cooper
 public import OmegaInit.Data.Int.DivMod
 public import OmegaInit.Data.Int.Gcd
 public import OmegaInit.Data.Int.Order

@@ -775,12 +775,12 @@ private def checkMethodSpecsSimp (strict pinned : Environment) (idx : ModuleIdx)
 private def checkSimp (strict reference : Environment) (owner : Name) (idx : ModuleIdx) : IO Unit := do
   let ext := Meta.simpExtension.ext
   let entries := ext.getModuleEntries strict idx
-  let directRules := [`OmegaInit.Data.Int.Gcd, `OmegaInit.Data.String.PosRaw, `OmegaInit.Data.Nat.Lcm, `OmegaInit.Data.List.Int.Prod, `OmegaInit.Data.Option.List,
+  let directRules := [`OmegaInit.Data.Int.DivMod.Lemmas, `OmegaInit.Data.Int.Gcd, `OmegaInit.Data.String.PosRaw, `OmegaInit.Data.Nat.Lcm, `OmegaInit.Data.List.Int.Prod, `OmegaInit.Data.Option.List,
     `OmegaInit.Data.Option.Array, `OmegaInit.Data.Vector.DecidableEq, `OmegaInit.Data.Iterators.Combinators.Monadic.Append,
     `OmegaInit.Data.Iterators.Combinators.Monadic.Attach, `OmegaInit.Data.Iterators.Producers.Monadic.List,
     `OmegaInit.Data.Iterators.Combinators.Monadic.Take, `OmegaInit.Data.Iterators.Combinators.Monadic.ULift,
     `OmegaInit.Data.Iterators.PostconditionMonad].contains owner
-  if directRules || #[`OmegaInit.BinderNameHint, `OmegaInit.Data.Order.MinMaxOn,
+  if directRules || #[`OmegaInit.Data.Int.Cooper, `OmegaInit.BinderNameHint, `OmegaInit.Data.Order.MinMaxOn,
       `OmegaInit.Data.ByteArray.Bootstrap, `OmegaInit.SizeOfLemmas].contains owner then
     let some officialIdx := reference.getModuleIdx? (counterpart owner)
       | throw <| IO.userError s!"missing simp registration owner for {owner}"

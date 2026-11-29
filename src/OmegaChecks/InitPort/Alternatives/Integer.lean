@@ -2,6 +2,7 @@ module
 public import OmegaChecks.InitPort.Alternatives.Integer.Division
 public import Init.Data.Int.Pow
 public import Init.Data.Int.Cooper
+import all Init.Data.Int.Cooper
 import all Init.Data.Dyadic.Basic
 import all Init.Data.Int.Linear
 
@@ -666,30 +667,74 @@ public theorem Int.ofNat_add_negSucc_of_lt : type_of% @_root_.Int.ofNat_add_negS
   rw [Int.ofNat_sub (Nat.le_of_lt_succ h)]
   omega
 
+public theorem Int.le_of_mul_le_mul_left : type_of% @_root_.Int.le_of_mul_le_mul_left := by
+  intro a b c h pos
+  exact Int.not_lt.mp fun less => Int.not_le.mpr (Int.mul_lt_mul_of_pos_left less pos) h
+
+public theorem Int.ediv_pos_of_pos_of_dvd : type_of% @_root_.Int.ediv_pos_of_pos_of_dvd := by
+  intro a b pos nonneg divides
+  apply Int.not_le.mp
+  intro nonpos
+  have h := Int.mul_nonpos_of_nonneg_of_nonpos nonneg nonpos
+  rw [Int.mul_ediv_cancel' divides] at h
+  exact Int.not_le.mpr pos h
+
+public theorem Int.Cooper.resolve_left_eq : type_of% @_root_.Int.Cooper.resolve_left_eq := by
+  intro a c d p x lower
+  unfold _root_.Int.Cooper.resolve_left _root_.Int.Cooper.resolve_left' _root_.Int.add_of_le
+  rw [Int.natCast_emod, Int.toNat_of_nonneg (Int.sub_nonneg_of_le lower)]
+
+open _root_.Int.Cooper in
+public theorem Int.cooper_resolution_dvd_left : type_of% @_root_.Int.cooper_resolution_dvd_left := by
+  intro a b c d s p q ha hb hd
+  constructor
+  · intro h
+    exact h.elim fun x hx => ⟨resolve_left a c d p x, le_zero_resolve_left a c d p x hx.1,
+      resolve_left_lt_lcm a c d p x ha hd hx.1, resolve_left_ineq a c d p x ha hb hx.1 hx.2.1,
+      resolve_left_dvd₁ a c d p x hx.1, resolve_left_dvd₂ a c d p x hx.1 hx.2.2⟩
+  · intro h
+    exact h.elim fun k hk => ⟨resolve_left_inv a p k, le_mul_resolve_left_inv a p k hk.1 hk.2.2.2.1,
+      mul_resolve_left_inv_le a p k ha hk.2.2.1 hk.2.2.2.1,
+      resolve_left_inv_dvd a c d p k ha hk.2.2.2.1 hk.2.2.2.2⟩
+
 public theorem Int.cooper_resolution_dvd_right : type_of% @_root_.Int.cooper_resolution_dvd_right := by
   intro a b c d s p q ha hb hd
   have left := _root_.Int.cooper_resolution_dvd_left (a := b) (b := a) (c := -c) (p := -q) (q := -p) (s := s) hb ha hd
+  have reflect (x y z : Int) : x + -y ≤ -z ↔ x + z ≤ y :=
+    ⟨fun h => Int.add_le_of_le_sub_right (Int.le_add_of_sub_left_le h),
+     fun h => Int.sub_left_le_of_le_add (Int.le_sub_right_of_add_le h)⟩
   constructor
-  · rintro ⟨x, lower, upper, divides⟩
+  · intro h
+    apply h.elim
+    intro x hx
     have witness : ∃ y, -q ≤ b*y ∧ a*y ≤ -p ∧ d ∣ -c*y+s := by
       refine ⟨-x, ?_, ?_, ?_⟩
-      · rw [Int.mul_neg]; exact Int.neg_le_neg upper
-      · rw [Int.mul_neg]; exact Int.neg_le_neg lower
-      · rw [Int.neg_mul_neg]; exact divides
-    obtain ⟨k, nonneg, bound, interval, divisor, residue⟩ := left.mp witness
+      · rw [Int.mul_neg]; exact Int.neg_le_neg hx.2.1
+      · rw [Int.mul_neg]; exact Int.neg_le_neg hx.1
+      · rw [Int.neg_mul_neg]; exact hx.2.2
+    apply (left.mp witness).elim
+    intro k hk
+    have bound := hk.2.1
+    have interval := hk.2.2.1
+    have residue := hk.2.2.2.2
     rw [Int.gcd_neg] at bound
     rw [Int.mul_neg, Int.mul_neg] at interval
     rw [Int.neg_mul_neg] at residue
-    exact ⟨k, nonneg, bound, by omega, divisor, residue⟩
-  · rintro ⟨k, nonneg, bound, interval, divisor, residue⟩
+    exact ⟨k, hk.1, bound, (reflect ..).mp interval, hk.2.2.2.1, residue⟩
+  · intro h
+    apply h.elim
+    intro k hk
+    have bound := hk.2.1
     rw [← @Int.gcd_neg (b*d) c] at bound
-    have reflected : a*k+a*(-q) ≤ b*(-p) := by rw [Int.mul_neg, Int.mul_neg]; omega
-    have reflectedResidue : b*d ∣ -c*k+(-c)*(-q)+b*s := by rw [Int.neg_mul_neg]; exact residue
-    obtain ⟨y, lo, hi, divides⟩ := left.mpr ⟨k, nonneg, bound, reflected, divisor, reflectedResidue⟩
+    have reflected : a*k+a*(-q) ≤ b*(-p) := by
+      rw [Int.mul_neg, Int.mul_neg]; exact (reflect ..).mpr hk.2.2.1
+    have reflectedResidue : b*d ∣ -c*k+(-c)*(-q)+b*s := by rw [Int.neg_mul_neg]; exact hk.2.2.2.2
+    apply (left.mpr ⟨k, hk.1, bound, reflected, hk.2.2.2.1, reflectedResidue⟩).elim
+    intro y hy
     refine ⟨-y, ?_, ?_, ?_⟩
-    · rw [Int.mul_neg]; omega
-    · rw [Int.mul_neg]; omega
-    · rw [Int.mul_neg, ← Int.neg_mul]; exact divides
+    · rw [Int.mul_neg]; exact Int.neg_neg p ▸ Int.neg_le_neg hy.2.1
+    · rw [Int.mul_neg]; exact Int.neg_neg q ▸ Int.neg_le_neg hy.1
+    · rw [Int.mul_neg, ← Int.neg_mul]; exact hy.2.2
 
 public theorem Int.gcd_le_left {a : Int} (b : Int) (ha : 0 < a) : (a.gcd b : Int) ≤ a :=
   Int.le_trans (Int.ofNat_le.mpr (Int.gcd_le_natAbs_left b (Int.ne_of_gt ha)))

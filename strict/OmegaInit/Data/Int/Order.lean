@@ -368,6 +368,8 @@ port_proof Int.sub_neg_of_lt by_constructive_casts
 port_proof Int.sub_nonpos_of_le by_constructive_casts
 
 port_proof Int.instIsLinearOrder by_constructive_casts
+port_definition Int.instTransLe with_native_code by_constructive_casts with_pinned_visibility
+attribute [instance] Omega.Int.instTransLe
 attribute [instance] Omega.Int.instIsLinearOrder
 port_private_declaration Int.toNat_add.match_1_1
 port_proof Int.toNat_add by_constructive_casts
@@ -412,3 +414,6 @@ end Omega.Int
 port_proof Int.ne_iff_lt_or_gt using Omega.Int.neIffLtOrGt
 port_proof Int.lt_or_gt_of_ne by_constructive_casts
 port_proof Int.eq_neg_natAbs_of_nonpos by_constructive_casts
+
+port_proof Int.le_add_of_nonneg_left by_constructive_casts
+port_proof Int.le_add_of_sub_left_le by_constructive_casts
