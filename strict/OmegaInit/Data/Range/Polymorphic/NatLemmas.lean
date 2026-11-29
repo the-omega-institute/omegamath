@@ -43,7 +43,9 @@ end Nat
 the first specialization forces (true = true) = Nat.le 1 1 and the second forces
 (false = true) = Nat.le 2 1. In each case the two propositions have different
 inductive heads. A proof by reflexivity fails at both inputs. RangeIndex proves
-the exact reflection condition next to each name. Arguments follow the pinned binder order.
+the exact reflection condition next to each name. LTReflection and LEReflection are
+equivalent to the public Nat.blt_eq and Nat.ble_eq respectively. For LEPositiveRight,
+adding the right-zero column gives precisely Nat.ble_eq. Arguments follow the pinned binder order.
 
 Nat.isSome_getElem?_toList_rco_eq  (0 1 0), (0 1 1)  LTReflection
 Nat.isSome_getElem?_toList_roc_eq  (0 1 0), (0 1 1)  LTReflection

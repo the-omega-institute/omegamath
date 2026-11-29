@@ -62,6 +62,19 @@ public def main (args : List String) : IO Unit := do
       throw <| IO.userError s!"incorrect complete equivalence {name}"
     rows := rows.push #[sourceOwner.toString, name.toString, condition.toString, (portName witness).toString]
     roots := roots.push (portName witness)
+  if owners.any ([`Init.Data.Range.Polymorphic.NatLemmas, `Init.Data.Range.Polymorphic.IntLemmas].contains ·) then
+    for (condition, witness, law) in [
+        (``RangeIndex.LEReflection, ``RangeIndex.leReflectionIffBle, ``Nat.ble_eq),
+        (``RangeIndex.LTReflection, ``RangeIndex.ltReflectionIffBlt, ``Nat.blt_eq)] do
+      kernel ← OmegaChecks.InitPort.restoreEvidence source kernel witness
+      let some proof := kernel.find? (portName witness) | throw <| IO.userError s!"missing {witness}"
+      let some original := source.find? law | throw <| IO.userError s!"missing {law}"
+      let expected := mkApp2 (mkConst `Omega.Iff) (mkConst (portName condition)) (translate portName original.type)
+      unless Kernel.isDefEqGuarded (.ofKernelEnv kernel) {} proof.type expected do
+        throw <| IO.userError s!"incorrect arithmetic reflection law for {condition}"
+      roots := roots.push (portName witness)
+    kernel ← OmegaChecks.InitPort.restoreEvidence source kernel ``RangeIndex.bleIffPositiveAndZero
+    roots := roots.push (portName ``RangeIndex.bleIffPositiveAndZero)
   if roots.contains (portName ``FinAddition.equivalence) then
     for name in [``FinAddition.pointwise, ``FinAddition.ofZeroAddition] do
       kernel ← OmegaChecks.InitPort.restoreEvidence source kernel name

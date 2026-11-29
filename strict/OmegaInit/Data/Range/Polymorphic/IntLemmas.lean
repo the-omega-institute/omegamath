@@ -41,7 +41,9 @@ port_proof Int.size_roo using Omega.Int.openSize
 the first specialization forces (true = true) = Nat.le 1 1 and the second forces
 (false = true) = Nat.le 2 1. In each case the two propositions have different
 inductive heads. A proof by reflexivity fails at both inputs. RangeIndex proves
-the exact reflection condition next to each name. Arguments follow the pinned binder order.
+the exact reflection condition next to each name. Its ltReflectionIffBlt and
+leReflectionIffBle identify the conditions with the public Nat.blt_eq and Nat.ble_eq.
+Every natural length occurs even for integer endpoints. Arguments follow the pinned binder order.
 
 Int.isSome_getElem?_toList_rco_eq  (0 1 0), (0 1 1)  LTReflection
 Int.isSome_getElem?_toList_roc_eq  (0 1 0), (0 1 1)  LTReflection
