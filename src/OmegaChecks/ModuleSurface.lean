@@ -3,6 +3,7 @@ import OmegaChecks.InitInventory.FiniteStringFolds
 public import Lean
 public import OmegaChecks.InitCompiler.RootNames
 import OmegaChecks.InitPort.Translation
+import OmegaChecks.DeclarationSite
 import OmegaChecks.InitCompiler.GrindHom
 import OmegaChecks.InitCompiler.GrindPatterns
 import OmegaChecks.InitCompiler.Proofs
@@ -832,7 +833,8 @@ private def checkClasses (strict reference : Environment) (owner : Name) (idx : 
 private def checkReflexiveTheorem (strict : Environment) (name : Name) : IO Unit := do
   let some info := strict.find? name | throw <| IO.userError s!"missing theorem {name}"
   let proof : MetaM Expr := Meta.forallTelescope info.type fun xs conclusion => do
-    let some (_, lhs, _) := conclusion.eq? | throwError "expected a equality"
+    let reduced ← Meta.withTransparency .all (Meta.whnf conclusion)
+    let some (_, lhs, _) := reduced.eq? | throwError "expected an equality in {name}"
     Meta.mkLambdaFVars xs (← Meta.mkEqRefl lhs)
   let term ← proof.run'.toIO' {fileName := "<reflexivity>", fileMap := default} {env := strict}
   let .ok inferred := Kernel.check strict {} term | throw <| IO.userError s!"invalid reflexivity for {name}"
@@ -962,14 +964,21 @@ private def checkSimpTheorem (strict pinned : Environment) (idx officialIdx : Mo
 
 /-- Check both transparency levels for each ported theorem in its own registration module.
 Check the reflexivity used by dsimp at the declaration’s import visibility. -/
-private def checkDefEqTags (strict full pinned : Environment) (owner : Name) (idx : ModuleIdx) : IO Unit := do
+def checkDefEqTags (strict full pinned : Environment) (owner : Name) (idx : ModuleIdx) : IO Unit := do
   let some upstream := pinned.getModuleIdx? (counterpart owner) | throw <| IO.userError s!"missing {owner}"
   for tag in #[defeqAttr, backwardDefeqAttr] do
-    let expected := ((tag.ext.getModuleEntries pinned upstream).map InitKernelPort.portName).filter
-      (fun n => strict.getModuleIdxFor? n == some idx)
+    let mut expected := #[]
+    for original in tag.ext.getModuleEntries pinned upstream do
+      let name := InitKernelPort.portName original
+      let site := if isPrivateName name then full else strict
+      let some home := site.getModuleIdx? owner | throw <| IO.userError s!"missing {owner}"
+      if site.header.moduleData[home]!.constNames.contains name then
+        unless Interface.declaredIn site name owner do
+          throw <| IO.userError s!"incompatible theorem at {owner}.{name}"
+        expected := expected.push name
     let actual := tag.ext.getModuleEntries strict idx
     unless actual.qsort Name.quickLt == expected.qsort Name.quickLt do
-      throw <| IO.userError s!"{tag.ext.name} tags differ in {owner}"
+      throw <| IO.userError s!"{tag.ext.name} tags differ in {owner}: missing {expected.filter (!actual.contains ·)}, extra {actual.filter (!expected.contains ·)}"
     for n in actual do checkReflexiveTheorem (if isPrivateName n then full else strict) n
 
 /-- Compare the recursion metadata used by ordinary unfolding at the selected definitions. -/

@@ -47,6 +47,7 @@ srcDir = "src"
 roots = [
   "OmegaChecks.Audit",
   "OmegaChecks.AuditCache",
+  "OmegaChecks.DeclarationSite",
   "OmegaChecks.FieldMethods",
   "OmegaChecks.InitInventory.PointerObservations",
   "OmegaChecks.InitInventory.FiniteSliceTypes",

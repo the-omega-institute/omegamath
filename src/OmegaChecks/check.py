@@ -314,7 +314,52 @@ def check_fibonacci_reduction():
                     raise RuntimeError(f"Unexpected Fibonacci reduction in {mode}:\n{prefix}{body}{proc.stdout}{proc.stderr}")
 
 
+def check_defeq_sites():
+    fixture = MATHLIB / "fixtures/defeq-sites/Check.lean"
+    with tempfile.TemporaryDirectory(prefix="omega-defeq-sites-") as directory:
+        root = Path(directory)
+
+        upstream = Path(subprocess.check_output([ENV["LEAN"], "--print-prefix"], text=True).strip()) / "lib/lean/Init"
+        (root / "Init").mkdir()
+        for artifact in upstream.glob("Prelude.*"):
+            (root / "Init" / artifact.name).symlink_to(artifact)
+
+        def compile_site(family, site, shared, moved, changed_binder=False):
+            namespace = "Omega." if family == "OmegaInit" else ""
+            path = root / family / f"DefEqSite{site}.lean"
+            path.parent.mkdir(exist_ok=True)
+            binder = "y" if changed_binder else "x"
+            text = ("module\nprelude\npublic import Init.Prelude\n"
+                    f"public theorem {namespace}defeqSiteShared ({binder} : Nat) : Eq {binder} {binder} := Eq.refl _\n"
+                    f"public theorem {namespace}defeqSiteMoved : Eq Nat.zero Nat.zero := Eq.refl _\n")
+            if site == "A":
+                text += (f"public theorem {namespace}defeqSiteWrapped (x : Nat) : "
+                         f"(fun n : Nat => Eq n n) x := Eq.refl _\nattribute [defeq] {namespace}defeqSiteWrapped\n")
+            for name, active in (("defeqSiteShared", shared), ("defeqSiteMoved", moved)):
+                if active:
+                    text += f"attribute [defeq] {namespace}{name}\n"
+            path.write_text(text)
+            lean("-R", root, "-o", path.with_suffix(".olean"), path)
+
+        compile_site("Init", "A", True, True)
+        compile_site("Init", "B", True, False)
+        for left, right, reason in [
+            ((True, True), (True, False), None),
+            ((True, True), (False, False), "tags differ in OmegaInit.DefEqSiteB"),
+            ((True, True), (True, True), "tags differ in OmegaInit.DefEqSiteB"),
+            ((True, False), (True, True), "tags differ in OmegaInit.DefEqSiteA"),
+            ((True, True), (True, False, True), "incompatible theorem at"),
+        ]:
+            compile_site("OmegaInit", "A", *left)
+            compile_site("OmegaInit", "B", *right)
+            result = subprocess.run([ENV["LEAN"], "--run", fixture, root], cwd=ROOT, env=audit_environment(),
+                                    capture_output=True, text=True)
+            if (result.returncode == 0) != (reason is None) or reason and reason not in result.stderr + result.stdout:
+                raise RuntimeError(f"unexpected duplicate-tag result ({left}, {right}): {result.stdout}{result.stderr}")
+
+
 def check_module_surface():
+    check_defeq_sites()
     port = "OmegaMathlib.Logic.Function.Defs"
     prelude = "OmegaInit.Prelude"
     core = "OmegaInit.Core"
