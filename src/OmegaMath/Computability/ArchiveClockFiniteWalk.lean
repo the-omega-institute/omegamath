@@ -2,6 +2,7 @@ module
 prelude
 public import OmegaMath.Computability.ArchiveClockWeightedWalk
 public import OmegaMath.Computability.ArchiveClockSearch
+public import OmegaMath.Arithmetic.Euclidean.Division
 
 /-! Omega original.
 
@@ -32,15 +33,16 @@ private def Simple (E : X → X → Prop) (s : X) (vs : List X) : X → Prop :=
 
 private abbrev InPool (v : V) (xs : List V) := OnPath (fun w => w) v xs
 private def Cut (v : V) (xs : List V) := Exists (fun ys : List V => And (Eq xs.length ys.length.succ)
-  (∀ w, Not (Eq w v) → InPool w xs → InPool w ys))
+  (∀ w, InPool w xs → Or (Eq w v) (InPool w ys)))
 private theorem remove (v : V) (xs : List V) (h : InPool v xs) : Cut v xs :=
   List.rec (motive := fun xs => InPool v xs → Cut v xs) (fun no => False.elim no)
     (fun a rest ih hit => hit.elim
-      (fun eq => Exists.intro rest (And.intro rfl (fun _ ne occurs =>
-        occurs.elim (fun same => False.elim (ne (same.trans eq.symm))) (fun tail => tail))))
+      (fun eq => Exists.intro rest (And.intro rfl (fun _ occurs =>
+        occurs.elim (fun same => Or.inl (same.trans eq.symm)) Or.inr)))
       (fun tail => (ih tail).elim (fun ys cut => Exists.intro (.cons a ys)
-        (And.intro (congrArg Nat.succ cut.left) (fun w ne occurs =>
-          occurs.elim Or.inl (fun inRest => Or.inr (cut.right w ne inRest))))))) xs h
+        (And.intro (congrArg Nat.succ cut.left) (fun w occurs =>
+          occurs.elim (fun here => Or.inr (Or.inl here))
+            (fun inRest => (cut.right w inRest).elim Or.inl (fun remaining => Or.inr (Or.inr remaining)))))))) xs h
 
 variable {S : Type u} {A : Type v} {O : Type w}
 variable (step : S → A → Option (PProd S O)) (cost : S → A → Int)
@@ -94,9 +96,9 @@ private theorem orderedPairBound (edgeRel : Cfg S → Cfg S → Prop) (initial :
       (fun y _ ps all => (remove (proj y) ps (all _ (.inl rfl))).elim (fun rest cut =>
         Eq.subst (motive := Nat.lt Nat.zero) cut.left.symm (Nat.succ_le_succ (Nat.zero_le rest.length))))
       (fun prev xs ih y p ps all => (remove (proj y) ps (all _ (.inl rfl))).elim (fun rest cut =>
-        have smaller := ih prev p.left rest (fun v hit => cut.right v
-          (fun eq => p.right.right (Eq.subst (motive := fun u => OnPath proj u (.cons prev xs)) eq hit))
-          (all v (.inr hit)))
+        have smaller := ih prev p.left rest (fun v hit => (cut.right v (all v (.inr hit))).elim
+          (fun eq => False.elim (p.right.right (Eq.subst (motive := fun u => OnPath proj u (.cons prev xs)) eq hit)))
+          (fun remains => remains))
         Eq.subst (motive := Nat.lt (List.cons prev xs).length) cut.left.symm
           (Nat.succ_le_succ smaller))) vs
   have simple := path result (Exists.intro .nil base) (fun {x y} ih edge =>
@@ -428,6 +430,162 @@ theorem archive_replay_gap_bound_iff_state_horizon (sameReading : R → R → Bo
         start.fst start.snd left right runL runR
       run.elim fun _ path =>
         (archive_discrepancy_has_state_horizon step cost start compare states listsStates evidence.left path).elim
+          fun shorter rest => rest.elim fun _ found =>
+        (weighted_walk_has_matching_replays step cost sameReading correct found.right).elim fun lo remaining =>
+          remaining.elim fun hi compatible =>
+        have fits := evidence.right shorter found.left lo hi compatible.left compatible.right.left
+        have gap := compatible.right.right
+        have opposite := (Int.neg_sub lo hi).symm.trans
+          ((congrArg Int.neg gap).trans (Int.neg_sub left right))
+        And.intro (Eq.subst (motive := fun d : Int => d.le limit) gap fits.left)
+          (Eq.subst (motive := fun d : Int => d.le limit) opposite fits.right))
+
+private def ReplayCuts (w : List (PProd A R)) (x z : PProd S S) (d : Int)
+    (P : PProd S S → List (PProd A R) → List (PProd A R) → Int → Int → Prop) :=
+  ∀ y p q a b, Eq w (p.append q) → archiveWeightedWalk step cost p x y a → archiveWeightedWalk step cost q y z b →
+    Eq d (a.add b) → P y p q a b
+private theorem atOrigin {w x z d P} (h : archiveWeightedWalk step cost w x z d) (use : ReplayCuts step cost w x z d P) :
+    P x List.nil w Int.zero d :=
+  have idle : archiveWeightedWalk step cost List.nil x x Int.zero := Exists.intro Int.zero (Exists.intro Int.zero
+    (And.intro (And.intro rfl rfl) (And.intro (And.intro rfl rfl) (Int.sub_self _))))
+  use x List.nil w Int.zero d rfl idle h (Int.zero_add d).symm
+private theorem advance {e w x m z d l r P} (h : archiveWeightedWalk step cost (List.cons e List.nil) x m l)
+    (eq : Eq d (l.add r)) (use : ReplayCuts step cost (List.cons e w) x z d P) :
+    ReplayCuts step cost w m z r (fun y p q a b => P y (List.cons e p) q (l.add a) b) :=
+  fun y p q a b words first last sum => use y (List.cons e p) q (l.add a) b
+    (congrArg (List.cons e) words) (append_weighted_archive_walk step cost h first)
+    last ((eq.trans (congrArg l.add sum)).trans (Int.add_assoc _ _ _).symm)
+private def UseClosedSegment {w x z d} (k : Nat) (G : Prop) :=
+  ReplayCuts step cost w x z d (fun y p q _ b => ReplayCuts step cost q y z b (fun t loop _ _ _ =>
+    Eq t y → Nat.lt Nat.zero loop.length → Nat.le (p.length.add loop.length) k → G))
+private def BoundaryScan (G : Prop) (w : List (PProd A R)) :=
+  ∀ x z d (ks : List (PProd S S)), archiveWeightedWalk step cost w x z d → Nat.le ks.length w.length →
+    ReplayCuts step cost w x z d (fun y p _ _ _ => Nat.le p.length ks.length → Or G (InPool y ks)) →
+    UseClosedSegment step cost (w := w) (x := x) (z := z) (d := d) ks.length G → G
+private theorem scanBoundaryPairs (G : Prop) (w : List (PProd A R)) : BoundaryScan step cost G w :=
+  List.rec (motive := BoundaryScan step cost G)
+    (fun _ _ _ _ h fit cover _ => (atOrigin step cost h cover (Nat.zero_le _)).elim (fun g => g)
+      (fun hit => (remove _ _ hit).elim fun _ rm => False.elim (Nat.not_succ_le_zero _
+        (Eq.subst (motive := fun n => Nat.le n Nat.zero) rm.left fit))))
+    (fun e tail ih _ z _ ks h fit cover done => (atOrigin step cost h cover (Nat.zero_le _)).elim
+      (fun g => g) (fun hit => (remove _ _ hit).elim fun rest rm =>
+        let sized := Eq.subst (motive := fun n => Nat.le n (List.cons e tail).length) rm.left fit
+        have lift {i : Nat} (u : Nat.le i rest.length) : Nat.le i.succ ks.length :=
+          Eq.subst (motive := Nat.le i.succ) rm.left.symm (Nat.succ_le_succ u)
+        (split_weighted_archive_walk step cost (front := List.cons e List.nil) (back := tail) h).elim
+          fun m h1 => h1.elim fun _ h2 => h2.elim fun r legs =>
+          let next {P} := advance step cost (P := P) legs.left legs.right.right
+          let revisit := next (atOrigin step cost h done)
+          ih m z r rest legs.right.left (Nat.le_of_succ_le_succ sized)
+            (fun y p q a b eq hp hq wt bound =>
+              (next cover y p q a b eq hp hq wt (lift bound)).elim Or.inl (fun mem =>
+                (rm.right y mem).elim (fun same => Or.inl (revisit y p q a b eq hp hq wt same
+                  (Nat.succ_le_succ (Nat.zero_le _)) (Eq.subst (motive := fun n => Nat.le n ks.length)
+                    (Nat.zero_add p.length.succ).symm (lift bound)))) Or.inr))
+            (fun y p q a b eq hp hq wt t loop after c f eq2 hc hf wt2 same pos bound =>
+              next done y p q a b eq hp hq wt t loop after c f eq2 hc hf wt2 same pos
+                (Eq.subst (motive := fun n => Nat.le n ks.length)
+                  (Nat.succ_add p.length loop.length).symm (lift bound))))) w
+private theorem lengthAppendAny {T : Type u} (front tail : List T) :
+    Eq (front.append tail).length (front.length.add tail.length) :=
+  List.rec (motive := fun p => Eq (p.append tail).length (p.length.add tail.length))
+    (Nat.zero_add tail.length).symm
+    (fun _ p ih => (congrArg Nat.succ ih).trans (Nat.succ_add p.length tail.length).symm) front
+
+private theorem deletingLoopShortens {T : Type u} {word p q segment endWord : List T}
+    (split : Eq word (p.append q)) (loopSplit : Eq q (segment.append endWord))
+    (nonempty : Nat.lt Nat.zero segment.length) : Nat.lt (p.append endWord).length word.length :=
+  have skipped := Arithmetic.add_lt_add_left
+    (Arithmetic.add_lt_add_right nonempty endWord.length) p.length
+  have left := lengthAppendAny p endWord
+  have right := (congrArg List.length split).trans ((lengthAppendAny p q).trans
+    (congrArg p.length.add ((congrArg List.length loopSplit).trans (lengthAppendAny segment endWord))))
+  Eq.subst (motive := fun q => Nat.lt (p.append endWord).length q) right.symm
+    (Eq.subst (motive := fun n => Nat.lt n (p.length.add (segment.length.add endWord.length))) left.symm
+      (Eq.subst (motive := fun n => Nat.lt (p.length.add n) (p.length.add (segment.length.add endWord.length)))
+        (Nat.zero_add endWord.length) skipped))
+
+theorem archive_discrepancy_has_bounded_lasso_witness (start : PProd S S)
+    (compare : ∀ x y : S, Or (Eq x y) (Not (Eq x y))) (states : List S)
+    (all : ∀ x, Exists (fun i => Eq (archiveStartAt states i) (.some x)))
+    (verified : ∀ {pref loop mid offset gap}, archiveWeightedWalk step cost pref start mid offset →
+      archiveWeightedWalk step cost loop mid mid gap → Nat.le (pref.length.add loop.length) (states.length.mul states.length.pred) →
+      Eq gap Int.zero)
+    {word finish gap} (run : archiveWeightedWalk step cost word start finish gap) :
+    Exists (fun short => Exists (fun terminal => And
+      (Nat.le (List.length short) (states.length.mul states.length.pred)) (archiveWeightedWalk step cost short start terminal gap))) :=
+  let pool := archiveOrderedStatePairs states
+  let budget := states.length.mul states.length.pred
+  let Result gap := Exists (fun short => Exists (fun terminal => And
+    (Nat.le (List.length short) budget) (archiveWeightedWalk step cost short start terminal gap)))
+  have size : Eq pool.length budget := archiveOrderedStatePairs_length states
+  let Goal n := ∀ (record : List (PProd A R)) endPair gap, Eq record.length n →
+    archiveWeightedWalk step cost record start endPair gap → Result gap
+  have allLengths (n : Nat) : Goal n := Arithmetic.strongInduction (P := Goal)
+    (fun _ ih record endPair gap measured valid => (Arithmetic.le_or_lt record.length budget).elim
+      (fun short => Exists.intro record (Exists.intro endPair (And.intro short valid)))
+      (fun tooLong =>
+        have limit := Eq.subst (motive := fun n => Nat.le n record.length) size.symm (Arithmetic.le_of_lt tooLong)
+        have startCases : ReplayCuts step cost record start endPair gap
+            (fun current pref _ _ _ => Nat.le pref.length pool.length → Or (Result gap) (InPool current pool)) :=
+          fun current pref _ v _ _ prefixRun tailRun weighs within =>
+            (compare current.fst current.snd).elim
+              (fun same =>
+                have ended := (archive_weighted_walk_from_same_state step cost same tailRun).right
+                have gapEq := (weighs.trans ((congrArg v.add ended).trans (Int.add_zero v))).symm
+                let cut := Eq.subst (motive := archiveWeightedWalk step cost pref start current) gapEq prefixRun
+                Or.inl (Exists.intro pref (Exists.intro current
+                  (And.intro (Eq.subst (motive := Nat.le pref.length) size within) cut))))
+              (fun different => Or.inr ((archiveOrderedStatePairs_covers states current
+                (all current.fst) (all current.snd) different).elim fun k indexed =>
+                  indexed_in_pool pool current k indexed))
+        have removeLoop : UseClosedSegment step cost (w := record) (x := start) (z := endPair) (d := gap) pool.length (Result gap) :=
+          fun current pref _ frontCost _ split prefixRun _ weighs _ segment tail loopCost tailCost
+              loopSplit segmentRun tailRun returnWeight same nonempty within =>
+            have loop := Eq.subst (motive := fun p => archiveWeightedWalk step cost segment current p loopCost) same segmentRun
+            have rest := Eq.subst (motive := fun p => archiveWeightedWalk step cost tail p endPair tailCost) same tailRun
+            have noCost := verified prefixRun loop
+              (Eq.subst (motive := Nat.le (pref.length.add segment.length)) size within)
+            have backEquals := returnWeight.trans ((congrArg (fun t : Int => t.add tailCost) noCost).trans
+              (Int.zero_add tailCost))
+            have combined := append_weighted_archive_walk step cost prefixRun rest
+            have sameGap := (weighs.trans (congrArg frontCost.add backEquals)).symm
+            let cut := Eq.subst (motive := archiveWeightedWalk step cost (pref.append tail) start endPair) sameGap combined
+            have smaller := deletingLoopShortens split loopSplit nonempty
+            let shorterSize := (pref.append tail).length
+            ih shorterSize (Eq.subst (motive := Nat.lt shorterSize) measured smaller) (pref.append tail)
+              endPair gap rfl cut
+        scanBoundaryPairs step cost (Result gap) record start endPair gap pool valid limit startCases removeLoop)) n
+  allLengths word.length word finish gap rfl run
+
+
+/-- Bounds on all compatible replay gaps are equivalent to checks of short
+    archives and reachable returns within the same finite horizon. -/
+theorem archive_replay_gap_bound_iff_bounded_lassos (sameReading : R → R → Bool)
+    (correct : ∀ x y, Iff (Eq (sameReading x y) Bool.true) (Eq x y)) (start : PProd S S) (limit : Int)
+    (compare : ∀ x y : S, Or (Eq x y) (Not (Eq x y))) (states : List S)
+    (listsStates : ∀ x, Exists (fun j => Eq (archiveStartAt states j) (.some x))) :
+    let horizon := states.length.mul states.length.pred
+    let within (record : List (PProd A R)) := ∀ left right,
+      Eq (replayArchiveClock step cost sameReading record start.fst) (Option.some left) →
+      Eq (replayArchiveClock step cost sameReading record start.snd) (Option.some right) →
+      And ((left.sub right).le limit) ((right.sub left).le limit)
+    Iff (∀ record, within record)
+      (And (∀ {initial segment atPair offset weight},
+        archiveWeightedWalk step cost initial start atPair offset →
+        archiveWeightedWalk step cost segment atPair atPair weight →
+        Nat.le (initial.length.add segment.length) horizon → Eq weight Int.zero)
+        (∀ record, Nat.le (List.length record) horizon → within record)) :=
+  Iff.intro
+    (fun bounds => And.intro
+      (fun reaches closed _ => bounded_replays_force_closed_archive_zero step cost sameReading correct
+        reaches closed limit bounds)
+      (fun record _ => bounds record))
+    (fun evidence record left right runL runR =>
+      let run := matching_replays_form_weighted_walk step cost sameReading correct record
+        start.fst start.snd left right runL runR
+      run.elim fun _ path =>
+        (archive_discrepancy_has_bounded_lasso_witness step cost start compare states listsStates evidence.left path).elim
           fun shorter rest => rest.elim fun _ found =>
         (weighted_walk_has_matching_replays step cost sameReading correct found.right).elim fun lo remaining =>
           remaining.elim fun hi compatible =>
