@@ -11,6 +11,8 @@ import all OmegaMath.Computability.ArchiveClockOneActionPeriod
 import all OmegaMath.Computability.ArchiveClockExactCycleCutoff
 import Init.Data.List.FinRange
 import Init.Data.List.Nat.Count
+import Init.Data.List.MinMax
+import Init.Data.Vector.Lemmas
 import Init.Omega
 
 /-! Omega original.
@@ -313,6 +315,132 @@ private theorem walks_with_fixed_origin {V : Type} {fixed growingEdge : V → V 
   | nil => exact .nil
   | constant _ edge previous => exact .snoc (previous countEq) edge
   | growing => omega
+
+private theorem CountedWalk.followFixed {V : Type} {fixed step : V → V → Nat → Prop}
+    {start x y : V} {cost count extra : Nat}
+    (initial : CountedWalk fixed step start cost count x)
+    (tail : WeightedWalk fixed x extra y) :
+    CountedWalk fixed step start (cost+extra) count y := by
+  induction tail with
+  | nil => simpa only [Nat.add_zero] using initial
+  | @snoc n x y w _ edge prior =>
+    rw [← Nat.add_assoc]
+    exact .constant prior edge
+
+private theorem CountedWalk.noStep_iff {V : Type} {fixed step : V → V → Nat → Prop}
+    {x y : V} {cost : Nat} :
+    CountedWalk fixed step x cost 0 y ↔ WeightedWalk fixed x cost y := by
+  constructor
+  · intro walk
+    generalize countEq : (0 : Nat) = k at walk
+    induction walk with
+    | nil => exact .nil
+    | constant _ edge prior => exact .snoc (prior countEq) edge
+    | growing => omega
+  · intro walk
+    simpa only [Nat.zero_add] using (CountedWalk.nil (fixed := fixed) (growingEdge := step)
+      (start := x)).followFixed walk
+
+private theorem CountedWalk.lastStep_iff {V : Type} {fixed step : V → V → Nat → Prop}
+    {start finish : V} {cost count : Nat} :
+    CountedWalk fixed step start cost (count+1) finish ↔
+      ∃ a b prefixCost stepCost finalCost,
+        CountedWalk fixed step start prefixCost count a ∧ step a b stepCost ∧
+        WeightedWalk fixed b finalCost finish ∧ cost = prefixCost + stepCost + finalCost := by
+  constructor
+  · intro walk
+    generalize countEq : count+1 = k at walk
+    induction walk with
+    | nil => omega
+    | @constant w k a b c _ edge prior =>
+      obtain ⟨v, z, initial, changeCost, tail, pre, stepEdge, after, price⟩ := prior countEq
+      exact ⟨v, z, initial, changeCost, tail+c, pre, stepEdge, .snoc after edge, by omega⟩
+    | @growing w k a b c previous edge _ =>
+      have countExact : k = count := by omega
+      subst k
+      exact ⟨a,b,w,c,0,previous,edge,.nil,by simp⟩
+  · rintro ⟨a,b,startCost,stepCost,finalCost,initial,stepEdge,tail,rfl⟩
+    exact (CountedWalk.growing initial stepEdge).followFixed tail
+
+/-- An attained minimum, or no value when no feasible weight exists. -/
+def ExactMinimum (fits : Nat → Prop) (found : Option Nat) : Prop :=
+  (∀ price, found = some price → fits price) ∧
+  ∀ price, fits price → ∃ best, found = some best ∧ best ≤ price
+
+private theorem listMin_exact {fits : Nat → Prop} (values : List Nat)
+    (valid : ∀ w, w ∈ values → fits w)
+    (representative : ∀ w, fits w → ∃ v, v ∈ values ∧ v ≤ w) : ExactMinimum fits values.min? := by
+  constructor
+  · intro w h
+    exact valid w (List.min?_eq_some_iff.mp h).1
+  · intro w fitsW
+    obtain ⟨v, belongs, bound⟩ := representative w fitsW
+    cases h : values.min? with
+    | none =>
+      have empty := List.min?_eq_none_iff.mp h
+      simp [empty] at belongs
+    | some least =>
+      exact ⟨least, rfl, Nat.le_trans ((List.min?_eq_some_iff.mp h).2 v belongs) bound⟩
+
+private def countedWalkCandidate {V : Type} (initial tail : V → Option Nat)
+    (arc : V × V × Nat) : Option Nat :=
+  (initial arc.1).bind fun w => (tail arc.2.1).map fun v => w + arc.2.2 + v
+
+private def countedWalkLayer {V : Type} (arcs : List (V × V × Nat))
+    (initial tail : V → Option Nat) : Option Nat :=
+  (arcs.filterMap (countedWalkCandidate initial tail)).min?
+
+private theorem countedWalkLayer_exact {V : Type} {fixed step : V → V → Nat → Prop}
+    (arcs : List (V × V × Nat)) (enumerates : ∀ a b w, (a, b, w) ∈ arcs ↔ step a b w)
+    (start finish : V) (count : Nat) (initial tail : V → Option Nat)
+    (initialExact : ∀ a, ExactMinimum (fun w => CountedWalk fixed step start w count a) (initial a))
+    (tailExact : ∀ b, ExactMinimum (fun w => WeightedWalk fixed b w finish) (tail b)) :
+    ExactMinimum (fun w => CountedWalk fixed step start w (count+1) finish)
+      (countedWalkLayer arcs initial tail) := by
+  apply listMin_exact
+  · intro w belongs
+    obtain ⟨⟨a,b,c⟩, arc, evaluates⟩ := List.mem_filterMap.mp belongs
+    obtain ⟨u, costBefore, after⟩ := Option.bind_eq_some_iff.mp evaluates
+    obtain ⟨v, costAfter, rfl⟩ := Option.map_eq_some_iff.mp after
+    exact CountedWalk.lastStep_iff.mpr
+      ⟨a,b,u,c,v,(initialExact a).1 _ costBefore,(enumerates a b c).1 arc,
+        (tailExact b).1 _ costAfter,rfl⟩
+  · intro w route
+    obtain ⟨a,b,c,u,v,initialPath,stepEdge,tailPath,rfl⟩ := CountedWalk.lastStep_iff.mp route
+    obtain ⟨c', costBefore, boundedBefore⟩ := (initialExact a).2 _ initialPath
+    obtain ⟨v', costAfter, boundedAfter⟩ := (tailExact b).2 _ tailPath
+    refine ⟨c'+u+v', List.mem_filterMap.mpr ⟨(a,b,u), (enumerates a b u).2 stepEdge, ?_⟩, by omega⟩
+    simp [countedWalkCandidate, costBefore, costAfter]
+
+/-- Compute minimum weights with exactly the requested number of directed
+cycle edges, materializing one finite layer before evaluating the next. -/
+def countedWalkLayerTable {n : Nat} (arcs : List (Fin n × Fin n × Nat))
+    (observationCosts : Fin n → Fin n → Option Nat) (start : Fin n) :
+    Nat → Vector (Option Nat) n
+  | 0 => Vector.ofFn (observationCosts start)
+  | k+1 =>
+    let previous := countedWalkLayerTable arcs observationCosts start k
+    Vector.ofFn fun finish =>
+      countedWalkLayer arcs (fun a => previous[a.val]) (fun b => observationCosts b finish)
+
+/-- The table is exact when its arc list and observation distances are exact. -/
+theorem countedWalkLayerTable_exact {n : Nat} {fixed step : Fin n → Fin n → Nat → Prop}
+    (arcs : List (Fin n × Fin n × Nat)) (enumerates : ∀ a b w, (a,b,w) ∈ arcs ↔ step a b w)
+    (observationCosts : Fin n → Fin n → Option Nat)
+    (observationExact : ∀ a b, ExactMinimum (fun w => WeightedWalk fixed a w b) (observationCosts a b))
+    (start finish : Fin n) (count : Nat) :
+    ExactMinimum (fun w => CountedWalk fixed step start w count finish)
+      (countedWalkLayerTable arcs observationCosts start count)[finish.val] := by
+  induction count generalizing finish with
+  | zero =>
+    simp only [countedWalkLayerTable, Vector.getElem_ofFn]
+    obtain ⟨valid, minimum⟩ := observationExact start finish
+    exact ⟨fun w h => CountedWalk.noStep_iff.mpr (valid w h),
+      fun w route => minimum w (CountedWalk.noStep_iff.mp route)⟩
+  | succ k prior =>
+    simp only [countedWalkLayerTable, Vector.getElem_ofFn]
+    exact countedWalkLayer_exact arcs enumerates start finish k _ _ prior
+      (fun b => observationExact b finish)
 
 private theorem fractionalFloor_shift (d t m k : Nat) (hd : 0 < d) :
     fractionalFloor d (t + d*m) k = fractionalFloor d t k + (↑(k*m) : Int) := by
