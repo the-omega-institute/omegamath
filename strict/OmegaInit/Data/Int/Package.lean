@@ -1,0 +1,24 @@
+/-
+Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Julia M. Himmel
+-/
+module
+
+prelude
+public import OmegaInit.Data.Order.PackageFactories
+import OmegaInit.Data.Int.Order
+import OmegaInit.Data.Int.Compare
+
+port_proof Int.instLinearOrderPackage._proof_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof Int.instLinearOrderPackage._proof_2 from OmegaChecks.InitPort.Alternatives.OrderPackages
+port_proof Int.instLinearOrderPackage._proof_3 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.instLinearOrderPackage._proof_4 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.instLinearOrderPackage._proof_5 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.instLinearOrderPackage._proof_6 by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof Int.instLinearOrderPackage._proof_7 from OmegaChecks.InitPort.Alternatives.OrderPackages
+port_proof Int.instLinearOrderPackage._proof_8 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.instLinearOrderPackage._proof_9 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.instLinearOrderPackage._proof_10 by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Int.instLinearOrderPackage with_native_code keeping_private_names with_pinned_visibility
+attribute [instance] Omega.Int.instLinearOrderPackage

@@ -7,6 +7,7 @@ prelude
 public import OmegaInit.Data.Int.Basic
 public import OmegaInit.Data.Order.Classes
 import OmegaInit.Data.Order.Factories
+import OmegaInit.Data.Order.Lemmas
 import OmegaInit.PropLemmas
 import OmegaInit.Data.Int.Lemmas
 import all OmegaInit.Data.Int.Basic
@@ -448,3 +449,12 @@ port_private_declaration Int.mul_sign_self.match_1_1 keeping_private_names
 port_proof Int.mul_sign_self by_constructive_rules keeping_private_names with_pinned_visibility
 
 port_direct_simp_rules
+
+port_proof Int.instLawfulOrderLT by_constructive_rules keeping_private_names with_pinned_visibility
+attribute [instance] Omega.Int.instLawfulOrderLT
+
+port_proof Int.instLawfulOrderLeftLeaningMin by_constructive_rules keeping_private_names with_pinned_visibility
+attribute [instance] Omega.Int.instLawfulOrderLeftLeaningMin
+
+port_proof Int.instLawfulOrderLeftLeaningMax by_constructive_rules keeping_private_names with_pinned_visibility
+attribute [instance] Omega.Int.instLawfulOrderLeftLeaningMax

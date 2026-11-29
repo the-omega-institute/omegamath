@@ -15,6 +15,7 @@ public import OmegaInit.Data.Nat.Log2
 public import OmegaInit.Data.Nat.MinMax
 public import OmegaInit.Data.Nat.Mod
 public import OmegaInit.Data.Nat.Order
+public import OmegaInit.Data.Nat.Package
 public import OmegaInit.Data.Nat.PowMod
 public import OmegaInit.Data.Nat.Power2
 public import OmegaInit.Data.Nat.Sqrt

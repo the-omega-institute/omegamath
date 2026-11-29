@@ -23,3 +23,4 @@ public import OmegaInit.Data.Nat.Order
 public import OmegaInit.Data.Nat.PowMod
 public import OmegaInit.Data.Nat.Power2
 public import OmegaInit.Data.Nat.Sqrt
+public import OmegaInit.Data.Nat.Package
