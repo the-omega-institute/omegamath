@@ -964,6 +964,15 @@ private def checkSimpTheorem (strict pinned : Environment) (idx officialIdx : Mo
       a.levelParams == b.levelParams && a.priority == b.priority && a.post == b.post &&
       a.perm == b.perm && a.rfl == b.rfl && a.backwardRfl == b.backwardRfl do
     throw <| IO.userError s!"simp registration differs from {n}"
+  if n == `String.Pos.splits_cast_iff then
+    let some original := pinned.find? `String.Pos.splits_cast_iff._simp_1
+      | throw <| IO.userError "missing pinned string cast rewrite proof"
+    let some installed := strict.find? (InitKernelPort.portName original.name)
+      | throw <| IO.userError "missing strict string cast rewrite proof"
+    let type := InitKernelPort.translate InitKernelPort.portName original.type
+    unless installed.levelParams == original.levelParams && (Kernel.check strict {} type).isOk &&
+        Kernel.isDefEqGuarded strict {} installed.type type do
+      throw <| IO.userError "string cast rewrite proof type differs"
   if a.rfl || a.backwardRfl then
     checkReflexiveTheorem strict name
 
@@ -1080,8 +1089,7 @@ private def checkSimp (strict reference : Environment) (owner : Name) (idx : Mod
       | .global (.toUnfold n) | .global (.toUnfoldThms n _) => n == `Array.uget
       | _ => false
       else if directRules then source.filter fun
-      | .global (.thm r) => r.proof.isConstOf r.origin.key &&
-          strict.getModuleIdxFor? (InitKernelPort.portName r.origin.key) == some idx
+      | .global (.thm r) => InitKernelPort.hasPortedSimpProof r (fun n => strict.getModuleIdxFor? n == some idx)
       | _ => false
       else if owner == `OmegaInit.BinderNameHint then
         OmegaChecks.InitCompiler.RootNames.binderHintSimpEntries reference officialIdx .exported (fun n =>

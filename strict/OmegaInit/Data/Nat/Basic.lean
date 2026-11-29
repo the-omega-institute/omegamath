@@ -938,3 +938,15 @@ port_proof Nat.le_of_not_ge by_constructive_rules keeping_private_names with_pin
 namespace Nat
 export _root_.Omega.Nat (le_of_not_ge)
 end Nat
+
+port_private_declaration Nat.lt_pred_iff.match_1_1 by_constructive_rules keeping_private_names
+port_private_declaration Nat.lt_pred_iff.match_1_3 by_constructive_rules keeping_private_names
+port_private_declaration Nat.lt_pred_iff.match_1_5 by_constructive_rules keeping_private_names
+port_proof Nat.lt_pred_iff by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration Nat.le_pred_iff_lt.match_1_1 by_constructive_rules keeping_private_names
+port_proof Nat.le_pred_iff_lt by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Nat.le_pred_of_lt by_constructive_rules keeping_private_names with_pinned_visibility
+
+namespace Nat
+export _root_.Omega.Nat (le_pred_iff_lt le_pred_of_lt lt_pred_iff)
+end Nat

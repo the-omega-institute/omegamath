@@ -99,7 +99,7 @@ private def directSimpEntries (source : Environment) (idx : ModuleIdx) (owner : 
     let .global (.thm rule) := entry | continue
     let .decl original post inv := rule.origin | continue
     let name := renamed original
-    unless rule.proof.isConstOf original && available.contains name do continue
+    unless InitKernelPort.hasPortedSimpProof rule available.contains do continue
     env := simp.addEntry env (.global (.thm (InitKernelPort.translateSimpRule rule name post inv)))
   let data ← mkModuleData env .private
   return data.entries.filter fun e => e.1 == simp.name

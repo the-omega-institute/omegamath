@@ -865,7 +865,7 @@ private def installRuntimeExtern (src : Environment) (name : Name) : CoreM Unit 
     let .global (.thm rule) := entry | continue
     let .decl original post inv := rule.origin | continue
     let name := InitKernelPort.portName original
-    unless rule.proof.isConstOf original && env.containsOnBranch name do continue
+    unless InitKernelPort.hasPortedSimpProof rule env.containsOnBranch do continue
     modifyEnv fun e => Meta.simpExtension.addEntry e (.thm (InitKernelPort.translateSimpRule rule name post inv))
 
 /-- Restore the public matcher and structural equation data used by unfolding clients. -/

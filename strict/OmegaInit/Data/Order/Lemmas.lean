@@ -62,3 +62,7 @@ port_proof Std.lt_of_le_of_lt by_constructive_casts
 port_proof Std.lt_of_lt_of_le by_constructive_casts
 
 port_proof Std.not_le by_constructive_rules with_pinned_visibility
+
+port_proof Std.instAsymmLtOfLawfulOrderLT by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.lt_irrefl by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.ne_of_lt by_constructive_rules keeping_private_names with_pinned_visibility

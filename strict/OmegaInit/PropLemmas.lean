@@ -632,3 +632,16 @@ public theorem ite_eq_left_iff {α : Sort u} {p : Prop} [Decidable p] {x y : α}
       (fun hn => (ite_eq_right hn).trans (h hn)))
 
 end Omega
+
+namespace Omega
+
+public theorem dite_not {p : Prop} {α : Sort u} [hn : Decidable (Not p)] [h : Decidable p]
+    (x : Not p → α) (y : Not (Not p) → α) :
+    Eq (dite (Not p) x y) (dite p (fun hp => y (fun np => np hp)) x) :=
+  (Decidable.em p).elim
+    (fun hp => (dite_eq_right (t := x) (e := y) (fun np => np hp)).trans
+      (dite_eq_left (t := fun h => y (fun np => np h)) (e := x) hp).symm)
+    (fun np => (dite_eq_left (t := x) (e := y) np).trans
+      (dite_eq_right (t := fun h => y (fun np => np h)) (e := x) np).symm)
+
+end Omega

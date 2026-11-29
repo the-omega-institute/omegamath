@@ -4,6 +4,18 @@ public import OmegaInit.Data.String.Basic
 
 /-! Namespace aliases to the pinned public interface. -/
 public section
+namespace Omega
+export _root_ (String.Slice.mk.congr_simp String.Slice.pos.congr_simp)
+end Omega
 namespace Omega.String
-export _root_.String (empty_eq_iff push_ne_empty singleton_ne_empty)
+export _root_.String (append_eq_empty_iff append_eq_left_iff cast_pos empty_eq_iff ofList_cons push_inj push_ne_empty singleton_append_inj singleton_inj singleton_ne_empty sliceFrom_slice sliceTo_slice)
 end Omega.String
+namespace Omega.String.Pos
+export _root_.String.Pos (nextn_add_one nextn_eq_nextn_toSlice nextn_toSlice nextn_zero toSlice_nextn)
+end Omega.String.Pos
+namespace Omega.String.Slice
+export _root_.String.Slice (copy_eq_copy_slice ext sliceFrom_slice sliceFrom_sliceTo sliceTo_slice sliceTo_sliceTo toByteArray_copy_slice)
+end Omega.String.Slice
+namespace Omega.String.Slice.Pos
+export _root_.String.Slice.Pos (copy_inj nextn_add_one nextn_zero)
+end Omega.String.Slice.Pos

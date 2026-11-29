@@ -684,8 +684,10 @@ public theorem String.Pos.ofSlice_ne_endPos : type_of% @_root_.String.Pos.ofSlic
   intro s start stop ordered p ne
   have inner : p.offset.byteIdx < (s.slice start stop ordered).utf8ByteSize := (String.Slice.Pos.lt_endPos_iff p).mpr ne
   rw [String.utf8ByteSize_slice] at inner
-  exact (String.Pos.lt_endPos_iff _).mp
-    (Nat.lt_of_lt_of_le (Nat.lt_sub_iff_add_lt'.mp inner) stop.isValid.le_utf8ByteSize)
+  apply (String.Pos.lt_endPos_iff _).mp
+  change (_root_.String.Pos.ofSlice p).offset.byteIdx < s.utf8ByteSize
+  rw [_root_.String.Pos.offset_ofSlice, _root_.String.Pos.Raw.byteIdx_offsetBy]
+  exact Nat.lt_of_lt_of_le (Nat.lt_sub_iff_add_lt'.mp inner) stop.isValid.le_utf8ByteSize
 
 public theorem String.Pos.ne_endPos_of_slice_ne_endPos : type_of% @_root_.String.Pos.ne_endPos_of_slice_ne_endPos := by
   intro s p start stop lower upper ne atEnd

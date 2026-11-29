@@ -18,7 +18,6 @@ port_proof String.toUTF8_eq_toByteArray by_reflexivity
 port_proof String.append._proof_1 by_constructive_casts
 port_definition String.append with_native_code with_pinned_visibility
 port_definition instAppendString with_native_code with_pinned_visibility
-attribute [instance] Omega.instAppendString
 port_proof String.toByteArray_append by_reflexivity
 
 port_proof List.utf8Encode_singleton by_constructive_rules keeping_private_names with_pinned_visibility
@@ -33,7 +32,6 @@ port_proof String.exists_eq_ofList by_constructive_rules keeping_private_names w
 port_prop_record String.Pos.Raw.IsValid
 port_native_records String.Pos
 port_definition String.instLEPos with_native_code keeping_private_names with_pinned_visibility
-attribute [instance] Omega.String.instLEPos
 port_native_records String.Slice
 port_definition String.Slice.utf8ByteSize with_native_code with_pinned_visibility
 port_definition String.Slice.rawEndPos with_native_code with_pinned_visibility
@@ -78,11 +76,10 @@ port_definition String.join with_native_code keeping_private_names with_pinned_v
 port_proof String.instAssociativeHAppend by_constructive_rules keeping_private_names with_pinned_visibility
 
 port_definition String.instHAddRawSlice with_native_code with_pinned_visibility
-attribute [instance] Omega.String.instHAddRawSlice
 port_proof String.Slice.utf8ByteSize_eq by_reflexivity with_pinned_visibility
 port_proof String.Pos.Raw.offsetBy_sliceRawEndPos_left by_reflexivity with_pinned_visibility
 public theorem Omega.String.Slice.offset_startInclusive_add_self {s : Omega.String.Slice} :
-    Eq (Omega.HAdd.hAdd s.startInclusive.offset s) s.endExclusive.offset :=
+    Eq (@Omega.HAdd.hAdd _ _ _ Omega.String.instHAddRawSlice s.startInclusive.offset s) s.endExclusive.offset :=
   Omega.String.Pos.Raw.ext (Omega.Nat.add_sub_of_le s.startInclusive_le_endExclusive)
 port_proof String.Pos.Raw.isValidForSlice_rawEndPos by_constructive_rules keeping_private_names with_pinned_visibility
 port_definition String.Slice.endPos with_native_code keeping_private_names with_pinned_visibility
@@ -91,7 +88,6 @@ port_proof String.Slice.offset_endPos by_reflexivity with_pinned_visibility
 port_definition String.Slice.isEmpty with_native_code with_pinned_visibility
 
 port_definition String.instInhabitedPos_1 with_native_code keeping_private_names with_pinned_visibility
-attribute [instance] Omega.String.instInhabitedPos_1
 
 public theorem Omega.String.Pos.Raw.IsValidForSlice.le_utf8ByteSize {s : Omega.String.Slice} {p : Omega.String.Pos.Raw}
     (h : p.IsValidForSlice s) : Omega.Nat.le p.byteIdx s.utf8ByteSize := h.le_rawEndPos
@@ -134,6 +130,38 @@ port_definition String.instLEPos_1 with_native_code keeping_private_names with_p
 port_proof String.Slice.Pos.le_iff by_constructive_rules keeping_private_names with_pinned_visibility
 port_proof String.Slice.Pos.lt_iff by_constructive_rules keeping_private_names with_pinned_visibility
 
+port_definition String.instLTPos with_native_code keeping_private_names with_pinned_visibility
+port_proof String.Pos.lt_iff by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.Pos.ext_iff by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.append_left_inj by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.append_right_inj by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.Pos.le_refl by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition String.isEmpty with_native_code keeping_private_names with_pinned_visibility
+port_proof String.instDecidableEqPos.decEq._proof_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.instDecidableEqPos.decEq._proof_2 by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition String.Pos.noConfusionType with_native_code keeping_private_names with_pinned_visibility
+port_definition String.Pos.noConfusion with_native_code keeping_private_names with_pinned_visibility
+port_definition String.Pos.mk.noConfusion with_native_code keeping_private_names with_pinned_visibility
+port_proof String.instDecidableEqPos.decEq._proof_3 by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition String.instDecidableEqPos.decEq.match_1 with_native_code keeping_private_names with_pinned_visibility
+port_definition String.instDecidableEqPos.decEq with_native_code keeping_private_names with_pinned_visibility
+port_definition String.instDecidableEqPos with_native_code keeping_private_names with_pinned_visibility
+port_definition String.Pos.IsAtEnd with_native_code keeping_private_names with_pinned_visibility
+port_proof String.Pos.isAtEnd_iff by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition String.instDecidableIsAtEnd with_native_code keeping_private_names with_pinned_visibility
+port_proof String.Slice.Pos.le_refl by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.byteIdx_rawEndPos by_constructive_rules keeping_private_names with_pinned_visibility
+
 port_direct_simp_rules
+
+attribute [instance] Omega.instAppendString
+attribute [instance] Omega.String.instDecidableEqPos
+attribute [instance] Omega.String.instLEPos
+attribute [instance] Omega.String.instLTPos
+attribute [instance] Omega.String.instHAddRawSlice
+attribute [instance] Omega.String.Slice.instDecidableEqPos
+attribute [instance] Omega.String.instInhabitedPos_1
 attribute [instance] Omega.String.instLEPos_1
 attribute [instance] Omega.String.instLTPos_1
+attribute [instance] Omega.String.instDecidableIsAtEnd
+attribute [instance] Omega.String.instDecidableIsAtEnd_1

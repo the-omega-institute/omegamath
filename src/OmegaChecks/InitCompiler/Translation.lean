@@ -26,6 +26,14 @@ public partial def translate (rename : Name → Name) (e : Expr) : Expr :=
     | .lit (.strVal s) => some (OmegaChecks.InitCompiler.RootNames.stringTerm s)
     | _ => none
 
+/-- Select named rewrite proofs reconstructed at the defining module, including the
+proposition equality obtained by eliminating a string cast. -/
+public def hasPortedSimpProof (rule : Meta.SimpTheorem) (available : Name → Bool) : Bool :=
+  let origin := rule.origin.key
+  available (portName origin) && (rule.proof.isConstOf origin ||
+    (origin == `String.Pos.splits_cast_iff && rule.proof.isConstOf `String.Pos.splits_cast_iff._simp_1 &&
+      available (portName `String.Pos.splits_cast_iff._simp_1)))
+
 /-- Preserve the pinned simp discrimination keys, orientation and proof. -/
 public def translateSimpRule (rule : Meta.SimpTheorem) (name : Name) (post inv : Bool) : Meta.SimpTheorem :=
   let keys := rule.keys.flatMap fun
