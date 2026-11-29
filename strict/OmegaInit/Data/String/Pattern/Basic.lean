@@ -128,3 +128,18 @@ OmegaChecks.InitBoundaries.Collector.limitedOmniscienceFromForwardSearchLoop and
 limitedOmniscienceFromBackwardSearchLoop turn an implementation agreeing with the
 official well-founded callbacks into a decision procedure for signals in arbitrary
 Boolean streams. The finite instances require a termination witness at the call. -/
+
+port_private_declaration String.Slice.Pattern.Internal.memcmpSlice._simp_1 by_reflexivity
+port_private_declaration String.Slice.Pattern.Internal.memcmpStr._simp_1 by_reflexivity
+port_private_declaration String.Slice.Pattern.Internal.memcmpSlice._proof_3 by_constructive_rules keeping_private_names
+port_private_declaration String.Slice.Pattern.Internal.memcmpSlice._proof_4 by_constructive_rules keeping_private_names
+port_private_declaration String.Slice.Pattern.Internal.memcmpStr._simp_2 by_reflexivity
+port_private_declaration String.Slice.Pattern.Internal.memcmpStr._proof_3 by_constructive_rules keeping_private_names
+port_private_declaration String.Slice.Pattern.Internal.memcmpStr.go._proof_2 by_constructive_rules keeping_private_names
+port_private_declaration String.Slice.Pattern.Internal.memcmpStr.go._proof_1 by_constructive_rules keeping_private_names
+port_private_declaration String.Slice.Pattern.Internal.memcmpStr.go._proof_3 by_constructive_rules keeping_private_names
+port_private_declaration String.Slice.Pattern.Internal.memcmpStr.go by_constructive_rules keeping_private_names
+port_definition String.Slice.Pattern.Internal.memcmpStr with_native_code keeping_private_names with_pinned_visibility
+port_private_declaration String.Slice.Pattern.Internal.memcmpSlice._proof_2 by_constructive_rules keeping_private_names
+port_private_declaration String.Slice.Pattern.Internal.memcmpSlice._proof_1 by_constructive_rules keeping_private_names
+port_definition String.Slice.Pattern.Internal.memcmpSlice with_native_code keeping_private_names with_pinned_visibility

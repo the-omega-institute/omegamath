@@ -8,5 +8,5 @@ namespace Omega.String.Slice
 export _root_.String.Slice (offset_posLE_le)
 end Omega.String.Slice
 namespace Omega.String.Slice.Pos
-export _root_.String.Slice.Pos (prev_lt)
+export _root_.String.Slice.Pos (prev_lt prev_ne_endPos)
 end Omega.String.Slice.Pos

@@ -1,0 +1,36 @@
+/-
+Copyright (c) 2025 Lean FRO, LLC. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Henrik Böving
+-/
+module
+
+prelude
+public import OmegaInit.Data.String.Pattern.Basic
+public import OmegaInit.Data.Vector.Basic
+public import OmegaInit.Data.String.FindPos
+import OmegaInit.Data.String.Termination
+import OmegaInit.Data.String.Lemmas.FindPos
+import OmegaInit.ByCases
+import OmegaInit.Data.Array.Lemmas
+import OmegaInit.Data.Option.Lemmas
+import OmegaInit.Omega
+
+port_private_declaration String.Slice.Pattern.ForwardSliceSearcher.instIteratorIdSearchStep._simp_11 by_reflexivity
+port_private_declaration String.Slice.Pattern.ForwardSliceSearcher.startsWith._proof_1 by_constructive_rules keeping_private_names
+port_private_declaration String.Slice.Pattern.ForwardSliceSearcher.startsWith._proof_2 by_constructive_rules keeping_private_names
+port_definition String.Slice.Pattern.ForwardSliceSearcher.startsWith with_native_code keeping_private_names with_pinned_visibility
+port_definition String.Slice.Pattern.ForwardSliceSearcher.skipPrefix? with_native_code keeping_private_names with_pinned_visibility
+port_definition String.Slice.Pattern.ForwardSliceSearcher.instForwardPattern_1 with_native_code keeping_private_names with_pinned_visibility
+port_definition String.Slice.Pattern.ForwardSliceSearcher.instForwardPattern with_native_code keeping_private_names with_pinned_visibility
+port_private_declaration String.Slice.Pattern.BackwardSliceSearcher.endsWith._proof_1 by_constructive_rules keeping_private_names
+port_private_declaration String.Slice.Pattern.BackwardSliceSearcher.endsWith._proof_2 by_constructive_rules keeping_private_names
+port_definition String.Slice.Pattern.BackwardSliceSearcher.endsWith with_native_code keeping_private_names with_pinned_visibility
+port_definition String.Slice.Pattern.BackwardSliceSearcher.skipSuffix? with_native_code keeping_private_names with_pinned_visibility
+port_definition String.Slice.Pattern.BackwardSliceSearcher.instBackwardPattern_1 with_native_code keeping_private_names with_pinned_visibility
+port_definition String.Slice.Pattern.BackwardSliceSearcher.instBackwardPattern with_native_code keeping_private_names with_pinned_visibility
+
+attribute [instance] Omega.String.Slice.Pattern.ForwardSliceSearcher.instForwardPattern
+attribute [instance] Omega.String.Slice.Pattern.ForwardSliceSearcher.instForwardPattern_1
+attribute [instance] Omega.String.Slice.Pattern.BackwardSliceSearcher.instBackwardPattern
+attribute [instance] Omega.String.Slice.Pattern.BackwardSliceSearcher.instBackwardPattern_1

@@ -1,6 +1,7 @@
 module
 import Init.Data.String.Lemmas.Pattern.Char
 import Init.Data.String.Lemmas.Pattern.Pred
+import Init.Data.String.Lemmas.Pattern.String.ForwardPattern
 import Init.Data.String.Lemmas.Pattern.TakeDrop.Basic
 
 open String.Slice.Pattern String.Slice.Pattern.Model
@@ -26,3 +27,15 @@ local macro "transport_matcher" h:ident : tactic => `(tactic|
            | simpa only [← backward (pat := pat) (pos := pos)] using step)
   | (intro ρ pat model pattern law s pos
      first | rfl | exact forward | exact backward))
+
+private theorem matchesBoth {ρ : Type} (pat : ρ) [PatternModel pat]
+    [ForwardPattern pat] [LawfulForwardPatternModel pat]
+    [BackwardPattern pat] [LawfulBackwardPatternModel pat] {s : String.Slice} (p : s.Pos) :
+    p.skip? pat = matchAt? pat p ∧ p.revSkip? pat = revMatchAt? pat p :=
+  ⟨forward, backward⟩
+
+example {s : String.Slice} (p : s.Pos) (c : Char) := matchesBoth c p
+example {s : String.Slice} (p : s.Pos) (test : Char → Bool) := matchesBoth test p
+example {s : String.Slice} (p : s.Pos) (test : Char → Prop) [DecidablePred test] := matchesBoth test p
+example {s : String.Slice} (p : s.Pos) (needle : String) := matchesBoth needle p
+example {s : String.Slice} (p : s.Pos) (needle : String.Slice) := matchesBoth needle p

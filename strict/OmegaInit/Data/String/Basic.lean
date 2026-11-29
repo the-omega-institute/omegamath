@@ -201,4 +201,8 @@ port_proof String.Slice.Pos.offset_next by_constructive_rules keeping_private_na
 port_proof String.Slice.Pos.lt_next by_constructive_rules keeping_private_names with_pinned_visibility
 port_proof String.Slice.Pos.ofSliceFrom_lt_ofSliceFrom_iff by_constructive_rules keeping_private_names with_pinned_visibility
 
+port_alternative_proof String.Slice.Pos.ne_endPos_of_lt from OmegaChecks.InitPort.Alternatives.StringSlice by_constructive_rules keeping_private_names
+port_proof String.Slice.pos?._proof_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition String.Slice.pos! with_native_code keeping_private_names with_pinned_visibility
+
 port_direct_simp_rules

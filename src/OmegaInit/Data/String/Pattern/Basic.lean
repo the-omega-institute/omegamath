@@ -19,6 +19,9 @@ end Omega.String.Slice.Pattern.BackwardPattern
 namespace Omega.String.Slice.Pattern.ForwardPattern
 export _root_.String.Slice.Pattern.ForwardPattern (casesOn mk rec recOn skipPrefix? skipPrefixOfNonempty? startsWith)
 end Omega.String.Slice.Pattern.ForwardPattern
+namespace Omega.String.Slice.Pattern.Internal
+export _root_.String.Slice.Pattern.Internal (memcmpSlice memcmpStr)
+end Omega.String.Slice.Pattern.Internal
 namespace Omega.String.Slice.Pattern.LawfulBackwardPattern
 export _root_.String.Slice.Pattern.LawfulBackwardPattern (casesOn endsWith_eq mk rec recOn skipSuffixOfNonempty?_eq)
 end Omega.String.Slice.Pattern.LawfulBackwardPattern

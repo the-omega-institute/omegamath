@@ -37,8 +37,8 @@ namespace Omega.String.Pos.Raw.IsValidForSlice
 export _root_.String.Pos.Raw.IsValidForSlice (ofSlice)
 end Omega.String.Pos.Raw.IsValidForSlice
 namespace Omega.String.Slice
-export _root_.String.Slice (copy copy_eq_copy_sliceTo endPos_copy getUTF8Byte_copy getUTF8Byte_eq_getUTF8Byte_copy pos rawEndPos_copy rawEndPos_sliceTo sliceFrom sliceTo startPos_copy toByteArray_copy utf8ByteSize_copy utf8ByteSize_copy_eq_sub utf8ByteSize_sliceFrom utf8ByteSize_sliceTo)
+export _root_.String.Slice (copy copy_eq_copy_sliceTo endPos_copy getUTF8Byte_copy getUTF8Byte_eq_getUTF8Byte_copy pos pos! rawEndPos_copy rawEndPos_sliceTo sliceFrom sliceTo startPos_copy toByteArray_copy utf8ByteSize_copy utf8ByteSize_copy_eq_sub utf8ByteSize_sliceFrom utf8ByteSize_sliceTo)
 end Omega.String.Slice
 namespace Omega.String.Slice.Pos
-export _root_.String.Slice.Pos (copy copy_eq_append_get get get_copy get_eq_get_ofSliceFrom get_eq_utf8DecodeChar isUTF8FirstByte_byte le_ofSliceFrom lt_next next ofCopy_copy ofSliceFrom ofSliceFrom_endPos ofSliceFrom_inj ofSliceFrom_lt_ofSliceFrom_iff ofSliceFrom_startPos ofSliceTo offset_copy offset_next offset_ofSliceFrom offset_str offset_str_le_offset_endExclusive str utf8ByteSize_byte)
+export _root_.String.Slice.Pos (copy copy_eq_append_get get get_copy get_eq_get_ofSliceFrom get_eq_utf8DecodeChar isUTF8FirstByte_byte le_ofSliceFrom lt_next ne_endPos_of_lt next ofCopy_copy ofSliceFrom ofSliceFrom_endPos ofSliceFrom_inj ofSliceFrom_lt_ofSliceFrom_iff ofSliceFrom_startPos ofSliceTo offset_copy offset_next offset_ofSliceFrom offset_str offset_str_le_offset_endExclusive str utf8ByteSize_byte)
 end Omega.String.Slice.Pos

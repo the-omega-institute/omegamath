@@ -16,3 +16,5 @@ import OmegaInit.ByCases
 
 port_alternative_proof String.Slice.offset_posLE_le from OmegaChecks.InitPort.Alternatives.StringSlice by_constructive_rules keeping_private_names
 port_alternative_proof String.Slice.Pos.prev_lt from OmegaChecks.InitPort.Alternatives.StringSlice by_constructive_rules keeping_private_names
+
+port_proof String.Slice.Pos.prev_ne_endPos by_constructive_rules keeping_private_names with_pinned_visibility

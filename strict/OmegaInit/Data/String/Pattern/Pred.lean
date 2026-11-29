@@ -1,0 +1,30 @@
+/-
+Copyright (c) 2025 Lean FRO, LLC. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Henrik Böving, Markus Himmel
+-/
+module
+
+prelude
+public import OmegaInit.Data.String.Pattern.Basic
+public import OmegaInit.Data.String.Lemmas.IsEmpty
+import OmegaInit.Data.String.Termination
+import OmegaInit.Omega
+public import OmegaInit.Data.String.Basic
+import OmegaInit.Data.String.Lemmas.Order
+import OmegaInit.Data.Option.Lemmas
+import OmegaInit.Data.String.Lemmas.FindPos
+
+port_proof String.Slice.Pattern.CharPred.instBackwardPatternForallCharBool._proof_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.Slice.Pattern.CharPred.instBackwardPatternForallCharBool._proof_2 by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof String.Slice.Pattern.CharPred.instBackwardPatternForallCharBool._proof_3 from OmegaChecks.InitPort.Alternatives.StringSlice by_constructive_rules keeping_private_names
+port_proof String.Slice.Pattern.CharPred.instBackwardPatternForallCharBool._proof_4 by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition String.Slice.Pattern.CharPred.instBackwardPatternForallCharBool with_native_code keeping_private_names with_pinned_visibility
+port_definition String.Slice.Pattern.CharPred.Decidable.instBackwardPatternForallCharPropOfDecidablePred with_native_code keeping_private_names with_pinned_visibility
+port_definition String.Slice.Pattern.CharPred.instForwardPatternForallCharBool with_native_code keeping_private_names with_pinned_visibility
+port_definition String.Slice.Pattern.CharPred.Decidable.instForwardPatternForallCharPropOfDecidablePred with_native_code keeping_private_names with_pinned_visibility
+
+attribute [instance, default_instance] Omega.String.Slice.Pattern.CharPred.instForwardPatternForallCharBool
+attribute [instance] Omega.String.Slice.Pattern.CharPred.Decidable.instForwardPatternForallCharPropOfDecidablePred
+attribute [instance, default_instance] Omega.String.Slice.Pattern.CharPred.instBackwardPatternForallCharBool
+attribute [instance] Omega.String.Slice.Pattern.CharPred.Decidable.instBackwardPatternForallCharPropOfDecidablePred

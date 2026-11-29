@@ -1,0 +1,24 @@
+/-
+Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Markus Himmel
+-/
+module
+
+prelude
+public import OmegaInit.Data.String.Pattern.Basic
+
+port_native_records String.Slice.Pattern.Model.PatternModel
+port_prop_record String.Slice.Pattern.Model.StrictPatternModel
+port_proof String.Slice.Pattern.Model.not_matches_empty by_constructive_rules keeping_private_names with_pinned_visibility
+
+port_prop_record String.Slice.Pattern.Model.IsMatch
+port_proof String.Slice.Pattern.Model.isMatch_iff by_constructive_rules keeping_private_names with_pinned_visibility
+port_prop_record String.Slice.Pattern.Model.IsRevMatch
+port_proof String.Slice.Pattern.Model.isRevMatch_iff by_constructive_rules keeping_private_names with_pinned_visibility
+
+/- String.Slice.Pattern.Model.matchAt? and String.Slice.Pattern.Model.revMatchAt?
+   Matching the official success condition for every PatternModel decides every proposition.
+   The reductions are OmegaChecks.InitInventory.StringPatterns.decidableOfForwardResult and
+   decidableOfBackwardResult. For lawful forward and backward instances, the matching
+   positions are computed by String.Slice.Pos.skip? and String.Slice.Pos.revSkip?. -/

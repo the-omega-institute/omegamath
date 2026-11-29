@@ -6,6 +6,7 @@ Authors: Henrik Böving, Markus Himmel
 module
 prelude
 public import OmegaInit.Data.String.Basic
+public import OmegaInit.Data.String.Pattern
 
 noncomputable section
 
@@ -27,3 +28,8 @@ port_structural_code private String.Slice.intercalate.go on_arg 3 keeping_privat
 port_private_declaration String.Slice.intercalate.match_1 by_constructive_rules keeping_private_names
 port_definition String.Slice.intercalate with_native_code keeping_private_names with_pinned_visibility
 port_definition String.Slice.join with_native_code keeping_private_names with_pinned_visibility
+
+port_definition String.Slice.skipPrefix? with_native_code keeping_private_names with_pinned_visibility
+port_definition String.Slice.Pos.skip? with_native_code keeping_private_names with_pinned_visibility
+port_definition String.Slice.skipSuffix? with_native_code keeping_private_names with_pinned_visibility
+port_definition String.Slice.Pos.revSkip? with_native_code keeping_private_names with_pinned_visibility

@@ -544,6 +544,14 @@ def main():
             "String.Slice.forIn_eq_forIn_chars", "String.forIn_eq_forIn_chars"}})
         if string_chars:
             run("lean", HERE / "consumers/StringCharTraversal.lean", env={**os.environ, "LEAN_PATH": str(library)})
+        string_patterns = has_interfaces(product / "inventory.jsonl", {
+            "Init.Data.String.Slice": {"String.Slice.Pos.skip?", "String.Slice.Pos.revSkip?"},
+            "Init.Data.String.Pattern.Char": {"String.Slice.Pattern.Char.instForwardPatternChar",
+                                              "String.Slice.Pattern.Char.instBackwardPatternChar"},
+            "Init.Data.String.Pattern.String": {"String.Slice.Pattern.ForwardSliceSearcher.instForwardPattern_1",
+                                                "String.Slice.Pattern.BackwardSliceSearcher.instBackwardPattern_1"}})
+        if string_patterns:
+            run("lean", HERE / "consumers/StringPatternMatchers.lean", env={**os.environ, "LEAN_PATH": str(library)})
         string_search = has_interfaces(product / "inventory.jsonl", {"Init.Data.String.Lemmas.Pattern.Char": {
             "String.Slice.find?_char_eq_find?_beq", "String.Slice.revFind?_char_eq_revFind?_beq"}})
         if string_search:
@@ -603,6 +611,8 @@ def main():
                 run("lean", HERE / "consumers/ListLexConsumer.lean", env=hosted_env)
             if string_chars:
                 run("lean", HERE / "consumers/StringCharTraversal.lean", env=hosted_env)
+            if string_patterns:
+                run("lean", HERE / "consumers/StringPatternMatchers.lean", env=hosted_env)
             if string_search:
                 run("lean", HERE / "consumers/StringSearchTraversal.lean", env=hosted_env)
             if order_factories:
