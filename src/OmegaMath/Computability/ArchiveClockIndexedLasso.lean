@@ -74,10 +74,10 @@ private structure IndexedLassoCandidate where
   initial : List Nat
   cycle : List Nat
 
-private def extractRowLasso (graph : IndexedGraph) (index : PProd S S → Nat)
-    (starts : List S) (horizon : Nat) : Option IndexedLassoCandidate := do
+private def extractRowLasso (graph : IndexedGraph) (starts : List S)
+    (discovery : Unit → Array RowDiscovery) (horizon : Nat) : Option IndexedLassoCandidate := do
   guard (!starts.isEmpty)
-  let reachable := discoverRows graph index starts
+  let reachable := discovery ()
   let previous := indexedBounds graph horizon
   let current := advance graph previous
   let growing ← reachable.find? (fun p =>
@@ -99,13 +99,13 @@ structure IndexedArchiveLasso (S : Type u) (A : Type v) (R : Type w) where
   initial : LabelledReplay S A R
   cycle : LabelledReplay S A R
 
-private def extractIndexedArchiveLassoAt
+private def extractIndexedArchiveLassoFrom
+    (graph : IndexedGraph) (discovery : Unit → Array RowDiscovery)
     (vertices : Array (PProd S S)) (index : PProd S S → Nat)
     (step : S → A → Option (PProd S R)) (cost : S → A → Int)
     (sameReading : R → R → Bool) (actions : List A) (horizon : Nat) (starts : List S) :
     Option (IndexedArchiveLasso S A R) :=
-  let graph := archiveIndexedGraph vertices index step cost sameReading actions
-  match extractRowLasso graph index starts horizon with
+  match extractRowLasso graph starts discovery horizon with
   | none => none
   | some candidate =>
     if candidate.initial.length + candidate.cycle.length ≤ horizon then
@@ -116,6 +116,15 @@ private def extractIndexedArchiveLassoAt
             ⟨candidate.seed.1, candidate.seed.2, replays.fst, replays.snd⟩
       | _, _ => none
     else none
+
+private def extractIndexedArchiveLassoAt
+    (vertices : Array (PProd S S)) (index : PProd S S → Nat)
+    (step : S → A → Option (PProd S R)) (cost : S → A → Int)
+    (sameReading : R → R → Bool) (actions : List A) (horizon : Nat) (starts : List S) :
+    Option (IndexedArchiveLasso S A R) :=
+  let graph := archiveIndexedGraph vertices index step cost sameReading actions
+  extractIndexedArchiveLassoFrom graph (fun _ => discoverRows graph index starts)
+    vertices index step cost sameReading actions horizon starts
 
 private theorem extractIndexedArchiveLassoAt_sound
     (vertices : Array (PProd S S)) (index : PProd S S → Nat)
@@ -131,9 +140,10 @@ private theorem extractIndexedArchiveLassoAt_sound
       archiveWeightedWalk step cost w.cycle.archive w.initial.finalPair w.initial.finalPair w.cycle.gap ∧
       w.cycle.gap ≠ 0 ∧
       ∀ r, ¬ HasUniformArchiveDecoder step cost sameReading starts r := by
-  unfold extractIndexedArchiveLassoAt at found
+  unfold extractIndexedArchiveLassoAt extractIndexedArchiveLassoFrom at found
   generalize search : extractRowLasso (archiveIndexedGraph vertices index step cost sameReading actions)
-    index starts horizon = candidate
+    starts (fun _ => discoverRows (archiveIndexedGraph vertices index step cost sameReading actions) index starts)
+    horizon = candidate
   cases candidate with
   | none => simp only [search, reduceCtorEq] at found
   | some c =>
