@@ -36,7 +36,7 @@ would therefore select an α from h, which requires choice. -/
 end Omega.IO
 
 port_definition IO.Promise.resultD with_native_code
-port_definition IO.Promise.isResolved with_native_code
+port_definition IO.Promise.isResolved with_native_code with_pinned_visibility
 
 set_option allowUnsafeReducibility true in
 attribute [irreducible] Omega.IO.Promise.noConfusionType Omega.IO.Promise.noConfusion
