@@ -26,13 +26,12 @@ port_proof Std.IterM.flatMapM.eq_1 by_reflexivity
 port_definition Std.IterM.step_flatMapAfterM.match_1 with_native_code with_pinned_visibility
 port_definition Std.IterM.step_flatMapAfterM.match_3 with_native_code with_pinned_visibility
 
-/- The effectful step equations need proofs that translate the laws for arbitrary
-monads and attachments into the strict kernel.
-Std.IterM.step_flatMapAfterM
-Std.IterM.step_flatMapM
-Std.IterM.step_flatMapAfter
-Std.IterM.step_flatMap
--/
+/- Std.IterM.step_flatMapAfterM and Std.IterM.step_flatMapM imply function
+extensionality on the paired continuation monad, by the checked reductions
+OmegaChecks.InitBoundaries.IteratorStepLift.funextOfFlatMapAfterM and
+OmegaChecks.InitBoundaries.IteratorStepLift.funextOfFlatMapM.
+For the pure callback in an arbitrary lawful monad, zero-axiom proofs of
+Std.IterM.step_flatMapAfter and Std.IterM.step_flatMap remain open. -/
 
 /- The finite collection identities refer to the unrestricted collector at the
 public type. The following equations remain open at that type.
