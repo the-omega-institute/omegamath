@@ -37,6 +37,8 @@ public import OmegaInit.Data.Array.QSort
 public import OmegaInit.Data.Array.Set
 public import OmegaInit.Data.BitVec.BasicAux
 public import OmegaInit.Data.BitVec.Basic
+public import OmegaInit.Data.BitVec.Bootstrap
+public import OmegaInit.Data.BitVec.Lemmas
 public import OmegaInit.Data.Char.Basic
 public import OmegaInit.Data.Bool
 public import OmegaInit.Data.ByteArray.Bootstrap
@@ -52,6 +54,7 @@ public import OmegaInit.Data.Fin.OverflowAware
 public import OmegaInit.Data.Float.Model.Unpacked.Operations.Compare
 public import OmegaInit.Data.Float.Model.Unpacked.Operations.Sign
 public import OmegaInit.Data.Float.Model.Unpacked.Operations.Status
+public import OmegaInit.Data.Float.Model.Unpacked.Pack.Basic
 public import OmegaInit.Data.Format.Basic
 public import OmegaInit.Data.Function
 public import OmegaInit.Data.Float.Model.Format.Basic
