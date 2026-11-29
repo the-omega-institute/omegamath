@@ -5,11 +5,20 @@ Authors: Leonardo de Moura
 -/
 module
 prelude
+public import OmegaInit.Data.Nat.Bitwise.Basic
+import OmegaInit.Data.Nat.Bitwise.Lemmas
 public import OmegaInit.Grind.Ring.CommSolver
 public import OmegaInit.Grind.Ring.Envelope
 import OmegaInit.Data.Int.Order
 
 port_inductive Lean.Grind.CommRing.Poly.NonnegCoeffs
+port_definition Lean.Grind.CommRing.Expr.toPolyS._sparseCasesOn_1 with_pinned_visibility
+port_proof Lean.Grind.CommRing.Expr.toPolyS._sparseCasesOn_1.else_eq by_sparse_cases
+port_definition Lean.Grind.CommRing.Expr.toPolyS.match_1 with_pinned_visibility
+port_proof Lean.Grind.CommRing.Expr.toPolyS.match_1.congr_eq_1 by_constructive_casts
+port_proof Lean.Grind.CommRing.Expr.toPolyS.match_1.congr_eq_2 by_constructive_casts
+port_proof Lean.Grind.CommRing.Expr.toPolyS.match_1.congr_eq_3 by_sparse_cases
+
 port_definition Lean.Grind.CommRing.Expr.denoteS.match_1 with_pinned_visibility
 port_definition Lean.Grind.CommRing.Expr.toPolyS.match_4 with_pinned_visibility
 port_inductive Lean.Grind.CommRing.Poly.NonnegCoeffs.below

@@ -15,7 +15,7 @@ namespace Omega.Lean.Grind.CommRing
 export _root_.Lean.Grind.CommRing (Context Expr Mon Poly Power Var)
 end Omega.Lean.Grind.CommRing
 namespace Omega.Lean.Grind.CommRing.Expr
-export _root_.Lean.Grind.CommRing.Expr (add below brecOn casesOn intCast mul natCast neg num pow rec recOn sub var)
+export _root_.Lean.Grind.CommRing.Expr (add below brecOn casesOn ctorIdx intCast mul natCast neg num pow rec recOn sub var)
 end Omega.Lean.Grind.CommRing.Expr
 namespace Omega.Lean.Grind.CommRing.Mon
 export _root_.Lean.Grind.CommRing.Mon (below brecOn casesOn denote mult rec recOn unit)

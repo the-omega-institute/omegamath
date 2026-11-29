@@ -187,7 +187,9 @@ private def officialDeclaration (stx : Syntax) : CommandElabM (Environment × Co
       let wrapper := .str original suffix
       return src.getModuleIdxFor? wrapper == some idx &&
         referencesHelper src original name [wrapper]
-    unless fieldDefault || flatCtor || sizeHelper || typeDependency || constructorDependency || equationOperand || usedByDefault || unaryEquation ||
+    let sparseElse := name == parent ++ `else_eq && isSparseCasesOn src parent &&
+      info.isTheorem && info.type.getUsedConstants.contains parent
+    unless sparseElse || fieldDefault || flatCtor || sizeHelper || typeDependency || constructorDependency || equationOperand || usedByDefault || unaryEquation ||
         ((src.find? parent).isSome && referencesHelper src parent name [parent]) do
       throwErrorAt stx "expected an official implementation dependency"
   if info.isAxiom || info.isUnsafe || info.isPartial then throwErrorAt stx "inadmissible declaration"
@@ -243,6 +245,27 @@ private def sourceValue (src : Environment) (value : Expr) (proofs : Syntax) : C
       withOptions (fun opts => Elab.async.set opts false) do Lean.compileDecls #[name] (logErrors := false)
     | _ => throwError "expected a private theorem or total definition"
 
+/-- The compiler emits reflexive comparisons of closed bit masks in sparse matchers.
+Use the arithmetic characterization when a strict port seals its bitwise implementation. -/
+private def sparseMatcherBody (source : Environment) (body : Expr) : CoreM Expr := do
+  let rules ← officialEnvironment `OmegaChecks.InitCompiler.ProofRules
+  let some (.thmInfo bit) := rules.find? ``ProofRules.constructorBit
+    | throwError "missing sparse constructor mask proof"
+  let candidate := body.replace fun term => do
+    let value ← if term.isAppOfArity `Nat.ne_of_beq_eq_false 3 then some (mkConst `Bool.false)
+      else if term.isAppOfArity `Nat.eq_of_beq_eq_true 3 then some (mkConst `Bool.true) else none
+    let args := term.getAppArgs
+    let mask := args[0]!
+    guard (mask.isAppOfArity `Nat.land 2 && mask.appArg!.isAppOfArity `Nat.shiftRight 2)
+    guard (Kernel.isDefEqGuarded source {} mask.appFn!.appArg! (mkNatLit 1) &&
+      Kernel.isDefEqGuarded source {} args[1]! (mkNatLit 1))
+    let shift := mask.appArg!.getAppArgs
+    guard (shift.all (fun e => e matches .lit (.natVal _)))
+    return mkApp term.appFn! (mkApp4 bit.value shift[0]! shift[1]! value args[2]!)
+  unless (Kernel.check source {} candidate).isOk && Kernel.isDefEqGuarded source {} candidate body do
+    throwError "constructor mask proof differs from the pinned matcher"
+  ofExcept (translateProofTerm source candidate)
+
 /-- Remove proposition casts from a pinned body while preserving its definition in the
 official kernel. The strict kernel checks the translated term again at its original type. -/
 private def translateConstructiveBody (source : Environment) (value : Expr) : CoreM Expr := do
@@ -261,12 +284,15 @@ private def annotateDefaultType (name : Name) (translated : Expr) : CoreM Expr :
 
 @[command_parser, builtin_command_parser] def portProof := leading_parser
   "port_proof " >> ident >> optional (" using " >> ident) >>
-    optional ((" by_reflexivity" <|> " by_finite_cases" <|> " by_constructive_casts" <|> " by_pointwise_recursion") >>
+    optional ((" by_reflexivity" <|> " by_finite_cases" <|> " by_constructive_casts" <|> " by_sparse_cases" <|> " by_pointwise_recursion") >>
       optional " exposing_proof")
 
 @[builtin_command_elab portProof] def elabPortProof : CommandElab := fun stx => do
   let (src, info) ← officialDeclaration stx[1]
-  let type ← liftCoreM <| annotateDefaultType info.name (← ofExcept (translateProofTerm src info.type))
+  let sparse := !stx[3].isNone && stx[3][0].getAtomVal == "by_sparse_cases"
+  let type ← liftCoreM do
+    let translated ← if sparse then sparseMatcherBody src info.type else ofExcept (translateProofTerm src info.type)
+    annotateDefaultType info.name translated
   let target := {info.toConstantVal with name := omegaName info.name, type}
   let levels := target.levelParams.map Level.param
   let implementation ← if stx[2].isNone then pure none
@@ -275,7 +301,10 @@ private def annotateDefaultType (name : Name) (translated : Expr) : CoreM Expr :
     unless ← Meta.MetaM.run' (Meta.isProp target.type) do throwError "expected a proof interface"
     if !stx[3].isNone then
       if implementation.isSome then throwError "specify only one proof implementation"
-      let term ← if stx[3][0].getAtomVal == "by_constructive_casts" then do
+      let term ← if sparse then
+        let some body := info.value? (allowOpaque := true) | throwError "expected a sparse matcher theorem"
+        sparseMatcherBody src body
+      else if stx[3][0].getAtomVal == "by_constructive_casts" then do
         let some body := info.value? (allowOpaque := true) | throwError "expected a proof body"
         translateConstructiveBody src body
       else if stx[3][0].getAtomVal == "by_pointwise_recursion" then do
@@ -514,6 +543,8 @@ private def installRuntimeExtern (src : Environment) (name : Name) : CoreM Unit 
   liftCoreM <| withExporting do
     let syntaxEdit := [`Lean.Syntax.setArg, `Lean.Syntax.setArgs].contains defn.name
     let value ← if syntaxEdit then pure (InitKernelPort.translate InitKernelPort.portName defn.value)
+      else if isSparseCasesOn src defn.name && (← withoutExporting getEnv).contains `Omega.Nat.one_and_eq_mod_two then
+        sparseMatcherBody src defn.value
       else if stx[3].isNone then ofExcept (translateProofTerm src defn.value)
       else translateConstructiveBody src defn.value
     let translated ← ofExcept (translateProofTerm src defn.type)

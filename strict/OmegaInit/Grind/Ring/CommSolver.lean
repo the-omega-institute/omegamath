@@ -40,6 +40,7 @@ model, ε ≤ 0 holds at the leaf and fails at the root. See
 
 port_definition Lean.Grind.CommRing.Var with_pinned_visibility
 port_inductive Lean.Grind.CommRing.Expr
+port_definition Lean.Grind.CommRing.Expr.ctorIdx with_native_code
 port_native_records Lean.Grind.CommRing.Power
 port_inductive Lean.Grind.CommRing.Mon
 port_inductive Lean.Grind.CommRing.Poly
