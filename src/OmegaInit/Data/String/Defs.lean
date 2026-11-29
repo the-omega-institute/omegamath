@@ -23,11 +23,17 @@ namespace Omega.String.Pos
 export _root_.String.Pos (casesOn isValid le_iff mk offset rec recOn)
 end Omega.String.Pos
 namespace Omega.String.Pos.Raw
-export _root_.String.Pos.Raw (IsValid isValid_rawEndPos isValid_zero)
+export _root_.String.Pos.Raw (IsValid IsValidForSlice isValid_rawEndPos isValid_zero)
 end Omega.String.Pos.Raw
 namespace Omega.String.Pos.Raw.IsValid
 export _root_.String.Pos.Raw.IsValid (casesOn isValidUTF8_extract_zero le_rawEndPos rec recOn)
 end Omega.String.Pos.Raw.IsValid
+namespace Omega.String.Pos.Raw.IsValidForSlice
+export _root_.String.Pos.Raw.IsValidForSlice (casesOn isValid_offsetBy le_rawEndPos mk rec recOn)
+end Omega.String.Pos.Raw.IsValidForSlice
 namespace Omega.String.Slice
-export _root_.String.Slice (casesOn endExclusive mk rec recOn startInclusive startInclusive_le_endExclusive str)
+export _root_.String.Slice (Pos byteIdx_rawEndPos casesOn endExclusive mk offset_startPos rawEndPos rec recOn startInclusive startInclusive_le_endExclusive startPos str utf8ByteSize)
 end Omega.String.Slice
+namespace Omega.String.Slice.Pos
+export _root_.String.Slice.Pos (casesOn isValidForSlice mk offset rec recOn)
+end Omega.String.Slice.Pos
