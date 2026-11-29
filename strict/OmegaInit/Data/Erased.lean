@@ -20,4 +20,11 @@ For carriers in Prop the extractor is constructive. For carriers in Type v,
 choice from nonempty subsingletons suffices. Conversely, given extensional equality
 of predicates, the bare extractor selects from every nonempty subsingleton of that
 universe. On Bool, recovering each constructor is equivalent to deciding e.val false
-for every e. See OmegaChecks.InitBoundaries.ErasedSelection. -/
+for every e.
+
+Even the bare type of Erased.out forces the Boolean b when applied at the
+subtype {x : Bool // x = b} to Erased.mk ⟨b, rfl⟩. The compiled client passes
+the same two erased arguments for false and true. A pure executable extractor
+therefore cannot implement this type. The logical noncomputable case remains
+open. See ErasedSelection.singletonValue_eq and distinctSingletonResults in
+OmegaChecks.InitBoundaries. -/

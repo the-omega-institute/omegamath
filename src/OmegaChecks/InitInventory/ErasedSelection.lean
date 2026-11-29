@@ -115,6 +115,41 @@ public def decideFalseOfBoolOut (out : Erased Bool → Bool) (recover : ∀ b, o
     exact Iff.of_eq (congrArg (· = false) (recover b).symm)
   exact if h : out e = false then .isTrue (member.mpr h) else .isFalse fun p => h (member.mp p)
 
+/-- The subtype forces the result of the bare extractor, without a recovery law. -/
+public def singletonValue (out : type_of% @Erased.out.{u+1}) {α : Type u} (a : α) : α :=
+  (out (α := {x : α // x = a}) (Erased.mk ⟨a, rfl⟩)).val
+
+public theorem singletonValue_eq (out : type_of% @Erased.out.{u+1}) {α : Type u} (a : α) :
+    singletonValue @out a = a :=
+  (out (α := {x : α // x = a}) (Erased.mk ⟨a, rfl⟩)).property
+
+@[noinline] private def boolValue (out : type_of% @Erased.out.{1}) (b : Bool) : Bool :=
+  (out (α := {x : Bool // x = b}) (Erased.mk ⟨b, rfl⟩)).val
+
+public theorem distinctSingletonResults (out : type_of% @Erased.out.{1}) :
+    singletonValue @out false ≠ singletonValue @out true :=
+  fun eq => Bool.noConfusion ((singletonValue_eq @out false).symm.trans (eq.trans (singletonValue_eq @out true)))
+
+private example (out : type_of% @Erased.out.{1}) (b : Bool) :
+    boolValue @out b = singletonValue @out b := rfl
+
+open Lean in
+run_cmd
+  let env ← getEnv
+  let client := ``boolValue
+  let worker := client ++ `_redArg
+  let some (.fdecl _ #[out, input] .uint8
+      (.vdecl bit .uint8 (.fap target #[.var passed]) (.ret (.var result))) _) := IR.findEnvDecl env client
+    | throwError "missing erased singleton client {client}"
+  unless input.ty == .uint8 && target == worker && passed == out.x && bit == result do
+    throwError "unexpected data flow from the singleton Boolean in {client}"
+  let some (.fdecl _ #[out] .uint8
+      (.vdecl tag .tagged (.ap caller #[.erased, .erased])
+        (.vdecl bit .uint8 (.unbox arg) (.ret (.var result)))) _) := IR.findEnvDecl env worker
+    | throwError "expected erased type and constructor arguments in {worker}"
+  unless caller == out.x && tag == arg && bit == result do
+    throwError "unexpected singleton result in {worker}"
+
 /-- A decision for that one predicate evaluation reconstructs the erased Boolean. -/
 public def boolOutOfDecideFalse (test : (e : Erased Bool) → Decidable (e.val false)) (e : Erased Bool) : Bool :=
   @ite Bool (e.val false) (test e) false true
