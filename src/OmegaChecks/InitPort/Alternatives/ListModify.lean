@@ -7,6 +7,12 @@ import all Init.Data.List.Basic
 
 namespace OmegaChecks.InitPort.Alternatives
 
+public theorem List.head_modifyHead : type_of% @_root_.List.head_modifyHead := by
+  intro α f l h
+  cases l with
+  | nil => exact (h rfl).elim
+  | cons _ _ => rfl
+
 public theorem List.modify_id : type_of% @_root_.List.modify_id := by
   intro α i xs
   induction xs generalizing i with

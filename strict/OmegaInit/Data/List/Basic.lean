@@ -612,4 +612,11 @@ port_structural_code List.splitAt.go on_arg 3
 port_proof List.take_succ_cons by_reflexivity with_pinned_visibility
 port_definition List.splitAt with_native_code keeping_private_names with_pinned_visibility
 
+port_definition List.dropLast._f with_native_code keeping_private_names with_pinned_visibility
+port_definition List.dropLast keeping_private_names with_pinned_visibility
+port_structural_code List.dropLast on_arg 2
+port_proof List.dropLast_singleton by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof List.dropLast_nil by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof List.dropLast_cons_cons by_constructive_rules keeping_private_names with_pinned_visibility
+
 port_direct_simp_rules

@@ -26,3 +26,5 @@ theorem length_eraseIdx_of_lt {α : Type u} {l : List α} {i : Nat} (h : Nat.lt 
           ((Nat.succ_pred_eq_of_ne_zero nonzero).trans (Nat.add_one_sub_one tail.length).symm))) l) i h
 
 end Omega.List
+
+port_proof List.eraseIdx_zero by_constructive_rules keeping_private_names with_pinned_visibility
