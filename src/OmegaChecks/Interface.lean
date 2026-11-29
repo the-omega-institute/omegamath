@@ -389,11 +389,12 @@ where
           -- A physical kernel primitive retains the pinned legacy body and its original
           -- transparency. Compare the literal terms before admitting that behavior.
           let primitive := src.name == dst.name && src.type.equal dst.type && original.any (·.equal value)
-          -- The two sealed order factories have the pinned legacy body under namespace translation.
+          -- Legacy clients can reduce these sealed definitions to the verbatim renamed upstream body.
           let type := translate rename (src.type.instantiateLevelParams src.levelParams (dst.levelParams.map Level.param))
-          let exactFactory := [`Min.leftLeaningOfLE, `Max.leftLeaningOfLE].contains dst.name &&
+          let exactLegacyBody := [`Min.leftLeaningOfLE, `Max.leftLeaningOfLE, `Lean.Syntax.setArgs,
+            `Lean.Syntax.setArg].contains dst.name &&
             src.name == `Omega ++ dst.name && type.equal dst.type && original.any (·.equal body)
-          unless (primitive || exactFactory) &&
+          unless (primitive || exactLegacyBody) &&
               getReducibilityStatusCore strict src.name == getReducibilityStatusCore reference dst.name do
             throw <| IO.userError s!"legacy importer can unfold the hidden implementation of {src.name}"
 

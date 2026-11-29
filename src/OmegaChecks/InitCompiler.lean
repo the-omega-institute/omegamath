@@ -454,7 +454,9 @@ private def installRuntimeExtern (src : Environment) (name : Name) : CoreM Unit 
 @[builtin_command_elab portDefinition] def elabPortDefinition : CommandElab := fun stx => do
   let (src, .defnInfo defn) ← officialDeclaration stx[1] | throwError "expected a safe definition"
   liftCoreM <| withExporting do
-    let value ← if stx[3].isNone then ofExcept (translateProofTerm src defn.value)
+    let syntaxEdit := [`Lean.Syntax.setArg, `Lean.Syntax.setArgs].contains defn.name
+    let value ← if syntaxEdit then pure (InitKernelPort.translate InitKernelPort.portName defn.value)
+      else if stx[3].isNone then ofExcept (translateProofTerm src defn.value)
       else translateConstructiveBody src defn.value
     let translated ← ofExcept (translateProofTerm src defn.type)
     let type ← annotateDefaultType defn.name translated
@@ -485,8 +487,8 @@ private def installRuntimeExtern (src : Environment) (name : Name) : CoreM Unit 
     if constructorElim && isSparseCasesOn src defn.name then
       unless (IR.findEnvDecl (← getEnv) name).isSome do throwError "missing native constructor eliminator {name}"
       modifyEnv (markSparseCasesOn · name)
-    -- Ordinary imports hide sealed bodies. An explicit `import all` also sees their pinned reducibility.
-    setReducibilityStatus name (getReducibilityStatusCore src defn.name)
+    let exactLegacyBody := syntaxEdit || [`Min.leftLeaningOfLE, `Max.leftLeaningOfLE].contains defn.name
+    setReducibilityStatus name (if expose || exactLegacyBody then getReducibilityStatusCore src defn.name else .irreducible)
     if isProtected src defn.name then modifyEnv (addProtected · name)
 
 /-- Emit the pinned compiler replacement for a decision procedure after checking
