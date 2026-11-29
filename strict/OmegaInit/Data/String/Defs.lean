@@ -76,4 +76,20 @@ port_definition String.intercalate with_native_code keeping_private_names with_p
 port_definition String.join with_native_code keeping_private_names with_pinned_visibility
 port_proof String.instAssociativeHAppend by_constructive_rules keeping_private_names with_pinned_visibility
 
+port_definition String.instHAddRawSlice with_native_code with_pinned_visibility
+attribute [instance] Omega.String.instHAddRawSlice
+port_proof String.Slice.utf8ByteSize_eq by_reflexivity with_pinned_visibility
+port_proof String.Pos.Raw.offsetBy_sliceRawEndPos_left by_reflexivity with_pinned_visibility
+public theorem Omega.String.Slice.offset_startInclusive_add_self {s : Omega.String.Slice} :
+    Eq (Omega.HAdd.hAdd s.startInclusive.offset s) s.endExclusive.offset :=
+  Omega.String.Pos.Raw.ext (Omega.Nat.add_sub_of_le s.startInclusive_le_endExclusive)
+port_proof String.Pos.Raw.isValidForSlice_rawEndPos by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition String.Slice.endPos with_native_code keeping_private_names with_pinned_visibility
+port_proof String.Slice.offset_endPos by_reflexivity with_pinned_visibility
+
+port_definition String.Slice.isEmpty with_native_code with_pinned_visibility
+
+port_definition String.instInhabitedPos_1 with_native_code keeping_private_names with_pinned_visibility
+attribute [instance] Omega.String.instInhabitedPos_1
+
 port_direct_simp_rules

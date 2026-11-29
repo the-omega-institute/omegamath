@@ -17,13 +17,13 @@ namespace Omega.List
 export _root_.List (utf8Encode_append utf8Encode_cons utf8Encode_nil utf8Encode_singleton)
 end Omega.List
 namespace Omega.String
-export _root_.String (Pos Slice append append_assoc append_singleton endPos exists_eq_ofList fromUTF8 instAssociativeHAppend instLEPos intercalate join offset_endPos offset_startPos pushn pushn_eq_repeat_push singleton_eq_ofList startPos toByteArray_append toByteArray_empty toByteArray_inj toByteArray_ofList toByteArray_push toByteArray_singleton toSlice toUTF8 toUTF8_eq_toByteArray)
+export _root_.String (Pos Slice append append_assoc append_singleton endPos exists_eq_ofList fromUTF8 instAssociativeHAppend instHAddRawSlice instInhabitedPos_1 instLEPos intercalate join offset_endPos offset_startPos pushn pushn_eq_repeat_push singleton_eq_ofList startPos toByteArray_append toByteArray_empty toByteArray_inj toByteArray_ofList toByteArray_push toByteArray_singleton toSlice toUTF8 toUTF8_eq_toByteArray)
 end Omega.String
 namespace Omega.String.Pos
 export _root_.String.Pos (casesOn isValid le_iff mk offset rec recOn)
 end Omega.String.Pos
 namespace Omega.String.Pos.Raw
-export _root_.String.Pos.Raw (IsValid IsValidForSlice isValid_rawEndPos isValid_zero)
+export _root_.String.Pos.Raw (IsValid IsValidForSlice isValidForSlice_rawEndPos isValid_rawEndPos isValid_zero offsetBy_sliceRawEndPos_left)
 end Omega.String.Pos.Raw
 namespace Omega.String.Pos.Raw.IsValid
 export _root_.String.Pos.Raw.IsValid (casesOn isValidUTF8_extract_zero le_rawEndPos rec recOn)
@@ -32,7 +32,7 @@ namespace Omega.String.Pos.Raw.IsValidForSlice
 export _root_.String.Pos.Raw.IsValidForSlice (casesOn isValid_offsetBy le_rawEndPos mk rec recOn)
 end Omega.String.Pos.Raw.IsValidForSlice
 namespace Omega.String.Slice
-export _root_.String.Slice (Pos byteIdx_rawEndPos casesOn endExclusive mk offset_startPos rawEndPos rec recOn startInclusive startInclusive_le_endExclusive startPos str utf8ByteSize)
+export _root_.String.Slice (Pos byteIdx_rawEndPos casesOn endExclusive endPos isEmpty mk offset_endPos offset_startInclusive_add_self offset_startPos rawEndPos rec recOn startInclusive startInclusive_le_endExclusive startPos str utf8ByteSize utf8ByteSize_eq)
 end Omega.String.Slice
 namespace Omega.String.Slice.Pos
 export _root_.String.Slice.Pos (casesOn isValidForSlice mk offset rec recOn)

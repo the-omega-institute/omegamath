@@ -153,6 +153,7 @@ public import OmegaInit.Data.String.Lemmas.Intercalate
 public import OmegaInit.Data.String.Length
 public import OmegaInit.Data.String.PosRaw
 public import OmegaInit.Data.String.Slice
+public import OmegaInit.Data.String.Pattern.Basic
 public import OmegaInit.Data.String.Stream
 public import OmegaInit.Data.String.ToSlice
 public import OmegaInit.Data.Subtype
