@@ -4,6 +4,7 @@ import OmegaChecks.InitPort.TypeName
 import OmegaChecks.InitPort.DynamicValue
 import OmegaChecks.InitPort.LogicalHandle
 import OmegaChecks.InitPort.ReferenceModify
+import OmegaChecks.InitPort.CancelFlag
 
 /-! Construct the abstract handles of Init.Dynamic, Init.System.Promise and Init.System.ST from their checked models. -/
 
@@ -109,6 +110,43 @@ private def addHandleDeclaration (api : LogicalHandle.API) (ci : ConstantInfo) :
       for (name, symbol) in #[(readName, "omega_st_ref_read_for_modify"), (update, "omega_st_ref_modify")] do
         modifyEnv fun e => externAttr.ext.addEntry (asyncDecl := name) e (name, ⟨[.standard `all symbol]⟩)
       withOptions (Elab.async.set · false) do Lean.compileDecls #[readName, update, atomic] (logErrors := true)
+
+@[command_parser, builtin_command_parser] def portBaseMapTask := leading_parser "port_base_map_task"
+
+@[builtin_command_elab portBaseMapTask] def elabPortBaseMapTask : CommandElab := fun _ => do
+  unless (← getMainModule) == `OmegaInit.System.IO do throwError "expected the IO definition module"
+  let src ← officialEnvironment `Init.System.IO
+  let n := `BaseIO.mapTask
+  let some (.opaqueInfo d) := src.find? n | throwError "missing the pinned BaseIO.mapTask"
+  unless getExternNameFor src `c n == some "lean_io_map_task" do throwError "unexpected task mapping primitive"
+  let target := InitKernelPort.portName n
+  let tr := InitKernelPort.translate InitKernelPort.portName
+  liftCoreM <| withExporting do
+    Lean.addDecl (.opaqueDecl {d with name := target, type := tr d.type, value := tr d.value, all := [target]})
+    modifyEnv fun e => externAttr.ext.addEntry (asyncDecl := target) e (target, ⟨[.standard `all "omega_io_map_task"]⟩)
+    withOptions (Elab.async.set · false) do Lean.compileDecls #[target] (logErrors := true)
+
+/-- Retain the private fields and use the checked reference read for the mutable flag. -/
+@[command_parser, builtin_command_parser] def portCancelMethod := leading_parser "port_cancel_method " >> ident
+
+@[builtin_command_elab portCancelMethod] def elabPortCancelMethod : CommandElab := fun stx => do
+  unless (← getMainModule) == `OmegaInit.System.CancelToken do throwError "expected the cancellation definition module"
+  let src ← officialEnvironment `Init.System.CancelToken
+  let n := stx[1].getId
+  unless [`IO.CancelToken.new, `IO.CancelToken.set, `IO.CancelToken.onSet, CancelFlag.consumer].contains n do
+    throwErrorAt stx[1] "unexpected cancellation operation"
+  let some (.defnInfo d) := src.find? n | throwErrorAt stx[1] "missing pinned cancellation operation"
+  let target := InitKernelPort.portName n
+  let tr := InitKernelPort.translate InitKernelPort.portName
+  let value ← if n == CancelFlag.consumer then do
+    CancelFlag.body src (← modelEnvironment `OmegaChecks.InitPort.CancelFlag) d
+    else pure d.value
+  liftCoreM do
+    withoutExporting do
+      Lean.addDecl (.defnDecl {d with name := target, type := tr d.type, value := tr value, all := [target]})
+      setReducibilityStatus target .irreducible
+    withExporting do
+      withOptions (Elab.async.set · false) do Lean.compileDecls #[target] (logErrors := true)
 
 @[command_parser, builtin_command_parser] def portDynamicModel := leading_parser
   "port_dynamic_model " >> ident

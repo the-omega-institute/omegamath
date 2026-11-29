@@ -69,3 +69,11 @@ namespace Omega.IO
 @[irreducible, inline] public def hasFinished (task : Task α) : BaseIO Bool :=
   ST.bind (getTaskState task) (fun s => ST.pure (s.casesOn Bool.false Bool.false Bool.true))
 end Omega.IO
+
+port_base_map_task
+port_definition BaseIO.chainTask with_native_code with_pinned_visibility
+port_definition IO.Ref with_native_code
+port_definition IO.instMonadLiftSTRealWorldBaseIO.match_1 with_native_code
+port_definition IO.instMonadLiftSTRealWorldBaseIO with_native_code
+attribute [instance] Omega.IO.instMonadLiftSTRealWorldBaseIO
+port_definition IO.mkRef with_native_code with_pinned_visibility

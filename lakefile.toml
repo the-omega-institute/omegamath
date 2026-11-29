@@ -74,6 +74,7 @@ roots = [
   "OmegaChecks.InitPort.TypeName",
   "OmegaChecks.InitPort.LogicalHandle",
   "OmegaChecks.InitPort.ReferenceModify",
+  "OmegaChecks.InitPort.CancelFlag",
   "OmegaChecks.InitPort.DynamicValue",
   "OmegaChecks.InitPort.Translation",
 ]
