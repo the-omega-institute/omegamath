@@ -26,6 +26,8 @@ port_definition Subarray.start with_native_code with_pinned_visibility
 port_definition Subarray.stop with_native_code with_pinned_visibility
 port_definition Subarray.start_le_stop with_native_code with_pinned_visibility
 port_definition Subarray.stop_le_array_size with_native_code with_pinned_visibility
+port_proof instSelfSliceSubarrayDataSubarray
+attribute [instance] Omega.instSelfSliceSubarrayDataSubarray
 port_definition Subarray.instSliceSizeSubarrayData with_native_code with_pinned_visibility
 attribute [instance] Omega.Subarray.instSliceSizeSubarrayData
 port_proof Subarray.start.eq_1 by_reflexivity
@@ -36,8 +38,6 @@ port_proof Std.Slice.size.eq_1 by_reflexivity
 port_proof Std.Slice.Internal.SubarrayData.mk.inj by_constructive_casts
 port_proof Std.Slice.Internal.SubarrayData.mk.congr_simp by_constructive_casts
 
-port_proof instSelfSliceSubarrayDataSubarray
-attribute [instance] Omega.instSelfSliceSubarrayDataSubarray
 port_proof Subarray.size_le_array_size by_constructive_casts
 port_definition Subarray.get with_native_code by_constructive_casts with_pinned_visibility
 port_definition Subarray.instGetElemNatLtSizeSubarrayData with_native_code by_constructive_casts with_pinned_visibility
@@ -70,7 +70,7 @@ namespace Omega.Subarray
 
 @[irreducible, inline] public def findSomeRevM? {α : Type u} {β : Type v} {m : Type v → Type w}
     [Monad m] (as : Subarray α) (f : α → m (Option β)) : m (Option β) :=
-  findSomeRevM?.find as f (Std.Slice.size as) (Nat.le_refl _)
+  findSomeRevM?.find as f (Std.Slice.size as) (findSomeRevM?._proof_1 as)
 
 end Omega.Subarray
 

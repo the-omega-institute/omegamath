@@ -423,6 +423,21 @@ private def checkElaboration (env full : Environment) (reference? : Option Envir
   for (kind, count) in extensions do
     if count != 0 then
       throw <| IO.userError s!"no elaboration correspondence for public {kind} entries in {owner}"
+  if owner == `OmegaInit.Data.Array.Subarray then
+    let some ref := reference? | throw <| IO.userError "missing pinned subarray module"
+    let some orig := ref.getModuleIdx? (counterpart owner)
+      | throw <| IO.userError "missing pinned subarray module index"
+    let names := #[`Array.«term__[:_]», `Array.«term__[_:]», `Array.«term__[_:_]»]
+    let source := metaExt.getModuleEntries ref orig
+    unless (metaExt.getModuleEntries env idx).qsort Name.quickLt ==
+        (names.map InitKernelPort.portName).qsort Name.quickLt do
+      throw <| IO.userError "incorrect public meta declarations for subarray notation"
+    for name in names do
+      let target := InitKernelPort.portName name
+      unless source.contains name && ref.getModuleIdxFor? name == some orig &&
+          env.getModuleIdxFor? target == some idx && InitKernelPort.exactDefinition ref full.toKernelEnv name &&
+          (IR.findEnvDecl ref name).isSome && (IR.findEnvDecl env target).isSome do
+        throw <| IO.userError s!"incorrect subarray syntax descriptor {target}"
   for (ext, entries) in env.header.moduleData[idx]!.entries do
     if #[`OmegaInit.Dynamic, `OmegaInit.System.ST].contains owner && ext == Compiler.nospecializeAttr.ext.name then
       let some ref := reference? | throw <| IO.userError s!"missing reference for {owner}"
@@ -433,7 +448,7 @@ private def checkElaboration (env full : Environment) (reference? : Option Envir
         throw <| IO.userError s!"incorrect specialization exclusions for {owner}"
       continue
     if ext == metaExt.name && !entries.isEmpty then
-      if owner == `OmegaInit.Grind.Injective then continue
+      if #[`OmegaInit.Grind.Injective, `OmegaInit.Data.Array.Subarray].contains owner then continue
       let tactics := InitCompiler.AutoParam.tactics
       unless owner == `OmegaInit.Tactics && (metaExt.getModuleEntries env idx).qsort Name.quickLt == tactics.qsort Name.quickLt &&
           tactics.all (fun n => env.getModuleIdxFor? n == some idx) do
@@ -789,7 +804,10 @@ def check (strict : Environment) (full? : Option Environment := none) : IO (Arra
     env.header.moduleData[idx]!.constNames.any fun n => n == Meta.mkSmartUnfoldingNameFor n.getPrefix
   let matcherOwners := strict.allImportedModuleNames.filter fun owner =>
     isBasis owner && (hasMatchers strict owner || hasMatchers full owner)
-  let pinnedOwners := nativeOwners ++ matcherOwners.filter (!nativeOwners.contains ·)
+  let mut pinnedOwners := nativeOwners ++ matcherOwners.filter (!nativeOwners.contains ·)
+  if strict.getModuleIdx? `OmegaInit.Data.Array.Subarray |>.isSome then
+    unless pinnedOwners.contains `OmegaInit.Data.Array.Subarray do
+      pinnedOwners := pinnedOwners.push `OmegaInit.Data.Array.Subarray
   let pinned ← importModules (pinnedOwners.map fun n => {module := counterpart n, importAll := true}) {}
   for port in strict.allImportedModuleNames do
     if !isBasis port then continue
