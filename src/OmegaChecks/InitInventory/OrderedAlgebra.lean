@@ -866,19 +866,19 @@ private theorem positiveMultiplier (k : Int) : Int.blt' 0 k = true ↔ 0 < k := 
     exact ⟨fun h => Bool.noConfusion h,
       fun pos => (Int.not_lt_of_ge (Int.le_of_lt (Int.negSucc_lt_zero _)) pos).elim⟩
 
-private theorem scaledNumber (k x : Int) (pos : 0 < k) :
+private theorem scaledNumber (k x : Int) (nz : k ≠ 0) :
     (Poly.num x).mul_k k = .num (k * x) := by
   unfold Poly.mul_k
   cases h : k.beq' 0 with
   | false => rfl
   | true =>
     have zero := (reflectedComparison (.num k) (.num 0)).mp h
-    exact ((Int.ne_of_gt pos) (Poly.num.inj zero)).elim
+    exact (nz (Poly.num.inj zero)).elim
 
 private theorem scaledLiteral (a b x k : Int) (pos : 0 < k) (diff : a - b = k * x) :
     norm_eq_coeff_cert (.num a) (.num b) (.num x) k := by
   unfold norm_eq_coeff_cert
-  rw [literalDifference, diff, scaledNumber k x pos,
+  rw [literalDifference, diff, scaledNumber k x (Int.ne_of_gt pos),
     (reflectedComparison _ _).mpr rfl, (positiveMultiplier k).mpr pos]
   rfl
 
@@ -908,10 +908,53 @@ theorem scaledOrderIff : (type_of% @norm_le_coeff) ↔ ScaledOrder := by
     obtain ⟨pos, diff⟩ := valueOfScaledCertificate c l r p k cert
     exact law _ _ _ _ pos diff
 
+private theorem literalNorm (b : Int) : (Expr.num b).norm = .num b := by
+  change (Expr.toPoly'.go 1 (.num b) (.num 0)).norm = _
+  rw [numeralTerms, Int.one_mul, Int.add_zero]
+  rfl
+
+def RefutedDivisibility := ∀ a b : Int, ¬ a ∣ b → (a ∣ b) = False
+
+theorem noDvdIff : (type_of% @dvd_eq_false) ↔ RefutedDivisibility := by
+  constructor
+  · letI : BEq Int := @instBEqOfDecidableEq Int Int.instDecidableEq
+    intro rule a b no
+    apply rule (.leaf 0) a (.num b)
+    rw [literalNorm]
+    change (b % a != 0) = true
+    exact bne_iff_ne.mpr fun h => no (Int.dvd_of_emod_eq_zero h)
+  · intro law c k e cert
+    apply law
+    have value : e.norm.denote' c = e.denote c := (Poly.denote'_eq_denote ..).trans (Expr.denote_norm c e)
+    exact fun yes => dvd_unsat c k e.norm cert (value ▸ yes)
+
+def DivisibilityCancellation := ∀ a b k : Int, k ≠ 0 → (k * a ∣ k * b) = (a ∣ b)
+
+theorem dvdGcdIff : (type_of% @norm_dvd_gcd) ↔ DivisibilityCancellation := by
+  constructor
+  · letI : BEq Int := @instBEqOfDecidableEq Int Int.instDecidableEq
+    intro rule a b k nz
+    apply rule (.leaf 0) _ (.num (k * b)) a (.num b) k
+    unfold norm_dvd_gcd_cert dvd_coeff_cert
+    rw [literalNorm, scaledNumber k b nz]
+    exact Bool.and_eq_true_iff.mpr ⟨bne_iff_ne.mpr nz, Bool.and_eq_true_iff.mpr
+      ⟨(reflectedComparison (.num (k * a)) _).mpr rfl, (reflectedComparison _ _).mpr rfl⟩⟩
+  · letI : BEq Int := @instBEqOfDecidableEq Int Int.instDecidableEq
+    intro law c k₁ e k₂ p g cert
+    obtain ⟨nz, both⟩ := Bool.and_eq_true_iff.mp cert
+    obtain ⟨factors, poly⟩ := Bool.and_eq_true_iff.mp both
+    have left := Poly.num.inj ((reflectedComparison (.num k₁) (.num (g * k₂))).mp factors)
+    have values := congrArg (Poly.denote c) ((reflectedComparison _ _).mp poly)
+    rw [Expr.denote_norm, Poly.mul_k_eq_mul, Poly.denote_mul, ← Poly.denote'_eq_denote] at values
+    calc
+      (k₁ ∣ e.denote c) = (g * k₂ ∣ g * p.denote' c) := by rw [left, values]
+      _ = _ := law _ _ _ (bne_iff_ne.mp nz)
+
 def equivalences := [(``norm_eq, ``EqualityDifference, ``eqNormIff),
   (``norm_eq_var, ``EqualityDifference, ``eqVarIff), (``norm_le, ``OrderDifference, ``leNormIff),
   (``eq_eq_true, ``ReflexiveEq, ``posEqIff), (``eq_eq_false, ``NegativeEquality, ``negEqIff),
   (``le_eq_true, ``PositiveOrder, ``posLeIff), (``le_eq_false, ``NegativeOrder, ``negLeIff),
+  (``dvd_eq_false, ``RefutedDivisibility, ``noDvdIff), (``norm_dvd_gcd, ``DivisibilityCancellation, ``dvdGcdIff),
   (``norm_eq_coeff, ``ScaledEquality, ``scaledEqualityIff), (``norm_le_coeff, ``ScaledOrder, ``scaledOrderIff),
   (``Int.not_le_eq, ``ComplementedSigns, ``notLEIff), (``Int.not_lt_eq, ``ComplementedSigns, ``notLTIff),
   (``Int.not_ge_eq, ``ComplementedSigns, ``notGEIff), (``Int.not_gt_eq, ``ComplementedSigns, ``notGTIff)]

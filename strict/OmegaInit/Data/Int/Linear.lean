@@ -183,8 +183,13 @@ reduce in both directions to the integer comparison with zero after dividing
 the difference of the inputs by an arbitrary exact positive factor.
 IntegerCancellation.scaledEqualityIff and scaledOrderIff prove the equivalences.
 
-Int.Internal.Linear.norm_le_coeff_tight Int.Internal.Linear.norm_dvd_gcd
-Int.Internal.Linear.dvd_eq_false Int.Internal.Linear.eq_eq_false
+Int.Internal.Linear.norm_dvd_gcd is equivalent to the proposition identity
+(g * a ∣ g * b) = (a ∣ b) for every nonzero integer g. For
+Int.Internal.Linear.dvd_eq_false the equivalent condition is
+(a ∣ b) = False whenever a does not divide b. IntegerCancellation.dvdGcdIff
+and noDvdIff give both directions.
+
+Int.Internal.Linear.norm_le_coeff_tight Int.Internal.Linear.eq_eq_false
 Int.Internal.Linear.eq_eq_false_of_divCoeff Int.Internal.Linear.eq_eq_true
 Int.Internal.Linear.le_eq_false Int.Internal.Linear.le_eq_true
 -/
