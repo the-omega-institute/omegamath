@@ -40,14 +40,19 @@ port_proof ByteArray.getElem_append_left by_constructive_rules keeping_private_n
 
 port_alternative_proof ByteArray.extract_same from OmegaChecks.InitPort.Alternatives.Extract by_constructive_rules
 
+port_proof ByteArray.empty_append by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof ByteArray.size_empty by_constructive_rules keeping_private_names with_pinned_visibility
+
 attribute [simp] Omega.ByteArray.data_extract
 attribute [simp] Omega.ByteArray.extract_zero_size
 attribute [simp] Omega.ByteArray.extract_same
 attribute [simp] Omega.List.toByteArray_append
 attribute [simp] Omega.ByteArray.toList_data_append
 attribute [simp] Omega.ByteArray.data_append
+attribute [simp] Omega.ByteArray.size_empty
 attribute [simp] Omega.List.data_toByteArray
 attribute [simp] Omega.List.size_toByteArray
+attribute [simp] Omega.ByteArray.empty_append
 attribute [simp] Omega.ByteArray.size_append
 attribute [simp] Omega.ByteArray.getElem_append_left
 attribute [simp] Omega.List.getElem_toByteArray

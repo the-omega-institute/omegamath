@@ -906,3 +906,9 @@ port_proof Nat.sub_one_add_one_eq_of_pos by_constructive_rules keeping_private_n
 namespace Nat
 export _root_.Omega.Nat (instTransLeLt sub_one_add_one_eq_of_pos)
 end Nat
+
+port_proof Nat.gt_of_not_le by_constructive_rules keeping_private_names with_pinned_visibility
+
+namespace Nat
+export _root_.Omega.Nat (gt_of_not_le)
+end Nat
