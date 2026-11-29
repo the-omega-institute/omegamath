@@ -905,9 +905,8 @@ private def checkSimp (strict reference : Environment) (owner : Name) (idx : Mod
   let ext := Meta.simpExtension.ext
   let entries := ext.getModuleEntries strict idx
   let directRules := OmegaChecks.InitCompiler.RootNames.directSimpModule owner
-  let membershipRules := owner == `OmegaInit.Data.List.Lemmas && !entries.isEmpty
   let arrayLookup := owner == `OmegaInit.Data.Array.Basic && !entries.isEmpty
-  if arrayLookup || directRules || membershipRules || #[`OmegaInit.Data.Int.Cooper, `OmegaInit.BinderNameHint, `OmegaInit.Data.Order.MinMaxOn,
+  if arrayLookup || directRules || #[`OmegaInit.Data.Int.Cooper, `OmegaInit.BinderNameHint, `OmegaInit.Data.Order.MinMaxOn,
       `OmegaInit.Data.ByteArray.Bootstrap, `OmegaInit.SizeOfLemmas, `OmegaInit.Data.FloatArray.Basic].contains owner then
     let some officialIdx := reference.getModuleIdx? (counterpart owner)
       | throw <| IO.userError s!"missing simp registration owner for {owner}"
@@ -919,9 +918,6 @@ private def checkSimp (strict reference : Environment) (owner : Name) (idx : Mod
       else if arrayLookup then source.filter fun
       | .global (.thm r) => r.origin.key == `Array.uget.eq_1
       | .global (.toUnfold n) | .global (.toUnfoldThms n _) => n == `Array.uget
-      | _ => false
-      else if membershipRules then source.filter fun
-      | .global (.thm r) => #[`List.contains_eq_mem, `List.length_tail, `List.replace_of_not_mem].contains r.origin.key
       | _ => false
       else if directRules then source.filter fun
       | .global (.thm r) => r.proof.isConstOf r.origin.key &&

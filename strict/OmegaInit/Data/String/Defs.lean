@@ -56,14 +56,14 @@ port_proof String.append_singleton by_constructive_rules keeping_private_names w
 port_definition String.pushn with_native_code keeping_private_names with_pinned_visibility
 port_proof String.pushn_eq_repeat_push by_constructive_rules keeping_private_names with_pinned_visibility
 
-attribute [simp] Omega.List.utf8Encode_nil
-attribute [simp] Omega.List.utf8Encode_append
-attribute [simp] Omega.String.toUTF8_eq_toByteArray
-attribute [simp] Omega.String.toByteArray_empty
-attribute [simp] Omega.String.toByteArray_append
-attribute [simp] Omega.String.toByteArray_ofList
-attribute [simp] Omega.String.toByteArray_push
-attribute [simp] Omega.String.toByteArray_singleton
-attribute [simp] Omega.String.append_singleton
-attribute [simp] Omega.String.offset_startPos
-attribute [simp] Omega.String.offset_endPos
+
+port_private_declaration String.intercalate.go.match_1 by_constructive_rules keeping_private_names
+port_private_declaration String.intercalate.go._f by_constructive_rules keeping_private_names
+port_structural_code private String.intercalate.go on_arg 3 keeping_private_names
+port_proof String.append_assoc by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration String.intercalate.match_1 by_constructive_rules keeping_private_names
+port_definition String.intercalate with_native_code keeping_private_names with_pinned_visibility
+port_definition String.join with_native_code keeping_private_names with_pinned_visibility
+port_proof String.instAssociativeHAppend by_constructive_rules keeping_private_names with_pinned_visibility
+
+port_direct_simp_rules

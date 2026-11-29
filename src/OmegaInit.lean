@@ -144,6 +144,7 @@ public import OmegaInit.Data.String.Bootstrap
 public import OmegaInit.Data.String.Decode
 public import OmegaInit.Data.String.Iter.Basic
 public import OmegaInit.Data.String.Legacy
+public import OmegaInit.Data.String.Lemmas.Intercalate
 public import OmegaInit.Data.String.Length
 public import OmegaInit.Data.String.PosRaw
 public import OmegaInit.Data.String.Slice

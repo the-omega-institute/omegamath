@@ -5,6 +5,7 @@ Authors: Henrik Böving, Markus Himmel
 -/
 module
 prelude
+public import OmegaInit.Data.String.Basic
 
 noncomputable section
 
@@ -15,3 +16,14 @@ namespace Omega
 inductive String.Slice.SplitIterator.PlausibleStep : Type
 
 end Omega
+
+end
+end
+
+port_definition String.Slice.instHAppend with_native_code keeping_private_names with_pinned_visibility
+port_private_declaration String.Slice.intercalate.go.match_1 by_constructive_rules keeping_private_names
+port_private_declaration String.Slice.intercalate.go._f by_constructive_rules keeping_private_names
+port_structural_code private String.Slice.intercalate.go on_arg 3 keeping_private_names
+port_private_declaration String.Slice.intercalate.match_1 by_constructive_rules keeping_private_names
+port_definition String.Slice.intercalate with_native_code keeping_private_names with_pinned_visibility
+port_definition String.Slice.join with_native_code keeping_private_names with_pinned_visibility

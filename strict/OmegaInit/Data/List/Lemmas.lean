@@ -624,7 +624,6 @@ port_proof List.contains_eq_mem using containsDecideMem
 
 end Omega.List
 
-attribute [simp] Omega.List.contains_eq_mem Omega.List.length_tail Omega.List.replace_of_not_mem
 port_grind_pattern List.contains_eq_mem
 port_grind_pattern List.length_tail
 
@@ -691,3 +690,11 @@ port_proof List.eq_getElem_of_length_eq_one._proof_1 by_constructive_rules keepi
 port_private_declaration List.eq_getElem_of_length_eq_one.match_1_1 by_constructive_rules
 port_proof List.eq_getElem_of_length_eq_one by_constructive_rules keeping_private_names with_pinned_visibility
 port_proof List.singleton_append by_constructive_rules keeping_private_names with_pinned_visibility
+
+port_private_declaration List.foldl_assoc.match_1_1 by_constructive_rules keeping_private_names
+port_proof List.foldl_assoc._f by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof List.foldl_assoc by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof List.intercalate_cons_cons by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof List.intercalate_singleton by_constructive_rules keeping_private_names with_pinned_visibility
+
+port_direct_simp_rules

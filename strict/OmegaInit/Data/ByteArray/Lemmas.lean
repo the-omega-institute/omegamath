@@ -43,17 +43,10 @@ port_alternative_proof ByteArray.extract_same from OmegaChecks.InitPort.Alternat
 port_proof ByteArray.empty_append by_constructive_rules keeping_private_names with_pinned_visibility
 port_proof ByteArray.size_empty by_constructive_rules keeping_private_names with_pinned_visibility
 
-attribute [simp] Omega.ByteArray.data_extract
-attribute [simp] Omega.ByteArray.extract_zero_size
-attribute [simp] Omega.ByteArray.extract_same
-attribute [simp] Omega.List.toByteArray_append
-attribute [simp] Omega.ByteArray.toList_data_append
-attribute [simp] Omega.ByteArray.data_append
-attribute [simp] Omega.ByteArray.size_empty
-attribute [simp] Omega.List.data_toByteArray
-attribute [simp] Omega.List.size_toByteArray
-attribute [simp] Omega.ByteArray.empty_append
-attribute [simp] Omega.ByteArray.size_append
-attribute [simp] Omega.ByteArray.getElem_append_left
-attribute [simp] Omega.List.getElem_toByteArray
-attribute [simp] Omega.ByteArray.size_extract
+
+port_proof ByteArray.size_eq_zero_iff by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof ByteArray.extract_eq_empty_iff from OmegaChecks.InitPort.Alternatives.Extract by_constructive_rules keeping_private_names
+port_proof ByteArray.append_assoc by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof ByteArray.append_empty by_constructive_rules keeping_private_names with_pinned_visibility
+
+port_direct_simp_rules

@@ -92,12 +92,14 @@ public def usesRoot (name : Name) := primitiveName name || reservedEquation name
 public def defeqTagModule (owner : Name) : Bool :=
   #[`OmegaInit.BinderNameHint, `OmegaInit.MethodSpecsSimp, `OmegaInit.Data.Nat.Sqrt.Lemmas, `OmegaInit.Data.Array.GetLit,
     `OmegaInit.Data.ByteArray.Basic, `OmegaInit.Data.ByteArray.Bootstrap, `OmegaInit.Data.ByteArray.Lemmas,
-    `OmegaInit.Data.BitVec.Bootstrap, `OmegaInit.Data.BitVec.Lemmas, `OmegaInit.Data.Int.Lemmas, `OmegaInit.Data.Char.Lemmas, `OmegaInit.Data.Int.ToString, `OmegaInit.Data.String.PosRaw].contains owner
+    `OmegaInit.Data.BitVec.Bootstrap, `OmegaInit.Data.BitVec.Lemmas, `OmegaInit.Data.Int.Lemmas, `OmegaInit.Data.Char.Lemmas, `OmegaInit.Data.Int.ToString, `OmegaInit.Data.String.PosRaw,
+    `OmegaInit.Data.String.Lemmas.Intercalate].contains owner
 
 /-- Modules that publish direct, named simp theorems at their defining sites. -/
 public def directSimpModule (owner : Name) : Bool :=
   [`OmegaInit.Data.BitVec.Bootstrap, `OmegaInit.Data.BitVec.Bitblast, `OmegaInit.Data.BitVec.Lemmas, `OmegaInit.Data.ByteArray.Basic, `OmegaInit.Data.ByteArray.Lemmas,
-    `OmegaInit.Data.String.Defs, `OmegaInit.Data.Int.Lemmas, `OmegaInit.Data.Int.Order, `OmegaInit.Data.Int.Pow,
+    `OmegaInit.Data.List.Basic, `OmegaInit.Data.List.Lemmas, `OmegaInit.Data.String.Basic,
+    `OmegaInit.Data.String.Lemmas.Intercalate, `OmegaInit.Data.String.Defs, `OmegaInit.Data.Int.Lemmas, `OmegaInit.Data.Int.Order, `OmegaInit.Data.Int.Pow,
     `OmegaInit.Data.Int.DivMod.Lemmas, `OmegaInit.Data.Int.Gcd, `OmegaInit.Data.Int.ToString, `OmegaInit.Data.String.PosRaw,
     `OmegaInit.Data.Nat.Lcm, `OmegaInit.Data.List.Int.Sum, `OmegaInit.Data.List.Int.Prod, `OmegaInit.Data.List.Nat.Prod,
     `OmegaInit.Data.Float.Model.Unpacked.Pack.Lemmas, `OmegaInit.Data.Option.List, `OmegaInit.Data.Char.Lemmas, `OmegaInit.Data.Char.Ordinal,

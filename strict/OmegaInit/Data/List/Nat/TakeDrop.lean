@@ -12,6 +12,7 @@ public import OmegaInit.Data.Nat.MinMax
 import OmegaInit.ByCases
 import OmegaInit.Data.Bool
 import OmegaInit.Data.List.Find
+import OmegaInit.Data.List.Impl
 import OmegaInit.Data.List.Sublist
 import OmegaInit.Data.List.TakeDrop
 import OmegaInit.Data.Nat.Lemmas
@@ -28,3 +29,7 @@ port_proof List.getElem_drop._proof_1 by_constructive_rules keeping_private_name
 port_proof List.lt_length_drop by_constructive_rules keeping_private_names with_pinned_visibility
 port_proof List.getElem_drop' by_constructive_rules keeping_private_names with_pinned_visibility
 port_proof List.getElem_drop by_constructive_rules keeping_private_names with_pinned_visibility
+
+port_private_declaration List.take_take.match_1_1 by_constructive_rules keeping_private_names
+port_proof List.take_take._f by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof List.take_take by_constructive_rules keeping_private_names with_pinned_visibility

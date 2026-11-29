@@ -589,3 +589,12 @@ port_structural_code List.max on_arg 3 using
 
 port_proof List.sum_cons by_reflexivity
 port_proof List.sum_nil by_reflexivity
+
+port_proof List.drop_succ_cons by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition List.dropLast.match_1 with_native_code keeping_private_names with_pinned_visibility
+port_definition List.intersperse._f with_native_code keeping_private_names with_pinned_visibility
+port_definition List.intersperse keeping_private_names with_pinned_visibility
+port_structural_code List.intersperse on_arg 3 keeping_private_names
+port_definition List.intercalate with_native_code keeping_private_names with_pinned_visibility
+
+port_direct_simp_rules

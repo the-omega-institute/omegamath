@@ -16,11 +16,17 @@ namespace Omega.List
 export _root_.List (utf8Decode?_utf8Encode)
 end Omega.List
 namespace Omega.String
-export _root_.String (decLE decidableLT ext instLE instLT le ofList_append ofList_inj ofList_injective ofList_toList toList toList_append toList_empty toList_injective toList_ofList toList_push toList_singleton)
+export _root_.String (append_empty decLE decidableLT empty_append ext extract instLE instLT le ofList_append ofList_inj ofList_injective ofList_toList toList toList_append toList_empty toList_inj toList_injective toList_ofList toList_push toList_singleton)
 end Omega.String
 namespace Omega.String.Internal
 export _root_.String.Internal (toArray toArray_empty)
 end Omega.String.Internal
+namespace Omega.String.Pos
+export _root_.String.Pos (isValidUTF8_extract)
+end Omega.String.Pos
 namespace Omega.String.Pos.Raw
 export _root_.String.Pos.Raw (atEnd extract get lt_next next utf8GetAux)
 end Omega.String.Pos.Raw
+namespace Omega.String.Slice
+export _root_.String.Slice (copy)
+end Omega.String.Slice
