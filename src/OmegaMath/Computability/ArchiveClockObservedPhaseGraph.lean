@@ -74,6 +74,81 @@ private theorem observedPhase_pair_connected (p q : Nat) (hp : 0 < p) (hq : 0 < 
     simpa [f, g, mark, start] using agree.symm
   exact right
 
+/-- The phase index modulo a common divisor of the two periods. -/
+def phaseResidue {p q : Nat} (d : Nat) (phase : Phase p q) : Nat :=
+  Sum.elim (fun i => i.val % d) (fun j => j.val % d) phase
+
+private theorem observe_preserves_residue (p q : Nat) (hp : 0 < p) (hq : 0 < q)
+    (d : Nat) (pDiv : d ∣ p) (qDiv : d ∣ q) (a b : Phase p q)
+    (edge : ObservedEdge p q hp hq a b) : phaseResidue d a = phaseResidue d b := by
+  have same (k : Nat) : phaseResidue d (leftAt p q hp k) = phaseResidue d (rightAt p q hq k) := by
+    change (k%p)%d = (k%q)%d
+    rw [Nat.mod_mod_of_dvd k pDiv, Nat.mod_mod_of_dvd k qDiv]
+  obtain ⟨k, _, direction | direction⟩ := edge
+  · obtain ⟨rfl, rfl⟩ := direction
+    exact same k
+  · obtain ⟨rfl, rfl⟩ := direction
+    exact (same k).symm
+
+/-- The connected components of the complete observation graph are exactly
+the residue classes modulo the greatest common divisor of the periods. -/
+theorem observation_components_iff (p q : Nat) (hp : 0 < p) (hq : 0 < q)
+    (start finish : Phase p q) :
+    (∃ n, Walk (ObservedEdge p q hp hq) start n finish) ↔
+      phaseResidue (Nat.gcd p q) start = phaseResidue (Nat.gcd p q) finish := by
+  let d := Nat.gcd p q
+  have dp : d ∣ p := Nat.gcd_dvd_left p q
+  have dq : d ∣ q := Nat.gcd_dvd_right p q
+  constructor
+  · rintro ⟨n, route⟩
+    induction route with
+    | nil => rfl
+    | snoc _ edge prior =>
+      exact prior.trans (observe_preserves_residue p q hp hq d dp dq _ _ edge)
+  · classical
+    intro same
+    let reachable (vertex : Phase p q) := ∃ n, Walk (ObservedEdge p q hp hq) start n vertex
+    let mark (vertex : Phase p q) : Bool := if reachable vertex then true else false
+    let f (k : Nat) := mark (leftAt p q hp k)
+    let g (k : Nat) := mark (rightAt p q hq k)
+    have periodP (k : Nat) : f (k+p) = f k := by simp [f,leftAt,Nat.add_mod_right]
+    have periodQ (k : Nat) : g (k+q) = g k := by simp [g,rightAt,Nat.add_mod_right]
+    have early (k : Nat) (known : k < p+q-d) : f k = g k := by
+      have forward : reachable (leftAt p q hp k) → reachable (rightAt p q hq k) := by
+        rintro ⟨n, route⟩
+        exact ⟨n+1, .snoc route ⟨k,known,Or.inl ⟨rfl,rfl⟩⟩⟩
+      have back : reachable (rightAt p q hq k) → reachable (leftAt p q hp k) := by
+        rintro ⟨n, route⟩
+        exact ⟨n+1, .snoc route ⟨k,known,Or.inr ⟨rfl,rfl⟩⟩⟩
+      simp only [f,g,mark,show reachable (leftAt p q hp k) ↔ reachable (rightAt p q hq k) from ⟨forward,back⟩]
+    have equal (k : Nat) : f k = g k :=
+      periodicSequences_agree_of_prefix f g p q hp hq periodP periodQ early k
+    have alsoQ (k : Nat) : f (k+q) = f k := by rw [equal, periodQ, ← equal]
+    have modF (k : Nat) : f k = f (k%d) := by
+      have periodic := periodicWithin_gcd f (k+p+q+1) p q hp hq (by omega)
+        (fun i _ => periodP i) (fun i _ => alsoQ i)
+      exact periodicWithin_eq_mod f (k+p+q+1) d (Nat.gcd_pos_of_pos_left q hp) periodic k (by omega)
+    have marked (vertex : Phase p q) : mark vertex = f (phaseResidue d vertex) := by
+      cases vertex with
+      | inl i =>
+        have atPhase : leftAt p q hp i.val = .inl i := by
+          simp [leftAt,Nat.mod_eq_of_lt i.isLt]
+        change mark (.inl i) = f (i.val%d)
+        rw [← atPhase]
+        change f i.val = f (i.val%d)
+        exact modF i.val
+      | inr j =>
+        have atPhase : rightAt p q hq j.val = .inr j := by
+          simp [rightAt,Nat.mod_eq_of_lt j.isLt]
+        change mark (.inr j) = f (j.val%d)
+        rw [← atPhase]
+        change g j.val = f (j.val%d)
+        rw [← equal]
+        exact modF j.val
+    have connected : mark start = mark finish := by rw [marked, marked, same]
+    have startYes : reachable start := ⟨0,.nil⟩
+    simpa [mark,startYes] using connected.symm
+
 private theorem phaseWalk_gap_le {V : Type} (edge : V → V → Prop) (value : V → Int)
     (cap : Nat) (bounded : ∀ x y, edge x y → (value x - value y).natAbs ≤ cap)
     (start finish : V) (n : Nat) (path : Walk edge start n finish) :
