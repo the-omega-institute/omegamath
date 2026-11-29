@@ -863,165 +863,166 @@ def check (strict : Environment) (full? : Option Environment := none) : IO (Arra
       continue
     let official := counterpart port
     let reference := withImportedAliases (← importModules #[{module := official}] {} (level := .exported))
-    if port == `OmegaInit.Grind.Injective then
-      let upstream := `Lean.Grind.leftInvUnexpander
-      let target := InitKernelPort.portName upstream
-      let some sourceIdx := reference.getModuleIdx? official | throw <| IO.userError "missing pinned unexpander module"
-      unless metaExt.getModuleEntries reference sourceIdx == #[upstream] &&
-          metaExt.getModuleEntries strict idx == #[target] &&
-          strict.getModuleIdxFor? target == some idx && (IR.findEnvDecl strict target).isSome do
-        throw <| IO.userError "incorrect public meta unexpander"
-    checkElaboration strict full (some pinned) port idx
-    if #[`OmegaInit.BinderNameHint, `OmegaInit.MethodSpecsSimp, `OmegaInit.Data.Nat.Sqrt.Lemmas, `OmegaInit.Data.Array.GetLit,
-        `OmegaInit.Data.ByteArray.Bootstrap, `OmegaInit.Data.String.PosRaw].contains port then
-      checkDefEqTags strict full reference port idx
-    if #[`OmegaInit.Data.Iterators.Combinators.Monadic.Attach, `OmegaInit.Data.Iterators.Combinators.Monadic.Take,
-        `OmegaInit.Data.Range.Polymorphic.RangeIterator].contains port then
-      let some orig := reference.getModuleIdx? official | throw <| IO.userError s!"missing {official}"
-      let unbox := IR.UnboxResult.unboxAttr.ext
-      let expected := (unbox.getModuleEntries reference orig).map InitKernelPort.portName
-      unless (unbox.getModuleEntries strict idx).qsort Name.quickLt == expected.qsort Name.quickLt do
-        throw <| IO.userError s!"unbox registrations differ in {port}"
-    if #[`OmegaInit.Data.Iterators.Combinators.Append, `OmegaInit.Data.Iterators.Combinators.Attach, `OmegaInit.Data.Iterators.Combinators.Take,
-        `OmegaInit.Data.Iterators.Producers.Monadic.List, `OmegaInit.Data.Iterators.Producers.List].contains port then
-      let some orig := reference.getModuleIdx? official | throw <| IO.userError s!"missing {official}"
-      let cbv := Meta.Tactic.Cbv.cbvOpaqueExt.ext
-      let actual := cbv.getModuleEntries strict idx
-      let upstream := cbv.getModuleEntries reference orig
-      unless actual.size == upstream.size && (actual.zip upstream).all (fun
-          | (.global a, .global b) => a == InitKernelPort.portName b
-          | _ => false) do
-        throw <| IO.userError s!"cbv_opaque registrations differ in {port}"
-    if port == `OmegaInit.Data.Int.Basic then
-      let some sourceIdx := reference.getModuleIdx? official | throw <| IO.userError s!"missing {official}"
-      for tag in #[defeqAttr, backwardDefeqAttr] do
-        let expected := (tag.ext.getModuleEntries reference sourceIdx).filter (· == `Int.cast_eq)
-        unless tag.ext.getModuleEntries strict idx == expected.map InitKernelPort.portName do
-          throw <| IO.userError s!"integer cast {tag.ext.name} registration differs"
-    if port == `OmegaInit.Data.ByteArray.Bootstrap then
-      let some officialIdx := reference.getModuleIdx? official | throw <| IO.userError s!"missing {official}"
-      let expected := Meta.funIndInfoExt.getModuleEntries reference officialIdx
-      let actual := Meta.funIndInfoExt.getModuleEntries strict idx
-      unless actual.size == expected.size do throw <| IO.userError s!"functional induction count differs in {port}"
-      for (key, b) in expected do
-        let some a := Meta.funIndInfoExt.find? strict (InitKernelPort.portName key)
-          | throw <| IO.userError s!"missing functional induction for {key}"
-        unless a.funName == InitKernelPort.portName b.funName && a.funIndName == InitKernelPort.portName b.funIndName &&
-            a.levelMask == b.levelMask && a.params == b.params do
-          throw <| IO.userError s!"functional induction differs for {key}"
-    if port == `OmegaInit.Data.Iterators.Combinators.ULift then
-      let some upstream := reference.getModuleIdx? official | throw <| IO.userError s!"missing {official}"
-      let ext := Meta.Tactic.Cbv.cbvOpaqueExt.ext
-      let #[.global pinnedName] := ext.getModuleEntries reference upstream
-        | throw <| IO.userError s!"unexpected cbv opacity entries in {official}"
-      let #[.global strictName] := ext.getModuleEntries strict idx
-        | throw <| IO.userError s!"unexpected cbv opacity entries in {port}"
-      unless pinnedName == `Std.Iter.uLift && strictName == InitKernelPort.portName pinnedName do
-        throw <| IO.userError s!"cbv opacity differs for {port}"
-    if port == `OmegaInit.MethodSpecsSimp then checkMethodSpecsSimp strict reference idx
-    if #[`OmegaInit.Data.Order.MinMaxOn, `OmegaInit.Data.Array.GetLit].contains port then
-      let some officialIdx := reference.getModuleIdx? official | throw <| IO.userError s!"missing {official}"
-      if port == `OmegaInit.Data.Array.GetLit then checkArrayLiteralEquations strict reference idx officialIdx
-      let pinnedKinds := Meta.congrKindsExt.getModuleEntries reference officialIdx
-      let expected := pinnedKinds.map fun (n, kinds) => (InitKernelPort.portName n, kinds)
-      let actual := Meta.congrKindsExt.getModuleEntries strict idx
-      unless actual.size == expected.size && expected.all (fun (n, kinds) =>
-          actual.find? (·.1 == n) |>.any (·.2 == kinds)) do
-        throw <| IO.userError s!"congruence argument kinds differ in {port}"
-    if hasPinnedListCompilerRule port then
-      let some upstream := reference.getModuleIdx? official | throw <| IO.userError s!"missing {official}"
-      let rules := Compiler.CSimp.ext.ext
-      let #[.global pinnedRule] := rules.getModuleEntries reference upstream
-        | throw <| IO.userError s!"expected one global compiler replacement rule in {official}"
-      let #[.global rule] := rules.getModuleEntries strict idx
-        | throw <| IO.userError s!"expected one global compiler replacement rule in {port}"
-      unless rule.thmName == InitKernelPort.portName pinnedRule.thmName &&
-          rule.fromDeclName == InitKernelPort.portName pinnedRule.fromDeclName &&
-          rule.toDeclName == InitKernelPort.portName pinnedRule.toDeclName do
-        throw <| IO.userError s!"compiler replacement differs from {official}"
-    if hasPinnedDeprecations port then
-      let some officialIdx := reference.getModuleIdx? official | throw <| IO.userError s!"missing {official}"
-      let deprecations := Linter.deprecatedAttr.ext
-      let entries := deprecations.getModuleEntries strict idx
-      let expectedEntries := deprecations.getModuleEntries reference officialIdx
-      unless entries.size == expectedEntries.size do throw <| IO.userError s!"deprecations differ in {port}"
-      for (officialName, b) in expectedEntries do
-        let n := InitKernelPort.portName officialName
-        let some (_, a) := entries.find? (·.1 == n) | throw <| IO.userError s!"missing deprecation for {n}"
-        unless a.newName? == b.newName?.map InitKernelPort.portName &&
-            a.since? == b.since? && a.text? == b.text? do throw <| IO.userError s!"deprecation differs for {n}"
-    if matcherOwners.contains port then
-      checkMatchers strict full reference pinned port idx
-      if full?.isSome && port.getRoot == `OmegaInit then
-        let fullIdx := (full.getModuleIdx? port).get!
-        checkMatchers full full pinned pinned port fullIdx
-    let officialClasses := classParameters reference (Array.range reference.header.modules.size)
-    let visible ← publicClosure strict port
-    let visibleIndices := (Array.range strict.header.modules.size).filter fun i =>
-      visible.contains strict.header.moduleNames[i]!
-    let strictClasses := classParameters strict visibleIndices
-    -- Diagnose the port's own public registrations before those of a re-export.
-    for owner in port :: (visible.erase port).toList do
-      let some idx := strict.getModuleIdx? owner | throw <| IO.userError s!"missing module {owner}"
-      if owner != port then checkElaboration strict full (some pinned) owner idx
-      let data := strict.header.moduleData[idx]!
-      checkStructures strict reference owner idx
-      checkInstances strict reference owner idx
-      checkCoeFunctions strict reference owner idx
-      let coercions := Meta.coeDeclAttr.ext
-      let upstreamOwner := counterpart owner
-      let expected := (reference.getModuleIdx? upstreamOwner).map fun i =>
-        (coercions.getModuleEntries reference i).filterMap fun n =>
-          let ported := InitKernelPort.portName n
-          if strict.contains ported then some ported else none
-      let actual := coercions.getModuleEntries strict idx
-      unless actual.qsort Name.quickLt == (expected.getD #[]).qsort Name.quickLt do
-        throw <| IO.userError s!"coe_decl registrations differ from {upstreamOwner} in {owner}"
-      checkClasses strict reference owner idx strictClasses officialClasses
-      checkSimp strict reference owner idx
-      if data.imports.any (fun dep => dep.isExported && dep.importAll) then
-        throw <| IO.userError s!"unverified public import all exposed by {owner}"
-      for name in data.constNames do
-        if isPrivateName name || name.isInternal || syntaxSupport.contains name then continue
-        let expected := counterpart owner
-        let translated := name.replacePrefix `Omega .anonymous
-        unless reference.contains translated do
-          throw <| IO.userError s!"{official} does not publicly expose {translated} for {name} in {port}"
-        unless isProtected strict name == isProtected reference translated do
-          throw <| IO.userError s!"protected modifier mismatch for {name} in {official}"
-        if hasMatchPatternAttribute strict name && !hasMatchPatternAttribute reference translated then
-          throw <| IO.userError s!"unmatched match_pattern attribute for {name} in {official}"
-        if hasNeverExtractAttribute strict name != hasNeverExtractAttribute reference translated then
-          throw <| IO.userError s!"never_extract mismatch for {name} in {official}"
-        if Elab.Term.elabAsElim.hasTag strict name && !Elab.Term.elabAsElim.hasTag reference translated then
-          throw <| IO.userError s!"unmatched elab_as_elim attribute for {name} in {official}"
-        if let some (alias, target) := OmegaChecks.InitCompiler.RootNames.aliasFor? translated then
-          unless name == target && (aliasExtension.getModuleEntries strict idx).contains (alias, target) &&
-              ResolveName.resolveGlobalName strict {} .anonymous [] alias == [(target, [])] do
-            throw <| IO.userError s!"missing or ambiguous source alias {alias} for {target} in {owner}"
-        roots := roots.insert name expected
-      for (alias, target) in aliasExtension.getModuleEntries strict idx do
-        let officialAlias := alias.replacePrefix `Omega .anonymous
-        let officialTarget := target.replacePrefix `Omega .anonymous
-        -- An importing module may add overloads, including a declaration with the alias's
-        -- own name. Only candidates exported by this strict root participate in its interface.
-        let resolved := (ResolveName.resolveGlobalName reference {} .anonymous [] officialAlias).filter
-          fun (candidate, _) => candidate == officialTarget ||
-            (strict.getModuleIdxFor? (`Omega ++ candidate)).any fun home =>
-              visible.contains strict.header.moduleNames[home]!
-        let some originalOwner := reference.getModuleIdx? (counterpart owner)
-          | throw <| IO.userError s!"missing owner of alias {alias} in {official}"
-        let rootAlias := OmegaChecks.InitCompiler.RootNames.aliasFor? officialTarget == some (alias, target) &&
-          strict.header.moduleData[idx]!.constNames.contains target &&
-          reference.header.moduleData[originalOwner]!.constNames.contains officialTarget
-        unless (rootAlias || (aliasExtension.getModuleEntries reference originalOwner).contains (officialAlias, officialTarget)) &&
-            resolved == [(officialTarget, [])] do
-          throw <| IO.userError s!"unmatched public alias {alias} for {target} exposed by {port} in {official}"
-        let some home := strict.getModuleIdxFor? target | throw <| IO.userError s!"unknown alias target {target}"
-        roots := roots.insert target (counterpart strict.header.moduleNames[home]!)
-    -- Each reference loads only its root's exported view with environment initializers disabled.
-    -- All retained names and owners in roots come from strict module data.
-    unsafe reference.freeRegions
+    try
+      if port == `OmegaInit.Grind.Injective then
+        let upstream := `Lean.Grind.leftInvUnexpander
+        let target := InitKernelPort.portName upstream
+        let some sourceIdx := reference.getModuleIdx? official | throw <| IO.userError "missing pinned unexpander module"
+        unless metaExt.getModuleEntries reference sourceIdx == #[upstream] &&
+            metaExt.getModuleEntries strict idx == #[target] &&
+            strict.getModuleIdxFor? target == some idx && (IR.findEnvDecl strict target).isSome do
+          throw <| IO.userError "incorrect public meta unexpander"
+      checkElaboration strict full (some pinned) port idx
+      if #[`OmegaInit.BinderNameHint, `OmegaInit.MethodSpecsSimp, `OmegaInit.Data.Nat.Sqrt.Lemmas, `OmegaInit.Data.Array.GetLit,
+          `OmegaInit.Data.ByteArray.Bootstrap, `OmegaInit.Data.String.PosRaw].contains port then
+        checkDefEqTags strict full reference port idx
+      if #[`OmegaInit.Data.Iterators.Combinators.Monadic.Attach, `OmegaInit.Data.Iterators.Combinators.Monadic.Take,
+          `OmegaInit.Data.Range.Polymorphic.RangeIterator].contains port then
+        let some orig := reference.getModuleIdx? official | throw <| IO.userError s!"missing {official}"
+        let unbox := IR.UnboxResult.unboxAttr.ext
+        let expected := (unbox.getModuleEntries reference orig).map InitKernelPort.portName
+        unless (unbox.getModuleEntries strict idx).qsort Name.quickLt == expected.qsort Name.quickLt do
+          throw <| IO.userError s!"unbox registrations differ in {port}"
+      if #[`OmegaInit.Data.Iterators.Combinators.Append, `OmegaInit.Data.Iterators.Combinators.Attach, `OmegaInit.Data.Iterators.Combinators.Take,
+          `OmegaInit.Data.Iterators.Producers.Monadic.List, `OmegaInit.Data.Iterators.Producers.List].contains port then
+        let some orig := reference.getModuleIdx? official | throw <| IO.userError s!"missing {official}"
+        let cbv := Meta.Tactic.Cbv.cbvOpaqueExt.ext
+        let actual := cbv.getModuleEntries strict idx
+        let upstream := cbv.getModuleEntries reference orig
+        unless actual.size == upstream.size && (actual.zip upstream).all (fun
+            | (.global a, .global b) => a == InitKernelPort.portName b
+            | _ => false) do
+          throw <| IO.userError s!"cbv_opaque registrations differ in {port}"
+      if port == `OmegaInit.Data.Int.Basic then
+        let some sourceIdx := reference.getModuleIdx? official | throw <| IO.userError s!"missing {official}"
+        for tag in #[defeqAttr, backwardDefeqAttr] do
+          let expected := (tag.ext.getModuleEntries reference sourceIdx).filter (· == `Int.cast_eq)
+          unless tag.ext.getModuleEntries strict idx == expected.map InitKernelPort.portName do
+            throw <| IO.userError s!"integer cast {tag.ext.name} registration differs"
+      if port == `OmegaInit.Data.ByteArray.Bootstrap then
+        let some officialIdx := reference.getModuleIdx? official | throw <| IO.userError s!"missing {official}"
+        let expected := Meta.funIndInfoExt.getModuleEntries reference officialIdx
+        let actual := Meta.funIndInfoExt.getModuleEntries strict idx
+        unless actual.size == expected.size do throw <| IO.userError s!"functional induction count differs in {port}"
+        for (key, b) in expected do
+          let some a := Meta.funIndInfoExt.find? strict (InitKernelPort.portName key)
+            | throw <| IO.userError s!"missing functional induction for {key}"
+          unless a.funName == InitKernelPort.portName b.funName && a.funIndName == InitKernelPort.portName b.funIndName &&
+              a.levelMask == b.levelMask && a.params == b.params do
+            throw <| IO.userError s!"functional induction differs for {key}"
+      if port == `OmegaInit.Data.Iterators.Combinators.ULift then
+        let some upstream := reference.getModuleIdx? official | throw <| IO.userError s!"missing {official}"
+        let ext := Meta.Tactic.Cbv.cbvOpaqueExt.ext
+        let #[.global pinnedName] := ext.getModuleEntries reference upstream
+          | throw <| IO.userError s!"unexpected cbv opacity entries in {official}"
+        let #[.global strictName] := ext.getModuleEntries strict idx
+          | throw <| IO.userError s!"unexpected cbv opacity entries in {port}"
+        unless pinnedName == `Std.Iter.uLift && strictName == InitKernelPort.portName pinnedName do
+          throw <| IO.userError s!"cbv opacity differs for {port}"
+      if port == `OmegaInit.MethodSpecsSimp then checkMethodSpecsSimp strict reference idx
+      if #[`OmegaInit.Data.Order.MinMaxOn, `OmegaInit.Data.Array.GetLit].contains port then
+        let some officialIdx := reference.getModuleIdx? official | throw <| IO.userError s!"missing {official}"
+        if port == `OmegaInit.Data.Array.GetLit then checkArrayLiteralEquations strict reference idx officialIdx
+        let pinnedKinds := Meta.congrKindsExt.getModuleEntries reference officialIdx
+        let expected := pinnedKinds.map fun (n, kinds) => (InitKernelPort.portName n, kinds)
+        let actual := Meta.congrKindsExt.getModuleEntries strict idx
+        unless actual.size == expected.size && expected.all (fun (n, kinds) =>
+            actual.find? (·.1 == n) |>.any (·.2 == kinds)) do
+          throw <| IO.userError s!"congruence argument kinds differ in {port}"
+      if hasPinnedListCompilerRule port then
+        let some upstream := reference.getModuleIdx? official | throw <| IO.userError s!"missing {official}"
+        let rules := Compiler.CSimp.ext.ext
+        let #[.global pinnedRule] := rules.getModuleEntries reference upstream
+          | throw <| IO.userError s!"expected one global compiler replacement rule in {official}"
+        let #[.global rule] := rules.getModuleEntries strict idx
+          | throw <| IO.userError s!"expected one global compiler replacement rule in {port}"
+        unless rule.thmName == InitKernelPort.portName pinnedRule.thmName &&
+            rule.fromDeclName == InitKernelPort.portName pinnedRule.fromDeclName &&
+            rule.toDeclName == InitKernelPort.portName pinnedRule.toDeclName do
+          throw <| IO.userError s!"compiler replacement differs from {official}"
+      if hasPinnedDeprecations port then
+        let some officialIdx := reference.getModuleIdx? official | throw <| IO.userError s!"missing {official}"
+        let deprecations := Linter.deprecatedAttr.ext
+        let entries := deprecations.getModuleEntries strict idx
+        let expectedEntries := deprecations.getModuleEntries reference officialIdx
+        unless entries.size == expectedEntries.size do throw <| IO.userError s!"deprecations differ in {port}"
+        for (officialName, b) in expectedEntries do
+          let n := InitKernelPort.portName officialName
+          let some (_, a) := entries.find? (·.1 == n) | throw <| IO.userError s!"missing deprecation for {n}"
+          unless a.newName? == b.newName?.map InitKernelPort.portName &&
+              a.since? == b.since? && a.text? == b.text? do throw <| IO.userError s!"deprecation differs for {n}"
+      if matcherOwners.contains port then
+        checkMatchers strict full reference pinned port idx
+        if full?.isSome && port.getRoot == `OmegaInit then
+          let fullIdx := (full.getModuleIdx? port).get!
+          checkMatchers full full pinned pinned port fullIdx
+      let officialClasses := classParameters reference (Array.range reference.header.modules.size)
+      let visible ← publicClosure strict port
+      let visibleIndices := (Array.range strict.header.modules.size).filter fun i =>
+        visible.contains strict.header.moduleNames[i]!
+      let strictClasses := classParameters strict visibleIndices
+      -- Diagnose the port's own public registrations before those of a re-export.
+      for owner in port :: (visible.erase port).toList do
+        let some idx := strict.getModuleIdx? owner | throw <| IO.userError s!"missing module {owner}"
+        if owner != port then checkElaboration strict full (some pinned) owner idx
+        let data := strict.header.moduleData[idx]!
+        checkStructures strict reference owner idx
+        checkInstances strict reference owner idx
+        checkCoeFunctions strict reference owner idx
+        let coercions := Meta.coeDeclAttr.ext
+        let upstreamOwner := counterpart owner
+        let expected := (reference.getModuleIdx? upstreamOwner).map fun i =>
+          (coercions.getModuleEntries reference i).filterMap fun n =>
+            let ported := InitKernelPort.portName n
+            if strict.contains ported then some ported else none
+        let actual := coercions.getModuleEntries strict idx
+        unless actual.qsort Name.quickLt == (expected.getD #[]).qsort Name.quickLt do
+          throw <| IO.userError s!"coe_decl registrations differ from {upstreamOwner} in {owner}"
+        checkClasses strict reference owner idx strictClasses officialClasses
+        checkSimp strict reference owner idx
+        if data.imports.any (fun dep => dep.isExported && dep.importAll) then
+          throw <| IO.userError s!"unverified public import all exposed by {owner}"
+        for name in data.constNames do
+          if isPrivateName name || name.isInternal || syntaxSupport.contains name then continue
+          let expected := counterpart owner
+          let translated := name.replacePrefix `Omega .anonymous
+          unless reference.contains translated do
+            throw <| IO.userError s!"{official} does not publicly expose {translated} for {name} in {port}"
+          unless isProtected strict name == isProtected reference translated do
+            throw <| IO.userError s!"protected modifier mismatch for {name} in {official}"
+          if hasMatchPatternAttribute strict name && !hasMatchPatternAttribute reference translated then
+            throw <| IO.userError s!"unmatched match_pattern attribute for {name} in {official}"
+          if hasNeverExtractAttribute strict name != hasNeverExtractAttribute reference translated then
+            throw <| IO.userError s!"never_extract mismatch for {name} in {official}"
+          if Elab.Term.elabAsElim.hasTag strict name && !Elab.Term.elabAsElim.hasTag reference translated then
+            throw <| IO.userError s!"unmatched elab_as_elim attribute for {name} in {official}"
+          if let some (alias, target) := OmegaChecks.InitCompiler.RootNames.aliasFor? translated then
+            unless name == target && (aliasExtension.getModuleEntries strict idx).contains (alias, target) &&
+                ResolveName.resolveGlobalName strict {} .anonymous [] alias == [(target, [])] do
+              throw <| IO.userError s!"missing or ambiguous source alias {alias} for {target} in {owner}"
+          roots := roots.insert name expected
+        for (alias, target) in aliasExtension.getModuleEntries strict idx do
+          let officialAlias := alias.replacePrefix `Omega .anonymous
+          let officialTarget := target.replacePrefix `Omega .anonymous
+          -- An importing module may add overloads, including a declaration with the alias's
+          -- own name. Only candidates exported by this strict root participate in its interface.
+          let resolved := (ResolveName.resolveGlobalName reference {} .anonymous [] officialAlias).filter
+            fun (candidate, _) => candidate == officialTarget ||
+              (strict.getModuleIdxFor? (`Omega ++ candidate)).any fun home =>
+                visible.contains strict.header.moduleNames[home]!
+          let some originalOwner := reference.getModuleIdx? (counterpart owner)
+            | throw <| IO.userError s!"missing owner of alias {alias} in {official}"
+          let rootAlias := OmegaChecks.InitCompiler.RootNames.aliasFor? officialTarget == some (alias, target) &&
+            strict.header.moduleData[idx]!.constNames.contains target &&
+            reference.header.moduleData[originalOwner]!.constNames.contains officialTarget
+          unless (rootAlias || (aliasExtension.getModuleEntries reference originalOwner).contains (officialAlias, officialTarget)) &&
+              resolved == [(officialTarget, [])] do
+            throw <| IO.userError s!"unmatched public alias {alias} for {target} exposed by {port} in {official}"
+          let some home := strict.getModuleIdxFor? target | throw <| IO.userError s!"unknown alias target {target}"
+          roots := roots.insert target (counterpart strict.header.moduleNames[home]!)
+    finally
+      -- All returned names come from the strict modules. No official object survives this check.
+      unsafe reference.freeRegions
   return roots.toList.toArray
 
 end OmegaChecks.ModuleSurface
