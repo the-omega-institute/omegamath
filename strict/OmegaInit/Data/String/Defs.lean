@@ -96,8 +96,8 @@ attribute [instance] Omega.String.instInhabitedPos_1
 public theorem Omega.String.Pos.Raw.IsValidForSlice.le_utf8ByteSize {s : Omega.String.Slice} {p : Omega.String.Pos.Raw}
     (h : p.IsValidForSlice s) : Omega.Nat.le p.byteIdx s.utf8ByteSize := h.le_rawEndPos
 
-public theorem Omega.String.Pos.Raw.IsValid.le_utf8ByteSize {s : String} {p : Omega.String.Pos.Raw}
-    (h : p.IsValid s) : Omega.Nat.le p.byteIdx s.utf8ByteSize := h.le_rawEndPos
+public theorem Omega.String.Pos.Raw.IsValid.le_utf8ByteSize {s : String} {off : Omega.String.Pos.Raw}
+    (h : off.IsValid s) : Omega.Nat.le off.byteIdx s.utf8ByteSize := h.le_rawEndPos
 port_alternative_proof String.Slice.getUTF8Byte._proof_3 from OmegaChecks.InitPort.Alternatives.StringSlice by_constructive_rules keeping_private_names
 port_definition String.Slice.getUTF8Byte with_native_code keeping_private_names with_pinned_visibility
 port_private_declaration String.Slice.Pos.ext.match_1 by_constructive_rules keeping_private_names

@@ -42,11 +42,8 @@ port_definition String.Slice.Pattern.ToForwardSearcher.instInhabitedDefaultForwa
 port_definition String.Slice.Pattern.ToForwardSearcher.instInhabitedDefaultForwardSearcher with_native_code keeping_private_names with_pinned_visibility
 attribute [inline] Omega.String.Slice.Pattern.ToForwardSearcher.DefaultForwardSearcher.iter
 
-namespace Omega.String.Slice.Pattern.ToForwardSearcher
-@[inline, instance_reducible] public def defaultImplementation {ρ : Type} (pat : ρ) [ForwardPattern pat] :
-    ToForwardSearcher pat (DefaultForwardSearcher pat) where
-  toSearcher := DefaultForwardSearcher.iter pat
-end Omega.String.Slice.Pattern.ToForwardSearcher
+port_definition String.Slice.Pattern.ToForwardSearcher.defaultImplementation with_native_code keeping_private_names with_pinned_visibility
+attribute [inline] Omega.String.Slice.Pattern.ToForwardSearcher.defaultImplementation
 
 port_native_records String.Slice.Pattern.BackwardPattern
 port_prop_record String.Slice.Pattern.LawfulBackwardPattern
@@ -58,11 +55,8 @@ port_definition String.Slice.Pattern.ToBackwardSearcher.instInhabitedDefaultBack
 port_definition String.Slice.Pattern.ToBackwardSearcher.instInhabitedDefaultBackwardSearcher with_native_code keeping_private_names with_pinned_visibility
 attribute [inline] Omega.String.Slice.Pattern.ToBackwardSearcher.DefaultBackwardSearcher.iter
 
-namespace Omega.String.Slice.Pattern.ToBackwardSearcher
-@[inline, instance_reducible] public def defaultImplementation {ρ : Type} (pat : ρ) [BackwardPattern pat] :
-    ToBackwardSearcher pat (DefaultBackwardSearcher pat) where
-  toSearcher := DefaultBackwardSearcher.iter pat
-end Omega.String.Slice.Pattern.ToBackwardSearcher
+port_definition String.Slice.Pattern.ToBackwardSearcher.defaultImplementation with_native_code keeping_private_names with_pinned_visibility
+attribute [inline] Omega.String.Slice.Pattern.ToBackwardSearcher.defaultImplementation
 
 port_alternative_proof String.Slice.Pattern.ToForwardSearcher.DefaultForwardSearcher.instIteratorIdSearchStepOfForwardPattern._proof_7 from OmegaChecks.InitPort.Alternatives.StringSlice by_constructive_rules keeping_private_names
 port_definition String.Slice.Pattern.ToForwardSearcher.DefaultForwardSearcher.instIteratorIdSearchStepOfForwardPattern.match_1 with_native_code keeping_private_names with_pinned_visibility

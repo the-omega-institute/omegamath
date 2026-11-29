@@ -12,9 +12,15 @@ import OmegaInit.Omega
 
 namespace Omega.String.Slice.Pos
 
-public instance instTransLe {s : Omega.String.Slice} :
-    Omega.Trans (α := Omega.String.Slice.Pos s) Omega.LE.le Omega.LE.le Omega.LE.le :=
-  ⟨fun h₁ h₂ => Omega.Nat.le_trans h₁ h₂⟩
+private theorem instTransLe._proof_1 {s : Omega.String.Slice}
+    {a b c : Omega.String.Slice.Pos s} (hab : Omega.Nat.le a.offset.byteIdx b.offset.byteIdx)
+    (hbc : Omega.Nat.le b.offset.byteIdx c.offset.byteIdx)
+    (hn : Omega.Not (Omega.Nat.le a.offset.byteIdx c.offset.byteIdx)) : Omega.False :=
+  hn (Omega.Nat.le_trans hab hbc)
+
+port_proof String.Slice.Pos.instTransLe._proof_2 by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition String.Slice.Pos.instTransLe with_native_code keeping_private_names with_pinned_visibility
+attribute [instance] Omega.String.Slice.Pos.instTransLe
 
 public instance instLawfulOrderLT {s : Omega.String.Slice} :
     Omega.Std.LawfulOrderLT (Omega.String.Slice.Pos s) :=
