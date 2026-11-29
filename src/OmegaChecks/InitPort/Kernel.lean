@@ -471,7 +471,11 @@ partial def visit (n : Name) : M Bool := do
   if OmegaChecks.InitPort.ArraySafety.names.contains n && !OmegaChecks.InitPort.ArraySafety.isOriginal ci false then
     return ← record n (.blocked "unexpected pinned array declaration")
   if let some i := c.base.find? dest then
-    if i.isAxiom || i.isUnsafe || i.isPartial || (i matches .quotInfo _) ||
+    -- Seed loading replays bounded array bodies as safe before restoring their pinned unsafe interface.
+    let checkedArray := OmegaChecks.InitPort.ArraySafety.isOriginal i true &&
+      OmegaChecks.InitPort.ArraySafety.isOriginal ci false &&
+      i.levelParams == ci.levelParams && i.type.equal (translate portName ci.type)
+    if i.isAxiom || (i.isUnsafe && !checkedArray) || i.isPartial || (i matches .quotInfo _) ||
         !verifiedSeedOwner c ci i owner then
       return ← record n (.blocked "unverified seed name or wrong seed owner")
     return ← record n .existing
