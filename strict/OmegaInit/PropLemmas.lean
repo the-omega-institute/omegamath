@@ -607,6 +607,8 @@ end Omega
 
 port_proof Decidable.imp_iff_not_or using Omega.impIffNotOr
 
+port_proof Decidable.not_not by_constructive_rules with_pinned_visibility
+
 namespace Decidable
-export _root_.Omega.Decidable (imp_iff_not_or)
+export _root_.Omega.Decidable (imp_iff_not_or not_not)
 end Decidable

@@ -6,6 +6,7 @@ Authors: Paul Reichert
 module
 prelude
 public import OmegaInit.Data.Order.Classes
+import OmegaInit.SimpLemmas
 
 port_proof Std.instIrreflOfAsymm
 port_alternative_proof Std.instReflOfTotal from OmegaChecks.InitPort.Alternatives.Order
@@ -59,3 +60,5 @@ no native implementations. See OmegaChecks.InitBoundaries.ClassicalOrderDecision
 port_proof Std.le_of_lt
 port_proof Std.lt_of_le_of_lt by_constructive_casts
 port_proof Std.lt_of_lt_of_le by_constructive_casts
+
+port_proof Std.not_le by_constructive_rules with_pinned_visibility

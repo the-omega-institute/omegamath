@@ -151,3 +151,6 @@ port_proof ite_true by_constructive_casts
 port_proof ite_false by_constructive_casts
 port_proof dite_true by_constructive_casts
 port_proof dite_false by_constructive_casts
+
+port_proof iff_self_and by_constructive_rules with_pinned_visibility
+port_proof iff_and_self by_constructive_rules with_pinned_visibility

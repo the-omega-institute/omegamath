@@ -922,26 +922,13 @@ port_definition UInt8.ofNatLT with_native_code with_pinned_visibility
 port_proof instInhabitedUInt8._proof_1 by_constructive_casts
 port_definition instInhabitedUInt8 with_native_code with_pinned_visibility
 attribute [instance] Omega.instInhabitedUInt8
+attribute [instance] Omega.instLTUInt8 Omega.instLEUInt8 Omega.UInt8.decLt Omega.UInt8.decLe
+attribute [instance] Omega.instLTUInt32 Omega.instLEUInt32 Omega.UInt32.decLt Omega.UInt32.decLe
 port_definition UInt64.size
 port_definition UInt64.ofNatLT with_native_code with_pinned_visibility
 port_proof instInhabitedUInt64._proof_1 by_constructive_casts
 port_definition instInhabitedUInt64 with_native_code with_pinned_visibility
 attribute [instance] Omega.instInhabitedUInt64
-
-attribute [instance] Omega.instDecidableEqChar
-attribute [instance] Omega.instDecidableEqRaw
-attribute [instance] Omega.Applicative.toFunctor
-attribute [instance] Omega.Applicative.toPure
-attribute [instance] Omega.Applicative.toSeq
-attribute [instance] Omega.Applicative.toSeqLeft
-attribute [instance] Omega.Applicative.toSeqRight
-attribute [instance] Omega.Monad.toApplicative
-attribute [instance] Omega.Monad.toBind
-attribute [instance] Omega.instNonemptyOfMonad
-attribute [instance] Omega.instMonadLiftTOfMonadLift
-attribute [instance] Omega.instMonadLiftT
-attribute [instance] Omega.ReaderT.instMonadLift
-attribute [instance] Omega.ReaderT.instMonad
 
 namespace Nat
 export _root_.Omega.Nat (isValidChar)
@@ -1140,3 +1127,25 @@ implementation uses unsafe kernel reduction. See noSafeCastAtProp. -/
 
 port_definition USize.ofNatLT with_native_code with_pinned_visibility
 port_proof USize.size_eq by_constructive_rules
+
+port_definition USize.noConfusionType keeping_private_names with_pinned_visibility
+port_definition USize.noConfusion keeping_private_names with_pinned_visibility
+port_proof USize.decEq.match_1 by_constructive_rules with_pinned_visibility
+port_proof USize.decEq._proof_1 by_constructive_rules with_pinned_visibility
+port_definition USize.decEq with_native_code keeping_private_names with_pinned_visibility
+port_definition instDecidableEqUSize with_native_code keeping_private_names with_pinned_visibility
+attribute [instance] Omega.instDecidableEqUSize
+attribute [instance] Omega.instDecidableEqChar
+attribute [instance] Omega.instDecidableEqRaw
+attribute [instance] Omega.Applicative.toFunctor
+attribute [instance] Omega.Applicative.toPure
+attribute [instance] Omega.Applicative.toSeq
+attribute [instance] Omega.Applicative.toSeqLeft
+attribute [instance] Omega.Applicative.toSeqRight
+attribute [instance] Omega.Monad.toApplicative
+attribute [instance] Omega.Monad.toBind
+attribute [instance] Omega.instNonemptyOfMonad
+attribute [instance] Omega.instMonadLiftTOfMonadLift
+attribute [instance] Omega.instMonadLiftT
+attribute [instance] Omega.ReaderT.instMonadLift
+attribute [instance] Omega.ReaderT.instMonad

@@ -6,6 +6,8 @@ Authors: Joe Hendrix, Harun Khan, Alex Keizer, Abdalrhman M Mohamed, Siddharth B
 module
 prelude
 public import OmegaInit.Data.BitVec.Basic
+public import OmegaInit.Data.Order.Classes
+import OmegaInit.Data.Order.Factories
 import OmegaInit.Data.BitVec.Bootstrap
 import OmegaInit.Data.Nat.Order
 import OmegaInit.Data.Order.Lemmas
@@ -54,3 +56,6 @@ port_proof BitVec.le_refl by_constructive_casts
 /- BitVec.not_le._simp_1 rewrites a negated comparison as a proposition equality.
 BitVec.le_refl._simp_1 equates a reflexive comparison with True. The public
 comparison theorems above give the equivalence and the reflexivity proof. -/
+
+port_proof BitVec.instIsLinearOrder by_constructive_rules with_pinned_visibility
+attribute [instance] Omega.BitVec.instIsLinearOrder

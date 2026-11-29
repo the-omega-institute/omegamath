@@ -140,6 +140,24 @@ port_definition USize.toUInt16 with_native_code with_pinned_visibility
 port_definition USize.toUInt32 with_native_code with_pinned_visibility
 port_proof USize.toUInt64._proof_1 by_constructive_rules with_pinned_visibility
 port_definition USize.toUInt64 with_native_code with_pinned_visibility
+
+port_definition UInt64.lt with_native_code keeping_private_names with_pinned_visibility
+port_definition instLTUInt64 with_native_code keeping_private_names with_pinned_visibility
+port_proof UInt64.decLt._proof_1 by_constructive_rules with_pinned_visibility
+port_definition UInt64.decLt with_native_code keeping_private_names with_pinned_visibility
+port_definition UInt16.le with_native_code keeping_private_names with_pinned_visibility
+port_definition instLEUInt16 with_native_code keeping_private_names with_pinned_visibility
+port_proof UInt16.decLe._proof_1 by_constructive_rules with_pinned_visibility
+port_definition UInt16.decLe with_native_code keeping_private_names with_pinned_visibility
+port_definition UInt16.lt with_native_code keeping_private_names with_pinned_visibility
+port_definition instLTUInt16 with_native_code keeping_private_names with_pinned_visibility
+port_proof UInt16.decLt._proof_1 by_constructive_rules with_pinned_visibility
+port_definition UInt16.decLt with_native_code keeping_private_names with_pinned_visibility
+port_definition UInt64.le with_native_code keeping_private_names with_pinned_visibility
+port_definition instLEUInt64 with_native_code keeping_private_names with_pinned_visibility
+port_proof UInt64.decLe._proof_1 by_constructive_rules with_pinned_visibility
+port_definition UInt64.decLe with_native_code keeping_private_names with_pinned_visibility
+
 attribute [instance] Omega.instAddUInt8
 attribute [instance] Omega.instSubUInt8
 attribute [instance] Omega.instMulUInt8
@@ -157,6 +175,8 @@ attribute [instance] Omega.instSubUInt16
 attribute [instance] Omega.instMulUInt16
 attribute [instance] Omega.instModUInt16
 attribute [instance] Omega.instDivUInt16
+attribute [instance] Omega.instLTUInt16
+attribute [instance] Omega.instLEUInt16
 attribute [instance] Omega.instComplementUInt16
 attribute [instance] Omega.instNegUInt16
 attribute [instance] Omega.instAndOpUInt16
@@ -164,6 +184,8 @@ attribute [instance] Omega.instOrOpUInt16
 attribute [instance] Omega.instXorOpUInt16
 attribute [instance] Omega.instShiftLeftUInt16
 attribute [instance] Omega.instShiftRightUInt16
+attribute [instance] Omega.UInt16.decLt
+attribute [instance] Omega.UInt16.decLe
 attribute [instance] Omega.instMulUInt32
 attribute [instance] Omega.instModUInt32
 attribute [instance] Omega.instDivUInt32
@@ -179,6 +201,8 @@ attribute [instance] Omega.instSubUInt64
 attribute [instance] Omega.instMulUInt64
 attribute [instance] Omega.instModUInt64
 attribute [instance] Omega.instDivUInt64
+attribute [instance] Omega.instLTUInt64
+attribute [instance] Omega.instLEUInt64
 attribute [instance] Omega.instComplementUInt64
 attribute [instance] Omega.instNegUInt64
 attribute [instance] Omega.instAndOpUInt64
@@ -186,6 +210,8 @@ attribute [instance] Omega.instOrOpUInt64
 attribute [instance] Omega.instXorOpUInt64
 attribute [instance] Omega.instShiftLeftUInt64
 attribute [instance] Omega.instShiftRightUInt64
+attribute [instance] Omega.UInt64.decLt
+attribute [instance] Omega.UInt64.decLe
 attribute [instance] Omega.instMulUSize
 attribute [instance] Omega.instModUSize
 attribute [instance] Omega.instDivUSize
