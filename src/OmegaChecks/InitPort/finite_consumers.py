@@ -1,5 +1,6 @@
 """Check full public types that use finite consumers or projections in both backends."""
 from collections import defaultdict
+from itertools import batched
 import json
 from pathlib import Path
 import subprocess
@@ -9,7 +10,7 @@ import public_clients
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
-DETAIL = ". The finite-iterator reformulation checks in both public kernels."
+DETAIL = "The finite-iterator reformulation checks in both public kernels."
 
 
 def candidates(rows, category="finite"):
@@ -24,8 +25,10 @@ def candidates(rows, category="finite"):
                  row["module"] in {"Init.Grind.Ring.Envelope", "Init.Grind.Ring.CommSemiringAdapter"} or
                  (row["module"] == "Init.Internal.Order.Basic" and
                   "ImplicationOrder.instOrder" in row["originalTypeGap"].partition(". ")[0]))}
+    # The inventory may append an independent observation about the search loop.
     return {(row["module"], row["name"]) for row in rows if row["matchingNameAndModule"] and
-            row.get("originalTypeChecked") is False and (row.get("originalTypeGap") or "").endswith(DETAIL)}
+            row.get("originalTypeChecked") is False and
+            (row.get("originalTypeGap") or "").partition(". ")[2].startswith(DETAIL)}
 
 
 def sites(checks):
@@ -45,17 +48,22 @@ def certificates(product, rows, category="finite"):
     grouped = defaultdict(list)
     for owner, name in sorted(sites(selected)):
         grouped[owner].append(name)
-    with tempfile.TemporaryDirectory(dir=product) as temp:
-        for owner, names in grouped.items():
-            directory = Path(temp) / owner
-            directory.mkdir()
-            (directory / "sites.txt").write_text("\n".join(names) + "\n")
-        library = product / "lib"
-        result = subprocess.run([*public_clients.REFERENCE_LAKE, "env", "lean", "--run", HERE / "PublicConsumerCheck.lean", library, temp, category],
-                                cwd=ROOT, stdout=subprocess.PIPE, text=True, check=True)
-        checked = sorted(json.loads(line) for line in result.stdout.splitlines())
-        if sites(checked) != selected:
-            raise ValueError("public type evidence does not cover the requested definition sites")
-        for owner, names in grouped.items():
-            public_clients.check(library, Path(temp) / owner, set(names), "Changed")
-        return checked
+    # Each Lean process retains its imported environments and generated clients until exit.
+    # Bound both by running one defining module and at most twelve public signatures at a time.
+    library = product / "lib"
+    checked = []
+    for owner, names in grouped.items():
+        for batch in batched(names, 12):
+            with tempfile.TemporaryDirectory(dir=product) as temp:
+                directory = Path(temp) / owner
+                directory.mkdir()
+                (directory / "sites.txt").write_text("\n".join(batch) + "\n")
+                result = subprocess.run(
+                    [*public_clients.REFERENCE_LAKE, "env", "lean", "--run", HERE / "PublicConsumerCheck.lean",
+                     library, temp, category], cwd=ROOT, stdout=subprocess.PIPE, text=True, check=True)
+                found = [json.loads(line) for line in result.stdout.splitlines()]
+                if sites(found) != {(owner, name) for name in batch}:
+                    raise ValueError("public type evidence does not cover the requested definition sites")
+                public_clients.check(library, directory, set(batch), "Changed")
+                checked.extend(found)
+    return sorted(checked)

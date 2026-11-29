@@ -98,8 +98,8 @@ public unsafe def main (args : List String) : IO Unit := do
           unless (Kernel.check env {} changed).isOk && !Kernel.isDefEqGuarded env {} statement changed do
             throw <| IO.userError s!"replacing the separator with the empty string was not distinguished at {name}"
       roots := roots.push dst.name
-      let direct := portName LawfulLoop.publicForIn
-      if lifted.getUsedConstants.contains direct then roots := roots.push direct
+      for rule in LawfulLoop.publicOperations do
+        if lifted.getUsedConstants.contains (portName rule.helper) then roots := roots.push (portName rule.helper)
       for (helper, _, _) in FiniteSliceTypes.agreements ++ FiniteStringFolds.agreements do
         if lifted.getUsedConstants.contains (portName helper) then roots := roots.push (portName helper)
       let statements := #[(common, name), (wrong, name), (lifted, dst.name), (falseResult lifted, dst.name)]
@@ -108,10 +108,10 @@ public unsafe def main (args : List String) : IO Unit := do
         (official.find? (name.getPrefix ++ `rec)).any (fun ci => ci matches .recInfo _))
       for (typ, term) in statements, i in [:4] do
         clients := clients.modify i (· ++ PublicTypeClient.client typ term dst.levelParams (!logical))
-    let rule := LawfulLoop.publicForInRule
-    if roots.contains (portName rule.helper) then
-      discard <| checkCertifiedFunction full reference (translate originalName) rule.owner
-        (portName rule.helper) rule.reference rule.agreement
+    for rule in LawfulLoop.publicOperations do
+      if roots.contains (portName rule.helper) then
+        discard <| checkCertifiedFunction full reference (translate originalName) rule.owner
+          (portName rule.helper) rule.reference rule.agreement
     for (helper, ref, agreement) in FiniteSliceTypes.agreements do
       if roots.contains (portName helper) then
         discard <| checkCertifiedFunction full reference (translate originalName) FiniteSliceTypes.owner

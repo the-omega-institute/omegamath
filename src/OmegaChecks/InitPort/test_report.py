@@ -603,6 +603,11 @@ class CoverageTest(unittest.TestCase):
         data["certifiedFiniteConsumerTypes"] = [[owner, name]]
         data["summary"]["finiteConsumerTypesChecked"] = 1
         self.assertEqual(check_coverage(data), (0, []))
+        annotation = ". With the default search loop supplied as an argument, the complete statement is well-typed"
+        annotated = row | {"originalTypeGap": row["originalTypeGap"] + annotation}
+        self.assertEqual(check_coverage(data | {"declarations": [annotated]}), (0, []))
+        with self.assertRaisesRegex(ValueError, "finite consumer"):
+            check_coverage(data | {"declarations": [row | {"originalTypeGap": "missing type dependencies" + annotation}]})
         with patch("report.finite_consumers.certificates", return_value=[]), self.assertRaisesRegex(ValueError, "live finite consumer"):
             verify_complete(data, Path("product"), *check_coverage(data))
         for bad in ({"originalTypeGap": "public conversion failed"}, {"kind": "opaque"}, {"strictUnsafe": True},
