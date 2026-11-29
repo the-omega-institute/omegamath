@@ -429,8 +429,10 @@ private def checkElaboration (env full : Environment) (reference? : Option Envir
       continue
     if owner == `OmegaInit.Data.Nat.Sqrt.Lemmas && ext == backwardDefeqAttr.ext.name then
       continue
-    if owner == `OmegaInit.Data.ByteArray.Bootstrap &&
-        #[defeqAttr.ext.name, backwardDefeqAttr.ext.name, Meta.funIndInfoExt.name].contains ext then
+    if #[`OmegaInit.Data.ByteArray.Bootstrap, `OmegaInit.Data.Int.Basic].contains owner &&
+        #[defeqAttr.ext.name, backwardDefeqAttr.ext.name].contains ext then
+      continue
+    if owner == `OmegaInit.Data.ByteArray.Bootstrap && ext == Meta.funIndInfoExt.name then
       continue
     if owner == `OmegaInit.Data.Array.GetLit &&
         #[Meta.recExt.name, Elab.Structural.eqnInfoExt.name, backwardDefeqAttr.ext.name].contains ext then
@@ -689,7 +691,22 @@ private def checkSimp (strict reference : Environment) (owner : Name) (idx : Mod
       let .global (.thm rule) := pinnedEntry | throw <| IO.userError s!"expected pinned simp theorem in {owner}"
       checkSimpTheorem strict reference idx officialIdx ported rule
     return
+  if owner == `OmegaInit.Data.Int.Basic then
+    let some officialIdx := reference.getModuleIdx? (counterpart owner)
+      | throw <| IO.userError s!"missing integer cast registration module {owner}"
+    let castRules := fun (es : Array (ScopedEnvExtension.Entry Meta.SimpEntry)) (name : Name) =>
+      es.filterMap fun
+        | .global (.thm rule) => if rule.origin.key == name then some rule else none
+        | _ => none
+    let #[actual] := castRules entries `Omega.Int.cast_eq
+      | throw <| IO.userError "missing or repeated strict Int.cast_eq simplifier rule"
+    let #[expected] := castRules (ext.getModuleEntries reference officialIdx) `Int.cast_eq
+      | throw <| IO.userError "missing or repeated pinned Int.cast_eq simplifier rule"
+    checkSimpTheorem strict reference idx officialIdx actual expected
   for entry in entries do
+    if owner == `OmegaInit.Data.Int.Basic then
+      if let .global (.thm rule) := entry then
+        if rule.origin.key == `Omega.Int.cast_eq then continue
     -- Unfolding a public definition needs the same upstream instruction and the
     -- definition-level body check. The public rule must not reveal a sealed implementation.
     let .global (.toUnfold name) := entry
@@ -746,6 +763,12 @@ def check (strict : Environment) (full? : Option Environment := none) : IO (Arra
     if #[`OmegaInit.MethodSpecsSimp, `OmegaInit.Data.Nat.Sqrt.Lemmas, `OmegaInit.Data.Array.GetLit,
         `OmegaInit.Data.ByteArray.Bootstrap].contains port then
       checkDefEqTags strict full reference port idx
+    if port == `OmegaInit.Data.Int.Basic then
+      let some sourceIdx := reference.getModuleIdx? official | throw <| IO.userError s!"missing {official}"
+      for tag in #[defeqAttr, backwardDefeqAttr] do
+        let expected := (tag.ext.getModuleEntries reference sourceIdx).filter (· == `Int.cast_eq)
+        unless tag.ext.getModuleEntries strict idx == expected.map InitKernelPort.portName do
+          throw <| IO.userError s!"integer cast {tag.ext.name} registration differs"
     if port == `OmegaInit.Data.ByteArray.Bootstrap then
       let some officialIdx := reference.getModuleIdx? official | throw <| IO.userError s!"missing {official}"
       let expected := Meta.funIndInfoExt.getModuleEntries reference officialIdx

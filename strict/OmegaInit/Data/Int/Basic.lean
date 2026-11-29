@@ -113,3 +113,17 @@ port_definition Int.ble'
 port_definition Int.instMin with_native_code
 port_definition Int.instMax with_native_code
 attribute [instance] Omega.Int.instMin Omega.Int.instMax
+
+port_native_records IntCast
+port_definition IntCast.noConfusionType
+port_definition IntCast.noConfusion
+port_definition IntCast.mk.noConfusion
+port_definition IntCast.ctorIdx with_native_code
+port_definition instIntCastInt with_native_code
+port_definition Int.cast with_native_code
+port_proof Int.cast_eq
+port_definition instCoeTailIntOfIntCast with_native_code
+port_definition instCoeHTCTIntOfIntCast with_native_code
+attribute [instance] Omega.instIntCastInt Omega.instCoeTailIntOfIntCast Omega.instCoeHTCTIntOfIntCast
+attribute [coe, match_pattern] Omega.Int.cast
+attribute [defeq, simp] Omega.Int.cast_eq
