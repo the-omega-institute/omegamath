@@ -514,7 +514,13 @@ private unsafe def install (source publicSource : Environment) (lib out : System
         s!"\nlean_obj_res upstream = {upstreamInit}(builtin);\nif (lean_io_result_is_error(upstream)) return upstream;\nlean_dec_ref(upstream);\n" ++ after
     IO.FS.withFile file .append fun h => do
       for n in words do h.putStr (← OmegaChecks.InitPort.WordNative.wrapper source st.env n)
-      -- The seed supplies the native signature and calls this external function from its initializer.
+      -- Seed C calls these symbols from the external foundation runtime. The standalone
+      -- product supplies each wrapper in its owning native object.
+      if owner == `OmegaInit.Data.Array.Set then
+        for n in #[`Omega.Array.set, `Omega.Array.set!] do
+          if oldNative.contains n && isExtern env n then
+            h.putStr (← OmegaChecks.InitPort.WordNative.wrapper source env n)
+      -- The platform-width symbol is used during initialization.
       let width := `Omega.System.Platform.getNumBits
       if owner == `OmegaInit.Prelude && oldNative.contains width then
         if let some (.extern _ _ _ ⟨[.standard `all "omega_word_System_Platform_getNumBits"]⟩) := IR.findEnvDecl env width then
