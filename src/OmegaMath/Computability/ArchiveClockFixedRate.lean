@@ -1,0 +1,469 @@
+/-
+Copyright (c) 2026 The Omega Institute. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+-/
+module
+public import OmegaMath.Computability.ArchiveClockFractionalMean
+import all OmegaMath.Computability.ArchiveClockObservedPhaseGraph
+import all OmegaMath.Computability.ArchiveClockFractionalMean
+import all OmegaMath.Computability.ArchiveClockScaledTwoThree
+import all OmegaMath.Computability.ArchiveClockOneActionPeriod
+import all OmegaMath.Computability.ArchiveClockExactCycleCutoff
+import Init.Omega
+
+/-! Omega original.
+
+Fix the common mean charge of two positive integer clocks. Each adjacent
+phase pair contributes a directed constraint from the minimum step charge.
+Together with the observed tolerances, these constraints give the exact
+signed future gap by a minimum-weight directed walk.
+-/
+
+public section
+namespace Omega.Computability.ArchiveTables.ArchivePhaseGraph
+
+private theorem directedWalk_gap_le {V : Type} {edge : V → V → Nat → Prop}
+    (value : V → Int) (localBound : ∀ x y w, edge x y w → value y - value x ≤ (w : Int))
+    {start finish : V} {n : Nat} (path : WeightedWalk edge start n finish) :
+    value finish - value start ≤ (n : Int) := by
+  induction path with
+  | nil => omega
+  | @snoc n x y w _ link ih =>
+    have next := localBound x y w link
+    rw [← Int.ofNat_add_ofNat]
+    omega
+
+theorem exact_directed_gap {V : Type} (edge : V → V → Nat → Prop) (start finish : V)
+    (connected : ∀ target, ∃ cost, WeightedWalk edge start cost target) :
+    ∃ minCost, WeightedWalk edge start minCost finish ∧
+      (∀ cost, WeightedWalk edge start cost finish → minCost ≤ cost) ∧
+      (∀ value : V → Int, (∀ x y w, edge x y w → value y - value x ≤ (w : Int)) →
+        value finish - value start ≤ (minCost : Int)) ∧
+      (∃ value : V → Int, (∀ x y w, edge x y w → value y - value x ≤ (w : Int)) ∧
+        value finish - value start = (minCost : Int)) := by
+  classical
+  have optimal (x : V) :
+      ∃ best, WeightedWalk edge start best x ∧
+        ∀ cost, WeightedWalk edge start cost x → best ≤ cost := by
+    obtain ⟨witness, path⟩ := connected x
+    exact leastWitness _ witness path
+  let dist (x : V) := Classical.choose (optimal x)
+  have best (x : V) : WeightedWalk edge start (dist x) x ∧
+      ∀ cost, WeightedWalk edge start cost x → dist x ≤ cost :=
+    Classical.choose_spec (optimal x)
+  have startZero : dist start = 0 := Nat.eq_zero_of_le_zero ((best start).2 0 .nil)
+  refine ⟨dist finish, (best finish).1, (best finish).2, ?_, ?_⟩
+  · intro value bounded
+    exact directedWalk_gap_le value bounded (best finish).1
+  · refine ⟨fun x => (dist x : Int), ?_, ?_⟩
+    · intro x y w link
+      have extended : WeightedWalk edge start (dist x + w) y := .snoc (best x).1 link
+      have yClose := (best y).2 _ extended
+      change (dist y : Int) - (dist x : Int) ≤ (w : Int)
+      omega
+    · change (dist finish : Int) - (dist start : Int) = (dist finish : Int)
+      rw [startZero]
+      omega
+
+private theorem WeightedWalk.append {V : Type} {edge : V → V → Nat → Prop}
+    {x y z : V} {n m : Nat}
+    (first : WeightedWalk edge x n y) (last : WeightedWalk edge y m z) :
+    WeightedWalk edge x (n + m) z := by
+  induction last with
+  | nil => exact first
+  | @snoc m y z w path link ih =>
+    rw [← Nat.add_assoc]
+    exact .snoc ih link
+
+private theorem ring_walk_down {V : Type} (edge : V → V → Nat → Prop)
+    (phase : Nat → V) (p : Nat)
+    (back : ∀ k < p, ∃ cost, edge (phase (k+1)) (phase k) cost)
+    (j n : Nat) (fits : j + n ≤ p) : ∃ cost, WeightedWalk edge (phase (j+n)) cost (phase j) := by
+  induction n with
+  | zero => exact ⟨0, .nil⟩
+  | succ n ih =>
+    obtain ⟨cost, remainder⟩ := ih (by omega)
+    obtain ⟨w, link⟩ := back (j+n) (by omega)
+    have first : WeightedWalk edge (phase ((j+n)+1)) w (phase (j+n)) := by
+      simpa only [Nat.zero_add] using WeightedWalk.snoc WeightedWalk.nil link
+    exact ⟨w + cost, first.append remainder⟩
+
+private theorem ring_walk_any {V : Type} (edge : V → V → Nat → Prop)
+    (phase : Nat → V) (p : Nat)
+    (closes : phase p = phase 0)
+    (back : ∀ k < p, ∃ cost, edge (phase (k+1)) (phase k) cost)
+    (i j : Nat) (insideI : i ≤ p) (insideJ : j ≤ p) :
+    ∃ cost, WeightedWalk edge (phase i) cost (phase j) := by
+  obtain ⟨toZero, first⟩ := ring_walk_down edge phase p back 0 i (by omega)
+  obtain ⟨toTarget, last⟩ := ring_walk_down edge phase p back j (p-j) (by omega)
+  rw [show j + (p-j) = p by omega, closes] at last
+  have toOrigin : WeightedWalk edge (phase i) toZero (phase 0) := by
+    simpa only [Nat.zero_add] using first
+  exact ⟨toZero + toTarget, toOrigin.append last⟩
+
+def RateLimitedEdge (p q : Nat) (hp : 0 < p) (hq : 0 < q)
+    (observed leftSlack rightSlack : Nat → Nat) (x y : Phase p q) (w : Nat) : Prop :=
+  (∃ k, k < p + q - Nat.gcd p q ∧ w = observed k ∧
+    ((x = leftAt p q hp k ∧ y = rightAt p q hq k) ∨
+      (y = leftAt p q hp k ∧ x = rightAt p q hq k))) ∨
+  (x = leftAt p q hp 0 ∧ y = rightAt p q hq 0 ∧ w = 0) ∨
+  (x = rightAt p q hq 0 ∧ y = leftAt p q hp 0 ∧ w = 0) ∨
+  (∃ k, k < p ∧ x = leftAt p q hp (k+1) ∧ y = leftAt p q hp k ∧ w = leftSlack k) ∨
+  (∃ k, k < q ∧ x = rightAt p q hq (k+1) ∧ y = rightAt p q hq k ∧ w = rightSlack k)
+
+private theorem rateLimited_reachable (p q : Nat) (hp : 0 < p) (hq : 0 < q)
+    (observed leftSlack rightSlack : Nat → Nat) (x y : Phase p q) :
+    ∃ w, WeightedWalk (RateLimitedEdge p q hp hq observed leftSlack rightSlack) x w y := by
+  let link := RateLimitedEdge p q hp hq observed leftSlack rightSlack
+  have leftClose : leftAt p q hp p = leftAt p q hp 0 := by simp [leftAt]
+  have rightClose : rightAt p q hq q = rightAt p q hq 0 := by simp [rightAt]
+  have leftLink (k : Nat) (inside : k < p) :
+      ∃ w, link (leftAt p q hp (k+1)) (leftAt p q hp k) w :=
+    ⟨leftSlack k, Or.inr (Or.inr (Or.inr (Or.inl ⟨k, inside, rfl, rfl, rfl⟩)))⟩
+  have rightLink (k : Nat) (inside : k < q) :
+      ∃ w, link (rightAt p q hq (k+1)) (rightAt p q hq k) w :=
+    ⟨rightSlack k, Or.inr (Or.inr (Or.inr (Or.inr ⟨k, inside, rfl, rfl, rfl⟩)))⟩
+  have leftAny := ring_walk_any link (leftAt p q hp) p leftClose leftLink
+  have rightAny := ring_walk_any link (rightAt p q hq) q rightClose rightLink
+  have leftToRight : link (leftAt p q hp 0) (rightAt p q hq 0) 0 :=
+    Or.inr (Or.inl ⟨rfl, rfl, rfl⟩)
+  have rightToLeft : link (rightAt p q hq 0) (leftAt p q hp 0) 0 :=
+    Or.inr (Or.inr (Or.inl ⟨rfl, rfl, rfl⟩))
+  have fromLeft : WeightedWalk link (leftAt p q hp 0) 0 (rightAt p q hq 0) :=
+    .snoc .nil leftToRight
+  have fromRight : WeightedWalk link (rightAt p q hq 0) 0 (leftAt p q hp 0) :=
+    .snoc .nil rightToLeft
+  have viewLeft (i : Fin p) : leftAt p q hp i.val = .inl i := by
+    simp [leftAt, Nat.mod_eq_of_lt i.isLt]
+  have viewRight (i : Fin q) : rightAt p q hq i.val = .inr i := by
+    simp [rightAt, Nat.mod_eq_of_lt i.isLt]
+  cases x with
+  | inl i =>
+    rw [← viewLeft i]
+    cases y with
+    | inl j =>
+      rw [← viewLeft j]
+      exact leftAny i.val j.val (Nat.le_of_lt i.isLt) (Nat.le_of_lt j.isLt)
+    | inr j =>
+      rw [← viewRight j]
+      obtain ⟨m, first⟩ := leftAny i.val 0 (Nat.le_of_lt i.isLt) (Nat.zero_le _)
+      obtain ⟨n, last⟩ := rightAny 0 j.val (Nat.zero_le _) (Nat.le_of_lt j.isLt)
+      exact ⟨m + 0 + n, (first.append fromLeft).append last⟩
+  | inr i =>
+    rw [← viewRight i]
+    cases y with
+    | inl j =>
+      rw [← viewLeft j]
+      obtain ⟨m, first⟩ := rightAny i.val 0 (Nat.le_of_lt i.isLt) (Nat.zero_le _)
+      obtain ⟨n, last⟩ := leftAny 0 j.val (Nat.zero_le _) (Nat.le_of_lt j.isLt)
+      exact ⟨m + 0 + n, (first.append fromRight).append last⟩
+    | inr j =>
+      rw [← viewRight j]
+      exact rightAny i.val j.val (Nat.le_of_lt i.isLt) (Nat.le_of_lt j.isLt)
+
+def RateLimitedCorrections (p q : Nat) (observed leftSlack rightSlack : Nat → Nat)
+    (f g : Nat → Int) : Prop :=
+  f 0 = g 0 ∧
+  (∀ k, f (k + p) = f k) ∧ (∀ k, g (k + q) = g k) ∧
+  (∀ k, k < p + q - Nat.gcd p q → (f k - g k).natAbs ≤ observed k) ∧
+  (∀ k < p, f k - f (k + 1) ≤ (leftSlack k : Int)) ∧
+  ∀ k < q, g k - g (k + 1) ≤ (rightSlack k : Int)
+
+def phaseCorrection {p q : Nat} (f g : Nat → Int) : Phase p q → Int :=
+  Sum.elim (fun i => f i.val) (fun j => g j.val)
+
+/-- A directed phase edge may impose a one-sided charge constraint. The
+shortest directed walk gives the exact signed correction at any phase pair. -/
+theorem rate_limited_corrections_exact (p q : Nat) (hp : 0 < p) (hq : 0 < q)
+    (observed leftSlack rightSlack : Nat → Nat) (start finish : Phase p q) :
+    let edge := RateLimitedEdge p q hp hq observed leftSlack rightSlack
+    ∃ cost, WeightedWalk edge start cost finish ∧
+      (∀ n, WeightedWalk edge start n finish → cost ≤ n) ∧
+      (∀ f g, RateLimitedCorrections p q observed leftSlack rightSlack f g →
+        phaseCorrection f g finish - phaseCorrection f g start ≤ (cost : Int)) ∧
+      (∃ f g, f 0 = 0 ∧ g 0 = 0 ∧
+        RateLimitedCorrections p q observed leftSlack rightSlack f g ∧
+        phaseCorrection f g finish - phaseCorrection f g start = (cost : Int)) := by
+  let edge := RateLimitedEdge p q hp hq observed leftSlack rightSlack
+  obtain ⟨cost, route, minimal, upper, labels, labelBound, attained⟩ :=
+    exact_directed_gap edge start finish (rateLimited_reachable p q hp hq observed leftSlack rightSlack start)
+  refine ⟨cost, route, minimal, ?_, ?_⟩
+  · intro f g admissible
+    obtain ⟨origin, leftPeriod, rightPeriod, tested, leftBound, rightBound⟩ := admissible
+    have left (k : Nat) : phaseCorrection f g (leftAt p q hp k) = f k :=
+      (periodicWithin_eq_mod f (k+1) p hp (fun i _ => leftPeriod i) k (by omega)).symm
+    have right (k : Nat) : phaseCorrection f g (rightAt p q hq k) = g k :=
+      (periodicWithin_eq_mod g (k+1) q hq (fun i _ => rightPeriod i) k (by omega)).symm
+    refine upper (phaseCorrection f g) ?_
+    intro x y w link
+    rcases link with observedLink | first | second | leftLink | rightLink
+    · obtain ⟨k, early, rfl, xy | yx⟩ := observedLink
+      · obtain ⟨rfl, rfl⟩ := xy
+        rw [left, right]
+        have bound := tested k early
+        omega
+      · obtain ⟨rfl, rfl⟩ := yx
+        rw [left, right]
+        have bound := tested k early
+        omega
+    · obtain ⟨rfl, rfl, rfl⟩ := first
+      rw [left, right, origin]
+      omega
+    · obtain ⟨rfl, rfl, rfl⟩ := second
+      rw [left, right, origin]
+      omega
+    · obtain ⟨k, early, rfl, rfl, rfl⟩ := leftLink
+      simpa only [left] using leftBound k early
+    · obtain ⟨k, early, rfl, rfl, rfl⟩ := rightLink
+      simpa only [right] using rightBound k early
+  · let leftOrigin := leftAt p q hp 0
+    let rightOrigin := rightAt p q hq 0
+    let base := labels leftOrigin
+    let f (k : Nat) := labels (leftAt p q hp k) - base
+    let g (k : Nat) := labels (rightAt p q hq k) - base
+    have origin : labels rightOrigin = labels leftOrigin := by
+      have first := labelBound leftOrigin rightOrigin 0 (Or.inr (Or.inl ⟨rfl,rfl,rfl⟩))
+      have second := labelBound rightOrigin leftOrigin 0 (Or.inr (Or.inr (Or.inl ⟨rfl,rfl,rfl⟩)))
+      omega
+    have fZero : f 0 = 0 := by simp [f, base, leftOrigin]
+    have gZero : g 0 = 0 := by change labels rightOrigin - labels leftOrigin = 0; omega
+    refine ⟨f, g, fZero, gZero, ⟨fZero.trans gZero.symm, ?_, ?_, ?_, ?_, ?_⟩, ?_⟩
+    · intro k
+      simp [f, leftAt, Nat.add_mod_right]
+    · intro k
+      simp [g, rightAt, Nat.add_mod_right]
+    · intro k early
+      have first := labelBound (leftAt p q hp k) (rightAt p q hq k) (observed k)
+        (Or.inl ⟨k, early, rfl, Or.inl ⟨rfl,rfl⟩⟩)
+      have second := labelBound (rightAt p q hq k) (leftAt p q hp k) (observed k)
+        (Or.inl ⟨k, early, rfl, Or.inr ⟨rfl,rfl⟩⟩)
+      dsimp only [f, g]
+      omega
+    · intro k early
+      have bound := labelBound (leftAt p q hp (k+1)) (leftAt p q hp k) (leftSlack k)
+        (Or.inr (Or.inr (Or.inr (Or.inl ⟨k, early, rfl,rfl,rfl⟩))))
+      dsimp only [f]
+      omega
+    · intro k early
+      have bound := labelBound (rightAt p q hq (k+1)) (rightAt p q hq k) (rightSlack k)
+        (Or.inr (Or.inr (Or.inr (Or.inr ⟨k, early, rfl,rfl,rfl⟩))))
+      dsimp only [g]
+      omega
+    · have view (x : Phase p q) : phaseCorrection f g x = labels x - base := by
+        cases x with
+        | inl i => simp [phaseCorrection, f, leftAt, Nat.mod_eq_of_lt i.isLt]
+        | inr j => simp [phaseCorrection, g, rightAt, Nat.mod_eq_of_lt j.isLt]
+      rw [view, view]
+      omega
+
+private theorem fractionalPulse_at_least_one (d t k : Nat) (hd : 0 < d) (rate : d ≤ t) :
+    1 ≤ fractionalPulse d t k := by
+  have multiplicative : k*t + d ≤ (k+1)*t := by
+    rw [Nat.add_mul, Nat.one_mul]
+    omega
+  have floors := Nat.div_le_div_right (c := d) multiplicative
+  rw [Nat.add_div_right _ hd] at floors
+  simp only [fractionalPulse, fractionalFloor]
+  omega
+
+def fixedRateSlack (d t k : Nat) : Nat := (fractionalPulse d t k - 1).toNat
+
+private theorem fixedRateSlack_exact (d t k : Nat) (hd : 0 < d) (rate : d ≤ t) :
+    (fixedRateSlack d t k : Int) = fractionalPulse d t k - 1 := by
+  apply Int.toNat_of_nonneg
+  have positive := fractionalPulse_at_least_one d t k hd rate
+  omega
+
+private theorem periodic_pulse_with_divisor (d t period : Nat) (hd : 0 < d)
+    (divides : d ∣ period) (k : Nat) :
+    fractionalPulse d t (k % period) = fractionalPulse d t k := by
+  have remainder := period_reduces_to_remainder (fractionalPulse d t) d
+    (fun j => fractionalPulse_periodic d t j hd)
+  rw [remainder (k % period), remainder k, Nat.mod_mod_of_dvd k divides]
+
+private theorem fixed_rate_cycle_witness (p q d t : Nat) (hp : 0 < p) (hq : 0 < q)
+    (hd : 0 < d) (rate : d ≤ t) (pDiv : d ∣ p) (qDiv : d ∣ q)
+    (observed : Nat → Nat) (f g : Nat → Int) (fZero : f 0 = 0) (gZero : g 0 = 0)
+    (fits : RateLimitedCorrections p q observed (fixedRateSlack d t) (fixedRateSlack d t) f g) :
+    ∃ (step : TwoCycleStates p q → TwoCycleStates p q)
+      (charge : TwoCycleStates p q → Int) (l r : TwoCycleStates p q),
+      (∀ state, 0 < charge state) ∧
+      clockOrbit step l p = l ∧ clockOrbit step r q = r ∧
+      clockPrefixCharge step charge l p = fractionalFloor d t p ∧
+      clockPrefixCharge step charge r q = fractionalFloor d t q ∧
+      ∀ k, clockPrefixGap step charge l r k = f k - g k := by
+  obtain ⟨_, fPeriod, gPeriod, _, fSlack, gSlack⟩ := fits
+  have positive (side : Bool) : 0 < cyclePeriod p q side := by
+    cases side
+    · exact hp
+    · exact hq
+  let step := cycleStep p q positive
+  let l := cycleStart p q positive false
+  let r := cycleStart p q positive true
+  let potential (state : TwoCycleStates p q) := if state.1 then g state.2.val else f state.2.val
+  let charge (state : TwoCycleStates p q) :=
+    fractionalPulse d t state.2.val + potential (step state) - potential state
+  have lReturn : clockOrbit step l p = l := by
+    dsimp only [step, l]
+    rw [clockOrbit_two_cycles]
+    simp [cyclePeriod, cycleStart]
+  have rReturn : clockOrbit step r q = r := by
+    dsimp only [step, r]
+    rw [clockOrbit_two_cycles]
+    simp [cyclePeriod, cycleStart]
+  have leftPotential (k : Nat) : potential (clockOrbit step l k) = f k := by
+    dsimp only [step, l]
+    rw [clockOrbit_two_cycles]
+    exact (period_reduces_to_remainder f p fPeriod k).symm
+  have rightPotential (k : Nat) : potential (clockOrbit step r k) = g k := by
+    dsimp only [step, r]
+    rw [clockOrbit_two_cycles]
+    exact (period_reduces_to_remainder g q gPeriod k).symm
+  have leftPulse (k : Nat) : fractionalPulse d t (clockOrbit step l k).2.val =
+      fractionalPulse d t k := by
+    dsimp only [step, l]
+    rw [clockOrbit_two_cycles]
+    exact periodic_pulse_with_divisor d t p hd pDiv k
+  have rightPulse (k : Nat) : fractionalPulse d t (clockOrbit step r k).2.val =
+      fractionalPulse d t k := by
+    dsimp only [step, r]
+    rw [clockOrbit_two_cycles]
+    exact periodic_pulse_with_divisor d t q hd qDiv k
+  have leftPrefix (k : Nat) : clockPrefixCharge step charge l k = fractionalFloor d t k + f k := by
+    induction k with
+    | zero => simp [clockPrefixCharge, fractionalFloor, fZero]
+    | succ k ih =>
+      simp only [clockPrefixCharge, ih]
+      change fractionalFloor d t k + f k + (fractionalPulse d t (clockOrbit step l k).2.val +
+        potential (clockOrbit step l (k+1)) - potential (clockOrbit step l k)) = _
+      rw [leftPulse, leftPotential, leftPotential]
+      unfold fractionalPulse
+      omega
+  have rightPrefix (k : Nat) : clockPrefixCharge step charge r k = fractionalFloor d t k + g k := by
+    induction k with
+    | zero => simp [clockPrefixCharge, fractionalFloor, gZero]
+    | succ k ih =>
+      simp only [clockPrefixCharge, ih]
+      change fractionalFloor d t k + g k + (fractionalPulse d t (clockOrbit step r k).2.val +
+        potential (clockOrbit step r (k+1)) - potential (clockOrbit step r k)) = _
+      rw [rightPulse, rightPotential, rightPotential]
+      unfold fractionalPulse
+      omega
+  refine ⟨step, charge, l, r, ?_, lReturn, rReturn, ?_, ?_, ?_⟩
+  · rintro ⟨side, phase⟩
+    cases side
+    · change 0 < fractionalPulse d t phase.val + f ((phase.val+1)%p) - f phase.val
+      rw [← period_reduces_to_remainder f p fPeriod]
+      have bound := fSlack _ phase.isLt
+      rw [fixedRateSlack_exact d t _ hd rate] at bound
+      omega
+    · change 0 < fractionalPulse d t phase.val + g ((phase.val+1)%q) - g phase.val
+      rw [← period_reduces_to_remainder g q gPeriod]
+      have bound := gSlack _ phase.isLt
+      rw [fixedRateSlack_exact d t _ hd rate] at bound
+      omega
+  · rw [leftPrefix, show f p = f 0 by simpa only [Nat.zero_add] using fPeriod 0, fZero, Int.add_zero]
+  · rw [rightPrefix, show g q = g 0 by simpa only [Nat.zero_add] using gPeriod 0, gZero, Int.add_zero]
+  · intro k
+    unfold clockPrefixGap
+    rw [leftPrefix, rightPrefix]
+    omega
+
+private theorem compensated_periodic {S : Type u} (step : S → S) (charge : S → Int) (x : S)
+    (d t period : Nat) (hd : 0 < d) (divides : d ∣ period)
+    (returns : clockOrbit step x period = x)
+    (total : clockPrefixCharge step charge x period = fractionalFloor d t period) (k : Nat) :
+    clockPrefixCharge step charge x (k+period) - fractionalFloor d t (k+period) =
+      clockPrefixCharge step charge x k - fractionalFloor d t k := by
+  have periodDelta := archivePrefix_period_charge step charge x 0 period k
+    (by simpa [clockOrbit] using returns)
+  simp only [Nat.zero_add, clockPrefixCharge, Int.sub_zero] at periodDelta
+  rw [total] at periodDelta
+  obtain ⟨factor, periodEq⟩ := divides
+  have floor := fractionalFloor_add d t k factor hd
+  rw [← periodEq] at floor
+  have quotient : fractionalFloor d t period = (↑(factor * t) : Int) := by
+    rw [periodEq]
+    unfold fractionalFloor
+    rw [Nat.mul_assoc, Nat.mul_div_cancel_left _ hd]
+  rw [← quotient] at floor
+  omega
+
+private theorem compensated_step_slack {S : Type u} (step : S → S) (charge : S → Int) (x : S)
+    (d t k : Nat) (hd : 0 < d) (rate : d ≤ t) (positive : ∀ state, 0 < charge state) :
+    (clockPrefixCharge step charge x k - fractionalFloor d t k) -
+      (clockPrefixCharge step charge x (k+1) - fractionalFloor d t (k+1)) ≤
+        (fixedRateSlack d t k : Int) := by
+  have strict := positive (clockOrbit step x k)
+  rw [fixedRateSlack_exact d t k hd rate]
+  simp only [clockPrefixCharge, fractionalPulse]
+  omega
+
+/-- For fixed common mean `t / d ≥ 1`, the shortest directed observation
+walk gives the exact signed left-minus-right gap at the query tick. -/
+theorem fixed_rate_clock_gap_exact {S : Type u}
+    (p q : Nat) (hp : 0 < p) (hq : 0 < q)
+    (d t : Nat) (hd : 0 < d) (rate : d ≤ t) (pDiv : d ∣ p) (qDiv : d ∣ q)
+    (observed : Nat → Nat) (tick : Nat) :
+    let edge := RateLimitedEdge p q hp hq observed (fixedRateSlack d t) (fixedRateSlack d t)
+    let start := rightAt p q hq tick
+    let finish := leftAt p q hp tick
+    ∃ cost, WeightedWalk edge start cost finish ∧
+      (∀ n, WeightedWalk edge start n finish → cost ≤ n) ∧
+      (∀ (step : S → S) (charge : S → Int) (l r : S),
+        (∀ state, 0 < charge state) →
+        clockOrbit step l p = l → clockOrbit step r q = r →
+        clockPrefixCharge step charge l p = (↑(p * t / d) : Int) →
+        clockPrefixCharge step charge r q = (↑(q * t / d) : Int) →
+        (∀ k, k < p + q - Nat.gcd p q → (clockPrefixGap step charge l r k).natAbs ≤ observed k) →
+        clockPrefixGap step charge l r tick ≤ (cost : Int)) ∧
+      (∃ (step : TwoCycleStates p q → TwoCycleStates p q)
+        (charge : TwoCycleStates p q → Int) (l r : TwoCycleStates p q),
+        (∀ state, 0 < charge state) ∧
+        clockOrbit step l p = l ∧ clockOrbit step r q = r ∧
+        clockPrefixCharge step charge l p = (↑(p * t / d) : Int) ∧
+        clockPrefixCharge step charge r q = (↑(q * t / d) : Int) ∧
+        (∀ k, k < p + q - Nat.gcd p q → (clockPrefixGap step charge l r k).natAbs ≤ observed k) ∧
+        clockPrefixGap step charge l r tick = (cost : Int)) := by
+  obtain ⟨cost, route, minimal, upper, f, g, fZero, gZero, fits, attained⟩ :=
+    rate_limited_corrections_exact p q hp hq observed (fixedRateSlack d t) (fixedRateSlack d t)
+      (rightAt p q hq tick) (leftAt p q hp tick)
+  have phase_left (u v : Nat → Int) (periodic : ∀ k, u (k + p) = u k) :
+      phaseCorrection u v (leftAt p q hp tick) = u tick :=
+    (period_reduces_to_remainder u p periodic tick).symm
+  have phase_right (u v : Nat → Int) (periodic : ∀ k, v (k + q) = v k) :
+      phaseCorrection u v (rightAt p q hq tick) = v tick :=
+    (period_reduces_to_remainder v q periodic tick).symm
+  refine ⟨cost, route, minimal, ?_, ?_⟩
+  · intro step charge l r positive lBack rBack lTotal rTotal tested
+    let get (x : S) (k : Nat) := clockPrefixCharge step charge x k - fractionalFloor d t k
+    have lPeriod (k : Nat) : get l (k+p) = get l k :=
+      compensated_periodic step charge l d t p hd pDiv lBack lTotal k
+    have rPeriod (k : Nat) : get r (k+q) = get r k :=
+      compensated_periodic step charge r d t q hd qDiv rBack rTotal k
+    have gap (k : Nat) : get l k - get r k = clockPrefixGap step charge l r k := by
+      simp only [get, clockPrefixGap]
+      omega
+    have valid : RateLimitedCorrections p q observed (fixedRateSlack d t) (fixedRateSlack d t)
+        (get l) (get r) := by
+      refine ⟨by simp [get, clockPrefixCharge], lPeriod, rPeriod, ?_, ?_, ?_⟩
+      · intro k short
+        rw [gap]
+        exact tested k short
+      · intro k _
+        exact compensated_step_slack step charge l d t k hd rate positive
+      · intro k _
+        exact compensated_step_slack step charge r d t k hd rate positive
+    have bound := upper (get l) (get r) valid
+    rwa [phase_left _ _ lPeriod, phase_right _ _ rPeriod, gap] at bound
+  · obtain ⟨step, charge, l, r, positive, lBack, rBack, lTotal, rTotal, gap⟩ :=
+      fixed_rate_cycle_witness p q d t hp hq hd rate pDiv qDiv observed f g fZero gZero fits
+    obtain ⟨_, fPeriod, gPeriod, tested, _, _⟩ := fits
+    refine ⟨step, charge, l, r, positive, lBack, rBack, lTotal, rTotal, ?_, ?_⟩
+    · intro k short
+      rw [gap]
+      exact tested k short
+    · rw [gap, ← phase_left f g fPeriod, ← phase_right f g gPeriod, attained]
+
+
+end Omega.Computability.ArchiveTables.ArchivePhaseGraph
