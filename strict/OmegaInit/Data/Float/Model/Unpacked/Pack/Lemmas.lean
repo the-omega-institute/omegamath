@@ -15,3 +15,10 @@ import OmegaInit.Data.Nat.Div.Basic
 port_alternative_proof Float.Model.UnpackedFloat.unpackMantissa_packComponents from OmegaChecks.InitPort.Alternatives.FloatPacking
 port_alternative_proof Float.Model.UnpackedFloat.unpackExponent_packComponents from OmegaChecks.InitPort.Alternatives.FloatPacking
 port_alternative_proof Float.Model.UnpackedFloat.valid_pack from OmegaChecks.InitPort.Alternatives.FloatPacking
+
+attribute [simp] Omega.Float.Model.UnpackedFloat.unpackMantissa_packComponents
+  Omega.Float.Model.UnpackedFloat.unpackExponent_packComponents
+
+/- The pinned simp rule for valid_pack uses valid_pack._simp_1 to equate
+the validity proposition with True by propext. The constructive theorem
+valid_pack can be applied directly. -/
