@@ -78,9 +78,14 @@ private def rewriteAttributeEntries (source : Environment) (idx : ModuleIdx) (ow
         origin := .decl name post inv
         proof := InitKernelPort.translate renamed rule.proof}
       env := ext.addEntry env (.thm translated)
+  let simp := if owner == `OmegaInit.BinderNameHint then Meta.simpExtension else ext
+  if owner == `OmegaInit.BinderNameHint then
+    -- The rewriter recognizes both declarations by their literal names.
+    for entry in OmegaChecks.InitCompiler.RootNames.binderHintSimpEntries source idx level available.contains do
+      env := simp.ext.addEntry env entry
   let data ← mkModuleData env .private
   return data.entries.filter fun e =>
-    #[ext.ext.name, defeqAttr.ext.name, backwardDefeqAttr.ext.name].contains e.1
+    #[simp.ext.name, defeqAttr.ext.name, backwardDefeqAttr.ext.name].contains e.1
 
 /-- Copy the elaborator's declaration tags from the same visibility level as the constants. -/
 private def elaboratorEntries (source visible seed : Environment) (idx : ModuleIdx) (owner : Name)
@@ -372,8 +377,9 @@ unsafe def main (args : List String) : IO Unit := do
         e.1 != Meta.coeDeclAttr.ext.name && e.1 != Meta.coeExt.ext.name && e.1 != neverExtractAttr.ext.name && e.1 != auxRecExt.name && e.1 != aliasExtension.name &&
         e.1 != Meta.Match.Extension.extension.name)) ++ replacement ++ instances ++ structures ++ tags
       let mut entries := entries
-      if owner == `OmegaInit.MethodSpecsSimp || owner == `OmegaInit.Data.Nat.Sqrt.Lemmas then
-        let replaced := #[methodSpecsSimpExtension.ext.name, defeqAttr.ext.name, backwardDefeqAttr.ext.name]
+      if #[`OmegaInit.MethodSpecsSimp, `OmegaInit.Data.Nat.Sqrt.Lemmas, `OmegaInit.BinderNameHint].contains owner then
+        let simp := if owner == `OmegaInit.BinderNameHint then Meta.simpExtension else methodSpecsSimpExtension
+        let replaced := #[simp.ext.name, defeqAttr.ext.name, backwardDefeqAttr.ext.name]
         entries := entries.filter (fun e => !replaced.contains e.1) ++
           (← rewriteAttributeEntries source idx owner available level)
       if let some compiled := nameCode then

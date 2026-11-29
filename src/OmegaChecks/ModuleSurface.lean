@@ -435,7 +435,7 @@ private def checkElaboration (env full : Environment) (reference? : Option Envir
       continue
     if owner == `OmegaInit.Data.Nat.Sqrt.Lemmas && ext == backwardDefeqAttr.ext.name then
       continue
-    if #[`OmegaInit.Data.ByteArray.Bootstrap, `OmegaInit.Data.Int.Basic].contains owner &&
+    if #[`OmegaInit.Data.ByteArray.Bootstrap, `OmegaInit.Data.Int.Basic, `OmegaInit.BinderNameHint].contains owner &&
         #[defeqAttr.ext.name, backwardDefeqAttr.ext.name].contains ext then
       continue
     if owner == `OmegaInit.Data.ByteArray.Bootstrap && ext == Meta.funIndInfoExt.name then
@@ -692,7 +692,7 @@ private def checkSimp (strict reference : Environment) (owner : Name) (idx : Mod
     `OmegaInit.Data.Vector.DecidableEq, `OmegaInit.Data.Iterators.Combinators.Monadic.Attach,
     `OmegaInit.Data.Iterators.Combinators.Monadic.ULift,
     `OmegaInit.Data.Iterators.PostconditionMonad].contains owner
-  if directRules || #[`OmegaInit.Data.Order.MinMaxOn, `OmegaInit.Data.ByteArray.Bootstrap].contains owner then
+  if directRules || #[`OmegaInit.BinderNameHint, `OmegaInit.Data.Order.MinMaxOn, `OmegaInit.Data.ByteArray.Bootstrap].contains owner then
     let some officialIdx := reference.getModuleIdx? (counterpart owner)
       | throw <| IO.userError s!"missing simp registration owner for {owner}"
     let source := ext.getModuleEntries reference officialIdx
@@ -701,12 +701,22 @@ private def checkSimp (strict reference : Environment) (owner : Name) (idx : Mod
       | .global (.thm r) => r.proof.isConstOf r.origin.key &&
           strict.getModuleIdxFor? (InitKernelPort.portName r.origin.key) == some idx
       | _ => false
+      else if owner == `OmegaInit.BinderNameHint then
+        OmegaChecks.InitCompiler.RootNames.binderHintSimpEntries reference officialIdx .exported (fun n =>
+          strict.getModuleIdxFor? n == some idx)
       else source
     unless entries.size == expected.size do throw <| IO.userError s!"simp theorem count differs in {owner}"
     for (entry, pinnedEntry) in entries.zip expected do
-      let .global (.thm ported) := entry | throw <| IO.userError s!"expected global simp theorem in {owner}"
-      let .global (.thm rule) := pinnedEntry | throw <| IO.userError s!"expected pinned simp theorem in {owner}"
-      checkSimpTheorem strict reference idx officialIdx ported rule
+      match entry, pinnedEntry with
+      | .global (.thm ported), .global (.thm rule) =>
+        checkSimpTheorem strict reference idx officialIdx ported rule
+      | .global (.toUnfoldThms n eqns), .global (.toUnfoldThms m originals) =>
+        unless n == InitKernelPort.portName m && eqns == originals.map InitKernelPort.portName do
+          throw <| IO.userError s!"simp unfolding equations differ for {n}"
+      | .global (.toUnfold n), .global (.toUnfold m) =>
+        unless n == InitKernelPort.portName m && strict.hasExposedBody n do
+          throw <| IO.userError s!"simp unfolding differs for {n}"
+      | _, _ => throw <| IO.userError s!"simp entry kind differs in {owner}"
     return
   if owner == `OmegaInit.Data.Int.Basic then
     let some officialIdx := reference.getModuleIdx? (counterpart owner)
@@ -777,7 +787,7 @@ def check (strict : Environment) (full? : Option Environment := none) : IO (Arra
     let official := counterpart port
     let reference := withImportedAliases (← importModules #[{module := official}] {} (level := .exported))
     checkElaboration strict full (some pinned) port idx
-    if #[`OmegaInit.MethodSpecsSimp, `OmegaInit.Data.Nat.Sqrt.Lemmas, `OmegaInit.Data.Array.GetLit,
+    if #[`OmegaInit.BinderNameHint, `OmegaInit.MethodSpecsSimp, `OmegaInit.Data.Nat.Sqrt.Lemmas, `OmegaInit.Data.Array.GetLit,
         `OmegaInit.Data.ByteArray.Bootstrap].contains port then
       checkDefEqTags strict full reference port idx
     if port == `OmegaInit.Data.Iterators.Combinators.Monadic.Attach then

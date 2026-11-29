@@ -73,7 +73,7 @@ public def natPrimitives := #[
   `instHAdd, `instOfNatNat, `rfl]
 
 private def primitiveName (name : Name) :=
-  [`Nat.div, `Nat.mod, `Nat.gcd, `Nat.xor].contains name || taskPrimitives.contains name || thunkPrimitives.contains name ||
+  [`Nat.div, `Nat.mod, `Nat.gcd, `Nat.xor, `binderNameHint].contains name || taskPrimitives.contains name || thunkPrimitives.contains name ||
     coercionPrimitives.contains name || scientificPrimitives.contains name || binderAnnotations.contains name || natPrimitives.contains name || enumPrimitives.contains name
 
 /-- The resolver looks up generated theorem names under their physical parent before consulting aliases. -/
@@ -88,6 +88,15 @@ private def primitiveUnfolding (name : Name) : Bool :=
 
 public def usesRoot (name : Name) := primitiveName name || reservedEquation name || primitiveUnfolding name
 
+/-- Keep the pinned simp entries whose marker and equation are present in this product. -/
+public def binderHintSimpEntries (source : Environment) (idx : ModuleIdx) (level : OLeanLevel)
+    (available : Name → Bool) :=
+  (Meta.simpExtension.ext.getModuleEntries source idx (level := level)).filter fun
+    | .global (.thm rule) => available rule.origin.key
+    | .global (.toUnfold n) => available n
+    | .global (.toUnfoldThms n eqns) => available n && eqns.all available
+    | .scoped .. => false
+
 /-- Quotient primitives have fixed kernel names. Their public Omega definitions use
 the original binder types, referring to Omega constructors and to the kernel equality. -/
 public def quotientPrimitives := #[`Quot, `Quot.mk, `Quot.ind, `Quot.lift]
@@ -101,6 +110,7 @@ public def quotientInterface (ci : ConstantInfo) : DefinitionVal :=
     all := [name], hints := .regular 1, safety := .safe }
 
 public def isPrimitive (owner name : Name) : Bool :=
+  (owner == `OmegaInit.BinderNameHint && name == `binderNameHint) ||
   (owner == `OmegaInit.Data.Nat.Gcd && name == `Nat.gcd) ||
   (owner == `OmegaInit.Data.Nat.Bitwise.Basic && name == `Nat.xor) ||
   (owner.getRoot == `OmegaInit && reservedEquation name) ||

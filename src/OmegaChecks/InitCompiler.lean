@@ -32,6 +32,12 @@ builtin_initialize
       (`coeSortNotation, coeSortNotation)] do
     addBuiltinLeadingParser `term (`OmegaChecks.InitCompiler ++ name) (coercionParser descr) 1000
 
+/-- Register a pre-order simp rule with Lean's pinned attribute syntax in a prelude module. -/
+@[command_parser, builtin_command_parser] def simpPre := leading_parser "port_simp_pre " >> ident
+@[builtin_command_elab simpPre] def elabSimpPre : CommandElab := fun stx => do
+  let decl : Ident := ⟨stx[1]⟩
+  elabCommand (← `(attribute [simp ↓] $decl))
+
 @[command_parser, builtin_command_parser] def frontendSyntax := leading_parser "port_frontend_syntax"
 
 @[builtin_command_elab frontendSyntax] def elabFrontendSyntax : CommandElab := fun _ => do
