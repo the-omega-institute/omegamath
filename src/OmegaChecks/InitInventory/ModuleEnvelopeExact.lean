@@ -1,6 +1,7 @@
 module
 public import Init.Grind.Module.OfNatModule
 import all Init.Grind.Module.Envelope
+import all OmegaChecks.InitInventory.Quotient
 import Lean
 meta import OmegaChecks.InitInventory.Replay
 
@@ -54,17 +55,19 @@ private theorem middle (a b c : α) : a + (b + c) = b + (a + c) :=
   (AddCommMonoid.add_assoc a b c).symm.trans
     ((congrArg (· + c) (AddCommMonoid.add_comm a b)).trans (AddCommMonoid.add_assoc b a c))
 
+private theorem translated (a b k : α) : r α (a + k, b + k) (a, b) := by
+  refine ⟨0, congrArg (· + 0) ?_⟩
+  calc (a + k) + b = b + (a + k) := AddCommMonoid.add_comm _ _
+       _ = b + (k + a) := congrArg (b + ·) (AddCommMonoid.add_comm a k)
+       _ = (b + k) + a := (AddCommMonoid.add_assoc b k a).symm
+
 /-- A branch on representatives respects the official envelope relation exactly when
 adding one common summand to its two coordinates preserves the branch. -/
 theorem respectsIffShift {β : Sort v} (f : α × α → β) :
     (∀ p q, r α p q → f p = f q) ↔ (∀ a b k, f (a + k, b + k) = f (a, b)) := by
   constructor
   · intro respects a b k
-    apply respects
-    refine ⟨0, congrArg (· + 0) ?_⟩
-    calc (a + k) + b = b + (a + k) := AddCommMonoid.add_comm _ _
-         _ = b + (k + a) := congrArg (b + ·) (AddCommMonoid.add_comm a k)
-         _ = (b + k) + a := (AddCommMonoid.add_assoc b k a).symm
+    exact respects _ _ (translated a b k)
   · rintro shift ⟨a, b⟩ ⟨c, d⟩ ⟨k, h⟩
     apply (shift a b (d + k)).symm.trans
     apply Eq.trans _ (shift c d (b + k))
@@ -151,18 +154,99 @@ theorem liftInt_mk (shift : Diagonal α) (n : Int) (a b : α) :
     liftInt shift n (Q.mk (a, b)) =
     (if n < 0 then Q.mk (n.natAbs • b, n.natAbs • a) else Q.mk (n.natAbs • a, n.natAbs • b)) := by rfl
 
+/-- The individual coherence premises of the five lifts in the pinned implementation. -/
+abbrev UnaryCoherence (f : α × α → Q α) := ∀ a b, r α a b → f a = f b
+
+abbrev BinaryCoherence (f : α × α → α × α → Q α) :=
+  ∀ {a b c d}, r α a c → r α b d → f a b = f c d
+
+abbrev NegCoherence (α : Type u) [NatModule α] :=
+  UnaryCoherence (fun (a, b) => Q.mk (α := α) (b, a))
+abbrev NatCoherence (α : Type u) [NatModule α] (n : Nat) :=
+  UnaryCoherence (fun (a, b) => Q.mk (α := α) (n • a, n • b))
+abbrev IntCoherence (α : Type u) [NatModule α] (n : Int) :=
+  UnaryCoherence (fun (a, b) => if n < 0 then Q.mk (α := α) (n.natAbs • b, n.natAbs • a)
+    else Q.mk (n.natAbs • a, n.natAbs • b))
+abbrev AddCoherence (α : Type u) [NatModule α] :=
+  BinaryCoherence (fun (a, b) (c, d) => Q.mk (α := α) (a + c, b + d))
+abbrev SubCoherence (α : Type u) [NatModule α] :=
+  BinaryCoherence (fun (a, b) (c, d) => Q.mk (α := α) (a + d, c + b))
+
+private theorem unaryOfLift (s : Diagonal α) (op : Q α → Q α) :
+    UnaryCoherence (fun p => op (Q.mk p)) :=
+  fun _ _ h => congrArg op (relatedOfDiagonal s h)
+
+private theorem binaryOfLift (s : Diagonal α) (op : Q α → Q α → Q α) :
+    BinaryCoherence (fun p q => op (Q.mk p) (Q.mk q)) :=
+  fun {_} {b} {c} {_} h₁ h₂ =>
+    (congrArg (fun x => op x (Q.mk b)) (relatedOfDiagonal s h₁)).trans
+      (congrArg (op (Q.mk c)) (relatedOfDiagonal s h₂))
+
+theorem negCoherenceIff : NegCoherence α ↔ Diagonal α := by
+  constructor
+  · intro h a b k
+    exact h _ _ (translated b a k)
+  · intro s
+    exact unaryOfLift s (liftNeg s)
+
+theorem natCoherenceIff : (∀ n, NatCoherence α n) ↔ Diagonal α := by
+  constructor
+  · intro h a b k
+    have e := h 1 _ _ (translated a b k)
+    change Q.mk (1 • (a + k), 1 • (b + k)) = Q.mk (1 • a, 1 • b) at e
+    simpa only [NatModule.one_nsmul] using e
+  · intro s n
+    exact unaryOfLift s (liftNat s n)
+
+theorem intCoherenceIff : (∀ n, IntCoherence α n) ↔ Diagonal α := by
+  constructor
+  · intro h a b k
+    have e := h 1 _ _ (translated a b k)
+    change Q.mk (1 • (a + k), 1 • (b + k)) = Q.mk (1 • a, 1 • b) at e
+    simpa only [NatModule.one_nsmul] using e
+  · intro s n
+    exact unaryOfLift s (liftInt s n)
+
+theorem addCoherenceIff : AddCoherence α ↔ Diagonal α := by
+  constructor
+  · intro h a b k
+    have e := h (translated a b k) (show r α (0,0) (0,0) from ⟨0, rfl⟩)
+    change Q.mk ((a + k) + 0, (b + k) + 0) = Q.mk (a + 0, b + 0) at e
+    simpa only [AddCommMonoid.add_zero] using e
+  · intro s
+    exact binaryOfLift s (liftAdd s)
+
+theorem subCoherenceIff : SubCoherence α ↔ Diagonal α := by
+  constructor
+  · intro h a b k
+    have e := h (translated a b k) (show r α (0,0) (0,0) from ⟨0, rfl⟩)
+    change Q.mk ((a + k) + 0, 0 + (b + k)) = Q.mk (a + 0, 0 + b) at e
+    simpa only [AddCommMonoid.add_zero, AddCommMonoid.zero_add] using e
+  · intro s
+    exact binaryOfLift s (liftSub s)
+
+/-- Cancellation and the prescribed computations on representatives force diagonal
+invariance for any choice of target carrier and point constructor. -/
+theorem translatesOfCancellation {α : Type u} [Add α] [Zero α] {β : Sort v}
+    (zeroAdd : ∀ x : α, 0 + x = x) (addZero : ∀ x : α, x + 0 = x)
+    (point : α × α → β) (add : β → β → β) (neg : β → β)
+    (ha : ∀ a b c d : α, add (point (a, b)) (point (c, d)) = point (a + c, b + d))
+    (hn : ∀ a b : α, neg (point (a, b)) = point (b, a))
+    (hc : ∀ x, add (neg x) x = point (0, 0)) : ∀ a b k : α, point (a + k, b + k) = point (a, b) := by
+  intro a b k
+  have base := hc (point (k, 0))
+  rw [hn, ha, zeroAdd, addZero] at base
+  calc point (a + k, b + k) = add (point (a, b)) (point (k, k)) := (ha _ _ _ _).symm
+       _ = add (point (a, b)) (point (0, 0)) := congrArg (add (point (a, b))) base
+       _ = point (a, b) := by rw [ha, addZero, addZero]
+
 /-- The pinned addition and negation on representatives, together with cancellation,
 already imply the translation law for every pair. -/
 theorem diagonalOfCancellation (add : Q α → Q α → Q α) (neg : Q α → Q α)
     (ha : ∀ a b c d : α, add (Q.mk (a, b)) (Q.mk (c, d)) = Q.mk (a + c, b + d))
     (hn : ∀ a b : α, neg (Q.mk (a, b)) = Q.mk (b, a))
-    (hc : ∀ x, add (neg x) x = Q.mk (0, 0)) : Diagonal α := by
-  intro a b k
-  have base := hc (Q.mk (k, 0))
-  rw [hn, ha, AddCommMonoid.zero_add, AddCommMonoid.add_zero] at base
-  calc Q.mk (a + k, b + k) = add (Q.mk (a, b)) (Q.mk (k, k)) := (ha _ _ _ _).symm
-       _ = add (Q.mk (a, b)) (Q.mk (0, 0)) := congrArg (add (Q.mk (a, b))) base
-       _ = Q.mk (a, b) := by rw [ha, AddCommMonoid.add_zero, AddCommMonoid.add_zero]
+    (hc : ∀ x, add (neg x) x = Q.mk (0, 0)) : Diagonal α :=
+  translatesOfCancellation AddCommMonoid.zero_add AddCommMonoid.add_zero Q.mk add neg ha hn hc
 
 theorem cancelOfDiagonal (shift : Diagonal α) (x : Q α) :
     liftAdd shift (liftNeg shift x) x = Q.mk (0, 0) := by
@@ -188,13 +272,24 @@ theorem diagonalIffCancellation : Diagonal α ↔
 
 end
 
+open RepresentativeQuotient in
+/-- With representatives as quotient points, no addition and negation can realize both
+pinned constructor rules and the cancellation law on all inputs. -/
+theorem incompatibleRepresentativeLaws (rel : Nat × Nat → Nat × Nat → Prop)
+    (add : Nat × Nat → Nat × Nat → Nat × Nat) (neg : Nat × Nat → Nat × Nat)
+    (ha : ∀ a b c d : Nat, add (a, b) (c, d) = (a + c, b + d))
+    (hn : ∀ a b : Nat, neg (a, b) = (b, a))
+    (hc : ∀ x, add (neg x) x = (0, 0)) : False :=
+  refuteEnvelopeCancellation rel
+    (translatesOfCancellation Nat.zero_add Nat.add_zero (point rel) add neg ha hn hc 0 0 1)
+
 open Lean in
 run_cmd
   let env ← getEnv
-  let ops := [(``IntModule.OfNatModule.add, ``liftAdd), (``IntModule.OfNatModule.neg, ``liftNeg),
-    (``IntModule.OfNatModule.sub, ``liftSub), (``IntModule.OfNatModule.nsmul, ``liftNat),
-    (``IntModule.OfNatModule.zsmul, ``liftInt)]
-  for (name, replacement) in ops do
+  let ops := [(``IntModule.OfNatModule.add, ``liftAdd, ``AddCoherence),
+    (``IntModule.OfNatModule.neg, ``liftNeg, ``NegCoherence), (``IntModule.OfNatModule.sub, ``liftSub, ``SubCoherence),
+    (``IntModule.OfNatModule.nsmul, ``liftNat, ``NatCoherence), (``IntModule.OfNatModule.zsmul, ``liftInt, ``IntCoherence)]
+  for (name, replacement, coherence) in ops do
     let ci ← getConstInfo replacement
     let levels := ci.levelParams.map Level.param
     Elab.Command.liftTermElabM <| Meta.forallBoundedTelescope ci.type (some 3) fun args _ => do
@@ -203,8 +298,20 @@ run_cmd
       let pinned := mkApp2 (mkConst name levels) carrier inst
       unless Kernel.isDefEqGuarded env (← getLCtx) candidate pinned do
         throwError "conditional lift differs from pinned operation {name}"
+    let upstream ← getConstInfo name
+    let scalar := name == ``IntModule.OfNatModule.nsmul || name == ``IntModule.OfNatModule.zsmul
+    let binary := name == ``IntModule.OfNatModule.add || name == ``IntModule.OfNatModule.sub
+    Elab.Command.liftTermElabM <| Meta.lambdaTelescope (upstream.instantiateValueLevelParams! levels) fun xs body => do
+      let expectedHead := if binary then ``Q.liftOn₂ else ``Quot.liftOn
+      unless body.getAppFn.isConstOf expectedHead do throwError "unexpected quotient lift in {name}: {body}"
+      let obligation ← Meta.inferType body.getAppArgs.back!
+      let obligationType := mkAppN (mkConst coherence levels) (xs.extract 0 (if scalar then 3 else 2))
+      unless Kernel.isDefEqGuarded env (← getLCtx) obligation obligationType do
+        throwError "incorrect coherence premise for {name}"
   let official ← importModules #[{module := `Init}] {} (level := .private)
   let _ ← replayBoundaryDependencies official env [``respectsIffShift, ``relatedOfDiagonal, ``diagonalIffCancellation,
+    ``negCoherenceIff, ``natCoherenceIff, ``intCoherenceIff, ``addCoherenceIff, ``subCoherenceIff,
+    ``incompatibleRepresentativeLaws,
     ``liftAdd_mk, ``liftSub_mk, ``liftNat_mk, ``liftInt_mk, ``liftNeg_mk]
 
 end OmegaChecks.InitBoundaries.ModuleEnvelopeExact
