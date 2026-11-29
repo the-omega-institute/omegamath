@@ -36,7 +36,8 @@ private def operations := #[`Omega.ST.pure, `Omega.ST.bind, `Omega.EST.pure, `Om
 
 private def referenceWrappers := #[`Omega.ST.Prim.Ref.modifyUnsafe, `Omega.ST.mkRef, `Omega.ST.Ref.put, `Omega.ST.Ref.swap, `Omega.ST.Ref.set, `Omega.ST.Ref.modify, `Omega.ST.Ref.ptrEq]
 
-public unsafe def install (lib output : System.FilePath) (interpreter : Bool) : IO Unit := do
+public unsafe def install (lib output : System.FilePath) (interpreter : Bool)
+    (mixed : Option (System.FilePath × System.FilePath)) : IO Unit := do
   let original ← importModules #[{module := `Init.System.ST}] {}
   verify original `Void.mk #[(.erased, false), (.tobject, false)] .void "lean_void_mk"
   verify original `ST.Prim.mkRef #[(.erased, false), (.erased, false), (.tobject, false), (.void, false)]
@@ -133,10 +134,23 @@ public unsafe def install (lib output : System.FilePath) (interpreter : Bool) : 
       unless (impureSigExt.getModuleEntries publicEnv idx).any (·.name == modifyUnsafe) do
         throw <| IO.userError s!"missing exported native signature for {modifyUnsafe}"
     emitBridge compiled owner "src/OmegaChecks/InitPort/reference_runtime.c" output
+    if let some (seed, destination) := mixed then
+      searchPathRef.set [seed]
+      let source ← importModules imports {}
+      -- The seed and the adapter can compile the same root with different boxed helpers.
+      -- Keep each missing helper and resolve calls to existing entries through their signatures.
+      let supplement := impureExt.modifyState compiled fun decls =>
+        decls.foldl (init := decls) fun kept n _ =>
+          if (IR.findEnvDecl source n).isSome then kept.erase n else kept
+      emitBridge supplement owner "src/OmegaChecks/InitPort/reference_runtime.c" destination
 
 end ReferenceNative
 
 public unsafe def main (args : List String) : IO Unit := do
   let (interpreter, args) := if args.head? == some "--interpreter" then (true, args.drop 1) else (false, args)
-  let [lib, output] := args | throw <| IO.userError "expected strict library and native C output"
-  ReferenceNative.install lib output interpreter
+  match args with
+  | [lib, output] => ReferenceNative.install lib output interpreter none
+  | [lib, output, seed, mixed] =>
+    if interpreter then throw <| IO.userError "mixed native output requires compiled code"
+    ReferenceNative.install lib output false (some (seed, mixed))
+  | _ => throw <| IO.userError "expected strict library, C output, and optionally a seed library and mixed C output"

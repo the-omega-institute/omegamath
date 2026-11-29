@@ -233,8 +233,9 @@ def compile_generated(stage, product, graph, seed_ir, owners=None, *, before_own
             parts = [seed_files[owner]] if owner in seed_owners else []
             if adapter := adapters.get(init_suffix(source)):
                 adapter_source, obj = adapter
-                if owner == "OmegaInit.Core" and (stage / "task-mixed.c").is_file():
-                    adapter_source = stage / "task-mixed.c"
+                supplement = stage / (adapter_source.stem + "-mixed.c")
+                if supplement.is_file():
+                    adapter_source = supplement
                 parts.append(adapter_source)
                 if owner == "OmegaInit.Prelude" and adapter_source == literals and macro_source.is_file():
                     parts.append(macro_source)

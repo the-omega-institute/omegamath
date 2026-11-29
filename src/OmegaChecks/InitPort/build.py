@@ -145,7 +145,10 @@ def compile_tasks(stage, product, artifact, inventory, raw):
 
 def install_state_runtime(stage, product, artifact, tool, filename):
     bridge = stage / (filename + ".c")
-    run("lake", "env", "lean", "--run", HERE / (tool + "Native.lean"), artifact, bridge)
+    mixed = []
+    if tool == "Reference" and (stage / "seed-native/OmegaInit/System/ST.c").is_file():
+        mixed = [stage / "seed", stage / "reference-mixed.c"]
+    run("lake", "env", "lean", "--run", HERE / (tool + "Native.lean"), artifact, bridge, *mixed)
     if not bridge.exists():
         return []
     native = product / "native"
