@@ -2,8 +2,10 @@ module
 meta import OmegaChecks.InitPort.StrictReplay
 import OmegaChecks.InitPort.StrictReplay
 meta import OmegaChecks.InitPort.Translation
+meta import OmegaChecks.InitInventory.ReferenceReadErasure
 meta import OmegaChecks.InitInventory.ReferenceSelection
 import OmegaChecks.InitPort.Translation
+import all OmegaChecks.InitInventory.ReferenceReadErasure
 import all OmegaChecks.InitInventory.ReferenceSelection
 
 open Lean InitKernelPort OmegaChecks.InitBoundaries
@@ -11,7 +13,8 @@ open Lean InitKernelPort OmegaChecks.InitBoundaries
 /-- Reuse each official read specialization but return a selector using the actual strict allocation. -/
 public def main (args : List String) : IO Unit := do
   let lib :: evidence :: output :: owners := args | throw <| IO.userError "expected strict library, strict proof module, output, and owners"
-  let official ← importModules #[{module := `OmegaChecks.InitInventory.ReferenceSelection, importAll := true},
+  let official ← importModules #[{module := `OmegaChecks.InitInventory.ReferenceReadErasure, importAll := true},
+    {module := `OmegaChecks.InitInventory.ReferenceSelection, importAll := true},
     {module := `Init.Internal.Order.MonadTail, importAll := true}] {} (level := .private)
   let owners := owners.toArray.map String.toName
   searchPathRef.set [evidence, lib]
@@ -83,6 +86,16 @@ public def main (args : List String) : IO Unit := do
         Kernel.isDefEqGuarded env {} target output do
       throw <| IO.userError s!"incorrect strict state selection from {name}"
     checked := checked.push (owner.toString, name.toString, n.toString)
-  let _ ← OmegaChecks.InitPort.replayStrict kernelEnv (checked.map fun (_, _, witness) => witness.toName)
+  let mut roots := checked.map fun (_, _, witness) => witness.toName
+  for (name, observer, valueProof) in ReferenceReadErasure.witnesses do
+    unless checked.any (fun (_, n, _) => n.toName == name) do continue
+    let some ci := official.find? name | throw <| IO.userError s!"missing original {name}"
+    let some observerInfo := official.find? observer | throw <| IO.userError s!"missing reference observer {observer}"
+    let .forallE _ input _ _ := observerInfo.type | throw <| IO.userError s!"missing candidate argument at {observer}"
+    unless Kernel.isDefEqGuarded official {} input ci.type do
+      throw <| IO.userError s!"reference observer has a different input from {name}"
+    kernelEnv ← OmegaChecks.InitPort.restoreEvidence official kernelEnv valueProof
+    roots := roots.push (portName valueProof)
+  let count ← OmegaChecks.InitPort.replayStrict kernelEnv roots
   IO.FS.writeFile output (toJson (checked.map fun (owner, name, proof) => #[owner, name, proof])).compress
-  IO.println s!"Replayed {checked.size} strict reference and state interfaces implying explicit selection on Type with zero axioms."
+  IO.println s!"Replayed {checked.size} strict selection witnesses and {roots.size - checked.size} singleton reference observations over {count} declarations with zero axioms."
