@@ -1,5 +1,6 @@
 import Lean
 import Lean.Replay
+import OmegaChecks.InitCompiler.AutoParam
 import OmegaChecks.InitCompiler.Proofs
 import OmegaChecks.InitCompiler.Recursion
 import OmegaChecks.InitCompiler.FiniteCollectors
@@ -39,9 +40,17 @@ private def usedConstants (e : Expr) : NameSet := Id.run do
       deps := (deps.insert `List.cons).insert `Char.ofNat
   return deps
 
-def translateDecl (info : ConstantInfo) (type body : Expr) : Except String Declaration := do
+def translateDecl (info : ConstantInfo) (type body : Expr)
+    (available : Name → Bool := fun _ => false) : Except String Declaration := do
   let rename := portName
-  let val (v : ConstantVal) := { v with name := rename v.name, type := translate rename type }
+  let translated := translate rename type
+  -- The elaborator reads the root autoParam and the tactic supplied by the strict seed.
+  let signature := if OmegaChecks.InitCompiler.AutoParam.hasDefaults info.name then
+    let annotated := OmegaChecks.InitCompiler.AutoParam.annotate info.name translated
+    let originalNames := translated.getUsedConstantsAsSet
+    if annotated.getUsedConstants.all (fun n => originalNames.contains n || available n) then annotated else translated
+    else translated
+  let val (v : ConstantVal) := {v with name := rename v.name, type := signature}
   if (info.isUnsafe && !OmegaChecks.InitPort.UnsafeRuntime.isOriginal info false) || info.isPartial then throw "unsafe/partial"
   if invalidExpr type || invalidExpr body then throw "open term or unsupported string literal"
   let body := translate rename body
@@ -665,7 +674,7 @@ partial def visit (n : Name) : M Bool := do
     for dep in usedConstants value do
       if dep == n && OmegaChecks.InitPort.PointerList.isOriginal ci false then continue
       if !(← visit dep) then return .blocked "unavailable dependency" (some dep)
-    let .ok decl := translateDecl ci type value | return .blocked "open term"
+    let .ok decl := translateDecl ci type value c.base.contains | return .blocked "open term"
     let check := if budget == c.maxHeartbeats then checkWithRetry else checkDecl
     match ← check (← get).env decl budget with
     | .error ex =>
