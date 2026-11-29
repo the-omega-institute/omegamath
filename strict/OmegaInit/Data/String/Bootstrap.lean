@@ -37,3 +37,7 @@ port_definition String.push.match_1 with_native_code keeping_private_names
 port_private_declaration String.push.match_2 keeping_private_names
 port_proof String.push._proof_5 by_constructive_casts
 port_definition String.push with_native_code keeping_private_names with_pinned_visibility
+
+port_definition String.singleton with_native_code with_pinned_visibility
+port_definition Char.toString with_native_code with_pinned_visibility
+attribute [inline] Omega.String.singleton Omega.Char.toString

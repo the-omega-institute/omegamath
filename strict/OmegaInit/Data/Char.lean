@@ -7,4 +7,6 @@ module
 
 prelude
 public import OmegaInit.Data.Char.Basic
+public import OmegaInit.Data.Char.Lemmas
+public import OmegaInit.Data.Char.Order
 public import OmegaInit.Data.Char.Ordinal

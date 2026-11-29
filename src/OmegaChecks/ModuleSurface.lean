@@ -141,7 +141,7 @@ private def hasPinnedGrindPatterns (owner : Name) : Bool :=
 
 private def hasPinnedDeprecations (owner : Name) : Bool :=
   hasPartialLexicographicOrder owner ||
-    #[`OmegaInit.Core, `OmegaInit.Data.List.Pairwise, `OmegaInit.Data.Int.Gcd, `OmegaInit.Data.Int.ToString, `OmegaInit.Data.Order.MinMaxOn, `OmegaInit.Data.Order.LemmasExtra, `OmegaInit.Data.List.SplitOn.Basic,
+    #[`OmegaInit.Core, `OmegaInit.Data.Char.Lemmas, `OmegaInit.Data.List.Pairwise, `OmegaInit.Data.Int.Gcd, `OmegaInit.Data.Int.ToString, `OmegaInit.Data.Order.MinMaxOn, `OmegaInit.Data.Order.LemmasExtra, `OmegaInit.Data.List.SplitOn.Basic,
       `OmegaInit.Data.Iterators.Consumers.Monadic.Partial, `OmegaInit.Data.Stream, `OmegaInit.Omega.IntList].contains owner
 
 /-- The opaque .olean payload can be decoded only by its registered extension. Unknown

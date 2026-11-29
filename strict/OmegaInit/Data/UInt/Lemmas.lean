@@ -31,3 +31,28 @@ port_proof UInt32.lt_trans using transLT
 
 private theorem natBound (x : Omega.UInt32) : Nat.lt x.toNat Omega.UInt32.size := x.toBitVec.toFin.isLt
 port_proof UInt32.toNat_lt using natBound
+
+namespace Omega.UInt32
+
+public protected theorem not_le {a b : UInt32} : Iff (Not (Nat.le a.toNat b.toNat)) (Nat.lt b.toNat a.toNat) :=
+  Nat.not_le
+
+public protected theorem not_lt {a b : UInt32} : Iff (Not (Nat.lt a.toNat b.toNat)) (Nat.le b.toNat a.toNat) :=
+  Iff.intro Nat.le_of_not_gt Nat.not_lt_of_ge
+
+public protected theorem le_refl (a : UInt32) : Nat.le a.toNat a.toNat := Nat.le_refl _
+public protected theorem lt_irrefl (a : UInt32) : Not (Nat.lt a.toNat a.toNat) := Nat.lt_irrefl _
+public protected theorem le_trans {a b c : UInt32} :
+    Nat.le a.toNat b.toNat → Nat.le b.toNat c.toNat → Nat.le a.toNat c.toNat := Nat.le_trans
+public protected theorem le_total (a b : UInt32) : Or (Nat.le a.toNat b.toNat) (Nat.le b.toNat a.toNat) :=
+  Nat.le_total _ _
+public protected theorem lt_asymm {a b : UInt32} : Nat.lt a.toNat b.toNat → Not (Nat.lt b.toNat a.toNat) :=
+  fun h => Nat.not_lt_of_ge (Nat.le_of_lt h)
+public protected theorem ne_of_lt {a b : UInt32} (h : Nat.lt a.toNat b.toNat) : Ne a b :=
+  fun e => Nat.ne_of_lt h (congrArg UInt32.toNat e)
+
+end Omega.UInt32
+
+port_proof UInt32.toNat_inj by_constructive_rules
+port_proof UInt32.le_antisymm_iff by_constructive_rules
+port_proof UInt32.le_antisymm by_constructive_rules
