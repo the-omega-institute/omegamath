@@ -85,6 +85,17 @@ class CoverageTest(unittest.TestCase):
             with self.subTest(changes=changes), self.assertRaisesRegex(ValueError, "uncertified public flat order index"):
                 check_coverage({**data, "declarations": [{**row, **changes}]})
 
+    def test_empty_read_major_requires_the_public_recursor_certificate(self):
+        owner, name = "Init.Data.ByteArray.Basic", "ByteArray.forInUnsafe.loop"
+        row = site(owner, name, kind="definition", unsafe=True, kernelReductionAxiom="lcProof",
+                   logicalConsequence="False", logicalConsequenceWitness="OmegaChecks.InitBoundaries.ByteArrayReads.noForInBound")
+        self.assertEqual(check_coverage(inventory(row)), (0, [(owner, name)]))
+        data = inventory({**row, "publicEmptyReadMajor": "False"})
+        with self.assertRaisesRegex(ValueError, "uncertified empty-read major premise"):
+            check_coverage(data)
+        data["certifiedEmptyReadMajors"] = [[owner, name, "False"]]
+        self.assertEqual(check_coverage(data), (0, []))
+
     def test_unsafe_cast_requires_its_pinned_kernel_reduction(self):
         cast = site("Init.Prelude", "unsafeCast", kind="definition", unsafe=True,
                     impliesAxiom="sorryAx", reductionWitness="sorryAxFromUnsafeCast")

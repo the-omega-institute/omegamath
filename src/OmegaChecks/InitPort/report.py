@@ -297,6 +297,10 @@ def check_coverage(official):
     by_public_lift = {(owner, name): path for owner, name, path in lift_paths}
     if len(lift_paths) != len(by_public_lift):
         raise ValueError("repeated public lift coherence certificate")
+    majors = official.get("certifiedEmptyReadMajors", [])
+    empty_read_majors = {(o, n): t for o, n, t in majors}
+    if len(empty_read_majors) != len(majors):
+        raise ValueError("repeated empty-read major premise certificate")
     indices = official.get("certifiedFlatOrderIndices", [])
     flat_order_indices = {(owner, name): target for owner, name, target in indices}
     if len(flat_order_indices) != len(indices):
@@ -372,6 +376,12 @@ def check_coverage(official):
                 cast_refuter != "OmegaChecks.InitBoundaries.noSafeCastAtProp" or
                 row["kind"] != "definition" or row.get("partial")):
             raise ValueError(f"invalid safe cast refutation for {site}")
+        major = empty_read_majors.pop(site, None)
+        if row.get("publicEmptyReadMajor") != major or (major is not None and (
+                major != "False" or owner != "Init.Data.ByteArray.Basic" or
+                name not in {"ByteArray.forInUnsafe.loop", "ByteArray.foldlMUnsafe.fold"} or
+                reduction_axiom != "lcProof" or row["kind"] != "definition" or row["partial"] or port or strict)):
+            raise ValueError(f"uncertified empty-read major premise for {site}")
         flat_index = flat_order_indices.pop(site, None)
         if row.get("publicFlatOrderIndexImplies") != flat_index or (flat_index and (
                 flat_index != "Classical.choice" or site not in FLAT_ORDER_INDICES | FLAT_ORDER_SUBJECTS or
@@ -605,10 +615,12 @@ def check_coverage(official):
             reductions += 1
         # For Take, formation certifies the well-foundedness decision and its computational obstruction.
         # This alone does not exclude a closed noncomputable term in the kernel.
-        elif not any((selection, flat_index, choice_operand, endpoint, argument and site != TAKE_RELATION_SITE,
+        elif not any((selection, flat_index, major, choice_operand, endpoint, argument and site != TAKE_RELATION_SITE,
                       refuter, order_formation, ring_formation, embedding,
                       path == "Quot.sound", lift_path)):
             unresolved.append(site)
+    if empty_read_majors:
+        raise ValueError("empty-read major certificate has no declaration")
     if flat_order_indices:
         raise ValueError("public flat order index certificate has no declaration")
     if not image_sites.keys() <= sites:
@@ -1052,7 +1064,7 @@ def report(product, require_complete=False):
                              "importAllOriginalTypeChecked", "originalTypeOrderDependencies", "originalTypeChoiceDependency", "finBoundProofReplacementChecked",
                              "pointwiseOrderTypeChecked", "finiteConsumerTypeChecked", "publicProjectionTypeChecked", "moduleBodyStrictImport", "originalTypeEnvelopeInstance", "originalTypeEnvelopeOrderInstance", "quotientOrderFormation", "quotientRingFormation",
                              "specifiedChoiceOperand", "specifiedChoiceObservation", "semiringImageEquation", "semiringEquationRefuter",
-                             "publicFlatOrderIndexImplies"])
+                             "publicFlatOrderIndexImplies", "publicEmptyReadMajor"])
             for row in official["declarations"]:
                 if row["originalTypeChecked"] or row["kind"] == "axiom":
                     continue
@@ -1111,7 +1123,7 @@ def report(product, require_complete=False):
                                  "true" if row.get("publicProjectionTypeChecked") else "", row.get("moduleBodyStrictImport"), row.get("originalTypeEnvelopeInstance"),
                                  row.get("originalTypeEnvelopeOrderInstance"), row.get("quotientOrderFormation"), row.get("quotientRingFormation"),
                                  row.get("specifiedChoiceOperand"), row.get("specifiedChoiceObservation"), row.get("semiringImageEquation"),
-                                 row.get("semiringEquationRefuter"), row.get("publicFlatOrderIndexImplies")])
+                                 row.get("semiringEquationRefuter"), row.get("publicFlatOrderIndexImplies"), row.get("publicEmptyReadMajor")])
         reductions = stage / "init-public-reductions.tsv"
         with reductions.open("w", newline="") as f:
             writer = csv.writer(f, delimiter="\t", lineterminator="\n")

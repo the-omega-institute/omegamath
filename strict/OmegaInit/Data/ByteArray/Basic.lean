@@ -33,8 +33,10 @@ That primitive requires an in-bounds address.
 Both unsafe function types admit closed total implementations. In
 `OmegaChecks.InitBoundaries.ByteArrayReads`, `forIn_eq_on_read_domain` and
 `fold_eq_on_read_domain` prove that all extensions of the same in-bounds reader
-give identical actions throughout their respective read domains. Their use as
-full ports remains open at the pinned out-of-bounds public kernel reduction.
+give identical actions throughout their respective read domains. Preserving the
+public stop-one reduction on the empty array requires a closed proof of False
+as the major premise of the same recursor in the strict kernel.
+ByteArrayReads.eliminateEmptyRead maps that premise to the full type of sorryAx.
 -/
 
 port_definition ByteArray.get._auto_1

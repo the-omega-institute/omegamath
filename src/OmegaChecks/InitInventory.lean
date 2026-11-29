@@ -714,6 +714,7 @@ private def inventory (lib strictDir : System.FilePath) (visible strict full wit
   let mut certifiedFormationArguments : Array (Array String) := #[]
   let mut certifiedPublicLiftPaths : Array (Array String) := #[]
   let mut certifiedTransportPaths : Array (Array String) := #[]
+  let mut certifiedEmptyReadMajors : Array (Array String) := #[]
   let mut certifiedFlatOrderIndices : Array (Array String) := #[]
   let mut certifiedRepresentativeRefutations : Array (Array String) := #[]
   let mut certifiedSites := 0
@@ -728,7 +729,7 @@ private def inventory (lib strictDir : System.FilePath) (visible strict full wit
   let mut nativeByModule := #[]
   let mut allNative := #[]
   if let some file := gaps then
-    file.putStrLn "module\tdeclaration\tkind\tunsafe\tpartial\tupstreamAxioms\timpliesAxiom\treductionWitness\tlogicalConsequence\tlogicalConsequenceWitness\trequiredBehavior\tabstractedDependency\truntimeConflictWitness\tequationOperand\toperandImpliesAxiom\toperandReductionWitness\tunchangedTypeAxioms\tunsafePackedObservation\tspecializedEndpointType\tunconditionalLogicalConsequence\tunconditionalLogicalConsequenceWitness\tstrictConstructorIff\tformationArgument\ttransportPathType\tpublicLiftCoherencePath\tpinnedLiftCoherenceRefuter\trepresentativeRefuter\trefinedQuotientConsequence\tpublicFlatOrderIndexImplies\toriginalTypeGap"
+    file.putStrLn "module\tdeclaration\tkind\tunsafe\tpartial\tupstreamAxioms\timpliesAxiom\treductionWitness\tlogicalConsequence\tlogicalConsequenceWitness\trequiredBehavior\tabstractedDependency\truntimeConflictWitness\tequationOperand\toperandImpliesAxiom\toperandReductionWitness\tunchangedTypeAxioms\tunsafePackedObservation\tspecializedEndpointType\tunconditionalLogicalConsequence\tunconditionalLogicalConsequenceWitness\tstrictConstructorIff\tformationArgument\ttransportPathType\tpublicLiftCoherencePath\tpinnedLiftCoherenceRefuter\trepresentativeRefuter\trefinedQuotientConsequence\tpublicFlatOrderIndexImplies\tpublicEmptyReadMajor\toriginalTypeGap"
   for owner in modules do
     let some idx := visible.getModuleIdx? owner | throwError "missing official module {owner}"
     let publicNames := visible.header.moduleData[idx]!.constNames.filter publicName
@@ -773,6 +774,12 @@ private def inventory (lib strictDir : System.FilePath) (visible strict full wit
       else if owner == `Init.Data.ByteArray.Basic && [`ByteArray.forInUnsafe.loop, `ByteArray.foldlMUnsafe.fold].contains name then
         some <$> (OmegaChecks.InitBoundaries.ByteArrayReads.readAxiom witnesses info).run'
       else pure none
+      let emptyRead := owner == `Init.Data.ByteArray.Basic &&
+        [`ByteArray.forInUnsafe.loop, `ByteArray.foldlMUnsafe.fold].contains name
+      if emptyRead then
+        let certify := OmegaChecks.InitBoundaries.ByteArrayReads.certifyEmptyMajor visible full witnesses info
+        (Meta.MetaM.run' certify).toIO' {fileName := "<public empty byte read>", fileMap := default} {env := witnesses}
+        certifiedEmptyReadMajors := certifiedEmptyReadMajors.push #[owner.toString, name.toString, "False"]
       let constructorIff := OmegaChecks.InitInventory.hasStrictConstructorIff official full info
       let operand := OmegaChecks.InitBoundaries.ChoiceOperands.operand? owner info
       let endpointType : Option String ← match operand with
@@ -970,7 +977,7 @@ private def inventory (lib strictDir : System.FilePath) (visible strict full wit
             (additional.map Prod.fst).getD "", (additional.map (·.2.toString)).getD "", if constructorIff then "true" else "",
             formationArgument.getD "", transportPath.getD "", (publicLiftPath.map Name.toString).getD "", liftOperand.getD "", (refuter.map Name.toString).getD "",
             if refinedModel then "The pinned operations in the refined interpretation imply Not (type of Quot.sound.{1})" else "",
-            if flatOrderChoice then "Classical.choice" else "", typeGap.getD ""]
+            if flatOrderChoice then "Classical.choice" else "", if emptyRead then "False" else "", typeGap.getD ""]
       if info.isAxiom then
         directAxioms := directAxioms + 1
         axiomUnique := axiomUnique.insert name
@@ -1015,6 +1022,7 @@ private def inventory (lib strictDir : System.FilePath) (visible strict full wit
         | none => row
       let row := if let some target := endpointType then row.setObjVal! "specializedEndpointType" (toJson target) else row
       let row := if addressCallback then row.setObjVal! "checkedAddressCallback" (toJson true) else row
+      let row := if emptyRead then row.setObjVal! "publicEmptyReadMajor" (toJson "False") else row
       let row := if flatOrderChoice then row.setObjVal! "publicFlatOrderIndexImplies" (toJson "Classical.choice") else row
       let row := if let some refuter := safeCastRefuter then
         row.setObjVal! "safeCastRefuter" (toJson refuter.toString) else row
@@ -1052,7 +1060,7 @@ private def inventory (lib strictDir : System.FilePath) (visible strict full wit
   return Json.mkObj [("schemaVersion", toJson 6), ("uniqueNames", unique), ("leanVersion", toJson Lean.versionString), ("leanCommit", toJson Lean.githash),
     ("nativeByModule", Json.mkObj nativeByModule.toList), ("certifiedChoiceEndpoints", toJson certifiedEndpoints),
     ("certifiedRepresentativeRefutations", toJson certifiedRepresentativeRefutations),
-    ("certifiedFlatOrderIndices", toJson certifiedFlatOrderIndices),
+    ("certifiedFlatOrderIndices", toJson certifiedFlatOrderIndices), ("certifiedEmptyReadMajors", toJson certifiedEmptyReadMajors),
     ("certifiedFormationArguments", toJson certifiedFormationArguments), ("certifiedTransportPaths", toJson certifiedTransportPaths),
     ("certifiedPublicLiftPaths", toJson certifiedPublicLiftPaths),
     ("modules", toJson (modules.map Name.toString)), ("summary", summary), ("declarations", .arr rows)]
@@ -1071,7 +1079,7 @@ def main (args : List String) : IO Unit := do
     {module := `OmegaChecks.InitInventory.ChoiceOperands}, {module := `OmegaChecks.InitInventory.Quotient},
     {module := `OmegaChecks.InitInventory.RefinedQuotient}, {module := `OmegaChecks.InitInventory.StateFactory},
     {module := `OmegaChecks.InitInventory.FlatOrderChoice, importAll := true},
-    {module := `OmegaChecks.InitInventory.ByteArrayReads}, {module := `OmegaChecks.InitInventory.EnvelopeOrder},
+    {module := `OmegaChecks.InitInventory.ByteArrayReads, importAll := true}, {module := `OmegaChecks.InitInventory.EnvelopeOrder},
     {module := `OmegaChecks.InitInventory.EnvelopeProjection},
     {module := `OmegaChecks.InitInventory.WeakRingComparison}, {module := `OmegaChecks.InitInventory.Scan},
     {module := `OmegaChecks.InitInventory.MonadLift}, {module := `OmegaChecks.InitInventory.Traversal},

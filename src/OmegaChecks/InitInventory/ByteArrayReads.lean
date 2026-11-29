@@ -3,6 +3,7 @@ public import Init.Data.ByteArray.Basic
 import all Init.Data.ByteArray.Basic
 public import Init.Data.UInt.Lemmas
 public import Lean
+import OmegaChecks.InitPort.StrictReplay
 
 /-! Bounds required by the first read of the two machine-word byte array helpers. -/
 
@@ -294,24 +295,25 @@ private def foldByte (run : type_of% @ByteArray.foldlMUnsafe.fold.{0,0}) (stop :
   Except.casesOn (motive := fun _ => UInt8)
     (@run UInt8 (Except UInt8) _ (fun _ byte => .error byte) ByteArray.empty first stop 0) id id
 
+private def observeEmptyRead (official : Environment) (workerName : Name) : MetaM Expr := do
+  let name := if workerName == `ByteArray.forInUnsafe.loop then ``firstByte else ``foldByte
+  let probe ← getConstInfo name
+  let worker := mkConst workerName [0, 0]
+  let call := fun stop => deltaExpand (probe.value!.beta #[worker, mkConst stop])
+    (fun n => n == ``first || n == ``last) (allowOpaque := true)
+  let done ← call ``first
+  unless Kernel.isDefEqGuarded official {} done (mkApp (mkConst `UInt8.ofNat) (mkNatLit 0)) do
+    throwError "zero-stop {workerName} did not return its initial byte"
+  call ``last
+
 /-- The first callback returns the read byte immediately, using a completed step
-or an exception. At stop zero both workers return their accumulator. At stop one
-both publicly reduce to a False eliminator whose argument uses lcProof. The check
-compares the kernel terms to every literal byte without executing an invalid read. -/
+or an exception. Both stop-one observations have a False recursor at their head. -/
 private def checkEmptyReads : MetaM Unit := do
   let official ← importModules #[{module := `Init.Data.ByteArray.Basic}, {module := `Init.Data.UInt.Lemmas}]
     {} (level := .exported)
   let byte := fun n => mkApp (mkConst `UInt8.ofNat) (mkNatLit n)
-  for (probeName, workerName) in [(``firstByte, `ByteArray.forInUnsafe.loop),
-      (``foldByte, `ByteArray.foldlMUnsafe.fold)] do
-    let probe ← getConstInfo probeName
-    let worker := mkConst workerName [0, 0]
-    let call := fun stop => deltaExpand (probe.value!.beta #[worker, mkConst stop])
-      (fun n => n == ``first || n == ``last) (allowOpaque := true)
-    let done ← call ``first
-    unless Kernel.isDefEqGuarded official {} done (byte 0) do
-      throwError "zero-stop {workerName} did not return its initial byte"
-    let read ← call ``last
+  for workerName in [`ByteArray.forInUnsafe.loop, `ByteArray.foldlMUnsafe.fold] do
+    let read ← observeEmptyRead official workerName
     let reduced ← ofExceptKernelException (Kernel.whnf official {} read)
     unless reduced.isAppOfArity `False.rec 3 do
       throwError "unexpected empty-read reduction of {workerName}: {reduced.getAppFn}"
@@ -352,6 +354,51 @@ private def checkEmptyReads : MetaM Unit := do
         throwError "{workerName} computes literal byte {n} on the empty array"
 
 run_meta checkEmptyReads
+
+/-- A checked logical major premise for an empty-read reduction would supply all sorts. -/
+public def eliminateEmptyRead (major : False) : type_of% @sorryAx.{u} := fun _ _ => False.elim major
+
+/-- Read the closed major premise from the public observation. In either kernel,
+every application of this recursor requires a proof of its empty inductive. -/
+public def certifyEmptyMajor (visible full witnesses : Environment) (source : ConstantInfo) : MetaM Unit := do
+  let name := source.name
+  unless [`ByteArray.forInUnsafe.loop, `ByteArray.foldlMUnsafe.fold].contains name && source.isUnsafe &&
+      visible.getModuleIdxFor? name == visible.getModuleIdx? `Init.Data.ByteArray.Basic &&
+      (visible.find? name).any (fun ci => ci.type.equal source.type && ci.value?.isSome) do
+    throwError "missing public unsafe byte worker {name}"
+  let read ← observeEmptyRead visible name
+  let value ← ofExceptKernelException (Kernel.whnf visible {} read)
+  let recName := `False.rec
+  let some (.recInfo kernelRec) := visible.find? recName | throwError "missing public False recursor"
+  unless value.isAppOfArity recName 3 && kernelRec.getMajorIdx == 1 do
+    throwError "missing False major from public observation of {name}"
+  let major := value.getAppArgs[kernelRec.getMajorIdx]!
+  let observed := Declaration.defnDecl {
+    name := `OmegaChecks.InitBoundaries.ByteArrayReads.pinnedEmptyMajor
+    levelParams := []
+    value := major
+    type := mkConst `False
+    hints := .opaque
+    safety := .unsafe }
+  unless !major.hasFVar && !major.hasLooseBVars && (visible.toKernelEnv.addDeclCore 0 1000 observed none).isOk &&
+      !(Kernel.check visible {} major).isOk do
+    throwError "the public empty-read major of {name} must typecheck at False only with its pinned unsafe dependency"
+  let some (.recInfo strictRec) := full.find? (InitKernelPort.portName recName) | throwError "missing strict False recursor"
+  let some (.inductInfo empty) := full.find? (InitKernelPort.portName `False) | throwError "missing strict False"
+  unless empty.ctors.isEmpty && strictRec.all == [empty.name] && strictRec.getMajorIdx == 1 &&
+      strictRec.type.bindingBody!.bindingDomain!.isConstOf empty.name &&
+      Kernel.isDefEqGuarded full {} strictRec.type (InitKernelPort.translate InitKernelPort.portName kernelRec.type) do
+    throwError "the strict recursor has a different major premise"
+  let witness := ``eliminateEmptyRead
+  let kernel ← OmegaChecks.InitPort.restoreEvidence witnesses full.toKernelEnv witness
+  let some restored := kernel.find? (InitKernelPort.portName witness) | throwError "missing strict empty-read decoder"
+  let some ax := visible.find? `sorryAx | throwError "missing pinned sorryAx type"
+  let expected := InitKernelPort.translate InitKernelPort.portName (ax.type.instantiateLevelParams ax.levelParams
+    (restored.levelParams.map Level.param))
+  unless restored.type.isForall && restored.type.bindingDomain!.isConstOf empty.name &&
+      Kernel.isDefEqGuarded (Environment.ofKernelEnv kernel) {} restored.type.bindingBody! expected do
+    throwError "the strict empty-read major does not imply the pinned sorryAx type"
+  discard <| OmegaChecks.InitPort.replayStrict kernel #[restored.name, strictRec.name]
 
 /-- Recover the bound and its branch condition from the worker's own uget call and
 match them against the zero-axiom empty-array counterexample. -/
