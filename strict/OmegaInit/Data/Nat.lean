@@ -13,6 +13,7 @@ public import OmegaInit.Data.Nat.Div
 public import OmegaInit.Data.Nat.Dvd
 public import OmegaInit.Data.Nat.Fold
 public import OmegaInit.Data.Nat.Gcd
+public import OmegaInit.Data.Nat.Internal
 public import OmegaInit.Data.Nat.Lcm
 public import OmegaInit.Data.Nat.Lemmas
 public import OmegaInit.Data.Nat.Log2

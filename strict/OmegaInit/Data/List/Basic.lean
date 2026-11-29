@@ -261,7 +261,9 @@ port_definition List.lt
 port_definition List.instLT with_native_code
 port_definition List.le
 port_definition List.instLE with_native_code
-attribute [instance] Omega.List.instLT Omega.List.instLE
+attribute [instance] Omega.List.instLT
+port_definition List.decidableLT with_native_code
+attribute [instance] Omega.List.decidableLT Omega.List.instLE
 
 port_inductive List.Mem
 port_definition List.instMembership with_native_code
