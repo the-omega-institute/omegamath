@@ -605,4 +605,11 @@ port_proof List.range'_zero by_reflexivity
 port_proof List.range'_one by_reflexivity
 port_proof List.range'_succ by_reflexivity
 
+port_definition List.splitAt.go.match_1 with_native_code keeping_private_names with_pinned_visibility
+port_definition List.splitAt.go._f keeping_private_names with_pinned_visibility
+port_definition List.splitAt.go keeping_private_names with_pinned_visibility
+port_structural_code List.splitAt.go on_arg 3
+port_proof List.take_succ_cons by_reflexivity with_pinned_visibility
+port_definition List.splitAt with_native_code keeping_private_names with_pinned_visibility
+
 port_direct_simp_rules

@@ -6,6 +6,7 @@ Authors: Parikshit Khanna, Jeremy Avigad, Leonardo de Moura, Floris van Doorn, M
 module
 prelude
 public import OmegaInit.Data.List.Basic
+import OmegaInit.Data.List.Lemmas
 public import OmegaInit.GetElem
 
 port_proof List.drop_eq_getElem_cons by_constructive_casts
@@ -33,3 +34,6 @@ port_proof List.drop_left by_constructive_rules keeping_private_names with_pinne
 port_private_declaration List.take_drop.match_1_1 by_constructive_rules keeping_private_names
 port_proof List.take_drop._f by_constructive_rules keeping_private_names with_pinned_visibility
 port_proof List.take_drop by_constructive_rules keeping_private_names with_pinned_visibility
+
+port_proof List.splitAt.eq_1 by_reflexivity with_pinned_visibility
+port_proof List.splitAt_eq by_constructive_rules with_pinned_visibility

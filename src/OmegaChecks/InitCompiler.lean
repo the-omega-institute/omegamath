@@ -477,10 +477,18 @@ private def namedAlternativeType (src target : Environment) (type : Expr) : Comm
           unless stx[4].isNone do throwError "constructive rules use the pinned proof"
           translateConstructiveBody src t.value rules existing
         else do
-          let body ← if stx[2].isNone then pure t.value else do
+          if !stx[2].isNone && existing.isSome then
+            unless stx[4].isNone do throwError "specify only one private proof mapping"
+            unsafe enableInitializersExecution
+            let withExtensions ← importModules #[{module := pinned, importAll := true}] {} (loadExts := true)
             let rule ← Recursion.loadRule
-            Recursion.specialize src rule ci t.value (alignNatBranches := true)
-          sourceValue src body stx[4]
+            let specialized ← Recursion.specialize withExtensions rule ci t.value (alignNatBranches := true)
+            translateConstructiveBody withExtensions specialized (← loadConstructiveRules) existing
+          else
+            let body ← if stx[2].isNone then pure t.value else do
+              let rule ← Recursion.loadRule
+              Recursion.specialize src rule ci t.value (alignNatBranches := true)
+            sourceValue src body stx[4]
       Lean.addDecl (.thmDecl {t with name, type, value, all := [name]})
     | .defnInfo d =>
       unless (sparse || constructive || stx[2].isNone) && stx[4].isNone do throwError "expected a private theorem"

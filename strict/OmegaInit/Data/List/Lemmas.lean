@@ -697,4 +697,7 @@ port_proof List.foldl_assoc by_constructive_rules keeping_private_names with_pin
 port_proof List.intercalate_cons_cons by_constructive_rules keeping_private_names with_pinned_visibility
 port_proof List.intercalate_singleton by_constructive_rules keeping_private_names with_pinned_visibility
 
+port_proof List.splitAt.go.eq_2 by_reflexivity with_pinned_visibility
+port_proof List.splitAt_go by_constructive_rules with_pinned_visibility
+
 port_direct_simp_rules

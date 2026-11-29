@@ -34,7 +34,7 @@ private def ringFields := #[
 
 
 private def hosted := `OmegaChecks.InitCompiler.HostedLexDefault
-public def tactics := #[tactic, reflexivity, hosted ++ `inferOrderInstance, hosted ++ `orderInfLaw,
+public def tactics := #[tactic, hosted ++ `leTactic, reflexivity, hosted ++ `inferOrderInstance, hosted ++ `orderInfLaw,
   hosted ++ `minEqOr, hosted ++ `maxEqOr, hosted ++ `arrayIndex, hosted ++ `partitionIndex, hosted ++ `ringUnary, hosted ++ `ringBinary,
   hosted ++ `ringOneMul, hosted ++ `ringMulZero, hosted ++ `ringRightDistrib, hosted ++ `formatBound]
 
@@ -66,6 +66,7 @@ public def frontendRoots := tactics ++ bitVecFrontend ++
 /-- Pinned default actions, in the order of each declaration's explicit optional binders.
 The upstream maximum factory also uses the infimum projection in its first default. -/
 private def defaultActions : List (Name × List Name) := [
+  (`List.merge, [`leTactic]), (`List.mergeSort, [`leTactic]),
   (`Array.lex, [`tactic]), (`Vector.lex, [`tactic]), (`Array.insertionSort, [`tactic]), (`Array.qsort, [`tactic]),
   (`Array.qpartition, [`partitionIndex, `partitionIndex, `partitionIndex]), (`Vector.swap, [`arrayIndex, `arrayIndex]),
   (`Array.set, [`arrayIndex]), (`Array.swap, [`arrayIndex, `arrayIndex]),
