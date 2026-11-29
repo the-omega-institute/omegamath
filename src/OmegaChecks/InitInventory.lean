@@ -1,6 +1,8 @@
 module
 public import Lean
 import OmegaChecks.InitPort.Translation
+import OmegaChecks.InitPort.StrictReplay
+meta import OmegaChecks.InitPort.StrictReplay
 import OmegaChecks.InitInventory.EnvelopeCancellation
 import OmegaChecks.InitInventory.ModuleEnvelopeExact
 import OmegaChecks.InitInventory.PublicReduction
@@ -1023,6 +1025,10 @@ def main (args : List String) : IO Unit := do
   let strictImports := basis.map fun mod => {module := mod : Import}
   let strict ← importModules strictImports {} (level := .exported)
   let full ← importModules strictImports {} (level := .private)
+  if basis.contains `OmegaInit.ShareCommon then
+    let observation := ``OmegaChecks.InitBoundaries.FactoryCarriers.smallObservableFactory
+    let kernel ← OmegaChecks.InitPort.restoreEvidence witnesses full.toKernelEnv observation
+    discard <| OmegaChecks.InitPort.replayStrict kernel #[InitKernelPort.portName observation]
   if basis.contains `OmegaInit then
     OmegaChecks.InitBoundaries.FieldNormalization.FiniteStages.replay witnesses full
     OmegaChecks.InitBoundaries.WeakRingComparison.replay witnesses full
