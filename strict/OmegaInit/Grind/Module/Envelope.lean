@@ -95,6 +95,10 @@ classes of (1, 1) and (0, 0). The exported upstream environment hides all five
 bodies and their unfolding equations. The representative-model refutation
 therefore applies to that choice of lift. Realizing the original operations
 with their specified computations remains open.
+ModuleEnvelopeExact constructs all five pinned operations if adding a common
+summand to both coordinates preserves their quotient point. Addition and negation
+with their representative computations and the public cancellation law imply
+this same condition. The uniform diagonal equality remains open.
 
 The public statements of add_assoc, add_comm, add_zero and sub_eq_add_neg
 use these operations on arbitrary quotient elements. The statements of
