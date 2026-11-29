@@ -688,9 +688,7 @@ end PUnit
 port_definition InvImage
 
 port_proof dite_eq_left
-port_proof dif_pos
 port_proof dite_eq_right
-port_proof dif_neg
 port_definition Decidable.byCases
 port_proof Decidable.em
 
