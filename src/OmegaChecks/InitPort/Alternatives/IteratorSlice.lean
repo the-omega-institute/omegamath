@@ -248,6 +248,10 @@ public theorem Std.Iter.step_flatMapAfter : type_of% @_root_.Std.Iter.step_flatM
     cases q using PlausibleIterStep.casesOn <;>
       exact congrArg (fun s => (IterM.Step.toPure s).val) Shrink.inflate_deflate
 
+public theorem Std.Iter.step_flatMap : type_of% @_root_.Std.Iter.step_flatMap := by
+  intro α β α₂ γ _ _ f it
+  exact Std.Iter.step_flatMapAfter (f := f) (it₁ := it) (it₂ := none)
+
 public theorem Std.Iter.step_uLift : type_of% @_root_.Std.Iter.step_uLift := by
   intro α β _ it
   apply Subtype.ext
