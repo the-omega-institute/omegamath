@@ -157,6 +157,7 @@ public import OmegaInit.Omega.Logic
 public import OmegaInit.PropLemmas
 public import OmegaInit.SimpLemmas
 public import OmegaInit.SizeOf
+public import OmegaInit.SizeOfLemmas
 public import OmegaInit.Sym.Lemmas
 public import OmegaInit.Syntax
 public import OmegaInit.System.IO

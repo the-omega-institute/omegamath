@@ -89,6 +89,10 @@ port_definition UInt64._sizeOf_1
 port_definition UInt64._sizeOf_inst
 port_proof UInt64.ofBitVec.sizeOf_spec by_reflexivity
 
+port_definition USize._sizeOf_1
+port_definition USize._sizeOf_inst
+port_proof USize.ofBitVec.sizeOf_spec by_reflexivity
+
 port_definition Char._sizeOf_1
 port_definition Char._sizeOf_inst
 port_proof Char.mk.sizeOf_spec by_reflexivity
@@ -143,6 +147,7 @@ attribute [instance] Omega.UInt8._sizeOf_inst
 attribute [instance] Omega.UInt16._sizeOf_inst
 attribute [instance] Omega.UInt32._sizeOf_inst
 attribute [instance] Omega.UInt64._sizeOf_inst
+attribute [instance] Omega.USize._sizeOf_inst
 attribute [instance] Omega.Char._sizeOf_inst
 attribute [instance] Omega.Option._sizeOf_inst
 attribute [instance] Omega.List._sizeOf_inst
