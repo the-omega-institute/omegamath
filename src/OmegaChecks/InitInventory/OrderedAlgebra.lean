@@ -855,10 +855,64 @@ theorem notGEIff : (type_of% @Int.not_ge_eq) ↔ ComplementedSigns := reverseNon
 theorem notLTIff : (type_of% @Int.not_lt_eq) ↔ ComplementedSigns := notStrictIffNotWeak.trans notLEIff
 theorem notGTIff : (type_of% @Int.not_gt_eq) ↔ ComplementedSigns := reverseStrict.trans notLTIff
 
+private theorem positiveMultiplier (k : Int) : Int.blt' 0 k = true ↔ 0 < k := by
+  cases k with
+  | ofNat n =>
+    change Nat.blt 0 n = true ↔ _
+    cases n with
+    | zero => exact ⟨fun h => Bool.noConfusion h, fun neg => (Int.lt_irrefl _ neg).elim⟩
+    | succ n => exact ⟨fun _ => Int.natCast_pos.mpr (Nat.zero_lt_succ n), fun _ => rfl⟩
+  | negSucc n =>
+    exact ⟨fun h => Bool.noConfusion h,
+      fun pos => (Int.not_lt_of_ge (Int.le_of_lt (Int.negSucc_lt_zero _)) pos).elim⟩
+
+private theorem scaledNumber (k x : Int) (pos : 0 < k) :
+    (Poly.num x).mul_k k = .num (k * x) := by
+  unfold Poly.mul_k
+  cases h : k.beq' 0 with
+  | false => rfl
+  | true =>
+    have zero := (reflectedComparison (.num k) (.num 0)).mp h
+    exact ((Int.ne_of_gt pos) (Poly.num.inj zero)).elim
+
+private theorem scaledLiteral (a b x k : Int) (pos : 0 < k) (diff : a - b = k * x) :
+    norm_eq_coeff_cert (.num a) (.num b) (.num x) k := by
+  unfold norm_eq_coeff_cert
+  rw [literalDifference, diff, scaledNumber k x pos,
+    (reflectedComparison _ _).mpr rfl, (positiveMultiplier k).mpr pos]
+  rfl
+
+private theorem valueOfScaledCertificate (c : Context) (l r : Int.Internal.Linear.Expr) (p : Poly) (k : Int)
+    (cert : norm_eq_coeff_cert l r p k) :
+    0 < k ∧ l.denote c - r.denote c = k * p.denote' c := by
+  obtain ⟨test, pos⟩ := Bool.and_eq_true_iff.mp cert
+  have same := (reflectedComparison _ _).mp test
+  have equality := congrArg (Poly.denote c) same
+  rw [Expr.denote_norm, Poly.mul_k_eq_mul, Poly.denote_mul, ← Poly.denote'_eq_denote] at equality
+  exact ⟨(positiveMultiplier k).mp pos, equality⟩
+
+def ScaledEquality := ∀ a b x k : Int, 0 < k → a - b = k * x → (a = b) = (x = 0)
+def ScaledOrder := ∀ a b x k : Int, 0 < k → a - b = k * x → (a ≤ b) = (x ≤ 0)
+theorem scaledEqualityIff : (type_of% @norm_eq_coeff) ↔ ScaledEquality := by
+  constructor
+  · intro rule a b x k pos diff
+    exact rule (.leaf 0) (.num a) (.num b) (.num x) k (scaledLiteral _ _ _ _ pos diff)
+  · intro law c l r p k cert
+    obtain ⟨pos, diff⟩ := valueOfScaledCertificate c l r p k cert
+    exact law _ _ _ _ pos diff
+theorem scaledOrderIff : (type_of% @norm_le_coeff) ↔ ScaledOrder := by
+  constructor
+  · intro rule a b x k pos diff
+    exact rule (.leaf 0) (.num a) (.num b) (.num x) k (scaledLiteral _ _ _ _ pos diff)
+  · intro law c l r p k cert
+    obtain ⟨pos, diff⟩ := valueOfScaledCertificate c l r p k cert
+    exact law _ _ _ _ pos diff
+
 def equivalences := [(``norm_eq, ``EqualityDifference, ``eqNormIff),
   (``norm_eq_var, ``EqualityDifference, ``eqVarIff), (``norm_le, ``OrderDifference, ``leNormIff),
   (``eq_eq_true, ``ReflexiveEq, ``posEqIff), (``eq_eq_false, ``NegativeEquality, ``negEqIff),
   (``le_eq_true, ``PositiveOrder, ``posLeIff), (``le_eq_false, ``NegativeOrder, ``negLeIff),
+  (``norm_eq_coeff, ``ScaledEquality, ``scaledEqualityIff), (``norm_le_coeff, ``ScaledOrder, ``scaledOrderIff),
   (``Int.not_le_eq, ``ComplementedSigns, ``notLEIff), (``Int.not_lt_eq, ``ComplementedSigns, ``notLTIff),
   (``Int.not_ge_eq, ``ComplementedSigns, ``notGEIff), (``Int.not_gt_eq, ``ComplementedSigns, ``notGTIff)]
 

@@ -178,7 +178,11 @@ kind with True or False. The reverse implications use certificate soundness
 on arbitrary expressions, and literal comparisons give the forward implications.
 Int.Internal.Linear.Poly.beq'_eq Int.Internal.Linear.norm_eq
 Int.Internal.Linear.norm_eq_var Int.Internal.Linear.norm_eq_var_const
-Int.Internal.Linear.norm_eq_coeff Int.Internal.Linear.norm_le_coeff
+Int.Internal.Linear.norm_eq_coeff and Int.Internal.Linear.norm_le_coeff each
+reduce in both directions to the integer comparison with zero after dividing
+the difference of the inputs by an arbitrary exact positive factor.
+IntegerCancellation.scaledEqualityIff and scaledOrderIff prove the equivalences.
+
 Int.Internal.Linear.norm_le_coeff_tight Int.Internal.Linear.norm_dvd_gcd
 Int.Internal.Linear.dvd_eq_false Int.Internal.Linear.eq_eq_false
 Int.Internal.Linear.eq_eq_false_of_divCoeff Int.Internal.Linear.eq_eq_true
