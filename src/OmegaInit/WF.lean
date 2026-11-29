@@ -5,7 +5,7 @@ public import OmegaInit.Core
 /-! Namespace aliases to the pinned public interface. -/
 public section
 namespace Omega
-export _root_ (Acc InvImage.accAux InvImage.accessible InvImage.wf Subrelation.accessible Subrelation.wf WellFounded WellFounded.Nat.fix.go WellFoundedRelation invImage wfParam)
+export _root_ (Acc InvImage.accAux InvImage.accessible InvImage.wf Prod.lex.match_1 Subrelation.accessible Subrelation.wf WellFounded WellFounded.Nat.fix.go WellFoundedRelation invImage wfParam)
 end Omega
 namespace Omega.Acc
 export _root_.Acc (casesOn intro inv ndrec ndrecOn rec recOn transGen)
@@ -14,7 +14,7 @@ namespace Omega.Nat
 export _root_.Nat (lt_wfRel strongRecOn)
 end Omega.Nat
 namespace Omega.Prod
-export _root_.Prod (Lex lex_def)
+export _root_.Prod (Lex lex lexAccessible lex_def)
 end Omega.Prod
 namespace Omega.Prod.Lex
 export _root_.Prod.Lex (casesOn left rec recOn right)

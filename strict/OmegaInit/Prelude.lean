@@ -18,6 +18,7 @@ set_option linter.unusedVariables.funArgs false in
 
 port_compiler_markers
 port_kernel_naturals
+attribute [macro_inline] dite
 init_quot
 port_quotient_interfaces
 port_definition Quot.liftOn with_native_code
@@ -772,6 +773,7 @@ port_definition List.instDecidableNilEq with_native_code
 
 port_definition Prod.noConfusionType
 port_definition Prod.noConfusion
+port_definition Prod.mk.noConfusion with_pinned_visibility
 port_definition Subtype.noConfusionType
 port_definition Subtype.noConfusion
 

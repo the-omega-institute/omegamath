@@ -171,6 +171,10 @@ private def officialDeclaration (stx : Syntax) : CommandElabM (Environment × Co
       | .scoped .. => false
     let sizeHelper := registeredSize && referencesHelper src parent name [sizeInstance]
     let typeDependency := (src.find? parent).any fun decl => decl.type.getUsedConstants.contains name
+    let constructorDependency := match src.find? parent with
+      | some (.inductInfo family) => family.ctors.any fun ctor =>
+          (src.find? ctor).any fun decl => decl.type.getUsedConstants.contains name
+      | _ => false
     let equation := parent ++ `eq_def
     let equationOperand := src.getModuleIdxFor? equation == some idx &&
       (src.find? equation).any fun decl => decl.type.getUsedConstants.contains name
@@ -182,7 +186,7 @@ private def officialDeclaration (stx : Syntax) : CommandElabM (Environment × Co
       let wrapper := .str original suffix
       return src.getModuleIdxFor? wrapper == some idx &&
         referencesHelper src original name [wrapper]
-    unless fieldDefault || flatCtor || sizeHelper || typeDependency || equationOperand || usedByDefault || unaryEquation ||
+    unless fieldDefault || flatCtor || sizeHelper || typeDependency || constructorDependency || equationOperand || usedByDefault || unaryEquation ||
         ((src.find? parent).isSome && referencesHelper src parent name [parent]) do
       throwErrorAt stx "expected an official implementation dependency"
   if info.isAxiom || info.isUnsafe || info.isPartial then throwErrorAt stx "inadmissible declaration"
@@ -333,7 +337,7 @@ private def alternativeSource (owner : Name) : IO Environment := do
     | .thmInfo th => pure th.value
     | .defnInfo d => pure d.value
     | _ => throwError "expected a definition or theorem body for {name}"
-  let localHelper := fun n => isPrivateName n && (model.getModuleIdxFor? n).any fun i =>
+  let localHelper := fun n => (isPrivateName n || scope.isPrefixOf n) && (model.getModuleIdxFor? n).any fun i =>
     scope.isPrefixOf model.header.moduleNames[i]!
   let body ← (Meta.deltaExpand value localHelper (allowOpaque := true)).toIO'
     {fileName := "<constructive implementation>", fileMap := default} {env := model}
