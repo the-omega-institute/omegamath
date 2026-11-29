@@ -54,12 +54,10 @@ public import OmegaInit.Data.Fin.OverflowAware
 public import OmegaInit.Data.Float.Model.Unpacked.Operations.Compare
 public import OmegaInit.Data.Float.Model.Unpacked.Operations.Sign
 public import OmegaInit.Data.Float.Model.Unpacked.Operations.Status
-public import OmegaInit.Data.Float.Model.Unpacked.Pack.Basic
-public import OmegaInit.Data.Float.Model.Unpacked.Pack.Lemmas
+public import OmegaInit.Data.Float.Model.Unpacked.Pack
 public import OmegaInit.Data.Format.Basic
 public import OmegaInit.Data.Function
-public import OmegaInit.Data.Float.Model.Format.Basic
-public import OmegaInit.Data.Float.Model.Format.Valid
+public import OmegaInit.Data.Float.Model.Format
 public import OmegaInit.Data.Int
 public import OmegaInit.Data.Int.Lemmas
 public import OmegaInit.Data.Int.LemmasAux
@@ -113,8 +111,7 @@ public import OmegaInit.Data.Iterators.Internal
 public import OmegaInit.Data.Iterators.Lemmas.Combinators.FilterMap
 public import OmegaInit.Data.Iterators.Lemmas.Combinators.FlatMap
 public import OmegaInit.Data.Iterators.Lemmas.Consumers.Access
-public import OmegaInit.Data.Iterators.Lemmas.Consumers.Monadic.Collect
-public import OmegaInit.Data.Iterators.Lemmas.Consumers.Monadic.Loop
+public import OmegaInit.Data.Iterators.Lemmas.Consumers.Monadic
 public import OmegaInit.Data.Iterators.Lemmas.Combinators.Monadic.FilterMap
 public import OmegaInit.Data.Iterators.Producers.List
 public import OmegaInit.Data.Iterators.Producers

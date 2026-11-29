@@ -12,3 +12,4 @@ public import OmegaInit.Data.Int.Gcd
 public import OmegaInit.Data.Int.Order
 public import OmegaInit.Data.Int.OfNat
 public import OmegaInit.Data.Int.Lemmas
+public import OmegaInit.Data.Int.ToString
