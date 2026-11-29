@@ -1,7 +1,7 @@
 module
 public import Init.Internal.Order.While
-public import OmegaInit.While
 public import OmegaInit.Internal.Order.MonadTail
+public import OmegaInit.While
 
 /-! Namespace aliases to the pinned public interface. -/
 public section

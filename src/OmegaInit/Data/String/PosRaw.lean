@@ -1,8 +1,8 @@
 module
 public import Init.Data.String.PosRaw
 public import OmegaInit.Data.ByteArray.Basic
-public import OmegaInit.Data.String.Bootstrap
 public import OmegaInit.Data.Nat.Basic
+public import OmegaInit.Data.String.Bootstrap
 
 /-! Namespace aliases to the pinned public interface. -/
 public section

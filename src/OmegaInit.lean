@@ -22,8 +22,8 @@ public import OmegaInit.Data.Array.Lemmas
 public import OmegaInit.Data.Array.Set
 public import OmegaInit.Data.BitVec.BasicAux
 public import OmegaInit.Data.Bool
-public import OmegaInit.Data.ByteArray.Bootstrap
 public import OmegaInit.Data.ByteArray.Basic
+public import OmegaInit.Data.ByteArray.Bootstrap
 public import OmegaInit.Data.Char.Basic
 public import OmegaInit.Data.Dyadic.Basic
 public import OmegaInit.Data.Erased
@@ -50,8 +50,8 @@ public import OmegaInit.Data.Iterators.Combinators.Monadic.Append
 public import OmegaInit.Data.Iterators.Combinators.Monadic.Attach
 public import OmegaInit.Data.Iterators.Combinators.Monadic.Take
 public import OmegaInit.Data.Iterators.Combinators.Monadic.ULift
-public import OmegaInit.Data.Iterators.Combinators.ULift
 public import OmegaInit.Data.Iterators.Combinators.Take
+public import OmegaInit.Data.Iterators.Combinators.ULift
 public import OmegaInit.Data.Iterators.Consumers.Monadic.Access
 public import OmegaInit.Data.Iterators.Consumers.Monadic.Loop
 public import OmegaInit.Data.Iterators.Consumers.Monadic.Partial
@@ -59,10 +59,10 @@ public import OmegaInit.Data.Iterators.Consumers.Monadic.Total
 public import OmegaInit.Data.Iterators.Internal
 public import OmegaInit.Data.Iterators.Lemmas.Combinators.FlatMap
 public import OmegaInit.Data.Iterators.Lemmas.Combinators.Monadic.FilterMap
-public import OmegaInit.Data.Iterators.Producers.List
-public import OmegaInit.Data.Iterators.Producers
-public import OmegaInit.Data.Iterators.Producers.Monadic.List
 public import OmegaInit.Data.Iterators.PostconditionMonad
+public import OmegaInit.Data.Iterators.Producers
+public import OmegaInit.Data.Iterators.Producers.List
+public import OmegaInit.Data.Iterators.Producers.Monadic.List
 public import OmegaInit.Data.LawfulHashable
 public import OmegaInit.Data.List.Attach
 public import OmegaInit.Data.List.Basic
@@ -81,8 +81,8 @@ public import OmegaInit.Data.List.SplitOn.Basic
 public import OmegaInit.Data.List.ToArrayImpl
 public import OmegaInit.Data.Nat
 public import OmegaInit.Data.OfScientific.Basic
-public import OmegaInit.Data.Option.Array
 public import OmegaInit.Data.Option
+public import OmegaInit.Data.Option.Array
 public import OmegaInit.Data.Option.Attach
 public import OmegaInit.Data.Option.Basic
 public import OmegaInit.Data.Option.BasicAux
@@ -109,8 +109,8 @@ public import OmegaInit.Data.Range.Polymorphic.NatLemmas
 public import OmegaInit.Data.Range.Polymorphic.PRange
 public import OmegaInit.Data.Slice.Operations
 public import OmegaInit.Data.String.Bootstrap
-public import OmegaInit.Data.String.PosRaw
 public import OmegaInit.Data.String.Decode
+public import OmegaInit.Data.String.PosRaw
 public import OmegaInit.Data.String.Slice
 public import OmegaInit.Data.Subtype
 public import OmegaInit.Data.Sum
@@ -143,6 +143,7 @@ public import OmegaInit.Grind.Ring.OfScientific
 public import OmegaInit.Grind.ToInt
 public import OmegaInit.Grind.Util
 public import OmegaInit.GrindInstances.Nat
+public import OmegaInit.GrindInstances.Ring.Int
 public import OmegaInit.Internal.Order.Basic
 public import OmegaInit.Internal.Order.MonadTail
 public import OmegaInit.Internal.Order.While
