@@ -105,15 +105,15 @@ public theorem Std.Iter.step_filterMapWithPostcondition : type_of% @_root_.Std.I
 
 public theorem Std.Iter.step_filterMapM : type_of% @_root_.Std.Iter.step_filterMapM := by
   intro α β inst it m n γ f mon att law lift
-  letI : MonadLift Id n := ⟨pure⟩
-  refine (_root_.Std.IterM.step_filterMapM (it := it.toIterM) (f := f)).trans ?_
-  dsimp only [Iter.step, liftM, monadLift, Id.run]
+  dsimp only [Iter.filterMapM, IterM.filterMapM, IterM.filterMapWithPostcondition,
+    IterM.InternalCombinators.filterMap, FilterMap.instIterator, Iter.step, IterM.step, Iterator.step,
+    Iter.toIterM, monadLift, liftM, Id.run, PostconditionT.attachLift]
   rw [pure_bind]
-  generalize it.toIterM.step.inflate = q
+  generalize Shrink.inflate (Iterator.step { internalState := it.internalState : IterM (α := α) Id β}) = q
   cases q using PlausibleIterStep.casesOn <;> try rfl
   dsimp only [IterM.Step.toPure, IterStep.mapIterator]
   congr 1
-  unfold _root_.Std.IterM.step_filterMapM.match_1 _root_.Std.Iter.step_filterMapM.match_1
+  unfold FilterMap.instIterator.match_1 _root_.Std.Iter.step_filterMapM.match_1
   rfl
 
 public theorem Std.Iter.step_map : type_of% @_root_.Std.Iter.step_map := by
@@ -149,7 +149,16 @@ public theorem Std.Iter.step_filterMap : type_of% @_root_.Std.Iter.step_filterMa
     | dsimp only [IterM.Step.toPure, IterStep.mapIterator]
       split <;> rename_i hx <;> cases hf.symm.trans hx <;> rfl
 
-public theorem Std.Iter.val_step_filter : type_of% @_root_.Std.Iter.val_step_filter := by
+public theorem Std.Iter.step_filter._proof_1 : type_of% @_root_.Std.Iter.step_filter._proof_1 := by
+  intro β f out yes
+  dsimp only [_root_.Std.Iterators.PostconditionT.pure, Pure.pure]
+  rw [ite_eq_left yes]
+public theorem Std.Iter.step_filter._proof_2 : type_of% @_root_.Std.Iter.step_filter._proof_2 := by
+  intro β f out no
+  dsimp only [_root_.Std.Iterators.PostconditionT.pure, Pure.pure]
+  rw [ite_eq_right no]
+
+public def Std.Iter.val_step_filter : type_of% @_root_.Std.Iter.val_step_filter := by
   intro α β _ it f
   change (it.filterMap (fun b => if f b then some b else none)).step.val = _
   rw [_root_.Std.Iter.val_step_filterMap]
@@ -158,7 +167,7 @@ public theorem Std.Iter.val_step_filter : type_of% @_root_.Std.Iter.val_step_fil
   | skip _ => rfl
   | done => rfl
 
-public theorem Std.Iter.step_filter : type_of% @_root_.Std.Iter.step_filter := by
+public def Std.Iter.step_filter : type_of% @_root_.Std.Iter.step_filter := by
   intro α β _ it f
   apply Subtype.ext
   rw [_root_.Std.Iter.val_step_filter]
