@@ -9,6 +9,18 @@ prelude
 public import OmegaInit.Data.Iterators.Combinators.Monadic.FilterMap
 public import OmegaInit.Data.String.Basic
 import OmegaInit.Data.String.Slice
+import OmegaInit.Data.Iterators.Consumers.Collect
+import OmegaInit.Data.ToString.Basic
+
+namespace Omega.Std.Iter
+@[nospecialize] public def _finiteJoinString {α β : Type} [Iterator α Id β] [ToString β]
+    (it : Iter (α := α) β) [Iterators.Finite α Id] : String :=
+  String.join (List.map ToString.toString (Std.Iter.Total.toList ⟨it⟩))
+
+@[nospecialize] public def _finiteIntercalateString {α β : Type} [Iterator α Id β] [ToString β]
+    (s : String.Slice) (it : Iter (α := α) β) [Iterators.Finite α Id] : String :=
+  String.intercalate (String.Slice.copy s) (List.map ToString.toString (Std.Iter.Total.toList ⟨it⟩))
+end Omega.Std.Iter
 
 /- Open at the original unrestricted iterator types.
 For Std.Iter.joinString, render each emitted element as one character. On every

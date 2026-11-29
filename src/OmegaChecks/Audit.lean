@@ -77,7 +77,10 @@ private def checkUpstreamNames (strict publicStrict : Environment) : IO Unit := 
   let slices := OmegaChecks.InitInventory.FiniteSliceTypes.agreements.filterMap fun (h, _, _) =>
     let n := InitKernelPort.portName h
     if strict.contains n then some (n, OmegaChecks.InitInventory.FiniteSliceTypes.owner) else none
-  OmegaChecks.Interface.check strict publicStrict reference (bindings ++ reexports ++ support ++ slices)
+  let folds := OmegaChecks.InitInventory.FiniteStringFolds.agreements.filterMap fun (h, _, _) =>
+    let n := InitKernelPort.portName h
+    if strict.contains n then some (n, OmegaChecks.InitInventory.FiniteStringFolds.owner) else none
+  OmegaChecks.Interface.check strict publicStrict reference (bindings ++ reexports ++ support ++ slices ++ folds)
   IO.println s!"Upstream names and owning modules matched for {bindings.size} declarations in {owners}."
 
 private def replayStrict (env : Environment) : IO Unit := do

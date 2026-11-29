@@ -163,6 +163,15 @@ def official_basis_source(module, deps, exports, seals):
                           f"    (s : _root_.Std.Slice γ) [_root_.Std.Iterators.Finite α Id] : {result} β :=",
                           f"  _root_.Std.Slice.{method} s"])
         lines.append("end Omega.Std.Slice")
+    if module == "OmegaInit.Data.String.Iter.Intercalate":
+        lines.extend(["", "namespace Omega.Std.Iter",
+                      "public abbrev _finiteJoinString {α β : Type} [_root_.Std.Iterator α Id β] [ToString β]",
+                      "    (it : _root_.Std.Iter (α := α) β) [_root_.Std.Iterators.Finite α Id] : String :=",
+                      "  _root_.Std.Iter.joinString it",
+                      "public abbrev _finiteIntercalateString {α β : Type} [_root_.Std.Iterator α Id β] [ToString β]",
+                      "    (s : String.Slice) (it : _root_.Std.Iter (α := α) β)",
+                      "    [_root_.Std.Iterators.Finite α Id] : String :=",
+                      "  _root_.Std.Iter.intercalateString s it", "end Omega.Std.Iter"])
     if module == "OmegaInit.Data.BitVec.Basic":
         lines.extend(["namespace Omega.BitVec", "attribute [scoped term_parser] _root_.BitVec.«term__#'__»",
                       "end Omega.BitVec"])

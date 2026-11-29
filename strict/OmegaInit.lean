@@ -156,6 +156,7 @@ public import OmegaInit.Data.String.Iter.Basic
 public import OmegaInit.Data.String.Legacy
 public import OmegaInit.Data.String.Length
 public import OmegaInit.Data.String.Lemmas.Intercalate
+public import OmegaInit.Data.String.Lemmas.Iter
 public import OmegaInit.Data.String.PosRaw
 public import OmegaInit.Data.String.Slice
 public import OmegaInit.Data.String.Pattern.Basic

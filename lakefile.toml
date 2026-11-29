@@ -50,6 +50,7 @@ roots = [
   "OmegaChecks.FieldMethods",
   "OmegaChecks.InitInventory.PointerObservations",
   "OmegaChecks.InitInventory.FiniteSliceTypes",
+  "OmegaChecks.InitInventory.FiniteStringFolds",
   "OmegaChecks.Interface",
   "OmegaChecks.ModuleSurface",
   "OmegaChecks.Portable.Common",
