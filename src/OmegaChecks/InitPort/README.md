@@ -1,9 +1,8 @@
 # 官方 Init 的独立内核移植
 
-从仓库根目录运行，使用 `lean-toolchain` 指定的 Lean。以下命令编译严格基础，然后生成一个可直接导入的模块目录。生成目录须尚未存在。
+从仓库根目录运行，使用 `lean-toolchain` 指定的 Lean。生成器先用 Lake 编译当前严格基础，再生成可直接导入的模块目录。生成目录须尚未存在。
 
 ```sh
-python3 src/OmegaChecks/strict_lake.py build +OmegaInit
 python3 src/OmegaChecks/InitPort/build.py .lake/init-port Init.Prelude
 LEAN_PATH=.lake/init-port/lib lean Example.lean
 ```

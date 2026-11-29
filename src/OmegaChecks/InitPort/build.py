@@ -16,7 +16,7 @@ import subprocess
 import tempfile
 
 from check import audit_environment
-from strict_lake import MATHLIB_LAKE
+from strict_lake import MATHLIB_LAKE, isolated_config
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
@@ -481,6 +481,8 @@ def main():
         parser.error(f"output directory already exists: {target}")
     if any(name != "Init" and not name.startswith("Init.") for name in args.modules):
         parser.error("module roots must belong to Init")
+    if args.seed is None:
+        run(*MATHLIB_LAKE, "-f", isolated_config(), "build", "OmegaInit")
     if not (seed / "OmegaInit.olean.private").is_file():
         parser.error(f"compiled strict OmegaInit seed missing at {seed}")
     roots = args.modules or all_modules()
