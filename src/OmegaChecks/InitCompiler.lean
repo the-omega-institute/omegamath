@@ -353,7 +353,8 @@ private def alternativeSource (owner : Name) : IO Environment := do
 /-- Use a checked constructive implementation of an official theorem or definition. -/
 @[command_parser, builtin_command_parser] def portAlternativeProof := leading_parser
   ("port_alternative_proof " <|> "port_alternative_definition ") >> ident >> " from " >> ident >>
-    optional (" with_recursor_code" <|> " exposing_proof" <|> " with_equivalent_type") >> optional (" with_private_proofs " >> sepBy1 ident ",")
+    optional (" with_recursor_code" <|> " exposing_proof" <|> " with_equivalent_type") >>
+    optional (" with_private_proofs " >> sepBy1 ident ",") >> optional (" unfolding " >> ident)
 
 @[builtin_command_elab portAlternativeProof] def elabPortAlternativeProof : CommandElab := fun stx => do
   let (src, info) ← officialDeclaration stx[1]
@@ -362,6 +363,7 @@ private def alternativeSource (owner : Name) : IO Environment := do
   let isProof := stx[0].getAtomVal == "port_alternative_proof"
   let expose := !stx[4].isNone && stx[4][0].getAtomVal == "exposing_proof"
   let equivalent := !stx[4].isNone && stx[4][0].getAtomVal == "with_equivalent_type"
+  unless equivalent || stx[6].isNone do throwError "type unfolding requires a checked equivalent type"
   if !stx[4].isNone && isProof != (expose || equivalent) then throwError "incompatible implementation option"
   unless scope.isPrefixOf owner && info.isTheorem == isProof do throwError "unexpected alternative kind or module"
   let model ← alternativeSource owner
@@ -383,7 +385,13 @@ private def alternativeSource (owner : Name) : IO Environment := do
   let pinnedType ← if equivalent then do
     let originalOwner := (← getMainModule).replacePrefix `OmegaInit `Init
     let visible ← importModules #[{module := originalOwner}] {} (level := .exported)
-    let proposed := (alt.type.instantiateLevelParams params levels).replace fun
+    let type ← if stx[6].isNone then pure alt.type else do
+      let wrapper := stx[6][1].getId
+      unless alt.type.getUsedConstants.contains wrapper && (src.find? wrapper).any (· matches .defnInfo _) do
+        throwError "expected a pinned definition in the alternative statement"
+      (Meta.deltaExpand alt.type (· == wrapper)).toIO'
+        {fileName := "<alternative public type>", fileMap := default} {env := model}
+    let proposed := (type.instantiateLevelParams params levels).replace fun
       | .const n us => if scope.isPrefixOf n then some (.const (n.replacePrefix scope .anonymous) us) else none
       | _ => none
     unless (visible.find? info.name).any (fun decl => decl.type.equal info.type) do
