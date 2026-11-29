@@ -12,3 +12,6 @@ port_definition Std.Slice.noConfusionType
 port_definition Std.Slice.noConfusion
 port_definition Std.Slice.mk.noConfusion
 port_definition Std.Slice.ctorIdx with_native_code
+
+port_definition Std.Slice.Self.eq._autoParam with_pinned_visibility
+port_native_records Std.Slice.Self

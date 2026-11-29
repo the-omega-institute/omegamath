@@ -145,3 +145,12 @@ attribute [instance] Omega.Array.instForIn'InferInstanceMembershipOfMonad
 public theorem Omega.List.mem_toArray {α : Type u} {a : α} {l : List α} :
     Iff (@Membership.mem _ _ Array.instMembership (List.toArray l) a)
       (@Membership.mem _ _ List.instMembership l a) := Array.mem_def
+
+port_definition Array.forM with_native_code with_pinned_visibility
+port_definition Array.forRevM with_native_code with_pinned_visibility
+
+port_proof Array.anyM.loop._proof_1 by_constructive_casts
+port_proof Array.anyM.loop._proof_2 by_constructive_casts
+port_definition Array.anyM.loop by_constructive_casts
+port_definition Array.anyM by_constructive_casts with_pinned_visibility
+port_definition Array.allM with_native_code with_pinned_visibility

@@ -23,6 +23,7 @@ public import OmegaInit.Data.Array.GetLit
 public import OmegaInit.Data.Array.InsertionSort
 public import OmegaInit.Data.Array.Lemmas
 public import OmegaInit.Data.Array.Set
+public import OmegaInit.Data.Array.Subarray
 public import OmegaInit.Data.BitVec.BasicAux
 public import OmegaInit.Data.Bool
 public import OmegaInit.Data.ByteArray.Basic

@@ -11,5 +11,8 @@ namespace Omega.Std
 export _root_.Std (Slice)
 end Omega.Std
 namespace Omega.Std.Slice
-export _root_.Std.Slice (casesOn ctorIdx internalRepresentation mk noConfusion noConfusionType rec recOn)
+export _root_.Std.Slice (Self casesOn ctorIdx internalRepresentation mk noConfusion noConfusionType rec recOn)
 end Omega.Std.Slice
+namespace Omega.Std.Slice.Self
+export _root_.Std.Slice.Self (casesOn eq mk rec recOn)
+end Omega.Std.Slice.Self
