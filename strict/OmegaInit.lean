@@ -58,6 +58,7 @@ public import OmegaInit.Data.List.ToArrayImpl
 public import OmegaInit.Data.Nat
 public import OmegaInit.Data.Option.Attach
 public import OmegaInit.Data.Iterators.Basic
+public import OmegaInit.Data.Iterators.Combinators.Monadic.ULift
 public import OmegaInit.Data.Iterators.Consumers.Monadic.Access
 public import OmegaInit.Data.Iterators.Consumers.Monadic.Loop
 public import OmegaInit.Data.Iterators.Consumers.Monadic.Partial
