@@ -7,6 +7,7 @@ module
 prelude
 public import OmegaInit.Grind.Module.Basic
 public import OmegaInit.Tactics
+import OmegaInit.Data.Int.Order
 import OmegaInit.Data.Int.LemmasAux
 import OmegaInit.Data.Nat.Lemmas
 
@@ -105,12 +106,24 @@ port_definition Lean.Grind.Semiring.mk.noConfusion
 
 attribute [instance] Omega.Lean.Grind.Semiring.toNatModule Omega.Lean.Grind.Ring.toAddCommGroup
 
+port_alternative_proof Lean.Grind.Ring.intCast_eq_ofNat_of_nonneg from OmegaChecks.InitPort.Alternatives.GrindRing
+port_alternative_proof Lean.Grind.Ring.intCast_eq_ofNat_of_nonpos from OmegaChecks.InitPort.Alternatives.GrindRing
+
+port_alternative_proof Lean.Grind.Ring.neg_mul from OmegaChecks.InitPort.Alternatives.GrindRing
+port_alternative_proof Lean.Grind.Ring.mul_neg from OmegaChecks.InitPort.Alternatives.GrindRing
+port_alternative_proof Lean.Grind.Ring.neg_eq_neg_one_mul from OmegaChecks.InitPort.Alternatives.GrindRing
+port_alternative_proof Lean.Grind.Ring.neg_eq_mul_neg_one from OmegaChecks.InitPort.Alternatives.GrindRing
+
+port_proof Lean.Grind.Ring.intCast_mul
+port_proof Lean.Grind.Ring.intCast_mul_comm
+port_proof Lean.Grind.Ring.intCast_mul_left_comm
+port_proof Lean.Grind.Ring.zsmul_eq_intCast_mul
+
+port_alternative_proof Lean.Grind.no_int_zero_divisors from OmegaChecks.InitPort.Alternatives.GrindRing
+
 /- The generated Init product supplies the following declarations at their original
-types. Their source imports still need the constructive integer cast and characteristic
-proofs from Init.Data.Int and the corresponding ring laws.
-  Lean.Grind.no_int_zero_divisors
+types. Their source imports still need the constructive proofs of integer cast
+additivity and the corresponding characteristic and exponent laws.
   Lean.Grind.IsCharP.intCast_emod, intCast_eq_zero_iff, intCast_ext_iff, mk'
-  Lean.Grind.Ring.intCast_add, intCast_eq_ofNat_of_nonneg, intCast_eq_ofNat_of_nonpos,
-    intCast_mul, intCast_mul_comm, intCast_mul_left_comm, intCast_nat_sub, intCast_pow,
-    intCast_sub, mul_neg, neg_eq_mul_neg_one, neg_eq_neg_one_mul, neg_mul, neg_ofNat_sub,
-    ofNat_sub, toIntModule, zsmul_eq_intCast_mul -/
+  Lean.Grind.Ring.intCast_add, intCast_nat_sub, intCast_pow, intCast_sub, neg_ofNat_sub,
+    ofNat_sub, toIntModule -/
