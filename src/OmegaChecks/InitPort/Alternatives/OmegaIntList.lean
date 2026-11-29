@@ -69,4 +69,58 @@ public theorem Lean.Omega.IntList.sum_add : type_of% @_root_.Lean.Omega.IntList.
       rw [cons_add_cons, sum_cons, sum_cons, sum_cons, ih, Int.add_assoc x y,
         Int.add_left_comm y (sum xs), ← Int.add_assoc]
 
+public theorem Lean.Omega.IntList.get_map : type_of% @_root_.Lean.Omega.IntList.get_map := by
+  intro f i xs h
+  induction xs generalizing i with
+  | nil => exact h.symm
+  | cons x xs ih =>
+    cases i with
+    | zero => rfl
+    | succ _ => exact ih
+
+public theorem Lean.Omega.IntList.get_of_length_le : type_of% @_root_.Lean.Omega.IntList.get_of_length_le := by
+  intro i xs
+  induction xs generalizing i with
+  | nil => intro; rfl
+  | cons x xs ih =>
+    cases i with
+    | zero => intro h; exact False.elim (Nat.not_succ_le_zero _ h)
+    | succ i => intro h; exact ih (Nat.le_of_succ_le_succ h)
+
+public theorem Lean.Omega.IntList.add_get : type_of% @_root_.Lean.Omega.IntList.add_get := by
+  intro xs ys i
+  induction xs generalizing ys i with
+  | nil => rw [Lean.Omega.IntList.nil_add, get_nil, Int.zero_add]
+  | cons x xs ih =>
+    cases ys with
+    | nil => rw [Lean.Omega.IntList.add_nil, get_nil, Int.add_zero]
+    | cons y ys => cases i with
+      | zero => rfl
+      | succ i => exact ih ys i
+
+public theorem Lean.Omega.IntList.mul_get : type_of% @_root_.Lean.Omega.IntList.mul_get := by
+  intro xs ys i
+  induction xs generalizing ys i with
+  | nil => rw [mul_nil_left, get_nil, Int.zero_mul]
+  | cons x xs ih =>
+    cases ys with
+    | nil => rw [mul_nil_right, get_nil, Int.mul_zero]
+    | cons y ys => cases i with
+      | zero => rfl
+      | succ i => exact ih ys i
+
+public theorem Lean.Omega.IntList.smul_get : type_of% @_root_.Lean.Omega.IntList.smul_get := by
+  intro xs a i
+  exact Lean.Omega.IntList.get_map (xs := xs) (i := i) (Int.mul_zero a)
+
+public theorem Lean.Omega.IntList.neg_get : type_of% @_root_.Lean.Omega.IntList.neg_get := by
+  intro xs i
+  exact Lean.Omega.IntList.get_map (xs := xs) (i := i) (f := Int.neg) rfl
+
+public theorem Lean.Omega.IntList.bmod_length : type_of% @_root_.Lean.Omega.IntList.bmod_length := by
+  intro xs m
+  induction xs with
+  | nil => exact Nat.le_refl 0
+  | cons x xs ih => exact Nat.succ_le_succ ih
+
 end OmegaChecks.InitPort.Alternatives

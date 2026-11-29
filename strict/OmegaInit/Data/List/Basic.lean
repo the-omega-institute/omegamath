@@ -472,6 +472,21 @@ port_definition List.zipWith.match_1 with_native_code
 port_definition List.zipWith._f
 port_definition List.zipWith
 port_structural_code List.zipWith on_arg 5
+port_proof List.zipWith_nil_left by_reflexivity
+private theorem zipNilRight {α : Type u} {β : Type v} {γ : Type w} {xs : Omega.List α} {f : α → β → γ} :
+    Omega.Eq (Omega.List.zipWith f xs Omega.List.nil) Omega.List.nil :=
+  Omega.List.casesOn (motive := fun ys => Omega.Eq (Omega.List.zipWith f ys Omega.List.nil) Omega.List.nil)
+    xs Omega.rfl (fun _ _ => Omega.rfl)
+
+port_proof List.zipWith_nil_right using zipNilRight
+
+port_definition List.zipWithAll.match_1 with_native_code with_pinned_visibility
+port_definition List.zipWithAll._f with_pinned_visibility
+port_definition List.zipWithAll with_pinned_visibility
+port_structural_code List.zipWithAll on_arg 5
+port_proof List.nil_zipWithAll by_reflexivity
+port_proof List.zipWithAll_nil by_constructive_casts
+port_proof List.zipWithAll_cons_cons by_reflexivity
 
 port_proof List.length_set by_constructive_casts
 
