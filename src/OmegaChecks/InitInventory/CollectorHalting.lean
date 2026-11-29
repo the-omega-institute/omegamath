@@ -2,7 +2,7 @@ module
 
 public import Mathlib.Computability.Halting
 public import OmegaChecks.InitInventory.Collector
-public import OmegaChecks.InitInventory.Logic
+public import OmegaChecks.InitInventory.Order
 public import OmegaChecks.InitInventory.StringSearchLoops
 import all Init.Data.Slice.Operations
 import all Init.Data.Iterators.ToIterator
@@ -96,6 +96,15 @@ private theorem not_computable_signal_bound (observe : (Nat → Bool) → Nat)
         (fun fuel => (Code.evaln fuel c input).isSome) (fun i before => ?_) (n := k) hit
       obtain ⟨value, h⟩ := Option.isSome_iff_exists.mp before
       exact Option.isSome_iff_exists.mpr ⟨value, Code.evaln_mono (Nat.le_succ i) h⟩
+
+/-- The search index itself bounds the halting time whenever the program halts.
+This follows from the original fixed-point equation for the candidate search. -/
+theorem not_computable_find_index (search : type_of% @Lean.Order.Example.find)
+    (law : InternalOrder.SearchEquation search) (input : Nat) :
+    ¬ Computable (fun c : Code =>
+      (search (fun fuel => (Code.evaln fuel c input).isSome) 0).getD 0) :=
+  not_computable_signal_bound _ (fun f _ n hit =>
+    (InternalOrder.signalAtSearchResult search law f).mpr ⟨n, hit⟩) input
 
 /-- Even the length of the output on a single family of bounded-evaluation iterators
 is not a computable function of the partial recursive program. -/

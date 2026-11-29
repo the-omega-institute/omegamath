@@ -354,10 +354,10 @@ public def conditionalConsequence? (owner name : Name) : Option (String × Name 
       return ("OmegaChecks.InitBoundaries.InternalOrder.UniqueChoice",
         ``OmegaChecks.InitBoundaries.InternalOrder.uniqueChoiceOfChainSup,
         "The pinned supremum constructor keeps the chain selector as its result index, including the empty chain on every inhabited subsingleton")
-    if name == ``Lean.Order.Example.find then
+    if name == ``Lean.Order.Example.find || name == ``Lean.Order.Example.find_eq then
       return ("∀ f : Nat → Bool, Decidable (∃ n, f n = true)",
-        ``OmegaChecks.InitBoundaries.InternalOrder.limitedOmniscienceOfSearch,
-        "The search follows find_eq and every returned index satisfies the predicate as in find_spec")
+        ``OmegaChecks.InitBoundaries.InternalOrder.limitedOmniscienceOfSearchEquation,
+        "The replacement search satisfies the pinned fixed-point equation find_eq")
     if name == ``Lean.Order.instCompleteLatticePi then
       return ((``funext).toString, ``OmegaChecks.InitBoundaries.InternalOrder.funextOfCompletePointwiseOrder,
         "Pointwise comparison of functions implies comparison in the proposed complete lattice")

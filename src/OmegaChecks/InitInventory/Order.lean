@@ -981,6 +981,43 @@ def uniqueChoiceOfFunCSup (select : ∀ {ι : Type} {β : ι → Sort u} [∀ x,
   fun {α} _ inh => @select Unit (fun _ => α) (fun _ => singletonCCPO α inh)
     (fun _ => False) (fun _ _ denied => denied.elim) ()
 
+/-- The fixed-point equation for the public search function. -/
+abbrev SearchEquation (search : type_of% @Example.find) :=
+  ∀ {f : Nat → Bool}, search f = Example.findF f (search f)
+
+example : SearchEquation Example.find = (type_of% @Example.find_eq) := rfl
+
+private theorem boundedSearchHit (search : type_of% @Example.find) (law : SearchEquation search)
+    {f : Nat → Bool} (k n : Nat) (hit : f (n + k) = true) :
+    ∃ m, search f n = some m ∧ f m = true := by
+  have step (i : Nat) : search f i = (if f i then some i else search f (i + 1)) :=
+    congrFun (law (f := f)) i
+  induction k generalizing n with
+  | zero => exact ⟨n, (step n).trans (ite_eq_left hit), hit⟩
+  | succ k ih =>
+    cases here : f n with
+    | true => exact ⟨n, (step n).trans (ite_eq_left here), here⟩
+    | false =>
+      have later : f ((n + 1) + k) = true := (Nat.succ_add n k).symm ▸ hit
+      obtain ⟨m, found, good⟩ := ih (n + 1) later
+      have no : ¬ f n = true := fun h => Bool.noConfusion (here.symm.trans h)
+      exact ⟨m, (step n).trans ((ite_eq_right no).trans found), good⟩
+
+/-- On every stream with a hit, the fixed-point equation locates a hit in finitely
+many unfoldings, starting from zero. The fallback index is used only for a missing result. -/
+theorem signalAtSearchResult (search : type_of% @Example.find) (law : SearchEquation search)
+    (f : Nat → Bool) : f ((search f 0).getD 0) = true ↔ ∃ n, f n = true := by
+  refine ⟨fun hit => ⟨_, hit⟩, ?_⟩
+  rintro ⟨n, hit⟩
+  obtain ⟨m, found, good⟩ := boundedSearchHit search law n 0 ((Nat.zero_add n).symm ▸ hit)
+  exact found.symm ▸ good
+
+/-- Evaluating the stream at the returned index decides whether it ever signals. -/
+def limitedOmniscienceOfSearchEquation (search : type_of% @Example.find) (law : SearchEquation search)
+    (f : Nat → Bool) : Decidable (∃ n, f n = true) :=
+  if hit : f ((search f 0).getD 0) = true then .isTrue ⟨_, hit⟩
+  else .isFalse fun existsHit => hit ((signalAtSearchResult search law f).mpr existsHit)
+
 def limitedOmniscienceOfSearch (search : type_of% @Example.find)
     (step : ∀ f n, search f n = if f n then some n else search f (n+1))
     (valid : ∀ f n m, search f n = some m → f m = true) (f : Nat → Bool) :
