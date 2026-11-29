@@ -412,6 +412,34 @@ private theorem countedWalkLayer_exact {V : Type} {fixed step : V → V → Nat 
     refine ⟨c'+u+v', List.mem_filterMap.mpr ⟨(a,b,u), (enumerates a b u).2 stepEdge, ?_⟩, by omega⟩
     simp [countedWalkCandidate, costBefore, costAfter]
 
+private def reachableStepCosts {V : Type} (arcs : List (V × V × Nat))
+    (initial : V → Option Nat) : List (V × Nat) :=
+  arcs.filterMap fun (source, target, cost) =>
+    (initial source).map fun initialCost => (target, initialCost + cost)
+
+private def layerFromReachableSteps {V : Type} (steps : List (V × Nat))
+    (tail : V → Option Nat) : Option Nat :=
+  (steps.filterMap fun (target, price) => (tail target).map fun rest => price + rest).min?
+
+private theorem layerFromReachableSteps_eq {V : Type} (arcs : List (V × V × Nat))
+    (initial tail : V → Option Nat) :
+    layerFromReachableSteps (reachableStepCosts arcs initial) tail =
+      countedWalkLayer arcs initial tail := by
+  unfold layerFromReachableSteps reachableStepCosts countedWalkLayer
+  rw [List.filterMap_filterMap]
+  congr 2
+  funext arc
+  rcases arc with ⟨source, target, cost⟩
+  change ((initial source).map fun price => (target, price + cost)).bind _ =
+    (initial source).bind fun price => (tail target).map fun rest => price + cost + rest
+  cases initial source <;> rfl
+
+private def nextCountedLayer {n : Nat} (arcs : List (Fin n × Fin n × Nat))
+    (observationCosts : Fin n → Fin n → Option Nat) (previous : Vector (Option Nat) n) :
+    Vector (Option Nat) n :=
+  let steps := reachableStepCosts arcs fun a => previous[a.val]
+  Vector.ofFn fun finish => layerFromReachableSteps steps (fun b => observationCosts b finish)
+
 /-- Compute minimum weights with exactly the requested number of directed
 cycle edges, materializing one finite layer before evaluating the next. -/
 def countedWalkLayerTable {n : Nat} (arcs : List (Fin n × Fin n × Nat))
@@ -420,8 +448,7 @@ def countedWalkLayerTable {n : Nat} (arcs : List (Fin n × Fin n × Nat))
   | 0 => Vector.ofFn (observationCosts start)
   | k+1 =>
     let previous := countedWalkLayerTable arcs observationCosts start k
-    Vector.ofFn fun finish =>
-      countedWalkLayer arcs (fun a => previous[a.val]) (fun b => observationCosts b finish)
+    nextCountedLayer arcs observationCosts previous
 
 /-- The table is exact when its arc list and observation distances are exact. -/
 theorem countedWalkLayerTable_exact {n : Nat} {fixed step : Fin n → Fin n → Nat → Prop}
@@ -438,7 +465,7 @@ theorem countedWalkLayerTable_exact {n : Nat} {fixed step : Fin n → Fin n → 
     exact ⟨fun w h => CountedWalk.noStep_iff.mpr (valid w h),
       fun w route => minimum w (CountedWalk.noStep_iff.mp route)⟩
   | succ k prior =>
-    simp only [countedWalkLayerTable, Vector.getElem_ofFn]
+    simp only [countedWalkLayerTable, nextCountedLayer, Vector.getElem_ofFn, layerFromReachableSteps_eq]
     exact countedWalkLayer_exact arcs enumerates start finish k _ _ prior
       (fun b => observationExact b finish)
 
@@ -1643,8 +1670,7 @@ private def advanceLayerTable {n : Nat} (arcs : List (Fin n × Fin n × Nat))
   | 0 => table
   | k+1 =>
     let previous := advanceLayerTable arcs observationCosts table k
-    Vector.ofFn fun finish =>
-      countedWalkLayer arcs (fun a => previous[a.val]) (fun b => observationCosts b finish)
+    nextCountedLayer arcs observationCosts previous
 
 private theorem advance_countedWalkLayerTable {n : Nat} (arcs : List (Fin n × Fin n × Nat))
     (observationCosts : Fin n → Fin n → Option Nat) (start : Fin n) (current advance : Nat) :
