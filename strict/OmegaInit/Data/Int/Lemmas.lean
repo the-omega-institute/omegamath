@@ -510,3 +510,7 @@ attribute [instance] Omega.Int.instCommutativeHMul Omega.Int.instAssociativeHMul
   Omega.Int.instLawfulIdentityHMulOfNat
 
 port_alternative_proof Int.beq'_eq_beq from OmegaChecks.InitPort.Alternatives.Integer
+
+port_private_declaration Int.neg_eq_neg_one_mul.match_1_1
+port_proof Int.neg_eq_neg_one_mul by_constructive_casts
+port_proof Int.sub_neg by_constructive_casts

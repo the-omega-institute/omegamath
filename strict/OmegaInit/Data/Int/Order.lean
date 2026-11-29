@@ -7,6 +7,7 @@ prelude
 public import OmegaInit.Data.Int.Basic
 public import OmegaInit.Data.Order.Classes
 import OmegaInit.Data.Order.Factories
+import OmegaInit.PropLemmas
 import OmegaInit.Data.Int.Lemmas
 import all OmegaInit.Data.Int.Basic
 import all OmegaInit.Prelude
@@ -375,3 +376,20 @@ port_proof Int.toNat_mul by_constructive_casts
 port_private_declaration Int.mul_nonneg.match_1_1
 port_proof Int.mul_nonneg by_constructive_casts
 port_proof Int.add_nonneg by_constructive_casts
+
+port_proof Int.le_of_sub_nonneg by_constructive_casts
+port_proof Int.sub_left_le_of_le_add by_constructive_casts
+port_proof Int.mul_le_mul_of_nonneg_right by_constructive_casts
+port_proof Int.le_of_neg_le_neg by_constructive_casts
+port_proof Int.mul_le_mul_of_nonpos_right by_constructive_casts
+port_proof Int.min_comm by_constructive_casts
+port_proof Int.min_le_right by_constructive_casts
+port_proof Int.min_le_left by_constructive_casts
+port_proof Int.max_comm by_constructive_casts
+port_proof Int.le_max_left by_constructive_casts
+port_proof Int.le_max_right by_constructive_casts
+port_proof Int.mul_le_mul_of_nonpos_left by_constructive_casts
+port_private_declaration Int.le_min.match_1_1
+port_proof Int.le_min by_constructive_casts
+port_private_declaration Int.max_le.match_1_1
+port_proof Int.max_le by_constructive_casts

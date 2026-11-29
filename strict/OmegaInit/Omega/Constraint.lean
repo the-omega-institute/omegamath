@@ -1,0 +1,152 @@
+/-
+Copyright (c) 2023 Lean FRO, LLC. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Kim Morrison
+-/
+module
+
+prelude
+public import OmegaInit.Omega.Coeffs
+public import OmegaInit.Data.ToString.Basic
+import OmegaInit.Omega.Int
+import OmegaInit.Data.Int.Order
+import OmegaInit.Data.Int.DivMod.Bootstrap
+import OmegaInit.PropLemmas
+import OmegaInit.Data.Option.Basic
+import all OmegaInit.Data.Int.Lemmas
+import all OmegaInit.Data.List.Basic
+import all OmegaInit.Data.Option.Basic
+import all OmegaInit.GetElem
+
+port_definition Lean.Omega.LowerBound with_pinned_visibility
+port_definition Lean.Omega.UpperBound with_pinned_visibility
+port_native_records Lean.Omega.Constraint
+port_definition Lean.Omega.Constraint._sizeOf_1 with_pinned_visibility
+port_definition Lean.Omega.Constraint._sizeOf_inst with_pinned_visibility
+port_definition Lean.Omega.Constraint.ctorIdx with_native_code with_pinned_visibility
+port_private_declaration Lean.Omega.Constraint.instToString.match_1 keeping_private_names
+port_definition Lean.Omega.Constraint.isImpossible._sparseCasesOn_1 with_native_code with_pinned_visibility
+port_proof Lean.Omega.Constraint.isImpossible._sparseCasesOn_1.else_eq by_constructive_casts
+port_definition Lean.Omega.Constraint.isImpossible.match_1 with_native_code with_pinned_visibility
+port_private_declaration Lean.Omega.Constraint.isImpossible.match_1.eq_1 keeping_private_names
+port_private_declaration Lean.Omega.Constraint.isImpossible.match_1.splitter._sparseCasesOn_2 keeping_private_names
+port_private_declaration Lean.Omega.Constraint.isImpossible.match_1.eq_2 keeping_private_names
+port_proof Lean.Omega.Constraint.mk.sizeOf_spec by_constructive_casts
+port_definition Lean.Omega.Constraint.noConfusionType with_pinned_visibility
+port_definition Lean.Omega.Constraint.noConfusion with_pinned_visibility
+port_definition Lean.Omega.Constraint.mk.noConfusion with_pinned_visibility
+port_private_declaration Lean.Omega.Constraint.isImpossible.match_1.splitter keeping_private_names
+port_proof Lean.Omega.Constraint.mk.inj by_constructive_casts
+port_private_declaration Lean.Omega.instAppendString keeping_private_names
+port_definition Lean.Omega.instBEqConstraint.beq.match_1 with_native_code with_pinned_visibility
+port_definition Lean.Omega.instBEqConstraint.beq with_native_code with_pinned_visibility
+port_definition Lean.Omega.instBEqConstraint with_native_code with_pinned_visibility
+port_proof Lean.Omega.instDecidableEqConstraint.decEq._proof_1 by_constructive_casts
+port_proof Lean.Omega.instDecidableEqConstraint.decEq._proof_3 by_constructive_casts
+port_proof Lean.Omega.instDecidableEqConstraint.decEq._proof_4 by_constructive_casts
+port_definition Lean.Omega.instDecidableEqConstraint.decEq.match_1 with_native_code with_pinned_visibility
+port_definition Lean.Omega.instDecidableEqConstraint.decEq with_native_code with_pinned_visibility
+port_definition Lean.Omega.instDecidableEqConstraint with_native_code with_pinned_visibility
+port_private_declaration Lean.Omega.instToStringInt.match_1 keeping_private_names
+port_private_declaration Lean.Omega.instToStringInt keeping_private_names
+port_definition Lean.Omega.Constraint.instToString._private_1 with_native_code keeping_private_names with_pinned_visibility
+port_definition Lean.Omega.Constraint.instToString with_native_code with_pinned_visibility
+port_private_declaration Lean.Omega.instReprInt keeping_private_names
+port_definition Lean.Omega.instReprConstraint.repr with_native_code keeping_private_names with_pinned_visibility
+port_definition Lean.Omega.instReprConstraint with_native_code with_pinned_visibility
+port_definition Lean.Omega.normalize?.match_1 with_native_code with_pinned_visibility
+port_definition Lean.Omega.tidy?.match_1 with_native_code with_pinned_visibility
+port_private_declaration Lean.Omega.tidy?.match_1.eq_1 keeping_private_names
+port_private_declaration Lean.Omega.tidy?.match_1.eq_2 keeping_private_names
+port_private_declaration Lean.Omega.tidy?.match_1.splitter keeping_private_names
+port_proof Option.merge.eq_1 by_constructive_casts
+port_proof Option.merge.eq_2 by_constructive_casts
+port_proof Option.merge.eq_3 by_constructive_casts
+port_proof Option.merge.eq_4 by_constructive_casts
+port_private_declaration Option.merge.match_1.eq_1 keeping_private_names
+port_private_declaration Option.merge.match_1.eq_2 keeping_private_names
+port_private_declaration Option.merge.match_1.eq_3 keeping_private_names
+port_private_declaration Option.merge.match_1.eq_4 keeping_private_names
+port_private_declaration Option.merge.match_1.splitter keeping_private_names
+port_definition Lean.Omega.LowerBound.sat with_native_code with_pinned_visibility
+port_definition Lean.Omega.UpperBound.sat with_native_code with_pinned_visibility
+port_definition Lean.Omega.Constraint.sat with_native_code with_pinned_visibility
+port_proof Lean.Omega.Constraint.sat.eq_1 by_constructive_casts
+port_definition Lean.Omega.Constraint.map with_native_code with_pinned_visibility
+port_proof Lean.Omega.Constraint.map.eq_1 by_constructive_casts
+port_definition Lean.Omega.Constraint.translate with_native_code with_pinned_visibility
+port_proof Lean.Omega.Constraint.translate.eq_1 by_constructive_casts
+port_alternative_proof Lean.Omega.Constraint.translate_sat from OmegaChecks.InitPort.Alternatives.Constraint
+port_definition Lean.Omega.Constraint.flip with_native_code with_pinned_visibility
+port_proof Lean.Omega.Constraint.flip.eq_1 by_constructive_casts
+port_definition Lean.Omega.Constraint.neg with_native_code with_pinned_visibility
+port_proof Lean.Omega.Constraint.neg.eq_1 by_constructive_casts
+port_alternative_proof Lean.Omega.Constraint.neg_sat from OmegaChecks.InitPort.Alternatives.Constraint
+port_definition Lean.Omega.Constraint.trivial with_native_code with_pinned_visibility
+port_proof Lean.Omega.Constraint.trivial.eq_1 by_constructive_casts
+port_definition Lean.Omega.Constraint.impossible with_native_code with_pinned_visibility
+port_definition Lean.Omega.Constraint.exact with_native_code with_pinned_visibility
+port_proof Lean.Omega.Constraint.exact.eq_1 by_constructive_casts
+port_proof Lean.Omega.Constraint.trivial_say by_reflexivity
+port_alternative_proof Lean.Omega.Constraint.exact_sat from OmegaChecks.InitPort.Alternatives.Constraint
+port_definition Lean.Omega.Constraint.isImpossible with_native_code with_pinned_visibility
+port_proof Lean.Omega.Constraint.isImpossible.eq_1 by_constructive_casts
+port_proof Lean.Omega.Constraint.isImpossible.eq_2 by_constructive_casts
+port_definition Lean.Omega.Constraint.isExact with_native_code with_pinned_visibility
+port_alternative_proof Lean.Omega.Constraint.not_sat_of_isImpossible from OmegaChecks.InitPort.Alternatives.Constraint
+port_private_declaration Lean.Omega.Constraint.scale_sat._simp_1_2 keeping_private_names
+port_definition Lean.Omega.Constraint.scale with_native_code with_pinned_visibility
+port_proof Lean.Omega.Constraint.scale.eq_1 by_constructive_casts
+port_alternative_proof Lean.Omega.Constraint.scale_sat from OmegaChecks.InitPort.Alternatives.Constraint
+port_definition Lean.Omega.Constraint.add with_native_code with_pinned_visibility
+port_proof Lean.Omega.Constraint.add.eq_1 by_constructive_casts
+port_alternative_proof Lean.Omega.Constraint.add_sat from OmegaChecks.InitPort.Alternatives.Constraint
+port_definition Lean.Omega.Constraint.combo with_native_code with_pinned_visibility
+port_proof Lean.Omega.Constraint.combo_sat by_constructive_casts
+port_definition Lean.Omega.Constraint.combine with_native_code with_pinned_visibility
+port_proof Lean.Omega.Constraint.combine.eq_1 by_constructive_casts
+port_definition Lean.Omega.Constraint.div with_native_code with_pinned_visibility
+port_proof Lean.Omega.Constraint.div.eq_1 by_constructive_casts
+port_alternative_proof Lean.Omega.Constraint.div_sat from OmegaChecks.InitPort.Alternatives.Constraint
+port_definition Lean.Omega.Constraint.sat' with_native_code with_pinned_visibility
+port_proof Lean.Omega.Constraint.sat'.eq_1 by_constructive_casts
+port_alternative_proof Lean.Omega.Constraint.combine_sat' from OmegaChecks.InitPort.Alternatives.Constraint
+port_proof Lean.Omega.Constraint.div_sat' by_constructive_casts
+port_proof Lean.Omega.Constraint.not_sat'_of_isImpossible by_constructive_casts
+port_alternative_proof Lean.Omega.Constraint.addInequality_sat from OmegaChecks.InitPort.Alternatives.Constraint
+port_alternative_proof Lean.Omega.Constraint.addEquality_sat from OmegaChecks.InitPort.Alternatives.Constraint
+port_definition Lean.Omega.normalize? with_native_code with_pinned_visibility
+port_definition Lean.Omega.normalize with_native_code with_pinned_visibility
+port_proof Lean.Omega.normalize.eq_1 by_constructive_casts
+port_definition Lean.Omega.normalizeConstraint with_pinned_visibility
+port_definition Lean.Omega.normalizeCoeffs with_pinned_visibility
+port_proof Lean.Omega.normalize?_eq_some by_constructive_casts
+port_alternative_proof Lean.Omega.normalize_sat from OmegaChecks.InitPort.Alternatives.Constraint
+port_definition Lean.Omega.positivize? with_native_code with_pinned_visibility
+port_definition Lean.Omega.positivize with_pinned_visibility
+port_proof Lean.Omega.positivize.eq_1 by_constructive_casts
+port_definition Lean.Omega.positivizeConstraint with_pinned_visibility
+port_definition Lean.Omega.positivizeCoeffs with_pinned_visibility
+port_proof Lean.Omega.positivize?_eq_some by_constructive_casts
+port_proof Lean.Omega.positivize_sat by_constructive_casts
+port_definition Lean.Omega.tidy? with_native_code with_pinned_visibility
+port_definition Lean.Omega.tidy with_native_code with_pinned_visibility
+port_definition Lean.Omega.tidyConstraint with_native_code with_pinned_visibility
+port_definition Lean.Omega.tidyCoeffs with_native_code with_pinned_visibility
+port_alternative_proof Lean.Omega.tidy_sat from OmegaChecks.InitPort.Alternatives.Constraint
+port_proof Lean.Omega.combo_sat' by_constructive_casts
+port_definition Lean.Omega.bmod_div_term with_native_code with_pinned_visibility
+port_definition Lean.Omega.bmod_coeffs with_native_code with_pinned_visibility
+port_proof Lean.Omega.bmod_coeffs.eq_1 by_constructive_casts
+port_proof Lean.Omega.bmod_sat by_constructive_casts
+
+attribute [instance] Omega.Lean.Omega.Constraint._sizeOf_inst
+attribute [instance] Omega.Lean.Omega.instBEqConstraint
+attribute [instance] Omega.Lean.Omega.instDecidableEqConstraint
+attribute [instance] Omega.Lean.Omega.instReprConstraint
+attribute [instance] Omega.Lean.Omega.Constraint.instToString
+
+/- Open at the pinned types. Constraint.combine_sat has the propositional equality
+characterized by OmegaChecks.InitBoundaries.ConstraintReflection.equivalence.
+Constraint.mk.injEq equates equality of constraints with the conjunction of
+the two bound equalities. Its pinned proof uses propositional extensionality. -/
