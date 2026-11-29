@@ -424,6 +424,8 @@ private def checkElaboration (env full : Environment) (reference? : Option Envir
           expected.all (fun n => env.getModuleIdxFor? n == some idx) do
         throw <| IO.userError s!"unexpected public meta declarations in {owner}"
       continue
+    if owner == `OmegaInit.Data.Int.Basic && #[defeqAttr.ext.name, backwardDefeqAttr.ext.name].contains ext then
+      continue
     if owner == `OmegaInit.MethodSpecsSimp &&
         #[methodSpecsSimpExtension.ext.name, defeqAttr.ext.name, backwardDefeqAttr.ext.name].contains ext then
       continue
@@ -571,6 +573,31 @@ private def checkClasses (strict reference : Environment) (owner : Name) (idx : 
         strictClasses.get? name != officialClasses.get? upstream then
       throw <| IO.userError s!"public class registration mismatch for {name} in {owner}"
 
+private def checkPinnedRewrite (strict pinned : Environment) (idx officialIdx : ModuleIdx)
+    (a b : Meta.SimpTheorem) : IO Unit := do
+  let portKey (key : Meta.DiscrTree.Key) := match key with
+    | .const n arity => .const (InitKernelPort.portName n) arity
+    | .proj n field arity => .proj (InitKernelPort.portName n) field arity
+    | key => key
+  let .decl n post inv := b.origin | throw <| IO.userError "expected a pinned simp theorem"
+  let .decl name actualPost actualInv := a.origin | throw <| IO.userError "expected a simp theorem"
+  let ported := InitKernelPort.portName n
+  unless name == ported && actualPost == post && actualInv == inv && strict.getModuleIdxFor? ported == some idx &&
+      pinned.getModuleIdxFor? n == some officialIdx && a.keys == b.keys.map portKey &&
+      a.proof.equal (InitKernelPort.translate InitKernelPort.portName b.proof) &&
+      a.levelParams == b.levelParams && a.priority == b.priority && a.post == b.post &&
+      a.perm == b.perm && a.rfl == b.rfl && a.backwardRfl == b.backwardRfl do
+    throw <| IO.userError s!"simp registration differs from {n}"
+  if a.rfl || a.backwardRfl then
+    let some info := strict.find? name | throw <| IO.userError s!"missing simp {name}"
+    let proof : MetaM Expr := Meta.forallTelescope info.type fun xs conclusion => do
+      let some (_, lhs, _) := conclusion.eq? | throwError "expected a simp equality"
+      Meta.mkLambdaFVars xs (← Meta.mkEqRefl lhs)
+    let term ← proof.run'.toIO' {fileName := "<simp>", fileMap := default} {env := strict}
+    let .ok inferred := Kernel.check strict {} term | throw <| IO.userError s!"invalid reflexivity for {name}"
+    unless Kernel.isDefEqGuarded strict {} inferred info.type do
+      throw <| IO.userError s!"simp {name} no longer holds by reflexivity"
+
 /-- Compare an entire method-specification simp module in registration order. Both
 sides must export global theorem entries, with the same proof and discrimination keys. -/
 private def checkMethodSpecsSimp (strict pinned : Environment) (idx : ModuleIdx) : IO Unit := do
@@ -587,34 +614,30 @@ private def checkMethodSpecsSimp (strict pinned : Environment) (idx : ModuleIdx)
     | .global (.thm rule) => isPorted rule.origin.key
     | _ => true
   unless port.size == source.size do throw <| IO.userError "method specification simp count differs"
-  let portKey (key : Meta.DiscrTree.Key) := match key with
-    | .const n arity => .const (InitKernelPort.portName n) arity
-    | .proj n field arity => .proj (InitKernelPort.portName n) field arity
-    | key => key
   for (actual, expected) in port.zip source do
     let .global (.thm a) := actual | throw <| IO.userError "expected global method specification rewrite"
     let .global (.thm b) := expected | throw <| IO.userError "unexpected pinned method specification entry"
-    let .decl n post inv := b.origin | throw <| IO.userError "expected a pinned method specification theorem"
-    let .decl name actualPost actualInv := a.origin | throw <| IO.userError "expected a method specification theorem"
-    let ported := InitKernelPort.portName n
-    unless name == ported && actualPost == post && actualInv == inv && strict.getModuleIdxFor? ported == some idx &&
-        pinned.getModuleIdxFor? n == some officialIdx && a.keys == b.keys.map portKey &&
-        a.proof.equal (InitKernelPort.translate InitKernelPort.portName b.proof) &&
-        a.levelParams == b.levelParams && a.priority == b.priority && a.post == b.post &&
-        a.perm == b.perm && a.rfl == b.rfl && a.backwardRfl == b.backwardRfl do
-      throw <| IO.userError s!"method specification simp registration differs from {n}"
-    if a.rfl || a.backwardRfl then
-      let some info := strict.find? name | throw <| IO.userError s!"missing method specification {name}"
-      let proof : MetaM Expr := Meta.forallTelescope info.type fun xs conclusion => do
-        let some (_, lhs, _) := conclusion.eq? | throwError "expected a method specification equality"
-        Meta.mkLambdaFVars xs (← Meta.mkEqRefl lhs)
-      let term ← proof.run'.toIO' {fileName := "<method specification>", fileMap := default} {env := strict}
-      let .ok inferred := Kernel.check strict {} term | throw <| IO.userError s!"invalid reflexivity for {name}"
-      unless Kernel.isDefEqGuarded strict {} inferred info.type do
-        throw <| IO.userError s!"method specification {name} no longer holds by reflexivity"
+    checkPinnedRewrite strict pinned idx officialIdx a b
 
 private def checkSimp (strict reference : Environment) (owner : Name) (idx : ModuleIdx) : IO Unit := do
+  if owner == `OmegaInit.Data.Int.Basic then
+    let some sourceIdx := reference.getModuleIdx? `Init.Data.Int.Basic | throw <| IO.userError "missing cast owner"
+    for tag in #[defeqAttr, backwardDefeqAttr] do
+      for name in tag.ext.getModuleEntries strict idx do
+        unless name == `Omega.Int.cast_eq &&
+            (tag.ext.getModuleEntries reference sourceIdx).contains `Int.cast_eq do
+          throw <| IO.userError "incorrect integer cast reflexivity registration"
   for entry in Meta.simpExtension.ext.getModuleEntries strict idx do
+    if let .global (.thm rule) := entry then
+      let some officialIdx := reference.getModuleIdx? (counterpart owner)
+        | throw <| IO.userError s!"missing simp registration owner {owner}"
+      let upstream := InitKernelPort.originalName rule.origin.key
+      let #[.global (.thm expected)] := (Meta.simpExtension.ext.getModuleEntries reference officialIdx).filter (fun
+        | .global (.thm e) => e.origin.key == upstream
+        | _ => false)
+        | throw <| IO.userError s!"missing or ambiguous pinned simp rewrite {upstream}"
+      checkPinnedRewrite strict reference idx officialIdx rule expected
+      continue
     -- Unfolding a public definition needs the same upstream instruction and the
     -- definition-level body check. The public rule must not reveal a sealed implementation.
     let .global (.toUnfold name) := entry
