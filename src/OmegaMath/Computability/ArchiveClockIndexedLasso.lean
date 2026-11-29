@@ -99,14 +99,11 @@ structure IndexedArchiveLasso (S : Type u) (A : Type v) (R : Type w) where
   initial : LabelledReplay S A R
   cycle : LabelledReplay S A R
 
-/-- Seek a bounded, nonzero closed return and validate its labelled replay.
-    Use `indexedUniformArchiveRadius` to decide boundedness for complete inputs. -/
-def extractIndexedArchiveLasso
+private def extractIndexedArchiveLassoAt
     (vertices : Array (PProd S S)) (index : PProd S S → Nat)
     (step : S → A → Option (PProd S R)) (cost : S → A → Int)
-    (sameReading : R → R → Bool) (actions : List A) (states starts : List S) :
+    (sameReading : R → R → Bool) (actions : List A) (horizon : Nat) (starts : List S) :
     Option (IndexedArchiveLasso S A R) :=
-  let horizon := states.length.mul states.length.pred
   let graph := archiveIndexedGraph vertices index step cost sameReading actions
   match extractRowLasso graph index starts horizon with
   | none => none
@@ -120,23 +117,23 @@ def extractIndexedArchiveLasso
       | _, _ => none
     else none
 
-theorem extractIndexedArchiveLasso_sound
+private theorem extractIndexedArchiveLassoAt_sound
     (vertices : Array (PProd S S)) (index : PProd S S → Nat)
     (located : ∀ p, vertices[index p]? = some p)
     (step : S → A → Option (PProd S R)) (cost : S → A → Int)
     (sameReading : R → R → Bool) (reflects : ∀ a b, sameReading a b = true ↔ a = b)
-    (actions : List A) (states starts : List S) (w : IndexedArchiveLasso S A R)
-    (found : extractIndexedArchiveLasso vertices index step cost sameReading actions states starts = some w) :
-    w.initial.archive.length + w.cycle.archive.length ≤ states.length.mul states.length.pred ∧
+    (actions : List A) (horizon : Nat) (starts : List S) (w : IndexedArchiveLasso S A R)
+    (found : extractIndexedArchiveLassoAt vertices index step cost sameReading actions horizon starts = some w) :
+    w.initial.archive.length + w.cycle.archive.length ≤ horizon ∧
     ∃ x y, archiveStartAt starts w.leftStart = some x ∧
       archiveStartAt starts w.rightStart = some y ∧
       archiveWeightedWalk step cost w.initial.archive ⟨x,y⟩ w.initial.finalPair w.initial.gap ∧
       archiveWeightedWalk step cost w.cycle.archive w.initial.finalPair w.initial.finalPair w.cycle.gap ∧
       w.cycle.gap ≠ 0 ∧
       ∀ r, ¬ HasUniformArchiveDecoder step cost sameReading starts r := by
-  unfold extractIndexedArchiveLasso at found
+  unfold extractIndexedArchiveLassoAt at found
   generalize search : extractRowLasso (archiveIndexedGraph vertices index step cost sameReading actions)
-    index starts (states.length.mul states.length.pred) = candidate
+    index starts horizon = candidate
   cases candidate with
   | none => simp only [search, reduceCtorEq] at found
   | some c =>
@@ -175,5 +172,32 @@ theorem extractIndexedArchiveLasso_sound
                 c.initial c.cycle first loop check
               exact ⟨length ▸ short, x, y, hl, hr, before, around, nonzero, noDecoder⟩
     next => contradiction
+
+/-- Seek a bounded, nonzero closed return and validate its labelled replay.
+    Use `indexedUniformArchiveRadius` to decide boundedness for complete inputs. -/
+def extractIndexedArchiveLasso
+    (vertices : Array (PProd S S)) (index : PProd S S → Nat)
+    (step : S → A → Option (PProd S R)) (cost : S → A → Int)
+    (sameReading : R → R → Bool) (actions : List A) (states starts : List S) :
+    Option (IndexedArchiveLasso S A R) :=
+  extractIndexedArchiveLassoAt vertices index step cost sameReading actions
+    (states.length.mul states.length.pred) starts
+
+theorem extractIndexedArchiveLasso_sound
+    (vertices : Array (PProd S S)) (index : PProd S S → Nat)
+    (located : ∀ p, vertices[index p]? = some p)
+    (step : S → A → Option (PProd S R)) (cost : S → A → Int)
+    (sameReading : R → R → Bool) (reflects : ∀ a b, sameReading a b = true ↔ a = b)
+    (actions : List A) (states starts : List S) (w : IndexedArchiveLasso S A R)
+    (found : extractIndexedArchiveLasso vertices index step cost sameReading actions states starts = some w) :
+    w.initial.archive.length + w.cycle.archive.length ≤ states.length.mul states.length.pred ∧
+    ∃ x y, archiveStartAt starts w.leftStart = some x ∧
+      archiveStartAt starts w.rightStart = some y ∧
+      archiveWeightedWalk step cost w.initial.archive ⟨x,y⟩ w.initial.finalPair w.initial.gap ∧
+      archiveWeightedWalk step cost w.cycle.archive w.initial.finalPair w.initial.finalPair w.cycle.gap ∧
+      w.cycle.gap ≠ 0 ∧
+      ∀ r, ¬ HasUniformArchiveDecoder step cost sameReading starts r :=
+  extractIndexedArchiveLassoAt_sound vertices index located step cost sameReading reflects actions
+    (states.length.mul states.length.pred) starts w found
 
 end Omega.Computability.ArchiveTables

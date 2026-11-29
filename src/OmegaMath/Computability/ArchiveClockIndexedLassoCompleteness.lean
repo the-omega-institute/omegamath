@@ -344,6 +344,40 @@ private theorem replayRowChoices_endpoint
       simp only [Option.map_some, Option.map_map]
       exact ih edge.target
 
+private theorem labelled_end_of_indexed_follow
+    (vertices : Array (PProd S S)) (index : PProd S S → Nat)
+    (located : ∀ p, vertices[index p]? = some p)
+    (step : S → A → Option (PProd S R)) (cost : S → A → Int)
+    (sameReading : R → R → Bool) (reflects : ∀ a b, sameReading a b = true ↔ a = b)
+    (actions : List A) (origin : PProd S S) (slots : List Nat) (last : Nat)
+    (followed : followRows (archiveIndexedGraph vertices index step cost sameReading actions)
+      (index origin) slots = some last) :
+    ∃ replay, replayRowChoices (archiveLabelledRows vertices step cost sameReading actions)
+        index origin slots = some replay ∧
+      index replay.finalPair = last ∧
+      archiveWeightedWalk step cost replay.archive origin replay.finalPair replay.gap := by
+  have endpoint := replayRowChoices_endpoint (archiveLabelledRows vertices step cost sameReading actions)
+    index origin slots
+  rw [archiveLabelledRows_erase, followed] at endpoint
+  obtain ⟨replay, decoded, reached⟩ := Option.map_eq_some_iff.mp endpoint
+  exact ⟨replay, decoded, reached, (replayRowChoices_sound vertices index located step cost
+    sameReading reflects actions origin slots replay decoded).2⟩
+
+private theorem followRows_archive_reaches
+    (vertices : Array (PProd S S)) (index : PProd S S → Nat)
+    (located : ∀ p, vertices[index p]? = some p)
+    (step : S → A → Option (PProd S R)) (cost : S → A → Int)
+    (sameReading : R → R → Bool) (reflects : ∀ a b, sameReading a b = true ↔ a = b)
+    (actions : List A) (origin target : PProd S S) (slots : List Nat)
+    (goes : followRows (archiveIndexedGraph vertices index step cost sameReading actions)
+      (index origin) slots = some (index target)) : ArchiveReaches step cost origin target := by
+  obtain ⟨replay, _, arrives, walked⟩ := labelled_end_of_indexed_follow vertices index located
+    step cost sameReading reflects actions origin slots (index target) goes
+  have identifies : replay.finalPair = target := Option.some.inj (by
+    rw [← located replay.finalPair, arrives, located target])
+  exact ⟨replay.archive, replay.gap, identifies ▸ walked⟩
+
+
 private theorem growingTrace_offDiagonal
     (vertices : Array (PProd S S)) (index : PProd S S → Nat)
     (located : ∀ p, vertices[index p]? = some p)
@@ -405,15 +439,163 @@ private theorem growingTrace_offDiagonal
       exact (Int.not_le.mpr growth)
         (indexedChoiceWeight_le graph (slots.take i) (index origin) k short weight frontWeight)
 
+private def offDiagonalRow (vertices : Array (PProd S S)) (index : PProd S S → Nat)
+    (row : Nat) : Bool :=
+  match vertices[row]? with
+  | none => false
+  | some pair => index ⟨pair.fst, pair.fst⟩ != row
+
+/-- The reachable indexed pairs at which the two replays have distinct states. -/
+def reachableOffDiagonalRows (vertices : Array (PProd S S)) (index : PProd S S → Nat)
+    (graph : IndexedGraph) (origin : PProd S S) : List Nat :=
+  (reachableIndices graph [index origin]).filter (offDiagonalRow vertices index)
+
+private theorem reachableOffDiagonalRows_mem
+    (vertices : Array (PProd S S)) (index : PProd S S → Nat)
+    (located : ∀ p, vertices[index p]? = some p)
+    (step : S → A → Option (PProd S R)) (cost : S → A → Int)
+    (sameReading : R → R → Bool) (reflects : ∀ a b, sameReading a b = true ↔ a = b)
+    (actions : List A) (complete : ∀ a, ∃ i, archiveStartAt actions i = some a)
+    (origin target : PProd S S) (reached : ArchiveReaches step cost origin target)
+    (different : target.fst ≠ target.snd) :
+    index target ∈ reachableOffDiagonalRows vertices index
+      (archiveIndexedGraph vertices index step cost sameReading actions) origin := by
+  have persisted := (archiveReachableIndices_iff vertices index located step cost
+    sameReading actions reflects complete [origin] (index target)).mpr
+    ⟨origin, by simp, target, reached, rfl⟩
+  refine List.mem_filter.mpr ⟨persisted, ?_⟩
+  change offDiagonalRow vertices index (index target) = true
+  unfold offDiagonalRow
+  rw [located target]
+  apply bne_iff_ne.mpr
+  intro same
+  have equal : (⟨target.fst, target.fst⟩ : PProd S S) = target := Option.some.inj (by
+    rw [← located _, same, located target])
+  exact different (congrArg PProd.snd equal)
+
+private theorem eraseRowDuplicates_nodup (rows : List Nat) : rows.eraseDups.Nodup := by
+  have loop (pending done : List Nat) (unique : done.Nodup) :
+      (List.eraseDupsBy.loop (fun a b : Nat => a == b) pending done).Nodup := by
+    induction pending generalizing done with
+    | nil =>
+      change done.reverse.Nodup
+      simpa only [List.Nodup, List.pairwise_reverse, ne_comm] using unique
+    | cons row pending ih =>
+      rw [List.eraseDupsBy.loop]
+      cases already : done.any (fun b => row == b) with
+      | true => exact ih done unique
+      | false =>
+        refine ih (row :: done) (List.nodup_cons.mpr ⟨?_, unique⟩)
+        intro present
+        have found : done.any (fun b => row == b) = true :=
+          List.any_eq_true.mpr ⟨row, present, beq_iff_eq.mpr rfl⟩
+        rw [already] at found
+        cases found
+  exact loop rows [] List.nodup_nil
+
+private theorem grow_nodup (next : Nat → List Nat) (pool pending : List Nat) :
+    (grow next pool pending).Nodup := by
+  fun_induction grow next pool pending with
+  | case1 pool pending none => exact eraseRowDuplicates_nodup _
+  | case2 pool pending v some ih => exact ih
+
+theorem reachableOffDiagonalRows_nodup (vertices : Array (PProd S S)) (index : PProd S S → Nat)
+    (graph : IndexedGraph) (origin : PProd S S) :
+    (reachableOffDiagonalRows vertices index graph origin).Nodup :=
+  List.filter_sublist.nodup (grow_nodup _ _ _)
+
+theorem reachableOffDiagonalRows_iff
+    (vertices : Array (PProd S S)) (index : PProd S S → Nat)
+    (located : ∀ p, vertices[index p]? = some p)
+    (step : S → A → Option (PProd S R)) (cost : S → A → Int)
+    (sameReading : R → R → Bool) (reflects : ∀ a b, sameReading a b = true ↔ a = b)
+    (actions : List A) (complete : ∀ a, ∃ i, archiveStartAt actions i = some a)
+    (origin : PProd S S) (row : Nat) :
+    row ∈ reachableOffDiagonalRows vertices index
+      (archiveIndexedGraph vertices index step cost sameReading actions) origin ↔
+      ∃ target, index target = row ∧ target.fst ≠ target.snd ∧ ArchiveReaches step cost origin target := by
+  constructor
+  · intro appears
+    obtain ⟨present, separate⟩ := List.mem_filter.mp appears
+    obtain ⟨root, seed, target, walk, address⟩ :=
+      (archiveReachableIndices_iff vertices index located step cost sameReading actions
+        reflects complete [origin] row).mp present
+    have sameRoot : root = origin := List.mem_singleton.mp seed
+    refine ⟨target, address, ?_, sameRoot ▸ walk⟩
+    intro diagonal
+    have id : (⟨target.fst, target.fst⟩ : PProd S S) = target := by
+      rcases target with ⟨x,y⟩
+      cases diagonal
+      rfl
+    have sameAddress : index ⟨target.fst, target.fst⟩ = index target := congrArg index id
+    change offDiagonalRow vertices index row = true at separate
+    unfold offDiagonalRow at separate
+    rw [← address, located target] at separate
+    change (index ⟨target.fst, target.fst⟩ != index target) = true at separate
+    simp only [sameAddress, bne_self_eq_false, reduceCtorEq] at separate
+  · intro ⟨target, address, different, walked⟩
+    exact address ▸ reachableOffDiagonalRows_mem vertices index located step cost sameReading
+      reflects actions complete origin target walked different
+
+
+private theorem archiveReachable_trans
+    (step : S → A → Option (PProd S R)) (cost : S → A → Int)
+    {root mid target : PProd S S}
+    (first : ArchiveReaches step cost root mid) (second : ArchiveReaches step cost mid target) :
+    ArchiveReaches step cost root target := by
+  obtain ⟨record, gap, walk⟩ := second
+  exact archiveReaches_follow step cost first walk
+
+private theorem offDiagonalFromStart_in_pool
+    (vertices : Array (PProd S S)) (index : PProd S S → Nat)
+    (located : ∀ p, vertices[index p]? = some p)
+    (step : S → A → Option (PProd S R)) (cost : S → A → Int)
+    (sameReading : R → R → Bool) (actions : List A)
+    (reflects : ∀ a b, sameReading a b = true ↔ a = b)
+    (complete : ∀ a, ∃ i, archiveStartAt actions i = some a)
+    (starts : List S) (root : PProd S S) (member : root ∈ orderedStarts starts)
+    (target : PProd S S) (reach : ArchiveReaches step cost root target)
+    (offDiagonal : target.fst ≠ target.snd) :
+    let graph := archiveIndexedGraph vertices index step cost sameReading actions
+    let reachable := reachableIndices graph ((orderedStarts starts).map index)
+    index target ∈ reachable.filter (offDiagonalRow vertices index) := by
+  dsimp only
+  have present := (archiveReachableIndices_iff vertices index located step cost sameReading actions
+    reflects complete (orderedStarts starts) (index target)).mpr ⟨root, member, target, reach, rfl⟩
+  have localRow := reachableOffDiagonalRows_mem vertices index located step cost sameReading
+    reflects actions complete root target reach offDiagonal
+  exact List.mem_filter.mpr ⟨present, (List.mem_filter.mp localRow).2⟩
+
+private theorem offDiagonalSeed_count_le_pool
+    (vertices : Array (PProd S S)) (index : PProd S S → Nat)
+    (located : ∀ p, vertices[index p]? = some p)
+    (step : S → A → Option (PProd S R)) (cost : S → A → Int)
+    (sameReading : R → R → Bool) (actions : List A)
+    (reflects : ∀ a b, sameReading a b = true ↔ a = b)
+    (complete : ∀ a, ∃ i, archiveStartAt actions i = some a)
+    (starts : List S) (root : PProd S S) (member : root ∈ orderedStarts starts) :
+    let graph := archiveIndexedGraph vertices index step cost sameReading actions
+    let reachable := reachableIndices graph ((orderedStarts starts).map index)
+    (reachableOffDiagonalRows vertices index graph root).length ≤
+      (reachable.filter (offDiagonalRow vertices index)).length := by
+  dsimp only
+  apply (reachableOffDiagonalRows_nodup ..).length_le_of_subset
+  intro row included
+  obtain ⟨target, address, different, arrived⟩ :=
+    (reachableOffDiagonalRows_iff vertices index located step cost sameReading
+      reflects actions complete root row).mp included
+  exact address ▸ offDiagonalFromStart_in_pool vertices index located step cost sameReading
+    actions reflects complete starts root member target arrived different
+
 private theorem growingTrace_has_nonzero_return
     (vertices : Array (PProd S S)) (index : PProd S S → Nat)
     (located : ∀ p, vertices[index p]? = some p)
     (step : S → A → Option (PProd S R)) (cost : S → A → Int)
     (sameReading : R → R → Bool) (reflects : ∀ a b, sameReading a b = true ↔ a = b)
-    (actions : List A) (origin : PProd S S) (states : List S)
-    (listed : ∀ x, ∃ i, archiveStartAt states i = some x) :
+    (actions : List A) (origin : PProd S S) (k : Nat) (pool : List Nat)
+    (small : pool.length ≤ k)
+    (covers : ∀ p, ArchiveReaches step cost origin p → p.fst ≠ p.snd → index p ∈ pool) :
     let graph := archiveIndexedGraph vertices index step cost sameReading actions
-    let k := states.length.mul states.length.pred
     upperAt graph k (index origin) < upperAt graph (k + 1) (index origin) →
     ∃ slots i j atLoop loopWeight,
       backtrackUpper graph (indexedHistory graph (k + 1)) (index origin) = some slots ∧
@@ -423,7 +605,6 @@ private theorem growingTrace_has_nonzero_return
       indexedChoicesGap graph atLoop ((slots.drop i).take (j - i)) = some loopWeight ∧
       upperAt graph (k + 1) (index origin) - upperAt graph k (index origin) ≤ loopWeight := by
   let graph := archiveIndexedGraph vertices index step cost sameReading actions
-  let k := states.length.mul states.length.pred
   let weight := upperAt graph (k + 1) (index origin)
   dsimp only
   intro grew
@@ -433,9 +614,6 @@ private theorem growingTrace_has_nonzero_return
     have exceeded : k < slots.length := Nat.lt_of_not_ge (fun smaller =>
       (Int.not_le.mpr grew) (indexedChoiceWeight_le graph slots (index origin) k smaller weight paid))
     omega
-  let pool := (archiveOrderedStatePairs states).map index
-  have small : pool.length ≤ k := by
-    simpa only [pool, k, List.length_map, archiveOrderedStatePairs_length] using Nat.le_refl k
   have covered : path.take (k + 1) ⊆ pool := by
     intro row fromTrace
     obtain ⟨n, h⟩ := List.mem_iff_getElem?.mp fromTrace
@@ -446,9 +624,10 @@ private theorem growingTrace_has_nonzero_return
     rw [List.getElem?_take_of_lt withinTrace] at h
     obtain ⟨p, hp, different⟩ := growingTrace_offDiagonal vertices index located step cost sameReading
       reflects actions origin slots path weight k paid traced grew n (Nat.le_of_lt_succ withinTrace) row h
-    obtain ⟨i, atIndex⟩ := archiveOrderedStatePairs_covers states p (listed p.fst) (listed p.snd) different
-    rw [archiveStartAt_get] at atIndex
-    exact List.mem_map.mpr ⟨p, List.mem_of_getElem? atIndex, hp⟩
+    have following := ((traceRows_spec graph slots (index origin) path traced).2 n (by omega)).trans h
+    have reached := followRows_archive_reaches vertices index located step cost sameReading
+      reflects actions origin p (slots.take n) (hp.symm ▸ following)
+    exact hp ▸ covers p reached different
   obtain ⟨i, j, repeatAt, _, soon⟩ :=
     firstReturn_before_exiting_pool graph (index origin) k slots path pool traced length small covered
   have returned : firstRowsReturn graph (index origin) slots = some (i, j) := by
@@ -1242,25 +1421,6 @@ private theorem prefix_avoids_first_cycle_entry
     exact List.contains_iff_mem.mpr candidate
   simp only [atEarlier, lies, Bool.not_true, reduceCtorEq] at absent
 
-private theorem labelled_end_of_indexed_follow
-    (vertices : Array (PProd S S)) (index : PProd S S → Nat)
-    (located : ∀ p, vertices[index p]? = some p)
-    (step : S → A → Option (PProd S R)) (cost : S → A → Int)
-    (sameReading : R → R → Bool) (reflects : ∀ a b, sameReading a b = true ↔ a = b)
-    (actions : List A) (origin : PProd S S) (slots : List Nat) (last : Nat)
-    (followed : followRows (archiveIndexedGraph vertices index step cost sameReading actions)
-      (index origin) slots = some last) :
-    ∃ replay, replayRowChoices (archiveLabelledRows vertices step cost sameReading actions)
-        index origin slots = some replay ∧
-      index replay.finalPair = last ∧
-      archiveWeightedWalk step cost replay.archive origin replay.finalPair replay.gap := by
-  have endpoint := replayRowChoices_endpoint (archiveLabelledRows vertices step cost sameReading actions)
-    index origin slots
-  rw [archiveLabelledRows_erase, followed] at endpoint
-  obtain ⟨replay, decoded, reached⟩ := Option.map_eq_some_iff.mp endpoint
-  exact ⟨replay, decoded, reached, (replayRowChoices_sound vertices index located step cost
-    sameReading reflects actions origin slots replay decoded).2⟩
-
 private theorem trace_prefix_offDiagonal
     (vertices : Array (PProd S S)) (index : PProd S S → Nat)
     (located : ∀ p, vertices[index p]? = some p)
@@ -1340,62 +1500,12 @@ private theorem reachable_on_closed_rows (graph : IndexedGraph) (cycle : List Na
     rw [followRows_append, back]
     exact atTarget
 
-private theorem followRows_archive_reaches
-    (vertices : Array (PProd S S)) (index : PProd S S → Nat)
-    (located : ∀ p, vertices[index p]? = some p)
-    (step : S → A → Option (PProd S R)) (cost : S → A → Int)
-    (sameReading : R → R → Bool) (reflects : ∀ a b, sameReading a b = true ↔ a = b)
-    (actions : List A) (origin target : PProd S S) (slots : List Nat)
-    (goes : followRows (archiveIndexedGraph vertices index step cost sameReading actions)
-      (index origin) slots = some (index target)) : ArchiveReaches step cost origin target := by
-  obtain ⟨replay, _, arrives, walked⟩ := labelled_end_of_indexed_follow vertices index located
-    step cost sameReading reflects actions origin slots (index target) goes
-  have identifies : replay.finalPair = target := Option.some.inj (by
-    rw [← located replay.finalPair, arrives, located target])
-  exact ⟨replay.archive, replay.gap, identifies ▸ walked⟩
-
-
-private def offDiagonalRow (vertices : Array (PProd S S)) (index : PProd S S → Nat)
-    (row : Nat) : Bool :=
-  match vertices[row]? with
-  | none => false
-  | some pair => index ⟨pair.fst, pair.fst⟩ != row
-
-/-- The reachable indexed pairs at which the two replays have distinct states. -/
-def reachableOffDiagonalRows (vertices : Array (PProd S S)) (index : PProd S S → Nat)
-    (graph : IndexedGraph) (origin : PProd S S) : List Nat :=
-  (reachableIndices graph [index origin]).filter (offDiagonalRow vertices index)
-
-private theorem reachableOffDiagonalRows_mem
-    (vertices : Array (PProd S S)) (index : PProd S S → Nat)
-    (located : ∀ p, vertices[index p]? = some p)
-    (step : S → A → Option (PProd S R)) (cost : S → A → Int)
-    (sameReading : R → R → Bool) (reflects : ∀ a b, sameReading a b = true ↔ a = b)
-    (actions : List A) (complete : ∀ a, ∃ i, archiveStartAt actions i = some a)
-    (origin target : PProd S S) (reached : ArchiveReaches step cost origin target)
-    (different : target.fst ≠ target.snd) :
-    index target ∈ reachableOffDiagonalRows vertices index
-      (archiveIndexedGraph vertices index step cost sameReading actions) origin := by
-  have persisted := (archiveReachableIndices_iff vertices index located step cost
-    sameReading actions reflects complete [origin] (index target)).mpr
-    ⟨origin, by simp, target, reached, rfl⟩
-  refine List.mem_filter.mpr ⟨persisted, ?_⟩
-  change offDiagonalRow vertices index (index target) = true
-  unfold offDiagonalRow
-  rw [located target]
-  apply bne_iff_ne.mpr
-  intro same
-  have equal : (⟨target.fst, target.fst⟩ : PProd S S) = target := Option.some.inj (by
-    rw [← located _, same, located target])
-  exact different (congrArg PProd.snd equal)
-
 private theorem entry_combined_length_le
     (vertices : Array (PProd S S)) (index : PProd S S → Nat)
     (located : ∀ p, vertices[index p]? = some p)
     (step : S → A → Option (PProd S R)) (cost : S → A → Int)
     (sameReading : R → R → Bool) (reflects : ∀ a b, sameReading a b = true ↔ a = b)
-    (actions : List A) (states starts : List S)
-    (listed : ∀ x, ∃ i, archiveStartAt states i = some x)
+    (actions : List A) (starts : List S)
     (cycleVertices : List Nat) (separateCycle : cycleVertices.Nodup)
     (offDiagonal : ∀ r ∈ cycleVertices, ∃ p, index p = r ∧ p.fst ≠ p.snd)
     (complete : ∀ a, ∃ i, archiveStartAt actions i = some a)
@@ -1404,13 +1514,11 @@ private theorem entry_combined_length_le
       (archiveIndexedGraph vertices index step cost sameReading actions) entry.vertex slots = some r)
     (firstEntry : (discoverRows (archiveIndexedGraph vertices index step cost sameReading actions)
       index starts).find? (fun p => cycleVertices.contains p.vertex) = some entry) :
-    entry.reversedSlots.length + cycleVertices.length ≤ states.length.mul states.length.pred ∧
     ∃ x y, starts[entry.seed.1]? = some x ∧ starts[entry.seed.2]? = some y ∧
       entry.reversedSlots.length + cycleVertices.length ≤ (reachableOffDiagonalRows vertices index
         (archiveIndexedGraph vertices index step cost sameReading actions) ⟨x,y⟩).length := by
   let graph := archiveIndexedGraph vertices index step cost sameReading actions
   let q := discoverRows graph index starts
-  let pool := (archiveOrderedStatePairs states).map index
   have valid := discoverRows_valid graph index starts
   have order := orderedDiscover graph index starts
   have inQueue := Array.mem_of_find?_eq_some firstEntry
@@ -1442,23 +1550,7 @@ private theorem entry_combined_length_le
     dsimp only [front]
     rw [List.length_take, List.length_reverse] at *
     omega
-  have prefixCovered : ∀ r ∈ front, r ∈ pool := by
-    intro r inFront
-    have included : r ∈ trace.take entry.reversedSlots.reverse.length := by simpa using inFront
-    have followEnd : followRows graph (index ⟨x,y⟩) entry.reversedSlots.reverse = some (index finish) :=
-      finishIndex.symm ▸ reached
-    obtain ⟨p, representation, different⟩ := trace_prefix_offDiagonal vertices index located step cost
-      sameReading reflects actions ⟨x,y⟩ finish entry.reversedSlots.reverse trace traced followEnd staysSeparate r included
-    exact representation ▸ offDiagonal_in_pair_pool index states listed different
-  have contained : front ++ cycleVertices ⊆ pool := by
-    intro r both
-    rcases List.mem_append.mp both with before | around
-    · exact prefixCovered r before
-    · obtain ⟨p, representation, different⟩ := offDiagonal r around
-      exact representation ▸ offDiagonal_in_pair_pool index states listed different
-  have size := unique.length_le_of_subset contained
-  refine ⟨by simpa only [List.length_append, length, pool, List.length_map,
-    archiveOrderedStatePairs_length] using size, x, y, hx, hy, ?_⟩
+  refine ⟨x, y, hx, hy, ?_⟩
   let reachable := reachableOffDiagonalRows vertices index graph ⟨x,y⟩
   have inReach (p : PProd S S) (different : p.fst ≠ p.snd) (slots : List Nat)
       (walk : followRows graph (index ⟨x,y⟩) slots = some (index p)) : index p ∈ reachable :=
@@ -1539,34 +1631,33 @@ def indexedUpperGrowth (graph : IndexedGraph) (horizon row : Nat) : Int :=
 private def archiveLassoCoversTableGrowth
     (vertices : Array (PProd S S)) (index : PProd S S → Nat)
     (step : S → A → Option (PProd S R)) (cost : S → A → Int)
-    (sameReading : R → R → Bool) (actions : List A) (states starts : List S)
+    (sameReading : R → R → Bool) (actions : List A) (k : Nat) (starts : List S)
     (w : IndexedArchiveLasso S A R) : Prop :=
   ∃ x ∈ starts, ∃ y ∈ starts, ∃ p, ArchiveReaches step cost ⟨x,y⟩ p ∧
     let graph := archiveIndexedGraph vertices index step cost sameReading actions
-    let increase := indexedUpperGrowth graph (states.length.mul states.length.pred) (index p)
+    let increase := indexedUpperGrowth graph k (index p)
     0 < increase ∧ increase ≤ w.cycle.gap
 
-private theorem extractIndexedArchiveLasso_complete_of_unstable
+private theorem extractIndexedArchiveLassoAt_complete_of_unstable
     (vertices : Array (PProd S S)) (index : PProd S S → Nat)
     (located : ∀ p, vertices[index p]? = some p)
     (step : S → A → Option (PProd S R)) (cost : S → A → Int)
     (sameReading : R → R → Bool) (actions : List A)
     (reflects : ∀ a b, sameReading a b = true ↔ a = b)
     (complete : ∀ a, ∃ i, archiveStartAt actions i = some a)
-    (states : List S) (listed : ∀ x, ∃ i, archiveStartAt states i = some x)
-    (starts : List S)
-    (unstable : archiveIndexedStableForStarts vertices index step cost sameReading actions
-      (states.length.mul states.length.pred) starts = false) :
-    ∃ w, extractIndexedArchiveLasso vertices index step cost sameReading actions states starts = some w ∧
+    (starts : List S) (k : Nat)
+    (small : ((reachableIndices (archiveIndexedGraph vertices index step cost sameReading actions)
+      ((orderedStarts starts).map index)).filter (offDiagonalRow vertices index)).length ≤ k)
+    (unstable : archiveIndexedStableForStarts vertices index step cost sameReading actions k starts = false) :
+    ∃ w, extractIndexedArchiveLassoAt vertices index step cost sameReading actions k starts = some w ∧
       (∃ x y, archiveStartAt starts w.leftStart = some x ∧
         archiveStartAt starts w.rightStart = some y ∧
         w.initial.archive.length + w.cycle.archive.length ≤
           (reachableOffDiagonalRows vertices index
             (archiveIndexedGraph vertices index step cost sameReading actions) ⟨x,y⟩).length) ∧
-      archiveLassoCoversTableGrowth vertices index step cost sameReading actions states starts w := by
+      archiveLassoCoversTableGrowth vertices index step cost sameReading actions k starts w := by
   let graph := archiveIndexedGraph vertices index step cost sameReading actions
   let queue := discoverRows graph index starts
-  let k := states.length.mul states.length.pred
   let grows := fun p : RowDiscovery => decide (upperAt graph k p.vertex < upperAt graph k.succ p.vertex)
   obtain ⟨growing, selected, growth⟩ :=
     discovered_growth vertices index located step cost sameReading actions reflects complete k starts unstable
@@ -1581,9 +1672,17 @@ private theorem extractIndexedArchiveLasso_complete_of_unstable
     | cons head tail => rfl
   have grew : upperAt graph k (index frontReplay.finalPair) < upperAt graph (k + 1) (index frontReplay.finalPair) :=
     prefixEnd.symm ▸ growth
+  let pool := (reachableIndices graph ((orderedStarts starts).map index)).filter (offDiagonalRow vertices index)
+  have seedAllowed : (⟨x,y⟩ : PProd S S) ∈ orderedStarts starts :=
+    (mem_orderedStarts starts ⟨x,y⟩).mpr ⟨List.mem_of_getElem? left, List.mem_of_getElem? right⟩
+  have growReach : ArchiveReaches step cost ⟨x,y⟩ frontReplay.finalPair :=
+    ⟨frontReplay.archive, frontReplay.gap, beforeGrowth⟩
   obtain ⟨slots, i, j, atLoop, loopWeight, backtracked, firstReturn, within, beforeLoop, aroundLoop,
     loopPaid, growthCharge⟩ := growingTrace_has_nonzero_return vertices index located step cost sameReading
-      reflects actions frontReplay.finalPair states listed grew
+      reflects actions frontReplay.finalPair k pool small
+      (fun p later different => offDiagonalFromStart_in_pool vertices index located step cost sameReading
+        actions reflects complete starts ⟨x,y⟩ seedAllowed p
+        (archiveReachable_trans step cost growReach later) different) grew
   have positive : 0 < loopWeight := by
     have toBound : upperAt graph (k + 1) (index frontReplay.finalPair) -
         upperAt graph k (index frontReplay.finalPair) ≤ loopWeight := growthCharge
@@ -1659,9 +1758,9 @@ private theorem extractIndexedArchiveLasso_complete_of_unstable
       dsimp only [cycleSlots]
       simpa only [List.take_take, Nat.min_eq_left (Nat.le_of_lt fits)] using prefixVisit
     exact reachable_on_closed_rows graph cycleSlots atLoop entry.vertex v offset t atEntry aroundLoop fromLoop
-  obtain ⟨total, leftSeed, rightSeed, firstSeed, secondSeed, seedTotal⟩ :=
+  obtain ⟨leftSeed, rightSeed, firstSeed, secondSeed, seedTotal⟩ :=
     entry_combined_length_le vertices index located step cost sameReading reflects actions
-      states starts listed cycleVertices distinct separate complete entry cycleReachable foundEntry
+      starts cycleVertices distinct separate complete entry cycleReachable foundEntry
   obtain ⟨a, b, startA, startB, traceEntry⟩ :=
     discoverRows_valid graph index starts entry (Array.mem_of_find?_eq_some foundEntry)
   let rows := archiveLabelledRows vertices step cost sameReading actions
@@ -1679,7 +1778,12 @@ private theorem extractIndexedArchiveLasso_complete_of_unstable
   have bound : entry.reversedSlots.reverse.length +
       (cycleSlots.drop offset ++ cycleSlots.take offset).length ≤ k := by
     rw [slotLengths]
-    exact total
+    apply Nat.le_trans seedTotal
+    have allowed : (⟨leftSeed, rightSeed⟩ : PProd S S) ∈ orderedStarts starts :=
+      (mem_orderedStarts starts ⟨leftSeed, rightSeed⟩).mpr
+        ⟨List.mem_of_getElem? firstSeed, List.mem_of_getElem? secondSeed⟩
+    exact Nat.le_trans (offDiagonalSeed_count_le_pool vertices index located step cost
+      sameReading actions reflects complete starts ⟨leftSeed, rightSeed⟩ allowed) small
   have native : extractRowLasso graph index starts k =
       some ⟨entry.seed, entry.reversedSlots.reverse, cycleSlots.drop offset ++ cycleSlots.take offset⟩ := by
     unfold extractRowLasso
@@ -1723,6 +1827,44 @@ private theorem extractIndexedArchiveLasso_complete_of_unstable
       upperAt graph (k + 1) (index frontReplay.finalPair) - upperAt graph k (index frontReplay.finalPair) ≤ loop.gap
     exact ⟨by omega, originalCharge.symm ▸ growthCharge⟩
 
+private theorem offDiagonalPool_count_le_global
+    (vertices : Array (PProd S S)) (index : PProd S S → Nat)
+    (located : ∀ p, vertices[index p]? = some p)
+    (step : S → A → Option (PProd S R)) (cost : S → A → Int)
+    (sameReading : R → R → Bool) (actions : List A)
+    (reflects : ∀ a b, sameReading a b = true ↔ a = b)
+    (complete : ∀ a, ∃ i, archiveStartAt actions i = some a)
+    (states : List S) (listed : ∀ x, ∃ i, archiveStartAt states i = some x) (starts : List S) :
+    let graph := archiveIndexedGraph vertices index step cost sameReading actions
+    let reachable := reachableIndices graph ((orderedStarts starts).map index)
+    (reachable.filter (offDiagonalRow vertices index)).length ≤ states.length.mul states.length.pred := by
+  let graph := archiveIndexedGraph vertices index step cost sameReading actions
+  let roots := orderedStarts starts
+  let reachable := reachableIndices graph (roots.map index)
+  dsimp only
+  have unique : (reachable.filter (offDiagonalRow vertices index)).Nodup :=
+    List.filter_sublist.nodup (grow_nodup _ _ _)
+  have covered : reachable.filter (offDiagonalRow vertices index) ⊆
+      (archiveOrderedStatePairs states).map index := by
+    intro row yes
+    obtain ⟨present, unequal⟩ := List.mem_filter.mp yes
+    obtain ⟨root, _, target, _, address⟩ :=
+      (archiveReachableIndices_iff vertices index located step cost sameReading actions
+        reflects complete roots row).mp present
+    have different : target.fst ≠ target.snd := by
+      intro equal
+      have same : (⟨target.fst, target.fst⟩ : PProd S S) = target := by
+        rcases target with ⟨x,y⟩
+        cases equal
+        rfl
+      change offDiagonalRow vertices index row = true at unequal
+      rw [← address, offDiagonalRow, located target] at unequal
+      change (index ⟨target.fst, target.fst⟩ != index target) = true at unequal
+      simp only [congrArg index same, bne_self_eq_false, reduceCtorEq] at unequal
+    exact address ▸ offDiagonal_in_pair_pool index states listed different
+  simpa only [List.length_map, archiveOrderedStatePairs_length] using
+    unique.length_le_of_subset covered
+
 /-- With complete finite inputs, the extractor returns a labelled closed return exactly
 when no uniform clock decoder exists. -/
 private theorem extractIndexedArchiveLasso_with_seed_bound_iff_no_uniform_decoder
@@ -1740,7 +1882,8 @@ private theorem extractIndexedArchiveLasso_with_seed_bound_iff_no_uniform_decode
         w.initial.archive.length + w.cycle.archive.length ≤
           (reachableOffDiagonalRows vertices index
             (archiveIndexedGraph vertices index step cost sameReading actions) ⟨x,y⟩).length) ∧
-      archiveLassoCoversTableGrowth vertices index step cost sameReading actions states starts w) ↔
+      archiveLassoCoversTableGrowth vertices index step cost sameReading actions
+        (states.length.mul states.length.pred) starts w) ↔
       ∀ r, ¬ HasUniformArchiveDecoder step cost sameReading starts r := by
   constructor
   · intro ⟨w, found, _⟩ r decoder
@@ -1749,9 +1892,11 @@ private theorem extractIndexedArchiveLasso_with_seed_bound_iff_no_uniform_decode
         actions states starts w found
     exact impossible r decoder
   · intro unbounded
-    apply extractIndexedArchiveLasso_complete_of_unstable vertices index located step cost
-      sameReading actions reflects complete states listed starts
     let k := states.length.mul states.length.pred
+    have sized := offDiagonalPool_count_le_global vertices index located step cost sameReading
+      actions reflects complete states listed starts
+    apply extractIndexedArchiveLassoAt_complete_of_unstable vertices index located step cost
+      sameReading actions reflects complete starts k sized
     let stable := archiveIndexedStableForStarts vertices index step cost sameReading actions k starts
     change stable = false
     cases checked : stable with
@@ -1824,71 +1969,6 @@ theorem extractIndexedArchiveLasso_iff_no_uniform_decoder
     obtain ⟨w, found, _⟩ := (extractIndexedArchiveLasso_with_seed_bound_iff_no_uniform_decoder
       vertices index located step cost sameReading actions reflects complete states listed compare starts).mpr unbounded
     exact ⟨w, found⟩
-
-
-private theorem eraseRowDuplicates_nodup (rows : List Nat) : rows.eraseDups.Nodup := by
-  have loop (pending done : List Nat) (unique : done.Nodup) :
-      (List.eraseDupsBy.loop (fun a b : Nat => a == b) pending done).Nodup := by
-    induction pending generalizing done with
-    | nil =>
-      change done.reverse.Nodup
-      simpa only [List.Nodup, List.pairwise_reverse, ne_comm] using unique
-    | cons row pending ih =>
-      rw [List.eraseDupsBy.loop]
-      cases already : done.any (fun b => row == b) with
-      | true => exact ih done unique
-      | false =>
-        refine ih (row :: done) (List.nodup_cons.mpr ⟨?_, unique⟩)
-        intro present
-        have found : done.any (fun b => row == b) = true :=
-          List.any_eq_true.mpr ⟨row, present, beq_iff_eq.mpr rfl⟩
-        rw [already] at found
-        cases found
-  exact loop rows [] List.nodup_nil
-
-private theorem grow_nodup (next : Nat → List Nat) (pool pending : List Nat) :
-    (grow next pool pending).Nodup := by
-  fun_induction grow next pool pending with
-  | case1 pool pending none => exact eraseRowDuplicates_nodup _
-  | case2 pool pending v some ih => exact ih
-
-theorem reachableOffDiagonalRows_nodup (vertices : Array (PProd S S)) (index : PProd S S → Nat)
-    (graph : IndexedGraph) (origin : PProd S S) :
-    (reachableOffDiagonalRows vertices index graph origin).Nodup :=
-  List.filter_sublist.nodup (grow_nodup _ _ _)
-
-theorem reachableOffDiagonalRows_iff
-    (vertices : Array (PProd S S)) (index : PProd S S → Nat)
-    (located : ∀ p, vertices[index p]? = some p)
-    (step : S → A → Option (PProd S R)) (cost : S → A → Int)
-    (sameReading : R → R → Bool) (reflects : ∀ a b, sameReading a b = true ↔ a = b)
-    (actions : List A) (complete : ∀ a, ∃ i, archiveStartAt actions i = some a)
-    (origin : PProd S S) (row : Nat) :
-    row ∈ reachableOffDiagonalRows vertices index
-      (archiveIndexedGraph vertices index step cost sameReading actions) origin ↔
-      ∃ target, index target = row ∧ target.fst ≠ target.snd ∧ ArchiveReaches step cost origin target := by
-  constructor
-  · intro appears
-    obtain ⟨present, separate⟩ := List.mem_filter.mp appears
-    obtain ⟨root, seed, target, walk, address⟩ :=
-      (archiveReachableIndices_iff vertices index located step cost sameReading actions
-        reflects complete [origin] row).mp present
-    have sameRoot : root = origin := List.mem_singleton.mp seed
-    refine ⟨target, address, ?_, sameRoot ▸ walk⟩
-    intro diagonal
-    have id : (⟨target.fst, target.fst⟩ : PProd S S) = target := by
-      rcases target with ⟨x,y⟩
-      cases diagonal
-      rfl
-    have sameAddress : index ⟨target.fst, target.fst⟩ = index target := congrArg index id
-    change offDiagonalRow vertices index row = true at separate
-    unfold offDiagonalRow at separate
-    rw [← address, located target] at separate
-    change (index ⟨target.fst, target.fst⟩ != index target) = true at separate
-    simp only [sameAddress, bne_self_eq_false, reduceCtorEq] at separate
-  · intro ⟨target, address, different, walked⟩
-    exact address ▸ reachableOffDiagonalRows_mem vertices index located step cost sameReading
-      reflects actions complete origin target walked different
 
 
 /-- The returned cycle has positive signed cost. It pays at least the increase

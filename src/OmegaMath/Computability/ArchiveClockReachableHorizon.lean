@@ -49,32 +49,10 @@ theorem growingUpper_has_reachable_nonzero_return
   have grew : upperAt graph k (index origin) < weight := by
     change 0 < weight - upperAt graph k (index origin) at positive
     omega
-  obtain ⟨slots, _, within, paid, _⟩ := backtrackUpper_attains graph (k + 1) (index origin)
-  obtain ⟨path, traced⟩ := traceRows_exists_of_weight graph (index origin) slots weight paid
-  have length : slots.length = k + 1 := by
-    have exceeded : k < slots.length := Nat.lt_of_not_ge (fun shorter =>
-      (Int.not_le.mpr grew) (indexedChoiceWeight_le graph slots (index origin) k shorter weight paid))
-    omega
-  have covered : path.take (k + 1) ⊆ pool := by
-    intro row fromTrace
-    obtain ⟨n, h⟩ := List.mem_iff_getElem?.mp fromTrace
-    have before : n < k + 1 :=
-      Nat.lt_of_lt_of_le (List.getElem?_eq_some_iff.mp h).1 (List.length_take_le _ _)
-    rw [List.getElem?_take_of_lt before] at h
-    obtain ⟨p, hp, different⟩ := growingTrace_offDiagonal vertices index located step cost
-      sameReading reflects actions origin slots path weight k paid traced grew n
-      (Nat.le_of_lt_succ before) row h
-    have following := ((traceRows_spec graph slots (index origin) path traced).2 n (by omega)).trans h
-    have reached := followRows_archive_reaches vertices index located step cost sameReading
-      reflects actions origin p (slots.take n) (hp.symm ▸ following)
-    exact (reachableOffDiagonalRows_iff vertices index located step cost sameReading
-      reflects actions complete origin row).mpr ⟨p, hp, different, reached⟩
-  obtain ⟨i,j, firstRepeat, _, _⟩ :=
-    firstReturn_before_exiting_pool graph (index origin) k slots path pool traced length small covered
-  have firstReturn : firstRowsReturn graph (index origin) slots = some (i,j) := by
-    simp only [firstRowsReturn, traced, Option.bind_some, firstRepeat]
-  obtain ⟨row, charge, reached, closed, paidAt, paysGrowth⟩ :=
-    firstRowsReturn_charge_ge_growth graph (index origin) slots i j firstReturn k within weight paid
+  obtain ⟨slots, i, j, row, charge, _, _, _, reached, closed, paidAt, paysGrowth⟩ :=
+    growingTrace_has_nonzero_return vertices index located step cost sameReading reflects actions origin k pool small
+      (fun p onward different => reachableOffDiagonalRows_mem vertices index located step cost sameReading
+        reflects actions complete origin p onward different) grew
   obtain ⟨prefixReplay, _, endpoint, reachedArchive⟩ :=
     labelled_end_of_indexed_follow vertices index located step cost sameReading reflects
       actions origin (slots.take i) row reached
@@ -92,14 +70,6 @@ theorem growingUpper_has_reachable_nonzero_return
     cycleReplay.archive, cycleReplay.gap, samePair ▸ closedArchive,
     (Option.some.inj sameCharge).symm ▸ paysGrowth⟩
 
-
-private theorem archiveReachability_trans
-    (step : S → A → Option (PProd S R)) (cost : S → A → Int)
-    {root mid target : PProd S S}
-    (pre : ArchiveReaches step cost root mid) (post : ArchiveReaches step cost mid target) :
-    ArchiveReaches step cost root target := by
-  obtain ⟨record, gap, walk⟩ := post
-  exact archiveReaches_follow step cost pre walk
 
 theorem reachableOffDiagonalRows_length_le_of_reaches
     (vertices : Array (PProd S S)) (index : PProd S S → Nat)
@@ -120,7 +90,7 @@ theorem reachableOffDiagonalRows_length_le_of_reaches
       reflects actions complete origin row).mp included
   exact (reachableOffDiagonalRows_iff vertices index located step cost sameReading
     reflects actions complete root row).mpr
-    ⟨p, address, unequal, archiveReachability_trans step cost reached onward⟩
+    ⟨p, address, unequal, archiveReachable_trans step cost reached onward⟩
 
 /-- A common horizon bounding the off-diagonal reachability count from every
 allowed start pair is enough for the exact stability test. -/
@@ -187,7 +157,7 @@ theorem indexedStableOn_iff_of_reachable_horizon
         exact Int.sub_pos_of_lt grew
       obtain ⟨entry, downstream, word, charge, closed, pays⟩ := growingUpper_has_reachable_nonzero_return
         vertices index located step cost sameReading actions reflects complete p k count growth
-      have fromRoot := archiveReachability_trans step cost approach downstream
+      have fromRoot := archiveReachable_trans step cost approach downstream
       have zero := allZero root allowed entry fromRoot word charge closed
       exact (Int.ne_of_gt (Int.lt_of_lt_of_le growth pays) zero).elim
 
@@ -217,19 +187,8 @@ theorem indexedArchiveStableAtReachableHorizon_iff
   let roots := orderedStarts starts
   let rows := reachableIndices graph (roots.map index)
   let k := (rows.filter (offDiagonalRow vertices index)).length
-  have fits (root : PProd S S) (allowed : root ∈ roots) :
-      (reachableOffDiagonalRows vertices index graph root).length ≤ k := by
-    apply (reachableOffDiagonalRows_nodup vertices index graph root).length_le_of_subset
-    intro row appears
-    obtain ⟨inRoot, predicate⟩ := List.mem_filter.mp appears
-    have inRows : row ∈ rows := by
-      obtain ⟨root', rootMem, target, atTarget, indexed⟩ :=
-        (archiveReachableIndices_iff vertices index located step cost sameReading actions
-          reflects complete [root] row).mp inRoot
-      have equality := List.mem_singleton.mp rootMem
-      exact (archiveReachableIndices_iff vertices index located step cost sameReading actions
-        reflects complete roots row).mpr ⟨root, allowed, target, equality ▸ atTarget, indexed⟩
-    exact List.mem_filter.mpr ⟨inRows, predicate⟩
+  have fits := offDiagonalSeed_count_le_pool vertices index located step cost sameReading actions
+    reflects complete starts
   change indexedStableOn graph k rows = true ↔ _
   refine (indexedStableOn_iff_of_reachable_horizon vertices index located step cost sameReading
     actions reflects complete starts k fits).trans ?_
