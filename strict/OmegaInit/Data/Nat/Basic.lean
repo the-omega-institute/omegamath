@@ -679,6 +679,7 @@ port_proof Nat.lt_of_sub_ne_zero by_constructive_casts
 port_proof Nat.lt_of_sub_pos by_constructive_casts
 port_proof Nat.lt_of_sub_eq_succ by_constructive_casts
 port_proof Nat.ne_zero_of_lt by_constructive_casts
+port_proof Nat.sub_ne_zero_iff_lt by_constructive_casts
 port_proof Nat.sub_one_lt by_constructive_casts
 port_proof Nat.sub_one_lt_of_lt by_constructive_casts
 port_private_declaration Nat.le_of_sub_eq_zero.match_1_1
@@ -694,7 +695,7 @@ export _root_.Omega.Nat (add_le_of_le_sub add_lt_of_lt_sub add_sub_assoc eq_add_
   le_add_of_sub_le le_antisymm_iff le_iff_lt_or_eq le_of_mul_le_mul_right le_of_sub_eq_zero
   lt_add_of_pos_left lt_add_of_pos_right lt_of_sub_eq_succ lt_of_sub_ne_zero lt_of_sub_pos
   lt_or_eq_of_le lt_sub_of_add_lt lt_succ_iff_lt_or_eq ne_zero_of_lt pow_le_pow_left pred_lt_of_lt
-  sub_eq_of_eq_add sub_one_lt sub_one_lt_of_lt zero_lt_of_lt)
+  sub_eq_of_eq_add sub_ne_zero_iff_lt sub_one_lt sub_one_lt_of_lt zero_lt_of_lt)
 end Nat
 
 port_proof Nat.lt_one_iff by_constructive_casts

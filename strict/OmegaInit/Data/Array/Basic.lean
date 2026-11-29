@@ -154,3 +154,13 @@ port_proof Array.anyM.loop._proof_2 by_constructive_casts
 port_definition Array.anyM.loop by_constructive_casts
 port_definition Array.anyM by_constructive_casts with_pinned_visibility
 port_definition Array.allM with_native_code with_pinned_visibility
+
+port_definition Array.ofFn.go.match_1 with_native_code
+port_definition Array.ofFn.go._f
+port_definition Array.ofFn.go
+port_structural_code Array.ofFn.go on_arg 4
+port_definition Array.ofFn with_native_code with_pinned_visibility
+
+public theorem Omega.Array.ofFn.go._proof_1 {n : Omega.Nat} (i : Omega.Nat) (h : Omega.Nat.le (Omega.Nat.succ i) n) :
+    Omega.Nat.lt (Omega.Nat.sub (Omega.Nat.sub n i) 1) n :=
+  Omega.Nat.lt_of_lt_of_le (Omega.Nat.sub_one_lt (Omega.Nat.sub_ne_zero_iff_lt.mpr h)) (Omega.Nat.sub_le n i)

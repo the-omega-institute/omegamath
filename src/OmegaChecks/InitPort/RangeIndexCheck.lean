@@ -42,6 +42,7 @@ public def main (args : List String) : IO Unit := do
   let mut kernel := strict.toKernelEnv
   let laws := (
     ``List.ofFnM_succ, ``FiniteSequence.FirstAgreement, ``FiniteSequence.firstEquivalence) ::
+    (``Array.toList_ofFnM, ``FiniteSequence.Arrays.FromList, ``FiniteSequence.Arrays.toListEquivalence) ::
     (``List.ofFnM_succ_last, ``FiniteSequence.LastAgreement, ``FiniteSequence.lastEquivalence) :: (``Fin.natAdd_zero, ``FinAddition.BoundedZeroAddition, ``FinAddition.equivalence) ::
     (``Sum.forall_sum, ``SumFunctionEta, ``sumForallIffEta) ::
     (``Lean.Omega.Constraint.combine_sat, ``ConstraintReflection.AndReflection,
@@ -70,6 +71,12 @@ public def main (args : List String) : IO Unit := do
       throw <| IO.userError s!"incorrect complete equivalence {name}"
     rows := rows.push #[sourceOwner.toString, name.toString, condition.toString, (portName witness).toString]
     roots := roots.push (portName witness)
+  if owners.contains `Init.Data.Array.OfFn then
+    for name in [``FiniteSequence.Arrays.firstOfBindCongruence, ``FiniteSequence.Arrays.lastOfBindCongruence,
+        ``FiniteSequence.Arrays.additionOfBindCongruence, ``FiniteSequence.Arrays.toListOfBindCongruence,
+        ``FiniteSequence.Arrays.singleton, ``FiniteSequence.Arrays.toListSingleton] do
+      kernel ← OmegaChecks.InitPort.restoreEvidence source kernel name
+      roots := roots.push (portName name)
   if owners.contains `Init.Data.List.OfFn then
     for name in [``FiniteSequence.additionEquivalence, ``FiniteSequence.singleton, ``FiniteSequence.lastAtZero] do
       kernel ← OmegaChecks.InitPort.restoreEvidence source kernel name

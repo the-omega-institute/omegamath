@@ -654,6 +654,78 @@ public theorem List.firstM_toArray : type_of% @_root_.List.firstM_toArray := by
       exact congrArg (fun x => f xs[j] <|> x) (ih (j+1) (by omega))
   exact loop xs.length 0 (Nat.zero_add _)
 
+
+private theorem ofFnPointwise {f g : Fin n → α} (agree : ∀ i, f i = g i) :
+    List.ofFn f = List.ofFn g := by
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    rw [List.ofFn_succ (f := f), List.ofFn_succ (f := g)]
+    exact congr (congrArg List.cons (agree 0)) (ih fun i => agree i.succ)
+
+public theorem Array.toList_ofFn : type_of% @_root_.Array.toList_ofFn := by
+  intro n α f
+  let suffix (i : Nat) (h : i ≤ n) (j : Fin i) := f ⟨n - i + j.val, Eq.subst (motive := fun k => n - i + j.val < k) (Nat.sub_add_cancel h) (Nat.add_lt_add_left j.isLt _)⟩
+  have run (i : Nat) (h : i ≤ n) (acc : Array α) :
+      (Array.ofFn.go f acc i h).toList = acc.toList ++ List.ofFn (suffix i h) := by
+    induction i generalizing acc with
+    | zero => exact (List.append_nil _).symm
+    | succ i ih =>
+      change (Array.ofFn.go f _ i _).toList = _
+      rw [ih, Array.toList_push, List.append_assoc, List.ofFn_succ (f := suffix (i+1) h)]
+      apply congrArg (acc.toList ++ ·)
+      apply congr (f₁ := List.cons _) (f₂ := List.cons _)
+      · apply congrArg List.cons
+        apply congrArg f
+        apply Fin.ext
+        rfl
+      · apply ofFnPointwise
+        intro j
+        apply congrArg f
+        apply Fin.ext
+        change n - i + j.val = n - (i+1) + (j.val+1)
+        exact ((congrArg (· + j.val) (Nat.succ_pred_eq_of_pos (Nat.sub_pos_of_lt h))).symm).trans
+          (Nat.succ_add _ _)
+  exact (run n (Nat.le_refl _) (Array.emptyWithCapacity n)).trans <| ofFnPointwise fun j =>
+    congrArg f (Fin.ext ((congrArg (· + j.val) (Nat.sub_self n)).trans (Nat.zero_add _)))
+
+
+public theorem List.toArray_ofFn : type_of% @_root_.List.toArray_ofFn := by
+  intros
+  exact _root_.Array.ext' _root_.Array.toList_ofFn.symm
+
+public theorem Array.ofFn_succ : type_of% @_root_.Array.ofFn_succ := by
+  intro α n f
+  apply _root_.Array.ext'
+  rw [_root_.Array.toList_ofFn, _root_.Array.toList_push, _root_.Array.toList_ofFn]
+  exact _root_.List.ofFn_succ_last
+
+public theorem Array.ofFn_succ' : type_of% @_root_.Array.ofFn_succ' := by
+  intro n α f
+  apply _root_.Array.ext'
+  rw [_root_.Array.toList_ofFn, _root_.Array.toList_append, _root_.Array.toList_ofFn]
+  exact _root_.List.ofFn_succ
+
+public theorem Array.ofFn_eq_empty_iff : type_of% @_root_.Array.ofFn_eq_empty_iff := by
+  intro n α f
+  exact _root_.Array.toList_inj.symm.trans <|
+    (iff_of_eq (congrArg (· = []) (_root_.Array.toList_ofFn (f := f)))).trans _root_.List.ofFn_eq_nil_iff
+
+public theorem Array.ofFn_getElem : type_of% @_root_.Array.ofFn_getElem := by
+  intro α xs
+  exact _root_.Array.ext' (_root_.Array.toList_ofFn.trans (_root_.List.ofFn_getElem (xs := xs.toList)))
+
+public theorem Array.mem_ofFn : type_of% @_root_.Array.mem_ofFn := by
+  intro α n f a
+  exact _root_.Array.mem_def.trans <|
+    (iff_of_eq (congrArg (a ∈ ·) (_root_.Array.toList_ofFn (f := f)))).trans _root_.List.mem_ofFn
+
+public theorem Array.map_ofFn : type_of% @_root_.Array.map_ofFn := by
+  intro n α β f g
+  apply _root_.Array.ext'
+  rw [_root_.Array.toList_map, _root_.Array.toList_ofFn, _root_.Array.toList_ofFn]
+  exact _root_.List.map_ofFn
+
 private theorem foldPurePush [Monad m] [LawfulMonad m] (f : Fin n → α) (xs : Array α) :
     Fin.foldlM n (m := m) (fun acc j => acc.push <$> pure (f j)) xs =
       pure (xs ++ Array.ofFn f) := by
