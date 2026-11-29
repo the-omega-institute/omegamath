@@ -440,13 +440,16 @@ public theorem Std.Iter.atIdxSlow?_append_of_eq_some {α₁ α₂ β : Type w}
   | yield_zero it it' out hp h' =>
     rw [Std.Iter.atIdxSlow?_eq_match (it := it.append it₂)]
     cases h
-    simp [Iter.step_append, h'] <;> rfl
+    simp only [Iter.step_append, h']
+    rfl
   | yield_succ it it' out hp h' n ih =>
     rw [Std.Iter.atIdxSlow?_eq_match (it := it.append it₂)]
-    simp [Iter.step_append, h', ih h]
+    simp only [Iter.step_append, h']
+    exact ih h
   | skip_case n it it' hp h' ih =>
     rw [Std.Iter.atIdxSlow?_eq_match (it := it.append it₂)]
-    simp [Iter.step_append, h', ih h]
+    simp only [Iter.step_append, h']
+    exact ih h
   | done_case n it hp h' =>
     cases h
 
