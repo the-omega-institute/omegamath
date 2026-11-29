@@ -2,6 +2,7 @@ module
 
 public import Lean
 import OmegaChecks.InitCompiler.RootNames
+import OmegaChecks.InitCompiler.Translation
 import OmegaChecks.InitCompiler.ProofRules
 import OmegaChecks.InitCompiler.Equivalence
 import OmegaChecks.InitCompiler.NatProofs
@@ -47,7 +48,8 @@ public def loadConstructiveRules : IO (NameMap ConstantInfo) := do
 private abbrev Helpers := Std.HashMap Name (List Name × Expr)
 
 /-- Preserve sharing while expanding the private implementation of an official proof. -/
-private partial def translateTerm (env : Environment) (visiting : NameSet) (term : Expr) :
+private partial def translateTerm (env : Environment) (visiting : NameSet) (term : Expr)
+    (existing : Option Environment := none) :
     StateT Helpers (Except String) Expr := do
   for n in term.getUsedConstants do
     unless isPrivateName n do continue
@@ -57,8 +59,17 @@ private partial def translateTerm (env : Environment) (visiting : NameSet) (term
     let some idx := env.getModuleIdxFor? n | throw s!"private helper {n} has no official owner"
     unless env.header.moduleNames[idx]!.getRoot == `Init do throw s!"private helper outside Init: {n}"
     if info.isUnsafe || info.isPartial then throw s!"inadmissible private helper {n}"
+    if let some target := existing then
+      let renamed := InitKernelPort.portName n
+      if let some (.thmInfo proof) := target.find? renamed then
+        if info.isTheorem && proof.levelParams.length == info.levelParams.length then
+          let levels := info.levelParams.map Level.param
+          let expected ← translateTerm env (visiting.insert n) info.type existing
+          if Kernel.isDefEqGuarded target {} expected (proof.type.instantiateLevelParams proof.levelParams levels) then
+            modify (·.insert n (info.levelParams, mkConst renamed levels))
+            continue
     let some value := info.value? (allowOpaque := true) | throw s!"no kernel term for private helper {n}"
-    let value ← translateTerm env (visiting.insert n) value
+    let value ← translateTerm env (visiting.insert n) value existing
     modify (·.insert n (info.levelParams, value))
   let helpers ← get
   let rec go (e : Expr) : Expr :=
@@ -71,8 +82,8 @@ private partial def translateTerm (env : Environment) (visiting : NameSet) (term
       | _ => none
   return go term
 
-public def translateProofTerm (env : Environment) (term : Expr) : Except String Expr :=
-  (translateTerm env {} term).run' {}
+public def translateProofTerm (env : Environment) (term : Expr) (existing : Option Environment := none) : Except String Expr :=
+  (translateTerm env {} term existing).run' {}
 
 /-- A private proof may be referenced at its official site once a theorem of exactly
 the translated type has been checked there. Other private terms expand as usual. -/
@@ -609,11 +620,11 @@ where
 /-- Remove proposition casts from a pinned body while preserving its definition in the
 official kernel. The strict kernel checks the translated term again at its original type. -/
 public def translateConstructiveBody (source : Environment) (value : Expr)
-    (rules : NameMap ConstantInfo := {}) : IO Expr := do
+    (rules : NameMap ConstantInfo := {}) (existing : Option Environment := none) : IO Expr := do
   let candidate := constructiveCasts source value rules (useEquivalences := true)
   let candidate ← decidableProof source candidate rules
   unless (Kernel.check source {} candidate).isOk && Kernel.isDefEqGuarded source {} value candidate do
     throw <| IO.userError "constructive replacement does not convert to the pinned body"
-  IO.ofExcept (translateProofTerm source candidate)
+  IO.ofExcept (translateProofTerm source candidate existing)
 
 end OmegaChecks.InitCompiler

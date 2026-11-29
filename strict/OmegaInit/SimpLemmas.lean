@@ -146,3 +146,8 @@ end Omega
 
 port_proof and_congr_right_iff using Omega.andCongrRightIff
 port_proof and_congr_left_iff using Omega.andCongrLeftIff
+
+port_proof ite_true by_constructive_casts
+port_proof ite_false by_constructive_casts
+port_proof dite_true by_constructive_casts
+port_proof dite_false by_constructive_casts

@@ -135,6 +135,10 @@ private def checkUmbrella (env : Environment) (port : Name) (idx : ModuleIdx) : 
 private def hasPartialLexicographicOrder (owner : Name) : Bool :=
   owner == `OmegaInit.Data.Array.Lex.Lemmas || owner == `OmegaInit.Data.Vector.Lex
 
+private def hasPinnedGrindPatterns (owner : Name) : Bool :=
+  #[`OmegaInit.Data.List.Nat.Count, `OmegaInit.Data.List.Lemmas, `OmegaInit.Data.List.Pairwise,
+    `OmegaInit.Data.Char.Ordinal].contains owner
+
 private def hasPinnedDeprecations (owner : Name) : Bool :=
   hasPartialLexicographicOrder owner ||
     #[`OmegaInit.Data.List.Pairwise, `OmegaInit.Data.Int.Gcd, `OmegaInit.Data.Order.MinMaxOn, `OmegaInit.Data.Order.LemmasExtra, `OmegaInit.Data.List.SplitOn.Basic,
@@ -565,7 +569,7 @@ private def checkElaboration (env full : Environment) (reference? : Option Envir
       continue
     if owner == `OmegaInit.Data.ByteArray.Bootstrap && ext == Meta.funIndInfoExt.name then
       continue
-    if #[`OmegaInit.Data.List.Nat.Count, `OmegaInit.Data.List.Lemmas, `OmegaInit.Data.List.Pairwise].contains owner &&
+    if hasPinnedGrindPatterns owner &&
         ext == Meta.Grind.grindExt.ext.name then continue
     if owner == `OmegaInit.Ext && ext == Meta.Ext.extExtension.ext.name then continue
     if #[`OmegaInit.Ext, `OmegaInit.Grind.Ext].contains owner && ext == Meta.Grind.grindExt.ext.name then continue
@@ -861,10 +865,10 @@ private def checkArrayLiteralEquations (strict pinned : Environment) (idx offici
         throw <| IO.userError s!"inline attribute differs for {ci.name}"
 
 /-- Compare each registered theorem and its E-matching search keys in pinned order. -/
-private def checkListGrindPatterns (strict pinned : Environment) (owner : Name) (idx officialIdx : ModuleIdx) : IO Unit := do
+private def checkGrindPatterns (strict pinned : Environment) (owner : Name) (idx officialIdx : ModuleIdx) : IO Unit := do
   let ext := Meta.Grind.grindExt.ext
   let actual := ext.getModuleEntries strict idx
-  if actual.isEmpty && owner != `OmegaInit.Data.List.Pairwise then return
+  if actual.isEmpty && #[`OmegaInit.Data.List.Lemmas, `OmegaInit.Data.List.Nat.Count].contains owner then return
   let source := ext.getModuleEntries pinned officialIdx
   let expected := if owner != `OmegaInit.Data.List.Lemmas then source else source.filter fun
     | .global (.ematch t) => t.origin == .decl `List.contains_eq_mem || t.origin == .decl `List.length_tail
@@ -1024,9 +1028,9 @@ def check (strict : Environment) (full? : Option Environment := none) : IO (Arra
       if port == `OmegaInit.Grind.Ext || (port == `OmegaInit.Ext && strict.contains `Omega.Prod.ext) then
         let some officialIdx := reference.getModuleIdx? official | throw <| IO.userError s!"missing {official}"
         checkExt strict reference idx officialIdx
-      if #[`OmegaInit.Data.List.Nat.Count, `OmegaInit.Data.List.Lemmas, `OmegaInit.Data.List.Pairwise].contains port then
+      if hasPinnedGrindPatterns port then
         let some officialIdx := reference.getModuleIdx? official | throw <| IO.userError s!"missing {official}"
-        checkListGrindPatterns strict reference port idx officialIdx
+        checkGrindPatterns strict reference port idx officialIdx
       if port == `OmegaInit.Data.List.Basic && (!(Meta.recExt.getModuleEntries strict idx).isEmpty ||
           !(Elab.Structural.eqnInfoExt.getModuleEntries strict idx).isEmpty) then
         let some officialIdx := reference.getModuleIdx? official | throw <| IO.userError s!"missing {official}"

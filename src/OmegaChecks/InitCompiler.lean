@@ -269,11 +269,29 @@ private def sparseMatcherBody (source : Environment) (body : Expr) (keepPrivate 
   if keepPrivate then return InitKernelPort.translate InitKernelPort.portName candidate
   ofExcept (translateProofTerm source candidate)
 
+private def checkedAlternative (owner name : Name) (isProof : Bool) : CommandElabM (Environment × ConstantInfo × Expr) := do
+  let scope := `OmegaChecks.InitPort.Alternatives
+  unless scope.isPrefixOf owner do throwError "expected a constructive implementation module"
+  let model ← officialEnvironment owner
+  let target := scope ++ name
+  let some alt := model.find? target | throwError "missing constructive implementation {target}"
+  unless alt.isTheorem == isProof && !alt.isUnsafe && !alt.isPartial &&
+      model.getModuleIdxFor? target == model.getModuleIdx? owner do throwError "unexpected implementation {target}"
+  let value ← match alt with
+    | .thmInfo th => pure th.value
+    | .defnInfo d => pure d.value
+    | _ => throwError "expected a definition or theorem body for {target}"
+  let localHelper := fun n => (isPrivateName n || scope.isPrefixOf n) && (model.getModuleIdxFor? n).any fun i =>
+    scope.isPrefixOf model.header.moduleNames[i]!
+  let body ← (Meta.deltaExpand value localHelper (allowOpaque := true)).toIO'
+    {fileName := "<constructive implementation>", fileMap := default} {env := model}
+  return (model, alt, body)
+
 /-- Restore the private kernel declaration at the lexical owner of the pinned helper. -/
 @[command_parser, builtin_command_parser] def portPrivate := leading_parser
   "port_private_declaration " >> ident >> optional (" by_reflexivity" <|> " by_pointwise_recursion" <|> " by_sparse_cases" <|> " by_constructive_rules") >>
   optional " keeping_private_names" >> optional (" with_private_proofs " >> sepBy1 ident ",") >>
-  optional (" using " >> termParser)
+  optional (" using " >> termParser) >> optional (" from " >> ident) >> optional " exposing_proof"
 
 @[builtin_command_elab portPrivate] def elabPortPrivate : CommandElab := fun stx => do
   let owner ← getMainModule
@@ -285,6 +303,26 @@ private def sparseMatcherBody (source : Environment) (body : Expr) (keepPrivate 
   unless src.getModuleIdxFor? sourceName == src.getModuleIdx? pinned do throwErrorAt stx[1] "invalid private owner"
   let some ci := src.find? sourceName | throwErrorAt stx[1] "unknown private declaration"
   let name := mkPrivateNameCore owner (omegaName helper)
+  let expose := !stx[7].isNone
+  if expose then
+    unless !stx[2].isNone && stx[2][0].getAtomVal == "by_reflexivity" &&
+        stx[5].isNone && stx[6].isNone do throwError "expected a reflexive private equation"
+    let visible ← pinnedEnvironment #[{module := pinned}] .exported
+    unless (visible.find? sourceName).any ConstantInfo.isTheorem do
+      throwError "the pinned interface hides the private equation"
+  unless stx[6].isNone do
+    unless stx[2].isNone && stx[3].isNone && stx[4].isNone && stx[5].isNone do
+      throwError "specify only one proof implementation"
+    let .thmInfo t := ci | throwErrorAt stx[1] "expected a private theorem"
+    let (_, alt, body) ← checkedAlternative stx[6][1].getId helper true
+    let params := (collectLevelParams {} alt.type).params.toList
+    let levels := t.levelParams.map Level.param
+    unless params.length == levels.length do throwError "different universe binders"
+    liftCoreM <| withoutExporting do
+      let type := InitKernelPort.translate InitKernelPort.portName t.type
+      let value ← translateConstructiveBody src (body.instantiateLevelParams params levels) (← loadConstructiveRules) (← getEnv)
+      Lean.addDecl (.thmDecl {t with name, type, value, all := [name]})
+    return
   unless stx[5].isNone do
     let .thmInfo t := ci | throwErrorAt stx[1] "expected a private theorem"
     unless stx[2].isNone && stx[3].isNone && stx[4].isNone do throwError "specify only one proof implementation"
@@ -301,7 +339,10 @@ private def sparseMatcherBody (source : Environment) (body : Expr) (keepPrivate 
       let .thmInfo t := ci | throwError "expected a private equation"
       let type := InitKernelPort.translate InitKernelPort.portName t.type
       let some value := elementaryProof? (← getEnv) type | throwError "expected a reflexive equation"
-      Lean.addDecl (.thmDecl {t with name, type, value, all := [name]})
+      let decl := Declaration.thmDecl {t with name, type, value, all := [name]}
+      if expose then
+        withOptions (fun o => ResolveName.backward.privateInPublic.set o true) <| Lean.addDecl decl
+      else Lean.addDecl decl
       return
     let constructive := !stx[2].isNone && stx[2][0].getAtomVal == "by_constructive_rules"
     let rules ← if constructive then loadConstructiveRules else pure {}
@@ -357,18 +398,25 @@ private def annotateDefaultType (name : Name) (translated : Expr) : CoreM Expr :
 @[command_parser, builtin_command_parser] def portProof := leading_parser
   "port_proof " >> ident >> optional (" using " >> ident) >>
     optional ((" by_reflexivity" <|> " by_finite_cases" <|> " by_constructive_casts" <|> " by_constructive_rules" <|> " by_sparse_cases" <|> " by_pointwise_recursion") >>
-      optional " exposing_proof")
+      optional " exposing_proof") >> optional " keeping_private_names" >> optional " with_pinned_visibility"
 
 @[builtin_command_elab portProof] def elabPortProof : CommandElab := fun stx => do
   let (src, info) ← officialDeclaration stx[1]
   let sparse := !stx[3].isNone && stx[3][0].getAtomVal == "by_sparse_cases"
+  let existing ← if stx[4].isNone then pure none else some <$> withoutExporting getEnv
+  unless existing.isNone || (!stx[3].isNone && stx[3][0].getAtomVal == "by_constructive_rules") do
+    throwError "retaining private proofs requires constructive rules"
   let type ← liftCoreM do
-    let translated ← if sparse then sparseMatcherBody src info.type else ofExcept (translateProofTerm src info.type)
+    let translated ← if sparse then sparseMatcherBody src info.type else ofExcept (translateProofTerm src info.type existing)
     annotateDefaultType info.name translated
   let target := {info.toConstantVal with name := omegaName info.name, type}
   let levels := target.levelParams.map Level.param
   let implementation ← if stx[2].isNone then pure none
     else some <$> liftTermElabM (realizeGlobalConstNoOverloadWithInfo stx[2][1])
+  unless stx[5].isNone || !stx[3].isNone do throwError "pinned theorem visibility requires a proof rule"
+  let publicName ← if stx[5].isNone then pure true else do
+    let owner := (← getMainModule).replacePrefix `OmegaInit `Init
+    pure ((← pinnedEnvironment #[{module := owner}] .exported).contains info.name)
   liftCoreM <| withExporting do
     unless ← Meta.MetaM.run' (Meta.isProp target.type) do throwError "expected a proof interface"
     if !stx[3].isNone then
@@ -378,7 +426,7 @@ private def annotateDefaultType (name : Name) (translated : Expr) : CoreM Expr :
         sparseMatcherBody src body
       else if stx[3][0].getAtomVal == "by_constructive_rules" then do
         let some body := info.value? (allowOpaque := true) | throwError "expected a proof body"
-        translateConstructiveBody src body (← loadConstructiveRules)
+        translateConstructiveBody src body (← loadConstructiveRules) existing
       else if stx[3][0].getAtomVal == "by_constructive_casts" then do
         let some body := info.value? (allowOpaque := true) | throwError "expected a proof body"
         translateConstructiveBody src body
@@ -399,7 +447,18 @@ private def annotateDefaultType (name : Name) (translated : Expr) : CoreM Expr :
         let publicEnv ← pinnedEnvironment #[{module := owner}] .exported
         unless (publicEnv.find? info.name).any (·.isTheorem) do
           throwError "the pinned public interface hides the proof"
-      Lean.addDecl (.thmDecl {target with value := term, all := [target.name]}) (forceExpose := expose)
+      let decl := Declaration.thmDecl {target with value := term, all := [target.name]}
+      if publicName then
+        Lean.addDecl decl (forceExpose := expose)
+      else
+        -- Reserved-name realizations may retain an ordinary kernel name in the private part.
+        -- Mirror its import visibility and commit only the kernel-checked declaration.
+        let branch ← (← getEnv).addConstAsync target.name .thm (exportedKind? := none) (reportExts := false)
+        let opts ← getOptions
+        let checked ← ofExceptKernelException <| branch.asyncEnv.addDeclCore
+          (Core.getMaxHeartbeats opts).toUSize (maxRecDepth.get opts).toUSize decl (← read).cancelTk?
+        branch.commitCheckEnv checked
+        setEnv branch.mainEnv
     else if let some proof := implementation then
       Lean.addDecl (.thmDecl {target with value := mkConst proof levels, all := [target.name]})
     else
@@ -425,7 +484,8 @@ private def annotateDefaultType (name : Name) (translated : Expr) : CoreM Expr :
 @[command_parser, builtin_command_parser] def portAlternativeProof := leading_parser
   ("port_alternative_proof " <|> "port_alternative_definition ") >> ident >> " from " >> ident >>
     optional (" with_recursor_code" <|> " exposing_proof" <|> " with_equivalent_type" <|> " by_constructive_rules") >>
-    optional (" with_private_proofs " >> sepBy1 ident ",") >> optional (" unfolding " >> ident)
+    optional (" with_private_proofs " >> sepBy1 ident ",") >> optional (" unfolding " >> ident) >>
+    optional " keeping_private_names"
 
 @[builtin_command_elab portAlternativeProof] def elabPortAlternativeProof : CommandElab := fun stx => do
   let (src, info) ← officialDeclaration stx[1]
@@ -435,22 +495,12 @@ private def annotateDefaultType (name : Name) (translated : Expr) : CoreM Expr :
   let expose := !stx[4].isNone && stx[4][0].getAtomVal == "exposing_proof"
   let equivalent := !stx[4].isNone && stx[4][0].getAtomVal == "with_equivalent_type"
   let useRules := !stx[4].isNone && stx[4][0].getAtomVal == "by_constructive_rules"
+  let existing ← if stx[7].isNone then pure none else some <$> withoutExporting getEnv
+  unless existing.isNone || useRules do throwError "retaining private proofs requires constructive rules"
   unless equivalent || stx[6].isNone do throwError "type unfolding requires a checked equivalent type"
   if !stx[4].isNone && isProof != (expose || equivalent || useRules) then throwError "incompatible implementation option"
   unless scope.isPrefixOf owner && info.isTheorem == isProof do throwError "unexpected alternative kind or module"
-  let model ← officialEnvironment owner
-  let name := scope ++ info.name
-  let some alt := model.find? name | throwError "missing constructive implementation {name}"
-  unless alt.isTheorem == isProof && !alt.isUnsafe && !alt.isPartial &&
-      model.getModuleIdxFor? name == model.getModuleIdx? owner do throwError "unexpected implementation {name}"
-  let value ← match alt with
-    | .thmInfo th => pure th.value
-    | .defnInfo d => pure d.value
-    | _ => throwError "expected a definition or theorem body for {name}"
-  let localHelper := fun n => (isPrivateName n || scope.isPrefixOf n) && (model.getModuleIdxFor? n).any fun i =>
-    scope.isPrefixOf model.header.moduleNames[i]!
-  let body ← (Meta.deltaExpand value localHelper (allowOpaque := true)).toIO'
-    {fileName := "<constructive implementation>", fileMap := default} {env := model}
+  let (model, alt, body) ← checkedAlternative owner info.name isProof
   let params := (collectLevelParams {} alt.type).params.toList
   let levels := (collectLevelParams {} info.type).params.toList.map Level.param
   unless params.length == levels.length do throwError "different universe binders"
@@ -475,11 +525,11 @@ private def annotateDefaultType (name : Name) (translated : Expr) : CoreM Expr :
     pure proposed
   else pure info.type
   liftCoreM do
-    let type ← annotateDefaultType info.name (← ofExcept (translateProofTerm src pinnedType))
+    let type ← annotateDefaultType info.name (← ofExcept (translateProofTerm src pinnedType existing))
     let body := body.instantiateLevelParams params levels
     let value ← if useRules then
         unless stx[5].isNone do throwError "constructive rules require the original proof dependencies"
-        translateConstructiveBody src body (← loadConstructiveRules)
+        translateConstructiveBody src body (← loadConstructiveRules) existing
       else sourceValue src body stx[5]
     let target := omegaName info.name
     if isProof then
