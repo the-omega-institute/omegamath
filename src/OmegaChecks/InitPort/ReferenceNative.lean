@@ -133,16 +133,7 @@ public unsafe def install (lib output : System.FilePath) (interpreter : Bool)
       let some idx := publicEnv.getModuleIdx? owner | throw <| IO.userError s!"missing {owner}"
       unless (impureSigExt.getModuleEntries publicEnv idx).any (·.name == modifyUnsafe) do
         throw <| IO.userError s!"missing exported native signature for {modifyUnsafe}"
-    emitBridge compiled owner "src/OmegaChecks/InitPort/reference_runtime.c" output
-    if let some (seed, destination) := mixed then
-      searchPathRef.set [seed]
-      let source ← importModules imports {}
-      -- The seed and the adapter can compile the same root with different boxed helpers.
-      -- Keep each missing helper and resolve calls to existing entries through their signatures.
-      let supplement := impureExt.modifyState compiled fun decls =>
-        decls.foldl (init := decls) fun kept n _ =>
-          if (IR.findEnvDecl source n).isSome then kept.erase n else kept
-      emitBridge supplement owner "src/OmegaChecks/InitPort/reference_runtime.c" destination
+    emitSeededBridge compiled owner "src/OmegaChecks/InitPort/reference_runtime.c" output mixed
 
 end ReferenceNative
 

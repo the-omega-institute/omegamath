@@ -175,4 +175,17 @@ public def emitBridge (compiled : Environment) (owner : Name) (runtime : Option 
     | none => pure c
   IO.FS.writeFile output source
 
+/-- Emit a standalone bridge and the additional entries needed alongside a source seed. -/
+public def emitSeededBridge (compiled : Environment) (owner : Name) (runtime : Option System.FilePath)
+    (output : System.FilePath) (mixed : Option (System.FilePath × System.FilePath)) : IO Unit := do
+  emitBridge compiled owner runtime output
+  if let some (seed, destination) := mixed then
+    searchPathRef.set [seed]
+    let source ← importModules #[{module := owner, importAll := true}] {}
+    -- The seed and the adapter can compile the same root with different boxed helpers.
+    let supplement := impureExt.modifyState compiled fun decls =>
+      decls.foldl (init := decls) fun kept name _ =>
+        if (IR.findEnvDecl source name).isSome then kept.erase name else kept
+    emitBridge supplement owner runtime destination
+
 end OmegaChecks.InitPort.NativeState
