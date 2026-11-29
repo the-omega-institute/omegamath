@@ -9,6 +9,49 @@ import all Init.Grind.Ring.Envelope
 open Lean.Grind Lean.Grind.CommRing
 namespace OmegaChecks.InitPort.Alternatives
 
+public theorem Lean.Grind.Ring.intCast_eq_ofNat_of_nonneg :
+    type_of% @_root_.Lean.Grind.Ring.intCast_eq_ofNat_of_nonneg := by
+  intro α ring x h
+  cases x with
+  | ofNat n => exact Ring.intCast_ofNat n
+  | negSucc n => exact False.elim (Bool.noConfusion h)
+
+public theorem Lean.Grind.Ring.intCast_eq_ofNat_of_nonpos :
+    type_of% @_root_.Lean.Grind.Ring.intCast_eq_ofNat_of_nonpos := by
+  intro α ring x h
+  cases x with
+  | ofNat n =>
+    cases n with
+    | zero => exact (Ring.intCast_ofNat 0).trans (_root_.Lean.Grind.AddCommGroup.neg_zero).symm
+    | succ n => exact False.elim (Bool.noConfusion h)
+  | negSucc n => exact (Ring.intCast_neg ((n+1 : Nat) : Int)).trans (congrArg Neg.neg (Ring.intCast_ofNat (n+1)))
+
+public theorem Lean.Grind.Ring.neg_mul :
+    type_of% @_root_.Lean.Grind.Ring.neg_mul := by
+  intro α ring a b
+  apply (_root_.Lean.Grind.AddCommGroup.add_left_inj (a * b)).mp
+  exact (Semiring.right_distrib (-a) a b).symm.trans
+    ((congrArg (fun x : α => x * b) (Ring.neg_add_cancel a)).trans
+      ((Semiring.zero_mul b).trans (Ring.neg_add_cancel (a*b)).symm))
+
+public theorem Lean.Grind.Ring.mul_neg :
+    type_of% @_root_.Lean.Grind.Ring.mul_neg := by
+  intro α ring a b
+  apply (_root_.Lean.Grind.AddCommGroup.add_left_inj (a * b)).mp
+  exact (Semiring.left_distrib a (-b) b).symm.trans
+    ((congrArg (fun x : α => a * x) (Ring.neg_add_cancel b)).trans
+      ((Semiring.mul_zero a).trans (Ring.neg_add_cancel (a*b)).symm))
+
+public theorem Lean.Grind.Ring.neg_eq_neg_one_mul :
+    type_of% @_root_.Lean.Grind.Ring.neg_eq_neg_one_mul := by
+  intro α ring a
+  exact ((congrArg Neg.neg (Semiring.one_mul a)).symm.trans (_root_.Lean.Grind.Ring.neg_mul 1 a).symm)
+
+public theorem Lean.Grind.Ring.neg_eq_mul_neg_one :
+    type_of% @_root_.Lean.Grind.Ring.neg_eq_mul_neg_one := by
+  intro α ring a
+  exact ((congrArg Neg.neg (Semiring.mul_one a)).symm.trans (_root_.Lean.Grind.Ring.mul_neg a 1).symm)
+
 private theorem smallerTail (p : Power) (m : Mon) : sizeOf m < sizeOf (Mon.mult p m) :=
   Nat.lt_add_of_pos_left (Nat.lt_of_lt_of_le Nat.zero_lt_one (Nat.le_add_right 1 (sizeOf p)))
 
@@ -651,13 +694,13 @@ public theorem Lean.Grind.no_int_zero_divisors :
   | ofNat n =>
     change (↑n : Int) • a = 0 at zero
     rw [IntModule.zsmul_natCast_eq_nsmul] at zero
-    exact NoNatZeroDivisors.eq_zero_of_mul_eq_zero (fun eq => nonzero (congrArg Int.ofNat eq)) zero
+    exact _root_.Lean.Grind.NoNatZeroDivisors.eq_zero_of_mul_eq_zero (fun eq => nonzero (congrArg Int.ofNat eq)) zero
   | negSucc n =>
     change -(↑(n+1) : Int) • a = 0 at zero
     rw [IntModule.neg_zsmul] at zero
     have h := congrArg Neg.neg zero
     rw [AddCommGroup.neg_neg, AddCommGroup.neg_zero, IntModule.zsmul_natCast_eq_nsmul] at h
-    exact NoNatZeroDivisors.eq_zero_of_mul_eq_zero (Nat.succ_ne_zero n) h
+    exact _root_.Lean.Grind.NoNatZeroDivisors.eq_zero_of_mul_eq_zero (Nat.succ_ne_zero n) h
 
 public theorem Lean.Grind.OrderedAdd.zsmul_nonpos :
     type_of% @_root_.Lean.Grind.OrderedAdd.zsmul_nonpos := by
