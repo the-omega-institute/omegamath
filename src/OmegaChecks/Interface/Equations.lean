@@ -13,6 +13,7 @@ public import OmegaChecks.InitPort.ReferenceSwap
 public import OmegaChecks.InitPort.ReferenceSpecialization
 public import OmegaChecks.InitPort.LawfulLoop
 public import OmegaChecks.InitInventory.FiniteSliceTypes
+public import OmegaChecks.InitInventory.FiniteStringFolds
 public import OmegaChecks.InitPort.PatternMatch
 public import OmegaChecks.InitPort.LogicalHandle
 public import OmegaChecks.InitPort.StateToken

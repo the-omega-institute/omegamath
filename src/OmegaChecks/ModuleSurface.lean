@@ -1,4 +1,5 @@
 module
+import OmegaChecks.InitInventory.FiniteStringFolds
 public import Lean
 public import OmegaChecks.InitCompiler.RootNames
 import OmegaChecks.InitPort.Translation
@@ -585,13 +586,17 @@ private def checkElaboration (env full : Environment) (reference? : Option Envir
     if hasRangeSyntax && #[Parser.parserExtension.ext.name, Elab.macroAttribute.ext.ext.name].contains ext then continue
     if owner == `OmegaInit.Data.BitVec.Basic && #[Parser.parserExtension.ext.name, Elab.macroAttribute.ext.ext.name,
         PrettyPrinter.Delaborator.appUnexpanderAttribute.ext.ext.name].contains ext then continue
-    if owner == `OmegaInit.Data.Slice.Operations && ext == Compiler.nospecializeAttr.ext.name then
-      let expected := #[`Omega.Std.Slice._finiteToArray, `Omega.Std.Slice._finiteToList,
-        `Omega.Std.Slice._finiteToListRev].filter env.contains
+    if [`OmegaInit.Data.Slice.Operations, `OmegaInit.Data.String.Iter.Intercalate].contains owner &&
+        ext == Compiler.nospecializeAttr.ext.name then
+      let helpers := if owner == `OmegaInit.Data.String.Iter.Intercalate then
+        #[`Omega.Std.Iter._finiteJoinString, `Omega.Std.Iter._finiteIntercalateString]
+      else #[`Omega.Std.Slice._finiteToArray, `Omega.Std.Slice._finiteToList,
+        `Omega.Std.Slice._finiteToListRev]
+      let expected := helpers.filter env.contains
       let actual := Compiler.nospecializeAttr.ext.getModuleEntries env idx
       unless actual.qsort Name.quickLt == expected.qsort Name.quickLt &&
           expected.all (fun n => env.getModuleIdxFor? n == some idx) do
-        throw <| IO.userError s!"incorrect specialization exclusions for finite slice collectors in {owner}"
+        throw <| IO.userError s!"incorrect specialization exclusions for finite collectors in {owner}"
       continue
     if #[`OmegaInit.Dynamic, `OmegaInit.System.ST].contains owner && ext == Compiler.nospecializeAttr.ext.name then
       let some ref := reference? | throw <| IO.userError s!"missing reference for {owner}"
@@ -923,6 +928,12 @@ private def checkSimpTheorem (strict pinned : Environment) (idx officialIdx : Mo
   let .decl n post inv := b.origin | throw <| IO.userError "expected a pinned simp theorem"
   let .decl name actualPost actualInv := a.origin | throw <| IO.userError "expected a simp theorem"
   let ported := InitKernelPort.portName n
+  if strict.header.moduleNames[idx]! == `OmegaInit.Data.String.Lemmas.Iter then
+    let some (op, helper, arity) := InitInventory.FiniteStringFolds.specialization? n
+      | throw <| IO.userError s!"unexpected string iterator rewrite {n}"
+    unless b.keys[0]? == some (.const op arity) do
+      throw <| IO.userError s!"invalid pinned string iterator rewrite index {n}"
+    expectedKeys := (expectedKeys.set! 0 (.const (InitKernelPort.portName helper) (arity + 1))).push .star
   if listProducerLemmas strict.header.moduleNames[idx]! then
     if let some (Meta.DiscrTree.Key.const rawHead _) := b.keys[0]? then
       if let some finiteHead := finiteCollectorHead? rawHead then
@@ -1032,6 +1043,7 @@ private def checkSimp (strict reference : Environment) (owner : Name) (idx : Mod
   let directRules := OmegaChecks.InitCompiler.RootNames.directSimpModule owner
   let arrayLookup := owner == `OmegaInit.Data.Array.Basic && !entries.isEmpty
   if arrayLookup || directRules || listProducerLemmas owner || #[`OmegaInit.Data.Int.Cooper, `OmegaInit.BinderNameHint, `OmegaInit.Data.Order.MinMaxOn,
+      `OmegaInit.Data.String.Lemmas.Iter,
       `OmegaInit.Data.ByteArray.Bootstrap, `OmegaInit.SizeOfLemmas, `OmegaInit.Data.FloatArray.Basic, `OmegaInit.Data.Range.Basic].contains owner then
     let some officialIdx := reference.getModuleIdx? (counterpart owner)
       | throw <| IO.userError s!"missing simp registration owner for {owner}"

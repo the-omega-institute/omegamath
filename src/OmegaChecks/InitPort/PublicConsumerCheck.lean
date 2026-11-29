@@ -1,5 +1,6 @@
 module
 import OmegaChecks.InitInventory.FiniteSliceTypes
+import OmegaChecks.InitInventory.FiniteStringFolds
 import all OmegaChecks.InitInventory.OriginalType
 import OmegaChecks.InitPort.CertifiedFunction
 import OmegaChecks.InitPort.PublicTypeClient
@@ -29,7 +30,8 @@ public unsafe def main (args : List String) : IO Unit := do
     let visible ← importModules #[{module := owner}] {} (level := .exported)
     enableInitializersExecution
     let official ← importModules #[{module := owner, importAll := true}] {} (loadExts := true)
-    let reference ← importModules #[{module := `OmegaChecks.InitInventory.FiniteSliceTypes}] {}
+    let reference ← importModules #[{module := `OmegaChecks.InitInventory.FiniteSliceTypes},
+      {module := `OmegaChecks.InitInventory.FiniteStringFolds}] {}
     searchPathRef.set [lib]
     let strict ← importModules #[{module := strictOwner}] {} (level := .exported)
     let full ← importModules #[{module := strictOwner, importAll := true}] {}
@@ -51,6 +53,8 @@ public unsafe def main (args : List String) : IO Unit := do
         else pure none
       let mapped ← if category == "finite" && mapped.isNone then
         FiniteSliceTypes.specializedType? official visible strict owner src pinned dst.type missing else pure mapped
+      let mapped := if category == "finite" && mapped.isNone then
+        FiniteStringFolds.specializedType? visible strict owner src pinned dst.type missing else mapped
       if category == "finite" && mapped.isNone then
         let .checked ← checkFiniteConsumer official visible strict owner src pinned dst.type missing
           | throw <| IO.userError s!"unverified finite consumer at {name}"
@@ -84,8 +88,17 @@ public unsafe def main (args : List String) : IO Unit := do
             | _ => none
           unless (Kernel.check env {} changed).isOk && !Kernel.isDefEqGuarded env {} statement changed do
             throw <| IO.userError s!"reversing only one collector was not distinguished at {name}"
+      if name == `Std.Iter.intercalateString_eq then
+        for (env, statement, intercalate, empty) in [
+            (visible, common, `String.intercalate, mkStrLit ""),
+            (strict, lifted, portName `String.intercalate, OmegaChecks.InitCompiler.RootNames.stringTerm "")] do
+          let changed := statement.replace fun call => do
+            guard (call.isAppOfArity intercalate 2)
+            return mkApp2 call.getAppFn empty call.getAppArgs[1]!
+          unless (Kernel.check env {} changed).isOk && !Kernel.isDefEqGuarded env {} statement changed do
+            throw <| IO.userError s!"replacing the separator with the empty string was not distinguished at {name}"
       roots := roots.push dst.name
-      for (helper, _, _) in FiniteSliceTypes.agreements do
+      for (helper, _, _) in FiniteSliceTypes.agreements ++ FiniteStringFolds.agreements do
         if lifted.getUsedConstants.contains (portName helper) then roots := roots.push (portName helper)
       let statements := #[(common, name), (wrong, name), (lifted, dst.name), (falseResult lifted, dst.name)]
       -- The pinned code generator exposes these elimination rules to logical clients only.
@@ -96,6 +109,10 @@ public unsafe def main (args : List String) : IO Unit := do
     for (helper, ref, agreement) in FiniteSliceTypes.agreements do
       if roots.contains (portName helper) then
         discard <| checkCertifiedFunction full reference (translate originalName) FiniteSliceTypes.owner
+          (portName helper) ref agreement
+    for (helper, ref, agreement) in FiniteStringFolds.agreements do
+      if roots.contains (portName helper) then
+        discard <| checkCertifiedFunction full reference (translate originalName) FiniteStringFolds.owner
           (portName helper) ref agreement
     let _ ← replayStrict full.toKernelEnv roots
     for body in clients, filename in ["Official", "OfficialChanged", "Strict", "StrictChanged"] do
