@@ -34,7 +34,7 @@ private def ringFields := #[
 
 private def hosted := `OmegaChecks.InitCompiler.HostedLexDefault
 public def tactics := #[tactic, reflexivity, hosted ++ `inferOrderInstance, hosted ++ `orderInfLaw,
-  hosted ++ `minEqOr, hosted ++ `maxEqOr, hosted ++ `arrayIndex, hosted ++ `ringUnary, hosted ++ `ringBinary,
+  hosted ++ `minEqOr, hosted ++ `maxEqOr, hosted ++ `arrayIndex, hosted ++ `partitionIndex, hosted ++ `ringUnary, hosted ++ `ringBinary,
   hosted ++ `ringOneMul, hosted ++ `ringMulZero, hosted ++ `ringRightDistrib, hosted ++ `formatBound]
 
 public def sliceNotations := #[
@@ -49,7 +49,7 @@ public def frontendRoots := tactics ++ sliceNotations.flatMap fun (_, parser, ex
 The upstream maximum factory also uses the infimum projection in its first default. -/
 private def defaultActions : List (Name × List Name) := [
   (`Array.lex, [`tactic]), (`Vector.lex, [`tactic]), (`Array.insertionSort, [`tactic]), (`Array.qsort, [`tactic]),
-  (`Array.qpartition, [`arrayIndex, `arrayIndex, `arrayIndex]), (`Vector.swap, [`arrayIndex, `arrayIndex]),
+  (`Array.qpartition, [`partitionIndex, `partitionIndex, `partitionIndex]), (`Vector.swap, [`arrayIndex, `arrayIndex]),
   (`Array.set, [`arrayIndex]), (`Array.swap, [`arrayIndex, `arrayIndex]),
   (`ByteArray.get, [`arrayIndex]),
   (`Std.IsPreorder.of_le, [`inferOrderInstance, `inferOrderInstance]),

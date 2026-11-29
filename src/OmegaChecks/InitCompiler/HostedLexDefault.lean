@@ -33,6 +33,20 @@ private def arrayBound (proof : Bool := by
 
 public meta def arrayIndex : Lean.Syntax := arrayBound._auto_1
 
+private def partitionBound (proof : Bool := by
+    first
+    | assumption
+    | exact _root_.Omega.Nat.zero_le _
+    | exact _root_.Omega.Nat.le_refl _
+    | exact _root_.Omega.Nat.zero_lt_of_lt (by assumption)
+    | exact _root_.Omega.Nat.lt_of_le_of_lt (by first | assumption | exact _root_.Omega.Nat.zero_le _) (by assumption)
+    | exact _root_.Omega.Nat.le_trans (by assumption) (by assumption)
+    | exact _root_.Omega.Nat.lt_trans (by assumption) (by assumption)
+    | exact _root_.Omega.Nat.le_of_lt (by assumption)
+    | exact _root_.Omega.of_decide_eq_true _root_.rfl) := proof
+
+public meta def partitionIndex : Lean.Syntax := partitionBound._auto_1
+
 private def decidedBound (proof : Bool := by
     exact _root_.Omega.of_decide_eq_true _root_.rfl) := proof
 
