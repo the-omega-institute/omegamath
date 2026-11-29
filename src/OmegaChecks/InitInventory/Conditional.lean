@@ -2,7 +2,7 @@ module
 
 public import OmegaChecks.InitInventory.Reductions
 public import OmegaChecks.InitInventory.TakeFiniteness
-public import OmegaChecks.InitInventory.SliceCollection
+public import OmegaChecks.InitInventory.SliceDefaultLength
 public import OmegaChecks.InitInventory.OpenRangeLoop
 public import OmegaChecks.InitInventory.RangeLoopLift
 public import OmegaChecks.InitInventory.RangeCongruence
@@ -76,7 +76,7 @@ public def conditionalConsequence? (owner name : Name) : Option (String × Name 
       ``Std.Slice.LawfulSliceSize.recOn, ``Std.Slice.LawfulSliceSize.casesOn].contains name then
     return ("∀ f : Nat → Bool, Decidable (∃ n, f n = true)",
       ``OmegaChecks.InitBoundaries.Collector.limitedOmniscienceFromSliceSizeLoop,
-      "The unrestricted default loop in the field must count every finite slice. For the length observation alone streamDecisionIffSliceLength gives the equivalence using completed traversals")
+      "The unrestricted default loop in the field must count every finite slice. For the length observation alone streamDecisionIffSliceLength gives the equivalence using completed traversals. MixedSlice.lawfulSizeAtCompletedState identifies the opaque fallback on a completed input when another state loops")
   if owner == `Init.Data.BitVec.Lemmas then
     if name == ``BitVec.getElem_of_getLsbD_eq_true then
       return ("(true = true) = True", ``OmegaChecks.InitBoundaries.BooleanReflection.successfulBitRead,
