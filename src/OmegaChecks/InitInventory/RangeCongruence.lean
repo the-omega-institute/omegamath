@@ -469,4 +469,162 @@ theorem riiArrayDirections :
     letI : LawfulUpwardEnumerableLT α := ⟨fun _ _ => Iff.rfl⟩
     exact (h (f := fun a _ acc => callback a Std.Rii.mem acc)).symm
 
+namespace RoiDecision
+
+@[instance_reducible] def rangeDecidableLT {α : Type u} [LT α] [DecidableEq α] [UpwardEnumerable α]
+    [LawfulUpwardEnumerableLT α] [Rxi.IsAlwaysFinite α] [LawfulUpwardEnumerable α] : DecidableLT α :=
+  fun a b => decidable_of_iff (b ∈ (a<...*).toList) Std.Roi.mem_toList_iff_mem
+
+/-- A decision procedure at every pinned finite upward enumeration. -/
+abbrev AllFiniteLT.{w} := (α : Type w) → [LT α] → [UpwardEnumerable α] →
+  [LawfulUpwardEnumerableLT α] → [Rxi.IsAlwaysFinite α] → [LawfulUpwardEnumerable α] → DecidableLT α
+
+/-- Each label determines a chain of two points. Comparing its ends detects label equality. -/
+private def next : Sum T T → Option (Sum T T)
+  | .inl x => some (.inr x)
+  | .inr _ => none
+
+private instance pairedEnum (T : Type u) : UpwardEnumerable (Sum T T) where
+  succ? := next
+  succMany? n x := match n with | 0 => some x | 1 => next x | _ + 2 => none
+
+private instance pairedLaw (T : Type u) : LawfulUpwardEnumerable (Sum T T) where
+  succMany?_zero _ := rfl
+  succMany?_add_one n x := by cases n with
+    | zero => rfl
+    | succ n => cases n <;> cases x <;> rfl
+  ne_of_lt a b := by
+    rintro ⟨n, h⟩ rfl
+    cases n <;> cases a <;> cases h
+
+private instance pairedLT (T : Type u) : LT (Sum T T) where
+  lt a b := match a, b with | .inl x, .inr y => x = y | _, _ => False
+
+private instance pairedCompat (T : Type u) : LawfulUpwardEnumerableLT (Sum T T) where
+  lt_iff a b := by
+    constructor
+    · cases a <;> cases b <;> intro h
+      all_goals first | exact False.elim h | cases h; exact ⟨0, rfl⟩
+    · rintro ⟨n, h⟩
+      cases n <;> cases a <;> cases b <;> cases h
+      rfl
+
+private instance pairedFinite (T : Type u) : Rxi.IsAlwaysFinite (Sum T T) :=
+  ⟨fun _ => ⟨2, rfl⟩⟩
+
+def equalityFromFiniteLT (build : AllFiniteLT.{u}) (T : Type u) : DecidableEq T :=
+  fun x y => @build (Sum T T) _ _ _ _ _ (.inl x) (.inr y)
+
+@[instance_reducible] def finiteLTFromEquality (eq : (T : Type u) → DecidableEq T) : AllFiniteLT.{u} := by
+  intro T lt enum compat finite law
+  letI := eq T
+  exact rangeDecidableLT
+
+theorem listForwardOfReverse (α : Type u) [DecidableEq α]
+    (rev : type_of% @Std.Roi.forIn'_toList_eq_forIn'.{u,v}) :
+    type_of% (@Std.Roi.forIn'_eq_forIn'_toList.{u,v} α) := by
+  intro r lt enum lawfulLT finite lawful γ init m monad law f
+  letI : DecidableLT α := rangeDecidableLT
+  exact (rev (r := r) (f := fun a ha acc => f a (Std.Roi.mem_toList_iff_mem.mp ha) acc)).symm
+
+theorem arrayForwardOfReverse (α : Type u) [DecidableEq α]
+    (rev : type_of% @Std.Roi.forIn'_toArray_eq_forIn'.{u,v}) :
+    type_of% (@Std.Roi.forIn'_eq_forIn'_toArray.{u,v} α) := by
+  intro r lt enum lawfulLT finite lawful γ init m monad law f
+  letI : DecidableLT α := rangeDecidableLT
+  exact (rev (r := r) (f := fun a ha acc => f a (Std.Roi.mem_toArray_iff_mem.mp ha) acc)).symm
+
+end RoiDecision
+
+namespace RoiFromClosed
+open Std.Iterators
+
+private theorem collectTransport {α γ ρ : Type u} {m : Type u → Type v} [Monad m]
+    [Membership α ρ] [ForIn' m ρ α inferInstance] {P : α → Prop} {x y : ρ}
+    (h : x = y) (init : γ) (step : (a : α) → P a → γ → m (ForInStep γ))
+    (hx : ∀ a, a ∈ x → P a) (hy : ∀ a, a ∈ y → P a) :
+    ForIn'.forIn' x init (fun a ha => step a (hx a ha)) =
+      ForIn'.forIn' y init (fun a ha => step a (hy a ha)) := by
+  cases h
+  rfl
+
+private noncomputable def runFrom {α γ : Type u} [UpwardEnumerable α] [LawfulUpwardEnumerable α]
+    [Rxi.IsAlwaysFinite α] {m : Type u → Type v} [Monad m]
+    {P : α → Prop} (start : Option α) (init : γ) (step : (a : α) → P a → γ → m (ForInStep γ))
+    (out : ∀ a, (Iter.mk (β := α) (Rxi.Iterator.mk start)).IsPlausibleIndirectOutput a → P a) : m γ := by
+  letI : IteratorLoop (Rxi.Iterator α) Id m := finiteRxiLoop
+  letI := Iter.instForIn' (α := Rxi.Iterator α) (β := α) (n := m)
+  exact ForIn'.forIn' (Iter.mk (β := α) (Rxi.Iterator.mk start)) init (fun a ha => step a (out a ha))
+
+private theorem sameStart {α γ : Type u} [UpwardEnumerable α] [LawfulUpwardEnumerable α]
+    [Rxi.IsAlwaysFinite α] {m : Type u → Type v} [Monad m] {P : α → Prop} {s t : Option α}
+    (e : s = t) (init : γ) (step : (a : α) → P a → γ → m (ForInStep γ))
+    (hs : ∀ a, (Iter.mk (β := α) (Rxi.Iterator.mk s)).IsPlausibleIndirectOutput a → P a)
+    (ht : ∀ a, (Iter.mk (β := α) (Rxi.Iterator.mk t)).IsPlausibleIndirectOutput a → P a) :
+    runFrom s init step hs = runFrom t init step ht := by cases e; rfl
+
+private theorem memberFromSucc {α : Type u} [LT α] [LE α] [UpwardEnumerable α]
+    [LawfulUpwardEnumerable α] [LawfulUpwardEnumerableLT α] [LawfulUpwardEnumerableLE α]
+    {r : Roi α} {next a : α} (hs : succ? r.lower = some next) (h : a ∈ next...*) : a ∈ r :=
+  UpwardEnumerable.lt_iff.mpr <| UpwardEnumerable.lt_of_lt_of_le
+    ⟨0, UpwardEnumerable.succMany?_one.trans hs⟩ (UpwardEnumerable.le_iff.mp h)
+
+private theorem splitAtSuccessor {α γ : Type u} {r : Roi α} [LT α] [LE α] [UpwardEnumerable α]
+    [LawfulUpwardEnumerable α] [LawfulUpwardEnumerableLT α] [LawfulUpwardEnumerableLE α]
+    [Rxi.IsAlwaysFinite α] {m : Type u → Type v} [Monad m] (init : γ)
+    (f : (a : α) → a ∈ r → γ → m (ForInStep γ)) (Q : m γ → Prop)
+    (empty : succ? r.lower = none → Q (pure init))
+    (step : ∀ next (hs : succ? r.lower = some next),
+      Q (ForIn'.forIn' (next...*) init (fun a ha => f a (memberFromSucc hs ha)))) :
+    Q (ForIn'.forIn' r init f) := by
+  rw [← OmegaChecks.Interface.Equations.Std.Roi.instForIn'InferInstanceMembershipOfLawfulUpwardEnumerableOfLawfulUpwardEnumerableLTOfMonadOfFiniteIteratorId]
+  let membership (a : α) := @Std.Roi.Internal.isPlausibleIndirectOutput_iter_iff α _ _ _ _ r a |>.mp
+  change Q (runFrom (succ? r.lower) init f membership)
+  obtain ⟨start, eq⟩ : ∃ s, succ? r.lower = s := ⟨_, rfl⟩
+  cases start with
+  | none =>
+    have runEq := sameStart eq init f membership (fun a ha => by
+      obtain ⟨k, hk⟩ := Std.Rxi.Iterator.isPlausibleIndirectOutput_iff.mp ha
+      cases hk)
+    exact runEq.symm ▸ empty eq
+  | some next =>
+    have atNext := step next eq
+    rw [← OmegaChecks.Interface.Equations.Std.Rci.instForIn'InferInstanceMembershipOfLawfulUpwardEnumerableOfLawfulUpwardEnumerableLEOfMonadOfFiniteIteratorId] at atNext
+    have runEq := sameStart eq init f membership (fun a ha =>
+      memberFromSucc eq (Std.Rci.Internal.isPlausibleIndirectOutput_iter_iff.mp ha))
+    exact runEq.symm ▸ atNext
+
+theorem listOfClosed (closed : type_of% @Std.Rci.forIn'_eq_forIn'_toList.{u,v}) :
+    type_of% @Std.Roi.forIn'_eq_forIn'_toList.{u,v} := by
+  intro α r lt enum lawfulLT finite lawful γ init m monad law f
+  letI : LE α := ⟨UpwardEnumerable.LE⟩
+  letI : LawfulUpwardEnumerableLE α := ⟨fun _ _ => Iff.rfl⟩
+  apply splitAtSuccessor init f (fun v => v = _)
+  · intro eq
+    have blank : r.toList = [] := Std.Roi.toList_eq_nil_iff.mpr (by rw [eq]; rfl)
+    exact (collectTransport blank init f (fun _ => Std.Roi.mem_toList_iff_mem.mp)
+      (fun _ ha => (List.not_mem_nil ha).elim)).symm
+  · intro next eq
+    have align : r.toList = (next...*).toList := Std.Roi.toList_eq_match_rci.trans (by rw [eq])
+    exact (closed (r := next...*) (f := fun a h => f a (memberFromSucc eq h))).trans
+      (collectTransport align init f (fun _ => Std.Roi.mem_toList_iff_mem.mp)
+        (fun _ ha => memberFromSucc eq (Std.Rci.mem_toList_iff_mem.mp ha))).symm
+
+theorem arrayOfClosed (closed : type_of% @Std.Rci.forIn'_eq_forIn'_toArray.{u,v}) :
+    type_of% @Std.Roi.forIn'_eq_forIn'_toArray.{u,v} := by
+  intro α r lt enum lawfulLT finite lawful γ init m monad law f
+  letI : LE α := ⟨UpwardEnumerable.LE⟩
+  letI : LawfulUpwardEnumerableLE α := ⟨fun _ _ => Iff.rfl⟩
+  apply splitAtSuccessor init f (fun v => v = _)
+  · intro eq
+    have blank : r.toArray = #[] := Std.Roi.toArray_eq_empty_iff.mpr (by rw [eq]; rfl)
+    exact (collectTransport blank init f (fun _ => Std.Roi.mem_toArray_iff_mem.mp)
+      (fun _ ha => (Array.not_mem_empty _ ha).elim)).symm
+  · intro next eq
+    have align : r.toArray = (next...*).toArray := Std.Roi.toArray_eq_match_rci.trans (by rw [eq])
+    exact (closed (r := next...*) (f := fun a h => f a (memberFromSucc eq h))).trans
+      (collectTransport align init f (fun _ => Std.Roi.mem_toArray_iff_mem.mp)
+        (fun _ ha => memberFromSucc eq (Std.Rci.mem_toArray_iff_mem.mp ha))).symm
+
+end RoiFromClosed
 end OmegaChecks.InitBoundaries.RangeCongruence

@@ -20,8 +20,14 @@ port_proof Std.Rio.mem_of_mem_roo
 array pair, RangeCongruence proves that the forward law implies the reverse law.
 It also proves the converse for Rcc, Rco, Rci, Roc, Roo, Ric, Rio and Rii. Roc
 recovers decidable strict comparison from decidable weak comparison. Rii uses
-the strict relation of the enumeration itself. The reverse Roi law requires a
-decidable strict comparison on the element type.
+the strict relation of the enumeration itself. For Roi, splitting on the first
+successor reduces each forward law to the corresponding Rci law. There is
+no comparison premise on this reduction. The Roi reverse law implies the
+forward law on every element type with
+decidable equality: membership in the finite successor list decides strict
+comparison. A uniform decision for all finite upward enumerations would
+supply decidable equality for every type, by testing the endpoints of a
+two-point chain at each label. The unrestricted converse remains open.
 
 For all nine forIn'_congr laws, specializing the complete signature to one
 universe is equivalent to function extensionality for endomorphisms on every

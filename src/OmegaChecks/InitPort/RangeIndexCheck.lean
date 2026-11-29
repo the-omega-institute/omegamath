@@ -109,6 +109,10 @@ public def main (args : List String) : IO Unit := do
       kernel ← OmegaChecks.InitPort.restoreEvidence source kernel name
       roots := roots.push (portName name)
   if owners.contains `Init.Data.Range.Polymorphic.Lemmas then
+    for name in [``RangeCongruence.RoiDecision.equalityFromFiniteLT, ``RangeCongruence.RoiDecision.finiteLTFromEquality,
+      ``RangeCongruence.RoiDecision.listForwardOfReverse, ``RangeCongruence.RoiDecision.arrayForwardOfReverse] do
+      kernel ← OmegaChecks.InitPort.restoreEvidence source kernel name
+      roots := roots.push (portName name)
     for kind in ["Rcc", "Rco", "Rci", "Roc", "Roo", "Roi", "Ric", "Rio", "Rii"] do
       for container in ["List", "Array"] do
         let suffix := if kind == "Roi" then "ReverseOfForward" else "Directions"
