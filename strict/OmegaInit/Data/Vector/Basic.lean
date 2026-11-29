@@ -89,3 +89,19 @@ port_proof Vector.flatten._proof_1 using Omega.Vector.flattenedSize
 port_definition Vector.flatten
 port_proof Vector.flatMap._proof_1 using Omega.Vector.flatMapSize
 port_definition Vector.flatMap
+
+namespace Omega.Vector
+
+private theorem sameArraySizes {α : Type u} {n : Nat} (xs ys : Vector α n) :
+    Eq xs.toArray.size ys.toArray.size := xs.size_toArray.trans ys.size_toArray.symm
+
+private theorem vectorSizeBound {α : Type u} {n : Nat} (xs : Vector α n) :
+    Nat.le n xs.toArray.size := Nat.le_of_eq xs.size_toArray.symm
+
+end Omega.Vector
+
+port_proof Vector.isEqv._proof_1 using Omega.Vector.sameArraySizes
+port_proof Vector.isEqv._proof_2 using Omega.Vector.vectorSizeBound
+port_definition Vector.isEqv with_native_code
+port_definition Vector.instBEq with_native_code
+attribute [instance] Omega.Vector.instBEq

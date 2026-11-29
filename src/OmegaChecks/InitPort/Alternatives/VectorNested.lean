@@ -1,6 +1,7 @@
 module
 import all Init.Data.Vector.Basic
 import Init.Data.Vector.Lemmas
+import Init.Data.Vector.DecidableEq
 import Init.Data.Array.Attach
 
 /-! Reconstruct nested vectors from their arrays and the size of each member. -/
@@ -307,5 +308,62 @@ public theorem Vector.getElem?_flatMap : type_of% @_root_.Vector.getElem?_flatMa
   split <;> rename_i h
   · exact congrArg some (_root_.Vector.getElem_flatMap h)
   · rfl
+
+private theorem relatedPrefix {α : Type u} (xs ys : Array α) (sz : xs.size = ys.size)
+    (r : α → α → Bool) (i : Nat) (hi : i ≤ xs.size) :
+    _root_.Array.isEqvAux xs ys sz r i hi = true ↔ ∀ j (hj : j < i),
+      r (xs[j]'(Nat.lt_of_lt_of_le hj hi)) (ys[j]'(sz ▸ Nat.lt_of_lt_of_le hj hi)) = true := by
+  induction i with
+  | zero => exact ⟨fun _ j hj => False.elim (Nat.not_lt_zero j hj), fun _ => rfl⟩
+  | succ i ih =>
+    change (_ && _root_.Array.isEqvAux xs ys sz r i _) = true ↔ _
+    refine Bool.and_eq_true_iff.trans ⟨?_, ?_⟩
+    · rintro ⟨last, prev⟩ j hj
+      cases Nat.eq_or_lt_of_le (Nat.le_of_lt_succ hj) with
+      | inl e => cases e; exact last
+      | inr smaller => exact (ih _).mp prev j smaller
+    · intro all
+      exact ⟨all i (Nat.lt_succ_self i), (ih _).mpr (fun j hj => all j (Nat.lt_succ_of_lt hj))⟩
+
+public theorem Vector.isEqv_iff_rel : type_of% @_root_.Vector.isEqv_iff_rel := by
+  intro α n xs ys r
+  obtain ⟨xs, rfl⟩ := xs
+  obtain ⟨ys, sz⟩ := ys
+  exact relatedPrefix xs ys sz.symm r xs.size (Nat.le_refl _)
+
+public theorem Vector.isEqv_eq_decide : type_of% @_root_.Vector.isEqv_eq_decide := by
+  intro α n xs ys r
+  exact Bool.eq_iff_iff.mpr (_root_.Vector.isEqv_iff_rel.trans ⟨decide_eq_true, of_decide_eq_true⟩)
+
+public theorem Vector.isEqv_toArray : type_of% @_root_.Vector.isEqv_toArray := by
+  intro α n r beq xs ys
+  obtain ⟨xs, rfl⟩ := xs
+  obtain ⟨ys, sz⟩ := ys
+  exact dite_eq_left sz.symm
+
+private theorem vectorsEqual {α : Type u} {n : Nat} (xs ys : Vector α n)
+    (elements : ∀ i (h : i < n), xs[i] = ys[i]) : xs = ys := by
+  obtain ⟨xs, rfl⟩ := xs
+  obtain ⟨ys, sz⟩ := ys
+  exact _root_.Vector.toArray_inj.mp (_root_.Array.ext sz.symm fun i hi _ => elements i hi)
+
+public theorem Vector.eq_of_isEqv : type_of% @_root_.Vector.eq_of_isEqv := by
+  intro α n eq xs ys h
+  exact vectorsEqual xs ys fun i hi => of_decide_eq_true (_root_.Vector.isEqv_iff_rel.mp h i hi)
+
+public theorem Vector.isEqv_self_beq : type_of% @_root_.Vector.isEqv_self_beq := by
+  intro α n beq refl xs
+  exact _root_.Vector.isEqv_iff_rel.mpr (fun _ _ => refl.rfl)
+
+public theorem Vector.isEqv_self : type_of% @_root_.Vector.isEqv_self := by
+  intro α n eq xs
+  exact _root_.Vector.isEqv_iff_rel.mpr (fun _ _ => decide_eq_true rfl)
+
+public theorem Vector.instLawfulBEq : type_of% @_root_.Vector.instLawfulBEq := by
+  intro α n beq lawful
+  exact {
+    rfl := fun {xs} => @_root_.Vector.isEqv_self_beq α n beq (@LawfulBEq.toReflBEq α beq lawful) xs
+    eq_of_beq := fun {xs ys} h => vectorsEqual xs ys (fun i hi =>
+      lawful.eq_of_beq (_root_.Vector.isEqv_iff_rel.mp h i hi)) }
 
 end OmegaChecks.InitPort.Alternatives

@@ -84,6 +84,7 @@ public import OmegaInit.Data.String.Slice
 public import OmegaInit.Data.Subtype
 public import OmegaInit.Data.Sum
 public import OmegaInit.Data.ULift
+public import OmegaInit.Data.Vector.DecidableEq
 public import OmegaInit.Data.Vector.Lemmas
 public import OmegaInit.Ext
 public import OmegaInit.Grind.Lemmas
