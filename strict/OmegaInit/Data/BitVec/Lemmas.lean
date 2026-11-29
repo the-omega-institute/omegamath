@@ -252,6 +252,14 @@ attribute [instance] Omega.BitVec.instIsLinearOrder
 port_proof BitVec.slt_iff_toInt_lt by_constructive_rules with_pinned_visibility
 port_proof BitVec.sle_iff_toInt_le by_constructive_rules with_pinned_visibility
 
+/- BitVec.getElem_of_getLsbD_eq_true is equivalent at its original type to
+(true = true) = True. For BitVec.getElem_extractLsb'_eq_decide_getElem, the
+complete remaining condition is (b = true) = (∃ _ : i < w, b = true) for every
+false bit and for every true bit with i < w. A zero word and an all-ones word
+recover these two families from the original rule. The converse reads the
+source bit at start + i. Both proposition equalities remain open.
+See OmegaChecks.InitBoundaries.BooleanReflection.extractIffBoundedBitReflection. -/
+
 /- BitVec.flattenListFast retains its pinned divide-and-conquer body and its
 reflexive equation. The public equality of the two complete functions,
 BitVec.flattenList_eq_flattenListFast, remains open without function

@@ -17,6 +17,8 @@ meta import OmegaChecks.InitInventory.FiniteSequence
 import OmegaChecks.InitInventory.FiniteSequence
 meta import OmegaChecks.InitInventory.RangeCongruence
 import OmegaChecks.InitInventory.RangeCongruence
+meta import OmegaChecks.InitInventory.EqualityNormalization
+import OmegaChecks.InitInventory.EqualityNormalization
 meta import OmegaChecks.InitInventory.RangeIndex
 import OmegaChecks.InitInventory.RangeIndex
 meta import OmegaChecks.InitInventory.Traversal
@@ -32,7 +34,8 @@ open Lean InitKernelPort OmegaChecks.InitBoundaries
 public def main (args : List String) : IO Unit := do
   let lib :: output :: owners := args | throw <| IO.userError "expected strict library, JSON output and owners"
   let owners := if owners.isEmpty then [`Init.Data.Range.Polymorphic.NatLemmas] else owners.map String.toName
-  let source ← importModules #[{module := `OmegaChecks.InitInventory.RangeIndex},
+  let source ← importModules #[{module := `OmegaChecks.InitInventory.EqualityNormalization, importAll := true},
+    {module := `OmegaChecks.InitInventory.RangeIndex},
     {module := `OmegaChecks.InitInventory.RangeCongruence, importAll := true},
     {module := `OmegaChecks.InitInventory.FiniteSequence, importAll := true},
     {module := `OmegaChecks.InitInventory.FinAddition, importAll := true},
@@ -48,7 +51,10 @@ public def main (args : List String) : IO Unit := do
   if owners.contains `Init.Data.String.Lemmas.Iterate then
     StringTraversal.replay source strict
   let mut kernel := strict.toKernelEnv
-  let laws := (``Fin.natAdd_zero, ``FinAddition.BoundedZeroAddition, ``FinAddition.equivalence) ::
+  let laws := (``BitVec.getElem_of_getLsbD_eq_true, ``BooleanReflection.TrueBit, ``BooleanReflection.successfulBitIff) ::
+    (``BitVec.getElem_extractLsb'_eq_decide_getElem, ``BooleanReflection.BoundedBitReflection,
+      ``BooleanReflection.extractIffBoundedBitReflection) ::
+    (``Fin.natAdd_zero, ``FinAddition.BoundedZeroAddition, ``FinAddition.equivalence) ::
     (``Sum.forall_sum, ``SumFunctionEta, ``sumForallIffEta) ::
     (``Lean.Omega.Constraint.combine_sat, ``ConstraintReflection.AndReflection,
     ``ConstraintReflection.equivalence) :: (FiniteSequence.equivalences ++ MonadicCollectionEquations.comparisons ++

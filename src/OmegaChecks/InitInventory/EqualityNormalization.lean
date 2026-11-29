@@ -85,7 +85,7 @@ theorem extractSingleBit {out source : Bool} (read : out = true) (original : sou
   cases original
   exact law
 
-example : (type_of% @BitVec.getElem_of_getLsbD_eq_true) ↔ TrueBit := by
+theorem successfulBitIff : (type_of% @BitVec.getElem_of_getLsbD_eq_true) ↔ TrueBit := by
   constructor
   · intro rule
     exact successfulBitRead rfl (@rule 1 1#1 0 rfl)
@@ -98,6 +98,37 @@ example (rule : type_of% @BitVec.getElem_extractLsb'_eq_decide_getElem) : Single
     rfl
   · rfl
   · exact @rule 1 0 1 1#1 0 (by decide)
+
+/-- A bounded existential leaves a false bit false, and admits a true bit at every valid index. -/
+def BoundedBitReflection : Prop :=
+  (∀ i w : Nat, (false = true) = (∃ _ : i < w, false = true)) ∧
+  (∀ i w : Nat, i < w → (true = true) = (∃ _ : i < w, true = true))
+
+private theorem boundedBitAt (law : type_of% @BitVec.getElem_extractLsb'_eq_decide_getElem)
+    (x : BitVec w) (i : Nat) :
+    (x.getLsbD i = true) = (∃ _ : i < w, x.getLsbD i = true) := by
+  have first := @law w i 1 x 0 (Nat.zero_lt_succ 0)
+  rw [BitVec.getElem_extractLsb'] at first
+  exact first
+
+theorem extractIffBoundedBitReflection : (type_of% @BitVec.getElem_extractLsb'_eq_decide_getElem) ↔ BoundedBitReflection := by
+  constructor
+  · intro law
+    constructor
+    · intro i w
+      have zero := boundedBitAt law (0#w) i
+      rw [BitVec.getLsbD_zero] at zero
+      exact zero
+    · intro i w hi
+      have one := boundedBitAt law (BitVec.allOnes w) i
+      rw [BitVec.getLsbD_allOnes, decide_eq_true hi] at one
+      exact one
+  · rintro ⟨zero, one⟩ w start len x i hi
+    rw [BitVec.getElem_extractLsb']
+    change (x.getLsbD (start + i) = true) = (∃ _ : start + i < w, x.getLsbD (start + i) = true)
+    cases bit : x.getLsbD (start + i) with
+    | false => exact zero _ _
+    | true => exact one _ _ (BitVec.lt_of_getLsbD bit)
 
 private theorem mismatched {b : Bool} (h : ¬ b = true) : ((b = true) = False) ↔ FalseBit := by
   cases b with
