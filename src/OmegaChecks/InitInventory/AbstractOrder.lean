@@ -377,17 +377,6 @@ theorem excludedMiddleOfNegationTotal
     (total : type_of% (@Std.total_of_not_rel_swap_imp_rel.{1})) (p : Prop) : p ∨ ¬p :=
   ((@total Unit (fun _ _ => p ∨ ¬p) (fun {_ _} denied => (notNotEM p denied).elim)).total () ()).elim id id
 
-theorem excludedMiddleOfLawfulLT
-    (order : type_of% (@Std.LawfulOrderLT.of_lt.{0})) (p : Prop) : p ∨ ¬p := by
-  apply excludedMiddleFromDNE _ p
-  intro q nn
-  letI : LT Bool := ⟨fun a b => a = false ∧ b = true ∧ q⟩
-  letI : Std.Asymm (α := Bool) (· < ·) :=
-    ⟨fun _ _ h r => Bool.noConfusion (r.1.symm.trans h.2.1)⟩
-  have law := (@order Bool _ _).lt_iff false true
-  exact (law.mpr ⟨fun h => Bool.noConfusion h.1,
-    fun denied => nn fun hq => denied ⟨rfl,rfl,hq⟩⟩).2.2
-
 /-- Opposite comparisons of distinct Boolean values test a proposition and its negation. -/
 private def signed (p : Prop) (a b : Bool) : Prop :=
   Bool.rec (motive := fun _ => Prop)
@@ -421,15 +410,82 @@ theorem weakMiddleOfTotalNot (total : type_of% (@Std.Asymm.total_not.{1})) (p : 
     ¬p ∨ ¬¬p :=
   (@total Bool (signed p) (signedAsymm p)).total false true
 
-theorem weakMiddleOfLinearPreorder (order : type_of% (@Std.IsLinearPreorder.of_lt.{0})) (p : Prop) :
-    ¬p ∨ ¬¬p := by
-  letI : LT Bool := ⟨signed p⟩
-  exact ((@order Bool _ (signedAsymm p) (signedNegTrans p)).le_total false true).symm
+section
+open Std
 
-theorem weakMiddleOfLinearOrder (order : type_of% (@Std.IsLinearOrder.of_lt.{0})) (p : Prop) :
-    ¬p ∨ ¬¬p := by
-  letI : LT Bool := ⟨signed p⟩
-  exact ((@order Bool _ (signedAsymm p) (signedNegTrans p) (signedTri p)).le_total false true).symm
+private theorem lawfulLTOfMiddle (em : type_of% @Classical.em) :
+    type_of% @LawfulOrderLT.of_lt.{u} := by
+  intro α lt asymm
+  letI := LE.ofLT α
+  constructor
+  intro a b
+  change a < b ↔ (¬ b < a) ∧ ¬¬ a < b
+  exact ⟨fun ab => ⟨asymm.asymm a b ab, fun n => n ab⟩,
+    fun h => (em (a < b)).elim id (fun n => (h.2 n).elim)⟩
+
+private theorem preorderOfWeakMiddle (wm : ∀ p : Prop, ¬p ∨ ¬¬p) :
+    type_of% @IsLinearPreorder.of_lt.{u} := by
+  intro α lt asymm trans
+  letI := LE.ofLT α
+  exact {
+    le_refl a := fun h => asymm.asymm a a h h
+    le_trans _ _ _ ab bc := trans.trans bc ab
+    le_total a b := (wm (a < b)).elim Or.inr (fun nn => Or.inl fun ba => nn (asymm.asymm b a ba))
+  }
+
+private theorem orderOfWeakMiddle (wm : ∀ p : Prop, ¬p ∨ ¬¬p) :
+    type_of% @IsLinearOrder.of_lt.{u} := by
+  intro α lt asymm trans tri
+  letI := LE.ofLT α
+  letI : IsLinearPreorder α := @preorderOfWeakMiddle wm α lt asymm trans
+  exact {le_antisymm a b ab ba := tri.trichotomous a b ba ab}
+
+private abbrev liftedSigned (p : Prop) (a b : ULift.{u} Bool) := signed p a.down b.down
+
+private theorem liftedAsymm (p : Prop) : Asymm (liftedSigned.{u} p) :=
+  ⟨fun a b => (signedAsymm p).asymm a.down b.down⟩
+
+@[instance_reducible] private def liftedTrans (p : Prop) :
+    Trans (¬ liftedSigned.{u} p · ·) (¬ liftedSigned.{u} p · ·) (¬ liftedSigned.{u} p · ·) :=
+  ⟨fun ab bc => (signedNegTrans p).trans ab bc⟩
+
+private theorem liftedTri (p : Prop) : Trichotomous (liftedSigned.{u} p) :=
+  ⟨fun a b ab ba => congrArg ULift.up ((signedTri p).trichotomous a.down b.down ab ba)⟩
+
+theorem linearPreorderOfLTIff : (type_of% @IsLinearPreorder.of_lt.{u}) ↔ (∀ p : Prop, ¬p ∨ ¬¬p) := by
+  refine ⟨?_, @preorderOfWeakMiddle⟩
+  intro law p
+  letI : LT (ULift.{u} Bool) := ⟨liftedSigned p⟩
+  exact ((@law _ _ (liftedAsymm p) (liftedTrans p)).le_total ⟨false⟩ ⟨true⟩).symm
+
+theorem linearOrderOfLTIff : (type_of% @IsLinearOrder.of_lt.{u}) ↔ (∀ p : Prop, ¬p ∨ ¬¬p) := by
+  refine ⟨?_, @orderOfWeakMiddle⟩
+  intro law p
+  letI : LT (ULift.{u} Bool) := ⟨liftedSigned p⟩
+  exact ((@law _ _ (liftedAsymm p) (liftedTrans p) (liftedTri p)).le_total ⟨false⟩ ⟨true⟩).symm
+
+theorem lawfulOrderLTOfLTIff : (type_of% @LawfulOrderLT.of_lt.{u}) ↔ (type_of% @Classical.em) := by
+  refine ⟨?_, lawfulLTOfMiddle⟩
+  intro law p
+  apply excludedMiddleFromDNE _ p
+  intro q nn
+  letI : LT (ULift.{u} Bool) := ⟨fun a b => a.down = false ∧ b.down = true ∧ q⟩
+  letI : Asymm (α := ULift.{u} Bool) (· < ·) :=
+    ⟨fun _ _ h r => Bool.noConfusion (r.1.symm.trans h.2.1)⟩
+  have eq := (@law (ULift.{u} Bool) _ _).lt_iff ⟨false⟩ ⟨true⟩
+  exact (eq.mpr ⟨fun h => Bool.noConfusion h.1, fun denied => nn fun hq => denied ⟨rfl,rfl,hq⟩⟩).2.2
+
+theorem excludedMiddleOfLawfulLT
+    (order : type_of% @Std.LawfulOrderLT.of_lt.{0}) : type_of% @Classical.em :=
+  lawfulOrderLTOfLTIff.mp @order
+
+theorem weakMiddleOfLinearPreorder (order : type_of% @Std.IsLinearPreorder.of_lt.{0}) (p : Prop) :
+    ¬p ∨ ¬¬p := linearPreorderOfLTIff.mp @order p
+
+theorem weakMiddleOfLinearOrder (order : type_of% @Std.IsLinearOrder.of_lt.{0}) (p : Prop) :
+    ¬p ∨ ¬¬p := linearOrderOfLTIff.mp @order p
+
+end
 
 /-- Singleton lexicographic comparisons distinguish a proposition from its negation. -/
 private theorem weakMiddleOfSingletons (p : Prop) (total :

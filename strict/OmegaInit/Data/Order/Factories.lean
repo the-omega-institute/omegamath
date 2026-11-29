@@ -48,6 +48,8 @@ port_proof Std.LawfulOrderMin.of_lt by_constructive_casts
 port_alternative_proof Std.LawfulOrderSup.of_lt from OmegaChecks.InitPort.Alternatives.OrderPackages
 port_proof Std.LawfulOrderMax.of_lt by_constructive_casts
 
--- Std.IsLinearPreorder.of_lt and Std.IsLinearOrder.of_lt imply weak excluded middle.
--- See OmegaChecks.InitBoundaries.AbstractOrder.weakMiddleOfLinearPreorder and weakMiddleOfLinearOrder.
--- Std.LawfulOrderLT.of_lt implies excluded middle by OmegaChecks.InitBoundaries.AbstractOrder.excludedMiddleOfLawfulLT.
+/- Open original types. Std.IsLinearPreorder.of_lt and Std.IsLinearOrder.of_lt are
+each equivalent to weak excluded middle. Std.LawfulOrderLT.of_lt is equivalent
+to excluded middle. AbstractOrder.linearPreorderOfLTIff, linearOrderOfLTIff
+and lawfulOrderLTOfLTIff verify both directions at every carrier universe.
+The necessity proofs use strict comparisons on two lifted Boolean values. -/
