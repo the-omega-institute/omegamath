@@ -205,6 +205,34 @@ public theorem List.getElem_ofFn : type_of% @_root_.List.getElem_ofFn := by
       simp only [_root_.List.ofFn_succ, _root_.List.getElem_cons_succ]
       exact ih (f := fun j => f j.succ) _
 
+public theorem List.head_ofFn : type_of% @_root_.List.head_ofFn := by
+  intro α n f h
+  cases n with
+  | zero => exact (h rfl).elim
+  | succ n =>
+    have observe (xs ys : List α) (e : xs = ys) (h : xs ≠ []) :
+        xs.head h = ys.head (e ▸ h) := by cases e; rfl
+    exact observe _ _ (_root_.List.ofFn_succ (f := f)) h
+
+private theorem lastSingletonAppend (xs : List α) (a : α) (h : xs ++ [a] ≠ []) :
+    (xs ++ [a]).getLast h = a := by
+  induction xs with
+  | nil => rfl
+  | cons x xs ih =>
+    cases xs with
+    | nil => rfl
+    | cons y ys => exact ih (by intro h; cases h)
+
+public theorem List.getLast_ofFn : type_of% @_root_.List.getLast_ofFn := by
+  intro α n f h
+  cases n with
+  | zero => exact (h rfl).elim
+  | succ n =>
+    have observe (xs ys : List α) (e : xs = ys) (h : xs ≠ []) :
+        xs.getLast h = ys.getLast (e ▸ h) := by cases e; rfl
+    exact (observe _ _ (_root_.List.ofFn_succ_last (f := f)) h).trans
+      (lastSingletonAppend _ _ _)
+
 public theorem List.ofFn_getElem : type_of% @_root_.List.ofFn_getElem := by
   intro α xs
   induction xs with

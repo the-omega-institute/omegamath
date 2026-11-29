@@ -34,6 +34,9 @@ port_alternative_proof List.map_ofFn from OmegaChecks.InitPort.Alternatives.Mona
 port_proof Fin.foldr_cons_eq_append by_constructive_casts
 port_alternative_proof List.ofFn_add from OmegaChecks.InitPort.Alternatives.MonadicLists
 
+port_alternative_proof List.head_ofFn from OmegaChecks.InitPort.Alternatives.MonadicLists.Folds
+port_alternative_proof List.getLast_ofFn from OmegaChecks.InitPort.Alternatives.MonadicLists.Folds
+
 /- Open: List.ofFnM_succ_last and List.ofFnM_add retain arbitrary monadic
 effects. FiniteSequence.lastEquivalence characterizes the former by structural
 recursion on the prefix length. Under that characterization,

@@ -9,6 +9,7 @@ public import OmegaInit.Prelude
 public import OmegaInit.Tactics
 public import OmegaInit.SimpLemmas
 import OmegaInit.Data.Nat.Basic
+public import OmegaInit.Core
 
 noncomputable section
 
@@ -512,3 +513,19 @@ port_structural_code List.modifyTailIdx.go on_arg 3
 port_definition List.modifyTailIdx with_native_code with_pinned_visibility
 port_definition List.modify with_native_code with_pinned_visibility
 port_definition List.insertIdx with_native_code with_pinned_visibility
+
+port_definition List.head.match_1
+port_definition List.head with_pinned_visibility
+port_structural_code List.head on_arg 2 using
+  fun {α} xs h => Omega.List.casesOn (motive := fun ys => Omega.Ne ys Omega.List.nil → α) xs
+    (fun invalid => False.casesOn (fun _ => α) (invalid Omega.rfl)) (fun a _ _ => a) h
+
+port_definition List.getLast.match_1
+port_definition List.getLast._f
+port_definition List.getLast with_pinned_visibility
+port_structural_code List.getLast on_arg 2 using
+  fun {α} xs h => Omega.List.casesOn (motive := fun ys => Omega.Ne ys Omega.List.nil → α) xs
+    (fun invalid => False.casesOn (fun _ => α) (invalid Omega.rfl))
+    (fun a tail _ => Omega.List.casesOn (motive := fun _ => α) tail a (fun b rest =>
+      Omega.List.getLast (Omega.List.cons b rest) (fun same =>
+        Omega.Bool.ne_true_of_eq_false Omega.rfl (Omega.congrArg Omega.List.isEmpty same)))) h
