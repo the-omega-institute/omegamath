@@ -563,6 +563,155 @@ theorem divideNegativeRightIff [Inhabited Sound] [Inhabited TruthExt] :
   ⟨divideNegativeRight, fun dne {_} _ _ _ _ _ _ a c {b} h =>
     dualComparison (dne _) (dne _) (lt_mul_inv_iff_lt_mul_of_neg _ _ h)⟩
 
+
+open Lean.Grind Std
+
+private abbrev DNE := ∀ p : Prop, ¬¬p → p
+
+private theorem splitLE {α : Type u} [LE α] [LT α] [LawfulOrderLT α] [IsPartialOrder α]
+    (dne : DNE) {a b : α} (ab : a ≤ b) : a < b ∨ a = b := by
+  apply dne
+  intro no
+  exact no (.inl ((LawfulOrderLT.lt_iff _ _).mpr
+    ⟨ab, fun ba => no (.inr (IsPartialOrder.le_antisymm _ _ ab ba))⟩))
+
+/-- The weak monotonicity of multiplication follows by splitting the two
+input inequalities into strict comparison or equality. -/
+private theorem multiplyLE {α : Type u} [Ring α] [LE α] [LT α] [IsPartialOrder α]
+    [OrderedRing α] [LawfulOrderLT α] (dne : DNE) {a b c : α}
+    (ab : a ≤ b) (hc : 0 ≤ c) : c*a ≤ c*b ∧ a*c ≤ b*c := by
+  cases splitLE dne ab with
+  | inr eq => cases eq; exact ⟨IsPreorder.le_refl _, IsPreorder.le_refl _⟩
+  | inl lt =>
+    cases splitLE dne hc with
+    | inr eq =>
+      cases eq
+      rw [Semiring.zero_mul, Semiring.zero_mul, Semiring.mul_zero, Semiring.mul_zero]
+      exact ⟨IsPreorder.le_refl _, IsPreorder.le_refl _⟩
+    | inl pos => exact ⟨((LawfulOrderLT.lt_iff _ _).mp (OrderedRing.mul_lt_mul_of_pos_left lt pos)).1,
+        ((LawfulOrderLT.lt_iff _ _).mp (OrderedRing.mul_lt_mul_of_pos_right lt pos)).1⟩
+
+private theorem multiplyLEReversed {α : Type u} [Ring α] [LE α] [LT α] [IsPartialOrder α]
+    [OrderedRing α] [LawfulOrderLT α] (dne : DNE) {a b c : α}
+    (ab : a ≤ b) (hc : c ≤ 0) : c*b ≤ c*a ∧ b*c ≤ a*c := by
+  cases splitLE dne ab with
+  | inr eq => cases eq; exact ⟨IsPreorder.le_refl _, IsPreorder.le_refl _⟩
+  | inl lt =>
+    cases splitLE dne hc with
+    | inr eq =>
+      cases eq
+      rw [Semiring.zero_mul, Semiring.zero_mul, Semiring.mul_zero, Semiring.mul_zero]
+      exact ⟨IsPreorder.le_refl _, IsPreorder.le_refl _⟩
+    | inl neg => exact ⟨((LawfulOrderLT.lt_iff _ _).mp (OrderedRing.mul_lt_mul_of_neg_left lt neg)).1,
+        ((LawfulOrderLT.lt_iff _ _).mp (OrderedRing.mul_lt_mul_of_neg_right lt neg)).1⟩
+
+private theorem productSigns {α : Type u} [Ring α] [LE α] [LT α] [LawfulOrderLT α]
+    [IsLinearOrder α] [OrderedRing α] (dne : DNE) {a b : α} :
+    0 ≤ a*b ↔ 0 ≤ a ∧ 0 ≤ b ∨ a ≤ 0 ∧ b ≤ 0 := by
+  constructor
+  · intro prod
+    have four (a : α) : (0 : α) < a ∨ a = 0 ∨ a < 0 := by
+      cases IsLinearPreorder.le_total 0 a with
+      | inl le => exact (splitLE dne le).elim Or.inl (fun eq => .inr (.inl eq.symm))
+      | inr le => exact .inr ((splitLE dne le).elim Or.inr Or.inl)
+    have refl : (0 : α) ≤ 0 := IsPreorder.le_refl _
+    cases four a with
+    | inr h =>
+      cases h with
+      | inl eq => cases eq; exact (IsLinearPreorder.le_total 0 b).imp (fun le => ⟨refl, le⟩) (fun le => ⟨refl, le⟩)
+      | inr lt =>
+        cases four b with
+        | inr h => exact .inr ⟨((LawfulOrderLT.lt_iff _ _).mp lt).1, h.elim (fun eq => eq ▸ refl) (fun neg => ((LawfulOrderLT.lt_iff _ _).mp neg).1)⟩
+        | inl pos => exact False.elim (((LawfulOrderLT.lt_iff _ _).mp (OrderedRing.mul_neg_of_neg_of_pos lt pos)).2 prod)
+    | inl lt =>
+      cases IsLinearPreorder.le_total 0 b with
+      | inl le => exact .inl ⟨((LawfulOrderLT.lt_iff _ _).mp lt).1, le⟩
+      | inr le =>
+        cases splitLE dne le with
+        | inl neg => exact False.elim (((LawfulOrderLT.lt_iff _ _).mp (OrderedRing.mul_neg_of_pos_of_neg lt neg)).2 prod)
+        | inr eq => exact .inl ⟨((LawfulOrderLT.lt_iff _ _).mp lt).1, eq ▸ refl⟩
+  · intro signs
+    cases signs with
+    | inl h =>
+      have le := (multiplyLE dne h.1 h.2).2
+      rwa [Semiring.zero_mul] at le
+    | inr h =>
+      have le := (multiplyLEReversed dne h.1 h.2).2
+      rwa [Semiring.zero_mul] at le
+
+theorem ringNonnegativeLeftIff [Inhabited Sound] [Inhabited TruthExt] :
+    (type_of% @OrderedRing.mul_le_mul_of_nonneg_left.{0}) ↔ ∀ p : Prop, ¬¬p → p := by
+  refine ⟨ringNonnegativeLeft, ?_⟩
+  intro dne α _ _ _ _ _ _ a b c ab hc
+  exact (multiplyLE dne ab hc).1
+
+theorem ringNonnegativeRightIff [Inhabited Sound] [Inhabited TruthExt] :
+    (type_of% @OrderedRing.mul_le_mul_of_nonneg_right.{0}) ↔ ∀ p : Prop, ¬¬p → p := by
+  refine ⟨ringNonnegativeRight, ?_⟩
+  intro dne α _ _ _ _ _ _ a b c ab hc
+  exact (multiplyLE dne ab hc).2
+
+theorem ringNonpositiveLeftIff [Inhabited Sound] [Inhabited TruthExt] :
+    (type_of% @OrderedRing.mul_le_mul_of_nonpos_left.{0}) ↔ ∀ p : Prop, ¬¬p → p := by
+  refine ⟨ringNonpositiveLeft, ?_⟩
+  intro dne α _ _ _ _ _ _ a b c ab hc
+  exact (multiplyLEReversed dne ab hc).1
+
+theorem ringNonpositiveRightIff [Inhabited Sound] [Inhabited TruthExt] :
+    (type_of% @OrderedRing.mul_le_mul_of_nonpos_right.{0}) ↔ ∀ p : Prop, ¬¬p → p := by
+  refine ⟨ringNonpositiveRight, ?_⟩
+  intro dne α _ _ _ _ _ _ a b c ab hc
+  exact (multiplyLEReversed dne ab hc).2
+
+theorem ringNegativeProductIff [Inhabited Sound] [Inhabited TruthExt] :
+    (type_of% @OrderedRing.mul_nonneg_of_nonpos_of_nonpos.{0}) ↔ ∀ p : Prop, ¬¬p → p := by
+  refine ⟨ringNegativeProduct, ?_⟩
+  intro dne α _ _ _ _ _ _ a b ha hb
+  have le := (multiplyLEReversed dne ha hb).2
+  rwa [Semiring.zero_mul] at le
+
+theorem ringMixedRightIff [Inhabited Sound] [Inhabited TruthExt] :
+    (type_of% @OrderedRing.mul_nonpos_of_nonneg_of_nonpos.{0}) ↔ ∀ p : Prop, ¬¬p → p := by
+  refine ⟨ringMixedRight, ?_⟩
+  intro dne α _ _ _ _ _ _ a b ha hb
+  have le := (multiplyLE dne hb ha).1
+  rwa [Semiring.mul_zero] at le
+
+theorem ringMixedLeftIff [Inhabited Sound] [Inhabited TruthExt] :
+    (type_of% @OrderedRing.mul_nonpos_of_nonpos_of_nonneg.{0}) ↔ ∀ p : Prop, ¬¬p → p := by
+  refine ⟨ringMixedLeft, ?_⟩
+  intro dne α _ _ _ _ _ _ a b ha hb
+  have le := (multiplyLE dne ha hb).2
+  rwa [Semiring.zero_mul] at le
+
+theorem ringNonnegativeProductIff [Inhabited Sound] [Inhabited TruthExt] :
+    (type_of% @OrderedRing.mul_nonneg.{0}) ↔ ∀ p : Prop, ¬¬p → p := by
+  refine ⟨ringNonnegativeProduct, ?_⟩
+  intro dne α _ _ _ _ _ _ a b ha hb
+  have le := (multiplyLE dne ha hb).2
+  rwa [Semiring.zero_mul] at le
+
+theorem ringProductSignsIff [Inhabited Sound] [Inhabited TruthExt] :
+    (type_of% @OrderedRing.mul_nonneg_iff.{0}) ↔ ∀ p : Prop, ¬¬p → p := by
+  refine ⟨ringProductSigns, ?_⟩
+  intro dne α _ _ _ _ _ _ a b
+  exact productSigns dne
+
+theorem ringSquareIff [Inhabited Sound] [Inhabited TruthExt] :
+    (type_of% @OrderedRing.sq_nonneg.{0}) ↔ ∀ p : Prop, ¬¬p → p := by
+  refine ⟨ringSquare, ?_⟩
+  intro dne α _ _ _ _ _ _ a
+  rw [Semiring.pow_two]
+  exact (productSigns dne).mpr ((IsLinearPreorder.le_total 0 a).imp (fun h => ⟨h,h⟩) (fun h => ⟨h,h⟩))
+
+theorem moduleConeIff [Inhabited Sound] [Inhabited TruthExt] :
+    (type_of% @Linarith.not_lt_norm.{0}) ↔ ∀ p : Prop, ¬¬p → p :=
+  ⟨moduleCone, fun dne => WeakRingOrder.linearRule.mpr (fun _ h => dne _ h)⟩
+
+theorem ringConeIff [Inhabited Sound] [Inhabited TruthExt] :
+    (type_of% @CommRing.not_lt_norm.{0}) ↔ ∀ p : Prop, ¬¬p → p :=
+  ⟨ringCone, fun dne => WeakRingOrder.commRingRule.mpr (fun _ h => dne _ h)⟩
+
 namespace TwoWorlds
 
 @[expose] def equalAt (w : Bool) (a b : R) := bif w then a.1 = b.1 else a = b
@@ -773,6 +922,9 @@ def replay (source strict : Environment) : IO Unit := do
     ``inverseNonnegativeIff, ``inverseNonpositiveIff, ``multiplyPositiveLeftIff,
     ``multiplyPositiveRightIff, ``multiplyNegativeLeftIff, ``multiplyNegativeRightIff,
     ``divideNegativeIff, ``dividePositiveIff, ``divideNegativeRightIff,
+    ``ringNonnegativeLeftIff, ``ringNonnegativeRightIff, ``ringNonpositiveLeftIff, ``ringNonpositiveRightIff,
+    ``ringNegativeProductIff, ``ringMixedRightIff, ``ringMixedLeftIff, ``ringNonnegativeProductIff,
+    ``ringProductSignsIff, ``ringSquareIff, ``moduleConeIff, ``ringConeIff,
     ``TwoWorlds.rootRing, ``TwoWorlds.fieldLaws, ``TwoWorlds.operations,
     ``TwoWorlds.equalSpec, ``TwoWorlds.equalityPersists, ``TwoWorlds.comparisonRespects, ``TwoWorlds.infinitesimal,
     ``TwoWorlds.nonzero, ``TwoWorlds.strictSpec, ``TwoWorlds.orderLaws, ``TwoWorlds.orderedProducts,
