@@ -704,9 +704,21 @@ example : Omega.Eq (Omega.Nat.mod 1208925819614629174706177 0) 12089258196146291
                        env=environment, check=True)
 
 
+def check_backend_plan():
+    fixture = MATHLIB / "fixtures/backend-plan"
+    run("lake", "build", "omegaBackendPlan")
+    environment = lake_environment(["lake"])
+    with tempfile.TemporaryDirectory(prefix="omega-backend-plan-") as temp:
+        subprocess.run([environment["LEAN"], "-o", Path(temp) / "PlannerFixture.olean",
+                        fixture / "PlannerFixture.lean"], cwd=ROOT, env=environment, check=True)
+        environment["LEAN_PATH"] = os.pathsep.join([temp, environment["LEAN_PATH"]])
+        subprocess.run([environment["LEAN"], fixture / "Check.lean"], cwd=ROOT, env=environment, check=True)
+
+
 def full_check(incremental=False):
     manifests = {directory / "lake-manifest.json" for directory in (ROOT, MATHLIB)}
     initial = {path: path.read_bytes() for path in manifests}
+    check_backend_plan()
     check_ordinary_importer()
     check_product_correspondence()
     check_audits()
