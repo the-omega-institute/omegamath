@@ -769,11 +769,6 @@ theorem negLeIff : (type_of% @le_eq_false) ↔ NegativeOrder := by
       exact fun le => (Int.not_le_of_gt positive) ((normalizedAt c l r hp) ▸ (Int.sub_nonpos_of_le le))
     | add k x p => rw [hp] at cert; exact nomatch cert
 
-def equivalences := [(``norm_eq, ``EqualityDifference, ``eqNormIff),
-  (``norm_eq_var, ``EqualityDifference, ``eqVarIff), (``norm_le, ``OrderDifference, ``leNormIff),
-  (``eq_eq_true, ``ReflexiveEq, ``posEqIff), (``eq_eq_false, ``NegativeEquality, ``negEqIff),
-  (``le_eq_true, ``PositiveOrder, ``posLeIff), (``le_eq_false, ``NegativeOrder, ``negLeIff)]
-
 /-- Tightening an odd bound divides by two and rounds its constant upward. -/
 def OddBound := ∀ a : Int, (2 * a + 1 ≤ 0) = (a + 1 ≤ 0)
 
@@ -819,6 +814,53 @@ theorem reverseNonStrict : (type_of% @Int.not_ge_eq) ↔ (type_of% @Int.not_le_e
 
 theorem reverseStrict : (type_of% @Int.not_gt_eq) ↔ (type_of% @Int.not_lt_eq) :=
   ⟨fun rule a b => rule b a, fun rule a b => rule b a⟩
+
+def ComplementedSigns := NegativeSuccessorSign ∧ NaturalSign
+
+theorem notStrictIffNotWeak : (type_of% @Int.not_lt_eq) ↔ (type_of% @Int.not_le_eq) := by
+  constructor
+  · intro rule a b
+    have eq := rule (a - 1) b
+    change (¬ a - 1 + 1 ≤ b) = Int.NonNeg (a - 1 - b) at eq
+    change (¬ a ≤ b) = Int.NonNeg (a - (b + 1))
+    rw [Int.sub_add_cancel, Int.sub_sub, Int.add_comm 1 b] at eq
+    exact eq
+  · intro rule a b
+    have eq := rule (a + 1) b
+    change (¬ (a + 1) ≤ b) = Int.NonNeg ((a + 1) - (b + 1)) at eq
+    rw [Int.add_sub_add_right] at eq
+    exact eq
+
+private theorem signsOfWeak (rule : type_of% @Int.not_le_eq) : ComplementedSigns :=
+  ⟨signOfNotLE rule, signOfNotLT (notStrictIffNotWeak.mpr rule)⟩
+
+private theorem complement (signs : ComplementedSigns) (d : Int) :
+    (¬ Int.NonNeg d) = Int.NonNeg (-(d + 1)) := by
+  cases d with
+  | ofNat n => exact signs.1 n
+  | negSucc n =>
+    have h : -(Int.negSucc n + 1) = (n : Int) := by
+      rw [Int.negSucc_eq, Int.neg_add, Int.neg_neg, Int.add_neg_cancel_right]
+    exact (signs.2 n).trans (congrArg Int.NonNeg h).symm
+
+theorem notLEIff : (type_of% @Int.not_le_eq) ↔ ComplementedSigns := by
+  refine ⟨signsOfWeak, ?_⟩
+  intro signs a b
+  change (¬ Int.NonNeg (b - a)) = Int.NonNeg (a - (b + 1))
+  have shape : -((b - a) + 1) = a - (b + 1) := by
+    rw [Int.neg_add, Int.neg_sub, Int.sub_eq_add_neg, Int.sub_eq_add_neg, Int.neg_add, Int.add_assoc]
+  exact (complement signs _).trans (congrArg Int.NonNeg shape)
+
+theorem notGEIff : (type_of% @Int.not_ge_eq) ↔ ComplementedSigns := reverseNonStrict.trans notLEIff
+theorem notLTIff : (type_of% @Int.not_lt_eq) ↔ ComplementedSigns := notStrictIffNotWeak.trans notLEIff
+theorem notGTIff : (type_of% @Int.not_gt_eq) ↔ ComplementedSigns := reverseStrict.trans notLTIff
+
+def equivalences := [(``norm_eq, ``EqualityDifference, ``eqNormIff),
+  (``norm_eq_var, ``EqualityDifference, ``eqVarIff), (``norm_le, ``OrderDifference, ``leNormIff),
+  (``eq_eq_true, ``ReflexiveEq, ``posEqIff), (``eq_eq_false, ``NegativeEquality, ``negEqIff),
+  (``le_eq_true, ``PositiveOrder, ``posLeIff), (``le_eq_false, ``NegativeOrder, ``negLeIff),
+  (``Int.not_le_eq, ``ComplementedSigns, ``notLEIff), (``Int.not_lt_eq, ``ComplementedSigns, ``notLTIff),
+  (``Int.not_ge_eq, ``ComplementedSigns, ``notGEIff), (``Int.not_gt_eq, ``ComplementedSigns, ``notGTIff)]
 
 open Lean in
 run_cmd

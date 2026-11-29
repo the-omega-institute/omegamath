@@ -154,8 +154,10 @@ port_proof Int.Internal.Linear.Expr.denote_norm by_constructive_casts
 
 Int.not_le_eq, Int.not_ge_eq, Int.not_lt_eq, Int.not_gt_eq identify negated
 integer comparisons with the opposite strict or nonstrict comparison.
-IntegerCancellation in OmegaChecks.InitInventory.OrderedAlgebra specializes
-these laws to the two signs of Int.NonNeg.
+IntegerCancellation in OmegaChecks.InitInventory.OrderedAlgebra proves that
+each law is equivalent to the same pair of identities for Int.NonNeg at
+ofNat n and negSucc n. The proof uses the integer sign of the difference,
+and shifts by one to interconvert the weak and strict comparisons.
 
 The following constructor laws identify two proposition types. Their implication
 forms (inj) above have constructive proofs. The pinned injEq proofs use propext.
