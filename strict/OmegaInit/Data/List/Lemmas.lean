@@ -632,6 +632,8 @@ port_proof List.contains_eq_mem using containsDecideMem
 
 end Omega.List
 
+port_proof List.getElem?_nil by_reflexivity
+port_grind_pattern List.getElem?_nil
 port_grind_pattern List.contains_eq_mem
 port_grind_pattern List.length_tail
 
@@ -708,8 +710,6 @@ port_proof List.intercalate_singleton by_constructive_rules keeping_private_name
 port_proof List.splitAt.go.eq_2 by_reflexivity with_pinned_visibility
 port_proof List.splitAt_go by_constructive_rules with_pinned_visibility
 
-port_proof List.getElem?_nil by_reflexivity
-port_grind_pattern List.getElem?_nil
 port_proof List.getElem?_cons_succ by_constructive_rules keeping_private_names with_pinned_visibility
 
 port_proof List.getElem_append._proof_1 by_constructive_rules keeping_private_names with_pinned_visibility
