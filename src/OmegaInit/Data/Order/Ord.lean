@@ -15,7 +15,7 @@ namespace Omega.List
 export _root_.List (instLawfulBEqCmpCompareLex instLawfulEqCmpCompareLex instOrientedCmpCompareLex instReflCmpCompareLex instTransCmpCompareLex)
 end Omega.List
 namespace Omega.Std
-export _root_.Std (LawfulBEqCmp LawfulBEqOrd LawfulEqCmp LawfulEqOrd OrientedCmp OrientedOrd ReflCmp ReflOrd TransCmp TransOrd instReflCmpOfOrientedCmp)
+export _root_.Std (LawfulBEqCmp LawfulBEqOrd LawfulEqCmp LawfulEqOrd OrientedCmp OrientedOrd ReflCmp ReflOrd TransCmp TransOrd instLawfulBEqCmpOfLawfulEqCmpOfLawfulBEq instReflCmpOfOrientedCmp)
 end Omega.Std
 namespace Omega.Std.LawfulBEqCmp
 export _root_.Std.LawfulBEqCmp (casesOn compare_eq_iff_beq mk rec recOn)

@@ -175,7 +175,7 @@ namespace Omega.Lean.MonadRef
 export _root_.Lean.MonadRef (casesOn getRef mk mkInfoFromRefPos rec recOn withRef)
 end Omega.Lean.MonadRef
 namespace Omega.Lean.Name
-export _root_.Lean.Name (anonymous below beq brecOn casesOn instBEq mkSimple mkStr1 mkStr2 mkStr4 num rec recOn str)
+export _root_.Lean.Name (anonymous below beq brecOn casesOn instBEq mkSimple mkStr1 mkStr2 mkStr3 mkStr4 num rec recOn str)
 end Omega.Lean.Name
 namespace Omega.Lean.ParserDescr
 export _root_.Lean.ParserDescr (binary casesOn cat const node nodeWithAntiquot nonReservedSymbol parser rec recOn sepBy sepBy1 symbol trailingNode unary unicodeSymbol)

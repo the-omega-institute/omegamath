@@ -152,7 +152,10 @@ def official_basis_source(module, deps, exports, seals):
     imports = set(deps)
     if upstream:
         imports.add(upstream)
-    lines = ["module", *("public import " + n for n in sorted(imports)), "",
+    # These modules declare their word-order instances at private import visibility.
+    private_imports = ["import all " + upstream] if module in {
+        "OmegaInit.Data.UInt.Package", "OmegaInit.Data.SInt.Package"} else []
+    lines = ["module", *("public import " + n for n in sorted(imports)), *private_imports, "",
              "/-! Namespace aliases to the pinned public interface. -/", "public section",
              *alias_sections(exports)]
     if module == "OmegaInit.Data.Slice.Operations":

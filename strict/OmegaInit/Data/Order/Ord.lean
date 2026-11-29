@@ -23,6 +23,8 @@ port_native_records Std.TransCmp, Std.LawfulBEqCmp
 port_proof Std.instReflCmpOfOrientedCmp by_constructive_casts
 attribute [instance] Omega.Std.instReflCmpOfOrientedCmp
 attribute [instance] Omega.Std.TransCmp.toOrientedCmp Omega.Std.LawfulEqCmp.toReflCmp
+port_proof Std.instLawfulBEqCmpOfLawfulEqCmpOfLawfulBEq by_constructive_rules keeping_private_names with_pinned_visibility
+attribute [instance] Omega.Std.instLawfulBEqCmpOfLawfulEqCmpOfLawfulBEq
 port_definition Std.TransOrd
 port_definition Std.LawfulBEqOrd
 port_proof Std.TransOrd.isLE_trans
