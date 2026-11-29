@@ -112,6 +112,11 @@ port_proof Int.bmod_sub_bmod by_constructive_rules keeping_private_names with_pi
 
 port_proof Int.bmod_neg by_constructive_rules keeping_private_names with_pinned_visibility
 
+port_proof Int.emod_eq_of_lt by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.mul_le_of_le_ediv by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.ediv_lt_of_lt_mul by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof Int.bmod_eq_of_le_mul_two from OmegaChecks.InitPort.Alternatives.Word.BitVec by_constructive_rules
+
 attribute [simp] Omega.Int.tdiv_zero
 attribute [simp] Omega.Int.add_emod_right
 attribute [simp] Omega.Int.emod_sub_emod

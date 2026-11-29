@@ -13,6 +13,7 @@ import OmegaInit.Data.Nat.Order
 import OmegaInit.Data.Order.Lemmas
 import OmegaInit.Omega
 import OmegaInit.Data.Int.DivMod.Lemmas
+import OmegaInit.Data.Int.Bitwise.Lemmas
 import OmegaInit.Data.Int.Pow
 import OmegaInit.Data.Option.Basic
 import OmegaInit.Data.Fin.Lemmas
@@ -102,6 +103,10 @@ port_proof BitVec.toInt_neg by_constructive_rules keeping_private_names with_pin
 port_proof BitVec.toInt_not by_constructive_rules keeping_private_names with_pinned_visibility
 port_proof BitVec.toInt_shiftLeft by_constructive_rules keeping_private_names with_pinned_visibility
 
+port_proof BitVec.toNat_ofInt by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof BitVec.toInt_ofInt by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof BitVec.toInt_sshiftRight from OmegaChecks.InitPort.Alternatives.Word.BitVec by_constructive_rules
+
 attribute [defeq] Omega.BitVec.toInt.eq_1
 attribute [defeq] Omega.BitVec.toNat_mul
 attribute [defeq] Omega.BitVec.toNat_umod
@@ -117,6 +122,8 @@ attribute [defeq] Omega.BitVec.toNat_or
 attribute [simp] Omega.BitVec.getElem_zero
 attribute [simp] Omega.BitVec.toNat_mod_cancel
 attribute [simp] Omega.BitVec.sub_add_bmod_cancel
+attribute [simp] Omega.BitVec.toNat_ofInt
+attribute [simp] Omega.BitVec.toInt_ofInt
 attribute [simp] Omega.BitVec.toInt_zero
 attribute [simp] Omega.BitVec.setWidth_eq
 attribute [simp] Omega.BitVec.toNat_allOnes
@@ -144,6 +151,7 @@ attribute [simp] Omega.BitVec.xor_allOnes
 attribute [simp] Omega.BitVec.toNat_shiftLeft
 attribute [simp] Omega.BitVec.toInt_shiftLeft
 attribute [simp] Omega.BitVec.toNat_ushiftRight
+attribute [simp] Omega.BitVec.toInt_sshiftRight
 attribute [simp] Omega.BitVec.toNat_add
 attribute [simp] Omega.BitVec.toInt_add
 attribute [simp] Omega.BitVec.toNat_sub
