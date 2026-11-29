@@ -14,6 +14,11 @@ port_definition Std.IterM.step_filterM.match_1 with_native_code
 port_definition Std.IterM.forIn_filterMapWithPostcondition.match_1 with_native_code
 port_definition Std.IterM.toList_filterMapWithPostcondition_filterMapWithPostcondition.match_1 with_native_code
 
+/- Every list, reverse-list and array collector equation in this module admits the
+same empty-result model. FilterMapEquations checks their complete statements and
+each model's disagreement with the official result on a singleton. The 61 open
+collector equations below still require faithful behavior on finite iterators. -/
+
 /- The official public types refer to the unrestricted Std.IterM.toArray.
 The premise supplies a finite iterator. The stated interaction with the
 combinator still needs a proof at a type accepted by both public kernels.
