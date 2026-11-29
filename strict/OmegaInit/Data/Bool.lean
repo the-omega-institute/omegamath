@@ -735,3 +735,15 @@ public section
 namespace Bool
 export _root_.Omega.Bool (cond_eq_ite)
 end Bool
+
+port_definition Bool.instDecidableForallOfDecidablePred.match_3 with_native_code keeping_private_names with_pinned_visibility
+port_equation_metadata Bool.instDecidableForallOfDecidablePred.match_3
+port_definition Bool.instDecidableForallOfDecidablePred.match_1 with_native_code keeping_private_names with_pinned_visibility
+port_equation_metadata Bool.instDecidableForallOfDecidablePred.match_1
+port_proof Bool.instDecidableForallOfDecidablePred._proof_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Bool.instDecidableForallOfDecidablePred with_native_code keeping_private_names with_pinned_visibility
+attribute [instance] Omega.Bool.instDecidableForallOfDecidablePred
+
+namespace Bool
+export _root_.Omega.Bool (instDecidableForallOfDecidablePred)
+end Bool

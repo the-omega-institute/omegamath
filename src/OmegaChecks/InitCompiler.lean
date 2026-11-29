@@ -244,7 +244,9 @@ private def officialDeclaration (stx : Syntax) : CommandElabM (Environment × Co
       | .str _ suffix => suffix.startsWith "_simp_" && info.isTheorem &&
           (info.value? (allowOpaque := true)).any (fun proof => proof.getUsedConstants.contains parent)
       | _ => false
-    unless simpEquation || sparseElse || fieldDefault || flatCtor || sizeHelper || typeDependency || constructorDependency || equationOperand || usedByDefault || unaryEquation ||
+    let smartUnfold := name == Meta.mkSmartUnfoldingNameFor parent &&
+      src.getModuleIdxFor? parent == some idx && (src.find? parent).any fun d => d.type.equal info.type
+    unless smartUnfold || simpEquation || sparseElse || fieldDefault || flatCtor || sizeHelper || typeDependency || constructorDependency || equationOperand || usedByDefault || unaryEquation ||
         ((src.find? parent).isSome && referencesHelper src parent name [parent]) do
       throwErrorAt stx "expected an official implementation dependency"
   if info.isAxiom || info.isUnsafe || info.isPartial then throwErrorAt stx "inadmissible declaration"

@@ -53,3 +53,6 @@ attribute [simp] Omega.BitVec.ofNat_toNat
 attribute [simp] Omega.BitVec.getElem_setWidth
 attribute [defeq] Omega.BitVec.getLsbD.eq_1
 attribute [defeq] Omega.BitVec.setWidth.eq_1
+
+port_proof BitVec.cons_msb_setWidth by_constructive_rules keeping_private_names with_pinned_visibility
+attribute [simp] Omega.BitVec.cons_msb_setWidth
