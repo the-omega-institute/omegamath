@@ -1,5 +1,6 @@
 import Lean
 import Lean.Replay
+import OmegaChecks.Interface
 import OmegaChecks.InitCompiler.AutoParam
 import OmegaChecks.InitCompiler.Proofs
 import OmegaChecks.InitCompiler.Recursion
@@ -442,6 +443,21 @@ private def keepImplementationSafety (n : Name) (decl : Declaration) : Declarati
       .defnDecl {d with safety := .unsafe} else decl
   | _ => decl
 
+/-- Two independent official modules can generate the same theorem. Compare the
+pinned entries at both sites before reusing a proof from the other seed module. -/
+private def verifiedSeedOwner (c : Context) (official seeded : ConstantInfo) (owner : Name) : Bool := Id.run do
+  let some strictOwner := moduleOf c.base seeded.name | return false
+  let expected := owner.replacePrefix `Init `OmegaInit
+  if strictOwner == expected then return true
+  unless strictOwner.getRoot == `OmegaInit && official.isTheorem && seeded.isTheorem do
+    return false
+  let site := strictOwner.replacePrefix `OmegaInit `Init
+  return OmegaChecks.Interface.declaredIn c.source official.name owner &&
+    OmegaChecks.Interface.declaredIn c.source official.name site &&
+    OmegaChecks.Interface.declaredIn c.base seeded.name strictOwner &&
+    seeded.levelParams == official.levelParams &&
+    seeded.type.equal (translate portName official.type)
+
 partial def visit (n : Name) : M Bool := do
   let c ← read
   if let some result := (← get).results[n]? then
@@ -455,7 +471,7 @@ partial def visit (n : Name) : M Bool := do
     return ← record n (.blocked "unexpected pinned array declaration")
   if let some i := c.base.find? dest then
     if i.isAxiom || i.isUnsafe || i.isPartial || (i matches .quotInfo _) ||
-        moduleOf c.base dest != some (owner.replacePrefix `Init `OmegaInit) then
+        !verifiedSeedOwner c ci i owner then
       return ← record n (.blocked "unverified seed name or wrong seed owner")
     return ← record n .existing
   if let some generated := (← get).env.find? dest then
