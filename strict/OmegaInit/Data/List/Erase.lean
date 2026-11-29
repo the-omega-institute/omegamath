@@ -1,7 +1,8 @@
 module
 prelude
 public import OmegaInit.Data.List.Basic
-import OmegaInit.Data.Nat.Basic
+import OmegaInit.Data.List.Sublist
+import OmegaInit.Data.Nat.Lemmas
 import all OmegaInit.Data.List.Basic
 import all OmegaInit.Prelude
 
@@ -28,3 +29,12 @@ theorem length_eraseIdx_of_lt {α : Type u} {l : List α} {i : Nat} (h : Nat.lt 
 end Omega.List
 
 port_proof List.eraseIdx_zero by_constructive_rules keeping_private_names with_pinned_visibility
+
+port_private_declaration List.eraseIdx_eq_take_drop_succ.match_1_1 by_constructive_rules keeping_private_names
+port_proof List.eraseIdx_eq_take_drop_succ._f by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof List.eraseIdx_eq_take_drop_succ by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration List.eraseIdx_sublist.match_1_1 by_constructive_rules keeping_private_names
+port_proof List.eraseIdx_sublist._f by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof List.eraseIdx_sublist by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof List.length_eraseIdx_le by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof List.length_eraseIdx by_constructive_rules keeping_private_names with_pinned_visibility

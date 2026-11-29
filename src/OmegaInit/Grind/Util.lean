@@ -5,5 +5,5 @@ public import OmegaInit.Prelude
 /-! Namespace aliases to the pinned public interface. -/
 public section
 namespace Omega.Lean.Grind
-export _root_.Lean.Grind (nestedProof nestedProof_congr)
+export _root_.Lean.Grind (nestedProof nestedProof_congr offset)
 end Omega.Lean.Grind

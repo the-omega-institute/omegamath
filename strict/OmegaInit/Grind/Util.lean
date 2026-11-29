@@ -9,3 +9,5 @@ public import OmegaInit.Prelude
 
 port_proof Lean.Grind.nestedProof by_reflexivity
 port_proof Lean.Grind.nestedProof_congr
+
+port_definition Lean.Grind.offset with_native_code keeping_private_names with_pinned_visibility

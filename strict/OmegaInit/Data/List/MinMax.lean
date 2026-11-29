@@ -7,7 +7,9 @@ module
 prelude
 public import OmegaInit.Data.List.Basic
 import OmegaInit.Data.List.Lemmas
+import OmegaInit.Data.Option.Lemmas
 import OmegaInit.Data.Order.Lemmas
+import OmegaInit.PropLemmas
 
 port_proof List.min?_eq_some_min by_constructive_rules
 port_proof List.max?_eq_some_max by_constructive_rules
@@ -50,3 +52,20 @@ end Omega.List
 
 port_proof List.min_le_of_mem using Omega.List.minBound
 port_proof List.le_max_of_mem using Omega.List.maxBound
+
+port_proof List.isSome_max?_of_mem by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof List.max?_cons by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof List.max?.eq_2 by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration List.max?_le_iff.match_1_1 by_constructive_rules keeping_private_names
+port_proof List.max?_le_iff by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration List.max?_mem.match_1_1 by_constructive_rules keeping_private_names
+port_proof List.max?_mem by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof List.max?_eq_some_iff from OmegaChecks.InitPort.Alternatives.SequenceExtrema by_constructive_rules keeping_private_names
+port_proof List.min?.eq_2 by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration List.le_min?_iff.match_1_1 by_constructive_rules keeping_private_names
+port_proof List.le_min?_iff by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration List.min?_mem.match_1_1 by_constructive_rules keeping_private_names
+port_proof List.min?_mem by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof List.min?_eq_some_iff from OmegaChecks.InitPort.Alternatives.SequenceExtrema by_constructive_rules keeping_private_names
+port_proof List.isSome_min?_of_mem by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof List.min?_cons by_constructive_rules keeping_private_names with_pinned_visibility

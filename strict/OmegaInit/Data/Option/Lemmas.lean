@@ -210,3 +210,5 @@ port_proof Option.map_eq_some_iff by_constructive_rules keeping_private_names wi
 /- Option.mem_some_self carries both defeq and backward_defeq upstream. Its conclusion
 is option membership. Checking these registrations requires reducing membership to
 equality before constructing the reflexivity term. -/
+
+port_proof Option.some_eq_dite_none_right by_constructive_rules keeping_private_names with_pinned_visibility

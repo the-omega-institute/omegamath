@@ -76,7 +76,10 @@ public import OmegaInit.Data.List.Impl
 public import OmegaInit.Data.List.Lex
 public import OmegaInit.Data.List.Monadic
 public import OmegaInit.Data.List.Nat.BEq
+public import OmegaInit.Data.List.Nat.Basic
 public import OmegaInit.Data.List.Nat.Count
+public import OmegaInit.Data.List.Nat.Erase
+public import OmegaInit.Data.List.Nat.InsertIdx
 public import OmegaInit.Data.List.Nat.Modify
 public import OmegaInit.Data.List.Nat.Prod
 public import OmegaInit.Data.List.Pairwise
