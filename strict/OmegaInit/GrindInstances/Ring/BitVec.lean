@@ -22,3 +22,8 @@ port_proof Lean.Grind.instIsCharPBitVecHPowNatOfNat by_constructive_rules keepin
 
 attribute [instance] Omega.Lean.Grind.instCommRingBitVec
 attribute [instance] Omega.Lean.Grind.instIsCharPBitVecHPowNatOfNat
+
+/- The pinned private simplifier proofs below conclude equalities between propositions.
+The following open declarations use propext in their upstream proofs.
+Lean.Grind.instIsCharPBitVecHPowNatOfNat._simp_1
+-/

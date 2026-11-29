@@ -104,3 +104,19 @@ attribute [backward_defeq] Omega.UInt64.ofInt.eq_1
 attribute [backward_defeq] Omega.UInt32.ofInt.eq_1
 attribute [backward_defeq] Omega.UInt8.ofInt.eq_1
 attribute [backward_defeq] Omega.UInt16.ofInt.eq_1
+
+/- The pinned private simplifier proofs below conclude equalities between propositions.
+The following open declarations use propext in their upstream proofs.
+Lean.Grind.instIsCharPUInt16OfNatNat._simp_1
+Lean.Grind.instIsCharPUInt32OfNatNat._simp_1
+Lean.Grind.instIsCharPUInt64OfNatNat._simp_1
+Lean.Grind.instIsCharPUInt8OfNatNat._simp_1
+Lean.Grind.instIsCharPUSizeHPowNatOfNatNumBits._simp_1
+
+The following open declarations use eq_true, whose proof uses propext.
+UInt16.intCast_ofNat._simp_1_2
+UInt32.intCast_ofNat._simp_1_2
+UInt64.intCast_ofNat._simp_1_2
+UInt8.intCast_ofNat._simp_1_2
+USize.intCast_ofNat._simp_1_1
+-/
