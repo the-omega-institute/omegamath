@@ -144,4 +144,8 @@ port_private_declaration String.Slice.Pattern.Internal.memcmpSlice._proof_2 by_c
 port_private_declaration String.Slice.Pattern.Internal.memcmpSlice._proof_1 by_constructive_rules keeping_private_names
 port_definition String.Slice.Pattern.Internal.memcmpSlice with_native_code keeping_private_names with_pinned_visibility
 
+port_private_declaration String.Slice.Pattern.Internal.memcmpStr.go._proof_4 by_constructive_rules keeping_private_names
+port_private_declaration String.Slice.Pattern.Internal.memcmpStr.go._proof_5 by_constructive_rules keeping_private_names
+port_private_declaration String.Slice.Pattern.Internal.memcmpStr.go.eq_def by_pointwise_recursion keeping_private_names
+
 port_defeq_tags

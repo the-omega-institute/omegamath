@@ -71,3 +71,5 @@ to `ByteCopyChunks`. The pointwise result `ByteArray.fastAppend_eq` is available
 The full function equality remains open. -/
 
 port_definition ByteArray.extract with_native_code keeping_private_names with_pinned_visibility
+
+port_proof ByteArray.ext_iff by_constructive_rules keeping_private_names with_pinned_visibility
