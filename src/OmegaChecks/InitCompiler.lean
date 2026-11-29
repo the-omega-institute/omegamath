@@ -166,7 +166,7 @@ private def omegaName (n : Name) := if RootNames.usesRoot n then n else `Omega +
 
 /-- In the loop law the caller supplies well-foundedness for the very same callback.
 Use the terminating projection at that occurrence, as in the kernel port. -/
-private def loopLawType (src : Environment) (type : Expr) : CoreM Expr := do
+private def loopLawType (src : Environment) (type : Expr) (publicCall := false) : CoreM Expr := do
   let source := `Std.IterM.DefaultConsumers.forIn'
   let some (.defnInfo wf) := src.find? (source ++ `wf) | throwError "missing the well-founded loop"
   let body := Meta.forallTelescope wf.type fun xs _ => do
@@ -175,11 +175,13 @@ private def loopLawType (src : Environment) (type : Expr) : CoreM Expr := do
     let run := mkConst source (wf.levelParams.map Level.param)
     Meta.mkLambdaFVars xs (mkAppN run (xs.eraseIdx! 9))
   let reference ← body.run' |>.toIO' {fileName := "<pinned iterator loop>", fileMap := default} {env := src}
-  let alias := OmegaChecks.InitPort.LawfulLoop.helper
+  let alias := if publicCall then OmegaChecks.InitPort.LawfulLoop.publicForIn else OmegaChecks.InitPort.LawfulLoop.helper
   let referenceEnv ← ofExceptKernelException <| src.addDeclCore 0 1000
     (.defnDecl {wf with name := alias, value := reference, all := [alias]}) none
   let rewrite := Meta.transform type (pre := fun e => do
-    if let some call ← OmegaChecks.InitPort.LawfulLoop.specialize? e then return .done call
+    let call ← if publicCall then OmegaChecks.InitPort.LawfulLoop.forInWithWitness? e alias
+      else OmegaChecks.InitPort.LawfulLoop.specialize? e
+    if let some term := call then return .done term
     return .continue)
   let checked ← (rewrite.run' |>.toIO' {fileName := "<iterator loop law>", fileMap := default} {env := referenceEnv})
   unless checked.getUsedConstants.contains alias && (Kernel.check referenceEnv {} checked).isOk &&
@@ -639,7 +641,7 @@ private def annotateDefaultType (name : Name) (translated : Expr) : CoreM Expr :
 /-- Use a checked constructive implementation of an official theorem or definition. -/
 @[command_parser, builtin_command_parser] def portAlternativeProof := leading_parser
   ("port_alternative_proof " <|> "port_alternative_definition ") >> ident >> " from " >> ident >>
-    optional (" with_recursor_code" <|> " exposing_proof" <|> " with_equivalent_type" <|> " by_constructive_rules") >>
+    optional (" with_recursor_code" <|> " exposing_proof" <|> " with_equivalent_type" <|> " at_well_founded_calls" <|> " by_constructive_rules") >>
     optional (" with_private_proofs " >> sepBy1 ident ",") >> optional (" unfolding " >> ident) >>
     optional " keeping_private_names"
 
@@ -650,11 +652,12 @@ private def annotateDefaultType (name : Name) (translated : Expr) : CoreM Expr :
   let isProof := stx[0].getAtomVal == "port_alternative_proof"
   let expose := !stx[4].isNone && stx[4][0].getAtomVal == "exposing_proof"
   let equivalent := !stx[4].isNone && stx[4][0].getAtomVal == "with_equivalent_type"
+  let terminating := !stx[4].isNone && stx[4][0].getAtomVal == "at_well_founded_calls"
   let useRules := !stx[4].isNone && stx[4][0].getAtomVal == "by_constructive_rules"
   let existing ← if stx[7].isNone then pure none else some <$> withoutExporting getEnv
   unless existing.isNone || useRules do throwError "retaining private proofs requires constructive rules"
   unless equivalent || stx[6].isNone do throwError "type unfolding requires a checked equivalent type"
-  if !stx[4].isNone && isProof != (expose || equivalent || useRules) then throwError "incompatible implementation option"
+  if !stx[4].isNone && isProof != (expose || equivalent || useRules || terminating) then throwError "incompatible implementation option"
   unless scope.isPrefixOf owner && info.isTheorem == isProof do throwError "unexpected alternative kind or module"
   let (model, alt, body) ← checkedAlternative owner info.name isProof
   let params := (collectLevelParams {} alt.type).params.toList
@@ -680,7 +683,10 @@ private def annotateDefaultType (name : Name) (translated : Expr) : CoreM Expr :
       throwError "alternative type does not convert to the pinned public type for {info.name}"
     pure proposed
   else pure info.type
-  let type ← liftCoreM <| annotateDefaultType info.name (← ofExcept (translateProofTerm src pinnedType existing))
+  let type ← liftCoreM do
+    let translated ← if terminating then loopLawType src pinnedType (publicCall := true)
+      else ofExcept (translateProofTerm src pinnedType existing)
+    annotateDefaultType info.name translated
   let named ← match existing with
     | some target => if isProof then namedAlternativeProof? src target owner info type else pure none
     | none => pure none

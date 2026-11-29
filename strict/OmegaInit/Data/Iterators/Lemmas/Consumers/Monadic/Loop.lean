@@ -21,6 +21,7 @@ port_definition Std.IterM.forIn'_eq_match_step.match_1 with_native_code with_pin
 port_definition Std.IterM.length_eq_match_step.match_1 with_native_code with_pinned_visibility
 port_definition Std.IterM.DefaultConsumers.forIn'_eq_match_step.match_1 with_native_code with_pinned_visibility
 port_definition Std.IterM.DefaultConsumers.forIn'_eq_match_step.match_3 with_native_code with_pinned_visibility
+port_alternative_proof Std.IterM.DefaultConsumers.forIn'_eq_match_step from OmegaChecks.InitPort.Alternatives.FiniteLoop at_well_founded_calls
 port_proof Std.IterM.DefaultConsumers.forIn'.wf.congr_simp by_constructive_rules
 port_proof Std.IterM.DefaultConsumers.forIn'.wf._unary.induct_unfolding by_constructive_rules with_pinned_visibility
 port_proof Std.IterM.DefaultConsumers.forIn'.wf.induct_unfolding by_constructive_rules with_pinned_visibility

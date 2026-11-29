@@ -44,6 +44,10 @@ port_proof Std.IterM.DefaultConsumers.forIn'.wf._unary._proof_9
 port_definition Std.IterM.DefaultConsumers.forIn'.wf._unary with_native_code
 port_proof Std.IterM.DefaultConsumers.forIn'.wf._unary.eq_def by_pointwise_recursion with_pinned_visibility
 port_definition Std.IterM.DefaultConsumers.forIn'.wf with_native_code
+port_proof Std.IterM.DefaultConsumers.forIn'.wf._proof_3 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.IterM.DefaultConsumers.forIn'.wf._proof_2 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.IterM.DefaultConsumers.forIn'.wf._proof_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.IterM.DefaultConsumers.forIn'.wf.eq_def by_constructive_rules keeping_private_names with_pinned_visibility
 
 /- Std.IterM.DefaultConsumers.forIn' uses WellFounded.extrinsicFix₃ on the loop
 relation. Std.IteratorLoop.defaultImplementation uses that operation for every
