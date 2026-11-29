@@ -12,6 +12,12 @@ namespace OmegaChecks.HostedProjection
 
 private def parts (path : System.FilePath) := #[path, path.addExtension "server", path.addExtension "private"]
 
+private def frontends (names : Array Name) : Array Name :=
+  if names.contains `OmegaInit.Tactics then #[`OmegaChecks.InitCompiler.HostedLexDefault, `OmegaChecks.InitCompiler.SubarraySyntax] else #[]
+
+private def frontendParts (p : System.FilePath) :=
+  parts p ++ #[p.withExtension "ir", (p.withExtension "ir").addExtension "sig"]
+
 private def sameImplementation (ported pinned : ConstantInfo) : Bool := Id.run do
   unless ported.name == pinned.name && ported.levelParams == pinned.levelParams &&
       ported.type.equal pinned.type do return false
@@ -304,18 +310,15 @@ def write (source output : System.FilePath) (names : Array Name)
   let toolchain ← getLibDir (← findSysroot)
   searchPathRef.set (toolchain :: references)
   let original ← importModules imports {} (level := .private)
-  let frontends := #[`OmegaChecks.InitCompiler.HostedLexDefault, `OmegaChecks.InitCompiler.SubarraySyntax]
   let pinned ← if names.contains `OmegaInit.Tactics then do
-    importModules (imports ++ frontends.map (fun m => {module := m, importAll := true}))
+    importModules (imports ++ (frontends names).map (fun m => {module := m, importAll := true}))
       {} (level := .private)
   else pure original
-  for mod in frontends do
-    unless names.contains `OmegaInit.Tactics do continue
+  for mod in frontends names do
     let src ← findOLean mod
     let dst := modToFilePath output mod "olean"
     IO.FS.createDirAll dst.parent.get!
-    for part in parts src ++ #[src.withExtension "ir", (src.withExtension "ir").addExtension "sig"],
-        dest in parts dst ++ #[dst.withExtension "ir", (dst.withExtension "ir").addExtension "sig"] do
+    for part in frontendParts src, dest in frontendParts dst do
       IO.FS.writeBinFile dest (← IO.FS.readBinFile part)
   searchPathRef.set [source]
   let env ← importModules (names.map fun n => {module := n, importAll := true}) {} (level := .private)
@@ -377,6 +380,10 @@ def write (source output : System.FilePath) (names : Array Name)
 def verify (source view : System.FilePath) (names : Array Name) (referencePath : System.SearchPath) : IO Unit :=
   IO.FS.withTempDir fun tmp => do
     write source tmp names (some referencePath)
+    for frontend in frontends names do
+      for file in frontendParts (modToFilePath "." frontend "olean") do
+        unless (← IO.FS.readBinFile (tmp / file)) == (← IO.FS.readBinFile (view / file)) do
+          throw <| IO.userError s!"hosted frontend differs from the checked implementation for {file}"
     for owner in names do
       let rel := modToFilePath "." owner "olean"
       for file in parts rel do
