@@ -143,6 +143,7 @@ public import OmegaInit.Data.Range.Polymorphic.Map
 public import OmegaInit.Data.Range.Polymorphic.NatLemmas
 public import OmegaInit.Data.Range.Polymorphic.PRange
 public import OmegaInit.Data.Range.Polymorphic.Stream
+public import OmegaInit.Data.SInt
 public import OmegaInit.Data.SInt.Float
 public import OmegaInit.Data.SInt.Float32
 public import OmegaInit.Data.Slice.Array.Iterator
@@ -166,6 +167,7 @@ public import OmegaInit.Data.String.ToSlice
 public import OmegaInit.Data.Subtype
 public import OmegaInit.Data.Sum
 public import OmegaInit.Data.ToString.Extra
+public import OmegaInit.Data.UInt
 public import OmegaInit.Data.UInt.Basic
 public import OmegaInit.Data.UInt.BasicAux
 public import OmegaInit.Data.UInt.Lemmas

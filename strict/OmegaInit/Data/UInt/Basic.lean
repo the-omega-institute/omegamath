@@ -254,3 +254,17 @@ attribute [instance] Omega.instOrOpUSize
 attribute [instance] Omega.instXorOpUSize
 attribute [instance] Omega.instShiftLeftUSize
 attribute [instance] Omega.instShiftRightUSize
+
+port_definition Bool.toUSize with_native_code with_pinned_visibility
+port_definition USize.toBitVec32 with_native_code with_pinned_visibility
+port_definition USize.toBitVec64 with_native_code with_pinned_visibility
+port_definition instMaxUSize with_native_code with_pinned_visibility
+port_definition instMinUSize with_native_code with_pinned_visibility
+port_definition USize.ofFin with_native_code with_pinned_visibility
+
+attribute [instance] Omega.instMaxUSize
+attribute [instance] Omega.instMinUSize
+
+namespace Bool
+export _root_.Omega.Bool (toUSize)
+end Bool

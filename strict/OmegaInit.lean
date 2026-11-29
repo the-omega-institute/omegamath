@@ -51,6 +51,7 @@ public import OmegaInit.Data.Fin.MinMax
 public import OmegaInit.Data.Fin.OverflowAware
 public import OmegaInit.Data.Float
 public import OmegaInit.Data.FloatArray
+public import OmegaInit.Data.SInt
 public import OmegaInit.Data.SInt.Float
 public import OmegaInit.Data.SInt.Float32
 public import OmegaInit.Data.Format.Basic
@@ -172,6 +173,7 @@ public import OmegaInit.Data.Subtype
 public import OmegaInit.Data.Sum
 public import OmegaInit.Data.ULift
 public import OmegaInit.Data.ToString.Extra
+public import OmegaInit.Data.UInt
 public import OmegaInit.Data.UInt.BasicAux
 public import OmegaInit.Data.UInt.Basic
 public import OmegaInit.Data.UInt.Lemmas

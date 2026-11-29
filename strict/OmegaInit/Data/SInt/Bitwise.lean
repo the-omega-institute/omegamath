@@ -6,6 +6,8 @@ Authors: Markus Himmel
 module
 
 prelude
+import OmegaInit.Data.BitVec.Bootstrap
+import OmegaInit.Data.BitVec.Lemmas
 import OmegaInit.Data.UInt.Bitwise
 import OmegaInit.System.Platform
 import OmegaInit.Data.SInt.Lemmas
@@ -42,3 +44,10 @@ port_proof ISize.toBitVec_xor by_reflexivity with_pinned_visibility
 port_proof ISize.toBitVec_shiftLeft by_reflexivity with_pinned_visibility
 port_proof ISize.toBitVec_shiftRight by_reflexivity with_pinned_visibility
 port_proof ISize.toBitVec_not by_reflexivity with_pinned_visibility
+
+port_proof Bool.toBitVec_toISize by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof ISize.toBitVec_abs by_constructive_rules keeping_private_names with_pinned_visibility
+
+namespace Bool
+export _root_.Omega.Bool (toBitVec_toISize)
+end Bool

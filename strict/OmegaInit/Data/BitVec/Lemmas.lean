@@ -299,8 +299,16 @@ port_proof BitVec.lt_def._simp_1 by_reflexivity with_pinned_visibility
 port_proof BitVec.lt_asymm by_constructive_rules keeping_private_names with_pinned_visibility
 port_proof BitVec.instLawfulOrderLT by_constructive_rules keeping_private_names with_pinned_visibility
 
-port_direct_simp_rules
 
 attribute [defeq] Omega.BitVec.pow_succ
 attribute [defeq] Omega.BitVec.pow_zero
 attribute [defeq] Omega.BitVec.ofInt_natCast
+
+port_proof BitVec.setWidth_zero by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof BitVec.max_def by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof BitVec.min_def by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof BitVec.toNat_sub_of_le from OmegaChecks.InitPort.Alternatives.Word.BitVec
+port_alternative_proof BitVec.toNat_intMax from OmegaChecks.InitPort.Alternatives.Word.BitVec
+port_alternative_proof BitVec.toInt_intMax from OmegaChecks.InitPort.Alternatives.Word.BitVec
+
+port_direct_simp_rules

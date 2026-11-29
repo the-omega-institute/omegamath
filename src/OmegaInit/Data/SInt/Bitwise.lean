@@ -5,8 +5,11 @@ public import OmegaInit.Ext
 
 /-! Namespace aliases to the pinned public interface. -/
 public section
+namespace Omega.Bool
+export _root_.Bool (toBitVec_toISize)
+end Omega.Bool
 namespace Omega.ISize
-export _root_.ISize (toBitVec_and toBitVec_not toBitVec_or toBitVec_shiftLeft toBitVec_shiftRight toBitVec_xor)
+export _root_.ISize (toBitVec_abs toBitVec_and toBitVec_not toBitVec_or toBitVec_shiftLeft toBitVec_shiftRight toBitVec_xor)
 end Omega.ISize
 namespace Omega.Int16
 export _root_.Int16 (toBitVec_and toBitVec_not toBitVec_or toBitVec_shiftLeft toBitVec_shiftRight toBitVec_xor)

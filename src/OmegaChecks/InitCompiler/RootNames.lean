@@ -94,6 +94,7 @@ public def defeqTagModule (owner : Name) : Bool :=
     `OmegaInit.Data.ByteArray.Basic, `OmegaInit.Data.ByteArray.Bootstrap, `OmegaInit.Data.ByteArray.Lemmas,
     `OmegaInit.Data.BitVec.Bootstrap, `OmegaInit.Data.BitVec.Lemmas, `OmegaInit.Data.Int.Lemmas, `OmegaInit.Data.Char.Lemmas, `OmegaInit.Data.Int.ToString, `OmegaInit.Data.String.PosRaw,
     `OmegaInit.Data.String.Lemmas.Intercalate, `OmegaInit.Data.Fin.Lemmas,
+    `OmegaInit.Data.SInt.IntToBitVec, `OmegaInit.Data.UInt.IntToBitVec,
     `OmegaInit.Data.SInt.Lemmas, `OmegaInit.Data.UInt.Lemmas, `OmegaInit.GrindInstances.Ring.UInt,
     `OmegaInit.Data.Iterators.Lemmas.Combinators.Monadic.Append,
     `OmegaInit.Data.Iterators.Lemmas.Combinators.Monadic.FilterMap,
