@@ -129,4 +129,11 @@ port_definition String.Slice.instDecidableEqPos.decEq with_native_code keeping_p
 port_definition String.Slice.instDecidableEqPos with_native_code keeping_private_names with_pinned_visibility
 port_definition String.instDecidableIsAtEnd_1 with_native_code keeping_private_names with_pinned_visibility
 
+port_definition String.instLTPos_1 with_native_code keeping_private_names with_pinned_visibility
+port_definition String.instLEPos_1 with_native_code keeping_private_names with_pinned_visibility
+port_proof String.Slice.Pos.le_iff by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.Slice.Pos.lt_iff by_constructive_rules keeping_private_names with_pinned_visibility
+
 port_direct_simp_rules
+attribute [instance] Omega.String.instLTPos_1
+attribute [instance] Omega.String.instLEPos_1

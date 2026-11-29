@@ -7,7 +7,7 @@ public import OmegaInit.Data.String.Defs
 /-! Namespace aliases to the pinned public interface. -/
 public section
 namespace Omega
-export _root_ (ByteArray.utf8Decode?.go ByteArray.utf8Decode?.go.eq_1 ByteArray.utf8Decode?.go.eq_def ByteArray.utf8Decode?.go.match_1 String.Pos.Raw.extract.go₁ String.Pos.Raw.extract.go₁.match_1 String.Pos.Raw.extract.go₂ String.Pos.Raw.extract.match_1 String.Pos.Raw.get?.match_1 String.Pos.Raw.isValidForSlice.eq_def String.Pos.Raw.utf8GetAux.match_1 String.Pos.get.congr_simp String.Pos.get.eq_1 String.Slice.Pos.get.congr_simp String.decodeChar.congr_simp)
+export _root_ (ByteArray.utf8Decode?.go ByteArray.utf8Decode?.go.eq_1 ByteArray.utf8Decode?.go.eq_def ByteArray.utf8Decode?.go.match_1 String.Pos.Raw.extract.go₁ String.Pos.Raw.extract.go₁.match_1 String.Pos.Raw.extract.go₂ String.Pos.Raw.extract.match_1 String.Pos.Raw.get?.match_1 String.Pos.Raw.isValidForSlice.eq_def String.Pos.Raw.utf8GetAux.match_1 String.Pos.get.congr_simp String.Pos.get.eq_1 String.Slice.Pos.get.congr_simp String.Slice.Pos.mk.congr_simp String.decodeChar.congr_simp)
 end Omega
 namespace Omega.ByteArray
 export _root_.ByteArray (utf8Decode? utf8Decode?_empty)
@@ -40,5 +40,5 @@ namespace Omega.String.Slice
 export _root_.String.Slice (copy copy_eq_copy_sliceTo endPos_copy getUTF8Byte_copy getUTF8Byte_eq_getUTF8Byte_copy pos rawEndPos_copy rawEndPos_sliceTo sliceFrom sliceTo startPos_copy toByteArray_copy utf8ByteSize_copy utf8ByteSize_copy_eq_sub utf8ByteSize_sliceFrom utf8ByteSize_sliceTo)
 end Omega.String.Slice
 namespace Omega.String.Slice.Pos
-export _root_.String.Slice.Pos (copy copy_eq_append_get get get_copy get_eq_get_ofSliceFrom get_eq_utf8DecodeChar isUTF8FirstByte_byte next ofCopy_copy ofSliceFrom ofSliceFrom_endPos ofSliceFrom_inj ofSliceFrom_startPos ofSliceTo offset_copy offset_ofSliceFrom offset_str offset_str_le_offset_endExclusive str utf8ByteSize_byte)
+export _root_.String.Slice.Pos (copy copy_eq_append_get get get_copy get_eq_get_ofSliceFrom get_eq_utf8DecodeChar isUTF8FirstByte_byte le_ofSliceFrom lt_next next ofCopy_copy ofSliceFrom ofSliceFrom_endPos ofSliceFrom_inj ofSliceFrom_lt_ofSliceFrom_iff ofSliceFrom_startPos ofSliceTo offset_copy offset_next offset_ofSliceFrom offset_str offset_str_le_offset_endExclusive str utf8ByteSize_byte)
 end Omega.String.Slice.Pos

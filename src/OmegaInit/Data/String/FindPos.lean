@@ -4,6 +4,9 @@ public import OmegaInit.Data.String.Basic
 
 /-! Namespace aliases to the pinned public interface. -/
 public section
+namespace Omega
+export _root_ (String.Slice.posLE.eq_def)
+end Omega
 namespace Omega.String.Slice
 export _root_.String.Slice (posLE posLT)
 end Omega.String.Slice

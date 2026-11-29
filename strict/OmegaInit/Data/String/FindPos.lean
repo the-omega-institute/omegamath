@@ -15,3 +15,5 @@ port_definition String.Slice.posLE with_native_code keeping_private_names with_p
 port_definition String.Slice.posLT with_native_code keeping_private_names with_pinned_visibility
 port_alternative_proof String.Slice.Pos.prev._proof_3 from OmegaChecks.InitPort.Alternatives.StringSlice by_constructive_rules keeping_private_names
 port_definition String.Slice.Pos.prev with_native_code keeping_private_names with_pinned_visibility
+
+port_proof String.Slice.posLE.eq_def by_pointwise_recursion with_pinned_visibility

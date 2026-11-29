@@ -17,7 +17,7 @@ namespace Omega.List
 export _root_.List (utf8Encode_append utf8Encode_cons utf8Encode_nil utf8Encode_singleton)
 end Omega.List
 namespace Omega.String
-export _root_.String (Pos Slice append append_assoc append_singleton endPos exists_eq_ofList fromUTF8 instAssociativeHAppend instDecidableIsAtEnd_1 instHAddRawSlice instInhabitedPos_1 instLEPos intercalate join offset_endPos offset_startPos pushn pushn_eq_repeat_push rawEndPos_eq_zero_iff singleton_eq_ofList size_toByteArray startPos toByteArray_append toByteArray_empty toByteArray_inj toByteArray_ofList toByteArray_push toByteArray_singleton toSlice toUTF8 toUTF8_eq_toByteArray utf8ByteSize_append utf8ByteSize_empty utf8ByteSize_eq_zero_iff)
+export _root_.String (Pos Slice append append_assoc append_singleton endPos exists_eq_ofList fromUTF8 instAssociativeHAppend instDecidableIsAtEnd_1 instHAddRawSlice instInhabitedPos_1 instLEPos instLEPos_1 instLTPos_1 intercalate join offset_endPos offset_startPos pushn pushn_eq_repeat_push rawEndPos_eq_zero_iff singleton_eq_ofList size_toByteArray startPos toByteArray_append toByteArray_empty toByteArray_inj toByteArray_ofList toByteArray_push toByteArray_singleton toSlice toUTF8 toUTF8_eq_toByteArray utf8ByteSize_append utf8ByteSize_empty utf8ByteSize_eq_zero_iff)
 end Omega.String
 namespace Omega.String.Pos
 export _root_.String.Pos (casesOn ext isValid le_iff mk offset rec recOn)
@@ -35,5 +35,5 @@ namespace Omega.String.Slice
 export _root_.String.Slice (Pos byteIdx_rawEndPos casesOn endExclusive endPos getUTF8Byte instDecidableEqPos isEmpty mk offset_endPos offset_startInclusive_add_self offset_startPos rawEndPos rec recOn startInclusive startInclusive_le_endExclusive startPos str utf8ByteSize utf8ByteSize_eq)
 end Omega.String.Slice
 namespace Omega.String.Slice.Pos
-export _root_.String.Slice.Pos (IsAtEnd byte casesOn ext ext_iff isAtEnd_iff isValidForSlice mk noConfusion noConfusionType offset rec recOn)
+export _root_.String.Slice.Pos (IsAtEnd byte casesOn ext ext_iff isAtEnd_iff isValidForSlice le_iff lt_iff mk noConfusion noConfusionType offset rec recOn)
 end Omega.String.Slice.Pos
