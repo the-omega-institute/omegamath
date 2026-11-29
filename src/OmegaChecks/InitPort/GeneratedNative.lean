@@ -463,8 +463,9 @@ private unsafe def install (source publicSource : Environment) (lib out : System
           !OmegaChecks.InitPort.EffectRun.isOriginal ci true && !OmegaChecks.InitPort.PointerComparison.isOriginal ci true then continue
       let upstream := InitKernelPort.originalName d.name
       -- An IR entry also registers the declaration's owner on ordinary server imports.
-      -- The pinned compiler lowers private no-confusion eliminators at their call sites.
-      if isPrivateName d.name && isNoConfusion env d.name && (IR.findEnvDecl source upstream).isNone then continue
+      -- Respect the pinned compiler's inlining of private field projections and eliminators.
+      if isPrivateName d.name && (isNoConfusion env d.name || (env.getProjectionFnInfo? d.name).isSome) &&
+          (IR.findEnvDecl source upstream).isNone then continue
       if unaryNat && largeWordSizes.contains upstream then continue
       if (isExtern source upstream || (getImplementedBy? source upstream).isSome) && !arrayDefinition upstream then continue
       candidates := candidates.push d.name
