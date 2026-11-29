@@ -4,6 +4,7 @@ public import OmegaInit.BinderNameHint
 public import OmegaInit.ByCases
 public import OmegaInit.Classical
 public import OmegaInit.Coe
+public import OmegaInit.Control
 public import OmegaInit.Control.Do
 public import OmegaInit.Control.EState
 public import OmegaInit.Control.Except
@@ -57,6 +58,7 @@ public import OmegaInit.Data.Iterators.Combinators.Take
 public import OmegaInit.Data.Iterators.Combinators.ULift
 public import OmegaInit.Data.Iterators.Consumers.Access
 public import OmegaInit.Data.Iterators.Consumers.Collect
+public import OmegaInit.Data.Iterators.Consumers.Monadic
 public import OmegaInit.Data.Iterators.Consumers.Monadic.Access
 public import OmegaInit.Data.Iterators.Consumers.Monadic.Collect
 public import OmegaInit.Data.Iterators.Consumers.Monadic.Loop
@@ -142,6 +144,7 @@ public import OmegaInit.Grind.Ordered.Module
 public import OmegaInit.Grind.Ordered.Order
 public import OmegaInit.Grind.Ordered.Ring
 public import OmegaInit.Grind.PP
+public import OmegaInit.Grind.Ring
 public import OmegaInit.Grind.Ring.Basic
 public import OmegaInit.Grind.Ring.CommSemiringAdapter
 public import OmegaInit.Grind.Ring.CommSolver
