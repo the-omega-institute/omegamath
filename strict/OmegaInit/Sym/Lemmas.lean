@@ -62,14 +62,19 @@ Lean.Sym.BitVec.le_eq_false Lean.Sym.BitVec.le_eq_true Lean.Sym.BitVec.lt_eq_fal
 Lean.Sym.BitVec.lt_eq_true Lean.Sym.Fin.le_eq_false Lean.Sym.Fin.le_eq_true Lean.Sym.Fin.lt_eq_false
 Lean.Sym.Fin.lt_eq_true -/
 
+/- Open: Lean.Sym.Bool.eq_eq_true is equivalent to the two closed equations
+(true = true) = True and (false = false) = True. Lean.Sym.Bool.eq_eq_false is
+equivalent to (false = true) = False and (true = false) = False.
+BooleanReflection.positiveBooleanIff and negativeBooleanIff prove both directions. -/
+
 /- Open reflection rules. BooleanReflection derives (false = true) = False from each rule.
-Lean.Sym.Bool.eq_eq_false Lean.Sym.Int16.le_eq_false Lean.Sym.Int16.lt_eq_false
+Lean.Sym.Int16.le_eq_false Lean.Sym.Int16.lt_eq_false
 Lean.Sym.Int32.le_eq_false Lean.Sym.Int32.lt_eq_false Lean.Sym.Int64.le_eq_false
 Lean.Sym.Int64.lt_eq_false Lean.Sym.Int8.le_eq_false Lean.Sym.Int8.lt_eq_false
 Lean.Sym.Rat.lt_eq_false -/
 
 /- Open reflection rules. BooleanReflection derives (true = true) = True from each rule.
-Lean.Sym.Bool.eq_eq_true Lean.Sym.Int16.le_eq_true Lean.Sym.Int16.lt_eq_true
+Lean.Sym.Int16.le_eq_true Lean.Sym.Int16.lt_eq_true
 Lean.Sym.Int32.le_eq_true Lean.Sym.Int32.lt_eq_true Lean.Sym.Int64.le_eq_true
 Lean.Sym.Int64.lt_eq_true Lean.Sym.Int8.le_eq_true Lean.Sym.Int8.lt_eq_true Lean.Sym.Rat.lt_eq_true -/
 

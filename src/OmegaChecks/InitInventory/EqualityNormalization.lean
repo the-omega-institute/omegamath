@@ -237,6 +237,22 @@ theorem ofBooleanDecision (rule : type_of% @Lean.Sym.Bool.eq_eq_true) : TrueBit 
 theorem ofNegativeDecision (rule : type_of% @Lean.Sym.Bool.eq_eq_false) : FalseBit :=
   rule false true rfl
 
+/-- The two equal pairs exhaust successful Boolean equality tests. -/
+theorem positiveBooleanIff : (type_of% @Lean.Sym.Bool.eq_eq_true) ↔ TrueBit ∧ FalseEqualsFalse := by
+  constructor
+  · intro rule
+    exact ⟨rule true true rfl, rule false false rfl⟩
+  · rintro ⟨tt, ff⟩ a b h
+    cases a <;> cases b <;> first | exact ff | exact tt | cases h
+
+/-- Both orientations of the unequal pair occur among the failed tests. -/
+theorem negativeBooleanIff : (type_of% @Lean.Sym.Bool.eq_eq_false) ↔ FalseBit ∧ TrueEqualsFalse := by
+  constructor
+  · intro rule
+    exact ⟨rule false true rfl, rule true false rfl⟩
+  · rintro ⟨ft, tf⟩ a b h
+    cases a <;> cases b <;> first | exact ft | exact tf | cases h
+
 theorem swappedOfFalseLeft (rule : type_of% @Bool.false_eq) : Swapped := (rule true).symm
 
 theorem swappedOfTrueLeft (rule : type_of% @Bool.true_eq) : Swapped := rule false
