@@ -506,6 +506,40 @@ private theorem equality {a b : R} (h : a = b) (w : Bool) : equalAt w a b := by
   · exact h
   · exact congrArg Prod.fst h
 
+
+/-- Refinement preserves equality. Equality of representatives is full equality
+at the root and equality of constant terms at the leaf. -/
+theorem equalSpec (w : Bool) (a b : R) :
+    equalAt w a b ↔ a = b ∨ w = true ∧ a.1 = b.1 := by
+  cases w with
+  | false => exact ⟨Or.inl, (·.elim id (fun h => nomatch h.1))⟩
+  | true => exact ⟨fun h => .inr ⟨rfl, h⟩, (·.elim (congrArg Prod.fst) And.right)⟩
+
+theorem equalityPersists (w v : Bool) (h : later w v) (a b : R) (eq : equalAt w a b) :
+    equalAt v a b := (equalSpec v a b).mpr <|
+  ((equalSpec w a b).mp eq).imp_right fun k => ⟨h k.1, k.2⟩
+
+/-- Weak comparison factors through the equality at each stage. -/
+theorem comparisonRespects (w : Bool) {a b x y : R} (ax : equalAt w a x) (by' : equalAt w b y) :
+    leAt w a b ↔ leAt w x y := by
+  have equiv {m n : R} (e : equalAt w m n) : leAt w m n ∧ leAt w n m := by
+    cases (equalSpec w m n).mp e with
+    | inl eq => cases eq; exact ⟨weakRefl _ _, weakRefl _ _⟩
+    | inr k => exact ⟨.inr ⟨k.2, .inl k.1⟩, .inr ⟨k.2.symm, .inl k.1⟩⟩
+  have ax' := equiv ax
+  have by'' := equiv by'
+  exact ⟨fun h => weakTrans ax'.2 (weakTrans h by''.1),
+    fun h => weakTrans ax'.1 (weakTrans h by''.2)⟩
+
+/-- Every leaf section has a root representative. At the root ε is distinct
+from zero as a polynomial, yet fails persistent nonzero because they agree at the leaf. -/
+theorem infinitesimal :
+    (∀ q : Rat, (scalar q).1 = q) ∧
+    ¬equalAt false epsilon (scalar 0) ∧ equalAt true epsilon (scalar 0) ∧
+    ¬(∀ v, later false v → ¬equalAt v epsilon (scalar 0)) :=
+  ⟨fun _ => rfl, fun h => (by decide +kernel : (1 : Rat) ≠ 0) (congrArg (fun x : R => x.2.1) h),
+    rfl, fun h => h true (fun _ => rfl) rfl⟩
+
 /-- An inequality at a world persists through all its refinements. Nonzero
 therefore tests the constant term, even at the root. -/
 theorem nonzero (w : Bool) (a : R) :
@@ -669,6 +703,7 @@ def replay (source strict : Environment) : IO Unit := do
     ``ringNegativeProduct, ``ringMixedRight, ``ringMixedLeft, ``ringNonnegativeProduct,
     ``ringProductSigns, ``ringSquare, ``moduleCone, ``ringCone,
     ``TwoWorlds.rootRing, ``TwoWorlds.fieldLaws, ``TwoWorlds.operations,
+    ``TwoWorlds.equalSpec, ``TwoWorlds.equalityPersists, ``TwoWorlds.comparisonRespects, ``TwoWorlds.infinitesimal,
     ``TwoWorlds.nonzero, ``TwoWorlds.strictSpec, ``TwoWorlds.orderLaws, ``TwoWorlds.orderedProducts,
     ``TwoWorlds.inverseFailures, ``TwoWorlds.multiplicationFailures, ``TwoWorlds.divisionFailures]
   for root in roots do
