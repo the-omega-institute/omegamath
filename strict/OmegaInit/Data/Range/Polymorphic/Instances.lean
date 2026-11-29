@@ -18,3 +18,5 @@ port_alternative_proof Std.Rxc.instIsAlwaysFiniteOfLawfulHasSize from OmegaCheck
 port_alternative_proof Std.Rxi.instIsAlwaysFiniteOfLawfulHasSize from OmegaChecks.InitPort.Alternatives.Collect.Range by_constructive_rules
 port_alternative_proof Std.Rxo.instIsAlwaysFiniteOfLawfulHasSize from OmegaChecks.InitPort.Alternatives.Collect.Range by_constructive_rules
 port_alternative_proof Std.Rxo.LawfulHasSize.of_closed from OmegaChecks.InitPort.Alternatives.Collect.Range by_constructive_rules
+
+attribute [instance] Omega.Std.Rxi.instIsAlwaysFiniteOfLawfulHasSize

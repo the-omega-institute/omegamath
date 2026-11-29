@@ -204,3 +204,5 @@ port_proof Option.isSome_iff_exists using isSomeIffExists
 end Omega.Option
 
 port_proof Option.dite_none_right_eq_some by_constructive_rules keeping_private_names with_pinned_visibility
+
+port_proof Option.map_eq_some_iff by_constructive_rules keeping_private_names with_pinned_visibility
