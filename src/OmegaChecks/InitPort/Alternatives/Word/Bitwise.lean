@@ -72,6 +72,12 @@ public theorem UInt64.not_zero : type_of% @_root_.UInt64.not_zero := by
 public theorem UInt64.not_neg_one : type_of% @_root_.UInt64.not_neg_one := by
   exact (congrArg (fun x : UInt64 => ~~~x) UInt64.not_zero.symm).trans UInt64.not_not
 
+public theorem UInt8.ofNat_shiftLeft : type_of% @_root_.UInt8.ofNat_shiftLeft := by
+  intro a b small
+  apply UInt8.toNat.inj
+  rw [UInt8.toNat_shiftLeft, UInt8.toNat_ofNat' (n := b), Nat.mod_eq_of_lt (Nat.lt_trans small (Nat.lt_pow_self Nat.one_lt_two)),
+    Nat.mod_eq_of_lt small, UInt8.toNat_ofNat', UInt8.toNat_ofNat', Nat.mod_two_pow_shiftLeft_mod_two_pow]
+
 public theorem UInt16.ofNat_shiftLeft : type_of% @_root_.UInt16.ofNat_shiftLeft := by
   intro a b small
   apply UInt16.toNat.inj
@@ -157,9 +163,59 @@ private theorem add_lt_wordSize {a b w : Nat} (ha : a < w) (hb : b < w) : a+b < 
   cases w with
   | zero => exact False.elim (Nat.not_lt_zero _ ha)
   | succ w =>
-    have lt := Nat.lt_two_pow_self (n := w)
     rw [Nat.pow_succ, Nat.mul_two]
-    omega
+    exact Nat.add_lt_add
+      (Nat.lt_of_le_of_lt (Nat.le_of_lt_succ ha) Nat.lt_two_pow_self)
+      (Nat.lt_of_le_of_lt (Nat.le_of_lt_succ hb) Nat.lt_two_pow_self)
+
+private theorem shiftLeftBySum {b c w : Nat} (a : Nat) (h : b + c < w) :
+    (a <<< ((b + c) % 2 ^ w % w)) % 2 ^ w =
+    ((a <<< (b % w) % 2 ^ w) <<< (c % w)) % 2 ^ w := by
+  rw [Nat.mod_eq_of_lt (Nat.lt_trans h Nat.lt_two_pow_self), Nat.mod_eq_of_lt h,
+    Nat.mod_eq_of_lt (Nat.lt_of_le_of_lt (Nat.le_add_right b c) h),
+    Nat.mod_eq_of_lt (Nat.lt_of_le_of_lt (Nat.le_add_left c b) h),
+    Nat.mod_two_pow_shiftLeft_mod_two_pow, Nat.shiftLeft_add]
+
+public theorem UInt8.shiftLeft_add_of_toNat_lt : type_of% @_root_.UInt8.shiftLeft_add_of_toNat_lt := by
+  intro a b c h
+  apply UInt8.toNat.inj
+  rw [UInt8.toNat_shiftLeft, UInt8.toNat_add, UInt8.toNat_shiftLeft, UInt8.toNat_shiftLeft]
+  exact shiftLeftBySum _ h
+
+public theorem UInt16.shiftLeft_add_of_toNat_lt : type_of% @_root_.UInt16.shiftLeft_add_of_toNat_lt := by
+  intro a b c h
+  apply UInt16.toNat.inj
+  rw [UInt16.toNat_shiftLeft, UInt16.toNat_add, UInt16.toNat_shiftLeft, UInt16.toNat_shiftLeft]
+  exact shiftLeftBySum _ h
+
+public theorem UInt32.shiftLeft_add_of_toNat_lt : type_of% @_root_.UInt32.shiftLeft_add_of_toNat_lt := by
+  intro a b c h
+  apply UInt32.toNat.inj
+  rw [UInt32.toNat_shiftLeft, UInt32.toNat_add, UInt32.toNat_shiftLeft, UInt32.toNat_shiftLeft]
+  exact shiftLeftBySum _ h
+
+public theorem UInt64.shiftLeft_add_of_toNat_lt : type_of% @_root_.UInt64.shiftLeft_add_of_toNat_lt := by
+  intro a b c h
+  apply UInt64.toNat.inj
+  rw [UInt64.toNat_shiftLeft, UInt64.toNat_add, UInt64.toNat_shiftLeft, UInt64.toNat_shiftLeft]
+  exact shiftLeftBySum _ h
+
+public theorem USize.shiftLeft_add_of_toNat_lt : type_of% @_root_.USize.shiftLeft_add_of_toNat_lt := by
+  intro a b c h
+  apply USize.toNat.inj
+  rw [USize.toNat_shiftLeft, USize.toNat_add, USize.toNat_shiftLeft, USize.toNat_shiftLeft]
+  exact shiftLeftBySum _ h
+
+public theorem UInt8.shiftLeft_add : type_of% @_root_.UInt8.shiftLeft_add := by
+  intro a b c hb hc h
+  have width : (8 : UInt8).toNat = 8 :=
+    (@UInt8.toNat_ofNat 8).trans (Nat.mod_eq_of_lt Nat.lt_two_pow_self)
+  have smallB := UInt8.lt_iff_toNat_lt.mp hb
+  have smallC := UInt8.lt_iff_toNat_lt.mp hc
+  have sum := UInt8.lt_iff_toNat_lt.mp h
+  rw [width] at smallB smallC sum
+  rw [UInt8.toNat_add, Nat.mod_eq_of_lt (add_lt_wordSize smallB smallC)] at sum
+  exact UInt8.shiftLeft_add_of_toNat_lt sum
 
 public theorem UInt16.shiftLeft_add : type_of% @_root_.UInt16.shiftLeft_add := by
   intro a b c hb hc h
@@ -204,6 +260,94 @@ public theorem USize.shiftLeft_add : type_of% @_root_.USize.shiftLeft_add := by
   rw [width] at smallB smallC sum
   rw [USize.toNat_add, Nat.mod_eq_of_lt (add_lt_wordSize smallB smallC)] at sum
   exact USize.shiftLeft_add_of_toNat_lt sum
+
+public theorem Fin.ofNat_val_eq_self : type_of% @_root_.Fin.ofNat_val_eq_self :=
+  fun x => Fin.ext (Nat.mod_eq_of_lt x.isLt)
+
+public theorem UInt32.toUSize_shiftRight : type_of% @_root_.UInt32.toUSize_shiftRight := by
+  intro a b
+  apply USize.toNat.inj
+  have bounded := Nat.lt_of_lt_of_le (Nat.mod_lt b.toNat (by decide : 0 < 32)) System.Platform.le_numBits
+  rw [UInt32.toNat_toUSize, UInt32.toNat_shiftRight, USize.toNat_shiftRight, UInt32.toNat_toUSize,
+    USize.toNat_mod, UInt32.toNat_toUSize, USize.toNat_ofNat_of_lt
+      (Nat.lt_of_le_of_lt System.Platform.le_numBits Nat.lt_two_pow_self), Nat.mod_eq_of_lt bounded]
+
+public theorem USize.toUInt64_shiftRight : type_of% @_root_.USize.toUInt64_shiftRight := by
+  intro a b
+  apply UInt64.toNat.inj
+  have bounded := Nat.lt_of_lt_of_le (Nat.mod_lt b.toNat System.Platform.numBits_pos) System.Platform.numBits_le
+  rw [USize.toNat_toUInt64, USize.toNat_shiftRight, UInt64.toNat_shiftRight, USize.toNat_toUInt64,
+    UInt64.toNat_mod, USize.toNat_toUInt64, UInt64.toNat_ofNat_of_lt'
+      (Nat.lt_of_le_of_lt System.Platform.numBits_le Nat.lt_two_pow_self), Nat.mod_eq_of_lt bounded]
+
+public theorem UInt8.toUSize_shiftLeft_of_lt : type_of% @_root_.UInt8.toUSize_shiftLeft_of_lt := by
+  intro x y small
+  apply (UInt8.toUSize_eq_mod_256_iff _ _).mpr
+  have lt := UInt8.lt_iff_toNat_lt.mp small
+  rw [UInt8.toNat_ofNat_of_lt Nat.lt_two_pow_self] at lt
+  have widened : y.toUSize < 8 := by
+    apply USize.lt_iff_toNat_lt.mpr
+    rw [UInt8.toNat_toUSize, USize.toNat_ofNat_of_lt
+      (Nat.lt_of_le_of_lt (Nat.le_trans (by decide : 8 ≤ 32) System.Platform.le_numBits) Nat.lt_two_pow_self)]
+    exact lt
+  rw [USize.toUInt8_shiftLeft _ _ widened, UInt8.toUInt8_toUSize, UInt8.toUInt8_toUSize]
+
+public theorem UInt16.toUSize_shiftLeft_of_lt : type_of% @_root_.UInt16.toUSize_shiftLeft_of_lt := by
+  intro x y small
+  apply (UInt16.toUSize_eq_mod_65536_iff _ _).mpr
+  have lt := UInt16.lt_iff_toNat_lt.mp small
+  rw [UInt16.toNat_ofNat_of_lt Nat.lt_two_pow_self] at lt
+  have widened : y.toUSize < 16 := by
+    apply USize.lt_iff_toNat_lt.mpr
+    rw [UInt16.toNat_toUSize, USize.toNat_ofNat_of_lt
+      (Nat.lt_of_le_of_lt (Nat.le_trans (by decide : 16 ≤ 32) System.Platform.le_numBits) Nat.lt_two_pow_self)]
+    exact lt
+  rw [USize.toUInt16_shiftLeft _ _ widened, UInt16.toUInt16_toUSize, UInt16.toUInt16_toUSize]
+
+public theorem UInt32.toUSize_shiftLeft_of_lt : type_of% @_root_.UInt32.toUSize_shiftLeft_of_lt := by
+  intro x y small
+  apply (UInt32.toUSize_eq_mod_4294967296_iff _ _).mpr
+  have lt := UInt32.lt_iff_toNat_lt.mp small
+  rw [UInt32.toNat_ofNat_of_lt Nat.lt_two_pow_self] at lt
+  have widened : y.toUSize < 32 := by
+    apply USize.lt_iff_toNat_lt.mpr
+    rw [UInt32.toNat_toUSize, USize.toNat_ofNat_of_lt
+      (Nat.lt_of_le_of_lt (Nat.le_trans (by decide : 32 ≤ 32) System.Platform.le_numBits) Nat.lt_two_pow_self)]
+    exact lt
+  rw [USize.toUInt32_shiftLeft _ _ widened, UInt32.toUInt32_toUSize, UInt32.toUInt32_toUSize]
+
+public theorem UInt8.toUInt16_shiftLeft_of_lt : type_of% @_root_.UInt8.toUInt16_shiftLeft_of_lt := by
+  intro x y small
+  apply (UInt8.toUInt16_eq_mod_256_iff _ _).mpr
+  have lt := UInt8.lt_iff_toNat_lt.mp small
+  rw [UInt8.toNat_ofNat_of_lt Nat.lt_two_pow_self] at lt
+  have widened : y.toUInt16 < 8 := by
+    apply UInt16.lt_iff_toNat_lt.mpr
+    rw [UInt8.toNat_toUInt16, UInt16.toNat_ofNat_of_lt (Nat.lt_of_le_of_lt (by decide : 8 ≤ 16) Nat.lt_two_pow_self)]
+    exact lt
+  rw [UInt16.toUInt8_shiftLeft _ _ widened, UInt8.toUInt8_toUInt16, UInt8.toUInt8_toUInt16]
+
+public theorem UInt8.toUInt32_shiftLeft_of_lt : type_of% @_root_.UInt8.toUInt32_shiftLeft_of_lt := by
+  intro x y small
+  apply (UInt8.toUInt32_eq_mod_256_iff _ _).mpr
+  have lt := UInt8.lt_iff_toNat_lt.mp small
+  rw [UInt8.toNat_ofNat_of_lt Nat.lt_two_pow_self] at lt
+  have widened : y.toUInt32 < 8 := by
+    apply UInt32.lt_iff_toNat_lt.mpr
+    rw [UInt8.toNat_toUInt32, UInt32.toNat_ofNat_of_lt (Nat.lt_of_le_of_lt (by decide : 8 ≤ 32) Nat.lt_two_pow_self)]
+    exact lt
+  rw [UInt32.toUInt8_shiftLeft _ _ widened, UInt8.toUInt8_toUInt32, UInt8.toUInt8_toUInt32]
+
+public theorem UInt8.toUInt64_shiftLeft_of_lt : type_of% @_root_.UInt8.toUInt64_shiftLeft_of_lt := by
+  intro x y small
+  apply (UInt8.toUInt64_eq_mod_256_iff _ _).mpr
+  have lt := UInt8.lt_iff_toNat_lt.mp small
+  rw [UInt8.toNat_ofNat_of_lt Nat.lt_two_pow_self] at lt
+  have widened : y.toUInt64 < 8 := by
+    apply UInt64.lt_iff_toNat_lt.mpr
+    rw [UInt8.toNat_toUInt64, UInt64.toNat_ofNat_of_lt (Nat.lt_of_le_of_lt (by decide : 8 ≤ 64) Nat.lt_two_pow_self)]
+    exact lt
+  rw [UInt64.toUInt8_shiftLeft _ _ widened, UInt8.toUInt8_toUInt64, UInt8.toUInt8_toUInt64]
 
 public theorem UInt16.toUInt32_shiftLeft_of_lt : type_of% @_root_.UInt16.toUInt32_shiftLeft_of_lt := by
   intro x y small
