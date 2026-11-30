@@ -1407,6 +1407,10 @@ private def checkGrindPatterns (strict pinned : Environment) (owner : Name) (idx
       | .global (.ematch t) => [`List.getElem?_nil, `List.contains_eq_mem, `List.length_tail, `List.getElem?_append].any
           (fun n => t.origin == .decl n)
       | _ => false
+    else if owner == `OmegaInit.Data.Vector.Monadic && !strict.contains `Omega.Vector.mapM_append then
+      source.filter fun
+        | .global (.ematch t) => t.origin != .decl `Vector.mapM_append
+        | _ => true
     else if owner == `OmegaInit.Data.Array.Find && !strict.contains `Omega.Array.isNone_idxOf? then
       source.filter fun
         | .global (.ematch t) => t.origin != .decl `Array.isNone_idxOf?
