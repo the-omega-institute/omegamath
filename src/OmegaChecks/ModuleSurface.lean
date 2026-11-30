@@ -146,7 +146,8 @@ private def hasPinnedUnbox (owner : Name) : Bool :=
     `OmegaInit.Data.Range.Polymorphic.RangeIterator, `OmegaInit.Data.Slice.Array.Iterator].contains owner
 
 private def hasPinnedGrindPatterns (owner : Name) : Bool :=
-  #[`OmegaInit.Data.Vector.Algebra,
+  #[`OmegaInit.Data.Vector.Basic, `OmegaInit.Data.Vector.Lemmas,
+    `OmegaInit.Data.Vector.Algebra,
     `OmegaInit.Data.Vector.Count, `OmegaInit.Data.Vector.Find, `OmegaInit.Data.Vector.Monadic,
     `OmegaInit.Data.Vector.Attach, `OmegaInit.Data.Vector.MapIdx, `OmegaInit.Data.Vector.Range, `OmegaInit.Data.Vector.Zip,
     `OmegaInit.Data.Array.Count, `OmegaInit.Data.Array.Find, `OmegaInit.Data.Array.Range,
@@ -972,7 +973,7 @@ private def checkElaboration (env full : Environment) (reference? : Option Envir
     if owner == `OmegaInit.Data.Nat.ToString && ext == Meta.Grind.normExt.ext.name then continue
     if hasPinnedGrindPatterns owner &&
         ext == Meta.Grind.grindExt.ext.name then continue
-    if #[`OmegaInit.Ext, `OmegaInit.Data.FloatArray.Basic].contains owner && ext == Meta.Ext.extExtension.ext.name then continue
+    if #[`OmegaInit.Ext, `OmegaInit.Data.FloatArray.Basic, `OmegaInit.Data.Vector.Lemmas].contains owner && ext == Meta.Ext.extExtension.ext.name then continue
     if #[`OmegaInit.Ext, `OmegaInit.Grind.Ext].contains owner && ext == Meta.Grind.grindExt.ext.name then continue
     if owner == `OmegaInit.Data.List.Basic &&
         #[Meta.recExt.name, Elab.Structural.eqnInfoExt.name].contains ext then
@@ -1440,6 +1441,10 @@ private def checkGrindPatterns (strict pinned : Environment) (owner : Name) (idx
       | .global (.ematch t) => [`List.getElem?_nil, `List.contains_eq_mem, `List.length_tail, `List.getElem?_append].any
           (fun n => t.origin == .decl n)
       | _ => false
+    else if owner == `OmegaInit.Data.Vector.Lemmas && !strict.contains `Omega.Vector.toArray_mapM then
+      source.filter fun
+        | .global (.ematch t) => t.origin != .decl `Vector.toArray_mapM
+        | _ => true
     else if owner == `OmegaInit.Data.Vector.Monadic && !strict.contains `Omega.Vector.mapM_append then
       source.filter fun
         | .global (.ematch t) => t.origin != .decl `Vector.mapM_append
@@ -1469,10 +1474,13 @@ private def checkGrindPatterns (strict pinned : Environment) (owner : Name) (idx
     else source
   unless actual.size == expected.size do throw <| IO.userError s!"grind rule count differs in {owner}"
   for (entry, original) in actual.zip expected do
-    let .global (.ematch a) := entry | throw <| IO.userError s!"unexpected grind entry in {owner}"
-    let .global (.ematch b) := original | throw <| IO.userError s!"unexpected upstream grind entry in {owner}"
-    unless InitCompiler.GrindPatterns.same a (← IO.ofExcept (InitCompiler.GrindPatterns.translate b)) do
-      throw <| IO.userError s!"grind pattern differs for {b.proof}"
+    match entry, original with
+    | .global (.ematch a), .global (.ematch b) =>
+      unless InitCompiler.GrindPatterns.same a (← IO.ofExcept (InitCompiler.GrindPatterns.translate b)) do
+        throw <| IO.userError s!"grind pattern differs for {b.proof}"
+    | .global (.ext a), .global (.ext b) =>
+      unless a == InitKernelPort.portName b do throw <| IO.userError s!"grind ext rule differs for {b}"
+    | _, _ => throw <| IO.userError s!"unexpected grind entry in {owner}"
 
 /-- Compare an entire method-specification simp module in registration order. Both
 sides must export global theorem entries, with the same proof and discrimination keys. -/
@@ -1652,7 +1660,7 @@ def check (strict : Environment) (full? : Option Environment := none) : IO (Arra
       if port == `OmegaInit.Grind.Ext || (port == `OmegaInit.Ext && strict.contains `Omega.Prod.ext) then
         let some officialIdx := reference.getModuleIdx? official | throw <| IO.userError s!"missing {official}"
         checkExt strict reference idx officialIdx
-      if port == `OmegaInit.Data.FloatArray.Basic then
+      if #[`OmegaInit.Data.FloatArray.Basic, `OmegaInit.Data.Vector.Lemmas].contains port then
         checkExt strict reference idx (reference.getModuleIdx? official).get! (includeGrind := false)
       if hasPinnedGrindPatterns port then
         let some officialIdx := reference.getModuleIdx? official | throw <| IO.userError s!"missing {official}"

@@ -121,3 +121,5 @@ port_proof Fin.ne_of_lt by_constructive_rules keeping_private_names with_pinned_
 port_proof Fin.le_of_lt by_constructive_rules keeping_private_names with_pinned_visibility
 
 port_proof Fin.cast_refl by_reflexivity with_pinned_visibility
+
+port_proof Fin.val_eq_zero by_constructive_rules keeping_private_names with_pinned_visibility

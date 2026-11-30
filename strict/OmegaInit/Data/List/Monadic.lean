@@ -5,6 +5,7 @@ Authors: Parikshit Khanna, Jeremy Avigad, Leonardo de Moura, Floris van Doorn, M
 -/
 module
 prelude
+import all OmegaInit.Data.List.Control
 public import OmegaInit.Data.List.Attach
 public import OmegaInit.Data.List.Control
 import OmegaInit.Data.List.Lemmas
@@ -97,5 +98,7 @@ map/bind or bind/map laws in their induction steps.
 List.allM_eq_not_anyM_not, applied to the singleton Unit list in the Boolean
 reader monad, implies SingletonAll.ListReaderEquality. The two reader functions
 agree on both inputs and have different kernel normal forms. -/
+
+port_proof List.anyM_cons by_reflexivity with_pinned_visibility
 
 port_defeq_tags

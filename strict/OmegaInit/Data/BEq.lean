@@ -6,6 +6,7 @@ Authors: Mario Carneiro, Markus Himmel
 module
 prelude
 import OmegaInit.Data.Bool
+import OmegaInit.SimpLemmas
 public import OmegaInit.Core
 
 port_native_records PartialEquivBEq
@@ -23,3 +24,5 @@ attribute [instance 100] Omega.instEquivBEqOfLawfulBEq
 port_proof BEq.comm by_constructive_rules keeping_private_names with_pinned_visibility
 
 port_alternative_proof equivBEq_of_iff_apply_eq from OmegaChecks.InitPort.Alternatives.StringSearch by_constructive_rules keeping_private_names
+
+port_proof bne_comm by_constructive_rules keeping_private_names with_pinned_visibility

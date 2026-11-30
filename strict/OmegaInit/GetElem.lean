@@ -93,3 +93,5 @@ port_proof getElem!_neg by_constructive_rules keeping_private_names with_pinned_
 
 port_definition Lean.Syntax.instGetElemNatTrue with_native_code keeping_private_names with_pinned_visibility
 attribute [instance] Omega.Lean.Syntax.instGetElemNatTrue
+
+port_proof some_eq_getElem?_iff by_constructive_rules keeping_private_names with_pinned_visibility

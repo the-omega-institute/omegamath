@@ -686,8 +686,15 @@ public theorem List.getLast?_flatMap : type_of% @_root_.List.getLast?_flatMap :=
   induction xs with
   | nil => rfl
   | cons x xs ih =>
+    have findAppend {γ δ : Type _} (f : γ → Option δ) (a b : _root_.List γ) :
+        (a ++ b).findSome? f = (a.findSome? f).or (b.findSome? f) := by
+      induction a with
+      | nil => rfl
+      | cons x xs hi =>
+        rw [List.cons_append, List.findSome?_cons, List.findSome?_cons]
+        cases f x <;> simp only [hi, Option.or]
     rw [_root_.List.flatMap_cons, _root_.List.getLast?_append, ih,
-      _root_.List.reverse_cons, _root_.List.findSome?_append, _root_.List.findSome?_cons]
+      _root_.List.reverse_cons, findAppend, _root_.List.findSome?_cons]
     cases (f x).getLast? <;> rfl
 
 end OmegaChecks.InitPort.Alternatives

@@ -205,3 +205,9 @@ port_proof bne_self_eq_false by_constructive_rules keeping_private_names with_pi
 
 port_alternative_proof bne_iff_ne from OmegaChecks.InitPort.Alternatives.GrindNatModule
 port_alternative_proof decide_not from OmegaChecks.InitPort.Alternatives.GrindNatModule
+
+port_proof Bool.not_not by_constructive_rules keeping_private_names with_pinned_visibility
+
+namespace Bool
+export _root_.Omega.Bool (not_not)
+end Bool
