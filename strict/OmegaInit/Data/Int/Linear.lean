@@ -653,9 +653,12 @@ port_alternative_proof Int.Internal.Linear.dvd_unsat from OmegaChecks.InitPort.A
 port_proof Int.Internal.Linear.Poly.gcdCoeffs.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
 
 
+port_proof Int.Internal.Linear.instReflBEqPoly by_constructive_rules keeping_private_names with_pinned_visibility
+
 attribute [instance] Omega.Int.Internal.Linear.instInhabitedExpr
 attribute [instance] Omega.Int.Internal.Linear.instBEqExpr
 attribute [instance] Omega.Int.Internal.Linear.instBEqPoly
+attribute [instance] Omega.Int.Internal.Linear.instReflBEqPoly
 
 port_alternative_proof Int.Internal.Linear.eq_unsat_coeff from OmegaChecks.InitPort.Alternatives.GrindLinear by_constructive_rules keeping_private_names
 port_private_declaration Int.Internal.Linear.le_of_le'._proof_1_2 by_constructive_rules keeping_private_names

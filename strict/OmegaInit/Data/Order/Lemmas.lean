@@ -133,6 +133,13 @@ port_proof Std.min_self by_constructive_rules keeping_private_names with_pinned_
 port_proof Std.not_gt_of_lt by_constructive_rules keeping_private_names with_pinned_visibility
 port_proof Std.trichotomous_of_rel_or_eq_or_rel_swap by_constructive_rules keeping_private_names with_pinned_visibility
 
+port_proof Std.le_max by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.instAssociativeMaxOfIsLinearOrderOfLawfulOrderMax by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.min_le by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.instAssociativeMinOfIsLinearOrderOfLawfulOrderMin by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.instEquivBEqOfLawfulOrderBEqOfIsPreorder by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.instLawfulBEqOfLawfulOrderBEqOfIsPartialOrder by_constructive_rules keeping_private_names with_pinned_visibility
+
 attribute [instance] Omega.Std.instIrreflOfAsymm
 attribute [instance] Omega.Std.instReflOfTotal
 attribute [instance] Omega.Std.instAntisymmOfAsymm
@@ -153,14 +160,18 @@ attribute [scoped instance] instLT
 end Omega.Classical.Order
 attribute [instance] Omega.Classical.Order.instLawfulOrderLT
 attribute [instance] Omega.Std.instSymmEqBoolBeqTrueOfLawfulOrderBEq
+attribute [instance] Omega.Std.instEquivBEqOfLawfulOrderBEqOfIsPreorder
+attribute [instance] Omega.Std.instLawfulBEqOfLawfulOrderBEqOfIsPartialOrder
 attribute [instance] Omega.Std.instMinEqOrOfIsLinearOrderOfLawfulOrderInf
 attribute [instance] Omega.Std.instIdempotentOpMinOfMinEqOr
+attribute [instance] Omega.Std.instAssociativeMinOfIsLinearOrderOfLawfulOrderMin
 attribute [instance] Omega.Std.instLawfulOrderLeftLeaningMinOfIsLinearOrderOfLawfulOrderInf
 attribute [instance] Omega.Std.instLawfulOrderLeftLeaningMin
 attribute [instance] Omega.Std.lawfulOrderLeftLeaningMin_minOfLe
 attribute [instance] Omega.Std.instMaxEqOrOfIsLinearOrderOfLawfulOrderSup
 attribute [instance] Omega.Std.instMaxSubtypeOfMaxEqOr
 attribute [instance] Omega.Std.instIdempotentOpMaxOfMaxEqOr
+attribute [instance] Omega.Std.instAssociativeMaxOfIsLinearOrderOfLawfulOrderMax
 attribute [instance] Omega.Std.instLawfulOrderLeftLeaningMaxOfIsLinearOrderOfLawfulOrderSup
 attribute [instance] Omega.Std.instLawfulOrderLeftLeaningMax
 attribute [instance] Omega.Std.lawfulOrderSup_maxOfLe
