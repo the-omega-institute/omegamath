@@ -133,7 +133,6 @@ port_definition Std.Rxo.Iterator.step with_native_code keeping_private_names wit
 port_proof Std.Rxo.instIteratorIteratorIdOfUpwardEnumerableOfDecidableLT.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
 
 
-
 attribute [local instance] Omega.Std.Rxc.Iterator._sizeOf_inst
 attribute [local instance] Omega.Std.Rxc.instIteratorIteratorIdOfUpwardEnumerableOfDecidableLE
 attribute [local instance] Omega.Std.Rxc.Iterator.instLawfulDeterministicIterator
@@ -241,11 +240,6 @@ attribute [instance] Omega.Std.Rxi.Iterator.instFinite
 attribute [instance] Omega.Std.Rxi.Iterator.instProductive
 attribute [instance] Omega.Std.Rxi.Iterator.instIteratorAccess
 attribute [instance] Omega.Std.Rxi.Iterator.instLawfulDeterministicIterator
-
-port_proof InvImage.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
-port_proof Nat.lt_wfRel.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
-port_proof Std.Iter.step.eq_1 by_constructive_rules exposing_proof keeping_private_names with_pinned_visibility
-port_proof Std.IterM.step.eq_1 by_constructive_rules exposing_proof keeping_private_names with_pinned_visibility
 
 port_direct_simp_rules
 
