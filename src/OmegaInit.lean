@@ -133,11 +133,11 @@ public import OmegaInit.Data.String.Legacy
 public import OmegaInit.Data.String.Lemmas.Hashable
 public import OmegaInit.Data.String.Lemmas.Intercalate
 public import OmegaInit.Data.String.Lemmas.Iter
+public import OmegaInit.Data.String.Lemmas.Iterate
 public import OmegaInit.Data.String.Lemmas.Length
 public import OmegaInit.Data.String.Lemmas.Modify
 public import OmegaInit.Data.String.Lemmas.Pattern.Char
 public import OmegaInit.Data.String.Lemmas.Pattern.Memcmp
-public import OmegaInit.Data.String.Lemmas.Iterate
 public import OmegaInit.Data.String.Lemmas.Search
 public import OmegaInit.Data.String.Lemmas.Slice
 public import OmegaInit.Data.String.Lemmas.Splits
@@ -150,6 +150,7 @@ public import OmegaInit.Data.String.Slice
 public import OmegaInit.Data.String.Stream
 public import OmegaInit.Data.String.Subslice
 public import OmegaInit.Data.String.Substring
+public import OmegaInit.Data.String.TakeDrop
 public import OmegaInit.Data.String.ToSlice
 public import OmegaInit.Data.Subtype
 public import OmegaInit.Data.Sum

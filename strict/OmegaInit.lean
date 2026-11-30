@@ -147,6 +147,7 @@ public import OmegaInit.Data.String.Subslice
 public import OmegaInit.Data.String.Iterate
 public import OmegaInit.Data.String.Search
 public import OmegaInit.Data.String.Substring
+public import OmegaInit.Data.String.TakeDrop
 public import OmegaInit.Data.String.Extra
 
 public import OmegaInit.Data.String.Lemmas.Iterate

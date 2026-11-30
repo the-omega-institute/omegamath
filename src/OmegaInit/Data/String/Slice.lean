@@ -15,10 +15,10 @@ namespace Omega
 export _root_ (String.Slice.SplitInclusiveIterator.instIteratorId.match_1 String.Slice.SplitInclusiveIterator.instIteratorId.match_3 String.Slice.SplitIterator.instIteratorIdSubslice.match_1 String.Slice.SplitIterator.instIteratorIdSubslice.match_3 String.Slice.SplitIterator.instIteratorIdSubslice.match_5 String.Slice.lines.lineMap)
 end Omega
 namespace Omega.String.Slice
-export _root_.String.Slice (SplitInclusiveIterator SplitIterator all back back? beq contains dropPrefix? dropSuffix? find find? front front? hash instBEq instHAppend instHashable intercalate isInt isNat join lines replace revFind? skipPrefix? skipPrefixWhile skipSuffix? split splitInclusive splitToSubslice toInt! toInt? toNat! toNat?)
+export _root_.String.Slice (SplitInclusiveIterator SplitIterator all back back? beq contains drop dropEnd dropEndWhile dropPrefix dropPrefix? dropSuffix dropSuffix? dropWhile endsWith find find? front front? hash instBEq instHAppend instHashable intercalate isInt isNat join lines replace revAll revFind? skipPrefix? skipPrefixWhile skipSuffix? skipSuffixWhile split splitInclusive splitToSubslice startsWith take takeEnd takeEndWhile takeWhile toInt! toInt? toNat! toNat? toString trimAscii trimAsciiEnd trimAsciiStart)
 end Omega.String.Slice
 namespace Omega.String.Slice.Pos
-export _root_.String.Slice.Pos (revSkip? skip? skipWhile)
+export _root_.String.Slice.Pos (revSkip? revSkipWhile skip? skipWhile)
 end Omega.String.Slice.Pos
 namespace Omega.String.Slice.SplitInclusiveIterator
 export _root_.String.Slice.SplitInclusiveIterator (atEnd casesOn instIteratorId operating rec recOn)
