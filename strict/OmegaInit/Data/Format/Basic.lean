@@ -28,13 +28,13 @@ port_inductive Std.Format
 
 port_definition Std.Format.instBEqFlattenBehavior.beq with_native_code keeping_private_names with_pinned_visibility
 port_definition Std.Format.instBEqFlattenBehavior with_native_code keeping_private_names with_pinned_visibility
-attribute [instance] Omega.Std.Format.instBEqFlattenBehavior
+attribute [local instance] Omega.Std.Format.instBEqFlattenBehavior
 
 port_definition Std.instInhabitedFormat.default with_native_code keeping_private_names with_pinned_visibility
 port_definition Std.instInhabitedFormat with_native_code keeping_private_names with_pinned_visibility
-attribute [instance] Omega.Std.instInhabitedFormat
+attribute [local instance] Omega.Std.instInhabitedFormat
 port_definition Std.Format.instAppend with_native_code
-attribute [instance] Omega.Std.Format.instAppend
+attribute [local instance] Omega.Std.Format.instAppend
 port_definition Std.Format.bracket with_native_code
 port_definition Std.Format.paren with_native_code
 
@@ -85,7 +85,7 @@ port_private_declaration Std.Format.instBEqFlattenAllowability.beq._sparseCasesO
 port_private_declaration Std.Format.instBEqFlattenAllowability.beq.match_1 keeping_private_names
 port_definition Std.Format.instBEqFlattenAllowability.beq with_native_code keeping_private_names with_pinned_visibility
 port_definition Std.Format.instBEqFlattenAllowability with_native_code keeping_private_names with_pinned_visibility
-attribute [instance] Omega.Std.Format.instBEqFlattenAllowability
+attribute [local instance] Omega.Std.Format.instBEqFlattenAllowability
 port_definition Std.Format.instInhabitedSpaceResult.default with_native_code keeping_private_names with_pinned_visibility
 port_private_declaration Std.Format.instInhabitedSpaceResult keeping_private_names
 port_private_declaration Std.Format.spaceUptoLine'.match_1 keeping_private_names
@@ -118,6 +118,118 @@ checked by hasStrictConstructorIff. -/
 
 port_definition Std.Format.sbracket with_native_code keeping_private_names with_pinned_visibility
 port_definition Std.instToFormatFormat with_native_code keeping_private_names with_pinned_visibility
-attribute [instance] Omega.Std.instToFormatFormat
+attribute [local instance] Omega.Std.instToFormatFormat
 port_definition Std.instToFormatString with_native_code keeping_private_names with_pinned_visibility
+attribute [local instance] Omega.Std.instToFormatString
+
+port_definition Std.Format.FlattenAllowability.ctorElimType with_native_code keeping_private_names with_pinned_visibility
+port_definition Std.Format.FlattenAllowability.ctorElim with_native_code keeping_private_names with_pinned_visibility
+port_definition Std.Format.FlattenAllowability.allow.elim with_native_code keeping_private_names with_pinned_visibility
+port_definition Std.Format.FlattenAllowability.noConfusionType with_native_code keeping_private_names with_pinned_visibility
+port_definition Std.Format.FlattenAllowability.noConfusion with_native_code keeping_private_names with_pinned_visibility
+port_definition Std.Format.FlattenAllowability.allow.noConfusion with_native_code keeping_private_names with_pinned_visibility
+port_proof Std.Format.FlattenAllowability.allow.inj by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Std.Format.FlattenAllowability._sizeOf_1 keeping_private_names with_pinned_visibility
+port_definition Std.Format.FlattenAllowability._sizeOf_inst keeping_private_names with_pinned_visibility
+port_proof Std.Format.FlattenAllowability.allow.sizeOf_spec by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Std.Format.FlattenAllowability.disallow.elim with_native_code keeping_private_names with_pinned_visibility
+port_proof Std.Format.FlattenAllowability.disallow.sizeOf_spec by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Std.Format.FlattenBehavior._sizeOf_1 keeping_private_names with_pinned_visibility
+port_definition Std.Format.FlattenBehavior._sizeOf_inst keeping_private_names with_pinned_visibility
+port_proof Std.Format.FlattenBehavior.allOrNone.sizeOf_spec by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.Format.FlattenBehavior.fill.sizeOf_spec by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Std.Format.MonadPrettyFormat.ctorIdx with_native_code keeping_private_names with_pinned_visibility
+port_definition Std.Format.MonadPrettyFormat.noConfusionType with_native_code keeping_private_names with_pinned_visibility
+port_definition Std.Format.MonadPrettyFormat.noConfusion with_native_code keeping_private_names with_pinned_visibility
+port_definition Std.Format.MonadPrettyFormat.mk.noConfusion with_native_code keeping_private_names with_pinned_visibility
+port_definition Std.Format.ctorIdx with_native_code keeping_private_names with_pinned_visibility
+port_definition Std.Format.ctorElimType with_native_code keeping_private_names with_pinned_visibility
+port_definition Std.Format.ctorElim with_native_code keeping_private_names with_pinned_visibility
+port_definition Std.Format.align.elim with_native_code keeping_private_names with_pinned_visibility
+port_definition Std.Format.nest.elim with_native_code keeping_private_names with_pinned_visibility
+port_definition Std.Format.group.elim with_native_code keeping_private_names with_pinned_visibility
+port_definition Std.Format.line.elim with_native_code keeping_private_names with_pinned_visibility
+port_definition Std.Format.text.elim with_native_code keeping_private_names with_pinned_visibility
+port_definition Std.Format.tag.elim with_native_code keeping_private_names with_pinned_visibility
+port_definition Std.Format.nil.elim with_native_code keeping_private_names with_pinned_visibility
+port_definition Std.Format.append.elim with_native_code keeping_private_names with_pinned_visibility
+port_definition Std.Format.noConfusionType with_native_code keeping_private_names with_pinned_visibility
+port_definition Std.Format.noConfusion with_native_code keeping_private_names with_pinned_visibility
+port_definition Std.Format.align.noConfusion with_native_code keeping_private_names with_pinned_visibility
+port_proof Std.Format.align.inj by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Std.Format._sizeOf_1 keeping_private_names with_pinned_visibility
+port_definition Std.Format._sizeOf_inst keeping_private_names with_pinned_visibility
+port_proof Std.Format.align.sizeOf_spec by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Std.Format.append.noConfusion with_native_code keeping_private_names with_pinned_visibility
+port_proof Std.Format.append.inj by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.Format.append.sizeOf_spec by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.Format.brecOn.eq by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Std.Format.defIndent with_native_code keeping_private_names with_pinned_visibility
+port_definition Std.Format.defUnicode with_native_code keeping_private_names with_pinned_visibility
+port_definition Std.Format.group.noConfusion with_native_code keeping_private_names with_pinned_visibility
+port_proof Std.Format.group.inj by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.Format.group.sizeOf_spec by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Std.Format.nestD with_native_code keeping_private_names with_pinned_visibility
+port_definition Std.Format.indentD with_native_code keeping_private_names with_pinned_visibility
+port_definition Std.Format.instCoeString with_native_code keeping_private_names with_pinned_visibility
+port_definition Std.Format.instInhabitedFlattenBehavior.default with_native_code keeping_private_names with_pinned_visibility
+port_definition Std.Format.instInhabitedFlattenBehavior with_native_code keeping_private_names with_pinned_visibility
+port_private_declaration Std.Format.isEmpty.match_1 by_constructive_rules keeping_private_names
+port_definition Std.Format.isEmpty._f with_native_code keeping_private_names with_pinned_visibility
+port_definition Std.Format.isEmpty keeping_private_names with_pinned_visibility
+port_structural_code Std.Format.isEmpty on_arg 1 keeping_private_names
+port_private_declaration Std.Format.isNil._sparseCasesOn_1 by_constructive_rules keeping_private_names
+port_private_declaration Std.Format.isNil.match_1 by_constructive_rules keeping_private_names
+port_definition Std.Format.isNil keeping_private_names with_pinned_visibility
+port_structural_code Std.Format.isNil on_arg 1 using
+  fun fmt => Omega.Std.Format.casesOn (motive := fun _ => Omega.Bool) fmt
+    Omega.Bool.true Omega.Bool.false (fun _ => Omega.Bool.false) (fun _ => Omega.Bool.false)
+    (fun _ _ => Omega.Bool.false) (fun _ _ => Omega.Bool.false)
+    (fun _ _ => Omega.Bool.false) (fun _ _ => Omega.Bool.false)
+port_definition Std.Format.join with_native_code keeping_private_names with_pinned_visibility
+port_private_declaration Std.Format.joinSuffix.match_1 by_constructive_rules keeping_private_names
+port_definition Std.Format.joinSuffix with_native_code keeping_private_names with_pinned_visibility
+port_proof Std.Format.line.sizeOf_spec by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Std.Format.nest.noConfusion with_native_code keeping_private_names with_pinned_visibility
+port_proof Std.Format.nest.inj by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.Format.nest.sizeOf_spec by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.Format.nil.sizeOf_spec by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration Std.Format.prefixJoin.match_1 by_constructive_rules keeping_private_names
+port_definition Std.Format.prefixJoin with_native_code keeping_private_names with_pinned_visibility
+port_definition Std.Format.tag.noConfusion with_native_code keeping_private_names with_pinned_visibility
+port_proof Std.Format.tag.inj by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.Format.tag.sizeOf_spec by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Std.Format.text.noConfusion with_native_code keeping_private_names with_pinned_visibility
+port_proof Std.Format.text.inj by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.Format.text.sizeOf_spec by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Std.ToFormat.ctorIdx with_native_code keeping_private_names with_pinned_visibility
+port_definition Std.ToFormat.noConfusionType with_native_code keeping_private_names with_pinned_visibility
+port_definition Std.ToFormat.noConfusion with_native_code keeping_private_names with_pinned_visibility
+port_definition Std.ToFormat.mk.noConfusion with_native_code keeping_private_names with_pinned_visibility
+
+attribute [instance] Omega.Std.Format.FlattenBehavior._sizeOf_inst
+attribute [instance] Omega.Std.Format.instInhabitedFlattenBehavior
+attribute [instance] Omega.Std.Format.instBEqFlattenBehavior
+attribute [instance] Omega.Std.Format._sizeOf_inst
+attribute [instance] Omega.Std.instInhabitedFormat
+attribute [instance] Omega.Std.Format.instAppend
+attribute [instance] Omega.Std.Format.instCoeString
+attribute [instance] Omega.Std.Format.FlattenAllowability._sizeOf_inst
+attribute [instance] Omega.Std.Format.instBEqFlattenAllowability
+attribute [instance] Omega.Std.instToFormatFormat
 attribute [instance] Omega.Std.instToFormatString
+
+port_direct_simp_rules
+
+port_grind_pattern Std.Format.FlattenBehavior.allOrNone.sizeOf_spec
+port_grind_pattern Std.Format.FlattenBehavior.fill.sizeOf_spec
+port_grind_pattern Std.Format.nil.sizeOf_spec
+port_grind_pattern Std.Format.line.sizeOf_spec
+port_grind_pattern Std.Format.align.sizeOf_spec
+port_grind_pattern Std.Format.text.sizeOf_spec
+port_grind_pattern Std.Format.nest.sizeOf_spec
+port_grind_pattern Std.Format.append.sizeOf_spec
+port_grind_pattern Std.Format.group.sizeOf_spec
+port_grind_pattern Std.Format.tag.sizeOf_spec
+port_grind_pattern Std.Format.FlattenAllowability.allow.sizeOf_spec
+port_grind_pattern Std.Format.FlattenAllowability.disallow.sizeOf_spec

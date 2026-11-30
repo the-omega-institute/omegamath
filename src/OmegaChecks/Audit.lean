@@ -31,7 +31,8 @@ private def checkUpstreamNames (strict publicStrict : Environment) : IO Unit := 
   let mut owners ← OmegaChecks.ModuleSurface.officialModules strict lib
   let targets := (owners.filter (·.getRoot == `Mathlib)).map fun name => s!"@mathlib/+{name}:olean"
   unless owners.isEmpty do
-    let build ← OmegaChecks.ModuleSurface.referenceLake (#["build", "+OmegaChecks.Interface.Equations"] ++ targets)
+    let support := #["+OmegaChecks.Interface.Equations", "+OmegaChecks.InitCompiler.ProofRules"]
+    let build ← OmegaChecks.ModuleSurface.referenceLake (#["build"] ++ support ++ targets)
     let proc ← IO.Process.spawn build
     unless (← proc.wait) == 0 do throw <| IO.userError s!"failed to build upstream interfaces {owners}"
     let reference ← IO.Process.output (← OmegaChecks.ModuleSurface.referenceLake #["env", "printenv", "LEAN_PATH"])

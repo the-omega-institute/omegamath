@@ -1,31 +1,48 @@
 module
 public import Init.Data.Repr
+public import OmegaInit.Control.Id
 public import OmegaInit.Data.Format.Basic
+public import OmegaInit.Data.UInt.BasicAux
 public import OmegaInit.Prelude
 
 /-! Namespace aliases to the pinned public interface. -/
 public section
 namespace Omega
-export _root_ (Repr ReprAtom hexDigitRepr instReprAtomInt instReprList instReprListOfReprAtom instReprNat instReprOption instReprRaw instReprString repr reprArg reprPrec)
+export _root_ (Repr Repr.mk.noConfusion ReprAtom hexDigitRepr instReprAtomBool instReprAtomChar instReprAtomInt instReprAtomNat instReprAtomString instReprAtomUInt16 instReprAtomUInt32 instReprAtomUInt64 instReprAtomUInt8 instReprAtomUSize instReprBool instReprChar instReprDecidable instReprEmpty instReprEmpty.match_1 instReprFin instReprId instReprId_1 instReprList instReprListOfReprAtom instReprNat instReprOption instReprPUnit instReprRaw instReprSigma instReprString instReprSubtype instReprSum instReprUInt16 instReprUInt32 instReprUInt64 instReprUInt8 instReprULift instReprUSize instReprUnit repr reprArg reprPrec reprStr)
 end Omega
+namespace Omega.Bool
+export _root_.Bool (repr)
+end Omega.Bool
 namespace Omega.Char
-export _root_.Char (quoteCore)
+export _root_.Char (quote quoteCore repr)
 end Omega.Char
+namespace Omega.Decidable
+export _root_.Decidable (repr)
+end Omega.Decidable
 namespace Omega.List
 export _root_.List (repr repr')
 end Omega.List
 namespace Omega.Nat
-export _root_.Nat (digitChar repr toDigits toDigitsCore)
+export _root_.Nat (digitChar repr reprFast subDigitChar superDigitChar toDigits toDigitsCore)
 end Omega.Nat
 namespace Omega.Option
 export _root_.Option (repr)
 end Omega.Option
 namespace Omega.Repr
-export _root_.Repr (addAppParen casesOn mk rec recOn reprPrec)
+export _root_.Repr (addAppParen casesOn ctorIdx mk noConfusion noConfusionType rec recOn reprPrec)
 end Omega.Repr
 namespace Omega.ReprAtom
-export _root_.ReprAtom (casesOn mk rec recOn)
+export _root_.ReprAtom (casesOn ctorIdx mk noConfusion noConfusionType rec recOn)
 end Omega.ReprAtom
+namespace Omega.Sigma
+export _root_.Sigma (repr)
+end Omega.Sigma
 namespace Omega.String
 export _root_.String (quote)
 end Omega.String
+namespace Omega.Sum
+export _root_.Sum (repr)
+end Omega.Sum
+namespace Omega.USize
+export _root_.USize (repr)
+end Omega.USize

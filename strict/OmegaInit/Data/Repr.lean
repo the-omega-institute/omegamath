@@ -5,6 +5,9 @@ Author: Leonardo de Moura
 -/
 module
 prelude
+public import OmegaInit.Data.UInt.BasicAux
+import OmegaInit.Data.List.Basic
+public import OmegaInit.Control.Id
 public import OmegaInit.Prelude
 public import OmegaInit.Data.Format.Basic
 import all OmegaInit.Data.Nat.Bitwise.Basic
@@ -56,10 +59,111 @@ port_definition instReprString with_native_code keeping_private_names with_pinne
 
 port_definition instReprRaw with_native_code keeping_private_names with_pinned_visibility
 
+attribute [local instance] Omega.instReprOption
+attribute [local instance] Omega.instReprNat
+attribute [local instance] Omega.instReprString
+attribute [local instance] Omega.instReprRaw
+attribute [local instance] Omega.instReprList
+attribute [local instance] Omega.instReprListOfReprAtom
+attribute [local instance] Omega.instReprAtomInt
+
+port_private_declaration Bool.repr.match_1 by_constructive_rules keeping_private_names
+port_definition Bool.repr with_native_code keeping_private_names with_pinned_visibility
+port_definition Char.quote with_native_code keeping_private_names with_pinned_visibility
+port_definition Char.repr with_native_code keeping_private_names with_pinned_visibility
+port_private_declaration Decidable.repr.match_1 by_constructive_rules keeping_private_names
+port_definition Decidable.repr with_native_code keeping_private_names with_pinned_visibility
+port_definition USize.repr with_native_code keeping_private_names with_pinned_visibility
+port_private_declaration Nat.reprArray by_constructive_rules keeping_private_names
+port_definition Nat.reprFast with_native_code keeping_private_names with_pinned_visibility
+port_definition Nat.subDigitChar with_native_code keeping_private_names with_pinned_visibility
+port_definition Nat.superDigitChar with_native_code keeping_private_names with_pinned_visibility
+port_definition Repr.ctorIdx with_native_code keeping_private_names with_pinned_visibility
+port_definition Repr.noConfusionType with_native_code keeping_private_names with_pinned_visibility
+port_definition Repr.noConfusion with_native_code keeping_private_names with_pinned_visibility
+port_definition Repr.mk.noConfusion with_native_code keeping_private_names with_pinned_visibility
+port_definition ReprAtom.ctorIdx with_native_code keeping_private_names with_pinned_visibility
+port_definition ReprAtom.noConfusionType with_native_code keeping_private_names with_pinned_visibility
+port_definition ReprAtom.noConfusion with_native_code keeping_private_names with_pinned_visibility
+port_private_declaration Sigma.repr.match_1 by_constructive_rules keeping_private_names
+port_definition Sigma.repr with_native_code keeping_private_names with_pinned_visibility
+port_private_declaration Sum.repr.match_1 by_constructive_rules keeping_private_names
+port_definition Sum.repr with_native_code keeping_private_names with_pinned_visibility
+port_definition instReprAtomBool with_native_code keeping_private_names with_pinned_visibility
+port_definition instReprAtomChar with_native_code keeping_private_names with_pinned_visibility
+port_definition instReprAtomNat with_native_code keeping_private_names with_pinned_visibility
+port_definition instReprAtomString with_native_code keeping_private_names with_pinned_visibility
+port_definition instReprAtomUInt16 with_native_code keeping_private_names with_pinned_visibility
+port_definition instReprAtomUInt32 with_native_code keeping_private_names with_pinned_visibility
+port_definition instReprAtomUInt64 with_native_code keeping_private_names with_pinned_visibility
+port_definition instReprAtomUInt8 with_native_code keeping_private_names with_pinned_visibility
+port_definition instReprAtomUSize with_native_code keeping_private_names with_pinned_visibility
+port_definition instReprBool with_native_code keeping_private_names with_pinned_visibility
+port_definition instReprChar with_native_code keeping_private_names with_pinned_visibility
+port_definition instReprDecidable with_native_code keeping_private_names with_pinned_visibility
+port_definition instReprEmpty.match_1 with_native_code keeping_private_names with_pinned_visibility
+port_definition instReprEmpty with_native_code keeping_private_names with_pinned_visibility
+port_definition instReprFin with_native_code keeping_private_names with_pinned_visibility
+port_definition instReprId._aux_1 with_native_code keeping_private_names with_pinned_visibility
+port_definition instReprId with_native_code keeping_private_names with_pinned_visibility
+port_definition instReprId_1._aux_1 with_native_code keeping_private_names with_pinned_visibility
+port_definition instReprId_1 with_native_code keeping_private_names with_pinned_visibility
+port_definition instReprPUnit with_native_code keeping_private_names with_pinned_visibility
+port_definition instReprSigma with_native_code keeping_private_names with_pinned_visibility
+port_definition instReprSubtype with_native_code keeping_private_names with_pinned_visibility
+port_definition instReprSum with_native_code keeping_private_names with_pinned_visibility
+port_definition instReprUInt16 with_native_code keeping_private_names with_pinned_visibility
+port_definition instReprUInt32 with_native_code keeping_private_names with_pinned_visibility
+port_definition instReprUInt64 with_native_code keeping_private_names with_pinned_visibility
+port_definition instReprUInt8 with_native_code keeping_private_names with_pinned_visibility
+port_definition instReprULift with_native_code keeping_private_names with_pinned_visibility
+port_definition instReprUSize with_native_code keeping_private_names with_pinned_visibility
+port_definition instReprUnit with_native_code keeping_private_names with_pinned_visibility
+port_definition reprStr with_native_code keeping_private_names with_pinned_visibility
+
+attribute [instance] Omega.instReprId
+attribute [instance] Omega.instReprId_1
+attribute [instance] Omega.instReprEmpty
+attribute [instance] Omega.instReprBool
+attribute [instance] Omega.instReprDecidable
+attribute [instance] Omega.instReprPUnit
+attribute [instance] Omega.instReprULift
+attribute [instance] Omega.instReprUnit
 attribute [instance] Omega.instReprOption
+attribute [instance] Omega.instReprSum
+attribute [instance] Omega.instReprSigma
+attribute [instance] Omega.instReprSubtype
 attribute [instance] Omega.instReprNat
+attribute [instance] Omega.instReprChar
 attribute [instance] Omega.instReprString
 attribute [instance] Omega.instReprRaw
+attribute [instance] Omega.instReprFin
+attribute [instance] Omega.instReprUInt8
+attribute [instance] Omega.instReprUInt16
+attribute [instance] Omega.instReprUInt32
+attribute [instance] Omega.instReprUInt64
+attribute [instance] Omega.instReprUSize
 attribute [instance] Omega.instReprList
 attribute [instance] Omega.instReprListOfReprAtom
+attribute [instance] Omega.instReprAtomBool
+attribute [instance] Omega.instReprAtomNat
 attribute [instance] Omega.instReprAtomInt
+attribute [instance] Omega.instReprAtomChar
+attribute [instance] Omega.instReprAtomString
+attribute [instance] Omega.instReprAtomUInt8
+attribute [instance] Omega.instReprAtomUInt16
+attribute [instance] Omega.instReprAtomUInt32
+attribute [instance] Omega.instReprAtomUInt64
+attribute [instance] Omega.instReprAtomUSize
+
+namespace Bool
+export _root_.Omega.Bool (repr)
+end Bool
+
+namespace Decidable
+export _root_.Omega.Decidable (repr)
+end Decidable
+
+namespace Nat
+export _root_.Omega.Nat (reprFast subDigitChar superDigitChar)
+end Nat
