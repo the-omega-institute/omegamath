@@ -93,6 +93,12 @@ public theorem instMonadTailOption._proof_1 {α β : Type u} {a : Option α} {f 
 @[expose] public def admissible {α : Sort u} [CCPO α] (P : α → Prop) : Prop :=
   ∀ (c : α → Prop), chain c → (∀ x, c x → P x) → ∀ s, is_sup c s → P s
 
+public theorem monotone_ite : type_of% @_root_.Lean.Order.monotone_ite := by
+  intro α β _ _ c d k₁ k₂ h₁ h₂
+  cases d with
+  | isTrue _ => exact h₁
+  | isFalse _ => exact h₂
+
 public theorem admissible_const_true {α : Sort u} [CCPO α] : admissible (fun (_ : α) => True) :=
   fun _ _ _ _ _ => trivial
 

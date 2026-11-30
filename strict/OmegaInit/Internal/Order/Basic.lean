@@ -37,18 +37,18 @@ port_definition Lean.Order.CompleteLattice.noConfusion
 port_definition Lean.Order.CompleteLattice.mk.noConfusion
 port_definition Lean.Order.CompleteLattice.ctorIdx with_native_code
 
-attribute [instance] Omega.Lean.Order.CCPO.toPartialOrder
-attribute [instance] Omega.Lean.Order.CompleteLattice.toPartialOrder
+attribute [local instance] Omega.Lean.Order.CCPO.toPartialOrder
+attribute [local instance] Omega.Lean.Order.CompleteLattice.toPartialOrder
 port_proof Lean.Order.chain_conj
 port_definition Lean.Order.instPartialOrderUnit with_native_code
-attribute [instance] Omega.Lean.Order.instPartialOrderUnit
+attribute [local instance] Omega.Lean.Order.instPartialOrderUnit
 port_proof Lean.Order.Unit.unit_le
 port_proof Lean.Order.instCCPOUnit._proof_1
 port_definition Lean.Order.instCCPOUnit with_native_code
-attribute [instance] Omega.Lean.Order.instCCPOUnit
+attribute [local instance] Omega.Lean.Order.instCCPOUnit
 port_proof Lean.Order.instCompleteLatticeUnit._proof_1
 port_definition Lean.Order.instCompleteLatticeUnit with_native_code
-attribute [instance] Omega.Lean.Order.instCompleteLatticeUnit
+attribute [local instance] Omega.Lean.Order.instCompleteLatticeUnit
 
 port_definition Lean.Order.FlatOrder
 port_definition Lean.Order.FlatOrder.mk with_native_code
@@ -60,7 +60,7 @@ port_inductive Lean.Order.FlatOrder.rel
 port_proof Lean.Order.FlatOrder.instOrder._proof_1
 port_proof Lean.Order.FlatOrder.instOrder._proof_2
 port_definition Lean.Order.FlatOrder.instOrder with_native_code
-attribute [instance] Omega.Lean.Order.FlatOrder.instOrder
+attribute [local instance] Omega.Lean.Order.FlatOrder.instOrder
 
 /- Lean.Order.CCPO.csup and Lean.Order.CompleteLattice.sup select a supremum
 from a proof of existence. On occupied subsingletons either full selector
@@ -184,3 +184,66 @@ port_alternative_proof Lean.Order.is_meet_pi from OmegaChecks.InitPort.Alternati
 port_alternative_proof Lean.Order.monotone_readerTRun from OmegaChecks.InitPort.Alternatives.InternalOrder with_equivalent_type
 port_alternative_proof Lean.Order.monotone_stateTRun from OmegaChecks.InitPort.Alternatives.InternalOrder with_equivalent_type
 port_alternative_proof Lean.Order.monotone_stateRefT'Run from OmegaChecks.InitPort.Alternatives.InternalOrder with_equivalent_type
+
+port_definition Lean.Order.ImplicationOrder keeping_private_names with_pinned_visibility
+port_proof Lean.Order.instPartialOrderPProd._proof_3 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Order.instPartialOrderPProd._proof_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Order.instPartialOrderPProd._proof_2 by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Lean.Order.instPartialOrderPProd with_native_code keeping_private_names with_pinned_visibility
+port_definition Lean.Order.PProd.chain.fst keeping_private_names with_pinned_visibility
+port_private_declaration Lean.Order.PProd.chain.chain_fst.match_1_1 by_constructive_rules keeping_private_names
+port_proof Lean.Order.PProd.chain.chain_fst by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Lean.Order.PProd.chain.snd keeping_private_names with_pinned_visibility
+port_private_declaration Lean.Order.PProd.chain.chain_snd.match_1_1 by_constructive_rules keeping_private_names
+port_proof Lean.Order.PProd.chain.chain_snd by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Lean.Order.PProd.fst keeping_private_names with_pinned_visibility
+port_proof Lean.Order.PProd.monotone_fst by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Order.PProd.monotone_mk by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Order.PProd.monotone_snd by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Lean.Order.PProd.snd keeping_private_names with_pinned_visibility
+port_definition Lean.Order.ReverseImplicationOrder keeping_private_names with_pinned_visibility
+port_alternative_definition Lean.Order.admissible from OmegaChecks.InitPort.Alternatives.InternalOrder keeping_private_names
+port_alternative_proof Lean.Order.admissible_and from OmegaChecks.InitPort.Alternatives.InternalOrder by_constructive_rules keeping_private_names
+port_alternative_proof Lean.Order.admissible_const_true from OmegaChecks.InitPort.Alternatives.InternalOrder by_constructive_rules keeping_private_names
+port_alternative_proof Lean.Order.admissible_pi from OmegaChecks.InitPort.Alternatives.InternalOrder by_constructive_rules keeping_private_names
+port_alternative_proof Lean.Order.instCCPOPProd._proof_1 from OmegaChecks.InitPort.Alternatives.InternalOrder by_constructive_rules keeping_private_names
+port_definition Lean.Order.instCCPOPProd with_native_code keeping_private_names with_pinned_visibility
+port_alternative_proof Lean.Order.admissible_pprod_fst from OmegaChecks.InitPort.Alternatives.InternalOrder by_constructive_rules keeping_private_names
+port_alternative_proof Lean.Order.admissible_pprod_snd from OmegaChecks.InitPort.Alternatives.InternalOrder by_constructive_rules keeping_private_names
+port_definition Lean.Order.instCCPOExceptT with_native_code keeping_private_names with_pinned_visibility
+port_alternative_proof Lean.Order.instCompleteLatticePProd._proof_1 from OmegaChecks.InitPort.Alternatives.InternalOrder by_constructive_rules keeping_private_names
+port_definition Lean.Order.instCompleteLatticePProd with_native_code keeping_private_names with_pinned_visibility
+port_definition Lean.Order.instPartialOrderExceptT with_native_code keeping_private_names with_pinned_visibility
+port_proof Lean.Order.instMonoBindExceptT by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Lean.Order.instPartialOrderOption._aux_1 keeping_private_names with_pinned_visibility
+port_proof Lean.Order.instPartialOrderOption._proof_5 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Order.instPartialOrderOption._proof_4 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Order.instPartialOrderOption._proof_3 by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Lean.Order.instPartialOrderOption with_native_code keeping_private_names with_pinned_visibility
+port_proof Lean.Order.is_meet_pprod by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Order.monotone_exceptTRun by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof Lean.Order.monotone_ite from OmegaChecks.InitPort.Alternatives.InternalOrder by_constructive_rules keeping_private_names
+port_definition Lean.Order.«term_⊑_» with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Order.«term⊥» with_meta_code keeping_private_names with_pinned_visibility
+
+attribute [instance] Omega.Lean.Order.CCPO.toPartialOrder
+attribute [instance] Omega.Lean.Order.CompleteLattice.toPartialOrder
+attribute [instance] Omega.Lean.Order.instPartialOrderPProd
+attribute [instance] Omega.Lean.Order.instCCPOPProd
+attribute [instance] Omega.Lean.Order.instCompleteLatticePProd
+attribute [instance] Omega.Lean.Order.instPartialOrderUnit
+attribute [instance] Omega.Lean.Order.instCCPOUnit
+attribute [instance] Omega.Lean.Order.instCompleteLatticeUnit
+attribute [instance] Omega.Lean.Order.FlatOrder.instOrder
+attribute [instance] Omega.Lean.Order.instPartialOrderOption
+attribute [instance] Omega.Lean.Order.instPartialOrderExceptT
+attribute [instance] Omega.Lean.Order.instCCPOExceptT
+attribute [instance] Omega.Lean.Order.instMonoBindExceptT
+
+port_direct_simp_rules
+
+port_defeq_tags
+
+port_grind_pattern Lean.Order.PartialOrder.rel_refl
+
+port_monotonicity_rules

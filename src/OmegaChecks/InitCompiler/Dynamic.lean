@@ -7,6 +7,9 @@ import OmegaChecks.InitPort.ReferenceModify
 import OmegaChecks.InitPort.RandomState
 import OmegaChecks.InitPort.CancelFlag
 import OmegaChecks.InitPort.StateRunner
+import OmegaChecks.InitPort.EffectRun
+import OmegaChecks.InitPort.Persistent
+import OmegaChecks.InitPort.IONative
 
 /-! Construct the abstract handles of Init.Dynamic, Init.System.Promise and Init.System.ST from their checked models. -/
 
@@ -92,6 +95,40 @@ private def addHandleDeclaration (api : LogicalHandle.API) (ci : ConstantInfo) :
     | _ => throwError "expected a reference operation"
     withExporting do
       withOptions (Elab.async.set · false) do Lean.compileDecls #[target] (logErrors := true)
+
+/-- Keep the original effect-runner types and use the real-world token from the strict allocator. -/
+@[command_parser, builtin_command_parser] def portEffectRunner := leading_parser "port_effect_runner " >> ident
+
+@[builtin_command_elab portEffectRunner] def elabPortEffectRunner : CommandElab := fun stx => do
+  unless (← getMainModule) == `OmegaInit.System.IO do throwError "expected the IO definition module"
+  let src ← officialEnvironment `Init.System.IO
+  let n := stx[1].getId
+  let some ci@(.defnInfo d) := src.find? n | throwErrorAt stx[1] "expected a pinned IO definition"
+  let target := InitKernelPort.portName n
+  let tr := InitKernelPort.translate InitKernelPort.portName
+  let runner := EffectRun.isOriginal ci false
+  let runtime := n.getPrefix == `Runtime && IONative.supported n &&
+    (!ci.isUnsafe || Persistent.isOriginal ci false)
+  unless src.getModuleIdxFor? n == src.getModuleIdx? `Init.System.IO && (runner || runtime) do
+    throwErrorAt stx[1] "unexpected effect runner or runtime operation"
+  let visible ← pinnedEnvironment #[{module := `Init.System.IO}] .exported
+  liftCoreM do
+    let value := tr (if runner then EffectRun.withInitialWorld d.value else d.value)
+    if n == `unsafeBaseIO then EffectRun.checkWorld (← withoutExporting getEnv).toKernelEnv
+    let decl := {d with name := target, type := tr d.type, value, all := [target]}
+    unless !runner || EffectRun.isOriginal (.defnInfo decl) true do throwError "unexpected strict runner"
+    let expose := visible.hasExposedBody n
+    withExporting (isExporting := expose) do Lean.addDecl (.defnDecl decl) (forceExpose := expose)
+    setReducibilityStatus target (if expose then getReducibilityStatusCore src n else .irreducible)
+    withExporting do
+      if runtime then
+        let symbol := n.mangle "omega_word_"
+        modifyEnv fun env => externAttr.ext.addEntry (asyncDecl := target) env (target, ⟨[.standard `all symbol]⟩)
+      if let some attr := Compiler.getInlineAttribute? src n then
+        setEnv (← ofExcept (Compiler.setInlineAttribute (← getEnv) target attr))
+      withOptions (fun opts => (Elab.async.set opts false).setBool `compiler.extract_closed (n != `unsafeBaseIO)) do
+        Lean.compileDecls #[target] (logErrors := true)
+      if runtime then discard <| IONative.wrapper src (← withoutExporting getEnv) target (n.mangle "omega_word_")
 
 /-- Build the checked optional read and retain the pinned atomic implementation for execution. -/
 @[command_parser, builtin_command_parser] def portReferenceModify := leading_parser "port_reference_modify"

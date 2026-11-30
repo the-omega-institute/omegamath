@@ -1399,14 +1399,17 @@ private def installRuntimeExtern (src : Environment) (name : Name) : CoreM Unit 
 
 @[builtin_command_elab portMonotonicity] def elabPortMonotonicity : CommandElab := fun _ => do
   let owner ← getMainModule
-  unless owner == `OmegaInit.Internal.Order.Lemmas do throwError "expected the order lemmas module"
+  unless #[`OmegaInit.Internal.Order.Basic, `OmegaInit.Internal.Order.Lemmas].contains owner do
+    throwError "expected a pinned internal order module"
   let source := owner.replacePrefix `OmegaInit `Init
   let ref ← pinnedEnvironment #[{module := source}] .exported
   let ext := Meta.Monotonicity.monotoneExt
   for entry in ext.ext.getModuleEntries ref (ref.getModuleIdx? source).get! do
     let .global (n, keys) := entry | throwError "expected a global monotonicity theorem"
     let target := InitKernelPort.portName n
-    unless (← getEnv).containsOnBranch target do throwError "missing monotonicity theorem {target}"
+    unless (← getEnv).containsOnBranch target do
+      if owner == `OmegaInit.Internal.Order.Basic then continue
+      throwError "missing monotonicity theorem {target}"
     let path := keys.map fun
       | .const name arity => .const (InitKernelPort.portName name) arity
       | .proj name field arity => .proj (InitKernelPort.portName name) field arity

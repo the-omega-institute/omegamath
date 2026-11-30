@@ -9,6 +9,7 @@ import OmegaChecks.InitCompiler.IntToBitVec
 import OmegaChecks.InitCompiler.GrindPatterns
 import OmegaChecks.InitCompiler.Proofs
 import OmegaChecks.InitPort.UnsafeRuntime
+import OmegaChecks.InitPort.IONative
 import OmegaChecks.InitPort.WordNative
 import OmegaChecks.InitPort.LawfulLoop
 import OmegaChecks.InitPort.PatternMatch
@@ -154,6 +155,8 @@ private def finitePatternFind (owner : Name) : Bool :=
 private def hasPinnedGrindPatterns (owner : Name) : Bool :=
   #[`OmegaInit.Data.SInt.Basic,
     `OmegaInit.Grind.Ring.CommSolver,
+    `OmegaInit.System.IO,
+    `OmegaInit.Internal.Order.Basic,
     `OmegaInit.Data.Order.Ord,
     `OmegaInit.Data.Nat.Basic,
     `OmegaInit.Data.ByteArray.Basic,
@@ -730,6 +733,12 @@ private def checkElaboration (env full : Environment) (reference? : Option Envir
       | `Omega.ShareCommon.State.mk => pure (`OmegaInit.ShareCommon, "l_ShareCommon_mkStateImpl")
       | `Omega.ShareCommon.State.shareCommon => pure (`OmegaInit.ShareCommon, "lean_state_sharecommon")
       | `Omega.EST.Out.ctorElim => pure (`OmegaInit.System.ST, "omega_est_out_elim")
+      | `Omega.Runtime.forget | `Omega.Runtime.hold | `Omega.Runtime.markMultiThreaded | `Omega.Runtime.markPersistent => do
+        let some ref := reference? | throw <| IO.userError "missing pinned runtime operation"
+        let source := InitKernelPort.originalName n
+        let symbol := source.mangle "omega_word_"
+        discard <| InitPort.IONative.wrapper ref full n symbol
+        pure (`OmegaInit.System.IO, symbol)
       | `Omega.IO.FS.hardLink => pure (`OmegaInit.System.IO, "omega_io_hard_link")
       | `Omega.IO.FS.realPath => pure (`OmegaInit.System.IO, "omega_io_real_path")
       | `Omega.IO.FS.createTempFile => pure (`OmegaInit.System.IO, "omega_io_create_temp_file")
@@ -1061,7 +1070,7 @@ private def checkElaboration (env full : Environment) (reference? : Option Envir
           unless expected.qsort Name.quickLt == actual.qsort Name.quickLt do
             throw <| IO.userError s!"incorrect sorting default tactic registrations in {owner} at {repr level}"
         continue
-      if #[`OmegaInit.Notation, `OmegaInit.Core].contains owner || hasBinderSyntax then
+      if #[`OmegaInit.Notation, `OmegaInit.Core, `OmegaInit.System.IO, `OmegaInit.Internal.Order.Basic].contains owner || hasBinderSyntax then
         let ref ← importModules #[{module := counterpart owner, importAll := true}] {} (level := .private)
         let some src := ref.getModuleIdx? (counterpart owner) | throw <| IO.userError "missing notation owner"
         let pinned := (metaExt.getModuleEntries ref src).map InitKernelPort.portName
@@ -1107,7 +1116,8 @@ private def checkElaboration (env full : Environment) (reference? : Option Envir
     if owner == `OmegaInit.Data.Iterators.Combinators.ULift && ext == Meta.Tactic.Cbv.cbvOpaqueExt.ext.name then
       continue
     if owner == `OmegaInit.WFComputable && ext == Compiler.specializeAttr.ext.name then continue
-    if owner == `OmegaInit.Internal.Order.Lemmas && ext == Meta.Monotonicity.monotoneExt.ext.name then continue
+    if #[`OmegaInit.Internal.Order.Basic, `OmegaInit.Internal.Order.Lemmas].contains owner &&
+        ext == Meta.Monotonicity.monotoneExt.ext.name then continue
     if hasPinnedCompilerRule owner && ext == Compiler.CSimp.ext.ext.name then
       continue
     if hasPinnedUnbox owner && ext == IR.UnboxResult.unboxAttr.ext.name then
@@ -1620,7 +1630,9 @@ private def checkGrindPatterns (strict pinned : Environment) (owner : Name) (idx
   let actual := ext.getModuleEntries strict idx
   if actual.isEmpty && owner == `OmegaInit.Data.List.Nat.Count then return
   let source := ext.getModuleEntries pinned officialIdx
-  let expected := if #[`OmegaInit.Data.Order.Ord,
+  let expected := if #[`OmegaInit.System.IO,
+    `OmegaInit.Internal.Order.Basic,
+    `OmegaInit.Data.Order.Ord,
     `OmegaInit.Data.Nat.Basic,
     `OmegaInit.Data.ByteArray.Basic,
     `OmegaInit.Data.SInt.Basic,
@@ -1981,10 +1993,14 @@ def check (strict : Environment) (full? : Option Environment := none) : IO (Arra
             unless Compiler.getInlineAttribute? strict name == Compiler.getInlineAttribute? reference ci.name &&
                 Elab.Term.elabAsElim.hasTag strict name == Elab.Term.elabAsElim.hasTag reference ci.name do
               throw <| IO.userError s!"compiler or eliminator attribute differs for {name}"
-      if port == `OmegaInit.Internal.Order.Lemmas then
+      if #[`OmegaInit.Internal.Order.Basic, `OmegaInit.Internal.Order.Lemmas].contains port then
         let ext := Meta.Monotonicity.monotoneExt.ext
         for level in #[OLeanLevel.exported, .server, .private] do
-          let expected := ext.getModuleEntries reference officialIdx (level := level)
+          let expected := (ext.getModuleEntries reference officialIdx (level := level)).filter fun entry =>
+            match entry with
+            | .global (name, _) => port == `OmegaInit.Internal.Order.Lemmas ||
+                strict.getModuleIdxFor? (InitKernelPort.portName name) == some idx
+            | _ => true
           let actual := ext.getModuleEntries strict idx (level := level)
           unless actual.size == expected.size && (actual.zip expected).all (fun
               | (.global (a, ks), .global (b, ls)) => a == InitKernelPort.portName b && ks == ls.map portKey

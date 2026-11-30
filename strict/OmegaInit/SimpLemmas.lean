@@ -213,3 +213,59 @@ port_proof Bool.not_not by_constructive_rules keeping_private_names with_pinned_
 namespace Bool
 export _root_.Omega.Bool (not_not)
 end Bool
+
+namespace Omega
+private theorem boolNotEqNot {a b : Bool} : Iff (Not (Eq a (Bool.not b))) (Eq a b) :=
+  Bool.rec (motive := fun a => ∀ b, Iff (Not (Eq a (Bool.not b))) (Eq a b))
+    (fun b => Bool.rec (motive := fun b => Iff (Not (Eq Bool.false (Bool.not b))) (Eq Bool.false b))
+      (Iff.intro (fun _ => rfl) (fun _ => Bool.ne_true_of_eq_false rfl))
+      (Iff.intro (fun h => False.elim (h rfl)) (fun h => False.elim (Bool.ne_true_of_eq_false rfl h))) b)
+    (fun b => Bool.rec (motive := fun b => Iff (Not (Eq Bool.true (Bool.not b))) (Eq Bool.true b))
+      (Iff.intro (fun h => False.elim (h rfl)) (fun h => False.elim (Bool.ne_false_of_eq_true rfl h)))
+      (Iff.intro (fun _ => rfl) (fun _ => Bool.ne_false_of_eq_true rfl)) b) a b
+end Omega
+port_proof Bool.not_eq_not using Omega.boolNotEqNot
+port_proof Bool.not_not_eq by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Lean.Arrow keeping_private_names with_pinned_visibility
+port_proof Lean.arrow_congr by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.arrow_congr_left by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.arrow_congr_right by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof beq_false by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof beq_self_eq_true' by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof beq_true by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof bne_self_eq_false' by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof dite_cond_congr by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof dite_eq_right_of_eq_false by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof dite_cond_eq_false by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof dite_eq_left_of_eq_true by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof dite_cond_eq_true by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof let_congr from OmegaChecks.InitPort.Alternatives.Logic by_constructive_rules keeping_private_names
+port_alternative_proof have_congr' from OmegaChecks.InitPort.Alternatives.Logic by_constructive_rules keeping_private_names
+port_proof iff_or_self by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof iff_self_or by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof instAssociativeBoolAnd by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof instAssociativeBoolOr by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof instIdempotentOpBoolAnd by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof instIdempotentOpBoolOr by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof instLawfulIdentityBoolAndTrue by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof instLawfulIdentityBoolOrFalse by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof ite_cond_congr by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof ite_cond_eq_false by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof ite_eq_left_of_eq_true by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof ite_cond_eq_true by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof let_body_congr from OmegaChecks.InitPort.Alternatives.Logic by_constructive_rules keeping_private_names
+
+attribute [instance] Omega.instLawfulIdentityBoolOrFalse
+attribute [instance] Omega.instIdempotentOpBoolOr
+attribute [instance] Omega.instLawfulIdentityBoolAndTrue
+attribute [instance] Omega.instIdempotentOpBoolAnd
+attribute [instance] Omega.instAssociativeBoolAnd
+attribute [instance] Omega.instAssociativeBoolOr
+
+port_direct_simp_rules
+
+port_defeq_tags
+
+namespace Bool
+export _root_.Omega.Bool (not_eq_not not_not_eq)
+end Bool

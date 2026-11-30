@@ -151,3 +151,22 @@ extern lean_obj_res l_IO_waitAny_x27___redArg(lean_obj_arg);
 LEAN_EXPORT lean_obj_res omega_io_wait_any_rest(lean_obj_arg tasks, lean_obj_arg world) {
     return state_result(l_IO_waitAny_x27___redArg(tasks), world);
 }
+
+extern lean_obj_res lean_runtime_forget(lean_obj_arg);
+LEAN_EXPORT lean_obj_res omega_word_Runtime_forget(lean_obj_arg value, lean_obj_arg world) {
+    return state_result(lean_runtime_forget(value), world);
+}
+
+LEAN_EXPORT lean_obj_res omega_word_Runtime_hold(lean_obj_arg value, lean_obj_arg world) {
+    return state_result(lean_runtime_hold(value), world);
+}
+
+extern lean_obj_res lean_runtime_mark_multi_threaded(lean_obj_arg);
+LEAN_EXPORT lean_obj_res omega_word_Runtime_markMultiThreaded(lean_obj_arg value, lean_obj_arg world) {
+    return state_result(lean_runtime_mark_multi_threaded(value), world);
+}
+
+extern lean_obj_res lean_runtime_mark_persistent(lean_obj_arg);
+LEAN_EXPORT lean_obj_res omega_word_Runtime_markPersistent(lean_obj_arg value, lean_obj_arg world) {
+    return state_result(lean_runtime_mark_persistent(value), world);
+}
