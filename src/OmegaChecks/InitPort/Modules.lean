@@ -16,6 +16,7 @@ import OmegaChecks.InitPort.TypeName
 meta import OmegaChecks.InitPort.TypeName
 import OmegaChecks.InitPort.NativeState
 meta import OmegaChecks.InitPort.NativeState
+import all Lean.Compiler.MetaAttr
 import all Lean.Structure
 import all Lean.Meta.MethodSpecs
 
@@ -422,6 +423,15 @@ unsafe def main (args : List String) : IO Unit := do
         e.1 != Meta.coeDeclAttr.ext.name && e.1 != Meta.coeExt.ext.name && e.1 != neverExtractAttr.ext.name && e.1 != auxRecExt.name && e.1 != aliasExtension.name &&
         e.1 != Meta.Match.Extension.extension.name && e.1 != Meta.congrKindsExt.name)) ++ replacement ++ instances ++ structures ++ congruences ++ tags
       let mut entries := entries
+      if owner == `OmegaInit.Notation || owner == `OmegaInit.BinderPredicates then
+        let declared := NameSet.ofList (cs.toList.map (·.name))
+        let mut marked := (← mkEmptyEnvironment).setMainModule owner
+        for name in metaExt.getModuleEntries source idx (level := level) do
+          let target := renamed name
+          if declared.contains target then marked := markMeta marked target
+        let tags ← mkModuleData marked .private
+        entries := entries.filter (fun e => e.1 != metaExt.name) ++
+          tags.entries.filter (fun e => e.1 == metaExt.name && !e.2.isEmpty)
       if OmegaChecks.InitCompiler.RootNames.defeqTagModule owner then
         let mut replaced := #[defeqAttr.ext.name, backwardDefeqAttr.ext.name]
         if owner == `OmegaInit.BinderNameHint then replaced := replaced.push Meta.simpExtension.ext.name
