@@ -107,6 +107,9 @@ port_inductive String.Slice.Pattern.Model.IsValidSearchFrom
 
 namespace Omega.String.Slice.Pattern.Model
 
+/- The pinned field isValidSearchFrom_toList uses Std.Iter.toList. The strict
+field uses Std.Iter.Total.toList with the available finiteness instance. Matching
+the original field, mk, rec, recOn, and casesOn types still requires Std.Iter.toList. -/
 public class LawfulToForwardSearcherModel {ρ : Type} (pat : ρ) [PatternModel pat]
     {σ : Omega.String.Slice → Type} [ToForwardSearcher pat σ]
     [∀ s, Omega.Std.Iterator (σ s) Omega.Id (SearchStep s)]

@@ -56,45 +56,45 @@ def eagerReduce.{u} {α : Sort u} (a : α) : α := a
 def flip.{u, v, w} {α : Sort u} {β : Sort v} {φ : Sort w} (f : α → β → φ) : β → α → φ :=
   fun b a => f a b
 
-theorem Function.const_apply.{u, v} {β : Sort u} {α : Sort v} {y : β} {x : α} :
+theorem Function.const_apply {β : Sort _} {α : Sort _} {y : β} {x : α} :
   Eq (Function.const α y x) y :=
   Omega.rfl
 
-theorem Function.comp_apply.{u, v, w} {β : Sort u} {δ : Sort v} {α : Sort w} {f : β → δ}
+theorem Function.comp_apply {β : Sort _} {δ : Sort _} {α : Sort _} {f : β → δ}
   {g : α → β} {x : α} : Eq (Function.comp f g x) (f (g x)) :=
   Omega.rfl
 
-theorem Function.comp_def.{u, v, w} {α : Sort u} {β : Sort v} {δ : Sort w} (f : β → δ)
+theorem Function.comp_def {α : Sort _} {β : Sort _} {δ : Sort _} (f : β → δ)
   (g : α → β) : Eq (Function.comp f g) fun x => f (g x) :=
   Omega.rfl
 
-theorem Function.const_comp.{u, v, w} {α : Sort u} {β : Sort v} {γ : Sort w} {f : α → β}
+theorem Function.const_comp {α : Sort _} {β : Sort _} {γ : Sort _} {f : α → β}
   {c : γ} : Eq (Function.comp (Function.const β c) f) (Function.const α c) :=
   Omega.rfl
 
-theorem Function.comp_const.{u, v, w} {β : Sort u} {γ : Sort v} {α : Sort w} {f : β → γ}
+theorem Function.comp_const {β : Sort _} {γ : Sort _} {α : Sort _} {f : β → γ}
   {b : β} : Eq (Function.comp f (Function.const α b)) (Function.const α (f b)) :=
   Omega.rfl
 
-theorem Function.true_comp.{u, v} {α : Sort u} {β : Sort v} {f : α → β} :
+theorem Function.true_comp {α : Sort _} {β : Sort _} {f : α → β} :
   Eq (Function.comp (fun _ => Bool.true) f) fun _ => Bool.true :=
   Omega.rfl
 
-theorem Function.false_comp.{u, v} {α : Sort u} {β : Sort v} {f : α → β} :
+theorem Function.false_comp {α : Sort _} {β : Sort _} {f : α → β} :
   Eq (Function.comp (fun _ => Bool.false) f) fun _ => Bool.false :=
   Omega.rfl
 
-theorem Function.comp_id.{u, v} {α : Sort u} {β : Sort v} (f : α → β) :
+theorem Function.comp_id {α : Sort _} {β : Sort _} (f : α → β) :
   Eq (Function.comp f id) f :=
   Omega.rfl
 
-theorem Function.id_comp.{u, v} {α : Sort u} {β : Sort v} (f : α → β) :
+theorem Function.id_comp {α : Sort _} {β : Sort _} (f : α → β) :
   Eq (Function.comp id f) f :=
   Omega.rfl
 
 def Empty.elim.{u} {C : Sort u} : Empty → C := fun x => Empty.casesOn (fun _ => C) x
 
-def PEmpty.elim.{u, v} {C : Sort u} : PEmpty.{v} → C :=
+def PEmpty.elim {C : Sort _} : PEmpty → C :=
   let motive : PEmpty → Prop := fun _ => False; fun a => False.elim (PEmpty.rec (motive := motive) a)
 
 abbrev Eq.ndrecOn.{u1, u2} {α : Sort u2} {a : α} {motive : α → Sort u1} {b : α} (h : Eq a b)
@@ -137,7 +137,7 @@ theorem Ne.irrefl.{u} {α : Sort u} {a : α} (h : Ne a a) : False := h Omega.rfl
 
 theorem Ne.symm.{u} {α : Sort u} {a b : α} (h : Ne a b) : Ne b a := fun h₁ => h h₁.symm
 
-theorem ne_comm.{u} {α : Sort u} {a b : α} : Iff (Ne a b) (Ne b a) := Iff.intro Ne.symm Ne.symm
+theorem ne_comm {α : Sort _} {a b : α} : Iff (Ne a b) (Ne b a) := Iff.intro Ne.symm Ne.symm
 
 theorem false_of_ne.{u} {α : Sort u} {a : α} : Ne a a → False := Ne.irrefl
 
@@ -223,14 +223,14 @@ theorem Iff.of_eq {a b : Prop} (h : Eq a b) : Iff a b :=
 theorem Iff.trans {a b c : Prop} (h₁ : Iff a b) (h₂ : Iff b c) : Iff a c :=
   Iff.intro (fun ha => h₂.mp (h₁.mp ha)) (fun hc => h₁.mpr (h₂.mpr hc))
 
-theorem Eq.comm.{u} {α : Sort u} {a b : α} : Iff (Eq a b) (Eq b a) := Iff.intro Eq.symm Eq.symm
+theorem Eq.comm {α : Sort _} {a b : α} : Iff (Eq a b) (Eq b a) := Iff.intro Eq.symm Eq.symm
 
-theorem eq_comm.{u} {α : Sort u} {a b : α} : Iff (Eq a b) (Eq b a) := Eq.comm
+theorem eq_comm {α : Sort _} {a b : α} : Iff (Eq a b) (Eq b a) := Eq.comm
 
-theorem HEq.comm.{u} {α β : Sort u} {a : α} {b : β} : Iff (HEq a b) (HEq b a) :=
+theorem HEq.comm {α β : Sort _} {a : α} {b : β} : Iff (HEq a b) (HEq b a) :=
   Iff.intro HEq.symm HEq.symm
 
-theorem heq_comm.{u} {α β : Sort u} {a : α} {b : β} : Iff (HEq a b) (HEq b a) := HEq.comm
+theorem heq_comm {α β : Sort _} {a : α} {b : β} : Iff (HEq a b) (HEq b a) := HEq.comm
 
 theorem Iff.symm {a b : Prop} (h : Iff a b) : Iff b a := Iff.intro h.mpr h.mp
 
@@ -250,17 +250,17 @@ theorem Or.comm {a b : Prop} : Iff (Or a b) (Or b a) := Iff.intro Or.symm Or.sym
 
 theorem or_comm {a b : Prop} : Iff (Or a b) (Or b a) := Or.comm
 
-theorem PUnit.eq_punit.{u} (a : PUnit.{u}) : Eq a PUnit.unit :=
+theorem PUnit.eq_punit (a : PUnit) : Eq a PUnit.unit :=
   PUnit.rec (motive := fun a => Eq a PUnit.unit) Omega.rfl a
 
 /-! ## Elimination and propositional laws -/
 
-def Not.elim.{u} {a : Prop} {α : Sort u} (H1 : Not a) (H2 : a) : α := absurd H2 H1
+def Not.elim {a : Prop} {α : Sort _} (H1 : Not a) (H2 : a) : α := absurd H2 H1
 
-abbrev And.elim.{u} {a b : Prop} {α : Sort u} (f : a → b → α) (h : And a b) : α :=
+abbrev And.elim {a b : Prop} {α : Sort _} (f : a → b → α) (h : And a b) : α :=
   f h.left h.right
 
-def Iff.elim.{u} {a b : Prop} {α : Sort u} (f : (a → b) → (b → a) → α) (h : Iff a b) : α :=
+def Iff.elim {a b : Prop} {α : Sort _} (f : (a → b) → (b → a) → α) (h : Iff a b) : α :=
   f h.mp h.mpr
 
 theorem Not.intro {a : Prop} (h : a → False) : Not a := h
@@ -312,9 +312,9 @@ theorem iff_of_eq {a b : Prop} : Eq a b → Iff a b := Iff.of_eq
 
 theorem neq_of_not_iff {a b : Prop} : Not (Iff a b) → Ne a b := mt Iff.of_eq
 
-theorem eq_self_iff_true.{u} {α : Sort u} (a : α) : Iff (Eq a a) True := iff_true_intro Omega.rfl
+theorem eq_self_iff_true {α : Sort _} (a : α) : Iff (Eq a a) True := iff_true_intro Omega.rfl
 
-theorem ne_self_iff_false.{u} {α : Sort u} (a : α) : Iff (Ne a a) False :=
+theorem ne_self_iff_false {α : Sort _} (a : α) : Iff (Ne a a) False :=
   not_iff_false_intro Omega.rfl
 
 theorem false_of_true_iff_false (h : Iff True False) : False := h.mp trivial
@@ -337,7 +337,7 @@ theorem iff_not_self {a : Prop} : Not (Iff a (Not a)) :=
     let hn : Not a := fun ha => h.mp ha ha
     hn (h.mpr hn)
 
-theorem heq_self_iff_true.{u} {α : Sort u} (a : α) : Iff (HEq a a) True := iff_true_intro HEq.rfl
+theorem heq_self_iff_true {α : Sort _} (a : α) : Iff (HEq a a) True := iff_true_intro HEq.rfl
 
 /-! ## Implication -/
 

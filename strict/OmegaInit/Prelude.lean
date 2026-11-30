@@ -228,10 +228,10 @@ end Omega
 
 namespace Omega.Option
 
-protected def map {α : Type u} {β : Type v} (f : α → β) : Option α → Option β :=
+protected def map {α : Type _} {β : Type _} (f : α → β) : Option α → Option β :=
   fun x => Option.casesOn (motive := fun _ => Option β) x none (fun a => some (f a))
 
-def getD {α : Type u} (opt : Option α) (dflt : α) : α :=
+def getD {α : Type _} (opt : Option α) (dflt : α) : α :=
   Option.casesOn (motive := fun _ => α) opt dflt (fun a => a)
 
 end Omega.Option
@@ -281,12 +281,12 @@ port_definition List.brecOn
 
 namespace Omega.List
 
-@[instance_reducible] def length {α : Type u} : List α → Nat := fun xs =>
+@[instance_reducible] def length {α : Type _} : List α → Nat := fun xs =>
   List.brecOn (motive := fun _ : List α => Nat) xs (fun ys below =>
     List.casesOn (motive := fun ys => List.below (motive := fun _ : List α => Nat) ys → Nat)
       ys (fun _ => Nat.zero) (fun _ _ prior => Nat.succ prior.fst) below)
 
-@[implicit_reducible] protected def append {α : Type u} : (xs ys : List α) → List α := fun xs ys =>
+@[implicit_reducible] protected def append {α : Type _} : (xs ys : List α) → List α := fun xs ys =>
   List.brecOn (motive := fun _ : List α => List α → List α) xs (fun l prior ys =>
     List.casesOn (motive := fun l =>
         List.below (motive := fun _ : List α => List α → List α) l → List α)
@@ -297,7 +297,7 @@ namespace Omega.List
     List.casesOn (motive := fun xs => List.below (motive := fun _ : List α => α → List α) xs → List α)
       xs (fun _ => cons b nil) (fun a _ prior => cons a (prior.fst b)) below) b
 
-@[implicit_reducible] def map {α : Type u} {β : Type v} (f : α → β) (l : List α) : List β :=
+@[implicit_reducible] def map {α : Type _} {β : Type _} (f : α → β) (l : List α) : List β :=
   List.brecOn (motive := fun _ : List α => List β) l (fun xs below =>
     List.casesOn (motive := fun xs => List.below (motive := fun _ : List α => List β) xs → List β)
       xs (fun _ => nil) (fun a _ prior => cons (f a) prior.fst) below)
@@ -307,15 +307,15 @@ def foldl {α : Type u} {β : Type v} (f : α → β → α) : (init : α) → L
     List.casesOn (motive := fun xs => List.below (motive := fun _ : List β => α → α) xs → α)
       xs (fun _ => acc) (fun b _ prior => prior.fst (f acc b)) below) init
 
-def lengthTRAux {α : Type u} : List α → Nat → Nat := fun xs n =>
+def lengthTRAux {α : Type _} : List α → Nat → Nat := fun xs n =>
   List.brecOn (motive := fun _ : List α => Nat → Nat) xs (fun ys below acc =>
     List.casesOn (motive := fun ys => List.below (motive := fun _ : List α => Nat → Nat) ys → Nat)
       ys (fun _ => acc) (fun _ _ prior => prior.fst (Nat.succ acc)) below) n
 
-@[no_expose] def lengthTR {α : Type u} (as : List α) : Nat := length as
+@[no_expose] def lengthTR {α : Type _} (as : List α) : Nat := length as
 attribute [irreducible] lengthTR
 
-@[implicit_reducible] def flatten {α : Type u} : List (List α) → List α := fun l =>
+@[implicit_reducible] def flatten {α : Type _} : List (List α) → List α := fun l =>
   List.brecOn (motive := fun _ : List (List α) => List α) l (fun xs below =>
     List.casesOn (motive := fun xs => List.below (motive := fun _ : List (List α) => List α) xs → List α)
       xs (fun _ => nil) (fun head _ prior => List.append head prior.fst) below)
