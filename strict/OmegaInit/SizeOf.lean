@@ -153,6 +153,10 @@ attribute [instance] Omega.Option._sizeOf_inst
 attribute [instance] Omega.List._sizeOf_inst
 attribute [instance] Omega.Array._sizeOf_inst
 attribute [instance] Omega.ByteArray._sizeOf_inst
+port_definition String._sizeOf_1 keeping_private_names with_pinned_visibility
+port_definition String._sizeOf_inst keeping_private_names with_pinned_visibility
+
+attribute [instance] Omega.String._sizeOf_inst
 attribute [instance] Omega.String.Pos.Raw._sizeOf_inst
 attribute [instance] Omega.Except._sizeOf_inst
 attribute [instance] Omega.EStateM.Result._sizeOf_inst

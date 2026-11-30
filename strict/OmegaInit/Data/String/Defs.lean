@@ -161,13 +161,25 @@ port_definition String.Slice.Pos._sizeOf_inst keeping_private_names with_pinned_
 port_direct_simp_rules
 
 attribute [instance] Omega.instAppendString
+port_proof String.instInhabitedSlice._proof_2 by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition String.instInhabitedSlice with_native_code keeping_private_names with_pinned_visibility
+port_definition String.Pos._sizeOf_1 keeping_private_names with_pinned_visibility
+port_definition String.Pos._sizeOf_inst keeping_private_names with_pinned_visibility
+port_definition String.Slice._sizeOf_1 keeping_private_names with_pinned_visibility
+port_definition String.Slice._sizeOf_inst keeping_private_names with_pinned_visibility
+
+attribute [instance] Omega.String.Pos._sizeOf_inst
 attribute [instance] Omega.String.instDecidableEqPos
 attribute [instance] Omega.String.instLEPos
 attribute [instance] Omega.String.instLTPos
+attribute [instance] Omega.String.Slice._sizeOf_inst
+attribute [instance] Omega.String.instInhabitedSlice
 attribute [instance] Omega.String.instHAddRawSlice
+attribute [instance] Omega.String.Slice.Pos._sizeOf_inst
 attribute [instance] Omega.String.Slice.instDecidableEqPos
 attribute [instance] Omega.String.instInhabitedPos_1
 attribute [instance] Omega.String.instLEPos_1
 attribute [instance] Omega.String.instLTPos_1
+attribute [instance] Omega.String.instDecidableLePos_1
 attribute [instance] Omega.String.instDecidableIsAtEnd
 attribute [instance] Omega.String.instDecidableIsAtEnd_1

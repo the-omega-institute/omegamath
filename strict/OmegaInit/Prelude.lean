@@ -1143,6 +1143,9 @@ port_definition USize.decEq with_native_code keeping_private_names with_pinned_v
 port_definition instDecidableEqUSize with_native_code keeping_private_names with_pinned_visibility
 attribute [instance] Omega.instDecidableEqUSize
 attribute [instance] Omega.instDecidableEqChar
+port_definition instInhabitedRaw with_native_code keeping_private_names with_pinned_visibility
+
+attribute [instance] Omega.instInhabitedRaw
 attribute [instance] Omega.instDecidableEqRaw
 attribute [instance] Omega.Applicative.toFunctor
 attribute [instance] Omega.Applicative.toPure
