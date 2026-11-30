@@ -10,8 +10,7 @@ public import OmegaInit.Data.String.Slice
 public import OmegaInit.Data.String.TakeDrop
 public import OmegaInit.Data.String.Lemmas.Splits
 import OmegaInit.Data.String.Lemmas.Pattern.TakeDrop.Basic
-import OmegaInit.Data.String.Lemmas.Pattern.String.Basic
-import OmegaInit.Data.String.Lemmas.Pattern.String.ForwardPattern
+import OmegaInit.Data.String.Lemmas.Pattern.String
 import OmegaInit.Data.List.Sublist
 import OmegaInit.Data.Option.Lemmas
 import OmegaInit.Data.String.Lemmas.Basic

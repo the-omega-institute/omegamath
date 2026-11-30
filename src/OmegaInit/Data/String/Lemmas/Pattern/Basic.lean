@@ -38,7 +38,7 @@ namespace Omega.String.Slice.Pattern.Model.IsValidRevSearchFrom
 export _root_.String.Slice.Pattern.Model.IsValidRevSearchFrom (casesOn matched mismatched rec recOn startPos)
 end Omega.String.Slice.Pattern.Model.IsValidRevSearchFrom
 namespace Omega.String.Slice.Pattern.Model.IsValidSearchFrom
-export _root_.String.Slice.Pattern.Model.IsValidSearchFrom (casesOn endPos matched mismatched rec recOn)
+export _root_.String.Slice.Pattern.Model.IsValidSearchFrom (casesOn endPos endPos_of_eq matched matched_of_eq mismatched mismatched_of_eq rec recOn)
 end Omega.String.Slice.Pattern.Model.IsValidSearchFrom
 namespace Omega.String.Slice.Pattern.Model.LawfulBackwardPatternModel
 export _root_.String.Slice.Pattern.Model.LawfulBackwardPatternModel (casesOn mk rec recOn skipSuffix?_eq_none_iff skipSuffix?_eq_some_iff toLawfulBackwardPattern)

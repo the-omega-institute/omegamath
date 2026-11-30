@@ -196,6 +196,25 @@ open _root_.String.Slice.Pattern _root_.String.Slice.Pattern.Model _root_.String
 open _root_.String.Slice.Pattern.ForwardSliceSearcher _root_.String.Slice
 open _root_.String.Slice.Pattern.Model.ForwardSliceSearcher.Invariants
 
+public theorem Invariants.isValidForSlice :
+    type_of% (private_decl% @_root_.String.Slice.Pattern.Model.ForwardSliceSearcher.Invariants.isValidForSlice) := by
+  intro pat s needlePos stackPos h
+  by_cases hn : needlePos = 0
+  · cases hn
+    simpa using h.isValidForSlice' rfl
+  · simp only [_root_.String.Pos.Raw.ext_iff, _root_.String.Pos.Raw.byteIdx_zero] at hn
+    rw [_root_.String.Pos.Raw.isValidForSlice_iff_isUTF8FirstByte, Decidable.or_iff_not_imp_left]
+    intro hst
+    refine ⟨?_, ?_⟩
+    · have := h.partialMatch.stackPos_le_size
+      simp only [_root_.String.Pos.Raw.ext_iff, _root_.String.Pos.Raw.byteIdx_unoffsetBy, byteIdx_rawEndPos, _root_.String.size_toByteArray,
+        utf8ByteSize_copy, _root_.String.Pos.Raw.lt_iff, gt_iff_lt] at ⊢ hst this
+      omega
+    · simp only [getUTF8Byte_eq_getUTF8Byte_copy, String.getUTF8Byte, _root_.String.Pos.Raw.byteIdx_unoffsetBy]
+      simp +singlePass only [← Nat.add_zero (stackPos.byteIdx - needlePos.byteIdx),
+        ← h.partialMatch.getElem_eq 0 (by omega)]
+      exact pat.copy.isValidUTF8.isUTF8FirstByte_getElem_zero ..
+
 public theorem Invariants.isValidSearchFrom_toList :
     type_of% (private_decl% @_root_.String.Slice.Pattern.Model.ForwardSliceSearcher.Invariants.isValidSearchFrom_toList) := by
   intro pat s stackPos needlePos it h table ht hn heq p hp

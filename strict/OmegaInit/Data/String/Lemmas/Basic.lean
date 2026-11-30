@@ -83,3 +83,5 @@ private theorem slice_eq_self_iff._proof_1_7 (s : Omega.String) (lo hi : s.Pos)
     (congrArg (fun k => Omega.Nat.sub k lo.offset.byteIdx) last)⟩
 end Omega.String.Slice
 port_proof String.Slice.slice_eq_self_iff by_constructive_rules keeping_private_names with_pinned_visibility
+
+port_proof String.Pos.Raw.isValidForSlice_zero by_constructive_rules keeping_private_names with_pinned_visibility

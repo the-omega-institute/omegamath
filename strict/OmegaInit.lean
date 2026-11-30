@@ -169,14 +169,11 @@ public import OmegaInit.Data.String.Length
 public import OmegaInit.Data.String.Lemmas.Intercalate
 public import OmegaInit.Data.String.Lemmas.Iter
 public import OmegaInit.Data.String.Lemmas.Pattern.Char
-public import OmegaInit.Data.String.Lemmas.Pattern.Find.Basic
-public import OmegaInit.Data.String.Lemmas.Pattern.Find.Char
-public import OmegaInit.Data.String.Lemmas.Pattern.Find.Pred
+public import OmegaInit.Data.String.Lemmas.Pattern.Find
 public import OmegaInit.Data.String.Lemmas.Pattern.Memcmp
 public import OmegaInit.Data.String.Lemmas.Pattern.Split
+public import OmegaInit.Data.String.Lemmas.Pattern.String
 public import OmegaInit.Data.String.Lemmas.Pattern.TakeDrop
-public import OmegaInit.Data.String.Lemmas.Pattern.String.Basic
-public import OmegaInit.Data.String.Lemmas.Pattern.String.ForwardPattern
 public import OmegaInit.Data.String.Lemmas.Splits
 public import OmegaInit.Data.String.Lemmas.Hashable
 public import OmegaInit.Data.String.Lemmas.Slice

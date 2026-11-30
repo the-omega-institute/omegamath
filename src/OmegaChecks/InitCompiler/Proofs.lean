@@ -61,6 +61,16 @@ private partial def translateTerm (env : Environment) (visiting : NameSet) (term
     if info.isUnsafe || info.isPartial then throw s!"inadmissible private helper {n}"
     if let some target := existing then
       let renamed := InitKernelPort.portName n
+      if let .inductInfo sourceType := info then
+        if let some (.inductInfo targetType) := target.find? renamed then
+          let levels := sourceType.levelParams.map Level.param
+          let expected := InitKernelPort.translate InitKernelPort.portName sourceType.type
+          if sourceType.ctors.map InitKernelPort.portName == targetType.ctors &&
+              sourceType.numParams == targetType.numParams && sourceType.numIndices == targetType.numIndices &&
+              sourceType.levelParams.length == targetType.levelParams.length &&
+              Kernel.isDefEqGuarded target {} expected (targetType.type.instantiateLevelParams targetType.levelParams levels) then
+            modify (·.insert n (sourceType.levelParams, mkConst renamed levels))
+            continue
       if let .ctorInfo ctor := info then
         if let some (.ctorInfo strictCtor) := target.find? renamed then
           let levels := ctor.levelParams.map Level.param
@@ -86,7 +96,7 @@ private partial def translateTerm (env : Environment) (visiting : NameSet) (term
       | .const n us =>
         if let some (params, body) := helpers[n]? then some (body.instantiateLevelParams params us)
         else some (.const (if RootNames.usesRoot n then n else `Omega ++ n) us)
-      | .proj n i x => some (.proj (if RootNames.usesRoot n then n else `Omega ++ n) i (go x))
+      | .proj n i x => some (.proj (InitKernelPort.portName n) i (go x))
       | .lit (.strVal s) => some (RootNames.stringTerm s)
       | _ => none
   return go term

@@ -679,3 +679,12 @@ port_alternative_proof Bool.dite_false_right_eq_true from OmegaChecks.InitPort.A
 namespace Bool
 export _root_.Omega.Bool (dite_false_right_eq_true)
 end Bool
+
+port_proof Decidable.or_iff_not_imp_left by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition exists_prop_decidable.match_1 with_native_code keeping_private_names with_pinned_visibility
+port_proof exists_prop_decidable._proof_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition exists_prop_decidable with_native_code keeping_private_names with_pinned_visibility
+
+namespace Decidable
+export _root_.Omega.Decidable (or_iff_not_imp_left)
+end Decidable

@@ -433,7 +433,9 @@ private def loopLawType (src : Environment) (type : Expr) : CoreM Expr := do
       Kernel.isDefEqGuarded referenceEnv {} type checked do throwError "the terminating projection changes the loop law"
   pure (InitKernelPort.translate InitKernelPort.portName checked)
 
-private def sourceGroup (src : Environment) (owner name : Name) : CoreM (Declaration × Array Name) := do
+private def sourceGroup (src : Environment) (owner name : Name)
+    (translateType : Expr → CoreM Expr := fun e => ofExcept (translateProofTerm src e)) :
+    CoreM (Declaration × Array Name) := do
   let some (.inductInfo target) := src.find? name | throwError "{name} is not an official inductive"
   let mut types := []
   let mut ctors := #[]
@@ -445,10 +447,10 @@ private def sourceGroup (src : Environment) (owner name : Name) : CoreM (Declara
     let fields ← i.ctors.mapM fun c => do
       let some (.ctorInfo val) := src.find? c | throwError "missing constructor {c}"
       let type ← if c == `Std.LawfulIteratorLoop.mk then loopLawType src val.type
-        else ofExcept (translateProofTerm src val.type)
+        else translateType val.type
       return {name := InitKernelPort.portName c, type := AutoParam.annotate c type : Constructor}
     ctors := ctors ++ fields.toArray.map (·.name)
-    types := {name := omegaName n, type := ← ofExcept (translateProofTerm src i.type), ctors := fields} :: types
+    types := {name := InitKernelPort.portName n, type := ← translateType i.type, ctors := fields} :: types
   return (.inductDecl target.levelParams target.numParams types.reverse false, ctors)
 
 /-- The equation compiler can place a generated proof under the original function even when
@@ -737,6 +739,13 @@ private def namedAlternativeType (src target : Environment) (type : Expr) : Comm
         pure (InitKernelPort.translate InitKernelPort.portName ci.type)
       else sourceType src ci.type (!stx[3].isNone)
     match ci with
+    | .inductInfo record =>
+      unless constructive && existing.isSome && stx[4].isNone && record.all == [sourceName] &&
+          record.ctors.length == 1 && record.type.getForallBody.isProp do
+        throwError "expected a private proof record with pinned dependencies"
+      let (decl, _) ← sourceGroup src pinned sourceName fun field =>
+        pure (InitKernelPort.translate InitKernelPort.portName field)
+      Lean.addDecl decl
     | .thmInfo t =>
       if sparse then throwError "expected a private definition"
       let value ← if constructive then do
