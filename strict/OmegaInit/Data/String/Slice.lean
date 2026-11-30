@@ -149,12 +149,12 @@ port_private_declaration String.Slice.SplitIterator.finitenessRelation._proof_2 
 port_private_declaration String.Slice.SplitIterator.finitenessRelation by_constructive_rules keeping_private_names
 port_proof String.Slice.SplitIterator.instFiniteIdSubsliceOfSearchStep by_constructive_rules keeping_private_names with_pinned_visibility
 
-attribute [instance] Omega.String.Slice.instBEq
-attribute [instance] Omega.String.Slice.instToString
-attribute [instance] Omega.String.Slice.instHashable
-attribute [instance] Omega.String.Slice.SplitIterator.instIteratorIdSubslice
-attribute [instance] Omega.String.Slice.SplitIterator.instFiniteIdSubsliceOfSearchStep
-attribute [instance] Omega.String.Slice.SplitInclusiveIterator.instIteratorId
+attribute [local instance] Omega.String.Slice.instBEq
+attribute [local instance] Omega.String.Slice.instToString
+attribute [local instance] Omega.String.Slice.instHashable
+attribute [local instance] Omega.String.Slice.SplitIterator.instIteratorIdSubslice
+attribute [local instance] Omega.String.Slice.SplitIterator.instFiniteIdSubsliceOfSearchStep
+attribute [local instance] Omega.String.Slice.SplitInclusiveIterator.instIteratorId
 
 /- Open constructor proposition equalities at their pinned types.
 String.Slice.RevSplitIterator.operating.injEq,
@@ -163,9 +163,68 @@ The strict .inj declarations have the pinned types. Both implications of each li
 checked by hasStrictConstructorIff. -/
 
 port_definition String.Slice.instToFormat with_native_code keeping_private_names with_pinned_visibility
-attribute [instance] Omega.String.Slice.instToFormat
+attribute [local instance] Omega.String.Slice.instToFormat
 
 port_private_declaration String.Slice.Pos.skipWhile._unary.eq_def by_constructive_rules keeping_private_names
 port_private_declaration String.Slice.Pos.revSkipWhile._unary.eq_def by_constructive_rules keeping_private_names
 port_private_declaration String.Slice.Pos.revSkipWhile.eq_def by_constructive_rules keeping_private_names
 port_private_declaration String.Slice.Pos.skipWhile.eq_def by_constructive_rules keeping_private_names
+
+port_definition String.Slice.SplitInclusiveIterator.ctorIdx with_native_code keeping_private_names with_pinned_visibility
+port_definition String.Slice.SplitInclusiveIterator.ctorElimType with_native_code keeping_private_names with_pinned_visibility
+port_definition String.Slice.SplitInclusiveIterator.ctorElim with_native_code keeping_private_names with_pinned_visibility
+port_definition String.Slice.SplitInclusiveIterator.atEnd.elim with_native_code keeping_private_names with_pinned_visibility
+port_private_declaration String.Slice.SplitInclusiveIterator.toOption.match_1 by_constructive_rules keeping_private_names
+port_private_declaration String.Slice.SplitInclusiveIterator.toOption by_constructive_rules keeping_private_names
+port_private_declaration String.Slice.SplitInclusiveIterator.finitenessRelation._proof_2 keeping_private_names from OmegaChecks.InitPort.Alternatives.StringSlice
+port_private_declaration String.Slice.SplitInclusiveIterator.finitenessRelation._proof_1 by_constructive_rules keeping_private_names
+port_private_declaration String.Slice.SplitInclusiveIterator.finitenessRelation by_constructive_rules keeping_private_names
+port_proof String.Slice.SplitInclusiveIterator.instFiniteIdOfSearchStep by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.Slice.SplitInclusiveIterator.instIteratorId.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition String.Slice.SplitInclusiveIterator.noConfusionType with_native_code keeping_private_names with_pinned_visibility
+port_definition String.Slice.SplitInclusiveIterator.noConfusion with_native_code keeping_private_names with_pinned_visibility
+port_definition String.Slice.SplitInclusiveIterator.operating.elim with_native_code keeping_private_names with_pinned_visibility
+port_definition String.Slice.SplitInclusiveIterator.operating.noConfusion with_native_code keeping_private_names with_pinned_visibility
+port_proof String.Slice.SplitInclusiveIterator.operating.inj by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition String.Slice.SplitIterator.ctorIdx with_native_code keeping_private_names with_pinned_visibility
+port_definition String.Slice.SplitIterator.ctorElimType with_native_code keeping_private_names with_pinned_visibility
+port_definition String.Slice.SplitIterator.ctorElim with_native_code keeping_private_names with_pinned_visibility
+port_definition String.Slice.SplitIterator.atEnd.elim with_native_code keeping_private_names with_pinned_visibility
+port_proof String.Slice.SplitIterator.instIteratorIdSubslice.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition String.Slice.SplitIterator.noConfusionType with_native_code keeping_private_names with_pinned_visibility
+port_definition String.Slice.SplitIterator.noConfusion with_native_code keeping_private_names with_pinned_visibility
+port_definition String.Slice.SplitIterator.operating.elim with_native_code keeping_private_names with_pinned_visibility
+port_definition String.Slice.SplitIterator.operating.noConfusion with_native_code keeping_private_names with_pinned_visibility
+port_proof String.Slice.SplitIterator.operating.inj by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition String.Slice.any with_native_code keeping_private_names with_pinned_visibility
+port_definition String.Slice.instLT with_native_code keeping_private_names with_pinned_visibility
+port_definition String.Slice.instDecidableLt with_native_code keeping_private_names with_pinned_visibility
+port_proof String.Slice.instDecidableLE._proof_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition String.Slice.instLE with_native_code keeping_private_names with_pinned_visibility
+port_definition String.Slice.instDecidableLE with_native_code keeping_private_names with_pinned_visibility
+port_definition String.Slice.instInhabitedSplitInclusiveIterator.default with_native_code keeping_private_names with_pinned_visibility
+port_definition String.Slice.instInhabitedSplitInclusiveIterator with_native_code keeping_private_names with_pinned_visibility
+port_definition String.Slice.instInhabitedSplitIterator.default with_native_code keeping_private_names with_pinned_visibility
+port_definition String.Slice.instInhabitedSplitIterator with_native_code keeping_private_names with_pinned_visibility
+port_proof String.Slice.toStringToString_eq by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.Slice.toString_eq by_constructive_rules keeping_private_names with_pinned_visibility
+
+attribute [instance] Omega.String.Slice.instHAppend
+attribute [instance] Omega.String.Slice.instBEq
+attribute [instance] Omega.String.Slice.instToString
+attribute [instance] Omega.String.Slice.instHashable
+attribute [instance] Omega.String.Slice.instLT
+attribute [instance] Omega.String.Slice.instDecidableLt
+attribute [instance] Omega.String.Slice.instLE
+attribute [instance] Omega.String.Slice.instDecidableLE
+attribute [instance] Omega.String.Slice.instInhabitedSplitIterator
+attribute [instance] Omega.String.Slice.SplitIterator.instIteratorIdSubslice
+attribute [instance] Omega.String.Slice.SplitIterator.instFiniteIdSubsliceOfSearchStep
+attribute [instance] Omega.String.Slice.instInhabitedSplitInclusiveIterator
+attribute [instance] Omega.String.Slice.SplitInclusiveIterator.instIteratorId
+attribute [instance] Omega.String.Slice.SplitInclusiveIterator.instFiniteIdOfSearchStep
+attribute [instance] Omega.String.Slice.instToFormat
+
+port_direct_simp_rules
+
+port_defeq_tags

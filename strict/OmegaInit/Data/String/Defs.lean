@@ -5,6 +5,7 @@ Author: Leonardo de Moura, Mario Carneiro
 -/
 module
 prelude
+import OmegaInit.Omega
 import OmegaInit.Data.Nat.Lemmas
 import OmegaInit.Data.List.Lemmas
 public import OmegaInit.Data.String.PosRaw
@@ -178,9 +179,8 @@ port_proof String.Pos.lt_trans by_constructive_rules keeping_private_names with_
 port_private_declaration String.Slice.Pos.lt_trans._simp_1_1 by_reflexivity
 port_proof String.Slice.Pos.lt_trans by_constructive_rules keeping_private_names with_pinned_visibility
 
-port_direct_simp_rules
 
-attribute [instance] Omega.instAppendString
+attribute [local instance] Omega.instAppendString
 port_proof String.instInhabitedSlice._proof_2 by_constructive_rules keeping_private_names with_pinned_visibility
 port_definition String.instInhabitedSlice with_native_code keeping_private_names with_pinned_visibility
 port_definition String.Pos._sizeOf_1 keeping_private_names with_pinned_visibility
@@ -188,23 +188,118 @@ port_definition String.Pos._sizeOf_inst keeping_private_names with_pinned_visibi
 port_definition String.Slice._sizeOf_1 keeping_private_names with_pinned_visibility
 port_definition String.Slice._sizeOf_inst keeping_private_names with_pinned_visibility
 
+attribute [local instance] Omega.String.Pos._sizeOf_inst
+attribute [local instance] Omega.String.instDecidableEqPos
+attribute [local instance] Omega.String.instLEPos
+attribute [local instance] Omega.String.instLTPos
+attribute [local instance] Omega.String.Slice._sizeOf_inst
+attribute [local instance] Omega.String.instInhabitedSlice
+attribute [local instance] Omega.String.instHAddRawSlice
+attribute [local instance] Omega.String.Slice.Pos._sizeOf_inst
+attribute [local instance] Omega.String.Slice.instDecidableEqPos
+attribute [local instance] Omega.String.instInhabitedPos_1
+attribute [local instance] Omega.String.instLEPos_1
+attribute [local instance] Omega.String.instLTPos_1
+attribute [local instance] Omega.String.instDecidableLePos_1
+attribute [local instance] Omega.String.instDecidableIsAtEnd
+attribute [local instance] Omega.String.instDecidableIsAtEnd_1
+
+/- Open constructor proposition equalities at their pinned types.
+String.Pos.mk.injEq, String.Slice.mk.injEq, String.Slice.Pos.mk.injEq.
+The strict .inj declarations have the pinned types. Both implications of each listed equality are
+checked by hasStrictConstructorIff. -/
+
+port_proof Char.isValidUTF8_toByteArray_utf8EncodeChar by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof List.toByteArray_asString by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.utf8EncodeChar_ne_nil by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof List.utf8Encode_eq_empty from OmegaChecks.InitPort.Alternatives.StringSearch by_constructive_rules keeping_private_names
+port_definition String.Internal.intercalateImpl with_native_code keeping_private_names with_pinned_visibility
+port_definition String.Internal.isEmptyImpl with_native_code keeping_private_names with_pinned_visibility
+port_definition String.Internal.pushnImpl with_native_code keeping_private_names with_pinned_visibility
+port_proof String.Pos.Raw.IsValid.le_endPos by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.Pos.Raw.byteIdx_add_slide by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition String.instHAddSliceRaw with_native_code keeping_private_names with_pinned_visibility
+port_proof String.Pos.Raw.byteIdx_slice_add by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition String.instHSubRawSlice with_native_code keeping_private_names with_pinned_visibility
+port_proof String.Pos.Raw.byteIdx_sub_slice by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.Pos.Raw.isValidForSlice_of_eq_rawEndPos by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.Pos.Raw.isValid_empty_iff by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.Pos.Raw.offsetBy_rawEndPos_left by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.Pos.Raw.offsetBy_rawEndPos_right by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.Pos.Raw.offsetBy_sliceRawEndPos_right by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition String.Pos.ctorIdx with_native_code keeping_private_names with_pinned_visibility
+port_proof String.Pos.mk.inj by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.Pos.mk.sizeOf_spec by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition String.Slice.Pos.ctorIdx with_native_code keeping_private_names with_pinned_visibility
+port_proof String.Slice.Pos.mk.inj by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.Slice.Pos.mk.sizeOf_spec by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition String.Slice.ctorIdx with_native_code keeping_private_names with_pinned_visibility
+port_definition String.Slice.getUTF8Byte! with_native_code keeping_private_names with_pinned_visibility
+port_proof String.Slice.mk.sizeOf_spec by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition String.ValidPos with_native_code keeping_private_names with_pinned_visibility
+port_proof String.byteIdx_endPos by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition String.bytes with_native_code keeping_private_names with_pinned_visibility
+port_proof String.default_eq by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.endExclusive_toSlice by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.endPos_eq_zero_iff by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition String.endValidPos with_native_code keeping_private_names with_pinned_visibility
+port_proof String.exists_eq_asString by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition String.instCoeSlice with_native_code keeping_private_names with_pinned_visibility
+port_definition String.instInhabitedPos with_native_code keeping_private_names with_pinned_visibility
+port_definition String.lengthAssumingAscii with_native_code keeping_private_names with_pinned_visibility
+port_proof String.lengthAssumingAscii_eq by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition String.markLinear with_native_code keeping_private_names with_pinned_visibility
+port_proof String.markLinear_eq by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.ofList.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition String.propagateMark with_native_code keeping_private_names with_pinned_visibility
+port_proof String.propagateMark_eq by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.push.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.push_eq_append by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition String.rawStartPos with_native_code keeping_private_names with_pinned_visibility
+port_proof String.rawStartPos_eq by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.singleton.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.singleton_eq_asString by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.startInclusive_toSlice by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition String.startValidPos with_native_code keeping_private_names with_pinned_visibility
+port_proof String.str_toSlice by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition String.toSubstring with_native_code keeping_private_names with_pinned_visibility
+port_definition String.toSubstring' with_native_code keeping_private_names with_pinned_visibility
+port_proof String.utf8ByteSize.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.utf8ByteSize_ofByteArray by_constructive_rules keeping_private_names with_pinned_visibility
+
+attribute [never_extract] Omega.String.markLinear Omega.String.propagateMark
+
+attribute [instance] Omega.instAppendString
+attribute [instance] Omega.String.instAssociativeHAppend
 attribute [instance] Omega.String.Pos._sizeOf_inst
 attribute [instance] Omega.String.instDecidableEqPos
+attribute [instance] Omega.String.instInhabitedPos
 attribute [instance] Omega.String.instLEPos
 attribute [instance] Omega.String.instLTPos
+attribute [instance] Omega.String.instDecidableLePos
+attribute [instance] Omega.String.instDecidableLtPos
 attribute [instance] Omega.String.Slice._sizeOf_inst
 attribute [instance] Omega.String.instInhabitedSlice
+attribute [instance] Omega.String.instCoeSlice
 attribute [instance] Omega.String.instHAddRawSlice
+attribute [instance] Omega.String.instHAddSliceRaw
+attribute [instance] Omega.String.instHSubRawSlice
 attribute [instance] Omega.String.Slice.Pos._sizeOf_inst
 attribute [instance] Omega.String.Slice.instDecidableEqPos
 attribute [instance] Omega.String.instInhabitedPos_1
 attribute [instance] Omega.String.instLEPos_1
 attribute [instance] Omega.String.instLTPos_1
 attribute [instance] Omega.String.instDecidableLePos_1
+attribute [instance] Omega.String.instDecidableLtPos_1
 attribute [instance] Omega.String.instDecidableIsAtEnd
 attribute [instance] Omega.String.instDecidableIsAtEnd_1
 
-/- Open constructor proposition equalities at their pinned types.
-String.Pos.mk.injEq, String.Slice.mk.injEq, String.Slice.Pos.mk.injEq.
-The strict .inj declarations have the pinned types. Both implications of each listed equality are
-checked by hasStrictConstructorIff. -/
+port_direct_simp_rules
+
+port_defeq_tags
+
+port_grind_pattern String.markLinear_eq
+port_grind_pattern String.propagateMark_eq
+port_grind_pattern String.Pos.mk.sizeOf_spec
+port_grind_pattern String.Slice.mk.sizeOf_spec
+port_grind_pattern String.Slice.Pos.mk.sizeOf_spec

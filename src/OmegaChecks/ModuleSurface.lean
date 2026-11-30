@@ -162,6 +162,10 @@ private def hasPinnedGrindPatterns (owner : Name) : Bool :=
     `OmegaInit.Data.Format.Basic,
     `OmegaInit.Data.BitVec.Bootstrap,
     `OmegaInit.Data.BitVec.Lemmas,
+    `OmegaInit.Data.String.Defs,
+    `OmegaInit.Data.String.Basic,
+    `OmegaInit.Data.String.Slice,
+    `OmegaInit.Data.Slice.Array.Lemmas,
     `OmegaInit.Data.List.Find,
     `OmegaInit.Data.List.Attach,
     `OmegaInit.Data.List.Monadic,
@@ -1643,6 +1647,9 @@ private def checkGrindPatterns (strict pinned : Environment) (owner : Name) (idx
       `OmegaInit.Data.List.Erase,
       `OmegaInit.Data.Array.Attach,
       `OmegaInit.Data.Option.Attach,
+    `OmegaInit.Data.String.Defs,
+    `OmegaInit.Data.String.Basic,
+    `OmegaInit.Data.String.Slice,
       `OmegaInit.Data.Fin.Lemmas].contains owner then source.filter fun
       | .global (.ematch t) => t.proof.constName?.any (fun n => strict.contains (InitKernelPort.portName n))
       | _ => true
@@ -1663,13 +1670,16 @@ private def checkGrindPatterns (strict pinned : Environment) (owner : Name) (idx
         | .global (.ematch t) => [`List.mapFinIdxM_toArray, `List.mapIdxM_toArray].all fun n =>
           t.origin != .decl n || strict.contains (InitKernelPort.portName n)
         | _ => true
-    else if owner == `OmegaInit.Data.Slice.List.Lemmas then
+    else if #[`OmegaInit.Data.Slice.List.Lemmas, `OmegaInit.Data.Slice.Array.Lemmas].contains owner then
       -- Unrestricted slice collectors are unavailable. Every size and range
       -- rule whose pinned statement avoids those collectors still applies.
       source.filter fun
         | .global (.ematch t) =>
-          t.proof.constName?.bind pinned.find? |>.all fun ci =>
-            !ci.type.getUsedConstants.any ([`Std.Slice.toList, `Std.Slice.toArray].contains ·)
+          t.proof.constName?.any fun n =>
+            (owner == `OmegaInit.Data.Slice.List.Lemmas || strict.contains (InitKernelPort.portName n)) &&
+              (pinned.find? n).all fun ci =>
+              !ci.type.getUsedConstants.any fun dep =>
+                [`Std.Slice.toList, `Std.Slice.toArray].contains dep && !strict.contains (InitKernelPort.portName dep)
         | _ => true
     else if owner == `OmegaInit.Data.Slice.Array.Iterator && !strict.contains `Omega.Std.Slice.toArray then
       -- This rule indexes the generic slice collector, which is absent on the finite backend.
