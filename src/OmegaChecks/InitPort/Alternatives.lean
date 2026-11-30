@@ -69,13 +69,3 @@ public import OmegaChecks.InitPort.Alternatives.SyntaxArray
 public import OmegaChecks.InitPort.Alternatives.Word
 public import OmegaChecks.InitPort.Alternatives.WordFold
 public import OmegaChecks.InitPort.Alternatives.WordForIn
-
-open Lean
-namespace OmegaChecks.InitPort
-
-/-- Load the pinned package's complete catalog of constructive implementations. -/
-public def loadAlternatives : IO (NameMap ConstantInfo) := do
-  let env ← importModules #[{module := `OmegaChecks.InitPort.Alternatives}] {} (level := .private)
-  alternativesIn env
-
-end OmegaChecks.InitPort

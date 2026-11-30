@@ -864,44 +864,44 @@ def writeMonolithic (base : Environment) (final : Kernel.Environment)
 
 def run (strictPath artifacts : System.FilePath) (outPath : String) (exclude : System.FilePath) (modules : List Name) : IO Unit := do
   let recursionRule ← OmegaChecks.InitCompiler.Recursion.loadRule
-  let referenceTemplates ← importModules #[{module := `OmegaChecks.InitPort.BufferReference, importAll := true},
+  -- All implementation templates refer to the same pinned Lean environment.
+  let templates ← importModules #[
+    {module := `OmegaChecks.InitPort.Alternatives}, {module := `OmegaChecks.InitPort.PatternMatch},
+    {module := `OmegaChecks.InitPort.LogicalHandle}, {module := `OmegaChecks.InitPort.TypeName},
+    {module := `OmegaChecks.InitInventory.FiniteSliceTypes}, {module := `OmegaChecks.InitPort.LawfulLoop},
+    {module := `OmegaChecks.InitPort.BufferReference, importAll := true},
     {module := `OmegaChecks.InitPort.StateRunner, importAll := true},
     {module := `OmegaChecks.InitPort.ReferenceModify, importAll := true},
     {module := `OmegaChecks.InitPort.CancelFlag, importAll := true},
     {module := `OmegaChecks.InitPort.RandomState, importAll := true}] {} (level := .private)
-  let handleEnv ← importModules #[{module := `OmegaChecks.InitPort.LogicalHandle}] {} (level := .private)
   let mut handles : NameMap OmegaChecks.InitPort.LogicalHandle.Templates := {}
   for api in OmegaChecks.InitPort.LogicalHandle.apis do
-    handles := handles.insert api.pointed (← OmegaChecks.InitPort.LogicalHandle.templates api handleEnv)
-  let typeNameTemplates ← OmegaChecks.InitPort.TypeName.templates (← importModules #[{module := `OmegaChecks.InitPort.TypeName}] {} (level := .private))
-  let sliceTemplates ← importModules #[{module := `OmegaChecks.InitInventory.FiniteSliceTypes}] {} (level := .private)
-  let loopTemplates ← importModules #[{module := `OmegaChecks.InitPort.LawfulLoop}] {} (level := .private)
-  let mut alternatives ← OmegaChecks.InitPort.loadAlternatives
-  let inlineLoop := fun n => (loopTemplates.getModuleIdxFor? n).any fun idx =>
-    loopTemplates.header.moduleNames[idx]! ∈ [`OmegaChecks.InitPort.LawfulLoop,
+    handles := handles.insert api.pointed (← OmegaChecks.InitPort.LogicalHandle.templates api templates)
+  let typeNameTemplates ← OmegaChecks.InitPort.TypeName.templates templates
+  let mut alternatives ← OmegaChecks.InitPort.alternativesIn templates
+  let inlineLoop := fun n => (templates.getModuleIdxFor? n).any fun idx =>
+    templates.header.moduleNames[idx]! ∈ [`OmegaChecks.InitPort.LawfulLoop,
       `OmegaChecks.InitPort.RangeFix, `OmegaChecks.InitPort.Alternatives.RangeLoop]
   for rule in OmegaChecks.InitPort.LawfulLoop.rules do
-    let some (.defnInfo impl) := loopTemplates.find? rule.implementation | throw <| IO.userError s!"missing {rule.implementation}"
+    let some (.defnInfo impl) := templates.find? rule.implementation | throw <| IO.userError s!"missing {rule.implementation}"
     let body ← (Meta.deltaExpand impl.value inlineLoop (allowOpaque := true)).toIO'
-      {fileName := "<well-founded iterator>", fileMap := default} {env := loopTemplates}
+      {fileName := "<well-founded iterator>", fileMap := default} {env := templates}
     alternatives := alternatives.insert rule.helper (.defnInfo {impl with value := body})
-  let patternTemplates ← importModules #[{module := `OmegaChecks.InitPort.PatternMatch}] {} (level := .private)
-  let isPatternLocal := fun n => (patternTemplates.getModuleIdxFor? n).any fun idx =>
-    patternTemplates.header.moduleNames[idx]! ∈ [`OmegaChecks.InitPort.CharacterSplit,
+  let isPatternLocal := fun n => (templates.getModuleIdxFor? n).any fun idx =>
+    templates.header.moduleNames[idx]! ∈ [`OmegaChecks.InitPort.CharacterSplit,
       `OmegaChecks.InitInventory.StringPatterns]
   for rule in OmegaChecks.InitPort.PatternMatch.rules do
-    let some (.defnInfo impl) := patternTemplates.find? rule.implementation | throw <| IO.userError s!"missing {rule.implementation}"
+    let some (.defnInfo impl) := templates.find? rule.implementation | throw <| IO.userError s!"missing {rule.implementation}"
     let body ← (Meta.deltaExpand impl.value isPatternLocal (allowOpaque := true)).toIO'
-      {fileName := "<pattern implementation>", fileMap := default} {env := patternTemplates}
+      {fileName := "<pattern implementation>", fileMap := default} {env := templates}
     alternatives := alternatives.insert rule.helper (.defnInfo {impl with value := body})
-  let some (.thmInfo splitStep) := patternTemplates.find? ``OmegaChecks.InitPort.CharacterSplit.splitStep
+  let some (.thmInfo splitStep) := templates.find? ``OmegaChecks.InitPort.CharacterSplit.splitStep
     | throw <| IO.userError "missing character split equation"
   let stepBody ← (Meta.deltaExpand splitStep.value isPatternLocal (allowOpaque := true)).toIO'
-    {fileName := "<character split equation>", fileMap := default} {env := patternTemplates}
+    {fileName := "<character split equation>", fileMap := default} {env := templates}
   alternatives := alternatives.insert ``String.Slice.Pattern.Model.split_bool_eq_internal
     (.thmInfo {splitStep with value := stepBody})
-  let imageProofs ← importModules #[{module := `OmegaChecks.InitPort.Alternatives.GrindRing}] {} (level := .private)
-  let some (.thmInfo cases) := imageProofs.find? ``OmegaChecks.InitPort.SemiringImage.denoteCases
+  let some (.thmInfo cases) := templates.find? ``OmegaChecks.InitPort.SemiringImage.denoteCases
     | throw <| IO.userError "missing semiring interpreter cases"
   let casesBody := cases.value.replace fun e => do
     let .const name levels := e | none
@@ -920,14 +920,14 @@ def run (strictPath artifacts : System.FilePath) (outPath : String) (exclude : S
     unless OmegaChecks.InitPort.EffectRun.isOriginal (.defnInfo runner) false do
       throw <| IO.userError "unexpected pinned unsafeBaseIO"
     alternatives := alternatives.insert runner.name (.defnInfo {runner with value := OmegaChecks.InitPort.EffectRun.withInitialWorld runner.value})
-  let source ← OmegaChecks.InitInventory.FiniteSliceTypes.addReferences source sliceTemplates
-  let source ← OmegaChecks.InitPort.LawfulLoop.addReferences source loopTemplates
-  let source ← OmegaChecks.InitPort.PatternMatch.addReferences source patternTemplates
+  let source ← OmegaChecks.InitInventory.FiniteSliceTypes.addReferences source templates
+  let source ← OmegaChecks.InitPort.LawfulLoop.addReferences source templates
+  let source ← OmegaChecks.InitPort.PatternMatch.addReferences source templates
   let mut referenceModels := {}
   for (consumer, owner) in [(`IO.FS.Stream.ofBuffer, `Init.System.IO), (`StateRefT'.run, `Init.Control.StateRef),
       (`ST.Prim.Ref.modify, `Init.System.ST), (`IO.stdGenRef, `Init.Data.Random)] do
     if source.contains consumer then
-      referenceModels := referenceModels.insert owner (← OmegaChecks.InitPort.ReferenceSpecialization.models source referenceTemplates owner)
+      referenceModels := referenceModels.insert owner (← OmegaChecks.InitPort.ReferenceSpecialization.models source templates owner)
   let vis ← importModules imports {} (level := .exported)
   let mut publicNames : NameSet := {}
   for d in vis.header.moduleData do
@@ -960,7 +960,7 @@ def run (strictPath artifacts : System.FilePath) (outPath : String) (exclude : S
   let excluded := exclusions.foldl (init := ({} : NameMap String)) fun acc (n, r) => acc.insert n.toName r
   let maxHeartbeats := (← IO.getEnv "OMEGA_PORT_HEARTBEATS").bind String.toNat? |>.getD 5000
   let literalProofs ← loadLiteralProofs strictPath
-  let ctx := {source,base,publicNames,publicSource := vis,excluded,output,maxHeartbeats,literalProofs,alternatives,proofRules,referenceTemplates,referenceModels,handles,typeNameTemplates,recursionRule : Context}
+  let ctx := {source,base,publicNames,publicSource := vis,excluded,output,maxHeartbeats,literalProofs,alternatives,proofRules,referenceTemplates := templates,referenceModels,handles,typeNameTemplates,recursionRule : Context}
   let action : M Unit := do
     for owner in source.header.moduleNames, data in source.header.moduleData do
       if owner.getRoot == `Init then
