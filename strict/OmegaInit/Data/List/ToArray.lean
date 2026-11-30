@@ -22,6 +22,7 @@ import OmegaInit.Data.List.BasicAux
 import OmegaInit.Data.List.TakeDrop
 import OmegaInit.Data.Nat.Lemmas
 import all OmegaInit.Data.List.ToArrayImpl
+import OmegaInit.Data.Bool
 
 port_proof Array.findSomeM?.eq_1 by_reflexivity
 port_proof Array.findSome?.eq_1 by_reflexivity
@@ -280,6 +281,20 @@ port_proof List.insertIdxIfInBounds_toArray by_constructive_rules keeping_privat
 port_proof List.toArray_appendList by_constructive_rules keeping_private_names with_pinned_visibility
 port_private_declaration List.popWhile_toArray_aux by_constructive_rules keeping_private_names
 port_proof List.popWhile_toArray by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration Array.isPrefixOfAux.eq_def by_constructive_rules keeping_private_names exposing_proof
+port_private_declaration Array.isPrefixOfAux.eq_1 by_constructive_rules keeping_private_names exposing_proof
+port_private_declaration Array.takeWhile.go.eq_def by_constructive_rules keeping_private_names
+port_private_declaration Array.takeWhile.go.eq_1 by_constructive_rules keeping_private_names
+port_private_declaration Array.zipWithAll.go.eq_def by_constructive_rules keeping_private_names
+port_proof Array.zipWithMAux.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof List.isPrefixOfAux_toArray_succ by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof List.isPrefixOfAux_toArray_succ' by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof List.isPrefixOfAux_toArray_zero from OmegaChecks.InitPort.Alternatives.MonadicLists by_constructive_rules keeping_private_names
+port_alternative_proof List.isPrefixOf_toArray from OmegaChecks.InitPort.Alternatives.MonadicLists by_constructive_rules keeping_private_names
+port_private_declaration List.takeWhile_go_succ._unary by_constructive_rules keeping_private_names
+port_private_declaration List.takeWhile_go_toArray by_constructive_rules keeping_private_names
+port_private_declaration List.takeWhile_go_succ by_constructive_rules keeping_private_names
+port_alternative_proof List.takeWhile_toArray from OmegaChecks.InitPort.Alternatives.MonadicLists by_constructive_rules keeping_private_names
 
 port_direct_simp_rules
 port_defeq_tags
@@ -311,11 +326,13 @@ port_grind_pattern List.finIdxOf?_toArray
 port_grind_pattern List.idxOf?_toArray
 port_grind_pattern List.findIdx_toArray
 port_grind_pattern List.idxOf_toArray
+port_grind_pattern List.isPrefixOf_toArray
 port_grind_pattern List.zipWith_toArray
 port_grind_pattern List.zip_toArray
 port_grind_pattern List.zipWithAll_toArray
 port_grind_pattern List.toArray_appendList
 port_grind_pattern List.pop_toArray
+port_grind_pattern List.takeWhile_toArray
 port_grind_pattern List.popWhile_toArray
 port_grind_pattern List.setIfInBounds_toArray
 port_grind_pattern List.toArray_replicate
@@ -336,7 +353,6 @@ port_grind_pattern List.rightpad_toArray
   Array.eraseIdx.eq_1
   Array.eraseIdx.eq_def
   Array.findSomeRevM?.eq_1
-  Array.zipWithMAux.eq_1
   List.findM?.eq_2
   List.findM?.eq_def -/
 
@@ -355,27 +371,12 @@ port_grind_pattern List.rightpad_toArray
   List.zipWith_toArray._simp_1_2 -/
 
 /- The following worker proofs and recursive conversions remain open at their pinned types.
-  Array.isPrefixOfAux.eq_1
-  Array.isPrefixOfAux.eq_def
-  Array.takeWhile.go.eq_1
-  Array.takeWhile.go.eq_def
-  Array.zipWithAll.go.eq_def
   List.eraseIdx_toArray._unary
   List.findSomeRevM?_find_toArray
-  List.isPrefixOfAux_toArray_succ
-  List.isPrefixOfAux_toArray_succ'
-  List.isPrefixOfAux_toArray_zero
   List.isPrefixOfAux_toArray_zero._f
-  List.isPrefixOf_toArray
-  List.takeWhile_go_succ
-  List.takeWhile_go_succ._unary
-  List.takeWhile_go_toArray
   List.zipWithAll_go_toArray
   List.zipWithAll_go_toArray._unary
   List.zipWithMAux_toArray_zero._f -/
-
-/- These statements require the corresponding upstream array operation or instance at its defining module.
-  List.takeWhile_toArray -/
 
 /- The source generates this congruence at the private Array.Basic matcher.
   _private.Init.Data.Array.Basic.0.Array.findSomeRevM?.find.congr_simp -/

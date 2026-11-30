@@ -346,6 +346,7 @@ port_private_declaration Array.firstM.go by_constructive_rules keeping_private_n
 port_definition Array.firstM with_native_code keeping_private_names with_pinned_visibility
 port_private_declaration Array.isPrefixOfAux._proof_1 by_constructive_rules keeping_private_names
 port_private_declaration Array.isPrefixOfAux._proof_2 by_constructive_rules keeping_private_names
+port_private_declaration Array.isPrefixOfAux._proof_3 by_constructive_rules keeping_private_names
 port_definition Array.isPrefixOfAux with_native_code keeping_private_names with_pinned_visibility
 port_definition Array.isPrefixOf with_native_code keeping_private_names with_pinned_visibility
 port_private_declaration Array.shrink.match_1 by_constructive_rules keeping_private_names
@@ -430,6 +431,12 @@ port_alternative_definition Array.modifyMUnsafe from OmegaChecks.InitPort.Altern
 the machine-word length is zero. At natural length `USize.size`, the zero-step exit would
 return a nonempty array of `Empty` after mapping `Unit` to `Empty`. The witnesses
 `OmegaChecks.InitBoundaries.ArrayCasts.map` and `mapIndexed` cover this case. -/
+
+port_private_declaration Array.isPrefixOfAux.eq_def by_pointwise_recursion keeping_private_names
+port_private_declaration Array.takeWhile.go._unary.eq_def by_pointwise_recursion keeping_private_names
+port_private_declaration Array.takeWhile.go.eq_def by_constructive_rules keeping_private_names
+port_private_declaration Array.zipWithAll.go._unary.eq_def by_pointwise_recursion keeping_private_names
+port_private_declaration Array.zipWithAll.go.eq_def by_constructive_rules keeping_private_names
 
 port_direct_simp_rules
 port_defeq_tags

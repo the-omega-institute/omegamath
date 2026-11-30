@@ -583,6 +583,32 @@ public theorem List.push_toArray_fun : type_of% @_root_.List.push_toArray_fun :=
     | cons a xs ih => exact congrArg (fun tail b => a :: tail b) ih
   exact congrArg (fun k a => List.toArray (k a)) (concat xs)
 
+public theorem List.takeWhile_toArray : type_of% @_root_.List.takeWhile_toArray := by
+  intro α p xs
+  change Array.takeWhile.go p xs.toArray 0 #[] = _
+  exact (_root_.List.takeWhile_go_toArray p xs 0).trans Array.empty_append
+
+public theorem List.isPrefixOfAux_toArray_zero : type_of% @_root_.List.isPrefixOfAux_toArray_zero := by
+  intro α inst xs
+  induction xs with
+  | nil =>
+    intro ys h
+    rw [Array.isPrefixOfAux]
+    rfl
+  | cons x xs ih =>
+    intro ys h
+    cases ys with
+    | nil => exact (Nat.not_succ_le_zero _ h).elim
+    | cons y ys =>
+      rw [Array.isPrefixOfAux]
+      rw [dite_eq_left (show 0 < (x :: xs).toArray.size from Nat.zero_lt_succ xs.length)]
+      rw [_root_.List.isPrefixOfAux_toArray_succ]
+      change (if x == y then Array.isPrefixOfAux xs.toArray ys.toArray _ 0 else false) = _
+      rw [_root_.List.isPrefixOf_cons_cons]
+      cases hx : x == y with
+      | false => rfl
+      | true => exact ih ys (Nat.le_of_succ_le_succ h)
+
 public theorem List.isPrefixOf_toArray : type_of% @_root_.List.isPrefixOf_toArray := by
   intro α beq xs ys
   rw [Array.isPrefixOf]
