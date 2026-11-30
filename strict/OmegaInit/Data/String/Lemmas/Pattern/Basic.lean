@@ -39,6 +39,11 @@ attribute [instance] Omega.String.Slice.Pattern.Model.LawfulBackwardPatternModel
    The reductions are OmegaChecks.InitInventory.StringPatterns.decidableOfForwardResult and
    decidableOfBackwardResult. For lawful forward and backward instances, the matching
    positions are computed by String.Slice.Pos.skip? and String.Slice.Pos.revSkip?.
+   With a supplied selector, matchAt?_eq_some_iff and revMatchAt?_eq_some_iff
+   each imply excluded middle for all propositions. The failure specifications
+   matchAt?_eq_none_iff and revMatchAt?_eq_none_iff each imply weak excluded
+   middle, ∀ P, ¬P ∨ ¬¬P. StringLongestCheck compares the complete pinned
+   statements with the selector abstracted, then replays each implication.
    The following TakeDrop.Basic theorems retain the sealed model selectors in their
    public types. A proof relates the lawful skip implementation to those selectors.
    String.Slice.Pattern.Model.Pos.skip?_eq_matchAt?

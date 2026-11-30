@@ -59,5 +59,36 @@ public def main (args : List String) : IO Unit := do
     let proofCount ← OmegaChecks.InitPort.replayStrict kernel #[witness]
     rows := rows.push #[owner.toString, statement.toString, target.toString, witness.toString]
     IO.println s!"Replayed {statement} implying excluded middle with {proofCount} declarations and zero axioms."
+  -- These four signatures mention the unconstructible selector. Abstract it on both sides
+  -- before comparing, so a special implementation cannot stand in for the model operation.
+  for (selector, statement, consequence, root) in [
+      (`String.Slice.Pattern.Model.matchAt?, `String.Slice.Pattern.Model.matchAt?_eq_some_iff,
+        target, ``OmegaChecks.InitInventory.StringPatterns.excludedMiddleOfForwardResult),
+      (`String.Slice.Pattern.Model.revMatchAt?, `String.Slice.Pattern.Model.revMatchAt?_eq_some_iff,
+        target, ``OmegaChecks.InitInventory.StringPatterns.excludedMiddleOfBackwardResult),
+      (`String.Slice.Pattern.Model.matchAt?, `String.Slice.Pattern.Model.matchAt?_eq_none_iff,
+        ``OmegaChecks.InitInventory.StringPatterns.WeakExcludedMiddle,
+        ``OmegaChecks.InitInventory.StringPatterns.weakExcludedMiddleOfForwardFailure),
+      (`String.Slice.Pattern.Model.revMatchAt?, `String.Slice.Pattern.Model.revMatchAt?_eq_none_iff,
+        ``OmegaChecks.InitInventory.StringPatterns.WeakExcludedMiddle,
+        ``OmegaChecks.InitInventory.StringPatterns.weakExcludedMiddleOfBackwardFailure)] do
+    let some op := official.find? selector | throw <| IO.userError s!"missing selector {selector}"
+    let some (.thmInfo law) := official.find? statement | throw <| IO.userError s!"missing {statement}"
+    let some (.thmInfo source) := positiveSource.find? root | throw <| IO.userError s!"missing {root}"
+    let f := Expr.fvar ⟨`patternSelector⟩
+    let predicate := law.type.replace fun e => if e.isConstOf selector then some f else none
+    let targetType := if consequence == target then em.type else mkConst consequence
+    let expected := Expr.forallE `find op.type
+      ((Expr.forallE .anonymous predicate targetType .default).abstract #[f]) .default
+    unless official.getModuleIdxFor? selector == official.getModuleIdx? owner &&
+        official.getModuleIdxFor? statement == official.getModuleIdx? owner && !predicate.equal law.type &&
+        (Kernel.check positiveSource {} expected).isOk && Kernel.isDefEqGuarded positiveSource {} source.type expected do
+      throw <| IO.userError s!"incorrect parameterized reduction for {statement}"
+    let kernel ← OmegaChecks.InitPort.restoreEvidence positiveSource env.toKernelEnv root
+    let witness := portName root
+    let some proof := kernel.find? witness | throw <| IO.userError s!"missing {witness}"
+    unless proof.type.equal (translate portName source.type) do throw <| IO.userError s!"strict type differs for {root}"
+    let proofCount ← OmegaChecks.InitPort.replayStrict kernel #[witness]
+    IO.println s!"Replayed {statement} for a supplied {selector} implying {consequence} with {proofCount} declarations and zero axioms."
   IO.FS.writeFile output (toJson rows).compress
   IO.println s!"Replayed {implications.size} strict longest-match implications of excluded middle with {count} declarations and zero axioms."
