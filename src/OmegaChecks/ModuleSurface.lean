@@ -894,14 +894,14 @@ private def checkElaboration (env full : Environment) (reference? : Option Envir
         throw <| IO.userError s!"incorrect specialization exclusions for {owner}"
       continue
     if ext == metaExt.name && !entries.isEmpty then
-      if owner == `OmegaInit.Data.Array.QSort.Basic then
+      if #[`OmegaInit.Data.Array.QSort.Basic, `OmegaInit.Data.Array.Sort.Basic].contains owner then
         let ref ← importModules #[{module := counterpart owner, importAll := true}] {} (level := .private)
         let src := (ref.getModuleIdx? (counterpart owner)).get!
         for level in #[OLeanLevel.exported, .server, .private] do
           let expected := (metaExt.getModuleEntries ref src (level := level)).map InitKernelPort.portName
           let actual := metaExt.getModuleEntries full (full.getModuleIdx? owner).get! (level := level)
           unless expected.qsort Name.quickLt == actual.qsort Name.quickLt do
-            throw <| IO.userError s!"incorrect qsort default tactic registrations in {owner} at {repr level}"
+            throw <| IO.userError s!"incorrect sorting default tactic registrations in {owner} at {repr level}"
         continue
       if owner == `OmegaInit.Notation || hasBinderSyntax then
         let ref ← importModules #[{module := counterpart owner, importAll := true}] {} (level := .private)
