@@ -1484,6 +1484,11 @@ port_proof List.getLastD_mem_cons by_constructive_rules keeping_private_names wi
 port_proof List.removeAll_nil by_constructive_rules keeping_private_names with_pinned_visibility
 port_private_declaration List.eraseDups_append.match_1_1 by_constructive_rules keeping_private_names
 
+port_alternative_proof List.cons_removeAll from OmegaChecks.InitPort.Alternatives.List.Endpoints by_constructive_rules
+port_alternative_proof List.filterMap_replicate_of_isSome from OmegaChecks.InitPort.Alternatives.List.Endpoints by_constructive_rules
+port_alternative_proof List.contains_replicate from OmegaChecks.InitPort.Alternatives.List.Endpoints by_constructive_rules
+port_alternative_proof List.filter_removeAll_filter from OmegaChecks.InitPort.Alternatives.List.Endpoints by_constructive_rules
+
 port_direct_simp_rules
 
 port_defeq_tags
@@ -1657,6 +1662,7 @@ port_grind_pattern List.getElem_insert
 port_grind_pattern List.insert_append
 port_grind_pattern List.insert_replicate_self
 port_grind_pattern List.removeAll_nil
+port_grind_pattern List.cons_removeAll
 port_grind_pattern List.removeAll_cons
 port_grind_pattern List.eraseDupsBy_nil
 port_grind_pattern List.eraseDupsBy_cons

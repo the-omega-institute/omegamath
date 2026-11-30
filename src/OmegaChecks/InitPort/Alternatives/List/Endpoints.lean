@@ -342,4 +342,42 @@ public theorem List.mem_partition : type_of% @_root_.List.mem_partition := by
   · intro h
     exact h.elim (fun x => (_root_.List.mem_filter.mp x).1) (fun x => (_root_.List.mem_filter.mp x).1)
 
+public theorem List.filterMap_replicate_of_isSome : type_of% @_root_.List.filterMap_replicate_of_isSome := by
+  intros
+  apply _root_.List.filterMap_replicate_of_some
+  exact (Option.some_get _).symm
+
+
+public theorem List.cons_removeAll : type_of% @_root_.List.cons_removeAll := by
+  intro α _ x xs ys
+  unfold _root_.List.removeAll
+  rw [_root_.List.filter_cons]
+  change (if (!ys.elem x) = true then _ else _) = (if ys.elem x = false then _ else _)
+  cases ys.elem x <;> rfl
+
+
+public theorem List.contains_replicate : type_of% @_root_.List.contains_replicate := by
+  intro α _ n a b
+  induction n with
+  | zero => cases a == b <;> rfl
+  | succ n ih =>
+    change (List.replicate (n+1) b).elem a = _
+    change (List.replicate n b).elem a = _ at ih
+    rw [_root_.List.replicate_succ, _root_.List.elem_cons, ih]
+    cases a == b <;> rfl
+
+public theorem List.filter_removeAll_filter : type_of% @_root_.List.filter_removeAll_filter := by
+  intro α _ _ p xs ys
+  unfold _root_.List.removeAll
+  apply _root_.List.filter_congr
+  intro x hx
+  have hit := (_root_.List.mem_filter.mp hx).2
+  apply congrArg Bool.not
+  apply Bool.eq_iff_iff.mpr
+  constructor
+  · intro found
+    exact _root_.List.contains_iff_mem.mpr (_root_.List.mem_filter.mp (_root_.List.contains_iff_mem.mp found)).1
+  · intro found
+    exact _root_.List.contains_iff_mem.mpr (_root_.List.mem_filter.mpr ⟨_root_.List.contains_iff_mem.mp found, hit⟩)
+
 end OmegaChecks.InitPort.Alternatives
