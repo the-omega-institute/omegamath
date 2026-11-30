@@ -1630,6 +1630,9 @@ port_proof BitVec.cons_and_cons by_constructive_rules keeping_private_names with
 port_alternative_proof BitVec.zero_sle_iff_msb_eq_false from OmegaChecks.InitPort.Alternatives.Word.BitVec by_constructive_rules
 port_proof BitVec.toNat_toInt_of_sle by_constructive_rules keeping_private_names with_pinned_visibility
 
+port_alternative_proof BitVec.msb_xor from OmegaChecks.InitPort.Alternatives.Word.Index by_constructive_rules
+port_proof BitVec.signExtend_xor by_constructive_rules keeping_private_names with_pinned_visibility
+
 port_direct_simp_rules
 port_defeq_tags
 
@@ -1760,6 +1763,7 @@ port_grind_pattern BitVec.msb_signExtend
 port_grind_pattern BitVec.toNat_signExtend
 port_grind_pattern BitVec.signExtend_and
 port_grind_pattern BitVec.signExtend_or
+port_grind_pattern BitVec.signExtend_xor
 port_grind_pattern BitVec.signExtend_not
 port_grind_pattern BitVec.getLsbD_append
 port_grind_pattern BitVec.getElem_append

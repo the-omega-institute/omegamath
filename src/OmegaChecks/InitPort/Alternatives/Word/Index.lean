@@ -12,6 +12,11 @@ private theorem decide_ge_bit (i n : Nat) : decide (n ≤ i) = !decide (i < n) :
     rw [decide_eq_true (Nat.le_of_not_gt h), decide_eq_false h]
     rfl
 
+public theorem BitVec.msb_xor : type_of% @_root_.BitVec.msb_xor := by
+  intro w x y
+  rw [_root_.BitVec.msb_eq_getLsbD_last, _root_.BitVec.getLsbD_xor,
+    _root_.BitVec.msb_eq_getLsbD_last x, _root_.BitVec.msb_eq_getLsbD_last y]
+
 public theorem BitVec.getLsbD_shiftLeft : type_of% @_root_.BitVec.getLsbD_shiftLeft := by
   intro m i x n
   rw [← _root_.BitVec.testBit_toNat, _root_.BitVec.toNat_shiftLeft, Nat.testBit_mod_two_pow,

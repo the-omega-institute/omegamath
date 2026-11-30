@@ -7,6 +7,9 @@ module
 prelude
 public import OmegaInit.Data.Int.Lemmas
 import OmegaInit.Data.Int.Order
+import OmegaInit.ByCases
+import OmegaInit.Data.Int.Pow
+import OmegaInit.Omega
 
 port_proof Int.zero_le_ofNat
 namespace Omega.Int
@@ -55,3 +58,17 @@ private theorem integerNaturalSub (a : Omega.Int) (b : Nat) :
 port_proof Int.toNat_sub' using integerNaturalSub
 
 port_alternative_proof Int.toNat_eq_zero from OmegaChecks.InitPort.Alternatives.Integer by_constructive_rules
+
+port_private_declaration Int.toNat.match_1.splitter by_constructive_rules keeping_private_names
+port_proof Int.mul_le_mul_of_le_of_le_of_nonneg_of_nonpos by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.mul_le_mul_of_le_of_le_of_nonpos_of_nonpos by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.cast_id by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.blt'.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.mul_le_mul_of_le_of_le_of_nonneg_of_nonneg by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.mul_le_mul_of_le_of_le_of_nonpos_of_nonneg by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.ble'.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+
+port_proof Int.natAbs_pow_two by_constructive_rules keeping_private_names with_pinned_visibility
+
+port_direct_simp_rules
+port_defeq_tags
