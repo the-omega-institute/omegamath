@@ -2,25 +2,20 @@ module
 public import Init.Try
 public import OmegaInit.Tactics
 
+/-! Namespace aliases to the pinned public interface. -/
 public section
-namespace Omega.Lean.Try
-export _root_.Lean.Try (Config instInhabitedConfig Marker markerUnexpander)
-end Omega.Lean.Try
-namespace Omega.Lean.Try.Config
-export _root_.Lean.Try.Config (mk rec recOn casesOn ctorIdx noConfusionType noConfusion main name targetOnly max missing only harder merge wrapWithBy)
-end Omega.Lean.Try.Config
-namespace Omega.Lean.Try.Config.mk
-export _root_.Lean.Try.Config.mk (noConfusion)
-end Omega.Lean.Try.Config.mk
-namespace Omega.Lean.Try.instInhabitedConfig
-export _root_.Lean.Try.instInhabitedConfig (default)
-end Omega.Lean.Try.instInhabitedConfig
-namespace Omega.Lean.Parser.Tactic
-export _root_.Lean.Parser.Tactic (tryTrace tryTraceWith attemptAll attemptAllPar firstPar tryResult)
-end Omega.Lean.Parser.Tactic
+namespace Omega
+export _root_ (Lean.Try.Config.mk.noConfusion Lean.Try.instInhabitedConfig.default «tactic∎» «term∎»)
+end Omega
 namespace Omega.Lean.Parser.Command
 export _root_.Lean.Parser.Command (registerTryTactic)
 end Omega.Lean.Parser.Command
-namespace Omega
-export _root_ («tactic∎» «term∎»)
-end Omega
+namespace Omega.Lean.Parser.Tactic
+export _root_.Lean.Parser.Tactic (attemptAll attemptAllPar firstPar tryResult tryTrace tryTraceWith)
+end Omega.Lean.Parser.Tactic
+namespace Omega.Lean.Try
+export _root_.Lean.Try (Config Marker instInhabitedConfig markerUnexpander)
+end Omega.Lean.Try
+namespace Omega.Lean.Try.Config
+export _root_.Lean.Try.Config (casesOn ctorIdx harder main max merge missing mk name noConfusion noConfusionType only rec recOn targetOnly wrapWithBy)
+end Omega.Lean.Try.Config
