@@ -38,3 +38,19 @@ Lean.Meta.DSimp.Config.mk.injEq, Lean.Meta.Simp.Config.mk.injEq,
 Lean.Meta.Simp.ConfigCtx.mk.injEq, Lean.Meta.Simp.NormCastConfig.mk.injEq.
 The strict .inj declarations have the pinned types. Both implications of each listed equality are
 checked by hasStrictConstructorIff. -/
+
+port_definition Lean.Meta.TransparencyMode._sizeOf_1 keeping_private_names with_pinned_visibility
+port_definition Lean.Meta.TransparencyMode._sizeOf_inst keeping_private_names with_pinned_visibility
+attribute [instance] Omega.Lean.Meta.TransparencyMode._sizeOf_inst
+port_proof Lean.Meta.TransparencyMode.all.sizeOf_spec by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Meta.TransparencyMode.default.sizeOf_spec by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Meta.TransparencyMode.implicit.sizeOf_spec by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Meta.TransparencyMode.instances.sizeOf_spec by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Meta.TransparencyMode.none.sizeOf_spec by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Meta.TransparencyMode.reducible.sizeOf_spec by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Lean.Meta.Occurrences._sizeOf_1 keeping_private_names with_pinned_visibility
+port_definition Lean.Meta.Occurrences._sizeOf_inst keeping_private_names with_pinned_visibility
+attribute [instance] Omega.Lean.Meta.Occurrences._sizeOf_inst
+port_proof Lean.Meta.Occurrences.all.sizeOf_spec by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Meta.Occurrences.neg.sizeOf_spec by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Meta.Occurrences.pos.sizeOf_spec by_constructive_rules keeping_private_names with_pinned_visibility

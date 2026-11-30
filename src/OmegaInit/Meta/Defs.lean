@@ -6,7 +6,7 @@ public import OmegaInit.MetaTypes
 /-! Namespace aliases to the pinned public interface. -/
 public section
 namespace Omega
-export _root_ (Lean.Meta.ApplyNewGoals.all.elim Lean.Meta.ApplyNewGoals.nonDependentFirst.elim Lean.Meta.ApplyNewGoals.nonDependentOnly.elim)
+export _root_ (Lean.Meta.ApplyConfig.mk.inj Lean.Meta.ApplyConfig.mk.noConfusion Lean.Meta.ApplyConfig.mk.sizeOf_spec Lean.Meta.ApplyNewGoals.all.elim Lean.Meta.ApplyNewGoals.all.sizeOf_spec Lean.Meta.ApplyNewGoals.nonDependentFirst.elim Lean.Meta.ApplyNewGoals.nonDependentFirst.sizeOf_spec Lean.Meta.ApplyNewGoals.nonDependentOnly.elim Lean.Meta.ApplyNewGoals.nonDependentOnly.sizeOf_spec Lean.Meta.Omega.OmegaConfig.mk.inj Lean.Meta.Omega.OmegaConfig.mk.noConfusion Lean.Meta.Omega.OmegaConfig.mk.sizeOf_spec Lean.Meta.Rewrite.Config.mk.inj Lean.Meta.Rewrite.Config.mk.noConfusion Lean.Meta.Rewrite.Config.mk.sizeOf_spec)
 end Omega
 namespace Omega.Array
 export _root_.Array (getSepElems)
@@ -18,11 +18,32 @@ namespace Omega.Lean.HygieneInfo
 export _root_.Lean.HygieneInfo (mkIdent)
 end Omega.Lean.HygieneInfo
 namespace Omega.Lean.Meta
-export _root_.Lean.Meta (ApplyNewGoals)
+export _root_.Lean.Meta (ApplyConfig ApplyNewGoals)
 end Omega.Lean.Meta
+namespace Omega.Lean.Meta.ApplyConfig
+export _root_.Lean.Meta.ApplyConfig (allowSynthFailures approx casesOn ctorIdx mk newGoals noConfusion noConfusionType rec recOn synthAssignedInstances)
+end Omega.Lean.Meta.ApplyConfig
 namespace Omega.Lean.Meta.ApplyNewGoals
 export _root_.Lean.Meta.ApplyNewGoals (all casesOn ctorElim ctorElimType ctorIdx noConfusion noConfusionType nonDependentFirst nonDependentOnly rec recOn)
 end Omega.Lean.Meta.ApplyNewGoals
+namespace Omega.Lean.Meta.CheckTactic
+export _root_.Lean.Meta.CheckTactic (CheckGoalType)
+end Omega.Lean.Meta.CheckTactic
+namespace Omega.Lean.Meta.CheckTactic.CheckGoalType
+export _root_.Lean.Meta.CheckTactic.CheckGoalType (casesOn intro rec recOn)
+end Omega.Lean.Meta.CheckTactic.CheckGoalType
+namespace Omega.Lean.Meta.Omega
+export _root_.Lean.Meta.Omega (OmegaConfig)
+end Omega.Lean.Meta.Omega
+namespace Omega.Lean.Meta.Omega.OmegaConfig
+export _root_.Lean.Meta.Omega.OmegaConfig (casesOn ctorIdx mk noConfusion noConfusionType rec recOn splitDisjunctions splitMinMax splitNatAbs splitNatSub)
+end Omega.Lean.Meta.Omega.OmegaConfig
+namespace Omega.Lean.Meta.Rewrite
+export _root_.Lean.Meta.Rewrite (Config NewGoals)
+end Omega.Lean.Meta.Rewrite
+namespace Omega.Lean.Meta.Rewrite.Config
+export _root_.Lean.Meta.Rewrite.Config (casesOn ctorIdx mk newGoals noConfusion noConfusionType occs offsetCnstrs rec recOn transparency)
+end Omega.Lean.Meta.Rewrite.Config
 namespace Omega.Lean.Name
 export _root_.Lean.Name (appendAfter appendBefore appendIndexAfter eraseSuffix? getRoot isInaccessibleUserName modifyBase replacePrefix)
 end Omega.Lean.Name

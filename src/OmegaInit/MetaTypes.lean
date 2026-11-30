@@ -5,7 +5,7 @@ public import OmegaInit.Core
 /-! Namespace aliases to the pinned public interface. -/
 public section
 namespace Omega
-export _root_ (Lean.Meta.EtaStructMode.all.elim Lean.Meta.EtaStructMode.none.elim Lean.Meta.EtaStructMode.notClasses.elim Lean.Meta.TransparencyMode.all.elim Lean.Meta.TransparencyMode.default.elim Lean.Meta.TransparencyMode.implicit.elim Lean.Meta.TransparencyMode.instances.elim Lean.Meta.TransparencyMode.none.elim Lean.Meta.TransparencyMode.reducible.elim)
+export _root_ (Lean.Meta.EtaStructMode.all.elim Lean.Meta.EtaStructMode.none.elim Lean.Meta.EtaStructMode.notClasses.elim Lean.Meta.Occurrences.all.sizeOf_spec Lean.Meta.Occurrences.neg.sizeOf_spec Lean.Meta.Occurrences.pos.sizeOf_spec Lean.Meta.TransparencyMode.all.elim Lean.Meta.TransparencyMode.all.sizeOf_spec Lean.Meta.TransparencyMode.default.elim Lean.Meta.TransparencyMode.default.sizeOf_spec Lean.Meta.TransparencyMode.implicit.elim Lean.Meta.TransparencyMode.implicit.sizeOf_spec Lean.Meta.TransparencyMode.instances.elim Lean.Meta.TransparencyMode.instances.sizeOf_spec Lean.Meta.TransparencyMode.none.elim Lean.Meta.TransparencyMode.none.sizeOf_spec Lean.Meta.TransparencyMode.reducible.elim Lean.Meta.TransparencyMode.reducible.sizeOf_spec)
 end Omega
 namespace Omega.Lean.Meta
 export _root_.Lean.Meta (EtaStructMode Occurrences TransparencyMode)

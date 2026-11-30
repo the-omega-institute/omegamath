@@ -7,7 +7,7 @@ module
 prelude
 import all OmegaInit.Prelude
 
-public import OmegaInit.Prelude
+public import OmegaInit.SizeOf
 public import OmegaInit.Tactics
 
 noncomputable section

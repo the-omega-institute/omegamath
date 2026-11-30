@@ -1,6 +1,6 @@
 module
 public import Init.Core
-public import OmegaInit.Prelude
+public import OmegaInit.SizeOf
 public import OmegaInit.Tactics
 
 /-! Namespace aliases to the pinned public interface. -/

@@ -230,3 +230,42 @@ attribute [instance] Omega.Lean.Syntax.instCoeTSyntaxArrayOfTSyntax
 attribute [instance] Omega.Lean.Syntax.instCoeOutTSyntaxArrayArray
 attribute [instance] Omega.Lean.Syntax.instCoeIdentTSyntaxConsSyntaxNodeKindMkStr4Nil
 attribute [instance] Omega.Lean.Syntax.instCoeTermTSyntaxConsSyntaxNodeKindMkStr4Nil
+
+port_definition Lean.Meta.Rewrite.NewGoals keeping_private_names with_pinned_visibility
+port_native_records Lean.Meta.ApplyConfig, Lean.Meta.Rewrite.Config, Lean.Meta.Omega.OmegaConfig
+port_inductive Lean.Meta.CheckTactic.CheckGoalType
+
+port_definition Lean.Meta.ApplyNewGoals._sizeOf_1 keeping_private_names with_pinned_visibility
+port_definition Lean.Meta.ApplyNewGoals._sizeOf_inst keeping_private_names with_pinned_visibility
+port_definition Lean.Meta.ApplyConfig._sizeOf_1 keeping_private_names with_pinned_visibility
+port_definition Lean.Meta.ApplyConfig._sizeOf_inst keeping_private_names with_pinned_visibility
+port_definition Lean.Meta.ApplyConfig.ctorIdx keeping_private_names with_pinned_visibility
+port_definition Lean.Meta.ApplyConfig.noConfusionType keeping_private_names with_pinned_visibility
+port_definition Lean.Meta.ApplyConfig.noConfusion keeping_private_names with_pinned_visibility
+port_definition Lean.Meta.ApplyConfig.mk.noConfusion keeping_private_names with_pinned_visibility
+port_proof Lean.Meta.ApplyConfig.mk.inj by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Meta.ApplyConfig.mk.sizeOf_spec by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Meta.ApplyNewGoals.all.sizeOf_spec by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Meta.ApplyNewGoals.nonDependentFirst.sizeOf_spec by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Meta.ApplyNewGoals.nonDependentOnly.sizeOf_spec by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Lean.Meta.Omega.OmegaConfig._sizeOf_1 keeping_private_names with_pinned_visibility
+port_definition Lean.Meta.Omega.OmegaConfig._sizeOf_inst keeping_private_names with_pinned_visibility
+port_definition Lean.Meta.Omega.OmegaConfig.ctorIdx keeping_private_names with_pinned_visibility
+port_definition Lean.Meta.Omega.OmegaConfig.noConfusionType keeping_private_names with_pinned_visibility
+port_definition Lean.Meta.Omega.OmegaConfig.noConfusion keeping_private_names with_pinned_visibility
+port_definition Lean.Meta.Omega.OmegaConfig.mk.noConfusion keeping_private_names with_pinned_visibility
+port_proof Lean.Meta.Omega.OmegaConfig.mk.inj by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Meta.Omega.OmegaConfig.mk.sizeOf_spec by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Lean.Meta.Rewrite.Config.ctorIdx keeping_private_names with_pinned_visibility
+port_definition Lean.Meta.Rewrite.Config.noConfusionType keeping_private_names with_pinned_visibility
+port_definition Lean.Meta.Rewrite.Config.noConfusion keeping_private_names with_pinned_visibility
+port_definition Lean.Meta.Rewrite.Config.mk.noConfusion keeping_private_names with_pinned_visibility
+port_proof Lean.Meta.Rewrite.Config.mk.inj by_constructive_rules keeping_private_names with_pinned_visibility
+
+port_definition Lean.Meta.Rewrite.Config._sizeOf_1 keeping_private_names with_pinned_visibility
+port_definition Lean.Meta.Rewrite.Config._sizeOf_inst keeping_private_names with_pinned_visibility
+port_proof Lean.Meta.Rewrite.Config.mk.sizeOf_spec by_constructive_rules keeping_private_names with_pinned_visibility
+attribute [instance] Omega.Lean.Meta.ApplyNewGoals._sizeOf_inst
+attribute [instance] Omega.Lean.Meta.ApplyConfig._sizeOf_inst
+attribute [instance] Omega.Lean.Meta.Rewrite.Config._sizeOf_inst
+attribute [instance] Omega.Lean.Meta.Omega.OmegaConfig._sizeOf_inst
