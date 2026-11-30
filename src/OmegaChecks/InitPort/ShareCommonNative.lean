@@ -102,8 +102,9 @@ public unsafe def main (args : List String) : IO Unit := do
     let .forallE n domain result bi := d.type | throw <| IO.userError "expected factory getter argument"
     let code := ConstantInfo.defnInfo {d with type := .forallE n (markBorrowed domain) result bi}
     let kernel := ctx.toKernelEnv
-    pure <| Environment.ofKernelEnv {kernel with constants := {kernel.constants with
+    let borrowed := Environment.ofKernelEnv {kernel with constants := {kernel.constants with
       map₁ := kernel.constants.map₁.insert target code, map₂ := kernel.constants.map₂.erase target}}
+    pure <| borrowed.setModulePackage ctx.getModulePackage?
   else pure ctx
   let compiled ← NativeState.compile ctx do
     for (n, symbol, _, _) in roots do
