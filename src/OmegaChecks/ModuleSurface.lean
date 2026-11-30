@@ -507,7 +507,8 @@ private def checkPolymorphicRangeSyntax (env full : Environment) (idx : ModuleId
   checkRangeExpansion ref env name action key
 
 private def hasPinnedListCompilerRule (owner : Name) : Bool :=
-  owner == `OmegaInit.Data.List.SplitOn.Basic || owner == `OmegaInit.Data.List.ControlImpl
+  #[`OmegaInit.Data.List.SplitOn.Basic, `OmegaInit.Data.List.ControlImpl,
+    `OmegaInit.Data.List.Sort.Impl].contains owner
 
 private def checkElaboration (env full : Environment) (reference? : Option Environment)
     (owner : Name) (idx : ModuleIdx) : IO Unit := do
@@ -1584,14 +1585,17 @@ def check (strict : Environment) (full? : Option Environment := none) : IO (Arra
       if hasPinnedListCompilerRule port then
         let some upstream := reference.getModuleIdx? official | throw <| IO.userError s!"missing {official}"
         let rules := Compiler.CSimp.ext.ext
-        let #[.global pinnedRule] := rules.getModuleEntries reference upstream
-          | throw <| IO.userError s!"expected one global compiler replacement rule in {official}"
-        let #[.global rule] := rules.getModuleEntries strict idx
-          | throw <| IO.userError s!"expected one global compiler replacement rule in {port}"
-        unless rule.thmName == InitKernelPort.portName pinnedRule.thmName &&
-            rule.fromDeclName == InitKernelPort.portName pinnedRule.fromDeclName &&
-            rule.toDeclName == InitKernelPort.portName pinnedRule.toDeclName do
-          throw <| IO.userError s!"compiler replacement differs from {official}"
+        let expected := rules.getModuleEntries reference upstream
+        let actual := rules.getModuleEntries strict idx
+        unless expected.size == actual.size do
+          throw <| IO.userError s!"compiler replacement rule count differs from {official}"
+        for (entry, original) in actual.zip expected do
+          let .global rule := entry | throw <| IO.userError s!"expected global compiler rule in {port}"
+          let .global pinnedRule := original | throw <| IO.userError s!"expected global compiler rule in {official}"
+          unless rule.thmName == InitKernelPort.portName pinnedRule.thmName &&
+              rule.fromDeclName == InitKernelPort.portName pinnedRule.fromDeclName &&
+              rule.toDeclName == InitKernelPort.portName pinnedRule.toDeclName do
+            throw <| IO.userError s!"compiler replacement differs from {official}"
       if port == `OmegaInit.Data.Int.Gcd then
         let ext := Meta.NormCast.normCastExt.up.ext
         let some officialIdx := reference.getModuleIdx? official | throw <| IO.userError s!"missing {official}"
