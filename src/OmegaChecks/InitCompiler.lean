@@ -111,7 +111,7 @@ private def installPinnedGrammar (src : Environment) (idx : ModuleIdx) (owner : 
     let official ← officialEnvironment `Init.Tactics
     let idx := (official.getModuleIdx? `Init.Tactics).get!
     installPinnedGrammar official idx `Init.Tactics
-    for (key, action) in AutoParam.indexSupportMacros do addFrontendMacro key action
+    for (key, action) in AutoParam.tacticMacros do addFrontendMacro key action
 
 /-- Attach the pinned grammar and macro extensions at the upstream tactic module's owner. -/
 @[command_parser, builtin_command_parser] def terminationSyntax := leading_parser "port_termination_tactics"

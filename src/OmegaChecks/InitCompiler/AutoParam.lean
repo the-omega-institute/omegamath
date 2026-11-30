@@ -64,22 +64,15 @@ public def rangeNotations := #[
   (`Omega.Std.Legacy.Range.«term[:_:_]», `untilStep, `expandUntilStep),
   (`Omega.Std.Legacy.Range.«term[_:_:_]», `betweenStep, `expandBetweenStep)]
 
-/-- The original tactic macros used by the polymorphic index bound quotation. -/
-public def indexSupportMacros := #[
-  (`Lean.Parser.Tactic.tacticTry_, `Lean.Parser.Tactic._aux_Init_Tactics___macroRules_Lean_Parser_Tactic_tacticTry__1),
-  (`Lean.Parser.Tactic.«tactic_<;>_», `Lean.Parser.Tactic.«_aux_Init_Tactics___macroRules_Lean_Parser_Tactic_tactic_<;>__1»),
-  (`Lean.Parser.Tactic.tacticRfl, `Lean.Parser.Tactic._aux_Init_Tactics___macroRules_Lean_Parser_Tactic_tacticRfl_1),
-  (`Lean.Parser.Tactic.tacticRfl, `Lean.Parser.Tactic._aux_Init_Tactics___macroRules_Lean_Parser_Tactic_tacticRfl_2),
-  (`Lean.Parser.Tactic.tacticRfl, `Lean.Parser.Tactic._aux_Init_Tactics___macroRules_Lean_Parser_Tactic_tacticRfl_3),
-  (`Lean.Parser.Tactic.rwSeq, `Lean.Parser.Tactic._aux_Init_Tactics___macroRules_Lean_Parser_Tactic_rwSeq_1),
-  (`Lean.Parser.Tactic.tacticTrivial, `Lean.Parser.Tactic._aux_Init_Tactics___macroRules_Lean_Parser_Tactic_tacticTrivial_1),
-  (`Lean.Parser.Tactic.tacticTrivial, `Lean.Parser.Tactic._aux_Init_Tactics___macroRules_Lean_Parser_Tactic_tacticTrivial_2),
-  (`Lean.Parser.Tactic.tacticTrivial, `Lean.Parser.Tactic._aux_Init_Tactics___macroRules_Lean_Parser_Tactic_tacticTrivial_3),
-  (`Lean.Parser.Tactic.tacticTrivial, `Lean.Parser.Tactic._aux_Init_Tactics___macroRules_Lean_Parser_Tactic_tacticTrivial_4),
-  (`Lean.Parser.Tactic.tacticTrivial, `Lean.Parser.Tactic._aux_Init_Tactics___macroRules_Lean_Parser_Tactic_tacticTrivial_5),
-  (`Lean.Parser.Tactic.tacticTrivial, `Lean.Parser.Tactic._aux_Init_Tactics___macroRules_Lean_Parser_Tactic_tacticTrivial_6),
-  (`Lean.Parser.Tactic.tacticNorm_cast__, `Lean.Parser.Tactic._aux_Init_Tactics___macroRules_Lean_Parser_Tactic_tacticNorm_cast___1),
-  (`«term‹_›», `«_aux_Init_Tactics___macroRules_term‹_›_1»)]
+/-- Actions in their pinned registration order, including multiple expanders for the same syntax. -/
+public def tacticMacros : Array (Name × Name) := by_elab
+  let env ← getEnv
+  let some owner := env.getModuleIdx? `Init.Tactics | throwError "missing Init.Tactics"
+  let actions ← (Elab.macroAttribute.ext.ext.getModuleEntries env owner).mapM fun entry => do
+    let .global e := entry | throwError "unexpected scoped tactic macro"
+    return (e.key, e.declName)
+  return toExpr actions
+
 public def indexTactic := `tacticGet_elem_tactic_extensible
 public def rangeBound := `OmegaChecks.InitCompiler.RangeSyntax.expandIndexBound
 
@@ -472,7 +465,7 @@ private def commonFrontendRoots := controlParsers.toArray ++
     `OmegaChecks.InitCompiler.ArrayPermSyntax.vectorPrinted, `OmegaChecks.InitCompiler.ArrayPermSyntax.vectorUnexpand] ++
   notationRoots `OmegaChecks.InitCompiler.SubarraySyntax sliceNotations ++
   notationRoots `OmegaChecks.InitCompiler.RangeSyntax rangeNotations ++ #[rangeBound, indexTactic] ++
-  polymorphicRangeMacros.map (·.2.2) ++ indexSupportMacros.map Prod.snd
+  polymorphicRangeMacros.map (·.2.2) ++ tacticMacros.map Prod.snd
 
 public def frontendRoots := (commonFrontendRoots.toList ++ tacticGrammarParsers.toList).eraseDups.toArray
 

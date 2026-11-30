@@ -976,17 +976,15 @@ private def checkElaboration (env full : Environment) (reference? : Option Envir
     for level in #[OLeanLevel.exported, .server, .private] do
       checkGrammarEntries env upstream idx orig `Init.Tactics level
       let macs := Elab.macroAttribute.ext.ext
-      let keys := InitCompiler.AutoParam.indexSupportMacros.map Prod.fst
       let selected := fun (entries : Array (ScopedEnvExtension.Entry KeyedDeclsAttribute.OLeanEntry)) =>
         entries.map fun
           | .global v => (Name.anonymous, v.key, v.declName)
           | .scoped scope v => (scope, v.key, v.declName)
-      let original := (selected (macs.getModuleEntries upstream orig (level := level))).filter fun v => keys.contains v.2.1
+      let original := selected (macs.getModuleEntries upstream orig (level := level))
       let installed := selected (macs.getModuleEntries env idx (level := level))
-      unless original.size == keys.size && installed == original &&
-          installed.all (fun (scope, key, name) => scope.isAnonymous &&
-            InitCompiler.AutoParam.indexSupportMacros.contains (key, name)) do
-        throw <| IO.userError "incorrect strict index support macro registrations"
+      unless installed == original && installed.all (fun (scope, _, _) => scope.isAnonymous) &&
+          installed.map Prod.snd == InitCompiler.AutoParam.tacticMacros do
+        throw <| IO.userError "incorrect pinned tactic macro registrations"
   let extensions := #[
     ("parser", (Parser.parserExtension.ext.getModuleEntries env idx).size),
     ("macro", (Elab.macroAttribute.ext.ext.getModuleEntries env idx).size),
