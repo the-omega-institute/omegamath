@@ -24,5 +24,5 @@ namespace Omega.LawfulGetElem
 export _root_.LawfulGetElem (casesOn getElem!_def getElem?_def mk rec recOn)
 end Omega.LawfulGetElem
 namespace Omega.List
-export _root_.List (get!Internal get!Internal_eq_getElem! get?Internal get?Internal_eq_getElem? getElem?_eq_getElem getElem?_eq_none getElem?_eq_none_iff getElem_cons_drop getElem_mem instGetElem?NatLtLength instGetElemNatLtLength instLawfulGetElemNatLtLength)
+export _root_.List (get!Internal get!Internal_eq_getElem! get?Internal get?Internal_eq_getElem? getElem?_eq_getElem getElem?_eq_none getElem?_eq_none_iff getElem_cons_drop getElem_cons_zero getElem_mem instGetElem?NatLtLength instGetElemNatLtLength instLawfulGetElemNatLtLength)
 end Omega.List

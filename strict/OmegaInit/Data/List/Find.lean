@@ -82,3 +82,5 @@ port_proof List.findIdx_cons by_constructive_rules keeping_private_names with_pi
 port_proof List.idxOf_cons by_constructive_rules keeping_private_names with_pinned_visibility
 port_alternative_proof List.findIdx_eq_getD_findIdx? from OmegaChecks.InitPort.Alternatives.List by_constructive_rules keeping_private_names
 port_proof List.idxOf.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+
+port_proof List.idxOf_cons_self by_constructive_rules keeping_private_names with_pinned_visibility

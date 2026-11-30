@@ -35,6 +35,7 @@ public import OmegaInit.Data.Array.FinRange
 public import OmegaInit.Data.Array.Lemmas
 public import OmegaInit.Data.Array.Monadic
 public import OmegaInit.Data.Array.MinMax
+public import OmegaInit.Data.Array.TakeDrop
 public import OmegaInit.Data.Array.OfFn
 public import OmegaInit.Data.Array.QSort
 public import OmegaInit.Data.Array.Set
@@ -71,6 +72,7 @@ public import OmegaInit.Data.LawfulHashable
 public import OmegaInit.Data.List.MinMaxOn
 public import OmegaInit.Data.List.MinMaxIdx
 public import OmegaInit.Data.List.Nat.Perm
+public import OmegaInit.Data.List.Nat.Pairwise
 public import OmegaInit.Data.List.Attach
 public import OmegaInit.Data.List.Basic
 public import OmegaInit.Data.List.BasicAux

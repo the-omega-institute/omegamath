@@ -116,3 +116,6 @@ attribute [defeq] Omega.Fin.castSucc_natAdd
 
 port_proof Fin.le_antisymm_iff by_constructive_rules keeping_private_names with_pinned_visibility
 port_proof Fin.le_antisymm by_constructive_rules keeping_private_names with_pinned_visibility
+
+port_proof Fin.ne_of_lt by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Fin.le_of_lt by_constructive_rules keeping_private_names with_pinned_visibility

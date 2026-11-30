@@ -34,6 +34,7 @@ public import OmegaInit.Data.Array.OfFn
 public import OmegaInit.Data.Array.QSort
 public import OmegaInit.Data.Array.Set
 public import OmegaInit.Data.Array.Subarray.Split
+public import OmegaInit.Data.Array.TakeDrop
 public import OmegaInit.Data.BitVec
 public import OmegaInit.Data.Bool
 public import OmegaInit.Data.ByteArray
@@ -82,6 +83,7 @@ public import OmegaInit.Data.List.Nat.Count
 public import OmegaInit.Data.List.Nat.Erase
 public import OmegaInit.Data.List.Nat.InsertIdx
 public import OmegaInit.Data.List.Nat.Modify
+public import OmegaInit.Data.List.Nat.Pairwise
 public import OmegaInit.Data.List.Nat.Perm
 public import OmegaInit.Data.List.Nat.Prod
 public import OmegaInit.Data.List.Pairwise
