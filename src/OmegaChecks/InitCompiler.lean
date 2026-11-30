@@ -126,9 +126,10 @@ private def addFrontendMacro (kind expanderName : Name) : CoreM Unit := do
 
 /-- Install the upstream grammar in its declaration order, including its quotation
 parser, while its term macros refer to the strict relations. -/
-@[command_parser, builtin_command_parser] def binderPredicates := leading_parser ("port_binder_predicates" <|> "port_rcases_syntax" <|> "port_extra_tactic_syntax" <|> "port_conv_syntax" <|> "port_extra_notation" <|> "port_list_literal_syntax" <|> "port_meta_syntax" <|> "port_guard_syntax")
+@[command_parser, builtin_command_parser] def binderPredicates := leading_parser ("port_binder_predicates" <|> "port_rcases_syntax" <|> "port_extra_tactic_syntax" <|> "port_conv_syntax" <|> "port_extra_notation" <|> "port_list_literal_syntax" <|> "port_meta_syntax" <|> "port_guard_syntax" <|> "port_try_syntax")
 @[builtin_command_elab binderPredicates] def elabBinderPredicates : CommandElab := fun stx => do
   let owner := match stx[0].getAtomVal with
+    | "port_try_syntax" => `Init.Try
     | "port_guard_syntax" => `Init.Guard
     | "port_meta_syntax" => `Init.Meta
     | "port_list_literal_syntax" => `Init.Data.List.Notation
@@ -159,6 +160,14 @@ parser, while its term macros refer to the strict relations. -/
         if let some ns := scope? then
           modifyEnv fun env => parserExtension.addScopedEntry env ns (.parser cat parserName leading parser prio)
         else parserExtension.add (.parser cat parserName leading parser prio) .global
+    if owner == `Init.Try then
+      for (kind, action) in AutoParam.tryMacros do addFrontendMacro kind action
+      for pair in Parser.Tactic.Doc.tacticAlternativeExt.getModuleEntries src idx do
+        modifyEnv (Parser.Tactic.Doc.tacticAlternativeExt.addEntry · pair)
+      let name := `Lean.Try.markerUnexpander
+      let printer : PrettyPrinter.Unexpander ← unsafe evalConstCheck PrettyPrinter.Unexpander `Lean.PrettyPrinter.Unexpander name
+      PrettyPrinter.Delaborator.appUnexpanderAttribute.ext.add
+        { key := `Omega.Lean.Try.Marker, declName := name, value := printer, isBuiltin := false } .global
     if owner == `Init.Meta then
       for (kind, action) in AutoParam.metaMacros do addFrontendMacro kind action
     if owner == `Init.Data.List.Notation then

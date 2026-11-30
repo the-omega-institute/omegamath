@@ -247,6 +247,7 @@ private def project (source output : System.FilePath) (env pinned : Environment)
   let terminationSyntax := #[`OmegaInit.WFTactics, `OmegaInit.Data.Array.Mem].contains owner
   let syntaxModule := if terminationSyntax then some `OmegaChecks.InitCompiler.TerminationSyntax
     else if owner == `OmegaInit.Data.Array.Subarray then some `OmegaChecks.InitCompiler.SubarraySyntax
+    else if owner == `OmegaInit.Try then some `Init.Try
     else if owner == `OmegaInit.Guard then some `Init.Guard
     else if owner == `OmegaInit.Meta then some `Init.Meta
     else if owner == `OmegaInit.Data.List.Notation then some `OmegaChecks.InitCompiler.ListLiteralSyntax
@@ -295,7 +296,7 @@ private def project (source output : System.FilePath) (env pinned : Environment)
     let replaced := #[aliasExtension.name, protectedExt.name, reducibilityCoreExt.name, native.name, simp.name]
     -- The host has already imported the pinned global parser. Re-registering it builds
     -- two identical parse trees. Only the strict namespace's scoped parser is additional.
-    let replaced ← if #[`OmegaInit.Guard, `OmegaInit.Meta, `OmegaInit.Tactics, `OmegaInit.Data.List.Notation].contains owner || hasInterpolation || terminationSyntax then
+    let replaced ← if #[`OmegaInit.Try, `OmegaInit.Guard, `OmegaInit.Meta, `OmegaInit.Tactics, `OmegaInit.Data.List.Notation].contains owner || hasInterpolation || terminationSyntax then
       pure (replaced.push Parser.parserExtension.ext.name)
     else if hasBitVecNotation then do
       let ext := Parser.parserExtension
@@ -311,7 +312,7 @@ private def project (source output : System.FilePath) (env pinned : Environment)
         metadata := ext.addScopedEntry metadata ns active
       pure (replaced.push ext.ext.name)
     else pure replaced
-    let replaced := if owner == `OmegaInit.Meta then replaced.push Elab.macroAttribute.ext.ext.name else replaced
+    let replaced := if #[`OmegaInit.Try, `OmegaInit.Meta].contains owner then replaced.push Elab.macroAttribute.ext.ext.name else replaced
     let mut redirects := #[]
     for n in data.constNames do
       if moved.contains n && (env.find? n).any (· matches .defnInfo _) then

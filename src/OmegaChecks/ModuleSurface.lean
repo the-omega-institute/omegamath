@@ -572,6 +572,20 @@ private def checkPinnedGrammar (env : Environment) (owner : Name) (idx : ModuleI
       throw <| IO.userError "binder grammar differs from the pinned lexer or parser"
     let originals := macros.getModuleEntries pinned orig (level := level)
     let installed := macros.getModuleEntries env idx (level := level)
+    if mod == `Init.Try then
+      let names := fun (entries : Array (ScopedEnvExtension.Entry KeyedDeclsAttribute.OLeanEntry)) =>
+        entries.filterMap fun | .global e => some (e.key, e.declName) | _ => none
+      let printers := PrettyPrinter.Delaborator.appUnexpanderAttribute.ext.ext
+      let printed := names (printers.getModuleEntries pinned orig (level := level))
+      let mapped := printed.map fun (key, action) => (InitKernelPort.portName key, action)
+      let aliases := Parser.Tactic.Doc.tacticAlternativeExt
+      let pairs := aliases.getModuleEntries pinned orig (level := level)
+      unless names originals == InitCompiler.AutoParam.tryMacros && names installed == names originals &&
+          installed.size == originals.size && pairs.size == 1 && aliases.getModuleEntries env idx (level := level) == pairs &&
+          printed == #[(`Lean.Try.Marker, `Lean.Try.markerUnexpander)] &&
+          names (printers.getModuleEntries env idx (level := level)) == mapped do
+        throw <| IO.userError "incorrect try tactic macro, alternative, or marker printer"
+      continue
     if mod == `Init.Guard then
       unless originals.isEmpty && installed.isEmpty do
         throw <| IO.userError "unexpected macro registered by the guard grammar"
@@ -926,6 +940,8 @@ private def checkElaboration (env full : Environment) (reference? : Option Envir
     if hasPermSyntax && ext == Meta.Rfl.reflExt.ext.name then continue
     if owner == `OmegaInit.Data.List.Notation &&
         #[Parser.Term.Doc.recommendedSpellingExt.name, Parser.Term.Doc.recommendedSpellingByNameExt.name].contains ext then continue
+    if owner == `OmegaInit.Try && #[Parser.Tactic.Doc.tacticAlternativeExt.name,
+        PrettyPrinter.Delaborator.appUnexpanderAttribute.ext.ext.name].contains ext then continue
     if hasRawSyntax && ext == Parser.parserExtension.ext.name then continue
     if (hasIndexTactic || hasTerminationTactics) &&
         #[Parser.parserExtension.ext.name, Elab.macroAttribute.ext.ext.name].contains ext then continue
