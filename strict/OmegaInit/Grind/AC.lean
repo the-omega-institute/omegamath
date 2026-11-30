@@ -1,0 +1,355 @@
+/-
+Copyright (c) 2025 Amazon.com, Inc. or its affiliates. All Rights Reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Leonardo de Moura
+-/
+module
+
+prelude
+public import OmegaInit.Data.Bool
+import OmegaInit.LawfulBEqTactics
+public import OmegaInit.Data.RArray
+import OmegaInit.Classical
+import all OmegaInit.Data.Nat.Bitwise.Lemmas
+import OmegaInit.Data.AC
+import OmegaInit.Data.Nat.Lemmas
+import OmegaInit.Grind.Lemmas
+
+port_native_records Lean.Grind.AC.Context
+port_definition Lean.Grind.AC.Var keeping_private_names with_pinned_visibility
+port_inductive Lean.Grind.AC.Expr
+port_inductive Lean.Grind.AC.Seq
+port_definition Lean.Grind.AC.Seq.beq' keeping_private_names with_pinned_visibility
+port_definition Lean.Grind.AC.Seq.ctorIdx with_native_code keeping_private_names with_pinned_visibility
+port_definition Lean.Grind.AC.instBEqSeq.beq._sparseCasesOn_2 with_pinned_visibility
+port_definition Lean.Grind.AC.instBEqSeq.beq._sparseCasesOn_1 with_pinned_visibility
+port_definition Lean.Grind.AC.instBEqSeq.beq.match_1 keeping_private_names with_pinned_visibility
+port_definition Lean.Grind.AC.Seq.below keeping_private_names with_pinned_visibility
+port_definition Lean.Grind.AC.instBEqSeq.beq._f keeping_private_names with_pinned_visibility
+port_definition Lean.Grind.AC.Seq.brecOn.go keeping_private_names with_pinned_visibility
+port_definition Lean.Grind.AC.Seq.brecOn keeping_private_names with_pinned_visibility
+port_definition Lean.Grind.AC.instBEqSeq.beq keeping_private_names with_pinned_visibility
+port_structural_code Lean.Grind.AC.instBEqSeq.beq on_arg 1 keeping_private_names
+port_proof Lean.Grind.AC.instBEqSeq.beq.eq_2 by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Lean.Grind.AC.instBEqSeq with_native_code keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.AC.instBEqSeq.beq_spec_2 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.AC.Seq.brecOn.eq by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration Lean.Grind.AC.instBEqSeq.beq.match_1.splitter._sparseCasesOn_3 by_sparse_cases keeping_private_names
+port_definition Lean.Grind.AC.Seq.noConfusionType keeping_private_names with_pinned_visibility
+port_definition Lean.Grind.AC.Seq.noConfusion keeping_private_names with_pinned_visibility
+port_definition Lean.Grind.AC.Seq.var.noConfusion keeping_private_names with_pinned_visibility
+port_private_declaration Lean.Grind.AC.instBEqSeq.beq.match_1.splitter._sparseCasesOn_5 by_sparse_cases keeping_private_names
+port_definition Lean.Grind.AC.Seq.cons.noConfusion keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.AC.Seq.cons.inj by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration Lean.Grind.AC.instBEqSeq.beq.match_1.splitter by_constructive_rules keeping_private_names
+port_proof Lean.Grind.AC.instBEqSeq.beq._sparseCasesOn_2.else_eq by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.AC.instBEqSeq.beq._sparseCasesOn_1.else_eq by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration Lean.Grind.AC.instBEqSeq.beq.match_1.eq_3 by_constructive_rules keeping_private_names
+port_proof Lean.Grind.AC.instBEqSeq.beq.eq_def by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.AC.instBEqSeq.beq.eq_3 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.AC.instBEqSeq.beq_spec_3 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.AC.instBEqSeq.beq.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.AC.instBEqSeq.beq_spec_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.AC.instReflBEqSeq by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.AC.instLawfulBEqSeq by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Lean.Grind.AC.Seq.erase0.match_1 keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.AC.Seq.erase0.match_1.congr_eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.AC.Seq.erase0.match_1.congr_eq_2 by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Lean.Grind.AC.Seq.erase0._f keeping_private_names with_pinned_visibility
+port_definition Lean.Grind.AC.Seq.erase0 keeping_private_names with_pinned_visibility
+port_structural_code Lean.Grind.AC.Seq.erase0 on_arg 1 keeping_private_names
+port_private_declaration Lean.Grind.AC.Seq.erase0.match_1.splitter by_constructive_rules keeping_private_names
+port_proof Lean.Grind.AC.Seq.erase0.eq_def by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.AC.Seq.erase0.induct_unfolding by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Lean.Grind.AC.Var.denote keeping_private_names with_pinned_visibility
+port_definition Lean.Grind.AC.Seq.denote keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.AC.Seq.denote_erase0 by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Lean.Grind.AC.eq_erase0_cert keeping_private_names with_pinned_visibility
+port_alternative_proof Lean.Grind.AC.diseq_erase0 from OmegaChecks.InitPort.Alternatives.GrindAC by_constructive_rules keeping_private_names
+port_definition Lean.Grind.AC.Seq.eraseDup._f keeping_private_names with_pinned_visibility
+port_definition Lean.Grind.AC.Seq.eraseDup keeping_private_names with_pinned_visibility
+port_structural_code Lean.Grind.AC.Seq.eraseDup on_arg 1 keeping_private_names
+port_proof Lean.Grind.AC.Seq.eraseDup.eq_def by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.AC.Seq.eraseDup.induct_unfolding by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.AC.Seq.denote_eraseDup by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Lean.Grind.AC.eq_erase_dup_cert keeping_private_names with_pinned_visibility
+port_alternative_proof Lean.Grind.AC.diseq_erase_dup from OmegaChecks.InitPort.Alternatives.GrindAC by_constructive_rules keeping_private_names
+port_definition Lean.Grind.AC.Expr.below keeping_private_names with_pinned_visibility
+port_definition Lean.Grind.AC.Expr.toSeq'.match_1 keeping_private_names with_pinned_visibility
+port_definition Lean.Grind.AC.Expr.toSeq'._f keeping_private_names with_pinned_visibility
+port_definition Lean.Grind.AC.Expr.brecOn.go keeping_private_names with_pinned_visibility
+port_definition Lean.Grind.AC.Expr.brecOn keeping_private_names with_pinned_visibility
+port_definition Lean.Grind.AC.Expr.toSeq' keeping_private_names with_pinned_visibility
+port_structural_code Lean.Grind.AC.Expr.toSeq' on_arg 1 keeping_private_names
+port_definition Lean.Grind.AC.Expr.toSeq._f keeping_private_names with_pinned_visibility
+port_definition Lean.Grind.AC.Expr.toSeq keeping_private_names with_pinned_visibility
+port_structural_code Lean.Grind.AC.Expr.toSeq on_arg 1 keeping_private_names
+port_definition Lean.Grind.AC.eq_norm_a_cert keeping_private_names with_pinned_visibility
+port_definition Lean.Grind.AC.Expr.denote keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.AC.Expr.toSeq'.match_1.congr_eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.AC.Expr.toSeq'.match_1.congr_eq_2 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.AC.Expr.brecOn.eq by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration Lean.Grind.AC.Expr.toSeq'.match_1.splitter by_constructive_rules keeping_private_names
+port_proof Lean.Grind.AC.Expr.toSeq'.eq_def by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.AC.Expr.toSeq'.induct_unfolding by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.AC.Expr.denote_toSeq' by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.AC.Expr.toSeq.eq_def by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.AC.Expr.toSeq.induct_unfolding by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.AC.Expr.denote_toSeq by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof Lean.Grind.AC.diseq_norm_a from OmegaChecks.InitPort.Alternatives.GrindAC by_constructive_rules keeping_private_names
+port_definition Lean.Grind.AC.Seq.insert._f keeping_private_names with_pinned_visibility
+port_definition Lean.Grind.AC.Seq.insert keeping_private_names with_pinned_visibility
+port_structural_code Lean.Grind.AC.Seq.insert on_arg 2 keeping_private_names
+port_definition Lean.Grind.AC.Seq.sort'._f keeping_private_names with_pinned_visibility
+port_definition Lean.Grind.AC.Seq.sort' keeping_private_names with_pinned_visibility
+port_structural_code Lean.Grind.AC.Seq.sort' on_arg 1 keeping_private_names
+port_proof Lean.Grind.AC.Seq.insert.eq_def by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.AC.Seq.insert.induct_unfolding by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.AC.Seq.denote_insert by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.AC.Seq.sort'.eq_def by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.AC.Seq.sort'.induct_unfolding by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.AC.Seq.denote_sort' by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Lean.Grind.AC.Seq.sort with_native_code keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.AC.Seq.denote_sort by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Lean.Grind.AC.eq_norm_ac_cert keeping_private_names with_pinned_visibility
+port_alternative_proof Lean.Grind.AC.diseq_norm_ac from OmegaChecks.InitPort.Alternatives.GrindAC by_constructive_rules keeping_private_names
+port_definition Lean.Grind.AC.eq_norm_aci_cert keeping_private_names with_pinned_visibility
+port_alternative_proof Lean.Grind.AC.diseq_norm_aci from OmegaChecks.InitPort.Alternatives.GrindAC by_constructive_rules keeping_private_names
+port_definition Lean.Grind.AC.eq_norm_ai_cert keeping_private_names with_pinned_visibility
+port_alternative_proof Lean.Grind.AC.diseq_norm_ai from OmegaChecks.InitPort.Alternatives.GrindAC by_constructive_rules keeping_private_names
+port_definition Lean.Grind.AC.Seq.concat._f keeping_private_names with_pinned_visibility
+port_definition Lean.Grind.AC.Seq.concat keeping_private_names with_pinned_visibility
+port_structural_code Lean.Grind.AC.Seq.concat on_arg 1 keeping_private_names
+port_definition Lean.Grind.AC.Seq.unionFuel_k keeping_private_names with_pinned_visibility
+port_definition Lean.Grind.AC.hugeFuel with_native_code keeping_private_names with_pinned_visibility
+port_definition Lean.Grind.AC.Seq.union_k keeping_private_names with_pinned_visibility
+port_definition Lean.Grind.AC.simp_ac_cert keeping_private_names with_pinned_visibility
+port_definition Lean.Grind.AC.Seq.unionFuel.match_1 keeping_private_names with_pinned_visibility
+port_definition Lean.Grind.AC.Seq.unionFuel.match_3 keeping_private_names with_pinned_visibility
+port_definition Lean.Grind.AC.Seq.unionFuel._f keeping_private_names with_pinned_visibility
+port_definition Lean.Grind.AC.Seq.unionFuel keeping_private_names with_pinned_visibility
+port_structural_code Lean.Grind.AC.Seq.unionFuel on_arg 1 keeping_private_names
+port_proof Lean.Grind.AC.Seq.unionFuel.match_1.congr_eq_3 by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration Lean.Grind.AC.Seq.unionFuel.match_1.splitter by_constructive_rules keeping_private_names
+port_proof Lean.Grind.AC.Seq.unionFuel.match_1.congr_eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration Lean.Grind.AC.Seq.unionFuel.match_3.splitter by_constructive_rules keeping_private_names
+port_proof Lean.Grind.AC.Seq.unionFuel.match_3.congr_eq_2 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.AC.Seq.unionFuel.eq_def by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.AC.Seq.unionFuel.match_1.congr_eq_4 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.AC.Seq.unionFuel.match_1.congr_eq_2 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.AC.Seq.unionFuel.match_3.congr_eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.AC.Seq.unionFuel.induct_unfolding by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.AC.Seq.unionFuel_k_eq_unionFuel by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Lean.Grind.AC.Seq.union with_native_code keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.AC.Seq.union_k_eq_union by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.AC.Seq.concat.eq_def by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.AC.Seq.concat.induct_unfolding by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.AC.Seq.denote_concat by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.AC.Seq.denote_unionFuel by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.AC.Seq.denote_union by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof Lean.Grind.AC.diseq_simp_lhs_ac from OmegaChecks.InitPort.Alternatives.GrindAC by_constructive_rules keeping_private_names
+port_proof Lean.Grind.AC.diseq_simp_lhs_exact by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Lean.Grind.AC.Seq.concat_k keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.AC.Seq.concat_k_eq_concat by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Lean.Grind.AC.simp_middle_cert keeping_private_names with_pinned_visibility
+port_alternative_proof Lean.Grind.AC.diseq_simp_lhs_middle from OmegaChecks.InitPort.Alternatives.GrindAC by_constructive_rules keeping_private_names
+port_definition Lean.Grind.AC.simp_prefix_cert keeping_private_names with_pinned_visibility
+port_alternative_proof Lean.Grind.AC.diseq_simp_lhs_prefix from OmegaChecks.InitPort.Alternatives.GrindAC by_constructive_rules keeping_private_names
+port_definition Lean.Grind.AC.simp_suffix_cert keeping_private_names with_pinned_visibility
+port_alternative_proof Lean.Grind.AC.diseq_simp_lhs_suffix from OmegaChecks.InitPort.Alternatives.GrindAC by_constructive_rules keeping_private_names
+port_alternative_proof Lean.Grind.AC.diseq_simp_rhs_ac from OmegaChecks.InitPort.Alternatives.GrindAC by_constructive_rules keeping_private_names
+port_proof Lean.Grind.AC.diseq_simp_rhs_exact by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof Lean.Grind.AC.diseq_simp_rhs_middle from OmegaChecks.InitPort.Alternatives.GrindAC by_constructive_rules keeping_private_names
+port_alternative_proof Lean.Grind.AC.diseq_simp_rhs_prefix from OmegaChecks.InitPort.Alternatives.GrindAC by_constructive_rules keeping_private_names
+port_alternative_proof Lean.Grind.AC.diseq_simp_rhs_suffix from OmegaChecks.InitPort.Alternatives.GrindAC by_constructive_rules keeping_private_names
+port_definition Lean.Grind.AC.diseq_unsat_cert keeping_private_names with_pinned_visibility
+port_alternative_proof Lean.Grind.AC.diseq_unsat from OmegaChecks.InitPort.Alternatives.GrindAC by_constructive_rules keeping_private_names
+port_alternative_proof Lean.Grind.AC.eq_erase0 from OmegaChecks.InitPort.Alternatives.GrindAC by_constructive_rules keeping_private_names
+port_alternative_proof Lean.Grind.AC.eq_erase0_rhs from OmegaChecks.InitPort.Alternatives.GrindAC by_constructive_rules keeping_private_names
+port_alternative_proof Lean.Grind.AC.eq_erase_dup from OmegaChecks.InitPort.Alternatives.GrindAC by_constructive_rules keeping_private_names
+port_alternative_proof Lean.Grind.AC.eq_erase_dup_rhs from OmegaChecks.InitPort.Alternatives.GrindAC by_constructive_rules keeping_private_names
+port_proof Lean.Grind.AC.eq_expr_seq_seq by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof Lean.Grind.AC.eq_norm_a from OmegaChecks.InitPort.Alternatives.GrindAC by_constructive_rules keeping_private_names
+port_alternative_proof Lean.Grind.AC.eq_norm_ac from OmegaChecks.InitPort.Alternatives.GrindAC by_constructive_rules keeping_private_names
+port_alternative_proof Lean.Grind.AC.eq_norm_aci from OmegaChecks.InitPort.Alternatives.GrindAC by_constructive_rules keeping_private_names
+port_alternative_proof Lean.Grind.AC.eq_norm_ai from OmegaChecks.InitPort.Alternatives.GrindAC by_constructive_rules keeping_private_names
+port_proof Lean.Grind.AC.eq_orient by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof Lean.Grind.AC.eq_simp_lhs_ac from OmegaChecks.InitPort.Alternatives.GrindAC by_constructive_rules keeping_private_names
+port_proof Lean.Grind.AC.eq_simp_lhs_exact by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof Lean.Grind.AC.eq_simp_lhs_middle from OmegaChecks.InitPort.Alternatives.GrindAC by_constructive_rules keeping_private_names
+port_alternative_proof Lean.Grind.AC.eq_simp_lhs_prefix from OmegaChecks.InitPort.Alternatives.GrindAC by_constructive_rules keeping_private_names
+port_alternative_proof Lean.Grind.AC.eq_simp_lhs_suffix from OmegaChecks.InitPort.Alternatives.GrindAC by_constructive_rules keeping_private_names
+port_alternative_proof Lean.Grind.AC.eq_simp_rhs_ac from OmegaChecks.InitPort.Alternatives.GrindAC by_constructive_rules keeping_private_names
+port_proof Lean.Grind.AC.eq_simp_rhs_exact by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof Lean.Grind.AC.eq_simp_rhs_middle from OmegaChecks.InitPort.Alternatives.GrindAC by_constructive_rules keeping_private_names
+port_alternative_proof Lean.Grind.AC.eq_simp_rhs_prefix from OmegaChecks.InitPort.Alternatives.GrindAC by_constructive_rules keeping_private_names
+port_alternative_proof Lean.Grind.AC.eq_simp_rhs_suffix from OmegaChecks.InitPort.Alternatives.GrindAC by_constructive_rules keeping_private_names
+port_proof Lean.Grind.AC.imp_eq by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Lean.Grind.AC.Expr.ctorIdx with_native_code keeping_private_names with_pinned_visibility
+port_definition Lean.Grind.AC.instBEqExpr.beq._sparseCasesOn_1 with_pinned_visibility
+port_definition Lean.Grind.AC.instBEqExpr.beq._sparseCasesOn_2 with_pinned_visibility
+port_definition Lean.Grind.AC.instBEqExpr.beq.match_1 keeping_private_names with_pinned_visibility
+port_definition Lean.Grind.AC.instBEqExpr.beq._f keeping_private_names with_pinned_visibility
+port_definition Lean.Grind.AC.instBEqExpr.beq keeping_private_names with_pinned_visibility
+port_structural_code Lean.Grind.AC.instBEqExpr.beq on_arg 1 keeping_private_names
+port_definition Lean.Grind.AC.instBEqExpr with_native_code keeping_private_names with_pinned_visibility
+port_definition Lean.Grind.AC.instInhabitedExpr.default with_native_code keeping_private_names with_pinned_visibility
+port_definition Lean.Grind.AC.instInhabitedExpr with_native_code keeping_private_names with_pinned_visibility
+port_definition Lean.Grind.AC.instInhabitedSeq.default with_native_code keeping_private_names with_pinned_visibility
+port_definition Lean.Grind.AC.instInhabitedSeq with_native_code keeping_private_names with_pinned_visibility
+port_private_declaration Lean.Grind.AC.instReprExpr.repr.match_1 by_constructive_rules keeping_private_names
+port_definition Lean.Grind.AC.instReprExpr.repr._f keeping_private_names with_pinned_visibility
+port_definition Lean.Grind.AC.instReprExpr.repr keeping_private_names with_pinned_visibility
+port_structural_code Lean.Grind.AC.instReprExpr.repr on_arg 1 keeping_private_names
+port_definition Lean.Grind.AC.instReprExpr with_native_code keeping_private_names with_pinned_visibility
+port_private_declaration Lean.Grind.AC.instReprSeq.repr.match_1 by_constructive_rules keeping_private_names
+port_definition Lean.Grind.AC.instReprSeq.repr._f keeping_private_names with_pinned_visibility
+port_definition Lean.Grind.AC.instReprSeq.repr keeping_private_names with_pinned_visibility
+port_structural_code Lean.Grind.AC.instReprSeq.repr on_arg 1 keeping_private_names
+port_definition Lean.Grind.AC.instReprSeq with_native_code keeping_private_names with_pinned_visibility
+port_alternative_proof Lean.Grind.AC.norm_a from OmegaChecks.InitPort.Alternatives.GrindAC by_constructive_rules keeping_private_names
+port_alternative_proof Lean.Grind.AC.norm_ac from OmegaChecks.InitPort.Alternatives.GrindAC by_constructive_rules keeping_private_names
+port_alternative_proof Lean.Grind.AC.norm_aci from OmegaChecks.InitPort.Alternatives.GrindAC by_constructive_rules keeping_private_names
+port_alternative_proof Lean.Grind.AC.norm_ai from OmegaChecks.InitPort.Alternatives.GrindAC by_constructive_rules keeping_private_names
+port_proof Lean.Grind.AC.refl by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof Lean.Grind.AC.simp_ac from OmegaChecks.InitPort.Alternatives.GrindAC by_constructive_rules keeping_private_names
+port_definition Lean.Grind.AC.superpose_cert keeping_private_names with_pinned_visibility
+port_alternative_proof Lean.Grind.AC.superpose from OmegaChecks.InitPort.Alternatives.GrindAC by_constructive_rules keeping_private_names
+port_definition Lean.Grind.AC.superpose_ac_cert keeping_private_names with_pinned_visibility
+port_alternative_proof Lean.Grind.AC.superpose_ac from OmegaChecks.InitPort.Alternatives.GrindAC by_constructive_rules keeping_private_names
+port_definition Lean.Grind.AC.Seq.contains_k keeping_private_names with_pinned_visibility
+port_alternative_proof Lean.Grind.AC.Seq.denote_insert_of_contains from OmegaChecks.InitPort.Alternatives.GrindAC by_constructive_rules keeping_private_names
+port_definition Lean.Grind.AC.superpose_ac_idempotent_cert keeping_private_names with_pinned_visibility
+port_alternative_proof Lean.Grind.AC.superpose_ac_idempotent from OmegaChecks.InitPort.Alternatives.GrindAC by_constructive_rules keeping_private_names
+port_definition Lean.Grind.AC.Seq.startsWithVar_k keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.AC.Seq.startsWithVar_k_cons by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.AC.Seq.startsWithVar_k_var by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.AC.Seq.denote_concat_of_startsWithVar by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Lean.Grind.AC.superpose_head_idempotent_cert keeping_private_names with_pinned_visibility
+port_alternative_proof Lean.Grind.AC.superpose_head_idempotent from OmegaChecks.InitPort.Alternatives.GrindAC by_constructive_rules keeping_private_names
+port_definition Lean.Grind.AC.Seq.endsWithVar_k keeping_private_names with_pinned_visibility
+port_definition Lean.Grind.AC.superpose_tail_idempotent_cert keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.AC.Seq.endsWithVar_k_var by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.AC.Seq.denote_concat_of_endsWithVar by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof Lean.Grind.AC.superpose_tail_idempotent from OmegaChecks.InitPort.Alternatives.GrindAC by_constructive_rules keeping_private_names
+port_definition Lean.Grind.AC.Context.ctorIdx keeping_private_names with_pinned_visibility
+port_definition Lean.Grind.AC.Context.noConfusionType keeping_private_names with_pinned_visibility
+port_definition Lean.Grind.AC.Context.noConfusion keeping_private_names with_pinned_visibility
+port_definition Lean.Grind.AC.Expr.ctorElimType keeping_private_names with_pinned_visibility
+port_definition Lean.Grind.AC.Expr.ctorElim with_native_code keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.AC.Expr.denote_op by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.AC.Expr.denote_var by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Lean.Grind.AC.Expr.noConfusionType keeping_private_names with_pinned_visibility
+port_definition Lean.Grind.AC.Expr.noConfusion keeping_private_names with_pinned_visibility
+port_definition Lean.Grind.AC.Expr.toSeq'_k keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.AC.Expr.toSeq'_k.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.AC.Expr.toSeq'_k_eq_toSeq' by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Lean.Grind.AC.Expr.toSeq_k keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.AC.Expr.toSeq_k.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.AC.Expr.toSeq_k_eq_toSeq by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.AC.Seq.contains_k_var by_constructive_rules keeping_private_names with_pinned_visibility
+namespace Omega.Lean.Grind.AC
+private theorem containsCons (y x : Var) (s : Seq) :
+    Eq ((Seq.cons y s).contains_k x)
+      (Bool.or (BEq.beq x y) (s.contains_k x)) :=
+  congrArg (fun flag => Bool.or flag (s.contains_k x)) (Seq.contains_k_var y x)
+end Omega.Lean.Grind.AC
+port_proof Lean.Grind.AC.Seq.contains_k_cons using Omega.Lean.Grind.AC.containsCons
+port_definition Lean.Grind.AC.Seq.ctorElimType keeping_private_names with_pinned_visibility
+port_definition Lean.Grind.AC.Seq.ctorElim with_native_code keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.AC.Seq.denote_op by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.AC.Seq.denote_var by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.AC.Seq.endsWithVar_k_cons by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Lean.Grind.AC.Seq.erase0_k keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.AC.Seq.erase0_k_cons by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof Lean.Grind.AC.Seq.erase0_k_eq_erase0 from OmegaChecks.InitPort.Alternatives.GrindAC by_constructive_rules keeping_private_names
+port_proof Lean.Grind.AC.Seq.erase0_k_var by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Lean.Grind.AC.Seq.eraseDup_k keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.AC.Seq.eraseDup_k_cons by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof Lean.Grind.AC.Seq.eraseDup_k_eq_eraseDup from OmegaChecks.InitPort.Alternatives.GrindAC by_constructive_rules keeping_private_names
+port_definition Lean.Grind.AC.Seq.insert_k keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.AC.Seq.insert_k_eq_insert by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Lean.Grind.AC.Seq.sort'_k keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.AC.Seq.sort'_k_eq_sort' by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Lean.Grind.AC.Seq.sort_k keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.AC.Seq.sort_k_eq_sort by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.AC.diseq_unsat_cert.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.AC.eq_erase0_cert.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.AC.eq_erase_dup_cert.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.AC.eq_norm_a_cert.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.AC.eq_norm_ac_cert.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.AC.eq_norm_aci_cert.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.AC.eq_norm_ai_cert.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.AC.instBEqSeq.beq_spec by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.AC.simp_ac_cert.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.AC.simp_middle_cert.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.AC.simp_prefix_cert.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.AC.simp_suffix_cert.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.AC.superpose_ac_cert.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.AC.superpose_ac_idempotent_cert.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.AC.superpose_cert.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.AC.superpose_head_idempotent_cert.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.AC.superpose_tail_idempotent_cert.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Lean.Grind.AC.Context.mk.noConfusion keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.AC.Context.mk.inj by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Lean.Grind.AC.Context._sizeOf_1 keeping_private_names with_pinned_visibility
+port_definition Lean.Grind.AC.Context._sizeOf_inst keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.AC.Context.mk.sizeOf_spec by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Lean.Grind.AC.Expr.op.elim with_native_code keeping_private_names with_pinned_visibility
+port_definition Lean.Grind.AC.Expr.op.noConfusion keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.AC.Expr.op.inj by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Lean.Grind.AC.Expr._sizeOf_1 keeping_private_names with_pinned_visibility
+port_definition Lean.Grind.AC.Expr._sizeOf_inst keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.AC.Expr.op.sizeOf_spec by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Lean.Grind.AC.Expr.var.elim with_native_code keeping_private_names with_pinned_visibility
+port_definition Lean.Grind.AC.Expr.var.noConfusion keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.AC.Expr.var.inj by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.AC.Expr.var.sizeOf_spec by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.AC.Seq.beq'.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.AC.Seq.concat_k.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Lean.Grind.AC.Seq.cons.elim with_native_code keeping_private_names with_pinned_visibility
+port_definition Lean.Grind.AC.Seq._sizeOf_1 keeping_private_names with_pinned_visibility
+port_definition Lean.Grind.AC.Seq._sizeOf_inst keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.AC.Seq.cons.sizeOf_spec by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.AC.Seq.contains_k.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.AC.Seq.endsWithVar_k.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.AC.Seq.eraseDup.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.AC.Seq.eraseDup.eq_2 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.AC.Seq.eraseDup_k.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.AC.Seq.insert_k.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.AC.Seq.sort.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.AC.Seq.sort.eq_2 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.AC.Seq.sort'.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.AC.Seq.sort'.eq_2 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.AC.Seq.sort'_k.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.AC.Seq.sort_k.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.AC.Seq.startsWithVar_k.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.AC.Seq.union.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.AC.Seq.unionFuel_k.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.AC.Seq.union_k.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Lean.Grind.AC.Seq.var.elim with_native_code keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.AC.Seq.var.inj by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.AC.Seq.var.sizeOf_spec by_constructive_rules keeping_private_names with_pinned_visibility
+
+attribute [instance] Omega.Lean.Grind.AC.instBEqSeq
+attribute [instance] Omega.Lean.Grind.AC.instReflBEqSeq
+attribute [instance] Omega.Lean.Grind.AC.instLawfulBEqSeq
+attribute [instance] Omega.Lean.Grind.AC.instBEqExpr
+attribute [instance] Omega.Lean.Grind.AC.instInhabitedExpr
+attribute [instance] Omega.Lean.Grind.AC.instInhabitedSeq
+attribute [instance] Omega.Lean.Grind.AC.instReprExpr
+attribute [instance] Omega.Lean.Grind.AC.instReprSeq
+attribute [instance] Omega.Lean.Grind.AC.Context._sizeOf_inst
+attribute [instance] Omega.Lean.Grind.AC.Expr._sizeOf_inst
+attribute [instance] Omega.Lean.Grind.AC.Seq._sizeOf_inst
+
+/- Open at the pinned types.
+Lean.Grind.AC.Seq.beq'_eq,
+Lean.Grind.AC.Context.mk.injEq,
+Lean.Grind.AC.Expr.op.injEq,
+Lean.Grind.AC.Expr.var.injEq,
+Lean.Grind.AC.Seq.cons.injEq,
+Lean.Grind.AC.Seq.var.injEq.
+The .inj declarations recover the original field equalities, and the full constructor
+biconditionals check in the strict library. For every pair of sequences, Seq.beq'_eq
+equates the proposition that the Boolean test returns true with sequence equality. -/

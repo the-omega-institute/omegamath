@@ -36,3 +36,6 @@ port_proof Lean.RArray.branch.inj
 /- Open original types. Lean.RArray.leaf.injEq and Lean.RArray.branch.injEq
 identify the constructor equality proposition with the field equality proposition.
 Both pinned proofs use propext. -/
+
+port_definition Lean.RArray._sizeOf_1 keeping_private_names with_pinned_visibility
+port_definition Lean.RArray._sizeOf_inst keeping_private_names with_pinned_visibility
