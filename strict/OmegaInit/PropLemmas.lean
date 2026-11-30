@@ -673,3 +673,5 @@ the full proof_irrel_heq rule by transport. eq_true_eq_id additionally equates
 two functions from Prop to Prop. The original types remain open. -/
 
 port_proof ite_not by_constructive_rules keeping_private_names with_pinned_visibility
+
+port_alternative_proof Bool.dite_false_right_eq_true from OmegaChecks.InitPort.Alternatives.Logic by_constructive_rules keeping_private_names
