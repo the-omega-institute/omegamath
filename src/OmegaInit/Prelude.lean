@@ -166,7 +166,7 @@ namespace Omega.LT
 export _root_.LT (casesOn lt mk rec recOn)
 end Omega.LT
 namespace Omega.Lean
-export _root_.Lean (Macro MacroM MacroScope MacroScopesView MonadQuotation MonadRef Name ParserDescr SourceInfo Syntax SyntaxNodeKind SyntaxNodeKinds TSyntax TSyntaxArray TrailingParserDescr addMacroScope defaultMaxRecDepth extractMacroScopes identKind instAppendName instInhabitedMacroScopesView instInhabitedName instInhabitedSyntax maxRecDepthErrorMessage mkAtom mkAtomFrom mkNode mkNullNode nameLitKind nullKind numLitKind replaceRef reservedMacroScope strLitKind withRef)
+export _root_.Lean (Macro MacroM MacroScope MacroScopesView MonadQuotation MonadRef Name ParserDescr SourceInfo Syntax SyntaxNodeKind SyntaxNodeKinds TSyntax TSyntaxArray TrailingParserDescr addMacroScope charLitKind defaultMaxRecDepth extractMacroScopes hexnumKind hygieneInfoKind identKind instAppendName instInhabitedMacroScopesView instInhabitedName instInhabitedSyntax maxRecDepthErrorMessage mkAtom mkAtomFrom mkNode mkNullNode nameLitKind nullKind numLitKind replaceRef reservedMacroScope scientificLitKind strLitKind withRef)
 end Omega.Lean
 namespace Omega.Lean.Macro.Context
 export _root_.Lean.Macro.Context (casesOn currMacroScope currRecDepth maxRecDepth methods mk quotContext rec recOn ref)
@@ -199,11 +199,14 @@ namespace Omega.Lean.SourceInfo
 export _root_.Lean.SourceInfo (casesOn ctorIdx fromRef getPos? none original rec recOn synthetic)
 end Omega.Lean.SourceInfo
 namespace Omega.Lean.Syntax
-export _root_.Lean.Syntax (Preresolved TSepArray atom casesOn ctorElim ctorElimType ctorIdx getArg getArgs getHeadInfo getHeadInfo? getId getKind getNumArgs getOptional? getPos? getTailPos? ident isIdent isNodeOf isOfKind matchesIdent matchesNull missing noConfusion noConfusionType node node1 node2 node3 node4 node5 node6 node7 node8 rec recOn rec_1 rec_2 setKind)
+export _root_.Lean.Syntax (Preresolved SepArray TSepArray atom casesOn ctorElim ctorElimType ctorIdx getArg getArgs getHeadInfo getHeadInfo? getId getKind getNumArgs getOptional? getPos? getTailPos? ident isIdent isNodeOf isOfKind matchesIdent matchesNull missing noConfusion noConfusionType node node1 node2 node3 node4 node5 node6 node7 node8 rec recOn rec_1 rec_2 setKind)
 end Omega.Lean.Syntax
 namespace Omega.Lean.Syntax.Preresolved
 export _root_.Lean.Syntax.Preresolved (casesOn decl rec recOn «namespace»)
 end Omega.Lean.Syntax.Preresolved
+namespace Omega.Lean.Syntax.SepArray
+export _root_.Lean.Syntax.SepArray (casesOn elemsAndSeps mk rec recOn)
+end Omega.Lean.Syntax.SepArray
 namespace Omega.Lean.Syntax.TSepArray
 export _root_.Lean.Syntax.TSepArray (casesOn elemsAndSeps mk rec recOn)
 end Omega.Lean.Syntax.TSepArray

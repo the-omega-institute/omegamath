@@ -179,13 +179,35 @@ port_definition Lean.TSyntax.instCoeNameLitTerm with_native_code keeping_private
 port_definition Lean.TSyntax.instCoeNumLitPrec with_native_code keeping_private_names with_pinned_visibility
 port_definition Lean.TSyntax.instCoeNumLitPrio with_native_code keeping_private_names with_pinned_visibility
 
+port_definition Lean.Syntax.CharLit keeping_private_names with_pinned_visibility
+port_definition Lean.Syntax.HexNum keeping_private_names with_pinned_visibility
+port_definition Lean.Syntax.HygieneInfo keeping_private_names with_pinned_visibility
+port_definition Lean.Syntax.ScientificLit keeping_private_names with_pinned_visibility
+port_definition Lean.HygieneInfo.mkIdent with_native_code keeping_private_names with_pinned_visibility
+port_definition Lean.Syntax.mkScientificLit with_native_code keeping_private_names with_pinned_visibility
+port_definition Lean.Syntax.SepArray.getElems with_native_code keeping_private_names with_pinned_visibility
+port_definition Lean.Syntax.SepArray.ofElems with_native_code keeping_private_names with_pinned_visibility
+port_definition Lean.Syntax.SepArray.ofElemsUsingRef with_native_code keeping_private_names with_pinned_visibility
+port_definition Lean.Syntax.TSepArray.ofElems with_native_code keeping_private_names with_pinned_visibility
+port_definition Lean.Syntax.instCoeOutTSepArraySepArray with_native_code keeping_private_names with_pinned_visibility
+port_definition Lean.Syntax.instCoeTSyntaxArrayTSepArray with_native_code keeping_private_names with_pinned_visibility
+port_definition Lean.TSyntax.Compat.instCoeTailArraySyntaxTSepArray with_native_code keeping_private_names with_pinned_visibility
+port_definition Lean.TSyntax.instCoeCharLitTerm with_native_code keeping_private_names with_pinned_visibility
+port_definition Lean.TSyntax.instCoeScientificLitTerm with_native_code keeping_private_names with_pinned_visibility
+port_private_declaration Lean.Syntax.getTrailingSize._sparseCasesOn_1 keeping_private_names
+port_private_declaration Lean.Syntax.isNatLitAux.match_1 keeping_private_names
+port_definition Lean.Syntax.isCharLit? with_native_code keeping_private_names with_pinned_visibility
+port_definition Lean.TSyntax.getChar with_native_code keeping_private_names with_pinned_visibility
+
 attribute [instance] Omega.Lean.TSyntax.instCoeConsSyntaxNodeKindNil
 attribute [instance] Omega.Lean.TSyntax.instCoeConsSyntaxNodeKind
 attribute [instance] Omega.Lean.TSyntax.instCoeIdentTerm
 attribute [instance] Omega.Lean.TSyntax.instCoeDepTermMkIdentIdent
 attribute [instance] Omega.Lean.TSyntax.instCoeStrLitTerm
 attribute [instance] Omega.Lean.TSyntax.instCoeNameLitTerm
+attribute [instance] Omega.Lean.TSyntax.instCoeScientificLitTerm
 attribute [instance] Omega.Lean.TSyntax.instCoeNumLitTerm
+attribute [instance] Omega.Lean.TSyntax.instCoeCharLitTerm
 attribute [instance] Omega.Lean.TSyntax.instCoeIdentLevel
 attribute [instance] Omega.Lean.TSyntax.instCoeNumLitPrio
 attribute [instance] Omega.Lean.TSyntax.instCoeNumLitPrec
@@ -193,11 +215,16 @@ namespace Omega.Lean.TSyntax.Compat
 attribute [scoped instance] Omega.Lean.TSyntax.Compat.instCoeTailSyntax
 attribute [scoped instance] Omega.Lean.TSyntax.Compat.instCoeTailArraySyntaxTSyntaxArray
 end Omega.Lean.TSyntax.Compat
+attribute [instance] Omega.Lean.Syntax.instCoeTSyntaxArrayTSepArray
+namespace Omega.Lean.TSyntax.Compat
+attribute [scoped instance] Omega.Lean.TSyntax.Compat.instCoeTailArraySyntaxTSepArray
+end Omega.Lean.TSyntax.Compat
 set_option synthInstance.checkSynthOrder false in
 attribute [instance] Omega.Lean.instQuoteOfCoeHTCTTSyntaxConsSyntaxNodeKindNil
 attribute [instance] Omega.Lean.instQuoteStringStrLitKind
 attribute [instance] Omega.Lean.instQuoteNatNumLitKind
 attribute [instance] Omega.Lean.instQuoteNameMkStr1
+attribute [instance] Omega.Lean.Syntax.instCoeOutTSepArraySepArray
 attribute [instance] Omega.Lean.Syntax.instCoeOutTSepArrayTSyntaxArray
 attribute [instance] Omega.Lean.Syntax.instCoeTSyntaxArrayOfTSyntax
 attribute [instance] Omega.Lean.Syntax.instCoeOutTSyntaxArrayArray

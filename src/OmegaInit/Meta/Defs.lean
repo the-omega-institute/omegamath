@@ -14,6 +14,9 @@ end Omega.Array
 namespace Omega.Lean
 export _root_.Lean (Quote idBeginEscape idEndEscape instQuoteNameMkStr1 instQuoteNatNumLitKind instQuoteOfCoeHTCTTSyntaxConsSyntaxNodeKindNil instQuoteStringStrLitKind isGreek isIdBeginEscape isIdEndEscape isIdFirst isIdFirstAscii isIdRest isIdRestAscii isLetterLike isNumericSubscript isSubScriptAlnum mkCIdent mkCIdentFrom mkCIdentFromRef mkHole mkIdent mkIdentFrom mkIdentFromRef mkOptionalNode mkSepArray quoteNameMk)
 end Omega.Lean
+namespace Omega.Lean.HygieneInfo
+export _root_.Lean.HygieneInfo (mkIdent)
+end Omega.Lean.HygieneInfo
 namespace Omega.Lean.Meta
 export _root_.Lean.Meta (ApplyNewGoals)
 end Omega.Lean.Meta
@@ -30,14 +33,17 @@ namespace Omega.Lean.Quote
 export _root_.Lean.Quote (casesOn mk quote rec recOn)
 end Omega.Lean.Quote
 namespace Omega.Lean.Syntax
-export _root_.Lean.Syntax (Command DoElem DoSeq Ident Level NameLit NumLit Prec Prio StrLit Tactic Term decodeCharLit decodeQuotedChar getOptionalIdent? getSepArgs hasArgs instCoeIdentTSyntaxConsSyntaxNodeKindMkStr4Nil instCoeOutTSepArrayTSyntaxArray instCoeOutTSyntaxArrayArray instCoeTSyntaxArrayOfTSyntax instCoeTermTSyntaxConsSyntaxNodeKindMkStr4Nil isAtom isLit? isNone mkApp mkCApp mkLit mkNameLit mkNatLit mkNumLit mkSep mkStrLit setInfo)
+export _root_.Lean.Syntax (CharLit Command DoElem DoSeq HexNum HygieneInfo Ident Level NameLit NumLit Prec Prio ScientificLit StrLit Tactic Term decodeCharLit decodeQuotedChar getOptionalIdent? getSepArgs hasArgs instCoeIdentTSyntaxConsSyntaxNodeKindMkStr4Nil instCoeOutTSepArraySepArray instCoeOutTSepArrayTSyntaxArray instCoeOutTSyntaxArrayArray instCoeTSyntaxArrayOfTSyntax instCoeTSyntaxArrayTSepArray instCoeTermTSyntaxConsSyntaxNodeKindMkStr4Nil isAtom isCharLit? isLit? isNone mkApp mkCApp mkLit mkNameLit mkNatLit mkNumLit mkScientificLit mkSep mkStrLit setInfo)
 end Omega.Lean.Syntax
+namespace Omega.Lean.Syntax.SepArray
+export _root_.Lean.Syntax.SepArray (getElems ofElems ofElemsUsingRef)
+end Omega.Lean.Syntax.SepArray
 namespace Omega.Lean.Syntax.TSepArray
-export _root_.Lean.Syntax.TSepArray (getElems push)
+export _root_.Lean.Syntax.TSepArray (getElems ofElems push)
 end Omega.Lean.Syntax.TSepArray
 namespace Omega.Lean.TSyntax
-export _root_.Lean.TSyntax (getId instCoeConsSyntaxNodeKind instCoeConsSyntaxNodeKindNil instCoeDepTermMkIdentIdent instCoeIdentLevel instCoeIdentTerm instCoeNameLitTerm instCoeNumLitPrec instCoeNumLitPrio instCoeNumLitTerm instCoeStrLitTerm)
+export _root_.Lean.TSyntax (getChar getId instCoeCharLitTerm instCoeConsSyntaxNodeKind instCoeConsSyntaxNodeKindNil instCoeDepTermMkIdentIdent instCoeIdentLevel instCoeIdentTerm instCoeNameLitTerm instCoeNumLitPrec instCoeNumLitPrio instCoeNumLitTerm instCoeScientificLitTerm instCoeStrLitTerm)
 end Omega.Lean.TSyntax
 namespace Omega.Lean.TSyntax.Compat
-export _root_.Lean.TSyntax.Compat (instCoeTailArraySyntaxTSyntaxArray instCoeTailSyntax)
+export _root_.Lean.TSyntax.Compat (instCoeTailArraySyntaxTSepArray instCoeTailArraySyntaxTSyntaxArray instCoeTailSyntax)
 end Omega.Lean.TSyntax.Compat
