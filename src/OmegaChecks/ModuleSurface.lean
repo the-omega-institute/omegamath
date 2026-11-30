@@ -835,7 +835,7 @@ private def checkElaboration (env full : Environment) (reference? : Option Envir
   if hasBinderSyntax then checkPinnedGrammar env owner idx
   let hasPermSyntax := #[`OmegaInit.Data.Array.Perm, `OmegaInit.Data.Vector.Perm].contains owner
   if hasPermSyntax then checkPermNotation env full owner idx
-  let hasRangeSyntax := #[`OmegaInit.Data.Array.Subarray, `OmegaInit.Data.Range.Basic].contains owner
+  let hasRangeSyntax := InitCompiler.RootNames.rangeGrammarModule owner
   if hasRangeSyntax then checkRangeSyntax env owner idx
   let rule := InitCompiler.AutoParam.polymorphicRangeMacros.find? (·.1 == owner)
   let polymorphicRange := rule.isSome
@@ -893,9 +893,11 @@ private def checkElaboration (env full : Environment) (reference? : Option Envir
       else InitCompiler.AutoParam.rangeNotations
     let names := rules.map fun r => InitKernelPort.originalName r.1
     let source := metaExt.getModuleEntries ref orig
-    unless (metaExt.getModuleEntries env idx).qsort Name.quickLt ==
-        (names.map InitKernelPort.portName).qsort Name.quickLt do
-      throw <| IO.userError "incorrect public meta declarations for subarray notation"
+    let some home := full.getModuleIdx? owner | throw <| IO.userError s!"missing strict notation module {owner}"
+    let expected := (source.map InitKernelPort.portName).filter fun n => full.getModuleIdxFor? n == some home
+    let actual := metaExt.getModuleEntries env idx
+    unless expected.qsort Name.quickLt == actual.qsort Name.quickLt do
+      throw <| IO.userError s!"incorrect pinned public notation metadata for {owner}"
     for name in names do
       let target := InitKernelPort.portName name
       unless source.contains name && ref.getModuleIdxFor? name == some orig &&

@@ -10,6 +10,10 @@ public def pinnedGrammarModule (owner : Name) : Bool :=
   #[`OmegaInit.Data.List.Notation, `OmegaInit.Conv, `OmegaInit.NotationExtra,
     `OmegaInit.BinderPredicates, `OmegaInit.RCases, `OmegaInit.TacticsExtra].contains owner
 
+/-- Modules that install the pinned range parser using strict array or range operations. -/
+public def rangeGrammarModule (owner : Name) : Bool :=
+  #[`OmegaInit.Data.Array.Subarray, `OmegaInit.Data.Range.Basic].contains owner
+
 /-- Runtime bitwise entry points over two borrowed kernel naturals. -/
 public def natBitwiseExtern? (n : Name) : Option String :=
   match n with

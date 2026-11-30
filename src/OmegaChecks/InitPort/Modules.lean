@@ -432,7 +432,8 @@ unsafe def main (args : List String) : IO Unit := do
         e.1 != Meta.coeDeclAttr.ext.name && e.1 != Meta.coeExt.ext.name && e.1 != neverExtractAttr.ext.name && e.1 != auxRecExt.name && e.1 != aliasExtension.name &&
         e.1 != Meta.Match.Extension.extension.name && e.1 != Meta.congrKindsExt.name)) ++ replacement ++ instances ++ structures ++ congruences ++ tags
       let mut entries := entries
-      if owner == `OmegaInit.Notation || OmegaChecks.InitCompiler.RootNames.pinnedGrammarModule owner then
+      if owner == `OmegaInit.Notation || OmegaChecks.InitCompiler.RootNames.pinnedGrammarModule owner ||
+          OmegaChecks.InitCompiler.RootNames.rangeGrammarModule owner then
         let mut marked := (← mkEmptyEnvironment).setMainModule owner
         for name in metaExt.getModuleEntries source idx (level := level) do
           let target := renamed name
