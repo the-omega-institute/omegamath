@@ -69,6 +69,7 @@ roots = [
   "OmegaChecks.InitPort.ReferencePut",
   "OmegaChecks.InitPort.Persistent",
   "OmegaChecks.InitPort.IONative",
+  "OmegaChecks.InitPort.PathIO",
   "OmegaChecks.InitPort.NativeState",
   "OmegaChecks.InitPort.DynamicValue",
   "OmegaChecks.InitPort.ArraySafety",

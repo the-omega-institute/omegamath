@@ -10,6 +10,7 @@ import OmegaChecks.InitCompiler.GrindPatterns
 import OmegaChecks.InitCompiler.Proofs
 import OmegaChecks.InitPort.UnsafeRuntime
 import OmegaChecks.InitPort.IONative
+import OmegaChecks.InitPort.PathIO
 import OmegaChecks.InitPort.WordNative
 import OmegaChecks.InitPort.LawfulLoop
 import OmegaChecks.InitPort.PatternMatch
@@ -753,6 +754,16 @@ private def checkPinnedGrammar (env : Environment) (owner : Name) (idx : ModuleI
 
 private def checkElaboration (env full : Environment) (reference? : Option Environment)
     (owner : Name) (idx : ModuleIdx) : IO Unit := do
+  if owner == `OmegaInit.System.IO && full.contains `Omega.IO.FS.Handle.putStr then
+    let some ref := reference? | throw <| IO.userError "missing pinned path IO operations"
+    if full.contains `Omega.IO.Process.spawn then InitPort.PathIO.checkProcesses ref full
+    if full.contains `Omega.System.FilePath.metadata then InitPort.PathIO.checkMetadata ref full
+    if full.contains `Omega.IO.getStdout then InitPort.PathIO.checkStreams ref full
+    let expected := (← InitPort.PathIO.convertError ref full false) ++ (← InitPort.PathIO.convertError ref full true)
+    let header ← IO.FS.readFile ((← checkoutRoot) / "src/OmegaChecks/InitPort/path_io_errors.h")
+    unless expected == header do throw <| IO.userError "IO.Error conversion differs from the compiled layouts"
+    for (op, upstream, symbol) in InitPort.PathIO.entries do
+      if full.contains (InitKernelPort.portName op) then InitPort.PathIO.checkABI ref full op upstream symbol
   for (n, data) in externAttr.ext.getModuleEntries env idx do
     let (expectedOwner, symbol) ← match n with
       | `Omega.ShareCommon.Object.eq | `Omega.ShareCommon.Object.hash => do

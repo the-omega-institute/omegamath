@@ -8,6 +8,9 @@
 #include "promise_runtime.c"
 #include "task_io_runtime.c"
 #include "base_io_runtime.c"
+#define OMEGA_PATH_IO_FS
+#include "path_io_runtime.c"
+#include "path_io_errors.h"
 #include "reference_runtime.c"
 #include "random_runtime.h"
 #include "share_common_runtime.c"

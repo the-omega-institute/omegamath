@@ -10,6 +10,7 @@ import OmegaChecks.InitPort.StateRunner
 import OmegaChecks.InitPort.EffectRun
 import OmegaChecks.InitPort.Persistent
 import OmegaChecks.InitPort.IONative
+import OmegaChecks.InitPort.PathIO
 
 /-! Construct the abstract handles of Init.Dynamic, Init.System.Promise and Init.System.ST from their checked models. -/
 
@@ -205,6 +206,24 @@ read in the typed implementation of the random draw. -/
     modifyEnv fun env => externAttr.ext.addEntry (asyncDecl := target) env (target, ⟨[.standard `all symbol]⟩)
     withOptions (Elab.async.set · false) do Lean.compileDecls #[target] (logErrors := true)
     discard <| IONative.wrapper source (← withoutExporting getEnv) target symbol
+
+/-- Restore a native path, stream or process operation at its original declaration site. -/
+@[command_parser, builtin_command_parser] def portPathIOPrimitive := leading_parser "port_path_io_primitive " >> ident
+
+@[builtin_command_elab portPathIOPrimitive] def elabPortPathIOPrimitive : CommandElab := fun stx => do
+  unless (← getMainModule) == `OmegaInit.System.IO do throwError "expected the IO definition module"
+  let source ← officialEnvironment `Init.System.IO
+  let n := stx[1].getId
+  let some (_, upstream, symbol) := PathIO.entries.find? (·.1 == n) | throwErrorAt stx[1] "unknown IO primitive"
+  unless source.getModuleIdxFor? n == source.getModuleIdx? `Init.System.IO do throwErrorAt stx[1] "unexpected IO owner"
+  let some (.opaqueInfo d) := source.find? n | throwErrorAt stx[1] "expected a pinned opaque primitive"
+  let target := InitKernelPort.portName n
+  let tr := InitKernelPort.translate InitKernelPort.portName
+  liftCoreM <| withExporting do
+    Lean.addDecl (.opaqueDecl {d with name := target, type := tr d.type, value := tr d.value, all := [target]})
+    modifyEnv fun env => externAttr.ext.addEntry (asyncDecl := target) env (target, ⟨[.standard `all symbol]⟩)
+    withOptions (Elab.async.set · false) do Lean.compileDecls #[target] (logErrors := true)
+    PathIO.checkABI source (← withoutExporting getEnv) n upstream symbol
 
 /-- Compile a pinned task primitive against the state-token adapter for its native ABI. -/
 @[command_parser, builtin_command_parser] def portTaskPrimitive := leading_parser "port_task_primitive " >> ident
