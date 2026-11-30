@@ -54,11 +54,11 @@ private theorem archiveStartAt_getElem (starts : List S) (index : Nat) :
     | zero => rfl
     | succ index => exact ih index
 
-private theorem decoder_iff_member_pairs [DecidableEq R] (next : S → S) (reading : S → A → R)
+private theorem decoder_iff_member_pairs (transition : S → A → Option (PProd S R)) (readingEq : R → R → Bool)
     (cost : S → A → Int) (starts : List S) (r : Nat) :
-    HasUniformArchiveDecoder (step next reading) cost equalReading starts r ↔
+    HasUniformArchiveDecoder transition cost readingEq starts r ↔
       ∀ left ∈ starts, ∀ right ∈ starts,
-        HasUniformArchiveDecoder (step next reading) cost equalReading [left, right] r := by
+        HasUniformArchiveDecoder transition cost readingEq [left, right] r := by
   simp only [decoder_iff_all_pair_gaps]
   constructor
   · intro global left hasLeft right hasRight i j x y hx hy
