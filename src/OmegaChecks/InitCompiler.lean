@@ -49,6 +49,23 @@ builtin_initialize
   let decl : Ident := ⟨stx[1]⟩
   elabCommand (← `(attribute [simp ↓] $decl))
 
+/-- Recover the anonymous unification hint by its registration in the pinned module. -/
+@[command_parser, builtin_command_parser] def notHint := leading_parser "port_not_unification_hint"
+@[builtin_command_elab notHint] def elabNotHint : CommandElab := fun _ => do
+  unless (← getMainModule) == `OmegaInit.Hints do throwError "expected OmegaInit.Hints"
+  let src ← officialEnvironment `Init.Hints
+  let idx := (src.getModuleIdx? `Init.Hints).get!
+  let #[.global hint] := Meta.unificationHintExtension.ext.getModuleEntries src idx
+    | throwError "expected one global unification hint"
+  let some (.defnInfo defn) := src.find? hint.val | throwError "missing pinned unification hint"
+  let tr := InitKernelPort.translate InitKernelPort.portName
+  let name := InitKernelPort.portName hint.val
+  liftCoreM <| withExporting do
+    Lean.addDecl (.defnDecl {defn with name, type := tr defn.type, value := tr defn.value, all := [name]})
+      (forceExpose := true)
+    setReducibilityStatus name (getReducibilityStatusCore src hint.val)
+    Meta.MetaM.run' <| Meta.addUnificationHint name .global
+
 /-- Register the pinned right-to-left evaluation rule, including Lean's generated inverse. -/
 @[command_parser, builtin_command_parser] def cbvEvalReverse := leading_parser "port_cbv_eval_reverse " >> ident
 @[builtin_command_elab cbvEvalReverse] def elabCbvEvalReverse : CommandElab := fun stx => do

@@ -56,6 +56,7 @@ public import OmegaInit.Grind.Ring.Field
 public import OmegaInit.Grind.Ring.OfScientific
 public import OmegaInit.Grind.ToInt
 public import OmegaInit.Grind.Util
+public import OmegaInit.Hints
 public import OmegaInit.GrindInstances
 public import OmegaInit.GrindInstances.Nat
 public import OmegaInit.GrindInstances.Ring.BitVec

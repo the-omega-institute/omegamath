@@ -612,7 +612,7 @@ private def checkPinnedGrammar (env : Environment) (owner : Name) (idx : ModuleI
       let actual := entries (ext.getModuleEntries env idx (level := level))
       unless source.size == 15 && actual == source.map (fun (n, p) => (InitKernelPort.portName n, p)) do
         throw <| IO.userError "incorrect E-matching symbol priorities"
-    if #[`Init.Grind.Tactics, `Init.Grind.Attr, `Init.Guard, `Init.Sym.Simp.SimprocDSL, `Init.Sym.DSimp.DSimprocDSL, `Init.Internal.Order.Tactic].contains mod then
+    if #[`Init.Grind.Annotated, `Init.Grind.Tactics, `Init.Grind.Attr, `Init.Guard, `Init.Sym.Simp.SimprocDSL, `Init.Sym.DSimp.DSimprocDSL, `Init.Internal.Order.Tactic].contains mod then
       unless originals.isEmpty && installed.isEmpty do
         throw <| IO.userError "unexpected macro registered by a parser-only module"
       continue
@@ -875,6 +875,19 @@ private def checkElaboration (env full : Environment) (reference? : Option Envir
     let (name, _) := match entry with
       | .global value | .scoped _ value => value
     throw <| IO.userError s!"unverified public reducibility override for {name} in {owner}"
+  if owner == `OmegaInit.Hints then
+    let some pinned := reference? | throw <| IO.userError "missing pinned unification hint"
+    let some src := pinned.getModuleIdx? `Init.Hints | throw <| IO.userError "missing Init.Hints"
+    let ext := Meta.unificationHintExtension.ext
+    for level in #[OLeanLevel.exported, .server, .private] do
+      let #[.global expected] := ext.getModuleEntries pinned src (level := level)
+        | throw <| IO.userError "expected one pinned unification hint"
+      let #[.global actual] := ext.getModuleEntries full idx (level := level)
+        | throw <| IO.userError "expected one strict unification hint"
+      unless actual.keys == expected.keys && actual.val == InitKernelPort.portName expected.val &&
+          env.getModuleIdxFor? actual.val == some idx &&
+          InitKernelPort.exactDefinition pinned full.toKernelEnv expected.val do
+        throw <| IO.userError "incorrect negation unification hint"
   let hasRawSyntax := owner == `OmegaInit.Notation
   if hasRawSyntax then
     let some ref := reference? | throw <| IO.userError "missing pinned notation"
@@ -962,6 +975,7 @@ private def checkElaboration (env full : Environment) (reference? : Option Envir
           (IR.findEnvDecl ref name).isSome && (IR.findEnvDecl env target).isSome do
         throw <| IO.userError s!"incorrect range syntax descriptor {target}"
   for (ext, entries) in env.header.moduleData[idx]!.entries do
+    if owner == `OmegaInit.Hints && ext == Meta.unificationHintExtension.ext.name then continue
     if InitCompiler.GrindHom.isModule owner && InitCompiler.GrindHom.extension ext then continue
     if hasPermSyntax && ext == Meta.Rfl.reflExt.ext.name then continue
     if owner == `OmegaInit.Data.List.Notation &&
@@ -1736,7 +1750,7 @@ def check (strict : Environment) (full? : Option Environment := none) : IO (Arra
       (Meta.completionBlackListExt.getModuleEntries strict idx).any isPrivateName
   let pinnedOwners := strict.allImportedModuleNames.filter fun owner =>
     nativeOwners.contains owner || matcherOwners.contains owner || privateTagOwners.contains owner ||
-    #[`OmegaInit.Notation, `OmegaInit.Data.Array.Subarray, `OmegaInit.Data.Range.Basic,
+    #[`OmegaInit.Hints, `OmegaInit.Notation, `OmegaInit.Data.Array.Subarray, `OmegaInit.Data.Range.Basic,
       `OmegaInit.Data.BitVec.Basic, `OmegaInit.Data.ToString.Macro, `OmegaInit.Data.Format.Macro].contains owner
   let pinned ← importModules (pinnedOwners.map fun n => {module := counterpart n, importAll := true}) {}
   -- All consumers consult the same strict and pinned environments for owner-local elaboration.
