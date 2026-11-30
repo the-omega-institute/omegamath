@@ -43,6 +43,8 @@ port_proof Array.mkEmpty_eq by_reflexivity
 port_proof List.toList_toArray by_reflexivity
 port_proof List.size_toArray by_reflexivity
 port_proof Array.size_eq_length_toList by_reflexivity
+port_definition Array.instEmptyCollection with_native_code keeping_private_names with_pinned_visibility
+
 port_definition Array.markLinear
 port_proof Array.markLinear_eq by_reflexivity
 port_definition Array.propagateMark
@@ -132,7 +134,7 @@ attribute [defeq, simp] Omega.Array.uget.eq_1
 port_simp_unfolding Array.uget
 port_definition Array.instGetElemUSizeLtNatToNatSize with_native_code keeping_private_names with_pinned_visibility
 port_definition Array.instInhabited with_native_code keeping_private_names with_pinned_visibility
-attribute [instance] Omega.Array.instMembership Omega.Array.instGetElemUSizeLtNatToNatSize Omega.Array.instInhabited Omega.Array.instBEq
+attribute [instance] Omega.Array.instMembership Omega.Array.instGetElemUSizeLtNatToNatSize Omega.Array.instEmptyCollection Omega.Array.instInhabited Omega.Array.instBEq
 port_definition Array.foldrM.fold._f
 port_definition Array.foldrM.fold
 port_structural_code Array.foldrM.fold on_arg 7

@@ -403,6 +403,47 @@ port_definition Lean.TSyntax.getName with_native_code keeping_private_names with
 port_definition Lean.TSyntax.getString with_native_code keeping_private_names with_pinned_visibility
 port_definition Lean.instQuoteRawMkStr1 with_native_code keeping_private_names with_pinned_visibility
 port_definition String.toName with_native_code keeping_private_names with_pinned_visibility
+port_definition Lean.Syntax.instEmptyCollectionSepArray with_native_code keeping_private_names with_pinned_visibility
+port_definition Lean.Syntax.instEmptyCollectionTSepArray with_native_code keeping_private_names with_pinned_visibility
+
+namespace Omega.Lean
+
+@[extern "omega_word___private_OmegaInit_Meta_Defs_0__Omega_Lean_version_getMajor"]
+private opaque version.getMajor (u : Unit) : Nat := Nat.zero
+
+@[extern "omega_word___private_OmegaInit_Meta_Defs_0__Omega_Lean_version_getMinor"]
+private opaque version.getMinor (u : Unit) : Nat := Nat.zero
+
+@[extern "omega_word___private_OmegaInit_Meta_Defs_0__Omega_Lean_version_getPatch"]
+private opaque version.getPatch (u : Unit) : Nat := Nat.zero
+
+@[extern "omega_word_Lean_getGithash"]
+public opaque getGithash (u : Unit) : String := String.instInhabited.default
+
+@[extern "omega_word_Lean_version_getIsRelease"]
+public opaque version.getIsRelease (u : Unit) : Bool := Bool.false
+
+@[extern "omega_word_Lean_version_getSpecialDesc"]
+public opaque version.getSpecialDesc (u : Unit) : String := String.instInhabited.default
+
+@[extern "omega_word_Lean_Internal_isStage0"]
+public opaque Internal.isStage0 (u : Unit) : Bool := Bool.false
+
+@[extern "omega_word_Lean_Internal_hasLLVMBackend"]
+public opaque Internal.hasLLVMBackend (u : Unit) : Bool := Bool.false
+
+end Omega.Lean
+
+port_definition Lean.version.major with_native_code keeping_private_names with_pinned_visibility
+port_definition Lean.version.minor with_native_code keeping_private_names with_pinned_visibility
+port_definition Lean.version.patch with_native_code keeping_private_names with_pinned_visibility
+port_definition Lean.githash with_native_code keeping_private_names with_pinned_visibility
+port_definition Lean.version.isRelease with_native_code keeping_private_names with_pinned_visibility
+port_definition Lean.version.specialDesc with_native_code keeping_private_names with_pinned_visibility
+port_definition Lean.versionStringCore with_native_code keeping_private_names with_pinned_visibility
+port_definition Lean.versionString with_native_code keeping_private_names with_pinned_visibility
+port_definition Lean.toolchain with_native_code keeping_private_names with_pinned_visibility
+
 attribute [instance] Omega.Lean.Name.instRepr
 attribute [instance] Omega.Lean.monadNameGeneratorLift
 attribute [instance] Omega.Lean.TSyntax.instCoeConsSyntaxNodeKindNil
@@ -440,6 +481,8 @@ attribute [instance] Omega.Lean.instQuoteProdMkStr1
 attribute [instance] Omega.Lean.instQuoteListMkStr1
 attribute [instance] Omega.Lean.instQuoteArrayMkStr1
 attribute [instance] Omega.Lean.Option.hasQuote
+attribute [instance] Omega.Lean.Syntax.instEmptyCollectionSepArray
+attribute [instance] Omega.Lean.Syntax.instEmptyCollectionTSepArray
 attribute [instance] Omega.Lean.Syntax.instCoeOutTSepArraySepArray
 attribute [instance] Omega.Lean.Syntax.instCoeOutTSepArrayTSyntaxArray
 attribute [instance] Omega.Lean.Syntax.instCoeTSyntaxArrayOfTSyntax

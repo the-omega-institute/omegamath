@@ -176,6 +176,48 @@ LEAN_EXPORT lean_obj_res omega_word_System_Platform_Internal_getHardwareConcurre
     return lean_uint32_to_nat(lean_internal_get_hardware_concurrency(unit));
 }
 
+LEAN_EXPORT lean_obj_res omega_word___private_OmegaInit_Meta_Defs_0__Omega_Lean_version_getMajor(lean_obj_arg unit) {
+    return lean_version_get_major(unit);
+}
+
+LEAN_EXPORT lean_obj_res omega_word___private_OmegaInit_Meta_Defs_0__Omega_Lean_version_getMinor(lean_obj_arg unit) {
+    return lean_version_get_minor(unit);
+}
+
+LEAN_EXPORT lean_obj_res omega_word___private_OmegaInit_Meta_Defs_0__Omega_Lean_version_getPatch(lean_obj_arg unit) {
+    return lean_version_get_patch(unit);
+}
+
+extern lean_obj_res l_Lean_getGithash___boxed(lean_obj_arg);
+
+LEAN_EXPORT lean_obj_res omega_word_Lean_getGithash(lean_obj_arg unit) {
+    lean_object *native_string = l_Lean_getGithash___boxed(unit);
+    lean_obj_res result = omega_string_from_lean(native_string);
+    lean_dec(native_string);
+    return result;
+}
+
+LEAN_EXPORT uint8_t omega_word_Lean_version_getIsRelease(lean_obj_arg unit) {
+    return lean_version_get_is_release(unit);
+}
+
+LEAN_EXPORT lean_obj_res omega_word_Lean_version_getSpecialDesc(lean_obj_arg unit) {
+    lean_object *native_string = lean_version_get_special_desc(unit);
+    lean_obj_res result = omega_string_from_lean(native_string);
+    lean_dec(native_string);
+    return result;
+}
+
+LEAN_EXPORT uint8_t omega_word_Lean_Internal_isStage0(lean_obj_arg unit) {
+    return lean_internal_is_stage0(unit);
+}
+
+extern uint8_t lean_internal_has_llvm_backend(lean_obj_arg);
+
+LEAN_EXPORT uint8_t omega_word_Lean_Internal_hasLLVMBackend(lean_obj_arg unit) {
+    return lean_internal_has_llvm_backend(unit);
+}
+
 extern lean_obj_res l_Lean_Syntax_getHeadInfo_x3f(b_lean_obj_arg);
 extern lean_obj_res l_Lean_Syntax_getTailPos_x3f(b_lean_obj_arg, uint8_t);
 
