@@ -173,6 +173,9 @@ def official_basis_source(module, deps, exports, seals):
                       f"attribute [scoped macro {namespace}.«term_~_»] _root_.{namespace}.«_aux_Init_Data_{namespace}_Perm___macroRules_{namespace}_term_~__1»",
                       f"attribute [scoped app_unexpander _root_.{namespace}.Perm] _root_.{namespace}._aux_Init_Data_{namespace}_Perm___unexpand_{namespace}_Perm_1",
                       f"end Omega.{namespace}"])
+    if module == "OmegaInit.Internal.Order.Tactic":
+        lines.insert(lines.index("end Omega.Lean.Order"),
+                     "attribute [scoped tactic_parser] _root_.Lean.Order.monotonicity")
     if finite:
         source, namespace, names = finite
         lines.extend(["", f"namespace {namespace}", f"export {source} ({names})", f"end {namespace}"])
