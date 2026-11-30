@@ -225,6 +225,12 @@ private partial def transport? (source : Environment) (back : Bool) (p q eq inpu
     let through := fun p q h input => (transport? source back p q h input (fuel / 2)).getD
       (castProof back p q h input)
     return if back then through a b h (through b c k input) else through b c k (through a b h input)
+  | `Nat.dvd_eq_true_of_mod_eq_zero, #[m, n, h] =>
+    if !back then return mkConst `True.intro
+    let remainder := mkApp2 (mkConst `Nat.mod) n m
+    let zero := mkConst `Nat.zero
+    let equality := mkApp3 (mkConst `Nat.eq_of_beq_eq_true) remainder zero h
+    return mkApp3 (mkConst `Nat.dvd_of_mod_eq_zero) m n equality
   | `eq_true, #[_, h] => return if back then h else mkConst `True.intro
   | `eq_false, #[a, h] | `eq_false', #[a, h] =>
     return if back then mkApp2 (mkConst `False.elim [.zero]) a input else h.beta #[input]
