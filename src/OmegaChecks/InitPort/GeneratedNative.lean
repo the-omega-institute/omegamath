@@ -4,6 +4,8 @@ import all Lean.Compiler.MetaAttr
 import all Lean.Structure
 import OmegaChecks.InitCompiler.Layout
 meta import OmegaChecks.InitCompiler.Layout
+import OmegaChecks.InitCompiler.NaturalBootstrap
+meta import OmegaChecks.InitCompiler.NaturalBootstrap
 import OmegaChecks.InitCompiler.StructuralEquations
 meta import OmegaChecks.InitCompiler.StructuralEquations
 import all Lean.OriginalConstKind
@@ -396,6 +398,9 @@ private unsafe def install (source publicSource : Environment) (lib out : System
   let part := parts[2]!
   let oldNative := NameSet.ofList ((impureSigExt.getModuleEntries env idx).map (·.name)).toList
   let onlyLayouts := onlyLayouts || (!mixed && !oldNative.isEmpty)
+  let frontend := if owner == `OmegaInit.Tactics then
+    NameSet.ofList (declMetaExt.getModuleEntries env idx (level := .private)).toList else {}
+  let mut physical := #[]
   let mut groups := #[]
   let mut locals := #[]
   let mut candidates := #[]
@@ -408,6 +413,14 @@ private unsafe def install (source publicSource : Environment) (lib out : System
   let floatArray := owner == `OmegaInit.Data.FloatArray.Basic && !unaryNat &&
     (OmegaChecks.InitPort.FloatArrayNative.boxed env || (monoTypeExt.find? env `Omega.FloatArray).isNone)
   for ci in part.constants do
+    if !onlyLayouts && !oldNative.contains ci.name && owner == `OmegaInit.Prelude &&
+        [`Eq.ndrec, `Nat.pred].contains ci.name then
+      let some (.defnInfo original) := source.find? ci.name | throw <| IO.userError s!"missing physical {ci.name}"
+      unless ci.levelParams == original.levelParams && ci.type.equal original.type &&
+          (ci.value?).any (·.equal original.value) && (getSigCore? source impureSigExt ci.name).isSome do
+        throw <| IO.userError s!"incorrect physical runtime declaration {ci.name}"
+      physical := physical.push ci.name
+      continue
     if !onlyLayouts && !unaryNat && !oldNative.contains ci.name &&
         (!ci.isUnsafe || OmegaChecks.InitPort.UnsafeRuntime.isOriginal ci true) && !ci.isPartial &&
         OmegaChecks.InitPort.WordNative.supported source owner (InitKernelPort.originalName ci.name) floatArray then
@@ -442,6 +455,9 @@ private unsafe def install (source publicSource : Environment) (lib out : System
                 candidates := candidates.push ci.name
     | .defnInfo d =>
       if onlyLayouts || oldNative.contains d.name || ci.isPartial then continue
+      -- The interpreter owns this pinned frontend IR. Recompiling the copied
+      -- kernel term would overwrite it and export the same symbol as libInit.
+      if frontend.contains d.name && (IR.findEnvDecl env d.name).isSome then continue
       if ci.isUnsafe && !OmegaChecks.InitPort.UnsafeImplementation.isImplementation ci && !OmegaChecks.InitPort.ArraySafety.isOriginal ci true &&
           !OmegaChecks.InitPort.EffectRun.isOriginal ci true && !OmegaChecks.InitPort.PointerComparison.isOriginal ci true then continue
       let upstream := InitKernelPort.originalName d.name
@@ -481,7 +497,12 @@ private unsafe def install (source publicSource : Environment) (lib out : System
     if let some proj := env.getProjectionFnInfo? n then
       context := addProjectionFnInfo context n proj.ctorName proj.numParams proj.i proj.fromClass
   let ctx : Core.Context := {fileName := "<generated native Init>", fileMap := default, options := Elab.async.set {} false}
-  let (_, st) ← (compileOwner source partialCode groups words order).toIO ctx {env := context}
+  let compile : CoreM Unit := do
+    if !physical.isEmpty then
+      let some upstream := source.getModuleIdx? `Init.Prelude | throwError "missing physical runtime owner"
+      OmegaChecks.InitCompiler.installPhysicalCode source upstream physical
+    compileOwner source partialCode groups words order
+  let (_, st) ← compile.toIO ctx {env := context}
   if onlyLayouts then
     writeCode lib owner st.env layouts
   else

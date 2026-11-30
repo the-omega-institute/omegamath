@@ -74,7 +74,7 @@ public def checkNaturalBasis (env : Environment) (level : OLeanLevel) : IO Unit 
 
 /-- Reuse the pinned native implementation of physical Lean constants. Publish the
 compiler signatures and interpreter IR without emitting a second copy in OmegaInit. -/
-private def installPhysicalCode (original : Environment) (idx : ModuleIdx)
+public def installPhysicalCode (original : Environment) (idx : ModuleIdx)
     (names : Array Name) : CoreM Unit := do
   let selected := fun (n : Name) => names.any (·.isPrefixOf n)
   for d in Compiler.LCNF.baseExt.getModuleEntries original idx (level := .private) do
