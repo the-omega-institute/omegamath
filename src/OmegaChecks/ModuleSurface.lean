@@ -530,6 +530,21 @@ private def checkPinnedGrammar (env : Environment) (owner : Name) (idx : ModuleI
   let parsers := Parser.parserExtension.ext
   let macros := Elab.macroAttribute.ext.ext
   for level in #[OLeanLevel.exported, .server, .private] do
+    if mod == `Init.Data.List.Notation then
+      let ext := Parser.Term.Doc.recommendedSpellingExt
+      let byName := Parser.Term.Doc.recommendedSpellingByNameExt
+      let record (r : Parser.Term.Doc.RecommendedSpelling) :=
+        (r.«notation», r.recommendedSpelling, r.additionalInformation?)
+      let upstream := ext.getModuleEntries pinned orig (level := level)
+      let downstream := ext.getModuleEntries env idx (level := level)
+      let named := fun (xs : Array (Name × Array Parser.Term.Doc.RecommendedSpelling)) =>
+        xs.map fun (name, rs) => (name, rs.map record)
+      let expected := (named (byName.getModuleEntries pinned orig (level := level))).map
+        fun (name, entries) => (InitKernelPort.portName name, entries)
+      let actual := named (byName.getModuleEntries env idx (level := level))
+      unless upstream.size == 2 && upstream.map record == downstream.map record &&
+          expected.qsort (Name.quickLt ·.1 ·.1) == actual.qsort (Name.quickLt ·.1 ·.1) do
+        throw <| IO.userError "list notation recommended spellings differ from the pinned module"
     let source := parsers.getModuleEntries pinned orig (level := level)
     let strict := parsers.getModuleEntries env idx (level := level)
     let agree := (strict.zip source).all fun (a, b) => match a, b with
@@ -546,15 +561,22 @@ private def checkPinnedGrammar (env : Environment) (owner : Name) (idx : ModuleI
       throw <| IO.userError "binder grammar differs from the pinned lexer or parser"
     let originals := macros.getModuleEntries pinned orig (level := level)
     let installed := macros.getModuleEntries env idx (level := level)
-    if [`Init.TacticsExtra, `Init.Conv, `Init.NotationExtra].contains mod then
-      let selected := if mod == `Init.Conv then InitCompiler.AutoParam.convMacros else
-        if mod == `Init.NotationExtra then InitCompiler.AutoParam.notationExtraMacros else InitCompiler.AutoParam.extraTacticMacros
+    if [`Init.TacticsExtra, `Init.Conv, `Init.NotationExtra, `Init.Data.List.Notation].contains mod then
+      let selected := match mod with
+        | `Init.Conv => InitCompiler.AutoParam.convMacros
+        | `Init.NotationExtra => InitCompiler.AutoParam.notationExtraMacros
+        | `Init.Data.List.Notation => #[InitCompiler.AutoParam.listLiteralMacro]
+        | _ => InitCompiler.AutoParam.extraTacticMacros
       let names := fun (entries : Array (ScopedEnvExtension.Entry KeyedDeclsAttribute.OLeanEntry)) =>
         entries.filterMap fun | .global e => some (e.key, e.declName) | _ => none
       let matched := (names originals).filter fun entry => selected.any (·.1 == entry.1)
       unless names installed == selected && matched.map Prod.fst == selected.map Prod.fst &&
           (matched.zip selected).all (fun (up, down) =>
-            up.2 == down.2 || mod == `Init.NotationExtra && (`OmegaChecks.InitCompiler.ExplicitBinderSyntax).isPrefixOf down.2 ||
+            up.2 == down.2 ||
+              mod == `Init.Data.List.Notation && originals.size == 1 &&
+                up.2 == `Lean.«_aux_Init_Data_List_Notation___macroRules_term[_]_1» && down == InitCompiler.AutoParam.listLiteralMacro ||
+              mod == `Init.NotationExtra && up.2 == `«_aux_Init_NotationExtra___macroRules_term%[_|_]_1» && down == InitCompiler.AutoParam.listTailMacro ||
+              mod == `Init.NotationExtra && (`OmegaChecks.InitCompiler.ExplicitBinderSyntax).isPrefixOf down.2 ||
               mod == `Init.TacticsExtra && (`OmegaChecks.InitCompiler.ExtraTacticSyntax).isPrefixOf down.2) do
         throw <| IO.userError s!"incorrect pinned macro dispatch for {owner}"
       continue
@@ -803,7 +825,7 @@ private def checkElaboration (env full : Environment) (reference? : Option Envir
       unless expected.size == 1 && installed.size == 1 && (installed.zip expected).all (fun
           | (.global (.category `rawStx n b), (name, beh)) => n == name && b == beh
           | _ => false) do throw <| IO.userError "incorrect raw syntax category"
-  let hasBinderSyntax := #[`OmegaInit.Conv, `OmegaInit.NotationExtra, `OmegaInit.BinderPredicates, `OmegaInit.RCases, `OmegaInit.TacticsExtra].contains owner
+  let hasBinderSyntax := #[`OmegaInit.Data.List.Notation, `OmegaInit.Conv, `OmegaInit.NotationExtra, `OmegaInit.BinderPredicates, `OmegaInit.RCases, `OmegaInit.TacticsExtra].contains owner
   if hasBinderSyntax then checkPinnedGrammar env owner idx
   let hasPermSyntax := #[`OmegaInit.Data.Array.Perm, `OmegaInit.Data.Vector.Perm].contains owner
   if hasPermSyntax then checkPermNotation env full owner idx
@@ -877,6 +899,8 @@ private def checkElaboration (env full : Environment) (reference? : Option Envir
   for (ext, entries) in env.header.moduleData[idx]!.entries do
     if InitCompiler.GrindHom.isModule owner && InitCompiler.GrindHom.extension ext then continue
     if hasPermSyntax && ext == Meta.Rfl.reflExt.ext.name then continue
+    if owner == `OmegaInit.Data.List.Notation &&
+        #[Parser.Term.Doc.recommendedSpellingExt.name, Parser.Term.Doc.recommendedSpellingByNameExt.name].contains ext then continue
     if hasRawSyntax && ext == Parser.parserExtension.ext.name then continue
     if (hasIndexTactic || hasTerminationTactics) &&
         #[Parser.parserExtension.ext.name, Elab.macroAttribute.ext.ext.name].contains ext then continue
@@ -1571,7 +1595,7 @@ def check (strict : Environment) (full? : Option Environment := none) : IO (Arra
       (Meta.completionBlackListExt.getModuleEntries strict idx).any isPrivateName
   let pinnedOwners := strict.allImportedModuleNames.filter fun owner =>
     nativeOwners.contains owner || matcherOwners.contains owner || privateTagOwners.contains owner ||
-    #[`OmegaInit.Data.Array.Subarray, `OmegaInit.Data.Range.Basic].contains owner
+    #[`OmegaInit.Notation, `OmegaInit.Data.Array.Subarray, `OmegaInit.Data.Range.Basic].contains owner
   let pinned ← importModules (pinnedOwners.map fun n => {module := counterpart n, importAll := true}) {}
   for port in strict.allImportedModuleNames do
     if !isBasis port then continue

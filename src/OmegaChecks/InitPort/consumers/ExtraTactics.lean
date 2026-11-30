@@ -1,6 +1,7 @@
 module
 prelude
 public import OmegaInit.TacticsExtra
+public import OmegaInit.Data.List.Notation
 public import OmegaInit.Prelude
 
 namespace ExtraTacticsConsumer
@@ -45,12 +46,12 @@ public theorem rewriteUnderBinder {α : Type} {x y : α} (P : α → α → Prop
 
 public theorem firstOccurrence {α : Type} {x y : α} (P : α → α → Prop)
     (key : Omega.Eq x y) (h : P y x) : P x x := by
-  rw_mod_cast (occs := .pos (.cons 1 .nil)) [key]
+  rw_mod_cast (occs := .pos [1]) [key]
   exact h
 
 public theorem excludeFirstOccurrence {α : Type} {x y : α} (P : α → α → Prop)
     (key : Omega.Eq x y) (h : P x y) : P x x := by
-  rw_mod_cast (occs := .neg (.cons 1 .nil)) [key]
+  rw_mod_cast (occs := .neg [1]) [key]
   exact h
 
 #check iterateZero

@@ -9,6 +9,7 @@ public import OmegaChecks.InitCompiler.SubarraySyntax
 public import OmegaChecks.InitCompiler.BinderSyntax
 public import OmegaChecks.InitCompiler.ExplicitBinderSyntax
 public import OmegaChecks.InitCompiler.ExtraTacticSyntax
+public import OmegaChecks.InitCompiler.ListLiteralSyntax
 public import OmegaChecks.InitCompiler.ArrayPermSyntax
 public import OmegaChecks.InitCompiler.RangeSyntax
 public import OmegaChecks.InitCompiler.HostedBitVec

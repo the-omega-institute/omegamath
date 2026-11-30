@@ -9,6 +9,7 @@ module
 
 prelude
 public import OmegaInit.Conv
+public meta import OmegaInit.Data.List.Notation
 public meta import OmegaInit.Notation
 public meta import OmegaInit.Prelude
 public meta import OmegaInit.GetElem
@@ -83,13 +84,15 @@ port_definition Lean.solveTactic with_meta_code keeping_private_names with_pinne
 port_definition Lean.«term_Matches_|» with_meta_code keeping_private_names with_pinned_visibility
 port_definition Lean.Parser.Command.classAbbrev with_meta_code keeping_private_names with_pinned_visibility
 
+/- The native list-tail handler expands %[xs|tail] with the pinned let structure.
+The pinned callable «_aux_Init_NotationExtra___macroRules_term%[_|_]_1» over
+Omega.Lean.Syntax still requires a constructive replacement for its propext dependency. -/
 port_extra_notation
 
-/- Open macro registrations. The pinned list, class, unification, solve and match expanders
+/- Open macro registrations. The pinned class, unification, solve and match expanders
 use propext. The singleton collection expander needs the strict singleton and insert
 operations at their original class types.
 Lean.«_aux_Init_NotationExtra___macroRules_Lean_command__Unif_hint____Where_|_-⊢___1»
-«_aux_Init_NotationExtra___macroRules_term%[_|_]_1»
 _aux_Init_NotationExtra___macroRules_Lean_Parser_Command_classAbbrev_1
 Lean._aux_Init_NotationExtra___macroRules_Lean_solveTactic_1
 Lean.«_aux_Init_NotationExtra___macroRules_Lean_term_Matches_|_1»

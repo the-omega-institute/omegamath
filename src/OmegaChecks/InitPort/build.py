@@ -546,6 +546,12 @@ def main():
             "Lean.Parser.Tactic.tacticIterate____", "Lean.Parser.Tactic.tacticRw_mod_cast___"}})
         if extra_tactics:
             run("lean", HERE / "consumers/ExtraTactics.lean", env={**os.environ, "LEAN_PATH": str(library)})
+        list_notation = has_interfaces(product / "inventory.jsonl", {
+            "Init.Data.List.Notation": {"«term[_]»", "«term%[_|_]»"},
+            "Init.NotationExtra": {"tacticFunext___"},
+            "Init.Data.List.Basic": {"List.isEmpty"}})
+        if list_notation:
+            run("lean", HERE / "consumers/ListNotation.lean", env={**os.environ, "LEAN_PATH": str(library)})
         subarray_syntax = has_interfaces(product / "inventory.jsonl", {"Init.Data.Array.Subarray": {
             "Array.toSubarray", "Array.«term__[_:_]»", "Array.«term__[_:]»", "Array.«term__[:_]»"}})
         if subarray_syntax:
@@ -621,6 +627,8 @@ def main():
             run("lean", HERE / "consumers/QuotientConsumer.lean", env=hosted_env)
             if extra_tactics:
                 run("lean", HERE / "consumers/ExtraTactics.lean", env=hosted_env)
+            if list_notation:
+                run("lean", HERE / "consumers/ListNotation.lean", env=hosted_env)
             if array_permutation:
                 check_array_permutation(hosted_env)
             if subarray_syntax:

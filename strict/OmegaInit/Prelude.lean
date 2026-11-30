@@ -402,7 +402,8 @@ port_native_records Trans
 port_definition instTransEq with_native_code
 port_definition instTransEq_1 with_native_code
 
-attribute [instance] _root_.instOfNatNat Omega.instTransEq Omega.instTransEq_1 _root_.instHAdd
+attribute [instance, default_instance 100] _root_.instOfNatNat
+attribute [instance] Omega.instTransEq Omega.instTransEq_1 _root_.instHAdd
 
 port_inductive Append
 port_definition Append.append

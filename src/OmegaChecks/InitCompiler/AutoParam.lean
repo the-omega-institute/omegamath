@@ -4,6 +4,7 @@ import all Lean.Compiler.MetaAttr
 import OmegaChecks.InitCompiler.BinderSyntax
 import OmegaChecks.InitCompiler.ExplicitBinderSyntax
 import OmegaChecks.InitCompiler.ExtraTacticSyntax
+import OmegaChecks.InitCompiler.ListLiteralSyntax
 import OmegaChecks.InitCompiler.HostedLexDefault
 import OmegaChecks.InitCompiler.SubarraySyntax
 import OmegaChecks.InitCompiler.TerminationSyntax
@@ -18,11 +19,11 @@ open Lean
 namespace OmegaChecks.InitCompiler.AutoParam
 
 public def tactic := `OmegaChecks.InitCompiler.HostedLexDefault.tactic
-public def hostedModules := #[`OmegaChecks.InitCompiler.ExtraTacticSyntax, `OmegaChecks.InitCompiler.TerminationSyntax, `OmegaChecks.InitCompiler.ExplicitBinderSyntax, `OmegaChecks.InitCompiler.BinderSyntax, `OmegaChecks.InitCompiler.HostedLexDefault,
+public def hostedModules := #[`OmegaChecks.InitCompiler.ListLiteralSyntax, `OmegaChecks.InitCompiler.ExtraTacticSyntax, `OmegaChecks.InitCompiler.TerminationSyntax, `OmegaChecks.InitCompiler.ExplicitBinderSyntax, `OmegaChecks.InitCompiler.BinderSyntax, `OmegaChecks.InitCompiler.HostedLexDefault,
   `OmegaChecks.InitCompiler.SubarraySyntax,
   `OmegaChecks.InitCompiler.ArrayPermSyntax, `OmegaChecks.InitCompiler.HostedBitVec, `OmegaChecks.InitCompiler.RangeSyntax,
   `OmegaChecks.InitCompiler.HostedInterpolation]
-private def sources : Array Import := (hostedModules ++ #[`Init.Conv, `Init.NotationExtra, `Init.RCases, `Init.TacticsExtra, `Init.Data.Nat.Bitwise.Lemmas]).map fun m =>
+private def sources : Array Import := (hostedModules ++ #[`Init.Conv, `Init.Data.List.Notation, `Init.NotationExtra, `Init.RCases, `Init.TacticsExtra, `Init.Data.Nat.Bitwise.Lemmas]).map fun m =>
   {module := m, importAll := true}
 
 public def bitwiseTactics := #[
@@ -297,6 +298,10 @@ public def notationExtraParsers := #[
   `Lean.«term_Matches_|»,
   `«term{_}»]
 
+public def listLiteralParsers := #[`«term[_]», `«term%[_|_]»]
+public def listLiteralMacro := (`«term[_]», `OmegaChecks.InitCompiler.ListLiteralSyntax.literal)
+public def listTailMacro := (`«term%[_|_]», `OmegaChecks.InitCompiler.ListLiteralSyntax.withTail)
+
 public def notationExtraMacros := #[
   (`«term∃_,_», `OmegaChecks.InitCompiler.ExplicitBinderSyntax.existential),
   (`«termExists_,_», `OmegaChecks.InitCompiler.ExplicitBinderSyntax.existential),
@@ -305,9 +310,9 @@ public def notationExtraMacros := #[
   (`«term_×__1», `OmegaChecks.InitCompiler.ExplicitBinderSyntax.product),
   (`«term_×'__1», `OmegaChecks.InitCompiler.ExplicitBinderSyntax.pproduct),
   (`Lean.convCalc_, `Lean._aux_Init_NotationExtra___macroRules_Lean_convCalc__1),
-  (`tacticFunext___, `_aux_Init_NotationExtra___macroRules_tacticFunext____1)]
+  (`tacticFunext___, `_aux_Init_NotationExtra___macroRules_tacticFunext____1), listTailMacro]
 
-public def frontendRoots := controlParsers.toArray ++ convParsers ++ notationExtraParsers ++ convMacros.map Prod.snd ++
+public def frontendRoots := controlParsers.toArray ++ listLiteralParsers ++ #[listLiteralMacro.2] ++ convParsers ++ notationExtraParsers ++ convMacros.map Prod.snd ++
   (notationExtraMacros.map Prod.snd).toList.eraseDups.toArray ++ rcasesParsers ++ extraTacticParsers ++ extraTacticMacros.map Prod.snd ++ #[`Lean.binderPred.quot, `Lean.«termSatisfies_binder_pred%__»] ++
   binderActions.map Prod.fst ++ binderActions.map Prod.snd ++
   terminationParsers ++ (wellFoundedHandlers ++ arrayHandlers).map Prod.snd ++

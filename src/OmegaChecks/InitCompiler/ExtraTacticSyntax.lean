@@ -1,6 +1,8 @@
 module
 prelude
 public meta import Init.TacticsExtra
+public meta import Lean.Syntax
+public meta import OmegaChecks.InitCompiler.ListLiteralSyntax
 
 open Lean Parser.Tactic
 
@@ -50,7 +52,11 @@ private meta def sequence (tacs : List (TSyntax `tactic)) : MacroM Syntax := do
   return paren.raw.setArg 1 (seq.setArg 0 indent)
 
 public meta def rewriteCasts : Macro := fun stx => do
-  let cfg := (⟨stx[1]⟩ : TSyntax ``optConfig)
+  let cfg ← stx[1].rewriteBottomUpM (m := MacroM) fun node => do
+    if node.isOfKind `«term[_]» then
+      return (← ListLiteralSyntax.configurationList node).raw
+    return node
+  let cfg : TSyntax ``optConfig := ⟨cfg⟩
   let loc := match stx[3].getArgs.toList with
     | [] => none
     | atLoc :: _ => some (⟨atLoc⟩ : TSyntax ``location)

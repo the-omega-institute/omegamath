@@ -5,6 +5,7 @@ Author: Leonardo de Moura
 -/
 module
 prelude
+public import OmegaInit.Data.List.Notation
 public import OmegaInit.Prelude
 public import OmegaInit.Tactics
 public import OmegaInit.SimpLemmas
