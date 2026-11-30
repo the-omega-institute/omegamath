@@ -8,6 +8,25 @@ open Nat.Internal.Linear
 
 namespace OmegaChecks.InitPort.Alternatives
 
+public theorem Nat.Internal.Linear.Poly.denote_append : type_of% @_root_.Nat.Internal.Linear.Poly.denote_append := by
+  intro ctx p q
+  induction p with
+  | nil => exact (Nat.zero_add _).symm
+  | cons a p ih =>
+    obtain ⟨k, v⟩ := a
+    rw [List.cons_append, _root_.Nat.Internal.Linear.Poly.denote_cons,
+      _root_.Nat.Internal.Linear.Poly.denote_cons, ih, Nat.add_assoc]
+
+public theorem Nat.Internal.Linear.Poly.denote_reverse : type_of% @_root_.Nat.Internal.Linear.Poly.denote_reverse := by
+  intro ctx p
+  induction p with
+  | nil => rfl
+  | cons a p ih =>
+    obtain ⟨k, v⟩ := a
+    rw [List.reverse_cons, Nat.Internal.Linear.Poly.denote_append, ih,
+      _root_.Nat.Internal.Linear.Poly.denote_cons, _root_.Nat.Internal.Linear.Poly.denote_cons]
+    simp only [_root_.Nat.Internal.Linear.Poly.denote, Nat.zero_add, Nat.add_zero, Nat.add_comm]
+
 private theorem cancelBalance (ctx : Context) (fuel : Nat) (a b l r : Poly) :
     (Poly.cancelAux fuel a b l r).1.denote ctx + (r.denote ctx + b.denote ctx) =
       (Poly.cancelAux fuel a b l r).2.denote ctx + (l.denote ctx + a.denote ctx) := by

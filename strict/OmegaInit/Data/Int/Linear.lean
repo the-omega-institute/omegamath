@@ -638,6 +638,19 @@ port_proof Int.Internal.Linear.Poly.tail.eq_2 by_constructive_rules keeping_priv
 port_proof Int.Internal.Linear.of_var_eq_var by_constructive_rules keeping_private_names with_pinned_visibility
 port_proof Int.Internal.Linear.diseq_unsat by_constructive_rules keeping_private_names with_pinned_visibility
 
+port_alternative_proof Int.Internal.Linear.norm_dvd from OmegaChecks.InitPort.Alternatives.GrindLinear by_constructive_rules
+
+port_definition Int.Internal.Linear.Poly.gcdCoeffs keeping_private_names with_pinned_visibility
+port_structural_code Int.Internal.Linear.Poly.gcdCoeffs on_arg 1 keeping_private_names
+
+port_proof Int.Internal.Linear.Poly.gcd_dvd_const by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Int.Internal.Linear.Poly.isUnsatDvd with_native_code keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.Poly.gcdCoeffs.eq_2 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.Poly.isUnsatDvd.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.Poly.gcdCoeffs.eq_def by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof Int.Internal.Linear.dvd_unsat from OmegaChecks.InitPort.Alternatives.GrindLinear by_constructive_rules
+port_proof Int.Internal.Linear.Poly.gcdCoeffs.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+
 port_direct_simp_rules
 port_defeq_tags
 

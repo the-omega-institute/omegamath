@@ -6,6 +6,8 @@ Authors: Leonardo de Moura
 module
 prelude
 public import OmegaInit.Data.RArray
+import OmegaInit.Data.Bool
+import OmegaInit.PropLemmas
 import all OmegaInit.Data.Nat.Bitwise.Basic
 import OmegaInit.Data.List.Basic
 
@@ -236,6 +238,18 @@ port_proof Nat.Internal.Linear.instBEqPolyCnstr.beq_spec_2 by_constructive_rules
 port_proof Nat.Internal.Linear.instBEqPolyCnstr.beq_spec by_constructive_rules keeping_private_names with_pinned_visibility
 port_proof Nat.Internal.Linear.Poly.norm.go.eq_def by_constructive_rules keeping_private_names with_pinned_visibility
 port_proof Nat.Internal.Linear.Poly.isNonZero.eq_def by_constructive_rules keeping_private_names with_pinned_visibility
+
+port_alternative_proof Nat.Internal.Linear.Poly.denote_append from OmegaChecks.InitPort.Alternatives.NatLinear by_constructive_rules
+port_alternative_proof Nat.Internal.Linear.Poly.denote_reverse from OmegaChecks.InitPort.Alternatives.NatLinear by_constructive_rules
+port_alternative_proof Nat.Internal.Linear.Poly.denote_eq_cancelAux from OmegaChecks.InitPort.Alternatives.NatLinear by_constructive_rules
+port_alternative_proof Nat.Internal.Linear.Poly.of_denote_eq_cancelAux from OmegaChecks.InitPort.Alternatives.NatLinear by_constructive_rules
+port_alternative_proof Nat.Internal.Linear.Poly.denote_le_cancelAux from OmegaChecks.InitPort.Alternatives.NatLinear by_constructive_rules
+port_alternative_proof Nat.Internal.Linear.Poly.of_denote_le_cancelAux from OmegaChecks.InitPort.Alternatives.NatLinear by_constructive_rules
+
+port_proof Nat.Internal.Linear.Poly.of_denote_le_cancel by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Nat.Internal.Linear.Poly.of_denote_eq_cancel by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Nat.Internal.Linear.Poly.denote_eq_cancel by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Nat.Internal.Linear.Poly.denote_le_cancel by_constructive_rules keeping_private_names with_pinned_visibility
 
 port_direct_simp_rules
 port_defeq_tags
