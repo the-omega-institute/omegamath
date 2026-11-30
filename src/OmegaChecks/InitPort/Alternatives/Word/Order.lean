@@ -268,4 +268,36 @@ public theorem BitVec.toInt_ediv_toInt_lt_of_nonpos_of_lt_neg_one :
     have bound := Int.ediv_lt_natAbs_self_of_lt_neg_one_of_lt_neg_one (show x.toInt < -1 by omega) hy
     omega
 
+public theorem BitVec.toInt_neg_iff : type_of% @_root_.BitVec.toInt_neg_iff := by
+  intro w x
+  constructor
+  · intro neg
+    cases h : x.msb with
+    | false => exact (Int.not_lt_of_ge (_root_.BitVec.toInt_nonneg_of_msb_false h) neg).elim
+    | true => exact _root_.BitVec.msb_eq_true_iff_two_mul_ge.mp h
+  · exact fun le => _root_.BitVec.toInt_neg_of_msb_true (_root_.BitVec.msb_eq_true_iff_two_mul_ge.mpr le)
+
+public theorem BitVec.toInt_pos_iff : type_of% @_root_.BitVec.toInt_pos_iff := by
+  intro w x
+  constructor
+  · intro nonneg
+    cases h : x.msb with
+    | false => exact _root_.BitVec.msb_eq_false_iff_two_mul_lt.mp h
+    | true => exact (Int.not_lt_of_ge nonneg (_root_.BitVec.toInt_neg_of_msb_true h)).elim
+  · exact fun lt => _root_.BitVec.toInt_nonneg_of_msb_false (_root_.BitVec.msb_eq_false_iff_two_mul_lt.mpr lt)
+
+public theorem BitVec.le_toInt_shiftRight : type_of% @_root_.BitVec.le_toInt_shiftRight := by
+  intro w x n
+  cases Int.le_total x.toInt 0 with
+  | inl nonpos => exact Int.le_trans (_root_.BitVec.le_toInt x) (Int.le_shiftRight_of_nonpos nonpos)
+  | inr nonneg =>
+    exact Int.le_trans (Int.neg_nonpos_of_nonneg (Int.pow_nonneg (by decide)))
+      (Int.le_shiftRight_of_nonneg nonneg)
+
+public theorem BitVec.toInt_shiftRight_lt : type_of% @_root_.BitVec.toInt_shiftRight_lt := by
+  intro w x n
+  cases Int.le_total x.toInt 0 with
+  | inl nonpos => exact Int.lt_of_le_of_lt (Int.shiftRight_le_of_nonpos nonpos) (Int.pow_pos (by decide))
+  | inr nonneg => exact Int.lt_of_le_of_lt (Int.shiftRight_le_of_nonneg nonneg) _root_.BitVec.toInt_lt
+
 end OmegaChecks.InitPort.Alternatives

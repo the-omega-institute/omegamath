@@ -1288,9 +1288,15 @@ private def installRuntimeExtern (src : Environment) (name : Name) : CoreM Unit 
   "port_grind_pattern " >> ident >> optional " at_finite_calls"
 
 @[builtin_command_elab portGrindPattern] def elabPortGrindPattern : CommandElab := fun stx => do
-  let (src, ci) ← officialDeclaration stx[1]
-  let owner := (← getMainModule).replacePrefix `OmegaInit `Init
+  let moduleName ← getMainModule
+  unless moduleName.getRoot == `OmegaInit do throwError "expected an OmegaInit grind registration site"
+  let owner := moduleName.replacePrefix `OmegaInit `Init
+  let src ← officialEnvironment owner
+  let name := stx[1].getId
+  if isPrivateName name || name.hasMacroScopes then throwErrorAt stx[1] "expected a public grind theorem"
   let idx := (src.getModuleIdx? owner).get!
+  let localDecl := src.header.moduleData[idx.toNat]!.constants.find? (·.name == name)
+  let some ci := localDecl <|> src.find? name | throwErrorAt stx[1] "unknown pinned grind theorem {name}"
   let ext := Meta.Grind.grindExt
   let rules := (ext.ext.getModuleEntries src idx).filterMap fun
     | .global (.ematch t) => if t.origin == .decl ci.name then some t else none
@@ -1299,7 +1305,8 @@ private def installRuntimeExtern (src : Environment) (name : Name) : CoreM Unit 
   let env ← getEnv
   let some proof := env.find? (omegaName ci.name) | throwError "missing grind theorem {ci.name}"
   let type ← if stx[2].isNone then pure ci.type else finiteCollectors (← finiteSource owner) ci.type
-  unless proof.isTheorem && proof.type.equal (InitKernelPort.translate InitKernelPort.portName type) do
+  let expected := InitKernelPort.translate InitKernelPort.portName type
+  unless proof.isTheorem && proof.levelParams == ci.levelParams && proof.type.equal expected do
     throwError "grind theorem type differs for {ci.name}"
   for original in rules do
     let rule ← ofExcept (GrindPatterns.translate original)

@@ -766,4 +766,12 @@ public theorem Int.eq_zero_of_lcm_eq_zero {m n : Int} (h : m.lcm n = 0) : m = 0 
   else if hn : n = 0 then Or.inr hn
   else False.elim (Int.lcm_ne_zero hm hn h)
 
+public theorem Int.le_mul_iff_le_left : type_of% @_root_.Int.le_mul_iff_le_left := by
+  intro x y z hz
+  exact ((_root_.Int.ediv_le_iff_le_mul hz).trans
+    (_root_.Int.sub_one_lt_iff.trans (_root_.Int.add_le_add_iff_right z))).symm
+
+public theorem Int.natCast_dvd_natCast : type_of% @_root_.Int.natCast_dvd_natCast :=
+  @_root_.Int.ofNat_dvd
+
 end OmegaChecks.InitPort.Alternatives

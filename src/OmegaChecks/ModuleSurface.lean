@@ -152,7 +152,7 @@ private def finitePatternFind (owner : Name) : Bool :=
     owner == `OmegaInit.Data.String.Lemmas.Pattern.Find.Char
 
 private def hasPinnedGrindPatterns (owner : Name) : Bool :=
-  #[`OmegaInit.Data.String.Termination, `OmegaInit.Data.Vector.Basic, `OmegaInit.Data.Vector.Lemmas,
+  #[`OmegaInit.Data.BitVec.Lemmas, `OmegaInit.Data.String.Termination, `OmegaInit.Data.Vector.Basic, `OmegaInit.Data.Vector.Lemmas,
     `OmegaInit.Data.Vector.Algebra,
     `OmegaInit.Data.Vector.Count, `OmegaInit.Data.Vector.Find, `OmegaInit.Data.Vector.Monadic,
     `OmegaInit.Data.Vector.Attach, `OmegaInit.Data.Vector.MapIdx, `OmegaInit.Data.Vector.Range, `OmegaInit.Data.Vector.Zip,
@@ -1587,7 +1587,10 @@ private def checkGrindPatterns (strict pinned : Environment) (owner : Name) (idx
   let actual := ext.getModuleEntries strict idx
   if actual.isEmpty && #[`OmegaInit.Data.List.Lemmas, `OmegaInit.Data.List.Nat.Count].contains owner then return
   let source := ext.getModuleEntries pinned officialIdx
-  let expected := if owner == `OmegaInit.Data.List.Lemmas then source.filter fun
+  let expected := if owner == `OmegaInit.Data.BitVec.Lemmas then source.filter fun
+      | .global (.ematch t) => t.proof.constName?.any (fun n => strict.contains (InitKernelPort.portName n))
+      | _ => true
+    else if owner == `OmegaInit.Data.List.Lemmas then source.filter fun
       | .global (.ematch t) => [`List.getElem?_nil, `List.contains_eq_mem, `List.length_tail, `List.getElem?_append].any
           (fun n => t.origin == .decl n)
       | _ => false
@@ -1622,7 +1625,8 @@ private def checkGrindPatterns (strict pinned : Environment) (owner : Name) (idx
         | .global (.ematch t) => t.origin != .decl `Subarray.sliceToArray_eq_toArray
         | _ => true
     else source
-  unless actual.size == expected.size do throw <| IO.userError s!"grind rule count differs in {owner}"
+  unless actual.size == expected.size do
+    throw <| IO.userError s!"grind rule count differs in {owner}: {actual.size} strict, {expected.size} pinned"
   for (entry, original) in actual.zip expected do
     match entry, original with
     | .global (.ematch a), .global (.ematch b) =>

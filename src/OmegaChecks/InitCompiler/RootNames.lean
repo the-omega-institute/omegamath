@@ -105,6 +105,7 @@ public def usesRoot (name : Name) := primitiveName name || reservedEquation name
 /-- Modules whose pinned defeq and backward-defeq theorem registrations are reproduced at each visibility. -/
 public def defeqTagModule (owner : Name) : Bool :=
   #[`OmegaInit.WFComputable,
+    `OmegaInit.Data.UInt.Bitwise, `OmegaInit.Data.Int.Order, `OmegaInit.Data.Int.DivMod.Lemmas,
     `OmegaInit.Data.String.Lemmas.Order,
     `OmegaInit.Data.String.Lemmas.FindPos,
     `OmegaInit.Data.String.Termination,
@@ -163,7 +164,8 @@ public def defeqTagModule (owner : Name) : Bool :=
 
 /-- Modules that publish direct, named simp theorems at their defining sites. -/
 public def directSimpModule (owner : Name) : Bool :=
-  [`OmegaInit.Data.String.Lemmas.IsEmpty,
+  [`OmegaInit.Data.UInt.Bitwise,
+    `OmegaInit.Data.String.Lemmas.IsEmpty,
     `OmegaInit.Data.String.Lemmas.Order,
     `OmegaInit.Data.String.Lemmas.FindPos,
     `OmegaInit.Data.String.Termination,
