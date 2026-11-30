@@ -1,0 +1,16 @@
+module
+public import Init.Data.Array.Count
+public import OmegaInit.BinderPredicates
+public import OmegaInit.Ext
+
+/-! Namespace aliases to the pinned public interface. -/
+public section
+namespace Omega
+export _root_ (Array.count.eq_1 Array.countP.eq_1 Std.Internal.Array.countP_eq_zero_of_forall Std.Internal.Array.not_of_countP_eq_zero_of_mem)
+end Omega
+namespace Omega.Array
+export _root_.Array (boole_getElem_le_count boole_getElem_le_countP countP_append countP_congr countP_empty countP_eq_size countP_eq_size_filter countP_eq_zero countP_filter countP_filterMap countP_flatMap countP_flatten countP_le_size countP_map countP_mono_left countP_pos_iff countP_push countP_push_of_neg countP_push_of_pos countP_replace countP_replicate countP_reverse countP_set countP_singleton countP_toList count_append count_empty count_eq_countP count_eq_countP' count_eq_size count_eq_size_filter count_eq_zero count_eq_zero_of_not_mem count_erase count_erase_of_ne count_erase_self count_filter count_filterMap count_flatMap count_flatten count_le_count_map count_le_count_push count_le_size count_pos_iff count_push count_push_of_ne count_push_self count_replace count_replicate count_replicate_self count_reverse count_set count_singleton count_singleton_self count_toList filter_beq filter_eq not_mem_of_count_eq_zero one_le_countP_iff one_le_count_iff replicate_count_eq_of_count_eq_size size_eq_countP_add_countP size_filterMap_eq_countP)
+end Omega.Array
+namespace Omega.List
+export _root_.List (countP_toArray count_toArray)
+end Omega.List

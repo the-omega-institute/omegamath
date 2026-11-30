@@ -22,9 +22,11 @@ public import OmegaInit.Data.Array.Attach
 public import OmegaInit.Data.Array.BasicAux
 public import OmegaInit.Data.Array.BinSearch
 public import OmegaInit.Data.Array.Bootstrap
+public import OmegaInit.Data.Array.Count
 public import OmegaInit.Data.Array.DecidableEq
 public import OmegaInit.Data.Array.Erase
 public import OmegaInit.Data.Array.FinRange
+public import OmegaInit.Data.Array.Find
 public import OmegaInit.Data.Array.GetLit
 public import OmegaInit.Data.Array.InsertIdx
 public import OmegaInit.Data.Array.InsertionSort
@@ -39,6 +41,7 @@ public import OmegaInit.Data.Array.Nat
 public import OmegaInit.Data.Array.OfFn
 public import OmegaInit.Data.Array.Perm
 public import OmegaInit.Data.Array.QSort
+public import OmegaInit.Data.Array.Range
 public import OmegaInit.Data.Array.Set
 public import OmegaInit.Data.Array.Sort.Basic
 public import OmegaInit.Data.Array.Subarray.Split
@@ -251,8 +254,8 @@ public import OmegaInit.System.IOError
 public import OmegaInit.System.Platform
 public import OmegaInit.System.Promise
 public import OmegaInit.System.ST
-public import OmegaInit.Task
 public import OmegaInit.TacticsExtra
+public import OmegaInit.Task
 public import OmegaInit.WF
 public import OmegaInit.WFExtrinsicFix
 public import OmegaInit.While

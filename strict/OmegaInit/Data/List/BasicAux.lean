@@ -5,6 +5,7 @@ Author: Leonardo de Moura
 -/
 module
 prelude
+import OmegaInit.Data.Nat.Internal.Linear
 public import OmegaInit.Data.List.Basic
 public import OmegaInit.GetElem
 import OmegaInit.Data.Nat.Basic
@@ -43,3 +44,7 @@ port_private_declaration List.sizeOf_get.match_1_1 keeping_private_names
 port_alternative_definition List.sizeOf_get._f from OmegaChecks.InitPort.Alternatives.ArrayAttachments
 port_proof List.sizeOf_get by_constructive_rules keeping_private_names with_pinned_visibility
 port_alternative_proof List.sizeOf_lt_of_mem from OmegaChecks.InitPort.Alternatives.ArrayAttachments
+
+port_proof List.getLast!._proof_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition List.getLast!.match_1 with_native_code keeping_private_names with_pinned_visibility
+port_definition List.getLast! with_native_code keeping_private_names with_pinned_visibility

@@ -222,3 +222,5 @@ identity follows by cases on the input. OptionFunctions.mapIdIffRecursorIdentity
 identifies the original type with the whole-function η law for the two constructors.
 OptionFunctions.branchExtIff characterizes equality from branches using that η
 law together with postcomposition through the option eliminator. -/
+
+port_private_declaration Option.map_id.match_1_1 by_constructive_rules keeping_private_names

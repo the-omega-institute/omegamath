@@ -146,7 +146,8 @@ private def hasPinnedUnbox (owner : Name) : Bool :=
     `OmegaInit.Data.Range.Polymorphic.RangeIterator, `OmegaInit.Data.Slice.Array.Iterator].contains owner
 
 private def hasPinnedGrindPatterns (owner : Name) : Bool :=
-  #[`OmegaInit.Data.Array.MapIdx, `OmegaInit.Data.List.MapIdx,
+  #[`OmegaInit.Data.Array.Count, `OmegaInit.Data.Array.Find, `OmegaInit.Data.Array.Range,
+    `OmegaInit.Data.Array.MapIdx, `OmegaInit.Data.List.MapIdx,
     `OmegaInit.Data.Array.Zip, `OmegaInit.Data.List.Nat.Range, `OmegaInit.Data.List.Nat.Sublist,
     `OmegaInit.Data.List.Range, `OmegaInit.Data.List.Zip,
     `OmegaInit.Grind.Ordered.Linarith, `OmegaInit.Data.Array.MinMax, `OmegaInit.Data.Nat.ToString,
@@ -1374,6 +1375,10 @@ private def checkGrindPatterns (strict pinned : Environment) (owner : Name) (idx
       | .global (.ematch t) => [`List.getElem?_nil, `List.contains_eq_mem, `List.length_tail, `List.getElem?_append].any
           (fun n => t.origin == .decl n)
       | _ => false
+    else if owner == `OmegaInit.Data.Array.Find && !strict.contains `Omega.Array.isNone_idxOf? then
+      source.filter fun
+        | .global (.ematch t) => t.origin != .decl `Array.isNone_idxOf?
+        | _ => true
     else if owner == `OmegaInit.Data.Array.MapIdx then
       source.filter fun
         | .global (.ematch t) => [`List.mapFinIdxM_toArray, `List.mapIdxM_toArray].all fun n =>
