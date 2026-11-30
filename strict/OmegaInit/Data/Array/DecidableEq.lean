@@ -28,3 +28,5 @@ port_proof Array.instDecidableEq._proof_1 by_constructive_rules keeping_private_
 port_definition Array.instDecidableEq.match_1 with_native_code keeping_private_names with_pinned_visibility
 port_proof Array.instDecidableEqEmp._proof_1 by_constructive_rules keeping_private_names with_pinned_visibility
 port_definition Array.instDecidableEqEmp with_native_code keeping_private_names with_pinned_visibility
+
+attribute [instance] Omega.Array.instDecidableEqEmp
