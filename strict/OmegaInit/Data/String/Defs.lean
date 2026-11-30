@@ -170,6 +170,14 @@ port_definition String.Slice.noConfusion with_native_code keeping_private_names 
 port_definition String.Slice.mk.noConfusion with_native_code keeping_private_names with_pinned_visibility
 port_proof String.Slice.mk.inj by_constructive_rules keeping_private_names with_pinned_visibility
 
+port_proof String.Pos.isAtEnd_iff._simp_1 by_reflexivity with_pinned_visibility
+
+port_private_declaration String.Pos.lt_trans._simp_1_1 by_reflexivity
+port_private_declaration String.Slice.getUTF8Byte._simp_1 by_reflexivity
+port_proof String.Pos.lt_trans by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration String.Slice.Pos.lt_trans._simp_1_1 by_reflexivity
+port_proof String.Slice.Pos.lt_trans by_constructive_rules keeping_private_names with_pinned_visibility
+
 port_direct_simp_rules
 
 attribute [instance] Omega.instAppendString

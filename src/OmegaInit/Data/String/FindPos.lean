@@ -8,7 +8,7 @@ namespace Omega
 export _root_ (String.Slice.posLE.eq_def)
 end Omega
 namespace Omega.String
-export _root_.String (posLE posLT)
+export _root_.String (posGE posGT posLE posLT)
 end Omega.String
 namespace Omega.String.Pos
 export _root_.String.Pos (prev prev? prevn)

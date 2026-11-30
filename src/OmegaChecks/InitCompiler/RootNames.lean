@@ -104,7 +104,11 @@ public def usesRoot (name : Name) := primitiveName name || reservedEquation name
 
 /-- Modules whose pinned defeq and backward-defeq theorem registrations are reproduced at each visibility. -/
 public def defeqTagModule (owner : Name) : Bool :=
-  #[`OmegaInit.WFComputable, `OmegaInit.Data.String.Lemmas.Pattern.String.ForwardPattern,
+  #[`OmegaInit.WFComputable,
+    `OmegaInit.Data.String.Lemmas.Order,
+    `OmegaInit.Data.String.Lemmas.FindPos,
+    `OmegaInit.Data.String.Termination,
+    `OmegaInit.Data.String.Lemmas.Pattern.String.ForwardPattern,
     `OmegaInit.Data.String.Lemmas.Pattern.Find.String,
     `OmegaInit.Data.String.Lemmas.Pattern.String.ForwardSearcher,
     `OmegaInit.Data.String.Lemmas.Pattern.TakeDrop.Basic,
@@ -159,7 +163,11 @@ public def defeqTagModule (owner : Name) : Bool :=
 
 /-- Modules that publish direct, named simp theorems at their defining sites. -/
 public def directSimpModule (owner : Name) : Bool :=
-  [`OmegaInit.Data.String.Lemmas.Pattern.Find.String,
+  [`OmegaInit.Data.String.Lemmas.IsEmpty,
+    `OmegaInit.Data.String.Lemmas.Order,
+    `OmegaInit.Data.String.Lemmas.FindPos,
+    `OmegaInit.Data.String.Termination,
+    `OmegaInit.Data.String.Lemmas.Pattern.Find.String,
     `OmegaInit.Data.String.Lemmas.Pattern.String.ForwardSearcher,
     `OmegaInit.Data.String.Lemmas.Pattern.TakeDrop.String,
     `OmegaInit.Data.String.Lemmas.Pattern.TakeDrop.Char,

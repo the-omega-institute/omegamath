@@ -9,7 +9,8 @@ prelude
 public import OmegaInit.Data.String.Lemmas.Splits
 public import OmegaInit.Data.String.FindPos
 import OmegaInit.Data.Option.Lemmas
-import OmegaInit.Data.Nat.Basic
+import OmegaInit.PropLemmas
+import OmegaInit.Data.Nat.Lemmas
 import OmegaInit.Omega
 import OmegaInit.ByCases
 import OmegaInit.Data.String.Lemmas.FindPos
@@ -64,3 +65,52 @@ attribute [instance] Omega.String.Pos.instWellFoundedRelation Omega.String.Pos.i
 String.Pos.Down.mk.injEq, String.Slice.Pos.Down.mk.injEq.
 The strict .inj declarations have the pinned types. Both implications of each listed equality are
 checked by hasStrictConstructorIff. -/
+
+port_proof String.Pos.map_toSlice_next? by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.Slice.Pos.next?.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof String.Slice.Pos.ne_endPos_of_next?_eq_some from OmegaChecks.InitPort.Alternatives.StringSlice by_constructive_rules keeping_private_names
+port_proof String.Pos.ne_endPos_of_next?_eq_some by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof String.Slice.Pos.eq_next_of_next?_eq_some from OmegaChecks.InitPort.Alternatives.StringSlice by_constructive_rules keeping_private_names
+port_proof String.Pos.eq_next_of_next?_eq_some by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.Pos.map_toSlice_prev? by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof String.Slice.Pos.ne_startPos_of_prev?_eq_some from OmegaChecks.InitPort.Alternatives.StringSlice by_constructive_rules keeping_private_names
+port_proof String.Pos.ne_startPos_of_prev?_eq_some by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof String.Slice.Pos.eq_prev_of_prev?_eq_some from OmegaChecks.InitPort.Alternatives.StringSlice by_constructive_rules keeping_private_names
+port_proof String.Pos.eq_prev_of_prev?_eq_some by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof String.Slice.Pos.le_iff_remainingBytes_le from OmegaChecks.InitPort.Alternatives.StringSlice by_constructive_rules keeping_private_names
+port_private_declaration String.Pos.le_iff_remainingBytes_le._simp_1_1 by_constructive_rules keeping_private_names
+port_proof String.Pos.le_iff_remainingBytes_le by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.Pos.lt_next_next by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.Pos.prev_prev_lt by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof String.Slice.Pos.remainingBytes_inj from OmegaChecks.InitPort.Alternatives.StringSlice by_constructive_rules keeping_private_names
+port_private_declaration String.Pos.remainingBytes_inj._simp_1_1 by_constructive_rules keeping_private_names
+port_proof String.Pos.remainingBytes_inj by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition String.Pos.Down.ctorIdx with_native_code keeping_private_names with_pinned_visibility
+port_definition String.Pos.Down.noConfusionType with_native_code keeping_private_names with_pinned_visibility
+port_definition String.Pos.Down.noConfusion with_native_code keeping_private_names with_pinned_visibility
+port_proof String.Pos.next?.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.Pos.prev?.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.Slice.Pos.lt_next_next by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.Slice.Pos.prev_prev_lt by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.Slice.Pos.remainingBytes_copy by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition String.Pos.Down.mk.noConfusion with_native_code keeping_private_names with_pinned_visibility
+port_proof String.Pos.Down.mk.inj by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition String.Pos.Down._sizeOf_1 keeping_private_names with_pinned_visibility
+port_definition String.Pos.Down._sizeOf_inst keeping_private_names with_pinned_visibility
+port_proof String.Pos.Down.mk.sizeOf_spec by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition String.Slice.Pos.Down.ctorIdx with_native_code keeping_private_names with_pinned_visibility
+port_definition String.Slice.Pos.Down.noConfusionType with_native_code keeping_private_names with_pinned_visibility
+port_definition String.Slice.Pos.Down.noConfusion with_native_code keeping_private_names with_pinned_visibility
+port_proof String.Slice.Pos.Splits.remainingBytes_eq by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition String.Slice.Pos.Down.mk.noConfusion with_native_code keeping_private_names with_pinned_visibility
+port_proof String.Slice.Pos.Down.mk.inj by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition String.Slice.Pos.Down._sizeOf_1 keeping_private_names with_pinned_visibility
+port_definition String.Slice.Pos.Down._sizeOf_inst keeping_private_names with_pinned_visibility
+port_proof String.Slice.Pos.Down.mk.sizeOf_spec by_constructive_rules keeping_private_names with_pinned_visibility
+attribute [instance] Omega.String.Pos.Down._sizeOf_inst
+port_grind_pattern String.Pos.Down.mk.sizeOf_spec
+attribute [instance] Omega.String.Slice.Pos.Down._sizeOf_inst
+port_grind_pattern String.Slice.Pos.Down.mk.sizeOf_spec
+
+port_direct_simp_rules
+port_defeq_tags
