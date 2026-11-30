@@ -99,6 +99,13 @@ private def installedModules (dir : System.FilePath) (root : Name) : IO (Array N
 /-- Additional logical consequences with separate proof terms. These do not discharge a
 missing official interface in the completeness check. -/
 private def logicalConsequence? (owner name : Name) : Option (Name × Name) := do
+  if owner == `Init.Control.Lawful.MonadAttach.Instances then
+    match name with
+    | ``instWeaklyLawfulMonadAttachStateRefT'OfLawfulMonad =>
+      return (``OmegaChecks.InitBoundaries.TransformerLaws.RefArrowExt, ``OmegaChecks.InitBoundaries.TransformerLaws.refExtOfWeakAttach)
+    | ``instLawfulMonadAttachStateRefT'OfLawfulMonad =>
+      return (``OmegaChecks.InitBoundaries.TransformerLaws.RefArrowExt, ``OmegaChecks.InitBoundaries.TransformerLaws.refExtOfStrongAttach)
+    | _ => pure ()
   if owner == `Init.Data.Option.Attach then
     if name == ``OptionT.instWeaklyLawfulMonadAttachOfLawfulMonad then
       return (``OmegaChecks.InitBoundaries.OptionTAttachment.ReaderIdentity,

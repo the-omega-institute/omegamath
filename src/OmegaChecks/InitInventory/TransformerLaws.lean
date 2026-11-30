@@ -172,11 +172,11 @@ public theorem fromStateTMonad
     (law : type_of% @StateT.instLawfulMonad.{max 1 u v, max 1 u v}) : type_of% @funext.{u,v} :=
   funextFromEndomorphisms (viaState law)
 
-@[instance_reducible] private def attached {T : Type u} (f : T → T) : MonadAttach (ErrorM f) where
+@[instance_reducible] private def attached {S T : Type u} (f : S → T) : MonadAttach (ErrorM f) where
   CanReturn {_} x a := match x with | .ok b => b = a | .error _ => False
   attach x := match x with | .ok b => .ok ⟨b, rfl⟩ | .error e => .error e
 
-private theorem attachedLaw {T : Type u} (f : T → T) :
+private theorem attachedLaw {S T : Type u} (f : S → T) :
     letI := exceptionMonad (resetGraph f); letI := attached f; LawfulMonadAttach (ErrorM f) := by
   letI := exceptionMonad (resetGraph f)
   letI := attached f
@@ -192,16 +192,53 @@ private theorem attachedLaw {T : Type u} (f : T → T) :
       | error e => exact False.elim h
       | ok b => exact h ▸ b.property
   }
-private theorem ReaderTAttach {T : Type u} {f g : T → T} (agree : ∀ x, f x = g x)
+private theorem ReaderTAttach {S T : Type u} {f g : S → T} (agree : ∀ x, f x = g x)
     (law : letI := exceptionMonad (resetGraph f); letI := attached f;
-      WeaklyLawfulMonadAttach (ReaderT T (ErrorM f))) : f = g := by
+      WeaklyLawfulMonadAttach (ReaderT S (ErrorM f))) : f = g := by
   letI := exceptionMonad (resetGraph f)
   letI := attached f
-  letI : WeaklyLawfulMonadAttach (ReaderT T (ErrorM f)) := law
-  let input : ReaderT T (ErrorM f) PUnit := fun t => .error ⟨t, g t, agree t⟩
-  let output (a : ReaderT T (ErrorM f) PUnit) (t : T) :=
-    match a t with | .error e => e.2.val | .ok _ => t
+  letI : WeaklyLawfulMonadAttach (ReaderT S (ErrorM f)) := law
+  let input : ReaderT S (ErrorM f) PUnit := fun t => .error ⟨t, g t, agree t⟩
+  let output (a : ReaderT S (ErrorM f) PUnit) (t : S) :=
+    match a t with | .error e => e.2.val | .ok _ => g t
   exact congrArg output (WeaklyLawfulMonadAttach.map_attach (x := input))
+
+/-- The weak state-reference attachment rewrites whole functions on reference inputs. -/
+theorem refExtOfWeakAttach (law : type_of% @instWeaklyLawfulMonadAttachStateRefT'OfLawfulMonad) : RefArrowExt := by
+  intro ω σ A f g agree
+  letI := exceptionMonad (resetGraph f)
+  letI : LawfulMonad (ErrorM f) := lawful (resetGraph f) (resetGraph_eq f)
+  letI := attached f
+  letI : LawfulMonadAttach (ErrorM f) := attachedLaw f
+  exact ReaderTAttach agree (law (ω := ω) (σ := σ) (m := ErrorM f))
+
+theorem refExtOfStrongAttach (law : type_of% @instLawfulMonadAttachStateRefT'OfLawfulMonad) : RefArrowExt := by
+  intro ω σ A f g agree
+  letI := exceptionMonad (resetGraph f)
+  letI : LawfulMonad (ErrorM f) := lawful (resetGraph f) (resetGraph_eq f)
+  letI := attached f
+  letI : LawfulMonadAttach (ErrorM f) := attachedLaw f
+  exact ReaderTAttach agree (law (ω := ω) (σ := σ) (m := ErrorM f)).toWeaklyLawfulMonadAttach
+
+private theorem weakRefAttach (ext : RefArrowExt) : type_of% @instWeaklyLawfulMonadAttachStateRefT'OfLawfulMonad := by
+  intro m ω σ _ _ _ _
+  change WeaklyLawfulMonadAttach (ReaderT (ST.Ref ω σ) m)
+  constructor
+  intro α x
+  apply ext
+  intro r
+  simp only [Functor.map, MonadAttach.attach, Functor.map_map, WeaklyLawfulMonadAttach.map_attach, MonadAttach.CanReturn]
+  rfl
+
+theorem weakRefAttachIff : (type_of% @instWeaklyLawfulMonadAttachStateRefT'OfLawfulMonad) ↔ RefArrowExt :=
+  ⟨refExtOfWeakAttach, weakRefAttach⟩
+
+theorem strongRefAttachIff : (type_of% @instLawfulMonadAttachStateRefT'OfLawfulMonad) ↔ RefArrowExt := by
+  refine ⟨refExtOfStrongAttach, ?_⟩
+  intro ext m ω σ _ _ _ _
+  refine { toWeaklyLawfulMonadAttach := weakRefAttach ext, canReturn_map_imp := ?_ }
+  rintro α P x a ⟨r, h⟩
+  exact LawfulMonadAttach.canReturn_map_imp h
 
 public theorem fromReaderTWeakAttach (law : type_of% @instWeaklyLawfulMonadAttachReaderTOfLawfulMonad.{max 1 u v, max 1 u v}) :
     type_of% @funext.{u,v} := by
@@ -256,7 +293,7 @@ public theorem fromStateTAttach (law : type_of% @instLawfulMonadAttachStateTOfLa
 
 open Lean in
 run_cmd
-  for n in [``fromReaderTWeakAttach, ``fromReaderTAttach, ``fromStateTWeakAttach, ``fromStateTAttach,
+  for n in [``weakRefAttachIff, ``strongRefAttachIff, ``fromReaderTWeakAttach, ``fromReaderTAttach, ``fromStateTWeakAttach, ``fromStateTAttach,
       ``fromReaderTFunctor, ``fromReaderTApplicative, ``fromReaderTMonad, ``fromStateTMonad] do
     unless (← collectAxioms n).isEmpty do throwError "transformer law witness {n} uses axioms"
 

@@ -36,7 +36,10 @@ attribute [instance] Omega.instWeaklyLawfulMonadAttachOfLawfulMonad
 Open in the strict source at the original type:
   instLawfulMonadAttachEStateM
   instLawfulMonadAttachExceptTOfLawfulMonad
-  instLawfulMonadAttachStateRefT'OfLawfulMonad
   instWeaklyLawfulMonadAttachEStateM
   instWeaklyLawfulMonadAttachExceptTOfLawfulMonad
-  instWeaklyLawfulMonadAttachStateRefT'OfLawfulMonad -/
+
+  instWeaklyLawfulMonadAttachStateRefT'OfLawfulMonad and instLawfulMonadAttachStateRefT'OfLawfulMonad
+  are each equivalent to function extensionality on ST.Ref inputs with an arbitrary
+  result type in Type. TransformerLaws.weakRefAttachIff and strongRefAttachIff
+  construct the instances under precisely this principle. -/
