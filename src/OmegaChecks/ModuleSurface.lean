@@ -1158,7 +1158,7 @@ private def checkElaboration (env full : Environment) (reference? : Option Envir
     if (finitePatternFind owner || finitePatternSplit owner || #[`OmegaInit.Data.String.Lemmas.Pattern.Find.String,
         `OmegaInit.Data.String.Lemmas.Iterate, `OmegaInit.Data.String.Lemmas.Pattern.Split.Basic,
         `OmegaInit.Data.Iterators.Lemmas.Producers.List, `OmegaInit.Data.String.Lemmas.Modify, `OmegaInit.Data.Array.MinMax,
-        `OmegaInit.Data.Iterators.Lemmas.Consumers.Loop].contains owner) &&
+        `OmegaInit.Data.Iterators.Lemmas.Consumers.Loop, `OmegaInit.Data.Iterators.Lemmas.Consumers.Collect].contains owner) &&
         ext == Meta.Tactic.Cbv.cbvEvalExt.ext.name then
       continue
     unless entries.isEmpty || supportedExtension ext do
@@ -1460,9 +1460,9 @@ private def checkCbvRules (strict pinned : Environment) (idx officialIdx : Modul
       throw <| IO.userError s!"cbv registration differs for {name}"
     checkRewriteEquationType strict pinned name
 
-/-- Check each retained inverse evaluation rule and its generated proof. -/
-private def checkReverseCbv (strict pinned : Environment) (idx officialIdx : ModuleIdx)
-    (origins : Array Name) : IO Unit := do
+/-- Check each evaluation rule, including its selected direction and generated proof. -/
+private def checkOrientedCbv (strict pinned : Environment) (idx officialIdx : ModuleIdx)
+    (origins : Array Name) (forward : Array Name := #[]) (finite := false) : IO Unit := do
   let ext := Meta.Tactic.Cbv.cbvEvalExt.ext
   let expected := (ext.getModuleEntries pinned officialIdx).filter fun
     | .global entry => origins.contains entry.origin
@@ -1477,8 +1477,10 @@ private def checkReverseCbv (strict pinned : Environment) (idx officialIdx : Mod
     let recompile (env : Environment) (n : Name) :=
       (Meta.Sym.Simp.mkTheoremFromDecl n).run'.toIO'
         {fileName := "<reverse cbv>", fileMap := default} {env := withImportedClasses env}
-    unless x.origin == InitKernelPort.portName y.origin && x.appFn == InitKernelPort.portName y.appFn &&
-        inv == y.origin ++ `_cbv_eval_1 && x.thm.declName == some target &&
+    let head := if finite then (finiteCollectorHead? y.appFn).getD (InitKernelPort.portName y.appFn) else InitKernelPort.portName y.appFn
+    let evaluator := if forward.contains y.origin then y.origin else y.origin ++ `_cbv_eval_1
+    unless x.origin == InitKernelPort.portName y.origin && x.appFn == head &&
+        inv == evaluator && x.thm.declName == some target &&
         strict.getModuleIdxFor? target == some idx && pinned.getModuleIdxFor? inv == some officialIdx &&
         sameCbvRule x {x with thm := ← recompile strict target} &&
         sameCbvRule y {y with thm := ← recompile pinned inv} do
@@ -1536,6 +1538,15 @@ private def checkSimpTheorem (strict pinned : Environment) (idx officialIdx : Mo
         expectedKeys.extract (collect + 1) producer ++ #[.star, .const `Omega.Std.Iter.Total.mk 3] ++
         expectedKeys.extract (collect + 1) (producer - 1) ++ expectedKeys.extract producer expectedKeys.size
     else throw <| IO.userError s!"unexpected split rewrite {n}"
+  if strict.header.moduleNames[idx]! == `OmegaInit.Data.Iterators.Lemmas.Consumers.Collect then
+    -- Compare both compiled discrimination paths with those inferred from their local theorem.
+    let keysFor (env : Environment) (decl : Name) : IO (Array Meta.SimpTheoremKey) := do
+      let #[r] ← (Meta.mkSimpTheoremFromConst decl post inv b.priority).run'.toIO'
+        {fileName := "<iterator collection simp>", fileMap := default} {env := withImportedClasses env}
+        | throw <| IO.userError s!"expected one collection simp rule for {decl}"
+      return r.keys
+    unless b.keys == (← keysFor pinned n) do throw <| IO.userError s!"unexpected upstream simp index for {n}"
+    expectedKeys ← keysFor strict name
   if strict.header.moduleNames[idx]! == `OmegaInit.Data.Iterators.Lemmas.Consumers.Loop then
     -- Each pure collector in these indices consumes the generic iterator variable.
     -- Total.mk retains its state and output types and the collector takes Finite.
@@ -1966,13 +1977,17 @@ def check (strict : Environment) (full? : Option Environment := none) : IO (Arra
           let .global (.thm rule) := a | throw <| IO.userError "expected a grind normalization theorem"
           let .global (.thm pinnedRule) := b | throw <| IO.userError "expected a pinned normalization theorem"
           checkSimpTheorem strict reference idx i rule pinnedRule
+      if port == `OmegaInit.Data.Iterators.Lemmas.Consumers.Collect then
+        let i := (reference.getModuleIdx? official).get!
+        checkOrientedCbv strict reference idx i #[`Std.Iter.toArray_toList, `Std.Iter.toListRev_eq]
+          #[`Std.Iter.toListRev_eq] (finite := true)
       if port == `OmegaInit.Data.Array.MinMax then
         let some i := reference.getModuleIdx? official | throw <| IO.userError "missing pinned array extrema"
-        checkReverseCbv strict reference idx i #[`Array.min?_toList, `Array.max?_toList]
+        checkOrientedCbv strict reference idx i #[`Array.min?_toList, `Array.max?_toList]
       if port == `OmegaInit.Data.Iterators.Lemmas.Consumers.Loop then
         let i := (reference.getModuleIdx? official).get!
         let origins := #[`Std.Iter.foldl_toList, `Std.Iter.any_toList, `Std.Iter.all_toList, `Std.Iter.head?_toList]
-        checkReverseCbv strict reference idx i (origins.filter fun n => strict.contains (InitKernelPort.portName n))
+        checkOrientedCbv strict reference idx i (origins.filter fun n => strict.contains (InitKernelPort.portName n))
       if port == `OmegaInit.Grind.Ext || (port == `OmegaInit.Ext && strict.contains `Omega.Prod.ext) then
         let some officialIdx := reference.getModuleIdx? official | throw <| IO.userError s!"missing {official}"
         checkExt strict reference idx officialIdx

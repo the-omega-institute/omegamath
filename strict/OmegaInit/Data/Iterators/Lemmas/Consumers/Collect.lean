@@ -84,4 +84,7 @@ port_finite_proof Std.IterM.toArray_toIter
 port_finite_proof Std.Iter.getElem?_toList_eq_atIdxSlow? from OmegaChecks.InitPort.Alternatives.Collect
 port_finite_proof Std.Iter.toList_eq_of_atIdxSlow?_eq from OmegaChecks.InitPort.Alternatives.Collect
 
+port_cbv_eval_reverse Omega.Std.Iter.toArray_toList
+attribute [cbv_eval] Omega.Std.Iter.toListRev_eq
+port_direct_simp_rules
 port_defeq_tags
