@@ -398,7 +398,10 @@ unsafe def main (args : List String) : IO Unit := do
         for e in Meta.instanceExtension.ext.getModuleEntries monolith old (level := level) do
           let v := match e with | .global v | .scoped _ v => v
           if let some n := v.globalName? then available := available.insert n
-      let instances ← instanceEntries source monolith idx available owner level
+      -- Lean exports the same instance tables to ordinary and server clients.
+      -- Using the private import here also exposes rules for hidden implementations.
+      let instanceSource := if level == .private then source else surface
+      let instances ← instanceEntries instanceSource monolith (instanceSource.getModuleIdx? official).get! available owner level
       let structures ← structureEntries source monolith idx owner available level
       let congruences ← InitKernelPort.congruenceEntries source monolith idx owner available level
       let tags ← elaboratorEntries source surface monolith idx owner available level
