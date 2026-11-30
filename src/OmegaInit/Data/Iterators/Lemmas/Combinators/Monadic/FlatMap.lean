@@ -1,6 +1,7 @@
 module
 public import Init.Data.Iterators.Lemmas.Combinators.Monadic.FlatMap
 public import OmegaInit.Data.Iterators.Combinators.Monadic.FlatMap
+public import OmegaInit.Data.Iterators.Consumers.Monadic.Collect
 
 /-! Namespace aliases to the pinned public interface. -/
 public section
