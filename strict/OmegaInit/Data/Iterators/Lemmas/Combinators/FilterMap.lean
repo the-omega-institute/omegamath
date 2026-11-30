@@ -7,6 +7,11 @@ module
 prelude
 import OmegaInit.Data.Iterators.Lemmas.Basic
 import all OmegaInit.Data.Iterators.Lemmas.Consumers.Collect
+import all OmegaInit.Data.Iterators.Lemmas.Combinators.Monadic.FilterMap
+import all OmegaInit.Data.Iterators.Lemmas.Consumers.Loop
+import all OmegaInit.Data.Iterators.Lemmas.Consumers.Monadic.Loop
+import OmegaInit.Data.Array.Lemmas
+import OmegaInit.Data.Bool
 import OmegaInit.Data.List.Lemmas
 public import OmegaInit.Data.Iterators.Combinators.FilterMap
 public import OmegaInit.Data.Iterators.Consumers.Collect
@@ -93,9 +98,7 @@ Std.Iter.allM_filterMapM
 Std.Iter.allM_map
 Std.Iter.allM_mapM
 Std.Iter.all_filterM
-Std.Iter.all_filterMap
 Std.Iter.all_filterMapM
-Std.Iter.all_map
 Std.Iter.all_mapM
 Std.Iter.anyM_eq_anyM_mapM_pure
 Std.Iter.anyM_filter
@@ -105,9 +108,7 @@ Std.Iter.anyM_filterMapM
 Std.Iter.anyM_map
 Std.Iter.anyM_mapM
 Std.Iter.any_filterM
-Std.Iter.any_filterMap
 Std.Iter.any_filterMapM
-Std.Iter.any_map
 Std.Iter.any_mapM
 Std.Iter.count_map
 Std.Iter.foldM_filter
@@ -119,13 +120,10 @@ Std.Iter.foldM_filterWithPostcondition
 Std.Iter.foldM_map
 Std.Iter.foldM_mapM
 Std.Iter.foldM_mapWithPostcondition
-Std.Iter.fold_filter
 Std.Iter.fold_filterM
-Std.Iter.fold_filterMap
 Std.Iter.fold_filterMapM
 Std.Iter.fold_filterMapWithPostcondition
 Std.Iter.fold_filterWithPostcondition
-Std.Iter.fold_map
 Std.Iter.fold_mapM
 Std.Iter.fold_mapWithPostcondition
 Std.Iter.forIn_filter
@@ -137,7 +135,91 @@ Std.Iter.forIn_filterWithPostcondition
 Std.Iter.forIn_map
 Std.Iter.forIn_mapM
 Std.Iter.forIn_mapWithPostcondition
-Std.Iter.length_map
 -/
 
 port_finite_proof Std.Iter.toList_map from OmegaChecks.InitPort.Alternatives.Collect
+
+port_private_finite_proof Std.Iter.step_filterMap.match_1.eq_2
+port_private_declaration Std.Iter.step_filterMapWithPostcondition.match_3.splitter by_constructive_rules keeping_private_names exposing_definition
+port_private_finite_proof Std.IterM.forIn_filterMapWithPostcondition.match_1.eq_1
+port_private_declaration Std.Iter.step_filterMapWithPostcondition.match_1.splitter by_constructive_rules keeping_private_names exposing_definition
+port_private_finite_proof Std.IterM.step_filterMapM.match_1.eq_1
+port_private_finite_proof Std.IterM.step_filterMapWithPostcondition.match_3.eq_2
+port_private_declaration Std.Iter.step_filterM.match_1.splitter by_constructive_rules keeping_private_names exposing_definition
+port_finite_proof Std.Iter.toList_filterMap from OmegaChecks.InitPort.Alternatives.IteratorFilter
+port_private_finite_proof Std.IterM.step_filterM.match_1.eq_1
+port_private_declaration Std.Iter.forIn_filterMapWithPostcondition.match_1.splitter by_constructive_rules keeping_private_names exposing_definition
+port_private_finite_proof Std.IterM.step_filterMapWithPostcondition.match_1.eq_1
+port_private_declaration Std.Iter.step_filterMapM.match_1.splitter by_constructive_rules keeping_private_names exposing_definition
+port_finite_proof Std.Iter.any_filterMap
+port_private_finite_proof Std.IterM.step_filterMapM.match_1.eq_2
+port_private_finite_proof Std.IterM.forIn_filterMapWithPostcondition.match_1.eq_2
+port_private_finite_proof Std.IterM.step_filterMapWithPostcondition.match_3.eq_1
+port_finite_proof Std.Iter.length_map from OmegaChecks.InitPort.Alternatives.IteratorFilter
+port_private_finite_proof Std.Iter.forIn'_eq_match_step.match_1.eq_2
+port_private_declaration Std.Iter.length_eq_match_step.match_1.splitter by_constructive_rules keeping_private_names exposing_definition
+port_private_declaration Std.Iter.forIn'_eq_match_step.match_1.splitter by_constructive_rules keeping_private_names exposing_definition
+port_private_finite_proof Std.Iter.length_eq_match_step.match_1.eq_2
+port_finite_proof Std.Iter.all_map
+port_private_finite_proof Std.IterM.step_filterMap.match_1.eq_2
+port_private_declaration Std.Iter.step_filterMap.match_1.splitter by_constructive_rules keeping_private_names exposing_definition
+port_private_finite_proof Std.Iter.step_filterMapWithPostcondition.match_3.eq_2
+port_private_finite_proof Std.Iter.foldM_filterMapWithPostcondition.match_1.eq_1
+port_private_declaration Std.IterM.foldM_filterMapWithPostcondition.match_1.splitter by_constructive_rules keeping_private_names exposing_definition
+port_finite_proof Std.Iter.toList_filter from OmegaChecks.InitPort.Alternatives.IteratorFilter
+port_private_finite_proof Std.IterM.step_filterMap.match_1.eq_1
+port_finite_proof Std.Iter.toListRev_filter from OmegaChecks.InitPort.Alternatives.IteratorFilter
+port_private_finite_proof Std.Iter.forIn_filterMapWithPostcondition.match_1.eq_2
+port_private_finite_proof Std.Iter.step_filterMapM.match_1.eq_2
+port_private_finite_proof Std.Iter.val_step_filterMap.match_1.eq_1
+port_private_finite_proof Std.Iter.step_filterMapWithPostcondition.match_3.eq_3
+port_private_finite_proof Std.IterM.forIn'_eq_match_step.match_1.eq_1
+port_private_finite_proof Std.Iter.step_filterWithPostcondition.match_1.eq_1
+port_private_finite_proof Std.Iter.val_step_filterMap.match_3.eq_1
+port_finite_proof Std.Iter.fold_filterMap from OmegaChecks.InitPort.Alternatives.IteratorFilter
+port_private_declaration Std.Iter.val_step_filterMap.match_3.splitter by_constructive_rules keeping_private_names exposing_definition
+port_private_finite_proof Std.IterM.forIn'_eq_match_step.match_1.eq_2
+port_private_finite_proof Std.Iter.val_step_filterMap.match_1.eq_2
+port_private_declaration Std.Iter.step_filterWithPostcondition.match_1.splitter by_constructive_rules keeping_private_names exposing_definition
+port_private_finite_proof Std.Iter.step_filterWithPostcondition.match_1.eq_2
+port_finite_proof Std.Iter.toArray_filterMap from OmegaChecks.InitPort.Alternatives.IteratorFilter
+port_private_declaration Std.Iter.val_step_filterMap.match_1.splitter by_constructive_rules keeping_private_names exposing_definition
+port_finite_proof Std.Iter.toListRev_filterMap from OmegaChecks.InitPort.Alternatives.IteratorFilter
+port_private_finite_proof Std.Iter.val_step_filterMap.match_3.eq_2
+port_private_declaration Std.IterM.forIn'_eq_match_step.match_1.splitter by_constructive_rules keeping_private_names exposing_definition
+port_private_finite_proof Std.IterM.DefaultConsumers.forIn'_eq_match_step.match_3.eq_3
+port_private_finite_proof Std.IterM.step_filterM.match_1.eq_2
+port_private_finite_proof Std.IterM.step_filterMapWithPostcondition.match_1.eq_2
+port_private_declaration Std.Iter.foldM_filterMapWithPostcondition.match_1.splitter._sparseCasesOn_2 by_constructive_rules keeping_private_names
+port_private_declaration Std.IterM.step_filterMap.match_1.splitter by_constructive_rules keeping_private_names exposing_definition
+port_private_declaration Std.Iter.foldM_filterMapWithPostcondition.match_1.splitter by_constructive_rules keeping_private_names exposing_definition
+port_private_finite_proof Std.Iter.step_filterMap.match_1.eq_1
+port_private_finite_proof Std.Iter.val_step_filterMap.match_3.eq_3
+port_private_finite_proof Std.IterM.step_filterMapWithPostcondition.match_3.eq_3
+port_private_finite_proof Std.Iter.forIn'_eq_match_step.match_1.eq_1
+port_finite_proof Std.Iter.fold_filter from OmegaChecks.InitPort.Alternatives.IteratorFilter
+port_finite_proof Std.Iter.toArray_map from OmegaChecks.InitPort.Alternatives.IteratorFilter
+port_finite_proof Std.Iter.toListRev_map from OmegaChecks.InitPort.Alternatives.IteratorFilter
+port_finite_proof Std.Iter.foldM_filterMapWithPostcondition._sparseCasesOn_1.else_eq
+port_private_finite_proof Std.Iter.length_eq_match_step.match_1.eq_1
+port_finite_proof Std.Iter.all_filterMap
+port_private_finite_proof Std.Iter.step_filterMapWithPostcondition.match_1.eq_2
+port_private_declaration Std.IterM.step_filterMapWithPostcondition.match_3.splitter by_constructive_rules keeping_private_names exposing_definition
+port_private_finite_proof Std.Iter.step_filterM.match_1.eq_2
+port_private_declaration Std.IterM.step_filterMapWithPostcondition.match_1.splitter by_constructive_rules keeping_private_names exposing_definition
+port_private_finite_proof Std.Iter.step_filterMapM.match_1.eq_1
+port_private_finite_proof Std.Iter.forIn_filterMapWithPostcondition.match_1.eq_1
+port_private_declaration Std.IterM.foldM_filterMapWithPostcondition.match_1.splitter._sparseCasesOn_2 by_constructive_rules keeping_private_names
+port_private_declaration Std.IterM.step_filterM.match_1.splitter by_constructive_rules keeping_private_names exposing_definition
+port_private_declaration Std.IterM.forIn_filterMapWithPostcondition.match_1.splitter by_constructive_rules keeping_private_names exposing_definition
+port_private_finite_proof Std.Iter.step_filterM.match_1.eq_1
+port_private_finite_proof Std.Iter.length_eq_match_step.match_1.eq_3
+port_private_finite_proof Std.Iter.step_filterMapWithPostcondition.match_1.eq_1
+port_private_declaration Std.IterM.step_filterMapM.match_1.splitter by_constructive_rules keeping_private_names exposing_definition
+port_private_finite_proof Std.Iter.foldM_filterMapWithPostcondition.match_1.eq_2
+port_private_finite_proof Std.Iter.step_filterMapWithPostcondition.match_3.eq_1
+port_private_declaration Std.IterM.DefaultConsumers.forIn'_eq_match_step.match_3.splitter by_constructive_rules keeping_private_names exposing_definition
+port_finite_proof Std.Iter.any_map
+port_finite_proof Std.Iter.fold_map from OmegaChecks.InitPort.Alternatives.IteratorFilter
+port_private_finite_proof Std.IterM.DefaultConsumers.forIn'_eq_match_step.match_3.eq_2
+port_private_finite_proof Std.IterM.DefaultConsumers.forIn'_eq_match_step.match_3.eq_1
