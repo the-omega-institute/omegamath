@@ -529,7 +529,7 @@ private def checkPolymorphicRangeSyntax (env full : Environment) (idx : ModuleId
   checkRangeExpansion ref env name action key
 
 private def hasPinnedCompilerRule (owner : Name) : Bool :=
-  #[`OmegaInit.Data.List.SplitOn.Basic, `OmegaInit.Data.List.ControlImpl,
+  #[`OmegaInit.WFComputable, `OmegaInit.Data.List.SplitOn.Basic, `OmegaInit.Data.List.ControlImpl,
     `OmegaInit.Data.List.Sort.Impl, `OmegaInit.Data.Vector.Attach].contains owner
 
 /-- Compare the complete pinned binder grammar, its quotation parser and the distinct
@@ -1008,6 +1008,7 @@ private def checkElaboration (env full : Environment) (reference? : Option Envir
       continue
     if owner == `OmegaInit.Data.Iterators.Combinators.ULift && ext == Meta.Tactic.Cbv.cbvOpaqueExt.ext.name then
       continue
+    if owner == `OmegaInit.WFComputable && ext == Compiler.specializeAttr.ext.name then continue
     if hasPinnedCompilerRule owner && ext == Compiler.CSimp.ext.ext.name then
       continue
     if hasPinnedUnbox owner && ext == IR.UnboxResult.unboxAttr.ext.name then
@@ -1823,6 +1824,21 @@ def check (strict : Environment) (full? : Option Environment := none) : IO (Arra
         unless detached || (actualKinds.size == expected.size && expected.all (fun (n, kinds) =>
             actualKinds.find? (·.1 == InitKernelPort.portName n) |>.any (·.2 == kinds))) do
           throw <| IO.userError s!"congruence argument kinds differ in {port}"
+      if port == `OmegaInit.WFComputable then
+        let specialized := Compiler.specializeAttr.ext
+        for level in #[OLeanLevel.exported, .server, .private] do
+          let actual := specialized.getModuleEntries strict idx (level := level)
+          let pinned := specialized.getModuleEntries reference officialIdx (level := level)
+          let expected := pinned.filter fun (n, _) => !isPrivateName n && !n.isInternalOrNum
+          unless actual.size == expected.size && expected.all (fun (n, args) =>
+              actual.contains (InitKernelPort.portName n, args)) do
+            throw <| IO.userError s!"specialization arguments differ in {port} at {repr level}: {actual} / {expected}"
+        for ci in reference.header.moduleData[officialIdx]!.constants do
+          unless isPrivateName ci.name || ci.name.isInternal do
+            let name := InitKernelPort.portName ci.name
+            unless Compiler.getInlineAttribute? strict name == Compiler.getInlineAttribute? reference ci.name &&
+                Elab.Term.elabAsElim.hasTag strict name == Elab.Term.elabAsElim.hasTag reference ci.name do
+              throw <| IO.userError s!"compiler or eliminator attribute differs for {name}"
       if hasPinnedCompilerRule port then
         let some upstream := reference.getModuleIdx? official | throw <| IO.userError s!"missing {official}"
         let rules := Compiler.CSimp.ext.ext

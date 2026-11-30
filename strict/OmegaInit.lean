@@ -209,6 +209,7 @@ public import OmegaInit.Data.UInt.Lemmas
 public import OmegaInit.Data.UInt.Log2
 public import OmegaInit.Dynamic
 public import OmegaInit.Ext
+public import OmegaInit.Guard
 public import OmegaInit.Grind.AC
 public import OmegaInit.Grind.Homo
 public import OmegaInit.Grind.Config
@@ -270,5 +271,6 @@ public import OmegaInit.System.Platform
 public import OmegaInit.Task
 public import OmegaInit.TacticsExtra
 public import OmegaInit.WF
+public import OmegaInit.WFComputable
 public import OmegaInit.WFExtrinsicFix
 public import OmegaInit.While

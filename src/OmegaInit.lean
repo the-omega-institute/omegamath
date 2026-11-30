@@ -202,6 +202,7 @@ public import OmegaInit.Data.ULift
 public import OmegaInit.Data.Vector
 public import OmegaInit.Dynamic
 public import OmegaInit.Ext
+public import OmegaInit.Guard
 public import OmegaInit.Grind.AC
 public import OmegaInit.Grind.Config
 public import OmegaInit.Grind.Ext
@@ -264,6 +265,7 @@ public import OmegaInit.System.ST
 public import OmegaInit.TacticsExtra
 public import OmegaInit.Task
 public import OmegaInit.WF
+public import OmegaInit.WFComputable
 public import OmegaInit.WFExtrinsicFix
 public import OmegaInit.While
 

@@ -104,7 +104,7 @@ public def usesRoot (name : Name) := primitiveName name || reservedEquation name
 
 /-- Modules whose pinned defeq and backward-defeq theorem registrations are reproduced at each visibility. -/
 public def defeqTagModule (owner : Name) : Bool :=
-  #[`OmegaInit.Data.String.Lemmas.Pattern.String.ForwardPattern,
+  #[`OmegaInit.WFComputable, `OmegaInit.Data.String.Lemmas.Pattern.String.ForwardPattern,
     `OmegaInit.Data.String.Lemmas.Pattern.TakeDrop.Basic,
     `OmegaInit.Data.Vector.Basic, `OmegaInit.Data.Vector.Lemmas,
     `OmegaInit.Data.Vector.Perm,
