@@ -6,10 +6,10 @@ public import OmegaInit.Data.String.Bootstrap
 /-! Namespace aliases to the pinned public interface. -/
 public section
 namespace Omega
-export _root_ (Std.Format.FlattenBehavior.allOrNone.elim Std.Format.FlattenBehavior.fill.elim Std.Format.brecOn.go Std.Format.instBEqFlattenAllowability.beq Std.Format.instBEqFlattenBehavior.beq)
+export _root_ (Std.Format.FlattenBehavior.allOrNone.elim Std.Format.FlattenBehavior.fill.elim Std.Format.brecOn.go Std.Format.instBEqFlattenAllowability.beq Std.Format.instBEqFlattenBehavior.beq Std.instInhabitedFormat.default)
 end Omega
 namespace Omega.Std
-export _root_.Std (Format ToFormat format instToFormatString)
+export _root_.Std (Format ToFormat format instInhabitedFormat instToFormatFormat instToFormatString)
 end Omega.Std
 namespace Omega.Std.Format
 export _root_.Std.Format (FlattenAllowability FlattenBehavior MonadPrettyFormat align append below bracket bracketFill brecOn casesOn defWidth fill group instAppend instBEqFlattenAllowability instBEqFlattenBehavior joinSep line nest nil paren pretty prettyM rec recOn sbracket tag text)
