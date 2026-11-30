@@ -5,6 +5,11 @@ open Lean
 
 namespace OmegaChecks.InitCompiler.RootNames
 
+/-- Syntax owners that expose their pinned parser and macro registrations. -/
+public def pinnedGrammarModule (owner : Name) : Bool :=
+  #[`OmegaInit.Data.List.Notation, `OmegaInit.Conv, `OmegaInit.NotationExtra,
+    `OmegaInit.BinderPredicates, `OmegaInit.RCases, `OmegaInit.TacticsExtra].contains owner
+
 /-- Runtime bitwise entry points over two borrowed kernel naturals. -/
 public def natBitwiseExtern? (n : Name) : Option String :=
   match n with

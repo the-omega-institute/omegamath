@@ -826,7 +826,7 @@ private def checkElaboration (env full : Environment) (reference? : Option Envir
       unless expected.size == 1 && installed.size == 1 && (installed.zip expected).all (fun
           | (.global (.category `rawStx n b), (name, beh)) => n == name && b == beh
           | _ => false) do throw <| IO.userError "incorrect raw syntax category"
-  let hasBinderSyntax := #[`OmegaInit.Data.List.Notation, `OmegaInit.Conv, `OmegaInit.NotationExtra, `OmegaInit.BinderPredicates, `OmegaInit.RCases, `OmegaInit.TacticsExtra].contains owner
+  let hasBinderSyntax := InitCompiler.RootNames.pinnedGrammarModule owner
   if hasBinderSyntax then checkPinnedGrammar env owner idx
   let hasPermSyntax := #[`OmegaInit.Data.Array.Perm, `OmegaInit.Data.Vector.Perm].contains owner
   if hasPermSyntax then checkPermNotation env full owner idx
