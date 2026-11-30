@@ -34,8 +34,10 @@ attribute [instance] Omega.instWeaklyLawfulMonadAttachOfLawfulMonad
   instWeaklyLawfulMonadAttachReaderTOfLawfulMonad — TransformerLaws.fromReaderTWeakAttach
   instWeaklyLawfulMonadAttachStateTOfLawfulMonad — TransformerLaws.fromStateTWeakAttach
 Open in the strict source at the original type:
-  instLawfulMonadAttachExceptTOfLawfulMonad
-  instWeaklyLawfulMonadAttachExceptTOfLawfulMonad
+  ExceptTAttachment.weakOfCongruent and strongOfCongruent construct
+  instWeaklyLawfulMonadAttachExceptTOfLawfulMonad and instLawfulMonadAttachExceptTOfLawfulMonad
+  when the base bind respects pointwise equal continuations. Both full laws
+  hold for ExceptT over Option and over a second Except at any exception type.
 
   For instLawfulMonadAttachEStateM and instWeaklyLawfulMonadAttachEStateM,
   EStateAttachment.projectAt recovers the original result and final state at each
