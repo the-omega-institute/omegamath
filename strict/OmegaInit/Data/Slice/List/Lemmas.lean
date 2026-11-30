@@ -6,6 +6,7 @@ Authors: Paul Reichert
 module
 
 prelude
+import OmegaInit.Data.Iterators.Lemmas.Basic
 import all OmegaInit.Data.Slice.List.Basic
 public import OmegaInit.Data.Slice.List.Iterator
 import all OmegaInit.Data.Slice.List.Iterator
@@ -144,6 +145,18 @@ port_grind_pattern ListSlice.mkSlice_rii
 port_private_declaration List.toUnboundedSlice.eq_1 by_reflexivity exposing_proof
 port_private_declaration List.toSlice.eq_1 by_reflexivity exposing_proof
 port_private_declaration Std.Slice.Internal.iter.eq_1 by_reflexivity exposing_proof
+
+port_private_declaration ListSlice.internalIter_eq.match_1 by_constructive_rules keeping_private_names
+port_private_finite_proof ListSlice.internalIter_eq
+port_private_declaration ListSlice.internalIter_eq.match_1.splitter by_constructive_rules keeping_private_names
+port_private_finite_proof ListSlice.toList_internalIter
+port_finite_proof ListSlice.toList_eq
+port_finite_proof List.toList_mkSlice_rci from OmegaChecks.InitPort.Alternatives.FiniteSlice
+port_private_finite_proof List.toList_mkSlice_rco._proof_1_3
+port_private_finite_proof List.toList_mkSlice_rco._proof_1_5
+port_private_finite_proof List.toList_mkSlice_rco._simp_1_4
+port_finite_proof List.toList_mkSlice_rco from OmegaChecks.InitPort.Alternatives.FiniteSlice
+port_finite_proof List.toList_mkSlice_rio
 
 port_direct_simp_rules
 port_defeq_tags

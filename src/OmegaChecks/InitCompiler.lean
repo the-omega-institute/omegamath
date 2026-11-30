@@ -771,6 +771,15 @@ private def annotateDefaultType (name : Name) (translated : Expr) : CoreM Expr :
     throwError "incorrect default signature for {name}"
   return annotated
 
+/-- Keep a reserved-name theorem in the private olean under its original kernel name. -/
+private def addHiddenTheorem (name : Name) (decl : Declaration) : CoreM Unit := do
+  let branch ← (← getEnv).addConstAsync name .thm (exportedKind? := none) (reportExts := false)
+  let opts ← getOptions
+  let checked ← ofExceptKernelException <| branch.asyncEnv.addDeclCore
+    (Core.getMaxHeartbeats opts).toUSize (maxRecDepth.get opts).toUSize decl (← read).cancelTk?
+  branch.commitCheckEnv checked
+  setEnv branch.mainEnv
+
 @[command_parser, builtin_command_parser] def portProof := leading_parser
   "port_proof " >> ident >> optional (" using " >> ident) >>
     optional ((" by_reflexivity" <|> " by_finite_cases" <|> " by_constructive_casts" <|> " by_constructive_rules" <|> " by_sparse_cases" <|> " by_pointwise_recursion") >>
@@ -844,14 +853,7 @@ private def annotateDefaultType (name : Name) (translated : Expr) : CoreM Expr :
       if publicName then
         Lean.addDecl decl (forceExpose := expose)
       else
-        -- Reserved-name realizations may retain an ordinary kernel name in the private part.
-        -- Mirror its import visibility and commit only the kernel-checked declaration.
-        let branch ← (← getEnv).addConstAsync target.name .thm (exportedKind? := none) (reportExts := false)
-        let opts ← getOptions
-        let checked ← ofExceptKernelException <| branch.asyncEnv.addDeclCore
-          (Core.getMaxHeartbeats opts).toUSize (maxRecDepth.get opts).toUSize decl (← read).cancelTk?
-        branch.commitCheckEnv checked
-        setEnv branch.mainEnv
+        addHiddenTheorem target.name decl
     else if let some proof := implementation then
       Lean.addDecl (.thmDecl {target with value := mkConst proof levels, all := [target.name]})
     else
@@ -976,7 +978,8 @@ private def annotateDefaultType (name : Name) (translated : Expr) : CoreM Expr :
 
 /-- Use the pinned equation of a collector at finite calls inside a proof or its type. -/
 @[command_parser, builtin_command_parser] def portFiniteProof := leading_parser
-  ("port_finite_proof " <|> "port_private_finite_proof ") >> ident >> optional (" from " >> ident)
+  ("port_finite_proof " <|> "port_private_finite_proof ") >> ident >> optional (" from " >> ident) >>
+    optional " by_pointwise_recursion" >> optional (" lexical_module " >> ident) >> optional " with_pinned_visibility"
 
 private initialize finiteSources : IO.Ref (NameMap Environment) ← IO.mkRef {}
 
@@ -1017,8 +1020,10 @@ private def finiteSource (owner : Name) : IO Environment := do
   let owner := (← getMainModule).replacePrefix `OmegaInit `Init
   let src ← finiteSource owner
   let privateProof := stx[0].getAtomVal == "port_private_finite_proof"
+  unless privateProof || stx[4].isNone do throwError "expected a private kernel name"
   let info ← if privateProof then do
-    let name := mkPrivateNameCore owner stx[1].getId
+    let lexical := if stx[4].isNone then owner else stx[4][1].getId
+    let name := mkPrivateNameCore lexical stx[1].getId
     unless src.getModuleIdxFor? name == src.getModuleIdx? owner do throwError "incorrect private proof owner"
     let some info := src.find? name | throwError "missing private proof {name}"
     pure info
@@ -1047,7 +1052,9 @@ private def finiteSource (owner : Name) : IO Environment := do
   let exposed := privateProof && (visible.find? info.name).any ConstantInfo.isTheorem
   let rules ← loadConstructiveRules
   let mut firstError := none
-  for body in (alternative.toList ++ [proof.value]) do
+  let body ← if stx[3].isNone then pure proof.value else
+    Recursion.specialize src (← Recursion.loadRule) info proof.value (alignNatBranches := true)
+  for body in (alternative.toList ++ [body]) do
     let adjusted ← decidableProof src (constructiveCasts src body rules true) rules
     for candidate in [body, adjusted] do
       let finite ← finiteCollectors src candidate (withinImplementation := true)
@@ -1056,8 +1063,11 @@ private def finiteSource (owner : Name) : IO Environment := do
       let decl := Declaration.thmDecl {proof with name := target, type, value := term, all := [target]}
       match strict.addDeclCore 0 1000 decl none with
       | .ok _ =>
-        liftCoreM <| withExporting (isExporting := !privateProof) <|
-          withOptions (ResolveName.backward.privateInPublic.set · exposed) <| Lean.addDecl decl
+        if !privateProof && !stx[5].isNone && !visible.contains info.name then
+          liftCoreM <| addHiddenTheorem target decl
+        else
+          liftCoreM <| withExporting (isExporting := !privateProof) <|
+            withOptions (ResolveName.backward.privateInPublic.set · exposed) <| Lean.addDecl decl
         return
       | .error ex => if firstError.isNone then firstError := some (ex.toMessageData {})
   throwError "could not specialize {target} at its finite calls: {firstError.getD m!"invalid proof"}"
@@ -1134,7 +1144,7 @@ private def installRuntimeExtern (src : Environment) (name : Name) : CoreM Unit 
 
 /-- Install the pinned rule, including user-selected E-matching patterns. -/
 @[command_parser, builtin_command_parser] def portGrindPattern := leading_parser
-  "port_grind_pattern " >> ident
+  "port_grind_pattern " >> ident >> optional " at_finite_calls"
 
 @[builtin_command_elab portGrindPattern] def elabPortGrindPattern : CommandElab := fun stx => do
   let (src, ci) ← officialDeclaration stx[1]
@@ -1147,7 +1157,8 @@ private def installRuntimeExtern (src : Environment) (name : Name) : CoreM Unit 
   unless !rules.isEmpty do throwError "missing global grind patterns for {ci.name}"
   let env ← getEnv
   let some proof := env.find? (omegaName ci.name) | throwError "missing grind theorem {ci.name}"
-  unless proof.isTheorem && proof.type.equal (InitKernelPort.translate InitKernelPort.portName ci.type) do
+  let type ← if stx[2].isNone then pure ci.type else finiteCollectors (← finiteSource owner) ci.type
+  unless proof.isTheorem && proof.type.equal (InitKernelPort.translate InitKernelPort.portName type) do
     throwError "grind theorem type differs for {ci.name}"
   for original in rules do
     let rule ← ofExcept (GrindPatterns.translate original)
