@@ -187,6 +187,11 @@ def filterMap {α : Type u} {β : Type v} (f : α → Option β) : List α → L
 
 end Omega.List
 
+port_structural_code List.filterMap on_arg 4 using
+  fun {α β} f xs => Omega.List.casesOn (motive := fun _ => Omega.List β) xs Omega.List.nil
+    (fun a as => Omega.Option.casesOn (motive := fun _ => Omega.List β) (f a)
+      (Omega.List.filterMap f as) (fun b => Omega.List.cons b (Omega.List.filterMap f as)))
+
 port_proof List.foldr_nil by_reflexivity
 port_proof List.foldr_cons by_reflexivity
 port_proof List.filter_nil by_reflexivity

@@ -85,9 +85,9 @@ port_private_declaration String.Slice.Pattern.ToBackwardSearcher.DefaultBackward
 port_private_declaration String.Slice.Pattern.ToBackwardSearcher.DefaultBackwardSearcher.finitenessRelation by_constructive_rules keeping_private_names
 port_proof String.Slice.Pattern.ToBackwardSearcher.DefaultBackwardSearcher.instFiniteIdSearchStepOfStrictBackwardPattern by_constructive_rules keeping_private_names with_pinned_visibility
 
-attribute [instance] Omega.String.Slice.Pattern.ToForwardSearcher.instInhabitedDefaultForwardSearcher
-attribute [instance] Omega.String.Slice.Pattern.ToForwardSearcher.DefaultForwardSearcher.instIteratorIdSearchStepOfForwardPattern
-attribute [instance] Omega.String.Slice.Pattern.ToForwardSearcher.DefaultForwardSearcher.instFiniteIdSearchStepOfStrictForwardPattern
+attribute [local instance] Omega.String.Slice.Pattern.ToForwardSearcher.instInhabitedDefaultForwardSearcher
+attribute [local instance] Omega.String.Slice.Pattern.ToForwardSearcher.DefaultForwardSearcher.instIteratorIdSearchStepOfForwardPattern
+attribute [local instance] Omega.String.Slice.Pattern.ToForwardSearcher.DefaultForwardSearcher.instFiniteIdSearchStepOfStrictForwardPattern
 
 namespace Omega.String.Slice.Pattern
 /-- Run the default forward searcher using its finite traversal witness. -/
@@ -103,9 +103,9 @@ public instance (priority := 100) ToForwardSearcher.DefaultForwardSearcher._fini
   loop
 end Omega.String.Slice.Pattern
 
-attribute [instance] Omega.String.Slice.Pattern.ToBackwardSearcher.instInhabitedDefaultBackwardSearcher
-attribute [instance] Omega.String.Slice.Pattern.ToBackwardSearcher.DefaultBackwardSearcher.instIteratorIdSearchStepOfBackwardPattern
-attribute [instance] Omega.String.Slice.Pattern.ToBackwardSearcher.DefaultBackwardSearcher.instFiniteIdSearchStepOfStrictBackwardPattern
+attribute [local instance] Omega.String.Slice.Pattern.ToBackwardSearcher.instInhabitedDefaultBackwardSearcher
+attribute [local instance] Omega.String.Slice.Pattern.ToBackwardSearcher.DefaultBackwardSearcher.instIteratorIdSearchStepOfBackwardPattern
+attribute [local instance] Omega.String.Slice.Pattern.ToBackwardSearcher.DefaultBackwardSearcher.instFiniteIdSearchStepOfStrictBackwardPattern
 
 namespace Omega.String.Slice.Pattern
 /-- Run the default backward searcher using its finite traversal witness. -/
@@ -150,7 +150,6 @@ port_private_declaration String.Slice.Pattern.Internal.memcmpStr.go.eq_def by_po
 
 port_definition String.Slice.Pattern.SearchStep.ctorIdx with_native_code keeping_private_names with_pinned_visibility
 
-port_defeq_tags
 
 /- Open constructor proposition equalities at their pinned types.
 String.Slice.Pattern.SearchStep.matched.injEq, String.Slice.Pattern.SearchStep.rejected.injEq,
@@ -158,3 +157,100 @@ String.Slice.Pattern.ToBackwardSearcher.DefaultBackwardSearcher.mk.injEq,
 String.Slice.Pattern.ToForwardSearcher.DefaultForwardSearcher.mk.injEq.
 The strict .inj declarations have the pinned types. Both implications of each listed equality are
 checked by hasStrictConstructorIff. -/
+
+port_definition String.Slice.Pattern.BackwardPattern.ctorIdx keeping_private_names with_pinned_visibility
+port_definition String.Slice.Pattern.BackwardPattern.noConfusionType keeping_private_names with_pinned_visibility
+port_definition String.Slice.Pattern.BackwardPattern.noConfusion keeping_private_names with_pinned_visibility
+port_definition String.Slice.Pattern.BackwardPattern.mk.noConfusion keeping_private_names with_pinned_visibility
+port_proof String.Slice.Pattern.BackwardPattern.skipSuffixOfNonempty?.congr_simp by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition String.Slice.Pattern.ForwardPattern.ctorIdx keeping_private_names with_pinned_visibility
+port_definition String.Slice.Pattern.ForwardPattern.dropPrefix? with_native_code keeping_private_names with_pinned_visibility
+port_definition String.Slice.Pattern.ForwardPattern.noConfusionType keeping_private_names with_pinned_visibility
+port_definition String.Slice.Pattern.ForwardPattern.noConfusion keeping_private_names with_pinned_visibility
+port_definition String.Slice.Pattern.ForwardPattern.mk.noConfusion keeping_private_names with_pinned_visibility
+port_proof String.Slice.Pattern.ForwardPattern.skipPrefixOfNonempty?.congr_simp by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition String.Slice.Pattern.SearchStep.cast with_native_code keeping_private_names with_pinned_visibility
+port_proof String.Slice.Pattern.SearchStep.cast.congr_simp by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.Slice.Pattern.SearchStep.cast_matched by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.Slice.Pattern.SearchStep.cast_rejected by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.Slice.Pattern.SearchStep.cast_cast by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.Slice.Pattern.SearchStep.cast_rfl by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition String.Slice.Pattern.SearchStep.ctorElimType keeping_private_names with_pinned_visibility
+port_definition String.Slice.Pattern.SearchStep.ctorElim with_native_code keeping_private_names with_pinned_visibility
+port_proof String.Slice.Pattern.SearchStep.endPos_cast by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition String.Slice.Pattern.SearchStep.matched.elim with_native_code keeping_private_names with_pinned_visibility
+port_definition String.Slice.Pattern.SearchStep.noConfusionType keeping_private_names with_pinned_visibility
+port_definition String.Slice.Pattern.SearchStep.noConfusion keeping_private_names with_pinned_visibility
+port_definition String.Slice.Pattern.SearchStep.matched.noConfusion keeping_private_names with_pinned_visibility
+port_proof String.Slice.Pattern.SearchStep.matched.inj by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition String.Slice.Pattern.SearchStep._sizeOf_1 keeping_private_names with_pinned_visibility
+port_definition String.Slice.Pattern.SearchStep._sizeOf_inst keeping_private_names with_pinned_visibility
+port_proof String.Slice.Pattern.SearchStep.matched.sizeOf_spec by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition String.Slice.Pattern.SearchStep.rejected.elim with_native_code keeping_private_names with_pinned_visibility
+port_definition String.Slice.Pattern.SearchStep.rejected.noConfusion keeping_private_names with_pinned_visibility
+port_proof String.Slice.Pattern.SearchStep.rejected.inj by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.Slice.Pattern.SearchStep.rejected.sizeOf_spec by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.Slice.Pattern.SearchStep.startPos_cast by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition String.Slice.Pattern.ToBackwardSearcher.DefaultBackwardSearcher.ctorIdx keeping_private_names with_pinned_visibility
+port_definition String.Slice.Pattern.ToBackwardSearcher.DefaultBackwardSearcher.noConfusionType keeping_private_names with_pinned_visibility
+port_definition String.Slice.Pattern.ToBackwardSearcher.DefaultBackwardSearcher.noConfusion keeping_private_names with_pinned_visibility
+port_definition String.Slice.Pattern.ToBackwardSearcher.DefaultBackwardSearcher.mk.noConfusion keeping_private_names with_pinned_visibility
+port_proof String.Slice.Pattern.ToBackwardSearcher.DefaultBackwardSearcher.mk.inj by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition String.Slice.Pattern.ToBackwardSearcher.DefaultBackwardSearcher._sizeOf_1 keeping_private_names with_pinned_visibility
+port_definition String.Slice.Pattern.ToBackwardSearcher.DefaultBackwardSearcher._sizeOf_inst keeping_private_names with_pinned_visibility
+port_proof String.Slice.Pattern.ToBackwardSearcher.DefaultBackwardSearcher.mk.sizeOf_spec by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition String.Slice.Pattern.ToBackwardSearcher.ctorIdx keeping_private_names with_pinned_visibility
+port_definition String.Slice.Pattern.ToBackwardSearcher.noConfusionType keeping_private_names with_pinned_visibility
+port_definition String.Slice.Pattern.ToBackwardSearcher.noConfusion keeping_private_names with_pinned_visibility
+port_definition String.Slice.Pattern.ToBackwardSearcher.mk.noConfusion keeping_private_names with_pinned_visibility
+port_definition String.Slice.Pattern.ToForwardSearcher.DefaultForwardSearcher.ctorIdx keeping_private_names with_pinned_visibility
+port_definition String.Slice.Pattern.ToForwardSearcher.DefaultForwardSearcher.noConfusionType keeping_private_names with_pinned_visibility
+port_definition String.Slice.Pattern.ToForwardSearcher.DefaultForwardSearcher.noConfusion keeping_private_names with_pinned_visibility
+port_definition String.Slice.Pattern.ToForwardSearcher.DefaultForwardSearcher.mk.noConfusion keeping_private_names with_pinned_visibility
+port_proof String.Slice.Pattern.ToForwardSearcher.DefaultForwardSearcher.mk.inj by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition String.Slice.Pattern.ToForwardSearcher.DefaultForwardSearcher._sizeOf_1 keeping_private_names with_pinned_visibility
+port_definition String.Slice.Pattern.ToForwardSearcher.DefaultForwardSearcher._sizeOf_inst keeping_private_names with_pinned_visibility
+port_proof String.Slice.Pattern.ToForwardSearcher.DefaultForwardSearcher.mk.sizeOf_spec by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition String.Slice.Pattern.ToForwardSearcher.ctorIdx keeping_private_names with_pinned_visibility
+port_definition String.Slice.Pattern.ToForwardSearcher.noConfusionType keeping_private_names with_pinned_visibility
+port_definition String.Slice.Pattern.ToForwardSearcher.noConfusion keeping_private_names with_pinned_visibility
+port_definition String.Slice.Pattern.ToForwardSearcher.mk.noConfusion keeping_private_names with_pinned_visibility
+port_private_declaration String.Slice.Pattern.instBEqSearchStep.beq._sparseCasesOn_1 by_sparse_cases keeping_private_names
+port_private_declaration String.Slice.Pattern.instBEqSearchStep.beq._sparseCasesOn_2 by_sparse_cases keeping_private_names
+port_private_declaration String.Slice.Pattern.instBEqSearchStep.beq.match_1 by_constructive_rules keeping_private_names with_native_code
+port_definition String.Slice.Pattern.instBEqSearchStep.beq keeping_private_names with_pinned_visibility
+port_structural_code String.Slice.Pattern.instBEqSearchStep.beq on_arg 2 using
+  fun {s} x y =>
+    let eqPos := @Omega.BEq.beq (Omega.String.Slice.Pos s)
+      (Omega.Std.PreorderPackage.toBEq (self := Omega.Std.LinearPreorderPackage.toPreorderPackage
+        (self := Omega.Std.LinearOrderPackage.toLinearPreorderPackage
+          (self := Omega.String.Slice.Pos.instLinearOrderPackage))))
+    Omega.String.Slice.Pattern.SearchStep.casesOn (motive := fun _ => Omega.Bool) x
+      (fun a b => Omega.String.Slice.Pattern.SearchStep.casesOn (motive := fun _ => Omega.Bool) y
+        (fun c d => Omega.Bool.and (eqPos a c) (eqPos b d)) (fun _ _ => Omega.Bool.false))
+      (fun a b => Omega.String.Slice.Pattern.SearchStep.casesOn (motive := fun _ => Omega.Bool) y
+        (fun _ _ => Omega.Bool.false) (fun c d => Omega.Bool.and (eqPos a c) (eqPos b d)))
+port_definition String.Slice.Pattern.instBEqSearchStep with_native_code keeping_private_names with_pinned_visibility
+port_definition String.Slice.Pattern.instInhabitedSearchStep.default with_native_code keeping_private_names with_pinned_visibility
+port_definition String.Slice.Pattern.instInhabitedSearchStep with_native_code keeping_private_names with_pinned_visibility
+
+attribute [instance] Omega.String.Slice.Pattern.SearchStep._sizeOf_inst
+attribute [instance] Omega.String.Slice.Pattern.instInhabitedSearchStep
+attribute [instance] Omega.String.Slice.Pattern.instBEqSearchStep
+attribute [instance] Omega.String.Slice.Pattern.ToForwardSearcher.DefaultForwardSearcher._sizeOf_inst
+attribute [instance] Omega.String.Slice.Pattern.ToForwardSearcher.instInhabitedDefaultForwardSearcher
+attribute [instance] Omega.String.Slice.Pattern.ToForwardSearcher.DefaultForwardSearcher.instIteratorIdSearchStepOfForwardPattern
+attribute [instance] Omega.String.Slice.Pattern.ToForwardSearcher.DefaultForwardSearcher.instFiniteIdSearchStepOfStrictForwardPattern
+attribute [instance] Omega.String.Slice.Pattern.ToBackwardSearcher.DefaultBackwardSearcher._sizeOf_inst
+attribute [instance] Omega.String.Slice.Pattern.ToBackwardSearcher.instInhabitedDefaultBackwardSearcher
+attribute [instance] Omega.String.Slice.Pattern.ToBackwardSearcher.DefaultBackwardSearcher.instIteratorIdSearchStepOfBackwardPattern
+attribute [instance] Omega.String.Slice.Pattern.ToBackwardSearcher.DefaultBackwardSearcher.instFiniteIdSearchStepOfStrictBackwardPattern
+
+port_direct_simp_rules
+
+port_defeq_tags
+
+port_grind_pattern String.Slice.Pattern.SearchStep.rejected.sizeOf_spec
+port_grind_pattern String.Slice.Pattern.SearchStep.matched.sizeOf_spec
+port_grind_pattern String.Slice.Pattern.ToForwardSearcher.DefaultForwardSearcher.mk.sizeOf_spec
+port_grind_pattern String.Slice.Pattern.ToBackwardSearcher.DefaultBackwardSearcher.mk.sizeOf_spec

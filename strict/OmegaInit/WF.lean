@@ -78,7 +78,7 @@ port_proof invImage._proof_1
 port_definition invImage with_native_code
 port_definition measure with_native_code with_pinned_visibility
 port_definition sizeOfWFRel with_native_code with_pinned_visibility
-attribute [instance 100] Omega.sizeOfWFRel
+attribute [local instance 100] Omega.sizeOfWFRel
 port_proof Acc.transGen
 port_proof WellFounded.transGen
 
@@ -88,5 +88,38 @@ port_definition Prod.lex.match_1 with_pinned_visibility
 port_proof Prod.lex._proof_1
 port_definition Prod.lex with_native_code with_pinned_visibility
 port_definition Prod.instWellFoundedRelation with_native_code with_pinned_visibility
-attribute [instance] Omega.Prod.instWellFoundedRelation
+attribute [local instance] Omega.Prod.instWellFoundedRelation
 port_alternative_proof Prod.lex_def from OmegaChecks.InitPort.Alternatives.Logic
+
+port_proof acc_transGen_iff by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Acc.inv_of_transGen by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Nat.caseStrongRecOn.match_1 keeping_private_names with_pinned_visibility
+port_definition Nat.caseStrongRecOn keeping_private_names with_pinned_visibility
+port_definition PSigma.lex.match_1 keeping_private_names with_pinned_visibility
+port_definition Prod.Lex.instDecidableRelOfDecidableEq.match_3 keeping_private_names with_pinned_visibility
+port_proof Prod.Lex.instDecidableRelOfDecidableEq._proof_2 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Prod.Lex.instDecidableRelOfDecidableEq._proof_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Prod.Lex.instDecidableRelOfDecidableEq.match_1 keeping_private_names with_pinned_visibility
+port_definition Prod.Lex.instDecidableRelOfDecidableEq.match_5 keeping_private_names with_pinned_visibility
+port_proof Prod.Lex.instDecidableRelOfDecidableEq._proof_3 by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Prod.Lex.instDecidableRelOfDecidableEq with_native_code keeping_private_names with_pinned_visibility
+port_proof Prod.Lex.right' by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof WellFounded.Nat.fix.go.congr_simp by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition WellFoundedRelation.ctorIdx keeping_private_names with_pinned_visibility
+port_definition WellFoundedRelation.noConfusionType keeping_private_names with_pinned_visibility
+port_definition WellFoundedRelation.noConfusion keeping_private_names with_pinned_visibility
+port_definition WellFoundedRelation.mk.noConfusion keeping_private_names with_pinned_visibility
+
+attribute [instance 100] Omega.sizeOfWFRel
+attribute [instance] Omega.Prod.Lex.instDecidableRelOfDecidableEq
+attribute [instance] Omega.Prod.instWellFoundedRelation
+
+port_direct_simp_rules
+
+port_defeq_tags
+
+port_grind_pattern Prod.lex_def
+
+namespace Nat
+export _root_.Omega.Nat (caseStrongRecOn)
+end Nat

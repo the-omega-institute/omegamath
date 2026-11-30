@@ -1223,6 +1223,8 @@ private def finiteSource (owner : Name) : IO Environment := do
         else
           liftCoreM <| withExporting (isExporting := !privateProof) <|
             withOptions (ResolveName.backward.privateInPublic.set · exposed) <| Lean.addDecl decl
+        if !privateProof && stx[6].isNone && isProtected src info.name then
+          modifyEnv (addProtected · target)
         return
       | .error ex => if firstError.isNone then firstError := some (ex.toMessageData {})
   throwError "could not specialize {target} at its finite calls: {firstError.getD m!"invalid proof"}"

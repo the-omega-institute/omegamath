@@ -30,8 +30,8 @@ port_definition instDecidableEqFloat32.decEq.match_1 with_native_code keeping_pr
 port_definition instDecidableEqFloat32.decEq with_native_code keeping_private_names with_pinned_visibility
 port_definition instDecidableEqFloat32 with_native_code keeping_private_names with_pinned_visibility
 
-attribute [instance] Omega.instDecidableEqFloat32
-attribute [instance] Omega.instNonemptyFloat32
+attribute [local instance] Omega.instDecidableEqFloat32
+attribute [local instance] Omega.instNonemptyFloat32
 
 /- Open: Float32.ofModel.injEq equates two propositions. Its pinned proof uses
 propext. Float32.ofModel.inj gives injectivity of the model constructor. -/
@@ -43,4 +43,59 @@ port_definition instMulFloat32 with_native_code keeping_private_names with_pinne
 port_definition UInt64.toFloat32 with_native_code keeping_private_names with_pinned_visibility
 port_definition Float32.neg with_native_code keeping_private_names with_pinned_visibility
 
-attribute [instance] Omega.instMulFloat32 Omega.instDivFloat32
+attribute [local instance] Omega.instMulFloat32 Omega.instDivFloat32
+
+port_definition Float32.abs with_native_code keeping_private_names with_pinned_visibility
+port_definition Float32.add with_native_code keeping_private_names with_pinned_visibility
+port_definition Float32.beq with_native_code keeping_private_names with_pinned_visibility
+port_definition Float32.le with_native_code keeping_private_names with_pinned_visibility
+port_definition instLEFloat32 with_native_code keeping_private_names with_pinned_visibility
+port_definition Float32.decLe with_native_code keeping_private_names with_pinned_visibility
+port_definition Float32.lt with_native_code keeping_private_names with_pinned_visibility
+port_definition instLTFloat32 with_native_code keeping_private_names with_pinned_visibility
+port_definition Float32.decLt with_native_code keeping_private_names with_pinned_visibility
+port_definition Float32.fma with_native_code keeping_private_names with_pinned_visibility
+port_definition Float32.isFinite with_native_code keeping_private_names with_pinned_visibility
+port_definition Float32.isInf with_native_code keeping_private_names with_pinned_visibility
+port_definition Float32.isNaN with_native_code keeping_private_names with_pinned_visibility
+port_definition Float32.sqrt with_native_code keeping_private_names with_pinned_visibility
+port_definition Float32.sub with_native_code keeping_private_names with_pinned_visibility
+port_definition Float32.toUInt16 with_native_code keeping_private_names with_pinned_visibility
+port_definition Float32.toUInt32 with_native_code keeping_private_names with_pinned_visibility
+port_definition Float32.toUInt64 with_native_code keeping_private_names with_pinned_visibility
+port_definition Float32.toUInt8 with_native_code keeping_private_names with_pinned_visibility
+port_definition Float32.toUSize with_native_code keeping_private_names with_pinned_visibility
+port_definition UInt16.toFloat32 with_native_code keeping_private_names with_pinned_visibility
+port_definition UInt32.toFloat32 with_native_code keeping_private_names with_pinned_visibility
+port_definition UInt8.toFloat32 with_native_code keeping_private_names with_pinned_visibility
+port_definition USize.toFloat32 with_native_code keeping_private_names with_pinned_visibility
+port_definition instAddFloat32 with_native_code keeping_private_names with_pinned_visibility
+port_definition instBEqFloat32 with_native_code keeping_private_names with_pinned_visibility
+port_definition instInhabitedFloat32 with_native_code keeping_private_names with_pinned_visibility
+port_definition instMaxFloat32 with_native_code keeping_private_names with_pinned_visibility
+port_definition instMinFloat32 with_native_code keeping_private_names with_pinned_visibility
+port_definition instNegFloat32 with_native_code keeping_private_names with_pinned_visibility
+port_definition instReprAtomFloat32 with_native_code keeping_private_names with_pinned_visibility
+port_definition instSubFloat32 with_native_code keeping_private_names with_pinned_visibility
+
+attribute [instance] Omega.Float32._sizeOf_inst
+attribute [instance] Omega.instDecidableEqFloat32
+attribute [instance] Omega.instNonemptyFloat32
+attribute [instance] Omega.instAddFloat32
+attribute [instance] Omega.instSubFloat32
+attribute [instance] Omega.instMulFloat32
+attribute [instance] Omega.instDivFloat32
+attribute [instance] Omega.instNegFloat32
+attribute [instance] Omega.instLTFloat32
+attribute [instance] Omega.instLEFloat32
+attribute [instance] Omega.instBEqFloat32
+attribute [instance] Omega.Float32.decLt
+attribute [instance] Omega.Float32.decLe
+attribute [instance] Omega.instInhabitedFloat32
+attribute [instance] Omega.instReprAtomFloat32
+attribute [instance] Omega.instMinFloat32
+attribute [instance] Omega.instMaxFloat32
+
+port_direct_simp_rules
+
+port_grind_pattern Float32.ofModel.sizeOf_spec

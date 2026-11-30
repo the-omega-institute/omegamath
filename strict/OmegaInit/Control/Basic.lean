@@ -16,7 +16,7 @@ export ForM (forM)
 end Omega
 
 port_definition instForInOfForIn' with_native_code
-attribute [instance 500, default_instance] Omega.instForInOfForIn'
+attribute [local instance 500] Omega.instForInOfForIn'
 port_definition Functor.mapRev with_native_code
 port_definition Functor.discard with_native_code
 port_definition instOrElseOfAlternative with_native_code
@@ -60,3 +60,40 @@ recommended_spelling "bindLeft" for "=<<" in [Omega.Bind.bindLeft, Omega.«term_
 
 port_proof forIn_eq_forIn' by_constructive_rules with_pinned_visibility
 attribute [wf_preprocess] Omega.forIn_eq_forIn'
+
+port_definition Alternative.ctorIdx keeping_private_names with_pinned_visibility
+port_definition Alternative.noConfusionType keeping_private_names with_pinned_visibility
+port_definition Alternative.noConfusion keeping_private_names with_pinned_visibility
+port_definition Alternative.mk.noConfusion keeping_private_names with_pinned_visibility
+port_proof ForInStep.value_done by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof ForInStep.value_yield by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition ForM.ctorIdx keeping_private_names with_pinned_visibility
+port_definition ForM.noConfusionType keeping_private_names with_pinned_visibility
+port_definition ForM.noConfusion keeping_private_names with_pinned_visibility
+port_definition ForM.mk.noConfusion keeping_private_names with_pinned_visibility
+port_definition MonadControl.ctorIdx keeping_private_names with_pinned_visibility
+port_definition MonadControl.noConfusionType keeping_private_names with_pinned_visibility
+port_definition MonadControl.noConfusion keeping_private_names with_pinned_visibility
+port_definition MonadControl.mk.noConfusion keeping_private_names with_pinned_visibility
+port_definition MonadControlT.ctorIdx keeping_private_names with_pinned_visibility
+port_definition MonadControlT.noConfusionType keeping_private_names with_pinned_visibility
+port_definition MonadControlT.noConfusion keeping_private_names with_pinned_visibility
+port_definition MonadControlT.mk.noConfusion keeping_private_names with_pinned_visibility
+port_definition ToBool.ctorIdx keeping_private_names with_pinned_visibility
+port_definition ToBool.noConfusionType keeping_private_names with_pinned_visibility
+port_definition ToBool.noConfusion keeping_private_names with_pinned_visibility
+port_definition ToBool.mk.noConfusion keeping_private_names with_pinned_visibility
+port_definition bool keeping_private_names with_pinned_visibility
+port_definition notM keeping_private_names with_pinned_visibility
+
+attribute [instance 500] Omega.instForInOfForIn'
+attribute [instance] Omega.Alternative.toApplicative
+attribute [instance] Omega.instOrElseOfAlternative
+attribute [instance] Omega.instToBoolBool
+attribute [instance] Omega.instMonadControlTOfMonadControl
+attribute [instance] Omega.instMonadControlTOfPure
+attribute [default_instance] Omega.instForInOfForIn'
+
+port_direct_simp_rules
+
+port_defeq_tags

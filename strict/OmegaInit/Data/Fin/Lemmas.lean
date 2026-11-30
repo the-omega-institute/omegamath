@@ -385,7 +385,14 @@ attribute [instance] Omega.Fin.instCommutativeHMul
 attribute [instance] Omega.Fin.instAssociativeHMul
 attribute [instance] Omega.Fin.instNatPow
 
+
+
+
+port_proof Fin.lt_or_lt_of_ne by_constructive_rules keeping_private_names with_pinned_visibility
+
 port_direct_simp_rules
+
+port_defeq_tags
 
 port_grind_pattern Fin.ofNat_zero
 port_grind_pattern Fin.val_sub
@@ -418,7 +425,5 @@ port_grind_pattern Fin.cases_succ
 port_grind_pattern Fin.cases_succ'
 port_grind_pattern Fin.addCases_left
 port_grind_pattern Fin.addCases_right
-
-port_defeq_tags
 
 port_ext Omega.Fin.ext

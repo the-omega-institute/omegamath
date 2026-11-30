@@ -50,6 +50,62 @@ port_definition Float.mul with_native_code keeping_private_names with_pinned_vis
 port_definition instMulFloat with_native_code keeping_private_names with_pinned_visibility
 port_definition Float.neg with_native_code keeping_private_names with_pinned_visibility
 
-attribute [instance] Omega.Float._sizeOf_inst Omega.instDecidableEqFloat Omega.instNonemptyFloat
-attribute [instance] Omega.instMulFloat Omega.instDivFloat
-attribute [instance] Omega.instBEqFloat Omega.instToStringFloat Omega.instInhabitedFloat
+attribute [local instance] Omega.Float._sizeOf_inst Omega.instDecidableEqFloat Omega.instNonemptyFloat
+attribute [local instance] Omega.instMulFloat Omega.instDivFloat
+attribute [local instance] Omega.instBEqFloat Omega.instToStringFloat Omega.instInhabitedFloat
+
+port_definition Float.abs with_native_code keeping_private_names with_pinned_visibility
+port_definition Float.add with_native_code keeping_private_names with_pinned_visibility
+port_definition Float.le with_native_code keeping_private_names with_pinned_visibility
+port_definition instLEFloat with_native_code keeping_private_names with_pinned_visibility
+port_definition Float.decLe with_native_code keeping_private_names with_pinned_visibility
+port_definition Float.lt with_native_code keeping_private_names with_pinned_visibility
+port_definition instLTFloat with_native_code keeping_private_names with_pinned_visibility
+port_definition Float.decLt with_native_code keeping_private_names with_pinned_visibility
+port_definition Float.fma with_native_code keeping_private_names with_pinned_visibility
+port_definition Float.isFinite with_native_code keeping_private_names with_pinned_visibility
+port_definition Float.isInf with_native_code keeping_private_names with_pinned_visibility
+port_definition Float.isNaN with_native_code keeping_private_names with_pinned_visibility
+port_definition Float.repr with_native_code keeping_private_names with_pinned_visibility
+port_definition Float.sqrt with_native_code keeping_private_names with_pinned_visibility
+port_definition Float.sub with_native_code keeping_private_names with_pinned_visibility
+port_definition Float.toUInt16 with_native_code keeping_private_names with_pinned_visibility
+port_definition Float.toUInt32 with_native_code keeping_private_names with_pinned_visibility
+port_definition Float.toUInt64 with_native_code keeping_private_names with_pinned_visibility
+port_definition Float.toUInt8 with_native_code keeping_private_names with_pinned_visibility
+port_definition Float.toUSize with_native_code keeping_private_names with_pinned_visibility
+port_definition UInt16.toFloat with_native_code keeping_private_names with_pinned_visibility
+port_definition UInt32.toFloat with_native_code keeping_private_names with_pinned_visibility
+port_definition UInt8.toFloat with_native_code keeping_private_names with_pinned_visibility
+port_definition USize.toFloat with_native_code keeping_private_names with_pinned_visibility
+port_definition instAddFloat with_native_code keeping_private_names with_pinned_visibility
+port_definition instMaxFloat with_native_code keeping_private_names with_pinned_visibility
+port_definition instMinFloat with_native_code keeping_private_names with_pinned_visibility
+port_definition instNegFloat with_native_code keeping_private_names with_pinned_visibility
+port_definition instReprAtomFloat with_native_code keeping_private_names with_pinned_visibility
+port_definition instReprFloat with_native_code keeping_private_names with_pinned_visibility
+port_definition instSubFloat with_native_code keeping_private_names with_pinned_visibility
+
+attribute [instance] Omega.Float._sizeOf_inst
+attribute [instance] Omega.instDecidableEqFloat
+attribute [instance] Omega.instNonemptyFloat
+attribute [instance] Omega.instAddFloat
+attribute [instance] Omega.instSubFloat
+attribute [instance] Omega.instMulFloat
+attribute [instance] Omega.instDivFloat
+attribute [instance] Omega.instNegFloat
+attribute [instance] Omega.instLTFloat
+attribute [instance] Omega.instLEFloat
+attribute [instance] Omega.instBEqFloat
+attribute [instance] Omega.Float.decLt
+attribute [instance] Omega.Float.decLe
+attribute [instance] Omega.instToStringFloat
+attribute [instance] Omega.instInhabitedFloat
+attribute [instance] Omega.instReprFloat
+attribute [instance] Omega.instReprAtomFloat
+attribute [instance] Omega.instMinFloat
+attribute [instance] Omega.instMaxFloat
+
+port_direct_simp_rules
+
+port_grind_pattern Float.ofModel.sizeOf_spec
