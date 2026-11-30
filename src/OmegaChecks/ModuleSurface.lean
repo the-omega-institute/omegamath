@@ -1291,29 +1291,30 @@ private def checkRewriteEquationType (strict pinned : Environment) (name : Name)
   let some b := pinned.find? original | throw <| IO.userError s!"missing pinned theorem {original}"
   let owner := strict.header.moduleNames[(strict.getModuleIdxFor? name).get!]!
   let splitOwner := counterpart owner
-  let (model, ty) ← if (finitePatternSplit owner || splitOwner == `Init.Data.String.Lemmas.Pattern.Split.Basic) &&
-      pinned.contains `String.Slice.Pattern.Model.split then do
-    let model ← importModules #[{module := `OmegaChecks.InitPort.CharacterSplit},
-      {module := `OmegaChecks.InitPort.SearcherSplit}, {module := splitOwner}] {}
-    let rename := fun n =>
-      let official := InitKernelPort.originalName n
-      match InitPort.PatternMatch.rules.find? (fun r => r.original == `String.Slice.Pattern.Model.split && r.helper == official) with
-      | some rule => rule.reference
-      | none => official
-    pure (model, InitKernelPort.translate rename a.type)
-  else if (strict.getModuleIdxFor? name).any (fun idx => finitePatternFind strict.header.moduleNames[idx]!) then do
-    let owner := pinned.header.moduleNames[(pinned.getModuleIdxFor? original).get!]!
-    let model ← importModules #[{module := `OmegaChecks.InitPort.LawfulLoop}, {module := owner}] {}
-    let rename := fun n =>
-      let official := InitKernelPort.originalName n
-      match InitPort.LawfulLoop.finiteInstances.find? (fun r => r.helper == official) with
-      | some rule => rule.reference
-      | none => official
-    pure (model, InitKernelPort.translate rename a.type)
-  else pure (pinned, InitKernelPort.translate InitKernelPort.originalName a.type)
-  unless a.levelParams == b.levelParams && (Kernel.check model {} ty).isOk &&
-      Kernel.isDefEqGuarded model {} ty b.type do
-    throw <| IO.userError s!"rewrite equation differs from {original}"
+  let checkType (model : Environment) (rename : Name → Name) : IO Unit := do
+    let ty := InitKernelPort.translate rename a.type
+    unless a.levelParams == b.levelParams && (Kernel.check model {} ty).isOk &&
+        Kernel.isDefEqGuarded model {} ty b.type do
+      throw <| IO.userError s!"rewrite equation differs from {original}"
+  if (finitePatternSplit owner || splitOwner == `Init.Data.String.Lemmas.Pattern.Split.Basic) &&
+      pinned.contains `String.Slice.Pattern.Model.split then
+    unsafe withImportModules #[{module := `OmegaChecks.InitPort.CharacterSplit},
+        {module := `OmegaChecks.InitPort.SearcherSplit}, {module := splitOwner}] {} fun model =>
+      checkType model fun n =>
+        let official := InitKernelPort.originalName n
+        match InitPort.PatternMatch.rules.find? (fun r => r.original == `String.Slice.Pattern.Model.split && r.helper == official) with
+        | some rule => rule.reference
+        | none => official
+  else if finitePatternFind owner then
+    let originalOwner := pinned.header.moduleNames[(pinned.getModuleIdxFor? original).get!]!
+    unsafe withImportModules #[{module := `OmegaChecks.InitPort.LawfulLoop}, {module := originalOwner}] {} fun model =>
+      checkType model fun n =>
+        let official := InitKernelPort.originalName n
+        match InitPort.LawfulLoop.finiteInstances.find? (fun r => r.helper == official) with
+        | some rule => rule.reference
+        | none => official
+  else
+    checkType pinned InitKernelPort.originalName
 
 private def finiteCollectorHead? (head : Name) : Option Name := do
   guard <| [`Std.Iter, `Std.IterM].contains head.getPrefix &&
@@ -1728,6 +1729,12 @@ def check (strict : Environment) (full? : Option Environment := none) : IO (Arra
     #[`OmegaInit.Notation, `OmegaInit.Data.Array.Subarray, `OmegaInit.Data.Range.Basic,
       `OmegaInit.Data.BitVec.Basic, `OmegaInit.Data.ToString.Macro, `OmegaInit.Data.Format.Macro].contains owner
   let pinned ← importModules (pinnedOwners.map fun n => {module := counterpart n, importAll := true}) {}
+  -- All consumers consult the same strict and pinned environments for owner-local elaboration.
+  let checkedOwners ← IO.mkRef ({} : NameSet)
+  let checkOwner (owner : Name) (idx : ModuleIdx) : IO Unit := do
+    unless (← checkedOwners.get).contains owner do
+      checkElaboration strict full (some pinned) owner idx
+      checkedOwners.modify (·.insert owner)
   for port in strict.allImportedModuleNames do
     if !isBasis port then continue
     let some idx := strict.getModuleIdx? port | throw <| IO.userError s!"missing module {port}"
@@ -1767,7 +1774,7 @@ def check (strict : Environment) (full? : Option Environment := none) : IO (Arra
             (expected.map InitKernelPort.portName).qsort Name.quickLt == actual.qsort Name.quickLt &&
             actual.all (fun n => strict.getModuleIdxFor? n == some idx && (IR.findEnvDecl strict n).isSome) do
           throw <| IO.userError s!"incorrect literal declaration metadata in {port}"
-      checkElaboration strict full (some pinned) port idx
+      checkOwner port idx
       if port == `OmegaInit.Data.Nat.ToString then
         let some i := reference.getModuleIdx? official | throw <| IO.userError "missing pinned natural digit rules"
         let ext := Meta.Grind.normExt.ext
@@ -1935,7 +1942,7 @@ def check (strict : Environment) (full? : Option Environment := none) : IO (Arra
       -- Diagnose the port's own public registrations before those of a re-export.
       for owner in port :: (visible.erase port).toList do
         let some idx := strict.getModuleIdx? owner | throw <| IO.userError s!"missing module {owner}"
-        if owner != port then checkElaboration strict full (some pinned) owner idx
+        if owner != port then checkOwner owner idx
         let data := strict.header.moduleData[idx]!
         checkStructures strict reference full pinned owner idx
         checkInstances strict reference owner idx
