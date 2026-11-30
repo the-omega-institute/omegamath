@@ -81,7 +81,7 @@ port_proof Array.zip_of_prod by_constructive_rules keeping_private_names with_pi
 port_proof Array.zip_replicate by_constructive_rules keeping_private_names with_pinned_visibility
 port_private_declaration Array.zipWithAll_replicate._simp_1_1 by_reflexivity
 port_private_declaration Array.zipWith_replicate._simp_1_1 by_reflexivity
-port_private_declaration Array.zip.eq_1 by_reflexivity
+port_private_declaration Array.zip.eq_1 by_reflexivity exposing_proof
 port_private_declaration Array.zip_replicate._simp_1_1 by_reflexivity
 
 port_grind_pattern Array.getElem?_zipWith
