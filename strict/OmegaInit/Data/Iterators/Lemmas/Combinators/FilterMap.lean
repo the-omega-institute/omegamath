@@ -225,6 +225,13 @@ port_finite_proof Std.Iter.fold_map from OmegaChecks.InitPort.Alternatives.Itera
 port_private_finite_proof Std.IterM.DefaultConsumers.forIn'_eq_match_step.match_3.eq_2
 port_private_finite_proof Std.IterM.DefaultConsumers.forIn'_eq_match_step.match_3.eq_1
 
+port_private_declaration Std.Iter.step_filterWithPostcondition.match_1_5 by_constructive_rules keeping_private_names with_native_code
+port_private_declaration Std.Iter.step_filterM.match_1_5 by_constructive_rules keeping_private_names with_native_code
+port_private_declaration Std.Iter.step_filterMapWithPostcondition.match_1_5 by_constructive_rules keeping_private_names with_native_code
+port_private_declaration Std.Iter.step_filterMapM.match_1_5 by_constructive_rules keeping_private_names with_native_code
+port_private_declaration Std.Iter.step_mapM.match_1_3 by_constructive_rules keeping_private_names with_native_code
+port_private_declaration Std.Iter.step_mapWithPostcondition.match_1_3 by_constructive_rules keeping_private_names with_native_code
+
 attribute [cbv_eval] Omega.Std.Iter.toList_filterMap Omega.Std.Iter.toList_map Omega.Std.Iter.toList_filter
 attribute [cbv_eval] Omega.Std.Iter.toArray_filterMap Omega.Std.Iter.toArray_map Omega.Std.Iter.toArray_filter
 port_direct_simp_rules
