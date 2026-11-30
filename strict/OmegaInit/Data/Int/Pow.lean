@@ -31,3 +31,9 @@ port_private_declaration Int.pow_lt_pow_of_lt._proof_1_3 keeping_private_names f
 port_proof Int.pow_lt_pow_of_lt by_constructive_rules keeping_private_names with_pinned_visibility
 
 port_direct_simp_rules
+
+port_proof Int.pow_ne_zero by_constructive_rules keeping_private_names with_pinned_visibility
+
+port_proof Int.mul_pow by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration Int.zero_pow.match_1_1 by_constructive_rules keeping_private_names
+port_proof Int.zero_pow by_constructive_rules keeping_private_names with_pinned_visibility

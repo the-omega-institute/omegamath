@@ -60,7 +60,7 @@ namespace Omega.Function
 export _root_.Function (comp_apply comp_const comp_def comp_id const_apply const_comp false_comp id_comp true_comp)
 end Omega.Function
 namespace Omega.HEq
-export _root_.HEq (comm ndrec ndrecOn subst symm trans)
+export _root_.HEq (comm homo_ndrec ndrec ndrecOn subst symm trans)
 end Omega.HEq
 namespace Omega.HasEquiv
 export _root_.HasEquiv (Equiv casesOn mk rec recOn)

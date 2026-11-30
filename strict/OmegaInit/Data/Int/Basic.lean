@@ -30,7 +30,11 @@ end Int
 end Omega
 
 port_definition Int._sizeOf_1 with_pinned_visibility
-port_definition Int._sizeOf_inst with_pinned_visibility
+port_structural_code Int._sizeOf_1 on_arg 1 using
+  fun a => Omega.Int.casesOn (motive := fun _ => Nat) a
+    (fun n => Nat.add (Nat.succ Nat.zero) n)
+    (fun n => Nat.add (Nat.succ Nat.zero) n)
+port_definition Int._sizeOf_inst with_native_code with_pinned_visibility
 attribute [instance] Omega.Int._sizeOf_inst
 
 port_definition Int.negOfNat.match_1 with_native_code

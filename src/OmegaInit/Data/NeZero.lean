@@ -6,7 +6,7 @@ public import OmegaInit.Data.Zero
 /-! Namespace aliases to the pinned public interface. -/
 public section
 namespace Omega
-export _root_ (NeZero instNeZeroNatHAdd_1)
+export _root_ (NeZero instNeZeroNatHAdd_1 instNeZeroNatHMul)
 end Omega
 namespace Omega.NeZero
 export _root_.NeZero (casesOn mk ne ne' out rec recOn)

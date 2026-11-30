@@ -873,3 +873,9 @@ port_proof ForInStep.yield.inj by_constructive_rules keeping_private_names with_
 port_proof Prod.mk.inj by_constructive_rules keeping_private_names with_pinned_visibility
 
 port_proof beq_false_of_ne by_constructive_rules keeping_private_names with_pinned_visibility
+
+port_definition HEq.homo_ndrec with_native_code keeping_private_names with_pinned_visibility
+
+namespace HEq
+export _root_.Omega.HEq (homo_ndrec)
+end HEq

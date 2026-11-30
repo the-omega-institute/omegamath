@@ -92,7 +92,7 @@ public def usesRoot (name : Name) := primitiveName name || reservedEquation name
 public def defeqTagModule (owner : Name) : Bool :=
   #[`OmegaInit.Data.Vector.Attach, `OmegaInit.Data.Vector.MapIdx, `OmegaInit.Data.Vector.Range,
     `OmegaInit.Data.Array.Count, `OmegaInit.Data.Array.Find, `OmegaInit.Data.Array.Range,
-    `OmegaInit.Data.Array.Sort.Lemmas, `OmegaInit.Data.Array.MapIdx, `OmegaInit.Data.List.MapIdx,
+    `OmegaInit.Data.Dyadic.Basic, `OmegaInit.Data.Array.Sort.Lemmas, `OmegaInit.Data.Array.MapIdx, `OmegaInit.Data.List.MapIdx,
     `OmegaInit.Data.List.Sort.Impl, `OmegaInit.Data.List.Nat.Range, `OmegaInit.Data.List.Range, `OmegaInit.Data.List.Zip,
     `OmegaInit.Data.Array.Zip, `OmegaInit.Data.Array.Nat, `OmegaInit.Data.Vector.Nat, `OmegaInit.Data.Vector.Int, `OmegaInit.Data.Array.Int,
     `OmegaInit.Data.Array.TakeDrop, `OmegaInit.Data.List.Nat.Pairwise,
@@ -136,7 +136,7 @@ public def defeqTagModule (owner : Name) : Bool :=
 public def directSimpModule (owner : Name) : Bool :=
   [`OmegaInit.Data.Vector.Attach, `OmegaInit.Data.Vector.MapIdx, `OmegaInit.Data.Vector.Range, `OmegaInit.Data.Vector.Zip,
     `OmegaInit.Data.Array.Count, `OmegaInit.Data.Array.Find, `OmegaInit.Data.Array.Range,
-    `OmegaInit.Data.Array.Sort.Lemmas, `OmegaInit.Data.Array.MapIdx, `OmegaInit.Data.List.MapIdx,
+    `OmegaInit.Data.Dyadic.Basic, `OmegaInit.Data.Array.Sort.Lemmas, `OmegaInit.Data.Array.MapIdx, `OmegaInit.Data.List.MapIdx,
     `OmegaInit.Data.Rat.Lemmas, `OmegaInit.Data.List.Sort.Lemmas,
     `OmegaInit.Data.List.Nat.Range, `OmegaInit.Data.List.Nat.Sublist,
     `OmegaInit.Data.List.Nat.Sum, `OmegaInit.Data.List.Range, `OmegaInit.Data.List.Zip,

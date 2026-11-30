@@ -215,6 +215,16 @@ port_proof Int.lt_ediv_mul by_constructive_rules keeping_private_names with_pinn
 port_proof Int.mul_lt_mul_right by_constructive_rules keeping_private_names with_pinned_visibility
 port_proof Int.ediv_self by_constructive_rules keeping_private_names with_pinned_visibility
 
+port_alternative_proof Int.neg_emod_two from OmegaChecks.InitPort.Alternatives.Integer by_constructive_rules keeping_private_names
+port_proof Int.le_ediv_iff_mul_le by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.ediv_eq_iff_of_pos by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration Int.ediv_ediv_of_pos by_constructive_rules keeping_private_names
+port_proof Int.ediv_ediv_of_nonneg by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.mul_ediv_mul_of_pos_left by_constructive_rules keeping_private_names with_pinned_visibility
+
+port_alternative_proof Int.fdiv_eq_ediv from OmegaChecks.InitPort.Alternatives.Integer.Division by_constructive_rules keeping_private_names
+port_proof Int.fdiv_eq_ediv_of_dvd by_constructive_rules keeping_private_names with_pinned_visibility
+
 port_direct_simp_rules
 
 /- Open: Int.dvd_eq_true_of_mod_eq_zero requires (a ∣ b) = True whenever a ∣ b.

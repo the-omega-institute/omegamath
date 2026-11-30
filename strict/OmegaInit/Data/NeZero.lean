@@ -15,3 +15,7 @@ port_proof instNeZeroNatHAdd_1
 attribute [instance] Omega.instNeZeroNatHAdd_1
 
 port_proof NeZero.ne' by_constructive_rules keeping_private_names with_pinned_visibility
+
+port_private_declaration instNeZeroNatHMul.match_1 by_constructive_rules keeping_private_names
+port_private_declaration instNeZeroNatHMul.match_3 by_constructive_rules keeping_private_names
+port_proof instNeZeroNatHMul by_constructive_rules keeping_private_names with_pinned_visibility

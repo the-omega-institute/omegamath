@@ -1302,7 +1302,7 @@ private def installRuntimeExtern (src : Environment) (name : Name) : CoreM Unit 
   Linter.setDeprecated (omegaName info.name) {entry with newName? := replacement}
 
 @[command_parser, builtin_command_parser] def portDefinition := leading_parser
-  "port_definition " >> ident >> optional (" with_native_code" <|> " with_meta_code") >>
+  "port_definition " >> ident >> optional (" with_native_code" <|> " with_meta_code" <|> " with_erased_proof_code") >>
     optional (" by_constructive_casts" <|> " keeping_private_names") >> optional " with_pinned_visibility"
 
 @[builtin_command_elab portDefinition] def elabPortDefinition : CommandElab := fun stx => do
@@ -1340,7 +1340,11 @@ private def installRuntimeExtern (src : Environment) (name : Name) : CoreM Unit 
     -- noncomputable. Explicit native callers require a successful compilation.
     -- The builtin thunk layout calls the named field when lowering a raw projection.
     -- Compile the field after the pinned getter implementation is available.
-    unless defn.name == `Thunk.fn do
+    if !stx[2].isNone && stx[2][0].getAtomVal == "with_erased_proof_code" then
+      let .defnInfo checked ← getConstInfo name | throwError "expected a checked strict definition"
+      let tmp := Compiler.mkUnsafeRecName name
+      compileStructuralEquation name {checked with name := tmp, all := [tmp]}
+    else if defn.name != `Thunk.fn then
       withOptions (fun opts => Elab.async.set opts false) do
         Lean.compileDecls #[name] (logErrors := !stx[2].isNone)
     -- Constructor eliminators have callable upstream code. The sparse tag makes the

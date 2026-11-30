@@ -148,7 +148,7 @@ private def hasPinnedUnbox (owner : Name) : Bool :=
 private def hasPinnedGrindPatterns (owner : Name) : Bool :=
   #[`OmegaInit.Data.Vector.Attach, `OmegaInit.Data.Vector.MapIdx, `OmegaInit.Data.Vector.Range, `OmegaInit.Data.Vector.Zip,
     `OmegaInit.Data.Array.Count, `OmegaInit.Data.Array.Find, `OmegaInit.Data.Array.Range,
-    `OmegaInit.Data.Array.Sort.Lemmas, `OmegaInit.Data.Rat.Lemmas, `OmegaInit.Data.Array.MapIdx, `OmegaInit.Data.List.MapIdx,
+    `OmegaInit.Data.Dyadic.Basic, `OmegaInit.Data.Array.Sort.Lemmas, `OmegaInit.Data.Rat.Lemmas, `OmegaInit.Data.Array.MapIdx, `OmegaInit.Data.List.MapIdx,
     `OmegaInit.Data.Array.Zip, `OmegaInit.Data.List.Nat.Range, `OmegaInit.Data.List.Nat.Sublist,
     `OmegaInit.Data.List.Range, `OmegaInit.Data.List.Zip,
     `OmegaInit.Grind.Ordered.Linarith, `OmegaInit.Data.Array.MinMax, `OmegaInit.Data.Nat.ToString,

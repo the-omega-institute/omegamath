@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 prelude
+import OmegaInit.PropLemmas
 import all OmegaInit.Prelude
 public import OmegaInit.Data.Int.Basic
 import OmegaInit.Data.Bool
@@ -561,5 +562,11 @@ port_proof Int.neg_eq_zero by_constructive_rules keeping_private_names with_pinn
 port_proof Int.neg_one_mul by_constructive_rules keeping_private_names with_pinned_visibility
 port_proof Int.negSucc_sub_one by_reflexivity with_pinned_visibility
 attribute [defeq] Omega.Int.negSucc_sub_one
+
+port_proof Int.eq_neg_of_eq_neg by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.eq_neg_comm by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.sub_eq_iff_eq_add by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.mul_ne_zero_iff by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.neg_ne_zero by_constructive_rules keeping_private_names with_pinned_visibility
 
 port_direct_simp_rules

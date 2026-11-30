@@ -54,7 +54,7 @@ public import OmegaInit.Data.BitVec
 public import OmegaInit.Data.Bool
 public import OmegaInit.Data.ByteArray
 public import OmegaInit.Data.Char
-public import OmegaInit.Data.Dyadic.Basic
+public import OmegaInit.Data.Dyadic
 public import OmegaInit.Data.Erased
 public import OmegaInit.Data.Fin
 public import OmegaInit.Data.Fin.Basic

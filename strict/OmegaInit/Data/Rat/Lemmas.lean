@@ -378,5 +378,7 @@ port_grind_pattern Rat.min_def
 port_grind_pattern Rat.abs_zero
 port_grind_pattern Rat.abs_neg
 
+port_proof Rat.intCast_add._simp_1 by_constructive_rules keeping_private_names with_pinned_visibility
+
 port_direct_simp_rules
 port_defeq_tags

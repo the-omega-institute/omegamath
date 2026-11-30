@@ -1,0 +1,30 @@
+/-
+Copyright (c) 2025 Lean FRO, LLC. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Kim Morrison, Robin Arnez
+-/
+module
+
+prelude
+public import OmegaInit.Data.Dyadic.Basic
+public import OmegaInit.Grind.Ordered.Ring
+import OmegaInit.Data.Rat.Lemmas
+
+port_proof Dyadic.instCommRing._proof_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Dyadic.instCommRing._proof_2 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Dyadic.instCommRing._proof_3 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Dyadic.instCommRing._proof_4 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Dyadic.instCommRing._proof_5 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Dyadic.instCommRing._proof_6 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Dyadic.instCommRing._proof_7 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Dyadic.instCommRing._proof_8 by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Dyadic.instCommRing with_native_code keeping_private_names with_pinned_visibility
+port_proof Dyadic.instIsCharPOfNatNat by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration Dyadic.instNoNatZeroDivisors._simp_1 by_constructive_rules keeping_private_names
+port_proof Dyadic.instNoNatZeroDivisors by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Dyadic.instOrderedRing by_constructive_rules keeping_private_names with_pinned_visibility
+
+attribute [instance] Omega.Dyadic.instCommRing
+attribute [instance] Omega.Dyadic.instIsCharPOfNatNat
+attribute [instance] Omega.Dyadic.instNoNatZeroDivisors
+attribute [instance] Omega.Dyadic.instOrderedRing
