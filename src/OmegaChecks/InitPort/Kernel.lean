@@ -485,7 +485,15 @@ partial def visit (n : Name) : M Bool := do
         OmegaChecks.InitPort.UnsafeRuntime.observerSymbol? c.base owner n true == some symbol
     let checkedWrite := OmegaChecks.InitPort.ReferencePut.isOriginal ci false &&
       OmegaChecks.InitPort.ReferencePut.isOriginal i true
-    if i.isAxiom || (i.isUnsafe && !(checkedArray || checkedObserver || checkedWrite)) ||
+    let checkedSyntax ← match ci, i with
+      | .defnInfo native, .defnInfo impl =>
+        if OmegaChecks.InitPort.SyntaxArray.supported n && OmegaChecks.InitPort.UnsafeImplementation.isImplementation i &&
+            i.levelParams == ci.levelParams && i.type.equal (translate portName ci.type) then do
+          OmegaChecks.InitPort.SyntaxArray.check c.referenceTemplates native (translate originalName impl.value)
+          pure true
+        else pure false
+      | _, _ => pure false
+    if i.isAxiom || (i.isUnsafe && !(checkedArray || checkedObserver || checkedWrite || checkedSyntax)) ||
         i.isPartial || (i matches .quotInfo _) || !verifiedSeedOwner c ci i owner then
       return ← record n (.blocked "unverified seed name or wrong seed owner")
     return ← record n .existing
@@ -869,6 +877,7 @@ def run (strictPath artifacts : System.FilePath) (outPath : String) (exclude : S
   -- All implementation templates refer to the same pinned Lean environment.
   let templates ← importModules #[
     {module := `OmegaChecks.InitPort.Alternatives}, {module := `OmegaChecks.InitPort.PatternMatch},
+    {module := `OmegaChecks.InitPort.SyntaxArray, importAll := true},
     {module := `OmegaChecks.InitPort.LogicalHandle}, {module := `OmegaChecks.InitPort.TypeName},
     {module := `OmegaChecks.InitInventory.FiniteSliceTypes}, {module := `OmegaChecks.InitPort.LawfulLoop},
     {module := `OmegaChecks.InitPort.BufferReference, importAll := true},
