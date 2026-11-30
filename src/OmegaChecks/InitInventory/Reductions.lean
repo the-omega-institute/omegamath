@@ -257,6 +257,7 @@ private def replayWitnesses (env : Environment) : IO Unit := do
      ``ArrowNormalization.dependentOfPropDomain, ``ArrowNormalization.contextualOfDependent,
      ``ArrowNormalization.dependentOfInhabited, ``iteIffLeftIffPropext, ``iteIffRightIffPropext,
      ``leftIffIteIffPropext, ``rightIffIteIffPropext] ++
+    SymbolicComparison.witnesses ++
     ContainerEquality.witnesses.map (fun row => row.2.2) ++
     [``ConstructorNormalization.propextOfDecision, ``ConstructorNormalization.successorIffAddCancel,
      ``ConstructorNormalization.consIffPrefixEquality, ``ConstructorNormalization.addCancelOfSucc,

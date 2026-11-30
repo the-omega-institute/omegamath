@@ -69,4 +69,7 @@ port_proof Lean.Grind.smul_int_eq_mul by_constructive_rules keeping_private_name
 port_proof Lean.Grind.smul_nat_eq_mul by_constructive_rules keeping_private_names with_pinned_visibility
 port_proof Lean.Grind.zero_sub by_constructive_rules keeping_private_names with_pinned_visibility
 
+port_private_declaration Lean.Grind.forall_or_forall.match_1_1 keeping_private_names
+port_private_declaration Lean.Grind.forall_forall_or.match_1_1 keeping_private_names
+
 port_defeq_tags

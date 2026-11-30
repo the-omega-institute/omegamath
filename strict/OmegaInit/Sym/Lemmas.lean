@@ -33,6 +33,21 @@ port_alternative_proof Lean.Sym.ite_of_decide_eq_true_congr from OmegaChecks.Ini
 port_proof Lean.Sym.ite_true by_constructive_casts
 port_proof Lean.Sym.ite_true_congr by_constructive_casts
 
+/- SymbolicComparison in OmegaChecks.InitInventory.EqualityNormalization pairs the
+positive and negative rules for each numeric or character comparison, Boolean
+equality and string equality. A pair is equivalent to equality of all logically
+equivalent observations of that relation, together with normalization of one
+successful observation to True and one failed observation to False. For Fin and
+BitVec the characterization quantifies over all widths, including width zero.
+The divisibility equivalences take the decision procedure explicitly, and their
+specializations at the pinned decisions have the original types. String order is
+characterized by StringComparison below.
+
+The positive equality rule alone is equivalent to identifying (a = a) with True
+for every a, by eqTrueIffDiagonal. The four contextual rules for conjunction and
+disjunction are equivalent to their normalized True/False-antecedent cases.
+Given the full eq_self rule, ne_self is equivalent to (¬ True) = False. -/
+
 /- Open original types. The pinned proof of each declaration below uses propext.
 Lean.Sym.and_eq_false_left Lean.Sym.and_eq_left Lean.Sym.ne_self Lean.Sym.not_false_eq
 Lean.Sym.not_true_eq Lean.Sym.or_eq_right Lean.Sym.or_eq_true_left Lean.Sym.BitVec.eq_eq_false

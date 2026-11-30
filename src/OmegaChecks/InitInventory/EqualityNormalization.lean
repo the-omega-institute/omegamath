@@ -418,6 +418,224 @@ def equivalences : List (Name × Name × Name) := [
 
 end StringComparison
 
+namespace SymbolicComparison
+
+
+/-- The relation has the same proposition on equivalent observations and identifies
+one successful observation with True and one unsuccessful observation with False. -/
+def Boundary {ι : Type u} (r : ι → Prop) (pos neg : ι) : Prop :=
+  (∀ i j, (r i ↔ r j) → r i = r j) ∧ r pos = True ∧ r neg = False
+
+private def Pos {ι : Type u} (r : ι → Prop) [DecidablePred r] : Prop :=
+  ∀ i, decide (r i) = true → r i = True
+
+private def Neg {ι : Type u} (r : ι → Prop) [DecidablePred r] : Prop :=
+  ∀ i, decide (r i) = false → r i = False
+
+private theorem boundaryIff {ι : Type u} (r : ι → Prop) [DecidablePred r] (pos neg : ι)
+    (hp : r pos) (hn : ¬r neg) : Pos r ∧ Neg r ↔ Boundary r pos neg := by
+  constructor
+  · rintro ⟨yes, no⟩
+    refine ⟨?_, yes pos (decide_eq_true hp), no neg (decide_eq_false hn)⟩
+    intro i j eqv
+    cases d : decide (r i) with
+    | false => exact (no i d).trans (no j (decide_eq_false (fun h => of_decide_eq_false d (eqv.mpr h)))).symm
+    | true => exact (yes i d).trans (yes j (decide_eq_true (eqv.mp (of_decide_eq_true d)))).symm
+  · rintro ⟨cohere, yes, no⟩
+    constructor
+    · intro i h
+      exact (cohere i pos ⟨fun _ => hp, fun _ => of_decide_eq_true h⟩).trans yes
+    · intro i h
+      exact (cohere i neg ⟨fun hi => (of_decide_eq_false h hi).elim, fun hn' => (hn hn').elim⟩).trans no
+
+theorem binary {α : Type u} (r : α → α → Prop) [DecidableRel r] (x y z w : α)
+    (hp : r x y) (hn : ¬r z w) :
+    ((∀ a b, decide (r a b) = true → r a b = True) ∧
+     (∀ a b, decide (r a b) = false → r a b = False)) ↔
+    Boundary (fun t : α × α => r t.1 t.2) (x,y) (z,w) := by
+  apply Iff.trans _ (boundaryIff (fun t : α × α => r t.1 t.2) (x,y) (z,w) hp hn)
+  exact ⟨fun ⟨yes, no⟩ => ⟨fun (a,b) => yes a b, fun (a,b) => no a b⟩,
+         fun ⟨yes, no⟩ => ⟨fun a b => yes (a,b), fun a b => no (a,b)⟩⟩
+
+/-- Observations at distinct widths can be compared whenever both have the same truth value. -/
+theorem indexed {α : Nat → Type u} (r : {n : Nat} → α n → α n → Prop)
+    [d : ∀ n, DecidableRel (@r n)] (x y z w : α 2) (hp : r x y) (hn : ¬r z w) :
+    ((∀ {n} (a b : α n), decide (r a b) = true → r a b = True) ∧
+     (∀ {n} (a b : α n), decide (r a b) = false → r a b = False)) ↔
+    Boundary (fun t : (Σ n, α n × α n) => r t.2.1 t.2.2) ⟨2,x,y⟩ ⟨2,z,w⟩ := by
+  let obs := fun t : (Σ n, α n × α n) => r t.2.1 t.2.2
+  letI : DecidablePred obs := fun t => d t.1 t.2.1 t.2.2
+  apply Iff.trans _ (boundaryIff obs _ _ hp hn)
+  constructor
+  · rintro ⟨yes,no⟩
+    exact ⟨fun ⟨_,a,b⟩ => yes a b, fun ⟨_,a,b⟩ => no a b⟩
+  · rintro ⟨yes,no⟩
+    exact ⟨fun {n} a b => yes ⟨n,a,b⟩, fun {n} a b => no ⟨n,a,b⟩⟩
+
+/-- For equality, the whole positive rule reduces further to its diagonal by equality elimination. -/
+def Diagonal (α : Type u) : Prop := ∀ a : α, (a = a) = True
+
+theorem eqTrueIffDiagonal (α : Type u) [DecidableEq α] :
+    (∀ a b : α, decide (a = b) = true → (a = b) = True) ↔ Diagonal α := by
+  constructor
+  · exact fun rule a => rule a a (decide_eq_true rfl)
+  · intro diagonal a b h
+    cases of_decide_eq_true h
+    exact diagonal a
+
+abbrev ratZero : Rat := ⟨0, 1, by decide, rfl⟩
+
+abbrev ratOne : Rat := ⟨1, 1, by decide, rfl⟩
+
+abbrev finZero : Fin 2 := ⟨0, by decide⟩
+
+abbrev finOne : Fin 2 := ⟨1, by decide⟩
+
+local macro "compare_type " rule:ident yes:ident no:ident carrier:term:arg rel:term:arg
+    pos₁:term:arg pos₂:term:arg neg₁:term:arg neg₂:term:arg : command =>
+  `(theorem $rule : (type_of% @$yes) ∧ (type_of% @$no) ↔
+      Boundary (fun t : $carrier × $carrier => ($rel) t.1 t.2) ($pos₁,$pos₂) ($neg₁,$neg₂) :=
+    binary ($rel) $pos₁ $pos₂ $neg₁ $neg₂ (by decide) (by decide))
+
+local macro "compare_width " rule:ident yes:ident no:ident carrier:term:arg rel:term:arg
+    pos₁:term:arg pos₂:term:arg neg₁:term:arg neg₂:term:arg : command =>
+  `(theorem $rule : (type_of% @$yes) ∧ (type_of% @$no) ↔
+      Boundary (fun t : (Σ n, $carrier n × $carrier n) => ($rel) t.2.1 t.2.2)
+        ⟨2, $pos₁, $pos₂⟩ ⟨2, $neg₁, $neg₂⟩ :=
+    indexed (α := $carrier) (fun {n} (a b : $carrier n) => ($rel) a b)
+      $pos₁ $pos₂ $neg₁ $neg₂ (by decide) (by decide))
+
+compare_type natLt Lean.Sym.Nat.lt_eq_true Lean.Sym.Nat.lt_eq_false Nat (· < ·) 0 1 1 0
+compare_type intLt Lean.Sym.Int.lt_eq_true Lean.Sym.Int.lt_eq_false Int (· < ·) 0 1 1 0
+compare_type ratLt Lean.Sym.Rat.lt_eq_true Lean.Sym.Rat.lt_eq_false Rat (· < ·) ratZero ratOne ratOne ratZero
+compare_type int8Lt Lean.Sym.Int8.lt_eq_true Lean.Sym.Int8.lt_eq_false Int8 (· < ·) 0 1 1 0
+compare_type int16Lt Lean.Sym.Int16.lt_eq_true Lean.Sym.Int16.lt_eq_false Int16 (· < ·) 0 1 1 0
+compare_type int32Lt Lean.Sym.Int32.lt_eq_true Lean.Sym.Int32.lt_eq_false Int32 (· < ·) 0 1 1 0
+compare_type int64Lt Lean.Sym.Int64.lt_eq_true Lean.Sym.Int64.lt_eq_false Int64 (· < ·) 0 1 1 0
+compare_type uInt8Lt Lean.Sym.UInt8.lt_eq_true Lean.Sym.UInt8.lt_eq_false UInt8 (· < ·) 0 1 1 0
+compare_type uInt16Lt Lean.Sym.UInt16.lt_eq_true Lean.Sym.UInt16.lt_eq_false UInt16 (· < ·) 0 1 1 0
+compare_type uInt32Lt Lean.Sym.UInt32.lt_eq_true Lean.Sym.UInt32.lt_eq_false UInt32 (· < ·) 0 1 1 0
+compare_type uInt64Lt Lean.Sym.UInt64.lt_eq_true Lean.Sym.UInt64.lt_eq_false UInt64 (· < ·) 0 1 1 0
+compare_width finLt Lean.Sym.Fin.lt_eq_true Lean.Sym.Fin.lt_eq_false Fin (· < ·) finZero finOne finOne finZero
+compare_width bitVecLt Lean.Sym.BitVec.lt_eq_true Lean.Sym.BitVec.lt_eq_false BitVec (· < ·) 0 1 1 0
+compare_type charLt Lean.Sym.Char.lt_eq_true Lean.Sym.Char.lt_eq_false Char (· < ·) 'a' 'b' 'b' 'a'
+compare_type natLe Lean.Sym.Nat.le_eq_true Lean.Sym.Nat.le_eq_false Nat (· ≤ ·) 0 1 1 0
+compare_type intLe Lean.Sym.Int.le_eq_true Lean.Sym.Int.le_eq_false Int (· ≤ ·) 0 1 1 0
+compare_type ratLe Lean.Sym.Rat.le_eq_true Lean.Sym.Rat.le_eq_false Rat (· ≤ ·) ratZero ratOne ratOne ratZero
+compare_type int8Le Lean.Sym.Int8.le_eq_true Lean.Sym.Int8.le_eq_false Int8 (· ≤ ·) 0 1 1 0
+compare_type int16Le Lean.Sym.Int16.le_eq_true Lean.Sym.Int16.le_eq_false Int16 (· ≤ ·) 0 1 1 0
+compare_type int32Le Lean.Sym.Int32.le_eq_true Lean.Sym.Int32.le_eq_false Int32 (· ≤ ·) 0 1 1 0
+compare_type int64Le Lean.Sym.Int64.le_eq_true Lean.Sym.Int64.le_eq_false Int64 (· ≤ ·) 0 1 1 0
+compare_type uInt8Le Lean.Sym.UInt8.le_eq_true Lean.Sym.UInt8.le_eq_false UInt8 (· ≤ ·) 0 1 1 0
+compare_type uInt16Le Lean.Sym.UInt16.le_eq_true Lean.Sym.UInt16.le_eq_false UInt16 (· ≤ ·) 0 1 1 0
+compare_type uInt32Le Lean.Sym.UInt32.le_eq_true Lean.Sym.UInt32.le_eq_false UInt32 (· ≤ ·) 0 1 1 0
+compare_type uInt64Le Lean.Sym.UInt64.le_eq_true Lean.Sym.UInt64.le_eq_false UInt64 (· ≤ ·) 0 1 1 0
+compare_width finLe Lean.Sym.Fin.le_eq_true Lean.Sym.Fin.le_eq_false Fin (· ≤ ·) finZero finOne finOne finZero
+compare_width bitVecLe Lean.Sym.BitVec.le_eq_true Lean.Sym.BitVec.le_eq_false BitVec (· ≤ ·) 0 1 1 0
+compare_type charLe Lean.Sym.Char.le_eq_true Lean.Sym.Char.le_eq_false Char (· ≤ ·) 'a' 'b' 'b' 'a'
+compare_type boolEq Lean.Sym.Bool.eq_eq_true Lean.Sym.Bool.eq_eq_false Bool (· = ·) false false false true
+compare_type natEq Lean.Sym.Nat.eq_eq_true Lean.Sym.Nat.eq_eq_false Nat (· = ·) 0 0 0 1
+compare_type intEq Lean.Sym.Int.eq_eq_true Lean.Sym.Int.eq_eq_false Int (· = ·) 0 0 0 1
+compare_type ratEq Lean.Sym.Rat.eq_eq_true Lean.Sym.Rat.eq_eq_false Rat (· = ·) ratZero ratZero ratZero ratOne
+compare_type int8Eq Lean.Sym.Int8.eq_eq_true Lean.Sym.Int8.eq_eq_false Int8 (· = ·) 0 0 0 1
+compare_type int16Eq Lean.Sym.Int16.eq_eq_true Lean.Sym.Int16.eq_eq_false Int16 (· = ·) 0 0 0 1
+compare_type int32Eq Lean.Sym.Int32.eq_eq_true Lean.Sym.Int32.eq_eq_false Int32 (· = ·) 0 0 0 1
+compare_type int64Eq Lean.Sym.Int64.eq_eq_true Lean.Sym.Int64.eq_eq_false Int64 (· = ·) 0 0 0 1
+compare_type uInt8Eq Lean.Sym.UInt8.eq_eq_true Lean.Sym.UInt8.eq_eq_false UInt8 (· = ·) 0 0 0 1
+compare_type uInt16Eq Lean.Sym.UInt16.eq_eq_true Lean.Sym.UInt16.eq_eq_false UInt16 (· = ·) 0 0 0 1
+compare_type uInt32Eq Lean.Sym.UInt32.eq_eq_true Lean.Sym.UInt32.eq_eq_false UInt32 (· = ·) 0 0 0 1
+compare_type uInt64Eq Lean.Sym.UInt64.eq_eq_true Lean.Sym.UInt64.eq_eq_false UInt64 (· = ·) 0 0 0 1
+compare_width finEq Lean.Sym.Fin.eq_eq_true Lean.Sym.Fin.eq_eq_false Fin (· = ·) finZero finZero finZero finOne
+compare_width bitVecEq Lean.Sym.BitVec.eq_eq_true Lean.Sym.BitVec.eq_eq_false BitVec (· = ·) 0 0 0 1
+theorem stringEq (x y : String) (h : x ≠ y) :
+    (type_of% @Lean.Sym.String.eq_eq_true) ∧ (type_of% @Lean.Sym.String.eq_eq_false) ↔
+      Boundary (fun t : String × String => t.1 = t.2) (x,x) (x,y) :=
+  binary (· = ·) x x x y rfl h
+compare_type charEq Lean.Sym.Char.eq_eq_true Lean.Sym.Char.eq_eq_false Char (· = ·) 'a' 'a' 'a' 'b'
+
+
+/-- Abstract the decision procedure. Specializing this type at the pinned
+decision yields the two original divisibility rules, in their original order. -/
+abbrev DecisionRules {α : Type u} (r : α → α → Prop) (d : DecidableRel r) :=
+  (∀ a b, @decide (r a b) (d a b) = true → r a b = True) ∧
+  (∀ a b, @decide (r a b) (d a b) = false → r a b = False)
+
+theorem natDvd (d : DecidableRel fun a b : Nat => a ∣ b) :
+    DecisionRules (fun a b : Nat => a ∣ b) d ↔
+    Boundary (fun t : Nat × Nat => t.1 ∣ t.2) (1,0) (0,1) :=
+  @binary Nat (fun a b => a ∣ b) d 1 0 0 1 ⟨0, rfl⟩ (fun ⟨_, h⟩ => Nat.noConfusion (h.trans (Nat.zero_mul _)))
+
+theorem intDvd (d : DecidableRel fun a b : Int => a ∣ b) :
+    DecisionRules (fun a b : Int => a ∣ b) d ↔
+    Boundary (fun t : Int × Int => t.1 ∣ t.2) (1,0) (0,1) :=
+  @binary Int (fun a b => a ∣ b) d 1 0 0 1 ⟨0, rfl⟩ (by
+    rintro ⟨k, h⟩
+    have zero : (0 : Int) * k = 0 := by
+      cases k with
+      | ofNat n => exact congrArg Int.ofNat (Nat.zero_mul n)
+      | negSucc n => exact congrArg Int.negOfNat (Nat.zero_mul (n + 1))
+    exact Int.one_ne_zero (h.trans zero))
+
+example : ((type_of% @Lean.Sym.Nat.dvd_eq_true) ∧ (type_of% @Lean.Sym.Nat.dvd_eq_false)) =
+    DecisionRules (fun a b : Nat => a ∣ b) inferInstance := rfl
+example : ((type_of% @Lean.Sym.Int.dvd_eq_true) ∧ (type_of% @Lean.Sym.Int.dvd_eq_false)) =
+    DecisionRules (fun a b : Int => a ∣ b) inferInstance := rfl
+
+theorem orTrueIff : (type_of% @Lean.Sym.or_eq_true_left) ↔ (type_of% @true_or) := by
+  constructor
+  · exact fun rule b => rule True b rfl
+  · intro base a b h
+    cases h
+    exact base b
+
+theorem orFalseIff : (type_of% @Lean.Sym.or_eq_right) ↔ (type_of% @false_or) := by
+  constructor
+  · exact fun rule b => rule False b rfl
+  · intro base a b h
+    cases h
+    exact base b
+
+theorem andFalseIff : (type_of% @Lean.Sym.and_eq_false_left) ↔ (type_of% @false_and) := by
+  constructor
+  · exact fun rule b => rule False b rfl
+  · intro base a b h
+    cases h
+    exact base b
+
+theorem andTrueIff : (type_of% @Lean.Sym.and_eq_left) ↔ (type_of% @true_and) := by
+  constructor
+  · exact fun rule b => rule True b rfl
+  · intro base a b h
+    cases h
+    exact base b
+
+theorem notFalseIff : (type_of% @Lean.Sym.not_false_eq) ↔ (type_of% @not_false_eq_true) := Iff.rfl
+theorem notTrueIff : (type_of% @Lean.Sym.not_true_eq) ↔ (type_of% @not_true_eq_false) := Iff.rfl
+
+theorem neSelfIff (positive : type_of% @eq_self.{u}) :
+    (type_of% @Lean.Sym.ne_self.{u}) ↔ (type_of% @not_true_eq_false) := by
+  constructor
+  · intro rule
+    let a := PUnit.unit.{u}
+    exact (congrArg Not (positive a)).symm.trans (rule a)
+  · exact fun zero {α} a => (congrArg Not (positive a)).trans zero
+
+/-- Original-type equivalences and their proof roots for empty-kernel replay. -/
+def witnesses : List Name := [
+  ``natLt, ``intLt, ``ratLt, ``int8Lt, ``int16Lt,
+  ``int32Lt, ``int64Lt, ``uInt8Lt, ``uInt16Lt, ``uInt32Lt,
+  ``uInt64Lt, ``finLt, ``bitVecLt, ``charLt, ``natLe,
+  ``intLe, ``ratLe, ``int8Le, ``int16Le, ``int32Le,
+  ``int64Le, ``uInt8Le, ``uInt16Le, ``uInt32Le, ``uInt64Le,
+  ``finLe, ``bitVecLe, ``charLe, ``boolEq, ``natEq,
+  ``intEq, ``ratEq, ``int8Eq, ``int16Eq, ``int32Eq,
+  ``int64Eq, ``uInt8Eq, ``uInt16Eq, ``uInt32Eq, ``uInt64Eq,
+  ``finEq, ``bitVecEq, ``stringEq, ``charEq, ``eqTrueIffDiagonal,
+  ``natDvd, ``intDvd, ``orTrueIff, ``orFalseIff, ``andFalseIff,
+  ``andTrueIff, ``notFalseIff, ``notTrueIff, ``neSelfIff]
+
+end SymbolicComparison
+
 namespace NaturalComparison
 
 /-- Every pair of naturals fits in one finite type. Its cardinality remains arbitrary
