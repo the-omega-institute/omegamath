@@ -67,4 +67,9 @@ port_definition Std.Iter.findSomeM?_eq_match_step.match_1 with_native_code keepi
 port_finite_proof Std.Iter.findSome?_eq_match_step from OmegaChecks.InitPort.Alternatives.FiniteLoop
 port_finite_proof Std.Iter.findSome?_toList from OmegaChecks.InitPort.Alternatives.FiniteLoop
 
+port_alternative_proof Std.Iter.isPlausibleStep_iff_step_eq from OmegaChecks.InitPort.Alternatives.Collect.Steps by_constructive_rules keeping_private_names
+port_finite_proof Std.Iter.mem_toList_iff_isPlausibleIndirectOutput from OmegaChecks.InitPort.Alternatives.Collect
+port_finite_proof Std.Iter.mem_toArray_iff_isPlausibleIndirectOutput
+
+
 port_defeq_tags
