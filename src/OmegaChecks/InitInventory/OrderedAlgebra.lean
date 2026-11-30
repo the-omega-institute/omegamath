@@ -1120,6 +1120,115 @@ namespace RingEquality
 
 open Lean.Grind Lean.Grind.CommRing
 
+/-- Equality propositions on equal and unequal values have fixed Boolean forms. -/
+def EqualityForms (α : Type) : Prop :=
+  (∀ a : α, (a = a) = (true = true)) ∧
+  (∀ a b : α, a ≠ b → (a = b) = (false = true))
+
+private theorem comparisonIff {α : Type} (test : α → α → Bool)
+    (reflect : ∀ a b, test a b = true ↔ a = b) :
+    (∀ a b, (test a b = true) = (a = b)) ↔ EqualityForms α := by
+  constructor
+  · intro rule
+    constructor
+    · intro a
+      exact (rule a a).symm.trans (congrArg (· = true) ((reflect a a).mpr rfl))
+    · intro a b ne
+      cases hit : test a b with
+      | false => exact (rule a b).symm.trans (congrArg (· = true) hit)
+      | true => exact (ne ((reflect a b).mp hit)).elim
+  · intro forms a b
+    cases hit : test a b with
+    | false =>
+      exact (forms.2 a b (fun h => Bool.noConfusion (hit.symm.trans ((reflect a b).mpr h)))).symm
+    | true =>
+      cases (reflect a b).mp hit
+      exact (forms.1 a).symm
+
+private theorem bothTrue (a b : Bool) :
+    (a && b) = true ↔ a = true ∧ b = true := by
+  cases a <;> cases b <;> constructor <;> intro h <;>
+    first | exact ⟨rfl, rfl⟩ | exact rfl | exact nomatch h | exact nomatch h.1 | exact nomatch h.2
+
+private theorem natRefl (a : Nat) : a.beq a = true := by
+  induction a with
+  | zero => rfl
+  | succ a ih => exact ih
+
+private theorem powerReflect (p q : Power) : p.beq' q = true ↔ p = q := by
+  cases p with
+  | mk x k =>
+    cases q with
+    | mk y l =>
+      constructor
+      · intro h
+        obtain ⟨hx, hk⟩ := (bothTrue _ _).mp h
+        cases Nat.eq_of_beq_eq_true hx
+        cases Nat.eq_of_beq_eq_true hk
+        rfl
+      · intro h
+        cases h
+        exact (bothTrue _ _).mpr ⟨natRefl _, natRefl _⟩
+
+private theorem monReflect (m n : Mon) : m.beq' n = true ↔ m = n := by
+  induction m generalizing n with
+  | unit => cases n <;> constructor <;> intro h <;> first | rfl | exact nomatch h
+  | mult p m ih =>
+    cases n with
+    | unit => constructor <;> intro h <;> exact nomatch h
+    | mult q n =>
+      constructor
+      · intro h
+        obtain ⟨hp, hm⟩ := (bothTrue _ _).mp h
+        cases (powerReflect p q).mp hp
+        cases (ih n).mp hm
+        rfl
+      · intro h
+        cases h
+        exact (bothTrue _ _).mpr ⟨(powerReflect ..).mpr rfl, (ih _).mpr rfl⟩
+
+private theorem intReflect (a b : Int) : a.beq' b = true ↔ a = b := by
+  cases a <;> cases b <;> constructor <;> intro h <;>
+    first | cases Nat.eq_of_beq_eq_true h; rfl | cases h; exact natRefl _ | exact nomatch h
+
+private theorem polyReflect (p q : Poly) : p.beq' q = true ↔ p = q := by
+  induction p generalizing q with
+  | num a =>
+    cases q with
+    | num b => exact ⟨fun h => congrArg Poly.num ((intReflect a b).mp h),
+        fun h => (intReflect a b).mpr (Poly.num.inj h)⟩
+    | add => constructor <;> intro h <;> exact nomatch h
+  | add a m p ih =>
+    cases q with
+    | num => constructor <;> intro h <;> exact nomatch h
+    | add b n q =>
+      constructor
+      · intro h
+        obtain ⟨ha, rest⟩ := (bothTrue _ _).mp h
+        obtain ⟨hm, hp⟩ := (bothTrue _ _).mp rest
+        cases (intReflect a b).mp ha
+        cases (monReflect m n).mp hm
+        cases (ih q).mp hp
+        rfl
+      · intro h
+        cases h
+        exact (bothTrue _ _).mpr ⟨(intReflect ..).mpr rfl,
+          (bothTrue _ _).mpr ⟨(monReflect ..).mpr rfl, (ih _).mpr rfl⟩⟩
+
+abbrev PowerEquality := EqualityForms Power
+abbrev MonomialEquality := EqualityForms Mon
+abbrev PolynomialEquality := EqualityForms Poly
+
+theorem powerComparisonIff : (type_of% @Power.beq'_eq) ↔ PowerEquality :=
+  comparisonIff _ powerReflect
+
+theorem monomialComparisonIff : (type_of% @Mon.beq'_eq) ↔ MonomialEquality :=
+  comparisonIff _ monReflect
+
+theorem polynomialComparisonIff : (type_of% @Poly.beq'_eq) ↔ PolynomialEquality :=
+  comparisonIff _ polyReflect
+
+
 /-- Identifying equality propositions before and after subtracting the right side. -/
 abbrev Difference {α : Type u} [Ring α] : Prop :=
   ∀ a b : α, (a = b) = (a - b = 0)

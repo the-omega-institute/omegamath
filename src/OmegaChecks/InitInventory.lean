@@ -297,6 +297,12 @@ private def logicalConsequence? (owner name : Name) : Option (Name × Name) := d
         (fun row => row.1 == name) then
       return (target, witness)
   match owner, name with
+  | `Init.Grind.Ring.CommSolver, ``Lean.Grind.CommRing.Power.beq'_eq =>
+    return (``OmegaChecks.InitBoundaries.RingEquality.PowerEquality, ``OmegaChecks.InitBoundaries.RingEquality.powerComparisonIff)
+  | `Init.Grind.Ring.CommSolver, ``Lean.Grind.CommRing.Mon.beq'_eq =>
+    return (``OmegaChecks.InitBoundaries.RingEquality.MonomialEquality, ``OmegaChecks.InitBoundaries.RingEquality.monomialComparisonIff)
+  | `Init.Grind.Ring.CommSolver, ``Lean.Grind.CommRing.Poly.beq'_eq =>
+    return (``OmegaChecks.InitBoundaries.RingEquality.PolynomialEquality, ``OmegaChecks.InitBoundaries.RingEquality.polynomialComparisonIff)
   | `Init.Data.Range.Polymorphic.Basic, ``Std.Rxc.size_pos_iff_le =>
     return (``Classical.em, ``OmegaChecks.InitBoundaries.RangeSize.emOfClosed)
   | `Init.Data.Range.Polymorphic.Basic, ``Std.Rxo.size_pos_iff_lt =>

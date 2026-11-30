@@ -18,6 +18,14 @@ public import OmegaInit.Grind.Ordered.Ring
 public import OmegaInit.Data.Int.DivMod.Lemmas
 public import OmegaInit.Prelude
 
+/- Open at their pinned types. `Lean.Grind.CommRing.Power.beq'_eq`,
+`Lean.Grind.CommRing.Mon.beq'_eq` and `Lean.Grind.CommRing.Poly.beq'_eq` each identify
+the truth of a Boolean comparison with the proposition that its operands are equal.
+For each carrier the original statement is equivalent to both of these conditions:
+every self-equality proposition equals `true = true`, and every equality proposition
+for distinct operands equals `false = true`. See `OmegaChecks.InitBoundaries.RingEquality`
+and its `powerComparisonIff`, `monomialComparisonIff` and `polynomialComparisonIff`. -/
+
 port_proof cond.eq_1 by_reflexivity
 port_proof cond.eq_2 by_reflexivity
 
