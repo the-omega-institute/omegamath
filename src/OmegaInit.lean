@@ -35,6 +35,7 @@ public import OmegaInit.Data.Array.OfFn
 public import OmegaInit.Data.Array.Perm
 public import OmegaInit.Data.Array.QSort
 public import OmegaInit.Data.Array.Set
+public import OmegaInit.Data.Array.Sort.Basic
 public import OmegaInit.Data.Array.Subarray.Split
 public import OmegaInit.Data.Array.TakeDrop
 public import OmegaInit.Data.BitVec

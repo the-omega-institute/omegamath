@@ -97,6 +97,7 @@ public def frontendRoots := tactics ++ bitVecFrontend ++ #[`«termS!_», `OmegaC
 The upstream maximum factory also uses the infimum projection in its first default. -/
 private def defaultActions : List (Name × List Name) := [
   (`List.merge, [`leTactic]), (`List.mergeSort, [`leTactic]),
+  (`Array.mergeSort, [`leTactic]), (`Subarray.mergeSort, [`leTactic]),
   (`Array.lex, [`tactic]), (`Vector.lex, [`tactic]), (`Array.insertionSort, [`tactic]), (`Array.qsort, [`tactic]),
   (`Array.qpartition, [`partitionIndex, `partitionIndex, `partitionIndex]), (`Vector.swap, [`arrayIndex, `arrayIndex]),
   (`Array.set, [`arrayIndex]), (`Array.swap, [`arrayIndex, `arrayIndex]),

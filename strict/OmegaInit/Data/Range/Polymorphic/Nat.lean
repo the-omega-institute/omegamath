@@ -38,5 +38,11 @@ attribute [instance] Omega.Std.PRange.instHasSizeNat_1
 port_definition Std.instHasRcoIntersectionNat_5 with_native_code keeping_private_names with_pinned_visibility
 port_definition Std.instHasRcoIntersectionNat_2 with_native_code keeping_private_names with_pinned_visibility
 
+
+port_definition Std.instHasRcoIntersectionNat_6 with_native_code keeping_private_names with_pinned_visibility
+port_definition Std.instHasRcoIntersectionNat_3 with_native_code keeping_private_names with_pinned_visibility
+
 attribute [instance] Omega.Std.instHasRcoIntersectionNat_2
+attribute [instance] Omega.Std.instHasRcoIntersectionNat_3
 attribute [instance] Omega.Std.instHasRcoIntersectionNat_5
+attribute [instance] Omega.Std.instHasRcoIntersectionNat_6

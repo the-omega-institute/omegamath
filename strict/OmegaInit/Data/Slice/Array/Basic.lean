@@ -29,3 +29,11 @@ attribute [instance] Omega.instSliceableArrayNatSubarray_5
 attribute [instance] Omega.instSliceableArrayNatSubarray_6
 attribute [instance] Omega.instSliceableArrayNatSubarray_7
 attribute [instance] Omega.instSliceableArrayNatSubarray_8
+
+port_definition instSliceableSubarrayNat_2 with_native_code keeping_private_names with_pinned_visibility
+port_definition instSliceableSubarrayNat_7 with_native_code keeping_private_names with_pinned_visibility
+port_definition instSliceableSubarrayNat_1 with_native_code keeping_private_names with_pinned_visibility
+
+attribute [instance] Omega.instSliceableSubarrayNat_1
+attribute [instance] Omega.instSliceableSubarrayNat_2
+attribute [instance] Omega.instSliceableSubarrayNat_7
