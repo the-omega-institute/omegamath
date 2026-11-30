@@ -444,8 +444,19 @@ port_definition Lean.versionStringCore with_native_code keeping_private_names wi
 port_definition Lean.versionString with_native_code keeping_private_names with_pinned_visibility
 port_definition Lean.toolchain with_native_code keeping_private_names with_pinned_visibility
 
+port_definition Lean.Syntax.mkCharLit with_native_code keeping_private_names with_pinned_visibility
+port_definition Lean.instQuoteCharCharLitKind with_native_code keeping_private_names with_pinned_visibility
+port_private_declaration Lean.Syntax.instReprPreresolved.repr.match_1 keeping_private_names
+port_definition Lean.Syntax.instReprPreresolved.repr with_native_code keeping_private_names with_pinned_visibility
+port_definition Lean.Syntax.instReprPreresolved with_native_code keeping_private_names with_pinned_visibility
+port_definition Lean.Meta.instReprConfig.repr with_native_code keeping_private_names with_pinned_visibility
+port_definition Lean.Meta.instReprConfig with_native_code keeping_private_names with_pinned_visibility
+port_definition Lean.Meta.instReprConfig_1.repr with_native_code keeping_private_names with_pinned_visibility
+port_definition Lean.Meta.instReprConfig_1 with_native_code keeping_private_names with_pinned_visibility
+
 attribute [instance] Omega.Lean.Name.instRepr
 attribute [instance] Omega.Lean.monadNameGeneratorLift
+attribute [instance] Omega.Lean.Syntax.instReprPreresolved
 attribute [instance] Omega.Lean.TSyntax.instCoeConsSyntaxNodeKindNil
 attribute [instance] Omega.Lean.TSyntax.instCoeConsSyntaxNodeKind
 attribute [instance] Omega.Lean.TSyntax.instCoeIdentTerm
@@ -473,6 +484,7 @@ set_option synthInstance.checkSynthOrder false in
 attribute [instance] Omega.Lean.instQuoteOfCoeHTCTTSyntaxConsSyntaxNodeKindNil
 attribute [instance] Omega.Lean.instQuoteTermMkStr1
 attribute [instance] Omega.Lean.instQuoteBoolMkStr1
+attribute [instance] Omega.Lean.instQuoteCharCharLitKind
 attribute [instance] Omega.Lean.instQuoteStringStrLitKind
 attribute [instance] Omega.Lean.instQuoteNatNumLitKind
 attribute [instance] Omega.Lean.instQuoteRawMkStr1
@@ -491,6 +503,8 @@ attribute [instance] Omega.Lean.Syntax.instCoeIdentTSyntaxConsSyntaxNodeKindMkSt
 attribute [instance] Omega.Lean.Syntax.instCoeTermTSyntaxConsSyntaxNodeKindMkStr4Nil
 attribute [instance] Omega.Lean.Meta.instReprTransparencyMode
 attribute [instance] Omega.Lean.Meta.instReprEtaStructMode
+attribute [instance] Omega.Lean.Meta.instReprConfig
+attribute [instance] Omega.Lean.Meta.instReprConfig_1
 attribute [instance] Omega.Lean.Meta.ApplyNewGoals._sizeOf_inst
 attribute [instance] Omega.Lean.Meta.ApplyConfig._sizeOf_inst
 attribute [instance] Omega.Lean.Meta.Rewrite.Config._sizeOf_inst
