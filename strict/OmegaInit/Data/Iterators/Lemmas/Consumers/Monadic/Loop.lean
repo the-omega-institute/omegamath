@@ -11,7 +11,9 @@ public import OmegaInit.Data.Iterators.Consumers.Monadic.Collect
 public import OmegaInit.Data.List.Control
 import OmegaInit.Data.Array.Lemmas
 import OmegaInit.Data.Bool
-import OmegaInit.Data.Iterators.Lemmas.Consumers.Monadic.Collect
+import all OmegaInit.Data.Iterators.Lemmas.Consumers.Monadic.Collect
+import all OmegaInit.Data.Iterators.Consumers.Monadic.Collect
+import all OmegaInit.Data.Iterators.Basic
 import OmegaInit.Data.Iterators.Lemmas.Monadic.Basic
 import OmegaInit.Omega
 import OmegaInit.Control.Lawful.Basic
@@ -37,6 +39,51 @@ port_definition Std.IterM.count_eq_forIn with_native_code with_pinned_visibility
 port_proof Std.IterM.findSome?_eq_findSomeM? by_constructive_rules
 port_proof Std.IterM.findM?_eq_findSomeM? by_constructive_rules
 port_proof Std.IterM.find?_eq_findM? by_constructive_rules
+
+port_proof Std.IteratorLoop.wellFounded_of_productive._sparseCasesOn_1.else_eq by_sparse_cases with_pinned_visibility
+port_private_declaration List.forIn'_eq_foldlM.match_1.eq_1 by_reflexivity exposing_proof
+port_private_declaration List.forIn'_eq_foldlM.match_1.eq_2 by_reflexivity exposing_proof
+port_private_declaration List.forIn'_eq_foldlM.match_1.splitter by_constructive_rules keeping_private_names exposing_definition
+port_private_declaration Std.IterM.DefaultConsumers.forIn'.match_1.eq_1 by_reflexivity exposing_proof
+port_private_declaration Std.IterM.DefaultConsumers.forIn'.match_1.eq_2 by_reflexivity exposing_proof
+port_private_declaration Std.IterM.DefaultConsumers.forIn'.match_1.splitter by_constructive_rules keeping_private_names exposing_definition
+port_private_declaration Std.IterM.DefaultConsumers.forIn'.match_3.eq_1 by_reflexivity exposing_proof
+port_private_declaration Std.IterM.DefaultConsumers.forIn'.match_3.eq_2 by_reflexivity exposing_proof
+port_private_declaration Std.IterM.DefaultConsumers.forIn'.match_3.eq_3 by_reflexivity exposing_proof
+port_private_declaration Std.IterM.DefaultConsumers.forIn'.match_3.splitter by_constructive_rules keeping_private_names exposing_definition
+port_private_declaration Std.IterM.DefaultConsumers.forIn'_eq_forIn'.match_1_2 by_constructive_rules keeping_private_names with_native_code
+port_private_declaration Std.IterM.DefaultConsumers.forIn'_eq_match_step.match_1.eq_1 by_reflexivity exposing_proof
+port_private_declaration Std.IterM.DefaultConsumers.forIn'_eq_match_step.match_1.eq_2 by_reflexivity exposing_proof
+port_private_declaration Std.IterM.DefaultConsumers.forIn'_eq_match_step.match_1.splitter by_constructive_rules keeping_private_names exposing_definition
+port_private_declaration Std.IterM.DefaultConsumers.forIn'_eq_match_step.match_3.eq_1 by_reflexivity exposing_proof
+port_private_declaration Std.IterM.DefaultConsumers.forIn'_eq_match_step.match_3.eq_2 by_reflexivity exposing_proof
+port_private_declaration Std.IterM.DefaultConsumers.forIn'_eq_match_step.match_3.eq_3 by_reflexivity exposing_proof
+port_private_declaration Std.IterM.DefaultConsumers.forIn'_eq_match_step.match_3.splitter by_constructive_rules keeping_private_names exposing_definition
+port_private_declaration Std.IterM.DefaultConsumers.forIn'_eq_wf.match_1_4 by_constructive_rules keeping_private_names with_native_code
+port_private_declaration Std.IterM.findSomeM?.match_1.splitter by_constructive_rules keeping_private_names
+port_private_declaration Std.IterM.findSomeM?_eq_match_step.match_1.eq_1 by_reflexivity exposing_proof
+port_private_declaration Std.IterM.findSomeM?_eq_match_step.match_1.eq_2 by_reflexivity exposing_proof
+port_private_declaration Std.IterM.findSomeM?_eq_match_step.match_1.splitter by_constructive_rules keeping_private_names exposing_definition
+port_private_declaration Std.IterM.first?.eq_1 by_reflexivity exposing_proof
+port_private_finite_proof Std.IterM.foldlM_toArray._simp_1_1
+port_private_finite_proof Std.IterM.foldl_toArray._simp_1_1
+port_private_declaration Std.IterM.forIn'_eq_match_step.match_1.eq_1 by_reflexivity exposing_proof
+port_private_declaration Std.IterM.forIn'_eq_match_step.match_1.eq_2 by_reflexivity exposing_proof
+port_private_declaration Std.IterM.forIn'_eq_match_step.match_1.splitter by_constructive_rules keeping_private_names exposing_definition
+port_private_finite_proof Std.IterM.forIn_toArray._simp_1_1
+port_private_declaration Std.IterM.isEmpty.eq_1 by_reflexivity exposing_proof
+port_private_finite_proof Std.IterM.length_eq_match_step._proof_1_2
+port_private_declaration Std.IterM.length_eq_match_step.match_1.eq_1 by_reflexivity exposing_proof
+port_private_declaration Std.IterM.length_eq_match_step.match_1.eq_2 by_reflexivity exposing_proof
+port_private_declaration Std.IterM.length_eq_match_step.match_1.eq_3 by_reflexivity exposing_proof
+port_private_declaration Std.IterM.length_eq_match_step.match_1.splitter by_constructive_rules keeping_private_names exposing_definition
+port_private_finite_proof Std.IterM.toArray_eq_fold._simp_1_1
+port_private_declaration Std.IterM.toArray_eq_match_step.match_1.eq_1 by_reflexivity exposing_proof
+port_private_declaration Std.IterM.toArray_eq_match_step.match_1.eq_2 by_reflexivity exposing_proof
+port_private_declaration Std.IterM.toArray_eq_match_step.match_1.eq_3 by_reflexivity exposing_proof
+port_private_declaration Std.IterM.toArray_eq_match_step.match_1.splitter by_constructive_rules keeping_private_names exposing_definition
+port_private_declaration Std.IteratorLoop.wellFounded_of_productive.match_1.eq_1 by_reflexivity exposing_proof
+port_finite_proof Std.IterM.forIn'_congr._proof_1
 
 /- Std.IterM.DefaultConsumers.forIn'.congr_simp and Std.IterM.DefaultConsumers.forIn_eq
 Both pinned types contain an unrestricted default loop. Neither supplies a termination witness.
@@ -132,3 +179,119 @@ public theorem IterM.forIn_eq {α β : Type w} {m : Type w → Type w'} [Iterato
           (fun step => Pure.pure ⟨step, True.intro⟩))
 
 end Omega.Std
+
+/- The following statements are grouped by the first missing proof dependency.
+
+The original declarations require a definition with the pinned visibility.
+Std.IterM.count_eq_match_step
+Std.IterM.up_length_toListRev_eq_count
+Std.IterM.up_length_toList_eq_count
+Std.IterM.up_size_toArray_eq_count
+
+The original equations do not reduce by reflexivity in the strict implementation.
+Std.IterM.findSomeM?.eq_1
+Std.IterM.findSomeM?.match_1.eq_1
+Std.IterM.findSomeM?.match_1.eq_2
+Std.IteratorLoop.wellFounded_of_productive.match_1.eq_2
+
+The original proof or matcher does not typecheck against the constructive implementations.
+Std.IteratorLoop.wellFounded_of_productive.match_1.splitter
+Std.IteratorLoop.wellFounded_of_productive.match_1.splitter._sparseCasesOn_2
+
+Array.foldlM_congr is unavailable.
+Std.IterM.foldlM_toArray
+
+List.forIn_eq_foldlM is unavailable.
+Std.IterM.forIn_toList
+
+Std.IterM.allM_eq_match_step is unavailable.
+Std.IterM.allM_eq_not_anyM_not
+Std.IterM.all_eq_match_step
+
+Std.IterM.all_eq_match_step is unavailable.
+Std.IterM.all_eq_not_any_not
+
+Std.IterM.anyM_eq_match_step is unavailable.
+Std.IterM.any_eq_match_step
+
+Std.IterM.drain_eq_map_toList is unavailable.
+Std.IterM.drain_eq_map_toArray
+Std.IterM.drain_eq_map_toListRev
+
+Std.IterM.drain_eq_match_step is unavailable.
+Std.IterM.drain_eq_map_toList
+
+Std.IterM.findM?_eq_match_step is unavailable.
+Std.IterM.find?_eq_match_step
+
+Std.IterM.findSomeM?.match_1 is unavailable.
+Std.IterM.findSomeM?_eq_match_step
+
+Std.IterM.findSomeM?_eq_match_step is unavailable.
+Std.IterM.findM?_eq_match_step
+Std.IterM.findSome?_eq_match_step
+
+Std.IterM.fold_eq_foldM is unavailable.
+Std.IterM.fold_eq_match_step
+
+Std.IterM.fold_eq_match_step is unavailable.
+Std.IterM.drain_eq_match_step
+Std.IterM.fold_hom
+
+Std.IterM.foldlM_toList._simp_1_1 is unavailable.
+Std.IterM.foldlM_toList
+
+Std.IterM.forIn'_eq_match_step is unavailable.
+Std.IterM.forIn_eq_match_step
+
+Std.IterM.forIn_congr is unavailable.
+Std.IterM.all_eq_forIn
+Std.IterM.any_eq_forIn
+Std.IterM.fold_eq_foldM
+Std.IterM.forIn_yield_eq_foldM
+
+Std.IterM.forIn_eq_match_step is unavailable.
+Std.IterM.allM_eq_match_step
+Std.IterM.anyM_eq_match_step
+Std.IterM.foldM_eq_match_step
+Std.IterM.forM_eq_match_step
+
+Std.IterM.forIn_toList is unavailable.
+Std.IterM.foldlM_toList._simp_1_1
+Std.IterM.forIn_toArray
+
+Std.IterM.toArray_eq_fold is unavailable.
+Std.IterM.up_size_toArray_eq_length
+
+Std.IterM.toListRev_eq is unavailable.
+Std.IterM.up_length_toListRev_eq_length
+
+Std.IterM.toList_eq_fold is unavailable.
+Std.IterM.toArray_eq_fold
+Std.IterM.up_length_toList_eq_length
+
+Std.IterM.toList_eq_match_step is unavailable.
+Std.IterM.foldl_toList
+Std.IterM.toList_eq_fold
+
+bind_congr is unavailable.
+Std.IterM.forIn'_eq_match_step
+
+forall_congr is unavailable.
+Std.IterM.first?_eq_match_step
+Std.IterM.forIn'_congr
+Std.IterM.forIn_congr
+
+forall_eq._simp_1 is unavailable.
+Std.IterM.isEmpty_eq_match_step
+
+funext is unavailable.
+Std.IterM.DefaultConsumers.forIn'_eq_forIn'._unary
+Std.IterM.find?_eq_findSome?
+Std.IterM.foldl_toArray
+Std.IterM.length_eq_match_step
+
+propext is unavailable.
+Std.IterM.forIn'_congr._simp_1_1
+Std.IterM.forIn_congr._simp_1_1
+-/
