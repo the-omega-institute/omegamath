@@ -8,7 +8,7 @@ public import OmegaInit.Prelude
 /-! Namespace aliases to the pinned public interface. -/
 public section
 namespace Omega
-export _root_ (Repr Repr.mk.noConfusion ReprAtom hexDigitRepr instReprAtomBool instReprAtomChar instReprAtomInt instReprAtomNat instReprAtomString instReprAtomUInt16 instReprAtomUInt32 instReprAtomUInt64 instReprAtomUInt8 instReprAtomUSize instReprBool instReprChar instReprDecidable instReprEmpty instReprEmpty.match_1 instReprFin instReprId instReprId_1 instReprList instReprListOfReprAtom instReprNat instReprOption instReprPUnit instReprRaw instReprSigma instReprString instReprSubtype instReprSum instReprUInt16 instReprUInt32 instReprUInt64 instReprUInt8 instReprULift instReprUSize instReprUnit repr reprArg reprPrec reprStr)
+export _root_ (Repr Repr.mk.noConfusion ReprAtom hexDigitRepr instReprAtomBool instReprAtomChar instReprAtomInt instReprAtomNat instReprAtomString instReprAtomUInt16 instReprAtomUInt32 instReprAtomUInt64 instReprAtomUInt8 instReprAtomUSize instReprBool instReprChar instReprDecidable instReprEmpty instReprEmpty.match_1 instReprFin instReprId instReprId_1 instReprList instReprListOfReprAtom instReprNat instReprOption instReprPUnit instReprRaw instReprRaw_1 instReprSigma instReprSourceInfo instReprSourceInfo.repr instReprString instReprSubtype instReprSum instReprUInt16 instReprUInt32 instReprUInt64 instReprUInt8 instReprULift instReprUSize instReprUnit repr reprArg reprPrec reprStr)
 end Omega
 namespace Omega.Bool
 export _root_.Bool (repr)

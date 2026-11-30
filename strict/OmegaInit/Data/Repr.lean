@@ -121,6 +121,11 @@ port_definition instReprUSize with_native_code keeping_private_names with_pinned
 port_definition instReprUnit with_native_code keeping_private_names with_pinned_visibility
 port_definition reprStr with_native_code keeping_private_names with_pinned_visibility
 
+port_definition instReprRaw_1 with_native_code keeping_private_names with_pinned_visibility
+port_private_declaration instReprSourceInfo.repr.match_1 keeping_private_names
+port_definition instReprSourceInfo.repr with_native_code keeping_private_names with_pinned_visibility
+port_definition instReprSourceInfo with_native_code keeping_private_names with_pinned_visibility
+
 attribute [instance] Omega.instReprId
 attribute [instance] Omega.instReprId_1
 attribute [instance] Omega.instReprEmpty
@@ -137,6 +142,7 @@ attribute [instance] Omega.instReprNat
 attribute [instance] Omega.instReprChar
 attribute [instance] Omega.instReprString
 attribute [instance] Omega.instReprRaw
+attribute [instance] Omega.instReprRaw_1
 attribute [instance] Omega.instReprFin
 attribute [instance] Omega.instReprUInt8
 attribute [instance] Omega.instReprUInt16
@@ -167,3 +173,5 @@ end Decidable
 namespace Nat
 export _root_.Omega.Nat (reprFast subDigitChar superDigitChar)
 end Nat
+
+attribute [instance] Omega.instReprSourceInfo

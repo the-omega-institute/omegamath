@@ -454,9 +454,17 @@ port_definition Lean.Meta.instReprConfig with_native_code keeping_private_names 
 port_definition Lean.Meta.instReprConfig_1.repr with_native_code keeping_private_names with_pinned_visibility
 port_definition Lean.Meta.instReprConfig_1 with_native_code keeping_private_names with_pinned_visibility
 
+port_private_declaration Lean.Syntax.instRepr.repr.match_1 keeping_private_names
+port_partial_definition Lean.Syntax.instRepr.repr
+port_definition Lean.Syntax.instRepr with_native_code keeping_private_names with_pinned_visibility
+port_definition Lean.Syntax.instReprTSyntax.repr with_native_code keeping_private_names with_pinned_visibility
+port_definition Lean.Syntax.instReprTSyntax with_native_code keeping_private_names with_pinned_visibility
+
 attribute [instance] Omega.Lean.Name.instRepr
 attribute [instance] Omega.Lean.monadNameGeneratorLift
 attribute [instance] Omega.Lean.Syntax.instReprPreresolved
+attribute [instance] Omega.Lean.Syntax.instRepr
+attribute [instance] Omega.Lean.Syntax.instReprTSyntax
 attribute [instance] Omega.Lean.TSyntax.instCoeConsSyntaxNodeKindNil
 attribute [instance] Omega.Lean.TSyntax.instCoeConsSyntaxNodeKind
 attribute [instance] Omega.Lean.TSyntax.instCoeIdentTerm
