@@ -3,6 +3,7 @@ public import Init
 public import OmegaInit.BinderNameHint
 public import OmegaInit.BinderPredicates
 public import OmegaInit.ByCases
+public import OmegaInit.CbvSimproc
 public import OmegaInit.Classical
 public import OmegaInit.Coe
 public import OmegaInit.Control
@@ -24,10 +25,6 @@ public import OmegaInit.Data.Int.LemmasAux
 public import OmegaInit.Data.Int.Linear
 public import OmegaInit.Dynamic
 public import OmegaInit.Ext
-public import OmegaInit.Guard
-public import OmegaInit.CbvSimproc
-public import OmegaInit.Try
-public import OmegaInit.MacroTrace
 public import OmegaInit.Grind
 public import OmegaInit.Grind.AC
 public import OmegaInit.Grind.Annotated
@@ -57,7 +54,6 @@ public import OmegaInit.Grind.Ring.Field
 public import OmegaInit.Grind.Ring.OfScientific
 public import OmegaInit.Grind.ToInt
 public import OmegaInit.Grind.Util
-public import OmegaInit.Hints
 public import OmegaInit.GrindInstances
 public import OmegaInit.GrindInstances.Nat
 public import OmegaInit.GrindInstances.Ring.BitVec
@@ -66,8 +62,11 @@ public import OmegaInit.GrindInstances.Ring.Int
 public import OmegaInit.GrindInstances.Ring.Nat
 public import OmegaInit.GrindInstances.Ring.SInt
 public import OmegaInit.GrindInstances.Ring.UInt
+public import OmegaInit.Guard
+public import OmegaInit.Hints
 public import OmegaInit.Internal
 public import OmegaInit.LetFun
+public import OmegaInit.MacroTrace
 public import OmegaInit.Meta
 public import OmegaInit.Meta.Defs
 public import OmegaInit.MetaTypes
@@ -92,6 +91,7 @@ public import OmegaInit.System.Promise
 public import OmegaInit.System.ST
 public import OmegaInit.TacticsExtra
 public import OmegaInit.Task
+public import OmegaInit.Try
 public import OmegaInit.WF
 public import OmegaInit.WFComputable
 public import OmegaInit.WFExtrinsicFix
