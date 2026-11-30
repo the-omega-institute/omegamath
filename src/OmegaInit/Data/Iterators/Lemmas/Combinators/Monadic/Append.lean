@@ -6,7 +6,7 @@ public import OmegaInit.Data.Iterators.Consumers.Monadic.Collect
 /-! Namespace aliases to the pinned public interface. -/
 public section
 namespace Omega
-export _root_ (Std.IterM.Intermediate.appendSnd.eq_1 Std.IterM.append.eq_1 Std.IterM.step_append.match_1)
+export _root_ (Std.IterM.Intermediate.appendSnd.eq_1 Std.IterM.append.eq_1 Std.IterM.step.eq_1 Std.IterM.step_append.match_1 Std.PlausibleIterStep.yield.congr_simp)
 end Omega
 namespace Omega.Std.IterM
 export _root_.Std.IterM (step_append)
