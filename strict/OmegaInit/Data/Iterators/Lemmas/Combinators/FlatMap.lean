@@ -16,6 +16,11 @@ import OmegaInit.Data.Iterators.Lemmas.Combinators.Monadic.FilterMap
 import OmegaInit.Data.Iterators.Lemmas.Combinators.Monadic.FlatMap
 import OmegaInit.Data.List.Monadic
 import OmegaInit.Data.Option.Lemmas
+import OmegaInit.Data.Iterators.Lemmas.Basic
+import OmegaInit.Data.Array.Bootstrap
+import OmegaInit.Data.Array.Lemmas
+import all OmegaInit.Data.Iterators.Consumers.Monadic.Collect
+import all OmegaInit.Data.Iterators.Consumers.Collect
 
 port_proof Std.Iterators.Types.Flatten.IsPlausibleStep.innerDone_flatMapM_pure
 port_proof Std.Iterators.Types.Flatten.IsPlausibleStep.innerDone_flatMap_pure
@@ -83,13 +88,10 @@ Std.Iter.step_flatMapAfterM
 Std.Iter.step_flatMapM
 -/
 
-/- The four pure collection statements contain the unrestricted collectors in
-their types. The finite reformulations are checked by the Init port.
-Std.Iter.toList_flatMap
-Std.Iter.toList_flatMapAfter
-Std.Iter.toArray_flatMap
-Std.Iter.toArray_flatMapAfter
--/
+port_finite_proof Std.Iter.toList_flatMapAfter from OmegaChecks.InitPort.Alternatives.Collect expanding_rule Std.Iter.toList_eq_match_step
+port_finite_proof Std.Iter.toList_flatMap from OmegaChecks.InitPort.Alternatives.Collect
+port_finite_proof Std.Iter.toArray_flatMapAfter from OmegaChecks.InitPort.Alternatives.Collect expanding_rule Std.Iter.toList_eq_match_step
+port_finite_proof Std.Iter.toArray_flatMap from OmegaChecks.InitPort.Alternatives.Collect
 
 /- These effectful collection statements also refer to unrestricted collectors.
 A proof of the corresponding interaction on finite input remains open.

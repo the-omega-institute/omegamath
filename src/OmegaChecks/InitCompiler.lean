@@ -1108,7 +1108,7 @@ private def addHiddenTheorem (name : Name) (decl : Declaration) : CoreM Unit := 
 @[command_parser, builtin_command_parser] def portFiniteProof := leading_parser
   ("port_finite_proof " <|> "port_private_finite_proof ") >> ident >> optional (" from " >> ident) >>
     optional " by_pointwise_recursion" >> optional (" lexical_module " >> ident) >> optional " with_pinned_visibility" >>
-    optional (" as_certificate " >> ident >> " unfolding " >> ident)
+    optional (" as_certificate " >> ident >> " unfolding " >> ident) >> optional (" expanding_rule " >> ident)
 
 private initialize finiteSources : IO.Ref (NameMap Environment) ← IO.mkRef {}
 
@@ -1163,6 +1163,7 @@ private def finiteSource (owner : Name) : IO Environment := do
   else Prod.snd <$> officialDeclaration stx[1]
   let .thmInfo proof := info | throwError "expected a pinned theorem"
   let strict ← withoutExporting getEnv
+  unless stx[7].isNone || !stx[2].isNone do throwError "expected a constructive alternative for the expanded rule"
   let alternative ← if stx[2].isNone then pure none else do
     let provider := stx[2][1].getId
     unless (`OmegaChecks.InitPort.Alternatives).isPrefixOf provider do throwError "expected a constructive alternative"
@@ -1174,7 +1175,15 @@ private def finiteSource (owner : Name) : IO Environment := do
     unless alt.isTheorem && model.getModuleIdxFor? alt.name == model.getModuleIdx? provider do
       throwError "unexpected constructive proof {alt.name} in {provider}"
     let some body := InitPort.alternativeBody? index info | throwError "missing alternative {info.name}"
-    pure (some body)
+    if stx[7].isNone then pure (some body) else do
+      -- A private import of the defining module can also import a duplicate public equation.
+      -- Inline just the selected proof while retaining the current module's equation.
+      let dep := stx[7][1].getId
+      let some original := src.find? dep | throwError "missing upstream theorem {dep}"
+      let some rule := InitPort.alternativeBody? index original | throwError "missing constructive rule {dep}"
+      unless original.isTheorem && body.getUsedConstants.contains dep do throwError "expected a theorem used by {info.name}"
+      pure <| some <| body.replace fun e =>
+        if e.isConstOf dep then some (rule.instantiateLevelParams original.levelParams e.constLevels!) else none
   let site ← getMainModule
   let target := if stx[6].isNone then InitKernelPort.portName info.name
     else mkPrivateNameCore site stx[6][1].getId
