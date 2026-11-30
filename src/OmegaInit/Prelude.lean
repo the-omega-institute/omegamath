@@ -166,7 +166,7 @@ namespace Omega.LT
 export _root_.LT (casesOn lt mk rec recOn)
 end Omega.LT
 namespace Omega.Lean
-export _root_.Lean (Macro MacroM MacroScope MacroScopesView MonadQuotation MonadRef Name ParserDescr SourceInfo Syntax SyntaxNodeKind SyntaxNodeKinds TSyntax TSyntaxArray TrailingParserDescr addMacroScope defaultMaxRecDepth extractMacroScopes identKind instInhabitedMacroScopesView instInhabitedName mkAtom nullKind reservedMacroScope)
+export _root_.Lean (Macro MacroM MacroScope MacroScopesView MonadQuotation MonadRef Name ParserDescr SourceInfo Syntax SyntaxNodeKind SyntaxNodeKinds TSyntax TSyntaxArray TrailingParserDescr addMacroScope defaultMaxRecDepth extractMacroScopes identKind instInhabitedMacroScopesView instInhabitedName instInhabitedSyntax mkAtom nullKind reservedMacroScope)
 end Omega.Lean
 namespace Omega.Lean.Macro.Context
 export _root_.Lean.Macro.Context (casesOn currMacroScope currRecDepth maxRecDepth methods mk quotContext rec recOn ref)
