@@ -300,6 +300,12 @@ port_definition Lean.quoteNameMk._sunfold keeping_private_names with_pinned_visi
 
 attribute [instance] Omega.Lean.Name.instRepr
 attribute [instance] Omega.Lean.monadNameGeneratorLift
+port_private_declaration Lean.Syntax.instBEqPreresolved.beq._sparseCasesOn_1 keeping_private_names
+port_private_declaration Lean.Syntax.instBEqPreresolved.beq._sparseCasesOn_2 keeping_private_names
+port_private_declaration Lean.Syntax.instBEqPreresolved.beq.match_1 keeping_private_names
+port_definition Lean.Syntax.instBEqPreresolved.beq with_native_code keeping_private_names with_pinned_visibility
+port_definition Lean.Syntax.instBEqPreresolved with_native_code keeping_private_names with_pinned_visibility
+
 attribute [instance] Omega.Lean.TSyntax.instCoeConsSyntaxNodeKindNil
 attribute [instance] Omega.Lean.TSyntax.instCoeConsSyntaxNodeKind
 attribute [instance] Omega.Lean.TSyntax.instCoeIdentTerm
@@ -316,6 +322,7 @@ namespace Omega.Lean.TSyntax.Compat
 attribute [scoped instance] Omega.Lean.TSyntax.Compat.instCoeTailSyntax
 attribute [scoped instance] Omega.Lean.TSyntax.Compat.instCoeTailArraySyntaxTSyntaxArray
 end Omega.Lean.TSyntax.Compat
+attribute [instance] Omega.Lean.Syntax.instBEqPreresolved
 attribute [instance] Omega.Lean.Syntax.instCoeTSyntaxArrayTSepArray
 namespace Omega.Lean.TSyntax.Compat
 attribute [scoped instance] Omega.Lean.TSyntax.Compat.instCoeTailArraySyntaxTSepArray
@@ -398,3 +405,8 @@ port_definition Lean.TSyntax.getNat with_native_code keeping_private_names with_
 port_definition Lean.TSyntax.getScientific with_native_code keeping_private_names with_pinned_visibility
 port_private_declaration Lean.withHeadRefOnly.match_1 keeping_private_names
 port_definition Lean.withHeadRefOnly with_native_code keeping_private_names with_pinned_visibility
+
+port_definition Lean.Syntax.getTrailing? with_native_code keeping_private_names with_pinned_visibility
+port_definition Lean.Syntax.getTrailingTailPos? with_native_code keeping_private_names with_pinned_visibility
+port_definition Lean.Syntax.isFieldIdx? with_native_code keeping_private_names with_pinned_visibility
+port_definition Lean.mkGroupNode with_native_code keeping_private_names with_pinned_visibility
