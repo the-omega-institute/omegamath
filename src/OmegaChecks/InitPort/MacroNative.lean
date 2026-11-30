@@ -1,6 +1,7 @@
 module
 
 public import OmegaChecks.InitPort.NativeState
+import OmegaChecks.InitPort.LogicalHandle
 import OmegaChecks.InitPort.SyntaxArray
 import OmegaChecks.InitPort.IndexedNative
 import all Lean.Compiler.LCNF.ToImpureType
@@ -12,7 +13,7 @@ open Lean
 namespace OmegaChecks.InitPort.MacroNative
 
 public def supported (name : Name) : Bool :=
-  SyntaxArray.supported name || [`Lean.TSyntaxArray.raw, `Lean.TSyntaxArray.mk].contains name || name.getPrefix == `Lean.Macro && [`getMethods, `expandMacro?, `getCurrNamespace, `hasDecl,
+  SyntaxArray.supported name || [`Lean.TSyntaxArray.raw, `Lean.TSyntaxArray.mk].contains name || name.getPrefix == `Lean.Macro && [`mkMethods, `getMethods, `expandMacro?, `getCurrNamespace, `hasDecl,
     `resolveNamespace, `resolveGlobalName].contains (name.updatePrefix .anonymous)
 
 /-- These methods project the registered callback and pass its arguments through without
@@ -25,6 +26,21 @@ public def wrapper (source strict : Environment) (n : Name) (symbol : String) : 
     throw <| IO.userError s!"different macro method types at {n}"
   if official.getPrefix == `Lean.TSyntaxArray then
     return ← SyntaxArray.wrapper source strict n symbol
+  if official == `Lean.Macro.mkMethods then
+    let api := LogicalHandle.macroMethods
+    let some (.defnInfo implementation) := source.find? `Lean.Macro.mkMethodsImp
+      | throw <| IO.userError "missing pinned macro methods constructor"
+    LogicalHandle.checkImplementation api source implementation (mkConst official)
+    let some (.fdecl _ args .tobject ..) := IR.findEnvDecl source implementation.name
+      | throw <| IO.userError "invalid pinned macro methods constructor IR"
+    unless args.map (fun p => (p.ty, p.borrow)) == #[(IR.IRType.object, true)] do
+      throw <| IO.userError "unexpected pinned macro methods constructor ownership"
+    NativeState.verify strict n #[(.object, false)] .tobject symbol
+    IndexedNative.checkDataTypes source strict [`Lean.Macro.Methods]
+    let target := getSymbolStem source implementation.name
+    return s!"\nextern lean_obj_res {target}(b_lean_obj_arg);\n" ++
+      s!"LEAN_EXPORT lean_obj_res {symbol}(lean_obj_arg methods) \{\n" ++
+      s!"  lean_obj_res result = {target}(methods);\n  lean_dec(methods);\n  return result;\n}\n"
   let override := `Lean.Macro.getMethodsImp
   unless Compiler.getImplementedBy? source `Lean.Macro.getMethods == some override do
     throw <| IO.userError "unexpected MethodsRef reader"

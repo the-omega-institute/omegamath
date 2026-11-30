@@ -1312,3 +1312,25 @@ port_definition Lean.fieldIdxKind with_native_code keeping_private_names with_pi
 port_definition Lean.groupKind with_native_code keeping_private_names with_pinned_visibility
 port_definition Lean.interpolatedStrKind with_native_code keeping_private_names with_pinned_visibility
 port_definition Lean.interpolatedStrLitKind with_native_code keeping_private_names with_pinned_visibility
+
+port_native_records Lean.Macro.Methods
+port_definition Lean.Macro.instInhabitedMethods.default with_native_code keeping_private_names with_pinned_visibility
+port_definition Lean.Macro.instInhabitedMethods with_native_code keeping_private_names with_pinned_visibility
+port_handle_model Lean.Macro.mkMethods
+port_definition Lean.Macro.instInhabitedMethodsRef with_native_code keeping_private_names with_pinned_visibility
+
+namespace Omega.Lean.Macro
+
+@[extern "omega_word_Lean_Macro_getMethods"]
+public opaque getMethods : MacroM Methods := fun _ s => EStateM.Result.ok instInhabitedMethods.default s
+
+end Omega.Lean.Macro
+
+port_definition Lean.Macro.expandMacro? with_native_code keeping_private_names with_pinned_visibility
+port_definition Lean.Macro.getCurrNamespace with_native_code keeping_private_names with_pinned_visibility
+port_definition Lean.Macro.hasDecl with_native_code keeping_private_names with_pinned_visibility
+port_definition Lean.Macro.resolveNamespace with_native_code keeping_private_names with_pinned_visibility
+port_definition Lean.Macro.resolveGlobalName with_native_code keeping_private_names with_pinned_visibility
+
+attribute [instance] Omega.Lean.Macro.instInhabitedMethods
+attribute [instance] Omega.Lean.Macro.instInhabitedMethodsRef

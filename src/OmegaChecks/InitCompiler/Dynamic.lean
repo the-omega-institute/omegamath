@@ -43,8 +43,8 @@ private def addHandleDeclaration (api : LogicalHandle.API) (ci : ConstantInfo) :
     pure (LogicalHandle.promise, "omega_io_promise_new")
     else if owner == LogicalHandle.referenceCell.privateOwner then
       pure (LogicalHandle.referenceCell, "omega_st_mk_ref")
-    else if owner == LogicalHandle.macroMethods.privateOwner && stx[1].getId == LogicalHandle.macroMethods.pointed then
-      pure (LogicalHandle.macroMethods, LogicalHandle.macroMethods.nativeAllocator)
+    else if owner == LogicalHandle.macroMethods.privateOwner then
+      pure (LogicalHandle.macroMethods, "omega_word_Lean_Macro_mkMethods")
     else if let some api := LogicalHandle.forDecl? stx[1].getId then
       unless owner == api.privateOwner && owner == LogicalHandle.shareState.privateOwner do
         throwError "expected the shared handle definition module"

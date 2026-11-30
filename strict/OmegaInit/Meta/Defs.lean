@@ -490,6 +490,12 @@ port_proof Lean.Name.instDecidableEq._proof_1 by_constructive_rules keeping_priv
 port_proof Lean.Name.instDecidableEq._proof_2 by_constructive_rules keeping_private_names with_pinned_visibility
 port_definition Lean.Name.instDecidableEq with_native_code keeping_private_names with_pinned_visibility
 
+port_partial_definition Lean.expandMacros
+port_definition Lean.evalPrec with_native_code keeping_private_names with_pinned_visibility
+port_definition Lean.evalPrio with_native_code keeping_private_names with_pinned_visibility
+port_private_declaration Lean.evalOptPrio.match_1 keeping_private_names
+port_definition Lean.evalOptPrio with_native_code keeping_private_names with_pinned_visibility
+
 attribute [instance] Omega.Lean.Name.instRepr
 attribute [instance] Omega.Lean.Name.instLawfulBEq
 attribute [instance] Omega.Lean.Name.instDecidableEq
@@ -608,7 +614,4 @@ under _private.Init.Meta.Defs.0.
 Lean.Name.beq_iff_eq._simp_1_6, under the same private prefix, equates
 propositions using propext. Lean.Name.beq_iff_eq itself has a constructive proof.
 
-Lean.expandMacros, Lean.evalPrio, Lean.evalPrec and Lean.evalOptPrio require
-the macro expansion methods from Init.Prelude. The private matcher
-_private.Init.Meta.Defs.0.Lean.evalOptPrio.match_1 is also open.
 -/

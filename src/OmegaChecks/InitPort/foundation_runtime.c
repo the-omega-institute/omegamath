@@ -218,6 +218,21 @@ LEAN_EXPORT uint8_t omega_word_Lean_Internal_hasLLVMBackend(lean_obj_arg unit) {
     return lean_internal_has_llvm_backend(unit);
 }
 
+extern lean_obj_res l_Lean_Macro_mkMethodsImp(b_lean_obj_arg);
+extern lean_obj_res l_Lean_Macro_getMethodsImp(b_lean_obj_arg, lean_obj_arg);
+
+LEAN_EXPORT lean_obj_res omega_word_Lean_Macro_mkMethods(lean_obj_arg methods) {
+    lean_obj_res result = l_Lean_Macro_mkMethodsImp(methods);
+    lean_dec(methods);
+    return result;
+}
+
+LEAN_EXPORT lean_obj_res omega_word_Lean_Macro_getMethods(lean_obj_arg context, lean_obj_arg state) {
+    lean_obj_res result = l_Lean_Macro_getMethodsImp(context, state);
+    lean_dec(context);
+    return result;
+}
+
 extern lean_obj_res l_Lean_Syntax_getHeadInfo_x3f(b_lean_obj_arg);
 extern lean_obj_res l_Lean_Syntax_getTailPos_x3f(b_lean_obj_arg, uint8_t);
 
