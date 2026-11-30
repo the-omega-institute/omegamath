@@ -10,6 +10,8 @@ import OmegaChecks.InitPort.LogicalHandle
 meta import OmegaChecks.InitPort.LogicalHandle
 import OmegaChecks.InitCompiler.GrindHom
 meta import OmegaChecks.InitCompiler.GrindHom
+import OmegaChecks.InitCompiler.GrindPatterns
+meta import OmegaChecks.InitCompiler.GrindPatterns
 import OmegaChecks.InitCompiler.RootNames
 meta import OmegaChecks.InitCompiler.RootNames
 import OmegaChecks.InitPort.TypeName
@@ -114,6 +116,25 @@ private def directSimpEntries (source seed : Environment) (idx : ModuleIdx) (own
     env := simp.addEntry env (.global (.thm {port with keys}))
   let data ← mkModuleData env .private
   return data.entries.filter fun e => e.1 == simp.name
+
+/-- A generated theorem can make a pinned E-matching rule available after the seed is built.
+Restore the published rules in their original order at each visibility level. -/
+private def grindEntries (source : Environment) (idx : ModuleIdx) (owner : Name)
+    (available : NameSet) (level : OLeanLevel) : IO (Array (Name × Array EnvExtensionEntry)) := do
+  let ext := Meta.Grind.grindExt.ext
+  let mut env := (← mkEmptyEnvironment).setMainModule owner
+  for entry in ext.getModuleEntries source idx (level := level) do
+    match entry with
+    | .global (.ematch rule) =>
+      let some n := rule.proof.constName? | throw <| IO.userError s!"unnamed grind rule in {owner}"
+      if available.contains (renamed n) then
+        let translated ← IO.ofExcept (OmegaChecks.InitCompiler.GrindPatterns.translate rule)
+        env := ext.addEntry env (.global (.ematch translated))
+    | .global (.ext n) =>
+      if available.contains (renamed n) then env := ext.addEntry env (.global (.ext (renamed n)))
+    | _ => throw <| IO.userError s!"unexpected grind rule in {owner}"
+  let data ← mkModuleData env .private
+  return data.entries.filter fun e => e.1 == ext.name
 
 /-- Copy the elaborator's declaration tags from the same visibility level as the constants. -/
 private def elaboratorEntries (source visible seed : Environment) (idx : ModuleIdx) (owner : Name)
@@ -450,6 +471,10 @@ unsafe def main (args : List String) : IO Unit := do
       if OmegaChecks.InitCompiler.RootNames.directSimpModule owner then
         entries := entries.filter (fun e => e.1 != Meta.simpExtension.ext.name) ++
           (← directSimpEntries source monolith idx owner available level)
+      if #[`OmegaInit.Data.Fin.Lemmas, `OmegaInit.Data.Option.Lemmas, `OmegaInit.Data.BitVec.Lemmas,
+          `OmegaInit.Data.Array.Lemmas, `OmegaInit.Data.List.Lemmas, `OmegaInit.Data.List.Sublist].contains owner then
+        entries := entries.filter (fun e => e.1 != Meta.Grind.grindExt.ext.name) ++
+          (← grindEntries source idx owner available level)
       if OmegaChecks.InitCompiler.GrindHom.isModule owner then
         let action := OmegaChecks.InitCompiler.GrindHom.install monolith source idx level
         let initial := (← mkEmptyEnvironment).setMainModule owner
