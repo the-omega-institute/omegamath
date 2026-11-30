@@ -49,3 +49,5 @@ port_proof String.Slice.pos.congr_simp by_constructive_rules keeping_private_nam
 
 port_proof String.Slice.utf8ByteSize_eq_size_toByteArray_copy by_constructive_rules keeping_private_names with_pinned_visibility
 port_proof String.Pos.byte.congr_simp by_constructive_rules exposing_proof keeping_private_names with_pinned_visibility
+
+port_proof String.pos.congr_simp by_constructive_rules keeping_private_names with_pinned_visibility

@@ -121,6 +121,7 @@ public import OmegaInit.Data.Slice.Array
 public import OmegaInit.Data.Slice.Operations
 public import OmegaInit.Data.String.Bootstrap
 public import OmegaInit.Data.String.Decode
+public import OmegaInit.Data.String.Extra
 public import OmegaInit.Data.String.Hashable
 public import OmegaInit.Data.String.Iter
 public import OmegaInit.Data.String.Iter.Basic
@@ -144,6 +145,7 @@ public import OmegaInit.Data.String.Search
 public import OmegaInit.Data.String.Slice
 public import OmegaInit.Data.String.Stream
 public import OmegaInit.Data.String.Subslice
+public import OmegaInit.Data.String.Substring
 public import OmegaInit.Data.String.ToSlice
 public import OmegaInit.Data.Subtype
 public import OmegaInit.Data.Sum

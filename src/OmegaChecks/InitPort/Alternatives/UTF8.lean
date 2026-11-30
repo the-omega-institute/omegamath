@@ -714,6 +714,18 @@ public theorem ByteArray.validateUTF8At_eq_isSome_utf8DecodeChar? :
   · rfl
 
 open _root_.ByteArray.utf8DecodeChar? in
+public theorem ByteArray.utf8DecodeChar?.verify₂_eq_isSome_assemble₂ :
+    type_of% (private_decl% @_root_.ByteArray.utf8DecodeChar?.verify₂_eq_isSome_assemble₂) := by
+  intro w x
+  unfold _root_.ByteArray.utf8DecodeChar?.verify₂ _root_.ByteArray.utf8DecodeChar?.assemble₂
+  split
+  · rfl
+  · dsimp only
+    split <;> rename_i h
+    · exact decide_eq_false (UInt32.not_le.mpr h)
+    · exact decide_eq_true (UInt32.not_lt.mp h)
+
+open _root_.ByteArray.utf8DecodeChar? in
 public theorem ByteArray.utf8DecodeChar?.verify₃_eq_isSome_assemble₃ :
     type_of% (private_decl% @_root_.ByteArray.utf8DecodeChar?.verify₃_eq_isSome_assemble₃) := by
   intro w x y

@@ -504,7 +504,11 @@ private def namedAlternativeType (src target : Environment) (type : Expr) : Comm
       Lean.addDecl (.thmDecl {t with name, type, value, all := [name]})
     | .defnInfo d =>
       unless (sparse || constructive || stx[2].isNone) && stx[4].isNone do throwError "expected a private theorem"
-      unless d.safety == .safe && d.all == [d.name] do throwError "expected a total nonmutual definition"
+      -- Well-founded mutual recursion compiles to a shared fixpoint and separate,
+      -- nonrecursive projections. Each projection can be installed independently.
+      unless d.safety == .safe && d.all.contains d.name &&
+          !d.all.any (fun member => d.value.getUsedConstants.contains member) do
+        throwError "expected a total private definition independent of its mutual group"
       let body ← if constructive then translateConstructiveBody src d.value rules existing
         else if sparse then sparseMatcherBody src d.value (!stx[3].isNone)
         else if stx[3].isNone then ofExcept (translateProofTerm src d.value)
@@ -666,7 +670,7 @@ private def annotateDefaultType (name : Name) (translated : Expr) : CoreM Expr :
   let terminating := !stx[4].isNone && stx[4][0].getAtomVal == "at_well_founded_calls"
   let useRules := !stx[4].isNone && stx[4][0].getAtomVal == "by_constructive_rules"
   let existing ← if stx[7].isNone then pure none else some <$> withoutExporting getEnv
-  unless existing.isNone || useRules do throwError "retaining private proofs requires constructive rules"
+  unless !isProof || existing.isNone || useRules do throwError "retaining private proofs requires constructive rules"
   unless equivalent || stx[6].isNone do throwError "type unfolding requires a checked equivalent type"
   if !stx[4].isNone && isProof != (expose || equivalent || useRules || terminating) then throwError "incompatible implementation option"
   unless scope.isPrefixOf owner && info.isTheorem == isProof do throwError "unexpected alternative kind or module"
@@ -703,7 +707,9 @@ private def annotateDefaultType (name : Name) (translated : Expr) : CoreM Expr :
     | none => pure none
   liftCoreM do
     let body := body.instantiateLevelParams params levels
-    let value ← if let some verified := named then pure verified else if useRules then
+    let value ← if let some verified := named then pure verified else if !isProof && existing.isSome then
+        ofExcept (translateProofTerm src body existing)
+      else if useRules then
         unless stx[5].isNone do throwError "constructive rules require the original proof dependencies"
         translateConstructiveBody src body (← loadConstructiveRules) existing
       else sourceValue src body stx[5]

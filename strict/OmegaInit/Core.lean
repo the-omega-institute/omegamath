@@ -830,3 +830,5 @@ port_proof UInt8.ofBitVec.inj by_constructive_rules keeping_private_names with_p
 port_proof UInt32.ofBitVec.inj by_constructive_rules keeping_private_names with_pinned_visibility
 port_proof UInt64.ofBitVec.inj by_constructive_rules keeping_private_names with_pinned_visibility
 port_proof USize.ofBitVec.inj by_constructive_rules keeping_private_names with_pinned_visibility
+
+port_proof gt_iff_lt._simp_1 by_reflexivity with_pinned_visibility

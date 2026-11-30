@@ -38,3 +38,6 @@ port_proof String.Slice.Pos.ofSlice_ne_endPos by_constructive_rules keeping_priv
 port_proof String.Slice.Pos.get_eq_get_ofSlice by_constructive_rules keeping_private_names with_pinned_visibility
 port_proof String.Slice.Pos.ofSlice_next by_constructive_rules keeping_private_names with_pinned_visibility
 port_proof String.Slice.Pos.le_next by_constructive_rules keeping_private_names with_pinned_visibility
+
+port_proof String.Slice.Pos.ne_next by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.Slice.Pos.next_ne by_constructive_rules keeping_private_names with_pinned_visibility

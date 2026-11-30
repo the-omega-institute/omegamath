@@ -211,4 +211,6 @@ port_proof Option.some_eq_dite_none_right by_constructive_rules keeping_private_
 
 port_proof Option.map_map by_constructive_rules keeping_private_names with_pinned_visibility
 
+port_proof Option.ite_none_right_eq_some by_constructive_rules keeping_private_names with_pinned_visibility
+
 port_defeq_tags

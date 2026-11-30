@@ -111,3 +111,11 @@ port_definition String.Slice.toNat! with_native_code keeping_private_names with_
 
 attribute [instance] Omega.String.Slice.SplitIterator.instIteratorIdSubslice
 attribute [instance] Omega.String.Slice.SplitInclusiveIterator.instIteratorId
+
+port_private_declaration String.Slice.Pos.skipWhile.match_1 by_constructive_rules keeping_private_names
+port_private_declaration String.Slice.Pos.skipWhile._unary._proof_1 by_constructive_rules keeping_private_names
+port_private_declaration String.Slice.Pos.skipWhile._unary._proof_2 by_constructive_rules keeping_private_names
+port_definition String.Slice.Pos.skipWhile._unary with_native_code keeping_private_names with_pinned_visibility
+port_definition String.Slice.Pos.skipWhile with_native_code keeping_private_names with_pinned_visibility
+port_definition String.Slice.skipPrefixWhile with_native_code keeping_private_names with_pinned_visibility
+port_definition String.Slice.all with_native_code keeping_private_names with_pinned_visibility

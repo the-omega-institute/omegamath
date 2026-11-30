@@ -6,7 +6,7 @@ public import OmegaInit.Data.String.Lemmas.Splits
 /-! Namespace aliases to the pinned public interface. -/
 public section
 namespace Omega.String.Pos
-export _root_.String.Pos (lt_iff_remainingBytes_lt remainingBytes remainingBytes_eq remainingBytes_eq_byteDistance remainingBytes_toSlice)
+export _root_.String.Pos (instWellFoundedRelation lt_iff_remainingBytes_lt remainingBytes remainingBytes_eq remainingBytes_eq_byteDistance remainingBytes_toSlice wellFounded_gt)
 end Omega.String.Pos
 namespace Omega.String.Pos.Splits
 export _root_.String.Pos.Splits (remainingBytes_eq)
