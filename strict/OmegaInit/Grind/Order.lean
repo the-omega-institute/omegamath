@@ -39,6 +39,21 @@ port_proof Lean.Grind.Order.of_natCast_eq by_constructive_casts
 port_proof Lean.Grind.Order.nat_eq by_constructive_casts
 port_proof Lean.Grind.Order.of_nat_eq by_constructive_casts
 
-/- The original le_of_not_lt_k specializes at universe zero to excluded middle, as
-shown by WeakRingComparison.offsetExcludedMiddle. The zero offset recovers double-negation
-stability of comparisons in any linearly preordered ring. -/
+/- Open original comparisons in Lean.Grind.Order. At universe zero, le_of_not_lt
+implies excluded middle (GrindOrder.excludedMiddleFromComparison), and le_of_not_lt_k
+is equivalent to it (WeakRingComparison.offsetExcludedMiddle). Specializing the
+offset to zero recovers double-negation stability of comparisons in every linearly
+preordered ring.
+
+OrderTags.weakRefl and weakOfStrict show that le_eq_true and le_eq_true_of_lt
+are each equivalent at universe zero to identifying every inhabited proposition
+with True. The four rules lt_eq_false, le_eq_false_of_lt, lt_eq_false_of_lt and
+lt_eq_false_of_le are each equivalent to identifying every refuted proposition
+with False, as shown by OrderTags.strictRefl, weakOfReverseStrict,
+strictOfReverseStrict and strictOfReverseWeak.
+
+The integer-offset rules le_eq_true_k, lt_eq_true_k, le_eq_true_of_le_k,
+le_eq_true_of_lt_k, lt_eq_true_of_lt_k and lt_eq_true_of_le_k identify an order
+proposition with True. The rules le_eq_false_k, lt_eq_false_k, le_eq_false_of_le_k,
+lt_eq_false_of_le_k, lt_eq_false_of_lt_k and le_eq_false_of_lt_k identify one
+with False. Their original proposition equalities remain open. -/
