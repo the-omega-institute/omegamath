@@ -79,6 +79,7 @@ public import OmegaInit.Data.Int.Pow
 public import OmegaInit.Data.Int.Repr
 public import OmegaInit.Data.Iterators
 public import OmegaInit.Data.LawfulHashable
+public import OmegaInit.Data.List
 public import OmegaInit.Data.List.Attach
 public import OmegaInit.Data.List.Basic
 public import OmegaInit.Data.List.BasicAux
