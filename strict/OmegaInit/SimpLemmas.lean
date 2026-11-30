@@ -202,3 +202,6 @@ Boolean inputs reduces each entire rule to the two equalities in BooleanReflecti
 Nat.le_zero_eq identifies the proposition a ≤ 0 with a = 0 for every natural a. -/
 
 port_proof bne_self_eq_false by_constructive_rules keeping_private_names with_pinned_visibility
+
+port_alternative_proof bne_iff_ne from OmegaChecks.InitPort.Alternatives.GrindNatModule
+port_alternative_proof decide_not from OmegaChecks.InitPort.Alternatives.GrindNatModule

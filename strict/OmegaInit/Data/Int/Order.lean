@@ -462,3 +462,5 @@ port_private_declaration Int.toNat_eq_max.match_1_1 keeping_private_names
 port_proof Int.toNat_eq_max by_constructive_rules keeping_private_names with_pinned_visibility
 
 port_direct_simp_rules
+
+port_proof Int.natAbs_eq_iff by_constructive_rules keeping_private_names with_pinned_visibility

@@ -127,8 +127,8 @@ public def defeqTagModule (owner : Name) : Bool :=
 
 /-- Modules that publish direct, named simp theorems at their defining sites. -/
 public def directSimpModule (owner : Name) : Bool :=
-  [`OmegaInit.System.FilePath, `OmegaInit.Data.List.MinMaxIdx, `OmegaInit.Data.List.MinMaxOn,
-    `OmegaInit.Data.Array.MinMax, `OmegaInit.Data.Nat.ToString,
+  [`OmegaInit.Grind.Ordered.Linarith, `OmegaInit.System.FilePath, `OmegaInit.Data.List.MinMaxIdx,
+    `OmegaInit.Data.List.MinMaxOn, `OmegaInit.Data.Array.MinMax, `OmegaInit.Data.Nat.ToString,
     `OmegaInit.Data.Fin.Package, `OmegaInit.Data.Bool, `OmegaInit.Data.Order.PackageFactories,
     `OmegaInit.Data.Array.Erase, `OmegaInit.Data.Array.InsertIdx, `OmegaInit.Data.Vector.Extract, `OmegaInit.Data.Vector.InsertIdx, `OmegaInit.Data.BitVec.Bootstrap, `OmegaInit.Data.BitVec.Bitblast, `OmegaInit.Data.BitVec.Lemmas, `OmegaInit.Data.ByteArray.Basic, `OmegaInit.Data.ByteArray.Lemmas,
     `OmegaInit.Data.List.Basic, `OmegaInit.Data.List.Lemmas, `OmegaInit.Data.List.Nat.Basic, `OmegaInit.Data.List.Nat.Erase,

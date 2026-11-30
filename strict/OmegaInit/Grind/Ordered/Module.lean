@@ -9,6 +9,9 @@ public import OmegaInit.Grind.Module.Basic
 public import OmegaInit.Data.Order.Classes
 import OmegaInit.Data.Order.Lemmas
 import OmegaInit.Grind.Ordered.Order
+import OmegaInit.Data.Int.Order
+import OmegaInit.Data.Nat.Order
+import OmegaInit.Data.Nat.Lemmas
 
 port_prop_record Lean.Grind.OrderedAdd
 port_prop_record Lean.Grind.ExistsAddOfLT
@@ -47,3 +50,14 @@ port_proof Lean.Grind.OrderedAdd.lt_neg_iff by_constructive_casts
 port_proof Lean.Grind.OrderedAdd.neg_pos_iff by_constructive_casts
 port_proof Lean.Grind.OrderedAdd.sub_pos_iff by_constructive_casts
 port_proof Lean.Grind.OrderedAdd.neg_nonneg_iff by_constructive_casts
+
+port_proof Lean.Grind.OrderedAdd.nsmul_le_nsmul by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof Lean.Grind.OrderedAdd.zsmul_nonpos from OmegaChecks.InitPort.Alternatives.GrindRing by_constructive_rules keeping_private_names
+port_proof Lean.Grind.OrderedAdd.add_lt_right_iff by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.OrderedAdd.nsmul_lt_nsmul_iff by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.OrderedAdd.nsmul_nonneg by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration Lean.Grind.OrderedAdd.zsmul_nonneg.match_1_1 keeping_private_names
+port_proof Lean.Grind.OrderedAdd.zsmul_nonneg by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof Lean.Grind.OrderedAdd.zsmul_pos_iff from OmegaChecks.InitPort.Alternatives.GrindRing by_constructive_rules keeping_private_names
+port_alternative_proof Lean.Grind.OrderedAdd.zsmul_neg_iff from OmegaChecks.InitPort.Alternatives.GrindRing by_constructive_rules keeping_private_names
+port_proof Lean.Grind.OrderedAdd.nsmul_le_nsmul_of_le_of_le_of_nonneg by_constructive_rules keeping_private_names with_pinned_visibility

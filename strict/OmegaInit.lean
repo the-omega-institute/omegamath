@@ -183,9 +183,7 @@ public import OmegaInit.Grind.Config
 public import OmegaInit.Grind.Ext
 public import OmegaInit.Grind.Injective
 public import OmegaInit.Grind.Lemmas
-public import OmegaInit.Grind.Module.Basic
-public import OmegaInit.Grind.Module.Envelope
-public import OmegaInit.Grind.Module.OfNatModule
+public import OmegaInit.Grind.Module
 public import OmegaInit.Grind.Norm
 public import OmegaInit.Grind.Offset
 public import OmegaInit.Grind.Order

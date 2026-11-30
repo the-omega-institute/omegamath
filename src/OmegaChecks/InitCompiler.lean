@@ -613,7 +613,12 @@ private def annotateDefaultType (name : Name) (translated : Expr) : CoreM Expr :
           let rules ← loadConstructiveRules
           let prepared ← decidableProof withExtensions (constructiveCasts withExtensions body rules true) rules
           let proof ← Recursion.specialize withExtensions rule info prepared
-          pure (InitKernelPort.translate InitKernelPort.portName proof)
+          let candidate := InitKernelPort.translate InitKernelPort.portName proof
+          if (Kernel.check strict {} candidate).toOption.any (Kernel.isDefEqGuarded strict {} · type) then
+            pure candidate
+          else
+            let aligned ← Recursion.specialize withExtensions rule info prepared (alignNatBranches := true)
+            pure (InitKernelPort.translate InitKernelPort.portName aligned)
       else if stx[3][0].getAtomVal == "by_finite_cases" then do
         let some body ← finiteProof? src info.type | throwError "no finite case proof for {info.name}"
         ofExcept (translateProofTerm src body)
@@ -1368,7 +1373,8 @@ open Compiler.LCNF in
       Term.synthesizeSyntheticMVarsNoPostponing
       instantiateMVars term
     pure (d, body, d.type)
-  liftCoreM <| withExporting (isExporting := !isPrivateName name && stx[7].isNone) do
+  -- A public recursive function may call helpers from private imports in its compiled equation.
+  liftCoreM <| withoutExporting do
     for dep in body.getUsedConstants do
       unless (← getEnv).contains dep do throwError "missing equation dependency {dep}"
     let tmp := {recFn with
