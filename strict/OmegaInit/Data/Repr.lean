@@ -54,6 +54,9 @@ port_definition Char.quoteCore with_native_code keeping_private_names with_pinne
 port_definition String.quote with_native_code keeping_private_names with_pinned_visibility
 port_definition instReprString with_native_code keeping_private_names with_pinned_visibility
 
+port_definition instReprRaw with_native_code keeping_private_names with_pinned_visibility
+attribute [instance] Omega.instReprRaw
+
 attribute [instance] Omega.instReprOption
 attribute [instance] Omega.instReprNat
 attribute [instance] Omega.instReprString

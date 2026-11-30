@@ -1159,7 +1159,7 @@ private def installRuntimeExtern (src : Environment) (name : Name) : CoreM Unit 
 @[builtin_command_elab portPointwiseCode] def elabPortPointwiseCode : CommandElab := fun stx => do
   let (_, info) ← officialDeclaration stx[1]
   let certificate ← liftTermElabM (realizeGlobalConstNoOverloadWithInfo stx[3])
-  liftCoreM <| withExporting do
+  liftCoreM <| withoutExporting do
     let .defnInfo d ← getConstInfo (omegaName info.name) | throwError "expected a strict definition"
     unless (← withoutExporting (getConstInfo certificate)).isTheorem do throwError "expected a kernel-checked pointwise theorem"
     let env ← getEnv
