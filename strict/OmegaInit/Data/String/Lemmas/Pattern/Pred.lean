@@ -53,13 +53,6 @@ port_finite_proof String.Slice.contains_prop_eq_contains_decide
 port_finite_proof String.Slice.find?_prop_eq_find?_decide
 port_finite_proof String.Slice.Pos.find?_prop_eq_find?_decide
 
-attribute [instance] Omega.String.Slice.Pattern.Model.CharPred.instPatternModelForallCharBool
-attribute [instance] Omega.String.Slice.Pattern.Model.CharPred.instStrictPatternModelForallCharBool
-attribute [instance] Omega.String.Slice.Pattern.Model.CharPred.instNoPrefixPatternModelForallCharBool
-attribute [instance] Omega.String.Slice.Pattern.Model.CharPred.instLawfulForwardPatternModelForallCharBool
-attribute [instance] Omega.String.Slice.Pattern.Model.CharPred.instLawfulToForwardSearcherModelForallCharBoolDefaultForwardSearcher
-attribute [instance] Omega.String.Slice.Pattern.Model.CharPred.Decidable.instPatternModelForallCharPropOfDecidablePred
-attribute [instance] Omega.String.Slice.Pattern.Model.CharPred.Decidable.instStrictPatternModelForallCharProp
 port_alternative_proof String.Slice.Pattern.Model.CharPred.isLongestMatchAtChain_iff from OmegaChecks.InitPort.Alternatives.StringPattern.Models by_constructive_rules keeping_private_names
 port_alternative_proof String.Slice.Pattern.Model.CharPred.isLongestMatchAtChain_iff_toList from OmegaChecks.InitPort.Alternatives.StringPattern.Models by_constructive_rules keeping_private_names
 port_alternative_proof String.Slice.Pattern.Model.CharPred.isLongestMatchAtChain_startPos_endPos_iff_toList from OmegaChecks.InitPort.Alternatives.StringPattern.Models by_constructive_rules keeping_private_names
@@ -113,3 +106,17 @@ port_proof String.Slice.revAll_prop_eq_revAll_decide by_constructive_rules keepi
 port_proof String.Slice.skipPrefix?_prop_eq_skipPrefix?_decide by_constructive_rules keeping_private_names with_pinned_visibility
 port_proof String.Slice.skipSuffix?_prop_eq_skipSuffix?_decide by_constructive_rules keeping_private_names with_pinned_visibility
 port_proof String.Slice.startsWith_prop_eq_startsWith_decide by_constructive_rules keeping_private_names with_pinned_visibility
+
+attribute [instance] Omega.String.Slice.Pattern.Model.CharPred.instPatternModelForallCharBool
+attribute [instance] Omega.String.Slice.Pattern.Model.CharPred.instStrictPatternModelForallCharBool
+attribute [instance] Omega.String.Slice.Pattern.Model.CharPred.instNoPrefixPatternModelForallCharBool
+attribute [instance] Omega.String.Slice.Pattern.Model.CharPred.instNoSuffixPatternModelForallCharBool
+attribute [instance] Omega.String.Slice.Pattern.Model.CharPred.instLawfulForwardPatternModelForallCharBool
+attribute [instance] Omega.String.Slice.Pattern.Model.CharPred.instLawfulBackwardPatternModelForallCharBool
+attribute [instance] Omega.String.Slice.Pattern.Model.CharPred.instLawfulToForwardSearcherModelForallCharBoolDefaultForwardSearcher
+attribute [instance] Omega.String.Slice.Pattern.Model.CharPred.Decidable.instPatternModelForallCharPropOfDecidablePred
+attribute [instance] Omega.String.Slice.Pattern.Model.CharPred.Decidable.instStrictPatternModelForallCharProp
+attribute [instance] Omega.String.Slice.Pattern.Model.CharPred.Decidable.instNoPrefixPatternModelForallCharProp
+attribute [instance] Omega.String.Slice.Pattern.Model.CharPred.Decidable.instNoSuffixPatternModelForallCharProp
+attribute [instance] Omega.String.Slice.Pattern.Model.CharPred.Decidable.instLawfulForwardPatternModelForallCharProp
+attribute [instance] Omega.String.Slice.Pattern.Model.CharPred.Decidable.instLawfulBackwardPatternModelForallCharProp

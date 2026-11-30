@@ -26,8 +26,6 @@ import OmegaInit.Data.String.Lemmas.FindPos
 
 port_definition String.Slice.Pattern.Model.Char.instPatternModelChar with_native_code keeping_private_names with_pinned_visibility
 port_proof String.Slice.Pattern.Model.Char.instStrictPatternModelChar by_constructive_rules keeping_private_names with_pinned_visibility
-attribute [instance] Omega.String.Slice.Pattern.Model.Char.instPatternModelChar
-attribute [instance] Omega.String.Slice.Pattern.Model.Char.instStrictPatternModelChar
 
 /- These public theorem types refer to the general language selectors
 String.Slice.Pattern.Model.matchAt? or revMatchAt?. For the character instances,
@@ -66,8 +64,6 @@ port_finite_proof String.Slice.contains_char_eq_contains_beq
 port_finite_proof String.Slice.find?_char_eq_find?_beq
 port_finite_proof String.Slice.Pos.find?_char_eq_find?_beq
 
-attribute [instance] Omega.String.Slice.Pattern.Model.Char.instNoPrefixPatternModelChar
-attribute [instance] Omega.String.Slice.Pattern.Model.Char.instLawfulToForwardSearcherModelCharDefaultForwardSearcherForallBoolBeq
 port_alternative_proof String.Slice.Pattern.Model.Char.instLawfulForwardPatternModelChar from OmegaChecks.InitPort.Alternatives.StringPattern.Models by_constructive_rules keeping_private_names
 port_proof String.Slice.Pattern.Model.Char.matchesAt_iff_splits by_constructive_rules keeping_private_names with_pinned_visibility
 port_proof String.Slice.Pattern.Model.Char.isLongestMatchAtChain_iff_isLongestMatchAtChain_beq by_constructive_rules keeping_private_names with_pinned_visibility
@@ -77,3 +73,11 @@ port_proof String.Slice.Pattern.Model.Char.isLongestRevMatchAt_iff_isLongestRevM
 port_proof String.Slice.Pattern.Model.Char.isLongestRevMatchAtChain_iff_isLongestRevMatchAtChain_beq by_constructive_rules keeping_private_names with_pinned_visibility
 port_proof String.Slice.Pattern.Model.Char.isLongestRevMatchAtChain_iff by_constructive_rules keeping_private_names with_pinned_visibility
 port_proof String.Slice.Pattern.Model.Char.isLongestRevMatchAtChain_startPos_endPos_iff_toList by_constructive_rules keeping_private_names with_pinned_visibility
+
+attribute [instance] Omega.String.Slice.Pattern.Model.Char.instPatternModelChar
+attribute [instance] Omega.String.Slice.Pattern.Model.Char.instStrictPatternModelChar
+attribute [instance] Omega.String.Slice.Pattern.Model.Char.instNoPrefixPatternModelChar
+attribute [instance] Omega.String.Slice.Pattern.Model.Char.instNoSuffixPatternModelChar
+attribute [instance] Omega.String.Slice.Pattern.Model.Char.instLawfulForwardPatternModelChar
+attribute [instance] Omega.String.Slice.Pattern.Model.Char.instLawfulBackwardPatternModelChar
+attribute [instance] Omega.String.Slice.Pattern.Model.Char.instLawfulToForwardSearcherModelCharDefaultForwardSearcherForallBoolBeq

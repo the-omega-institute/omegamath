@@ -461,3 +461,5 @@ attribute [instance] Omega.String.instLT
 attribute [instance] Omega.String.decidableLT
 attribute [instance] Omega.String.instLE
 attribute [instance] Omega.String.decLE
+
+port_alternative_proof String.Pos.Raw.isValid_iff_isValidUTF8_extract_utf8ByteSize from OmegaChecks.InitPort.Alternatives.StringPattern.Encoding by_constructive_rules keeping_private_names

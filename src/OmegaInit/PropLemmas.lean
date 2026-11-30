@@ -10,6 +10,9 @@ end Omega
 namespace Omega.And
 export _root_.And (imp imp_left imp_right)
 end Omega.And
+namespace Omega.Bool
+export _root_.Bool (dite_false_right_eq_true)
+end Omega.Bool
 namespace Omega.Decidable
 export _root_.Decidable (by_contra imp_iff_not_or not_and_iff_not_or_not not_iff_not not_imp_iff_and_not not_imp_not not_not not_or_of_imp of_not_imp)
 end Omega.Decidable

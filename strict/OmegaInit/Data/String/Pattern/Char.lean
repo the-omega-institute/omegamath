@@ -11,10 +11,13 @@ public import OmegaInit.Data.String.Pattern.Pred
 port_definition String.Slice.Pattern.Char.instBackwardPatternChar with_native_code keeping_private_names with_pinned_visibility
 port_definition String.Slice.Pattern.Char.instForwardPatternChar with_native_code keeping_private_names with_pinned_visibility
 
-attribute [instance] Omega.String.Slice.Pattern.Char.instForwardPatternChar
 port_definition String.Slice.Pattern.Char.instToForwardSearcherCharDefaultForwardSearcherForallBoolBeq with_native_code keeping_private_names with_pinned_visibility
-attribute [instance] Omega.String.Slice.Pattern.Char.instToForwardSearcherCharDefaultForwardSearcherForallBoolBeq
-attribute [instance] Omega.String.Slice.Pattern.Char.instBackwardPatternChar
 
 port_proof String.Slice.Pattern.Char.instLawfulBackwardPatternChar by_constructive_rules keeping_private_names with_pinned_visibility
 port_proof String.Slice.Pattern.Char.instLawfulForwardPatternChar by_constructive_rules keeping_private_names with_pinned_visibility
+
+attribute [instance] Omega.String.Slice.Pattern.Char.instForwardPatternChar
+attribute [instance] Omega.String.Slice.Pattern.Char.instLawfulForwardPatternChar
+attribute [instance] Omega.String.Slice.Pattern.Char.instToForwardSearcherCharDefaultForwardSearcherForallBoolBeq
+attribute [instance] Omega.String.Slice.Pattern.Char.instBackwardPatternChar
+attribute [instance] Omega.String.Slice.Pattern.Char.instLawfulBackwardPatternChar

@@ -172,6 +172,7 @@ public import OmegaInit.Data.String.Lemmas.Pattern.Find.Pred
 public import OmegaInit.Data.String.Lemmas.Pattern.Memcmp
 public import OmegaInit.Data.String.Lemmas.Pattern.Split.Basic
 public import OmegaInit.Data.String.Lemmas.Pattern.String.Basic
+public import OmegaInit.Data.String.Lemmas.Pattern.String.ForwardPattern
 public import OmegaInit.Data.String.Lemmas.Pattern.TakeDrop.Basic
 public import OmegaInit.Data.String.Lemmas.Pattern.TakeDrop.Char
 public import OmegaInit.Data.String.Lemmas.Pattern.TakeDrop.Pred
