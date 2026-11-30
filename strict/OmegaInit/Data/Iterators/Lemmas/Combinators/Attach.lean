@@ -33,3 +33,7 @@ port_finite_proof Std.Iter.unattach_toArray_attachWith
 port_finite_definition Std.Iter.count_attachWith
 
 /- Std.Iter.toArray_attachWith._simp_1_1 equates propositions using propext. -/
+
+attribute [cbv_eval] Omega.Std.Iter.toList_attachWith Omega.Std.Iter.toArray_attachWith
+port_direct_simp_rules
+port_deprecation Std.Iter.count_attachWith

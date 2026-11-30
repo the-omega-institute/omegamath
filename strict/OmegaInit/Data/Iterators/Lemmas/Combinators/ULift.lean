@@ -37,3 +37,8 @@ port_finite_proof Std.Iter.toListRev_uLift
 port_finite_proof Std.Iter.toArray_uLift
 port_finite_proof Std.Iter.length_uLift from OmegaChecks.InitPort.Alternatives.Collect
 port_finite_definition Std.Iter.count_uLift
+
+attribute [cbv_eval] Omega.Std.Iter.toList_uLift Omega.Std.Iter.toArray_uLift
+port_direct_simp_rules
+port_deprecation Std.Iter.count_uLift
+port_defeq_tags
