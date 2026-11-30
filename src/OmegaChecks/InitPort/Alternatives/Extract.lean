@@ -388,4 +388,13 @@ public theorem Array.extract_set : type_of% @_root_.Array.extract_set := by
         rw [Array.size_extract] at h₂
         omega
 
+public theorem List.takeWhile_append_dropWhile : type_of% @_root_.List.takeWhile_append_dropWhile := by
+  intro α p xs
+  induction xs with
+  | nil => rfl
+  | cons a xs ih =>
+    rw [_root_.List.takeWhile_cons, _root_.List.dropWhile_cons]
+    cases p a <;> simp only [Bool.false_eq_true, ↓reduceIte, _root_.List.nil_append,
+      _root_.List.cons_append, ih]
+
 end OmegaChecks.InitPort.Alternatives

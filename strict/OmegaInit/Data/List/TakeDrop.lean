@@ -18,11 +18,11 @@ import OmegaInit.Data.List.Lemmas
 public import OmegaInit.GetElem
 
 port_proof List.drop_eq_getElem_cons by_constructive_casts
-public theorem Omega.List.drop_of_length_le {α : Type u} {i : Omega.Nat} {l : Omega.List α}
+public theorem Omega.List.drop_of_length_le.{u_1} {α : Type u_1} {i : Omega.Nat} {l : Omega.List α}
     (h : Omega.Nat.le l.length i) : Omega.Eq (Omega.List.drop i l) Omega.List.nil :=
   Omega.List.drop_eq_nil_of_le h
 
-public theorem Omega.List.drop_length {α : Type u} {l : Omega.List α} :
+public theorem Omega.List.drop_length.{u_1} {α : Type u_1} {l : Omega.List α} :
     Omega.Eq (Omega.List.drop l.length l) Omega.List.nil :=
   Omega.List.drop_of_length_le (Omega.Nat.le_refl l.length)
 
@@ -119,6 +119,44 @@ port_proof Option.toList.eq_2 by_constructive_rules keeping_private_names with_p
 port_proof List.dropWhile_cons by_constructive_rules keeping_private_names with_pinned_visibility
 port_proof List.dropWhile_cons_of_pos by_constructive_rules keeping_private_names with_pinned_visibility
 port_proof List.dropWhile_cons_of_neg by_constructive_rules keeping_private_names with_pinned_visibility
+
+port_proof List.takeWhile.eq_2 by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration List.take.match_1.splitter by_constructive_rules keeping_private_names
+port_alternative_proof List.takeWhile_append_dropWhile from OmegaChecks.InitPort.Alternatives.Extract by_constructive_rules
+port_private_declaration List.head?_dropWhile_not.match_1.splitter by_constructive_rules keeping_private_names
+port_proof List.head?_dropWhile_not by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof List.head_dropWhile_not by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof List.any_dropWhile by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof List.dropWhile_map by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof List.dropWhile_beq_eq_self_of_head?_ne by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof List.dropWhile.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration List.filterMap.match_1.splitter by_constructive_rules keeping_private_names
+port_proof List.dropWhile.eq_2 by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof List.dropWhile_filterMap from OmegaChecks.InitPort.Alternatives.Extract by_constructive_rules
+port_proof List.take.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof List.take.eq_2 by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration List.getLast?.match_1.splitter by_constructive_rules keeping_private_names
+port_proof List.takeWhile.eq_def by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof List.dropWhile_replicate_eq_filter_not from OmegaChecks.InitPort.Alternatives.Extract by_constructive_rules
+port_proof List.rotateRight_zero by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof List.takeWhile.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof List.dropWhile_append_of_pos by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof List.dropWhile_filter from OmegaChecks.InitPort.Alternatives.Extract by_constructive_rules
+port_proof List.drop_set by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof List.rotateLeft.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof List.set_drop by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof List.take.eq_def by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof List.rotateLeft_zero by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof List.dropWhile_replicate from OmegaChecks.InitPort.Alternatives.Extract by_constructive_rules
+port_proof List.take.eq_3 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof List.dropWhile_append by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof List.dropWhile.eq_def by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof List.rotateRight.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+
+port_proof List.drop.eq_1 by_reflexivity exposing_proof
+port_proof List.drop.eq_2 by_reflexivity exposing_proof
+port_proof List.drop.eq_3 by_reflexivity exposing_proof
+port_proof List.drop.eq_def by_constructive_casts exposing_proof
 
 port_direct_simp_rules
 
