@@ -7,7 +7,7 @@ namespace OmegaChecks.InitCompiler.RootNames
 
 /-- Syntax owners that expose their pinned parser and macro registrations. -/
 public def pinnedGrammarModule (owner : Name) : Bool :=
-  #[`OmegaInit.CbvSimproc, `OmegaInit.MacroTrace, `OmegaInit.Try, `OmegaInit.Guard, `OmegaInit.Meta, `OmegaInit.Data.List.Notation, `OmegaInit.Conv, `OmegaInit.NotationExtra,
+  #[`OmegaInit.Internal.Order.Tactic, `OmegaInit.CbvSimproc, `OmegaInit.MacroTrace, `OmegaInit.Try, `OmegaInit.Guard, `OmegaInit.Meta, `OmegaInit.Data.List.Notation, `OmegaInit.Conv, `OmegaInit.NotationExtra,
     `OmegaInit.BinderPredicates, `OmegaInit.RCases, `OmegaInit.TacticsExtra].contains owner
 
 /-- Modules that install the pinned range parser using strict array or range operations. -/

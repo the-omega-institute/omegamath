@@ -558,6 +558,7 @@ private def checkPinnedGrammar (env : Environment) (owner : Name) (idx : ModuleI
         throw <| IO.userError "list notation recommended spellings differ from the pinned module"
     let source := parsers.getModuleEntries pinned orig (level := level)
     let strict := parsers.getModuleEntries env idx (level := level)
+    let scope := fun n => if mod == `Init.Internal.Order.Tactic then InitKernelPort.portName n else n
     let agree := (strict.zip source).all fun (a, b) => match a, b with
       | .global (.token v), .global (.token w) => v == w
       | .global (.kind v), .global (.kind w) => v == w
@@ -565,8 +566,8 @@ private def checkPinnedGrammar (env : Environment) (owner : Name) (idx : ModuleI
         cat == cat' && ref == InitKernelPort.portName ref' && bh == bh'
       | .global (.parser cat n pr), .global (.parser cat' n' pr') => cat == cat' && n == n' && pr == pr'
       | .scoped ns (.parser cat n pr), .scoped ns' (.parser cat' n' pr') =>
-        ns == ns' && cat == cat' && n == n' && pr == pr'
-      | .scoped ns (.token tk), .scoped ns' (.token tk') => ns == ns' && tk == tk'
+        ns == scope ns' && cat == cat' && n == n' && pr == pr'
+      | .scoped ns (.token tk), .scoped ns' (.token tk') => ns == scope ns' && tk == tk'
       | _, _ => false
     unless !source.isEmpty && strict.size == source.size && agree do
       throw <| IO.userError "binder grammar differs from the pinned lexer or parser"
@@ -602,9 +603,9 @@ private def checkPinnedGrammar (env : Environment) (owner : Name) (idx : ModuleI
           names (printers.getModuleEntries env idx (level := level)) == mapped do
         throw <| IO.userError "incorrect try tactic macro, alternative, or marker printer"
       continue
-    if mod == `Init.Guard then
+    if #[`Init.Guard, `Init.Internal.Order.Tactic].contains mod then
       unless originals.isEmpty && installed.isEmpty do
-        throw <| IO.userError "unexpected macro registered by the guard grammar"
+        throw <| IO.userError "unexpected macro registered by a parser-only module"
       continue
     if mod == `Init.Meta then
       let names := fun (xs : Array (ScopedEnvExtension.Entry KeyedDeclsAttribute.OLeanEntry)) =>

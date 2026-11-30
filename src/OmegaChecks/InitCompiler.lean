@@ -127,9 +127,10 @@ private def addFrontendMacro (kind expanderName : Name) : CoreM Unit := do
 
 /-- Install the upstream grammar in its declaration order, including its quotation
 parser, while its term macros refer to the strict relations. -/
-@[command_parser, builtin_command_parser] def binderPredicates := leading_parser ("port_binder_predicates" <|> "port_rcases_syntax" <|> "port_extra_tactic_syntax" <|> "port_conv_syntax" <|> "port_extra_notation" <|> "port_list_literal_syntax" <|> "port_meta_syntax" <|> "port_guard_syntax" <|> "port_try_syntax" <|> "port_macro_trace_syntax" <|> "port_cbv_simproc_syntax")
+@[command_parser, builtin_command_parser] def binderPredicates := leading_parser ("port_binder_predicates" <|> "port_rcases_syntax" <|> "port_extra_tactic_syntax" <|> "port_conv_syntax" <|> "port_extra_notation" <|> "port_list_literal_syntax" <|> "port_meta_syntax" <|> "port_guard_syntax" <|> "port_try_syntax" <|> "port_macro_trace_syntax" <|> "port_cbv_simproc_syntax" <|> "port_order_tactic_syntax")
 @[builtin_command_elab binderPredicates] def elabBinderPredicates : CommandElab := fun stx => do
   let owner := match stx[0].getAtomVal with
+    | "port_order_tactic_syntax" => `Init.Internal.Order.Tactic
     | "port_cbv_simproc_syntax" => `Init.CbvSimproc
     | "port_macro_trace_syntax" => `Init.MacroTrace
     | "port_try_syntax" => `Init.Try
@@ -148,7 +149,7 @@ parser, while its term macros refer to the strict relations. -/
     for entry in parserExtension.ext.getModuleEntries src idx do
       let (scope?, rule) := match entry with
         | .global r => (none, r)
-        | .scoped ns r => (some ns, r)
+        | .scoped ns r => (some (if owner == `Init.Internal.Order.Tactic then InitKernelPort.portName ns else ns), r)
       match rule with
       | .category cat ref beh =>
         unless scope?.isNone do throwError "scoped grammar category"
@@ -159,7 +160,7 @@ parser, while its term macros refer to the strict relations. -/
         else Parser.addToken tk .global
       | .parser cat parserName prio =>
         let categories := (parserExtension.getState (← getEnv)).categories
-        let (leading, parser) ← mkParserOfConstant categories parserName
+        let (leading, parser) ← withoutExporting <| mkParserOfConstant categories parserName
         if let some ns := scope? then
           modifyEnv fun env => parserExtension.addScopedEntry env ns (.parser cat parserName leading parser prio)
         else parserExtension.add (.parser cat parserName leading parser prio) .global

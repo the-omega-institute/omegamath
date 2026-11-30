@@ -24,7 +24,7 @@ public def hostedModules := #[`OmegaChecks.InitCompiler.SimprocSyntax, `OmegaChe
   `OmegaChecks.InitCompiler.SubarraySyntax,
   `OmegaChecks.InitCompiler.ArrayPermSyntax, `OmegaChecks.InitCompiler.HostedBitVec, `OmegaChecks.InitCompiler.RangeSyntax,
   `OmegaChecks.InitCompiler.HostedInterpolation]
-private def sources : Array Import := (hostedModules ++ #[`Init.CbvSimproc, `Init.MacroTrace, `Init.Try, `Init.Guard, `Init.Meta, `Init.Conv, `Init.Data.List.Notation, `Init.NotationExtra, `Init.RCases, `Init.TacticsExtra, `Init.Data.Nat.Bitwise.Lemmas]).map fun m =>
+private def sources : Array Import := (hostedModules ++ #[`Init.Internal.Order.Tactic, `Init.CbvSimproc, `Init.MacroTrace, `Init.Try, `Init.Guard, `Init.Meta, `Init.Conv, `Init.Data.List.Notation, `Init.NotationExtra, `Init.RCases, `Init.TacticsExtra, `Init.Data.Nat.Bitwise.Lemmas]).map fun m =>
   {module := m, importAll := true}
 
 public def bitwiseTactics := #[
@@ -356,7 +356,7 @@ public def metaMacros : Array (Name × Name) := #[
 public def frontendRoots := controlParsers.toArray ++
   #[`Lean.Parser.Tactic.simp, `Lean.Parser.Tactic.simpAll, `Lean.Parser.Tactic.dsimp] ++
   #[`Lean.«termMacro.trace[_]_», `OmegaChecks.InitCompiler.HostedInterpolation.expandTrace] ++
-  cbvSimprocParsers ++ cbvSimprocMacros.map Prod.snd ++
+  #[`Lean.Order.monotonicity] ++ cbvSimprocParsers ++ cbvSimprocMacros.map Prod.snd ++
   tryParsers ++ tryMacros.map Prod.snd ++ #[`Lean.Try.markerUnexpander] ++ guardParsers ++ metaParsers ++ metaMacros.map Prod.snd ++ listLiteralParsers ++ #[listLiteralMacro.2] ++
   convParsers ++ notationExtraParsers ++ convMacros.map Prod.snd ++
   (notationExtraMacros.map Prod.snd).toList.eraseDups.toArray ++ rcasesParsers ++ extraTacticParsers ++ extraTacticMacros.map Prod.snd ++ #[`Lean.binderPred.quot, `Lean.«termSatisfies_binder_pred%__»] ++

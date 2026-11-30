@@ -247,6 +247,7 @@ private def project (source output : System.FilePath) (env pinned : Environment)
   let terminationSyntax := #[`OmegaInit.WFTactics, `OmegaInit.Data.Array.Mem].contains owner
   let syntaxModule := if terminationSyntax then some `OmegaChecks.InitCompiler.TerminationSyntax
     else if owner == `OmegaInit.Data.Array.Subarray then some `OmegaChecks.InitCompiler.SubarraySyntax
+    else if owner == `OmegaInit.Internal.Order.Tactic then some `Init.Internal.Order.Tactic
     else if owner == `OmegaInit.CbvSimproc then some `OmegaChecks.InitCompiler.SimprocSyntax
     else if owner == `OmegaInit.MacroTrace then some `OmegaChecks.InitCompiler.HostedInterpolation
     else if owner == `OmegaInit.Try then some `Init.Try
