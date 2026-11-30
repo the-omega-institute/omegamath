@@ -180,7 +180,13 @@ public theorem IterM.forIn_eq {α β : Type w} {m : Type w → Type w'} [Iterato
 
 end Omega.Std
 
-/- The following statements are grouped by the first missing proof dependency.
+port_private_declaration Std.IteratorLoop.wellFounded_of_productive.match_1.splitter._sparseCasesOn_2 by_sparse_cases keeping_private_names with_native_code
+port_private_declaration Std.IteratorLoop.wellFounded_of_productive.match_1.splitter by_sparse_cases keeping_private_names exposing_definition
+port_private_declaration Std.IteratorLoop.wellFounded_of_productive.match_1.eq_2 by_sparse_cases keeping_private_names exposing_proof
+port_private_declaration Std.IterM.findSomeM?.match_1.eq_1 by_constructive_rules keeping_private_names
+port_private_declaration Std.IterM.findSomeM?.match_1.eq_2 by_constructive_rules keeping_private_names
+
+/- The remaining statements are grouped by their first unavailable dependency.
 
 The original declarations require a definition with the pinned visibility.
 Std.IterM.count_eq_match_step
@@ -190,13 +196,6 @@ Std.IterM.up_size_toArray_eq_count
 
 The original equations do not reduce by reflexivity in the strict implementation.
 Std.IterM.findSomeM?.eq_1
-Std.IterM.findSomeM?.match_1.eq_1
-Std.IterM.findSomeM?.match_1.eq_2
-Std.IteratorLoop.wellFounded_of_productive.match_1.eq_2
-
-The original proof or matcher does not typecheck against the constructive implementations.
-Std.IteratorLoop.wellFounded_of_productive.match_1.splitter
-Std.IteratorLoop.wellFounded_of_productive.match_1.splitter._sparseCasesOn_2
 
 Array.foldlM_congr is unavailable.
 Std.IterM.foldlM_toArray
