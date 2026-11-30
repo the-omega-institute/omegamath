@@ -11,6 +11,7 @@ import OmegaChecks.InitCompiler.Proofs
 import OmegaChecks.InitPort.UnsafeRuntime
 import OmegaChecks.InitPort.WordNative
 import OmegaChecks.InitPort.LawfulLoop
+import OmegaChecks.InitPort.PatternMatch
 import OmegaChecks.InitPort.FloatArrayNative
 import OmegaChecks.InitPort.BufferReference
 import OmegaChecks.InitPort.StateRunner
@@ -994,7 +995,8 @@ private def checkElaboration (env full : Environment) (reference? : Option Envir
       continue
     if hasPinnedDeprecations owner && ext == Linter.deprecatedAttr.ext.name then
       continue
-    if #[`OmegaInit.Data.String.Lemmas.Iterate, `OmegaInit.Data.Iterators.Lemmas.Producers.List, `OmegaInit.Data.String.Lemmas.Modify, `OmegaInit.Data.Array.MinMax].contains owner &&
+    if #[`OmegaInit.Data.String.Lemmas.Iterate, `OmegaInit.Data.String.Lemmas.Pattern.Split.Basic,
+        `OmegaInit.Data.Iterators.Lemmas.Producers.List, `OmegaInit.Data.String.Lemmas.Modify, `OmegaInit.Data.Array.MinMax].contains owner &&
         ext == Meta.Tactic.Cbv.cbvEvalExt.ext.name then
       continue
     unless entries.isEmpty || supportedExtension ext do
@@ -1227,9 +1229,19 @@ private def checkRewriteEquationType (strict pinned : Environment) (name : Name)
   let original := InitKernelPort.originalName name
   let some a := strict.find? name | throw <| IO.userError s!"missing rewrite theorem {name}"
   let some b := pinned.find? original | throw <| IO.userError s!"missing pinned theorem {original}"
-  let ty := InitKernelPort.translate InitKernelPort.originalName a.type
-  unless a.levelParams == b.levelParams && (Kernel.check pinned {} ty).isOk &&
-      Kernel.isDefEqGuarded pinned {} ty b.type do
+  let splitOwner := `Init.Data.String.Lemmas.Pattern.Split.Basic
+  let (model, ty) ← if pinned.getModuleIdxFor? original == pinned.getModuleIdx? splitOwner &&
+      pinned.contains `String.Slice.Pattern.Model.split then do
+    let model ← importModules #[{module := `OmegaChecks.InitPort.SearcherSplit}, {module := splitOwner}] {}
+    let rename := fun n =>
+      let official := InitKernelPort.originalName n
+      match InitPort.PatternMatch.rules.find? (fun r => r.owner == splitOwner && r.helper == official) with
+      | some rule => rule.reference
+      | none => official
+    pure (model, InitKernelPort.translate rename a.type)
+  else pure (pinned, InitKernelPort.translate InitKernelPort.originalName a.type)
+  unless a.levelParams == b.levelParams && (Kernel.check model {} ty).isOk &&
+      Kernel.isDefEqGuarded model {} ty b.type do
     throw <| IO.userError s!"rewrite equation differs from {original}"
 
 private def finiteCollectorHead? (head : Name) : Option Name := do
@@ -1327,6 +1339,27 @@ private def checkSimpTheorem (strict pinned : Environment) (idx officialIdx : Mo
     expectedKeys := #[.const (InitKernelPort.portName `Std.Iter.Total.toList) 5] ++ expectedKeys.extract 1 it ++
       #[.star, .const (InitKernelPort.portName `Std.Iter.Total.mk) 3] ++ expectedKeys.extract 1 (it - 1) ++
       expectedKeys.extract it expectedKeys.size
+  if strict.header.moduleNames[idx]! == `OmegaInit.Data.String.Lemmas.Pattern.Split.Basic then
+    checkRewriteEquationType strict pinned name
+    if n == `String.Slice.Pattern.Model.split_endPos then
+      let helper := mkPrivateNameCore `OmegaInit.Data.String.Lemmas.Pattern.Split.Basic `Omega.String.Slice.splitAtEnd
+      unless b.keys[0]? == some (.const `String.Slice.Pattern.Model.split 8) &&
+          b.keys.extract 7 b.keys.size == #[.const `String.Slice.endPos 1, .star, .star] do
+        throw <| IO.userError "invalid pinned split endpoint rewrite"
+      expectedKeys := #[.const helper 7] ++ expectedKeys.extract 1 7 ++ #[.star]
+    else if n == `String.toList_split_empty then
+      let some collect := expectedKeys.findIdx? (· == .const `Omega.Std.Iter.toList 4)
+        | throw <| IO.userError "missing collection in the empty split rewrite"
+      let some producer := expectedKeys.findIdx? (· == .const `Omega.String.split 6)
+        | throw <| IO.userError "missing split in the empty split rewrite"
+      unless collect + 1 < producer && expectedKeys[producer - 1]? == some .star do
+        throw <| IO.userError "invalid collector operands in the empty split rewrite"
+      -- The strict collector adds Finite and wraps the original iterator with Total.mk.
+      -- Both the collector and the wrapper index the same state and element types.
+      expectedKeys := expectedKeys.extract 0 collect ++ #[.const `Omega.Std.Iter.Total.toList 5] ++
+        expectedKeys.extract (collect + 1) producer ++ #[.star, .const `Omega.Std.Iter.Total.mk 3] ++
+        expectedKeys.extract (collect + 1) (producer - 1) ++ expectedKeys.extract producer expectedKeys.size
+    else throw <| IO.userError s!"unexpected split rewrite {n}"
   if listProducerLemmas strict.header.moduleNames[idx]! then
     if let some (Meta.DiscrTree.Key.const rawHead _) := b.keys[0]? then
       if let some finiteHead := finiteCollectorHead? rawHead then
@@ -1510,6 +1543,8 @@ private def checkSimp (strict reference : Environment) (owner : Name) (idx : Mod
     let some officialIdx := reference.getModuleIdx? (counterpart owner)
       | throw <| IO.userError s!"missing simp registration owner for {owner}"
     if owner == `OmegaInit.Data.Iterators.Lemmas.Producers.List then
+      checkCbvRules strict reference idx officialIdx finiteCollectorHead?
+    if owner == `OmegaInit.Data.String.Lemmas.Pattern.Split.Basic then
       checkCbvRules strict reference idx officialIdx finiteCollectorHead?
     if owner == `OmegaInit.Data.String.Lemmas.Iterate then
       checkCbvRules strict reference idx officialIdx (fun n =>

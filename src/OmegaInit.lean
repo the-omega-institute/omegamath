@@ -168,6 +168,7 @@ public import OmegaInit.Data.String.Lemmas.Modify
 public import OmegaInit.Data.String.Lemmas.Pattern.Char
 public import OmegaInit.Data.String.Lemmas.Pattern.Find.Basic
 public import OmegaInit.Data.String.Lemmas.Pattern.Memcmp
+public import OmegaInit.Data.String.Lemmas.Pattern.Split.Basic
 public import OmegaInit.Data.String.Lemmas.Pattern.String.Basic
 public import OmegaInit.Data.String.Lemmas.Search
 public import OmegaInit.Data.String.Lemmas.Slice

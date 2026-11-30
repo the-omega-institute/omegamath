@@ -142,6 +142,7 @@ public def defeqTagModule (owner : Name) : Bool :=
     `OmegaInit.Data.String.Lemmas.Splits,
     `OmegaInit.Data.String.Lemmas.Pattern.String.Basic,
     `OmegaInit.Data.String.Lemmas.Pattern.Find.Basic,
+    `OmegaInit.Data.String.Lemmas.Pattern.Split.Basic,
     `OmegaInit.Data.String.Lemmas.Pattern.Basic,
     `OmegaInit.Data.String.Pattern.Basic].contains owner
 
@@ -165,6 +166,7 @@ public def directSimpModule (owner : Name) : Bool :=
     `OmegaInit.Data.String.Lemmas.Iterate, `OmegaInit.Data.List.Nat.InsertIdx, `OmegaInit.Data.List.Nat.Modify, `OmegaInit.Data.List.Sort.Basic, `OmegaInit.Data.List.SplitOn.Lemmas, `OmegaInit.Data.String.Substring, `OmegaInit.Data.String.Lemmas.Search, `OmegaInit.Data.String.Iterate, `OmegaInit.Data.String.Subslice, `OmegaInit.Data.String.Basic,
     `OmegaInit.Data.String.Lemmas.Length, `OmegaInit.Data.String.Lemmas.Modify,
     `OmegaInit.Data.String.Lemmas.Pattern.Find.Basic,
+    `OmegaInit.Data.String.Lemmas.Pattern.Split.Basic,
     `OmegaInit.Data.String.Lemmas.Intercalate, `OmegaInit.Data.String.Lemmas.Splits, `OmegaInit.Data.String.Lemmas.Slice, `OmegaInit.Data.String.Modify, `OmegaInit.Data.String.Defs, `OmegaInit.Data.Int.Lemmas, `OmegaInit.Data.Int.Order, `OmegaInit.Data.Int.Pow,
     `OmegaInit.Data.UInt.Lemmas, `OmegaInit.Data.SInt.Lemmas,
     `OmegaInit.Data.Int.DivMod.Lemmas, `OmegaInit.Data.Int.Gcd, `OmegaInit.Data.Int.ToString, `OmegaInit.Data.String.PosRaw,
