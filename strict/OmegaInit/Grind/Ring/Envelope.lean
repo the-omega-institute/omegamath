@@ -139,3 +139,5 @@ attribute [instance 10000] Omega.Lean.Grind.CommRing.OfCommSemiring.instOfNatQ
 attribute [instance 10000] Omega.Lean.Grind.CommRing.OfCommSemiring.instNatCastQ
 attribute [instance 10000] Omega.Lean.Grind.CommRing.OfCommSemiring.instIntCastQ
 attribute [instance 10000] Omega.Lean.Grind.CommRing.OfCommSemiring.instHPowQNat
+
+port_grind_unexpanders

@@ -86,15 +86,18 @@ private def addFrontendMacro (kind expanderName : Name) : CoreM Unit := do
 @[command_parser, builtin_command_parser] def grindPrinters := leading_parser "port_grind_unexpanders"
 @[builtin_command_elab grindPrinters] def elabGrindPrinters : CommandElab := fun _ => do
   let owner ← getMainModule
-  unless owner == `OmegaInit.Grind.Util do throwError "expected the Grind.Util definition module"
-  let source ← pinnedEnvironment #[{module := `Init.Grind.Util, importAll := true}]
-  let some idx := source.getModuleIdx? `Init.Grind.Util | throwError "missing Grind.Util"
+  let (upstream, count) ← match owner with
+    | `OmegaInit.Grind.Util => pure (`Init.Grind.Util, 6)
+    | `OmegaInit.Grind.Ring.Envelope => pure (`Init.Grind.Ring.Envelope, 1)
+    | _ => throwError "expected a Grind printer definition module"
+  let source ← pinnedEnvironment #[{module := upstream, importAll := true}]
+  let some idx := source.getModuleIdx? upstream | throwError "missing {upstream}"
   let ext := PrettyPrinter.Delaborator.appUnexpanderAttribute.ext
   let entries := ext.ext.getModuleEntries source idx
-  unless entries.size == 6 do throwError "expected six pinned Grind.Util printers, found {entries.size}"
+  unless entries.size == count do throwError "expected {count} pinned printers in {upstream}, found {entries.size}"
   liftCoreM do
     for entry in entries do
-      let .global e := entry | throwError "unexpected scoped Grind.Util printer"
+      let .global e := entry | throwError "unexpected scoped Grind printer"
       let key := InitKernelPort.portName e.key
       unless (← getEnv).contains key && (← getEnv).contains (InitKernelPort.portName e.declName) do
         throwError "missing strict printer or printed constant for {e.declName}"

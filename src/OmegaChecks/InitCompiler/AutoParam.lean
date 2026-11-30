@@ -26,7 +26,7 @@ public def hostedModules := #[`OmegaChecks.InitCompiler.PolymorphicRangeSyntax, 
   `OmegaChecks.InitCompiler.SubarraySyntax,
   `OmegaChecks.InitCompiler.ArrayPermSyntax, `OmegaChecks.InitCompiler.HostedBitVec, `OmegaChecks.InitCompiler.RangeSyntax,
   `OmegaChecks.InitCompiler.HostedInterpolation]
-private def sources : Array Import := (hostedModules ++ #[`Init.Grind.Annotated, `Init.Grind.Propagator, `Init.Grind.Lint, `Init.Grind.Attr, `Init.Grind.Interactive, `Init.Grind.Tactics, `Init.Sym.Simp.SimprocDSL, `Init.Sym.DSimp.DSimprocDSL, `Init.Simproc, `Init.Internal.Order.Tactic, `Init.CbvSimproc, `Init.MacroTrace, `Init.Try, `Init.Guard, `Init.Meta, `Init.Conv, `Init.Data.List.Notation, `Init.NotationExtra, `Init.RCases, `Init.TacticsExtra, `Init.Data.Nat.Bitwise.Lemmas]).map fun m =>
+private def sources : Array Import := (hostedModules ++ #[`Init.Grind.Util, `Init.Grind.Ring.Envelope, `Init.Grind.Annotated, `Init.Grind.Propagator, `Init.Grind.Lint, `Init.Grind.Attr, `Init.Grind.Interactive, `Init.Grind.Tactics, `Init.Sym.Simp.SimprocDSL, `Init.Sym.DSimp.DSimprocDSL, `Init.Simproc, `Init.Internal.Order.Tactic, `Init.CbvSimproc, `Init.MacroTrace, `Init.Try, `Init.Guard, `Init.Meta, `Init.Conv, `Init.Data.List.Notation, `Init.NotationExtra, `Init.RCases, `Init.TacticsExtra, `Init.Data.Nat.Bitwise.Lemmas]).map fun m =>
   {module := m, importAll := true}
 
 public def bitwiseTactics := #[
@@ -500,7 +500,10 @@ private def commonFrontendRoots := controlParsers.toArray ++
   #[`Lean.«termMacro.trace[_]_», `OmegaChecks.InitCompiler.HostedInterpolation.expandTrace] ++
   grindPropagatorParsers ++ #[grindPropagatorMacro.2, constructiveGrindMacro.2] ++ grindParsers ++ interactiveGrindMacros.map Prod.snd ++ symParsers ++ simprocParsers ++ simprocMacros.map Prod.snd ++
   #[`Lean.Order.monotonicity, `Lean.Parser.Command.grindAnnotated] ++ cbvSimprocParsers ++ cbvSimprocMacros.map Prod.snd ++
-  tryParsers ++ tryMacros.map Prod.snd ++ #[`Lean.Try.markerUnexpander] ++ (indexRules ++ controlRules ++ polymorphicRangeRules).map (·.1) ++ (indexRules ++ controlRules ++ polymorphicRangeRules).map (·.2.2) ++ controlPrinters.map Prod.snd ++
+  tryParsers ++ tryMacros.map Prod.snd ++ #[`Lean.Try.markerUnexpander,
+    `Lean.Grind.nestedProofUnexpander, `Lean.Grind.matchCondUnexpander, `Lean.Grind.eqMatchUnexpander,
+    `Lean.Grind.offsetUnexpander, `Lean.Grind.natCastUnexpander, `Lean.Grind.markerUnexpander,
+    `Lean.Grind.CommRing.OfCommSemiring.toQUnexpander] ++ (indexRules ++ controlRules ++ polymorphicRangeRules).map (·.1) ++ (indexRules ++ controlRules ++ polymorphicRangeRules).map (·.2.2) ++ controlPrinters.map Prod.snd ++
   guardParsers ++ metaParsers ++ metaMacros.map Prod.snd ++ listLiteralParsers ++ #[listLiteralMacro.2, arrayLiteralMacro.1, arrayLiteralMacro.2] ++
   convParsers ++ notationExtraParsers ++ convMacros.map Prod.snd ++
   (notationExtraMacros.map Prod.snd).toList.eraseDups.toArray ++ rcasesParsers ++ extraTacticParsers ++ extraTacticMacros.map Prod.snd ++ #[`Lean.binderPred.quot, `Lean.«termSatisfies_binder_pred%__»] ++
