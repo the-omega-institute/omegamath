@@ -1008,6 +1008,7 @@ port_proof List.brecOn.eq
 
 port_native_records Substring.Raw
 port_inductive Lean.SourceInfo
+port_definition Lean.SourceInfo.ctorIdx with_native_code keeping_private_names with_pinned_visibility
 port_inductive Lean.Syntax.Preresolved
 namespace Omega.Lean
 public inductive Syntax where

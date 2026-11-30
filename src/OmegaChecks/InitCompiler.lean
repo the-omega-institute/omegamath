@@ -636,12 +636,27 @@ private def namedAlternativeType (src target : Environment) (type : Expr) : Comm
     throwError "the constructive indices do not have the pinned type"
   return InitKernelPort.translate InitKernelPort.portName candidate
 
+/-- Keep the pinned opaque kernel value and compile the original partial recursion. -/
+@[command_parser, builtin_command_parser] def portPartialDefinition := leading_parser
+  "port_partial_definition " >> ident
+
+@[builtin_command_elab portPartialDefinition] def elabPortPartialDefinition : CommandElab := fun stx => do
+  let (src, .opaqueInfo d) ← officialDeclaration stx[1] | throwError "expected an opaque partial definition"
+  let name := omegaName d.name
+  let tr := InitKernelPort.translate InitKernelPort.portName
+  let target := {d with name, type := tr d.type, value := tr d.value, all := [name]}
+  let some code := pinnedPartialCode? src (.opaqueInfo target)
+    | throwError "missing the original compiler recursion for {d.name}"
+  liftCoreM <| withExporting do
+    Lean.addDecl (.opaqueDecl target)
+    compileStructuralEquation name code
+
 /-- Restore the private kernel declaration at the lexical owner of the pinned helper. -/
 @[command_parser, builtin_command_parser] def portPrivate := leading_parser
   "port_private_declaration " >> ident >> optional (" by_reflexivity" <|> " by_pointwise_recursion" <|> " by_sparse_cases" <|> " by_constructive_rules") >>
   optional " keeping_private_names" >> optional (" with_private_proofs " >> sepBy1 ident ",") >>
   optional (" using " >> termParser) >> optional (" from " >> ident) >> optional " exposing_proof" >>
-  optional (" with_native_fix " >> ident)
+  optional (" with_native_fix " >> ident) >> optional " with_native_code"
 
 @[builtin_command_elab portPrivate] def elabPortPrivate : CommandElab := fun stx => do
   let owner ← getMainModule
@@ -773,7 +788,7 @@ private def namedAlternativeType (src target : Environment) (type : Expr) : Comm
         let tmp := Compiler.mkUnsafeRecName name
         compileStructuralEquation name {d with name := tmp, type, value, all := [tmp], safety := .safe}
       else
-        withOptions (fun opts => Elab.async.set opts false) do Lean.compileDecls #[name] (logErrors := false)
+        withOptions (fun opts => Elab.async.set opts false) do Lean.compileDecls #[name] (logErrors := !stx[9].isNone)
     | .opaqueInfo d =>
       unless !d.isUnsafe && d.all == [d.name] && stx[2].isNone && stx[4].isNone do
         throwError "expected a safe, nonmutual opaque declaration"

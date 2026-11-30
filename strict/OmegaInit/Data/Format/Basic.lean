@@ -30,6 +30,9 @@ port_definition Std.Format.instBEqFlattenBehavior.beq with_native_code keeping_p
 port_definition Std.Format.instBEqFlattenBehavior with_native_code keeping_private_names with_pinned_visibility
 attribute [instance] Omega.Std.Format.instBEqFlattenBehavior
 
+port_definition Std.instInhabitedFormat.default with_native_code keeping_private_names with_pinned_visibility
+port_definition Std.instInhabitedFormat with_native_code keeping_private_names with_pinned_visibility
+attribute [instance] Omega.Std.instInhabitedFormat
 port_definition Std.Format.instAppend with_native_code
 attribute [instance] Omega.Std.Format.instAppend
 port_definition Std.Format.bracket with_native_code
@@ -114,5 +117,7 @@ The strict .inj declarations have the pinned types. Both implications of each li
 checked by hasStrictConstructorIff. -/
 
 port_definition Std.Format.sbracket with_native_code keeping_private_names with_pinned_visibility
+port_definition Std.instToFormatFormat with_native_code keeping_private_names with_pinned_visibility
+attribute [instance] Omega.Std.instToFormatFormat
 port_definition Std.instToFormatString with_native_code keeping_private_names with_pinned_visibility
 attribute [instance] Omega.Std.instToFormatString

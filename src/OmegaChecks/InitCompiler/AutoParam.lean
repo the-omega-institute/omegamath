@@ -333,7 +333,8 @@ public def frontendRoots := controlParsers.toArray ++
   (notationExtraMacros.map Prod.snd).toList.eraseDups.toArray ++ rcasesParsers ++ extraTacticParsers ++ extraTacticMacros.map Prod.snd ++ #[`Lean.binderPred.quot, `Lean.«termSatisfies_binder_pred%__»] ++
   binderActions.map Prod.fst ++ binderActions.map Prod.snd ++
   terminationParsers ++ (wellFoundedHandlers ++ arrayHandlers).map Prod.snd ++
-  tactics ++ bitVecFrontend ++ #[`«termS!_», `OmegaChecks.InitCompiler.HostedInterpolation.expand] ++
+  tactics ++ bitVecFrontend ++ #[`«termS!_», `OmegaChecks.InitCompiler.HostedInterpolation.expand,
+    `Std.«termF!_», `OmegaChecks.InitCompiler.HostedInterpolation.expandFormat] ++
   #[`OmegaChecks.InitCompiler.ArrayPermSyntax.permutation, `OmegaChecks.InitCompiler.ArrayPermSyntax.expand,
     `OmegaChecks.InitCompiler.ArrayPermSyntax.printed, `OmegaChecks.InitCompiler.ArrayPermSyntax.unexpand,
     `OmegaChecks.InitCompiler.ArrayPermSyntax.vectorPermutation, `OmegaChecks.InitCompiler.ArrayPermSyntax.vectorExpand,

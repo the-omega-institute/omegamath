@@ -1,6 +1,7 @@
 module
 prelude
 public meta import Init.Data.ToString.Macro
+public meta import Init.Data.Format.Macro
 public meta import Init.Data.String.Basic
 import all Init.Meta.Defs
 
@@ -39,8 +40,7 @@ private meta def component (stx : Syntax) : Option String :=
     if kind == interpolatedStrLitKind then (private_decl% Lean.Syntax.decodeInterpStrLit) s else none
   | _ => none
 
-private meta def joinChunks (host : Bool) (chunks : List Syntax) : MacroM Term := do
-  let convert := constant (if host then `ToString.toString else `Omega.ToString.toString)
+private meta def joinChunks (host : Bool) (convert : Term) (chunks : List Syntax) : MacroM Term := do
   let append := constant (if host then `HAppend.hAppend else `Omega.HAppend.hAppend)
   let rec go (result : Option Term) : List Syntax → MacroM Term
     | [] => pure (result.getD (applied convert #[literal host ""]))
@@ -56,14 +56,22 @@ private meta def joinChunks (host : Bool) (chunks : List Syntax) : MacroM Term :
         go (some merged) rest
   go none chunks
 
+private meta def expandChunks (chunks : List Syntax) (strictType hostType strictConvert hostConvert : Name) :
+    MacroM Term := do
+  let strict ← `(($(← joinChunks false (constant strictConvert) chunks) : $(constant strictType)))
+  if ← Macro.hasDecl `String then
+    let official ← `(($(← joinChunks true (constant hostConvert) chunks) : $(constant hostType)))
+    `(by first | exact $strict | exact $official)
+  else pure strict
+
 public meta def expand : Macro
-  | `(s! $interpolation) => do
-    let chunks := interpolation.raw.getArgs.toList
-    let strict ← `(($(← joinChunks false chunks) : $(constant `Omega.String)))
-    if ← Macro.hasDecl `String then
-      let official ← `(($(← joinChunks true chunks) : $(constant `String)))
-      `(by first | exact $strict | exact $official)
-    else pure strict
+  | `(s! $interpolation) =>
+    expandChunks interpolation.raw.getArgs.toList `Omega.String `String `Omega.ToString.toString `ToString.toString
+  | _ => Macro.throwUnsupported
+
+public meta def expandFormat : Macro
+  | `(f! $interpolation) => expandChunks interpolation.raw.getArgs.toList
+      `Omega.Std.Format `Std.Format `Omega.Std.ToFormat.format `Std.ToFormat.format
   | _ => Macro.throwUnsupported
 
 end OmegaChecks.InitCompiler.HostedInterpolation

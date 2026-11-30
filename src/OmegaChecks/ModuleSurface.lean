@@ -220,6 +220,8 @@ private def checkLiteralNotation (env reference : Environment) (owner : Name) (i
   let substitutions := if bitvec then [
     (`BitVec.«_aux_Init_Data_BitVec_Basic___macroRules_BitVec_term__#___1», `OmegaChecks.InitCompiler.HostedBitVec.expandLiteral),
     (`BitVec.«_aux_Init_Data_BitVec_Basic___macroRules_BitVec_term__#'___1», `OmegaChecks.InitCompiler.HostedBitVec.expandBounded)]
+    else if owner == `OmegaInit.Data.Format.Macro then
+      [(`Std.«_aux_Init_Data_Format_Macro___macroRules_Std_termF!__1», `OmegaChecks.InitCompiler.HostedInterpolation.expandFormat)]
     else [(`«_aux_Init_Data_ToString_Macro___macroRules_termS!__1», `OmegaChecks.InitCompiler.HostedInterpolation.expand)]
   let expected ← expectedMacros.mapM fun (scope, key, implementation) => do
     let some target := substitutions.lookup implementation | throw <| IO.userError s!"unknown literal macro {implementation} in {owner}"
@@ -886,7 +888,7 @@ private def checkElaboration (env full : Environment) (reference? : Option Envir
     ("parser", (Parser.parserExtension.ext.getModuleEntries env idx).size),
     ("macro", (Elab.macroAttribute.ext.ext.getModuleEntries env idx).size),
     ("term elaborator", (Elab.Term.termElabAttribute.ext.ext.getModuleEntries env idx).size)]
-  let literalSyntax := #[`OmegaInit.Data.BitVec.Basic, `OmegaInit.Data.ToString.Macro].contains owner
+  let literalSyntax := #[`OmegaInit.Data.BitVec.Basic, `OmegaInit.Data.ToString.Macro, `OmegaInit.Data.Format.Macro].contains owner
   if literalSyntax then
     let some ref := reference? | throw <| IO.userError s!"missing pinned literal registrations in {owner}"
     checkLiteralNotation env ref owner idx
@@ -1699,8 +1701,9 @@ def check (strict : Environment) (full? : Option Environment := none) : IO (Arra
             metaExt.getModuleEntries strict idx == #[target] &&
             strict.getModuleIdxFor? target == some idx && (IR.findEnvDecl strict target).isSome do
           throw <| IO.userError "incorrect public meta unexpander"
-      if #[`OmegaInit.Data.BitVec.Basic, `OmegaInit.Data.ToString.Macro].contains port then
-        let names := if port == `OmegaInit.Data.ToString.Macro then #[`«termS!_»] else #[`BitVec.«term__#__», `BitVec.«term__#'__», `BitVec.unexpandBitVecOfNat, `BitVec.unexpandBitVecOfNatLt]
+      if #[`OmegaInit.Data.BitVec.Basic, `OmegaInit.Data.ToString.Macro, `OmegaInit.Data.Format.Macro].contains port then
+        let names := if port == `OmegaInit.Data.ToString.Macro then #[`«termS!_»]
+          else if port == `OmegaInit.Data.Format.Macro then #[`Std.«termF!_»] else #[`BitVec.«term__#__», `BitVec.«term__#'__», `BitVec.unexpandBitVecOfNat, `BitVec.unexpandBitVecOfNatLt]
         let some sourceIdx := reference.getModuleIdx? official | throw <| IO.userError s!"missing {official}"
         let expected := (metaExt.getModuleEntries reference sourceIdx).filter names.contains
         let actual := metaExt.getModuleEntries strict idx

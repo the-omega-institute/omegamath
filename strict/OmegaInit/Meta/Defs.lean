@@ -47,6 +47,10 @@ port_private_declaration Lean.Name.getRoot.match_1 keeping_private_names
 port_definition Lean.Name.getRoot._f with_native_code keeping_private_names with_pinned_visibility
 port_definition Lean.Name.getRoot keeping_private_names with_pinned_visibility
 port_structural_code Lean.Name.getRoot on_arg 1 keeping_private_names
+port_private_declaration Lean.Name.replacePrefix.match_1 keeping_private_names
+port_definition Lean.Name.replacePrefix._f keeping_private_names with_pinned_visibility
+port_definition Lean.Name.replacePrefix keeping_private_names with_pinned_visibility
+port_structural_code Lean.Name.replacePrefix on_arg 1 keeping_private_names
 
 /- Open constructor proposition equalities at their pinned types.
 Lean.Meta.ApplyConfig.mk.injEq, Lean.Meta.Omega.OmegaConfig.mk.injEq,

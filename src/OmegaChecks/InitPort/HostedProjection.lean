@@ -261,7 +261,7 @@ private def project (source output : System.FilePath) (env pinned : Environment)
   let syntaxModule := if hasRangeMacro then some `OmegaChecks.InitCompiler.RangeSyntax else syntaxModule
   let hasBitVecNotation := owner == `OmegaInit.Data.BitVec.Basic &&
     !(Parser.parserExtension.ext.getModuleEntries env idx).isEmpty
-  let hasInterpolation := owner == `OmegaInit.Data.ToString.Macro &&
+  let hasInterpolation := #[`OmegaInit.Data.ToString.Macro, `OmegaInit.Data.Format.Macro].contains owner &&
     !(Parser.parserExtension.ext.getModuleEntries env idx).isEmpty
   if shared.isEmpty && !affected && !hasDefaults && !hasSimp && !hasBitVecNotation && !hasInterpolation && syntaxModule.isNone then return
   IO.FS.createDirAll path.parent.get!
