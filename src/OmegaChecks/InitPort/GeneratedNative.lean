@@ -1,5 +1,6 @@
 module
 import all Lean.Environment
+import all Lean.Compiler.MetaAttr
 import all Lean.Structure
 import OmegaChecks.InitCompiler.Layout
 meta import OmegaChecks.InitCompiler.Layout
@@ -381,6 +382,7 @@ private def emitOwner (env : Environment) (owner : Name) (imports : Array Import
   let kernel := env.toKernelEnv
   let cenv := Environment.ofKernelEnv {kernel with header.imports := imports, header.isModule := true}
   let cenv := (externAttr.ext.setState cenv (externAttr.ext.getState env)).setModulePackage env.getModulePackage?
+  let cenv := (metaExt.getState env).foldl markMeta cenv
   IO.FS.createDirAll out.parent.get!
   IO.FS.writeFile out (← (emitC owner).toIO' ctx {env := cenv})
 
@@ -462,6 +464,8 @@ private unsafe def install (source publicSource : Environment) (lib out : System
       let some info := getStructureInfo? env n | throw <| IO.userError "missing thunk structure fields"
       context := structureExt.addEntry context info
     let upstream := InitKernelPort.originalName n
+    if isMarkedMeta source upstream || isMarkedMeta env n then
+      context := markMeta context n
     let macroMatchers := [`Lean.expandMacros.match_1, `Lean.Syntax.setTailInfo.match_1, `Lean.Syntax.structEq._sparseCasesOn_2]
     if owner == `OmegaInit.Meta.Defs && (privateToUserName? upstream).any macroMatchers.contains then
       if let some (.defnInfo original) := source.find? upstream then
