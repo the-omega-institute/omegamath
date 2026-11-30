@@ -439,8 +439,7 @@ instance Nat.decLt (n m : Nat) : Decidable (@LT.lt Nat instLTNat n m) := Nat.dec
 
 end Omega
 
-port_inductive Array
-port_definition Array.toList
+port_native_records Array
 port_definition List.toArray
 port_definition Array.push with_native_code
 port_definition Array.emptyWithCapacity with_native_code
