@@ -36,6 +36,7 @@ public import OmegaInit.Data.Array.Lemmas
 public import OmegaInit.Data.Array.Monadic
 public import OmegaInit.Data.Array.MinMax
 public import OmegaInit.Data.Array.Int
+public import OmegaInit.Data.Array.Nat
 public import OmegaInit.Data.Array.Perm
 public import OmegaInit.Data.Array.TakeDrop
 public import OmegaInit.Data.Array.OfFn
@@ -186,6 +187,7 @@ public import OmegaInit.Data.Vector.DecidableEq
 public import OmegaInit.Data.Vector.Extract
 public import OmegaInit.Data.Vector.FinRange
 public import OmegaInit.Data.Vector.InsertIdx
+public import OmegaInit.Data.Vector.Int
 public import OmegaInit.Data.Vector.Lemmas
 public import OmegaInit.Data.Vector.Lex
 public import OmegaInit.Data.Vector.OfFn

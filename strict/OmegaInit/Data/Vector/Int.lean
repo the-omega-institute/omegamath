@@ -1,0 +1,32 @@
+/-
+Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Kim Morrison, Sebastian Graf, Paul Reichert
+-/
+module
+
+prelude
+public import OmegaInit.Data.Vector.Basic
+import OmegaInit.Data.Array.Int
+import OmegaInit.Data.Int.Lemmas
+import OmegaInit.Data.List.Lemmas
+import OmegaInit.Data.Vector.Lemmas
+
+port_proof Vector.prod_append_int by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof Vector.prod_eq_foldl_int from OmegaChecks.InitPort.Alternatives.VectorNumeric by_constructive_rules keeping_private_names
+port_proof Vector.prod_replicate_int by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Vector.prod_reverse_int by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Vector.sum_append_int by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof Vector.sum_eq_foldl_int from OmegaChecks.InitPort.Alternatives.VectorNumeric by_constructive_rules keeping_private_names
+port_proof Vector.sum_replicate_int by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Vector.sum_reverse_int by_constructive_rules keeping_private_names with_pinned_visibility
+
+port_private_declaration Vector.sum_eq_foldl_int._simp_1_1 by_constructive_rules keeping_private_names
+port_private_declaration Vector.sum_append_int._simp_1_1 by_reflexivity
+port_private_declaration Vector.sum_replicate_int._simp_1_1 by_reflexivity
+port_private_declaration Vector.prod_replicate_int._simp_1_1 by_reflexivity
+port_private_declaration Vector.prod_append_int._simp_1_1 by_reflexivity
+port_private_declaration Vector.prod_eq_foldl_int._simp_1_1 by_constructive_rules keeping_private_names
+
+port_direct_simp_rules
+port_defeq_tags

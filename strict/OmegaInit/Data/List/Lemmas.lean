@@ -6,6 +6,7 @@ Authors: Parikshit Khanna, Jeremy Avigad, Leonardo de Moura, Floris van Doorn, M
 -/
 module
 prelude
+import OmegaInit.Control.Id
 import OmegaInit.Data.Option.Basic
 import OmegaInit.Data.Nat.Internal.Linear
 public import OmegaInit.Core
@@ -833,6 +834,8 @@ port_proof List.getLast_eq_iff_getLast?_eq_some by_constructive_rules keeping_pr
 port_alternative_proof List.map_inj_right from OmegaChecks.InitPort.Alternatives.ListAttach by_constructive_rules keeping_private_names
 
 port_alternative_proof List.eq_nil_iff_forall_not_mem from OmegaChecks.InitPort.Alternatives.List.Sort by_constructive_rules keeping_private_names
+
+port_alternative_proof List.foldl_eq_foldlM from OmegaChecks.InitPort.Alternatives.List by_constructive_rules keeping_private_names
 
 port_direct_simp_rules
 

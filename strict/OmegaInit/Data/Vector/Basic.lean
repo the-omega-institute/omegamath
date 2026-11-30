@@ -176,3 +176,9 @@ port_definition Vector.set with_native_code keeping_private_names with_pinned_vi
 Vector.mk.injEq.
 The strict .inj declarations have the pinned types. Both implications of each listed equality are
 checked by hasStrictConstructorIff. -/
+
+port_definition Vector.prod with_native_code keeping_private_names with_pinned_visibility
+port_definition Vector.foldr with_native_code keeping_private_names with_pinned_visibility
+port_definition Vector.foldl with_native_code keeping_private_names with_pinned_visibility
+port_definition Vector.foldlM with_native_code keeping_private_names with_pinned_visibility
+port_definition Vector.sum with_native_code keeping_private_names with_pinned_visibility

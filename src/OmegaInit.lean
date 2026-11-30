@@ -31,6 +31,7 @@ public import OmegaInit.Data.Array.Lemmas
 public import OmegaInit.Data.Array.Lex
 public import OmegaInit.Data.Array.MinMax
 public import OmegaInit.Data.Array.Monadic
+public import OmegaInit.Data.Array.Nat
 public import OmegaInit.Data.Array.OfFn
 public import OmegaInit.Data.Array.Perm
 public import OmegaInit.Data.Array.QSort
@@ -128,6 +129,7 @@ public import OmegaInit.Data.PLift
 public import OmegaInit.Data.Prod
 public import OmegaInit.Data.Queue
 public import OmegaInit.Data.RArray
+public import OmegaInit.Data.Random
 public import OmegaInit.Data.Range
 public import OmegaInit.Data.Range.Polymorphic
 public import OmegaInit.Data.Rat.Basic
@@ -179,15 +181,16 @@ public import OmegaInit.Data.Vector.DecidableEq
 public import OmegaInit.Data.Vector.Extract
 public import OmegaInit.Data.Vector.FinRange
 public import OmegaInit.Data.Vector.InsertIdx
+public import OmegaInit.Data.Vector.Int
 public import OmegaInit.Data.Vector.Lemmas
 public import OmegaInit.Data.Vector.Lex
 public import OmegaInit.Data.Vector.OfFn
 public import OmegaInit.Data.Vector.Stream
 public import OmegaInit.Dynamic
 public import OmegaInit.Ext
+public import OmegaInit.Grind.AC
 public import OmegaInit.Grind.Config
 public import OmegaInit.Grind.Ext
-public import OmegaInit.Grind.AC
 public import OmegaInit.Grind.Homo
 public import OmegaInit.Grind.Injective
 public import OmegaInit.Grind.Lemmas
@@ -233,7 +236,6 @@ public import OmegaInit.Sym.Lemmas
 public import OmegaInit.Syntax
 public import OmegaInit.System
 public import OmegaInit.System.CancelToken
-public import OmegaInit.Data.Random
 public import OmegaInit.System.IOError
 public import OmegaInit.System.Platform
 public import OmegaInit.System.Promise
