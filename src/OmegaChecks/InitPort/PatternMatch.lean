@@ -1,4 +1,5 @@
 module
+public import OmegaChecks.InitInventory.StringPatternMatchers
 public import OmegaChecks.InitPort.CharacterSplit
 public import OmegaChecks.InitPort.SingletonSelection
 public import OmegaChecks.InitPort.SearcherSplit
@@ -29,6 +30,30 @@ public theorem backward_eq : @backward = @revSkip := by
   funext ρ pat model pattern law s p
   exact Pos.revSkip?_eq_revMatchAt?.symm
 
+section
+open OmegaChecks.InitInventory.StringPatterns
+variable {ρ : Type} (pat : ρ) [PatternModel pat] [DecidablePred (PatternModel.Matches pat)]
+
+@[expose] public noncomputable def decidableForwardReference {ρ : Type} (pat : ρ) [PatternModel pat]
+    [DecidablePred (PatternModel.Matches pat)] {s : String.Slice} (p : s.Pos) := matchAt? pat p
+
+public def decidableForward {s : String.Slice} (p : s.Pos) := (forwardOfDecidable pat p).val
+
+public theorem decidableForwardAgreement : @decidableForwardReference = @decidableForward := by
+  funext ρ pat model dec s p
+  exact (forwardPinned pat p).symm
+
+@[expose] public noncomputable def decidableBackwardReference {ρ : Type} (pat : ρ) [PatternModel pat]
+    [DecidablePred (PatternModel.Matches pat)] {s : String.Slice} (p : s.Pos) := revMatchAt? pat p
+
+public def decidableBackward {s : String.Slice} (p : s.Pos) := (backwardOfDecidable pat p).val
+
+public theorem decidableBackwardAgreement : @decidableBackwardReference = @decidableBackward := by
+  funext ρ pat model dec s p
+  exact (backwardPinned pat p).symm
+
+end
+
 public structure MatchRule where
   owner : Name
   original : Name
@@ -52,6 +77,10 @@ public def lawfulMatchers : List MatchRule := [
     ``backward, ``revSkip, ``backward_eq⟩]
 
 public def rules : List MatchRule := lawfulMatchers ++ [
+  ⟨owner, ``matchAt?, mkPrivateNameCore owner `String.Slice.Pos.matchWithDecidableLanguage,
+    ``decidableForwardReference, ``decidableForward, ``decidableForwardAgreement⟩,
+  ⟨owner, ``revMatchAt?, mkPrivateNameCore owner `String.Slice.Pos.revMatchWithDecidableLanguage,
+    ``decidableBackwardReference, ``decidableBackward, ``decidableBackwardAgreement⟩,
   ⟨`Init.Classical, ``Classical.epsilon, mkPrivateNameCore `Init.Classical `Classical.selectSingleton,
     ``SingletonSelection.epsilon, ``SingletonSelection.witness, ``SingletonSelection.epsilonAgreement⟩,
   ⟨`Init.Data.Erased, ``Erased.out, mkPrivateNameCore `Init.Data.Erased `Erased.outOfMk,
@@ -121,7 +150,11 @@ public def specialize? (rule : MatchRule) (sub : Expr) : MetaM (Option Expr) := 
     catch _ => return none
   let #[ρ, pat, model, s, p] := sub.getAppArgs | return none
   try
-    return some (← Meta.mkAppOptM rule.helper #[ρ, pat, model, none, none, s, p])
+    let args : Array (Option Expr) :=
+      if rule.reference == ``decidableForwardReference || rule.reference == ``decidableBackwardReference then
+        #[ρ, pat, model, none, s, p]
+      else #[ρ, pat, model, none, none, s, p]
+    return some (← Meta.mkAppOptM rule.helper args)
   catch _ => return none
 
 public def addReferences (source templates : Environment) (selected := rules) : IO Environment := do
