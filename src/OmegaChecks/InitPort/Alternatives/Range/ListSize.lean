@@ -18,6 +18,87 @@ open Std Std.PRange
 
 namespace OmegaChecks.InitPort.Alternatives
 
+public theorem Std.Rcc.eq_succMany?_of_toArray_eq_append_append :
+    type_of% @_root_.Std.Rcc.eq_succMany?_of_toArray_eq_append_append := by
+  intros
+  rename_i pref suff cur h
+  have lists := congrArg _root_.Array.toList h
+  rw [_root_.Std.Rcc.toList_toArray, _root_.Array.toList_append,
+    _root_.Array.toList_append, _root_.List.append_assoc] at lists
+  exact _root_.Std.Rcc.eq_succMany?_of_toList_eq_append_cons (pref := pref.toList) (suff := suff.toList) lists
+
+public theorem Std.Rci.eq_succMany?_of_toArray_eq_append_append :
+    type_of% @_root_.Std.Rci.eq_succMany?_of_toArray_eq_append_append := by
+  intros
+  rename_i pref suff cur h
+  have lists := congrArg _root_.Array.toList h
+  rw [_root_.Std.Rci.toList_toArray, _root_.Array.toList_append,
+    _root_.Array.toList_append, _root_.List.append_assoc] at lists
+  exact _root_.Std.Rci.eq_succMany?_of_toList_eq_append_cons (pref := pref.toList) (suff := suff.toList) lists
+
+public theorem Std.Rco.eq_succMany?_of_toArray_eq_append_append :
+    type_of% @_root_.Std.Rco.eq_succMany?_of_toArray_eq_append_append := by
+  intros
+  rename_i pref suff cur h
+  have lists := congrArg _root_.Array.toList h
+  rw [_root_.Std.Rco.toList_toArray, _root_.Array.toList_append,
+    _root_.Array.toList_append, _root_.List.append_assoc] at lists
+  exact _root_.Std.Rco.eq_succMany?_of_toList_eq_append_cons (pref := pref.toList) (suff := suff.toList) lists
+
+public theorem Std.Ric.eq_succMany?_of_toArray_eq_append_append :
+    type_of% @_root_.Std.Ric.eq_succMany?_of_toArray_eq_append_append := by
+  intros
+  rename_i pref suff cur h
+  have lists := congrArg _root_.Array.toList h
+  rw [_root_.Std.Ric.toList_toArray, _root_.Array.toList_append,
+    _root_.Array.toList_append, _root_.List.append_assoc] at lists
+  exact _root_.Std.Ric.eq_succMany?_of_toList_eq_append_cons (pref := pref.toList) (suff := suff.toList) lists
+
+public theorem Std.Rii.eq_succMany?_of_toArray_eq_append_append :
+    type_of% @_root_.Std.Rii.eq_succMany?_of_toArray_eq_append_append := by
+  intros
+  rename_i pref suff cur h
+  have lists := congrArg _root_.Array.toList h
+  rw [_root_.Std.Rii.toList_toArray, _root_.Array.toList_append,
+    _root_.Array.toList_append, _root_.List.append_assoc] at lists
+  exact _root_.Std.Rii.eq_succMany?_of_toList_eq_append_cons (pref := pref.toList) (suff := suff.toList) lists
+
+public theorem Std.Rio.eq_succMany?_of_toArray_eq_append_append :
+    type_of% @_root_.Std.Rio.eq_succMany?_of_toArray_eq_append_append := by
+  intros
+  rename_i pref suff cur h
+  have lists := congrArg _root_.Array.toList h
+  rw [_root_.Std.Rio.toList_toArray, _root_.Array.toList_append,
+    _root_.Array.toList_append, _root_.List.append_assoc] at lists
+  exact _root_.Std.Rio.eq_succMany?_of_toList_eq_append_cons (pref := pref.toList) (suff := suff.toList) lists
+
+public theorem Std.Roc.eq_succMany?_of_toArray_eq_append_append :
+    type_of% @_root_.Std.Roc.eq_succMany?_of_toArray_eq_append_append := by
+  intros
+  rename_i pref suff cur h
+  have lists := congrArg _root_.Array.toList h
+  rw [_root_.Std.Roc.toList_toArray, _root_.Array.toList_append,
+    _root_.Array.toList_append, _root_.List.append_assoc] at lists
+  exact _root_.Std.Roc.eq_succMany?_of_toList_eq_append_cons (pref := pref.toList) (suff := suff.toList) lists
+
+public theorem Std.Roi.eq_succMany?_of_toArray_eq_append_append :
+    type_of% @_root_.Std.Roi.eq_succMany?_of_toArray_eq_append_append := by
+  intros
+  rename_i pref suff cur h
+  have lists := congrArg _root_.Array.toList h
+  rw [_root_.Std.Roi.toList_toArray, _root_.Array.toList_append,
+    _root_.Array.toList_append, _root_.List.append_assoc] at lists
+  exact _root_.Std.Roi.eq_succMany?_of_toList_eq_append_cons (pref := pref.toList) (suff := suff.toList) lists
+
+public theorem Std.Roo.eq_succMany?_of_toArray_eq_append_append :
+    type_of% @_root_.Std.Roo.eq_succMany?_of_toArray_eq_append_append := by
+  intros
+  rename_i pref suff cur h
+  have lists := congrArg _root_.Array.toList h
+  rw [_root_.Std.Roo.toList_toArray, _root_.Array.toList_append,
+    _root_.Array.toList_append, _root_.List.append_assoc] at lists
+  exact _root_.Std.Roo.eq_succMany?_of_toList_eq_append_cons (pref := pref.toList) (suff := suff.toList) lists
+
 public theorem Std.Rco.getElem?_toList_eq : type_of% @_root_.Std.Rco.getElem?_toList_eq := by
   intro α _ _ _ _ _ _ r i
   induction i generalizing r with
