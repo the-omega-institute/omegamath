@@ -832,6 +832,8 @@ port_proof List.getLast?_cons_cons by_constructive_rules keeping_private_names w
 port_proof List.getLast_eq_iff_getLast?_eq_some by_constructive_rules keeping_private_names with_pinned_visibility
 port_alternative_proof List.map_inj_right from OmegaChecks.InitPort.Alternatives.ListAttach by_constructive_rules keeping_private_names
 
+port_alternative_proof List.eq_nil_iff_forall_not_mem from OmegaChecks.InitPort.Alternatives.List.Sort by_constructive_rules keeping_private_names
+
 port_direct_simp_rules
 
 port_private_declaration List.intercalate_cons_of_ne_nil.match_1_1 by_constructive_rules keeping_private_names

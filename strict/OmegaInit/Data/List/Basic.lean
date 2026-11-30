@@ -662,4 +662,6 @@ port_structural_code List.range.loop on_arg 1 keeping_private_names
 port_definition List.range with_native_code keeping_private_names with_pinned_visibility
 port_proof List.zipIdx_cons by_constructive_rules keeping_private_names with_pinned_visibility
 
+port_proof List.map.eq_2 by_constructive_rules keeping_private_names with_pinned_visibility
+
 port_direct_simp_rules

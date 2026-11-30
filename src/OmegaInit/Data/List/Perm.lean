@@ -14,5 +14,5 @@ namespace Omega.List.Pairwise
 export _root_.List.Pairwise (perm)
 end Omega.List.Pairwise
 namespace Omega.List.Perm
-export _root_.List.Perm (append append_cons append_left append_right congr_left congr_right cons_inv drop eq_nil length_eq map mem_iff nil_eq of_eq pairwise_iff recOnSwap' refl rfl subset swap' symm take)
+export _root_.List.Perm (append append_cons append_left append_right congr_left congr_right cons_inv drop eq_nil eq_of_pairwise length_eq map mem_iff nil_eq of_eq pairwise_iff recOnSwap' refl rfl subset swap' symm take)
 end Omega.List.Perm

@@ -5,6 +5,7 @@ Authors: Leonardo de Moura, Jeremy Avigad, Mario Carneiro
 -/
 module
 prelude
+import OmegaInit.Data.List.Pairwise
 import OmegaInit.PropLemmas
 import OmegaInit.Data.List.TakeDrop
 public import OmegaInit.Data.List.Lemmas
@@ -118,5 +119,7 @@ port_proof List.foldl.eq_def by_constructive_rules keeping_private_names with_pi
 
 port_alternative_proof List.Pairwise.perm from OmegaChecks.InitPort.Alternatives.List.Erase by_constructive_rules keeping_private_names
 port_alternative_proof List.Perm.pairwise_iff from OmegaChecks.InitPort.Alternatives.List.Erase by_constructive_rules keeping_private_names
+
+port_alternative_proof List.Perm.eq_of_pairwise from OmegaChecks.InitPort.Alternatives.List.Sort by_constructive_rules keeping_private_names
 
 port_defeq_tags
