@@ -107,10 +107,10 @@ port_proof String.Slice.Pos.Down.mk.inj by_constructive_rules keeping_private_na
 port_definition String.Slice.Pos.Down._sizeOf_1 keeping_private_names with_pinned_visibility
 port_definition String.Slice.Pos.Down._sizeOf_inst keeping_private_names with_pinned_visibility
 port_proof String.Slice.Pos.Down.mk.sizeOf_spec by_constructive_rules keeping_private_names with_pinned_visibility
-attribute [instance] Omega.String.Pos.Down._sizeOf_inst
-port_grind_pattern String.Pos.Down.mk.sizeOf_spec
 attribute [instance] Omega.String.Slice.Pos.Down._sizeOf_inst
 port_grind_pattern String.Slice.Pos.Down.mk.sizeOf_spec
+attribute [instance] Omega.String.Pos.Down._sizeOf_inst
+port_grind_pattern String.Pos.Down.mk.sizeOf_spec
 
 port_direct_simp_rules
 port_defeq_tags
