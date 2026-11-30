@@ -92,7 +92,7 @@ port_finite_proof Std.Iter.anyM_eq_forIn
 port_private_finite_proof Std.Iter.any_toArray._simp_1_1
 port_private_finite_proof Std.IterM.length_eq_match_step.match_1.eq_3
 port_finite_proof Std.Iter.first?_eq_first?_toIterM
-port_finite_proof Std.IterM.Step.toPure.eq_1
+port_proof Std.IterM.Step.toPure.eq_1 by_constructive_rules exposing_proof keeping_private_names with_pinned_visibility
 port_finite_proof Std.Iter.findSome?_eq_findSome?_toIterM
 port_private_finite_proof List.forIn'_eq_foldlM.match_1.eq_2
 port_private_declaration List.forIn'_eq_foldlM.match_1.splitter by_constructive_rules keeping_private_names exposing_definition
