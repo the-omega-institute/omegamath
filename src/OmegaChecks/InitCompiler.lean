@@ -1,5 +1,6 @@
 import Lean
 import OmegaChecks.InitCompiler.FiniteCollectors
+import OmegaChecks.InitInventory.FiniteSliceTypes
 import OmegaChecks.InitCompiler.AlternativeProofs
 import OmegaChecks.InitCompiler.Dynamic
 import OmegaChecks.InitCompiler.GrindPatterns
@@ -1043,8 +1044,10 @@ private def finiteSource (owner : Name) : IO Environment := do
   if let some src := (← finiteSources.get).find? owner then return src
   unsafe enableInitializersExecution
   let src ← importModules #[{module := owner, importAll := true}] {} (loadExts := true) (level := .private)
-  let rules ← pinnedEnvironment #[{module := `OmegaChecks.InitPort.LawfulLoop, importAll := true}]
+  let rules ← pinnedEnvironment #[{module := `OmegaChecks.InitPort.LawfulLoop, importAll := true},
+    {module := `OmegaChecks.InitInventory.FiniteSliceTypes}]
   let src ← InitPort.LawfulLoop.addReferences src rules
+  let src ← InitInventory.FiniteSliceTypes.addReferences src rules
   finiteSources.modify (·.insert owner src)
   return src
 
@@ -1116,9 +1119,17 @@ private def finiteSource (owner : Name) : IO Environment := do
   let prepared ← finiteStatement src info
   let pinned := InitKernelPort.translate InitKernelPort.portName (expandWorker info.type)
   let specialized := InitKernelPort.translate InitKernelPort.portName (expandWorker prepared)
-  let type := if (Kernel.check strict {} pinned).isOk && Kernel.isDefEqGuarded strict {} pinned specialized
-    then pinned else specialized
   let visible ← pinnedEnvironment #[{module := owner}] .exported
+  let type ← if (Kernel.check strict {} pinned).isOk && Kernel.isDefEqGuarded strict {} pinned specialized then
+    pure pinned
+  else if !privateProof && InitInventory.FiniteSliceTypes.usesCollector info.type &&
+      !Kernel.isDefEqGuarded visible {} info.type prepared then do
+    -- An imported slice operation may seal its iterator. Keep its finite witness in the public signature.
+    let named ← InitInventory.FiniteSliceTypes.specialize src info.type
+    let lifted := InitKernelPort.translate InitKernelPort.portName named
+    pure <| if (Kernel.check src {} named).isOk && Kernel.isDefEqGuarded src {} info.type named &&
+        (Kernel.check strict {} lifted).isOk && Kernel.isDefEqGuarded strict {} lifted specialized then lifted else specialized
+  else pure specialized
   let exposed := privateProof && (visible.find? info.name).any ConstantInfo.isTheorem
   let rules ← loadConstructiveRules
   let mut firstError := none

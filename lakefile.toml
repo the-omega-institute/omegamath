@@ -50,7 +50,6 @@ roots = [
   "OmegaChecks.DeclarationSite",
   "OmegaChecks.FieldMethods",
   "OmegaChecks.InitInventory.PointerObservations",
-  "OmegaChecks.InitInventory.FiniteSliceTypes",
   "OmegaChecks.InitInventory.FiniteStringFolds",
   "OmegaChecks.Interface",
   "OmegaChecks.ModuleSurface",
@@ -75,6 +74,7 @@ srcDir = "src"
 roots = [
   "OmegaChecks.InitCompiler",
   "OmegaChecks.InitCompiler.FiniteCollectors",
+  "OmegaChecks.InitInventory.FiniteSliceTypes",
   "OmegaChecks.InitPort.LawfulLoop",
   "OmegaChecks.InitPort.PatternMatch",
   "OmegaChecks.InitPort.Alternatives.RangeLoop",

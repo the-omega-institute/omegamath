@@ -45,6 +45,7 @@ srcDir = "../../src"
 roots = [
   "OmegaChecks.InitCompiler",
   "OmegaChecks.InitCompiler.FiniteCollectors",
+  "OmegaChecks.InitInventory.FiniteSliceTypes",
   "OmegaChecks.InitPort.LawfulLoop",
   "OmegaChecks.InitPort.PatternMatch",
   "OmegaChecks.InitPort.Alternatives.RangeLoop",
