@@ -76,9 +76,10 @@ public import OmegaInit.PropLemmas
 public import OmegaInit.RCases
 public import OmegaInit.ShareCommon
 public import OmegaInit.SimpLemmas
+public import OmegaInit.Simproc
 public import OmegaInit.SizeOf
 public import OmegaInit.SizeOfLemmas
-public import OmegaInit.Sym.Lemmas
+public import OmegaInit.Sym
 public import OmegaInit.Syntax
 public import OmegaInit.System
 public import OmegaInit.System.CancelToken
