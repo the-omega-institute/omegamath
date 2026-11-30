@@ -944,7 +944,8 @@ private def checkElaboration (env full : Environment) (reference? : Option Envir
         let ref ← importModules #[{module := counterpart owner, importAll := true}] {} (level := .private)
         let some src := ref.getModuleIdx? (counterpart owner) | throw <| IO.userError "missing notation owner"
         let pinned := (metaExt.getModuleEntries ref src).map InitKernelPort.portName
-        let expected := pinned.filter fun n => env.getModuleIdxFor? n == some idx
+        let some home := full.getModuleIdx? owner | throw <| IO.userError s!"missing private owner {owner}"
+        let expected := pinned.filter fun n => full.getModuleIdxFor? n == some home
         let actual := metaExt.getModuleEntries env idx
         unless expected.qsort Name.quickLt == actual.qsort Name.quickLt do
           throw <| IO.userError s!"incorrect pinned meta registrations for {owner}: missing {expected.filter (!actual.contains ·)}, extra {actual.filter (!expected.contains ·)}"
