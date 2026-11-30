@@ -90,7 +90,8 @@ public def usesRoot (name : Name) := primitiveName name || reservedEquation name
 
 /-- Modules whose pinned defeq and backward-defeq theorem registrations are reproduced at each visibility. -/
 public def defeqTagModule (owner : Name) : Bool :=
-  #[`OmegaInit.Data.List.Sort.Impl, `OmegaInit.Data.List.Nat.Range, `OmegaInit.Data.List.Range, `OmegaInit.Data.List.Zip,
+  #[`OmegaInit.Data.Array.MapIdx, `OmegaInit.Data.List.MapIdx,
+    `OmegaInit.Data.List.Sort.Impl, `OmegaInit.Data.List.Nat.Range, `OmegaInit.Data.List.Range, `OmegaInit.Data.List.Zip,
     `OmegaInit.Data.Array.Zip, `OmegaInit.Data.Array.Nat, `OmegaInit.Data.Vector.Int, `OmegaInit.Data.Array.Int,
     `OmegaInit.Data.Array.TakeDrop, `OmegaInit.Data.List.Nat.Pairwise,
     `OmegaInit.Data.List.MinMaxIdx, `OmegaInit.Data.List.MinMaxOn, `OmegaInit.Data.Fin.Package, `OmegaInit.BinderNameHint, `OmegaInit.MethodSpecsSimp, `OmegaInit.Data.Nat.Sqrt.Lemmas, `OmegaInit.Data.Array.GetLit,
@@ -130,7 +131,8 @@ public def defeqTagModule (owner : Name) : Bool :=
 
 /-- Modules that publish direct, named simp theorems at their defining sites. -/
 public def directSimpModule (owner : Name) : Bool :=
-  [`OmegaInit.Data.List.Sort.Lemmas,
+  [`OmegaInit.Data.Array.MapIdx, `OmegaInit.Data.List.MapIdx,
+    `OmegaInit.Data.List.Sort.Lemmas,
     `OmegaInit.Data.List.Nat.Range, `OmegaInit.Data.List.Nat.Sublist,
     `OmegaInit.Data.List.Nat.Sum, `OmegaInit.Data.List.Range, `OmegaInit.Data.List.Zip,
     `OmegaInit.Data.Array.Zip, `OmegaInit.Data.Array.Nat, `OmegaInit.Data.Vector.Int, `OmegaInit.Data.Array.Int, `OmegaInit.Data.String.Lemmas.TakeDrop,

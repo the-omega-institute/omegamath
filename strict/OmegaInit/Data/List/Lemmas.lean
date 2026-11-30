@@ -837,6 +837,11 @@ port_alternative_proof List.eq_nil_iff_forall_not_mem from OmegaChecks.InitPort.
 
 port_alternative_proof List.foldl_eq_foldlM from OmegaChecks.InitPort.Alternatives.List by_constructive_rules keeping_private_names
 
+port_private_declaration List.ne_nil_of_length_pos.match_1_1 by_constructive_rules keeping_private_names
+port_proof List.ne_nil_of_length_pos by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof List.exists_of_mem_map by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof List.getElem?_set by_constructive_rules keeping_private_names with_pinned_visibility
+
 port_proof List.reverseAux_eq using Omega.List.reverseAux_eq_append
 
 port_direct_simp_rules

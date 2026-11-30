@@ -5,11 +5,11 @@ public import OmegaInit.Data.List.Monadic
 /-! Namespace aliases to the pinned public interface. -/
 public section
 namespace Omega
-export _root_ (Array.find?.eq_1 Array.findIdx.eq_1 Array.findSome?.eq_1 Array.findSomeM?.eq_1 Array.forIn'.loop.eq_1 Array.forIn'.loop.eq_2 Array.forM.eq_1 Array.insertIdx.congr_simp)
+export _root_ (Array.back.congr_simp Array.find?.eq_1 Array.findIdx.eq_1 Array.findSome?.eq_1 Array.findSomeM?.eq_1 Array.forIn'.loop.eq_1 Array.forIn'.loop.eq_2 Array.forM.eq_1 Array.insertIdx.congr_simp)
 end Omega
 namespace Omega.Array
 export _root_.Array (swap_def toList_swap)
 end Omega.Array
 namespace Omega.List
-export _root_.List (append_toArray eraseIdx_toArray eraseP_toArray erase_toArray finIdxOf?_toArray find?_toArray findFinIdx?_toArray findIdx?_toArray findIdx_toArray findSome?_toArray foldlM_toArray foldl_toArray' foldr_toArray' forIn'_toArray forIn_toArray forM_toArray forM_toArray' idxOf_toArray insertIdx_toArray pop_toArray prod_toArray push_append_toArray push_toArray sum_toArray swap_toArray toArray_replicate zipWithAll_toArray zipWith_toArray zip_toArray)
+export _root_.List (append_toArray back?_toArray back_toArray eraseIdx_toArray eraseP_toArray erase_toArray finIdxOf?_toArray find?_toArray findFinIdx?_toArray findIdx?_toArray findIdx_toArray findSome?_toArray foldlM_toArray foldl_toArray' foldr_toArray' forIn'_toArray forIn_toArray forM_toArray forM_toArray' idxOf_toArray insertIdx_toArray pop_toArray prod_toArray push_append_toArray push_toArray setIfInBounds_toArray sum_toArray swap_toArray toArray_replicate zipWithAll_toArray zipWith_toArray zip_toArray)
 end Omega.List

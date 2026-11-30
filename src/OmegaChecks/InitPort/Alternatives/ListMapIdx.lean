@@ -5,6 +5,10 @@ import all Init.Data.List.MapIdx
 /-! Pointwise proofs for list maps whose callbacks receive an index. -/
 namespace OmegaChecks.InitPort.Alternatives
 
+public theorem List.length_mapIdx_go : type_of% @_root_.List.length_mapIdx_go := by
+  intros
+  exact _root_.List.mapIdx_go_length
+
 public theorem List.getElem?_mapIdx : type_of% @_root_.List.getElem?_mapIdx := by
   intro α β f xs i
   by_cases h : i < xs.length

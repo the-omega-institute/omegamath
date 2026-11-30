@@ -71,4 +71,6 @@ port_private_declaration List.map_drop.match_1_1 by_constructive_rules keeping_p
 port_definition List.map_drop._f by_constructive_casts with_pinned_visibility
 port_proof List.map_drop by_constructive_rules keeping_private_names with_pinned_visibility
 
+port_proof List.take_append_getLast by_constructive_rules keeping_private_names with_pinned_visibility
+
 port_defeq_tags
