@@ -481,8 +481,8 @@ port_private_declaration Lean.Name.beq.match_1.eq_4 keeping_private_names
 port_private_declaration Lean.Name.beq.eq_1 by_reflexivity exposing_proof
 port_private_declaration Lean.Name.beq.eq_2 by_reflexivity exposing_proof
 port_private_declaration Lean.Name.beq.eq_3 by_reflexivity exposing_proof
-port_private_declaration Lean.Name.beq.eq_def keeping_private_names
-port_private_declaration Lean.Name.beq.eq_4 keeping_private_names
+port_private_declaration Lean.Name.beq.eq_def by_constructive_rules keeping_private_names exposing_proof
+port_private_declaration Lean.Name.beq.eq_4 by_constructive_rules keeping_private_names exposing_proof
 
 port_alternative_proof Lean.Name.beq_iff_eq from OmegaChecks.InitPort.Alternatives.Name
 port_proof Lean.Name.instLawfulBEq by_constructive_rules keeping_private_names with_pinned_visibility
@@ -607,8 +607,6 @@ under _private.Init.Meta.Defs.0.
 
 Lean.Name.beq_iff_eq._simp_1_6, under the same private prefix, equates
 propositions using propext. Lean.Name.beq_iff_eq itself has a constructive proof.
-The private Lean.Name.beq.eq_4 and Lean.Name.beq.eq_def are present and
-remain absent from the public imports at their pinned names.
 
 Lean.expandMacros, Lean.evalPrio, Lean.evalPrec and Lean.evalOptPrio require
 the macro expansion methods from Init.Prelude. The private matcher
