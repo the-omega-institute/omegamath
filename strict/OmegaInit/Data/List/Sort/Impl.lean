@@ -11,9 +11,9 @@ public import OmegaInit.Data.List.Sort.Basic
 import OmegaInit.Data.List.Sort.Lemmas
 import OmegaInit.Data.Nat.Internal.Linear
 
-/- The public function equalities reduce to reflexivity in the strict kernel.
-The pointwise certificates below select the pinned accumulator merge and
-both pinned sorting workers at runtime. -/
+/- The public function equalities and the three private wrapper equations reduce to
+reflexivity. The worker certificates select the original accumulator merge and both
+sorting fixed points at runtime. -/
 
 port_definition List.MergeSort.Internal.mergeSortTR._auto_1 with_native_code keeping_private_names with_pinned_visibility
 public noncomputable def Omega.List.MergeSort.Internal.mergeSortTR {α : Type u_1} (l : Omega.List α)
@@ -74,7 +74,8 @@ port_private_declaration List.MergeSort.Internal.mergeTR.go._unary._proof_1 by_c
 port_private_declaration List.MergeSort.Internal.mergeTR.go._unary._proof_2 by_constructive_rules keeping_private_names
 port_private_declaration List.MergeSort.Internal.mergeTR.go._unary._proof_3 by_constructive_rules keeping_private_names
 port_private_declaration List.MergeSort.Internal.mergeTR.go._unary by_constructive_rules keeping_private_names
-port_private_declaration List.MergeSort.Internal.mergeTR.go by_constructive_rules keeping_private_names
+private noncomputable def Omega.List.MergeSort.Internal.mergeTR.go {α : Type u} (le : α → α → Bool)
+    (left right acc : Omega.List α) : Omega.List α := Omega.List.reverseAux acc (Omega.List.merge left right le)
 port_private_declaration List.merge.eq_def by_constructive_rules keeping_private_names
 port_private_declaration List.merge.eq_3 by_constructive_rules keeping_private_names
 port_private_declaration PSigma.casesOn._arg_pusher by_constructive_rules keeping_private_names
@@ -87,7 +88,14 @@ port_private_declaration List.MergeSort.Internal.mergeTR.go.eq_1 by_constructive
 port_private_declaration List.MergeSort.Internal.mergeTR.go.eq_2 by_constructive_rules keeping_private_names
 port_private_declaration List.MergeSort.Internal.mergeTR.go.eq_3 by_constructive_rules keeping_private_names
 port_private_finite_proof List.MergeSort.Internal.mergeTR_go_eq
+  as_certificate Omega.List.MergeSort.Internal.mergeWorkerSpec unfolding List.MergeSort.Internal.mergeTR.go
+port_private_declaration List.MergeSort.Internal.mergeTR_go_eq using
+  fun {_α} {_le} {_left _right acc} => Omega.List.reverseAux_eq_append (as := acc)
 namespace Omega.List.MergeSort.Internal
+
+private theorem mergeWorkerEq {α : Type u} (le : α → α → Bool) (xs ys acc : List α) :
+    Eq (mergeTR.go le xs ys acc) (mergeTR.go._unary le (PSigma.mk xs (PSigma.mk ys acc))) :=
+  reverseAux_eq_append.trans (mergeWorkerSpec (le := le) (l₁ := xs) (l₂ := ys) (acc := acc)).symm
 
 private theorem mergeNativeEq {α : Type u} (xs ys : List α) (le : α → α → Bool) :
     Eq (mergeTR xs ys le) (mergeTR.go le xs ys nil) :=
@@ -96,6 +104,7 @@ private theorem mergeNativeEq {α : Type u} (xs ys : List α) (le : α → α �
 
 end Omega.List.MergeSort.Internal
 
+port_pointwise_code private List.MergeSort.Internal.mergeTR.go using Omega.List.MergeSort.Internal.mergeWorkerEq
 port_pointwise_code List.MergeSort.Internal.mergeTR using Omega.List.MergeSort.Internal.mergeNativeEq
 
 port_private_declaration List.MergeSort.Internal.mergeSortTR.run.match_1 by_constructive_rules keeping_private_names
@@ -103,7 +112,9 @@ port_private_declaration List.MergeSort.Internal.mergeSortTR.run.match_3 by_cons
 port_private_declaration List.MergeSort.Internal.mergeSortTR.run._unary._proof_1 by_constructive_rules keeping_private_names
 port_private_declaration List.MergeSort.Internal.mergeSortTR.run._unary._proof_2 by_constructive_rules keeping_private_names
 port_private_declaration List.MergeSort.Internal.mergeSortTR.run._unary keeping_private_names with_native_fix sortFix
-port_private_declaration List.MergeSort.Internal.mergeSortTR.run keeping_private_names
+private noncomputable def Omega.List.MergeSort.Internal.mergeSortTR.run {α : Type u} (le : α → α → Bool)
+    {n : Nat} (xs : Omega.Subtype (fun l : Omega.List α => Eq l.length n)) : Omega.List α :=
+  Omega.List.mergeSort xs.val le
 port_private_declaration List.mergeSort.eq_def by_constructive_rules keeping_private_names
 port_private_declaration List.mergeSort.eq_3 by_constructive_rules keeping_private_names
 port_private_declaration List.MergeSort.Internal.mergeSortTR_run_eq_mergeSort.match_1_1 by_constructive_rules keeping_private_names
@@ -116,13 +127,17 @@ port_private_declaration List.MergeSort.Internal.mergeSortTR.run.eq_2 by_constru
 port_private_declaration List.MergeSort.Internal.mergeSortTR.run.eq_3 by_constructive_rules keeping_private_names
 port_private_declaration List.MergeSort.Internal.mergeSortTR_run_eq_mergeSort._unary by_constructive_rules keeping_private_names
 port_private_finite_proof List.MergeSort.Internal.mergeSortTR_run_eq_mergeSort
+  as_certificate Omega.List.MergeSort.Internal.sortWorkerSpec unfolding List.MergeSort.Internal.mergeSortTR.run
+port_private_declaration List.MergeSort.Internal.mergeSortTR_run_eq_mergeSort by_reflexivity
 port_private_declaration List.MergeSort.Internal.mergeSortTR₂.run'.match_1 by_constructive_rules keeping_private_names
 port_private_declaration List.MergeSort.Internal.mergeSortTR₂.run._mutual._proof_1 by_constructive_rules keeping_private_names
 port_private_declaration List.MergeSort.Internal.mergeSortTR₂.run._mutual._proof_2 by_constructive_rules keeping_private_names
 port_private_declaration List.MergeSort.Internal.mergeSortTR₂.run._mutual._proof_3 by_constructive_rules keeping_private_names
 port_private_declaration List.MergeSort.Internal.mergeSortTR₂.run._mutual._proof_4 by_constructive_rules keeping_private_names
 port_private_declaration List.MergeSort.Internal.mergeSortTR₂.run._mutual keeping_private_names with_native_fix sortFix
-port_private_declaration List.MergeSort.Internal.mergeSortTR₂.run keeping_private_names
+private noncomputable def Omega.List.MergeSort.Internal.mergeSortTR₂.run {α : Type u} (le : α → α → Bool)
+    {n : Nat} (xs : Omega.Subtype (fun l : Omega.List α => Eq l.length n)) : Omega.List α :=
+  Omega.List.mergeSort xs.val le
 port_private_declaration List.MergeSort.Internal.mergeSortTR₂.run' keeping_private_names
 port_private_declaration List.MergeSort.Internal.mergeSortTR₂_run'_eq_mergeSort._proof_6 by_constructive_rules keeping_private_names
 port_private_declaration List.MergeSort.Internal.mergeSortTR₂_run'_eq_mergeSort.match_1 by_constructive_rules keeping_private_names
@@ -139,14 +154,26 @@ port_private_declaration List.MergeSort.Internal.mergeSortTR₂.run'.eq_2 by_con
 port_private_declaration List.MergeSort.Internal.mergeSortTR₂.run'.eq_3 by_constructive_rules keeping_private_names
 port_private_declaration List.MergeSort.Internal.mergeSortTR₂_run_eq_mergeSort._mutual by_constructive_rules keeping_private_names
 port_private_finite_proof List.MergeSort.Internal.mergeSortTR₂_run_eq_mergeSort
+  as_certificate Omega.List.MergeSort.Internal.sortWorkerSpec₂ unfolding List.MergeSort.Internal.mergeSortTR₂.run
+port_private_declaration List.MergeSort.Internal.mergeSortTR₂_run_eq_mergeSort by_reflexivity
 port_private_declaration List.MergeSort.Internal.mergeSortTR₂_run'_eq_mergeSort by_constructive_rules keeping_private_names
 
 namespace Omega.List.MergeSort.Internal
+
+private theorem sortWorkerEq {α : Type u} (le : α → α → Bool) {n : Nat}
+    (xs : Subtype fun l : List α => Eq l.length n) :
+    Eq (mergeSortTR.run le xs) (mergeSortTR.run._unary le (PSigma.mk n xs)) :=
+  (sortWorkerSpec (le := le) xs).symm
 
 private theorem sortNativeEq {α : Type u} (xs : List α) (le : α → α → Bool) :
     Eq (mergeSortTR xs le) (mergeSortTR.run le (Subtype.mk xs (Eq.refl _))) :=
   (congrArg (fun f => @f α xs le) (@mergeSort_eq_mergeSortTR.{u})).symm.trans
     (mergeSortTR_run_eq_mergeSort (le := le) (Subtype.mk xs (Eq.refl _))).symm
+
+private theorem sortWorkerEq₂ {α : Type u} (le : α → α → Bool) {n : Nat}
+    (xs : Subtype fun l : List α => Eq l.length n) :
+    Eq (mergeSortTR₂.run le xs) (mergeSortTR₂.run._mutual le (PSum.inl (PSigma.mk n xs))) :=
+  (sortWorkerSpec₂ (le := le) xs).symm
 
 private theorem sortNativeEq₂ {α : Type u} (xs : List α) (le : α → α → Bool) :
     Eq (mergeSortTR₂ xs le) (mergeSortTR₂.run le (Subtype.mk xs (Eq.refl _))) :=
@@ -155,11 +182,17 @@ private theorem sortNativeEq₂ {α : Type u} (xs : List α) (le : α → α →
 
 end Omega.List.MergeSort.Internal
 
+port_pointwise_code private List.MergeSort.Internal.mergeSortTR.run using Omega.List.MergeSort.Internal.sortWorkerEq
 port_pointwise_code List.MergeSort.Internal.mergeSortTR using Omega.List.MergeSort.Internal.sortNativeEq
+port_pointwise_code private List.MergeSort.Internal.mergeSortTR₂.run using Omega.List.MergeSort.Internal.sortWorkerEq₂
 port_pointwise_code List.MergeSort.Internal.mergeSortTR₂ using Omega.List.MergeSort.Internal.sortNativeEq₂
 attribute [csimp] Omega.List.MergeSort.Internal.merge_eq_mergeTR Omega.List.MergeSort.Internal.mergeSort_eq_mergeSortTR₂
 
 attribute [irreducible] Omega.List.MergeSort.Internal.mergeTR Omega.List.MergeSort.Internal.mergeSortTR
   Omega.List.MergeSort.Internal.mergeSortTR₂
 
+port_private_declaration List.MergeSort.Internal.mergeSortTR._proof_1 by_reflexivity
+port_private_declaration List.MergeSort.Internal.mergeTR.eq_1 by_reflexivity exposing_proof
+port_private_declaration List.MergeSort.Internal.mergeSortTR.eq_1 by_reflexivity exposing_proof
+port_private_declaration List.MergeSort.Internal.mergeSortTR₂.eq_1 by_reflexivity exposing_proof
 port_defeq_tags

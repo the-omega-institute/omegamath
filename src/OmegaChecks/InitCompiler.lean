@@ -1000,7 +1000,8 @@ private def addHiddenTheorem (name : Name) (decl : Declaration) : CoreM Unit := 
 /-- Use the pinned equation of a collector at finite calls inside a proof or its type. -/
 @[command_parser, builtin_command_parser] def portFiniteProof := leading_parser
   ("port_finite_proof " <|> "port_private_finite_proof ") >> ident >> optional (" from " >> ident) >>
-    optional " by_pointwise_recursion" >> optional (" lexical_module " >> ident) >> optional " with_pinned_visibility"
+    optional " by_pointwise_recursion" >> optional (" lexical_module " >> ident) >> optional " with_pinned_visibility" >>
+    optional (" as_certificate " >> ident >> " unfolding " >> ident)
 
 private initialize finiteSources : IO.Ref (NameMap Environment) ← IO.mkRef {}
 
@@ -1063,12 +1064,26 @@ private def finiteSource (owner : Name) : IO Environment := do
       throwError "unexpected constructive proof {alt.name} in {provider}"
     let some body := InitPort.alternativeBody? index info | throwError "missing alternative {info.name}"
     pure (some body)
+  let site ← getMainModule
+  let target := if stx[6].isNone then InitKernelPort.portName info.name
+    else mkPrivateNameCore site stx[6][1].getId
+  -- The native certificate refers to the original fixed point even when the strict
+  -- worker has a simpler logical definition. Expand only that private wrapper.
+  let expandWorker ← if stx[6].isNone then pure id else do
+    unless privateProof && stx[2].isNone && stx[3].isNone && stx[4].isNone && stx[5].isNone do
+      throwError "expected a private proof of the original worker"
+    let worker := mkPrivateNameCore owner stx[6][3].getId
+    let some (.defnInfo d) := src.find? worker | throwError "missing the original worker {worker}"
+    unless src.getModuleIdxFor? worker == src.getModuleIdx? owner && info.type.getUsedConstants.contains worker do
+      throwError "expected a worker in the statement of {info.name}"
+    pure fun (e : Expr) => e.replace fun
+      | .const n us => if n == worker then some (d.value.instantiateLevelParams d.levelParams us) else none
+      | _ => none
   let prepared ← finiteStatement src info
-  let pinned := InitKernelPort.translate InitKernelPort.portName info.type
-  let specialized := InitKernelPort.translate InitKernelPort.portName prepared
+  let pinned := InitKernelPort.translate InitKernelPort.portName (expandWorker info.type)
+  let specialized := InitKernelPort.translate InitKernelPort.portName (expandWorker prepared)
   let type := if (Kernel.check strict {} pinned).isOk && Kernel.isDefEqGuarded strict {} pinned specialized
     then pinned else specialized
-  let target := InitKernelPort.portName info.name
   let visible ← pinnedEnvironment #[{module := owner}] .exported
   let exposed := privateProof && (visible.find? info.name).any ConstantInfo.isTheorem
   let rules ← loadConstructiveRules
@@ -1080,7 +1095,7 @@ private def finiteSource (owner : Name) : IO Environment := do
     for candidate in [body, adjusted] do
       let finite ← finiteCollectors src candidate (withinImplementation := true)
       let value ← namedLogicalProjections src finite
-      let term := InitKernelPort.translate InitKernelPort.portName value
+      let term := InitKernelPort.translate InitKernelPort.portName (expandWorker value)
       let decl := Declaration.thmDecl {proof with name := target, type, value := term, all := [target]}
       match strict.addDeclCore 0 1000 decl none with
       | .ok _ =>
@@ -1380,13 +1395,23 @@ private def installRuntimeExtern (src : Environment) (name : Name) : CoreM Unit 
 
 /-- Compile a pointwise equation checked against the original strict function. -/
 @[command_parser, builtin_command_parser] def portPointwiseCode := leading_parser
-  "port_pointwise_code " >> ident >> " using " >> ident
+  "port_pointwise_code " >> optional "private " >> ident >> " using " >> ident
 
 @[builtin_command_elab portPointwiseCode] def elabPortPointwiseCode : CommandElab := fun stx => do
-  let (_, info) ← officialDeclaration stx[1]
-  let certificate ← liftTermElabM (realizeGlobalConstNoOverloadWithInfo stx[3])
+  let owner ← getMainModule
+  let name ← if stx[1].isNone then do
+    let (_, info) ← officialDeclaration stx[2]
+    pure (omegaName info.name)
+  else do
+    let pinned := owner.replacePrefix `OmegaInit `Init
+    let src ← officialEnvironment pinned
+    let original := mkPrivateNameCore pinned stx[2].getId
+    unless src.getModuleIdxFor? original == src.getModuleIdx? pinned && (src.find? original).any ConstantInfo.isDefinition do
+      throwError "missing private definition {original}"
+    pure (InitKernelPort.portName original)
+  let certificate ← liftTermElabM (realizeGlobalConstNoOverloadWithInfo stx[4])
   liftCoreM <| withoutExporting do
-    let .defnInfo d ← getConstInfo (omegaName info.name) | throwError "expected a strict definition"
+    let .defnInfo d ← getConstInfo name | throwError "expected a strict definition"
     unless (← withoutExporting (getConstInfo certificate)).isTheorem do throwError "expected a kernel-checked pointwise theorem"
     let env ← getEnv
     let body ← Meta.MetaM.run' <| fixpointBody env d certificate
