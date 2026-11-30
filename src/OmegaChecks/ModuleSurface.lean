@@ -158,6 +158,7 @@ private def hasPinnedGrindPatterns (owner : Name) : Bool :=
     `OmegaInit.Data.Vector.Lemmas,
     `OmegaInit.Data.Range.Polymorphic.RangeIterator,
     `OmegaInit.Data.Int.Linear,
+    `OmegaInit.Data.Nat.Internal.Linear,
     `OmegaInit.Data.Vector.Algebra,
     `OmegaInit.Data.Vector.Count, `OmegaInit.Data.Vector.Find, `OmegaInit.Data.Vector.Monadic,
     `OmegaInit.Data.Vector.Attach, `OmegaInit.Data.Vector.MapIdx, `OmegaInit.Data.Vector.Range, `OmegaInit.Data.Vector.Zip,
