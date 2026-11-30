@@ -5,6 +5,7 @@ Authors: Parikshit Khanna, Jeremy Avigad, Leonardo de Moura, Floris van Doorn, M
 -/
 module
 prelude
+public import OmegaInit.Data.List.Attach
 public import OmegaInit.Data.List.Control
 import OmegaInit.Data.List.Lemmas
 import all OmegaInit.Data.List.Attach

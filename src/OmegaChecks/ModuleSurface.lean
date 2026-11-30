@@ -146,7 +146,8 @@ private def hasPinnedUnbox (owner : Name) : Bool :=
     `OmegaInit.Data.Range.Polymorphic.RangeIterator, `OmegaInit.Data.Slice.Array.Iterator].contains owner
 
 private def hasPinnedGrindPatterns (owner : Name) : Bool :=
-  #[`OmegaInit.Data.Array.Sort.Lemmas, `OmegaInit.Data.Rat.Lemmas, `OmegaInit.Data.Array.MapIdx, `OmegaInit.Data.List.MapIdx,
+  #[`OmegaInit.Data.Array.Count, `OmegaInit.Data.Array.Find, `OmegaInit.Data.Array.Range,
+    `OmegaInit.Data.Array.Sort.Lemmas, `OmegaInit.Data.Rat.Lemmas, `OmegaInit.Data.Array.MapIdx, `OmegaInit.Data.List.MapIdx,
     `OmegaInit.Data.Array.Zip, `OmegaInit.Data.List.Nat.Range, `OmegaInit.Data.List.Nat.Sublist,
     `OmegaInit.Data.List.Range, `OmegaInit.Data.List.Zip,
     `OmegaInit.Grind.Ordered.Linarith, `OmegaInit.Data.Array.MinMax, `OmegaInit.Data.Nat.ToString,
@@ -893,6 +894,15 @@ private def checkElaboration (env full : Environment) (reference? : Option Envir
         throw <| IO.userError s!"incorrect specialization exclusions for {owner}"
       continue
     if ext == metaExt.name && !entries.isEmpty then
+      if #[`OmegaInit.Data.Array.QSort.Basic, `OmegaInit.Data.Array.Sort.Basic].contains owner then
+        let ref ← importModules #[{module := counterpart owner, importAll := true}] {} (level := .private)
+        let src := (ref.getModuleIdx? (counterpart owner)).get!
+        for level in #[OLeanLevel.exported, .server, .private] do
+          let expected := (metaExt.getModuleEntries ref src (level := level)).map InitKernelPort.portName
+          let actual := metaExt.getModuleEntries full (full.getModuleIdx? owner).get! (level := level)
+          unless expected.qsort Name.quickLt == actual.qsort Name.quickLt do
+            throw <| IO.userError s!"incorrect sorting default tactic registrations in {owner} at {repr level}"
+        continue
       if owner == `OmegaInit.Notation || hasBinderSyntax then
         let ref ← importModules #[{module := counterpart owner, importAll := true}] {} (level := .private)
         let some src := ref.getModuleIdx? (counterpart owner) | throw <| IO.userError "missing notation owner"
@@ -1395,6 +1405,10 @@ private def checkGrindPatterns (strict pinned : Environment) (owner : Name) (idx
       | .global (.ematch t) => [`List.getElem?_nil, `List.contains_eq_mem, `List.length_tail, `List.getElem?_append].any
           (fun n => t.origin == .decl n)
       | _ => false
+    else if owner == `OmegaInit.Data.Array.Find && !strict.contains `Omega.Array.isNone_idxOf? then
+      source.filter fun
+        | .global (.ematch t) => t.origin != .decl `Array.isNone_idxOf?
+        | _ => true
     else if owner == `OmegaInit.Data.Array.MapIdx then
       source.filter fun
         | .global (.ematch t) => [`List.mapFinIdxM_toArray, `List.mapIdxM_toArray].all fun n =>

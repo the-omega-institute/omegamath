@@ -757,4 +757,12 @@ namespace Bool
 export _root_.Omega.Bool (decide_and)
 end Bool
 
+port_proof Bool.decide_eq_true by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof Bool.decide_or from OmegaChecks.InitPort.Alternatives.NatBits by_constructive_rules keeping_private_names
+port_proof Bool.decide_eq_false by_constructive_rules keeping_private_names with_pinned_visibility
+
+namespace Bool
+export _root_.Omega.Bool (decide_eq_false decide_eq_true decide_or)
+end Bool
+
 port_direct_simp_rules

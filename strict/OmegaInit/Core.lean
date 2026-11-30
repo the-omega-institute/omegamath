@@ -871,3 +871,5 @@ port_definition ForInStep.yield.noConfusion with_native_code keeping_private_nam
 port_proof ForInStep.yield.inj by_constructive_rules keeping_private_names with_pinned_visibility
 
 port_proof Prod.mk.inj by_constructive_rules keeping_private_names with_pinned_visibility
+
+port_proof beq_false_of_ne by_constructive_rules keeping_private_names with_pinned_visibility

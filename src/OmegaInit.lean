@@ -19,13 +19,16 @@ public import OmegaInit.Control.StateRef
 public import OmegaInit.Conv
 public import OmegaInit.Core
 public import OmegaInit.Data.AC
+public import OmegaInit.Data.Array
 public import OmegaInit.Data.Array.Attach
 public import OmegaInit.Data.Array.BasicAux
 public import OmegaInit.Data.Array.BinSearch
 public import OmegaInit.Data.Array.Bootstrap
+public import OmegaInit.Data.Array.Count
 public import OmegaInit.Data.Array.DecidableEq
 public import OmegaInit.Data.Array.Erase
 public import OmegaInit.Data.Array.FinRange
+public import OmegaInit.Data.Array.Find
 public import OmegaInit.Data.Array.GetLit
 public import OmegaInit.Data.Array.InsertIdx
 public import OmegaInit.Data.Array.InsertionSort
@@ -40,6 +43,7 @@ public import OmegaInit.Data.Array.Nat
 public import OmegaInit.Data.Array.OfFn
 public import OmegaInit.Data.Array.Perm
 public import OmegaInit.Data.Array.QSort
+public import OmegaInit.Data.Array.Range
 public import OmegaInit.Data.Array.Set
 public import OmegaInit.Data.Array.Sort
 public import OmegaInit.Data.Array.Sort.Basic

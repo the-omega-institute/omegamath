@@ -1,5 +1,6 @@
 module
 public import Init.Data.List.Monadic
+public import OmegaInit.Data.List.Attach
 public import OmegaInit.Data.List.Control
 
 /-! Namespace aliases to the pinned public interface. -/

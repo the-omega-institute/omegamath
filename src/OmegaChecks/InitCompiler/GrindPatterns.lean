@@ -18,6 +18,7 @@ public def translate (rule : EMatchTheorem) : Except String EMatchTheorem := do
   let constraints ← rule.cnstrs.mapM fun
     | .notDefEq lhs rhs =>
       pure (.notDefEq lhs {rhs with expr := InitKernelPort.translate rename rhs.expr})
+    | .guard e => pure (.guard (InitKernelPort.translate rename e))
     | _ => throw s!"unsupported grind constraint in {decl}"
   let symbol ← rule.symbols.mapM fun
     | .const n => pure (HeadIndex.const (port n))

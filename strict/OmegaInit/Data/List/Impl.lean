@@ -43,3 +43,10 @@ port_proof List.takeWhile.eq_def by_constructive_casts
 port_proof List.zipIdx.eq_1 by_constructive_casts exposing_proof
 port_proof List.zipIdx.eq_2 by_constructive_casts exposing_proof
 port_proof List.zipIdx.eq_def by_constructive_casts
+
+port_alternative_proof List.find?_append from OmegaChecks.InitPort.Alternatives.List by_constructive_rules keeping_private_names
+port_alternative_proof List.findSome?_append from OmegaChecks.InitPort.Alternatives.List by_constructive_rules keeping_private_names
+port_private_declaration List.filter.match_1.splitter by_constructive_rules keeping_private_names
+port_proof List.find?_singleton by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration List.findSome?.match_1.splitter by_constructive_rules keeping_private_names
+port_proof List.findSome?_singleton by_constructive_rules keeping_private_names with_pinned_visibility

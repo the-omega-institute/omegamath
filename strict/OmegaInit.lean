@@ -26,6 +26,7 @@ public import OmegaInit.Control.StateCps
 public import OmegaInit.Core
 public import OmegaInit.Conv
 public import OmegaInit.Data.AC
+public import OmegaInit.Data.Array
 public import OmegaInit.Data.Array.Attach
 public import OmegaInit.Data.Array.Lex
 public import OmegaInit.Data.Array.BasicAux
@@ -112,6 +113,9 @@ public import OmegaInit.Data.List.Range
 public import OmegaInit.Data.List.Zip
 public import OmegaInit.Data.Array.MapIdx
 public import OmegaInit.Data.List.MapIdx
+public import OmegaInit.Data.Array.Count
+public import OmegaInit.Data.Array.Find
+public import OmegaInit.Data.Array.Range
 public import OmegaInit.Data.List.Nat.Prod
 public import OmegaInit.Data.List.Pairwise
 public import OmegaInit.Data.List.Perm
