@@ -423,6 +423,15 @@ port_proof if_neg
 
 port_inductive ForInStep
 port_native_records EmptyCollection
+port_native_records Union, Inter, SDiff, Insert, Singleton, Sep
+port_prop_record LawfulSingleton
+
+namespace Omega
+export Insert (insert)
+export Singleton (singleton)
+export LawfulSingleton (insert_empty_eq)
+end Omega
+
 
 port_native_records ForIn, ForIn'
 
@@ -1186,3 +1195,28 @@ port_grind_pattern DoResultSBC.continue.sizeOf_spec
 port_grind_pattern Task.pure.sizeOf_spec
 port_grind_pattern NonScalar.mk.sizeOf_spec
 port_grind_pattern PNonScalar.mk.sizeOf_spec
+
+port_definition Insert.ctorIdx with_pinned_visibility
+port_definition Insert.noConfusionType with_pinned_visibility
+port_definition Insert.noConfusion with_pinned_visibility
+port_definition Insert.mk.noConfusion with_pinned_visibility
+port_definition Inter.ctorIdx with_pinned_visibility
+port_definition Inter.noConfusionType with_pinned_visibility
+port_definition Inter.noConfusion with_pinned_visibility
+port_definition Inter.mk.noConfusion with_pinned_visibility
+port_definition SDiff.ctorIdx with_pinned_visibility
+port_definition SDiff.noConfusionType with_pinned_visibility
+port_definition SDiff.noConfusion with_pinned_visibility
+port_definition SDiff.mk.noConfusion with_pinned_visibility
+port_definition Sep.ctorIdx with_pinned_visibility
+port_definition Sep.noConfusionType with_pinned_visibility
+port_definition Sep.noConfusion with_pinned_visibility
+port_definition Sep.mk.noConfusion with_pinned_visibility
+port_definition Singleton.ctorIdx with_pinned_visibility
+port_definition Singleton.noConfusionType with_pinned_visibility
+port_definition Singleton.noConfusion with_pinned_visibility
+port_definition Singleton.mk.noConfusion with_pinned_visibility
+port_definition Union.ctorIdx with_pinned_visibility
+port_definition Union.noConfusionType with_pinned_visibility
+port_definition Union.noConfusion with_pinned_visibility
+port_definition Union.mk.noConfusion with_pinned_visibility
