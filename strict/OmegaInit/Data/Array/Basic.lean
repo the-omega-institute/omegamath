@@ -184,6 +184,7 @@ port_definition Array.filterMapM with_native_code with_pinned_visibility
 port_definition Array.flatMapM with_native_code with_pinned_visibility
 port_definition Array.filterRevM with_native_code with_pinned_visibility
 port_definition Array.findM? with_native_code with_pinned_visibility
+port_definition Array.findIdxM? with_native_code with_pinned_visibility
 port_definition Array.findSomeM?._sparseCasesOn_1 with_native_code with_pinned_visibility
 port_definition Array.findSomeM?.match_1 with_native_code with_pinned_visibility
 port_definition Array.findSomeM? with_native_code with_pinned_visibility

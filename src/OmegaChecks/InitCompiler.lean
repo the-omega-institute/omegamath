@@ -1313,6 +1313,25 @@ private def installRuntimeExtern (src : Environment) (name : Name) : CoreM Unit 
       port := {port with keys := finite.keys}
     modifyEnv fun e => Meta.simpExtension.addEntry e (.thm port)
 
+/-- Register the pinned discrimination paths for monotone list, option, and array operations. -/
+@[command_parser, builtin_command_parser] def portMonotonicity := leading_parser "port_monotonicity_rules"
+
+@[builtin_command_elab portMonotonicity] def elabPortMonotonicity : CommandElab := fun _ => do
+  let owner ← getMainModule
+  unless owner == `OmegaInit.Internal.Order.Lemmas do throwError "expected the order lemmas module"
+  let source := owner.replacePrefix `OmegaInit `Init
+  let ref ← pinnedEnvironment #[{module := source}] .exported
+  let ext := Meta.Monotonicity.monotoneExt
+  for entry in ext.ext.getModuleEntries ref (ref.getModuleIdx? source).get! do
+    let .global (n, keys) := entry | throwError "expected a global monotonicity theorem"
+    let target := InitKernelPort.portName n
+    unless (← getEnv).containsOnBranch target do throwError "missing monotonicity theorem {target}"
+    let path := keys.map fun
+      | .const name arity => .const (InitKernelPort.portName name) arity
+      | .proj name field arity => .proj (InitKernelPort.portName name) field arity
+      | key => key
+    modifyEnv fun e => ext.addEntry e (target, path)
+
 /-- Restore the pinned named equations for grind normalization at the defining module. -/
 @[command_parser, builtin_command_parser] def portGrindNorm := leading_parser "port_grind_norm_rules"
 

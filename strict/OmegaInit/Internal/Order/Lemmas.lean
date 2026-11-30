@@ -1,0 +1,77 @@
+/-
+Copyright (c) 2025 Lean FRO, LLC. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Joachim Breitner
+-/
+
+module
+
+prelude
+
+import all OmegaInit.Data.List.Control
+import all OmegaInit.Data.Option.Basic
+import all OmegaInit.Data.Array.Basic
+public import OmegaInit.Data.Array.Basic
+public import OmegaInit.Control.Lawful.Basic
+public import OmegaInit.Internal.Order.Basic
+public import OmegaInit.Data.List.Monadic
+import OmegaInit.Data.Array.Bootstrap
+
+port_proof Array.foldlM.loop.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Array.anyM.loop.congr_simp by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Array.anyM.loop.induct by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration Array.foldlM.loop.match_1.splitter by_constructive_rules keeping_private_names
+port_proof Array.foldlM.loop.induct by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration Array.isEqvAux.match_1.splitter by_constructive_rules keeping_private_names
+port_proof Array.foldrM.fold.induct by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Array.forIn'.loop.induct by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration Array.mapFinIdxM.map.match_1.splitter by_constructive_rules keeping_private_names
+port_proof Array.mapFinIdxM.map.induct by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Array.mapM.map._unary.induct by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Array.mapM.map.induct by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof Lean.Order.Functor.monotone_map from OmegaChecks.InitPort.Alternatives.InternalOrder by_constructive_rules keeping_private_names
+port_proof Lean.Order.Option.monotone_getDM by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof Lean.Order.Seq.monotone_seq from OmegaChecks.InitPort.Alternatives.InternalOrder by_constructive_rules keeping_private_names
+port_alternative_proof Lean.Order.SeqLeft.monotone_seqLeft from OmegaChecks.InitPort.Alternatives.InternalOrder by_constructive_rules keeping_private_names
+port_alternative_proof Lean.Order.SeqRight.monotone_seqRight from OmegaChecks.InitPort.Alternatives.InternalOrder by_constructive_rules keeping_private_names
+port_alternative_proof Lean.Order.Option.monotone_bindM from OmegaChecks.InitPort.Alternatives.InternalOrder with_equivalent_type
+port_alternative_proof Lean.Order.Option.monotone_mapM from OmegaChecks.InitPort.Alternatives.InternalOrder with_equivalent_type
+port_alternative_proof Lean.Order.Option.monotone_elimM from OmegaChecks.InitPort.Alternatives.InternalOrder with_equivalent_type
+port_alternative_proof Lean.Order.List.monotone_mapM from OmegaChecks.InitPort.Alternatives.InternalOrder with_equivalent_type
+port_alternative_proof Lean.Order.List.monotone_forM from OmegaChecks.InitPort.Alternatives.InternalOrder with_equivalent_type
+port_alternative_proof Lean.Order.List.monotone_filterAuxM from OmegaChecks.InitPort.Alternatives.InternalOrder with_equivalent_type
+port_alternative_proof Lean.Order.List.monotone_filterM from OmegaChecks.InitPort.Alternatives.InternalOrder with_equivalent_type
+port_alternative_proof Lean.Order.List.monotone_filterRevM from OmegaChecks.InitPort.Alternatives.InternalOrder with_equivalent_type
+port_alternative_proof Lean.Order.List.monotone_foldlM from OmegaChecks.InitPort.Alternatives.InternalOrder with_equivalent_type
+port_alternative_proof Lean.Order.List.monotone_foldrM from OmegaChecks.InitPort.Alternatives.InternalOrder with_equivalent_type
+port_alternative_proof Lean.Order.List.monotone_anyM from OmegaChecks.InitPort.Alternatives.InternalOrder with_equivalent_type
+port_alternative_proof Lean.Order.List.monotone_allM from OmegaChecks.InitPort.Alternatives.InternalOrder with_equivalent_type
+port_alternative_proof Lean.Order.List.monotone_findM? from OmegaChecks.InitPort.Alternatives.InternalOrder with_equivalent_type
+port_alternative_proof Lean.Order.List.monotone_findSomeM? from OmegaChecks.InitPort.Alternatives.InternalOrder with_equivalent_type
+port_alternative_proof Lean.Order.List.monotone_forIn'_loop from OmegaChecks.InitPort.Alternatives.InternalOrder with_equivalent_type
+port_alternative_proof Lean.Order.List.monotone_forIn' from OmegaChecks.InitPort.Alternatives.InternalOrder with_equivalent_type
+port_alternative_proof Lean.Order.List.monotone_forIn from OmegaChecks.InitPort.Alternatives.InternalOrder with_equivalent_type
+port_alternative_proof Lean.Order.Array.monotone_modifyM from OmegaChecks.InitPort.Alternatives.InternalOrder with_equivalent_type
+port_alternative_proof Lean.Order.Array.monotone_forIn'_loop from OmegaChecks.InitPort.Alternatives.InternalOrder with_equivalent_type
+port_alternative_proof Lean.Order.Array.monotone_forIn' from OmegaChecks.InitPort.Alternatives.InternalOrder with_equivalent_type
+port_alternative_proof Lean.Order.Array.monotone_forIn from OmegaChecks.InitPort.Alternatives.InternalOrder with_equivalent_type
+port_alternative_proof Lean.Order.Array.monotone_foldlM_loop from OmegaChecks.InitPort.Alternatives.InternalOrder with_equivalent_type
+port_alternative_proof Lean.Order.Array.monotone_foldlM from OmegaChecks.InitPort.Alternatives.InternalOrder with_equivalent_type
+port_alternative_proof Lean.Order.Array.monotone_foldrM_fold from OmegaChecks.InitPort.Alternatives.InternalOrder with_equivalent_type
+port_alternative_proof Lean.Order.Array.monotone_foldrM from OmegaChecks.InitPort.Alternatives.InternalOrder with_equivalent_type
+port_alternative_proof Lean.Order.Array.monotone_mapM from OmegaChecks.InitPort.Alternatives.InternalOrder with_equivalent_type
+port_alternative_proof Lean.Order.Array.monotone_mapFinIdxM from OmegaChecks.InitPort.Alternatives.InternalOrder with_equivalent_type
+port_alternative_proof Lean.Order.Array.monotone_findSomeM? from OmegaChecks.InitPort.Alternatives.InternalOrder with_equivalent_type
+port_alternative_proof Lean.Order.Array.monotone_findM? from OmegaChecks.InitPort.Alternatives.InternalOrder with_equivalent_type
+port_alternative_proof Lean.Order.Array.monotone_findIdxM? from OmegaChecks.InitPort.Alternatives.InternalOrder with_equivalent_type
+port_alternative_proof Lean.Order.Array.monotone_anyM_loop from OmegaChecks.InitPort.Alternatives.InternalOrder with_equivalent_type
+port_alternative_proof Lean.Order.Array.monotone_anyM from OmegaChecks.InitPort.Alternatives.InternalOrder with_equivalent_type
+port_alternative_proof Lean.Order.Array.monotone_allM from OmegaChecks.InitPort.Alternatives.InternalOrder with_equivalent_type
+port_alternative_proof Lean.Order.Array.monotone_findSomeRevM? from OmegaChecks.InitPort.Alternatives.InternalOrder with_equivalent_type
+port_alternative_proof Lean.Order.Array.monotone_findRevM? from OmegaChecks.InitPort.Alternatives.InternalOrder with_equivalent_type
+port_alternative_proof Lean.Order.Array.monotone_array_forM from OmegaChecks.InitPort.Alternatives.InternalOrder with_equivalent_type
+port_alternative_proof Lean.Order.Array.monotone_array_forRevM from OmegaChecks.InitPort.Alternatives.InternalOrder with_equivalent_type
+port_alternative_proof Lean.Order.Array.monotone_flatMapM from OmegaChecks.InitPort.Alternatives.InternalOrder with_equivalent_type
+port_alternative_proof Lean.Order.Array.monotone_array_filterMapM from OmegaChecks.InitPort.Alternatives.InternalOrder with_equivalent_type
+
+port_monotonicity_rules

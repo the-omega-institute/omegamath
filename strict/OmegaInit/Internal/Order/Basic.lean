@@ -168,3 +168,10 @@ and Lean.Order.Option.admissible_eq_some yield excluded middle (InternalOrder.fl
 and someAdmissibleIffEM). Lean.Order.instCCPOOption, Lean.Order.FlatOrder.instCCPO
 and Lean.Order.instCCPOIO yield excluded middle on decision chains. Lean.Order.instMonoBindIO
 requires the IO order as an argument in its original type. -/
+
+port_proof Lean.Order.instOrderPi._proof_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_native_records Lean.Order.MonoBind
+
+port_alternative_proof Lean.Order.monotone_apply from OmegaChecks.InitPort.Alternatives.InternalOrder with_equivalent_type
+port_alternative_proof Lean.Order.monotone_of_monotone_apply from OmegaChecks.InitPort.Alternatives.InternalOrder with_equivalent_type
+port_alternative_proof Lean.Order.monotone_bind from OmegaChecks.InitPort.Alternatives.InternalOrder with_equivalent_type

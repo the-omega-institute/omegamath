@@ -294,6 +294,20 @@ public theorem List.monotone_anyM {γ : Type u} [PartialOrder γ] {m : Type → 
     | false => exact ih
     | true => exact PartialOrder.rel_refl
 
+public theorem List.monotone_findM? {γ : Type u} [PartialOrder γ] {m : Type → Type v}
+    [Monad m] [∀ α, PartialOrder (m α)] [MonoBind m] {α : Type} (f : γ → α → m Bool) (xs : List α)
+    (hmono : ∀ x y, x ⊑ y → (fun g k : α → m Bool => ∀ x, g x ⊑ k x) (f x) (f y)) :
+    monotone (fun x => OmegaChecks.InitPort.Alternatives.List.findM? (f x) xs) := by
+  intro x y xy
+  induction xs with
+  | nil => exact PartialOrder.rel_refl
+  | cons a xs ih =>
+    apply bindSteps (hmono x y xy a)
+    intro result
+    cases result with
+    | false => exact ih
+    | true => exact PartialOrder.rel_refl
+
 public theorem Array.monotone_anyM_loop :
     pointwise_type% (type_of% @_root_.Lean.Order.Array.monotone_anyM_loop) := by
   intro γ _ m _ _ _ α f xs stop bound j hf x y xy

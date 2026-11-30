@@ -210,6 +210,7 @@ public import OmegaInit.GrindInstances.Ring.Nat
 public import OmegaInit.GrindInstances.Ring.SInt
 public import OmegaInit.GrindInstances.Ring.UInt
 public import OmegaInit.Internal.Order.Basic
+public import OmegaInit.Internal.Order.Lemmas
 public import OmegaInit.Internal.Order.MonadTail
 public import OmegaInit.Internal.Order.While
 public import OmegaInit.LetFun

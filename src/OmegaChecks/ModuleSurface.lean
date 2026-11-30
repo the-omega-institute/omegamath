@@ -1033,6 +1033,7 @@ private def checkElaboration (env full : Environment) (reference? : Option Envir
     if owner == `OmegaInit.Data.Iterators.Combinators.ULift && ext == Meta.Tactic.Cbv.cbvOpaqueExt.ext.name then
       continue
     if owner == `OmegaInit.WFComputable && ext == Compiler.specializeAttr.ext.name then continue
+    if owner == `OmegaInit.Internal.Order.Lemmas && ext == Meta.Monotonicity.monotoneExt.ext.name then continue
     if hasPinnedCompilerRule owner && ext == Compiler.CSimp.ext.ext.name then
       continue
     if hasPinnedUnbox owner && ext == IR.UnboxResult.unboxAttr.ext.name then
@@ -1865,6 +1866,15 @@ def check (strict : Environment) (full? : Option Environment := none) : IO (Arra
             unless Compiler.getInlineAttribute? strict name == Compiler.getInlineAttribute? reference ci.name &&
                 Elab.Term.elabAsElim.hasTag strict name == Elab.Term.elabAsElim.hasTag reference ci.name do
               throw <| IO.userError s!"compiler or eliminator attribute differs for {name}"
+      if port == `OmegaInit.Internal.Order.Lemmas then
+        let ext := Meta.Monotonicity.monotoneExt.ext
+        for level in #[OLeanLevel.exported, .server, .private] do
+          let expected := ext.getModuleEntries reference officialIdx (level := level)
+          let actual := ext.getModuleEntries strict idx (level := level)
+          unless actual.size == expected.size && (actual.zip expected).all (fun
+              | (.global (a, ks), .global (b, ls)) => a == InitKernelPort.portName b && ks == ls.map portKey
+              | _ => false) do
+            throw <| IO.userError s!"monotonicity registrations differ in {port} at {repr level}"
       if hasPinnedCompilerRule port then
         let some upstream := reference.getModuleIdx? official | throw <| IO.userError s!"missing {official}"
         let rules := Compiler.CSimp.ext.ext
