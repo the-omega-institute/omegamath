@@ -620,8 +620,7 @@ private def checkPinnedGrammar (env : Environment) (owner : Name) (idx : ModuleI
     checkGrammarEntries env pinned idx orig mod level
     let originals := macros.getModuleEntries pinned orig (level := level)
     let installed := macros.getModuleEntries env idx (level := level)
-    if #[`Init.GetElem, `Init.Control.Basic].contains mod then
-      let rules := if mod == `Init.GetElem then InitCompiler.AutoParam.indexRules else InitCompiler.AutoParam.controlRules
+    if let some rules := InitCompiler.AutoParam.operatorRules? mod then
       let entries := fun (xs : Array (ScopedEnvExtension.Entry KeyedDeclsAttribute.OLeanEntry)) =>
         xs.filterMap fun | .global e => some (e.key, e.declName) | _ => none
       let printers := PrettyPrinter.Delaborator.appUnexpanderAttribute.ext.ext

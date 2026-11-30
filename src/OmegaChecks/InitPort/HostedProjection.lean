@@ -261,6 +261,7 @@ private def project (source output : System.FilePath) (env pinned : Environment)
     else if owner == `OmegaInit.TacticsExtra then some `OmegaChecks.InitCompiler.ExtraTacticSyntax
     else if #[`OmegaInit.Data.Array.Perm, `OmegaInit.Data.Vector.Perm].contains owner then
       some `OmegaChecks.InitCompiler.ArrayPermSyntax
+    else if owner == `OmegaInit.Data.Range.Polymorphic.PRange then some `OmegaChecks.InitCompiler.PolymorphicRangeSyntax
     else if owner == `OmegaInit.Data.Range.Basic then some `OmegaChecks.InitCompiler.RangeSyntax else none
   let syntaxModule := syntaxModule.filter fun _ => !(Parser.parserExtension.ext.getModuleEntries env idx).isEmpty
   let hasRangeMacro := OmegaChecks.InitCompiler.AutoParam.polymorphicRangeMacros.any (·.1 == owner) &&
@@ -301,7 +302,7 @@ private def project (source output : System.FilePath) (env pinned : Environment)
     let replaced := #[aliasExtension.name, protectedExt.name, reducibilityCoreExt.name, native.name, simp.name]
     -- The host has already imported the pinned global parser. Re-registering it builds
     -- two identical parse trees. Only the strict namespace's scoped parser is additional.
-    let replaced ← if #[`OmegaInit.Grind.Annotated, `OmegaInit.Grind.Propagator, `OmegaInit.Grind.Lint, `OmegaInit.Grind.Attr, `OmegaInit.Grind.Tactics, `OmegaInit.Sym.Simp.SimprocDSL, `OmegaInit.Sym.DSimp.DSimprocDSL, `OmegaInit.Simproc, `OmegaInit.CbvSimproc, `OmegaInit.MacroTrace, `OmegaInit.Try, `OmegaInit.Guard, `OmegaInit.Meta, `OmegaInit.Tactics, `OmegaInit.Data.List.Notation, `OmegaInit.GetElem, `OmegaInit.Control.Basic].contains owner || hasInterpolation || terminationSyntax then
+    let replaced ← if #[`OmegaInit.Grind.Annotated, `OmegaInit.Grind.Propagator, `OmegaInit.Grind.Lint, `OmegaInit.Grind.Attr, `OmegaInit.Grind.Tactics, `OmegaInit.Sym.Simp.SimprocDSL, `OmegaInit.Sym.DSimp.DSimprocDSL, `OmegaInit.Simproc, `OmegaInit.CbvSimproc, `OmegaInit.MacroTrace, `OmegaInit.Try, `OmegaInit.Guard, `OmegaInit.Meta, `OmegaInit.Tactics, `OmegaInit.Data.List.Notation, `OmegaInit.GetElem, `OmegaInit.Control.Basic, `OmegaInit.Data.Range.Polymorphic.PRange].contains owner || hasInterpolation || terminationSyntax then
       pure (replaced.push Parser.parserExtension.ext.name)
     else if hasBitVecNotation || owner == `OmegaInit.Grind.Interactive then do
       let ext := Parser.parserExtension

@@ -11,6 +11,7 @@ import OmegaChecks.InitCompiler.SubarraySyntax
 import OmegaChecks.InitCompiler.TerminationSyntax
 import OmegaChecks.InitCompiler.ArrayPermSyntax
 import OmegaChecks.InitCompiler.SimprocSyntax
+import OmegaChecks.InitCompiler.PolymorphicRangeSyntax
 import OmegaChecks.InitCompiler.RangeSyntax
 import OmegaChecks.InitCompiler.HostedBitVec
 import OmegaChecks.InitCompiler.HostedInterpolation
@@ -21,7 +22,7 @@ open Lean
 namespace OmegaChecks.InitCompiler.AutoParam
 
 public def tactic := `OmegaChecks.InitCompiler.HostedLexDefault.tactic
-public def hostedModules := #[`OmegaChecks.InitCompiler.OperatorSyntax, `OmegaChecks.InitCompiler.SimprocSyntax, `OmegaChecks.InitCompiler.ListLiteralSyntax, `OmegaChecks.InitCompiler.ExtraTacticSyntax, `OmegaChecks.InitCompiler.TerminationSyntax, `OmegaChecks.InitCompiler.ExplicitBinderSyntax, `OmegaChecks.InitCompiler.BinderSyntax, `OmegaChecks.InitCompiler.HostedLexDefault,
+public def hostedModules := #[`OmegaChecks.InitCompiler.PolymorphicRangeSyntax, `OmegaChecks.InitCompiler.OperatorSyntax, `OmegaChecks.InitCompiler.SimprocSyntax, `OmegaChecks.InitCompiler.ListLiteralSyntax, `OmegaChecks.InitCompiler.ExtraTacticSyntax, `OmegaChecks.InitCompiler.TerminationSyntax, `OmegaChecks.InitCompiler.ExplicitBinderSyntax, `OmegaChecks.InitCompiler.BinderSyntax, `OmegaChecks.InitCompiler.HostedLexDefault,
   `OmegaChecks.InitCompiler.SubarraySyntax,
   `OmegaChecks.InitCompiler.ArrayPermSyntax, `OmegaChecks.InitCompiler.HostedBitVec, `OmegaChecks.InitCompiler.RangeSyntax,
   `OmegaChecks.InitCompiler.HostedInterpolation]
@@ -295,6 +296,27 @@ public def controlRules : Array (Name × Name × Name) := #[
   (`«term_<=<_», `«_aux_Init_Control_Basic___macroRules_term_<=<__1», `OmegaChecks.InitCompiler.OperatorSyntax.kleisliLeft),
   (`«term_=<<_», `«_aux_Init_Control_Basic___macroRules_term_=<<__1», `OmegaChecks.InitCompiler.OperatorSyntax.bindLeft)]
 
+public def polymorphicRangeRules : Array (Name × Name × Name) := #[
+  (`Std.«term_...=_», `Std.«_aux_Init_Data_Range_Polymorphic_PRange___macroRules_Std_term_...=__1», `OmegaChecks.InitCompiler.PolymorphicRangeSyntax.polymorphicRange),
+  (`Std.«term*...=_», `Std.«_aux_Init_Data_Range_Polymorphic_PRange___macroRules_Std_term*...=__1», `OmegaChecks.InitCompiler.PolymorphicRangeSyntax.polymorphicRange),
+  (`Std.«term_...*», `Std.«_aux_Init_Data_Range_Polymorphic_PRange___macroRules_Std_term_...*_1», `OmegaChecks.InitCompiler.PolymorphicRangeSyntax.polymorphicRange),
+  (`Std.«term*...*», `Std.«_aux_Init_Data_Range_Polymorphic_PRange___macroRules_Std_term*...*_1», `OmegaChecks.InitCompiler.PolymorphicRangeSyntax.polymorphicRange),
+  (`Std.«term_<...=_», `Std.«_aux_Init_Data_Range_Polymorphic_PRange___macroRules_Std_term_<...=__1», `OmegaChecks.InitCompiler.PolymorphicRangeSyntax.polymorphicRange),
+  (`Std.«term_<...*», `Std.«_aux_Init_Data_Range_Polymorphic_PRange___macroRules_Std_term_<...*_1», `OmegaChecks.InitCompiler.PolymorphicRangeSyntax.polymorphicRange),
+  (`Std.«term_...<_», `Std.«_aux_Init_Data_Range_Polymorphic_PRange___macroRules_Std_term_...<__1», `OmegaChecks.InitCompiler.PolymorphicRangeSyntax.polymorphicRange),
+  (`Std.«term_..._», `Std.«_aux_Init_Data_Range_Polymorphic_PRange___macroRules_Std_term_...__1», `OmegaChecks.InitCompiler.PolymorphicRangeSyntax.polymorphicRange),
+  (`Std.«term*...<_», `Std.«_aux_Init_Data_Range_Polymorphic_PRange___macroRules_Std_term*...<__1», `OmegaChecks.InitCompiler.PolymorphicRangeSyntax.polymorphicRange),
+  (`Std.«term*..._», `Std.«_aux_Init_Data_Range_Polymorphic_PRange___macroRules_Std_term*...__1», `OmegaChecks.InitCompiler.PolymorphicRangeSyntax.polymorphicRange),
+  (`Std.«term_<...<_», `Std.«_aux_Init_Data_Range_Polymorphic_PRange___macroRules_Std_term_<...<__1», `OmegaChecks.InitCompiler.PolymorphicRangeSyntax.polymorphicRange),
+  (`Std.«term_<..._», `Std.«_aux_Init_Data_Range_Polymorphic_PRange___macroRules_Std_term_<...__1», `OmegaChecks.InitCompiler.PolymorphicRangeSyntax.polymorphicRange)]
+
+public def operatorRules? (owner : Name) : Option (Array (Name × Name × Name)) :=
+  match owner with
+  | `Init.GetElem => some indexRules
+  | `Init.Control.Basic => some controlRules
+  | `Init.Data.Range.Polymorphic.PRange => some polymorphicRangeRules
+  | _ => none
+
 public def controlPrinters : Array (Name × Name) := #[
   (`Functor.mapRev, `_aux_Init_Control_Basic___unexpand_Functor_mapRev_1),
   (`orM, `_aux_Init_Control_Basic___unexpand_orM_1),
@@ -478,7 +500,7 @@ private def commonFrontendRoots := controlParsers.toArray ++
   #[`Lean.«termMacro.trace[_]_», `OmegaChecks.InitCompiler.HostedInterpolation.expandTrace] ++
   grindPropagatorParsers ++ #[grindPropagatorMacro.2, constructiveGrindMacro.2] ++ grindParsers ++ interactiveGrindMacros.map Prod.snd ++ symParsers ++ simprocParsers ++ simprocMacros.map Prod.snd ++
   #[`Lean.Order.monotonicity, `Lean.Parser.Command.grindAnnotated] ++ cbvSimprocParsers ++ cbvSimprocMacros.map Prod.snd ++
-  tryParsers ++ tryMacros.map Prod.snd ++ #[`Lean.Try.markerUnexpander] ++ (indexRules ++ controlRules).map (·.1) ++ (indexRules ++ controlRules).map (·.2.2) ++ controlPrinters.map Prod.snd ++
+  tryParsers ++ tryMacros.map Prod.snd ++ #[`Lean.Try.markerUnexpander] ++ (indexRules ++ controlRules ++ polymorphicRangeRules).map (·.1) ++ (indexRules ++ controlRules ++ polymorphicRangeRules).map (·.2.2) ++ controlPrinters.map Prod.snd ++
   guardParsers ++ metaParsers ++ metaMacros.map Prod.snd ++ listLiteralParsers ++ #[listLiteralMacro.2, arrayLiteralMacro.1, arrayLiteralMacro.2] ++
   convParsers ++ notationExtraParsers ++ convMacros.map Prod.snd ++
   (notationExtraMacros.map Prod.snd).toList.eraseDups.toArray ++ rcasesParsers ++ extraTacticParsers ++ extraTacticMacros.map Prod.snd ++ #[`Lean.binderPred.quot, `Lean.«termSatisfies_binder_pred%__»] ++

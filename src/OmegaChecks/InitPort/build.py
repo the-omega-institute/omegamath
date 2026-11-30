@@ -568,6 +568,10 @@ def main():
             "Init.Data.Fin.Basic": {"Fin.val_lt_of_le"}})
         if index_control:
             run("lean", HERE / "consumers/IndexAndControl.lean", env={**os.environ, "LEAN_PATH": str(library)})
+        polymorphic_ranges = has_interfaces(product / "inventory.jsonl", {
+            "Init.Data.Range.Polymorphic.PRange": {"Std.«term*...*»", "Std.«term_...=_»", "Std.«term_<...<_»"}})
+        if polymorphic_ranges:
+            run("lean", HERE / "consumers/PolymorphicRangeSyntax.lean", env={**os.environ, "LEAN_PATH": str(library)})
         subarray_syntax = has_interfaces(product / "inventory.jsonl", {"Init.Data.Array.Subarray": {
             "Array.toSubarray", "Array.«term__[_:_]»", "Array.«term__[_:]»", "Array.«term__[:_]»"}})
         if subarray_syntax:
@@ -649,6 +653,8 @@ def main():
                 run("lean", HERE / "consumers/IndexAndControl.lean", env=hosted_env)
             if array_permutation:
                 check_array_permutation(hosted_env)
+            if polymorphic_ranges:
+                run("lean", HERE / "consumers/PolymorphicRangeSyntax.lean", env=hosted_env)
             if subarray_syntax:
                 run("lean", HERE / "consumers/SubarraySyntax.lean", env=hosted_env)
             if range_syntax:
