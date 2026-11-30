@@ -23,7 +23,7 @@ public def hostedModules := #[`OmegaChecks.InitCompiler.ListLiteralSyntax, `Omeg
   `OmegaChecks.InitCompiler.SubarraySyntax,
   `OmegaChecks.InitCompiler.ArrayPermSyntax, `OmegaChecks.InitCompiler.HostedBitVec, `OmegaChecks.InitCompiler.RangeSyntax,
   `OmegaChecks.InitCompiler.HostedInterpolation]
-private def sources : Array Import := (hostedModules ++ #[`Init.Meta, `Init.Conv, `Init.Data.List.Notation, `Init.NotationExtra, `Init.RCases, `Init.TacticsExtra, `Init.Data.Nat.Bitwise.Lemmas]).map fun m =>
+private def sources : Array Import := (hostedModules ++ #[`Init.Guard, `Init.Meta, `Init.Conv, `Init.Data.List.Notation, `Init.NotationExtra, `Init.RCases, `Init.TacticsExtra, `Init.Data.Nat.Bitwise.Lemmas]).map fun m =>
   {module := m, importAll := true}
 
 public def bitwiseTactics := #[
@@ -312,6 +312,11 @@ public def notationExtraMacros := #[
   (`Lean.convCalc_, `Lean._aux_Init_NotationExtra___macroRules_Lean_convCalc__1),
   (`tacticFunext___, `_aux_Init_NotationExtra___macroRules_tacticFunext____1), listTailMacro]
 
+/-- Parser actions registered in the pinned guard module. -/
+public def guardParsers := #[`guardExpr, `guardExprConv, `guardTarget, `guardTargetConv,
+  `guardHyp, `guardHypConv].map (`Lean.Parser.Tactic ++ ·) ++
+  #[`Lean.Parser.Command.guardExprCmd, `Lean.Parser.Command.guardCmd]
+
 /-- Parser declarations in the pinned Init.Meta grammar. -/
 public def metaParsers := #[`Lean.termEval_prec_, `Lean.termEval_prio_] ++
   #[`tacticErw___, `declareSimpLikeTactic, `simpAutoUnfold, `simpArith, `simpArithBang,
@@ -328,7 +333,7 @@ public def metaMacros : Array (Name × Name) := #[
 
 public def frontendRoots := controlParsers.toArray ++
   #[`Lean.Parser.Tactic.simp, `Lean.Parser.Tactic.simpAll, `Lean.Parser.Tactic.dsimp] ++
-  metaParsers ++ metaMacros.map Prod.snd ++ listLiteralParsers ++ #[listLiteralMacro.2] ++
+  guardParsers ++ metaParsers ++ metaMacros.map Prod.snd ++ listLiteralParsers ++ #[listLiteralMacro.2] ++
   convParsers ++ notationExtraParsers ++ convMacros.map Prod.snd ++
   (notationExtraMacros.map Prod.snd).toList.eraseDups.toArray ++ rcasesParsers ++ extraTacticParsers ++ extraTacticMacros.map Prod.snd ++ #[`Lean.binderPred.quot, `Lean.«termSatisfies_binder_pred%__»] ++
   binderActions.map Prod.fst ++ binderActions.map Prod.snd ++

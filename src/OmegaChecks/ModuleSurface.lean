@@ -572,6 +572,10 @@ private def checkPinnedGrammar (env : Environment) (owner : Name) (idx : ModuleI
       throw <| IO.userError "binder grammar differs from the pinned lexer or parser"
     let originals := macros.getModuleEntries pinned orig (level := level)
     let installed := macros.getModuleEntries env idx (level := level)
+    if mod == `Init.Guard then
+      unless originals.isEmpty && installed.isEmpty do
+        throw <| IO.userError "unexpected macro registered by the guard grammar"
+      continue
     if mod == `Init.Meta then
       let names := fun (xs : Array (ScopedEnvExtension.Entry KeyedDeclsAttribute.OLeanEntry)) =>
         xs.filterMap fun | .global x => some (x.key, x.declName) | _ => none
