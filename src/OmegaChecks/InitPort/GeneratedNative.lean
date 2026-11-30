@@ -506,7 +506,7 @@ private unsafe def install (source publicSource : Environment) (lib out : System
       -- Seed C calls these symbols from the external foundation runtime. The standalone
       -- product supplies each wrapper in its owning native object.
       let sourcePrimitives := match owner with
-        | `OmegaInit.Prelude => #[`Omega.mixHash]
+        | `OmegaInit.Prelude => #[`Omega.mixHash, `Omega.Lean.Syntax.getHeadInfo?, `Omega.Lean.Syntax.getTailPos?]
         | `OmegaInit.System.Platform => #[`Omega.System.Platform.getIsWindows, `Omega.System.Platform.getIsOSX,
             `Omega.System.Platform.getIsLinux, `Omega.System.Platform.getIsEmscripten, `Omega.System.Platform.getTarget,
             `Omega.System.Platform.Internal.getHardwareConcurrency]
