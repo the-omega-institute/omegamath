@@ -5,7 +5,7 @@ public import OmegaInit.Data.String.PosRaw
 /-! Namespace aliases to the pinned public interface. -/
 public section
 namespace Omega
-export _root_ (String.Pos.mk.noConfusion String.Slice.Pos.mk.noConfusion String.Slice.instDecidableEqPos.decEq String.Slice.instDecidableEqPos.decEq.match_1 String.instDecidableEqPos.decEq String.instDecidableEqPos.decEq.match_1 String.utf8EncodeChar.eq_def String.utf8EncodeChar.fun_cases_unfolding instAppendString)
+export _root_ (String.Pos.mk.noConfusion String.Slice.Pos.mk.noConfusion String.Slice.instDecidableEqPos.decEq String.Slice.instDecidableEqPos.decEq.match_1 String.Slice.mk.inj String.Slice.mk.noConfusion String.instDecidableEqPos.decEq String.instDecidableEqPos.decEq.match_1 String.utf8EncodeChar.eq_def String.utf8EncodeChar.fun_cases_unfolding instAppendString)
 end Omega
 namespace Omega.ByteArray
 export _root_.ByteArray (isValidUTF8_empty isValidUTF8_utf8Encode)
@@ -32,7 +32,7 @@ namespace Omega.String.Pos.Raw.IsValidForSlice
 export _root_.String.Pos.Raw.IsValidForSlice (casesOn isValid_offsetBy le_rawEndPos le_utf8ByteSize mk rec recOn)
 end Omega.String.Pos.Raw.IsValidForSlice
 namespace Omega.String.Slice
-export _root_.String.Slice (Pos byteIdx_rawEndPos casesOn endExclusive endPos getUTF8Byte instDecidableEqPos isEmpty mk offset_endPos offset_startInclusive_add_self offset_startPos rawEndPos rec recOn startInclusive startInclusive_le_endExclusive startPos str utf8ByteSize utf8ByteSize_eq)
+export _root_.String.Slice (Pos byteIdx_rawEndPos casesOn endExclusive endPos getUTF8Byte instDecidableEqPos isEmpty mk noConfusion noConfusionType offset_endPos offset_startInclusive_add_self offset_startPos rawEndPos rec recOn startInclusive startInclusive_le_endExclusive startPos str utf8ByteSize utf8ByteSize_eq)
 end Omega.String.Slice
 namespace Omega.String.Slice.Pos
 export _root_.String.Slice.Pos (IsAtEnd byte casesOn ext ext_iff isAtEnd_iff isValidForSlice le_iff le_refl lt_iff mk noConfusion noConfusionType offset rec recOn)

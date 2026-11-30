@@ -164,3 +164,8 @@ checked by hasStrictConstructorIff. -/
 
 port_definition String.Slice.instToFormat with_native_code keeping_private_names with_pinned_visibility
 attribute [instance] Omega.String.Slice.instToFormat
+
+port_private_declaration String.Slice.Pos.skipWhile._unary.eq_def by_constructive_rules keeping_private_names
+port_private_declaration String.Slice.Pos.revSkipWhile._unary.eq_def by_constructive_rules keeping_private_names
+port_private_declaration String.Slice.Pos.revSkipWhile.eq_def by_constructive_rules keeping_private_names
+port_private_declaration String.Slice.Pos.skipWhile.eq_def by_constructive_rules keeping_private_names

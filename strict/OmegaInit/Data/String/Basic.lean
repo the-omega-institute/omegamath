@@ -424,6 +424,34 @@ port_alternative_proof String.Pos.Raw.isValidUTF8_extract_iff from OmegaChecks.I
 
 port_proof String.Slice.Pos.sliceFrom_ofSliceFrom by_constructive_rules keeping_private_names with_pinned_visibility
 
+port_proof String.Slice.Pos.ofSliceTo_startPos by_constructive_rules keeping_private_names with_pinned_visibility
+namespace Omega.String.Slice.Pos
+private theorem sliceFrom_inj._proof_1_4 {s : Omega.String.Slice} {p₀ pos pos' : s.Pos}
+    (h : Omega.Nat.le p₀.offset.byteIdx pos.offset.byteIdx)
+    (h' : Omega.Nat.le p₀.offset.byteIdx pos'.offset.byteIdx)
+    (neg : Not (Omega.Iff
+      (Eq (Omega.Nat.sub pos.offset.byteIdx p₀.offset.byteIdx) (Omega.Nat.sub pos'.offset.byteIdx p₀.offset.byteIdx))
+      (Eq pos.offset.byteIdx pos'.offset.byteIdx))) : False :=
+  neg ⟨fun eq => (Omega.Nat.sub_add_cancel h).symm.trans
+    ((congrArg (fun k => Omega.Nat.add k p₀.offset.byteIdx) eq).trans (Omega.Nat.sub_add_cancel h')),
+    fun eq => congrArg (fun k => Omega.Nat.sub k p₀.offset.byteIdx) eq⟩
+end Omega.String.Slice.Pos
+port_proof String.Slice.Pos.sliceFrom_inj by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.Slice.Pos.sliceTo_ofSliceTo by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.Slice.sliceTo_append_sliceFrom by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.Slice.Pos.sliceTo_inj by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.Pos.toSlice_comp_ofToSlice by_reflexivity with_pinned_visibility
+port_proof String.Slice.Pos.cast_startPos by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.Slice.Pos.cast_lt_cast_iff by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.Slice.Pos.cast.congr_simp by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration String.Slice.Pos.cast_endPos._simp_1_1 by_constructive_rules keeping_private_names
+port_proof String.Slice.Pos.cast_endPos by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.Slice.Pos.cast_inj by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.Slice.Pos.cast_eq_endPos by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.Slice.Pos.cast_eq_startPos by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.Slice.Pos.cast_cast by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.Slice.Pos.cast_rfl by_constructive_rules keeping_private_names with_pinned_visibility
+
 port_direct_simp_rules
 
 attribute [instance] Omega.instDecidableIsValidUTF8
