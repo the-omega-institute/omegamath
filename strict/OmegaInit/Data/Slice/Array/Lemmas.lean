@@ -21,6 +21,7 @@ import OmegaInit.Data.List.Nat.TakeDrop
 import OmegaInit.Data.List.TakeDrop
 public import OmegaInit.Data.Array.Subarray.Split
 import all OmegaInit.Data.Array.Subarray.Split
+import OmegaInit.Data.Slice.Lemmas
 import OmegaInit.Data.Slice.InternalLemmas
 
 port_proof Array.toSubarray_eq_min by_constructive_rules keeping_private_names with_pinned_visibility

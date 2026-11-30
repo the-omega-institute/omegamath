@@ -18,6 +18,7 @@ import OmegaInit.Data.List.Nat.TakeDrop
 import OmegaInit.Data.List.TakeDrop
 import OmegaInit.Omega
 import OmegaInit.Data.Nat.Simproc
+import OmegaInit.Data.Slice.Lemmas
 import OmegaInit.Data.Slice.InternalLemmas
 
 port_proof List.mkSlice_rcc_eq_mkSlice_rco by_constructive_rules keeping_private_names with_pinned_visibility
