@@ -120,6 +120,8 @@ public def formatStringOps : List TextOp := [
     ⟨`String.Internal.posOf, "omega_string_pos_of", "lean_string_posof", #[(.object, false), (.uint32, false)], .tobject⟩,
     ⟨`String.Internal.offsetOfPos, "omega_string_offset_of_pos", "lean_string_offsetofpos",
       #[(.object, false), (.tobject, false)], .tobject⟩,
+    ⟨`String.Internal.atEnd, "omega_string_at_end", "lean_string_utf8_at_end",
+      #[(.object, true), (.tobject, true)], .uint8⟩,
     ⟨`String.Internal.next, "omega_string_internal_next", "lean_string_utf8_next",
       #[(.object, true), (.tobject, true)], .tobject⟩]
 

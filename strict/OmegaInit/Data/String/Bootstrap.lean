@@ -30,6 +30,8 @@ set_option compiler.ignoreBorrowAnnotation true in
   String.Pos.Raw.mk 0
 @[extern "omega_string_offset_of_pos"] public opaque offsetOfPos (s : String) (pos : String.Pos.Raw) : Nat :=
   Nat.zero
+@[extern "omega_string_at_end"] public opaque atEnd : (@& String) → (@& String.Pos.Raw) → Bool :=
+  fun _ _ => Bool.false
 @[extern "omega_string_internal_next"] public opaque next (s : @& String) (p : @& String.Pos.Raw) : String.Pos.Raw :=
   String.Pos.Raw.mk 0
 @[extern "omega_string_extract"] public opaque extract : (@& String) → (@& String.Pos.Raw) → (@& String.Pos.Raw) → String :=

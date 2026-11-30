@@ -355,5 +355,6 @@ port_definition Array.swapIfInBounds with_native_code keeping_private_names with
 port_definition Array.leftpad with_native_code keeping_private_names with_pinned_visibility
 port_definition Array.rightpad with_native_code keeping_private_names with_pinned_visibility
 port_definition Array.instInhabited with_native_code keeping_private_names with_pinned_visibility
+attribute [instance] Omega.Array.instInhabited
 port_definition Array.eraseIdx! with_native_code keeping_private_names with_pinned_visibility
 port_definition Array.insertIdx! with_native_code keeping_private_names with_pinned_visibility

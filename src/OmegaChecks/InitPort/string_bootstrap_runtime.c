@@ -99,6 +99,13 @@ LEAN_EXPORT lean_obj_res omega_string_offset_of_pos(lean_obj_arg text, lean_obj_
     return lean_string_offsetofpos(s, pos);
 }
 
+LEAN_EXPORT uint8_t omega_string_at_end(b_lean_obj_arg bytes, b_lean_obj_arg pos) {
+    lean_object *s = omega_string_to_lean(bytes);
+    uint8_t result = lean_string_utf8_at_end(s, pos);
+    lean_dec(s);
+    return result;
+}
+
 LEAN_EXPORT lean_obj_res omega_string_internal_next(b_lean_obj_arg text, b_lean_obj_arg pos) {
     lean_object *s = omega_string_to_lean(text);
     lean_object *result = lean_string_utf8_next(s, pos);

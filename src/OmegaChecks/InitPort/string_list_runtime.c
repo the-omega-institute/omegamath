@@ -64,13 +64,6 @@ LEAN_EXPORT lean_obj_res omega_string_prev(b_lean_obj_arg bytes, b_lean_obj_arg 
     return result;
 }
 
-LEAN_EXPORT uint8_t omega_string_at_end(b_lean_obj_arg bytes, b_lean_obj_arg pos) {
-    lean_object *s = omega_string_to_lean(bytes);
-    uint8_t result = lean_string_utf8_at_end(s, pos);
-    lean_dec(s);
-    return result;
-}
-
 LEAN_EXPORT uint8_t omega_string_valid_pos(b_lean_obj_arg bytes, b_lean_obj_arg pos) {
     lean_object *s = omega_string_to_lean(bytes);
     uint8_t result = lean_string_is_valid_pos(s, pos);
