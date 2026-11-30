@@ -12,6 +12,18 @@ private theorem decide_ge_bit (i n : Nat) : decide (n ≤ i) = !decide (i < n) :
     rw [decide_eq_true (Nat.le_of_not_gt h), decide_eq_false h]
     rfl
 
+public theorem Bool.toNat_eq_zero : type_of% @_root_.Bool.toNat_eq_zero := by
+  intro b
+  cases b with
+  | false => exact Iff.intro (fun _ => rfl) (fun _ => rfl)
+  | true => exact Iff.intro (fun h => Nat.noConfusion h) (fun h => Bool.noConfusion h)
+
+public theorem Bool.toNat_eq_one : type_of% @_root_.Bool.toNat_eq_one := by
+  intro b
+  cases b with
+  | false => exact Iff.intro (fun h => Nat.noConfusion h) (fun h => Bool.noConfusion h)
+  | true => exact Iff.intro (fun _ => rfl) (fun _ => rfl)
+
 public theorem BitVec.shiftLeft_xor_distrib : type_of% @_root_.BitVec.shiftLeft_xor_distrib := by
   intro w x y n
   apply _root_.BitVec.toNat_inj.mp

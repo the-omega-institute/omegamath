@@ -6,6 +6,7 @@ module
 prelude
 import OmegaInit.Coe
 import OmegaInit.SimpLemmas
+public import OmegaInit.Data.Int.Basic
 public import OmegaInit.Core
 
 /- Open at their pinned types. `Bool.false_eq_true` asserts `(false = true) = False`,
@@ -852,12 +853,20 @@ attribute [instance] Omega.Bool.instCommutativeOr
 attribute [instance] Omega.Bool.instLawfulIdentityBneFalse
 attribute [instance] Omega.Bool.instAssociativeBne
 
+port_alternative_proof Bool.toNat_eq_zero from OmegaChecks.InitPort.Alternatives.Word.Index by_constructive_rules
+port_alternative_proof Bool.toNat_eq_one from OmegaChecks.InitPort.Alternatives.Word.Index by_constructive_rules
+port_definition Bool.toInt with_native_code keeping_private_names with_pinned_visibility
+port_proof Bool.toInt_false by_reflexivity with_pinned_visibility
+port_proof Bool.toInt_true by_reflexivity with_pinned_visibility
+
+namespace Bool
+export _root_.Omega.Bool (toNat_eq_zero toNat_eq_one toInt toInt_false toInt_true)
+end Bool
+
 port_direct_simp_rules
 
 port_defeq_tags
 
-port_grind_pattern Bool.toNat_false
-port_grind_pattern Bool.toNat_true
 
 namespace Bool
 export _root_.Omega.Bool (and' and_eq_decide beq_comm cond_decide cond_eq_if cond_eq_ite_iff)
@@ -870,3 +879,8 @@ export _root_.Omega.Bool (min_eq_and not' not_ite_eq_false_eq_false not_ite_eq_f
 export _root_.Omega.Bool (or' or_eq_decide rec_eq «term_^^_» toNat_false toNat_le)
 export _root_.Omega.Bool (toNat_lt toNat_true)
 end Bool
+
+port_grind_pattern Bool.toNat_false
+port_grind_pattern Bool.toNat_true
+port_grind_pattern Bool.toInt_false
+port_grind_pattern Bool.toInt_true
