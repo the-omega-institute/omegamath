@@ -1163,7 +1163,7 @@ private def checkInstances (env reference : Environment) (owner : Name) (idx : M
     while last < actual.size && !found do
       let (targetScope, target) := actual[last]!
       last := last + 1
-      let keys := if owner == `OmegaInit.Notation then target.keys.flatMap strictStringKey else target.keys
+      let keys := target.keys.flatMap strictStringKey
       found := targetScope == scope.map rename && target.globalName? == some (rename name) &&
         target.val.equal (.const (rename name) us) && target.priority == v.priority &&
         keys == v.keys.map key && target.synthOrder == v.synthOrder && target.attrKind == v.attrKind

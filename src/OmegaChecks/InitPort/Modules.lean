@@ -219,10 +219,16 @@ private def instanceEntries (source seed : Environment) (idx : ModuleIdx) (avail
     unless available.contains port do continue
     let .const decl us := v.val | throw <| IO.userError s!"invalid instance {n}"
     unless decl == n do throw <| IO.userError s!"inconsistent instance name {n}"
-    let keys := v.keys.map fun k => match k with
-      | .const name arity => .const (renamed name) arity
-      | .proj name i arity => .proj (renamed name) i arity
-      | k => k
+    let keys := v.keys.flatMap fun k => match k with
+      | .const name arity => #[.const (renamed name) arity]
+      | .proj name i arity => #[.proj (renamed name) i arity]
+      | .lit (.strVal value) => Id.run do
+        let mut path := #[.const (renamed `String.ofList) 1]
+        for c in value.toList do
+          path := path ++ #[.const (renamed `List.cons) 3, .const (renamed `Char) 0,
+            .const (renamed `Char.ofNat) 1, .lit (.natVal c.toNat)]
+        return path ++ #[.const (renamed `List.nil) 1, .const (renamed `Char) 0]
+      | k => #[k]
     let translated := {v with val := .const port us, keys, globalName? := some port}
     env := match scope with
       | some ns => ext.addScopedEntry env (renamed ns) translated
