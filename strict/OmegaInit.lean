@@ -33,6 +33,7 @@ public import OmegaInit.Data.Int.Linear
 public import OmegaInit.Dynamic
 public import OmegaInit.Ext
 public import OmegaInit.Guard
+public import OmegaInit.CbvSimproc
 public import OmegaInit.Try
 public import OmegaInit.MacroTrace
 public import OmegaInit.Grind.AC
