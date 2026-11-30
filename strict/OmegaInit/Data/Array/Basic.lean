@@ -320,3 +320,5 @@ port_definition Array.back._auto_1 with_native_code keeping_private_names with_p
 port_proof Array.back._proof_1 by_constructive_rules keeping_private_names with_pinned_visibility
 port_definition Array.back with_native_code keeping_private_names with_pinned_visibility
 port_definition Array.zipIdx with_native_code keeping_private_names with_pinned_visibility
+
+port_definition Array.modifyM with_native_code keeping_private_names with_pinned_visibility

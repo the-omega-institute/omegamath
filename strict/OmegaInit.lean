@@ -35,6 +35,7 @@ public import OmegaInit.Data.Array.InsertIdx
 public import OmegaInit.Data.Array.InsertionSort
 public import OmegaInit.Data.Array.FinRange
 public import OmegaInit.Data.Array.Lemmas
+public import OmegaInit.Data.Array.BinSearch
 public import OmegaInit.Data.Array.Mem
 public import OmegaInit.Data.Array.Monadic
 public import OmegaInit.Data.Array.MinMax

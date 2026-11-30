@@ -634,6 +634,13 @@ public def translateConstructiveBody (source : Environment) (value : Expr)
   let candidate ← decidableProof source candidate rules
   unless (Kernel.check source {} candidate).isOk && Kernel.isDefEqGuarded source {} value candidate do
     throw <| IO.userError "constructive replacement does not convert to the pinned body"
-  IO.ofExcept (translateProofTerm source candidate existing)
+  let expanded ← IO.ofExcept (translateProofTerm source candidate existing)
+  if let some destination := existing then
+    -- A private definition can already have a checked constructive implementation
+    -- even when unfolding its pinned body reintroduces an unavailable proof.
+    if expanded.getUsedConstants.any (fun n => !destination.contains n) then
+      let named := InitKernelPort.translate InitKernelPort.portName candidate
+      if (Kernel.check destination {} named).isOk then return named
+  return expanded
 
 end OmegaChecks.InitCompiler
