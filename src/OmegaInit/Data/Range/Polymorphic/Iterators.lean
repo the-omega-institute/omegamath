@@ -6,7 +6,7 @@ public import OmegaInit.Data.Range.Polymorphic.RangeIterator
 /-! Namespace aliases to the pinned public interface. -/
 public section
 namespace Omega
-export _root_ (Std.Roc.size.match_1)
+export _root_ (Std.Rcc.Internal.iter.eq_1 Std.Rci.Internal.iter.eq_1 Std.Rco.Internal.iter.eq_1 Std.Ric.Internal.iter.eq_1 Std.Rii.Internal.iter.eq_1 Std.Rio.Internal.iter.eq_1 Std.Roc.Internal.iter.eq_1 Std.Roc.size.match_1 Std.Roi.Internal.iter.eq_1 Std.Roo.Internal.iter.eq_1)
 end Omega
 namespace Omega.Std.Rcc
 export _root_.Std.Rcc (size)

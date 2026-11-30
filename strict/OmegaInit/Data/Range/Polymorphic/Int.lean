@@ -5,12 +5,13 @@ Authors: Paul Reichert
 -/
 module
 prelude
+import OmegaInit.Data.Int.Order
 public import OmegaInit.Data.Range.Polymorphic.Instances
 public import OmegaInit.Data.Int.Basic
 import OmegaInit.Data.Int.Lemmas
 
 port_definition Std.PRange.instUpwardEnumerableInt with_native_code
-attribute [instance] Omega.Std.PRange.instUpwardEnumerableInt
+attribute [local instance] Omega.Std.PRange.instUpwardEnumerableInt
 
 public theorem Omega.Std.PRange.instInfinitelyUpwardEnumerableInt :
     InfinitelyUpwardEnumerable Int :=
@@ -28,12 +29,27 @@ theorem instLawfulUpwardEnumerableInt : LawfulUpwardEnumerable Int :=
     (fun n a => congrArg Option.some (Int.add_assoc a (Int.ofNat n) (Int.ofNat 1)).symm)
 end Omega.Std.PRange
 
-attribute [instance] Omega.Std.PRange.instLawfulUpwardEnumerableInt
-attribute [instance] Omega.Std.PRange.instInfinitelyUpwardEnumerableInt
+attribute [local instance] Omega.Std.PRange.instLawfulUpwardEnumerableInt
+attribute [local instance] Omega.Std.PRange.instInfinitelyUpwardEnumerableInt
 
 port_definition Std.PRange.instHasSizeInt with_native_code
-attribute [instance] Omega.Std.PRange.instHasSizeInt
+attribute [local instance] Omega.Std.PRange.instHasSizeInt
 port_definition Std.PRange.instHasSizeInt_1 with_native_code
+attribute [local instance] Omega.Std.PRange.instHasSizeInt_1
+
+port_alternative_proof Std.PRange.instIsAlwaysFiniteInt from OmegaChecks.InitPort.Alternatives.Range.Enumeration by_constructive_rules keeping_private_names
+port_alternative_proof Std.PRange.instIsAlwaysFiniteInt_1 from OmegaChecks.InitPort.Alternatives.Range.Enumeration by_constructive_rules keeping_private_names
+port_alternative_proof Std.PRange.instLawfulUpwardEnumerableLEInt from OmegaChecks.InitPort.Alternatives.Range.Enumeration by_constructive_rules keeping_private_names
+port_proof Std.PRange.instLawfulUpwardEnumerableLTInt by_constructive_rules keeping_private_names with_pinned_visibility
+
+attribute [instance] Omega.Std.PRange.instUpwardEnumerableInt
+attribute [instance] Omega.Std.PRange.instLawfulUpwardEnumerableInt
+attribute [instance] Omega.Std.PRange.instInfinitelyUpwardEnumerableInt
+attribute [instance] Omega.Std.PRange.instLawfulUpwardEnumerableLEInt
+attribute [instance] Omega.Std.PRange.instLawfulUpwardEnumerableLTInt
+attribute [instance] Omega.Std.PRange.instHasSizeInt
+attribute [instance] Omega.Std.PRange.instIsAlwaysFiniteInt
 attribute [instance] Omega.Std.PRange.instHasSizeInt_1
+attribute [instance] Omega.Std.PRange.instIsAlwaysFiniteInt_1
 
 port_defeq_tags

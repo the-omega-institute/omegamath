@@ -152,7 +152,8 @@ private def finitePatternFind (owner : Name) : Bool :=
     owner == `OmegaInit.Data.String.Lemmas.Pattern.Find.Char
 
 private def hasPinnedGrindPatterns (owner : Name) : Bool :=
-  #[`OmegaInit.Data.List.Sublist,
+  #[`OmegaInit.Data.SInt.Basic,
+    `OmegaInit.Data.List.Sublist,
     `OmegaInit.Data.Array.Lemmas,
     `OmegaInit.Data.Int.Basic,
     `OmegaInit.Data.List.Basic,
@@ -1623,7 +1624,9 @@ private def checkGrindPatterns (strict pinned : Environment) (owner : Name) (idx
   let actual := ext.getModuleEntries strict idx
   if actual.isEmpty && owner == `OmegaInit.Data.List.Nat.Count then return
   let source := ext.getModuleEntries pinned officialIdx
-  let expected := if #[`OmegaInit.Data.List.Lemmas,
+  let expected := if #[`OmegaInit.Data.SInt.Basic,
+    `OmegaInit.Data.Range.Polymorphic.RangeIterator,
+    `OmegaInit.Data.List.Lemmas,
       `OmegaInit.Data.List.Sublist,
       `OmegaInit.Data.Array.Lemmas,
       `OmegaInit.Data.BitVec.Lemmas,

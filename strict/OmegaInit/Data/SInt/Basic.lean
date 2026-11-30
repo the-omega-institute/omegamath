@@ -316,8 +316,239 @@ port_structural_code Int8.pow on_arg 2
 port_definition instPowInt8Nat with_native_code keeping_private_names with_pinned_visibility
 port_definition Int8.size with_native_code keeping_private_names with_pinned_visibility
 
+attribute [local instance] Omega.Int8.instOfNat
+attribute [local instance] Omega.Int8.instNeg
+attribute [local instance] Omega.instAddInt8
+attribute [local instance] Omega.instSubInt8
+attribute [local instance] Omega.instMulInt8
+attribute [local instance] Omega.instPowInt8Nat
+attribute [local instance] Omega.instModInt8
+attribute [local instance] Omega.instDivInt8
+attribute [local instance] Omega.instLTInt8
+attribute [local instance] Omega.instLEInt8
+attribute [local instance] Omega.instComplementInt8
+attribute [local instance] Omega.instAndOpInt8
+attribute [local instance] Omega.instOrOpInt8
+attribute [local instance] Omega.instXorOpInt8
+attribute [local instance] Omega.instShiftLeftInt8
+attribute [local instance] Omega.instShiftRightInt8
+attribute [local instance] Omega.instDecidableEqInt8
+attribute [local instance] Omega.Int8.decLt
+attribute [local instance] Omega.Int8.decLe
+port_definition instMaxInt8 with_native_code with_pinned_visibility
+port_definition instMinInt8 with_native_code with_pinned_visibility
+attribute [local instance] Omega.instMaxInt8
+attribute [local instance] Omega.instMinInt8
+attribute [local instance] Omega.Int16.instOfNat
+attribute [local instance] Omega.Int16.instNeg
+attribute [local instance] Omega.instAddInt16
+attribute [local instance] Omega.instSubInt16
+attribute [local instance] Omega.instMulInt16
+attribute [local instance] Omega.instPowInt16Nat
+attribute [local instance] Omega.instModInt16
+attribute [local instance] Omega.instDivInt16
+attribute [local instance] Omega.instLTInt16
+attribute [local instance] Omega.instLEInt16
+attribute [local instance] Omega.instComplementInt16
+attribute [local instance] Omega.instAndOpInt16
+attribute [local instance] Omega.instOrOpInt16
+attribute [local instance] Omega.instXorOpInt16
+attribute [local instance] Omega.instShiftLeftInt16
+attribute [local instance] Omega.instShiftRightInt16
+attribute [local instance] Omega.instDecidableEqInt16
+attribute [local instance] Omega.Int16.decLt
+attribute [local instance] Omega.Int16.decLe
+port_definition instMaxInt16 with_native_code with_pinned_visibility
+port_definition instMinInt16 with_native_code with_pinned_visibility
+attribute [local instance] Omega.instMaxInt16
+attribute [local instance] Omega.instMinInt16
+attribute [local instance] Omega.Int32.instOfNat
+attribute [local instance] Omega.Int32.instNeg
+attribute [local instance] Omega.instAddInt32
+attribute [local instance] Omega.instSubInt32
+attribute [local instance] Omega.instMulInt32
+attribute [local instance] Omega.instPowInt32Nat
+attribute [local instance] Omega.instModInt32
+attribute [local instance] Omega.instDivInt32
+attribute [local instance] Omega.instLTInt32
+attribute [local instance] Omega.instLEInt32
+attribute [local instance] Omega.instComplementInt32
+attribute [local instance] Omega.instAndOpInt32
+attribute [local instance] Omega.instOrOpInt32
+attribute [local instance] Omega.instXorOpInt32
+attribute [local instance] Omega.instShiftLeftInt32
+attribute [local instance] Omega.instShiftRightInt32
+attribute [local instance] Omega.instDecidableEqInt32
+attribute [local instance] Omega.Int32.decLt
+attribute [local instance] Omega.Int32.decLe
+port_definition instMaxInt32 with_native_code with_pinned_visibility
+port_definition instMinInt32 with_native_code with_pinned_visibility
+attribute [local instance] Omega.instMaxInt32
+attribute [local instance] Omega.instMinInt32
+attribute [local instance] Omega.Int64.instOfNat
+attribute [local instance] Omega.Int64.instNeg
+attribute [local instance] Omega.instAddInt64
+attribute [local instance] Omega.instSubInt64
+attribute [local instance] Omega.instMulInt64
+attribute [local instance] Omega.instPowInt64Nat
+attribute [local instance] Omega.instModInt64
+attribute [local instance] Omega.instDivInt64
+attribute [local instance] Omega.instLTInt64
+attribute [local instance] Omega.instLEInt64
+attribute [local instance] Omega.instComplementInt64
+attribute [local instance] Omega.instAndOpInt64
+attribute [local instance] Omega.instOrOpInt64
+attribute [local instance] Omega.instXorOpInt64
+attribute [local instance] Omega.instShiftLeftInt64
+attribute [local instance] Omega.instShiftRightInt64
+attribute [local instance] Omega.instDecidableEqInt64
+attribute [local instance] Omega.Int64.decLt
+attribute [local instance] Omega.Int64.decLe
+port_definition instMaxInt64 with_native_code with_pinned_visibility
+port_definition instMinInt64 with_native_code with_pinned_visibility
+attribute [local instance] Omega.instMaxInt64
+attribute [local instance] Omega.instMinInt64
+attribute [local instance] Omega.ISize.instOfNat
+attribute [local instance] Omega.ISize.instNeg
+attribute [local instance] Omega.instAddISize
+attribute [local instance] Omega.instSubISize
+attribute [local instance] Omega.instMulISize
+attribute [local instance] Omega.instPowISizeNat
+attribute [local instance] Omega.instModISize
+attribute [local instance] Omega.instDivISize
+attribute [local instance] Omega.instLTISize
+attribute [local instance] Omega.instLEISize
+attribute [local instance] Omega.instComplementISize
+attribute [local instance] Omega.instAndOpISize
+attribute [local instance] Omega.instOrOpISize
+attribute [local instance] Omega.instXorOpISize
+attribute [local instance] Omega.instShiftLeftISize
+attribute [local instance] Omega.instShiftRightISize
+attribute [local instance] Omega.instDecidableEqISize
+attribute [local instance] Omega.ISize.decLt
+attribute [local instance] Omega.ISize.decLe
+
+port_definition Bool.toISize with_native_code with_pinned_visibility
+port_definition ISize.toBitVec32 with_native_code with_pinned_visibility
+port_definition ISize.toBitVec64 with_native_code with_pinned_visibility
+port_definition ISize.abs with_native_code with_pinned_visibility
+port_definition instMaxISize with_native_code with_pinned_visibility
+port_definition instMinISize with_native_code with_pinned_visibility
+port_definition ISize.ofBitVec with_native_code with_pinned_visibility
+
+attribute [local instance] Omega.instMaxISize
+attribute [local instance] Omega.instMinISize
+
+namespace Bool
+export _root_.Omega.Bool (toISize)
+end Bool
+
+/- Open constructor proposition equalities at their pinned types.
+ISize.ofUSize.injEq, Int16.ofUInt16.injEq, Int32.ofUInt32.injEq, Int64.ofUInt64.injEq,
+Int8.ofUInt8.injEq.
+The strict .inj declarations have the pinned types. Both implications of each listed equality are
+checked by hasStrictConstructorIff. -/
+
+port_definition Bool.toInt16 with_native_code keeping_private_names with_pinned_visibility
+port_definition Bool.toInt32 with_native_code keeping_private_names with_pinned_visibility
+port_definition Bool.toInt64 with_native_code keeping_private_names with_pinned_visibility
+port_definition Bool.toInt8 with_native_code keeping_private_names with_pinned_visibility
+port_definition ISize.ctorIdx with_native_code keeping_private_names with_pinned_visibility
+port_definition ISize.ofIntTruncate with_native_code keeping_private_names with_pinned_visibility
+port_definition ISize.ofUSize.noConfusion with_native_code keeping_private_names with_pinned_visibility
+port_proof ISize.ofUSize.inj by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition ISize._sizeOf_1 keeping_private_names with_pinned_visibility
+port_definition ISize._sizeOf_inst keeping_private_names with_pinned_visibility
+port_proof ISize.ofUSize.sizeOf_spec by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition ISize.toNatClampNeg with_native_code keeping_private_names with_pinned_visibility
+port_definition Int.toISize with_native_code keeping_private_names with_pinned_visibility
+port_definition Int.toInt16 with_native_code keeping_private_names with_pinned_visibility
+port_definition Int.toInt32 with_native_code keeping_private_names with_pinned_visibility
+port_definition Int.toInt64 with_native_code keeping_private_names with_pinned_visibility
+port_definition Int.toInt8 with_native_code keeping_private_names with_pinned_visibility
+port_definition Int16.abs with_native_code keeping_private_names with_pinned_visibility
+port_definition Int16.ctorIdx with_native_code keeping_private_names with_pinned_visibility
+port_definition Int16.ofBitVec with_native_code keeping_private_names with_pinned_visibility
+port_definition Int16.ofIntTruncate with_native_code keeping_private_names with_pinned_visibility
+port_definition Int16.ofUInt16.noConfusion with_native_code keeping_private_names with_pinned_visibility
+port_proof Int16.ofUInt16.inj by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Int16._sizeOf_1 keeping_private_names with_pinned_visibility
+port_definition Int16._sizeOf_inst keeping_private_names with_pinned_visibility
+port_proof Int16.ofUInt16.sizeOf_spec by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Int16.toNatClampNeg with_native_code keeping_private_names with_pinned_visibility
+port_definition Int32.abs with_native_code keeping_private_names with_pinned_visibility
+port_definition Int32.ctorIdx with_native_code keeping_private_names with_pinned_visibility
+port_definition Int32.ofBitVec with_native_code keeping_private_names with_pinned_visibility
+port_definition Int32.ofIntTruncate with_native_code keeping_private_names with_pinned_visibility
+port_definition Int32.ofUInt32.noConfusion with_native_code keeping_private_names with_pinned_visibility
+port_proof Int32.ofUInt32.inj by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Int32._sizeOf_1 keeping_private_names with_pinned_visibility
+port_definition Int32._sizeOf_inst keeping_private_names with_pinned_visibility
+port_proof Int32.ofUInt32.sizeOf_spec by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Int32.toNatClampNeg with_native_code keeping_private_names with_pinned_visibility
+port_definition Int64.abs with_native_code keeping_private_names with_pinned_visibility
+port_definition Int64.ctorIdx with_native_code keeping_private_names with_pinned_visibility
+port_definition Int64.ofBitVec with_native_code keeping_private_names with_pinned_visibility
+port_definition Int64.ofIntTruncate with_native_code keeping_private_names with_pinned_visibility
+port_definition Int64.ofUInt64.noConfusion with_native_code keeping_private_names with_pinned_visibility
+port_proof Int64.ofUInt64.inj by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Int64._sizeOf_1 keeping_private_names with_pinned_visibility
+port_definition Int64._sizeOf_inst keeping_private_names with_pinned_visibility
+port_proof Int64.ofUInt64.sizeOf_spec by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Int64.toNatClampNeg with_native_code keeping_private_names with_pinned_visibility
+port_definition Int8.abs with_native_code keeping_private_names with_pinned_visibility
+port_definition Int8.ctorIdx with_native_code keeping_private_names with_pinned_visibility
+port_definition Int8.ofBitVec with_native_code keeping_private_names with_pinned_visibility
+port_definition Int8.ofIntTruncate with_native_code keeping_private_names with_pinned_visibility
+port_definition Int8.ofUInt8.noConfusion with_native_code keeping_private_names with_pinned_visibility
+port_proof Int8.ofUInt8.inj by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Int8._sizeOf_1 keeping_private_names with_pinned_visibility
+port_definition Int8._sizeOf_inst keeping_private_names with_pinned_visibility
+port_proof Int8.ofUInt8.sizeOf_spec by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Int8.toNatClampNeg with_native_code keeping_private_names with_pinned_visibility
+port_definition Nat.toISize with_native_code keeping_private_names with_pinned_visibility
+port_definition Nat.toInt16 with_native_code keeping_private_names with_pinned_visibility
+port_definition Nat.toInt32 with_native_code keeping_private_names with_pinned_visibility
+port_definition Nat.toInt64 with_native_code keeping_private_names with_pinned_visibility
+port_definition Nat.toInt8 with_native_code keeping_private_names with_pinned_visibility
+port_definition instHashableISize with_native_code keeping_private_names with_pinned_visibility
+port_definition instHashableInt16 with_native_code keeping_private_names with_pinned_visibility
+port_definition instHashableInt32 with_native_code keeping_private_names with_pinned_visibility
+port_definition instHashableInt64 with_native_code keeping_private_names with_pinned_visibility
+port_definition instHashableInt8 with_native_code keeping_private_names with_pinned_visibility
+port_definition instInhabitedISize with_native_code keeping_private_names with_pinned_visibility
+port_definition instInhabitedInt16 with_native_code keeping_private_names with_pinned_visibility
+port_definition instInhabitedInt32 with_native_code keeping_private_names with_pinned_visibility
+port_definition instInhabitedInt64 with_native_code keeping_private_names with_pinned_visibility
+port_definition instInhabitedInt8 with_native_code keeping_private_names with_pinned_visibility
+port_definition instReprAtomISize with_native_code keeping_private_names with_pinned_visibility
+port_definition instReprAtomInt16 with_native_code keeping_private_names with_pinned_visibility
+port_definition instReprAtomInt32 with_native_code keeping_private_names with_pinned_visibility
+port_definition instReprAtomInt64 with_native_code keeping_private_names with_pinned_visibility
+port_definition instReprAtomInt8 with_native_code keeping_private_names with_pinned_visibility
+port_definition instReprISize with_native_code keeping_private_names with_pinned_visibility
+port_definition instReprInt16 with_native_code keeping_private_names with_pinned_visibility
+port_definition instReprInt32 with_native_code keeping_private_names with_pinned_visibility
+port_definition instReprInt64 with_native_code keeping_private_names with_pinned_visibility
+port_definition instReprInt8 with_native_code keeping_private_names with_pinned_visibility
+port_definition instToStringISize with_native_code keeping_private_names with_pinned_visibility
+port_definition instToStringInt16 with_native_code keeping_private_names with_pinned_visibility
+port_definition instToStringInt32 with_native_code keeping_private_names with_pinned_visibility
+port_definition instToStringInt64 with_native_code keeping_private_names with_pinned_visibility
+port_definition instToStringInt8 with_native_code keeping_private_names with_pinned_visibility
+
+attribute [instance] Omega.Int8._sizeOf_inst
+attribute [instance] Omega.Int16._sizeOf_inst
+attribute [instance] Omega.Int32._sizeOf_inst
+attribute [instance] Omega.Int64._sizeOf_inst
+attribute [instance] Omega.ISize._sizeOf_inst
+attribute [instance] Omega.instToStringInt8
+attribute [instance] Omega.instReprInt8
+attribute [instance] Omega.instReprAtomInt8
+attribute [instance] Omega.instHashableInt8
 attribute [instance] Omega.Int8.instOfNat
 attribute [instance] Omega.Int8.instNeg
+attribute [instance] Omega.instInhabitedInt8
 attribute [instance] Omega.instAddInt8
 attribute [instance] Omega.instSubInt8
 attribute [instance] Omega.instMulInt8
@@ -335,12 +566,15 @@ attribute [instance] Omega.instShiftRightInt8
 attribute [instance] Omega.instDecidableEqInt8
 attribute [instance] Omega.Int8.decLt
 attribute [instance] Omega.Int8.decLe
-port_definition instMaxInt8 with_native_code with_pinned_visibility
-port_definition instMinInt8 with_native_code with_pinned_visibility
 attribute [instance] Omega.instMaxInt8
 attribute [instance] Omega.instMinInt8
+attribute [instance] Omega.instToStringInt16
+attribute [instance] Omega.instReprInt16
+attribute [instance] Omega.instReprAtomInt16
+attribute [instance] Omega.instHashableInt16
 attribute [instance] Omega.Int16.instOfNat
 attribute [instance] Omega.Int16.instNeg
+attribute [instance] Omega.instInhabitedInt16
 attribute [instance] Omega.instAddInt16
 attribute [instance] Omega.instSubInt16
 attribute [instance] Omega.instMulInt16
@@ -358,12 +592,15 @@ attribute [instance] Omega.instShiftRightInt16
 attribute [instance] Omega.instDecidableEqInt16
 attribute [instance] Omega.Int16.decLt
 attribute [instance] Omega.Int16.decLe
-port_definition instMaxInt16 with_native_code with_pinned_visibility
-port_definition instMinInt16 with_native_code with_pinned_visibility
 attribute [instance] Omega.instMaxInt16
 attribute [instance] Omega.instMinInt16
+attribute [instance] Omega.instToStringInt32
+attribute [instance] Omega.instReprInt32
+attribute [instance] Omega.instReprAtomInt32
+attribute [instance] Omega.instHashableInt32
 attribute [instance] Omega.Int32.instOfNat
 attribute [instance] Omega.Int32.instNeg
+attribute [instance] Omega.instInhabitedInt32
 attribute [instance] Omega.instAddInt32
 attribute [instance] Omega.instSubInt32
 attribute [instance] Omega.instMulInt32
@@ -381,12 +618,15 @@ attribute [instance] Omega.instShiftRightInt32
 attribute [instance] Omega.instDecidableEqInt32
 attribute [instance] Omega.Int32.decLt
 attribute [instance] Omega.Int32.decLe
-port_definition instMaxInt32 with_native_code with_pinned_visibility
-port_definition instMinInt32 with_native_code with_pinned_visibility
 attribute [instance] Omega.instMaxInt32
 attribute [instance] Omega.instMinInt32
+attribute [instance] Omega.instToStringInt64
+attribute [instance] Omega.instReprInt64
+attribute [instance] Omega.instReprAtomInt64
+attribute [instance] Omega.instHashableInt64
 attribute [instance] Omega.Int64.instOfNat
 attribute [instance] Omega.Int64.instNeg
+attribute [instance] Omega.instInhabitedInt64
 attribute [instance] Omega.instAddInt64
 attribute [instance] Omega.instSubInt64
 attribute [instance] Omega.instMulInt64
@@ -404,12 +644,15 @@ attribute [instance] Omega.instShiftRightInt64
 attribute [instance] Omega.instDecidableEqInt64
 attribute [instance] Omega.Int64.decLt
 attribute [instance] Omega.Int64.decLe
-port_definition instMaxInt64 with_native_code with_pinned_visibility
-port_definition instMinInt64 with_native_code with_pinned_visibility
 attribute [instance] Omega.instMaxInt64
 attribute [instance] Omega.instMinInt64
+attribute [instance] Omega.instToStringISize
+attribute [instance] Omega.instReprISize
+attribute [instance] Omega.instReprAtomISize
+attribute [instance] Omega.instHashableISize
 attribute [instance] Omega.ISize.instOfNat
 attribute [instance] Omega.ISize.instNeg
+attribute [instance] Omega.instInhabitedISize
 attribute [instance] Omega.instAddISize
 attribute [instance] Omega.instSubISize
 attribute [instance] Omega.instMulISize
@@ -427,24 +670,21 @@ attribute [instance] Omega.instShiftRightISize
 attribute [instance] Omega.instDecidableEqISize
 attribute [instance] Omega.ISize.decLt
 attribute [instance] Omega.ISize.decLe
-
-port_definition Bool.toISize with_native_code with_pinned_visibility
-port_definition ISize.toBitVec32 with_native_code with_pinned_visibility
-port_definition ISize.toBitVec64 with_native_code with_pinned_visibility
-port_definition ISize.abs with_native_code with_pinned_visibility
-port_definition instMaxISize with_native_code with_pinned_visibility
-port_definition instMinISize with_native_code with_pinned_visibility
-port_definition ISize.ofBitVec with_native_code with_pinned_visibility
-
 attribute [instance] Omega.instMaxISize
 attribute [instance] Omega.instMinISize
 
+port_direct_simp_rules
+
+port_grind_pattern Int8.ofUInt8.sizeOf_spec
+port_grind_pattern Int16.ofUInt16.sizeOf_spec
+port_grind_pattern Int32.ofUInt32.sizeOf_spec
+port_grind_pattern Int64.ofUInt64.sizeOf_spec
+port_grind_pattern ISize.ofUSize.sizeOf_spec
+
 namespace Bool
-export _root_.Omega.Bool (toISize)
+export _root_.Omega.Bool (toInt16 toInt32 toInt64 toInt8)
 end Bool
 
-/- Open constructor proposition equalities at their pinned types.
-ISize.ofUSize.injEq, Int16.ofUInt16.injEq, Int32.ofUInt32.injEq, Int64.ofUInt64.injEq,
-Int8.ofUInt8.injEq.
-The strict .inj declarations have the pinned types. Both implications of each listed equality are
-checked by hasStrictConstructorIff. -/
+namespace Nat
+export _root_.Omega.Nat (toISize toInt16 toInt32 toInt64 toInt8)
+end Nat
