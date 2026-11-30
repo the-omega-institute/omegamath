@@ -954,3 +954,10 @@ namespace Nat
 export _root_.Omega.Nat (instTransLe le_pred_iff_lt le_pred_of_lt lt_pred_iff)
 export _root_.Omega.Nat (ne_zero_iff_zero_lt)
 end Nat
+
+port_proof Nat.instAntisymmLe by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Nat.lt_add_right by_constructive_rules keeping_private_names with_pinned_visibility
+
+namespace Nat
+export _root_.Omega.Nat (instAntisymmLe lt_add_right)
+end Nat

@@ -4,6 +4,9 @@ public import OmegaInit.Data.Order.Classes
 
 /-! Namespace aliases to the pinned public interface. -/
 public section
+namespace Omega.Classical.Order
+export _root_.Classical.Order (instLT instLawfulOrderLT)
+end Omega.Classical.Order
 namespace Omega.Std
 export _root_.Std (beq_iff_le_and_ge instAntisymmLeOfIsPartialOrder instAsymmLtOfLawfulOrderLT instIdempotentOpMaxOfMaxEqOr instIdempotentOpMinOfMinEqOr instIrreflOfAsymm instLawfulOrderLeftLeaningMaxOfIsLinearOrderOfLawfulOrderSup instReflLeOfIsPreorder instReflOfTotal instTotalLeOfIsLinearPreorder instTransLeOfIsPreorder instTransLtOfLeOfLawfulOrderLT lawfulOrderLeftLeaningMin_minOfLe lawfulOrderSup_maxOfLe le_antisymm le_min_iff le_of_lt le_of_not_ge le_refl le_total le_trans left_le_max lt_iff_le_and_not_ge lt_irrefl lt_of_le_of_lt lt_of_le_of_ne lt_of_lt_of_le max_eq_ite max_eq_of_maxOfLe max_eq_or max_le_iff min_eq_ite min_eq_or ne_of_lt not_le not_le_of_gt right_le_max)
 end Omega.Std

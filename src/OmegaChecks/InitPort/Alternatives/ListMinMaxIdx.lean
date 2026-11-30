@@ -8,6 +8,11 @@ import all Init.Data.List.MinMaxOn
 
 open scoped Std.OppositeOrderInstances
 namespace OmegaChecks.InitPort.Alternatives
+
+public theorem List.minIdxOn?_eq_ite : type_of% @_root_.List.minIdxOn?_eq_ite := by
+  intro β α _ _ f xs
+  cases xs <;> rfl
+
 public theorem List.minIdxOn_le_of_apply_getElem_le_apply_minOn._proof_1_1.{u, v} :
     type_of% (private_decl% @_root_.List.minIdxOn_le_of_apply_getElem_le_apply_minOn._proof_1_1.{u, v}) := by
   intro _ _ _ _ _ _ _ k hk _ _ denied

@@ -671,3 +671,5 @@ True. For proof_irrel_heq, equality of the types of heterogeneously equal proofs
 gives that identity. Conversely, identifying both inhabited types with True gives
 the full proof_irrel_heq rule by transport. eq_true_eq_id additionally equates
 two functions from Prop to Prop. The original types remain open. -/
+
+port_proof ite_not by_constructive_rules keeping_private_names with_pinned_visibility
