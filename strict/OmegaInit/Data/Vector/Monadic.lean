@@ -41,11 +41,19 @@ port_grind_pattern Vector.forIn'_map
 port_grind_pattern Vector.forIn_map
 port_direct_simp_rules
 
-/- Vector.map_toArray_inj and Vector.mapM_append remain open for arbitrary
-   lawful monads. The pinned append proof uses injectivity after mapping
-   Vector.toArray. There is no strict replacement here for that injectivity
-   argument. Vector.forIn'_congr still needs an equality for the
-   continuations supplied to the monad. Vector.forIn'_eq_foldlM,
-   Vector.forIn_eq_foldlM, Vector.forIn'_yield_eq_foldlM and
-   Vector.forIn_yield_eq_foldlM depend on the corresponding open Array
-   fold laws. -/
+/- Vector.map_toArray_inj implies that equality of continuation computations
+after projection to arrays reflects equality of their vector observers.
+VectorProjection.arrayTestsOfOriginal proves this at its stated universes.
+Vector.mapM_append remains open for arbitrary lawful monads. The pinned proof
+uses map_toArray_inj and the effectful array append law.
+
+Vector.forIn'_congr implies dependent function extensionality. The instance on
+#v[false, true] reads a value and then applies either of two pointwise-equal
+functions to it. ArrayLoopCongruence.vectorForInCongr proves the implication.
+
+Vector.forIn_eq_foldlM and Vector.forIn_yield_eq_foldlM are each equivalent
+to their Array counterpart at all three universes. ArrayLoopCongruence.foldProjection
+and yieldProjection prove these in OmegaChecks.InitInventory.Traversal.
+Vector.forIn'_eq_foldlM and Vector.forIn'_yield_eq_foldlM additionally carry
+the vector membership proof through attach. Their pinned proofs use the
+corresponding open Array fold laws. -/

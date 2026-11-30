@@ -719,6 +719,63 @@ private theorem fromVecForIn (combine : VectorCongruence.{u,u}) {T : Type u}
 public theorem forInCongr (combine : ArrayCongruence.{max 1 u v,max 1 u v}) :
     type_of% @funext.{u,v} := funextFromEndomorphisms (fromForIn combine)
 
+/-- Ignoring the membership proof specializes the array loop to ordinary iteration. -/
+abbrev FoldRule {m : Type u → Type v} {α : Type w} {β : Type u}
+    [Monad m] (xs : Array α) (f : α → β → m (ForInStep β)) (b : β) : Prop :=
+  arrayLoop xs b (fun a _ => f a) = ForInStep.value <$> xs.foldlM (fun s a =>
+    match s with | .yield b => f a b | .done b => pure (.done b)) (.yield b)
+
+abbrev YieldRule {m : Type u → Type v} {α : Type w} {β γ : Type u} [Monad m] (xs : Array α)
+    (f : α → β → m γ) (g : α → β → γ → β) (b : β) : Prop :=
+  arrayLoop xs b (fun a _ s => (fun c => .yield (g a s c)) <$> f a s) =
+    xs.foldlM (fun s a => g a s <$> f a s) b
+
+abbrev VectorFoldRule := ∀ {m : Type u → Type v} {α : Type w} {n : Nat} {β : Type u} [Monad m]
+    [LawfulMonad m] {xs : Vector α n} (f : α → β → m (ForInStep β)) (b : β), FoldRule xs.toArray f b
+
+abbrev ArrayFoldRule := ∀ {m : Type u → Type v} {α : Type w} {β : Type u} [Monad m]
+    [LawfulMonad m] {xs : Array α} (f : α → β → m (ForInStep β)) (b : β), FoldRule xs f b
+
+abbrev VectorYieldRule := ∀ {m : Type u → Type v} {α : Type w} {n : Nat} {β γ : Type u} [Monad m]
+    [LawfulMonad m] {xs : Vector α n} (f : α → β → m γ) (g : α → β → γ → β) (b : β), YieldRule xs.toArray f g b
+
+abbrev ArrayYieldRule := ∀ {m : Type u → Type v} {α : Type w} {β γ : Type u} [Monad m]
+    [LawfulMonad m] {xs : Array α} (f : α → β → m γ) (g : α → β → γ → β) (b : β), YieldRule xs f g b
+
+example : (type_of% @Vector.forIn_eq_foldlM.{u,v,w}) = VectorFoldRule.{u,v,w} := by
+  unfold VectorFoldRule FoldRule
+  rw [arrayLoop_eq]
+  rfl
+
+example : (type_of% @Array.forIn_eq_foldlM.{u,v,w}) = ArrayFoldRule.{u,v,w} := by
+  unfold ArrayFoldRule FoldRule
+  rw [arrayLoop_eq]
+  rfl
+
+example : (type_of% @Vector.forIn_yield_eq_foldlM.{u,v,w}) = VectorYieldRule.{u,v,w} := by
+  unfold VectorYieldRule YieldRule
+  rw [arrayLoop_eq]
+  rfl
+
+example : (type_of% @Array.forIn_yield_eq_foldlM.{u,v,w}) = ArrayYieldRule.{u,v,w} := by
+  unfold ArrayYieldRule YieldRule
+  rw [arrayLoop_eq]
+  rfl
+
+/-- Every array has a vector of its own size with that array as projection. -/
+theorem foldProjection : VectorFoldRule.{u,v,w} ↔ ArrayFoldRule.{u,v,w} :=
+  ⟨fun h {_ _ _ _ _ xs} f b => h (xs := xs.toVector) f b,
+    fun h {_ _ _ _ _ _ xs} f b => h (xs := xs.toArray) f b⟩
+
+theorem yieldProjection : VectorYieldRule.{u,v,w} ↔ ArrayYieldRule.{u,v,w} :=
+  ⟨fun h {_ _ _ _ _ _ xs} f g b => h (xs := xs.toVector) f g b,
+    fun h {_ _ _ _ _ _ _ xs} f g b => h (xs := xs.toArray) f g b⟩
+
+run_cmd
+  for name in [``foldProjection, ``yieldProjection] do
+    unless (← collectAxioms name).isEmpty do
+      throwError "vector fold projection {name} depends on axioms"
+
 private theorem appendHead (before : List α) (a : α) (after : List α) :
     (before ++ [a]) ++ after = before ++ a :: after := by
   induction before with

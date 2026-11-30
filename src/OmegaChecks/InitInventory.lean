@@ -445,6 +445,12 @@ private def logicalConsequence? (owner name : Name) : Option (Name × Name) := d
     return (``funext, ``OmegaChecks.InitBoundaries.ArrayLoopCongruence.listForInCongr)
   | `Init.Data.Array.Monadic, ``Array.forIn'_congr =>
     return (``funext, ``OmegaChecks.InitBoundaries.ArrayLoopCongruence.forInCongr)
+  | `Init.Data.Vector.Monadic, ``Vector.forIn_eq_foldlM =>
+    return (``OmegaChecks.InitBoundaries.ArrayLoopCongruence.ArrayFoldRule,
+      ``OmegaChecks.InitBoundaries.ArrayLoopCongruence.foldProjection)
+  | `Init.Data.Vector.Monadic, ``Vector.forIn_yield_eq_foldlM =>
+    return (``OmegaChecks.InitBoundaries.ArrayLoopCongruence.ArrayYieldRule,
+      ``OmegaChecks.InitBoundaries.ArrayLoopCongruence.yieldProjection)
   | `Init.Data.Vector.Monadic, ``Vector.forIn'_congr =>
     return (``funext, ``OmegaChecks.InitBoundaries.ArrayLoopCongruence.vectorForInCongr)
   | `Init.Data.Array.Lemmas, ``Array.foldlM_congr =>
