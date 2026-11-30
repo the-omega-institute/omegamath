@@ -963,7 +963,7 @@ private def installRuntimeExtern (src : Environment) (name : Name) : CoreM Unit 
         #[(.erased, false), (.object, false), (.tobject, true), (.tobject, true), (.erased, false), (.erased, false)], .object)
     | `ShareCommon.State.shareCommon => some ("lean_state_sharecommon", "lean_state_sharecommon",
         #[(.erased, false), (.tobject, true), (.tobject, false), (.tobject, false)], .object)
-    | `ShareCommon.shareCommon' => some ("lean_sharecommon_quick", "lean_sharecommon_quick",
+    | `ShareCommon.shareCommon' => some ("lean_sharecommon_quick", name.mangle "omega_word_",
         #[(.erased, false), (.tobject, true)], .tobject)
     | `Task.pure => some ("lean_task_pure", "lean_task_pure", #[(.erased, false), (.tobject, false)], .object)
     | `Task.get => some ("lean_task_get_own", "lean_task_get_own", #[(.erased, false), (.object, false)], .tobject)

@@ -17,6 +17,12 @@ LEAN_EXPORT lean_obj_res omega_word_ptrAddrUnsafe(b_lean_obj_arg value) {
     return lean_usize_to_nat(lean_ptr_addr(value));
 }
 
+extern lean_obj_res lean_sharecommon_quick(b_lean_obj_arg);
+
+LEAN_EXPORT lean_obj_res omega_word_ShareCommon_shareCommon_x27(b_lean_obj_arg value) {
+    return lean_sharecommon_quick(value);
+}
+
 extern lean_obj_res lean_system_platform_nbits(lean_obj_arg unit);
 
 LEAN_EXPORT lean_obj_res omega_word_System_Platform_getNumBits(lean_obj_arg unit) {
