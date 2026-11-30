@@ -82,6 +82,26 @@ private def addFrontendMacro (kind expanderName : Name) : CoreM Unit := do
   let macroFn : Macro ← unsafe evalConstCheck Macro `Lean.Macro expanderName
   macroAttribute.ext.add { key := kind, declName := expanderName, value := macroFn, isBuiltin := false } .global
 
+private def installPinnedGrammar (src : Environment) (idx : ModuleIdx) (owner : Name) : CoreM Unit := do
+  for entry in parserExtension.ext.getModuleEntries src idx do
+    let (scope?, rule) := match entry with
+      | .global r => (none, r)
+      | .scoped ns r => (some (if #[`Init.Internal.Order.Tactic, `Init.Grind.Interactive].contains owner then InitKernelPort.portName ns else ns), r)
+    match rule with
+    | .category cat ref beh =>
+      unless scope?.isNone do throwError "scoped grammar category"
+      setEnv (← ofExcept (addParserCategory (← getEnv) cat (InitKernelPort.portName ref) beh))
+    | .kind k => modifyEnv (addSyntaxNodeKind · k)
+    | .token tk =>
+      if let some ns := scope? then modifyEnv fun env => parserExtension.addScopedEntry env ns (.token tk)
+      else Parser.addToken tk .global
+    | .parser cat parserName prio =>
+      let categories := (parserExtension.getState (← getEnv)).categories
+      let (leading, parser) ← withoutExporting <| mkParserOfConstant categories parserName
+      if let some ns := scope? then
+        modifyEnv fun env => parserExtension.addScopedEntry env ns (.parser cat parserName leading parser prio)
+      else parserExtension.add (.parser cat parserName leading parser prio) .global
+
 @[command_parser, builtin_command_parser] def frontendSyntax := leading_parser "port_frontend_syntax"
 
 @[builtin_command_elab frontendSyntax] def elabFrontendSyntax : CommandElab := fun _ => do
@@ -90,17 +110,7 @@ private def addFrontendMacro (kind expanderName : Name) : CoreM Unit := do
     AutoParam.install
     let official ← officialEnvironment `Init.Tactics
     let idx := (official.getModuleIdx? `Init.Tactics).get!
-    let names := AutoParam.indexTactic :: AutoParam.controlParsers
-    for entry in parserExtension.ext.getModuleEntries official idx do
-      match entry with
-      | .global (.token tk) =>
-        if AutoParam.controlTokens.contains tk || tk == "get_elem_tactic_extensible" then Parser.addToken tk .global
-      | .global (.kind name) => if names.contains name then modifyEnv (addSyntaxNodeKind · name)
-      | .global (.parser cat name priority) => if names.contains name then
-        let (leading, parser) ← mkParserOfConstant (parserExtension.getState (← getEnv)).categories name
-        unless cat == `tactic && leading do throwError "unexpected pinned control tactic parser {name}"
-        parserExtension.add (.parser cat name leading parser priority) .global
-      | _ => pure ()
+    installPinnedGrammar official idx `Init.Tactics
     for (key, action) in AutoParam.indexSupportMacros do addFrontendMacro key action
 
 /-- Attach the pinned grammar and macro extensions at the upstream tactic module's owner. -/
@@ -173,24 +183,7 @@ parser, while its term macros refer to the strict relations. -/
   let src ← officialEnvironment owner
   let some idx := src.getModuleIdx? owner | throwError "missing pinned grammar module"
   liftCoreM do
-    for entry in parserExtension.ext.getModuleEntries src idx do
-      let (scope?, rule) := match entry with
-        | .global r => (none, r)
-        | .scoped ns r => (some (if #[`Init.Internal.Order.Tactic, `Init.Grind.Interactive].contains owner then InitKernelPort.portName ns else ns), r)
-      match rule with
-      | .category cat ref beh =>
-        unless scope?.isNone do throwError "scoped grammar category"
-        setEnv (← ofExcept (addParserCategory (← getEnv) cat (InitKernelPort.portName ref) beh))
-      | .kind k => modifyEnv (addSyntaxNodeKind · k)
-      | .token tk =>
-        if let some ns := scope? then modifyEnv fun env => parserExtension.addScopedEntry env ns (.token tk)
-        else Parser.addToken tk .global
-      | .parser cat parserName prio =>
-        let categories := (parserExtension.getState (← getEnv)).categories
-        let (leading, parser) ← withoutExporting <| mkParserOfConstant categories parserName
-        if let some ns := scope? then
-          modifyEnv fun env => parserExtension.addScopedEntry env ns (.parser cat parserName leading parser prio)
-        else parserExtension.add (.parser cat parserName leading parser prio) .global
+    installPinnedGrammar src idx owner
     if owner == `Init.Grind.Propagator then
       addFrontendMacro AutoParam.grindPropagatorMacro.1 AutoParam.grindPropagatorMacro.2
     if owner == `Init.Grind.Interactive then

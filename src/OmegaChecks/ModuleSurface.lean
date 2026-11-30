@@ -566,6 +566,24 @@ private def hasPinnedCompilerRule (owner : Name) : Bool :=
   #[`OmegaInit.WFComputable, `OmegaInit.Data.List.SplitOn.Basic, `OmegaInit.Data.List.ControlImpl,
     `OmegaInit.Data.List.Sort.Impl, `OmegaInit.Data.Vector.Attach].contains owner
 
+private def checkGrammarEntries (env pinned : Environment) (idx orig : ModuleIdx) (mod : Name) (level : OLeanLevel) : IO Unit := do
+  let parsers := Parser.parserExtension.ext
+  let source := parsers.getModuleEntries pinned orig (level := level)
+  let strict := parsers.getModuleEntries env idx (level := level)
+  let scope := fun n => if #[`Init.Internal.Order.Tactic, `Init.Grind.Interactive].contains mod then InitKernelPort.portName n else n
+  let agree := (strict.zip source).all fun (a, b) => match a, b with
+    | .global (.token v), .global (.token w) => v == w
+    | .global (.kind v), .global (.kind w) => v == w
+    | .global (.category cat ref bh), .global (.category cat' ref' bh') =>
+      cat == cat' && ref == InitKernelPort.portName ref' && bh == bh'
+    | .global (.parser cat n pr), .global (.parser cat' n' pr') => cat == cat' && n == n' && pr == pr'
+    | .scoped ns (.parser cat n pr), .scoped ns' (.parser cat' n' pr') =>
+      ns == scope ns' && cat == cat' && n == n' && pr == pr'
+    | .scoped ns (.token tk), .scoped ns' (.token tk') => ns == scope ns' && tk == tk'
+    | _, _ => false
+  unless !source.isEmpty && strict.size == source.size && agree do
+    throw <| IO.userError "binder grammar differs from the pinned lexer or parser"
+
 /-- Compare the complete pinned binder grammar, its quotation parser and the distinct
 actions dispatched for each quantified expression and relation. -/
 private def checkPinnedGrammar (env : Environment) (owner : Name) (idx : ModuleIdx) : IO Unit := do
@@ -590,21 +608,7 @@ private def checkPinnedGrammar (env : Environment) (owner : Name) (idx : ModuleI
       unless upstream.size == 2 && upstream.map record == downstream.map record &&
           expected.qsort (Name.quickLt ·.1 ·.1) == actual.qsort (Name.quickLt ·.1 ·.1) do
         throw <| IO.userError "list notation recommended spellings differ from the pinned module"
-    let source := parsers.getModuleEntries pinned orig (level := level)
-    let strict := parsers.getModuleEntries env idx (level := level)
-    let scope := fun n => if #[`Init.Internal.Order.Tactic, `Init.Grind.Interactive].contains mod then InitKernelPort.portName n else n
-    let agree := (strict.zip source).all fun (a, b) => match a, b with
-      | .global (.token v), .global (.token w) => v == w
-      | .global (.kind v), .global (.kind w) => v == w
-      | .global (.category cat ref bh), .global (.category cat' ref' bh') =>
-        cat == cat' && ref == InitKernelPort.portName ref' && bh == bh'
-      | .global (.parser cat n pr), .global (.parser cat' n' pr') => cat == cat' && n == n' && pr == pr'
-      | .scoped ns (.parser cat n pr), .scoped ns' (.parser cat' n' pr') =>
-        ns == scope ns' && cat == cat' && n == n' && pr == pr'
-      | .scoped ns (.token tk), .scoped ns' (.token tk') => ns == scope ns' && tk == tk'
-      | _, _ => false
-    unless !source.isEmpty && strict.size == source.size && agree do
-      throw <| IO.userError "binder grammar differs from the pinned lexer or parser"
+    checkGrammarEntries env pinned idx orig mod level
     let originals := macros.getModuleEntries pinned orig (level := level)
     let installed := macros.getModuleEntries env idx (level := level)
     if #[`Init.Simproc, `Init.CbvSimproc].contains mod then
@@ -969,22 +973,8 @@ private def checkElaboration (env full : Environment) (reference? : Option Envir
   if hasIndexTactic then
     let upstream ← importModules #[{module := `Init.Tactics}] {}
     let orig := (upstream.getModuleIdx? `Init.Tactics).get!
-    let controlParsers := InitCompiler.AutoParam.indexTactic :: InitCompiler.AutoParam.controlParsers
-    let ext := Parser.parserExtension.ext
     for level in #[OLeanLevel.exported, .server, .private] do
-      let expected := (ext.getModuleEntries upstream orig (level := level)).filter fun
-        | .global (.token s) => s == "get_elem_tactic_extensible" || InitCompiler.AutoParam.controlTokens.contains s
-        | .global (.kind k) => controlParsers.contains k
-        | .global (.parser cat k _) => cat == `tactic && controlParsers.contains k
-        | _ => false
-      let actual := ext.getModuleEntries env idx (level := level)
-      unless actual.size == expected.size && controlParsers.all (fun n => expected.any (fun
-          | .global (.parser `tactic k _) => n == k | _ => false)) && (actual.zip expected).all (fun (a, b) =>
-        match a, b with
-        | .global (.token s), .global (.token t) => s == t
-        | .global (.kind k), .global (.kind j) => k == j
-        | .global (.parser cat n p), .global (.parser cat' n' p') => cat == cat' && n == n' && p == p'
-        | _, _ => false) do throw <| IO.userError "incorrect extensible index tactic grammar"
+      checkGrammarEntries env upstream idx orig `Init.Tactics level
       let macs := Elab.macroAttribute.ext.ext
       let keys := InitCompiler.AutoParam.indexSupportMacros.map Prod.fst
       let selected := fun (entries : Array (ScopedEnvExtension.Entry KeyedDeclsAttribute.OLeanEntry)) =>

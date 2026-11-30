@@ -444,7 +444,17 @@ public def metaMacros : Array (Name × Name) := metaTacticMacros ++ #[
   (`Lean.Parser.Tactic.simpAllAutoUnfold, simpExpander 3079349156),
   (`Lean.Parser.Tactic.dsimpAutoUnfold, simpExpander 4207919134)]
 
-public def frontendRoots := controlParsers.toArray ++
+/-- Native parser constants named by the pinned Init.Tactics grammar. -/
+private def tacticGrammarParsers : Array Name := by_elab
+  let env ← getEnv
+  let some owner := env.getModuleIdx? `Init.Tactics | throwError "missing Init.Tactics"
+  let names := (Parser.parserExtension.ext.getModuleEntries env owner).filterMap fun entry =>
+    match entry with
+    | .global (.parser _ n _) | .scoped _ (.parser _ n _) => some n
+    | _ => none
+  return toExpr names
+
+private def commonFrontendRoots := controlParsers.toArray ++
   #[`Lean.Parser.Tactic.simp, `Lean.Parser.Tactic.simpAll, `Lean.Parser.Tactic.dsimp] ++
   #[`Lean.«termMacro.trace[_]_», `OmegaChecks.InitCompiler.HostedInterpolation.expandTrace] ++
   grindPropagatorParsers ++ #[grindPropagatorMacro.2, constructiveGrindMacro.2] ++ grindParsers ++ interactiveGrindMacros.map Prod.snd ++ symParsers ++ simprocParsers ++ simprocMacros.map Prod.snd ++
@@ -463,6 +473,8 @@ public def frontendRoots := controlParsers.toArray ++
   notationRoots `OmegaChecks.InitCompiler.SubarraySyntax sliceNotations ++
   notationRoots `OmegaChecks.InitCompiler.RangeSyntax rangeNotations ++ #[rangeBound, indexTactic] ++
   polymorphicRangeMacros.map (·.2.2) ++ indexSupportMacros.map Prod.snd
+
+public def frontendRoots := (commonFrontendRoots.toList ++ tacticGrammarParsers.toList).eraseDups.toArray
 
 /-- Pinned default actions, in the order of each declaration's explicit optional binders.
 The upstream maximum factory also uses the infimum projection in its first default. -/
