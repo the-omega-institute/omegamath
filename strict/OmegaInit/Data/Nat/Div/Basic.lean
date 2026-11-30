@@ -376,3 +376,6 @@ export _root_.Omega.Nat (add_div_left)
 end Nat
 
 port_definition Nat.divExact with_native_code keeping_private_names with_pinned_visibility
+namespace Nat
+export _root_.Omega.Nat (divExact)
+end Nat

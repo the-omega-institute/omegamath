@@ -112,12 +112,12 @@ port_definition String.Legacy.Iterator._sizeOf_inst keeping_private_names with_p
 port_proof String.Legacy.Iterator.mk.sizeOf_spec by_constructive_rules keeping_private_names with_pinned_visibility
 port_proof String.Pos.Raw.atEnd.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
 
-attribute [instance] Omega.instReprIterator
-attribute [instance] Omega.instToStringIterator
+attribute [instance] Omega.String.Legacy.Iterator._sizeOf_inst
 attribute [instance] Omega.String.Legacy.instDecidableEqIterator
 attribute [instance] Omega.String.Legacy.instInhabitedIterator
 attribute [instance] Omega.String.Legacy.instSizeOfIterator
-attribute [instance] Omega.String.Legacy.Iterator._sizeOf_inst
+attribute [instance] Omega.instReprIterator
+attribute [instance] Omega.instToStringIterator
 
 port_deprecation String.Iterator
 port_deprecation String.iter

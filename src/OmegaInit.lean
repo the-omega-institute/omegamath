@@ -105,7 +105,6 @@ public import OmegaInit.Data.List.ToArray
 public import OmegaInit.Data.List.ToArrayImpl
 public import OmegaInit.Data.List.Zip
 public import OmegaInit.Data.Nat
-public import OmegaInit.Data.Rat.Basic
 public import OmegaInit.Data.Option
 public import OmegaInit.Data.Option.Array
 public import OmegaInit.Data.Option.Attach
@@ -130,6 +129,7 @@ public import OmegaInit.Data.Queue
 public import OmegaInit.Data.RArray
 public import OmegaInit.Data.Range
 public import OmegaInit.Data.Range.Polymorphic
+public import OmegaInit.Data.Rat.Basic
 public import OmegaInit.Data.SInt
 public import OmegaInit.Data.SInt.Float
 public import OmegaInit.Data.SInt.Float32
@@ -141,6 +141,7 @@ public import OmegaInit.Data.String.Hashable
 public import OmegaInit.Data.String.Iter
 public import OmegaInit.Data.String.Iter.Basic
 public import OmegaInit.Data.String.Iterate
+public import OmegaInit.Data.String.Iterator
 public import OmegaInit.Data.String.Legacy
 public import OmegaInit.Data.String.Lemmas.Hashable
 public import OmegaInit.Data.String.Lemmas.Intercalate
@@ -155,7 +156,6 @@ public import OmegaInit.Data.String.Lemmas.Slice
 public import OmegaInit.Data.String.Lemmas.Splits
 public import OmegaInit.Data.String.Lemmas.TakeDrop
 public import OmegaInit.Data.String.Length
-public import OmegaInit.Data.String.Iterator
 public import OmegaInit.Data.String.Pattern.Basic
 public import OmegaInit.Data.String.PosRaw
 public import OmegaInit.Data.String.Search

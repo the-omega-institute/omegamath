@@ -158,7 +158,7 @@ private def hasPinnedGrindPatterns (owner : Name) : Bool :=
 private def hasPinnedDeprecations (owner : Name) : Bool :=
   hasPartialLexicographicOrder owner ||
     #[`OmegaInit.Data.Nat.ToString, `OmegaInit.Core, `OmegaInit.Data.Char.Lemmas, `OmegaInit.Data.List.Pairwise, `OmegaInit.Data.Int.Gcd, `OmegaInit.Data.Int.ToString, `OmegaInit.Data.Order.MinMaxOn, `OmegaInit.Data.Order.LemmasExtra, `OmegaInit.Data.List.SplitOn.Basic, `OmegaInit.Data.List.SplitOn.Lemmas,
-      `OmegaInit.Data.String.Lemmas.Slice,
+      `OmegaInit.Data.String.Iterator, `OmegaInit.Data.String.Lemmas.Slice,
       `OmegaInit.Data.Iterators.Consumers.Monadic.Partial, `OmegaInit.Data.Stream, `OmegaInit.Omega.IntList].contains owner
 
 private def listProducerLemmas (owner : Name) : Bool :=

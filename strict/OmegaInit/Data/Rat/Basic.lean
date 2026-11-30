@@ -129,30 +129,30 @@ port_definition Rat._sizeOf_1 keeping_private_names with_pinned_visibility
 port_definition Rat._sizeOf_inst keeping_private_names with_pinned_visibility
 port_proof Rat.mk'.sizeOf_spec by_constructive_rules keeping_private_names with_pinned_visibility
 
+attribute [instance] Omega.Rat._sizeOf_inst
 attribute [instance] Omega.instDecidableEqRat
 attribute [instance] Omega.instHashableRat
 attribute [instance] Omega.instInhabitedRat
-attribute [instance] Omega.instReprRat
 attribute [instance] Omega.instToStringRat
-attribute [instance] Omega.Rat.instLE
-attribute [instance] Omega.Rat.instDecidableLe
+attribute [instance] Omega.instReprRat
 attribute [instance] Omega.Rat.instNatCast
+attribute [instance] Omega.Rat.instIntCast
 attribute [instance] Omega.Rat.instOfNat
-attribute [instance] Omega.Rat.instNeg
-attribute [instance] Omega.Rat.instMul
-attribute [instance] Omega.Rat.instAdd
+attribute [instance] Omega.Rat.instOfScientific
 attribute [instance] Omega.Rat.instLT
 attribute [instance] Omega.Rat.instDecidableLt
-attribute [instance] Omega.Rat.instDiv
-attribute [instance] Omega.Rat.instIntCast
-attribute [instance] Omega.Rat.instInv
-attribute [instance] Omega.Rat.instMax
+attribute [instance] Omega.Rat.instLE
+attribute [instance] Omega.Rat.instDecidableLe
 attribute [instance] Omega.Rat.instMin
-attribute [instance] Omega.Rat.instOfScientific
+attribute [instance] Omega.Rat.instMax
+attribute [instance] Omega.Rat.instMul
+attribute [instance] Omega.Rat.instInv
 attribute [instance] Omega.Rat.instPowNat
 attribute [instance] Omega.Rat.instPowInt
+attribute [instance] Omega.Rat.instDiv
+attribute [instance] Omega.Rat.instAdd
+attribute [instance] Omega.Rat.instNeg
 attribute [instance] Omega.Rat.instSub
-attribute [instance] Omega.Rat._sizeOf_inst
 
 /- Rat.mk'.injEq remains open at the pinned proposition equality. Rat.mk'.inj
 recovers field equalities. Both implications hold with all original binders. -/
