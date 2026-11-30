@@ -714,8 +714,11 @@ private def annotateDefaultType (name : Name) (translated : Expr) : CoreM Expr :
     | none => pure none
   liftCoreM do
     let body := body.instantiateLevelParams params levels
-    let value ← if let some verified := named then pure verified else if !isProof && existing.isSome then
-        ofExcept (translateProofTerm src body existing)
+    let value ← if let some verified := named then pure verified else if !isProof && existing.isSome then do
+        let direct := InitKernelPort.translate InitKernelPort.portName body
+        let some destination := existing | throwError "expected the strict private environment"
+        if (Kernel.check destination {} direct).toOption.any (Kernel.isDefEqGuarded destination {} type) then pure direct
+        else ofExcept (translateProofTerm src body existing)
       else if useRules then
         unless stx[5].isNone do throwError "constructive rules require the original proof dependencies"
         translateConstructiveBody src body (← loadConstructiveRules) existing
