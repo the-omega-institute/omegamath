@@ -26,3 +26,12 @@ inductive Lean.Meta.TransparencyMode where
   | «implicit»
 
 end Omega
+
+/- Open constructor proposition equalities at their pinned types.
+Lean.Module.mk.injEq, Lean.NameGenerator.mk.injEq, Lean.Meta.ExtractLetsConfig.mk.injEq,
+Lean.Meta.LiftLetsConfig.mk.injEq, Lean.Meta.Occurrences.neg.injEq,
+Lean.Meta.Occurrences.pos.injEq, Lean.Meta.Command.ReduceConfig.mk.injEq,
+Lean.Meta.DSimp.Config.mk.injEq, Lean.Meta.Simp.Config.mk.injEq,
+Lean.Meta.Simp.ConfigCtx.mk.injEq, Lean.Meta.Simp.NormCastConfig.mk.injEq.
+The strict .inj declarations have the pinned types. Both implications of each listed equality are
+checked by hasStrictConstructorIff. -/

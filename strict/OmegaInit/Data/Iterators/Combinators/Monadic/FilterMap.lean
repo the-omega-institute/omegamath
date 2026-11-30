@@ -77,3 +77,8 @@ public instance (priority := 100) FilterMap._finiteIteratorLoop.{w,w',w'',x,x'}
         it init _ (fun _ h => h) }
   loop
 end Omega.Std.Iterators.Types
+
+/- Open constructor proposition equalities at their pinned types.
+Std.Iterators.Types.FilterMap.mk.injEq.
+The strict .inj declarations have the pinned types. Both implications of each listed equality are
+checked by hasStrictConstructorIff. -/

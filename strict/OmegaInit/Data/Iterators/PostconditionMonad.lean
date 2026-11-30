@@ -86,3 +86,8 @@ The predicate-valued equations in PostconditionT.bind_assoc, .pure_bind, .bind_p
 and PostconditionT.instLawfulMonadLift, remain open at their original types.
 PostconditionT.mk.injEq asks for equality of the constructor and field propositions.
 Its forward implication is .mk.inj. -/
+
+/- Open constructor proposition equalities at their pinned types.
+Std.Iterators.PostconditionT.mk.injEq.
+The strict .inj declarations have the pinned types. Both implications of each listed equality are
+checked by hasStrictConstructorIff. -/

@@ -318,3 +318,14 @@ The reduction StrictRingOrder.propextFromLT yields propext. -/
 
 /- Lean.Grind.CommRing.lt_norm_expr_nc
 The reduction StrictRingOrder.propextFromLTNC yields propext. -/
+
+/- Open constructor proposition equalities at their pinned types.
+Lean.Grind.CommRing.Expr.add.injEq, Lean.Grind.CommRing.Expr.intCast.injEq,
+Lean.Grind.CommRing.Expr.mul.injEq, Lean.Grind.CommRing.Expr.natCast.injEq,
+Lean.Grind.CommRing.Expr.neg.injEq, Lean.Grind.CommRing.Expr.num.injEq,
+Lean.Grind.CommRing.Expr.pow.injEq, Lean.Grind.CommRing.Expr.sub.injEq,
+Lean.Grind.CommRing.Expr.var.injEq, Lean.Grind.CommRing.Mon.mult.injEq,
+Lean.Grind.CommRing.Poly.add.injEq, Lean.Grind.CommRing.Poly.num.injEq,
+Lean.Grind.CommRing.Power.mk.injEq.
+The strict .inj declarations have the pinned types. Both implications of each listed equality are
+checked by hasStrictConstructorIff. -/

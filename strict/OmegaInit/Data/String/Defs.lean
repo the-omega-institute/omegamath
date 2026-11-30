@@ -187,3 +187,8 @@ attribute [instance] Omega.String.instLTPos_1
 attribute [instance] Omega.String.instDecidableLePos_1
 attribute [instance] Omega.String.instDecidableIsAtEnd
 attribute [instance] Omega.String.instDecidableIsAtEnd_1
+
+/- Open constructor proposition equalities at their pinned types.
+String.Pos.mk.injEq, String.Slice.mk.injEq, String.Slice.Pos.mk.injEq.
+The strict .inj declarations have the pinned types. Both implications of each listed equality are
+checked by hasStrictConstructorIff. -/

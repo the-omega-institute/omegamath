@@ -82,3 +82,8 @@ attribute [simp] Omega.Std.Iterators.Types.ListIterator.mk.sizeOf_spec
 
 /- ListIterator.mk.injEq asks for equality of propositions. The pinned proof uses
 propositional extensionality. ListIterator.mk.inj proves injectivity directly. -/
+
+/- Open constructor proposition equalities at their pinned types.
+Std.Iterators.Types.ListIterator.mk.injEq.
+The strict .inj declarations have the pinned types. Both implications of each listed equality are
+checked by hasStrictConstructorIff. -/

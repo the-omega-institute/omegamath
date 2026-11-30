@@ -94,3 +94,11 @@ in OmegaChecks.InitInventory.OrderedAlgebra.
 The pinned proofs of Expr.num.injEq, Expr.var.injEq, Expr.add.injEq,
 Expr.mulL.injEq, Expr.mulR.injEq, PolyCnstr.mk.injEq and ExprCnstr.mk.injEq
 identify constructor and field equality propositions using propext. -/
+
+/- Open constructor proposition equalities at their pinned types.
+Nat.Internal.Linear.Expr.add.injEq, Nat.Internal.Linear.Expr.mulL.injEq,
+Nat.Internal.Linear.Expr.mulR.injEq, Nat.Internal.Linear.Expr.num.injEq,
+Nat.Internal.Linear.Expr.var.injEq, Nat.Internal.Linear.ExprCnstr.mk.injEq,
+Nat.Internal.Linear.PolyCnstr.mk.injEq.
+The strict .inj declarations have the pinned types. Both implications of each listed equality are
+checked by hasStrictConstructorIff. -/

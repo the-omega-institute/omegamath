@@ -59,3 +59,9 @@ attribute [instance] Omega.Float.Model.UnpackedFloat.ExtendedMantissa.instHShift
 /- Open: Accuracy.inexact.injEq and ExtendedMantissa.mk.injEq equate
 constructor equality with equality of the fields as propositions. The pinned
 proofs use propext. The respective inj lemmas recover the field equalities. -/
+
+/- Open constructor proposition equalities at their pinned types.
+Float.Model.UnpackedFloat.Accuracy.inexact.injEq,
+Float.Model.UnpackedFloat.ExtendedMantissa.mk.injEq.
+The strict .inj declarations have the pinned types. Both implications of each listed equality are
+checked by hasStrictConstructorIff. -/

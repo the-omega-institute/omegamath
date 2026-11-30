@@ -442,3 +442,9 @@ attribute [instance] Omega.instMinISize
 namespace Bool
 export _root_.Omega.Bool (toISize)
 end Bool
+
+/- Open constructor proposition equalities at their pinned types.
+ISize.ofUSize.injEq, Int16.ofUInt16.injEq, Int32.ofUInt32.injEq, Int64.ofUInt64.injEq,
+Int8.ofUInt8.injEq.
+The strict .inj declarations have the pinned types. Both implications of each listed equality are
+checked by hasStrictConstructorIff. -/

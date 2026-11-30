@@ -151,3 +151,10 @@ port_private_declaration String.Slice.Pattern.Internal.memcmpStr.go.eq_def by_po
 port_definition String.Slice.Pattern.SearchStep.ctorIdx with_native_code keeping_private_names with_pinned_visibility
 
 port_defeq_tags
+
+/- Open constructor proposition equalities at their pinned types.
+String.Slice.Pattern.SearchStep.matched.injEq, String.Slice.Pattern.SearchStep.rejected.injEq,
+String.Slice.Pattern.ToBackwardSearcher.DefaultBackwardSearcher.mk.injEq,
+String.Slice.Pattern.ToForwardSearcher.DefaultForwardSearcher.mk.injEq.
+The strict .inj declarations have the pinned types. Both implications of each listed equality are
+checked by hasStrictConstructorIff. -/

@@ -21,3 +21,8 @@ Std.Rxo.Iterator.instIteratorLoop.loop.eq_1
 The equation contains the unrestricted WellFounded.extrinsicFix₃ before applying any termination
 premise. The operator supplies Classical.choice. Specializing the Rxc loop to its terminating
 implementation gives propositional agreement, but its equation does not reduce by reflexivity. -/
+
+/- Open constructor proposition equalities at their pinned types.
+Std.Rxc.Iterator.mk.injEq, Std.Rxi.Iterator.mk.injEq, Std.Rxo.Iterator.mk.injEq.
+The strict .inj declarations have the pinned types. Both implications of each listed equality are
+checked by hasStrictConstructorIff. -/

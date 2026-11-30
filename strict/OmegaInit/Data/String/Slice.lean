@@ -155,3 +155,9 @@ attribute [instance] Omega.String.Slice.instHashable
 attribute [instance] Omega.String.Slice.SplitIterator.instIteratorIdSubslice
 attribute [instance] Omega.String.Slice.SplitIterator.instFiniteIdSubsliceOfSearchStep
 attribute [instance] Omega.String.Slice.SplitInclusiveIterator.instIteratorId
+
+/- Open constructor proposition equalities at their pinned types.
+String.Slice.RevSplitIterator.operating.injEq,
+String.Slice.SplitInclusiveIterator.operating.injEq, String.Slice.SplitIterator.operating.injEq.
+The strict .inj declarations have the pinned types. Both implications of each listed equality are
+checked by hasStrictConstructorIff. -/

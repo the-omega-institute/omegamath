@@ -64,3 +64,8 @@ attribute [simp] Omega.Std.Iterators.Types.Append.fst.sizeOf_spec Omega.Std.Iter
 /- Append.fst.injEq and Append.snd.injEq identify propositions. Their .inj rules give
 the constructor implications. A total Append.instIteratorLoop agreeing on finite identity-monad
 inputs implies LPO by OmegaChecks.InitBoundaries.Collector.limitedOmniscienceFromAppendLoop. -/
+
+/- Open constructor proposition equalities at their pinned types.
+Std.Iterators.Types.Append.fst.injEq, Std.Iterators.Types.Append.snd.injEq.
+The strict .inj declarations have the pinned types. Both implications of each listed equality are
+checked by hasStrictConstructorIff. -/

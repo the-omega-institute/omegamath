@@ -47,3 +47,9 @@ port_private_declaration Lean.Name.getRoot.match_1 keeping_private_names
 port_definition Lean.Name.getRoot._f with_native_code keeping_private_names with_pinned_visibility
 port_definition Lean.Name.getRoot keeping_private_names with_pinned_visibility
 port_structural_code Lean.Name.getRoot on_arg 1 keeping_private_names
+
+/- Open constructor proposition equalities at their pinned types.
+Lean.Meta.ApplyConfig.mk.injEq, Lean.Meta.Omega.OmegaConfig.mk.injEq,
+Lean.Meta.Rewrite.Config.mk.injEq.
+The strict .inj declarations have the pinned types. Both implications of each listed equality are
+checked by hasStrictConstructorIff. -/

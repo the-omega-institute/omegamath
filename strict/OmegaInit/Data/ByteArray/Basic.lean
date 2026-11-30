@@ -88,3 +88,8 @@ port_structural_code ByteArray.foldlM.loop on_arg 8 keeping_private_names
 port_proof ByteArray.forIn._proof_2 by_constructive_rules keeping_private_names with_pinned_visibility
 port_definition ByteArray.foldlM with_native_code keeping_private_names with_pinned_visibility
 port_definition ByteArray.foldl with_native_code keeping_private_names with_pinned_visibility
+
+/- Open constructor proposition equalities at their pinned types.
+ByteArray.Iterator.mk.injEq.
+The strict .inj declarations have the pinned types. Both implications of each listed equality are
+checked by hasStrictConstructorIff. -/

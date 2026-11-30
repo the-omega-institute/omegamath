@@ -150,3 +150,8 @@ attribute [instance] Omega.Lean.Omega.Constraint.instToString
 characterized by OmegaChecks.InitBoundaries.ConstraintReflection.equivalence.
 Constraint.mk.injEq equates equality of constraints with the conjunction of
 the two bound equalities. Its pinned proof uses propositional extensionality. -/
+
+/- Open constructor proposition equalities at their pinned types.
+Lean.Omega.Constraint.mk.injEq.
+The strict .inj declarations have the pinned types. Both implications of each listed equality are
+checked by hasStrictConstructorIff. -/

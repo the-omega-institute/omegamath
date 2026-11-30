@@ -20,3 +20,8 @@ port_proof Std.Slice.mk.sizeOf_spec by_reflexivity
 
 port_definition Std.Slice.Self.eq._autoParam with_pinned_visibility
 port_native_records Std.Slice.Self
+
+/- Open constructor proposition equalities at their pinned types.
+Std.Slice.mk.injEq.
+The strict .inj declarations have the pinned types. Both implications of each listed equality are
+checked by hasStrictConstructorIff. -/

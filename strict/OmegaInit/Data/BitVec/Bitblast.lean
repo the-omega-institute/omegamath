@@ -27,3 +27,8 @@ port_alternative_proof BitVec.msb_neg_umod_neg_of_msb_true_of_msb_true from Omeg
 port_alternative_proof BitVec.toInt_smod from OmegaChecks.InitPort.Alternatives.Word.Bitblast by_constructive_rules
 
 port_direct_simp_rules
+
+/- Open constructor proposition equalities at their pinned types.
+BitVec.DivModArgs.mk.injEq, BitVec.DivModState.mk.injEq.
+The strict .inj declarations have the pinned types. Both implications of each listed equality are
+checked by hasStrictConstructorIff. -/

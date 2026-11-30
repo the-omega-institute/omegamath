@@ -101,3 +101,10 @@ port_definition IO.instMonadLiftSTRealWorldBaseIO.match_1 with_native_code
 port_definition IO.instMonadLiftSTRealWorldBaseIO with_native_code
 attribute [instance] Omega.IO.instMonadLiftSTRealWorldBaseIO
 port_definition IO.mkRef with_native_code with_pinned_visibility
+
+/- Open constructor proposition equalities at their pinned types.
+IO.AccessRight.mk.injEq, IO.FileRight.mk.injEq, IO.FS.DirEntry.mk.injEq, IO.FS.Metadata.mk.injEq,
+IO.FS.Stream.mk.injEq, IO.FS.SystemTime.mk.injEq, IO.Process.Output.mk.injEq,
+IO.Process.SpawnArgs.mk.injEq, IO.Process.StdioConfig.mk.injEq, IO.FS.Stream.Buffer.mk.injEq.
+The strict .inj declarations have the pinned types. Both implications of each listed equality are
+checked by hasStrictConstructorIff. -/

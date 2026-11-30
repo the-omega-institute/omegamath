@@ -107,3 +107,9 @@ port_proof Nat.Internal.SOM.Poly.append_denote by_constructive_casts
 
 /- The pinned constructor equations Expr.num.injEq, Expr.var.injEq,
 Expr.add.injEq and Expr.mul.injEq use propext to equate propositions. -/
+
+/- Open constructor proposition equalities at their pinned types.
+Nat.Internal.SOM.Expr.add.injEq, Nat.Internal.SOM.Expr.mul.injEq, Nat.Internal.SOM.Expr.num.injEq,
+Nat.Internal.SOM.Expr.var.injEq.
+The strict .inj declarations have the pinned types. Both implications of each listed equality are
+checked by hasStrictConstructorIff. -/

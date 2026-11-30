@@ -59,3 +59,8 @@ port_definition String.Pos.instWellFoundedRelationDown with_native_code keeping_
 port_proof String.Pos.prev_induction by_constructive_rules keeping_private_names with_pinned_visibility
 
 attribute [instance] Omega.String.Pos.instWellFoundedRelation Omega.String.Pos.instWellFoundedRelationDown
+
+/- Open constructor proposition equalities at their pinned types.
+String.Pos.Down.mk.injEq, String.Slice.Pos.Down.mk.injEq.
+The strict .inj declarations have the pinned types. Both implications of each listed equality are
+checked by hasStrictConstructorIff. -/

@@ -106,3 +106,9 @@ port_definition Std.Format.prettyM with_native_code keeping_private_names with_p
 port_private_declaration Std.Format.instMonadPrettyFormatStateMState.match_1 keeping_private_names
 port_private_declaration Std.Format.instMonadPrettyFormatStateMState keeping_private_names
 port_definition Std.Format.pretty with_native_code keeping_private_names with_pinned_visibility
+
+/- Open constructor proposition equalities at their pinned types.
+Std.Format.align.injEq, Std.Format.append.injEq, Std.Format.group.injEq, Std.Format.nest.injEq,
+Std.Format.tag.injEq, Std.Format.text.injEq, Std.Format.FlattenAllowability.allow.injEq.
+The strict .inj declarations have the pinned types. Both implications of each listed equality are
+checked by hasStrictConstructorIff. -/

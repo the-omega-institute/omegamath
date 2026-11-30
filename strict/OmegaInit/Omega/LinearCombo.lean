@@ -110,3 +110,8 @@ attribute [instance] Omega.Lean.Omega.LinearCombo.instAdd
 attribute [instance] Omega.Lean.Omega.LinearCombo.instSub
 attribute [instance] Omega.Lean.Omega.LinearCombo.instNeg
 attribute [instance] Omega.Lean.Omega.LinearCombo.instHMulInt
+
+/- Open constructor proposition equalities at their pinned types.
+Lean.Omega.LinearCombo.mk.injEq.
+The strict .inj declarations have the pinned types. Both implications of each listed equality are
+checked by hasStrictConstructorIff. -/

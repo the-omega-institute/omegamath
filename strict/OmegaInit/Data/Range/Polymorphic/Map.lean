@@ -108,3 +108,8 @@ private theorem constructorIff {α : Type u} {β : Type v} [UpwardEnumerable α]
             (fun _ _ _ => rfl) e j t tt)) g h)
 
 end Omega.Std.PRange.UpwardEnumerable.Map
+
+/- Open constructor proposition equalities at their pinned types.
+Std.PRange.UpwardEnumerable.Map.mk.injEq.
+The strict .inj declarations have the pinned types. Both implications of each listed equality are
+checked by hasStrictConstructorIff. -/

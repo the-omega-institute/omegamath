@@ -156,3 +156,8 @@ attribute [coe, match_pattern] Omega.Int.cast
 attribute [defeq, simp] Omega.Int.cast_eq
 
 port_definition Int.toNat.match_1 with_native_code with_pinned_visibility
+
+/- Open constructor proposition equalities at their pinned types.
+Int.negSucc.injEq, Int.ofNat.injEq.
+The strict .inj declarations have the pinned types. Both implications of each listed equality are
+checked by hasStrictConstructorIff. -/

@@ -13,3 +13,8 @@ public section
 namespace Omega.HEq
 export _root_.HEq (congr_simp)
 end Omega.HEq
+
+/- Open constructor proposition equalities at their pinned types.
+Dyadic.ofOdd.injEq.
+The strict .inj declarations have the pinned types. Both implications of each listed equality are
+checked by hasStrictConstructorIff. -/

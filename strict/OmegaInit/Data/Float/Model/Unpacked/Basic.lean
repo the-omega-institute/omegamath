@@ -55,3 +55,9 @@ attribute [instance] Omega.Float.Model.instBEqUnpackedFloat
 UnpackedFloat.finite.injEq identify propositions by equality. Their pinned
 proofs use propositional extensionality. The corresponding inj lemmas
 give the forward field equalities. -/
+
+/- Open constructor proposition equalities at their pinned types.
+Float.Model.UnpackedFloat.finite.injEq, Float.Model.UnpackedFloat.infinity.injEq,
+Float.Model.UnpackedFloat.zero.injEq.
+The strict .inj declarations have the pinned types. Both implications of each listed equality are
+checked by hasStrictConstructorIff. -/

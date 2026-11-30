@@ -64,3 +64,8 @@ a yield with no possible skip distinguishes the propositions in the two branches
 (OmegaChecks.InitBoundaries.TakeFiniteness.distinctBranches). The original theorem remains open.
 A total Take.instIteratorLoop agreeing on finite identity-monad inputs implies LPO
 by OmegaChecks.InitBoundaries.Collector.limitedOmniscienceFromTakeLoop. -/
+
+/- Open constructor proposition equalities at their pinned types.
+Std.Iterators.Types.Take.mk.injEq.
+The strict .inj declarations have the pinned types. Both implications of each listed equality are
+checked by hasStrictConstructorIff. -/

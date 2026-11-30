@@ -171,3 +171,8 @@ port_definition Vector.pop with_native_code keeping_private_names with_pinned_vi
 port_definition Vector.set._auto_1 with_native_code keeping_private_names with_pinned_visibility
 port_proof Vector.set._proof_2 by_constructive_rules keeping_private_names with_pinned_visibility
 port_definition Vector.set with_native_code keeping_private_names with_pinned_visibility
+
+/- Open constructor proposition equalities at their pinned types.
+Vector.mk.injEq.
+The strict .inj declarations have the pinned types. Both implications of each listed equality are
+checked by hasStrictConstructorIff. -/

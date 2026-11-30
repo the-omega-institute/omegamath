@@ -152,3 +152,10 @@ attribute [instance] Omega.String.Slice.Pattern.ForwardSliceSearcher.instToForwa
 attribute [instance] Omega.String.Slice.Pattern.ForwardSliceSearcher.instForwardPattern_1
 attribute [instance] Omega.String.Slice.Pattern.BackwardSliceSearcher.instBackwardPattern
 attribute [instance] Omega.String.Slice.Pattern.BackwardSliceSearcher.instBackwardPattern_1
+
+/- Open constructor proposition equalities at their pinned types.
+String.Slice.Pattern.ForwardSliceSearcher.emptyAt.injEq,
+String.Slice.Pattern.ForwardSliceSearcher.emptyBefore.injEq,
+String.Slice.Pattern.ForwardSliceSearcher.proper.injEq.
+The strict .inj declarations have the pinned types. Both implications of each listed equality are
+checked by hasStrictConstructorIff. -/
