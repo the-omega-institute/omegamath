@@ -1,0 +1,43 @@
+/-
+Copyright (c) 2023 Amazon.com, Inc. or its affiliates. All Rights Reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Leonardo de Moura
+-/
+module
+
+prelude
+public meta import OmegaInit.Data.ToString.Name
+public import OmegaInit.Tactics
+import OmegaInit.Meta.Defs
+import OmegaInit.Data.Nat.Bitwise.Lemmas
+
+port_private_declaration Lean.Parser.«_aux_Init_Simproc___macroRules_Lean_Parser_command_Simproc_decl_(_):=__1»._sparseCasesOn_1 by_sparse_cases keeping_private_names
+port_definition Lean.Parser.Attr.simprocBuiltinAttr with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Attr.sevalprocAttr with_meta_code keeping_private_names with_pinned_visibility
+port_private_declaration Lean.Parser.«_aux_Init_Simproc___macroRules_Lean_Parser_command_Simproc_decl_(_):=__1».match_1 keeping_private_names
+port_definition Lean.Parser.«_aux_Init_Simproc___macroRules_Lean_Parser_command_Simproc_decl_(_):=__1» with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Attr.sevalprocBuiltinAttr with_meta_code keeping_private_names with_pinned_visibility
+port_private_declaration Lean.Parser.mkAttributeCmds.match_5 keeping_private_names
+port_private_declaration Lean.Parser.mkAttributeCmds.match_3 keeping_private_names
+port_private_declaration Lean.Parser.mkAttributeCmds.match_1 keeping_private_names
+port_private_declaration Lean.Parser.mkAttributeCmds keeping_private_names
+port_definition Lean.Parser.«_aux_Init_Simproc___macroRules_Lean_Parser_command__Dsimproc__[_]_(_):=__1» with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.«command__Builtin_simproc__[_]_(_):=_» with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.«command_Builtin_simproc_decl_(_):=_» with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Attr.simprocAttr with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.«_aux_Init_Simproc___macroRules_Lean_Parser_command__Builtin_dsimproc__[_]_(_):=__1» with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.«command_Builtin_dsimproc_decl_(_):=_» with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.«_aux_Init_Simproc___macroRules_Lean_Parser_command_Builtin_simproc_decl_(_):=__1» with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.«_aux_Init_Simproc___macroRules_Lean_Parser_command_Dsimproc_decl_(_):=__1» with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.«_aux_Init_Simproc___macroRules_Lean_Parser_command_Builtin_dsimproc_decl_(_):=__1» with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.«command__Builtin_dsimproc__[_]_(_):=_» with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.simprocPatternBuiltin with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.«command_Dsimproc_decl_(_):=_» with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.«_aux_Init_Simproc___macroRules_Lean_Parser_command__Simproc__[_]_(_):=__1» with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.«command_Simproc_decl_(_):=_» with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.«command__Simproc__[_]_(_):=_» with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.«_aux_Init_Simproc___macroRules_Lean_Parser_command__Builtin_simproc__[_]_(_):=__1» with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.«command__Dsimproc__[_]_(_):=_» with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.simprocPattern with_meta_code keeping_private_names with_pinned_visibility
+
+port_simproc_syntax

@@ -115,3 +115,10 @@ attribute [instance] Omega.Lean.instQuoteStringStrLitKind Omega.Lean.instQuoteNa
   Omega.Lean.instQuoteNameMkStr1
 
 port_definition Lean.mkIdent with_native_code keeping_private_names with_pinned_visibility
+
+port_definition Lean.Name.modifyBase with_native_code keeping_private_names with_pinned_visibility
+port_definition Lean.Name.appendAfter with_native_code keeping_private_names with_pinned_visibility
+port_definition Array.getSepElems with_native_code keeping_private_names with_pinned_visibility
+port_definition Lean.Syntax.TSepArray.getElems with_native_code keeping_private_names with_pinned_visibility
+port_private_declaration Lean.Syntax.setTailInfo.match_1 keeping_private_names
+port_definition Lean.mkOptionalNode with_native_code keeping_private_names with_pinned_visibility

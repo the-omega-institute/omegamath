@@ -573,13 +573,13 @@ private def checkPinnedGrammar (env : Environment) (owner : Name) (idx : ModuleI
       throw <| IO.userError "binder grammar differs from the pinned lexer or parser"
     let originals := macros.getModuleEntries pinned orig (level := level)
     let installed := macros.getModuleEntries env idx (level := level)
-    if mod == `Init.CbvSimproc then
+    if #[`Init.Simproc, `Init.CbvSimproc].contains mod then
       let names := fun (entries : Array (ScopedEnvExtension.Entry KeyedDeclsAttribute.OLeanEntry)) =>
         entries.filterMap fun | .global e => some (e.key, e.declName) | _ => none
-      let chosen := InitCompiler.AutoParam.cbvSimprocMacros
+      let chosen := if mod == `Init.Simproc then InitCompiler.AutoParam.simprocMacros else InitCompiler.AutoParam.cbvSimprocMacros
       unless names installed == chosen && originals.size == chosen.size &&
           (names originals).map Prod.fst == chosen.map Prod.fst do
-        throw <| IO.userError "incorrect cbv simproc macro dispatch"
+        throw <| IO.userError "incorrect simproc macro dispatch"
       continue
     if mod == `Init.MacroTrace then
       let #[.global o] := originals | throw <| IO.userError "unexpected upstream trace macro"

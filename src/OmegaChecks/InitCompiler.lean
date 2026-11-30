@@ -127,9 +127,10 @@ private def addFrontendMacro (kind expanderName : Name) : CoreM Unit := do
 
 /-- Install the upstream grammar in its declaration order, including its quotation
 parser, while its term macros refer to the strict relations. -/
-@[command_parser, builtin_command_parser] def binderPredicates := leading_parser ("port_binder_predicates" <|> "port_rcases_syntax" <|> "port_extra_tactic_syntax" <|> "port_conv_syntax" <|> "port_extra_notation" <|> "port_list_literal_syntax" <|> "port_meta_syntax" <|> "port_guard_syntax" <|> "port_try_syntax" <|> "port_macro_trace_syntax" <|> "port_cbv_simproc_syntax" <|> "port_order_tactic_syntax")
+@[command_parser, builtin_command_parser] def binderPredicates := leading_parser ("port_binder_predicates" <|> "port_rcases_syntax" <|> "port_extra_tactic_syntax" <|> "port_conv_syntax" <|> "port_extra_notation" <|> "port_list_literal_syntax" <|> "port_meta_syntax" <|> "port_guard_syntax" <|> "port_try_syntax" <|> "port_macro_trace_syntax" <|> "port_cbv_simproc_syntax" <|> "port_order_tactic_syntax" <|> "port_simproc_syntax")
 @[builtin_command_elab binderPredicates] def elabBinderPredicates : CommandElab := fun stx => do
   let owner := match stx[0].getAtomVal with
+    | "port_simproc_syntax" => `Init.Simproc
     | "port_order_tactic_syntax" => `Init.Internal.Order.Tactic
     | "port_cbv_simproc_syntax" => `Init.CbvSimproc
     | "port_macro_trace_syntax" => `Init.MacroTrace
@@ -164,6 +165,8 @@ parser, while its term macros refer to the strict relations. -/
         if let some ns := scope? then
           modifyEnv fun env => parserExtension.addScopedEntry env ns (.parser cat parserName leading parser prio)
         else parserExtension.add (.parser cat parserName leading parser prio) .global
+    if owner == `Init.Simproc then
+      for (kind, action) in AutoParam.simprocMacros do addFrontendMacro kind action
     if owner == `Init.CbvSimproc then
       for (kind, action) in AutoParam.cbvSimprocMacros do addFrontendMacro kind action
     if owner == `Init.MacroTrace then

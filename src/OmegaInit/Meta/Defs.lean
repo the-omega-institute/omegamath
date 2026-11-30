@@ -36,3 +36,16 @@ end Omega.Lean.Syntax
 namespace Omega.Lean.TSyntax
 export _root_.Lean.TSyntax (getId instCoeNumLitTerm instCoeStrLitTerm)
 end Omega.Lean.TSyntax
+
+namespace Omega.Lean
+export _root_.Lean (mkOptionalNode)
+end Omega.Lean
+namespace Omega.Lean.Name
+export _root_.Lean.Name (appendAfter modifyBase)
+end Omega.Lean.Name
+namespace Omega.Array
+export _root_.Array (getSepElems)
+end Omega.Array
+namespace Omega.Lean.Syntax.TSepArray
+export _root_.Lean.Syntax.TSepArray (getElems)
+end Omega.Lean.Syntax.TSepArray

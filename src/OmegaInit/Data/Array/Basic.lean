@@ -24,3 +24,7 @@ end Omega.Array.Mem
 namespace Omega.List
 export _root_.List (getElem!_toArray getElem?_toArray getElem_toArray mem_toArray size_toArray toList_toArray)
 end Omega.List
+
+namespace Omega.Array
+export _root_.Array (getEvenElems)
+end Omega.Array

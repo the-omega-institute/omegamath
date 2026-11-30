@@ -413,3 +413,10 @@ end Omega.Lean
 namespace Omega.Lean.Macro
 export _root_.Lean.Macro (trace)
 end Omega.Lean.Macro
+
+namespace Omega.Lean
+export _root_.Lean (instAppendName)
+end Omega.Lean
+namespace Omega.Lean.Name
+export _root_.Lean.Name (append)
+end Omega.Lean.Name
