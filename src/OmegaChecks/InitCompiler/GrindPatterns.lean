@@ -1,6 +1,7 @@
 module
 
 public import Lean.Meta.Tactic.Grind.Attr
+import all Lean.Meta.Tactic.Grind.EMatchTheorem
 public import OmegaChecks.InitCompiler.Translation
 
 open Lean Meta.Grind
@@ -36,5 +37,13 @@ public def same (a b : EMatchTheorem) : Bool :=
     a.patterns.length == b.patterns.length && (a.patterns.zip b.patterns).all (fun (x,y) => x.equal y) &&
     a.symbols == b.symbols && a.origin == b.origin && a.kind == b.kind &&
     a.minIndexable == b.minIndexable && a.cnstrs == b.cnstrs
+
+/-- Preserve the pinned priorities used for E-matching pattern inference. -/
+public def installSymbolPriorities (source : Environment) (idx : ModuleIdx) : CoreM Unit := do
+  for entry in symbolPrioExt.ext.getModuleEntries source idx do
+    let .global prio := entry | throwError "expected a global grind symbol"
+    let name := InitKernelPort.portName prio.declName
+    unless (← getEnv).contains name do throwError "missing grind symbol {name}"
+    symbolPrioExt.add {prio with declName := name} .global
 
 end OmegaChecks.InitCompiler.GrindPatterns

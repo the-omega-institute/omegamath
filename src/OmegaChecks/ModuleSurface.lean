@@ -22,6 +22,7 @@ import Lean.Compiler.IR.UnboxResult
 import Lean.Meta.Tactic.Cbv.Opaque
 import Lean.Meta.Tactic.Cbv.CbvEvalExt
 import Lean.Compiler.LCNF.SpecInfo
+import all Lean.Meta.Tactic.Grind.EMatchTheorem
 import all Lean.Compiler.MetaAttr
 import all Lean.Meta.MethodSpecs
 import OmegaChecks.InitCompiler.AutoParam
@@ -558,7 +559,7 @@ private def checkPinnedGrammar (env : Environment) (owner : Name) (idx : ModuleI
         throw <| IO.userError "list notation recommended spellings differ from the pinned module"
     let source := parsers.getModuleEntries pinned orig (level := level)
     let strict := parsers.getModuleEntries env idx (level := level)
-    let scope := fun n => if mod == `Init.Internal.Order.Tactic then InitKernelPort.portName n else n
+    let scope := fun n => if #[`Init.Internal.Order.Tactic, `Init.Grind.Interactive].contains mod then InitKernelPort.portName n else n
     let agree := (strict.zip source).all fun (a, b) => match a, b with
       | .global (.token v), .global (.token w) => v == w
       | .global (.kind v), .global (.kind w) => v == w
@@ -603,17 +604,25 @@ private def checkPinnedGrammar (env : Environment) (owner : Name) (idx : ModuleI
           names (printers.getModuleEntries env idx (level := level)) == mapped do
         throw <| IO.userError "incorrect try tactic macro, alternative, or marker printer"
       continue
-    if #[`Init.Grind.Annotated, `Init.Guard, `Init.Sym.Simp.SimprocDSL, `Init.Sym.DSimp.DSimprocDSL, `Init.Internal.Order.Tactic].contains mod then
+    if mod == `Init.Grind.Tactics then
+      let ext := Meta.Grind.symbolPrioExt.ext
+      let entries (xs : Array (ScopedEnvExtension.Entry Meta.Grind.SymbolPriorityEntry)) :=
+        xs.filterMap fun | .global e => some (e.declName, e.prio) | _ => none
+      let source := entries (ext.getModuleEntries pinned orig (level := level))
+      let actual := entries (ext.getModuleEntries env idx (level := level))
+      unless source.size == 15 && actual == source.map (fun (n, p) => (InitKernelPort.portName n, p)) do
+        throw <| IO.userError "incorrect E-matching symbol priorities"
+    if #[`Init.Grind.Tactics, `Init.Grind.Attr, `Init.Guard, `Init.Sym.Simp.SimprocDSL, `Init.Sym.DSimp.DSimprocDSL, `Init.Internal.Order.Tactic].contains mod then
       unless originals.isEmpty && installed.isEmpty do
         throw <| IO.userError "unexpected macro registered by a parser-only module"
       continue
-    if mod == `Init.Meta then
+    if #[`Init.Meta, `Init.Grind.Interactive].contains mod then
       let names := fun (xs : Array (ScopedEnvExtension.Entry KeyedDeclsAttribute.OLeanEntry)) =>
         xs.filterMap fun | .global x => some (x.key, x.declName) | _ => none
-      let selected := InitCompiler.AutoParam.metaMacros
+      let selected := if mod == `Init.Meta then InitCompiler.AutoParam.metaMacros else InitCompiler.AutoParam.interactiveGrindMacros
       let expected := (names originals).filter fun (key, _) => selected.any (·.1 == key)
       unless expected == selected && names installed == expected && installed.size == selected.size do
-        throw <| IO.userError "incorrect pinned macro dispatch for Init.Meta"
+        throw <| IO.userError "incorrect pinned macro dispatch"
       continue
     if [`Init.TacticsExtra, `Init.Conv, `Init.NotationExtra, `Init.Data.List.Notation].contains mod then
       let selected := match mod with
@@ -957,6 +966,7 @@ private def checkElaboration (env full : Environment) (reference? : Option Envir
     if hasPermSyntax && ext == Meta.Rfl.reflExt.ext.name then continue
     if owner == `OmegaInit.Data.List.Notation &&
         #[Parser.Term.Doc.recommendedSpellingExt.name, Parser.Term.Doc.recommendedSpellingByNameExt.name].contains ext then continue
+    if owner == `OmegaInit.Grind.Tactics && ext == Meta.Grind.symbolPrioExt.ext.name then continue
     if owner == `OmegaInit.Try && #[Parser.Tactic.Doc.tacticAlternativeExt.name,
         PrettyPrinter.Delaborator.appUnexpanderAttribute.ext.ext.name].contains ext then continue
     if hasRawSyntax && ext == Parser.parserExtension.ext.name then continue

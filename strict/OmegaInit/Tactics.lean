@@ -37,3 +37,4 @@ port_definition Lean.Parser.Tactic.dsimpArgs with_meta_code keeping_private_name
 port_definition Lean.Parser.Tactic.simpStar with_meta_code keeping_private_names with_pinned_visibility
 port_definition Lean.Parser.Tactic.simpArg with_meta_code keeping_private_names with_pinned_visibility
 port_definition Lean.Parser.Tactic.simpArgs with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Tactic.bvTypes with_meta_code keeping_private_names with_pinned_visibility

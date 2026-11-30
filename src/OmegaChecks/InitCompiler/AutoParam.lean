@@ -24,7 +24,7 @@ public def hostedModules := #[`OmegaChecks.InitCompiler.SimprocSyntax, `OmegaChe
   `OmegaChecks.InitCompiler.SubarraySyntax,
   `OmegaChecks.InitCompiler.ArrayPermSyntax, `OmegaChecks.InitCompiler.HostedBitVec, `OmegaChecks.InitCompiler.RangeSyntax,
   `OmegaChecks.InitCompiler.HostedInterpolation]
-private def sources : Array Import := (hostedModules ++ #[`Init.Grind.Annotated, `Init.Sym.Simp.SimprocDSL, `Init.Sym.DSimp.DSimprocDSL, `Init.Simproc, `Init.Internal.Order.Tactic, `Init.CbvSimproc, `Init.MacroTrace, `Init.Try, `Init.Guard, `Init.Meta, `Init.Conv, `Init.Data.List.Notation, `Init.NotationExtra, `Init.RCases, `Init.TacticsExtra, `Init.Data.Nat.Bitwise.Lemmas]).map fun m =>
+private def sources : Array Import := (hostedModules ++ #[`Init.Grind.Annotated, `Init.Grind.Attr, `Init.Grind.Interactive, `Init.Grind.Tactics, `Init.Sym.Simp.SimprocDSL, `Init.Sym.DSimp.DSimprocDSL, `Init.Simproc, `Init.Internal.Order.Tactic, `Init.CbvSimproc, `Init.MacroTrace, `Init.Try, `Init.Guard, `Init.Meta, `Init.Conv, `Init.Data.List.Notation, `Init.NotationExtra, `Init.RCases, `Init.TacticsExtra, `Init.Data.Nat.Bitwise.Lemmas]).map fun m =>
   {module := m, importAll := true}
 
 public def bitwiseTactics := #[
@@ -147,6 +147,7 @@ public def controlParsers := [
 public def controlTokens := ["if", "then", "else"]
 
 public def pinnedTacticDescriptors := #[
+  `Lean.Parser.Tactic.bvTypes,
   `Lean.Parser.Tactic.elimTarget,
   `Lean.Parser.Tactic.rwRule,
   `Lean.Parser.Tactic.rwRuleSeq,
@@ -313,6 +314,65 @@ public def notationExtraMacros := #[
   (`Lean.convCalc_, `Lean._aux_Init_NotationExtra___macroRules_Lean_convCalc__1),
   (`tacticFunext___, `_aux_Init_NotationExtra___macroRules_tacticFunext____1), listTailMacro]
 
+public def grindParsers := (#[
+    `resetGrindAttrs].map (`Lean.Parser ++ ·)) ++
+  (#[
+    `grindEqBoth, `grindEqRhs, `grindEq, `grindEqBwd, `grindBwd,
+    `grindFwd, `grindRL, `grindLR, `grindUsr, `grindCasesEager,
+    `grindCases, `grindIntro, `grindExt, `grindGen, `grindSym,
+    `grindInj, `grindFunCC, `grindHomPred, `grindHom, `grindNorm,
+    `grindUnfold, `grindDef, `grind, `grind!, `grind?,
+    `grind!?, `lia, `lia!, `lia?, `lia!?].map (`Lean.Parser.Attr ++ ·)) ++
+  (#[
+    `quot].map (`Lean.Parser.Attr.grind_mod ++ ·)) ++
+  (#[
+    `grind, `grindTrace, `sym, `cutsat, `lia,
+    `grind_order, `grind_linarith, `grobner].map (`Lean.Parser.Tactic ++ ·)) ++
+  (#[
+    `grind_filter_, `«grind_filterGen<_», `«grind_filterGen=_», `«grind_filterGen!=_», `«grind_filterGen≤_»,
+    `«grind_filterGen<=_», `«grind_filterGen>_», `«grind_filterGen≥_», `«grind_filterGen>=_», `«grind_filter(_)»,
+    `«grind_filter_&&_», `«grind_filter_||_», `grind_filter!_, `paren, `skip,
+    `lia, `ring, `ac, `linarith, `sorry,
+    `instantiate, `use, `showAsserted, `showTrue, `showFalse,
+    `showEqcs, `showCases, `showState, `showLocalThms, `showTerm,
+    `showGoals, `grind_ref_, `«grind_ref__/__», `grind_ref__1, `cases,
+    `casesTrace, `casesNext, `done, `finish, `finishTrace,
+    `have, `nestedTacticCore, `allGoals, `focus, `next,
+    `«grind·_», `case, `anyGoals, `«grind_<;>_», `first,
+    `grindTry_, `failIfSuccess, `grindAdmit, `fail, `grindRepeat_,
+    `renameI, `exposeNames, `setOption, `setConfig, `haveSilent,
+    `mbtc, `symIntro, `symIntroLight, `symIntros, `symIntrosLight,
+    `symApply, `symInternalize, `symInternalizeAll, `symByContra, `symSimp,
+    `symDSimp, `symRw, `grindExact_, `symCbv, `symLiftLets,
+    `symLetToHave, `bvNormalize, `bvDecide, `bvTrace, `bvCheck,
+    `bvDecidePush, `withAnnotateState].map (`Lean.Parser.Tactic.Grind ++ ·)) ++
+  (#[
+    `quot].map (`Lean.Parser.Tactic.Grind.grind ++ ·)) ++
+  (#[
+    `quot].map (`Lean.Parser.Tactic.Grind.grind_filter ++ ·)) ++
+  (#[
+    `quot].map (`Lean.Parser.Tactic.Grind.grind_ref ++ ·))
+
+public def interactiveGrindMacros := #[
+  (`Lean.Parser.Tactic.Grind.use,
+    `Lean.Parser.Tactic.Grind._aux_Init_Grind_Interactive___macroRules_Lean_Parser_Tactic_Grind_use_1),
+  (`Lean.Parser.Tactic.Grind.«grind·_»,
+    `Lean.Parser.Tactic.Grind.«_aux_Init_Grind_Interactive___macroRules_Lean_Parser_Tactic_Grind_grind·__1»),
+  (`Lean.Parser.Tactic.Grind.«grind_<;>_»,
+    `Lean.Parser.Tactic.Grind.«_aux_Init_Grind_Interactive___macroRules_Lean_Parser_Tactic_Grind_grind_<;>__1»),
+  (`Lean.Parser.Tactic.Grind.grindTry_,
+    `Lean.Parser.Tactic.Grind._aux_Init_Grind_Interactive___macroRules_Lean_Parser_Tactic_Grind_grindTry__1),
+  (`Lean.Parser.Tactic.Grind.grindAdmit,
+    `Lean.Parser.Tactic.Grind._aux_Init_Grind_Interactive___macroRules_Lean_Parser_Tactic_Grind_grindAdmit_1),
+  (`Lean.Parser.Tactic.Grind.grindRepeat_,
+    `Lean.Parser.Tactic.Grind._aux_Init_Grind_Interactive___macroRules_Lean_Parser_Tactic_Grind_grindRepeat__1),
+  (`Lean.Parser.Tactic.Grind.symIntroLight,
+    `Lean.Parser.Tactic.Grind._aux_Init_Grind_Interactive___macroRules_Lean_Parser_Tactic_Grind_symIntroLight_1),
+  (`Lean.Parser.Tactic.Grind.symIntrosLight,
+    `Lean.Parser.Tactic.Grind._aux_Init_Grind_Interactive___macroRules_Lean_Parser_Tactic_Grind_symIntrosLight_1),
+  (`Lean.Parser.Tactic.Grind.grindExact_,
+    `Lean.Parser.Tactic.Grind._aux_Init_Grind_Interactive___macroRules_Lean_Parser_Tactic_Grind_grindExact__1)]
+
 public def symParsers := (#[
     `sym_simproc.quot, `sym_discharger.quot, `ground, `telescope, `control, `arrowTelescope, `rewriteSet, `rewriteInline, `self, `none, `andThen, `orElse, `simprocParen, `dischSelf, `dischNone, `dischParen, `dischGrind].map (`Lean.Parser.Sym.Simp ++ ·)) ++
   (#[
@@ -388,7 +448,7 @@ public def metaMacros : Array (Name × Name) := #[
 public def frontendRoots := controlParsers.toArray ++
   #[`Lean.Parser.Tactic.simp, `Lean.Parser.Tactic.simpAll, `Lean.Parser.Tactic.dsimp] ++
   #[`Lean.«termMacro.trace[_]_», `OmegaChecks.InitCompiler.HostedInterpolation.expandTrace] ++
-  symParsers ++ simprocParsers ++ simprocMacros.map Prod.snd ++
+  grindParsers ++ interactiveGrindMacros.map Prod.snd ++ symParsers ++ simprocParsers ++ simprocMacros.map Prod.snd ++
   #[`Lean.Order.monotonicity, `Lean.Parser.Command.grindAnnotated] ++ cbvSimprocParsers ++ cbvSimprocMacros.map Prod.snd ++
   tryParsers ++ tryMacros.map Prod.snd ++ #[`Lean.Try.markerUnexpander] ++ guardParsers ++ metaParsers ++ metaMacros.map Prod.snd ++ listLiteralParsers ++ #[listLiteralMacro.2] ++
   convParsers ++ notationExtraParsers ++ convMacros.map Prod.snd ++
