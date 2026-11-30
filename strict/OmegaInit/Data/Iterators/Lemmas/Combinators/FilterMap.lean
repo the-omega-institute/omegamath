@@ -183,6 +183,7 @@ port_private_finite_proof Std.Iter.val_step_filterMap.match_1.eq_2
 port_private_declaration Std.Iter.step_filterWithPostcondition.match_1.splitter by_constructive_rules keeping_private_names exposing_definition
 port_private_finite_proof Std.Iter.step_filterWithPostcondition.match_1.eq_2
 port_finite_proof Std.Iter.toArray_filterMap from OmegaChecks.InitPort.Alternatives.IteratorFilter
+port_finite_proof Std.Iter.toArray_filter from OmegaChecks.InitPort.Alternatives.IteratorFilter
 port_private_declaration Std.Iter.val_step_filterMap.match_1.splitter by_constructive_rules keeping_private_names exposing_definition
 port_finite_proof Std.Iter.toListRev_filterMap from OmegaChecks.InitPort.Alternatives.IteratorFilter
 port_private_finite_proof Std.Iter.val_step_filterMap.match_3.eq_2
@@ -223,3 +224,8 @@ port_finite_proof Std.Iter.any_map
 port_finite_proof Std.Iter.fold_map from OmegaChecks.InitPort.Alternatives.IteratorFilter
 port_private_finite_proof Std.IterM.DefaultConsumers.forIn'_eq_match_step.match_3.eq_2
 port_private_finite_proof Std.IterM.DefaultConsumers.forIn'_eq_match_step.match_3.eq_1
+
+attribute [cbv_eval] Omega.Std.Iter.toList_filterMap Omega.Std.Iter.toList_map Omega.Std.Iter.toList_filter
+attribute [cbv_eval] Omega.Std.Iter.toArray_filterMap Omega.Std.Iter.toArray_map Omega.Std.Iter.toArray_filter
+port_direct_simp_rules
+port_defeq_tags

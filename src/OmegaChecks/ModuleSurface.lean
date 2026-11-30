@@ -1175,7 +1175,8 @@ private def checkElaboration (env full : Environment) (reference? : Option Envir
         `OmegaInit.Data.Iterators.Lemmas.Producers.List, `OmegaInit.Data.String.Lemmas.Modify, `OmegaInit.Data.Array.MinMax,
         `OmegaInit.Data.Iterators.Lemmas.Consumers.Loop, `OmegaInit.Data.Iterators.Lemmas.Consumers.Collect,
         `OmegaInit.Data.Iterators.Lemmas.Combinators.Take, `OmegaInit.Data.Iterators.Lemmas.Combinators.ULift,
-        `OmegaInit.Data.Iterators.Lemmas.Combinators.Attach].contains owner) &&
+        `OmegaInit.Data.Iterators.Lemmas.Combinators.Attach, `OmegaInit.Data.Iterators.Lemmas.Combinators.FilterMap,
+        `OmegaInit.Data.Iterators.Lemmas.Combinators.FlatMap].contains owner) &&
         ext == Meta.Tactic.Cbv.cbvEvalExt.ext.name then
       continue
     unless entries.isEmpty || supportedExtension ext do
@@ -1556,13 +1557,14 @@ private def checkSimpTheorem (strict pinned : Environment) (idx officialIdx : Mo
         expectedKeys.extract (collect + 1) (producer - 1) ++ expectedKeys.extract producer expectedKeys.size
     else throw <| IO.userError s!"unexpected split rewrite {n}"
   if #[`OmegaInit.Data.Iterators.Lemmas.Combinators.Take, `OmegaInit.Data.Iterators.Lemmas.Combinators.Attach,
-      `OmegaInit.Data.Iterators.Lemmas.Combinators.ULift].contains strict.header.moduleNames[idx]! then
+      `OmegaInit.Data.Iterators.Lemmas.Combinators.ULift, `OmegaInit.Data.Iterators.Lemmas.Combinators.FilterMap].contains strict.header.moduleNames[idx]! then
     -- Keep the pinned state, output and producer. The finite collector adds its witness,
     -- and Total.mk repeats the state and output before wrapping the original iterator.
     if let some i := b.keys.findIdx? (fun | .const head 4 => (finiteCollectorHead? head).isSome | _ => false) then
       let .const rawHead _ := b.keys[i]! | throw <| IO.userError s!"missing collector in {n}"
       let some head := finiteCollectorHead? rawHead | throw <| IO.userError s!"unexpected collector in {n}"
-      let producers := [`Omega.Std.Iter.take, `Omega.Std.Iter.toTake, `Omega.Std.Iter.attachWith, `Omega.Std.Iter.uLift]
+      let producers := [`Omega.Std.Iter.take, `Omega.Std.Iter.toTake, `Omega.Std.Iter.attachWith, `Omega.Std.Iter.uLift,
+        `Omega.Std.Iter.filterMap, `Omega.Std.Iter.map, `Omega.Std.Iter.filter]
       let some j := expectedKeys.findIdx? (fun | .const op _ => producers.contains op | _ => false)
         | throw <| IO.userError s!"missing iterator producer in {n}"
       unless i + 1 < j && expectedKeys[j - 1]? == some .star do
@@ -2031,15 +2033,18 @@ def check (strict : Environment) (full? : Option Environment := none) : IO (Arra
           let .global (.thm rule) := a | throw <| IO.userError "expected a grind normalization theorem"
           let .global (.thm pinnedRule) := b | throw <| IO.userError "expected a pinned normalization theorem"
           checkSimpTheorem strict reference idx i rule pinnedRule
-      if #[`OmegaInit.Data.Iterators.Lemmas.Combinators.Attach, `OmegaInit.Data.Iterators.Lemmas.Combinators.ULift].contains port then
+      let finiteCbv := match port with
+        | `OmegaInit.Data.Iterators.Lemmas.Combinators.Attach => #[`Std.Iter.toList_attachWith, `Std.Iter.toArray_attachWith]
+        | `OmegaInit.Data.Iterators.Lemmas.Combinators.ULift => #[`Std.Iter.toList_uLift, `Std.Iter.toArray_uLift]
+        | `OmegaInit.Data.Iterators.Lemmas.Combinators.Take => #[`Std.Iter.toList_take_of_finite, `Std.Iter.toArray_take_of_finite]
+        | `OmegaInit.Data.Iterators.Lemmas.Combinators.FlatMap => #[`Std.Iter.toList_flatMap, `Std.Iter.toArray_flatMap]
+        | `OmegaInit.Data.Iterators.Lemmas.Combinators.FilterMap =>
+          #[`Std.Iter.toList_filterMap, `Std.Iter.toList_map, `Std.Iter.toList_filter,
+            `Std.Iter.toArray_filterMap, `Std.Iter.toArray_map, `Std.Iter.toArray_filter]
+        | _ => #[]
+      unless finiteCbv.isEmpty do
         let i := (reference.getModuleIdx? official).get!
-        let origins := if port == `OmegaInit.Data.Iterators.Lemmas.Combinators.Attach then
-          #[`Std.Iter.toList_attachWith, `Std.Iter.toArray_attachWith] else #[`Std.Iter.toList_uLift, `Std.Iter.toArray_uLift]
-        checkOrientedCbv strict reference idx i origins origins (finite := true)
-      if port == `OmegaInit.Data.Iterators.Lemmas.Combinators.Take then
-        let i := (reference.getModuleIdx? official).get!
-        let origins := #[`Std.Iter.toList_take_of_finite, `Std.Iter.toArray_take_of_finite]
-        checkOrientedCbv strict reference idx i origins origins (finite := true)
+        checkOrientedCbv strict reference idx i finiteCbv finiteCbv (finite := true)
       if port == `OmegaInit.Data.Iterators.Lemmas.Consumers.Collect then
         let i := (reference.getModuleIdx? official).get!
         checkOrientedCbv strict reference idx i #[`Std.Iter.toArray_toList, `Std.Iter.toListRev_eq]

@@ -1432,6 +1432,7 @@ private def installRuntimeExtern (src : Environment) (name : Name) : CoreM Unit 
     let mut port := InitKernelPort.translateSimpRule rule name post inv
     if owner == `OmegaInit.Data.String.Lemmas.Pattern.Split.Basic ||
         #[`OmegaInit.Data.Iterators.Lemmas.Combinators.Take, `OmegaInit.Data.Iterators.Lemmas.Combinators.ULift,
+          `OmegaInit.Data.Iterators.Lemmas.Combinators.FilterMap,
           `OmegaInit.Data.Iterators.Lemmas.Combinators.Attach, `OmegaInit.Data.Iterators.Lemmas.Consumers.Monadic.Collect, `OmegaInit.Data.Iterators.Lemmas.Consumers.Collect,
           `OmegaInit.Data.Iterators.Lemmas.Consumers.Loop].contains owner ||
         (owner == `OmegaInit.Data.String.Lemmas.Iterate && rule.keys[0]? == some (.const `Std.Iter.toList 4)) then

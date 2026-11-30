@@ -105,3 +105,6 @@ Std.Iter.toList_flatMapM
 Std.Iter.toArray.eq_1
 Std.Iter.toList.eq_1
 -/
+
+attribute [cbv_eval] Omega.Std.Iter.toList_flatMap Omega.Std.Iter.toArray_flatMap
+port_defeq_tags
