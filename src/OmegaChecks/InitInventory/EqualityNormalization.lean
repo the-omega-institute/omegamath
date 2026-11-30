@@ -6,7 +6,7 @@ public import Lean
 public section
 open Lean
 namespace OmegaChecks.InitBoundaries
-universe u
+universe u v w
 
 namespace OptionalIndex
 
@@ -45,6 +45,21 @@ theorem decidablePropExtOfIsSome (read : type_of% (@isSome_getElem?.{0,0,0})) :
   cases dp with
   | isTrue hp => exact (decide_eq_true (eqv.mp hp)).symm
   | isFalse hp => exact (decide_eq_false (fun hq => hp (eqv.mpr hq))).symm
+
+/-- Lawful lookup reflects a decidable domain, so decidable propositional
+extensionality suffices to recover the pinned equality. -/
+theorem isSomeOfDecidablePropExt (ext : DecidablePropExt) :
+    type_of% (@isSome_getElem?.{u,v,w}) := by
+  intro cont idx elem dom ge lawful c i d
+  apply ext
+  rw [getElem?_def]
+  cases d with
+  | isTrue h => exact ⟨fun _ => h, fun _ => rfl⟩
+  | isFalse h => exact ⟨fun eq => Bool.noConfusion eq, fun hp => (h hp).elim⟩
+
+theorem isSomeIffDecidablePropExt :
+    (type_of% (@isSome_getElem?.{0,0,0})) ↔ DecidablePropExt :=
+  ⟨decidablePropExtOfIsSome, isSomeOfDecidablePropExt⟩
 
 end OptionalIndex
 

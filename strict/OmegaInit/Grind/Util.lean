@@ -7,6 +7,10 @@ module
 prelude
 public import OmegaInit.Prelude
 
+/- Open at its pinned type. `Lean.Grind.em` supplies excluded middle for every
+proposition because `alreadyNorm` reduces to its argument. The implication to
+`Classical.em` is checked by `OmegaChecks.InitBoundaries.GrindQuantifiers.ofNormalizedAlternatives`. -/
+
 port_proof Lean.Grind.nestedProof by_reflexivity
 port_proof Lean.Grind.nestedProof_congr
 

@@ -12,6 +12,13 @@ import OmegaInit.Data.Nat.Basic
 import all OmegaInit.Data.Nat.Bitwise.Basic
 import all OmegaInit.Data.Nat.Div.Basic
 
+/- Open at its pinned type. `isSome_getElem?` identifies the proposition
+`c[i]?.isSome = true` with the index domain `dom c i`. Lawful lookup gives
+their equivalence. At the base universes the original equality is equivalent
+to propositional extensionality for decidable propositions, as proved by
+`OmegaChecks.InitBoundaries.OptionalIndex.isSomeIffDecidablePropExt`.
+The same extensionality suffices at every container, index and element universe. -/
+
 port_native_records GetElem
 port_definition Array.instGetElemNatLtSize
 

@@ -7,6 +7,15 @@ prelude
 import OmegaInit.SimpLemmas
 public import OmegaInit.Core
 
+/- Open at their pinned types. `Bool.false_eq_true` asserts `(false = true) = False`,
+and `Bool.true_eq_false` asserts `(true = false) = False`. Constructor discrimination
+proves both negations. The pinned statements ask for equalities of propositions.
+
+`Bool.eq_false_imp_eq_true_iff` and `Bool.eq_true_imp_eq_false_iff` each identify
+an equivalence between two implications with the proposition `True` for every pair
+of Booleans. Case analysis proves each equivalence constructively.
+All four pinned proofs use `propext`. -/
+
 noncomputable section
 
 @[expose] public section
