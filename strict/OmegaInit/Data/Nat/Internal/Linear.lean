@@ -209,6 +209,67 @@ port_proof Nat.Internal.Linear.instBEqPolyCnstr.beq.eq_def by_constructive_rules
 port_definition Nat.Internal.Linear.instInhabitedExpr.default with_native_code keeping_private_names with_pinned_visibility
 port_definition Nat.Internal.Linear.instInhabitedExpr with_native_code keeping_private_names with_pinned_visibility
 
+
+port_private_declaration Nat.Internal.Linear.eq_of_not_blt_eq_true by_constructive_rules keeping_private_names
+port_private_declaration Nat.Internal.Linear.Poly.denote_append.match_1_1 by_constructive_rules keeping_private_names
+port_private_declaration Nat.Internal.Linear.Poly.cancelAux.match_1.splitter by_constructive_rules keeping_private_names
+port_private_declaration Nat.Internal.Linear.Poly.cancelAux.match_1.eq_2 by_constructive_rules keeping_private_names
+port_private_declaration Nat.Internal.Linear.Poly.denote_insert.match_1_1 by_constructive_rules keeping_private_names
+port_private_declaration Nat.Internal.Linear.Poly.of_isNonZero.match_1_1 by_constructive_rules keeping_private_names
+port_private_declaration Nat.Internal.Linear.Poly.denote_norm_go.match_1_1 by_constructive_rules keeping_private_names
+port_private_declaration Nat.Internal.Linear.Expr.toPoly.go.match_1.splitter by_constructive_rules keeping_private_names
+port_proof Nat.Internal.Linear.Expr.toPoly.go.induct by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof Nat.Internal.Linear.Expr.denote_toPoly_go from OmegaChecks.InitPort.Alternatives.NatLinear by_constructive_rules
+port_alternative_proof Nat.Internal.Linear.Expr.denote_toPoly from OmegaChecks.InitPort.Alternatives.NatLinear by_constructive_rules
+port_alternative_proof Nat.Internal.Linear.ExprCnstr.denote_toPoly from OmegaChecks.InitPort.Alternatives.NatLinear by_constructive_rules
+port_private_declaration Nat.Internal.Linear.PolyCnstr.eq_true_of_isValid.match_1_4 by_constructive_rules keeping_private_names
+port_proof Nat.Internal.Linear.instBEqPolyCnstr.beq_spec_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration Nat.Internal.Linear.Poly.denote.match_1.splitter by_constructive_rules keeping_private_names
+port_proof Nat.Internal.Linear.Poly.insert.eq_def by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration Nat.Internal.Linear.PolyCnstr.eq_false_of_isUnsat.match_1_6 by_constructive_rules keeping_private_names
+port_private_declaration Nat.Internal.Linear.PolyCnstr.eq_false_of_isUnsat.match_1_4 by_constructive_rules keeping_private_names
+port_proof Nat.Internal.Linear.Expr.toPoly.go.eq_def by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration Nat.Internal.Linear.Poly.cancelAux.match_3.splitter by_constructive_rules keeping_private_names
+port_proof Nat.Internal.Linear.Poly.cancelAux.eq_def by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Nat.Internal.Linear.Poly.cancelAux.eq_3 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Nat.Internal.Linear.instBEqPolyCnstr.beq_spec_2 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Nat.Internal.Linear.instBEqPolyCnstr.beq_spec by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Nat.Internal.Linear.Poly.norm.go.eq_def by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Nat.Internal.Linear.Poly.isNonZero.eq_def by_constructive_rules keeping_private_names with_pinned_visibility
+
+port_direct_simp_rules
+port_defeq_tags
+
+attribute [defeq] Omega.Nat.Internal.Linear.Poly.denote_eq.eq_1
+attribute [defeq] Omega.Nat.Internal.Linear.ExprCnstr.toPoly_norm_eq
+attribute [defeq] Omega.Nat.Internal.Linear.Poly.denote_le.eq_1
+attribute [backward_defeq] Omega.Nat.Internal.Linear.Expr.toPoly.go.eq_3
+attribute [backward_defeq] Omega.Nat.Internal.Linear.Poly.isNonZero.eq_1
+attribute [backward_defeq] Omega.Nat.Internal.Linear.Poly.isZero.eq_1
+attribute [backward_defeq] Omega.Nat.Internal.Linear.Expr.toPoly.go.eq_2
+attribute [backward_defeq] Omega.Nat.Internal.Linear.PolyCnstr.isUnsat.eq_1
+attribute [backward_defeq] Omega.Nat.Internal.Linear.Poly.norm.eq_1
+attribute [backward_defeq] Omega.Nat.Internal.Linear.Poly.cancelAux.eq_2
+attribute [backward_defeq] Omega.Nat.Internal.Linear.Poly.insert.eq_1
+attribute [backward_defeq] Omega.Nat.Internal.Linear.Poly.cancelAux.eq_1
+attribute [backward_defeq] Omega.Nat.Internal.Linear.Expr.toPoly.go.eq_5
+attribute [backward_defeq] Omega.Nat.Internal.Linear.Expr.toPoly.eq_1
+attribute [backward_defeq] Omega.Nat.Internal.Linear.PolyCnstr.isValid.eq_1
+attribute [backward_defeq] Omega.Nat.Internal.Linear.Expr.toPoly.go.eq_4
+attribute [backward_defeq] Omega.Nat.Internal.Linear.Expr.toNormPoly.eq_1
+attribute [backward_defeq] Omega.Nat.Internal.Linear.Poly.norm.go.eq_1
+attribute [backward_defeq] Omega.Nat.Internal.Linear.ExprCnstr.toPoly.eq_1
+attribute [backward_defeq] Omega.Nat.Internal.Linear.Poly.isNonZero.eq_2
+attribute [backward_defeq] Omega.Nat.Internal.Linear.instBEqPolyCnstr.beq.eq_def
+attribute [backward_defeq] Omega.Nat.Internal.Linear.Poly.insert.eq_2
+attribute [backward_defeq] Omega.Nat.Internal.Linear.ExprCnstr.toNormPoly.eq_1
+attribute [backward_defeq] Omega.Nat.Internal.Linear.Expr.toPoly.go.eq_1
+attribute [backward_defeq] Omega.Nat.Internal.Linear.Poly.norm.go.eq_2
+attribute [backward_defeq] Omega.Nat.Internal.Linear.Poly.cancelAux.eq_4
+attribute [backward_defeq] Omega.Nat.Internal.Linear.instBEqPolyCnstr.beq.eq_1
+attribute [instance] Omega.Nat.Internal.Linear.instInhabitedExpr
+attribute [instance] Omega.Nat.Internal.Linear.instBEqExpr
+attribute [instance] Omega.Nat.Internal.Linear.instBEqPolyCnstr
 port_grind_pattern Nat.Internal.Linear.Expr.num.sizeOf_spec
 port_grind_pattern Nat.Internal.Linear.Expr.var.sizeOf_spec
 port_grind_pattern Nat.Internal.Linear.Expr.add.sizeOf_spec
@@ -216,11 +277,3 @@ port_grind_pattern Nat.Internal.Linear.Expr.mulL.sizeOf_spec
 port_grind_pattern Nat.Internal.Linear.Expr.mulR.sizeOf_spec
 port_grind_pattern Nat.Internal.Linear.PolyCnstr.mk.sizeOf_spec
 port_grind_pattern Nat.Internal.Linear.ExprCnstr.mk.sizeOf_spec
-attribute [instance] Omega.Nat.Internal.Linear.Expr._sizeOf_inst
-attribute [instance] Omega.Nat.Internal.Linear.instInhabitedExpr
-attribute [instance] Omega.Nat.Internal.Linear.instBEqExpr
-attribute [instance] Omega.Nat.Internal.Linear.PolyCnstr._sizeOf_inst
-attribute [instance] Omega.Nat.Internal.Linear.instBEqPolyCnstr
-attribute [instance] Omega.Nat.Internal.Linear.ExprCnstr._sizeOf_inst
-port_direct_simp_rules
-port_defeq_tags
