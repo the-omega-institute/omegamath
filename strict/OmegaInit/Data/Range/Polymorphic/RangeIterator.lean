@@ -24,6 +24,26 @@ The equation contains the unrestricted WellFounded.extrinsicFix₃ before applyi
 premise. The operator supplies Classical.choice. The finite Rxc implementation exports its unfolding equation
 using the bounded fix. The pinned equation still requires the unrestricted fix. -/
 
+/- The following loops remain open with their pinned behavior.
+Std.Rxi.Iterator.instIteratorLoop
+Std.Rxi.Iterator.instIteratorLoop.loop
+Std.Rxo.Iterator.instIteratorLoop.loop
+On the identity monad, agreement with the official search on finite signal-bearing ranges
+decides whether any element of a Boolean stream is true. The reductions are in
+OmegaChecks.InitBoundaries.Collector.limitedOmniscienceFromUnboundedRange,
+limitedOmniscienceFromUnboundedRangeLoop and limitedOmniscienceFromOpenRangeLoop.
+
+Std.Rxi.Iterator.instIteratorLoop.loop.congr_simp
+Std.Rxo.Iterator.instIteratorLoop.loop.congr_simp
+Each pinned congruence rule refers to its corresponding loop helper.
+
+Std.Rxc.Iterator.instLawfulIteratorLoop
+Std.Rxo.Iterator.instLawfulIteratorLoop
+Std.Rxi.Iterator.instLawfulIteratorLoop
+For the official loops and monad lifts, each law implies equality of the two-step reader
+computations in OmegaChecks.InitBoundaries.RangeLoopLift. The theorem funextFromTwoSteps
+derives function extensionality from that equality for all test inputs. -/
+
 /- Open constructor proposition equalities at their pinned types.
 Std.Rxc.Iterator.mk.injEq, Std.Rxi.Iterator.mk.injEq, Std.Rxo.Iterator.mk.injEq.
 The strict .inj declarations have the pinned types. Both implications of each listed equality are
