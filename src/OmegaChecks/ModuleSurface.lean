@@ -513,9 +513,10 @@ private def hasPinnedListCompilerRule (owner : Name) : Bool :=
 
 /-- Compare the complete pinned binder grammar, its quotation parser and the distinct
 actions dispatched for each quantified expression and relation. -/
-private def checkBinderPredicates (env : Environment) (idx : ModuleIdx) : IO Unit := do
-  let pinned ← importModules #[{module := `Init.BinderPredicates, importAll := true}] {} (level := .private)
-  let some orig := pinned.getModuleIdx? `Init.BinderPredicates | throw <| IO.userError "missing pinned binder predicates"
+private def checkPinnedGrammar (env : Environment) (owner : Name) (idx : ModuleIdx) : IO Unit := do
+  let mod := counterpart owner
+  let pinned ← importModules #[{module := mod, importAll := true}] {} (level := .private)
+  let some orig := pinned.getModuleIdx? mod | throw <| IO.userError "missing pinned grammar"
   let parsers := Parser.parserExtension.ext
   let macros := Elab.macroAttribute.ext.ext
   for level in #[OLeanLevel.exported, .server, .private] do
@@ -532,6 +533,10 @@ private def checkBinderPredicates (env : Environment) (idx : ModuleIdx) : IO Uni
       throw <| IO.userError "binder grammar differs from the pinned lexer or parser"
     let originals := macros.getModuleEntries pinned orig (level := level)
     let installed := macros.getModuleEntries env idx (level := level)
+    if mod != `Init.BinderPredicates then
+      unless installed.isEmpty && (mod != `Init.RCases || originals.isEmpty) do
+        throw <| IO.userError s!"unexpected macro at {owner}"
+      continue
     let actions := InitCompiler.AutoParam.binderActions
     unless installed.size == actions.size && originals.size == actions.size do
       throw <| IO.userError "incorrect binder predicate macro count"
@@ -761,8 +766,8 @@ private def checkElaboration (env full : Environment) (reference? : Option Envir
     let (name, _) := match entry with
       | .global value | .scoped _ value => value
     throw <| IO.userError s!"unverified public reducibility override for {name} in {owner}"
-  let hasBinderSyntax := owner == `OmegaInit.BinderPredicates
-  if hasBinderSyntax then checkBinderPredicates env idx
+  let hasBinderSyntax := #[`OmegaInit.BinderPredicates, `OmegaInit.RCases, `OmegaInit.TacticsExtra].contains owner
+  if hasBinderSyntax then checkPinnedGrammar env owner idx
   let hasArrayPermSyntax := owner == `OmegaInit.Data.Array.Perm
   if hasArrayPermSyntax then checkArrayPermNotation env full idx
   let hasRangeSyntax := #[`OmegaInit.Data.Array.Subarray, `OmegaInit.Data.Range.Basic].contains owner
@@ -871,7 +876,12 @@ private def checkElaboration (env full : Environment) (reference? : Option Envir
           throw <| IO.userError s!"incorrect pinned meta registrations for {owner}: missing {expected.filter (!actual.contains ·)}, extra {actual.filter (!expected.contains ·)}"
         continue
       if hasRangeSyntax || hasArrayPermSyntax || hasBinderSyntax || literalSyntax || polymorphicRange || hasTerminationTactics || #[`OmegaInit.Grind.Injective, `OmegaInit.Data.BitVec.Basic].contains owner then continue
-      let tactics := InitCompiler.AutoParam.frontendRoots
+      let descriptors := InitCompiler.AutoParam.pinnedTacticDescriptors.filter fun n => env.contains (InitKernelPort.portName n)
+      let tactics := InitCompiler.AutoParam.frontendRoots ++ descriptors.map InitKernelPort.portName
+      let pinned ← importModules #[{module := `Init.Tactics, importAll := true}] {} (level := .private)
+      for name in descriptors do
+        unless isMarkedMeta pinned name && InitKernelPort.exactDefinition pinned full.toKernelEnv name do
+          throw <| IO.userError s!"incorrect pinned tactic descriptor {name}"
       unless owner == `OmegaInit.Tactics && (metaExt.getModuleEntries env idx).qsort Name.quickLt == tactics.qsort Name.quickLt &&
           tactics.all (fun n => env.getModuleIdxFor? n == some idx) do
         throw <| IO.userError s!"unexpected public meta declarations in {owner}"

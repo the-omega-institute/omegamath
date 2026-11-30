@@ -241,6 +241,7 @@ public import OmegaInit.MetaTypes
 public import OmegaInit.MethodSpecsSimp
 public import OmegaInit.Omega
 public import OmegaInit.PropLemmas
+public import OmegaInit.RCases
 public import OmegaInit.ShareCommon
 public import OmegaInit.SimpLemmas
 public import OmegaInit.Sym.Lemmas

@@ -1243,3 +1243,5 @@ port_definition List.foldl._f with_native_code keeping_private_names with_pinned
 port_definition Subtype.mk.noConfusion with_native_code keeping_private_names with_pinned_visibility
 
 port_definition Lean.Name.ctorIdx with_native_code keeping_private_names with_pinned_visibility
+
+port_definition Lean.Name.mkStr5 with_native_code keeping_private_names with_pinned_visibility

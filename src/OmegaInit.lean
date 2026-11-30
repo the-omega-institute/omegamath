@@ -236,6 +236,7 @@ public import OmegaInit.MethodSpecsSimp
 public import OmegaInit.Notation
 public import OmegaInit.Omega
 public import OmegaInit.PropLemmas
+public import OmegaInit.RCases
 public import OmegaInit.ShareCommon
 public import OmegaInit.SimpLemmas
 public import OmegaInit.SizeOf

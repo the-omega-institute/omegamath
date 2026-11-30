@@ -1,0 +1,33 @@
+/-
+Copyright (c) 2017 Mario Carneiro. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Mario Carneiro, Jacob von Raumer
+-/
+module
+
+prelude
+public meta import OmegaInit.Tactics
+public meta import OmegaInit.Notation
+public meta import OmegaInit.Prelude
+public import OmegaInit.Meta.Defs
+
+port_definition Lean.Parser.Category.rcasesPat with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Category.rintroPat with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Tactic.rcasesPatMed with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Tactic.obtain with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Tactic.rcasesPatLo with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Tactic.rcases with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Tactic.rintro with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Tactic.rcasesPat.clear with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Tactic.rcasesPat.explicit with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Tactic.rcasesPat.ignore with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Tactic.rcasesPat.one with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Tactic.rcasesPat.paren with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Tactic.rcasesPat.quot with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Tactic.rcasesPat.tuple with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Tactic.rintroPat.binder with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Tactic.rintroPat.one with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Tactic.rintroPat.quot with_meta_code keeping_private_names with_pinned_visibility
+
+
+port_rcases_syntax

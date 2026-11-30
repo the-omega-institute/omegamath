@@ -20,7 +20,7 @@ public def hostedModules := #[`OmegaChecks.InitCompiler.TerminationSyntax, `Omeg
   `OmegaChecks.InitCompiler.SubarraySyntax,
   `OmegaChecks.InitCompiler.ArrayPermSyntax, `OmegaChecks.InitCompiler.HostedBitVec, `OmegaChecks.InitCompiler.RangeSyntax,
   `OmegaChecks.InitCompiler.HostedInterpolation]
-private def sources : Array Import := (hostedModules.push `Init.Data.Nat.Bitwise.Lemmas).map fun m =>
+private def sources : Array Import := (hostedModules ++ #[`Init.RCases, `Init.TacticsExtra, `Init.Data.Nat.Bitwise.Lemmas]).map fun m =>
   {module := m, importAll := true}
 
 public def bitwiseTactics := #[
@@ -132,7 +132,42 @@ public def binderActions : Array (Name × Name) := #[
   (`Lean.«binderPred⊇_», `OmegaChecks.InitCompiler.BinderSyntax.superset),
   (`Lean.«binderPred⊃_», `OmegaChecks.InitCompiler.BinderSyntax.strictSuperset)]
 
-public def frontendRoots := #[`Lean.binderPred.quot, `Lean.«termSatisfies_binder_pred%__»] ++
+public def pinnedTacticDescriptors := #[
+  `Lean.Parser.Tactic.elimTarget,
+  `Lean.Parser.Tactic.rwRule,
+  `Lean.Parser.Tactic.rwRuleSeq,
+  `Lean.Parser.Tactic.posConfigItem,
+  `Lean.Parser.Tactic.valConfigItem,
+  `Lean.Parser.Tactic.negConfigItem,
+  `Lean.Parser.Tactic.configItem,
+  `Lean.Parser.Tactic.optConfig,
+  `Lean.Parser.Tactic.locationType,
+  `Lean.Parser.Tactic.locationHyp,
+  `Lean.Parser.Tactic.locationWildcard,
+  `Lean.Parser.Tactic.location]
+
+public def rcasesParsers := #[
+  `Lean.Parser.Tactic.rcasesPat.quot,
+  `Lean.Parser.Tactic.rcasesPat.one,
+  `Lean.Parser.Tactic.rcasesPat.ignore,
+  `Lean.Parser.Tactic.rcasesPat.clear,
+  `Lean.Parser.Tactic.rcasesPat.explicit,
+  `Lean.Parser.Tactic.rcasesPat.tuple,
+  `Lean.Parser.Tactic.rcasesPat.paren,
+  `Lean.Parser.Tactic.rintroPat.quot,
+  `Lean.Parser.Tactic.rintroPat.one,
+  `Lean.Parser.Tactic.rintroPat.binder,
+  `Lean.Parser.Tactic.rcases,
+  `Lean.Parser.Tactic.obtain,
+  `Lean.Parser.Tactic.rintro]
+
+public def extraTacticParsers := #[
+  `Lean.Parser.Tactic.tacticIterate____,
+  `Lean.Parser.Tactic.tacticRw_mod_cast___,
+  `Lean.Parser.Tactic.tacticExact_mod_cast_,
+  `Lean.Parser.Tactic.tacticApply_mod_cast_]
+
+public def frontendRoots := rcasesParsers ++ extraTacticParsers ++ #[`Lean.binderPred.quot, `Lean.«termSatisfies_binder_pred%__»] ++
   binderActions.map Prod.fst ++ binderActions.map Prod.snd ++
   terminationParsers ++ (wellFoundedHandlers ++ arrayHandlers).map Prod.snd ++
   tactics ++ bitVecFrontend ++ #[`«termS!_», `OmegaChecks.InitCompiler.HostedInterpolation.expand] ++
@@ -365,9 +400,23 @@ private def checkNativeSyntax (strict reference : Environment) : IO Unit := do
   let exported := IR.declMapExt.getModuleEntries strict owner
   let marked := declMetaExt.getModuleEntries strict owner (level := .private)
   let shared := preludeNative strict
-  let owned := (expected.toList.toArray.map Prod.fst).filter (!shared.contains ·)
+  -- Typed Omega descriptors compile their string constants to private lifted values.
+  -- Count the exact module-local IR reachable from each checked public descriptor.
+  let localCode : NameMap IR.Decl := exported.foldl (fun m d => m.insert d.name d) {}
+  let roots := (pinnedTacticDescriptors.map (`Omega ++ ·)).filter strict.contains
+  let mut queue := roots.toList
+  let mut lifted : NameSet := {}
+  while let head :: tail := queue do
+    queue := tail
+    if lifted.contains head then continue
+    let some decl := localCode.find? head | continue
+    unless roots.any (·.isPrefixOf head) do continue
+    lifted := lifted.insert head
+    queue := (IR.collectUsedDecls strict [decl]).toList ++ queue
+  let owned := ((expected.toList.toArray.map Prod.fst).filter (!shared.contains ·)) ++ lifted.toArray
   unless marked == owned.qsort Name.quickLt &&
-      (metaExt.getModuleEntries strict owner).qsort Name.quickLt == frontendRoots.qsort Name.quickLt do
+      (metaExt.getModuleEntries strict owner).qsort Name.quickLt ==
+        (frontendRoots ++ (pinnedTacticDescriptors.map (`Omega ++ ·)).filter strict.contains).qsort Name.quickLt do
     throw <| IO.userError s!"incorrect native frontend declaration set: missing {owned.filter (!marked.contains ·)}, extra {marked.filter (!owned.contains ·)}"
   for (name, code) in expected do
     let entries ← if shared.contains name then do

@@ -114,11 +114,15 @@ private def addFrontendMacro (kind expanderName : Name) : CoreM Unit := do
 
 /-- Install the upstream grammar in its declaration order, including its quotation
 parser, while its term macros refer to the strict relations. -/
-@[command_parser, builtin_command_parser] def binderPredicates := leading_parser "port_binder_predicates"
-@[builtin_command_elab binderPredicates] def elabBinderPredicates : CommandElab := fun _ => do
-  unless (← getMainModule) == `OmegaInit.BinderPredicates do throwError "expected OmegaInit.BinderPredicates"
-  let src ← officialEnvironment `Init.BinderPredicates
-  let some idx := src.getModuleIdx? `Init.BinderPredicates | throwError "missing pinned binder grammar"
+@[command_parser, builtin_command_parser] def binderPredicates := leading_parser ("port_binder_predicates" <|> "port_rcases_syntax" <|> "port_extra_tactic_syntax")
+@[builtin_command_elab binderPredicates] def elabBinderPredicates : CommandElab := fun stx => do
+  let owner := match stx[0].getAtomVal with
+    | "port_binder_predicates" => `Init.BinderPredicates
+    | "port_rcases_syntax" => `Init.RCases
+    | _ => `Init.TacticsExtra
+  unless (← getMainModule) == owner.replacePrefix `Init `OmegaInit do throwError "incorrect grammar module"
+  let src ← officialEnvironment owner
+  let some idx := src.getModuleIdx? owner | throwError "missing pinned grammar module"
   liftCoreM do
     for entry in parserExtension.ext.getModuleEntries src idx do
       let .global rule := entry | throwError "expected global binder syntax"
@@ -131,6 +135,7 @@ parser, while its term macros refer to the strict relations. -/
         let categories := (parserExtension.getState (← getEnv)).categories
         let (leading, parser) ← mkParserOfConstant categories parserName
         parserExtension.add (.parser cat parserName leading parser prio) .global
+    if owner != `Init.BinderPredicates then return
     for (kind, action) in AutoParam.binderActions do
       let key := if kind == `Lean.«term∀__,_» || kind == `Lean.«term∃__,_» then kind
         else `Lean.«termSatisfies_binder_pred%__»
