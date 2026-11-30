@@ -37,3 +37,22 @@ port_definition control with_native_code
 /- Open: forIn'_eq_forIn compares the results of looping with and without an
 explicit membership witness. funextFromForInEq specializes the unrestricted
 loop operation to obtain dependent function extensionality. -/
+
+port_definition bool.match_1 keeping_private_names with_pinned_visibility
+port_definition andM keeping_private_names with_pinned_visibility
+port_definition orM keeping_private_names with_pinned_visibility
+
+port_definition «term_<&&>_» with_meta_code keeping_private_names with_pinned_visibility
+port_definition «term_<&>_» with_meta_code keeping_private_names with_pinned_visibility
+port_definition «term_<=<_» with_meta_code keeping_private_names with_pinned_visibility
+port_definition «term_<||>_» with_meta_code keeping_private_names with_pinned_visibility
+port_definition «term_=<<_» with_meta_code keeping_private_names with_pinned_visibility
+port_definition «term_>=>_» with_meta_code keeping_private_names with_pinned_visibility
+port_control_syntax
+
+recommended_spelling "mapRev" for "<&>" in [Omega.Functor.mapRev, Omega.«term_<&>_»]
+recommended_spelling "orM" for "<||>" in [Omega.orM, Omega.«term_<||>_»]
+recommended_spelling "andM" for "<&&>" in [Omega.andM, Omega.«term_<&&>_»]
+recommended_spelling "kleisliRight" for ">=>" in [Omega.Bind.kleisliRight, Omega.«term_>=>_»]
+recommended_spelling "kleisliLeft" for "<=<" in [Omega.Bind.kleisliLeft, Omega.«term_<=<_»]
+recommended_spelling "bindLeft" for "=<<" in [Omega.Bind.bindLeft, Omega.«term_=<<_»]

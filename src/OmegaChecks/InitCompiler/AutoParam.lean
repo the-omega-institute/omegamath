@@ -4,6 +4,7 @@ import all Lean.Compiler.MetaAttr
 import OmegaChecks.InitCompiler.BinderSyntax
 import OmegaChecks.InitCompiler.ExplicitBinderSyntax
 import OmegaChecks.InitCompiler.ExtraTacticSyntax
+import OmegaChecks.InitCompiler.OperatorSyntax
 import OmegaChecks.InitCompiler.ListLiteralSyntax
 import OmegaChecks.InitCompiler.HostedLexDefault
 import OmegaChecks.InitCompiler.SubarraySyntax
@@ -20,7 +21,7 @@ open Lean
 namespace OmegaChecks.InitCompiler.AutoParam
 
 public def tactic := `OmegaChecks.InitCompiler.HostedLexDefault.tactic
-public def hostedModules := #[`OmegaChecks.InitCompiler.SimprocSyntax, `OmegaChecks.InitCompiler.ListLiteralSyntax, `OmegaChecks.InitCompiler.ExtraTacticSyntax, `OmegaChecks.InitCompiler.TerminationSyntax, `OmegaChecks.InitCompiler.ExplicitBinderSyntax, `OmegaChecks.InitCompiler.BinderSyntax, `OmegaChecks.InitCompiler.HostedLexDefault,
+public def hostedModules := #[`OmegaChecks.InitCompiler.OperatorSyntax, `OmegaChecks.InitCompiler.SimprocSyntax, `OmegaChecks.InitCompiler.ListLiteralSyntax, `OmegaChecks.InitCompiler.ExtraTacticSyntax, `OmegaChecks.InitCompiler.TerminationSyntax, `OmegaChecks.InitCompiler.ExplicitBinderSyntax, `OmegaChecks.InitCompiler.BinderSyntax, `OmegaChecks.InitCompiler.HostedLexDefault,
   `OmegaChecks.InitCompiler.SubarraySyntax,
   `OmegaChecks.InitCompiler.ArrayPermSyntax, `OmegaChecks.InitCompiler.HostedBitVec, `OmegaChecks.InitCompiler.RangeSyntax,
   `OmegaChecks.InitCompiler.HostedInterpolation]
@@ -278,6 +279,30 @@ public def notationExtraParsers := #[
   `«term{_}»]
 
 public def listLiteralParsers := #[`«term[_]», `«term%[_|_]»]
+/-- Pinned syntax kind, upstream action and its strict expansion in registration order. -/
+public def indexRules : Array (Name × Name × Name) := #[
+  (`«term__[_]», `«_aux_Init_GetElem___macroRules_term__[_]_1», `OmegaChecks.InitCompiler.OperatorSyntax.index),
+  (`«term__[_]'_», `«_aux_Init_GetElem___macroRules_term__[_]'__1», `OmegaChecks.InitCompiler.OperatorSyntax.index),
+  (`«term__[_]_?», `«_aux_Init_GetElem___macroRules_term__[_]_?_1», `OmegaChecks.InitCompiler.OperatorSyntax.index),
+  (`«term__[_]_!», `«_aux_Init_GetElem___macroRules_term__[_]_!_1», `OmegaChecks.InitCompiler.OperatorSyntax.index),
+  (`tacticGet_elem_tactic_extensible, `Fin._aux_Init_GetElem___macroRules_tacticGet_elem_tactic_extensible_1, `OmegaChecks.InitCompiler.OperatorSyntax.finBound)]
+
+public def controlRules : Array (Name × Name × Name) := #[
+  (`«term_<&>_», `«_aux_Init_Control_Basic___macroRules_term_<&>__1», `OmegaChecks.InitCompiler.OperatorSyntax.mapRev),
+  (`«term_<||>_», `«_aux_Init_Control_Basic___macroRules_term_<||>__1», `OmegaChecks.InitCompiler.OperatorSyntax.orM),
+  (`«term_<&&>_», `«_aux_Init_Control_Basic___macroRules_term_<&&>__1», `OmegaChecks.InitCompiler.OperatorSyntax.andM),
+  (`«term_>=>_», `«_aux_Init_Control_Basic___macroRules_term_>=>__1», `OmegaChecks.InitCompiler.OperatorSyntax.kleisliRight),
+  (`«term_<=<_», `«_aux_Init_Control_Basic___macroRules_term_<=<__1», `OmegaChecks.InitCompiler.OperatorSyntax.kleisliLeft),
+  (`«term_=<<_», `«_aux_Init_Control_Basic___macroRules_term_=<<__1», `OmegaChecks.InitCompiler.OperatorSyntax.bindLeft)]
+
+public def controlPrinters : Array (Name × Name) := #[
+  (`Functor.mapRev, `_aux_Init_Control_Basic___unexpand_Functor_mapRev_1),
+  (`orM, `_aux_Init_Control_Basic___unexpand_orM_1),
+  (`andM, `_aux_Init_Control_Basic___unexpand_andM_1),
+  (`Bind.kleisliRight, `_aux_Init_Control_Basic___unexpand_Bind_kleisliRight_1),
+  (`Bind.kleisliLeft, `_aux_Init_Control_Basic___unexpand_Bind_kleisliLeft_1),
+  (`Bind.bindLeft, `_aux_Init_Control_Basic___unexpand_Bind_bindLeft_1)]
+
 public def listLiteralMacro := (`«term[_]», `OmegaChecks.InitCompiler.ListLiteralSyntax.literal)
 public def arrayLiteralMacro := (`«term#[_,]», `OmegaChecks.InitCompiler.ListLiteralSyntax.arrayLiteral)
 public def listTailMacro := (`«term%[_|_]», `OmegaChecks.InitCompiler.ListLiteralSyntax.withTail)
@@ -453,7 +478,8 @@ private def commonFrontendRoots := controlParsers.toArray ++
   #[`Lean.«termMacro.trace[_]_», `OmegaChecks.InitCompiler.HostedInterpolation.expandTrace] ++
   grindPropagatorParsers ++ #[grindPropagatorMacro.2, constructiveGrindMacro.2] ++ grindParsers ++ interactiveGrindMacros.map Prod.snd ++ symParsers ++ simprocParsers ++ simprocMacros.map Prod.snd ++
   #[`Lean.Order.monotonicity, `Lean.Parser.Command.grindAnnotated] ++ cbvSimprocParsers ++ cbvSimprocMacros.map Prod.snd ++
-  tryParsers ++ tryMacros.map Prod.snd ++ #[`Lean.Try.markerUnexpander] ++ guardParsers ++ metaParsers ++ metaMacros.map Prod.snd ++ listLiteralParsers ++ #[listLiteralMacro.2, arrayLiteralMacro.1, arrayLiteralMacro.2] ++
+  tryParsers ++ tryMacros.map Prod.snd ++ #[`Lean.Try.markerUnexpander] ++ (indexRules ++ controlRules).map (·.1) ++ (indexRules ++ controlRules).map (·.2.2) ++ controlPrinters.map Prod.snd ++
+  guardParsers ++ metaParsers ++ metaMacros.map Prod.snd ++ listLiteralParsers ++ #[listLiteralMacro.2, arrayLiteralMacro.1, arrayLiteralMacro.2] ++
   convParsers ++ notationExtraParsers ++ convMacros.map Prod.snd ++
   (notationExtraMacros.map Prod.snd).toList.eraseDups.toArray ++ rcasesParsers ++ extraTacticParsers ++ extraTacticMacros.map Prod.snd ++ #[`Lean.binderPred.quot, `Lean.«termSatisfies_binder_pred%__»] ++
   binderActions.map Prod.fst ++ binderActions.map Prod.snd ++

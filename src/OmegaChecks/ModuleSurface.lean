@@ -601,7 +601,7 @@ private def checkPinnedGrammar (env : Environment) (owner : Name) (idx : ModuleI
   let parsers := Parser.parserExtension.ext
   let macros := Elab.macroAttribute.ext.ext
   for level in #[OLeanLevel.exported, .server, .private] do
-    if #[`Init.Data.List.Notation, `Init.Data.Array.Basic].contains mod then
+    if #[`Init.Data.List.Notation, `Init.Data.Array.Basic, `Init.GetElem, `Init.Control.Basic].contains mod then
       let ext := Parser.Term.Doc.recommendedSpellingExt
       let byName := Parser.Term.Doc.recommendedSpellingByNameExt
       let record (r : Parser.Term.Doc.RecommendedSpelling) :=
@@ -613,12 +613,29 @@ private def checkPinnedGrammar (env : Environment) (owner : Name) (idx : ModuleI
       let expected := (named (byName.getModuleEntries pinned orig (level := level))).map
         fun (name, entries) => (InitKernelPort.portName name, entries)
       let actual := named (byName.getModuleEntries env idx (level := level))
-      unless upstream.size == 2 && upstream.map record == downstream.map record &&
+      let count := if mod == `Init.GetElem then 4 else if mod == `Init.Control.Basic then 6 else 2
+      unless upstream.size == count && upstream.map record == downstream.map record &&
           expected.qsort (Name.quickLt ·.1 ·.1) == actual.qsort (Name.quickLt ·.1 ·.1) do
         throw <| IO.userError s!"literal recommended spellings differ in {owner}"
     checkGrammarEntries env pinned idx orig mod level
     let originals := macros.getModuleEntries pinned orig (level := level)
     let installed := macros.getModuleEntries env idx (level := level)
+    if #[`Init.GetElem, `Init.Control.Basic].contains mod then
+      let rules := if mod == `Init.GetElem then InitCompiler.AutoParam.indexRules else InitCompiler.AutoParam.controlRules
+      let entries := fun (xs : Array (ScopedEnvExtension.Entry KeyedDeclsAttribute.OLeanEntry)) =>
+        xs.filterMap fun | .global e => some (e.key, e.declName) | _ => none
+      let printers := PrettyPrinter.Delaborator.appUnexpanderAttribute.ext.ext
+      let expected := if mod == `Init.Control.Basic then InitCompiler.AutoParam.controlPrinters else #[]
+      let sourcePrinters := printers.getModuleEntries pinned orig (level := level)
+      let strictPrinters := printers.getModuleEntries env idx (level := level)
+      unless sourcePrinters.size == expected.size && strictPrinters.size == expected.size &&
+          entries sourcePrinters == expected && entries strictPrinters == expected.map (fun (k, a) => (InitKernelPort.portName k, a)) do
+        throw <| IO.userError s!"incorrect operator unexpanders for {owner}"
+      unless originals.size == rules.size && installed.size == rules.size &&
+          entries originals == rules.map (fun (k, a, _) => (k, a)) &&
+          entries installed == rules.map (fun (k, _, a) => (k, a)) do
+        throw <| IO.userError s!"incorrect operator macro registrations for {owner}"
+      continue
     if #[`Init.Simproc, `Init.CbvSimproc].contains mod then
       let names := fun (entries : Array (ScopedEnvExtension.Entry KeyedDeclsAttribute.OLeanEntry)) =>
         entries.filterMap fun | .global e => some (e.key, e.declName) | _ => none
@@ -1036,9 +1053,10 @@ private def checkElaboration (env full : Environment) (reference? : Option Envir
     if owner == `OmegaInit.Hints && ext == Meta.unificationHintExtension.ext.name then continue
     if InitCompiler.GrindHom.isModule owner && InitCompiler.GrindHom.extension ext then continue
     if hasPermSyntax && ext == Meta.Rfl.reflExt.ext.name then continue
-    if #[`OmegaInit.Data.List.Notation, `OmegaInit.Data.Array.Basic].contains owner &&
+    if #[`OmegaInit.Data.List.Notation, `OmegaInit.Data.Array.Basic, `OmegaInit.GetElem, `OmegaInit.Control.Basic].contains owner &&
         #[Parser.Term.Doc.recommendedSpellingExt.name, Parser.Term.Doc.recommendedSpellingByNameExt.name].contains ext then continue
     if owner == `OmegaInit.Grind.Tactics && ext == Meta.Grind.symbolPrioExt.ext.name then continue
+    if owner == `OmegaInit.Control.Basic && ext == PrettyPrinter.Delaborator.appUnexpanderAttribute.ext.ext.name then continue
     if owner == `OmegaInit.Try && #[Parser.Tactic.Doc.tacticAlternativeExt.name,
         PrettyPrinter.Delaborator.appUnexpanderAttribute.ext.ext.name].contains ext then continue
     if hasRawSyntax && ext == Parser.parserExtension.ext.name then continue

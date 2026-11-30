@@ -62,8 +62,8 @@ port_congr_kinds GetElem.getElem.congr_simp
 
 port_proof List.getElem?_eq_getElem by_constructive_casts
 
-port_definition LawfulGetElem.getElem?_def._autoParam
-port_definition LawfulGetElem.getElem!_def._autoParam
+port_definition LawfulGetElem.getElem?_def._autoParam with_meta_code with_pinned_visibility
+port_definition LawfulGetElem.getElem!_def._autoParam with_meta_code with_pinned_visibility
 port_native_records LawfulGetElem
 port_proof instLawfulGetElem by_constructive_rules keeping_private_names with_pinned_visibility
 attribute [local instance 100] Omega.instLawfulGetElem
@@ -152,3 +152,14 @@ port_grind_pattern List.getElem_cons_zero
 port_grind_pattern List.getElem_cons_succ
 port_grind_pattern List.getElem_mem
 port_grind_pattern List.getElem?_eq_none
+
+port_definition «term__[_]'_» with_meta_code keeping_private_names with_pinned_visibility
+port_definition «term__[_]_!» with_meta_code keeping_private_names with_pinned_visibility
+port_definition «term__[_]_?» with_meta_code keeping_private_names with_pinned_visibility
+port_definition «term__[_]» with_meta_code keeping_private_names with_pinned_visibility
+port_index_syntax
+
+recommended_spelling "getElem" for "xs[i]" in [Omega.GetElem.getElem, Omega.«term__[_]»]
+recommended_spelling "getElem" for "xs[i]'h" in [Omega.GetElem.getElem, Omega.«term__[_]'_»]
+recommended_spelling "getElem?" for "xs[i]?" in [Omega.GetElem?.getElem?, Omega.«term__[_]_?»]
+recommended_spelling "getElem!" for "xs[i]!" in [Omega.GetElem?.getElem!, Omega.«term__[_]_!»]

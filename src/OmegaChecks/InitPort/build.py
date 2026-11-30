@@ -561,6 +561,13 @@ def main():
             "Init.Data.List.Basic": {"List.isEmpty"}})
         if list_notation:
             run("lean", HERE / "consumers/ListNotation.lean", env={**os.environ, "LEAN_PATH": str(library)})
+        index_control = has_interfaces(product / "inventory.jsonl", {
+            "Init.GetElem": {"«term__[_]»", "«term__[_]'_»", "«term__[_]_?»", "«term__[_]_!»"},
+            "Init.Control.Basic": {"«term_<&>_»", "«term_<||>_»", "«term_<&&>_»",
+                                   "«term_>=>_»", "«term_<=<_»", "«term_=<<_»", "andM", "orM"},
+            "Init.Data.Fin.Basic": {"Fin.val_lt_of_le"}})
+        if index_control:
+            run("lean", HERE / "consumers/IndexAndControl.lean", env={**os.environ, "LEAN_PATH": str(library)})
         subarray_syntax = has_interfaces(product / "inventory.jsonl", {"Init.Data.Array.Subarray": {
             "Array.toSubarray", "Array.«term__[_:_]»", "Array.«term__[_:]»", "Array.«term__[:_]»"}})
         if subarray_syntax:
@@ -638,6 +645,8 @@ def main():
                 run("lean", HERE / "consumers/ExtraTactics.lean", env=hosted_env)
             if list_notation:
                 run("lean", HERE / "consumers/ListNotation.lean", env=hosted_env)
+            if index_control:
+                run("lean", HERE / "consumers/IndexAndControl.lean", env=hosted_env)
             if array_permutation:
                 check_array_permutation(hosted_env)
             if subarray_syntax:
