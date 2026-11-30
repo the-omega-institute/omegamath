@@ -149,6 +149,8 @@ parser, while its term macros refer to the strict relations. -/
   let current ← getMainModule
   let owner := match stx[0].getAtomVal with
     | "port_grind_grammar" => match current with
+      | `OmegaInit.Grind.Propagator => `Init.Grind.Propagator
+      | `OmegaInit.Grind.Lint => `Init.Grind.Lint
       | `OmegaInit.Grind.Attr => `Init.Grind.Attr
       | `OmegaInit.Grind.Interactive => `Init.Grind.Interactive
       | _ => `Init.Grind.Tactics
@@ -189,6 +191,8 @@ parser, while its term macros refer to the strict relations. -/
         if let some ns := scope? then
           modifyEnv fun env => parserExtension.addScopedEntry env ns (.parser cat parserName leading parser prio)
         else parserExtension.add (.parser cat parserName leading parser prio) .global
+    if owner == `Init.Grind.Propagator then
+      addFrontendMacro AutoParam.grindPropagatorMacro.1 AutoParam.grindPropagatorMacro.2
     if owner == `Init.Grind.Interactive then
       for (kind, action) in AutoParam.interactiveGrindMacros do addFrontendMacro kind action
     if owner == `Init.Grind.Tactics then GrindPatterns.installSymbolPriorities src idx
@@ -1264,6 +1268,20 @@ private def installRuntimeExtern (src : Environment) (name : Name) : CoreM Unit 
 @[builtin_command_elab portGrindExt] def elabPortGrindExt : CommandElab := fun stx => do
   let ids := stx[1].getArgs.map (fun id => (⟨id⟩ : Ident))
   elabCommand (← `(attribute [grind ext] $ids*))
+
+/-- Restore eager and ordinary case splits on the corresponding strict inductives. -/
+@[command_parser, builtin_command_parser] def portGrindCases := leading_parser "port_grind_cases"
+
+@[builtin_command_elab portGrindCases] def elabPortGrindCases : CommandElab := fun _ => do
+  unless (← getMainModule) == `OmegaInit.Grind.Cases do throwError "expected the grind case split module"
+  let source ← officialEnvironment `Init.Grind.Cases
+  let idx := (source.getModuleIdx? `Init.Grind.Cases).get!
+  liftCoreM do
+    for entry in Meta.Grind.grindExt.ext.getModuleEntries source idx do
+      let .global (.cases decl eager) := entry | throwError "expected a global grind case split"
+      let name := InitKernelPort.portName decl
+      unless ((← getEnv).find? name).any (·.isInductive) do throwError "missing grind case type {name}"
+      Meta.Grind.grindExt.add (.cases name eager) .global
 
 /-- Install the pinned rule, including user-selected E-matching patterns. -/
 @[command_parser, builtin_command_parser] def portGrindPattern := leading_parser

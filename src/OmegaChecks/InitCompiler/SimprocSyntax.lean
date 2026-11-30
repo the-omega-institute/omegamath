@@ -2,6 +2,7 @@ module
 prelude
 public meta import Init.CbvSimproc
 public meta import Init.Simproc
+public meta import Init.Grind.Propagator
 public meta import Init.Meta.Defs
 
 open Lean
@@ -124,5 +125,19 @@ public meta def regularSimproc := registration false false
 public meta def regularDSimproc := registration false true
 public meta def builtinSimproc := registration true false
 public meta def builtinDsimproc := registration true true
+
+/-- Use the fixed type name from the builtin propagator command. -/
+public meta def builtinGrindPropagator : Macro := fun stx => do
+  let name : Ident := ⟨stx[2]⟩
+  let target : Ident := ⟨stx[4]⟩
+  let body : Term := ⟨stx[6]⟩
+  let ty : Ident := ⟨.ident .none "Lean.Meta.Grind.Propagator".toRawSubstring `Lean.Meta.Grind.Propagator []⟩
+  let cmd ← `(command| def $name:ident : $ty := $body)
+  let attr ← `(command| attribute [builtin_grind_propagator ↑ $target] $name)
+  let info := cmd.raw.getHeadInfo
+  let doc := Syntax.node info nullKind stx[0].getArgs
+  let entry := attr.raw[2][0]
+  let entry := entry.setArg 1 (entry[1].setArg 1 stx[3])
+  return .node info nullKind #[cmd.raw.setArg 0 (cmd.raw[0].setArg 0 doc), attr.raw.setArg 2 (attr.raw[2].setArg 0 entry)]
 
 end OmegaChecks.InitCompiler.SimprocSyntax

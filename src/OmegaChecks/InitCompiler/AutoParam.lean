@@ -24,7 +24,7 @@ public def hostedModules := #[`OmegaChecks.InitCompiler.SimprocSyntax, `OmegaChe
   `OmegaChecks.InitCompiler.SubarraySyntax,
   `OmegaChecks.InitCompiler.ArrayPermSyntax, `OmegaChecks.InitCompiler.HostedBitVec, `OmegaChecks.InitCompiler.RangeSyntax,
   `OmegaChecks.InitCompiler.HostedInterpolation]
-private def sources : Array Import := (hostedModules ++ #[`Init.Grind.Annotated, `Init.Grind.Attr, `Init.Grind.Interactive, `Init.Grind.Tactics, `Init.Sym.Simp.SimprocDSL, `Init.Sym.DSimp.DSimprocDSL, `Init.Simproc, `Init.Internal.Order.Tactic, `Init.CbvSimproc, `Init.MacroTrace, `Init.Try, `Init.Guard, `Init.Meta, `Init.Conv, `Init.Data.List.Notation, `Init.NotationExtra, `Init.RCases, `Init.TacticsExtra, `Init.Data.Nat.Bitwise.Lemmas]).map fun m =>
+private def sources : Array Import := (hostedModules ++ #[`Init.Grind.Annotated, `Init.Grind.Propagator, `Init.Grind.Lint, `Init.Grind.Attr, `Init.Grind.Interactive, `Init.Grind.Tactics, `Init.Sym.Simp.SimprocDSL, `Init.Sym.DSimp.DSimprocDSL, `Init.Simproc, `Init.Internal.Order.Tactic, `Init.CbvSimproc, `Init.MacroTrace, `Init.Try, `Init.Guard, `Init.Meta, `Init.Conv, `Init.Data.List.Notation, `Init.NotationExtra, `Init.RCases, `Init.TacticsExtra, `Init.Data.Nat.Bitwise.Lemmas]).map fun m =>
   {module := m, importAll := true}
 
 public def bitwiseTactics := #[
@@ -353,6 +353,15 @@ public def grindParsers := (#[
   (#[
     `quot].map (`Lean.Parser.Tactic.Grind.grind_ref ++ ·))
 
+public def grindPropagatorParsers := #[
+  `Lean.Parser.«command_Grind_propagator___(_):=_», `Lean.Parser.«command_Builtin_grind_propagator____:=_»,
+  `Lean.Parser.grindPropagatorBuiltinAttr, `Lean.Grind.grindLintCheck, `Lean.Grind.grindLintInspect,
+  `Lean.Grind.grindLintMute, `Lean.Grind.grindLintSkip]
+
+public def grindPropagatorMacro :=
+  (`Lean.Parser.«command_Builtin_grind_propagator____:=_»,
+   `OmegaChecks.InitCompiler.SimprocSyntax.builtinGrindPropagator)
+
 public def interactiveGrindMacros := #[
   (`Lean.Parser.Tactic.Grind.use,
     `Lean.Parser.Tactic.Grind._aux_Init_Grind_Interactive___macroRules_Lean_Parser_Tactic_Grind_use_1),
@@ -448,7 +457,7 @@ public def metaMacros : Array (Name × Name) := #[
 public def frontendRoots := controlParsers.toArray ++
   #[`Lean.Parser.Tactic.simp, `Lean.Parser.Tactic.simpAll, `Lean.Parser.Tactic.dsimp] ++
   #[`Lean.«termMacro.trace[_]_», `OmegaChecks.InitCompiler.HostedInterpolation.expandTrace] ++
-  grindParsers ++ interactiveGrindMacros.map Prod.snd ++ symParsers ++ simprocParsers ++ simprocMacros.map Prod.snd ++
+  grindPropagatorParsers ++ #[grindPropagatorMacro.2] ++ grindParsers ++ interactiveGrindMacros.map Prod.snd ++ symParsers ++ simprocParsers ++ simprocMacros.map Prod.snd ++
   #[`Lean.Order.monotonicity, `Lean.Parser.Command.grindAnnotated] ++ cbvSimprocParsers ++ cbvSimprocMacros.map Prod.snd ++
   tryParsers ++ tryMacros.map Prod.snd ++ #[`Lean.Try.markerUnexpander] ++ guardParsers ++ metaParsers ++ metaMacros.map Prod.snd ++ listLiteralParsers ++ #[listLiteralMacro.2] ++
   convParsers ++ notationExtraParsers ++ convMacros.map Prod.snd ++

@@ -612,9 +612,17 @@ private def checkPinnedGrammar (env : Environment) (owner : Name) (idx : ModuleI
       let actual := entries (ext.getModuleEntries env idx (level := level))
       unless source.size == 15 && actual == source.map (fun (n, p) => (InitKernelPort.portName n, p)) do
         throw <| IO.userError "incorrect E-matching symbol priorities"
-    if #[`Init.Grind.Annotated, `Init.Grind.Tactics, `Init.Grind.Attr, `Init.Guard, `Init.Sym.Simp.SimprocDSL, `Init.Sym.DSimp.DSimprocDSL, `Init.Internal.Order.Tactic].contains mod then
+    if #[`Init.Grind.Annotated, `Init.Grind.Lint, `Init.Grind.Tactics, `Init.Grind.Attr, `Init.Guard, `Init.Sym.Simp.SimprocDSL, `Init.Sym.DSimp.DSimprocDSL, `Init.Internal.Order.Tactic].contains mod then
       unless originals.isEmpty && installed.isEmpty do
         throw <| IO.userError "unexpected macro registered by a parser-only module"
+      continue
+    if mod == `Init.Grind.Propagator then
+      let #[.global origMacro] := originals | throw <| IO.userError "expected one pinned propagator macro"
+      let #[.global dstMacro] := installed | throw <| IO.userError "expected one strict propagator macro"
+      unless origMacro.key == dstMacro.key &&
+          origMacro.declName == `Lean.Parser.«_aux_Init_Grind_Propagator___macroRules_Lean_Parser_command_Builtin_grind_propagator____:=__1» &&
+          (dstMacro.key, dstMacro.declName) == InitCompiler.AutoParam.grindPropagatorMacro do
+        throw <| IO.userError "incorrect builtin propagator macro"
       continue
     if #[`Init.Meta, `Init.Grind.Interactive].contains mod then
       let names := fun (xs : Array (ScopedEnvExtension.Entry KeyedDeclsAttribute.OLeanEntry)) =>
@@ -1056,7 +1064,7 @@ private def checkElaboration (env full : Environment) (reference? : Option Envir
     if hasPinnedGrindPatterns owner &&
         ext == Meta.Grind.grindExt.ext.name then continue
     if #[`OmegaInit.Ext, `OmegaInit.Data.FloatArray.Basic, `OmegaInit.Data.Vector.Lemmas].contains owner && ext == Meta.Ext.extExtension.ext.name then continue
-    if #[`OmegaInit.Ext, `OmegaInit.Grind.Ext].contains owner && ext == Meta.Grind.grindExt.ext.name then continue
+    if #[`OmegaInit.Grind.Cases, `OmegaInit.Ext, `OmegaInit.Grind.Ext].contains owner && ext == Meta.Grind.grindExt.ext.name then continue
     if owner == `OmegaInit.Data.List.Basic &&
         #[Meta.recExt.name, Elab.Structural.eqnInfoExt.name].contains ext then
       continue
@@ -1562,6 +1570,17 @@ private def checkArrayLiteralEquations (strict pinned : Environment) (idx offici
           (Compiler.getInlineAttribute? pinned ci.name) do
         throw <| IO.userError s!"inline attribute differs for {ci.name}"
 
+private def checkGrindCases (strict pinned : Environment) (idx orig : ModuleIdx) : IO Unit := do
+  let ext := Meta.Grind.grindExt.ext
+  for level in #[OLeanLevel.exported, .server, .private] do
+    let source := ext.getModuleEntries pinned orig (level := level)
+    let actual := ext.getModuleEntries strict idx (level := level)
+    unless source.size == 13 && actual.size == source.size do throw <| IO.userError "incorrect grind case count"
+    for (s, t) in source.zip actual do
+      let .global (.cases n eager) := s | throw <| IO.userError "unexpected pinned grind case"
+      let .global (.cases m active) := t | throw <| IO.userError "unexpected strict grind case"
+      unless m == InitKernelPort.portName n && eager == active do throw <| IO.userError s!"incorrect grind case {m}"
+
 /-- Compare each registered theorem and its E-matching search keys in pinned order. -/
 private def checkGrindPatterns (strict pinned : Environment) (owner : Name) (idx officialIdx : ModuleIdx) : IO Unit := do
   let ext := Meta.Grind.grindExt.ext
@@ -1817,6 +1836,8 @@ def check (strict : Environment) (full? : Option Environment := none) : IO (Arra
         checkExt strict reference idx officialIdx
       if #[`OmegaInit.Data.FloatArray.Basic, `OmegaInit.Data.Vector.Lemmas].contains port then
         checkExt strict reference idx (reference.getModuleIdx? official).get! (includeGrind := false)
+      if port == `OmegaInit.Grind.Cases then
+        checkGrindCases strict reference idx (reference.getModuleIdx? official).get!
       if hasPinnedGrindPatterns port then
         let some officialIdx := reference.getModuleIdx? official | throw <| IO.userError s!"missing {official}"
         checkGrindPatterns strict reference port idx officialIdx

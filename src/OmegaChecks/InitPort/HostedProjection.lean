@@ -248,7 +248,7 @@ private def project (source output : System.FilePath) (env pinned : Environment)
   let syntaxModule := if owner == `OmegaInit.Grind.Annotated then some `Init.Grind.Annotated
     else if terminationSyntax then some `OmegaChecks.InitCompiler.TerminationSyntax
     else if owner == `OmegaInit.Data.Array.Subarray then some `OmegaChecks.InitCompiler.SubarraySyntax
-    else if #[`OmegaInit.Grind.Attr, `OmegaInit.Grind.Interactive, `OmegaInit.Grind.Tactics, `OmegaInit.Sym.Simp.SimprocDSL, `OmegaInit.Sym.DSimp.DSimprocDSL, `OmegaInit.Internal.Order.Tactic].contains owner then some (owner.replacePrefix `OmegaInit `Init)
+    else if #[`OmegaInit.Grind.Propagator, `OmegaInit.Grind.Lint, `OmegaInit.Grind.Attr, `OmegaInit.Grind.Interactive, `OmegaInit.Grind.Tactics, `OmegaInit.Sym.Simp.SimprocDSL, `OmegaInit.Sym.DSimp.DSimprocDSL, `OmegaInit.Internal.Order.Tactic].contains owner then some (owner.replacePrefix `OmegaInit `Init)
     else if #[`OmegaInit.Simproc, `OmegaInit.CbvSimproc].contains owner then some `OmegaChecks.InitCompiler.SimprocSyntax
     else if owner == `OmegaInit.MacroTrace then some `OmegaChecks.InitCompiler.HostedInterpolation
     else if owner == `OmegaInit.Try then some `Init.Try
@@ -300,7 +300,7 @@ private def project (source output : System.FilePath) (env pinned : Environment)
     let replaced := #[aliasExtension.name, protectedExt.name, reducibilityCoreExt.name, native.name, simp.name]
     -- The host has already imported the pinned global parser. Re-registering it builds
     -- two identical parse trees. Only the strict namespace's scoped parser is additional.
-    let replaced ← if #[`OmegaInit.Grind.Annotated, `OmegaInit.Grind.Attr, `OmegaInit.Grind.Tactics, `OmegaInit.Sym.Simp.SimprocDSL, `OmegaInit.Sym.DSimp.DSimprocDSL, `OmegaInit.Simproc, `OmegaInit.CbvSimproc, `OmegaInit.MacroTrace, `OmegaInit.Try, `OmegaInit.Guard, `OmegaInit.Meta, `OmegaInit.Tactics, `OmegaInit.Data.List.Notation].contains owner || hasInterpolation || terminationSyntax then
+    let replaced ← if #[`OmegaInit.Grind.Annotated, `OmegaInit.Grind.Propagator, `OmegaInit.Grind.Lint, `OmegaInit.Grind.Attr, `OmegaInit.Grind.Tactics, `OmegaInit.Sym.Simp.SimprocDSL, `OmegaInit.Sym.DSimp.DSimprocDSL, `OmegaInit.Simproc, `OmegaInit.CbvSimproc, `OmegaInit.MacroTrace, `OmegaInit.Try, `OmegaInit.Guard, `OmegaInit.Meta, `OmegaInit.Tactics, `OmegaInit.Data.List.Notation].contains owner || hasInterpolation || terminationSyntax then
       pure (replaced.push Parser.parserExtension.ext.name)
     else if hasBitVecNotation || owner == `OmegaInit.Grind.Interactive then do
       let ext := Parser.parserExtension
@@ -316,7 +316,7 @@ private def project (source output : System.FilePath) (env pinned : Environment)
         metadata := ext.addScopedEntry metadata ns active
       pure (replaced.push ext.ext.name)
     else pure replaced
-    let replaced := if #[`OmegaInit.Grind.Interactive, `OmegaInit.Simproc, `OmegaInit.CbvSimproc, `OmegaInit.MacroTrace, `OmegaInit.Try, `OmegaInit.Meta].contains owner then replaced.push Elab.macroAttribute.ext.ext.name else replaced
+    let replaced := if #[`OmegaInit.Grind.Propagator, `OmegaInit.Grind.Interactive, `OmegaInit.Simproc, `OmegaInit.CbvSimproc, `OmegaInit.MacroTrace, `OmegaInit.Try, `OmegaInit.Meta].contains owner then replaced.push Elab.macroAttribute.ext.ext.name else replaced
     let mut redirects := #[]
     for n in data.constNames do
       if moved.contains n && (env.find? n).any (· matches .defnInfo _) then
