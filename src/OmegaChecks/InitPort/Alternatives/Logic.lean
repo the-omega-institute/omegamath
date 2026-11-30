@@ -206,6 +206,60 @@ public theorem ite_false_left {p q : Prop} [d : Decidable p] : (if p then False 
   | isTrue h => exact ⟨False.elim, fun s => s.1 h⟩
   | isFalse h => exact ⟨fun q => ⟨h, q⟩, And.right⟩
 
+public theorem Bool.dite_false_left_eq_false : type_of% @_root_.Bool.dite_false_left_eq_false := by
+  intro p d x
+  cases d with
+  | isTrue h => exact ⟨fun _ hn => (hn h).elim, fun _ => rfl⟩
+  | isFalse hn => exact ⟨fun value _ => value, fun all => all hn⟩
+
+public theorem Bool.dite_true_left_eq_true : type_of% @_root_.Bool.dite_true_left_eq_true := by
+  intro p d x
+  cases d with
+  | isTrue h => exact ⟨fun _ hn => (hn h).elim, fun _ => rfl⟩
+  | isFalse hn => exact ⟨fun value _ => value, fun all => all hn⟩
+
+public theorem dite_iff_left_iff : type_of% @_root_.dite_iff_left_iff := by
+  intro p d x y
+  cases d with
+  | isTrue h => exact ⟨fun _ hn => (hn h).elim, fun _ => Iff.rfl⟩
+  | isFalse hn => exact ⟨fun value _ => value, fun all => all hn⟩
+
+public theorem dite_true_left : type_of% @_root_.dite_true_left := by
+  intro p d x
+  cases d with
+  | isTrue h => exact ⟨fun _ hn => (hn h).elim, fun _ => True.intro⟩
+  | isFalse hn => exact ⟨fun value _ => value, fun all => all hn⟩
+
+public theorem ite_true_left : type_of% @_root_.ite_true_left := by
+  intro p q d
+  cases d with
+  | isTrue h => exact ⟨fun _ hn => (hn h).elim, fun _ => True.intro⟩
+  | isFalse hn => exact ⟨fun value _ => value, fun all => all hn⟩
+
+public theorem ite_self_left : type_of% @_root_.ite_self_left := by
+  intro p q d
+  cases d with
+  | isTrue h => exact ⟨fun _ hn => (hn h).elim, fun _ => h⟩
+  | isFalse hn => exact ⟨fun value _ => value, fun all => all hn⟩
+
+public theorem left_eq_dite_iff : type_of% @_root_.left_eq_dite_iff := by
+  intro α p d x y
+  cases d with
+  | isTrue h => exact ⟨fun _ hn => (hn h).elim, fun _ => rfl⟩
+  | isFalse hn => exact ⟨fun value _ => value, fun all => all hn⟩
+
+public theorem left_eq_ite_iff : type_of% @_root_.left_eq_ite_iff := by
+  intro α p d x y
+  cases d with
+  | isTrue h => exact ⟨fun _ hn => (hn h).elim, fun _ => rfl⟩
+  | isFalse hn => exact ⟨fun value _ => value, fun all => all hn⟩
+
+public theorem left_iff_dite_iff : type_of% @_root_.left_iff_dite_iff := by
+  intro p d x y
+  cases d with
+  | isTrue h => exact ⟨fun _ hn => (hn h).elim, fun _ => Iff.rfl⟩
+  | isFalse hn => exact ⟨fun value _ => value, fun all => all hn⟩
+
 public theorem ite_not_self_left {p : Prop} [d : Decidable p] {q : Prop} : (if p then ¬p else q) ↔ ¬p ∧ q := by
   cases d with
   | isTrue h => exact ⟨fun n => (n h).elim, And.left⟩

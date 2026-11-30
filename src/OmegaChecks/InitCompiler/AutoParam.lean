@@ -147,31 +147,13 @@ public def controlParsers := [
 
 public def controlTokens := ["if", "then", "else"]
 
-public def pinnedTacticDescriptors := #[
-  `Lean.Parser.Tactic.constructor, `Lean.Parser.Tactic.constructorBang,
-  `Lean.Parser.Tactic.bvTypes,
-  `Lean.Parser.Tactic.elimTarget,
-  `Lean.Parser.Tactic.rwRule,
-  `Lean.Parser.Tactic.rwRuleSeq,
-  `Lean.Parser.Tactic.posConfigItem,
-  `Lean.Parser.Tactic.valConfigItem,
-  `Lean.Parser.Tactic.negConfigItem,
-  `Lean.Parser.Tactic.configItem,
-  `Lean.Parser.Tactic.optConfig,
-  `Lean.Parser.Tactic.locationType,
-  `Lean.Parser.Tactic.locationHyp,
-  `Lean.Parser.Tactic.locationWildcard,
-  `Lean.Parser.Tactic.location,
-  `Lean.Parser.Tactic.simpErase,
-  `Lean.Parser.Tactic.simpPre,
-  `Lean.Parser.Tactic.simpPost,
-  `Lean.Parser.Tactic.simpLemma,
-  `Lean.Parser.Tactic.discharger,
-  `Lean.Parser.Tactic.dsimpArg,
-  `Lean.Parser.Tactic.dsimpArgs,
-  `Lean.Parser.Tactic.simpStar,
-  `Lean.Parser.Tactic.simpArg,
-  `Lean.Parser.Tactic.simpArgs]
+/-- The ordinary tactic module exposes the pinned parser descriptors for which
+both the public declaration and its strict translation are installed. -/
+public def pinnedTacticDescriptors (reference strict : Environment) : Array Name := Id.run do
+  let some owner := reference.getModuleIdx? `Init.Tactics | return #[]
+  return (metaExt.getModuleEntries reference owner).filter fun name =>
+    strict.contains (`Omega ++ name) && (reference.find? name).any fun info =>
+      info.isDefinition && (info.type.isConstOf `Lean.ParserDescr || info.type.isConstOf `Lean.TrailingParserDescr)
 
 public def rcasesParsers := #[
   `Lean.Parser.Tactic.rcasesPat.quot,
@@ -715,7 +697,7 @@ private def checkNativeSyntax (strict reference : Environment) : IO Unit := do
   -- Typed Omega descriptors compile their string constants to private lifted values.
   -- Count the exact module-local IR reachable from each checked public descriptor.
   let localCode : NameMap IR.Decl := exported.foldl (fun m d => m.insert d.name d) {}
-  let roots := (pinnedTacticDescriptors.map (`Omega ++ ·)).filter strict.contains
+  let roots := (pinnedTacticDescriptors reference strict).map (`Omega ++ ·)
   let mut queue := roots.toList
   let mut lifted : NameSet := {}
   while let head :: tail := queue do
@@ -728,7 +710,7 @@ private def checkNativeSyntax (strict reference : Environment) : IO Unit := do
   let owned := ((expected.toList.toArray.map Prod.fst).filter (!shared.contains ·)) ++ lifted.toArray
   unless marked == owned.qsort Name.quickLt &&
       (metaExt.getModuleEntries strict owner).qsort Name.quickLt ==
-        (frontendRoots ++ (pinnedTacticDescriptors.map (`Omega ++ ·)).filter strict.contains).qsort Name.quickLt do
+        (frontendRoots ++ roots).qsort Name.quickLt do
     throw <| IO.userError s!"incorrect native frontend declaration set: missing {owned.filter (!marked.contains ·)}, extra {marked.filter (!owned.contains ·)}"
   for (name, code) in expected do
     let entries ← if shared.contains name then do

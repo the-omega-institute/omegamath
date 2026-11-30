@@ -44,6 +44,17 @@ private def forallConstructors (type : Expr) (check : Expr → MetaM Bool) : Met
       return false
   return true
 
+/-- Check the equation in a branch whose input would be strictly below zero. -/
+private def equalBelowZero (actual expected index bound : Expr) : MetaM Bool := do
+  let type ← Meta.inferType actual
+  let level ← Meta.getLevel type
+  let goal := mkApp3 (mkConst `Eq [level]) type actual expected
+  let impossible := mkApp2 (mkConst `Omega.Nat.not_succ_le_zero) index bound
+  let proof := mkApp2 (mkConst `Omega.False.elim [.zero]) goal impossible
+  let env ← getEnv
+  let ctx ← getLCtx
+  return (Kernel.check env ctx proof).toOption.any (Kernel.isDefEqGuarded env ctx goal)
+
 /-- A bounded index has one constructor. Its natural field is either zero or a successor.
 For an empty bound, the proof field itself supplies a kernel-checked contradiction. -/
 private def checkFinEquations (fn body : Expr) (args : Array Expr) (index : Expr) : MetaM Bool := do
@@ -62,12 +73,8 @@ private def checkFinEquations (fn body : Expr) (args : Array Expr) (index : Expr
       let expected := mkAppN body full
       let ctx ← getLCtx
       if Kernel.isDefEqGuarded env ctx actual expected then return true
-      let t ← Meta.inferType actual
-      let u ← Meta.getLevel t
-      let goal := mkApp3 (mkConst `Eq [u]) t actual expected
-      let impossible := mkApp2 (mkConst `Omega.Nat.not_succ_le_zero) val h
-      let derivation := mkApp2 (mkConst `Omega.False.elim [.zero]) goal impossible
-      return (Kernel.check env ctx derivation).toOption.any (Kernel.isDefEqGuarded env ctx goal)
+      equalBelowZero actual expected val h
+
 
 /-- Compare the official one-step equation with the strict function at each constructor.
 Specializing the structural argument before the remaining binders preserves dependent indices. -/
@@ -91,7 +98,10 @@ public def checkConstructorEquations (name : Name) (levelParams : List Name) (ty
         let compare := fun (xs : Array Expr) => do
           return Kernel.isDefEqGuarded (← getEnv) (← getLCtx) (mkAppN fn xs) (mkAppN body xs)
         Meta.forallTelescope remaining fun suffix _ => do
-          if ← compare (args ++ suffix) then return true
+          let full := args ++ suffix
+          if ← compare full then return true
+          if let #[index, bound] := suffix then
+            if ← equalBelowZero (mkAppN fn full) (mkAppN body full) index bound then return true
           if let #[index] := suffix then
             if ← checkFinEquations fn body args index then return true
           if remaining.isForall then

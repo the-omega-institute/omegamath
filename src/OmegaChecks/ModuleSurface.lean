@@ -1073,7 +1073,7 @@ private def checkElaboration (env full : Environment) (reference? : Option Envir
           unless expected.qsort Name.quickLt == actual.qsort Name.quickLt do
             throw <| IO.userError s!"incorrect sorting default tactic registrations in {owner} at {repr level}"
         continue
-      if owner == `OmegaInit.Notation || hasBinderSyntax then
+      if #[`OmegaInit.Notation, `OmegaInit.Core].contains owner || hasBinderSyntax then
         let ref ← importModules #[{module := counterpart owner, importAll := true}] {} (level := .private)
         let some src := ref.getModuleIdx? (counterpart owner) | throw <| IO.userError "missing notation owner"
         let pinned := (metaExt.getModuleEntries ref src).map InitKernelPort.portName
@@ -1084,9 +1084,9 @@ private def checkElaboration (env full : Environment) (reference? : Option Envir
           throw <| IO.userError s!"incorrect pinned meta registrations for {owner}: missing {expected.filter (!actual.contains ·)}, extra {actual.filter (!expected.contains ·)}"
         continue
       if hasRangeSyntax || hasPermSyntax || hasBinderSyntax || literalSyntax || polymorphicRange || hasTerminationTactics || #[`OmegaInit.Grind.Injective, `OmegaInit.Data.BitVec.Basic].contains owner then continue
-      let descriptors := InitCompiler.AutoParam.pinnedTacticDescriptors.filter fun n => env.contains (InitKernelPort.portName n)
-      let tactics := InitCompiler.AutoParam.frontendRoots ++ descriptors.map InitKernelPort.portName
       let pinned ← importModules #[{module := `Init.Tactics, importAll := true}] {} (level := .private)
+      let descriptors := InitCompiler.AutoParam.pinnedTacticDescriptors pinned env
+      let tactics := InitCompiler.AutoParam.frontendRoots ++ descriptors.map InitKernelPort.portName
       for name in descriptors do
         unless isMarkedMeta pinned name && InitKernelPort.exactDefinition pinned full.toKernelEnv name do
           throw <| IO.userError s!"incorrect pinned tactic descriptor {name}"

@@ -29,8 +29,12 @@ public def main (args : List String) : IO Unit := do
   -- A later Init module can use a namespace prefix as a declaration, as for
   -- Substring.Raw. The same Init facade must be produced for partial builds.
   let initNames ← importModules #[{module := `Init}] {}
+  -- A facade is parsed with the implicit Init import as well as its explicit imports.
+  unsafe enableInitializersExecution
+  let parserEnv ← importModules #[{module := `Init}] {} (loadExts := true)
   let tokens := Parser.getTokenTable reference
-  let identifier := fun (n : Name) => n.toStringWithToken (isToken := fun s => (tokens.find? s).isSome)
+  let defaultTokens := Parser.getTokenTable parserEnv
+  let identifier := fun (n : Name) => n.toStringWithToken (isToken := fun s => (tokens.find? s).isSome || (defaultTokens.find? s).isSome)
   let mut publicImports := #[]
   let mut rows := #[]
   let mut seals := #[]
