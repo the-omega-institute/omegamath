@@ -247,7 +247,7 @@ private def project (source output : System.FilePath) (env pinned : Environment)
   let terminationSyntax := #[`OmegaInit.WFTactics, `OmegaInit.Data.Array.Mem].contains owner
   let syntaxModule := if terminationSyntax then some `OmegaChecks.InitCompiler.TerminationSyntax
     else if owner == `OmegaInit.Data.Array.Subarray then some `OmegaChecks.InitCompiler.SubarraySyntax
-    else if owner == `OmegaInit.Internal.Order.Tactic then some `Init.Internal.Order.Tactic
+    else if #[`OmegaInit.Sym.Simp.SimprocDSL, `OmegaInit.Sym.DSimp.DSimprocDSL, `OmegaInit.Internal.Order.Tactic].contains owner then some (owner.replacePrefix `OmegaInit `Init)
     else if #[`OmegaInit.Simproc, `OmegaInit.CbvSimproc].contains owner then some `OmegaChecks.InitCompiler.SimprocSyntax
     else if owner == `OmegaInit.MacroTrace then some `OmegaChecks.InitCompiler.HostedInterpolation
     else if owner == `OmegaInit.Try then some `Init.Try
@@ -299,7 +299,7 @@ private def project (source output : System.FilePath) (env pinned : Environment)
     let replaced := #[aliasExtension.name, protectedExt.name, reducibilityCoreExt.name, native.name, simp.name]
     -- The host has already imported the pinned global parser. Re-registering it builds
     -- two identical parse trees. Only the strict namespace's scoped parser is additional.
-    let replaced ← if #[`OmegaInit.Simproc, `OmegaInit.CbvSimproc, `OmegaInit.MacroTrace, `OmegaInit.Try, `OmegaInit.Guard, `OmegaInit.Meta, `OmegaInit.Tactics, `OmegaInit.Data.List.Notation].contains owner || hasInterpolation || terminationSyntax then
+    let replaced ← if #[`OmegaInit.Sym.Simp.SimprocDSL, `OmegaInit.Sym.DSimp.DSimprocDSL, `OmegaInit.Simproc, `OmegaInit.CbvSimproc, `OmegaInit.MacroTrace, `OmegaInit.Try, `OmegaInit.Guard, `OmegaInit.Meta, `OmegaInit.Tactics, `OmegaInit.Data.List.Notation].contains owner || hasInterpolation || terminationSyntax then
       pure (replaced.push Parser.parserExtension.ext.name)
     else if hasBitVecNotation then do
       let ext := Parser.parserExtension

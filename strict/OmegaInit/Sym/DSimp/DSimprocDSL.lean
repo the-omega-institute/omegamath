@@ -1,0 +1,28 @@
+/-
+Copyright (c) 2026 Lean FRO, LLC. All Rights Reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Leonardo de Moura
+-/
+module
+prelude
+public import OmegaInit.Tactics
+port_definition Lean.Parser.Category.sym_dsimp_field with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Category.sym_dsimproc with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Command.registerSymDSimp with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Command.symDSimpFieldMaxSteps with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Command.symDSimpFieldPost with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Command.symDSimpFieldPre with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Command.sym_dsimp_field.quot with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Sym.DSimp.andThen with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Sym.DSimp.beta with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Sym.DSimp.dsimprocParen with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Sym.DSimp.ground with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Sym.DSimp.none with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Sym.DSimp.orElse with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Sym.DSimp.proj with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Sym.DSimp.reduceMatch with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Sym.DSimp.sym_dsimproc.quot with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Sym.DSimp.zeta with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Sym.DSimp.zetaDelta with_meta_code keeping_private_names with_pinned_visibility
+
+port_sym_syntax

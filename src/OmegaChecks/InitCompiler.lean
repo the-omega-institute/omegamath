@@ -127,9 +127,11 @@ private def addFrontendMacro (kind expanderName : Name) : CoreM Unit := do
 
 /-- Install the upstream grammar in its declaration order, including its quotation
 parser, while its term macros refer to the strict relations. -/
-@[command_parser, builtin_command_parser] def binderPredicates := leading_parser ("port_binder_predicates" <|> "port_rcases_syntax" <|> "port_extra_tactic_syntax" <|> "port_conv_syntax" <|> "port_extra_notation" <|> "port_list_literal_syntax" <|> "port_meta_syntax" <|> "port_guard_syntax" <|> "port_try_syntax" <|> "port_macro_trace_syntax" <|> "port_cbv_simproc_syntax" <|> "port_order_tactic_syntax" <|> "port_simproc_syntax")
+@[command_parser, builtin_command_parser] def binderPredicates := leading_parser ("port_binder_predicates" <|> "port_rcases_syntax" <|> "port_extra_tactic_syntax" <|> "port_conv_syntax" <|> "port_extra_notation" <|> "port_list_literal_syntax" <|> "port_meta_syntax" <|> "port_guard_syntax" <|> "port_try_syntax" <|> "port_macro_trace_syntax" <|> "port_cbv_simproc_syntax" <|> "port_order_tactic_syntax" <|> "port_simproc_syntax" <|> "port_sym_syntax")
 @[builtin_command_elab binderPredicates] def elabBinderPredicates : CommandElab := fun stx => do
+  let current ← getMainModule
   let owner := match stx[0].getAtomVal with
+    | "port_sym_syntax" => if current == `OmegaInit.Sym.Simp.SimprocDSL then `Init.Sym.Simp.SimprocDSL else `Init.Sym.DSimp.DSimprocDSL
     | "port_simproc_syntax" => `Init.Simproc
     | "port_order_tactic_syntax" => `Init.Internal.Order.Tactic
     | "port_cbv_simproc_syntax" => `Init.CbvSimproc
