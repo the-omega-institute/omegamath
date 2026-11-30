@@ -127,4 +127,9 @@ public def finiteCollectors (env : Environment) (input : Expr) (withinImplementa
       Kernel.isDefEqGuarded env {} input result) do return input
   return result
 
+/-- Preserve public loop and mapping names in the specialized statement consumed by clients. -/
+public def finiteStatement (env : Environment) (ci : ConstantInfo) : IO Expr := do
+  let keepLoop := if ci.name == `Subarray.foldl_toList then some `instIteratorLoopSubarrayIteratorIdOfMonad else none
+  finiteCollectors env ci.type (keepLoop := keepLoop) (publicMap := ci.name == `String.forIn_eq_forIn_chars)
+
 end OmegaChecks.InitCompiler
