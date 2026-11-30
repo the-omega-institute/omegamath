@@ -17,7 +17,15 @@ import OmegaInit.SimpLemmas
 Guard congruence together with the flag observation `GuardTag` is equivalent to
 extensionality for Boolean-valued functions. At equal universe levels, the two
 original statements together are equivalent to naturality of guard under
-predicate-preserving maps. See `OmegaChecks.InitBoundaries.OptionFunctions`. -/
+predicate-preserving maps.
+
+Option.map_id_fun and Option.map_id_fun' have the original type of Option.map_id.
+Option.map_comp_map implies that mapping either path around a commuting square
+gives equal functions. Given Option.map_id_fun, squares through the identity
+recover the full map-comp-map law. Option.not_comp_isNone is equivalent, using
+the strict Option.not_comp_isSome, to double negation preserving the complete
+Option.isSome observation. All six original declarations remain open.
+See OmegaChecks.InitBoundaries.OptionFunctions. -/
 namespace Omega.Option
 
 theorem all_false {α : Type u} {o : Option α} : Eq (Option.all (fun _ => Bool.false) o) (Option.isNone o) :=

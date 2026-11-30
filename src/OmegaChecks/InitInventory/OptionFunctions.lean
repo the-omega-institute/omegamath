@@ -7,7 +7,7 @@ public section
 open Function
 namespace OmegaChecks.InitBoundaries.OptionFunctions
 
-universe u v
+universe u v w x
 
 /-- The two branches of an option eliminator, in the order used by the pinned map. -/
 def eliminate {α : Type u} {β : Sort v} (missing : β) (present : α → β) (x : Option α) : β :=
@@ -52,6 +52,46 @@ theorem twoPointExt (law : type_of% @Option.map_id.{0}) (push : Postcompose.{0,v
     {β : Sort v} (f g : Option Unit → β) (equal : ∀ x, f x = g x) : f = g := by
   refine branchesOfIdentityAndPostcompose law push f g (equal none) ?_
   exact congrArg (fun b (_ : Unit) => b) (equal (some ()))
+
+/-- The two arrows of any composable pair act identically to the other
+two arrows of a commuting square, as whole option maps. -/
+def MapSquares : Prop :=
+  ∀ {α : Type u} {β : Type v} {δ : Type w} {γ : Type x}
+    (f : α → β) (g : β → γ) (k : α → δ) (l : δ → γ),
+    g ∘ f = l ∘ k → Option.map g ∘ Option.map f = Option.map l ∘ Option.map k
+
+theorem mapSquaresOfComposition (left : type_of% @Option.map_comp_map.{u,v,x})
+    (right : type_of% @Option.map_comp_map.{u,w,x}) : MapSquares.{u,v,w,x} := by
+  intro α β δ γ f g k l commutes
+  exact (left f g).trans ((congrArg Option.map commutes).trans (right k l).symm)
+
+/-- Squares whose second path takes the identity on the source recover the entire
+composition law when the strict option map of the identity acts as the identity. -/
+theorem mapCompositionOfSquares (squares : MapSquares.{u,v,u,x})
+    (identity : type_of% @Option.map_id_fun.{u}) : type_of% @Option.map_comp_map.{u,v,x} := by
+  intro α β γ f g
+  exact (squares f g id (g ∘ f) rfl).trans
+    (congrArg (fun step => Option.map (g ∘ f) ∘ step) (@identity α))
+
+/-- Complementing the presence flag twice leaves the complete observation unchanged. -/
+def PresenceInvolution : Prop := ∀ {α : Type u},
+  (fun x : Option α => !(!x.isSome)) = Option.isSome
+
+theorem complementIffInvolution (forward : type_of% @Option.not_comp_isSome.{u}) :
+    (type_of% @Option.not_comp_isNone.{u}) ↔ PresenceInvolution.{u} := by
+  constructor
+  · intro backward α
+    exact (congrArg (fun read : Option α → Bool => Bool.not ∘ read) (@forward α)).trans (@backward α)
+  · intro involution α
+    exact (congrArg (fun read : Option α → Bool => Bool.not ∘ read) (@forward α)).symm.trans (@involution α)
+
+/-- If the presence flag admits a section as a function, the option equation implies
+double Boolean negation as a whole-function identity on that two-element domain. -/
+theorem doubleNegationOfSection (law : PresenceInvolution.{u}) {α : Type u}
+    (s : Bool → Option α) (sectionEq : Option.isSome ∘ s = id) : Bool.not ∘ Bool.not = id := by
+  have restrict := congrArg (fun read : Option α → Bool => read ∘ s) (@law α)
+  have precompose := congrArg (fun flag : Bool → Bool => (Bool.not ∘ Bool.not) ∘ flag) sectionEq
+  exact precompose.symm.trans (restrict.trans sectionEq)
 
 theorem mapIdFunIff : (type_of% @Option.map_id_fun.{u}) ↔ (type_of% @Option.map_id.{u}) := Iff.rfl
 theorem mapIdLambdaIff : (type_of% @Option.map_id_fun'.{u}) ↔ (type_of% @Option.map_id.{u}) := Iff.rfl
