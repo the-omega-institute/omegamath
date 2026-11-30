@@ -110,6 +110,7 @@ public def defeqTagModule (owner : Name) : Bool :=
     `OmegaInit.Data.Int.DivMod.Lemmas,
     `OmegaInit.Data.Range.Polymorphic.Lemmas,
     `OmegaInit.Data.Range.Polymorphic.RangeIterator,
+    `OmegaInit.Data.Int.Linear,
     `OmegaInit.Data.String.Lemmas.Order,
     `OmegaInit.Data.String.Lemmas.FindPos,
     `OmegaInit.Data.String.Termination,
@@ -170,6 +171,7 @@ public def defeqTagModule (owner : Name) : Bool :=
 public def directSimpModule (owner : Name) : Bool :=
   [`OmegaInit.Data.UInt.Bitwise,
     `OmegaInit.Data.Range.Polymorphic.RangeIterator,
+    `OmegaInit.Data.Int.Linear,
     `OmegaInit.Data.String.Lemmas.IsEmpty,
     `OmegaInit.Data.String.Lemmas.Order,
     `OmegaInit.Data.String.Lemmas.FindPos,
