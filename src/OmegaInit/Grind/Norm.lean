@@ -1,6 +1,13 @@
 module
 public import Init.Grind.Norm
-public import OmegaInit.Prelude
+public import OmegaInit.Data.BitVec.Bootstrap
+public import OmegaInit.Data.Int.DivMod.Lemmas
+public import OmegaInit.Data.Int.Lemmas
+public import OmegaInit.Data.Int.Linear
+public import OmegaInit.Data.Int.Pow
+public import OmegaInit.Data.Rat.Lemmas
+public import OmegaInit.Grind.Ring.OfScientific
+public import OmegaInit.Omega
 
 /-! Namespace aliases to the pinned public interface. -/
 public section

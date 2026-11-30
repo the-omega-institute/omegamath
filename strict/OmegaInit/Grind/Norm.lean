@@ -5,7 +5,15 @@ Authors: Leonardo de Moura
 -/
 module
 prelude
-public import OmegaInit.Prelude
+public import OmegaInit.Data.Int.Lemmas
+public import OmegaInit.Data.Int.Linear
+public import OmegaInit.Data.Rat.Lemmas
+public import OmegaInit.Grind.Ring.OfScientific
+public import OmegaInit.Data.Int.Pow
+public import OmegaInit.Data.Int.DivMod.Lemmas
+public import OmegaInit.Data.BitVec.Bootstrap
+public import OmegaInit.Omega
+import OmegaInit.ByCases
 
 port_proof Lean.Grind.imp_false_eq by_reflexivity
 port_proof Nat.lt.eq_1

@@ -1821,6 +1821,14 @@ def check (strict : Environment) (full? : Option Environment := none) : IO (Arra
     let official := counterpart port
     let reference := withImportedAliases (← importModules #[{module := official}] {} (level := .exported))
     try
+      if port == `OmegaInit.Grind.Norm then
+        let source := reference.header.moduleData[(reference.getModuleIdx? official).get!]!.imports
+        let target := strict.header.moduleData[idx]!.imports
+        let names := fun (xs : Array Import) => xs.map fun i =>
+          (i.module, i.isExported, i.isMeta, i.importAll)
+        let expected := source.map fun i => {i with module := i.module.replacePrefix `Init `OmegaInit}
+        unless names target == names expected do
+          throw <| IO.userError s!"grind normalization imports differ from {official}"
       if port == `OmegaInit.Grind.Injective then
         let upstream := `Lean.Grind.leftInvUnexpander
         let target := InitKernelPort.portName upstream
