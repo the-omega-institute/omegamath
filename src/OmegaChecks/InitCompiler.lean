@@ -704,7 +704,7 @@ private def namedAlternativeType (src target : Environment) (type : Expr) : Comm
 @[command_parser, builtin_command_parser] def portPrivate := leading_parser
   "port_private_declaration " >> ident >> optional (" by_reflexivity" <|> " by_pointwise_recursion" <|> " by_sparse_cases" <|> " by_constructive_rules") >>
   optional " keeping_private_names" >> optional (" with_private_proofs " >> sepBy1 ident ",") >>
-  optional (" using " >> termParser) >> optional (" from " >> ident) >> optional " exposing_proof" >>
+  optional (" using " >> termParser) >> optional (" from " >> ident) >> optional (" exposing_proof" <|> " exposing_definition") >>
   optional (" with_native_fix " >> ident) >> optional " with_native_code"
 
 @[builtin_command_elab portPrivate] def elabPortPrivate : CommandElab := fun stx => do
@@ -717,14 +717,17 @@ private def namedAlternativeType (src target : Environment) (type : Expr) : Comm
   unless src.getModuleIdxFor? sourceName == src.getModuleIdx? pinned do throwErrorAt stx[1] "invalid private owner"
   let some ci := src.find? sourceName | throwErrorAt stx[1] "unknown private declaration"
   let name := mkPrivateNameCore owner (omegaName helper)
+  let exposure := stx[7][0].getAtomVal
   let expose := !stx[7].isNone
   if expose then
-    unless ci.isTheorem && !stx[2].isNone &&
-        ["by_reflexivity", "by_constructive_rules"].contains stx[2][0].getAtomVal &&
-        stx[5].isNone && stx[6].isNone do throwError "expected a checked private theorem"
+    let proof := exposure == "exposing_proof"
+    unless (if proof then ci.isTheorem else ci.isDefinition) &&
+        !stx[2].isNone && (stx[2][0].getAtomVal == "by_constructive_rules" ||
+          (proof && stx[2][0].getAtomVal == "by_reflexivity")) &&
+        stx[5].isNone && stx[6].isNone do throwError "expected a checked private declaration of the requested kind"
     let visible ← pinnedEnvironment #[{module := pinned}] .exported
-    unless (visible.find? sourceName).any ConstantInfo.isTheorem do
-      throwError "the pinned interface hides the private equation"
+    unless (visible.find? sourceName).any (fun v => if proof then v.isTheorem else v.isDefinition) do
+      throwError "the pinned interface hides the private declaration"
   unless stx[6].isNone do
     unless stx[2].isNone && stx[4].isNone && stx[5].isNone do
       throwError "specify only one proof implementation"
@@ -834,7 +837,10 @@ private def namedAlternativeType (src target : Environment) (type : Expr) : Comm
           throwError "private fixpoint wrapper does not reduce to the pinned definition"
         pure replacement
       if isMarkedMeta src ci.name then modifyEnv (markMeta · name)
-      Lean.addDecl (.defnDecl {d with name, type, value := body, all := [name]})
+      let decl := Declaration.defnDecl {d with name, type, value := body, all := [name]}
+      if expose then
+        withOptions (fun opts => ResolveName.backward.privateInPublic.set opts true) <| Lean.addDecl decl
+      else Lean.addDecl decl
       if !stx[3].isNone then
         let idx := (src.getModuleIdx? pinned).get!
         let matchers := Meta.Match.Extension.extension.getModuleEntries src idx (level := .private)
