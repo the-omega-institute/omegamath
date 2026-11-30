@@ -168,6 +168,8 @@ public import OmegaInit.Data.String.Lemmas.Intercalate
 public import OmegaInit.Data.String.Lemmas.Iter
 public import OmegaInit.Data.String.Lemmas.Pattern.Char
 public import OmegaInit.Data.String.Lemmas.Pattern.Find.Basic
+public import OmegaInit.Data.String.Lemmas.Pattern.Find.Char
+public import OmegaInit.Data.String.Lemmas.Pattern.Find.Pred
 public import OmegaInit.Data.String.Lemmas.Pattern.Memcmp
 public import OmegaInit.Data.String.Lemmas.Pattern.Split.Basic
 public import OmegaInit.Data.String.Lemmas.Pattern.TakeDrop.Basic

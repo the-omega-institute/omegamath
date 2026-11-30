@@ -146,6 +146,10 @@ private def hasPinnedUnbox (owner : Name) : Bool :=
   #[`OmegaInit.Data.Iterators.Combinators.Monadic.Attach, `OmegaInit.Data.Iterators.Combinators.Monadic.Take,
     `OmegaInit.Data.Range.Polymorphic.RangeIterator, `OmegaInit.Data.Slice.Array.Iterator].contains owner
 
+private def finitePatternFind (owner : Name) : Bool :=
+  owner == `OmegaInit.Data.String.Lemmas.Pattern.Find.Pred ||
+    owner == `OmegaInit.Data.String.Lemmas.Pattern.Find.Char
+
 private def hasPinnedGrindPatterns (owner : Name) : Bool :=
   #[`OmegaInit.Data.Vector.Basic, `OmegaInit.Data.Vector.Lemmas,
     `OmegaInit.Data.Vector.Algebra,
@@ -996,8 +1000,8 @@ private def checkElaboration (env full : Environment) (reference? : Option Envir
       continue
     if hasPinnedDeprecations owner && ext == Linter.deprecatedAttr.ext.name then
       continue
-    if #[`OmegaInit.Data.String.Lemmas.Iterate, `OmegaInit.Data.String.Lemmas.Pattern.Split.Basic,
-        `OmegaInit.Data.Iterators.Lemmas.Producers.List, `OmegaInit.Data.String.Lemmas.Modify, `OmegaInit.Data.Array.MinMax].contains owner &&
+    if (finitePatternFind owner || #[`OmegaInit.Data.String.Lemmas.Iterate, `OmegaInit.Data.String.Lemmas.Pattern.Split.Basic,
+        `OmegaInit.Data.Iterators.Lemmas.Producers.List, `OmegaInit.Data.String.Lemmas.Modify, `OmegaInit.Data.Array.MinMax].contains owner) &&
         ext == Meta.Tactic.Cbv.cbvEvalExt.ext.name then
       continue
     unless entries.isEmpty || supportedExtension ext do
@@ -1240,6 +1244,15 @@ private def checkRewriteEquationType (strict pinned : Environment) (name : Name)
       | some rule => rule.reference
       | none => official
     pure (model, InitKernelPort.translate rename a.type)
+  else if (strict.getModuleIdxFor? name).any (fun idx => finitePatternFind strict.header.moduleNames[idx]!) then do
+    let owner := pinned.header.moduleNames[(pinned.getModuleIdxFor? original).get!]!
+    let model ← importModules #[{module := `OmegaChecks.InitPort.LawfulLoop}, {module := owner}] {}
+    let rename := fun n =>
+      let official := InitKernelPort.originalName n
+      match InitPort.LawfulLoop.finiteInstances.find? (fun r => r.helper == official) with
+      | some rule => rule.reference
+      | none => official
+    pure (model, InitKernelPort.translate rename a.type)
   else pure (pinned, InitKernelPort.translate InitKernelPort.originalName a.type)
   unless a.levelParams == b.levelParams && (Kernel.check model {} ty).isOk &&
       Kernel.isDefEqGuarded model {} ty b.type do
@@ -1361,6 +1374,8 @@ private def checkSimpTheorem (strict pinned : Environment) (idx officialIdx : Mo
         expectedKeys.extract (collect + 1) producer ++ #[.star, .const `Omega.Std.Iter.Total.mk 3] ++
         expectedKeys.extract (collect + 1) (producer - 1) ++ expectedKeys.extract producer expectedKeys.size
     else throw <| IO.userError s!"unexpected split rewrite {n}"
+  if finitePatternFind strict.header.moduleNames[idx]! then
+    checkRewriteEquationType strict pinned name
   if listProducerLemmas strict.header.moduleNames[idx]! then
     if let some (Meta.DiscrTree.Key.const rawHead _) := b.keys[0]? then
       if let some finiteHead := finiteCollectorHead? rawHead then
@@ -1538,11 +1553,15 @@ private def checkSimp (strict reference : Environment) (owner : Name) (idx : Mod
   let entries := ext.getModuleEntries strict idx
   let directRules := OmegaChecks.InitCompiler.RootNames.directSimpModule owner
   let arrayLookup := owner == `OmegaInit.Data.Array.Basic && !entries.isEmpty
-  if arrayLookup || directRules || listProducerLemmas owner || #[`OmegaInit.Data.Int.Cooper, `OmegaInit.BinderNameHint, `OmegaInit.Data.Order.MinMaxOn,
+  if finitePatternFind owner || arrayLookup || directRules || listProducerLemmas owner || #[`OmegaInit.Data.Int.Cooper, `OmegaInit.BinderNameHint, `OmegaInit.Data.Order.MinMaxOn,
       `OmegaInit.Data.String.Lemmas.Iter,
       `OmegaInit.Data.ByteArray.Bootstrap, `OmegaInit.SizeOfLemmas, `OmegaInit.Data.FloatArray.Basic, `OmegaInit.Data.Range.Basic].contains owner then
     let some officialIdx := reference.getModuleIdx? (counterpart owner)
       | throw <| IO.userError s!"missing simp registration owner for {owner}"
+    if finitePatternFind owner then
+      checkCbvRules strict reference idx officialIdx fun head => do
+        guard (head == `String.contains || head == `String.Slice.contains)
+        return InitKernelPort.portName head
     if owner == `OmegaInit.Data.Iterators.Lemmas.Producers.List then
       checkCbvRules strict reference idx officialIdx finiteCollectorHead?
     if owner == `OmegaInit.Data.String.Lemmas.Pattern.Split.Basic then

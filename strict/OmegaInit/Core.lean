@@ -545,7 +545,9 @@ port_definition Thunk.map with_native_code
 port_definition Thunk.bind with_native_code
 port_definition instInhabitedThunk with_native_code
 port_proof instSubsingletonDecidable
-attribute [instance] Omega.instInhabitedThunk Omega.LawfulBEq.toReflBEq Omega.instSubsingletonDecidable Omega.instBEqProd
+port_proof instLawfulBEq by_constructive_casts
+port_proof instLawfulBEqChar by_constructive_rules keeping_private_names with_pinned_visibility
+attribute [instance] Omega.instInhabitedThunk Omega.LawfulBEq.toReflBEq Omega.instLawfulBEq Omega.instLawfulBEqChar Omega.instSubsingletonDecidable Omega.instBEqProd
 
 namespace Omega
 export _root_ (Thunk)
@@ -813,7 +815,6 @@ port_proof BEq.refl by_constructive_rules
 
 port_proof le_of_le_of_eq by_constructive_casts
 
-port_proof instLawfulBEq by_constructive_casts
 
 /- eq_iff_iff
 The reduction propextFromEqIffIff yields propext. -/
@@ -829,7 +830,6 @@ port_deprecation if_pos
 port_deprecation dif_neg
 port_deprecation if_neg
 port_deprecation PUnit.subsingleton
-port_proof instLawfulBEqChar by_constructive_rules keeping_private_names with_pinned_visibility
 
 port_proof Char.mk.inj by_constructive_rules keeping_private_names with_pinned_visibility
 

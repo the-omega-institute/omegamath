@@ -213,19 +213,15 @@ public def finiteInstances : List Rule := [
     ``ToBackwardSearcher.DefaultBackwardSearcher.instIteratorLoopIdSearchStep,
     ``backwardSearchReference, ``backwardSearchImplementation, ``backwardSearchAgreement⟩]
 
-/-- Keep the public loop for a finite mapped iterator at its original call site.
-The extra argument is the instance synthesized for the state of that very loop. -/
-public def finiteMapCall? (call : Expr) : MetaM (Option Expr) := do
-  let head := ``Types.Map.instIteratorLoop
-  unless call.getAppFn.isConstOf head && (← getEnv).contains finiteMapHelper do return none
-  let arity := (← getConstInfo head).type.getForallArity
-  unless call.getAppNumArgs == arity do return none
+/-- Keep the named loop when its particular iterator supplies the termination witness. -/
+public def finiteInstanceCall? (call : Expr) (rule : Rule) : MetaM (Option Expr) := do
+  unless call.getAppFn.isConstOf rule.trigger && (← getEnv).contains rule.helper do return none
   let loop ← Meta.inferType call
   unless loop.isAppOfArity ``IteratorLoop 5 do return none
   let args := loop.getAppArgs
   let finite ← Meta.mkAppOptM ``Finite #[args[0]!, args[1]!, args[2]!, args[3]!]
   let some witness ← Meta.synthInstance? finite | return none
-  return some (mkApp (mkAppN (.const finiteMapHelper call.getAppFn.constLevels!) call.getAppArgs)
+  return some (mkApp (mkAppN (.const rule.helper call.getAppFn.constLevels!) call.getAppArgs)
     (← instantiateMVars witness))
 
 /-- The default operation is selected explicitly in the pinned type of the lawfulness instance. -/

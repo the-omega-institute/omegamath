@@ -57,6 +57,9 @@ public def finiteCollectors (env : Environment) (input : Expr) (withinImplementa
   let used := input.getUsedConstants
   let aliases := used.foldl (init := ({} : NameSet)) fun ns n =>
     if isDefaultLoopAlias env n then ns.insert n else ns
+  let namedLoops := InitPort.LawfulLoop.finiteInstances.filter fun rule =>
+    used.contains rule.trigger && (rule.owner == `Init.Data.String.Pattern.Basic ||
+      (publicMap && rule.helper == InitPort.LawfulLoop.finiteMapHelper))
   let hasLoop := env.contains InitPort.LawfulLoop.helper &&
     (!aliases.isEmpty || used.contains ``Std.IteratorLoop.defaultImplementation ||
       used.contains ``Std.IterM.DefaultConsumers.forIn')
@@ -64,10 +67,10 @@ public def finiteCollectors (env : Environment) (input : Expr) (withinImplementa
   let hasSemiringImage := used.contains ``Grind.CommRing.Expr.denoteSAsRing
   let patterns := InitPort.PatternMatch.rules.filter fun rule => used.contains rule.trigger && env.contains rule.helper
   let hasStringFold := used.any stringFolds.contains
-  unless hasLoop || hasRange || hasStringFold || !patterns.isEmpty || used.any (fun n => (consumerArity? n).isSome) do return input
+  unless !namedLoops.isEmpty || hasLoop || hasRange || hasStringFold || !patterns.isEmpty || used.any (fun n => (consumerArity? n).isSome) do return input
   let rewrite : MetaM Expr := Meta.transform input (pre := fun sub => do
-    if publicMap then
-      if let some finite ← InitPort.LawfulLoop.finiteMapCall? sub then return .done finite
+    for rule in namedLoops do
+      if let some finite ← InitPort.LawfulLoop.finiteInstanceCall? sub rule then return .done finite
     if hasSemiringImage then
       if let some value ← InitPort.PatternMatch.semiringNumeral? sub then return .done value
     if hasRange then
