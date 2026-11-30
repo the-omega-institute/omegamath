@@ -321,4 +321,25 @@ private theorem lengthOfBEq {α : Type u} [BEq α] (xs ys : List α) (h : (xs ==
   intro α _ xs _ ys h
   exact lengthOfBEq xs ys h
 
+public theorem List.mem_reverseAux : type_of% @_root_.List.mem_reverseAux := by
+  intros
+  rw [_root_.List.reverseAux_eq]
+  exact _root_.List.mem_append.trans ⟨fun h => h.imp _root_.List.mem_reverse.mp id,
+    fun h => h.imp _root_.List.mem_reverse.mpr id⟩
+
+public theorem List.tailD_map : type_of% @_root_.List.tailD_map := by
+  intro α β f l l'
+  cases l <;> rfl
+
+public theorem List.mem_partition : type_of% @_root_.List.mem_partition := by
+  intro α l a p
+  rw [_root_.List.partition_eq_filter_filter]
+  constructor
+  · intro ha
+    cases h : p a with
+    | false => exact .inr (_root_.List.mem_filter.mpr ⟨ha, by simp only [Function.comp_apply, h, Bool.not_false]⟩)
+    | true => exact .inl (_root_.List.mem_filter.mpr ⟨ha, h⟩)
+  · intro h
+    exact h.elim (fun x => (_root_.List.mem_filter.mp x).1) (fun x => (_root_.List.mem_filter.mp x).1)
+
 end OmegaChecks.InitPort.Alternatives
