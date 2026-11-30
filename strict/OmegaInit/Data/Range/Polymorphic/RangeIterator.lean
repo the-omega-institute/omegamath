@@ -29,6 +29,10 @@ Std.Rxc.Iterator.mk.injEq, Std.Rxi.Iterator.mk.injEq, Std.Rxo.Iterator.mk.injEq.
 The strict .inj declarations have the pinned types. Both implications of each listed equality are
 checked by hasStrictConstructorIff. -/
 
+port_proof InvImage.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Nat.lt_wfRel.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.Iter.step.eq_1 by_constructive_rules exposing_proof keeping_private_names with_pinned_visibility
+port_proof Std.IterM.step.eq_1 by_constructive_rules exposing_proof keeping_private_names with_pinned_visibility
 port_proof Std.Iter.toIterM.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
 port_proof Std.IterM.DefaultConsumers.forIn'.wf.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
 port_proof Std.IterM.IsPlausibleSkipSuccessorOf.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
