@@ -166,12 +166,13 @@ def official_basis_source(module, deps, exports, seals):
     lines = ["module", *("public import " + n for n in sorted(imports)), *private_imports, "",
              "/-! Namespace aliases to the pinned public interface. -/", "public section",
              *alias_sections(exports)]
-    if module == "OmegaInit.Data.Array.Perm":
-        lines.extend(["", "namespace Omega.Array",
-                      "attribute [scoped term_parser] _root_.Array.«term_~_»",
-                      "attribute [scoped macro Array.«term_~_»] _root_.Array.«_aux_Init_Data_Array_Perm___macroRules_Array_term_~__1»",
-                      "attribute [scoped app_unexpander _root_.Array.Perm] _root_.Array._aux_Init_Data_Array_Perm___unexpand_Array_Perm_1",
-                      "end Omega.Array"])
+    if module in {"OmegaInit.Data.Array.Perm", "OmegaInit.Data.Vector.Perm"}:
+        namespace = module.split(".")[-2]
+        lines.extend(["", f"namespace Omega.{namespace}",
+                      f"attribute [scoped term_parser] _root_.{namespace}.«term_~_»",
+                      f"attribute [scoped macro {namespace}.«term_~_»] _root_.{namespace}.«_aux_Init_Data_{namespace}_Perm___macroRules_{namespace}_term_~__1»",
+                      f"attribute [scoped app_unexpander _root_.{namespace}.Perm] _root_.{namespace}._aux_Init_Data_{namespace}_Perm___unexpand_{namespace}_Perm_1",
+                      f"end Omega.{namespace}"])
     if finite:
         source, namespace, names = finite
         lines.extend(["", f"namespace {namespace}", f"export {source} ({names})", f"end {namespace}"])

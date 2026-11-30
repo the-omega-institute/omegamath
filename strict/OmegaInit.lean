@@ -123,6 +123,8 @@ public import OmegaInit.Data.Vector.Zip
 public import OmegaInit.Data.Vector.Count
 public import OmegaInit.Data.Vector.Find
 public import OmegaInit.Data.Vector.Monadic
+public import OmegaInit.Data.Vector.Algebra
+public import OmegaInit.Data.Vector.Perm
 public import OmegaInit.Data.List.Nat.Prod
 public import OmegaInit.Data.List.Pairwise
 public import OmegaInit.Data.List.Perm

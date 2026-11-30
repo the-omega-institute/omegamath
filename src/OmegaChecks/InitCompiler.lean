@@ -193,27 +193,31 @@ parser, while its term macros refer to the strict relations. -/
     unless subarray do addFrontendMacro `tacticGet_elem_tactic_extensible AutoParam.rangeBound
 
 /-- Register array permutation syntax only inside the array namespace's scoped grammar. -/
-@[command_parser, builtin_command_parser] def permSyntax := leading_parser "port_array_perm_syntax"
+@[command_parser, builtin_command_parser] def permSyntax := leading_parser ("port_array_perm_syntax" <|> "port_vector_perm_syntax")
 
-@[builtin_command_elab permSyntax] def elabPermSyntax : CommandElab := fun _ => do
-  unless (← getMainModule) == `OmegaInit.Data.Array.Perm do throwError "expected the array permutation module"
-  let kind := `Omega.Array.«term_~_»
-  let parserName := `OmegaChecks.InitCompiler.ArrayPermSyntax.permutation
+@[builtin_command_elab permSyntax] def elabPermSyntax : CommandElab := fun stx => do
+  let vector := stx[0].getAtomVal == "port_vector_perm_syntax"
+  let scope := if vector then `Omega.Vector else `Omega.Array
+  let owner := if vector then `OmegaInit.Data.Vector.Perm else `OmegaInit.Data.Array.Perm
+  unless (← getMainModule) == owner do throwError "expected {owner}"
+  let kind := scope ++ `«term_~_»
+  let frontend := `OmegaChecks.InitCompiler.ArrayPermSyntax
+  let parserName := frontend ++ (if vector then `vectorPermutation else `permutation)
   liftCoreM do
     let (leading, p) ← mkParserOfConstant (parserExtension.getState (← getEnv)).categories parserName
-    if leading then throwError "expected a trailing array permutation parser"
+    if leading then throwError "expected a trailing permutation parser"
     for token in p.info.collectTokens [] do
-      modifyEnv fun env => parserExtension.addScopedEntry env `Omega.Array (.token token)
+      modifyEnv fun env => parserExtension.addScopedEntry env scope (.token token)
     modifyEnv fun env => addSyntaxNodeKind env kind
-    modifyEnv fun env => parserExtension.addScopedEntry env `Omega.Array (.parser `term parserName leading p 1000)
-    let expand := `OmegaChecks.InitCompiler.ArrayPermSyntax.expand
+    modifyEnv fun env => parserExtension.addScopedEntry env scope (.parser `term parserName leading p 1000)
+    let expand := frontend ++ (if vector then `vectorExpand else `expand)
     let macroFn : Macro ← unsafe evalConstCheck Macro `Lean.Macro expand
-    modifyEnv fun env => macroAttribute.ext.addScopedEntry env `Omega.Array
+    modifyEnv fun env => macroAttribute.ext.addScopedEntry env scope
       { key := kind, declName := expand, value := macroFn, isBuiltin := false }
-    let unexpand := `OmegaChecks.InitCompiler.ArrayPermSyntax.unexpand
+    let unexpand := frontend ++ (if vector then `vectorUnexpand else `unexpand)
     let printer : PrettyPrinter.Unexpander ← unsafe evalConstCheck PrettyPrinter.Unexpander `Lean.PrettyPrinter.Unexpander unexpand
-    modifyEnv fun env => PrettyPrinter.Delaborator.appUnexpanderAttribute.ext.addScopedEntry env `Omega.Array
-      { key := `Omega.Array.Perm, declName := unexpand, value := printer, isBuiltin := false }
+    modifyEnv fun env => PrettyPrinter.Delaborator.appUnexpanderAttribute.ext.addScopedEntry env scope
+      { key := scope ++ `Perm, declName := unexpand, value := printer, isBuiltin := false }
 
 @[command_parser, builtin_command_parser] def physicalNaturals := leading_parser "port_kernel_naturals"
 @[builtin_command_elab physicalNaturals] def elabPhysicalNaturals : CommandElab := fun _ => installNaturalBootstrap

@@ -146,7 +146,8 @@ private def hasPinnedUnbox (owner : Name) : Bool :=
     `OmegaInit.Data.Range.Polymorphic.RangeIterator, `OmegaInit.Data.Slice.Array.Iterator].contains owner
 
 private def hasPinnedGrindPatterns (owner : Name) : Bool :=
-  #[`OmegaInit.Data.Vector.Count, `OmegaInit.Data.Vector.Find, `OmegaInit.Data.Vector.Monadic,
+  #[`OmegaInit.Data.Vector.Algebra,
+    `OmegaInit.Data.Vector.Count, `OmegaInit.Data.Vector.Find, `OmegaInit.Data.Vector.Monadic,
     `OmegaInit.Data.Vector.Attach, `OmegaInit.Data.Vector.MapIdx, `OmegaInit.Data.Vector.Range, `OmegaInit.Data.Vector.Zip,
     `OmegaInit.Data.Array.Count, `OmegaInit.Data.Array.Find, `OmegaInit.Data.Array.Range,
     `OmegaInit.Data.Dyadic.Basic, `OmegaInit.Data.Array.Sort.Lemmas, `OmegaInit.Data.Rat.Lemmas, `OmegaInit.Data.Array.MapIdx, `OmegaInit.Data.List.MapIdx,
@@ -229,16 +230,19 @@ private def portKey : Meta.DiscrTree.Key → Meta.DiscrTree.Key
   | .proj n field arity => .proj (InitKernelPort.portName n) field arity
   | key => key
 
-/-- Compare each scope and dispatch entry of the pinned array permutation notation.
+/-- Compare each scope and dispatch entry of the pinned permutation notation.
 The two executable descriptors must agree on binding powers and the spelling of the infix. -/
-private def checkArrayPermNotation (env full : Environment) (idx : ModuleIdx) : IO Unit := do
-  let owner := `Init.Data.Array.Perm
+private def checkPermNotation (env full : Environment) (port : Name) (idx : ModuleIdx) : IO Unit := do
+  let owner := counterpart port
+  let vector := owner == `Init.Data.Vector.Perm
+  let scope := if vector then `Vector else `Array
+  let strictScope := InitKernelPort.portName scope
   let ref ← importModules #[{module := owner, importAll := true}] {} (level := .private)
-  let some orig := ref.getModuleIdx? owner | throw <| IO.userError "missing pinned array permutation module"
-  let kind := `Array.«term_~_»
+  let some orig := ref.getModuleIdx? owner | throw <| IO.userError "missing pinned permutation module"
+  let kind := scope ++ `«term_~_»
   let strictKind := InitKernelPort.portName kind
   let frontend := `OmegaChecks.InitCompiler.ArrayPermSyntax
-  let parserName := frontend ++ `permutation
+  let parserName := frontend ++ (if vector then `vectorPermutation else `permutation)
   let readInfix (source : Environment) (name expectedKind : Name) := do
     let d ← IO.ofExcept <| unsafe source.evalConstCheck TrailingParserDescr {} `Lean.TrailingParserDescr name
     let .trailingNode k prec lhs (.binary `andthen (.symbol token) (.cat `term rhs)) := d
@@ -246,9 +250,9 @@ private def checkArrayPermNotation (env full : Environment) (idx : ModuleIdx) : 
     unless k == expectedKind do throw <| IO.userError s!"invalid infix node kind {k}"
     return (prec, lhs, token, rhs)
   let original ← readInfix ref kind kind
-  let printed := frontend ++ `printed
+  let printed := frontend ++ (if vector then `vectorPrinted else `printed)
   unless original == (← readInfix env parserName strictKind) && original == (← readInfix env printed printed) do
-    throw <| IO.userError "array permutation parsing precedence or spelling differs"
+    throw <| IO.userError "permutation parsing precedence or spelling differs"
   let parsers := Parser.parserExtension.ext
   let macros := Elab.macroAttribute.ext.ext
   let printers := PrettyPrinter.Delaborator.appUnexpanderAttribute.ext.ext
@@ -262,33 +266,36 @@ private def checkArrayPermNotation (env full : Environment) (idx : ModuleIdx) : 
     let coherent := match expected, actual with
       | #[.scoped ns (.token tk), .global (.kind k), .scoped parserNs (.parser cat p prio)],
         #[.scoped ns' (.token tk'), .global (.kind k'), .scoped parserNs' (.parser cat' p' prio')] =>
-          ns == `Array && parserNs == ns && ns' == `Omega.Array && parserNs' == ns' &&
+          ns == scope && parserNs == ns && ns' == strictScope && parserNs' == ns' &&
             tk == "~" && tk' == tk && k == kind && k' == strictKind && cat == `term &&
             cat' == cat && p == kind && p' == parserName && prio' == prio
       | _, _ => false
-    unless coherent do throw <| IO.userError "array permutation scoped parser registrations differ"
-    unless checkDispatch (macros.getModuleEntries ref orig (level := level)) `Array kind
-        `Array.«_aux_Init_Data_Array_Perm___macroRules_Array_term_~__1» &&
-        checkDispatch (macros.getModuleEntries env idx (level := level)) `Omega.Array strictKind (frontend ++ `expand) &&
-        checkDispatch (printers.getModuleEntries ref orig (level := level)) `Array `Array.Perm
-          `Array._aux_Init_Data_Array_Perm___unexpand_Array_Perm_1 &&
-        checkDispatch (printers.getModuleEntries env idx (level := level)) `Omega.Array `Omega.Array.Perm
-          (frontend ++ `unexpand) do
-      throw <| IO.userError "array permutation scoped expansion or pretty printing dispatch differs"
+    unless coherent do throw <| IO.userError "permutation scoped parser registrations differ"
+    let macroName := if vector then `Vector.«_aux_Init_Data_Vector_Perm___macroRules_Vector_term_~__1»
+      else `Array.«_aux_Init_Data_Array_Perm___macroRules_Array_term_~__1»
+    let printerName := if vector then `Vector._aux_Init_Data_Vector_Perm___unexpand_Vector_Perm_1
+      else `Array._aux_Init_Data_Array_Perm___unexpand_Array_Perm_1
+    unless checkDispatch (macros.getModuleEntries ref orig (level := level)) scope kind macroName &&
+        checkDispatch (macros.getModuleEntries env idx (level := level)) strictScope strictKind
+          (frontend ++ (if vector then `vectorExpand else `expand)) &&
+        checkDispatch (printers.getModuleEntries ref orig (level := level)) scope (scope ++ `Perm) printerName &&
+        checkDispatch (printers.getModuleEntries env idx (level := level)) strictScope (strictScope ++ `Perm)
+          (frontend ++ (if vector then `vectorUnexpand else `unexpand)) do
+      throw <| IO.userError s!"permutation scoped expansion or pretty printing dispatch differs in {owner}"
     let refls := Meta.Rfl.reflExt.ext
     let #[.global (reflName, keys)] := refls.getModuleEntries ref orig (level := level)
-      | throw <| IO.userError "missing pinned array permutation reflexivity rule"
+      | throw <| IO.userError "missing pinned permutation reflexivity rule"
     let #[.global (strictRefl, strictKeys)] := refls.getModuleEntries env idx (level := level)
-      | throw <| IO.userError "missing array permutation reflexivity rule"
-    unless reflName == `Array.Perm.refl && strictRefl == InitKernelPort.portName reflName &&
+      | throw <| IO.userError "missing permutation reflexivity rule"
+    unless reflName == scope ++ `Perm.refl && strictRefl == InitKernelPort.portName reflName &&
         strictKeys == keys.map portKey do
-      throw <| IO.userError "array permutation reflexivity registration differs"
+      throw <| IO.userError "permutation reflexivity registration differs"
     unless metaExt.getModuleEntries env idx (level := level) == #[strictKind] &&
         (metaExt.getModuleEntries ref orig (level := level)).contains kind do
-      throw <| IO.userError "incorrect array permutation parser declaration visibility"
+      throw <| IO.userError "incorrect permutation parser declaration visibility"
   unless InitKernelPort.exactDefinition ref full.toKernelEnv kind &&
       (IR.findEnvDecl ref kind).isSome && (IR.findEnvDecl env strictKind).isSome do
-    throw <| IO.userError "incorrect array permutation parser implementation"
+    throw <| IO.userError "incorrect permutation parser implementation"
 
 /-- The compiler may specialize a private helper inside a publicly callable definition. -/
 private def checkSpecializations (env : Environment) (owner : Name) : IO Unit := do
@@ -797,8 +804,8 @@ private def checkElaboration (env full : Environment) (reference? : Option Envir
           | _ => false) do throw <| IO.userError "incorrect raw syntax category"
   let hasBinderSyntax := #[`OmegaInit.Conv, `OmegaInit.NotationExtra, `OmegaInit.BinderPredicates, `OmegaInit.RCases, `OmegaInit.TacticsExtra].contains owner
   if hasBinderSyntax then checkPinnedGrammar env owner idx
-  let hasArrayPermSyntax := owner == `OmegaInit.Data.Array.Perm
-  if hasArrayPermSyntax then checkArrayPermNotation env full idx
+  let hasPermSyntax := #[`OmegaInit.Data.Array.Perm, `OmegaInit.Data.Vector.Perm].contains owner
+  if hasPermSyntax then checkPermNotation env full owner idx
   let hasRangeSyntax := #[`OmegaInit.Data.Array.Subarray, `OmegaInit.Data.Range.Basic].contains owner
   if hasRangeSyntax then checkRangeSyntax env owner idx
   let rule := InitCompiler.AutoParam.polymorphicRangeMacros.find? (·.1 == owner)
@@ -846,7 +853,7 @@ private def checkElaboration (env full : Environment) (reference? : Option Envir
     let some ref := reference? | throw <| IO.userError s!"missing pinned literal registrations in {owner}"
     checkLiteralNotation env ref owner idx
   for (kind, count) in extensions do
-    if count != 0 && !(hasRawSyntax && kind == "parser") && !(polymorphicRange && kind == "macro") && !((hasIndexTactic || hasTerminationTactics) && (kind == "parser" || kind == "macro")) && !((hasRangeSyntax || hasArrayPermSyntax || hasBinderSyntax || literalSyntax) && (kind == "parser" || kind == "macro")) then
+    if count != 0 && !(hasRawSyntax && kind == "parser") && !(polymorphicRange && kind == "macro") && !((hasIndexTactic || hasTerminationTactics) && (kind == "parser" || kind == "macro")) && !((hasRangeSyntax || hasPermSyntax || hasBinderSyntax || literalSyntax) && (kind == "parser" || kind == "macro")) then
       throw <| IO.userError s!"no elaboration correspondence for public {kind} entries in {owner}"
   if hasRangeSyntax then
     let some ref := reference? | throw <| IO.userError "missing pinned notation module"
@@ -867,13 +874,13 @@ private def checkElaboration (env full : Environment) (reference? : Option Envir
         throw <| IO.userError s!"incorrect range syntax descriptor {target}"
   for (ext, entries) in env.header.moduleData[idx]!.entries do
     if InitCompiler.GrindHom.isModule owner && InitCompiler.GrindHom.extension ext then continue
-    if hasArrayPermSyntax && ext == Meta.Rfl.reflExt.ext.name then continue
+    if hasPermSyntax && ext == Meta.Rfl.reflExt.ext.name then continue
     if hasRawSyntax && ext == Parser.parserExtension.ext.name then continue
     if (hasIndexTactic || hasTerminationTactics) &&
         #[Parser.parserExtension.ext.name, Elab.macroAttribute.ext.ext.name].contains ext then continue
     if polymorphicRange && ext == Elab.macroAttribute.ext.ext.name then continue
     if (hasRangeSyntax || hasBinderSyntax || literalSyntax) && #[Parser.parserExtension.ext.name, Elab.macroAttribute.ext.ext.name].contains ext then continue
-    if (hasArrayPermSyntax || owner == `OmegaInit.Data.BitVec.Basic) && #[Parser.parserExtension.ext.name, Elab.macroAttribute.ext.ext.name,
+    if (hasPermSyntax || owner == `OmegaInit.Data.BitVec.Basic) && #[Parser.parserExtension.ext.name, Elab.macroAttribute.ext.ext.name,
         PrettyPrinter.Delaborator.appUnexpanderAttribute.ext.ext.name].contains ext then continue
     if [`OmegaInit.Data.Slice.Operations, `OmegaInit.Data.String.Iter.Intercalate].contains owner &&
         ext == Compiler.nospecializeAttr.ext.name then
@@ -914,7 +921,7 @@ private def checkElaboration (env full : Environment) (reference? : Option Envir
         unless expected.qsort Name.quickLt == actual.qsort Name.quickLt do
           throw <| IO.userError s!"incorrect pinned meta registrations for {owner}: missing {expected.filter (!actual.contains ·)}, extra {actual.filter (!expected.contains ·)}"
         continue
-      if hasRangeSyntax || hasArrayPermSyntax || hasBinderSyntax || literalSyntax || polymorphicRange || hasTerminationTactics || #[`OmegaInit.Grind.Injective, `OmegaInit.Data.BitVec.Basic].contains owner then continue
+      if hasRangeSyntax || hasPermSyntax || hasBinderSyntax || literalSyntax || polymorphicRange || hasTerminationTactics || #[`OmegaInit.Grind.Injective, `OmegaInit.Data.BitVec.Basic].contains owner then continue
       let descriptors := InitCompiler.AutoParam.pinnedTacticDescriptors.filter fun n => env.contains (InitKernelPort.portName n)
       let tactics := InitCompiler.AutoParam.frontendRoots ++ descriptors.map InitKernelPort.portName
       let pinned ← importModules #[{module := `Init.Tactics, importAll := true}] {} (level := .private)

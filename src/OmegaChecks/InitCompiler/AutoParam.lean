@@ -298,7 +298,9 @@ public def frontendRoots := convParsers ++ notationExtraParsers ++ convMacros.ma
   terminationParsers ++ (wellFoundedHandlers ++ arrayHandlers).map Prod.snd ++
   tactics ++ bitVecFrontend ++ #[`«termS!_», `OmegaChecks.InitCompiler.HostedInterpolation.expand] ++
   #[`OmegaChecks.InitCompiler.ArrayPermSyntax.permutation, `OmegaChecks.InitCompiler.ArrayPermSyntax.expand,
-    `OmegaChecks.InitCompiler.ArrayPermSyntax.printed, `OmegaChecks.InitCompiler.ArrayPermSyntax.unexpand] ++
+    `OmegaChecks.InitCompiler.ArrayPermSyntax.printed, `OmegaChecks.InitCompiler.ArrayPermSyntax.unexpand,
+    `OmegaChecks.InitCompiler.ArrayPermSyntax.vectorPermutation, `OmegaChecks.InitCompiler.ArrayPermSyntax.vectorExpand,
+    `OmegaChecks.InitCompiler.ArrayPermSyntax.vectorPrinted, `OmegaChecks.InitCompiler.ArrayPermSyntax.vectorUnexpand] ++
   notationRoots `OmegaChecks.InitCompiler.SubarraySyntax sliceNotations ++
   notationRoots `OmegaChecks.InitCompiler.RangeSyntax rangeNotations ++ #[rangeBound, indexTactic] ++
   polymorphicRangeMacros.map (·.2.2) ++ indexSupportMacros.map Prod.snd
