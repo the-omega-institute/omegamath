@@ -1099,7 +1099,7 @@ private def checkElaboration (env full : Environment) (reference? : Option Envir
     if owner == `OmegaInit.Data.Nat.ToString && ext == Meta.Grind.normExt.ext.name then continue
     if hasPinnedGrindPatterns owner &&
         ext == Meta.Grind.grindExt.ext.name then continue
-    if #[`OmegaInit.Ext, `OmegaInit.Data.FloatArray.Basic, `OmegaInit.Data.BitVec.Bootstrap, `OmegaInit.Data.Vector.Lemmas].contains owner && ext == Meta.Ext.extExtension.ext.name then continue
+    if #[`OmegaInit.Ext, `OmegaInit.Data.FloatArray.Basic, `OmegaInit.Data.BitVec.Bootstrap, `OmegaInit.Data.Fin.Lemmas, `OmegaInit.Data.Vector.Lemmas].contains owner && ext == Meta.Ext.extExtension.ext.name then continue
     if #[`OmegaInit.Grind.Cases, `OmegaInit.Ext, `OmegaInit.Grind.Ext].contains owner && ext == Meta.Grind.grindExt.ext.name then continue
     if owner == `OmegaInit.Data.List.Basic &&
         #[Meta.recExt.name, Elab.Structural.eqnInfoExt.name].contains ext then
@@ -1879,7 +1879,7 @@ def check (strict : Environment) (full? : Option Environment := none) : IO (Arra
       if port == `OmegaInit.Grind.Ext || (port == `OmegaInit.Ext && strict.contains `Omega.Prod.ext) then
         let some officialIdx := reference.getModuleIdx? official | throw <| IO.userError s!"missing {official}"
         checkExt strict reference idx officialIdx
-      if #[`OmegaInit.Data.FloatArray.Basic, `OmegaInit.Data.BitVec.Bootstrap, `OmegaInit.Data.Vector.Lemmas].contains port then
+      if #[`OmegaInit.Data.FloatArray.Basic, `OmegaInit.Data.BitVec.Bootstrap, `OmegaInit.Data.Fin.Lemmas, `OmegaInit.Data.Vector.Lemmas].contains port then
         checkExt strict reference idx (reference.getModuleIdx? official).get! (includeGrind := false)
       if port == `OmegaInit.Grind.Cases then
         checkGrindCases strict reference idx (reference.getModuleIdx? official).get!

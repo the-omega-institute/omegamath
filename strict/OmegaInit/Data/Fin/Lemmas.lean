@@ -11,6 +11,7 @@ public import OmegaInit.Data.Fin.Basic
 public import OmegaInit.Data.Nat.PowMod
 public import OmegaInit.Data.Int.Basic
 import OmegaInit.Data.Int.Order
+import OmegaInit.Grind.Util
 
 port_proof Fin.ext
 port_proof Fin.val_cast by_reflexivity
@@ -419,3 +420,5 @@ port_grind_pattern Fin.addCases_left
 port_grind_pattern Fin.addCases_right
 
 port_defeq_tags
+
+port_ext Omega.Fin.ext

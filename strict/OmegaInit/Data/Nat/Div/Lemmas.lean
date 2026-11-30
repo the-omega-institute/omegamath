@@ -1,5 +1,6 @@
 module
 prelude
+import OmegaInit.Data.Nat.Dvd
 import OmegaInit.Data.Nat.Lemmas
 public import OmegaInit.Core
 public import OmegaInit.Data.Nat.Div.Basic
@@ -101,4 +102,21 @@ port_proof Nat.base_induction by_constructive_rules keeping_private_names with_p
 
 namespace Nat
 export _root_.Omega.Nat (base_induction)
+end Nat
+
+private theorem dividedBelow {a b c : Nat} (h : Nat.lt a c) : Nat.lt (Nat.div a b) c :=
+  Omega.Nat.lt_of_le_of_lt (Omega.Nat.div_le_self a b) h
+
+port_proof Nat.div_lt_of_lt using dividedBelow
+port_proof Nat.div_mod_eq_div by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Nat.div_mod_eq_mod_div_mod by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Nat.mod_mod_eq_mod_of_lt_right by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Nat.mod_mod_eq_mod_mod_mod by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Nat.mod_mod_eq_mod_mod_of_dvd by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Nat.mod_mod_of_dvd' by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Nat.mod_mod_eq_mod_mod_mod_of_dvd by_constructive_rules keeping_private_names with_pinned_visibility
+
+namespace Nat
+export _root_.Omega.Nat (div_lt_of_lt div_mod_eq_div div_mod_eq_mod_div_mod mod_mod_eq_mod_of_lt_right
+  mod_mod_eq_mod_mod_mod mod_mod_eq_mod_mod_of_dvd mod_mod_of_dvd' mod_mod_eq_mod_mod_mod_of_dvd)
 end Nat

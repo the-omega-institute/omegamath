@@ -582,7 +582,7 @@ port_definition Nat.instTransLtLe with_native_code keeping_private_names with_pi
 port_definition Nat.instTransLeLt with_native_code keeping_private_names with_pinned_visibility
 attribute [instance] Omega.Nat.instLawfulBEq Omega.Nat.instLawfulIdentityHAddOfNat
   Omega.Nat.instCommutativeHAdd Omega.Nat.instAssociativeHAdd Omega.Nat.instCommutativeHMul
-  Omega.Nat.instLawfulIdentityHMulOfNat Omega.Nat.instAssociativeHMul Omega.Nat.instTransLe Omega.Nat.instTransLtLe Omega.Nat.instTransLeLt Omega.Nat.instNeZeroSucc Omega.Nat.instMax
+  Omega.Nat.instLawfulIdentityHMulOfNat Omega.Nat.instAssociativeHMul Omega.Nat.instTransLe Omega.Nat.instTransLtLe Omega.Nat.instTransLeLt Omega.Nat.instNeZeroSucc
 port_proof Nat.le_of_succ_le
 port_proof Nat.le_of_lt
 port_proof Nat.ne_of_lt
@@ -980,4 +980,12 @@ port_proof Nat.exists_eq_succ_of_ne_zero by_constructive_rules keeping_private_n
 
 namespace Nat
 export _root_.Omega.Nat (exists_eq_succ_of_ne_zero one_ne_zero)
+end Nat
+
+
+port_proof Nat.instNeZeroHPow by_constructive_rules keeping_private_names with_pinned_visibility
+attribute [instance] Omega.Nat.instNeZeroHPow Omega.Nat.instMax
+
+namespace Nat
+export _root_.Omega.Nat (instNeZeroHPow)
 end Nat
