@@ -167,3 +167,5 @@ port_definition Int.toNat.match_1 with_native_code with_pinned_visibility
 Int.negSucc.injEq, Int.ofNat.injEq.
 The strict .inj declarations have the pinned types. Both implications of each listed equality are
 checked by hasStrictConstructorIff. -/
+
+port_definition Int.toNat? with_native_code keeping_private_names with_pinned_visibility
