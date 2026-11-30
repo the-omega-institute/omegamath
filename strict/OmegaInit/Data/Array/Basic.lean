@@ -130,6 +130,11 @@ port_proof Array.reverse.loop.eq_def by_constructive_casts
 port_native_records Array.Mem
 port_definition Array.instMembership with_native_code
 port_definition Array.uget with_native_code keeping_private_names with_pinned_visibility
+@[extern "omega_word_Array_ugetBorrowed"] public unsafe opaque Omega.Array.ugetBorrowed
+    {α : Type u} (xs : @& Omega.Array α) (i : Omega.USize)
+    (h : @Omega.LT.lt Nat Omega.instLTNat (Omega.USize.toNat i) (Omega.Array.size xs)) : α :=
+  Omega.Array.uget xs i h
+
 port_definition Array.uset with_native_code keeping_private_names with_pinned_visibility
 port_proof Array.uget.eq_1 by_reflexivity
 port_definition Array.instGetElemUSizeLtNatToNatSize with_native_code keeping_private_names with_pinned_visibility
@@ -420,6 +425,11 @@ port_alternative_definition Array.foldlMUnsafe from OmegaChecks.InitPort.Alterna
 port_alternative_definition Array.foldrMUnsafe from OmegaChecks.InitPort.Alternatives.WordFold
 port_alternative_definition Array.forIn'Unsafe from OmegaChecks.InitPort.Alternatives.WordForIn
 port_alternative_definition Array.modifyMUnsafe from OmegaChecks.InitPort.Alternatives.ArrayWord
+
+/- `Array.mapMUnsafe` and `Array.mapFinIdxMUnsafe` exit through an unchecked type cast when
+the machine-word length is zero. At natural length `USize.size`, the zero-step exit would
+return a nonempty array of `Empty` after mapping `Unit` to `Empty`. The witnesses
+`OmegaChecks.InitBoundaries.ArrayCasts.map` and `mapIndexed` cover this case. -/
 
 port_direct_simp_rules
 port_defeq_tags

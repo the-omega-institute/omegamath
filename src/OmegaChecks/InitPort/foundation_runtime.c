@@ -131,6 +131,12 @@ LEAN_EXPORT lean_obj_res omega_word_Array_mapMonoM(lean_obj_arg monad, lean_obj_
     return omega_array_map_mono_m(monad, xs, f);
 }
 
+LEAN_EXPORT b_lean_obj_res omega_word_Array_ugetBorrowed(b_lean_obj_arg xs, lean_obj_arg index) {
+    b_lean_obj_arg cell = omega_array_list_at(xs, index);
+    lean_dec(index);
+    return lean_ctor_get(cell, 0);
+}
+
 LEAN_EXPORT lean_obj_res omega_word_Array_set(lean_obj_arg xs, b_lean_obj_arg i, lean_obj_arg value) {
     return omega_array_list_set_at(xs, lean_unbox(i), value);
 }
