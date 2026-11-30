@@ -115,6 +115,7 @@ public def defeqTagModule (owner : Name) : Bool :=
     `OmegaInit.Data.List.Sort.Lemmas,
     `OmegaInit.Data.List.SplitOn.Lemmas,
     `OmegaInit.Data.List.TakeDrop,
+    `OmegaInit.Data.OfScientific,
     `OmegaInit.Data.Option.Attach,
     `OmegaInit.Data.Option.Lemmas,
     `OmegaInit.Data.Range.Polymorphic.BitVec,

@@ -35,3 +35,12 @@ attribute [instance] Omega.instNonemptyFloat32
 
 /- Open: Float32.ofModel.injEq equates two propositions. Its pinned proof uses
 propext. Float32.ofModel.inj gives injectivity of the model constructor. -/
+
+port_definition Float32.div with_native_code keeping_private_names with_pinned_visibility
+port_definition instDivFloat32 with_native_code keeping_private_names with_pinned_visibility
+port_definition Float32.mul with_native_code keeping_private_names with_pinned_visibility
+port_definition instMulFloat32 with_native_code keeping_private_names with_pinned_visibility
+port_definition UInt64.toFloat32 with_native_code keeping_private_names with_pinned_visibility
+port_definition Float32.neg with_native_code keeping_private_names with_pinned_visibility
+
+attribute [instance] Omega.instMulFloat32 Omega.instDivFloat32

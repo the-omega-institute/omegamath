@@ -119,6 +119,7 @@ public import OmegaInit.Data.List.ToArray
 public import OmegaInit.Data.List.ToArrayImpl
 public import OmegaInit.Data.List.Zip
 public import OmegaInit.Data.Nat
+public import OmegaInit.Data.OfScientific
 public import OmegaInit.Data.Option
 public import OmegaInit.Data.Option.Array
 public import OmegaInit.Data.Option.Attach
