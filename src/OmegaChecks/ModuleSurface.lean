@@ -152,7 +152,8 @@ private def finitePatternFind (owner : Name) : Bool :=
     owner == `OmegaInit.Data.String.Lemmas.Pattern.Find.Char
 
 private def hasPinnedGrindPatterns (owner : Name) : Bool :=
-  #[`OmegaInit.Data.BitVec.Bootstrap, `OmegaInit.Data.BitVec.Lemmas,
+  #[`OmegaInit.Data.Int.Basic,
+    `OmegaInit.Data.BitVec.Bootstrap, `OmegaInit.Data.BitVec.Lemmas,
     `OmegaInit.Data.String.Termination,
     `OmegaInit.Data.Vector.Basic,
     `OmegaInit.Data.Vector.Lemmas,
@@ -1075,7 +1076,7 @@ private def checkElaboration (env full : Environment) (reference? : Option Envir
       continue
     if owner == `OmegaInit.Data.Nat.Sqrt.Lemmas && ext == backwardDefeqAttr.ext.name then
       continue
-    if (OmegaChecks.InitCompiler.RootNames.defeqTagModule owner || #[`OmegaInit.Data.Int.Basic, `OmegaInit.Data.Array.Basic, `OmegaInit.Data.FloatArray.Basic].contains owner) &&
+    if (OmegaChecks.InitCompiler.RootNames.defeqTagModule owner || #[`OmegaInit.Data.Array.Basic, `OmegaInit.Data.FloatArray.Basic].contains owner) &&
         #[defeqAttr.ext.name, backwardDefeqAttr.ext.name].contains ext then
       continue
     if owner == `OmegaInit.Data.ByteArray.Bootstrap && ext == Meta.funIndInfoExt.name then
@@ -1741,23 +1742,7 @@ private def checkSimp (strict reference : Environment) (owner : Name) (idx : Mod
           throw <| IO.userError s!"simp unfolding differs for {n}"
       | _, _ => throw <| IO.userError s!"simp entry kind differs in {owner}"
     return
-  if owner == `OmegaInit.Data.Int.Basic then
-    let some officialIdx := reference.getModuleIdx? (counterpart owner)
-      | throw <| IO.userError s!"missing integer cast registration module {owner}"
-    let castRules := fun (es : Array (ScopedEnvExtension.Entry Meta.SimpEntry)) (name : Name) =>
-      es.filterMap fun
-        | .global (.thm rule) => if rule.origin.key == name then some rule else none
-        | _ => none
-    for name in [`Int.cast_eq, `Int.ofNat_eq_natCast] do
-      let #[actual] := castRules entries (InitKernelPort.portName name)
-        | throw <| IO.userError s!"missing or repeated strict {name} simplifier rule"
-      let #[expected] := castRules (ext.getModuleEntries reference officialIdx) name
-        | throw <| IO.userError s!"missing or repeated pinned {name} simplifier rule"
-      checkSimpTheorem strict reference idx officialIdx actual expected
   for entry in entries do
-    if owner == `OmegaInit.Data.Int.Basic then
-      if let .global (.thm rule) := entry then
-        if [`Omega.Int.cast_eq, `Omega.Int.ofNat_eq_natCast].contains rule.origin.key then continue
     -- Unfolding a public definition needs the same upstream instruction and the
     -- definition-level body check. The public rule must not reveal a sealed implementation.
     let .global (.toUnfold name) := entry
@@ -1899,11 +1884,11 @@ def check (strict : Environment) (full? : Option Environment := none) : IO (Arra
             | (.global a, .global b) => a == InitKernelPort.portName b
             | _ => false) do
           throw <| IO.userError s!"cbv_opaque registrations differ in {port}"
-      if #[`OmegaInit.Data.Int.Basic, `OmegaInit.Data.Array.Basic, `OmegaInit.Data.FloatArray.Basic].contains port then
+      if #[`OmegaInit.Data.Array.Basic, `OmegaInit.Data.FloatArray.Basic].contains port then
         let some sourceIdx := reference.getModuleIdx? official | throw <| IO.userError s!"missing {official}"
         for tag in #[defeqAttr, backwardDefeqAttr] do
           let selected := if port == `OmegaInit.Data.FloatArray.Basic then [`FloatArray.markLinear_eq, `FloatArray.propagateMark_eq]
-            else if port == `OmegaInit.Data.Array.Basic then [`Array.uget.eq_1] else [`Int.cast_eq, `Int.ofNat_eq_natCast]
+            else [`Array.uget.eq_1]
           let expected := (tag.ext.getModuleEntries reference sourceIdx).filter selected.contains
           let installed := tag.ext.getModuleEntries strict idx
           unless installed.qsort Name.quickLt == (expected.map InitKernelPort.portName).qsort Name.quickLt do

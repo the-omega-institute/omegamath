@@ -627,12 +627,13 @@ port_proof Nat.le_of_mul_le_mul_left
 port_proof Nat.eq_of_mul_eq_mul_left
 port_private_declaration Nat.sub_eq_iff_eq_add.match_1_1
 port_proof Nat.sub_eq_iff_eq_add
+port_proof Nat.sub_eq_iff_eq_add' by_constructive_rules keeping_private_names with_pinned_visibility
 port_proof Nat.le_of_not_le
 port_proof Nat.mul_sub
 
 public section
 namespace Nat
-export _root_.Omega.Nat (eq_of_mul_eq_mul_left le_of_eq le_of_mul_le_mul_left le_of_not_le mul_sub mul_sub_left_distrib sub_eq_iff_eq_add)
+export _root_.Omega.Nat (eq_of_mul_eq_mul_left le_of_eq le_of_mul_le_mul_left le_of_not_le mul_sub mul_sub_left_distrib sub_eq_iff_eq_add sub_eq_iff_eq_add')
 end Nat
 
 port_proof Nat.succ_ne_self
