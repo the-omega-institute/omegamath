@@ -52,7 +52,7 @@ public def binderAnnotations := #[`optParam, `outParam, `semiOutParam]
 
 /-- These literal kernel names preserve numeral evaluation and the runtime Nat representation. -/
 public def natPrimitives := #[
-  `id,
+  `id, `congrArg,
   `PProd.fst, `PProd.snd,
   -- The elaborator builds constructor eliminators using these literal names once Nat is available.
   `PULift, `PULift.up, `PULift.down, `PULift.rec, `PULift.recOn, `PULift.casesOn,
@@ -72,7 +72,10 @@ public def natPrimitives := #[
   `Unit, `Unit.unit, `absurd, `cast, `cond, `cond.match_1, `eq_of_heq, `heq_of_eq, `instAddNat,
   `instHAdd, `instOfNatNat, `rfl]
 
+/-- Rewrite tactics construct these equality certificates by name. -/
+public def rewriteCasts := #[`Eq.mp, `Eq.mpr]
 private def primitiveName (name : Name) :=
+  rewriteCasts.contains name ||
   [`Nat.div, `Nat.mod, `Nat.gcd, `Nat.xor, `binderNameHint].contains name || taskPrimitives.contains name || thunkPrimitives.contains name ||
     coercionPrimitives.contains name || scientificPrimitives.contains name || binderAnnotations.contains name || natPrimitives.contains name || enumPrimitives.contains name
 
@@ -191,7 +194,7 @@ public def isPrimitive (owner name : Name) : Bool :=
   (owner.getRoot == `OmegaInit && reservedEquation name) ||
   (owner == `OmegaInit.Coe && coercionPrimitives.contains name) ||
   (owner == `OmegaInit.Data.OfScientific.Basic && scientificPrimitives.contains name) ||
-  (owner == `OmegaInit.Core && (taskPrimitives.contains name || thunkPrimitives.contains name || enumPrimitives.contains name)) ||
+  (owner == `OmegaInit.Core && (rewriteCasts.contains name || taskPrimitives.contains name || thunkPrimitives.contains name || enumPrimitives.contains name)) ||
   (owner == `OmegaInit.Prelude && (binderAnnotations.contains name || natPrimitives.contains name || [`Nat.div, `Nat.mod].contains name))
 
 /-- Method lookup uses the structure's physical namespace, even when callers spell its alias. -/

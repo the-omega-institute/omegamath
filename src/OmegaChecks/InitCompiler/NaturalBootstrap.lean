@@ -3,6 +3,7 @@ import all Lean.Environment
 import all Lean.Structure
 public import Lean
 import Lean.Replay
+import Lean.Compiler.LCNF.PhaseExt
 import OmegaChecks.InitCompiler.Layout
 import OmegaChecks.InitCompiler.RootNames
 
@@ -71,12 +72,45 @@ public def checkNaturalBasis (env : Environment) (level : OLeanLevel) : IO Unit 
     unless seen.contains n == (level == .private || basis.exported.contains n) do
       throw <| IO.userError s!"missing {repr level} natural bootstrap declaration {n}"
 
+/-- Reuse the pinned native implementation of physical Lean constants. Publish the
+compiler signatures and interpreter IR without emitting a second copy in OmegaInit. -/
+private def installPhysicalCode (original : Environment) (idx : ModuleIdx)
+    (names : Array Name) : CoreM Unit := do
+  let selected := fun (n : Name) => names.any (·.isPrefixOf n)
+  for d in Compiler.LCNF.baseExt.getModuleEntries original idx (level := .private) do
+    if selected d.name then modifyEnv (Compiler.LCNF.saveBaseDeclCore · d)
+  for d in Compiler.LCNF.monoExt.getModuleEntries original idx (level := .private) do
+    if selected d.name then modifyEnv (Compiler.LCNF.saveMonoDeclCore · d)
+  for sig in Compiler.LCNF.impureSigExt.getModuleEntries original idx (level := .private) do
+    if selected sig.name then modifyEnv (Compiler.LCNF.impureSigExt.addEntry · sig)
+  for decl in IR.declMapExt.getModuleIREntries original idx do
+    if selected decl.name then
+      if Compiler.LCNF.isDeclPublic original decl.name then
+        modifyEnv (Compiler.LCNF.setDeclPublic · decl.name)
+      modifyEnv (IR.declMapExt.addEntry · decl)
+  -- The official compiler can inline a physical function at all of its own call sites.
+  -- Strict callers still need its signature and executable body.
+  for n in names do
+    unless (Compiler.LCNF.getSigCore? original Compiler.LCNF.impureSigExt n).isSome do
+      Lean.compileDecls #[n] (logErrors := true)
+
+/-- Nat division and remainder use their checked strict definitions and the pinned runtime ABI. -/
+public def installDivisionCode (name : Name) : CoreM Unit := do
+  unless #[`Nat.div, `Nat.mod].contains name do throwError "expected a physical division operation"
+  let source ← importModules #[{module := `Init.Prelude, importAll := true, isMeta := true}] {} (level := .private)
+  let idx := (source.getModuleIdx? `Init.Prelude).get!
+  let env ← getEnv
+  let some expected := getExternAttrData? source name | throwError "missing pinned extern for {name}"
+  unless (getExternAttrData? env name).any (·.entries == expected.entries) do throwError "incorrect division runtime for {name}"
+  installPhysicalCode source idx #[name]
+  modifyEnv fun env => PersistentEnvExtension.modifyState noncomputableExt env fun (entries, marked) =>
+    (entries.filter (· != name), marked.erase name)
+
 public def installNaturalBootstrap : CommandElabM Unit := do
   let {terms := entries, exported} ← pinnedNaturalBasis
-  let orig ← importModules #[{module := `Init.Prelude}] {}
+  let orig ← importModules #[{module := `Init.Prelude, importAll := true, isMeta := true}] {} (level := .private)
   let checked ← (← mkEmptyEnvironment).toKernelEnv.replay entries
   let mut env ← getEnv
-  let pkg := env.getModulePackage?
   for (n, _) in entries.toList do
     let some ci := checked.find? n | throwError "bootstrap replay omitted {n}"
     if let some existing := env.find? n then
@@ -100,7 +134,8 @@ public def installNaturalBootstrap : CommandElabM Unit := do
     if entries.contains entry.name then env := classExtension.addEntry env entry
   for (n, status) in reducibilityCoreExt.getModuleEntries orig idx do
     if entries.contains n then env := reducibilityCoreExt.addEntry (asyncDecl := n) env (n, status)
-  setEnv (env.setModulePackage pkg)
+  -- The interpreter resolves these physical builtin declarations in the pinned Lean runtime.
+  setEnv (env.setModulePackage (orig.getModulePackageByIdx? idx))
   liftCoreM <| withExporting do
     for family in #[`Bool, `Nat, `Eq, `PUnit, `PProd, `PULift, `Decidable, `HAdd, `Add, `OfNat, `False, `HEq] do
       let some (.inductInfo ind) := (← getEnv).find? family | continue
@@ -108,10 +143,9 @@ public def installNaturalBootstrap : CommandElabM Unit := do
     for n in #[`Nat.ble, `Nat.beq, `Nat.decEq, `Nat.sub, `Nat.add, `Nat.mul, `Nat.pow] do
       let some attr := getExternAttrData? orig n | throwError "missing pinned extern {n}"
       modifyEnv fun e => externAttr.ext.addEntry (asyncDecl := n) e (n, attr)
-      Lean.compileDecls #[n] (logErrors := true)
 
-    for n in #[`id, `cast, `Eq.ndrec_symm, `Unit.unit, `Decidable.decide, `dite, `PULift.down, `PProd.fst, `PProd.snd, `cond.match_1, `cond, `OfNat.ofNat, `instOfNatNat, `Add.add, `HAdd.hAdd, `instAddNat, `instHAdd] do
-      Lean.compileDecls #[n] (logErrors := true)
+    installPhysicalCode orig idx #[`Nat.ble, `Nat.beq, `Nat.decEq, `Nat.sub, `Nat.add, `Nat.mul, `Nat.pow,
+      `id, `cast, `Eq.ndrec_symm, `Unit.unit, `Decidable.decide, `dite, `PULift.down, `PProd.fst, `PProd.snd, `cond.match_1, `cond, `OfNat.ofNat, `instOfNatNat, `Add.add, `HAdd.hAdd, `instAddNat, `instHAdd]
 
   for name in RootNames.binderAnnotations ++ RootNames.natPrimitives do
     modifyEnv fun e => addAlias e (`Omega ++ name) name

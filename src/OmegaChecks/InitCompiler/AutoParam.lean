@@ -3,6 +3,7 @@ public import Lean
 import all Lean.Compiler.MetaAttr
 import OmegaChecks.InitCompiler.BinderSyntax
 import OmegaChecks.InitCompiler.ExplicitBinderSyntax
+import OmegaChecks.InitCompiler.ExtraTacticSyntax
 import OmegaChecks.InitCompiler.HostedLexDefault
 import OmegaChecks.InitCompiler.SubarraySyntax
 import OmegaChecks.InitCompiler.TerminationSyntax
@@ -17,7 +18,7 @@ open Lean
 namespace OmegaChecks.InitCompiler.AutoParam
 
 public def tactic := `OmegaChecks.InitCompiler.HostedLexDefault.tactic
-public def hostedModules := #[`OmegaChecks.InitCompiler.TerminationSyntax, `OmegaChecks.InitCompiler.ExplicitBinderSyntax, `OmegaChecks.InitCompiler.BinderSyntax, `OmegaChecks.InitCompiler.HostedLexDefault,
+public def hostedModules := #[`OmegaChecks.InitCompiler.ExtraTacticSyntax, `OmegaChecks.InitCompiler.TerminationSyntax, `OmegaChecks.InitCompiler.ExplicitBinderSyntax, `OmegaChecks.InitCompiler.BinderSyntax, `OmegaChecks.InitCompiler.HostedLexDefault,
   `OmegaChecks.InitCompiler.SubarraySyntax,
   `OmegaChecks.InitCompiler.ArrayPermSyntax, `OmegaChecks.InitCompiler.HostedBitVec, `OmegaChecks.InitCompiler.RangeSyntax,
   `OmegaChecks.InitCompiler.HostedInterpolation]
@@ -75,6 +76,7 @@ public def indexSupportMacros := #[
   (`Lean.Parser.Tactic.tacticTrivial, `Lean.Parser.Tactic._aux_Init_Tactics___macroRules_Lean_Parser_Tactic_tacticTrivial_4),
   (`Lean.Parser.Tactic.tacticTrivial, `Lean.Parser.Tactic._aux_Init_Tactics___macroRules_Lean_Parser_Tactic_tacticTrivial_5),
   (`Lean.Parser.Tactic.tacticTrivial, `Lean.Parser.Tactic._aux_Init_Tactics___macroRules_Lean_Parser_Tactic_tacticTrivial_6),
+  (`Lean.Parser.Tactic.tacticNorm_cast__, `Lean.Parser.Tactic._aux_Init_Tactics___macroRules_Lean_Parser_Tactic_tacticNorm_cast___1),
   (`«term‹_›», `«_aux_Init_Tactics___macroRules_term‹_›_1»)]
 public def indexTactic := `tacticGet_elem_tactic_extensible
 public def rangeBound := `OmegaChecks.InitCompiler.RangeSyntax.expandIndexBound
@@ -133,6 +135,15 @@ public def binderActions : Array (Name × Name) := #[
   (`Lean.«binderPred⊇_», `OmegaChecks.InitCompiler.BinderSyntax.superset),
   (`Lean.«binderPred⊃_», `OmegaChecks.InitCompiler.BinderSyntax.strictSuperset)]
 
+/-- Pinned tactics used as the bodies and branches of the extra tactic grammar. -/
+public def controlParsers := [
+  `Lean.Parser.Tactic.intro, `Lean.Parser.Tactic.assumption, `Lean.Parser.Tactic.exact,
+  `Lean.Parser.Tactic.refine, `Lean.Parser.Tactic.case, `Lean.Parser.Tactic.skip,
+  `Lean.Parser.Tactic.fail, `Lean.Parser.Tactic.rwSeq, `Lean.Parser.Tactic.rewriteSeq,
+  `Lean.Parser.Tactic.normCast0, `Lean.Parser.Tactic.tacticNorm_cast__, `Lean.Parser.Tactic.tacIfThenElse, `Lean.Parser.Tactic.tacDepIfThenElse]
+
+public def controlTokens := ["if", "then", "else"]
+
 public def pinnedTacticDescriptors := #[
   `Lean.Parser.Tactic.elimTarget,
   `Lean.Parser.Tactic.rwRule,
@@ -179,6 +190,10 @@ public def extraTacticParsers := #[
   `Lean.Parser.Tactic.tacticApply_mod_cast_]
 
 public def extraTacticMacros := #[
+  (`Lean.Parser.Tactic.tacDepIfThenElse, `OmegaChecks.InitCompiler.ExtraTacticSyntax.depIfThenElse),
+  (`Lean.Parser.Tactic.tacIfThenElse, `OmegaChecks.InitCompiler.ExtraTacticSyntax.ifThenElse),
+  (`Lean.Parser.Tactic.tacticIterate____, `OmegaChecks.InitCompiler.ExtraTacticSyntax.iterate),
+  (`Lean.Parser.Tactic.tacticRw_mod_cast___, `OmegaChecks.InitCompiler.ExtraTacticSyntax.rewriteCasts),
   (`Lean.Parser.Tactic.tacticExact_mod_cast_, `Lean.Parser.Tactic._aux_Init_TacticsExtra___macroRules_Lean_Parser_Tactic_tacticExact_mod_cast__1),
   (`Lean.Parser.Tactic.tacticApply_mod_cast_, `Lean.Parser.Tactic._aux_Init_TacticsExtra___macroRules_Lean_Parser_Tactic_tacticApply_mod_cast__1)]
 
@@ -292,7 +307,7 @@ public def notationExtraMacros := #[
   (`Lean.convCalc_, `Lean._aux_Init_NotationExtra___macroRules_Lean_convCalc__1),
   (`tacticFunext___, `_aux_Init_NotationExtra___macroRules_tacticFunext____1)]
 
-public def frontendRoots := convParsers ++ notationExtraParsers ++ convMacros.map Prod.snd ++
+public def frontendRoots := controlParsers.toArray ++ convParsers ++ notationExtraParsers ++ convMacros.map Prod.snd ++
   (notationExtraMacros.map Prod.snd).toList.eraseDups.toArray ++ rcasesParsers ++ extraTacticParsers ++ extraTacticMacros.map Prod.snd ++ #[`Lean.binderPred.quot, `Lean.«termSatisfies_binder_pred%__»] ++
   binderActions.map Prod.fst ++ binderActions.map Prod.snd ++
   terminationParsers ++ (wellFoundedHandlers ++ arrayHandlers).map Prod.snd ++
@@ -336,7 +351,11 @@ public def hasDefaults (name : Name) :=
     ringSignature name || formatSignature name
 
 public def helperPrefix := mkPrivateNameCore `OmegaInit.Tactics `OmegaInitFrontend
+private def occurrenceSelectors := [`Lean.Meta.Occurrences, `Lean.Meta.Occurrences.all,
+  `Lean.Meta.Occurrences.pos, `Lean.Meta.Occurrences.neg, `Lean.Meta.Occurrences.rec]
 public def carrierName (name : Name) :=
+  -- Lean's configuration evaluator recognizes list constructors by their literal names.
+  [`List, `List.nil, `List.cons, `List.rec].contains name || occurrenceSelectors.contains name ||
   name == `autoParam || (`Lean.Syntax).isPrefixOf name || (`Lean.ParserDescr).isPrefixOf name ||
     [`Lean.TrailingParserDescr, `Lean.Macro, `Lean.PrettyPrinter.Unexpander].contains name
 
@@ -395,7 +414,7 @@ private abbrev Decls := Std.HashMap Name ConstantInfo
 
 private def syntaxClosure (original isolated : Environment) (checkInstalled := false) : CoreM Decls := do
   let mapName := rename original isolated
-  let mut todo := `autoParam :: frontendRoots.toList
+  let mut todo := `autoParam :: occurrenceSelectors ++ frontendRoots.toList
   let mut seen : NameSet := {}
   let mut decls := {}
   while let n :: rest := todo do

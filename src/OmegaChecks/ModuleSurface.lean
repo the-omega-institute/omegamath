@@ -554,7 +554,8 @@ private def checkPinnedGrammar (env : Environment) (owner : Name) (idx : ModuleI
       let matched := (names originals).filter fun entry => selected.any (·.1 == entry.1)
       unless names installed == selected && matched.map Prod.fst == selected.map Prod.fst &&
           (matched.zip selected).all (fun (up, down) =>
-            up.2 == down.2 || mod == `Init.NotationExtra && (`OmegaChecks.InitCompiler.ExplicitBinderSyntax).isPrefixOf down.2) do
+            up.2 == down.2 || mod == `Init.NotationExtra && (`OmegaChecks.InitCompiler.ExplicitBinderSyntax).isPrefixOf down.2 ||
+              mod == `Init.TacticsExtra && (`OmegaChecks.InitCompiler.ExtraTacticSyntax).isPrefixOf down.2) do
         throw <| IO.userError s!"incorrect pinned macro dispatch for {owner}"
       continue
     if mod == `Init.RCases then
@@ -817,16 +818,17 @@ private def checkElaboration (env full : Environment) (reference? : Option Envir
   if hasIndexTactic then
     let upstream ← importModules #[{module := `Init.Tactics}] {}
     let orig := (upstream.getModuleIdx? `Init.Tactics).get!
-    let indexTactic := InitCompiler.AutoParam.indexTactic
+    let controlParsers := InitCompiler.AutoParam.indexTactic :: InitCompiler.AutoParam.controlParsers
     let ext := Parser.parserExtension.ext
     for level in #[OLeanLevel.exported, .server, .private] do
       let expected := (ext.getModuleEntries upstream orig (level := level)).filter fun
-        | .global (.token s) => s == "get_elem_tactic_extensible"
-        | .global (.kind k) => k == indexTactic
-        | .global (.parser cat k _) => cat == `tactic && k == indexTactic
+        | .global (.token s) => s == "get_elem_tactic_extensible" || InitCompiler.AutoParam.controlTokens.contains s
+        | .global (.kind k) => controlParsers.contains k
+        | .global (.parser cat k _) => cat == `tactic && controlParsers.contains k
         | _ => false
       let actual := ext.getModuleEntries env idx (level := level)
-      unless actual.size == 2 && expected.size == 2 && (actual.zip expected).all (fun (a, b) =>
+      unless actual.size == expected.size && controlParsers.all (fun n => expected.any (fun
+          | .global (.parser `tactic k _) => n == k | _ => false)) && (actual.zip expected).all (fun (a, b) =>
         match a, b with
         | .global (.token s), .global (.token t) => s == t
         | .global (.kind k), .global (.kind j) => k == j

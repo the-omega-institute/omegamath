@@ -19,9 +19,8 @@ port_definition Lean.Parser.Tactic.tacticRw_mod_cast___ with_meta_code keeping_p
 
 port_extra_tactic_syntax
 
-/- The original macro bodies below still reach propext. The four grammar descriptors
-are installed at their pinned types. The strict macro registrations for these actions remain open.
+/- Conditional tactics use the strict decision procedure for their condition.
+The pinned Classical fallback for arbitrary propositions requires a classical decision.
+An incomplete branch is rejected when the pinned editor expansion would synthesize a placeholder.
 Lean.Parser.Tactic._aux_Init_TacticsExtra___macroRules_Lean_Parser_Tactic_tacDepIfThenElse_1
-Lean.Parser.Tactic._aux_Init_TacticsExtra___macroRules_Lean_Parser_Tactic_tacIfThenElse_1
-Lean.Parser.Tactic._aux_Init_TacticsExtra___macroRules_Lean_Parser_Tactic_tacticIterate_____1
-Lean.Parser.Tactic._aux_Init_TacticsExtra___macroRules_Lean_Parser_Tactic_tacticRw_mod_cast____1 -/
+Lean.Parser.Tactic._aux_Init_TacticsExtra___macroRules_Lean_Parser_Tactic_tacIfThenElse_1 -/

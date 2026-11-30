@@ -249,6 +249,7 @@ private def project (source output : System.FilePath) (env pinned : Environment)
     else if owner == `OmegaInit.Data.Array.Subarray then some `OmegaChecks.InitCompiler.SubarraySyntax
     else if owner == `OmegaInit.BinderPredicates then some `OmegaChecks.InitCompiler.BinderSyntax
     else if owner == `OmegaInit.NotationExtra then some `OmegaChecks.InitCompiler.ExplicitBinderSyntax
+    else if owner == `OmegaInit.TacticsExtra then some `OmegaChecks.InitCompiler.ExtraTacticSyntax
     else if #[`OmegaInit.Data.Array.Perm, `OmegaInit.Data.Vector.Perm].contains owner then
       some `OmegaChecks.InitCompiler.ArrayPermSyntax
     else if owner == `OmegaInit.Data.Range.Basic then some `OmegaChecks.InitCompiler.RangeSyntax else none

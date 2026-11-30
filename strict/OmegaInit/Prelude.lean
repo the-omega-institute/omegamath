@@ -31,9 +31,6 @@ port_native_records Prod
 
 namespace Omega
 
-theorem congrArg {α : Sort u} {β : Sort v} {a₁ a₂ : α} (f : α → β) (h : Eq a₁ a₂) : Eq (f a₁) (f a₂) :=
-  Eq.rec (motive := fun a₂ _ => Eq (f a₁) (f a₂)) rfl h
-
 inductive True : Prop where
   | intro
 
@@ -269,11 +266,13 @@ theorem ble_eq_true_of_le {n m : Nat} (h : Nat.le n m) : Eq (Nat.ble n m) Bool.t
       (fun e => False.elim (not_succ_le_zero n e)) (fun k _ e => ih k (le_of_succ_le_succ e)) m) n m h
 
 /-- Subtract a positive divisor at most once per remaining fuel unit. -/
-@[extern "lean_nat_div", no_expose] protected def _root_.Nat.div (x y : @& Nat) : Nat :=
+@[extern "lean_nat_div", no_expose] protected noncomputable def _root_.Nat.div (x y : @& Nat) : Nat :=
   Nat.rec zero (fun d _ =>
     Nat.rec (motive := fun _ => Nat → Nat) (fun _ => zero)
       (fun _ previous n => Bool.rec zero (succ (previous (Nat.sub n (succ d)))) (Nat.ble (succ d) n))
       (succ x) x) y
+
+port_kernel_division_code Nat.div
 
 export _root_.Nat (div)
 
@@ -811,8 +810,10 @@ namespace Omega.Nat
 @[expose, irreducible] public protected noncomputable def modCore (x y : @& Nat) : Nat :=
   dite (LT.lt zero y) (fun hy => Nat.modCore.go y hy (succ x) x (Nat.lt_succ_self x)) (fun _ => x)
 
-@[extern "lean_nat_mod", expose] public protected def _root_.Nat.mod : @& Nat → @& Nat → Nat := fun x y =>
+@[extern "lean_nat_mod", expose] public protected noncomputable def _root_.Nat.mod : @& Nat → @& Nat → Nat := fun x y =>
   Nat.casesOn x zero (fun k => ite (LE.le y (succ k)) (Nat.modCore (succ k) y) (succ k))
+
+port_kernel_division_code Nat.mod
 
 export _root_.Nat (mod)
 

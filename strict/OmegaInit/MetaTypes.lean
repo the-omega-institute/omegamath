@@ -5,10 +5,13 @@ Authors: Leonardo de Moura
 -/
 module
 prelude
+public import OmegaInit.Core
 
 noncomputable section
 
 public section
+
+port_inductive Lean.Meta.Occurrences
 
 namespace Omega
 

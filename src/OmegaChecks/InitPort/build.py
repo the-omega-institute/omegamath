@@ -542,6 +542,10 @@ def main():
             "Array.Perm", "Array.Perm.refl", "Array.Perm.symm", "Array.instTransPerm", "Array.«term_~_»"}})
         if array_permutation:
             check_array_permutation({**os.environ, "LEAN_PATH": str(library)})
+        extra_tactics = has_interfaces(product / "inventory.jsonl", {"Init.TacticsExtra": {
+            "Lean.Parser.Tactic.tacticIterate____", "Lean.Parser.Tactic.tacticRw_mod_cast___"}})
+        if extra_tactics:
+            run("lean", HERE / "consumers/ExtraTactics.lean", env={**os.environ, "LEAN_PATH": str(library)})
         subarray_syntax = has_interfaces(product / "inventory.jsonl", {"Init.Data.Array.Subarray": {
             "Array.toSubarray", "Array.«term__[_:_]»", "Array.«term__[_:]»", "Array.«term__[:_]»"}})
         if subarray_syntax:
@@ -615,6 +619,8 @@ def main():
             if bitvec_literals:
                 check_bitvec_literals(hosted_env, "Omega.BitVec")
             run("lean", HERE / "consumers/QuotientConsumer.lean", env=hosted_env)
+            if extra_tactics:
+                run("lean", HERE / "consumers/ExtraTactics.lean", env=hosted_env)
             if array_permutation:
                 check_array_permutation(hosted_env)
             if subarray_syntax:

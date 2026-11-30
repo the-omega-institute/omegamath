@@ -70,12 +70,19 @@ private def addFrontendMacro (kind expanderName : Name) : CoreM Unit := do
   unless (← getMainModule) == `OmegaInit.Tactics do throwError "expected OmegaInit.Tactics"
   liftCoreM <| withExporting do
     AutoParam.install
-    let name := AutoParam.indexTactic
-    let (leading, parser) ← mkParserOfConstant (parserExtension.getState (← getEnv)).categories name
-    unless leading do throwError "expected a leading index tactic"
-    for tk in parser.info.collectTokens [] do Parser.addToken tk .global
-    modifyEnv fun env => addSyntaxNodeKind env name
-    parserExtension.add (.parser `tactic name leading parser 1000) .global
+    let official ← officialEnvironment `Init.Tactics
+    let idx := (official.getModuleIdx? `Init.Tactics).get!
+    let names := AutoParam.indexTactic :: AutoParam.controlParsers
+    for entry in parserExtension.ext.getModuleEntries official idx do
+      match entry with
+      | .global (.token tk) =>
+        if AutoParam.controlTokens.contains tk || tk == "get_elem_tactic_extensible" then Parser.addToken tk .global
+      | .global (.kind name) => if names.contains name then modifyEnv (addSyntaxNodeKind · name)
+      | .global (.parser cat name priority) => if names.contains name then
+        let (leading, parser) ← mkParserOfConstant (parserExtension.getState (← getEnv)).categories name
+        unless cat == `tactic && leading do throwError "unexpected pinned control tactic parser {name}"
+        parserExtension.add (.parser cat name leading parser priority) .global
+      | _ => pure ()
     for (key, action) in AutoParam.indexSupportMacros do addFrontendMacro key action
 
 /-- Attach the pinned grammar and macro extensions at the upstream tactic module's owner. -/
@@ -221,6 +228,10 @@ parser, while its term macros refer to the strict relations. -/
 
 @[command_parser, builtin_command_parser] def physicalNaturals := leading_parser "port_kernel_naturals"
 @[builtin_command_elab physicalNaturals] def elabPhysicalNaturals : CommandElab := fun _ => installNaturalBootstrap
+
+@[command_parser, builtin_command_parser] def physicalDivision := leading_parser "port_kernel_division_code " >> ident
+@[builtin_command_elab physicalDivision] def elabPhysicalDivision : CommandElab := fun stx =>
+  liftCoreM <| installDivisionCode stx[1].getId
 
 open Compiler.LCNF in
 private def installCompiledCode (compiled : Environment) (name : Name) : CoreM Unit := do

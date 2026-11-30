@@ -113,9 +113,16 @@ theorem not_not_intro {p : Prop} (h : p) : Not (Not p) := fun hn => hn h
 
 theorem proof_irrel {a : Prop} (h₁ h₂ : a) : Eq h₁ h₂ := Omega.rfl
 
-def Eq.mp.{u} {α β : Sort u} (h : Eq α β) (a : α) : β := cast h a
+end Omega
 
-def Eq.mpr.{u} {α β : Sort u} (h : Eq α β) (b : β) : α := cast h.symm b
+port_definition Eq.mp with_native_code keeping_private_names with_pinned_visibility
+port_definition Eq.mpr with_native_code keeping_private_names with_pinned_visibility
+
+namespace Omega.Eq
+export _root_.Eq (mp mpr)
+end Omega.Eq
+
+namespace Omega
 
 theorem Eq.substr.{u} {α : Sort u} {p : α → Prop} {a b : α} (h₁ : Eq b a) (h₂ : p a) : p b :=
   Eq.subst h₁.symm h₂
@@ -679,7 +686,7 @@ namespace Bool
 export _root_.Omega.Bool (of_not_eq_false of_not_eq_true)
 end Bool
 namespace Eq
-export _root_.Omega.Eq (comm mp mpr ndrecOn substr to_iff)
+export _root_.Omega.Eq (comm ndrecOn substr to_iff)
 end Eq
 namespace HEq
 export _root_.Omega.HEq (comm ndrec ndrecOn subst symm trans)
