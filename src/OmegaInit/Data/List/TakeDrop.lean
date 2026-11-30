@@ -1,13 +1,15 @@
 module
 public import Init.Data.List.TakeDrop
+public import OmegaInit.BinderPredicates
 public import OmegaInit.Data.List.Basic
+public import OmegaInit.Ext
 public import OmegaInit.GetElem
 
 /-! Namespace aliases to the pinned public interface. -/
 public section
 namespace Omega
-export _root_ (List.splitAt.eq_1)
+export _root_ (List.head?_dropWhile_not.match_1 List.splitAt.eq_1 Option.toList.eq_1 Option.toList.eq_2)
 end Omega
 namespace Omega.List
-export _root_.List (drop_add_one_eq_tail_drop drop_drop drop_eq_getElem_cons drop_eq_nil_iff drop_left drop_length drop_of_length_le drop_one getElem?_take_of_lt length_drop map_drop map_take ne_nil_of_take_ne_nil splitAt_eq takeWhile_append_of_pos takeWhile_cons takeWhile_cons_of_neg takeWhile_cons_of_pos take_append_drop take_append_getElem take_append_getLast take_concat_get take_drop take_eq_nil_of_eq_nil take_left take_length take_of_length_le take_succ_eq_append_getElem)
+export _root_.List (all_takeWhile dropLast_eq_take drop_add_one_eq_tail_drop drop_cons drop_drop drop_eq_extract drop_eq_getElem_cons drop_eq_nil_iff drop_eq_nil_of_eq_nil drop_left drop_left' drop_length drop_of_length_le drop_one drop_tail getElem?_take_of_lt getElem?_take_of_succ head?_takeWhile head_takeWhile length_drop length_lt_of_drop_ne_nil lt_length_of_take_ne_self map_drop map_take ne_nil_of_drop_ne_nil ne_nil_of_take_ne_nil replace_takeWhile splitAt_eq tail_drop takeWhile_append takeWhile_append_of_pos takeWhile_cons takeWhile_cons_of_neg takeWhile_cons_of_pos takeWhile_filter takeWhile_filterMap takeWhile_map takeWhile_replicate takeWhile_replicate_eq_filter take_add_one take_append_drop take_append_getElem take_append_getLast take_append_getLast? take_concat_get take_cons take_drop take_eq_nil_iff take_eq_nil_of_eq_nil take_left take_left' take_length take_of_length_le take_set take_succ take_succ_eq_append_getElem take_takeWhile)
 end Omega.List

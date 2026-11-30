@@ -232,6 +232,11 @@ public theorem List.dropWhile_filter : type_of% @_root_.List.dropWhile_filter :=
       simp only [List.filter_cons, List.dropWhile_cons, hp, hq, Bool.not_true, Bool.not_false,
         Bool.true_or, Bool.false_or, Bool.false_eq_true, ite_true, ite_false, ih]
 
+public theorem List.head_takeWhile._proof_1 : type_of% @_root_.List.head_takeWhile._proof_1 := by
+  intro α p l h empty
+  cases empty
+  exact h rfl
+
 public theorem List.head_takeWhile : type_of% @_root_.List.head_takeWhile := by
   intro α p xs present
   cases xs with

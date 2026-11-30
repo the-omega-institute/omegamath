@@ -6,6 +6,11 @@ Authors: Markus Himmel
 module
 
 prelude
+import OmegaInit.Data.BitVec.Bitblast
+import all OmegaInit.Data.SInt.Basic
+import all OmegaInit.Data.BitVec.Lemmas
+import all OmegaInit.Data.BitVec.Basic
+import all OmegaInit.Data.UInt.Basic
 import OmegaInit.Data.BitVec.Bootstrap
 import OmegaInit.Data.BitVec.Lemmas
 import OmegaInit.Data.UInt.Bitwise
@@ -135,6 +140,15 @@ port_proof USize.toISize_not by_constructive_rules keeping_private_names with_pi
 port_proof USize.toISize_or by_constructive_rules keeping_private_names with_pinned_visibility
 port_proof USize.toISize_xor by_constructive_rules keeping_private_names with_pinned_visibility
 
-attribute [backward_defeq] Omega.Bool.toISize.eq_1
+
+port_proof ISize.ofBitVec_intMax by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof ISize.shiftLeft_or by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int16.shiftLeft_or by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int32.shiftLeft_or by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int64.shiftLeft_or by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int8.shiftLeft_or by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition commandDeclare_bitwise_int_theorems__ with_native_code keeping_private_names with_pinned_visibility
 
 port_direct_simp_rules
+
+port_defeq_tags
