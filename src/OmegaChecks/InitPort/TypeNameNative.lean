@@ -10,7 +10,11 @@ meta import OmegaChecks.InitPort.NativeState
 open Lean Compiler.LCNF OmegaChecks.InitPort
 
 public unsafe def main (args : List String) : IO Unit := do
-  let [lib, output] := args | throw <| IO.userError "expected strict library and C output"
+  let lib :: output :: rest := args | throw <| IO.userError "expected strict library and C output"
+  let mixed ← match rest with
+    | [] => pure none
+    | [seed, dest] => pure (some (System.FilePath.mk seed, System.FilePath.mk dest))
+    | _ => throw <| IO.userError "expected optional native seed and supplement output"
   let owner := `OmegaInit.Dynamic
   let source ← importModules #[{module := `Init.Dynamic, importAll := true}] {} (level := .private)
   searchPathRef.set [lib]
@@ -38,6 +42,5 @@ public unsafe def main (args : List String) : IO Unit := do
     let #[_, name] := signature.params | throw <| IO.userError s!"invalid type name signature {dest}"
     let identity : Decl .impure := {signature with inlineAttr? := none, value := .code (.inc name.fvarId 1 true false (.return name.fvarId))}
     compiled := recordFinalImpureDecl (saveImpureDeclCore compiled identity) dest
-  let state := Environment.ofKernelEnv {compiled.toKernelEnv with header.imports := #[], header.isModule := true}
-  let c ← (emitC owner).toIO' {fileName := "<type name entry points>", fileMap := default} {env := state}
-  IO.FS.writeFile output c
+  let some idx := env.getModuleIdx? owner | throw <| IO.userError s!"missing type name owner {owner}"
+  NativeState.emitSeededBridge (compiled.setModulePackage (env.getModulePackageByIdx? idx)) owner none output mixed

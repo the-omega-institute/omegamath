@@ -226,7 +226,8 @@ def compile_state_runtime(stage, product, artifact, inventory, tool, filename, r
 
 def compile_type_name(stage, product, artifact, inventory):
     bridge = stage / "type-name.c"
-    run("lake", "env", "lean", "--run", HERE / "TypeNameNative.lean", artifact, bridge)
+    mixed = [stage / "seed", stage / "type-name-mixed.c"] if (stage / "seed-native/OmegaInit/Dynamic.c").is_file() else []
+    run("lake", "env", "lean", "--run", HERE / "TypeNameNative.lean", artifact, bridge, *mixed)
     if not bridge.exists():
         return
     native = product / "native"
@@ -241,7 +242,11 @@ def compile_type_name(stage, product, artifact, inventory):
         run("lean", "-R", STRICT_SOURCES, "-c", consumer, STRICT_SOURCES / "TypeNameConsumer.lean",
             env={**os.environ, "LEAN_PATH": str(artifact)})
         app = stage / "type-name-consumer"
-        run("leanc", consumer, obj, HERE / "consumers" / "type_name_consumer.c", "-o", app)
+        source = bridge.read_text()
+        make_name = native_entry(source, "TypeName_mk")
+        read_name = native_entry(source, "TypeName_typeNameImpl", prefix="__private_OmegaInit_Dynamic_0__Omega_")
+        run("leanc", "-DOMEGA_TYPE_NAME_MK=" + make_name, "-DOMEGA_TYPE_NAME_READ=" + read_name,
+            consumer, obj, HERE / "consumers" / "type_name_consumer.c", "-o", app)
         run(app)
         safe_source = (STRICT_SOURCES / "TypeNameConsumer.lean").read_text().replace("public unsafe def", "public def")
         rejected = subprocess.run(["lean", "--stdin"], input=safe_source, text=True, capture_output=True,

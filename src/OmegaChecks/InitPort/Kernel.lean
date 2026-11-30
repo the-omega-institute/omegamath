@@ -471,7 +471,16 @@ private def checkedSeedImplementation (c : Context) (official seeded : ConstantI
       impl.type.equal (translate portName native.type) do return false
   let body := translate originalName impl.value
   let n := native.name
-  if OmegaChecks.InitPort.DynamicValue.isAlias seeded true then
+  if n == OmegaChecks.InitPort.LogicalHandle.factoryGet then
+    let visible ← importModules #[{module := `OmegaInit.ShareCommon}] {} (level := .exported)
+    OmegaChecks.InitPort.LogicalHandle.checkFactoryGet c.base visible c.referenceTemplates official seeded
+      (translate originalName)
+  else if OmegaChecks.InitPort.TypeName.unsafeConversion n then
+    unless OmegaChecks.InitPort.TypeName.isUnsafeConversion official false &&
+        OmegaChecks.InitPort.TypeName.isUnsafeConversion seeded true do return false
+    let visible ← importModules #[{module := `OmegaInit.Dynamic}] {} (level := .exported)
+    OmegaChecks.InitPort.TypeName.check c.base visible c.referenceTemplates n body
+  else if OmegaChecks.InitPort.DynamicValue.isAlias seeded true then
     let some api := OmegaChecks.InitPort.DynamicValue.operation? n | return false
     OmegaChecks.InitPort.LogicalHandle.checkOpaqueImplementation `Init.Dynamic api c.source native body
   else

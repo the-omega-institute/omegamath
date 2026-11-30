@@ -31,13 +31,14 @@ def init_suffix(source):
     return match.group(1) if match else None
 
 
-def native_entry(source, suffix):
+def native_entry(source, suffix, *, prefix="Omega_"):
     # Lean emits different C prefixes for standalone and package-owned modules.
-    symbol = rf"(l_Omega_{re.escape(suffix)}|lp_\w+_Omega_{re.escape(suffix)})"
+    name = prefix + suffix
+    symbol = rf"(l_{re.escape(name)}|lp_\w+_{re.escape(name)})"
     pattern = rf"^LEAN_EXPORT (?:lean_object\*|lean_obj_res) {symbol}\([^;\n]*\)[ \t]*\{{"
     names = re.findall(pattern, source, re.MULTILINE)
     if len(names) != 1:
-        raise ValueError(f"expected one native definition for Omega_{suffix}, found {names}")
+        raise ValueError(f"expected one native definition for {name}, found {names}")
     return names[0]
 
 
