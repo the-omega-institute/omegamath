@@ -12,12 +12,22 @@ import all Init.Data.Iterators.Consumers.Loop
 import Init.Data.String.Lemmas.Iterate
 
 open Std Std.Iterators OmegaChecks.InitBoundaries
+namespace OmegaChecks.InitBoundaries.StringTraversal
+
+/-- Only the effects returned by the supplied callback need continuation congruence. -/
+public abbrev CallbackBindCongr {α : Type w} {β : Type u} {m : Type u → Type v}
+    [Monad m] (f : α → β → m (ForInStep β)) : Prop :=
+  ∀ a b (k l : ForInStep β → m β), (∀ step, k step = l step) → f a b >>= k = f a b >>= l
+
+end OmegaChecks.InitBoundaries.StringTraversal
+
 namespace OmegaChecks.InitPort.Alternatives
+open StringTraversal
 
 /-- Termination bounds the recursion on iterator states. Bind congruence transports the
 induction hypothesis across each yielded effect. -/
 private theorem finiteForInList [Iterator α Id β] [Finite α Id] [Monad m] [LawfulMonad m]
-    (congruent : Scan.BindCongr m) (f : β → γ → m (ForInStep γ))
+    (f : β → γ → m (ForInStep γ)) (congruent : CallbackBindCongr f)
     (it : IterM (α := α) Id β) (init : γ)
     (P : β → Prop) (hp : ∀ b, it.IsPlausibleIndirectOutput b → P b) :
     finiteForIn (n := m) (fun _ _ k x => k x.run) γ (fun _ _ _ => True) it init P hp
@@ -45,11 +55,11 @@ private theorem finiteForInList [Iterator α Id β] [Finite α Id] [Monad m] [La
     | skip next plausible => exact ih next (IterM.isPlausibleSuccessorOf_of_skip plausible) _ _
     | done _ => rfl
 
-private theorem sliceForInList [Monad m] [LawfulMonad m] (congruent : Scan.BindCongr m)
-    (s : _root_.String.Slice) (b : γ) (f : Char → γ → m (ForInStep γ))
+private theorem sliceForInList [Monad m] [LawfulMonad m]
+    (s : _root_.String.Slice) (b : γ) (f : Char → γ → m (ForInStep γ)) (congruent : CallbackBindCongr f)
     (contents : Std.Iter.Total.toList s.chars.ensureTermination = s.copy.toList) :
     @ForIn.forIn m _ _ String.Slice.RevByteIterator.instForInCharOfMonad _ s b f = forIn s.copy.toList b f := by
-  refine (finiteForInList congruent f s.chars.toIterM b _ _).trans ?_
+  refine (finiteForInList f congruent s.chars.toIterM b _ _).trans ?_
   exact congrArg (fun xs : List Char => forIn xs b f) contents
 
 end OmegaChecks.InitPort.Alternatives
@@ -74,9 +84,31 @@ theorem stringOfSlice {β : Type u} {m : Type u → Type v} [Monad m] [LawfulMon
   exact (slice (s := s.toSlice)).trans
     (congrArg (fun t : String => forIn t.toList b f) (String.copy_toSlice (s := s)))
 
-/-- The arbitrary lawful monad still needs a proof that bind respects pointwise equal continuations. -/
+/-- Continuation congruence for every effect supplies the traversal equality for every callback. -/
 abbrev AtCongruentBind :=
   ∀ {β : Type u} {m : Type u → Type v} [Monad m] [LawfulMonad m], BindCongr m → SliceLaw β m
+
+abbrev AtCongruentCallback :=
+  ∀ {β : Type u} {m : Type u → Type v} [Monad m] [LawfulMonad m]
+    (s : String.Slice) (b : β) (f : Char → β → m (ForInStep β)), CallbackBindCongr f →
+      forIn s b f = forIn s.copy.toList b f
+
+theorem ofCongruentBind (all : AtCongruentCallback.{u,v}) : AtCongruentBind.{u,v} :=
+  fun {_} {_} _ _ h {s} {b} {f} => all s b f (fun c acc => h (f c acc))
+
+/-- A pure callback can stop or yield. The monad's left identity law supplies
+the needed congruence at both branches for any lawful monad. -/
+theorem pureSteps (all : AtCongruentCallback.{u,v}) {β : Type u} {m : Type u → Type v}
+    [Monad m] [LawfulMonad m] (s : String.Slice) (t : String) (b : β) (step : Char → β → ForInStep β) :
+    let f := fun c acc => (pure (step c acc) : m (ForInStep β))
+    (forIn s b f = forIn s.copy.toList b f) ∧ (forIn t b f = forIn t.toList b f) := by
+  dsimp only
+  let f := fun c acc => (pure (step c acc) : m (ForInStep β))
+  have h : CallbackBindCongr f := fun c acc k l eq =>
+    (pure_bind (step c acc) k).trans ((eq _).trans (pure_bind (step c acc) l).symm)
+  refine ⟨all s b f h, ?_⟩
+  change forIn t.toSlice b f = forIn t.toList b f
+  exact (all t.toSlice b f h).trans (congrArg (fun u : String => forIn u.toList b f) (String.copy_toSlice (s := t)))
 
 theorem optionAndExcept (all : AtCongruentBind.{u,u}) (β ε : Type u) :
     (SliceLaw β Option ∧ StringLaw β Option) ∧
@@ -87,8 +119,7 @@ theorem optionAndExcept (all : AtCongruentBind.{u,u}) (β ε : Type u) :
 
 open Lean Meta InitKernelPort OmegaChecks.InitPort
 
-/-- Check the finite implementation, supply the strict character-list theorem, then use
-the pinned string and slice equations in Option and Except. -/
+/-- Replay the conditional traversal and its pure, Option and Except cases against the strict character list. -/
 public def replay (source strict : Environment) : IO Unit := do
   let some (.thmInfo template) := source.find? ``OmegaChecks.InitPort.Alternatives.sliceForInList |
     throw <| IO.userError "missing finite traversal proof"
@@ -102,18 +133,18 @@ public def replay (source strict : Environment) : IO Unit := do
     action.run' |>.toIO' {fileName := "<finite string traversal>", fileMap := default} {env}
   let type ← inEnv source (clean template.type)
   let value ← inEnv source (clean template.value)
-  let kernel ← restoreEvidence source strict.toKernelEnv ``AtCongruentBind
+  let kernel ← restoreEvidence source strict.toKernelEnv ``AtCongruentCallback
   let raw := `OmegaStrictString.finiteSliceWithContents
   let .ok kernel := kernel.addDeclCore 0 2000
       (.thmDecl {template with name := raw, all := [raw], type, value}) none |
     throw <| IO.userError "strict finite slice traversal rejected"
   let levels := template.levelParams.map Level.param
-  let signature := mkConst (portName ``AtCongruentBind) levels
+  let signature := mkConst (portName ``AtCongruentCallback) levels
   let proof ← inEnv (Environment.ofKernelEnv kernel) <| forallTelescopeReducing signature fun args _ => do
-    let #[β, m, inst, lawful, congruent, s, b, f] := args | throwError "unexpected pinned slice signature"
+    let #[β, m, inst, lawful, s, b, f, congruent] := args | throwError "unexpected pinned slice signature"
     let contents ← mkAppOptM (portName `String.Slice.toList_chars) #[some s]
-    mkLambdaFVars args (mkAppN (mkConst raw levels) #[m, β, inst, lawful, congruent, s, b, f, contents])
-  let checked := `OmegaStrictString.sliceAtCongruentBind
+    mkLambdaFVars args (mkAppN (mkConst raw levels) #[m, β, inst, lawful, s, b, f, congruent, contents])
+  let checked := `OmegaStrictString.sliceAtCongruentCallback
   let .ok kernel := kernel.addDeclCore 0 2000
       (.thmDecl {template with name := checked, all := [checked], type := signature, value := proof}) none |
     throw <| IO.userError "could not recover the original slice signature under bind congruence"
@@ -121,7 +152,9 @@ public def replay (source strict : Environment) : IO Unit := do
   let some (.thmInfo client) := kernel.find? (portName ``optionAndExcept) |
     throw <| IO.userError "missing Option and Except traversals"
   let [u] := client.levelParams.map Level.param | throw <| IO.userError "unexpected concrete traversal universes"
-  let proof := mkApp (mkConst client.name [u]) (mkConst checked [u,u])
+  let kernel ← restoreEvidence source kernel ``ofCongruentBind
+  let atBind := mkApp (mkConst (portName ``ofCongruentBind) [u,u]) (mkConst checked [u,u])
+  let proof := mkApp (mkConst client.name [u]) atBind
   let environment := Environment.ofKernelEnv kernel
   let .ok target := Kernel.check environment {} proof |
     throw <| IO.userError "strict Option and Except could not use the finite traversal"
@@ -129,7 +162,18 @@ public def replay (source strict : Environment) : IO Unit := do
   let .ok kernel := kernel.addDeclCore 0 2000
       (.thmDecl {client with name := pair, all := [pair], type := target, value := proof}) none |
     throw <| IO.userError "strict Option and Except proof rejected"
-  let count ← replayStrict kernel #[checked, pair]
-  IO.println s!"Replayed conditional string traversal and both Option and Except instances with {count} declarations and zero axioms."
+  let kernel ← restoreEvidence source kernel ``pureSteps
+  let some (.thmInfo pureClient) := kernel.find? (portName ``pureSteps) |
+    throw <| IO.userError "missing pure callback traversal"
+  let levels := pureClient.levelParams.map Level.param
+  let pureProof := mkApp (mkConst pureClient.name levels) (mkConst checked levels)
+  let .ok pureType := Kernel.check (.ofKernelEnv kernel) {} pureProof |
+    throw <| IO.userError "arbitrary lawful monads could not use the pure callback traversal"
+  let pureName := `OmegaStrictString.traversePureSteps
+  let .ok kernel := kernel.addDeclCore 0 2000
+      (.thmDecl {pureClient with name := pureName, all := [pureName], type := pureType, value := pureProof}) none |
+    throw <| IO.userError "strict pure callback proof rejected"
+  let count ← replayStrict kernel #[checked, pair, pureName]
+  IO.println s!"Replayed string traversal for congruent callbacks, pure steps, Option and Except with {count} declarations and zero axioms."
 
 end OmegaChecks.InitBoundaries.StringTraversal

@@ -53,7 +53,7 @@ private def specializeCollector (e : Expr) : MetaM (Option Expr) := do
   return none
 
 public def finiteCollectors (env : Environment) (input : Expr) (withinImplementation := false)
-    (keepLoop : Option Name := none) : IO Expr := do
+    (keepLoop : Option Name := none) (publicMap := false) : IO Expr := do
   let used := input.getUsedConstants
   let aliases := used.foldl (init := ({} : NameSet)) fun ns n =>
     if isDefaultLoopAlias env n then ns.insert n else ns
@@ -66,6 +66,8 @@ public def finiteCollectors (env : Environment) (input : Expr) (withinImplementa
   let hasStringFold := used.any stringFolds.contains
   unless hasLoop || hasRange || hasStringFold || !patterns.isEmpty || used.any (fun n => (consumerArity? n).isSome) do return input
   let rewrite : MetaM Expr := Meta.transform input (pre := fun sub => do
+    if publicMap then
+      if let some finite ← InitPort.LawfulLoop.finiteMapCall? sub then return .done finite
     if hasSemiringImage then
       if let some value ← InitPort.PatternMatch.semiringNumeral? sub then return .done value
     if hasRange then

@@ -66,7 +66,8 @@ port_proof String.Slice.Model.map_get_revPositionsFrom_endPos by_constructive_ru
 port_finite_proof String.Slice.toList_revChars
 port_proof String.Slice.foldr_eq_foldr_toList by_reflexivity
 port_finite_proof String.foldr_eq_foldr_toList
--- The mapped iterator is finite. Its general Map.instIteratorLoop is absent in strict mode.
+-- The public Map._finiteIteratorLoop uses the finiteness of this character iterator.
+-- Erasing that witness recovers the pinned Map.instIteratorLoop at the same call.
 port_finite_proof String.forIn_eq_forIn_chars from OmegaChecks.InitPort.Alternatives.StringTransforms
 port_private_declaration String.Model.positionsFrom._proof_1 by_constructive_rules keeping_private_names
 port_private_declaration String.Model.positionsFrom._proof_2 by_constructive_rules keeping_private_names
@@ -137,8 +138,13 @@ attribute [cbv_eval] Omega.String.Slice.toList_positionsFrom Omega.String.Slice.
 
 /- String.Slice.forIn_eq_forIn_toList and String.forIn_eq_forIn_toList are open
 for arbitrary lawful monads. The traversal runs the callback once per character.
-Moving equal continuations under bind requires the pointwise congruence used by
-OmegaChecks.InitBoundaries.StringTraversal in the slice and whole-string laws.
+Replacing the instance itself with list traversal would change its behavior on
+an arbitrary Monad. With pure x = (x, 0) and bind charging one per call, a
+one-character string charges two while list traversal charges one.
+The constructive induction uses continuation congruence only for effects returned
+by the callback. OmegaChecks.InitBoundaries.StringTraversal.pureSteps verifies
+both laws for pure callbacks in any lawful monad. The arbitrary effectful
+callback case remains open.
 
 String.Slice.Model.mem_positionsFrom._simp_1 and String.Model.mem_positionsFrom._simp_1
 are generated simp proofs of propositional equality. Their pinned implementations

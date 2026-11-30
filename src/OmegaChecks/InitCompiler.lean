@@ -797,7 +797,7 @@ private def finiteSource (owner : Name) : IO Environment := do
       throwError "unexpected constructive proof {alt.name} in {provider}"
     let some body := InitPort.alternativeBody? index info | throwError "missing alternative {info.name}"
     pure (some body)
-  let prepared ← finiteCollectors src info.type
+  let prepared ← finiteCollectors src info.type (publicMap := info.name == `String.forIn_eq_forIn_chars)
   let pinned := InitKernelPort.translate InitKernelPort.portName info.type
   let specialized := InitKernelPort.translate InitKernelPort.portName prepared
   let type := if (Kernel.check strict {} pinned).isOk && Kernel.isDefEqGuarded strict {} pinned specialized
