@@ -549,3 +549,68 @@ attribute [instance] Omega.Lean.Meta.ApplyNewGoals._sizeOf_inst
 attribute [instance] Omega.Lean.Meta.ApplyConfig._sizeOf_inst
 attribute [instance] Omega.Lean.Meta.Rewrite.Config._sizeOf_inst
 attribute [instance] Omega.Lean.Meta.Omega.OmegaConfig._sizeOf_inst
+
+/- Open compiler interfaces. The pinned compiler gives the following recursive code
+separate partial declarations. The strict kernel replays the safe function. Its
+native code is checked separately where the corresponding function is available.
+
+The public partial declarations are
+  Lean.Name.eraseSuffix?._unsafe_rec
+  Lean.Name.getRoot._unsafe_rec
+  Lean.Name.isInaccessibleUserName._unsafe_rec
+  Lean.Name.replacePrefix._unsafe_rec
+  Lean.Name.reprPrec._unsafe_rec
+  Lean.Parser.Tactic.getConfigItems._unsafe_rec
+  Lean.Syntax.decodeRawStrLitAux._unsafe_rec
+  Lean.Syntax.decodeStrLitAux._unsafe_rec
+  Lean.Syntax.findAux._unsafe_rec
+  Lean.Syntax.getHead?._unsafe_rec
+  Lean.Syntax.getTailInfo?._unsafe_rec
+  Lean.Syntax.instRepr.repr._unsafe_rec
+  Lean.Syntax.setHeadInfoAux._unsafe_rec
+  Lean.Syntax.setTailInfoAux._unsafe_rec
+  Lean.Syntax.structEq._unsafe_rec
+  Lean.expandMacros._unsafe_rec
+  Lean.quoteNameMk._unsafe_rec
+
+Their private counterparts under _private.Init.Meta.Defs.0 are
+  Array.filterSepElemsMAux._unsafe_rec
+  Array.mapSepElemsMAux._unsafe_rec
+  Lean.Name.Internal.Meta.toStringWithSep._unsafe_rec
+  Lean.Name.hasNum._unsafe_rec
+  Lean.Name.needsNoEscapeAsciiRest._unsafe_rec
+  Lean.Syntax.decodeBinLitAux._unsafe_rec
+  Lean.Syntax.decodeDecimalLitAux._unsafe_rec
+  Lean.Syntax.decodeHexLitAux._unsafe_rec
+  Lean.Syntax.decodeInterpStrLit.loop._unsafe_rec
+  Lean.Syntax.decodeOctalLitAux._unsafe_rec
+  Lean.Syntax.decodeScientificLitVal?.decode._unsafe_rec
+  Lean.Syntax.decodeScientificLitVal?.decodeAfterDot._unsafe_rec
+  Lean.Syntax.decodeScientificLitVal?.decodeAfterExp._unsafe_rec
+  Lean.Syntax.splitNameLitAux._unsafe_rec
+  Lean.Syntax.updateFirst._unsafe_rec
+  Lean.Syntax.updateLast._unsafe_rec
+  Lean.TSyntax.getHexNumSize.go._unsafe_rec
+  Lean.getEscapedNameParts?._unsafe_rec
+  Lean.quoteArray.go._unsafe_rec
+  Lean.quoteList._unsafe_rec
+
+The following private unfoldings and equations still lack strict counterparts
+under _private.Init.Meta.Defs.0.
+  Lean.Name.Internal.Meta.toStringWithSep._sunfold
+  Lean.Name.hasNum._sunfold
+  Lean.getEscapedNameParts?._sunfold
+  Lean.quoteArray.go._unary.eq_def
+  Lean.quoteArray.go.eq_def
+  Lean.quoteList._sunfold
+  PSigma.casesOn._arg_pusher
+
+Lean.Name.beq_iff_eq._simp_1_6, under the same private prefix, equates
+propositions using propext. Lean.Name.beq_iff_eq itself has a constructive proof.
+The private Lean.Name.beq.eq_4 and Lean.Name.beq.eq_def are present and
+remain absent from the public imports at their pinned names.
+
+Lean.expandMacros, Lean.evalPrio, Lean.evalPrec and Lean.evalOptPrio require
+the macro expansion methods from Init.Prelude. The private matcher
+_private.Init.Meta.Defs.0.Lean.evalOptPrio.match_1 is also open.
+-/
