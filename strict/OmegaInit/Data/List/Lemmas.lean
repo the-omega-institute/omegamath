@@ -1489,6 +1489,16 @@ port_alternative_proof List.filterMap_replicate_of_isSome from OmegaChecks.InitP
 port_alternative_proof List.contains_replicate from OmegaChecks.InitPort.Alternatives.List.Endpoints by_constructive_rules
 port_alternative_proof List.filter_removeAll_filter from OmegaChecks.InitPort.Alternatives.List.Endpoints by_constructive_rules
 
+port_alternative_proof List.filterMap.eq_def from OmegaChecks.InitPort.Alternatives.List.Endpoints by_constructive_rules
+port_alternative_proof List.flatten.eq_def from OmegaChecks.InitPort.Alternatives.List.Endpoints by_constructive_rules
+port_alternative_proof List.foldr.eq_def from OmegaChecks.InitPort.Alternatives.List.Endpoints by_constructive_rules
+port_alternative_proof List.getLast.eq_1 from OmegaChecks.InitPort.Alternatives.List.Endpoints by_constructive_rules
+port_alternative_proof List.getLast.eq_def from OmegaChecks.InitPort.Alternatives.List.Endpoints by_constructive_rules
+port_alternative_proof List.head!_eq_getElem! from OmegaChecks.InitPort.Alternatives.List.Endpoints by_constructive_rules
+port_proof List.head!_of_head? by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof List.contains_congr by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof List.contains_insert by_constructive_rules keeping_private_names with_pinned_visibility
+
 port_direct_simp_rules
 
 port_defeq_tags
@@ -1653,6 +1663,7 @@ port_grind_pattern List.getElem_replace
 port_grind_pattern List.replace_append
 port_grind_pattern List.replace_take
 port_grind_pattern List.insert_nil
+port_grind_pattern List.contains_insert
 port_grind_pattern List.mem_insert_iff
 port_grind_pattern List.length_insert
 port_grind_pattern List.length_le_length_insert

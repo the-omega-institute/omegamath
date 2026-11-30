@@ -48,3 +48,7 @@ port_alternative_proof List.sizeOf_lt_of_mem from OmegaChecks.InitPort.Alternati
 port_proof List.getLast!._proof_1 by_constructive_rules keeping_private_names with_pinned_visibility
 port_definition List.getLast!.match_1 with_native_code keeping_private_names with_pinned_visibility
 port_definition List.getLast! with_native_code keeping_private_names with_pinned_visibility
+
+port_definition List.head! with_native_code keeping_private_names with_pinned_visibility
+port_definition List.tail! with_native_code keeping_private_names with_pinned_visibility
+port_proof List.tail!_cons by_constructive_rules keeping_private_names with_pinned_visibility

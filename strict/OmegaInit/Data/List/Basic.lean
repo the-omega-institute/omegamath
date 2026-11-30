@@ -525,6 +525,9 @@ port_structural_code List.head on_arg 2 using
   fun {α} xs h => Omega.List.casesOn (motive := fun ys => Omega.Ne ys Omega.List.nil → α) xs
     (fun invalid => False.casesOn (fun _ => α) (invalid Omega.rfl)) (fun a _ _ => a) h
 
+theorem Omega.List.getLast._proof_1 {α : Type u_1} :
+    Omega.Eq (Omega.List.nil : Omega.List α) Omega.List.nil := Omega.rfl
+
 port_definition List.getLast.match_1
 port_definition List.getLast._f
 port_definition List.getLast with_pinned_visibility

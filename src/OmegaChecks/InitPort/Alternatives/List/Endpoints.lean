@@ -380,4 +380,26 @@ public theorem List.filter_removeAll_filter : type_of% @_root_.List.filter_remov
   · intro found
     exact _root_.List.contains_iff_mem.mpr (_root_.List.mem_filter.mpr ⟨_root_.List.contains_iff_mem.mp found, hit⟩)
 
+public theorem List.foldr.eq_def : type_of% @_root_.List.foldr.eq_def := by
+  intro α β f z xs
+  cases xs <;> rfl
+
+public theorem List.flatten.eq_def : type_of% @_root_.List.flatten.eq_def := by
+  intro α xs
+  cases xs <;> rfl
+
+public theorem List.filterMap.eq_def : type_of% @_root_.List.filterMap.eq_def := by
+  intro α β f xs
+  cases xs <;> rfl
+
+public theorem List.getLast.eq_1 : type_of% @_root_.List.getLast.eq_1 := by
+  intros
+  rfl
+
+public theorem List.getLast.eq_def : type_of% @_root_.List.getLast.eq_def := by
+  intro α xs
+  cases xs with
+  | nil => intro h; exact (h rfl).elim
+  | cons a xs => cases xs <;> intro h <;> rfl
+
 end OmegaChecks.InitPort.Alternatives
