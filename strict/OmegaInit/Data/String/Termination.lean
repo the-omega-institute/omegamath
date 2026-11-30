@@ -23,8 +23,6 @@ port_proof String.Slice.Pos.instWellFoundedRelationDown._proof_1 by_constructive
 port_definition String.Slice.Pos.instWellFoundedRelationDown with_native_code keeping_private_names with_pinned_visibility
 port_definition String.Slice.Pos.down with_native_code keeping_private_names with_pinned_visibility
 port_proof String.Slice.Pos.inner_down by_constructive_rules keeping_private_names with_pinned_visibility
-attribute [instance] Omega.String.Slice.Pos.instWellFoundedRelation
-attribute [instance] Omega.String.Slice.Pos.instWellFoundedRelationDown
 
 port_definition String.Slice.Pos.remainingBytes with_native_code keeping_private_names with_pinned_visibility
 port_definition String.Pos.remainingBytes with_native_code keeping_private_names with_pinned_visibility
@@ -59,7 +57,6 @@ port_proof String.Pos.instWellFoundedRelationDown._proof_1 by_constructive_rules
 port_definition String.Pos.instWellFoundedRelationDown with_native_code keeping_private_names with_pinned_visibility
 port_proof String.Pos.prev_induction by_constructive_rules keeping_private_names with_pinned_visibility
 
-attribute [instance] Omega.String.Pos.instWellFoundedRelation Omega.String.Pos.instWellFoundedRelationDown
 
 /- Open constructor proposition equalities at their pinned types.
 String.Pos.Down.mk.injEq, String.Slice.Pos.Down.mk.injEq.
@@ -107,9 +104,15 @@ port_proof String.Slice.Pos.Down.mk.inj by_constructive_rules keeping_private_na
 port_definition String.Slice.Pos.Down._sizeOf_1 keeping_private_names with_pinned_visibility
 port_definition String.Slice.Pos.Down._sizeOf_inst keeping_private_names with_pinned_visibility
 port_proof String.Slice.Pos.Down.mk.sizeOf_spec by_constructive_rules keeping_private_names with_pinned_visibility
+
+attribute [instance] Omega.String.Slice.Pos.instWellFoundedRelation
 attribute [instance] Omega.String.Slice.Pos.Down._sizeOf_inst
-port_grind_pattern String.Slice.Pos.Down.mk.sizeOf_spec
+attribute [instance] Omega.String.Slice.Pos.instWellFoundedRelationDown
+attribute [instance] Omega.String.Pos.instWellFoundedRelation
 attribute [instance] Omega.String.Pos.Down._sizeOf_inst
+attribute [instance] Omega.String.Pos.instWellFoundedRelationDown
+
+port_grind_pattern String.Slice.Pos.Down.mk.sizeOf_spec
 port_grind_pattern String.Pos.Down.mk.sizeOf_spec
 
 port_direct_simp_rules
