@@ -7,6 +7,7 @@ Authors: Simon Hudon
 module
 prelude
 public import OmegaInit.Data.ToString.Basic
+import OmegaInit.Data.String.Modify
 
 port_inductive IO.Error
 
@@ -163,3 +164,12 @@ port_grind_pattern IO.Error.inappropriateType.sizeOf_spec
 port_grind_pattern IO.Error.noSuchThing.sizeOf_spec
 port_grind_pattern IO.Error.unexpectedEof.sizeOf_spec
 port_grind_pattern IO.Error.userError.sizeOf_spec
+
+port_private_declaration IO.Error.downCaseFirst keeping_private_names with_native_code
+port_private_declaration IO.Error.fopenErrorToString.match_1 keeping_private_names with_native_code
+port_private_declaration IO.Error.toString.match_1 keeping_private_names with_native_code
+port_definition IO.Error.fopenErrorToString with_native_code keeping_private_names with_pinned_visibility
+port_definition IO.Error.otherErrorToString with_native_code keeping_private_names with_pinned_visibility
+port_definition IO.Error.toString with_native_code keeping_private_names with_pinned_visibility
+port_definition IO.Error.instToString with_native_code keeping_private_names with_pinned_visibility
+attribute [instance] Omega.IO.Error.instToString
