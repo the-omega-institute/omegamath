@@ -1402,6 +1402,7 @@ private def installRuntimeExtern (src : Environment) (name : Name) : CoreM Unit 
     unless InitKernelPort.hasPortedSimpProof rule env.containsOnBranch do continue
     let mut port := InitKernelPort.translateSimpRule rule name post inv
     if owner == `OmegaInit.Data.String.Lemmas.Pattern.Split.Basic ||
+        owner == `OmegaInit.Data.Iterators.Lemmas.Consumers.Loop ||
         (owner == `OmegaInit.Data.String.Lemmas.Iterate && rule.keys[0]? == some (.const `Std.Iter.toList 4)) then
       let #[finite] ← liftTermElabM <| Meta.mkSimpTheoremFromConst name post inv rule.priority
         | throwError "expected one finite collector rewrite for {name}"

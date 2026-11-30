@@ -204,6 +204,7 @@ public def defeqTagModule (owner : Name) : Bool :=
 public def directSimpModule (owner : Name) : Bool :=
   [`OmegaInit.GetElem,
     `OmegaInit.Data.Range.Polymorphic.NatLemmas,
+    `OmegaInit.Data.Iterators.Lemmas.Consumers.Loop,
     `OmegaInit.Data.Range.Polymorphic.Lemmas,
     `OmegaInit.Data.Range.Polymorphic.IntLemmas,
     `OmegaInit.Prelude,
