@@ -199,38 +199,6 @@ port_private_declaration Lean.Syntax.isNatLitAux.match_1 keeping_private_names
 port_definition Lean.Syntax.isCharLit? with_native_code keeping_private_names with_pinned_visibility
 port_definition Lean.TSyntax.getChar with_native_code keeping_private_names with_pinned_visibility
 
-attribute [instance] Omega.Lean.TSyntax.instCoeConsSyntaxNodeKindNil
-attribute [instance] Omega.Lean.TSyntax.instCoeConsSyntaxNodeKind
-attribute [instance] Omega.Lean.TSyntax.instCoeIdentTerm
-attribute [instance] Omega.Lean.TSyntax.instCoeDepTermMkIdentIdent
-attribute [instance] Omega.Lean.TSyntax.instCoeStrLitTerm
-attribute [instance] Omega.Lean.TSyntax.instCoeNameLitTerm
-attribute [instance] Omega.Lean.TSyntax.instCoeScientificLitTerm
-attribute [instance] Omega.Lean.TSyntax.instCoeNumLitTerm
-attribute [instance] Omega.Lean.TSyntax.instCoeCharLitTerm
-attribute [instance] Omega.Lean.TSyntax.instCoeIdentLevel
-attribute [instance] Omega.Lean.TSyntax.instCoeNumLitPrio
-attribute [instance] Omega.Lean.TSyntax.instCoeNumLitPrec
-namespace Omega.Lean.TSyntax.Compat
-attribute [scoped instance] Omega.Lean.TSyntax.Compat.instCoeTailSyntax
-attribute [scoped instance] Omega.Lean.TSyntax.Compat.instCoeTailArraySyntaxTSyntaxArray
-end Omega.Lean.TSyntax.Compat
-attribute [instance] Omega.Lean.Syntax.instCoeTSyntaxArrayTSepArray
-namespace Omega.Lean.TSyntax.Compat
-attribute [scoped instance] Omega.Lean.TSyntax.Compat.instCoeTailArraySyntaxTSepArray
-end Omega.Lean.TSyntax.Compat
-set_option synthInstance.checkSynthOrder false in
-attribute [instance] Omega.Lean.instQuoteOfCoeHTCTTSyntaxConsSyntaxNodeKindNil
-attribute [instance] Omega.Lean.instQuoteStringStrLitKind
-attribute [instance] Omega.Lean.instQuoteNatNumLitKind
-attribute [instance] Omega.Lean.instQuoteNameMkStr1
-attribute [instance] Omega.Lean.Syntax.instCoeOutTSepArraySepArray
-attribute [instance] Omega.Lean.Syntax.instCoeOutTSepArrayTSyntaxArray
-attribute [instance] Omega.Lean.Syntax.instCoeTSyntaxArrayOfTSyntax
-attribute [instance] Omega.Lean.Syntax.instCoeOutTSyntaxArrayArray
-attribute [instance] Omega.Lean.Syntax.instCoeIdentTSyntaxConsSyntaxNodeKindMkStr4Nil
-attribute [instance] Omega.Lean.Syntax.instCoeTermTSyntaxConsSyntaxNodeKindMkStr4Nil
-
 port_definition Lean.Meta.Rewrite.NewGoals keeping_private_names with_pinned_visibility
 port_native_records Lean.Meta.ApplyConfig, Lean.Meta.Rewrite.Config, Lean.Meta.Omega.OmegaConfig
 port_inductive Lean.Meta.CheckTactic.CheckGoalType
@@ -265,6 +233,112 @@ port_proof Lean.Meta.Rewrite.Config.mk.inj by_constructive_rules keeping_private
 port_definition Lean.Meta.Rewrite.Config._sizeOf_1 keeping_private_names with_pinned_visibility
 port_definition Lean.Meta.Rewrite.Config._sizeOf_inst keeping_private_names with_pinned_visibility
 port_proof Lean.Meta.Rewrite.Config.mk.sizeOf_spec by_constructive_rules keeping_private_names with_pinned_visibility
+
+port_native_records Lean.MonadNameGenerator
+
+namespace Omega.Lean
+export MonadNameGenerator (getNGen setNGen)
+end Omega.Lean
+
+port_private_declaration Lean.Meta.Occurrences.contains.match_1 keeping_private_names
+port_definition Lean.Meta.Occurrences.contains with_native_code keeping_private_names with_pinned_visibility
+port_private_declaration Lean.Meta.Occurrences.isAll._sparseCasesOn_1 keeping_private_names
+port_private_declaration Lean.Meta.Occurrences.isAll.match_1 keeping_private_names
+port_definition Lean.Meta.Occurrences.isAll with_native_code keeping_private_names with_pinned_visibility
+port_private_declaration Lean.Meta.instReprEtaStructMode.repr.match_1 keeping_private_names
+port_definition Lean.Meta.instReprEtaStructMode.repr with_native_code keeping_private_names with_pinned_visibility
+port_definition Lean.Meta.instReprEtaStructMode with_native_code keeping_private_names with_pinned_visibility
+port_private_declaration Lean.Meta.instReprTransparencyMode.repr.match_1 keeping_private_names
+port_definition Lean.Meta.instReprTransparencyMode.repr with_native_code keeping_private_names with_pinned_visibility
+port_definition Lean.Meta.instReprTransparencyMode with_native_code keeping_private_names with_pinned_visibility
+port_definition Lean.MonadNameGenerator.ctorIdx keeping_private_names with_pinned_visibility
+port_definition Lean.MonadNameGenerator.noConfusionType keeping_private_names with_pinned_visibility
+port_definition Lean.MonadNameGenerator.noConfusion keeping_private_names with_pinned_visibility
+port_definition Lean.MonadNameGenerator.mk.noConfusion keeping_private_names with_pinned_visibility
+port_definition Lean.Name.eraseSuffix?._sunfold keeping_private_names with_pinned_visibility
+port_definition Lean.Name.getRoot._sunfold keeping_private_names with_pinned_visibility
+port_private_declaration Lean.Name.hasNum.match_1 keeping_private_names
+port_private_declaration Lean.Name.hasNum._f keeping_private_names
+port_structural_code private Lean.Name.hasNum on_arg 1 keeping_private_names
+port_definition Lean.Name.reprPrec._f keeping_private_names with_pinned_visibility
+port_definition Lean.Name.reprPrec keeping_private_names with_pinned_visibility
+port_structural_code Lean.Name.reprPrec on_arg 1 keeping_private_names
+port_definition Lean.Name.instRepr with_native_code keeping_private_names with_pinned_visibility
+port_definition Lean.Name.isInaccessibleUserName._sunfold keeping_private_names with_pinned_visibility
+port_definition Lean.Name.replacePrefix._sunfold keeping_private_names with_pinned_visibility
+port_definition Lean.Name.reprPrec._sunfold keeping_private_names with_pinned_visibility
+port_definition Lean.NameGenerator.curr with_native_code keeping_private_names with_pinned_visibility
+port_definition Lean.NameGenerator.mkChild with_native_code keeping_private_names with_pinned_visibility
+port_definition Lean.NameGenerator.next with_native_code keeping_private_names with_pinned_visibility
+port_definition Lean.Option.hasQuote.match_1 keeping_private_names with_pinned_visibility
+port_definition Lean.Option.hasQuote with_native_code keeping_private_names with_pinned_visibility
+port_definition Lean.Quote.ctorIdx keeping_private_names with_pinned_visibility
+port_definition Lean.Quote.noConfusionType keeping_private_names with_pinned_visibility
+port_definition Lean.Quote.noConfusion keeping_private_names with_pinned_visibility
+port_definition Lean.Quote.mk.noConfusion keeping_private_names with_pinned_visibility
+port_definition Lean.TSyntax.getHygieneInfo with_native_code keeping_private_names with_pinned_visibility
+port_private_declaration Lean.quoteList.match_1 keeping_private_names
+port_private_declaration Lean.quoteList._f keeping_private_names
+port_structural_code private Lean.quoteList on_arg 3 keeping_private_names
+port_definition Lean.instQuoteListMkStr1._private_1 with_native_code keeping_private_names with_pinned_visibility
+port_definition Lean.instQuoteListMkStr1 with_native_code keeping_private_names with_pinned_visibility
+port_private_declaration Lean.quoteArray.go._unary._proof_1 keeping_private_names
+port_private_declaration Lean.quoteArray.go._unary keeping_private_names
+port_private_declaration Lean.quoteArray.go keeping_private_names with_native_code
+port_private_declaration Lean.quoteArray keeping_private_names with_native_code
+port_definition Lean.instQuoteArrayMkStr1._private_1 with_native_code keeping_private_names with_pinned_visibility
+port_definition Lean.instQuoteArrayMkStr1 with_native_code keeping_private_names with_pinned_visibility
+port_definition Lean.instQuoteBoolMkStr1.match_1 keeping_private_names with_pinned_visibility
+port_definition Lean.instQuoteBoolMkStr1 with_native_code keeping_private_names with_pinned_visibility
+port_definition Lean.instQuoteProdMkStr1.match_1 keeping_private_names with_pinned_visibility
+port_definition Lean.instQuoteProdMkStr1 with_native_code keeping_private_names with_pinned_visibility
+port_definition Lean.instQuoteTermMkStr1 with_native_code keeping_private_names with_pinned_visibility
+port_definition Lean.mkFreshId with_native_code keeping_private_names with_pinned_visibility
+port_definition Lean.monadNameGeneratorLift with_native_code keeping_private_names with_pinned_visibility
+port_definition Lean.origin with_native_code keeping_private_names with_pinned_visibility
+port_definition Lean.quoteNameMk._sunfold keeping_private_names with_pinned_visibility
+
+attribute [instance] Omega.Lean.Name.instRepr
+attribute [instance] Omega.Lean.monadNameGeneratorLift
+attribute [instance] Omega.Lean.TSyntax.instCoeConsSyntaxNodeKindNil
+attribute [instance] Omega.Lean.TSyntax.instCoeConsSyntaxNodeKind
+attribute [instance] Omega.Lean.TSyntax.instCoeIdentTerm
+attribute [instance] Omega.Lean.TSyntax.instCoeDepTermMkIdentIdent
+attribute [instance] Omega.Lean.TSyntax.instCoeStrLitTerm
+attribute [instance] Omega.Lean.TSyntax.instCoeNameLitTerm
+attribute [instance] Omega.Lean.TSyntax.instCoeScientificLitTerm
+attribute [instance] Omega.Lean.TSyntax.instCoeNumLitTerm
+attribute [instance] Omega.Lean.TSyntax.instCoeCharLitTerm
+attribute [instance] Omega.Lean.TSyntax.instCoeIdentLevel
+attribute [instance] Omega.Lean.TSyntax.instCoeNumLitPrio
+attribute [instance] Omega.Lean.TSyntax.instCoeNumLitPrec
+namespace Omega.Lean.TSyntax.Compat
+attribute [scoped instance] Omega.Lean.TSyntax.Compat.instCoeTailSyntax
+attribute [scoped instance] Omega.Lean.TSyntax.Compat.instCoeTailArraySyntaxTSyntaxArray
+end Omega.Lean.TSyntax.Compat
+attribute [instance] Omega.Lean.Syntax.instCoeTSyntaxArrayTSepArray
+namespace Omega.Lean.TSyntax.Compat
+attribute [scoped instance] Omega.Lean.TSyntax.Compat.instCoeTailArraySyntaxTSepArray
+end Omega.Lean.TSyntax.Compat
+set_option synthInstance.checkSynthOrder false in
+attribute [instance] Omega.Lean.instQuoteOfCoeHTCTTSyntaxConsSyntaxNodeKindNil
+attribute [instance] Omega.Lean.instQuoteTermMkStr1
+attribute [instance] Omega.Lean.instQuoteBoolMkStr1
+attribute [instance] Omega.Lean.instQuoteStringStrLitKind
+attribute [instance] Omega.Lean.instQuoteNatNumLitKind
+attribute [instance] Omega.Lean.instQuoteNameMkStr1
+attribute [instance] Omega.Lean.instQuoteProdMkStr1
+attribute [instance] Omega.Lean.instQuoteListMkStr1
+attribute [instance] Omega.Lean.instQuoteArrayMkStr1
+attribute [instance] Omega.Lean.Option.hasQuote
+attribute [instance] Omega.Lean.Syntax.instCoeOutTSepArraySepArray
+attribute [instance] Omega.Lean.Syntax.instCoeOutTSepArrayTSyntaxArray
+attribute [instance] Omega.Lean.Syntax.instCoeTSyntaxArrayOfTSyntax
+attribute [instance] Omega.Lean.Syntax.instCoeOutTSyntaxArrayArray
+attribute [instance] Omega.Lean.Syntax.instCoeIdentTSyntaxConsSyntaxNodeKindMkStr4Nil
+attribute [instance] Omega.Lean.Syntax.instCoeTermTSyntaxConsSyntaxNodeKindMkStr4Nil
+attribute [instance] Omega.Lean.Meta.instReprTransparencyMode
+attribute [instance] Omega.Lean.Meta.instReprEtaStructMode
 attribute [instance] Omega.Lean.Meta.ApplyNewGoals._sizeOf_inst
 attribute [instance] Omega.Lean.Meta.ApplyConfig._sizeOf_inst
 attribute [instance] Omega.Lean.Meta.Rewrite.Config._sizeOf_inst
