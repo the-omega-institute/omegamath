@@ -51,14 +51,16 @@ public meta def beforeOmegaPred : Macro := adapt _root_._aux_Init_WFTactics___ma
 
 public meta def decreasingWith : Macro := adapt _root_._aux_Init_WFTactics___macroRules_tacticDecreasing_with__1
 
-public meta def arrayGet : Macro := adapt _root_.Array._aux_Init_Data_Array_Mem___macroRules_Array_tacticArray_get_dec_1
+/-- The strict array index bound has a direct size proof even when arithmetic simp runs on host naturals. -/
+public meta def arrayGet : Macro := fun input => do
+  let pinned ← adapt _root_.Array._aux_Init_Data_Array_Mem___macroRules_Array_tacticArray_get_dec_1 input
+  let name := `Omega.Array.sizeOf_getElem
+  let bound : Ident := ⟨.ident .none "Omega.Array.sizeOf_getElem".toRawSubstring name [.decl name []]⟩
+  `(tactic| first | (apply $bound; done) | $(⟨pinned⟩):tactic)
 
 public meta def arrayMem : Macro := adapt _root_.Array._aux_Init_Data_Array_Mem___macroRules_Array_tacticArray_mem_dec_1
 
-/-- Use the size theorem directly for the exact index bound normally closed by simp. -/
-public meta def tryArraySteps : Macro := fun _ => do
-  let name := `Omega.Array.sizeOf_getElem
-  let exactBound : Ident := ⟨.ident .none "Omega.Array.sizeOf_getElem".toRawSubstring name [.decl name []]⟩
-  `(tactic| first | (apply $exactBound; done) | (array_mem_dec; done) | (array_get_dec; done))
+public meta def tryArraySteps : Macro := fun _ =>
+  `(tactic| first | (array_mem_dec; done) | (array_get_dec; done))
 
 end OmegaChecks.InitCompiler.TerminationSyntax
