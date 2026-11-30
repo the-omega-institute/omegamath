@@ -356,11 +356,11 @@ def write (source output : System.FilePath) (names : Array Name)
   let imports := upstream.map fun n => {module := n.replacePrefix `OmegaInit `Init, importAll := true : Import}
   let toolchain ← getLibDir (← findSysroot)
   searchPathRef.set (toolchain :: references)
-  let original ← importModules imports {} (level := .private)
-  let pinned ← if names.contains `OmegaInit.Tactics then do
-    importModules (imports ++ (frontends names).map (fun m => {module := m, importAll := true}))
-      {} (level := .private)
-  else pure original
+  let pinnedImports := imports ++ (frontends names).map fun m => {module := m, importAll := true}
+  -- The scoped grind and bitvector descriptors are rebuilt using the pinned grammar.
+  -- Their referenced syntax categories are installed by parser environment extensions.
+  unsafe enableInitializersExecution
+  let pinned ← importModules pinnedImports {} (level := .private) (loadExts := true)
   for mod in frontends names do
     let src ← findOLean mod
     let dst := modToFilePath output mod "olean"
