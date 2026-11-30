@@ -312,8 +312,7 @@ attribute [local instance] Ring.intCast
 public theorem Lean.Grind.CommRing.Poly.denote_insertC :
     type_of% @_root_.Lean.Grind.CommRing.Poly.denote_insertC := by
   intro α c ring char ctx k m p
-  rw [Poly.insertC.eq_def]
-  dsimp only
+  rw [Poly.insertC.eq_1]
   cases h : (k % (c : Int) == 0) with
   | false =>
     change (Poly.insertC.go m c (k % c) p).denote ctx = _
@@ -346,8 +345,7 @@ private theorem multiplyTerms {α : Type u} [Ring α] (c : Nat) [IsCharP α c]
 public theorem Lean.Grind.CommRing.Poly.denote_mulConstC :
     type_of% @_root_.Lean.Grind.CommRing.Poly.denote_mulConstC := by
   intro α c ring char ctx k p
-  rw [Poly.mulConstC.eq_def]
-  dsimp only
+  rw [Poly.mulConstC.eq_1]
   cases zero : (k % (c : Int) == 0) with
   | true =>
     change Int.cast (R := α) 0 = _

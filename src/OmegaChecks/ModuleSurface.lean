@@ -153,6 +153,7 @@ private def finitePatternFind (owner : Name) : Bool :=
 
 private def hasPinnedGrindPatterns (owner : Name) : Bool :=
   #[`OmegaInit.Data.SInt.Basic,
+    `OmegaInit.Grind.Ring.CommSolver,
     `OmegaInit.Data.List.Sublist,
     `OmegaInit.Data.Array.Lemmas,
     `OmegaInit.Data.Int.Basic,

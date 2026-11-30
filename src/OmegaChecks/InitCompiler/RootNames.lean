@@ -108,6 +108,7 @@ public def defeqTagModule (owner : Name) : Bool :=
     `OmegaInit.Data.String.Basic,
     `OmegaInit.Data.String.Slice,
     `OmegaInit.Data.Slice.Array.Lemmas,
+    `OmegaInit.Grind.Ring.CommSolver,
     `OmegaInit.Data.List.Find,
     `OmegaInit.Data.List.Attach,
     `OmegaInit.Data.Array.Attach,
@@ -191,6 +192,7 @@ public def defeqTagModule (owner : Name) : Bool :=
 public def directSimpModule (owner : Name) : Bool :=
   [`OmegaInit.Data.String.Slice,
     `OmegaInit.Data.Slice.Array.Lemmas,
+    `OmegaInit.Grind.Ring.CommSolver,
     `OmegaInit.Data.List.Find,
     `OmegaInit.Data.List.Attach,
     `OmegaInit.Data.List.Monadic,
