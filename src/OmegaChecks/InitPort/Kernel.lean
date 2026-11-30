@@ -471,6 +471,15 @@ private def checkedSeedImplementation (c : Context) (official seeded : ConstantI
       impl.type.equal (translate portName native.type) do return false
   let body := translate originalName impl.value
   let n := native.name
+  if n == OmegaChecks.InitPort.PointerHash.name then
+    return OmegaChecks.InitPort.PointerHash.isOriginal official false &&
+      OmegaChecks.InitPort.PointerHash.isOriginal seeded true &&
+      OmegaChecks.InitPort.PointerHash.checkABI c.source false && OmegaChecks.InitPort.PointerHash.checkABI c.base true
+  if OmegaChecks.InitPort.PointerComparison.names.contains n then
+    return OmegaChecks.InitPort.PointerComparison.isOriginal official false &&
+      OmegaChecks.InitPort.PointerComparison.isOriginal seeded true &&
+      OmegaChecks.InitPort.PointerComparison.hasBorrowedABI c.source n false &&
+      OmegaChecks.InitPort.PointerComparison.hasBorrowedABI c.base n true
   if n == OmegaChecks.InitPort.LogicalHandle.factoryGet then
     let visible ← importModules #[{module := `OmegaInit.ShareCommon}] {} (level := .exported)
     OmegaChecks.InitPort.LogicalHandle.checkFactoryGet c.base visible c.referenceTemplates official seeded

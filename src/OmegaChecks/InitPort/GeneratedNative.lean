@@ -533,6 +533,7 @@ private unsafe def install (source publicSource : Environment) (lib out : System
         | `OmegaInit.System.Platform => #[`Omega.System.Platform.getIsWindows, `Omega.System.Platform.getIsOSX,
             `Omega.System.Platform.getIsLinux, `Omega.System.Platform.getIsEmscripten, `Omega.System.Platform.getTarget,
             `Omega.System.Platform.Internal.getHardwareConcurrency]
+        | `OmegaInit.Util => #[`Omega.ptrAddrUnsafe]
         | `OmegaInit.Data.Array.Set => #[`Omega.Array.set, `Omega.Array.set!]
         | `OmegaInit.Data.Array.Basic => #[`Omega.Array.swap]
         | `OmegaInit.Data.Array.BasicAux => #[`Omega.Array.mapMonoM, `Omega.Array.mapMono]
