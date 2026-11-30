@@ -60,3 +60,49 @@ in the right fold. Its equivalence is iffRightAddition.
 
 For a fixed accumulator α and lawful monad m, all four equations follow
 at arbitrary universe levels from extensionality for the maps α → m α. -/
+
+port_private_declaration Fin.foldl.match_1.splitter by_constructive_rules keeping_private_names
+port_proof Fin.foldl.eq_def by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Fin.foldlM_congr by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration Fin.foldl.loop._unary._proof_1 using
+  fun {_} n _ _ i h => Omega.Nat.sub_succ_lt_self n i h
+port_definition Fin.foldl.loop._unary with_native_code keeping_private_names with_pinned_visibility
+port_definition Fin.foldl.loop with_native_code keeping_private_names with_pinned_visibility
+port_definition Fin.foldlTR with_native_code keeping_private_names with_pinned_visibility
+port_proof Fin.foldl_succ_last by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof Fin.foldl_add from OmegaChecks.InitPort.Alternatives.Fin by_constructive_rules keeping_private_names
+port_proof Fin.foldl_congr by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof Fin.foldl_eq_foldlM from OmegaChecks.InitPort.Alternatives.Fin by_constructive_rules keeping_private_names
+/- Fin.foldl_eq_foldlTR asserts an equality over all carrier types, callbacks and
+accumulators. The pinned proof passes from pointwise agreement of the direct
+and tail-recursive implementations to equality of functions using funext. -/
+port_alternative_proof Fin.foldl_rev from OmegaChecks.InitPort.Alternatives.Fin by_constructive_rules keeping_private_names
+port_proof Fin.foldr.loop.congr_simp by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Fin.foldr.loop.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Fin.foldr.loop.eq_2 by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration Fin.foldr.loop.match_1.splitter by_constructive_rules keeping_private_names
+port_proof Fin.foldr.loop.eq_def by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration Fin.foldrM.loop.match_1 by_constructive_rules keeping_private_names
+port_private_declaration Fin.foldrM.loop._unary._proof_2 by_constructive_rules keeping_private_names
+port_private_declaration Fin.foldrM.loop._unary._proof_1 by_constructive_rules keeping_private_names
+port_private_declaration Fin.foldrM.loop._unary by_constructive_rules keeping_private_names
+port_private_declaration Fin.foldrM.loop by_constructive_rules keeping_private_names
+port_definition Fin.foldrM with_native_code keeping_private_names with_pinned_visibility
+port_proof Fin.foldrM_congr by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration Fin.foldrM.loop._unary.eq_def by_pointwise_recursion keeping_private_names
+port_private_declaration Fin.foldrM.loop.eq_def by_constructive_rules keeping_private_names
+port_private_declaration Fin.foldrM.loop.eq_2 by_constructive_rules keeping_private_names
+port_private_declaration Fin.foldrM_loop_succ by_constructive_rules keeping_private_names
+port_private_declaration Fin.foldrM.loop.eq_1 by_constructive_rules keeping_private_names
+port_private_declaration Fin.foldrM_loop_zero by_constructive_rules keeping_private_names
+port_alternative_proof Fin.foldrM_pure from OmegaChecks.InitPort.Alternatives.Fin by_constructive_rules keeping_private_names
+port_alternative_proof Fin.foldrM_succ_last from OmegaChecks.InitPort.Alternatives.Fin by_constructive_rules keeping_private_names
+port_alternative_proof Fin.foldrM_zero from OmegaChecks.InitPort.Alternatives.Fin by_constructive_rules keeping_private_names
+port_proof Fin.foldr_congr by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof Fin.foldr_eq_foldrM from OmegaChecks.InitPort.Alternatives.Fin by_constructive_rules keeping_private_names
+port_alternative_proof Fin.foldr_rev from OmegaChecks.InitPort.Alternatives.Fin by_constructive_rules keeping_private_names
+port_proof Fin.last.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+
+port_direct_simp_rules
+
+port_defeq_tags

@@ -1,7 +1,9 @@
 module
 prelude
-import OmegaInit.Data.Nat.Dvd
 import OmegaInit.Data.Nat.Lemmas
+import OmegaInit.Data.Order.Lemmas
+import OmegaInit.Data.Nat.Order
+public import OmegaInit.Data.Nat.Dvd
 public import OmegaInit.Core
 public import OmegaInit.Data.Nat.Div.Basic
 import OmegaInit.Data.Nat.Basic
@@ -119,4 +121,19 @@ port_proof Nat.mod_mod_eq_mod_mod_mod_of_dvd by_constructive_rules keeping_priva
 namespace Nat
 export _root_.Omega.Nat (div_lt_of_lt div_mod_eq_div div_mod_eq_mod_div_mod mod_mod_eq_mod_of_lt_right
   mod_mod_eq_mod_mod_mod mod_mod_eq_mod_mod_of_dvd mod_mod_of_dvd' mod_mod_eq_mod_mod_mod_of_dvd)
+end Nat
+
+port_proof Nat.div_add_div_le_add_div by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Nat.div_le_div_left by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Nat.div_add_le_right by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Nat.div_le_div by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Nat.ext_div_mod by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration Nat.ext_div_mod_iff.match_1_1 by_constructive_rules keeping_private_names
+port_proof Nat.ext_div_mod_iff by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof Nat.succ_div_of_not_dvd from OmegaChecks.InitPort.Alternatives.NatOrder by_constructive_rules keeping_private_names
+port_alternative_proof Nat.succ_div_of_dvd from OmegaChecks.InitPort.Alternatives.NatOrder by_constructive_rules keeping_private_names
+port_alternative_proof Nat.succ_div from OmegaChecks.InitPort.Alternatives.NatOrder by_constructive_rules keeping_private_names
+
+namespace Nat
+export _root_.Omega.Nat (div_add_div_le_add_div div_add_le_right div_le_div div_le_div_left ext_div_mod ext_div_mod_iff succ_div succ_div_of_dvd succ_div_of_not_dvd)
 end Nat
