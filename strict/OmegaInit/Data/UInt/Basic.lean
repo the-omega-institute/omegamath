@@ -185,11 +185,55 @@ port_structural_code USize.pow on_arg 2
 port_definition instPowUSizeNat with_native_code keeping_private_names with_pinned_visibility
 port_definition USize.ofInt with_native_code keeping_private_names with_pinned_visibility
 
+port_definition instMaxUInt8 with_native_code with_pinned_visibility
+port_definition instMinUInt8 with_native_code with_pinned_visibility
+port_definition instMaxUInt16 with_native_code with_pinned_visibility
+port_definition instMinUInt16 with_native_code with_pinned_visibility
+port_definition instMaxUInt64 with_native_code with_pinned_visibility
+port_definition instMinUInt64 with_native_code with_pinned_visibility
+
+port_definition Bool.toUSize with_native_code with_pinned_visibility
+port_definition USize.toBitVec32 with_native_code with_pinned_visibility
+port_definition USize.toBitVec64 with_native_code with_pinned_visibility
+port_definition instMaxUSize with_native_code with_pinned_visibility
+port_definition instMinUSize with_native_code with_pinned_visibility
+port_definition USize.ofFin with_native_code with_pinned_visibility
+
+
+namespace Bool
+export _root_.Omega.Bool (toUSize)
+end Bool
+
+port_definition UInt8.ofFin with_native_code with_pinned_visibility
+port_definition UInt16.ofFin with_native_code with_pinned_visibility
+port_definition UInt32.ofFin with_native_code with_pinned_visibility
+port_definition UInt64.ofFin with_native_code with_pinned_visibility
+
+port_definition Bool.toUInt16 with_native_code keeping_private_names with_pinned_visibility
+port_definition Bool.toUInt32 with_native_code keeping_private_names with_pinned_visibility
+port_definition Bool.toUInt64 with_native_code keeping_private_names with_pinned_visibility
+port_definition Bool.toUInt8 with_native_code keeping_private_names with_pinned_visibility
+port_definition UInt16.modn with_native_code keeping_private_names with_pinned_visibility
+port_definition UInt32.le with_native_code keeping_private_names with_pinned_visibility
+port_definition UInt32.lt with_native_code keeping_private_names with_pinned_visibility
+port_definition UInt32.modn with_native_code keeping_private_names with_pinned_visibility
+port_definition UInt64.modn with_native_code keeping_private_names with_pinned_visibility
+port_definition UInt8.modn with_native_code keeping_private_names with_pinned_visibility
+port_definition UInt8.toAsciiLower with_native_code keeping_private_names with_pinned_visibility
+port_definition UInt8.toAsciiUpper with_native_code keeping_private_names with_pinned_visibility
+port_definition USize.modn with_native_code keeping_private_names with_pinned_visibility
+port_definition instHModUInt16Nat with_native_code keeping_private_names with_pinned_visibility
+port_definition instHModUInt32Nat with_native_code keeping_private_names with_pinned_visibility
+port_definition instHModUInt64Nat with_native_code keeping_private_names with_pinned_visibility
+port_definition instHModUInt8Nat with_native_code keeping_private_names with_pinned_visibility
+port_definition instHModUSizeNat with_native_code keeping_private_names with_pinned_visibility
+
 attribute [instance] Omega.instAddUInt8
 attribute [instance] Omega.instSubUInt8
 attribute [instance] Omega.instMulUInt8
 attribute [instance] Omega.instPowUInt8Nat
 attribute [instance] Omega.instModUInt8
+attribute [instance] Omega.instHModUInt8Nat
 attribute [instance] Omega.instDivUInt8
 attribute [instance] Omega.instComplementUInt8
 attribute [instance] Omega.instNegUInt8
@@ -198,8 +242,6 @@ attribute [instance] Omega.instOrOpUInt8
 attribute [instance] Omega.instXorOpUInt8
 attribute [instance] Omega.instShiftLeftUInt8
 attribute [instance] Omega.instShiftRightUInt8
-port_definition instMaxUInt8 with_native_code with_pinned_visibility
-port_definition instMinUInt8 with_native_code with_pinned_visibility
 attribute [instance] Omega.instMaxUInt8
 attribute [instance] Omega.instMinUInt8
 attribute [instance] Omega.instAddUInt16
@@ -207,6 +249,7 @@ attribute [instance] Omega.instSubUInt16
 attribute [instance] Omega.instMulUInt16
 attribute [instance] Omega.instPowUInt16Nat
 attribute [instance] Omega.instModUInt16
+attribute [instance] Omega.instHModUInt16Nat
 attribute [instance] Omega.instDivUInt16
 attribute [instance] Omega.instLTUInt16
 attribute [instance] Omega.instLEUInt16
@@ -219,13 +262,12 @@ attribute [instance] Omega.instShiftLeftUInt16
 attribute [instance] Omega.instShiftRightUInt16
 attribute [instance] Omega.UInt16.decLt
 attribute [instance] Omega.UInt16.decLe
-port_definition instMaxUInt16 with_native_code with_pinned_visibility
-port_definition instMinUInt16 with_native_code with_pinned_visibility
 attribute [instance] Omega.instMaxUInt16
 attribute [instance] Omega.instMinUInt16
 attribute [instance] Omega.instMulUInt32
 attribute [instance] Omega.instPowUInt32Nat
 attribute [instance] Omega.instModUInt32
+attribute [instance] Omega.instHModUInt32Nat
 attribute [instance] Omega.instDivUInt32
 attribute [instance] Omega.instComplementUInt32
 attribute [instance] Omega.instNegUInt32
@@ -239,6 +281,7 @@ attribute [instance] Omega.instSubUInt64
 attribute [instance] Omega.instMulUInt64
 attribute [instance] Omega.instPowUInt64Nat
 attribute [instance] Omega.instModUInt64
+attribute [instance] Omega.instHModUInt64Nat
 attribute [instance] Omega.instDivUInt64
 attribute [instance] Omega.instLTUInt64
 attribute [instance] Omega.instLEUInt64
@@ -251,13 +294,12 @@ attribute [instance] Omega.instShiftLeftUInt64
 attribute [instance] Omega.instShiftRightUInt64
 attribute [instance] Omega.UInt64.decLt
 attribute [instance] Omega.UInt64.decLe
-port_definition instMaxUInt64 with_native_code with_pinned_visibility
-port_definition instMinUInt64 with_native_code with_pinned_visibility
 attribute [instance] Omega.instMaxUInt64
 attribute [instance] Omega.instMinUInt64
 attribute [instance] Omega.instMulUSize
 attribute [instance] Omega.instPowUSizeNat
 attribute [instance] Omega.instModUSize
+attribute [instance] Omega.instHModUSizeNat
 attribute [instance] Omega.instDivUSize
 attribute [instance] Omega.instComplementUSize
 attribute [instance] Omega.instNegUSize
@@ -266,17 +308,8 @@ attribute [instance] Omega.instOrOpUSize
 attribute [instance] Omega.instXorOpUSize
 attribute [instance] Omega.instShiftLeftUSize
 attribute [instance] Omega.instShiftRightUSize
-
-port_definition Bool.toUSize with_native_code with_pinned_visibility
-port_definition USize.toBitVec32 with_native_code with_pinned_visibility
-port_definition USize.toBitVec64 with_native_code with_pinned_visibility
-port_definition instMaxUSize with_native_code with_pinned_visibility
-port_definition instMinUSize with_native_code with_pinned_visibility
-port_definition USize.ofFin with_native_code with_pinned_visibility
-
 attribute [instance] Omega.instMaxUSize
 attribute [instance] Omega.instMinUSize
-
 namespace Bool
-export _root_.Omega.Bool (toUSize)
+export _root_.Omega.Bool (toUInt8 toUInt16 toUInt32 toUInt64)
 end Bool
