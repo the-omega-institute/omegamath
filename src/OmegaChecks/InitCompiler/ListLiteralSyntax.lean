@@ -45,6 +45,13 @@ private meta def balanced (fuel : Nat) (cons : Ident) (items : List Term) (tail 
       let left ← balanced k cons (items.take cut) var
       `(let $var:ident := $suffix; $left)
 
+public meta def arrayLiteral : Macro := fun stx => do
+  let items := entries stx[1].getArgs.toList
+  let nil := ident stx "Omega.List.nil" `Omega.List.nil
+  let values ← balanced items.length (cons stx) items nil
+  let convert := ident stx "Omega.List.toArray" `Omega.List.toArray
+  `($convert:ident $values)
+
 public meta def withTail : Macro := fun stx => do
   let items := entries stx[1].getArgs.toList
   let tail : Term := ⟨stx[3]⟩

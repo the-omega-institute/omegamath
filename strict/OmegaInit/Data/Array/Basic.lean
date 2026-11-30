@@ -101,8 +101,8 @@ port_definition Array.flatten
 port_proof Array.ext by_constructive_casts
 
 port_proof Array.size_set by_constructive_casts
-port_definition Array.swap._auto_1
-port_definition Array.swap._auto_3
+port_definition Array.swap._auto_1 with_meta_code keeping_private_names with_pinned_visibility
+port_definition Array.swap._auto_3 with_meta_code keeping_private_names with_pinned_visibility
 port_proof Array.swap._proof_1 by_constructive_casts
 port_definition Array.swap with_native_code with_pinned_visibility
 port_proof Array.size_swap by_constructive_casts
@@ -237,7 +237,7 @@ forces this agreement with a pure none tail in every lawful monad.
 MonadicTraversal.ReverseSearch.RetainedResult checks both implications.
 The unrestricted private equation remains open. -/
 
-port_definition Array.eraseIdx._auto_1 with_native_code keeping_private_names with_pinned_visibility
+port_definition Array.eraseIdx._auto_1 with_meta_code keeping_private_names with_pinned_visibility
 port_alternative_definition Array.eraseIdx from OmegaChecks.InitPort.Alternatives.Array
 port_proof Array.eraseIdx.congr_simp by_constructive_rules keeping_private_names with_pinned_visibility
 port_definition Array.drop with_native_code keeping_private_names with_pinned_visibility
@@ -266,7 +266,7 @@ port_private_declaration Array.findIdx?_loop_eq_map_findFinIdx?_loop_val by_cons
 port_proof Array.findIdx?_eq_map_findFinIdx?_val by_constructive_rules keeping_private_names with_pinned_visibility
 port_proof Array.anyM.loop._proof_3 by_constructive_rules keeping_private_names with_pinned_visibility
 port_proof Array.anyM.loop.eq_def by_pointwise_recursion with_pinned_visibility
-port_definition Array.insertIdx._auto_1 with_native_code keeping_private_names with_pinned_visibility
+port_definition Array.insertIdx._auto_1 with_meta_code keeping_private_names with_pinned_visibility
 port_private_declaration Array.insertIdx._proof_1 by_constructive_rules keeping_private_names
 port_private_declaration Array.insertIdx.loop._unary._proof_1 by_constructive_rules keeping_private_names
 port_private_declaration Array.insertIdx.loop._unary._proof_2 by_constructive_rules keeping_private_names
@@ -320,7 +320,7 @@ port_definition Array.mapFinIdxM with_native_code keeping_private_names with_pin
 port_definition Array.mapIdxM with_native_code keeping_private_names with_pinned_visibility
 port_definition Array.mapIdx with_native_code keeping_private_names with_pinned_visibility
 port_definition Array.mapFinIdx with_native_code keeping_private_names with_pinned_visibility
-port_definition Array.back._auto_1 with_native_code keeping_private_names with_pinned_visibility
+port_definition Array.back._auto_1 with_meta_code keeping_private_names with_pinned_visibility
 port_proof Array.back._proof_1 by_constructive_rules keeping_private_names with_pinned_visibility
 port_definition Array.back with_native_code keeping_private_names with_pinned_visibility
 port_definition Array.zipIdx with_native_code keeping_private_names with_pinned_visibility
@@ -352,7 +352,7 @@ port_private_declaration Array.shrink.match_1 by_constructive_rules keeping_priv
 port_private_declaration Array.shrink.loop._f by_constructive_rules keeping_private_names
 port_structural_code private Array.shrink.loop on_arg 2 keeping_private_names
 port_definition Array.shrink with_native_code keeping_private_names with_pinned_visibility
-port_definition Array.swapAt._auto_1 with_native_code keeping_private_names with_pinned_visibility
+port_definition Array.swapAt._auto_1 with_meta_code keeping_private_names with_pinned_visibility
 port_definition Array.swapAt with_native_code keeping_private_names with_pinned_visibility
 port_definition Array.swapAt! with_native_code keeping_private_names with_pinned_visibility
 port_definition Array.swapIfInBounds with_native_code keeping_private_names with_pinned_visibility
@@ -468,3 +468,10 @@ port_grind_pattern Array.take_eq_extract
 port_grind_pattern Array.drop_eq_extract
 port_grind_pattern Array.popWhile_empty
 port_grind_pattern Array.size_eraseIdx
+
+port_definition «term#[_,]» with_meta_code keeping_private_names with_pinned_visibility
+port_definition «_aux_Init_Data_Array_Basic___macroRules_term#[_,]_1» with_meta_code keeping_private_names with_pinned_visibility
+port_array_literal_syntax
+
+recommended_spelling "empty" for "#[]" in [Omega.«term#[_,]»]
+recommended_spelling "singleton" for "#[x]" in [Omega.«term#[_,]»]

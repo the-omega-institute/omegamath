@@ -279,6 +279,7 @@ public def notationExtraParsers := #[
 
 public def listLiteralParsers := #[`«term[_]», `«term%[_|_]»]
 public def listLiteralMacro := (`«term[_]», `OmegaChecks.InitCompiler.ListLiteralSyntax.literal)
+public def arrayLiteralMacro := (`«term#[_,]», `OmegaChecks.InitCompiler.ListLiteralSyntax.arrayLiteral)
 public def listTailMacro := (`«term%[_|_]», `OmegaChecks.InitCompiler.ListLiteralSyntax.withTail)
 
 public def notationExtraMacros := #[
@@ -452,7 +453,7 @@ private def commonFrontendRoots := controlParsers.toArray ++
   #[`Lean.«termMacro.trace[_]_», `OmegaChecks.InitCompiler.HostedInterpolation.expandTrace] ++
   grindPropagatorParsers ++ #[grindPropagatorMacro.2, constructiveGrindMacro.2] ++ grindParsers ++ interactiveGrindMacros.map Prod.snd ++ symParsers ++ simprocParsers ++ simprocMacros.map Prod.snd ++
   #[`Lean.Order.monotonicity, `Lean.Parser.Command.grindAnnotated] ++ cbvSimprocParsers ++ cbvSimprocMacros.map Prod.snd ++
-  tryParsers ++ tryMacros.map Prod.snd ++ #[`Lean.Try.markerUnexpander] ++ guardParsers ++ metaParsers ++ metaMacros.map Prod.snd ++ listLiteralParsers ++ #[listLiteralMacro.2] ++
+  tryParsers ++ tryMacros.map Prod.snd ++ #[`Lean.Try.markerUnexpander] ++ guardParsers ++ metaParsers ++ metaMacros.map Prod.snd ++ listLiteralParsers ++ #[listLiteralMacro.2, arrayLiteralMacro.1, arrayLiteralMacro.2] ++
   convParsers ++ notationExtraParsers ++ convMacros.map Prod.snd ++
   (notationExtraMacros.map Prod.snd).toList.eraseDups.toArray ++ rcasesParsers ++ extraTacticParsers ++ extraTacticMacros.map Prod.snd ++ #[`Lean.binderPred.quot, `Lean.«termSatisfies_binder_pred%__»] ++
   binderActions.map Prod.fst ++ binderActions.map Prod.snd ++

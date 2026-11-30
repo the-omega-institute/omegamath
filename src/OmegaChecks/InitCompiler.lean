@@ -154,7 +154,7 @@ private def installPinnedGrammar (src : Environment) (idx : ModuleIdx) (owner : 
 
 /-- Install the upstream grammar in its declaration order, including its quotation
 parser, while its term macros refer to the strict relations. -/
-@[command_parser, builtin_command_parser] def binderPredicates := leading_parser ("port_binder_predicates" <|> "port_rcases_syntax" <|> "port_extra_tactic_syntax" <|> "port_conv_syntax" <|> "port_extra_notation" <|> "port_list_literal_syntax" <|> "port_meta_syntax" <|> "port_guard_syntax" <|> "port_try_syntax" <|> "port_macro_trace_syntax" <|> "port_cbv_simproc_syntax" <|> "port_order_tactic_syntax" <|> "port_simproc_syntax" <|> "port_sym_syntax" <|> "port_grind_grammar" <|> "port_grind_annotated_syntax")
+@[command_parser, builtin_command_parser] def binderPredicates := leading_parser ("port_binder_predicates" <|> "port_rcases_syntax" <|> "port_extra_tactic_syntax" <|> "port_conv_syntax" <|> "port_extra_notation" <|> "port_array_literal_syntax" <|> "port_list_literal_syntax" <|> "port_meta_syntax" <|> "port_guard_syntax" <|> "port_try_syntax" <|> "port_macro_trace_syntax" <|> "port_cbv_simproc_syntax" <|> "port_order_tactic_syntax" <|> "port_simproc_syntax" <|> "port_sym_syntax" <|> "port_grind_grammar" <|> "port_grind_annotated_syntax")
 @[builtin_command_elab binderPredicates] def elabBinderPredicates : CommandElab := fun stx => do
   let current ← getMainModule
   let owner := match stx[0].getAtomVal with
@@ -173,6 +173,7 @@ parser, while its term macros refer to the strict relations. -/
     | "port_try_syntax" => `Init.Try
     | "port_guard_syntax" => `Init.Guard
     | "port_meta_syntax" => `Init.Meta
+    | "port_array_literal_syntax" => `Init.Data.Array.Basic
     | "port_list_literal_syntax" => `Init.Data.List.Notation
     | "port_binder_predicates" => `Init.BinderPredicates
     | "port_rcases_syntax" => `Init.RCases
@@ -207,6 +208,8 @@ parser, while its term macros refer to the strict relations. -/
         { key := `Omega.Lean.Try.Marker, declName := name, value := printer, isBuiltin := false } .global
     if owner == `Init.Meta then
       for (kind, action) in AutoParam.metaMacros do addFrontendMacro kind action
+    if owner == `Init.Data.Array.Basic then
+      addFrontendMacro AutoParam.arrayLiteralMacro.1 AutoParam.arrayLiteralMacro.2
     if owner == `Init.Data.List.Notation then
       addFrontendMacro AutoParam.listLiteralMacro.1 AutoParam.listLiteralMacro.2
     if owner == `Init.Conv then

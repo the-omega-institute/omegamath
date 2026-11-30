@@ -599,7 +599,7 @@ private def checkPinnedGrammar (env : Environment) (owner : Name) (idx : ModuleI
   let parsers := Parser.parserExtension.ext
   let macros := Elab.macroAttribute.ext.ext
   for level in #[OLeanLevel.exported, .server, .private] do
-    if mod == `Init.Data.List.Notation then
+    if #[`Init.Data.List.Notation, `Init.Data.Array.Basic].contains mod then
       let ext := Parser.Term.Doc.recommendedSpellingExt
       let byName := Parser.Term.Doc.recommendedSpellingByNameExt
       let record (r : Parser.Term.Doc.RecommendedSpelling) :=
@@ -613,7 +613,7 @@ private def checkPinnedGrammar (env : Environment) (owner : Name) (idx : ModuleI
       let actual := named (byName.getModuleEntries env idx (level := level))
       unless upstream.size == 2 && upstream.map record == downstream.map record &&
           expected.qsort (Name.quickLt ·.1 ·.1) == actual.qsort (Name.quickLt ·.1 ·.1) do
-        throw <| IO.userError "list notation recommended spellings differ from the pinned module"
+        throw <| IO.userError s!"literal recommended spellings differ in {owner}"
     checkGrammarEntries env pinned idx orig mod level
     let originals := macros.getModuleEntries pinned orig (level := level)
     let installed := macros.getModuleEntries env idx (level := level)
@@ -687,11 +687,12 @@ private def checkPinnedGrammar (env : Environment) (owner : Name) (idx : ModuleI
       unless mapped == selected && names installed == mapped && installed.size == selected.size do
         throw <| IO.userError "incorrect pinned macro dispatch"
       continue
-    if [`Init.TacticsExtra, `Init.Conv, `Init.NotationExtra, `Init.Data.List.Notation].contains mod then
+    if [`Init.TacticsExtra, `Init.Conv, `Init.NotationExtra, `Init.Data.List.Notation, `Init.Data.Array.Basic].contains mod then
       let selected := match mod with
         | `Init.Conv => InitCompiler.AutoParam.convMacros
         | `Init.NotationExtra => InitCompiler.AutoParam.notationExtraMacros
         | `Init.Data.List.Notation => #[InitCompiler.AutoParam.listLiteralMacro]
+        | `Init.Data.Array.Basic => #[InitCompiler.AutoParam.arrayLiteralMacro]
         | _ => InitCompiler.AutoParam.extraTacticMacros
       let names := fun (entries : Array (ScopedEnvExtension.Entry KeyedDeclsAttribute.OLeanEntry)) =>
         entries.filterMap fun | .global e => some (e.key, e.declName) | _ => none
@@ -699,6 +700,8 @@ private def checkPinnedGrammar (env : Environment) (owner : Name) (idx : ModuleI
       unless names installed == selected && matched.map Prod.fst == selected.map Prod.fst &&
           (matched.zip selected).all (fun (up, down) =>
             up.2 == down.2 ||
+              mod == `Init.Data.Array.Basic && originals.size == 1 &&
+                up.2 == `«_aux_Init_Data_Array_Basic___macroRules_term#[_,]_1» && down == InitCompiler.AutoParam.arrayLiteralMacro ||
               mod == `Init.Data.List.Notation && originals.size == 1 &&
                 up.2 == `Lean.«_aux_Init_Data_List_Notation___macroRules_term[_]_1» && down == InitCompiler.AutoParam.listLiteralMacro ||
               mod == `Init.NotationExtra && up.2 == `«_aux_Init_NotationExtra___macroRules_term%[_|_]_1» && down == InitCompiler.AutoParam.listTailMacro ||
@@ -1031,7 +1034,7 @@ private def checkElaboration (env full : Environment) (reference? : Option Envir
     if owner == `OmegaInit.Hints && ext == Meta.unificationHintExtension.ext.name then continue
     if InitCompiler.GrindHom.isModule owner && InitCompiler.GrindHom.extension ext then continue
     if hasPermSyntax && ext == Meta.Rfl.reflExt.ext.name then continue
-    if owner == `OmegaInit.Data.List.Notation &&
+    if #[`OmegaInit.Data.List.Notation, `OmegaInit.Data.Array.Basic].contains owner &&
         #[Parser.Term.Doc.recommendedSpellingExt.name, Parser.Term.Doc.recommendedSpellingByNameExt.name].contains ext then continue
     if owner == `OmegaInit.Grind.Tactics && ext == Meta.Grind.symbolPrioExt.ext.name then continue
     if owner == `OmegaInit.Try && #[Parser.Tactic.Doc.tacticAlternativeExt.name,
