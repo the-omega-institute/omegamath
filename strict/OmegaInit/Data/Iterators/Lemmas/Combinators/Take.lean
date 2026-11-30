@@ -17,6 +17,8 @@ import all OmegaInit.Data.Iterators.Lemmas.Combinators.Monadic.Take
 import all OmegaInit.Data.Iterators.Basic
 import OmegaInit.Data.Iterators.Lemmas.Consumers.Access
 import OmegaInit.Data.Iterators.Lemmas.Consumers.Collect
+import OmegaInit.Data.List.Nat.TakeDrop
+import OmegaInit.Data.Array.Lemmas
 import OmegaInit.Data.Nat.Lemmas
 
 port_proof Std.Iter.take_eq_toIter_take_toIterM by_reflexivity
@@ -27,41 +29,37 @@ port_definition Std.Iter.step_take.match_3 with_native_code with_pinned_visibili
 port_alternative_proof Std.Iter.step_take from OmegaChecks.InitPort.Alternatives.IteratorSlice
 port_proof Std.Iter.step_toTake by_constructive_casts
 
-port_private_declaration Std.IterM.step_take.match_1.eq_1 by_reflexivity
-port_private_declaration Std.IterM.step_take.match_1.eq_2 by_reflexivity
-port_private_declaration Std.IterM.step_take.match_1.eq_3 by_reflexivity
-port_private_declaration Std.IterM.step_take.match_1.splitter keeping_private_names
-port_private_declaration Std.IterM.step_take.match_3.eq_1 by_reflexivity
-port_private_declaration Std.IterM.step_take.match_3.eq_2 by_reflexivity
-port_private_declaration Std.IterM.step_take.match_3.splitter keeping_private_names
-port_private_declaration Std.Iter.step_take.match_1.eq_1 by_reflexivity
-port_private_declaration Std.Iter.step_take.match_1.eq_2 by_reflexivity
-port_private_declaration Std.Iter.step_take.match_1.eq_3 by_reflexivity
-port_private_declaration Std.Iter.step_take.match_1.splitter keeping_private_names
-port_private_declaration Std.Iter.step_take.match_3.eq_1 by_reflexivity
-port_private_declaration Std.Iter.step_take.match_3.eq_2 by_reflexivity
-port_private_declaration Std.Iter.step_take.match_3.splitter keeping_private_names
-port_private_declaration Std.Iter.atIdxSlow?_eq_match.match_1.eq_1 by_reflexivity
-port_private_declaration Std.Iter.atIdxSlow?_eq_match.match_1.eq_2 by_reflexivity
-port_private_declaration Std.Iter.atIdxSlow?_eq_match.match_1.splitter keeping_private_names
-port_private_declaration Std.Iter.atIdxSlow?_eq_match.match_3.eq_1 by_reflexivity
-port_private_declaration Std.Iter.atIdxSlow?_eq_match.match_3.eq_2 by_reflexivity
-port_private_declaration Std.Iter.atIdxSlow?_eq_match.match_3.eq_3 by_reflexivity
-port_private_declaration Std.Iter.atIdxSlow?_eq_match.match_3.splitter keeping_private_names
+port_private_declaration Std.IterM.step_take.match_1.eq_1 by_reflexivity exposing_proof
+port_private_declaration Std.IterM.step_take.match_1.eq_2 by_reflexivity exposing_proof
+port_private_declaration Std.IterM.step_take.match_1.eq_3 by_reflexivity exposing_proof
+port_private_declaration Std.IterM.step_take.match_1.splitter by_constructive_rules keeping_private_names exposing_definition
+port_private_declaration Std.IterM.step_take.match_3.eq_1 by_reflexivity exposing_proof
+port_private_declaration Std.IterM.step_take.match_3.eq_2 by_reflexivity exposing_proof
+port_private_declaration Std.IterM.step_take.match_3.splitter by_constructive_rules keeping_private_names exposing_definition
+port_private_declaration Std.Iter.step_take.match_1.eq_1 by_reflexivity exposing_proof
+port_private_declaration Std.Iter.step_take.match_1.eq_2 by_reflexivity exposing_proof
+port_private_declaration Std.Iter.step_take.match_1.eq_3 by_reflexivity exposing_proof
+port_private_declaration Std.Iter.step_take.match_1.splitter by_constructive_rules keeping_private_names exposing_definition
+port_private_declaration Std.Iter.step_take.match_3.eq_1 by_reflexivity exposing_proof
+port_private_declaration Std.Iter.step_take.match_3.eq_2 by_reflexivity exposing_proof
+port_private_declaration Std.Iter.step_take.match_3.splitter by_constructive_rules keeping_private_names exposing_definition
+port_private_declaration Std.Iter.atIdxSlow?_eq_match.match_1.eq_1 by_reflexivity exposing_proof
+port_private_declaration Std.Iter.atIdxSlow?_eq_match.match_1.eq_2 by_reflexivity exposing_proof
+port_private_declaration Std.Iter.atIdxSlow?_eq_match.match_1.splitter by_constructive_rules keeping_private_names exposing_definition
+port_private_declaration Std.Iter.atIdxSlow?_eq_match.match_3.eq_1 by_reflexivity exposing_proof
+port_private_declaration Std.Iter.atIdxSlow?_eq_match.match_3.eq_2 by_reflexivity exposing_proof
+port_private_declaration Std.Iter.atIdxSlow?_eq_match.match_3.eq_3 by_reflexivity exposing_proof
+port_private_declaration Std.Iter.atIdxSlow?_eq_match.match_3.splitter by_constructive_rules keeping_private_names exposing_definition
 
-port_private_declaration Std.Iter.toArray_eq_match_step.match_1.eq_1 by_reflexivity
-port_private_declaration Std.Iter.toArray_eq_match_step.match_1.eq_2 by_reflexivity
-port_private_declaration Std.Iter.toArray_eq_match_step.match_1.eq_3 by_reflexivity
-port_private_declaration Std.Iter.toArray_eq_match_step.match_1.splitter keeping_private_names
-
-/- The original declarations below use unrestricted access or collection. The
-strict finite or productive forms are checked against the pinned operations.
-Std.Iter.atIdxSlow?_take
-Std.Iter.toList_take_of_finite
-Std.Iter.toListRev_take_of_finite
-Std.Iter.toArray_take_of_finite
-Std.Iter.toList_take_zero
-Std.Iter.toList_toTake -/
+port_private_declaration Std.Iter.toArray_eq_match_step.match_1.eq_1 by_reflexivity exposing_proof
+port_private_declaration Std.Iter.toArray_eq_match_step.match_1.eq_2 by_reflexivity exposing_proof
+port_private_declaration Std.Iter.toArray_eq_match_step.match_1.eq_3 by_reflexivity exposing_proof
+port_private_declaration Std.Iter.toArray_eq_match_step.match_1.splitter by_constructive_rules keeping_private_names exposing_definition
 
 port_finite_proof Std.Iter.toList_take_of_finite
 port_finite_proof Std.Iter.toList_toTake from OmegaChecks.InitPort.Alternatives.FiniteSlice
+
+port_finite_proof Std.Iter.toList_take_zero
+port_finite_proof Std.Iter.toListRev_take_of_finite
+port_finite_proof Std.Iter.toArray_take_of_finite
+port_finite_proof Std.Iter.atIdxSlow?_take from OmegaChecks.InitPort.Alternatives.Collect
