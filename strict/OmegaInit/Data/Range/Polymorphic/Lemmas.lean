@@ -6,6 +6,8 @@ Authors: Paul Reichert
 module
 
 prelude
+import all OmegaInit.Data.Range.Polymorphic.Basic
+import all OmegaInit.Data.Option.Lemmas
 import OmegaInit.PropLemmas
 public import OmegaInit.Data.Range.Polymorphic.Iterators
 
@@ -133,12 +135,41 @@ port_proof Std.Roo.mem_succ_succ_iff by_constructive_rules keeping_private_names
 port_proof Std.Roo.size.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
 port_proof Std.Roo.succ_mem_succ_succ_iff by_constructive_rules keeping_private_names with_pinned_visibility
 
-attribute [backward_defeq] Omega.Std.Rco.size.eq_1
-attribute [backward_defeq] Omega.Std.Roi.size.eq_1
-attribute [backward_defeq] Omega.Std.Roo.size.eq_1
-attribute [backward_defeq] Omega.Std.Rcc.size.eq_1
-attribute [backward_defeq] Omega.Std.Rci.size.eq_1
-attribute [backward_defeq] Omega.Std.Ric.size.eq_1
-attribute [backward_defeq] Omega.Std.Rio.size.eq_1
-attribute [backward_defeq] Omega.Std.Roc.size.eq_1
-attribute [backward_defeq] Omega.Std.Rii.size.eq_1
+
+port_proof Std.Rcc.isEmpty_iff_forall_not_mem by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof Std.Rcc.size_eq_ite_rcc from OmegaChecks.InitPort.Alternatives.Range.ListSize by_constructive_rules keeping_private_names
+port_proof Std.Rcc.size_eq_if_rcc by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration Std.Roc.size.match_1.splitter by_constructive_rules keeping_private_names
+port_proof Std.Roc.size_eq_match_rcc by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof Std.Rcc.size_eq_ite_roc from OmegaChecks.InitPort.Alternatives.Range.ListSize by_constructive_rules keeping_private_names
+port_proof Std.Rcc.size_eq_if_roc by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof Std.Rci.isEmpty_iff_forall_not_mem from OmegaChecks.InitPort.Alternatives.Range.ListLookup by_constructive_rules keeping_private_names
+port_proof Std.Roi.size_eq_match_rci by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof Std.Rci.size_eq_size_roi from OmegaChecks.InitPort.Alternatives.Range.ListSize by_constructive_rules keeping_private_names
+port_proof Std.Rco.isEmpty_iff_forall_not_mem by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof Std.Rco.size_eq_ite_rcc from OmegaChecks.InitPort.Alternatives.Range.ListSize by_constructive_rules keeping_private_names
+port_proof Std.Rco.size_eq_if_rcc by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.Roo.size_eq_match_rcc by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof Std.Rco.size_eq_ite_roo from OmegaChecks.InitPort.Alternatives.Range.ListSize by_constructive_rules keeping_private_names
+port_proof Std.Rco.size_eq_if_roo by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof Std.Ric.isEmpty_iff_forall_not_mem from OmegaChecks.InitPort.Alternatives.Range.ListLookup by_constructive_rules keeping_private_names
+port_private_declaration Std.Ric.mem_succ_iff.match_1_1 by_constructive_rules keeping_private_names
+port_proof Std.Ric.mem_succ_iff by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.Ric.size_eq_match_rcc by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof Std.Ric.size_eq_match_roc from OmegaChecks.InitPort.Alternatives.Range.ListSize by_constructive_rules keeping_private_names
+port_proof Std.Rii.isEmpty_iff by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof Std.Rii.isEmpty_iff_forall_not_mem from OmegaChecks.InitPort.Alternatives.Range.ListLookup by_constructive_rules keeping_private_names
+port_proof Std.Rii.size_eq_match_rci by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof Std.Rii.size_eq_match_roi from OmegaChecks.InitPort.Alternatives.Range.ListSize by_constructive_rules keeping_private_names
+port_proof Std.Rio.isEmpty_iff_forall_not_mem by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.Rio.size_eq_match_rcc by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof Std.Rio.size_eq_match_roc from OmegaChecks.InitPort.Alternatives.Range.ListSize by_constructive_rules keeping_private_names
+port_alternative_proof Std.Roc.size_eq_match_roc from OmegaChecks.InitPort.Alternatives.Range.ListSize by_constructive_rules keeping_private_names
+port_proof Std.Roi.isEmpty_iff_forall_not_mem by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof Std.Roi.size_eq_match_roi from OmegaChecks.InitPort.Alternatives.Range.ListSize by_constructive_rules keeping_private_names
+port_proof Std.Roo.isEmpty_iff_forall_not_mem by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof Std.Roo.size_eq_match_roc from OmegaChecks.InitPort.Alternatives.Range.ListSize by_constructive_rules keeping_private_names
+
+port_direct_simp_rules
+
+port_defeq_tags
