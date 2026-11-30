@@ -132,11 +132,8 @@ port_definition Array.instMembership with_native_code
 port_definition Array.uget with_native_code keeping_private_names with_pinned_visibility
 port_definition Array.uset with_native_code keeping_private_names with_pinned_visibility
 port_proof Array.uget.eq_1 by_reflexivity
-attribute [defeq, simp] Omega.Array.uget.eq_1
-port_simp_unfolding Array.uget
 port_definition Array.instGetElemUSizeLtNatToNatSize with_native_code keeping_private_names with_pinned_visibility
 port_definition Array.instInhabited with_native_code keeping_private_names with_pinned_visibility
-attribute [instance] Omega.Array.instMembership Omega.Array.instGetElemUSizeLtNatToNatSize Omega.Array.instEmptyCollection Omega.Array.instInhabited Omega.Array.instBEq
 port_definition Array.foldrM.fold._f
 port_definition Array.foldrM.fold
 port_structural_code Array.foldrM.fold on_arg 7
@@ -156,7 +153,6 @@ port_definition Array.forIn'.loop
 port_structural_code Array.forIn'.loop on_arg 7
 port_definition Array.forIn' with_native_code
 port_definition Array.instForIn'InferInstanceMembershipOfMonad with_native_code
-attribute [instance] Omega.Array.instForIn'InferInstanceMembershipOfMonad
 
 public theorem Omega.List.mem_toArray {α : Type u} {a : α} {l : List α} :
     Iff (@Membership.mem _ _ Array.instMembership (List.toArray l) a)
@@ -192,7 +188,6 @@ port_definition Array.findIdxM? with_native_code with_pinned_visibility
 port_definition Array.findSomeM?._sparseCasesOn_1 with_native_code with_pinned_visibility
 port_definition Array.findSomeM?.match_1 with_native_code with_pinned_visibility
 port_definition Array.findSomeM? with_native_code with_pinned_visibility
-attribute [instance] Omega.Array.instForMOfMonad
 
 port_definition Array.any with_native_code with_pinned_visibility
 port_definition Array.all with_native_code with_pinned_visibility
@@ -225,7 +220,6 @@ port_proof Array.set.congr_simp by_constructive_casts
 port_proof Array.getElem?_toList by_constructive_casts
 port_definition Array.instLT with_pinned_visibility
 port_definition Array.instLE with_pinned_visibility
-attribute [instance] Omega.Array.instLT Omega.Array.instLE
 port_definition Array.take with_native_code with_pinned_visibility
 
 port_proof Array.size.eq_1 by_reflexivity
@@ -292,7 +286,6 @@ port_proof List.getElem?_toArray by_constructive_rules keeping_private_names wit
 
 port_definition Array.repr with_native_code with_pinned_visibility
 port_definition Array.instRepr with_native_code with_pinned_visibility
-attribute [instance] Omega.Array.instRepr
 
 port_definition Array.pop with_native_code keeping_private_names with_pinned_visibility
 port_private_declaration Array.size_pop.match_1_1 by_constructive_rules keeping_private_names
@@ -411,9 +404,23 @@ port_definition Array.findSome! with_native_code keeping_private_names with_pinn
 port_private_declaration Array.popWhile.eq_def by_pointwise_recursion keeping_private_names
 port_private_declaration Array.popWhile.eq_1 by_constructive_rules keeping_private_names
 port_proof Array.popWhile_empty by_reflexivity
-attribute [instance] Omega.Array.instHAppendList Omega.Array.instFunctor
-port_simp_unfolding Array.usize
 port_proof Array.toArrayAux_eq by_constructive_rules keeping_private_names with_pinned_visibility
+
+port_direct_simp_rules
+port_defeq_tags
+attribute [instance] Omega.Array.instMembership
+attribute [instance] Omega.Array.instGetElemUSizeLtNatToNatSize
+attribute [instance] Omega.Array.instEmptyCollection
+attribute [instance] Omega.Array.instInhabited
+attribute [instance] Omega.Array.instBEq
+attribute [instance] Omega.Array.instForIn'InferInstanceMembershipOfMonad
+attribute [instance] Omega.Array.instForMOfMonad
+attribute [instance] Omega.Array.instFunctor
+attribute [instance] Omega.Array.instAppend
+attribute [instance] Omega.Array.instHAppendList
+attribute [instance] Omega.Array.instLT
+attribute [instance] Omega.Array.instLE
+attribute [instance] Omega.Array.instRepr
 
 port_grind_pattern Array.size_set
 port_grind_pattern Array.size_push

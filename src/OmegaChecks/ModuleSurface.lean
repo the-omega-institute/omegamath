@@ -161,7 +161,7 @@ private def hasPinnedGrindPatterns (owner : Name) : Bool :=
     `OmegaInit.Data.Nat.Basic,
     `OmegaInit.Data.ByteArray.Basic,
     `OmegaInit.Data.List.Sublist,
-    `OmegaInit.Data.Array.Lemmas,
+    `OmegaInit.Data.Array.Basic, `OmegaInit.Data.Array.Lemmas,
     `OmegaInit.Data.Int.Basic,
     `OmegaInit.Data.List.Basic,
     `OmegaInit.Data.Bool,
@@ -1097,7 +1097,7 @@ private def checkElaboration (env full : Environment) (reference? : Option Envir
       continue
     if owner == `OmegaInit.Data.Nat.Sqrt.Lemmas && ext == backwardDefeqAttr.ext.name then
       continue
-    if (OmegaChecks.InitCompiler.RootNames.defeqTagModule owner || #[`OmegaInit.Data.Array.Basic, `OmegaInit.Data.FloatArray.Basic].contains owner) &&
+    if (OmegaChecks.InitCompiler.RootNames.defeqTagModule owner || owner == `OmegaInit.Data.FloatArray.Basic) &&
         #[defeqAttr.ext.name, backwardDefeqAttr.ext.name].contains ext then
       continue
     if owner == `OmegaInit.Data.ByteArray.Bootstrap && ext == Meta.funIndInfoExt.name then
@@ -1639,7 +1639,7 @@ private def checkGrindPatterns (strict pinned : Environment) (owner : Name) (idx
     `OmegaInit.Data.Range.Polymorphic.RangeIterator,
     `OmegaInit.Data.List.Lemmas,
       `OmegaInit.Data.List.Sublist,
-      `OmegaInit.Data.Array.Lemmas,
+      `OmegaInit.Data.Array.Basic, `OmegaInit.Data.Array.Lemmas,
       `OmegaInit.Data.BitVec.Lemmas,
       `OmegaInit.Data.Option.Lemmas,
       `OmegaInit.Data.List.Basic,
@@ -1726,8 +1726,7 @@ private def checkSimp (strict reference : Environment) (owner : Name) (idx : Mod
   let ext := Meta.simpExtension.ext
   let entries := ext.getModuleEntries strict idx
   let directRules := OmegaChecks.InitCompiler.RootNames.directSimpModule owner
-  let arrayLookup := owner == `OmegaInit.Data.Array.Basic && !entries.isEmpty
-  if finitePatternFind owner || finitePatternSplit owner || arrayLookup || directRules || listProducerLemmas owner || #[`OmegaInit.Data.Int.Cooper, `OmegaInit.BinderNameHint, `OmegaInit.Data.Order.MinMaxOn,
+  if finitePatternFind owner || finitePatternSplit owner || directRules || listProducerLemmas owner || #[`OmegaInit.Data.Int.Cooper, `OmegaInit.BinderNameHint, `OmegaInit.Data.Order.MinMaxOn,
       `OmegaInit.Data.String.Lemmas.Iter,
       `OmegaInit.Data.ByteArray.Bootstrap, `OmegaInit.SizeOfLemmas, `OmegaInit.Data.FloatArray.Basic, `OmegaInit.Data.Range.Basic].contains owner then
     let some officialIdx := reference.getModuleIdx? (counterpart owner)
@@ -1762,12 +1761,13 @@ private def checkSimp (strict reference : Environment) (owner : Name) (idx : Mod
     let expected := if #[`OmegaInit.Data.FloatArray.Basic, `OmegaInit.Data.Range.Basic].contains owner then source.filter fun
       | .global (.thm r) => !#[`FloatArray.mk.injEq, `Std.Legacy.Range.mk.injEq].contains r.origin.key
       | _ => true
-      else if arrayLookup then source.filter fun
-      | .global (.thm r) => r.origin.key == `Array.uget.eq_1
-      | .global (.toUnfold n) | .global (.toUnfoldThms n _) => n == `Array.uget
-      | _ => false
       else if directRules then source.filter fun
       | .global (.thm r) => InitKernelPort.hasPortedSimpProof r (fun n => strict.getModuleIdxFor? n == some idx)
+      | .global (.toUnfold n) =>
+        owner == `OmegaInit.Data.Array.Basic && strict.contains (InitKernelPort.portName n)
+      | .global (.toUnfoldThms n equations) =>
+        owner == `OmegaInit.Data.Array.Basic && strict.contains (InitKernelPort.portName n) &&
+          equations.all (fun e => strict.contains (InitKernelPort.portName e))
       | _ => false
       else if owner == `OmegaInit.BinderNameHint then
         OmegaChecks.InitCompiler.RootNames.binderHintSimpEntries reference officialIdx .exported (fun n =>
@@ -1931,11 +1931,10 @@ def check (strict : Environment) (full? : Option Environment := none) : IO (Arra
             | (.global a, .global b) => a == InitKernelPort.portName b
             | _ => false) do
           throw <| IO.userError s!"cbv_opaque registrations differ in {port}"
-      if #[`OmegaInit.Data.Array.Basic, `OmegaInit.Data.FloatArray.Basic].contains port then
+      if port == `OmegaInit.Data.FloatArray.Basic then
         let some sourceIdx := reference.getModuleIdx? official | throw <| IO.userError s!"missing {official}"
         for tag in #[defeqAttr, backwardDefeqAttr] do
-          let selected := if port == `OmegaInit.Data.FloatArray.Basic then [`FloatArray.markLinear_eq, `FloatArray.propagateMark_eq]
-            else [`Array.uget.eq_1]
+          let selected := [`FloatArray.markLinear_eq, `FloatArray.propagateMark_eq]
           let expected := (tag.ext.getModuleEntries reference sourceIdx).filter selected.contains
           let installed := tag.ext.getModuleEntries strict idx
           unless installed.qsort Name.quickLt == (expected.map InitKernelPort.portName).qsort Name.quickLt do

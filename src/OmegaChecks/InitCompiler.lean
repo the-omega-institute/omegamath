@@ -1382,6 +1382,17 @@ private def installRuntimeExtern (src : Environment) (name : Name) : CoreM Unit 
   let env ← getEnv
   let idx := (reference.getModuleIdx? source).get!
   for entry in Meta.simpExtension.ext.getModuleEntries reference idx do
+    if owner == `OmegaInit.Data.Array.Basic then
+      match entry with
+      | .global (.toUnfold n) =>
+        let target := InitKernelPort.portName n
+        if env.containsOnBranch target then Meta.simpExtension.add (.toUnfold target) .global
+      | .global (.toUnfoldThms n equations) =>
+        let target := InitKernelPort.portName n
+        let names := equations.map InitKernelPort.portName
+        if env.containsOnBranch target && names.all env.containsOnBranch then
+          Meta.simpExtension.add (.toUnfoldThms target names) .global
+      | _ => pure ()
     let .global (.thm rule) := entry | continue
     let .decl original post inv := rule.origin | continue
     let name := InitKernelPort.portName original
