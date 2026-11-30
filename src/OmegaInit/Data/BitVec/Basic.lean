@@ -8,8 +8,8 @@ public import OmegaInit.Data.Repr
 public import OmegaInit.Data.ToString.Basic
 public import OmegaInit.Data.UInt.BasicAux
 public import OmegaInit.GetElem
-public import OmegaInit.Meta.Defs
-public import OmegaInit.Prelude
+public meta import OmegaInit.Meta.Defs
+public meta import OmegaInit.Prelude
 public import OmegaInit.WF
 
 /-! Namespace aliases to the pinned public interface. -/

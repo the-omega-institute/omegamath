@@ -1,12 +1,12 @@
 module
 public import Init.NotationExtra
 public import OmegaInit.Conv
-public import OmegaInit.Data.Array.Basic
-public import OmegaInit.Data.List.Notation
-public import OmegaInit.GetElem
-public import OmegaInit.Meta.Defs
-public import OmegaInit.Notation
-public import OmegaInit.Prelude
+public meta import OmegaInit.Data.Array.Basic
+public meta import OmegaInit.Data.List.Notation
+public meta import OmegaInit.GetElem
+public meta import OmegaInit.Meta.Defs
+public meta import OmegaInit.Notation
+public meta import OmegaInit.Prelude
 
 /-! Namespace aliases to the pinned public interface. -/
 public section

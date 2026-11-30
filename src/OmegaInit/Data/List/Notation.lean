@@ -1,7 +1,7 @@
 module
 public import Init.Data.List.Notation
 public import OmegaInit.Notation
-public import OmegaInit.Tactics
+public meta import OmegaInit.Tactics
 
 /-! Namespace aliases to the pinned public interface. -/
 public section

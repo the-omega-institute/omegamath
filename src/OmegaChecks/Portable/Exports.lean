@@ -37,7 +37,7 @@ public def main (args : List String) : IO Unit := do
   for owner in env.header.moduleNames, data in env.header.moduleData do
     unless selected.contains owner do continue
     publicImports := publicImports.push (owner.toString,
-      (data.imports.filter (·.isExported)).map (·.module.toString))
+      (data.imports.filter (·.isExported)).map (fun i => (i.module.toString, i.isMeta)))
     let some idx := env.getModuleIdx? owner | throw <| IO.userError s!"missing module {owner}"
     let aliases := (aliasExtension.getModuleEntries env idx).filterMap fun (alias, _) =>
       if alias.getRoot == `Omega then some alias else none

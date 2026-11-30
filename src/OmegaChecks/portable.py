@@ -149,7 +149,7 @@ def alias_sections(exports):
 
 def official_basis_source(module, deps, exports, seals):
     upstream = official_module(module)
-    imports = set(deps)
+    imports = {(name, meta) for name, meta in deps}
     finite = {
         "OmegaInit.Data.Slice.Operations": ("OmegaBuild.Finite.Slice", "Omega.Std.Slice",
                                            "_finiteToArray _finiteToList _finiteToListRev"),
@@ -157,13 +157,14 @@ def official_basis_source(module, deps, exports, seals):
                                                    "_finiteIntercalateString _finiteJoinString"),
     }.get(module)
     if finite:
-        imports.add(finite[0])
+        imports.add((finite[0], False))
     if upstream:
-        imports.add(upstream)
+        imports.add((upstream, False))
     # These modules declare their word-order instances at private import visibility.
     private_imports = ["import all " + upstream] if module in {
         "OmegaInit.Data.UInt.Package", "OmegaInit.Data.SInt.Package"} else []
-    lines = ["module", *("public import " + n for n in sorted(imports)), *private_imports, "",
+    headers = [("public meta import " if meta else "public import ") + name for name, meta in sorted(imports)]
+    lines = ["module", *headers, *private_imports, "",
              "/-! Namespace aliases to the pinned public interface. -/", "public section",
              *alias_sections(exports)]
     if module in {"OmegaInit.Data.Array.Perm", "OmegaInit.Data.Vector.Perm"}:

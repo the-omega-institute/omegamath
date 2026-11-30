@@ -1,7 +1,7 @@
 module
 public import Init.Data.Array.Perm
 public import OmegaInit.Data.Array.Basic
-public import OmegaInit.Tactics
+public meta import OmegaInit.Tactics
 
 /-! Namespace aliases to the pinned public interface. -/
 public section

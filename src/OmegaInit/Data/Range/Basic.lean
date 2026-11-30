@@ -2,7 +2,7 @@ module
 public import Init.Data.Range.Basic
 public import OmegaInit.Control.Basic
 public import OmegaInit.SizeOf
-public import OmegaInit.Tactics
+public meta import OmegaInit.Tactics
 
 /-! Namespace aliases to the pinned public interface. -/
 public section

@@ -1,7 +1,7 @@
 module
 public import Init.Data.ToString.Macro
 public import OmegaInit.Data.ToString.Basic
-public import OmegaInit.Tactics
+public meta import OmegaInit.Tactics
 
 /-! Namespace aliases to the pinned public interface. -/
 public section

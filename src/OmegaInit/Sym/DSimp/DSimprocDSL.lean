@@ -2,6 +2,7 @@ module
 public import Init.Sym.DSimp.DSimprocDSL
 public import OmegaInit.Tactics
 
+/-! Namespace aliases to the pinned public interface. -/
 public section
 namespace Omega.Lean.Parser.Category
 export _root_.Lean.Parser.Category (sym_dsimp_field sym_dsimproc)

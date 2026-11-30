@@ -603,7 +603,7 @@ private def checkPinnedGrammar (env : Environment) (owner : Name) (idx : ModuleI
           names (printers.getModuleEntries env idx (level := level)) == mapped do
         throw <| IO.userError "incorrect try tactic macro, alternative, or marker printer"
       continue
-    if #[`Init.Guard, `Init.Sym.Simp.SimprocDSL, `Init.Sym.DSimp.DSimprocDSL, `Init.Internal.Order.Tactic].contains mod then
+    if #[`Init.Grind.Annotated, `Init.Guard, `Init.Sym.Simp.SimprocDSL, `Init.Sym.DSimp.DSimprocDSL, `Init.Internal.Order.Tactic].contains mod then
       unless originals.isEmpty && installed.isEmpty do
         throw <| IO.userError "unexpected macro registered by a parser-only module"
       continue

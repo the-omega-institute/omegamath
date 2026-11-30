@@ -1,8 +1,8 @@
 module
 public import Init.BinderPredicates
 public import OmegaInit.Core
-public import OmegaInit.Notation
-public import OmegaInit.Prelude
+public meta import OmegaInit.Notation
+public meta import OmegaInit.Prelude
 public import OmegaInit.Tactics
 
 /-! Namespace aliases to the pinned public interface. -/

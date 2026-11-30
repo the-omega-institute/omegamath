@@ -1,6 +1,6 @@
 module
 public import Init.MacroTrace
-public import OmegaInit.Meta
+public meta import OmegaInit.Meta
 public import OmegaInit.Notation
 
 /-! Namespace aliases to the pinned public interface. -/

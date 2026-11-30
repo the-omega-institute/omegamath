@@ -1,7 +1,7 @@
 module
 public import Init.Data.Array.Mem
 public import OmegaInit.Data.Array.Basic
-public import OmegaInit.Prelude
+public meta import OmegaInit.Prelude
 public import OmegaInit.WFTactics
 
 /-! Namespace aliases to the pinned public interface. -/

@@ -1,7 +1,7 @@
 module
 public import Init.Data.Range.Polymorphic.Basic
 public import OmegaInit.Data.Range.Polymorphic.PRange
-public import OmegaInit.Prelude
+public meta import OmegaInit.Prelude
 
 /-! Namespace aliases to the pinned public interface. -/
 public section

@@ -1,8 +1,9 @@
 module
 public import Init.Meta
 public import OmegaInit.Meta.Defs
-public import OmegaInit.Syntax
-public import OmegaInit.Tactics
+public meta import OmegaInit.Meta.Defs
+public meta import OmegaInit.Syntax
+public meta import OmegaInit.Tactics
 
 /-! Namespace aliases to the pinned public interface. -/
 public section

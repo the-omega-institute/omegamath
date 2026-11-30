@@ -1,9 +1,9 @@
 module
 public import Init.RCases
 public import OmegaInit.Meta.Defs
-public import OmegaInit.Notation
-public import OmegaInit.Prelude
-public import OmegaInit.Tactics
+public meta import OmegaInit.Notation
+public meta import OmegaInit.Prelude
+public meta import OmegaInit.Tactics
 
 /-! Namespace aliases to the pinned public interface. -/
 public section

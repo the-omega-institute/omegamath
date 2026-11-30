@@ -1,7 +1,7 @@
 module
 public import Init.Notation
 public import OmegaInit.Coe
-public import OmegaInit.Prelude
+public meta import OmegaInit.Prelude
 
 /-! Namespace aliases to the pinned public interface. -/
 public section
