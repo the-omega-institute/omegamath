@@ -571,7 +571,7 @@ port_definition exists_prop_decidable.match_3 by_constructive_casts
 port_definition exists_prop_decidable.match_5 by_constructive_casts
 port_proof forall_prop_decidable._proof_1 by_constructive_casts
 port_definition forall_prop_decidable by_constructive_casts
-attribute [instance] Omega.forall_prop_decidable
+attribute [local instance] Omega.forall_prop_decidable
 port_proof Decidable.by_contra by_constructive_casts
 port_proof Decidable.of_not_imp by_constructive_casts
 port_proof Decidable.not_imp_iff_and_not by_constructive_casts
@@ -815,3 +815,5 @@ end Bool
 namespace Decidable
 export _root_.Omega.Decidable (and_iff_not_not_or_not and_or_imp iff_congr_left iff_congr_right iff_iff_and_or_not_and_not iff_iff_not_or_and_or_not iff_not_comm imp_iff_left_iff imp_iff_or_not imp_iff_right_iff imp_or imp_or' not_and_iff_not_or_not' not_and_not_right not_exists_not not_forall not_forall_not not_iff not_iff_comm not_imp_comm not_imp_self not_imp_symm not_or_self or_congr_left' or_congr_right' or_iff_not_imp_right or_iff_not_not_and_not or_not_self peirce predToBool)
 end Decidable
+
+attribute [instance] Omega.exists_prop_decidable Omega.forall_prop_decidable Omega.Decidable.predToBool Omega.instDecidablePredComp

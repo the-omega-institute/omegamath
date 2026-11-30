@@ -139,3 +139,5 @@ port_proof IO.Error.userError.sizeOf_spec by_constructive_rules keeping_private_
 port_definition IO.userError with_native_code keeping_private_names with_pinned_visibility
 port_definition instCoeStringError with_native_code keeping_private_names with_pinned_visibility
 port_definition instInhabitedError with_native_code keeping_private_names with_pinned_visibility
+
+attribute [instance] Omega.IO.Error._sizeOf_inst Omega.instInhabitedError Omega.instCoeStringError

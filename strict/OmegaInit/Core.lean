@@ -548,7 +548,7 @@ port_proof instSubsingletonDecidable
 port_proof instLawfulBEq by_constructive_casts
 port_proof instLawfulBEqChar by_constructive_rules keeping_private_names with_pinned_visibility
 port_proof instLawfulBEqString by_constructive_rules keeping_private_names with_pinned_visibility
-attribute [instance] Omega.instInhabitedThunk Omega.LawfulBEq.toReflBEq Omega.instLawfulBEq Omega.instLawfulBEqChar Omega.instLawfulBEqString Omega.instSubsingletonDecidable Omega.instBEqProd
+attribute [local instance] Omega.instInhabitedThunk Omega.LawfulBEq.toReflBEq Omega.instLawfulBEq Omega.instLawfulBEqChar Omega.instLawfulBEqString Omega.instSubsingletonDecidable Omega.instBEqProd
 
 namespace Omega
 export _root_ (Thunk)
@@ -723,7 +723,7 @@ export _root_.Omega.Decidable (byCases em)
 end Decidable
 
 port_proof instSubsingletonPUnit
-attribute [instance] Omega.instSubsingletonPUnit
+attribute [local instance] Omega.instSubsingletonPUnit
 
 port_definition Subrelation
 port_proof Sum.inl.inj
@@ -737,14 +737,14 @@ port_native_records Std.LawfulLeftIdentity, Std.LawfulRightIdentity, Std.Identit
 port_proof Std.Identity.toRightIdentity
 port_native_records Std.LawfulIdentity, Std.LawfulCommIdentity
 
-attribute [instance] Omega.Std.LawfulLeftIdentity.toLeftIdentity
-attribute [instance] Omega.Std.LawfulRightIdentity.toRightIdentity
-attribute [instance] Omega.Std.Identity.toLeftIdentity
-attribute [instance] Omega.Std.Identity.toRightIdentity
-attribute [instance] Omega.Std.LawfulIdentity.toIdentity
-attribute [instance] Omega.Std.LawfulIdentity.toLawfulLeftIdentity
-attribute [instance] Omega.Std.LawfulIdentity.toLawfulRightIdentity
-attribute [instance] Omega.Std.LawfulCommIdentity.toLawfulIdentity
+attribute [local instance] Omega.Std.LawfulLeftIdentity.toLeftIdentity
+attribute [local instance] Omega.Std.LawfulRightIdentity.toRightIdentity
+attribute [local instance] Omega.Std.Identity.toLeftIdentity
+attribute [local instance] Omega.Std.Identity.toRightIdentity
+attribute [local instance] Omega.Std.LawfulIdentity.toIdentity
+attribute [local instance] Omega.Std.LawfulIdentity.toLawfulLeftIdentity
+attribute [local instance] Omega.Std.LawfulIdentity.toLawfulRightIdentity
+attribute [local instance] Omega.Std.LawfulCommIdentity.toLawfulIdentity
 
 port_proof gt_iff_lt by_constructive_casts
 port_proof Decidable.byContradiction by_constructive_casts
@@ -1137,3 +1137,23 @@ end Task.pure
 namespace Thunk.mk
 export _root_.Omega.Thunk.mk (inj noConfusion sizeOf_spec)
 end Thunk.mk
+
+attribute [instance] Omega.instBEqOption Omega.instDecidableEqEmpty Omega.instDecidableEqPEmpty Omega.Thunk._sizeOf_inst
+attribute [instance] Omega.thunkCoe Omega.instInhabitedThunk Omega.Sum._sizeOf_inst Omega.PSum._sizeOf_inst
+attribute [instance] Omega.PSum.nonemptyLeft Omega.PSum.nonemptyRight Omega.Sigma._sizeOf_inst Omega.PSigma._sizeOf_inst
+attribute [instance] Omega.ForInStep._sizeOf_inst Omega.instInhabitedForInStep Omega.DoResultPRBC._sizeOf_inst Omega.DoResultPR._sizeOf_inst
+attribute [instance] Omega.DoResultBC._sizeOf_inst Omega.DoResultSBC._sizeOf_inst Omega.Task._sizeOf_inst Omega.instInhabitedTask
+attribute [instance] Omega.instNonemptyTask Omega.NonScalar._sizeOf_inst Omega.PNonScalar._sizeOf_inst Omega.LawfulBEq.toReflBEq
+attribute [instance] Omega.instLawfulBEqBool Omega.instLawfulBEq Omega.instLawfulBEqChar Omega.instLawfulBEqString
+attribute [instance] Omega.instTransIff Omega.instDecidableTrue Omega.instDecidableFalse Omega.instDecidableForall
+attribute [instance] Omega.instDecidableIff Omega.instDecidableIte Omega.instDecidableDite Omega.instDecidableCond
+attribute [instance] Omega.instInhabitedProp Omega.instInhabitedNonScalar Omega.instInhabitedPNonScalar Omega.instInhabitedTrue
+attribute [instance] Omega.instSubsingleton Omega.instSubsingletonEmpty Omega.instSubsingletonPEmpty Omega.instSubsingletonProd
+attribute [instance] Omega.instSubsingletonDecidable Omega.Subtype.instBEq Omega.Subtype.instReflBEq Omega.Subtype.instLawfulBEq
+attribute [instance] Omega.Subtype.instDecidableEq Omega.Sum.nonemptyLeft Omega.Sum.nonemptyRight Omega.instDecidableEqSum
+attribute [instance] Omega.instNonemptyProd Omega.instNonemptyMProd Omega.instNonemptyPProd Omega.instInhabitedProd
+attribute [instance] Omega.instInhabitedMProd Omega.instInhabitedPProd Omega.instDecidableEqProd Omega.instBEqProd
+attribute [instance] Omega.Prod.lexLtDec Omega.instDecidableEqSigma Omega.instDecidableEqPSigma Omega.instSubsingletonPUnit
+attribute [instance] Omega.instInhabitedPUnit Omega.instDecidableEqPUnit Omega.instHasEquivOfSetoid Omega.Std.LawfulLeftIdentity.toLeftIdentity
+attribute [instance] Omega.Std.LawfulRightIdentity.toRightIdentity Omega.Std.Identity.toLeftIdentity Omega.Std.Identity.toRightIdentity Omega.Std.LawfulIdentity.toIdentity
+attribute [instance] Omega.Std.LawfulIdentity.toLawfulLeftIdentity Omega.Std.LawfulIdentity.toLawfulRightIdentity Omega.Std.LawfulCommIdentity.toLawfulIdentity

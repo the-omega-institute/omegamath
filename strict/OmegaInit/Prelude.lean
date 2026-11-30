@@ -324,7 +324,7 @@ end Omega.List
 
 port_native_records Inhabited
 port_proof instNonemptyOfInhabited by_constructive_casts
-attribute [instance] Omega.instNonemptyOfInhabited
+attribute [local instance] Omega.instNonemptyOfInhabited
 
 port_definition List.concat.match_1 with_native_code
 port_structural_code List.concat on_arg 2
@@ -351,7 +351,7 @@ theorem instDecidableAnd._proof_1 {p q : Prop} [dp : Decidable p] [dq : Decidabl
         b (fun _ hq both => hq (And.right both)) And.intro)
   reflect _ _ (@Decidable.reflects_decide p dp) (@Decidable.reflects_decide q dq)
 
-instance instDecidableAnd {p q : Prop} [dp : Decidable p] [dq : Decidable q] : Decidable (And p q) :=
+@[local instance, instance_reducible] def instDecidableAnd {p q : Prop} [dp : Decidable p] [dq : Decidable q] : Decidable (And p q) :=
   Decidable.intro (Bool.and (@Decidable.decide p dp) (@Decidable.decide q dq)) instDecidableAnd._proof_1
 
 end Omega
@@ -360,12 +360,12 @@ port_definition instDecidableOr.match_3 with_native_code
 port_definition instDecidableOr.match_1 with_native_code
 port_proof instDecidableOr._proof_1
 port_definition instDecidableOr with_native_code
-attribute [instance] Omega.instDecidableOr
+attribute [local instance] Omega.instDecidableOr
 
 port_definition instDecidableNot.match_1 with_native_code
 port_proof instDecidableNot._proof_1
 port_definition instDecidableNot with_native_code
-attribute [instance] Omega.instDecidableNot
+attribute [local instance] Omega.instDecidableNot
 
 port_native_records BEq
 port_definition DecidableEq
@@ -383,17 +383,17 @@ end Omega
 
 port_definition Bool.decEq with_native_code
 port_definition instDecidableEqBool with_native_code
-attribute [instance] Omega.instDecidableEqBool
+attribute [local instance] Omega.instDecidableEqBool
 
 port_definition instBEqOfDecidableEq with_native_code
-attribute [instance 500] Omega.instBEqOfDecidableEq
+attribute [local instance 500] Omega.instBEqOfDecidableEq
 
 port_native_records Trans
 port_definition instTransEq with_native_code
 port_definition instTransEq_1 with_native_code
 
-attribute [instance, default_instance 100] _root_.instOfNatNat
-attribute [instance] Omega.instTransEq Omega.instTransEq_1 _root_.instHAdd
+attribute [local instance] _root_.instOfNatNat
+attribute [local instance] Omega.instTransEq Omega.instTransEq_1 _root_.instHAdd
 
 port_inductive Append
 port_definition Append.append
@@ -406,26 +406,26 @@ port_native_records HMul, HDiv, HMod, HPow, HSMul
 port_definition instHMul with_native_code
 port_definition instHPow with_native_code
 port_definition instPowNat with_native_code
-attribute [instance, default_instance] Omega.instHMul Omega.instHPow Omega.instPowNat Omega.instHAppendOfAppend
+attribute [local instance] Omega.instHMul Omega.instHPow Omega.instPowNat Omega.instHAppendOfAppend
 
 namespace Omega
-attribute [instance] _root_.instAddNat
+attribute [local instance] _root_.instAddNat
 port_definition instMulNat with_native_code
 port_definition instNatPowNat with_native_code
-attribute [instance] Omega.instMulNat Omega.instNatPowNat
+attribute [local instance] Omega.instMulNat Omega.instNatPowNat
 
 port_definition instDecidableEqNat with_native_code
-attribute [instance] Omega.instDecidableEqNat
+attribute [local instance] Omega.instDecidableEqNat
 
-instance instLENat : LE Nat := LE.mk Nat.le
-instance instLTNat : LT Nat := LT.mk Nat.lt
+@[local instance, instance_reducible] def instLENat : LE Nat := LE.mk Nat.le
+@[local instance, instance_reducible] def instLTNat : LT Nat := LT.mk Nat.lt
 
-instance Nat.decLe (n m : Nat) : Decidable (@LE.le Nat instLENat n m) :=
+@[local instance, instance_reducible] def Nat.decLe (n m : Nat) : Decidable (@LE.le Nat instLENat n m) :=
   Decidable.intro (Nat.ble n m)
     (Bool.casesOn (motive := fun b => Eq (Nat.ble n m) b → Bool.Reflects b (Nat.le n m)) (Nat.ble n m)
       (fun e h => Bool.ne_false_of_eq_true (Nat.ble_eq_true_of_le h) e) Nat.le_of_ble_eq_true Omega.rfl)
 
-instance Nat.decLt (n m : Nat) : Decidable (@LT.lt Nat instLTNat n m) := Nat.decLe (Nat.succ n) m
+@[local instance, instance_reducible] def Nat.decLt (n m : Nat) : Decidable (@LT.lt Nat instLTNat n m) := Nat.decLe (Nat.succ n) m
 
 end Omega
 
@@ -445,6 +445,8 @@ port_definition instSubNat with_native_code
 
 end
 end
+
+attribute [local instance] Omega.instLENat Omega.instLTNat Omega.Nat.decLe Omega.Nat.decLt Omega.instDecidableAnd
 
 -- Lean's pattern elaborator uses these root names for patterns, cases and argument-free branches.
 
@@ -611,7 +613,7 @@ port_pointwise_code List.length using Omega.List.lengthCode
 port_definition minOfLe with_native_code
 port_definition maxOfLe with_native_code
 port_definition instMinNat with_native_code
-attribute [instance] Omega.instMinNat Omega.instSubNat
+attribute [local instance] Omega.instMinNat Omega.instSubNat
 port_definition Decidable.falseTrueCases with_native_code
 namespace Omega
 
@@ -643,7 +645,7 @@ port_definition BitVec.toNat with_native_code
 port_definition BitVec.ofNatLT with_native_code
 port_definition instLTBitVec with_native_code
 port_definition instLEBitVec with_native_code
-attribute [instance] Omega.instLTBitVec Omega.instLEBitVec
+attribute [local instance] Omega.instLTBitVec Omega.instLEBitVec
 port_proof instDecidableLtBitVec._proof_1
 port_definition instDecidableLtBitVec with_native_code
 port_proof instDecidableLeBitVec._proof_1
@@ -913,14 +915,14 @@ port_definition UInt8.size
 port_definition UInt8.ofNatLT with_native_code with_pinned_visibility
 port_proof instInhabitedUInt8._proof_1 by_constructive_casts
 port_definition instInhabitedUInt8 with_native_code with_pinned_visibility
-attribute [instance] Omega.instInhabitedUInt8
-attribute [instance] Omega.instLTUInt8 Omega.instLEUInt8 Omega.UInt8.decLt Omega.UInt8.decLe
-attribute [instance] Omega.instLTUInt32 Omega.instLEUInt32 Omega.UInt32.decLt Omega.UInt32.decLe
+attribute [local instance] Omega.instInhabitedUInt8
+attribute [local instance] Omega.instLTUInt8 Omega.instLEUInt8 Omega.UInt8.decLt Omega.UInt8.decLe
+attribute [local instance] Omega.instLTUInt32 Omega.instLEUInt32 Omega.UInt32.decLt Omega.UInt32.decLe
 port_definition UInt64.size
 port_definition UInt64.ofNatLT with_native_code with_pinned_visibility
 port_proof instInhabitedUInt64._proof_1 by_constructive_casts
 port_definition instInhabitedUInt64 with_native_code with_pinned_visibility
-attribute [instance] Omega.instInhabitedUInt64
+attribute [local instance] Omega.instInhabitedUInt64
 
 namespace Nat
 export _root_.Omega.Nat (isValidChar)
@@ -1134,32 +1136,32 @@ port_proof USize.decEq.match_1 by_constructive_rules with_pinned_visibility
 port_proof USize.decEq._proof_1 by_constructive_rules with_pinned_visibility
 port_definition USize.decEq with_native_code keeping_private_names with_pinned_visibility
 port_definition instDecidableEqUSize with_native_code keeping_private_names with_pinned_visibility
-attribute [instance] Omega.instDecidableEqUSize
+attribute [local instance] Omega.instDecidableEqUSize
 port_private_declaration USize.size_pos.match_1_1 by_constructive_rules keeping_private_names
 port_proof USize.size_pos by_constructive_rules keeping_private_names with_pinned_visibility
 port_definition instInhabitedUSize with_native_code keeping_private_names with_pinned_visibility
-attribute [instance] Omega.instInhabitedUSize
-attribute [instance] Omega.instDecidableEqChar
+attribute [local instance] Omega.instInhabitedUSize
+attribute [local instance] Omega.instDecidableEqChar
 port_definition instInhabitedRaw with_native_code keeping_private_names with_pinned_visibility
 
-attribute [instance] Omega.instInhabitedRaw
-attribute [instance] Omega.instDecidableEqRaw
+attribute [local instance] Omega.instInhabitedRaw
+attribute [local instance] Omega.instDecidableEqRaw
 port_definition instInhabitedRaw_1 with_native_code keeping_private_names with_pinned_visibility
-attribute [instance] Omega.instInhabitedRaw_1
-attribute [instance] Omega.Applicative.toFunctor
-attribute [instance] Omega.Applicative.toPure
-attribute [instance] Omega.Applicative.toSeq
-attribute [instance] Omega.Applicative.toSeqLeft
-attribute [instance] Omega.Applicative.toSeqRight
-attribute [instance] Omega.Monad.toApplicative
-attribute [instance] Omega.Monad.toBind
-attribute [instance] Omega.instNonemptyOfMonad
-attribute [instance] Omega.instMonadLiftTOfMonadLift
-attribute [instance] Omega.instMonadLiftT
-attribute [instance] Omega.ReaderT.instMonadLift
-attribute [instance] Omega.ReaderT.instMonad
-attribute [instance] Omega.instHashableString
-attribute [instance] Omega.Lean.instInhabitedSyntax
+attribute [local instance] Omega.instInhabitedRaw_1
+attribute [local instance] Omega.Applicative.toFunctor
+attribute [local instance] Omega.Applicative.toPure
+attribute [local instance] Omega.Applicative.toSeq
+attribute [local instance] Omega.Applicative.toSeqLeft
+attribute [local instance] Omega.Applicative.toSeqRight
+attribute [local instance] Omega.Monad.toApplicative
+attribute [local instance] Omega.Monad.toBind
+attribute [local instance] Omega.instNonemptyOfMonad
+attribute [local instance] Omega.instMonadLiftTOfMonadLift
+attribute [local instance] Omega.instMonadLiftT
+attribute [local instance] Omega.ReaderT.instMonadLift
+attribute [local instance] Omega.ReaderT.instMonad
+attribute [local instance] Omega.instHashableString
+attribute [local instance] Omega.Lean.instInhabitedSyntax
 
 port_definition Fin.noConfusionType with_native_code keeping_private_names with_pinned_visibility
 port_definition Fin.noConfusion with_native_code keeping_private_names with_pinned_visibility
@@ -1282,7 +1284,7 @@ port_definition Lean.Syntax.node8 with_native_code keeping_private_names with_pi
 port_definition Lean.Name.append.match_1 keeping_private_names with_pinned_visibility
 port_definition Lean.Name.append with_native_code keeping_private_names with_pinned_visibility
 port_definition Lean.instAppendName with_native_code keeping_private_names with_pinned_visibility
-attribute [instance] Omega.Lean.instAppendName
+attribute [local instance] Omega.Lean.instAppendName
 
 port_native_records Lean.Syntax.SepArray
 port_definition Lean.charLitKind with_native_code keeping_private_names with_pinned_visibility
@@ -1332,8 +1334,8 @@ port_definition Lean.Macro.hasDecl with_native_code keeping_private_names with_p
 port_definition Lean.Macro.resolveNamespace with_native_code keeping_private_names with_pinned_visibility
 port_definition Lean.Macro.resolveGlobalName with_native_code keeping_private_names with_pinned_visibility
 
-attribute [instance] Omega.Lean.Macro.instInhabitedMethods
-attribute [instance] Omega.Lean.Macro.instInhabitedMethodsRef
+attribute [local instance] Omega.Lean.Macro.instInhabitedMethods
+attribute [local instance] Omega.Lean.Macro.instInhabitedMethodsRef
 
 port_definition Add.casesOn keeping_private_names with_pinned_visibility
 port_definition Add.ctorIdx keeping_private_names with_pinned_visibility
@@ -1929,3 +1931,52 @@ end PProd.mk
 namespace PULift.up
 export _root_.Omega.PULift.up (noConfusion)
 end PULift.up
+
+attribute [instance] Omega.instNonemptyOfInhabited Omega.instNonemptyForall Omega.instInhabitedSort Omega.instInhabitedForall
+attribute [instance] Omega.Pi.instInhabited Omega.instInhabitedBool Omega.instInhabitedNonemptyType Omega.instInhabitedULift
+attribute [instance] Omega.instDecidableAnd Omega.instDecidableOr Omega.instDecidableNot Omega.instDecidableEqBool
+attribute [instance 500] Omega.instBEqOfDecidableEq
+attribute [instance] Omega.instInhabitedNat _root_.instOfNatNat Omega.instTransEq Omega.instTransEq_1
+attribute [instance] _root_.instHAdd Omega.instHSub Omega.instHMul Omega.instHDiv
+attribute [instance] Omega.instHMod Omega.instHPow Omega.instPowNat Omega.instPowOfHomogeneousPow
+attribute [instance] Omega.instHSMul
+attribute [instance 910] Omega.instSMulOfMul
+attribute [instance] Omega.instHAppendOfAppend Omega.instHOrElseOfOrElse Omega.instHAndThenOfAndThen Omega.instHAndOfAndOp
+attribute [instance] Omega.instHXorOfXorOp Omega.instHOrOfOrOp Omega.instHShiftLeftOfShiftLeft Omega.instHShiftRightOfShiftRight
+attribute [instance] _root_.instAddNat Omega.instMulNat Omega.instNatPowNat Omega.instDecidableEqNat
+attribute [instance] Omega.instLENat Omega.instLTNat Omega.Nat.decLe Omega.Nat.decLt
+attribute [instance] Omega.instMinNat Omega.instSubNat Omega.Nat.instDiv Omega.Nat.instMod
+attribute [instance] Omega.instDecidableEqFin Omega.instLTFin Omega.instLEFin Omega.Fin.decLt
+attribute [instance] Omega.Fin.decLe Omega.instDecidableEqBitVec Omega.instLTBitVec Omega.instDecidableLtBitVec
+attribute [instance] Omega.instLEBitVec Omega.instDecidableLeBitVec Omega.instDecidableEqUInt8 Omega.instInhabitedUInt8
+attribute [instance] Omega.instLTUInt8 Omega.instLEUInt8 Omega.UInt8.decLt Omega.UInt8.decLe
+attribute [instance] Omega.instDecidableEqUInt16 Omega.instInhabitedUInt16 Omega.instDecidableEqUInt32 Omega.instInhabitedUInt32
+attribute [instance] Omega.instLTUInt32 Omega.instLEUInt32 Omega.UInt32.decLt Omega.UInt32.decLe
+attribute [instance] Omega.instMaxUInt32 Omega.instMinUInt32 Omega.instDecidableEqUInt64 Omega.instInhabitedUInt64
+attribute [instance] Omega.instDecidableEqUSize Omega.instInhabitedUSize Omega.instDecidableEqChar Omega.instInhabitedOption
+attribute [instance] Omega.instInhabitedList Omega.instDecidableEqList Omega.List.instDecidableNilEq Omega.List.instDecidableEqNil
+attribute [instance] Omega.instDecidableEqString Omega.instInhabitedRaw Omega.instDecidableEqRaw Omega.instInhabitedRaw_1
+attribute [instance] Omega.Applicative.toFunctor Omega.Applicative.toPure Omega.Applicative.toSeq Omega.Applicative.toSeqLeft
+attribute [instance] Omega.Applicative.toSeqRight Omega.Monad.toApplicative Omega.Monad.toBind Omega.instInhabitedForallOfMonad
+attribute [instance] Omega.instInhabitedOfMonad Omega.instNonemptyOfMonad Omega.instMonadLiftTOfMonadLift Omega.instMonadLiftT
+attribute [instance] Omega.instMonadEvalOfMonadLift Omega.instMonadEvalTOfMonadEval Omega.instMonadEvalT Omega.instMonadFunctorTOfMonadFunctor
+attribute [instance] Omega.monadFunctorRefl Omega.instInhabitedExcept Omega.instMonadExceptOfMonadExceptOf Omega.MonadExcept.instOrElse
+attribute [instance] Omega.instInhabitedReaderT Omega.ReaderT.instMonadLift Omega.ReaderT.instMonadExceptOf Omega.ReaderT.instFunctorOfMonad
+attribute [instance] Omega.ReaderT.instApplicativeOfMonad Omega.ReaderT.instMonad Omega.ReaderT.instMonadFunctor Omega.instMonadReaderOfMonadReaderOf
+attribute [instance] Omega.instMonadReaderOfOfMonadLift Omega.instMonadReaderOfReaderTOfMonad Omega.instMonadWithReaderOfMonadWithReaderOf Omega.instMonadWithReaderOfOfMonadFunctor
+attribute [instance] Omega.instMonadWithReaderOfReaderT Omega.instMonadStateOfMonadStateOf Omega.instMonadStateOfOfMonadLift Omega.EStateM.instInhabitedResult
+attribute [instance] Omega.EStateM.instInhabited Omega.EStateM.instMonad Omega.EStateM.instOrElseOfBacktrackable Omega.EStateM.instMonadStateOf
+attribute [instance] Omega.EStateM.instMonadExceptOfOfBacktrackable Omega.EStateM.nonBacktrackable Omega.instHashableSubtype Omega.instHashableString
+attribute [instance] Omega.Lean.instInhabitedName Omega.Lean.instHashableName Omega.Lean.Name.instBEq Omega.Lean.instInhabitedSourceInfo
+attribute [instance] Omega.Lean.instInhabitedSyntax Omega.Lean.instInhabitedTSyntax Omega.Lean.instInhabitedParserDescr Omega.Lean.instMonadRefOfMonadLiftOfMonadFunctor
+attribute [instance] Omega.Lean.MonadQuotation.toMonadRef Omega.Lean.instMonadQuotationOfMonadFunctorOfMonadLift Omega.Lean.instInhabitedMacroScopesView Omega.Lean.instAppendName
+attribute [instance] Omega.Lean.Macro.instNonemptyMethodsRef Omega.Lean.Macro.instInhabitedState Omega.Lean.Macro.instMonadRefMacroM Omega.Lean.Macro.instMonadQuotationMacroM
+attribute [instance] Omega.Lean.Macro.instInhabitedMethods
+attribute [instance] Omega.Lean.Macro.instInhabitedMethodsRef
+attribute [instance] Omega.Lean.PrettyPrinter.instMonadQuotationUnexpandM
+attribute [default_instance 100] _root_.instOfNatNat
+attribute [default_instance] _root_.instHAdd Omega.instHSub Omega.instHMul Omega.instHDiv
+attribute [default_instance] Omega.instHMod Omega.instHPow Omega.instPowNat Omega.instPowOfHomogeneousPow
+attribute [default_instance] Omega.instHSMul Omega.instHAppendOfAppend Omega.instHOrElseOfOrElse Omega.instHAndThenOfAndThen
+attribute [default_instance] Omega.instHAndOfAndOp Omega.instHXorOfXorOp Omega.instHOrOfOrOp Omega.instHShiftLeftOfShiftLeft
+attribute [default_instance] Omega.instHShiftRightOfShiftRight
