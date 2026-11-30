@@ -1,0 +1,23 @@
+module
+public import Init.Data.Array.Perm
+public import OmegaInit.Data.Array.Basic
+public import OmegaInit.Tactics
+
+/-! Namespace aliases to the pinned public interface. -/
+public section
+namespace Omega.Array
+export _root_.Array (Perm instTransPerm perm_comm perm_iff_toList_perm swap_perm «term_~_»)
+end Omega.Array
+namespace Omega.Array.Perm
+export _root_.Array.Perm (append casesOn extract mem_iff of_eq of_toList_perm pairwise pairwise_iff push push_comm rec recOn refl rfl size_eq symm toList trans)
+end Omega.Array.Perm
+namespace Omega.List
+export _root_.List (perm_iff_toArray_perm)
+end Omega.List
+namespace Omega.List.Perm
+export _root_.List.Perm (of_toArray_perm toArray)
+end Omega.List.Perm
+
+namespace Omega.Array
+scoped infixl:50 (name := arrayPermNotation) " ~ " => _root_.Array.Perm
+end Omega.Array

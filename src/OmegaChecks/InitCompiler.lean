@@ -108,6 +108,29 @@ private def addFrontendMacro (kind expanderName : Name) : CoreM Unit := do
       addFrontendMacro kind (frontend ++ expander)
     unless subarray do addFrontendMacro `tacticGet_elem_tactic_extensible AutoParam.rangeBound
 
+/-- Register array permutation syntax only inside the array namespace's scoped grammar. -/
+@[command_parser, builtin_command_parser] def permSyntax := leading_parser "port_array_perm_syntax"
+
+@[builtin_command_elab permSyntax] def elabPermSyntax : CommandElab := fun _ => do
+  unless (← getMainModule) == `OmegaInit.Data.Array.Perm do throwError "expected the array permutation module"
+  let kind := `Omega.Array.«term_~_»
+  let parserName := `OmegaChecks.InitCompiler.ArrayPermSyntax.permutation
+  liftCoreM do
+    let (leading, p) ← mkParserOfConstant (parserExtension.getState (← getEnv)).categories parserName
+    if leading then throwError "expected a trailing array permutation parser"
+    for token in p.info.collectTokens [] do
+      modifyEnv fun env => parserExtension.addScopedEntry env `Omega.Array (.token token)
+    modifyEnv fun env => addSyntaxNodeKind env kind
+    modifyEnv fun env => parserExtension.addScopedEntry env `Omega.Array (.parser `term parserName leading p 1000)
+    let expand := `OmegaChecks.InitCompiler.ArrayPermSyntax.expand
+    let macroFn : Macro ← unsafe evalConstCheck Macro `Lean.Macro expand
+    modifyEnv fun env => macroAttribute.ext.addScopedEntry env `Omega.Array
+      { key := kind, declName := expand, value := macroFn, isBuiltin := false }
+    let unexpand := `OmegaChecks.InitCompiler.ArrayPermSyntax.unexpand
+    let printer : PrettyPrinter.Unexpander ← unsafe evalConstCheck PrettyPrinter.Unexpander `Lean.PrettyPrinter.Unexpander unexpand
+    modifyEnv fun env => PrettyPrinter.Delaborator.appUnexpanderAttribute.ext.addScopedEntry env `Omega.Array
+      { key := `Omega.Array.Perm, declName := unexpand, value := printer, isBuiltin := false }
+
 @[command_parser, builtin_command_parser] def physicalNaturals := leading_parser "port_kernel_naturals"
 @[builtin_command_elab physicalNaturals] def elabPhysicalNaturals : CommandElab := fun _ => installNaturalBootstrap
 

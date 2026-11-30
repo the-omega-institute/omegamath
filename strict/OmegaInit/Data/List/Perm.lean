@@ -116,4 +116,7 @@ port_alternative_proof List.Perm.take from OmegaChecks.InitPort.Alternatives.Lis
 port_private_declaration List.foldl.match_1.splitter by_constructive_rules keeping_private_names
 port_proof List.foldl.eq_def by_constructive_rules keeping_private_names with_pinned_visibility
 
+port_alternative_proof List.Pairwise.perm from OmegaChecks.InitPort.Alternatives.List.Erase by_constructive_rules keeping_private_names
+port_alternative_proof List.Perm.pairwise_iff from OmegaChecks.InitPort.Alternatives.List.Erase by_constructive_rules keeping_private_names
+
 port_defeq_tags

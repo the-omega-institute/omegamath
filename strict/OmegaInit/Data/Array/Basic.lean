@@ -291,3 +291,6 @@ attribute [instance] Omega.Array.instRepr
 port_definition Array.pop with_native_code keeping_private_names with_pinned_visibility
 port_private_declaration Array.size_pop.match_1_1 by_constructive_rules keeping_private_names
 port_proof Array.size_pop by_constructive_rules keeping_private_names with_pinned_visibility
+
+port_definition Array.sum with_native_code keeping_private_names with_pinned_visibility
+port_definition Array.prod with_native_code keeping_private_names with_pinned_visibility

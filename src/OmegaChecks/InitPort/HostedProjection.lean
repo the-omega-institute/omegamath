@@ -245,6 +245,7 @@ private def project (source output : System.FilePath) (env pinned : Environment)
   let simp := Meta.simpExtension.ext
   let hasSimp := !(simp.getModuleEntries env idx (level := .private)).isEmpty
   let syntaxModule := if owner == `OmegaInit.Data.Array.Subarray then some `OmegaChecks.InitCompiler.SubarraySyntax
+    else if owner == `OmegaInit.Data.Array.Perm then some `OmegaChecks.InitCompiler.ArrayPermSyntax
     else if owner == `OmegaInit.Data.Range.Basic then some `OmegaChecks.InitCompiler.RangeSyntax else none
   let syntaxModule := syntaxModule.filter fun _ => !(Parser.parserExtension.ext.getModuleEntries env idx).isEmpty
   let hasRangeMacro := OmegaChecks.InitCompiler.AutoParam.polymorphicRangeMacros.any (·.1 == owner) &&

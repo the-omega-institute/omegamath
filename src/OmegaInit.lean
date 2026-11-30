@@ -26,11 +26,13 @@ public import OmegaInit.Data.Array.FinRange
 public import OmegaInit.Data.Array.GetLit
 public import OmegaInit.Data.Array.InsertIdx
 public import OmegaInit.Data.Array.InsertionSort
+public import OmegaInit.Data.Array.Int
 public import OmegaInit.Data.Array.Lemmas
 public import OmegaInit.Data.Array.Lex
 public import OmegaInit.Data.Array.MinMax
 public import OmegaInit.Data.Array.Monadic
 public import OmegaInit.Data.Array.OfFn
+public import OmegaInit.Data.Array.Perm
 public import OmegaInit.Data.Array.QSort
 public import OmegaInit.Data.Array.Set
 public import OmegaInit.Data.Array.Subarray.Split
@@ -144,6 +146,7 @@ public import OmegaInit.Data.String.Lemmas.Pattern.Memcmp
 public import OmegaInit.Data.String.Lemmas.Search
 public import OmegaInit.Data.String.Lemmas.Slice
 public import OmegaInit.Data.String.Lemmas.Splits
+public import OmegaInit.Data.String.Lemmas.TakeDrop
 public import OmegaInit.Data.String.Length
 public import OmegaInit.Data.String.Modify
 public import OmegaInit.Data.String.Pattern.Basic

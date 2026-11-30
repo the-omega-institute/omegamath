@@ -158,6 +158,9 @@ def official_basis_source(module, deps, exports, seals):
     lines = ["module", *("public import " + n for n in sorted(imports)), *private_imports, "",
              "/-! Namespace aliases to the pinned public interface. -/", "public section",
              *alias_sections(exports)]
+    if module == "OmegaInit.Data.Array.Perm":
+        lines.extend(["", "namespace Omega.Array", 'scoped infixl:50 (name := arrayPermNotation) " ~ " => _root_.Array.Perm',
+                      "end Omega.Array"])
     if module == "OmegaInit.Data.Slice.Operations":
         lines.extend(["", "namespace Omega.Std.Slice"])
         for method, result in (("toList", "List"), ("toArray", "Array"), ("toListRev", "List")):

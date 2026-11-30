@@ -34,6 +34,24 @@ def check_bitvec_literals(environment, type_name):
         raise RuntimeError(f"unexpected bitvector literal display: {output}")
 
 
+def check_array_permutation(environment):
+    consumer = HERE / "consumers/ArrayPermutation.lean"
+    display = subprocess.check_output(["lean", consumer], cwd=ROOT, env=environment, text=True)
+    if display.splitlines() != ["xs ~ ys : Prop", "xs.Perm ys : Prop"]:
+        raise RuntimeError(f"unexpected scoped array permutation display: {display}")
+    unscoped = """module
+prelude
+import OmegaInit.Data.Array.Perm
+example {α : Type u} (xs : Omega.Array α) : xs ~ xs := Omega.Array.Perm.refl xs
+"""
+    rejected = subprocess.run(["lean", "--stdin"], cwd=ROOT, env=environment,
+                              input=unscoped, text=True, capture_output=True)
+    diagnostics = rejected.stdout + rejected.stderr
+    if rejected.returncode == 0 or not any(message in diagnostics for message in
+                                            ("error: expected token", "error: unexpected token '~'")):
+        raise RuntimeError("array permutation notation must require its scope")
+
+
 def all_modules():
     prefix = subprocess.check_output(["lean", "--print-prefix"], cwd=ROOT, text=True).strip()
     lib = Path(prefix) / "lib" / "lean"
@@ -519,6 +537,10 @@ def main():
             "Init.Data.Nat.Basic": {"Nat.mul_comm", "Nat.mul_add"}})
         int_prod_client = has_interfaces(product / "inventory.jsonl", {"Init.Data.List.Int.Prod": {
             "List.prod_replicate_int", "List.prod_append_int", "List.prod_reverse_int"}})
+        array_permutation = has_interfaces(product / "inventory.jsonl", {"Init.Data.Array.Perm": {
+            "Array.Perm", "Array.Perm.refl", "Array.Perm.symm", "Array.instTransPerm", "Array.«term_~_»"}})
+        if array_permutation:
+            check_array_permutation({**os.environ, "LEAN_PATH": str(library)})
         subarray_syntax = has_interfaces(product / "inventory.jsonl", {"Init.Data.Array.Subarray": {
             "Array.toSubarray", "Array.«term__[_:_]»", "Array.«term__[_:]»", "Array.«term__[:_]»"}})
         if subarray_syntax:
@@ -592,6 +614,8 @@ def main():
             if bitvec_literals:
                 check_bitvec_literals(hosted_env, "Omega.BitVec")
             run("lean", HERE / "consumers/QuotientConsumer.lean", env=hosted_env)
+            if array_permutation:
+                check_array_permutation(hosted_env)
             if subarray_syntax:
                 run("lean", HERE / "consumers/SubarraySyntax.lean", env=hosted_env)
             if range_syntax:

@@ -54,3 +54,7 @@ port_alternative_proof Array.foldrM_eq_reverse_foldlM_toList from OmegaChecks.In
 port_alternative_proof Array.foldrM_toList from OmegaChecks.InitPort.Alternatives.Array
 
 port_proof Array.foldlM.loop.congr_simp by_constructive_rules keeping_private_names with_pinned_visibility
+
+port_private_declaration Array.isEqvAux.match_1.splitter by_constructive_rules keeping_private_names
+port_proof Array.foldrM.fold.eq_def by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof Array.foldr_toList from OmegaChecks.InitPort.Alternatives.Array by_constructive_rules keeping_private_names
