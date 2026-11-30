@@ -125,16 +125,6 @@ end Omega
 
 namespace Omega
 
-theorem congrFun {α : Sort u} {β : α → Sort v} {f g : (x : α) → β x}
-    (h : Eq f g) (a : α) : Eq (f a) (g a) := congrArg (fun f : (x : α) → β x => f a) h
-
-theorem congrFun' {α : Sort u} {β : Sort v} {f g : α → β}
-    (h : Eq f g) (a : α) : Eq (f a) (g a) := congrFun h a
-
-theorem congr {α : Sort u} {β : Sort v} {f₁ f₂ : α → β} {a₁ a₂ : α}
-    (h₁ : Eq f₁ f₂) (h₂ : Eq a₁ a₂) : Eq (f₁ a₁) (f₂ a₂) :=
-  (congrFun h₁ a₁).trans (congrArg f₂ h₂)
-
 theorem Or.intro_left (b : Prop) (h : a) : Or a b := Or.inl h
 
 theorem Or.intro_right (a : Prop) (h : b) : Or a b := Or.inr h

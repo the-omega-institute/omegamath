@@ -567,6 +567,14 @@ private def checkPinnedGrammar (env : Environment) (owner : Name) (idx : ModuleI
       throw <| IO.userError "binder grammar differs from the pinned lexer or parser"
     let originals := macros.getModuleEntries pinned orig (level := level)
     let installed := macros.getModuleEntries env idx (level := level)
+    if mod == `Init.Meta then
+      let names := fun (xs : Array (ScopedEnvExtension.Entry KeyedDeclsAttribute.OLeanEntry)) =>
+        xs.filterMap fun | .global x => some (x.key, x.declName) | _ => none
+      let selected := InitCompiler.AutoParam.metaMacros
+      let expected := (names originals).filter fun (key, _) => selected.any (·.1 == key)
+      unless expected == selected && names installed == expected && installed.size == selected.size do
+        throw <| IO.userError "incorrect pinned macro dispatch for Init.Meta"
+      continue
     if [`Init.TacticsExtra, `Init.Conv, `Init.NotationExtra, `Init.Data.List.Notation].contains mod then
       let selected := match mod with
         | `Init.Conv => InitCompiler.AutoParam.convMacros

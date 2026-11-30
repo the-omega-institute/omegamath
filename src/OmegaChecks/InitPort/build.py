@@ -542,6 +542,10 @@ def main():
             "Array.Perm", "Array.Perm.refl", "Array.Perm.symm", "Array.instTransPerm", "Array.«term_~_»"}})
         if array_permutation:
             check_array_permutation({**os.environ, "LEAN_PATH": str(library)})
+        if has_interfaces(product / "inventory.jsonl", {"Init.Meta": {
+            "Lean.Parser.Tactic.simpAutoUnfold", "Lean.Parser.Tactic.simpAllAutoUnfold",
+            "Lean.Parser.Tactic.dsimpAutoUnfold"}}):
+            run("lean", HERE / "consumers/Meta.lean", env={**os.environ, "LEAN_PATH": str(library)})
         extra_tactics = has_interfaces(product / "inventory.jsonl", {"Init.TacticsExtra": {
             "Lean.Parser.Tactic.tacticIterate____", "Lean.Parser.Tactic.tacticRw_mod_cast___"}})
         if extra_tactics:

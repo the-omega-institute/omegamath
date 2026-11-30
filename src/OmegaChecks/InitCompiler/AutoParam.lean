@@ -23,7 +23,7 @@ public def hostedModules := #[`OmegaChecks.InitCompiler.ListLiteralSyntax, `Omeg
   `OmegaChecks.InitCompiler.SubarraySyntax,
   `OmegaChecks.InitCompiler.ArrayPermSyntax, `OmegaChecks.InitCompiler.HostedBitVec, `OmegaChecks.InitCompiler.RangeSyntax,
   `OmegaChecks.InitCompiler.HostedInterpolation]
-private def sources : Array Import := (hostedModules ++ #[`Init.Conv, `Init.Data.List.Notation, `Init.NotationExtra, `Init.RCases, `Init.TacticsExtra, `Init.Data.Nat.Bitwise.Lemmas]).map fun m =>
+private def sources : Array Import := (hostedModules ++ #[`Init.Meta, `Init.Conv, `Init.Data.List.Notation, `Init.NotationExtra, `Init.RCases, `Init.TacticsExtra, `Init.Data.Nat.Bitwise.Lemmas]).map fun m =>
   {module := m, importAll := true}
 
 public def bitwiseTactics := #[
@@ -312,7 +312,24 @@ public def notationExtraMacros := #[
   (`Lean.convCalc_, `Lean._aux_Init_NotationExtra___macroRules_Lean_convCalc__1),
   (`tacticFunext___, `_aux_Init_NotationExtra___macroRules_tacticFunext____1), listTailMacro]
 
-public def frontendRoots := controlParsers.toArray ++ listLiteralParsers ++ #[listLiteralMacro.2] ++ convParsers ++ notationExtraParsers ++ convMacros.map Prod.snd ++
+/-- Parser declarations in the pinned Init.Meta grammar. -/
+public def metaParsers := #[`Lean.termEval_prec_, `Lean.termEval_prio_] ++
+  #[`tacticErw___, `declareSimpLikeTactic, `simpAutoUnfold, `simpArith, `simpArithBang,
+    `simpAllAutoUnfold, `simpAllArith, `simpAllArithBang, `dsimpAutoUnfold].map (`Lean.Parser.Tactic ++ ·)
+
+/-- The three command expansions generate separate hygienic implementations of expandSimp. -/
+private def simpExpander (scope : Nat) : Name :=
+  ((((`Lean.Parser.Tactic.expandSimp.«_@».Init.Meta).num scope).str "_hygCtx").str "_hyg").num 3
+
+public def metaMacros : Array (Name × Name) := #[
+  (`Lean.Parser.Tactic.simpAutoUnfold, simpExpander 4021577198),
+  (`Lean.Parser.Tactic.simpAllAutoUnfold, simpExpander 3079349156),
+  (`Lean.Parser.Tactic.dsimpAutoUnfold, simpExpander 4207919134)]
+
+public def frontendRoots := controlParsers.toArray ++
+  #[`Lean.Parser.Tactic.simp, `Lean.Parser.Tactic.simpAll, `Lean.Parser.Tactic.dsimp] ++
+  metaParsers ++ metaMacros.map Prod.snd ++ listLiteralParsers ++ #[listLiteralMacro.2] ++
+  convParsers ++ notationExtraParsers ++ convMacros.map Prod.snd ++
   (notationExtraMacros.map Prod.snd).toList.eraseDups.toArray ++ rcasesParsers ++ extraTacticParsers ++ extraTacticMacros.map Prod.snd ++ #[`Lean.binderPred.quot, `Lean.«termSatisfies_binder_pred%__»] ++
   binderActions.map Prod.fst ++ binderActions.map Prod.snd ++
   terminationParsers ++ (wellFoundedHandlers ++ arrayHandlers).map Prod.snd ++

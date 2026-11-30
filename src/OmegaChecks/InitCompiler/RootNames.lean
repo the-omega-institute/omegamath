@@ -7,7 +7,7 @@ namespace OmegaChecks.InitCompiler.RootNames
 
 /-- Syntax owners that expose their pinned parser and macro registrations. -/
 public def pinnedGrammarModule (owner : Name) : Bool :=
-  #[`OmegaInit.Data.List.Notation, `OmegaInit.Conv, `OmegaInit.NotationExtra,
+  #[`OmegaInit.Meta, `OmegaInit.Data.List.Notation, `OmegaInit.Conv, `OmegaInit.NotationExtra,
     `OmegaInit.BinderPredicates, `OmegaInit.RCases, `OmegaInit.TacticsExtra].contains owner
 
 /-- Modules that install the pinned range parser using strict array or range operations. -/
@@ -62,6 +62,8 @@ public def binderAnnotations := #[`optParam, `outParam, `semiOutParam]
 /-- These literal kernel names preserve numeral evaluation and the runtime Nat representation. -/
 public def natPrimitives := #[
   `id, `congrArg,
+  -- The simplifier constructs these congruence certificates by their physical kernel names.
+  `congr, `congrFun, `congrFun',
   `PProd.fst, `PProd.snd,
   -- The elaborator builds constructor eliminators using these literal names once Nat is available.
   `PULift, `PULift.up, `PULift.down, `PULift.rec, `PULift.recOn, `PULift.casesOn,
