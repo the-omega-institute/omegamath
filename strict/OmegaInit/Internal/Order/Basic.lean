@@ -59,18 +59,35 @@ port_proof Lean.Order.FlatOrder.instOrder._proof_2
 port_definition Lean.Order.FlatOrder.instOrder with_native_code
 attribute [instance] Omega.Lean.Order.FlatOrder.instOrder
 
-/- CCPO.csup and CompleteLattice.sup have to return a value from a mere
-existence proof. Each full selector yields selection from every inhabited
-subsingleton by taking the empty chain or set (InternalOrder.uniqueChoiceOfChainSup
-and uniqueChoiceOfSup). CCPO.csup_spec, csup_le, le_csup, CompleteLattice.sup_spec,
-sup_le and le_sup refer to these selectors in their types.
+/- Lean.Order.CCPO.csup and Lean.Order.CompleteLattice.sup select a supremum
+from a proof of existence. On occupied subsingletons either full selector
+recovers unique choice (InternalOrder.uniqueChoiceOfChainSup and uniqueChoiceOfSup).
+The same reduction applies to Lean.Order.bot, Lean.Order.inf, Lean.Order.lfp,
+Lean.Order.lfp_monotone, Lean.Order.fix, Lean.Order.fun_csup, Lean.Order.fun_sup,
+Lean.Order.prod_csup and Lean.Order.prod_sup.
 
-Lean.Order.iterates.sup uses CCPO.csup as the result index. Lean.Order.iterates
-and its step, sup, casesOn, rec, recOn, below, below.step, below.sup, below.rec,
-below.casesOn and brecOn therefore require a selector in the inductive family.
-InternalOrder.ChainIteration.Generated uses any value satisfying is_sup.
-Its relation to the pinned predicate is officialIff. Reconstructing the
-unrestricted selector and the original family is open. -/
+The public statements of Lean.Order.CCPO.csup_spec, Lean.Order.CCPO.csup.congr_simp,
+Lean.Order.CompleteLattice.sup_spec, Lean.Order.csup_le, Lean.Order.le_csup,
+Lean.Order.csup_conj, Lean.Order.sup_le, Lean.Order.le_sup, Lean.Order.bot_le,
+Lean.Order.inf_le, Lean.Order.le_inf and Lean.Order.inf_spec use the chosen values.
+Lean.Order.fun_csup_eq, Lean.Order.fun_csup_is_sup, Lean.Order.fun_sup_eq,
+Lean.Order.fun_sup_is_sup, Lean.Order.prod_csup_eq, Lean.Order.prod_csup_is_sup
+and Lean.Order.prod_sup_is_sup also refer to the function or product selectors.
+
+Lean.Order.iterates.sup has the selected chain supremum as its result index.
+Lean.Order.iterates, Lean.Order.iterates.step, Lean.Order.iterates.casesOn,
+Lean.Order.iterates.rec, Lean.Order.iterates.recOn, Lean.Order.iterates.below,
+Lean.Order.iterates.below.step, Lean.Order.iterates.below.sup,
+Lean.Order.iterates.below.rec, Lean.Order.iterates.below.casesOn and
+Lean.Order.iterates.brecOn require that family. Lean.Order.chain_iterates and
+Lean.Order.rel_f_of_iterates refer to the same predicate. ChainIteration.Generated
+allows any certified chain supremum and officialIff relates it to the pinned predicate.
+
+Lean.Order.fix_eq, Lean.Order.fix_induct, Lean.Order.lfp_fix,
+Lean.Order.lfp_monotone_fix, Lean.Order.lfp_postfixed, Lean.Order.lfp_prefixed,
+Lean.Order.lfp_le_of_le, Lean.Order.lfp_le_of_le_meet,
+Lean.Order.lfp_le_of_le_meet_monotone and Lean.Order.lfp_le_of_le_monotone
+state laws about the selected fixed points. The unrestricted statements remain open. -/
 
 /- The public Lean.Order.flat_csup_eq and Lean.Order.flat_csup_is_sup use Lean.Order.flat_csup. Its specified
 behavior selects a nonbottom point whenever the predicate has one, including
@@ -129,3 +146,25 @@ Replacing it by a fresh family changes the type in the public kernel. At equal
 error and success type α its public pointwise comparison contains the same
 FlatOrder.rel index as the corresponding CCPO above. Forming that subject
 with its original order therefore requires small choice. -/
+
+
+/- For Lean.Order.instOrderPi, Lean.Order.instCCPOPi, Lean.Order.instCompleteLatticePi,
+Lean.Order.instPartialOrderReaderT and Lean.Order.instPartialOrderStateT, preserving
+the specified pointwise comparisons yields function extensionality by antisymmetry.
+For Lean.Order.instPartialOrderStateRefT' the precise restricted principle is
+extensionality on functions out of ST.Ref. TransformerOrder.refExtOfOrder derives
+it and refOrder constructs the pinned pointwise relation under that principle.
+
+Lean.Order.instCCPOReaderT, Lean.Order.instCCPOStateT and Lean.Order.instCCPOStateRefT'
+use function spaces with constant codomain. TransformerOrder.complete constructs
+a pointwise CCPO from extensionality on that function space and selected scalar
+chain suprema. TransformerOrder.unitComplete covers one-point domains using only
+the scalar CCPO's original existence premise. Lean.Order.admissible_apply and
+Lean.Order.admissible_pi_apply refer to the full function-space instance.
+
+Lean.Order.admissible_or for closure under certified chain suprema yields weak
+excluded middle. The flat-order closure principles for Lean.Order.admissible_flatOrder
+and Lean.Order.Option.admissible_eq_some yield excluded middle (InternalOrder.flatAdmissibleIffEM
+and someAdmissibleIffEM). Lean.Order.instCCPOOption, Lean.Order.FlatOrder.instCCPO
+and Lean.Order.instCCPOIO yield excluded middle on decision chains. Lean.Order.instMonoBindIO
+requires the IO order as an argument in its original type. -/

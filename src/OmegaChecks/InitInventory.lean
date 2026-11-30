@@ -7,6 +7,7 @@ import OmegaChecks.InitInventory.ULiftMonad
 import OmegaChecks.InitInventory.EStateAttachment
 import OmegaChecks.InitInventory.ExceptTAttachment
 import OmegaChecks.InitInventory.NatSimproc
+import OmegaChecks.InitInventory.TransformerOrder
 import OmegaChecks.InitInventory.OptionTAttachment
 meta import OmegaChecks.InitInventory.OptionTAttachment
 import OmegaChecks.InitInventory.EnvelopeCancellation
@@ -1134,6 +1135,7 @@ def main (args : List String) : IO Unit := do
     {module := `OmegaChecks.InitInventory.ULiftMonad}, {module := `OmegaChecks.InitInventory.EStateAttachment, importAll := true},
     {module := `OmegaChecks.InitInventory.ExceptTAttachment, importAll := true},
     {module := `OmegaChecks.InitInventory.NatSimproc, importAll := true},
+    {module := `OmegaChecks.InitInventory.TransformerOrder, importAll := true},
     {module := `OmegaChecks.InitInventory.FieldNormalization},
     {module := `OmegaChecks.InitInventory.TakeFiniteness}] {} (level := .private)
   let lib ← getLibDir sysroot
@@ -1173,6 +1175,8 @@ def main (args : List String) : IO Unit := do
       OmegaChecks.InitBoundaries.ExceptTAttachment.replay witnesses full
   if basis.contains `OmegaInit.Data.Nat.Simproc then
     OmegaChecks.InitBoundaries.NatSimproc.replay witnesses full
+  if basis.contains `OmegaInit.Internal.Order.MonadTail then
+    OmegaChecks.InitBoundaries.TransformerOrder.replay witnesses full
   if basis.contains `OmegaInit.Data.List.ToArray then
     OmegaChecks.InitBoundaries.MonadicTraversal.ReverseSearch.RetainedResult.replay witnesses full
   if basis.contains `OmegaInit.Data.List.Monadic && basis.contains `OmegaInit.Data.Option.Monadic then

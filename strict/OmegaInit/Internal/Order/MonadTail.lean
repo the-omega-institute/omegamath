@@ -29,8 +29,11 @@ attribute [instance] Omega.Lean.Order.instMonadTailOptionT
 
 /- MonadTail.monotone_bind_right has a checked pointwise formulation in the
 generated product. Its pinned type refers to the pointwise partial order instOrderPi.
-The StateT and ReaderT instances instMonadTailStateT and instMonadTailReaderT use
-instCCPOPi. The same ReaderT instance is required by instMonadTailStateRefT'.
+Lean.Order.instMonadTailStateT and Lean.Order.instMonadTailReaderT use instCCPOPi.
+TransformerOrder.unitStateTail and unitReaderTail construct the original
+transformer orders and bind monotonicity on a one-point state or environment
+for any base tail monad. The unrestricted domains remain open.
+Lean.Order.instMonadTailStateRefT' uses the ReaderT instance at ST.Ref inputs.
 Constructing these three transformer instances at their original types remains open.
 
 For instCCPOSTOfNonempty, instMonadTailId, instMonadTailOption, instMonadTailExcept,
