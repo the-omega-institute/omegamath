@@ -7,6 +7,7 @@ module
 prelude
 public import OmegaInit.Prelude
 import OmegaInit.Data.ByteArray.Bootstrap
+import OmegaInit.Data.Char.Basic
 
 port_definition String.instOfNatRaw with_native_code
 attribute [instance] Omega.String.instOfNatRaw
@@ -53,3 +54,30 @@ port_definition Char.toString with_native_code with_pinned_visibility
 attribute [inline] Omega.String.singleton Omega.Char.toString
 
 port_proof List.utf8Encode.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+
+namespace Omega
+
+set_option compiler.ignoreBorrowAnnotation true in
+@[extern "omega_word_String_Internal_any"]
+public opaque String.Internal.any (s : String) (p : Char → Bool) : Bool := Bool.false
+
+@[extern "omega_word_String_Internal_getUTF8Byte"]
+public opaque String.Internal.getUTF8Byte (s : @& String) (n : Nat) (h : LT.lt n s.utf8ByteSize) : UInt8 :=
+  instInhabitedUInt8.default
+
+@[extern "omega_word_String_Internal_get"]
+public opaque String.Internal.get (s : @& String) (p : @& String.Pos.Raw) : Char := Char.instInhabited.default
+
+set_option compiler.ignoreBorrowAnnotation true in
+@[extern "omega_word_String_Internal_isPrefixOf"]
+public opaque String.Internal.isPrefixOf (p s : String) : Bool := Bool.false
+
+set_option compiler.ignoreBorrowAnnotation true in
+@[extern "omega_word_Substring_Raw_Internal_all"]
+public opaque Substring.Raw.Internal.all (s : Substring.Raw) (p : Char → Bool) : Bool := Bool.false
+
+set_option compiler.ignoreBorrowAnnotation true in
+@[extern "omega_word_Substring_Raw_Internal_drop"]
+public opaque Substring.Raw.Internal.drop : Substring.Raw → Nat → Substring.Raw := fun _ _ => instInhabitedRaw_1.default
+
+end Omega

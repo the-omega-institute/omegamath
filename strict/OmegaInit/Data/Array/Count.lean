@@ -9,6 +9,7 @@ prelude
 import all OmegaInit.Data.Array.Basic
 public import OmegaInit.BinderPredicates
 public import OmegaInit.Ext
+public import OmegaInit.NotationExtra
 import OmegaInit.Data.Array.Lemmas
 import OmegaInit.Data.Bool
 import OmegaInit.Data.BEq

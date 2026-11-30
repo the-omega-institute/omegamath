@@ -2,6 +2,7 @@ module
 public import Init.Data.Array.Count
 public import OmegaInit.BinderPredicates
 public import OmegaInit.Ext
+public import OmegaInit.NotationExtra
 
 /-! Namespace aliases to the pinned public interface. -/
 public section

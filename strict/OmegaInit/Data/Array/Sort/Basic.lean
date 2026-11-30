@@ -6,6 +6,11 @@ Authors: Paul Reichert
 module
 
 prelude
+import all OmegaInit.Data.Slice.Operations
+import all OmegaInit.Data.Slice.Array.Iterator
+import all OmegaInit.Data.Iterators.Consumers.Collect
+import all OmegaInit.Data.Array.Subarray.Split
+import all OmegaInit.WF
 public import OmegaInit.Data.Array.Subarray.Split
 public import OmegaInit.Data.Slice.Array
 import OmegaInit.Data.Iterators.Consumers.Collect
@@ -31,3 +36,8 @@ attribute [irreducible] Omega.Subarray.mergeSort._unary
 port_definition Subarray.mergeSort with_native_code keeping_private_names with_pinned_visibility
 port_definition Array.mergeSort._auto_1
 port_definition Array.mergeSort with_native_code keeping_private_names with_pinned_visibility
+
+port_private_finite_proof Subarray.mergeSort._unary.eq_def by_pointwise_recursion
+port_private_declaration Array.MergeSort.Internal.merge.go._unary._proof_5 by_constructive_rules keeping_private_names
+port_private_declaration Array.MergeSort.Internal.merge.go._unary._proof_6 by_constructive_rules keeping_private_names
+port_private_declaration Array.MergeSort.Internal.merge.go._unary.eq_def by_pointwise_recursion keeping_private_names

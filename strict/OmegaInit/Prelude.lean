@@ -1150,6 +1150,8 @@ port_definition instInhabitedRaw with_native_code keeping_private_names with_pin
 
 attribute [instance] Omega.instInhabitedRaw
 attribute [instance] Omega.instDecidableEqRaw
+port_definition instInhabitedRaw_1 with_native_code keeping_private_names with_pinned_visibility
+attribute [instance] Omega.instInhabitedRaw_1
 attribute [instance] Omega.Applicative.toFunctor
 attribute [instance] Omega.Applicative.toPure
 attribute [instance] Omega.Applicative.toSeq
@@ -1245,3 +1247,20 @@ port_definition Subtype.mk.noConfusion with_native_code keeping_private_names wi
 port_definition Lean.Name.ctorIdx with_native_code keeping_private_names with_pinned_visibility
 
 port_definition Lean.Name.mkStr5 with_native_code keeping_private_names with_pinned_visibility
+
+port_definition Lean.TSyntaxArray with_native_code keeping_private_names with_pinned_visibility
+port_syntax_array_conversion Lean.TSyntaxArray.raw
+port_syntax_array_conversion Lean.TSyntaxArray.mk
+port_native_records Lean.Syntax.TSepArray
+port_private_declaration Lean.eraseMacroScopesAux.match_1 keeping_private_names
+port_private_declaration Lean.eraseMacroScopesAux._f keeping_private_names
+port_structural_code private Lean.eraseMacroScopesAux on_arg 1 keeping_private_names
+port_definition Lean.Name.eraseMacroScopes with_native_code keeping_private_names with_pinned_visibility
+port_private_declaration Lean.Syntax.isIdent.match_1 keeping_private_names
+port_definition Lean.Syntax.isIdent with_native_code keeping_private_names with_pinned_visibility
+port_definition Lean.Syntax.getId with_native_code keeping_private_names with_pinned_visibility
+port_definition Lean.Syntax.matchesIdent with_native_code keeping_private_names with_pinned_visibility
+port_definition Lean.Syntax.node7 with_native_code keeping_private_names with_pinned_visibility
+port_definition Lean.Syntax.getArgs with_native_code keeping_private_names with_pinned_visibility
+port_definition Lean.reservedMacroScope with_native_code keeping_private_names with_pinned_visibility
+port_definition Lean.Macro.throwError with_native_code keeping_private_names with_pinned_visibility

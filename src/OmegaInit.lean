@@ -16,8 +16,10 @@ public import OmegaInit.Control.Reader
 public import OmegaInit.Control.State
 public import OmegaInit.Control.StateCps
 public import OmegaInit.Control.StateRef
+public import OmegaInit.Conv
 public import OmegaInit.Core
 public import OmegaInit.Data.AC
+public import OmegaInit.Data.Array
 public import OmegaInit.Data.Array.Attach
 public import OmegaInit.Data.Array.BasicAux
 public import OmegaInit.Data.Array.BinSearch
@@ -43,6 +45,7 @@ public import OmegaInit.Data.Array.Perm
 public import OmegaInit.Data.Array.QSort
 public import OmegaInit.Data.Array.Range
 public import OmegaInit.Data.Array.Set
+public import OmegaInit.Data.Array.Sort
 public import OmegaInit.Data.Array.Sort.Basic
 public import OmegaInit.Data.Array.Subarray.Split
 public import OmegaInit.Data.Array.TakeDrop
@@ -141,7 +144,7 @@ public import OmegaInit.Data.RArray
 public import OmegaInit.Data.Random
 public import OmegaInit.Data.Range
 public import OmegaInit.Data.Range.Polymorphic
-public import OmegaInit.Data.Rat.Basic
+public import OmegaInit.Data.Rat
 public import OmegaInit.Data.SInt
 public import OmegaInit.Data.SInt.Float
 public import OmegaInit.Data.SInt.Float32
@@ -239,6 +242,7 @@ public import OmegaInit.Meta.Defs
 public import OmegaInit.MetaTypes
 public import OmegaInit.MethodSpecsSimp
 public import OmegaInit.Notation
+public import OmegaInit.NotationExtra
 public import OmegaInit.Omega
 public import OmegaInit.PropLemmas
 public import OmegaInit.RCases

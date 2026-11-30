@@ -6,6 +6,7 @@ Authors: Paul Reichert
 module
 
 prelude
+import OmegaInit.Data.Iterators.Lemmas.Basic
 public import OmegaInit.Data.Iterators.Combinators.Take
 public import OmegaInit.Data.Iterators.Lemmas.Combinators.Monadic.Take
 public import OmegaInit.Data.Iterators.Consumers.Access
@@ -61,3 +62,6 @@ Std.Iter.toListRev_take_of_finite
 Std.Iter.toArray_take_of_finite
 Std.Iter.toList_take_zero
 Std.Iter.toList_toTake -/
+
+port_finite_proof Std.Iter.toList_take_of_finite
+port_finite_proof Std.Iter.toList_toTake from OmegaChecks.InitPort.Alternatives.FiniteSlice

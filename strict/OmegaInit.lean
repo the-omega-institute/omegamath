@@ -10,6 +10,7 @@ public import OmegaInit.ByCases
 public import OmegaInit.Classical
 public import OmegaInit.BinderPredicates
 public import OmegaInit.Notation
+public import OmegaInit.NotationExtra
 public import OmegaInit.Coe
 public import OmegaInit.Control
 public import OmegaInit.Control.Do
@@ -23,7 +24,9 @@ public import OmegaInit.Control.State
 public import OmegaInit.Control.StateRef
 public import OmegaInit.Control.StateCps
 public import OmegaInit.Core
+public import OmegaInit.Conv
 public import OmegaInit.Data.AC
+public import OmegaInit.Data.Array
 public import OmegaInit.Data.Array.Attach
 public import OmegaInit.Data.Array.Lex
 public import OmegaInit.Data.Array.BasicAux
@@ -46,6 +49,7 @@ public import OmegaInit.Data.Array.Perm
 public import OmegaInit.Data.Array.TakeDrop
 public import OmegaInit.Data.Array.OfFn
 public import OmegaInit.Data.Array.QSort
+public import OmegaInit.Data.Array.Sort
 public import OmegaInit.Data.Array.Sort.Basic
 public import OmegaInit.Data.Array.Set
 public import OmegaInit.Data.BitVec
@@ -127,7 +131,7 @@ public import OmegaInit.Data.Option.Array
 public import OmegaInit.Data.Option
 public import OmegaInit.Data.Option.Attach
 public import OmegaInit.Data.Iterators
-public import OmegaInit.Data.Rat.Basic
+public import OmegaInit.Data.Rat
 public import OmegaInit.Data.Option.Basic
 public import OmegaInit.Data.Option.BasicAux
 public import OmegaInit.Data.Option.Coe

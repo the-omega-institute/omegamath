@@ -9,7 +9,7 @@ namespace Omega
 export _root_ (Lean.Meta.ApplyNewGoals.all.elim Lean.Meta.ApplyNewGoals.nonDependentFirst.elim Lean.Meta.ApplyNewGoals.nonDependentOnly.elim)
 end Omega
 namespace Omega.Lean
-export _root_.Lean (idBeginEscape idEndEscape isIdEndEscape isIdFirst isIdFirstAscii isIdRest isIdRestAscii isLetterLike isNumericSubscript isSubScriptAlnum)
+export _root_.Lean (idBeginEscape idEndEscape isIdEndEscape isIdFirst isIdFirstAscii isIdRest isIdRestAscii isLetterLike isNumericSubscript isSubScriptAlnum mkCIdentFrom)
 end Omega.Lean
 namespace Omega.Lean.Meta
 export _root_.Lean.Meta (ApplyNewGoals)
@@ -20,3 +20,6 @@ end Omega.Lean.Meta.ApplyNewGoals
 namespace Omega.Lean.Name
 export _root_.Lean.Name (getRoot isInaccessibleUserName)
 end Omega.Lean.Name
+namespace Omega.Lean.Syntax
+export _root_.Lean.Syntax (Ident isNone)
+end Omega.Lean.Syntax

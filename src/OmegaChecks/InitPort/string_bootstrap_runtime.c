@@ -105,3 +105,65 @@ LEAN_EXPORT lean_obj_res omega_string_internal_next(b_lean_obj_arg text, b_lean_
     lean_dec(s);
     return result;
 }
+
+extern uint8_t lean_string_any(lean_object *, lean_object *);
+
+LEAN_EXPORT uint8_t omega_word_String_Internal_any(lean_obj_arg a0, lean_obj_arg a1) {
+  lean_object *alias0;
+  lean_object *string0 = omega_string_take_native(a0, &alias0);
+  lean_object *cb1 = lean_alloc_closure((void *)omega_string_predicate, 2, 1);
+  lean_closure_set(cb1, 0, a1);
+  uint8_t r = lean_string_any(string0, cb1);
+  if (alias0) lean_dec_ref(alias0);
+  return r;
+}
+
+LEAN_EXPORT lean_obj_res omega_word_String_Internal_getUTF8Byte(b_lean_obj_arg a0, lean_obj_arg a1) {
+  lean_object *string0 = omega_string_to_lean(a0);
+  lean_obj_res r = lean_uint8_to_nat(lean_string_get_byte_fast(string0, a1));
+  lean_dec(string0);
+  lean_dec(a1);
+  return r;
+}
+
+LEAN_EXPORT lean_obj_res omega_word_String_Internal_get(b_lean_obj_arg a0, b_lean_obj_arg a1) {
+  lean_object *string0 = omega_string_to_lean(a0);
+  lean_obj_res r = lean_uint32_to_nat(lean_string_utf8_get(string0, a1));
+  lean_dec(string0);
+  return r;
+}
+
+extern uint8_t lean_string_isprefixof(lean_object *, lean_object *);
+
+LEAN_EXPORT uint8_t omega_word_String_Internal_isPrefixOf(lean_obj_arg a0, lean_obj_arg a1) {
+  lean_object *alias0;
+  lean_object *string0 = omega_string_take_native(a0, &alias0);
+  lean_object *alias1;
+  lean_object *string1 = omega_string_take_native(a1, &alias1);
+  uint8_t r = lean_string_isprefixof(string0, string1);
+  if (alias0) lean_dec_ref(alias0);
+  if (alias1) lean_dec_ref(alias1);
+  return r;
+}
+
+extern uint8_t lean_substring_all(lean_object *, lean_object *);
+
+LEAN_EXPORT uint8_t omega_word_Substring_Raw_Internal_all(lean_obj_arg a0, lean_obj_arg a1) {
+  lean_object *slice0 = omega_convert_substring(a0, omega_string_to_lean);
+  lean_object *cb1 = lean_alloc_closure((void *)omega_string_predicate, 2, 1);
+  lean_closure_set(cb1, 0, a1);
+  uint8_t r = lean_substring_all(slice0, cb1);
+  lean_dec(a0);
+  return r;
+}
+
+extern lean_object * lean_substring_drop(lean_object *, lean_object *);
+
+LEAN_EXPORT lean_obj_res omega_word_Substring_Raw_Internal_drop(lean_obj_arg a0, lean_obj_arg a1) {
+  lean_object *slice0 = omega_convert_substring(a0, omega_string_to_lean);
+  lean_object *native_slice = lean_substring_drop(slice0, a1);
+  lean_obj_res r = omega_convert_substring(native_slice, omega_string_from_lean);
+  lean_dec(a0);
+  lean_dec(native_slice);
+  return r;
+}
