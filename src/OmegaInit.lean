@@ -1,10 +1,9 @@
 module
 public import Init
 public import OmegaInit.BinderNameHint
+public import OmegaInit.BinderPredicates
 public import OmegaInit.ByCases
 public import OmegaInit.Classical
-public import OmegaInit.BinderPredicates
-public import OmegaInit.Notation
 public import OmegaInit.Coe
 public import OmegaInit.Control
 public import OmegaInit.Control.Do
@@ -32,6 +31,7 @@ public import OmegaInit.Data.Array.InsertionSort
 public import OmegaInit.Data.Array.Int
 public import OmegaInit.Data.Array.Lemmas
 public import OmegaInit.Data.Array.Lex
+public import OmegaInit.Data.Array.MapIdx
 public import OmegaInit.Data.Array.Mem
 public import OmegaInit.Data.Array.MinMax
 public import OmegaInit.Data.Array.Monadic
@@ -84,6 +84,7 @@ public import OmegaInit.Data.List.Impl
 public import OmegaInit.Data.List.Int
 public import OmegaInit.Data.List.Lemmas
 public import OmegaInit.Data.List.Lex
+public import OmegaInit.Data.List.MapIdx
 public import OmegaInit.Data.List.MinMaxIdx
 public import OmegaInit.Data.List.MinMaxOn
 public import OmegaInit.Data.List.Monadic
@@ -232,6 +233,7 @@ public import OmegaInit.LetFun
 public import OmegaInit.Meta.Defs
 public import OmegaInit.MetaTypes
 public import OmegaInit.MethodSpecsSimp
+public import OmegaInit.Notation
 public import OmegaInit.Omega
 public import OmegaInit.PropLemmas
 public import OmegaInit.ShareCommon
