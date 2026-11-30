@@ -452,6 +452,8 @@ port_proof String.Slice.Pos.cast_eq_startPos by_constructive_rules keeping_priva
 port_proof String.Slice.Pos.cast_cast by_constructive_rules keeping_private_names with_pinned_visibility
 port_proof String.Slice.Pos.cast_rfl by_constructive_rules keeping_private_names with_pinned_visibility
 
+port_proof String.Pos.toSlice_le_toSlice_iff by_constructive_rules keeping_private_names with_pinned_visibility
+
 port_direct_simp_rules
 
 attribute [instance] Omega.instDecidableIsValidUTF8

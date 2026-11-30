@@ -8,6 +8,7 @@ module
 prelude
 public import OmegaInit.Data.String.Basic
 import all OmegaInit.Data.String.Basic
+import OmegaInit.Data.String.Lemmas.Basic
 import OmegaInit.Data.String.OrderInstances
 import OmegaInit.Data.Order.Lemmas
 import OmegaInit.Omega
@@ -69,3 +70,10 @@ port_proof String.Slice.Pos.ofSliceTo_le_ofSliceTo_iff by_constructive_rules kee
 port_alternative_proof String.Slice.Pos.lt_next_iff_le from OmegaChecks.InitPort.Alternatives.StringSlice by_constructive_rules keeping_private_names
 port_proof String.Slice.Pos.ofSliceFrom_next._proof_2 by_constructive_rules keeping_private_names with_pinned_visibility
 port_proof String.Slice.Pos.ofSliceFrom_next by_constructive_rules keeping_private_names with_pinned_visibility
+
+port_proof String.Slice.Pos.ne_endPos_of_slice_ne_endPos by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.Slice.Pos.get_slice by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.Slice.Pos.not_lt_startPos by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.Slice.Pos.ne_startPos_of_lt by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration String.Slice.Pos.le_ofSliceTo_iff.match_1_1 by_constructive_rules keeping_private_names
+port_proof String.Slice.Pos.le_ofSliceTo_iff by_constructive_rules keeping_private_names with_pinned_visibility

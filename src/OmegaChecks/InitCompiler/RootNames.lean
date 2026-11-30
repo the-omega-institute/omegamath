@@ -153,7 +153,9 @@ public def defeqTagModule (owner : Name) : Bool :=
 
 /-- Modules that publish direct, named simp theorems at their defining sites. -/
 public def directSimpModule (owner : Name) : Bool :=
-  [`OmegaInit.Data.String.Lemmas.Pattern.TakeDrop.Basic,
+  [`OmegaInit.Data.String.Lemmas.Pattern.TakeDrop.Char,
+    `OmegaInit.Data.String.Lemmas.Pattern.TakeDrop.Pred,
+    `OmegaInit.Data.String.Lemmas.Pattern.TakeDrop.Basic,
     `OmegaInit.Data.Vector.Basic, `OmegaInit.Data.Vector.Lemmas,
     `OmegaInit.Data.Vector.Algebra, `OmegaInit.Data.Vector.Perm,
     `OmegaInit.Data.Vector.Count, `OmegaInit.Data.Vector.Find, `OmegaInit.Data.Vector.Monadic,

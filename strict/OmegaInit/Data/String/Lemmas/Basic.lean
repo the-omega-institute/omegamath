@@ -72,3 +72,14 @@ port_proof String.Slice.Pos.cast_toSlice_copy by_constructive_rules keeping_priv
 
 port_proof String.copy_toByteArray_sliceTo by_constructive_rules keeping_private_names with_pinned_visibility
 port_proof String.Slice.pos!_eq_pos by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.Slice.slice_startPos by_constructive_rules keeping_private_names with_pinned_visibility
+namespace Omega.String.Slice
+private theorem slice_eq_self_iff._proof_1_7 (s : Omega.String) (lo hi : s.Pos)
+    (h : Omega.LE.le lo hi) {p q : (Omega.String.Slice.mk s lo hi h).Pos}
+    (first : Eq p.offset.byteIdx 0) (last : Eq (Omega.Nat.add lo.offset.byteIdx q.offset.byteIdx) hi.offset.byteIdx)
+    (neg : Not (Omega.And (Eq p.offset.byteIdx 0)
+      (Eq q.offset.byteIdx (Omega.Nat.sub hi.offset.byteIdx lo.offset.byteIdx)))) : False :=
+  neg ⟨first, (Omega.Nat.add_sub_cancel_left lo.offset.byteIdx q.offset.byteIdx).symm.trans
+    (congrArg (fun k => Omega.Nat.sub k lo.offset.byteIdx) last)⟩
+end Omega.String.Slice
+port_proof String.Slice.slice_eq_self_iff by_constructive_rules keeping_private_names with_pinned_visibility
