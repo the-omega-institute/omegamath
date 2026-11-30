@@ -343,3 +343,13 @@ attribute [instance] Omega.Lean.Meta.ApplyNewGoals._sizeOf_inst
 attribute [instance] Omega.Lean.Meta.ApplyConfig._sizeOf_inst
 attribute [instance] Omega.Lean.Meta.Rewrite.Config._sizeOf_inst
 attribute [instance] Omega.Lean.Meta.Omega.OmegaConfig._sizeOf_inst
+
+port_private_declaration Lean.Syntax.findAux.match_1 keeping_private_names
+port_partial_definition Lean.Syntax.findAux
+port_private_declaration Lean.Syntax.getTailInfo?._sparseCasesOn_1 keeping_private_names
+port_private_declaration Lean.Syntax.getTailInfo?._sparseCasesOn_2 keeping_private_names
+port_private_declaration Lean.Syntax.getTailInfo?.match_1 keeping_private_names
+port_partial_definition Lean.Syntax.getTailInfo?
+port_definition Lean.Syntax.getTailInfo with_native_code keeping_private_names with_pinned_visibility
+port_private_declaration Lean.Syntax.getHead?.match_1 keeping_private_names
+port_partial_definition Lean.Syntax.getHead?
