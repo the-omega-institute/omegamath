@@ -97,4 +97,20 @@ private meta def conditional (dependent : Bool) : Macro := fun stx => withRef st
 public meta def ifThenElse := conditional false
 public meta def depIfThenElse := conditional true
 
+/-- Append the pinned final config item after the parsed user configuration. -/
+private meta def addOption (action config : Syntax) : Syntax :=
+  let options := action[1][0]
+  let combined := Syntax.node options.getHeadInfo nullKind (config[0].getArgs ++ options.getArgs)
+  action.setArg 1 (action[1].setArg 0 combined)
+
+public meta def rewriteDefault : Macro := fun stx => do
+  let rules : TSyntax ``rwRuleSeq := ⟨stx[2]⟩
+  let inner ← `(tactic| rw (transparency := .default) $rules:rwRuleSeq)
+  let loc := Syntax.node inner.raw.getHeadInfo nullKind stx[3].getArgs
+  return addOption (inner.raw.setArg 3 loc) stx[1]
+
+public meta def firstConstructor : Macro := fun stx => do
+  let inner ← `(tactic| constructor +first)
+  return addOption inner.raw stx[1]
+
 end OmegaChecks.InitCompiler.ExtraTacticSyntax

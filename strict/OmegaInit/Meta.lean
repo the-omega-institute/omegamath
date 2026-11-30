@@ -26,11 +26,13 @@ port_definition Lean.Parser.Tactic.simpAllArith with_meta_code keeping_private_n
 port_definition Lean.Parser.Tactic.simpAllArithBang with_meta_code keeping_private_names with_pinned_visibility
 port_definition Lean.Parser.Tactic.dsimpAutoUnfold with_meta_code keeping_private_names with_pinned_visibility
 
+port_private_declaration Lean.Parser.Tactic._aux_Init_Meta___macroRules_Lean_Parser_Tactic_tacticErw____1.match_1 keeping_private_names
+port_definition Lean.Parser.Tactic._aux_Init_Meta___macroRules_Lean_Parser_Tactic_tacticErw____1 with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Tactic._aux_Init_Meta___macroRules_Lean_Parser_Tactic_constructorBang_1 with_meta_code keeping_private_names with_pinned_visibility
+
 port_meta_syntax
 
 /- Open strict declarations from Init.Meta. The precedence and priority evaluators and
-their addition and subtraction macros require the translated syntax reader. The erw,
-constructor!, and declare_simp_like_tactic expanders require translated configuration and
-quotation helpers. The three hygienic expandSimp declarations are installed in the
+their addition and subtraction macros require the translated syntax reader. The declare_simp_like_tactic expander requires translated quotation helpers. The three hygienic expandSimp declarations are installed in the
 physical macro table for simp!, simp_all!, and dsimp!; their Omega-typed declarations
-require those same configuration helpers. -/
+require translated source-information updates. -/

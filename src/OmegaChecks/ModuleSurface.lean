@@ -638,7 +638,15 @@ private def checkPinnedGrammar (env : Environment) (owner : Name) (idx : ModuleI
         xs.filterMap fun | .global x => some (x.key, x.declName) | _ => none
       let selected := if mod == `Init.Meta then InitCompiler.AutoParam.metaMacros else InitCompiler.AutoParam.interactiveGrindMacros
       let expected := (names originals).filter fun (key, _) => selected.any (·.1 == key)
-      unless expected == selected && names installed == expected && installed.size == selected.size do
+      let mapped := expected.map fun (key, action) =>
+        if mod == `Init.Meta && key == `Lean.Parser.Tactic.tacticErw___ &&
+            action == `Lean.Parser.Tactic._aux_Init_Meta___macroRules_Lean_Parser_Tactic_tacticErw____1 then
+          (key, `OmegaChecks.InitCompiler.ExtraTacticSyntax.rewriteDefault)
+        else if mod == `Init.Meta && key == `Lean.Parser.Tactic.constructorBang &&
+            action == `Lean.Parser.Tactic._aux_Init_Meta___macroRules_Lean_Parser_Tactic_constructorBang_1 then
+          (key, `OmegaChecks.InitCompiler.ExtraTacticSyntax.firstConstructor)
+        else (key, action)
+      unless mapped == selected && names installed == mapped && installed.size == selected.size do
         throw <| IO.userError "incorrect pinned macro dispatch"
       continue
     if [`Init.TacticsExtra, `Init.Conv, `Init.NotationExtra, `Init.Data.List.Notation].contains mod then

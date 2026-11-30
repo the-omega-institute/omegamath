@@ -35,3 +35,6 @@ end Omega.Lean.Syntax.TSepArray
 namespace Omega.Lean.TSyntax
 export _root_.Lean.TSyntax (getId instCoeNumLitTerm instCoeStrLitTerm)
 end Omega.Lean.TSyntax
+namespace Omega.Lean.Parser.Tactic
+export _root_.Lean.Parser.Tactic (appendConfig getConfigItems mkOptConfig)
+end Omega.Lean.Parser.Tactic

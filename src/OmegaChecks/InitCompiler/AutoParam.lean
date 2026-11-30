@@ -139,6 +139,7 @@ public def binderActions : Array (Name × Name) := #[
 
 /-- Pinned tactics used as the bodies and branches of the extra tactic grammar. -/
 public def controlParsers := [
+  `Lean.Parser.Tactic.constructor, `Lean.Parser.Tactic.constructorBang,
   `Lean.Parser.Tactic.intro, `Lean.Parser.Tactic.assumption, `Lean.Parser.Tactic.exact,
   `Lean.Parser.Tactic.refine, `Lean.Parser.Tactic.case, `Lean.Parser.Tactic.skip,
   `Lean.Parser.Tactic.fail, `Lean.Parser.Tactic.rwSeq, `Lean.Parser.Tactic.rewriteSeq,
@@ -147,6 +148,7 @@ public def controlParsers := [
 public def controlTokens := ["if", "then", "else"]
 
 public def pinnedTacticDescriptors := #[
+  `Lean.Parser.Tactic.constructor, `Lean.Parser.Tactic.constructorBang,
   `Lean.Parser.Tactic.bvTypes,
   `Lean.Parser.Tactic.elimTarget,
   `Lean.Parser.Tactic.rwRule,
@@ -451,7 +453,11 @@ public def metaParsers := #[`Lean.termEval_prec_, `Lean.termEval_prio_] ++
 private def simpExpander (scope : Nat) : Name :=
   ((((`Lean.Parser.Tactic.expandSimp.«_@».Init.Meta).num scope).str "_hygCtx").str "_hyg").num 3
 
-public def metaMacros : Array (Name × Name) := #[
+public def metaTacticMacros := #[
+  (`Lean.Parser.Tactic.tacticErw___, `OmegaChecks.InitCompiler.ExtraTacticSyntax.rewriteDefault),
+  (`Lean.Parser.Tactic.constructorBang, `OmegaChecks.InitCompiler.ExtraTacticSyntax.firstConstructor)]
+
+public def metaMacros : Array (Name × Name) := metaTacticMacros ++ #[
   (`Lean.Parser.Tactic.simpAutoUnfold, simpExpander 4021577198),
   (`Lean.Parser.Tactic.simpAllAutoUnfold, simpExpander 3079349156),
   (`Lean.Parser.Tactic.dsimpAutoUnfold, simpExpander 4207919134)]
@@ -509,9 +515,12 @@ public def hasDefaults (name : Name) :=
 public def helperPrefix := mkPrivateNameCore `OmegaInit.Tactics `OmegaInitFrontend
 private def occurrenceSelectors := [`Lean.Meta.Occurrences, `Lean.Meta.Occurrences.all,
   `Lean.Meta.Occurrences.pos, `Lean.Meta.Occurrences.neg, `Lean.Meta.Occurrences.rec]
+private def transparencyModes := [`Lean.Meta.TransparencyMode, `Lean.Meta.TransparencyMode.rec] ++
+  [`all, `default, `reducible, `instances, `none, `implicit].map (`Lean.Meta.TransparencyMode ++ ·)
+
 public def carrierName (name : Name) :=
   -- Lean's configuration evaluator recognizes list constructors by their literal names.
-  [`List, `List.nil, `List.cons, `List.rec].contains name || occurrenceSelectors.contains name ||
+  [`List, `List.nil, `List.cons, `List.rec].contains name || occurrenceSelectors.contains name || transparencyModes.contains name ||
   name == `autoParam || (`Lean.Syntax).isPrefixOf name || (`Lean.ParserDescr).isPrefixOf name ||
     [`Lean.TrailingParserDescr, `Lean.Macro, `Lean.PrettyPrinter.Unexpander].contains name
 
@@ -570,7 +579,7 @@ private abbrev Decls := Std.HashMap Name ConstantInfo
 
 private def syntaxClosure (original isolated : Environment) (checkInstalled := false) : CoreM Decls := do
   let mapName := rename original isolated
-  let mut todo := `autoParam :: occurrenceSelectors ++ frontendRoots.toList
+  let mut todo := `autoParam :: occurrenceSelectors ++ transparencyModes ++ frontendRoots.toList
   let mut seen : NameSet := {}
   let mut decls := {}
   while let n :: rest := todo do
