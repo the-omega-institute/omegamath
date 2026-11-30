@@ -396,6 +396,9 @@ unsafe def main (args : List String) : IO Unit := do
     -- clients need the same definition for conversion regardless of its origin.
     let seedHelpers := orig[2]!.constants.filter fun ci =>
       exposedHelpers.any fun (n, home) => home == official && renamed n == ci.name
+    -- The public meta table can name private workers whose declarations live only in .olean.private.
+    let ownerNames := group.foldl (init := NameSet.ofList orig[2]!.constNames.toList)
+      fun names (_, ci) => names.insert ci.name
     for i in [:3] do
       let previous := orig[i]!
       let mut cs := previous.constants
@@ -430,11 +433,10 @@ unsafe def main (args : List String) : IO Unit := do
         e.1 != Meta.Match.Extension.extension.name && e.1 != Meta.congrKindsExt.name)) ++ replacement ++ instances ++ structures ++ congruences ++ tags
       let mut entries := entries
       if owner == `OmegaInit.Notation || OmegaChecks.InitCompiler.RootNames.pinnedGrammarModule owner then
-        let declared := NameSet.ofList (cs.toList.map (·.name))
         let mut marked := (← mkEmptyEnvironment).setMainModule owner
         for name in metaExt.getModuleEntries source idx (level := level) do
           let target := renamed name
-          if declared.contains target then marked := markMeta marked target
+          if ownerNames.contains target then marked := markMeta marked target
         let tags ← mkModuleData marked .private
         entries := entries.filter (fun e => e.1 != metaExt.name) ++
           tags.entries.filter (fun e => e.1 == metaExt.name && !e.2.isEmpty)
