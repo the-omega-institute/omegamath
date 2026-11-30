@@ -1547,6 +1547,16 @@ private def checkSimpTheorem (strict pinned : Environment) (idx officialIdx : Mo
       return r.keys
     unless b.keys == (← keysFor pinned n) do throw <| IO.userError s!"unexpected upstream simp index for {n}"
     expectedKeys ← keysFor strict name
+  if strict.header.moduleNames[idx]! == `OmegaInit.Data.Iterators.Lemmas.Consumers.Monadic.Collect then
+    let keys := expectedKeys
+    if let some i := keys.findIdx? (fun | .const head 6 => (finiteCollectorHead? (InitKernelPort.originalName head)).isSome | _ => false) then
+      let .const collector _ := keys[i]! | throw <| IO.userError "missing monadic collector"
+      let some head := finiteCollectorHead? (InitKernelPort.originalName collector)
+        | throw <| IO.userError "missing finite monadic collector"
+      unless keys.extract (i + 1) keys.size == #[.star, .star, .star, .star, .star, .star] do
+        throw <| IO.userError s!"unexpected monadic collector arguments for {n}"
+      expectedKeys := keys.extract 0 i ++ #[.const head 7, .star, .star, .star, .star, .star, .star,
+        .const `Omega.Std.IterM.Total.mk 4, .star, .star, .star, .star]
   if strict.header.moduleNames[idx]! == `OmegaInit.Data.Iterators.Lemmas.Consumers.Loop then
     -- Each pure collector in these indices consumes the generic iterator variable.
     -- Total.mk retains its state and output types and the collector takes Finite.

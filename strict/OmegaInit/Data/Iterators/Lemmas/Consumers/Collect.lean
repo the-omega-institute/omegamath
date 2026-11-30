@@ -43,9 +43,8 @@ port_private_declaration Std.Iter.atIdxSlow?.match_3.splitter by_constructive_ru
 
 /- Std.IterM.run_toList_mk' collects an unrestricted iterator without a Finite
 instance. The local simplification proofs have unresolved dependencies:
-Std.Iter.reverse_toListRev._simp_1_1 uses the generic monadic reverse law,
-Std.Iter.isPlausibleIndirectOutput_of_mem_toList._simp_1_1 uses propext, and
-Std.Iter.toList_toArray._simp_1_1 uses the monadic list/array conversion law.
+Std.Iter.reverse_toListRev._simp_1_1 uses the generic monadic reverse law.
+Std.Iter.isPlausibleIndirectOutput_of_mem_toList._simp_1_1 uses propext.
 -/
 
 port_finite_proof Std.Iter.toList_eq_match_step from OmegaChecks.InitPort.Alternatives.Collect
@@ -83,6 +82,8 @@ port_finite_proof Std.IterM.toListRev_toIter
 port_finite_proof Std.IterM.toArray_toIter
 port_finite_proof Std.Iter.getElem?_toList_eq_atIdxSlow? from OmegaChecks.InitPort.Alternatives.Collect
 port_finite_proof Std.Iter.toList_eq_of_atIdxSlow?_eq from OmegaChecks.InitPort.Alternatives.Collect
+
+port_private_finite_proof Std.Iter.toList_toArray._simp_1_1
 
 port_cbv_eval_reverse Omega.Std.Iter.toArray_toList
 attribute [cbv_eval] Omega.Std.Iter.toListRev_eq
