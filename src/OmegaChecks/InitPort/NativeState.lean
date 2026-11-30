@@ -109,8 +109,12 @@ public structure TextOp where
   args : Array (IR.IRType × Bool)
   result : IR.IRType
 
+public def TextOp.strictResult (op : TextOp) : IR.IRType :=
+  if op.result == .uint8 then .uint8 else .tobject
+
 /-- The pinned string primitives used by the strict pretty printer. -/
 public def formatStringOps : List TextOp := [
+    ⟨`String.Internal.contains, "omega_string_contains", "lean_string_contains", #[(.object, false), (.uint32, false)], .uint8⟩,
     ⟨`String.Internal.pushn, "omega_string_pushn", "lean_string_pushn",
       #[(.object, false), (.uint32, false), (.tobject, false)], .object⟩,
     ⟨`String.Internal.posOf, "omega_string_pos_of", "lean_string_posof", #[(.object, false), (.uint32, false)], .tobject⟩,

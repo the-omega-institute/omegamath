@@ -554,7 +554,7 @@ private def checkElaboration (env full : Environment) (reference? : Option Envir
           InitPort.NativeState.checkErasedField full `Omega.Char
           InitPort.NativeState.checkErasedField full `Omega.String.Pos.Raw
           InitPort.NativeState.verify ref op.name op.args op.result op.pinned
-          InitPort.NativeState.verify full n (op.args.map fun (_, borrow) => (.tobject, borrow)) .tobject op.symbol
+          InitPort.NativeState.verify full n (op.args.map fun (_, borrow) => (.tobject, borrow)) op.strictResult op.symbol
           pure (`OmegaInit.Data.String.Bootstrap, op.symbol)
         else if n == InitKernelPort.portName InitPort.RandomState.support then
           pure (`OmegaInit.Data.Random, "omega_std_gen_ref")

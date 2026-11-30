@@ -20,6 +20,9 @@ public opaque Omega.String.Internal.length : (@& Omega.String) → Nat := fun _ 
 
 namespace Omega.String.Internal
 
+set_option compiler.ignoreBorrowAnnotation true in
+@[extern "omega_string_contains"] public opaque contains (s : String) (c : Char) : Bool := Bool.false
+
 @[extern "omega_string_pushn"] public opaque pushn (s : String) (c : Char) (n : Nat) : String :=
   String.instInhabited.default
 @[extern "omega_string_pos_of"] public opaque posOf (s : String) (c : Char) : String.Pos.Raw :=

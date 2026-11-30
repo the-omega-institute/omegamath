@@ -59,6 +59,18 @@ LEAN_EXPORT lean_obj_res omega_string_foldl(lean_obj_arg f, lean_obj_arg init, l
     return omega_take_string(lean_string_foldl(step, acc, text));
 }
 
+extern uint8_t lean_string_contains(lean_obj_arg, uint32_t);
+
+LEAN_EXPORT uint8_t omega_string_contains(lean_obj_arg text, lean_obj_arg c) {
+    lean_object *alias;
+    lean_object *s = omega_string_take_native(text, &alias);
+    uint32_t scalar = lean_uint32_of_nat(c);
+    lean_dec(c);
+    uint8_t result = lean_string_contains(s, scalar);
+    if (alias) lean_dec_ref(alias);
+    return result;
+}
+
 extern lean_obj_res lean_string_pushn(lean_obj_arg, uint32_t, lean_obj_arg);
 extern lean_obj_res lean_string_posof(lean_obj_arg, uint32_t);
 extern lean_obj_res lean_string_offsetofpos(lean_obj_arg, lean_obj_arg);

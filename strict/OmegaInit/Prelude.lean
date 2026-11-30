@@ -1237,3 +1237,5 @@ port_definition Array.noConfusion with_native_code keeping_private_names with_pi
 port_definition List.foldl._f with_native_code keeping_private_names with_pinned_visibility
 
 port_definition Subtype.mk.noConfusion with_native_code keeping_private_names with_pinned_visibility
+
+port_definition Lean.Name.ctorIdx with_native_code keeping_private_names with_pinned_visibility

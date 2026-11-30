@@ -1365,7 +1365,7 @@ open Compiler.LCNF in
       Term.synthesizeSyntheticMVarsNoPostponing
       instantiateMVars term
     pure (d, body, d.type)
-  liftCoreM <| withExporting (isExporting := !isPrivateName name) do
+  liftCoreM <| withExporting (isExporting := !isPrivateName name && stx[7].isNone) do
     for dep in body.getUsedConstants do
       unless (← getEnv).contains dep do throwError "missing equation dependency {dep}"
     let tmp := {recFn with

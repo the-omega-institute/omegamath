@@ -1,0 +1,34 @@
+/-
+Copyright (c) 2019 Microsoft Corporation. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Leonardo de Moura and Sebastian Ullrich
+-/
+module
+
+prelude
+public import OmegaInit.Data.String.Substring
+import OmegaInit.Data.String.TakeDrop
+import OmegaInit.Data.String.Search
+
+import all OmegaInit.Data.Nat.Bitwise.Lemmas
+import OmegaInit.Meta.Defs
+import OmegaInit.Data.ToString.Basic
+
+port_private_declaration Lean.Name.escape keeping_private_names
+port_private_declaration Lean.Name.needsNoEscapeAsciiRest keeping_private_names
+port_private_declaration Lean.Name.needsNoEscapeAscii keeping_private_names
+port_private_declaration Lean.Name.needsNoEscape keeping_private_names
+port_alternative_definition Lean.Name.escapePart from OmegaChecks.InitPort.Alternatives.NameText
+port_private_declaration Lean.Name.toStringWithSep._sparseCasesOn_1 by_sparse_cases keeping_private_names
+port_private_declaration Lean.Name.toStringWithSep.match_1 keeping_private_names
+port_private_declaration Lean.Name.toStringWithSep.maybeEscape keeping_private_names
+port_definition Lean.Name.toStringWithSep._f with_native_code keeping_private_names with_pinned_visibility
+port_definition Lean.Name.toStringWithSep keeping_private_names with_pinned_visibility
+port_structural_code Lean.Name.toStringWithSep on_arg 3 keeping_private_names
+port_private_declaration Lean.Name.toStringWithToken.maybePseudoSyntax._sparseCasesOn_1 by_sparse_cases keeping_private_names
+port_private_declaration Lean.Name.toStringWithToken.maybePseudoSyntax.match_1 keeping_private_names
+port_private_declaration Lean.Name.toStringWithToken.maybePseudoSyntax keeping_private_names
+port_definition Lean.Name.toStringWithToken with_native_code keeping_private_names with_pinned_visibility
+port_definition Lean.Name.toString with_native_code keeping_private_names with_pinned_visibility
+port_definition Lean.Name.instToString with_native_code keeping_private_names with_pinned_visibility
+attribute [instance] Omega.Lean.Name.instToString

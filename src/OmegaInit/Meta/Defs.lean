@@ -1,11 +1,22 @@
 module
 public import Init.Meta.Defs
+public import OmegaInit.Data.Array.Basic
+public import OmegaInit.MetaTypes
 
 /-! Namespace aliases to the pinned public interface. -/
 public section
+namespace Omega
+export _root_ (Lean.Meta.ApplyNewGoals.all.elim Lean.Meta.ApplyNewGoals.nonDependentFirst.elim Lean.Meta.ApplyNewGoals.nonDependentOnly.elim)
+end Omega
+namespace Omega.Lean
+export _root_.Lean (idBeginEscape idEndEscape isIdEndEscape isIdFirst isIdFirstAscii isIdRest isIdRestAscii isLetterLike isNumericSubscript isSubScriptAlnum)
+end Omega.Lean
 namespace Omega.Lean.Meta
 export _root_.Lean.Meta (ApplyNewGoals)
 end Omega.Lean.Meta
 namespace Omega.Lean.Meta.ApplyNewGoals
-export _root_.Lean.Meta.ApplyNewGoals (all nonDependentFirst nonDependentOnly rec recOn)
+export _root_.Lean.Meta.ApplyNewGoals (all casesOn ctorElim ctorElimType ctorIdx noConfusion noConfusionType nonDependentFirst nonDependentOnly rec recOn)
 end Omega.Lean.Meta.ApplyNewGoals
+namespace Omega.Lean.Name
+export _root_.Lean.Name (getRoot isInaccessibleUserName)
+end Omega.Lean.Name

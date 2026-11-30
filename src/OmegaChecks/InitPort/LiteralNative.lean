@@ -105,7 +105,7 @@ public unsafe def main (args : List String) : IO Unit := do
       (← compileDeclsRef.get) #[n] {}
   for (n, symbol) in names do
     if let some op := extra.find? (fun op => n == `Omega ++ op.name) then
-      verify compiled n (op.args.map fun (_, borrow) => (.tobject, borrow)) .tobject symbol
+      verify compiled n (op.args.map fun (_, borrow) => (.tobject, borrow)) op.strictResult symbol
     else if n == `Omega.String.ofByteArray then
       verify official `String.ofByteArray #[(.object, false), (.erased, false)] .object "lean_string_from_utf8_unchecked"
       verify compiled n #[(.tobject, false), (.erased, false)] .tobject symbol
