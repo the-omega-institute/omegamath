@@ -251,6 +251,12 @@ port_proof Nat.Internal.Linear.Poly.of_denote_eq_cancel by_constructive_rules ke
 port_proof Nat.Internal.Linear.Poly.denote_eq_cancel by_constructive_rules keeping_private_names with_pinned_visibility
 port_proof Nat.Internal.Linear.Poly.denote_le_cancel by_constructive_rules keeping_private_names with_pinned_visibility
 
+port_alternative_proof Nat.Internal.Linear.Poly.denote_insert from OmegaChecks.InitPort.Alternatives.NatLinear by_constructive_rules
+port_alternative_proof Nat.Internal.Linear.Poly.of_isNonZero from OmegaChecks.InitPort.Alternatives.NatLinear by_constructive_rules
+port_alternative_proof Nat.Internal.Linear.Poly.denote_norm_go from OmegaChecks.InitPort.Alternatives.NatLinear by_constructive_rules
+port_alternative_proof Nat.Internal.Linear.Poly.denote_sort from OmegaChecks.InitPort.Alternatives.NatLinear by_constructive_rules
+port_alternative_proof Nat.Internal.Linear.Expr.eq_of_toNormPoly from OmegaChecks.InitPort.Alternatives.NatLinear by_constructive_rules
+
 port_direct_simp_rules
 port_defeq_tags
 
