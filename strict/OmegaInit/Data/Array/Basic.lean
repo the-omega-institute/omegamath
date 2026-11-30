@@ -131,7 +131,8 @@ port_proof Array.uget.eq_1 by_reflexivity
 attribute [defeq, simp] Omega.Array.uget.eq_1
 port_simp_unfolding Array.uget
 port_definition Array.instGetElemUSizeLtNatToNatSize with_native_code keeping_private_names with_pinned_visibility
-attribute [instance] Omega.Array.instMembership Omega.Array.instGetElemUSizeLtNatToNatSize Omega.Array.instBEq
+port_definition Array.instInhabited with_native_code keeping_private_names with_pinned_visibility
+attribute [instance] Omega.Array.instMembership Omega.Array.instGetElemUSizeLtNatToNatSize Omega.Array.instInhabited Omega.Array.instBEq
 port_definition Array.foldrM.fold._f
 port_definition Array.foldrM.fold
 port_structural_code Array.foldrM.fold on_arg 7
@@ -354,7 +355,5 @@ port_definition Array.swapAt! with_native_code keeping_private_names with_pinned
 port_definition Array.swapIfInBounds with_native_code keeping_private_names with_pinned_visibility
 port_definition Array.leftpad with_native_code keeping_private_names with_pinned_visibility
 port_definition Array.rightpad with_native_code keeping_private_names with_pinned_visibility
-port_definition Array.instInhabited with_native_code keeping_private_names with_pinned_visibility
-attribute [instance] Omega.Array.instInhabited
 port_definition Array.eraseIdx! with_native_code keeping_private_names with_pinned_visibility
 port_definition Array.insertIdx! with_native_code keeping_private_names with_pinned_visibility

@@ -14,7 +14,7 @@ namespace Omega.String
 export _root_.String (instInhabited instOfNatRaw push singleton)
 end Omega.String
 namespace Omega.String.Internal
-export _root_.String.Internal (any append contains extract foldl get getUTF8Byte isEmpty isPrefixOf length next offsetOfPos posOf pushn)
+export _root_.String.Internal (any append atEnd contains extract foldl get getUTF8Byte isEmpty isPrefixOf length next offsetOfPos posOf pushn)
 end Omega.String.Internal
 namespace Omega.Substring.Raw.Internal
 export _root_.Substring.Raw.Internal (all drop)
