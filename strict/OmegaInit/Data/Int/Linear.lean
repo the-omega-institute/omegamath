@@ -8,6 +8,7 @@ prelude
 public import OmegaInit.Data.Int.Basic
 public import OmegaInit.Data.RArray
 import OmegaInit.Data.Int.Lemmas
+import OmegaInit.Data.Option.Basic
 import OmegaInit.Data.Int.Order
 public import OmegaInit.Data.Int.Gcd
 import all OmegaInit.Data.Int.Gcd
@@ -651,138 +652,29 @@ port_proof Int.Internal.Linear.Poly.gcdCoeffs.eq_def by_constructive_rules keepi
 port_alternative_proof Int.Internal.Linear.dvd_unsat from OmegaChecks.InitPort.Alternatives.GrindLinear by_constructive_rules
 port_proof Int.Internal.Linear.Poly.gcdCoeffs.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
 
-port_direct_simp_rules
-port_defeq_tags
 
-attribute [defeq] Omega.Int.Internal.Linear.Expr.denote.eq_7
-attribute [defeq] Omega.Int.Internal.Linear.Poly.denote.eq_2
-attribute [defeq] Omega.Int.Internal.Linear.neg_fold
-attribute [defeq] Omega.Int.Internal.Linear.Poly.denote'.go.eq_1
-attribute [defeq] Omega.Int.Internal.Linear.Expr.denote.eq_6
-attribute [defeq] Omega.Int.Internal.Linear.Poly.denote.eq_1
-attribute [defeq] Omega.Int.Internal.Linear.Expr.denote.eq_2
-attribute [defeq] Omega.Int.Internal.Linear.Expr.denote.eq_4
-attribute [defeq] Omega.Int.Internal.Linear.Expr.denote.eq_5
-attribute [defeq] Omega.Int.Internal.Linear.sub_fold
-attribute [defeq] Omega.Int.Internal.Linear.Expr.denote.eq_3
-attribute [defeq] Omega.Int.Internal.Linear.Expr.denote.eq_1
-attribute [backward_defeq] Omega.Int.Internal.Linear.cooper_right_cert.eq_1
-attribute [backward_defeq] Omega.Int.Internal.Linear.Poly.getConst.eq_2
-attribute [backward_defeq] Omega.Int.Internal.Linear.Poly.combine.eq_1
-attribute [backward_defeq] Omega.Int.Internal.Linear.cooper_dvd_right_split_dvd2_cert.eq_1
-attribute [backward_defeq] Omega.Int.Internal.Linear.norm_dvd_gcd_cert.eq_1
-attribute [backward_defeq] Omega.Int.Internal.Linear.eq_of_le_ge_cert.eq_1
-attribute [backward_defeq] Omega.Int.Internal.Linear.not_le_norm_expr_cert.eq_1
-attribute [backward_defeq] Omega.Int.Internal.Linear.cooper_dvd_left_split_dvd1_cert.eq_1
-attribute [backward_defeq] Omega.Int.Internal.Linear.cooper_right_split_ineq_cert.eq_1
-attribute [backward_defeq] Omega.Int.Internal.Linear.Poly.coeff_k.eq_1
-attribute [backward_defeq] Omega.Int.Internal.Linear.eq_coeff_cert.eq_1
-attribute [backward_defeq] Omega.Int.Internal.Linear.eq_eq_subst_cert.eq_1
-attribute [backward_defeq] Omega.Int.Internal.Linear.le_combine_coeff_cert.eq_1
-attribute [backward_defeq] Omega.Int.Internal.Linear.cooper_dvd_right_cert.eq_1
-attribute [backward_defeq] Omega.Int.Internal.Linear.Poly.coeff.eq_2
-attribute [backward_defeq] Omega.Int.Internal.Linear.Poly.divCoeffs.eq_2
-attribute [backward_defeq] Omega.Int.Internal.Linear.Poly.div.eq_1
-attribute [backward_defeq] Omega.Int.Internal.Linear.norm_eq_var_cert.eq_1
-attribute [backward_defeq] Omega.Int.Internal.Linear.Poly.divCoeffs.eq_1
-attribute [backward_defeq] Omega.Int.Internal.Linear.Poly.mul_k.eq_1
-attribute [backward_defeq] Omega.Int.Internal.Linear.cooper_dvd_left_split_dvd2_cert.eq_1
-attribute [backward_defeq] Omega.Int.Internal.Linear.OrOver_cases_type.eq_1
-attribute [backward_defeq] Omega.Int.Internal.Linear.eq_def'_norm_cert.eq_1
-attribute [backward_defeq] Omega.Int.Internal.Linear.eq_def'_cert.eq_1
-attribute [backward_defeq] Omega.Int.Internal.Linear.diseq_eq_subst_cert.eq_1
-attribute [backward_defeq] Omega.Int.Internal.Linear.Poly.divAll.eq_2
-attribute [backward_defeq] Omega.Int.Internal.Linear.Poly.div.eq_2
-attribute [backward_defeq] Omega.Int.Internal.Linear.Poly.leadCoeff.eq_1
-attribute [backward_defeq] Omega.Int.Internal.Linear.eq_def_cert.eq_1
-attribute [backward_defeq] Omega.Int.Internal.Linear.Poly.insert.eq_1
-attribute [backward_defeq] Omega.Int.Internal.Linear.cdiv.eq_1
-attribute [backward_defeq] Omega.Int.Internal.Linear.eq_le_subst_nonneg_cert.eq_1
-attribute [backward_defeq] Omega.Int.Internal.Linear.eq_def_struct_cert.eq_1
-attribute [backward_defeq] Omega.Int.Internal.Linear.Poly.addConst.eq_1
-attribute [backward_defeq] Omega.Int.Internal.Linear.OrOver.eq_1
-attribute [backward_defeq] Omega.Int.Internal.Linear.dvd_neg_le_tight_cert.eq_1
-attribute [backward_defeq] Omega.Int.Internal.Linear.cooper_right_split.eq_1
-attribute [backward_defeq] Omega.Int.Internal.Linear.Expr.toPoly'.go.eq_6
-attribute [backward_defeq] Omega.Int.Internal.Linear.le_combine_cert.eq_1
-attribute [backward_defeq] Omega.Int.Internal.Linear.OrOver.eq_2
-attribute [backward_defeq] Omega.Int.Internal.Linear.of_var_eq_mul_cert.eq_1
-attribute [backward_defeq] Omega.Int.Internal.Linear.norm_eq_var_const_cert.eq_1
-attribute [backward_defeq] Omega.Int.Internal.Linear.dvd_solve_elim_cert.eq_1
-attribute [backward_defeq] Omega.Int.Internal.Linear.of_var_eq_cert.eq_1
-attribute [backward_defeq] Omega.Int.Internal.Linear.Poly.insert.eq_2
-attribute [backward_defeq] Omega.Int.Internal.Linear.Expr.toPoly'.go.eq_7
-attribute [backward_defeq] Omega.Int.Internal.Linear.instBEqPoly.beq.eq_1
-attribute [backward_defeq] Omega.Int.Internal.Linear.Expr.toPoly'.eq_1
-attribute [backward_defeq] Omega.Int.Internal.Linear.cooper_dvd_right_split_ineq_cert.eq_1
-attribute [backward_defeq] Omega.Int.Internal.Linear.norm_eq_cert.eq_1
-attribute [backward_defeq] Omega.Int.Internal.Linear.Expr.toPoly'.go.eq_1
-attribute [backward_defeq] Omega.Int.Internal.Linear.Poly.coeff.eq_1
-attribute [backward_defeq] Omega.Int.Internal.Linear.eq_def_struct_norm_cert.eq_1
-attribute [backward_defeq] Omega.Int.Internal.Linear.cooper_left_split.eq_1
-attribute [backward_defeq] Omega.Int.Internal.Linear.Poly.isUnsatEq_k.eq_1
-attribute [backward_defeq] Omega.Int.Internal.Linear.le_neg_cert.eq_1
-attribute [backward_defeq] Omega.Int.Internal.Linear.eq_eq_subst'_cert.eq_1
-attribute [backward_defeq] Omega.Int.Internal.Linear.cooper_right_split_dvd_cert.eq_1
-attribute [backward_defeq] Omega.Int.Internal.Linear.Poly.tail.eq_1
-attribute [backward_defeq] Omega.Int.Internal.Linear.Poly.isUnsatDiseq_k.eq_1
-attribute [backward_defeq] Omega.Int.Internal.Linear.instBEqPoly.beq.eq_2
-attribute [backward_defeq] Omega.Int.Internal.Linear.cooper_dvd_right_split_dvd1_cert.eq_1
-attribute [backward_defeq] Omega.Int.Internal.Linear.Poly.isUnsatEq.eq_1
-attribute [backward_defeq] Omega.Int.Internal.Linear.norm_le_coeff_tight_cert.eq_1
-attribute [backward_defeq] Omega.Int.Internal.Linear.var_eq_cert.eq_1
-attribute [backward_defeq] Omega.Int.Internal.Linear.Poly.isValidEq.eq_1
-attribute [backward_defeq] Omega.Int.Internal.Linear.Poly.mul'.eq_2
-attribute [backward_defeq] Omega.Int.Internal.Linear.cooper_dvd_left_split_ineq_cert.eq_1
-attribute [backward_defeq] Omega.Int.Internal.Linear.le_of_le_diseq_cert.eq_1
-attribute [backward_defeq] Omega.Int.Internal.Linear.eq_unsat_coeff_cert.eq_1
-attribute [backward_defeq] Omega.Int.Internal.Linear.abs.eq_1
-attribute [backward_defeq] Omega.Int.Internal.Linear.Poly.mul'.eq_1
-attribute [backward_defeq] Omega.Int.Internal.Linear.emod_le_cert.eq_1
-attribute [backward_defeq] Omega.Int.Internal.Linear.Expr.toPoly'.go.eq_2
-attribute [backward_defeq] Omega.Int.lcm.eq_1
-attribute [backward_defeq] Omega.Int.Internal.Linear.cmod.eq_1
-attribute [backward_defeq] Omega.Int.Internal.Linear.Poly.addConst_k.eq_1
-attribute [backward_defeq] Omega.Int.Internal.Linear.diseq_split_cert.eq_1
-attribute [backward_defeq] Omega.Int.Internal.Linear.Poly.divAll.eq_1
-attribute [backward_defeq] Omega.Int.Internal.Linear.Poly.mul.eq_1
-attribute [backward_defeq] Omega.Int.Internal.Linear.cooper_left_split_dvd_cert.eq_1
-attribute [backward_defeq] Omega.Int.Internal.Linear.dvd_coeff_cert.eq_1
-attribute [backward_defeq] Omega.Int.Internal.Linear.Expr.toPoly'.go.eq_5
-attribute [backward_defeq] Omega.Int.Internal.Linear.Expr.toPoly'.go.eq_4
-attribute [backward_defeq] Omega.Int.Internal.Linear.cooper_dvd_left_cert.eq_1
-attribute [backward_defeq] Omega.Int.Internal.Linear.dvd_solve_combine_cert.eq_1
-attribute [backward_defeq] Omega.Int.Internal.Linear.Expr.norm.eq_1
-attribute [backward_defeq] Omega.Int.Internal.Linear.OrOver_cases_type.eq_2
-attribute [backward_defeq] Omega.Int.Internal.Linear.eq_dvd_subst_cert.eq_1
-attribute [backward_defeq] Omega.Int.Internal.Linear.Poly.getConst.eq_1
-attribute [backward_defeq] Omega.Int.Internal.Linear.dvd_elim_cert.eq_1
-attribute [backward_defeq] Omega.Int.gcd.eq_1
-attribute [backward_defeq] Omega.Int.Internal.Linear.Poly.append.eq_1
-attribute [backward_defeq] Omega.Int.Internal.Linear.le_coeff_cert.eq_1
-attribute [backward_defeq] Omega.Int.Internal.Linear.of_var_eq_var_cert.eq_1
-attribute [backward_defeq] Omega.Int.Internal.Linear.Poly.norm.eq_1
-attribute [backward_defeq] Omega.Int.Internal.Linear.Poly.isValidLe.eq_1
-attribute [backward_defeq] Omega.Int.Internal.Linear.unsatEqDivCoeffCert.eq_1
-attribute [backward_defeq] Omega.Int.Internal.Linear.Poly.norm.eq_2
-attribute [backward_defeq] Omega.Int.Internal.Linear.eq_of_core_cert.eq_1
-attribute [backward_defeq] Omega.Int.Internal.Linear.dvd_of_eq_cert.eq_1
-attribute [backward_defeq] Omega.Int.Internal.Linear.Poly.combine_mul_k'.eq_1
-attribute [backward_defeq] Omega.Int.Internal.Linear.eq_le_subst_nonpos_cert.eq_1
-attribute [backward_defeq] Omega.Int.Internal.Linear.cooper_left_cert.eq_1
-attribute [backward_defeq] Omega.Int.Internal.Linear.cooper_dvd_left_split.eq_1
-attribute [backward_defeq] Omega.Int.Internal.Linear.Poly.isUnsatLe.eq_1
-attribute [backward_defeq] Omega.Int.Internal.Linear.cooper_dvd_right_split.eq_1
-attribute [backward_defeq] Omega.Int.Internal.Linear.Expr.toPoly'.go.eq_3
-attribute [backward_defeq] Omega.Int.Internal.Linear.norm_eq_coeff_cert.eq_1
-attribute [backward_defeq] Omega.Int.Internal.Linear.dvd_le_tight_cert.eq_1
-attribute [backward_defeq] Omega.Int.Internal.Linear.Poly.addConst.eq_2
-attribute [backward_defeq] Omega.Int.Internal.Linear.Poly.append.eq_2
-attribute [backward_defeq] Omega.Int.Internal.Linear.cooper_left_split_ineq_cert.eq_1
-attribute [backward_defeq] Omega.Int.Internal.Linear.Poly.beq'.eq_1
 attribute [instance] Omega.Int.Internal.Linear.instInhabitedExpr
 attribute [instance] Omega.Int.Internal.Linear.instBEqExpr
 attribute [instance] Omega.Int.Internal.Linear.instBEqPoly
+
+port_alternative_proof Int.Internal.Linear.eq_unsat_coeff from OmegaChecks.InitPort.Alternatives.GrindLinear by_constructive_rules keeping_private_names
+port_private_declaration Int.Internal.Linear.le_of_le'._proof_1_2 by_constructive_rules keeping_private_names
+port_private_declaration Int.Internal.Linear.le_of_le'._proof_1_3 by_constructive_rules keeping_private_names
+port_proof Int.Internal.Linear.le_of_le' by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.le_of_le by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.natCast_sub by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.not_eq_norm_expr by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration Int.Internal.Linear.not_le_of_le'._proof_1_2 by_constructive_rules keeping_private_names
+port_private_declaration Int.Internal.Linear.not_le_of_le'._proof_1_4 by_constructive_rules keeping_private_names
+port_private_declaration Int.Internal.Linear.not_le_of_le'._proof_1_3 by_constructive_rules keeping_private_names
+port_proof Int.Internal.Linear.not_le_of_le' by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.not_le_of_le by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.var_eq by_constructive_rules keeping_private_names with_pinned_visibility
+
+port_direct_simp_rules
+
+port_defeq_tags
+
 port_grind_pattern Int.Internal.Linear.Expr.num.sizeOf_spec
 port_grind_pattern Int.Internal.Linear.Expr.var.sizeOf_spec
 port_grind_pattern Int.Internal.Linear.Expr.add.sizeOf_spec

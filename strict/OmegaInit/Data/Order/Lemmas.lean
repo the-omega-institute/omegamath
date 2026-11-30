@@ -5,6 +5,7 @@ Authors: Paul Reichert
 -/
 module
 prelude
+public import OmegaInit.Data.BEq
 import OmegaInit.PropLemmas
 public import OmegaInit.Data.Order.Factories
 import all OmegaInit.Data.Order.Factories

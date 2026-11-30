@@ -1,5 +1,6 @@
 module
 public import Init.Data.Order.Lemmas
+public import OmegaInit.Data.BEq
 public import OmegaInit.Data.Order.Classes
 public import OmegaInit.Data.Order.Factories
 

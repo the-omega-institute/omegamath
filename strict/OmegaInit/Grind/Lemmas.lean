@@ -99,3 +99,15 @@ Lean.Grind.of_eq_eq_false and Lean.Grind.of_forall_eq_false remain open. With th
 corresponding truth-value equalities for inhabited or refuted propositions, the
 first is equivalent to weak excluded middle and the other three to excluded middle.
 The constructive equivalences are in OmegaChecks.InitInventory.Logic. -/
+
+port_proof Lean.Grind.Nat.and_congr by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.Nat.or_congr by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.Nat.shiftLeft_congr by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.Nat.shiftRight_congr by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.Nat.xor_congr by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.beq_eq_false_of_diseq by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.beq_eq_true_of_eq by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.dite_cond_eq_false' by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.dite_cond_eq_true' by_constructive_rules keeping_private_names with_pinned_visibility
+
+port_defeq_tags
