@@ -12,7 +12,7 @@ namespace Omega.Array
 export _root_.Array (toVector)
 end Omega.Array
 namespace Omega.Vector
-export _root_.Vector (Mem all any append back back? casesOn cast count countP drop drop_eq_cast_extract eraseIdx extract find? findSome? flatMap flatten foldl foldlM foldr get insertIdx instBEq instGetElemNatLt instHAppendHAddNat instLE instLT instMembership isEqv lex map mapFinIdx mapFinIdxM mapIdx mapIdxM mem_toArray_iff mk noConfusion noConfusionType ofFn pop prod push range range' rec recOn replicate reverse set setIfInBounds size size_toArray sum swap take toArray toList unzip zip zipIdx zipWith)
+export _root_.Vector (Mem all allM any anyM append back back? casesOn cast contains count countP drop drop_eq_cast_extract eraseIdx extract finIdxOf? find? findFinIdx? findM? findRev? findSome? findSomeM? findSomeRev? flatMap flatten foldl foldlM foldr foldrM forM get insertIdx instBEq instForIn'InferInstanceMembershipOfMonad instForMOfMonad instGetElemNatLt instHAppendHAddNat instLE instLT instMembership isEqv lex map mapFinIdx mapFinIdxM mapIdx mapIdxM mapM mem_toArray_iff mk noConfusion noConfusionType ofFn pop prod push range range' rec recOn replace replicate reverse set setIfInBounds size size_toArray sum swap take toArray toList unzip zip zipIdx zipWith)
 end Omega.Vector
 namespace Omega.Vector.Mem
 export _root_.Vector.Mem (casesOn mk rec recOn val)

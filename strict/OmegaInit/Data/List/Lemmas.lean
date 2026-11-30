@@ -901,6 +901,8 @@ port_proof List.mem_of_getElem? by_constructive_rules keeping_private_names with
 port_proof List.append_inj' by_constructive_rules keeping_private_names with_pinned_visibility
 port_proof List.append_inj_right' by_constructive_rules keeping_private_names with_pinned_visibility
 
+port_alternative_proof List.map_const from OmegaChecks.InitPort.Alternatives.List by_constructive_rules keeping_private_names
+
 port_direct_simp_rules
 
 port_private_declaration List.intercalate_cons_of_ne_nil.match_1_1 by_constructive_rules keeping_private_names

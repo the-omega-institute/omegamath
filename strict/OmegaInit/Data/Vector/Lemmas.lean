@@ -11,6 +11,7 @@ public import OmegaInit.Data.Vector.Basic
 import all OmegaInit.Data.Vector.Basic
 import OmegaInit.Data.Array.Bootstrap
 import OmegaInit.Data.Array.Lemmas
+import OmegaInit.Data.Array.Nat
 import OmegaInit.Data.List.Lemmas
 public import OmegaInit.Data.Nat.Lemmas
 import OmegaInit.Data.List.BasicAux
@@ -257,3 +258,17 @@ port_proof Vector.unzip_mk._proof_2 by_constructive_rules keeping_private_names 
 port_proof Vector.count_mk by_constructive_rules keeping_private_names with_pinned_visibility
 port_proof Vector.toArray_map by_constructive_rules keeping_private_names with_pinned_visibility
 port_proof Vector.mem_iff_getElem? by_constructive_rules keeping_private_names with_pinned_visibility
+
+port_proof Vector.findSome?_mk by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Vector.findSomeRev?_eq_findSome?_reverse by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Vector.findSome?_toArray by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Vector.any_toList by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Vector.findSome?_toList by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Vector.find?_toList by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Vector.findRev?_eq_find?_reverse by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Vector.countP_toArray by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Vector.flatten_mk._proof_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Vector.flatten_mk by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Vector.count_toArray by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Vector.forIn'_mk._proof_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Vector.cast_rfl by_constructive_rules keeping_private_names with_pinned_visibility
