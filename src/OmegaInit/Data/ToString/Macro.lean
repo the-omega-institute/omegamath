@@ -1,6 +1,5 @@
 module
 public import Init.Data.ToString.Macro
-public import OmegaInit.Data.String.Defs
 public import OmegaInit.Data.ToString.Basic
 public import OmegaInit.Tactics
 
