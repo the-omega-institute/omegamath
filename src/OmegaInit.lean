@@ -238,6 +238,7 @@ public import OmegaInit.Internal.Order.Basic
 public import OmegaInit.Internal.Order.MonadTail
 public import OmegaInit.Internal.Order.While
 public import OmegaInit.LetFun
+public import OmegaInit.Meta
 public import OmegaInit.Meta.Defs
 public import OmegaInit.MetaTypes
 public import OmegaInit.MethodSpecsSimp
