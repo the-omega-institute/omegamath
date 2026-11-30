@@ -82,6 +82,25 @@ private def addFrontendMacro (kind expanderName : Name) : CoreM Unit := do
   let macroFn : Macro ← unsafe evalConstCheck Macro `Lean.Macro expanderName
   macroAttribute.ext.add { key := kind, declName := expanderName, value := macroFn, isBuiltin := false } .global
 
+/-- Install the hosted pretty printers under the names of the strict constants. -/
+@[command_parser, builtin_command_parser] def grindPrinters := leading_parser "port_grind_unexpanders"
+@[builtin_command_elab grindPrinters] def elabGrindPrinters : CommandElab := fun _ => do
+  let owner ← getMainModule
+  unless owner == `OmegaInit.Grind.Util do throwError "expected the Grind.Util definition module"
+  let source ← pinnedEnvironment #[{module := `Init.Grind.Util, importAll := true}]
+  let some idx := source.getModuleIdx? `Init.Grind.Util | throwError "missing Grind.Util"
+  let ext := PrettyPrinter.Delaborator.appUnexpanderAttribute.ext
+  let entries := ext.ext.getModuleEntries source idx
+  unless entries.size == 6 do throwError "expected six pinned Grind.Util printers, found {entries.size}"
+  liftCoreM do
+    for entry in entries do
+      let .global e := entry | throwError "unexpected scoped Grind.Util printer"
+      let key := InitKernelPort.portName e.key
+      unless (← getEnv).contains key && (← getEnv).contains (InitKernelPort.portName e.declName) do
+        throwError "missing strict printer or printed constant for {e.declName}"
+      let printer ← IO.ofExcept <| unsafe source.evalConstCheck PrettyPrinter.Unexpander {} `Lean.PrettyPrinter.Unexpander e.declName
+      ext.add {key, declName := e.declName, value := printer, isBuiltin := false} .global
+
 private def installPinnedGrammar (src : Environment) (idx : ModuleIdx) (owner : Name) : CoreM Unit := do
   for entry in parserExtension.ext.getModuleEntries src idx do
     let (scope?, rule) := match entry with

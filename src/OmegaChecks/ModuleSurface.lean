@@ -1037,6 +1037,18 @@ private def checkElaboration (env full : Environment) (reference? : Option Envir
     ("parser", (Parser.parserExtension.ext.getModuleEntries env idx).size),
     ("macro", (Elab.macroAttribute.ext.ext.getModuleEntries env idx).size),
     ("term elaborator", (Elab.Term.termElabAttribute.ext.ext.getModuleEntries env idx).size)]
+  if owner == `OmegaInit.Grind.Util then
+    let some pinned := reference? | throw <| IO.userError "missing pinned Grind.Util printers"
+    let some orig := pinned.getModuleIdx? `Init.Grind.Util | throw <| IO.userError "missing pinned Grind.Util"
+    let printers := PrettyPrinter.Delaborator.appUnexpanderAttribute.ext.ext
+    for level in #[OLeanLevel.exported, .server, .private] do
+      let pairs (es : Array (ScopedEnvExtension.Entry KeyedDeclsAttribute.OLeanEntry)) :=
+        es.filterMap fun | .global e => some (e.key, e.declName) | _ => none
+      let expected := pairs (printers.getModuleEntries pinned orig (level := level))
+      let actual := printers.getModuleEntries env idx (level := level)
+      unless expected.size == 6 && actual.size == expected.size &&
+          pairs actual == expected.map (fun (key, action) => (InitKernelPort.portName key, action)) do
+        throw <| IO.userError "incorrect Grind.Util printer scope, order, key or implementation"
   let literalSyntax := #[`OmegaInit.Data.BitVec.Basic, `OmegaInit.Data.ToString.Macro, `OmegaInit.Data.Format.Macro].contains owner
   if literalSyntax then
     let some ref := reference? | throw <| IO.userError s!"missing pinned literal registrations in {owner}"
@@ -1070,6 +1082,7 @@ private def checkElaboration (env full : Environment) (reference? : Option Envir
     if #[`OmegaInit.Data.List.Notation, `OmegaInit.Data.Array.Basic, `OmegaInit.GetElem, `OmegaInit.Control.Basic].contains owner &&
         #[Parser.Term.Doc.recommendedSpellingExt.name, Parser.Term.Doc.recommendedSpellingByNameExt.name].contains ext then continue
     if owner == `OmegaInit.Grind.Tactics && ext == Meta.Grind.symbolPrioExt.ext.name then continue
+    if owner == `OmegaInit.Grind.Util && ext == PrettyPrinter.Delaborator.appUnexpanderAttribute.ext.ext.name then continue
     if owner == `OmegaInit.Control.Basic && ext == PrettyPrinter.Delaborator.appUnexpanderAttribute.ext.ext.name then continue
     if owner == `OmegaInit.Try && #[Parser.Tactic.Doc.tacticAlternativeExt.name,
         PrettyPrinter.Delaborator.appUnexpanderAttribute.ext.ext.name].contains ext then continue
@@ -1961,6 +1974,7 @@ def check (strict : Environment) (full? : Option Environment := none) : IO (Arra
   let pinnedOwners := strict.allImportedModuleNames.filter fun owner =>
     nativeOwners.contains owner || matcherOwners.contains owner || privateTagOwners.contains owner ||
     #[`OmegaInit.Hints, `OmegaInit.Notation, `OmegaInit.Data.Array.Subarray, `OmegaInit.Data.Range.Basic,
+      `OmegaInit.Grind.Util,
       `OmegaInit.Data.BitVec.Basic, `OmegaInit.Data.ToString.Macro, `OmegaInit.Data.Format.Macro].contains owner
   let pinned ← importModules (pinnedOwners.map fun n => {module := counterpart n, importAll := true}) {}
   -- All consumers consult the same strict and pinned environments for owner-local elaboration.

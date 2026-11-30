@@ -37,3 +37,5 @@ port_proof Lean.Grind.nestedDecidable_congr by_constructive_rules keeping_privat
 port_definition Lean.Grind.nestedProofUnexpander with_meta_code keeping_private_names with_pinned_visibility
 port_definition Lean.Grind.offsetUnexpander with_meta_code keeping_private_names with_pinned_visibility
 port_definition Lean.Grind.simpMatchDiscrsOnly with_native_code keeping_private_names with_pinned_visibility
+
+port_grind_unexpanders
