@@ -323,4 +323,13 @@ public theorem Std.IterM.not_isPlausibleNthOutputStep_yield :
   | yield _ _ ih => exact ih eq
   | skip _ _ ih => exact ih eq
 
+public theorem Array.toSubarray_eq_toSubarray_of_min_eq_min :
+    type_of% @_root_.Array.toSubarray_eq_toSubarray_of_min_eq_min := by
+  intro α xs start stop stop' h
+  rw [_root_.Array.toSubarray_eq_min, _root_.Array.toSubarray_eq_min]
+  let clip (k : Fin (xs.size + 1)) : Subarray α :=
+    ⟨⟨xs, min start k.val, k.val, Nat.min_le_right _ _, Nat.le_of_lt_succ k.isLt⟩⟩
+  let bound (k : Nat) : Fin (xs.size + 1) := ⟨min k xs.size, Nat.lt_succ_of_le (Nat.min_le_right _ _)⟩
+  exact congrArg clip (show bound stop = bound stop' from Fin.ext h)
+
 end OmegaChecks.InitPort.Alternatives

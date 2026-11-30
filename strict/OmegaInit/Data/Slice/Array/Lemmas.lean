@@ -152,16 +152,87 @@ port_proof Subarray.sliceFoldlM_eq_foldlM by_constructive_rules keeping_private_
 port_proof Subarray.sliceFoldl_eq_foldl by_constructive_rules keeping_private_names with_pinned_visibility
 port_proof Subarray.sliceSize_eq_size by_constructive_rules keeping_private_names with_pinned_visibility
 
+port_proof Subarray.mkSlice_roi_eq_mkSlice_rci by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Subarray.mkSlice_rcc_eq_mkSlice_rco by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof Subarray.size_mkSlice_rcc from OmegaChecks.InitPort.Alternatives.IteratorSlice by_constructive_rules
+port_proof Subarray.mkSlice_roc_eq_mkSlice_roo by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Subarray.mkSlice_ric_eq_mkSlice_rcc by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Subarray.mkSlice_roo_eq_mkSlice_rco by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Subarray.mkSlice_ric_eq_mkSlice_rio by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Subarray.mkSlice_ric_eq_mkSlice_rco by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Subarray.mkSlice_roc_eq_mkSlice_rco by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof Subarray.size_mkSlice_ric from OmegaChecks.InitPort.Alternatives.IteratorSlice by_constructive_rules
+port_proof Subarray.mkSlice_roi_eq_mkSlice_rco by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Subarray.mkSlice_rii by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Subarray.mkSlice_roc_eq_mkSlice_rcc by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof Subarray.size_mkSlice_roi from OmegaChecks.InitPort.Alternatives.IteratorSlice by_constructive_rules
+port_alternative_proof Subarray.size_mkSlice_roo from OmegaChecks.InitPort.Alternatives.IteratorSlice by_constructive_rules
+port_alternative_proof Subarray.size_mkSlice_roc from OmegaChecks.InitPort.Alternatives.IteratorSlice by_constructive_rules
+
+port_alternative_proof Array.toSubarray_eq_toSubarray_of_min_eq_min from OmegaChecks.InitPort.Alternatives.IteratorSlice by_constructive_rules
+
 port_direct_simp_rules
 
 port_defeq_tags
 
-/- The following pinned grind patterns index the unrestricted Std.Slice.toList
-or Std.Slice.toArray. The strict theorems use the finite collectors in
-OmegaInit.Data.Slice.Operations and have different search keys.
-Subarray.toList_drop, Subarray.toList_toArray, Subarray.length_toList,
-Array.toList_mkSlice_rco, Array.toList_mkSlice_rci, Array.toList_mkSlice_rii,
-Subarray.toList_mkSlice_rco, Subarray.toList_mkSlice_rci, Subarray.toList_mkSlice_rio. -/
+/- The pinned types below use the unrestricted slice collectors or their size law.
+OmegaInit.Data.Slice.Operations records the termination requirement of these
+operations. Subarrays provide a finite iterator. The finite proofs above have
+the corresponding finite collection in their type. The upstream grind patterns
+for unrestricted collectors use different search keys.
+
+Array.toArray_mkSlice_rcc
+Array.toArray_mkSlice_rci
+Array.toArray_mkSlice_rco
+Array.toArray_mkSlice_ric
+Array.toArray_mkSlice_rii
+Array.toArray_mkSlice_rio
+Array.toArray_mkSlice_roc
+Array.toArray_mkSlice_roi
+Array.toArray_mkSlice_roo
+Array.toList_mkSlice_rcc
+Array.toList_mkSlice_rci
+Array.toList_mkSlice_rco
+Array.toList_mkSlice_ric
+Array.toList_mkSlice_rii
+Array.toList_mkSlice_rio
+Array.toList_mkSlice_roc
+Array.toList_mkSlice_roi
+Array.toList_mkSlice_roo
+Subarray.foldlM_toList
+Subarray.foldl_toList
+Subarray.forIn_eq_forIn_toList
+Subarray.forIn_toArray
+Subarray.forIn_toList
+Subarray.getElem_eq_getElem_toList
+Subarray.getElem_toList
+Subarray.instLawfulSliceSizeSubarrayIteratorSubarrayData
+Subarray.length_toList
+Subarray.size_toArray
+Subarray.toArray_eq_sliceToArray
+Subarray.toArray_mkSlice_rcc
+Subarray.toArray_mkSlice_rci
+Subarray.toArray_mkSlice_rco
+Subarray.toArray_mkSlice_ric
+Subarray.toArray_mkSlice_rio
+Subarray.toArray_mkSlice_roc
+Subarray.toArray_mkSlice_roi
+Subarray.toArray_mkSlice_roo
+Subarray.toArray_toList
+Subarray.toList_drop
+Subarray.toList_eq
+Subarray.toList_eq_drop_take
+Subarray.toList_mkSlice_rcc
+Subarray.toList_mkSlice_rci
+Subarray.toList_mkSlice_rco
+Subarray.toList_mkSlice_ric
+Subarray.toList_mkSlice_rio
+Subarray.toList_mkSlice_roc
+Subarray.toList_mkSlice_roi
+Subarray.toList_mkSlice_roo
+Subarray.toList_take
+Subarray.toList_toArray -/
+
 port_grind_pattern Array.array_toSubarray
 port_grind_pattern Array.start_toSubarray
 port_grind_pattern Array.stop_toSubarray
@@ -205,5 +276,11 @@ port_grind_pattern Array.array_mkSlice_rii
 port_grind_pattern Array.start_mkSlice_rii
 port_grind_pattern Array.stop_mkSlice_rii
 port_grind_pattern Subarray.size_mkSlice_rco
+port_grind_pattern Subarray.size_mkSlice_rcc
 port_grind_pattern Subarray.size_mkSlice_rci
+port_grind_pattern Subarray.size_mkSlice_roo
+port_grind_pattern Subarray.size_mkSlice_roc
+port_grind_pattern Subarray.size_mkSlice_roi
 port_grind_pattern Subarray.size_mkSlice_rio
+port_grind_pattern Subarray.size_mkSlice_ric
+port_grind_pattern Subarray.mkSlice_rii
