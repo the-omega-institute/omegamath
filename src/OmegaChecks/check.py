@@ -260,7 +260,6 @@ def check_consumer_exports():
 
 
 def check_representation():
-    run("lake", "build", "+OmegaMathlib.Data.Nat.Fib.Basic")
     # Legacy importers load private .olean data. Cover ordinary elaboration in both file formats.
     examples = [
         ("p", "Omega.And.left h", None),
@@ -279,9 +278,13 @@ def check_representation():
     consumers.append(("import OmegaInit.Prelude\n"
                       "example (a : Omega.Nat) : Omega.Eq a.pred "
                       "(Omega.Nat.rec Omega.Nat.zero (fun n _ => n) a) := Omega.rfl\n", "Type mismatch"))
-    for lake in [["lake"], list(MATHLIB_LAKE), [*MATHLIB_LAKE, "-f", strict_config()]]:
+    # Build the strict foundation in isolation before projecting it for ordinary imports.
+    # Building into the projected directory replaces its host-compatible objects.
+    official_profiles = [["lake"], list(MATHLIB_LAKE)]
+    for lake in [*official_profiles, [*MATHLIB_LAKE, "-f", isolated_config()]]:
+        run(*lake, "build", "+OmegaMathlib.Data.Nat.Fib.Basic", "+OmegaInit.Data.Range.Polymorphic.GetElemTactic")
+    for lake in [*official_profiles, [*MATHLIB_LAKE, "-f", strict_config()]]:
         env = lake_environment(lake)
-        subprocess.run([*lake, "build", "+OmegaInit.Data.Range.Polymorphic.GetElemTactic"], cwd=ROOT, check=True)
         subprocess.run([env["LEAN"], MATHLIB / "fixtures/range-index/Check.lean"], cwd=ROOT, env=env, check=True)
         for header in ["", "module\n"]:
             for consumer, error in consumers:
