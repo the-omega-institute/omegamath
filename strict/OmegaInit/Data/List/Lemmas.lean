@@ -1499,6 +1499,9 @@ port_proof List.head!_of_head? by_constructive_rules keeping_private_names with_
 port_proof List.contains_congr by_constructive_rules keeping_private_names with_pinned_visibility
 port_proof List.contains_insert by_constructive_rules keeping_private_names with_pinned_visibility
 
+port_proof List.eraseDups_append._unary by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof List.eraseDups_append by_constructive_rules keeping_private_names with_pinned_visibility
+
 port_direct_simp_rules
 
 port_defeq_tags
@@ -1679,3 +1682,4 @@ port_grind_pattern List.eraseDupsBy_nil
 port_grind_pattern List.eraseDupsBy_cons
 port_grind_pattern List.eraseDups_nil
 port_grind_pattern List.eraseDups_cons
+port_grind_pattern List.eraseDups_append
