@@ -110,7 +110,6 @@ port_definition Int.decEq with_native_code
 port_definition Int.instDecidableEq with_native_code
 attribute [instance] Omega.Int.instLEInt Omega.Int.instLTInt Omega.Int.instDecidableEq Omega.Int.decLe Omega.Int.decLt Omega.Int.instDvd
 port_proof Int.ofNat_eq_natCast by_reflexivity with_pinned_visibility
-attribute [defeq, simp] Omega.Int.ofNat_eq_natCast
 port_proof Int.ofNat_zero
 port_constructor_eliminators Int
 port_proof Int.ofNat.inj
@@ -174,7 +173,6 @@ port_proof Int.negSucc.inj by_constructive_rules keeping_private_names with_pinn
 port_proof Int.negSucc.sizeOf_spec by_constructive_rules keeping_private_names with_pinned_visibility
 port_proof Int.ofNat.sizeOf_spec by_constructive_rules keeping_private_names with_pinned_visibility
 port_proof Int.ofNat_eq_coe by_constructive_rules keeping_private_names with_pinned_visibility
-port_proof Int.ofNat_eq_natCast by_constructive_rules keeping_private_names with_pinned_visibility
 port_proof Int.ofNat_one by_constructive_rules keeping_private_names with_pinned_visibility
 port_proof Int.ofNat_two by_constructive_rules keeping_private_names with_pinned_visibility
 port_definition Int.sign.match_1 with_native_code keeping_private_names with_pinned_visibility
