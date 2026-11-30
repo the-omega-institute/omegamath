@@ -5,6 +5,7 @@ Authors: Leonardo de Moura
 -/
 module
 prelude
+import OmegaInit.BinderNameHint
 public import OmegaInit.Core
 
 @[expose] public section
@@ -56,3 +57,6 @@ recommended_spelling "andM" for "<&&>" in [Omega.andM, Omega.«term_<&&>_»]
 recommended_spelling "kleisliRight" for ">=>" in [Omega.Bind.kleisliRight, Omega.«term_>=>_»]
 recommended_spelling "kleisliLeft" for "<=<" in [Omega.Bind.kleisliLeft, Omega.«term_<=<_»]
 recommended_spelling "bindLeft" for "=<<" in [Omega.Bind.bindLeft, Omega.«term_=<<_»]
+
+port_proof forIn_eq_forIn' by_constructive_rules with_pinned_visibility
+attribute [wf_preprocess] Omega.forIn_eq_forIn'

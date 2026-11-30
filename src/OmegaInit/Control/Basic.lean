@@ -5,7 +5,7 @@ public import OmegaInit.Core
 /-! Namespace aliases to the pinned public interface. -/
 public section
 namespace Omega
-export _root_ (Alternative ForInStep.value.match_1 ForM MonadControl MonadControlT ToBool andM bool.match_1 control controlAt forM guard instForInOfForIn' instMonadControlTOfMonadControl instMonadControlTOfPure instOrElseOfAlternative instToBoolBool optional orM «term_<&&>_» «term_<&>_» «term_<=<_» «term_<||>_» «term_=<<_» «term_>=>_»)
+export _root_ (Alternative ForInStep.value.match_1 ForM MonadControl MonadControlT ToBool andM bool.match_1 control controlAt forIn_eq_forIn' forM guard instForInOfForIn' instMonadControlTOfMonadControl instMonadControlTOfPure instOrElseOfAlternative instToBoolBool optional orM «term_<&&>_» «term_<&>_» «term_<=<_» «term_<||>_» «term_=<<_» «term_>=>_»)
 end Omega
 namespace Omega.Alternative
 export _root_.Alternative (casesOn failure mk orElse rec recOn toApplicative)

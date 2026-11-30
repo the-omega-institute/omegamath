@@ -179,6 +179,16 @@ port_grind_pattern Std.Iter.head?_toList at_finite_calls
 port_grind_pattern Std.Iter.isEmpty_toList at_finite_calls
 port_direct_simp_rules
 
+port_finite_definition Std.Iter.size_toArray_eq_count
+port_finite_definition Std.Iter.length_toList_eq_count
+
+port_deprecation Std.Iter.count_eq_count_toIterM
+port_deprecation Std.Iter.count_eq_fold
+port_deprecation Std.Iter.count_eq_forIn
+port_deprecation Std.Iter.count_eq_match_step
+port_deprecation Std.Iter.size_toArray_eq_count
+port_deprecation Std.Iter.length_toList_eq_count
+
 
 port_defeq_tags
 
@@ -207,6 +217,8 @@ Std.Iter.findSomeM?_toList
   _private.Init.Data.Iterators.Lemmas.Consumers.Loop.0.Std.Iter.findSomeM?_pure._simp_1_1
 Std.Iter.foldlM_toList
   _private.Init.Data.Iterators.Lemmas.Consumers.Loop.0.Std.IterM.forIn_eq_foldM._simp_1_2
+Std.Iter.forIn'_eq_forIn'_toIterM
+  Std.Iter.forIn_eq_forIn_toIterM
 Std.Iter.forIn'_eq_match_step
   Std.Iter.forIn'_toList
 Std.Iter.forIn'_toArray
@@ -234,15 +246,13 @@ Std.IterM.up_size_toArray_eq_length
   _private.Init.Data.Iterators.Lemmas.Consumers.Loop.0.Std.Iter.size_toArray_eq_length._simp_1_1
 _private.OmegaInit.Data.Iterators.Lemmas.Consumers.Loop.0.Std.IterM.forIn_eq_foldM._simp_1_1
   Std.IterM.forIn_eq_foldM
-forIn_eq_forIn'
-  Std.Iter.forIn_eq_forIn_toIterM
-  Std.Iter.forIn_eq_match_step
 forall_congr
   Std.Iter.forIn'_congr
   Std.Iter.forIn_congr
 funext
   Std.Iter.forIn'_eq_forIn'_toIterM
   Std.Iter.forIn'_eq_match_step
+  Std.Iter.forIn_eq_match_step
   Std.Iter.forIn_yield_eq_foldM
 propext
   _private.Init.Data.Iterators.Lemmas.Consumers.Loop.0.Std.Iter.forIn'_congr._simp_1_1
@@ -250,7 +260,4 @@ propext
   _private.Init.Data.Iterators.Lemmas.Consumers.Loop.0.Std.Iter.mem_toList_iff_isPlausibleIndirectOutput._simp_1_1
   _private.Init.Data.Iterators.Lemmas.Consumers.Loop.0.Std.Iter.mem_toList_iff_isPlausibleIndirectOutput._simp_1_2
   _private.Init.Data.Iterators.Lemmas.Consumers.Loop.0.Std.Iter.mem_toList_iff_isPlausibleIndirectOutput._simp_1_4
-unrestricted collector in the pinned type of this deprecated definition
-  Std.Iter.length_toList_eq_count
-  Std.Iter.size_toArray_eq_count
 -/

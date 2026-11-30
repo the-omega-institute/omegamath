@@ -213,7 +213,7 @@ private def finitePatternSplit (owner : Name) : Bool :=
 
 private def hasPinnedDeprecations (owner : Name) : Bool :=
   hasPartialLexicographicOrder owner ||
-    #[`OmegaInit.Data.Nat.ToString, `OmegaInit.Core, `OmegaInit.Data.Char.Lemmas, `OmegaInit.Data.List.Pairwise, `OmegaInit.Data.Int.Gcd, `OmegaInit.Data.Int.ToString, `OmegaInit.Data.Order.MinMaxOn, `OmegaInit.Data.Order.LemmasExtra, `OmegaInit.Data.List.SplitOn.Basic, `OmegaInit.Data.List.SplitOn.Lemmas,
+    #[`OmegaInit.Data.Iterators.Lemmas.Consumers.Loop, `OmegaInit.Data.Nat.ToString, `OmegaInit.Core, `OmegaInit.Data.Char.Lemmas, `OmegaInit.Data.List.Pairwise, `OmegaInit.Data.Int.Gcd, `OmegaInit.Data.Int.ToString, `OmegaInit.Data.Order.MinMaxOn, `OmegaInit.Data.Order.LemmasExtra, `OmegaInit.Data.List.SplitOn.Basic, `OmegaInit.Data.List.SplitOn.Lemmas,
       `OmegaInit.Data.String.Iterator, `OmegaInit.Data.String.Lemmas.Slice,
       `OmegaInit.Data.Iterators.Consumers.Monadic.Partial, `OmegaInit.Data.Stream, `OmegaInit.Omega.IntList].contains owner
 
@@ -1141,6 +1141,7 @@ private def checkElaboration (env full : Environment) (reference? : Option Envir
       continue
     if owner == `OmegaInit.Data.Iterators.Combinators.ULift && ext == Meta.Tactic.Cbv.cbvOpaqueExt.ext.name then
       continue
+    if owner == `OmegaInit.Control.Basic && ext == Elab.WF.wfPreprocessSimpExtension.ext.name then continue
     if owner == `OmegaInit.WFComputable && ext == Compiler.specializeAttr.ext.name then continue
     if #[`OmegaInit.Internal.Order.Basic, `OmegaInit.Internal.Order.Lemmas].contains owner &&
         ext == Meta.Monotonicity.monotoneExt.ext.name then continue
@@ -1948,6 +1949,14 @@ def check (strict : Environment) (full? : Option Environment := none) : IO (Arra
             actual.all (fun n => strict.getModuleIdxFor? n == some idx && (IR.findEnvDecl strict n).isSome) do
           throw <| IO.userError s!"incorrect literal declaration metadata in {port}"
       checkOwner port idx
+      if port == `OmegaInit.Control.Basic then
+        let i := (reference.getModuleIdx? official).get!
+        let ext := Elab.WF.wfPreprocessSimpExtension.ext
+        let #[.global (.thm rule)] := ext.getModuleEntries strict idx
+          | throw <| IO.userError "expected the strict forIn preprocessing rule"
+        let #[.global (.thm pinned)] := ext.getModuleEntries reference i
+          | throw <| IO.userError "expected the official forIn preprocessing rule"
+        checkSimpTheorem strict reference idx i rule pinned
       if port == `OmegaInit.Data.Nat.ToString then
         let some i := reference.getModuleIdx? official | throw <| IO.userError "missing pinned natural digit rules"
         let ext := Meta.Grind.normExt.ext
@@ -2104,7 +2113,8 @@ def check (strict : Environment) (full? : Option Environment := none) : IO (Arra
         let deprecations := Linter.deprecatedAttr.ext
         let entries := deprecations.getModuleEntries strict idx
         let expectedEntries := (deprecations.getModuleEntries reference officialIdx).filter fun (name, _) =>
-          !(hasPartialLexicographicOrder port || port == `OmegaInit.Core) || strict.contains (InitKernelPort.portName name)
+          !(hasPartialLexicographicOrder port || #[`OmegaInit.Core, `OmegaInit.Data.Iterators.Lemmas.Consumers.Loop].contains port) ||
+            strict.contains (InitKernelPort.portName name)
         unless entries.size == expectedEntries.size do throw <| IO.userError s!"deprecations differ in {port}"
         for (officialName, b) in expectedEntries do
           let n := InitKernelPort.portName officialName

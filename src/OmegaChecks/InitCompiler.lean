@@ -1136,9 +1136,10 @@ private def finiteSource (owner : Name) : IO Environment := do
   let some (.defnInfo d) := src.find? name | throwError "missing pinned definition {name}"
   unless d.safety == .safe do throwError "expected a total definition"
   let body ← finiteCollectors src d.value (withinImplementation := true)
-  unless body != d.value do throwError "expected a finite iterator specialization in {name}"
+  let signature ← finiteCollectors src d.type
+  unless body != d.value || signature != d.type do throwError "expected a finite iterator specialization in {name}"
   let target := InitKernelPort.portName name
-  let type := InitKernelPort.translate InitKernelPort.portName d.type
+  let type := InitKernelPort.translate InitKernelPort.portName signature
   let value := InitKernelPort.translate InitKernelPort.portName body
   let official ← pinnedEnvironment #[{module := owner}] .exported
   let expose := !localDecl && official.hasExposedBody name
@@ -1146,6 +1147,7 @@ private def finiteSource (owner : Name) : IO Environment := do
     withExporting (isExporting := expose) <|
       Lean.addDecl (.defnDecl {d with name := target, type, value, all := [target]}) (forceExpose := expose)
     withOptions (Elab.async.set · false) do Lean.compileDecls #[target] (logErrors := true)
+    if signature != d.type && !expose then setReducibilityStatus target .irreducible
 
 @[builtin_command_elab portFiniteProof] def elabPortFiniteProof : CommandElab := fun stx => do
   let owner := (← getMainModule).replacePrefix `OmegaInit `Init
