@@ -331,17 +331,17 @@ port_definition Lean.Grind.AC.Seq.var.elim with_native_code keeping_private_name
 port_proof Lean.Grind.AC.Seq.var.inj by_constructive_rules keeping_private_names with_pinned_visibility
 port_proof Lean.Grind.AC.Seq.var.sizeOf_spec by_constructive_rules keeping_private_names with_pinned_visibility
 
+attribute [instance] Omega.Lean.Grind.AC.Context._sizeOf_inst
+attribute [instance] Omega.Lean.Grind.AC.Expr._sizeOf_inst
+attribute [instance] Omega.Lean.Grind.AC.instInhabitedExpr
+attribute [instance] Omega.Lean.Grind.AC.instReprExpr
+attribute [instance] Omega.Lean.Grind.AC.instBEqExpr
+attribute [instance] Omega.Lean.Grind.AC.Seq._sizeOf_inst
+attribute [instance] Omega.Lean.Grind.AC.instInhabitedSeq
+attribute [instance] Omega.Lean.Grind.AC.instReprSeq
 attribute [instance] Omega.Lean.Grind.AC.instBEqSeq
 attribute [instance] Omega.Lean.Grind.AC.instReflBEqSeq
 attribute [instance] Omega.Lean.Grind.AC.instLawfulBEqSeq
-attribute [instance] Omega.Lean.Grind.AC.instBEqExpr
-attribute [instance] Omega.Lean.Grind.AC.instInhabitedExpr
-attribute [instance] Omega.Lean.Grind.AC.instInhabitedSeq
-attribute [instance] Omega.Lean.Grind.AC.instReprExpr
-attribute [instance] Omega.Lean.Grind.AC.instReprSeq
-attribute [instance] Omega.Lean.Grind.AC.Context._sizeOf_inst
-attribute [instance] Omega.Lean.Grind.AC.Expr._sizeOf_inst
-attribute [instance] Omega.Lean.Grind.AC.Seq._sizeOf_inst
 
 /- Open at the pinned types.
 Lean.Grind.AC.Seq.beq'_eq,

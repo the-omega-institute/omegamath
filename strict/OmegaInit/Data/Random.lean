@@ -43,10 +43,10 @@ port_definition StdGen._sizeOf_1 keeping_private_names with_pinned_visibility
 port_definition StdGen._sizeOf_inst keeping_private_names with_pinned_visibility
 port_proof StdGen.mk.sizeOf_spec by_constructive_rules keeping_private_names with_pinned_visibility
 
-attribute [instance] Omega.instInhabitedStdGen
-attribute [instance] Omega.instRandomGenStdGen
-attribute [instance] Omega.instReprStdGen
 attribute [instance] Omega.StdGen._sizeOf_inst
+attribute [instance] Omega.instInhabitedStdGen
+attribute [instance] Omega.instReprStdGen
+attribute [instance] Omega.instRandomGenStdGen
 
 /- StdGen.mk.injEq remains open at the pinned proposition equality. StdGen.mk.inj
 recovers both component equalities, and the inventory verifies the reverse implication. -/
