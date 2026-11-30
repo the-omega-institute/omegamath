@@ -22,6 +22,13 @@ port_proof String.Slice.Pattern.Model.isLongestMatch_iff by_constructive_rules k
 port_prop_record String.Slice.Pattern.Model.IsLongestRevMatch
 port_proof String.Slice.Pattern.Model.isLongestRevMatch_iff by_constructive_rules keeping_private_names with_pinned_visibility
 
+/- `IsMatch.exists_isLongestMatch`, `IsRevMatch.exists_isLongestRevMatch`,
+   `matchesAt_iff_exists_isMatch`, and `revMatchesAt_iff_exists_isRevMatch` each
+   imply excluded middle for an arbitrary proposition `P`. On a one-character
+   slice the language accepting the empty string or `P` always has an empty
+   match. Its longest match distinguishes `P` from `¬ P` in either direction.
+   The four implications replay against the pinned theorem types in StringLongestCheck. -/
+
 port_native_records String.Slice.Pattern.Model.LawfulForwardPatternModel
 attribute [instance] Omega.String.Slice.Pattern.Model.LawfulForwardPatternModel.toLawfulForwardPattern
 port_native_records String.Slice.Pattern.Model.LawfulBackwardPatternModel

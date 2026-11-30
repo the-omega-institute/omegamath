@@ -7,7 +7,7 @@ import OmegaChecks.InitInventory.SplitPositive
 
 open Lean InitKernelPort
 
-/-- Compare the complete translated types and replay both implications before emitting evidence. -/
+/-- Compare the complete translated types and replay the implications before emitting evidence. -/
 public def main (args : List String) : IO Unit := do
   let [lib, evidence, output] := args | throw <| IO.userError "expected strict library, proof directory, and output"
   let owner := `Init.Data.String.Lemmas.Pattern.Basic
@@ -41,6 +41,23 @@ public def main (args : List String) : IO Unit := do
     let withProof ← OmegaChecks.InitPort.restoreEvidence positiveSource env.toKernelEnv root
     let proofCount ← OmegaChecks.InitPort.replayStrict withProof #[portName root]
     IO.println s!"Replayed {observation} with {proofCount} declarations and zero axioms."
-  let rows := implications.map fun (name, witness) => #[owner.toString, name.toString, target.toString, witness.toString]
+  let mut rows := implications.map fun (name, witness) => #[owner.toString, name.toString, target.toString, witness.toString]
+  for (statement, root) in [
+      (`String.Slice.Pattern.Model.matchesAt_iff_exists_isMatch,
+        ``OmegaChecks.InitInventory.StringPatterns.excludedMiddleOfMatchesAt),
+      (`String.Slice.Pattern.Model.revMatchesAt_iff_exists_isRevMatch,
+        ``OmegaChecks.InitInventory.StringPatterns.excludedMiddleOfRevMatchesAt)] do
+    let some (.thmInfo source) := official.find? statement | throw <| IO.userError s!"missing theorem {statement}"
+    let kernel ← OmegaChecks.InitPort.restoreEvidence positiveSource env.toKernelEnv root
+    let witness := portName root
+    let some (.thmInfo proof) := kernel.find? witness | throw <| IO.userError s!"missing {witness}"
+    let expected := Expr.forallE .anonymous (translate portName source.type) (translate portName em.type) .default
+    unless official.getModuleIdxFor? statement == official.getModuleIdx? owner &&
+        source.levelParams.isEmpty && proof.levelParams.isEmpty &&
+        (Kernel.check env {} proof.type).isOk && Kernel.isDefEqGuarded env {} proof.type expected do
+      throw <| IO.userError s!"incorrect strict implication for {statement}"
+    let proofCount ← OmegaChecks.InitPort.replayStrict kernel #[witness]
+    rows := rows.push #[owner.toString, statement.toString, target.toString, witness.toString]
+    IO.println s!"Replayed {statement} implying excluded middle with {proofCount} declarations and zero axioms."
   IO.FS.writeFile output (toJson rows).compress
-  IO.println s!"Replayed {rows.size} strict longest-match implications of excluded middle with {count} declarations and zero axioms."
+  IO.println s!"Replayed {implications.size} strict longest-match implications of excluded middle with {count} declarations and zero axioms."
