@@ -161,3 +161,6 @@ String.Slice.RevSplitIterator.operating.injEq,
 String.Slice.SplitInclusiveIterator.operating.injEq, String.Slice.SplitIterator.operating.injEq.
 The strict .inj declarations have the pinned types. Both implications of each listed equality are
 checked by hasStrictConstructorIff. -/
+
+port_definition String.Slice.instToFormat with_native_code keeping_private_names with_pinned_visibility
+attribute [instance] Omega.String.Slice.instToFormat

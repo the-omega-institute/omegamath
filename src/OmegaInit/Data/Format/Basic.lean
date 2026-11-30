@@ -9,10 +9,10 @@ namespace Omega
 export _root_ (Std.Format.FlattenBehavior.allOrNone.elim Std.Format.FlattenBehavior.fill.elim Std.Format.brecOn.go Std.Format.instBEqFlattenAllowability.beq Std.Format.instBEqFlattenBehavior.beq)
 end Omega
 namespace Omega.Std
-export _root_.Std (Format ToFormat format)
+export _root_.Std (Format ToFormat format instToFormatString)
 end Omega.Std
 namespace Omega.Std.Format
-export _root_.Std.Format (FlattenAllowability FlattenBehavior MonadPrettyFormat align append below bracket bracketFill brecOn casesOn defWidth fill group instAppend instBEqFlattenAllowability instBEqFlattenBehavior joinSep line nest nil paren pretty prettyM rec recOn tag text)
+export _root_.Std.Format (FlattenAllowability FlattenBehavior MonadPrettyFormat align append below bracket bracketFill brecOn casesOn defWidth fill group instAppend instBEqFlattenAllowability instBEqFlattenBehavior joinSep line nest nil paren pretty prettyM rec recOn sbracket tag text)
 end Omega.Std.Format
 namespace Omega.Std.Format.FlattenAllowability
 export _root_.Std.Format.FlattenAllowability (allow casesOn ctorIdx disallow rec recOn shouldFlatten)

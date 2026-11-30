@@ -54,6 +54,7 @@ public import OmegaInit.Data.Fin.OverflowAware
 public import OmegaInit.Data.Float
 public import OmegaInit.Data.FloatArray
 public import OmegaInit.Data.Format.Basic
+public import OmegaInit.Data.Format.Instances
 public import OmegaInit.Data.Function
 public import OmegaInit.Data.Hashable
 public import OmegaInit.Data.Int

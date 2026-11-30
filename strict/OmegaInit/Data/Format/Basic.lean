@@ -112,3 +112,7 @@ Std.Format.align.injEq, Std.Format.append.injEq, Std.Format.group.injEq, Std.For
 Std.Format.tag.injEq, Std.Format.text.injEq, Std.Format.FlattenAllowability.allow.injEq.
 The strict .inj declarations have the pinned types. Both implications of each listed equality are
 checked by hasStrictConstructorIff. -/
+
+port_definition Std.Format.sbracket with_native_code keeping_private_names with_pinned_visibility
+port_definition Std.instToFormatString with_native_code keeping_private_names with_pinned_visibility
+attribute [instance] Omega.Std.instToFormatString
