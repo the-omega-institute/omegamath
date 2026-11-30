@@ -6,6 +6,8 @@ Authors: Paul Reichert
 module
 prelude
 import OmegaInit.PropLemmas
+public import OmegaInit.Data.Order.Factories
+import all OmegaInit.Data.Order.Factories
 public import OmegaInit.Data.Order.Classes
 import OmegaInit.SimpLemmas
 
@@ -81,3 +83,8 @@ port_proof Std.instIdempotentOpMinOfMinEqOr by_constructive_rules keeping_privat
 
 port_definition Classical.Order.instLT with_native_code keeping_private_names with_pinned_visibility
 port_proof Classical.Order.instLawfulOrderLT by_constructive_rules keeping_private_names with_pinned_visibility
+
+port_proof Std.LawfulOrderLeftLeaningMin.of_eq by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.instLawfulOrderLeftLeaningMin by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.LawfulOrderLeftLeaningMax.of_eq by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.instLawfulOrderLeftLeaningMax by_constructive_rules keeping_private_names with_pinned_visibility

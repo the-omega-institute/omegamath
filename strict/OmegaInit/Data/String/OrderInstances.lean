@@ -8,6 +8,7 @@ module
 prelude
 public import OmegaInit.Data.String.Defs
 public import OmegaInit.Data.Order.Classes
+public import OmegaInit.Data.Order.PackageFactories
 import OmegaInit.Omega
 
 namespace Omega.String.Slice.Pos
@@ -87,13 +88,80 @@ port_private_declaration String.Pos.Raw.instTotalLe._simp_2 by_reflexivity
 port_proof String.Pos.Raw.instTransLe._proof_2 by_constructive_rules keeping_private_names with_pinned_visibility
 port_definition String.Pos.Raw.instTransLe with_native_code keeping_private_names with_pinned_visibility
 
+port_proof String.Pos.Raw.instLinearOrderPackage._proof_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.Pos.Raw.instLinearOrderPackage._proof_4 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.Pos.Raw.instLinearOrderPackage._proof_10 by_constructive_rules keeping_private_names with_pinned_visibility
+public theorem Omega.String.Pos.Raw.instLawfulOrderBEq : Omega.Std.LawfulOrderBEq Omega.String.Pos.Raw :=
+  ⟨fun a b => ⟨fun h => Eq.ndrec
+    (motive := fun p => Omega.And (Omega.LE.le a p) (Omega.LE.le p a))
+    ⟨Omega.Nat.le_refl a.byteIdx, Omega.Nat.le_refl a.byteIdx⟩
+    (Omega.of_decide_eq_true h : Eq a b),
+    fun h => Omega.decide_eq_true (Omega.String.Pos.Raw.ext (Omega.Nat.le_antisymm h.left h.right))⟩⟩
+port_proof String.Pos.Raw.instLinearOrderPackage._proof_2 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.Pos.Raw.instLinearOrderPackage._proof_3 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.Pos.Raw.instLinearOrderPackage._proof_5 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.Pos.Raw.instLinearOrderPackage._proof_6 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.Pos.Raw.instLinearOrderPackage._proof_7 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.Pos.Raw.instLinearOrderPackage._proof_8 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.Pos.Raw.instLinearOrderPackage._proof_9 by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition String.Pos.Raw.instLinearOrderPackage with_native_code keeping_private_names with_pinned_visibility
+port_proof String.Pos.instLinearOrderPackage._proof_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.Pos.instLinearOrderPackage._proof_4 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.Pos.instLinearOrderPackage._proof_10 by_constructive_rules keeping_private_names with_pinned_visibility
+public theorem Omega.String.Pos.instLawfulOrderBEq {s : Omega.String} : Omega.Std.LawfulOrderBEq (Omega.String.Pos s) :=
+  ⟨fun a b => ⟨fun h => Eq.ndrec
+    (motive := fun p => Omega.And (Omega.LE.le a p) (Omega.LE.le p a))
+    ⟨Omega.Nat.le_refl a.offset.byteIdx, Omega.Nat.le_refl a.offset.byteIdx⟩
+    (Omega.of_decide_eq_true h : Eq a b),
+    fun h => Omega.decide_eq_true (Omega.String.Pos.ext (Omega.String.Pos.Raw.ext (Omega.Nat.le_antisymm h.left h.right)))⟩⟩
+port_proof String.Pos.instLinearOrderPackage._proof_2 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.Pos.instLinearOrderPackage._proof_3 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.Pos.instLinearOrderPackage._proof_5 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.Pos.instLinearOrderPackage._proof_6 by_constructive_rules keeping_private_names with_pinned_visibility
+public theorem Omega.String.Pos.instAntisymmLe {s : Omega.String} :
+    @Omega.Std.Antisymm (Omega.String.Pos s) Omega.LE.le :=
+  ⟨fun _ _ hab hba => Omega.String.Pos.ext
+    (Omega.String.Pos.Raw.ext (Omega.Nat.le_antisymm hab hba))⟩
+port_proof String.Pos.instLinearOrderPackage._proof_7 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.Pos.instLinearOrderPackage._proof_8 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.Pos.instLinearOrderPackage._proof_9 by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition String.Pos.instLinearOrderPackage with_native_code keeping_private_names with_pinned_visibility
+port_proof String.Slice.Pos.instLinearOrderPackage._proof_1 by_constructive_rules keeping_private_names with_pinned_visibility
+public theorem Omega.String.Slice.Pos.instTotalLe {s : Omega.String.Slice} :
+    @Omega.Std.Total (Omega.String.Slice.Pos s) Omega.LE.le :=
+  ⟨fun a b => Omega.Nat.le_total a.offset.byteIdx b.offset.byteIdx⟩
+port_proof String.Slice.Pos.instLinearOrderPackage._proof_4 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.Slice.Pos.instLinearOrderPackage._proof_10 by_constructive_rules keeping_private_names with_pinned_visibility
+public theorem Omega.String.Slice.Pos.instLawfulOrderBEq {s : Omega.String.Slice} : Omega.Std.LawfulOrderBEq (Omega.String.Slice.Pos s) :=
+  ⟨fun a b => ⟨fun h => Eq.ndrec
+    (motive := fun p => Omega.And (Omega.LE.le a p) (Omega.LE.le p a))
+    ⟨Omega.Nat.le_refl a.offset.byteIdx, Omega.Nat.le_refl a.offset.byteIdx⟩
+    (Omega.of_decide_eq_true h : Eq a b),
+    fun h => Omega.decide_eq_true (Omega.String.Slice.Pos.ext (Omega.String.Pos.Raw.ext (Omega.Nat.le_antisymm h.left h.right)))⟩⟩
+port_proof String.Slice.Pos.instLinearOrderPackage._proof_2 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.Slice.Pos.instLinearOrderPackage._proof_3 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.Slice.Pos.instLinearOrderPackage._proof_5 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.Slice.Pos.instLinearOrderPackage._proof_6 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.Slice.Pos.instLinearOrderPackage._proof_7 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.Slice.Pos.instLinearOrderPackage._proof_8 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.Slice.Pos.instLinearOrderPackage._proof_9 by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition String.Slice.Pos.instLinearOrderPackage with_native_code keeping_private_names with_pinned_visibility
+
 attribute [instance] Omega.String.Pos.Raw.instTotalLe
 attribute [instance] Omega.String.Pos.Raw.instTransLe
 attribute [instance] Omega.String.Pos.Raw.instAntisymmLe
+attribute [instance] Omega.String.Pos.Raw.instLawfulOrderBEq
 attribute [instance] Omega.String.Pos.Raw.instLawfulOrderLT
+attribute [instance] Omega.String.Pos.Raw.instLinearOrderPackage
 attribute [instance] Omega.String.Pos.instTotalLe
 attribute [instance] Omega.String.Pos.instTransLe
+attribute [instance] Omega.String.Pos.instAntisymmLe
+attribute [instance] Omega.String.Pos.instLawfulOrderBEq
 attribute [instance] Omega.String.Pos.instLawfulOrderLT
+attribute [instance] Omega.String.Pos.instLinearOrderPackage
+attribute [instance] Omega.String.Slice.Pos.instTotalLe
 attribute [instance] Omega.String.Slice.Pos.instTransLe
 attribute [instance] Omega.String.Slice.Pos.instAntisymmLe
+attribute [instance] Omega.String.Slice.Pos.instLawfulOrderBEq
 attribute [instance] Omega.String.Slice.Pos.instLawfulOrderLT
+attribute [instance] Omega.String.Slice.Pos.instLinearOrderPackage

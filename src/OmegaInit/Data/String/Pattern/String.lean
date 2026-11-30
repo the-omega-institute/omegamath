@@ -16,5 +16,5 @@ namespace Omega.String.Slice.Pattern.BackwardSliceSearcher
 export _root_.String.Slice.Pattern.BackwardSliceSearcher (endsWith instBackwardPattern instBackwardPattern_1 skipSuffix?)
 end Omega.String.Slice.Pattern.BackwardSliceSearcher
 namespace Omega.String.Slice.Pattern.ForwardSliceSearcher
-export _root_.String.Slice.Pattern.ForwardSliceSearcher (atEnd buildTable casesOn ctorElim ctorElimType ctorIdx emptyAt emptyBefore getElem_buildTable_le instFiniteIdSearchStep instForwardPattern instForwardPattern_1 instIteratorIdSearchStep instToForwardSearcher_1 iter noConfusion noConfusionType proper rec recOn skipPrefix? startsWith)
+export _root_.String.Slice.Pattern.ForwardSliceSearcher (atEnd buildTable casesOn ctorElim ctorElimType ctorIdx emptyAt emptyBefore getElem_buildTable_le instFiniteIdSearchStep instForwardPattern instForwardPattern_1 instIteratorIdSearchStep instToForwardSearcher instToForwardSearcher_1 iter noConfusion noConfusionType proper rec recOn skipPrefix? startsWith)
 end Omega.String.Slice.Pattern.ForwardSliceSearcher

@@ -134,6 +134,7 @@ public def defeqTagModule (owner : Name) : Bool :=
     `OmegaInit.Data.String.Lemmas.Modify,
     `OmegaInit.Data.String.Lemmas.Slice,
     `OmegaInit.Data.String.Lemmas.Splits,
+    `OmegaInit.Data.String.Lemmas.Pattern.String.Basic,
     `OmegaInit.Data.String.Lemmas.Pattern.Basic,
     `OmegaInit.Data.String.Pattern.Basic].contains owner
 

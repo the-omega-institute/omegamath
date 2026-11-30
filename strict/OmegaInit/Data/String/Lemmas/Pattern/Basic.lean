@@ -7,6 +7,19 @@ module
 
 prelude
 public import OmegaInit.Data.String.Pattern.Basic
+public import OmegaInit.Data.String.Lemmas.Splits
+public import OmegaInit.Data.Iterators.Consumers.Collect
+import all OmegaInit.Data.String.Pattern.Basic
+import OmegaInit.Data.String.OrderInstances
+import OmegaInit.Data.String.Lemmas.IsEmpty
+public import OmegaInit.Data.String.Lemmas.Basic
+import OmegaInit.Data.String.Lemmas.Order
+import OmegaInit.Data.String.Termination
+import OmegaInit.Data.Order.Lemmas
+import OmegaInit.ByCases
+import OmegaInit.Data.Option.Lemmas
+import OmegaInit.Data.Iterators.Lemmas.Consumers.Collect
+import OmegaInit.Data.String.Lemmas.FindPos
 
 port_native_records String.Slice.Pattern.Model.PatternModel
 port_prop_record String.Slice.Pattern.Model.StrictPatternModel
@@ -50,5 +63,36 @@ attribute [instance] Omega.String.Slice.Pattern.Model.LawfulBackwardPatternModel
    String.Slice.Pattern.Model.Pos.revSkip?_eq_revMatchAt?
    String.Slice.Pattern.Model.Pos.skipWhile_eq
    String.Slice.Pattern.Model.Pos.revSkipWhile_eq -/
+
+port_prop_record String.Slice.Pattern.Model.IsLongestMatchAt
+port_prop_record String.Slice.Pattern.Model.MatchesAt
+port_private_declaration String.Slice.Pattern.Model.matchesAt_iff_exists_isLongestMatchAt.match_1_1 by_constructive_rules keeping_private_names
+port_proof String.Slice.Pattern.Model.matchesAt_iff_exists_isLongestMatchAt by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration String.Slice.Pattern.Model.isLongestMatchAt_iff.match_1_1 by_constructive_rules keeping_private_names
+port_private_declaration String.Slice.Pattern.Model.isLongestMatchAt_iff.match_1_3 by_constructive_rules keeping_private_names
+port_proof String.Slice.Pattern.Model.isLongestMatchAt_iff by_constructive_rules keeping_private_names with_pinned_visibility
+port_prop_record String.Slice.Pattern.Model.NoPrefixPatternModel
+port_private_declaration String.Slice.Pattern.Model.isMatch_iff_exists_splits.match_1_1 by_constructive_rules keeping_private_names
+port_proof String.Slice.Pattern.Model.isMatch_iff_exists_splits by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.Slice.Pattern.Model.isLongestMatch_iff_isMatch by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.Slice.Pattern.Model.NoPrefixPatternModel.of_length_toList_eq by_constructive_rules keeping_private_names with_pinned_visibility
+port_prop_record String.Slice.Pattern.Model.IsLongestRevMatchAt
+port_prop_record String.Slice.Pattern.Model.RevMatchesAt
+port_private_declaration String.Slice.Pattern.Model.revMatchesAt_iff_exists_isLongestRevMatchAt.match_1_1 by_constructive_rules keeping_private_names
+port_proof String.Slice.Pattern.Model.revMatchesAt_iff_exists_isLongestRevMatchAt by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration String.Slice.Pattern.Model.isLongestRevMatchAt_iff.match_1_1 by_constructive_rules keeping_private_names
+port_private_declaration String.Slice.Pattern.Model.isLongestRevMatchAt_iff.match_1_3 by_constructive_rules keeping_private_names
+port_proof String.Slice.Pattern.Model.isLongestRevMatchAt_iff by_constructive_rules keeping_private_names with_pinned_visibility
+port_prop_record String.Slice.Pattern.Model.NoSuffixPatternModel
+port_private_declaration String.Slice.Pattern.Model.isRevMatch_iff_exists_splits.match_1_1 by_constructive_rules keeping_private_names
+port_proof String.Slice.Pattern.Model.isRevMatch_iff_exists_splits by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.Slice.Pattern.Model.isLongestRevMatch_iff_isRevMatch by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.Slice.Pattern.Model.NoSuffixPatternModel.of_length_toList_eq by_constructive_rules keeping_private_names with_pinned_visibility
+port_inductive String.Slice.Pattern.Model.IsLongestMatchAtChain
+port_proof String.Slice.Pattern.Model.IsLongestMatchAtChain.le by_constructive_rules keeping_private_names with_pinned_visibility
+port_inductive String.Slice.Pattern.Model.IsLongestRevMatchAtChain
+port_proof String.Slice.Pattern.Model.IsLongestRevMatchAtChain.le by_constructive_rules keeping_private_names with_pinned_visibility
+port_inductive String.Slice.Pattern.Model.IsValidRevSearchFrom
+port_inductive String.Slice.Pattern.Model.IsValidSearchFrom
 
 port_defeq_tags

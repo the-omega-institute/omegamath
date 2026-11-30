@@ -162,6 +162,9 @@ port_definition String.instDecidableLtPos_1 with_native_code keeping_private_nam
 
 port_proof ByteArray.isValidUTF8_utf8Encode by_constructive_rules keeping_private_names with_pinned_visibility
 
+port_definition String.instDecidableLePos with_native_code keeping_private_names with_pinned_visibility
+port_definition String.instDecidableLtPos with_native_code keeping_private_names with_pinned_visibility
+
 port_direct_simp_rules
 
 attribute [instance] Omega.instAppendString

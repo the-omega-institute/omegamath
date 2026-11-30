@@ -14,7 +14,7 @@ namespace Omega.String.Pos
 export _root_.String.Pos (get_ofToSlice nextn_add_one nextn_eq_nextn_toSlice nextn_toSlice nextn_zero startPos_le toSlice_nextn)
 end Omega.String.Pos
 namespace Omega.String.Slice
-export _root_.String.Slice (copy_eq_copy_slice ext sliceFrom_slice sliceFrom_sliceTo sliceTo_slice sliceTo_sliceTo toByteArray_copy_slice utf8ByteSize_eq_size_toByteArray_copy)
+export _root_.String.Slice (copy_eq_copy_slice ext sliceFrom_slice sliceFrom_sliceTo sliceFrom_startPos sliceTo_slice sliceTo_sliceFrom sliceTo_sliceTo slice_endPos toByteArray_copy_slice utf8ByteSize_eq_size_toByteArray_copy)
 end Omega.String.Slice
 namespace Omega.String.Slice.Pos
 export _root_.String.Slice.Pos (copy_inj nextn_add_one nextn_zero startPos_le)

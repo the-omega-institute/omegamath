@@ -159,3 +159,5 @@ String.Slice.Pattern.ForwardSliceSearcher.emptyBefore.injEq,
 String.Slice.Pattern.ForwardSliceSearcher.proper.injEq.
 The strict .inj declarations have the pinned types. Both implications of each listed equality are
 checked by hasStrictConstructorIff. -/
+
+port_definition String.Slice.Pattern.ForwardSliceSearcher.instToForwardSearcher with_native_code keeping_private_names with_pinned_visibility
