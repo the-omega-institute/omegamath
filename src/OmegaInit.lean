@@ -252,6 +252,7 @@ public import OmegaInit.System.Platform
 public import OmegaInit.System.Promise
 public import OmegaInit.System.ST
 public import OmegaInit.Task
+public import OmegaInit.TacticsExtra
 public import OmegaInit.WF
 public import OmegaInit.WFExtrinsicFix
 public import OmegaInit.While

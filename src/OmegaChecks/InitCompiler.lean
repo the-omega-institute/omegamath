@@ -135,6 +135,8 @@ parser, while its term macros refer to the strict relations. -/
         let categories := (parserExtension.getState (← getEnv)).categories
         let (leading, parser) ← mkParserOfConstant categories parserName
         parserExtension.add (.parser cat parserName leading parser prio) .global
+    if owner == `Init.TacticsExtra then
+      for (kind, action) in AutoParam.extraTacticMacros do addFrontendMacro kind action
     if owner != `Init.BinderPredicates then return
     for (kind, action) in AutoParam.binderActions do
       let key := if kind == `Lean.«term∀__,_» || kind == `Lean.«term∃__,_» then kind

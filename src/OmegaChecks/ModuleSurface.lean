@@ -533,9 +533,15 @@ private def checkPinnedGrammar (env : Environment) (owner : Name) (idx : ModuleI
       throw <| IO.userError "binder grammar differs from the pinned lexer or parser"
     let originals := macros.getModuleEntries pinned orig (level := level)
     let installed := macros.getModuleEntries env idx (level := level)
-    if mod != `Init.BinderPredicates then
-      unless installed.isEmpty && (mod != `Init.RCases || originals.isEmpty) do
-        throw <| IO.userError s!"unexpected macro at {owner}"
+    if mod == `Init.TacticsExtra then
+      let selected := InitCompiler.AutoParam.extraTacticMacros
+      let names := fun (entries : Array (ScopedEnvExtension.Entry KeyedDeclsAttribute.OLeanEntry)) =>
+        entries.filterMap fun | .global e => some (e.key, e.declName) | _ => none
+      unless names installed == selected && (names originals).filter selected.contains == selected do
+        throw <| IO.userError "incorrect pinned extra tactic macro dispatch"
+      continue
+    if mod == `Init.RCases then
+      unless installed.isEmpty && originals.isEmpty do throw <| IO.userError "unexpected case tactic macro"
       continue
     let actions := InitCompiler.AutoParam.binderActions
     unless installed.size == actions.size && originals.size == actions.size do

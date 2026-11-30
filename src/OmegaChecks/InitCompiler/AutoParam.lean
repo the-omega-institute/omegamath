@@ -167,7 +167,11 @@ public def extraTacticParsers := #[
   `Lean.Parser.Tactic.tacticExact_mod_cast_,
   `Lean.Parser.Tactic.tacticApply_mod_cast_]
 
-public def frontendRoots := rcasesParsers ++ extraTacticParsers ++ #[`Lean.binderPred.quot, `Lean.«termSatisfies_binder_pred%__»] ++
+public def extraTacticMacros := #[
+  (`Lean.Parser.Tactic.tacticExact_mod_cast_, `Lean.Parser.Tactic._aux_Init_TacticsExtra___macroRules_Lean_Parser_Tactic_tacticExact_mod_cast__1),
+  (`Lean.Parser.Tactic.tacticApply_mod_cast_, `Lean.Parser.Tactic._aux_Init_TacticsExtra___macroRules_Lean_Parser_Tactic_tacticApply_mod_cast__1)]
+
+public def frontendRoots := rcasesParsers ++ extraTacticParsers ++ extraTacticMacros.map Prod.snd ++ #[`Lean.binderPred.quot, `Lean.«termSatisfies_binder_pred%__»] ++
   binderActions.map Prod.fst ++ binderActions.map Prod.snd ++
   terminationParsers ++ (wellFoundedHandlers ++ arrayHandlers).map Prod.snd ++
   tactics ++ bitVecFrontend ++ #[`«termS!_», `OmegaChecks.InitCompiler.HostedInterpolation.expand] ++
