@@ -144,7 +144,7 @@ public def installNaturalBootstrap : CommandElabM Unit := do
       let some attr := getExternAttrData? orig n | throwError "missing pinned extern {n}"
       modifyEnv fun e => externAttr.ext.addEntry (asyncDecl := n) e (n, attr)
 
-    installPhysicalCode orig idx #[`Nat.ble, `Nat.beq, `Nat.decEq, `Nat.sub, `Nat.add, `Nat.mul, `Nat.pow,
+    installPhysicalCode orig idx #[`Nat.ble, `Nat.beq, `Nat.decEq, `Nat.pred, `Nat.sub, `Nat.add, `Nat.mul, `Nat.pow,
       `id, `cast, `Eq.ndrec_symm, `Unit.unit, `Decidable.decide, `dite, `PULift.down, `PProd.fst, `PProd.snd, `cond.match_1, `cond, `OfNat.ofNat, `instOfNatNat, `Add.add, `HAdd.hAdd, `instAddNat, `instHAdd]
 
   for name in RootNames.binderAnnotations ++ RootNames.natPrimitives do
