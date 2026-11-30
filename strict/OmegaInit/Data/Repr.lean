@@ -55,11 +55,11 @@ port_definition String.quote with_native_code keeping_private_names with_pinned_
 port_definition instReprString with_native_code keeping_private_names with_pinned_visibility
 
 port_definition instReprRaw with_native_code keeping_private_names with_pinned_visibility
-attribute [instance] Omega.instReprRaw
 
 attribute [instance] Omega.instReprOption
 attribute [instance] Omega.instReprNat
 attribute [instance] Omega.instReprString
+attribute [instance] Omega.instReprRaw
 attribute [instance] Omega.instReprList
 attribute [instance] Omega.instReprListOfReprAtom
 attribute [instance] Omega.instReprAtomInt
