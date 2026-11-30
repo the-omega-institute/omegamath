@@ -297,7 +297,7 @@ private def replayWitnesses (env : Environment) : IO Unit := do
       ``AbstractOrder.excludedMiddleOfListLeIffLTOrEq, ``AbstractOrder.excludedMiddleOfArrayLeIffLTOrEq,
       ``AbstractOrder.excludedMiddleOfVectorLeIffLTOrEq,
       ``AbstractOrder.excludedMiddleOfLawfulLT, ``AbstractOrder.weakMiddleOfTotalNot,
-      ``AbstractOrder.PredicateBounds.weakMiddleOfLTMax, ``AbstractOrder.PredicateBounds.weakMiddleOfMinLT,
+      ``AbstractOrder.PredicateBounds.ltMaxIffWeakMiddle, ``AbstractOrder.PredicateBounds.minLTIffWeakMiddle,
       ``AbstractOrder.weakMiddleOfLinearPreorder, ``AbstractOrder.weakMiddleOfLinearOrder,
       ``inhabitedPropExtOfProofHEq, ``inhabitedPropExtOfEqTrue,
       ``inhabitedPropExtOfDecision, ``refutedPropExtOfDecision, ``inhabitedPropExtOfEqTrueRule,

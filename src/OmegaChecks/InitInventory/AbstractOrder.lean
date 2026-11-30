@@ -703,25 +703,73 @@ private theorem bound (a b c : Option Prop) :
 
 private def strict (a b : Option Prop) := compare a b ∧ ¬compare b a
 
-theorem weakMiddleOfLTMax (law : type_of% @Std.lt_max_iff.{0}) (p : Prop) : ¬p ∨ ¬¬p := by
-  letI : LE (Option Prop) := ⟨compare⟩
-  letI : LT (Option Prop) := ⟨strict⟩
-  letI : Max (Option Prop) := ⟨joint⟩
-  letI : Std.Total (α := Option Prop) (· ≤ ·) := ⟨total⟩
-  letI : Std.LawfulOrderSup (Option Prop) := ⟨bound⟩
-  letI : Std.LawfulOrderLT (Option Prop) := ⟨fun _ _ => Iff.rfl⟩
-  exact ((law (a := none) (b := some p) (c := some (¬p))).mp
+theorem weakMiddleOfLTMax (law : type_of% @Std.lt_max_iff.{u}) (p : Prop) : ¬p ∨ ¬¬p := by
+  letI : LE (ULift.{u} (Option Prop)) := ⟨fun a b => compare a.down b.down⟩
+  letI : LT (ULift.{u} (Option Prop)) := ⟨fun a b => strict a.down b.down⟩
+  letI : Max (ULift.{u} (Option Prop)) := ⟨fun a b => ⟨joint a.down b.down⟩⟩
+  letI : Std.Total (α := ULift.{u} (Option Prop)) (· ≤ ·) := ⟨fun a b => total a.down b.down⟩
+  letI : Std.LawfulOrderSup (ULift.{u} (Option Prop)) := ⟨fun a b c => bound a.down b.down c.down⟩
+  letI : Std.LawfulOrderLT (ULift.{u} (Option Prop)) := ⟨fun _ _ => Iff.rfl⟩
+  exact ((law (α := ULift.{u} (Option Prop)) (a := ⟨none⟩) (b := ⟨some p⟩) (c := ⟨some (¬p)⟩)).mp
     ⟨trivial, fun h => h.2 h.1⟩).imp And.right And.right
 
-theorem weakMiddleOfMinLT (law : type_of% @Std.min_lt_iff.{0}) (p : Prop) : ¬p ∨ ¬¬p := by
-  letI : LE (Option Prop) := ⟨fun a b => compare b a⟩
-  letI : LT (Option Prop) := ⟨fun a b => strict b a⟩
-  letI : Min (Option Prop) := ⟨joint⟩
-  letI : Std.Total (α := Option Prop) (· ≤ ·) := ⟨fun a b => total b a⟩
-  letI : Std.LawfulOrderInf (Option Prop) := ⟨fun a b c => bound b c a⟩
-  letI : Std.LawfulOrderLT (Option Prop) := ⟨fun _ _ => Iff.rfl⟩
-  exact ((law (a := some p) (b := some (¬p)) (c := none)).mp
+theorem weakMiddleOfMinLT (law : type_of% @Std.min_lt_iff.{u}) (p : Prop) : ¬p ∨ ¬¬p := by
+  letI : LE (ULift.{u} (Option Prop)) := ⟨fun a b => compare b.down a.down⟩
+  letI : LT (ULift.{u} (Option Prop)) := ⟨fun a b => strict b.down a.down⟩
+  letI : Min (ULift.{u} (Option Prop)) := ⟨fun a b => ⟨joint a.down b.down⟩⟩
+  letI : Std.Total (α := ULift.{u} (Option Prop)) (· ≤ ·) := ⟨fun a b => total b.down a.down⟩
+  letI : Std.LawfulOrderInf (ULift.{u} (Option Prop)) := ⟨fun a b c => bound b.down c.down a.down⟩
+  letI : Std.LawfulOrderLT (ULift.{u} (Option Prop)) := ⟨fun _ _ => Iff.rfl⟩
+  exact ((law (α := ULift.{u} (Option Prop)) (a := ⟨some p⟩) (b := ⟨some (¬p)⟩) (c := ⟨none⟩)).mp
     ⟨trivial, fun h => h.2 h.1⟩).imp And.right And.right
+
+open Std
+
+private theorem strictIffReverseFails {α : Type u} [LT α] [LE α] [Total (α := α) (· ≤ ·)]
+    [LawfulOrderLT α] (a b : α) : a < b ↔ ¬ b ≤ a := by
+  constructor
+  · intro lt
+    exact ((LawfulOrderLT.lt_iff a b).mp lt).2
+  · intro reverse
+    exact (LawfulOrderLT.lt_iff a b).mpr ⟨(Total.total a b).resolve_right reverse, reverse⟩
+
+theorem ltMaxOfWeakMiddle (weak : ∀ p : Prop, ¬p ∨ ¬¬p) : type_of% @Std.lt_max_iff.{u} := by
+  intro α _ _ _ _ _ _ a b c
+  constructor
+  · intro lt
+    have no := (strictIffReverseFails a (max b c)).mp lt
+    exact ((ClassicalConsequences.deMorganOfWeakMiddle weak).mp (fun h => no ((LawfulOrderSup.max_le_iff b c a).mpr h))).imp
+      (strictIffReverseFails a b).mpr (strictIffReverseFails a c).mpr
+  · intro one
+    apply (strictIffReverseFails a _).mpr
+    intro le
+    obtain ⟨left,right⟩ := (LawfulOrderSup.max_le_iff b c a).mp le
+    exact one.elim (fun h => (strictIffReverseFails a b).mp h left)
+      (fun h => (strictIffReverseFails a c).mp h right)
+
+theorem minLTOfWeakMiddle (weak : ∀ p : Prop, ¬p ∨ ¬¬p) : type_of% @Std.min_lt_iff.{u} := by
+  intro α _ _ _ _ _ _ a b c
+  constructor
+  · intro lt
+    have no := (strictIffReverseFails (min a b) c).mp lt
+    exact ((ClassicalConsequences.deMorganOfWeakMiddle weak).mp (fun h => no ((LawfulOrderInf.le_min_iff c a b).mpr h))).imp
+      (strictIffReverseFails a c).mpr (strictIffReverseFails b c).mpr
+  · intro one
+    apply (strictIffReverseFails _ c).mpr
+    intro le
+    obtain ⟨left,right⟩ := (LawfulOrderInf.le_min_iff c a b).mp le
+    exact one.elim (fun h => (strictIffReverseFails a c).mp h left)
+      (fun h => (strictIffReverseFails b c).mp h right)
+
+/-- In a total comparison the strict test is failure of the reverse comparison.
+The supremum law combines these reverse comparisons using conjunction. -/
+theorem ltMaxIffWeakMiddle :
+    (type_of% @Std.lt_max_iff.{u}) ↔ (∀ p : Prop, ¬p ∨ ¬¬p) :=
+  ⟨weakMiddleOfLTMax, ltMaxOfWeakMiddle⟩
+
+theorem minLTIffWeakMiddle :
+    (type_of% @Std.min_lt_iff.{u}) ↔ (∀ p : Prop, ¬p ∨ ¬¬p) :=
+  ⟨weakMiddleOfMinLT, minLTOfWeakMiddle⟩
 
 end PredicateBounds
 

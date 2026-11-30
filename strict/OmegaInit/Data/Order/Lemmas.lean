@@ -64,6 +64,11 @@ port_proof Std.le_of_lt
 port_proof Std.lt_of_le_of_lt by_constructive_casts
 port_proof Std.lt_of_lt_of_le by_constructive_casts
 
+/- The original Std.lt_max_iff and Std.min_lt_iff are each equivalent at every universe
+to weak excluded middle, ∀ p : Prop, ¬p ∨ ¬¬p. A total comparison identifies strict order
+with failure of the reverse comparison. The bound law turns the latter into failure of
+a conjunction. The reverse reductions use a total comparison on lifted predicates.
+See AbstractOrder.PredicateBounds.ltMaxIffWeakMiddle and minLTIffWeakMiddle. -/
 port_proof Std.not_le by_constructive_rules with_pinned_visibility
 
 port_proof Std.instAsymmLtOfLawfulOrderLT by_constructive_rules keeping_private_names with_pinned_visibility
