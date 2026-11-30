@@ -109,6 +109,8 @@ port_proof Int.decEq._proof_6
 port_definition Int.decEq with_native_code
 port_definition Int.instDecidableEq with_native_code
 attribute [instance] Omega.Int.instLEInt Omega.Int.instLTInt Omega.Int.instDecidableEq Omega.Int.decLe Omega.Int.decLt Omega.Int.instDvd
+port_proof Int.ofNat_eq_natCast by_reflexivity with_pinned_visibility
+attribute [defeq, simp] Omega.Int.ofNat_eq_natCast
 port_proof Int.ofNat_zero
 port_definition Int.ctorIdx with_native_code
 port_proof Int.ofNat.inj

@@ -31,6 +31,7 @@ public import OmegaInit.MacroTrace
 public import OmegaInit.Grind.AC
 public import OmegaInit.Grind.Config
 public import OmegaInit.Grind.Ext
+public import OmegaInit.Grind.FieldNormNum
 public import OmegaInit.Grind.Homo
 public import OmegaInit.Grind.Injective
 public import OmegaInit.Grind.Lemmas

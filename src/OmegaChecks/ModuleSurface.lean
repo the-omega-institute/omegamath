@@ -1679,15 +1679,16 @@ private def checkSimp (strict reference : Environment) (owner : Name) (idx : Mod
       es.filterMap fun
         | .global (.thm rule) => if rule.origin.key == name then some rule else none
         | _ => none
-    let #[actual] := castRules entries `Omega.Int.cast_eq
-      | throw <| IO.userError "missing or repeated strict Int.cast_eq simplifier rule"
-    let #[expected] := castRules (ext.getModuleEntries reference officialIdx) `Int.cast_eq
-      | throw <| IO.userError "missing or repeated pinned Int.cast_eq simplifier rule"
-    checkSimpTheorem strict reference idx officialIdx actual expected
+    for name in [`Int.cast_eq, `Int.ofNat_eq_natCast] do
+      let #[actual] := castRules entries (InitKernelPort.portName name)
+        | throw <| IO.userError s!"missing or repeated strict {name} simplifier rule"
+      let #[expected] := castRules (ext.getModuleEntries reference officialIdx) name
+        | throw <| IO.userError s!"missing or repeated pinned {name} simplifier rule"
+      checkSimpTheorem strict reference idx officialIdx actual expected
   for entry in entries do
     if owner == `OmegaInit.Data.Int.Basic then
       if let .global (.thm rule) := entry then
-        if rule.origin.key == `Omega.Int.cast_eq then continue
+        if [`Omega.Int.cast_eq, `Omega.Int.ofNat_eq_natCast].contains rule.origin.key then continue
     -- Unfolding a public definition needs the same upstream instruction and the
     -- definition-level body check. The public rule must not reveal a sealed implementation.
     let .global (.toUnfold name) := entry
@@ -1817,7 +1818,7 @@ def check (strict : Environment) (full? : Option Environment := none) : IO (Arra
         let some sourceIdx := reference.getModuleIdx? official | throw <| IO.userError s!"missing {official}"
         for tag in #[defeqAttr, backwardDefeqAttr] do
           let selected := if port == `OmegaInit.Data.FloatArray.Basic then [`FloatArray.markLinear_eq, `FloatArray.propagateMark_eq]
-            else if port == `OmegaInit.Data.Array.Basic then [`Array.uget.eq_1] else [`Int.cast_eq]
+            else if port == `OmegaInit.Data.Array.Basic then [`Array.uget.eq_1] else [`Int.cast_eq, `Int.ofNat_eq_natCast]
           let expected := (tag.ext.getModuleEntries reference sourceIdx).filter selected.contains
           let installed := tag.ext.getModuleEntries strict idx
           unless installed.qsort Name.quickLt == (expected.map InitKernelPort.portName).qsort Name.quickLt do
