@@ -12,6 +12,7 @@ public import OmegaChecks.InitCompiler.ExtraTacticSyntax
 public import OmegaChecks.InitCompiler.ListLiteralSyntax
 public import OmegaChecks.InitCompiler.ArrayPermSyntax
 public import OmegaChecks.InitCompiler.RangeSyntax
+public import OmegaChecks.InitCompiler.SimprocSyntax
 public import OmegaChecks.InitCompiler.HostedBitVec
 public import OmegaChecks.InitCompiler.HostedInterpolation
 public import OmegaChecks.Interface.Equations.List

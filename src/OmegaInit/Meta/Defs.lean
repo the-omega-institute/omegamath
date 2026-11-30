@@ -25,7 +25,7 @@ export _root_.Lean.Syntax (Ident isNone)
 end Omega.Lean.Syntax
 
 namespace Omega.Lean
-export _root_.Lean (Quote instQuoteStringStrLitKind instQuoteNatNumLitKind instQuoteOfCoeHTCTTSyntaxConsSyntaxNodeKindNil instQuoteNameMkStr1 mkCIdent quoteNameMk)
+export _root_.Lean (Quote instQuoteStringStrLitKind instQuoteNatNumLitKind instQuoteOfCoeHTCTTSyntaxConsSyntaxNodeKindNil instQuoteNameMkStr1 mkCIdent mkIdent quoteNameMk)
 end Omega.Lean
 namespace Omega.Lean.Quote
 export _root_.Lean.Quote (mk quote rec recOn casesOn)

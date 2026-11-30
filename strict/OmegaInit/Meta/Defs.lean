@@ -113,3 +113,5 @@ set_option synthInstance.checkSynthOrder false in
 attribute [instance] Omega.Lean.instQuoteOfCoeHTCTTSyntaxConsSyntaxNodeKindNil
 attribute [instance] Omega.Lean.instQuoteStringStrLitKind Omega.Lean.instQuoteNatNumLitKind
   Omega.Lean.instQuoteNameMkStr1
+
+port_definition Lean.mkIdent with_native_code keeping_private_names with_pinned_visibility

@@ -1,0 +1,31 @@
+/-
+Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Wojciech Różowski
+-/
+module
+
+prelude
+public meta import OmegaInit.Data.ToString.Name
+public import OmegaInit.Tactics
+import OmegaInit.Meta.Defs
+import OmegaInit.Data.Nat.Bitwise.Lemmas
+
+port_private_declaration Lean.Parser.«_aux_Init_CbvSimproc___macroRules_Lean_Parser_command_Cbv_simproc_decl_(_):=__1»._sparseCasesOn_1 by_sparse_cases keeping_private_names
+port_private_declaration Lean.Parser.«_aux_Init_CbvSimproc___macroRules_Lean_Parser_command_Cbv_simproc_decl_(_):=__1».match_1 keeping_private_names
+port_definition Lean.Parser.«_aux_Init_CbvSimproc___macroRules_Lean_Parser_command_Builtin_cbv_simproc_decl_(_):=__1» with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.cbvSimprocEval with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.«command__Builtin_cbv_simproc____(_):=_» with_meta_code keeping_private_names with_pinned_visibility
+port_private_declaration Lean.Parser.«_aux_Init_CbvSimproc___macroRules_Lean_Parser_command__Cbv_simproc____(_):=__1».match_1 keeping_private_names
+port_definition Lean.Parser.«_aux_Init_CbvSimproc___macroRules_Lean_Parser_command__Cbv_simproc____(_):=__1» with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.cbvSimprocPatternBuiltin with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.«command__Cbv_simproc____(_):=_» with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.«command_Cbv_simproc_decl_(_):=_» with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Attr.cbvSimprocBuiltinAttr with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.«_aux_Init_CbvSimproc___macroRules_Lean_Parser_command__Builtin_cbv_simproc____(_):=__1» with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Attr.cbvSimprocAttr with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.«_aux_Init_CbvSimproc___macroRules_Lean_Parser_command_Cbv_simproc_decl_(_):=__1» with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.cbvSimprocPattern with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.«command_Builtin_cbv_simproc_decl_(_):=_» with_meta_code keeping_private_names with_pinned_visibility
+
+port_cbv_simproc_syntax

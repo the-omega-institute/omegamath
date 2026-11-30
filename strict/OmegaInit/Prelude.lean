@@ -1276,3 +1276,5 @@ port_definition Lean.Syntax.getOptional? with_native_code keeping_private_names 
 port_definition Lean.nameLitKind with_native_code
 port_definition Lean.strLitKind with_native_code
 port_definition Lean.Macro.trace with_native_code keeping_private_names with_pinned_visibility
+
+port_definition Lean.Syntax.node8 with_native_code keeping_private_names with_pinned_visibility

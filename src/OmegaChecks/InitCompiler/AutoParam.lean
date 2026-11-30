@@ -9,6 +9,7 @@ import OmegaChecks.InitCompiler.HostedLexDefault
 import OmegaChecks.InitCompiler.SubarraySyntax
 import OmegaChecks.InitCompiler.TerminationSyntax
 import OmegaChecks.InitCompiler.ArrayPermSyntax
+import OmegaChecks.InitCompiler.SimprocSyntax
 import OmegaChecks.InitCompiler.RangeSyntax
 import OmegaChecks.InitCompiler.HostedBitVec
 import OmegaChecks.InitCompiler.HostedInterpolation
@@ -19,11 +20,11 @@ open Lean
 namespace OmegaChecks.InitCompiler.AutoParam
 
 public def tactic := `OmegaChecks.InitCompiler.HostedLexDefault.tactic
-public def hostedModules := #[`OmegaChecks.InitCompiler.ListLiteralSyntax, `OmegaChecks.InitCompiler.ExtraTacticSyntax, `OmegaChecks.InitCompiler.TerminationSyntax, `OmegaChecks.InitCompiler.ExplicitBinderSyntax, `OmegaChecks.InitCompiler.BinderSyntax, `OmegaChecks.InitCompiler.HostedLexDefault,
+public def hostedModules := #[`OmegaChecks.InitCompiler.SimprocSyntax, `OmegaChecks.InitCompiler.ListLiteralSyntax, `OmegaChecks.InitCompiler.ExtraTacticSyntax, `OmegaChecks.InitCompiler.TerminationSyntax, `OmegaChecks.InitCompiler.ExplicitBinderSyntax, `OmegaChecks.InitCompiler.BinderSyntax, `OmegaChecks.InitCompiler.HostedLexDefault,
   `OmegaChecks.InitCompiler.SubarraySyntax,
   `OmegaChecks.InitCompiler.ArrayPermSyntax, `OmegaChecks.InitCompiler.HostedBitVec, `OmegaChecks.InitCompiler.RangeSyntax,
   `OmegaChecks.InitCompiler.HostedInterpolation]
-private def sources : Array Import := (hostedModules ++ #[`Init.MacroTrace, `Init.Try, `Init.Guard, `Init.Meta, `Init.Conv, `Init.Data.List.Notation, `Init.NotationExtra, `Init.RCases, `Init.TacticsExtra, `Init.Data.Nat.Bitwise.Lemmas]).map fun m =>
+private def sources : Array Import := (hostedModules ++ #[`Init.CbvSimproc, `Init.MacroTrace, `Init.Try, `Init.Guard, `Init.Meta, `Init.Conv, `Init.Data.List.Notation, `Init.NotationExtra, `Init.RCases, `Init.TacticsExtra, `Init.Data.Nat.Bitwise.Lemmas]).map fun m =>
   {module := m, importAll := true}
 
 public def bitwiseTactics := #[
@@ -312,6 +313,21 @@ public def notationExtraMacros := #[
   (`Lean.convCalc_, `Lean._aux_Init_NotationExtra___macroRules_Lean_convCalc__1),
   (`tacticFunext___, `_aux_Init_NotationExtra___macroRules_tacticFunext____1), listTailMacro]
 
+public def cbvSimprocParsers := #[
+  `Lean.Parser.«command__Cbv_simproc____(_):=_»,
+  `Lean.Parser.«command_Cbv_simproc_decl_(_):=_»,
+  `Lean.Parser.«command__Builtin_cbv_simproc____(_):=_»,
+  `Lean.Parser.«command_Builtin_cbv_simproc_decl_(_):=_»,
+  `Lean.Parser.cbvSimprocPattern,
+  `Lean.Parser.cbvSimprocPatternBuiltin,
+  `Lean.Parser.Attr.cbvSimprocAttr,
+  `Lean.Parser.Attr.cbvSimprocBuiltinAttr]
+public def cbvSimprocMacros := #[
+  (`Lean.Parser.«command_Cbv_simproc_decl_(_):=_», `OmegaChecks.InitCompiler.SimprocSyntax.cbvDecl),
+  (`Lean.Parser.«command_Builtin_cbv_simproc_decl_(_):=_», `OmegaChecks.InitCompiler.SimprocSyntax.builtinCbvDecl),
+  (`Lean.Parser.«command__Cbv_simproc____(_):=_», `OmegaChecks.InitCompiler.SimprocSyntax.cbv),
+  (`Lean.Parser.«command__Builtin_cbv_simproc____(_):=_», `OmegaChecks.InitCompiler.SimprocSyntax.builtinCbv)]
+
 /-- Tactic and term parsers and expanders of the pinned try module. -/
 public def tryParsers := #[`tryTrace, `tryTraceWith, `attemptAll, `attemptAllPar, `firstPar, `tryResult].map
   (`Lean.Parser.Tactic ++ ·) ++ #[`Lean.Parser.Command.registerTryTactic, `«tactic∎», `«term∎»]
@@ -340,6 +356,7 @@ public def metaMacros : Array (Name × Name) := #[
 public def frontendRoots := controlParsers.toArray ++
   #[`Lean.Parser.Tactic.simp, `Lean.Parser.Tactic.simpAll, `Lean.Parser.Tactic.dsimp] ++
   #[`Lean.«termMacro.trace[_]_», `OmegaChecks.InitCompiler.HostedInterpolation.expandTrace] ++
+  cbvSimprocParsers ++ cbvSimprocMacros.map Prod.snd ++
   tryParsers ++ tryMacros.map Prod.snd ++ #[`Lean.Try.markerUnexpander] ++ guardParsers ++ metaParsers ++ metaMacros.map Prod.snd ++ listLiteralParsers ++ #[listLiteralMacro.2] ++
   convParsers ++ notationExtraParsers ++ convMacros.map Prod.snd ++
   (notationExtraMacros.map Prod.snd).toList.eraseDups.toArray ++ rcasesParsers ++ extraTacticParsers ++ extraTacticMacros.map Prod.snd ++ #[`Lean.binderPred.quot, `Lean.«termSatisfies_binder_pred%__»] ++

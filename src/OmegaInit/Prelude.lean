@@ -199,7 +199,7 @@ namespace Omega.Lean.SourceInfo
 export _root_.Lean.SourceInfo (casesOn fromRef getPos? none original rec recOn synthetic)
 end Omega.Lean.SourceInfo
 namespace Omega.Lean.Syntax
-export _root_.Lean.Syntax (Preresolved TSepArray atom casesOn ctorElim ctorElimType ctorIdx getArg getArgs getHeadInfo getHeadInfo? getId getKind getNumArgs getOptional? getPos? getTailPos? ident isIdent isNodeOf isOfKind matchesIdent matchesNull missing noConfusion noConfusionType node node1 node2 node3 node4 node5 node6 node7 rec recOn rec_1 rec_2 setKind)
+export _root_.Lean.Syntax (Preresolved TSepArray atom casesOn ctorElim ctorElimType ctorIdx getArg getArgs getHeadInfo getHeadInfo? getId getKind getNumArgs getOptional? getPos? getTailPos? ident isIdent isNodeOf isOfKind matchesIdent matchesNull missing noConfusion noConfusionType node node1 node2 node3 node4 node5 node6 node7 node8 rec recOn rec_1 rec_2 setKind)
 end Omega.Lean.Syntax
 namespace Omega.Lean.Syntax.Preresolved
 export _root_.Lean.Syntax.Preresolved (casesOn decl rec recOn «namespace»)
