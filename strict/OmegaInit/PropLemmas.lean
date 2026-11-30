@@ -675,3 +675,7 @@ two functions from Prop to Prop. The original types remain open. -/
 port_proof ite_not by_constructive_rules keeping_private_names with_pinned_visibility
 
 port_alternative_proof Bool.dite_false_right_eq_true from OmegaChecks.InitPort.Alternatives.Logic by_constructive_rules keeping_private_names
+
+namespace Bool
+export _root_.Omega.Bool (dite_false_right_eq_true)
+end Bool
