@@ -25,6 +25,11 @@ for every e.
 Even the bare type of Erased.out forces the Boolean b when applied at the
 subtype {x : Bool // x = b} to Erased.mk ⟨b, rfl⟩. The compiled client passes
 the same two erased arguments for false and true. A pure executable extractor
-therefore cannot implement this type. The logical noncomputable case remains
+therefore cannot implement this type. The injectivity laws alone also force distinct results on
+Erased.mk false and Erased.mk true at the single carrier Bool. The compiled
+imageOfBit client passes the same erased argument in both calls. On every carrier,
+an injection into a type with decidable equality decides membership in each
+erased predicate by comparing the image with that of Erased.mk a.
+The logical noncomputable case remains
 open. See ErasedSelection.singletonValue_eq and distinctSingletonResults in
 OmegaChecks.InitBoundaries. -/

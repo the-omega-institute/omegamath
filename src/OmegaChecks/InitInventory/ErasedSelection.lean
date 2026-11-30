@@ -115,6 +115,28 @@ public def decideFalseOfBoolOut (out : Erased Bool → Bool) (recover : ∀ b, o
     exact Iff.of_eq (congrArg (· = false) (recover b).symm)
   exact if h : out e = false then .isTrue (member.mpr h) else .isFalse fun p => h (member.mp p)
 
+/-- Membership in an erased singleton can be tested by comparing images under any injection. -/
+public def decideMemberOfInjection {α : Sort u} {β : Type v} [DecidableEq β]
+    (f : Erased α → β) (inj : ∀ {e d}, f e = f d → e = d) (e : Erased α) (a : α) :
+    Decidable (e.val a) := by
+  have member : e.val a ↔ f e = f (Erased.mk a) := by
+    obtain ⟨s, b, h⟩ := e
+    cases h
+    constructor
+    · intro hba
+      exact congrArg (fun x => f (Erased.mk x)) hba
+    · intro eq
+      exact mkInjective (inj eq)
+  exact if h : f e = f (Erased.mk a) then .isTrue (member.mpr h) else .isFalse (fun p => h (member.mp p))
+
+/-- The two Boolean constructors force different images under an injection even when the images
+are observed in a different result type. -/
+public theorem differentConstructorImages {β : Sort v} (f : Erased Bool → β)
+    (inj : ∀ {e d}, f e = f d → e = d) : f (Erased.mk false) ≠ f (Erased.mk true) :=
+  fun eq => Bool.noConfusion (mkInjective (inj eq))
+
+@[noinline] private def imageOfBit (f : Erased Bool → Bool) (b : Bool) : Bool := f (Erased.mk b)
+
 /-- The subtype forces the result of the bare extractor, without a recovery law. -/
 public def singletonValue (out : type_of% @Erased.out.{u+1}) {α : Type u} (a : α) : α :=
   (out (α := {x : α // x = a}) (Erased.mk ⟨a, rfl⟩)).val
@@ -149,6 +171,23 @@ run_cmd
     | throwError "expected erased type and constructor arguments in {worker}"
   unless caller == out.x && tag == arg && bit == result do
     throwError "unexpected singleton result in {worker}"
+
+open Lean in
+run_cmd
+  let env ← getEnv
+  let client := ``imageOfBit
+  let worker := client ++ `_redArg
+  let some (.fdecl _ #[f, b] .uint8
+      (.vdecl bit .uint8 (.fap target #[.var passed]) (.ret (.var result))) _) := IR.findEnvDecl env client
+    | throwError "missing Boolean constructor client {client}"
+  unless b.ty == .uint8 && target == worker && passed == f.x && bit == result do
+    throwError "unexpected Boolean constructor arguments in {client}"
+  let some (.fdecl _ #[f] .uint8
+      (.vdecl tag .tagged (.ap caller #[.erased])
+        (.vdecl bit .uint8 (.unbox arg) (.ret (.var result)))) _) := IR.findEnvDecl env worker
+    | throwError "expected the constructor argument to be erased in {worker}"
+  unless caller == f.x && tag == arg && bit == result do
+    throwError "unexpected image of the erased Boolean in {worker}"
 
 /-- A decision for that one predicate evaluation reconstructs the erased Boolean. -/
 public def boolOutOfDecideFalse (test : (e : Erased Bool) → Decidable (e.val false)) (e : Erased Bool) : Bool :=

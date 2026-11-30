@@ -200,6 +200,7 @@ private def replayWitnesses (env : Environment) : IO Unit := do
      ``ErasedSelection.selectionOfSubsingletonChoice, ``ErasedSelection.subsingletonChoiceOfOut,
      ``ErasedSelection.lawsOfSelection, ``ErasedSelection.decideFalseOfBoolOut,
      ``ErasedSelection.singletonValue_eq, ``ErasedSelection.distinctSingletonResults,
+     ``ErasedSelection.decideMemberOfInjection, ``ErasedSelection.differentConstructorImages,
      ``ErasedSelection.boolOutOfDecideFalse, ``ErasedSelection.recoverBoolOfDecideFalse] ++
     [``GrindNormalization.deMorganIffWeakEM, ``GrindNormalization.equalTruthIffEM,
      ``GrindNormalization.unequalTruthIffEM, ``GrindNormalization.failedForallIffEM,
