@@ -65,6 +65,7 @@ public import OmegaInit.Data.Fin.MinMax
 public import OmegaInit.Data.Fin.OverflowAware
 public import OmegaInit.Data.Float
 public import OmegaInit.Data.FloatArray
+public import OmegaInit.Data.Format
 public import OmegaInit.Data.Format.Basic
 public import OmegaInit.Data.Format.Instances
 public import OmegaInit.Data.Function

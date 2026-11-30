@@ -70,6 +70,7 @@ public import OmegaInit.Data.FloatArray
 public import OmegaInit.Data.SInt
 public import OmegaInit.Data.SInt.Float
 public import OmegaInit.Data.SInt.Float32
+public import OmegaInit.Data.Format
 public import OmegaInit.Data.Format.Basic
 public import OmegaInit.Data.Format.Instances
 public import OmegaInit.Data.Function
