@@ -186,19 +186,30 @@ read in the typed implementation of the random draw. -/
         modifyEnv fun e => externAttr.ext.addEntry (asyncDecl := n) e (n, ⟨[.standard `all entry]⟩)
       withOptions (Elab.async.set · false) do Lean.compileDecls #[read, global, random] (logErrors := true)
 
-@[command_parser, builtin_command_parser] def portBaseMapTask := leading_parser "port_base_map_task"
+/-- Compile a pinned task primitive against the state-token adapter for its native ABI. -/
+@[command_parser, builtin_command_parser] def portTaskPrimitive := leading_parser "port_task_primitive " >> ident
 
-@[builtin_command_elab portBaseMapTask] def elabPortBaseMapTask : CommandElab := fun _ => do
+@[builtin_command_elab portTaskPrimitive] def elabPortTaskPrimitive : CommandElab := fun stx => do
   unless (← getMainModule) == `OmegaInit.System.IO do throwError "expected the IO definition module"
   let src ← officialEnvironment `Init.System.IO
-  let n := `BaseIO.mapTask
-  let some (.opaqueInfo d) := src.find? n | throwError "missing the pinned BaseIO.mapTask"
-  unless getExternNameFor src `c n == some "lean_io_map_task" do throwError "unexpected task mapping primitive"
-  let target := InitKernelPort.portName n
+  let name := stx[1].getId
+  let suffix ← match name with
+    | `BaseIO.asTask => pure "as_task"
+    | `BaseIO.mapTask => pure "map_task"
+    | `BaseIO.bindTask => pure "bind_task"
+    | `IO.wait => pure "wait"
+    | `IO.waitAny => pure "wait_any"
+    | `IO.checkCanceled => pure "check_canceled"
+    | `IO.cancel => pure "cancel"
+    | _ => throwErrorAt stx[1] "expected a supported task primitive"
+  let some (.opaqueInfo d) := src.find? name | throwErrorAt stx[1] "missing the pinned primitive"
+  let symbol := "lean_io_" ++ suffix
+  unless getExternNameFor src `c name == some symbol do throwErrorAt stx[1] "expected {symbol}"
+  let target := InitKernelPort.portName name
   let tr := InitKernelPort.translate InitKernelPort.portName
   liftCoreM <| withExporting do
     Lean.addDecl (.opaqueDecl {d with name := target, type := tr d.type, value := tr d.value, all := [target]})
-    modifyEnv fun e => externAttr.ext.addEntry (asyncDecl := target) e (target, ⟨[.standard `all "omega_io_map_task"]⟩)
+    modifyEnv fun e => externAttr.ext.addEntry (asyncDecl := target) e (target, ⟨[.standard `all ("omega_io_" ++ suffix)]⟩)
     withOptions (Elab.async.set · false) do Lean.compileDecls #[target] (logErrors := true)
 
 /-- Retain the private fields and use the checked reference read for the mutable flag. -/

@@ -7,6 +7,8 @@ module
 prelude
 public import OmegaInit.Data.Ord.Basic
 import OmegaInit.Data.UInt.Basic
+import OmegaInit.Data.List.MapIdx
+import OmegaInit.Data.Nat.Bitwise.Lemmas
 public import OmegaInit.System.FilePath
 public import OmegaInit.System.IOError
 public import OmegaInit.System.ST
@@ -98,7 +100,14 @@ namespace Omega.IO
   ST.bind (getTaskState task) (fun s => ST.pure (s.casesOn Bool.false Bool.false Bool.true))
 end Omega.IO
 
-port_base_map_task
+port_task_primitive BaseIO.asTask
+port_task_primitive BaseIO.mapTask
+port_task_primitive BaseIO.bindTask
+port_task_primitive IO.wait
+port_definition IO.waitAny._auto_1 with_meta_code keeping_private_names with_pinned_visibility
+port_task_primitive IO.waitAny
+port_task_primitive IO.checkCanceled
+port_task_primitive IO.cancel
 port_definition BaseIO.chainTask with_native_code with_pinned_visibility
 port_definition IO.Ref with_native_code
 port_definition IO.instMonadLiftSTRealWorldBaseIO.match_1 with_native_code
@@ -407,3 +416,19 @@ port_grind_pattern IO.Process.Output.mk.sizeOf_spec
 port_grind_pattern IO.AccessRight.mk.sizeOf_spec
 port_grind_pattern IO.FileRight.mk.sizeOf_spec
 port_grind_pattern IO.FS.Stream.Buffer.mk.sizeOf_spec
+
+port_private_declaration BaseIO.mapTasks._sparseCasesOn_1 by_sparse_cases keeping_private_names
+port_private_declaration BaseIO.mapTasks.match_1 keeping_private_names
+port_private_declaration BaseIO.mapTasks.go._f keeping_private_names
+port_structural_code private BaseIO.mapTasks.go on_arg 6 keeping_private_names
+port_definition BaseIO.mapTasks with_native_code keeping_private_names with_pinned_visibility
+port_definition EIO.asTask with_native_code keeping_private_names with_pinned_visibility
+port_definition EIO.bindTask with_native_code keeping_private_names with_pinned_visibility
+port_definition EIO.mapTasks with_native_code keeping_private_names with_pinned_visibility
+port_definition IO.asTask with_native_code keeping_private_names with_pinned_visibility
+port_definition IO.bindTask with_native_code keeping_private_names with_pinned_visibility
+port_definition IO.mapTasks with_native_code keeping_private_names with_pinned_visibility
+port_private_declaration IO.waitAny'.match_1 keeping_private_names
+port_definition IO.waitAny'._auto_1 with_meta_code keeping_private_names with_pinned_visibility
+port_private_declaration IO.waitAny'._proof_1 by_constructive_rules keeping_private_names
+port_definition IO.waitAny' with_native_code keeping_private_names with_pinned_visibility
