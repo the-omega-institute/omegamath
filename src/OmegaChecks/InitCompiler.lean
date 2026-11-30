@@ -77,6 +77,30 @@ private def addFrontendMacro (kind expanderName : Name) : CoreM Unit := do
     parserExtension.add (.parser `tactic name leading parser 1000) .global
     for (key, action) in AutoParam.indexSupportMacros do addFrontendMacro key action
 
+/-- Attach the pinned grammar and macro extensions at the upstream tactic module's owner. -/
+@[command_parser, builtin_command_parser] def terminationSyntax := leading_parser "port_termination_tactics"
+
+@[builtin_command_elab terminationSyntax] def elabTerminationSyntax : CommandElab := fun _ => do
+  let owner ← getMainModule
+  let array := owner == `OmegaInit.Data.Array.Mem
+  unless array || owner == `OmegaInit.WFTactics do throwError "expected a termination tactic module"
+  let rules := if array then AutoParam.arrayHandlers else AutoParam.wellFoundedHandlers
+  let original := owner.replacePrefix `OmegaInit `Init
+  let ref ← pinnedEnvironment #[{module := original}] .exported
+  let idx := (ref.getModuleIdx? original).get!
+  liftCoreM do
+    for entry in parserExtension.ext.getModuleEntries ref idx do
+      match entry with
+      | .global (.token tk) => Parser.addToken tk .global
+      | .global (.kind kind) => modifyEnv fun env => addSyntaxNodeKind env kind
+      | .global (.parser category name priority) =>
+        unless category == `tactic && AutoParam.terminationParsers.contains name do
+          throwError "unexpected pinned termination parser {name}"
+        let (leading, p) ← mkParserOfConstant (parserExtension.getState (← getEnv)).categories name
+        parserExtension.add (.parser category name leading p priority) .global
+      | _ => throwError "unexpected scoped termination syntax"
+    for (kind, action) in rules do addFrontendMacro kind action
+
 /-- Install the strict term grammar and expanders at the pinned notation's lexical owner. -/
 @[command_parser, builtin_command_parser] def sliceSyntax := leading_parser
   ("port_subarray_syntax" <|> "port_legacy_range_syntax")

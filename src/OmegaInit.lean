@@ -28,6 +28,7 @@ public import OmegaInit.Data.Array.InsertIdx
 public import OmegaInit.Data.Array.InsertionSort
 public import OmegaInit.Data.Array.Int
 public import OmegaInit.Data.Array.Lemmas
+public import OmegaInit.Data.Array.Mem
 public import OmegaInit.Data.Array.Lex
 public import OmegaInit.Data.Array.MinMax
 public import OmegaInit.Data.Array.Monadic

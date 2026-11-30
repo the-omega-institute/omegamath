@@ -144,6 +144,33 @@ public theorem Array.attach_filter : type_of% @_root_.Array.attach_filter := by
   intro ⟨a, ha⟩
   by_cases h : p a <;> simp only [Function.comp_def, Option.guard, h, Bool.false_eq_true, ite_false, ite_true, dite_true, dite_false, Option.map_some, Option.map_none]
 
+public theorem List.sizeOf_lt_of_mem : type_of% @_root_.List.sizeOf_lt_of_mem := by
+  intro α inst a xs h
+  induction h with
+  | head xs =>
+    exact Nat.lt_of_lt_of_le (Nat.lt_of_lt_of_eq (Nat.lt_succ_self _) (Nat.add_comm _ 1))
+      (Nat.le_add_right _ _)
+  | tail b h ih =>
+    exact Nat.lt_trans ih (Nat.lt_add_of_pos_left
+      (Nat.lt_of_lt_of_eq (Nat.zero_lt_succ _) (Nat.add_comm (sizeOf b) 1)))
+
+@[expose] public def List.sizeOf_get._f : type_of% @_root_.List.sizeOf_get._f := by
+  intro α inst xs table i
+  match xs, i with
+  | a :: xs, ⟨0, _⟩ =>
+    exact Nat.lt_of_lt_of_le (Nat.lt_of_lt_of_eq (Nat.lt_succ_self _) (Nat.add_comm _ 1))
+      (Nat.le_add_right _ _)
+  | a :: xs, ⟨i+1, h⟩ =>
+    exact Nat.lt_trans (table.1 ⟨i, Nat.le_of_succ_le_succ h⟩)
+      (Nat.lt_add_of_pos_left (Nat.lt_of_lt_of_eq (Nat.zero_lt_succ _) (Nat.add_comm (sizeOf a) 1)))
+
+public theorem Array.sizeOf_lt_of_mem : type_of% @_root_.Array.sizeOf_lt_of_mem := by
+  intro α inst a xs h
+  cases xs with
+  | mk xs =>
+    exact Nat.lt_trans (_root_.List.sizeOf_lt_of_mem h.val)
+      (Nat.lt_of_lt_of_eq (Nat.lt_succ_self _) (Nat.one_add _).symm)
+
 public theorem Array.sizeOf_get : type_of% @_root_.Array.sizeOf_get := by
   intro α inst xs i h
   cases xs with

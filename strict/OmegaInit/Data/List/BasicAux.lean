@@ -38,3 +38,8 @@ head or last element, respectively. -/
 port_proof List.append_cancel_left by_constructive_rules keeping_private_names with_pinned_visibility
 
 port_alternative_proof List.append_cancel_right from OmegaChecks.InitPort.Alternatives.ListSublist by_constructive_rules keeping_private_names
+
+port_private_declaration List.sizeOf_get.match_1_1 keeping_private_names
+port_alternative_definition List.sizeOf_get._f from OmegaChecks.InitPort.Alternatives.ArrayAttachments
+port_proof List.sizeOf_get by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof List.sizeOf_lt_of_mem from OmegaChecks.InitPort.Alternatives.ArrayAttachments

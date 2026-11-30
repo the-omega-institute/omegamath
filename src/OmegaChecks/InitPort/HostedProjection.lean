@@ -244,7 +244,9 @@ private def project (source output : System.FilePath) (env pinned : Environment)
     n.getRoot == `Omega && OmegaChecks.InitCompiler.AutoParam.hasDefaults (n.replacePrefix `Omega .anonymous)
   let simp := Meta.simpExtension.ext
   let hasSimp := !(simp.getModuleEntries env idx (level := .private)).isEmpty
-  let syntaxModule := if owner == `OmegaInit.Data.Array.Subarray then some `OmegaChecks.InitCompiler.SubarraySyntax
+  let terminationSyntax := #[`OmegaInit.WFTactics, `OmegaInit.Data.Array.Mem].contains owner
+  let syntaxModule := if terminationSyntax then some `OmegaChecks.InitCompiler.TerminationSyntax
+    else if owner == `OmegaInit.Data.Array.Subarray then some `OmegaChecks.InitCompiler.SubarraySyntax
     else if owner == `OmegaInit.Data.Array.Perm then some `OmegaChecks.InitCompiler.ArrayPermSyntax
     else if owner == `OmegaInit.Data.Range.Basic then some `OmegaChecks.InitCompiler.RangeSyntax else none
   let syntaxModule := syntaxModule.filter fun _ => !(Parser.parserExtension.ext.getModuleEntries env idx).isEmpty
@@ -286,7 +288,7 @@ private def project (source output : System.FilePath) (env pinned : Environment)
     let replaced := #[aliasExtension.name, protectedExt.name, reducibilityCoreExt.name, native.name, simp.name]
     -- The host has already imported the pinned global parser. Re-registering it builds
     -- two identical parse trees. Only the strict namespace's scoped parser is additional.
-    let replaced ← if owner == `OmegaInit.Tactics || hasInterpolation then pure (replaced.push Parser.parserExtension.ext.name)
+    let replaced ← if owner == `OmegaInit.Tactics || hasInterpolation || terminationSyntax then pure (replaced.push Parser.parserExtension.ext.name)
     else if hasBitVecNotation then do
       let ext := Parser.parserExtension
       for entry in ext.ext.getModuleEntries env idx (level := level) do

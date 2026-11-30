@@ -3,6 +3,7 @@ public import Lean
 import all Lean.Compiler.MetaAttr
 import OmegaChecks.InitCompiler.HostedLexDefault
 import OmegaChecks.InitCompiler.SubarraySyntax
+import OmegaChecks.InitCompiler.TerminationSyntax
 import OmegaChecks.InitCompiler.ArrayPermSyntax
 import OmegaChecks.InitCompiler.RangeSyntax
 import OmegaChecks.InitCompiler.HostedBitVec
@@ -14,7 +15,8 @@ open Lean
 namespace OmegaChecks.InitCompiler.AutoParam
 
 public def tactic := `OmegaChecks.InitCompiler.HostedLexDefault.tactic
-public def hostedModules := #[`OmegaChecks.InitCompiler.HostedLexDefault, `OmegaChecks.InitCompiler.SubarraySyntax,
+public def hostedModules := #[`OmegaChecks.InitCompiler.TerminationSyntax, `OmegaChecks.InitCompiler.HostedLexDefault,
+  `OmegaChecks.InitCompiler.SubarraySyntax,
   `OmegaChecks.InitCompiler.ArrayPermSyntax, `OmegaChecks.InitCompiler.HostedBitVec, `OmegaChecks.InitCompiler.RangeSyntax,
   `OmegaChecks.InitCompiler.HostedInterpolation]
 private def sources : Array Import := (hostedModules.push `Init.Data.Nat.Bitwise.Lemmas).map fun m =>
@@ -86,7 +88,36 @@ public def polymorphicRangeMacros := #[
 private def notationRoots (frontend : Name) (rules : Array (Name × Name × Name)) : Array Name :=
   rules.flatMap fun (_, parser, expand) => #[frontend ++ parser, frontend ++ expand]
 
-public def frontendRoots := tactics ++ bitVecFrontend ++ #[`«termS!_», `OmegaChecks.InitCompiler.HostedInterpolation.expand] ++
+public def wellFoundedHandlers : Array (Name × Name) := #[
+  (`tacticSimp_wf, `OmegaChecks.InitCompiler.TerminationSyntax.simpWF),
+  (`tacticClean_wf, `OmegaChecks.InitCompiler.TerminationSyntax.cleanWF),
+  (`tacticDecreasing_trivial, `_aux_Init_WFTactics___macroRules_tacticDecreasing_trivial_1),
+  (`tacticDecreasing_trivial, `_aux_Init_WFTactics___macroRules_tacticDecreasing_trivial_2),
+  (`tacticDecreasing_trivial, `_aux_Init_WFTactics___macroRules_tacticDecreasing_trivial_3),
+  (`tacticDecreasing_trivial_pre_omega, `OmegaChecks.InitCompiler.TerminationSyntax.beforeOmegaSub),
+  (`tacticDecreasing_trivial_pre_omega, `OmegaChecks.InitCompiler.TerminationSyntax.beforeOmegaPredBound),
+  (`tacticDecreasing_trivial_pre_omega, `OmegaChecks.InitCompiler.TerminationSyntax.beforeOmegaPred),
+  (`tacticDecreasing_with_, `OmegaChecks.InitCompiler.TerminationSyntax.decreasingWith),
+  (`tacticDecreasing_tactic, `_aux_Init_WFTactics___macroRules_tacticDecreasing_tactic_1)]
+
+public def arrayHandlers : Array (Name × Name) := #[
+  (`Array.tacticArray_get_dec, `OmegaChecks.InitCompiler.TerminationSyntax.arrayGet),
+  (`tacticDecreasing_trivial, `Array._aux_Init_Data_Array_Mem___macroRules_tacticDecreasing_trivial_1),
+  (`Array.tacticArray_mem_dec, `OmegaChecks.InitCompiler.TerminationSyntax.arrayMem),
+  (`tacticDecreasing_trivial, `OmegaChecks.InitCompiler.TerminationSyntax.tryArraySteps)]
+
+public def terminationParsers : Array Name := #[
+  `tacticSimp_wf,
+  `tacticClean_wf,
+  `tacticDecreasing_trivial,
+  `tacticDecreasing_trivial_pre_omega,
+  `tacticDecreasing_with_,
+  `tacticDecreasing_tactic,
+  `Array.tacticArray_get_dec,
+  `Array.tacticArray_mem_dec]
+
+public def frontendRoots := terminationParsers ++ (wellFoundedHandlers ++ arrayHandlers).map Prod.snd ++
+  tactics ++ bitVecFrontend ++ #[`«termS!_», `OmegaChecks.InitCompiler.HostedInterpolation.expand] ++
   #[`OmegaChecks.InitCompiler.ArrayPermSyntax.permutation, `OmegaChecks.InitCompiler.ArrayPermSyntax.expand,
     `OmegaChecks.InitCompiler.ArrayPermSyntax.printed, `OmegaChecks.InitCompiler.ArrayPermSyntax.unexpand] ++
   notationRoots `OmegaChecks.InitCompiler.SubarraySyntax sliceNotations ++

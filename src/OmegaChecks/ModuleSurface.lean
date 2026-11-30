@@ -432,6 +432,55 @@ private def checkRangeExpansion (ref env : Environment) (pinned action key : Nam
     | other => other
   unless after.eqWithInfo expected do throw <| IO.userError "polymorphic range tactic expansion mismatch"
 
+/-- Compare the parser table, ordered macro expansions, and their native declarations. -/
+private def checkTerminationSyntax (env full : Environment) (owner : Name) (idx : ModuleIdx) : IO Unit := do
+  let upstream := counterpart owner
+  let ref ← importModules #[{module := upstream, importAll := true}] {} (level := .private)
+  let orig := (ref.getModuleIdx? upstream).get!
+  let handlers := if owner == `OmegaInit.WFTactics then InitCompiler.AutoParam.wellFoundedHandlers
+    else InitCompiler.AutoParam.arrayHandlers
+  let parsers := Parser.parserExtension.ext
+  let macros := Elab.macroAttribute.ext.ext
+  for level in #[OLeanLevel.exported, .server, .private] do
+    let actual := parsers.getModuleEntries env idx (level := level)
+    let expected := parsers.getModuleEntries ref orig (level := level)
+    let same := (actual.zip expected).all fun (a, b) =>
+      match a, b with
+      | .global (.token x), .global (.token y) => x == y
+      | .global (.kind x), .global (.kind y) => x == y
+      | .global (.parser cat n p), .global (.parser cat₀ n₀ p₀) => cat == cat₀ && n == n₀ && p == p₀
+      | _, _ => false
+    unless actual.size == expected.size && same do throw <| IO.userError s!"incorrect termination grammar in {owner}"
+    let fullIdx := (full.getModuleIdx? owner).get!
+    let metas := Lean.declMetaExt.getModuleEntries full fullIdx (level := level)
+    let roots := (Lean.declMetaExt.getModuleEntries ref orig (level := level)).filter ref.contains
+    let targets := roots.map InitKernelPort.portName
+    let kernelMetas := metas.filter full.contains
+    unless targets.qsort Name.quickLt == kernelMetas.qsort Name.quickLt do
+      throw <| IO.userError s!"incorrect termination meta declarations in {owner}: extra {kernelMetas.filter (!targets.contains ·)}, missing {targets.filter (!kernelMetas.contains ·)}"
+    let mut pending := targets.toList
+    let mut reachable : NameSet := {}
+    while let n :: rest := pending do
+      pending := rest
+      unless reachable.contains n do
+        reachable := reachable.insert n
+        if let some code := IR.findEnvDecl full n then
+          pending := (IR.collectUsedDecls full [code]).toList ++ pending
+    for n in metas do
+      unless reachable.contains n do throw <| IO.userError s!"unrelated native tactic helper {n}"
+    let registered := macros.getModuleEntries env idx (level := level)
+    let original := macros.getModuleEntries ref orig (level := level)
+    unless registered.size == original.size && original.size == handlers.size do
+      throw <| IO.userError s!"incorrect termination macro count in {owner}"
+    for a in registered, b in original, (kind, action) in handlers do
+      let .global installed := a | throw <| IO.userError "expected global termination macro"
+      let .global pinned := b | throw <| IO.userError "expected global pinned termination macro"
+      let target := InitKernelPort.portName pinned.declName
+      unless kind == installed.key && kind == pinned.key && installed.declName == action &&
+          full.getModuleIdxFor? target == some idx && InitKernelPort.exactDefinition ref full.toKernelEnv pinned.declName &&
+          (IR.findEnvDecl full action).isSome && (IR.findEnvDecl full target).isSome do
+        throw <| IO.userError s!"incorrect termination macro {pinned.declName}"
+
 /-- Check the copied kernel declaration and the host-facing macro at the same lexical import. -/
 private def checkPolymorphicRangeSyntax (env full : Environment) (idx : ModuleIdx)
     (owner name action : Name) : IO Unit := do
@@ -687,6 +736,8 @@ private def checkElaboration (env full : Environment) (reference? : Option Envir
   let rule := InitCompiler.AutoParam.polymorphicRangeMacros.find? (·.1 == owner)
   let polymorphicRange := rule.isSome
   if let some (_, pinned, action) := rule then checkPolymorphicRangeSyntax env full idx (counterpart owner) pinned action
+  let hasTerminationTactics := #[`OmegaInit.WFTactics, `OmegaInit.Data.Array.Mem].contains owner
+  if hasTerminationTactics then checkTerminationSyntax env full owner idx
   let hasIndexTactic := owner == `OmegaInit.Tactics
   if hasIndexTactic then
     let upstream ← importModules #[{module := `Init.Tactics}] {}
@@ -727,7 +778,7 @@ private def checkElaboration (env full : Environment) (reference? : Option Envir
     let some ref := reference? | throw <| IO.userError s!"missing pinned literal registrations in {owner}"
     checkLiteralNotation env ref owner idx
   for (kind, count) in extensions do
-    if count != 0 && !(polymorphicRange && kind == "macro") && !(hasIndexTactic && (kind == "parser" || kind == "macro")) && !((hasRangeSyntax || hasArrayPermSyntax || literalSyntax) && (kind == "parser" || kind == "macro")) then
+    if count != 0 && !(polymorphicRange && kind == "macro") && !((hasIndexTactic || hasTerminationTactics) && (kind == "parser" || kind == "macro")) && !((hasRangeSyntax || hasArrayPermSyntax || literalSyntax) && (kind == "parser" || kind == "macro")) then
       throw <| IO.userError s!"no elaboration correspondence for public {kind} entries in {owner}"
   if hasRangeSyntax then
     let some ref := reference? | throw <| IO.userError "missing pinned notation module"
@@ -749,7 +800,8 @@ private def checkElaboration (env full : Environment) (reference? : Option Envir
   for (ext, entries) in env.header.moduleData[idx]!.entries do
     if InitCompiler.GrindHom.isModule owner && InitCompiler.GrindHom.extension ext then continue
     if hasArrayPermSyntax && ext == Meta.Rfl.reflExt.ext.name then continue
-    if hasIndexTactic && #[Parser.parserExtension.ext.name, Elab.macroAttribute.ext.ext.name].contains ext then continue
+    if (hasIndexTactic || hasTerminationTactics) &&
+        #[Parser.parserExtension.ext.name, Elab.macroAttribute.ext.ext.name].contains ext then continue
     if polymorphicRange && ext == Elab.macroAttribute.ext.ext.name then continue
     if (hasRangeSyntax || literalSyntax) && #[Parser.parserExtension.ext.name, Elab.macroAttribute.ext.ext.name].contains ext then continue
     if (hasArrayPermSyntax || owner == `OmegaInit.Data.BitVec.Basic) && #[Parser.parserExtension.ext.name, Elab.macroAttribute.ext.ext.name,
@@ -775,7 +827,7 @@ private def checkElaboration (env full : Environment) (reference? : Option Envir
         throw <| IO.userError s!"incorrect specialization exclusions for {owner}"
       continue
     if ext == metaExt.name && !entries.isEmpty then
-      if hasRangeSyntax || hasArrayPermSyntax || literalSyntax || polymorphicRange || #[`OmegaInit.Grind.Injective, `OmegaInit.Data.BitVec.Basic].contains owner then continue
+      if hasRangeSyntax || hasArrayPermSyntax || literalSyntax || polymorphicRange || hasTerminationTactics || #[`OmegaInit.Grind.Injective, `OmegaInit.Data.BitVec.Basic].contains owner then continue
       let tactics := InitCompiler.AutoParam.frontendRoots
       unless owner == `OmegaInit.Tactics && (metaExt.getModuleEntries env idx).qsort Name.quickLt == tactics.qsort Name.quickLt &&
           tactics.all (fun n => env.getModuleIdxFor? n == some idx) do
