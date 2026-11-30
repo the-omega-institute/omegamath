@@ -457,14 +457,10 @@ public theorem Array.pmapImpl.eq_1 :
   intros
   rfl
 
-public theorem Vector.pmapImpl.eq_1 :
-    type_of% (private_decl% @_root_.Vector.pmapImpl.eq_1) := by
-  intro α β n P f xs H
-  rw [← _root_.Vector.pmap_eq_pmapImpl, _root_.Vector.map_attachWith_eq_pmap]
-  apply _root_.Vector.pmap_congr_left
-  intros
-  rfl
-
+/- Vector.pmapImpl.eq_1 carries backward_defeq in Init.Data.Vector.Attach.
+The strict Vector.pmapImpl implements Vector.pmap. Its pointwise equation
+certifies compilation in OmegaInit.Data.Vector.Attach, but cannot supply the
+reflexivity required by the upstream registration. -/
 
 public theorem Array.eraseIdxIfInBounds.eq_1 :
     type_of% (private_decl% @_root_.Array.eraseIdxIfInBounds.eq_1) := by
