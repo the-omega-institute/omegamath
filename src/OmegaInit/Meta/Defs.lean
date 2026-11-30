@@ -23,6 +23,9 @@ end Omega.Lean.Meta.ApplyNewGoals
 namespace Omega.Lean.Name
 export _root_.Lean.Name (appendAfter getRoot isInaccessibleUserName modifyBase replacePrefix)
 end Omega.Lean.Name
+namespace Omega.Lean.Parser.Tactic
+export _root_.Lean.Parser.Tactic (appendConfig getConfigItems mkOptConfig)
+end Omega.Lean.Parser.Tactic
 namespace Omega.Lean.Quote
 export _root_.Lean.Quote (casesOn mk quote rec recOn)
 end Omega.Lean.Quote
@@ -35,6 +38,3 @@ end Omega.Lean.Syntax.TSepArray
 namespace Omega.Lean.TSyntax
 export _root_.Lean.TSyntax (getId instCoeNumLitTerm instCoeStrLitTerm)
 end Omega.Lean.TSyntax
-namespace Omega.Lean.Parser.Tactic
-export _root_.Lean.Parser.Tactic (appendConfig getConfigItems mkOptConfig)
-end Omega.Lean.Parser.Tactic
