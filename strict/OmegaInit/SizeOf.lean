@@ -162,6 +162,19 @@ port_definition String._sizeOf_inst keeping_private_names with_pinned_visibility
 
 attribute [instance] Omega.String._sizeOf_inst
 attribute [instance] Omega.String.Pos.Raw._sizeOf_inst
+
+port_definition Lean.Name.sizeOf.match_1 keeping_private_names with_pinned_visibility
+port_definition Lean.Name.sizeOf._f keeping_private_names with_pinned_visibility
+port_definition Lean.Name.sizeOf keeping_private_names with_pinned_visibility
+port_definition Lean.instSizeOfName keeping_private_names with_pinned_visibility
+port_definition Substring.Raw._sizeOf_1 keeping_private_names with_pinned_visibility
+port_definition Substring.Raw._sizeOf_inst keeping_private_names with_pinned_visibility
+port_definition Lean.SourceInfo._sizeOf_1 keeping_private_names with_pinned_visibility
+port_definition Lean.SourceInfo._sizeOf_inst keeping_private_names with_pinned_visibility
+port_definition Lean.Syntax._sizeOf_1 keeping_private_names with_pinned_visibility
+port_definition Lean.Syntax._sizeOf_inst keeping_private_names with_pinned_visibility
+
+attribute [instance] Omega.Substring.Raw._sizeOf_inst
 attribute [instance] Omega.Except._sizeOf_inst
 attribute [instance] Omega.EStateM.Result._sizeOf_inst
 
@@ -196,3 +209,6 @@ export _root_.Omega.Unit (sizeOf)
 end Unit
 
 port_proof String.ofByteArray.congr_simp by_constructive_rules keeping_private_names with_pinned_visibility
+attribute [instance] Omega.Lean.instSizeOfName
+attribute [instance] Omega.Lean.SourceInfo._sizeOf_inst
+attribute [instance] Omega.Lean.Syntax._sizeOf_inst

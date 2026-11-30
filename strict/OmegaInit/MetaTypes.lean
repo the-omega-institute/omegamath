@@ -175,7 +175,17 @@ port_proof Lean.NameGenerator.mk.inj by_constructive_rules keeping_private_names
 port_definition Lean.instInhabitedNameGenerator.default with_native_code keeping_private_names with_pinned_visibility
 port_definition Lean.instInhabitedNameGenerator with_native_code keeping_private_names with_pinned_visibility
 
+
+port_definition Lean.NameGenerator._sizeOf_1 keeping_private_names with_pinned_visibility
+port_definition Lean.NameGenerator._sizeOf_inst keeping_private_names with_pinned_visibility
+port_definition Lean.Module._sizeOf_1 keeping_private_names with_pinned_visibility
+port_definition Lean.Module._sizeOf_inst keeping_private_names with_pinned_visibility
+port_proof Lean.NameGenerator.mk.sizeOf_spec by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Module.mk.sizeOf_spec by_constructive_rules keeping_private_names with_pinned_visibility
+
+attribute [instance] Omega.Lean.NameGenerator._sizeOf_inst
 attribute [instance] Omega.Lean.instInhabitedNameGenerator
+attribute [instance] Omega.Lean.Module._sizeOf_inst
 attribute [instance] Omega.Lean.Meta.TransparencyMode._sizeOf_inst
 attribute [instance] Omega.Lean.Meta.instInhabitedTransparencyMode
 attribute [instance] Omega.Lean.Meta.instBEqTransparencyMode
