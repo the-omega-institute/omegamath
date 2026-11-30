@@ -1,0 +1,15 @@
+module
+public import Init.Data.Vector.MapIdx
+public import OmegaInit.Data.Vector.Attach
+
+/-! Namespace aliases to the pinned public interface. -/
+public section
+namespace Omega
+export _root_ (Vector.mapFinIdxM.eq_1 Vector.mapFinIdxM.map.congr_simp Vector.mapFinIdxM.map.eq_1 Vector.mapFinIdxM.map.eq_2 Vector.mapFinIdxM.map.eq_def Vector.mapFinIdx_eq_zipIdx_map.match_1 Vector.mapIdx_eq_zipIdx_map.match_1)
+end Omega
+namespace Omega.Array
+export _root_.Array (mapFinIdx_toVector mapIdx_toVector)
+end Omega.Array
+namespace Omega.Vector
+export _root_.Vector (back?_mapIdx back_mapIdx exists_of_mem_mapFinIdx exists_of_mem_mapIdx getElem?_mapFinIdx getElem?_mapIdx getElem_mapFinIdx getElem_mapIdx getElem_zipIdx mapFinIdx_append mapFinIdx_congr mapFinIdx_empty mapFinIdx_eq_append_iff mapFinIdx_eq_iff mapFinIdx_eq_mapFinIdx_iff mapFinIdx_eq_mapIdx mapFinIdx_eq_ofFn mapFinIdx_eq_push_iff mapFinIdx_eq_replicate_iff mapFinIdx_eq_singleton_iff mapFinIdx_eq_zipIdx_map mapFinIdx_mapFinIdx mapFinIdx_push mapFinIdx_reverse mapFinIdx_singleton mapIdx_append mapIdx_empty mapIdx_eq_append_iff mapIdx_eq_iff mapIdx_eq_mapFinIdx mapIdx_eq_mapIdx_iff mapIdx_eq_push_iff mapIdx_eq_replicate_iff mapIdx_eq_singleton_iff mapIdx_eq_zipIdx_map mapIdx_mapIdx mapIdx_push mapIdx_reverse mapIdx_set mapIdx_setIfInBounds mapIdx_singleton mem_mapFinIdx mem_mapIdx mem_zipIdx_iff_getElem? mem_zipIdx_iff_le_and_getElem?_sub mk_mem_zipIdx_iff_getElem? mk_mem_zipIdx_iff_le_and_getElem?_sub toList_zipIdx)
+end Omega.Vector

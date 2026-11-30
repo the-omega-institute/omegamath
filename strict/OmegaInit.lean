@@ -116,6 +116,10 @@ public import OmegaInit.Data.List.MapIdx
 public import OmegaInit.Data.Array.Count
 public import OmegaInit.Data.Array.Find
 public import OmegaInit.Data.Array.Range
+public import OmegaInit.Data.Vector.Attach
+public import OmegaInit.Data.Vector.MapIdx
+public import OmegaInit.Data.Vector.Range
+public import OmegaInit.Data.Vector.Zip
 public import OmegaInit.Data.List.Nat.Prod
 public import OmegaInit.Data.List.Pairwise
 public import OmegaInit.Data.List.Perm

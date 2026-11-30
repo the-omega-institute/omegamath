@@ -5,6 +5,7 @@ Authors: Kim Morrison
 -/
 module
 prelude
+public import OmegaInit.Data.Array.Attach
 public import OmegaInit.Data.Option.Lemmas
 
 port_proof Option.attachWith._proof_1
@@ -82,4 +83,7 @@ functions after attaching and projecting an optional value. Projection agrees at
 returned value. Both instances have zero-axiom constructions for Option and Except, and when
 the base bind preserves pointwise equal continuations. The arbitrary-monad cases remain open.
 See `OmegaChecks.InitInventory.OptionTAttachment`. -/
+
+port_proof Option.map_subtype by_constructive_rules keeping_private_names with_pinned_visibility
+
 port_defeq_tags

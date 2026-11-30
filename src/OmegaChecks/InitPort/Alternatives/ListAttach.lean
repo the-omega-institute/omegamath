@@ -242,4 +242,10 @@ public theorem List.attach_filter : type_of% @_root_.List.attach_filter := by
   · rw [dite_eq_right h, ite_eq_right h]
     rfl
 
+public theorem List.head_attachWith : type_of% @_root_.List.head_attachWith := by
+  intro α p xs all present
+  cases xs with
+  | nil => exact (present rfl).elim
+  | cons x xs => rfl
+
 end OmegaChecks.InitPort.Alternatives

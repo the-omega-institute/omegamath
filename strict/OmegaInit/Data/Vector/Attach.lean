@@ -1,0 +1,190 @@
+/-
+Copyright (c) 2025 Lean FRO, LLC. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Kim Morrison
+-/
+module
+
+prelude
+public import OmegaInit.Data.Vector.Lemmas
+import all OmegaInit.Data.Array.Attach
+import all OmegaInit.Data.Vector.Basic
+import OmegaInit.Data.Option.Attach
+
+port_definition Vector.unattach with_native_code keeping_private_names with_pinned_visibility
+port_proof Vector.unattach_mk._proof_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Vector.unattach_mk by_reflexivity
+port_proof Vector.all_subtype by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Vector.any_subtype by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Vector.pmap._proof_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Vector.attachWith._proof_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Vector.attachWith._proof_2 by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Vector.attachWith with_native_code keeping_private_names with_pinned_visibility
+port_proof Vector.attach._proof_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Vector.attach with_native_code keeping_private_names with_pinned_visibility
+port_proof Vector.attachWith_append by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Vector.attachWith_congr by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Vector.attachWith_empty by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Vector.attachWith_mk._proof_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Vector.attachWith_mk._proof_2 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Vector.attachWith_mk by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Vector.mk_congr by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Vector.attachWith_map.match_1 with_native_code keeping_private_names with_pinned_visibility
+port_proof Vector.attachWith_map by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Vector.attachWith_map_val by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof Vector.attachWith_map_subtype_val from OmegaChecks.InitPort.Alternatives.ArrayAttachments by_constructive_rules keeping_private_names
+port_proof Vector.attachWith_push._proof_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Vector.pmap_push._proof_3 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Vector.attachWith_push by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Vector.pmap_reverse._proof_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Vector.attachWith_reverse by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Vector.attach_mk._proof_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Vector.attach_mk._proof_2 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Vector.attach_mk by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Vector.attach_map_val by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof Vector.attach_map_subtype_val from OmegaChecks.InitPort.Alternatives.ArrayAttachments by_constructive_rules keeping_private_names
+port_definition Vector.attach_push.match_1 with_native_code keeping_private_names with_pinned_visibility
+port_alternative_proof Vector.attach_append from OmegaChecks.InitPort.Alternatives.ArrayAttachments by_constructive_rules keeping_private_names
+port_proof Vector.attach_congr._proof_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof Vector.attach_congr from OmegaChecks.InitPort.Alternatives.ArrayAttachments by_constructive_rules keeping_private_names
+port_proof Vector.attach_empty by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Vector.attach_map by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Vector.attach_push by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof Vector.attach_reverse from OmegaChecks.InitPort.Alternatives.ArrayAttachments by_constructive_rules keeping_private_names
+port_proof Vector.back?_attach by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Vector.back?_attachWith by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Vector.pmap._proof_2 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Vector.pmap._proof_3 by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Vector.pmap with_native_code keeping_private_names with_pinned_visibility
+port_proof Vector.pmap_mk._proof_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Vector.pmap_mk by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Vector.back?_pmap by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Vector.countP_attach by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Vector.countP_attachWith by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Vector.countP_pmap by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Vector.count_attach by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Vector.count_attachWith by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Vector.find?_subtype by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Vector.findSome?_subtype by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Vector.foldl_attach by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Vector.pmap_eq_map_attach by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Vector.foldl_pmap by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Vector.foldl_subtype by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Vector.foldr_attach by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Vector.foldr_pmap by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Vector.foldr_subtype by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Vector.getElem?_pmap by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Vector.getElem?_attachWith by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Vector.getElem?_attach by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Vector.getElem?_unattach by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Vector.getElem_pmap by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Vector.getElem_attachWith by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Vector.getElem_attach by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Vector.getElem_unattach by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Vector.map_attachWith by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Vector.map_attachWith_eq_pmap by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Vector.map_attach_eq_pmap by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Vector.map_pmap by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Vector.map_subtype by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Vector.mem_attachWith by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof Vector.mem_attach from OmegaChecks.InitPort.Alternatives.ArrayAttachments by_constructive_rules keeping_private_names
+port_alternative_proof Vector.mem_pmap from OmegaChecks.InitPort.Alternatives.ArrayAttachments by_constructive_rules keeping_private_names
+port_proof Vector.mem_pmap_of_mem by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Vector.mem_unattach by_constructive_rules keeping_private_names with_pinned_visibility
+namespace Omega.Vector
+
+public noncomputable def pmapImpl.{u_1, u_2} := @pmap.{u_1, u_2}
+
+end Omega.Vector
+port_proof Vector.pmap_append by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Vector.pmap_append' by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Vector.pmap.congr_simp by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Vector.pmap_attach._proof_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Vector.pmap_attach by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Vector.pmap_attachWith._proof_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Vector.pmap_attachWith by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Vector.pmap_congr_left by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Vector.pmap_empty._proof_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Vector.pmap_empty by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Vector.pmap_eq_attachWith by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Vector.pmap_eq_map by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof Vector.pmap_eq_pmapImpl from OmegaChecks.InitPort.Alternatives.ArrayAttachments by_constructive_rules keeping_private_names
+port_proof Vector.pmap_eq_self by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Vector.pmap_map by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Vector.pmap_pmap by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Vector.pmap_push._proof_2 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Vector.pmap_push by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Vector.pmap_reverse by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Vector.reverse_attach.match_1 with_native_code keeping_private_names with_pinned_visibility
+port_proof Vector.reverse_pmap._proof_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Vector.reverse_attach by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Vector.reverse_attachWith by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Vector.reverse_pmap by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Vector.toArray_attachWith by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Vector.toArray_attach by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Vector.toArray_pmap by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Vector.toArray_unattach by_reflexivity
+port_proof Vector.toList_attachWith._proof_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Vector.toList_attachWith by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Vector.toList_attach._proof_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Vector.toList_attach by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Vector.toList_pmap by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Vector.toList_unattach by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Vector.unattach_append by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Vector.unattach_attach by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Vector.unattach_attachWith by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Vector.unattach_empty by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof Vector.unattach_flatten from OmegaChecks.InitPort.Alternatives.ArrayAttachments by_constructive_rules keeping_private_names
+port_proof Vector.unattach_push by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Vector.unattach_replicate by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Vector.unattach_reverse by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Vector.attach.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Vector.attachWith.congr_simp by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Vector.attachWith.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Vector.pmap.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration Vector.unattach.eq_1 by_reflexivity exposing_proof
+port_private_declaration Vector.pmapImpl.match_1 by_constructive_rules keeping_private_names
+namespace Omega.Vector
+
+/- The private upstream Vector.pmapImpl.eq_1 is a backward definitional
+   equality. The strict replacement has this pointwise equality by proof.
+   Its reflexivity registration remains open. -/
+private theorem pmapImplementationEquation {α : Type u} {β : Type v} {n : Nat}
+    {P : α → Prop} (f : (a : α) → P a → β) (xs : Vector α n)
+    (H : (a : α) → Membership.mem xs a → P a) :
+    Eq (pmapImpl f xs H)
+      ((xs.attachWith P H).map (fun p => f p.val p.property)) :=
+  (pmap_congr_left (p := P) (q := fun a => And (Membership.mem xs a) (P a))
+    (f := f) (g := fun a h => f a (H a h.left)) xs (H₁ := H)
+    (H₂ := fun a ha => And.intro ha (H a ha)) (fun a _ h _ => Eq.refl (f a h))).trans
+      (map_attachWith_eq_pmap (xs := xs) (P := P) (H := H)
+        (f := fun p => f p.val p.property)).symm
+
+end Omega.Vector
+
+port_pointwise_code Vector.pmapImpl using Omega.Vector.pmapImplementationEquation
+attribute [csimp] Omega.Vector.pmap_eq_pmapImpl
+attribute [irreducible] Omega.Vector.pmapImpl
+port_grind_pattern Vector.attachWith_mk
+port_grind_pattern Vector.attach_mk
+port_grind_pattern Vector.pmap_mk
+port_grind_pattern Vector.toArray_attachWith
+port_grind_pattern Vector.toArray_attach
+port_grind_pattern Vector.toArray_pmap
+port_grind_pattern Vector.toList_attachWith
+port_grind_pattern Vector.toList_attach
+port_grind_pattern Vector.toList_pmap
+port_grind_pattern Vector.mem_attach
+port_grind_pattern Vector.mem_attachWith
+port_grind_pattern Vector.mem_pmap
+port_grind_pattern Vector.mem_pmap_of_mem
+port_grind_pattern Vector.getElem?_pmap
+port_grind_pattern Vector.getElem_pmap
+port_grind_pattern Vector.getElem?_attachWith
+port_grind_pattern Vector.getElem?_attach
+port_grind_pattern Vector.getElem_attachWith
+port_grind_pattern Vector.getElem_attach
+port_grind_pattern Vector.count_attach
+port_grind_pattern Vector.count_attachWith
+port_direct_simp_rules
+port_defeq_tags

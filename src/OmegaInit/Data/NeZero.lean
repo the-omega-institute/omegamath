@@ -9,5 +9,5 @@ namespace Omega
 export _root_ (NeZero instNeZeroNatHAdd_1)
 end Omega
 namespace Omega.NeZero
-export _root_.NeZero (casesOn mk ne out rec recOn)
+export _root_.NeZero (casesOn mk ne ne' out rec recOn)
 end Omega.NeZero

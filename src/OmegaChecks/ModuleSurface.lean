@@ -146,7 +146,8 @@ private def hasPinnedUnbox (owner : Name) : Bool :=
     `OmegaInit.Data.Range.Polymorphic.RangeIterator, `OmegaInit.Data.Slice.Array.Iterator].contains owner
 
 private def hasPinnedGrindPatterns (owner : Name) : Bool :=
-  #[`OmegaInit.Data.Array.Count, `OmegaInit.Data.Array.Find, `OmegaInit.Data.Array.Range,
+  #[`OmegaInit.Data.Vector.Attach, `OmegaInit.Data.Vector.MapIdx, `OmegaInit.Data.Vector.Range, `OmegaInit.Data.Vector.Zip,
+    `OmegaInit.Data.Array.Count, `OmegaInit.Data.Array.Find, `OmegaInit.Data.Array.Range,
     `OmegaInit.Data.Array.Sort.Lemmas, `OmegaInit.Data.Rat.Lemmas, `OmegaInit.Data.Array.MapIdx, `OmegaInit.Data.List.MapIdx,
     `OmegaInit.Data.Array.Zip, `OmegaInit.Data.List.Nat.Range, `OmegaInit.Data.List.Nat.Sublist,
     `OmegaInit.Data.List.Range, `OmegaInit.Data.List.Zip,
@@ -508,9 +509,9 @@ private def checkPolymorphicRangeSyntax (env full : Environment) (idx : ModuleId
     throw <| IO.userError "incorrect polymorphic range index tactic implementation"
   checkRangeExpansion ref env name action key
 
-private def hasPinnedListCompilerRule (owner : Name) : Bool :=
+private def hasPinnedCompilerRule (owner : Name) : Bool :=
   #[`OmegaInit.Data.List.SplitOn.Basic, `OmegaInit.Data.List.ControlImpl,
-    `OmegaInit.Data.List.Sort.Impl].contains owner
+    `OmegaInit.Data.List.Sort.Impl, `OmegaInit.Data.Vector.Attach].contains owner
 
 /-- Compare the complete pinned binder grammar, its quotation parser and the distinct
 actions dispatched for each quantified expression and relation. -/
@@ -947,7 +948,7 @@ private def checkElaboration (env full : Environment) (reference? : Option Envir
       continue
     if owner == `OmegaInit.Data.Iterators.Combinators.ULift && ext == Meta.Tactic.Cbv.cbvOpaqueExt.ext.name then
       continue
-    if hasPinnedListCompilerRule owner && ext == Compiler.CSimp.ext.ext.name then
+    if hasPinnedCompilerRule owner && ext == Compiler.CSimp.ext.ext.name then
       continue
     if hasPinnedUnbox owner && ext == IR.UnboxResult.unboxAttr.ext.name then
       continue
@@ -1690,7 +1691,7 @@ def check (strict : Environment) (full? : Option Environment := none) : IO (Arra
         unless detached || (actualKinds.size == expected.size && expected.all (fun (n, kinds) =>
             actualKinds.find? (·.1 == InitKernelPort.portName n) |>.any (·.2 == kinds))) do
           throw <| IO.userError s!"congruence argument kinds differ in {port}"
-      if hasPinnedListCompilerRule port then
+      if hasPinnedCompilerRule port then
         let some upstream := reference.getModuleIdx? official | throw <| IO.userError s!"missing {official}"
         let rules := Compiler.CSimp.ext.ext
         let expected := rules.getModuleEntries reference upstream

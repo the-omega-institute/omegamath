@@ -190,6 +190,7 @@ public import OmegaInit.Data.UInt.BasicAux
 public import OmegaInit.Data.UInt.Lemmas
 public import OmegaInit.Data.UInt.Log2
 public import OmegaInit.Data.ULift
+public import OmegaInit.Data.Vector.Attach
 public import OmegaInit.Data.Vector.DecidableEq
 public import OmegaInit.Data.Vector.Erase
 public import OmegaInit.Data.Vector.Extract
@@ -198,9 +199,12 @@ public import OmegaInit.Data.Vector.InsertIdx
 public import OmegaInit.Data.Vector.Int
 public import OmegaInit.Data.Vector.Lemmas
 public import OmegaInit.Data.Vector.Lex
+public import OmegaInit.Data.Vector.MapIdx
 public import OmegaInit.Data.Vector.Nat
 public import OmegaInit.Data.Vector.OfFn
+public import OmegaInit.Data.Vector.Range
 public import OmegaInit.Data.Vector.Stream
+public import OmegaInit.Data.Vector.Zip
 public import OmegaInit.Dynamic
 public import OmegaInit.Ext
 public import OmegaInit.Grind.AC
