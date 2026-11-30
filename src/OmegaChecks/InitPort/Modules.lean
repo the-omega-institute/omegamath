@@ -82,10 +82,16 @@ private def rewriteAttributeEntries (source : Environment) (idx : ModuleIdx) (ow
     #[simp.ext.name, defeqAttr.ext.name, backwardDefeqAttr.ext.name].contains e.1
 
 /-- Rebuild the direct simp table after the generator adds declarations to a strict module. -/
-private def directSimpEntries (source : Environment) (idx : ModuleIdx) (owner : Name)
+private def directSimpEntries (source seed : Environment) (idx : ModuleIdx) (owner : Name)
     (available : NameSet) (level : OLeanLevel) : IO (Array (Name × Array EnvExtensionEntry)) := do
   let simp := Meta.simpExtension.ext
   let mut env := (← mkEmptyEnvironment).setMainModule owner
+  let mut seedKeys : Std.HashMap (Name × Bool × Bool) (Array Meta.SimpTheoremKey) := {}
+  if let some old := seed.getModuleIdx? owner then
+    for entry in simp.getModuleEntries seed old (level := level) do
+      if let .global (.thm rule) := entry then
+        if let .decl n post inv := rule.origin then
+          seedKeys := seedKeys.insert (n, post, inv) rule.keys
   for entry in simp.getModuleEntries source idx (level := level) do
     if owner == `OmegaInit.Data.Range.Basic then
       match entry with
@@ -100,7 +106,11 @@ private def directSimpEntries (source : Environment) (idx : ModuleIdx) (owner : 
     let .decl original post inv := rule.origin | continue
     let name := renamed original
     unless InitKernelPort.hasPortedSimpProof rule available.contains do continue
-    env := simp.addEntry env (.global (.thm (InitKernelPort.translateSimpRule rule name post inv)))
+    let port := InitKernelPort.translateSimpRule rule name post inv
+    -- Existing proofs can index a terminating specialization of the upstream collector.
+    -- Use its compiled keys and preserve the official order alongside new rules.
+    let keys := (seedKeys[(name, post, inv)]?).getD port.keys
+    env := simp.addEntry env (.global (.thm {port with keys}))
   let data ← mkModuleData env .private
   return data.entries.filter fun e => e.1 == simp.name
 
@@ -420,7 +430,7 @@ unsafe def main (args : List String) : IO Unit := do
         entries := entries.filter (fun e => !replaced.contains e.1) ++ attributes.filter (fun e => replaced.contains e.1)
       if OmegaChecks.InitCompiler.RootNames.directSimpModule owner then
         entries := entries.filter (fun e => e.1 != Meta.simpExtension.ext.name) ++
-          (← directSimpEntries source idx owner available level)
+          (← directSimpEntries source monolith idx owner available level)
       if OmegaChecks.InitCompiler.GrindHom.isModule owner then
         let action := OmegaChecks.InitCompiler.GrindHom.install monolith source idx level
         let initial := (← mkEmptyEnvironment).setMainModule owner
