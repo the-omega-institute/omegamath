@@ -303,3 +303,5 @@ port_definition Array.zip with_native_code keeping_private_names with_pinned_vis
 port_private_declaration Array.unzip.match_1 by_constructive_rules keeping_private_names
 port_private_declaration Array.unzip.match_3 by_constructive_rules keeping_private_names
 port_definition Array.unzip with_native_code keeping_private_names with_pinned_visibility
+
+port_definition Array.modifyM with_native_code keeping_private_names with_pinned_visibility

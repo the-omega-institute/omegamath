@@ -11,6 +11,7 @@ import OmegaInit.Data.List.Nat.InsertIdx
 import OmegaInit.Data.List.Nat.TakeDrop
 import OmegaInit.Data.List.Nat.Erase
 public import OmegaInit.Data.List.Monadic
+public import OmegaInit.Data.Array.Basic
 import all OmegaInit.Data.Array.Basic
 import OmegaInit.Data.Array.Bootstrap
 import OmegaInit.Data.List.Lemmas
