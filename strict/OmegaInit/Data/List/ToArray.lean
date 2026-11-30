@@ -272,6 +272,14 @@ port_proof Array.getLast_toList by_constructive_rules keeping_private_names with
 port_alternative_proof List.zipWithMAux_toArray_succ' from OmegaChecks.InitPort.Alternatives.MonadicLists by_constructive_rules keeping_private_names
 port_alternative_proof List.eraseIdxIfInBounds_toArray from OmegaChecks.InitPort.Alternatives.Array by_constructive_rules keeping_private_names
 port_alternative_proof List.size_toArrayAux from OmegaChecks.InitPort.Alternatives.ArrayFind by_constructive_rules keeping_private_names
+port_private_declaration Array.insertIdxIfInBounds.eq_1 by_constructive_rules keeping_private_names exposing_proof
+port_private_declaration Array.popWhile.eq_def by_constructive_rules keeping_private_names exposing_proof
+port_private_declaration Array.takeWhile.eq_1 by_constructive_rules keeping_private_names exposing_proof
+port_proof List.toArray_singleton by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof List.insertIdxIfInBounds_toArray by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof List.toArray_appendList by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration List.popWhile_toArray_aux by_constructive_rules keeping_private_names
+port_proof List.popWhile_toArray by_constructive_rules keeping_private_names with_pinned_visibility
 
 port_direct_simp_rules
 port_defeq_tags
@@ -306,7 +314,9 @@ port_grind_pattern List.idxOf_toArray
 port_grind_pattern List.zipWith_toArray
 port_grind_pattern List.zip_toArray
 port_grind_pattern List.zipWithAll_toArray
+port_grind_pattern List.toArray_appendList
 port_grind_pattern List.pop_toArray
+port_grind_pattern List.popWhile_toArray
 port_grind_pattern List.setIfInBounds_toArray
 port_grind_pattern List.toArray_replicate
 port_grind_pattern Array.flatMap_empty
@@ -317,6 +327,7 @@ port_grind_pattern List.eraseIdxIfInBounds_toArray
 port_grind_pattern List.eraseP_toArray
 port_grind_pattern List.erase_toArray
 port_grind_pattern List.insertIdx_toArray
+port_grind_pattern List.insertIdxIfInBounds_toArray
 port_grind_pattern List.replace_toArray
 port_grind_pattern List.leftpad_toArray
 port_grind_pattern List.rightpad_toArray
@@ -343,17 +354,6 @@ port_grind_pattern List.rightpad_toArray
   List.zipWithAll_go_toArray._simp_1_2
   List.zipWith_toArray._simp_1_2 -/
 
-/- These statements require the corresponding upstream array operation or instance at its defining module.
-  Array.insertIdxIfInBounds.eq_1
-  Array.popWhile.eq_def
-  Array.takeWhile.eq_1
-  List.insertIdxIfInBounds_toArray
-  List.popWhile_toArray
-  List.popWhile_toArray_aux
-  List.takeWhile_toArray
-  List.toArray_appendList
-  List.toArray_singleton -/
-
 /- The following worker proofs and recursive conversions remain open at their pinned types.
   Array.isPrefixOfAux.eq_1
   Array.isPrefixOfAux.eq_def
@@ -373,6 +373,9 @@ port_grind_pattern List.rightpad_toArray
   List.zipWithAll_go_toArray
   List.zipWithAll_go_toArray._unary
   List.zipWithMAux_toArray_zero._f -/
+
+/- These statements require the corresponding upstream array operation or instance at its defining module.
+  List.takeWhile_toArray -/
 
 /- The source generates this congruence at the private Array.Basic matcher.
   _private.Init.Data.Array.Basic.0.Array.findSomeRevM?.find.congr_simp -/
