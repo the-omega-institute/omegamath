@@ -5,9 +5,13 @@ import OmegaChecks.InitPort.StrictReplay
 meta import OmegaChecks.InitPort.StrictReplay
 import OmegaChecks.InitInventory.ULiftMonad
 import OmegaChecks.InitInventory.EStateAttachment
+meta import OmegaChecks.InitInventory.EStateAttachment
 import OmegaChecks.InitInventory.ExceptTAttachment
+meta import OmegaChecks.InitInventory.ExceptTAttachment
 import OmegaChecks.InitInventory.NatSimproc
+meta import OmegaChecks.InitInventory.NatSimproc
 import OmegaChecks.InitInventory.TransformerOrder
+meta import OmegaChecks.InitInventory.TransformerOrder
 import OmegaChecks.InitInventory.OptionTAttachment
 meta import OmegaChecks.InitInventory.OptionTAttachment
 import OmegaChecks.InitInventory.EnvelopeCancellation
