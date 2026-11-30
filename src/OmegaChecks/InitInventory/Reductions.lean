@@ -71,6 +71,8 @@ meta import OmegaChecks.InitInventory.Extensionality
 public import OmegaChecks.InitInventory.EqualityNormalization
 import all OmegaChecks.InitInventory.EqualityNormalization
 meta import OmegaChecks.InitInventory.EqualityNormalization
+public import OmegaChecks.InitInventory.GrindNormRules
+import all OmegaChecks.InitInventory.GrindNormRules
 public import OmegaChecks.InitInventory.Logic
 import all OmegaChecks.InitInventory.Logic
 meta import OmegaChecks.InitInventory.Logic
@@ -168,7 +170,7 @@ private def replayWitnesses (env : Environment) : IO Unit := do
     [``GrindNormalization.normalizePositive, ``GrindNormalization.normalizeNegative,
       ``GrindNormalization.normalizePositiveLeft, ``GrindNormalization.normalizePositiveRight,
       ``GrindNormalization.completeIff, ``GrindNormalization.propextOfLookaheadAndNegative,
-      ``GrindNormalization.crossedCongruences] ++
+      ``GrindNormalization.normRulesIff, ``GrindNormalization.crossedCongruences] ++
     [``BooleanReflection.trueComparisons, ``BooleanReflection.falseComparisons,
       ``BooleanReflection.ratLETrueIff, ``BooleanReflection.ratLEFalseIff,
       ``BooleanReflection.positiveBooleanIff, ``BooleanReflection.negativeBooleanIff] ++

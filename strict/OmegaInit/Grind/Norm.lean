@@ -14,3 +14,27 @@ port_proof Nat.lt.eq_1
 InitBoundaries.propextFromGrindIffEq. Specializing Lean.Grind.not_eq_prop at P and ¬P
 gives double-negation elimination. Applying it to equality of equivalent propositions
 recovers propext, as checked in InitBoundaries.propextFromNotEqProp. -/
+
+/- Open proposition equalities from Init.Grind.Norm. The following original
+signatures have proofs from propositional extensionality alone.
+
+Lean.Grind.bool_eq_to_prop, Lean.Grind.eq_false_eq, Lean.Grind.eq_true_eq,
+Lean.Grind.exists_and_left, Lean.Grind.exists_and_right, Lean.Grind.exists_const,
+Lean.Grind.exists_or, Lean.Grind.exists_prop, Lean.Grind.false_imp_eq,
+Lean.Grind.flip_bool_eq, Lean.Grind.forall_and, Lean.Grind.forall_true,
+Lean.Grind.imp_self_eq, Lean.Grind.imp_true_eq, Lean.Grind.ite_false_true,
+Lean.Grind.ite_true_false, Lean.Grind.not_exists, Lean.Grind.not_false,
+Lean.Grind.not_or, Lean.Grind.not_true, Lean.Grind.or_assoc, Lean.Grind.or_swap12,
+Lean.Grind.or_swap13 and Lean.Grind.true_imp_eq.
+
+The proofs of the following open signatures also use excluded middle to choose
+a disjunct, eliminate double negation or obtain a counterexample to a universal.
+
+Lean.Grind.forall_forall_or, Lean.Grind.forall_imp_eq_or, Lean.Grind.forall_or_forall,
+Lean.Grind.imp_eq, Lean.Grind.not_and, Lean.Grind.not_forall, Lean.Grind.not_implies
+and Lean.Grind.not_not.
+
+Together these 32 signatures are equivalent to propositional extensionality and
+excluded middle. The two signatures ite_true_false and not_not already imply
+both principles. The joint equivalence and each field's construction are in
+OmegaChecks.InitBoundaries.GrindNormalization.normRulesIff. -/
