@@ -135,6 +135,14 @@ port_proof Array.map_singleton by_reflexivity
 port_proof Array.map_id' using Omega.Array.map_id
 
 
+/- Open: Array.eq_or_ne_mem_of_mem and Array.eq_push_append_of_mem each imply
+equality cases for all element types. In the first law, membership of a in
+#[a].push b yields a = b or a ≠ b. In the second, a split at the first a in
+#[b, a] decides the same equality from its prefix. Conversely, comparison in
+the chosen carrier suffices for each conclusion. See
+FiniteMembership.arrayMemberIffEqualityCases and
+FiniteMembership.firstArrayMemberIffEqualityCases. -/
+
 /- Open monadic predicates. Array.allM_toList, List.allM_toArray and List.allM_toArray'
 imply SingletonAll.ReaderEquality on the one-element input. The list branches on the
 Boolean predicate, and the array negates a search for failure. The reader functions

@@ -318,13 +318,13 @@ private def logicalConsequence? (owner name : Name) : Option (Name × Name) := d
       ``OmegaChecks.InitBoundaries.FiniteMembership.listMemberIffEqualityCases)
   | `Init.Data.Array.Lemmas, ``Array.eq_or_ne_mem_of_mem =>
     return (``OmegaChecks.InitBoundaries.FiniteMembership.EqualityCases,
-      ``OmegaChecks.InitBoundaries.FiniteMembership.ofArrayMember)
+      ``OmegaChecks.InitBoundaries.FiniteMembership.arrayMemberIffEqualityCases)
   | `Init.Data.List.Lemmas, ``List.eq_append_cons_of_mem =>
     return (``OmegaChecks.InitBoundaries.FiniteMembership.EqualityCases,
       ``OmegaChecks.InitBoundaries.FiniteMembership.firstListMemberIffEqualityCases)
   | `Init.Data.Array.Lemmas, ``Array.eq_push_append_of_mem =>
     return (``OmegaChecks.InitBoundaries.FiniteMembership.EqualityCases,
-      ``OmegaChecks.InitBoundaries.FiniteMembership.ofFirstArrayMember)
+      ``OmegaChecks.InitBoundaries.FiniteMembership.firstArrayMemberIffEqualityCases)
   | `Init.Internal.Order.Basic, ``Lean.Order.inf =>
     return (``OmegaChecks.InitBoundaries.InternalOrder.UniqueChoice,
       ``OmegaChecks.InitBoundaries.InternalOrder.uniqueChoiceOfSup)

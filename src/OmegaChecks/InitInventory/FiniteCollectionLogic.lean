@@ -131,6 +131,79 @@ theorem firstListMemberOfEqualityCases {α : Type u} (casesEq : ∀ a b : α, a 
       | head => exact ne rfl
       | tail _ inside => exact absent inside
 
+/-- A comparison in the carrier suffices to separate the pushed entry from older entries. -/
+theorem arrayMemberAt {α : Type u} (compare : ∀ a b : α, a = b ∨ a ≠ b) :
+    type_of% (@Array.eq_or_ne_mem_of_mem α) := by
+  intro a b xs mem
+  rcases compare a b with eq | ne
+  · exact .inl eq
+  · refine .inr ⟨ne, ⟨?_⟩⟩
+    have remove (l : List α) (h : a ∈ l.concat b) : a ∈ l := by
+      induction l with
+      | nil => cases h with
+        | head => exact (ne rfl).elim
+        | tail _ rest => cases rest
+      | cons x l ih => cases h with
+        | head => exact .head _
+        | tail _ rest => exact .tail _ (ih rest)
+    exact remove xs.toList mem.val
+
+theorem arrayMemberIffEqualityCases :
+    (type_of% @Array.eq_or_ne_mem_of_mem.{u}) ↔ EqualityCases.{u} :=
+  ⟨ofArrayMember, fun h {_} => arrayMemberAt h⟩
+
+private theorem concatAppend (xs : List α) (x : α) (ys : List α) :
+    xs.concat x ++ ys = xs ++ x :: ys := by
+  induction xs with
+  | nil => rfl
+  | cons hd xs ih => exact congrArg (hd :: ·) ih
+
+/-- Keep the accumulator followed by the unprocessed suffix throughout the bounded append loop. -/
+private theorem appendToList (xs ys : Array α) : (xs ++ ys).toList = xs.toList ++ ys.toList := by
+  have appendNil (l : List α) : l ++ [] = l := by
+    induction l with
+    | nil => rfl
+    | cons hd l ih => exact congrArg (hd :: ·) ih
+  have dropEnd (l : List α) : l.drop l.length = [] := by
+    induction l with
+    | nil => rfl
+    | cons hd l ih => exact ih
+  have loop (fuel i : Nat) (acc : Array α) (size : i + fuel = ys.size) :
+      (Array.foldlM.loop (m := Id) (fun a x => pure (a.push x)) ys ys.size (Nat.le_refl _)
+        fuel i acc).run.toList = acc.toList ++ ys.toList.drop i := by
+    induction fuel generalizing i acc with
+    | zero =>
+      have stop : ¬ i < ys.size := size ▸ Nat.lt_irrefl i
+      unfold Array.foldlM.loop
+      rw [dite_eq_right stop]
+      change acc.toList = acc.toList ++ ys.toList.drop i
+      exact (appendNil acc.toList).symm.trans (congrArg (acc.toList ++ ·)
+        ((dropEnd ys.toList).symm.trans (congrArg (ys.toList.drop ·) size.symm)))
+    | succ fuel ih =>
+      have within : i < ys.size := size ▸ Nat.lt_of_lt_of_le (Nat.lt_succ_self i)
+        (Nat.succ_le_succ (Nat.le_add_right i fuel))
+      unfold Array.foldlM.loop
+      rw [dite_eq_left within]
+      exact (ih (i+1) (acc.push ys[i]) ((Nat.succ_add i fuel).trans size)).trans
+        ((concatAppend acc.toList ys[i] (ys.toList.drop (i+1))).trans
+          (congrArg (acc.toList ++ ·) (List.getElem_cons_drop (as := ys.toList) within)))
+  change (Array.foldl (fun a x => a.push x) xs ys).toList = _
+  unfold Array.foldl Array.foldlM
+  rw [dite_eq_left (Nat.le_refl _)]
+  exact loop ys.size 0 xs (Nat.zero_add _)
+
+/-- Selecting the first match in an array uses equality cases only on its element type. -/
+theorem firstArrayMemberAt {α : Type u} (compare : ∀ a b : α, a = b ∨ a ≠ b) :
+    type_of% (@Array.eq_push_append_of_mem α) := by
+  intro xs a mem
+  obtain ⟨before, after, shape, absent⟩ := firstListMemberOfEqualityCases compare mem.val
+  refine ⟨before.toArray, after.toArray, Array.ext' ?_, fun h => absent h.val⟩
+  exact shape.trans ((concatAppend before a after).symm.trans (appendToList _ _).symm)
+
+theorem firstArrayMemberIffEqualityCases :
+    (type_of% @Array.eq_push_append_of_mem.{u}) ↔ EqualityCases.{u} :=
+  ⟨ofFirstArrayMember, fun h {_} => firstArrayMemberAt h⟩
+
 /-- Extending a nonempty run only requires comparing its first entry with the new head. -/
 theorem runDecompositionOfEqualityCases {α : Type u} (casesEq : ∀ a b : α, a = b ∨ a ≠ b) :
     type_of% (@List.eq_replicate_or_eq_replicate_append_cons α) := by
