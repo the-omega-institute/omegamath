@@ -120,7 +120,7 @@ private theorem ofFnM._proof_4 {n : Nat} : Nat.le 0 n := Nat.zero_le n
 private theorem ofFnM._proof_5 {α : Type u} {n : Nat} :
     Eq (Array.emptyWithCapacity (α := α) n).size (Array.emptyWithCapacity (α := α) n).size := Omega.rfl
 
-@[irreducible] public def ofFnM {m : Type u → Type v} {α : Type u} {n : Nat} [Monad m]
+@[irreducible] public def ofFnM.{u_1, u_2} {m : Type u_1 → Type u_2} {α : Type u_1} {n : Nat} [Monad m]
     (f : Fin n → m α) : m (Vector α n) := ofFnM.go f 0 ofFnM._proof_4 (Array.emptyWithCapacity n) ofFnM._proof_5
 end Omega.Vector
 

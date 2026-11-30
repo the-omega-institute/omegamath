@@ -215,7 +215,7 @@ port_proof Option.instReflBEq
 port_proof Option.instLawfulBEq
 
 attribute [instance] Omega.Option.instReflBEq Omega.Option.instLawfulBEq
-attribute [instance] Omega.instMonadOption
+attribute [instance] Omega.instMonadOption Omega.instAlternativeOption
 
 /- Open: Option.map_id equates two functions on Option α. The pointwise
 identity follows by cases on the input. OptionFunctions.mapIdIffRecursorIdentity
