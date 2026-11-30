@@ -5,6 +5,12 @@ Authors: Paul Reichert
 -/
 module
 prelude
+import all OmegaInit.Data.Array.Lemmas
+import all OmegaInit.Data.List.Lemmas
+import all OmegaInit.Data.Iterators.Lemmas.Consumers.Collect
+import all OmegaInit.Data.Iterators.Lemmas.Consumers.Loop
+import all OmegaInit.Data.Iterators.Lemmas.Basic
+import all OmegaInit.Data.Iterators.Lemmas.Combinators.Monadic.Attach
 public import OmegaInit.Data.Iterators.Combinators.Attach
 import all OmegaInit.Data.Iterators.Combinators.Attach
 import all OmegaInit.Data.Iterators.Combinators.Monadic.Attach
@@ -17,14 +23,13 @@ import OmegaInit.Data.Iterators.Lemmas.Consumers.Loop
 port_proof Std.Iter.attachWith.congr_simp by_constructive_rules keeping_private_names
 port_proof Std.Iter.unattach_eq_toIter_unattach_toIterM by_reflexivity
 
-/- The pinned statements use an unrestricted collector, index lookup or loop instance.
-The generated strict product checks the corresponding finite or productive specialization.
-Std.Iter.count_attachWith
-Std.Iter.length_attachWith
-Std.Iter.toArray_attachWith
-Std.Iter.toListRev_attachWith
-Std.Iter.toList_attachWith
-Std.Iter.unattach_toArray_attachWith
-Std.Iter.unattach_toListRev_attachWith
-Std.Iter.unattach_toList_attachWith
--/
+port_finite_proof Std.Iter.unattach_toList_attachWith from OmegaChecks.InitPort.Alternatives.Collect
+port_finite_proof Std.Iter.toList_attachWith
+port_finite_proof Std.Iter.toArray_attachWith
+port_finite_proof Std.Iter.toListRev_attachWith
+port_finite_proof Std.Iter.length_attachWith
+port_finite_proof Std.Iter.unattach_toListRev_attachWith
+port_finite_proof Std.Iter.unattach_toArray_attachWith
+port_finite_definition Std.Iter.count_attachWith
+
+/- Std.Iter.toArray_attachWith._simp_1_1 equates propositions using propext. -/
