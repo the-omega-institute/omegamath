@@ -46,6 +46,54 @@ namespace Omega.Array
 
 attribute [local semireducible] Array.eraseIdxIfInBounds
 
+/- Open original function equalities: Array.filterMap_some_fun, Array.map_const_fun,
+Array.map_id_fun and Array.map_id_fun'. Their pointwise statements are available as
+Array.filterMap_some, Array.map_const and Array.map_id.
+
+Array.foldlM_congr and Array.foldrM_congr each imply function extensionality.
+Array.isEqv_eq implies ContainerEquality.ArrayEquality. On a singleton input,
+Array.findM?_toList and Array.findSomeM?_toList require the Boolean and optional fusion
+equations in MonadicTraversal.SingletonSearch.
+
+Array.mapM_eq_mapM_toList, Array.toList_mapM and List.mapM_toArray are equivalent at
+their original universes by the two representation changes below. Array.mapM_eq_foldlM
+also remains open for an arbitrary lawful monad. List.foldlM_push_eq_append and
+List.foldrM_push_eq_append are equivalent by reversing the input. -/
+private theorem mapMRep {m : Type u → Type v} [Monad m] [LawfulMonad m] {β : Type u}
+    (a : m (Array β)) (l : m (List β)) :
+    Iff (Eq (Functor.map Array.toList a) l) (Eq a (Functor.map List.toArray l)) :=
+  Iff.intro
+    (fun h => (id_map a).symm.trans ((Functor.map_map Array.toList List.toArray a).symm.trans
+      (congrArg (Functor.map List.toArray) h)))
+    (fun h => (congrArg (Functor.map Array.toList) h).trans
+      ((Functor.map_map List.toArray Array.toList l).trans (id_map l)))
+
+private theorem mapMListOutputIff {m : Type u → Type v} [Monad m] [LawfulMonad m]
+    {α : Type w} {β : Type u} (f : α → m β) (xs : Array α) :
+    Iff (Eq (Functor.map Array.toList (Array.mapM f xs)) (List.mapM f xs.toList))
+      (Eq (Array.mapM f xs) (Functor.map List.toArray (List.mapM f xs.toList))) :=
+  mapMRep _ _
+
+private theorem mapMListInputIff {m : Type u → Type v} [Monad m] [LawfulMonad m]
+    {α : Type w} {β : Type u} (f : α → m β) :
+    Iff (∀ l : List α, Eq (Array.mapM f l.toArray) (Functor.map List.toArray (List.mapM f l)))
+      (∀ xs : Array α, Eq (Array.mapM f xs) (Functor.map List.toArray (List.mapM f xs.toList))) :=
+  Iff.intro (fun h xs => h xs.toList) (fun h l => h l.toArray)
+
+private theorem foldAppendIff {m : Type u → Type v} [Monad m] [LawfulMonad m] {α : Type w}
+    {β : Type u} (f : α → m β) (start : Array β) :
+    Iff (∀ l : List α, Eq
+          (List.foldrM (fun a xs => Functor.map (Array.push xs) (f a)) start l)
+          (Bind.bind (List.mapM f l.reverse) (fun ys => Pure.pure (Array.append start ys.toArray))))
+        (∀ l : List α, Eq
+          (List.foldlM (fun xs a => Functor.map (Array.push xs) (f a)) start l)
+          (Bind.bind (List.mapM f l) (fun ys => Pure.pure (Array.append start ys.toArray)))) :=
+  Iff.intro (fun h l => List.foldrM_reverse.symm.trans
+    ((h l.reverse).trans (congrArg
+      (fun xs => Bind.bind (List.mapM f xs) (fun ys => Pure.pure (Array.append start ys.toArray)))
+      (List.reverse_reverse l))))
+    (fun h l => List.foldlM_reverse.symm.trans (h l.reverse))
+
 theorem toList_inj {α : Type u} {xs ys : Array α} :
     Iff (Eq (Array.toList xs) (Array.toList ys)) (Eq xs ys) :=
   Iff.intro ext' (congrArg Array.toList)
