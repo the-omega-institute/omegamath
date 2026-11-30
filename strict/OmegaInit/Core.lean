@@ -832,3 +832,32 @@ port_proof UInt64.ofBitVec.inj by_constructive_rules keeping_private_names with_
 port_proof USize.ofBitVec.inj by_constructive_rules keeping_private_names with_pinned_visibility
 
 port_proof gt_iff_lt._simp_1 by_reflexivity with_pinned_visibility
+
+/- Open original interfaces in Init.Core.
+
+Pi.instSubsingleton at all dependent fibers implies function extensionality by
+applying it to the fibers of values equal to f a. Std.instCommutativeAnd,
+Std.instCommutativeIff and Std.instCommutativeOr equate the two propositions
+obtained by swapping the operands. The full Quotient.exact gap is described above.
+
+The following constructor rules identify equality of two constructor values with
+the proposition comparing their fields. The pinned proofs use Eq.propIntro to
+turn the forward and reverse implications into an equality of propositions.
+For Nat.succ.injEq the full rule is equivalent to additive cancellation expressed
+as equality of propositions. For List.cons.injEq it is equivalent to comparing
+all corresponding heads in any two equal-length prefixes and then their tails.
+
+Array.mk.injEq, BitVec.ofFin.injEq, ByteArray.mk.injEq, Char.mk.injEq, DoResultBC.break.injEq,
+DoResultBC.continue.injEq, DoResultPR.pure.injEq, DoResultPR.return.injEq,
+DoResultPRBC.break.injEq, DoResultPRBC.continue.injEq, DoResultPRBC.pure.injEq,
+DoResultPRBC.return.injEq, DoResultSBC.break.injEq, DoResultSBC.continue.injEq,
+DoResultSBC.pureReturn.injEq, Except.error.injEq, Except.ok.injEq, Fin.mk.injEq,
+ForInStep.done.injEq, ForInStep.yield.injEq, List.cons.injEq, MProd.mk.injEq, Nat.succ.injEq,
+NonScalar.mk.injEq, Option.some.injEq, PLift.up.injEq, PNonScalar.mk.injEq, PProd.mk.injEq,
+PSigma.mk.injEq, PSum.inl.injEq, PSum.inr.injEq, PULift.up.injEq, Prod.mk.injEq, Sigma.mk.injEq,
+String.ofByteArray.injEq, Subtype.mk.injEq, Sum.inl.injEq, Sum.inr.injEq, Task.pure.injEq,
+Thunk.mk.injEq, UInt16.ofBitVec.injEq, UInt32.ofBitVec.injEq, UInt64.ofBitVec.injEq,
+UInt8.ofBitVec.injEq, ULift.up.injEq, USize.ofBitVec.injEq, EStateM.Result.error.injEq,
+EStateM.Result.ok.injEq, Lean.Name.num.injEq, Lean.Name.str.injEq, Lean.Syntax.atom.injEq,
+Lean.Syntax.ident.injEq, Lean.Syntax.node.injEq, Substring.Raw.mk.injEq,
+String.Pos.Raw.mk.injEq. -/

@@ -33,3 +33,7 @@ port_definition instMonadControlTOfPure with_native_code
 port_definition instMonadControlTOfMonadControl with_native_code
 port_definition controlAt with_native_code
 port_definition control with_native_code
+
+/- Open: forIn'_eq_forIn compares the results of looping with and without an
+explicit membership witness. funextFromForInEq specializes the unrestricted
+loop operation to obtain dependent function extensionality. -/

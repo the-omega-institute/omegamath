@@ -534,6 +534,14 @@ theorem prefixEqualityOfCons (inject : type_of% @List.cons.injEq.{u}) : PrefixEq
       exact (inject a (as ++ xs) b (bs ++ ys)).trans
         (congrArg (fun r : Prop => a = b ∧ r) (ih bs xs ys (Nat.succ.inj eq)))
 
+/-- Adding one is the successor case, so the family of cancellations gives the pinned rule. -/
+theorem successorIffAddCancel : (type_of% @Nat.succ.injEq) ↔ AddCancel :=
+  ⟨addCancelOfSucc, fun cancel a b => cancel 1 a b⟩
+
+/-- Prefixes of length one recover exactly the two-field constructor comparison. -/
+theorem consIffPrefixEquality : (type_of% @List.cons.injEq.{u}) ↔ PrefixEquality.{u} :=
+  ⟨prefixEqualityOfCons, fun prefixes {_} x xs y ys => prefixes [x] [y] xs ys rfl⟩
+
 end ConstructorNormalization
 
 namespace ContainerEquality

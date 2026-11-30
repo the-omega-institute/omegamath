@@ -1221,3 +1221,12 @@ port_definition Lean.Syntax.node6 with_native_code keeping_private_names with_pi
 
 port_definition Substring.Raw.bsize.match_1 with_native_code keeping_private_names with_pinned_visibility
 port_definition Substring.Raw.bsize with_native_code keeping_private_names with_pinned_visibility
+
+/- Open original interfaces in Init.Prelude.
+
+funext equates functions with pointwise equal values on every dependent fiber.
+The pinned proof factors evaluation through the quotient by pointwise equality.
+Pi.instNonempty combines the nonemptiness of every fiber into a nonempty dependent
+function space. At Type-valued fibers its full statement is equivalent to the
+propositional axiom of choice. For Prop-valued fibers it has the constructive
+implementation PropositionalChoice.productsIntoProp. -/

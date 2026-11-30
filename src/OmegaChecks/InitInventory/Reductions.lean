@@ -245,7 +245,8 @@ private def replayWitnesses (env : Environment) : IO Unit := do
     [``ClassicalOrderDecisions.fromLawfulBEq, ``ClassicalOrderDecisions.fromLawfulOrd,
       ``ClassicalOrderDecisions.lawfulEqualityResults, ``ClassicalOrderDecisions.lawfulOrderingResults] ++
     ContainerEquality.witnesses.map (fun row => row.2.2) ++
-    [``ConstructorNormalization.propextOfDecision, ``ConstructorNormalization.addCancelOfSucc,
+    [``ConstructorNormalization.propextOfDecision, ``ConstructorNormalization.successorIffAddCancel,
+     ``ConstructorNormalization.consIffPrefixEquality, ``ConstructorNormalization.addCancelOfSucc,
      ``ConstructorNormalization.prefixEqualityOfCons] ++
     [``EmbeddingRange.ofExists, ``EmbeddingRange.ofLeftInverse, ``EmbeddingRange.existsIff, ``EmbeddingRange.leftInverseIff,
       ``LexicographicOrder.ofListNotLE, ``LexicographicOrder.ofArrayNotLE, ``LexicographicOrder.ofVectorNotLE,
