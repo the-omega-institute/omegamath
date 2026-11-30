@@ -6,11 +6,16 @@ Authors: Paul Reichert
 module
 prelude
 public import OmegaInit.Data.Iterators.Combinators.FlatMap
+public import OmegaInit.Data.Iterators.Combinators.FilterMap
+public import OmegaInit.Data.Iterators.Consumers.Collect
 import all OmegaInit.Data.Iterators.Combinators.FlatMap
 import all OmegaInit.Data.Iterators.Combinators.Monadic.FlatMap
 import all OmegaInit.Data.Iterators.Combinators.FilterMap
 import OmegaInit.Data.Iterators.Lemmas.Combinators.FilterMap
+import OmegaInit.Data.Iterators.Lemmas.Combinators.Monadic.FilterMap
 import OmegaInit.Data.Iterators.Lemmas.Combinators.Monadic.FlatMap
+import OmegaInit.Data.List.Monadic
+import OmegaInit.Data.Option.Lemmas
 
 port_proof Std.Iterators.Types.Flatten.IsPlausibleStep.innerDone_flatMapM_pure
 port_proof Std.Iterators.Types.Flatten.IsPlausibleStep.innerDone_flatMap_pure
@@ -26,7 +31,7 @@ port_alternative_proof Std.Iterators.Types.Flatten.IsPlausibleStep.outerYield_fl
 port_proof Std.Iterators.Types.Flatten.IsPlausibleStep.outerYield_flatMap_pure
 port_proof Std.Iter.flatMap.eq_1 by_reflexivity
 port_proof Std.Iter.flatMapM.eq_1 by_reflexivity
-port_proof Std.Iter.step.eq_1 by_reflexivity exposing_proof
+port_proof Std.Iter.step.eq_1 by_constructive_rules exposing_proof keeping_private_names with_pinned_visibility
 port_definition Std.Iter.step_flatMapAfter.match_1 with_native_code with_pinned_visibility
 port_definition Std.Iter.step_flatMapAfterM.match_1 with_native_code with_pinned_visibility
 port_definition Std.Iter.step_flatMapAfterM.match_3 with_native_code with_pinned_visibility
@@ -35,6 +40,37 @@ port_definition Std.Iter.toList_flatMapAfterM.match_1 with_native_code with_pinn
 
 port_alternative_proof Std.Iter.step_flatMapAfter from OmegaChecks.InitPort.Alternatives.IteratorSlice
 port_alternative_proof Std.Iter.step_flatMap from OmegaChecks.InitPort.Alternatives.IteratorSlice
+
+port_private_declaration Std.Iter.flatMapAfter.eq_1 by_reflexivity exposing_proof
+port_private_declaration Std.Iter.flatMapAfterM.eq_1 by_reflexivity exposing_proof
+port_private_declaration Std.Iter.step_flatMapAfter.match_1.eq_1 by_reflexivity exposing_proof
+port_private_declaration Std.Iter.step_flatMapAfter.match_1.eq_2 by_reflexivity exposing_proof
+port_private_declaration Std.Iter.step_flatMapAfter.match_1.splitter by_constructive_rules keeping_private_names exposing_definition
+port_private_declaration Std.Iter.step_flatMapAfterM.match_1.eq_1 by_reflexivity exposing_proof
+port_private_declaration Std.Iter.step_flatMapAfterM.match_1.eq_2 by_reflexivity exposing_proof
+port_private_declaration Std.Iter.step_flatMapAfterM.match_1.eq_3 by_reflexivity exposing_proof
+port_private_declaration Std.Iter.step_flatMapAfterM.match_1.splitter by_constructive_rules keeping_private_names exposing_definition
+port_private_declaration Std.Iter.step_flatMapAfterM.match_3.eq_1 by_reflexivity exposing_proof
+port_private_declaration Std.Iter.step_flatMapAfterM.match_3.eq_2 by_reflexivity exposing_proof
+port_private_declaration Std.Iter.step_flatMapAfterM.match_3.eq_3 by_reflexivity exposing_proof
+port_private_declaration Std.Iter.step_flatMapAfterM.match_3.splitter by_constructive_rules keeping_private_names exposing_definition
+port_private_declaration Std.Iter.step_flatMapAfterM.match_5.eq_1 by_reflexivity exposing_proof
+port_private_declaration Std.Iter.step_flatMapAfterM.match_5.eq_2 by_reflexivity exposing_proof
+port_private_declaration Std.Iter.step_flatMapAfterM.match_5.splitter by_constructive_rules keeping_private_names exposing_definition
+port_private_declaration Std.Iter.toList_flatMapAfterM.match_1.eq_1 by_reflexivity exposing_proof
+port_private_declaration Std.Iter.toList_flatMapAfterM.match_1.eq_2 by_reflexivity exposing_proof
+port_private_declaration Std.Iter.toList_flatMapAfterM.match_1.splitter by_constructive_rules keeping_private_names exposing_definition
+port_private_declaration Std.IterM.step_flatMapAfterM.match_1.eq_1 by_reflexivity exposing_proof
+port_private_declaration Std.IterM.step_flatMapAfterM.match_1.eq_2 by_reflexivity exposing_proof
+port_private_declaration Std.IterM.step_flatMapAfterM.match_1.eq_3 by_reflexivity exposing_proof
+port_private_declaration Std.IterM.step_flatMapAfterM.match_1.splitter by_constructive_rules keeping_private_names exposing_definition
+port_private_declaration Std.IterM.step_flatMapAfterM.match_3.eq_1 by_reflexivity exposing_proof
+port_private_declaration Std.IterM.step_flatMapAfterM.match_3.eq_2 by_reflexivity exposing_proof
+port_private_declaration Std.IterM.step_flatMapAfterM.match_3.splitter by_constructive_rules keeping_private_names exposing_definition
+port_private_declaration Std.Iter.step_filterMapWithPostcondition.match_3.eq_1 by_reflexivity exposing_proof
+port_private_declaration Std.Iter.step_filterMapWithPostcondition.match_3.eq_2 by_reflexivity exposing_proof
+port_private_declaration Std.Iter.step_filterMapWithPostcondition.match_3.eq_3 by_reflexivity exposing_proof
+port_private_declaration Std.Iter.step_filterMapWithPostcondition.match_3.splitter by_constructive_rules keeping_private_names exposing_definition
 
 /- IteratorStepLift.pureFlatMapAfterIffInitial and pureFlatMapIff compare the
 original step equations for a pure source and an arbitrary lawful target monad.
