@@ -1980,3 +1980,13 @@ attribute [default_instance] Omega.instHMod Omega.instHPow Omega.instPowNat Omeg
 attribute [default_instance] Omega.instHSMul Omega.instHAppendOfAppend Omega.instHOrElseOfOrElse Omega.instHAndThenOfAndThen
 attribute [default_instance] Omega.instHAndOfAndOp Omega.instHXorOfXorOp Omega.instHOrOfOrOp Omega.instHShiftLeftOfShiftLeft
 attribute [default_instance] Omega.instHShiftRightOfShiftRight
+
+port_direct_simp_rules
+
+port_defeq_tags
+
+port_grind_pattern Subtype.property
+port_grind_pattern Nat.ctorIdx_zero
+port_grind_pattern Nat.ctorIdx_succ
+port_grind_pattern Fin.isLt
+port_grind_pattern Char.valid

@@ -1157,3 +1157,32 @@ attribute [instance] Omega.Prod.lexLtDec Omega.instDecidableEqSigma Omega.instDe
 attribute [instance] Omega.instInhabitedPUnit Omega.instDecidableEqPUnit Omega.instHasEquivOfSetoid Omega.Std.LawfulLeftIdentity.toLeftIdentity
 attribute [instance] Omega.Std.LawfulRightIdentity.toRightIdentity Omega.Std.Identity.toLeftIdentity Omega.Std.Identity.toRightIdentity Omega.Std.LawfulIdentity.toIdentity
 attribute [instance] Omega.Std.LawfulIdentity.toLawfulLeftIdentity Omega.Std.LawfulIdentity.toLawfulRightIdentity Omega.Std.LawfulCommIdentity.toLawfulIdentity
+
+port_direct_simp_rules
+
+port_defeq_tags
+
+port_grind_pattern id.eq_1
+port_grind_pattern Thunk.mk.sizeOf_spec
+port_grind_pattern Sum.inl.sizeOf_spec
+port_grind_pattern Sum.inr.sizeOf_spec
+port_grind_pattern PSum.inl.sizeOf_spec
+port_grind_pattern PSum.inr.sizeOf_spec
+port_grind_pattern Sigma.mk.sizeOf_spec
+port_grind_pattern PSigma.mk.sizeOf_spec
+port_grind_pattern ForInStep.done.sizeOf_spec
+port_grind_pattern ForInStep.yield.sizeOf_spec
+port_grind_pattern DoResultPRBC.pure.sizeOf_spec
+port_grind_pattern DoResultPRBC.return.sizeOf_spec
+port_grind_pattern DoResultPRBC.break.sizeOf_spec
+port_grind_pattern DoResultPRBC.continue.sizeOf_spec
+port_grind_pattern DoResultPR.pure.sizeOf_spec
+port_grind_pattern DoResultPR.return.sizeOf_spec
+port_grind_pattern DoResultBC.break.sizeOf_spec
+port_grind_pattern DoResultBC.continue.sizeOf_spec
+port_grind_pattern DoResultSBC.pureReturn.sizeOf_spec
+port_grind_pattern DoResultSBC.break.sizeOf_spec
+port_grind_pattern DoResultSBC.continue.sizeOf_spec
+port_grind_pattern Task.pure.sizeOf_spec
+port_grind_pattern NonScalar.mk.sizeOf_spec
+port_grind_pattern PNonScalar.mk.sizeOf_spec

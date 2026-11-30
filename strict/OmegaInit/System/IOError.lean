@@ -141,3 +141,25 @@ port_definition instCoeStringError with_native_code keeping_private_names with_p
 port_definition instInhabitedError with_native_code keeping_private_names with_pinned_visibility
 
 attribute [instance] Omega.IO.Error._sizeOf_inst Omega.instInhabitedError Omega.instCoeStringError
+
+port_direct_simp_rules
+
+port_grind_pattern IO.Error.alreadyExists.sizeOf_spec
+port_grind_pattern IO.Error.otherError.sizeOf_spec
+port_grind_pattern IO.Error.resourceBusy.sizeOf_spec
+port_grind_pattern IO.Error.resourceVanished.sizeOf_spec
+port_grind_pattern IO.Error.unsupportedOperation.sizeOf_spec
+port_grind_pattern IO.Error.hardwareFault.sizeOf_spec
+port_grind_pattern IO.Error.unsatisfiedConstraints.sizeOf_spec
+port_grind_pattern IO.Error.illegalOperation.sizeOf_spec
+port_grind_pattern IO.Error.protocolError.sizeOf_spec
+port_grind_pattern IO.Error.timeExpired.sizeOf_spec
+port_grind_pattern IO.Error.interrupted.sizeOf_spec
+port_grind_pattern IO.Error.noFileOrDirectory.sizeOf_spec
+port_grind_pattern IO.Error.invalidArgument.sizeOf_spec
+port_grind_pattern IO.Error.permissionDenied.sizeOf_spec
+port_grind_pattern IO.Error.resourceExhausted.sizeOf_spec
+port_grind_pattern IO.Error.inappropriateType.sizeOf_spec
+port_grind_pattern IO.Error.noSuchThing.sizeOf_spec
+port_grind_pattern IO.Error.unexpectedEof.sizeOf_spec
+port_grind_pattern IO.Error.userError.sizeOf_spec

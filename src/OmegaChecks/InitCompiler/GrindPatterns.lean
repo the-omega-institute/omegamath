@@ -8,14 +8,17 @@ open Lean Meta.Grind
 
 namespace OmegaChecks.InitCompiler.GrindPatterns
 
-/-- Translate the published E-matching pattern. Grind's wildcard is
-an internal pattern token and has no corresponding kernel declaration. -/
+/-- E-matching interprets wildcard and arithmetic offset markers by their literal names. -/
+public def isPatternMarker (name : Name) : Bool :=
+  name == Name.mkSimple "[grind_dontcare]" || name == `Lean.Grind.offset
+
+/-- Translate a published E-matching rule and preserve its interpreted pattern markers. -/
 public def translate (rule : EMatchTheorem) : Except String EMatchTheorem := do
   let .decl decl := rule.origin | throw "expected a global grind declaration"
   unless rule.proof.isConstOf decl do
     throw s!"expected a named grind theorem for {decl}"
   let port := InitKernelPort.portName
-  let rename := fun n => if n == Name.mkSimple "[grind_dontcare]" then n else port n
+  let rename := fun n => if isPatternMarker n then n else port n
   let constraints ← rule.cnstrs.mapM fun
     | .notDefEq lhs rhs =>
       pure (.notDefEq lhs {rhs with expr := InitKernelPort.translate rename rhs.expr})

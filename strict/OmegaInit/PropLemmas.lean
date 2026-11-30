@@ -817,3 +817,7 @@ export _root_.Omega.Decidable (and_iff_not_not_or_not and_or_imp iff_congr_left 
 end Decidable
 
 attribute [instance] Omega.exists_prop_decidable Omega.forall_prop_decidable Omega.Decidable.predToBool Omega.instDecidablePredComp
+
+port_direct_simp_rules
+
+port_defeq_tags

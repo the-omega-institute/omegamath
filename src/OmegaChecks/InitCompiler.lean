@@ -1332,7 +1332,7 @@ private def installRuntimeExtern (src : Environment) (name : Name) : CoreM Unit 
       | _ => none
     for p in rule.patterns ++ operands do
       for n in p.getUsedConstants do
-        unless env.contains n || n == Name.mkSimple "[grind_dontcare]" do
+        unless env.contains n || GrindPatterns.isPatternMarker n do
           throwError "missing strict constant {n} in grind pattern for {ci.name}"
     ext.add (.ematch rule) .global
 
