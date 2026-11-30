@@ -25,3 +25,4 @@ public import OmegaInit.Data.Nat.Power2
 public import OmegaInit.Data.Nat.Simproc
 public import OmegaInit.Data.Nat.Sqrt
 public import OmegaInit.Data.Nat.Package
+public import OmegaInit.Data.Nat.ToString

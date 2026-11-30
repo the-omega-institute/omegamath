@@ -127,7 +127,8 @@ public def defeqTagModule (owner : Name) : Bool :=
 
 /-- Modules that publish direct, named simp theorems at their defining sites. -/
 public def directSimpModule (owner : Name) : Bool :=
-  [`OmegaInit.Data.Fin.Package, `OmegaInit.Data.Bool, `OmegaInit.Data.Order.PackageFactories,
+  [`OmegaInit.Data.Array.MinMax, `OmegaInit.Data.Nat.ToString,
+    `OmegaInit.Data.Fin.Package, `OmegaInit.Data.Bool, `OmegaInit.Data.Order.PackageFactories,
     `OmegaInit.Data.Array.Erase, `OmegaInit.Data.Array.InsertIdx, `OmegaInit.Data.Vector.Extract, `OmegaInit.Data.Vector.InsertIdx, `OmegaInit.Data.BitVec.Bootstrap, `OmegaInit.Data.BitVec.Bitblast, `OmegaInit.Data.BitVec.Lemmas, `OmegaInit.Data.ByteArray.Basic, `OmegaInit.Data.ByteArray.Lemmas,
     `OmegaInit.Data.List.Basic, `OmegaInit.Data.List.Lemmas, `OmegaInit.Data.List.Nat.Basic, `OmegaInit.Data.List.Nat.Erase,
     `OmegaInit.Data.List.Nat.InsertIdx, `OmegaInit.Data.List.Nat.Modify, `OmegaInit.Data.List.Sort.Basic, `OmegaInit.Data.List.SplitOn.Lemmas, `OmegaInit.Data.String.Substring, `OmegaInit.Data.String.Lemmas.Search, `OmegaInit.Data.String.Iterate, `OmegaInit.Data.String.Subslice, `OmegaInit.Data.String.Basic,

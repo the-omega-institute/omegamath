@@ -200,3 +200,5 @@ Bool.not_eq_true and Bool.not_eq_false equate propositions about Boolean tests.
 For Bool.beq_to_eq, Bool.not_eq_true' and Bool.not_eq_false', case analysis on the
 Boolean inputs reduces each entire rule to the two equalities in BooleanReflection.Mirror.
 Nat.le_zero_eq identifies the proposition a ≤ 0 with a = 0 for every natural a. -/
+
+port_proof bne_self_eq_false by_constructive_rules keeping_private_names with_pinned_visibility

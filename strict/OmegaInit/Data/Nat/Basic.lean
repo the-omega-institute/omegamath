@@ -948,6 +948,9 @@ port_private_declaration Nat.le_pred_iff_lt.match_1_1 by_constructive_rules keep
 port_proof Nat.le_pred_iff_lt by_constructive_rules keeping_private_names with_pinned_visibility
 port_proof Nat.le_pred_of_lt by_constructive_rules keeping_private_names with_pinned_visibility
 
+port_proof Nat.ne_zero_iff_zero_lt by_constructive_rules keeping_private_names with_pinned_visibility
+
 namespace Nat
 export _root_.Omega.Nat (instTransLe le_pred_iff_lt le_pred_of_lt lt_pred_iff)
+export _root_.Omega.Nat (ne_zero_iff_zero_lt)
 end Nat

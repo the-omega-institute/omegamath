@@ -1230,3 +1230,6 @@ Pi.instNonempty combines the nonemptiness of every fiber into a nonempty depende
 function space. At Type-valued fibers its full statement is equivalent to the
 propositional axiom of choice. For Prop-valued fibers it has the constructive
 implementation PropositionalChoice.productsIntoProp. -/
+
+port_definition Array.noConfusionType with_native_code keeping_private_names with_pinned_visibility
+port_definition Array.noConfusion with_native_code keeping_private_names with_pinned_visibility

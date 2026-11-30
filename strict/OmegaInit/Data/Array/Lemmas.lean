@@ -341,3 +341,18 @@ port_proof Array.append_inj_left' by_constructive_rules keeping_private_names wi
 port_proof Array.append_left_inj by_constructive_rules keeping_private_names with_pinned_visibility
 port_proof Array.append_inj_right by_constructive_rules keeping_private_names with_pinned_visibility
 port_proof Array.append_right_inj by_constructive_rules keeping_private_names with_pinned_visibility
+
+port_proof Array.foldl_congr by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof Array.foldlM_start_stop from OmegaChecks.InitPort.Alternatives.Array by_constructive_rules keeping_private_names
+port_proof Array.foldl_eq_foldl_extract by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Array.ne_empty_of_mem by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Array.push_ne_empty by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Array.replicate_succ_ne_empty by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Array.replicate_eq_empty_iff by_constructive_rules keeping_private_names with_pinned_visibility
+
+private theorem Omega.Array.nonemptyOfSuccessorSize {n : Omega.Nat} {α : Type u} {xs : Omega.Array α}
+    (h : Omega.Eq xs.size (Omega.Nat.add n (Omega.Nat.succ Omega.Nat.zero))) :
+    Omega.Ne xs Omega.Array.empty :=
+  fun empty => Omega.Nat.zero_ne_add_one n ((Omega.congrArg Omega.Array.size empty).symm.trans h)
+
+port_proof Array.ne_empty_of_size_eq_add_one using Omega.Array.nonemptyOfSuccessorSize

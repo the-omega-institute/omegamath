@@ -92,3 +92,13 @@ port_proof Nat.div_pos by_constructive_rules keeping_private_names with_pinned_v
 namespace Nat
 export _root_.Omega.Nat (div_pos)
 end Nat
+
+port_private_declaration Nat.base_induction._proof_1_1 using
+  fun _ h _ neg => neg (Omega.Nat.lt_trans Omega.Nat.zero_lt_one h)
+port_private_declaration Nat.base_induction._proof_1_2 using
+  fun _ h _ le _ neg => neg (Omega.Nat.lt_of_lt_of_le (Omega.Nat.lt_trans Omega.Nat.zero_lt_one h) le)
+port_proof Nat.base_induction by_constructive_rules keeping_private_names with_pinned_visibility
+
+namespace Nat
+export _root_.Omega.Nat (base_induction)
+end Nat

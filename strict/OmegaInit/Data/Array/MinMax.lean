@@ -1,0 +1,149 @@
+/-
+Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Paul Reichert
+-/
+module
+
+prelude
+public import OmegaInit.Data.Array.Lemmas
+import OmegaInit.Data.List.Lemmas
+import OmegaInit.Data.List.MinMax
+public import OmegaInit.Data.Order.Classes
+import OmegaInit.Data.Array.Bootstrap
+import OmegaInit.Data.Array.DecidableEq
+import OmegaInit.Data.List.TakeDrop
+import OmegaInit.Data.Order.Lemmas
+
+/-- Keep the pinned emptiness decision available to the specializing compiler at this module. -/
+@[noinline] private def Omega.Array.extremaDecideEmpty {α : Type u} (xs : Omega.Array α) :=
+  Omega.Array.instDecidableEqEmp xs
+
+private theorem Omega.Array.extremaDecideEmpty_eq :
+    Omega.Eq (@Omega.Array.instDecidableEqEmp.{u}) (@Omega.Array.extremaDecideEmpty.{u}) := Omega.rfl
+
+attribute [local csimp] Omega.Array.extremaDecideEmpty_eq
+
+port_private_declaration Array.min._proof_1 by_constructive_rules keeping_private_names
+port_definition Array.max with_native_code keeping_private_names with_pinned_visibility
+port_definition Array.max? with_native_code keeping_private_names with_pinned_visibility
+port_proof List.min_toArray._proof_2 by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof List.max_toArray from OmegaChecks.InitPort.Alternatives.ListMinMax by_constructive_rules keeping_private_names
+port_alternative_proof List.max?_toArray from OmegaChecks.InitPort.Alternatives.ListMinMax by_constructive_rules keeping_private_names
+port_proof Array.foldl_max by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration Array.max?_eq_some_max.match_1_1 keeping_private_names
+port_proof Array.max?_eq_some_max by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Array.foldl_max_eq_max by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Array.min with_native_code keeping_private_names with_pinned_visibility
+port_definition Array.min? with_native_code keeping_private_names with_pinned_visibility
+port_alternative_proof List.min_toArray from OmegaChecks.InitPort.Alternatives.ListMinMax by_constructive_rules keeping_private_names
+port_alternative_proof List.min?_toArray from OmegaChecks.InitPort.Alternatives.ListMinMax by_constructive_rules keeping_private_names
+port_proof Array.foldl_min by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration Array.min?_eq_some_min.match_1_1 keeping_private_names
+port_proof Array.min?_eq_some_min by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Array.foldl_min_eq_min by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Array.isSome_max?_iff by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Array.get_max? by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Array.isSome_min?_iff by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Array.get_min? by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Array.max?_toList by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Array.isSome_max?_of_mem by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Array.isSome_max?_of_ne_empty by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Array.min?_toList by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Array.isSome_min?_of_mem by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Array.isSome_min?_of_ne_empty by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof Array.max?_eq_some_iff from OmegaChecks.InitPort.Alternatives.SequenceExtrema by_constructive_rules keeping_private_names
+port_proof Array.le_max_of_mem by_constructive_rules keeping_private_names with_pinned_visibility
+port_cbv_eval_reverse Omega.Array.min?_toList
+port_proof Array.le_min?_iff by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Array.le_min_iff by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Array.max?_empty by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Array.max?_eq_none_iff by_constructive_rules keeping_private_names with_pinned_visibility
+port_cbv_eval_reverse Omega.Array.max?_toList
+port_proof Array.max?_le_iff by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Array.max?_mem by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Array.max?_replicate by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Array.max?_replicate_of_pos by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Array.max?_singleton by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Array.max?_singleton_append by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Array.max?_singleton_append' by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration Array.max_eq_get_max?.match_1_1 keeping_private_names
+port_proof Array.max_eq_get_max? by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof Array.max_eq_iff from OmegaChecks.InitPort.Alternatives.SequenceExtrema by_constructive_rules keeping_private_names
+port_proof Array.min_toList._proof_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Array.max_toList by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Array.min_eq_min_toList._proof_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Array.max_eq_max_toList by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Array.max_le_iff by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Array.max_mem by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Array.max_replicate by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Array.min?_empty by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Array.min?_eq_none_iff by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof Array.min?_eq_some_iff from OmegaChecks.InitPort.Alternatives.SequenceExtrema by_constructive_rules keeping_private_names
+port_proof Array.min?_mem by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Array.min?_replicate by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Array.min?_replicate_of_pos by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Array.min?_singleton by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Array.min?_singleton_append by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Array.min?_singleton_append' by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration Array.min_eq_get_min?.match_1_1 keeping_private_names
+port_proof Array.min_eq_get_min? by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof Array.min_eq_iff from OmegaChecks.InitPort.Alternatives.SequenceExtrema by_constructive_rules keeping_private_names
+port_proof Array.min_toList by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Array.min_eq_min_toList by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Array.min_le_of_mem by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Array.min_mem by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Array.min_replicate by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof List.min_eq_min_toArray._proof_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof List.max_eq_max_toArray by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof List.min_eq_min_toArray by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Array.max.congr_simp by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Array.min.congr_simp by_constructive_rules keeping_private_names with_pinned_visibility
+
+port_private_declaration Array.max_singleton by_constructive_rules keeping_private_names
+port_private_declaration Array.min.eq_1 by_constructive_rules keeping_private_names
+-- Array.max_replicate._simp_1_1 requires equality of logically equivalent propositions (propext).
+-- List.min_toArray._simp_1 requires equality of logically equivalent propositions (propext).
+-- Array.min._simp_1 requires equality of logically equivalent propositions (propext).
+port_private_declaration Array.min?.eq_1 by_constructive_rules keeping_private_names
+port_private_declaration Array.max?.eq_1 by_constructive_rules keeping_private_names
+port_private_declaration Array.min_singleton by_constructive_rules keeping_private_names
+-- Array.min_replicate._simp_1_1 requires equality of logically equivalent propositions (propext).
+port_private_declaration Array.max.eq_1 by_constructive_rules keeping_private_names
+
+port_direct_simp_rules
+port_grind_pattern List.min_toArray
+port_grind_pattern Array.min_toList
+port_grind_pattern List.min?_toArray
+port_grind_pattern Array.min?_toList
+port_grind_pattern List.max_toArray
+port_grind_pattern Array.max_toList
+port_grind_pattern List.max?_toArray
+port_grind_pattern Array.max?_toList
+port_grind_pattern Array.min?_empty
+port_grind_pattern Array.min?_singleton
+port_grind_pattern Array.min?_eq_none_iff
+port_grind_pattern Array.isSome_min?_iff
+port_grind_pattern Array.isSome_min?_of_mem
+port_grind_pattern Array.min?_replicate_of_pos
+port_grind_pattern Array.max?_empty
+port_grind_pattern Array.max?_singleton
+port_grind_pattern Array.max?_eq_none_iff
+port_grind_pattern Array.isSome_max?_iff
+port_grind_pattern Array.isSome_max?_of_mem
+port_grind_pattern Array.max?_replicate_of_pos
+port_grind_pattern Array.get_min?
+port_grind_pattern Array.min_mem
+port_grind_pattern Array.min_le_of_mem
+port_grind_pattern Array.min_replicate
+port_grind_pattern Array.get_max?
+port_grind_pattern Array.max_mem
+port_grind_pattern Array.le_max_of_mem
+port_grind_pattern Array.max_replicate
+
+-- Pinned simp compiles each following logical equivalence or negation into a proposition
+-- equality using propext. Their source theorems are available with the original types.
+-- Array.min?_eq_none_iff._simp_1
+-- Array.isSome_min?_iff._simp_1
+-- Array.max?_eq_none_iff._simp_1
+-- Array.isSome_max?_iff._simp_1

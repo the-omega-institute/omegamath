@@ -146,7 +146,8 @@ private def hasPinnedUnbox (owner : Name) : Bool :=
     `OmegaInit.Data.Range.Polymorphic.RangeIterator, `OmegaInit.Data.Slice.Array.Iterator].contains owner
 
 private def hasPinnedGrindPatterns (owner : Name) : Bool :=
-  #[`OmegaInit.Data.Array.Erase, `OmegaInit.Data.Array.InsertIdx, `OmegaInit.Data.Vector.Extract, `OmegaInit.Data.Vector.InsertIdx,
+  #[`OmegaInit.Data.Array.MinMax, `OmegaInit.Data.Nat.ToString,
+    `OmegaInit.Data.Array.Erase, `OmegaInit.Data.Array.InsertIdx, `OmegaInit.Data.Vector.Extract, `OmegaInit.Data.Vector.InsertIdx,
     `OmegaInit.Data.List.Nat.Basic, `OmegaInit.Data.List.Nat.Count, `OmegaInit.Data.List.Nat.Erase,
     `OmegaInit.Data.List.Nat.InsertIdx, `OmegaInit.Data.List.Lemmas, `OmegaInit.Data.List.Pairwise,
     `OmegaInit.Data.Char.Ordinal, `OmegaInit.Data.FloatArray.Basic, `OmegaInit.Data.Range.Basic,
@@ -154,7 +155,7 @@ private def hasPinnedGrindPatterns (owner : Name) : Bool :=
 
 private def hasPinnedDeprecations (owner : Name) : Bool :=
   hasPartialLexicographicOrder owner ||
-    #[`OmegaInit.Core, `OmegaInit.Data.Char.Lemmas, `OmegaInit.Data.List.Pairwise, `OmegaInit.Data.Int.Gcd, `OmegaInit.Data.Int.ToString, `OmegaInit.Data.Order.MinMaxOn, `OmegaInit.Data.Order.LemmasExtra, `OmegaInit.Data.List.SplitOn.Basic, `OmegaInit.Data.List.SplitOn.Lemmas,
+    #[`OmegaInit.Data.Nat.ToString, `OmegaInit.Core, `OmegaInit.Data.Char.Lemmas, `OmegaInit.Data.List.Pairwise, `OmegaInit.Data.Int.Gcd, `OmegaInit.Data.Int.ToString, `OmegaInit.Data.Order.MinMaxOn, `OmegaInit.Data.Order.LemmasExtra, `OmegaInit.Data.List.SplitOn.Basic, `OmegaInit.Data.List.SplitOn.Lemmas,
       `OmegaInit.Data.String.Lemmas.Slice,
       `OmegaInit.Data.Iterators.Consumers.Monadic.Partial, `OmegaInit.Data.Stream, `OmegaInit.Omega.IntList].contains owner
 
@@ -714,6 +715,7 @@ private def checkElaboration (env full : Environment) (reference? : Option Envir
       continue
     if owner == `OmegaInit.Data.ByteArray.Bootstrap && ext == Meta.funIndInfoExt.name then
       continue
+    if owner == `OmegaInit.Data.Nat.ToString && ext == Meta.Grind.normExt.ext.name then continue
     if hasPinnedGrindPatterns owner &&
         ext == Meta.Grind.grindExt.ext.name then continue
     if #[`OmegaInit.Ext, `OmegaInit.Data.FloatArray.Basic].contains owner && ext == Meta.Ext.extExtension.ext.name then continue
@@ -737,7 +739,7 @@ private def checkElaboration (env full : Environment) (reference? : Option Envir
       continue
     if hasPinnedDeprecations owner && ext == Linter.deprecatedAttr.ext.name then
       continue
-    if #[`OmegaInit.Data.Iterators.Lemmas.Producers.List, `OmegaInit.Data.String.Lemmas.Modify].contains owner &&
+    if #[`OmegaInit.Data.Iterators.Lemmas.Producers.List, `OmegaInit.Data.String.Lemmas.Modify, `OmegaInit.Data.Array.MinMax].contains owner &&
         ext == Meta.Tactic.Cbv.cbvEvalExt.ext.name then
       continue
     unless entries.isEmpty || supportedExtension ext do
@@ -1009,6 +1011,28 @@ private def checkCbvRules (strict pinned : Environment) (idx officialIdx : Modul
         sameCbvRule entry (← compile strict name) && sameCbvRule source (← compile pinned source.origin) do
       throw <| IO.userError s!"cbv registration differs for {name}"
     checkRewriteEquationType strict pinned name
+
+/-- The array extrema register the inverse of each list conversion for call-by-value evaluation. -/
+private def checkArrayExtremaCbv (strict pinned : Environment) (idx officialIdx : ModuleIdx) : IO Unit := do
+  let ext := Meta.Tactic.Cbv.cbvEvalExt.ext
+  let expected := ext.getModuleEntries pinned officialIdx
+  let actual := ext.getModuleEntries strict idx
+  unless expected.size == 2 && actual.size == expected.size do throw <| IO.userError "missing array extrema cbv rules"
+  for a in actual, b in expected do
+    let .global x := a | throw <| IO.userError "expected global array cbv rule"
+    let .global y := b | throw <| IO.userError "expected global pinned array cbv rule"
+    let some inv := y.thm.declName | throw <| IO.userError "missing pinned inverse cbv theorem"
+    let target := InitKernelPort.portName inv
+    let recompile (env : Environment) (n : Name) :=
+      (Meta.Sym.Simp.mkTheoremFromDecl n).run'.toIO'
+        {fileName := "<array extrema cbv>", fileMap := default} {env := withImportedClasses env}
+    unless [`Array.min?_toList, `Array.max?_toList].contains y.origin &&
+        x.origin == InitKernelPort.portName y.origin && x.appFn == InitKernelPort.portName y.appFn &&
+        inv == y.origin ++ `_cbv_eval_1 && x.thm.declName == some target &&
+        strict.getModuleIdxFor? target == some idx && pinned.getModuleIdxFor? inv == some officialIdx &&
+        sameCbvRule x {x with thm := ← recompile strict target} &&
+        sameCbvRule y {y with thm := ← recompile pinned inv} do
+      throw <| IO.userError s!"incorrect reverse cbv rule for {y.origin}"
 
 /-- Compare the stored rewrite, including its owner, indexing, orientation and proof. -/
 private def checkSimpTheorem (strict pinned : Environment) (idx officialIdx : ModuleIdx)
@@ -1311,6 +1335,19 @@ def check (strict : Environment) (full? : Option Environment := none) : IO (Arra
             actual.all (fun n => strict.getModuleIdxFor? n == some idx && (IR.findEnvDecl strict n).isSome) do
           throw <| IO.userError "incorrect bitvector literal declaration metadata"
       checkElaboration strict full (some pinned) port idx
+      if port == `OmegaInit.Data.Nat.ToString then
+        let some i := reference.getModuleIdx? official | throw <| IO.userError "missing pinned natural digit rules"
+        let ext := Meta.Grind.normExt.ext
+        let actual := ext.getModuleEntries strict idx
+        let expected := ext.getModuleEntries reference i
+        unless actual.size == expected.size do throw <| IO.userError "natural digit normalization rule count differs"
+        for (a, b) in actual.zip expected do
+          let .global (.thm rule) := a | throw <| IO.userError "expected a grind normalization theorem"
+          let .global (.thm pinnedRule) := b | throw <| IO.userError "expected a pinned normalization theorem"
+          checkSimpTheorem strict reference idx i rule pinnedRule
+      if port == `OmegaInit.Data.Array.MinMax then
+        let some i := reference.getModuleIdx? official | throw <| IO.userError "missing pinned array extrema"
+        checkArrayExtremaCbv strict reference idx i
       if port == `OmegaInit.Grind.Ext || (port == `OmegaInit.Ext && strict.contains `Omega.Prod.ext) then
         let some officialIdx := reference.getModuleIdx? official | throw <| IO.userError s!"missing {official}"
         checkExt strict reference idx officialIdx

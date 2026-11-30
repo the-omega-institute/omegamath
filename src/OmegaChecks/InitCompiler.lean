@@ -46,6 +46,12 @@ builtin_initialize
   let decl : Ident := ⟨stx[1]⟩
   elabCommand (← `(attribute [simp ↓] $decl))
 
+/-- Register the pinned right-to-left evaluation rule, including Lean's generated inverse. -/
+@[command_parser, builtin_command_parser] def cbvEvalReverse := leading_parser "port_cbv_eval_reverse " >> ident
+@[builtin_command_elab cbvEvalReverse] def elabCbvEvalReverse : CommandElab := fun stx => do
+  let decl : Ident := ⟨stx[1]⟩
+  elabCommand (← `(attribute [cbv_eval ←] $decl))
+
 /-- Apply Lean's norm_cast elimination attribute in the strict prelude parser. -/
 @[command_parser, builtin_command_parser] def normCastElim := leading_parser "port_norm_cast_elim " >> ident
 @[builtin_command_elab normCastElim] def elabNormCastElim : CommandElab := fun stx => do
@@ -896,6 +902,22 @@ private def installRuntimeExtern (src : Environment) (name : Name) : CoreM Unit 
     let name := InitKernelPort.portName original
     unless InitKernelPort.hasPortedSimpProof rule env.containsOnBranch do continue
     modifyEnv fun e => Meta.simpExtension.addEntry e (.thm (InitKernelPort.translateSimpRule rule name post inv))
+
+/-- Restore the pinned named equations for grind normalization at the defining module. -/
+@[command_parser, builtin_command_parser] def portGrindNorm := leading_parser "port_grind_norm_rules"
+
+@[builtin_command_elab portGrindNorm] def elabPortGrindNorm : CommandElab := fun _ => do
+  let owner := (← getMainModule).replacePrefix `OmegaInit `Init
+  let reference ← pinnedEnvironment #[{module := owner}] .exported
+  let idx := (reference.getModuleIdx? owner).get!
+  let ext := Meta.Grind.normExt
+  for entry in ext.ext.getModuleEntries reference idx do
+    let .global (.thm rule) := entry | throwError "expected a global grind normalization rule"
+    let .decl original post inv := rule.origin | throwError "expected a named normalization equation"
+    let name := InitKernelPort.portName original
+    unless rule.proof.isConstOf original && (← getEnv).containsOnBranch name do
+      throwError "missing direct grind normalization proof for {original}"
+    modifyEnv fun e => ext.addEntry e (.thm (InitKernelPort.translateSimpRule rule name post inv))
 
 /-- Restore the public matcher and structural equation data used by unfolding clients. -/
 @[command_parser, builtin_command_parser] def portEquationMetadata := leading_parser

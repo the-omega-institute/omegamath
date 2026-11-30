@@ -5,6 +5,7 @@ Authors: Parikshit Khanna, Jeremy Avigad, Leonardo de Moura, Floris van Doorn, M
 -/
 module
 prelude
+import OmegaInit.Data.Nat.Basic
 public import OmegaInit.Data.List.Basic
 import OmegaInit.Data.List.Lemmas
 import OmegaInit.Data.Option.Lemmas
@@ -69,3 +70,14 @@ port_proof List.min?_mem by_constructive_rules keeping_private_names with_pinned
 port_alternative_proof List.min?_eq_some_iff from OmegaChecks.InitPort.Alternatives.SequenceExtrema by_constructive_rules keeping_private_names
 port_proof List.isSome_min?_of_mem by_constructive_rules keeping_private_names with_pinned_visibility
 port_proof List.min?_cons by_constructive_rules keeping_private_names with_pinned_visibility
+
+port_proof List.foldl_max by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof List.foldl_min by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof List.isSome_max?_iff from OmegaChecks.InitPort.Alternatives.ListMinMax by_constructive_rules keeping_private_names
+port_alternative_proof List.isSome_min?_iff from OmegaChecks.InitPort.Alternatives.ListMinMax by_constructive_rules keeping_private_names
+port_proof List.isSome_max?_of_ne_nil by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof List.isSome_min?_of_ne_nil by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof List.max?_eq_none_iff by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof List.max?_replicate by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof List.min?_eq_none_iff by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof List.min?_replicate by_constructive_rules keeping_private_names with_pinned_visibility

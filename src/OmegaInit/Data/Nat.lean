@@ -20,6 +20,7 @@ public import OmegaInit.Data.Nat.PowMod
 public import OmegaInit.Data.Nat.Power2
 public import OmegaInit.Data.Nat.Simproc
 public import OmegaInit.Data.Nat.Sqrt
+public import OmegaInit.Data.Nat.ToString
 
 /-! Namespace aliases to the pinned public interface. -/
 public section
