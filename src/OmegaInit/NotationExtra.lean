@@ -2,6 +2,7 @@ module
 public import Init.NotationExtra
 public import OmegaInit.Conv
 public import OmegaInit.Data.Array.Basic
+public import OmegaInit.Data.List.Notation
 public import OmegaInit.GetElem
 public import OmegaInit.Meta.Defs
 public import OmegaInit.Notation
