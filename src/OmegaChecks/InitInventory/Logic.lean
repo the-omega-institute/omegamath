@@ -873,6 +873,14 @@ theorem inhabitedPropExtOfProofHEq (proofHEq : type_of% @proof_irrel_heq) :
     InhabitedPropExt :=
   fun _ hp => type_eq_of_heq (proofHEq hp True.intro)
 
+/-- Transport along equality of the inhabited types leaves two proofs of the same proposition. -/
+theorem proofHEqIffInhabitedPropExt : (type_of% @proof_irrel_heq) ↔ InhabitedPropExt := by
+  refine ⟨inhabitedPropExtOfProofHEq, ?_⟩
+  intro normalize p q hp hq
+  have eq := (normalize p hp).trans (normalize q hq).symm
+  cases eq
+  exact HEq.rfl
+
 theorem inhabitedPropExtOfEqTrue (eqTrue : type_of% @eq_true_eq_id) :
     InhabitedPropExt :=
   fun p hp => ((congrFun eqTrue p).mpr hp).symm

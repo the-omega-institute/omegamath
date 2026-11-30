@@ -171,3 +171,32 @@ port_proof ite_eq_right_of_eq_false using Omega.iteRightOfEqFalse
 namespace Bool
 export _root_.Omega.Bool (not_eq_eq_eq_not)
 end Bool
+
+/- Open original interfaces in Init.SimpLemmas.
+
+and_false, false_and, and_self, and_true, true_and, false_or, or_false, or_self,
+or_true, true_or, false_iff, iff_false, iff_self, iff_true, true_iff, false_implies,
+true_implies, implies_true, not_false_eq_true and not_true_eq_false equate a
+compound proposition with its simplification. instAssociativeAnd, instAssociativeOr,
+instIdempotentOpAnd, instIdempotentOpOr, instLawfulIdentityAndTrue and
+instLawfulIdentityOrFalse require equalities of propositions in their fields.
+
+forall_congr, forall_false, forall_prop_domain_congr, implies_congr_ctx,
+implies_dep_congr_ctx and pi_congr equate quantified types. Their conclusions
+include equalities between function types with varying fibers. Lean.arrow_true,
+Lean.arrow_true_congr, Lean.false_arrow, Lean.false_arrow_congr, Lean.true_arrow,
+Lean.true_arrow_congr, Lean.true_arrow_congr_left and Lean.true_arrow_congr_right
+identify the pinned Arrow type with a proposition.
+
+eq_true and eq_true_of_decide identify inhabited propositions with True. eq_false,
+eq_false' and eq_false_of_decide identify refuted propositions with False. The
+premises for their decision variants can use the decision built from the given
+proof or refutation. decide_eq_true_eq implies extensionality for decidable
+propositions. eq_self at the Boolean value true requires (true = true) = True.
+heq_eq_eq equates heterogeneous and homogeneous identity propositions.
+
+not_decide_eq_true, Bool.and_eq_true, Bool.or_eq_true, Bool.not_beq_to_not_eq,
+Bool.not_eq_true and Bool.not_eq_false equate propositions about Boolean tests.
+For Bool.beq_to_eq, Bool.not_eq_true' and Bool.not_eq_false', case analysis on the
+Boolean inputs reduces each entire rule to the two equalities in BooleanReflection.Mirror.
+Nat.le_zero_eq identifies the proposition a ≤ 0 with a = 0 for every natural a. -/

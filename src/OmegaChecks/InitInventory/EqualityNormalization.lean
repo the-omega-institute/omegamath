@@ -68,6 +68,17 @@ theorem mirrorOfNotFalse (rule : type_of% @Bool.not_eq_false') : Mirror :=
 theorem mirrorOfBEq (rule : type_of% @Bool.beq_to_eq) : Mirror :=
   ⟨(rule false false).symm, (rule true false).symm⟩
 
+/-- The two Boolean proposition equalities suffice for all rows of each pinned rule. -/
+theorem mirrorIffNotTrue : Mirror ↔ (type_of% @Bool.not_eq_true') :=
+  ⟨fun h b => by cases b <;> first | exact h.1.symm | exact h.2.symm, mirrorOfNotTrue⟩
+
+theorem mirrorIffNotFalse : Mirror ↔ (type_of% @Bool.not_eq_false') :=
+  ⟨fun h b => by cases b <;> first | exact h.1 | exact h.2, mirrorOfNotFalse⟩
+
+theorem mirrorIffBEq : Mirror ↔ (type_of% @Bool.beq_to_eq) :=
+  ⟨fun h a b => by cases a <;> cases b <;> first | rfl | exact h.1.symm | exact h.2.symm,
+    mirrorOfBEq⟩
+
 private theorem matched {b : Bool} (h : b = true) : ((b = true) = True) ↔ TrueBit := by
   cases h
   exact Iff.rfl

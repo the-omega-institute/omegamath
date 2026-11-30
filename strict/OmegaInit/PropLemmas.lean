@@ -659,3 +659,15 @@ port_proof Decidable.not_or_of_imp by_constructive_rules keeping_private_names w
 namespace Decidable
 export _root_.Omega.Decidable (not_or_of_imp)
 end Decidable
+
+/- Open original interfaces in Init.PropLemmas.
+
+and_congr_left_eq and and_congr_right_eq identify conjunctions when the other
+conjunct implies equality of the varying propositions. The strict and_congr_left
+and and_congr_right give the corresponding equivalences.
+
+proof_irrel_heq and eq_true_eq_id each identify any inhabited proposition with
+True. For proof_irrel_heq, equality of the types of heterogeneously equal proofs
+gives that identity. Conversely, identifying both inhabited types with True gives
+the full proof_irrel_heq rule by transport. eq_true_eq_id additionally equates
+two functions from Prop to Prop. The original types remain open. -/
