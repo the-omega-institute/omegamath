@@ -406,6 +406,21 @@ port_private_declaration Array.popWhile.eq_1 by_constructive_rules keeping_priva
 port_proof Array.popWhile_empty by_reflexivity
 port_proof Array.toArrayAux_eq by_constructive_rules keeping_private_names with_pinned_visibility
 
+@[noinline] private def arrayFix := @Omega.WellFounded.Nat.fix
+
+port_private_declaration Array.allDiffAuxAux.match_1 by_constructive_rules keeping_private_names
+port_private_declaration Array.allDiffAuxAux._f by_constructive_rules keeping_private_names
+port_structural_code private Array.allDiffAuxAux on_arg 5 keeping_private_names
+port_private_declaration Array.allDiffAux._proof_1 by_constructive_rules keeping_private_names
+port_private_declaration Array.allDiffAux keeping_private_names with_native_fix arrayFix
+port_definition Array.allDiff with_native_code keeping_private_names with_pinned_visibility
+
+port_alternative_definition Array.anyMUnsafe from OmegaChecks.InitPort.Alternatives.ArrayWord
+port_alternative_definition Array.foldlMUnsafe from OmegaChecks.InitPort.Alternatives.WordFold
+port_alternative_definition Array.foldrMUnsafe from OmegaChecks.InitPort.Alternatives.WordFold
+port_alternative_definition Array.forIn'Unsafe from OmegaChecks.InitPort.Alternatives.WordForIn
+port_alternative_definition Array.modifyMUnsafe from OmegaChecks.InitPort.Alternatives.ArrayWord
+
 port_direct_simp_rules
 port_defeq_tags
 attribute [instance] Omega.Array.instMembership

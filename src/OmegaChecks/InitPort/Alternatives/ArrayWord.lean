@@ -27,4 +27,6 @@ public def Array.anyMUnsafe {α : Type u} {m : Type → Type w} [Monad m]
     (p : α → m Bool) (xs : _root_.Array α) (start := 0) (stop := xs.size) : m Bool :=
   anyEntry xs.size start stop fun j last => anyLoop p xs (.ofNat last) (last - j) (.ofNat j)
 
+public def Array.modifyMUnsafe : type_of% @_root_.Array.modifyMUnsafe := @_root_.Array.modifyM
+
 end OmegaChecks.InitPort.Alternatives
