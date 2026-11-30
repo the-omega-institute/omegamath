@@ -379,3 +379,9 @@ port_definition Nat.divExact with_native_code keeping_private_names with_pinned_
 namespace Nat
 export _root_.Omega.Nat (divExact)
 end Nat
+
+port_proof Nat.mod_lt_of_lt by_constructive_rules keeping_private_names with_pinned_visibility
+
+namespace Nat
+export _root_.Omega.Nat (mod_lt_of_lt)
+end Nat

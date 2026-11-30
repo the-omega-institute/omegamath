@@ -989,3 +989,10 @@ attribute [instance] Omega.Nat.instNeZeroHPow Omega.Nat.instMax
 namespace Nat
 export _root_.Omega.Nat (instNeZeroHPow)
 end Nat
+
+port_proof Nat.sub_lt_of_lt by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Nat.lt_or_lt_of_ne by_constructive_rules keeping_private_names with_pinned_visibility
+
+namespace Nat
+export _root_.Omega.Nat (sub_lt_of_lt lt_or_lt_of_ne)
+end Nat
