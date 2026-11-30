@@ -566,3 +566,9 @@ port_defeq_tags
 
 port_grind_pattern BitVec.DivModState.mk.sizeOf_spec
 port_grind_pattern BitVec.DivModArgs.mk.sizeOf_spec
+
+port_alternative_proof BitVec.msb_sub from OmegaChecks.InitPort.Alternatives.Word.Bitblast by_constructive_rules keeping_private_names
+
+port_alternative_proof BitVec.slt_eq_not_carry from OmegaChecks.InitPort.Alternatives.Word.Bitblast by_constructive_rules keeping_private_names
+
+port_proof BitVec.sle_eq_carry by_constructive_rules keeping_private_names with_pinned_visibility
