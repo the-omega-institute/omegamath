@@ -130,7 +130,8 @@ public import OmegaInit.Data.Range.Polymorphic.SInt
 public import OmegaInit.Data.Range.Polymorphic.NatLemmas
 public import OmegaInit.Data.Range.Polymorphic.PRange
 public import OmegaInit.Data.Array.Subarray.Split
-public import OmegaInit.Data.Slice.Array.Iterator
+public import OmegaInit.Data.Slice.Array
+public import OmegaInit.Data.Vector.Stream
 public import OmegaInit.Data.Slice.Operations
 public import OmegaInit.Data.String.Bootstrap
 public import OmegaInit.Data.String.Decode

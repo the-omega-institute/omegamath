@@ -120,12 +120,12 @@ public import OmegaInit.Data.Range.Polymorphic.Lemmas
 public import OmegaInit.Data.Range.Polymorphic.Map
 public import OmegaInit.Data.Range.Polymorphic.NatLemmas
 public import OmegaInit.Data.Range.Polymorphic.PRange
-public import OmegaInit.Data.Range.Polymorphic.Stream
 public import OmegaInit.Data.Range.Polymorphic.SInt
+public import OmegaInit.Data.Range.Polymorphic.Stream
 public import OmegaInit.Data.SInt
 public import OmegaInit.Data.SInt.Float
 public import OmegaInit.Data.SInt.Float32
-public import OmegaInit.Data.Slice.Array.Iterator
+public import OmegaInit.Data.Slice.Array
 public import OmegaInit.Data.Slice.Operations
 public import OmegaInit.Data.String.Bootstrap
 public import OmegaInit.Data.String.Decode
@@ -166,6 +166,7 @@ public import OmegaInit.Data.Vector.InsertIdx
 public import OmegaInit.Data.Vector.Lemmas
 public import OmegaInit.Data.Vector.Lex
 public import OmegaInit.Data.Vector.OfFn
+public import OmegaInit.Data.Vector.Stream
 public import OmegaInit.Dynamic
 public import OmegaInit.Ext
 public import OmegaInit.Grind.Config

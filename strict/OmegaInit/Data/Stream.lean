@@ -5,6 +5,7 @@ Authors: Sebastian Ullrich, Andrew Kent, Leonardo de Moura
 -/
 module
 prelude
+public import OmegaInit.Data.Array.Subarray
 public import OmegaInit.Data.List.Basic
 
 port_native_records Std.Stream

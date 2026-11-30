@@ -1,5 +1,6 @@
 module
 public import Init.Data.Stream
+public import OmegaInit.Data.Array.Subarray
 public import OmegaInit.Data.List.Basic
 
 /-! Namespace aliases to the pinned public interface. -/
