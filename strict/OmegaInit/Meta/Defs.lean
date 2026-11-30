@@ -470,7 +470,29 @@ port_private_declaration Lean.Syntax.unsetTrailing.match_1 keeping_private_names
 port_definition Lean.Syntax.unsetTrailing with_native_code keeping_private_names with_pinned_visibility
 port_definition Lean.Syntax.copyHeadTailInfoFrom with_native_code keeping_private_names with_pinned_visibility
 
+port_private_declaration Lean.Name.beq.match_1.splitter._sparseCasesOn_5 keeping_private_names
+port_private_declaration Lean.Name.beq.match_1.splitter._sparseCasesOn_6 keeping_private_names
+port_private_declaration Lean.Name.beq.match_1.splitter._sparseCasesOn_7 keeping_private_names
+port_private_declaration Lean.Name.beq.match_1.splitter keeping_private_names with_native_code
+port_private_declaration Lean.Name.beq.match_1.eq_1 by_reflexivity
+port_private_declaration Lean.Name.beq.match_1.eq_2 by_reflexivity
+port_private_declaration Lean.Name.beq.match_1.eq_3 by_reflexivity
+port_private_declaration Lean.Name.beq.match_1.eq_4 keeping_private_names
+port_private_declaration Lean.Name.beq.eq_1 by_reflexivity exposing_proof
+port_private_declaration Lean.Name.beq.eq_2 by_reflexivity exposing_proof
+port_private_declaration Lean.Name.beq.eq_3 by_reflexivity exposing_proof
+port_private_declaration Lean.Name.beq.eq_def keeping_private_names
+port_private_declaration Lean.Name.beq.eq_4 keeping_private_names
+
+port_alternative_proof Lean.Name.beq_iff_eq from OmegaChecks.InitPort.Alternatives.Name
+port_proof Lean.Name.instLawfulBEq by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Name.instDecidableEq._proof_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Name.instDecidableEq._proof_2 by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Lean.Name.instDecidableEq with_native_code keeping_private_names with_pinned_visibility
+
 attribute [instance] Omega.Lean.Name.instRepr
+attribute [instance] Omega.Lean.Name.instLawfulBEq
+attribute [instance] Omega.Lean.Name.instDecidableEq
 attribute [instance] Omega.Lean.monadNameGeneratorLift
 attribute [instance] Omega.Lean.Syntax.instReprPreresolved
 attribute [instance] Omega.Lean.Syntax.instRepr

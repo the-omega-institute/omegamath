@@ -547,7 +547,8 @@ port_definition instInhabitedThunk with_native_code
 port_proof instSubsingletonDecidable
 port_proof instLawfulBEq by_constructive_casts
 port_proof instLawfulBEqChar by_constructive_rules keeping_private_names with_pinned_visibility
-attribute [instance] Omega.instInhabitedThunk Omega.LawfulBEq.toReflBEq Omega.instLawfulBEq Omega.instLawfulBEqChar Omega.instSubsingletonDecidable Omega.instBEqProd
+port_proof instLawfulBEqString by_constructive_rules keeping_private_names with_pinned_visibility
+attribute [instance] Omega.instInhabitedThunk Omega.LawfulBEq.toReflBEq Omega.instLawfulBEq Omega.instLawfulBEqChar Omega.instLawfulBEqString Omega.instSubsingletonDecidable Omega.instBEqProd
 
 namespace Omega
 export _root_ (Thunk)
@@ -886,3 +887,6 @@ port_definition HEq.homo_ndrec with_native_code keeping_private_names with_pinne
 namespace HEq
 export _root_.Omega.HEq (homo_ndrec)
 end HEq
+
+port_proof Lean.Name.str.inj by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Name.num.inj by_constructive_rules keeping_private_names with_pinned_visibility

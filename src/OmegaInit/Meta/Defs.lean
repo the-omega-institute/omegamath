@@ -54,7 +54,7 @@ namespace Omega.Lean.MonadNameGenerator
 export _root_.Lean.MonadNameGenerator (casesOn ctorIdx getNGen mk noConfusion noConfusionType rec recOn setNGen)
 end Omega.Lean.MonadNameGenerator
 namespace Omega.Lean.Name
-export _root_.Lean.Name (appendAfter appendBefore appendIndexAfter capitalize eraseSuffix? getRoot instRepr isInaccessibleUserName modifyBase replacePrefix reprPrec)
+export _root_.Lean.Name (appendAfter appendBefore appendIndexAfter beq_iff_eq capitalize eraseSuffix? getRoot instDecidableEq instLawfulBEq instRepr isInaccessibleUserName modifyBase replacePrefix reprPrec)
 end Omega.Lean.Name
 namespace Omega.Lean.NameGenerator
 export _root_.Lean.NameGenerator (curr mkChild next)
