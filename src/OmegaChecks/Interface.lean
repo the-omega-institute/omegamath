@@ -427,7 +427,13 @@ def checkSites (strict publicStrict reference : Environment) (bindings : Array (
         OmegaChecks.InitPort.checkCertifiedFunction strict reference (translate (official strict)) owner name rule.reference rule.agreement
       else if let some rule := OmegaChecks.InitPort.PatternMatch.rules.find? (fun r =>
           owner == r.owner && InitKernelPort.portName r.helper == name) then
-        OmegaChecks.InitPort.checkCertifiedFunction strict reference (translate (official strict)) owner name rule.reference rule.agreement
+        -- Nested certified matchers execute their checked implementations. Each dependency
+        -- is queued below and separately checked against its own reference agreement.
+        let implementation := fun dep =>
+          match OmegaChecks.InitPort.PatternMatch.rules.find? (fun r => InitKernelPort.portName r.helper == dep) with
+          | some nested => nested.implementation
+          | none => official strict dep
+        OmegaChecks.InitPort.checkCertifiedFunction strict reference (translate implementation) owner name rule.reference rule.agreement
       else if let some (_, ref, agreement) := OmegaChecks.InitInventory.FiniteStringFolds.agreements.find?
           (fun r => owner == OmegaChecks.InitInventory.FiniteStringFolds.owner && InitKernelPort.portName r.1 == name) then
         OmegaChecks.InitPort.checkCertifiedFunction strict reference (translate (official strict)) owner name ref agreement

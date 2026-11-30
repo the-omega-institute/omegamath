@@ -166,6 +166,9 @@ private def hasPinnedGrindPatterns (owner : Name) : Bool :=
     `OmegaInit.Data.Char.Ordinal, `OmegaInit.Data.FloatArray.Basic, `OmegaInit.Data.Range.Basic,
     `OmegaInit.Data.Slice.Array.Iterator, `OmegaInit.Data.Slice.List.Basic, `OmegaInit.Data.Slice.List.Lemmas].contains owner
 
+private def finitePatternSplit (owner : Name) : Bool :=
+  [`OmegaInit.Data.String.Lemmas.Pattern.Split.Pred, `OmegaInit.Data.String.Lemmas.Pattern.Split.Char].contains owner
+
 private def hasPinnedDeprecations (owner : Name) : Bool :=
   hasPartialLexicographicOrder owner ||
     #[`OmegaInit.Data.Nat.ToString, `OmegaInit.Core, `OmegaInit.Data.Char.Lemmas, `OmegaInit.Data.List.Pairwise, `OmegaInit.Data.Int.Gcd, `OmegaInit.Data.Int.ToString, `OmegaInit.Data.Order.MinMaxOn, `OmegaInit.Data.Order.LemmasExtra, `OmegaInit.Data.List.SplitOn.Basic, `OmegaInit.Data.List.SplitOn.Lemmas,
@@ -1012,7 +1015,7 @@ private def checkElaboration (env full : Environment) (reference? : Option Envir
       continue
     if hasPinnedDeprecations owner && ext == Linter.deprecatedAttr.ext.name then
       continue
-    if (finitePatternFind owner || #[`OmegaInit.Data.String.Lemmas.Iterate, `OmegaInit.Data.String.Lemmas.Pattern.Split.Basic,
+    if (finitePatternFind owner || finitePatternSplit owner || #[`OmegaInit.Data.String.Lemmas.Iterate, `OmegaInit.Data.String.Lemmas.Pattern.Split.Basic,
         `OmegaInit.Data.Iterators.Lemmas.Producers.List, `OmegaInit.Data.String.Lemmas.Modify, `OmegaInit.Data.Array.MinMax].contains owner) &&
         ext == Meta.Tactic.Cbv.cbvEvalExt.ext.name then
       continue
@@ -1246,13 +1249,15 @@ private def checkRewriteEquationType (strict pinned : Environment) (name : Name)
   let original := InitKernelPort.originalName name
   let some a := strict.find? name | throw <| IO.userError s!"missing rewrite theorem {name}"
   let some b := pinned.find? original | throw <| IO.userError s!"missing pinned theorem {original}"
-  let splitOwner := `Init.Data.String.Lemmas.Pattern.Split.Basic
-  let (model, ty) ← if pinned.getModuleIdxFor? original == pinned.getModuleIdx? splitOwner &&
+  let owner := strict.header.moduleNames[(strict.getModuleIdxFor? name).get!]!
+  let splitOwner := counterpart owner
+  let (model, ty) ← if (finitePatternSplit owner || splitOwner == `Init.Data.String.Lemmas.Pattern.Split.Basic) &&
       pinned.contains `String.Slice.Pattern.Model.split then do
-    let model ← importModules #[{module := `OmegaChecks.InitPort.SearcherSplit}, {module := splitOwner}] {}
+    let model ← importModules #[{module := `OmegaChecks.InitPort.CharacterSplit},
+      {module := `OmegaChecks.InitPort.SearcherSplit}, {module := splitOwner}] {}
     let rename := fun n =>
       let official := InitKernelPort.originalName n
-      match InitPort.PatternMatch.rules.find? (fun r => r.owner == splitOwner && r.helper == official) with
+      match InitPort.PatternMatch.rules.find? (fun r => r.original == `String.Slice.Pattern.Model.split && r.helper == official) with
       | some rule => rule.reference
       | none => official
     pure (model, InitKernelPort.translate rename a.type)
@@ -1292,7 +1297,7 @@ private def sameCbvRule (a b : Meta.Tactic.Cbv.CbvEvalEntry) : Bool :=
     p.varInfos?.map args == q.varInfos?.map args && masks p == masks q
 
 private def checkCbvRules (strict pinned : Environment) (idx officialIdx : ModuleIdx)
-    (expectedHead : Name → Option Name) (omitted : List Name := []) : IO Unit := do
+    (expectedHead : Name → Name → Option Name) (omitted : List Name := []) : IO Unit := do
   let ext := Meta.Tactic.Cbv.cbvEvalExt.ext
   let actual := ext.getModuleEntries strict idx
   let expected := (ext.getModuleEntries pinned officialIdx).filter fun
@@ -1302,7 +1307,7 @@ private def checkCbvRules (strict pinned : Environment) (idx officialIdx : Modul
   for (a, b) in actual.zip expected do
     let .global entry := a | throw <| IO.userError "expected a global strict cbv rule"
     let .global source := b | throw <| IO.userError "expected a global pinned cbv rule"
-    let some head := expectedHead source.appFn | throw <| IO.userError s!"unexpected cbv head {source.appFn}"
+    let some head := expectedHead source.origin source.appFn | throw <| IO.userError s!"unexpected cbv head {source.appFn}"
     let name := InitKernelPort.portName source.origin
     let compile (env : Environment) (decl : Name) :=
       (Meta.Tactic.Cbv.mkCbvTheoremFromConst decl).run'.toIO'
@@ -1565,25 +1570,34 @@ private def checkSimp (strict reference : Environment) (owner : Name) (idx : Mod
   let entries := ext.getModuleEntries strict idx
   let directRules := OmegaChecks.InitCompiler.RootNames.directSimpModule owner
   let arrayLookup := owner == `OmegaInit.Data.Array.Basic && !entries.isEmpty
-  if finitePatternFind owner || arrayLookup || directRules || listProducerLemmas owner || #[`OmegaInit.Data.Int.Cooper, `OmegaInit.BinderNameHint, `OmegaInit.Data.Order.MinMaxOn,
+  if finitePatternFind owner || finitePatternSplit owner || arrayLookup || directRules || listProducerLemmas owner || #[`OmegaInit.Data.Int.Cooper, `OmegaInit.BinderNameHint, `OmegaInit.Data.Order.MinMaxOn,
       `OmegaInit.Data.String.Lemmas.Iter,
       `OmegaInit.Data.ByteArray.Bootstrap, `OmegaInit.SizeOfLemmas, `OmegaInit.Data.FloatArray.Basic, `OmegaInit.Data.Range.Basic].contains owner then
     let some officialIdx := reference.getModuleIdx? (counterpart owner)
       | throw <| IO.userError s!"missing simp registration owner for {owner}"
     if finitePatternFind owner then
-      checkCbvRules strict reference idx officialIdx fun head => do
+      checkCbvRules strict reference idx officialIdx fun _ head => do
         guard (head == `String.contains || head == `String.Slice.contains)
         return InitKernelPort.portName head
+    if finitePatternSplit owner then
+      checkCbvRules strict reference idx officialIdx fun origin head => do
+        guard (head == `String.Slice.Pattern.Model.split)
+        let helper ← match origin with
+          | `String.Slice.Pattern.Model.split_bool_eq_internal => some `Omega.String.Slice.splitOnBool
+          | `String.Slice.Pattern.Model.split_eq_split_decide => some `Omega.String.Slice.splitOnDecidablePred
+          | `String.Slice.Pattern.Model.split_char_eq_split_beq => some `Omega.String.Slice.splitOnChar
+          | _ => none
+        return mkPrivateNameCore owner helper
     if owner == `OmegaInit.Data.Iterators.Lemmas.Producers.List then
-      checkCbvRules strict reference idx officialIdx finiteCollectorHead?
+      checkCbvRules strict reference idx officialIdx (fun _ => finiteCollectorHead?)
     if owner == `OmegaInit.Data.String.Lemmas.Pattern.Split.Basic then
-      checkCbvRules strict reference idx officialIdx finiteCollectorHead?
+      checkCbvRules strict reference idx officialIdx (fun _ => finiteCollectorHead?)
     if owner == `OmegaInit.Data.String.Lemmas.Iterate then
-      checkCbvRules strict reference idx officialIdx (fun n =>
+      checkCbvRules strict reference idx officialIdx (fun _ n =>
         if n == `String.Slice.foldl then some (InitKernelPort.portName n) else finiteCollectorHead? n)
         [`String.Slice.forIn_eq_forIn_toList]
     if owner == `OmegaInit.Data.String.Lemmas.Modify then
-      checkCbvRules strict reference idx officialIdx fun head => do
+      checkCbvRules strict reference idx officialIdx fun _ head => do
         guard (head == `String.map)
         return InitKernelPort.portName head
     let source := ext.getModuleEntries reference officialIdx

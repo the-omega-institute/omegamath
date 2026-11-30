@@ -85,4 +85,7 @@ port_finite_proof Std.Iter.toArray_eq_toArray_toIterM
 port_finite_proof Std.Iter.toList_eq_toList_toIterM from OmegaChecks.InitPort.Alternatives.Collect
 port_finite_proof Std.Iter.toList_toArray from OmegaChecks.InitPort.Alternatives.FiniteSlice
 
+port_finite_proof Std.Iter.toList_ensureTermination
+port_finite_proof Std.Iter.toList_ensureTermination_eq_match_step
+
 port_defeq_tags
