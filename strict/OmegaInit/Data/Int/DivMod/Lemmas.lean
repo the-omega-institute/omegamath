@@ -198,3 +198,10 @@ Int.dvd_eq_false_of_mod_ne_zero requires (a ∣ b) = False whenever a does not d
 At a = 0 and b = 1 it gives (∃ k : Int, 1 = 0 * k) = False.
 In each direction Int.dvd_iff_emod_eq_zero converts the divisibility premise to the
 pinned remainder test. The corresponding equalities of propositions remain open. -/
+
+port_private_declaration Int.dvd_natAbs.match_1_1 by_constructive_rules keeping_private_names
+port_proof Int.dvd_natAbs by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.dvd_iff_dvd_of_dvd_sub by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.dvd_iff_dvd_of_dvd_add by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.ediv_eq_tdiv by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.divExact_eq_tdiv by_constructive_rules keeping_private_names with_pinned_visibility
