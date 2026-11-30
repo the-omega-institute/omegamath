@@ -66,6 +66,8 @@ public def rules : List MatchRule := lawfulMatchers ++ [
     ``SearcherSplit.terminalReference, ``SearcherSplit.terminal, ``SearcherSplit.terminalAgreement⟩,
   ⟨splitOwner, ``Model.split, mkPrivateNameCore splitOwner `String.Slice.splitFromLawfulSearcher,
     ``SearcherSplit.searchReference, ``SearcherSplit.search, ``SearcherSplit.searchAgreement⟩,
+  ⟨splitOwner, ``Model.split, mkPrivateNameCore splitOwner `String.Slice.splitFromLawfulForwardPattern,
+    ``SearcherSplit.forwardReference, ``SearcherSplit.forward, ``SearcherSplit.forwardAgreement⟩,
   ⟨ringOwner, ``HAdd.hAdd, mkPrivateNameCore ringOwner `Lean.Grind.CommRing.Expr.addDenoted,
     ``SemiringImage.addReference, ``SemiringImage.add, ``SemiringImage.addAgreement⟩,
   ⟨ringOwner, ``HMul.hMul, mkPrivateNameCore ringOwner `Lean.Grind.CommRing.Expr.mulDenoted,
@@ -107,6 +109,8 @@ public def specialize? (rule : MatchRule) (sub : Expr) : MetaM (Option Expr) := 
       else if rule.reference == ``SearcherSplit.searchReference then
         if first.getAppFn.isConstOf ``String.Slice.startPos && curr.getAppFn.isConstOf ``String.Slice.startPos then
           #[ρ, pat, model, strict, none, none, none, none, none, s, le] else #[]
+      else if rule.reference == ``SearcherSplit.forwardReference then
+        #[ρ, pat, model, strict, none, none, s, first, curr, le]
       else if rule.reference == ``CharacterSplit.predReference then #[pat, none, s, first, curr, le]
       else #[pat, s, first, curr, le]
     if args.isEmpty then return none
