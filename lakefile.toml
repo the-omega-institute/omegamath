@@ -93,6 +93,9 @@ roots = [
   "OmegaChecks.InitPort.StateRunner",
   "OmegaChecks.InitPort.DynamicValue",
   "OmegaChecks.InitPort.ArraySafety",
+  "OmegaChecks.InitPort.Alternatives.SyntaxArray",
+  "OmegaChecks.InitPort.SyntaxArray",
+  "OmegaChecks.InitPort.UnsafeImplementation",
   "OmegaChecks.InitPort.UnsafeUse",
   "OmegaChecks.InitPort.Translation",
 ]

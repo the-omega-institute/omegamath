@@ -10,6 +10,7 @@ public import OmegaInit.ByCases
 public import OmegaInit.Classical
 public import OmegaInit.BinderPredicates
 public import OmegaInit.Notation
+public import OmegaInit.NotationExtra
 public import OmegaInit.Coe
 public import OmegaInit.Control
 public import OmegaInit.Control.Do
@@ -23,6 +24,7 @@ public import OmegaInit.Control.State
 public import OmegaInit.Control.StateRef
 public import OmegaInit.Control.StateCps
 public import OmegaInit.Core
+public import OmegaInit.Conv
 public import OmegaInit.Data.AC
 public import OmegaInit.Data.Array.Attach
 public import OmegaInit.Data.Array.Lex

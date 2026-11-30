@@ -528,17 +528,24 @@ private def checkPinnedGrammar (env : Environment) (owner : Name) (idx : ModuleI
       | .global (.category cat ref bh), .global (.category cat' ref' bh') =>
         cat == cat' && ref == InitKernelPort.portName ref' && bh == bh'
       | .global (.parser cat n pr), .global (.parser cat' n' pr') => cat == cat' && n == n' && pr == pr'
+      | .scoped ns (.parser cat n pr), .scoped ns' (.parser cat' n' pr') =>
+        ns == ns' && cat == cat' && n == n' && pr == pr'
+      | .scoped ns (.token tk), .scoped ns' (.token tk') => ns == ns' && tk == tk'
       | _, _ => false
     unless !source.isEmpty && strict.size == source.size && agree do
       throw <| IO.userError "binder grammar differs from the pinned lexer or parser"
     let originals := macros.getModuleEntries pinned orig (level := level)
     let installed := macros.getModuleEntries env idx (level := level)
-    if mod == `Init.TacticsExtra then
-      let selected := InitCompiler.AutoParam.extraTacticMacros
+    if [`Init.TacticsExtra, `Init.Conv, `Init.NotationExtra].contains mod then
+      let selected := if mod == `Init.Conv then InitCompiler.AutoParam.convMacros else
+        if mod == `Init.NotationExtra then InitCompiler.AutoParam.notationExtraMacros else InitCompiler.AutoParam.extraTacticMacros
       let names := fun (entries : Array (ScopedEnvExtension.Entry KeyedDeclsAttribute.OLeanEntry)) =>
         entries.filterMap fun | .global e => some (e.key, e.declName) | _ => none
-      unless names installed == selected && (names originals).filter selected.contains == selected do
-        throw <| IO.userError "incorrect pinned extra tactic macro dispatch"
+      let matched := (names originals).filter fun entry => selected.any (·.1 == entry.1)
+      unless names installed == selected && matched.map Prod.fst == selected.map Prod.fst &&
+          (matched.zip selected).all (fun (up, down) =>
+            up.2 == down.2 || mod == `Init.NotationExtra && (`OmegaChecks.InitCompiler.ExplicitBinderSyntax).isPrefixOf down.2) do
+        throw <| IO.userError s!"incorrect pinned macro dispatch for {owner}"
       continue
     if mod == `Init.RCases then
       unless installed.isEmpty && originals.isEmpty do throw <| IO.userError "unexpected case tactic macro"
@@ -772,7 +779,20 @@ private def checkElaboration (env full : Environment) (reference? : Option Envir
     let (name, _) := match entry with
       | .global value | .scoped _ value => value
     throw <| IO.userError s!"unverified public reducibility override for {name} in {owner}"
-  let hasBinderSyntax := #[`OmegaInit.BinderPredicates, `OmegaInit.RCases, `OmegaInit.TacticsExtra].contains owner
+  let hasRawSyntax := owner == `OmegaInit.Notation
+  if hasRawSyntax then
+    let some ref := reference? | throw <| IO.userError "missing pinned notation"
+    let some src := ref.getModuleIdx? `Init.Notation | throw <| IO.userError "missing notation owner"
+    let parser := Parser.parserExtension.ext
+    for level in #[OLeanLevel.exported, .server, .private] do
+      let expected := (parser.getModuleEntries ref src (level := level)).filterMap fun
+        | .global (.category `rawStx name beh) => some (InitKernelPort.portName name, beh)
+        | _ => none
+      let installed := parser.getModuleEntries env idx (level := level)
+      unless expected.size == 1 && installed.size == 1 && (installed.zip expected).all (fun
+          | (.global (.category `rawStx n b), (name, beh)) => n == name && b == beh
+          | _ => false) do throw <| IO.userError "incorrect raw syntax category"
+  let hasBinderSyntax := #[`OmegaInit.Conv, `OmegaInit.NotationExtra, `OmegaInit.BinderPredicates, `OmegaInit.RCases, `OmegaInit.TacticsExtra].contains owner
   if hasBinderSyntax then checkPinnedGrammar env owner idx
   let hasArrayPermSyntax := owner == `OmegaInit.Data.Array.Perm
   if hasArrayPermSyntax then checkArrayPermNotation env full idx
@@ -823,7 +843,7 @@ private def checkElaboration (env full : Environment) (reference? : Option Envir
     let some ref := reference? | throw <| IO.userError s!"missing pinned literal registrations in {owner}"
     checkLiteralNotation env ref owner idx
   for (kind, count) in extensions do
-    if count != 0 && !(polymorphicRange && kind == "macro") && !((hasIndexTactic || hasTerminationTactics) && (kind == "parser" || kind == "macro")) && !((hasRangeSyntax || hasArrayPermSyntax || hasBinderSyntax || literalSyntax) && (kind == "parser" || kind == "macro")) then
+    if count != 0 && !(hasRawSyntax && kind == "parser") && !(polymorphicRange && kind == "macro") && !((hasIndexTactic || hasTerminationTactics) && (kind == "parser" || kind == "macro")) && !((hasRangeSyntax || hasArrayPermSyntax || hasBinderSyntax || literalSyntax) && (kind == "parser" || kind == "macro")) then
       throw <| IO.userError s!"no elaboration correspondence for public {kind} entries in {owner}"
   if hasRangeSyntax then
     let some ref := reference? | throw <| IO.userError "missing pinned notation module"
@@ -845,6 +865,7 @@ private def checkElaboration (env full : Environment) (reference? : Option Envir
   for (ext, entries) in env.header.moduleData[idx]!.entries do
     if InitCompiler.GrindHom.isModule owner && InitCompiler.GrindHom.extension ext then continue
     if hasArrayPermSyntax && ext == Meta.Rfl.reflExt.ext.name then continue
+    if hasRawSyntax && ext == Parser.parserExtension.ext.name then continue
     if (hasIndexTactic || hasTerminationTactics) &&
         #[Parser.parserExtension.ext.name, Elab.macroAttribute.ext.ext.name].contains ext then continue
     if polymorphicRange && ext == Elab.macroAttribute.ext.ext.name then continue

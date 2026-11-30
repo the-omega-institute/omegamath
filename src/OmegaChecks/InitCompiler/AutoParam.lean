@@ -2,6 +2,7 @@ module
 public import Lean
 import all Lean.Compiler.MetaAttr
 import OmegaChecks.InitCompiler.BinderSyntax
+import OmegaChecks.InitCompiler.ExplicitBinderSyntax
 import OmegaChecks.InitCompiler.HostedLexDefault
 import OmegaChecks.InitCompiler.SubarraySyntax
 import OmegaChecks.InitCompiler.TerminationSyntax
@@ -16,11 +17,11 @@ open Lean
 namespace OmegaChecks.InitCompiler.AutoParam
 
 public def tactic := `OmegaChecks.InitCompiler.HostedLexDefault.tactic
-public def hostedModules := #[`OmegaChecks.InitCompiler.TerminationSyntax, `OmegaChecks.InitCompiler.BinderSyntax, `OmegaChecks.InitCompiler.HostedLexDefault,
+public def hostedModules := #[`OmegaChecks.InitCompiler.TerminationSyntax, `OmegaChecks.InitCompiler.ExplicitBinderSyntax, `OmegaChecks.InitCompiler.BinderSyntax, `OmegaChecks.InitCompiler.HostedLexDefault,
   `OmegaChecks.InitCompiler.SubarraySyntax,
   `OmegaChecks.InitCompiler.ArrayPermSyntax, `OmegaChecks.InitCompiler.HostedBitVec, `OmegaChecks.InitCompiler.RangeSyntax,
   `OmegaChecks.InitCompiler.HostedInterpolation]
-private def sources : Array Import := (hostedModules ++ #[`Init.RCases, `Init.TacticsExtra, `Init.Data.Nat.Bitwise.Lemmas]).map fun m =>
+private def sources : Array Import := (hostedModules ++ #[`Init.Conv, `Init.NotationExtra, `Init.RCases, `Init.TacticsExtra, `Init.Data.Nat.Bitwise.Lemmas]).map fun m =>
   {module := m, importAll := true}
 
 public def bitwiseTactics := #[
@@ -144,7 +145,17 @@ public def pinnedTacticDescriptors := #[
   `Lean.Parser.Tactic.locationType,
   `Lean.Parser.Tactic.locationHyp,
   `Lean.Parser.Tactic.locationWildcard,
-  `Lean.Parser.Tactic.location]
+  `Lean.Parser.Tactic.location,
+  `Lean.Parser.Tactic.simpErase,
+  `Lean.Parser.Tactic.simpPre,
+  `Lean.Parser.Tactic.simpPost,
+  `Lean.Parser.Tactic.simpLemma,
+  `Lean.Parser.Tactic.discharger,
+  `Lean.Parser.Tactic.dsimpArg,
+  `Lean.Parser.Tactic.dsimpArgs,
+  `Lean.Parser.Tactic.simpStar,
+  `Lean.Parser.Tactic.simpArg,
+  `Lean.Parser.Tactic.simpArgs]
 
 public def rcasesParsers := #[
   `Lean.Parser.Tactic.rcasesPat.quot,
@@ -171,7 +182,118 @@ public def extraTacticMacros := #[
   (`Lean.Parser.Tactic.tacticExact_mod_cast_, `Lean.Parser.Tactic._aux_Init_TacticsExtra___macroRules_Lean_Parser_Tactic_tacticExact_mod_cast__1),
   (`Lean.Parser.Tactic.tacticApply_mod_cast_, `Lean.Parser.Tactic._aux_Init_TacticsExtra___macroRules_Lean_Parser_Tactic_tacticApply_mod_cast__1)]
 
-public def frontendRoots := rcasesParsers ++ extraTacticParsers ++ extraTacticMacros.map Prod.snd ++ #[`Lean.binderPred.quot, `Lean.«termSatisfies_binder_pred%__»] ++
+public def convParsers := #[
+  `Lean.Parser.Tactic.Conv.conv.quot,
+  `Lean.Parser.Tactic.Conv.withAnnotateState,
+  `Lean.Parser.Tactic.Conv.skip,
+  `Lean.Parser.Tactic.Conv.cbv,
+  `Lean.Parser.Tactic.Conv.lhs,
+  `Lean.Parser.Tactic.Conv.rhs,
+  `Lean.Parser.Tactic.Conv.fun,
+  `Lean.Parser.Tactic.Conv.whnf,
+  `Lean.Parser.Tactic.Conv.zeta,
+  `Lean.Parser.Tactic.Conv.reduce,
+  `Lean.Parser.Tactic.Conv.congr,
+  `Lean.Parser.Tactic.Conv.arg,
+  `Lean.Parser.Tactic.Conv.ext,
+  `Lean.Parser.Tactic.Conv.change,
+  `Lean.Parser.Tactic.Conv.delta,
+  `Lean.Parser.Tactic.Conv.unfold,
+  `Lean.Parser.Tactic.Conv.pattern,
+  `Lean.Parser.Tactic.Conv.rewrite,
+  `Lean.Parser.Tactic.Conv.simp,
+  `Lean.Parser.Tactic.Conv.simpTrace,
+  `Lean.Parser.Tactic.Conv.dsimp,
+  `Lean.Parser.Tactic.Conv.dsimpTrace,
+  `Lean.Parser.Tactic.Conv.simpMatch,
+  `Lean.Parser.Tactic.Conv.clear,
+  `Lean.Parser.Tactic.Conv.nestedTacticCore,
+  `Lean.Parser.Tactic.Conv.nestedTactic,
+  `Lean.Parser.Tactic.Conv.convTactic,
+  `Lean.Parser.Tactic.Conv.nestedConv,
+  `Lean.Parser.Tactic.Conv.paren,
+  `Lean.Parser.Tactic.Conv.convRfl,
+  `Lean.Parser.Tactic.Conv.convDone,
+  `Lean.Parser.Tactic.Conv.convTrace_state,
+  `Lean.Parser.Tactic.Conv.allGoals,
+  `Lean.Parser.Tactic.Conv.anyGoals,
+  `Lean.Parser.Tactic.Conv.case,
+  `Lean.Parser.Tactic.Conv.case',
+  `Lean.Parser.Tactic.Conv.«convNext__=>_»,
+  `Lean.Parser.Tactic.Conv.focus,
+  `Lean.Parser.Tactic.Conv.convConvSeq,
+  `Lean.Parser.Tactic.Conv.«conv·_»,
+  `Lean.Parser.Tactic.Conv.failIfSuccess,
+  `Lean.Parser.Tactic.Conv.convRw__,
+  `Lean.Parser.Tactic.Conv.convErw__,
+  `Lean.Parser.Tactic.Conv.convArgs,
+  `Lean.Parser.Tactic.Conv.convLeft,
+  `Lean.Parser.Tactic.Conv.convRight,
+  `Lean.Parser.Tactic.Conv.convIntro___,
+  `Lean.Parser.Tactic.Conv.enter,
+  `Lean.Parser.Tactic.Conv.convApply_,
+  `Lean.Parser.Tactic.Conv.first,
+  `Lean.Parser.Tactic.Conv.convTry_,
+  `Lean.Parser.Tactic.Conv.«conv_<;>_»,
+  `Lean.Parser.Tactic.Conv.convRepeat_,
+  `Lean.Parser.Tactic.Conv.extractLets,
+  `Lean.Parser.Tactic.Conv.liftLets,
+  `Lean.Parser.Tactic.Conv.letToHave,
+  `Lean.Parser.Tactic.Conv.conv,
+  `Lean.Parser.Tactic.Conv.normCast]
+
+public def convMacros := #[
+  (`Lean.Parser.Tactic.Conv.convRfl, `Lean.Parser.Tactic.Conv._aux_Init_Conv___macroRules_Lean_Parser_Tactic_Conv_convRfl_1),
+  (`Lean.Parser.Tactic.Conv.convDone, `Lean.Parser.Tactic.Conv._aux_Init_Conv___macroRules_Lean_Parser_Tactic_Conv_convDone_1),
+  (`Lean.Parser.Tactic.Conv.convTrace_state, `Lean.Parser.Tactic.Conv._aux_Init_Conv___macroRules_Lean_Parser_Tactic_Conv_convTrace_state_1),
+  (`Lean.Parser.Tactic.Conv.allGoals, `Lean.Parser.Tactic.Conv._aux_Init_Conv___macroRules_Lean_Parser_Tactic_Conv_allGoals_1),
+  (`Lean.Parser.Tactic.Conv.anyGoals, `Lean.Parser.Tactic.Conv._aux_Init_Conv___macroRules_Lean_Parser_Tactic_Conv_anyGoals_1),
+  (`Lean.Parser.Tactic.Conv.case, `Lean.Parser.Tactic.Conv._aux_Init_Conv___macroRules_Lean_Parser_Tactic_Conv_case_1),
+  (`Lean.Parser.Tactic.Conv.case', `Lean.Parser.Tactic.Conv._aux_Init_Conv___macroRules_Lean_Parser_Tactic_Conv_case'_1),
+  (`Lean.Parser.Tactic.Conv.«convNext__=>_», `Lean.Parser.Tactic.Conv.«_aux_Init_Conv___macroRules_Lean_Parser_Tactic_Conv_convNext__=>__1»),
+  (`Lean.Parser.Tactic.Conv.focus, `Lean.Parser.Tactic.Conv._aux_Init_Conv___macroRules_Lean_Parser_Tactic_Conv_focus_1),
+  (`Lean.Parser.Tactic.Conv.«conv·_», `Lean.Parser.Tactic.Conv.«_aux_Init_Conv___macroRules_Lean_Parser_Tactic_Conv_conv·__1»),
+  (`Lean.Parser.Tactic.Conv.failIfSuccess, `Lean.Parser.Tactic.Conv._aux_Init_Conv___macroRules_Lean_Parser_Tactic_Conv_failIfSuccess_1),
+  (`Lean.Parser.Tactic.Conv.convRw__, `Lean.Parser.Tactic.Conv._aux_Init_Conv___macroRules_Lean_Parser_Tactic_Conv_convRw___1),
+  (`Lean.Parser.Tactic.Conv.convArgs, `Lean.Parser.Tactic.Conv._aux_Init_Conv___macroRules_Lean_Parser_Tactic_Conv_convArgs_1),
+  (`Lean.Parser.Tactic.Conv.convLeft, `Lean.Parser.Tactic.Conv._aux_Init_Conv___macroRules_Lean_Parser_Tactic_Conv_convLeft_1),
+  (`Lean.Parser.Tactic.Conv.convRight, `Lean.Parser.Tactic.Conv._aux_Init_Conv___macroRules_Lean_Parser_Tactic_Conv_convRight_1),
+  (`Lean.Parser.Tactic.Conv.convIntro___, `Lean.Parser.Tactic.Conv._aux_Init_Conv___macroRules_Lean_Parser_Tactic_Conv_convIntro____1),
+  (`Lean.Parser.Tactic.Conv.convApply_, `Lean.Parser.Tactic.Conv._aux_Init_Conv___macroRules_Lean_Parser_Tactic_Conv_convApply__1),
+  (`Lean.Parser.Tactic.Conv.convTry_, `Lean.Parser.Tactic.Conv._aux_Init_Conv___macroRules_Lean_Parser_Tactic_Conv_convTry__1),
+  (`Lean.Parser.Tactic.Conv.«conv_<;>_», `Lean.Parser.Tactic.Conv.«_aux_Init_Conv___macroRules_Lean_Parser_Tactic_Conv_conv_<;>__1»),
+  (`Lean.Parser.Tactic.Conv.convRepeat_, `Lean.Parser.Tactic.Conv._aux_Init_Conv___macroRules_Lean_Parser_Tactic_Conv_convRepeat__1)]
+
+public def notationExtraParsers := #[
+  `Lean.«command__Unif_hint____Where_|_-⊢__»,
+  `«term∃_,_»,
+  `«termExists_,_»,
+  `«termΣ_,_»,
+  `«termΣ'_,_»,
+  `«term_×__1»,
+  `«term_×'__1»,
+  `Lean.calc,
+  `Lean.calcTactic,
+  `Lean.convCalc_,
+  `tacticFunext___,
+  `Lean.Parser.Command.classAbbrev,
+  `Lean.cdot,
+  `Lean.solveTactic,
+  `Lean.«term_Matches_|»,
+  `«term{_}»]
+
+public def notationExtraMacros := #[
+  (`«term∃_,_», `OmegaChecks.InitCompiler.ExplicitBinderSyntax.existential),
+  (`«termExists_,_», `OmegaChecks.InitCompiler.ExplicitBinderSyntax.existential),
+  (`«termΣ_,_», `OmegaChecks.InitCompiler.ExplicitBinderSyntax.sigma),
+  (`«termΣ'_,_», `OmegaChecks.InitCompiler.ExplicitBinderSyntax.psigma),
+  (`«term_×__1», `OmegaChecks.InitCompiler.ExplicitBinderSyntax.product),
+  (`«term_×'__1», `OmegaChecks.InitCompiler.ExplicitBinderSyntax.pproduct),
+  (`Lean.convCalc_, `Lean._aux_Init_NotationExtra___macroRules_Lean_convCalc__1),
+  (`tacticFunext___, `_aux_Init_NotationExtra___macroRules_tacticFunext____1)]
+
+public def frontendRoots := convParsers ++ notationExtraParsers ++ convMacros.map Prod.snd ++
+  (notationExtraMacros.map Prod.snd).toList.eraseDups.toArray ++ rcasesParsers ++ extraTacticParsers ++ extraTacticMacros.map Prod.snd ++ #[`Lean.binderPred.quot, `Lean.«termSatisfies_binder_pred%__»] ++
   binderActions.map Prod.fst ++ binderActions.map Prod.snd ++
   terminationParsers ++ (wellFoundedHandlers ++ arrayHandlers).map Prod.snd ++
   tactics ++ bitVecFrontend ++ #[`«termS!_», `OmegaChecks.InitCompiler.HostedInterpolation.expand] ++

@@ -17,6 +17,7 @@ public import OmegaInit.Control.State
 public import OmegaInit.Control.StateCps
 public import OmegaInit.Control.StateRef
 public import OmegaInit.Core
+public import OmegaInit.Conv
 public import OmegaInit.Data.AC
 public import OmegaInit.Data.Array.Attach
 public import OmegaInit.Data.Array.BasicAux
@@ -236,6 +237,7 @@ public import OmegaInit.Meta.Defs
 public import OmegaInit.MetaTypes
 public import OmegaInit.MethodSpecsSimp
 public import OmegaInit.Notation
+public import OmegaInit.NotationExtra
 public import OmegaInit.Omega
 public import OmegaInit.PropLemmas
 public import OmegaInit.RCases

@@ -13,6 +13,19 @@
 #include "syntax_position.h"
 #include "strict_name.h"
 
+/* Both strict syntax wrappers erase to their single field. These entry points own both arguments. */
+#define OMEGA_SYNTAX_ARRAY_CAST(name) \
+    LEAN_EXPORT lean_obj_res name(lean_obj_arg kinds, lean_obj_arg elements) { \
+        lean_dec(kinds); \
+        return elements; \
+    }
+
+OMEGA_SYNTAX_ARRAY_CAST(omega_word_Lean_TSyntaxArray_raw)
+OMEGA_SYNTAX_ARRAY_CAST(omega_word_Lean_TSyntaxArray_rawImpl)
+OMEGA_SYNTAX_ARRAY_CAST(omega_word_Lean_TSyntaxArray_mk)
+OMEGA_SYNTAX_ARRAY_CAST(omega_word_Lean_TSyntaxArray_mkImpl)
+#undef OMEGA_SYNTAX_ARRAY_CAST
+
 LEAN_EXPORT lean_obj_res omega_word_ptrAddrUnsafe(b_lean_obj_arg value) {
     return lean_usize_to_nat(lean_ptr_addr(value));
 }
