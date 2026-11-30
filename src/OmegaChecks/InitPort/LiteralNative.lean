@@ -75,9 +75,10 @@ public unsafe def main (args : List String) : IO Unit := do
   else [(`Omega.String.toList, "omega_string_to_list"), (`Omega.String.data, "omega_string_data"),
         (`Omega.String.decidableLT, "omega_string_dec_lt"), (`Omega.ByteArray.validateUTF8, "omega_bytes_valid_utf8")] ++
        positionOps.map fun (n, symbol, _, _, _) => (`Omega ++ n, symbol)
-  let names := names.filter fun (n, _) => (env.find? n).any (· matches .defnInfo _ | .opaqueInfo _ | .ctorInfo _) &&
-    (getSigCore? env impureSigExt n).isNone
-  if names.isEmpty then return
+  let available := names.filter fun (n, _) => (env.find? n).any (· matches .defnInfo _ | .opaqueInfo _ | .ctorInfo _)
+  if available.isEmpty then return
+  -- Seed signatures still call the same C runtime when no new wrappers are needed.
+  let names := available.filter fun (n, _) => (getSigCore? env impureSigExt n).isNone
   for n in [`Nat, `Omega.Inhabited, `Omega.List, `Omega.Fin, `Omega.BitVec, `Omega.UInt8, `Omega.UInt32, `Omega.UInt64, `Decidable, `Bool, `Omega.String.Pos.Raw,
             `Omega.Char, `Omega.Array, `Omega.ByteArray, `Omega.String] do
     if !env.contains n then continue
@@ -121,7 +122,7 @@ public unsafe def main (args : List String) : IO Unit := do
     else
       let borrow := n == `Omega.String.utf8ByteSize || n == `Omega.String.hash
       verify compiled n #[(.tobject, borrow)] .tobject symbol
-  writeCode lib owner compiled (codeExtensions ++ #[privateConstKindsExt.name])
+  unless names.isEmpty do writeCode lib owner compiled (codeExtensions ++ #[privateConstKindsExt.name])
   let source : String := match owner with
     | `OmegaInit.Prelude => "literal_runtime.c"
     | `OmegaInit.Data.String.Bootstrap => "string_bootstrap_runtime.c"
