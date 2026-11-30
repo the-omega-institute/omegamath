@@ -462,6 +462,31 @@ private def verifiedSeedOwner (c : Context) (official seeded : ConstantInfo) (ow
     seeded.levelParams == official.levelParams &&
     seeded.type.equal (translate portName official.type)
 
+/-- A seed may already contain the total reference for an unsafe implementation.
+Check its relationship to the pinned executable before using it as a dependency. -/
+private def checkedSeedImplementation (c : Context) (official seeded : ConstantInfo) : IO Bool := do
+  let .defnInfo native := official | return false
+  let .defnInfo impl := seeded | return false
+  unless impl.safety == .unsafe && native.safety == .unsafe && impl.levelParams == native.levelParams &&
+      impl.type.equal (translate portName native.type) do return false
+  let body := translate originalName impl.value
+  let n := native.name
+  if OmegaChecks.InitPort.DynamicValue.isAlias seeded true then
+    let some api := OmegaChecks.InitPort.DynamicValue.operation? n | return false
+    OmegaChecks.InitPort.LogicalHandle.checkOpaqueImplementation `Init.Dynamic api c.source native body
+  else
+    unless OmegaChecks.InitPort.UnsafeImplementation.isImplementation seeded do return false
+    if OmegaChecks.InitPort.SyntaxArray.supported n then
+      OmegaChecks.InitPort.SyntaxArray.check c.referenceTemplates native body
+    else if n == OmegaChecks.InitPort.ReferenceModify.implementation then
+      OmegaChecks.InitPort.ReferenceModify.checkImplementation c.source native body
+    else if n == `Lean.Macro.getMethodsImp then
+      OmegaChecks.InitPort.LogicalHandle.checkOpaqueImplementation `Init.Prelude `Lean.Macro.getMethods c.source native body
+    else if let some api := OmegaChecks.InitPort.LogicalHandle.implementation? n then
+      OmegaChecks.InitPort.LogicalHandle.checkImplementation api c.source native body
+    else return false
+  return true
+
 partial def visit (n : Name) : M Bool := do
   let c ← read
   if let some result := (← get).results[n]? then
@@ -485,15 +510,8 @@ partial def visit (n : Name) : M Bool := do
         OmegaChecks.InitPort.UnsafeRuntime.observerSymbol? c.base owner n true == some symbol
     let checkedWrite := OmegaChecks.InitPort.ReferencePut.isOriginal ci false &&
       OmegaChecks.InitPort.ReferencePut.isOriginal i true
-    let checkedSyntax ← match ci, i with
-      | .defnInfo native, .defnInfo impl =>
-        if OmegaChecks.InitPort.SyntaxArray.supported n && OmegaChecks.InitPort.UnsafeImplementation.isImplementation i &&
-            i.levelParams == ci.levelParams && i.type.equal (translate portName ci.type) then do
-          OmegaChecks.InitPort.SyntaxArray.check c.referenceTemplates native (translate originalName impl.value)
-          pure true
-        else pure false
-      | _, _ => pure false
-    if i.isAxiom || (i.isUnsafe && !(checkedArray || checkedObserver || checkedWrite || checkedSyntax)) ||
+    let checkedUnsafe := checkedArray || checkedObserver || checkedWrite || (← checkedSeedImplementation c ci i)
+    if i.isAxiom || (i.isUnsafe && !checkedUnsafe) ||
         i.isPartial || (i matches .quotInfo _) || !verifiedSeedOwner c ci i owner then
       return ← record n (.blocked "unverified seed name or wrong seed owner")
     return ← record n .existing
