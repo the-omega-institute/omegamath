@@ -55,6 +55,25 @@ public theorem instAntisymmLe {s : Omega.String.Slice} :
 
 end Omega.String.Slice.Pos
 
+namespace Omega.String.Pos
+
+public theorem instTotalLe {s : Omega.String} :
+    @Omega.Std.Total (Omega.String.Pos s) Omega.LE.le :=
+  ⟨fun a b => Omega.Nat.le_total a.offset.byteIdx b.offset.byteIdx⟩
+
+public theorem Raw.instTotalLe :
+    @Omega.Std.Total Omega.String.Pos.Raw Omega.LE.le :=
+  ⟨fun a b => Omega.Nat.le_total a.byteIdx b.byteIdx⟩
+
+public theorem Raw.instLawfulOrderLT : Omega.Std.LawfulOrderLT Omega.String.Pos.Raw :=
+  ⟨fun _ _ => ⟨fun h => ⟨Omega.Nat.le_of_lt h, Omega.Nat.not_le_of_lt h⟩,
+    fun h => Omega.Nat.lt_of_not_le h.right⟩⟩
+
+end Omega.String.Pos
+
+attribute [instance] Omega.String.Pos.Raw.instTotalLe
+attribute [instance] Omega.String.Pos.Raw.instLawfulOrderLT
+attribute [instance] Omega.String.Pos.instTotalLe
 attribute [instance] Omega.String.Pos.instTransLe
 attribute [instance] Omega.String.Pos.instLawfulOrderLT
 attribute [instance] Omega.String.Slice.Pos.instTransLe

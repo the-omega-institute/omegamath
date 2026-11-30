@@ -5,6 +5,9 @@ Authors: Paul Reichert
 -/
 module
 prelude
+import all OmegaInit.Data.Iterators.Lemmas.Consumers.Monadic.Loop
+import all OmegaInit.Data.Iterators.Lemmas.Consumers.Collect
+import OmegaInit.Data.List.Lemmas
 public import OmegaInit.Data.Iterators.Consumers.Collect
 public import OmegaInit.Data.Iterators.Consumers.Loop
 public import OmegaInit.Data.List.Monadic
@@ -49,5 +52,10 @@ public theorem Iter.forIn_eq {α β : Type w} [Iterator α Id β] [Finite α Id]
           (fun step => Pure.pure ⟨step, True.intro⟩))
 
 end Omega.Std
+
+port_proof Std.Iter.fold_eq_forIn by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Std.Iter.forIn'_eq_match_step.match_3 with_native_code keeping_private_names with_pinned_visibility
+port_finite_proof Std.Iter.fold_eq_match_step from OmegaChecks.InitPort.Alternatives.FiniteLoop
+port_finite_proof Std.Iter.foldl_toList from OmegaChecks.InitPort.Alternatives.FiniteLoop
 
 port_defeq_tags

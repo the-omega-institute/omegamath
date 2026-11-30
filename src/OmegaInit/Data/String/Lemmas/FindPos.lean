@@ -5,10 +5,13 @@ public import OmegaInit.Data.String.FindPos
 /-! Namespace aliases to the pinned public interface. -/
 public section
 namespace Omega
-export _root_ (String.Pos.prev.congr_simp String.Slice.Pos.prev.congr_simp String.Slice.posLE.induct_unfolding)
+export _root_ (String.Pos.prev.congr_simp String.Slice.Pos.prev.congr_simp String.Slice.posLE.induct_unfolding String.Slice.posLT.congr_simp)
 end Omega
+namespace Omega.String
+export _root_.String (le_posLE_iff posLE_lt_iff posLT_eq_posLE posLT_lt_iff)
+end Omega.String
 namespace Omega.String.Pos
-export _root_.String.Pos (next_prev ofToSlice_prev prev?_eq_dite prev?_eq_prev?_toSlice prev_lt prev_ne_endPos prev_toSlice prevn_add_one prevn_eq_prevn_toSlice prevn_toSlice prevn_zero toSlice_prev toSlice_prevn)
+export _root_.String.Pos (next_prev ofToSlice_prev posLT_offset prev?_eq_dite prev?_eq_prev?_toSlice prev_eq_posLT prev_lt prev_lt_iff_le prev_ne_endPos prev_toSlice prevn_add_one prevn_eq_prevn_toSlice prevn_toSlice prevn_zero toSlice_prev toSlice_prevn)
 end Omega.String.Pos
 namespace Omega.String.Slice
 export _root_.String.Slice (le_posLE_iff le_posLT_iff offset_posLE_le)

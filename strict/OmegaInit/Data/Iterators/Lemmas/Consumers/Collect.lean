@@ -6,6 +6,12 @@ Authors: Paul Reichert
 module
 
 prelude
+import all OmegaInit.Control.Id
+import all OmegaInit.Data.Iterators.Consumers.Monadic.Collect
+import all OmegaInit.Data.Iterators.Internal.LawfulMonadLiftFunction
+import all OmegaInit.Data.Array.Basic
+import all OmegaInit.Data.Array.Lemmas
+import all OmegaInit.Data.List.Lemmas
 public import OmegaInit.Data.Iterators.Consumers.Access
 import all OmegaInit.Data.Iterators.Consumers.Access
 import all OmegaInit.Data.Iterators.Consumers.Collect
@@ -14,7 +20,7 @@ import all OmegaInit.Data.Iterators.Consumers.Monadic.Total
 public import OmegaInit.Data.Iterators.Consumers.Collect
 import all OmegaInit.Data.Iterators.Basic
 import OmegaInit.Data.Array.Bootstrap
-import OmegaInit.Data.Iterators.Lemmas.Consumers.Monadic.Collect
+import all OmegaInit.Data.Iterators.Lemmas.Consumers.Monadic.Collect
 
 port_definition Std.Iter.toArray_eq_match_step.match_1 with_native_code with_pinned_visibility
 port_proof Std.Iter.Total.toArray.congr_simp by_constructive_rules
@@ -72,5 +78,7 @@ Std.Iter.toArray_toList._simp_1_1
 Std.Iter.reverse_toListRev._simp_1_1
 Std.Iter.isPlausibleIndirectOutput_of_mem_toList._simp_1_1
 Std.Iter.toArray_toList._cbv_eval_1 -/
+
+port_finite_proof Std.Iter.toList_eq_match_step from OmegaChecks.InitPort.Alternatives.Collect
 
 port_defeq_tags

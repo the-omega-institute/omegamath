@@ -7,6 +7,7 @@ module
 
 prelude
 public import OmegaInit.Data.String.Basic
+import all OmegaInit.Data.String.Basic
 import OmegaInit.Data.String.OrderInstances
 import OmegaInit.Data.Order.Lemmas
 import OmegaInit.Omega
@@ -41,3 +42,11 @@ port_proof String.Slice.Pos.le_next by_constructive_rules keeping_private_names 
 
 port_proof String.Slice.Pos.ne_next by_constructive_rules keeping_private_names with_pinned_visibility
 port_proof String.Slice.Pos.next_ne by_constructive_rules keeping_private_names with_pinned_visibility
+
+port_alternative_proof String.Pos.endPos_le from OmegaChecks.InitPort.Alternatives.StringSlice by_constructive_rules keeping_private_names
+port_alternative_proof String.Slice.Pos.endPos_le from OmegaChecks.InitPort.Alternatives.StringSlice by_constructive_rules keeping_private_names
+port_alternative_proof String.Pos.ofSliceTo_ne_endPos from OmegaChecks.InitPort.Alternatives.StringSlice by_constructive_rules keeping_private_names
+port_proof String.Pos.get_eq_get_ofSliceTo by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.Slice.Pos.ofSliceTo_lt_ofSliceTo_iff by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.Slice.Pos.ofSliceTo_ne_endPos by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.Slice.Pos.get_eq_get_ofSliceTo by_constructive_rules keeping_private_names with_pinned_visibility

@@ -739,7 +739,7 @@ private def checkElaboration (env full : Environment) (reference? : Option Envir
       continue
     if hasPinnedDeprecations owner && ext == Linter.deprecatedAttr.ext.name then
       continue
-    if #[`OmegaInit.Data.Iterators.Lemmas.Producers.List, `OmegaInit.Data.String.Lemmas.Modify, `OmegaInit.Data.Array.MinMax].contains owner &&
+    if #[`OmegaInit.Data.String.Lemmas.Iterate, `OmegaInit.Data.Iterators.Lemmas.Producers.List, `OmegaInit.Data.String.Lemmas.Modify, `OmegaInit.Data.Array.MinMax].contains owner &&
         ext == Meta.Tactic.Cbv.cbvEvalExt.ext.name then
       continue
     unless entries.isEmpty || supportedExtension ext do
@@ -994,10 +994,12 @@ private def sameCbvRule (a b : Meta.Tactic.Cbv.CbvEvalEntry) : Bool :=
     p.varInfos?.map args == q.varInfos?.map args && masks p == masks q
 
 private def checkCbvRules (strict pinned : Environment) (idx officialIdx : ModuleIdx)
-    (expectedHead : Name → Option Name) : IO Unit := do
+    (expectedHead : Name → Option Name) (omitted : List Name := []) : IO Unit := do
   let ext := Meta.Tactic.Cbv.cbvEvalExt.ext
   let actual := ext.getModuleEntries strict idx
-  let expected := ext.getModuleEntries pinned officialIdx
+  let expected := (ext.getModuleEntries pinned officialIdx).filter fun
+    | .global r => !omitted.contains r.origin || strict.contains (InitKernelPort.portName r.origin)
+    | _ => true
   unless actual.size == expected.size do throw <| IO.userError "cbv rule count differs"
   for (a, b) in actual.zip expected do
     let .global entry := a | throw <| IO.userError "expected a global strict cbv rule"
@@ -1050,6 +1052,21 @@ private def checkSimpTheorem (strict pinned : Environment) (idx officialIdx : Mo
     unless b.keys[0]? == some (.const op arity) do
       throw <| IO.userError s!"invalid pinned string iterator rewrite index {n}"
     expectedKeys := (expectedKeys.set! 0 (.const (InitKernelPort.portName helper) (arity + 1))).push .star
+  if strict.header.moduleNames[idx]! == `OmegaInit.Data.String.Lemmas.Iterate &&
+      b.keys[0]? == some (.const `Std.Iter.toList 4) then
+    checkRewriteEquationType strict pinned name
+    let suffix := n.getString!
+    unless suffix.startsWith "toList_" do throw <| IO.userError s!"unexpected string collector lemma {n}"
+    let producer := InitKernelPort.portName (n.getPrefix ++ Name.mkSimple (suffix.drop 7).toString)
+    let some it := expectedKeys.findIdx? (fun | .const head _ => head == producer | _ => false)
+      | throw <| IO.userError s!"missing string iterator in the pinned index for {n}"
+    unless it > 1 && expectedKeys[it - 1]? == some .star do
+      throw <| IO.userError s!"missing iterator instance slot in the pinned index for {n}"
+    -- Total.mk carries the state type, output type and original iterator.
+    -- The collector keeps its Iterator instance and adds one Finite instance.
+    expectedKeys := #[.const (InitKernelPort.portName `Std.Iter.Total.toList) 5] ++ expectedKeys.extract 1 it ++
+      #[.star, .const (InitKernelPort.portName `Std.Iter.Total.mk) 3] ++ expectedKeys.extract 1 (it - 1) ++
+      expectedKeys.extract it expectedKeys.size
   if listProducerLemmas strict.header.moduleNames[idx]! then
     if let some (Meta.DiscrTree.Key.const rawHead _) := b.keys[0]? then
       if let some finiteHead := finiteCollectorHead? rawHead then
@@ -1206,6 +1223,10 @@ private def checkSimp (strict reference : Environment) (owner : Name) (idx : Mod
       | throw <| IO.userError s!"missing simp registration owner for {owner}"
     if owner == `OmegaInit.Data.Iterators.Lemmas.Producers.List then
       checkCbvRules strict reference idx officialIdx finiteCollectorHead?
+    if owner == `OmegaInit.Data.String.Lemmas.Iterate then
+      checkCbvRules strict reference idx officialIdx (fun n =>
+        if n == `String.Slice.foldl then some (InitKernelPort.portName n) else finiteCollectorHead? n)
+        [`String.Slice.forIn_eq_forIn_toList]
     if owner == `OmegaInit.Data.String.Lemmas.Modify then
       checkCbvRules strict reference idx officialIdx fun head => do
         guard (head == `String.map)

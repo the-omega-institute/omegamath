@@ -44,6 +44,16 @@ name = "OmegaChecks.InitCompiler"
 srcDir = "../../src"
 roots = [
   "OmegaChecks.InitCompiler",
+  "OmegaChecks.InitCompiler.FiniteCollectors",
+  "OmegaChecks.InitPort.LawfulLoop",
+  "OmegaChecks.InitPort.PatternMatch",
+  "OmegaChecks.InitPort.Alternatives.RangeLoop",
+  "OmegaChecks.InitPort.CertifiedFunction",
+  "OmegaChecks.InitPort.CharacterSplit",
+  "OmegaChecks.InitPort.RangeFix",
+  "OmegaChecks.InitPort.SearcherSplit",
+  "OmegaChecks.InitPort.SemiringImage",
+  "OmegaChecks.InitPort.SingletonSelection",
   "OmegaChecks.InitPort.TypeName",
   "OmegaChecks.InitPort.LogicalHandle",
   "OmegaChecks.InitInventory.StateFactory",

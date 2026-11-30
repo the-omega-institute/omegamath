@@ -103,3 +103,5 @@ namespace Omega.Std.IteratorLoop
   forIn liftStep acc p it init :=
     IterM.DefaultConsumers.forIn'.wf liftStep acc p wellFounded_of_finite it init _ (fun _ h => h)
 end Omega.Std.IteratorLoop
+
+port_finite_proof Std.instLawfulIteratorLoopDefaultImplementation from OmegaChecks.InitPort.Alternatives.FiniteLoop

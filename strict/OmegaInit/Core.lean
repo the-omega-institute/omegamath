@@ -861,3 +861,5 @@ UInt8.ofBitVec.injEq, ULift.up.injEq, USize.ofBitVec.injEq, EStateM.Result.error
 EStateM.Result.ok.injEq, Lean.Name.num.injEq, Lean.Name.str.injEq, Lean.Syntax.atom.injEq,
 Lean.Syntax.ident.injEq, Lean.Syntax.node.injEq, Substring.Raw.mk.injEq,
 String.Pos.Raw.mk.injEq. -/
+
+port_proof Subtype.mk.inj by_constructive_rules keeping_private_names with_pinned_visibility

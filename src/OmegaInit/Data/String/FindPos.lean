@@ -7,6 +7,9 @@ public section
 namespace Omega
 export _root_ (String.Slice.posLE.eq_def)
 end Omega
+namespace Omega.String
+export _root_.String (posLE posLT)
+end Omega.String
 namespace Omega.String.Pos
 export _root_.String.Pos (prev prev? prevn)
 end Omega.String.Pos

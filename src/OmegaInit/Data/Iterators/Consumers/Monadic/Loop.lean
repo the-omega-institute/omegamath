@@ -8,7 +8,7 @@ public import OmegaInit.WFExtrinsicFix
 /-! Namespace aliases to the pinned public interface. -/
 public section
 namespace Omega.Std
-export _root_.Std (IteratorLoop LawfulIteratorLoop)
+export _root_.Std (IteratorLoop LawfulIteratorLoop instLawfulIteratorLoopDefaultImplementation)
 end Omega.Std
 namespace Omega.Std.IterM
 export _root_.Std.IterM (all allM any anyM drain find? findM? findSome? findSomeM? first? fold foldM instForIn' instForInOfIteratorLoop instForMOfIteratorLoop isEmpty length)

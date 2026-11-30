@@ -5,6 +5,9 @@ Authors: Paul Reichert
 -/
 module
 prelude
+import OmegaInit.Data.Iterators.Lemmas.Basic
+import all OmegaInit.Data.Iterators.Lemmas.Consumers.Collect
+import OmegaInit.Data.List.Lemmas
 public import OmegaInit.Data.Iterators.Combinators.FilterMap
 public import OmegaInit.Data.Iterators.Consumers.Collect
 public import OmegaInit.Data.Iterators.Consumers.Loop
@@ -136,3 +139,5 @@ Std.Iter.forIn_mapM
 Std.Iter.forIn_mapWithPostcondition
 Std.Iter.length_map
 -/
+
+port_finite_proof Std.Iter.toList_map from OmegaChecks.InitPort.Alternatives.Collect

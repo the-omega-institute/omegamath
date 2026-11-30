@@ -1,4 +1,5 @@
 import Lean
+import OmegaChecks.InitCompiler.FiniteCollectors
 import OmegaChecks.InitCompiler.AlternativeProofs
 import OmegaChecks.InitCompiler.Dynamic
 import OmegaChecks.InitCompiler.GrindPatterns
@@ -757,6 +758,70 @@ private def annotateDefaultType (name : Name) (translated : Expr) : CoreM Expr :
           compileStructuralEquation target {d with name, all := [name], value := body, safety := .safe}
     if isProtected src info.name then modifyEnv (addProtected · target)
 
+/-- Use the pinned equation of a collector at finite calls inside a proof or its type. -/
+@[command_parser, builtin_command_parser] def portFiniteProof := leading_parser
+  ("port_finite_proof " <|> "port_private_finite_proof ") >> ident >> optional (" from " >> ident)
+
+private initialize finiteSources : IO.Ref (NameMap Environment) ← IO.mkRef {}
+
+private def finiteSource (owner : Name) : IO Environment := do
+  if let some src := (← finiteSources.get).find? owner then return src
+  unsafe enableInitializersExecution
+  let src ← importModules #[{module := owner, importAll := true}] {} (loadExts := true) (level := .private)
+  let rules ← pinnedEnvironment #[{module := `OmegaChecks.InitPort.LawfulLoop, importAll := true}]
+  let src ← InitPort.LawfulLoop.addReferences src rules
+  finiteSources.modify (·.insert owner src)
+  return src
+
+@[builtin_command_elab portFiniteProof] def elabPortFiniteProof : CommandElab := fun stx => do
+  let owner := (← getMainModule).replacePrefix `OmegaInit `Init
+  let src ← finiteSource owner
+  let privateProof := stx[0].getAtomVal == "port_private_finite_proof"
+  let info ← if privateProof then do
+    let name := mkPrivateNameCore owner stx[1].getId
+    unless src.getModuleIdxFor? name == src.getModuleIdx? owner do throwError "incorrect private proof owner"
+    let some info := src.find? name | throwError "missing private proof {name}"
+    pure info
+  else Prod.snd <$> officialDeclaration stx[1]
+  let .thmInfo proof := info | throwError "expected a pinned theorem"
+  let strict ← withoutExporting getEnv
+  let alternative ← if stx[2].isNone then pure none else do
+    let provider := stx[2][1].getId
+    unless (`OmegaChecks.InitPort.Alternatives).isPrefixOf provider do throwError "expected a constructive alternative"
+    let model ← pinnedEnvironment #[{module := provider, importAll := true}, {module := owner, importAll := true}]
+    let index ← InitPort.alternativesIn model
+    let declName := (privateToUserName? info.name).getD info.name
+    let some alt := index.find? info.name <|> index.find? declName
+      | throwError "missing constructive proof {declName}"
+    unless alt.isTheorem && model.getModuleIdxFor? alt.name == model.getModuleIdx? provider do
+      throwError "unexpected constructive proof {alt.name} in {provider}"
+    let some body := InitPort.alternativeBody? index info | throwError "missing alternative {info.name}"
+    pure (some body)
+  let prepared ← finiteCollectors src info.type
+  let pinned := InitKernelPort.translate InitKernelPort.portName info.type
+  let specialized := InitKernelPort.translate InitKernelPort.portName prepared
+  let type := if (Kernel.check strict {} pinned).isOk && Kernel.isDefEqGuarded strict {} pinned specialized
+    then pinned else specialized
+  let target := InitKernelPort.portName info.name
+  let visible ← pinnedEnvironment #[{module := owner}] .exported
+  let exposed := privateProof && (visible.find? info.name).any ConstantInfo.isTheorem
+  let rules ← loadConstructiveRules
+  let mut firstError := none
+  for body in (alternative.toList ++ [proof.value]) do
+    let adjusted ← decidableProof src (constructiveCasts src body rules true) rules
+    for candidate in [body, adjusted] do
+      let finite ← finiteCollectors src candidate (withinImplementation := true)
+      let value ← namedLogicalProjections src finite
+      let term := InitKernelPort.translate InitKernelPort.portName value
+      let decl := Declaration.thmDecl {proof with name := target, type, value := term, all := [target]}
+      match strict.addDeclCore 0 1000 decl none with
+      | .ok _ =>
+        liftCoreM <| withExporting (isExporting := !privateProof) <|
+          withOptions (ResolveName.backward.privateInPublic.set · exposed) <| Lean.addDecl decl
+        return
+      | .error ex => if firstError.isNone then firstError := some (ex.toMessageData {})
+  throwError "could not specialize {target} at its finite calls: {firstError.getD m!"invalid proof"}"
+
 @[command_parser, builtin_command_parser] def portCompilerMarkers := leading_parser "port_compiler_markers"
 
 @[builtin_command_elab portCompilerMarkers] def elabPortCompilerMarkers : CommandElab := fun _ => do
@@ -901,7 +966,12 @@ private def installRuntimeExtern (src : Environment) (name : Name) : CoreM Unit 
     let .decl original post inv := rule.origin | continue
     let name := InitKernelPort.portName original
     unless InitKernelPort.hasPortedSimpProof rule env.containsOnBranch do continue
-    modifyEnv fun e => Meta.simpExtension.addEntry e (.thm (InitKernelPort.translateSimpRule rule name post inv))
+    let mut port := InitKernelPort.translateSimpRule rule name post inv
+    if owner == `OmegaInit.Data.String.Lemmas.Iterate && rule.keys[0]? == some (.const `Std.Iter.toList 4) then
+      let #[finite] ← liftTermElabM <| Meta.mkSimpTheoremFromConst name post inv rule.priority
+        | throwError "expected one finite collector rewrite for {name}"
+      port := {port with keys := finite.keys}
+    modifyEnv fun e => Meta.simpExtension.addEntry e (.thm port)
 
 /-- Restore the pinned named equations for grind normalization at the defining module. -/
 @[command_parser, builtin_command_parser] def portGrindNorm := leading_parser "port_grind_norm_rules"
