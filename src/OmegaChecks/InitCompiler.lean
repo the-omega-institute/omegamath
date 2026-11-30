@@ -773,6 +773,30 @@ private def finiteSource (owner : Name) : IO Environment := do
   finiteSources.modify (·.insert owner src)
   return src
 
+/-- Specialize an official definition at finite iterator calls and compile the checked result. -/
+@[command_parser, builtin_command_parser] def portFiniteDefinition := leading_parser
+  "port_finite_definition " >> optional "private " >> ident
+
+@[builtin_command_elab portFiniteDefinition] def elabPortFiniteDefinition : CommandElab := fun stx => do
+  let owner := (← getMainModule).replacePrefix `OmegaInit `Init
+  let src ← finiteSource owner
+  let localDecl := !stx[1].isNone
+  let name := if localDecl then mkPrivateNameCore owner stx[2].getId else stx[2].getId
+  unless src.getModuleIdxFor? name == src.getModuleIdx? owner do throwError "incorrect definition owner"
+  let some (.defnInfo d) := src.find? name | throwError "missing pinned definition {name}"
+  unless d.safety == .safe do throwError "expected a total definition"
+  let body ← finiteCollectors src d.value (withinImplementation := true)
+  unless body != d.value do throwError "expected a finite iterator specialization in {name}"
+  let target := InitKernelPort.portName name
+  let type := InitKernelPort.translate InitKernelPort.portName d.type
+  let value := InitKernelPort.translate InitKernelPort.portName body
+  let official ← pinnedEnvironment #[{module := owner}] .exported
+  let expose := !localDecl && official.hasExposedBody name
+  liftCoreM <| withExporting (isExporting := !localDecl) do
+    withExporting (isExporting := expose) <|
+      Lean.addDecl (.defnDecl {d with name := target, type, value, all := [target]}) (forceExpose := expose)
+    withOptions (Elab.async.set · false) do Lean.compileDecls #[target] (logErrors := true)
+
 @[builtin_command_elab portFiniteProof] def elabPortFiniteProof : CommandElab := fun stx => do
   let owner := (← getMainModule).replacePrefix `OmegaInit `Init
   let src ← finiteSource owner

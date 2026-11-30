@@ -10,6 +10,8 @@ public import OmegaInit.Data.Format.Basic
 import all OmegaInit.Data.Nat.Bitwise.Basic
 import all OmegaInit.Data.Nat.Div.Basic
 import all OmegaInit.Prelude
+import OmegaInit.Data.Char.Basic
+import OmegaInit.Data.String.Bootstrap
 
 port_definition Nat.digitChar
 port_private_declaration Nat.toDigitsCore.match_1
@@ -43,8 +45,15 @@ port_definition instReprListOfReprAtom with_native_code with_pinned_visibility
 
 port_definition Option.repr with_native_code with_pinned_visibility
 port_definition instReprOption with_native_code with_pinned_visibility
-attribute [instance] Omega.instReprOption
 
+port_definition hexDigitRepr with_native_code keeping_private_names with_pinned_visibility
+port_private_declaration Char.quoteCore.smallCharToHex by_constructive_rules keeping_private_names
+port_definition Char.quoteCore with_native_code keeping_private_names with_pinned_visibility
+port_definition String.quote with_native_code keeping_private_names with_pinned_visibility
+port_definition instReprString with_native_code keeping_private_names with_pinned_visibility
+
+attribute [instance] Omega.instReprOption
 attribute [instance] Omega.instReprNat
+attribute [instance] Omega.instReprString
 attribute [instance] Omega.instReprListOfReprAtom
 attribute [instance] Omega.instReprAtomInt

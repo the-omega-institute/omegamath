@@ -149,3 +149,5 @@ attribute [simp] Pos.Raw.increaseBy_zero Pos.Raw.byteIdx_decreaseBy Pos.Raw.decr
 attribute [simp] Pos.Raw.byteIdx_inc Pos.Raw.inc_unoffsetBy_inc Pos.Raw.byteIdx_dec Pos.Raw.mk_zero
 attribute [simp] Pos.Raw.mk_byteIdx
 end Omega.String
+
+port_proof String.Pos.Raw.inc_le._simp_1 by_reflexivity with_pinned_visibility

@@ -1,0 +1,41 @@
+/-
+Copyright (c) 2019 Microsoft Corporation. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Chris Lovett
+-/
+module
+
+prelude
+public import OmegaInit.System.FilePath
+import OmegaInit.Data.String.TakeDrop
+import OmegaInit.Data.String.Modify
+import OmegaInit.Data.String.Search
+import OmegaInit.Omega
+import OmegaInit.System.Platform
+import OmegaInit.While
+import OmegaInit.Data.String.Length
+import OmegaInit.Data.Iterators.Combinators.Take
+import all OmegaInit.Data.Nat.Bitwise.Lemmas
+
+port_definition System.Uri.UriEscape.rfc3986ReservedChars with_native_code keeping_private_names with_pinned_visibility
+port_private_declaration System.Uri.UriEscape.uriEscapeAsciiChar.uInt8ToHex keeping_private_names
+port_definition System.Uri.UriEscape.uriEscapeAsciiChar with_native_code keeping_private_names with_pinned_visibility
+port_definition System.Uri.escapeUri with_native_code keeping_private_names with_pinned_visibility
+port_definition System.Uri.UriEscape.letterA with_native_code keeping_private_names with_pinned_visibility
+port_definition System.Uri.UriEscape.letterF with_native_code keeping_private_names with_pinned_visibility
+port_definition System.Uri.UriEscape.lettera with_native_code keeping_private_names with_pinned_visibility
+port_definition System.Uri.UriEscape.letterf with_native_code keeping_private_names with_pinned_visibility
+port_definition System.Uri.UriEscape.nine with_native_code keeping_private_names with_pinned_visibility
+port_definition System.Uri.UriEscape.zero with_native_code keeping_private_names with_pinned_visibility
+port_private_declaration System.Uri.UriEscape.decodeUri.hexDigitToUInt8? keeping_private_names
+port_alternative_definition System.Uri.UriEscape.decodeUri from OmegaChecks.InitPort.Alternatives.Uri keeping_private_names
+port_definition System.Uri.unescapeUri with_native_code keeping_private_names with_pinned_visibility
+port_private_declaration System.Uri.normalizeDriveLetter._sparseCasesOn_1 by_sparse_cases keeping_private_names
+port_private_declaration System.Uri.normalizeDriveLetter._sparseCasesOn_2 by_sparse_cases keeping_private_names
+port_private_declaration System.Uri.normalizeDriveExpression.match_1 keeping_private_names
+port_finite_definition private System.Uri.normalizeDriveExpression
+port_private_declaration System.Uri.fileUriToPath?.match_1 keeping_private_names
+port_definition System.Uri.fileUriToPath? with_native_code keeping_private_names with_pinned_visibility
+port_private_declaration System.Uri.normalizeDriveLetter.match_1 keeping_private_names
+port_finite_definition private System.Uri.normalizeDriveLetter
+port_definition System.Uri.pathToUri with_native_code keeping_private_names with_pinned_visibility

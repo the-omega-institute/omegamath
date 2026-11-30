@@ -522,6 +522,8 @@ private def checkElaboration (env full : Environment) (reference? : Option Envir
       | `Omega.ByteArray.validateUTF8 => pure (`OmegaInit.Data.String.Basic, "omega_bytes_valid_utf8")
       | `Omega.String.push => pure (`OmegaInit.Data.String.Bootstrap, "omega_string_push")
       | `Omega.String.Internal.length => pure (`OmegaInit.Data.String.Bootstrap, "omega_string_length")
+      | `Omega.String.Internal.isEmpty => pure (`OmegaInit.Data.String.Bootstrap, "omega_string_is_empty")
+      | `Omega.String.Internal.foldl => pure (`OmegaInit.Data.String.Bootstrap, "omega_string_foldl")
       | `Omega.String.Internal.append => pure (`OmegaInit.Data.String.Bootstrap, "omega_string_append")
       | `Omega.String.Internal.extract => pure (`OmegaInit.Data.String.Bootstrap, "omega_string_extract")
       | `Omega.String.mk => pure (`OmegaInit.Data.String.Bootstrap, "omega_string_of_list")

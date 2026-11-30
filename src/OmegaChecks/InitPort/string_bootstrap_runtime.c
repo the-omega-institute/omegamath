@@ -40,6 +40,25 @@ LEAN_EXPORT lean_obj_res omega_string_extract(b_lean_obj_arg bytes, b_lean_obj_a
     return omega_take_string(slice);
 }
 
+extern uint8_t lean_string_isempty(lean_obj_arg);
+extern lean_obj_res lean_string_foldl(lean_obj_arg, lean_obj_arg, lean_obj_arg);
+
+LEAN_EXPORT uint8_t omega_string_is_empty(lean_obj_arg bytes) {
+    lean_object *text = omega_string_to_lean(bytes);
+    lean_dec(bytes);
+    return lean_string_isempty(text);
+}
+
+LEAN_EXPORT lean_obj_res omega_string_foldl(lean_obj_arg f, lean_obj_arg init, lean_obj_arg bytes) {
+    lean_object *step = lean_alloc_closure((void *)omega_string_fold_step, 3, 1);
+    lean_closure_set(step, 0, f);
+    lean_object *text = omega_string_to_lean(bytes);
+    lean_object *acc = omega_string_to_lean(init);
+    lean_dec(bytes);
+    lean_dec(init);
+    return omega_take_string(lean_string_foldl(step, acc, text));
+}
+
 extern lean_obj_res lean_string_pushn(lean_obj_arg, uint32_t, lean_obj_arg);
 extern lean_obj_res lean_string_posof(lean_obj_arg, uint32_t);
 extern lean_obj_res lean_string_offsetofpos(lean_obj_arg, lean_obj_arg);

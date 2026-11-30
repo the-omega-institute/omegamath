@@ -8,7 +8,7 @@ namespace Omega
 export _root_ (String.Pos.mk.noConfusion String.Slice.Pos.mk.noConfusion String.Slice.instDecidableEqPos.decEq String.Slice.instDecidableEqPos.decEq.match_1 String.instDecidableEqPos.decEq String.instDecidableEqPos.decEq.match_1 String.utf8EncodeChar.eq_def String.utf8EncodeChar.fun_cases_unfolding instAppendString)
 end Omega
 namespace Omega.ByteArray
-export _root_.ByteArray (isValidUTF8_empty)
+export _root_.ByteArray (isValidUTF8_empty isValidUTF8_utf8Encode)
 end Omega.ByteArray
 namespace Omega.ByteArray.IsValidUTF8
 export _root_.ByteArray.IsValidUTF8 (append)

@@ -863,3 +863,8 @@ Lean.Syntax.ident.injEq, Lean.Syntax.node.injEq, Substring.Raw.mk.injEq,
 String.Pos.Raw.mk.injEq. -/
 
 port_proof Subtype.mk.inj by_constructive_rules keeping_private_names with_pinned_visibility
+
+port_definition ForInStep.noConfusionType with_native_code keeping_private_names with_pinned_visibility
+port_definition ForInStep.noConfusion with_native_code keeping_private_names with_pinned_visibility
+port_definition ForInStep.yield.noConfusion with_native_code keeping_private_names with_pinned_visibility
+port_proof ForInStep.yield.inj by_constructive_rules keeping_private_names with_pinned_visibility

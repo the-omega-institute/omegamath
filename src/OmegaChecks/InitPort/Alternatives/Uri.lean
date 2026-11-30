@@ -20,14 +20,14 @@ private def decodeStep (raw : ByteArray) (state : State) : ForInStep State :=
     let c := raw[i]
     let next := if h₁ : c == '%'.toNat.toUInt8 ∧ i + 1 < raw.size then
       let h1 := raw[i + 1]
-      if let some hd1 := _root_.System.Uri.UriEscape.decodeUri.hexDigitToUInt8? h1 then
-        if h₂ : i + 2 < raw.size then
-          let h2 := raw[i + 2]
-          if let some hd2 := _root_.System.Uri.UriEscape.decodeUri.hexDigitToUInt8? h2 then
-            (decoded.push (hd1 * 16 + hd2), i + 3)
-          else (((decoded.push c).push h1).push h2, i + 3)
-        else ((decoded.push c).push h1, i + 2)
-      else ((decoded.push c).push h1, i + 2)
+      (_root_.System.Uri.UriEscape.decodeUri.hexDigitToUInt8? h1).elim
+        ((decoded.push c).push h1, i + 2) fun hd1 =>
+          if h₂ : i + 2 < raw.size then
+            let h2 := raw[i + 2]
+            (_root_.System.Uri.UriEscape.decodeUri.hexDigitToUInt8? h2).elim
+              (((decoded.push c).push h1).push h2, i + 3)
+              (fun hd2 => (decoded.push (hd1 * 16 + hd2), i + 3))
+          else ((decoded.push c).push h1, i + 2)
     else (decoded.push c, i + 1)
     .yield next
   else .done state
@@ -41,9 +41,11 @@ private theorem decodeStep_decreases {raw : ByteArray} {state next : State}
   · rename_i short
     apply Nat.sub_lt_sub_left short
     have values := ForInStep.yield.inj h
+    simp only [Option.elim] at values
     split at values
     · split at values
-      · split at values
+      · dsimp only at values
+        split at values
         · split at values <;> cases values <;> exact Nat.lt_add_of_pos_right (by decide)
         · cases values; exact Nat.lt_add_of_pos_right (by decide)
       · cases values; exact Nat.lt_add_of_pos_right (by decide)

@@ -219,6 +219,7 @@ public import OmegaInit.SizeOf
 public import OmegaInit.SizeOfLemmas
 public import OmegaInit.Sym.Lemmas
 public import OmegaInit.Syntax
+public import OmegaInit.System
 public import OmegaInit.System.CancelToken
 public import OmegaInit.System.IO
 public import OmegaInit.System.IOError

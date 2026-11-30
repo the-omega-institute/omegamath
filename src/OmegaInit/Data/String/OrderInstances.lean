@@ -9,7 +9,7 @@ namespace Omega.String.Pos
 export _root_.String.Pos (instLawfulOrderLT instTotalLe instTransLe)
 end Omega.String.Pos
 namespace Omega.String.Pos.Raw
-export _root_.String.Pos.Raw (instLawfulOrderLT instTotalLe)
+export _root_.String.Pos.Raw (instAntisymmLe instLawfulOrderLT instTotalLe instTransLe)
 end Omega.String.Pos.Raw
 namespace Omega.String.Slice.Pos
 export _root_.String.Slice.Pos (instAntisymmLe instLawfulOrderLT instTransLe)

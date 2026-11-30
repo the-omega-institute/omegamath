@@ -14,5 +14,5 @@ namespace Omega.String
 export _root_.String (instInhabited instOfNatRaw push singleton)
 end Omega.String
 namespace Omega.String.Internal
-export _root_.String.Internal (append extract length next offsetOfPos posOf pushn)
+export _root_.String.Internal (append extract foldl isEmpty length next offsetOfPos posOf pushn)
 end Omega.String.Internal

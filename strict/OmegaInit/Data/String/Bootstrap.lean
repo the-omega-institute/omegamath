@@ -31,6 +31,13 @@ namespace Omega.String.Internal
 @[extern "omega_string_extract"] public opaque extract : (@& String) → (@& String.Pos.Raw) → (@& String.Pos.Raw) → String :=
   fun _ _ _ => String.instInhabited.default
 
+set_option compiler.ignoreBorrowAnnotation true in
+@[extern "omega_string_is_empty"] public opaque isEmpty (s : String) : Bool := Bool.false
+
+set_option compiler.ignoreBorrowAnnotation true in
+@[extern "omega_string_foldl"] public opaque foldl (f : String → Char → String) (init s : String) : String :=
+  String.instInhabited.default
+
 end Omega.String.Internal
 
 port_definition String.push.match_1 with_native_code keeping_private_names

@@ -47,10 +47,6 @@ port_alternative_proof String.toList_ofList from OmegaChecks.InitPort.Alternativ
 port_alternative_proof String.ofList_toList from OmegaChecks.InitPort.Alternatives.UTF8 by_constructive_rules
 port_proof String.toList_injective by_constructive_rules keeping_private_names with_pinned_visibility
 port_proof String.ext by_constructive_rules keeping_private_names with_pinned_visibility
-attribute [instance] Omega.String.instLT
-attribute [instance] Omega.String.decidableLT
-attribute [instance] Omega.String.instLE
-attribute [instance] Omega.String.decLE
 
 port_definition String.Pos.Raw.utf8GetAux.match_1 with_native_code keeping_private_names with_pinned_visibility
 port_definition String.Pos.Raw.utf8GetAux._f with_native_code keeping_private_names with_pinned_visibility
@@ -406,4 +402,24 @@ port_proof String.Slice.Pos.ofSliceTo_endPos by_constructive_rules keeping_priva
 port_proof String.Slice.Pos.ofSliceTo_inj by_constructive_rules keeping_private_names with_pinned_visibility
 port_proof String.Slice.Pos.ofSliceFrom_sliceFrom by_constructive_rules keeping_private_names with_pinned_visibility
 
+port_definition String.Slice.Pos.next! with_native_code keeping_private_names with_pinned_visibility
+port_definition String.Pos.next! with_native_code keeping_private_names with_pinned_visibility
+port_private_declaration PSigma.casesOn._arg_pusher by_constructive_rules keeping_private_names
+port_proof ByteArray.validateUTF8.go._unary.eq_def by_pointwise_recursion with_pinned_visibility
+port_proof ByteArray.validateUTF8.go.eq_def by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof ByteArray.isSome_utf8Decode?Go_eq_validateUTF8Go from OmegaChecks.InitPort.Alternatives.UTF8 by_constructive_rules keeping_private_names
+port_proof ByteArray.isSome_utf8Decode?_eq_validateUTF8 by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration ByteArray.isSome_utf8Decode?go_iff keeping_private_names from OmegaChecks.InitPort.Alternatives.UTF8
+port_proof ByteArray.utf8Decode?.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof ByteArray.isSome_utf8Decode?_iff by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof ByteArray.validateUTF8_eq_true_iff by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition instDecidableIsValidUTF8 with_native_code keeping_private_names with_pinned_visibility
+port_definition String.fromUTF8! with_native_code keeping_private_names with_pinned_visibility
+
 port_direct_simp_rules
+
+attribute [instance] Omega.instDecidableIsValidUTF8
+attribute [instance] Omega.String.instLT
+attribute [instance] Omega.String.decidableLT
+attribute [instance] Omega.String.instLE
+attribute [instance] Omega.String.decLE

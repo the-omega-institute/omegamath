@@ -77,3 +77,14 @@ port_proof ByteArray.ext_iff by_constructive_rules keeping_private_names with_pi
 port_definition ByteArray.set._auto_1 with_native_code keeping_private_names with_pinned_visibility
 port_definition ByteArray.set.match_1 with_native_code keeping_private_names with_pinned_visibility
 port_definition ByteArray.set with_native_code keeping_private_names with_pinned_visibility
+
+port_private_declaration ByteArray.foldlM._proof_1 using
+  fun _ _ bound _ before contra => contra (Omega.Nat.lt_of_lt_of_le before bound)
+port_proof ByteArray.foldlM._proof_2 by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition ByteArray.foldlM.loop.match_1 with_native_code keeping_private_names with_pinned_visibility
+port_definition ByteArray.foldlM.loop._f with_native_code keeping_private_names with_pinned_visibility
+port_definition ByteArray.foldlM.loop keeping_private_names with_pinned_visibility
+port_structural_code ByteArray.foldlM.loop on_arg 8 keeping_private_names
+port_proof ByteArray.forIn._proof_2 by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition ByteArray.foldlM with_native_code keeping_private_names with_pinned_visibility
+port_definition ByteArray.foldl with_native_code keeping_private_names with_pinned_visibility

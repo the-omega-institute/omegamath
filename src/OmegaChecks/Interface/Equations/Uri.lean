@@ -44,6 +44,21 @@ public theorem System.Uri.UriEscape.decodeUri (uri : String) :
       _root_.System.Uri.UriEscape.decodeUri uri := by
   unfold OmegaChecks.InitPort.Alternatives.System.Uri.UriEscape.decodeUri _root_.System.Uri.UriEscape.decodeUri
   rw [loop_eq]
-  rfl
+  apply congrArg String.fromUTF8!
+  apply congrArg Prod.fst
+  apply congrArg (Lean.Loop.forIn (m := Id) {} (ByteArray.empty, 0))
+  funext _ state
+  obtain ⟨out, i⟩ := state
+  dsimp only [decodeStep, Option.elim, Id.run, bind, pure]
+  split <;> rename_i bound
+  · split <;> rename_i percent
+    · generalize _root_.System.Uri.UriEscape.decodeUri.hexDigitToUInt8? uri.toUTF8[i + 1] = opt
+      cases opt <;> simp only
+      split
+      · generalize _root_.System.Uri.UriEscape.decodeUri.hexDigitToUInt8? uri.toUTF8[i + 2] = opt
+        cases opt <;> rfl
+      · rfl
+    · rfl
+  · rfl
 
 end OmegaChecks.Interface.Equations

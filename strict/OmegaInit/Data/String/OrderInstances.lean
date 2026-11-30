@@ -71,7 +71,25 @@ public theorem Raw.instLawfulOrderLT : Omega.Std.LawfulOrderLT Omega.String.Pos.
 
 end Omega.String.Pos
 
+namespace Omega.String.Pos.Raw
+
+public theorem instAntisymmLe : @Omega.Std.Antisymm Omega.String.Pos.Raw Omega.LE.le :=
+  ⟨fun _ _ hab hba => Omega.String.Pos.Raw.ext (Omega.Nat.le_antisymm hab hba)⟩
+
+private theorem instTransLe._proof_1 {a b c : Omega.String.Pos.Raw}
+    (hab : Omega.Nat.le a.byteIdx b.byteIdx) (hbc : Omega.Nat.le b.byteIdx c.byteIdx)
+    (hn : Omega.Not (Omega.Nat.le a.byteIdx c.byteIdx)) : Omega.False :=
+  hn (Omega.Nat.le_trans hab hbc)
+
+end Omega.String.Pos.Raw
+
+port_private_declaration String.Pos.Raw.instTotalLe._simp_2 by_reflexivity
+port_proof String.Pos.Raw.instTransLe._proof_2 by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition String.Pos.Raw.instTransLe with_native_code keeping_private_names with_pinned_visibility
+
 attribute [instance] Omega.String.Pos.Raw.instTotalLe
+attribute [instance] Omega.String.Pos.Raw.instTransLe
+attribute [instance] Omega.String.Pos.Raw.instAntisymmLe
 attribute [instance] Omega.String.Pos.Raw.instLawfulOrderLT
 attribute [instance] Omega.String.Pos.instTotalLe
 attribute [instance] Omega.String.Pos.instTransLe

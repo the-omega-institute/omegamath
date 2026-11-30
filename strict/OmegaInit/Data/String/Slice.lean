@@ -54,13 +54,11 @@ port_private_declaration String.Slice.beq._proof_2 using fun s₁ _ h =>
     (Omega.String.Pos.Raw.offsetBy_zero (p := s₁.rawEndPos))).trans h)
 port_definition String.Slice.beq with_native_code keeping_private_names with_pinned_visibility
 port_definition String.Slice.instBEq with_native_code keeping_private_names with_pinned_visibility
-attribute [instance] Omega.String.Slice.instBEq
 port_definition String.Slice.front? with_native_code keeping_private_names with_pinned_visibility
 port_definition String.Slice.front with_native_code keeping_private_names with_pinned_visibility
 
 port_definition String.Slice.hash with_native_code keeping_private_names with_pinned_visibility
 port_definition String.Slice.instHashable with_native_code keeping_private_names with_pinned_visibility
-attribute [instance] Omega.String.Slice.instHashable
 
 port_private_declaration String.Slice.contains._sparseCasesOn_1 by_sparse_cases
 port_private_declaration String.Slice.contains.match_1 keeping_private_names
@@ -109,9 +107,6 @@ port_private_declaration String.Slice.toInt!.match_1 by_constructive_rules keepi
 port_definition String.Slice.toInt! with_native_code keeping_private_names with_pinned_visibility
 port_definition String.Slice.toNat! with_native_code keeping_private_names with_pinned_visibility
 
-attribute [instance] Omega.String.Slice.SplitIterator.instIteratorIdSubslice
-attribute [instance] Omega.String.Slice.SplitInclusiveIterator.instIteratorId
-
 port_private_declaration String.Slice.Pos.skipWhile.match_1 by_constructive_rules keeping_private_names
 port_private_declaration String.Slice.Pos.skipWhile._unary._proof_1 by_constructive_rules keeping_private_names
 port_private_declaration String.Slice.Pos.skipWhile._unary._proof_2 by_constructive_rules keeping_private_names
@@ -142,3 +137,21 @@ port_definition String.Slice.takeWhile with_native_code keeping_private_names wi
 port_definition String.Slice.trimAsciiEnd with_native_code keeping_private_names with_pinned_visibility
 port_definition String.Slice.trimAsciiStart with_native_code keeping_private_names with_pinned_visibility
 port_definition String.Slice.trimAscii with_native_code keeping_private_names with_pinned_visibility
+
+port_definition String.Slice.instToString with_native_code keeping_private_names with_pinned_visibility
+port_private_declaration String.Slice.SplitIterator.toOption.match_1 by_constructive_rules keeping_private_names
+port_private_declaration String.Slice.SplitIterator.toOption by_constructive_rules keeping_private_names
+port_private_declaration String.Slice.SplitIterator.finitenessRelation._proof_1 by_constructive_rules keeping_private_names
+port_private_declaration String.Slice.SplitIterator.finitenessRelation.match_1 by_constructive_rules keeping_private_names
+port_private_declaration String.Slice.SplitIterator.finitenessRelation.match_12 by_constructive_rules keeping_private_names
+port_private_declaration String.Slice.SplitIterator.finitenessRelation.match_7 by_constructive_rules keeping_private_names
+port_private_declaration String.Slice.SplitIterator.finitenessRelation._proof_2 by_constructive_rules keeping_private_names
+port_private_declaration String.Slice.SplitIterator.finitenessRelation by_constructive_rules keeping_private_names
+port_proof String.Slice.SplitIterator.instFiniteIdSubsliceOfSearchStep by_constructive_rules keeping_private_names with_pinned_visibility
+
+attribute [instance] Omega.String.Slice.instBEq
+attribute [instance] Omega.String.Slice.instToString
+attribute [instance] Omega.String.Slice.instHashable
+attribute [instance] Omega.String.Slice.SplitIterator.instIteratorIdSubslice
+attribute [instance] Omega.String.Slice.SplitIterator.instFiniteIdSubsliceOfSearchStep
+attribute [instance] Omega.String.Slice.SplitInclusiveIterator.instIteratorId
