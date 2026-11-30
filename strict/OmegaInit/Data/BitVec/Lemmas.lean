@@ -1658,6 +1658,9 @@ port_proof BitVec.toFin_shiftLeftZeroExtend by_constructive_rules keeping_privat
 port_proof BitVec.toFin_smod by_constructive_rules keeping_private_names with_pinned_visibility
 port_proof BitVec.toFin_neg by_constructive_rules keeping_private_names with_pinned_visibility
 
+port_alternative_proof BitVec.shiftLeft_xor_distrib from OmegaChecks.InitPort.Alternatives.Word.Index by_constructive_rules
+port_alternative_proof BitVec.lt_one_iff from OmegaChecks.InitPort.Alternatives.Word.Index by_constructive_rules
+
 port_direct_simp_rules
 port_defeq_tags
 

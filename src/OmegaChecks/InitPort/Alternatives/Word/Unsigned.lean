@@ -7,6 +7,24 @@ import all Init.Data.UInt.Lemmas
 
 namespace OmegaChecks.InitPort.Alternatives
 
+public theorem USize.ofNat_size : type_of% @_root_.USize.ofNat_size :=
+  _root_.USize.toNat.inj (_root_.USize.toNat_ofNat'.trans ((Nat.mod_self _).trans _root_.USize.toNat_zero.symm))
+
+public theorem UInt8.lt_or_le : type_of% @_root_.UInt8.lt_or_le :=
+  fun a b => Nat.lt_or_ge a.toNat b.toNat
+
+public theorem UInt16.lt_or_le : type_of% @_root_.UInt16.lt_or_le :=
+  fun a b => Nat.lt_or_ge a.toNat b.toNat
+
+public theorem UInt32.lt_or_le : type_of% @_root_.UInt32.lt_or_le :=
+  fun a b => Nat.lt_or_ge a.toNat b.toNat
+
+public theorem UInt64.lt_or_le : type_of% @_root_.UInt64.lt_or_le :=
+  fun a b => Nat.lt_or_ge a.toNat b.toNat
+
+public theorem USize.lt_or_le : type_of% @_root_.USize.lt_or_le :=
+  fun a b => Nat.lt_or_ge a.toNat b.toNat
+
 public theorem UInt8.toNat_ofNat_of_lt' : type_of% @_root_.UInt8.toNat_ofNat_of_lt' := by
   intro n below
   exact _root_.UInt8.toNat_ofNat'.trans (Nat.mod_eq_of_lt below)
@@ -46,11 +64,9 @@ private theorem mod_eq_pred_of_dvd_succ {d n : Nat} (hd : 0 < d) (dvd : d ∣ n+
     n % d = d-1 := by
   have wrap : (n % d + 1) % d = 0 := (Nat.mod_add_mod ..).trans (Nat.mod_eq_zero_of_dvd dvd)
   have lt := Nat.mod_lt n hd
-  by_cases eq : n % d = d-1
-  · exact eq
-  · have small : n % d + 1 < d := by omega
-    rw [Nat.mod_eq_of_lt small] at wrap
-    omega
+  have eq : n % d + 1 = d := Nat.le_antisymm lt (Nat.le_of_not_lt fun small =>
+    Nat.succ_ne_zero _ ((Nat.mod_eq_of_lt small).symm.trans wrap))
+  exact congrArg (fun k => k - 1) eq
 
 private theorem pred_mod_of_dvd {d n : Nat} (hd : 0 < d) (hn : 0 < n) (dvd : d ∣ n) :
     (n-1) % d = d-1 :=

@@ -17,6 +17,9 @@ public import OmegaInit.Data.UInt.Basic
 public import OmegaInit.Data.Nat.Lemmas
 public import OmegaInit.Data.Nat.Bitwise
 
+/- The command parser `commandDeclare_bitwise_uint_theorems__` and the executable macro behind
+`declare_bitwise_uint_theorems` still require a strict frontend registration at this module. -/
+
 port_proof UInt8.toBitVec_and by_reflexivity with_pinned_visibility
 port_proof UInt8.toBitVec_or by_reflexivity with_pinned_visibility
 port_proof UInt8.toBitVec_xor by_reflexivity with_pinned_visibility
@@ -739,6 +742,12 @@ port_proof UInt8.toUInt32_shiftRight by_constructive_rules keeping_private_names
 port_proof UInt64.not_ne_self by_constructive_rules keeping_private_names with_pinned_visibility
 port_alternative_proof UInt16.toUInt64_shiftLeft_of_lt from OmegaChecks.InitPort.Alternatives.Word.Bitwise by_constructive_rules
 port_proof UInt8.not_ne_self by_constructive_rules keeping_private_names with_pinned_visibility
+
+port_proof UInt8.shiftLeft_xor by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof UInt16.shiftLeft_xor by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof UInt32.shiftLeft_xor by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof UInt64.shiftLeft_xor by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof USize.shiftLeft_xor by_constructive_rules keeping_private_names with_pinned_visibility
 
 port_direct_simp_rules
 port_defeq_tags
