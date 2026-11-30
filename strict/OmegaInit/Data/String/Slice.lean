@@ -20,6 +20,16 @@ import OmegaInit.Data.String.Termination
 import OmegaInit.Omega
 import OmegaInit.Data.Nat.Bitwise.Lemmas
 
+/- Open loop instances for string splitting.
+`String.Slice.SplitIterator.instIteratorLoopIdSubsliceOfMonad`,
+`String.Slice.SplitInclusiveIterator.instIteratorLoopIdOfMonad`, and
+`String.Slice.RevSplitIterator.instIteratorLoopOfMonad` each cover arbitrary
+searchers. A total loop satisfying the identity-monad law on every finite
+searcher, including repeated zero-width matches, decides whether an arbitrary
+Boolean sequence contains a true value. The three reductions in
+`OmegaChecks.InitBoundaries.Collector` are `limitedOmniscienceFromSplitLoop`,
+`limitedOmniscienceFromInclusiveSplitLoop`, and `limitedOmniscienceFromReverseSplitLoop`. -/
+
 noncomputable section
 
 public section

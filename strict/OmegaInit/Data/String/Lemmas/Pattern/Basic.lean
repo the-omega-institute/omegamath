@@ -21,6 +21,16 @@ import OmegaInit.Data.Option.Lemmas
 import OmegaInit.Data.Iterators.Lemmas.Consumers.Collect
 import OmegaInit.Data.String.Lemmas.FindPos
 
+/- Open statements requiring the original strict-model matchers.
+`String.Slice.Pattern.Model.matchAt?_cast` and
+`String.Slice.Pattern.Model.lt_of_matchAt?_eq_some` use the forward matcher.
+`String.Slice.Pattern.Model.revMatchAt?_cast` and
+`String.Slice.Pattern.Model.lt_of_revMatchAt?_eq_some` use the reverse matcher.
+A matcher that returns `some` exactly at the endpoints of the model's longest
+matches decides every proposition, even for strict models. The reductions
+`OmegaChecks.InitInventory.StringPatterns.decidableOfStrictForwardResult` and
+`decidableOfStrictBackwardResult` use this endpoint specification. -/
+
 port_native_records String.Slice.Pattern.Model.PatternModel
 port_prop_record String.Slice.Pattern.Model.StrictPatternModel
 port_proof String.Slice.Pattern.Model.not_matches_empty by_constructive_rules keeping_private_names with_pinned_visibility

@@ -9,6 +9,14 @@ public import OmegaInit.Data.Iterators.PostconditionMonad
 public import OmegaInit.Data.Iterators.Consumers.Monadic.Loop
 import OmegaInit.PropLemmas
 
+/- Open loop instances with the pinned finite-iterator behavior.
+`Std.Iterators.Types.Map.instIteratorLoop` must agree with the identity-monad loop
+for mapping the identity. `Std.Iterators.Types.FilterMap.instIteratorLoop` must
+agree with the loop for filtering with `some`. In each case, a total implementation
+with that agreement on every finite iterator decides whether any term of an
+arbitrary Boolean sequence is true. The reductions are `limitedOmniscienceFromMapLoop`
+and `limitedOmniscienceFromFilterMapLoop` in `OmegaChecks.InitBoundaries.Collector`. -/
+
 port_native_records Std.Iterators.Types.FilterMap
 port_definition Std.Iterators.Types.Map with_native_code with_pinned_visibility
 port_definition Std.IterM.InternalCombinators.filterMap with_native_code with_pinned_visibility
