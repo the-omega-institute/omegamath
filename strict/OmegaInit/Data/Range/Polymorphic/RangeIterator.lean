@@ -31,7 +31,7 @@ checked by hasStrictConstructorIff. -/
 port_proof Std.Iter.toIterM.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
 port_proof Std.IterM.DefaultConsumers.forIn'.wf.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
 port_proof Std.IterM.IsPlausibleSkipSuccessorOf.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
-port_proof Std.IterM.Step.toPure.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.IterM.Step.toPure.eq_1 by_constructive_rules exposing_proof keeping_private_names with_pinned_visibility
 port_proof Std.IteratorLoop.rel.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
 port_private_declaration Std.Rxc.Iterator.Monadic.step.match_1 by_constructive_rules keeping_private_names
 port_definition Std.Rxc.Iterator.Monadic.step with_native_code keeping_private_names with_pinned_visibility
