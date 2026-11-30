@@ -232,6 +232,13 @@ port_private_declaration Std.Iter.step_filterMapM.match_1_5 by_constructive_rule
 port_private_declaration Std.Iter.step_mapM.match_1_3 by_constructive_rules keeping_private_names with_native_code
 port_private_declaration Std.Iter.step_mapWithPostcondition.match_1_3 by_constructive_rules keeping_private_names with_native_code
 
+port_private_declaration Std.IterM.step_filterWithPostcondition.match_1.splitter by_constructive_rules keeping_private_names exposing_definition
+port_private_declaration Std.IterM.step_filterWithPostcondition.match_1.eq_2 by_reflexivity exposing_proof
+port_private_declaration Std.IterM.foldM_filterMapWithPostcondition.match_1.eq_1 by_reflexivity exposing_proof
+port_private_declaration Std.IterM.step_filterWithPostcondition.match_1.eq_1 by_reflexivity exposing_proof
+
+port_private_declaration Std.IterM.foldM_filterMapWithPostcondition.match_1.eq_2 by_sparse_cases keeping_private_names exposing_proof
+
 attribute [cbv_eval] Omega.Std.Iter.toList_filterMap Omega.Std.Iter.toList_map Omega.Std.Iter.toList_filter
 attribute [cbv_eval] Omega.Std.Iter.toArray_filterMap Omega.Std.Iter.toArray_map Omega.Std.Iter.toArray_filter
 port_direct_simp_rules

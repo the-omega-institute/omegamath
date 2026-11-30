@@ -439,4 +439,27 @@ port_proof Std.IterM.step_filterWithPostcondition._proof_4 by_constructive_rules
 port_proof Std.IterM.step_filterWithPostcondition._proof_5 by_constructive_rules keeping_private_names with_pinned_visibility
 port_proof Std.PlausibleIterStep.yield.congr_simp by_constructive_rules exposing_proof keeping_private_names with_pinned_visibility
 
+port_private_declaration Std.Internal.optionPelim' by_constructive_rules keeping_private_names with_native_code
+port_private_declaration Std.Internal.subtypeCasesOn' by_constructive_rules keeping_private_names with_native_code
+port_private_declaration Std.Internal.optionPelim'.eq_1 by_reflexivity exposing_proof
+port_private_declaration Std.Internal.optionPelim'.eq_2 by_reflexivity exposing_proof
+port_private_declaration Std.Internal.subtypeCasesOn'.eq_1 by_reflexivity exposing_proof
+
+port_private_declaration Std.IterM.foldM_filterMapWithPostcondition.match_1.splitter._sparseCasesOn_2 by_sparse_cases keeping_private_names with_native_code
+port_private_declaration Std.IterM.foldM_filterMapWithPostcondition.match_1.splitter by_sparse_cases keeping_private_names exposing_definition
+port_proof Std.IterM.foldM_filterMapWithPostcondition._sparseCasesOn_1.else_eq by_sparse_cases with_pinned_visibility
+port_private_declaration Std.IterM.foldM_filterMapWithPostcondition.match_1.eq_2 by_sparse_cases keeping_private_names exposing_proof
+
+/- The private monad proofs use bind_congr, bind_map_left and funext respectively.
+Std.Internal.bind_eq_bind_subtypeCasesOn'_optionPelim'
+Std.Internal.bind_subtypeCasesOn'_eq_map_bind
+Std.Internal.pbind_eq_pbind_if_isSome
+-/
+
+/- The first private list lemma uses List.filterMap_eq_filter. The composition
+proof uses Std.IterM.toList_eq_match_step for an arbitrary lawful monad.
+Std.IterM.toList_filter._simp_1_2
+Std.IterM.toList_filterMapWithPostcondition_filterMapWithPostcondition'
+-/
+
 port_defeq_tags

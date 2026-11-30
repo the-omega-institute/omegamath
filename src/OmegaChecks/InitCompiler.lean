@@ -740,7 +740,7 @@ private def namedAlternativeType (src target : Environment) (type : Expr) : Comm
   if expose then
     let proof := exposure == "exposing_proof"
     unless (if proof then ci.isTheorem else ci.isDefinition) &&
-        !stx[2].isNone && (stx[2][0].getAtomVal == "by_constructive_rules" ||
+        !stx[2].isNone && (stx[2][0].getAtomVal == "by_constructive_rules" || stx[2][0].getAtomVal == "by_sparse_cases" ||
           (proof && stx[2][0].getAtomVal == "by_reflexivity")) &&
         stx[5].isNone && stx[6].isNone do throwError "expected a checked private declaration of the requested kind"
     let visible ← pinnedEnvironment #[{module := pinned}] .exported
@@ -793,7 +793,8 @@ private def namedAlternativeType (src target : Environment) (type : Expr) : Comm
     let constructive := !stx[2].isNone && stx[2][0].getAtomVal == "by_constructive_rules"
     let existing ← if stx[3].isNone then pure none else some <$> withoutExporting getEnv
     let rules ← if constructive then loadConstructiveRules else pure {}
-    let type ← if constructive then translateConstructiveBody src ci.type rules existing
+    let type ← if sparse && ci.isTheorem then sparseMatcherBody src ci.type (!stx[3].isNone)
+      else if constructive then translateConstructiveBody src ci.type rules existing
       else if !stx[2].isNone && stx[2][0].getAtomVal == "by_pointwise_recursion" && existing.isSome then
         pure (InitKernelPort.translate InitKernelPort.portName ci.type)
       else sourceType src ci.type (!stx[3].isNone)
@@ -806,8 +807,7 @@ private def namedAlternativeType (src target : Environment) (type : Expr) : Comm
         pure (InitKernelPort.translate InitKernelPort.portName field)
       Lean.addDecl decl
     | .thmInfo t =>
-      if sparse then throwError "expected a private definition"
-      let value ← if constructive then do
+      let value ← if sparse then sparseMatcherBody src t.value (!stx[3].isNone) else if constructive then do
           unless stx[4].isNone do throwError "constructive rules use the pinned proof"
           translateConstructiveBody src t.value rules existing
         else do
