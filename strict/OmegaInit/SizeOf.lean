@@ -5,7 +5,8 @@ Authors: Leonardo de Moura, Mario Carneiro
 -/
 module
 prelude
-public import OmegaInit.Prelude
+public import OmegaInit.Notation
+import OmegaInit.Tactics
 
 port_native_records SizeOf
 namespace Omega
