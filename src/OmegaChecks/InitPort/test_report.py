@@ -684,6 +684,22 @@ class CoverageTest(unittest.TestCase):
                    strictLogicalConsequenceWitness="OmegaStrictString.excludedMiddleOfLongest")
         self.assertEqual(check_coverage(inventory(row)), (0, [(row["module"], row["name"])]))
 
+    def test_string_matcher_conditional_evidence_binds_the_selector_and_the_pinned_statement(self):
+        owner = "Init.Data.String.Lemmas.Pattern.Basic"
+        selector = "String.Slice.Pattern.Model.matchAt?"
+        name = selector + "_eq_none_iff"
+        prefix = "OmegaChecks.InitInventory.StringPatterns."
+        target = prefix + "WeakExcludedMiddle"
+        witness = "Omega." + prefix + "weakExcludedMiddleOfForwardFailure"
+        evidence = [selector, target, witness]
+        row = site(owner, name, logicalConsequence=target, strictPatternSelectorConsequence=evidence)
+        data = inventory(row) | {"certifiedPatternSelectorConsequences": [[owner, name, *evidence]]}
+        self.assertEqual(check_coverage(data), (0, [(owner, name)]))
+        for invalid in ([], [[owner, name, selector, "Classical.em", witness]],
+                        [[owner, name, selector, target, witness + "other"]]):
+            with self.subTest(invalid=invalid), self.assertRaisesRegex(ValueError, "pattern selector"):
+                check_coverage(data | {"certifiedPatternSelectorConsequences": invalid})
+
     def test_matched_unsafe_observation_retains_the_pure_replacement_counterexample(self):
         row = site("Init.Util", "isExclusiveUnsafe", kind="opaque", unsafe=True,
                    matchingNameAndModule=True, strictModule="OmegaInit.Util",

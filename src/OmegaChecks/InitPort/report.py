@@ -278,6 +278,26 @@ FLAT_ORDER_SUBJECTS = {
 }
 
 
+def pattern_selector_consequences(certificates):
+    """Validate the selector, theorem, and implication at their official definition sites."""
+    result = {}
+    model = "String.Slice.Pattern.Model."
+    witnesses = "OmegaChecks.InitInventory.StringPatterns."
+    for owner, name, selector, target, proof in certificates:
+        directions = {model + "matchAt?": "Forward", model + "revMatchAt?": "Backward"}
+        direction = directions.get(selector)
+        success = name == selector + "_eq_some_iff"
+        failure = name == selector + "_eq_none_iff"
+        expected_target = "Classical.em" if success else witnesses + "WeakExcludedMiddle"
+        witness = ("excludedMiddleOf" + str(direction) + "Result" if success else
+                   "weakExcludedMiddleOf" + str(direction) + "Failure")
+        if (owner != "Init.Data.String.Lemmas.Pattern.Basic" or not direction or not (success or failure)
+                or target != expected_target or proof != "Omega." + witnesses + witness or (owner, name) in result):
+            raise ValueError(f"invalid strict pattern selector consequence for {owner}/{name}")
+        result[owner, name] = (selector, target, proof)
+    return result
+
+
 def check_coverage(official):
     """Count physical sites from the fresh Lean inventory, including repeated names."""
     modules = set(official["modules"])
@@ -333,6 +353,7 @@ def check_coverage(official):
     projected_candidates = finite_consumers.candidates(official["declarations"], "projection")
     scopes = scoped_consumers.scopes(official.get("certifiedModuleBodyTypes", []))
     scoped_candidates = scoped_consumers.candidates(official["declarations"])
+    selector_consequences = pattern_selector_consequences(official.get("certifiedPatternSelectorConsequences", []))
     sites = set()
     direct = 0
     matched = 0
@@ -349,6 +370,11 @@ def check_coverage(official):
         witness, target = row["reductionWitness"], row["impliesAxiom"]
         if bool(witness) != bool(target):
             raise ValueError(f"incomplete axiom reduction for {owner}/{name}")
+        selector_consequence = selector_consequences.pop(site, None)
+        if (row.get("strictPatternSelectorConsequence") != (list(selector_consequence) if selector_consequence else None)
+                or selector_consequence and (row["kind"] != "theorem" or row.get("unsafe") or row.get("partial")
+                    or row.get("logicalConsequence") != selector_consequence[1])):
+            raise ValueError(f"inconsistent strict pattern selector consequence for {site}")
         strict = row.get("strictSelectionWitness")
         strict_target = row.get("strictImpliesAxiom")
         if bool(strict) != bool(strict_target) or (strict and (strict_target != "Classical.choice.{1}" or
@@ -625,6 +651,8 @@ def check_coverage(official):
                       refuter, order_formation, ring_formation, embedding,
                       path == "Quot.sound", lift_path)):
             unresolved.append(site)
+    if selector_consequences:
+        raise ValueError("strict pattern selector consequence has no official definition site")
     if empty_read_majors:
         raise ValueError("empty-read major certificate has no declaration")
     if flat_order_indices:
@@ -832,14 +860,15 @@ def check_strict_reference_choices(product, stage, attempts):
 def check_strict_longest_matches(product, stage):
     lib = product / "lib"
     if not (lib / "OmegaInit/Data/String/Lemmas/Pattern/Basic.olean").is_file():
-        return {}
+        return {}, []
     module = "StrictStringLongest"
     subprocess.run(["lean", "-R", STRICT_SOURCES, "-o", stage / f"{module}.olean", STRICT_SOURCES / f"{module}.lean"],
                    cwd=ROOT, env={**os.environ, "LEAN_PATH": str(lib)}, check=True)
     output = stage / "strict-longest-matches.json"
     subprocess.run([*REFERENCE_LAKE, "env", "lean", "--run", HERE / "StringLongestCheck.lean", lib, stage, output],
                    cwd=ROOT, check=True)
-    return {(owner, name): (target, witness) for owner, name, target, witness in json.loads(output.read_text())}
+    result = json.loads(output.read_text())
+    return {(owner, name): (target, witness) for owner, name, target, witness in result["statements"]}, result["selectors"]
 
 
 def check_strict_equivalences(product, stage):
@@ -987,7 +1016,9 @@ def report(product, require_complete=False):
         official["summary"]["moduleBodyTypesChecked"] = len(scope_checks)
         scopes = scoped_consumers.scopes(scope_checks)
         strict_choices = check_strict_reference_choices(product, stage, attempts)
-        strict_matches = check_strict_longest_matches(product, stage)
+        strict_matches, patterns = check_strict_longest_matches(product, stage)
+        official["certifiedPatternSelectorConsequences"] = patterns
+        parameterized_patterns = pattern_selector_consequences(patterns)
         strict_folds = check_strict_fin_folds(product, stage)
         strict_extensionality, supplied_orders = check_strict_function_extensionality(
             product, stage, official["declarations"], strict_folds)
@@ -1001,6 +1032,8 @@ def report(product, require_complete=False):
         pending.update({site: (*result, "strictEquivalenceWitness") for site, result in strict_equivalences.items()})
         for row in official["declarations"]:
             site = (row["module"], row["name"])
+            if site in parameterized_patterns:
+                row["strictPatternSelectorConsequence"] = list(parameterized_patterns[site])
             if site in supplied_orders:
                 row["strictOrderParameterizedConsequence"] = supplied_orders[site]
             if site in scopes:
@@ -1073,7 +1106,7 @@ def report(product, require_complete=False):
                              "unchangedTypeAxioms", "unsafePackedObservation", "strictImpliesAxiom", "strictSelectionWitness",
                              "unconditionalLogicalConsequence", "unconditionalLogicalConsequenceWitness",
                              "specializedEndpointType", "strictConstructorIff", "formationArgument", "transportPathType", "publicLiftCoherencePath", "pinnedLiftCoherenceRefuter", "publicQuotientLift",
-                             "strictLogicalConsequence", "strictLogicalConsequenceWitness", "strictEquivalenceWitness",
+                             "strictLogicalConsequence", "strictLogicalConsequenceWitness", "strictEquivalenceWitness", "strictPatternSelectorConsequence",
                              "strictOrderParameterizedConsequence",
                              "representativeRefuter", "refinedQuotientConsequence", "originalTypeGap",
                              "importAllOriginalTypeChecked", "originalTypeOrderDependencies", "originalTypeChoiceDependency", "finBoundProofReplacementChecked",
@@ -1126,6 +1159,7 @@ def report(product, require_complete=False):
                                  row.get("formationArgument"), row.get("transportPathType"), row.get("publicLiftCoherencePath"), row.get("pinnedLiftCoherenceRefuter"), row.get("publicQuotientLift"),
                                  row.get("strictLogicalConsequence"), row.get("strictLogicalConsequenceWitness"),
                                  row.get("strictEquivalenceWitness"),
+                                 json.dumps(row["strictPatternSelectorConsequence"]) if row.get("strictPatternSelectorConsequence") else "",
                                  json.dumps(row["strictOrderParameterizedConsequence"], sort_keys=True) if row.get("strictOrderParameterizedConsequence") else "",
                                  row.get("representativeRefuter"),
                                  row.get("refinedQuotientConsequence"), row.get("originalTypeGap"),

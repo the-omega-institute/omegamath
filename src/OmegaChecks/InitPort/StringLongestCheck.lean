@@ -61,6 +61,7 @@ public def main (args : List String) : IO Unit := do
     IO.println s!"Replayed {statement} implying excluded middle with {proofCount} declarations and zero axioms."
   -- These four signatures mention the unconstructible selector. Abstract it on both sides
   -- before comparing, so a special implementation cannot stand in for the model operation.
+  let mut parameters := #[]
   for (selector, statement, consequence, root) in [
       (`String.Slice.Pattern.Model.matchAt?, `String.Slice.Pattern.Model.matchAt?_eq_some_iff,
         target, ``OmegaChecks.InitInventory.StringPatterns.excludedMiddleOfForwardResult),
@@ -89,6 +90,7 @@ public def main (args : List String) : IO Unit := do
     let some proof := kernel.find? witness | throw <| IO.userError s!"missing {witness}"
     unless proof.type.equal (translate portName source.type) do throw <| IO.userError s!"strict type differs for {root}"
     let proofCount ← OmegaChecks.InitPort.replayStrict kernel #[witness]
+    parameters := parameters.push #[owner.toString, statement.toString, selector.toString, consequence.toString, witness.toString]
     IO.println s!"Replayed {statement} for a supplied {selector} implying {consequence} with {proofCount} declarations and zero axioms."
-  IO.FS.writeFile output (toJson rows).compress
+  IO.FS.writeFile output (Json.mkObj [("statements", toJson rows), ("selectors", toJson parameters)]).compress
   IO.println s!"Replayed {implications.size} strict longest-match implications of excluded middle with {count} declarations and zero axioms."

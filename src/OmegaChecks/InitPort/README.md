@@ -59,7 +59,7 @@ example (a : α) (b : β) : Omega.Eq (Prod.fst (Prod.mk a b)) a := Omega.rfl
 `init-inventory.json` 的 `summary` 按模块与名字的组合计数，`uniqueNames` 按名字去重。
 对官方提供原生签名、有定义体且安全、全定义的公开声明，`strictNativeSignature` 记录严格库是否在同一模块打包了对应的 LCNF 签名。`nativeByModule` 和 `summary.native` 分别按模块和全库汇总官方签名数、已匹配声明数和严格库签名数。实际运行结果由编译后的消费用例验证。
 全量构建也编译可单独导入的 OmegaMath 和 OmegaMathlib 源文件，一同审计它们的传递依赖。
-缺口表的 `firstDependencyPath` 和 `reason` 记录本次移植实际遇到的阻塞。只有 `impliesAxiom` 非空的行另有内核证明，从该官方接口可推出所列公理。`logicalConsequence` 与 `logicalConsequenceWitness` 给出官方环境中已验证的其他逻辑后果及其证明。对任意字符串匹配谓词，正向与反向最长匹配的存在性各自推出排中律。报告分别核对严格见证的输入与官方完整类型的翻译，再在空内核中重放证明闭包。对应两行的 `strictLogicalConsequence` 和 `strictLogicalConsequenceWitness` 保存结论和严格见证。`requiredBehavior` 非空时，证明还需要候选实现满足该项行为前提。
+缺口表的 `firstDependencyPath` 和 `reason` 记录本次移植实际遇到的阻塞。只有 `impliesAxiom` 非空的行另有内核证明，从该官方接口可推出所列公理。`logicalConsequence` 与 `logicalConsequenceWitness` 给出官方环境中已验证的其他逻辑后果及其证明。对任意字符串匹配谓词，正向与反向最长匹配的存在性各自推出排中律。报告分别核对严格见证的输入与官方完整类型的翻译，再在空内核中重放证明闭包。两个最长匹配存在定理及两个 `MatchesAt` 充要条件的 `strictLogicalConsequence` 和 `strictLogicalConsequenceWitness` 保存排中律归约。对于正向与反向匹配的四条成功、失败公式，`strictPatternSelectorConsequence` 逐项给出补入的选择器、逻辑后果和严格见证。成功公式要求排中律，失败公式要求弱排中律。`requiredBehavior` 非空时，证明还需要候选实现满足该项行为前提。
 
 对 `String.Slice.Pattern.Model.split`，保留 `split_eq_of_isLongestMatchAt` 这一条匹配成功方程即可推出弱排中律 `∀ P, ¬P ∨ ¬¬P`。在字符串 `aa` 上，模式按命题 `P` 接受两个字节，按 `¬P` 接受一个字节。两种情况下起点结果的段数分别比同一终点结果多一和多二。严格检查从空内核重放这一归约。[正匹配方程](../InitInventory/SplitPositive.lean)
 
