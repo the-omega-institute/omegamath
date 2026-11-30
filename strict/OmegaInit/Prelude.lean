@@ -1233,3 +1233,5 @@ implementation PropositionalChoice.productsIntoProp. -/
 
 port_definition Array.noConfusionType with_native_code keeping_private_names with_pinned_visibility
 port_definition Array.noConfusion with_native_code keeping_private_names with_pinned_visibility
+
+port_definition List.foldl._f with_native_code keeping_private_names with_pinned_visibility

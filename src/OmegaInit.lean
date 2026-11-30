@@ -28,8 +28,8 @@ public import OmegaInit.Data.Array.InsertIdx
 public import OmegaInit.Data.Array.InsertionSort
 public import OmegaInit.Data.Array.Lemmas
 public import OmegaInit.Data.Array.Lex
-public import OmegaInit.Data.Array.Monadic
 public import OmegaInit.Data.Array.MinMax
+public import OmegaInit.Data.Array.Monadic
 public import OmegaInit.Data.Array.OfFn
 public import OmegaInit.Data.Array.QSort
 public import OmegaInit.Data.Array.Set
@@ -73,6 +73,7 @@ public import OmegaInit.Data.List.Impl
 public import OmegaInit.Data.List.Int
 public import OmegaInit.Data.List.Lemmas
 public import OmegaInit.Data.List.Lex
+public import OmegaInit.Data.List.MinMaxOn
 public import OmegaInit.Data.List.Monadic
 public import OmegaInit.Data.List.Nat.BEq
 public import OmegaInit.Data.List.Nat.Basic
@@ -80,6 +81,7 @@ public import OmegaInit.Data.List.Nat.Count
 public import OmegaInit.Data.List.Nat.Erase
 public import OmegaInit.Data.List.Nat.InsertIdx
 public import OmegaInit.Data.List.Nat.Modify
+public import OmegaInit.Data.List.Nat.Perm
 public import OmegaInit.Data.List.Nat.Prod
 public import OmegaInit.Data.List.Pairwise
 public import OmegaInit.Data.List.Perm

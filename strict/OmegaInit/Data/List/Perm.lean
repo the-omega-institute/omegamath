@@ -5,6 +5,8 @@ Authors: Leonardo de Moura, Jeremy Avigad, Mario Carneiro
 -/
 module
 prelude
+import OmegaInit.PropLemmas
+import OmegaInit.Data.List.TakeDrop
 public import OmegaInit.Data.List.Lemmas
 
 port_proof List.isEmpty.eq_1 by_reflexivity
@@ -99,5 +101,19 @@ theorem not_perm_cons_nil {α : Type u} {l : List α} {a : α} : Not (Perm (cons
   fun h => cons_ne_nil a l h.eq_nil
 
 end Omega.List
+
+port_proof List.Perm.mem_iff by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof List.Perm.subset by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof List.perm_inv_core by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof List.Perm.cons_inv by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof List.perm_cons by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration List.perm_append_left_iff.match_1_1 by_constructive_rules keeping_private_names
+port_definition List.perm_append_left_iff._f with_native_code keeping_private_names with_pinned_visibility
+port_proof List.perm_append_left_iff by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof List.Perm.drop from OmegaChecks.InitPort.Alternatives.List.Erase by_constructive_rules keeping_private_names
+port_proof List.perm_append_right_iff by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof List.Perm.take from OmegaChecks.InitPort.Alternatives.List.Erase by_constructive_rules keeping_private_names
+port_private_declaration List.foldl.match_1.splitter by_constructive_rules keeping_private_names
+port_proof List.foldl.eq_def by_constructive_rules keeping_private_names with_pinned_visibility
 
 port_defeq_tags

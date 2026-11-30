@@ -791,6 +791,8 @@ port_proof List.length_flatMap by_constructive_rules keeping_private_names with_
 port_proof List.map_inj_left by_constructive_rules keeping_private_names with_pinned_visibility
 port_proof List.map_congr_left by_constructive_rules keeping_private_names with_pinned_visibility
 
+port_proof List.foldl_hom by_constructive_rules keeping_private_names with_pinned_visibility
+
 port_direct_simp_rules
 
 port_private_declaration List.intercalate_cons_of_ne_nil.match_1_1 by_constructive_rules keeping_private_names
