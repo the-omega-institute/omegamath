@@ -38,3 +38,7 @@ port_proof Float32.exactlyRepresentablePowersOfTen.eq_1 by_constructive_rules ke
 attribute [instance, default_instance 501] Omega.instOfScientificFloat
 attribute [instance] Omega.instOfNatFloat Omega.instOfScientificFloat32 Omega.instOfNatFloat32
 port_defeq_tags
+
+namespace Nat
+export _root_.Omega.Nat (toFloat toFloat32)
+end Nat
