@@ -33,7 +33,7 @@ def certificates(product):
         for owner, name in sorted(sites(checked)):
             carrier = name.partition(".")[0]
             for strict in (False, True):
-                imports = "import Omega" + owner + "\nopen Omega" if strict else "import " + owner
+                imports = "import Omega" + owner + "\nnamespace Omega" if strict else "import " + owner
                 env = dict(os.environ, LEAN_PATH=str(library)) if strict else os.environ
                 header = (f"module\nprelude\n{imports}\nuniverse u\n"
                           f"example {{α : Type u}} {{xs : {carrier} α}} {{p : α → Bool}} :\n"
