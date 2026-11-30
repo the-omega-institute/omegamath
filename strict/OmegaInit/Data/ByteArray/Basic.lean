@@ -8,7 +8,9 @@ prelude
 public import OmegaInit.Data.ByteArray.Bootstrap
 public import OmegaInit.GetElem
 import OmegaInit.Data.List.Attach
-import OmegaInit.Data.Array.Basic
+public import OmegaInit.Data.Array.Basic
+import all OmegaInit.Data.Array.DecidableEq
+import all OmegaInit.Data.Nat.Basic
 import OmegaInit.Data.Array.Lemmas
 import OmegaInit.Data.Array.Bootstrap
 import OmegaInit.WF
@@ -43,13 +45,11 @@ port_definition ByteArray.get._auto_1
 port_definition ByteArray.get.match_1 with_native_code
 port_definition ByteArray.get with_native_code
 port_definition ByteArray.instGetElemNatUInt8LtSize with_native_code
-attribute [instance] Omega.ByteArray.instGetElemNatUInt8LtSize
+attribute [local instance] Omega.ByteArray.instGetElemNatUInt8LtSize
 
 port_definition ByteArray.instAppend with_native_code with_pinned_visibility
-attribute [instance] Omega.ByteArray.instAppend
+attribute [local instance] Omega.ByteArray.instAppend
 port_proof ByteArray.append_eq by_reflexivity
-attribute [defeq] Omega.ByteArray.append_eq
-attribute [simp] Omega.ByteArray.append_eq
 
 port_definition ByteArray.get!.match_1 with_native_code
 port_definition ByteArray.get! with_native_code with_pinned_visibility
@@ -61,9 +61,7 @@ port_definition ByteArray.toList with_pinned_visibility
 port_definition ByteArray.copySlice with_native_code with_pinned_visibility
 port_definition ByteArray.fastAppend with_native_code with_pinned_visibility
 port_proof ByteArray.fastAppend.eq_1 by_reflexivity exposing_proof
-attribute [backward_defeq] Omega.ByteArray.fastAppend.eq_1
 port_alternative_proof ByteArray.fastAppend_eq from OmegaChecks.InitPort.Alternatives.ByteArray
-attribute [simp] Omega.ByteArray.fastAppend_eq
 
 /- `ByteArray.append_eq_fastAppend` equates the two complete functions.
 `OmegaChecks.InitBoundaries.PublicAlgorithmEquations.ofByteCopy` proves equivalence
@@ -93,3 +91,65 @@ port_definition ByteArray.foldl with_native_code keeping_private_names with_pinn
 ByteArray.Iterator.mk.injEq.
 The strict .inj declarations have the pinned types. Both implications of each listed equality are
 checked by hasStrictConstructorIff. -/
+
+port_definition ByteArray.beq with_native_code keeping_private_names with_pinned_visibility
+port_proof ByteArray.copySlice.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof ByteArray.decEq._proof_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition ByteArray.decEq with_native_code keeping_private_names with_pinned_visibility
+port_proof ByteArray.findFinIdx?.loop._proof_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition ByteArray.findFinIdx?.loop with_native_code keeping_private_names with_pinned_visibility
+port_definition ByteArray.findFinIdx? with_native_code keeping_private_names with_pinned_visibility
+port_proof ByteArray.findFinIdx?.loop.eq_def by_pointwise_recursion with_pinned_visibility
+port_proof ByteArray.findIdx?.loop._proof_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition ByteArray.findIdx?.loop with_native_code keeping_private_names with_pinned_visibility
+port_definition ByteArray.findIdx? with_native_code keeping_private_names with_pinned_visibility
+port_proof ByteArray.findIdx?.loop.eq_def by_pointwise_recursion with_pinned_visibility
+port_definition ByteArray.uget.match_1 with_native_code keeping_private_names with_pinned_visibility
+port_definition ByteArray.uget._auto_1 with_native_code keeping_private_names with_pinned_visibility
+port_definition ByteArray.uget with_native_code keeping_private_names with_pinned_visibility
+port_alternative_definition ByteArray.foldlMUnsafe from OmegaChecks.InitPort.Alternatives.WordFold with_compiled_nat_rec keeping_private_names
+port_definition ByteArray.forIn.loop.match_1 with_native_code keeping_private_names with_pinned_visibility
+port_definition ByteArray.forInUnsafe.loop.match_1 with_native_code keeping_private_names with_pinned_visibility
+port_proof ByteArray.forIn._proof_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition ByteArray.forIn.loop._f with_native_code keeping_private_names with_pinned_visibility
+port_definition ByteArray.forIn.loop keeping_private_names with_pinned_visibility
+port_structural_code ByteArray.forIn.loop on_arg 6 keeping_private_names
+port_definition ByteArray.forIn with_native_code keeping_private_names with_pinned_visibility
+port_definition ByteArray.usize with_native_code keeping_private_names with_pinned_visibility
+port_alternative_definition ByteArray.forInUnsafe from OmegaChecks.InitPort.Alternatives.WordForIn with_compiled_nat_rec keeping_private_names
+port_definition ByteArray.instBEq with_native_code keeping_private_names with_pinned_visibility
+port_definition ByteArray.instDecidableEq with_native_code keeping_private_names with_pinned_visibility
+port_definition ByteArray.instEmptyCollection with_native_code keeping_private_names with_pinned_visibility
+port_definition ByteArray.instForInUInt8OfMonad with_native_code keeping_private_names with_pinned_visibility
+port_definition ByteArray.instGetElemUSizeUInt8LtNatValToFinSize with_native_code keeping_private_names with_pinned_visibility
+port_definition ByteArray.instInhabited with_native_code keeping_private_names with_pinned_visibility
+port_definition ByteArray.isEmpty with_native_code keeping_private_names with_pinned_visibility
+port_definition ByteArray.markLinear with_native_code keeping_private_names with_pinned_visibility
+port_proof ByteArray.markLinear_eq by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition ByteArray.propagateMark with_native_code keeping_private_names with_pinned_visibility
+attribute [never_extract] Omega.ByteArray.markLinear Omega.ByteArray.propagateMark
+port_proof ByteArray.propagateMark_eq by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition ByteArray.set!.match_1 with_native_code keeping_private_names with_pinned_visibility
+port_definition ByteArray.set! with_native_code keeping_private_names with_pinned_visibility
+port_proof ByteArray.size_data by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof ByteArray.toList.loop.eq_def from OmegaChecks.InitPort.Alternatives.ByteArray by_constructive_rules keeping_private_names
+port_definition ByteArray.uset.match_1 with_native_code keeping_private_names with_pinned_visibility
+port_definition ByteArray.uset._auto_1 with_native_code keeping_private_names with_pinned_visibility
+port_definition ByteArray.uset with_native_code keeping_private_names with_pinned_visibility
+port_proof ByteArray.usize.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+
+attribute [instance] Omega.ByteArray.instBEq
+attribute [instance] Omega.ByteArray.instDecidableEq
+attribute [instance] Omega.ByteArray.instInhabited
+attribute [instance] Omega.ByteArray.instEmptyCollection
+attribute [instance] Omega.ByteArray.instGetElemNatUInt8LtSize
+attribute [instance] Omega.ByteArray.instGetElemUSizeUInt8LtNatValToFinSize
+attribute [instance] Omega.ByteArray.instAppend
+attribute [instance] Omega.ByteArray.instForInUInt8OfMonad
+
+port_direct_simp_rules
+
+port_defeq_tags
+
+port_grind_pattern ByteArray.markLinear_eq
+port_grind_pattern ByteArray.propagateMark_eq

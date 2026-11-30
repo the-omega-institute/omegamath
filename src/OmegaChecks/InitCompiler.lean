@@ -981,7 +981,7 @@ private def addHiddenTheorem (name : Name) (decl : Declaration) : CoreM Unit := 
 /-- Use a checked constructive implementation of an official theorem or definition. -/
 @[command_parser, builtin_command_parser] def portAlternativeProof := leading_parser
   ("port_alternative_proof " <|> "port_alternative_definition ") >> ident >> " from " >> ident >>
-    optional (" with_recursor_code" <|> " exposing_proof" <|> " with_equivalent_type" <|> " at_well_founded_calls" <|> " by_constructive_rules") >>
+    optional (" with_recursor_code" <|> " with_compiled_nat_rec" <|> " exposing_proof" <|> " with_equivalent_type" <|> " at_well_founded_calls" <|> " by_constructive_rules") >>
     optional (" with_private_proofs " >> sepBy1 ident ",") >> optional (" unfolding " >> ident) >>
     optional " keeping_private_names"
 
@@ -1078,6 +1078,14 @@ private def addHiddenTheorem (name : Name) (decl : Declaration) : CoreM Unit := 
       withExporting do
         if stx[4].isNone then
           withOptions (fun o => Elab.async.set o false) do Lean.compileDecls #[target] (logErrors := true)
+        else if stx[4][0].getAtomVal == "with_compiled_nat_rec" then
+          let body := d.value.replace fun e =>
+            if e.isConstOf `Nat.rec then some (mkConst `Omega.Nat.recCompiled e.constLevels!) else none
+          let env ← withoutExporting getEnv
+          unless body != d.value && Kernel.isDefEqGuarded env {} d.value body do
+            throwError "the compiled natural recursor does not preserve {target}"
+          let name := Compiler.mkUnsafeRecName target
+          compileStructuralEquation target {d with name, all := [name], value := body, safety := .safe}
         else
           let body ← Meta.MetaM.run' <| directRecursorEquation d
           let name := Compiler.mkUnsafeRecName target

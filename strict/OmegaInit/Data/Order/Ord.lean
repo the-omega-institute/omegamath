@@ -10,6 +10,8 @@ public import OmegaInit.Data.Array.Basic
 import OmegaInit.Data.Array.DecidableEq
 import OmegaInit.Data.List.Lemmas
 import OmegaInit.Data.Bool
+import all OmegaInit.Data.Option.Lemmas
+public import OmegaInit.Data.BEq
 
 port_native_records Std.ReflCmp, Std.OrientedCmp, Std.LawfulEqCmp
 port_definition Std.OrientedOrd
@@ -21,10 +23,10 @@ port_proof Std.OrientedCmp.isGE_eq_isLE
 
 port_native_records Std.TransCmp, Std.LawfulBEqCmp
 port_proof Std.instReflCmpOfOrientedCmp by_constructive_casts
-attribute [instance] Omega.Std.instReflCmpOfOrientedCmp
-attribute [instance] Omega.Std.TransCmp.toOrientedCmp Omega.Std.LawfulEqCmp.toReflCmp
+attribute [local instance] Omega.Std.instReflCmpOfOrientedCmp
+attribute [local instance] Omega.Std.TransCmp.toOrientedCmp Omega.Std.LawfulEqCmp.toReflCmp
 port_proof Std.instLawfulBEqCmpOfLawfulEqCmpOfLawfulBEq by_constructive_rules keeping_private_names with_pinned_visibility
-attribute [instance] Omega.Std.instLawfulBEqCmpOfLawfulEqCmpOfLawfulBEq
+attribute [local instance] Omega.Std.instLawfulBEqCmpOfLawfulEqCmpOfLawfulBEq
 port_definition Std.TransOrd
 port_definition Std.LawfulBEqOrd
 port_proof Std.TransOrd.isLE_trans
@@ -47,25 +49,199 @@ port_proof Std.TransCmp.lt_of_eq_of_lt by_constructive_casts
 port_proof Std.TransCmp.lt_of_isLE_of_lt by_constructive_casts
 
 port_proof List.instReflCmpCompareLex by_constructive_casts
-attribute [instance] Omega.List.instReflCmpCompareLex
+attribute [local instance] Omega.List.instReflCmpCompareLex
 port_alternative_proof List.instLawfulEqCmpCompareLex from OmegaChecks.InitPort.Alternatives.Compare
-attribute [instance] Omega.List.instLawfulEqCmpCompareLex
+attribute [local instance] Omega.List.instLawfulEqCmpCompareLex
 port_alternative_proof List.instLawfulBEqCmpCompareLex from OmegaChecks.InitPort.Alternatives.Compare
-attribute [instance] Omega.List.instLawfulBEqCmpCompareLex
+attribute [local instance] Omega.List.instLawfulBEqCmpCompareLex
 port_proof List.instOrientedCmpCompareLex by_constructive_casts
-attribute [instance] Omega.List.instOrientedCmpCompareLex
+attribute [local instance] Omega.List.instOrientedCmpCompareLex
 port_proof List.instTransCmpCompareLex by_constructive_casts
-attribute [instance] Omega.List.instTransCmpCompareLex
+attribute [local instance] Omega.List.instTransCmpCompareLex
 port_proof Array.instReflCmpCompareLex by_constructive_casts
-attribute [instance] Omega.Array.instReflCmpCompareLex
+attribute [local instance] Omega.Array.instReflCmpCompareLex
 port_proof Array.instLawfulEqCmpCompareLex by_constructive_casts
-attribute [instance] Omega.Array.instLawfulEqCmpCompareLex
+attribute [local instance] Omega.Array.instLawfulEqCmpCompareLex
 port_alternative_proof Array.instLawfulBEqCmpCompareLex from OmegaChecks.InitPort.Alternatives.Compare
-attribute [instance] Omega.Array.instLawfulBEqCmpCompareLex
+attribute [local instance] Omega.Array.instLawfulBEqCmpCompareLex
 port_proof Array.instOrientedCmpCompareLex by_constructive_casts
-attribute [instance] Omega.Array.instOrientedCmpCompareLex
+attribute [local instance] Omega.Array.instOrientedCmpCompareLex
 port_proof Array.instTransCmpCompareLex by_constructive_casts
-attribute [instance] Omega.Array.instTransCmpCompareLex
+attribute [local instance] Omega.Array.instTransCmpCompareLex
 
 port_alternative_proof Std.TransOrd.compareOfLessAndEq_of_lt_trans_of_lt_iff from OmegaChecks.InitPort.Alternatives.Compare
 port_alternative_proof Std.TransOrd.compareOfLessAndEq_of_antisymm_of_trans_of_total_of_not_le from OmegaChecks.InitPort.Alternatives.Compare
+
+port_private_declaration Array.instLawfulBEqOrd._proof_1 by_constructive_rules keeping_private_names
+port_proof Array.instLawfulBEqOrd by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration Array.instLawfulEqOrd._proof_1 by_constructive_rules keeping_private_names
+port_proof Array.instLawfulEqOrd by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration Array.instOrientedOrd._proof_1 by_constructive_rules keeping_private_names
+port_proof Array.instOrientedOrd by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration Array.instReflOrd._proof_1 by_constructive_rules keeping_private_names
+port_proof Array.instReflOrd by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration Array.instTransOrd._proof_1 by_constructive_rules keeping_private_names
+port_proof Array.instTransOrd by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.ReflOrd.compare_self by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Bool.instTransOrd by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Bool.instLawfulEqOrd by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Nat.instTransOrd by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.OrientedOrd.eq_swap by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Fin.instOrientedOrd by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Nat.instLawfulEqOrd by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Fin.instLawfulEqOrd by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Fin.instTransOrd by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration List.instLawfulBEqOrd._proof_1 by_constructive_rules keeping_private_names
+port_proof List.instLawfulBEqOrd by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration List.instLawfulEqOrd._proof_1 by_constructive_rules keeping_private_names
+port_proof List.instLawfulEqOrd by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration List.instOrientedOrd._proof_1 by_constructive_rules keeping_private_names
+port_proof List.instOrientedOrd by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration List.instReflOrd._proof_1 by_constructive_rules keeping_private_names
+port_proof List.instReflOrd by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration List.instTransOrd._proof_1 by_constructive_rules keeping_private_names
+port_proof List.instTransOrd by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Option.instLawfulBEqOrd by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Option.instReflOrd by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Option.instLawfulEqOrd by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration Option.instOrientedOrd._simp_1 by_constructive_rules keeping_private_names
+port_proof Option.instOrientedOrd by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Option.instTransOrd by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.LawfulBEqCmp.compare_beq_eq_beq by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.TransCmp.eq_trans by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.LawfulBEqCmp.reflBEq by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof Std.LawfulBEqCmp.equivBEq from OmegaChecks.InitPort.Alternatives.Compare by_constructive_rules keeping_private_names
+port_proof Std.LawfulBEqCmp.isEq_compare_eq_beq by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof Std.LawfulBEqCmp.lawfulBEq from OmegaChecks.InitPort.Alternatives.Compare by_constructive_rules keeping_private_names
+port_proof Std.LawfulBEqCmp.lawfulEqCmp by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.LawfulBEqCmp.not_compare_eq_iff_beq_eq_false by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof Std.LawfulBEqCmp.opposite from OmegaChecks.InitPort.Alternatives.Compare by_constructive_rules keeping_private_names
+port_proof Std.LawfulBEqOrd.compare_beq_eq_beq by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.LawfulBEqOrd.equivBEq by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.LawfulBEqOrd.isEq_compare_eq_beq by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.LawfulBEqOrd.lawfulBEq by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.LawfulBEqOrd.lawfulEqOrd by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.LawfulBEqOrd.not_compare_eq_iff_beq_eq_false by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.LawfulBEqOrd.opposite by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.LawfulEqCmp.compare_beq_iff_eq by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof Std.LawfulEqCmp.opposite from OmegaChecks.InitPort.Alternatives.Compare by_constructive_rules keeping_private_names
+port_proof Std.LawfulEqOrd.compare_beq_iff_eq by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.LawfulEqOrd.opposite by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.OrientedCmp.gt_of_lt by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof Std.OrientedCmp.gt_of_not_isGE from OmegaChecks.InitPort.Alternatives.Compare by_constructive_rules keeping_private_names
+port_proof Std.OrientedCmp.isGE_antisymm by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.OrientedCmp.isGE_iff_isLE by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.OrientedCmp.isGE_of_isLE by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.OrientedCmp.isGT_eq_isLT by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.OrientedCmp.isLE_antisymm by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.OrientedCmp.isLE_of_isGE by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.OrientedCmp.not_isGE_of_gt by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof Std.OrientedCmp.not_gt_of_gt from OmegaChecks.InitPort.Alternatives.Compare by_constructive_rules keeping_private_names
+port_alternative_proof Std.OrientedCmp.not_gt_of_isGE from OmegaChecks.InitPort.Alternatives.Compare by_constructive_rules keeping_private_names
+port_alternative_proof Std.OrientedCmp.not_lt_of_lt from OmegaChecks.InitPort.Alternatives.Compare by_constructive_rules keeping_private_names
+port_proof Std.OrientedCmp.opposite by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.OrientedOrd.opposite by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.ReflCmp.isLE_rfl by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.ReflCmp.ne_of_cmp_ne_eq by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.ReflOrd.isLE_rfl by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.TransCmp.congr_left by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.TransCmp.congr_right by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.TransCmp.gt_of_eq_of_gt by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.TransCmp.gt_of_gt_of_eq by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.TransCmp.gt_of_gt_of_isGE by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.TransCmp.gt_of_gt_of_gt by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.TransCmp.gt_of_isGE_of_gt by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.TransCmp.gt_trans by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.TransCmp.isGE_trans by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.TransCmp.opposite by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.TransOrd.isGE_trans by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.TransOrd.opposite by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.instLawfulBEqOrd by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.instReflCmpCompareOnOfReflOrd by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.instReflCmpCompareLex by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration Std.instReflOrdProd._proof_1 by_constructive_rules keeping_private_names
+port_proof Std.instReflOrdProd by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.instLawfulEqOrdProd by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.instOrientedCmpCompareLex by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.instOrientedCmpCompareOnOfOrientedOrd by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration Std.instOrientedOrdProd._proof_1 by_constructive_rules keeping_private_names
+port_proof Std.instOrientedOrdProd by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.instTransCmpCompareLex by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.instTransCmpCompareOnOfTransOrd by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration Std.instTransOrdProd._proof_1 by_constructive_rules keeping_private_names
+port_proof Std.instTransOrdProd by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof compareOn.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+
+attribute [instance] Omega.Std.instReflCmpOfOrientedCmp
+attribute [instance] Omega.Std.OrientedCmp.opposite
+attribute [instance] Omega.Std.OrientedOrd.opposite
+attribute [instance] Omega.Std.TransCmp.toOrientedCmp
+attribute [instance] Omega.Std.TransCmp.opposite
+attribute [instance] Omega.Std.TransOrd.opposite
+attribute [instance] Omega.Std.LawfulEqCmp.toReflCmp
+attribute [instance] Omega.Std.LawfulEqCmp.opposite
+attribute [instance] Omega.Std.LawfulEqOrd.opposite
+attribute [instance] Omega.Std.instLawfulBEqCmpOfLawfulEqCmpOfLawfulBEq
+attribute [instance] Omega.Std.LawfulBEqOrd.equivBEq
+attribute [instance] Omega.Std.LawfulBEqOrd.lawfulBEq
+attribute [instance] Omega.Std.LawfulBEqCmp.lawfulEqCmp
+attribute [instance] Omega.Std.LawfulBEqCmp.opposite
+attribute [instance] Omega.Std.LawfulBEqOrd.opposite
+attribute [instance] Omega.Std.instLawfulBEqOrd
+attribute [instance] Omega.Bool.instTransOrd
+attribute [instance] Omega.Bool.instLawfulEqOrd
+attribute [instance] Omega.Nat.instTransOrd
+attribute [instance] Omega.Nat.instLawfulEqOrd
+attribute [instance] Omega.Fin.instOrientedOrd
+attribute [instance] Omega.Fin.instTransOrd
+attribute [instance] Omega.Fin.instLawfulEqOrd
+attribute [instance] Omega.Option.instOrientedOrd
+attribute [instance] Omega.Option.instTransOrd
+attribute [instance] Omega.Option.instReflOrd
+attribute [instance] Omega.Option.instLawfulEqOrd
+attribute [instance] Omega.Option.instLawfulBEqOrd
+attribute [instance] Omega.Std.instReflCmpCompareLex
+attribute [instance] Omega.Std.instOrientedCmpCompareLex
+attribute [instance] Omega.Std.instTransCmpCompareLex
+attribute [instance] Omega.Std.instReflCmpCompareOnOfReflOrd
+attribute [instance] Omega.Std.instOrientedCmpCompareOnOfOrientedOrd
+attribute [instance] Omega.Std.instTransCmpCompareOnOfTransOrd
+attribute [instance] Omega.Std.instReflOrdProd
+attribute [instance] Omega.Std.instOrientedOrdProd
+attribute [instance] Omega.Std.instTransOrdProd
+attribute [instance] Omega.Std.instLawfulEqOrdProd
+attribute [instance] Omega.List.instReflCmpCompareLex
+attribute [instance] Omega.List.instLawfulEqCmpCompareLex
+attribute [instance] Omega.List.instLawfulBEqCmpCompareLex
+attribute [instance] Omega.List.instOrientedCmpCompareLex
+attribute [instance] Omega.List.instTransCmpCompareLex
+attribute [instance] Omega.List.instReflOrd
+attribute [instance] Omega.List.instLawfulEqOrd
+attribute [instance] Omega.List.instLawfulBEqOrd
+attribute [instance] Omega.List.instOrientedOrd
+attribute [instance] Omega.List.instTransOrd
+attribute [instance] Omega.Array.instReflCmpCompareLex
+attribute [instance] Omega.Array.instLawfulEqCmpCompareLex
+attribute [instance] Omega.Array.instLawfulBEqCmpCompareLex
+attribute [instance] Omega.Array.instOrientedCmpCompareLex
+attribute [instance] Omega.Array.instTransCmpCompareLex
+attribute [instance] Omega.Array.instReflOrd
+attribute [instance] Omega.Array.instLawfulEqOrd
+attribute [instance] Omega.Array.instLawfulBEqOrd
+attribute [instance] Omega.Array.instOrientedOrd
+attribute [instance] Omega.Array.instTransOrd
+
+port_direct_simp_rules
+
+port_defeq_tags
+
+port_grind_pattern Std.LawfulEqOrd.compare_eq_iff_eq
+port_grind_pattern Std.LawfulEqOrd.compare_beq_iff_eq
+
+namespace Bool
+export _root_.Omega.Bool (instLawfulEqOrd instTransOrd)
+end Bool
+
+namespace Nat
+export _root_.Omega.Nat (instLawfulEqOrd instTransOrd)
+end Nat
