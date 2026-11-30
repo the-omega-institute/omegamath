@@ -95,6 +95,12 @@ public import OmegaInit.Data.List.Nat.Count
 public import OmegaInit.Data.List.Nat.Erase
 public import OmegaInit.Data.List.Nat.InsertIdx
 public import OmegaInit.Data.List.Nat.Modify
+public import OmegaInit.Data.List.Nat.Find
+public import OmegaInit.Data.List.Nat.Range
+public import OmegaInit.Data.List.Nat.Sublist
+public import OmegaInit.Data.List.Nat.Sum
+public import OmegaInit.Data.List.Range
+public import OmegaInit.Data.List.Zip
 public import OmegaInit.Data.List.Nat.Prod
 public import OmegaInit.Data.List.Pairwise
 public import OmegaInit.Data.List.Perm

@@ -58,6 +58,12 @@ public theorem map_prod_left_eq_zip : type_of% @_root_.List.map_prod_left_eq_zip
   | nil => rfl
   | cons x xs ih => exact congrArg ((x, f x) :: ·) ih
 
+public theorem head_zipWithAll : type_of% @_root_.List.head_zipWithAll := by
+  intro α β γ xs ys f h
+  cases xs <;> cases ys
+  · exact False.elim (h rfl)
+  all_goals rfl
+
 public theorem map_prod_right_eq_zip : type_of% @_root_.List.map_prod_right_eq_zip := by
   intro α β xs f
   induction xs with

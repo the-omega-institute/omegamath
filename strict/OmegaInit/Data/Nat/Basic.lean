@@ -571,13 +571,17 @@ port_proof Nat.add_lt_add_right
 port_proof Nat.eq_zero_or_pos
 port_proof Nat.instNeZeroSucc
 port_alternative_proof Nat.instLawfulBEq from OmegaChecks.InitPort.Alternatives.NatOrder
+port_proof Nat.instAssociativeHAdd by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Nat.instLawfulIdentityHAddOfNat by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Nat.instCommutativeHAdd by_constructive_rules keeping_private_names with_pinned_visibility
 port_proof Nat.instAssociativeHMul
 port_proof Nat.instCommutativeHMul
 port_proof Nat.instLawfulIdentityHMulOfNat
 port_definition Nat.instTransLe with_native_code keeping_private_names with_pinned_visibility
 port_definition Nat.instTransLtLe with_native_code keeping_private_names with_pinned_visibility
 port_definition Nat.instTransLeLt with_native_code keeping_private_names with_pinned_visibility
-attribute [instance] Omega.Nat.instLawfulBEq Omega.Nat.instCommutativeHMul
+attribute [instance] Omega.Nat.instLawfulBEq Omega.Nat.instLawfulIdentityHAddOfNat
+  Omega.Nat.instCommutativeHAdd Omega.Nat.instAssociativeHAdd Omega.Nat.instCommutativeHMul
   Omega.Nat.instLawfulIdentityHMulOfNat Omega.Nat.instAssociativeHMul Omega.Nat.instTransLe Omega.Nat.instTransLtLe Omega.Nat.instTransLeLt Omega.Nat.instNeZeroSucc Omega.Nat.instMax
 port_proof Nat.le_of_succ_le
 port_proof Nat.le_of_lt
@@ -890,7 +894,8 @@ export _root_.Omega.Nat (sub_mul)
 end Nat
 
 namespace Nat
-export _root_.Omega.Nat (instAssociativeHMul instCommutativeHMul instLawfulIdentityHMulOfNat instTransLtLe)
+export _root_.Omega.Nat (instAssociativeHAdd instAssociativeHMul instCommutativeHAdd instCommutativeHMul
+  instLawfulIdentityHAddOfNat instLawfulIdentityHMulOfNat instTransLtLe)
 end Nat
 
 port_proof Nat.lt_of_add_right_lt by_constructive_casts
@@ -960,4 +965,10 @@ port_proof Nat.lt_add_right by_constructive_rules keeping_private_names with_pin
 
 namespace Nat
 export _root_.Omega.Nat (instAntisymmLe lt_add_right)
+end Nat
+
+port_proof Nat.mul_le_mul_right_iff by_constructive_rules keeping_private_names with_pinned_visibility
+
+namespace Nat
+export _root_.Omega.Nat (mul_le_mul_right_iff)
 end Nat

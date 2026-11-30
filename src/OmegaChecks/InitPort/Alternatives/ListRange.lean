@@ -32,6 +32,16 @@ public theorem List.mem_range : type_of% @_root_.List.mem_range := by
   exact ⟨fun h => (Nat.zero_add n) ▸ (List.mem_range'_1.mp h).2,
     fun h => List.mem_range'_1.mpr ⟨Nat.zero_le _, (Nat.zero_add n).symm ▸ h⟩⟩
 
+public theorem List.range'_eq_singleton_iff : type_of% @_root_.List.range'_eq_singleton_iff := by
+  intro s n a
+  constructor
+  · intro eq
+    have lengthEq : n = 1 := _root_.List.length_range'.symm.trans (congrArg _root_.List.length eq)
+    cases lengthEq
+    exact ⟨(_root_.List.cons.inj eq).1, rfl⟩
+  · rintro ⟨rfl, rfl⟩
+    rfl
+
 public theorem List.not_mem_range_self : type_of% @_root_.List.not_mem_range_self := by
   intro n h
   exact (Nat.lt_irrefl n) (List.mem_range.mp h)

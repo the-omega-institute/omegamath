@@ -5,6 +5,7 @@ Authors: Leonardo de Moura, Mario Carneiro
 -/
 module
 prelude
+import OmegaInit.Data.Option.Basic
 public import OmegaInit.Util
 public import OmegaInit.Data.List.Basic
 import OmegaInit.Data.Nat.Basic
@@ -82,3 +83,8 @@ port_proof getElem?_eq_some_getElem_iff by_constructive_rules keeping_private_na
 port_proof some_getElem_eq_getElem?_iff by_constructive_rules keeping_private_names with_pinned_visibility
 
 port_proof List.getElem_cons_zero by_constructive_rules keeping_private_names with_pinned_visibility
+
+port_proof get_getElem?._proof_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof get_getElem? by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof getElem?_eq_none_iff from OmegaChecks.InitPort.Alternatives.Indexing by_constructive_rules keeping_private_names
+port_alternative_proof none_eq_getElem?_iff from OmegaChecks.InitPort.Alternatives.Indexing by_constructive_rules keeping_private_names

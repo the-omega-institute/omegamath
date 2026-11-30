@@ -36,3 +36,5 @@ and rightIff reduce the exact original types to cancellation of a single common
 head or last element, respectively. -/
 
 port_proof List.append_cancel_left by_constructive_rules keeping_private_names with_pinned_visibility
+
+port_alternative_proof List.append_cancel_right from OmegaChecks.InitPort.Alternatives.ListSublist by_constructive_rules keeping_private_names
