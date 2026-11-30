@@ -810,6 +810,14 @@ partial def visit (n : Name) : M Bool := do
         Kernel.isDefEqGuarded c.source {} finite body do
       throw <| IO.userError s!"cannot specialize the public character traversal at {n}"
     return ← record n (← attempt finite)
+  if n == `Std.Rxc.Iterator.instIteratorLoop.loop then
+    -- The bounded fix has the public equation's right-hand side and its
+    -- pinned reference unfolds to the original unrestricted fix at this range.
+    let finite ← OmegaChecks.InitCompiler.finiteCollectors c.source body (withinImplementation := true)
+    unless finite.getUsedConstants.contains OmegaChecks.InitPort.RangeFix.helper &&
+        Kernel.isDefEqGuarded c.source {} finite body do
+      throw <| IO.userError s!"cannot specialize the bounded range loop at {n}"
+    return ← record n (← attempt finite)
   if let some alt := OmegaChecks.InitPort.alternativeBody? c.alternatives ci then
     let result ← attempt alt
     if result matches .added then return ← record n .added

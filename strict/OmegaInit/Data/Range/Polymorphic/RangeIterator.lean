@@ -20,8 +20,8 @@ attribute [unbox] Omega.Std.Rxc.Iterator Omega.Std.Rxo.Iterator Omega.Std.Rxi.It
 Std.Rxi.Iterator.instIteratorLoop.loop.eq_1
 Std.Rxo.Iterator.instIteratorLoop.loop.eq_1
 The equation contains the unrestricted WellFounded.extrinsicFix₃ before applying any termination
-premise. The operator supplies Classical.choice. Specializing the Rxc loop to its terminating
-implementation gives propositional agreement, but its equation does not reduce by reflexivity. -/
+premise. The operator supplies Classical.choice. The finite Rxc implementation exports its unfolding equation
+using the bounded fix. The pinned equation still requires the unrestricted fix. -/
 
 /- Open constructor proposition equalities at their pinned types.
 Std.Rxc.Iterator.mk.injEq, Std.Rxi.Iterator.mk.injEq, Std.Rxo.Iterator.mk.injEq.
