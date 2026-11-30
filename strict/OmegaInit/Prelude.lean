@@ -450,7 +450,7 @@ end Omega
 
 port_native_records Sub, HSub
 port_definition instHSub with_native_code
-port_definition instSubNat
+port_definition instSubNat with_native_code
 
 end
 end
@@ -620,7 +620,7 @@ port_pointwise_code List.length using Omega.List.lengthCode
 port_definition minOfLe with_native_code
 port_definition maxOfLe with_native_code
 port_definition instMinNat with_native_code
-attribute [instance] Omega.instMinNat
+attribute [instance] Omega.instMinNat Omega.instSubNat
 port_definition Decidable.falseTrueCases with_native_code
 namespace Omega
 
