@@ -988,7 +988,12 @@ private def addHiddenTheorem (name : Name) (decl : Declaration) : CoreM Unit := 
     | none => pure none
   liftCoreM do
     let body := body.instantiateLevelParams params levels
-    let value ← if let some verified := named then pure verified else if !isProof && existing.isSome then do
+    let value ← if equivalent && info.name == InitPort.StateRunner.monotonicity then do
+        let .thmInfo proof := info | throwError "expected the state runner monotonicity theorem"
+        let templates ← officialEnvironment `OmegaChecks.InitPort.StateRunner
+        let term ← InitPort.StateRunner.monotonicityProof src templates proof pinnedType
+        pure (InitKernelPort.translate InitKernelPort.portName term)
+      else if let some verified := named then pure verified else if !isProof && existing.isSome then do
         let direct := InitKernelPort.translate InitKernelPort.portName body
         let some destination := existing | throwError "expected the strict private environment"
         if (Kernel.check destination {} direct).toOption.any (Kernel.isDefEqGuarded destination {} type) then pure direct

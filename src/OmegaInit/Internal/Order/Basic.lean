@@ -1,5 +1,7 @@
 module
 public import Init.Internal.Order.Basic
+public import OmegaInit.Control.State
+public import OmegaInit.Control.StateRef
 public import OmegaInit.Core
 public import OmegaInit.System.IO
 
@@ -9,7 +11,7 @@ namespace Omega
 export _root_ (Lean.Order.CCPO.mk.noConfusion Lean.Order.CompleteLattice.mk.noConfusion Lean.Order.FlatOrder.inner Lean.Order.FlatOrder.inner_mk Lean.Order.FlatOrder.instOrder Lean.Order.FlatOrder.mk Lean.Order.FlatOrder.mk_inj Lean.Order.FlatOrder.mk_inner Lean.Order.FlatOrder.rel Lean.Order.PartialOrder.mk.noConfusion)
 end Omega
 namespace Omega.Lean.Order
-export _root_.Lean.Order (CCPO CompleteLattice FlatOrder MonoBind PartialOrder chain chain_conj chain_empty empty_chain instCCPOUnit instCompleteLatticeUnit instPartialOrderUnit is_meet is_sup is_sup_unique monotone monotone_apply monotone_bind monotone_compose monotone_const monotone_id monotone_of_monotone_apply)
+export _root_.Lean.Order (CCPO CompleteLattice FlatOrder MonoBind PartialOrder chain chain_apply chain_conj chain_empty empty_chain instCCPOUnit instCompleteLatticeUnit instPartialOrderUnit is_meet is_meet_pi is_sup is_sup_unique monotone monotone_apply monotone_bind monotone_compose monotone_const monotone_dite monotone_id monotone_of_monotone_apply monotone_readerTRun monotone_stateRefT'Run monotone_stateTRun)
 end Omega.Lean.Order
 namespace Omega.Lean.Order.CCPO
 export _root_.Lean.Order.CCPO (casesOn ctorIdx has_csup mk noConfusion noConfusionType rec recOn toPartialOrder)

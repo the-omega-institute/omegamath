@@ -14,5 +14,5 @@ namespace Omega.Lean.Order
 export _root_.Lean.Order (MonadTail instMonadTailExceptT instMonadTailOptionT)
 end Omega.Lean.Order
 namespace Omega.Lean.Order.MonadTail
-export _root_.Lean.Order.MonadTail (bind_mono_right casesOn ctorIdx instCCPO mk noConfusion noConfusionType rec recOn)
+export _root_.Lean.Order.MonadTail (bind_mono_right casesOn ctorIdx instCCPO mk monotone_bind_right noConfusion noConfusionType rec recOn)
 end Omega.Lean.Order.MonadTail

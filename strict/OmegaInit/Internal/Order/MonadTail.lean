@@ -27,9 +27,9 @@ port_proof Lean.Order.instMonadTailOptionT._proof_1
 port_definition Lean.Order.instMonadTailOptionT with_native_code
 attribute [instance] Omega.Lean.Order.instMonadTailOptionT
 
-/- MonadTail.monotone_bind_right has a checked pointwise formulation in the
-generated product. Its pinned type refers to the pointwise partial order instOrderPi.
-Lean.Order.instMonadTailStateT and Lean.Order.instMonadTailReaderT use instCCPOPi.
+port_alternative_proof Lean.Order.MonadTail.monotone_bind_right from OmegaChecks.InitPort.Alternatives.InternalOrder with_equivalent_type
+
+/- Lean.Order.instMonadTailStateT and Lean.Order.instMonadTailReaderT use instCCPOPi.
 TransformerOrder.unitStateTail and unitReaderTail construct the original
 transformer orders and bind monotonicity on a one-point state or environment
 for any base tail monad. The unrestricted domains remain open.

@@ -6,6 +6,9 @@ Authors: Joachim Breitner
 module
 prelude
 public import OmegaInit.System.IO
+public import OmegaInit.Control.State
+public import OmegaInit.Control.StateRef
+import all OmegaInit.Control.StateRef
 public import OmegaInit.Core
 
 port_native_records Lean.Order.PartialOrder
@@ -175,3 +178,9 @@ port_native_records Lean.Order.MonoBind
 port_alternative_proof Lean.Order.monotone_apply from OmegaChecks.InitPort.Alternatives.InternalOrder with_equivalent_type
 port_alternative_proof Lean.Order.monotone_of_monotone_apply from OmegaChecks.InitPort.Alternatives.InternalOrder with_equivalent_type
 port_alternative_proof Lean.Order.monotone_bind from OmegaChecks.InitPort.Alternatives.InternalOrder with_equivalent_type
+port_alternative_proof Lean.Order.monotone_dite from OmegaChecks.InitPort.Alternatives.InternalOrder with_equivalent_type
+port_alternative_proof Lean.Order.chain_apply from OmegaChecks.InitPort.Alternatives.InternalOrder with_equivalent_type
+port_alternative_proof Lean.Order.is_meet_pi from OmegaChecks.InitPort.Alternatives.InternalOrder with_equivalent_type
+port_alternative_proof Lean.Order.monotone_readerTRun from OmegaChecks.InitPort.Alternatives.InternalOrder with_equivalent_type
+port_alternative_proof Lean.Order.monotone_stateTRun from OmegaChecks.InitPort.Alternatives.InternalOrder with_equivalent_type
+port_alternative_proof Lean.Order.monotone_stateRefT'Run from OmegaChecks.InitPort.Alternatives.InternalOrder with_equivalent_type
