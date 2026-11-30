@@ -8,3 +8,6 @@ public section
 namespace Omega
 export _root_ (Std.IterM.Total.toArray.congr_simp Std.IterM.Total.toListRev.congr_simp Std.IterM.finitelyManySteps.congr_simp Std.IterM.toArray_eq_match_step.match_1)
 end Omega
+namespace Omega.Std.IterM
+export _root_.Std.IterM (toList_toArray)
+end Omega.Std.IterM

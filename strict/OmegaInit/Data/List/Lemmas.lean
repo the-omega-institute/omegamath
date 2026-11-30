@@ -844,6 +844,8 @@ port_proof List.getElem?_set by_constructive_rules keeping_private_names with_pi
 
 port_proof List.reverseAux_eq using Omega.List.reverseAux_eq_append
 
+port_proof List.ext_getElem_iff by_constructive_rules keeping_private_names with_pinned_visibility
+
 port_direct_simp_rules
 
 port_private_declaration List.intercalate_cons_of_ne_nil.match_1_1 by_constructive_rules keeping_private_names
