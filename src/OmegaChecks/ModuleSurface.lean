@@ -511,6 +511,36 @@ private def hasPinnedListCompilerRule (owner : Name) : Bool :=
   #[`OmegaInit.Data.List.SplitOn.Basic, `OmegaInit.Data.List.ControlImpl,
     `OmegaInit.Data.List.Sort.Impl].contains owner
 
+/-- Compare the complete pinned binder grammar, its quotation parser and the distinct
+actions dispatched for each quantified expression and relation. -/
+private def checkBinderPredicates (env : Environment) (idx : ModuleIdx) : IO Unit := do
+  let pinned ← importModules #[{module := `Init.BinderPredicates, importAll := true}] {} (level := .private)
+  let some orig := pinned.getModuleIdx? `Init.BinderPredicates | throw <| IO.userError "missing pinned binder predicates"
+  let parsers := Parser.parserExtension.ext
+  let macros := Elab.macroAttribute.ext.ext
+  for level in #[OLeanLevel.exported, .server, .private] do
+    let source := parsers.getModuleEntries pinned orig (level := level)
+    let strict := parsers.getModuleEntries env idx (level := level)
+    let agree := (strict.zip source).all fun (a, b) => match a, b with
+      | .global (.token v), .global (.token w) => v == w
+      | .global (.kind v), .global (.kind w) => v == w
+      | .global (.category cat ref bh), .global (.category cat' ref' bh') =>
+        cat == cat' && ref == InitKernelPort.portName ref' && bh == bh'
+      | .global (.parser cat n pr), .global (.parser cat' n' pr') => cat == cat' && n == n' && pr == pr'
+      | _, _ => false
+    unless !source.isEmpty && strict.size == source.size && agree do
+      throw <| IO.userError "binder grammar differs from the pinned lexer or parser"
+    let originals := macros.getModuleEntries pinned orig (level := level)
+    let installed := macros.getModuleEntries env idx (level := level)
+    let actions := InitCompiler.AutoParam.binderActions
+    unless installed.size == actions.size && originals.size == actions.size do
+      throw <| IO.userError "incorrect binder predicate macro count"
+    for ((up, down), (_, action)) in (originals.zip installed).zip actions do
+      let .global u := up | throw <| IO.userError "expected a global upstream binder macro"
+      let .global d := down | throw <| IO.userError "expected a global strict binder macro"
+      unless u.key == d.key && d.declName == action && env.contains action do
+        throw <| IO.userError "unexpected binder predicate macro dispatch"
+
 private def checkElaboration (env full : Environment) (reference? : Option Environment)
     (owner : Name) (idx : ModuleIdx) : IO Unit := do
   for (n, data) in externAttr.ext.getModuleEntries env idx do
@@ -731,6 +761,8 @@ private def checkElaboration (env full : Environment) (reference? : Option Envir
     let (name, _) := match entry with
       | .global value | .scoped _ value => value
     throw <| IO.userError s!"unverified public reducibility override for {name} in {owner}"
+  let hasBinderSyntax := owner == `OmegaInit.BinderPredicates
+  if hasBinderSyntax then checkBinderPredicates env idx
   let hasArrayPermSyntax := owner == `OmegaInit.Data.Array.Perm
   if hasArrayPermSyntax then checkArrayPermNotation env full idx
   let hasRangeSyntax := #[`OmegaInit.Data.Array.Subarray, `OmegaInit.Data.Range.Basic].contains owner
@@ -780,7 +812,7 @@ private def checkElaboration (env full : Environment) (reference? : Option Envir
     let some ref := reference? | throw <| IO.userError s!"missing pinned literal registrations in {owner}"
     checkLiteralNotation env ref owner idx
   for (kind, count) in extensions do
-    if count != 0 && !(polymorphicRange && kind == "macro") && !((hasIndexTactic || hasTerminationTactics) && (kind == "parser" || kind == "macro")) && !((hasRangeSyntax || hasArrayPermSyntax || literalSyntax) && (kind == "parser" || kind == "macro")) then
+    if count != 0 && !(polymorphicRange && kind == "macro") && !((hasIndexTactic || hasTerminationTactics) && (kind == "parser" || kind == "macro")) && !((hasRangeSyntax || hasArrayPermSyntax || hasBinderSyntax || literalSyntax) && (kind == "parser" || kind == "macro")) then
       throw <| IO.userError s!"no elaboration correspondence for public {kind} entries in {owner}"
   if hasRangeSyntax then
     let some ref := reference? | throw <| IO.userError "missing pinned notation module"
@@ -805,7 +837,7 @@ private def checkElaboration (env full : Environment) (reference? : Option Envir
     if (hasIndexTactic || hasTerminationTactics) &&
         #[Parser.parserExtension.ext.name, Elab.macroAttribute.ext.ext.name].contains ext then continue
     if polymorphicRange && ext == Elab.macroAttribute.ext.ext.name then continue
-    if (hasRangeSyntax || literalSyntax) && #[Parser.parserExtension.ext.name, Elab.macroAttribute.ext.ext.name].contains ext then continue
+    if (hasRangeSyntax || hasBinderSyntax || literalSyntax) && #[Parser.parserExtension.ext.name, Elab.macroAttribute.ext.ext.name].contains ext then continue
     if (hasArrayPermSyntax || owner == `OmegaInit.Data.BitVec.Basic) && #[Parser.parserExtension.ext.name, Elab.macroAttribute.ext.ext.name,
         PrettyPrinter.Delaborator.appUnexpanderAttribute.ext.ext.name].contains ext then continue
     if [`OmegaInit.Data.Slice.Operations, `OmegaInit.Data.String.Iter.Intercalate].contains owner &&
@@ -829,7 +861,16 @@ private def checkElaboration (env full : Environment) (reference? : Option Envir
         throw <| IO.userError s!"incorrect specialization exclusions for {owner}"
       continue
     if ext == metaExt.name && !entries.isEmpty then
-      if hasRangeSyntax || hasArrayPermSyntax || literalSyntax || polymorphicRange || hasTerminationTactics || #[`OmegaInit.Grind.Injective, `OmegaInit.Data.BitVec.Basic].contains owner then continue
+      if owner == `OmegaInit.Notation || hasBinderSyntax then
+        let ref ← importModules #[{module := counterpart owner, importAll := true}] {} (level := .private)
+        let some src := ref.getModuleIdx? (counterpart owner) | throw <| IO.userError "missing notation owner"
+        let pinned := (metaExt.getModuleEntries ref src).map InitKernelPort.portName
+        let expected := pinned.filter fun n => env.getModuleIdxFor? n == some idx
+        let actual := metaExt.getModuleEntries env idx
+        unless expected.qsort Name.quickLt == actual.qsort Name.quickLt do
+          throw <| IO.userError s!"incorrect pinned meta registrations for {owner}: missing {expected.filter (!actual.contains ·)}, extra {actual.filter (!expected.contains ·)}"
+        continue
+      if hasRangeSyntax || hasArrayPermSyntax || hasBinderSyntax || literalSyntax || polymorphicRange || hasTerminationTactics || #[`OmegaInit.Grind.Injective, `OmegaInit.Data.BitVec.Basic].contains owner then continue
       let tactics := InitCompiler.AutoParam.frontendRoots
       unless owner == `OmegaInit.Tactics && (metaExt.getModuleEntries env idx).qsort Name.quickLt == tactics.qsort Name.quickLt &&
           tactics.all (fun n => env.getModuleIdxFor? n == some idx) do
@@ -980,6 +1021,15 @@ private def checkCoeFunctions (strict reference : Environment) (owner : Name) (i
   unless actual == expected do
     throw <| IO.userError s!"coe registrations differ from {counterpart owner} in {owner}: expected {repr expected}, found {repr actual}"
 
+/-- Strict string literals are constructed from their character lists. Compare the complete
+instance discrimination path, including every scalar and the final nil. -/
+private def strictStringKey (k : Meta.InstanceKey) : Array Meta.InstanceKey := Id.run do
+  let .lit (.strVal value) := k | return #[k]
+  let mut out := #[.const `String.ofList 1]
+  for c in value.toList do
+    out := out ++ #[.const `List.cons 3, .const `Char 0, .const `Char.ofNat 1, .lit (.natVal c.toNat)]
+  return out ++ #[.const `List.nil 1, .const `Char 0]
+
 private def checkInstances (env reference : Environment) (owner : Name) (idx : ModuleIdx) : IO Unit := do
   let installed := Meta.instanceExtension.ext.getModuleEntries env idx
   let defaults := Meta.defaultInstanceExtension.getModuleEntries env idx
@@ -1031,9 +1081,10 @@ private def checkInstances (env reference : Environment) (owner : Name) (idx : M
     while last < actual.size && !found do
       let (targetScope, target) := actual[last]!
       last := last + 1
+      let keys := if owner == `OmegaInit.Notation then target.keys.flatMap strictStringKey else target.keys
       found := targetScope == scope.map rename && target.globalName? == some (rename name) &&
         target.val.equal (.const (rename name) us) && target.priority == v.priority &&
-        target.keys == v.keys.map key && target.synthOrder == v.synthOrder && target.attrKind == v.attrKind
+        keys == v.keys.map key && target.synthOrder == v.synthOrder && target.attrKind == v.attrKind
     unless found do throw <| IO.userError s!"unmatched public instance registration for {name} in {owner}"
 
 private def classParameters (env : Environment) (modules : Array ModuleIdx) : NameMap ClassParameters :=

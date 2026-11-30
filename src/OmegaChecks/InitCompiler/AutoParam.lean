@@ -1,6 +1,7 @@
 module
 public import Lean
 import all Lean.Compiler.MetaAttr
+import OmegaChecks.InitCompiler.BinderSyntax
 import OmegaChecks.InitCompiler.HostedLexDefault
 import OmegaChecks.InitCompiler.SubarraySyntax
 import OmegaChecks.InitCompiler.TerminationSyntax
@@ -15,7 +16,7 @@ open Lean
 namespace OmegaChecks.InitCompiler.AutoParam
 
 public def tactic := `OmegaChecks.InitCompiler.HostedLexDefault.tactic
-public def hostedModules := #[`OmegaChecks.InitCompiler.TerminationSyntax, `OmegaChecks.InitCompiler.HostedLexDefault,
+public def hostedModules := #[`OmegaChecks.InitCompiler.TerminationSyntax, `OmegaChecks.InitCompiler.BinderSyntax, `OmegaChecks.InitCompiler.HostedLexDefault,
   `OmegaChecks.InitCompiler.SubarraySyntax,
   `OmegaChecks.InitCompiler.ArrayPermSyntax, `OmegaChecks.InitCompiler.HostedBitVec, `OmegaChecks.InitCompiler.RangeSyntax,
   `OmegaChecks.InitCompiler.HostedInterpolation]
@@ -116,7 +117,24 @@ public def terminationParsers : Array Name := #[
   `Array.tacticArray_get_dec,
   `Array.tacticArray_mem_dec]
 
-public def frontendRoots := terminationParsers ++ (wellFoundedHandlers ++ arrayHandlers).map Prod.snd ++
+public def binderActions : Array (Name × Name) := #[
+  (`Lean.«term∃__,_», `OmegaChecks.InitCompiler.BinderSyntax.existential),
+  (`Lean.«term∀__,_», `OmegaChecks.InitCompiler.BinderSyntax.universal),
+  (`Lean.«binderPred>_», `OmegaChecks.InitCompiler.BinderSyntax.greater),
+  (`Lean.«binderPred≥_», `OmegaChecks.InitCompiler.BinderSyntax.greaterEqual),
+  (`Lean.«binderPred<_», `OmegaChecks.InitCompiler.BinderSyntax.less),
+  (`Lean.«binderPred≤_», `OmegaChecks.InitCompiler.BinderSyntax.lessEqual),
+  (`Lean.«binderPred≠_», `OmegaChecks.InitCompiler.BinderSyntax.different),
+  (`Lean.«binderPred∈_», `OmegaChecks.InitCompiler.BinderSyntax.member),
+  (`Lean.«binderPred∉_», `OmegaChecks.InitCompiler.BinderSyntax.nonmember),
+  (`Lean.«binderPred⊆_», `OmegaChecks.InitCompiler.BinderSyntax.subset),
+  (`Lean.«binderPred⊂_», `OmegaChecks.InitCompiler.BinderSyntax.strictSubset),
+  (`Lean.«binderPred⊇_», `OmegaChecks.InitCompiler.BinderSyntax.superset),
+  (`Lean.«binderPred⊃_», `OmegaChecks.InitCompiler.BinderSyntax.strictSuperset)]
+
+public def frontendRoots := #[`Lean.binderPred.quot, `Lean.«termSatisfies_binder_pred%__»] ++
+  binderActions.map Prod.fst ++ binderActions.map Prod.snd ++
+  terminationParsers ++ (wellFoundedHandlers ++ arrayHandlers).map Prod.snd ++
   tactics ++ bitVecFrontend ++ #[`«termS!_», `OmegaChecks.InitCompiler.HostedInterpolation.expand] ++
   #[`OmegaChecks.InitCompiler.ArrayPermSyntax.permutation, `OmegaChecks.InitCompiler.ArrayPermSyntax.expand,
     `OmegaChecks.InitCompiler.ArrayPermSyntax.printed, `OmegaChecks.InitCompiler.ArrayPermSyntax.unexpand] ++

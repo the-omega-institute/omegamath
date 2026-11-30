@@ -8,6 +8,8 @@ prelude
 public import OmegaInit.BinderNameHint
 public import OmegaInit.ByCases
 public import OmegaInit.Classical
+public import OmegaInit.BinderPredicates
+public import OmegaInit.Notation
 public import OmegaInit.Coe
 public import OmegaInit.Control
 public import OmegaInit.Control.Do

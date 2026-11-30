@@ -101,6 +101,41 @@ private def addFrontendMacro (kind expanderName : Name) : CoreM Unit := do
       | _ => throwError "unexpected scoped termination syntax"
     for (kind, action) in rules do addFrontendMacro kind action
 
+/-- Preserve the compiler phase of the structure generated for syntax categories. -/
+@[command_parser, builtin_command_parser] def categoryMeta := leading_parser "port_notation_category_meta"
+@[builtin_command_elab categoryMeta] def elabCategoryMeta : CommandElab := fun _ => do
+  unless (← getMainModule) == `OmegaInit.Notation do throwError "expected OmegaInit.Notation"
+  let src ← officialEnvironment `Init.Notation
+  liftCoreM <| withExporting do
+    for n in #[`Lean.Parser.Category, `Lean.Parser.Category.mk, `Lean.Parser.Category.ctorIdx] do
+      let target := InitKernelPort.portName n
+      unless isMarkedMeta src n && (← getEnv).contains target do throwError "expected pinned meta declaration {n}"
+      modifyEnv (markMeta · target)
+
+/-- Install the upstream grammar in its declaration order, including its quotation
+parser, while its term macros refer to the strict relations. -/
+@[command_parser, builtin_command_parser] def binderPredicates := leading_parser "port_binder_predicates"
+@[builtin_command_elab binderPredicates] def elabBinderPredicates : CommandElab := fun _ => do
+  unless (← getMainModule) == `OmegaInit.BinderPredicates do throwError "expected OmegaInit.BinderPredicates"
+  let src ← officialEnvironment `Init.BinderPredicates
+  let some idx := src.getModuleIdx? `Init.BinderPredicates | throwError "missing pinned binder grammar"
+  liftCoreM do
+    for entry in parserExtension.ext.getModuleEntries src idx do
+      let .global rule := entry | throwError "expected global binder syntax"
+      match rule with
+      | .category cat ref beh =>
+        setEnv (← ofExcept (addParserCategory (← getEnv) cat (InitKernelPort.portName ref) beh))
+      | .kind k => modifyEnv (addSyntaxNodeKind · k)
+      | .token tk => Parser.addToken tk .global
+      | .parser cat parserName prio =>
+        let categories := (parserExtension.getState (← getEnv)).categories
+        let (leading, parser) ← mkParserOfConstant categories parserName
+        parserExtension.add (.parser cat parserName leading parser prio) .global
+    for (kind, action) in AutoParam.binderActions do
+      let key := if kind == `Lean.«term∀__,_» || kind == `Lean.«term∃__,_» then kind
+        else `Lean.«termSatisfies_binder_pred%__»
+      addFrontendMacro key action
+
 /-- Install the strict term grammar and expanders at the pinned notation's lexical owner. -/
 @[command_parser, builtin_command_parser] def sliceSyntax := leading_parser
   ("port_subarray_syntax" <|> "port_legacy_range_syntax")

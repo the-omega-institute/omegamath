@@ -6,6 +6,7 @@ import Init.Data.List.SplitOn.Basic
 public import OmegaChecks.InitCompiler.HostedLexDefault
 public import OmegaChecks.InitCompiler.TerminationSyntax
 public import OmegaChecks.InitCompiler.SubarraySyntax
+public import OmegaChecks.InitCompiler.BinderSyntax
 public import OmegaChecks.InitCompiler.ArrayPermSyntax
 public import OmegaChecks.InitCompiler.RangeSyntax
 public import OmegaChecks.InitCompiler.HostedBitVec
