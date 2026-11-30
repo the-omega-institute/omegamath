@@ -88,3 +88,71 @@ set_option compiler.ignoreBorrowAnnotation true in
 @[extern "omega_word_String_Internal_intercalate"]
 public opaque Omega.String.Internal.intercalate (s : Omega.String) : Omega.List Omega.String → Omega.String :=
   fun _ => Omega.String.instInhabited.default
+
+namespace Omega
+
+set_option compiler.ignoreBorrowAnnotation true in
+@[extern "omega_word_String_Internal_capitalize"]
+public opaque String.Internal.capitalize (s : String) : String := String.instInhabited.default
+
+set_option compiler.ignoreBorrowAnnotation true in
+@[extern "omega_word_String_Internal_drop"]
+public opaque String.Internal.drop (s : String) (n : Nat) : String := String.instInhabited.default
+
+set_option compiler.ignoreBorrowAnnotation true in
+@[extern "omega_word_String_Internal_dropRight"]
+public opaque String.Internal.dropRight (s : String) (n : Nat) : String := String.instInhabited.default
+
+set_option compiler.ignoreBorrowAnnotation true in
+@[extern "omega_word_String_Internal_front"]
+public opaque String.Internal.front (s : String) : Char := Char.instInhabited.default
+
+set_option compiler.ignoreBorrowAnnotation true in
+@[extern "omega_word_String_Internal_nextWhile"]
+public opaque String.Internal.nextWhile (s : String) (p : Char → Bool) (i : String.Pos.Raw) : String.Pos.Raw := String.Pos.Raw.mk 0
+
+set_option compiler.ignoreBorrowAnnotation true in
+@[extern "omega_word_String_Internal_trim"]
+public opaque String.Internal.trim (s : String) : String := String.instInhabited.default
+
+set_option compiler.ignoreBorrowAnnotation true in
+@[extern "omega_word_String_Pos_Raw_Internal_min"]
+public opaque String.Pos.Raw.Internal.min (p₁ p₂ : String.Pos.Raw) : String.Pos.Raw := String.Pos.Raw.mk 0
+
+set_option compiler.ignoreBorrowAnnotation true in
+@[extern "omega_word_String_Pos_Raw_Internal_sub"]
+public opaque String.Pos.Raw.Internal.sub : String.Pos.Raw → String.Pos.Raw → String.Pos.Raw := fun _ _ => String.Pos.Raw.mk 0
+
+set_option compiler.ignoreBorrowAnnotation true in
+@[extern "omega_word_Substring_Raw_Internal_beq"]
+public opaque Substring.Raw.Internal.beq (ss1 ss2 : Substring.Raw) : Bool := Bool.false
+
+set_option compiler.ignoreBorrowAnnotation true in
+@[extern "omega_word_Substring_Raw_Internal_extract"]
+public opaque Substring.Raw.Internal.extract : Substring.Raw → String.Pos.Raw → String.Pos.Raw → Substring.Raw := fun _ _ _ => instInhabitedRaw_1.default
+
+set_option compiler.ignoreBorrowAnnotation true in
+@[extern "omega_word_Substring_Raw_Internal_front"]
+public opaque Substring.Raw.Internal.front (s : Substring.Raw) : Char := Char.instInhabited.default
+
+set_option compiler.ignoreBorrowAnnotation true in
+@[extern "omega_word_Substring_Raw_Internal_get"]
+public opaque Substring.Raw.Internal.get : Substring.Raw → String.Pos.Raw → Char := fun _ _ => Char.instInhabited.default
+
+set_option compiler.ignoreBorrowAnnotation true in
+@[extern "omega_word_Substring_Raw_Internal_isEmpty"]
+public opaque Substring.Raw.Internal.isEmpty (ss : Substring.Raw) : Bool := Bool.false
+
+set_option compiler.ignoreBorrowAnnotation true in
+@[extern "omega_word_Substring_Raw_Internal_prev"]
+public opaque Substring.Raw.Internal.prev : Substring.Raw → String.Pos.Raw → String.Pos.Raw := fun _ _ => String.Pos.Raw.mk 0
+
+set_option compiler.ignoreBorrowAnnotation true in
+@[extern "omega_word_Substring_Raw_Internal_takeWhile"]
+public opaque Substring.Raw.Internal.takeWhile : Substring.Raw → (Char → Bool) → Substring.Raw := fun _ _ => instInhabitedRaw_1.default
+
+set_option compiler.ignoreBorrowAnnotation true in
+@[extern "omega_word_Substring_Raw_Internal_toString"]
+public opaque Substring.Raw.Internal.toString : Substring.Raw → String := fun _ => String.instInhabited.default
+
+end Omega
