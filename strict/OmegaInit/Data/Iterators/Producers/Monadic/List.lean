@@ -17,10 +17,10 @@ port_private_declaration Std.Iterators.Types.ListIterator.instFinitenessRelation
 port_definition List.iterM with_native_code with_pinned_visibility
 port_proof Std.Iterators.Types.ListIterator.instIterator._proof_2
 port_proof Std.Iterators.Types.ListIterator.instIterator._proof_1
-port_private_declaration Std.Iterators.Types.ListIterator.instIterator.match_1.eq_3
-port_private_declaration Std.Iterators.Types.ListIterator.instIterator.match_1.eq_2
-port_private_declaration Std.Iterators.Types.ListIterator.instIterator.match_1.splitter
-port_private_declaration Std.Iterators.Types.ListIterator.instIterator.match_1.eq_1
+port_private_declaration Std.Iterators.Types.ListIterator.instIterator.match_1.eq_3 by_constructive_rules keeping_private_names exposing_proof
+port_private_declaration Std.Iterators.Types.ListIterator.instIterator.match_1.eq_2 by_constructive_rules keeping_private_names exposing_proof
+port_private_declaration Std.Iterators.Types.ListIterator.instIterator.match_1.splitter by_constructive_rules keeping_private_names exposing_definition
+port_private_declaration Std.Iterators.Types.ListIterator.instIterator.match_1.eq_1 by_constructive_rules keeping_private_names exposing_proof
 port_definition Std.Iterators.Types.ListIterator._sizeOf_1 with_pinned_visibility
 port_definition Std.Iterators.Types.ListIterator._sizeOf_inst with_pinned_visibility
 port_definition Std.Iterators.Types.ListIterator.noConfusionType with_pinned_visibility
@@ -28,10 +28,10 @@ port_definition Std.Iterators.Types.ListIterator.instIterator.match_3 with_nativ
 port_private_declaration Std.Iterators.Types.ListIterator.ext.match_1
 port_proof Std.Iterators.Types.ListIterator.mk.sizeOf_spec
 port_definition Std.Iterators.Types.ListIterator.noConfusion with_pinned_visibility
-port_private_declaration Std.Iterators.Types.ListIterator.instIterator.match_3.eq_1
+port_private_declaration Std.Iterators.Types.ListIterator.instIterator.match_3.eq_1 by_constructive_rules keeping_private_names exposing_proof
 port_definition Std.Iterators.Types.ListIterator.instIterator with_native_code with_pinned_visibility
-port_private_declaration Std.Iterators.Types.ListIterator.instIterator.match_3.eq_2
-port_private_declaration Std.Iterators.Types.ListIterator.instIterator.match_3.splitter
+port_private_declaration Std.Iterators.Types.ListIterator.instIterator.match_3.eq_2 by_constructive_rules keeping_private_names exposing_proof
+port_private_declaration Std.Iterators.Types.ListIterator.instIterator.match_3.splitter by_constructive_rules keeping_private_names exposing_definition
 port_proof Std.Iterators.Types.ListIterator.ext
 port_definition Std.Iterators.Types.ListIterator.mk.noConfusion with_pinned_visibility
 attribute [instance] Omega.Std.Iterators.Types.ListIterator.instIterator

@@ -30,3 +30,11 @@ port_alternative_proof List.toListRev_iterM from OmegaChecks.InitPort.Alternativ
 
 attribute [simp] Omega.List.step_iterM_nil Omega.List.step_iterM_cons
 attribute [simp] Omega.List.toArray_iterM Omega.List.toList_iterM Omega.List.toListRev_iterM
+
+port_private_declaration Std.IterM.toArray_eq_match_step.match_1.splitter by_constructive_rules keeping_private_names exposing_definition
+port_private_declaration Std.Iterators.Types.ListIterator.instIterator.match_3.splitter by_constructive_rules keeping_private_names exposing_definition
+port_private_declaration Std.IterM.toArray_eq_match_step.match_1.eq_1 by_reflexivity exposing_proof
+port_private_declaration Std.IterM.toArray_eq_match_step.match_1.eq_2 by_reflexivity exposing_proof
+port_private_declaration Std.IterM.toArray_eq_match_step.match_1.eq_3 by_reflexivity exposing_proof
+port_private_declaration Std.Iterators.Types.ListIterator.instIterator.match_3.eq_1 by_reflexivity exposing_proof
+port_private_declaration Std.Iterators.Types.ListIterator.instIterator.match_3.eq_2 by_reflexivity exposing_proof

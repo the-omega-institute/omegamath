@@ -14,13 +14,13 @@ import OmegaInit.Data.Iterators.Lemmas.Consumers.Monadic.Collect
 import OmegaInit.Data.Iterators.Lemmas.Consumers.Monadic.Loop
 import OmegaInit.Data.Iterators.Lemmas.Monadic.Basic
 
-port_private_declaration Std.IterM.toArray_eq_match_step.match_1.eq_1 by_reflexivity
-port_private_declaration Std.IterM.toArray_eq_match_step.match_1.eq_2 by_reflexivity
-port_private_declaration Std.IterM.toArray_eq_match_step.match_1.eq_3 by_reflexivity
-port_private_declaration Std.IterM.toArray_eq_match_step.match_1.splitter keeping_private_names
-port_private_declaration Std.Iterators.Types.Attach.Monadic.modifyStep.eq_1 by_reflexivity
-port_private_declaration Std.Iterators.Types.Attach.Monadic.modifyStep.eq_2 by_reflexivity
-port_private_declaration Std.Iterators.Types.Attach.Monadic.modifyStep.eq_3 by_reflexivity
+port_private_declaration Std.IterM.toArray_eq_match_step.match_1.eq_1 by_reflexivity exposing_proof
+port_private_declaration Std.IterM.toArray_eq_match_step.match_1.eq_2 by_reflexivity exposing_proof
+port_private_declaration Std.IterM.toArray_eq_match_step.match_1.eq_3 by_reflexivity exposing_proof
+port_private_declaration Std.IterM.toArray_eq_match_step.match_1.splitter by_constructive_rules keeping_private_names exposing_definition
+port_private_declaration Std.Iterators.Types.Attach.Monadic.modifyStep.eq_1 by_reflexivity exposing_proof
+port_private_declaration Std.Iterators.Types.Attach.Monadic.modifyStep.eq_2 by_reflexivity exposing_proof
+port_private_declaration Std.Iterators.Types.Attach.Monadic.modifyStep.eq_3 by_reflexivity exposing_proof
 port_private_declaration Std.Iterators.Types.Attach.Monadic.modifyStep.match_1.eq_1 by_reflexivity
 port_private_declaration Std.Iterators.Types.Attach.Monadic.modifyStep.match_1.eq_2 by_reflexivity
 port_private_declaration Std.Iterators.Types.Attach.Monadic.modifyStep.match_1.eq_3 by_reflexivity

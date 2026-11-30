@@ -20,3 +20,5 @@ port_definition Std.IterM.atIdx? with_native_code with_pinned_visibility
 port_definition Std.IteratorAccess.ctorIdx with_native_code with_pinned_visibility
 
 attribute [always_inline, inline] Omega.Std.IterM.nextAtIdx? Omega.Std.IterM.atIdx?
+
+port_private_declaration Std.IterM.atIdx?.match_1 by_constructive_rules keeping_private_names with_native_code
