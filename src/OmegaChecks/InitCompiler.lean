@@ -52,6 +52,10 @@ builtin_initialize
   let decl : Ident := ⟨stx[1]⟩
   elabCommand (← `(attribute [norm_cast elim] $decl))
 
+private def addFrontendMacro (kind expanderName : Name) : CoreM Unit := do
+  let macroFn : Macro ← unsafe evalConstCheck Macro `Lean.Macro expanderName
+  macroAttribute.ext.add { key := kind, declName := expanderName, value := macroFn, isBuiltin := false } .global
+
 @[command_parser, builtin_command_parser] def frontendSyntax := leading_parser "port_frontend_syntax"
 
 @[builtin_command_elab frontendSyntax] def elabFrontendSyntax : CommandElab := fun _ => do
@@ -64,21 +68,19 @@ builtin_initialize
     for tk in parser.info.collectTokens [] do Parser.addToken tk .global
     modifyEnv fun env => addSyntaxNodeKind env name
     parserExtension.add (.parser `tactic name leading parser 1000) .global
+    for (key, action) in AutoParam.indexSupportMacros do addFrontendMacro key action
 
 /-- Install the strict term grammar and expanders at the pinned notation's lexical owner. -/
 @[command_parser, builtin_command_parser] def sliceSyntax := leading_parser
   ("port_subarray_syntax" <|> "port_legacy_range_syntax")
 
-private def addFrontendMacro (kind expanderName : Name) : CoreM Unit := do
-  let macroFn : Macro ← unsafe evalConstCheck Macro `Lean.Macro expanderName
-  macroAttribute.ext.add { key := kind, declName := expanderName, value := macroFn, isBuiltin := false } .global
-
 @[command_parser, builtin_command_parser] def polymorphicRangeSyntax := leading_parser "port_polymorphic_range_index_tactic"
 
 @[builtin_command_elab polymorphicRangeSyntax] def elabPolymorphicRangeSyntax : CommandElab := fun _ => do
-  unless (← getMainModule) == `OmegaInit.Data.Range.Polymorphic.GetElemTactic do
-    throwError "unexpected polymorphic range tactic owner"
-  liftCoreM <| addFrontendMacro AutoParam.indexTactic AutoParam.polymorphicRangeBound
+  let owner ← getMainModule
+  let some (_, _, expanderName) := AutoParam.polymorphicRangeMacros.find? (·.1 == owner)
+    | throwError "unexpected polymorphic range tactic owner"
+  liftCoreM <| addFrontendMacro AutoParam.indexTactic expanderName
 
 @[builtin_command_elab sliceSyntax] def elabSliceSyntax : CommandElab := fun stx => do
   let subarray := stx[0].getAtomVal == "port_subarray_syntax"

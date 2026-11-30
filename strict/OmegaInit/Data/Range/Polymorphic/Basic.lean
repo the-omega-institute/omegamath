@@ -6,6 +6,7 @@ Authors: Paul Reichert
 module
 prelude
 public import OmegaInit.Data.Range.Polymorphic.PRange
+public meta import OmegaInit.Prelude
 
 port_native_records Std.Rxc.HasSize
 port_native_records Std.Rxo.HasSize
@@ -30,3 +31,15 @@ port_proof Std.Roc.mem_iff by_constructive_rules keeping_private_names with_pinn
 port_proof Std.Roi.mem_iff by_constructive_rules keeping_private_names with_pinned_visibility
 port_proof Std.Ric.mem_iff by_constructive_rules keeping_private_names with_pinned_visibility
 port_proof Std.Rio.mem_iff by_constructive_rules keeping_private_names with_pinned_visibility
+
+port_proof Std.Rco.lt_upper_of_mem by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.Rco.Internal.get_elem_helper_upper_open by_constructive_rules keeping_private_names with_pinned_visibility
+
+port_proof Std.Roo.lt_upper_of_mem by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.Roo.Internal.get_elem_helper_upper_open by_constructive_rules keeping_private_names with_pinned_visibility
+
+port_proof Std.Rio.lt_upper_of_mem by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.Rio.Internal.get_elem_helper_upper_open by_constructive_rules keeping_private_names with_pinned_visibility
+
+port_definition Std._aux_Init_Data_Range_Polymorphic_Basic___macroRules_tacticGet_elem_tactic_extensible_1 with_meta_code keeping_private_names with_pinned_visibility
+port_polymorphic_range_index_tactic

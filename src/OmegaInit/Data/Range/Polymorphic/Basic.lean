@@ -1,6 +1,7 @@
 module
 public import Init.Data.Range.Polymorphic.Basic
 public import OmegaInit.Data.Range.Polymorphic.PRange
+public import OmegaInit.Prelude
 
 /-! Namespace aliases to the pinned public interface. -/
 public section
@@ -11,14 +12,20 @@ namespace Omega.Std.Rci
 export _root_.Std.Rci (mem_iff)
 end Omega.Std.Rci
 namespace Omega.Std.Rco
-export _root_.Std.Rco (mem_iff)
+export _root_.Std.Rco (lt_upper_of_mem mem_iff)
 end Omega.Std.Rco
+namespace Omega.Std.Rco.Internal
+export _root_.Std.Rco.Internal (get_elem_helper_upper_open)
+end Omega.Std.Rco.Internal
 namespace Omega.Std.Ric
 export _root_.Std.Ric (mem_iff)
 end Omega.Std.Ric
 namespace Omega.Std.Rio
-export _root_.Std.Rio (mem_iff)
+export _root_.Std.Rio (lt_upper_of_mem mem_iff)
 end Omega.Std.Rio
+namespace Omega.Std.Rio.Internal
+export _root_.Std.Rio.Internal (get_elem_helper_upper_open)
+end Omega.Std.Rio.Internal
 namespace Omega.Std.Roc
 export _root_.Std.Roc (mem_iff)
 end Omega.Std.Roc
@@ -26,8 +33,11 @@ namespace Omega.Std.Roi
 export _root_.Std.Roi (mem_iff)
 end Omega.Std.Roi
 namespace Omega.Std.Roo
-export _root_.Std.Roo (mem_iff)
+export _root_.Std.Roo (lt_upper_of_mem mem_iff)
 end Omega.Std.Roo
+namespace Omega.Std.Roo.Internal
+export _root_.Std.Roo.Internal (get_elem_helper_upper_open)
+end Omega.Std.Roo.Internal
 namespace Omega.Std.Rxc
 export _root_.Std.Rxc (HasSize LawfulHasSize size_eq_zero_iff_not_le)
 end Omega.Std.Rxc

@@ -53,19 +53,39 @@ public def rangeNotations := #[
   (`Omega.Std.Legacy.Range.«term[:_:_]», `untilStep, `expandUntilStep),
   (`Omega.Std.Legacy.Range.«term[_:_:_]», `betweenStep, `expandBetweenStep)]
 
+/-- The original tactic macros used by the polymorphic index bound quotation. -/
+public def indexSupportMacros := #[
+  (`Lean.Parser.Tactic.tacticTry_, `Lean.Parser.Tactic._aux_Init_Tactics___macroRules_Lean_Parser_Tactic_tacticTry__1),
+  (`Lean.Parser.Tactic.«tactic_<;>_», `Lean.Parser.Tactic.«_aux_Init_Tactics___macroRules_Lean_Parser_Tactic_tactic_<;>__1»),
+  (`Lean.Parser.Tactic.tacticRfl, `Lean.Parser.Tactic._aux_Init_Tactics___macroRules_Lean_Parser_Tactic_tacticRfl_1),
+  (`Lean.Parser.Tactic.tacticRfl, `Lean.Parser.Tactic._aux_Init_Tactics___macroRules_Lean_Parser_Tactic_tacticRfl_2),
+  (`Lean.Parser.Tactic.tacticRfl, `Lean.Parser.Tactic._aux_Init_Tactics___macroRules_Lean_Parser_Tactic_tacticRfl_3),
+  (`Lean.Parser.Tactic.rwSeq, `Lean.Parser.Tactic._aux_Init_Tactics___macroRules_Lean_Parser_Tactic_rwSeq_1),
+  (`Lean.Parser.Tactic.tacticTrivial, `Lean.Parser.Tactic._aux_Init_Tactics___macroRules_Lean_Parser_Tactic_tacticTrivial_1),
+  (`Lean.Parser.Tactic.tacticTrivial, `Lean.Parser.Tactic._aux_Init_Tactics___macroRules_Lean_Parser_Tactic_tacticTrivial_2),
+  (`Lean.Parser.Tactic.tacticTrivial, `Lean.Parser.Tactic._aux_Init_Tactics___macroRules_Lean_Parser_Tactic_tacticTrivial_3),
+  (`Lean.Parser.Tactic.tacticTrivial, `Lean.Parser.Tactic._aux_Init_Tactics___macroRules_Lean_Parser_Tactic_tacticTrivial_4),
+  (`Lean.Parser.Tactic.tacticTrivial, `Lean.Parser.Tactic._aux_Init_Tactics___macroRules_Lean_Parser_Tactic_tacticTrivial_5),
+  (`Lean.Parser.Tactic.tacticTrivial, `Lean.Parser.Tactic._aux_Init_Tactics___macroRules_Lean_Parser_Tactic_tacticTrivial_6),
+  (`«term‹_›», `«_aux_Init_Tactics___macroRules_term‹_›_1»)]
 public def indexTactic := `tacticGet_elem_tactic_extensible
 public def rangeBound := `OmegaChecks.InitCompiler.RangeSyntax.expandIndexBound
 
-public def polymorphicRangeBound := `OmegaChecks.InitCompiler.RangeSyntax.expandRangeIndex
-public def pinnedPolymorphicRangeBound :=
-  `_aux_Init_Data_Range_Polymorphic_GetElemTactic___macroRules_tacticGet_elem_tactic_extensible_1
+public def polymorphicRangeMacros := #[
+  (`OmegaInit.Data.Range.Polymorphic.Basic,
+    `Std._aux_Init_Data_Range_Polymorphic_Basic___macroRules_tacticGet_elem_tactic_extensible_1,
+    `OmegaChecks.InitCompiler.RangeSyntax.expandBasicRangeIndex),
+  (`OmegaInit.Data.Range.Polymorphic.GetElemTactic,
+    `_aux_Init_Data_Range_Polymorphic_GetElemTactic___macroRules_tacticGet_elem_tactic_extensible_1,
+    `OmegaChecks.InitCompiler.RangeSyntax.expandRangeIndex)]
 
 private def notationRoots (frontend : Name) (rules : Array (Name × Name × Name)) : Array Name :=
   rules.flatMap fun (_, parser, expand) => #[frontend ++ parser, frontend ++ expand]
 
 public def frontendRoots := tactics ++ bitVecFrontend ++
   notationRoots `OmegaChecks.InitCompiler.SubarraySyntax sliceNotations ++
-  notationRoots `OmegaChecks.InitCompiler.RangeSyntax rangeNotations ++ #[rangeBound, polymorphicRangeBound, indexTactic]
+  notationRoots `OmegaChecks.InitCompiler.RangeSyntax rangeNotations ++ #[rangeBound, indexTactic] ++
+  polymorphicRangeMacros.map (·.2.2) ++ indexSupportMacros.map Prod.snd
 
 /-- Pinned default actions, in the order of each declaration's explicit optional binders.
 The upstream maximum factory also uses the infimum projection in its first default. -/

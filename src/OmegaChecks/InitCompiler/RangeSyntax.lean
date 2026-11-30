@@ -3,6 +3,7 @@ prelude
 public import Init.Meta.Defs
 public meta import Lean.Data.Name
 public meta import Init.Data.Range.Polymorphic.GetElemTactic
+import all Init.Data.Range.Polymorphic.Basic
 import all Init.Data.Range.Basic
 import all Init.Data.Range.Polymorphic.GetElemTactic
 
@@ -72,6 +73,11 @@ private meta def translateChildren : List Syntax → List Syntax
   | [] => []
   | x :: xs => translateRangeSyntax x :: translateChildren xs
 end
+
+/-- Apply the pinned exact-bound rule using the strict lifted range lemmas. -/
+public meta def expandBasicRangeIndex : Macro := fun stx => do
+  let expansion ← Std._aux_Init_Data_Range_Polymorphic_Basic___macroRules_tacticGet_elem_tactic_extensible_1 stx
+  return translateRangeSyntax expansion
 
 /-- Expand the pinned tactic, resolving its range and slice lemmas against the strict library. -/
 public meta def expandRangeIndex : Macro := fun stx => do

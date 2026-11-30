@@ -15,6 +15,7 @@ import OmegaInit.Data.Fin.Basic
 import OmegaInit.SimpLemmas
 
 port_native_records Vector
+port_definition Vector.size with_native_code with_pinned_visibility
 port_definition Vector.noConfusionType
 port_definition Vector.noConfusion
 port_definition Vector.mk.noConfusion
