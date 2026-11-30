@@ -671,6 +671,67 @@ theorem ofVector (rule : VectorRule.{u}) : VectorEquality.{u} := by
 
 example : (type_of% @Vector.isEqv_eq.{u}) = VectorRule.{u} := rfl
 
+private theorem vectorComparisonIff {α : Type u} {n : Nat} [BEq α] [LawfulBEq α]
+    (xs ys : Vector α n) : vectorComparison xs ys = true ↔ xs = ys := by
+  rcases xs with ⟨xs, rfl⟩
+  rcases ys with ⟨ys, size⟩
+  let r (a b : α) := a == b
+  have checkedPrefix (i : Nat) (hi : i ≤ xs.size) :
+      Array.isEqvAux xs ys size.symm r i hi = true ↔ ∀ j (hj : j < i),
+        (xs[j]'(Nat.lt_of_lt_of_le hj hi)) = (ys[j]'(size.symm ▸ Nat.lt_of_lt_of_le hj hi)) := by
+    induction i with
+    | zero => exact ⟨fun _ j hj => False.elim (Nat.not_lt_zero j hj), fun _ => rfl⟩
+    | succ i ih =>
+      have both (a b : Bool) : (a && b) = true ↔ a = true ∧ b = true := by
+        cases a with
+        | false => exact ⟨(fun h => nomatch h), (fun ⟨h, _⟩ => nomatch h)⟩
+        | true => exact ⟨fun h => ⟨rfl, h⟩, And.right⟩
+      refine (both _ _).trans ⟨?_, ?_⟩
+      · rintro ⟨last, prev⟩ j hj
+        rcases Nat.eq_or_lt_of_le (Nat.le_of_lt_succ hj) with eq | lt
+        · cases eq; exact eq_of_beq last
+        · exact (ih _).mp prev j lt
+      · intro agree
+        exact ⟨beq_iff_eq.mpr (agree i (Nat.lt_succ_self i)),
+          (ih _).mpr (fun j hj => agree j (Nat.lt_succ_of_lt hj))⟩
+  refine (checkedPrefix xs.size (Nat.le_refl _)).trans ⟨?_, ?_⟩
+  · intro agree
+    have same := Array.ext size.symm (fun j h _ => agree j h)
+    cases same
+    rfl
+  · intro h
+    have same := congrArg Vector.toArray h
+    change xs = ys at same
+    cases same
+    intro _ _
+    rfl
+
+/-- Coherence across lawful element types and the true and false tests on singleton vectors. -/
+def VectorComparisonNormalization : Prop :=
+  VectorEquality.{u} ∧
+    (true = true) = ((#v[none] : Vector (Option PUnit.{u+1}) 1) = #v[none]) ∧
+    (false = true) = ((#v[none] : Vector (Option PUnit.{u+1}) 1) = #v[some .unit])
+
+theorem vectorComparisonNormalizationIff : VectorRule.{u} ↔ VectorComparisonNormalization.{u} := by
+  constructor
+  · intro rule
+    exact ⟨ofVector rule, @rule (Option PUnit.{u+1}) 1 _ _ #v[none] #v[none],
+      @rule (Option PUnit.{u+1}) 1 _ _ #v[none] #v[some .unit]⟩
+  · rintro ⟨normalize, pos, neg⟩ α n _ _ xs ys
+    have iff := vectorComparisonIff xs ys
+    cases tested : vectorComparison xs ys with
+    | true =>
+      have same := iff.mp tested
+      exact pos.trans (normalize (#v[none] : Vector (Option PUnit.{u+1}) 1) #v[none] xs ys ⟨fun _ => same, fun _ => rfl⟩)
+    | false =>
+      have apart : xs ≠ ys := fun h => Bool.noConfusion (tested.symm.trans (iff.mpr h))
+      exact neg.trans (normalize (#v[none] : Vector (Option PUnit.{u+1}) 1) #v[some .unit] xs ys
+        ⟨(fun h => nomatch h), fun h => (apart h).elim⟩)
+
+run_cmd
+  unless (← collectAxioms ``vectorComparisonNormalizationIff).isEmpty do
+    throwError "the vector comparison equivalence depends on axioms"
+
 /-- Equivalent nonmembership propositions have equal types across lists. -/
 def ListAbsence : Prop := ∀ {α β : Type u} [BEq α] [LawfulBEq α] [BEq β] [LawfulBEq β]
     (a : α) (xs : List α) (b : β) (ys : List β), (a ∉ xs ↔ b ∉ ys) → (a ∉ xs) = (b ∉ ys)
@@ -700,7 +761,7 @@ def witnesses : List (Name × Name × Name) := [
   (``List.append_cancel_right_eq, ``CommonLast, ``rightIff),
   (``List.isEqv_eq, ``ListComparisonNormalization, ``listComparisonNormalizationIff),
   (``Array.isEqv_eq, ``ArrayEquality, ``ofArray),
-  (``Vector.isEqv_eq, ``VectorEquality, ``ofVector),
+  (``Vector.isEqv_eq, ``VectorComparisonNormalization, ``vectorComparisonNormalizationIff),
   (``List.isNone_idxOf?, ``ListAbsence, ``ofListSearch),
   (``Array.isNone_idxOf?, ``ArrayAbsence, ``ofArraySearch)]
 

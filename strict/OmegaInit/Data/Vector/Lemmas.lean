@@ -120,11 +120,13 @@ required lengths. FiniteMembership.vectorMemberIffEqualityCases and
 FiniteMembership.firstVectorMemberIffEqualityCases prove both equivalences in
 OmegaChecks.InitInventory.FiniteCollectionLogic. -/
 
-/- `Vector.isEqv_eq` identifies Boolean comparison with the proposition of
-vector equality by equality of propositions. ContainerEquality.ofVector in
-OmegaChecks.InitInventory.EqualityNormalization proves that this would identify
-any two logically equivalent equalities of vectors over lawful BEq types in
-the same universe. The two pairs can have different lengths and types. -/
+/- `Vector.isEqv_eq` compares propositions by equality. Its original type
+is equivalent to identifying logically equivalent vector equalities across
+lawful BEq types in one universe, together with two concrete proposition
+equalities. The positive test compares #[none] with itself and the negative
+test compares #[none] with #[some PUnit.unit], both as singleton vectors.
+ContainerEquality.vectorComparisonNormalizationIff in
+OmegaChecks.InitInventory.EqualityNormalization proves both directions. -/
 
 /- The official `Vector.instDecidableExistsVectorSucc` decides existence from a
 decision of universal absence. Even for singleton vectors over `PUnit`, a constant
