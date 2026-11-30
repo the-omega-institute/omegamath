@@ -1426,6 +1426,10 @@ port_proof List.intercalate_cons_of_ne_nil by_constructive_rules keeping_private
 
 port_proof List.ne_nil_iff_length_pos by_constructive_rules keeping_private_names with_pinned_visibility
 
+port_alternative_proof List.map_filterMap from OmegaChecks.InitPort.Alternatives.ListAttach by_constructive_rules
+port_alternative_proof List.filter_eq_append_iff from OmegaChecks.InitPort.Alternatives.ListFilter by_constructive_rules
+port_alternative_proof List.append_eq_filter_iff from OmegaChecks.InitPort.Alternatives.ListFilter by_constructive_rules
+
 port_direct_simp_rules
 
 port_defeq_tags
@@ -1489,6 +1493,7 @@ port_grind_pattern List.filter_append
 port_grind_pattern List.filterMap_some
 port_grind_pattern List.length_filterMap_le
 port_grind_pattern List.filterMap_filterMap
+port_grind_pattern List.map_filterMap
 port_grind_pattern List.filterMap_map
 port_grind_pattern List.mem_filterMap
 port_grind_pattern List.filterMap_append

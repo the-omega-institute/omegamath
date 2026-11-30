@@ -1092,4 +1092,128 @@ public theorem Array.getElem_replace_of_ne : type_of% @_root_.Array.getElem_repl
   intro α _ _ a b xs i hi ne
   exact (_root_.Array.getElem_replace hi).trans (ite_eq_right (fun hit => ne (eq_of_beq hit)))
 
+public theorem Array.singleton_eq_append_iff : type_of% @_root_.Array.singleton_eq_append_iff := by
+  intros
+  exact ⟨fun h => _root_.Array.append_eq_singleton_iff.mp h.symm,
+    fun h => (_root_.Array.append_eq_singleton_iff.mpr h).symm⟩
+
+public theorem Array.flatten_replicate_empty : type_of% @_root_.Array.flatten_replicate_empty := by
+  intros
+  apply _root_.Array.ext'
+  rw [_root_.Array.toList_flatten, _root_.Array.toList_replicate, _root_.List.map_replicate]
+  exact _root_.List.flatten_replicate_nil
+
+public theorem Array.flatten_replicate_singleton : type_of% @_root_.Array.flatten_replicate_singleton := by
+  intros
+  apply _root_.Array.ext'
+  rw [_root_.Array.toList_flatten, _root_.Array.toList_replicate, _root_.List.map_replicate,
+    _root_.Array.toList_replicate]
+  exact _root_.List.flatten_replicate_singleton
+
+public theorem Array.flatten_replicate_replicate : type_of% @_root_.Array.flatten_replicate_replicate := by
+  intros
+  apply _root_.Array.ext'
+  rw [_root_.Array.toList_flatten, _root_.Array.toList_replicate, _root_.List.map_replicate,
+    _root_.Array.toList_replicate, _root_.Array.toList_replicate]
+  exact _root_.List.flatten_replicate_replicate
+
+public theorem Array.flatMap_replicate : type_of% @_root_.Array.flatMap_replicate := by
+  intros
+  apply _root_.Array.ext'
+  rw [_root_.Array.toList_flatMap, _root_.Array.toList_flatten, _root_.Array.toList_replicate,
+    _root_.Array.toList_replicate, _root_.List.map_replicate, _root_.List.flatMap_replicate]
+
+public theorem Array.size_filterMap_pos_iff : type_of% @_root_.Array.size_filterMap_pos_iff := by
+  intros
+  rw [← _root_.Array.length_toList, _root_.Array.toList_filterMap' rfl]
+  exact ⟨fun h => by
+    obtain ⟨a, ha, b, hb⟩ := _root_.List.length_filterMap_pos_iff.mp h
+    exact ⟨a, _root_.Array.mem_def.mpr ha, b, hb⟩,
+    fun ⟨a, ha, b, hb⟩ => _root_.List.length_filterMap_pos_iff.mpr ⟨a, _root_.Array.mem_def.mp ha, b, hb⟩⟩
+
+public theorem Array.size_filterMap_lt_size_iff_exists : type_of% @_root_.Array.size_filterMap_lt_size_iff_exists := by
+  intros
+  rw [← _root_.Array.length_toList, _root_.Array.toList_filterMap' rfl, ← _root_.Array.length_toList]
+  exact ⟨fun h => by
+    obtain ⟨a, ha, hb⟩ := _root_.List.length_filterMap_lt_length_iff_exists.mp h
+    exact ⟨a, _root_.Array.mem_def.mpr ha, hb⟩,
+    fun ⟨a, ha, hb⟩ => _root_.List.length_filterMap_lt_length_iff_exists.mpr ⟨a, _root_.Array.mem_def.mp ha, hb⟩⟩
+
+private theorem arrayPushInduction {P : Array α → Prop} (empty : P #[])
+    (push : ∀ xs a, P xs → P (xs.push a)) (xs : Array α) : P xs := by
+  have reverseList (l : List α) : P l.reverse.toArray := by
+    induction l with
+    | nil => exact empty
+    | cons a l ih =>
+      rw [_root_.List.reverse_cons, ← _root_.List.push_toArray]
+      exact push _ a ih
+  have h := reverseList xs.toList.reverse
+  rw [_root_.List.reverse_reverse] at h
+  exact h
+
+public theorem Array.filterMap_eq_push_iff : type_of% @_root_.Array.filterMap_eq_push_iff := by
+  intro α β f xs ys b
+  constructor
+  · induction xs using arrayPushInduction with
+    | empty =>
+      intro eq
+      exact (_root_.Array.push_ne_empty eq.symm).elim
+    | push xs x ih =>
+      intro h
+      cases hx : f x with
+      | none =>
+        obtain ⟨pre, a, suf, split, hp, ha, hs⟩ :=
+          ih ((_root_.Array.filterMap_push_none hx (_root_.Array.size_push x)).symm.trans h)
+        refine ⟨pre, a, suf.push x, (congrArg (·.push x) split).trans _root_.Array.append_push.symm, hp, ha, ?_⟩
+        intro t ht
+        exact (_root_.Array.mem_push.mp ht).elim (hs t) (fun eq => eq ▸ hx)
+      | some y =>
+        have eq := (_root_.Array.filterMap_push_some hx (_root_.Array.size_push x)).symm.trans h
+        exact ⟨xs, x, #[], _root_.Array.append_empty.symm, _root_.Array.pop_eq_of_push_eq eq,
+          hx.trans (congrArg some (_root_.Array.back_eq_of_push_eq eq)),
+          fun t ht => (_root_.Array.not_mem_empty _ ht).elim⟩
+  · rintro ⟨pre, a, suf, rfl, rfl, ha, hs⟩
+    rw [_root_.Array.filterMap_append _root_.Array.size_append,
+      _root_.Array.filterMap_push_some ha (_root_.Array.size_push a), _root_.Array.filterMap_eq_empty_iff.mpr hs,
+      _root_.Array.append_empty]
+
+public theorem Array.filter_eq_push_iff : type_of% @_root_.Array.filter_eq_push_iff := by
+  intro α p xs ys a
+  have convert (as : Array α) : as.filterMap (Option.guard p) = as.filter p :=
+    _root_.Array.filterMap_eq_filter rfl
+  constructor
+  · intro eq
+    obtain ⟨pre, x, suf, split, hp, hx, hs⟩ := _root_.Array.filterMap_eq_push_iff.mp ((convert xs).trans eq)
+    obtain ⟨rfl, hit⟩ := Option.guard_eq_some_iff.mp hx
+    exact ⟨pre, suf, split, (convert pre).symm.trans hp, hit, fun x h =>
+      Bool.eq_false_iff.mp (Option.guard_eq_none_iff.mp (hs x h))⟩
+  · rintro ⟨pre, suf, split, hp, hit, hs⟩
+    apply (convert xs).symm.trans
+    exact _root_.Array.filterMap_eq_push_iff.mpr ⟨pre, a, suf, split, (convert pre).trans hp,
+      Option.guard_eq_some_iff.mpr ⟨rfl, hit⟩,
+      fun x h => Option.guard_eq_none_iff.mpr (Bool.eq_false_iff.mpr (hs x h))⟩
+
+public theorem Array.reflBEq_iff : type_of% @_root_.Array.reflBEq_iff := by
+  intro α _
+  constructor
+  · intro inst
+    apply _root_.List.reflBEq_iff.mp
+    exact ⟨fun {l} => (_root_.List.beq_toArray (as := l) (bs := l)).symm.trans
+      (ReflBEq.rfl (a := l.toArray))⟩
+  · intro inst
+    infer_instance
+
+public theorem Array.lawfulBEq_iff : type_of% @_root_.Array.lawfulBEq_iff := by
+  intro α _
+  constructor
+  · intro inst
+    apply _root_.List.lawfulBEq_iff.mp
+    have : ReflBEq α := _root_.Array.reflBEq_iff.mp inferInstance
+    refine ⟨?_⟩
+    intro a b h
+    have eq : a.toArray = b.toArray := eq_of_beq ((_root_.List.beq_toArray (as := a) (bs := b)).trans h)
+    exact congrArg _root_.Array.toList eq
+  · intro inst
+    infer_instance
+
 end OmegaChecks.InitPort.Alternatives
