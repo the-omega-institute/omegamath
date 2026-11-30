@@ -2,6 +2,7 @@ module
 public import Init.Grind.Attr
 public import OmegaInit.Tactics
 
+/-! Namespace aliases to the pinned public interface. -/
 public section
 namespace Omega.Lean.Grind
 export _root_.Lean.Grind (genHEqPattern genPattern)

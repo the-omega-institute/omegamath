@@ -167,6 +167,9 @@ def official_basis_source(module, deps, exports, seals):
     lines = ["module", *headers, *private_imports, "",
              "/-! Namespace aliases to the pinned public interface. -/", "public section",
              *alias_sections(exports)]
+    if module == "OmegaInit.Grind.Interactive":
+        lines.insert(lines.index("end Omega.Lean.Parser.Tactic.Grind"),
+                     "attribute [scoped grind_parser] _root_.Lean.Parser.Tactic.Grind.withAnnotateState")
     if module in {"OmegaInit.Data.Array.Perm", "OmegaInit.Data.Vector.Perm"}:
         namespace = module.split(".")[-2]
         lines.extend(["", f"namespace Omega.{namespace}",
