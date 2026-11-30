@@ -460,6 +460,16 @@ port_definition Lean.Syntax.instRepr with_native_code keeping_private_names with
 port_definition Lean.Syntax.instReprTSyntax.repr with_native_code keeping_private_names with_pinned_visibility
 port_definition Lean.Syntax.instReprTSyntax with_native_code keeping_private_names with_pinned_visibility
 
+
+port_private_declaration Lean.Syntax.updateLast.match_3 keeping_private_names
+port_private_declaration Lean.Syntax.setTailInfoAux.match_1 keeping_private_names
+port_private_declaration Lean.Syntax.updateLast keeping_private_names with_native_code
+port_partial_definition Lean.Syntax.setTailInfoAux
+port_definition Lean.Syntax.setTailInfo with_native_code keeping_private_names with_pinned_visibility
+port_private_declaration Lean.Syntax.unsetTrailing.match_1 keeping_private_names
+port_definition Lean.Syntax.unsetTrailing with_native_code keeping_private_names with_pinned_visibility
+port_definition Lean.Syntax.copyHeadTailInfoFrom with_native_code keeping_private_names with_pinned_visibility
+
 attribute [instance] Omega.Lean.Name.instRepr
 attribute [instance] Omega.Lean.monadNameGeneratorLift
 attribute [instance] Omega.Lean.Syntax.instReprPreresolved

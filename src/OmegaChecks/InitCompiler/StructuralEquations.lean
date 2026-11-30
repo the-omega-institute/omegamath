@@ -24,7 +24,13 @@ public def pinnedPartialCode? (source : Environment) (ci : ConstantInfo) : Optio
     src.levelParams == dst.levelParams && d.levelParams == dst.levelParams &&
     translate src.type == dst.type && translate d.type == dst.type && translate src.value == dst.value)
   let name := Compiler.mkUnsafeRecName dst.name
-  let value := (translate d.value).replace fun e => if e.isConstOf name then some (.const dst.name e.constLevels!) else none
+  -- The bound used to update the last syntax child has a direct proof at the same type.
+  let body := d.value.replace fun e => do
+    guard (e.isAppOfArity `of_eq_true 2)
+    let proof := e.appArg!
+    guard (proof.isAppOfArity `Nat.lt_add_one._simp_1 1)
+    return mkApp (mkConst `Nat.lt_add_one) proof.appArg!
+  let value := (translate body).replace fun e => if e.isConstOf name then some (.const dst.name e.constLevels!) else none
   return {d with name, all := [name], type := dst.type, value, safety := .safe}
 
 private def forallConstructors (type : Expr) (check : Expr → MetaM Bool) : MetaM Bool := do
