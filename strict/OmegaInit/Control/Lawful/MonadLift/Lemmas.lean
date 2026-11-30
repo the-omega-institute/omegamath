@@ -18,7 +18,9 @@ operations of two monads. At equal output universes its exact type is equivalent
 PureLift.OperationExtensionality by PureLift.iffLift. The realization of this equality
 in the strict kernel remains open.
 
-Other open original types:
+ReturnImage.mapConstant proves liftM_map and monadLift_map for every constant map.
+ReturnImage.mapOfPureFunction handles every map into a type where the lift preserves
+the pure function as a function. The unrestricted original types remain open.
   liftM_map
   liftM_seq
   liftM_seqLeft

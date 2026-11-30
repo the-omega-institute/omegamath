@@ -22,3 +22,7 @@ Open in the strict source at the original type:
   WeaklyLawfulMonadAttach.attach_bind_val
   WeaklyLawfulMonadAttach.pbind_eq_bind
   WeaklyLawfulMonadAttach.pbind_eq_bind' -/
+
+/- ReturnImage.canReturnUnit proves LawfulMonadAttach.canReturn_liftM_imp' for computations
+returning PUnit. ReturnImage.canReturnOfPureFunction handles each output type on which the
+two pure functions agree under the lift. The original law quantifies over all output types. -/
