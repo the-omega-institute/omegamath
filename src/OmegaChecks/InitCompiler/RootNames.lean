@@ -117,7 +117,7 @@ public def defeqTagModule (owner : Name) : Bool :=
     `OmegaInit.Data.Range.Polymorphic.BitVec,
     `OmegaInit.Data.Range.Polymorphic.Int,
     `OmegaInit.Data.Rat.Lemmas,
-    `OmegaInit.Data.Slice.Array.Iterator,
+    `OmegaInit.Data.Slice.Array.Iterator, `OmegaInit.Data.Slice.List.Lemmas,
     `OmegaInit.Data.Slice.InternalLemmas,
     `OmegaInit.Data.String.Lemmas.Iterate, `OmegaInit.Data.String.Substring, `OmegaInit.Data.String.Lemmas.Search, `OmegaInit.Data.String.Iterate,
     `OmegaInit.Data.String.Modify,
@@ -146,7 +146,7 @@ public def directSimpModule (owner : Name) : Bool :=
     `OmegaInit.Data.Iterators.Combinators.Monadic.Attach, `OmegaInit.Data.Iterators.Producers.Monadic.List,
     `OmegaInit.Data.Iterators.Combinators.Monadic.Take, `OmegaInit.Data.Iterators.Combinators.Monadic.ULift,
     `OmegaInit.Data.Iterators.PostconditionMonad, `OmegaInit.Data.Range.Basic, `OmegaInit.Data.Range.Lemmas,
-    `OmegaInit.Data.Slice.Array.Iterator].contains owner
+    `OmegaInit.Data.Slice.Array.Iterator, `OmegaInit.Data.Slice.List.Basic, `OmegaInit.Data.Slice.List.Lemmas].contains owner
 
 /-- Keep the pinned simp entries whose marker and equation are present in this product. -/
 public def binderHintSimpEntries (source : Environment) (idx : ModuleIdx) (level : OLeanLevel)

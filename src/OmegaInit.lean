@@ -126,6 +126,7 @@ public import OmegaInit.Data.SInt
 public import OmegaInit.Data.SInt.Float
 public import OmegaInit.Data.SInt.Float32
 public import OmegaInit.Data.Slice.Array
+public import OmegaInit.Data.Slice.List
 public import OmegaInit.Data.Slice.Operations
 public import OmegaInit.Data.String.Bootstrap
 public import OmegaInit.Data.String.Decode

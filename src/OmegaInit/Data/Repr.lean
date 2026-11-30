@@ -6,13 +6,13 @@ public import OmegaInit.Prelude
 /-! Namespace aliases to the pinned public interface. -/
 public section
 namespace Omega
-export _root_ (Repr ReprAtom hexDigitRepr instReprAtomInt instReprListOfReprAtom instReprNat instReprOption instReprString repr reprArg reprPrec)
+export _root_ (Repr ReprAtom hexDigitRepr instReprAtomInt instReprList instReprListOfReprAtom instReprNat instReprOption instReprString repr reprArg reprPrec)
 end Omega
 namespace Omega.Char
 export _root_.Char (quoteCore)
 end Omega.Char
 namespace Omega.List
-export _root_.List (repr')
+export _root_.List (repr repr')
 end Omega.List
 namespace Omega.Nat
 export _root_.Nat (digitChar repr toDigits toDigitsCore)

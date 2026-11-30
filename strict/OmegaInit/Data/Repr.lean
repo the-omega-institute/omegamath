@@ -40,6 +40,8 @@ port_native_records ReprAtom
 port_definition instReprAtomInt with_pinned_visibility
 port_private_declaration List.repr._sparseCasesOn_1 keeping_private_names
 port_private_declaration List.repr.match_1 keeping_private_names
+port_definition List.repr with_native_code keeping_private_names with_pinned_visibility
+port_definition instReprList with_native_code keeping_private_names with_pinned_visibility
 port_definition List.repr' with_native_code keeping_private_names with_pinned_visibility
 port_definition instReprListOfReprAtom with_native_code with_pinned_visibility
 
@@ -55,5 +57,6 @@ port_definition instReprString with_native_code keeping_private_names with_pinne
 attribute [instance] Omega.instReprOption
 attribute [instance] Omega.instReprNat
 attribute [instance] Omega.instReprString
+attribute [instance] Omega.instReprList
 attribute [instance] Omega.instReprListOfReprAtom
 attribute [instance] Omega.instReprAtomInt

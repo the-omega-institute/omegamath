@@ -131,6 +131,7 @@ public import OmegaInit.Data.Range
 public import OmegaInit.Data.Range.Polymorphic
 public import OmegaInit.Data.Array.Subarray.Split
 public import OmegaInit.Data.Slice.Array
+public import OmegaInit.Data.Slice.List
 public import OmegaInit.Data.Vector.Stream
 public import OmegaInit.Data.Slice.Operations
 public import OmegaInit.Data.String.Bootstrap

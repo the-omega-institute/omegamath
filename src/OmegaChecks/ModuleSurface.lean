@@ -151,7 +151,7 @@ private def hasPinnedGrindPatterns (owner : Name) : Bool :=
     `OmegaInit.Data.List.Nat.Basic, `OmegaInit.Data.List.Nat.Count, `OmegaInit.Data.List.Nat.Erase,
     `OmegaInit.Data.List.Nat.InsertIdx, `OmegaInit.Data.List.Lemmas, `OmegaInit.Data.List.Pairwise,
     `OmegaInit.Data.Char.Ordinal, `OmegaInit.Data.FloatArray.Basic, `OmegaInit.Data.Range.Basic,
-    `OmegaInit.Data.Slice.Array.Iterator].contains owner
+    `OmegaInit.Data.Slice.Array.Iterator, `OmegaInit.Data.Slice.List.Basic, `OmegaInit.Data.Slice.List.Lemmas].contains owner
 
 private def hasPinnedDeprecations (owner : Name) : Bool :=
   hasPartialLexicographicOrder owner ||
@@ -1251,6 +1251,14 @@ private def checkGrindPatterns (strict pinned : Environment) (owner : Name) (idx
       | .global (.ematch t) => [`List.getElem?_nil, `List.contains_eq_mem, `List.length_tail, `List.getElem?_append].any
           (fun n => t.origin == .decl n)
       | _ => false
+    else if owner == `OmegaInit.Data.Slice.List.Lemmas then
+      -- Unrestricted slice collectors are unavailable. Every size and range
+      -- rule whose pinned statement avoids those collectors still applies.
+      source.filter fun
+        | .global (.ematch t) =>
+          t.proof.constName?.bind pinned.find? |>.all fun ci =>
+            !ci.type.getUsedConstants.any ([`Std.Slice.toList, `Std.Slice.toArray].contains ·)
+        | _ => true
     else if owner == `OmegaInit.Data.Slice.Array.Iterator && !strict.contains `Omega.Std.Slice.toArray then
       -- This rule indexes the generic slice collector, which is absent on the finite backend.
       source.filter fun
