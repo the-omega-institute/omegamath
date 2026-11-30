@@ -12,9 +12,9 @@ import OmegaInit.Data.Nat.MinMax
 
 port_proof Vector.swap.congr_simp by_constructive_casts
 
-port_definition Array.qpartition._auto_1
-port_definition Array.qpartition._auto_3
-port_definition Array.qpartition._auto_5
+port_definition Array.qpartition._auto_1 with_meta_code with_pinned_visibility
+port_definition Array.qpartition._auto_3 with_meta_code with_pinned_visibility
+port_definition Array.qpartition._auto_5 with_meta_code with_pinned_visibility
 port_private_declaration Array.qpartition._auto_2
 port_private_declaration Array.qpartition._auto_4
 port_private_declaration Array.qpartition._auto_6
@@ -63,7 +63,7 @@ port_proof Array.qpartition.congr_simp by_constructive_casts
 port_congr_kinds Array.qpartition.congr_simp
 port_congr_kinds Vector.swap.congr_simp
 
-port_definition Array.qsort._auto_1
+port_definition Array.qsort._auto_1 with_meta_code with_pinned_visibility
 port_private_declaration Array.qsort._auto_2
 port_private_declaration Array.qsort._auto_4
 port_private_declaration Array.qsort._auto_6
