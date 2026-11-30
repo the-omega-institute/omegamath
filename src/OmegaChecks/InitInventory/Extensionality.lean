@@ -1,6 +1,8 @@
 module
 public import Lean
 public import Init.Data.Sum.Lemmas
+public import OmegaChecks.InitInventory.SumFunctions
+import all OmegaChecks.InitInventory.SumFunctions
 import Lean.Replay
 import all Lean.Util.CollectAxioms
 import all Init.Grind.Ring.Envelope
@@ -29,6 +31,31 @@ theorem sumForallIffEta : (type_of% @Sum.forall_sum.{u,v,w}) ↔ SumFunctionEta.
   refine ⟨sumEtaOfForall, ?_⟩
   intro eta α β γ p
   exact ⟨fun all l r => all _, fun branches f => (eta f).symm ▸ branches _ _⟩
+
+/-- Recover a dependent function from its graph over the sum. Branch equality
+identifies the graphs in a single fixed codomain. Their first projection is the
+input, so transporting the second projection recovers each dependent function. -/
+private theorem sumEtaOfBranchExt (branches : SumFunctions.BranchExt.{u,v,max (u+1) (v+1) w}) :
+    SumFunctionEta.{u,v,w} := by
+  intro α β γ f
+  let recursor : (s : α ⊕ β) → γ s := Sum.rec (fun a => f (.inl a)) (fun b => f (.inr b))
+  let graph (h : (s : α ⊕ β) → γ s) (s : α ⊕ β) : PSigma γ := ⟨s, h s⟩
+  let decode (h : {k : α ⊕ β → PSigma γ // ∀ s, (k s).fst = s}) (s : α ⊕ β) : γ s :=
+    (h.property s) ▸ (h.val s).snd
+  have same : graph f = graph recursor := branches _ _ rfl rfl
+  exact congrArg decode (Subtype.ext (p := fun k : α ⊕ β → PSigma γ => ∀ s, (k s).fst = s)
+    (a1 := ⟨graph f, fun _ => rfl⟩) (a2 := ⟨graph recursor, fun _ => rfl⟩) same)
+
+/-- At a codomain universe containing the graph, the original dependent quantifier
+and the ordinary eliminator η law are equivalent at their pinned types. -/
+theorem sumForallIffElim :
+    (type_of% @Sum.forall_sum.{u,v,max (u+1) (v+1) w}) ↔
+      (type_of% @Sum.elim_comp_inl_inr.{u,v,max (u+1) (v+1) w}) := by
+  constructor
+  · intro rule α β γ f
+    exact (sumEtaOfForall rule (γ := fun _ => γ) f).symm
+  · intro rule
+    exact sumForallIffEta.mpr (sumEtaOfBranchExt (SumFunctions.branchesOfEta rule))
 
 theorem funextFromFunextIff (rule : type_of% @funext_iff.{u,v}) : type_of% @funext.{u,v} :=
   fun {_ _ _ _} => rule.mpr

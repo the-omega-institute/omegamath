@@ -219,7 +219,7 @@ private def replayWitnesses (env : Environment) : IO Unit := do
      ``BoundedDecisions.decisionsIffTests, ``BoundedDecisions.allIff,
      ``BoundedDecisions.existsIff, ``BoundedDecisions.depExistsIff] ++
     SumFunctions.consequences.map (fun row => row.2.2) ++
-    [``SumFunctions.etaIffBranches, ``SumFunctions.etaOfComposition, ``SumFunctions.compositionOfEta,
+    [``sumForallIffElim, ``SumFunctions.etaIffBranches, ``SumFunctions.etaOfComposition, ``SumFunctions.compositionOfEta,
       ``SumFunctions.identityOfEta, ``SumFunctions.constantsOfComposition, ``SumFunctions.swapIffIdentity] ++
     TransformerLaws.OptionIteration.directConsequences.map (fun row => row.2.2) ++
     TransformerLaws.OptionIteration.constructions ++
