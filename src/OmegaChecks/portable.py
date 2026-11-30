@@ -163,6 +163,9 @@ def official_basis_source(module, deps, exports, seals):
     # These modules declare their word-order instances at private import visibility.
     private_imports = ["import all " + upstream] if module in {
         "OmegaInit.Data.UInt.Package", "OmegaInit.Data.SInt.Package"} else []
+    if module == "OmegaInit.Data.Format.Syntax":
+        private_imports = ["import OmegaInit.Data.ToString.Name", "import OmegaInit.Data.Format.Instances",
+                           "import OmegaInit.Data.Format.Macro"]
     headers = [("public meta import " if meta else "public import ") + name for name, meta in sorted(imports)]
     lines = ["module", *headers, *private_imports, "",
              "/-! Namespace aliases to the pinned public interface. -/", "public section",
