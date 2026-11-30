@@ -153,7 +153,8 @@ private def finitePatternFind (owner : Name) : Bool :=
     owner == `OmegaInit.Data.String.Lemmas.Pattern.Find.Char
 
 private def hasPinnedGrindPatterns (owner : Name) : Bool :=
-  #[`OmegaInit.GetElem,
+  #[`OmegaInit.SizeOf,
+    `OmegaInit.GetElem,
     `OmegaInit.Data.Iterators.Lemmas.Consumers.Loop,
     `OmegaInit.Data.BitVec.Bitblast,
     `OmegaInit.Data.String.Decode,
@@ -1110,7 +1111,7 @@ private def checkElaboration (env full : Environment) (reference? : Option Envir
             throw <| IO.userError s!"incorrect sorting default tactic registrations in {owner} at {repr level}"
         continue
       if #[`OmegaInit.Notation, `OmegaInit.Core, `OmegaInit.System.IO, `OmegaInit.Internal.Order.Basic,
-          `OmegaInit.Grind.Util].contains owner || hasBinderSyntax then
+          `OmegaInit.Grind.Util, `OmegaInit.Grind.Ring.Envelope].contains owner || hasBinderSyntax then
         let ref ← importModules #[{module := counterpart owner, importAll := true}] {} (level := .private)
         let some src := ref.getModuleIdx? (counterpart owner) | throw <| IO.userError "missing notation owner"
         let pinned := (metaExt.getModuleEntries ref src).map InitKernelPort.portName
@@ -1744,6 +1745,7 @@ private def checkGrindPatterns (strict pinned : Environment) (owner : Name) (idx
     `OmegaInit.Data.Int.Linear,
     `OmegaInit.Data.String.Decode,
     `OmegaInit.Data.List.Nat.TakeDrop,
+    `OmegaInit.SizeOf,
     `OmegaInit.Internal.Order.Basic,
     `OmegaInit.Data.Order.Ord,
     `OmegaInit.Data.Nat.Basic,

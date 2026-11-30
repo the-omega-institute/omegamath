@@ -11,7 +11,7 @@ namespace Omega
 export _root_ (Lean.Order.CCPO.mk.noConfusion Lean.Order.CompleteLattice.mk.noConfusion Lean.Order.FlatOrder.inner Lean.Order.FlatOrder.inner_mk Lean.Order.FlatOrder.instOrder Lean.Order.FlatOrder.mk Lean.Order.FlatOrder.mk_inj Lean.Order.FlatOrder.mk_inner Lean.Order.FlatOrder.rel Lean.Order.PartialOrder.mk.noConfusion)
 end Omega
 namespace Omega.Lean.Order
-export _root_.Lean.Order (CCPO CompleteLattice FlatOrder ImplicationOrder MonoBind PartialOrder ReverseImplicationOrder admissible admissible_and admissible_const_true admissible_pi admissible_pprod_fst admissible_pprod_snd chain chain_apply chain_conj chain_empty empty_chain instCCPOExceptT instCCPOPProd instCCPOUnit instCompleteLatticePProd instCompleteLatticeUnit instMonoBindExceptT instPartialOrderExceptT instPartialOrderOption instPartialOrderPProd instPartialOrderUnit is_meet is_meet_pi is_meet_pprod is_sup is_sup_unique monotone monotone_apply monotone_bind monotone_compose monotone_const monotone_dite monotone_exceptTRun monotone_id monotone_ite monotone_of_monotone_apply monotone_readerTRun monotone_stateRefT'Run monotone_stateTRun «term_⊑_» «term⊥»)
+export _root_.Lean.Order (CCPO CompleteLattice FlatOrder ImplicationOrder MonoBind PartialOrder ReverseImplicationOrder admissible admissible_and admissible_const_true admissible_pi admissible_pprod_fst admissible_pprod_snd chain chain_apply chain_conj chain_empty empty_chain instCCPOExceptT instCCPOPProd instCCPOProd instCCPOUnit instCompleteLatticePProd instCompleteLatticeProd instCompleteLatticeUnit instMonoBindExceptT instPartialOrderExceptT instPartialOrderOption instPartialOrderPProd instPartialOrderProd instPartialOrderUnit is_meet is_meet_pi is_meet_pprod is_sup is_sup_unique monotone monotone_apply monotone_bind monotone_compose monotone_const monotone_dite monotone_exceptTRun monotone_id monotone_ite monotone_of_monotone_apply monotone_readerTRun monotone_stateRefT'Run monotone_stateTRun «term_⊑_» «term⊥»)
 end Omega.Lean.Order
 namespace Omega.Lean.Order.CCPO
 export _root_.Lean.Order.CCPO (casesOn ctorIdx has_csup mk noConfusion noConfusionType rec recOn toPartialOrder)
@@ -37,6 +37,9 @@ end Omega.Lean.Order.PProd.chain
 namespace Omega.Lean.Order.PartialOrder
 export _root_.Lean.Order.PartialOrder (casesOn ctorIdx mk noConfusion noConfusionType rec recOn rel rel_antisymm rel_of_eq rel_refl rel_trans)
 end Omega.Lean.Order.PartialOrder
+namespace Omega.Lean.Order.Prod
+export _root_.Lean.Order.Prod (is_sup_of_pprod mk_le mk_le_snd)
+end Omega.Lean.Order.Prod
 namespace Omega.Lean.Order.Unit
 export _root_.Lean.Order.Unit (unit_le)
 end Omega.Lean.Order.Unit

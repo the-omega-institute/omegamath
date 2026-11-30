@@ -150,7 +150,6 @@ error and success type α its public pointwise comparison contains the same
 FlatOrder.rel index as the corresponding CCPO above. Forming that subject
 with its original order therefore requires small choice. -/
 
-
 /- For Lean.Order.instOrderPi, Lean.Order.instCCPOPi, Lean.Order.instCompleteLatticePi,
 Lean.Order.instPartialOrderReaderT and Lean.Order.instPartialOrderStateT, preserving
 the specified pointwise comparisons yields function extensionality by antisymmetry.
@@ -226,11 +225,34 @@ port_alternative_proof Lean.Order.monotone_ite from OmegaChecks.InitPort.Alterna
 port_definition Lean.Order.«term_⊑_» with_meta_code keeping_private_names with_pinned_visibility
 port_definition Lean.Order.«term⊥» with_meta_code keeping_private_names with_pinned_visibility
 
+port_monotonicity_rules
+
+port_proof Lean.Order.instPartialOrderProd._proof_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Order.instPartialOrderProd._proof_2 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Order.instPartialOrderProd._proof_3 by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Lean.Order.instPartialOrderProd with_native_code keeping_private_names with_pinned_visibility
+port_proof Lean.Order.Prod.is_sup_of_pprod by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Order.Prod.mk_le by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Order.Prod.mk_le_snd by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof Lean.Order.instCCPOProd._proof_1 from OmegaChecks.InitPort.Alternatives.InternalOrder by_constructive_rules keeping_private_names
+port_definition Lean.Order.instCCPOProd with_native_code keeping_private_names with_pinned_visibility
+port_alternative_proof Lean.Order.instCompleteLatticeProd._proof_1 from OmegaChecks.InitPort.Alternatives.InternalOrder by_constructive_rules keeping_private_names
+port_definition Lean.Order.instCompleteLatticeProd with_native_code keeping_private_names with_pinned_visibility
+
+port_direct_simp_rules
+
+port_defeq_tags
+
+port_grind_pattern Lean.Order.PartialOrder.rel_refl
+
 attribute [instance] Omega.Lean.Order.CCPO.toPartialOrder
 attribute [instance] Omega.Lean.Order.CompleteLattice.toPartialOrder
 attribute [instance] Omega.Lean.Order.instPartialOrderPProd
 attribute [instance] Omega.Lean.Order.instCCPOPProd
 attribute [instance] Omega.Lean.Order.instCompleteLatticePProd
+attribute [instance] Omega.Lean.Order.instPartialOrderProd
+attribute [instance] Omega.Lean.Order.instCCPOProd
+attribute [instance] Omega.Lean.Order.instCompleteLatticeProd
 attribute [instance] Omega.Lean.Order.instPartialOrderUnit
 attribute [instance] Omega.Lean.Order.instCCPOUnit
 attribute [instance] Omega.Lean.Order.instCompleteLatticeUnit
@@ -239,11 +261,3 @@ attribute [instance] Omega.Lean.Order.instPartialOrderOption
 attribute [instance] Omega.Lean.Order.instPartialOrderExceptT
 attribute [instance] Omega.Lean.Order.instCCPOExceptT
 attribute [instance] Omega.Lean.Order.instMonoBindExceptT
-
-port_direct_simp_rules
-
-port_defeq_tags
-
-port_grind_pattern Lean.Order.PartialOrder.rel_refl
-
-port_monotonicity_rules

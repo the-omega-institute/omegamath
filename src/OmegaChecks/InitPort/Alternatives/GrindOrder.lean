@@ -1,4 +1,5 @@
 module
+import all Init.Grind.Order
 import all Init.Grind.Offset
 import all Init.Grind.Norm
 import all Init.Grind.Lemmas
@@ -6,6 +7,12 @@ import all Init.Grind.Lemmas
 /-! Constructive propagation of offset, Boolean, and logical constraints. -/
 
 namespace OmegaChecks.InitPort.Alternatives
+
+public theorem Lean.Grind.Order.int_lt : type_of% @_root_.Lean.Grind.Order.int_lt := by
+  intro x y k k' eq lt
+  have h : k' = k - 1 := eq_of_beq ((Int.beq'_eq_beq ..).symm.trans eq)
+  cases h
+  exact Int.add_sub_assoc y k 1 ▸ Int.le_sub_one_of_lt lt
 
 private theorem notOfEqFalse {p : Prop} (eq : p = False) : ¬p := fun hp => Eq.mp eq hp
 

@@ -101,3 +101,41 @@ RepresentativeQuotient.refuteEnvelopeCancellation. -/
 The pinned comparison uses Lean.Grind.Ring.OfSemiring.instLEQOfOrderedAdd. On the two-element
 field the specified cancellation and order computations imply propext
 (EnvelopeOrder.propextFromRingOrder). -/
+
+port_definition Lean.Grind.CommRing.OfCommSemiring.instAddQ with_native_code keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.CommRing.OfCommSemiring.instAssociativeHAdd by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.CommRing.OfCommSemiring.instAssociativeHMul by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.CommRing.OfCommSemiring.instCommutativeHAdd by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.CommRing.OfCommSemiring.instCommutativeHMul by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Lean.Grind.CommRing.OfCommSemiring.instHPowQNat with_native_code keeping_private_names with_pinned_visibility
+port_definition Lean.Grind.Ring.OfSemiring.intCast with_native_code keeping_private_names with_pinned_visibility
+port_alternative_definition Lean.Grind.CommRing.OfCommSemiring.instIntCastQ from OmegaChecks.InitPort.Alternatives.GrindSemiringAdapter keeping_private_names
+port_definition Lean.Grind.CommRing.OfCommSemiring.instMulQ with_native_code keeping_private_names with_pinned_visibility
+port_definition Lean.Grind.CommRing.OfCommSemiring.instNatCastQ with_native_code keeping_private_names with_pinned_visibility
+port_definition Lean.Grind.CommRing.OfCommSemiring.instOfNatQ with_native_code keeping_private_names with_pinned_visibility
+port_definition Lean.Grind.CommRing.OfCommSemiring.toQUnexpander with_meta_code keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.Ring.OfSemiring.Q.ind by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.Ring.OfSemiring.r_rfl by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.Ring.OfSemiring.Q.liftOn₂._proof_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.Ring.OfSemiring.Q.liftOn₂._proof_2 by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Lean.Grind.Ring.OfSemiring.Q.liftOn₂ with_native_code keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.Ring.OfSemiring.Q.liftOn₂.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.Ring.OfSemiring.Q.mk.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.Ring.OfSemiring.instAssociativeHAdd by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.Ring.OfSemiring.instAssociativeHMul by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.Ring.OfSemiring.instCommutativeHAdd by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.Ring.OfSemiring.intCast.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.Ring.OfSemiring.intCast_ofNat by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.Ring.OfSemiring.natCast.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.Ring.OfSemiring.r.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof Lean.Grind.Ring.OfSemiring.r_sym from OmegaChecks.InitPort.Alternatives.GrindSemiringAdapter by_constructive_rules keeping_private_names
+port_proof Lean.Grind.Ring.OfSemiring.toQ.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+
+port_defeq_tags
+
+attribute [instance 10000] Omega.Lean.Grind.CommRing.OfCommSemiring.instAddQ
+attribute [instance 10000] Omega.Lean.Grind.CommRing.OfCommSemiring.instMulQ
+attribute [instance 10000] Omega.Lean.Grind.CommRing.OfCommSemiring.instOfNatQ
+attribute [instance 10000] Omega.Lean.Grind.CommRing.OfCommSemiring.instNatCastQ
+attribute [instance 10000] Omega.Lean.Grind.CommRing.OfCommSemiring.instIntCastQ
+attribute [instance 10000] Omega.Lean.Grind.CommRing.OfCommSemiring.instHPowQNat

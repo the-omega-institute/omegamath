@@ -544,7 +544,12 @@ private def officialDeclaration (stx : Syntax) (arrayAlternative := false) : Com
     let registeredSize := (Meta.instanceExtension.ext.getModuleEntries src idx).any fun
       | .global entry => entry.globalName? == some sizeInstance
       | .scoped .. => false
-    let sizeHelper := registeredSize && referencesHelper src parent name [sizeInstance]
+    let sizeHelper := registeredSize && (referencesHelper src parent name [sizeInstance] ||
+      match src.find? parent with
+      | some (.inductInfo family) => family.ctors.any fun ctor =>
+        let spec := ctor ++ `sizeOf_spec
+        src.getModuleIdxFor? spec == some idx && referencesHelper src parent name [spec]
+      | _ => false)
     let typeDependency := (src.find? parent).any fun decl => decl.type.getUsedConstants.contains name
     let constructorDependency := match src.find? parent with
       | some (.inductInfo family) => family.ctors.any fun ctor =>

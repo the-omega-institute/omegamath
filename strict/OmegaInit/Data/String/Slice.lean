@@ -18,6 +18,7 @@ import OmegaInit.Data.Iterators.Consumers.Loop
 import OmegaInit.Data.Option.Lemmas
 import OmegaInit.Data.String.Termination
 import OmegaInit.Omega
+import OmegaInit.Meta.Defs
 import OmegaInit.Data.Nat.Bitwise.Lemmas
 
 /- Open loop instances for string splitting.
@@ -219,12 +220,26 @@ port_definition String.Slice.instInhabitedSplitIterator with_native_code keeping
 port_proof String.Slice.toStringToString_eq by_constructive_rules keeping_private_names with_pinned_visibility
 port_proof String.Slice.toString_eq by_constructive_rules keeping_private_names with_pinned_visibility
 
+port_private_declaration String.Slice.eqIgnoreAsciiCase.go._unary._proof_3 keeping_private_names from OmegaChecks.InitPort.Alternatives.StringSearch
+port_private_declaration String.Slice.eqIgnoreAsciiCase.go._unary._proof_1 by_constructive_rules keeping_private_names
+port_private_declaration String.Slice.eqIgnoreAsciiCase.go._unary._proof_2 by_constructive_rules keeping_private_names
+port_private_declaration String.Slice.eqIgnoreAsciiCase.go._unary by_constructive_rules keeping_private_names
+port_private_declaration String.Slice.eqIgnoreAsciiCase.go by_constructive_rules keeping_private_names
+port_definition String.Slice.eqIgnoreAsciiCase with_native_code keeping_private_names with_pinned_visibility
+port_definition String.Slice.instOrd with_native_code keeping_private_names with_pinned_visibility
+port_definition String.Slice.toName with_native_code keeping_private_names with_pinned_visibility
+
+port_direct_simp_rules
+
+port_defeq_tags
+
 attribute [instance] Omega.String.Slice.instHAppend
 attribute [instance] Omega.String.Slice.instBEq
 attribute [instance] Omega.String.Slice.instToString
 attribute [instance] Omega.String.Slice.instHashable
 attribute [instance] Omega.String.Slice.instLT
 attribute [instance] Omega.String.Slice.instDecidableLt
+attribute [instance] Omega.String.Slice.instOrd
 attribute [instance] Omega.String.Slice.instLE
 attribute [instance] Omega.String.Slice.instDecidableLE
 attribute [instance] Omega.String.Slice.instInhabitedSplitIterator
@@ -234,7 +249,3 @@ attribute [instance] Omega.String.Slice.instInhabitedSplitInclusiveIterator
 attribute [instance] Omega.String.Slice.SplitInclusiveIterator.instIteratorId
 attribute [instance] Omega.String.Slice.SplitInclusiveIterator.instFiniteIdOfSearchStep
 attribute [instance] Omega.String.Slice.instToFormat
-
-port_direct_simp_rules
-
-port_defeq_tags

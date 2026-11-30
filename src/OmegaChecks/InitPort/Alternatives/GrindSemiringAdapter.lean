@@ -111,6 +111,19 @@ public theorem Lean.Grind.Ring.OfSemiring.toQ_lt {α : Type u} [Semiring α] [LE
 
 end
 
+public theorem Lean.Grind.Ring.OfSemiring.r_sym :
+    type_of% @_root_.Lean.Grind.Ring.OfSemiring.r_sym := by
+  intro α inst a
+  cases a with
+  | mk a b =>
+    intro other
+    cases other with
+    | mk c d =>
+      intro h
+      obtain ⟨k, eq⟩ := h
+      exact ⟨k, (congrArg (· + k) (Semiring.add_comm c b)).trans
+        (eq.symm.trans (congrArg (· + k) (Semiring.add_comm a d)))⟩
+
 open _root_.Lean.Grind.Ring.OfSemiring in
 @[instance_reducible] public def Lean.Grind.CommRing.OfCommSemiring.instIntCastQ :
     type_of% @_root_.Lean.Grind.CommRing.OfCommSemiring.instIntCastQ :=

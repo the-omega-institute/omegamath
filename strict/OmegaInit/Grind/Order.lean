@@ -5,10 +5,13 @@ Authors: Leonardo de Moura
 -/
 module
 prelude
+public import OmegaInit.Grind.Ordered.Ring
 public import OmegaInit.Prelude
 public import OmegaInit.Data.Order.Classes
 public import OmegaInit.Data.Cast
 import OmegaInit.Data.Int.LemmasAux
+import OmegaInit.Data.Int.Order
+import OmegaInit.Data.Int.Lemmas
 import OmegaInit.Grind.Ordered.Order
 
 port_proof Lean.Grind.Order.eq_mp
@@ -57,3 +60,5 @@ le_eq_true_of_lt_k, lt_eq_true_of_lt_k and lt_eq_true_of_le_k identify an order
 proposition with True. The rules le_eq_false_k, lt_eq_false_k, le_eq_false_of_le_k,
 lt_eq_false_of_le_k, lt_eq_false_of_lt_k and le_eq_false_of_lt_k identify one
 with False. Their original proposition equalities remain open. -/
+
+port_alternative_proof Lean.Grind.Order.int_lt from OmegaChecks.InitPort.Alternatives.GrindOrder by_constructive_rules keeping_private_names
