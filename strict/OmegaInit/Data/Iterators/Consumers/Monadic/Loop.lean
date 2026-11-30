@@ -5,6 +5,7 @@ Authors: Paul Reichert
 -/
 module
 prelude
+import OmegaInit.Data.Nat.Bitwise.Lemmas
 public import OmegaInit.Control.Basic
 public import OmegaInit.Data.Iterators.Basic
 public import OmegaInit.Data.Iterators.Internal.LawfulMonadLiftFunction
@@ -16,6 +17,9 @@ port_native_records Std.IteratorLoop, Std.IteratorLoop.WithWF
 port_proof Std.IteratorLoop.WithWF.instWellFoundedRelation._proof_1
 port_definition Std.IteratorLoop.WithWF.instWellFoundedRelation with_native_code
 attribute [instance] Omega.Std.IteratorLoop.WithWF.instWellFoundedRelation
+port_definition Std.IteratorLoop.wellFounded_of_productive._sparseCasesOn_1 with_native_code with_pinned_visibility
+port_definition Std.IteratorLoop.wellFounded_of_productive.match_1 with_native_code keeping_private_names with_pinned_visibility
+port_alternative_proof Std.IteratorLoop.wellFounded_of_productive from OmegaChecks.InitPort.Alternatives.Collect.Steps by_constructive_rules keeping_private_names
 port_proof Std.IteratorLoop.wellFounded_of_finite
 port_definition Std.IteratorLoop.finiteForIn' with_native_code
 
@@ -63,8 +67,8 @@ The strict constructor, projection and recursors evaluate that occurrence of the
 using Std.IterM.DefaultConsumers.forIn'.wf. The unrestricted default instance remains open. -/
 
 /- Std.IteratorLoop.WithWF.mk.injEq equates propositions through Eq.propIntro.
-The private helper below uses eq_false. Its public wellFounded_of_productive
-theorem has a constructive proof in OmegaChecks.InitPort.Alternatives.Collect.Steps.
+The private helper below uses eq_false. The public theorem uses a direct
+subrelation of productive skip steps.
 
 _private.Init.Data.Iterators.Consumers.Monadic.Loop.0.Std.IteratorLoop.wellFounded_of_productive._simp_1_2
 

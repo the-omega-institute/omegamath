@@ -170,6 +170,13 @@ port_cbv_eval_reverse Omega.Std.Iter.foldl_toList
 port_cbv_eval_reverse Omega.Std.Iter.any_toList
 port_cbv_eval_reverse Omega.Std.Iter.all_toList
 
+port_finite_proof Std.Iter.first?_eq_match_step from OmegaChecks.InitPort.Alternatives.Collect.ShortCircuit
+port_finite_proof Std.Iter.isEmpty_eq_match_step from OmegaChecks.InitPort.Alternatives.Collect.ShortCircuit
+port_finite_proof Std.Iter.head?_toList
+port_finite_proof Std.Iter.isEmpty_toList
+port_cbv_eval_reverse Omega.Std.Iter.head?_toList
+port_grind_pattern Std.Iter.head?_toList at_finite_calls
+port_grind_pattern Std.Iter.isEmpty_toList at_finite_calls
 port_direct_simp_rules
 
 
@@ -198,8 +205,6 @@ Std.Iter.findSomeM?_eq_match_step
   Std.Iter.findSomeM?_toList
 Std.Iter.findSomeM?_toList
   _private.Init.Data.Iterators.Lemmas.Consumers.Loop.0.Std.Iter.findSomeM?_pure._simp_1_1
-Std.Iter.first?_eq_match_step
-  Std.Iter.head?_toList
 Std.Iter.foldlM_toList
   _private.Init.Data.Iterators.Lemmas.Consumers.Loop.0.Std.IterM.forIn_eq_foldM._simp_1_2
 Std.Iter.forIn'_eq_match_step
@@ -221,19 +226,12 @@ Std.Iter.forIn_toList
   Std.Iter.foldlM_toList
   Std.Iter.forIn_toArray
   _private.Init.Data.Iterators.Lemmas.Consumers.Loop.0.Std.IterM.forIn_eq_foldM._simp_1_1
-Std.Iter.head?_toList
-  Std.Iter.head?_toList._cbv_eval_1
-Std.Iter.isEmpty_eq_match_step
-  Std.Iter.isEmpty_toList
 Std.Iter.toListRev
   Std.Iter.length_toListRev_eq_count
 Std.Iter.toListRev_eq
   Std.Iter.length_toListRev_eq_length
 Std.IterM.up_size_toArray_eq_length
   _private.Init.Data.Iterators.Lemmas.Consumers.Loop.0.Std.Iter.size_toArray_eq_length._simp_1_1
-Std.IteratorLoop.wellFounded_of_productive
-  Std.Iter.first?_eq_match_step
-  Std.Iter.isEmpty_eq_match_step
 _private.OmegaInit.Data.Iterators.Lemmas.Consumers.Loop.0.Std.IterM.forIn_eq_foldM._simp_1_1
   Std.IterM.forIn_eq_foldM
 forIn_eq_forIn'

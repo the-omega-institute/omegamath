@@ -1329,7 +1329,11 @@ private def installRuntimeExtern (src : Environment) (name : Name) : CoreM Unit 
   unless (Kernel.check env {} expected).isOk && Kernel.isDefEqGuarded env {} proof.type expected do
     throwError "grind theorem type differs for {ci.name}"
   for original in rules do
-    let rule ← ofExcept (GrindPatterns.translate original)
+    let rule ← if owner == `Init.Data.Iterators.Lemmas.Consumers.Loop then
+      unless !stx[2].isNone && original.kind == .eqLhs false do
+        throwError "expected a finite collector equality for {ci.name}"
+      liftTermElabM <| Meta.Grind.mkEMatchEqTheorem proof.name
+    else ofExcept (GrindPatterns.translate original)
     let operands := rule.cnstrs.filterMap fun
       | .notDefEq _ rhs => some rhs.expr
       | _ => none

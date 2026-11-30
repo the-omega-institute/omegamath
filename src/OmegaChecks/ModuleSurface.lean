@@ -154,6 +154,7 @@ private def finitePatternFind (owner : Name) : Bool :=
 
 private def hasPinnedGrindPatterns (owner : Name) : Bool :=
   #[`OmegaInit.GetElem,
+    `OmegaInit.Data.Iterators.Lemmas.Consumers.Loop,
     `OmegaInit.Data.SInt.Basic,
     `OmegaInit.Grind.Ring.CommSolver,
     `OmegaInit.System.IO,
@@ -1729,7 +1730,23 @@ private def checkGrindPatterns (strict pinned : Environment) (owner : Name) (idx
   for (entry, original) in actual.zip expected do
     match entry, original with
     | .global (.ematch a), .global (.ematch b) =>
-      unless InitCompiler.GrindPatterns.same a (← IO.ofExcept (InitCompiler.GrindPatterns.translate b)) do
+      let mut rule ← IO.ofExcept (InitCompiler.GrindPatterns.translate b)
+      if owner == `OmegaInit.Data.Iterators.Lemmas.Consumers.Loop then
+        -- The official patterns select List.head? and List.isEmpty on the iterator's list.
+        -- In both signatures parameter #2 is the existing Finite instance.
+        let [p] := rule.patterns | throw <| IO.userError "expected a single iterator collection pattern"
+        let outer := p.getAppFn
+        let #[element, collect] := p.getAppArgs | throw <| IO.userError "invalid list inspection pattern"
+        let .const `Omega.Std.Iter.toList us := collect.getAppFn | throw <| IO.userError "missing iterator collector"
+        let #[state, wildcard, inst, it] := collect.getAppArgs | throw <| IO.userError "invalid collection arguments"
+        unless rule.numParams == 7 && wildcard == mkConst (Name.mkSimple "[grind_dontcare]") &&
+            rule.symbols == [.const outer.constName!, .const `Omega.Std.Iter.toList] do
+          throw <| IO.userError "unexpected pinned iterator collection signature"
+        let total := mkApp3 (mkConst `Omega.Std.Iter.Total.mk us) wildcard wildcard it
+        let finite := mkApp5 (mkConst `Omega.Std.Iter.Total.toList us) state wildcard inst (.bvar 2) total
+        rule := {rule with patterns := [mkApp2 outer element finite], symbols := [.const outer.constName!,
+          .const `Omega.Std.Iter.Total.toList, .const `Omega.Std.Iter.Total.mk]}
+      unless InitCompiler.GrindPatterns.same a rule do
         throw <| IO.userError s!"grind pattern differs for {b.proof}"
     | .global (.ext a), .global (.ext b) =>
       unless a == InitKernelPort.portName b do throw <| IO.userError s!"grind ext rule differs for {b}"
