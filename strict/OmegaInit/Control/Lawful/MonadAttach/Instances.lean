@@ -34,10 +34,15 @@ attribute [instance] Omega.instWeaklyLawfulMonadAttachOfLawfulMonad
   instWeaklyLawfulMonadAttachReaderTOfLawfulMonad — TransformerLaws.fromReaderTWeakAttach
   instWeaklyLawfulMonadAttachStateTOfLawfulMonad — TransformerLaws.fromStateTWeakAttach
 Open in the strict source at the original type:
-  instLawfulMonadAttachEStateM
   instLawfulMonadAttachExceptTOfLawfulMonad
-  instWeaklyLawfulMonadAttachEStateM
   instWeaklyLawfulMonadAttachExceptTOfLawfulMonad
+
+  For instLawfulMonadAttachEStateM and instWeaklyLawfulMonadAttachEStateM,
+  EStateAttachment.projectAt recovers the original result and final state at each
+  input. The whole-function equation computes for known-success and known-error
+  runners. EStateAttachment.returnValue identifies the original subtype return at
+  the same input and output states, so the two instance signatures are equivalent
+  (strongIffWeak). The whole-function equation for a general runner remains open.
 
   instWeaklyLawfulMonadAttachStateRefT'OfLawfulMonad and instLawfulMonadAttachStateRefT'OfLawfulMonad
   are each equivalent to function extensionality on ST.Ref inputs with an arbitrary
