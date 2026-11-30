@@ -180,9 +180,11 @@ private def supportedExtension (name : Name) : Bool :=
    `Lean.Compiler.LCNF.impureTrivialStructureInfoExt, `Lean.Compiler.LCNF.ctorLayoutExt,
    `Lean.indirectModUseExt, `Lean.deprecatedModuleExt].contains (privateToUserName name)
 
-/-- Compare scope, precedence, token order and dispatch targets for the two pinned literal forms. -/
-private def checkBitVecNotation (env reference : Environment) (idx : ModuleIdx) : IO Unit := do
-  let some src := reference.getModuleIdx? `Init.Data.BitVec.Basic | throw <| IO.userError "missing bitvector notation source"
+/-- Compare scope, precedence, token order and dispatch targets for the pinned literal forms. -/
+private def checkLiteralNotation (env reference : Environment) (owner : Name) (idx : ModuleIdx) : IO Unit := do
+  let bitvec := owner == `OmegaInit.Data.BitVec.Basic
+  let some src := reference.getModuleIdx? (counterpart owner)
+    | throw <| IO.userError s!"missing literal notation source for {owner}"
   let parsers := Parser.parserExtension.ext
   let parserKey (isPort : Bool) (entry : ScopedEnvExtension.Entry Parser.ParserExtension.OLeanEntry) := Id.run do
     let (scope, data) := match entry with
@@ -195,25 +197,26 @@ private def checkBitVecNotation (env reference : Environment) (idx : ModuleIdx) 
     | .category cat n _ => return (scope, "category", "", cat, n, 0)
   unless (parsers.getModuleEntries env idx).map (parserKey true) ==
       (parsers.getModuleEntries reference src).map (parserKey false) do
-    throw <| IO.userError "incorrect bitvector literal parser registrations"
+    throw <| IO.userError s!"incorrect literal parser registrations in {owner}"
   let globalPairs := fun (entries : Array (ScopedEnvExtension.Entry KeyedDeclsAttribute.OLeanEntry)) =>
     entries.map fun
       | .global v => (Name.anonymous, v.key, v.declName)
       | .scoped scope v => (scope, v.key, v.declName)
   let macros := Elab.macroAttribute.ext.ext
   let expectedMacros := globalPairs (macros.getModuleEntries reference src)
-  let substitutions := [
+  let substitutions := if bitvec then [
     (`BitVec.«_aux_Init_Data_BitVec_Basic___macroRules_BitVec_term__#___1», `OmegaChecks.InitCompiler.HostedBitVec.expandLiteral),
     (`BitVec.«_aux_Init_Data_BitVec_Basic___macroRules_BitVec_term__#'___1», `OmegaChecks.InitCompiler.HostedBitVec.expandBounded)]
+    else [(`«_aux_Init_Data_ToString_Macro___macroRules_termS!__1», `OmegaChecks.InitCompiler.HostedInterpolation.expand)]
   let expected ← expectedMacros.mapM fun (scope, key, implementation) => do
-    let some target := substitutions.lookup implementation | throw <| IO.userError s!"unknown bitvector macro {implementation}"
+    let some target := substitutions.lookup implementation | throw <| IO.userError s!"unknown literal macro {implementation} in {owner}"
     pure (scope, key, target)
   let printers := PrettyPrinter.Delaborator.appUnexpanderAttribute.ext.ext
   let expectedPrinters := (globalPairs (printers.getModuleEntries reference src)).map fun (scope, key, n) =>
     (scope, InitKernelPort.portName key, n)
-  unless expected.size == 2 && globalPairs (macros.getModuleEntries env idx) == expected &&
-      expectedPrinters.size == 2 && globalPairs (printers.getModuleEntries env idx) == expectedPrinters do
-    throw <| IO.userError "incorrect bitvector literal macro or unexpander registrations"
+  unless expected.size == substitutions.length && globalPairs (macros.getModuleEntries env idx) == expected &&
+      expectedPrinters.size == (if bitvec then 2 else 0) && globalPairs (printers.getModuleEntries env idx) == expectedPrinters do
+    throw <| IO.userError s!"incorrect literal macro or unexpander registrations in {owner}"
 
 /-- The compiler may specialize a private helper inside a publicly callable definition. -/
 private def checkSpecializations (env : Environment) (owner : Name) : IO Unit := do
@@ -649,11 +652,12 @@ private def checkElaboration (env full : Environment) (reference? : Option Envir
     ("parser", (Parser.parserExtension.ext.getModuleEntries env idx).size),
     ("macro", (Elab.macroAttribute.ext.ext.getModuleEntries env idx).size),
     ("term elaborator", (Elab.Term.termElabAttribute.ext.ext.getModuleEntries env idx).size)]
-  if owner == `OmegaInit.Data.BitVec.Basic then
-    let some ref := reference? | throw <| IO.userError "missing pinned bitvector literal registrations"
-    checkBitVecNotation env ref idx
+  let literalSyntax := #[`OmegaInit.Data.BitVec.Basic, `OmegaInit.Data.ToString.Macro].contains owner
+  if literalSyntax then
+    let some ref := reference? | throw <| IO.userError s!"missing pinned literal registrations in {owner}"
+    checkLiteralNotation env ref owner idx
   for (kind, count) in extensions do
-    if count != 0 && !(polymorphicRange && kind == "macro") && !(hasIndexTactic && (kind == "parser" || kind == "macro")) && !((hasRangeSyntax || owner == `OmegaInit.Data.BitVec.Basic) && (kind == "parser" || kind == "macro")) then
+    if count != 0 && !(polymorphicRange && kind == "macro") && !(hasIndexTactic && (kind == "parser" || kind == "macro")) && !((hasRangeSyntax || literalSyntax) && (kind == "parser" || kind == "macro")) then
       throw <| IO.userError s!"no elaboration correspondence for public {kind} entries in {owner}"
   if hasRangeSyntax then
     let some ref := reference? | throw <| IO.userError "missing pinned notation module"
@@ -676,7 +680,7 @@ private def checkElaboration (env full : Environment) (reference? : Option Envir
     if InitCompiler.GrindHom.isModule owner && InitCompiler.GrindHom.extension ext then continue
     if hasIndexTactic && #[Parser.parserExtension.ext.name, Elab.macroAttribute.ext.ext.name].contains ext then continue
     if polymorphicRange && ext == Elab.macroAttribute.ext.ext.name then continue
-    if hasRangeSyntax && #[Parser.parserExtension.ext.name, Elab.macroAttribute.ext.ext.name].contains ext then continue
+    if (hasRangeSyntax || literalSyntax) && #[Parser.parserExtension.ext.name, Elab.macroAttribute.ext.ext.name].contains ext then continue
     if owner == `OmegaInit.Data.BitVec.Basic && #[Parser.parserExtension.ext.name, Elab.macroAttribute.ext.ext.name,
         PrettyPrinter.Delaborator.appUnexpanderAttribute.ext.ext.name].contains ext then continue
     if [`OmegaInit.Data.Slice.Operations, `OmegaInit.Data.String.Iter.Intercalate].contains owner &&
@@ -700,7 +704,7 @@ private def checkElaboration (env full : Environment) (reference? : Option Envir
         throw <| IO.userError s!"incorrect specialization exclusions for {owner}"
       continue
     if ext == metaExt.name && !entries.isEmpty then
-      if hasRangeSyntax || polymorphicRange || #[`OmegaInit.Grind.Injective, `OmegaInit.Data.BitVec.Basic].contains owner then continue
+      if hasRangeSyntax || literalSyntax || polymorphicRange || #[`OmegaInit.Grind.Injective, `OmegaInit.Data.BitVec.Basic].contains owner then continue
       let tactics := InitCompiler.AutoParam.frontendRoots
       unless owner == `OmegaInit.Tactics && (metaExt.getModuleEntries env idx).qsort Name.quickLt == tactics.qsort Name.quickLt &&
           tactics.all (fun n => env.getModuleIdxFor? n == some idx) do
@@ -1348,15 +1352,15 @@ def check (strict : Environment) (full? : Option Environment := none) : IO (Arra
             metaExt.getModuleEntries strict idx == #[target] &&
             strict.getModuleIdxFor? target == some idx && (IR.findEnvDecl strict target).isSome do
           throw <| IO.userError "incorrect public meta unexpander"
-      if port == `OmegaInit.Data.BitVec.Basic then
-        let names := #[`BitVec.«term__#__», `BitVec.«term__#'__», `BitVec.unexpandBitVecOfNat, `BitVec.unexpandBitVecOfNatLt]
+      if #[`OmegaInit.Data.BitVec.Basic, `OmegaInit.Data.ToString.Macro].contains port then
+        let names := if port == `OmegaInit.Data.ToString.Macro then #[`«termS!_»] else #[`BitVec.«term__#__», `BitVec.«term__#'__», `BitVec.unexpandBitVecOfNat, `BitVec.unexpandBitVecOfNatLt]
         let some sourceIdx := reference.getModuleIdx? official | throw <| IO.userError s!"missing {official}"
         let expected := (metaExt.getModuleEntries reference sourceIdx).filter names.contains
         let actual := metaExt.getModuleEntries strict idx
         unless expected.size == names.size &&
             (expected.map InitKernelPort.portName).qsort Name.quickLt == actual.qsort Name.quickLt &&
             actual.all (fun n => strict.getModuleIdxFor? n == some idx && (IR.findEnvDecl strict n).isSome) do
-          throw <| IO.userError "incorrect bitvector literal declaration metadata"
+          throw <| IO.userError s!"incorrect literal declaration metadata in {port}"
       checkElaboration strict full (some pinned) port idx
       if port == `OmegaInit.Data.Nat.ToString then
         let some i := reference.getModuleIdx? official | throw <| IO.userError "missing pinned natural digit rules"

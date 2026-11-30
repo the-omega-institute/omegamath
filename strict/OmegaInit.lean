@@ -163,7 +163,7 @@ public import OmegaInit.Data.String.ToSlice
 public import OmegaInit.Data.Subtype
 public import OmegaInit.Data.Sum
 public import OmegaInit.Data.ULift
-public import OmegaInit.Data.ToString.Extra
+public import OmegaInit.Data.ToString
 public import OmegaInit.Data.UInt
 public import OmegaInit.Data.UInt.BasicAux
 public import OmegaInit.Data.UInt.Basic

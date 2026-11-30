@@ -155,7 +155,7 @@ public import OmegaInit.Data.String.TakeDrop
 public import OmegaInit.Data.String.ToSlice
 public import OmegaInit.Data.Subtype
 public import OmegaInit.Data.Sum
-public import OmegaInit.Data.ToString.Extra
+public import OmegaInit.Data.ToString
 public import OmegaInit.Data.UInt
 public import OmegaInit.Data.UInt.Basic
 public import OmegaInit.Data.UInt.BasicAux

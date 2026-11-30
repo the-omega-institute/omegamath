@@ -249,7 +249,9 @@ private def project (source output : System.FilePath) (env pinned : Environment)
   let syntaxModule := syntaxModule.filter fun _ => !(Parser.parserExtension.ext.getModuleEntries env idx).isEmpty
   let hasBitVecNotation := owner == `OmegaInit.Data.BitVec.Basic &&
     !(Parser.parserExtension.ext.getModuleEntries env idx).isEmpty
-  if shared.isEmpty && !affected && !hasDefaults && !hasSimp && !hasBitVecNotation && syntaxModule.isNone then return
+  let hasInterpolation := owner == `OmegaInit.Data.ToString.Macro &&
+    !(Parser.parserExtension.ext.getModuleEntries env idx).isEmpty
+  if shared.isEmpty && !affected && !hasDefaults && !hasSimp && !hasBitVecNotation && !hasInterpolation && syntaxModule.isNone then return
   IO.FS.createDirAll path.parent.get!
   let mut outputParts := #[]
   for data in strict, file in parts path, level in #[OLeanLevel.exported,.server,.private] do
@@ -280,7 +282,7 @@ private def project (source output : System.FilePath) (env pinned : Environment)
     let replaced := #[aliasExtension.name, protectedExt.name, reducibilityCoreExt.name, native.name, simp.name]
     -- The host has already imported the pinned global parser. Re-registering it builds
     -- two identical parse trees. Only the strict namespace's scoped parser is additional.
-    let replaced ← if owner == `OmegaInit.Tactics then pure (replaced.push Parser.parserExtension.ext.name)
+    let replaced ← if owner == `OmegaInit.Tactics || hasInterpolation then pure (replaced.push Parser.parserExtension.ext.name)
     else if hasBitVecNotation then do
       let ext := Parser.parserExtension
       for entry in ext.ext.getModuleEntries env idx (level := level) do
@@ -309,6 +311,7 @@ private def project (source output : System.FilePath) (env pinned : Environment)
     let imports := if hasBitVecNotation then
       imports.push {module := `OmegaChecks.InitCompiler.HostedBitVec, isMeta := true}
     else imports
+    let imports := if hasInterpolation then imports.push {module := `OmegaChecks.InitCompiler.HostedInterpolation, isMeta := true} else imports
     let imports := if hasDefaults then
       imports.push {module := `OmegaChecks.InitCompiler.HostedLexDefault, isMeta := true}
     else imports

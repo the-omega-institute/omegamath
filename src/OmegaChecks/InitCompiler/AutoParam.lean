@@ -5,6 +5,7 @@ import OmegaChecks.InitCompiler.HostedLexDefault
 import OmegaChecks.InitCompiler.SubarraySyntax
 import OmegaChecks.InitCompiler.RangeSyntax
 import OmegaChecks.InitCompiler.HostedBitVec
+import OmegaChecks.InitCompiler.HostedInterpolation
 
 /-! Keep the syntax read by the Lean elaborator in its native representation. -/
 
@@ -12,7 +13,7 @@ open Lean
 namespace OmegaChecks.InitCompiler.AutoParam
 
 public def tactic := `OmegaChecks.InitCompiler.HostedLexDefault.tactic
-public def hostedModules := #[`OmegaChecks.InitCompiler.HostedLexDefault, `OmegaChecks.InitCompiler.SubarraySyntax, `OmegaChecks.InitCompiler.HostedBitVec, `OmegaChecks.InitCompiler.RangeSyntax]
+public def hostedModules := #[`OmegaChecks.InitCompiler.HostedLexDefault, `OmegaChecks.InitCompiler.SubarraySyntax, `OmegaChecks.InitCompiler.HostedBitVec, `OmegaChecks.InitCompiler.RangeSyntax, `OmegaChecks.InitCompiler.HostedInterpolation]
 private def sources : Array Import := (hostedModules.push `Init.Data.Nat.Bitwise.Lemmas).map fun m =>
   {module := m, importAll := true}
 
@@ -82,7 +83,7 @@ public def polymorphicRangeMacros := #[
 private def notationRoots (frontend : Name) (rules : Array (Name × Name × Name)) : Array Name :=
   rules.flatMap fun (_, parser, expand) => #[frontend ++ parser, frontend ++ expand]
 
-public def frontendRoots := tactics ++ bitVecFrontend ++
+public def frontendRoots := tactics ++ bitVecFrontend ++ #[`«termS!_», `OmegaChecks.InitCompiler.HostedInterpolation.expand] ++
   notationRoots `OmegaChecks.InitCompiler.SubarraySyntax sliceNotations ++
   notationRoots `OmegaChecks.InitCompiler.RangeSyntax rangeNotations ++ #[rangeBound, indexTactic] ++
   polymorphicRangeMacros.map (·.2.2) ++ indexSupportMacros.map Prod.snd
@@ -261,7 +262,7 @@ public def install : CoreM Unit := do
   let shared := preludeNative isolated
   for (n, code) in ← nativeClosure original do
     if shared.contains n then continue
-    modifyEnv fun env => IR.declMapExt.addEntry (setDeclMeta env n) code
+    modifyEnv fun env => IR.declMapExt.addEntry (declMetaExt.addEntry env n) code
 
 public def annotate (name : Name) (type : Expr) : Expr := Id.run do
   let names := if name == `List.lex then [tactic] else
