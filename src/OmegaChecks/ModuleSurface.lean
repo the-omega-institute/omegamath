@@ -152,7 +152,11 @@ private def finitePatternFind (owner : Name) : Bool :=
     owner == `OmegaInit.Data.String.Lemmas.Pattern.Find.Char
 
 private def hasPinnedGrindPatterns (owner : Name) : Bool :=
-  #[`OmegaInit.Data.BitVec.Lemmas, `OmegaInit.Data.String.Termination, `OmegaInit.Data.Vector.Basic, `OmegaInit.Data.Vector.Lemmas,
+  #[`OmegaInit.Data.BitVec.Lemmas,
+    `OmegaInit.Data.String.Termination,
+    `OmegaInit.Data.Vector.Basic,
+    `OmegaInit.Data.Vector.Lemmas,
+    `OmegaInit.Data.Range.Polymorphic.RangeIterator,
     `OmegaInit.Data.Vector.Algebra,
     `OmegaInit.Data.Vector.Count, `OmegaInit.Data.Vector.Find, `OmegaInit.Data.Vector.Monadic,
     `OmegaInit.Data.Vector.Attach, `OmegaInit.Data.Vector.MapIdx, `OmegaInit.Data.Vector.Range, `OmegaInit.Data.Vector.Zip,

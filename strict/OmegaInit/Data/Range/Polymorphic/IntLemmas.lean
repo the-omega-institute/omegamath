@@ -5,6 +5,7 @@ Authors: Paul Reichert
 -/
 module
 prelude
+import OmegaInit.Omega
 public import OmegaInit.Data.Range.Polymorphic.Int
 public import OmegaInit.Data.Range.Polymorphic.Iterators
 import OmegaInit.Data.Int.Order
@@ -62,3 +63,17 @@ Int.isNone_getElem?_toArray_roc_eq  (0 1 1), (0 2 1)  LEReflection
 Int.isNone_getElem?_toArray_rcc_eq  (0 0 1), (0 1 1)  LEReflection
 Int.isNone_getElem?_toArray_roo_eq  (0 2 1), (0 3 1)  LEReflection
 -/
+
+port_private_declaration Int.induct_rcc_left._proof_1_2 by_constructive_rules keeping_private_names
+port_private_declaration Int.induct_rcc_left._proof_1_3 by_constructive_rules keeping_private_names
+port_private_declaration Int.induct_rcc_left._proof_1_1 by_constructive_rules keeping_private_names
+port_proof Int.induct_rcc_left by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration Int.induct_rco_left._proof_1_3 by_constructive_rules keeping_private_names
+port_private_declaration Int.induct_rco_left._proof_1_2 by_constructive_rules keeping_private_names
+port_private_declaration Int.induct_rco_left._proof_1_1 by_constructive_rules keeping_private_names
+port_proof Int.induct_rco_left by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.induct_roc_left by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration Int.induct_roo_left._proof_1_3 by_constructive_rules keeping_private_names
+port_private_declaration Int.induct_roo_left._proof_1_2 by_constructive_rules keeping_private_names
+port_private_declaration Int.induct_roo_left._proof_1_1 by_constructive_rules keeping_private_names
+port_proof Int.induct_roo_left by_constructive_rules keeping_private_names with_pinned_visibility

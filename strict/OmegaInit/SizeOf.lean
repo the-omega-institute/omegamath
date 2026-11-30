@@ -103,7 +103,10 @@ port_definition String.Pos.Raw._sizeOf_inst
 port_proof String.Pos.Raw.mk.sizeOf_spec by_reflexivity
 
 port_definition Option._sizeOf_1
-port_definition Option._sizeOf_inst
+port_structural_code Option._sizeOf_1 on_arg 3 using
+  fun {α} inst x => Omega.Option.casesOn (motive := fun _ => Nat) x (Nat.succ Nat.zero)
+    (fun a => Nat.add (Nat.succ Nat.zero) (@Omega.SizeOf.sizeOf α inst a))
+port_definition Option._sizeOf_inst with_native_code
 port_proof Option.none.sizeOf_spec by_reflexivity
 port_proof Option.some.sizeOf_spec by_reflexivity
 

@@ -6,6 +6,7 @@ Authors: Paul Reichert
 module
 
 prelude
+import OmegaInit.PropLemmas
 public import OmegaInit.Data.Range.Polymorphic.Iterators
 
 port_proof Std.PRange.UpwardEnumerable.exists_of_succ_le by_constructive_casts
@@ -95,3 +96,49 @@ Std.Roo.forIn'_eq_match    bind_congr
 Std.Roo.forIn'_toArray_eq_forIn'    Std.Roo.forIn'_eq_forIn'_toArray
 Std.Roo.forIn'_toList_eq_forIn'    eq_self
 -/
+
+port_proof Std.PRange.UpwardEnumerable.least.congr_simp by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Std.Rcc.forIn'_eq_ite.match_1 with_native_code keeping_private_names with_pinned_visibility
+port_proof Std.Rcc.mem_succ_succ_iff by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.Rcc.size.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.Rcc.succ_mem_succ_succ_iff by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.Rci.mem_succ_iff by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.Rci.size.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Std.Rxc.Iterator.toList_eq_match.match_1 with_native_code keeping_private_names with_pinned_visibility
+port_alternative_proof Std.Rci.size_eq_match_rci from OmegaChecks.InitPort.Alternatives.Range.ListSize by_constructive_rules keeping_private_names
+port_proof Std.Rci.succ_mem_succ_succ_iff by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.Rco.mem_succ_succ_iff by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.Rco.size.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.Rco.succ_mem_succ_succ_iff by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.Ric.mem_iff_mem_rcc by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.Ric.size.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.Ric.succ_mem_succ_iff by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.Rii.mem_iff_mem_rci by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.Rii.size.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.Rio.mem_iff_mem_rco by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.Rio.mem_succ_iff by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.Rio.size.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.Rio.succ_mem_succ_iff by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Std.Roc.forIn'_eq_match.match_1 with_native_code keeping_private_names with_pinned_visibility
+port_proof Std.Roc.mem_of_mem_of_le by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.Roc.mem_succ_succ_iff by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.Roc.size.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.Roc.succ_mem_succ_succ_iff by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.Roi.mem_of_mem_of_le by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.Roi.mem_succ_iff by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.Roi.size.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.Roi.succ_mem_succ_succ_iff by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.Roo.mem_of_mem_of_le by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.Roo.mem_succ_succ_iff by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.Roo.size.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.Roo.succ_mem_succ_succ_iff by_constructive_rules keeping_private_names with_pinned_visibility
+
+attribute [backward_defeq] Omega.Std.Rco.size.eq_1
+attribute [backward_defeq] Omega.Std.Roi.size.eq_1
+attribute [backward_defeq] Omega.Std.Roo.size.eq_1
+attribute [backward_defeq] Omega.Std.Rcc.size.eq_1
+attribute [backward_defeq] Omega.Std.Rci.size.eq_1
+attribute [backward_defeq] Omega.Std.Ric.size.eq_1
+attribute [backward_defeq] Omega.Std.Rio.size.eq_1
+attribute [backward_defeq] Omega.Std.Roc.size.eq_1
+attribute [backward_defeq] Omega.Std.Rii.size.eq_1
