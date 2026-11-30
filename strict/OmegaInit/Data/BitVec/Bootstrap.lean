@@ -11,6 +11,10 @@ import OmegaInit.Data.Fin.Lemmas
 import OmegaInit.Data.Nat.Order
 import OmegaInit.Data.Order.Lemmas
 import OmegaInit.Omega
+import OmegaInit.Data.Nat.Dvd
+import OmegaInit.Data.Nat.Lemmas
+import OmegaInit.Data.Nat.Div.Lemmas
+import OmegaInit.Grind.Util
 import OmegaInit.Data.Option.Basic
 import OmegaInit.Data.Nat.Bitwise.Lemmas
 
@@ -59,18 +63,49 @@ port_proof BitVec.toNat_cast by_constructive_rules keeping_private_names with_pi
 attribute [defeq] Omega.BitVec.toNat_cast
 port_proof BitVec.toNat_ofNatLT by_reflexivity with_pinned_visibility
 attribute [defeq] Omega.BitVec.toNat_ofNatLT
-attribute [simp] Omega.BitVec.getLsbD_of_ge
-attribute [simp] Omega.BitVec.toNat_ofNat
-attribute [simp] Omega.BitVec.toNat_append
-attribute [simp] Omega.BitVec.toNat_ofBool
-attribute [simp] Omega.BitVec.toNat_cast
-attribute [simp] Omega.BitVec.toNat_ofNatLT
-attribute [simp] Omega.BitVec.toNat_cons
-attribute [simp] Omega.BitVec.toNat_setWidth'
-attribute [simp] Omega.BitVec.toNat_setWidth
-attribute [simp] Omega.BitVec.ofNat_toNat
-attribute [simp] Omega.BitVec.getElem_setWidth
-attribute [simp] Omega.BitVec.cons_msb_setWidth
-attribute [simp] Omega.BitVec.toNat_neg
 
 port_proof BitVec.ofNatLT.congr_simp by_constructive_rules keeping_private_names with_pinned_visibility
+
+port_proof BitVec.ofNatLT_eq_ofNat by_constructive_rules keeping_private_names with_pinned_visibility
+
+port_proof BitVec.cons.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof BitVec.cons_induction by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof BitVec.eq_of_getElem_eq_iff by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof BitVec.getLsbD_ofFin by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof BitVec.getMsbD.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof BitVec.msb.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof BitVec.neg.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof BitVec.setWidth'.congr_simp by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof BitVec.setWidth'.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof BitVec.testBit_toNat by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof BitVec.toNat_ofFin by_constructive_rules keeping_private_names with_pinned_visibility
+
+attribute [defeq] Omega.BitVec.toNat_ofFin
+attribute [defeq] Omega.BitVec.setWidth'.eq_1
+attribute [defeq] Omega.BitVec.msb.eq_1
+attribute [defeq] Omega.BitVec.getLsbD_ofFin
+attribute [defeq] Omega.BitVec.neg.eq_1
+attribute [defeq] Omega.BitVec.getMsbD.eq_1
+attribute [defeq] Omega.BitVec.testBit_toNat
+attribute [backward_defeq] Omega.BitVec.cons.eq_1
+port_private_declaration BitVec.setWidth_neg_of_le._proof_1_4 by_constructive_rules keeping_private_names
+port_private_declaration BitVec.setWidth_neg_of_le._proof_1_3 by_constructive_rules keeping_private_names
+port_private_declaration BitVec.setWidth_neg_of_le._proof_1_2 by_constructive_rules keeping_private_names
+port_private_declaration BitVec.setWidth_neg_of_le._proof_1_1 by_constructive_rules keeping_private_names
+port_proof BitVec.setWidth_neg_of_le by_constructive_rules keeping_private_names with_pinned_visibility
+port_direct_simp_rules
+attribute [elab_as_elim] Omega.BitVec.cons_induction
+port_grind_pattern BitVec.getLsbD_ofFin
+port_grind_pattern BitVec.getLsbD_of_ge
+port_grind_pattern BitVec.toNat_ofNat
+port_ext Omega.BitVec.eq_of_getElem_eq
+port_grind_ext Omega.BitVec.eq_of_getElem_eq
+port_grind_pattern BitVec.toNat_ofBool
+port_grind_pattern BitVec.toNat_cast
+port_grind_pattern BitVec.toNat_ofFin
+port_grind_pattern BitVec.toNat_cons
+port_grind_pattern BitVec.getElem_cons
+port_grind_pattern BitVec.toNat_setWidth'
+port_grind_pattern BitVec.ofNat_toNat
+port_grind_pattern BitVec.toNat_neg
+port_grind_pattern BitVec.setWidth_neg_of_le
