@@ -12,6 +12,9 @@ import OmegaInit.Data.Array.InsertIdx
 import OmegaInit.Data.Array.Lemmas
 import OmegaInit.GetElem
 import OmegaInit.Data.Fin.Basic
+import OmegaInit.Data.Nat.MinMax
+import OmegaInit.Data.Nat.Order
+import OmegaInit.Data.Order.Lemmas
 import OmegaInit.SimpLemmas
 
 port_native_records Vector
@@ -182,3 +185,12 @@ port_definition Vector.foldr with_native_code keeping_private_names with_pinned_
 port_definition Vector.foldl with_native_code keeping_private_names with_pinned_visibility
 port_definition Vector.foldlM with_native_code keeping_private_names with_pinned_visibility
 port_definition Vector.sum with_native_code keeping_private_names with_pinned_visibility
+
+port_private_declaration Vector.mem_toArray_iff.match_1_1 by_constructive_rules keeping_private_names
+port_proof Vector.mem_toArray_iff by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Vector.drop._proof_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Vector.drop with_native_code keeping_private_names with_pinned_visibility
+port_proof Vector.drop_eq_cast_extract._proof_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Vector.drop_eq_cast_extract by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Vector.take._proof_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Vector.take with_native_code keeping_private_names with_pinned_visibility

@@ -11,7 +11,7 @@ namespace Omega.Array
 export _root_.Array (toVector)
 end Omega.Array
 namespace Omega.Vector
-export _root_.Vector (Mem append back casesOn cast eraseIdx extract flatMap flatten foldl foldlM foldr get insertIdx instBEq instGetElemNatLt instHAppendHAddNat instLE instLT instMembership isEqv lex map mk noConfusion noConfusionType ofFn pop prod push rec recOn replicate reverse set size size_toArray sum swap toArray toList)
+export _root_.Vector (Mem append back casesOn cast drop drop_eq_cast_extract eraseIdx extract flatMap flatten foldl foldlM foldr get insertIdx instBEq instGetElemNatLt instHAppendHAddNat instLE instLT instMembership isEqv lex map mem_toArray_iff mk noConfusion noConfusionType ofFn pop prod push rec recOn replicate reverse set size size_toArray sum swap take toArray toList)
 end Omega.Vector
 namespace Omega.Vector.Mem
 export _root_.Vector.Mem (casesOn mk rec recOn val)
