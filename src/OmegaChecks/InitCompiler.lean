@@ -726,8 +726,9 @@ private def namedAlternativeType (src target : Environment) (type : Expr) : Comm
   let name := mkPrivateNameCore owner (omegaName helper)
   let expose := !stx[7].isNone
   if expose then
-    unless !stx[2].isNone && stx[2][0].getAtomVal == "by_reflexivity" &&
-        stx[5].isNone && stx[6].isNone do throwError "expected a reflexive private equation"
+    unless ci.isTheorem && !stx[2].isNone &&
+        ["by_reflexivity", "by_constructive_rules"].contains stx[2][0].getAtomVal &&
+        stx[5].isNone && stx[6].isNone do throwError "expected a checked private theorem"
     let visible ← pinnedEnvironment #[{module := pinned}] .exported
     unless (visible.find? sourceName).any ConstantInfo.isTheorem do
       throwError "the pinned interface hides the private equation"
@@ -814,7 +815,10 @@ private def namedAlternativeType (src target : Environment) (type : Expr) : Comm
               let rule ← Recursion.loadRule
               Recursion.specialize src rule ci t.value (alignNatBranches := true)
             sourceValue src body stx[4]
-      Lean.addDecl (.thmDecl {t with name, type, value, all := [name]})
+      let decl := Declaration.thmDecl {t with name, type, value, all := [name]}
+      if expose then
+        withOptions (fun opts => ResolveName.backward.privateInPublic.set opts true) <| Lean.addDecl decl
+      else Lean.addDecl decl
     | .defnInfo d =>
       unless (sparse || constructive || stx[2].isNone) && stx[4].isNone do throwError "expected a private theorem"
       -- Well-founded mutual recursion compiles to a shared fixpoint and separate,
