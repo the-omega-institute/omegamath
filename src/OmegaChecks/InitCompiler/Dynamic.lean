@@ -42,7 +42,9 @@ private def addHandleDeclaration (api : LogicalHandle.API) (ci : ConstantInfo) :
     pure (LogicalHandle.promise, "omega_io_promise_new")
     else if owner == LogicalHandle.referenceCell.privateOwner then
       pure (LogicalHandle.referenceCell, "omega_st_mk_ref")
-    else throwError "expected the Promise or ST definition module"
+    else if owner == LogicalHandle.macroMethods.privateOwner && stx[1].getId == LogicalHandle.macroMethods.pointed then
+      pure (LogicalHandle.macroMethods, LogicalHandle.macroMethods.nativeAllocator)
+    else throwError "expected a pinned handle in its definition module"
   let src ← officialEnvironment api.owner
   let n := if stx[1].getId == privateToUserName api.pointed then api.pointed else stx[1].getId
   unless n == api.pointed || n == api.allocator do throwErrorAt stx[1] "expected handle carrier or allocator"

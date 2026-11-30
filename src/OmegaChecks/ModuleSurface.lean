@@ -321,6 +321,60 @@ private def checkRangeSyntax (env : Environment) (owner : Name) (idx : ModuleIdx
           registered.any (fun | .global e => e.key == key && e.declName == InitCompiler.AutoParam.rangeBound | _ => false) do
         throw <| IO.userError "incorrect legacy range index tactic"
 
+/-- Check every node of the generated tactic, including hygiene, pre-resolutions and source info. -/
+private def checkRangeExpansion (ref env : Environment) (pinned action key : Name) : IO Unit := do
+  let run (source : Environment) (name : Name) (input : Syntax) := do
+    let f ← IO.ofExcept <| unsafe source.evalConstCheck Macro {} `Lean.Macro name
+    let ctx : Macro.Context := ⟨default, `RangeIndexClient, firstFrontendMacroScope, 0, 256, input⟩
+    match f input ctx default with
+    | .ok stx _ => return stx
+    | .error .. => throw <| IO.userError s!"range macro {name} rejected its registered syntax"
+  let input := Syntax.node .none key #[.atom .none "get_elem_tactic_extensible"]
+  let before ← run ref pinned input
+  let after ← run env action input
+  let names := [`Std.Rcc.mem_iff, `Std.Rco.mem_iff, `Std.Rci.mem_iff,
+    `Std.Roc.mem_iff, `Std.Roo.mem_iff, `Std.Roi.mem_iff,
+    `Std.Ric.mem_iff, `Std.Rio.mem_iff, `Std.Rii.mem_iff, `Vector.size,
+    `Array.size_mkSlice_rco, `Array.size_mkSlice_rcc, `Array.size_mkSlice_rci,
+    `Array.size_mkSlice_roo, `Array.size_mkSlice_roc, `Array.size_mkSlice_roi,
+    `Array.size_mkSlice_rio, `Array.size_mkSlice_ric, `Array.size_mkSlice_rii]
+  let move := fun (n : Name) => if names.contains n.eraseMacroScopes then `Omega ++ n else n
+  let expected := before.rewriteBottomUp fun
+    | .ident info raw n rs => .ident info raw (move n) (rs.map fun
+      | .decl r fields =>
+        let whole := fields.foldl Name.str r
+        .decl (if names.contains whole then `Omega ++ r else move r) fields
+      | .namespace r => .namespace (move r))
+    | other => other
+  unless after.eqWithInfo expected do throw <| IO.userError "polymorphic range tactic expansion mismatch"
+
+/-- Check the copied kernel declaration and the host-facing macro at the same lexical import. -/
+private def checkPolymorphicRangeSyntax (env full : Environment) (idx : ModuleIdx) : IO Unit := do
+  let owner := `Init.Data.Range.Polymorphic.GetElemTactic
+  let ref ← importModules #[{module := owner, importAll := true}] {} (level := .private)
+  let some orig := ref.getModuleIdx? owner | throw <| IO.userError "missing pinned range tactic"
+  let name := InitCompiler.AutoParam.pinnedPolymorphicRangeBound
+  let target := InitKernelPort.portName name
+  let action := InitCompiler.AutoParam.polymorphicRangeBound
+  let key := InitCompiler.AutoParam.indexTactic
+  let ext := Elab.macroAttribute.ext.ext
+  for level in #[OLeanLevel.exported, .server, .private] do
+    let registered := fun (entries : Array (ScopedEnvExtension.Entry KeyedDeclsAttribute.OLeanEntry)) impl =>
+      match entries with
+      | #[.global e] => e.key == key && e.declName == impl
+      | _ => false
+    unless registered (ext.getModuleEntries ref orig (level := level)) name &&
+        registered (ext.getModuleEntries env idx (level := level)) action &&
+        metaExt.getModuleEntries ref orig (level := level) == #[name] &&
+        metaExt.getModuleEntries env idx (level := level) == #[target] do
+      throw <| IO.userError "incorrect polymorphic range index tactic registration"
+  unless ref.getModuleIdxFor? name == some orig && env.getModuleIdxFor? target == some idx &&
+      InitKernelPort.exactDefinition ref full.toKernelEnv name &&
+      env.getModuleIdxFor? action == env.getModuleIdx? `OmegaInit.Tactics &&
+      (IR.findEnvDecl env action).isSome && (IR.findEnvDecl env target).isSome do
+    throw <| IO.userError "incorrect polymorphic range index tactic implementation"
+  checkRangeExpansion ref env name action key
+
 private def hasPinnedListCompilerRule (owner : Name) : Bool :=
   owner == `OmegaInit.Data.List.SplitOn.Basic || owner == `OmegaInit.Data.List.ControlImpl
 
@@ -544,6 +598,8 @@ private def checkElaboration (env full : Environment) (reference? : Option Envir
     throw <| IO.userError s!"unverified public reducibility override for {name} in {owner}"
   let hasRangeSyntax := #[`OmegaInit.Data.Array.Subarray, `OmegaInit.Data.Range.Basic].contains owner
   if hasRangeSyntax then checkRangeSyntax env owner idx
+  let polymorphicRange := owner == `OmegaInit.Data.Range.Polymorphic.GetElemTactic
+  if polymorphicRange then checkPolymorphicRangeSyntax env full idx
   let hasIndexTactic := owner == `OmegaInit.Tactics
   if hasIndexTactic then
     let upstream ← importModules #[{module := `Init.Tactics}] {}
@@ -571,7 +627,7 @@ private def checkElaboration (env full : Environment) (reference? : Option Envir
     let some ref := reference? | throw <| IO.userError "missing pinned bitvector literal registrations"
     checkBitVecNotation env ref idx
   for (kind, count) in extensions do
-    if count != 0 && !(hasIndexTactic && kind == "parser") && !((hasRangeSyntax || owner == `OmegaInit.Data.BitVec.Basic) && (kind == "parser" || kind == "macro")) then
+    if count != 0 && !(polymorphicRange && kind == "macro") && !(hasIndexTactic && kind == "parser") && !((hasRangeSyntax || owner == `OmegaInit.Data.BitVec.Basic) && (kind == "parser" || kind == "macro")) then
       throw <| IO.userError s!"no elaboration correspondence for public {kind} entries in {owner}"
   if hasRangeSyntax then
     let some ref := reference? | throw <| IO.userError "missing pinned notation module"
@@ -593,6 +649,7 @@ private def checkElaboration (env full : Environment) (reference? : Option Envir
   for (ext, entries) in env.header.moduleData[idx]!.entries do
     if InitCompiler.GrindHom.isModule owner && InitCompiler.GrindHom.extension ext then continue
     if hasIndexTactic && ext == Parser.parserExtension.ext.name then continue
+    if polymorphicRange && ext == Elab.macroAttribute.ext.ext.name then continue
     if hasRangeSyntax && #[Parser.parserExtension.ext.name, Elab.macroAttribute.ext.ext.name].contains ext then continue
     if owner == `OmegaInit.Data.BitVec.Basic && #[Parser.parserExtension.ext.name, Elab.macroAttribute.ext.ext.name,
         PrettyPrinter.Delaborator.appUnexpanderAttribute.ext.ext.name].contains ext then continue
@@ -617,7 +674,7 @@ private def checkElaboration (env full : Environment) (reference? : Option Envir
         throw <| IO.userError s!"incorrect specialization exclusions for {owner}"
       continue
     if ext == metaExt.name && !entries.isEmpty then
-      if hasRangeSyntax || #[`OmegaInit.Grind.Injective, `OmegaInit.Data.BitVec.Basic].contains owner then continue
+      if hasRangeSyntax || polymorphicRange || #[`OmegaInit.Grind.Injective, `OmegaInit.Data.BitVec.Basic].contains owner then continue
       let tactics := InitCompiler.AutoParam.frontendRoots
       unless owner == `OmegaInit.Tactics && (metaExt.getModuleEntries env idx).qsort Name.quickLt == tactics.qsort Name.quickLt &&
           tactics.all (fun n => env.getModuleIdxFor? n == some idx) do

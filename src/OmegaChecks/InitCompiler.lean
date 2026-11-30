@@ -69,6 +69,17 @@ builtin_initialize
 @[command_parser, builtin_command_parser] def sliceSyntax := leading_parser
   ("port_subarray_syntax" <|> "port_legacy_range_syntax")
 
+private def addFrontendMacro (kind expanderName : Name) : CoreM Unit := do
+  let macroFn : Macro ← unsafe evalConstCheck Macro `Lean.Macro expanderName
+  macroAttribute.ext.add { key := kind, declName := expanderName, value := macroFn, isBuiltin := false } .global
+
+@[command_parser, builtin_command_parser] def polymorphicRangeSyntax := leading_parser "port_polymorphic_range_index_tactic"
+
+@[builtin_command_elab polymorphicRangeSyntax] def elabPolymorphicRangeSyntax : CommandElab := fun _ => do
+  unless (← getMainModule) == `OmegaInit.Data.Range.Polymorphic.GetElemTactic do
+    throwError "unexpected polymorphic range tactic owner"
+  liftCoreM <| addFrontendMacro AutoParam.indexTactic AutoParam.polymorphicRangeBound
+
 @[builtin_command_elab sliceSyntax] def elabSliceSyntax : CommandElab := fun stx => do
   let subarray := stx[0].getAtomVal == "port_subarray_syntax"
   let owner := if subarray then `OmegaInit.Data.Array.Subarray else `OmegaInit.Data.Range.Basic
@@ -76,9 +87,6 @@ builtin_initialize
   let (frontend, rules) := if subarray then (`OmegaChecks.InitCompiler.SubarraySyntax, AutoParam.sliceNotations)
     else (`OmegaChecks.InitCompiler.RangeSyntax, AutoParam.rangeNotations)
   liftCoreM do
-    let addMacro (kind expanderName : Name) := do
-      let macroFn : Macro ← unsafe evalConstCheck Macro `Lean.Macro expanderName
-      macroAttribute.ext.add { key := kind, declName := expanderName, value := macroFn, isBuiltin := false } .global
     for (kind, parser, expander) in rules do
       let parserName := frontend ++ parser
       unless (← getEnv).contains kind do throwError "missing syntax description {kind}"
@@ -88,8 +96,8 @@ builtin_initialize
       for tk in parser.info.collectTokens [] do Parser.addToken tk .global
       modifyEnv fun env => addSyntaxNodeKind env kind
       parserExtension.add (.parser `term parserName leading parser 1000) .global
-      addMacro kind (frontend ++ expander)
-    unless subarray do addMacro `tacticGet_elem_tactic_extensible AutoParam.rangeBound
+      addFrontendMacro kind (frontend ++ expander)
+    unless subarray do addFrontendMacro `tacticGet_elem_tactic_extensible AutoParam.rangeBound
 
 @[command_parser, builtin_command_parser] def physicalNaturals := leading_parser "port_kernel_naturals"
 @[builtin_command_elab physicalNaturals] def elabPhysicalNaturals : CommandElab := fun _ => installNaturalBootstrap
@@ -262,7 +270,9 @@ private def officialDeclaration (stx : Syntax) (arrayAlternative := false) : Com
       | _ => false
     let smartUnfold := name == Meta.mkSmartUnfoldingNameFor parent &&
       src.getModuleIdxFor? parent == some idx && (src.find? parent).any fun d => d.type.equal info.type
-    unless smartUnfold || simpEquation || sparseElse || fieldDefault || flatCtor || sizeHelper || typeDependency || constructorDependency || equationOperand || usedByDefault || unaryEquation ||
+    let registeredMacro := (macroAttribute.ext.ext.getModuleEntries src idx).any fun
+      | .global entry | .scoped _ entry => entry.declName == name
+    unless registeredMacro || smartUnfold || simpEquation || sparseElse || fieldDefault || flatCtor || sizeHelper || typeDependency || constructorDependency || equationOperand || usedByDefault || unaryEquation ||
         ((src.find? parent).isSome && referencesHelper src parent name [parent]) do
       throwErrorAt stx "expected an official implementation dependency"
   if info.isAxiom || (info.isUnsafe && !(arrayAlternative && InitPort.ArraySafety.isOriginal info false)) || info.isPartial then throwErrorAt stx "inadmissible declaration"

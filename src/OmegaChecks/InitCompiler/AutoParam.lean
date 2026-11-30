@@ -56,12 +56,16 @@ public def rangeNotations := #[
 public def indexTactic := `tacticGet_elem_tactic_extensible
 public def rangeBound := `OmegaChecks.InitCompiler.RangeSyntax.expandIndexBound
 
+public def polymorphicRangeBound := `OmegaChecks.InitCompiler.RangeSyntax.expandRangeIndex
+public def pinnedPolymorphicRangeBound :=
+  `_aux_Init_Data_Range_Polymorphic_GetElemTactic___macroRules_tacticGet_elem_tactic_extensible_1
+
 private def notationRoots (frontend : Name) (rules : Array (Name × Name × Name)) : Array Name :=
   rules.flatMap fun (_, parser, expand) => #[frontend ++ parser, frontend ++ expand]
 
 public def frontendRoots := tactics ++ bitVecFrontend ++
   notationRoots `OmegaChecks.InitCompiler.SubarraySyntax sliceNotations ++
-  notationRoots `OmegaChecks.InitCompiler.RangeSyntax rangeNotations ++ #[rangeBound, indexTactic]
+  notationRoots `OmegaChecks.InitCompiler.RangeSyntax rangeNotations ++ #[rangeBound, polymorphicRangeBound, indexTactic]
 
 /-- Pinned default actions, in the order of each declaration's explicit optional binders.
 The upstream maximum factory also uses the infimum projection in its first default. -/
@@ -227,7 +231,10 @@ public def install : CoreM Unit := do
   let _ ← isolated.toKernelEnv.replay decls
   let _ ← (decls.toList.forM fun (n, _) => addSyntaxConstant decls n).run {}
   for (n, expected) in decls do
-    unless ((← getEnv).setExporting false).find? n == some expected do throwError "syntax declaration differs at {n}"
+    let current ← getEnv
+    let found := (current.setExporting false).find? n <|> current.toKernelEnv.find? n
+    unless found == some expected do
+      throwError "syntax declaration differs at {n}: elaborator {((current.setExporting false).find? n).isSome}, kernel {(current.toKernelEnv.find? n).isSome}"
   -- The interpreter resolves pinned external calls by their original, unprefixed native symbols.
   -- This prelude module contains type annotations and interpreter code only.
   modifyEnv fun e => frontendRoots.foldl markMeta (e.setModulePackage none)
@@ -285,7 +292,7 @@ private def checkNativeSyntax (strict reference : Environment) : IO Unit := do
   let owned := (expected.toList.toArray.map Prod.fst).filter (!shared.contains ·)
   unless marked == owned.qsort Name.quickLt &&
       (metaExt.getModuleEntries strict owner).qsort Name.quickLt == frontendRoots.qsort Name.quickLt do
-    throw <| IO.userError "incorrect native frontend declaration set"
+    throw <| IO.userError s!"incorrect native frontend declaration set: missing {owned.filter (!marked.contains ·)}, extra {marked.filter (!owned.contains ·)}"
   for (name, code) in expected do
     let entries ← if shared.contains name then do
       let some prelude := strict.getModuleIdx? `OmegaInit.Prelude | throw <| IO.userError "missing strict prelude"

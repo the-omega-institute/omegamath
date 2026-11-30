@@ -120,15 +120,7 @@ public import OmegaInit.Data.Prod
 public import OmegaInit.Data.RArray
 public import OmegaInit.Data.Queue
 public import OmegaInit.Data.Range
-public import OmegaInit.Data.Range.Polymorphic.Char
-public import OmegaInit.Data.Range.Polymorphic.Fin
-public import OmegaInit.Data.Range.Polymorphic.IntLemmas
-public import OmegaInit.Data.Range.Polymorphic.Lemmas
-public import OmegaInit.Data.Range.Polymorphic.Map
-public import OmegaInit.Data.Range.Polymorphic.Stream
-public import OmegaInit.Data.Range.Polymorphic.SInt
-public import OmegaInit.Data.Range.Polymorphic.NatLemmas
-public import OmegaInit.Data.Range.Polymorphic.PRange
+public import OmegaInit.Data.Range.Polymorphic
 public import OmegaInit.Data.Array.Subarray.Split
 public import OmegaInit.Data.Slice.Array
 public import OmegaInit.Data.Vector.Stream

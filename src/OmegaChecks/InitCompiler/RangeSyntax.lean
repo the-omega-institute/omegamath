@@ -1,7 +1,10 @@
 module
 prelude
 public import Init.Meta.Defs
+public meta import Lean.Data.Name
+public meta import Init.Data.Range.Polymorphic.GetElemTactic
 import all Init.Data.Range.Basic
+import all Init.Data.Range.Polymorphic.GetElemTactic
 
 /-! The legacy range grammar and its positive-step constructors for strict naturals. -/
 
@@ -48,5 +51,31 @@ public meta def expandBetweenStep : Macro := fun stx =>
 public meta def expandIndexBound : Macro := fun _ => do
   let helper := callee "Omega.Membership.get_elem_helper" `Omega.Membership.get_elem_helper
   `(tactic| (apply $helper; assumption; rfl))
+
+private meta def rangeName (name : Name) :=
+  if Name.isPrefixOf `Vector.size name || Name.isPrefixOf `Array name || Name.isPrefixOf `Std name then `Omega ++ name
+  else name
+
+private meta def translateResolutions : List Syntax.Preresolved → List Syntax.Preresolved := List.map fun
+  | Syntax.Preresolved.decl n fields => .decl (rangeName n) fields
+  | .namespace ns => .namespace (rangeName ns)
+
+mutual
+private meta def translateRangeSyntax : Syntax → Syntax
+  | .missing => .missing
+  | .atom i val => .atom i val
+  | .node i k a => .node i k (translateArgs a)
+  | .ident i r n rs => .ident i r (rangeName n) (translateResolutions rs)
+private meta def translateArgs : Array Syntax → Array Syntax
+  | .mk args => .mk (translateChildren args)
+private meta def translateChildren : List Syntax → List Syntax
+  | [] => []
+  | x :: xs => translateRangeSyntax x :: translateChildren xs
+end
+
+/-- Expand the pinned tactic, resolving its range and slice lemmas against the strict library. -/
+public meta def expandRangeIndex : Macro := fun stx => do
+  let expansion ← _root_._aux_Init_Data_Range_Polymorphic_GetElemTactic___macroRules_tacticGet_elem_tactic_extensible_1 stx
+  return translateRangeSyntax expansion
 
 end OmegaChecks.InitCompiler.RangeSyntax
