@@ -6,6 +6,7 @@ Authors: Leonardo de Moura
 module
 prelude
 public import OmegaInit.Data.Nat.Internal.Linear
+import OmegaInit.Data.List.BasicAux
 import all OmegaInit.Data.List.Basic
 import OmegaInit.SizeOf
 import OmegaInit.Data.Prod
@@ -113,3 +114,21 @@ Nat.Internal.SOM.Expr.add.injEq, Nat.Internal.SOM.Expr.mul.injEq, Nat.Internal.S
 Nat.Internal.SOM.Expr.var.injEq.
 The strict .inj declarations have the pinned types. Both implications of each listed equality are
 checked by hasStrictConstructorIff. -/
+
+port_private_declaration Nat.Internal.SOM.Mon.mul.go.match_1.splitter by_constructive_rules keeping_private_names
+port_private_declaration Nat.Internal.SOM.Mon.mul.go.match_1.eq_2 by_constructive_rules keeping_private_names
+port_private_declaration Nat.Internal.SOM.Mon.mul_denote.go by_constructive_rules keeping_private_names
+port_proof Nat.Internal.SOM.Mon.mul_denote by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof Nat.Internal.SOM.Poly.denote_insertSorted from OmegaChecks.InitPort.Alternatives.NatSOM by_constructive_rules keeping_private_names
+port_private_declaration Nat.Internal.SOM.Poly.mulMon_denote.match_1_1 by_constructive_rules keeping_private_names
+port_private_declaration Nat.Internal.SOM.Poly.mulMon_denote.go._f by_constructive_rules keeping_private_names
+port_private_declaration Nat.Internal.SOM.Poly.mulMon_denote.go by_constructive_rules keeping_private_names
+port_proof Nat.Internal.SOM.Poly.mulMon_denote by_constructive_rules keeping_private_names with_pinned_visibility
+
+port_private_declaration Nat.Internal.SOM.Poly.add_denote.go keeping_private_names from OmegaChecks.InitPort.Alternatives.NatSOM
+port_proof Nat.Internal.SOM.Poly.add_denote by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration Nat.Internal.SOM.Poly.mul_denote.go._f by_constructive_rules keeping_private_names
+port_private_declaration Nat.Internal.SOM.Poly.mul_denote.go by_constructive_rules keeping_private_names
+port_proof Nat.Internal.SOM.Poly.mul_denote by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Nat.Internal.SOM.Expr.toPoly_denote by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Nat.Internal.SOM.Expr.eq_of_toPoly_eq by_constructive_rules keeping_private_names with_pinned_visibility

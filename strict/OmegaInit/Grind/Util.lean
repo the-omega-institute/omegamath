@@ -5,7 +5,10 @@ Authors: Leonardo de Moura
 -/
 module
 prelude
-public import OmegaInit.Prelude
+public import OmegaInit.Data.Cast
+public import OmegaInit.Grind.Tactics
+public meta import OmegaInit.Grind.Tactics
+public meta import OmegaInit.Prelude
 
 /- Open at its pinned type. `Lean.Grind.em` supplies excluded middle for every
 proposition because `alreadyNorm` reduces to its argument. The implication to
@@ -16,3 +19,21 @@ port_proof Lean.Grind.nestedProof_congr
 
 port_definition Lean.Grind.offset with_native_code keeping_private_names with_pinned_visibility
 port_definition Lean.Grind.eqBwdPattern keeping_private_names with_pinned_visibility
+
+port_proof Decidable.isFalse.congr_simp by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Decidable.isTrue.congr_simp by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Lean.Grind.EqMatch keeping_private_names with_pinned_visibility
+port_definition Lean.Grind.Marker with_native_code keeping_private_names with_pinned_visibility
+port_definition Lean.Grind.MatchCond keeping_private_names with_pinned_visibility
+port_definition Lean.Grind.PreMatchCond keeping_private_names with_pinned_visibility
+port_definition Lean.Grind.abstractFn with_native_code keeping_private_names with_pinned_visibility
+port_definition Lean.Grind.alreadyNorm keeping_private_names with_pinned_visibility
+port_definition Lean.Grind.eqMatchUnexpander with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Grind.markerUnexpander with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Grind.matchCondUnexpander with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Grind.natCastUnexpander with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Grind.nestedDecidable with_native_code keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.nestedDecidable_congr by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Lean.Grind.nestedProofUnexpander with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Grind.offsetUnexpander with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Grind.simpMatchDiscrsOnly with_native_code keeping_private_names with_pinned_visibility

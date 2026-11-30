@@ -1109,7 +1109,8 @@ private def checkElaboration (env full : Environment) (reference? : Option Envir
           unless expected.qsort Name.quickLt == actual.qsort Name.quickLt do
             throw <| IO.userError s!"incorrect sorting default tactic registrations in {owner} at {repr level}"
         continue
-      if #[`OmegaInit.Notation, `OmegaInit.Core, `OmegaInit.System.IO, `OmegaInit.Internal.Order.Basic].contains owner || hasBinderSyntax then
+      if #[`OmegaInit.Notation, `OmegaInit.Core, `OmegaInit.System.IO, `OmegaInit.Internal.Order.Basic,
+          `OmegaInit.Grind.Util].contains owner || hasBinderSyntax then
         let ref ← importModules #[{module := counterpart owner, importAll := true}] {} (level := .private)
         let some src := ref.getModuleIdx? (counterpart owner) | throw <| IO.userError "missing notation owner"
         let pinned := (metaExt.getModuleEntries ref src).map InitKernelPort.portName

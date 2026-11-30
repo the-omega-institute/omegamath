@@ -745,7 +745,7 @@ private def namedAlternativeType (src target : Environment) (type : Expr) : Comm
     unless stx[2].isNone && stx[4].isNone && stx[5].isNone do
       throwError "specify only one proof implementation"
     let .thmInfo t := ci | throwErrorAt stx[1] "expected a private theorem"
-    let (_, alt, body) ← checkedAlternative stx[6][1].getId helper true
+    let (model, alt, body) ← checkedAlternative stx[6][1].getId helper true
     let params := (collectLevelParams {} alt.type).params.toList
     let levels := t.levelParams.map Level.param
     unless params.length == levels.length do throwError "different universe binders"
@@ -757,7 +757,7 @@ private def namedAlternativeType (src target : Environment) (type : Expr) : Comm
     liftCoreM <| withoutExporting do
       let value ← match named with
         | some value => pure value
-        | none => translateConstructiveBody src (body.instantiateLevelParams params levels) (← loadConstructiveRules) existing
+        | none => translateConstructiveBody model (body.instantiateLevelParams params levels) (← loadConstructiveRules) existing
       Lean.addDecl (.thmDecl {t with name, type, value, all := [name]})
     return
   unless stx[5].isNone do
