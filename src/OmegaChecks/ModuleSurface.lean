@@ -159,6 +159,8 @@ private def hasPinnedGrindPatterns (owner : Name) : Bool :=
     `OmegaInit.Data.Range.Polymorphic.RangeIterator,
     `OmegaInit.Data.Int.Linear,
     `OmegaInit.Data.Nat.Internal.Linear,
+    `OmegaInit.Data.Option.Lemmas,
+    `OmegaInit.Data.Fin.Lemmas,
     `OmegaInit.Data.Vector.Algebra,
     `OmegaInit.Data.Vector.Count, `OmegaInit.Data.Vector.Find, `OmegaInit.Data.Vector.Monadic,
     `OmegaInit.Data.Vector.Attach, `OmegaInit.Data.Vector.MapIdx, `OmegaInit.Data.Vector.Range, `OmegaInit.Data.Vector.Zip,
@@ -1605,7 +1607,8 @@ private def checkGrindPatterns (strict pinned : Environment) (owner : Name) (idx
   let actual := ext.getModuleEntries strict idx
   if actual.isEmpty && #[`OmegaInit.Data.List.Lemmas, `OmegaInit.Data.List.Nat.Count].contains owner then return
   let source := ext.getModuleEntries pinned officialIdx
-  let expected := if owner == `OmegaInit.Data.BitVec.Lemmas then source.filter fun
+  let expected := if #[`OmegaInit.Data.BitVec.Lemmas, `OmegaInit.Data.Option.Lemmas,
+      `OmegaInit.Data.Fin.Lemmas].contains owner then source.filter fun
       | .global (.ematch t) => t.proof.constName?.any (fun n => strict.contains (InitKernelPort.portName n))
       | _ => true
     else if owner == `OmegaInit.Data.List.Lemmas then source.filter fun

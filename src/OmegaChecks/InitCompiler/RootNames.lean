@@ -175,6 +175,8 @@ public def directSimpModule (owner : Name) : Bool :=
     `OmegaInit.Data.Range.Polymorphic.RangeIterator,
     `OmegaInit.Data.Int.Linear,
     `OmegaInit.Data.Nat.Internal.Linear,
+    `OmegaInit.Data.Option.Lemmas,
+    `OmegaInit.Data.Fin.Lemmas,
     `OmegaInit.Data.String.Lemmas.IsEmpty,
     `OmegaInit.Data.String.Lemmas.Order,
     `OmegaInit.Data.String.Lemmas.FindPos,
