@@ -119,19 +119,29 @@ private def directSimpEntries (source seed : Environment) (idx : ModuleIdx) (own
 
 /-- A generated theorem can make a pinned E-matching rule available after the seed is built.
 Restore the published rules in their original order at each visibility level. -/
-private def grindEntries (source : Environment) (idx : ModuleIdx) (owner : Name)
+private def grindEntries (source seed : Environment) (idx : ModuleIdx) (owner : Name)
     (available : NameSet) (level : OLeanLevel) : IO (Array (Name × Array EnvExtensionEntry)) := do
   let ext := Meta.Grind.grindExt.ext
+  -- A module may register an imported theorem or constructor at its own site.
+  -- Its seed records which of these imported declarations were available here.
+  let mut registered := available
+  if let some old := seed.getModuleIdx? owner then
+    for entry in ext.getModuleEntries seed old (level := level) do
+      match entry with
+      | .global (.ematch rule) =>
+        if let some n := rule.proof.constName? then registered := registered.insert n
+      | .global (.ext n) => registered := registered.insert n
+      | _ => pure ()
   let mut env := (← mkEmptyEnvironment).setMainModule owner
   for entry in ext.getModuleEntries source idx (level := level) do
     match entry with
     | .global (.ematch rule) =>
       let some n := rule.proof.constName? | throw <| IO.userError s!"unnamed grind rule in {owner}"
-      if available.contains (renamed n) then
+      if registered.contains (renamed n) then
         let translated ← IO.ofExcept (OmegaChecks.InitCompiler.GrindPatterns.translate rule)
         env := ext.addEntry env (.global (.ematch translated))
     | .global (.ext n) =>
-      if available.contains (renamed n) then env := ext.addEntry env (.global (.ext (renamed n)))
+      if registered.contains (renamed n) then env := ext.addEntry env (.global (.ext (renamed n)))
     | _ => throw <| IO.userError s!"unexpected grind rule in {owner}"
   let data ← mkModuleData env .private
   return data.entries.filter fun e => e.1 == ext.name
@@ -474,7 +484,7 @@ unsafe def main (args : List String) : IO Unit := do
       if #[`OmegaInit.Data.Fin.Lemmas, `OmegaInit.Data.Option.Lemmas, `OmegaInit.Data.BitVec.Lemmas,
           `OmegaInit.Data.Array.Lemmas, `OmegaInit.Data.List.Lemmas, `OmegaInit.Data.List.Sublist].contains owner then
         entries := entries.filter (fun e => e.1 != Meta.Grind.grindExt.ext.name) ++
-          (← grindEntries source idx owner available level)
+          (← grindEntries source monolith idx owner available level)
       if OmegaChecks.InitCompiler.GrindHom.isModule owner then
         let action := OmegaChecks.InitCompiler.GrindHom.install monolith source idx level
         let initial := (← mkEmptyEnvironment).setMainModule owner
