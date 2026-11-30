@@ -184,21 +184,37 @@ port_proof Std.Rxo.Iterator.isPlausibleSuccessorOf_iff by_constructive_rules kee
 port_proof Std.Rxo.Iterator.isSome_next_of_isPlausibleIndirectOutput by_constructive_rules keeping_private_names with_pinned_visibility
 port_proof Std.Rxo.Iterator.step_eq_step by_constructive_rules keeping_private_names with_pinned_visibility
 
+port_private_declaration Std.Rxc.Iterator.instProductivenessRelation._proof_1 by_constructive_rules keeping_private_names
+port_private_declaration Std.Rxc.Iterator.instProductivenessRelation._proof_2 by_constructive_rules keeping_private_names
+port_private_declaration Std.Rxc.Iterator.instProductivenessRelation by_constructive_rules keeping_private_names
+port_proof Std.Rxc.Iterator.instProductive by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration Std.Rxo.Iterator.instProductivenessRelation._proof_1 by_constructive_rules keeping_private_names
+port_private_declaration Std.Rxo.Iterator.instProductivenessRelation._proof_2 by_constructive_rules keeping_private_names
+port_private_declaration Std.Rxo.Iterator.instProductivenessRelation by_constructive_rules keeping_private_names
+port_proof Std.Rxo.Iterator.instProductive by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration Std.Rxi.Iterator.instProductivenessRelation._proof_2 by_constructive_rules keeping_private_names
+port_private_declaration Std.Rxi.Iterator.instProductivenessRelation._proof_1 by_constructive_rules keeping_private_names
+port_private_declaration Std.Rxi.Iterator.instProductivenessRelation by_constructive_rules keeping_private_names
+port_proof Std.Rxi.Iterator.instProductive by_constructive_rules keeping_private_names with_pinned_visibility
+
 attribute [instance] Omega.Std.Rxc.Iterator._sizeOf_inst
 attribute [instance] Omega.Std.Rxc.instIteratorIteratorIdOfUpwardEnumerableOfDecidableLE
 attribute [instance] Omega.Std.Rxc.Iterator.instFinite
+attribute [instance] Omega.Std.Rxc.Iterator.instProductive
 attribute [instance] Omega.Std.Rxc.Iterator.instIteratorAccess
 attribute [instance] Omega.Std.Rxc.Iterator.instLawfulDeterministicIterator
 attribute [instance] Omega.Std.Rxc.Iterator.instIteratorLoop
 attribute [instance] Omega.Std.Rxo.Iterator._sizeOf_inst
 attribute [instance] Omega.Std.Rxo.instIteratorIteratorIdOfUpwardEnumerableOfDecidableLT
 attribute [instance] Omega.Std.Rxo.Iterator.instFinite
+attribute [instance] Omega.Std.Rxo.Iterator.instProductive
 attribute [instance] Omega.Std.Rxo.Iterator.instIteratorAccess
 attribute [instance] Omega.Std.Rxo.Iterator.instLawfulDeterministicIterator
 attribute [instance] Omega.Std.Rxo.Iterator.instIteratorLoop
 attribute [instance] Omega.Std.Rxi.Iterator._sizeOf_inst
 attribute [instance] Omega.Std.Rxi.instIteratorIteratorIdOfUpwardEnumerable
 attribute [instance] Omega.Std.Rxi.Iterator.instFinite
+attribute [instance] Omega.Std.Rxi.Iterator.instProductive
 attribute [instance] Omega.Std.Rxi.Iterator.instIteratorAccess
 attribute [instance] Omega.Std.Rxi.Iterator.instLawfulDeterministicIterator
 

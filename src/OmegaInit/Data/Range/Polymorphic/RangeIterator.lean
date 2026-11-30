@@ -13,7 +13,7 @@ namespace Omega.Std.Rxc
 export _root_.Std.Rxc (Iterator instIteratorIteratorIdOfUpwardEnumerableOfDecidableLE)
 end Omega.Std.Rxc
 namespace Omega.Std.Rxc.Iterator
-export _root_.Std.Rxc.Iterator (casesOn ctorIdx instFinite instIteratorAccess instIteratorLoop instLawfulDeterministicIterator isPlausibleIndirectOutput_iff isPlausibleOutput_iff isPlausibleOutput_next isPlausibleStep_iff isPlausibleSuccessorOf_iff isSome_next_of_isPlausibleIndirectOutput mk next noConfusion noConfusionType rec recOn step step_eq_monadicStep step_eq_step upperBound)
+export _root_.Std.Rxc.Iterator (casesOn ctorIdx instFinite instIteratorAccess instIteratorLoop instLawfulDeterministicIterator instProductive isPlausibleIndirectOutput_iff isPlausibleOutput_iff isPlausibleOutput_next isPlausibleStep_iff isPlausibleSuccessorOf_iff isSome_next_of_isPlausibleIndirectOutput mk next noConfusion noConfusionType rec recOn step step_eq_monadicStep step_eq_step upperBound)
 end Omega.Std.Rxc.Iterator
 namespace Omega.Std.Rxc.Iterator.Monadic
 export _root_.Std.Rxc.Iterator.Monadic (isPlausibleIndirectOutput_iff isPlausibleOutput_iff isPlausibleOutput_next isPlausibleStep_iff isPlausibleSuccessorOf_iff step step_eq_step)
@@ -22,7 +22,7 @@ namespace Omega.Std.Rxi
 export _root_.Std.Rxi (Iterator instIteratorIteratorIdOfUpwardEnumerable)
 end Omega.Std.Rxi
 namespace Omega.Std.Rxi.Iterator
-export _root_.Std.Rxi.Iterator (casesOn ctorIdx instFinite instIteratorAccess instLawfulDeterministicIterator isPlausibleIndirectOutput_iff isPlausibleOutput_iff isPlausibleOutput_next isPlausibleStep_iff isPlausibleSuccessorOf_iff isSome_next_of_isPlausibleIndirectOutput mk next noConfusion noConfusionType rec recOn step step_eq_monadicStep step_eq_step)
+export _root_.Std.Rxi.Iterator (casesOn ctorIdx instFinite instIteratorAccess instLawfulDeterministicIterator instProductive isPlausibleIndirectOutput_iff isPlausibleOutput_iff isPlausibleOutput_next isPlausibleStep_iff isPlausibleSuccessorOf_iff isSome_next_of_isPlausibleIndirectOutput mk next noConfusion noConfusionType rec recOn step step_eq_monadicStep step_eq_step)
 end Omega.Std.Rxi.Iterator
 namespace Omega.Std.Rxi.Iterator.Monadic
 export _root_.Std.Rxi.Iterator.Monadic (isPlausibleIndirectOutput_iff isPlausibleOutput_iff isPlausibleOutput_next isPlausibleStep_iff isPlausibleSuccessorOf_iff step step_eq_step)
@@ -31,7 +31,7 @@ namespace Omega.Std.Rxo
 export _root_.Std.Rxo (Iterator instIteratorIteratorIdOfUpwardEnumerableOfDecidableLT)
 end Omega.Std.Rxo
 namespace Omega.Std.Rxo.Iterator
-export _root_.Std.Rxo.Iterator (casesOn ctorIdx instFinite instIteratorAccess instIteratorLoop instLawfulDeterministicIterator isPlausibleIndirectOutput_iff isPlausibleOutput_iff isPlausibleOutput_next isPlausibleStep_iff isPlausibleSuccessorOf_iff isSome_next_of_isPlausibleIndirectOutput mk next noConfusion noConfusionType rec recOn step step_eq_monadicStep step_eq_step upperBound)
+export _root_.Std.Rxo.Iterator (casesOn ctorIdx instFinite instIteratorAccess instIteratorLoop instLawfulDeterministicIterator instProductive isPlausibleIndirectOutput_iff isPlausibleOutput_iff isPlausibleOutput_next isPlausibleStep_iff isPlausibleSuccessorOf_iff isSome_next_of_isPlausibleIndirectOutput mk next noConfusion noConfusionType rec recOn step step_eq_monadicStep step_eq_step upperBound)
 end Omega.Std.Rxo.Iterator
 namespace Omega.Std.Rxo.Iterator.Monadic
 export _root_.Std.Rxo.Iterator.Monadic (isPlausibleIndirectOutput_iff isPlausibleOutput_iff isPlausibleOutput_next isPlausibleStep_iff isPlausibleSuccessorOf_iff step step_eq_step)
