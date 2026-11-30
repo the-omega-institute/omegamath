@@ -402,4 +402,41 @@ public theorem List.getLast.eq_def : type_of% @_root_.List.getLast.eq_def := by
   | nil => intro h; exact (h rfl).elim
   | cons a xs => cases xs <;> intro h <;> rfl
 
+public theorem List.append.eq_def : type_of% @_root_.List.append.eq_def := by
+  intro α xs ys
+  cases xs <;> rfl
+
+public theorem List.concat.eq_def : type_of% @_root_.List.concat.eq_def := by
+  intro α xs a
+  cases xs <;> rfl
+
+public theorem List.length.eq_def : type_of% @_root_.List.length.eq_def := by
+  intro α xs
+  cases xs <;> rfl
+
+public theorem List.lengthTRAux.eq_def : type_of% @_root_.List.lengthTRAux.eq_def := by
+  intro α xs n
+  cases xs <;> rfl
+
+public theorem List.map.eq_def : type_of% @_root_.List.map.eq_def := by
+  intro α β f xs
+  cases xs <;> rfl
+
+public theorem List.le_antisymm : type_of% @_root_.List.le_antisymm := by
+  intro α _ tr xs
+  induction xs with
+  | nil =>
+    intro ys _ h₂
+    cases ys with
+    | nil => rfl
+    | cons a as => exact (h₂ (.nil ..)).elim
+  | cons a xs ih =>
+    intro ys h₁ h₂
+    cases ys with
+    | nil => exact (h₁ (.nil ..)).elim
+    | cons b ys =>
+      have same : a = b := tr.trichotomous _ _ (fun ab => h₂ (.rel ab)) (fun ba => h₁ (.rel ba))
+      cases same
+      exact congrArg (a :: ·) (ih (fun lt => h₁ (.cons lt)) (fun lt => h₂ (.cons lt)))
+
 end OmegaChecks.InitPort.Alternatives

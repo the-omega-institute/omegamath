@@ -461,6 +461,11 @@ port_definition List.erase
 port_structural_code List.erase on_arg 2
 port_proof List.erase_cons by_constructive_casts
 
+port_inductive List.Lex.below
+port_proof List.Lex.brecOn
+port_inductive List.Perm.below
+port_proof List.Perm.brecOn
+
 port_inductive List.Sublist.below
 port_proof List.Sublist.brecOn
 
@@ -956,6 +961,12 @@ attribute [instance] Omega.List.instHasSubset
 attribute [instance] Omega.List.instDecidableRelSubsetOfDecidableEq
 attribute [instance] Omega.List.instDecidablePairwise
 attribute [instance] Omega.List.nodupDecidable
+
+port_alternative_proof List.append.eq_def from OmegaChecks.InitPort.Alternatives.List.Endpoints by_constructive_rules
+port_alternative_proof List.concat.eq_def from OmegaChecks.InitPort.Alternatives.List.Endpoints by_constructive_rules
+port_alternative_proof List.length.eq_def from OmegaChecks.InitPort.Alternatives.List.Endpoints by_constructive_rules
+port_alternative_proof List.lengthTRAux.eq_def from OmegaChecks.InitPort.Alternatives.List.Endpoints by_constructive_rules
+port_alternative_proof List.map.eq_def from OmegaChecks.InitPort.Alternatives.List.Endpoints by_constructive_rules
 
 port_direct_simp_rules
 
