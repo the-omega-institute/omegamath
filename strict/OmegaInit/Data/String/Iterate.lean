@@ -10,6 +10,8 @@ public import OmegaInit.Data.String.Basic
 public import OmegaInit.Data.String.FindPos
 public import OmegaInit.Data.Iterators.Combinators.FilterMap
 public import OmegaInit.Data.Iterators.Consumers.Loop
+import all OmegaInit.Data.Iterators.Consumers.Monadic.Loop
+import all OmegaInit.Data.Iterators.Combinators.Monadic.FilterMap
 import OmegaInit.Omega
 public import OmegaInit.PropLemmas
 public import OmegaInit.Data.Nat.Lemmas
@@ -33,10 +35,6 @@ port_definition String.Slice.PosIterator.instIteratorSubtypePosNeEndPosOfPure wi
 port_definition String.Slice.chars.match_1 with_native_code keeping_private_names with_pinned_visibility
 port_definition String.Slice.chars with_native_code keeping_private_names with_pinned_visibility
 port_definition String.chars with_native_code keeping_private_names with_pinned_visibility
-port_alternative_definition String.Slice.foldl from OmegaChecks.InitPort.Alternatives.StringSearch
-port_definition String.foldl with_native_code keeping_private_names with_pinned_visibility
-port_alternative_definition String.Slice.foldr from OmegaChecks.InitPort.Alternatives.StringSearch
-port_definition String.foldr with_native_code keeping_private_names with_pinned_visibility
 port_private_declaration String.Slice.PosIterator.finitenessRelation._proof_1 by_constructive_rules keeping_private_names
 port_private_declaration String.Slice.PosIterator.finitenessRelation._proof_5 by_constructive_rules keeping_private_names
 port_private_declaration String.Slice.PosIterator.finitenessRelation._proof_2 by_constructive_rules keeping_private_names
@@ -68,7 +66,6 @@ port_definition String.revChars with_native_code keeping_private_names with_pinn
 port_definition String.revPositionsFrom with_native_code keeping_private_names with_pinned_visibility
 port_definition String.revPositions with_native_code keeping_private_names with_pinned_visibility
 port_proof Nat.lt_wfRel.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
-port_definition String.Internal.foldlImpl with_native_code keeping_private_names with_pinned_visibility
 port_definition String.Slice.instInhabitedByteIterator.default with_native_code keeping_private_names with_pinned_visibility
 port_definition String.Slice.instInhabitedByteIterator with_native_code keeping_private_names with_pinned_visibility
 port_definition String.Slice.instInhabitedPosIterator.default with_native_code keeping_private_names with_pinned_visibility
@@ -178,3 +175,11 @@ String.Slice.RevPosIterator.mk.injEq
 String.Slice.ByteIterator.mk.injEq
 String.Slice.RevByteIterator.mk.injEq
 -/
+
+port_finite_definition String.Slice.foldl
+attribute [irreducible] Omega.String.Slice.foldl
+port_definition String.foldl with_native_code keeping_private_names with_pinned_visibility
+port_finite_definition String.Slice.foldr
+attribute [irreducible] Omega.String.Slice.foldr
+port_definition String.foldr with_native_code keeping_private_names with_pinned_visibility
+port_definition String.Internal.foldlImpl with_native_code keeping_private_names with_pinned_visibility

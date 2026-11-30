@@ -47,7 +47,8 @@ port_finite_proof String.Slice.toList_positions
 port_proof String.Slice.Model.map_get_positionsFrom_of_splits by_constructive_rules keeping_private_names with_pinned_visibility
 port_proof String.Slice.Model.map_get_positionsFrom_startPos by_constructive_rules keeping_private_names with_pinned_visibility
 port_finite_proof String.Slice.toList_chars
-port_proof String.Slice.foldl_eq_foldl_toList by_reflexivity
+port_private_finite_proof String.Slice.foldl.eq_1
+port_finite_proof String.Slice.foldl_eq_foldl_toList
 port_finite_proof String.foldl_eq_foldl_toList
 port_private_declaration String.Slice.Model.revPositionsFrom._proof_1 by_constructive_rules keeping_private_names
 port_private_declaration String.Slice.Model.revPositionsFrom._proof_2 by_constructive_rules keeping_private_names
@@ -64,7 +65,8 @@ port_finite_proof String.Slice.toList_revPositions
 port_proof String.Slice.Model.map_get_revPositionsFrom_of_splits by_constructive_rules keeping_private_names with_pinned_visibility
 port_proof String.Slice.Model.map_get_revPositionsFrom_endPos by_constructive_rules keeping_private_names with_pinned_visibility
 port_finite_proof String.Slice.toList_revChars
-port_proof String.Slice.foldr_eq_foldr_toList by_reflexivity
+port_private_finite_proof String.Slice.foldr.eq_1
+port_finite_proof String.Slice.foldr_eq_foldr_toList
 port_finite_proof String.foldr_eq_foldr_toList
 -- The public Map._finiteIteratorLoop uses the finiteness of this character iterator.
 -- Erasing that witness recovers the pinned Map.instIteratorLoop at the same call.
@@ -148,9 +150,4 @@ callback case remains open.
 
 String.Slice.Model.mem_positionsFrom._simp_1 and String.Model.mem_positionsFrom._simp_1
 are generated simp proofs of propositional equality. Their pinned implementations
-use propext. Both original membership equivalences are available above.
-
-The private String.Slice.foldl.eq_1 and String.Slice.foldr.eq_1 have pinned
-backward_defeq tags: they reduce to iterator folds. The strict slice folds reduce
-to list folds. Their iterator equations require the list-traversal theorems;
-neither equation can serve as a definitional rewrite for these implementations. -/
+use propext. Both original membership equivalences are available above. -/
