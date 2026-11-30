@@ -12,7 +12,7 @@ namespace Omega.Array
 export _root_.Array (filterSepElems filterSepElemsM getSepElems mapSepElems mapSepElemsM)
 end Omega.Array
 namespace Omega.Lean
-export _root_.Lean (MonadNameGenerator Quote getNGen idBeginEscape idEndEscape instQuoteArrayMkStr1 instQuoteBoolMkStr1 instQuoteListMkStr1 instQuoteNameMkStr1 instQuoteNatNumLitKind instQuoteOfCoeHTCTTSyntaxConsSyntaxNodeKindNil instQuoteProdMkStr1 instQuoteStringStrLitKind instQuoteTermMkStr1 isGreek isIdBeginEscape isIdEndEscape isIdFirst isIdFirstAscii isIdRest isIdRestAscii isLetterLike isNumericSubscript isSubScriptAlnum mkCIdent mkCIdentFrom mkCIdentFromRef mkFreshId mkGroupNode mkHole mkIdent mkIdentFrom mkIdentFromRef mkOptionalNode mkSepArray monadNameGeneratorLift origin quoteNameMk setNGen withHeadRefOnly)
+export _root_.Lean (MonadNameGenerator Quote getNGen idBeginEscape idEndEscape instQuoteArrayMkStr1 instQuoteBoolMkStr1 instQuoteListMkStr1 instQuoteNameMkStr1 instQuoteNatNumLitKind instQuoteOfCoeHTCTTSyntaxConsSyntaxNodeKindNil instQuoteProdMkStr1 instQuoteRawMkStr1 instQuoteStringStrLitKind instQuoteTermMkStr1 isGreek isIdBeginEscape isIdEndEscape isIdFirst isIdFirstAscii isIdRest isIdRestAscii isLetterLike isNumericSubscript isSubScriptAlnum mkCIdent mkCIdentFrom mkCIdentFromRef mkFreshId mkGroupNode mkHole mkIdent mkIdentFrom mkIdentFromRef mkOptionalNode mkSepArray monadNameGeneratorLift origin quoteNameMk setNGen withHeadRefOnly)
 end Omega.Lean
 namespace Omega.Lean.HygieneInfo
 export _root_.Lean.HygieneInfo (mkIdent)
@@ -51,7 +51,7 @@ namespace Omega.Lean.MonadNameGenerator
 export _root_.Lean.MonadNameGenerator (casesOn ctorIdx getNGen mk noConfusion noConfusionType rec recOn setNGen)
 end Omega.Lean.MonadNameGenerator
 namespace Omega.Lean.Name
-export _root_.Lean.Name (appendAfter appendBefore appendIndexAfter eraseSuffix? getRoot instRepr isInaccessibleUserName modifyBase replacePrefix reprPrec)
+export _root_.Lean.Name (appendAfter appendBefore appendIndexAfter capitalize eraseSuffix? getRoot instRepr isInaccessibleUserName modifyBase replacePrefix reprPrec)
 end Omega.Lean.Name
 namespace Omega.Lean.NameGenerator
 export _root_.Lean.NameGenerator (curr mkChild next)
@@ -66,7 +66,7 @@ namespace Omega.Lean.Quote
 export _root_.Lean.Quote (casesOn ctorIdx mk noConfusion noConfusionType quote rec recOn)
 end Omega.Lean.Quote
 namespace Omega.Lean.Syntax
-export _root_.Lean.Syntax (CharLit Command DoElem DoSeq HexNum HygieneInfo Ident Level NameLit NumLit Prec Prio ScientificLit StrLit Tactic Term decodeCharLit decodeNatLitVal? decodeQuotedChar decodeRawStrLitAux decodeScientificLitVal? find? findAux getHead? getOptionalIdent? getSepArgs getSubstring? getTailInfo getTailInfo? getTrailing? getTrailingSize getTrailingTailPos? hasArgs instBEqPreresolved instCoeIdentTSyntaxConsSyntaxNodeKindMkStr4Nil instCoeOutTSepArraySepArray instCoeOutTSepArrayTSyntaxArray instCoeOutTSyntaxArrayArray instCoeTSyntaxArrayOfTSyntax instCoeTSyntaxArrayTSepArray instCoeTermTSyntaxConsSyntaxNodeKindMkStr4Nil isAtom isCharLit? isFieldIdx? isLit? isNatLit? isNone isScientificLit? mkApp mkCApp mkLit mkNameLit mkNatLit mkNumLit mkScientificLit mkSep mkStrLit mkSynthetic setHeadInfo setHeadInfoAux setInfo toNat)
+export _root_.Lean.Syntax (CharLit Command DoElem DoSeq HexNum HygieneInfo Ident Level NameLit NumLit Prec Prio ScientificLit StrLit Tactic Term decodeCharLit decodeNameLit decodeNatLitVal? decodeQuotedChar decodeRawStrLitAux decodeScientificLitVal? decodeStrLit decodeStrLitAux decodeStringGap find? findAux getHead? getOptionalIdent? getSepArgs getSubstring? getTailInfo getTailInfo? getTrailing? getTrailingSize getTrailingTailPos? hasArgs instBEq instBEqPreresolved instBEqTSyntax instCoeIdentTSyntaxConsSyntaxNodeKindMkStr4Nil instCoeOutTSepArraySepArray instCoeOutTSepArrayTSyntaxArray instCoeOutTSyntaxArrayArray instCoeTSyntaxArrayOfTSyntax instCoeTSyntaxArrayTSepArray instCoeTermTSyntaxConsSyntaxNodeKindMkStr4Nil isAtom isCharLit? isFieldIdx? isIdOrAtom? isInterpolatedStrLit? isLit? isNameLit? isNatLit? isNone isScientificLit? isStrLit? isToken mkApp mkCApp mkLit mkNameLit mkNatLit mkNumLit mkScientificLit mkSep mkStrLit mkSynthetic setHeadInfo setHeadInfoAux setInfo splitNameLit structEq toNat)
 end Omega.Lean.Syntax
 namespace Omega.Lean.Syntax.SepArray
 export _root_.Lean.Syntax.SepArray (getElems ofElems ofElemsUsingRef)
@@ -75,8 +75,14 @@ namespace Omega.Lean.Syntax.TSepArray
 export _root_.Lean.Syntax.TSepArray (getElems ofElems push)
 end Omega.Lean.Syntax.TSepArray
 namespace Omega.Lean.TSyntax
-export _root_.Lean.TSyntax (getChar getHexNumSize getHexNumVal getHygieneInfo getId getNat getScientific instCoeCharLitTerm instCoeConsSyntaxNodeKind instCoeConsSyntaxNodeKindNil instCoeDepTermMkIdentIdent instCoeIdentLevel instCoeIdentTerm instCoeNameLitTerm instCoeNumLitPrec instCoeNumLitPrio instCoeNumLitTerm instCoeScientificLitTerm instCoeStrLitTerm)
+export _root_.Lean.TSyntax (expandInterpolatedStr expandInterpolatedStrChunks getChar getDocString getHexNumSize getHexNumVal getHygieneInfo getId getName getNat getScientific getString instCoeCharLitTerm instCoeConsSyntaxNodeKind instCoeConsSyntaxNodeKindNil instCoeDepTermMkIdentIdent instCoeIdentLevel instCoeIdentTerm instCoeNameLitTerm instCoeNumLitPrec instCoeNumLitPrio instCoeNumLitTerm instCoeScientificLitTerm instCoeStrLitTerm)
 end Omega.Lean.TSyntax
 namespace Omega.Lean.TSyntax.Compat
 export _root_.Lean.TSyntax.Compat (instCoeTailArraySyntaxTSepArray instCoeTailArraySyntaxTSyntaxArray instCoeTailSyntax)
 end Omega.Lean.TSyntax.Compat
+namespace Omega.String
+export _root_.String (toName)
+end Omega.String
+namespace Omega.Substring.Raw
+export _root_.Substring.Raw (toName)
+end Omega.Substring.Raw
