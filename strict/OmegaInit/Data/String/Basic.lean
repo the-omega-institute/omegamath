@@ -422,6 +422,8 @@ port_proof String.Slice.Pos.offset_slice by_constructive_rules keeping_private_n
 port_proof String.Slice.Pos.ofSlice_slice by_constructive_rules keeping_private_names with_pinned_visibility
 port_alternative_proof String.Pos.Raw.isValidUTF8_extract_iff from OmegaChecks.InitPort.Alternatives.StringPattern.Encoding by_constructive_rules keeping_private_names
 
+port_proof String.Slice.Pos.sliceFrom_ofSliceFrom by_constructive_rules keeping_private_names with_pinned_visibility
+
 port_direct_simp_rules
 
 attribute [instance] Omega.instDecidableIsValidUTF8

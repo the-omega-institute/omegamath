@@ -7,8 +7,8 @@ public import OmegaInit.Data.List.Monadic
 /-! Namespace aliases to the pinned public interface. -/
 public section
 namespace Omega
-export _root_ (Std.Iter.forIn'_eq_match_step.match_3)
+export _root_ (Std.Iter.findSomeM?_eq_match_step.match_1 Std.Iter.forIn'_eq_match_step.match_3 Std.Iter.length_eq_match_step.match_1)
 end Omega
 namespace Omega.Std.Iter
-export _root_.Std.Iter (fold_eq_forIn fold_eq_match_step foldl_toList forIn'_eq forIn_eq)
+export _root_.Std.Iter (any_eq_forIn any_eq_match_step any_toList findSome?_eq_match_step findSome?_toList fold_eq_forIn fold_eq_match_step foldl_toList forIn'_eq forIn_eq)
 end Omega.Std.Iter

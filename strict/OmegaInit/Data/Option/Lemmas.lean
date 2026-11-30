@@ -240,4 +240,6 @@ port_proof Option.isNone_map by_constructive_rules keeping_private_names with_pi
 
 port_alternative_proof Option.pbind_congr from OmegaChecks.InitPort.Alternatives.Option by_constructive_rules keeping_private_names
 
+port_proof Option.isSome_eq_false_iff by_constructive_rules keeping_private_names with_pinned_visibility
+
 port_defeq_tags

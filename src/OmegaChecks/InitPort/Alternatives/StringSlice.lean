@@ -918,4 +918,22 @@ public theorem String.Slice.RevSplitIterator.finitenessRelation._proof_2 :
     obtain ⟨state'⟩ := it'
     cases state <;> cases state' <;> first | exact valid | exact True.intro | exact False.elim valid
 
+public theorem String.Slice.Pos.sliceFrom_lt_sliceFrom_iff :
+    type_of% @_root_.String.Slice.Pos.sliceFrom_lt_sliceFrom_iff := by
+  intro s p q r hq hr
+  exact _root_.Nat.sub_lt_sub_iff_right (a := q.offset.byteIdx) (b := r.offset.byteIdx)
+    (c := p.offset.byteIdx) hq
+
+public theorem String.Slice.Pos.sliceFrom_le_sliceFrom_iff :
+    type_of% @_root_.String.Slice.Pos.sliceFrom_le_sliceFrom_iff := by
+  intro s p q r hq hr
+  change q.offset.byteIdx - p.offset.byteIdx ≤ r.offset.byteIdx - p.offset.byteIdx ↔
+    q.offset.byteIdx ≤ r.offset.byteIdx
+  constructor
+  · intro h
+    have lifted := _root_.Nat.add_le_add_right h p.offset.byteIdx
+    simpa only [_root_.Nat.sub_add_cancel (show p.offset.byteIdx ≤ q.offset.byteIdx from hq),
+      _root_.Nat.sub_add_cancel (show p.offset.byteIdx ≤ r.offset.byteIdx from hr)] using lifted
+  · exact fun h => _root_.Nat.sub_le_sub_right h _
+
 end OmegaChecks.InitPort.Alternatives

@@ -8,13 +8,13 @@ public import OmegaInit.Data.String.Pattern.Basic
 /-! Namespace aliases to the pinned public interface. -/
 public section
 namespace Omega.String.Slice.Pattern.Model
-export _root_.String.Slice.Pattern.Model (IsLongestMatch IsLongestMatchAt IsLongestMatchAtChain IsLongestRevMatch IsLongestRevMatchAt IsLongestRevMatchAtChain IsMatch IsRevMatch IsValidRevSearchFrom IsValidSearchFrom LawfulBackwardPatternModel LawfulForwardPatternModel MatchesAt NoPrefixPatternModel NoSuffixPatternModel PatternModel RevMatchesAt StrictPatternModel isLongestMatchAt_iff isLongestMatch_iff isLongestMatch_iff_isMatch isLongestRevMatchAt_iff isLongestRevMatch_iff isLongestRevMatch_iff_isRevMatch isMatch_iff isMatch_iff_exists_splits isRevMatch_iff isRevMatch_iff_exists_splits matchesAt_iff_exists_isLongestMatchAt not_matches_empty revMatchesAt_iff_exists_isLongestRevMatchAt)
+export _root_.String.Slice.Pattern.Model (IsLongestMatch IsLongestMatchAt IsLongestMatchAtChain IsLongestRevMatch IsLongestRevMatchAt IsLongestRevMatchAtChain IsMatch IsRevMatch IsValidRevSearchFrom IsValidSearchFrom LawfulBackwardPatternModel LawfulForwardPatternModel LawfulToForwardSearcherModel MatchesAt NoPrefixPatternModel NoSuffixPatternModel PatternModel RevMatchesAt StrictPatternModel isLongestMatchAt_iff isLongestMatchAt_iff_isLongestMatchAt_ofSliceFrom isLongestMatch_iff isLongestMatch_iff_isMatch isLongestRevMatchAt_iff isLongestRevMatch_iff isLongestRevMatch_iff_isRevMatch isMatch_iff isMatch_iff_exists_splits isRevMatch_iff isRevMatch_iff_exists_splits matchesAt_iff_exists_isLongestMatchAt matchesAt_iff_matchesAt_ofSliceFrom not_matchesAt_endPos not_matches_empty revMatchesAt_iff_exists_isLongestRevMatchAt)
 end Omega.String.Slice.Pattern.Model
 namespace Omega.String.Slice.Pattern.Model.IsLongestMatch
-export _root_.String.Slice.Pattern.Model.IsLongestMatch (casesOn isMatch mk not_isMatch rec recOn)
+export _root_.String.Slice.Pattern.Model.IsLongestMatch (casesOn isMatch mk ne_startPos not_isMatch rec recOn)
 end Omega.String.Slice.Pattern.Model.IsLongestMatch
 namespace Omega.String.Slice.Pattern.Model.IsLongestMatchAt
-export _root_.String.Slice.Pattern.Model.IsLongestMatchAt (casesOn isLongestMatch_sliceFrom le mk rec recOn)
+export _root_.String.Slice.Pattern.Model.IsLongestMatchAt (casesOn isLongestMatch_sliceFrom le lt matchesAt mk rec recOn)
 end Omega.String.Slice.Pattern.Model.IsLongestMatchAt
 namespace Omega.String.Slice.Pattern.Model.IsLongestMatchAtChain
 export _root_.String.Slice.Pattern.Model.IsLongestMatchAtChain (casesOn cons le nil rec recOn)
@@ -29,7 +29,7 @@ namespace Omega.String.Slice.Pattern.Model.IsLongestRevMatchAtChain
 export _root_.String.Slice.Pattern.Model.IsLongestRevMatchAtChain (casesOn cons le nil rec recOn)
 end Omega.String.Slice.Pattern.Model.IsLongestRevMatchAtChain
 namespace Omega.String.Slice.Pattern.Model.IsMatch
-export _root_.String.Slice.Pattern.Model.IsMatch (casesOn matches_copy mk rec recOn)
+export _root_.String.Slice.Pattern.Model.IsMatch (casesOn matches_copy mk ne_startPos rec recOn)
 end Omega.String.Slice.Pattern.Model.IsMatch
 namespace Omega.String.Slice.Pattern.Model.IsRevMatch
 export _root_.String.Slice.Pattern.Model.IsRevMatch (casesOn matches_copy mk rec recOn)
@@ -46,6 +46,9 @@ end Omega.String.Slice.Pattern.Model.LawfulBackwardPatternModel
 namespace Omega.String.Slice.Pattern.Model.LawfulForwardPatternModel
 export _root_.String.Slice.Pattern.Model.LawfulForwardPatternModel (casesOn mk rec recOn skipPrefix?_eq_some_iff toLawfulForwardPattern)
 end Omega.String.Slice.Pattern.Model.LawfulForwardPatternModel
+namespace Omega.String.Slice.Pattern.Model.LawfulToForwardSearcherModel
+export _root_.String.Slice.Pattern.Model.LawfulToForwardSearcherModel (casesOn isValidSearchFrom_toList mk rec recOn)
+end Omega.String.Slice.Pattern.Model.LawfulToForwardSearcherModel
 namespace Omega.String.Slice.Pattern.Model.MatchesAt
 export _root_.String.Slice.Pattern.Model.MatchesAt (casesOn exists_isLongestMatchAt mk rec recOn)
 end Omega.String.Slice.Pattern.Model.MatchesAt

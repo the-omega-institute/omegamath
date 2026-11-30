@@ -95,4 +95,26 @@ port_proof String.Slice.Pattern.Model.IsLongestRevMatchAtChain.le by_constructiv
 port_inductive String.Slice.Pattern.Model.IsValidRevSearchFrom
 port_inductive String.Slice.Pattern.Model.IsValidSearchFrom
 
+namespace Omega.String.Slice.Pattern.Model
+
+public class LawfulToForwardSearcherModel {ρ : Type} (pat : ρ) [PatternModel pat]
+    {σ : Omega.String.Slice → Type} [ToForwardSearcher pat σ]
+    [∀ s, Omega.Std.Iterator (σ s) Omega.Id (SearchStep s)]
+    [∀ s, Omega.Std.Iterators.Finite (σ s) Omega.Id] : Prop where
+  isValidSearchFrom_toList (s : Omega.String.Slice) :
+    IsValidSearchFrom pat s.startPos
+      (Omega.Std.Iter.Total.toList ⟨ToForwardSearcher.toSearcher pat s⟩)
+
+end Omega.String.Slice.Pattern.Model
+port_proof String.Slice.Pattern.Model.IsMatch.ne_startPos by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.Slice.Pattern.Model.IsLongestMatch.ne_startPos by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.Slice.Pattern.Model.IsLongestMatchAt.lt by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof String.Slice.Pattern.Model.not_matchesAt_endPos from OmegaChecks.InitPort.Alternatives.StringSearch by_constructive_rules keeping_private_names
+port_proof String.Slice.Pattern.Model.IsLongestMatchAt.matchesAt by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration String.Slice.Pattern.Model.isLongestMatch_of_eq by_constructive_rules keeping_private_names
+port_private_declaration String.Slice.Pattern.Model.isLongestMatchAt_iff_isLongestMatchAt_ofSliceFrom._proof_1_2 by_constructive_rules keeping_private_names
+port_private_declaration String.Slice.Pattern.Model.isLongestMatchAt_iff_isLongestMatchAt_ofSliceFrom._proof_1_3 by_constructive_rules keeping_private_names
+port_proof String.Slice.Pattern.Model.isLongestMatchAt_iff_isLongestMatchAt_ofSliceFrom by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.Slice.Pattern.Model.matchesAt_iff_matchesAt_ofSliceFrom by_constructive_rules keeping_private_names with_pinned_visibility
+
 port_defeq_tags
