@@ -215,6 +215,7 @@ public import OmegaInit.Grind.Module
 public import OmegaInit.Grind.Norm
 public import OmegaInit.Grind.Offset
 public import OmegaInit.Grind.Order
+public import OmegaInit.Grind.Ordered
 public import OmegaInit.Grind.Ordered.Field
 public import OmegaInit.Grind.Ordered.Int
 public import OmegaInit.Grind.Ordered.Module
@@ -230,6 +231,7 @@ public import OmegaInit.Grind.Ring.Field
 public import OmegaInit.Grind.Ring.OfScientific
 public import OmegaInit.Grind.ToInt
 public import OmegaInit.Grind.Util
+public import OmegaInit.GrindInstances
 public import OmegaInit.GrindInstances.Nat
 public import OmegaInit.GrindInstances.Ring.BitVec
 public import OmegaInit.GrindInstances.Ring.Fin

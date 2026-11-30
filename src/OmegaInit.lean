@@ -16,8 +16,8 @@ public import OmegaInit.Control.Reader
 public import OmegaInit.Control.State
 public import OmegaInit.Control.StateCps
 public import OmegaInit.Control.StateRef
-public import OmegaInit.Core
 public import OmegaInit.Conv
+public import OmegaInit.Core
 public import OmegaInit.Data.AC
 public import OmegaInit.Data.Array.Attach
 public import OmegaInit.Data.Array.BasicAux
@@ -208,6 +208,7 @@ public import OmegaInit.Grind.Module
 public import OmegaInit.Grind.Norm
 public import OmegaInit.Grind.Offset
 public import OmegaInit.Grind.Order
+public import OmegaInit.Grind.Ordered
 public import OmegaInit.Grind.Ordered.Field
 public import OmegaInit.Grind.Ordered.Int
 public import OmegaInit.Grind.Ordered.Module
@@ -223,6 +224,7 @@ public import OmegaInit.Grind.Ring.Field
 public import OmegaInit.Grind.Ring.OfScientific
 public import OmegaInit.Grind.ToInt
 public import OmegaInit.Grind.Util
+public import OmegaInit.GrindInstances
 public import OmegaInit.GrindInstances.Nat
 public import OmegaInit.GrindInstances.Ring.BitVec
 public import OmegaInit.GrindInstances.Ring.Fin
