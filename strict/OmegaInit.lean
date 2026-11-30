@@ -124,7 +124,7 @@ public import OmegaInit.Data.Option.Array
 public import OmegaInit.Data.Option
 public import OmegaInit.Data.Option.Attach
 public import OmegaInit.Data.Iterators
-public import OmegaInit.Data.Rat.Basic
+public import OmegaInit.Data.Rat
 public import OmegaInit.Data.Option.Basic
 public import OmegaInit.Data.Option.BasicAux
 public import OmegaInit.Data.Option.Coe

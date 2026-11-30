@@ -8,6 +8,7 @@ prelude
 public import OmegaInit.Data.Int.Basic
 public import OmegaInit.Data.RArray
 import OmegaInit.Data.Int.Lemmas
+import OmegaInit.Data.Int.Gcd
 import OmegaInit.Data.Bool
 import OmegaInit.Data.Int.LemmasAux
 import all OmegaInit.Data.Nat.Bitwise.Basic
@@ -202,3 +203,5 @@ chooses a divisor strictly greater than the absolute difference of the literals.
 Int.Internal.Linear.eq_eq_false Int.Internal.Linear.eq_eq_true
 Int.Internal.Linear.le_eq_false Int.Internal.Linear.le_eq_true
 -/
+
+port_proof Int.gcd.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility

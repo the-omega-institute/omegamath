@@ -558,4 +558,8 @@ attribute [defeq] Omega.Int.add_neg_eq_sub
 
 port_proof Int.neg_eq_zero by_constructive_rules keeping_private_names with_pinned_visibility
 
+port_proof Int.neg_one_mul by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.negSucc_sub_one by_reflexivity with_pinned_visibility
+attribute [defeq] Omega.Int.negSucc_sub_one
+
 port_direct_simp_rules

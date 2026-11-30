@@ -972,3 +972,11 @@ port_proof Nat.mul_le_mul_right_iff by_constructive_rules keeping_private_names 
 namespace Nat
 export _root_.Omega.Nat (mul_le_mul_right_iff)
 end Nat
+
+port_proof Nat.one_ne_zero by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration Nat.exists_eq_succ_of_ne_zero.match_1_1 by_constructive_rules keeping_private_names
+port_proof Nat.exists_eq_succ_of_ne_zero by_constructive_rules keeping_private_names with_pinned_visibility
+
+namespace Nat
+export _root_.Omega.Nat (exists_eq_succ_of_ne_zero one_ne_zero)
+end Nat

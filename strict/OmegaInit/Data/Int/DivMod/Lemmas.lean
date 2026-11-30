@@ -190,6 +190,31 @@ port_proof Int.bmod_eq_zero_of_dvd by_constructive_rules keeping_private_names w
 port_proof Int.dvd_of_bmod_eq_zero by_constructive_rules keeping_private_names with_pinned_visibility
 port_proof Int.dvd_iff_bmod_eq_zero by_constructive_rules keeping_private_names with_pinned_visibility
 
+port_private_declaration Int.mul_ediv_mul_of_pos.match_1_1 by_constructive_rules keeping_private_names
+port_private_declaration Int.mul_ediv_mul_of_pos.match_1_3 by_constructive_rules keeping_private_names
+port_proof Int.mul_ediv_mul_of_pos by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.mul_tdiv_cancel_of_tmod_eq_zero by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.tdiv_mul_cancel_of_tmod_eq_zero by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.tdiv_eq_ediv_of_dvd by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.mul_tdiv_cancel by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration Int.tmod_zero.match_1_1 by_constructive_rules keeping_private_names
+port_proof Int.tmod_zero by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.mul_tmod_left by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.mul_tmod_right by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration Int.tmod_eq_zero_of_dvd.match_1_1 by_constructive_rules keeping_private_names
+port_proof Int.tmod_eq_zero_of_dvd by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.tdiv_mul_cancel by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.lt_mul_of_ediv_lt by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.ediv_lt_iff_lt_mul by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration Int.ediv_le_iff_le_mul._proof_1_1 using
+  fun {k x y} reject =>
+    reject (Omega.Iff.of_eq (Omega.congrArg (fun t => Omega.Int.lt x (Omega.Int.add (Omega.Int.mul y k) t))
+      (Omega.Int.one_mul k)))
+port_proof Int.ediv_le_iff_le_mul by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.lt_ediv_mul by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.mul_lt_mul_right by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.ediv_self by_constructive_rules keeping_private_names with_pinned_visibility
+
 port_direct_simp_rules
 
 /- Open: Int.dvd_eq_true_of_mod_eq_zero requires (a ∣ b) = True whenever a ∣ b.

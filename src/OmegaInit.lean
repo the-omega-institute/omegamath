@@ -138,7 +138,7 @@ public import OmegaInit.Data.RArray
 public import OmegaInit.Data.Random
 public import OmegaInit.Data.Range
 public import OmegaInit.Data.Range.Polymorphic
-public import OmegaInit.Data.Rat.Basic
+public import OmegaInit.Data.Rat
 public import OmegaInit.Data.SInt
 public import OmegaInit.Data.SInt.Float
 public import OmegaInit.Data.SInt.Float32
@@ -251,8 +251,8 @@ public import OmegaInit.System.IOError
 public import OmegaInit.System.Platform
 public import OmegaInit.System.Promise
 public import OmegaInit.System.ST
-public import OmegaInit.Task
 public import OmegaInit.TacticsExtra
+public import OmegaInit.Task
 public import OmegaInit.WF
 public import OmegaInit.WFExtrinsicFix
 public import OmegaInit.While
