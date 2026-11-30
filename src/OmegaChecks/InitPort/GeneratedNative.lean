@@ -534,6 +534,10 @@ private unsafe def install (source publicSource : Environment) (lib out : System
             `Omega.System.Platform.getIsLinux, `Omega.System.Platform.getIsEmscripten, `Omega.System.Platform.getTarget,
             `Omega.System.Platform.Internal.getHardwareConcurrency]
         | `OmegaInit.Util => #[`Omega.ptrAddrUnsafe]
+        | `OmegaInit.Data.Nat.PowMod => #[`Omega.Nat.powMod]
+        | `OmegaInit.ShareCommon => #[`Omega.ShareCommon.shareCommon']
+        | `OmegaInit.Dynamic => OmegaChecks.InitPort.DynamicValue.operations.toArray.map fun op =>
+            InitKernelPort.portName (OmegaChecks.InitPort.DynamicValue.implementation op)
         | `OmegaInit.Data.Array.Set => #[`Omega.Array.set, `Omega.Array.set!]
         | `OmegaInit.Data.Array.Basic => #[`Omega.Array.swap]
         | `OmegaInit.Data.Array.BasicAux => #[`Omega.Array.mapMonoM, `Omega.Array.mapMono]
