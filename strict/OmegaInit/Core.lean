@@ -1220,3 +1220,25 @@ port_definition Union.ctorIdx with_pinned_visibility
 port_definition Union.noConfusionType with_pinned_visibility
 port_definition Union.noConfusion with_pinned_visibility
 port_definition Union.mk.noConfusion with_pinned_visibility
+
+port_proof BitVec.ofFin.inj by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof ByteArray.mk.inj by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Except.error.inj by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Except.ok.inj by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof MProd.mk.inj by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof PProd.mk.inj by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof PULift.up.inj by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.ofByteArray.inj by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof EStateM.Result.error.inj by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof EStateM.Result.ok.inj by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Substring.Raw.mk.inj by_constructive_rules keeping_private_names with_pinned_visibility
+port_inductive Relation.TransGen.below
+port_proof Relation.TransGen.brecOn by_constructive_rules keeping_private_names with_pinned_visibility
+
+namespace PProd.mk
+export _root_.Omega.PProd.mk (inj)
+end PProd.mk
+
+namespace PULift.up
+export _root_.Omega.PULift.up (inj)
+end PULift.up
