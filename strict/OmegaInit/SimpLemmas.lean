@@ -183,12 +183,21 @@ instLawfulIdentityOrFalse require equalities of propositions in their fields.
 Together, and_self, eq_true and the two contextual conjunction equality rules
 in Init.PropLemmas are equivalent to propext by conjunctionRulesIffPropext.
 
-forall_congr, forall_false, forall_prop_domain_congr, implies_congr_ctx,
-implies_dep_congr_ctx and pi_congr equate quantified types. Their conclusions
-include equalities between function types with varying fibers. Lean.arrow_true,
-Lean.arrow_true_congr, Lean.false_arrow, Lean.false_arrow_congr, Lean.true_arrow,
-Lean.true_arrow_congr, Lean.true_arrow_congr_left and Lean.true_arrow_congr_right
-identify the pinned Arrow type with a proposition.
+forall_congr is pi_congr specialized to proposition fibers. At a proposition
+domain, forall_congr and forall_prop_domain_congr imply one another. The latter
+implies implies_dep_congr_ctx, which implies implies_congr_ctx. Each contextual
+rule identifies the corresponding universally quantified families over False.
+When the antecedent is inhabited the dependent contextual rule is constructive.
+forall_false is equivalent to the dependent empty-domain equalities together
+with (¬ False) = True. false_implies has the same characterization for constant
+families. See ArrowNormalization in
+OmegaChecks.InitInventory.EqualityNormalization.
+
+ArrowNormalization also proves the full Lean.true_arrow, Lean.true_arrow_congr,
+Lean.true_arrow_congr_left and Lean.true_arrow_congr_right types equivalent to
+true_implies. Lean.false_arrow and Lean.false_arrow_congr are equivalent to
+false_implies. Lean.arrow_true and Lean.arrow_true_congr are equivalent to
+implies_true at every domain universe.
 
 eq_true and eq_true_of_decide identify inhabited propositions with True. eq_false,
 eq_false' and eq_false_of_decide identify refuted propositions with False. The

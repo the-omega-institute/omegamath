@@ -219,6 +219,41 @@ theorem propextFromLeftIffIte (h : type_of% (@left_iff_ite_iff)) : type_of% (@pr
 theorem propextFromRightIffIte (h : type_of% (@right_iff_ite_iff)) : type_of% (@propext) :=
   fun {a b} eqv => (@h True (.isTrue trivial) b a).mp eqv trivial
 
+/-- The four pinned rules recover proposition extensionality on the branch where the
+conditional selects the other proposition. Conversely, that principle and case analysis
+on the supplied decision suffice for every branch. -/
+theorem iteIffLeftIffPropext : (type_of% @ite_iff_left_iff) ↔ (type_of% @propext) := by
+  constructor
+  · exact fun rule => @propextFromIteIffLeft rule
+  · intro ext p decision x y
+    cases decision with
+    | isTrue hp => exact ⟨fun _ hn => (hn hp).elim, fun _ => Iff.rfl⟩
+    | isFalse hn => exact ⟨fun eqv _ => ext eqv, fun h => Iff.of_eq (h hn)⟩
+
+theorem iteIffRightIffPropext : (type_of% @ite_iff_right_iff) ↔ (type_of% @propext) := by
+  constructor
+  · exact fun rule => @propextFromIteIffRight rule
+  · intro ext p decision x y
+    cases decision with
+    | isTrue hp => exact ⟨fun eqv _ => ext eqv, fun h => Iff.of_eq (h hp)⟩
+    | isFalse hn => exact ⟨fun _ hp => (hn hp).elim, fun _ => Iff.rfl⟩
+
+theorem leftIffIteIffPropext : (type_of% @left_iff_ite_iff) ↔ (type_of% @propext) := by
+  constructor
+  · exact fun rule => @propextFromLeftIffIte rule
+  · intro ext p decision x y
+    cases decision with
+    | isTrue hp => exact ⟨fun _ hn => (hn hp).elim, fun _ => Iff.rfl⟩
+    | isFalse hn => exact ⟨fun eqv _ => ext eqv, fun h => Iff.of_eq (h hn)⟩
+
+theorem rightIffIteIffPropext : (type_of% @right_iff_ite_iff) ↔ (type_of% @propext) := by
+  constructor
+  · exact fun rule => @propextFromRightIffIte rule
+  · intro ext p decision x y
+    cases decision with
+    | isTrue hp => exact ⟨fun eqv _ => ext eqv, fun h => Iff.of_eq (h hp)⟩
+    | isFalse hn => exact ⟨fun _ hp => (hn hp).elim, fun _ => Iff.rfl⟩
+
 theorem propextFromGrindIffEq (h : type_of% (@Lean.Grind.iff_eq)) : type_of% (@propext) :=
   fun {a b} eqv => (h a b).mp eqv
 

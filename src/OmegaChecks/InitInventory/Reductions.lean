@@ -251,6 +251,12 @@ private def replayWitnesses (env : Environment) : IO Unit := do
      ``QuotientDecision.soundFromAgreement, ``QuotientDecision.funextOfPositiveDecision] ++
     [``ClassicalOrderDecisions.fromLawfulBEq, ``ClassicalOrderDecisions.fromLawfulOrd,
       ``ClassicalOrderDecisions.lawfulEqualityResults, ``ClassicalOrderDecisions.lawfulOrderingResults] ++
+    ArrowNormalization.witnesses.map (fun row => row.2.2) ++
+    [``ArrowNormalization.forallFalseIff, ``ArrowNormalization.falseImpliesIff,
+     ``ArrowNormalization.propDomainIff, ``ArrowNormalization.propFiberIff,
+     ``ArrowNormalization.dependentOfPropDomain, ``ArrowNormalization.contextualOfDependent,
+     ``ArrowNormalization.dependentOfInhabited, ``iteIffLeftIffPropext, ``iteIffRightIffPropext,
+     ``leftIffIteIffPropext, ``rightIffIteIffPropext] ++
     ContainerEquality.witnesses.map (fun row => row.2.2) ++
     [``ConstructorNormalization.propextOfDecision, ``ConstructorNormalization.successorIffAddCancel,
      ``ConstructorNormalization.consIffPrefixEquality, ``ConstructorNormalization.addCancelOfSucc,

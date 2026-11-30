@@ -1,5 +1,6 @@
 module
 public import Lean
+import all Init.SimpLemmas
 
 /-! Zero-axiom reductions of pinned Boolean, numeric and constructor equality rules. -/
 
@@ -816,5 +817,113 @@ run_cmd
     unless (← collectAxioms name).isEmpty do throwError "integer comparison witness {name} uses axioms"
 
 end IntegerComparison
+
+namespace ArrowNormalization
+
+theorem trueArrowIff : (type_of% @Lean.true_arrow) ↔ (type_of% @true_implies) := ⟨id, id⟩
+
+theorem trueCongrLeftIff : (type_of% @Lean.true_arrow_congr_left) ↔ (type_of% @true_implies) := by
+  constructor
+  · exact fun rule q => rule True q rfl
+  · intro rule p q hp
+    cases hp
+    exact rule q
+
+theorem trueCongrRightIff : (type_of% @Lean.true_arrow_congr_right) ↔ (type_of% @true_implies) := by
+  constructor
+  · exact fun rule q => rule q q rfl
+  · exact fun rule q _ hq => (rule q).trans hq
+
+theorem trueCongrIff : (type_of% @Lean.true_arrow_congr) ↔ (type_of% @true_implies) := by
+  constructor
+  · exact fun rule q => rule True q q rfl rfl
+  · intro rule p q q' hp hq
+    cases hp
+    exact (rule q).trans hq
+
+theorem falseArrowIff : (type_of% @Lean.false_arrow) ↔ (type_of% @false_implies) := ⟨id, id⟩
+
+theorem falseCongrIff : (type_of% @Lean.false_arrow_congr) ↔ (type_of% @false_implies) := by
+  constructor
+  · exact fun rule q => rule False q rfl
+  · intro rule p q hp
+    cases hp
+    exact rule q
+
+theorem arrowTrueIff : (type_of% @Lean.arrow_true.{u}) ↔ (type_of% @implies_true.{u}) := ⟨id, id⟩
+
+theorem arrowTrueCongrIff : (type_of% @Lean.arrow_true_congr.{u}) ↔ (type_of% @implies_true.{u}) := by
+  constructor
+  · exact fun rule α => rule α True rfl
+  · intro rule α p hp
+    cases hp
+    exact rule α
+
+/-- With an empty domain, even pointwise equality between arbitrary fibers is vacuous. -/
+def EmptyDomainCongruence : Prop :=
+  ∀ (q : False → Prop), (∀ h, q h) = (¬ False)
+
+theorem forallFalseIff : (type_of% @forall_false) ↔ EmptyDomainCongruence ∧ (type_of% @not_false_eq_true) := by
+  constructor
+  · intro rule
+    exact ⟨fun q => (rule q).trans (rule (fun _ => False)).symm, rule (fun _ => False)⟩
+  · exact fun ⟨collapse, base⟩ q => (collapse q).trans base
+
+theorem propDomainIff : (type_of% @forall_prop_domain_congr) ↔ (type_of% @forall_congr.{0}) := by
+  constructor
+  · intro rule α p q h
+    exact @rule α α p q rfl h
+  · intro rule p₁ p₂ q₁ q₂ h₁ h₂
+    cases h₁
+    exact rule h₂
+
+theorem propFiberIff : (type_of% @pi_congr.{u,0}) ↔ (type_of% @forall_congr.{u}) := by
+  constructor <;> intro rule _ _ _ h <;> exact rule h
+
+theorem dependentOfPropDomain (rule : type_of% @forall_prop_domain_congr) :
+    type_of% @implies_dep_congr_ctx := by
+  intro p₁ p₂ q₁ h₁ q₂ h₂
+  exact @rule p₁ p₂ (fun _ => q₁) q₂ h₁ h₂
+
+theorem contextualOfDependent (rule : type_of% @implies_dep_congr_ctx) :
+    type_of% @implies_congr_ctx := by
+  intro p₁ p₂ q₁ q₂ h₁ h₂
+  exact @rule p₁ p₂ q₁ h₁ (fun _ => q₂) h₂
+
+theorem emptyOfDependent (rule : type_of% @implies_dep_congr_ctx) : EmptyDomainCongruence :=
+  fun q => (@rule False False False rfl q (fun h => h.elim)).symm
+
+/-- An inhabitant supplies a fiber equality; proof irrelevance makes its index
+definitionally equal to every other proof of the antecedent. -/
+theorem dependentOfInhabited {p₁ p₂ q₁ : Prop} {q₂ : p₂ → Prop} (h₁ : p₁ = p₂)
+    (h₂ : ∀ h, q₁ = q₂ h) (hp : p₂) : (p₁ → q₁) = ((h : p₂) → q₂ h) := by
+  cases h₁
+  exact congrArg (fun q => p₁ → q) (h₂ hp)
+
+/-- All constant families over False have the same universally quantified proposition. -/
+def EmptyArrowCongruence : Prop := ∀ p : Prop, (False → p) = (¬ False)
+
+theorem emptyOfContextual (rule : type_of% @implies_congr_ctx) : EmptyArrowCongruence :=
+  fun p => @rule False False p False rfl (fun h => h.elim)
+
+theorem falseImpliesIff : (type_of% @false_implies) ↔ EmptyArrowCongruence ∧ (type_of% @not_false_eq_true) := by
+  constructor
+  · intro rule
+    exact ⟨fun p => (rule p).trans (rule False).symm, rule False⟩
+  · exact fun ⟨collapse, base⟩ p => (collapse p).trans base
+
+def witnesses : List (Name × Name × Name) := [
+  (``Lean.true_arrow, ``true_implies, ``trueArrowIff),
+  (``Lean.true_arrow_congr_left, ``true_implies, ``trueCongrLeftIff),
+  (``Lean.true_arrow_congr_right, ``true_implies, ``trueCongrRightIff),
+  (``Lean.true_arrow_congr, ``true_implies, ``trueCongrIff),
+  (``Lean.false_arrow, ``false_implies, ``falseArrowIff),
+  (``Lean.false_arrow_congr, ``false_implies, ``falseCongrIff),
+  (``Lean.arrow_true, ``implies_true, ``arrowTrueIff),
+  (``Lean.arrow_true_congr, ``implies_true, ``arrowTrueCongrIff),
+  (``implies_dep_congr_ctx, ``EmptyDomainCongruence, ``emptyOfDependent),
+  (``implies_congr_ctx, ``EmptyArrowCongruence, ``emptyOfContextual)]
+
+end ArrowNormalization
 
 end OmegaChecks.InitBoundaries

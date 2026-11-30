@@ -586,9 +586,10 @@ end Decidable
 /- The official conclusions of ite_iff_left_iff and left_iff_ite_iff give
 propositional equality when the guard is False. The conclusions of ite_iff_right_iff
 and right_iff_ite_iff do so when it is True. Each specialization takes an arbitrary
-equivalence to equality. OmegaChecks.InitBoundaries checks these four reductions to
-propext in propextFromIteIffLeft, propextFromLeftIffIte, propextFromIteIffRight
-and propextFromRightIffIte. -/
+equivalence to equality. Conversely, case analysis on the supplied decision
+constructs every branch from propext. OmegaChecks.InitBoundaries proves the four
+equivalences in iteIffLeftIffPropext, leftIffIteIffPropext,
+iteIffRightIffPropext and rightIffIteIffPropext. -/
 
 namespace Omega
 public theorem ite_eq_right_iff {α : Sort u} {p : Prop} [Decidable p] {x y : α} :
