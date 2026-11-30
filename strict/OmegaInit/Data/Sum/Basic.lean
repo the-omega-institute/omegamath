@@ -7,6 +7,8 @@ module
 prelude
 public import OmegaInit.Core
 public import OmegaInit.PropLemmas
+import OmegaInit.LawfulBEqTactics
+import all OmegaInit.Data.Nat.Bitwise.Basic
 
 noncomputable section
 
@@ -114,4 +116,29 @@ port_definition Sum.instDecidableLiftRel.match_1
 port_definition Sum.instDecidableLiftRel with_native_code
 port_definition Sum.instDecidableRelSumLex.match_1
 port_definition Sum.instDecidableRelSumLex with_native_code
+
+port_definition Sum.getRight?.match_1 keeping_private_names with_pinned_visibility
+port_definition Sum.isLeft.match_1 keeping_private_names with_pinned_visibility
+port_definition Sum.instBEq.beq._sparseCasesOn_2 keeping_private_names with_pinned_visibility
+port_definition Sum.instBEq.beq._sparseCasesOn_1 keeping_private_names with_pinned_visibility
+port_definition Sum.getLeft.match_1 keeping_private_names with_pinned_visibility
+port_definition Sum.getRight.match_1 keeping_private_names with_pinned_visibility
+port_definition Sum.instBEq.beq.match_1 with_native_code keeping_private_names with_pinned_visibility
+port_definition Sum.instBEq.beq with_native_code keeping_private_names with_pinned_visibility
+port_definition Sum.instBEq with_native_code keeping_private_names with_pinned_visibility
+port_proof Sum.instBEq.beq.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Sum.instBEq.beq.eq_2 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Sum.instBEq.beq._sparseCasesOn_1.else_eq by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Sum.instBEq.beq._sparseCasesOn_2.else_eq by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration Sum.instBEq.beq.match_1.eq_3 by_constructive_rules keeping_private_names
+port_proof Sum.instBEq.beq.eq_3 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Sum.instBEq.beq.eq_def by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Sum.instBEq.beq_spec_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Sum.instBEq.beq_spec_2 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Sum.instBEq.beq_spec_3 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Sum.instBEq.beq_spec by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Sum.instReflBEq by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Sum.instLawfulBEq by_constructive_rules keeping_private_names with_pinned_visibility
+
+attribute [instance] Omega.Sum.instBEq Omega.Sum.instReflBEq Omega.Sum.instLawfulBEq
 attribute [instance] Omega.Sum.instDecidableLiftRel Omega.Sum.instDecidableRelSumLex
