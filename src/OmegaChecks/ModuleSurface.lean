@@ -1165,7 +1165,8 @@ private def checkElaboration (env full : Environment) (reference? : Option Envir
     if (finitePatternFind owner || finitePatternSplit owner || #[`OmegaInit.Data.String.Lemmas.Pattern.Find.String,
         `OmegaInit.Data.String.Lemmas.Iterate, `OmegaInit.Data.String.Lemmas.Pattern.Split.Basic,
         `OmegaInit.Data.Iterators.Lemmas.Producers.List, `OmegaInit.Data.String.Lemmas.Modify, `OmegaInit.Data.Array.MinMax,
-        `OmegaInit.Data.Iterators.Lemmas.Consumers.Loop, `OmegaInit.Data.Iterators.Lemmas.Consumers.Collect].contains owner) &&
+        `OmegaInit.Data.Iterators.Lemmas.Consumers.Loop, `OmegaInit.Data.Iterators.Lemmas.Consumers.Collect,
+        `OmegaInit.Data.Iterators.Lemmas.Combinators.Take].contains owner) &&
         ext == Meta.Tactic.Cbv.cbvEvalExt.ext.name then
       continue
     unless entries.isEmpty || supportedExtension ext do
@@ -1545,6 +1546,15 @@ private def checkSimpTheorem (strict pinned : Environment) (idx officialIdx : Mo
         expectedKeys.extract (collect + 1) producer ++ #[.star, .const `Omega.Std.Iter.Total.mk 3] ++
         expectedKeys.extract (collect + 1) (producer - 1) ++ expectedKeys.extract producer expectedKeys.size
     else throw <| IO.userError s!"unexpected split rewrite {n}"
+  if strict.header.moduleNames[idx]! == `OmegaInit.Data.Iterators.Lemmas.Combinators.Take then
+    let some (Meta.DiscrTree.Key.const rawHead 4) := b.keys[0]? | throw <| IO.userError s!"missing collector in {n}"
+    let some head := finiteCollectorHead? rawHead | throw <| IO.userError s!"unexpected collector in {n}"
+    unless expectedKeys[1]? == some (.const `Omega.Std.Iterators.Types.Take 4) &&
+        expectedKeys[7]? == some .star && (expectedKeys[8]? == some (.const `Omega.Std.Iter.take 5) ||
+          expectedKeys[8]? == some (.const `Omega.Std.Iter.toTake 5)) do
+      throw <| IO.userError s!"unexpected take index for {n}"
+    expectedKeys := #[.const head 5] ++ expectedKeys.extract 1 8 ++ #[.star, .const `Omega.Std.Iter.Total.mk 3] ++
+      expectedKeys.extract 1 7 ++ expectedKeys.extract 8 expectedKeys.size
   if strict.header.moduleNames[idx]! == `OmegaInit.Data.Iterators.Lemmas.Consumers.Collect then
     -- Compare both compiled discrimination paths with those inferred from their local theorem.
     let keysFor (env : Environment) (decl : Name) : IO (Array Meta.SimpTheoremKey) := do
@@ -2002,6 +2012,10 @@ def check (strict : Environment) (full? : Option Environment := none) : IO (Arra
           let .global (.thm rule) := a | throw <| IO.userError "expected a grind normalization theorem"
           let .global (.thm pinnedRule) := b | throw <| IO.userError "expected a pinned normalization theorem"
           checkSimpTheorem strict reference idx i rule pinnedRule
+      if port == `OmegaInit.Data.Iterators.Lemmas.Combinators.Take then
+        let i := (reference.getModuleIdx? official).get!
+        let origins := #[`Std.Iter.toList_take_of_finite, `Std.Iter.toArray_take_of_finite]
+        checkOrientedCbv strict reference idx i origins origins (finite := true)
       if port == `OmegaInit.Data.Iterators.Lemmas.Consumers.Collect then
         let i := (reference.getModuleIdx? official).get!
         checkOrientedCbv strict reference idx i #[`Std.Iter.toArray_toList, `Std.Iter.toListRev_eq]

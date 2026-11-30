@@ -179,7 +179,7 @@ public def defeqTagModule (owner : Name) : Bool :=
     `OmegaInit.Data.Iterators.Lemmas.Combinators.Monadic.FilterMap,
     `OmegaInit.Data.Iterators.Lemmas.Combinators.Monadic.Take,
     `OmegaInit.Data.Iterators.Lemmas.Combinators.Monadic.ULift,
-    `OmegaInit.Data.Iterators.Lemmas.Consumers.Collect,
+    `OmegaInit.Data.Iterators.Lemmas.Combinators.Take, `OmegaInit.Data.Iterators.Lemmas.Consumers.Collect,
     `OmegaInit.Data.Iterators.Lemmas.Consumers.Loop,
     `OmegaInit.Data.List.Erase,
     `OmegaInit.Data.List.Monadic,
@@ -210,7 +210,7 @@ public def defeqTagModule (owner : Name) : Bool :=
 
 /-- Modules that publish direct, named simp theorems at their defining sites. -/
 public def directSimpModule (owner : Name) : Bool :=
-  [`OmegaInit.Data.Iterators.Lemmas.Consumers.Monadic.Collect, `OmegaInit.Data.Iterators.Lemmas.Consumers.Collect,
+  [`OmegaInit.Data.Iterators.Lemmas.Combinators.Take, `OmegaInit.Data.Iterators.Lemmas.Consumers.Monadic.Collect, `OmegaInit.Data.Iterators.Lemmas.Consumers.Collect,
     `OmegaInit.GetElem,
     `OmegaInit.Data.Range.Polymorphic.NatLemmas,
     `OmegaInit.Data.Iterators.Lemmas.Consumers.Loop,

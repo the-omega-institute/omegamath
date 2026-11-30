@@ -63,3 +63,7 @@ port_finite_proof Std.Iter.toList_take_zero
 port_finite_proof Std.Iter.toListRev_take_of_finite
 port_finite_proof Std.Iter.toArray_take_of_finite
 port_finite_proof Std.Iter.atIdxSlow?_take from OmegaChecks.InitPort.Alternatives.Collect
+
+attribute [cbv_eval] Omega.Std.Iter.toList_take_of_finite Omega.Std.Iter.toArray_take_of_finite
+port_direct_simp_rules
+port_defeq_tags
