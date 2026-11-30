@@ -4,6 +4,7 @@ import OmegaChecks.InitPort.TypeName
 import OmegaChecks.InitPort.DynamicValue
 import OmegaChecks.InitPort.LogicalHandle
 import OmegaChecks.InitPort.ReferenceModify
+import OmegaChecks.InitPort.RandomState
 import OmegaChecks.InitPort.CancelFlag
 import OmegaChecks.InitPort.StateRunner
 
@@ -113,6 +114,33 @@ private def addHandleDeclaration (api : LogicalHandle.API) (ci : ConstantInfo) :
       for (name, symbol) in #[(readName, "omega_st_ref_read_for_modify"), (update, "omega_st_ref_modify")] do
         modifyEnv fun e => externAttr.ext.addEntry (asyncDecl := name) e (name, ⟨[.standard `all symbol]⟩)
       withOptions (Elab.async.set · false) do Lean.compileDecls #[readName, update, atomic] (logErrors := true)
+
+/-- Use the pinned initialized global in compiled clients and the optional reference
+read in the typed implementation of the random draw. -/
+@[command_parser, builtin_command_parser] def portRandomState := leading_parser "port_random_state"
+
+@[builtin_command_elab portRandomState] def elabPortRandomState : CommandElab := fun _ => do
+  unless (← getMainModule) == `OmegaInit.Data.Random do throwError "expected the random generator module"
+  let src ← officialEnvironment RandomState.owner
+  let templates ← modelEnvironment `OmegaChecks.InitPort.RandomState
+  let .opaqueInfo acquire ← RandomState.model src templates | throwError "expected the initialized reference"
+  let some (.opaqueInfo ref) := src.find? RandomState.refName | throwError "missing the pinned random reference"
+  let some (.defnInfo draw) := src.find? `IO.rand | throwError "missing the pinned random draw"
+  let body ← RandomState.drawBody src templates draw
+  let tr := InitKernelPort.translate InitKernelPort.portName
+  let read := InitKernelPort.portName acquire.name
+  let global := InitKernelPort.portName ref.name
+  let random := InitKernelPort.portName draw.name
+  liftCoreM do
+    withoutExporting do
+      Lean.addDecl (.opaqueDecl {acquire with name := read, type := tr acquire.type, value := tr acquire.value, all := [read]})
+      Lean.addDecl (.opaqueDecl {ref with name := global, type := tr ref.type, value := tr RandomState.refBody, all := [global]})
+      Lean.addDecl (.defnDecl {draw with name := random, type := tr draw.type, value := tr body, all := [random]})
+      setReducibilityStatus random .irreducible
+    withExporting do
+      for (n, entry) in [(read, "omega_std_gen_ref"), (random, "omega_io_rand")] do
+        modifyEnv fun e => externAttr.ext.addEntry (asyncDecl := n) e (n, ⟨[.standard `all entry]⟩)
+      withOptions (Elab.async.set · false) do Lean.compileDecls #[read, global, random] (logErrors := true)
 
 @[command_parser, builtin_command_parser] def portBaseMapTask := leading_parser "port_base_map_task"
 

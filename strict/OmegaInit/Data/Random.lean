@@ -1,0 +1,52 @@
+/-
+Copyright (c) 2019 Microsoft Corporation. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Leonardo de Moura
+-/
+module
+
+prelude
+public import OmegaInit.System.IO
+import OmegaInit.Data.ByteArray.Extra
+import all OmegaInit.System.ST
+
+port_native_records RandomGen
+port_native_records StdGen
+port_definition mkStdGen with_native_code keeping_private_names with_pinned_visibility
+port_definition instInhabitedStdGen with_native_code keeping_private_names with_pinned_visibility
+port_private_declaration stdNext.match_1 by_constructive_rules keeping_private_names
+port_definition stdNext with_native_code keeping_private_names with_pinned_visibility
+port_private_declaration stdSplit.match_1 by_constructive_rules keeping_private_names
+port_definition stdSplit with_native_code keeping_private_names with_pinned_visibility
+port_definition stdRange with_native_code keeping_private_names with_pinned_visibility
+port_definition instRandomGenStdGen with_native_code keeping_private_names with_pinned_visibility
+port_definition instReprStdGen.match_1 keeping_private_names with_pinned_visibility
+port_definition instReprStdGen with_native_code keeping_private_names with_pinned_visibility
+port_private_declaration randNatAux.match_1 by_constructive_rules keeping_private_names
+port_private_declaration randNatAux.match_3 keeping_private_names
+port_private_declaration randNatAux keeping_private_names
+port_private_declaration randNat.match_1 by_constructive_rules keeping_private_names
+port_definition randNat with_native_code keeping_private_names with_pinned_visibility
+port_definition randBool with_native_code keeping_private_names with_pinned_visibility
+port_random_state
+port_definition IO.setRandSeed with_native_code keeping_private_names with_pinned_visibility
+port_definition RandomGen.ctorIdx keeping_private_names with_pinned_visibility
+port_definition RandomGen.noConfusionType keeping_private_names with_pinned_visibility
+port_definition RandomGen.noConfusion keeping_private_names with_pinned_visibility
+port_definition StdGen.ctorIdx keeping_private_names with_pinned_visibility
+port_definition StdGen.noConfusionType keeping_private_names with_pinned_visibility
+port_definition StdGen.noConfusion keeping_private_names with_pinned_visibility
+port_definition RandomGen.mk.noConfusion keeping_private_names with_pinned_visibility
+port_definition StdGen.mk.noConfusion keeping_private_names with_pinned_visibility
+port_proof StdGen.mk.inj by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition StdGen._sizeOf_1 keeping_private_names with_pinned_visibility
+port_definition StdGen._sizeOf_inst keeping_private_names with_pinned_visibility
+port_proof StdGen.mk.sizeOf_spec by_constructive_rules keeping_private_names with_pinned_visibility
+
+attribute [instance] Omega.instInhabitedStdGen
+attribute [instance] Omega.instRandomGenStdGen
+attribute [instance] Omega.instReprStdGen
+attribute [instance] Omega.StdGen._sizeOf_inst
+
+/- StdGen.mk.injEq remains open at the pinned proposition equality. StdGen.mk.inj
+recovers both component equalities, and the inventory verifies the reverse implication. -/

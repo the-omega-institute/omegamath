@@ -8,6 +8,7 @@
 #include "promise_runtime.c"
 #include "task_io_runtime.c"
 #include "reference_runtime.c"
+#include "random_runtime.h"
 #include "syntax_position.h"
 #include "strict_name.h"
 

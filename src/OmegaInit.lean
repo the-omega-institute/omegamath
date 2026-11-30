@@ -232,7 +232,7 @@ public import OmegaInit.Sym.Lemmas
 public import OmegaInit.Syntax
 public import OmegaInit.System
 public import OmegaInit.System.CancelToken
-public import OmegaInit.System.IO
+public import OmegaInit.Data.Random
 public import OmegaInit.System.IOError
 public import OmegaInit.System.Platform
 public import OmegaInit.System.Promise

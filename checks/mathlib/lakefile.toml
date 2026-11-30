@@ -58,6 +58,7 @@ roots = [
   "OmegaChecks.InitPort.LogicalHandle",
   "OmegaChecks.InitInventory.StateFactory",
   "OmegaChecks.InitPort.ReferenceModify",
+  "OmegaChecks.InitPort.RandomState",
   "OmegaChecks.InitPort.CancelFlag",
   "OmegaChecks.InitPort.StateRunner",
   "OmegaChecks.InitPort.DynamicValue",
