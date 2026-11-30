@@ -11,5 +11,5 @@ namespace Omega.Array
 export _root_.Array (swap_def toList_swap)
 end Omega.Array
 namespace Omega.List
-export _root_.List (append_toArray eraseIdx_toArray eraseP_toArray erase_toArray finIdxOf?_toArray find?_toArray findFinIdx?_toArray findIdx?_toArray findIdx_toArray findSome?_toArray foldlM_toArray foldl_toArray' foldr_toArray' forIn'_toArray forIn_toArray forM_toArray forM_toArray' idxOf_toArray insertIdx_toArray pop_toArray prod_toArray push_append_toArray push_toArray sum_toArray swap_toArray toArray_replicate)
+export _root_.List (append_toArray eraseIdx_toArray eraseP_toArray erase_toArray finIdxOf?_toArray find?_toArray findFinIdx?_toArray findIdx?_toArray findIdx_toArray findSome?_toArray foldlM_toArray foldl_toArray' foldr_toArray' forIn'_toArray forIn_toArray forM_toArray forM_toArray' idxOf_toArray insertIdx_toArray pop_toArray prod_toArray push_append_toArray push_toArray sum_toArray swap_toArray toArray_replicate zipWithAll_toArray zipWith_toArray zip_toArray)
 end Omega.List

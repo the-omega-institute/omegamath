@@ -39,6 +39,7 @@ public import OmegaInit.Data.Array.Set
 public import OmegaInit.Data.Array.Sort.Basic
 public import OmegaInit.Data.Array.Subarray.Split
 public import OmegaInit.Data.Array.TakeDrop
+public import OmegaInit.Data.Array.Zip
 public import OmegaInit.Data.BitVec
 public import OmegaInit.Data.Bool
 public import OmegaInit.Data.ByteArray
@@ -82,6 +83,7 @@ public import OmegaInit.Data.List.Lex
 public import OmegaInit.Data.List.MinMaxIdx
 public import OmegaInit.Data.List.MinMaxOn
 public import OmegaInit.Data.List.Monadic
+public import OmegaInit.Data.List.Nat
 public import OmegaInit.Data.List.Nat.BEq
 public import OmegaInit.Data.List.Nat.Basic
 public import OmegaInit.Data.List.Nat.Count
@@ -92,7 +94,6 @@ public import OmegaInit.Data.List.Nat.Modify
 public import OmegaInit.Data.List.Nat.Pairwise
 public import OmegaInit.Data.List.Nat.Perm
 public import OmegaInit.Data.List.Nat.Prod
-public import OmegaInit.Data.List.Nat.Range
 public import OmegaInit.Data.List.Nat.Sublist
 public import OmegaInit.Data.List.Nat.Sum
 public import OmegaInit.Data.List.Pairwise
