@@ -14,12 +14,12 @@ import all OmegaInit.Data.String.Slice
 import OmegaInit.Data.String.Lemmas.Pattern.Pred
 import OmegaInit.Data.String.Lemmas.Pattern.Memcmp
 import OmegaInit.PropLemmas
-import OmegaInit.Data.String.Lemmas.Slice
 import OmegaInit.Data.String.Lemmas.Basic
 import OmegaInit.Data.ByteArray.Lemmas
 
 import all OmegaInit.Data.String.Lemmas.Pattern.TakeDrop.Basic
 
+port_proof String.Slice.Pattern.Internal.memcmpSlice.congr_simp by_constructive_rules keeping_private_names with_pinned_visibility
 port_private_declaration String.Slice.Pos.skipWhile.eq_def by_constructive_rules keeping_private_names
 port_private_declaration String.Slice.Pos.skipWhile.eq_1 by_constructive_rules keeping_private_names
 port_proof String.Slice.Pos.skip?_string_eq_skip?_toSlice by_constructive_rules keeping_private_names with_pinned_visibility
