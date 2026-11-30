@@ -212,6 +212,7 @@ private def replayWitnesses (env : Environment) : IO Unit := do
       ``QuotientFibers.unaryOfSelection, ``QuotientFibers.setoidLiftOfSelection_mk] ++
     [``OptionFunctions.mapIdIffRecursorIdentity, ``OptionFunctions.mapIdFunIff, ``OptionFunctions.mapIdLambdaIff,
      ``OptionFunctions.branchExtIff, ``OptionFunctions.twoPointExt,
+     ``OptionFunctions.guardEquivalence, ``OptionFunctions.guardNaturalityIff,
      ``BoundedDecisions.decisionsIffTests, ``BoundedDecisions.allIff,
      ``BoundedDecisions.existsIff, ``BoundedDecisions.depExistsIff] ++
     SumFunctions.consequences.map (fun row => row.2.2) ++

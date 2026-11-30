@@ -56,4 +56,49 @@ theorem twoPointExt (law : type_of% @Option.map_id.{0}) (push : Postcompose.{0,v
 theorem mapIdFunIff : (type_of% @Option.map_id_fun.{u}) ↔ (type_of% @Option.map_id.{u}) := Iff.rfl
 theorem mapIdLambdaIff : (type_of% @Option.map_id_fun'.{u}) ↔ (type_of% @Option.map_id.{u}) := Iff.rfl
 
+/-- Function extensionality with Boolean codomain. -/
+abbrev PredicateExt := ∀ {α : Type u} {p q : α → Bool}, (∀ a, p a = q a) → p = q
+
+/-- The observer reads a Boolean gate's flag even with the payload and flag both variable. -/
+abbrev GuardTag := ∀ {α : Type u},
+  (fun z : Bool × α => (Option.guard (fun _ => z.1) z.2).isSome) = Prod.fst
+
+private theorem tagAt {α : Type u} (tag : GuardTag.{u}) (p : α → Bool) :
+    (fun x => (Option.guard p x).isSome) = p :=
+  congrArg (fun read : Bool × α → Bool => fun a => read (p a, a)) (@tag α)
+
+/-- The public guard congruence and the single flag observation together are equivalent
+to Boolean-valued function extensionality at the same universe. -/
+theorem guardEquivalence : PredicateExt.{u} ↔ (type_of% @Option.guard_congr.{u}) ∧ GuardTag.{u} := by
+  constructor
+  · intro ext
+    constructor
+    · intro α f g h
+      exact congrArg Option.guard (ext h)
+    · intro α
+      apply ext
+      intro ⟨flag, a⟩
+      cases flag <;> rfl
+  · intro ⟨guard, tag⟩ α p q h
+    have observed := congrArg (fun f : α → Option α => fun a => (f a).isSome) (guard h)
+    exact (tagAt tag p).symm.trans (observed.trans (tagAt tag q))
+
+/-- Naturality for maps preserving a Boolean predicate at every input. -/
+abbrev GuardNaturality := ∀ {α β : Type u} (p : α → Bool) (q : β → Bool)
+  (f : α → β), (∀ a, p a = q (f a)) → Option.guard q ∘ f = Option.map f ∘ Option.guard p
+
+/-- Taking the identity twice recovers guard congruence from naturality, even
+without an equality between the entire option map of the identity and the identity. -/
+theorem guardNaturalityIff : GuardNaturality.{u} ↔
+    (type_of% @Option.guard_congr.{u}) ∧ (type_of% @Option.guard_comp.{u,u}) := by
+  constructor
+  · intro natural
+    constructor
+    · intro α p q h
+      exact ((natural p p id (fun _ => rfl)).trans (natural p q id h).symm)
+    · intro β α p f
+      exact natural (p ∘ f) p f (fun _ => rfl)
+  · intro ⟨guard, compose⟩ α β p q f h
+    exact compose.trans (congrArg (fun test => Option.map f ∘ test) (guard h).symm)
+
 end OmegaChecks.InitBoundaries.OptionFunctions

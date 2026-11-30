@@ -13,6 +13,11 @@ import all OmegaInit.Data.Option.Basic
 import OmegaInit.PropLemmas
 import OmegaInit.SimpLemmas
 
+/- The strict ports of `Option.guard_congr` and `Option.guard_comp` are open.
+Guard congruence together with the flag observation `GuardTag` is equivalent to
+extensionality for Boolean-valued functions. At equal universe levels, the two
+original statements together are equivalent to naturality of guard under
+predicate-preserving maps. See `OmegaChecks.InitBoundaries.OptionFunctions`. -/
 namespace Omega.Option
 
 theorem all_false {α : Type u} {o : Option α} : Eq (Option.all (fun _ => Bool.false) o) (Option.isNone o) :=
