@@ -1,0 +1,41 @@
+/-
+Copyright (c) 2025 Lean FRO, LLC. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Markus Himmel
+-/
+module
+
+prelude
+public import OmegaInit.Data.String.Search
+import all OmegaInit.Data.String.Search
+import OmegaInit.Data.String.Lemmas.Slice
+import OmegaInit.Data.String.Lemmas.FindPos
+
+port_proof String.back?_toSlice by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration String.back?_eq._simp_1_1 by_constructive_rules keeping_private_names
+port_proof String.back?_eq by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration String.back?_eq_get?._simp_1_1 by_constructive_rules keeping_private_names
+port_private_declaration String.back?_eq_get?._simp_1_3 by_constructive_rules keeping_private_names
+port_proof String.back?_eq_get? by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.back_toSlice by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration String.back_eq._simp_1_1 by_constructive_rules keeping_private_names
+port_proof String.back_eq by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.front?_toSlice by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration String.front?_eq._simp_1_1 by_constructive_rules keeping_private_names
+port_proof String.front?_eq by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration String.front?_eq_get?._simp_1_1 by_constructive_rules keeping_private_names
+port_private_declaration String.front?_eq_get?._simp_1_2 by_constructive_rules keeping_private_names
+port_proof String.front?_eq_get? by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.front_toSlice by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration String.front_eq._simp_1_1 by_constructive_rules keeping_private_names
+port_proof String.front_eq by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.Slice.Pos.le_find by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.Pos.le_find by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration String.Slice.Pos.find.eq_1 by_reflexivity exposing_proof
+port_private_declaration String.Pos.find.eq_1 by_reflexivity exposing_proof
+
+/- The pinned simp proofs String.Slice.Pos.le_find._simp_1 and
+String.Pos.le_find._simp_1 equate the order proposition with True.
+The underlying order theorems are available. These proposition equalities remain open. -/
+port_direct_simp_rules
+port_defeq_tags

@@ -25,6 +25,8 @@ port_definition String.Slice.Pattern.CharPred.instForwardPatternForallCharBool w
 port_definition String.Slice.Pattern.CharPred.Decidable.instForwardPatternForallCharPropOfDecidablePred with_native_code keeping_private_names with_pinned_visibility
 
 attribute [instance, default_instance] Omega.String.Slice.Pattern.CharPred.instForwardPatternForallCharBool
+port_definition String.Slice.Pattern.CharPred.instToForwardSearcherForallCharBoolDefaultForwardSearcher with_native_code keeping_private_names with_pinned_visibility
+attribute [instance] Omega.String.Slice.Pattern.CharPred.instToForwardSearcherForallCharBoolDefaultForwardSearcher
 attribute [instance] Omega.String.Slice.Pattern.CharPred.Decidable.instForwardPatternForallCharPropOfDecidablePred
 attribute [instance, default_instance] Omega.String.Slice.Pattern.CharPred.instBackwardPatternForallCharBool
 attribute [instance] Omega.String.Slice.Pattern.CharPred.Decidable.instBackwardPatternForallCharPropOfDecidablePred

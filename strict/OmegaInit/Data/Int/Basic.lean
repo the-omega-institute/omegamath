@@ -89,6 +89,8 @@ port_definition Int.decLe
 port_definition Int.decLt
 
 attribute [instance] Omega.instNatCastInt Omega.instOfNat
+port_definition Int.instInhabited with_native_code keeping_private_names with_pinned_visibility
+attribute [instance] Omega.Int.instInhabited
 attribute [instance, default_instance 500] Omega.Int.instNegInt
 attribute [instance] Omega.Int.instAdd Omega.Int.instMul Omega.Int.instSub
 

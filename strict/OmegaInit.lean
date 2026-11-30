@@ -150,6 +150,8 @@ public import OmegaInit.Data.String.Lemmas.Slice
 public import OmegaInit.Data.String.Modify
 public import OmegaInit.Data.String.Subslice
 public import OmegaInit.Data.String.Iterate
+public import OmegaInit.Data.String.Search
+public import OmegaInit.Data.String.Lemmas.Search
 public import OmegaInit.Data.String.Lemmas.Modify
 public import OmegaInit.Data.String.Lemmas.Length
 public import OmegaInit.Data.String.PosRaw

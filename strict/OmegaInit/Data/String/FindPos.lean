@@ -33,3 +33,5 @@ port_structural_code String.Slice.Pos.prevn on_arg 3 using
 port_definition String.Pos.prevn with_native_code keeping_private_names with_pinned_visibility
 
 port_definition String.Slice.Pos.prev? with_native_code keeping_private_names with_pinned_visibility
+
+port_definition String.Pos.prev? with_native_code keeping_private_names with_pinned_visibility

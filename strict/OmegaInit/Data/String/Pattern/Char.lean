@@ -12,4 +12,6 @@ port_definition String.Slice.Pattern.Char.instBackwardPatternChar with_native_co
 port_definition String.Slice.Pattern.Char.instForwardPatternChar with_native_code keeping_private_names with_pinned_visibility
 
 attribute [instance] Omega.String.Slice.Pattern.Char.instForwardPatternChar
+port_definition String.Slice.Pattern.Char.instToForwardSearcherCharDefaultForwardSearcherForallBoolBeq with_native_code keeping_private_names with_pinned_visibility
+attribute [instance] Omega.String.Slice.Pattern.Char.instToForwardSearcherCharDefaultForwardSearcherForallBoolBeq
 attribute [instance] Omega.String.Slice.Pattern.Char.instBackwardPatternChar

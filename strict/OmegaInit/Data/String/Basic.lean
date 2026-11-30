@@ -354,4 +354,6 @@ port_private_declaration String.Slice.Pos.le_trans._simp_1_1 by_reflexivity keep
 port_proof String.Slice.Pos.le_trans by_constructive_rules keeping_private_names with_pinned_visibility
 port_proof String.Slice.Pos.ofSliceFrom_le_ofSliceFrom_iff by_constructive_rules keeping_private_names with_pinned_visibility
 
+port_definition String.Slice.slice! with_native_code keeping_private_names with_pinned_visibility
+
 port_direct_simp_rules

@@ -29,7 +29,7 @@ namespace Omega.String.Slice.Pattern.LawfulForwardPattern
 export _root_.String.Slice.Pattern.LawfulForwardPattern (casesOn mk rec recOn skipPrefixOfNonempty?_eq startsWith_eq)
 end Omega.String.Slice.Pattern.LawfulForwardPattern
 namespace Omega.String.Slice.Pattern.SearchStep
-export _root_.String.Slice.Pattern.SearchStep (casesOn endPos endPos_matched endPos_ofSliceFrom endPos_rejected matched ofSliceFrom rec recOn rejected startPos startPos_matched startPos_ofSliceFrom startPos_rejected)
+export _root_.String.Slice.Pattern.SearchStep (casesOn ctorIdx endPos endPos_matched endPos_ofSliceFrom endPos_rejected matched ofSliceFrom rec recOn rejected startPos startPos_matched startPos_ofSliceFrom startPos_rejected)
 end Omega.String.Slice.Pattern.SearchStep
 namespace Omega.String.Slice.Pattern.StrictBackwardPattern
 export _root_.String.Slice.Pattern.StrictBackwardPattern (casesOn mk ne_endPos rec recOn)
