@@ -378,6 +378,18 @@ unsafe def main (args : List String) : IO Unit := do
     let mut mappedImports := retained.map fun i =>
       { i with module := i.module.replacePrefix `Init `OmegaInit }
     let baseImports := mergeImports orig[2]!.imports mappedImports
+    let mut provided := NameSet.ofList (baseImports.toList.map (·.module))
+    if owner == `OmegaInit.Grind.Norm then
+      -- This module preserves the pinned direct imports. The proof bodies can
+      -- use declarations in their transitive closure without another import.
+      let mut pending := baseImports.map (·.module)
+      while let some name := pending.back? do
+        pending := pending.pop
+        if let some old := monolith.getModuleIdx? name then
+          for dependency in monolith.header.moduleData[old]!.imports do
+            unless provided.contains dependency.module do
+              provided := provided.insert dependency.module
+              pending := pending.push dependency.module
     let officialImports := source.header.moduleData[idx]!.imports.map fun i =>
       (i.module.replacePrefix `Init `OmegaInit).toString
     edgeInfo.putStrLn (toJson #[owner.toString, "", (toJson (baseImports.map (·.module.toString))).compress,
@@ -395,7 +407,7 @@ unsafe def main (args : List String) : IO Unit := do
       let deps := (declarationDependencies ci).toArray
       for dep in deps do
         if let some target := dependencyOwner dep then
-          if target != owner && !(baseImports.any (·.module == target)) then
+          if target != owner && !provided.contains target then
             if !edges.contains target then edges := edges.push target
             if !(mappedImports.any (·.module == target)) then
               mappedImports := mappedImports.push {module := target, isExported := false}
