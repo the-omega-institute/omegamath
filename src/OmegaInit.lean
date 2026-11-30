@@ -167,6 +167,7 @@ public import OmegaInit.Dynamic
 public import OmegaInit.Ext
 public import OmegaInit.Guard
 public import OmegaInit.Try
+public import OmegaInit.MacroTrace
 public import OmegaInit.Grind.AC
 public import OmegaInit.Grind.Config
 public import OmegaInit.Grind.Ext
