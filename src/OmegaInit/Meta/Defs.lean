@@ -12,7 +12,7 @@ namespace Omega.Array
 export _root_.Array (getSepElems)
 end Omega.Array
 namespace Omega.Lean
-export _root_.Lean (Quote idBeginEscape idEndEscape instQuoteNameMkStr1 instQuoteNatNumLitKind instQuoteOfCoeHTCTTSyntaxConsSyntaxNodeKindNil instQuoteStringStrLitKind isIdEndEscape isIdFirst isIdFirstAscii isIdRest isIdRestAscii isLetterLike isNumericSubscript isSubScriptAlnum mkCIdent mkCIdentFrom mkIdent mkOptionalNode quoteNameMk)
+export _root_.Lean (Quote idBeginEscape idEndEscape instQuoteNameMkStr1 instQuoteNatNumLitKind instQuoteOfCoeHTCTTSyntaxConsSyntaxNodeKindNil instQuoteStringStrLitKind isGreek isIdBeginEscape isIdEndEscape isIdFirst isIdFirstAscii isIdRest isIdRestAscii isLetterLike isNumericSubscript isSubScriptAlnum mkCIdent mkCIdentFrom mkCIdentFromRef mkHole mkIdent mkIdentFrom mkIdentFromRef mkOptionalNode mkSepArray quoteNameMk)
 end Omega.Lean
 namespace Omega.Lean.Meta
 export _root_.Lean.Meta (ApplyNewGoals)
@@ -21,7 +21,7 @@ namespace Omega.Lean.Meta.ApplyNewGoals
 export _root_.Lean.Meta.ApplyNewGoals (all casesOn ctorElim ctorElimType ctorIdx noConfusion noConfusionType nonDependentFirst nonDependentOnly rec recOn)
 end Omega.Lean.Meta.ApplyNewGoals
 namespace Omega.Lean.Name
-export _root_.Lean.Name (appendAfter getRoot isInaccessibleUserName modifyBase replacePrefix)
+export _root_.Lean.Name (appendAfter appendBefore appendIndexAfter eraseSuffix? getRoot isInaccessibleUserName modifyBase replacePrefix)
 end Omega.Lean.Name
 namespace Omega.Lean.Parser.Tactic
 export _root_.Lean.Parser.Tactic (appendConfig getConfigItems mkOptConfig)
@@ -30,10 +30,10 @@ namespace Omega.Lean.Quote
 export _root_.Lean.Quote (casesOn mk quote rec recOn)
 end Omega.Lean.Quote
 namespace Omega.Lean.Syntax
-export _root_.Lean.Syntax (Ident NameLit NumLit StrLit Term isNone mkApp mkCApp mkLit mkNameLit mkNumLit mkStrLit)
+export _root_.Lean.Syntax (Command DoElem DoSeq Ident Level NameLit NumLit Prec Prio StrLit Tactic Term decodeCharLit decodeQuotedChar getOptionalIdent? getSepArgs hasArgs isAtom isLit? isNone mkApp mkCApp mkLit mkNameLit mkNatLit mkNumLit mkSep mkStrLit setInfo)
 end Omega.Lean.Syntax
 namespace Omega.Lean.Syntax.TSepArray
-export _root_.Lean.Syntax.TSepArray (getElems)
+export _root_.Lean.Syntax.TSepArray (getElems push)
 end Omega.Lean.Syntax.TSepArray
 namespace Omega.Lean.TSyntax
 export _root_.Lean.TSyntax (getId instCoeNumLitTerm instCoeStrLitTerm)
