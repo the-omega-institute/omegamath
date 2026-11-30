@@ -174,3 +174,13 @@ LEAN_EXPORT lean_obj_res omega_word_Substring_Raw_Internal_drop(lean_obj_arg a0,
   lean_dec(native_slice);
   return r;
 }
+
+extern lean_obj_res lean_string_intercalate(lean_obj_arg, lean_obj_arg);
+
+LEAN_EXPORT lean_obj_res omega_word_String_Internal_intercalate(lean_obj_arg separator, lean_obj_arg strings) {
+    lean_object *native_separator = omega_string_to_lean(separator);
+    lean_object *native_strings = omega_string_list_to_lean(strings);
+    lean_dec(separator);
+    lean_dec(strings);
+    return omega_take_string(lean_string_intercalate(native_separator, native_strings));
+}

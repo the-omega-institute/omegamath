@@ -83,3 +83,8 @@ set_option compiler.ignoreBorrowAnnotation true in
 public opaque Substring.Raw.Internal.drop : Substring.Raw → Nat → Substring.Raw := fun _ _ => instInhabitedRaw_1.default
 
 end Omega
+
+set_option compiler.ignoreBorrowAnnotation true in
+@[extern "omega_word_String_Internal_intercalate"]
+public opaque Omega.String.Internal.intercalate (s : Omega.String) : Omega.List Omega.String → Omega.String :=
+  fun _ => Omega.String.instInhabited.default

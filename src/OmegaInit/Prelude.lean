@@ -405,3 +405,11 @@ end Omega.XorOp
 namespace Omega.Zero
 export _root_.Zero (casesOn mk rec recOn zero)
 end Omega.Zero
+
+namespace Omega.Lean
+export _root_.Lean (nameLitKind strLitKind)
+end Omega.Lean
+
+namespace Omega.Lean.Macro
+export _root_.Lean.Macro (trace)
+end Omega.Lean.Macro

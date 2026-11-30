@@ -23,3 +23,16 @@ end Omega.Lean.Name
 namespace Omega.Lean.Syntax
 export _root_.Lean.Syntax (Ident isNone)
 end Omega.Lean.Syntax
+
+namespace Omega.Lean
+export _root_.Lean (Quote instQuoteStringStrLitKind instQuoteNatNumLitKind instQuoteOfCoeHTCTTSyntaxConsSyntaxNodeKindNil instQuoteNameMkStr1 mkCIdent quoteNameMk)
+end Omega.Lean
+namespace Omega.Lean.Quote
+export _root_.Lean.Quote (mk quote rec recOn casesOn)
+end Omega.Lean.Quote
+namespace Omega.Lean.Syntax
+export _root_.Lean.Syntax (Term NumLit StrLit NameLit mkApp mkCApp mkLit mkNameLit mkNumLit mkStrLit)
+end Omega.Lean.Syntax
+namespace Omega.Lean.TSyntax
+export _root_.Lean.TSyntax (getId instCoeNumLitTerm instCoeStrLitTerm)
+end Omega.Lean.TSyntax

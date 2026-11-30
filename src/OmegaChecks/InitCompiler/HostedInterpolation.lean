@@ -1,6 +1,7 @@
 module
 prelude
 public meta import Init.Data.ToString.Macro
+public meta import Init.MacroTrace
 public meta import Init.Data.Format.Macro
 public meta import Init.Data.String.Basic
 import all Init.Meta.Defs
@@ -72,6 +73,31 @@ public meta def expand : Macro
 public meta def expandFormat : Macro
   | `(f! $interpolation) => expandChunks interpolation.raw.getArgs.toList
       `Omega.Std.Format `Std.Format `Omega.Std.ToFormat.format `Std.ToFormat.format
+  | _ => Macro.throwUnsupported
+
+private meta def traceName (host : Bool) : Name → Term
+  | .anonymous => constant (if host then `Lean.Name.anonymous else `Omega.Lean.Name.anonymous)
+  | .str parent part =>
+    applied (constant (if host then `Lean.Name.mkStr else `Omega.Lean.Name.mkStr))
+      #[traceName host parent, literal host part]
+  | .num parent idx =>
+    applied (constant (if host then `Lean.Name.mkNum else `Omega.Lean.Name.mkNum))
+      #[traceName host parent, ⟨(Syntax.mkNumLit (Nat.repr idx)).raw⟩]
+
+/-- Quoted trace names erase macro scopes and the message uses the matching string representation. -/
+public meta def expandTrace : Macro
+  | `(Macro.trace[ $cls:ident ] $msg) => do
+    let name := cls.getId.eraseMacroScopes
+    let chunks := msg.raw.getArgs.toList
+    let term (host : Bool) := do
+      let traceFn := constant (if host then `Lean.Macro.trace else `Omega.Lean.Macro.trace)
+      let convert := constant (if host then `ToString.toString else `Omega.ToString.toString)
+      return applied traceFn #[traceName host name, ← joinChunks host convert chunks]
+    let strict ← term false
+    if ← Macro.hasDecl `Lean.Macro.trace then
+      let official ← term true
+      `(by first | exact $strict | exact $official)
+    else pure strict
   | _ => Macro.throwUnsupported
 
 end OmegaChecks.InitCompiler.HostedInterpolation

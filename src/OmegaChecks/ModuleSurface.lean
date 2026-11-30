@@ -572,6 +572,14 @@ private def checkPinnedGrammar (env : Environment) (owner : Name) (idx : ModuleI
       throw <| IO.userError "binder grammar differs from the pinned lexer or parser"
     let originals := macros.getModuleEntries pinned orig (level := level)
     let installed := macros.getModuleEntries env idx (level := level)
+    if mod == `Init.MacroTrace then
+      let #[.global o] := originals | throw <| IO.userError "unexpected upstream trace macro"
+      let #[.global d] := installed | throw <| IO.userError "unexpected strict trace macro"
+      unless d.key == o.key && o.key == `Lean.«termMacro.trace[_]_» &&
+          o.declName == `Lean.«_aux_Init_MacroTrace___macroRules_Lean_termMacro.trace[_]__1» &&
+          d.declName == `OmegaChecks.InitCompiler.HostedInterpolation.expandTrace do
+        throw <| IO.userError "incorrect macro trace dispatch"
+      continue
     if mod == `Init.Try then
       let names := fun (entries : Array (ScopedEnvExtension.Entry KeyedDeclsAttribute.OLeanEntry)) =>
         entries.filterMap fun | .global e => some (e.key, e.declName) | _ => none
@@ -1706,7 +1714,8 @@ def check (strict : Environment) (full? : Option Environment := none) : IO (Arra
       (Meta.completionBlackListExt.getModuleEntries strict idx).any isPrivateName
   let pinnedOwners := strict.allImportedModuleNames.filter fun owner =>
     nativeOwners.contains owner || matcherOwners.contains owner || privateTagOwners.contains owner ||
-    #[`OmegaInit.Notation, `OmegaInit.Data.Array.Subarray, `OmegaInit.Data.Range.Basic].contains owner
+    #[`OmegaInit.Notation, `OmegaInit.Data.Array.Subarray, `OmegaInit.Data.Range.Basic,
+      `OmegaInit.Data.BitVec.Basic, `OmegaInit.Data.ToString.Macro, `OmegaInit.Data.Format.Macro].contains owner
   let pinned ← importModules (pinnedOwners.map fun n => {module := counterpart n, importAll := true}) {}
   for port in strict.allImportedModuleNames do
     if !isBasis port then continue
