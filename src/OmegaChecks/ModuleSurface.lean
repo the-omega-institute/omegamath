@@ -612,7 +612,11 @@ private def checkPinnedGrammar (env : Environment) (owner : Name) (idx : ModuleI
       let actual := entries (ext.getModuleEntries env idx (level := level))
       unless source.size == 15 && actual == source.map (fun (n, p) => (InitKernelPort.portName n, p)) do
         throw <| IO.userError "incorrect E-matching symbol priorities"
-    if #[`Init.Grind.Annotated, `Init.Grind.Lint, `Init.Grind.Tactics, `Init.Grind.Attr, `Init.Guard, `Init.Sym.Simp.SimprocDSL, `Init.Sym.DSimp.DSimprocDSL, `Init.Internal.Order.Tactic].contains mod then
+      let #[.global rule] := installed | throw <| IO.userError "incorrect standalone grind registration"
+      unless originals.isEmpty && (rule.key, rule.declName) == InitCompiler.AutoParam.constructiveGrindMacro do
+        throw <| IO.userError "incorrect standalone grind action"
+      continue
+    if #[`Init.Grind.Annotated, `Init.Grind.Lint, `Init.Grind.Attr, `Init.Guard, `Init.Sym.Simp.SimprocDSL, `Init.Sym.DSimp.DSimprocDSL, `Init.Internal.Order.Tactic].contains mod then
       unless originals.isEmpty && installed.isEmpty do
         throw <| IO.userError "unexpected macro registered by a parser-only module"
       continue

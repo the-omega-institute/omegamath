@@ -195,7 +195,9 @@ parser, while its term macros refer to the strict relations. -/
       addFrontendMacro AutoParam.grindPropagatorMacro.1 AutoParam.grindPropagatorMacro.2
     if owner == `Init.Grind.Interactive then
       for (kind, action) in AutoParam.interactiveGrindMacros do addFrontendMacro kind action
-    if owner == `Init.Grind.Tactics then GrindPatterns.installSymbolPriorities src idx
+    if owner == `Init.Grind.Tactics then
+      GrindPatterns.installSymbolPriorities src idx
+      addFrontendMacro AutoParam.constructiveGrindMacro.1 AutoParam.constructiveGrindMacro.2
     if owner == `Init.Simproc then
       for (kind, action) in AutoParam.simprocMacros do addFrontendMacro kind action
     if owner == `Init.CbvSimproc then

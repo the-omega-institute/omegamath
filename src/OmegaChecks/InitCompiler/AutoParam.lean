@@ -362,6 +362,8 @@ public def grindPropagatorMacro :=
   (`Lean.Parser.«command_Builtin_grind_propagator____:=_»,
    `OmegaChecks.InitCompiler.SimprocSyntax.builtinGrindPropagator)
 
+public def constructiveGrindMacro := (`Lean.Parser.Tactic.grind, `OmegaChecks.InitCompiler.SimprocSyntax.constructiveGrind)
+
 public def interactiveGrindMacros := #[
   (`Lean.Parser.Tactic.Grind.use,
     `Lean.Parser.Tactic.Grind._aux_Init_Grind_Interactive___macroRules_Lean_Parser_Tactic_Grind_use_1),
@@ -457,7 +459,7 @@ public def metaMacros : Array (Name × Name) := #[
 public def frontendRoots := controlParsers.toArray ++
   #[`Lean.Parser.Tactic.simp, `Lean.Parser.Tactic.simpAll, `Lean.Parser.Tactic.dsimp] ++
   #[`Lean.«termMacro.trace[_]_», `OmegaChecks.InitCompiler.HostedInterpolation.expandTrace] ++
-  grindPropagatorParsers ++ #[grindPropagatorMacro.2] ++ grindParsers ++ interactiveGrindMacros.map Prod.snd ++ symParsers ++ simprocParsers ++ simprocMacros.map Prod.snd ++
+  grindPropagatorParsers ++ #[grindPropagatorMacro.2, constructiveGrindMacro.2] ++ grindParsers ++ interactiveGrindMacros.map Prod.snd ++ symParsers ++ simprocParsers ++ simprocMacros.map Prod.snd ++
   #[`Lean.Order.monotonicity, `Lean.Parser.Command.grindAnnotated] ++ cbvSimprocParsers ++ cbvSimprocMacros.map Prod.snd ++
   tryParsers ++ tryMacros.map Prod.snd ++ #[`Lean.Try.markerUnexpander] ++ guardParsers ++ metaParsers ++ metaMacros.map Prod.snd ++ listLiteralParsers ++ #[listLiteralMacro.2] ++
   convParsers ++ notationExtraParsers ++ convMacros.map Prod.snd ++

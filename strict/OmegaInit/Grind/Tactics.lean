@@ -19,6 +19,7 @@ port_definition Lean.Parser.Tactic.grind_linarith with_meta_code keeping_private
 
 port_grind_grammar
 
-/- The eight tactic descriptors dispatch to Lean's hosted grind elaborators.
-The standalone strict environment handles their grammar and E-matching priorities.
-Running the hosted solver on a standalone strict goal remains open. -/
+/- Bare standalone grind searches local hypotheses and the constructive rules
+for equality. The pinned solver's normalization requires eq_false, whose
+kernel proof uses propext. Its full E-matching search, arithmetic solvers and
+interactive scripts remain open in the standalone environment. -/

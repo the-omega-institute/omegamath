@@ -316,7 +316,7 @@ private def project (source output : System.FilePath) (env pinned : Environment)
         metadata := ext.addScopedEntry metadata ns active
       pure (replaced.push ext.ext.name)
     else pure replaced
-    let replaced := if #[`OmegaInit.Grind.Propagator, `OmegaInit.Grind.Interactive, `OmegaInit.Simproc, `OmegaInit.CbvSimproc, `OmegaInit.MacroTrace, `OmegaInit.Try, `OmegaInit.Meta].contains owner then replaced.push Elab.macroAttribute.ext.ext.name else replaced
+    let replaced := if #[`OmegaInit.Grind.Tactics, `OmegaInit.Grind.Propagator, `OmegaInit.Grind.Interactive, `OmegaInit.Simproc, `OmegaInit.CbvSimproc, `OmegaInit.MacroTrace, `OmegaInit.Try, `OmegaInit.Meta].contains owner then replaced.push Elab.macroAttribute.ext.ext.name else replaced
     let mut redirects := #[]
     for n in data.constNames do
       if moved.contains n && (env.find? n).any (· matches .defnInfo _) then

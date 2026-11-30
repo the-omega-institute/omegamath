@@ -140,4 +140,15 @@ public meta def builtinGrindPropagator : Macro := fun stx => do
   let entry := entry.setArg 1 (entry[1].setArg 1 stx[3])
   return .node info nullKind #[cmd.raw.setArg 0 (cmd.raw[0].setArg 0 doc), attr.raw.setArg 2 (attr.raw[2].setArg 0 entry)]
 
+/-- The standalone basis supports constructive proof search. The pinned solver
+normalizes every goal with the propositional-extensionality theorem `eq_false`. -/
+public meta def constructiveGrind : Macro := fun stx => do
+  unless stx[1][0].getArgs.isEmpty && stx[2].getArgs.isEmpty && stx[3].getArgs.isEmpty && stx[4].getArgs.isEmpty do
+    Macro.throwUnsupported
+  `(tactic| first
+    | assumption
+    | exact Eq.refl _
+    | solve_by_elim only [*]
+    | solve_by_elim only [*, Eq.refl, Eq.symm, Eq.trans, congrArg])
+
 end OmegaChecks.InitCompiler.SimprocSyntax
