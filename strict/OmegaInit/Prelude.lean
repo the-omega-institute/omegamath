@@ -1026,6 +1026,7 @@ public inductive Syntax where
   | atom (info : SourceInfo) (val : Omega.String)
   | ident (info : SourceInfo) (rawVal : Omega.Substring.Raw) (val : Name) (preresolved : Omega.List Syntax.Preresolved)
 end Omega.Lean
+port_definition Lean.instInhabitedSyntax with_native_code
 port_definition Lean.mkAtom with_native_code
 port_definition String.utf8ByteSize with_native_code
 port_definition String.rawEndPos with_native_code
@@ -1167,6 +1168,7 @@ attribute [instance] Omega.instMonadLiftT
 attribute [instance] Omega.ReaderT.instMonadLift
 attribute [instance] Omega.ReaderT.instMonad
 attribute [instance] Omega.instHashableString
+attribute [instance] Omega.Lean.instInhabitedSyntax
 
 port_definition Fin.noConfusionType with_native_code keeping_private_names with_pinned_visibility
 port_definition Fin.noConfusion with_native_code keeping_private_names with_pinned_visibility

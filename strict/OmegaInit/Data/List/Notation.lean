@@ -14,15 +14,16 @@ The strict list notation uses the available foundational tactic and syntax modul
 port_definition «term[_]» with_meta_code keeping_private_names with_pinned_visibility
 port_definition «term%[_|_]» with_meta_code keeping_private_names with_pinned_visibility
 
-/- The frontend calls a macro over native Lean.Syntax. The corresponding function over
-Omega.Lean.Syntax and its compiler-generated helpers require the strict syntax instances
-and the original recursive equation at these names.
-Lean.«_aux_Init_Data_List_Notation___macroRules_term[_]_1»
-Lean.«_aux_Init_Data_List_Notation___macroRules_term[_]_1».expandListLit
-Lean.«_aux_Init_Data_List_Notation___macroRules_term[_]_1».expandListLit.match_1
-Lean.«_aux_Init_Data_List_Notation___macroRules_term[_]_1».expandListLit._f
-Lean.«_aux_Init_Data_List_Notation___macroRules_term[_]_1».expandListLit._unsafe_rec
-Lean.«_aux_Init_Data_List_Notation___macroRules_term[_]_1».expandListLit._sunfold -/
+port_private_declaration Lean.«_aux_Init_Data_List_Notation___macroRules_term[_]_1».expandListLit.match_1 keeping_private_names
+port_private_declaration Lean.«_aux_Init_Data_List_Notation___macroRules_term[_]_1».expandListLit._f keeping_private_names
+port_structural_code private Lean.«_aux_Init_Data_List_Notation___macroRules_term[_]_1».expandListLit on_arg 2 keeping_private_names
+port_definition Lean.«_aux_Init_Data_List_Notation___macroRules_term[_]_1» with_meta_code keeping_private_names with_pinned_visibility
+
+port_private_declaration Lean.«_aux_Init_Data_List_Notation___macroRules_term[_]_1».expandListLit._sunfold keeping_private_names
+
+/- The pinned compiler emits the partial worker
+Lean.«_aux_Init_Data_List_Notation___macroRules_term[_]_1».expandListLit._unsafe_rec.
+The strict executable uses the checked equations of the total expandListLit directly. -/
 port_list_literal_syntax
 
 recommended_spelling "nil" for "[]" in [Omega.List.nil, Omega.«term[_]»]
