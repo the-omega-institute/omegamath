@@ -28,9 +28,18 @@ private def checkUpstreamNames (strict publicStrict : Environment) : IO Unit := 
   let lib ← getLibDir sysroot
   let physical ← OmegaChecks.InitCompiler.naturalNames
   initSearchPath sysroot [lib]
+  let mut owners ← OmegaChecks.ModuleSurface.officialModules strict lib
+  let targets := (owners.filter (·.getRoot == `Mathlib)).map fun name => s!"@mathlib/+{name}:olean"
+  unless owners.isEmpty do
+    let build ← OmegaChecks.ModuleSurface.referenceLake (#["build", "+OmegaChecks.Interface.Equations"] ++ targets)
+    let proc ← IO.Process.spawn build
+    unless (← proc.wait) == 0 do throw <| IO.userError s!"failed to build upstream interfaces {owners}"
+    let reference ← IO.Process.output (← OmegaChecks.ModuleSurface.referenceLake #["env", "printenv", "LEAN_PATH"])
+    unless reference.exitCode == 0 do
+      throw <| IO.userError s!"failed to locate upstream artifacts: {reference.stderr}"
+    searchPathRef.set (lib :: System.SearchPath.parse reference.stdout.trimAscii.toString)
   let syntaxSupport ← OmegaChecks.InitCompiler.AutoParam.checkedNames strict
   let mut bindings := #[]
-  let mut owners ← OmegaChecks.ModuleSurface.officialModules strict lib
   for (name, _) in strict.constants.toList do
     let some idx := strict.getModuleIdxFor? name | continue
     let owner := strict.header.moduleNames[idx]!
@@ -48,14 +57,6 @@ private def checkUpstreamNames (strict publicStrict : Environment) : IO Unit := 
     initSearchPath sysroot [lib]
     discard <| OmegaChecks.ModuleSurface.check publicStrict (some strict)
     return
-  let targets := (owners.filter (·.getRoot == `Mathlib)).map fun name => s!"@mathlib/+{name}:olean"
-  let build ← OmegaChecks.ModuleSurface.referenceLake (#["build", "+OmegaChecks.Interface.Equations"] ++ targets)
-  let proc ← IO.Process.spawn build
-  unless (← proc.wait) == 0 do throw <| IO.userError s!"failed to build upstream interfaces {owners}"
-  let reference ← IO.Process.output (← OmegaChecks.ModuleSurface.referenceLake #["env", "printenv", "LEAN_PATH"])
-  unless reference.exitCode == 0 do
-    throw <| IO.userError s!"failed to locate upstream artifacts: {reference.stderr}"
-  searchPathRef.set (lib :: System.SearchPath.parse reference.stdout.trimAscii.toString)
   owners := owners.push `OmegaChecks.Interface.Equations
   let reference ← importModules (owners.map fun moduleName => {module := moduleName}) {}
   for owner in reference.allImportedModuleNames do
