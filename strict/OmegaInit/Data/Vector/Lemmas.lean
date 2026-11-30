@@ -112,6 +112,20 @@ port_alternative_proof Vector.getElem_flatMap from OmegaChecks.InitPort.Alternat
 port_alternative_proof Vector.getElem?_flatten from OmegaChecks.InitPort.Alternatives.VectorNested
 port_alternative_proof Vector.getElem?_flatMap from OmegaChecks.InitPort.Alternatives.VectorNested
 
+/- `Vector.eq_or_ne_mem_of_mem` applied to the first element of #[a,b]
+gives a = b ∨ a ≠ b. Conversely, splitting on a = b gives the membership rule.
+`Vector.eq_push_append_of_mem` gives the same split by finding the first a in
+#[b,a]. Conversely, the array decomposition gives the two vectors of the
+required lengths. FiniteMembership.vectorMemberIffEqualityCases and
+FiniteMembership.firstVectorMemberIffEqualityCases prove both equivalences in
+OmegaChecks.InitInventory.FiniteCollectionLogic. -/
+
+/- `Vector.isEqv_eq` identifies Boolean comparison with the proposition of
+vector equality by equality of propositions. ContainerEquality.ofVector in
+OmegaChecks.InitInventory.EqualityNormalization proves that this would identify
+any two logically equivalent equalities of vectors over lawful BEq types in
+the same universe. The two pairs can have different lengths and types. -/
+
 /- The official `Vector.instDecidableExistsVectorSucc` decides existence from a
 decision of universal absence. Even for singleton vectors over `PUnit`, a constant
 predicate `p ∨ ¬p` would give excluded middle for every proposition. The exact
@@ -1171,10 +1185,7 @@ port_grind_pattern Vector.getElem?_set!
 port_direct_simp_rules
 port_defeq_tags
 
-/- The function equalities Vector.map_id_fun, Vector.map_id_fun' and
-   Vector.map_const_fun remain open without function extensionality.
-   Vector.allM_toList, Vector.findM?_toList, Vector.findSomeM?_toList and
-   Vector.toArray_mapM remain open for arbitrary lawful monads.
-   Vector.isEqv_eq, Vector.eq_or_ne_mem_of_mem, Vector.eq_push_append_of_mem
-   and Vector.instDecidableExistsVectorSucc also remain open at their
-   original types. -/
+/- Vector.map_id_fun, Vector.map_id_fun' and Vector.map_const_fun remain open
+at their function equalities. Their pointwise forms are Vector.map_id,
+Vector.map_id' and Vector.map_const. Vector.toArray_mapM remains open for
+arbitrary lawful monads. -/

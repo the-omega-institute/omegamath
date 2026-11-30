@@ -303,10 +303,10 @@ private def logicalConsequence? (owner name : Name) : Option (Name × Name) := d
     return (``Classical.em, ``OmegaChecks.InitBoundaries.RangeSize.emOfOpen)
   | `Init.Data.Vector.Lemmas, ``Vector.eq_or_ne_mem_of_mem =>
     return (``OmegaChecks.InitBoundaries.FiniteMembership.EqualityCases,
-      ``OmegaChecks.InitBoundaries.FiniteMembership.ofVectorMember)
+      ``OmegaChecks.InitBoundaries.FiniteMembership.vectorMemberIffEqualityCases)
   | `Init.Data.Vector.Lemmas, ``Vector.eq_push_append_of_mem =>
     return (``OmegaChecks.InitBoundaries.FiniteMembership.EqualityCases,
-      ``OmegaChecks.InitBoundaries.FiniteMembership.ofFirstVectorMember)
+      ``OmegaChecks.InitBoundaries.FiniteMembership.firstVectorMemberIffEqualityCases)
   | `Init.Data.List.Lemmas, ``List.eq_replicate_or_eq_replicate_append_cons =>
     return (``OmegaChecks.InitBoundaries.FiniteMembership.EqualityCases,
       ``OmegaChecks.InitBoundaries.FiniteMembership.runDecompositionIffEqualityCases)
