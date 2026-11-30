@@ -885,6 +885,29 @@ theorem inhabitedPropExtOfEqTrue (eqTrue : type_of% @eq_true_eq_id) :
     InhabitedPropExt :=
   fun p hp => ((congrFun eqTrue p).mpr hp).symm
 
+/-- Full propositional extensionality is equivalent to these four pinned rules together.
+The intermediate conjunction uses the forward implication on its right and the reverse
+implication on its left. -/
+theorem conjunctionRulesIffPropext :
+    ((type_of% @eq_true) ∧ (type_of% @and_self) ∧
+      (type_of% @and_congr_left_eq) ∧ (type_of% @and_congr_right_eq)) ↔
+    (type_of% @propext) := by
+  constructor
+  · rintro ⟨positive, diagonal, left, right⟩ p q h
+    have same (hp : p) (hq : q) : p = q := (positive hp).trans (positive hq).symm
+    calc
+      p = (p ∧ p) := (diagonal p).symm
+      _ = (p ∧ q) := right fun hp => same hp (h.mp hp)
+      _ = (q ∧ q) := left fun hq => same (h.mpr hq) hq
+      _ = q := diagonal q
+  · intro ext
+    refine ⟨fun hp => ext ⟨fun _ => True.intro, fun _ => hp⟩,
+      fun p => ext ⟨And.left, fun hp => ⟨hp, hp⟩⟩, ?_, ?_⟩
+    · intro a b c h
+      exact ext ⟨fun e => ⟨(h e.2).mp e.1, e.2⟩, fun e => ⟨(h e.2).mpr e.1, e.2⟩⟩
+    · intro a b c h
+      exact ext ⟨fun e => ⟨e.1, (h e.1).mp e.2⟩, fun e => ⟨e.1, (h e.1).mpr e.2⟩⟩
+
 namespace GrindNormalization
 
 /-- The negative conjunction propagator is equivalent to weak excluded middle

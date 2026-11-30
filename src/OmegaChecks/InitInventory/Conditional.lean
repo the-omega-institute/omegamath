@@ -19,6 +19,10 @@ namespace OmegaChecks.InitInventory
 
 /-- The conclusion uses the indicated semantic agreement in addition to the public type. -/
 public def conditionalConsequence? (owner name : Name) : Option (String × Name × String) := do
+  if owner == `Init.PropLemmas && [``and_congr_left_eq, ``and_congr_right_eq].contains name then
+    let other := if name == ``and_congr_left_eq then "and_congr_right_eq" else "and_congr_left_eq"
+    return ("propext", ``OmegaChecks.InitBoundaries.conjunctionRulesIffPropext,
+      s!"The original types of eq_true, and_self and {other} are also realized")
   if owner == `Init.Data.Iterators.Lemmas.Consumers.Monadic.Loop &&
       name == ``Std.IterM.DefaultConsumers.forIn'_eq_forIn' then
     return ("funext", ``OmegaChecks.InitBoundaries.IteratorLoopLift.DefaultCongruence.fromWellFounded,

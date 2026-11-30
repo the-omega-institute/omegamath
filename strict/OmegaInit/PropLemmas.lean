@@ -664,7 +664,9 @@ end Decidable
 
 and_congr_left_eq and and_congr_right_eq identify conjunctions when the other
 conjunct implies equality of the varying propositions. The strict and_congr_left
-and and_congr_right give the corresponding equivalences.
+and and_congr_right give the corresponding equivalences. Together with and_self
+and eq_true, the two original equality rules are equivalent to propext by
+OmegaChecks.InitBoundaries.conjunctionRulesIffPropext.
 
 proof_irrel_heq and eq_true_eq_id each identify any inhabited proposition with
 True. For proof_irrel_heq, equality of the types of heterogeneously equal proofs

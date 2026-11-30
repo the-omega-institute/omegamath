@@ -180,6 +180,8 @@ true_implies, implies_true, not_false_eq_true and not_true_eq_false equate a
 compound proposition with its simplification. instAssociativeAnd, instAssociativeOr,
 instIdempotentOpAnd, instIdempotentOpOr, instLawfulIdentityAndTrue and
 instLawfulIdentityOrFalse require equalities of propositions in their fields.
+Together, and_self, eq_true and the two contextual conjunction equality rules
+in Init.PropLemmas are equivalent to propext by conjunctionRulesIffPropext.
 
 forall_congr, forall_false, forall_prop_domain_congr, implies_congr_ctx,
 implies_dep_congr_ctx and pi_congr equate quantified types. Their conclusions

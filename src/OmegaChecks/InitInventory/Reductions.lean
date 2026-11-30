@@ -166,7 +166,8 @@ private def replayWitnesses (env : Environment) : IO Unit := do
     BooleanReflection.witnesses.map (fun row => row.2.2) ++
     [``BooleanReflection.successfulBitRead, ``BooleanReflection.extractSingleBit,
      ``BooleanReflection.mirrorIffNotTrue, ``BooleanReflection.mirrorIffNotFalse,
-     ``BooleanReflection.mirrorIffBEq, ``proofHEqIffInhabitedPropExt] ++
+     ``BooleanReflection.mirrorIffBEq, ``proofHEqIffInhabitedPropExt,
+     ``conjunctionRulesIffPropext] ++
     [``GrindNormalization.normalizePositive, ``GrindNormalization.normalizeNegative,
       ``GrindNormalization.normalizePositiveLeft, ``GrindNormalization.normalizePositiveRight,
       ``GrindNormalization.completeIff, ``GrindNormalization.propextOfLookaheadAndNegative,
