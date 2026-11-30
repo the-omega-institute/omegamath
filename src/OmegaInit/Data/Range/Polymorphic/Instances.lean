@@ -5,7 +5,7 @@ public import OmegaInit.Data.Range.Polymorphic.Basic
 /-! Namespace aliases to the pinned public interface. -/
 public section
 namespace Omega.Std
-export _root_.Std (instLawfulUpwardEnumerableLTOfLawfulUpwardEnumerableOfLawfulUpwardEnumerableLEOfLawfulOrderLT)
+export _root_.Std (instLawfulUpwardEnumerableLTOfLawfulUpwardEnumerableOfLawfulUpwardEnumerableLEOfLawfulOrderLT instLinearlyUpwardEnumerableOfTotalLeOfLawfulUpwardEnumerableOfLawfulUpwardEnumerableLE)
 end Omega.Std
 namespace Omega.Std.Rxc
 export _root_.Std.Rxc (instIsAlwaysFiniteOfLawfulHasSize)

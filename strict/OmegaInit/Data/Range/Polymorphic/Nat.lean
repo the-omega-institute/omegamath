@@ -6,6 +6,7 @@ Authors: Paul Reichert
 module
 prelude
 import OmegaInit.Data.Nat.Order
+import OmegaInit.Data.Order.Lemmas
 import OmegaInit.Data.Nat.MinMax
 public import OmegaInit.Data.Range.Polymorphic.Instances
 public import OmegaInit.Data.Nat.Basic
@@ -69,6 +70,38 @@ port_alternative_proof Std.instLawfulRcoIntersectionNat_5 from OmegaChecks.InitP
 port_alternative_proof Std.instLawfulRcoIntersectionNat_6 from OmegaChecks.InitPort.Alternatives.Range.Intersections by_constructive_rules keeping_private_names
 port_alternative_proof Std.instLawfulRcoIntersectionNat_7 from OmegaChecks.InitPort.Alternatives.Range.Intersections by_constructive_rules keeping_private_names
 
+attribute [local instance] Omega.Std.PRange.instUpwardEnumerableNat
+attribute [local instance] Omega.Std.PRange.instLeast?Nat
+attribute [local instance] Omega.Std.PRange.instLawfulUpwardEnumerableLeast?Nat
+attribute [local instance] Omega.Std.PRange.instLawfulUpwardEnumerableLENat
+attribute [local instance] Omega.Std.PRange.instLawfulUpwardEnumerableNat
+attribute [local instance] Omega.Std.PRange.instLawfulUpwardEnumerableLTNat
+attribute [local instance] Omega.Std.PRange.instInfinitelyUpwardEnumerableNat
+attribute [local instance] Omega.Std.PRange.instHasSizeNat
+attribute [local instance] Omega.Std.PRange.instHasSizeNat_1
+attribute [local instance] Omega.Std.PRange.instLawfulHasSizeNat
+attribute [local instance] Omega.Std.PRange.instIsAlwaysFiniteNat
+attribute [local instance] Omega.Std.PRange.instLawfulHasSizeNat_1
+attribute [local instance] Omega.Std.PRange.instIsAlwaysFiniteNat_1
+attribute [local instance] Omega.Std.instHasRcoIntersectionNat
+attribute [local instance] Omega.Std.instLawfulRcoIntersectionNat
+attribute [local instance] Omega.Std.instHasRcoIntersectionNat_1
+attribute [local instance] Omega.Std.instLawfulRcoIntersectionNat_1
+attribute [local instance] Omega.Std.instHasRcoIntersectionNat_2
+attribute [local instance] Omega.Std.instLawfulRcoIntersectionNat_2
+attribute [local instance] Omega.Std.instHasRcoIntersectionNat_3
+attribute [local instance] Omega.Std.instLawfulRcoIntersectionNat_3
+attribute [local instance] Omega.Std.instHasRcoIntersectionNat_4
+attribute [local instance] Omega.Std.instLawfulRcoIntersectionNat_4
+attribute [local instance] Omega.Std.instHasRcoIntersectionNat_5
+attribute [local instance] Omega.Std.instLawfulRcoIntersectionNat_5
+attribute [local instance] Omega.Std.instHasRcoIntersectionNat_6
+attribute [local instance] Omega.Std.instLawfulRcoIntersectionNat_6
+attribute [local instance] Omega.Std.instHasRcoIntersectionNat_7
+attribute [local instance] Omega.Std.instLawfulRcoIntersectionNat_7
+
+port_proof Std.PRange.instLinearlyUpwardEnumerableNat by_constructive_rules keeping_private_names with_pinned_visibility
+
 attribute [instance] Omega.Std.PRange.instUpwardEnumerableNat
 attribute [instance] Omega.Std.PRange.instLeast?Nat
 attribute [instance] Omega.Std.PRange.instLawfulUpwardEnumerableLeast?Nat
@@ -82,6 +115,7 @@ attribute [instance] Omega.Std.PRange.instLawfulHasSizeNat
 attribute [instance] Omega.Std.PRange.instIsAlwaysFiniteNat
 attribute [instance] Omega.Std.PRange.instLawfulHasSizeNat_1
 attribute [instance] Omega.Std.PRange.instIsAlwaysFiniteNat_1
+attribute [instance] Omega.Std.PRange.instLinearlyUpwardEnumerableNat
 attribute [instance] Omega.Std.instHasRcoIntersectionNat
 attribute [instance] Omega.Std.instLawfulRcoIntersectionNat
 attribute [instance] Omega.Std.instHasRcoIntersectionNat_1

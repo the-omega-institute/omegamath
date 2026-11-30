@@ -19,4 +19,13 @@ port_alternative_proof Std.Rxi.instIsAlwaysFiniteOfLawfulHasSize from OmegaCheck
 port_alternative_proof Std.Rxo.instIsAlwaysFiniteOfLawfulHasSize from OmegaChecks.InitPort.Alternatives.Collect.Range by_constructive_rules
 port_alternative_proof Std.Rxo.LawfulHasSize.of_closed from OmegaChecks.InitPort.Alternatives.Collect.Range by_constructive_rules
 
+attribute [local instance] Omega.Std.Rxi.instIsAlwaysFiniteOfLawfulHasSize
+
+port_proof Std.instLinearlyUpwardEnumerableOfTotalLeOfLawfulUpwardEnumerableOfLawfulUpwardEnumerableLE by_constructive_rules keeping_private_names with_pinned_visibility
+
+attribute [instance] Omega.Std.instLawfulUpwardEnumerableLTOfLawfulUpwardEnumerableOfLawfulUpwardEnumerableLEOfLawfulOrderLT
+attribute [instance] Omega.Std.instLinearlyUpwardEnumerableOfTotalLeOfLawfulUpwardEnumerableOfLawfulUpwardEnumerableLE
+attribute [instance] Omega.Std.Rxc.instIsAlwaysFiniteOfLawfulHasSize
+attribute [instance] Omega.Std.Rxo.LawfulHasSize.of_closed
+attribute [instance] Omega.Std.Rxo.instIsAlwaysFiniteOfLawfulHasSize
 attribute [instance] Omega.Std.Rxi.instIsAlwaysFiniteOfLawfulHasSize

@@ -89,3 +89,6 @@ port_finite_proof Std.Iter.toList_ensureTermination
 port_finite_proof Std.Iter.toList_ensureTermination_eq_match_step
 
 port_defeq_tags
+
+port_private_finite_proof Std.Iter.toArray_toList._simp_1_1
+port_finite_proof Std.Iter.toArray_toList

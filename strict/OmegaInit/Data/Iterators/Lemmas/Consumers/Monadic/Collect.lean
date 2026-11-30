@@ -29,3 +29,5 @@ The equation contains the unrestricted WellFounded.extrinsicFix₂ before applyi
 premise. The operator supplies Classical.choice. -/
 
 port_finite_proof Std.IterM.toList_toArray from OmegaChecks.InitPort.Alternatives.FiniteSlice
+
+port_finite_proof Std.IterM.toArray_toList
