@@ -1241,6 +1241,10 @@ port_alternative_proof Array.lawfulBEq_iff from OmegaChecks.InitPort.Alternative
 
 port_alternative_proof List.firstM_toArray from OmegaChecks.InitPort.Alternatives.MonadicLists by_constructive_rules
 
+port_proof Array.getElem_eq_getD by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Array.getElem!_set!_self by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Array.getElem!_set!_ne by_constructive_rules keeping_private_names with_pinned_visibility
+
 port_direct_simp_rules
 
 port_defeq_tags
