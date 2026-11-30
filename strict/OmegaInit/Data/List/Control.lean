@@ -5,7 +5,7 @@ Author: Leonardo de Moura
 -/
 module
 prelude
-import OmegaInit.Control.Lawful.Basic
+public import OmegaInit.Control.Lawful
 public import OmegaInit.Control.Basic
 public import OmegaInit.Data.List.Basic
 public import OmegaInit.Data.Nat.Bitwise.Basic

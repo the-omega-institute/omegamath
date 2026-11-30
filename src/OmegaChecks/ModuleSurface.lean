@@ -152,7 +152,9 @@ private def finitePatternFind (owner : Name) : Bool :=
     owner == `OmegaInit.Data.String.Lemmas.Pattern.Find.Char
 
 private def hasPinnedGrindPatterns (owner : Name) : Bool :=
-  #[`OmegaInit.Data.Int.Basic,
+  #[`OmegaInit.Data.List.Sublist,
+    `OmegaInit.Data.Array.Lemmas,
+    `OmegaInit.Data.Int.Basic,
     `OmegaInit.Data.BitVec.Bootstrap, `OmegaInit.Data.BitVec.Lemmas,
     `OmegaInit.Data.String.Termination,
     `OmegaInit.Data.Vector.Basic,
@@ -1606,16 +1608,13 @@ private def checkGrindCases (strict pinned : Environment) (idx orig : ModuleIdx)
 private def checkGrindPatterns (strict pinned : Environment) (owner : Name) (idx officialIdx : ModuleIdx) : IO Unit := do
   let ext := Meta.Grind.grindExt.ext
   let actual := ext.getModuleEntries strict idx
-  if actual.isEmpty && #[`OmegaInit.Data.List.Lemmas, `OmegaInit.Data.List.Nat.Count].contains owner then return
+  if actual.isEmpty && owner == `OmegaInit.Data.List.Nat.Count then return
   let source := ext.getModuleEntries pinned officialIdx
-  let expected := if #[`OmegaInit.Data.BitVec.Lemmas, `OmegaInit.Data.Option.Lemmas,
+  let expected := if #[`OmegaInit.Data.List.Lemmas, `OmegaInit.Data.List.Sublist,
+      `OmegaInit.Data.Array.Lemmas, `OmegaInit.Data.BitVec.Lemmas, `OmegaInit.Data.Option.Lemmas,
       `OmegaInit.Data.Fin.Lemmas].contains owner then source.filter fun
       | .global (.ematch t) => t.proof.constName?.any (fun n => strict.contains (InitKernelPort.portName n))
       | _ => true
-    else if owner == `OmegaInit.Data.List.Lemmas then source.filter fun
-      | .global (.ematch t) => [`List.getElem?_nil, `List.contains_eq_mem, `List.length_tail, `List.getElem?_append].any
-          (fun n => t.origin == .decl n)
-      | _ => false
     else if owner == `OmegaInit.Data.Vector.Lemmas && !strict.contains `Omega.Vector.toArray_mapM then
       source.filter fun
         | .global (.ematch t) => t.origin != .decl `Vector.toArray_mapM

@@ -1,6 +1,7 @@
 module
 public import Init.Data.List.Control
 public import OmegaInit.Control.Basic
+public import OmegaInit.Control.Lawful
 public import OmegaInit.Data.List.Basic
 public import OmegaInit.Data.Nat.Bitwise.Basic
 

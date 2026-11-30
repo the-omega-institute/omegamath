@@ -1307,8 +1307,12 @@ private def installRuntimeExtern (src : Environment) (name : Name) : CoreM Unit 
   let env ← getEnv
   let some proof := env.find? (omegaName ci.name) | throwError "missing grind theorem {ci.name}"
   let type ← if stx[2].isNone then pure ci.type else finiteCollectors (← finiteSource owner) ci.type
-  let expected := InitKernelPort.translate InitKernelPort.portName type
-  unless proof.isTheorem && proof.levelParams == ci.levelParams && proof.type.equal expected do
+  let sameKind := (proof.isTheorem && ci.isTheorem) || (proof.isCtor && ci.isCtor)
+  unless sameKind && proof.numLevelParams == ci.numLevelParams do
+    throwError "grind theorem signature differs for {ci.name}"
+  let pinned := type.instantiateLevelParams ci.levelParams (proof.levelParams.map Level.param)
+  let expected := InitKernelPort.translate InitKernelPort.portName pinned
+  unless (Kernel.check env {} expected).isOk && Kernel.isDefEqGuarded env {} proof.type expected do
     throwError "grind theorem type differs for {ci.name}"
   for original in rules do
     let rule ← ofExcept (GrindPatterns.translate original)

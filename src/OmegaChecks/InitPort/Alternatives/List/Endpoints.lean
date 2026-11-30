@@ -234,4 +234,91 @@ public theorem List.head!_eq_getElem! : type_of% @_root_.List.head!_eq_getElem! 
   | nil => exact _root_.List.getElem!_nil.symm
   | cons a as => exact _root_.List.getElem!_cons_zero.symm
 
+public theorem List.ne_nil_of_tail_ne_nil : type_of% @_root_.List.ne_nil_of_tail_ne_nil := by
+  intro α xs h e
+  cases e
+  exact h rfl
+
+public theorem List.head_eq_getElem : type_of% @_root_.List.head_eq_getElem := by
+  intro α xs h
+  cases xs with
+  | nil => exact (h rfl).elim
+  | cons => rfl
+
+public theorem List.head_map : type_of% @_root_.List.head_map := by
+  intro α β f xs h
+  cases xs with
+  | nil => exact (h rfl).elim
+  | cons => rfl
+
+public theorem List.head_dropLast._proof_1 : type_of% @_root_.List.head_dropLast._proof_1 := by
+  intro α xs h e
+  cases e
+  exact h rfl
+
+public theorem List.head_replace._proof_1 : type_of% @_root_.List.head_replace._proof_1 := by
+  intro α _ xs a b h e
+  cases e
+  exact h rfl
+
+public theorem List.getElem_of_append._proof_1 : type_of% @_root_.List.getElem_of_append._proof_1 := by
+  intro α xs a ys
+  rw [_root_.List.length_append]
+  exact Nat.lt_add_of_pos_right (Nat.zero_lt_succ _)
+
+private theorem dropLastReplicate {α : Type u} (a : α) (n : Nat) :
+    (List.replicate n a).dropLast = List.replicate (n - 1) a := by
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    cases n with
+    | zero => rfl
+    | succ n => exact congrArg (List.cons a) ih
+
+@[expose] public def List.dropLast_replicate._f : type_of% @_root_.List.dropLast_replicate._f := by
+  intro α a n _
+  exact dropLastReplicate a n
+
+private theorem flattenNonempty {α : Type u} (xs : List (List α)) :
+    (xs.filter fun x => !x.isEmpty).flatten = xs.flatten := by
+  induction xs with
+  | nil => rfl
+  | cons x xs ih =>
+    cases x with
+    | nil => exact ih
+    | cons a rest => exact congrArg (fun tail => (a :: rest) ++ tail) ih
+
+@[expose] public def List.flatten_filter_not_isEmpty._f : type_of% @_root_.List.flatten_filter_not_isEmpty._f := by
+  intro α xs _
+  exact flattenNonempty xs
+
+private theorem lastConcat {α : Type u} (a : α) (xs : List α) (h : xs ++ [a] ≠ []) :
+    (xs ++ [a]).getLast h = a := by
+  induction xs with
+  | nil => rfl
+  | cons x xs ih =>
+    cases xs with
+    | nil => rfl
+    | cons b bs => exact ih (fun eq => nomatch eq)
+
+@[expose] public def List.getLast_concat._f : type_of% @_root_.List.getLast_concat._f := by
+  intro α a xs _
+  exact lastConcat a xs _
+
+private theorem lengthOfBEq {α : Type u} [BEq α] (xs ys : List α) (h : (xs == ys) = true) :
+    xs.length = ys.length := by
+  induction xs generalizing ys with
+  | nil =>
+    cases ys with
+    | nil => rfl
+    | cons => exact nomatch h
+  | cons x xs ih =>
+    cases ys with
+    | nil => exact nomatch h
+    | cons y ys => exact congrArg Nat.succ (ih ys (Bool.and_eq_true_iff.mp h).2)
+
+@[expose] public def List.length_eq_of_beq._f : type_of% @_root_.List.length_eq_of_beq._f := by
+  intro α _ xs _ ys h
+  exact lengthOfBEq xs ys h
+
 end OmegaChecks.InitPort.Alternatives
