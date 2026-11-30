@@ -6,6 +6,7 @@ Authors: Paul Reichert
 module
 prelude
 public import OmegaInit.Data.Iterators.Consumers.Monadic.Collect
+import all OmegaInit.Data.Iterators.Consumers.Monadic.Collect
 public import OmegaInit.Control.Lawful
 import OmegaInit.Data.Array.Bootstrap
 import OmegaInit.Data.Array.Lemmas
@@ -26,3 +27,5 @@ choiceFromFix₂. -/
 Std.IterM.toListRev.go.eq_1
 The equation contains the unrestricted WellFounded.extrinsicFix₂ before applying any termination
 premise. The operator supplies Classical.choice. -/
+
+port_finite_proof Std.IterM.toList_toArray from OmegaChecks.InitPort.Alternatives.FiniteSlice

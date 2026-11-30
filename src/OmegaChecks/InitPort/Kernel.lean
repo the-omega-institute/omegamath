@@ -884,15 +884,17 @@ def run (strictPath artifacts : System.FilePath) (outPath : String) (exclude : S
       {fileName := "<well-founded iterator>", fileMap := default} {env := loopTemplates}
     alternatives := alternatives.insert rule.helper (.defnInfo {impl with value := body})
   let patternTemplates ← importModules #[{module := `OmegaChecks.InitPort.PatternMatch}] {} (level := .private)
-  let isSplitLocal := fun n => patternTemplates.getModuleIdxFor? n == patternTemplates.getModuleIdx? `OmegaChecks.InitPort.CharacterSplit
+  let isPatternLocal := fun n => (patternTemplates.getModuleIdxFor? n).any fun idx =>
+    patternTemplates.header.moduleNames[idx]! ∈ [`OmegaChecks.InitPort.CharacterSplit,
+      `OmegaChecks.InitInventory.StringPatterns]
   for rule in OmegaChecks.InitPort.PatternMatch.rules do
     let some (.defnInfo impl) := patternTemplates.find? rule.implementation | throw <| IO.userError s!"missing {rule.implementation}"
-    let body ← (Meta.deltaExpand impl.value isSplitLocal (allowOpaque := true)).toIO'
-      {fileName := "<character split>", fileMap := default} {env := patternTemplates}
+    let body ← (Meta.deltaExpand impl.value isPatternLocal (allowOpaque := true)).toIO'
+      {fileName := "<pattern implementation>", fileMap := default} {env := patternTemplates}
     alternatives := alternatives.insert rule.helper (.defnInfo {impl with value := body})
   let some (.thmInfo splitStep) := patternTemplates.find? ``OmegaChecks.InitPort.CharacterSplit.splitStep
     | throw <| IO.userError "missing character split equation"
-  let stepBody ← (Meta.deltaExpand splitStep.value isSplitLocal (allowOpaque := true)).toIO'
+  let stepBody ← (Meta.deltaExpand splitStep.value isPatternLocal (allowOpaque := true)).toIO'
     {fileName := "<character split equation>", fileMap := default} {env := patternTemplates}
   alternatives := alternatives.insert ``String.Slice.Pattern.Model.split_bool_eq_internal
     (.thmInfo {splitStep with value := stepBody})

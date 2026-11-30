@@ -4,7 +4,7 @@ public import OmegaChecks.InitPort.Alternatives.SyntaxArray
 import all OmegaChecks.InitPort.Alternatives.SyntaxArray
 import Lean.Compiler.IR.CompilerM
 import Lean.Compiler.LCNF.MonoTypes
-import Lean.Compiler.LCNF.ToImpureType
+import all Lean.Compiler.LCNF.ToImpureType
 
 open Lean
 
@@ -73,5 +73,24 @@ public def check (env : Environment) (native : DefinitionVal) (candidate : Expr)
       let .ok inferred := Kernel.check env {} proof | throwError "invalid syntax array correspondence"
       unless Kernel.isDefEqGuarded env {} inferred statement do throwError "syntax array representation mismatch"
   verify.run' |>.toIO' {fileName := "<syntax array representation>", fileMap := default} {env}
+
+/-- The strict array and its element wrapper erase to a single field. -/
+public def wrapper (source strict : Environment) (n : Name) (symbol : String) : IO String := do
+  let official := n.replacePrefix `Omega .anonymous
+  let impl := if supported official then official else official.appendAfter "Impl"
+  let some (.defnInfo native) := source.find? impl | throw <| IO.userError s!"missing native syntax array conversion {impl}"
+  checkRuntimeCast source native
+  for name in [`Omega.Lean.TSyntax, `Omega.Array] do
+    let some (some field) := Compiler.LCNF.impureTrivialStructureInfoExt.find? strict name
+      | throw <| IO.userError s!"missing single-field representation for {name}"
+    unless field.fieldIdx == 0 do throw <| IO.userError s!"invalid representation for {name}"
+  let some (.extern _ actual .tobject ⟨[.standard `all entry]⟩) := IR.findEnvDecl strict n
+    | throw <| IO.userError s!"missing strict syntax array calling convention {n}"
+  let #[kinds, xs] := actual | throw <| IO.userError s!"unexpected syntax array parameters {n}"
+  unless kinds.ty == .tobject && xs.ty == .tobject && symbol == entry do
+    throw <| IO.userError s!"unexpected syntax array representations {n}"
+  let release := if kinds.borrow then "" else "lean_dec(kinds); "
+  let retain := if xs.borrow then "lean_inc(xs); " else ""
+  return s!"\nLEAN_EXPORT lean_obj_res {entry}(lean_object *kinds, lean_object *xs) \{ {release}{retain}return xs; }\n"
 
 end OmegaChecks.InitPort.SyntaxArray

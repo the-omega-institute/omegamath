@@ -1,0 +1,75 @@
+/-
+Copyright (c) 2026 Lean FRO. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Paul Reichert
+-/
+module
+
+prelude
+import all OmegaInit.Data.Iterators.Consumers.Monadic.Loop
+import all OmegaInit.Data.Iterators.Consumers.Monadic.Collect
+import all OmegaInit.Data.Iterators.Consumers.Loop
+import all OmegaInit.Data.Iterators.Basic
+import all OmegaInit.Data.Array.Lemmas
+import all OmegaInit.Data.List.TakeDrop
+import all OmegaInit.Data.Slice.Array.Lemmas
+import all OmegaInit.Data.Slice.List.Lemmas
+import all OmegaInit.Control.Id
+import all OmegaInit.Data.Slice.Operations
+import all OmegaInit.Data.Slice.Array.Iterator
+import all OmegaInit.Data.Iterators.Consumers.Collect
+import all OmegaInit.Data.Array.Subarray.Split
+import all OmegaInit.WF
+public import OmegaInit.Data.Array.Sort.Basic
+public import OmegaInit.Data.List.Sort.Basic
+public import OmegaInit.Data.Array.Perm
+import all OmegaInit.Data.Array.Sort.Basic
+import all OmegaInit.Data.List.Sort.Basic
+import OmegaInit.Data.List.Sort.Lemmas
+import OmegaInit.Data.Slice.Array.Lemmas
+import OmegaInit.Data.Slice.List.Lemmas
+import OmegaInit.Data.Array.Bootstrap
+import OmegaInit.Data.Array.Lemmas
+import OmegaInit.Data.Array.MapIdx
+import OmegaInit.ByCases
+
+/- The pinned types of Subarray.toList_mergeSort, Subarray.mergeSort_eq_mergeSort_toArray,
+   and Subarray.mergeSort_toArray use unrestricted slice collection. The corresponding
+   strict proofs specialize collection to a finite subarray. -/
+
+port_private_declaration List.mergeSort.eq_def by_constructive_rules keeping_private_names
+port_private_declaration List.mergeSort.match_1.splitter by_constructive_rules keeping_private_names
+port_proof List.mergeSort.fun_cases_unfolding by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_finite_proof List.mergeSort_eq_merge_mkSlice
+port_private_finite_proof Subarray.mergeSort._unary.eq_def by_pointwise_recursion
+port_finite_proof Subarray.mergeSort._unary.induct_unfolding with_pinned_visibility
+port_finite_proof Subarray.mergeSort.induct_unfolding with_pinned_visibility
+port_private_declaration Array.MergeSort.Internal.merge.go._unary.eq_def by_pointwise_recursion keeping_private_names
+port_private_finite_proof Array.MergeSort.Internal.merge.go._unary.induct_unfolding lexical_module Init.Data.Array.Sort.Basic
+port_private_finite_proof Array.MergeSort.Internal.merge.go.induct_unfolding lexical_module Init.Data.Array.Sort.Basic
+port_private_finite_proof Array.MergeSort.merge.go_eq_listMerge from OmegaChecks.InitPort.Alternatives.ArraySort
+port_private_declaration Array.MergeSort.Internal.merge.eq_1 by_constructive_rules keeping_private_names
+port_private_finite_proof Array.MergeSort.merge_eq_listMerge
+port_finite_proof Subarray.toList_mergeSort from OmegaChecks.InitPort.Alternatives.ArraySort
+port_private_declaration Array.mergeSort.eq_1 by_reflexivity exposing_proof
+port_finite_proof Array.toList_mergeSort
+port_private_declaration Array.mergeSort_eq_toArray_mergeSort_toList._simp_1_1 by_constructive_rules keeping_private_names
+port_proof Array.mergeSort_eq_toArray_mergeSort_toList by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Array.map_mergeSort by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Array.mem_mergeSort by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Array.mergeSort_empty by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof Array.mergeSort_of_pairwise from OmegaChecks.InitPort.Alternatives.ArraySort by_constructive_rules keeping_private_names
+port_proof Array.mergeSort_perm by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Array.mergeSort_singleton by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Array.mergeSort_zipIdx.match_1 with_native_code keeping_private_names with_pinned_visibility
+port_alternative_proof Array.mergeSort_zipIdx from OmegaChecks.InitPort.Alternatives.ArraySort by_constructive_rules keeping_private_names
+port_proof Array.pair_sublist_mergeSort by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Array.pairwise_mergeSort by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Array.size_mergeSort by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Array.sublist_mergeSort by_constructive_rules keeping_private_names with_pinned_visibility
+port_finite_proof Subarray.mergeSort_eq_mergeSort_toArray from OmegaChecks.InitPort.Alternatives.ArraySort
+port_finite_proof Subarray.mergeSort_toArray from OmegaChecks.InitPort.Alternatives.ArraySort
+
+port_grind_pattern Subarray.mergeSort_eq_mergeSort_toArray at_finite_calls
+port_direct_simp_rules
+port_defeq_tags

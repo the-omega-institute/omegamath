@@ -53,3 +53,23 @@ Lean.Meta.ApplyConfig.mk.injEq, Lean.Meta.Omega.OmegaConfig.mk.injEq,
 Lean.Meta.Rewrite.Config.mk.injEq.
 The strict .inj declarations have the pinned types. Both implications of each listed equality are
 checked by hasStrictConstructorIff. -/
+
+port_definition Lean.Syntax.Ident with_native_code keeping_private_names with_pinned_visibility
+port_private_declaration Lean.Syntax.isNone._sparseCasesOn_1 keeping_private_names
+port_private_declaration Lean.Syntax.isNone.match_1 keeping_private_names
+port_definition Lean.Syntax.isNone with_native_code keeping_private_names with_pinned_visibility
+port_private_declaration Lean.Name.escape keeping_private_names
+port_private_declaration Lean.Name.needsNoEscapeAsciiRest keeping_private_names
+port_private_declaration Lean.Name.needsNoEscapeAscii keeping_private_names
+port_private_declaration Lean.Name.needsNoEscape keeping_private_names
+port_private_declaration Lean.Name.Internal.Meta.escapePart keeping_private_names
+port_private_declaration Lean.Name.Internal.Meta.toStringWithSep.maybeEscape keeping_private_names
+port_private_declaration Lean.Name.Internal.Meta.toStringWithSep.match_1 keeping_private_names
+port_private_declaration Lean.Name.Internal.Meta.toStringWithSep._f keeping_private_names
+port_structural_code private Lean.Name.Internal.Meta.toStringWithSep on_arg 3 keeping_private_names
+port_private_declaration Lean.Name.Internal.Meta.toStringWithToken.maybePseudoSyntax._sparseCasesOn_1 keeping_private_names
+port_private_declaration Lean.Name.Internal.Meta.toStringWithToken.maybePseudoSyntax.match_1 keeping_private_names
+port_private_declaration Lean.Name.Internal.Meta.toStringWithToken.maybePseudoSyntax keeping_private_names
+port_private_declaration Lean.Name.Internal.Meta.toStringWithToken keeping_private_names
+port_private_declaration Lean.Name.Internal.Meta.toString keeping_private_names
+port_definition Lean.mkCIdentFrom with_native_code keeping_private_names with_pinned_visibility

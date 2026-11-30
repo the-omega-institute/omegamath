@@ -11,5 +11,5 @@ namespace Omega
 export _root_ (Std.Iter.step_take.match_1 Std.Iter.step_take.match_3 Std.Iter.toTake.congr_simp)
 end Omega
 namespace Omega.Std.Iter
-export _root_.Std.Iter (step_take step_toTake take_eq_toIter_take_toIterM toTake_eq_toIter_toTake_toIterM)
+export _root_.Std.Iter (step_take step_toTake take_eq_toIter_take_toIterM toList_take_of_finite toList_toTake toTake_eq_toIter_toTake_toIterM)
 end Omega.Std.Iter

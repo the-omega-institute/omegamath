@@ -6,6 +6,19 @@ Authors: Paul Reichert
 module
 
 prelude
+import all OmegaInit.Control.Id
+import all OmegaInit.Data.Iterators.Basic
+import all OmegaInit.Data.Iterators.Consumers.Loop
+import all OmegaInit.Data.Iterators.Consumers.Collect
+import all OmegaInit.Data.Iterators.Consumers.Monadic.Collect
+import all OmegaInit.Data.Iterators.Consumers.Total
+import all OmegaInit.Data.Iterators.Consumers.Monadic.Total
+import all OmegaInit.Data.Array.Lemmas
+import OmegaInit.Data.Iterators.Lemmas.Basic
+import OmegaInit.Data.Slice.List.Lemmas
+import OmegaInit.Data.Iterators.Lemmas.Consumers.Collect
+import all OmegaInit.Data.Iterators.Consumers.Monadic.Loop
+import OmegaInit.Data.Iterators.Lemmas.Consumers.Loop
 public import OmegaInit.Data.Slice.Array.Iterator
 import all OmegaInit.Data.Array.Subarray
 import all OmegaInit.Data.Slice.Array.Basic
@@ -59,3 +72,34 @@ port_alternative_proof Subarray.size_mkSlice_rco from OmegaChecks.InitPort.Alter
 port_alternative_proof Subarray.size_mkSlice_rio from OmegaChecks.InitPort.Alternatives.IteratorSlice by_constructive_rules keeping_private_names
 port_proof Subarray.mkSlice_rci_eq_mkSlice_rco by_constructive_rules keeping_private_names with_pinned_visibility
 port_alternative_proof Subarray.size_mkSlice_rci from OmegaChecks.InitPort.Alternatives.IteratorSlice by_constructive_rules keeping_private_names
+
+port_finite_proof Array.array_toSubarray
+port_private_finite_proof SubarrayIterator.step_eq._proof_1
+port_private_finite_proof SubarrayIterator.step_eq._proof_2
+port_private_finite_proof SubarrayIterator.val_step_eq from OmegaChecks.InitPort.Alternatives.FiniteSlice
+port_private_finite_proof SubarrayIterator.toList_eq from OmegaChecks.InitPort.Alternatives.FiniteSlice
+port_private_finite_proof Subarray.Internal.toList_iter
+port_private_finite_proof Subarray.toList_eq._proof_1_2
+port_finite_proof Subarray.toList_eq from OmegaChecks.InitPort.Alternatives.FiniteSlice
+port_finite_proof Array.toList_mkSlice_rco
+port_finite_proof Array.toList_mkSlice_rci
+port_finite_proof Array.toList_mkSlice_rii
+port_private_finite_proof Subarray.length_toList._proof_1_1
+port_finite_proof Subarray.length_toList
+port_private_finite_proof Subarray.toList_mkSlice_rco._proof_1_1
+port_private_finite_proof Subarray.toList_mkSlice_rco._simp_1_3
+port_finite_proof Subarray.toList_mkSlice_rco
+port_finite_proof Subarray.toList_mkSlice_rci
+port_finite_proof Subarray.toList_mkSlice_rio
+port_finite_proof Subarray.toList_toArray
+port_finite_proof Subarray.foldl_toList from OmegaChecks.InitPort.Alternatives.SubarrayFold
+port_private_finite_proof Std.Internal.List.extract_eq_drop_take'._proof_1_1
+port_private_finite_proof Std.Internal.List.extract_eq_drop_take'._proof_1_2
+port_private_finite_proof Std.Internal.List.extract_eq_drop_take'._proof_1_6
+port_private_finite_proof Std.Internal.List.extract_eq_drop_take'
+port_finite_proof Subarray.toList_eq_drop_take
+port_finite_proof Subarray.getElem_toList._proof_1 from OmegaChecks.InitPort.Alternatives.FiniteSlice
+port_finite_proof Subarray.getElem_toList from OmegaChecks.InitPort.Alternatives.FiniteSlice
+port_finite_proof Subarray.getElem_eq_getElem_toList._proof_1 from OmegaChecks.InitPort.Alternatives.FiniteSlice
+port_finite_proof Subarray.getElem_eq_getElem_toList
+port_finite_proof Subarray.toList_drop

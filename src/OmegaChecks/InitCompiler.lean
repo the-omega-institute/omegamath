@@ -13,6 +13,7 @@ import OmegaChecks.InitCompiler.AutoParam
 import OmegaChecks.InitCompiler.StructuralEquations
 import OmegaChecks.InitCompiler.NaturalBootstrap
 import OmegaChecks.InitCompiler.FloatArray
+import OmegaChecks.InitPort.UnsafeImplementation
 import OmegaChecks.InitPort.ArraySafety
 import OmegaChecks.InitCompiler.Layout
 import OmegaChecks.InitCompiler.Proofs
@@ -111,30 +112,47 @@ private def addFrontendMacro (kind expanderName : Name) : CoreM Unit := do
       let target := InitKernelPort.portName n
       unless isMarkedMeta src n && (← getEnv).contains target do throwError "expected pinned meta declaration {n}"
       modifyEnv (markMeta · target)
+    let some idx := src.getModuleIdx? `Init.Notation | throwError "missing notation module"
+    for entry in parserExtension.ext.getModuleEntries src idx do
+      if let .global (.category `rawStx ref behavior) := entry then
+        setEnv (← ofExcept (addParserCategory (← getEnv) `rawStx (InitKernelPort.portName ref) behavior))
 
 /-- Install the upstream grammar in its declaration order, including its quotation
 parser, while its term macros refer to the strict relations. -/
-@[command_parser, builtin_command_parser] def binderPredicates := leading_parser ("port_binder_predicates" <|> "port_rcases_syntax" <|> "port_extra_tactic_syntax")
+@[command_parser, builtin_command_parser] def binderPredicates := leading_parser ("port_binder_predicates" <|> "port_rcases_syntax" <|> "port_extra_tactic_syntax" <|> "port_conv_syntax" <|> "port_extra_notation")
 @[builtin_command_elab binderPredicates] def elabBinderPredicates : CommandElab := fun stx => do
   let owner := match stx[0].getAtomVal with
     | "port_binder_predicates" => `Init.BinderPredicates
     | "port_rcases_syntax" => `Init.RCases
+    | "port_conv_syntax" => `Init.Conv
+    | "port_extra_notation" => `Init.NotationExtra
     | _ => `Init.TacticsExtra
   unless (← getMainModule) == owner.replacePrefix `Init `OmegaInit do throwError "incorrect grammar module"
   let src ← officialEnvironment owner
   let some idx := src.getModuleIdx? owner | throwError "missing pinned grammar module"
   liftCoreM do
     for entry in parserExtension.ext.getModuleEntries src idx do
-      let .global rule := entry | throwError "expected global binder syntax"
+      let (scope?, rule) := match entry with
+        | .global r => (none, r)
+        | .scoped ns r => (some ns, r)
       match rule with
       | .category cat ref beh =>
+        unless scope?.isNone do throwError "scoped grammar category"
         setEnv (← ofExcept (addParserCategory (← getEnv) cat (InitKernelPort.portName ref) beh))
       | .kind k => modifyEnv (addSyntaxNodeKind · k)
-      | .token tk => Parser.addToken tk .global
+      | .token tk =>
+        if let some ns := scope? then modifyEnv fun env => parserExtension.addScopedEntry env ns (.token tk)
+        else Parser.addToken tk .global
       | .parser cat parserName prio =>
         let categories := (parserExtension.getState (← getEnv)).categories
         let (leading, parser) ← mkParserOfConstant categories parserName
-        parserExtension.add (.parser cat parserName leading parser prio) .global
+        if let some ns := scope? then
+          modifyEnv fun env => parserExtension.addScopedEntry env ns (.parser cat parserName leading parser prio)
+        else parserExtension.add (.parser cat parserName leading parser prio) .global
+    if owner == `Init.Conv then
+      for (kind, action) in AutoParam.convMacros do addFrontendMacro kind action
+    if owner == `Init.NotationExtra then
+      for (kind, action) in AutoParam.notationExtraMacros do addFrontendMacro kind action
     if owner == `Init.TacticsExtra then
       for (kind, action) in AutoParam.extraTacticMacros do addFrontendMacro kind action
     if owner != `Init.BinderPredicates then return
@@ -217,6 +235,41 @@ private def installCompiledCode (compiled : Environment) (name : Name) : CoreM U
     if let some ir := IR.declMapExt.getState compiled |>.find? n then modifyEnv (IR.declMapExt.addEntry · ir)
     if isDeclPublic compiled n then modifyEnv (setDeclPublic · n)
     modifyEnv (recordFinalImpureDecl · n)
+
+/-- Keep both the opaque logic interface and its checked, representation-preserving implementation. -/
+@[command_parser, builtin_command_parser] def portSyntaxArrayConversion := leading_parser
+  "port_syntax_array_conversion " >> ident
+
+open InitPort in
+@[builtin_command_elab portSyntaxArrayConversion] def elabPortSyntaxArrayConversion : CommandElab := fun stx => do
+  let api := stx[1].getId
+  let impl := api.appendAfter "Impl"
+  unless (← getMainModule) == `OmegaInit.Prelude && SyntaxArray.supported impl do
+    throwError "expected a Prelude syntax array conversion"
+  let src ← officialEnvironment `Init.Prelude
+  let some (.opaqueInfo opaqueApi) := src.find? api | throwError "expected an opaque conversion"
+  let some (.defnInfo native) := src.find? impl | throwError "expected a native implementation"
+  let models ← importModules #[{module := `OmegaChecks.InitPort.SyntaxArray, importAll := true}] {} (level := .private)
+  let some (.defnInfo model) := models.find? (`OmegaChecks.InitPort.Alternatives ++ impl)
+    | throwError "missing per-index syntax conversion"
+  SyntaxArray.check models native model.value
+  let tr := InitKernelPort.translate InitKernelPort.portName
+  let strictImpl := InitKernelPort.portName impl
+  let strictApi := InitKernelPort.portName api
+  liftCoreM do
+    let defn := {native with name := strictImpl, type := tr native.type, value := tr model.value, all := [strictImpl]}
+    unless UnsafeImplementation.isImplementation (.defnInfo defn) do throwError "unrecognized syntax array model"
+    withoutExporting do
+      Lean.addDecl (.defnDecl defn)
+      setReducibilityStatus strictImpl (getReducibilityStatusCore src impl)
+    withExporting do
+      Lean.addDecl (.opaqueDecl {opaqueApi with name := strictApi, type := tr opaqueApi.type, value := tr opaqueApi.value, all := [strictApi]})
+      for n in [impl, api] do
+        let target := InitKernelPort.portName n
+        let symbol := n.mangle "omega_word_"
+        modifyEnv fun e => externAttr.ext.addEntry (asyncDecl := target) e (target, ⟨[.standard `all symbol]⟩)
+        withOptions (Elab.async.set · false) do Lean.compileDecls #[target] (logErrors := true)
+        discard <| SyntaxArray.wrapper src (← getEnv) target symbol
 
 /-- Preserve the pinned unsafe visibility of pointer observations and the sharing
 factory reader. The allocator implementations have a checked logical reference. -/
@@ -684,6 +737,7 @@ private def namedAlternativeType (src target : Environment) (type : Expr) : Comm
         unless (Kernel.check env {} replacement).isOk && Kernel.isDefEqGuarded env {} body replacement do
           throwError "private fixpoint wrapper does not reduce to the pinned definition"
         pure replacement
+      if isMarkedMeta src ci.name then modifyEnv (markMeta · name)
       Lean.addDecl (.defnDecl {d with name, type, value := body, all := [name]})
       if !stx[3].isNone then
         let idx := (src.getModuleIdx? pinned).get!
@@ -716,6 +770,15 @@ private def annotateDefaultType (name : Name) (translated : Expr) : CoreM Expr :
   unless !annotated.equal translated && Kernel.isDefEqGuarded (← getEnv) {} translated annotated do
     throwError "incorrect default signature for {name}"
   return annotated
+
+/-- Keep a reserved-name theorem in the private olean under its original kernel name. -/
+private def addHiddenTheorem (name : Name) (decl : Declaration) : CoreM Unit := do
+  let branch ← (← getEnv).addConstAsync name .thm (exportedKind? := none) (reportExts := false)
+  let opts ← getOptions
+  let checked ← ofExceptKernelException <| branch.asyncEnv.addDeclCore
+    (Core.getMaxHeartbeats opts).toUSize (maxRecDepth.get opts).toUSize decl (← read).cancelTk?
+  branch.commitCheckEnv checked
+  setEnv branch.mainEnv
 
 @[command_parser, builtin_command_parser] def portProof := leading_parser
   "port_proof " >> ident >> optional (" using " >> ident) >>
@@ -790,14 +853,7 @@ private def annotateDefaultType (name : Name) (translated : Expr) : CoreM Expr :
       if publicName then
         Lean.addDecl decl (forceExpose := expose)
       else
-        -- Reserved-name realizations may retain an ordinary kernel name in the private part.
-        -- Mirror its import visibility and commit only the kernel-checked declaration.
-        let branch ← (← getEnv).addConstAsync target.name .thm (exportedKind? := none) (reportExts := false)
-        let opts ← getOptions
-        let checked ← ofExceptKernelException <| branch.asyncEnv.addDeclCore
-          (Core.getMaxHeartbeats opts).toUSize (maxRecDepth.get opts).toUSize decl (← read).cancelTk?
-        branch.commitCheckEnv checked
-        setEnv branch.mainEnv
+        addHiddenTheorem target.name decl
     else if let some proof := implementation then
       Lean.addDecl (.thmDecl {target with value := mkConst proof levels, all := [target.name]})
     else
@@ -922,7 +978,8 @@ private def annotateDefaultType (name : Name) (translated : Expr) : CoreM Expr :
 
 /-- Use the pinned equation of a collector at finite calls inside a proof or its type. -/
 @[command_parser, builtin_command_parser] def portFiniteProof := leading_parser
-  ("port_finite_proof " <|> "port_private_finite_proof ") >> ident >> optional (" from " >> ident)
+  ("port_finite_proof " <|> "port_private_finite_proof ") >> ident >> optional (" from " >> ident) >>
+    optional " by_pointwise_recursion" >> optional (" lexical_module " >> ident) >> optional " with_pinned_visibility"
 
 private initialize finiteSources : IO.Ref (NameMap Environment) ← IO.mkRef {}
 
@@ -963,8 +1020,10 @@ private def finiteSource (owner : Name) : IO Environment := do
   let owner := (← getMainModule).replacePrefix `OmegaInit `Init
   let src ← finiteSource owner
   let privateProof := stx[0].getAtomVal == "port_private_finite_proof"
+  unless privateProof || stx[4].isNone do throwError "expected a private kernel name"
   let info ← if privateProof then do
-    let name := mkPrivateNameCore owner stx[1].getId
+    let lexical := if stx[4].isNone then owner else stx[4][1].getId
+    let name := mkPrivateNameCore lexical stx[1].getId
     unless src.getModuleIdxFor? name == src.getModuleIdx? owner do throwError "incorrect private proof owner"
     let some info := src.find? name | throwError "missing private proof {name}"
     pure info
@@ -993,7 +1052,9 @@ private def finiteSource (owner : Name) : IO Environment := do
   let exposed := privateProof && (visible.find? info.name).any ConstantInfo.isTheorem
   let rules ← loadConstructiveRules
   let mut firstError := none
-  for body in (alternative.toList ++ [proof.value]) do
+  let body ← if stx[3].isNone then pure proof.value else
+    Recursion.specialize src (← Recursion.loadRule) info proof.value (alignNatBranches := true)
+  for body in (alternative.toList ++ [body]) do
     let adjusted ← decidableProof src (constructiveCasts src body rules true) rules
     for candidate in [body, adjusted] do
       let finite ← finiteCollectors src candidate (withinImplementation := true)
@@ -1002,8 +1063,11 @@ private def finiteSource (owner : Name) : IO Environment := do
       let decl := Declaration.thmDecl {proof with name := target, type, value := term, all := [target]}
       match strict.addDeclCore 0 1000 decl none with
       | .ok _ =>
-        liftCoreM <| withExporting (isExporting := !privateProof) <|
-          withOptions (ResolveName.backward.privateInPublic.set · exposed) <| Lean.addDecl decl
+        if !privateProof && !stx[5].isNone && !visible.contains info.name then
+          liftCoreM <| addHiddenTheorem target decl
+        else
+          liftCoreM <| withExporting (isExporting := !privateProof) <|
+            withOptions (ResolveName.backward.privateInPublic.set · exposed) <| Lean.addDecl decl
         return
       | .error ex => if firstError.isNone then firstError := some (ex.toMessageData {})
   throwError "could not specialize {target} at its finite calls: {firstError.getD m!"invalid proof"}"
@@ -1080,7 +1144,7 @@ private def installRuntimeExtern (src : Environment) (name : Name) : CoreM Unit 
 
 /-- Install the pinned rule, including user-selected E-matching patterns. -/
 @[command_parser, builtin_command_parser] def portGrindPattern := leading_parser
-  "port_grind_pattern " >> ident
+  "port_grind_pattern " >> ident >> optional " at_finite_calls"
 
 @[builtin_command_elab portGrindPattern] def elabPortGrindPattern : CommandElab := fun stx => do
   let (src, ci) ← officialDeclaration stx[1]
@@ -1093,7 +1157,8 @@ private def installRuntimeExtern (src : Environment) (name : Name) : CoreM Unit 
   unless !rules.isEmpty do throwError "missing global grind patterns for {ci.name}"
   let env ← getEnv
   let some proof := env.find? (omegaName ci.name) | throwError "missing grind theorem {ci.name}"
-  unless proof.isTheorem && proof.type.equal (InitKernelPort.translate InitKernelPort.portName ci.type) do
+  let type ← if stx[2].isNone then pure ci.type else finiteCollectors (← finiteSource owner) ci.type
+  unless proof.isTheorem && proof.type.equal (InitKernelPort.translate InitKernelPort.portName type) do
     throwError "grind theorem type differs for {ci.name}"
   for original in rules do
     let rule ← ofExcept (GrindPatterns.translate original)
@@ -1510,6 +1575,7 @@ open Compiler.LCNF in
       let type ← sourceType src d.type (!stx[7].isNone)
       let value ← if stx[7].isNone then sourceValue src d.value stx[6]
         else pure (InitKernelPort.translate InitKernelPort.portName d.value)
+      if isMarkedMeta src d.name then modifyEnv (markMeta · name)
       Lean.addDecl (.defnDecl {d with name, type, value, all := [name]})
     pure (src, .defnInfo d, name)
   let (recFn, body, type) ← if stx[5].isNone then do
