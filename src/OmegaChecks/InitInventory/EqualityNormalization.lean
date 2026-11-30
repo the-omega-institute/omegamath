@@ -314,6 +314,10 @@ run_cmd
     if Kernel.isDefEqGuarded env {} lhs rhs then
       throwError "the closed propositions in {name} must be definitionally distinct"
 
+def bitReadEquivalences : List (Name × Name × Name) := [
+  (``BitVec.getElem_of_getLsbD_eq_true, ``TrueBit, ``successfulBitIff),
+  (``BitVec.getElem_extractLsb'_eq_decide_getElem, ``BoundedBitReflection, ``extractIffBoundedBitReflection)]
+
 def witnesses : List (Name × (Name × Name)) := [
   (``eq_self, ``TrueBit, ``ofEqSelf),
   (``Lean.Sym.Bool.eq_eq_true, ``TrueBit, ``ofBooleanDecision),

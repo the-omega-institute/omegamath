@@ -51,13 +51,11 @@ public def main (args : List String) : IO Unit := do
   if owners.contains `Init.Data.String.Lemmas.Iterate then
     StringTraversal.replay source strict
   let mut kernel := strict.toKernelEnv
-  let laws := (``BitVec.getElem_of_getLsbD_eq_true, ``BooleanReflection.TrueBit, ``BooleanReflection.successfulBitIff) ::
-    (``BitVec.getElem_extractLsb'_eq_decide_getElem, ``BooleanReflection.BoundedBitReflection,
-      ``BooleanReflection.extractIffBoundedBitReflection) ::
-    (``Fin.natAdd_zero, ``FinAddition.BoundedZeroAddition, ``FinAddition.equivalence) ::
+  let laws := (``Fin.natAdd_zero, ``FinAddition.BoundedZeroAddition, ``FinAddition.equivalence) ::
     (``Sum.forall_sum, ``SumFunctionEta, ``sumForallIffEta) ::
     (``Lean.Omega.Constraint.combine_sat, ``ConstraintReflection.AndReflection,
-    ``ConstraintReflection.equivalence) :: (FiniteSequence.equivalences ++ MonadicCollectionEquations.comparisons ++
+    ``ConstraintReflection.equivalence) :: (BooleanReflection.bitReadEquivalences ++ FiniteSequence.equivalences ++
+      MonadicCollectionEquations.comparisons ++
       RangeIndex.equivalences ++ TransformerLaws.ReturnImage.equivalences ++ IntegerCancellation.equivalences ++
       WeakRingOrder.stabilityEquivalences ++ NatOffsetReflection.equivalences ++ VectorCount.equivalences)
   let entries := laws.filter fun (name, _, _) =>
