@@ -12,6 +12,52 @@ import all Init.Data.Iterators.Consumers.Loop
 import Init.Data.String.Lemmas.Iterate
 
 open Std Std.Iterators OmegaChecks.InitBoundaries
+namespace OmegaChecks.InitBoundaries.StringRoundTrip
+
+/-- Cancellation by precomposition at one fixed codomain. -/
+public def DetectsMaps {A : Type u} {B : Type v} (f : A → B) :=
+  ∀ u v : B → B, u ∘ f = v ∘ f → u = v
+
+/-- With one composite already an identity, testing endomorphisms after f
+suffices to determine whether the opposite composite is the identity. -/
+public theorem reverseIffDetects {A : Type u} {B : Type v} {f : A → B} {g : B → A}
+    (back : g ∘ f = id) : f ∘ g = id ↔ DetectsMaps f := by
+  constructor
+  · intro forward u v agree
+    calc
+      u = u ∘ (f ∘ g) := congrArg (fun k : B → B => u ∘ k) forward.symm
+      _ = v ∘ (f ∘ g) := congrArg (fun k : A → B => k ∘ g) agree
+      _ = v := congrArg (fun k : B → B => v ∘ k) forward
+  · intro detects
+    apply detects (f ∘ g) id
+    exact congrArg (fun k : A → A => f ∘ k) back
+
+/-- Testing string endomorphisms on list encodings is sufficient precisely when
+the string round trip holds, given the opposite list round trip. -/
+public theorem stringIff (lists : type_of% @String.toList_comp_ofList) :
+    (type_of% @String.ofList_comp_toList) ↔ DetectsMaps String.ofList := reverseIffDetects lists
+
+public theorem listIff (strings : type_of% @String.ofList_comp_toList) :
+    (type_of% @String.toList_comp_ofList) ↔ DetectsMaps String.toList := reverseIffDetects strings
+
+/-- A full-slice copy fixes strings encoded from lists as a single function. -/
+public abbrev CopiesEncodedStrings := (String.Slice.copy ∘ String.toSlice) ∘ String.ofList = String.ofList
+
+public theorem fullSliceIff (strings : type_of% @String.ofList_comp_toList) :
+    (type_of% @String.copy_comp_toSlice) ↔ CopiesEncodedStrings := by
+  constructor
+  · intro copies
+    exact congrArg (fun k : String → String => k ∘ String.ofList) copies
+  · intro encoded
+    calc
+      String.Slice.copy ∘ String.toSlice =
+          (String.Slice.copy ∘ String.toSlice) ∘ (String.ofList ∘ String.toList) :=
+        congrArg (fun k : String → String => (String.Slice.copy ∘ String.toSlice) ∘ k) strings.symm
+      _ = String.ofList ∘ String.toList := congrArg (fun k : List Char → String => k ∘ String.toList) encoded
+      _ = id := strings
+
+end OmegaChecks.InitBoundaries.StringRoundTrip
+
 namespace OmegaChecks.InitBoundaries.StringTraversal
 
 /-- Only the effects returned by the supplied callback need continuation congruence. -/
@@ -121,6 +167,12 @@ open Lean Meta InitKernelPort OmegaChecks.InitPort
 
 /-- Replay the conditional traversal and its pure, Option and Except cases against the strict character list. -/
 public def replay (source strict : Environment) : IO Unit := do
+  let roundTrips := #[``StringRoundTrip.stringIff, ``StringRoundTrip.listIff, ``StringRoundTrip.fullSliceIff]
+  let mut stringKernel := strict.toKernelEnv
+  for law in roundTrips do
+    stringKernel ← restoreEvidence source stringKernel law
+  let count ← replayStrict stringKernel (roundTrips.map portName)
+  IO.println s!"Replayed three string round-trip equivalences with {count} declarations and zero axioms."
   let some (.thmInfo template) := source.find? ``OmegaChecks.InitPort.Alternatives.sliceForInList |
     throw <| IO.userError "missing finite traversal proof"
   let scope := `OmegaChecks.InitPort.Alternatives

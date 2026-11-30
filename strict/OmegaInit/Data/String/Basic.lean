@@ -45,6 +45,11 @@ port_proof String.decLE._proof_1 by_constructive_rules keeping_private_names wit
 port_definition String.decLE with_native_code keeping_private_names with_pinned_visibility
 port_alternative_proof String.toList_ofList from OmegaChecks.InitPort.Alternatives.UTF8 by_constructive_rules
 port_alternative_proof String.ofList_toList from OmegaChecks.InitPort.Alternatives.UTF8 by_constructive_rules
+/- The pinned String.ofList_comp_toList and String.toList_comp_ofList equate whole functions.
+Given either round trip, the other is equivalent to detecting equality of all endomorphisms
+by precomposition with the encoding or decoding map, respectively. The strict pointwise
+laws above apply to each input. Both unconditional function equalities remain open.
+See OmegaChecks.InitBoundaries.StringRoundTrip.stringIff and listIff. -/
 port_proof String.toList_injective by_constructive_rules keeping_private_names with_pinned_visibility
 port_proof String.ext by_constructive_rules keeping_private_names with_pinned_visibility
 
@@ -144,6 +149,10 @@ port_proof String.Slice.Pos.get.congr_simp by_constructive_rules keeping_private
 port_proof String.Slice.Pos.offset_ofSliceFrom by_constructive_rules keeping_private_names with_pinned_visibility
 port_proof String.Slice.Pos.ofSliceFrom_endPos by_constructive_rules keeping_private_names with_pinned_visibility
 port_proof String.copy_toSlice by_constructive_rules keeping_private_names with_pinned_visibility
+/- String.copy_comp_toSlice also equates whole functions. Given String.ofList_comp_toList,
+testing the full-slice copy after encoding character lists is equivalent to its original
+type by OmegaChecks.InitBoundaries.StringRoundTrip.fullSliceIff. The unconditional
+function equality remains open. -/
 port_proof String.rawEndPos_toSlice by_constructive_rules keeping_private_names with_pinned_visibility
 port_proof String.Pos.Raw.isValidForSlice_toSlice_iff by_constructive_rules keeping_private_names with_pinned_visibility
 port_proof String.Pos.Raw.IsValid.toSlice by_constructive_rules keeping_private_names with_pinned_visibility
