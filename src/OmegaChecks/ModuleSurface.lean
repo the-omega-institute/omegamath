@@ -768,6 +768,9 @@ private def checkElaboration (env full : Environment) (reference? : Option Envir
       | `Omega.ShareCommon.State.mk => pure (`OmegaInit.ShareCommon, "l_ShareCommon_mkStateImpl")
       | `Omega.ShareCommon.State.shareCommon => pure (`OmegaInit.ShareCommon, "lean_state_sharecommon")
       | `Omega.EST.Out.ctorElim => pure (`OmegaInit.System.ST, "omega_est_out_elim")
+      | `Omega.IO.getNumHeartbeats | `Omega.IO.setNumHeartbeats | `Omega.IO.monoMsNow | `Omega.IO.monoNanosNow
+      | `Omega.IO.Process.getPID | `Omega.IO.getTID | `Omega.IO.initializing | `Omega.IO.sleep
+      | `Omega.timeit | `Omega.allocprof
       | `Omega.Runtime.forget | `Omega.Runtime.hold | `Omega.Runtime.markMultiThreaded | `Omega.Runtime.markPersistent => do
         let some ref := reference? | throw <| IO.userError "missing pinned runtime operation"
         let source := InitKernelPort.originalName n

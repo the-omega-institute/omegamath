@@ -432,3 +432,15 @@ port_private_declaration IO.waitAny'.match_1 keeping_private_names
 port_definition IO.waitAny'._auto_1 with_meta_code keeping_private_names with_pinned_visibility
 port_private_declaration IO.waitAny'._proof_1 by_constructive_rules keeping_private_names
 port_definition IO.waitAny' with_native_code keeping_private_names with_pinned_visibility
+
+port_base_io_primitive IO.initializing
+port_base_io_primitive IO.getNumHeartbeats
+port_base_io_primitive IO.setNumHeartbeats
+port_base_io_primitive IO.monoMsNow
+port_base_io_primitive IO.monoNanosNow
+port_base_io_primitive IO.Process.getPID
+port_base_io_primitive IO.getTID
+port_base_io_primitive IO.sleep
+port_base_io_primitive timeit
+port_base_io_primitive allocprof
+port_definition IO.addHeartbeats with_native_code keeping_private_names with_pinned_visibility

@@ -7,6 +7,7 @@
 #include "task_runtime.c"
 #include "promise_runtime.c"
 #include "task_io_runtime.c"
+#include "base_io_runtime.c"
 #include "reference_runtime.c"
 #include "random_runtime.h"
 #include "share_common_runtime.c"

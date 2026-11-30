@@ -186,6 +186,26 @@ read in the typed implementation of the random draw. -/
         modifyEnv fun e => externAttr.ext.addEntry (asyncDecl := n) e (n, ⟨[.standard `all entry]⟩)
       withOptions (Elab.async.set · false) do Lean.compileDecls #[read, global, random] (logErrors := true)
 
+/-- Restore the pinned opaque body and use its checked BaseIO native calling convention. -/
+@[command_parser, builtin_command_parser] def portBaseIOPrimitive := leading_parser "port_base_io_primitive " >> ident
+
+@[builtin_command_elab portBaseIOPrimitive] def elabPortBaseIOPrimitive : CommandElab := fun stx => do
+  let owner ← getMainModule
+  unless owner == `OmegaInit.System.IO do throwError "expected the IO definition module"
+  let source ← officialEnvironment `Init.System.IO
+  let n := stx[1].getId
+  unless IONative.supported n && source.getModuleIdxFor? n == source.getModuleIdx? `Init.System.IO do
+    throwErrorAt stx[1] "expected a pinned BaseIO or profiler primitive"
+  let some (.opaqueInfo d) := source.find? n | throwErrorAt stx[1] "expected an opaque primitive"
+  let target := InitKernelPort.portName n
+  let translate := InitKernelPort.translate InitKernelPort.portName
+  let symbol := n.mangle "omega_word_"
+  liftCoreM <| withExporting do
+    Lean.addDecl (.opaqueDecl {d with name := target, type := translate d.type, value := translate d.value, all := [target]})
+    modifyEnv fun env => externAttr.ext.addEntry (asyncDecl := target) env (target, ⟨[.standard `all symbol]⟩)
+    withOptions (Elab.async.set · false) do Lean.compileDecls #[target] (logErrors := true)
+    discard <| IONative.wrapper source (← withoutExporting getEnv) target symbol
+
 /-- Compile a pinned task primitive against the state-token adapter for its native ABI. -/
 @[command_parser, builtin_command_parser] def portTaskPrimitive := leading_parser "port_task_primitive " >> ident
 

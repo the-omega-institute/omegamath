@@ -15,3 +15,5 @@ port_definition panicWithPosWithDecl with_native_code
 attribute [never_extract] Omega.panicWithPosWithDecl
 
 port_sharing_operation ptrAddrUnsafe
+
+port_definition dbgSleep with_native_code keeping_private_names with_pinned_visibility

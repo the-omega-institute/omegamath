@@ -6,5 +6,5 @@ public import OmegaInit.Prelude
 /-! Namespace aliases to the pinned public interface. -/
 public section
 namespace Omega
-export _root_ (mkPanicMessageWithDecl panicWithPosWithDecl ptrAddrUnsafe)
+export _root_ (dbgSleep mkPanicMessageWithDecl panicWithPosWithDecl ptrAddrUnsafe)
 end Omega

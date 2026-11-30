@@ -1261,6 +1261,8 @@ private def installRuntimeExtern (src : Environment) (name : Name) : CoreM Unit 
         #[(.erased, false), (.tobject, true), (.tobject, false), (.tobject, false)], .object)
     | `ShareCommon.shareCommon' => some ("lean_sharecommon_quick", name.mangle "omega_word_",
         #[(.erased, false), (.tobject, true)], .tobject)
+    | `dbgSleep => some ("lean_dbg_sleep", "omega_word_dbgSleep",
+        #[(.erased, false), (.uint32, false), (.tobject, false)], .tobject)
     | `Task.pure => some ("lean_task_pure", "lean_task_pure", #[(.erased, false), (.tobject, false)], .object)
     | `Task.get => some ("lean_task_get_own", "lean_task_get_own", #[(.erased, false), (.object, false)], .tobject)
     | `Task.spawn => some ("lean_task_spawn", "omega_task_spawn",
