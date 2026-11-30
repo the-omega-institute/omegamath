@@ -1,7 +1,10 @@
 module
 public import Init.Data.Iterators.Combinators.Monadic.ULift
+public import OmegaChecks.InitInventory.Scan
+import all OmegaChecks.InitPort.Alternatives.Monad
 meta import OmegaChecks.InitInventory.Replay
 import all Init.Data.Iterators.Combinators.Monadic.ULift
+import all OmegaChecks.InitInventory.Scan
 
 /-! The applicative laws for sequencing lifted computations in the pinned monad. -/
 
@@ -59,6 +62,48 @@ theorem lawfulIff : LawfulMonad (ULiftT.{v,u} n) ↔ Sequencing.{u,v} n := by
       bind_assoc := fun x f g => bind_assoc (m := n) x.run (fun a => (f a.down).run) (fun b => (g b.down).run)
     }
 
+/-- Sequencing commutes with pointwise continuation equations in the base monad. -/
+theorem lawfulOfBindCongr (congr : Scan.BindCongr n) : LawfulMonad (ULiftT.{v,u} n) := by
+  apply lawfulIff.mpr
+  constructor
+  · intro α β x y
+    change (x.run >>= fun a => y.run >>= fun _ => pure a) =
+      ((x.run >>= fun a => pure (f := n) (ULift.up.{v} (Function.const β a.down))) >>= _)
+    rw [bind_assoc]
+    apply congr
+    intro a
+    rw [pure_bind]
+    rfl
+  · intro α β g x
+    change (g.run >>= fun f => pure (f := n) (ULift.up.{v} x) >>= fun a => pure (ULift.up.{v} (f.down a.down))) =
+      (g.run >>= fun f => pure (ULift.up.{v} (f.down x)))
+    apply congr
+    intro f
+    exact pure_bind _ _
+  · intro α β γ x g h
+    change (h.run >>= fun f => (g.run >>= fun k => x.run >>= fun a => pure (f := n) (ULift.up.{v} (k.down a.down))) >>=
+      fun b => pure (ULift.up.{v} (f.down b.down))) =
+      (((h.run >>= fun f => pure (f := n) (ULift.up.{v} (@Function.comp α β γ f.down))) >>= _) >>= _)
+    rw [bind_assoc, bind_assoc]
+    apply congr
+    intro f
+    rw [pure_bind, bind_assoc, bind_assoc]
+    apply congr
+    intro k
+    change ((_ >>= _) >>= _) =
+      (pure (f := n) (ULift.up.{v} (f.down ∘ k.down)) >>=
+        fun h => x.run >>= fun a => pure (ULift.up.{v} (h.down a.down)))
+    rw [pure_bind, bind_assoc]
+    apply congr
+    intro a
+    exact pure_bind _ _
+
+theorem optionLawful : LawfulMonad (ULiftT.{v,u} Option) :=
+  @lawfulOfBindCongr Option _ OmegaChecks.InitPort.Alternatives.instLawfulMonadOption Scan.optionBindCongr
+
+theorem exceptLawful {ε : Type (max u v)} : LawfulMonad (ULiftT.{v,u} (Except ε)) :=
+  @lawfulOfBindCongr (Except ε) _ OmegaChecks.InitPort.Alternatives.instLawfulMonadExcept (Scan.exceptBindCongr ε)
+
 /-- The universe-polymorphic signature of the pinned instance. -/
 def AllSequencing : Prop := ∀ {m : Type (max u v) → Type w} [Monad m] [LawfulMonad m],
   Sequencing.{u,v} m
@@ -72,6 +117,7 @@ theorem sequencingOfInstance (law : type_of% @instLawfulMonadULiftT.{v,u,w}) : A
 open Lean Elab.Command in
 run_cmd
   let official ← importModules #[{module := `Init}] {} (level := .private)
-  discard <| replayBoundaryDependencies official (← getEnv) [``instanceIff, ``sequencingOfInstance]
+  discard <| replayBoundaryDependencies official (← getEnv)
+    [``instanceIff, ``sequencingOfInstance, ``lawfulOfBindCongr, ``optionLawful, ``exceptLawful]
 
 end OmegaChecks.InitBoundaries.ULiftMonad

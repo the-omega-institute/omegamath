@@ -52,7 +52,9 @@ attribute [always_inline, inline] Omega.Std.Iterators.ULiftT.run Omega.Std.Itera
 /- Std.Iterators.instLawfulMonadULiftT remains open. Its original type is
 equivalent to the three sequencing laws seqLeft_eq, seq_pure and seq_assoc for the
 lifted operations. ULiftMonad.instanceIff constructs the other ten laws from the
-base monad laws in OmegaChecks.InitInventory.ULiftMonad.
+base monad laws. ULiftMonad.lawfulOfBindCongr constructs the complete instance
+when base bind respects pointwise equality of continuations. ULiftMonad.optionLawful
+and ULiftMonad.exceptLawful supply that instance for Option and Except.
 
 Std.Iterators.Types.ULiftIterator.instIteratorLoop uses the default loop on an iterator
 without a finiteness assumption. Its original implementation remains open.
