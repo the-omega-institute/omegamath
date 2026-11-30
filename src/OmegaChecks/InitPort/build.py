@@ -171,7 +171,8 @@ def install_state_runtime(stage, product, artifact, tool, filename):
     bridge = stage / (filename + ".c")
     mixed = []
     seed_owner = {"Reference": "System/ST.c", "StateRef": "Control/StateRef.c",
-                  "TaskIO": "System/IO.c", "Promise": "System/Promise.c"}.get(tool)
+                  "TaskIO": "System/IO.c", "Promise": "System/Promise.c",
+                  "ShareCommon": "ShareCommon.c", "Random": "Data/Random.c"}.get(tool)
     if seed_owner and (stage / "seed-native/OmegaInit" / seed_owner).is_file():
         mixed = [stage / "seed", stage / (filename + "-mixed.c")]
     run("lake", "env", "lean", "--run", HERE / (tool + "Native.lean"), artifact, bridge, *mixed)

@@ -17,7 +17,7 @@ private def checkGenerator (env : Environment) (name : Name) : IO Unit := do
 
 /-- Compile the strict global against the already initialized reference from the pinned runtime. -/
 public unsafe def main (args : List String) : IO Unit := do
-  let [lib, output] := args | throw <| IO.userError "expected strict library and C output"
+  let (lib, output, mixed) ← seededBridgeArgs args
   let official := OmegaChecks.InitPort.RandomState.owner
   let original ← importModules #[{module := official, importAll := true}] {}
   checkGenerator original `StdGen.mk
@@ -60,7 +60,7 @@ public unsafe def main (args : List String) : IO Unit := do
       throw <| IO.userError "incorrect strict state result layout"
   unless (IR.findEnvDecl compiled refName).isSome do throw <| IO.userError "missing initialized strict generator"
   writeCode lib owner compiled (codeExtensions ++ #[Lean.privateConstKindsExt.name]) (NameSet.ofList [refName])
-  emitBridge compiled owner (some "src/OmegaChecks/InitPort/random_runtime.h") output
+  emitSeededBridge compiled owner (some "src/OmegaChecks/InitPort/random_runtime.h") output mixed
   let standard := mkModuleInitializationFunctionName (phases := .runtime) official
     (original.getModuleIdx? official >>= original.getModulePackageByIdx?)
   let init := mkModuleInitializationFunctionName (phases := .runtime) owner compiled.getModulePackage?

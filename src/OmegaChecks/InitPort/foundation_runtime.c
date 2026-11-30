@@ -9,8 +9,13 @@
 #include "task_io_runtime.c"
 #include "reference_runtime.c"
 #include "random_runtime.h"
+#include "share_common_runtime.c"
 #include "syntax_position.h"
 #include "strict_name.h"
+
+LEAN_EXPORT lean_obj_res omega_word_ptrAddrUnsafe(b_lean_obj_arg value) {
+    return lean_usize_to_nat(lean_ptr_addr(value));
+}
 
 extern lean_obj_res lean_system_platform_nbits(lean_obj_arg unit);
 

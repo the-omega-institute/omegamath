@@ -152,6 +152,71 @@ private def installCompiledCode (compiled : Environment) (name : Name) : CoreM U
     if isDeclPublic compiled n then modifyEnv (setDeclPublic · n)
     modifyEnv (recordFinalImpureDecl · n)
 
+/-- Preserve the pinned unsafe visibility of pointer observations and the sharing
+factory reader. The allocator implementations have a checked logical reference. -/
+@[command_parser, builtin_command_parser] def portSharingOperation := leading_parser
+  "port_sharing_operation " >> ident
+
+open InitPort in
+@[builtin_command_elab portSharingOperation] def elabPortSharingOperation : CommandElab := fun stx => do
+  let n := stx[1].getId
+  let addr := n == `ptrAddrUnsafe
+  let owner := if addr then `Init.Util else LogicalHandle.shareFactory.owner
+  unless (← getMainModule) == owner.replacePrefix `Init `OmegaInit do throwError "unexpected sharing operation owner"
+  let src ← officialEnvironment owner
+  let some ci := src.find? n | throwError "missing sharing operation"
+  unless src.getModuleIdxFor? n == src.getModuleIdx? owner && ci.isUnsafe do throwError "expected the pinned unsafe implementation"
+  let target := InitKernelPort.portName n
+  let tr := InitKernelPort.translate InitKernelPort.portName
+  liftCoreM do
+    let entry ← match ci with
+      | .opaqueInfo d =>
+        let (expected, symbol) ← if addr then pure ("lean_ptr_addr", "omega_word_ptrAddrUnsafe")
+          else if n == `ShareCommon.Object.eq then pure ("lean_sharecommon_eq", "lean_sharecommon_eq")
+          else if n == `ShareCommon.Object.hash then pure ("lean_sharecommon_hash", "omega_share_common_object_hash")
+          else throwError "unexpected opaque sharing operation"
+        unless getExternNameFor src `c n == some expected do throwError "unexpected native sharing observation"
+        withExporting do Lean.addDecl (.opaqueDecl {d with name := target, type := tr d.type, value := tr d.value, all := [target]})
+        pure (some symbol)
+      | .defnInfo d =>
+        let (body, symbol) ← if n == LogicalHandle.factoryGet then do
+            let model ← LogicalHandle.templates LogicalHandle.shareFactory (← importModules #[{module := `OmegaChecks.InitPort.LogicalHandle, importAll := true}] {} (level := .private))
+            let some reader := model.reader | throwError "missing factory reader"
+            unless LogicalHandle.isFactoryGet ci false && LogicalHandle.factoryGetABI src do throwError "unexpected factory getter"
+            pure (reader, some (n.mangle "l_"))
+          else if let some api := LogicalHandle.implementation? n then do
+            let reference := mkConst api.allocator (d.levelParams.map Level.param)
+            LogicalHandle.checkImplementation api src d reference
+            pure (reference, none)
+          else if [`ShareCommon.Object.ptrEq, `ShareCommon.Object.ptrHash].contains n then
+            pure (d.value, none)
+          else throwError "unexpected sharing implementation"
+        let defn := {d with name := target, type := tr d.type, value := tr body, all := [target]}
+        -- Inference on the pinned reader borrows its argument. Use that annotation only
+        -- while generating code so its public kernel signature stays byte-for-byte intact.
+        let compiled ← if n == LogicalHandle.factoryGet then do
+          let .forallE x domain result bi := defn.type | throwError "expected a unary factory reader"
+          let e ← withoutModifyingEnv do
+            withoutExporting do Lean.addDecl (.defnDecl {defn with type := .forallE x (markBorrowed domain) result bi})
+            withExporting do
+              modifyEnv fun e => externAttr.ext.addEntry (asyncDecl := target) e (target, ⟨[.standard `all (n.mangle "l_")]⟩)
+              withOptions (Elab.async.set · false) do Lean.compileDecls #[target] (logErrors := true)
+            getEnv
+          pure (some e)
+        else pure none
+        withoutExporting do
+          Lean.addDecl (.defnDecl defn)
+          setReducibilityStatus target (getReducibilityStatusCore src n)
+        if let some e := compiled then
+          installCompiledCode e target
+        pure symbol
+      | _ => throwError "expected a sharing definition"
+    withExporting do
+      if let some symbol := entry then
+        modifyEnv fun e => externAttr.ext.addEntry (asyncDecl := target) e (target, ⟨[.standard `all symbol]⟩)
+      unless n == LogicalHandle.factoryGet do
+        withOptions (Elab.async.set · false) do Lean.compileDecls #[target] (logErrors := true)
+
 private def compileStructuralEquation (name : Name) (tmp : DefinitionVal) : CoreM Unit := do
   -- Lean uses this reserved name for executable recursive equations. The safe one-step
   -- definition can call the already checked total function. Its environment is disposable.
@@ -896,6 +961,10 @@ private def installRuntimeExtern (src : Environment) (name : Name) : CoreM Unit 
         #[(.erased, false), (.object, false), (.tobject, true), (.tobject, false), (.erased, false)], .object)
     | `Array.swap => some ("lean_array_fswap", "omega_word_Array_swap",
         #[(.erased, false), (.object, false), (.tobject, true), (.tobject, true), (.erased, false), (.erased, false)], .object)
+    | `ShareCommon.State.shareCommon => some ("lean_state_sharecommon", "lean_state_sharecommon",
+        #[(.erased, false), (.tobject, true), (.tobject, false), (.tobject, false)], .object)
+    | `ShareCommon.shareCommon' => some ("lean_sharecommon_quick", "lean_sharecommon_quick",
+        #[(.erased, false), (.tobject, true)], .tobject)
     | `Task.pure => some ("lean_task_pure", "lean_task_pure", #[(.erased, false), (.tobject, false)], .object)
     | `Task.get => some ("lean_task_get_own", "lean_task_get_own", #[(.erased, false), (.object, false)], .tobject)
     | `Task.spawn => some ("lean_task_spawn", "omega_task_spawn",

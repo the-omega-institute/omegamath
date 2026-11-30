@@ -218,8 +218,9 @@ public def seededBridgeArgs (args : List String) :
 
 /-- Emit a standalone bridge and the additional entries needed alongside a source seed. -/
 public def emitSeededBridge (compiled : Environment) (owner : Name) (runtime : Option System.FilePath)
-    (output : System.FilePath) (mixed : Option (System.FilePath × System.FilePath)) : IO Unit := do
-  emitBridge compiled owner runtime output
+    (output : System.FilePath) (mixed : Option (System.FilePath × System.FilePath))
+    (imports : Array Import := #[]) : IO Unit := do
+  emitBridge compiled owner runtime output imports
   if let some (seed, destination) := mixed then
     searchPathRef.set [seed]
     let source ← importModules #[{module := owner, importAll := true}] {}
@@ -227,6 +228,6 @@ public def emitSeededBridge (compiled : Environment) (owner : Name) (runtime : O
     let supplement := impureExt.modifyState compiled fun decls =>
       decls.foldl (init := decls) fun kept name _ =>
         if (IR.findEnvDecl source name).isSome then kept.erase name else kept
-    emitBridge supplement owner runtime destination
+    emitBridge supplement owner runtime destination imports
 
 end OmegaChecks.InitPort.NativeState

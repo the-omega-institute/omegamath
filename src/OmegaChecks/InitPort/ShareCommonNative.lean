@@ -15,7 +15,7 @@ open Lean OmegaChecks.InitPort
 /-- Bind the opaque state allocator to its pinned implementation and keep the same sharing operation. -/
 public unsafe def main (args : List String) : IO Unit := do
   let (interpreter, args) := if args.head? == some "--interpreter" then (true, args.drop 1) else (false, args)
-  let [lib, output] := args | throw <| IO.userError "expected strict library and C output"
+  let (lib, output, mixed) ← NativeState.seededBridgeArgs args
   let api := LogicalHandle.shareState
   let official ← importModules #[{module := api.owner}] {}
   let factory := LogicalHandle.shareFactory
@@ -120,4 +120,4 @@ public unsafe def main (args : List String) : IO Unit := do
     NativeState.emitBridge compiled `StrictShareCommonInterpreter runtime output
   else
     NativeState.writeCode lib api.privateOwner compiled (NativeState.codeExtensions ++ #[privateConstKindsExt.name])
-    NativeState.emitBridge compiled api.privateOwner runtime output #[{module := `OmegaInit.Control.State}]
+    NativeState.emitSeededBridge compiled api.privateOwner runtime output mixed #[{module := `OmegaInit.Control.State}]

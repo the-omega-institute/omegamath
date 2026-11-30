@@ -45,6 +45,10 @@ private def addHandleDeclaration (api : LogicalHandle.API) (ci : ConstantInfo) :
       pure (LogicalHandle.referenceCell, "omega_st_mk_ref")
     else if owner == LogicalHandle.macroMethods.privateOwner && stx[1].getId == LogicalHandle.macroMethods.pointed then
       pure (LogicalHandle.macroMethods, LogicalHandle.macroMethods.nativeAllocator)
+    else if let some api := LogicalHandle.forDecl? stx[1].getId then
+      unless owner == api.privateOwner && owner == LogicalHandle.shareState.privateOwner do
+        throwError "expected the shared handle definition module"
+      pure (api, if api.allocator == LogicalHandle.shareFactory.allocator then "omega_share_common_factory_mk" else api.nativeAllocator)
     else throwError "expected a pinned handle in its definition module"
   let src ← officialEnvironment api.owner
   let n := if stx[1].getId == privateToUserName api.pointed then api.pointed else stx[1].getId
@@ -53,7 +57,10 @@ private def addHandleDeclaration (api : LogicalHandle.API) (ci : ConstantInfo) :
   liftCoreM do
     addHandleDeclaration api ci
     if n == api.allocator then
-      unless getExternNameFor src `c n == some api.nativeAllocator do throwError "unexpected allocator"
+      if let some impl := api.implementedBy then
+        let some (.defnInfo d) := src.find? impl | throwError "missing allocator implementation"
+        LogicalHandle.checkImplementation api src d (mkConst n (d.levelParams.map Level.param))
+      else unless getExternNameFor src `c n == some api.nativeAllocator do throwError "unexpected allocator"
       let name := InitKernelPort.portName n
       withExporting do
         modifyEnv fun e => externAttr.ext.addEntry (asyncDecl := name) e (name, ⟨[.standard `all symbol]⟩)
