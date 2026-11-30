@@ -478,7 +478,12 @@ partial def visit (n : Name) : M Bool := do
     let checkedArray := OmegaChecks.InitPort.ArraySafety.isOriginal i true &&
       OmegaChecks.InitPort.ArraySafety.isOriginal ci false &&
       i.levelParams == ci.levelParams && i.type.equal (translate portName ci.type)
-    if i.isAxiom || (i.isUnsafe && !checkedArray) || i.isPartial || (i matches .quotInfo _) ||
+    let checkedObserver := ci.isUnsafe && i.isUnsafe &&
+      OmegaChecks.InitPort.UnsafeRuntime.isOriginal ci false && OmegaChecks.InitPort.UnsafeRuntime.isOriginal i true &&
+      i.levelParams == ci.levelParams && i.type.equal (translate portName ci.type) &&
+      (OmegaChecks.InitPort.UnsafeRuntime.observerSymbol? c.source owner n false).any fun symbol =>
+        OmegaChecks.InitPort.UnsafeRuntime.observerSymbol? c.base owner n true == some symbol
+    if i.isAxiom || (i.isUnsafe && !(checkedArray || checkedObserver)) || i.isPartial || (i matches .quotInfo _) ||
         !verifiedSeedOwner c ci i owner then
       return ← record n (.blocked "unverified seed name or wrong seed owner")
     return ← record n .existing
