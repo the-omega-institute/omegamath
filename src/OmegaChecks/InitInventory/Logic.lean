@@ -1036,6 +1036,22 @@ theorem crossedCongruences :
   · intro rule α a₁ b₁ a₂ b₂ h₁ h₂
     exact rule (heq_of_eq h₁) (heq_of_eq h₂)
 
+/-- Equality, as propositions, of the two orientations of a homogeneous equation. -/
+def EqualitySymmetry := ∀ {α : Sort u} (a b : α), (a = b) = (b = a)
+
+theorem crossedIffSymmetry : (type_of% @Lean.Grind.eq_congr'.{u}) ↔ EqualitySymmetry.{u} := by
+  constructor
+  · intro rule α a b
+    exact @rule α a b b a rfl rfl
+  · intro flip α a b c d ad bc
+    cases ad
+    cases bc
+    exact flip a b
+
+theorem heterogeneousCrossedIffSymmetry :
+    (type_of% @Lean.Grind.heq_congr'.{u}) ↔ EqualitySymmetry.{u} :=
+  crossedCongruences.symm.trans crossedIffSymmetry
+
 /-- Equality of the two closed, oppositely oriented Boolean equality propositions. -/
 abbrev FlippedBooleanEquality : Prop := (false = true) = (true = false)
 

@@ -511,11 +511,11 @@ private def logicalConsequence? (owner name : Name) : Option (Name × Name) := d
     return (``OmegaChecks.InitBoundaries.GrindNormalization.FlippedBooleanEquality,
       ``OmegaChecks.InitBoundaries.GrindNormalization.booleanFlipOfNormalization)
   | `Init.Grind.Lemmas, ``Lean.Grind.eq_congr' =>
-    return (``OmegaChecks.InitBoundaries.GrindNormalization.FlippedBooleanEquality,
-      ``OmegaChecks.InitBoundaries.GrindNormalization.booleanFlipOfCrossed)
+    return (``OmegaChecks.InitBoundaries.GrindNormalization.EqualitySymmetry,
+      ``OmegaChecks.InitBoundaries.GrindNormalization.crossedIffSymmetry)
   | `Init.Grind.Lemmas, ``Lean.Grind.heq_congr' =>
-    return (``OmegaChecks.InitBoundaries.GrindNormalization.FlippedBooleanEquality,
-      ``OmegaChecks.InitBoundaries.GrindNormalization.booleanFlipOfHeterogeneousCrossed)
+    return (``OmegaChecks.InitBoundaries.GrindNormalization.EqualitySymmetry,
+      ``OmegaChecks.InitBoundaries.GrindNormalization.heterogeneousCrossedIffSymmetry)
   | `Init.Grind.Lemmas, ``Lean.Grind.of_decide_eq_true | `Init.SimpLemmas, ``eq_true_of_decide =>
     return (``OmegaChecks.InitBoundaries.InhabitedPropExt, ``OmegaChecks.InitBoundaries.inhabitedPropExtOfDecision)
   | `Init.Grind.Lemmas, ``Lean.Grind.of_decide_eq_false | `Init.SimpLemmas, ``eq_false_of_decide =>

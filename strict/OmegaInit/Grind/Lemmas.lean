@@ -89,6 +89,11 @@ end Omega.Lean.Grind
 port_proof Lean.Grind.decide_eq_true using Omega.Lean.Grind.decideTrue
 port_proof Lean.Grind.decide_eq_false using Omega.Lean.Grind.decideFalse
 
+/- Lean.Grind.eq_congr' and Lean.Grind.heq_congr' are each equivalent at every
+universe to the equality of the propositions (a = b) and (b = a) for all a and b.
+Their Iff is constructive (Eq.comm). The original proposition equalities remain open.
+See GrindNormalization.crossedIffSymmetry and heterogeneousCrossedIffSymmetry. -/
+
 /- The original statements of Lean.Grind.or_of_and_eq_false, Lean.Grind.of_eq_eq_true,
 Lean.Grind.of_eq_eq_false and Lean.Grind.of_forall_eq_false remain open. With the
 corresponding truth-value equalities for inhabited or refuted propositions, the
