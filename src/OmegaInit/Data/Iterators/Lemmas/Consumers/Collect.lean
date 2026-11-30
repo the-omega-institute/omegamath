@@ -6,8 +6,11 @@ public import OmegaInit.Data.Iterators.Consumers.Collect
 /-! Namespace aliases to the pinned public interface. -/
 public section
 namespace Omega
-export _root_ (Std.Iter.Total.toArray.congr_simp Std.Iter.Total.toList.congr_simp Std.Iter.Total.toListRev.congr_simp Std.Iter.toArray_eq_match_step.match_1)
+export _root_ (Std.Iter.Total.toArray.congr_simp Std.Iter.Total.toList.congr_simp Std.Iter.Total.toListRev.congr_simp Std.Iter.step.eq_1 Std.Iter.toArray_eq_match_step.match_1)
 end Omega
 namespace Omega.Std.Iter
-export _root_.Std.Iter (toArray_eq_toArray_toIterM toArray_toList toList_ensureTermination toList_ensureTermination_eq_match_step toList_eq_match_step toList_eq_toList_toIterM toList_toArray)
+export _root_.Std.Iter (getElem?_toList_eq_atIdxSlow? isPlausibleIndirectOutput_of_mem_toArray isPlausibleIndirectOutput_of_mem_toList isPlausibleIndirectOutput_of_mem_toListRev reverse_toListRev reverse_toListRev_ensureTermination toArray_ensureTermination toArray_ensureTermination_eq_match_step toArray_eq_match_step toArray_eq_toArray_toIterM toArray_toList toArray_toList_ensureTermination toListRev_ensureTermination toListRev_ensureTermination_eq_match_step toListRev_ensureTermination_eq_toListRev toListRev_eq toListRev_eq_match_step toListRev_eq_toListRev_toIterM toList_ensureTermination toList_ensureTermination_eq_match_step toList_eq_match_step toList_eq_of_atIdxSlow?_eq toList_eq_toList_toIterM toList_toArray toList_toArray_ensureTermination)
 end Omega.Std.Iter
+namespace Omega.Std.IterM
+export _root_.Std.IterM (toArray_toIter toListRev_toIter toList_toIter)
+end Omega.Std.IterM

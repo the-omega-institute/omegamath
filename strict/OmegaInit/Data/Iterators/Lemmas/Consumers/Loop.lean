@@ -177,6 +177,9 @@ port_finite_proof Std.Iter.isEmpty_toList
 port_cbv_eval_reverse Omega.Std.Iter.head?_toList
 port_grind_pattern Std.Iter.head?_toList at_finite_calls
 port_grind_pattern Std.Iter.isEmpty_toList at_finite_calls
+port_finite_proof Std.Iter.length_toListRev_eq_length
+port_finite_definition Std.Iter.length_toListRev_eq_count
+port_deprecation Std.Iter.length_toListRev_eq_count
 port_direct_simp_rules
 
 port_finite_definition Std.Iter.size_toArray_eq_count
@@ -238,10 +241,6 @@ Std.Iter.forIn_toList
   Std.Iter.foldlM_toList
   Std.Iter.forIn_toArray
   _private.Init.Data.Iterators.Lemmas.Consumers.Loop.0.Std.IterM.forIn_eq_foldM._simp_1_1
-Std.Iter.toListRev
-  Std.Iter.length_toListRev_eq_count
-Std.Iter.toListRev_eq
-  Std.Iter.length_toListRev_eq_length
 Std.IterM.up_size_toArray_eq_length
   _private.Init.Data.Iterators.Lemmas.Consumers.Loop.0.Std.Iter.size_toArray_eq_length._simp_1_1
 _private.OmegaInit.Data.Iterators.Lemmas.Consumers.Loop.0.Std.IterM.forIn_eq_foldM._simp_1_1
