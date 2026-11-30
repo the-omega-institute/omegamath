@@ -1,6 +1,7 @@
 module
 prelude
 public import OmegaInit.Data.Slice.Operations
+public import OmegaInit.Data.String.Iter.Basic
 public import OmegaInit.Data.String.Iter.Intercalate
 public import OmegaInit.Data.Array.Perm
 
@@ -20,6 +21,12 @@ def sliceArray {γ : Type u} {α β : Type v} [Std.ToIterator (Std.Slice γ) Id 
 
 def sliceReverse {γ : Type u} {α β : Type v} [Std.ToIterator (Std.Slice γ) Id α β] [Std.Iterator α Id β]
     (s : Std.Slice γ) [Std.Iterators.Finite α Id] := Std.Slice._finiteToListRev s
+
+def stringList {α β : Type} [Std.Iterator α Id β] [ToString β] (it : Std.Iter (α := α) β)
+    [Std.Iterators.Finite α Id] := Std.Iter._finiteToStringList it
+
+def stringArray {α β : Type} [Std.Iterator α Id β] [ToString β] (it : Std.Iter (α := α) β)
+    [Std.Iterators.Finite α Id] := Std.Iter._finiteToStringArray it
 
 def joined {α β : Type} [Std.Iterator α Id β] [ToString β] (it : Std.Iter (α := α) β)
     [Std.Iterators.Finite α Id] := Std.Iter._finiteJoinString it

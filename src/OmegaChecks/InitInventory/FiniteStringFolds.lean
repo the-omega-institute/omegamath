@@ -1,10 +1,30 @@
 module
 import Init.Data.String.Lemmas.Iter
+public import Init.Data.String.Iter.Basic
+import all Init.Data.Iterators.Consumers.Collect
 public import OmegaChecks.InitPort.Translation
 public import Init.Data.Iterators.Consumers.Collect
 open Std Std.Iterators
 
 namespace OmegaChecks.InitInventory.FiniteStringFolds
+
+@[expose] public def listReference {α β : Type} [Iterator α Id β] [ToString β]
+    (it : Iter (α := α) β) [Finite α Id] : List String := it.toStringList
+
+public theorem listAgreement : @listReference =
+    (fun {α β : Type} [Iterator α Id β] [ToString β] (it : Iter (α := α) β) [Finite α Id] =>
+      List.map toString (Iter.Total.toList ⟨it⟩)) := by
+  funext α β iter render it fin
+  exact Std.Iter.toList_map
+
+@[expose] public def arrayReference {α β : Type} [Iterator α Id β] [ToString β]
+    (it : Iter (α := α) β) [Finite α Id] : Array String := it.toStringArray
+
+public theorem arrayAgreement : @arrayReference =
+    (fun {α β : Type} [Iterator α Id β] [ToString β] (it : Iter (α := α) β) [Finite α Id] =>
+      Array.map toString (Iter.Total.toArray ⟨it⟩)) := by
+  funext α β iter render it fin
+  exact Std.Iter.toArray_map
 
 @[expose] public def joinReference {α β : Type} [Iterator α Id β] [ToString β]
     (it : Iter (α := α) β) [Finite α Id] : String := it.joinString
@@ -26,7 +46,14 @@ public theorem intercalateAgreement : @intercalateReference =
 
 public def owner := `Init.Data.String.Iter.Intercalate
 
+public def ownerFor (helper : Lean.Name) : Lean.Name :=
+  if helper == `Std.Iter._finiteToStringList || helper == `Std.Iter._finiteToStringArray then
+    `Init.Data.String.Iter.Basic
+  else owner
+
 public def agreements : Array (Lean.Name × Lean.Name × Lean.Name) := #[
+  (`Std.Iter._finiteToStringList, ``listReference, ``listAgreement),
+  (`Std.Iter._finiteToStringArray, ``arrayReference, ``arrayAgreement),
   (`Std.Iter._finiteJoinString, ``joinReference, ``joinAgreement),
   (`Std.Iter._finiteIntercalateString, ``intercalateReference, ``intercalateAgreement)]
 

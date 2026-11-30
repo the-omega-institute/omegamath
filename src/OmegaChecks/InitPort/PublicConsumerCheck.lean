@@ -118,7 +118,7 @@ public unsafe def main (args : List String) : IO Unit := do
           (portName helper) ref agreement
     for (helper, ref, agreement) in FiniteStringFolds.agreements do
       if roots.contains (portName helper) then
-        discard <| checkCertifiedFunction full reference (translate originalName) FiniteStringFolds.owner
+        discard <| checkCertifiedFunction full reference (translate originalName) (FiniteStringFolds.ownerFor helper)
           (portName helper) ref agreement
     let _ ← replayStrict full.toKernelEnv roots
     for body in clients, filename in ["Official", "OfficialChanged", "Strict", "StrictChanged"] do

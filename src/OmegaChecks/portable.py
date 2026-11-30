@@ -153,6 +153,8 @@ def official_basis_source(module, deps, exports, seals):
     finite = {
         "OmegaInit.Data.Slice.Operations": ("OmegaBuild.Finite.Slice", "Omega.Std.Slice",
                                            "_finiteToArray _finiteToList _finiteToListRev"),
+        "OmegaInit.Data.String.Iter.Basic": ("OmegaBuild.Finite.String", "Omega.Std.Iter",
+                                              "_finiteToStringArray _finiteToStringList"),
         "OmegaInit.Data.String.Iter.Intercalate": ("OmegaBuild.Finite.String", "Omega.Std.Iter",
                                                    "_finiteIntercalateString _finiteJoinString"),
     }.get(module)
