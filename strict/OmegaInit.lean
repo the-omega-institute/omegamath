@@ -35,6 +35,7 @@ public import OmegaInit.Ext
 public import OmegaInit.Guard
 public import OmegaInit.CbvSimproc
 public import OmegaInit.Try
+public meta import OmegaInit.Try
 public import OmegaInit.MacroTrace
 public import OmegaInit.Grind
 public import OmegaInit.Grind.AC
@@ -75,12 +76,14 @@ public import OmegaInit.GrindInstances.Ring.Nat
 public import OmegaInit.GrindInstances.Ring.SInt
 public import OmegaInit.GrindInstances.Ring.UInt
 public import OmegaInit.Internal
+public import OmegaInit.LawfulBEqTactics
 public import OmegaInit.LetFun
 public import OmegaInit.Meta
 public import OmegaInit.Meta.Defs
 public import OmegaInit.MetaTypes
 public import OmegaInit.MethodSpecsSimp
 public import OmegaInit.Omega
+public import OmegaInit.Prelude
 public import OmegaInit.PropLemmas
 public import OmegaInit.RCases
 public import OmegaInit.ShareCommon
@@ -97,8 +100,11 @@ public import OmegaInit.System.Promise
 public import OmegaInit.System.ST
 public import OmegaInit.System.Platform
 public import OmegaInit.Task
+public import OmegaInit.Tactics
 public import OmegaInit.TacticsExtra
+public import OmegaInit.Util
 public import OmegaInit.WF
 public import OmegaInit.WFComputable
 public import OmegaInit.WFExtrinsicFix
+public import OmegaInit.WFTactics
 public import OmegaInit.While
