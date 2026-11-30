@@ -9,8 +9,7 @@ import OmegaInit.Data.Option.Basic
 public import OmegaInit.Util
 public import OmegaInit.Data.List.Basic
 import OmegaInit.Data.Nat.Basic
-import all OmegaInit.Data.Nat.Bitwise.Basic
-import all OmegaInit.Data.Nat.Div.Basic
+import OmegaInit.Data.Nat.Bitwise.Lemmas
 
 /- Open at its pinned type. `isSome_getElem?` identifies the proposition
 `c[i]?.isSome = true` with the index domain `dom c i`. Lawful lookup gives
@@ -163,3 +162,10 @@ recommended_spelling "getElem" for "xs[i]" in [Omega.GetElem.getElem, Omega.«te
 recommended_spelling "getElem" for "xs[i]'h" in [Omega.GetElem.getElem, Omega.«term__[_]'_»]
 recommended_spelling "getElem?" for "xs[i]?" in [Omega.GetElem?.getElem?, Omega.«term__[_]_?»]
 recommended_spelling "getElem!" for "xs[i]!" in [Omega.GetElem?.getElem!, Omega.«term__[_]_!»]
+
+port_proof dite.congr_simp by_constructive_rules keeping_private_names with_pinned_visibility
+
+public section
+namespace Omega.dite
+export _root_.dite (congr_simp)
+end Omega.dite

@@ -217,6 +217,8 @@ port_proof String.Slice.Pattern.Model.revMatchesAt_iff_exists_isLongestRevMatch 
 attribute [instance] Omega.String.Slice.Pattern.Model.LawfulForwardPatternModel.toLawfulForwardPattern
 attribute [instance] Omega.String.Slice.Pattern.Model.LawfulBackwardPatternModel.toLawfulBackwardPattern
 
+port_proof Std.IterM.toIter.eq_1 by_constructive_rules exposing_proof keeping_private_names with_pinned_visibility
+
 port_direct_simp_rules
 
 port_defeq_tags

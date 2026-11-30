@@ -202,6 +202,11 @@ attribute [instance] Omega.Std.Rxi.Iterator.instFinite
 attribute [instance] Omega.Std.Rxi.Iterator.instIteratorAccess
 attribute [instance] Omega.Std.Rxi.Iterator.instLawfulDeterministicIterator
 
+port_proof InvImage.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Nat.lt_wfRel.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.Iter.step.eq_1 by_constructive_rules exposing_proof keeping_private_names with_pinned_visibility
+port_proof Std.IterM.step.eq_1 by_constructive_rules exposing_proof keeping_private_names with_pinned_visibility
+
 port_direct_simp_rules
 
 port_defeq_tags

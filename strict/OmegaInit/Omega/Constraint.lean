@@ -16,6 +16,8 @@ import OmegaInit.Data.Option.Basic
 import all OmegaInit.Data.Int.Lemmas
 import all OmegaInit.Data.List.Basic
 import all OmegaInit.Data.Option.Basic
+import all OmegaInit.Data.Nat.Bitwise.Basic
+import all OmegaInit.Data.Nat.Div.Basic
 import all OmegaInit.GetElem
 
 port_definition Lean.Omega.LowerBound with_pinned_visibility

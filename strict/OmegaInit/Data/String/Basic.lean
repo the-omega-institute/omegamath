@@ -6,10 +6,10 @@ Author: Leonardo de Moura, Mario Carneiro, Markus Himmel
 module
 
 prelude
+import OmegaInit.Data.UInt.Lemmas
 import OmegaInit.Data.Nat.Lemmas
 import all OmegaInit.Data.Nat.Bitwise.Basic
-import all OmegaInit.Data.ByteArray.Basic
-import all OmegaInit.Data.String.Decode
+import OmegaInit.Data.ByteArray.Basic
 public import OmegaInit.Data.String.Decode
 public import OmegaInit.Data.String.Defs
 public import OmegaInit.PropLemmas
@@ -787,6 +787,9 @@ port_definition String.utf8GetAux? with_native_code keeping_private_names with_p
 port_definition String.utf8PrevAux with_native_code keeping_private_names with_pinned_visibility
 port_definition String.utf8SetAux with_native_code keeping_private_names with_pinned_visibility
 port_proof String.utf8encode_data by_constructive_rules keeping_private_names with_pinned_visibility
+
+port_proof False.elim.congr_simp by_constructive_rules exposing_proof keeping_private_names with_pinned_visibility
+
 
 attribute [instance] Omega.instDecidableIsValidUTF8
 attribute [instance] Omega.String.instLT

@@ -6,7 +6,7 @@ public import OmegaInit.Data.Nat.Lemmas
 /-! Namespace aliases to the pinned public interface. -/
 public section
 namespace Omega
-export _root_ (Array.instDecidableEq.match_1 Array.instDecidableEqImpl.match_1 Array.isEqvAux.congr_simp)
+export _root_ (Array.instDecidableEq.match_1 Array.instDecidableEqImpl.match_1 Array.isEmpty.eq_1 Array.isEqvAux.congr_simp)
 end Omega
 namespace Omega.Array
 export _root_.Array (beq_eq_decide beq_toList eq_of_isEqv instDecidableEq instDecidableEqEmp instDecidableEqImpl instLawfulBEq instReflBEq isEqv_eq_decide isEqv_iff_rel isEqv_self isEqv_self_beq)

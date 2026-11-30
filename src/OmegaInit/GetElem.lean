@@ -6,7 +6,7 @@ public import OmegaInit.Util
 /-! Namespace aliases to the pinned public interface. -/
 public section
 namespace Omega
-export _root_ (Array.get!Internal.eq_1 Array.getInternal.congr_simp GetElem GetElem.getElem.congr_simp GetElem.mk.noConfusion GetElem? GetElem?.mk.noConfusion LawfulGetElem List.get?Internal.match_1 decidableGetElem? decidableGetElem?.congr_simp getElem!_neg getElem!_pos getElem?_eq_none_iff getElem?_eq_some_getElem_iff getElem?_eq_some_iff getElem?_neg getElem?_pos getElem_congr getElem_congr_coll getElem_congr_idx getElem_of_getElem? get_getElem? instGetElem?OfGetElemOfDecidable instLawfulGetElem none_eq_getElem?_iff of_getElem?_eq_some of_getElem_eq outOfBounds outOfBounds_eq_default some_eq_getElem?_iff some_getElem_eq_getElem?_iff «term__[_]'_» «term__[_]_!» «term__[_]_?» «term__[_]»)
+export _root_ (Array.get!Internal.eq_1 Array.getInternal.congr_simp GetElem GetElem.getElem.congr_simp GetElem.mk.noConfusion GetElem? GetElem?.mk.noConfusion LawfulGetElem List.get?Internal.match_1 decidableGetElem? decidableGetElem?.congr_simp dite.congr_simp getElem!_neg getElem!_pos getElem?_eq_none_iff getElem?_eq_some_getElem_iff getElem?_eq_some_iff getElem?_neg getElem?_pos getElem_congr getElem_congr_coll getElem_congr_idx getElem_of_getElem? get_getElem? instGetElem?OfGetElemOfDecidable instLawfulGetElem none_eq_getElem?_iff of_getElem?_eq_some of_getElem_eq outOfBounds outOfBounds_eq_default some_eq_getElem?_iff some_getElem_eq_getElem?_iff «term__[_]'_» «term__[_]_!» «term__[_]_?» «term__[_]»)
 end Omega
 namespace Omega.Array
 export _root_.Array (get!Internal_eq_getElem! getInternal_eq_getElem instGetElem?NatLtSize instGetElemNatLtSize instLawfulGetElemNatLtSize)

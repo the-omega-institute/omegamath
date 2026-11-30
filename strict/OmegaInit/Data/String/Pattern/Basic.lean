@@ -6,6 +6,7 @@ Authors: Henrik Böving, Markus Himmel
 module
 
 prelude
+import OmegaInit.Data.Nat.Bitwise.Lemmas
 public import OmegaInit.Data.Iterators.Consumers.Monadic.Loop
 public import OmegaInit.Data.String.Defs
 public import OmegaInit.Data.String.Basic
@@ -245,6 +246,9 @@ attribute [instance] Omega.String.Slice.Pattern.ToBackwardSearcher.DefaultBackwa
 attribute [instance] Omega.String.Slice.Pattern.ToBackwardSearcher.instInhabitedDefaultBackwardSearcher
 attribute [instance] Omega.String.Slice.Pattern.ToBackwardSearcher.DefaultBackwardSearcher.instIteratorIdSearchStepOfBackwardPattern
 attribute [instance] Omega.String.Slice.Pattern.ToBackwardSearcher.DefaultBackwardSearcher.instFiniteIdSearchStepOfStrictBackwardPattern
+
+port_proof InvImage.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Nat.lt_wfRel.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
 
 port_direct_simp_rules
 

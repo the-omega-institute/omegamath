@@ -68,4 +68,7 @@ attribute [instance] Omega.Std.PRange.instHasSizeInt_1
 attribute [instance] Omega.Std.PRange.instLawfulHasSizeInt_1
 attribute [instance] Omega.Std.PRange.instIsAlwaysFiniteInt_1
 
+port_proof Std.PRange.UpwardEnumerable.LE.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.PRange.UpwardEnumerable.LT.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+
 port_defeq_tags

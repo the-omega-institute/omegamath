@@ -90,6 +90,9 @@ See `OmegaChecks.InitInventory.OptionTAttachment`. -/
 
 port_proof Option.map_subtype by_constructive_rules keeping_private_names with_pinned_visibility
 
+port_proof Option.toList.eq_1 by_constructive_rules exposing_proof keeping_private_names with_pinned_visibility
+port_proof Option.toList.eq_2 by_constructive_rules exposing_proof keeping_private_names with_pinned_visibility
+
 port_proof Option.all_attach by_constructive_rules keeping_private_names with_pinned_visibility
 port_proof Option.attachWith_some._proof_1 by_constructive_rules keeping_private_names with_pinned_visibility
 port_proof Option.all_attachWith by_constructive_rules keeping_private_names with_pinned_visibility

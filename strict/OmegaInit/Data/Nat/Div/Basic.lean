@@ -385,3 +385,10 @@ port_proof Nat.mod_lt_of_lt by_constructive_rules keeping_private_names with_pin
 namespace Nat
 export _root_.Omega.Nat (mod_lt_of_lt)
 end Nat
+
+port_proof dite.congr_simp by_constructive_rules keeping_private_names with_pinned_visibility
+
+public section
+namespace Omega.dite
+export _root_.dite (congr_simp)
+end Omega.dite

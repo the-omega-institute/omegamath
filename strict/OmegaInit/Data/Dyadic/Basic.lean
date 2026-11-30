@@ -195,7 +195,7 @@ port_proof Dyadic.toRat_zero by_constructive_rules keeping_private_names with_pi
 port_proof Dyadic.zero_add by_constructive_rules keeping_private_names with_pinned_visibility
 port_proof Dyadic.zero_eq by_constructive_rules keeping_private_names with_pinned_visibility
 port_proof Dyadic.zero_ne_of by_constructive_rules keeping_private_names with_pinned_visibility
-port_proof Eq.congr_simp by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Eq.congr_simp by_constructive_rules exposing_proof keeping_private_names with_pinned_visibility
 
 namespace Omega.Eq
 export _root_.Eq (congr_simp)

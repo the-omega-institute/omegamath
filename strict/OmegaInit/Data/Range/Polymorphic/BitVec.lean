@@ -45,4 +45,6 @@ attribute [instance] Omega.BitVec.instRxiIsAlwaysFinite
 
 port_proof Std.PRange.UpwardEnumerable.LE.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
 
+port_proof Std.PRange.UpwardEnumerable.LT.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+
 port_defeq_tags
