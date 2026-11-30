@@ -331,6 +331,17 @@ private def checkRangeExpansion (ref env : Environment) (pinned action key : Nam
     | .error .. => throw <| IO.userError s!"range macro {name} rejected its registered syntax"
   let input := Syntax.node .none key #[.atom .none "get_elem_tactic_extensible"]
   let before ← run ref pinned input
+  let before ← if pinned.getRoot == `Std then pure before else do
+    let some (_, basic, _) := InitCompiler.AutoParam.polymorphicRangeMacros.find? (·.1 == `OmegaInit.Data.Range.Polymorphic.Basic)
+      | throw <| IO.userError "missing pinned exact-bound rule"
+    let fallback ← run ref basic input
+    let arithmetic := before[1].getArgs
+    let exactBounds := fallback[1].getArgs
+    unless before.isOfKind `Lean.Parser.Tactic.first && fallback.isOfKind `Lean.Parser.Tactic.first &&
+        arithmetic.size == 2 && exactBounds.size == 4 &&
+        arithmetic.back!.eqWithInfo exactBounds.back! do
+      throw <| IO.userError "unexpected pinned index tactic alternatives"
+    pure <| before.setArg 1 (before[1].modifyArgs fun _ => #[arithmetic[0]!] ++ exactBounds)
   let after ← run env action input
   let names := [`Std.Rco.Internal.get_elem_helper_upper_open, `Std.Roo.Internal.get_elem_helper_upper_open,
     `Std.Rio.Internal.get_elem_helper_upper_open, `Std.Rcc.mem_iff, `Std.Rco.mem_iff, `Std.Rci.mem_iff,

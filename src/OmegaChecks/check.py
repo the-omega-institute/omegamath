@@ -281,6 +281,8 @@ def check_representation():
                       "(Omega.Nat.rec Omega.Nat.zero (fun n _ => n) a) := Omega.rfl\n", "Type mismatch"))
     for lake in [["lake"], list(MATHLIB_LAKE), [*MATHLIB_LAKE, "-f", strict_config()]]:
         env = lake_environment(lake)
+        subprocess.run([*lake, "build", "+OmegaInit.Data.Range.Polymorphic.GetElemTactic"], cwd=ROOT, check=True)
+        subprocess.run([env["LEAN"], MATHLIB / "fixtures/range-index/Check.lean"], cwd=ROOT, env=env, check=True)
         for header in ["", "module\n"]:
             for consumer, error in consumers:
                 source = header + consumer

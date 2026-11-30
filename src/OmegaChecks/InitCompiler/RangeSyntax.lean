@@ -79,9 +79,18 @@ public meta def expandBasicRangeIndex : Macro := fun stx => do
   let expansion ← Std._aux_Init_Data_Range_Polymorphic_Basic___macroRules_tacticGet_elem_tactic_extensible_1 stx
   return translateRangeSyntax expansion
 
-/-- Expand the pinned tactic, resolving its range and slice lemmas against the strict library. -/
+set_option backward.match.sparseCases false in
+/-- Try the pinned arithmetic branch and the exact upper-bound branches in one tactic choice. -/
+private meta def withExactBounds (arithmetic basic : Syntax) : Syntax :=
+  match arithmetic, basic with
+  | .node i k ⟨head :: .node bi bk ⟨step :: _ :: []⟩ :: []⟩,
+    .node _ _ ⟨_ :: .node _ _ exactBounds :: []⟩ =>
+    .node i k ⟨[head, .node bi bk ⟨step :: exactBounds.toList⟩]⟩
+  | _, _ => arithmetic
+
+/-- Resolve both pinned index rules against the strict range and slice interfaces. -/
 public meta def expandRangeIndex : Macro := fun stx => do
   let expansion ← _root_._aux_Init_Data_Range_Polymorphic_GetElemTactic___macroRules_tacticGet_elem_tactic_extensible_1 stx
-  return translateRangeSyntax expansion
+  return withExactBounds (translateRangeSyntax expansion) (← expandBasicRangeIndex stx)
 
 end OmegaChecks.InitCompiler.RangeSyntax
