@@ -645,7 +645,13 @@ Omega.StrictQuotient.recOn computes a branch in any dependent fiber, and pliftOn
 passes the equality with the representative to its branch. These cover the unary
 Quot and Quotient recursors with their original data arguments on these relations.
 For such a setoid, Omega.StrictQuotient.decidableEq preserves the supplied
-relation decision's Boolean tag on every pair of representatives. -/
+relation decision's Boolean tag on every pair of representatives.
+
+Omega.StrictQuotient.recOnSubsingleton accepts arbitrary relations when related
+representatives have equal fiber types and each representative fiber is a
+subsingleton. The binary recOnSubsingleton₂ uses the same conditions in each
+argument. For a quotient of pairs by equality of their first projections,
+singleton fibers indexed by that projection meet these conditions. -/
 port_definition Squash
 port_definition Squash.mk with_native_code
 port_proof Squash.ind
