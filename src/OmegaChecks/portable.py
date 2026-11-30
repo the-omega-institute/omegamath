@@ -150,6 +150,14 @@ def alias_sections(exports):
 def official_basis_source(module, deps, exports, seals):
     upstream = official_module(module)
     imports = set(deps)
+    finite = {
+        "OmegaInit.Data.Slice.Operations": ("OmegaBuild.Finite.Slice", "Omega.Std.Slice",
+                                           "_finiteToArray _finiteToList _finiteToListRev"),
+        "OmegaInit.Data.String.Iter.Intercalate": ("OmegaBuild.Finite.String", "Omega.Std.Iter",
+                                                   "_finiteIntercalateString _finiteJoinString"),
+    }.get(module)
+    if finite:
+        imports.add(finite[0])
     if upstream:
         imports.add(upstream)
     # These modules declare their word-order instances at private import visibility.
@@ -159,25 +167,14 @@ def official_basis_source(module, deps, exports, seals):
              "/-! Namespace aliases to the pinned public interface. -/", "public section",
              *alias_sections(exports)]
     if module == "OmegaInit.Data.Array.Perm":
-        lines.extend(["", "namespace Omega.Array", 'scoped infixl:50 (name := arrayPermNotation) " ~ " => _root_.Array.Perm',
+        lines.extend(["", "namespace Omega.Array",
+                      "attribute [scoped term_parser] _root_.Array.«term_~_»",
+                      "attribute [scoped macro Array.«term_~_»] _root_.Array.«_aux_Init_Data_Array_Perm___macroRules_Array_term_~__1»",
+                      "attribute [scoped app_unexpander _root_.Array.Perm] _root_.Array._aux_Init_Data_Array_Perm___unexpand_Array_Perm_1",
                       "end Omega.Array"])
-    if module == "OmegaInit.Data.Slice.Operations":
-        lines.extend(["", "namespace Omega.Std.Slice"])
-        for method, result in (("toList", "List"), ("toArray", "Array"), ("toListRev", "List")):
-            lines.extend([f"public abbrev _finiteTo{method[2:]} {{γ : Type u}} {{α β : Type v}}",
-                          "    [_root_.Std.ToIterator (_root_.Std.Slice γ) Id α β] [_root_.Std.Iterator α Id β]",
-                          f"    (s : _root_.Std.Slice γ) [_root_.Std.Iterators.Finite α Id] : {result} β :=",
-                          f"  _root_.Std.Slice.{method} s"])
-        lines.append("end Omega.Std.Slice")
-    if module == "OmegaInit.Data.String.Iter.Intercalate":
-        lines.extend(["", "namespace Omega.Std.Iter",
-                      "public abbrev _finiteJoinString {α β : Type} [_root_.Std.Iterator α Id β] [ToString β]",
-                      "    (it : _root_.Std.Iter (α := α) β) [_root_.Std.Iterators.Finite α Id] : String :=",
-                      "  _root_.Std.Iter.joinString it",
-                      "public abbrev _finiteIntercalateString {α β : Type} [_root_.Std.Iterator α Id β] [ToString β]",
-                      "    (s : String.Slice) (it : _root_.Std.Iter (α := α) β)",
-                      "    [_root_.Std.Iterators.Finite α Id] : String :=",
-                      "  _root_.Std.Iter.intercalateString s it", "end Omega.Std.Iter"])
+    if finite:
+        source, namespace, names = finite
+        lines.extend(["", f"namespace {namespace}", f"export {source} ({names})", f"end {namespace}"])
     if module == "OmegaInit.Data.BitVec.Basic":
         lines.extend(["namespace Omega.BitVec", "attribute [scoped term_parser] _root_.BitVec.«term__#'__»",
                       "end Omega.BitVec"])
@@ -416,7 +413,7 @@ def check(only, backend="mathlib", destination=None, *, basis_roots=None, common
         raise RuntimeError("no downstream consumers selected")
     print(f"Portable consumer targets ({len(selected)}): {' '.join(selected)}", flush=True)
     all_basis = {name for name in graph if root(name) in BASIS}
-    facades, _ = import_graph(lean, official_basis=True)
+    facades, facade_graph = import_graph(lean, official_basis=True)
     if all_basis != set(facades):
         raise RuntimeError(f"standard and strict module trees differ: {sorted(all_basis ^ set(facades))}")
     roots = [*selected, *basis_roots] if scoped else selected if only else [*selected, *all_basis]
@@ -429,8 +426,9 @@ def check(only, backend="mathlib", destination=None, *, basis_roots=None, common
     common_modules = closure(graph, common_roots)
     compiled = dict.fromkeys([*modules, *common_modules])
     strict_sources = {name: sources[name] for name in compiled}
+    official_graph = {**graph, **facade_graph}
     official_sources = {name: facades[name] if root(name) in BASIS else sources[name]
-                        for name in compiled}
+                        for name in closure(official_graph, compiled)}
     if backend == "both":
         certificate_roots = [CERTIFICATE]
         if host_modules(graph, compiled):
@@ -564,7 +562,7 @@ def check(only, backend="mathlib", destination=None, *, basis_roots=None, common
         if destination:
             keep = set(official_sources)
             if only and backend == "both":
-                keep = set(modules) | set(certificates)
+                keep = set(closure(official_graph, [*modules, *certificates]))
             for name in official_sources.keys() - keep:
                 base = official.joinpath(*name.split("."))
                 for artifact in base.parent.glob(base.name + ".*"):

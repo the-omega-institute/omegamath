@@ -19,5 +19,7 @@ export _root_.List.Perm (of_toArray_perm toArray)
 end Omega.List.Perm
 
 namespace Omega.Array
-scoped infixl:50 (name := arrayPermNotation) " ~ " => _root_.Array.Perm
+attribute [scoped term_parser] _root_.Array.«term_~_»
+attribute [scoped macro Array.«term_~_»] _root_.Array.«_aux_Init_Data_Array_Perm___macroRules_Array_term_~__1»
+attribute [scoped app_unexpander _root_.Array.Perm] _root_.Array._aux_Init_Data_Array_Perm___unexpand_Array_Perm_1
 end Omega.Array

@@ -34,7 +34,7 @@ globs = ["OmegaMath", "OmegaMath.+"]
 [[lean_lib]]
 name = "OmegaBuild"
 srcDir = "src"
-roots = ["OmegaBuild.Commands"]
+roots = ["OmegaBuild.Commands", "OmegaBuild.Finite.Slice", "OmegaBuild.Finite.String"]
 
 [[lean_exe]]
 name = "omegaBackendPlan"

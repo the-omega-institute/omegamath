@@ -1,5 +1,6 @@
 module
 public import Init.Data.Slice.Operations
+public import OmegaBuild.Finite.Slice
 public import OmegaInit.Data.Iterators.Consumers.Loop
 public import OmegaInit.Data.Iterators.ToIterator
 public import OmegaInit.Data.Slice.Basic
@@ -20,16 +21,5 @@ export _root_.Std.Slice.SliceSize (casesOn ctorIdx mk noConfusion noConfusionTyp
 end Omega.Std.Slice.SliceSize
 
 namespace Omega.Std.Slice
-public abbrev _finiteToList {γ : Type u} {α β : Type v}
-    [_root_.Std.ToIterator (_root_.Std.Slice γ) Id α β] [_root_.Std.Iterator α Id β]
-    (s : _root_.Std.Slice γ) [_root_.Std.Iterators.Finite α Id] : List β :=
-  _root_.Std.Slice.toList s
-public abbrev _finiteToArray {γ : Type u} {α β : Type v}
-    [_root_.Std.ToIterator (_root_.Std.Slice γ) Id α β] [_root_.Std.Iterator α Id β]
-    (s : _root_.Std.Slice γ) [_root_.Std.Iterators.Finite α Id] : Array β :=
-  _root_.Std.Slice.toArray s
-public abbrev _finiteToListRev {γ : Type u} {α β : Type v}
-    [_root_.Std.ToIterator (_root_.Std.Slice γ) Id α β] [_root_.Std.Iterator α Id β]
-    (s : _root_.Std.Slice γ) [_root_.Std.Iterators.Finite α Id] : List β :=
-  _root_.Std.Slice.toListRev s
+export OmegaBuild.Finite.Slice (_finiteToArray _finiteToList _finiteToListRev)
 end Omega.Std.Slice
