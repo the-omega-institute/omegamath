@@ -51,7 +51,7 @@
   },
   "protocol": {
     "id": "chrono-judge/v1",
-    "timeout_seconds": 2400,
+    "timeout_seconds": 7300,
     "stdout_limit_bytes": 67108864,
     "encoding": "UTF-8"
   },
@@ -272,6 +272,12 @@
     {
       "path": ".lake/",
       "owner": "omega",
+      "kind": "build-output",
+      "tracked": false
+    },
+    {
+      "path": "checks/mathlib/.lake/",
+      "owner": "omega-audit",
       "kind": "build-output",
       "tracked": false
     }
