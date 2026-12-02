@@ -274,6 +274,12 @@
       "owner": "omega",
       "kind": "build-output",
       "tracked": false
+    },
+    {
+      "path": "checks/mathlib/.lake/",
+      "owner": "omega-audit",
+      "kind": "build-output",
+      "tracked": false
     }
   ]
 }
