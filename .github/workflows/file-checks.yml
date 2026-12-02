@@ -19,7 +19,7 @@ jobs:
       - name: Bootstrap registered tools
         shell: bash
         run: |
-          'sh' '-ec' '. .chrono-harness/ci/bootstrap.sh && toolchain=$(cat lean-toolchain) && version=${toolchain#leanprover/lean4:v} && test "$version" != "$toolchain" && mise install "lean@$version" && mise bin-paths "lean@$version" >> "$GITHUB_PATH"'
+          'sh' '-ec' 'sh .chrono-harness/ci/bootstrap.sh && exec bash .github/scripts/install-lean.sh'
       - name: Canonical harness check
         shell: bash
         env:

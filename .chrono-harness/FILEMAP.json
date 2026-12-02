@@ -98,6 +98,10 @@
         {
           "kind": "test-execution",
           "to": "test:setup-proof"
+        },
+        {
+          "kind": "runtime-input",
+          "to": "file:.github/scripts/install-lean.sh"
         }
       ],
       "verification": {
@@ -434,6 +438,18 @@
       "edges": []
     },
     {
+      "path": ".github/scripts/install-lean.sh",
+      "owner": "omega",
+      "surface": "product",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "test-execution",
+          "to": "test:omega-audit"
+        }
+      ]
+    },
+    {
       "path": ".github/scripts/omega-audit-results.py",
       "owner": "host",
       "surface": "product",
@@ -491,6 +507,10 @@
         {
           "kind": "test-execution",
           "to": "test:setup-proof"
+        },
+        {
+          "kind": "runtime-input",
+          "to": "file:.github/scripts/install-lean.sh"
         }
       ]
     },

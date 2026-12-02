@@ -16,7 +16,7 @@
   "bootstrap": [
     "sh",
     "-ec",
-    ". .chrono-harness/ci/bootstrap.sh && toolchain=$(cat lean-toolchain) && version=${toolchain#leanprover/lean4:v} && test \"$version\" != \"$toolchain\" && mise install \"lean@$version\" && mise bin-paths \"lean@$version\" >> \"$GITHUB_PATH\""
+    "sh .chrono-harness/ci/bootstrap.sh && exec bash .github/scripts/install-lean.sh"
   ],
   "runner": ".chrono-harness/bin/chrono-harness",
   "generator": ".chrono-harness/bin/chrono-ci",
