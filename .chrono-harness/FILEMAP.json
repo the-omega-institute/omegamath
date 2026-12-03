@@ -12078,6 +12078,42 @@
           "to": "test:omega-audit"
         }
       ]
+    },
+    {
+      "path": "src/OmegaMath/Algebra/BigOperators/RangeProduct.lean",
+      "owner": "omega",
+      "surface": "product",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "test-execution",
+          "to": "test:omega-audit"
+        }
+      ]
+    },
+    {
+      "path": "src/OmegaMath/Algebra/AffineReciprocal.lean",
+      "owner": "omega",
+      "surface": "product",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "test-execution",
+          "to": "test:omega-audit"
+        }
+      ]
+    },
+    {
+      "path": "src/OmegaMath/Matrix/LagrangeSchur/RationalAffineReciprocal.lean",
+      "owner": "omega",
+      "surface": "product",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "test-execution",
+          "to": "test:omega-audit"
+        }
+      ]
     }
   ],
   "project_edges": [],
