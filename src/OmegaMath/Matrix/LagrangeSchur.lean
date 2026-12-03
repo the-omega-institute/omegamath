@@ -5,6 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 prelude
 public import OmegaMath.Matrix.LagrangeSchur.ComplexGram
+public import OmegaMath.Matrix.LagrangeSchur.RationalAffineReciprocal
 public import OmegaMath.Matrix.LagrangeSchur.Gram
 public import OmegaMath.Matrix.LagrangeSchur.Vector
 
