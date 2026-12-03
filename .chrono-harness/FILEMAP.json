@@ -12114,6 +12114,54 @@
           "to": "test:omega-audit"
         }
       ]
+    },
+    {
+      "path": "src/OmegaMath/Algebra/ReciprocalPowerMoments.lean",
+      "owner": "omega",
+      "surface": "product",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "test-execution",
+          "to": "test:omega-audit"
+        }
+      ]
+    },
+    {
+      "path": "src/OmegaMath/Algebra/ReciprocalPowerNonzero.lean",
+      "owner": "omega",
+      "surface": "product",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "test-execution",
+          "to": "test:omega-audit"
+        }
+      ]
+    },
+    {
+      "path": "src/OmegaMath/Algebra/CayleyMomentWeights.lean",
+      "owner": "omega",
+      "surface": "product",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "test-execution",
+          "to": "test:omega-audit"
+        }
+      ]
+    },
+    {
+      "path": "src/OmegaMath/Matrix/LagrangeSchur/RationalCayleyHighestMoment.lean",
+      "owner": "omega",
+      "surface": "product",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "test-execution",
+          "to": "test:omega-audit"
+        }
+      ]
     }
   ],
   "project_edges": [],
