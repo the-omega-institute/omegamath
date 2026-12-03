@@ -12522,6 +12522,66 @@
           "to": "test:omega-audit"
         }
       ]
+    },
+    {
+      "path": "src/OmegaMath/Matrix/LagrangeSchur/RationalCayleyHighestClosedValue.lean",
+      "owner": "omega",
+      "surface": "product",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "test-execution",
+          "to": "test:omega-audit"
+        }
+      ]
+    },
+    {
+      "path": "src/OmegaMath/Matrix/LagrangeSchur/RationalCayleyEnergyClosedValue.lean",
+      "owner": "omega",
+      "surface": "product",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "test-execution",
+          "to": "test:omega-audit"
+        }
+      ]
+    },
+    {
+      "path": "src/OmegaMath/Matrix/LagrangeSchur/RationalCayleyEnergyClosedFraction.lean",
+      "owner": "omega",
+      "surface": "product",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "test-execution",
+          "to": "test:omega-audit"
+        }
+      ]
+    },
+    {
+      "path": "src/OmegaMath/Matrix/LagrangeSchur/RationalCayleyKTwoClosedValue.lean",
+      "owner": "omega",
+      "surface": "product",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "test-execution",
+          "to": "test:omega-audit"
+        }
+      ]
+    },
+    {
+      "path": "src/OmegaMath/Algebra/FiniteRatioDenominatorClear.lean",
+      "owner": "omega",
+      "surface": "product",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "test-execution",
+          "to": "test:omega-audit"
+        }
+      ]
     }
   ],
   "project_edges": [],
