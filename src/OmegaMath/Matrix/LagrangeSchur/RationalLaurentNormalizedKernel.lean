@@ -147,4 +147,10 @@ theorem witness_energy_strictly_negative (n : Nat) :
   (IntRatio.lt_congr scale
     (show IntRatio.Equivalent FiniteRatio.zero.toRatio FiniteRatio.zero.toRatio from rfl)).mpr scaledNegative
 
+/-- The actual normalization factor is strictly positive at every k=n+2. -/
+theorem normalization_factor_positive (n : Nat) :
+    FiniteRatio.zero.Lt (RationalLaurentParameters.normalizationDenominator n).inv :=
+  inverse_positive (RationalLaurentParameters.normalizationDenominator n)
+    (RationalLaurentParameters.normalization_denominator_positive n)
+
 end Omega.LagrangeSchur.RationalLaurentNormalizedKernel
