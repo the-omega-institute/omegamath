@@ -9613,6 +9613,18 @@
       ]
     },
     {
+      "path": "src/OmegaMath/Matrix/LagrangeSchur/ComplexGram.lean",
+      "owner": "omega",
+      "surface": "product",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "test-execution",
+          "to": "test:omega-audit"
+        }
+      ]
+    },
+    {
       "path": "src/OmegaMath/Matrix/LagrangeSchur/Gram.lean",
       "owner": "omega",
       "surface": "product",
