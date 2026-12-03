@@ -16,6 +16,7 @@ public import OmegaMath.Algebra.SignedPascal
 public import OmegaMath.Algebra.Group.Basic
 public import OmegaMath.Algebra.QuadraticExt
 public import OmegaMath.Algebra.Quaternion
+public import OmegaMath.Algebra.Quaternion.HurwitzScaledNormalization
 public import OmegaMath.Algebra.Quaternion.Shell
 public import OmegaMath.Arithmetic.ContinuedFraction
 public import OmegaMath.Arithmetic.DepthBudget
