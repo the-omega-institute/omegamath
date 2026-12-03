@@ -8,6 +8,9 @@ public import OmegaMath.Matrix.LagrangeSchur.ComplexGram
 public import OmegaMath.Matrix.LagrangeSchur.RationalAffineReciprocal
 public import OmegaMath.Matrix.LagrangeSchur.RationalCayleyHighestMoment
 public import OmegaMath.Matrix.LagrangeSchur.RationalCayleyIntegerMoments
+public import OmegaMath.Matrix.LagrangeSchur.RationalCayleyConjugateMoments
+public import OmegaMath.Matrix.LagrangeSchur.RationalLaurentPositivity
+public import OmegaMath.Matrix.LagrangeSchur.RationalCayleyLaurentWitness
 public import OmegaMath.Matrix.LagrangeSchur.Gram
 public import OmegaMath.Matrix.LagrangeSchur.Vector
 
@@ -15,5 +18,6 @@ public import OmegaMath.Matrix.LagrangeSchur.Vector
 Omega original.
 
 Finite Lagrange–Gram and Cauchy–Schwarz identities and scalar and diagonal
-Schur completion.
+Schur completion. Unit-root coefficient and moment bounds supply finite real-weight
+Laurent energy identities and coefficient-conditional Gram positivity.
 -/
