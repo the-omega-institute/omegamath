@@ -7705,6 +7705,30 @@
       ]
     },
     {
+      "path": "src/OmegaMath/Algebra/BigOperators/RangeRing.lean",
+      "owner": "omega",
+      "surface": "product",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "test-execution",
+          "to": "test:omega-audit"
+        }
+      ]
+    },
+    {
+      "path": "src/OmegaMath/Algebra/FiniteDifferences.lean",
+      "owner": "omega",
+      "surface": "product",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "test-execution",
+          "to": "test:omega-audit"
+        }
+      ]
+    },
+    {
       "path": "src/OmegaMath/Algebra/Group/Basic.lean",
       "owner": "omega",
       "surface": "product",
