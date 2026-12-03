@@ -8,6 +8,8 @@ prelude
 public import OmegaInit
 public import OmegaMathlib
 public import OmegaMath.Algebra.BigOperators.Range
+public import OmegaMath.Algebra.BigOperators.RangeRing
+public import OmegaMath.Algebra.FiniteDifferences
 public import OmegaMath.Algebra.Group.Basic
 public import OmegaMath.Algebra.QuadraticExt
 public import OmegaMath.Algebra.Quaternion
