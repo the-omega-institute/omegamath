@@ -11,6 +11,7 @@ public import OmegaMath.Matrix.LagrangeSchur.RationalCayleyIntegerMoments
 public import OmegaMath.Matrix.LagrangeSchur.RationalCayleyConjugateMoments
 public import OmegaMath.Matrix.LagrangeSchur.RationalLaurentPositivity
 public import OmegaMath.Matrix.LagrangeSchur.RationalCayleyLaurentWitness
+public import OmegaMath.Matrix.LagrangeSchur.RationalLaurentNormalizedKernel
 public import OmegaMath.Matrix.LagrangeSchur.Gram
 public import OmegaMath.Matrix.LagrangeSchur.Vector
 
@@ -19,5 +20,6 @@ Omega original.
 
 Finite Lagrange–Gram and Cauchy–Schwarz identities and scalar and diagonal
 Schur completion. Unit-root coefficient and moment bounds supply finite real-weight
-Laurent energy identities and coefficient-conditional Gram positivity.
+Laurent energy identities and coefficient-conditional Gram positivity. Concrete
+positive parameters normalize the bounded Gram family and its negative witnesses.
 -/
