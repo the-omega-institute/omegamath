@@ -350,4 +350,16 @@ theorem sum_square_drop_last (n : Nat) :
   cancel.symm.trans (congrArg (fun x : Int => x.sub Int.one)
     (full.symm.trans (sum_square_eq_central n)))
 
+/-- The first off-edge coefficient, using the already proved Pascal induction. -/
+theorem coefficient_one (n : Nat) : Eq (c n Nat.zero.succ) (Int.ofNat n) :=
+  c_one n
+
+/-- The opposite off-edge coefficient, derived from Pascal and the monic diagonal. -/
+theorem coefficient_before_diagonal (n : Nat) :
+    Eq (c n.succ n) (Int.ofNat n.succ) :=
+  Nat.rec (motive := fun n => Eq (c n.succ n) (Int.ofNat n.succ))
+    (c_zero Nat.zero.succ)
+    (fun n ih => (c_pascal n.succ n).trans
+      ((Eq.map₂ Int.add ih (c_diagonal n.succ)).trans (cast_succ n.succ).symm)) n
+
 end Omega.BinomialSquareSum
