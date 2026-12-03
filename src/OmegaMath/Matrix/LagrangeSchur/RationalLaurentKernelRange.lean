@@ -219,4 +219,90 @@ theorem kernel_bounds (n : Nat) (z : Nat → RatQuadPoly Int.zero Int.one.neg) (
       ((RationalLaurentNormalizedKernel.kernel n z i j).Le FiniteRatio.one) :=
   And.intro (kernel_nonnegative n z i j hi hj) (kernel_le_one n z i j hi hj)
 
+/-- Existing finite range sum of1^2 throughm^2, without a closed-form formula. -/
+def powerSquareSum (m : Nat) : FiniteRatio :=
+  sumRange FiniteRatio.zero FiniteRatio.add
+    (fun (h : Nat) => (FiniteRatio.ofInt (Int.ofNat h.succ)).square) m
+
+private theorem band_power_square_gap_nonnegative (m : Nat)
+    (z : Nat → RatQuadPoly Int.zero Int.one.neg) (i j : Nat)
+    (hi : (QuadPoly.norm rationalRing (z i)).Equivalent FiniteRatio.one)
+    (hj : (QuadPoly.norm rationalRing (z j)).Equivalent FiniteRatio.one) :
+    RatioNonneg
+      (((powerSquareSum m).mul
+        (QuadPoly.norm rationalRing
+          (QuadPoly.sub rationalRing (QuadPoly.one rationalRing) (relativeNode z i j)))).sub
+        (minusBand z m i j)) :=
+  let q : RatQuadPoly Int.zero Int.one.neg := relativeNode z i j
+  let d : FiniteRatio := QuadPoly.norm rationalRing
+    (QuadPoly.sub rationalRing (QuadPoly.one rationalRing) q)
+  let c : Nat → FiniteRatio :=
+    fun (h : Nat) => (FiniteRatio.ofInt (Int.ofNat h.succ)).square
+  let f : Nat → FiniteRatio := fun (h : Nat) => QuadPoly.norm rationalRing
+    (QuadPoly.sub rationalRing (QuadPoly.one rationalRing) (QuadPoly.pow rationalRing q h.succ))
+  let gaps : Nat → FiniteRatio := fun (h : Nat) => ((c h).mul d).sub (f h)
+  have unit : (QuadPoly.norm rationalRing q).Equivalent FiniteRatio.one :=
+    relative_node_unit z i j hi hj
+  have pointwise : ∀ h : Nat, RatioNonneg (gaps h) :=
+    fun h => (ratio_le_iff_nonneg_sub (f h) ((c h).mul d)).mp
+      (RationalUnitPowerDistance.power_difference_norm_bound q unit h.succ)
+  have nonnegative : RatioNonneg
+      (sumRange FiniteRatio.zero FiniteRatio.add gaps m) :=
+    sum_nonnegative gaps pointwise m
+  have summed : (sumRange FiniteRatio.zero FiniteRatio.add gaps m).Equivalent
+      (((powerSquareSum m).mul d).sub (minusBand z m i j)) :=
+    rationalRingLaws.trans
+      (RangeRing.sum_sub rationalRing rationalRingLaws
+        (fun (h : Nat) => (c h).mul d) f m)
+      (rationalRingLaws.sub_congr
+        (RangeRing.sum_mul_right rationalRing rationalRingLaws c d m)
+        (rationalRingLaws.refl (minusBand z m i j)))
+  nonnegative_congr summed nonnegative
+
+/-- Upper bound for the actual one-minus-kernel gap, including n=0 (k=2).
+The coefficient is D^-1 times the existing finite sum1^2+...+(n+1)^2.
+No closed-form sum, distance division, or new node/carrier is used. -/
+theorem kernel_gap_upper_bound (n : Nat)
+    (z : Nat → RatQuadPoly Int.zero Int.one.neg) (i j : Nat)
+    (hi : (QuadPoly.norm rationalRing (z i)).Equivalent FiniteRatio.one)
+    (hj : (QuadPoly.norm rationalRing (z j)).Equivalent FiniteRatio.one) :
+    (FiniteRatio.one.sub (RationalLaurentNormalizedKernel.kernel n z i j)).Le
+      ((((RationalLaurentParameters.normalizationDenominator n).inv.mul
+        (powerSquareSum n.succ)).mul
+        (QuadPoly.norm rationalRing
+          (QuadPoly.sub rationalRing (QuadPoly.one rationalRing) (relativeNode z i j))))) :=
+  let q : RatQuadPoly Int.zero Int.one.neg := relativeNode z i j
+  let d : FiniteRatio := QuadPoly.norm rationalRing
+    (QuadPoly.sub rationalRing (QuadPoly.one rationalRing) q)
+  let c : FiniteRatio := powerSquareSum n.succ
+  let s : FiniteRatio := minusBand z n.succ i j
+  let cost : FiniteRatio := (RationalLaurentParameters.epsilon n).mul
+    (QuadPoly.norm rationalRing
+      (QuadPoly.sub rationalRing (QuadPoly.one rationalRing)
+        (QuadPoly.pow rationalRing q n.succ.succ)))
+  let factor : FiniteRatio := (RationalLaurentParameters.normalizationDenominator n).inv
+  let lhs : FiniteRatio := FiniteRatio.one.sub (RationalLaurentNormalizedKernel.kernel n z i j)
+  let rhs : FiniteRatio := (factor.mul c).mul d
+  let gap : FiniteRatio := factor.mul (((c.mul d).sub s).add cost)
+  have bandGap : RatioNonneg ((c.mul d).sub s) :=
+    band_power_square_gap_nonnegative n.succ z i j hi hj
+  have costNonnegative : RatioNonneg cost :=
+    ratio_nonneg_mul _ _ (RationalLaurentParameters.epsilon_nonnegative n)
+      (RationalComplexNormOrder.norm_nonnegative
+        (QuadPoly.sub rationalRing (QuadPoly.one rationalRing)
+          (QuadPoly.pow rationalRing q n.succ.succ)))
+  have gapNonnegative : RatioNonneg gap :=
+    ratio_nonneg_mul _ _ (normalization_nonnegative n)
+      (ratio_nonneg_add _ _ bandGap costNonnegative)
+  have gapValue : (rhs.sub lhs).Equivalent gap :=
+    rationalRingLaws.trans
+      (rationalRingLaws.sub_congr (rationalRingLaws.refl rhs)
+        (one_sub_kernel n z i j hi hj))
+      (let vars := Variables.cons factor (.cons c (.cons d (.cons s
+        (.cons cost (Variables.nil rationalRing)))))
+       prove rationalRing rationalRingLaws vars
+         (.sub (.mul (.mul e0 e1) e2) (.mul e0 (.sub e3 e4)))
+         (.mul e0 (.add (.sub (.mul e1 e2) e3) e4)) rfl)
+  ratio_le_of_gap lhs rhs gap gapValue gapNonnegative
+
 end Omega.LagrangeSchur.RationalLaurentKernelRange
