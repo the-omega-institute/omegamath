@@ -6,6 +6,7 @@ module
 prelude
 public import OmegaMath.Matrix.LagrangeSchur.ComplexGram
 public import OmegaMath.Matrix.LagrangeSchur.RationalAffineReciprocal
+public import OmegaMath.Matrix.LagrangeSchur.RationalCayleyHighestMoment
 public import OmegaMath.Matrix.LagrangeSchur.Gram
 public import OmegaMath.Matrix.LagrangeSchur.Vector
 
