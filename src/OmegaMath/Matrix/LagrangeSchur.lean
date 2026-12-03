@@ -13,6 +13,7 @@ public import OmegaMath.Matrix.LagrangeSchur.RationalLaurentPositivity
 public import OmegaMath.Matrix.LagrangeSchur.RationalCayleyLaurentWitness
 public import OmegaMath.Matrix.LagrangeSchur.RationalCayleyKTwoClosedValue
 public import OmegaMath.Matrix.LagrangeSchur.RationalLaurentNormalizedKernel
+public import OmegaMath.Matrix.LagrangeSchur.RationalLaurentKernelSeparation
 public import OmegaMath.Matrix.LagrangeSchur.RationalLaurentKernelRange
 public import OmegaMath.Matrix.LagrangeSchur.RationalLaurentKernelGeometry
 public import OmegaMath.Matrix.LagrangeSchur.RationalUnitScalarRange
@@ -30,4 +31,5 @@ positive parameters normalize the bounded Gram family and its negative witnesses
 Exact highest-moment and normalized-energy formulas include the actual k=2 value.
 The actual kernel is symmetric, has unit diagonal and pointwise range [0,1] on
 unit nodes; the existing natural-indexed Cayley nodes are injective.
+A quantitative kernel defect separates unit nodes by equality at one.
 -/
