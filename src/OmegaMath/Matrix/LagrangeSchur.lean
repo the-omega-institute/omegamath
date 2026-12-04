@@ -21,6 +21,7 @@ public import OmegaMath.Matrix.LagrangeSchur.RationalCayleyNodeInjective
 public import OmegaMath.Matrix.LagrangeSchur.RationalSpinorGram
 public import OmegaMath.Matrix.LagrangeSchur.RationalSpinorFeatureSix
 public import OmegaMath.Matrix.LagrangeSchur.RationalSpinorFeatureSeven
+public import OmegaMath.Matrix.LagrangeSchur.RationalProjectiveSpinorFeatureEleven
 public import OmegaMath.Matrix.LagrangeSchur.Gram
 public import OmegaMath.Matrix.LagrangeSchur.Vector
 
