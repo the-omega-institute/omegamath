@@ -28,24 +28,33 @@ abbrev Digit := Prod Bool Bool
 
 def swapDigit (d : Digit) : Digit := ⟨d.2, d.1⟩
 
+private theorem digitCases {P : Digit → Prop}
+    (h00 : P ⟨Bool.false, Bool.false⟩) (h01 : P ⟨Bool.false, Bool.true⟩)
+    (h10 : P ⟨Bool.true, Bool.false⟩) (h11 : P ⟨Bool.true, Bool.true⟩) : (d : Digit) → P d
+  | ⟨Bool.false, Bool.false⟩ => h00
+  | ⟨Bool.false, Bool.true⟩ => h01
+  | ⟨Bool.true, Bool.false⟩ => h10
+  | ⟨Bool.true, Bool.true⟩ => h11
+
 /-- For parent columns (a,b,c), write u=a+b, v=b+c, w=c+a.
 The children in binary order have columns (v,w,u), (a,u,w), (u,b,v), (w,v,c). -/
 def child (d : Digit) : Mat3 :=
   let z := Int.zero
   let e := Int.one
   match d.1, d.2 with
-  | false, false => ⟨⟨z,e,e⟩, ⟨e,z,e⟩, ⟨e,e,z⟩⟩
-  | false, true  => ⟨⟨e,e,e⟩, ⟨z,e,z⟩, ⟨z,z,e⟩⟩
-  | true, false  => ⟨⟨e,z,z⟩, ⟨e,e,e⟩, ⟨z,z,e⟩⟩
-  | true, true   => ⟨⟨e,z,z⟩, ⟨z,e,z⟩, ⟨e,e,e⟩⟩
+  | Bool.false, Bool.false => ⟨⟨z,e,e⟩, ⟨e,z,e⟩, ⟨e,e,z⟩⟩
+  | Bool.false, Bool.true  => ⟨⟨e,e,e⟩, ⟨z,e,z⟩, ⟨z,z,e⟩⟩
+  | Bool.true, Bool.false  => ⟨⟨e,z,z⟩, ⟨e,e,e⟩, ⟨z,z,e⟩⟩
+  | Bool.true, Bool.true   => ⟨⟨e,z,z⟩, ⟨z,e,z⟩, ⟨e,e,e⟩⟩
 
 /-- The central child doubles the determinant; the three corners have unit determinant. -/
-theorem child_det (d : Digit) : (child d).det =
+theorem child_det (d : Digit) : Eq (child d).det
     (match d.1, d.2 with
-     | false, false => Int.one.add Int.one
-     | _, _ => Int.one) := by
-  obtain ⟨a,b⟩ := d
-  cases a <;> cases b <;> rfl
+     | Bool.false, Bool.false => Int.one.add Int.one
+     | _, _ => Int.one) :=
+  digitCases (P := fun d => Eq (child d).det
+    (match d.1, d.2 with | Bool.false, Bool.false => Int.one.add Int.one | _, _ => Int.one))
+    rfl rfl rfl rfl d
 
 def swapXY (v : Vec3) : Vec3 := ⟨v.y, v.x, v.z⟩
 
@@ -55,27 +64,52 @@ def mirror (a : Mat3) : Mat3 := ⟨swapXY a.row2, swapXY a.row1, swapXY a.row3�
 def axisSwap : Mat3 := ⟨⟨Int.zero,Int.one,Int.zero⟩,
   ⟨Int.one,Int.zero,Int.zero⟩, ⟨Int.zero,Int.zero,Int.one⟩⟩
 
-theorem mirror_eq_conjugate (a : Mat3) : mirror a = (axisSwap.mul a).mul axisSwap := by
-  have om (x : Int) : Int.one.mul x = x := Int.one_mul x
-  have mo (x : Int) : x.mul Int.one = x := Int.mul_one x
-  have zm (x : Int) : Int.zero.mul x = Int.zero := Int.zero_mul x
-  have mz (x : Int) : x.mul Int.zero = Int.zero := Int.mul_zero x
-  have za (x : Int) : Int.zero.add x = x := Int.zero_add x
-  have az (x : Int) : x.add Int.zero = x := Int.add_zero x
-  simp only [mirror, swapXY, axisSwap, Mat3.mul, Mat3.transpose, Vec3.dot3,
-    om, mo, zm, mz, za, az]
+private theorem dot_x (v : Vec3) :
+    Eq (Vec3.dot3 ⟨Int.one,Int.zero,Int.zero⟩ v) v.x :=
+  (Eq.map₂ Int.add (Int.one_mul _) ((Eq.map₂ Int.add (Int.zero_mul _) (Int.zero_mul _)).trans
+    (Int.add_zero _))).trans (Int.add_zero _)
 
-private theorem dot_swap (v w : Vec3) : (swapXY v).dot3 (swapXY w) = v.dot3 w :=
+private theorem dot_y (v : Vec3) :
+    Eq (Vec3.dot3 ⟨Int.zero,Int.one,Int.zero⟩ v) v.y :=
+  (Eq.map₂ Int.add (Int.zero_mul _) ((Eq.map₂ Int.add (Int.one_mul _) (Int.zero_mul _)).trans
+    (Int.add_zero _))).trans (Int.zero_add _)
+
+private theorem dot_z (v : Vec3) :
+    Eq (Vec3.dot3 ⟨Int.zero,Int.zero,Int.one⟩ v) v.z :=
+  (Eq.map₂ Int.add (Int.zero_mul _) ((Eq.map₂ Int.add (Int.zero_mul _) (Int.one_mul _)).trans
+    (Int.zero_add _))).trans (Int.zero_add _)
+
+private theorem dot_comm (v w : Vec3) : Eq (v.dot3 w) (w.dot3 v) :=
+  Eq.map₂ Int.add (Int.mul_comm _ _) (Eq.map₂ Int.add (Int.mul_comm _ _) (Int.mul_comm _ _))
+
+theorem mirror_eq_conjugate (a : Mat3) : Eq (mirror a) ((axisSwap.mul a).mul axisSwap) :=
+  let t := a.transpose
+  have left : Eq (axisSwap.mul a) (Mat3.mk a.row2 a.row1 a.row3) :=
+    Mat3.ext (Vec3.ext (dot_y t.row1) (dot_y t.row2) (dot_y t.row3))
+      (Vec3.ext (dot_x t.row1) (dot_x t.row2) (dot_x t.row3))
+      (Vec3.ext (dot_z t.row1) (dot_z t.row2) (dot_z t.row3))
+  let row (v : Vec3) : Eq (Vec3.mk (v.dot3 axisSwap.transpose.row1)
+      (v.dot3 axisSwap.transpose.row2) (v.dot3 axisSwap.transpose.row3)) (swapXY v) := Vec3.ext
+    ((dot_comm v _).trans (dot_y v)) ((dot_comm v _).trans (dot_x v))
+    ((dot_comm v _).trans (dot_z v))
+  ((congrArg (fun m : Mat3 => m.mul axisSwap) left).trans
+    (Mat3.ext (b := mirror a) (row a.row2) (row a.row1) (row a.row3))).symm
+
+private theorem dot_swap (v w : Vec3) : Eq ((swapXY v).dot3 (swapXY w)) (v.dot3 w) :=
   (Int.add_assoc _ _ _).symm.trans
     ((congrArg (fun t : Int => t.add (v.z.mul w.z))
       (Int.add_comm (v.y.mul w.y) (v.x.mul w.x))).trans (Int.add_assoc _ _ _))
 
-theorem mirror_mul (a b : Mat3) : mirror (a.mul b) = (mirror a).mul (mirror b) := by
-  apply Mat3.ext <;> apply Vec3.ext <;> exact (dot_swap _ _).symm
+theorem mirror_mul (a b : Mat3) : Eq (mirror (a.mul b)) ((mirror a).mul (mirror b)) :=
+  let t := b.transpose
+  let row (v : Vec3) : Eq (Vec3.mk (v.dot3 t.row2) (v.dot3 t.row1) (v.dot3 t.row3))
+      (Vec3.mk ((swapXY v).dot3 (swapXY t.row2)) ((swapXY v).dot3 (swapXY t.row1))
+        ((swapXY v).dot3 (swapXY t.row3))) := Vec3.ext (dot_swap v t.row2).symm (dot_swap v t.row1).symm
+    (dot_swap v t.row3).symm
+  Mat3.ext (row a.row2) (row a.row1) (row a.row3)
 
-theorem mirror_child (d : Digit) : mirror (child d) = child (swapDigit d) := by
-  obtain ⟨a,b⟩ := d
-  cases a <;> cases b <;> rfl
+theorem mirror_child (d : Digit) : Eq (mirror (child d)) (child (swapDigit d)) :=
+  digitCases (P := fun k => Eq (mirror (child k)) (child (swapDigit k))) rfl rfl rfl rfl d
 
 /-- Starting from the three unit axes, append each child on the right. -/
 def frame : SnocList Digit → Mat3 :=
@@ -83,23 +117,39 @@ def frame : SnocList Digit → Mat3 :=
     (fun _ last prior => prior.mul (child (last True.intro)))
 
 theorem mirror_frame (word : SnocList Digit) :
-    mirror (frame word) = frame (word.map swapDigit) :=
-  SnocList.rec (motive := fun w => mirror (frame w) = frame (w.map swapDigit)) rfl
+    Eq (mirror (frame word)) (frame (word.map swapDigit)) :=
+  SnocList.rec (motive := fun w => Eq (mirror (frame w)) (frame (w.map swapDigit))) rfl
     (fun _ last ih => (mirror_mul _ _).trans
       (Eq.map₂ Mat3.mul ih (mirror_child (last True.intro)))) word
 
 theorem conjugate_frame (word : SnocList Digit) :
-    (axisSwap.mul (frame word)).mul axisSwap = frame (word.map swapDigit) :=
+    Eq ((axisSwap.mul (frame word)).mul axisSwap) (frame (word.map swapDigit)) :=
   (mirror_eq_conjugate _).symm.trans (mirror_frame word)
 
 /-- Sum over all four address digits, in binary order. -/
 def sumDigits (f : Digit → Nat) : Nat :=
-  ((f ⟨false, false⟩).add (f ⟨false, true⟩)).add
-    ((f ⟨true, false⟩).add (f ⟨true, true⟩))
+  ((f ⟨Bool.false, Bool.false⟩).add (f ⟨Bool.false, Bool.true⟩)).add
+    ((f ⟨Bool.true, Bool.false⟩).add (f ⟨Bool.true, Bool.true⟩))
+
+/-- A digit passes the mirror test exactly when its two bits agree. -/
+def fixedDigit (d : Digit) : Bool :=
+  match d.1, d.2 with
+  | Bool.false, Bool.false | Bool.true, Bool.true => Bool.true
+  | _, _ => Bool.false
+
+theorem fixedDigit_iff (d : Digit) : Iff (Eq (fixedDigit d) Bool.true) (Eq d (swapDigit d)) :=
+  let same := Iff.intro (fun _ => rfl) (fun _ => rfl)
+  let different := fun (h : Eq Bool.false Bool.true) => Eq.subst (motive := fun b => Bool.rec True False b) h True.intro
+  digitCases (P := fun k => Iff (Eq (fixedDigit k) Bool.true) (Eq k (swapDigit k)))
+    same
+    (Iff.intro (fun h => (different h).elim) (fun h => (different (congrArg Prod.fst h)).elim))
+    (Iff.intro (fun h => (different h).elim) (fun h => (different (congrArg Prod.snd h)).elim))
+    (Iff.intro (fun _ => rfl) (fun _ => rfl)) d
 
 /-- Among all 64 depth-three addresses, exactly eight equal their mirror. -/
 theorem fixed_addresses_three :
-    sumDigits (fun a => sumDigits (fun b => sumDigits (fun c =>
-      if (a,b,c) = (swapDigit a,swapDigit b,swapDigit c) then 1 else 0))) = 8 := rfl
+    Eq (sumDigits (fun a => sumDigits (fun b => sumDigits (fun c =>
+      Bool.rec Nat.zero Nat.one (((fixedDigit a).and (fixedDigit b)).and (fixedDigit c))))))
+      ((Nat.one.add Nat.one).mul ((Nat.one.add Nat.one).mul (Nat.one.add Nat.one))) := rfl
 
 end Omega.Geometry.OctantEdgeSum
