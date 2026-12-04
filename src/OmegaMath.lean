@@ -69,6 +69,7 @@ public import OmegaMath.Matrix.LagrangeSchur
 public import OmegaMath.Matrix.Mat2
 public import OmegaMath.Matrix.Mat2.Discriminant
 public import OmegaMath.Matrix.Mat2.Hurwitz
+public import OmegaMath.Matrix.UnitRelabeling
 public import OmegaMath.Projective
 public import OmegaMath.Projective.Basic
 public import OmegaMath.Projective.Circle
