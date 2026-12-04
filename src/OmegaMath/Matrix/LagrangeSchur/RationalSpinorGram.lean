@@ -450,15 +450,39 @@ theorem cutoffTwo_energy_nonnegative (p : Nat → PythSpinor)
     (rationalRingLaws.trans remove_zero (cutoffTwo_energy_squares p w n))
     (cutoff_certificate_nonnegative p w n)
 
+private theorem cutoff_add_toRatio (a b : FiniteRatio) :
+    Eq (a.add b).toRatio (a.toRatio.add b.toRatio) := rfl
+
+private theorem cutoff_mul_toRatio (a b : FiniteRatio) :
+    Eq (a.mul b).toRatio (a.toRatio.mul b.toRatio) := rfl
+
+private theorem cutoff_value_succ (a : Int) (d : Nat) :
+    Eq (IntRatio.value a d.succ) (IntRatio.fraction a d) := rfl
+
 /-- Direct correspondence to the pre-existing signed IntRatio reading. -/
 theorem cutoffTwoKernel_toRatio (p q : PythSpinor) :
     IntRatio.Equivalent (cutoffTwoKernel p q).toRatio
       ((IntRatio.value Int.one 83).mul
         ((IntRatio.ofInt (Int.ofNat 3)).add
           ((IntRatio.ofInt (Int.ofNat 80)).mul (PythSpinor.kappa_spin p q)))) :=
-  IntRatio.mul_congr (IntRatio.equivalent_refl cutoffInv83.toRatio)
-    (IntRatio.add_congr (IntRatio.equivalent_refl cutoffThree.toRatio)
-      (IntRatio.mul_congr (IntRatio.equivalent_refl cutoffEighty.toRatio) (kernel_toRatio p q)))
+  let base := kernel p q
+  have product : Eq (cutoffEighty.mul base).toRatio
+      (cutoffEighty.toRatio.mul base.toRatio) := cutoff_mul_toRatio cutoffEighty base
+  have shifted : Eq (cutoffThree.add (cutoffEighty.mul base)).toRatio
+      (cutoffThree.toRatio.add (cutoffEighty.toRatio.mul base.toRatio)) :=
+    (cutoff_add_toRatio cutoffThree (cutoffEighty.mul base)).trans
+      (congrArg (IntRatio.add cutoffThree.toRatio) product)
+  have projected : Eq (cutoffTwoKernel p q).toRatio
+      (cutoffInv83.toRatio.mul
+        (cutoffThree.toRatio.add (cutoffEighty.toRatio.mul base.toRatio))) :=
+    (cutoff_mul_toRatio cutoffInv83 (cutoffThree.add (cutoffEighty.mul base))).trans
+      (congrArg (IntRatio.mul cutoffInv83.toRatio) shifted)
+  have reciprocal : IntRatio.Equivalent cutoffInv83.toRatio (IntRatio.value Int.one 83) :=
+    equivalent_of_eq (cutoff_value_succ Int.one 82).symm
+  (equivalent_of_eq projected).trans
+    (IntRatio.mul_congr reciprocal
+      (IntRatio.add_congr (IntRatio.equivalent_refl cutoffThree.toRatio)
+        (IntRatio.mul_congr (IntRatio.equivalent_refl cutoffEighty.toRatio) (kernel_toRatio p q))))
 
 private theorem cutoff_radius_mul (p q : PythSpinor) :
     Eq (p.mul q).radius (p.radius.mul q.radius) :=
