@@ -38,18 +38,15 @@ def feature6 (p : PythSpinor) : Feature6 :=
    CoordinatePair.of (h.mul (w.add x)) (h.mul (w.sub x)),
    CoordinatePair.of (h.mul (y.add z)) (h.mul (y.sub z))⟩
 
-private def pairedCoordinates (u v : Feature6) : Sequence (CoordinatePair FiniteRatio) :=
-  Sequence.cons (CoordinatePair.of u.pair01.u v.pair01.u)
+/-- The standard dot product of precisely the six stored scalar coordinates. -/
+def dot6 (u v : Feature6) : FiniteRatio :=
+  (Sequence.cons (CoordinatePair.of u.pair01.u v.pair01.u)
     (Sequence.cons (CoordinatePair.of u.pair01.v v.pair01.v)
       (Sequence.cons (CoordinatePair.of u.pair23.u v.pair23.u)
         (Sequence.cons (CoordinatePair.of u.pair23.v v.pair23.v)
           (Sequence.cons (CoordinatePair.of u.pair45.u v.pair45.u)
-            (Sequence.cons (CoordinatePair.of u.pair45.v v.pair45.v) Sequence.nil)))))
-
-/-- The standard dot product of precisely the six stored scalar coordinates. -/
-def dot6 (u v : Feature6) : FiniteRatio :=
-  (pairedCoordinates u v).sum FiniteRatio.zero FiniteRatio.add
-    (fun pair => pair.u.mul pair.v)
+            (Sequence.cons (CoordinatePair.of u.pair45.v v.pair45.v) Sequence.nil)))))).sum
+    FiniteRatio.zero FiniteRatio.add (fun pair => pair.u.mul pair.v)
 
 private theorem half_add_half :
     (RationalSpinorGram.half.add RationalSpinorGram.half).Equivalent FiniteRatio.one :=
