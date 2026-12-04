@@ -8317,6 +8317,18 @@
       ]
     },
     {
+      "path": "src/OmegaMath/Combinatorics/PrefixMirror.lean",
+      "owner": "omega",
+      "surface": "product",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "test-execution",
+          "to": "test:omega-audit"
+        }
+      ]
+    },
+    {
       "path": "src/OmegaMath/Computability/ArchiveClock.lean",
       "owner": "omega",
       "surface": "product",
