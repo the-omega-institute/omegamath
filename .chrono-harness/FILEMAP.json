@@ -9769,6 +9769,18 @@
       ]
     },
     {
+      "path": "src/OmegaMath/Matrix/UnitRelabeling.lean",
+      "owner": "omega",
+      "surface": "product",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "test-execution",
+          "to": "test:omega-audit"
+        }
+      ]
+    },
+    {
       "path": "src/OmegaMath/Projective.lean",
       "owner": "omega",
       "surface": "product",
