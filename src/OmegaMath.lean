@@ -30,6 +30,7 @@ public import OmegaMath.Calculus.DFiniteJet
 public import OmegaMath.Calculus.Jet2
 public import OmegaMath.Calculus.MidpointDrift
 public import OmegaMath.CategoryTheory.Naturality
+public import OmegaMath.Combinatorics.PrefixMirror
 public import OmegaMath.Computability.ArchiveClock
 public import OmegaMath.Computability.Fractran
 public import OmegaMath.Computability.QuaternionFractran
