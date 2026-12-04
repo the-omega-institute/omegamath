@@ -9733,6 +9733,18 @@
       ]
     },
     {
+      "path": "src/OmegaMath/Matrix/CubicTrace.lean",
+      "owner": "omega",
+      "surface": "product",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "test-execution",
+          "to": "test:omega-audit"
+        }
+      ]
+    },
+    {
       "path": "src/OmegaMath/Matrix/Mat2.lean",
       "owner": "omega",
       "surface": "product",
