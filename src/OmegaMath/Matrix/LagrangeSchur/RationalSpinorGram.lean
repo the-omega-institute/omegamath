@@ -984,14 +984,14 @@ private theorem projective_dot_square (p q : PythSpinor) :
   let az := coordinate p p.num.z
   let bw := coordinate q q.num.w
   let bx := coordinate q q.num.x
-  let by := coordinate q q.num.y
+  let bY := coordinate q q.num.y
   let bz := coordinate q q.num.z
   rationalRingLaws.trans
-    (projective_four_square (aw.mul bw) (ax.mul bx) (ay.mul by) (az.mul bz))
+    (projective_four_square (aw.mul bw) (ax.mul bx) (ay.mul bY) (az.mul bz))
     (rationalRingLaws.add_congr
-      (rationalRingLaws.add_congr (rationalRingLaws.add_congr (projective_square_product aw bw) (projective_square_product ax bx)) (rationalRingLaws.add_congr (projective_square_product ay by) (projective_square_product az bz)))
+      (rationalRingLaws.add_congr (rationalRingLaws.add_congr (projective_square_product aw bw) (projective_square_product ax bx)) (rationalRingLaws.add_congr (projective_square_product ay bY) (projective_square_product az bz)))
       (rationalRingLaws.mul_congr projective_two_ones
-        (rationalRingLaws.add_congr (rationalRingLaws.add_congr (weighted_product aw bw ax bx) (rationalRingLaws.add_congr (weighted_product aw bw ay by) (weighted_product aw bw az bz))) (rationalRingLaws.add_congr (weighted_product ax bx ay by) (rationalRingLaws.add_congr (weighted_product ax bx az bz) (weighted_product ay by az bz))))))
+        (rationalRingLaws.add_congr (rationalRingLaws.add_congr (weighted_product aw bw ax bx) (rationalRingLaws.add_congr (weighted_product aw bw ay bY) (weighted_product aw bw az bz))) (rationalRingLaws.add_congr (weighted_product ax bx ay bY) (rationalRingLaws.add_congr (weighted_product ax bx az bz) (weighted_product ay bY az bz))))))
 
 /-- All finite ordered-pair energies, without sign, normalization or distinctness assumptions. -/
 theorem projectiveCutoffTwo_energy_moments (p : Nat → PythSpinor)
