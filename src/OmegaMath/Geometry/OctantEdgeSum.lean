@@ -28,32 +28,29 @@ abbrev Digit := Prod Bool Bool
 
 def swapDigit (d : Digit) : Digit := ⟨d.2, d.1⟩
 
+/-- Four-way selection in binary order, shared by the matrices and their determinant factors. -/
+def select {α : Sort u} (d : Digit) (v00 v01 v10 v11 : α) : α :=
+  Bool.rec (motive := fun _ => α) (Bool.rec (motive := fun _ => α) v00 v01 d.2)
+    (Bool.rec (motive := fun _ => α) v10 v11 d.2) d.1
+
 private theorem digitCases {P : Digit → Prop}
     (h00 : P ⟨Bool.false, Bool.false⟩) (h01 : P ⟨Bool.false, Bool.true⟩)
-    (h10 : P ⟨Bool.true, Bool.false⟩) (h11 : P ⟨Bool.true, Bool.true⟩) : (d : Digit) → P d
-  | ⟨Bool.false, Bool.false⟩ => h00
-  | ⟨Bool.false, Bool.true⟩ => h01
-  | ⟨Bool.true, Bool.false⟩ => h10
-  | ⟨Bool.true, Bool.true⟩ => h11
+    (h10 : P ⟨Bool.true, Bool.false⟩) (h11 : P ⟨Bool.true, Bool.true⟩) (d : Digit) : P d :=
+  Bool.rec (motive := fun a => (b : Bool) → P ⟨a,b⟩)
+    (Bool.rec (motive := fun b => P ⟨Bool.false,b⟩) h00 h01)
+    (Bool.rec (motive := fun b => P ⟨Bool.true,b⟩) h10 h11) d.1 d.2
 
 /-- For parent columns (a,b,c), write u=a+b, v=b+c, w=c+a.
 The children in binary order have columns (v,w,u), (a,u,w), (u,b,v), (w,v,c). -/
 def child (d : Digit) : Mat3 :=
   let z := Int.zero
   let e := Int.one
-  match d.1, d.2 with
-  | Bool.false, Bool.false => ⟨⟨z,e,e⟩, ⟨e,z,e⟩, ⟨e,e,z⟩⟩
-  | Bool.false, Bool.true  => ⟨⟨e,e,e⟩, ⟨z,e,z⟩, ⟨z,z,e⟩⟩
-  | Bool.true, Bool.false  => ⟨⟨e,z,z⟩, ⟨e,e,e⟩, ⟨z,z,e⟩⟩
-  | Bool.true, Bool.true   => ⟨⟨e,z,z⟩, ⟨z,e,z⟩, ⟨e,e,e⟩⟩
+  select d ⟨⟨z,e,e⟩, ⟨e,z,e⟩, ⟨e,e,z⟩⟩ ⟨⟨e,e,e⟩, ⟨z,e,z⟩, ⟨z,z,e⟩⟩
+    ⟨⟨e,z,z⟩, ⟨e,e,e⟩, ⟨z,z,e⟩⟩ ⟨⟨e,z,z⟩, ⟨z,e,z⟩, ⟨e,e,e⟩⟩
 
-/-- The central child doubles the determinant; the three corners have unit determinant. -/
-theorem child_det (d : Digit) : Eq (child d).det
-    (match d.1, d.2 with
-     | Bool.false, Bool.false => Int.one.add Int.one
-     | _, _ => Int.one) :=
-  digitCases (P := fun d => Eq (child d).det
-    (match d.1, d.2 with | Bool.false, Bool.false => Int.one.add Int.one | _, _ => Int.one))
+/-- The four child determinants in binary order are two, one, one and one. -/
+theorem child_det (d : Digit) : Eq (child d).det (select d Int.two Int.one Int.one Int.one) :=
+  digitCases (P := fun k => Eq (child k).det (select k Int.two Int.one Int.one Int.one))
     rfl rfl rfl rfl d
 
 def swapXY (v : Vec3) : Vec3 := ⟨v.y, v.x, v.z⟩
@@ -133,9 +130,7 @@ def sumDigits (f : Digit → Nat) : Nat :=
 
 /-- A digit passes the mirror test exactly when its two bits agree. -/
 def fixedDigit (d : Digit) : Bool :=
-  match d.1, d.2 with
-  | Bool.false, Bool.false | Bool.true, Bool.true => Bool.true
-  | _, _ => Bool.false
+  select d Bool.true Bool.false Bool.false Bool.true
 
 theorem fixedDigit_iff (d : Digit) : Iff (Eq (fixedDigit d) Bool.true) (Eq d (swapDigit d)) :=
   let same := Iff.intro (fun _ => rfl) (fun _ => rfl)
