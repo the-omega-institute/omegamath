@@ -531,8 +531,9 @@ private theorem ad_ray_coordinates {a b : Quaternion} (h : Ternion.RayEquiv a b)
 private theorem entry_scaled {a b : Int} {d e : Nat}
     (h : (⟨a, d⟩ : FiniteRatio).Equivalent ⟨b, e⟩) :
     Eq ((Int.ofNat e.succ).mul a) ((Int.ofNat d.succ).mul b) :=
+  have cross : Eq (a.mul (Int.ofNat e.succ)) (b.mul (Int.ofNat d.succ)) := h
   (Int.mul_comm (Int.ofNat e.succ) a).trans
-    (h.trans (Int.mul_comm b (Int.ofNat d.succ)))
+    (cross.trans (Int.mul_comm b (Int.ofNat d.succ)))
 
 private theorem feature_coordinate (a b : Int) (d e : Nat)
     (h : Eq ((Int.ofNat e.succ).mul a) ((Int.ofNat d.succ).mul b)) :
