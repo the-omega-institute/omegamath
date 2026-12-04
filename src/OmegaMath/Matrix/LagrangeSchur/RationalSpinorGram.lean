@@ -606,3 +606,512 @@ theorem cutoffTwo_kernel_mul_right (p a b : PythSpinor) :
   cutoff_congr_kernel (cutoff_kernel_congr_dot (cutoff_dot_mul_right p a b))
 
 end Omega.LagrangeSchur.RationalSpinorGram
+
+/-! The projective cutoff-two repair uses twice the character correction before
+evenization. Its diagonal is 23/40, and its normalized reading is (21+2c²)/23.
+The certificate below is weighted; it is not an ordinary eleven-coordinate map. -/
+
+namespace Omega.LagrangeSchur.RationalSpinorGram
+
+open Polynomial
+
+/-- The projective cutoff-two reading on the existing finite spinor carrier. -/
+def projectiveCutoffTwoKernel (p q : PythSpinor) : FiniteRatio :=
+  (⟨Int.one, 22⟩ : FiniteRatio).mul
+    ((FiniteRatio.ofInt (Int.ofNat 21)).add
+      ((FiniteRatio.ofInt Int.two).mul (dot p q).square))
+
+/-- The even part of F₂ + 2R₂, before normalization. -/
+def projectiveCutoffTwoEvenRepair (p q : PythSpinor) : FiniteRatio :=
+  half.mul
+    (((cutoffTwoOriginal p q).add
+      ((FiniteRatio.ofInt Int.two).mul (cutoffTwoCorrection p q))).add
+     ((cutoffTwoOriginal p (PythSpinor.antipode.mul q)).add
+      ((FiniteRatio.ofInt Int.two).mul
+        (cutoffTwoCorrection p (PythSpinor.antipode.mul q)))))
+
+private abbrev projectiveInv23 : FiniteRatio := ⟨Int.one, 22⟩
+private abbrev projectiveTwo : FiniteRatio := FiniteRatio.ofInt Int.two
+private abbrev projectiveTwenty : FiniteRatio := FiniteRatio.ofInt (Int.ofNat 20)
+private abbrev projectiveTwentyOne : FiniteRatio := FiniteRatio.ofInt (Int.ofNat 21)
+
+private theorem projective_square_toRatio (p q : PythSpinor) :
+    IntRatio.Equivalent (dot p q).square.toRatio (PythSpinor.kappa_proj p q) :=
+  (IntRatio.mul_congr (dot_toRatio p q) (dot_toRatio p q)).trans
+    ((PythSpinor.quadratic_kernel p q).trans
+      (IntRatio.mul_congr (PythSpinor.spin_affine p q)
+        (PythSpinor.spin_affine p q))).symm
+
+/-- The reading is the affine transform (21 + 2κ_proj)/23 of the existing kernel. -/
+theorem projectiveCutoffTwoKernel_toRatio (p q : PythSpinor) :
+    IntRatio.Equivalent (projectiveCutoffTwoKernel p q).toRatio
+      ((IntRatio.fraction Int.one 22).mul
+        ((IntRatio.ofInt (Int.ofNat 21)).add
+          ((IntRatio.ofInt Int.two).mul (PythSpinor.kappa_proj p q)))) :=
+  IntRatio.mul_congr (IntRatio.equivalent_refl projectiveInv23.toRatio)
+    (IntRatio.add_congr (IntRatio.equivalent_refl projectiveTwentyOne.toRatio)
+      (IntRatio.mul_congr (IntRatio.equivalent_refl projectiveTwo.toRatio)
+        (projective_square_toRatio p q)))
+
+private theorem projective_congr_proj {p q a b : PythSpinor}
+    (h : IntRatio.Equivalent (PythSpinor.kappa_proj p q) (PythSpinor.kappa_proj a b)) :
+    (projectiveCutoffTwoKernel p q).Equivalent (projectiveCutoffTwoKernel a b) :=
+  (projectiveCutoffTwoKernel_toRatio p q).trans
+    ((IntRatio.mul_congr (IntRatio.equivalent_refl projectiveInv23.toRatio)
+      (IntRatio.add_congr (IntRatio.equivalent_refl projectiveTwentyOne.toRatio)
+        (IntRatio.mul_congr (IntRatio.equivalent_refl projectiveTwo.toRatio) h))).trans
+      (projectiveCutoffTwoKernel_toRatio a b).symm)
+
+private theorem projective_congr_dot {p q a b : PythSpinor}
+    (h : (dot p q).Equivalent (dot a b)) :
+    (projectiveCutoffTwoKernel p q).Equivalent (projectiveCutoffTwoKernel a b) :=
+  rationalRingLaws.mul_congr (rationalRingLaws.refl projectiveInv23)
+    (rationalRingLaws.add_congr (rationalRingLaws.refl projectiveTwentyOne)
+      (rationalRingLaws.mul_congr (rationalRingLaws.refl projectiveTwo)
+        (rationalRingLaws.mul_congr h h)))
+
+set_option allowUnsafeReducibility true in
+attribute [local semireducible] Omega.Nat.add Omega.Nat.mul Omega.Int.subNatNat in
+private theorem projective_diagonal_value :
+    Eq (projectiveInv23.mul (projectiveTwentyOne.add projectiveTwo)).toRatio
+      (IntRatio.value (Int.ofNat 23) 23) := rfl
+
+private theorem projective_diagonal_one :
+    (projectiveInv23.mul (projectiveTwentyOne.add projectiveTwo)).Equivalent FiniteRatio.one :=
+  (equivalent_of_eq projective_diagonal_value).trans
+    (IntRatio.value_self 23 (Nat.succ_ne_zero 22))
+
+/-- Unit diagonal follows from the existing Pythagorean spinor invariant. -/
+theorem projectiveCutoffTwo_kernel_refl (p : PythSpinor) :
+    (projectiveCutoffTwoKernel p p).Equivalent FiniteRatio.one :=
+  have squareOne : (dot p p).square.Equivalent FiniteRatio.one :=
+    (projective_square_toRatio p p).trans (Ternion.kappa_refl p.num p.nonzero)
+  rationalRingLaws.trans
+    (rationalRingLaws.mul_congr (rationalRingLaws.refl projectiveInv23)
+      (rationalRingLaws.add_congr (rationalRingLaws.refl projectiveTwentyOne)
+        (rationalRingLaws.trans
+          (rationalRingLaws.mul_congr (rationalRingLaws.refl projectiveTwo)
+            squareOne)
+          (rationalRingLaws.mul_one projectiveTwo))))
+    projective_diagonal_one
+
+theorem projectiveCutoffTwo_kernel_symm (p q : PythSpinor) :
+    (projectiveCutoffTwoKernel p q).Equivalent (projectiveCutoffTwoKernel q p) :=
+  projective_congr_proj (Ternion.kappa_symm p.num q.num)
+
+/-- Existing signed homogeneous equality preserves this reading. -/
+theorem projectiveCutoffTwo_kernel_equivalent {p q a b : PythSpinor}
+    (h : PythSpinor.Equivalent p a) (g : PythSpinor.Equivalent q b) :
+    (projectiveCutoffTwoKernel p q).Equivalent (projectiveCutoffTwoKernel a b) :=
+  projective_congr_proj (Ternion.kappa_congr
+    (Ternion.RayEquiv.intro p.nonzero a.nonzero (Int.ofNat a.radius) (Int.ofNat p.radius)
+      (Int.ofNat_succ_ne_zero a.radiusPred) (Int.ofNat_succ_ne_zero p.radiusPred) h)
+    (Ternion.RayEquiv.intro q.nonzero b.nonzero (Int.ofNat b.radius) (Int.ofNat q.radius)
+      (Int.ofNat_succ_ne_zero b.radiusPred) (Int.ofNat_succ_ne_zero q.radiusPred) g))
+
+/-- The existing projective ray relation is sufficient; no converse is asserted. -/
+theorem projectiveCutoffTwo_kernel_ray {p q a b : PythSpinor}
+    (h : Ternion.RayEquiv p.num a.num) (g : Ternion.RayEquiv q.num b.num) :
+    (projectiveCutoffTwoKernel p q).Equivalent (projectiveCutoffTwoKernel a b) :=
+  projective_congr_proj (Ternion.kappa_congr h g)
+
+private theorem projective_neg_one_ne_zero : Not (Eq Int.one.neg Int.zero) :=
+  Int.negSucc_ne_zero Nat.zero
+
+/-- The actual antipodal spinor action leaves the first projective reading unchanged. -/
+theorem projectiveCutoffTwo_kernel_antipode_left (p q : PythSpinor) :
+    (projectiveCutoffTwoKernel (PythSpinor.antipode.mul p) q).Equivalent
+      (projectiveCutoffTwoKernel p q) :=
+  projective_congr_proj
+    ((equivalent_of_eq (congrArg (fun a => Ternion.kappa a q.num)
+      (Quaternion.scalar_mul Int.one.neg p.num))).trans
+      (Ternion.kappa_scale_left Int.one.neg p.num q.num projective_neg_one_ne_zero))
+
+theorem projectiveCutoffTwo_kernel_antipode_right (p q : PythSpinor) :
+    (projectiveCutoffTwoKernel p (PythSpinor.antipode.mul q)).Equivalent
+      (projectiveCutoffTwoKernel p q) :=
+  (projectiveCutoffTwo_kernel_symm p (PythSpinor.antipode.mul q)).trans
+    ((projectiveCutoffTwo_kernel_antipode_left q p).trans
+      (projectiveCutoffTwo_kernel_symm q p))
+
+theorem projectiveCutoffTwo_kernel_mul_left (p a b : PythSpinor) :
+    (projectiveCutoffTwoKernel (p.mul a) (p.mul b)).Equivalent
+      (projectiveCutoffTwoKernel a b) :=
+  projective_congr_dot (cutoff_dot_mul_left p a b)
+
+theorem projectiveCutoffTwo_kernel_mul_right (p a b : PythSpinor) :
+    (projectiveCutoffTwoKernel (a.mul p) (b.mul p)).Equivalent
+      (projectiveCutoffTwoKernel a b) :=
+  projective_congr_dot (cutoff_dot_mul_right p a b)
+
+private theorem projective_value_neg (a : Int) (d : Nat) :
+    Eq (IntRatio.value a d).neg (IntRatio.value a.neg d) :=
+  Nat.rec (motive := fun d => Eq (IntRatio.value a d).neg (IntRatio.value a.neg d))
+    rfl (fun _ _ => rfl) d
+
+private theorem projective_dot_antipode (p q : PythSpinor) :
+    (dot p (PythSpinor.antipode.mul q)).Equivalent (dot p q).neg :=
+  have hn : Eq (p.num.dot (PythSpinor.antipode.mul q).num) (p.num.dot q.num).neg :=
+    (congrArg (p.num.dot) (Quaternion.scalar_mul Int.one.neg q.num)).trans
+      ((Quaternion.dot_comm p.num (Quaternion.scale Int.one.neg q.num)).trans
+        ((Quaternion.dot_scale Int.one.neg q.num p.num).trans
+          ((Int.neg_mul Int.one (q.num.dot p.num)).trans
+            (congrArg Int.neg ((Int.one_mul (q.num.dot p.num)).trans
+              (Quaternion.dot_comm q.num p.num))))))
+  have hd : Eq (p.radius.mul (PythSpinor.antipode.mul q).radius) (p.radius.mul q.radius) :=
+    congrArg p.radius.mul ((cutoff_radius_mul PythSpinor.antipode q).trans (Nat.one_mul q.radius))
+  (dot_toRatio p (PythSpinor.antipode.mul q)).trans
+    ((equivalent_of_eq (Eq.map₂ IntRatio.value hn hd)).trans
+      ((equivalent_of_eq (projective_value_neg (p.num.dot q.num) (p.radius.mul q.radius)).symm).trans
+        (IntRatio.neg_congr (dot_toRatio p q).symm)))
+
+set_option allowUnsafeReducibility true in
+attribute [local semireducible] Omega.Nat.add Omega.Nat.mul Omega.Int.subNatNat in
+private theorem projective_forty_twentieth :
+    (cutoffForty.mul cutoffInv20).Equivalent projectiveTwo := rfl
+
+set_option allowUnsafeReducibility true in
+attribute [local semireducible] Omega.Nat.add Omega.Nat.mul Omega.Int.subNatNat in
+private theorem projective_forty_twice_eightieth :
+    (cutoffForty.mul (projectiveTwo.mul cutoffInv80)).Equivalent FiniteRatio.one := rfl
+
+set_option allowUnsafeReducibility true in
+attribute [local semireducible] Omega.Nat.add Omega.Nat.mul Omega.Int.subNatNat in
+private theorem projective_repair_constants :
+    And (((projectiveTwo.mul cutoffEleven).sub FiniteRatio.one).Equivalent projectiveTwentyOne)
+      (And ((projectiveTwo.mul cutoffTen).Equivalent projectiveTwenty)
+        ((cutoffFour.sub projectiveTwo).Equivalent projectiveTwo)) :=
+  And.intro rfl (And.intro rfl rfl)
+
+private theorem projective_repair_polynomial (c : FiniteRatio) :
+    ((projectiveTwo.mul ((cutoffEleven.add (cutoffTen.mul c)).sub c.square)).add
+      ((cutoffFour.mul c.square).sub FiniteRatio.one)).Equivalent
+      ((projectiveTwentyOne.add (projectiveTwenty.mul c)).add (projectiveTwo.mul c.square)) :=
+  let vars := Variables.cons projectiveTwo (.cons cutoffEleven (.cons cutoffTen
+    (.cons cutoffFour (.cons c (Variables.nil rationalRing)))))
+  rationalRingLaws.trans
+    (prove rationalRing rationalRingLaws vars
+      (.add (.mul e0 (.sub (.add e1 (.mul e2 e4)) (.square e4)))
+        (.sub (.mul e3 (.square e4)) .one))
+      (.add (.add (.sub (.mul e0 e1) .one) (.mul (.mul e0 e2) e4))
+        (.mul (.sub e3 e0) (.square e4))) rfl)
+    (rationalRingLaws.add_congr
+      (rationalRingLaws.add_congr projective_repair_constants.left
+        (rationalRingLaws.mul_congr projective_repair_constants.right.left (rationalRingLaws.refl c)))
+      (rationalRingLaws.mul_congr projective_repair_constants.right.right
+        (rationalRingLaws.refl c.square)))
+
+private theorem projective_scaled_repair (p q : PythSpinor) :
+    (cutoffForty.mul ((cutoffTwoOriginal p q).add
+      (projectiveTwo.mul (cutoffTwoCorrection p q)))).Equivalent
+      ((projectiveTwentyOne.add (projectiveTwenty.mul (dot p q))).add
+        (projectiveTwo.mul (dot p q).square)) :=
+  let c := dot p q
+  let f := (cutoffEleven.add (cutoffTen.mul c)).sub c.square
+  let r := (cutoffFour.mul c.square).sub FiniteRatio.one
+  let vars := Variables.cons cutoffForty (.cons cutoffInv20 (.cons f
+    (.cons projectiveTwo (.cons cutoffInv80 (.cons r (Variables.nil rationalRing))))))
+  rationalRingLaws.trans
+    (prove rationalRing rationalRingLaws vars
+      (.mul e0 (.add (.mul e1 e2) (.mul e3 (.mul e4 e5))))
+      (.add (.mul (.mul e0 e1) e2) (.mul (.mul e0 (.mul e3 e4)) e5)) rfl)
+    (rationalRingLaws.trans
+      (rationalRingLaws.add_congr
+        (rationalRingLaws.mul_congr projective_forty_twentieth (rationalRingLaws.refl f))
+        (rationalRingLaws.trans
+          (rationalRingLaws.mul_congr projective_forty_twice_eightieth (rationalRingLaws.refl r))
+          (rationalRingLaws.one_mul r)))
+      (projective_repair_polynomial c))
+
+private theorem projective_even_polynomial (c : FiniteRatio) :
+    (half.mul
+      (((projectiveTwentyOne.add (projectiveTwenty.mul c)).add (projectiveTwo.mul c.square)).add
+       ((projectiveTwentyOne.add (projectiveTwenty.mul c.neg)).add (projectiveTwo.mul c.neg.square)))).Equivalent
+      (projectiveTwentyOne.add (projectiveTwo.mul c.square)) :=
+  let vars := Variables.cons half (.cons projectiveTwentyOne (.cons projectiveTwenty
+    (.cons projectiveTwo (.cons c (Variables.nil rationalRing)))))
+  rationalRingLaws.trans
+    (prove rationalRing rationalRingLaws vars
+      (.mul e0 (.add (.add (.add e1 (.mul e2 e4)) (.mul e3 (.square e4)))
+        (.add (.add e1 (.mul e2 (.neg e4))) (.mul e3 (.square (.neg e4))))))
+      (.mul (.mul e0 (.add .one .one)) (.add e1 (.mul e3 (.square e4)))) rfl)
+    (rationalRingLaws.trans
+      (rationalRingLaws.mul_congr cutoff_half_twice
+        (rationalRingLaws.refl (projectiveTwentyOne.add (projectiveTwo.mul c.square))))
+      (rationalRingLaws.one_mul _))
+
+/-- The normalization is applied to the even part of F₂ + 2R₂. -/
+theorem projectiveCutoffTwoKernel_repair_identity (p q : PythSpinor) :
+    (projectiveCutoffTwoKernel p q).Equivalent
+      (((⟨Int.one, 22⟩ : FiniteRatio).mul (FiniteRatio.ofInt (Int.ofNat 40))).mul
+        (projectiveCutoffTwoEvenRepair p q)) :=
+  let f := (cutoffTwoOriginal p q).add (projectiveTwo.mul (cutoffTwoCorrection p q))
+  let g := (cutoffTwoOriginal p (PythSpinor.antipode.mul q)).add
+    (projectiveTwo.mul (cutoffTwoCorrection p (PythSpinor.antipode.mul q)))
+  let vars := Variables.cons projectiveInv23 (.cons cutoffForty
+    (.cons half (.cons f (.cons g (Variables.nil rationalRing)))))
+  have expanded := prove rationalRing rationalRingLaws vars
+    (.mul (.mul e0 e1) (.mul e2 (.add e3 e4)))
+    (.mul e0 (.mul e2 (.add (.mul e1 e3) (.mul e1 e4)))) rfl
+  have negative := projective_dot_antipode p q
+  have odd := rationalRingLaws.add_congr
+    (rationalRingLaws.add_congr (rationalRingLaws.refl projectiveTwentyOne)
+      (rationalRingLaws.mul_congr (rationalRingLaws.refl projectiveTwenty) negative))
+    (rationalRingLaws.mul_congr (rationalRingLaws.refl projectiveTwo)
+      (rationalRingLaws.mul_congr negative negative))
+  rationalRingLaws.symm (rationalRingLaws.trans expanded
+    (rationalRingLaws.mul_congr (rationalRingLaws.refl projectiveInv23)
+      (rationalRingLaws.trans
+        (rationalRingLaws.mul_congr (rationalRingLaws.refl half)
+          (rationalRingLaws.add_congr (projective_scaled_repair p q)
+            (rationalRingLaws.trans (projective_scaled_repair p (PythSpinor.antipode.mul q)) odd)))
+        (projective_even_polynomial (dot p q)))))
+
+set_option allowUnsafeReducibility true in
+attribute [local semireducible] Omega.Nat.add Omega.Nat.mul Omega.Int.subNatNat in
+private theorem projective_twenty_three_fortieth :
+    ((⟨Int.one, 39⟩ : FiniteRatio).mul
+      (projectiveTwentyOne.add projectiveTwo)).Equivalent
+      (⟨Int.ofNat 23, 39⟩ : FiniteRatio) := rfl
+
+/-- The unnormalized even repair has diagonal 23/40. -/
+theorem projectiveCutoffTwoEvenRepair_refl (p : PythSpinor) :
+    (projectiveCutoffTwoEvenRepair p p).Equivalent (⟨Int.ofNat 23, 39⟩ : FiniteRatio) :=
+  let f := (cutoffTwoOriginal p p).add (projectiveTwo.mul (cutoffTwoCorrection p p))
+  let g := (cutoffTwoOriginal p (PythSpinor.antipode.mul p)).add
+    (projectiveTwo.mul (cutoffTwoCorrection p (PythSpinor.antipode.mul p)))
+  have scaled := rationalRingLaws.trans
+    (rationalRingLaws.mul_congr (rationalRingLaws.refl half)
+      (rationalRingLaws.add_congr (projective_scaled_repair p p)
+        (rationalRingLaws.trans (projective_scaled_repair p (PythSpinor.antipode.mul p))
+          (rationalRingLaws.add_congr
+            (rationalRingLaws.add_congr (rationalRingLaws.refl projectiveTwentyOne)
+              (rationalRingLaws.mul_congr (rationalRingLaws.refl projectiveTwenty)
+                (projective_dot_antipode p p)))
+            (rationalRingLaws.mul_congr (rationalRingLaws.refl projectiveTwo)
+              (rationalRingLaws.mul_congr (projective_dot_antipode p p)
+                (projective_dot_antipode p p)))))))
+    (rationalRingLaws.trans (projective_even_polynomial (dot p p))
+      (rationalRingLaws.add_congr (rationalRingLaws.refl projectiveTwentyOne)
+        (rationalRingLaws.trans
+          (rationalRingLaws.mul_congr (rationalRingLaws.refl projectiveTwo)
+            (rationalRingLaws.trans
+              (rationalRingLaws.mul_congr (cutoff_dot_refl p) (cutoff_dot_refl p))
+              (rationalRingLaws.mul_one FiniteRatio.one)))
+          (rationalRingLaws.mul_one projectiveTwo))))
+  let inv : FiniteRatio := ⟨Int.one, 39⟩
+  have cancel : (inv.mul cutoffForty).Equivalent FiniteRatio.one :=
+    (equivalent_of_eq ((IntRatio.value_mul Int.one (Int.ofNat 40) 40 Nat.zero.succ).trans
+      (Eq.map₂ IntRatio.value (Int.one_mul (Int.ofNat 40)) (Nat.mul_one 40)))).trans
+        (IntRatio.value_self 40 (Nat.succ_ne_zero 39))
+  let vars := Variables.cons inv (.cons cutoffForty (.cons half
+    (.cons f (.cons g (Variables.nil rationalRing)))))
+  have rearrange := prove rationalRing rationalRingLaws vars
+    (.mul e0 (.mul e2 (.add (.mul e1 e3) (.mul e1 e4))))
+    (.mul (.mul e0 e1) (.mul e2 (.add e3 e4))) rfl
+  have undo := rationalRingLaws.trans rearrange
+    (rationalRingLaws.trans
+      (rationalRingLaws.mul_congr cancel (rationalRingLaws.refl (half.mul (f.add g))))
+      (rationalRingLaws.one_mul (half.mul (f.add g))))
+  rationalRingLaws.trans (rationalRingLaws.symm undo)
+    (rationalRingLaws.trans
+      (rationalRingLaws.mul_congr (rationalRingLaws.refl inv) scaled)
+      projective_twenty_three_fortieth)
+
+/-- The constant, four diagonal and six mixed signed-weight moments.
+Their coefficients are 21, 2 and 4; this is a weighted certificate. -/
+def projectiveCutoffTwoMomentCertificate (p : Nat → PythSpinor)
+    (w : Nat → FiniteRatio) (n : Nat) : FiniteRatio :=
+  (⟨Int.one, 22⟩ : FiniteRatio).mul
+    (((FiniteRatio.ofInt (Int.ofNat 21)).mul
+        (sumRange FiniteRatio.zero FiniteRatio.add w n).square).add
+      (((FiniteRatio.ofInt Int.two).mul
+        ((((moment w (fun i => (coordinate (p i) (p i).num.w).mul (coordinate (p i) (p i).num.w)) n).square).add
+          ((moment w (fun i => (coordinate (p i) (p i).num.x).mul (coordinate (p i) (p i).num.x)) n).square)).add
+          (((moment w (fun i => (coordinate (p i) (p i).num.y).mul (coordinate (p i) (p i).num.y)) n).square).add
+          ((moment w (fun i => (coordinate (p i) (p i).num.z).mul (coordinate (p i) (p i).num.z)) n).square)))).add
+       ((FiniteRatio.ofInt (Int.ofNat 4)).mul
+        ((((moment w (fun i => (coordinate (p i) (p i).num.w).mul (coordinate (p i) (p i).num.x)) n).square).add
+          (((moment w (fun i => (coordinate (p i) (p i).num.w).mul (coordinate (p i) (p i).num.y)) n).square).add
+          ((moment w (fun i => (coordinate (p i) (p i).num.w).mul (coordinate (p i) (p i).num.z)) n).square))).add
+          (((moment w (fun i => (coordinate (p i) (p i).num.x).mul (coordinate (p i) (p i).num.y)) n).square).add
+          (((moment w (fun i => (coordinate (p i) (p i).num.x).mul (coordinate (p i) (p i).num.z)) n).square).add
+          ((moment w (fun i => (coordinate (p i) (p i).num.y).mul (coordinate (p i) (p i).num.z)) n).square)))))))
+
+private theorem projective_square_product (a b : FiniteRatio) :
+    (a.mul b).square.Equivalent (a.square.mul b.square) :=
+  let vars := Variables.cons a (.cons b (Variables.nil rationalRing))
+  prove rationalRing rationalRingLaws vars
+    (.square (.mul e0 e1)) (.mul (.square e0) (.square e1)) rfl
+
+private theorem projective_four_square (a b c d : FiniteRatio) :
+    ((a.add b).add (c.add d)).square.Equivalent
+      (((a.square.add b.square).add (c.square.add d.square)).add
+        ((FiniteRatio.one.add FiniteRatio.one).mul
+          (((a.mul b).add ((a.mul c).add (a.mul d))).add
+            ((b.mul c).add ((b.mul d).add (c.mul d)))))) :=
+  let vars := Variables.cons a (.cons b (.cons c (.cons d (Variables.nil rationalRing))))
+  prove rationalRing rationalRingLaws vars
+    (.square (.add (.add e0 e1) (.add e2 e3)))
+    (.add (.add (.add (.square e0) (.square e1)) (.add (.square e2) (.square e3)))
+      (.mul (.add .one .one)
+        (.add (.add (.mul e0 e1) (.add (.mul e0 e2) (.mul e0 e3)))
+          (.add (.mul e1 e2) (.add (.mul e1 e3) (.mul e2 e3)))))) rfl
+
+set_option allowUnsafeReducibility true in
+attribute [local semireducible] Omega.Nat.add Omega.Nat.mul Omega.Int.subNatNat in
+private theorem projective_two_ones :
+    (FiniteRatio.one.add FiniteRatio.one).Equivalent projectiveTwo := rfl
+
+set_option allowUnsafeReducibility true in
+attribute [local semireducible] Omega.Nat.add Omega.Nat.mul Omega.Int.subNatNat in
+private theorem projective_two_twice : (projectiveTwo.mul projectiveTwo).Equivalent cutoffFour := rfl
+
+private theorem projective_dot_square (p q : PythSpinor) :
+    (dot p q).square.Equivalent
+      ((((((coordinate p p.num.w).mul (coordinate p p.num.w)).mul ((coordinate q q.num.w).mul (coordinate q q.num.w))).add
+          (((coordinate p p.num.x).mul (coordinate p p.num.x)).mul ((coordinate q q.num.x).mul (coordinate q q.num.x)))).add
+          ((((coordinate p p.num.y).mul (coordinate p p.num.y)).mul ((coordinate q q.num.y).mul (coordinate q q.num.y))).add
+          (((coordinate p p.num.z).mul (coordinate p p.num.z)).mul ((coordinate q q.num.z).mul (coordinate q q.num.z))))).add (projectiveTwo.mul (((((coordinate p p.num.w).mul (coordinate p p.num.x)).mul ((coordinate q q.num.w).mul (coordinate q q.num.x))).add
+          ((((coordinate p p.num.w).mul (coordinate p p.num.y)).mul ((coordinate q q.num.w).mul (coordinate q q.num.y))).add
+          (((coordinate p p.num.w).mul (coordinate p p.num.z)).mul ((coordinate q q.num.w).mul (coordinate q q.num.z))))).add
+          ((((coordinate p p.num.x).mul (coordinate p p.num.y)).mul ((coordinate q q.num.x).mul (coordinate q q.num.y))).add
+          ((((coordinate p p.num.x).mul (coordinate p p.num.z)).mul ((coordinate q q.num.x).mul (coordinate q q.num.z))).add
+          (((coordinate p p.num.y).mul (coordinate p p.num.z)).mul ((coordinate q q.num.y).mul (coordinate q q.num.z)))))))) :=
+  let aw := coordinate p p.num.w
+  let ax := coordinate p p.num.x
+  let ay := coordinate p p.num.y
+  let az := coordinate p p.num.z
+  let bw := coordinate q q.num.w
+  let bx := coordinate q q.num.x
+  let bY := coordinate q q.num.y
+  let bz := coordinate q q.num.z
+  rationalRingLaws.trans
+    (projective_four_square (aw.mul bw) (ax.mul bx) (ay.mul bY) (az.mul bz))
+    (rationalRingLaws.add_congr
+      (rationalRingLaws.add_congr (rationalRingLaws.add_congr (projective_square_product aw bw) (projective_square_product ax bx)) (rationalRingLaws.add_congr (projective_square_product ay bY) (projective_square_product az bz)))
+      (rationalRingLaws.mul_congr projective_two_ones
+        (rationalRingLaws.add_congr (rationalRingLaws.add_congr (weighted_product aw bw ax bx) (rationalRingLaws.add_congr (weighted_product aw bw ay bY) (weighted_product aw bw az bz))) (rationalRingLaws.add_congr (weighted_product ax bx ay bY) (rationalRingLaws.add_congr (weighted_product ax bx az bz) (weighted_product ay bY az bz))))))
+
+/-- All finite ordered-pair energies, without sign, normalization or distinctness assumptions. -/
+theorem projectiveCutoffTwo_energy_moments (p : Nat → PythSpinor)
+    (w : Nat → FiniteRatio) (n : Nat) :
+    (RationalFiniteGramEnergy.energy w
+      (fun i j => projectiveCutoffTwoKernel (p i) (p j)) n).Equivalent
+      (projectiveCutoffTwoMomentCertificate p w n) :=
+  let fww := fun i => (coordinate (p i) (p i).num.w).mul (coordinate (p i) (p i).num.w)
+  let kww := fun i j => (fww i).mul (fww j)
+  let fxx := fun i => (coordinate (p i) (p i).num.x).mul (coordinate (p i) (p i).num.x)
+  let kxx := fun i j => (fxx i).mul (fxx j)
+  let fyy := fun i => (coordinate (p i) (p i).num.y).mul (coordinate (p i) (p i).num.y)
+  let kyy := fun i j => (fyy i).mul (fyy j)
+  let fzz := fun i => (coordinate (p i) (p i).num.z).mul (coordinate (p i) (p i).num.z)
+  let kzz := fun i j => (fzz i).mul (fzz j)
+  let fwx := fun i => (coordinate (p i) (p i).num.w).mul (coordinate (p i) (p i).num.x)
+  let kwx := fun i j => (fwx i).mul (fwx j)
+  let fwy := fun i => (coordinate (p i) (p i).num.w).mul (coordinate (p i) (p i).num.y)
+  let kwy := fun i j => (fwy i).mul (fwy j)
+  let fwz := fun i => (coordinate (p i) (p i).num.w).mul (coordinate (p i) (p i).num.z)
+  let kwz := fun i j => (fwz i).mul (fwz j)
+  let fxy := fun i => (coordinate (p i) (p i).num.x).mul (coordinate (p i) (p i).num.y)
+  let kxy := fun i j => (fxy i).mul (fxy j)
+  let fxz := fun i => (coordinate (p i) (p i).num.x).mul (coordinate (p i) (p i).num.z)
+  let kxz := fun i j => (fxz i).mul (fxz j)
+  let fyz := fun i => (coordinate (p i) (p i).num.y).mul (coordinate (p i) (p i).num.z)
+  let kyz := fun i j => (fyz i).mul (fyz j)
+  let block1 := fun i j => (kww i j).add (kxx i j)
+  have hblock1 := rationalRingLaws.trans (RationalFiniteGramEnergy.energy_add w kww kxx n)
+    (rationalRingLaws.add_congr (real_rank_one w fww n) (real_rank_one w fxx n))
+  let block2 := fun i j => (kyy i j).add (kzz i j)
+  have hblock2 := rationalRingLaws.trans (RationalFiniteGramEnergy.energy_add w kyy kzz n)
+    (rationalRingLaws.add_congr (real_rank_one w fyy n) (real_rank_one w fzz n))
+  let block3 := fun i j => (block1 i j).add (block2 i j)
+  have hblock3 := rationalRingLaws.trans (RationalFiniteGramEnergy.energy_add w block1 block2 n)
+    (rationalRingLaws.add_congr hblock1 hblock2)
+  let block4 := fun i j => (kwy i j).add (kwz i j)
+  have hblock4 := rationalRingLaws.trans (RationalFiniteGramEnergy.energy_add w kwy kwz n)
+    (rationalRingLaws.add_congr (real_rank_one w fwy n) (real_rank_one w fwz n))
+  let block5 := fun i j => (kwx i j).add (block4 i j)
+  have hblock5 := rationalRingLaws.trans (RationalFiniteGramEnergy.energy_add w kwx block4 n)
+    (rationalRingLaws.add_congr (real_rank_one w fwx n) hblock4)
+  let block6 := fun i j => (kxz i j).add (kyz i j)
+  have hblock6 := rationalRingLaws.trans (RationalFiniteGramEnergy.energy_add w kxz kyz n)
+    (rationalRingLaws.add_congr (real_rank_one w fxz n) (real_rank_one w fyz n))
+  let block7 := fun i j => (kxy i j).add (block6 i j)
+  have hblock7 := rationalRingLaws.trans (RationalFiniteGramEnergy.energy_add w kxy block6 n)
+    (rationalRingLaws.add_congr (real_rank_one w fxy n) hblock6)
+  let block8 := fun i j => (block5 i j).add (block7 i j)
+  have hblock8 := rationalRingLaws.trans (RationalFiniteGramEnergy.energy_add w block5 block7 n)
+    (rationalRingLaws.add_congr hblock5 hblock7)
+  have ten := rationalRingLaws.trans
+    (RationalFiniteGramEnergy.energy_congr w (fun i j => (dot (p i) (p j)).square)
+      (fun i j => (block3 i j).add (projectiveTwo.mul (block8 i j)))
+      (fun i j => projective_dot_square (p i) (p j)) n)
+    (rationalRingLaws.trans
+      (RationalFiniteGramEnergy.energy_add w block3 (fun i j => projectiveTwo.mul (block8 i j)) n)
+      (rationalRingLaws.add_congr hblock3
+        (rationalRingLaws.trans (RationalFiniteGramEnergy.energy_scale w projectiveTwo block8 n)
+          (rationalRingLaws.mul_congr (rationalRingLaws.refl projectiveTwo) hblock8))))
+  have scalarMoment : (moment w (fun _ => FiniteRatio.one) n).Equivalent
+      (sumRange FiniteRatio.zero FiniteRatio.add w n) :=
+    RangeRing.sum_congr rationalRing rationalRingLaws _ _
+      (fun i => rationalRingLaws.mul_one (w i)) n
+  have scalar := rationalRingLaws.trans (constant_energy w n)
+    (rationalRingLaws.mul_congr scalarMoment scalarMoment)
+  have numerator := rationalRingLaws.trans
+    (RationalFiniteGramEnergy.energy_add w (fun _ _ => projectiveTwentyOne)
+      (fun i j => projectiveTwo.mul (dot (p i) (p j)).square) n)
+    (rationalRingLaws.add_congr
+      (rationalRingLaws.trans
+        (RationalFiniteGramEnergy.energy_congr w (fun _ _ => projectiveTwentyOne)
+          (fun _ _ => projectiveTwentyOne.mul FiniteRatio.one)
+          (fun _ _ => rationalRingLaws.symm (rationalRingLaws.mul_one projectiveTwentyOne)) n)
+        (rationalRingLaws.trans
+          (RationalFiniteGramEnergy.energy_scale w projectiveTwentyOne (fun _ _ => FiniteRatio.one) n)
+          (rationalRingLaws.mul_congr (rationalRingLaws.refl projectiveTwentyOne) scalar)))
+      (rationalRingLaws.trans
+        (RationalFiniteGramEnergy.energy_scale w projectiveTwo (fun i j => (dot (p i) (p j)).square) n)
+        (rationalRingLaws.mul_congr (rationalRingLaws.refl projectiveTwo) ten)))
+  let d := (((moment w fww n).square).add ((moment w fxx n).square)).add (((moment w fyy n).square).add ((moment w fzz n).square))
+  let m := (((moment w fwx n).square).add (((moment w fwy n).square).add ((moment w fwz n).square))).add (((moment w fxy n).square).add (((moment w fxz n).square).add ((moment w fyz n).square)))
+  let vars := Variables.cons projectiveTwo (.cons d (.cons m (Variables.nil rationalRing)))
+  have regroup := rationalRingLaws.trans
+    (prove rationalRing rationalRingLaws vars
+      (.mul e0 (.add e1 (.mul e0 e2)))
+      (.add (.mul e0 e1) (.mul (.mul e0 e0) e2)) rfl)
+    (rationalRingLaws.add_congr (rationalRingLaws.refl (projectiveTwo.mul d))
+      (rationalRingLaws.mul_congr projective_two_twice (rationalRingLaws.refl m)))
+  rationalRingLaws.trans
+    (RationalFiniteGramEnergy.energy_scale w projectiveInv23
+      (fun i j => projectiveTwentyOne.add (projectiveTwo.mul (dot (p i) (p j)).square)) n)
+    (rationalRingLaws.mul_congr (rationalRingLaws.refl projectiveInv23)
+      (rationalRingLaws.trans numerator
+        (rationalRingLaws.add_congr
+          (rationalRingLaws.refl (projectiveTwentyOne.mul
+            (sumRange FiniteRatio.zero FiniteRatio.add w n).square)) regroup)))
+
+private theorem projective_certificate_nonnegative (p : Nat → PythSpinor)
+    (w : Nat → FiniteRatio) (n : Nat) :
+    RatioNonneg (projectiveCutoffTwoMomentCertificate p w n) :=
+  ratio_nonneg_mul _ _ (Int.NonNeg.mk 1)
+    (ratio_nonneg_add _ _
+      (ratio_nonneg_mul _ _ (Int.NonNeg.mk 21) (ratio_nonneg_square _))
+      (ratio_nonneg_add _ _
+        (ratio_nonneg_mul _ _ (Int.NonNeg.mk 2) (ratio_nonneg_add _ _ (ratio_nonneg_add _ _ (ratio_nonneg_square _) (ratio_nonneg_square _)) (ratio_nonneg_add _ _ (ratio_nonneg_square _) (ratio_nonneg_square _))))
+        (ratio_nonneg_mul _ _ (Int.NonNeg.mk 4) (ratio_nonneg_add _ _ (ratio_nonneg_add _ _ (ratio_nonneg_square _) (ratio_nonneg_add _ _ (ratio_nonneg_square _) (ratio_nonneg_square _))) (ratio_nonneg_add _ _ (ratio_nonneg_square _) (ratio_nonneg_add _ _ (ratio_nonneg_square _) (ratio_nonneg_square _)))))))
+
+/-- Universal finite Gram nonnegativity, including n=0, repeated states and signed weights. -/
+theorem projectiveCutoffTwo_energy_nonnegative (p : Nat → PythSpinor)
+    (w : Nat → FiniteRatio) (n : Nat) :
+    FiniteRatio.zero.Le (RationalFiniteGramEnergy.energy w
+      (fun i j => projectiveCutoffTwoKernel (p i) (p j)) n) :=
+  let e := RationalFiniteGramEnergy.energy w (fun i j => projectiveCutoffTwoKernel (p i) (p j)) n
+  have remove_zero : (e.sub FiniteRatio.zero).Equivalent e :=
+    rationalRingLaws.trans
+      (rationalRingLaws.add_congr (rationalRingLaws.refl e) rationalRingLaws.neg_zero)
+      (rationalRingLaws.add_zero e)
+  ratio_le_of_gap FiniteRatio.zero e (projectiveCutoffTwoMomentCertificate p w n)
+    (rationalRingLaws.trans remove_zero (projectiveCutoffTwo_energy_moments p w n))
+    (projective_certificate_nonnegative p w n)
+
+end Omega.LagrangeSchur.RationalSpinorGram
