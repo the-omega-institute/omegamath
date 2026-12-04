@@ -19,6 +19,7 @@ public import OmegaMath.Matrix.LagrangeSchur.RationalLaurentKernelGeometry
 public import OmegaMath.Matrix.LagrangeSchur.RationalUnitScalarRange
 public import OmegaMath.Matrix.LagrangeSchur.RationalCayleyNodeInjective
 public import OmegaMath.Matrix.LagrangeSchur.RationalSpinorGram
+public import OmegaMath.Matrix.LagrangeSchur.RationalSpinorFeatureSix
 public import OmegaMath.Matrix.LagrangeSchur.Gram
 public import OmegaMath.Matrix.LagrangeSchur.Vector
 
