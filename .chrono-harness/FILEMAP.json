@@ -9337,6 +9337,18 @@
       ]
     },
     {
+      "path": "src/OmegaMath/Geometry/OctantEdgeSum.lean",
+      "owner": "omega",
+      "surface": "product",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "test-execution",
+          "to": "test:omega-audit"
+        }
+      ]
+    },
+    {
       "path": "src/OmegaMath/Geometry/SphericalLaws.lean",
       "owner": "omega",
       "surface": "product",

@@ -48,6 +48,7 @@ public import OmegaMath.Geometry.BargmannGram.Polynomial
 public import OmegaMath.Geometry.Cayley3D
 public import OmegaMath.Geometry.DualChartCayley
 public import OmegaMath.Geometry.LieTriple
+public import OmegaMath.Geometry.OctantEdgeSum
 public import OmegaMath.Geometry.SphericalLaws
 public import OmegaMath.Harmonic.AllDegreeHaar
 public import OmegaMath.Harmonic.AllDegreeHaar.Characters
