@@ -111,6 +111,9 @@ private theorem equivalent_of_eq {a b : IntRatio} (h : Eq a b) :
 private theorem mul_toRatio (a b : FiniteRatio) :
     Eq (a.mul b).toRatio (a.toRatio.mul b.toRatio) := rfl
 
+private theorem add_toRatio (a b : FiniteRatio) :
+    Eq (a.add b).toRatio (a.toRatio.add b.toRatio) := rfl
+
 private theorem int_to_value (a : Int) :
     Eq (FiniteRatio.ofInt a).toRatio (IntRatio.value a 1) := rfl
 
@@ -168,21 +171,33 @@ attribute [local semireducible] Omega.Nat.add Omega.Nat.mul Omega.Int.subNatNat 
 private theorem variable_numerator :
     Eq (Int.ofNat 3320) ((Int.ofNat 40).mul (Int.ofNat 83)) := rfl
 
+private theorem three_squares_toRatio (a b c : Int) (e : Nat) :
+    IntRatio.Equivalent
+      (((((⟨a, e⟩ : FiniteRatio).mul ⟨a, e⟩).add
+        ((⟨b, e⟩ : FiniteRatio).mul ⟨b, e⟩)).add
+          ((⟨c, e⟩ : FiniteRatio).mul ⟨c, e⟩)).toRatio)
+      (IntRatio.value (((a.mul a).add (b.mul b)).add (c.mul c))
+        (e.succ.mul e.succ)) :=
+  let x : FiniteRatio := ⟨a, e⟩
+  let y : FiniteRatio := ⟨b, e⟩
+  let z : FiniteRatio := ⟨c, e⟩
+  let d := e.succ.mul e.succ
+  have first : IntRatio.Equivalent ((x.mul x).add (y.mul y)).toRatio
+      (IntRatio.value ((a.mul a).add (b.mul b)) d) :=
+    (equivalent_of_eq (add_toRatio (x.mul x) (y.mul y))).trans
+      ((IntRatio.add_congr
+        (equivalent_of_eq (fraction_product a a e e))
+        (equivalent_of_eq (fraction_product b b e e))).trans
+        (IntRatio.value_add_same (a.mul a) (b.mul b) d))
+  (equivalent_of_eq (add_toRatio ((x.mul x).add (y.mul y)) (z.mul z))).trans
+    ((IntRatio.add_congr first (equivalent_of_eq (fraction_product c c e e))).trans
+      (IntRatio.value_add_same ((a.mul a).add (b.mul b)) (c.mul c) d))
+
 private theorem constant_block :
     (((c58.mul c58).add (c14.mul c14)).add (c3.mul c3)).Equivalent
       (inv83.mul n43) :=
-  let a := Int.ofNat 58
-  let b := Int.ofNat 14
-  let c := Int.ofNat 3
   let d := (83 : Nat).mul 83
-  have first := (IntRatio.add_congr
-    (equivalent_of_eq (fraction_product a a 82 82))
-    (equivalent_of_eq (fraction_product b b 82 82))).trans
-    (IntRatio.value_add_same (a.mul a) (b.mul b) d)
-  have total := (IntRatio.add_congr first
-    (equivalent_of_eq (fraction_product c c 82 82))).trans
-    (IntRatio.value_add_same ((a.mul a).add (b.mul b)) (c.mul c) d)
-  total.trans
+  (three_squares_toRatio (Int.ofNat 58) (Int.ofNat 14) (Int.ofNat 3) 82).trans
     ((equivalent_of_eq (congrArg (fun t : Int => IntRatio.value t d)
       constant_numerator)).trans
       ((IntRatio.value_scale_of_ne_zero (Int.ofNat 43) 83 83
