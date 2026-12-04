@@ -66,6 +66,7 @@ public import OmegaMath.Harmonic.PiFreeHaar
 public import OmegaMath.Logic.Function.Basic
 public import OmegaMath.Logic.Function.Defs
 public import OmegaMath.Matrix.LagrangeSchur
+public import OmegaMath.Matrix.CubicTrace
 public import OmegaMath.Matrix.Mat2
 public import OmegaMath.Matrix.Mat2.Discriminant
 public import OmegaMath.Matrix.Mat2.Hurwitz
