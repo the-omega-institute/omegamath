@@ -602,11 +602,39 @@ theorem act6_respects_equivalent {a a' b b' : PythSpinor} {u v : Feature6}
 /-- The actual six-coordinate operation intertwines every certified bilateral spinor action. -/
 theorem act6_feature6 (a b p : PythSpinor) :
     (act6 a b (feature6 p)).Equivalent (feature6 ((a.mul p).mul b.conj)) :=
-  have decode := quad_mul_congr
-    (quad_mul_congr (quad_refl (spin4 a)) (decode4_feature6 p)) (quad_refl (spin4 b.conj))
-  have multiply := quad_mul_congr (spin4_mul a p) (quad_refl (spin4 b.conj))
-  encode4_congr (rationalRingLaws.refl _) (rationalRingLaws.refl _)
-    (quad_trans decode (quad_trans multiply (spin4_mul (a.mul p) b.conj)))
+  let front := CoordinatePair.of RationalSpinorGram.half RationalSpinorGram.half
+  let A := spin4 a
+  let P := spin4 p
+  let B := spin4 b.conj
+  let decoded := decode4 (feature6 p)
+  let left := quadMul rationalRing (quadMul rationalRing A decoded) B
+  let middle := quadMul rationalRing (quadMul rationalRing A P) B
+  let product := quadMul rationalRing (spin4 (a.mul p)) B
+  let right := spin4 ((a.mul p).mul b.conj)
+  have decode : QuadEquivalent left middle :=
+    quad_mul_congr
+      (a := quadMul rationalRing A decoded) (b := quadMul rationalRing A P) (c := B) (d := B)
+      (quad_mul_congr (a := A) (b := A) (c := decoded) (d := P)
+        (quad_refl A) (decode4_feature6 p)) (quad_refl B)
+  have multiply : QuadEquivalent middle product :=
+    quad_mul_congr (a := quadMul rationalRing A P) (b := spin4 (a.mul p)) (c := B) (d := B)
+      (spin4_mul a p) (quad_refl B)
+  have finish : QuadEquivalent product right := spin4_mul (a.mul p) b.conj
+  have tail : QuadEquivalent left right :=
+    quad_trans (a := left) (b := middle) (c := right) decode
+      (quad_trans (a := middle) (b := product) (c := right) multiply finish)
+  have encoded : (encode4 front left).Equivalent (encode4 front right) :=
+    encode4_congr (s := front) (t := front) (u := left) (v := right)
+      (rationalRingLaws.refl RationalSpinorGram.half)
+      (rationalRingLaws.refl RationalSpinorGram.half) tail
+  have leftView : Eq (act6 a b (feature6 p)) (encode4 front left) :=
+    act6_view a b (feature6 p)
+  have rightView : Eq (feature6 ((a.mul p).mul b.conj)) (encode4 front right) :=
+    feature6_view ((a.mul p).mul b.conj)
+  Eq.subst (motive := fun x : Feature6 => x.Equivalent (feature6 ((a.mul p).mul b.conj)))
+    leftView.symm
+    (Eq.subst (motive := fun y : Feature6 => (encode4 front left).Equivalent y)
+      rightView.symm encoded)
 
 /-- Bilateral action preserves the unchanged dot on arbitrary six-coordinate inputs. -/
 theorem dot6_act6 (a b : PythSpinor) (u v : Feature6) :
