@@ -137,7 +137,7 @@ attribute [local semireducible] Omega.Nat.add Omega.Nat.mul Omega.Int.subNatNat 
 /-- A literal signed J target consumes the new universal cocycle. -/
 public theorem correctOrderIsJ :
     PythSpinor.Equivalent
-      ((unitJ.mul unitI.conj).mul (unitI.mul PythSpinor.one.conj)) unitJ :=
+      ((unitJ.mul unitI.conj).mul (unitI.mul PythSpinor.one.conj)) unitJ.conj :=
   Omega.PythSpinor.left_factor_cocycle PythSpinor.one unitI unitJ
 
 set_option allowUnsafeReducibility true in
