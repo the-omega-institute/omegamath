@@ -12476,6 +12476,18 @@
       ]
     },
     {
+      "path": "src/OmegaMath/Matrix/LagrangeSchur/RationalSpinorPairObstruction.lean",
+      "owner": "omega",
+      "surface": "product",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "test-execution",
+          "to": "test:omega-audit"
+        }
+      ]
+    },
+    {
       "path": "src/OmegaMath/Matrix/LagrangeSchur/RationalProjectiveSpinorFeatureEleven.lean",
       "owner": "omega",
       "surface": "product",

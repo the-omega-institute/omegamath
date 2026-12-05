@@ -32,6 +32,8 @@ example (n : Omega.Nat) : Nat := Nat.factorial n
 
 从仓库根目录运行 `python3 src/OmegaChecks/portable.py --backend both <仓内消费模块名>` 可定向核验。结果会列出只在官方端编译的模块，以及到显式标记的 import 链。CI 按同一规则选择严格目标。[后端计划测试](OmegaChecks/test_backend_plan.py)
 
+[RationalSpinorPairObstruction](OmegaMath/Matrix/LagrangeSchur/RationalSpinorPairObstruction.lean) 在现有 `PythSpinor` 中用 `Phi` 构造两点，给出从单位点读取的 K 值 `128/129` 与 `32/33`，并由六坐标作用排除同时固定单位点、按带符号 `Equivalent` 将源点送至目标点的双边因子。独立消费者的现有选择入口为 `lake test -- OmegaChecks.Portable.RationalSpinorPairObstruction`；最终核验仍使用 CI 的 DELTA 范围。
+
 ## 六卷与模块树
 
 | 卷 | 内容 | 定义与定理的入口 |
