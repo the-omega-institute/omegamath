@@ -6049,6 +6049,18 @@
       ]
     },
     {
+      "path": "src/OmegaChecks/Portable/RationalSpinorPairObstruction.lean",
+      "owner": "omega-audit",
+      "surface": "product",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "test-execution",
+          "to": "test:omega-audit"
+        }
+      ]
+    },
+    {
       "path": "src/OmegaChecks/ProjectiveOverlap.lean",
       "owner": "omega-audit",
       "surface": "product",
@@ -12453,6 +12465,18 @@
     },
     {
       "path": "src/OmegaMath/Matrix/LagrangeSchur/RationalSpinorFeatureSix.lean",
+      "owner": "omega",
+      "surface": "product",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "test-execution",
+          "to": "test:omega-audit"
+        }
+      ]
+    },
+    {
+      "path": "src/OmegaMath/Matrix/LagrangeSchur/RationalSpinorPairObstruction.lean",
       "owner": "omega",
       "surface": "product",
       "cost": "unmeasured",
