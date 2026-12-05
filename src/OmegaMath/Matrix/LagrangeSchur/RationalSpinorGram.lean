@@ -40,7 +40,8 @@ def kernel (p q : PythSpinor) : FiniteRatio := half.mul (FiniteRatio.one.add (do
 private theorem equivalent_of_eq {a b : IntRatio} (h : Eq a b) : IntRatio.Equivalent a b :=
   Eq.subst (motive := fun x => IntRatio.Equivalent x b) h.symm (IntRatio.equivalent_refl b)
 
-private theorem coordinate_product (p q : PythSpinor) (a b : Int) :
+/-- Products of normalized coordinates use the product of the positive spinor radii. -/
+theorem coordinate_product (p q : PythSpinor) (a b : Int) :
     Eq (((coordinate p a).mul (coordinate q b)).toRatio)
       (IntRatio.value (a.mul b) (p.radius.mul q.radius)) :=
   IntRatio.value_mul a b p.radius q.radius
@@ -484,7 +485,8 @@ theorem cutoffTwoKernel_toRatio (p q : PythSpinor) :
       (IntRatio.add_congr (IntRatio.equivalent_refl cutoffThree.toRatio)
         (IntRatio.mul_congr (IntRatio.equivalent_refl cutoffEighty.toRatio) (kernel_toRatio p q))))
 
-private theorem cutoff_radius_mul (p q : PythSpinor) :
+/-- The existing multiplication constructor multiplies the positive radii. -/
+theorem radius_mul (p q : PythSpinor) :
     Eq (p.mul q).radius (p.radius.mul q.radius) :=
   Int.ofNat_inj.mp (IntRatio.denominator_mul p.radiusPred q.radiusPred)
 
@@ -492,7 +494,8 @@ private theorem cutoff_dot_numerator_self (p : PythSpinor) :
     Eq (p.num.dot p.num) (Int.ofNat (p.radius.mul p.radius)) :=
   p.num.normSq_cast.symm.trans (congrArg Int.ofNat p.normSq_eq)
 
-private theorem cutoff_dot_refl (p : PythSpinor) : (dot p p).Equivalent FiniteRatio.one :=
+/-- The four normalized signed coordinates have squared norm one. -/
+theorem dot_refl (p : PythSpinor) : (dot p p).Equivalent FiniteRatio.one :=
   (dot_toRatio p p).trans
     ((equivalent_of_eq (congrArg (fun d => IntRatio.value d (p.radius.mul p.radius))
       (cutoff_dot_numerator_self p))).trans
@@ -529,7 +532,7 @@ private theorem cutoff_dot_mul_left (p a b : PythSpinor) :
       ((congrArg (fun d => d.mul (a.num.dot b.num)) (cutoff_dot_numerator_self p)).trans
         (Int.mul_comm (Int.ofNat k) (a.num.dot b.num)))
   have hd : Eq ((p.mul a).radius.mul (p.mul b).radius) ((a.radius.mul b.radius).mul k) :=
-    (Eq.map₂ Nat.mul (cutoff_radius_mul p a) (cutoff_radius_mul p b)).trans
+    (Eq.map₂ Nat.mul (radius_mul p a) (radius_mul p b)).trans
       (cutoff_common_radius p.radius a.radius b.radius)
   cutoff_scaled_dot (p.mul a) (p.mul b) a b k
     (Ternion.nat_mul_ne_zero (Nat.succ_ne_zero p.radiusPred) (Nat.succ_ne_zero p.radiusPred)) hn hd
@@ -542,7 +545,7 @@ private theorem cutoff_dot_mul_right (p a b : PythSpinor) :
       ((congrArg (fun d => d.mul (a.num.dot b.num)) (cutoff_dot_numerator_self p)).trans
         (Int.mul_comm (Int.ofNat k) (a.num.dot b.num)))
   have hd : Eq ((a.mul p).radius.mul (b.mul p).radius) ((a.radius.mul b.radius).mul k) :=
-    (Eq.map₂ Nat.mul (cutoff_radius_mul a p) (cutoff_radius_mul b p)).trans
+    (Eq.map₂ Nat.mul (radius_mul a p) (radius_mul b p)).trans
       ((Eq.map₂ Nat.mul (Nat.mul_comm a.radius p.radius) (Nat.mul_comm b.radius p.radius)).trans
         (cutoff_common_radius p.radius a.radius b.radius))
   cutoff_scaled_dot (a.mul p) (b.mul p) a b k
@@ -566,7 +569,7 @@ private theorem cutoff_half_twice :
 private theorem cutoff_base_refl (p : PythSpinor) : (kernel p p).Equivalent FiniteRatio.one :=
   rationalRingLaws.trans
     (rationalRingLaws.mul_congr (rationalRingLaws.refl half)
-      (rationalRingLaws.add_congr (rationalRingLaws.refl FiniteRatio.one) (cutoff_dot_refl p)))
+      (rationalRingLaws.add_congr (rationalRingLaws.refl FiniteRatio.one) (dot_refl p)))
     cutoff_half_twice
 
 set_option allowUnsafeReducibility true in
@@ -759,7 +762,7 @@ private theorem projective_dot_antipode (p q : PythSpinor) :
             (congrArg Int.neg ((Int.one_mul (q.num.dot p.num)).trans
               (Quaternion.dot_comm q.num p.num))))))
   have hd : Eq (p.radius.mul (PythSpinor.antipode.mul q).radius) (p.radius.mul q.radius) :=
-    congrArg p.radius.mul ((cutoff_radius_mul PythSpinor.antipode q).trans (Nat.one_mul q.radius))
+    congrArg p.radius.mul ((radius_mul PythSpinor.antipode q).trans (Nat.one_mul q.radius))
   (dot_toRatio p (PythSpinor.antipode.mul q)).trans
     ((equivalent_of_eq (Eq.map₂ IntRatio.value hn hd)).trans
       ((equivalent_of_eq (projective_value_neg (p.num.dot q.num) (p.radius.mul q.radius)).symm).trans
@@ -896,7 +899,7 @@ theorem projectiveCutoffTwoEvenRepair_refl (p : PythSpinor) :
         (rationalRingLaws.trans
           (rationalRingLaws.mul_congr (rationalRingLaws.refl projectiveTwo)
             (rationalRingLaws.trans
-              (rationalRingLaws.mul_congr (cutoff_dot_refl p) (cutoff_dot_refl p))
+              (rationalRingLaws.mul_congr (dot_refl p) (dot_refl p))
               (rationalRingLaws.mul_one FiniteRatio.one)))
           (rationalRingLaws.mul_one projectiveTwo))))
   let inv : FiniteRatio := ⟨Int.one, 39⟩
