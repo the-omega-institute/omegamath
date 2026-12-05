@@ -70,7 +70,7 @@ attribute [local semireducible] Omega.Nat.add Omega.Nat.mul Omega.Int.subNatNat 
 /-- K(one,sourcePoint) is 128/129; the stored denominator field is 128. -/
 theorem kernel_source :
     (RationalSpinorGram.kernel PythSpinor.one sourcePoint).Equivalent
-      (FiniteRatio.mk (Int.ofNat 32) 32) :=
+      (FiniteRatio.mk (Int.ofNat 128) 128) :=
   let reading := fun (q : Quaternion) (r : Nat) =>
     let radius := PythSpinor.one.radius.mul r
     IntRatio.value ((Int.ofNat radius).add (PythSpinor.one.num.dot q))
