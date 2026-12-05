@@ -6073,6 +6073,18 @@
       ]
     },
     {
+      "path": "src/OmegaChecks/Portable/RationalSpinorCauchyClearing.lean",
+      "owner": "omega-audit",
+      "surface": "product",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "test-execution",
+          "to": "test:omega-audit"
+        }
+      ]
+    },
+    {
       "path": "src/OmegaChecks/ProjectiveOverlap.lean",
       "owner": "omega-audit",
       "surface": "product",
