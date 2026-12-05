@@ -33,11 +33,15 @@ private theorem target_input_nonzero :
 
 /-- The public Cayley lift of (16,1,1,0), with its existing unit certificate. -/
 def sourcePoint : PythSpinor :=
-  PythSpinor.Phi (Int.ofNat 16) Int.one Int.one Int.zero (by exact source_input_nonzero)
+  PythSpinor.Phi (Int.ofNat 16) Int.one Int.one Int.zero
+    ((Quaternion.nonzero_iff_ne_zero _).mpr
+      (fun h => Int.ofNat_succ_ne_zero 15 (congrArg Quaternion.w h)))
 
 /-- The public Cayley lift of (8,1,1,0), with its existing unit certificate. -/
 def targetPoint : PythSpinor :=
-  PythSpinor.Phi (Int.ofNat 8) Int.one Int.one Int.zero (by exact target_input_nonzero)
+  PythSpinor.Phi (Int.ofNat 8) Int.one Int.one Int.zero
+    ((Quaternion.nonzero_iff_ne_zero _).mpr
+      (fun h => Int.ofNat_succ_ne_zero 7 (congrArg Quaternion.w h)))
 
 set_option allowUnsafeReducibility true in
 attribute [local semireducible] Omega.Nat.add Omega.Nat.mul Omega.Int.subNatNat in
