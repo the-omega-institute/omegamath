@@ -85,6 +85,64 @@ def triad (p q r : PythSpinor) : PythSpinor := (p.mul q.conj).mul r
 def Equivalent (p q : PythSpinor) : Prop :=
   Eq (scale (Int.ofNat q.radius) p.num) (scale (Int.ofNat p.radius) q.num)
 
+private theorem mul_radius (p q : PythSpinor) :
+    Eq (p.mul q).radius (p.radius.mul q.radius) :=
+  (IntRatio.nat_denominator_mul p.radiusPred q.radiusPred).symm
+
+private theorem equivalent_of_scaled (p q : PythSpinor) (k : Nat)
+    (num : Eq p.num (scale (Int.ofNat k) q.num))
+    (den : Eq p.radius (q.radius.mul k)) : Equivalent p q :=
+  (congrArg (scale (Int.ofNat q.radius)) num).trans
+    ((scale_mul q.num (Int.ofNat q.radius) (Int.ofNat k)).trans
+      (congrArg (fun n : Int => scale n q.num)
+        ((Int.ofNat_mul_ofNat q.radius k).trans (congrArg Int.ofNat den.symm))))
+
+private theorem repeated_num (q p : PythSpinor) :
+    Eq (triad q p p).num
+      (scale (Int.ofNat (p.radius.mul p.radius)) q.num) :=
+  (mul_assoc q.num p.num.conj p.num).trans
+    ((congrArg q.num.mul (conj_mul_eq_normSq p.num)).trans
+      ((mul_scalar (Int.ofNat p.num.normSq) q.num).trans
+        (congrArg (fun n : Nat => scale (Int.ofNat n) q.num) p.normSq_eq)))
+
+/-- Repeating the right endpoint absorbs it in signed represented equality,
+including certified spinors whose numerator and radius are not reduced. -/
+theorem triad_right_absorption (q p : PythSpinor) :
+    Equivalent (triad q p p) q :=
+  have den : Eq (triad q p p).radius
+      (q.radius.mul (p.radius.mul p.radius)) :=
+    (mul_radius (q.mul p.conj) p).trans
+      ((congrArg (fun n : Nat => n.mul p.radius) (mul_radius q p.conj)).trans
+        (Nat.mul_assoc q.radius p.radius p.radius))
+  equivalent_of_scaled (triad q p p) q (p.radius.mul p.radius)
+    (repeated_num q p) den
+
+/-- Transport through the actual intermediate spinor composes later on the left.
+The equality is signed and imposes no distinctness or reduced-radius condition. -/
+theorem left_factor_cocycle (p q t : PythSpinor) :
+    Equivalent ((t.mul q.conj).mul (q.mul p.conj)) (t.mul p.conj) :=
+  have num : Eq ((t.mul q.conj).mul (q.mul p.conj)).num
+      (scale (Int.ofNat (q.radius.mul q.radius)) (t.mul p.conj).num) :=
+    (mul_assoc (t.num.mul q.num.conj) q.num p.num.conj).symm.trans
+      ((congrArg (fun a : Quaternion => a.mul p.num.conj) (repeated_num t q)).trans
+        (scale_mul_left (Int.ofNat (q.radius.mul q.radius)) t.num p.num.conj))
+  have reorder : Eq ((t.radius.mul q.radius).mul (q.radius.mul p.radius))
+      ((t.radius.mul p.radius).mul (q.radius.mul q.radius)) :=
+    (Nat.mul_assoc t.radius q.radius (q.radius.mul p.radius)).trans
+      ((congrArg t.radius.mul
+        ((Nat.mul_assoc q.radius q.radius p.radius).symm.trans
+          (Nat.mul_comm (q.radius.mul q.radius) p.radius))).trans
+        (Nat.mul_assoc t.radius p.radius (q.radius.mul q.radius)).symm)
+  have den : Eq ((t.mul q.conj).mul (q.mul p.conj)).radius
+      ((t.mul p.conj).radius.mul (q.radius.mul q.radius)) :=
+    (mul_radius (t.mul q.conj) (q.mul p.conj)).trans
+      ((Eq.map₂ Nat.mul (mul_radius t q.conj) (mul_radius q p.conj)).trans
+        (reorder.trans
+          (congrArg (fun n : Nat => n.mul (q.radius.mul q.radius))
+            (mul_radius t p.conj).symm)))
+  equivalent_of_scaled ((t.mul q.conj).mul (q.mul p.conj)) (t.mul p.conj)
+    (q.radius.mul q.radius) num den
+
 private theorem radius_ne_zero (p : PythSpinor) : Not (Eq p.radius Nat.zero) :=
   Nat.succ_ne_zero p.radiusPred
 
