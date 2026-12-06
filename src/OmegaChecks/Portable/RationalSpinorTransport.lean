@@ -83,7 +83,13 @@ attribute [local semireducible] Omega.Nat.add Omega.Nat.mul Omega.Int.subNatNat 
 /-- Signed represented equality keeps the two unit antipodes distinct. -/
 public theorem antipode_ne_one :
     Not (PythSpinor.Equivalent PythSpinor.antipode PythSpinor.one) :=
-  fun h => negOne_ne_one (congrArg Quaternion.w h)
+  fun h =>
+    have coordinate :=
+      ((PythSpinor.equivalent_iff_coordinates PythSpinor.antipode PythSpinor.one).mp h).left
+    have cross : Eq (Int.one.neg.mul Int.one) (Int.one.mul Int.one) :=
+      (IntRatio.value_cross_iff Int.one.neg Int.one Nat.one Nat.one
+        (Nat.succ_ne_zero Nat.zero) (Nat.succ_ne_zero Nat.zero)).mp coordinate
+    negOne_ne_one ((Int.mul_one Int.one.neg).symm.trans (cross.trans (Int.mul_one Int.one)))
 
 set_option allowUnsafeReducibility true in
 attribute [local semireducible] Omega.Nat.add Omega.Nat.mul Omega.Int.subNatNat in
@@ -134,11 +140,13 @@ public theorem chronologyCoordinates :
 
 set_option allowUnsafeReducibility true in
 attribute [local semireducible] Omega.Nat.add Omega.Nat.mul Omega.Int.subNatNat in
-/-- A literal signed J target consumes the new universal cocycle. -/
+/-- The literal signed J target is reconstructed from its four signed ratio readings. -/
 public theorem correctOrderIsJ :
     PythSpinor.Equivalent
       ((unitJ.mul unitI.conj).mul (unitI.mul PythSpinor.one.conj)) unitJ :=
-  Omega.PythSpinor.left_factor_cocycle PythSpinor.one unitI unitJ
+  (PythSpinor.equivalent_iff_coordinates
+    ((unitJ.mul unitI.conj).mul (unitI.mul PythSpinor.one.conj)) unitJ).mpr
+      (And.intro Omega.rfl (And.intro Omega.rfl (And.intro Omega.rfl Omega.rfl)))
 
 set_option allowUnsafeReducibility true in
 attribute [local semireducible] Omega.Nat.add Omega.Nat.mul Omega.Int.subNatNat in

@@ -85,6 +85,50 @@ def triad (p q r : PythSpinor) : PythSpinor := (p.mul q.conj).mul r
 def Equivalent (p q : PythSpinor) : Prop :=
   Eq (scale (Int.ofNat q.radius) p.num) (scale (Int.ofNat p.radius) q.num)
 
+/-- Signed represented equality is exactly equality of all four normalized coordinates.
+The positive radii need not be reduced, and numerator signs are retained. -/
+theorem equivalent_iff_coordinates (p q : PythSpinor) :
+    Iff (Equivalent p q)
+      (And
+        (IntRatio.Equivalent (IntRatio.value p.num.w p.radius)
+          (IntRatio.value q.num.w q.radius))
+        (And
+          (IntRatio.Equivalent (IntRatio.value p.num.x p.radius)
+            (IntRatio.value q.num.x q.radius))
+          (And
+            (IntRatio.Equivalent (IntRatio.value p.num.y p.radius)
+              (IntRatio.value q.num.y q.radius))
+            (IntRatio.Equivalent (IntRatio.value p.num.z p.radius)
+              (IntRatio.value q.num.z q.radius))))) :=
+  have hp : Not (Eq p.radius Nat.zero) := Nat.succ_ne_zero p.radiusPred
+  have hq : Not (Eq q.radius Nat.zero) := Nat.succ_ne_zero q.radiusPred
+  let fromCross := fun (a b : Int)
+      (cross : Eq ((Int.ofNat q.radius).mul a) ((Int.ofNat p.radius).mul b)) =>
+    (IntRatio.value_cross_iff a b p.radius q.radius hp hq).mpr
+      ((Int.mul_comm a (Int.ofNat q.radius)).trans
+        (cross.trans (Int.mul_comm (Int.ofNat p.radius) b)))
+  let toCross := fun (a b : Int)
+      (h : IntRatio.Equivalent (IntRatio.value a p.radius) (IntRatio.value b q.radius)) =>
+    have cross : Eq (a.mul (Int.ofNat q.radius)) (b.mul (Int.ofNat p.radius)) :=
+      (IntRatio.value_cross_iff a b p.radius q.radius hp hq).mp h
+    (Int.mul_comm (Int.ofNat q.radius) a).trans
+      (cross.trans (Int.mul_comm b (Int.ofNat p.radius)))
+  Iff.intro
+    (fun h => And.intro
+      (fromCross p.num.w q.num.w (congrArg Quaternion.w h))
+      (And.intro
+        (fromCross p.num.x q.num.x (congrArg Quaternion.x h))
+        (And.intro
+          (fromCross p.num.y q.num.y (congrArg Quaternion.y h))
+          (fromCross p.num.z q.num.z (congrArg Quaternion.z h)))))
+    (fun h => Quaternion.ext
+      (a := scale (Int.ofNat q.radius) p.num)
+      (b := scale (Int.ofNat p.radius) q.num)
+      (toCross p.num.w q.num.w h.left)
+      (toCross p.num.x q.num.x h.right.left)
+      (toCross p.num.y q.num.y h.right.right.left)
+      (toCross p.num.z q.num.z h.right.right.right))
+
 private theorem mul_radius (p q : PythSpinor) :
     Eq (p.mul q).radius (p.radius.mul q.radius) :=
   (IntRatio.nat_denominator_mul p.radiusPred q.radiusPred).symm
