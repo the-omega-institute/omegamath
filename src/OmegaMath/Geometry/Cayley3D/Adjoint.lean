@@ -8,6 +8,7 @@ import all OmegaInit.Data.Int.Basic
 import all OmegaInit.Prelude
 public import OmegaMath.Algebra.Quaternion
 public import OmegaMath.Data.IntRatio
+public import OmegaMath.Ternion.Heap.Core
 
 /-!
 Omega original.
@@ -203,6 +204,230 @@ theorem ad_hom_eq (p q : Quaternion) (hp : p.Nonzero) (hq : q.Nonzero) (v : RatV
 theorem ad_hom (p q : Quaternion) (hp : p.Nonzero) (hq : q.Nonzero) (v : RatVec3) :
     RatVec3.Equiv (Ad (p.mul q) v) (Ad p (Ad q v)) :=
   RatVec3.equiv_of_eq (ad_hom_eq p q hp hq v)
+
+private theorem twoAxes_pure_scale (k : Int) (v : Vec3) :
+    Eq (Vec3.scale k v).pure (Quaternion.scale k v.pure) :=
+  Quaternion.ext (Int.mul_zero k).symm rfl rfl rfl
+
+private theorem twoAxes_ad_den (a : Quaternion) (ha : a.Nonzero) (v : Vec3) :
+    Eq (Ad a (RatVec3.ofInt v)).den a.normSq :=
+  (ad_den a (RatVec3.ofInt v) ha).trans (Nat.mul_one a.normSq)
+
+private theorem twoAxes_clear (a b : Quaternion) (ha : a.Nonzero) (hb : b.Nonzero)
+    (v : Vec3)
+    (h : RatVec3.Equiv (Ad a (RatVec3.ofInt v)) (Ad b (RatVec3.ofInt v))) :
+    Eq (Quaternion.scale (Int.ofNat b.normSq) (adjointQuaternion a v))
+      (Quaternion.scale (Int.ofNat a.normSq) (adjointQuaternion b v)) :=
+  have cross : Eq (Vec3.scale (Int.ofNat b.normSq) (adjointNum a v))
+      (Vec3.scale (Int.ofNat a.normSq) (adjointNum b v)) :=
+    (congrArg (fun n : Nat => Vec3.scale (Int.ofNat n) (adjointNum a v))
+      (twoAxes_ad_den b hb v)).symm.trans
+      (h.trans (congrArg (fun n : Nat => Vec3.scale (Int.ofNat n) (adjointNum b v))
+        (twoAxes_ad_den a ha v)))
+  have left := (twoAxes_pure_scale (Int.ofNat b.normSq) (adjointNum a v)).trans
+    (congrArg (Quaternion.scale (Int.ofNat b.normSq)) (adjoint_pure a v))
+  have right := (twoAxes_pure_scale (Int.ofNat a.normSq) (adjointNum b v)).trans
+    (congrArg (Quaternion.scale (Int.ofNat a.normSq)) (adjoint_pure b v))
+  left.symm.trans ((congrArg Vec3.pure cross).trans right)
+
+private theorem twoAxes_sandwich_scale (a b q : Quaternion) (k : Int) :
+    Eq ((a.conj.mul (Quaternion.scale k q)).mul b)
+      (Quaternion.scale k ((a.conj.mul q).mul b)) :=
+  (congrArg (fun p : Quaternion => p.mul b) (Quaternion.scale_mul_right k a.conj q)).trans
+    (Quaternion.scale_mul_left k (a.conj.mul q) b)
+
+private theorem twoAxes_sandwich_left (a b : Quaternion) (v : Vec3) :
+    Eq ((a.conj.mul (adjointQuaternion a v)).mul b)
+      (Quaternion.scale (Int.ofNat a.normSq) (v.pure.mul (a.conj.mul b))) :=
+  let A := Int.ofNat a.normSq
+  let V := v.pure
+  have head : Eq (a.conj.mul (adjointQuaternion a v))
+      (Quaternion.scale A (V.mul a.conj)) :=
+    (Quaternion.mul_assoc a.conj (a.mul V) a.conj).symm.trans
+      ((congrArg (fun q : Quaternion => q.mul a.conj)
+        (Quaternion.mul_assoc a.conj a V).symm).trans
+        ((congrArg (fun q : Quaternion => (q.mul V).mul a.conj)
+          (Quaternion.conj_mul_eq_normSq a)).trans
+          ((congrArg (fun q : Quaternion => q.mul a.conj) (Quaternion.scalar_mul A V)).trans
+            (Quaternion.scale_mul_left A V a.conj))))
+  (congrArg (fun q : Quaternion => q.mul b) head).trans
+    ((Quaternion.scale_mul_left A (V.mul a.conj) b).trans
+      (congrArg (Quaternion.scale A) (Quaternion.mul_assoc V a.conj b)))
+
+private theorem twoAxes_sandwich_right (a b : Quaternion) (v : Vec3) :
+    Eq ((a.conj.mul (adjointQuaternion b v)).mul b)
+      (Quaternion.scale (Int.ofNat b.normSq) ((a.conj.mul b).mul v.pure)) :=
+  let B := Int.ofNat b.normSq
+  let V := v.pure
+  have tail : Eq ((adjointQuaternion b v).mul b) (Quaternion.scale B (b.mul V)) :=
+    (Quaternion.mul_assoc (b.mul V) b.conj b).trans
+      ((congrArg (b.mul V).mul (Quaternion.conj_mul_eq_normSq b)).trans
+        (Quaternion.mul_scalar B (b.mul V)))
+  (Quaternion.mul_assoc a.conj (adjointQuaternion b v) b).trans
+    ((congrArg a.conj.mul tail).trans
+      ((Quaternion.scale_mul_right B a.conj (b.mul V)).trans
+        (congrArg (Quaternion.scale B) (Quaternion.mul_assoc a.conj b V).symm)))
+
+private theorem twoAxes_centralizes (a b : Quaternion) (ha : a.Nonzero) (hb : b.Nonzero)
+    (v : Vec3)
+    (h : RatVec3.Equiv (Ad a (RatVec3.ofInt v)) (Ad b (RatVec3.ofInt v))) :
+    Eq (v.pure.mul (a.conj.mul b)) ((a.conj.mul b).mul v.pure) :=
+  let A := Int.ofNat a.normSq
+  let B := Int.ofNat b.normSq
+  let Z := a.conj.mul b
+  have hA : Not (Eq A Int.zero) := fun e => Quaternion.normSq_ne_zero ha (Int.ofNat_inj.mp e)
+  have hB : Not (Eq B Int.zero) := fun e => Quaternion.normSq_ne_zero hb (Int.ofNat_inj.mp e)
+  have left : Eq ((a.conj.mul (Quaternion.scale B (adjointQuaternion a v))).mul b)
+      (Quaternion.scale (A.mul B) (v.pure.mul Z)) :=
+    (twoAxes_sandwich_scale a b (adjointQuaternion a v) B).trans
+      ((congrArg (Quaternion.scale B) (twoAxes_sandwich_left a b v)).trans
+        ((Quaternion.scale_mul (v.pure.mul Z) B A).trans
+          (congrArg (fun k : Int => Quaternion.scale k (v.pure.mul Z)) (Int.mul_comm B A))))
+  have right : Eq ((a.conj.mul (Quaternion.scale A (adjointQuaternion b v))).mul b)
+      (Quaternion.scale (A.mul B) (Z.mul v.pure)) :=
+    (twoAxes_sandwich_scale a b (adjointQuaternion b v) A).trans
+      ((congrArg (Quaternion.scale A) (twoAxes_sandwich_right a b v)).trans
+        (Quaternion.scale_mul (Z.mul v.pure) A B))
+  Quaternion.scale_cancel (Int.mul_ne_zero hA hB)
+    (left.symm.trans ((congrArg (fun q : Quaternion => (a.conj.mul q).mul b)
+      (twoAxes_clear a b ha hb v h)).trans right))
+
+private theorem twoAxes_neg_eq_self_zero (t : Int) (h : Eq t.neg t) : Eq t Int.zero :=
+  have one_add_one : Eq (Int.one.add Int.one) Int.two :=
+    (Int.ofNat_add_ofNat Nat.one Nat.one).trans (congrArg Int.ofNat (Nat.add_one Nat.one))
+  have twice : Eq (t.mul Int.two) (t.add t) :=
+    (congrArg t.mul one_add_one.symm).trans
+      ((Int.mul_add t Int.one Int.one).trans (Eq.map₂ Int.add (Int.mul_one t) (Int.mul_one t)))
+  have sum : Eq (t.add t) Int.zero :=
+    (congrArg t.add h.symm).trans (Int.add_right_neg t)
+  Int.eq_of_mul_eq_mul_right (Int.ofNat_succ_ne_zero Nat.one)
+    (twice.trans (sum.trans (Int.zero_mul Int.two).symm))
+
+private theorem twoAxes_scalar_of_centralizes (q : Quaternion)
+    (hi : Eq ((Vec3.mk Int.one Int.zero Int.zero).pure.mul q)
+      (q.mul (Vec3.mk Int.one Int.zero Int.zero).pure))
+    (hj : Eq ((Vec3.mk Int.zero Int.one Int.zero).pure.mul q)
+      (q.mul (Vec3.mk Int.zero Int.one Int.zero).pure)) :
+    Eq q (Quaternion.scalar q.w) :=
+  have iyLeft : Eq (((Vec3.mk Int.one Int.zero Int.zero).pure.mul q).y) q.z.neg :=
+    (Eq.map₂ Int.add
+      ((Eq.map₂ Int.add
+        ((Eq.map₂ Int.sub (Int.zero_mul q.y) (Int.one_mul q.z)).trans (Int.zero_sub q.z))
+        (Int.zero_mul q.w)).trans (Int.add_zero q.z.neg))
+      (Int.zero_mul q.x)).trans (Int.add_zero q.z.neg)
+  have iyRight : Eq ((q.mul (Vec3.mk Int.one Int.zero Int.zero).pure).y) q.z :=
+    (Eq.map₂ Int.add
+      ((Eq.map₂ Int.add
+        ((Eq.map₂ Int.sub (Int.mul_zero q.w) (Int.mul_zero q.x)).trans (Int.sub_zero Int.zero))
+        (Int.mul_zero q.y)).trans (Int.add_zero Int.zero))
+      (Int.mul_one q.z)).trans (Int.zero_add q.z)
+  have izLeft : Eq (((Vec3.mk Int.one Int.zero Int.zero).pure.mul q).z) q.y :=
+    (Eq.map₂ Int.add
+      ((Eq.map₂ Int.sub
+        ((Eq.map₂ Int.add (Int.zero_mul q.z) (Int.one_mul q.y)).trans (Int.zero_add q.y))
+        (Int.zero_mul q.x)).trans (Int.sub_zero q.y))
+      (Int.zero_mul q.w)).trans (Int.add_zero q.y)
+  have izRight : Eq ((q.mul (Vec3.mk Int.one Int.zero Int.zero).pure).z) q.y.neg :=
+    (Eq.map₂ Int.add
+      ((Eq.map₂ Int.sub
+        ((Eq.map₂ Int.add (Int.mul_zero q.w) (Int.mul_zero q.x)).trans (Int.add_zero Int.zero))
+        (Int.mul_one q.y)).trans (Int.zero_sub q.y))
+      (Int.mul_zero q.z)).trans (Int.add_zero q.y.neg)
+  have jzLeft : Eq (((Vec3.mk Int.zero Int.one Int.zero).pure.mul q).z) q.x.neg :=
+    (Eq.map₂ Int.add
+      ((Eq.map₂ Int.sub
+        ((Eq.map₂ Int.add (Int.zero_mul q.z) (Int.zero_mul q.y)).trans (Int.add_zero Int.zero))
+        (Int.one_mul q.x)).trans (Int.zero_sub q.x))
+      (Int.zero_mul q.w)).trans (Int.add_zero q.x.neg)
+  have jzRight : Eq ((q.mul (Vec3.mk Int.zero Int.one Int.zero).pure).z) q.x :=
+    (Eq.map₂ Int.add
+      ((Eq.map₂ Int.sub
+        ((Eq.map₂ Int.add (Int.mul_zero q.w) (Int.mul_one q.x)).trans (Int.zero_add q.x))
+        (Int.mul_zero q.y)).trans (Int.sub_zero q.x))
+      (Int.mul_zero q.z)).trans (Int.add_zero q.x)
+  have hx := twoAxes_neg_eq_self_zero q.x (jzLeft.symm.trans ((congrArg Quaternion.z hj).trans jzRight))
+  have hySign : Eq q.y.neg q.y :=
+    (izLeft.symm.trans ((congrArg Quaternion.z hi).trans izRight)).symm
+  have hy := twoAxes_neg_eq_self_zero q.y hySign
+  have hz := twoAxes_neg_eq_self_zero q.z (iyLeft.symm.trans ((congrArg Quaternion.y hi).trans iyRight))
+  Quaternion.ext rfl hx hy hz
+
+private theorem twoAxes_ray_of_centralizes (a b : Quaternion) (ha : a.Nonzero) (hb : b.Nonzero)
+    (hi : Eq ((Vec3.mk Int.one Int.zero Int.zero).pure.mul (a.conj.mul b))
+      ((a.conj.mul b).mul (Vec3.mk Int.one Int.zero Int.zero).pure))
+    (hj : Eq ((Vec3.mk Int.zero Int.one Int.zero).pure.mul (a.conj.mul b))
+      ((a.conj.mul b).mul (Vec3.mk Int.zero Int.one Int.zero).pure)) : Ternion.RayEquiv a b :=
+  let A := Int.ofNat a.normSq
+  let Z := a.conj.mul b
+  let t := Z.w
+  have scalar : Eq Z (Quaternion.scalar t) := twoAxes_scalar_of_centralizes Z hi hj
+  have hc : a.conj.Nonzero := Quaternion.nonzero_of_normSq_ne_zero
+    (fun e => Quaternion.normSq_ne_zero ha ((Quaternion.normSq_conj a).symm.trans e))
+  have hZ : Z.Nonzero := Quaternion.nonzero_mul hc hb
+  have ht : Not (Eq t Int.zero) := fun e => (Quaternion.nonzero_iff_ne_zero Z).mp hZ
+    (scalar.trans (congrArg Quaternion.scalar e))
+  have hA : Not (Eq A Int.zero) := fun e => Quaternion.normSq_ne_zero ha (Int.ofNat_inj.mp e)
+  have left : Eq (a.mul Z) (Quaternion.scale t a) :=
+    (congrArg a.mul scalar).trans (Quaternion.mul_scalar t a)
+  have right : Eq (a.mul Z) (Quaternion.scale A b) :=
+    (Quaternion.mul_assoc a a.conj b).symm.trans
+      ((congrArg (fun q : Quaternion => q.mul b) (Quaternion.mul_conj_eq_normSq a)).trans
+        (Quaternion.scalar_mul A b))
+  Ternion.RayEquiv.intro ha hb t A ht hA (left.symm.trans right)
+
+private theorem twoAxes_cross_trans (R S T a b c : Int) (hS : Not (Eq S Int.zero))
+    (h : Eq (S.mul a) (R.mul b)) (g : Eq (T.mul b) (S.mul c)) :
+    Eq (T.mul a) (R.mul c) :=
+  have commute (x y z : Int) : Eq (x.mul (y.mul z)) (y.mul (x.mul z)) :=
+    (Int.mul_assoc x y z).symm.trans
+      ((congrArg (fun k : Int => k.mul z) (Int.mul_comm x y)).trans (Int.mul_assoc y x z))
+  Int.eq_of_mul_eq_mul_left hS
+    ((commute S T a).trans
+      ((congrArg T.mul h).trans
+        ((commute T R b).trans
+          ((congrArg R.mul g).trans (commute R S c)))))
+
+private theorem twoAxes_equiv_trans {u v w : RatVec3}
+    (h : RatVec3.Equiv u v) (g : RatVec3.Equiv v w) : RatVec3.Equiv u w :=
+  let R := Int.ofNat u.den
+  let S := Int.ofNat v.den
+  let T := Int.ofNat w.den
+  have hS : Not (Eq S Int.zero) := Int.ofNat_succ_ne_zero v.denPred
+  Vec3.ext
+    (twoAxes_cross_trans R S T u.num.x v.num.x w.num.x hS
+      (congrArg Vec3.x h) (congrArg Vec3.x g))
+    (twoAxes_cross_trans R S T u.num.y v.num.y w.num.y hS
+      (congrArg Vec3.y h) (congrArg Vec3.y g))
+    (twoAxes_cross_trans R S T u.num.z v.num.z w.num.z hS
+      (congrArg Vec3.z h) (congrArg Vec3.z g))
+
+private theorem twoAxes_ad_of_ray (a b : Quaternion) (ha : a.Nonzero) (hb : b.Nonzero)
+    (h : Ternion.RayEquiv a b) (v : RatVec3) : RatVec3.Equiv (Ad a v) (Ad b v) :=
+  h.right.right.elim (fun k witness => witness.elim (fun l e =>
+    have same : RatVec3.Equiv (Ad (Quaternion.scale k a) v) (Ad (Quaternion.scale l b) v) :=
+      RatVec3.equiv_of_eq (congrArg (fun p : Quaternion => Ad p v) e.right.right)
+    twoAxes_equiv_trans (Eq.symm (ad_scale a ha k e.left v))
+      (twoAxes_equiv_trans same (ad_scale b hb l e.right.left v))))
+
+/-- Two labelled signed adjoint axes determine every nonzero integer rotor up to its rational ray. -/
+theorem ad_two_axes_iff_ray_equiv (a b : Quaternion)
+    (ha : a.Nonzero) (hb : b.Nonzero) :
+    Iff
+      (And
+        (RatVec3.Equiv
+          (Ad a (RatVec3.ofInt (Vec3.mk Int.one Int.zero Int.zero)))
+          (Ad b (RatVec3.ofInt (Vec3.mk Int.one Int.zero Int.zero))))
+        (RatVec3.Equiv
+          (Ad a (RatVec3.ofInt (Vec3.mk Int.zero Int.one Int.zero)))
+          (Ad b (RatVec3.ofInt (Vec3.mk Int.zero Int.one Int.zero)))))
+      (Ternion.RayEquiv a b) :=
+  Iff.intro
+    (fun h => twoAxes_ray_of_centralizes a b ha hb
+      (twoAxes_centralizes a b ha hb (Vec3.mk Int.one Int.zero Int.zero) h.left)
+      (twoAxes_centralizes a b ha hb (Vec3.mk Int.zero Int.one Int.zero) h.right))
+    (fun h => And.intro
+      (twoAxes_ad_of_ray a b ha hb h (RatVec3.ofInt (Vec3.mk Int.one Int.zero Int.zero)))
+      (twoAxes_ad_of_ray a b ha hb h (RatVec3.ofInt (Vec3.mk Int.zero Int.one Int.zero))))
 
 end Geometry.Cayley3D
 end Omega
