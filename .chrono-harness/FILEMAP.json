@@ -9877,6 +9877,18 @@
       ]
     },
     {
+      "path": "src/OmegaMath/Projective/Circle/ProbeOverlap.lean",
+      "owner": "omega",
+      "surface": "product",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "test-execution",
+          "to": "test:omega-audit"
+        }
+      ]
+    },
+    {
       "path": "src/OmegaMath/Ternion/Heap.lean",
       "owner": "omega",
       "surface": "product",
