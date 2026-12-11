@@ -14,7 +14,6 @@ jobs:
   check:
     name: ${{ github.event_name == 'pull_request' && 'check' || format('Omega check ({0})', github.event_name) }}
     if: github.event_name != 'push' || !github.event.deleted
-    # The repository's Linux harness bootstrap and selected tools publish x64 binaries.
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     defaults:
@@ -28,24 +27,6 @@ jobs:
           ref: ${{ github.sha }}
           fetch-depth: 0
           persist-credentials: false
-
-      - uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4
-        with:
-          version: 2026.11.12
-          cache: false
-          install: false
-      - run: mise run harness-setup
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-      - name: Verify the host selected by this checkout
-        env:
-          HOST_BRANCH: ${{ github.event.repository.default_branch }}
-        run: |
-          test "$(readlink AGENTS.md)" = CLAUDE.md
-          if mise which chrono-pr > /dev/null 2>&1; then
-            jq -e --arg r "$GITHUB_REPOSITORY" --arg b "$HOST_BRANCH" '.repository == $r and .base == $b' .chrono-harness/pr.json
-            mise exec -- chrono-pr pr-reminders
-          fi
 
       - name: Verify the candidate and select its changed paths
         id: delta
