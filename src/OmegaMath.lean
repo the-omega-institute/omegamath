@@ -74,6 +74,7 @@ public import OmegaMath.Matrix.UnitRelabeling
 public import OmegaMath.Projective
 public import OmegaMath.Projective.Basic
 public import OmegaMath.Projective.Circle
+public import OmegaMath.Projective.Circle.ProbeOverlap
 public import OmegaMath.Ternion.Heap
 public import OmegaMath.Topology.SimplicialCoboundary
 public import OmegaMath.Witnesses.FlagshipWitnesses
