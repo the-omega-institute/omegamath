@@ -113,6 +113,78 @@ class StrictSchedulingTests(unittest.TestCase):
                               run.call_args_list)
 
 
+
+class OfficialAxiomReportTests(unittest.TestCase):
+    def setUp(self):
+        self.workspace = Path(self.enterContext(tempfile.TemporaryDirectory())).resolve()
+        self.pure = "OmegaChecks.Portable.Pure"
+        self.hosted = "OmegaChecks.Portable.Hosted"
+        basis = "OmegaMathlib.Test"
+        graph = {
+            basis: set(),
+            self.pure: {basis},
+            self.hosted: {basis},
+            portable.CERTIFICATE: set(),
+            portable.HOSTED_CERTIFICATE: set(),
+            "OmegaChecks.InitCompiler": set(),
+            "OmegaChecks.InitPort.Hosted": set(),
+            "OmegaChecks.Portable.Exports": set(),
+        }
+        sources = {name: self.workspace / (name + ".lean") for name in graph}
+        for path in sources.values():
+            path.touch()
+        self.report = self.workspace / ".lake/build/omega-checks/selected-official-axioms.json"
+        self.enterContext(patch.multiple(
+            portable, ROOT=self.workspace, MATHLIB=self.workspace, SRC=self.workspace,
+        ))
+        self.enterContext(patch.object(portable, "output", return_value="/compiler/bin/lean"))
+        self.enterContext(patch.object(portable, "import_graph",
+                                      side_effect=[(sources, graph), ({basis: sources[basis]}, {})]))
+        self.enterContext(patch.object(portable, "reference_packages", return_value=set()))
+        self.enterContext(patch.object(portable, "source_fingerprint", return_value=("unchanged",)))
+        self.enterContext(patch.object(portable, "backend_artifacts", return_value="/artifacts"))
+        self.enterContext(patch.object(portable, "backend_plan", return_value={"mathlibOnly": {}, "declarations": []}))
+        self.enterContext(patch.object(portable, "host_modules", return_value={self.hosted}))
+        self.enterContext(patch.object(portable, "foundation_files", return_value=[]))
+        self.enterContext(patch.object(portable, "fingerprint", return_value="projection-key"))
+        self.enterContext(patch.object(portable, "make_view"))
+        self.enterContext(redirect_stdout(StringIO()))
+
+    def check_reports(self, pure_rows, hosted_rows):
+        groups = {"--consumer": pure_rows, "--hosted-consumer": hosted_rows}
+        compared = []
+
+        def execute(command, *, cwd, env, check):
+            self.assertTrue(check)
+            if command[0] == portable.AUDIT:
+                compared.append(command[1])
+                path = Path(env["OMEGA_OFFICIAL_AXIOM_REPORT"])
+                path.write_text(json.dumps({"declarations": groups[command[1]]}))
+            return subprocess.CompletedProcess(command, 0)
+
+        with patch.object(subprocess, "run", side_effect=execute):
+            portable.check([self.pure, self.hosted], "both", basis_roots=())
+        self.assertEqual(compared, ["--consumer", "--hosted-consumer"])
+
+    def test_same_name_from_different_modules_is_retained_and_sorted(self):
+        hosted = {"name": "Shared.f.eq_1", "module": self.hosted, "axioms": ["propext"]}
+        pure = {"name": "Shared.f.eq_1", "module": self.pure, "axioms": []}
+        self.check_reports([pure], [hosted, pure])
+        report = json.loads(self.report.read_text())
+        self.assertEqual(report, {
+            "backend": "mathlib",
+            "consumerModules": [self.hosted, self.pure],
+            "declarations": [hosted, pure],
+            "mathlibOnly": {},
+        })
+
+    def test_conflicting_measurement_for_same_module_is_rejected(self):
+        pure = {"name": "Shared.f.eq_1", "module": self.pure, "axioms": []}
+        with self.assertRaisesRegex(RuntimeError, "inconsistent official axiom measurement"):
+            self.check_reports([pure], [{**pure, "axioms": ["propext"]}])
+        self.assertFalse(self.report.exists())
+
+
 class ArtifactStagingTests(unittest.TestCase):
     def setUp(self):
         self.workspace = Path(self.enterContext(tempfile.TemporaryDirectory())).resolve()
