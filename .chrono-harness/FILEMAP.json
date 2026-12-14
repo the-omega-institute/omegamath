@@ -41,6 +41,17 @@
       }
     },
     {
+      "path": ".chrono-harness/USAGE.zh-CN.md",
+      "owner": "host",
+      "surface": "documentation",
+      "cost": "unmeasured",
+      "edges": [],
+      "verification": {
+        "role": "data",
+        "roots": []
+      }
+    },
+    {
       "path": ".chrono-harness/check-template-host.sh",
       "owner": "host",
       "surface": "product",
@@ -160,6 +171,17 @@
       }
     },
     {
+      "path": ".chrono-harness/licenses/methodology-attribution.zh-CN.md",
+      "owner": "host",
+      "surface": "documentation",
+      "cost": "unmeasured",
+      "edges": [],
+      "verification": {
+        "role": "data",
+        "roots": []
+      }
+    },
+    {
       "path": ".chrono-harness/licenses/trureturing-Apache-2.0.txt",
       "owner": "host",
       "surface": "documentation",
@@ -195,6 +217,13 @@
     },
     {
       "path": ".chrono-harness/release-files.md",
+      "owner": "host",
+      "surface": "documentation",
+      "cost": "unmeasured",
+      "edges": []
+    },
+    {
+      "path": ".chrono-harness/release-files.zh-CN.md",
       "owner": "host",
       "surface": "documentation",
       "cost": "unmeasured",
@@ -242,6 +271,17 @@
     },
     {
       "path": ".chrono-harness/verification/README.md",
+      "owner": "host",
+      "surface": "documentation",
+      "cost": "unmeasured",
+      "edges": [],
+      "verification": {
+        "role": "data",
+        "roots": []
+      }
+    },
+    {
+      "path": ".chrono-harness/verification/README.zh-CN.md",
       "owner": "host",
       "surface": "documentation",
       "cost": "unmeasured",
@@ -620,6 +660,17 @@
       }
     },
     {
+      "path": "README.zh-CN.md",
+      "owner": "host",
+      "surface": "documentation",
+      "cost": "unmeasured",
+      "edges": [],
+      "verification": {
+        "role": "data",
+        "roots": []
+      }
+    },
+    {
       "path": "checks/mathlib/.gitignore",
       "owner": "host",
       "surface": "product",
@@ -726,6 +777,13 @@
       "edges": []
     },
     {
+      "path": "docs/release.zh-CN.md",
+      "owner": "host",
+      "surface": "documentation",
+      "cost": "unmeasured",
+      "edges": []
+    },
+    {
       "path": "lake-manifest.json",
       "owner": "omega",
       "surface": "product",
@@ -763,6 +821,13 @@
     },
     {
       "path": "skills/omega-math-migration/SKILL.md",
+      "owner": "host",
+      "surface": "documentation",
+      "cost": "unmeasured",
+      "edges": []
+    },
+    {
+      "path": "skills/omega-math-migration/SKILL.zh-CN.md",
       "owner": "host",
       "surface": "documentation",
       "cost": "unmeasured",
@@ -4166,6 +4231,18 @@
     },
     {
       "path": "src/OmegaChecks/InitPort/README.md",
+      "owner": "omega-audit",
+      "surface": "documentation",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "test-execution",
+          "to": "test:omega-audit"
+        }
+      ]
+    },
+    {
+      "path": "src/OmegaChecks/InitPort/README.zh-CN.md",
       "owner": "omega-audit",
       "surface": "documentation",
       "cost": "unmeasured",
@@ -10058,6 +10135,13 @@
     },
     {
       "path": "src/README.md",
+      "owner": "host",
+      "surface": "documentation",
+      "cost": "unmeasured",
+      "edges": []
+    },
+    {
+      "path": "src/README.zh-CN.md",
       "owner": "host",
       "surface": "documentation",
       "cost": "unmeasured",

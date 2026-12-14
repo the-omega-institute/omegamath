@@ -1,13 +1,17 @@
-# 派生指令的来源、修改与许可
+# Sources, changes and licensing for the derived instructions
 
-**本仓的指令经过修改、泛化和翻译，并非原指南的原样副本。** 原作版权为 Copyright 2026 The Omega Institute，采用 Apache License 2.0。[许可全文](trureturing-Apache-2.0.txt)提供中文译文，并完整保留原文和版权声明。
+**English** | [简体中文](methodology-attribution.zh-CN.md)
 
-来源为 [trureturing 在固定提交中的 CLAUDE.md](https://github.com/the-omega-institute/trureturing/blob/55f7968bb03b1422298d80fc65ac5291db9ad682/CLAUDE.md)。该提交的根目录没有 NOTICE 文件。历史逐条迁移记录归 Git／PR，不参与当前指令生成。
+**The instructions in this repository have been modified, generalized and translated.** The original work is Copyright 2026 The Omega Institute, licensed under the Apache License 2.0. The [full license](trureturing-Apache-2.0.txt) includes a Chinese translation and preserves the complete original text and copyright notice.
 
-本说明适用于 `assets/instructions/catalog.json`、采用该目录的宿主所选择的派生规则，以及生成的根指南、完整方法指南和重复故障诊断技能。生成文件的说明包含修改和版权声明。当前内容所有者和采用边界见[来源与采用说明](https://github.com/ChronoAIProject/chrono-harness/blob/5f6892dfa2f73675a84e4ebdc3b06eb83b824d6e/docs/methodology-extraction.md)。
+The source is [CLAUDE.md at a fixed trureturing commit](https://github.com/the-omega-institute/trureturing/blob/55f7968bb03b1422298d80fc65ac5291db9ad682/CLAUDE.md). That commit had no NOTICE file at the repository root. Git history and pull requests record the migration of individual rules. The generator does not use those records.
 
-修改移除了原项目身份、数学准入和治理制度、专用工具及配额，将共同要求拆成可复用的中英文规则，再适配到当前用户要求的自主工作、明确登记模式。英文文本由作者提供，生成器不做翻译。
+This notice covers `assets/instructions/catalog.json`, the derived rules that hosts select from that catalog, and the generated root guide, full methodology guide and skill for diagnosing recurring failures. Generated files include change and copyright notices. The [source and adoption notes](https://github.com/ChronoAIProject/chrono-harness/blob/5f6892dfa2f73675a84e4ebdc3b06eb83b824d6e/docs/methodology-extraction.md) describe current ownership and the scope of adoption.
 
-分发这些派生指令资产、生成指南，或内含这些内容的二进制时，须随附许可与来源说明。复制二进制后无需源码即可运行的测试，不免除随附许可义务。准备迁移时未发现 chrono-harness 整仓的 LICENSE 或许可元数据；这里的声明不给整个项目、Rust 实现、其他宿主内容或第三方包授予或更换许可。
+The changes removed the original project’s identity, mathematical admission criteria, governance, specialized tools and quotas. They split shared requirements into reusable English and Chinese rules and adapted them to the requested model of autonomous work and explicit registration. The author provided the English text. The generator does not translate it.
 
-这是供选择阅读的法律与来源资料，不是宿主政策源或运行输入，也不声称机器已证明翻译含义等价或已实施通用规则检查。
+When distributing the derived instruction assets, generated guides or binaries containing them, include the license and attribution notice. This obligation also applies when tests can run from a copied binary without the source. During migration, the authors found no repository-wide LICENSE file or license metadata for chrono-harness. This notice grants or changes no license for the project as a whole, its Rust implementation, other host content or third-party packages.
+
+This document provides optional legal and source information. It has no role in host policy or runtime inputs. It makes no claim that software has proved the translations equivalent or enforced the general rules.
+
+Return to the [maintainer guide](../USAGE.md).

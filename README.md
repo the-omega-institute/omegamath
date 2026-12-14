@@ -1,16 +1,18 @@
 # OmegaMath
 
-OmegaMath 是一个只依赖 Lean 4.35.0 工具链的数学库。发布包包含 `OmegaInit`、`OmegaMathlib` 和 `OmegaMath`。CI 在独立的 Lake 工作区中用固定版本的 Mathlib 对照公开接口，并用严格基础重放证明。[工具链](lean-toolchain) · [产品依赖锁](lake-manifest.json) · [对照工作区](checks/mathlib/lakefile.toml)
+**English** | [简体中文](README.zh-CN.md)
 
-## 构建和导入
+OmegaMath is a mathematics library for Lean 4.35.0. You can build and import it with the [pinned Lean toolchain](lean-toolchain) alone. The [Lake manifest](lake-manifest.json) has no external packages.
 
-安装指定版本的 Lean 后，从仓库根目录构建。
+## Build and import
+
+Install the pinned toolchain and run this command from the repository root.
 
 ```sh
 lake build
 ```
 
-Lean 文件可直接导入所需模块。例如下面的证明使用 OmegaMath 的自然数乘法定理。
+Import the module you need in your Lean file. This example proves that the square of a product of natural numbers is the product of their squares.
 
 ```lean
 prelude
@@ -21,8 +23,17 @@ example (a k : Omega.Nat) :
   Omega.Nat.square_mul a k
 ```
 
-`src/OmegaMath/` 保存可以在纯 Lean 工具链上使用的数学。`OmegaInit` 提供 Lean Init 接口，`OmegaMathlib` 提供已独立实现的 Mathlib 子集。需要 Mathlib 的宿主证明位于 trureturing 的 `D5.*`。维护者可在独立工作区运行 Mathlib 对照。[架构与验证说明](src/README.md) · [发布与下游安装](docs/release.md)
+The release includes three libraries. `OmegaInit` exposes Lean's Init interfaces. `OmegaMathlib` implements a subset of Mathlib in pure Lean. `OmegaMath` contains the project mathematics in `src/OmegaMath/`.
 
-## 来源与许可
+CI compares public interfaces against a pinned Mathlib in a [separate Lake workspace](checks/mathlib/lakefile.toml) and replays proofs on the strict foundations. Host proofs that require Mathlib live in the `D5.*` modules of trureturing.
 
-本库从 The Omega Institute 的 trureturing 项目提取，迁移基线为 `f0efd769822c578f4467c2a9e7e590e2ea219d8d`。源码保留原版权声明并使用 Apache License 2.0。[原始源码](https://github.com/the-omega-institute/trureturing/tree/f0efd769822c578f4467c2a9e7e590e2ea219d8d/src) · [许可](LICENSE)
+## Guides
+
+- [Releases and downstream installation](docs/release.md) covers pinning a version, verifying an archive and importing it into another project.
+- [Architecture and verification](src/README.md) covers the six volumes, backend selection and kernel audits.
+- [Migration guide](skills/omega-math-migration/SKILL.md) explains how to port Lean Init or Mathlib declarations and verify correspondence.
+- [Maintainer guide](.chrono-harness/USAGE.md) explains how to set up repository tools and check pull requests.
+
+## Source and license
+
+OmegaMath was extracted from The Omega Institute's [trureturing source tree](https://github.com/the-omega-institute/trureturing/tree/f0efd769822c578f4467c2a9e7e590e2ea219d8d/src) at commit `f0efd769822c578f4467c2a9e7e590e2ea219d8d`. The source retains its original copyright notices and is distributed under the [Apache License 2.0](LICENSE).

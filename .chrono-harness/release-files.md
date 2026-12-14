@@ -1,6 +1,10 @@
 # OmegaMath release files
 
+**English** | [简体中文](release-files.zh-CN.md)
+
 The OmegaMath release maintainer owns these files and dispatches the release after an independent full check on the dev source commit. Downstream Lake projects use the resulting source pin and archive digest.
+
+See the [release guide](../docs/release.md) for installation and publication steps.
 
 | File | Inputs and dependencies | Operation and consumer | Cost |
 | --- | --- | --- | --- |
@@ -11,8 +15,8 @@ The OmegaMath release maintainer owns these files and dispatches the release aft
 | `.github/scripts/omegamath-release-build.sh` | Public source, root Lake config and lock, installed Lean from `lean-toolchain`, Linux network namespace or macOS sandbox | Run from the checkout root with `--public` for the CI build and downstream import or with a new absolute output directory to pack and verify a native archive. Both modes run offline from clean workspaces and exit nonzero on failure. The publish job consumes the verified Linux arm64 archive. | The v0.2.0 Linux archive occupied 40,648,570 bytes. |
 | `.github/scripts/omegamath-release.py` | GitHub Actions run and attempt, source commit, staged or published Linux arm64 RC archive, standard GitHub Actions token | Verify independent CI, publish the release, and read back the tag and SHA-256 digests. Downstream projects consume the published manifest and Linux archive. | One upload per asset for each new release, plus one RC asset download for stable. |
 | `.github/scripts/test-omegamath-release.py` | Release gate, mocked Actions run, job and step records, and mocked RC downloads | CI checks the full-check gate, the single Linux arm64 archive and byte-identical RC promotion. | Local Python unit tests. |
-| `docs/release.md` | Lake configuration and the workflow’s release assets | Document release dispatch, downstream pinning and archive verification for maintainers and consumers. | No execution cost. |
-| `.chrono-harness/release-files.md` | Release workflow, scripts and documentation | Register release operations and their consumers for the release maintainer. | No execution cost. |
+| `docs/release.md` and `docs/release.zh-CN.md` | Lake configuration and the workflow’s release assets | Document release dispatch, downstream pinning and archive verification for maintainers and consumers. | No execution cost. |
+| `.chrono-harness/release-files.md` and `.chrono-harness/release-files.zh-CN.md` | Release workflow, scripts and documentation | Register release operations and their consumers for the release maintainer. | No execution cost. |
 | `src/OmegaBuild/Plan.lean` | Pinned Lean kernel, official compiled imports and backend markers | Produce ordered backend decisions and transitive axiom evidence for downstream workers. The public build and full comparison exercise this producer. | Depends on the requested import closure. |
 | `src/OmegaChecks/check.py` | Pinned strict and reference builds, the public planner and the Lean fixture below | Run the registered full Omega check and include the planner regression before the library comparisons. | Includes a small fixture compile and planner invocation. |
 | `checks/mathlib/fixtures/backend-plan/PlannerFixture.lean` | Root package marker command and pinned Lean | Supply compiled constructor cycles and hidden axiom dependencies to the full check. | One Lean module. |
