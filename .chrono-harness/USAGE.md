@@ -1,10 +1,22 @@
-# 使用说明
+# OmegaMath maintainer guide
 
-在仓库根目录运行 `mise trust` 和 `mise run harness-setup`。绿色模板默认在每次安装时为所选工具查询 GitHub Releases，按公开发布时间选择最新正式版，并校验当前平台的 SHA-256。安装通道适用于任意分支与直接检出的提交。Rust 和 Verus 使用模板登记的配套版本。安装成功后取得的版本和 Linux、macOS SHA-256 存在 `.chrono-harness/state/tool-selection/versions.toml`。检出中的 `.config/mise/conf.d/selected-chrono-harness.toml` 为 mise 提供对应的下载地址。读取 GitHub 分页失败时，安装器退出并保留上次成功的选版。
+**English** | [简体中文](USAGE.zh-CN.md)
 
-### 保存各工具的版本选择
+See the [OmegaMath home page](../README.md) to build and import the library. This guide covers repository tools, pull requests and updates.
 
-首次准备完成后，在干净的 Git 工作区运行 Copier 更新。下面的命令把仓库默认值设为最新测试版，让 `chrono-pr` 跟随最新正式版，并把 `chrono-diagnostics` 固定到 `v0.1.0`。其余已选工具跟随仓库默认值。
+## First setup
+
+Run `mise trust` and `mise run harness-setup` from the repository root. By default, each installation queries GitHub Releases for the selected tools, picks the latest stable releases by publication time and checks each download’s SHA-256 for the current platform. The same channels work on branches and detached commits. Rust and Verus use the versions paired by the template.
+
+After a successful selection, `.chrono-harness/state/tool-selection/versions.toml` records the versions and SHA-256 digests for Linux and macOS. The checkout’s `.config/mise/conf.d/selected-chrono-harness.toml` supplies the download URLs to mise. If a GitHub page cannot be read, the installer exits and preserves the last successful selection.
+
+First setup uses Git, mise and system commands. The template identifies the GitHub repository and default branch from `origin`, then runs `prepare-template` with the verified `chrono-host-bootstrap`. If you disabled that tool, setup installs a temporary copy from the bundled recipe, verifies its digest and removes it after use. See [First setup verification](verification/README.md).
+
+This repository adopts all upstream rules by default. Select rules by ID in `.chrono-harness/rules.json`. After setup, read the selected rules and local instructions in [CLAUDE.md](../CLAUDE.md). See also [Instruction sources and licensing](licenses/methodology-attribution.md).
+
+## Save tool versions
+
+After first setup, run Copier in a clean Git working tree. This example selects the latest preview by default, keeps `chrono-pr` on the latest stable release and pins `chrono-diagnostics` to `v0.1.0`. Other selected tools follow the repository default.
 
 ```sh
 uvx --from copier==9.19.1 copier update --defaults --vcs-ref :current: \
@@ -14,40 +26,40 @@ uvx --from copier==9.19.1 copier update --defaults --vcs-ref :current: \
 mise run harness-setup
 ```
 
-把 Copier 更新的答案和生成文件一并提交，其他检出和 CI 就会使用相同的选择。`tool_versions` 的键是工具命令名，每个值都可以是 `stable`、`preview` 或精确的发行标签。`tool_install_channels` 还支持 `pinned`，用来读取仓库的固定配方。[固定配方](../.config/mise/conf.d/chrono-harness.toml)
+Commit the updated Copier answers and generated files together so other checkouts and CI use the same selections. In `tool_versions`, use tool command names as keys and `stable`, `preview` or exact release tags as values. Set `tool_install_channels` to `pinned` to read the repository’s [pinned recipe](../.config/mise/conf.d/chrono-harness.toml).
 
-要临时让全部已选组织工具跟随最新测试版，在仓库根目录运行 `CHRONO_TOOL_CHANNEL=preview mise run harness-setup`。下次运行普通的 `mise run harness-setup` 会再次采用保存的逐工具选择和仓库默认值。`CHRONO_TOOL_CHANNEL` 也接受 `stable` 或完整标签；每个已选工具都须提供对应发行。用 `mise current` 查看实际安装的版本。
+For a one-time preview of all selected organization tools, run `CHRONO_TOOL_CHANNEL=preview mise run harness-setup` at the repository root. The next ordinary `mise run harness-setup` uses the saved overrides and repository default again. `CHRONO_TOOL_CHANNEL` also accepts `stable` or a full tag. Every selected tool must provide the requested release. Run `mise current` to see the installed versions.
 
-在 mise 配置的 `[settings]` 中设置 `disable_tools = ["http:chrono-cache"]` 可停用对应工具，再次运行安装即生效。
+To disable a tool, set `disable_tools = ["http:chrono-cache"]` under `[settings]` in the mise configuration and run setup again.
 
-首次准备宿主使用 Git、mise 和系统命令。模板会从 origin 识别 GitHub 仓库及其默认分支，再用本次核验过的 `chrono-host-bootstrap` 执行 `prepare-template`。若用户禁用该工具，首次准备仍会从随附配方临时安装一份，校验摘要并在用完后删除。
+## Pull requests and roadmap
 
-本仓默认接纳全部上游规则，可在 `.chrono-harness/rules.json` 按 ID 选择。安装后即可从根 [CLAUDE.md](../CLAUDE.md) 阅读本仓选中的规则与追加说明。
+Run `mise exec -- chrono-pr pr-reminders` to see local reminders, then query GitHub with `mise exec -- chrono-pr pr-status --pr NUMBER --head-sha SHA`.
 
-用 `mise exec -- chrono-pr pr-reminders` 查看本地提醒，再运行 `mise exec -- chrono-pr pr-status --pr NUMBER --head-sha SHA` 查询 GitHub。
+`chrono-pr` uses `origin` for the repository and target branch. The platform event or remote Git HEAD identifies the default branch. Configure required checks and timeouts in `.chrono-harness/pr-policy.json`.
 
-chrono-pr 的仓库和目标分支来自 origin。平台提供的事件或 Git 远端 HEAD 决定默认分支。PR 查询的必需检查与时限可在 `.chrono-harness/pr-policy.json` 配置。
+Open a GitHub issue to use the repository roadmap. The issue and milestone workflow follows the default branch. Set `version` in `.chrono-harness/release.json` to group issues by release.
 
-新建 GitHub Issue 即可使用随仓路线图。默认的 Issue 和里程碑工作流跟随本仓默认分支；登记 `.chrono-harness/release.json` 的 `version` 后，路线图可按该版本归集事项。
+## Retain local check results
 
-本地检查使用 runner 保管原件的仓库，可在首次 setup 并提交宿主配置后，从仓库根目录运行以下命令。选装后再次运行 `mise run harness-setup`，将生成的宿主保留策略提交到仓库。
+If your runner stores the original local check results, complete first setup and commit the host configuration before running the following command at the repository root. Then run `mise run harness-setup` again and commit the generated retention policy.
 
 ```sh
 uvx --from copier==9.19.1 copier update --defaults --vcs-ref :current: --answers-file .chrono-harness/template-answers.yml -d local_check_retention=true
 ```
 
-若最后一次成功的本地完整检查报告也应到期，在同一条命令加上 `-d 'expire_local_check_slots=[".chrono-harness/state/collection/check.json"]'`，将示例路径换成本仓登记的实际报告路径。默认列表为空。需要长期使用的结果应在窗口内转入持久存储。
+To expire the last successful full local report too, add `-d 'expire_local_check_slots=[".chrono-harness/state/collection/check.json"]'` to the same command. Replace the example path with the registered report path. The list defaults to empty. Move results you need long term to durable storage before they expire.
 
-## 依赖更新
+## Dependency updates
 
-从绿色按钮新建的仓库每天检查 GitHub Actions，并将更新目标设为仓库当前的默认分支。在 GitHub 仓库设置中开启 **Allow auto-merge**，并为该分支指定实际 PR 状态检查为必需，Dependabot PR 便会在检查通过后自动合并。
+Repositories created from the GitHub template check GitHub Actions dependencies daily and target the current default branch. Enable **Allow auto-merge** in repository settings and require the actual PR status checks on that branch so Dependabot PRs merge automatically after checks pass.
 
-在新仓运行首次 `mise run harness-setup`，提交生成的仓库和分支设置，再调整依赖更新。Copier 的 `dependabot_updates` 接受原生 v2 更新列表。每项使用 `package-ecosystem`、`directory` 或 `directories` 和 `schedule`；例如将现有 `schedule.interval` 从 `daily` 改为 `weekly`。将你要采用的完整列表写入一个 YAML 数据文件，顶层字段为 `dependabot_updates`，然后运行：
+In a new repository, run `mise run harness-setup` and commit the generated repository and branch settings before changing dependency updates. Copier accepts a native Dependabot v2 update list in `dependabot_updates`. Each entry specifies `package-ecosystem`, `directory` or `directories`, and `schedule`. For example, change `schedule.interval` from `daily` to `weekly`. Put the complete list under the top-level key `dependabot_updates` in `updates.yml` and run the following command.
 
 ```sh
 uvx --from copier==9.19.1 copier update --defaults --vcs-ref :current: --answers-file .chrono-harness/template-answers.yml --data-file updates.yml
 ```
 
-要保留依赖更新 PR 并手动合并，在数据文件中设置 `dependabot_auto_merge: false`。要停用定期版本更新，设置 `dependabot_updates: []`。检查并提交生成的 `.github/dependabot.yml`、`.github/workflows/dependabot-auto-merge.yml` 和模板答案的变更。GitHub 的安全更新可在仓库设置中单独管理。
+Set `dependabot_auto_merge: false` in the data file to keep update PRs for manual merging. Set `dependabot_updates: []` to disable scheduled version updates. Review and commit changes to `.github/dependabot.yml`, `.github/workflows/dependabot-auto-merge.yml` and the template answers. Manage security updates separately in GitHub repository settings.
 
-逐文件登记见 [FILEMAP.json](FILEMAP.json)。Lean 库与内核审计使用 lean-toolchain 选择的工具链，具体检查见 src/README.md。
+[FILEMAP.json](FILEMAP.json) records individual files. The Lean library and kernel audit use the toolchain selected by `lean-toolchain`. See [Architecture and verification](../src/README.md) for checks and [Release files and responsibilities](release-files.md) for release operations.

@@ -1,5 +1,7 @@
 # OmegaMath releases
 
+**English** | [简体中文](release.zh-CN.md)
+
 Pin the OmegaMath source by its full Git commit and the Lake archive by its SHA-256 digest. Both are recorded in `omegamath-release.json` on the release. Use the toolchain recorded in the same manifest. The root Lake manifest has no external packages.
 
 Starting with v0.2.1, each release contains one Lake archive, `omegamath-aarch64-unknown-linux-gnu.tar.gz`. Linux arm64 CI builds it offline with the pinned Lean toolchain. It contains the compiled Lean modules, generated C and the native Linux `omegaBackendPlan` executable. Linux arm64 and macOS arm64 consumers use the same archive. Mathlib is used for the independent comparison in `checks/mathlib`. [OmegaMath releases](https://github.com/the-omega-institute/omegamath/releases)
@@ -73,3 +75,5 @@ gh workflow run release.yml --repo the-omega-institute/omegamath --ref "$RC" \
 ~~~
 
 The stable job downloads and verifies the RC assets, including the manifest, and publishes the same bytes. Both publication paths upload to a draft, verify GitHub’s asset digests and read back the published tag commit and assets. A retry can resume a matching draft. For an RC publish-job retry, the original Actions artifacts are available for seven days. Existing published tags and assets are verified against the intended release bytes.
+
+[OmegaMath home](../README.md) · [Release files and responsibilities](../.chrono-harness/release-files.md)

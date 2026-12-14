@@ -1,12 +1,20 @@
-# Omega 数学模块的架构与验证
+# OmegaMath architecture and verification
 
-运行 `lake build` 或从下游导入 `OmegaMath` 时，根包只需要固定版本的 Lean 工具链，Lake 依赖锁的 `packages` 为空。`src/OmegaInit` 导出官方 Lean Init 的名称，因此发布库中的 `Omega.Nat` 与 Lean 的 `Nat` 是同一类型。`src/OmegaMathlib` 用纯 Lean 实现所需的计算与定理，`src/OmegaMath` 提供六卷项目数学。[根包配置](../lakefile.toml) · [依赖锁](../lake-manifest.json) · [自然数接口](OmegaInit/Prelude.lean)
+**English** | [简体中文](README.zh-CN.md)
 
-CI 在独立的 `checks/mathlib` Lake 工作区固定 Mathlib 版本。其中的六个 `OmegaMathlib` 参考模块导出对应的 Mathlib 声明，用于核对同一份项目数学源码。严格后端另从 `strict/OmegaInit` 和 `strict/OmegaMathlib` 编译基础实现，在空内核中重放选中的证明并检查传递公理。核验程序和混合消费示例位于 `src/OmegaChecks`。[Mathlib 对照工作区](../checks/mathlib/lakefile.toml) · [严格构建](OmegaChecks/strict_lake.py)
+[Back to OmegaMath](../README.md)
 
-## 选择编译后端
+The root package needs only the pinned Lean toolchain to run `lake build` or to support downstream imports of `OmegaMath`. The `packages` array in the Lake lockfile is empty. The modules in `src/OmegaInit` re-export names from Lean’s official Init library, so the released `Omega.Nat` is Lean’s `Nat`. The library in `src/OmegaMathlib` implements the required computations and theorems in pure Lean. The six volumes of project mathematics live in `src/OmegaMath`.
 
-从根包导入 `OmegaMathlib` 即可使用已移植的接口。下面的例子直接使用 `OmegaMath` 的自然数乘法定理，CI 也会以 Mathlib 参考接口和严格基础核对共享代码。
+[Root package](../lakefile.toml) · [Lockfile](../lake-manifest.json) · [Natural numbers](OmegaInit/Prelude.lean)
+
+CI pins Mathlib in a separate Lake workspace, `checks/mathlib`. Six reference modules in its `OmegaMathlib` namespace re-export the corresponding Mathlib declarations so CI can check the same project sources against them. The strict backend compiles its own foundations from `strict/OmegaInit` and `strict/OmegaMathlib`, replays selected proofs in an empty kernel and checks their transitive axiom dependencies. See `src/OmegaChecks` for the verifiers and examples that use both libraries.
+
+[Mathlib workspace](../checks/mathlib/lakefile.toml) · [Strict build](OmegaChecks/strict_lake.py)
+
+## Choose a backend
+
+Import `OmegaMathlib` from the root package to use the ported interfaces. The following example uses a natural number multiplication theorem directly from `OmegaMath`. CI checks shared code against both the Mathlib reference interfaces and the strict foundations.
 
 ```lean
 prelude
@@ -16,7 +24,7 @@ example (a k : Omega.Nat) : Omega.Eq ((a.mul k).mul (a.mul k)) ((a.mul a).mul (k
   Omega.Nat.square_mul a k
 ```
 
-依赖 Mathlib 或其下游证明的宿主数学放在 trureturing 的 `D5.*` 模块。例如，D5 可以直接把 `Omega.Nat` 传给 Mathlib 的阶乘函数。需要标明只走官方后端时，导入 `OmegaBuild.Commands`，在所有 import 之后、数学声明之前写一次 `compile_only_with_mathlib`。
+In trureturing, put proofs that depend directly or indirectly on Mathlib in `D5.*` modules. For example, D5 can pass an `Omega.Nat` directly to Mathlib’s factorial function. To restrict a module to the official backend, import `OmegaBuild.Commands` and write `compile_only_with_mathlib` once, after all imports and before any mathematical declarations.
 
 ```lean
 import OmegaBuild.Commands
@@ -28,24 +36,24 @@ compile_only_with_mathlib
 example (n : Omega.Nat) : Nat := Nat.factorial n
 ```
 
-编译器会记录这个标记。核验器沿导入链将该 D5 模块及其下游列为只走官方后端，共同上游和独立分支仍可双编。移除最后一个标记后，严格端会再次检查适用的源码。
+The compiler records the marker. The verifier follows the import graph and restricts the marked D5 module and all its dependents to the official backend. Shared dependencies and independent branches can still build on both backends. Removing the last marker restores strict checks for the applicable sources.
 
-从仓库根目录运行 `python3 src/OmegaChecks/portable.py --backend both <仓内消费模块名>` 可定向核验。结果会列出只在官方端编译的模块，以及到显式标记的 import 链。CI 按同一规则选择严格目标。[后端计划测试](OmegaChecks/test_backend_plan.py)
+To check one consumer, run `python3 src/OmegaChecks/portable.py --backend both <consumer-module>` from the repository root. Supply the name of a module in this repository. The result lists modules that build only on the official backend and traces their imports to the explicit marker. CI uses the same rule to select strict targets. [Backend planning tests](OmegaChecks/test_backend_plan.py)
 
-[RationalSpinorPairObstruction](OmegaMath/Matrix/LagrangeSchur/RationalSpinorPairObstruction.lean) 在现有 `PythSpinor` 中用 `Phi` 构造两点，给出从单位点读取的 K 值 `128/129` 与 `32/33`，并由六坐标作用排除同时固定单位点、按带符号 `Equivalent` 将源点送至目标点的双边因子。独立消费者的现有选择入口为 `lake test -- OmegaChecks.Portable.RationalSpinorPairObstruction`；最终核验仍使用 CI 的 DELTA 范围。
+[RationalSpinorPairObstruction](OmegaMath/Matrix/LagrangeSchur/RationalSpinorPairObstruction.lean) uses `Phi` to construct two points in `PythSpinor`. Their kernel values K measured from the identity are `128/129` and `32/33`. The six-coordinate action rules out any pair of left and right factors that both fixes the identity and maps the source to the target under the signed `Equivalent` relation. Run `lake test -- OmegaChecks.Portable.RationalSpinorPairObstruction` to check this consumer on its own. CI uses the full set of targets selected by the change for final verification.
 
-## 六卷与模块树
+## The six volumes and their modules
 
-| 卷 | 内容 | 定义与定理的入口 |
+| Volume | Topics | Entry points for definitions and theorems |
 | --- | --- | --- |
-| I | 逻辑、自然数、整数与精确比值 | `OmegaInit`、`OmegaMath.Data.{Nat,Ratio,Int,IntRatio}` |
-| II | 射影坐标、带符号的有理单位圆、Cayley 参数与旋转合成 | `OmegaMath.Projective`、`OmegaMath.Projective.Circle` |
-| III | 整数四元数、射影三元数堆、PythSpinor 与三维 Cayley 旋转 | `OmegaMath.Algebra.Quaternion`、`OmegaMath.Ternion.Heap`、`OmegaMath.Geometry.Cayley3D` |
-| IV | 二阶与有限阶 jet、单纯上边界与正合性 | `OmegaMath.Calculus.{Jet2,DFiniteJet}`、`OmegaMath.Topology.SimplicialCoboundary` |
-| V | 二次扩张、Lagrange–Gram 与 Schur 恒等式、Bargmann 行列式、Haar 矩与 Chebyshev–Hecke 算子 | `OmegaMath.Algebra.QuadraticExt`、`OmegaMath.Matrix.LagrangeSchur`、`OmegaMath.Geometry.BargmannGram`、`OmegaMath.Harmonic.{ChebyshevHecke,PiFreeHaar}` |
-| VI | 欧几里得算法、连分数、深度预算、整数矩阵、Hurwitz 分裂与 FRACTRAN | `OmegaMath.Arithmetic.{Euclidean,ContinuedFraction,DepthBudget}`、`OmegaMath.Matrix.Mat2`、`OmegaMath.Matrix.Mat2.Hurwitz`、`OmegaMath.Computability.{Fractran,QuaternionFractran}` |
+| I | Logic, natural numbers, integers and exact ratios | `OmegaInit`, `OmegaMath.Data.{Nat,Ratio,Int,IntRatio}` |
+| II | Projective coordinates, the signed rational unit circle, Cayley parameters and composition of rotations | `OmegaMath.Projective`, `OmegaMath.Projective.Circle` |
+| III | Integer quaternions, the projective ternion heap, PythSpinor and three-dimensional Cayley rotations | `OmegaMath.Algebra.Quaternion`, `OmegaMath.Ternion.Heap`, `OmegaMath.Geometry.Cayley3D` |
+| IV | Second-order and finite-order jets, simplicial coboundaries and exactness | `OmegaMath.Calculus.{Jet2,DFiniteJet}`, `OmegaMath.Topology.SimplicialCoboundary` |
+| V | Quadratic extensions, Lagrange–Gram and Schur identities, Bargmann determinants, Haar moments and Chebyshev–Hecke operators | `OmegaMath.Algebra.QuadraticExt`, `OmegaMath.Matrix.LagrangeSchur`, `OmegaMath.Geometry.BargmannGram`, `OmegaMath.Harmonic.{ChebyshevHecke,PiFreeHaar}` |
+| VI | The Euclidean algorithm, continued fractions, depth budgets, integer matrices, Hurwitz splitting and FRACTRAN | `OmegaMath.Arithmetic.{Euclidean,ContinuedFraction,DepthBudget}`, `OmegaMath.Matrix.Mat2`, `OmegaMath.Matrix.Mat2.Hurwitz`, `OmegaMath.Computability.{Fractran,QuaternionFractran}` |
 
-下列树以模块名表示源文件。带子项的节点也可以是模块，例如 `OmegaMath.Projective` 和 `OmegaMath.Algebra.QuadraticExt.Polynomial`。同层模块用逗号列出。
+This tree shows selected source files by module name. A node with children can itself be a module, as in `OmegaMath.Projective` and `OmegaMath.Algebra.QuadraticExt.Polynomial`. Commas separate sibling modules.
 
 ```text
 OmegaInit
@@ -115,28 +123,32 @@ OmegaMath
     └── FlagshipWitnesses
 ```
 
-## 导入与来源
+## Imports and definitions
 
-严格模块使用 `module` 和 `prelude`，后者关闭隐式官方 `Init` 导入。可直接导入总入口，也可只导入所需专题。带符号的齐次坐标位于 `OmegaMath.Projective.Circle`。有限 `IntRatio` 用正分母的前驱存储分母，以交叉相乘定义等价，并将未定义值传递到运算结果。加法逆元律适用于有限分数，乘法逆元律还要求分子非零。[有理单位圆](OmegaMath/Projective/Circle.lean) · [精确比值](OmegaMath/Data/IntRatio.lean)
+Strict modules use `module` and `prelude`. The latter disables Lean’s implicit import of the official `Init`. You can import the whole library or just the topics you need.
 
-对于整数齐次坐标 `[P:Q]`，第 39 章的重叠度是 `Q²/(P²+Q²)`。两坐标均为零时读数未定义。比如 `[1:1]` 和 `[2:2]` 的读数都等价于 1/2。
+`OmegaMath.Projective.Circle` provides signed homogeneous coordinates. A finite `IntRatio` stores the predecessor of its positive denominator. Equivalence is defined by cross multiplication, and arithmetic propagates undefined values. The additive inverse law holds for finite fractions. The multiplicative inverse law also requires a nonzero numerator.
 
-- 计算读数时，导入 `OmegaMath.Projective.Basic`。这个模块定义 `Omega.Projective.kappa`，输入是坐标的绝对值。[定义](OmegaMath/Projective/Basic.lean) · [边界算例](OmegaChecks/Examples.lean)
-- 证明同比例放大坐标保持读数时，导入 `OmegaMath.Projective`。严格文件用 `prelude` 关闭隐式官方 Init 导入，`open Omega` 后可直接写 `Nat` 和 `Ratio`。[缩放定理](OmegaMath/Projective.lean) · [对角坐标的消费示例](OmegaChecks/ProjectiveOverlap.lean)
-- 在独立的 Mathlib 核验工作区可以运行显式导入 Mathlib 的混合示例，包括用 `open Omega renaming Nat → OmegaNat` 引入 Omega 名称。零公理核验覆盖严格入口及其传递依赖。[混用示例](OmegaChecks/Mixed.lean)
+[Rational unit circle](OmegaMath/Projective/Circle.lean) · [Exact ratios](OmegaMath/Data/IntRatio.lean)
 
-## 官方 Lean 的模块与名称
+For integer homogeneous coordinates `[P:Q]`, the overlap in Chapter 39 is `Q²/(P²+Q²)`. It is undefined when both coordinates are zero. For example, the readings at `[1:1]` and `[2:2]` are both equivalent to 1/2.
 
-`OmegaInit` 对照本仓钉版 Lean 的 `Init`。模块名前缀从 `Init` 换成 `OmegaInit`，公开声明在官方完整名字前加 `Omega.`。表中链接指向严格后端实现。发布库中相同模块名由 `src/OmegaInit` 提供，对应的类型和运算来自官方 Lean Init。
+- To compute the overlap, import `OmegaMath.Projective.Basic`. Its `Omega.Projective.kappa` takes the absolute values of the coordinates. [Definition](OmegaMath/Projective/Basic.lean) · [Boundary cases](OmegaChecks/Examples.lean)
+- To prove that multiplying both coordinates by the same positive integer preserves the overlap, import `OmegaMath.Projective`. In a strict file, use `prelude` to disable the implicit Init import and `open Omega` to use `Nat` and `Ratio` directly. [Scaling theorem](OmegaMath/Projective.lean) · [Diagonal coordinates](OmegaChecks/ProjectiveOverlap.lean)
+- In the separate Mathlib workspace, you can run examples that explicitly import Mathlib and bring Omega names into scope with `open Omega renaming Nat → OmegaNat`. The zero-axiom check covers the strict entry points and their transitive dependencies. [Mixed imports](OmegaChecks/Mixed.lean)
 
-| 官方模块 | 官方声明 | 本仓源文件 | 本仓声明 |
+## Official Lean modules and names
+
+`OmegaInit` mirrors `Init` in the pinned Lean toolchain. Replace the module prefix `Init` with `OmegaInit` and prepend `Omega.` to each public declaration’s fully qualified name. The links below point to the strict implementations. In the released library, `src/OmegaInit` provides the same module names and uses the types and operations from Lean’s official Init.
+
+| Official module | Official declarations | Strict source | Omega declarations |
 | --- | --- | --- | --- |
-| `Init.Prelude` | `Nat`、`Nat.add` | [Prelude.lean](../strict/OmegaInit/Prelude.lean) | `Omega.Nat`、`Omega.Nat.add` |
+| `Init.Prelude` | `Nat`, `Nat.add` | [Prelude.lean](../strict/OmegaInit/Prelude.lean) | `Omega.Nat`, `Omega.Nat.add` |
 | `Init.Core` | `Nat.add_zero` | [Core.lean](../strict/OmegaInit/Core.lean) | `Omega.Nat.add_zero` |
 | `Init.Data.Nat.Basic` | `Nat.add_comm` | [Basic.lean](../strict/OmegaInit/Data/Nat/Basic.lean) | `Omega.Nat.add_comm` |
 | `Init.Data.Nat.Lemmas` | `Nat.mul_right_comm` | [Lemmas.lean](../strict/OmegaInit/Data/Nat/Lemmas.lean) | `Omega.Nat.mul_right_comm` |
-| `Init.Data.Int.Basic` | `Int`、`Int.mul` | [Basic.lean](../strict/OmegaInit/Data/Int/Basic.lean) | `Omega.Int`、`Omega.Int.mul` |
-| `Init.Data.Int.Lemmas` | `Int.add_assoc`、`Int.mul_eq_zero` | [Lemmas.lean](../strict/OmegaInit/Data/Int/Lemmas.lean) | `Omega.Int.add_assoc`、`Omega.Int.mul_eq_zero` |
+| `Init.Data.Int.Basic` | `Int`, `Int.mul` | [Basic.lean](../strict/OmegaInit/Data/Int/Basic.lean) | `Omega.Int`, `Omega.Int.mul` |
+| `Init.Data.Int.Lemmas` | `Int.add_assoc`, `Int.mul_eq_zero` | [Lemmas.lean](../strict/OmegaInit/Data/Int/Lemmas.lean) | `Omega.Int.add_assoc`, `Omega.Int.mul_eq_zero` |
 | `Init.Data.Int.Order` | `Int.natAbs_mul` | [Order.lean](../strict/OmegaInit/Data/Int/Order.lean) | `Omega.Int.natAbs_mul` |
 
 ```lean
@@ -147,11 +159,13 @@ open Omega
 example (a b : Nat) : Eq (Nat.add a b) (Nat.add b a) := Nat.add_comm a b
 ```
 
-审计器在单独的 Lean 环境中读取钉版工具链的官方编译产物，逐条核对公开声明的完整名字与定义模块。这一检查覆盖名称与归属。严格实现的传递公理由空内核重放另行核验。Omega 特有的精确比值及专题辅助引理归入 `OmegaMath`。[审计实现](OmegaChecks/Audit.lean) · [官方 Nat 基础定理](https://github.com/leanprover/lean4/blob/v4.35.0/src/lean/Init/Data/Nat/Basic.lean#L158)
+The auditor loads the pinned toolchain’s compiled artifacts in a separate Lean environment to check each public declaration’s full name and defining module. A separate replay in an empty kernel checks the strict implementation’s transitive axiom dependencies. Omega’s exact ratios and topic-specific helper lemmas belong in `OmegaMath`.
 
-### 查看移植覆盖和缺口
+[Auditor](OmegaChecks/Audit.lean) · [Lean’s basic theorems about Nat](https://github.com/leanprover/lean4/blob/v4.35.0/src/Init/Data/Nat/Basic.lean#L158)
 
-下面的命令核验当前严格基础库，并扫描钉版工具链中可独立导入的每个 `Init` 模块。JSON 包含每个公开声明的官方名称、所属模块、声明种类、官方实现的传递公理和严格端的对应模块。TSV 逐行列出尚无同名同模块对应项的非公理声明。[清单生成器](OmegaChecks/InitInventory.lean)
+### Inspect port coverage and gaps
+
+These commands verify the current strict foundations and scan every independently importable `Init` module in the pinned toolchain. For each public declaration, the JSON inventory records the official name, defining module, declaration kind, transitive axioms of the official implementation and corresponding strict module. The TSV file lists non-axiom declarations that still lack a counterpart with the matching name and module, one per line. [Inventory generator](OmegaChecks/InitInventory.lean)
 
 ```sh
 lake test -- OmegaInit
@@ -160,13 +174,17 @@ lean --run src/OmegaChecks/InitInventory.lean .lake/build/omega-strict/lib/lean 
   .lake/build/omega-checks/init-inventory.json .lake/build/omega-checks/init-gaps.tsv
 ```
 
-表中的 `impliesAxiom` 记录已验证的归约。例如，给定原类型的 `Classical.choose` 实现，就能构造 `Classical.choice`。空值表示尚未登记此类归约。`upstreamAxioms` 记录官方实现使用的公理。同一类型有构造性证明时，严格库仍可收录。语法、别名和私有实现不计入公开声明数。[`Classical.choose` 的官方定义](https://github.com/leanprover/lean4/blob/v4.35.0/src/Init/Classical.lean)
+The `impliesAxiom` field records a verified reduction. For example, an implementation of `Classical.choose` at its original type would let you construct `Classical.choice`. An empty field means no such reduction has been registered. The `upstreamAxioms` field lists axioms used by the official implementation. The strict library can still include a constructive proof of the same type. The public declaration count excludes syntax, aliases and private implementations. [Lean’s definition of `Classical.choose`](https://github.com/leanprover/lean4/blob/v4.35.0/src/Init/Classical.lean)
 
-严格构建为 `Option`、`List` 和 `Sum` 读取钉版的归纳声明，并生成构造器布局。Lean 编译器和官方环境只在构建时使用。生成的严格模块可以独立导入，审计会检查其全部依赖并在空内核重放声明。[严格构建配置](OmegaChecks/strict_lake.py) · [归纳声明移植](OmegaChecks/InitCompiler.lean)
+The strict build reads the pinned inductive declarations for `Option`, `List` and `Sum` and generates their constructor layouts. This process needs the Lean compiler and the official environment only at build time. You can import the generated strict modules independently. The audit checks all their dependencies and replays their declarations in an empty kernel.
 
-### 批量构建官方 Init 对象
+[Strict build configuration](OmegaChecks/strict_lake.py) · [Porting inductive declarations](OmegaChecks/InitCompiler.lean)
 
-从已编译的严格源码库出发，全量构建会遍历工具链中所有已安装的 `Init` 模块，按官方归属创建编译模块，并用生成的基础库重新编译支持严格后端的 `OmegaMath` 和 `OmegaMathlib` 源码。基础库和下游均通过接口检查与内核重放后，生成器才发布输出目录。请选择尚未占用的输出路径。[生成器](OmegaChecks/InitPort/build.py) · [OmegaMath 下游构建](OmegaChecks/InitPort/omegamath.py)
+### Build the Init port in bulk
+
+Starting from a compiled strict source library, the full build visits all installed `Init` modules in the toolchain and creates compiled modules that preserve where Lean defines each declaration. It then rebuilds the strict-compatible `OmegaMath` and `OmegaMathlib` sources against the generated foundations. The generator publishes the output directory only after the foundations and downstream modules pass interface checks and kernel replay. Choose an output path that does not already exist.
+
+[Generator](OmegaChecks/InitPort/build.py) · [Downstream OmegaMath build](OmegaChecks/InitPort/omegamath.py)
 
 ```sh
 lake test -- OmegaInit
@@ -174,7 +192,7 @@ python3 src/OmegaChecks/InitPort/build.py .lake/init-port-all
 LEAN_PATH=.lake/init-port-all/lib lean Example.lean
 ```
 
-`Example.lean` 可以通过公开入口使用生成对象。
+Your `Example.lean` can use the generated objects through public imports.
 
 ```lean
 module
@@ -188,42 +206,61 @@ import OmegaInit.Data.List.Basic
 #check Omega.List.reverse
 ```
 
-输出目录中的 `init-gaps.tsv` 按官方模块和名称列出剩余非公理声明、此次尝试遇到的依赖和原因。`init-inventory.json` 列出全部公开声明。`audit.txt` 和 `omegamath-audit.txt` 分别保存基础库与 OmegaMath 导入闭包的内核审计。`init-public-reductions.tsv` 逐项列出普通导入时，到严格库封装实现的定义体依赖路径，以及该接口在官方环境中的计算机制。例如，公开导入 `OmegaInit.Data.Nat.Div.Basic` 后可应用 `Omega.Nat.div_zero`。直接展开严格除法实现的用法见 [生成说明](OmegaChecks/InitPort/README.md)。批量生成器只复制源码库已有的原生编译数据。可单独导入的官方模块保留对应的 `OmegaInit.*` 模块路径。
+The output directory contains the following reports.
 
-## 严格库与可替换接口
+- `init-gaps.tsv` lists the remaining non-axiom declarations by official module and name, along with the dependencies and reasons encountered during this run.
+- `init-inventory.json` lists all public declarations.
+- `audit.txt` and `omegamath-audit.txt` contain the kernel audits of the import closures for the foundations and OmegaMath, respectively.
+- `init-public-reductions.tsv` traces dependencies from definition bodies to encapsulated strict implementations under ordinary imports. It also records how the corresponding interfaces compute in the official environment.
 
-`OmegaInit` 可以导入本层模块。`OmegaMathlib` 可以导入本层与 `OmegaInit`。`OmegaMath` 可以导入三个严格库。审计器从编译产物读取每条导入边，并在空内核中重放选定的严格闭包。官方 Init 与 Mathlib 由外部核验器分别加载。[严格闭包审计](OmegaChecks/Audit.lean)
+For example, a public import of `OmegaInit.Data.Nat.Div.Basic` lets you apply `Omega.Nat.div_zero`. See the [generator guide](OmegaChecks/InitPort/README.md) to unfold the strict division implementation directly. The bulk generator copies only native compilation data already present in the source library. Each independently importable official module retains its corresponding `OmegaInit.*` path.
 
-`OmegaMathlib` 按上游模块路径组织，例如 `OmegaMathlib.Data.Nat.Fib.Basic` 对应 `Mathlib.Data.Nat.Fib.Basic`。每个公开移植声明都须指向钉版上游的同名声明，核对声明所属模块、类型、公开参数和运算含义。使用另一种算法实现函数时，需要一个针对实际函数体、对全部输入成立的对应证明，并限定公开接口可观察的计算规则。项目自有接口位于 `OmegaMath`。例如群减法模块显式接收运算和群公理，保留在项目数学层。[声明检查](OmegaChecks/Interface.lean) · [群接口](OmegaMath/Algebra/Group/Basic.lean)
+## Strict libraries and interchangeable interfaces
 
-`OmegaChecks.NatCorrespondence` 证明严格自然数与标准自然数之间的双向转换、加法保持、序关系双向等价，以及 Fibonacci 数和二项式系数对任意输入的逐点一致。[自然数对应](OmegaChecks/NatCorrespondence.lean)
+`OmegaInit` can import modules from its own layer. `OmegaMathlib` can import its own modules and `OmegaInit`. `OmegaMath` can import all three strict libraries. The auditor reads every import edge from compiled artifacts and replays the selected strict closure in an empty kernel. External verifiers load the official Init and Mathlib libraries separately. [Strict closure audit](OmegaChecks/Audit.lean)
 
-Zeckendorf 核验将零基权位 `i` 映射为 Fibonacci 下标 `i + 2`。Lean 证明两个规范性谓词等价、解码值一致、每个输入的编码等于 Mathlib 的 `Nat.zeckendorf`，并且每个 Mathlib 规范表示都可由严格编码表示。`lake test -- OmegaChecks.WDigitCorrespondence` 可单独运行。[对应证明](OmegaChecks/WDigitCorrespondence.lean)
+`OmegaMathlib` follows upstream module paths. For example, `OmegaMathlib.Data.Nat.Fib.Basic` corresponds to `Mathlib.Data.Nat.Fib.Basic`. Match each public port to the declaration of the same name in the pinned upstream version. Check its defining module, type, public parameters and the meaning of its operations.
 
-## 下游核验
+If you implement a function with a different algorithm, prove correspondence for the actual function body on all inputs. Limit the computation rules observable through the public interface. Interfaces specific to this project belong in `OmegaMath`. For instance, the group subtraction module takes operations and group axioms as explicit arguments and stays in the project mathematics layer.
 
-在仓库根目录执行以下命令。Python 工具需要 Python 3.11 或更新版本。第一个入口检查三个严格库的联合闭包。第二个入口执行完整审计及拒绝用例。CI 根据候选变更和导入图选取受影响的库、见证模块和下游消费者，用同一范围恢复模块缓存、构建适用的环境并比较导出。共享的工具链、构建配置和核验逻辑变更触发完整审计。 CI 可从已成功的受保护 push 恢复相同输入的严格内核重放、共同接口比较和官方接口比较结果。命中官方接口时同时恢复对应的公理报告。日志中的 `Omega audit miss`、`recorded` 和 `hit` 分别表示执行新检查、保存通过结果和复用结果。[审计入口](OmegaChecks/check.py) · [双环境编译](OmegaChecks/portable.py)
+[Declaration checks](OmegaChecks/Interface.lean) · [Group interface](OmegaMath/Algebra/Group/Basic.lean)
+
+[`OmegaChecks.NatCorrespondence`](OmegaChecks/NatCorrespondence.lean) establishes conversions in both directions between strict and standard natural numbers. It proves that the conversions preserve addition, that the order relations are equivalent, and that Fibonacci numbers and binomial coefficients agree pointwise for all inputs.
+
+The Zeckendorf check maps each zero-based weight position `i` to Fibonacci index `i + 2`. Lean proves that the two predicates for canonical representations are equivalent, that their decoded values agree, that the encoding of every input equals Mathlib’s `Nat.zeckendorf`, and that the strict encoding can represent every canonical Mathlib representation. Run `lake test -- OmegaChecks.WDigitCorrespondence` to check this separately. [Correspondence proof](OmegaChecks/WDigitCorrespondence.lean)
+
+## Verify downstream consumers
+
+Run these commands from the repository root. The Python tools require Python 3.11 or later. The first command checks the combined import closure of all three strict libraries. The second runs the full audit, including cases that the verifier must reject.
 
 ```sh
 lake test -- OmegaInit OmegaMathlib OmegaMath
 python3 src/OmegaChecks/check.py --full
 ```
 
-完整双编把官方侧公开声明、所属模块及传递公理依赖写入 `.lake/build/omega-checks/official-axioms.json`，局部双编写入同目录的 `selected-official-axioms.json`。CI 将本次比较生成的报告作为 `omega-official-axioms` 上传。
+CI uses the candidate changes and import graph to select affected libraries, witness modules and downstream consumers. It uses that same scope to restore cached modules, build the applicable environments and compare exports. Changes to the shared toolchain, build configuration or verification logic trigger a full audit.
 
-宿主若有额外的声明清单，可在调用 `omegaAudit --consumer` 时用 `OMEGA_FROZEN_INVENTORY` 传入包含 `moduleName`、`paired`、`officialOnly` 和 `strictOnly` 的 JSON 记录数组。配对项核对实际编译声明，包括私有声明。单边项须通过编译器来源检查。设置 `OMEGA_FROZEN_CERTIFICATE` 后，成功时写入通过核验的官方单边项，每项为模块名和声明键。
+For identical inputs, CI can reuse strict kernel replay results and comparison results for the common and official interfaces from a successful push to a protected branch. A cache hit for the official interface also restores its axiom report. The log entries `Omega audit miss`, `recorded` and `hit` indicate a new check, a saved successful result and a reused result, respectively.
 
-数学对应使用根目录 `lean-toolchain` 选定的 Lean，以及 `checks/mathlib/lake-manifest.json` 锁定的 Mathlib。审计检查移植模块的公开名称、声明所属模块和可观察的计算，并在空内核中重放严格闭包。引用历史测量时，请注明来源提交、后端和实际检查范围。[Mathlib 依赖锁](../checks/mathlib/lake-manifest.json)
+[Audit entry point](OmegaChecks/check.py) · [Build on both backends](OmegaChecks/portable.py)
 
-移植者新增严格基础模块或修改其公开接口后，在仓库根目录运行以下命令。它编译 `strict/` 的移植，根据导入图和编译后的公开名称生成 `src/OmegaInit` 的官方 Init 别名和 `checks/mathlib/src/OmegaMathlib` 的 Mathlib 参考别名，也更新各自的入口模块。`src/OmegaMathlib` 的纯 Lean 实现随对应接口维护。[别名生成器](OmegaChecks/portable.py)
+A full build on both backends writes the official public declarations, their defining modules and their transitive axiom dependencies to `.lake/build/omega-checks/official-axioms.json`. A scoped run writes `selected-official-axioms.json` in the same directory. CI uploads the report from the current comparison as `omega-official-axioms`.
+
+When calling `omegaAudit --consumer`, a host project can supply an additional declaration inventory through `OMEGA_FROZEN_INVENTORY`. Use a JSON array of records with `moduleName`, `paired`, `officialOnly` and `strictOnly` fields. The audit checks paired entries against the actual compiled declarations, including private ones. Entries present on only one backend must pass a compiler provenance check. If `OMEGA_FROZEN_CERTIFICATE` is set, a successful audit writes each verified official-only entry as a module name and declaration key.
+
+The correspondence checks use the Lean version specified by the root `lean-toolchain` and the Mathlib revision pinned in `checks/mathlib/lake-manifest.json`. The audit checks public names, defining modules and observable computations in the ported modules and replays the strict closure in an empty kernel. Cite the source commit, backend and actual scope of the checks when referring to historical measurements. [Mathlib lockfile](../checks/mathlib/lake-manifest.json)
+
+After adding a strict foundation module or changing its public interface, run the following command from the repository root. It compiles the ports in `strict/` and uses the import graph and compiled public names to generate official Init aliases in `src/OmegaInit` and Mathlib reference aliases in `checks/mathlib/src/OmegaMathlib`. It also updates their entry modules. Maintain the pure Lean implementations in `src/OmegaMathlib` alongside the corresponding interfaces. [Alias generator](OmegaChecks/portable.py)
 
 ```sh
 python3 src/OmegaChecks/portable.py --regenerate-facades
 ```
 
-下游统一写 `import OmegaMathlib.Data.Nat.Fib.Basic`。根包通过自然数迭代计算 `Omega.Nat.fib`，Mathlib 对照工作区的同名模块导出上游 `Nat.fib`。严格后端从 `strict/` 编译相同接口。依赖可观察计算规则的证明可直接用 `Omega.Nat.fib_zero` 等公开定理。[根包实现](OmegaMathlib/Data/Nat/Fib/Basic.lean) · [Mathlib 参考接口](../checks/mathlib/src/OmegaMathlib/Data/Nat/Fib/Basic.lean) · [严格实现](../strict/OmegaMathlib/Data/Nat/Fib/Basic.lean)
+Downstream code always uses `import OmegaMathlib.Data.Nat.Fib.Basic`. The root package computes `Omega.Nat.fib` by iteration over natural numbers. In the Mathlib workspace, the same module re-exports the upstream `Nat.fib`. The strict backend compiles the same interface from `strict/`. Proofs that depend on observable computation rules can use public theorems such as `Omega.Nat.fib_zero`.
 
-下面的命令选择严格后端、Mathlib 对照后端或两端比较。双端核验还会生成一份限制实现展开的配置，并用它编译共同接口用例。完成后，在根目录用 `lake -d checks/mathlib -f "$PWD/.lake/omega-common.toml" env lean "$PWD/Example.lean"` 可以检查自己的共同接口用例。
+[Root implementation](OmegaMathlib/Data/Nat/Fib/Basic.lean) · [Mathlib reference](../checks/mathlib/src/OmegaMathlib/Data/Nat/Fib/Basic.lean) · [Strict implementation](../strict/OmegaMathlib/Data/Nat/Fib/Basic.lean)
+
+Choose the strict backend, the Mathlib reference backend or a comparison of both. The comparison also generates a configuration that limits unfolding of implementations and uses it to compile examples against the common interface. After the comparison, run `lake -d checks/mathlib -f "$PWD/.lake/omega-common.toml" env lean "$PWD/Example.lean"` from the repository root to check your own common interface example.
 
 ```sh
 python3 src/OmegaChecks/portable.py --backend strict OmegaChecks.Portable.Common
@@ -231,6 +268,10 @@ python3 src/OmegaChecks/portable.py --backend mathlib OmegaChecks.Portable.Commo
 python3 src/OmegaChecks/portable.py --backend both OmegaChecks.Portable.Common
 ```
 
-## 移植来源与冻结证据
+<a name="移植来源与冻结证据"></a>
 
-数学库、核验程序及 Init 移植工具来自 The Omega Institute 的上游源码快照 `f0efd769822c578f4467c2a9e7e590e2ea219d8d`，采用 Apache 2.0 许可。该快照的冻结状态按消费模块归档，共有 18,208 个状态片，分别归属于 D5 模块和上游根模块。引用其中的历史陈述或 `strict_omega` 配对测量时，沿用原模块路径和原版本。当前 Omega 核验报告由本仓的编译产物生成。[上游源码快照](https://github.com/the-omega-institute/trureturing/tree/f0efd769822c578f4467c2a9e7e590e2ea219d8d) · [冻结状态](https://github.com/the-omega-institute/trureturing/tree/f0efd769822c578f4467c2a9e7e590e2ea219d8d/Golden/Frozen/state) · [原始证据规范](https://github.com/the-omega-institute/trureturing/blob/f0efd769822c578f4467c2a9e7e590e2ea219d8d/docs/develop/spec/golden-ledger-repo-spec.md#omega-claim-fidelity) · [许可证](../LICENSE)
+## Port origins and frozen evidence
+
+The mathematics library, verifiers and Init porting tools come from The Omega Institute’s upstream snapshot `f0efd769822c578f4467c2a9e7e590e2ea219d8d`, licensed under Apache 2.0. That snapshot archives 18,208 frozen state fragments by consumer module, split between D5 modules and upstream root modules. Cite the original module path and version when referring to historical claims or paired `strict_omega` measurements. Current Omega verification reports come from the compiled artifacts of this repository.
+
+[Upstream snapshot](https://github.com/the-omega-institute/trureturing/tree/f0efd769822c578f4467c2a9e7e590e2ea219d8d) · [Frozen state](https://github.com/the-omega-institute/trureturing/tree/f0efd769822c578f4467c2a9e7e590e2ea219d8d/Golden/Frozen/state) · [Original evidence specification](https://github.com/the-omega-institute/trureturing/blob/f0efd769822c578f4467c2a9e7e590e2ea219d8d/docs/develop/spec/golden-ledger-repo-spec.md#omega-claim-fidelity) · [License](../LICENSE)
