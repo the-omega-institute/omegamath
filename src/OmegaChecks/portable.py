@@ -512,9 +512,9 @@ def check(only, backend="mathlib", destination=None, *, basis_roots=None, common
                                               "OMEGA_OFFICIAL_AXIOM_REPORT": str(staged_report)},
                                check=True)
                 for row in json.loads(staged_report.read_text())["declarations"]:
-                    name = row["name"]
-                    if declaration_rows.setdefault(name, row) != row:
-                        raise RuntimeError(f"inconsistent official axiom measurement for {name}")
+                    identity = row["name"], row["module"]
+                    if declaration_rows.setdefault(identity, row) != row:
+                        raise RuntimeError(f"inconsistent official axiom measurement for {identity}")
             report_data["consumerModules"] = downstream[:]
             report_data["declarations"] = [declaration_rows[n] for n in sorted(declaration_rows)]
             # Supplemental common-interface checks may cover unrelated consumers.
