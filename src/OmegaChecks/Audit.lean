@@ -166,10 +166,9 @@ private def reportOfficialAxioms (strict official : Environment) (modules : Arra
   IO.println s!"Measured official axiom dependencies for {names.size} declarations."
 
 private def testLibrary (selected : List String) : IO Unit := do
-  let args := #["-B", "src/OmegaChecks/check.py", "--library"] ++ selected.toArray
-  let cwd ← OmegaChecks.ModuleSurface.checkoutRoot
-  let proc ← IO.Process.spawn { cmd := "python3", args, cwd := some cwd }
-  unless (← proc.wait) == 0 do throw <| IO.userError "Omega library test failed"
+  let args := #["check", "--library"] ++ selected.toArray
+  unless (← OmegaChecks.ModuleSurface.auditDriver args) == 0 do
+    throw <| IO.userError "Omega library test failed"
 
 def main (args : List String) : IO Unit := do
   let (projection?, args) := match args with

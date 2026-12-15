@@ -6,7 +6,7 @@
 
 运行 `lake build` 或从下游导入 `OmegaMath` 时，根包只需要固定版本的 Lean 工具链，Lake 依赖锁的 `packages` 为空。`src/OmegaInit` 导出官方 Lean Init 的名称，因此发布库中的 `Omega.Nat` 与 Lean 的 `Nat` 是同一类型。`src/OmegaMathlib` 用纯 Lean 实现所需的计算与定理，`src/OmegaMath` 提供六卷项目数学。[根包配置](../lakefile.toml) · [依赖锁](../lake-manifest.json) · [自然数接口](OmegaInit/Prelude.lean)
 
-CI 在独立的 `checks/mathlib` Lake 工作区固定 Mathlib 版本。其中的六个 `OmegaMathlib` 参考模块导出对应的 Mathlib 声明，用于核对同一份项目数学源码。严格后端另从 `strict/OmegaInit` 和 `strict/OmegaMathlib` 编译基础实现，在空内核中重放选中的证明并检查传递公理。核验程序和混合消费示例位于 `src/OmegaChecks`。[Mathlib 对照工作区](../checks/mathlib/lakefile.toml) · [严格构建](OmegaChecks/strict_lake.py)
+CI 在独立的 `checks/mathlib` Lake 工作区固定 Mathlib 版本。其中的六个 `OmegaMathlib` 参考模块导出对应的 Mathlib 声明，用于核对同一份项目数学源码。严格后端另从 `strict/OmegaInit` 和 `strict/OmegaMathlib` 编译基础实现，在空内核中重放选中的证明并检查传递公理。核验程序和混合消费示例位于 `src/OmegaChecks`。[Mathlib 对照工作区](../checks/mathlib/lakefile.toml) · [严格构建](../tools/audit/src/lake.rs)
 
 ## 选择编译后端
 
@@ -34,7 +34,7 @@ example (n : Omega.Nat) : Nat := Nat.factorial n
 
 编译器会记录这个标记。核验器沿导入链将该 D5 模块及其下游列为只走官方后端，共同上游和独立分支仍可双编。移除最后一个标记后，严格端会再次检查适用的源码。
 
-从仓库根目录运行 `python3 src/OmegaChecks/portable.py --backend both <仓内消费模块名>` 可定向核验。结果会列出只在官方端编译的模块，以及到显式标记的 import 链。CI 按同一规则选择严格目标。[后端计划测试](OmegaChecks/test_backend_plan.py)
+从仓库根目录运行 `mise exec -- cargo run --locked --manifest-path tools/audit/Cargo.toml -- portable --backend both <仓内消费模块名>` 可定向核验。结果会列出只在官方端编译的模块，以及到显式标记的 import 链。CI 按同一规则选择严格目标。[后端计划测试](../tools/audit/src/tests.rs)
 
 [RationalSpinorPairObstruction](OmegaMath/Matrix/LagrangeSchur/RationalSpinorPairObstruction.lean) 在现有 `PythSpinor` 中用 `Phi` 构造两点，给出从单位点读取的 K 值 `128/129` 与 `32/33`，并由六坐标作用排除同时固定单位点、按带符号 `Equivalent` 将源点送至目标点的双边因子。独立消费者的现有选择入口为 `lake test -- OmegaChecks.Portable.RationalSpinorPairObstruction`。最终核验仍使用 CI 的 DELTA 范围。
 
@@ -166,15 +166,15 @@ lean --run src/OmegaChecks/InitInventory.lean .lake/build/omega-strict/lib/lean 
 
 表中的 `impliesAxiom` 记录已验证的归约。例如，给定原类型的 `Classical.choose` 实现，就能构造 `Classical.choice`。空值表示尚未登记此类归约。`upstreamAxioms` 记录官方实现使用的公理。同一类型有构造性证明时，严格库仍可收录。语法、别名和私有实现不计入公开声明数。[`Classical.choose` 的官方定义](https://github.com/leanprover/lean4/blob/v4.35.0/src/Init/Classical.lean)
 
-严格构建为 `Option`、`List` 和 `Sum` 读取钉版的归纳声明，并生成构造器布局。Lean 编译器和官方环境只在构建时使用。生成的严格模块可以独立导入，审计会检查其全部依赖并在空内核重放声明。[严格构建配置](OmegaChecks/strict_lake.py) · [归纳声明移植](OmegaChecks/InitCompiler.lean)
+严格构建为 `Option`、`List` 和 `Sum` 读取钉版的归纳声明，并生成构造器布局。Lean 编译器和官方环境只在构建时使用。生成的严格模块可以独立导入，审计会检查其全部依赖并在空内核重放声明。[严格构建配置](../tools/audit/src/lake.rs) · [归纳声明移植](OmegaChecks/InitCompiler.lean)
 
 ### 批量构建官方 Init 对象
 
-从已编译的严格源码库出发，全量构建会遍历工具链中所有已安装的 `Init` 模块，按官方归属创建编译模块，并用生成的基础库重新编译支持严格后端的 `OmegaMath` 和 `OmegaMathlib` 源码。基础库和下游均通过接口检查与内核重放后，生成器才发布输出目录。请选择尚未占用的输出路径。[生成器](OmegaChecks/InitPort/build.py) · [OmegaMath 下游构建](OmegaChecks/InitPort/omegamath.py)
+从已编译的严格源码库出发，全量构建会遍历工具链中所有已安装的 `Init` 模块，按官方归属创建编译模块，并用生成的基础库重新编译支持严格后端的 `OmegaMath` 和 `OmegaMathlib` 源码。基础库和下游均通过接口检查与内核重放后，生成器才发布输出目录。请选择尚未占用的输出路径。[生成器](../tools/initport/src/build.rs) · [OmegaMath 下游构建](../tools/initport/src/build.rs)
 
 ```sh
 lake test -- OmegaInit
-python3 src/OmegaChecks/InitPort/build.py .lake/init-port-all
+mise exec -- cargo run --locked --manifest-path tools/initport/Cargo.toml -- build .lake/init-port-all
 LEAN_PATH=.lake/init-port-all/lib lean Example.lean
 ```
 
@@ -206,11 +206,11 @@ Zeckendorf 核验将零基权位 `i` 映射为 Fibonacci 下标 `i + 2`。Lean �
 
 ## 下游核验
 
-在仓库根目录执行以下命令。Python 工具需要 Python 3.11 或更新版本。第一个入口检查三个严格库的联合闭包。第二个入口执行完整审计及拒绝用例。CI 根据候选变更和导入图选取受影响的库、见证模块和下游消费者，用同一范围恢复模块缓存、构建适用的环境并比较导出。共享的工具链、构建配置和核验逻辑变更触发完整审计。CI 可从已成功的受保护 push 恢复相同输入的严格内核重放、共同接口比较和官方接口比较结果。命中官方接口时同时恢复对应的公理报告。日志中的 `Omega audit miss`、`recorded` 和 `hit` 分别表示执行新检查、保存通过结果和复用结果。[审计入口](OmegaChecks/check.py) · [双环境编译](OmegaChecks/portable.py)
+在仓库根目录执行以下命令。首次运行工程工具前，在根目录执行 `mise trust` 和 `mise run harness-setup`。第一个入口检查三个严格库的联合闭包。第二个入口执行完整审计及拒绝用例。CI 根据候选变更和导入图选取受影响的库、见证模块和下游消费者，用同一范围恢复模块缓存、构建适用的环境并比较导出。共享的工具链、构建配置和核验逻辑变更触发完整审计。CI 可从已成功的受保护 push 恢复相同输入的严格内核重放、共同接口比较和官方接口比较结果。命中官方接口时同时恢复对应的公理报告。日志中的 `Omega audit miss`、`recorded` 和 `hit` 分别表示执行新检查、保存通过结果和复用结果。[审计入口](../tools/audit/src/check.rs) · [双环境编译](../tools/audit/src/portable.rs)
 
 ```sh
 lake test -- OmegaInit OmegaMathlib OmegaMath
-python3 src/OmegaChecks/check.py --full
+mise exec -- cargo run --locked --manifest-path tools/audit/Cargo.toml -- check --full
 ```
 
 完整双编把官方侧公开声明、所属模块及传递公理依赖写入 `.lake/build/omega-checks/official-axioms.json`，局部双编写入同目录的 `selected-official-axioms.json`。CI 将本次比较生成的报告作为 `omega-official-axioms` 上传。
@@ -219,10 +219,10 @@ python3 src/OmegaChecks/check.py --full
 
 数学对应使用根目录 `lean-toolchain` 选定的 Lean，以及 `checks/mathlib/lake-manifest.json` 锁定的 Mathlib。审计检查移植模块的公开名称、声明所属模块和可观察的计算，并在空内核中重放严格闭包。引用历史测量时，请注明来源提交、后端和实际检查范围。[Mathlib 依赖锁](../checks/mathlib/lake-manifest.json)
 
-移植者新增严格基础模块或修改其公开接口后，在仓库根目录运行以下命令。它编译 `strict/` 的移植，根据导入图和编译后的公开名称生成 `src/OmegaInit` 的官方 Init 别名和 `checks/mathlib/src/OmegaMathlib` 的 Mathlib 参考别名，也更新各自的入口模块。`src/OmegaMathlib` 的纯 Lean 实现随对应接口维护。[别名生成器](OmegaChecks/portable.py)
+移植者新增严格基础模块或修改其公开接口后，在仓库根目录运行以下命令。它编译 `strict/` 的移植，根据导入图和编译后的公开名称生成 `src/OmegaInit` 的官方 Init 别名和 `checks/mathlib/src/OmegaMathlib` 的 Mathlib 参考别名，也更新各自的入口模块。`src/OmegaMathlib` 的纯 Lean 实现随对应接口维护。[别名生成器](../tools/audit/src/portable.rs)
 
 ```sh
-python3 src/OmegaChecks/portable.py --regenerate-facades
+mise exec -- cargo run --locked --manifest-path tools/audit/Cargo.toml -- portable --regenerate-facades
 ```
 
 下游统一写 `import OmegaMathlib.Data.Nat.Fib.Basic`。根包通过自然数迭代计算 `Omega.Nat.fib`，Mathlib 对照工作区的同名模块导出上游 `Nat.fib`。严格后端从 `strict/` 编译相同接口。依赖可观察计算规则的证明可直接用 `Omega.Nat.fib_zero` 等公开定理。[根包实现](OmegaMathlib/Data/Nat/Fib/Basic.lean) · [Mathlib 参考接口](../checks/mathlib/src/OmegaMathlib/Data/Nat/Fib/Basic.lean) · [严格实现](../strict/OmegaMathlib/Data/Nat/Fib/Basic.lean)
@@ -230,9 +230,9 @@ python3 src/OmegaChecks/portable.py --regenerate-facades
 下面的命令选择严格后端、Mathlib 对照后端或两端比较。双端核验还会生成一份限制实现展开的配置，并用它编译共同接口用例。完成后，在根目录用 `lake -d checks/mathlib -f "$PWD/.lake/omega-common.toml" env lean "$PWD/Example.lean"` 可以检查自己的共同接口用例。
 
 ```sh
-python3 src/OmegaChecks/portable.py --backend strict OmegaChecks.Portable.Common
-python3 src/OmegaChecks/portable.py --backend mathlib OmegaChecks.Portable.Common
-python3 src/OmegaChecks/portable.py --backend both OmegaChecks.Portable.Common
+mise exec -- cargo run --locked --manifest-path tools/audit/Cargo.toml -- portable --backend strict OmegaChecks.Portable.Common
+mise exec -- cargo run --locked --manifest-path tools/audit/Cargo.toml -- portable --backend mathlib OmegaChecks.Portable.Common
+mise exec -- cargo run --locked --manifest-path tools/audit/Cargo.toml -- portable --backend both OmegaChecks.Portable.Common
 ```
 
 ## 移植来源与冻结证据

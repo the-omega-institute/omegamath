@@ -27,11 +27,8 @@ def withResult (kind : String) (args : Array String) (files : Array (String × S
     let data := Json.mkObj [("kind", toJson kind), ("arguments", toJson args), ("files", toJson inputs),
       ("report", toJson (report.map (·.toString)))]
     IO.FS.writeFile manifest data.compress
-    let script := (← OmegaChecks.ModuleSurface.checkoutRoot) / "src/OmegaChecks/audit_cache.py"
-    let invoke := fun (operation : String) => do
-      let process ← IO.Process.spawn {cmd := "python3", args := #["-B", script.toString,
-        operation, manifest.toString]}
-      process.wait
+    let invoke := fun (operation : String) =>
+      OmegaChecks.ModuleSurface.auditDriver #["cache", operation, manifest.toString]
     if (← invoke "lookup") == 0 then return
     action
     discard <| invoke "store"

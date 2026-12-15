@@ -28,6 +28,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
+  RUSTUP_TOOLCHAIN: '1.100.1'
   RELEASE_TAG: ${{ inputs.tag }}
   SOURCE_SHA: ${{ inputs.source }}
   CI_RUN: ${{ inputs.ci_run }}
@@ -45,10 +46,12 @@ jobs:
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
+      - name: Install the pinned Rust toolchain
+        run: rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal --no-self-update
       - name: Verify the independent CI attempt
         env:
           GH_TOKEN: ${{ github.token }}
-        run: python3 .github/scripts/omegamath-release.py gate
+        run: cargo run --locked --manifest-path tools/ci/Cargo.toml -- gate
 
   build:
     if: inputs.candidate == ''
@@ -61,13 +64,15 @@ jobs:
         with:
           ref: ${{ inputs.source }}
           persist-credentials: false
+      - name: Install the pinned Rust toolchain
+        run: rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal --no-self-update
       - uses: leanprover/lean-action@ba3fdfe5c4476c925da13bf11a005ddb47e47aee # v1
         with:
           auto-config: 'false'
           use-github-cache: 'false'
           use-mathlib-cache: 'false'
       - name: Build, pack and verify the Lake archive offline
-        run: bash .github/scripts/omegamath-release-build.sh "$RUNNER_TEMP/release"
+        run: cargo run --locked --manifest-path tools/ci/Cargo.toml -- build "$RUNNER_TEMP/release"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: lake-ubuntu-24.04-arm
@@ -90,6 +95,8 @@ jobs:
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
+      - name: Install the pinned Rust toolchain
+        run: rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal --no-self-update
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         if: inputs.candidate == ''
         with:
@@ -98,4 +105,4 @@ jobs:
       - name: Publish and verify the GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: python3 .github/scripts/omegamath-release.py publish "$RUNNER_TEMP/release"
+        run: cargo run --locked --manifest-path tools/ci/Cargo.toml -- publish "$RUNNER_TEMP/release"

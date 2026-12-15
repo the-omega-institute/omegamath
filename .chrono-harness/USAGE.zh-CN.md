@@ -6,11 +6,17 @@
 
 ## 首次设置
 
-在仓库根目录运行 `mise trust` 和 `mise run harness-setup`。绿色模板默认在每次安装时为所选工具查询 GitHub Releases，按公开发布时间选择最新正式版，并校验当前平台的 SHA-256。安装通道适用于任意分支与直接检出的提交。Rust 和 Verus 使用模板登记的配套版本。安装成功后取得的版本和 Linux、macOS SHA-256 存在 `.chrono-harness/state/tool-selection/versions.toml`。检出中的 `.config/mise/conf.d/selected-chrono-harness.toml` 为 mise 提供对应的下载地址。读取 GitHub 分页失败时，安装器退出并保留上次成功的选版。
+在仓库根目录运行 `mise trust` 和 `mise run harness-setup`。安装程序读取固定版本和平台摘要，绑定本次检出的工具并更新根指南。用 `mise current` 核对 Rust 1.100.1 和 Verus 0.2026.12.06.d8ac11a。Lean 使用 `lean-toolchain` 指定的版本。
 
-首次设置使用 Git、mise 和系统命令。模板从 `origin` 识别 GitHub 仓库及其默认分支，再用本次核验过的 `chrono-host-bootstrap` 执行 `prepare-template`。若用户禁用该工具，首次设置仍会从随附配方临时安装一份，校验摘要并在用完后删除。详见[首次设置验证](verification/README.zh-CN.md)。
+<a id="rust-contracts"></a>
 
-本仓默认接纳全部上游规则，可在 `.chrono-harness/rules.json` 按 ID 选择。安装后即可从根 [CLAUDE.md](../CLAUDE.md) 阅读本仓选中的规则与追加说明。另见[指令来源与许可](licenses/methodology-attribution.zh-CN.md)。
+## Rust 程序与契约
+
+在 `chrono-worktree start` 创建的工作树中提交变更，运行 `mise run harness-check`。本地和 CI 按 [FILEMAP](FILEMAP.json) 选择 [项目登记](projects.json) 中的操作。测试报告在 `.chrono-harness/state/`。未登记的文件、缺少后置条件和证明失败会使检查失败。
+
+`tools/audit` 选择严格端与 Mathlib 检查并比较声明。`tools/initport` 生成和审计 Lean 对象，读取审计库提供的模块信息。`tools/ci` 选择 Git 范围，校验缓存和发布输入。Verus 从 `tools/audit/src/lib.rs`、`tools/initport/src/main.rs` 和 `tools/ci/src/main.rs` 进入应用的 Rust 2024 模块树。检查会核对编译器实际读取的文件和登记清单。文件出现在清单中不代表其中所有函数都已证明。登记判官检查生产函数的 `ensures` 与证明计划。Verus 使用 `--no-cheating --no-external-by-default`。带 `// verus-boundary` 的函数由摘要约束，文件读写、子进程、编译器接口和数据转换还依赖行为测试。Lean 定理仍由内核检查。
+
+本仓默认接纳全部上游规则，可在 `.chrono-harness/rules.json` 按 ID 选择。安装后即可从根 [CLAUDE.md](../CLAUDE.md) 阅读本仓选中的规则与追加说明。另见[指令来源与许可](../docs/licenses/methodology-attribution.zh-CN.md)。
 
 ## 保存各工具的版本选择
 
@@ -34,7 +40,7 @@ mise run harness-setup
 
 用 `mise exec -- chrono-pr pr-reminders` 查看本地提醒，再运行 `mise exec -- chrono-pr pr-status --pr NUMBER --head-sha SHA` 查询 GitHub。
 
-`chrono-pr` 的仓库和目标分支来自 `origin`。平台提供的事件或 Git 远端 HEAD 决定默认分支。PR 查询的必需检查与时限可在 `.chrono-harness/pr-policy.json` 配置。
+`chrono-pr` 的仓库和目标分支来自 `origin`。平台提供的事件或 Git 远端 HEAD 决定默认分支。PR 查询的必需检查与时限可在 `.chrono-harness/pr.json` 配置。
 
 新建 GitHub Issue 即可使用随仓路线图。默认的 Issue 和里程碑工作流跟随本仓默认分支；登记 `.chrono-harness/release.json` 的 `version` 后，路线图可按该版本归集事项。
 

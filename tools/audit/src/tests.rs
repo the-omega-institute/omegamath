@@ -1,0 +1,704 @@
+#[cfg(verus_keep_ghost)]
+use vstd::prelude::*;
+
+#[cfg(verus_keep_ghost)]
+verus! {
+pub fn audit_decisions() {
+    let ordinary = super::check::run_full(false, false, false, false);
+    let scoped = super::check::run_full(false, false, true, false);
+    let changed = super::check::run_full(false, false, false, true);
+    let incremental = super::check::run_full(false, true, true, true);
+    let reported = super::cli::failure_code(Some(137));
+    let unknown = super::cli::failure_code(None);
+    assert(ordinary && !scoped && !changed && incremental);
+    assert(reported == 137 && unknown == 1);
+}
+}
+
+#[cfg(test)]
+use super::*;
+#[cfg(test)]
+use scope::*;
+#[cfg(test)]
+use serde_json::json;
+
+#[cfg(test)]
+fn names(items: &[&str]) -> Vec<String> {
+    items.iter().map(|s| s.to_string()).collect()
+}
+#[cfg(test)]
+fn graph(items: &[(&str, &[&str])]) -> Graph {
+    items
+        .iter()
+        .map(|(n, deps)| (n.to_string(), names(deps).into_iter().collect()))
+        .collect()
+}
+
+#[test]
+fn stable_closure_and_cycles() {
+    let mut g = graph(&[("A", &["D", "C", "B"]), ("D", &[]), ("C", &[]), ("B", &[])]);
+    assert_eq!(closure(&g, &names(&["A"])).unwrap(), ["B", "C", "D", "A"]);
+    g.get_mut("B").unwrap().insert("A".into());
+    assert!(closure(&g, &names(&["A"])).is_err());
+    assert!(closure(&g, &names(&["E"])).is_err());
+}
+
+#[test]
+fn affected_consumers_on_all_three_paths() {
+    let g = graph(&[
+        ("OmegaInit.Core", &[]),
+        ("OmegaMathlib.Fib", &[]),
+        ("OmegaMath.Direct", &["OmegaMathlib.Fib"]),
+        ("OmegaMath.Downstream", &["OmegaMath.Direct"]),
+        ("OmegaMath.Independent", &[]),
+        ("OmegaChecks.Portable.Common", &["OmegaMathlib.Fib"]),
+    ]);
+    let official = graph(&[
+        ("OmegaInit.Core", &[]),
+        ("OmegaMathlib.Fib", &["Mathlib.Fib"]),
+    ]);
+    let edge = graph(&[("OmegaMathlib.Fib", &["OmegaInit.Core"])]);
+    let empty = Graph::new();
+    for (a, b) in [
+        (&official, &edge),
+        (
+            &graph(&[
+                ("OmegaInit.Core", &[]),
+                ("OmegaMathlib.Fib", &["OmegaInit.Core"]),
+            ]),
+            &empty,
+        ),
+    ] {
+        let result = plan(
+            &g,
+            a,
+            b,
+            Set::from(["OmegaInit.Core".into()]),
+            Set::new(),
+            Set::new(),
+        )
+        .unwrap();
+        assert_eq!(
+            result.consumers,
+            [
+                "OmegaChecks.Portable.Common",
+                "OmegaMath.Direct",
+                "OmegaMath.Downstream"
+            ]
+        );
+        assert_eq!(
+            result.common,
+            [
+                "OmegaChecks.Portable.Common",
+                "OmegaInit.Core",
+                "OmegaMathlib.Fib"
+            ]
+        );
+        assert!(result.importer_affected());
+        assert_eq!(result.cache_targets().len(), 8);
+        assert_eq!(
+            result.report(),
+            Some(".lake/build/omega-checks/selected-official-axioms.json")
+        );
+    }
+    let removed = Set::from(["OmegaMath.Direct".into()]);
+    assert!(plan(&g, &official, &empty, removed.clone(), removed, Set::new()).is_err());
+    assert!(plan(&g, &empty, &empty, Set::new(), Set::new(), Set::new()).is_err());
+}
+#[test]
+fn paths_and_exact_roots() {
+    assert_eq!(root("Ω.𐓘"), "Ω");
+    assert_eq!(root(""), "");
+    assert!(!foundation("OmegaMathX"));
+    assert!(basis("OmegaInit.甲"));
+    for (p, n) in [
+        ("src/OmegaBuild/Commands.lean", Some("OmegaBuild.Commands")),
+        ("strict/OmegaMathlib/Data/Nat/Fib/Basic.lean", Some(FIB)),
+        (
+            "checks/mathlib/src/OmegaMathlib/Data/Nat/Fib/Basic.lean",
+            Some(FIB),
+        ),
+        ("strict/OmegaInit/Core.lean", Some("OmegaInit.Core")),
+        ("src/OmegaMath/Client.lean", Some("OmegaMath.Client")),
+        ("other/X.lean", None),
+        ("src/Unrelated.lean", None),
+    ] {
+        assert_eq!(module_path(p).as_deref(), n);
+    }
+}
+
+#[test]
+fn scope_of_removed_shared_and_unrelated_files() -> Result<()> {
+    let g = graph(&[
+        ("OmegaBuild.Commands", &[]),
+        ("OmegaMath", &["OmegaBuild.Commands"]),
+        ("OmegaMath.Unrelated", &[]),
+    ]);
+    let empty = Graph::new();
+    let run = |changed: &str, deleted: bool| {
+        let changed = Set::from([changed.into()]);
+        plan(
+            &g,
+            &empty,
+            &empty,
+            changed.clone(),
+            if deleted { changed } else { Set::new() },
+            Set::new(),
+        )
+    };
+    let shared = run("OmegaBuild.Commands", false)?;
+    assert_eq!(shared.shared, ["OmegaBuild.Commands"]);
+    assert_eq!(shared.library, ["OmegaMath", "OmegaMath.Unrelated"]);
+    assert_eq!(
+        shared.report(),
+        Some(".lake/build/omega-checks/official-axioms.json")
+    );
+    for required in ["OmegaBuild.Commands", CERT, "OmegaMath", FIB] {
+        assert!(run(required, true).is_err())
+    }
+    let removed = run("OmegaMath.Old", true)?;
+    assert_eq!(removed.report(), None);
+    assert!(removed.cache_targets().is_empty());
+    assert!(!run("OmegaMath.Unrelated", false)?.importer_affected());
+    assert!(
+        run("OmegaMath", false)?
+            .cache_targets()
+            .contains(IMPORTER[1])
+    );
+    let temp = tempfile::tempdir()?;
+    let manifest = temp.path().join("files");
+    assert!(discover(&manifest).is_err());
+    for content in ["", "README.md\0", "other/External.lean\0"] {
+        fs::write(&manifest, content)?;
+        assert!(discover(&manifest)?.cache_targets().is_empty());
+    }
+    fs::write(&manifest, "src/OmegaMath/Foo.lean")?;
+    assert!(discover(&manifest).is_err());
+    Ok(())
+}
+
+#[test]
+fn mixed_and_isolated_compilation() {
+    let g = graph(&[
+        ("OmegaInit", &[]),
+        ("OmegaMath", &["OmegaInit"]),
+        ("OmegaChecks.A", &["OmegaMath"]),
+        ("OmegaChecks.B", &["OmegaChecks.A", "Lean"]),
+        ("OmegaChecks.C", &["OmegaChecks.B"]),
+        ("OmegaChecks.D", &["Init"]),
+    ]);
+    let roots = names(&["OmegaChecks.C", "OmegaChecks.D"]);
+    let all = hosts(&g, &roots, false).unwrap();
+    let mixed = hosts(&g, &roots, true).unwrap();
+    assert_eq!(
+        all.into_iter().collect::<Names>(),
+        ["OmegaChecks.B", "OmegaChecks.C", "OmegaChecks.D"]
+    );
+    assert_eq!(
+        mixed.into_iter().collect::<Names>(),
+        ["OmegaChecks.B", "OmegaChecks.C"]
+    );
+}
+
+#[test]
+fn cli_modes_and_probe_schema() {
+    use clap::Parser;
+    for args in [
+        args!["omega-audit", "check", "--library"],
+        args![
+            "omega-audit",
+            "check",
+            "--library",
+            "OmegaInit",
+            "OmegaMath"
+        ],
+        args!["omega-audit", "portable", "--backend", "both", "Foo"],
+        args!["omega-audit", "strict-lake", "build", "-K", "arg=value"],
+        args!["omega-audit", "cache", "lookup", "manifest"],
+    ] {
+        check::Cli::try_parse_from(args).unwrap();
+    }
+    for args in [
+        args!["omega-audit", "check", "--library", "--full"],
+        args!["omega-audit", "portable", "--regenerate-facades", "Foo"],
+        args!["omega-audit", "portable", "--backend", "invalid"],
+        args!["omega-audit", "check", "--write-scope", "file"],
+    ] {
+        assert!(check::Cli::try_parse_from(args).is_err());
+    }
+    probes::fixtures().unwrap();
+}
+
+#[cfg(test)]
+fn output_record(
+    code: i32,
+    stdout: impl Into<Vec<u8>>,
+    stderr: impl Into<Vec<u8>>,
+) -> std::process::Output {
+    use std::os::unix::process::ExitStatusExt;
+    std::process::Output {
+        status: std::process::ExitStatus::from_raw(code),
+        stdout: stdout.into(),
+        stderr: stderr.into(),
+    }
+}
+#[cfg(test)]
+fn mock(action: process::Mock) {
+    process::MOCK.with(|m| m.replace(Some(action)));
+}
+
+#[test]
+fn selector_rejects_bad_chains_and_unsupported_roots() {
+    let modules = names(&["OmegaMath.Root", "OmegaInit.Prelude"]);
+    assert!(
+        lake::backend_plan("lib", &[], None)
+            .unwrap()
+            .skipped
+            .is_empty()
+    );
+    for (name, reason, ok) in [
+        ("OmegaMath.Root", "OmegaMath.Root", true),
+        ("OmegaMath.Root", "OmegaMath.Other", false),
+        ("Other", "Other", false),
+        ("OmegaInit.Prelude", "OmegaInit.Prelude", false),
+    ] {
+        let mut first = true;
+        mock(Box::new(move |command, stdin| {
+            assert_eq!(
+                command.get_current_dir(),
+                Some(path(lake::MATHLIB).as_path())
+            );
+            assert!(stdin.is_none());
+            let args = command
+                .get_args()
+                .map(|arg| arg.to_str().unwrap())
+                .collect::<Vec<_>>();
+            if first {
+                first = false;
+                assert_eq!(command.get_program(), "lake");
+                assert_eq!(
+                    args,
+                    [
+                        "-d",
+                        path(lake::MATHLIB).to_str().unwrap(),
+                        "build",
+                        "omegaBackendPlan"
+                    ]
+                );
+                Ok(output_record(0, "", ""))
+            } else {
+                assert_eq!(args, ["lib", "OmegaMath.Root", "OmegaInit.Prelude"]);
+                Ok(output_record(
+                    0,
+                    json!({"mathlibOnly":{(name):[reason]},"declarations":[]}).to_string(),
+                    "",
+                ))
+            }
+        }));
+        assert_eq!(lake::backend_plan("lib", &modules, None).is_ok(), ok);
+    }
+}
+
+#[test]
+fn fail_closed_on_command_error_or_signal() {
+    for (status, code) in [(15, 143), (2 << 8, 2)] {
+        mock(Box::new(move |_, _| {
+            Ok(output_record(status, "", "missing artifact"))
+        }));
+        let error = lake::backend_plan("lib", &names(&["Client"]), None).unwrap_err();
+        assert_eq!(error.downcast_ref::<Failure>().unwrap().0, code);
+        let log = error.to_string();
+        assert!(log.contains("missing artifact") && log.contains("omegaBackendPlan"));
+    }
+    mock(Box::new(|_, _| {
+        Err(std::io::Error::from(std::io::ErrorKind::TimedOut).into())
+    }));
+    assert!(lake::backend_plan("lib", &names(&["Client"]), None).is_err());
+}
+
+#[test]
+fn compiler_inputs_and_bad_dependency_rows() {
+    let files = Sources::from([("Foo".into(), "/project/Foo.lean".into())]);
+    for (raw, ok) in [
+        (json!({"imports":[]}), false),
+        (json!({"imports":[{"errors":["bad import"]}]}), false),
+        (
+            json!({"imports":[{"errors":[],"result":{"imports":[{"module":"X"}]}}]}),
+            true,
+        ),
+    ] {
+        mock(Box::new(move |cmd, input| {
+            assert_eq!(cmd.get_program(), "lean");
+            assert_eq!(
+                cmd.get_args().collect::<Vec<_>>(),
+                ["--deps-json", "--stdin"]
+            );
+            assert_eq!(input, Some("/project/Foo.lean\n"));
+            Ok(output_record(0, raw.to_string(), ""))
+        }));
+        assert_eq!(parse_graph("lean", &files).is_ok(), ok);
+    }
+}
+
+#[test]
+fn duplicate_declarations_distinguished_by_owner() -> Result<()> {
+    let mut rows = Map::new();
+    let a = json!({"name":"foo","module":"A","axioms":[]});
+    let b = json!({"name":"foo","module":"B","axioms":["choice"]});
+    portable::merge(&mut rows, json!({"declarations":[b,a,a]}))?;
+    assert_eq!(rows.values().cloned().collect::<Vec<_>>(), [a, b]);
+    assert!(
+        portable::merge(
+            &mut rows,
+            json!({"declarations":[{"name":"foo","module":"A","axioms":["choice"]}]})
+        )
+        .is_err()
+    );
+    assert!(portable::merge(&mut rows, json!({"declarations":[{"name":"foo"}]})).is_err());
+    Ok(())
+}
+
+#[cfg(test)]
+fn producer(dir: &Path) -> Result<PathBuf> {
+    let file = dir.join("manifest");
+    for input in RULES.iter().copied().chain([
+        "tools/audit/src/check.rs",
+        "src/OmegaChecks/Audit.lean",
+        "driver",
+        "strict",
+        "official",
+    ]) {
+        let path = dir.join(input);
+        fs::create_dir_all(path.parent().unwrap())?;
+        fs::write(path, input)?;
+    }
+    fs::write(&file,json!({"kind":"official-interface","arguments":["A","B","--basis"],"report":dir.join("report"),"files":[["driver",dir.join("driver")],["strict",dir.join("strict")],["official",dir.join("official")]]}).to_string())?;
+    Ok(file)
+}
+#[cfg(test)]
+fn seed(dir: &Path) -> Result<PathBuf> {
+    let m = producer(dir)?;
+    assert!(!cache::operate(dir, dir, &m, false)?);
+    fs::write(dir.join("report"), "official bytes\n")?;
+    assert!(cache::operate(dir, dir, &m, true)?);
+    Ok(files(&dir.join("produced"))?.pop().unwrap())
+}
+
+#[test]
+fn cache_keys_include_rules_roots_backend_and_both_trees() -> Result<()> {
+    let base = tempfile::tempdir()?;
+    let record = seed(base.path())?;
+    fs::create_dir(base.path().join("restored"))?;
+    fs::copy(
+        &record,
+        base.path()
+            .join("restored")
+            .join(record.file_name().unwrap()),
+    )?;
+    for changed in [
+        "driver",
+        "strict",
+        "official",
+        "tools/audit/src/check.rs",
+        "src/OmegaChecks/Audit.lean",
+        "lean-toolchain",
+        "kind",
+        "report",
+        "arguments",
+        "none",
+    ] {
+        let checkout = tempfile::tempdir()?;
+        let root = checkout.path();
+        let m = producer(root)?;
+        let mut data: serde_json::Value = json(&m)?;
+        match changed {
+            "kind" => data["kind"] = json!("common-interface"),
+            "report" => data["report"] = json!(null),
+            "arguments" => data["arguments"] = json!(["B", "A", "--basis"]),
+            "none" => data["files"].as_array_mut().unwrap().reverse(),
+            _ => fs::write(root.join(changed), "changed")?,
+        }
+        fs::write(&m, data.to_string())?;
+        assert_eq!(
+            cache::operate(root, base.path(), &m, false)?,
+            changed == "none"
+        );
+        if changed == "none" {
+            assert_eq!(fs::read(root.join("report"))?, b"official bytes\n")
+        } else {
+            assert!(!root.join("report").exists())
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn corrupt_record_cannot_replace_previous_report() -> Result<()> {
+    let temp = tempfile::tempdir()?;
+    let root = temp.path();
+    let record = seed(root)?;
+    fs::create_dir(root.join("restored"))?;
+    let restored = root.join("restored").join(record.file_name().unwrap());
+    fs::write(root.join("report"), "previous")?;
+    for field in ["schema", "key", "kind", "report", "report_sha256", "extra"] {
+        let mut value: serde_json::Value = json(&record)?;
+        value[field] = json!("?");
+        fs::write(&restored, value.to_string())?;
+        assert!(cache::operate(root, root, &root.join("manifest"), false).is_err());
+        assert_eq!(fs::read(root.join("report"))?, b"previous");
+    }
+    Ok(())
+}
+
+#[test]
+fn no_store_after_input_change_or_without_report() -> Result<()> {
+    let temp = tempfile::tempdir()?;
+    let root = temp.path();
+    let m = producer(root)?;
+    assert!(!cache::operate(root, root, &m, false)?);
+    assert!(cache::operate(root, root, &m, true).is_err());
+    fs::write(root.join("report"), "data")?;
+    fs::write(root.join("driver"), "different")?;
+    assert!(cache::operate(root, root, &m, true).is_err());
+    assert!(!root.join("produced").exists());
+    Ok(())
+}
+
+#[test]
+fn publication_only_switches_managed_links() -> Result<()> {
+    use std::os::unix::fs::symlink;
+    let dir = tempfile::tempdir()?;
+    let target = dir.path().join("lib");
+    let view = dir.path().join("staged");
+    for data in ["first", "first", "second"] {
+        fs::create_dir_all(&view)?;
+        fs::write(view.join("A.olean"), data)?;
+        portable::publish(&view, &target)?;
+        assert_eq!(fs::read_to_string(target.join("A.olean"))?, data);
+    }
+    fs::create_dir_all(&view)?;
+    let other = dir.path().join("other");
+    symlink("foreign", &other)?;
+    assert!(portable::publish(&view, &other).is_err());
+    assert_eq!(other.read_link()?, Path::new("foreign"));
+    Ok(())
+}
+#[test]
+fn stage_checks_trace_and_source_ownership() -> Result<()> {
+    use std::os::unix::fs::symlink;
+    for fault in [
+        "none",
+        "substitution",
+        "shadow",
+        "wrong owner",
+        "wrong trace",
+        "symlink",
+        "extra path",
+    ] {
+        let temp = tempfile::tempdir()?;
+        let dir = temp.path().canonicalize()?;
+        let lib = dir.join("upstream");
+        let host = dir.join("host");
+        let package = dir.join("mathlib");
+        let syslib = dir.join("lean");
+        let target = dir.join("staged");
+        for p in [&lib, &host, &package, &syslib] {
+            fs::create_dir(p)?;
+        }
+        let libs = Sources::from([("".into(), host.clone()), ("OmegaInit".into(), lib.clone())]);
+        let mut sources = Sources::new();
+        let mut query = String::new();
+        for (module, base) in [("Client", &host), ("OmegaInit.Prelude", &lib)] {
+            let source = at(&dir, module, "lean");
+            let output = at(base, module, "olean");
+            fs::create_dir_all(source.parent().unwrap())?;
+            fs::create_dir_all(output.parent().unwrap())?;
+            fs::write(&source, "module")?;
+            fs::write(&output, module)?;
+            fs::write(output.with_extension("ir.sig"), "signature")?;
+            fs::write(
+                output.with_extension("trace"),
+                json!({"outputs":{"o":["a1.olean"],"rs":"b2.ir.sig"}}).to_string(),
+            )?;
+            query.push_str(&format!("{}\n{}\n", source.display(), output.display()));
+            sources.insert(module.to_string(), source);
+        }
+        if fault == "shadow" {
+            fs::write(package.join("Client.olean"), "shadow")?;
+        }
+        if fault == "symlink" {
+            let link = dir.join("alias.lean");
+            symlink(&sources["Client"], &link)?;
+            sources.insert("Client".into(), link);
+        }
+        let packages = BTreeSet::from([package.clone()]);
+        let env = Environment::from([("PATH".into(), "/bin".into())]);
+        let mut stage = portable::Stage {
+            lean: "lean",
+            packages: &packages,
+            environment: &env,
+            snapshots: Map::new(),
+        };
+        let import = if fault == "extra path" { "extra:" } else { "" };
+        let search = format!(
+            "{import}{}:{}:{}:{}",
+            package.display(),
+            lib.display(),
+            host.display(),
+            syslib.display()
+        );
+        let system = text(&syslib);
+        let expected = format!(
+            "{}:{}:{}",
+            target.display(),
+            package.display(),
+            syslib.display()
+        );
+        mock(Box::new(move |cmd, input| {
+            assert_eq!(cmd.get_envs().count(), 1);
+            let args = cmd
+                .get_args()
+                .map(|n| n.to_str().unwrap())
+                .collect::<Vec<_>>();
+            let stdout = match (cmd.get_program().to_str().unwrap(), args.as_slice()) {
+                ("lake", ["env", "printenv", "LEAN_PATH"]) => search.clone(),
+                ("lean", ["--print-libdir"]) => system.clone(),
+                (
+                    "lake",
+                    [
+                        "query",
+                        "+Client:lean",
+                        "+Client:olean",
+                        "+OmegaInit.Prelude:lean",
+                        "+OmegaInit.Prelude:olean",
+                    ],
+                ) => {
+                    if fault == "wrong owner" {
+                        query.replacen("Client.lean", "Bad.lean", 1)
+                    } else {
+                        query.clone()
+                    }
+                }
+                ("lean", ["--run", probe]) => {
+                    assert!(probe.ends_with("ArtifactHashes.lean"));
+                    let files = input.unwrap().lines().map(Path::new).collect::<Vec<_>>();
+                    assert_eq!(files.len(), 4);
+                    assert!(files.iter().all(|p| p.is_file()));
+                    if fault == "substitution" {
+                        fs::write(files[0], "substitution")?;
+                    }
+                    if fault == "wrong trace" {
+                        "bad".into()
+                    } else {
+                        "a1\nb2\na1\nb2\n".into()
+                    }
+                }
+                _ => panic!("unexpected command {cmd:?}"),
+            };
+            Ok(output_record(0, stdout, ""))
+        }));
+        let result = stage.stage(&argv!["lake"], &libs, &sources, &target);
+        if fault == "none" {
+            assert_eq!(result?, expected);
+            assert_eq!(stage.snapshots[&target], portable::snapshot(&target)?);
+            assert_eq!(
+                fs::read_to_string(target.join("OmegaInit/Prelude.olean"))?,
+                "OmegaInit.Prelude"
+            );
+        } else {
+            assert!(result.is_err(), "unexpected success for {fault}")
+        };
+    }
+    Ok(())
+}
+
+#[test]
+fn planner_restricts_only_marker_reachable_targets() -> Result<()> {
+    let g = graph(&[
+        ("OmegaBuild.Commands", &[]),
+        ("OmegaMath.Marked", &["OmegaBuild.Commands"]),
+        ("OmegaMath.Ordinary", &[]),
+        ("OmegaMath", &["OmegaMath.Marked", "OmegaMath.Ordinary"]),
+    ]);
+    assert!(library_mathlib_only(&g, &argv!["OmegaMath.Ordinary"])?.is_empty());
+    let mut step = 0;
+    mock(Box::new(move |cmd, input| {
+        assert!(input.is_none());
+        step += 1;
+        let args = cmd
+            .get_args()
+            .map(|n| n.to_str().unwrap())
+            .collect::<Vec<_>>();
+        let stdout = match step {
+            1 => {
+                assert_eq!(args[2..], ["build", "+OmegaMath"]);
+                ""
+            }
+            2 => {
+                assert_eq!(args[2..], ["env", "printenv", "-0"]);
+                "LEAN_PATH=/official\0LEAN=lean\0"
+            }
+            3 => {
+                assert_eq!(args[2..], ["build", "omegaBackendPlan"]);
+                ""
+            }
+            4 => {
+                assert_eq!(args, ["/official", "OmegaMath.Marked", "OmegaMath"]);
+                r#"{"mathlibOnly":{"OmegaMath":["OmegaMath","OmegaMath.Marked"],"OmegaMath.Marked":["OmegaMath.Marked"]},"declarations":[]}"#
+            }
+            _ => panic!("unexpected step {step}"),
+        };
+        Ok(output_record(0, stdout, ""))
+    }));
+    assert_eq!(
+        library_mathlib_only(&g, &argv!["OmegaMath"])?,
+        Set::from(["OmegaMath".into(), "OmegaMath.Marked".into()])
+    );
+    Ok(())
+}
+
+#[test]
+fn reference_and_common_profiles_preserve_fixed_dependencies() -> Result<()> {
+    let original = lake::config(&path("checks/mathlib/lakefile.toml"))?;
+    let temp = tempfile::tempdir()?;
+    for source in [None, Some(temp.path())] {
+        let overlay = lake::overlay(source, temp.path())?;
+        assert_eq!(overlay["require"], original["require"]);
+        assert_eq!(overlay["preferReleaseBuild"].as_bool(), Some(false));
+        for target in overlay["lean_lib"].as_array().unwrap() {
+            let name = target["name"].as_str().unwrap();
+            let dir = Path::new(target["srcDir"].as_str().unwrap());
+            assert!(dir.is_absolute());
+            if basis(name) && source.is_some() {
+                assert_eq!(dir, temp.path());
+            } else if name == "OmegaMathlib" {
+                assert_eq!(dir, path("checks/mathlib/src"));
+            } else {
+                assert_eq!(dir, path("src"));
+            }
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn check_library_builds_official_programs_without_a_strict_probe() -> Result<()> {
+    let ctx = check::ContextData {
+        env: Environment::new(),
+        graph: graph(&[
+            ("OmegaBuild.Commands", &[]),
+            ("OmegaBuild.Plan", &["OmegaBuild.Commands"]),
+        ]),
+    };
+    mock(Box::new(|cmd, _| {
+        assert_eq!(cmd.get_program(), "lake");
+        assert_eq!(
+            cmd.get_args().collect::<Vec<_>>(),
+            ["build", "+OmegaBuild.Plan"]
+        );
+        Ok(output_record(0, "", ""))
+    }));
+    ctx.library(&argv!["OmegaBuild.Plan", "OmegaBuild.Commands"])?;
+    assert!(ctx.library(&argv!["OmegaBuild.Typo"]).is_err());
+    Ok(())
+}

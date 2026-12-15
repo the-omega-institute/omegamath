@@ -16,7 +16,7 @@
   "bootstrap": [
     "sh",
     "-ec",
-    "sh .chrono-harness/ci/bootstrap.sh && exec bash .github/scripts/install-lean.sh"
+    "sh .chrono-harness/ci/bootstrap.sh && exec cargo +1.100.1 run --locked --manifest-path tools/ci/Cargo.toml -- install-lean"
   ],
   "runner": ".chrono-harness/bin/chrono-harness",
   "generator": ".chrono-harness/bin/chrono-ci",

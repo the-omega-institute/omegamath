@@ -10,7 +10,7 @@ The root package needs only the pinned Lean toolchain to run `lake build` or to 
 
 CI pins Mathlib in a separate Lake workspace, `checks/mathlib`. Six reference modules in its `OmegaMathlib` namespace re-export the corresponding Mathlib declarations so CI can check the same project sources against them. The strict backend compiles its own foundations from `strict/OmegaInit` and `strict/OmegaMathlib`, replays selected proofs in an empty kernel and checks their transitive axiom dependencies. See `src/OmegaChecks` for the verifiers and examples that use both libraries.
 
-[Mathlib workspace](../checks/mathlib/lakefile.toml) · [Strict build](OmegaChecks/strict_lake.py)
+[Mathlib workspace](../checks/mathlib/lakefile.toml) · [Strict build](../tools/audit/src/lake.rs)
 
 ## Choose a backend
 
@@ -38,7 +38,7 @@ example (n : Omega.Nat) : Nat := Nat.factorial n
 
 The compiler records the marker. The verifier follows the import graph and restricts the marked D5 module and all its dependents to the official backend. Shared dependencies and independent branches can still build on both backends. Removing the last marker restores strict checks for the applicable sources.
 
-To check one consumer, run `python3 src/OmegaChecks/portable.py --backend both <consumer-module>` from the repository root. Supply the name of a module in this repository. The result lists modules that build only on the official backend and traces their imports to the explicit marker. CI uses the same rule to select strict targets. [Backend planning tests](OmegaChecks/test_backend_plan.py)
+To check one consumer, run `mise exec -- cargo run --locked --manifest-path tools/audit/Cargo.toml -- portable --backend both <consumer-module>` from the repository root. Supply the name of a module in this repository. The result lists modules that build only on the official backend and traces their imports to the explicit marker. CI uses the same rule to select strict targets. [Backend planning tests](../tools/audit/src/tests.rs)
 
 [RationalSpinorPairObstruction](OmegaMath/Matrix/LagrangeSchur/RationalSpinorPairObstruction.lean) uses `Phi` to construct two points in `PythSpinor`. Their kernel values K measured from the identity are `128/129` and `32/33`. The six-coordinate action rules out any pair of left and right factors that both fixes the identity and maps the source to the target under the signed `Equivalent` relation. Run `lake test -- OmegaChecks.Portable.RationalSpinorPairObstruction` to check this consumer on its own. CI uses the full set of targets selected by the change for final verification.
 
@@ -178,17 +178,17 @@ The `impliesAxiom` field records a verified reduction. For example, an implement
 
 The strict build reads the pinned inductive declarations for `Option`, `List` and `Sum` and generates their constructor layouts. This process needs the Lean compiler and the official environment only at build time. You can import the generated strict modules independently. The audit checks all their dependencies and replays their declarations in an empty kernel.
 
-[Strict build configuration](OmegaChecks/strict_lake.py) · [Porting inductive declarations](OmegaChecks/InitCompiler.lean)
+[Strict build configuration](../tools/audit/src/lake.rs) · [Porting inductive declarations](OmegaChecks/InitCompiler.lean)
 
 ### Build the Init port in bulk
 
 Starting from a compiled strict source library, the full build visits all installed `Init` modules in the toolchain and creates compiled modules that preserve where Lean defines each declaration. It then rebuilds the strict-compatible `OmegaMath` and `OmegaMathlib` sources against the generated foundations. The generator publishes the output directory only after the foundations and downstream modules pass interface checks and kernel replay. Choose an output path that does not already exist.
 
-[Generator](OmegaChecks/InitPort/build.py) · [Downstream OmegaMath build](OmegaChecks/InitPort/omegamath.py)
+[Generator](../tools/initport/src/build.rs) · [Downstream OmegaMath build](../tools/initport/src/build.rs)
 
 ```sh
 lake test -- OmegaInit
-python3 src/OmegaChecks/InitPort/build.py .lake/init-port-all
+mise exec -- cargo run --locked --manifest-path tools/initport/Cargo.toml -- build .lake/init-port-all
 LEAN_PATH=.lake/init-port-all/lib lean Example.lean
 ```
 
@@ -231,18 +231,18 @@ The Zeckendorf check maps each zero-based weight position `i` to Fibonacci index
 
 ## Verify downstream consumers
 
-Run these commands from the repository root. The Python tools require Python 3.11 or later. The first command checks the combined import closure of all three strict libraries. The second runs the full audit, including cases that the verifier must reject.
+Run these commands from the repository root. Run `mise trust` and `mise run harness-setup` before using the engineering tools. The first command checks the combined import closure of all three strict libraries. The second runs the full audit, including cases that the verifier must reject.
 
 ```sh
 lake test -- OmegaInit OmegaMathlib OmegaMath
-python3 src/OmegaChecks/check.py --full
+mise exec -- cargo run --locked --manifest-path tools/audit/Cargo.toml -- check --full
 ```
 
 CI uses the candidate changes and import graph to select affected libraries, witness modules and downstream consumers. It uses that same scope to restore cached modules, build the applicable environments and compare exports. Changes to the shared toolchain, build configuration or verification logic trigger a full audit.
 
 For identical inputs, CI can reuse strict kernel replay results and comparison results for the common and official interfaces from a successful push to a protected branch. A cache hit for the official interface also restores its axiom report. The log entries `Omega audit miss`, `recorded` and `hit` indicate a new check, a saved successful result and a reused result, respectively.
 
-[Audit entry point](OmegaChecks/check.py) · [Build on both backends](OmegaChecks/portable.py)
+[Audit entry point](../tools/audit/src/check.rs) · [Build on both backends](../tools/audit/src/portable.rs)
 
 A full build on both backends writes the official public declarations, their defining modules and their transitive axiom dependencies to `.lake/build/omega-checks/official-axioms.json`. A scoped run writes `selected-official-axioms.json` in the same directory. CI uploads the report from the current comparison as `omega-official-axioms`.
 
@@ -250,10 +250,10 @@ When calling `omegaAudit --consumer`, a host project can supply an additional de
 
 The correspondence checks use the Lean version specified by the root `lean-toolchain` and the Mathlib revision pinned in `checks/mathlib/lake-manifest.json`. The audit checks public names, defining modules and observable computations in the ported modules and replays the strict closure in an empty kernel. Cite the source commit, backend and actual scope of the checks when referring to historical measurements. [Mathlib lockfile](../checks/mathlib/lake-manifest.json)
 
-After adding a strict foundation module or changing its public interface, run the following command from the repository root. It compiles the ports in `strict/` and uses the import graph and compiled public names to generate official Init aliases in `src/OmegaInit` and Mathlib reference aliases in `checks/mathlib/src/OmegaMathlib`. It also updates their entry modules. Maintain the pure Lean implementations in `src/OmegaMathlib` alongside the corresponding interfaces. [Alias generator](OmegaChecks/portable.py)
+After adding a strict foundation module or changing its public interface, run the following command from the repository root. It compiles the ports in `strict/` and uses the import graph and compiled public names to generate official Init aliases in `src/OmegaInit` and Mathlib reference aliases in `checks/mathlib/src/OmegaMathlib`. It also updates their entry modules. Maintain the pure Lean implementations in `src/OmegaMathlib` alongside the corresponding interfaces. [Alias generator](../tools/audit/src/portable.rs)
 
 ```sh
-python3 src/OmegaChecks/portable.py --regenerate-facades
+mise exec -- cargo run --locked --manifest-path tools/audit/Cargo.toml -- portable --regenerate-facades
 ```
 
 Downstream code always uses `import OmegaMathlib.Data.Nat.Fib.Basic`. The root package computes `Omega.Nat.fib` by iteration over natural numbers. In the Mathlib workspace, the same module re-exports the upstream `Nat.fib`. The strict backend compiles the same interface from `strict/`. Proofs that depend on observable computation rules can use public theorems such as `Omega.Nat.fib_zero`.
@@ -263,9 +263,9 @@ Downstream code always uses `import OmegaMathlib.Data.Nat.Fib.Basic`. The root p
 Choose the strict backend, the Mathlib reference backend or a comparison of both. The comparison also generates a configuration that limits unfolding of implementations and uses it to compile examples against the common interface. After the comparison, run `lake -d checks/mathlib -f "$PWD/.lake/omega-common.toml" env lean "$PWD/Example.lean"` from the repository root to check your own common interface example.
 
 ```sh
-python3 src/OmegaChecks/portable.py --backend strict OmegaChecks.Portable.Common
-python3 src/OmegaChecks/portable.py --backend mathlib OmegaChecks.Portable.Common
-python3 src/OmegaChecks/portable.py --backend both OmegaChecks.Portable.Common
+mise exec -- cargo run --locked --manifest-path tools/audit/Cargo.toml -- portable --backend strict OmegaChecks.Portable.Common
+mise exec -- cargo run --locked --manifest-path tools/audit/Cargo.toml -- portable --backend mathlib OmegaChecks.Portable.Common
+mise exec -- cargo run --locked --manifest-path tools/audit/Cargo.toml -- portable --backend both OmegaChecks.Portable.Common
 ```
 
 <a name="移植来源与冻结证据"></a>

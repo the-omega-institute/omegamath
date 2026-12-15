@@ -1,0 +1,560 @@
+#[cfg(not(verus_keep_ghost))]
+use vstd::prelude::verus;
+#[cfg(verus_keep_ghost)]
+use vstd::prelude::*;
+
+verus! {
+pub fn strict_target(is_build: bool, skipped: bool) -> (eligible: bool)
+    ensures eligible == (!is_build && !skipped),
+{
+    !is_build && !skipped
+}
+
+pub fn valid_facet(status: i32) -> (valid: bool)
+    ensures valid == (status == 0 || status == 3),
+{
+    status == 0 || status == 3
+}
+
+pub fn skip_allowed(known: bool, starts_at_owner: bool, is_basis: bool) -> (allowed: bool)
+    ensures allowed == (known && starts_at_owner && !is_basis),
+{
+    known && starts_at_owner && !is_basis
+}
+}
+
+#[cfg(not(verus_keep_ghost))]
+use super::*;
+#[cfg(not(verus_keep_ghost))]
+use scope::{closure, terminal};
+#[cfg(not(verus_keep_ghost))]
+use serde::Deserialize;
+#[cfg(not(verus_keep_ghost))]
+use toml::Value;
+
+#[cfg(not(verus_keep_ghost))]
+pub const BUILD: &str = ".lake/build/omega-strict";
+#[cfg(not(verus_keep_ghost))]
+pub const COMMON: &str = ".lake/omega-common-src";
+#[cfg(not(verus_keep_ghost))]
+pub const MATHLIB: &str = "checks/mathlib";
+#[cfg(not(verus_keep_ghost))]
+pub const AUDIT: &str = "checks/mathlib/.lake/build/bin/omegaAudit";
+
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary b96ab4ee96511330d3bdc30ae445af16358a5e971ad8ec0d6cd451b4e004821a Hash toolchain headers and build the byte-array object using leanc.
+fn seed() -> Result<PathBuf> {
+    let source = path("src/OmegaChecks/InitPort/byte_seed.c");
+    let prefix = PathBuf::from(output(&argv!["lean", "--print-prefix"], None, None)?.trim());
+    let mut hash = Sha256::new();
+    hash.update(text(&prefix));
+    for p in [
+        &source,
+        &source.with_file_name("strict_byte_array.h"),
+        &source.with_file_name("strict_nat.h"),
+        &prefix.join("include/lean/lean.h"),
+        &path("lean-toolchain"),
+    ] {
+        hash.update(bytes(p)?);
+    }
+    let dir = path(BUILD).join("native");
+    fs::create_dir_all(&dir)?;
+    let object = dir.join(format!("byte_seed-{:x}.o", hash.finalize()));
+    if !object.is_file() {
+        let temp = tempfile::tempdir_in(dir)?;
+        let staged = temp.path().join("byte_seed.o");
+        run(
+            &argv![
+                "leanc",
+                "-fPIC",
+                "-DLEAN_EXPORTING",
+                "-c",
+                source,
+                "-o",
+                &staged
+            ],
+            None,
+        )?;
+        fs::rename(staged, &object)?;
+    }
+    Ok(object)
+}
+
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary 7e8f7a69d4dafea6b183e93ea7983f695f78833694402f728049795ee5306b6b Read and parse Lake TOML files.
+pub fn config(file: &Path) -> Result<Value> {
+    Ok(toml::from_str(&fs::read_to_string(file)?)?)
+}
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary 2b3e599134511274477fae662d104f2449b05199324e8b47394b94b300fc3a00 Decode a required string from a Lake target table.
+fn field<'a>(v: &'a Value, key: &str) -> Result<&'a str> {
+    v.get(key)
+        .and_then(Value::as_str)
+        .with_context(|| format!("missing {key}"))
+}
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary 8b4ac8ae841c71b159c487c341acb751b6bbb3b3a2a8b99514838d4cf0ba0c05 Decode the default target list in the Lake TOML format.
+fn list(v: &Value, key: &str) -> Result<Names> {
+    Ok(v.get(key)
+        .context("missing Lake list")?
+        .clone()
+        .try_into()?)
+}
+
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary 094f471153935bc862e7c923d036327d93d626b595b80f801328deb4d86667fc Transform the pinned Lake descriptor and resolve absolute source directories.
+pub fn overlay(source: Option<&Path>, build: &Path) -> Result<Value> {
+    let reference = path(MATHLIB);
+    let mut v = config(&reference.join("lakefile.toml"))?;
+    let table = v.as_table_mut().context("expected package table")?;
+    table.insert(
+        "name".into(),
+        config(&path("lakefile.toml"))?["name"].clone(),
+    );
+    table.insert("buildDir".into(), Value::String(text(build)));
+    table.insert("preferReleaseBuild".into(), false.into());
+    let strict = source == Some(path("strict").as_path());
+    if strict {
+        let mut links = table.remove("moreLinkArgs").unwrap_or(Value::Array(vec![]));
+        links
+            .as_array_mut()
+            .context("moreLinkArgs")?
+            .push(text(seed()?).into());
+        table.insert("moreLinkArgs".into(), links);
+    }
+    let mut roots = Set::new();
+    for key in ["lean_lib", "lean_exe"] {
+        for item in table
+            .get_mut(key)
+            .and_then(Value::as_array_mut)
+            .context("expected targets")?
+        {
+            let n = field(item, "name")?.to_string();
+            let original = reference.join(field(item, "srcDir")?).canonicalize()?;
+            let mut dir = original.clone();
+            if key == "lean_lib" && matches!(n.as_str(), "OmegaInit" | "OmegaMathlib") {
+                roots.insert(n.clone());
+                if let Some(s) = source {
+                    dir = s.to_path_buf()
+                }
+            }
+            let target = item.as_table_mut().context("invalid target")?;
+            target.insert("srcDir".into(), text(dir).into());
+            if strict && n == "OmegaInit" {
+                target.insert(
+                    "needs".into(),
+                    Value::try_from([
+                        "OmegaChecks.InitCompiler:shared",
+                        "+OmegaChecks.InitPort.Alternatives:olean",
+                    ])?,
+                );
+                target.insert(
+                    "plugins".into(),
+                    Value::try_from(["OmegaChecks.InitCompiler:shared"])?,
+                );
+            }
+        }
+    }
+    ensure!(roots.len() == 2, "missing strict foundation library");
+    Ok(v)
+}
+
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary 914074d83c76a68f9b633471a734bbbc3107e762b1320a30388d2e2ef294b4d4 Round-trip the generated Lake TOML and atomically replace the descriptor.
+fn save(label: &str, config: &Value) -> Result<PathBuf> {
+    let file = path(format!(".lake/omega-{label}.toml"));
+    let source = toml::to_string(config)?;
+    ensure!(
+        toml::from_str::<Value>(&source)? == *config,
+        "unexpected {label} Lake configuration"
+    );
+    if fs::read_to_string(&file).ok().as_ref() != Some(&source) {
+        write_atomic(&file, source.as_bytes())?;
+    }
+    Ok(file)
+}
+
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary 470fc04eef361179b83bbbdf8921c133bf200c7e0c9569003b8ff61121fb535e Write the strict kernel Lake descriptor.
+pub fn isolated() -> Result<PathBuf> {
+    save("isolated", &overlay(Some(&path("strict")), &path(BUILD))?)
+}
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary 094c6811a4e0439468b778b6d974a76de968b17dec8be845e3274fc9c886f032 Bind the hosted filesystem projection to the strict descriptor.
+pub fn strict() -> Result<PathBuf> {
+    let mut config = overlay(Some(&path("strict")), &path(BUILD))?;
+    let view = hosted::cached_view(&path(BUILD).join("lib/lean"))?;
+    config
+        .as_table_mut()
+        .unwrap()
+        .insert("leanLibDir".into(), text(view).into());
+    save("strict", &config)
+}
+
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary c654809aaf7308be925e3b92e643c867668b759f9300e2bca9b0c85ed0eb1076 Encode the external prebuilt foundation and its trace key in Lake TOML.
+fn hosted_config(mut config: Value, key: &str) -> Result<PathBuf> {
+    config["lean_lib"]
+        .as_array_mut()
+        .context("invalid libraries")?
+        .retain(|lib| {
+            !matches!(
+                lib["name"].as_str(),
+                Some("OmegaInit" | "OmegaMathlib" | "OmegaMath")
+            )
+        });
+    config.as_table_mut().unwrap().insert(
+        "moreLeanArgs".into(),
+        Value::try_from([format!("-Dweak.omegaHostedBasis={key}")])?,
+    );
+    save(
+        &format!("hosted-{}", sha(toml::to_string(&config)?)),
+        &config,
+    )
+}
+
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary 8dfe3f9f608431291dc9272ec32c7a666974cf226b2e004e5e72a65e00b07dbf Resolve the overlay, Lake command line and artifact directory for a backend.
+pub fn layout(
+    is_strict: bool,
+    common: bool,
+    hosted: Option<(&Path, &str)>,
+) -> Result<(Names, PathBuf)> {
+    let (file, lib) = if let Some((view, key)) = hosted {
+        let mut config = overlay(
+            Some(&path("strict")),
+            &view.parent().unwrap().join("witness-build"),
+        )?;
+        config
+            .as_table_mut()
+            .unwrap()
+            .insert("leanLibDir".into(), text(view).into());
+        (hosted_config(config, key)?, view.to_path_buf())
+    } else if common {
+        let build = path(".lake/build/omega-common");
+        (
+            save("common", &overlay(Some(&path(COMMON)), &build)?)?,
+            build.join("lib/lean"),
+        )
+    } else if is_strict {
+        (isolated()?, path(BUILD).join("lib/lean"))
+    } else {
+        let build = path(MATHLIB).join(".lake/build");
+        (
+            save("reference", &overlay(None, &build)?)?,
+            build.join("lib/lean"),
+        )
+    };
+    Ok((mathlib(&argv!["-f", file]), lib))
+}
+
+#[cfg(not(verus_keep_ghost))]
+#[derive(Deserialize, Default, Debug)]
+pub struct Plan {
+    #[serde(rename = "mathlibOnly")]
+    pub skipped: Map<String, Names>,
+    pub declarations: Vec<serde_json::Value>,
+}
+
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary 496a9172384eb574a1d6793b31f106efa0234794d697be290132e201cb197fbc Run the official Lean planner and deserialize its module chains and declarations.
+pub fn backend_plan(search: &str, names: &[String], env: Option<&Environment>) -> Result<Plan> {
+    if names.is_empty() {
+        return Ok(Plan::default());
+    }
+    let cwd = path(MATHLIB);
+    let build = mathlib(&argv!["build", "omegaBackendPlan"]);
+    checked(&build, invoke(&cwd, &build, env, None, false)?)?;
+    let mut command = args![cwd.join(".lake/build/bin/omegaBackendPlan"), search];
+    command.extend_from_slice(names);
+    let raw = checked(&command, invoke(&cwd, &command, env, None, true)?)?;
+    let plan: Plan = serde_json::from_str(&raw)?;
+    for (name, chain) in &plan.skipped {
+        if !skip_allowed(
+            names.contains(name),
+            chain.first() == Some(name),
+            basis(name),
+        ) {
+            ensure!(
+                !basis(name),
+                "strict foundation cannot opt out of verification: {name}"
+            );
+            bail!("invalid backend restriction for {name}: {chain:?}");
+        }
+        println!(
+            "Strict build skipped: {} (compile_only_with_mathlib)",
+            chain.join(" -> ")
+        );
+    }
+    Ok(plan)
+}
+
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary 274aa8abfb53612f058459574c71800b6f83d08a6e842ab61a008c21cf52b8de Build marker-reachable targets and read restrictions from exact official artifacts.
+pub fn library_mathlib_only(graph: &Graph, targets: &[String]) -> Result<Set> {
+    let mut reachable = Set::from(["OmegaBuild.Commands".into()]);
+    let mut candidates = Names::new();
+    for n in closure(graph, targets)? {
+        if !graph[&n].is_disjoint(&reachable) {
+            reachable.insert(n.clone());
+            if root(&n) != "OmegaBuild" {
+                candidates.push(n)
+            }
+        }
+    }
+    if candidates.is_empty() {
+        return Ok(Set::new());
+    }
+    let roots = terminal(graph, &candidates.iter().cloned().collect());
+    run(&mathlib(&build_args(&roots)), None)?;
+    Ok(
+        backend_plan(&audit_environment()?["LEAN_PATH"], &candidates, None)?
+            .skipped
+            .into_keys()
+            .collect(),
+    )
+}
+
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary 3fd0ae1335dcd9a1dad4fb0b5f0aaec825fe97ca11d8e38bd018ee4f213519cd Encode exact module names in Lake target syntax.
+pub fn build_args(names: &[String]) -> Names {
+    let mut args = args!["build"];
+    args.extend(names.iter().map(|n| format!("+{n}")));
+    args
+}
+
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary d1344375f7d563c5318cffeb5857dff67298cca899a88c52a29a1e948f1ec04b Pass explicit module targets to the Lake profile scheduler.
+pub fn build(graph: &Graph, names: &[String]) -> Result<()> {
+    let targets = names
+        .iter()
+        .map(|n| (format!("+{n}"), Set::from([n.clone()])))
+        .collect::<Map<_, _>>();
+    profiles(graph, &targets, &[], None)
+}
+
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary 0cb6f6c98ea036abb3d30520b8d485773d551553d9e6882e15648b861bd2807e Invoke Lake and propagate normal or signalled exit status.
+fn profile(file: &Path, args: &[String]) -> Result<()> {
+    let mut command = mathlib(&argv!["-f", file, "build"]);
+    command.extend_from_slice(args);
+    println!("Running {}", command.join(" "));
+    run(&command, None)
+}
+
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary 81b1c70bdc385ffda6545da887a37e01c0e06555fde455bdfe817e6fc27579f0 Schedule isolated and hosted Lake processes against fingerprinted projections.
+fn profiles(
+    g: &Graph,
+    selections: &Map<String, Set>,
+    options: &[String],
+    original: Option<&[String]>,
+) -> Result<()> {
+    let requested: Set = selections
+        .values()
+        .flatten()
+        .filter(|n| g.contains_key(*n))
+        .cloned()
+        .collect();
+    let mixed = scope::hosts(g, &requested.iter().cloned().collect::<Names>(), true)?;
+    let file = isolated()?;
+    let mut independent = options.to_vec();
+    let mut witnesses = options.to_vec();
+    for (target, names) in selections {
+        if names.is_disjoint(&mixed) {
+            independent.push(target.clone())
+        } else {
+            witnesses.push(target.clone())
+        }
+    }
+    if requested.is_disjoint(&mixed) {
+        return profile(&file, original.unwrap_or(&independent));
+    }
+    let roots = requested.intersection(&mixed).cloned().collect::<Names>();
+    let required = closure(g, &roots)?
+        .into_iter()
+        .filter(|n| foundation(n))
+        .collect();
+    independent.extend(terminal(g, &required).iter().map(|n| format!("+{n}")));
+    if independent.len() > options.len() {
+        profile(&file, &independent)?
+    }
+    let base = path(BUILD).join("lib/lean");
+    let key = hosted::fingerprint(&base, &hosted::foundation_files(&base)?)?;
+    profile(&hosted_config(config(&strict()?)?, &key)?, &witnesses)
+}
+
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary d1dd056d2a7a8127b739322cc1fec2c2005ff6ce2d8b1dc2a2588a03653d9caf Parse and forward Lake command-line options with the selected descriptor.
+pub fn strict_lake(args: Names) -> Result<()> {
+    if let Some(index) = args.iter().position(|arg| arg == "build").filter(|&index| {
+        !args
+            .iter()
+            .any(|arg| matches!(arg.as_str(), "-h" | "--help"))
+            && args[..index].iter().all(|arg| arg.starts_with('-'))
+    }) {
+        strict_build([&args[..index], &args[index + 1..]].concat())?;
+        strict()?;
+        return Ok(());
+    }
+    let file = if args.contains(&"env".into()) {
+        strict()?
+    } else {
+        isolated()?
+    };
+    let mut a = mathlib(&argv!["-f", file]);
+    a.extend(args);
+    run(&a, None)
+}
+
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary c1934f97c41d291de6e8bca1a85f4a9e5258d49c171d44b415aaa1744ee3e9ac Query Lake facets and module owners before scheduling eligible roots.
+fn strict_build(args: Names) -> Result<()> {
+    let file = isolated()?;
+    let cfg = config(&file)?;
+    let package = field(&cfg, "name")?;
+    let mut selected = Map::new();
+    let mut options = Names::new();
+    let rooted = |arg: &str| {
+        if arg.split(':').next().unwrap().ends_with(".lean") {
+            text(path(arg))
+        } else {
+            arg.to_owned()
+        }
+    };
+    let mut remaining = args.iter();
+    while let Some(arg) = remaining.next() {
+        if arg.starts_with('-') {
+            options.push(arg.clone());
+            if matches!(arg.as_str(), "-o" | "--package" | "-K") {
+                let Some(v) = remaining.next() else {
+                    return profile(&file, &args);
+                };
+                options.push(v.clone())
+            }
+        } else {
+            selected.insert(rooted(arg), Set::new());
+        }
+    }
+    let shorthand = args![
+        "@",
+        "@/",
+        package,
+        format!("@{package}"),
+        format!("@{package}/")
+    ];
+    let mut default = selected.is_empty();
+    selected.retain(|name, _| {
+        if shorthand.contains(name) {
+            default = true;
+            false
+        } else {
+            true
+        }
+    });
+    if default {
+        for n in list(&cfg, "defaultTargets")? {
+            selected.insert(n, Set::new());
+        }
+    }
+    for (target, names) in &mut selected {
+        let base = target.split(':').next().unwrap();
+        let name = base.rsplit('/').next().unwrap();
+        if cfg["lean_lib"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|t| t["name"].as_str() == Some(name))
+        {
+            *names = serde_json::from_str(&output(
+                &mathlib(&argv![
+                    "-f",
+                    &file,
+                    "--json",
+                    "query",
+                    format!("{base}:modules")
+                ]),
+                None,
+                None,
+            )?)?;
+        } else if let Some(exe) = cfg["lean_exe"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|t| t["name"].as_str() == Some(name))
+        {
+            names.insert(field(exe, "root")?.to_string());
+        } else {
+            let cmd = mathlib(&argv!["-f", &file, "query", format!("{base}:lean")]);
+            let q = invoke(checkout(), &cmd, None, None, true)?;
+            if q.status.success() {
+                let source = path(String::from_utf8(q.stdout)?.trim())
+                    .canonicalize()
+                    .ok();
+                let file = source
+                    .as_ref()
+                    .and_then(|p| p.strip_prefix(checkout()).ok());
+                if let Some(n) = file.and_then(|f| scope::module_path(&text(f))) {
+                    names.insert(n);
+                }
+            }
+        }
+    }
+    let (_, g) = import_graph("lean", &[scope::STRICT, scope::LIBRARY].concat())?;
+    let all = selected
+        .values()
+        .flatten()
+        .filter(|n| g.contains_key(*n))
+        .cloned()
+        .collect::<Names>();
+    let skipped = library_mathlib_only(&g, &all)?;
+    if skipped.is_empty() {
+        let original = args.iter().map(|a| rooted(a)).collect::<Names>();
+        return profiles(&g, &selected, &options, Some(&original));
+    }
+    let mut eligible = Set::new();
+    let mut facets = Names::new();
+    let mut chosen = Map::new();
+    for (target, names) in selected {
+        if names.is_disjoint(&skipped) {
+            chosen.insert(target, names);
+            continue;
+        }
+        if target.contains(':') {
+            facets.push(target)
+        }
+        let local = names
+            .into_iter()
+            .filter(|n| g.contains_key(n))
+            .collect::<Names>();
+        eligible.extend(
+            closure(&g, &local)?
+                .into_iter()
+                .filter(|n| strict_target(root(n) == "OmegaBuild", skipped.contains(n))),
+        );
+    }
+    if !facets.is_empty() {
+        let reference = config(&path(MATHLIB).join("lakefile.toml"))?;
+        let prefix = format!("@{package}/");
+        let alias = format!("@{}/", field(&reference, "name")?);
+        let mut cmd = mathlib(&argv!["--no-build", "build"]);
+        cmd.extend(facets.iter().map(|f| {
+            if f.starts_with(&prefix) {
+                f.replacen(&prefix, &alias, 1)
+            } else {
+                f.clone()
+            }
+        }));
+        let result = invoke(checkout(), &cmd, None, None, true)?;
+        if !valid_facet(result.status.code().unwrap_or(-1)) {
+            checked(&cmd, result)?;
+        }
+    }
+    for n in terminal(&g, &eligible) {
+        chosen.insert(format!("+{n}"), Set::from([n]));
+    }
+    if !chosen.is_empty() {
+        profiles(&g, &chosen, &options, None)?
+    }
+    Ok(())
+}

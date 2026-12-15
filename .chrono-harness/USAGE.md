@@ -6,13 +6,17 @@ See the [OmegaMath home page](../README.md) to build and import the library. Thi
 
 ## First setup
 
-Run `mise trust` and `mise run harness-setup` from the repository root. By default, each installation queries GitHub Releases for the selected tools, picks the latest stable releases by publication time and checks each download’s SHA-256 for the current platform. The same channels work on branches and detached commits. Rust and Verus use the versions paired by the template.
+Run `mise trust` and `mise run harness-setup` from the repository root. Setup verifies the pinned platform assets, binds the tools in this checkout and refreshes the root guide. Check Rust 1.100.1 and Verus 0.2026.12.06.d8ac11a with `mise current`. Install the Lean version specified in `lean-toolchain`.
 
-After a successful selection, `.chrono-harness/state/tool-selection/versions.toml` records the versions and SHA-256 digests for Linux and macOS. The checkout’s `.config/mise/conf.d/selected-chrono-harness.toml` supplies the download URLs to mise. If a GitHub page cannot be read, the installer exits and preserves the last successful selection.
+<a id="rust-contracts"></a>
 
-First setup uses Git, mise and system commands. The template identifies the GitHub repository and default branch from `origin`, then runs `prepare-template` with the verified `chrono-host-bootstrap`. If you disabled that tool, setup installs a temporary copy from the bundled recipe, verifies its digest and removes it after use. See [First setup verification](verification/README.md).
+## Rust contracts
 
-This repository adopts all upstream rules by default. Select rules by ID in `.chrono-harness/rules.json`. After setup, read the selected rules and local instructions in [CLAUDE.md](../CLAUDE.md). See also [Instruction sources and licensing](licenses/methodology-attribution.md).
+Commit changes in a worktree created by `chrono-worktree start`, then run `mise run harness-check`. Locally and in CI, [FILEMAP](FILEMAP.json) selects operations from the [project registry](projects.json). Reports go to `.chrono-harness/state/`. Missing registrations, missing postconditions and failed proofs cause a nonzero exit.
+
+`tools/audit` selects the strict and Mathlib checks and compares declarations. `tools/initport` consumes the audit library’s module information to generate and audit Lean objects. `tools/ci` selects the Git range and checks cache and release inputs. Verus uses the same Rust 2024 module tree as the application. It starts at `tools/audit/src/lib.rs`, `tools/initport/src/main.rs` and `tools/ci/src/main.rs`. The check compares the compiler’s source list with the registered files. A file appearing in this list does not mean that every function in it has been proved. The registration judge checks production functions for `ensures` and the scheduled proof. Verus runs with `--no-cheating --no-external-by-default`. Functions marked with `// verus-boundary` have source fingerprints. File access, subprocesses, compiler interfaces and data transformations also depend on behavior tests. The Lean kernel still checks mathematical proofs.
+
+This repository adopts all upstream rules by default. Select rules by ID in `.chrono-harness/rules.json`. After setup, read the selected rules and local instructions in [CLAUDE.md](../CLAUDE.md). See also [Instruction sources and licensing](../docs/licenses/methodology-attribution.md).
 
 ## Save tool versions
 
@@ -36,7 +40,7 @@ To disable a tool, set `disable_tools = ["http:chrono-cache"]` under `[settings]
 
 Run `mise exec -- chrono-pr pr-reminders` to see local reminders, then query GitHub with `mise exec -- chrono-pr pr-status --pr NUMBER --head-sha SHA`.
 
-`chrono-pr` uses `origin` for the repository and target branch. The platform event or remote Git HEAD identifies the default branch. Configure required checks and timeouts in `.chrono-harness/pr-policy.json`.
+Configure the repository, target branch, required checks and timeouts in `.chrono-harness/pr.json`.
 
 Open a GitHub issue to use the repository roadmap. The issue and milestone workflow follows the default branch. Set `version` in `.chrono-harness/release.json` to group issues by release.
 

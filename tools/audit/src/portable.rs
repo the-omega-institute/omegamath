@@ -1,0 +1,880 @@
+#[cfg(not(verus_keep_ghost))]
+use vstd::prelude::verus;
+#[cfg(verus_keep_ghost)]
+use vstd::prelude::*;
+
+verus! {
+pub fn stage_allowed(owned: bool, shadowed: bool, linked: bool, traced: bool) -> (ok: bool)
+    ensures ok == (owned && !shadowed && !linked && traced),
+{
+    owned && !shadowed && !linked && traced
+}
+
+pub fn compatible_measurement(known: bool, identical: bool) -> (accept: bool)
+    ensures accept == (!known || identical),
+{
+    !known || identical
+}
+}
+
+#[cfg(not(verus_keep_ghost))]
+use super::*;
+#[cfg(not(verus_keep_ghost))]
+use lake::{AUDIT, COMMON, MATHLIB};
+#[cfg(not(verus_keep_ghost))]
+use scope::{CERT, closure};
+#[cfg(not(verus_keep_ghost))]
+use serde::Deserialize;
+#[cfg(not(verus_keep_ghost))]
+use serde_json::{Value, json};
+#[cfg(not(verus_keep_ghost))]
+use std::os::unix::fs::symlink;
+
+#[cfg(not(verus_keep_ghost))]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, clap::ValueEnum)]
+pub enum Backend {
+    Both,
+    Mathlib,
+    Strict,
+}
+
+#[cfg(not(verus_keep_ghost))]
+type Snapshot = Map<PathBuf, Fingerprint>;
+#[cfg(not(verus_keep_ghost))]
+type Inventory = Map<PathBuf, Snapshot>;
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary e908f9e936c4b3d4a0741f89dfb0bea26a4a255afbc10c5537535a4dcc5c4e74 Fingerprint files in the compiler output directory.
+pub fn snapshot(dir: &Path) -> Result<Snapshot> {
+    files(dir)?
+        .into_iter()
+        .map(|p| Ok((p.clone(), source_fingerprint(&p)?)))
+        .collect()
+}
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary 06acb8ccc5b2f45fa2ff5e2f3ccc61070fabb08ad1a42e76742158aafa40db7f Re-read staged inputs after the backend command and detect replacements.
+fn verify(snapshots: &Inventory) -> Result<()> {
+    for (dir, expected) in snapshots {
+        ensure!(
+            &snapshot(dir)? == expected,
+            "staged artifacts changed during the backend check: {}",
+            dir.display()
+        )
+    }
+    Ok(())
+}
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary 2810623f6d06860fb421db829d7d40cb2f695a886415f39c997b2ad404584011 Decode the pinned Mathlib package directories from Lake JSON.
+pub fn reference_packages() -> Result<BTreeSet<PathBuf>> {
+    let manifest: Value = json(path("checks/mathlib/lake-manifest.json"))?;
+    let packages = path(MATHLIB).join(manifest["packagesDir"].as_str().context("packagesDir")?);
+    manifest["packages"]
+        .as_array()
+        .context("packages")?
+        .iter()
+        .map(|p| {
+            Ok(packages
+                .join(p["name"].as_str().context("package name")?)
+                .join(".lake/build/lib/lean"))
+        })
+        .collect()
+}
+
+#[cfg(not(verus_keep_ghost))]
+#[derive(Deserialize)]
+struct Exports {
+    imports: Vec<(String, Names)>,
+    names: Vec<[String; 4]>,
+    seals: Vec<(String, String)>,
+}
+#[cfg(not(verus_keep_ghost))]
+type Facades = Map<String, (String, String)>;
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary 9b7cf506fd963ece78221f319e31207ae418c6c63f926950fe39ccc4bf30718e Run the compiled export enumerator and serialize normal and sealed Lean interfaces.
+fn facades(lean: &str, strict: &Path, basis: &[String], search: &str) -> Result<Facades> {
+    let env = clean();
+    run(
+        &mathlib(&argv!["build", "+OmegaChecks.Portable.Exports"]),
+        Some(&env),
+    )?;
+    let mut cmd = mathlib(&argv![
+        "env",
+        lean,
+        "--run",
+        path("src/OmegaChecks/Portable/Exports.lean"),
+        strict,
+        search
+    ]);
+    cmd.extend_from_slice(basis);
+    let surface: Exports = serde_json::from_str(&output(&cmd, Some(&env), None)?)?;
+    let imports: Map<_, _> = surface.imports.into_iter().collect();
+    let mut aliases: Map<String, Map<(String, String), Names>> = Map::new();
+    let mut seals: Map<String, Names> = Map::new();
+    for [owner, namespace, original, leaf] in surface.names {
+        aliases
+            .entry(owner)
+            .or_default()
+            .entry((namespace, original))
+            .or_default()
+            .push(leaf)
+    }
+    for (owner, name) in surface.seals {
+        seals
+            .entry(owner)
+            .or_default()
+            .push(format!("_root_.{name}"))
+    }
+    let mut result = Facades::new();
+    for name in basis {
+        let mut deps: Set = imports
+            .get(name)
+            .with_context(|| format!("missing exports for {name}"))?
+            .iter()
+            .cloned()
+            .collect();
+        if name != "OmegaMathlib" {
+            deps.insert(
+                name.strip_prefix("Omega")
+                    .context("not a foundation")?
+                    .to_owned(),
+            );
+        }
+        let mut body = String::from("module\n");
+        for d in deps {
+            body.push_str(&format!("public import {d}\n"));
+        }
+        body.push_str(
+            "\n/-! Namespace aliases to the pinned public interface. -/\npublic section\n",
+        );
+        for ((ns, original), mut leaves) in aliases.remove(name).unwrap_or_default() {
+            leaves.sort();
+            body.push_str(&format!(
+                "namespace {ns}\nexport {original} ({})\nend {ns}\n",
+                leaves.join(" ")
+            ));
+        }
+        let mut common = body.clone();
+        if let Some(mut hidden) = seals.remove(name) {
+            hidden.sort();
+            common.push_str(&format!(
+                "\nset_option allowUnsafeReducibility true in\nattribute [irreducible] {}\n",
+                hidden.join(" ")
+            ));
+        }
+        result.insert(name.clone(), (body, common));
+    }
+    Ok(result)
+}
+
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary bbbcd03c240aa11aad1fa936cb3ff75f52e5b0a0b01a72263b8952f6498b103e Compile strict modules and replace generated interfaces without following links.
+pub fn regenerate() -> Result<()> {
+    let lean = output(&argv!["lake", "env", "printenv", "LEAN"], None, None)?;
+    let (sources, g) = import_graph(lean.trim(), scope::STRICT)?;
+    let basis: Names = g.keys().filter(|n| basis(n)).cloned().collect();
+    ensure!(
+        g.contains_key("OmegaInit") && g.contains_key("OmegaMathlib"),
+        "strict foundation roots are missing"
+    );
+    let (mut cmd, strict) = lake::layout(true, false, None)?;
+    cmd.extend(lake::build_args(&basis));
+    run(&cmd, None)?;
+    let search = output(&mathlib(&argv!["env", "printenv", "LEAN_PATH"]), None, None)?;
+    let mut changes = vec![];
+    for (name, (body, _)) in facades(lean.trim(), &strict, &basis, search.trim())? {
+        let base = if root(&name) == "OmegaInit" {
+            "src"
+        } else {
+            "checks/mathlib/src"
+        };
+        let target = path(base).join(sources[&name].strip_prefix(path("strict"))?);
+        for p in target.ancestors() {
+            ensure!(
+                !p.is_symlink(),
+                "refusing to write facade through symlink: {}",
+                target.display()
+            );
+        }
+        if !target.exists() || bytes(&target)? != body.as_bytes() {
+            changes.push((target, body));
+        }
+    }
+    for (file, body) in &changes {
+        write_atomic(file, body.as_bytes())?;
+        println!("Updated {}", file.display());
+    }
+    println!(
+        "Updated {} of {} official facade modules",
+        changes.len(),
+        basis.len()
+    );
+    Ok(())
+}
+
+#[cfg(not(verus_keep_ghost))]
+pub struct Stage<'a> {
+    pub lean: &'a str,
+    pub packages: &'a BTreeSet<PathBuf>,
+    pub environment: &'a Environment,
+    pub snapshots: Inventory,
+}
+#[cfg(not(verus_keep_ghost))]
+impl Stage<'_> {
+    // verus-boundary 496d18f960b1ee29fd5e68a17d729c0480767b290066f4b795993cbba0d1c3ef Query Lake facets, stage trace parts and check their hashes using Lean.
+    pub fn stage(
+        &mut self,
+        lake: &[String],
+        libraries: &Sources,
+        sources: &Sources,
+        target: &Path,
+    ) -> Result<String> {
+        let env = Some(self.environment);
+        let search = output(
+            &[lake, &argv!["env", "printenv", "LEAN_PATH"]].concat(),
+            env,
+            None,
+        )?;
+        let paths = std::env::split_paths(search.trim())
+            .map(path)
+            .map(|p| p.canonicalize().unwrap_or(p))
+            .collect::<Vec<_>>();
+        let system =
+            path(output(&argv![self.lean, "--print-libdir"], env, None)?.trim()).canonicalize()?;
+        let mut expected = self.packages.clone();
+        expected.extend(libraries.values().cloned());
+        expected.insert(system);
+        ensure!(
+            paths.len() == expected.len() && paths.iter().all(|p| expected.remove(p)),
+            "unexpected Lake import path: {paths:?}"
+        );
+        let mut query = lake.to_vec();
+        query.push("query".into());
+        for n in sources.keys() {
+            query.extend([format!("+{n}:lean"), format!("+{n}:olean")]);
+        }
+        let response = if sources.is_empty() {
+            String::new()
+        } else {
+            output(&query, env, None)?
+        };
+        let mut queried = response.lines().map(path);
+        let mut hashes = vec![];
+        let mut staged_files = vec![];
+        fs::create_dir_all(target)?;
+        for (n, src) in sources {
+            let lib = libraries.get(root(n)).unwrap_or(&libraries[""]);
+            let artifact = at(lib, n, "olean");
+            let linked = src.canonicalize()? != *src || artifact.canonicalize()? != artifact;
+            let owned =
+                queried.next().as_ref() == Some(src) && queried.next().as_ref() == Some(&artifact);
+            let shadowed = paths.iter().any(|p| p != lib && at(p, n, "olean").exists());
+            let trace: Value = json(at(lib, n, "trace"))?;
+            let outputs = &trace["outputs"];
+            let mut parts = outputs["o"]
+                .as_array()
+                .context("missing trace artifacts")?
+                .clone();
+            for key in ["rs", "r"] {
+                if let Some(v) = outputs.get(key) {
+                    parts.push(v.clone());
+                }
+            }
+            let traced = parts
+                .iter()
+                .any(|p| p.as_str().is_some_and(|name| name.ends_with(".olean")));
+            ensure!(
+                stage_allowed(owned, shadowed, linked, traced),
+                "invalid Lake source or artifact for {n}: owned={owned}, linked={linked}, shadowed={shadowed}, traced={traced}"
+            );
+            for part in parts {
+                let (digest, suffix) = part
+                    .as_str()
+                    .context("invalid trace part")?
+                    .split_once('.')
+                    .context("invalid trace suffix")?;
+                ensure!(
+                    matches!(
+                        suffix,
+                        "olean" | "olean.server" | "olean.private" | "ir" | "ir.sig"
+                    ),
+                    "unexpected import artifact {part} for {n}"
+                );
+                let file = at(lib, n, suffix);
+                ensure!(
+                    file.canonicalize()? == file,
+                    "unexpected linked compiler artifact: {}",
+                    file.display()
+                );
+                let dest = at(target, n, suffix);
+                fs::create_dir_all(dest.parent().unwrap())?;
+                fs::copy(&file, &dest)?;
+                staged_files.push(text(dest));
+                hashes.push(digest.to_string());
+            }
+        }
+        ensure!(queried.next().is_none(), "unexpected Lake query result");
+        let saved = snapshot(target)?;
+        if !staged_files.is_empty() {
+            let actual = output(
+                &argv![
+                    self.lean,
+                    "--run",
+                    path("src/OmegaChecks/Portable/ArtifactHashes.lean")
+                ],
+                env,
+                Some(&staged_files.join("\n")),
+            )?;
+            ensure!(
+                actual.lines().eq(hashes.iter().map(String::as_str)),
+                "artifact differs from its Lake trace"
+            );
+        }
+        ensure!(
+            snapshot(target)? == saved,
+            "staged compiler artifacts changed during trace verification"
+        );
+        self.snapshots.insert(target.to_owned(), saved);
+        Ok(text(std::env::join_paths(
+            std::iter::once(target).chain(
+                paths
+                    .iter()
+                    .filter(|p| !libraries.values().any(|l| l == *p))
+                    .map(PathBuf::as_path),
+            ),
+        )?))
+    }
+
+    // verus-boundary 2ff2d9940c7a90d08f46d3028ee6a4f9b5e9e98e352a164a0089ed237cc8f96d Copy the hosted projection and recheck compiler inputs around the Lake build.
+    fn compile(
+        &mut self,
+        strict: bool,
+        common: bool,
+        sources: &Sources,
+        target: &Path,
+        hosted: Option<(&Path, &str)>,
+    ) -> Result<String> {
+        let local = target.parent().unwrap().join("hosted-lake");
+        let mut inputs = Snapshot::new();
+        if let Some((view, _)) = hosted {
+            fs::create_dir(&local)?;
+            for (src, stamp) in &self.snapshots[view] {
+                let dest = local.join(src.strip_prefix(view)?);
+                fs::create_dir_all(dest.parent().unwrap())?;
+                fs::copy(src, &dest)?;
+                let copy = source_fingerprint(&dest)?;
+                ensure!(
+                    copy.digest == stamp.digest,
+                    "Lake's copy differs from staged projection"
+                );
+                inputs.insert(dest, copy);
+            }
+        }
+        let (cmd, library) = lake::layout(
+            strict,
+            common,
+            hosted.map(|(_, key)| (local.as_path(), key)),
+        )?;
+        let staged = self.stage(
+            &cmd,
+            &Sources::from([("".into(), library)]),
+            sources,
+            target,
+        )?;
+        for (file, fp) in inputs {
+            ensure!(
+                source_fingerprint(&file)? == fp,
+                "hosted projection changed during Lake compilation"
+            );
+        }
+        Ok(match hosted {
+            None => staged,
+            Some((view, _)) => format!("{}:{staged}", view.display()),
+        })
+    }
+}
+
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary e8b0947a555252f287e0af3972b7b280e4630822c178cb7fca9f7ab8cc8db2cc Lock the generation store and atomically switch only managed outputs.
+pub fn publish(tree: &Path, target: &Path) -> Result<()> {
+    let parent = target.parent().context("output has no parent")?;
+    let store = parent.join(format!(
+        ".{}.generations",
+        target
+            .file_name()
+            .context("invalid output")?
+            .to_string_lossy()
+    ));
+    fs::create_dir_all(&store)?;
+    let mut hash = Sha256::new();
+    for file in files(tree)? {
+        if file.extension().is_some_and(|s| s == "lean") {
+            fs::remove_file(file)?;
+            continue;
+        }
+        hash.update(text(file.strip_prefix(tree)?));
+        hash.update([0]);
+        hash.update(source_fingerprint(&file)?.digest);
+    }
+    let generation = store.join(format!("{:x}", hash.finalize()));
+    let lock = fs::OpenOptions::new()
+        .append(true)
+        .create(true)
+        .open(store.join(".lock"))?;
+    lock.lock()?;
+    if target.is_symlink() {
+        ensure!(
+            target.read_link()?.parent() == Some(store.strip_prefix(parent)?),
+            "output belongs to another build: {}",
+            target.display()
+        );
+    } else if target.exists() {
+        fs::remove_dir(target)?;
+    }
+    if !generation.exists() {
+        fs::rename(tree, &generation)?;
+    }
+    let temp = tempfile::tempdir_in(store)?;
+    let link = temp.path().join("current");
+    symlink(generation.strip_prefix(parent)?, &link)?;
+    fs::rename(link, target)?;
+    println!("Lean artifacts: {}", target.display());
+    Ok(())
+}
+
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary 015fffa78f2473e324a1de2a2413c93eb47b09e68aa2e5f1d62845d1c3e11938 Decode and group official JSON measurements by declaration and defining module.
+pub fn merge(rows: &mut Map<(String, String), Value>, report: Value) -> Result<()> {
+    for row in report["declarations"]
+        .as_array()
+        .context("missing declaration measurements")?
+    {
+        let field = |key: &str| {
+            row[key]
+                .as_str()
+                .map(str::to_string)
+                .with_context(|| format!("missing declaration {key}"))
+        };
+        let identity = (field("name")?, field("module")?);
+        let prior = rows.get(&identity);
+        ensure!(
+            compatible_measurement(prior.is_some(), prior == Some(row)),
+            "inconsistent official axiom measurement for {identity:?}"
+        );
+        rows.insert(identity, row.clone());
+    }
+    Ok(())
+}
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary 4b58a34c50877d06eff34610f8a69f5274eac571f82cde04defa67db53024146 Bind Lean module identifiers to source paths, reporting missing owners.
+fn subset(sources: &Sources, names: &[String]) -> Result<Sources> {
+    names
+        .iter()
+        .map(|name| {
+            Ok((
+                name.clone(),
+                sources
+                    .get(name)
+                    .with_context(|| format!("missing source {name}"))?
+                    .clone(),
+            ))
+        })
+        .collect()
+}
+
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary 2315ec1c28826201a44e5a19705a0aad9472fcfd19d5c43b89cb5ff3d83c0c94 Encode downstream names for the consumer audit CLI using the verified root filter.
+fn clients(modules: &[String]) -> Names {
+    modules
+        .iter()
+        .filter(|n| policy::is_downstream(root(n)))
+        .cloned()
+        .collect()
+}
+
+#[cfg(not(verus_keep_ghost))]
+struct Comparison<'a> {
+    graph: &'a Graph,
+    mixed: &'a Set,
+    isolated: String,
+    hosted: Names,
+    environment: &'a Environment,
+}
+#[cfg(not(verus_keep_ghost))]
+impl Comparison<'_> {
+    // verus-boundary 6aa943801de851991bd976a06ee92ac4a67511a1b668b9aadcae910d3259054b Invoke the consumer auditor and collect its per-group JSON reports.
+    fn compare(
+        &self,
+        search: &str,
+        names: &[String],
+        ports: &[String],
+        report: Option<&Path>,
+    ) -> Result<Vec<Value>> {
+        let pure = names
+            .iter()
+            .filter(|n| !self.mixed.contains(*n))
+            .cloned()
+            .collect::<Names>();
+        let mixed = names
+            .iter()
+            .filter(|n| self.mixed.contains(*n))
+            .cloned()
+            .collect::<Names>();
+        let mut groups = vec![];
+        if !pure.is_empty() || !ports.is_empty() {
+            groups.push((args![path(AUDIT), "--consumer", &self.isolated], pure));
+        }
+        if !mixed.is_empty() {
+            let deps: Set = closure(self.graph, &mixed)?.into_iter().collect();
+            groups.push((
+                self.hosted.clone(),
+                names
+                    .iter()
+                    .filter(|n| deps.contains(*n))
+                    .cloned()
+                    .collect(),
+            ));
+        }
+        let mut env = self.environment.clone();
+        env.insert(
+            "OMEGA_CACHE_CONSUMER_MODE".into(),
+            if report.is_some() {
+                "official-interface"
+            } else {
+                "common-interface"
+            }
+            .to_string(),
+        );
+        if let Some(file) = report {
+            env.insert("OMEGA_OFFICIAL_AXIOM_REPORT".into(), text(file));
+        }
+        let mut rows = Map::new();
+        for (mut cmd, targets) in groups {
+            cmd.push(search.into());
+            cmd.extend(targets);
+            cmd.push("--basis".into());
+            cmd.extend_from_slice(ports);
+            if let Some(file) = report.filter(|file| file.exists()) {
+                fs::remove_file(file)?;
+            }
+            run(&cmd, Some(&env))?;
+            if let Some(file) = report {
+                merge(&mut rows, json(file)?)?;
+            }
+        }
+        Ok(rows.into_values().collect())
+    }
+}
+
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary a58897b2a72e044eb0ce99d735716a9a729d406e74a58e736947fd60426eeeb4 Coordinate immutable Lake snapshots, compile each requested backend and publish selected outputs.
+pub fn check(
+    only: &[String],
+    backend: Backend,
+    destination: Option<&Path>,
+    scope: Option<&scope::Scope>,
+) -> Result<()> {
+    let lean = output(&argv!["lake", "env", "printenv", "LEAN"], None, None)?;
+    let lean = lean.trim();
+    let (sources, graph) = import_graph(lean, &[scope::STRICT, scope::LIBRARY].concat())?;
+    let candidates = scope::consumers(&graph)?;
+    let limited = scope.is_some() || !only.is_empty();
+    let mut selected = if limited {
+        only.to_vec()
+    } else {
+        candidates.iter().cloned().collect()
+    };
+    selected.sort();
+    selected.dedup();
+    for n in &selected {
+        ensure!(
+            candidates.contains(n),
+            "outside the strict downstream closure: {n}"
+        );
+    }
+    ensure!(
+        !selected.is_empty() || scope.is_some_and(|s| !s.basis.is_empty()),
+        "no downstream consumers selected"
+    );
+    println!(
+        "Portable consumer targets ({}): {}",
+        selected.len(),
+        selected.join(" ")
+    );
+    let all_basis: Set = graph.keys().filter(|n| basis(n)).cloned().collect();
+    let (official_basis, _) = import_graph(lean, scope::OFFICIAL)?;
+    ensure!(
+        all_basis.iter().eq(official_basis.keys()),
+        "standard and strict module trees differ"
+    );
+    let mut roots = selected.clone();
+    if let Some(s) = scope {
+        roots.extend_from_slice(&s.basis)
+    } else if !limited {
+        roots.extend(all_basis.iter().cloned())
+    }
+    let modules = closure(&graph, &roots)?;
+    let ports = modules
+        .iter()
+        .filter(|n| basis(n))
+        .cloned()
+        .collect::<Names>();
+    let mut downstream = clients(&modules);
+    let mut common_roots = if let Some(s) = scope {
+        s.common.clone()
+    } else if backend == Backend::Both {
+        all_basis
+            .iter()
+            .chain(
+                candidates
+                    .iter()
+                    .filter(|n| n.starts_with("OmegaChecks.Portable.")),
+            )
+            .cloned()
+            .collect()
+    } else {
+        vec![]
+    };
+    let mut compiled = modules.clone();
+    let mut seen: Set = compiled.iter().cloned().collect();
+    compiled.extend(
+        closure(&graph, &common_roots)?
+            .into_iter()
+            .filter(|n| seen.insert(n.clone())),
+    );
+    let mut strict_sources = subset(&sources, &compiled)?;
+    let mut official_sources = strict_sources.clone();
+    for (n, p) in &mut official_sources {
+        if basis(n) {
+            *p = official_basis[n].clone();
+        }
+    }
+    let mut certificates = vec![];
+    if backend == Backend::Both {
+        let mut required = args![CERT];
+        if !scope::hosts(&graph, &compiled, false)?.is_empty() {
+            required.push("OmegaChecks.InitPort.HostedBitwise".into());
+        }
+        certificates = closure(&graph, &required)?;
+        official_sources.extend(subset(&sources, &certificates)?);
+    }
+    let mut tracked: BTreeSet<_> = official_sources.values().cloned().collect();
+    tracked.extend(scope::RULES.map(path));
+    tracked.extend(files(&path("tools/audit/src"))?);
+    tracked.insert(path("src/OmegaChecks/Portable/ArtifactHashes.lean"));
+    if backend != Backend::Mathlib {
+        tracked.extend(strict_sources.values().cloned());
+        let mut tools = args![
+            "OmegaChecks.InitCompiler",
+            "OmegaBuild.Commands",
+            "OmegaBuild.Plan",
+            "OmegaChecks.InitPort.Hosted"
+        ];
+        if backend == Backend::Both {
+            tools.push("OmegaChecks.Portable.Exports".into());
+        }
+        tracked.extend(subset(&sources, &closure(&graph, &tools)?)?.into_values());
+    }
+    let mut hashes = Snapshot::new();
+    for p in tracked {
+        hashes.insert(p.clone(), source_fingerprint(&p)?);
+    }
+    let packages = reference_packages()?;
+    let environment = clean();
+    let destination = destination.map(std::path::absolute).transpose()?;
+    let temp = if let Some(dest) = destination.as_ref() {
+        let parent = dest.parent().context("output directory requires parent")?;
+        fs::create_dir_all(parent)?;
+        tempfile::tempdir_in(parent)?
+    } else {
+        tempfile::tempdir()?
+    };
+    let dir = temp.path().canonicalize()?;
+    let strict = dir.join("strict");
+    let official = dir.join("standard");
+    let mut stage = Stage {
+        lean,
+        packages: &packages,
+        environment: &environment,
+        snapshots: Map::new(),
+    };
+    let official_path = stage.compile(false, false, &official_sources, &official, None)?;
+    let mut plan = lake::Plan::default();
+    let mut mixed = Set::new();
+    let mut isolated = String::new();
+    let mut hosted = vec![];
+    if backend != Backend::Mathlib {
+        plan = lake::backend_plan(&official_path, &compiled, Some(&environment))?;
+        strict_sources.retain(|n, _| !plan.skipped.contains_key(n));
+        downstream.retain(|n| !plan.skipped.contains_key(n));
+        common_roots.retain(|n| !plan.skipped.contains_key(n));
+        fs::create_dir(&strict)?;
+        if !strict_sources.is_empty() {
+            if backend == Backend::Both {
+                mixed = scope::hosts(
+                    &graph,
+                    &strict_sources.keys().cloned().collect::<Names>(),
+                    false,
+                )?;
+                mixed.retain(|n| strict_sources.contains_key(n));
+            }
+            let mut pure = strict_sources.clone();
+            pure.retain(|n, _| !mixed.contains(n));
+            isolated = stage.compile(true, false, &pure, &strict, None)?;
+            if !mixed.is_empty() {
+                let projection = dir.join("projection");
+                let parts = hosted::foundation_files(&strict)?;
+                let key = hosted::fingerprint(&strict, &parts)?;
+                hosted::project(&strict, &projection, &parts, true)?;
+                stage
+                    .snapshots
+                    .insert(projection.clone(), snapshot(&projection)?);
+                let required: Set = closure(&graph, &mixed.iter().cloned().collect::<Names>())?
+                    .into_iter()
+                    .collect();
+                strict_sources.retain(|n, _| required.contains(n) && !foundation(n));
+                let search = stage.compile(
+                    true,
+                    false,
+                    &strict_sources,
+                    &dir.join("witnesses"),
+                    Some((&projection, &key)),
+                )?;
+                hosted = args![
+                    path(AUDIT),
+                    "--hosted-consumer",
+                    &strict,
+                    &projection,
+                    search
+                ];
+            }
+        }
+    }
+    let compare = Comparison {
+        graph: &graph,
+        mixed: &mixed,
+        isolated,
+        hosted,
+        environment: &environment,
+    };
+    let mut report = None;
+    if backend == Backend::Both {
+        let common = closure(&graph, &common_roots)?;
+        let common_basis = common
+            .iter()
+            .filter(|n| basis(n))
+            .cloned()
+            .collect::<Names>();
+        let mut common_path = String::new();
+        if !common.is_empty() {
+            let mut inputs = subset(
+                &official_sources,
+                &[common.clone(), certificates.clone()].concat(),
+            )?;
+            for (name, (normal, sealed)) in facades(lean, &strict, &common_basis, &official_path)? {
+                ensure!(
+                    bytes(&official_basis[&name])? == normal.as_bytes(),
+                    "{name} does not re-export the compiled strict interface"
+                );
+                let file = at(&path(COMMON), &name, "lean");
+                if !file.is_file() || bytes(&file)? != sealed.as_bytes() {
+                    write_atomic(&file, sealed.as_bytes())?;
+                }
+                let fp = source_fingerprint(&file)?;
+                ensure!(
+                    fp.digest == <[u8; 32]>::from(Sha256::digest(sealed.as_bytes())),
+                    "generated interface changed before compilation"
+                );
+                hashes.insert(file.clone(), fp);
+                inputs.insert(name, file);
+            }
+            common_path = stage.compile(false, true, &inputs, &dir.join("common"), None)?;
+        }
+        run(&mathlib(&argv!["build", "omegaAudit"]), Some(&environment))?;
+        verify(&stage.snapshots)?;
+        if !common.is_empty() {
+            let consumers = clients(&common);
+            compare.compare(&common_path, &consumers, &common_basis, None)?;
+            println!(
+                "Common computational interface checked: {} basis modules, {} downstream modules",
+                common_basis.len(),
+                consumers.len()
+            );
+        }
+        let mut rows = compare.compare(
+            &official_path,
+            &downstream,
+            &ports,
+            Some(&dir.join("official-axioms.json")),
+        )?;
+        let mut reported = Map::new();
+        let mut consumers = downstream.clone();
+        for n in &modules {
+            if let Some(chain) = plan.skipped.get(n) {
+                reported.insert(n.clone(), chain);
+                consumers.push(n.clone());
+            }
+        }
+        for row in plan.declarations {
+            if reported.contains_key(
+                row["module"]
+                    .as_str()
+                    .context("missing declaration module")?,
+            ) {
+                rows.push(row);
+            }
+        }
+        report = Some(
+            json!({"backend":"mathlib","consumerModules":consumers,"declarations":rows,"mathlibOnly":reported}),
+        );
+    }
+    verify(&stage.snapshots)?;
+    for (p, fp) in hashes {
+        ensure!(
+            source_fingerprint(&p)? == fp,
+            "source changed during the backend check: {}",
+            p.display()
+        );
+    }
+    if let Some(dest) = destination {
+        if !only.is_empty() && backend == Backend::Both {
+            let keep: Set = modules.into_iter().chain(certificates).collect();
+            for n in official_sources.keys().filter(|n| !keep.contains(*n)) {
+                for ext in ["olean", "olean.server", "olean.private", "ir", "ir.sig"] {
+                    let p = at(&official, n, ext);
+                    if p.is_file() {
+                        fs::remove_file(p)?;
+                    }
+                }
+            }
+        }
+        publish(
+            if backend == Backend::Strict {
+                &strict
+            } else {
+                &official
+            },
+            &dest,
+        )?;
+    }
+    if let Some(data) = report {
+        let report = path(".lake/build/omega-checks").join(if limited {
+            "selected-official-axioms.json"
+        } else {
+            "official-axioms.json"
+        });
+        write_atomic(&report, format!("{data}\n").as_bytes())?;
+        println!(
+            "Official declaration axiom dependencies: {}",
+            report.display()
+        );
+        println!(
+            "Dual compilation and exported declarations checked: {} modules",
+            downstream.len()
+        );
+    } else {
+        println!(
+            "{backend:?} backend compiled {} downstream modules (single backend)",
+            downstream.len()
+        );
+    }
+    Ok(())
+}

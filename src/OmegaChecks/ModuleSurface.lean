@@ -34,7 +34,7 @@ private def counterpart (owner : Name) : Name :=
   owner.replacePrefix owner.getRoot (if owner.getRoot == `OmegaInit then `Init else `Mathlib)
 
 private partial def findCheckout (dir : System.FilePath) : IO (Option System.FilePath) := do
-  if ← (dir / "src/OmegaChecks/check.py").pathExists then return some dir
+  if ← (dir / "tools/audit/Cargo.toml").pathExists then return some dir
   match dir.parent with
   | some parent => findCheckout parent
   | none => return none
@@ -47,6 +47,13 @@ def checkoutRoot : IO System.FilePath := do
   let cwd ← IO.currentDir
   if let some root ← findCheckout cwd then return root
   throw <| IO.userError s!"could not locate OmegaChecks from {app} or {cwd}"
+
+/-- Run the locked driver even when Lake invoked us from another workspace. -/
+def auditDriver (args : Array String) : IO UInt32 := do
+  let manifest := (← checkoutRoot) / "tools/audit/Cargo.toml"
+  let proc ← IO.Process.spawn {cmd := "cargo", args :=
+    #["run", "--quiet", "--locked", "--manifest-path", manifest.toString, "--"] ++ args}
+  proc.wait
 
 /-- Run a reference workspace command with its own search path. -/
 def referenceLake (args : Array String) : IO IO.Process.SpawnArgs := do
