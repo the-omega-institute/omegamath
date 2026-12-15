@@ -1,3 +1,20 @@
+#[cfg(not(verus_keep_ghost))]
+use vstd::prelude::verus;
+#[cfg(verus_keep_ghost)]
+use vstd::prelude::*;
+
+verus! {
+fn capacity_boundaries() -> (ok: bool)
+    ensures ok,
+{
+    let mib = 1024u64 * 1024;
+    !crate::cache::fits(3, u64::MAX, u64::MAX, u64::MAX)
+        && !crate::cache::fits(0, 33 * mib, 32 * mib, 128 * mib)
+        && crate::cache::fits(96 * mib, 32 * mib, 32 * mib, 128 * mib)
+}
+}
+
+#[cfg(test)]
 use super::*;
 
 #[test]
@@ -6,21 +23,30 @@ fn protected_push_uses_the_push_job() {
     assert_eq!(cache::JOB, "Omega check (push)");
 }
 
+#[cfg(test)]
 use release::{ARCHIVE, MANIFEST, REPO};
+#[cfg(test)]
 use std::{io::Cursor, os::unix::process::ExitStatusExt, process::ExitStatus};
 
+#[cfg(test)]
 const SHA: &str = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+#[cfg(test)]
 const HEAD: &str = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
+#[cfg(test)]
 const BASE: &str = "cccccccccccccccccccccccccccccccccccccccc";
+#[cfg(test)]
 const RC: &str = "v0.2.1-rc.1";
+#[cfg(test)]
 const RENAMED: &str = "src/OmegaMath/New.lean\0src/OmegaMath/Old.lean\0";
 
+#[cfg(test)]
 fn vars(values: &[(&str, &str)]) -> Env {
     values
         .iter()
         .map(|(k, v)| (k.to_string(), v.to_string()))
         .collect()
 }
+#[cfg(test)]
 fn ok(bytes: impl AsRef<[u8]>) -> Output {
     Output {
         status: ExitStatus::from_raw(0),
@@ -28,6 +54,7 @@ fn ok(bytes: impl AsRef<[u8]>) -> Output {
         stderr: vec![],
     }
 }
+#[cfg(test)]
 fn failure() -> Output {
     Output {
         status: ExitStatus::from_raw(2 << 8),
@@ -35,6 +62,7 @@ fn failure() -> Output {
         stderr: b"command failed".to_vec(),
     }
 }
+#[cfg(test)]
 fn args(cmd: &Command) -> Vec<String> {
     std::iter::once(cmd.get_program())
         .chain(cmd.get_args())
@@ -243,6 +271,7 @@ fn delta_and_workflow_scope_write_github_output() {
     }
 }
 
+#[cfg(test)]
 fn release_env(stable: bool) -> Env {
     let mut env = vars(&[
         ("RELEASE_TAG", RC),
@@ -263,6 +292,7 @@ fn release_env(stable: bool) -> Env {
     env
 }
 
+#[cfg(test)]
 fn git(a: &[String], head: &str) -> Output {
     match a[1].as_str() {
         "rev-parse" => ok(head),
@@ -375,10 +405,12 @@ fn bad_dispatch_identity_fails_before_network() {
     }
 }
 
+#[cfg(test)]
 fn release_refs(tag: &str) -> Value {
     json!([{"ref":format!("refs/tags/{tag}"),"object":{"type":"tag","sha":BASE}}])
 }
 
+#[cfg(test)]
 fn remote_release(dir: &Path, tag: &str, draft: bool) -> Value {
     let files = [ARCHIVE, MANIFEST].map(|name| {
         let data = fs::read(dir.join(name)).unwrap();
@@ -550,6 +582,7 @@ fn only_linux_arm64_archive_allowed() {
     }
 }
 
+#[cfg(test)]
 fn archive(producer: &Value, rows: &[(&str, &[u8])]) -> Vec<u8> {
     let mut zip = zip::ZipWriter::new(Cursor::new(vec![]));
     let options = zip::write::SimpleFileOptions::default()
@@ -567,6 +600,7 @@ fn archive(producer: &Value, rows: &[(&str, &[u8])]) -> Vec<u8> {
     }
     zip.finish().unwrap().into_inner()
 }
+#[cfg(test)]
 fn key(digit: usize) -> String {
     format!("{digit:064x}.json")
 }
@@ -590,8 +624,7 @@ fn zip_rejects_traversal_symlinks_empty_records_and_capacity_overruns() {
         cache::unpack(&raw, &producer, 2, 1).unwrap()[&key(1)],
         b"ok"
     );
-    assert!(!policy::fits(3, u64::MAX, u64::MAX, u64::MAX));
-    assert!(!policy::fits(0, 33 << 20, 32 << 20, 128 << 20));
+    assert!(capacity_boundaries());
     // Replace both appearances in a second filename to create duplicate headers.
     let mut dup = archive(&producer, &[(&key(1), b"ok"), (&key(2), b"bad")]);
     let k = key(2);
@@ -601,6 +634,7 @@ fn zip_rejects_traversal_symlinks_empty_records_and_capacity_overruns() {
     assert!(cache::unpack(&dup, &producer, 100, 3).is_err());
 }
 
+#[cfg(test)]
 fn cache_env(tmp: &Path) -> Env {
     vars(&[
         ("OMEGA_AUDIT_CACHE", tmp.to_str().unwrap()),
@@ -667,6 +701,7 @@ fn only_fresh_records_from_protected_pushes_are_staged() {
     assert!(cache::prepare(&cache_env(dir)).is_err());
 }
 
+#[cfg(test)]
 #[derive(Default)]
 struct Service {
     artifacts: Vec<Value>,
@@ -674,6 +709,7 @@ struct Service {
     downloads: usize,
     lists: usize,
 }
+#[cfg(test)]
 impl Service {
     fn batch(&mut self, branch: &str, rows: &[(&str, &[u8])], change: &str) {
         let id = self.artifacts.len() + 1;

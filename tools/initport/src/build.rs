@@ -1,9 +1,14 @@
+#[cfg(not(verus_keep_ghost))]
 use super::*;
+#[cfg(not(verus_keep_ghost))]
 use omega_audit::{Graph, audit_environment, source_fingerprint};
+#[cfg(not(verus_keep_ghost))]
 use rayon::prelude::*;
+#[cfg(not(verus_keep_ghost))]
 use walkdir::WalkDir;
 
-// verus-boundary 283e027cfd7d386a064d0c340f169f1d5039045cb16e449390df93f033f392a2 Enumerate compiler artifacts with walkdir and OS paths
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary 36a8913a3ae002c962e6777633988748e8e28099f09e3ff78fc98c4214ef596e Enumerate compiler artifacts with walkdir and OS paths
 pub fn files(root: &Path, ext: &str) -> Result<Vec<PathBuf>> {
     let mut result = Vec::new();
     if root.exists() {
@@ -17,7 +22,8 @@ pub fn files(root: &Path, ext: &str) -> Result<Vec<PathBuf>> {
     result.sort();
     Ok(result)
 }
-// verus-boundary 427d6846a349097cfb2152c85e2263ae40180e48c631c325ecdb9a7a08217c85 Read lean --print-prefix and enumerate the installed olean files
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary 03adf166f5180f82878a1f9c0324db76482b43f40619cf9bd3214b8d91d55153 Read lean --print-prefix and enumerate the installed olean files
 pub fn all_modules() -> Result<Vec<String>> {
     let prefix = cmd!("lean", "--print-prefix").checked()?;
     let lib = Path::new(prefix.trim()).join("lib/lean");
@@ -34,7 +40,8 @@ pub fn all_modules() -> Result<Vec<String>> {
     Ok(names)
 }
 
-// verus-boundary 8bd48494e7b53117be1017a9af1a30543030937dc6bea46fa8042fbc33a29a5f Copy and compare strict seed and native artifacts on disk
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary 325f182591d8792af06e1dc2a5d23cc565f1e1a8e574d0a738a5b7eafdb9f7f0 Copy and compare strict seed and native artifacts on disk
 pub fn snapshot_seed(
     installed: &Path,
     stage: &Path,
@@ -83,7 +90,7 @@ pub fn snapshot_seed(
                 }
             }
         }
-        if !policy::reuse_native(local, copied.len() == parts.len(), equal) {
+        if !reuse_native(local, copied.len() == parts.len(), equal) {
             continue;
         }
         let dest = stage.join("seed-native").join(&name);
@@ -101,19 +108,21 @@ pub fn snapshot_seed(
     Ok(())
 }
 
-// verus-boundary e0745489cecd1cd6b8203480bd2270fec57c5bcc5196f32cb7953929112330ff Traverse the Lean module map with external BTreeSet storage and verified traversal_step
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary 625b91e15326d9d4791b9969c247bef176d805d645b28c5918deaafb25c43223 Traverse the Lean module map with external BTreeSet storage and verified traversal_step
 pub fn reachable(graph: &Graph, roots: &[&str]) -> Set<String> {
     let mut seen = Set::new();
     let mut pending = roots.iter().map(|s| s.to_string()).collect::<Vec<_>>();
     while let Some(n) = pending.pop() {
-        if policy::traversal_step(seen.insert(n.clone()), graph.contains_key(&n)) {
+        if traversal_step(seen.insert(n.clone()), graph.contains_key(&n)) {
             pending.extend(graph[&n].iter().cloned())
         }
     }
     seen
 }
 
-// verus-boundary 57dc0947e94f46347ee4842ade0d8a4984c02d507ec28011c76634aafb33989d Materialize Lean import layers using BTreeMap and validate_schedule
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary bd087eb50394147348905d8e0aa9bbca9728734e8882f5f7bb3e2d0b55f4bf18 Materialize Lean import layers using BTreeMap and validate_schedule
 fn layers(graph: &Graph) -> Result<Vec<Vec<String>>> {
     let mut remaining = graph.clone();
     for deps in graph.values() {
@@ -129,7 +138,7 @@ fn layers(graph: &Graph) -> Result<Vec<Vec<String>>> {
             .map(|(n, _)| n.clone())
             .collect::<Set<_>>();
         ensure!(
-            policy::validate_schedule(remaining.len(), ready.len()),
+            validate_schedule(remaining.len(), ready.len()),
             "cyclic module imports through {:?}",
             remaining.keys().next()
         );
@@ -142,7 +151,8 @@ fn layers(graph: &Graph) -> Result<Vec<Vec<String>>> {
     Ok(result)
 }
 
-// verus-boundary ae5d449568f0f1a4787ac365dc9ac8964a982f548af300b3509fd918d6f4bb70 Read candidate-edges JSONL and resolve imported owner names via priority and accept_edge
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary baa16f2273aff50ee7dba72987226c61d267bd0329ff46b86f8fda832a853d95 Read candidate-edges JSONL and resolve imported owner names via priority and accept_edge
 pub fn cyclic_declarations(edges: &Path) -> Result<(Map<String, String>, Vec<String>)> {
     let mut graph = Graph::new();
     let mut imports = Graph::new();
@@ -187,7 +197,7 @@ pub fn cyclic_declarations(edges: &Path) -> Result<(Map<String, String>, Vec<Str
             .context("unknown owner")?
             .contains(&dep);
         sorted.push((
-            policy::priority(reverse, indirect),
+            priority(reverse, indirect),
             std::cmp::Reverse(names.len()),
             owner,
             dep,
@@ -197,7 +207,7 @@ pub fn cyclic_declarations(edges: &Path) -> Result<(Map<String, String>, Vec<Str
     sorted.sort();
     let mut rejected = Map::new();
     for (_, _, owner, dep, names) in sorted {
-        if policy::accept_edge(reachable(&graph, &[&dep]).contains(&owner)) {
+        if accept_edge(reachable(&graph, &[&dep]).contains(&owner)) {
             graph.get_mut(&owner).context("no module")?.insert(dep);
         } else {
             for name in names {
@@ -211,8 +221,10 @@ pub fn cyclic_declarations(edges: &Path) -> Result<(Map<String, String>, Vec<Str
     Ok((rejected, layers(&graph)?.into_iter().flatten().collect()))
 }
 
+#[cfg(not(verus_keep_ghost))]
 pub type Inventory = Map<(String, String), (String, String)>;
-// verus-boundary ac52b981d5360409e4fa7922b4d9256b0e73c6ed24e5f022967bdb4a24e7ec9e Deserialize the kernel inventory stream by module and declaration
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary 701a6df9044685e7e827e1b8a86779d429ae4956aa79824b9f1c4e174f19395a Deserialize the kernel inventory stream by module and declaration
 pub fn inventory(product: &Path) -> Result<Inventory> {
     let mut inv = Map::new();
     for row in jsonl(&product.join("inventory.jsonl"))? {
@@ -223,24 +235,27 @@ pub fn inventory(product: &Path) -> Result<Inventory> {
     }
     Ok(inv)
 }
-// verus-boundary 11c92456276c0bf9f0e1a0026f9b6680a04e61e17f7a90156a3cdb2060cb4b07 Look up string keys from the compiler inventory for eligible_interface
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary 5bb5e461bde1a1ab48ffceaa9895c9005d757e035e16f5b46ca4a6a11b59d30b Look up string keys from the compiler inventory for eligible_interface
 pub fn has(inv: &Inventory, owner: &str, names: &str) -> bool {
     names.split_whitespace().all(|n| {
         let status = inv.get(&(owner.into(), n.into())).map(|(s, _)| s.as_str());
-        policy::eligible_interface(
+        eligible_interface(
             status.is_some(),
             status == Some("added"),
             status == Some("existing"),
         )
     })
 }
-// verus-boundary 0c4ff5c9c3bdfb898b0c428d2060f5931315ac5acccf17da38a699baa2e86071 Decode the modules.json adjacency list produced by Modules.lean
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary a039eb757a2f4f32d2de5df8868331fec56cac0bc482682e9cea39e17c3afca3 Decode the modules.json adjacency list produced by Modules.lean
 fn graph(product: &Path) -> Result<Graph> {
     let rows: Vec<(String, Set<String>)> =
         serde_json::from_value(read_json(&product.join("modules.json"))?)?;
     Ok(rows.into_iter().collect())
 }
-// verus-boundary 4d9b03ba2c33effb39e354a790fbf1ad83055271bcb34311915af1c3cafa23ee Drive Lake, compare emitted rejections and archive kernel audit output
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary 583aec1f916648d0beeff55cbf93c4f73a1a480ef4f3cdffdca40ca1c62b92cf Drive Lake, compare emitted rejections and archive kernel audit output
 pub fn generate(
     stage: &Path,
     product: &Path,
@@ -331,7 +346,7 @@ pub fn generate(
             selected
         };
         ensure!(
-            policy::may_retry(
+            may_retry(
                 new.len(),
                 new.keys().filter(|k| !omitted.contains_key(*k)).count()
             ),
@@ -371,7 +386,8 @@ pub fn generate(
     );
     Ok(())
 }
-// verus-boundary 35778de7545de1dca9a5318633fdac7eb48a9fa27533a4cdff6852f2549180d4 Read two-column JSONL rejection records
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary 3bd19098af60816dd094e6813d04eb95028b7b2606930da294637750ad5f8315 Read two-column JSONL rejection records
 pub fn pairs(path: &Path) -> Result<Map<String, String>> {
     let mut result = Map::new();
     for row in jsonl(path)? {
@@ -382,7 +398,8 @@ pub fn pairs(path: &Path) -> Result<Map<String, String>> {
     }
     Ok(result)
 }
-// verus-boundary 6257360dc9a2369e526a94c5c9214c1c07d197a6d00bedeabdba0233ab0a24a0 Translate nested Lake TOML values to Lean command-line arguments
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary 8be3a90724668e7252f1ffc6f9b781d5a5428e1d4a4095ac25634df36f189b7f Translate nested Lake TOML values to Lean command-line arguments
 fn options(value: &toml::Value, prefix: &str, args: &mut Vec<String>) {
     if let Some(table) = value.as_table() {
         for (k, v) in table {
@@ -399,7 +416,8 @@ fn options(value: &toml::Value, prefix: &str, args: &mut Vec<String>) {
         ));
     }
 }
-// verus-boundary fec6b1774766d5fe6be063b53043c0495f68b2c776ede40d1c6de977f32082cb Schedule Lean compiler workers, compare fingerprints and run the downstream audit
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary b541095ff501125ce2920bcd64333afca4654d9d1f12b623faf245b5c04deec3 Schedule Lean compiler workers, compare fingerprints and run the downstream audit
 pub fn downstream(basis: &Path, product: &Path, jobs: usize, log: &str) -> Result<()> {
     let output = product.join("lib");
     fs::create_dir_all(&output)?;
@@ -518,7 +536,8 @@ pub fn downstream(basis: &Path, product: &Path, jobs: usize, log: &str) -> Resul
     Ok(())
 }
 
-// verus-boundary 000a62b271ca192862af909322af22364271d0547d836db502fa69d9ab4e69cb Project hosted files and compile downstream Lean clients
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary 16347eb90fdac321164b95e4d6bdfdaf23a55f674fad6cb1ab9bbed835defb04 Project hosted files and compile downstream Lean clients
 pub fn hosted(product: &Path, consumer: String, exclude_empty: bool) -> Result<()> {
     let lib = product.join("lib");
     let view = product.join("hosted");
@@ -578,4 +597,57 @@ pub fn hosted(product: &Path, consumer: String, exclude_empty: bool) -> Result<(
             .run()?;
     }
     Ok(())
+}
+
+#[cfg(not(verus_keep_ghost))]
+use vstd::prelude::verus;
+#[cfg(verus_keep_ghost)]
+use vstd::prelude::*;
+
+verus! {
+pub fn accept_edge(reaches_owner: bool) -> (accepted: bool)
+    ensures accepted == !reaches_owner,
+{
+    !reaches_owner
+}
+
+pub fn may_retry(rejected: usize, unseen: usize) -> (retry: bool)
+    ensures retry == (rejected > 0 && unseen > 0 && unseen <= rejected),
+{
+    0 < unseen && unseen <= rejected
+}
+
+pub fn reuse_native(local_source: bool, complete_snapshot: bool, matches_cache: bool) -> (reuse: bool)
+    ensures reuse == (local_source || (complete_snapshot && matches_cache)),
+{
+    local_source || (complete_snapshot && matches_cache)
+}
+
+pub fn eligible_interface(record_found: bool, added: bool, existing: bool) -> (ok: bool)
+    ensures ok == (record_found && (added || existing)),
+{
+    record_found && (added || existing)
+}
+
+pub fn priority(reverse: bool, indirect: bool) -> (rank: u8)
+    ensures
+        (rank == 0) == (!reverse && !indirect),
+        (rank == 1) == (!reverse && indirect),
+        (rank == 2) == (reverse && !indirect),
+        (rank == 3) == (reverse && indirect),
+{
+    if reverse { if indirect { 3 } else { 2 } } else if indirect { 1 } else { 0 }
+}
+
+pub fn traversal_step(new: bool, known: bool) -> (expand: bool)
+    ensures expand == (new && known),
+{
+    new && known
+}
+
+pub fn validate_schedule(remaining: usize, ready: usize) -> (acyclic_step: bool)
+    ensures acyclic_step == (remaining == 0 || ready > 0),
+{
+    remaining == 0 || ready > 0
+}
 }

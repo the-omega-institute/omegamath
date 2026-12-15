@@ -1,9 +1,37 @@
+#[cfg(not(verus_keep_ghost))]
+use vstd::prelude::verus;
+#[cfg(verus_keep_ghost)]
+use vstd::prelude::*;
+
+verus! {
+
+pub fn asset_identity(tag: bool, source: bool, preview: bool, digests: bool,
+                      draft: bool, expected_draft: bool) -> (ok: bool)
+    ensures ok == (tag && source && preview && digests && draft == expected_draft),
+{
+    tag && source && preview && digests && draft == expected_draft
+}
+
+pub fn allowed_dispatch(promoting: bool, dev: bool, candidate_ref: bool, same_source: bool)
+    -> (ok: bool)
+    ensures ok == (if promoting { candidate_ref && same_source } else { dev }),
+{
+    if promoting { candidate_ref && same_source } else { dev }
+}
+
+}
+
+#[cfg(not(verus_keep_ghost))]
 use super::*;
 
+#[cfg(not(verus_keep_ghost))]
 pub const REPO: &str = "the-omega-institute/omegamath";
+#[cfg(not(verus_keep_ghost))]
 pub const ARCHIVE: &str = "omegamath-aarch64-unknown-linux-gnu.tar.gz";
+#[cfg(not(verus_keep_ghost))]
 pub const MANIFEST: &str = "omegamath-release.json";
 
+#[cfg(not(verus_keep_ghost))]
 struct Input<'a> {
     tag: &'a str,
     source: &'a str,
@@ -13,9 +41,11 @@ struct Input<'a> {
     toolchain: String,
 }
 
+#[cfg(not(verus_keep_ghost))]
 type Assets = BTreeMap<String, String>;
 
-// verus-boundary 7316deb172db019f867e2690f49ba447f0592d334537e0edb8018ebdd9190bcf Reads dispatch inputs, the source commit and pinned Lake metadata through Git.
+// verus-boundary 3e86a77442ccb9ea74e0139f3b2b4ccbec3ecf5d7581e8b35c875e76b13fe152 Reads dispatch inputs, the source commit and pinned Lake metadata through Git.
+#[cfg(not(verus_keep_ghost))]
 fn inputs<'a>(runner: &mut Run<'_>, env: &'a Env) -> Result<Input<'a>> {
     let tag = required(env, "RELEASE_TAG")?;
     let source = required(env, "SOURCE_SHA")?;
@@ -33,7 +63,7 @@ fn inputs<'a>(runner: &mut Run<'_>, env: &'a Env) -> Result<Input<'a>> {
         "Invalid workflow checkout, source SHA or CI run identity."
     );
     ensure!(
-        policy::allowed_dispatch(
+        allowed_dispatch(
             !candidate.is_empty(),
             reference == "refs/heads/dev",
             reference == format!("refs/tags/{candidate}"),
@@ -94,7 +124,8 @@ fn inputs<'a>(runner: &mut Run<'_>, env: &'a Env) -> Result<Input<'a>> {
     })
 }
 
-// verus-boundary 4ee36819f465056b7b124b12f53293d0cb5ac6efae46eead1c102316001fc941 Runs gh api and decodes its JSON response.
+// verus-boundary c94ea53fa8d719a0d199399fd0e716786444dfa8a88e63759b9b70d72dc809ed Runs gh api and decodes its JSON response.
+#[cfg(not(verus_keep_ghost))]
 fn api(run: &mut Run<'_>, path: &str, args: &[&str]) -> Result<Value> {
     let raw = checked(
         run,
@@ -107,12 +138,14 @@ fn api(run: &mut Run<'_>, path: &str, args: &[&str]) -> Result<Value> {
     Ok(serde_json::from_slice(&raw)?)
 }
 
-// verus-boundary fe8db96805839050916e7fa86ae70eb5c4cfef1ca557e903236b37743dae1535 Decodes the status and conclusion fields of a GitHub Actions JSON response.
+// verus-boundary 7c4e8edc332ab9069ca604809cf280c7ffce89c75ebd66d93bd7eac77644b45b Decodes the status and conclusion fields of a GitHub Actions JSON response.
+#[cfg(not(verus_keep_ghost))]
 fn success(value: &Value) -> bool {
     value["status"] == "completed" && value["conclusion"] == "success"
 }
 
-// verus-boundary 3826276b8d5d4ab2faa60fdd5d2ccca727522576f571af67d1268e9de460c370 Fetches independent run and job pages and checks the parsed attempt against the dispatch.
+// verus-boundary 23607e0bdf9f4e57769152d2655ec71c4df905ad49ab33ef80158834e6c6c2a7 Fetches independent run and job pages and checks the parsed attempt against the dispatch.
+#[cfg(not(verus_keep_ghost))]
 pub fn gate(runner: &mut Run<'_>, env: &Env) -> Result<()> {
     let Input {
         run,
@@ -170,7 +203,8 @@ pub fn gate(runner: &mut Run<'_>, env: &Env) -> Result<()> {
     Ok(())
 }
 
-// verus-boundary caf90ac174355c67c87d9d645995d12267001765f10c348b45bc69671d874416 Resolves git refs and annotated tags through the GitHub API.
+// verus-boundary 20a51c0877a8b9425e633ab12c39a555f9a2d48d17a3046dc1d841a7836eb56e Resolves git refs and annotated tags through the GitHub API.
+#[cfg(not(verus_keep_ghost))]
 fn tag_commit(run: &mut Run<'_>, tag: &str) -> Result<Option<String>> {
     let refs = api(run, &format!("git/matching-refs/tags/{tag}"), &[])?;
     let Some(item) = refs
@@ -197,7 +231,8 @@ fn tag_commit(run: &mut Run<'_>, tag: &str) -> Result<Option<String>> {
     }
 }
 
-// verus-boundary a840522f9fd645ef707b344d5da3fa39a803eb4018379838cb7bcbef0c405d4f Streams a regular file into the release SHA-256 digest.
+// verus-boundary a9c3b2597ee54357b55fb501091105a0e8b6a9bc002663c082e9317278ae0529 Streams a regular file into the release SHA-256 digest.
+#[cfg(not(verus_keep_ghost))]
 fn digest(path: &Path) -> Result<String> {
     ensure!(
         path.symlink_metadata()?.is_file(),
@@ -208,7 +243,8 @@ fn digest(path: &Path) -> Result<String> {
     Ok(format!("sha256:{:x}", hash.finalize()))
 }
 
-// verus-boundary 7144b27c4e36f029a8ef1450f6350843782c239da5ca166747fa1ee93496a32b Decodes the GitHub asset name and digest list, rejecting duplicate fields.
+// verus-boundary dca58370082153b1698a17831956b1ee49eaf6c5af76596dc690b3a7224f84d4 Decodes the GitHub asset name and digest list, rejecting duplicate fields.
+#[cfg(not(verus_keep_ghost))]
 fn assets(release: &Value) -> Result<Assets> {
     let mut result = Assets::new();
     for asset in release["assets"].as_array().context("missing assets")? {
@@ -222,7 +258,8 @@ fn assets(release: &Value) -> Result<Assets> {
     Ok(result)
 }
 
-// verus-boundary 24e62e48d6ef441677661afb4497056b1475e670e318e1ec8ae9c6ee41372f95 Checks GitHub tag resolution and remote asset metadata against local digests.
+// verus-boundary fbd5c17f97cbf7b764afad046229967983e84bb9021f99e7f2da0577dfa7b927 Checks GitHub tag resolution and remote asset metadata against local digests.
+#[cfg(not(verus_keep_ghost))]
 fn verify(
     run: &mut Run<'_>,
     release: &Value,
@@ -239,7 +276,7 @@ fn verify(
         commit.as_deref() == Some(source)
     };
     ensure!(
-        policy::asset_identity(
+        asset_identity(
             release["tag_name"] == tag,
             source_ok,
             release["prerelease"] == preview,
@@ -252,7 +289,8 @@ fn verify(
     Ok(())
 }
 
-// verus-boundary f60521ecfb63301435b740f72c95a7377684afae1612cd40ddc6119b8f43c9c3 Reads or downloads the archive and serializes or verifies its pinned manifest.
+// verus-boundary d3106dd02d61ef75c5b136087dbd94c7fe9df253abe02e51e295dd6c892ac1b8 Reads or downloads the archive and serializes or verifies its pinned manifest.
+#[cfg(not(verus_keep_ghost))]
 fn prepare(run: &mut Run<'_>, dir: &Path, input: &Input<'_>) -> Result<Assets> {
     let candidate = input.candidate;
     let published = if !candidate.is_empty() {
@@ -305,7 +343,8 @@ fn prepare(run: &mut Run<'_>, dir: &Path, input: &Input<'_>) -> Result<Assets> {
     Ok(files)
 }
 
-// verus-boundary 50126693b63f64670a145b91e8d2ddf28d7e0831e905f39a5b1d064c9a8eda52 Creates or resumes a GitHub draft and reads the tag and assets back after publication.
+// verus-boundary e851e5b3be27466a046165ee4016cd061b9687279f408289e122c8612daf605f Creates or resumes a GitHub draft and reads the tag and assets back after publication.
+#[cfg(not(verus_keep_ghost))]
 pub fn publish(runner: &mut Run<'_>, env: &Env, dir: &Path) -> Result<()> {
     let input = inputs(runner, env)?;
     let Input {

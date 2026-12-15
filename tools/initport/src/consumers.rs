@@ -1,9 +1,12 @@
+#[cfg(not(verus_keep_ghost))]
 use super::*;
+#[cfg(not(verus_keep_ghost))]
 use coverage::{
     CHOICES, MODULE, ORDER, PROMISE, Site, TOKENS, candidate, site, string, valid_site,
 };
 
-// verus-boundary 4c7548c03831ea283de47a055be985e16deec3dd3b142d2c7cf1611aa66e04c8 Deserialize Lean diagnostic JSON lines from captured stdout
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary 684874d074ff2fd6f86064cd6e3777745d90f62dc504626b3acdee2343b6b311 Deserialize Lean diagnostic JSON lines from captured stdout
 fn errors(output: &std::process::Output) -> Result<Vec<Value>> {
     let values = std::str::from_utf8(&output.stdout)?
         .lines()
@@ -14,7 +17,8 @@ fn errors(output: &std::process::Output) -> Result<Vec<Value>> {
         .filter(|v| v["severity"] == "error")
         .collect())
 }
-// verus-boundary 6d7b6b3cf9054334843655c2108c5ce9c1c93a3f46b2a5473660f10ec39e158d Compile generated positive and negative Lean clients and check diagnostic positions
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary 3933fdd2ff5e4d1ec9e95fda0a642128d2dd008cac4003e75b4a38d37236d860 Compile generated positive and negative Lean clients and check diagnostic positions
 pub fn public(
     lib: &Path,
     dir: &Path,
@@ -64,7 +68,7 @@ pub fn public(
             })
             .collect::<Set<_>>();
         ensure!(
-            policy::accept_failure(
+            accept_failure(
                 !negative.status.success(),
                 expected == found,
                 diagnostics.len(),
@@ -88,7 +92,7 @@ pub fn public(
                 rejected.insert(sections.partition_point(|i| *i <= line));
             }
             ensure!(
-                policy::accept_failure(
+                accept_failure(
                     !negative.status.success(),
                     rejected == (1..=names.len()).collect(),
                     sections.len(),
@@ -101,7 +105,8 @@ pub fn public(
     Ok(())
 }
 
-// verus-boundary a840421d5cbce0010b55e3353823cc773b8de1b3ba388fd7d846819e8f17fd00 Write compiler site lists and match generated client certificates
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary 2c5f3d8c66e3ee9db13cbcf7969d90b1b6aeadbfa053c54e2f24733c3d3e36ec Write compiler site lists and match generated client certificates
 fn grouped(product: &Path, rows: &[Value], category: &str) -> Result<Vec<Vec<String>>> {
     let mut selected = Set::new();
     let mut grouped: Map<&str, Set<String>> = Map::new();
@@ -187,7 +192,8 @@ fn grouped(product: &Path, rows: &[Value], category: &str) -> Result<Vec<Vec<Str
     Ok(checks)
 }
 
-// verus-boundary 600ebf455576d4cc0b49e919b65641d14d783fd6b9ed27a191b73aa275eb0ac0 Compile list and array Fin search assertions and reject their negative variants
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary 69fbb120129dd9e40e14fad031869b950f394eadfbac496686d0cf7cf8549499 Compile list and array Fin search assertions and reject their negative variants
 fn fin(product: &Path, lib: &Path) -> Result<Vec<Vec<String>>> {
     let checked = lines(&helper(false, "FinBoundCheck").arg(lib).checked()?)?;
     let temp = tempfile::tempdir_in(product)?;
@@ -235,7 +241,8 @@ fn fin(product: &Path, lib: &Path) -> Result<Vec<Vec<String>>> {
     Ok(checked)
 }
 
-// verus-boundary 98ff50b4dad42764ee0b3e70910738dc7e54d3407a7570cb4e0978a327527bec Invoke the selected compiler evidence producer and decode its stdout
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary 928b6c6de020725f9d4006393e66c98c73a30f93eec8b67456218d9b4953e785 Invoke the selected compiler evidence producer and decode its stdout
 pub fn certificates(product: &Path, rows: &[Value], kind: &str) -> Result<Vec<Vec<String>>> {
     let lib = product.join("lib");
     let exists = |o: &str| module(&lib, &format!("Omega{o}"), "olean").is_file();
@@ -339,7 +346,8 @@ pub fn certificates(product: &Path, rows: &[Value], kind: &str) -> Result<Vec<Ve
     lines(&call.checked()?)
 }
 
-// verus-boundary 6ff257580804e952475eea00df18b9f73d927bee3aa8d8281c60d4803da6e966 Run strict Lean clients and import their proof witnesses
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary 0b6321cbae3698daff155c99a46b62a9779d55307883d1ec74255f04041ad788 Run strict Lean clients and import their proof witnesses
 pub fn strict(lib: &Path, stage: &Path, inv: &build::Inventory, rows: &mut [Value]) -> Result<()> {
     let exists = |o: &str| module(lib, &format!("Omega{o}"), "olean").is_file();
     let mut choices = Map::new();
@@ -474,4 +482,17 @@ pub fn strict(lib: &Path, stage: &Path, inv: &build::Inventory, rows: &mut [Valu
         pending.keys()
     );
     Ok(())
+}
+
+#[cfg(not(verus_keep_ghost))]
+use vstd::prelude::verus;
+#[cfg(verus_keep_ghost)]
+use vstd::prelude::*;
+
+verus! {
+pub fn accept_failure(failed: bool, all_rejected: bool, checked: usize, expected: usize) -> (ok: bool)
+    ensures ok == (failed && all_rejected && checked == expected),
+{
+    failed && all_rejected && checked == expected
+}
 }

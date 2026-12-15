@@ -78,6 +78,7 @@
           "operation": "verify.ci",
           "tool": "verus",
           "argv": [
+            "--edition=2024",
             "--crate-type=lib",
             "--no-cheating",
             "--no-external-by-default",
@@ -86,7 +87,7 @@
             "--output-json",
             "--compile",
             "--emit=link={operation_state}/verify.ci.rlib,dep-info={operation_state}/verify.ci.rlib.d",
-            "tools/ci/src/policy.rs",
+            "tools/ci/src/main.rs",
             "-o",
             "{operation_state}/verify.ci.rlib",
             "-Zchecksum-hash-algorithm=sha256"
@@ -152,6 +153,7 @@
           "operation": "verify.audit",
           "tool": "verus",
           "argv": [
+            "--edition=2024",
             "--crate-type=lib",
             "--no-cheating",
             "--no-external-by-default",
@@ -160,7 +162,7 @@
             "--output-json",
             "--compile",
             "--emit=link={operation_state}/verify.audit.rlib,dep-info={operation_state}/verify.audit.rlib.d",
-            "tools/audit/src/policy.rs",
+            "tools/audit/src/lib.rs",
             "-o",
             "{operation_state}/verify.audit.rlib",
             "-Zchecksum-hash-algorithm=sha256"
@@ -226,6 +228,7 @@
           "operation": "verify.initport",
           "tool": "verus",
           "argv": [
+            "--edition=2024",
             "--crate-type=lib",
             "--no-cheating",
             "--no-external-by-default",
@@ -234,7 +237,7 @@
             "--output-json",
             "--compile",
             "--emit=link={operation_state}/verify.initport.rlib,dep-info={operation_state}/verify.initport.rlib.d",
-            "tools/initport/src/policy.rs",
+            "tools/initport/src/main.rs",
             "-o",
             "{operation_state}/verify.initport.rlib",
             "-Zchecksum-hash-algorithm=sha256"

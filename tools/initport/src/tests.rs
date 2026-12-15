@@ -1,10 +1,37 @@
+#[cfg(verus_keep_ghost)]
+use vstd::prelude::*;
+
+#[cfg(verus_keep_ghost)]
+verus! {
+/// A full publication cannot omit reporting, even in isolated mode.
+fn full_publication_requires_report(isolated: bool, hosted: bool) {
+    let published = crate::publish(true, false, isolated, hosted);
+    assert(!published);
+}
+
+/// A broken stdin pipe cannot mask the original failed process.
+fn preserve_command_failure(write_failed: bool) {
+    let propagate = crate::command::propagate_write_error(false, write_failed);
+    assert(!propagate);
+}
+}
+
+#[cfg(test)]
 use super::*;
+#[test]
+fn failed_child_diagnostic_takes_priority_over_a_broken_input_pipe() {
+    assert!(!command::propagate_write_error(false, true));
+    assert!(!command::propagate_write_error(false, false));
+    assert!(command::propagate_write_error(true, true));
+    assert!(!command::propagate_write_error(true, false));
+}
+
 #[test]
 fn no_partial_publication() {
     for mask in 0..16 {
         let [full, report, isolated, hosted] = [1, 2, 4, 8].map(|bit| mask & bit != 0);
         assert_eq!(
-            policy::publish(full, report, isolated, hosted),
+            publish(full, report, isolated, hosted),
             (!full || report) && (isolated || hosted)
         );
     }
@@ -21,16 +48,22 @@ fn unsafe_boundary_never_counts_as_safe_reduction() {
     );
 }
 
+#[cfg(test)]
 use coverage::check;
+#[cfg(test)]
 use std::cell::RefCell;
+#[cfg(test)]
 use std::os::unix::process::ExitStatusExt;
+#[cfg(test)]
 use std::process::{ExitStatus, Output};
 
+#[cfg(test)]
 thread_local! {
     static CALLS: RefCell<Vec<Vec<String>>> = const { RefCell::new(Vec::new()) };
     static RESULTS: RefCell<std::collections::VecDeque<Result<Output>>> = const { RefCell::new(std::collections::VecDeque::new()) };
 }
 
+#[cfg(test)]
 pub fn mock(call: &Call) -> Result<Output> {
     let mut args = vec![call.command.get_program().to_string_lossy().to_string()];
     args.extend(
@@ -41,6 +74,7 @@ pub fn mock(call: &Call) -> Result<Output> {
     CALLS.with_borrow_mut(|c| c.push(args));
     RESULTS.with_borrow_mut(|r| r.pop_front().expect("unexpected external command"))
 }
+#[cfg(test)]
 fn response(exit: i32, stdout: &str) {
     RESULTS.with_borrow_mut(|r| {
         r.push_back(Ok(Output {
@@ -55,6 +89,7 @@ fn response(exit: i32, stdout: &str) {
     });
 }
 
+#[cfg(test)]
 fn row(owner: &str, name: &str, extra: Value) -> Value {
     let matched = extra["matchingNameAndModule"] == true;
     let mut r = json!({"module":owner,"name":name,"kind":"theorem","unsafe":false,"partial":false,
@@ -66,6 +101,7 @@ fn row(owner: &str, name: &str, extra: Value) -> Value {
         .extend(extra.as_object().unwrap().clone());
     r
 }
+#[cfg(test)]
 fn data(rows: Vec<Value>) -> Value {
     let modules = rows
         .iter()
@@ -76,6 +112,7 @@ fn data(rows: Vec<Value>) -> Value {
         "originalTypesChecked":rows.iter().filter(|r|r["originalTypeChecked"]==true).count(),
         "directAxioms":rows.iter().filter(|r|r["kind"]=="axiom").count()}})
 }
+#[cfg(test)]
 fn certified(r: Value, key: &str, fields: Value) -> Value {
     let mut tuple = vec![r["module"].clone(), r["name"].clone()];
     tuple.extend(fields.as_array().unwrap().iter().cloned());
@@ -88,6 +125,7 @@ fn certified(r: Value, key: &str, fields: Value) -> Value {
     }
     data
 }
+#[cfg(test)]
 fn assert_cert(data: &Value, key: &str, missing: usize) {
     assert_eq!(check(data).unwrap().unresolved.len(), missing);
     let key = format!("certified{key}");
@@ -107,6 +145,7 @@ fn assert_cert(data: &Value, key: &str, missing: usize) {
         assert!(check(&bad).is_err(), "accepted changed {key} field {i}");
     }
 }
+#[cfg(test)]
 fn verify(v: &Value) -> Result<()> {
     report::verify(v, Path::new("product"), &check(v)?)
 }
@@ -891,8 +930,8 @@ fn upstream_priority_survives_reverse_convenience_proofs() -> Result<()> {
     assert!(order.iter().position(|x| x == "Early") < order.iter().position(|x| x == "Late"));
     fs::write(&path, r#"["A","","[\"A\"]","[]"]"#)?;
     assert!(build::cyclic_declarations(&path).is_err());
-    assert!(!policy::may_retry(2, 0));
-    assert!(policy::may_retry(2, 1));
+    assert!(!build::may_retry(2, 0));
+    assert!(build::may_retry(2, 1));
     Ok(())
 }
 #[test]
@@ -968,13 +1007,13 @@ fn mock_timeout_and_nonzero_result_preserve_context() {
     assert!(
         failure.contains("bad olean") && failure.contains("diagnostic") && failure.contains("7")
     );
-    assert!(!policy::matching_observation(
+    assert!(!native::matching_observation(
         true, false, true, false, false, false
     ));
-    assert!(!policy::matching_observation(
+    assert!(!native::matching_observation(
         true, true, false, true, false, true
     ));
-    assert!(policy::matching_observation(
+    assert!(native::matching_observation(
         true, true, false, true, true, true
     ));
 }

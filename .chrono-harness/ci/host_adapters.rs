@@ -77,6 +77,20 @@ pub fn deployed_tool_installer() -> (source: &'static str) {
     include_str!("../install-tools.sh")
 }
 
+pub fn deployed_launchers() -> (sources: [&'static str; 3]) {
+    [include_str!("launch-hosted.sh"), include_str!("../installer/fetch.sh"), include_str!("exec.sh")]
+}
+
+pub fn launchers_match(host: &String, fetch: &String, forward: &String) -> (accepted: bool)
+    ensures accepted == (host@ == "2218b7541384426038c9dbaa6d5760025cc62624a9bee9f4c3576ebf2aedcffd"@
+        && fetch@ == "85a1ffdd09d1ee4bc069af0311ea6e4821f1993f27b92cc41ff9f0b3b6cec100"@
+        && forward@ == "7f812349eb1017d2122230d2daf3592fc5952efee881ffc42585d876687a97ee"@),
+{
+    *host == "2218b7541384426038c9dbaa6d5760025cc62624a9bee9f4c3576ebf2aedcffd".to_string()
+        && *fetch == "85a1ffdd09d1ee4bc069af0311ea6e4821f1993f27b92cc41ff9f0b3b6cec100".to_string()
+        && *forward == "7f812349eb1017d2122230d2daf3592fc5952efee881ffc42585d876687a97ee".to_string()
+}
+
 pub fn installer_digest_matches(digest: &String) -> (accepted: bool)
     ensures accepted == (digest@ == "b9fe500e4a89de0b824c63f6f48425fb753e50cdb8dadcf66ce4dc22461b6568"@),
 {
@@ -88,6 +102,14 @@ pub fn installer_digest_matches(digest: &String) -> (accepted: bool)
 #[cfg(not(verus_keep_ghost))]
 mod native {
     use super::*;
+
+    #[test]
+    fn launchers_match_the_pinned_bootstrap_and_argument_forwarder() {
+        use sha2::{Digest, Sha256};
+        let [host, fetch, forward] = deployed_launchers().map(|s| format!("{:x}", Sha256::digest(s.as_bytes())));
+        assert!(launchers_match(&host, &fetch, &forward));
+        assert!(!launchers_match(&host, &forward, &fetch));
+    }
 
     #[test]
     fn deployed_tool_installer_matches_the_selected_template() {

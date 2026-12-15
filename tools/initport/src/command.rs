@@ -1,10 +1,13 @@
+#[cfg(not(verus_keep_ghost))]
 use super::*;
+#[cfg(not(verus_keep_ghost))]
 use std::process::{Command, Output};
-#[cfg(not(test))]
+#[cfg(not(any(verus_keep_ghost, test)))]
 use std::{io::Write, process::Stdio, time::Duration};
-#[cfg(not(test))]
+#[cfg(not(any(verus_keep_ghost, test)))]
 use wait_timeout::ChildExt;
 
+#[cfg(not(verus_keep_ghost))]
 macro_rules! cmd {
     ($program:expr $(, $arg:expr)* $(,)?) => {{
         let mut command = $crate::command::Call::new($program);
@@ -13,13 +16,15 @@ macro_rules! cmd {
     }};
 }
 
+#[cfg(not(verus_keep_ghost))]
 pub struct Call {
     pub command: Command,
     pub stdin: Option<String>,
     pub timeout: Option<u64>,
 }
+#[cfg(not(verus_keep_ghost))]
 impl Call {
-    // verus-boundary 57d17f939acd223654cc325f607965c3e58218c95317e69a9966b721f06bb45e Create a std::process command from an OS-native program path
+    // verus-boundary 18d02fc20f4edbdd82b288481223ede5f5c22cdefce90f65605558fe47c41de5 Create a std::process command from an OS-native program path
     pub fn new(program: impl AsRef<std::ffi::OsStr>) -> Self {
         Self {
             command: Command::new(program),
@@ -27,12 +32,12 @@ impl Call {
             timeout: None,
         }
     }
-    // verus-boundary e95b2672e5eed7f2a4b993e6b7c05292ad64d6ba329ba38bc6c8430990c7617a Pass one OS string argument to the subprocess builder
+    // verus-boundary 34db9f3350a9f20665f6094bd62ca8ac767ee59e63a49b4dea63c45a3e6732fe Pass one OS string argument to the subprocess builder
     pub fn arg(&mut self, value: impl AsRef<std::ffi::OsStr>) -> &mut Self {
         self.command.arg(value);
         self
     }
-    // verus-boundary 5892b60197c4d78cde7093b95747b01799c82fabaa0bb94940edc31597482146 Pass a sequence of OS string arguments to the subprocess builder
+    // verus-boundary 846637df77ea9b9c80cf49e84185cfe9b315066c2201f7251e359b72c911f729 Pass a sequence of OS string arguments to the subprocess builder
     pub fn args<I: IntoIterator<Item = impl AsRef<std::ffi::OsStr>>>(
         &mut self,
         args: I,
@@ -40,19 +45,19 @@ impl Call {
         self.command.args(args);
         self
     }
-    // verus-boundary 5bc679fa9946fea00b9f8c1b722a18ae43dbcf09a0d27a0f3b890e43026bd709 Bind a subprocess environment variable without changing the parent environment
+    // verus-boundary 7b58aff3593545c28f872345d3ef4a71f5bfb3cee88bdc0d9b76ab65ad50b93f Bind a subprocess environment variable without changing the parent environment
     pub fn env(&mut self, key: &str, value: impl AsRef<std::ffi::OsStr>) -> &mut Self {
         self.command.env(key, value);
         self
     }
-    // verus-boundary fe666f425aeb8b541fe10ed2641808a87f3ae8600beac44cd9aeb25c23ea4a3b Buffer Lean source for the child stdin pipe
+    // verus-boundary 8bd65a2090d61bf0e815a1d6b19429b8e8ffa2423768afa7ba5615febc20fb4b Buffer Lean source for the child stdin pipe
     pub fn input(&mut self, source: impl Into<String>) -> &mut Self {
         self.stdin = Some(source.into());
         self
     }
 
     #[cfg(not(test))]
-    // verus-boundary 6de9d8b96108cc087cef3916e6fb0251c908cbd5e911857ce828e428f2457fd7 Spawn, drain pipes, enforce timeout, kill and reap children
+    // verus-boundary 4334d4677c2c4efe869aaaf56af3d66f90edca3fcc554c9457482f3f5da29d79 Spawn, drain pipes, enforce timeout, kill and reap children
     pub fn output(&mut self) -> Result<Output> {
         let c = &mut self.command;
         c.stdout(Stdio::piped()).stderr(Stdio::piped());
@@ -97,7 +102,7 @@ impl Call {
             };
             if let Some(w) = writer {
                 let written = w.join().unwrap();
-                if output.status.success() {
+                if propagate_write_error(output.status.success(), written.is_err()) {
                     written?;
                 }
             }
@@ -110,7 +115,7 @@ impl Call {
         crate::tests::mock(self)
     }
 
-    // verus-boundary b56fb517ebc270b7f615e7792f33dade5f2f0364d67830ac1ca0ed131c7e9446 Decode subprocess output and propagate exit status and diagnostics
+    // verus-boundary f71258758fa0c1706e30fdc574228b74faf0524246bef5ec84ab2becf69d0538 Decode subprocess output and propagate exit status and diagnostics
     pub fn checked(&mut self) -> Result<String> {
         let output = self.output()?;
         let text = String::from_utf8_lossy(&output.stdout);
@@ -124,12 +129,12 @@ impl Call {
         eprint!("{err}");
         Ok(text.into_owned())
     }
-    // verus-boundary 98882859491dea0e1c7e85273d4df8eb4c13bca0d5002251ea67d469ee9c75f1 Forward checked child output to the invoking terminal
+    // verus-boundary a3fdaf8f7d485ec3fc42c2b912e8d8dfcee020647f2bbd515defcd88d2e9bd6a Forward checked child output to the invoking terminal
     pub fn run(&mut self) -> Result<()> {
         print!("{}", self.checked()?);
         Ok(())
     }
-    // verus-boundary 6a383f6ad62419c302074f6277510ee75652fc3569f920365c62bea998e6f325 Write child output to audit files and relay failure status
+    // verus-boundary b4cdad15947a2c5e9c0574e1b0a7b16c159b86b524bfeb73ec181602858cb590 Write child output to audit files and relay failure status
     pub fn log(&mut self, path: &Path) -> Result<()> {
         let output = self.output()?;
         let log = [output.stdout, output.stderr].concat();
@@ -145,7 +150,8 @@ impl Call {
     }
 }
 
-// verus-boundary cd031f976c4b37ecf8c03f0d9c3ac0738442c03ec3113fcd4c0c0e723c9f3b1f Configure the Lake subprocess for the selected working directory
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary de4a7fe2beb78afd77c73695a6c7b0e934956a7029288795aa351007d8469126 Configure the Lake subprocess for the selected working directory
 pub fn lake(reference: bool) -> Call {
     let mut command = Call::new("lake");
     if reference {
@@ -153,11 +159,26 @@ pub fn lake(reference: bool) -> Call {
     }
     command
 }
-// verus-boundary a784bfd655c7b710e169ad319ecf8c8fe2a37feb23456d0ea71a26b17ea07923 Resolve the Lean helper filename and compose the Lake invocation
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary 9bbb5d4c750d7b09e8598e954234ea8906a7188873e99a22ec208a8eb607f74b Resolve the Lean helper filename and compose the Lake invocation
 pub fn helper(reference: bool, program: &str) -> Call {
     let mut command = lake(reference);
     command
         .args(["env", "lean", "--run"])
         .arg(here(&format!("{program}.lean")));
     command
+}
+
+#[cfg(not(verus_keep_ghost))]
+use vstd::prelude::verus;
+#[cfg(verus_keep_ghost)]
+use vstd::prelude::*;
+
+verus! {
+/// A failed child owns the diagnostic even if its stdin pipe also closed.
+pub fn propagate_write_error(success: bool, write_failed: bool) -> (propagate: bool)
+    ensures propagate == (success && write_failed),
+{
+    success && write_failed
+}
 }

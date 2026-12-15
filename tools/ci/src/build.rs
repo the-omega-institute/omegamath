@@ -1,7 +1,25 @@
+#[cfg(not(verus_keep_ghost))]
+use vstd::prelude::verus;
+#[cfg(verus_keep_ghost)]
+use vstd::prelude::*;
+
+verus! {
+
+pub fn package_count(consumer: bool, count: usize, local: bool) -> (ok: bool)
+    ensures ok == (if consumer { count == 1 && local } else { count == 0 }),
+{
+    if consumer { count == 1 && local } else { count == 0 }
+}
+
+}
+
+#[cfg(not(verus_keep_ghost))]
 use super::*;
+#[cfg(not(verus_keep_ghost))]
 use std::os::unix::fs::PermissionsExt;
 
-// verus-boundary 289c52f55d9926c72d077c961189fb54364e9d29bcf6a78d3ccc8e5474153332 Runs elan installation and version probes before writing the runner path.
+// verus-boundary 55b97697e16ceddf8bd9780aaaa81881e8fe2625ccb382c80c3f2049337db937 Runs elan installation and version probes before writing the runner path.
+#[cfg(not(verus_keep_ghost))]
 pub fn install(run: &mut Run<'_>, env: &Env, pin: &Path) -> Result<()> {
     let bin = Path::new(required(env, "HOME")?).join(".elan/bin");
     if !bin
@@ -46,7 +64,8 @@ pub fn install(run: &mut Run<'_>, env: &Env, pin: &Path) -> Result<()> {
     append(env, "GITHUB_PATH", &bin.to_string_lossy())
 }
 
-// verus-boundary 09596a2641fad5340421d08125a40587b15b0d18fcc2c0c1961deac16d517cef Passes the runner identity and build arguments to the operating system sandbox.
+// verus-boundary 8e16c1ea7ff8b3bbb9a5677068686e6c3d6a9eecb4323c736a9ba50a8de0f426 Passes the runner identity and build arguments to the operating system sandbox.
+#[cfg(not(verus_keep_ghost))]
 pub fn offline(run: &mut Run<'_>, env: &Env, output: &str) -> Result<()> {
     let temp = env
         .get("RUNNER_TEMP")
@@ -87,14 +106,15 @@ pub fn offline(run: &mut Run<'_>, env: &Env, output: &str) -> Result<()> {
     )
 }
 
-// verus-boundary 75085573eb9d26362ebbf2bb6e8bbf513216db48d8b027eb7345504830decaa4 Reads Lake manifest JSON and checks package_count on the decoded dependency list.
+// verus-boundary 0acf425bf982ead7c21521a51c0f9fee07724d698b3e0b7982b2c47b011e26d6 Reads Lake manifest JSON and checks package_count on the decoded dependency list.
+#[cfg(not(verus_keep_ghost))]
 pub(super) fn packages(dir: &Path, consumer: bool) -> Result<()> {
     let manifest: Value = serde_json::from_slice(&fs::read(dir.join("lake-manifest.json"))?)?;
     let packages = manifest["packages"]
         .as_array()
         .context("packages must be an array")?;
     ensure!(
-        policy::package_count(
+        package_count(
             consumer,
             packages.len(),
             packages
@@ -107,7 +127,8 @@ pub(super) fn packages(dir: &Path, consumer: bool) -> Result<()> {
     Ok(())
 }
 
-// verus-boundary 8e8e6d8b42d47a1ff00f1086a3d17323f46df33d18082734af4c9bbe2d7a8e1c Invokes cp to populate the isolated Lake workspace.
+// verus-boundary dcae39c1f74751ab3a809dc97bdd9173ece07dbedc5525ff8d8cd97060c7fa13 Invokes cp to populate the isolated Lake workspace.
+#[cfg(not(verus_keep_ghost))]
 fn copy_package(run: &mut Run<'_>, source: &Path, to: &Path) -> Result<()> {
     fs::create_dir_all(to)?;
     show(
@@ -125,7 +146,8 @@ fn copy_package(run: &mut Run<'_>, source: &Path, to: &Path) -> Result<()> {
     )
 }
 
-// verus-boundary 78b1b478e46e404f435875625cf6e830decd40e516b04907d349afe919e4e7d4 Enumerates compiled Lake files for the downstream smoke import.
+// verus-boundary 5c989f983d5fb425614d82d6ff1192585260a0ddd657be7767eb375c66c41bd9 Enumerates compiled Lake files for the downstream smoke import.
+#[cfg(not(verus_keep_ghost))]
 fn collect_imports(root: &Path, dir: &Path, modules: &mut Vec<String>) -> Result<()> {
     for entry in fs::read_dir(dir)? {
         let entry = entry?;
@@ -145,7 +167,8 @@ fn collect_imports(root: &Path, dir: &Path, modules: &mut Vec<String>) -> Result
     Ok(())
 }
 
-// verus-boundary e5db7f4fcc87e881ecebd38cedf747270b6ee69c06f904c0d784dd1a25bca4eb Runs Lake compilation and verifies imports and planner output before copying the archive.
+// verus-boundary 898dcb6127a8cd816111d4e5844bda8b94fb9a91692808906a04d40aaef7e8ff Runs Lake compilation and verifies imports and planner output before copying the archive.
+#[cfg(not(verus_keep_ghost))]
 pub fn smoke(run: &mut Run<'_>, root: &Path, output: &str, temp: &Path) -> Result<()> {
     let work = tempfile::Builder::new()
         .prefix("omega-public.")

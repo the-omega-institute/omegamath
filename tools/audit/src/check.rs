@@ -1,10 +1,30 @@
+#[cfg(not(verus_keep_ghost))]
+use vstd::prelude::verus;
+#[cfg(verus_keep_ghost)]
+use vstd::prelude::*;
+
+verus! {
+pub fn run_full(full: bool, incremental: bool, has_scope: bool, changed: bool) -> (run: bool)
+    ensures run == (full || incremental || (!has_scope && !changed)),
+{
+    full || incremental || (!has_scope && !changed)
+}
+}
+
+#[cfg(not(verus_keep_ghost))]
 use super::*;
+#[cfg(not(verus_keep_ghost))]
 use clap::{Args, Parser, Subcommand, ValueEnum};
+#[cfg(not(verus_keep_ghost))]
 use lake::{AUDIT, BUILD, MATHLIB};
+#[cfg(not(verus_keep_ghost))]
 use portable::Backend;
+#[cfg(not(verus_keep_ghost))]
 use scope::{Scope, closure, terminal};
+#[cfg(not(verus_keep_ghost))]
 use std::io::Write;
 
+#[cfg(not(verus_keep_ghost))]
 #[derive(Parser)]
 #[command(name = "omega-audit")]
 pub(crate) struct Cli {
@@ -12,6 +32,7 @@ pub(crate) struct Cli {
     mode: Mode,
 }
 
+#[cfg(not(verus_keep_ghost))]
 #[derive(Subcommand)]
 enum Mode {
     /// Execute verification or resolve its affected targets.
@@ -39,12 +60,14 @@ enum Mode {
     },
 }
 
+#[cfg(not(verus_keep_ghost))]
 #[derive(ValueEnum, Clone, Copy)]
 enum Operation {
     Lookup,
     Store,
 }
 
+#[cfg(not(verus_keep_ghost))]
 #[derive(Args)]
 struct Check {
     #[arg(long, group = "mode")]
@@ -63,7 +86,8 @@ struct Check {
     cache_targets: Option<PathBuf>,
 }
 
-// verus-boundary f500676255bd1f3f8ba4f246d5b21ac830ed83277605ee8adcb9b0049f1d2bcb Parse CLI and process environment and dispatch the selected filesystem or Lake operation.
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary 406f6dec6b5c3881fb94ec891d59580d5f0067199950a742e829e20f3aed557c Parse CLI and process environment and dispatch the selected filesystem or Lake operation.
 pub fn entry() -> Result<u8> {
     match Cli::parse().mode {
         Mode::Check(args) => check(args)?,
@@ -103,7 +127,8 @@ pub fn entry() -> Result<u8> {
     Ok(0)
 }
 
-// verus-boundary 9cf6ce1bf27e9091b2990e2c8c36b29b1406b7cc60aaaa8d50e30545d33b83d8 Read CI inputs and publish scope, cache roots and Actions outputs or run affected Lake builds.
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary e7446c77bfd0f06f5b6ef65976d4b0384a5bad6bfa3a85553f7a63c88d854369 Read CI inputs and publish scope, cache roots and Actions outputs or run affected Lake builds.
 fn check(args: Check) -> Result<()> {
     if let Some(file) = args.write_scope {
         let scope = scope::discover(&args.changed.unwrap())?;
@@ -132,7 +157,12 @@ fn check(args: Check) -> Result<()> {
     } else if let Some(names) = args.library {
         run(&argv!["lake", "build", "omegaAudit"], None)?;
         ContextData::load()?.library(&names)?;
-    } else if args.full || args.incremental || (args.scope.is_none() && args.changed.is_none()) {
+    } else if run_full(
+        args.full,
+        args.incremental,
+        args.scope.is_some(),
+        args.changed.is_some(),
+    ) {
         full(args.incremental)?;
     } else {
         let scope: Scope = if let Some(file) = args.scope {
@@ -172,19 +202,21 @@ fn check(args: Check) -> Result<()> {
     Ok(())
 }
 
+#[cfg(not(verus_keep_ghost))]
 pub struct ContextData {
     pub env: Environment,
     pub graph: Graph,
 }
+#[cfg(not(verus_keep_ghost))]
 impl ContextData {
-    // verus-boundary 9a051625b8f5ccebf33b4ee830735d2cfc8830fd0a72ee7fb1e7c690f3777f55 Query the isolated Lake environment and import graph.
+    // verus-boundary 2d2cc9d1a8e6c01c15a885ca4cae2f6f15746dd7de7b638340d0315417b54262 Query the isolated Lake environment and import graph.
     fn load() -> Result<Self> {
         let env = environment(&mathlib(&argv!["-f", lake::isolated()?]))?;
         let (_, graph) = import_graph(&env["LEAN"], &[scope::STRICT, scope::LIBRARY].concat())?;
         Ok(Self { env, graph })
     }
 
-    // verus-boundary e6de4556aa3195b65e38b8851417698ec2a30040d846d2fbbb6cc0a9c7a18be7 Build strict and official targets and invoke omegaAudit on the observed closure.
+    // verus-boundary 8723fc12a5495a927c81738a4bce6d21b910f5b23fc7f3f859940ebf2afa02c1 Build strict and official targets and invoke omegaAudit on the observed closure.
     pub fn library(&self, names: &[String]) -> Result<()> {
         let g = &self.graph;
         for n in names {
@@ -257,7 +289,8 @@ impl ContextData {
     }
 }
 
-// verus-boundary ced756874beb10ac729c4a7dd14c20104e5708b6d499d23aa04c286654256ab4 Construct the mixed product search path from Lake and compile the correspondence witness.
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary 06c6ce4ff2a0b5681e6ca58b1d4b901f706c47bbf6f6a7301a5baa9709db0af1 Construct the mixed product search path from Lake and compile the correspondence witness.
 fn product() -> Result<()> {
     let witness = path(scope::WITNESS);
     let env = environment(&argv!["lake"])?;
@@ -318,7 +351,8 @@ fn product() -> Result<()> {
     Ok(())
 }
 
-// verus-boundary db0ab997027c4de9076e252173f93ce34834755704099dee07a44bcd46076d9c Run the backend probes and compare both Lake manifests before and after compilation.
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary 98ea093d8aa21eaa48f67b00c9c105e7b8b6519b9ff726f844c4ca443d4c097d Run the backend probes and compare both Lake manifests before and after compilation.
 fn full(incremental: bool) -> Result<()> {
     let initial = ["lake-manifest.json", "checks/mathlib/lake-manifest.json"]
         .map(|p| Ok((p, bytes(path(p))?)))

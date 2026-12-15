@@ -1,6 +1,12 @@
+//! The binary and Verus use the same decision functions. Cargo also compiles
+//! the adapters that translate runner input and perform filesystem and process I/O.
+#[cfg(not(verus_keep_ghost))]
 use anyhow::{Context, Result, bail, ensure};
+#[cfg(not(verus_keep_ghost))]
 use serde_json::{Value, json};
+#[cfg(not(verus_keep_ghost))]
 use sha2::{Digest, Sha256};
+#[cfg(not(verus_keep_ghost))]
 use std::{
     collections::BTreeMap,
     fs,
@@ -14,21 +20,25 @@ mod cache;
 mod delta;
 mod policy;
 mod release;
-#[cfg(test)]
+#[cfg(any(test, verus_keep_ghost))]
 mod tests;
 mod workflow;
 
+#[cfg(not(verus_keep_ghost))]
 type Run<'a> = dyn FnMut(&mut Command, &[u8]) -> Result<Output> + 'a;
+#[cfg(not(verus_keep_ghost))]
 type Env = BTreeMap<String, String>;
 
-// verus-boundary bd94f8fc16ab6261f29a92f11367f575e7457a46eba14a5058bfa8a4e809b9c3 Reads a named GitHub environment input with a missing-field diagnostic.
+// verus-boundary 261b0056c8e761f4ba28abe14ab1f0bbbd9a421f73b7ab2400608b6fef83f7eb Reads a named GitHub environment input with a missing-field diagnostic.
+#[cfg(not(verus_keep_ghost))]
 fn required<'a>(env: &'a Env, key: &str) -> Result<&'a str> {
     env.get(key)
         .map(String::as_str)
         .with_context(|| format!("Missing {key}"))
 }
 
-// verus-boundary b9944a303cb58cbfaa7c6e55a7723a2c8dbbd5f4c5a9fdae4270130aebafac62 Appends one entry to a runner command file.
+// verus-boundary f54189627091b52bf4f7b99e1abdee08fefdcdd4073132893998d34bdae9147d Appends one entry to a runner command file.
+#[cfg(not(verus_keep_ghost))]
 fn append(env: &Env, key: &str, line: &str) -> Result<()> {
     ensure!(!line.contains(['\r', '\n']), "Invalid {key} line");
     writeln!(
@@ -41,7 +51,8 @@ fn append(env: &Env, key: &str, line: &str) -> Result<()> {
     Ok(())
 }
 
-// verus-boundary fe30d97b62c01777042f626e1307b56ef33d6cfbd71bcfa1a6ec539aa00b0d54 Spawns the requested program, writes stdin and waits for its exit status.
+// verus-boundary 990f54ee6b73d745dc4c3581ec966712720fdbaab49935e4a42bfefeb79d35a8 Spawns the requested program, writes stdin and waits for its exit status.
+#[cfg(not(verus_keep_ghost))]
 fn execute(cmd: &mut Command, input: &[u8]) -> Result<Output> {
     let mut child = cmd
         .stdin(Stdio::piped())
@@ -55,7 +66,8 @@ fn execute(cmd: &mut Command, input: &[u8]) -> Result<Output> {
     Ok(output)
 }
 
-// verus-boundary f717e01621bf34adb2c03f9465728719842a261cace6b9caf75c086d25da5440 Captures command output and reports failure with process diagnostics.
+// verus-boundary c26d4ccf920b2764983623c92d53ddfaad1471b84466fa63095212bf42a624c4 Captures command output and reports failure with process diagnostics.
+#[cfg(not(verus_keep_ghost))]
 fn checked(run: &mut Run<'_>, cmd: &mut Command, stdin: &[u8]) -> Result<Vec<u8>> {
     let out = run(cmd.stdout(Stdio::piped()), stdin)?;
     if !out.status.success() {
@@ -70,7 +82,8 @@ fn checked(run: &mut Run<'_>, cmd: &mut Command, stdin: &[u8]) -> Result<Vec<u8>
     Ok(out.stdout)
 }
 
-// verus-boundary 7ed4fc49913edf522a691dc0f539bd4911b79feeb4dc8197a03cda88c9234f28 Converts a captured command response to UTF-8 text.
+// verus-boundary 14e60f245b138b14f73816d919b7e8ed5713a8a4095478e850d8dd9593336cef Converts a captured command response to UTF-8 text.
+#[cfg(not(verus_keep_ghost))]
 fn capture(run: &mut Run<'_>, program: &str, args: &[&str]) -> Result<String> {
     Ok(
         String::from_utf8(checked(run, Command::new(program).args(args), b"")?)?
@@ -79,7 +92,8 @@ fn capture(run: &mut Run<'_>, program: &str, args: &[&str]) -> Result<String> {
     )
 }
 
-// verus-boundary addaa2895bd43a7f907632c986b83928c1ad5ddf59c8f9c69ec2b22054a260a7 Streams build logs and propagates a failed command status.
+// verus-boundary edcdd2ec97a3d91d1b1b035c7dcd3224c319c0584597a7239064632e7e3bf63a Streams build logs and propagates a failed command status.
+#[cfg(not(verus_keep_ghost))]
 fn show(run: &mut Run<'_>, cmd: &mut Command) -> Result<()> {
     let output = run(cmd.stdout(Stdio::inherit()), b"")?;
     ensure!(
@@ -92,7 +106,8 @@ fn show(run: &mut Run<'_>, cmd: &mut Command) -> Result<()> {
     Ok(())
 }
 
-// verus-boundary 7ec0ca7bd1abacf1bfe750c3fef29db148f1f45e2467808c596435c9651fc21b Parses the CI command line and dispatches the selected external operation.
+// verus-boundary 0dda49e95ee1b9f3de37aaa3af062530169a11865d2cc1849612449265be3e36 Parses the CI command line and dispatches the selected external operation.
+#[cfg(not(verus_keep_ghost))]
 fn dispatch(run: &mut Run<'_>, env: &Env, args: &[&str]) -> Result<()> {
     match args {
         ["delta", path] => delta::write(run, env, Path::new(path)),
@@ -116,7 +131,8 @@ fn dispatch(run: &mut Run<'_>, env: &Env, args: &[&str]) -> Result<()> {
     }
 }
 
-// verus-boundary b2f4a84d1b5cb6532761ff92592f571ab1b271be256000cf652f0bb0f0346c0e Reads process arguments and the output path and maps failures to process exit codes.
+// verus-boundary 36b3aeec35510755839134098b16dc46b5e4fd3d4bc6e82800363db8d3219a61 Reads process arguments and the output path and maps failures to process exit codes.
+#[cfg(not(verus_keep_ghost))]
 fn main() {
     let args: Vec<_> = std::env::args().skip(1).collect();
     let args: Vec<_> = args.iter().map(String::as_str).collect();

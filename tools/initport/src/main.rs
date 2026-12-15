@@ -1,15 +1,21 @@
+#[cfg(not(verus_keep_ghost))]
 use anyhow::{Context, Result, bail, ensure};
+#[cfg(not(verus_keep_ghost))]
 use clap::{Parser, Subcommand};
+#[cfg(not(verus_keep_ghost))]
 use serde_json::{Value, json};
+#[cfg(not(verus_keep_ghost))]
 use std::{
     collections::{BTreeMap as Map, BTreeSet as Set},
     fs,
     path::{Path, PathBuf},
 };
+#[cfg(not(verus_keep_ghost))]
 use tempfile::Builder;
 
 #[macro_use]
 mod command;
+#[cfg(not(verus_keep_ghost))]
 use command::{Call, helper, lake};
 mod build;
 mod consumers;
@@ -17,44 +23,54 @@ mod coverage;
 mod native;
 mod policy;
 mod report;
-#[cfg(test)]
+#[cfg(any(test, verus_keep_ghost))]
 mod tests;
 
+#[cfg(not(verus_keep_ghost))]
 const HERE: &str = "src/OmegaChecks/InitPort";
+#[cfg(not(verus_keep_ghost))]
 const STRICT: &str = "strict/OmegaChecks/InitPort";
+#[cfg(not(verus_keep_ghost))]
 const DEFAULT_SEED: &str = ".lake/build/omega-strict/lib/lean";
 
-// verus-boundary be5ec273420b95fa18f7522e93166960b1bfe4a2afbbfd9171160870d7313ab9 Resolve a repository-relative Lean helper path
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary 6a28c237b3d57a13d7e5f9810e5b46a9c1195b12896907d3624768dfa9f527dd Resolve a repository-relative Lean helper path
 fn here(name: &str) -> PathBuf {
     Path::new(HERE).join(name)
 }
-// verus-boundary 7dd84e8da952ac9b25f5eb90afb547df796543a4264b01f733c49f93488b06e9 Map dotted Lean module names to OS-native artifact paths
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary b398f7b50afcdf57d979ba0df7d92844e6053419266c38a9973d293cc12ca332 Map dotted Lean module names to OS-native artifact paths
 fn module(base: &Path, name: &str, ext: &str) -> PathBuf {
     base.join(name.replace('.', "/")).with_extension(ext)
 }
-// verus-boundary 9465cdcb53213154b733c288c96bad0eaf1a8d74298dd7554e10c344e4f33c67 Read JSONL artifacts with contextual file errors
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary 72fbd19dcba09605d22fa12a0b0fa734428a779e76486d197a495edf1873648f Read JSONL artifacts with contextual file errors
 fn jsonl(path: &Path) -> Result<Vec<Vec<String>>> {
     lines(&fs::read_to_string(path).with_context(|| path.display().to_string())?)
         .with_context(|| path.display().to_string())
 }
-// verus-boundary 6233b342eede096f6bfa1ef8dd3d4b542e318c7801bcd3c475e1bc17403691ff Decode JSON string vectors from compiler output
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary 5bf5528c177feb240851d70d62907b2765bbea938211faa4016cf73ab16f1f6e Decode JSON string vectors from compiler output
 fn lines(text: &str) -> Result<Vec<Vec<String>>> {
     text.lines()
         .map(|line| Ok(serde_json::from_str(line)?))
         .collect()
 }
-// verus-boundary a83d60fa07c4baabc09eeb4afc1d15e343cb58a0af626ff1f6d5700266a1da7f Read a JSON file emitted by a Lean helper
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary 69a6200ced8a7cc0c54e300fab2d3e3833ba7fdb3e746804f9e4bedbeb2a93cf Read a JSON file emitted by a Lean helper
 fn read_json(path: &Path) -> Result<Value> {
     Ok(serde_json::from_slice(
         &fs::read(path).with_context(|| path.display().to_string())?,
     )?)
 }
-// verus-boundary 1262629869f7dfe37ea698d67ffb8900ed22d596635b091e545eace5ee6fc3a8 Serialize a selection or rejection map into compiler inputs
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary a15bc92e8da74ced11373a459af3a05e44438b82980622ca8908cd894dac5008 Serialize a selection or rejection map into compiler inputs
 fn write_json(path: &Path, data: impl Into<Value>) -> Result<()> {
     fs::write(path, format!("{}\n", data.into()))?;
     Ok(())
 }
 
+#[cfg(not(verus_keep_ghost))]
 #[derive(Parser)]
 #[command(about = "Generate and audit Lean Init modules from the repository root")]
 struct Cli {
@@ -62,6 +78,7 @@ struct Cli {
     operation: Operation,
 }
 
+#[cfg(not(verus_keep_ghost))]
 #[derive(Subcommand)]
 enum Operation {
     /// Generate the selected Init roots or all installed Init modules.
@@ -94,7 +111,8 @@ enum Operation {
     },
 }
 
-// verus-boundary f1af467ad7439530257a61814f1c2d45c90ce49c7d5d588fbbede9f1a60cdf1f Create private staging directories and publish checked output by filesystem rename
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary 63e7ad19dba307f85a82a6dc652e8c8efe7323b896dc49a6730319289118c06b Create private staging directories and publish checked output by filesystem rename
 fn staged(output: &Path, generate: impl FnOnce(&Path, &Path) -> Result<()>) -> Result<()> {
     let target = std::path::absolute(output)?;
     ensure!(
@@ -116,7 +134,8 @@ fn staged(output: &Path, generate: impl FnOnce(&Path, &Path) -> Result<()>) -> R
     Ok(())
 }
 
-// verus-boundary 1b9d3cd8a8786091878505a21c9471dc3b7fa1185f085dac519ec964b05263b6 Parse command-line options, validate filesystem inputs and coordinate publication
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary bde8fd8fa7503547337a3e8f5b9dc1fa811e855bbb76dd52ae942d7929099609 Parse command-line options, validate filesystem inputs and coordinate publication
 fn main() -> Result<()> {
     match Cli::parse().operation {
         Operation::Report {
@@ -193,11 +212,24 @@ fn main() -> Result<()> {
                     hosted = true;
                 }
                 ensure!(
-                    policy::publish(full, reported, isolated_only, hosted),
+                    publish(full, reported, isolated_only, hosted),
                     "incomplete product"
                 );
                 Ok(())
             })
         }
     }
+}
+
+#[cfg(not(verus_keep_ghost))]
+use vstd::prelude::verus;
+#[cfg(verus_keep_ghost)]
+use vstd::prelude::*;
+
+verus! {
+pub fn publish(full: bool, report: bool, isolated: bool, hosted: bool) -> (ok: bool)
+    ensures ok == ((!full || report) && (isolated || hosted)),
+{
+    (!full || report) && (isolated || hosted)
+}
 }

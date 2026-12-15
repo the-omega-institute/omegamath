@@ -16990,7 +16990,7 @@
         "role": "program",
         "roots": [
           {
-            "path": "tools/audit/src/policy.rs",
+            "path": "tools/audit/src/lib.rs",
             "operation": "verify.audit"
           }
         ]
@@ -17015,7 +17015,7 @@
         "role": "program",
         "roots": [
           {
-            "path": "tools/audit/src/policy.rs",
+            "path": "tools/audit/src/lib.rs",
             "operation": "verify.audit"
           }
         ]
@@ -17040,7 +17040,7 @@
         "role": "program",
         "roots": [
           {
-            "path": "tools/audit/src/policy.rs",
+            "path": "tools/audit/src/lib.rs",
             "operation": "verify.audit"
           }
         ]
@@ -17065,7 +17065,7 @@
         "role": "program",
         "roots": [
           {
-            "path": "tools/audit/src/policy.rs",
+            "path": "tools/audit/src/lib.rs",
             "operation": "verify.audit"
           }
         ]
@@ -17090,7 +17090,7 @@
         "role": "program",
         "roots": [
           {
-            "path": "tools/audit/src/policy.rs",
+            "path": "tools/audit/src/lib.rs",
             "operation": "verify.audit"
           }
         ]
@@ -17115,7 +17115,7 @@
         "role": "program",
         "roots": [
           {
-            "path": "tools/audit/src/policy.rs",
+            "path": "tools/audit/src/lib.rs",
             "operation": "verify.audit"
           }
         ]
@@ -17140,7 +17140,7 @@
         "role": "program",
         "roots": [
           {
-            "path": "tools/audit/src/policy.rs",
+            "path": "tools/audit/src/lib.rs",
             "operation": "verify.audit"
           }
         ]
@@ -17165,7 +17165,7 @@
         "role": "program",
         "roots": [
           {
-            "path": "tools/audit/src/policy.rs",
+            "path": "tools/audit/src/lib.rs",
             "operation": "verify.audit"
           }
         ]
@@ -17210,7 +17210,7 @@
         "role": "program",
         "roots": [
           {
-            "path": "tools/audit/src/policy.rs",
+            "path": "tools/audit/src/lib.rs",
             "operation": "verify.audit"
           }
         ]
@@ -17235,7 +17235,7 @@
         "role": "program",
         "roots": [
           {
-            "path": "tools/audit/src/policy.rs",
+            "path": "tools/audit/src/lib.rs",
             "operation": "verify.audit"
           }
         ]
@@ -17260,7 +17260,7 @@
         "role": "program",
         "roots": [
           {
-            "path": "tools/audit/src/policy.rs",
+            "path": "tools/audit/src/lib.rs",
             "operation": "verify.audit"
           }
         ]
@@ -17281,7 +17281,7 @@
         "role": "program",
         "roots": [
           {
-            "path": "tools/audit/src/policy.rs",
+            "path": "tools/audit/src/lib.rs",
             "operation": "verify.audit"
           }
         ]
@@ -17334,7 +17334,7 @@
         "role": "program",
         "roots": [
           {
-            "path": "tools/ci/src/policy.rs",
+            "path": "tools/ci/src/main.rs",
             "operation": "verify.ci"
           }
         ]
@@ -17355,7 +17355,7 @@
         "role": "program",
         "roots": [
           {
-            "path": "tools/ci/src/policy.rs",
+            "path": "tools/ci/src/main.rs",
             "operation": "verify.ci"
           }
         ]
@@ -17376,7 +17376,7 @@
         "role": "program",
         "roots": [
           {
-            "path": "tools/ci/src/policy.rs",
+            "path": "tools/ci/src/main.rs",
             "operation": "verify.ci"
           }
         ]
@@ -17397,7 +17397,7 @@
         "role": "program",
         "roots": [
           {
-            "path": "tools/ci/src/policy.rs",
+            "path": "tools/ci/src/main.rs",
             "operation": "verify.ci"
           }
         ]
@@ -17418,7 +17418,7 @@
         "role": "program",
         "roots": [
           {
-            "path": "tools/ci/src/policy.rs",
+            "path": "tools/ci/src/main.rs",
             "operation": "verify.ci"
           }
         ]
@@ -17439,7 +17439,7 @@
         "role": "program",
         "roots": [
           {
-            "path": "tools/ci/src/policy.rs",
+            "path": "tools/ci/src/main.rs",
             "operation": "verify.ci"
           }
         ]
@@ -17460,7 +17460,7 @@
         "role": "program",
         "roots": [
           {
-            "path": "tools/ci/src/policy.rs",
+            "path": "tools/ci/src/main.rs",
             "operation": "verify.ci"
           }
         ]
@@ -17481,7 +17481,7 @@
         "role": "program",
         "roots": [
           {
-            "path": "tools/ci/src/policy.rs",
+            "path": "tools/ci/src/main.rs",
             "operation": "verify.ci"
           }
         ]
@@ -17550,7 +17550,7 @@
         "role": "program",
         "roots": [
           {
-            "path": "tools/initport/src/policy.rs",
+            "path": "tools/initport/src/main.rs",
             "operation": "verify.initport"
           }
         ]
@@ -17571,7 +17571,7 @@
         "role": "program",
         "roots": [
           {
-            "path": "tools/initport/src/policy.rs",
+            "path": "tools/initport/src/main.rs",
             "operation": "verify.initport"
           }
         ]
@@ -17592,7 +17592,7 @@
         "role": "program",
         "roots": [
           {
-            "path": "tools/initport/src/policy.rs",
+            "path": "tools/initport/src/main.rs",
             "operation": "verify.initport"
           }
         ]
@@ -17613,7 +17613,7 @@
         "role": "program",
         "roots": [
           {
-            "path": "tools/initport/src/policy.rs",
+            "path": "tools/initport/src/main.rs",
             "operation": "verify.initport"
           }
         ]
@@ -17634,7 +17634,7 @@
         "role": "program",
         "roots": [
           {
-            "path": "tools/initport/src/policy.rs",
+            "path": "tools/initport/src/main.rs",
             "operation": "verify.initport"
           }
         ]
@@ -17655,7 +17655,7 @@
         "role": "program",
         "roots": [
           {
-            "path": "tools/initport/src/policy.rs",
+            "path": "tools/initport/src/main.rs",
             "operation": "verify.initport"
           }
         ]
@@ -17676,7 +17676,7 @@
         "role": "program",
         "roots": [
           {
-            "path": "tools/initport/src/policy.rs",
+            "path": "tools/initport/src/main.rs",
             "operation": "verify.initport"
           }
         ]
@@ -17697,7 +17697,7 @@
         "role": "program",
         "roots": [
           {
-            "path": "tools/initport/src/policy.rs",
+            "path": "tools/initport/src/main.rs",
             "operation": "verify.initport"
           }
         ]
@@ -17718,7 +17718,7 @@
         "role": "program",
         "roots": [
           {
-            "path": "tools/initport/src/policy.rs",
+            "path": "tools/initport/src/main.rs",
             "operation": "verify.initport"
           }
         ]

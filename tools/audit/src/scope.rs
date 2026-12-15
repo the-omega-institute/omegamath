@@ -1,13 +1,72 @@
+#[cfg(not(verus_keep_ghost))]
+use vstd::prelude::verus;
+#[cfg(verus_keep_ghost)]
+use vstd::prelude::*;
+
+verus! {
+pub fn importer_input(name: &str) -> (yes: bool)
+    ensures yes == (name@ == "OmegaMath"@ || name@ == "OmegaChecks.Portable.Common"@),
+{
+    name == "OmegaMath" || name == "OmegaChecks.Portable.Common"
+}
+
+pub fn forward_selection(is_root: bool, command: bool, dependent: bool) -> (selected: bool)
+    ensures selected == (is_root || command || dependent),
+{
+    is_root || command || dependent
+}
+
+pub fn ready_after_import(remaining: usize) -> (new_count: Option<usize>)
+    ensures
+        remaining == 0 ==> new_count is None,
+        remaining > 0 ==> new_count == Some((remaining - 1) as usize),
+{
+    if remaining == 0 { None } else { Some(remaining - 1) }
+}
+
+pub fn required_missing(imported: bool, checked: bool) -> (reject: bool)
+    ensures reject == (imported || checked),
+{
+    imported || checked
+}
+
+pub fn include_client(touched: bool, basis: bool, build: bool, check: bool, portable: bool) -> (include: bool)
+    ensures include == (touched && !basis && !build && (!check || portable)),
+{
+    touched && !basis && !build && (!check || portable)
+}
+
+pub fn hosted(host: bool, has_omega: bool, mixed_only: bool, foundation: bool) -> (selected: bool)
+    ensures selected == (!foundation && host && (!mixed_only || has_omega)),
+{
+    host && (!mixed_only || has_omega) && !foundation
+}
+
+pub fn report_kind(shared: bool, ports: bool, consumers: bool) -> (kind: u8)
+    ensures (kind == 2) == shared,
+            (kind == 1) == (!shared && (ports || consumers)),
+            (kind == 0) == (!shared && !ports && !consumers),
+            kind <= 2,
+{
+    if shared { 2 } else if ports || consumers { 1 } else { 0 }
+}
+}
+
+#[cfg(not(verus_keep_ghost))]
 use super::*;
+#[cfg(not(verus_keep_ghost))]
 use serde::{Deserialize, Serialize};
+#[cfg(not(verus_keep_ghost))]
 use std::collections::VecDeque;
 
+#[cfg(not(verus_keep_ghost))]
 pub const STRICT: &[&str] = &[
     "strict/OmegaInit.lean",
     "strict/OmegaInit/*.lean",
     "strict/OmegaMathlib.lean",
     "strict/OmegaMathlib/*.lean",
 ];
+#[cfg(not(verus_keep_ghost))]
 pub const LIBRARY: &[&str] = &[
     "src/OmegaMath.lean",
     "src/OmegaMath/*.lean",
@@ -16,18 +75,26 @@ pub const LIBRARY: &[&str] = &[
     "src/OmegaBuild.lean",
     "src/OmegaBuild/*.lean",
 ];
+#[cfg(not(verus_keep_ghost))]
 pub const OFFICIAL: &[&str] = &[
     "src/OmegaInit.lean",
     "src/OmegaInit/*.lean",
     "checks/mathlib/src/OmegaMathlib.lean",
     "checks/mathlib/src/OmegaMathlib/*.lean",
 ];
+#[cfg(not(verus_keep_ghost))]
 const PRODUCT: &[&str] = &["src/OmegaMathlib.lean", "src/OmegaMathlib/*.lean"];
+#[cfg(not(verus_keep_ghost))]
 pub const WITNESS: &str = "checks/mathlib/ProductCorrespondence.lean";
+#[cfg(not(verus_keep_ghost))]
 pub const FIB: &str = "OmegaMathlib.Data.Nat.Fib.Basic";
+#[cfg(not(verus_keep_ghost))]
 pub const CERT: &str = "OmegaChecks.Interface.Equations";
+#[cfg(not(verus_keep_ghost))]
 pub const IMPORTER: [&str; 2] = ["OmegaMath", "OmegaChecks.Portable.Common"];
+#[cfg(not(verus_keep_ghost))]
 const AUDIT: &str = "OmegaChecks.Audit";
+#[cfg(not(verus_keep_ghost))]
 const CHECKS: [&str; 6] = [
     AUDIT,
     CERT,
@@ -36,6 +103,7 @@ const CHECKS: [&str; 6] = [
     "OmegaBuild.Commands",
     "OmegaBuild.Plan",
 ];
+#[cfg(not(verus_keep_ghost))]
 pub const RULES: [&str; 7] = [
     "lean-toolchain",
     "lakefile.toml",
@@ -46,7 +114,8 @@ pub const RULES: [&str; 7] = [
     "tools/audit/Cargo.lock",
 ];
 
-// verus-boundary 45b1b09296a9875756a4f4aa440a237a395ede7d8f393546a06f898087dcf577 Read tracked and unignored source files via Git and request Lean dependency metadata.
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary 12db5835d144402ebc963b76dc619f75ae5e702acc1dc808753c72c9f1e4e8f2 Read tracked and unignored source files via Git and request Lean dependency metadata.
 pub fn import_graph(lean: &str, patterns: &[&str]) -> Result<(Sources, Graph)> {
     let mut command = args!["git", "ls-files", "-co", "--exclude-standard", "-z", "--"];
     command.extend(patterns.iter().map(|s| s.to_string()));
@@ -66,7 +135,8 @@ pub fn import_graph(lean: &str, patterns: &[&str]) -> Result<(Sources, Graph)> {
     Ok((sources, graph))
 }
 
-// verus-boundary 204d164478d7366686e586c918a2b2ce874d7feb734ce8af6fd62990425e2bbb Decode Lean dependency JSON with one row per source in request order.
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary ab0caee2be2b7f99a02138c1c396365c6a8b443c269b8be87c50bbce63119977 Decode Lean dependency JSON with one row per source in request order.
 pub fn parse_graph(lean: &str, sources: &Sources) -> Result<Graph> {
     if sources.is_empty() {
         return Ok(Graph::new());
@@ -104,7 +174,8 @@ pub fn parse_graph(lean: &str, sources: &Sources) -> Result<Graph> {
         .collect()
 }
 
-// verus-boundary 295e3d1549e3cc0c333ca7e4bb686ac95eb01a41fa828e511e39bd06410ca425 Convert named Lean import edges into a dependency-ordered module list and diagnose cycles.
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary f6d52dd883ad840903c05614bf26803fc0caee35dcd2709c2c2efc1af74a1b80 Convert named Lean import edges into a dependency-ordered module list and diagnose cycles.
 pub fn closure(graph: &Graph, roots: &[String]) -> Result<Names> {
     let mut pending = roots.to_vec();
     let mut seen = Set::new();
@@ -138,7 +209,7 @@ pub fn closure(graph: &Graph, roots: &[String]) -> Result<Names> {
     while let Some(name) = ready.pop_front() {
         for dep in reverse.get(&name).into_iter().flatten() {
             let count = incoming.get_mut(dep).unwrap();
-            *count = policy::ready_after_import(*count).context("invalid import count")?;
+            *count = ready_after_import(*count).context("invalid import count")?;
             if *count == 0 {
                 ready.push_back(dep.clone())
             }
@@ -149,7 +220,8 @@ pub fn closure(graph: &Graph, roots: &[String]) -> Result<Names> {
     Ok(result)
 }
 
-// verus-boundary 12fa2e6bf3e13ab1e5801b14abdcfa3de42ebafe1fc4960a19d3e443e481541c Convert the Lean import map to minimal explicit Lake build targets by set difference.
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary e6191ea9729079cb411466803251bbe650f17d9dfaf620188a1fd09cf38143fd Convert the Lean import map to minimal explicit Lake build targets by set difference.
 pub fn terminal(graph: &Graph, names: &Set) -> Names {
     let imported: Set = names
         .iter()
@@ -158,11 +230,12 @@ pub fn terminal(graph: &Graph, names: &Set) -> Names {
     names.difference(&imported).cloned().collect()
 }
 
-// verus-boundary 1f9a3cfd4b7fb479ea17f71300e55eeca79e047e3ddc4d01e8ccd92a88c75615 Traverse compiler imports and collect the verified client selection into a sorted set.
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary 38607ab0ec4cb1a212e9c2c2987775dc772495f21bf57dd1dd757be958de87d0 Traverse compiler imports and collect the verified client selection into a sorted set.
 pub fn consumers(graph: &Graph) -> Result<Set> {
     let mut touched = Set::new();
     for n in closure(graph, &graph.keys().cloned().collect::<Names>())? {
-        if policy::forward_selection(
+        if forward_selection(
             foundation(&n),
             n == "OmegaBuild.Commands",
             !graph[&n].is_disjoint(&touched),
@@ -173,7 +246,7 @@ pub fn consumers(graph: &Graph) -> Result<Set> {
     Ok(graph
         .keys()
         .filter(|n| {
-            policy::include_client(
+            include_client(
                 touched.contains(*n),
                 basis(n),
                 root(n) == "OmegaBuild",
@@ -185,7 +258,8 @@ pub fn consumers(graph: &Graph) -> Result<Set> {
         .collect())
 }
 
-// verus-boundary 2ee21f33967cc98f5bc82bfd0ca1e399123b93062201d24255d6ffe3582db19c Resolve external Lean dependencies and record selected hosted roots.
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary 2aa769f484361bec0f97342c0a6a479b3081cb6359adbc675eaf9128acc4dc82 Resolve external Lean dependencies and record selected hosted roots.
 pub fn hosts(graph: &Graph, roots: &[String], mixed_only: bool) -> Result<Set> {
     let (mut omega, mut host, mut selected) = (Set::new(), Set::new(), Set::new());
     for n in closure(graph, roots)? {
@@ -196,7 +270,7 @@ pub fn hosts(graph: &Graph, roots: &[String], mixed_only: bool) -> Result<Set> {
         if !deps.is_disjoint(&host) || deps.iter().any(|d| !graph.contains_key(d)) {
             host.insert(n.clone());
         }
-        if policy::hosted(
+        if hosted(
             host.contains(&n),
             omega.contains(&n),
             mixed_only,
@@ -208,7 +282,8 @@ pub fn hosts(graph: &Graph, roots: &[String], mixed_only: bool) -> Result<Set> {
     Ok(selected)
 }
 
-// verus-boundary 180e07e233877b630c2cd97b9e67e629f3f81c16c62ed0e15c67f13bb32397e9 Parse tracked Lean source paths into module identifiers.
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary 6a500699fe0b99dc2a8072def5f935b606fbc4ff6af437f9840e71ced261684a Parse tracked Lean source paths into module identifiers.
 pub fn module_path(file: &str) -> Option<String> {
     let file = file.strip_suffix(".lean")?;
     let (base, name) = file.split_once('/')?;
@@ -221,6 +296,7 @@ pub fn module_path(file: &str) -> Option<String> {
     }
 }
 
+#[cfg(not(verus_keep_ghost))]
 #[derive(Debug, Serialize, Deserialize, Default)]
 pub struct Scope {
     pub shared: Names,
@@ -232,12 +308,13 @@ pub struct Scope {
     pub product: bool,
 }
 
+#[cfg(not(verus_keep_ghost))]
 impl Scope {
-    // verus-boundary 1c8421aef49153ccd314c5bfe65fa36dc2cfc8799f1a7500bef1fc1f7a1dec5a Inspect the scope manifest library array for a verified importer input.
+    // verus-boundary b53e30d1b3d8b66c7484583aa6f182ea52532c501c9fd18caf84a5b9456346ee Inspect the scope manifest library array for a verified importer input.
     pub fn importer_affected(&self) -> bool {
-        self.library.iter().any(|n| policy::importer_input(n))
+        self.library.iter().any(|n| importer_input(n))
     }
-    // verus-boundary eb9ee07d3ce1f66fae81a7045bdfaf60b22ddd71ce93e2841c18b9cee5983905 Assemble and sort the module list required by the CI cache API.
+    // verus-boundary e3f71757b37e4f7ce236291d9ab7a05c32216e32816b9dab99d3e92e564e2c36 Assemble and sort the module list required by the CI cache API.
     pub fn cache_targets(&self) -> Set {
         let mut roots: Set = self
             .library
@@ -258,9 +335,9 @@ impl Scope {
         }
         roots
     }
-    // verus-boundary 3c210228f02fa33a6b3e159d926c44d8ce165e533dd44a007ebcc1834bc0e3bd Translate the verified report kind into a CI artifact path.
+    // verus-boundary 2bdf56ed4cfd7d0a694addd0b603c402593c161eedb9536f1ae840d9952efd1c Translate the verified report kind into a CI artifact path.
     pub fn report(&self) -> Option<&'static str> {
-        match policy::report_kind(
+        match report_kind(
             !self.shared.is_empty(),
             !self.basis.is_empty(),
             !self.consumers.is_empty(),
@@ -272,7 +349,8 @@ impl Scope {
     }
 }
 
-// verus-boundary 1ac5a10ffcdd2b2847a2aa2f15b1f4cecd89d35bb16c0959906cdafec1fc6a82 Merge the three compiler import maps and serialize affected modules into the CI scope.
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary a8be3b78e1d67e4debf442070449f8c244a9d8566e87f026070ba6956a4fc0e9 Merge the three compiler import maps and serialize affected modules into the CI scope.
 pub fn plan(
     g: &Graph,
     official: &Graph,
@@ -289,7 +367,7 @@ pub fn plan(
     }
     for n in &missing {
         ensure!(
-            !policy::required_missing(
+            !required_missing(
                 reverse.contains_key(n),
                 CHECKS.contains(&n.as_str()) || IMPORTER.contains(&n.as_str()) || n == FIB
             ),
@@ -349,7 +427,8 @@ pub fn plan(
     })
 }
 
-// verus-boundary fb8ef14480108849655e2cc172f7597374e53de26d1207921cfa8d6c37838d4c Read the NUL-delimited CI change manifest and obtain the three import graphs.
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary f56ab2f151688dc0f3f43354d584f4ca4eb51ca85a7b5e097f9a37f474246df9 Read the NUL-delimited CI change manifest and obtain the three import graphs.
 pub fn discover(changed: &Path) -> Result<Scope> {
     let raw = fs::read_to_string(changed)?;
     ensure!(

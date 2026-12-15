@@ -1,29 +1,77 @@
+#[cfg(not(verus_keep_ghost))]
+use vstd::prelude::verus;
+#[cfg(verus_keep_ghost)]
+use vstd::prelude::*;
+
+verus! {
+
+pub fn integration(bytes: &[u8]) -> (valid: bool)
+    ensures valid == (bytes.len() >= 12
+        && bytes@[0] == b'i' && bytes@[1] == b'n' && bytes@[2] == b't' && bytes@[3] == b'e'
+        && bytes@[4] == b'g' && bytes@[5] == b'r' && bytes@[6] == b'a' && bytes@[7] == b't'
+        && bytes@[8] == b'i' && bytes@[9] == b'o' && bytes@[10] == b'n'
+        && (bytes@[11] == b'-' || bytes@[11] == b'/')),
+{
+    if bytes.len() < 12 { return false; }
+    bytes[0] == b'i' && bytes[1] == b'n' && bytes[2] == b't' && bytes[3] == b'e'
+        && bytes[4] == b'g' && bytes[5] == b'r' && bytes[6] == b'a' && bytes[7] == b't'
+        && bytes[8] == b'i' && bytes[9] == b'o' && bytes[10] == b'n'
+        && (bytes[11] == b'-' || bytes[11] == b'/')
+}
+
+pub fn upload_allowed(push: bool, protected: bool, branch: bool, dev: bool,
+                      integration: bool) -> (allowed: bool)
+    ensures allowed == (push && protected && branch && (dev || integration)),
+{
+    push && protected && branch && (dev || integration)
+}
+
+pub fn fits(used: u64, size: u64, max_item: u64, total: u64) -> (ok: bool)
+    ensures ok == (size > 0 && size <= max_item && used as int + size as int <= total as int),
+{
+    size > 0 && size <= max_item && used <= total && size <= total - used
+}
+
+}
+
+#[cfg(not(verus_keep_ghost))]
 use super::*;
+#[cfg(not(verus_keep_ghost))]
 use std::{
     collections::BTreeSet,
     io::{Cursor, Read},
     time::{Duration, Instant},
 };
+#[cfg(not(verus_keep_ghost))]
 use zip::{CompressionMethod, ZipArchive};
 
+#[cfg(not(verus_keep_ghost))]
 pub const JOB: &str = "Omega check (push)";
+#[cfg(not(verus_keep_ghost))]
 const NAME: &str = "omega-audit-results-v1";
+#[cfg(not(verus_keep_ghost))]
 const MIB: u64 = 1024 * 1024;
+#[cfg(not(verus_keep_ghost))]
 const RECORD_BYTES: u64 = 32 * MIB;
+#[cfg(not(verus_keep_ghost))]
 const ARCHIVE_BYTES: u64 = 64 * MIB;
+#[cfg(not(verus_keep_ghost))]
 const RESTORE_BYTES: u64 = 128 * MIB;
+#[cfg(not(verus_keep_ghost))]
 const MAX_RECORDS: usize = 2048;
+#[cfg(not(verus_keep_ghost))]
 const MAX_BATCHES: usize = 12;
 
-// verus-boundary 725d4204110ebce45de554103a9a564a91779879f14e8935652e1276d225b67e Stages fresh records with filesystem hard links and serializes push provenance.
+// verus-boundary 9c71c62ec0f80816ec2906268ab830582512bbc647fc613596bb6f876b7eced2 Stages fresh records with filesystem hard links and serializes push provenance.
+#[cfg(not(verus_keep_ghost))]
 pub fn prepare(env: &Env) -> Result<()> {
     let branch = required(env, "GITHUB_REF_NAME")?;
-    if !policy::upload_allowed(
+    if !upload_allowed(
         required(env, "GITHUB_EVENT_NAME")? == "push",
         required(env, "GITHUB_REF_PROTECTED")? == "true",
         required(env, "GITHUB_REF_TYPE")? == "branch",
         branch == "dev",
-        policy::integration(branch.as_bytes()),
+        integration(branch.as_bytes()),
     ) {
         return Ok(());
     }
@@ -43,7 +91,7 @@ pub fn prepare(env: &Env) -> Result<()> {
                 .to_str()
                 .is_some_and(|s| policy::record(s.as_bytes()))
                 && info.is_file()
-                && policy::fits(total, info.len(), RECORD_BYTES, RESTORE_BYTES)
+                && fits(total, info.len(), RECORD_BYTES, RESTORE_BYTES)
                 && sources.len() < MAX_RECORDS,
             "invalid produced Omega record or batch exceeds capacity"
         );
@@ -76,6 +124,7 @@ pub fn prepare(env: &Env) -> Result<()> {
     Ok(())
 }
 
+#[cfg(not(verus_keep_ghost))]
 struct GitHub<'a> {
     url: String,
     repo: u64,
@@ -84,8 +133,9 @@ struct GitHub<'a> {
     tips: BTreeMap<String, String>,
 }
 
+#[cfg(not(verus_keep_ghost))]
 impl GitHub<'_> {
-    // verus-boundary 000426735e199fa724dedc0622e5a5743ef67a24feb9c705ff92541c4c7bcec8 Passes the GitHub credential through curl stdin with deadline and size limits.
+    // verus-boundary 34e8f67b15035ec17fdc38612a564901fbfa57363f0f5021c30ee9bc353e1877 Passes the GitHub credential through curl stdin with deadline and size limits.
     fn read(&self, run: &mut Run<'_>, path: &str, limit: u64) -> Result<Vec<u8>> {
         let remaining = self.deadline.saturating_duration_since(Instant::now());
         ensure!(!remaining.is_zero(), "Omega artifact lookup time expired");
@@ -119,12 +169,12 @@ impl GitHub<'_> {
         Ok(data)
     }
 
-    // verus-boundary 9e362408ff30d72739372e76a0a0e2de0b7318b79b70f32766d19a5aed4a01fe Decodes size-bounded REST responses as JSON.
+    // verus-boundary 5644ec9830a90a29179ddef5d55fcd8c4715e64b69c11159c4cb2a480b707703 Decodes size-bounded REST responses as JSON.
     fn metadata(&self, run: &mut Run<'_>, path: &str) -> Result<Value> {
         Ok(serde_json::from_slice(&self.read(run, path, 2 * MIB)?)?)
     }
 
-    // verus-boundary 4625d529405b9b490ad4f6c0c70957f59e6b315a9f35cda59cbaffdaee145b73 Queries the protected branch, workflow and job, then checks the downloaded ZIP digest.
+    // verus-boundary 228b50e28fa591d3278a94575d78ff39d328c8a3eb26a50353ec68daff45b3b1 Queries the protected branch, workflow and job, then checks the downloaded ZIP digest.
     fn batch(
         &mut self,
         run: &mut Run<'_>,
@@ -215,7 +265,8 @@ impl GitHub<'_> {
     }
 }
 
-// verus-boundary 9571a0f64cbb09a930d94a51ea05f2496f7c31871c3f935008f7d9fe45610bb5 Decodes ZIP headers and producer JSON before returning verified file bytes.
+// verus-boundary cf9302c35814087f40f10a4e41e10aacf48a68d03d8b1848dcc1c04c9fbf4b78 Decodes ZIP headers and producer JSON before returning verified file bytes.
+#[cfg(not(verus_keep_ghost))]
 pub(super) fn unpack(
     raw: &[u8],
     producer: &Value,
@@ -250,7 +301,7 @@ pub(super) fn unpack(
         } else {
             ensure!(
                 policy::record(name.as_bytes())
-                    && policy::fits(used, size, RECORD_BYTES, bytes)
+                    && fits(used, size, RECORD_BYTES, bytes)
                     && rows.len() < records,
                 "invalid or oversized record"
             );
@@ -273,7 +324,8 @@ pub(super) fn unpack(
     Ok(rows)
 }
 
-// verus-boundary e7741683c5922bbd73e0f17da3a5bf9ba0988432c4b48c5779ae168207ce31b0 Combines GitHub artifacts in a temporary directory and renames it into place.
+// verus-boundary 42976276f9aa28f1be2a2ffe75ceb3ec01b86a7eb6e857ac166992b9a267ec2e Combines GitHub artifacts in a temporary directory and renames it into place.
+#[cfg(not(verus_keep_ghost))]
 pub fn restore(run: &mut Run<'_>, env: &Env) -> Result<()> {
     let dir = if let Some(cache) = env.get("OMEGA_AUDIT_CACHE") {
         Path::new(cache).to_owned()
@@ -324,7 +376,7 @@ pub fn restore(run: &mut Run<'_>, env: &Env) -> Result<()> {
             || source["repository_id"] != api.repo
             || source["head_repository_id"] != api.repo
             || !(source["head_branch"] == "dev"
-                || (policy::integration(base.as_bytes()) && source["head_branch"] == *base))
+                || (integration(base.as_bytes()) && source["head_branch"] == *base))
             || !source["head_sha"]
                 .as_str()
                 .is_some_and(|s| policy::hex(s.as_bytes(), 40))
@@ -332,7 +384,7 @@ pub fn restore(run: &mut Run<'_>, env: &Env) -> Result<()> {
                 .as_str()
                 .and_then(|s| s.strip_prefix("sha256:"))
                 .is_some_and(|s| policy::hex(s.as_bytes(), 64))
-            || !policy::fits(
+            || !fits(
                 transferred,
                 artifact["size_in_bytes"].as_u64().unwrap_or_default(),
                 ARCHIVE_BYTES,

@@ -1,14 +1,48 @@
+#[cfg(not(verus_keep_ghost))]
+use vstd::prelude::verus;
+#[cfg(verus_keep_ghost)]
+use vstd::prelude::*;
+
+verus! {
+pub fn strict_target(is_build: bool, skipped: bool) -> (eligible: bool)
+    ensures eligible == (!is_build && !skipped),
+{
+    !is_build && !skipped
+}
+
+pub fn valid_facet(status: i32) -> (valid: bool)
+    ensures valid == (status == 0 || status == 3),
+{
+    status == 0 || status == 3
+}
+
+pub fn skip_allowed(known: bool, starts_at_owner: bool, is_basis: bool) -> (allowed: bool)
+    ensures allowed == (known && starts_at_owner && !is_basis),
+{
+    known && starts_at_owner && !is_basis
+}
+}
+
+#[cfg(not(verus_keep_ghost))]
 use super::*;
+#[cfg(not(verus_keep_ghost))]
 use scope::{closure, terminal};
+#[cfg(not(verus_keep_ghost))]
 use serde::Deserialize;
+#[cfg(not(verus_keep_ghost))]
 use toml::Value;
 
+#[cfg(not(verus_keep_ghost))]
 pub const BUILD: &str = ".lake/build/omega-strict";
+#[cfg(not(verus_keep_ghost))]
 pub const COMMON: &str = ".lake/omega-common-src";
+#[cfg(not(verus_keep_ghost))]
 pub const MATHLIB: &str = "checks/mathlib";
+#[cfg(not(verus_keep_ghost))]
 pub const AUDIT: &str = "checks/mathlib/.lake/build/bin/omegaAudit";
 
-// verus-boundary a146067c2f7958486be05daca6fe1fc2ca63b69625306186da02c9d940be196c Hash toolchain headers and build the byte-array object using leanc.
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary b96ab4ee96511330d3bdc30ae445af16358a5e971ad8ec0d6cd451b4e004821a Hash toolchain headers and build the byte-array object using leanc.
 fn seed() -> Result<PathBuf> {
     let source = path("src/OmegaChecks/InitPort/byte_seed.c");
     let prefix = PathBuf::from(output(&argv!["lean", "--print-prefix"], None, None)?.trim());
@@ -46,17 +80,20 @@ fn seed() -> Result<PathBuf> {
     Ok(object)
 }
 
-// verus-boundary c786195e4f4246f755d94369c0e07a1bb552717f052b54625b7d1c484fd714ed Read and parse Lake TOML files.
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary 7e8f7a69d4dafea6b183e93ea7983f695f78833694402f728049795ee5306b6b Read and parse Lake TOML files.
 pub fn config(file: &Path) -> Result<Value> {
     Ok(toml::from_str(&fs::read_to_string(file)?)?)
 }
-// verus-boundary 360705446547ee48fb9f0488c45504a762f44a6c04efc2ad12650879438f4047 Decode a required string from a Lake target table.
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary 2b3e599134511274477fae662d104f2449b05199324e8b47394b94b300fc3a00 Decode a required string from a Lake target table.
 fn field<'a>(v: &'a Value, key: &str) -> Result<&'a str> {
     v.get(key)
         .and_then(Value::as_str)
         .with_context(|| format!("missing {key}"))
 }
-// verus-boundary 62be5e4f56b2aa963a154972641d2756bab31934538a357106dfe29718d9976a Decode the default target list in the Lake TOML format.
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary 8b4ac8ae841c71b159c487c341acb751b6bbb3b3a2a8b99514838d4cf0ba0c05 Decode the default target list in the Lake TOML format.
 fn list(v: &Value, key: &str) -> Result<Names> {
     Ok(v.get(key)
         .context("missing Lake list")?
@@ -64,7 +101,8 @@ fn list(v: &Value, key: &str) -> Result<Names> {
         .try_into()?)
 }
 
-// verus-boundary 68b4a4dbdc7fb150ea2c8f4f7b88fd170d96871dd2207185a59a32ae8c25181c Transform the pinned Lake descriptor and resolve absolute source directories.
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary 094f471153935bc862e7c923d036327d93d626b595b80f801328deb4d86667fc Transform the pinned Lake descriptor and resolve absolute source directories.
 pub fn overlay(source: Option<&Path>, build: &Path) -> Result<Value> {
     let reference = path(MATHLIB);
     let mut v = config(&reference.join("lakefile.toml"))?;
@@ -121,7 +159,8 @@ pub fn overlay(source: Option<&Path>, build: &Path) -> Result<Value> {
     Ok(v)
 }
 
-// verus-boundary 98b78d0df3e3bafa7fd5687b1f90b17fd471110d743bbcbb8635594628d57378 Round-trip the generated Lake TOML and atomically replace the descriptor.
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary 914074d83c76a68f9b633471a734bbbc3107e762b1320a30388d2e2ef294b4d4 Round-trip the generated Lake TOML and atomically replace the descriptor.
 fn save(label: &str, config: &Value) -> Result<PathBuf> {
     let file = path(format!(".lake/omega-{label}.toml"));
     let source = toml::to_string(config)?;
@@ -135,11 +174,13 @@ fn save(label: &str, config: &Value) -> Result<PathBuf> {
     Ok(file)
 }
 
-// verus-boundary ee36fa65edee40224a9548f386cbea036983653e9e357cfdae3796d330394ae5 Write the strict kernel Lake descriptor.
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary 470fc04eef361179b83bbbdf8921c133bf200c7e0c9569003b8ff61121fb535e Write the strict kernel Lake descriptor.
 pub fn isolated() -> Result<PathBuf> {
     save("isolated", &overlay(Some(&path("strict")), &path(BUILD))?)
 }
-// verus-boundary 70aa3999a9a91fa1f9a1f7fbb99e04f839cf793d9406728df925ce75ec6e7753 Bind the hosted filesystem projection to the strict descriptor.
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary 094c6811a4e0439468b778b6d974a76de968b17dec8be845e3274fc9c886f032 Bind the hosted filesystem projection to the strict descriptor.
 pub fn strict() -> Result<PathBuf> {
     let mut config = overlay(Some(&path("strict")), &path(BUILD))?;
     let view = hosted::cached_view(&path(BUILD).join("lib/lean"))?;
@@ -150,7 +191,8 @@ pub fn strict() -> Result<PathBuf> {
     save("strict", &config)
 }
 
-// verus-boundary 30ef2c7c811864e1002ed1e60acd543a0c0852b9968e02edb00a66ae78362693 Encode the external prebuilt foundation and its trace key in Lake TOML.
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary c654809aaf7308be925e3b92e643c867668b759f9300e2bca9b0c85ed0eb1076 Encode the external prebuilt foundation and its trace key in Lake TOML.
 fn hosted_config(mut config: Value, key: &str) -> Result<PathBuf> {
     config["lean_lib"]
         .as_array_mut()
@@ -171,7 +213,8 @@ fn hosted_config(mut config: Value, key: &str) -> Result<PathBuf> {
     )
 }
 
-// verus-boundary c3fe0b34f3cbb1661f2ade97a64ef48833b18782f98e7b347c495b34a6caefbb Resolve the overlay, Lake command line and artifact directory for a backend.
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary 8dfe3f9f608431291dc9272ec32c7a666974cf226b2e004e5e72a65e00b07dbf Resolve the overlay, Lake command line and artifact directory for a backend.
 pub fn layout(
     is_strict: bool,
     common: bool,
@@ -205,6 +248,7 @@ pub fn layout(
     Ok((mathlib(&argv!["-f", file]), lib))
 }
 
+#[cfg(not(verus_keep_ghost))]
 #[derive(Deserialize, Default, Debug)]
 pub struct Plan {
     #[serde(rename = "mathlibOnly")]
@@ -212,7 +256,8 @@ pub struct Plan {
     pub declarations: Vec<serde_json::Value>,
 }
 
-// verus-boundary 01aa5d9c1f9d7844d482d089214bcc9ca96785b2bf3a77759cf42d49f3fbece0 Run the official Lean planner and deserialize its module chains and declarations.
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary 496a9172384eb574a1d6793b31f106efa0234794d697be290132e201cb197fbc Run the official Lean planner and deserialize its module chains and declarations.
 pub fn backend_plan(search: &str, names: &[String], env: Option<&Environment>) -> Result<Plan> {
     if names.is_empty() {
         return Ok(Plan::default());
@@ -225,7 +270,7 @@ pub fn backend_plan(search: &str, names: &[String], env: Option<&Environment>) -
     let raw = checked(&command, invoke(&cwd, &command, env, None, true)?)?;
     let plan: Plan = serde_json::from_str(&raw)?;
     for (name, chain) in &plan.skipped {
-        if !policy::skip_allowed(
+        if !skip_allowed(
             names.contains(name),
             chain.first() == Some(name),
             basis(name),
@@ -244,7 +289,8 @@ pub fn backend_plan(search: &str, names: &[String], env: Option<&Environment>) -
     Ok(plan)
 }
 
-// verus-boundary 9c3dd0c2d63c22cff6fb80987f882ed8cb1bb77ab97ca5f27685347dff27b281 Build marker-reachable targets and read restrictions from exact official artifacts.
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary 274aa8abfb53612f058459574c71800b6f83d08a6e842ab61a008c21cf52b8de Build marker-reachable targets and read restrictions from exact official artifacts.
 pub fn library_mathlib_only(graph: &Graph, targets: &[String]) -> Result<Set> {
     let mut reachable = Set::from(["OmegaBuild.Commands".into()]);
     let mut candidates = Names::new();
@@ -269,14 +315,16 @@ pub fn library_mathlib_only(graph: &Graph, targets: &[String]) -> Result<Set> {
     )
 }
 
-// verus-boundary e0b5079f10594817c4c3c4b0480812ec93c0bb17fa9083d6204832cf7aecb486 Encode exact module names in Lake target syntax.
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary 3fd0ae1335dcd9a1dad4fb0b5f0aaec825fe97ca11d8e38bd018ee4f213519cd Encode exact module names in Lake target syntax.
 pub fn build_args(names: &[String]) -> Names {
     let mut args = args!["build"];
     args.extend(names.iter().map(|n| format!("+{n}")));
     args
 }
 
-// verus-boundary 677f036ae4aeb6b939091fc5d6d259868f6d343a9859950e07082e2f4ccb10fa Pass explicit module targets to the Lake profile scheduler.
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary d1344375f7d563c5318cffeb5857dff67298cca899a88c52a29a1e948f1ec04b Pass explicit module targets to the Lake profile scheduler.
 pub fn build(graph: &Graph, names: &[String]) -> Result<()> {
     let targets = names
         .iter()
@@ -285,7 +333,8 @@ pub fn build(graph: &Graph, names: &[String]) -> Result<()> {
     profiles(graph, &targets, &[], None)
 }
 
-// verus-boundary aed058b6ad545367bd102c8761c4c06f3381cdce7a7e1720428752395a912eb1 Invoke Lake and propagate normal or signalled exit status.
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary 0cb6f6c98ea036abb3d30520b8d485773d551553d9e6882e15648b861bd2807e Invoke Lake and propagate normal or signalled exit status.
 fn profile(file: &Path, args: &[String]) -> Result<()> {
     let mut command = mathlib(&argv!["-f", file, "build"]);
     command.extend_from_slice(args);
@@ -293,7 +342,8 @@ fn profile(file: &Path, args: &[String]) -> Result<()> {
     run(&command, None)
 }
 
-// verus-boundary 8a9876c951998fb0f52cf6af9cb64c943e0db18d7e5c781e8d86a0de99d4a233 Schedule isolated and hosted Lake processes against fingerprinted projections.
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary 81b1c70bdc385ffda6545da887a37e01c0e06555fde455bdfe817e6fc27579f0 Schedule isolated and hosted Lake processes against fingerprinted projections.
 fn profiles(
     g: &Graph,
     selections: &Map<String, Set>,
@@ -334,7 +384,8 @@ fn profiles(
     profile(&hosted_config(config(&strict()?)?, &key)?, &witnesses)
 }
 
-// verus-boundary 53baad06a0b216aa006127c29ade5cc83e96125dca377ffe7515698b7d400958 Parse and forward Lake command-line options with the selected descriptor.
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary d74883f4878373514f424475de3c2a850c677765458d23b3ba78187cfddab1db Parse and forward Lake command-line options with the selected descriptor.
 pub fn strict_lake(args: Names) -> Result<()> {
     if let Some(index) = args.iter().position(|arg| arg == "build")
         && !args
@@ -356,7 +407,8 @@ pub fn strict_lake(args: Names) -> Result<()> {
     run(&a, None)
 }
 
-// verus-boundary 2eb68ee687991c1badfa11bb3e5a38ac5d1719aee0f7ec0ba295c17d32969139 Query Lake facets and module owners before scheduling eligible roots.
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary 334b56265ef0dfa8da74734b50f476f64cc1dd53e214ab694ecdb9d3c218ac91 Query Lake facets and module owners before scheduling eligible roots.
 fn strict_build(args: Names) -> Result<()> {
     let file = isolated()?;
     let cfg = config(&file)?;
@@ -474,7 +526,7 @@ fn strict_build(args: Names) -> Result<()> {
         eligible.extend(
             closure(&g, &local)?
                 .into_iter()
-                .filter(|n| policy::strict_target(root(n) == "OmegaBuild", skipped.contains(n))),
+                .filter(|n| strict_target(root(n) == "OmegaBuild", skipped.contains(n))),
         );
     }
     if !facets.is_empty() {
@@ -490,7 +542,7 @@ fn strict_build(args: Names) -> Result<()> {
             }
         }));
         let result = invoke(checkout(), &cmd, None, None, true)?;
-        if !policy::valid_facet(result.status.code().unwrap_or(-1)) {
+        if !valid_facet(result.status.code().unwrap_or(-1)) {
             checked(&cmd, result)?;
         }
     }

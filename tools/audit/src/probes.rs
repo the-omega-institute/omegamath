@@ -1,9 +1,28 @@
+#[cfg(not(verus_keep_ghost))]
+use vstd::prelude::verus;
+#[cfg(verus_keep_ghost)]
+use vstd::prelude::*;
+
+verus! {
+pub fn accept_probe(success: bool, expected_success: bool, matched: bool) -> (accept: bool)
+    ensures accept == ((success == expected_success) && matched),
+{
+    success == expected_success && matched
+}
+}
+
+#[cfg(not(verus_keep_ghost))]
 use super::*;
+#[cfg(not(verus_keep_ghost))]
 use check::ContextData;
+#[cfg(not(verus_keep_ghost))]
 use lake::{AUDIT, BUILD};
+#[cfg(not(verus_keep_ghost))]
 use serde::Deserialize;
+#[cfg(not(verus_keep_ghost))]
 use std::os::unix::fs::symlink;
 
+#[cfg(not(verus_keep_ghost))]
 #[derive(Deserialize)]
 pub(crate) struct Fixtures {
     #[serde(rename = "FIB_ITERATOR")]
@@ -34,12 +53,14 @@ pub(crate) struct Fixtures {
     strict_import: String,
     large_arithmetic: String,
 }
-// verus-boundary 97cc21804d2c7a2aa8a6a9ddbc31945f8e1f377dfe9802a550ad7f87b6e2b20b Deserialize the original Lean probe data and expected rejection diagnostics.
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary 357bccd72943f9bbea485556a9bbfb14ff12756995e458627c11a1ca2eb3da9b Deserialize the original Lean probe data and expected rejection diagnostics.
 pub(crate) fn fixtures() -> Result<Fixtures> {
     Ok(serde_json::from_str(include_str!("probes.json"))?)
 }
 
-// verus-boundary 0da1df2dfcde13cd399bb4ed8eea64024481a6c9913a38b879275c7f843c6ec5 Collect both child streams and compare command status with the expected diagnostic.
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary 816881a05cd61b3a52b622ecf81e4be86d7d26d78ae4285b52e28aad3a59a0c9 Collect both child streams and compare command status with the expected diagnostic.
 fn expect(
     cmd: &[String],
     env: &Environment,
@@ -55,7 +76,7 @@ fn expect(
     );
     ensure!(
         result.status.code().is_some()
-            && policy::accept_probe(
+            && accept_probe(
                 result.status.success(),
                 success,
                 log.to_lowercase().contains(&marker.to_lowercase())
@@ -65,7 +86,8 @@ fn expect(
     );
     Ok(log)
 }
-// verus-boundary 83c2d819068d00c4bb5e362113c9da9efb1d71cfb366874990fd9bfd3911d434 Run a Lean source probe over stdin.
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary a3daeab85ed92dbddf3cfccfa877c0b7c95354a1280e9e43a188184f38af1112 Run a Lean source probe over stdin.
 fn check(env: &Environment, source: &str, error: Option<&str>) -> Result<String> {
     expect(
         &argv![&env["LEAN"], "--stdin"],
@@ -75,7 +97,8 @@ fn check(env: &Environment, source: &str, error: Option<&str>) -> Result<String>
         error.unwrap_or(""),
     )
 }
-// verus-boundary 8e75164669a42c45201e66a0f4c8f6220a772f3108f65dfe515f42af895d221a Write and compile a Lean fixture under the requested artifact root.
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary 941f3b4c08ee8cbe71388504ef69468b7903110e48b80b809850272ac7fb7365 Write and compile a Lean fixture under the requested artifact root.
 fn compile(env: &Environment, dir: &Path, name: &str, source: &str) -> Result<()> {
     let p = at(dir, name, "lean");
     fs::create_dir_all(p.parent().unwrap())?;
@@ -85,7 +108,8 @@ fn compile(env: &Environment, dir: &Path, name: &str, source: &str) -> Result<()
         Some(env),
     )
 }
-// verus-boundary 1e10e0ceb92f250c8766b1e3dccc341630f80a2ed5d7b66b35906dc21acb691d Invoke the exact-module auditor with a temporary Lean search path.
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary eb2531ff2f0a23ad7a2cdfc683c5a441662571a99340dc4eebe3f512940ebbe2 Invoke the exact-module auditor with a temporary Lean search path.
 fn audit(
     env: &Environment,
     dir: &Path,
@@ -110,7 +134,8 @@ fn audit(
     Ok(())
 }
 
-// verus-boundary ae4db1ceb3bd7b024cd4d5c2282143ac9faaf4968765756b5ee3ac2573b07abf Build and compile the publication consumer.
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary 7de78fffb4038ddd94e5ca1c4d1e3dc585c312a6144bac4762f3b4d3795cff52 Build and compile the publication consumer.
 pub fn ordinary() -> Result<()> {
     let mut build = args!["lake", "build"];
     build.extend(scope::IMPORTER.iter().map(|n| format!("+{n}")));
@@ -119,7 +144,8 @@ pub fn ordinary() -> Result<()> {
     Ok(())
 }
 
-// verus-boundary 52e12581dbda67639ff60ae25638b7cd4fdbaa5d7d460b966b17425314942a3b Send reduction probes through four Lake profiles.
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary 79d094459cf6a9089ff799a1ed54cdbe0bd73bc236bae308cc859c567e165ef8 Send reduction probes through four Lake profiles.
 pub fn fibonacci() -> Result<()> {
     let data = fixtures()?;
     for (lake, public) in [
@@ -153,7 +179,8 @@ pub fn fibonacci() -> Result<()> {
     Ok(())
 }
 
-// verus-boundary 430c0e3671c6e8d40e971e0eaab9f0fe284787b850d92d64a70ccf255b597deb Elaborate public API and representation probes in both Lean file formats.
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary 3b8e99139bf94fd36f6cd4a85d620b58e4760de5c960c563f31d1c9f4b0c0488 Elaborate public API and representation probes in both Lean file formats.
 fn representation(data: &Fixtures) -> Result<()> {
     run(
         &argv!["lake", "build", "+OmegaMathlib.Data.Nat.Fib.Basic"],
@@ -196,7 +223,8 @@ fn representation(data: &Fixtures) -> Result<()> {
     Ok(())
 }
 
-// verus-boundary 65cbfce6177a9141b0ceb9c51d50974998b59781195706186d8666db6a1aa048 Build strict roots and compile export comparison fixtures.
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary 5e8e3631acfaf2b5ae2e295c7c37ca294329bbca393ed4b8851b15b9257991d2 Build strict roots and compile export comparison fixtures.
 pub fn audits(ctx: &ContextData) -> Result<()> {
     ctx.library(&[])?;
     run(
@@ -260,7 +288,8 @@ pub fn audits(ctx: &ContextData) -> Result<()> {
     Ok(())
 }
 
-// verus-boundary 7f7546a44c9a668ca50616d3a750f9d823661aa4f096bec485cd5293fcb05d77 Compile and submit ownership, axiom and interface fixtures to the auditor.
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary ef6a678842d6f2a63225ed41cfd2d8125a7b6370cc4d17841be965f53634e447 Compile and submit ownership, axiom and interface fixtures to the auditor.
 fn admission(ctx: &ContextData, official: &Environment, data: &Fixtures) -> Result<()> {
     let env = &ctx.env;
     let temp = tempfile::tempdir()?;
@@ -342,7 +371,8 @@ fn admission(ctx: &ContextData, official: &Environment, data: &Fixtures) -> Resu
     )
 }
 
-// verus-boundary 1b9527587fba494b9c2b8760bb87af291372ffe1782544992ffe8ae98eb574a5 Compile class metadata, alias and parser probes in temporary Lean environments.
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary 7a5c1a29937f2ac48cffb6c6f5c2a977e782a26d6679aa4832817f9d7235aab1 Compile class metadata, alias and parser probes in temporary Lean environments.
 fn surface(env: &Environment, official: &Environment, data: &Fixtures) -> Result<()> {
     for lake in [
         args!["lake"],
@@ -461,7 +491,8 @@ fn surface(env: &Environment, official: &Environment, data: &Fixtures) -> Result
     Ok(())
 }
 
-// verus-boundary 40e5c79b64a8f95b193979b2714bc4a0cbf7c8fc3a01bc9fa56e092d8411a8a7 Run the InitPort builder and compile its strict and hosted clients.
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary 63f9234e4a9e272868b90bcbba764b9febaabddeee4b6ae5757a1f9daac9b987 Run the InitPort builder and compile its strict and hosted clients.
 pub fn generated(env: &Environment) -> Result<()> {
     let data = fixtures()?;
     let temp = tempfile::tempdir()?;
@@ -576,7 +607,8 @@ pub fn generated(env: &Environment) -> Result<()> {
     }
     Ok(())
 }
-// verus-boundary 51aedbd4ad33e915e0aaa3f96decffb32e1373a8d534904ea29797b5beb7da39 Guard clean source edits and compare resulting artifact modification times.
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary 2b23bdf0f21a771c922fbcd1e404020de6f9c7bcc585577a879fbeae544e9592 Guard clean source edits and compare resulting artifact modification times.
 pub fn incremental(ctx: &ContextData) -> Result<()> {
     let graph = &ctx.graph;
     let mut imports = Graph::new();

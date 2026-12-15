@@ -1,10 +1,36 @@
+#[cfg(not(verus_keep_ghost))]
+use vstd::prelude::verus;
+#[cfg(verus_keep_ghost)]
+use vstd::prelude::*;
+
+verus! {
+pub fn stage_allowed(owned: bool, shadowed: bool, linked: bool, traced: bool) -> (ok: bool)
+    ensures ok == (owned && !shadowed && !linked && traced),
+{
+    owned && !shadowed && !linked && traced
+}
+
+pub fn compatible_measurement(known: bool, identical: bool) -> (accept: bool)
+    ensures accept == (!known || identical),
+{
+    !known || identical
+}
+}
+
+#[cfg(not(verus_keep_ghost))]
 use super::*;
+#[cfg(not(verus_keep_ghost))]
 use lake::{AUDIT, COMMON, MATHLIB};
+#[cfg(not(verus_keep_ghost))]
 use scope::{CERT, closure};
+#[cfg(not(verus_keep_ghost))]
 use serde::Deserialize;
+#[cfg(not(verus_keep_ghost))]
 use serde_json::{Value, json};
+#[cfg(not(verus_keep_ghost))]
 use std::os::unix::fs::symlink;
 
+#[cfg(not(verus_keep_ghost))]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, clap::ValueEnum)]
 pub enum Backend {
     Both,
@@ -12,16 +38,20 @@ pub enum Backend {
     Strict,
 }
 
+#[cfg(not(verus_keep_ghost))]
 type Snapshot = Map<PathBuf, Fingerprint>;
+#[cfg(not(verus_keep_ghost))]
 type Inventory = Map<PathBuf, Snapshot>;
-// verus-boundary b663074fe67921378de8bbab933d001a68bacdb6f9c75f956d8097815d806cef Fingerprint files in the compiler output directory.
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary e908f9e936c4b3d4a0741f89dfb0bea26a4a255afbc10c5537535a4dcc5c4e74 Fingerprint files in the compiler output directory.
 pub fn snapshot(dir: &Path) -> Result<Snapshot> {
     files(dir)?
         .into_iter()
         .map(|p| Ok((p.clone(), source_fingerprint(&p)?)))
         .collect()
 }
-// verus-boundary 46478b4bfbc34ffceab396a4ba4a9aa56b3c03f8cf127202072f4f4070fef042 Re-read staged inputs after the backend command and detect replacements.
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary 06acb8ccc5b2f45fa2ff5e2f3ccc61070fabb08ad1a42e76742158aafa40db7f Re-read staged inputs after the backend command and detect replacements.
 fn verify(snapshots: &Inventory) -> Result<()> {
     for (dir, expected) in snapshots {
         ensure!(
@@ -32,7 +62,8 @@ fn verify(snapshots: &Inventory) -> Result<()> {
     }
     Ok(())
 }
-// verus-boundary 6e6b0d41204c2e25435fa5319747631a8bd180f1ed2012a250666329b299acd2 Decode the pinned Mathlib package directories from Lake JSON.
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary 2810623f6d06860fb421db829d7d40cb2f695a886415f39c997b2ad404584011 Decode the pinned Mathlib package directories from Lake JSON.
 pub fn reference_packages() -> Result<BTreeSet<PathBuf>> {
     let manifest: Value = json(path("checks/mathlib/lake-manifest.json"))?;
     let packages = path(MATHLIB).join(manifest["packagesDir"].as_str().context("packagesDir")?);
@@ -48,14 +79,17 @@ pub fn reference_packages() -> Result<BTreeSet<PathBuf>> {
         .collect()
 }
 
+#[cfg(not(verus_keep_ghost))]
 #[derive(Deserialize)]
 struct Exports {
     imports: Vec<(String, Names)>,
     names: Vec<[String; 4]>,
     seals: Vec<(String, String)>,
 }
+#[cfg(not(verus_keep_ghost))]
 type Facades = Map<String, (String, String)>;
-// verus-boundary c69b4b12bc50b193c2ec5416c02d5a163cb5bc95353632c1c65c5e709d94b859 Run the compiled export enumerator and serialize normal and sealed Lean interfaces.
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary 9b7cf506fd963ece78221f319e31207ae418c6c63f926950fe39ccc4bf30718e Run the compiled export enumerator and serialize normal and sealed Lean interfaces.
 fn facades(lean: &str, strict: &Path, basis: &[String], search: &str) -> Result<Facades> {
     let env = clean();
     run(
@@ -131,7 +165,8 @@ fn facades(lean: &str, strict: &Path, basis: &[String], search: &str) -> Result<
     Ok(result)
 }
 
-// verus-boundary acaee7d8498bdb5706eecd9131cf38b86b12bb53d57caffc691fe407d9425672 Compile strict modules and replace generated interfaces without following links.
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary bbbcd03c240aa11aad1fa936cb3ff75f52e5b0a0b01a72263b8952f6498b103e Compile strict modules and replace generated interfaces without following links.
 pub fn regenerate() -> Result<()> {
     let lean = output(&argv!["lake", "env", "printenv", "LEAN"], None, None)?;
     let (sources, g) = import_graph(lean.trim(), scope::STRICT)?;
@@ -175,14 +210,16 @@ pub fn regenerate() -> Result<()> {
     Ok(())
 }
 
+#[cfg(not(verus_keep_ghost))]
 pub struct Stage<'a> {
     pub lean: &'a str,
     pub packages: &'a BTreeSet<PathBuf>,
     pub environment: &'a Environment,
     pub snapshots: Inventory,
 }
+#[cfg(not(verus_keep_ghost))]
 impl Stage<'_> {
-    // verus-boundary 5b7893f291eb8c2135b123f70aca73a86fe77fdb32824068f05a6a11761dd40e Query Lake facets, stage trace parts and check their hashes using Lean.
+    // verus-boundary 496d18f960b1ee29fd5e68a17d729c0480767b290066f4b795993cbba0d1c3ef Query Lake facets, stage trace parts and check their hashes using Lean.
     pub fn stage(
         &mut self,
         lake: &[String],
@@ -245,7 +282,7 @@ impl Stage<'_> {
                 .iter()
                 .any(|p| p.as_str().is_some_and(|name| name.ends_with(".olean")));
             ensure!(
-                policy::stage_allowed(owned, shadowed, linked, traced),
+                stage_allowed(owned, shadowed, linked, traced),
                 "invalid Lake source or artifact for {n}: owned={owned}, linked={linked}, shadowed={shadowed}, traced={traced}"
             );
             for part in parts {
@@ -306,7 +343,7 @@ impl Stage<'_> {
         )?))
     }
 
-    // verus-boundary 5f7ee37c663c9a142869c6a52f97c3910089a7a37b18ef74b12ee7e26d7dca6a Copy the hosted projection and recheck compiler inputs around the Lake build.
+    // verus-boundary 2ff2d9940c7a90d08f46d3028ee6a4f9b5e9e98e352a164a0089ed237cc8f96d Copy the hosted projection and recheck compiler inputs around the Lake build.
     fn compile(
         &mut self,
         strict: bool,
@@ -355,7 +392,8 @@ impl Stage<'_> {
     }
 }
 
-// verus-boundary 08fe2ff2cdf3c73caccb1112072087e439262b887660631057e1a9851ad12980 Lock the generation store and atomically switch only managed outputs.
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary e8b0947a555252f287e0af3972b7b280e4630822c178cb7fca9f7ab8cc8db2cc Lock the generation store and atomically switch only managed outputs.
 pub fn publish(tree: &Path, target: &Path) -> Result<()> {
     let parent = target.parent().context("output has no parent")?;
     let store = parent.join(format!(
@@ -402,7 +440,8 @@ pub fn publish(tree: &Path, target: &Path) -> Result<()> {
     Ok(())
 }
 
-// verus-boundary cf23567bde336a6b63ebc1f38b01e6830dbe1688982b5bb0b8dcc23579818371 Decode and group official JSON measurements by declaration and defining module.
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary 015fffa78f2473e324a1de2a2413c93eb47b09e68aa2e5f1d62845d1c3e11938 Decode and group official JSON measurements by declaration and defining module.
 pub fn merge(rows: &mut Map<(String, String), Value>, report: Value) -> Result<()> {
     for row in report["declarations"]
         .as_array()
@@ -417,14 +456,15 @@ pub fn merge(rows: &mut Map<(String, String), Value>, report: Value) -> Result<(
         let identity = (field("name")?, field("module")?);
         let prior = rows.get(&identity);
         ensure!(
-            policy::compatible_measurement(prior.is_some(), prior == Some(row)),
+            compatible_measurement(prior.is_some(), prior == Some(row)),
             "inconsistent official axiom measurement for {identity:?}"
         );
         rows.insert(identity, row.clone());
     }
     Ok(())
 }
-// verus-boundary 2a06582a96995094ea6802e39c3c83442114777c72ec8309b5ce277211e12e7c Bind Lean module identifiers to source paths, reporting missing owners.
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary 4b58a34c50877d06eff34610f8a69f5274eac571f82cde04defa67db53024146 Bind Lean module identifiers to source paths, reporting missing owners.
 fn subset(sources: &Sources, names: &[String]) -> Result<Sources> {
     names
         .iter()
@@ -440,7 +480,8 @@ fn subset(sources: &Sources, names: &[String]) -> Result<Sources> {
         .collect()
 }
 
-// verus-boundary be2440bb69b788ad649b7504fbf74120102a5e0c8a6b2aba9a53a46d1a26f242 Encode downstream names for the consumer audit CLI using the verified root filter.
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary 2315ec1c28826201a44e5a19705a0aad9472fcfd19d5c43b89cb5ff3d83c0c94 Encode downstream names for the consumer audit CLI using the verified root filter.
 fn clients(modules: &[String]) -> Names {
     modules
         .iter()
@@ -449,6 +490,7 @@ fn clients(modules: &[String]) -> Names {
         .collect()
 }
 
+#[cfg(not(verus_keep_ghost))]
 struct Comparison<'a> {
     graph: &'a Graph,
     mixed: &'a Set,
@@ -456,8 +498,9 @@ struct Comparison<'a> {
     hosted: Names,
     environment: &'a Environment,
 }
+#[cfg(not(verus_keep_ghost))]
 impl Comparison<'_> {
-    // verus-boundary 3901238b85a86f86327faceb4c1d129960cf632000721667759084731f5bed7e Invoke the consumer auditor and collect its per-group JSON reports.
+    // verus-boundary 2bde4fd495ea366283d8462ffc504025cc2cb90fbf57e188bbe256a506b283d5 Invoke the consumer auditor and collect its per-group JSON reports.
     fn compare(
         &self,
         search: &str,
@@ -523,7 +566,8 @@ impl Comparison<'_> {
     }
 }
 
-// verus-boundary d5dfc6c28bc7377eb26c22633b1b4d0fdd4bda44a817077d950d9e469724808a Coordinate immutable Lake snapshots, compile each requested backend and publish selected outputs.
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary a58897b2a72e044eb0ce99d735716a9a729d406e74a58e736947fd60426eeeb4 Coordinate immutable Lake snapshots, compile each requested backend and publish selected outputs.
 pub fn check(
     only: &[String],
     backend: Backend,

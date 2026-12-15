@@ -14,7 +14,7 @@
 
 在 `chrono-worktree start` 创建的工作树中提交变更，运行 `mise run harness-check`。本地和 CI 按 [FILEMAP](FILEMAP.json) 选择 [项目登记](projects.json) 中的操作。测试报告在 `.chrono-harness/state/`。未登记的文件、缺少后置条件和证明失败会使检查失败。
 
-`tools/audit` 选择严格端与 Mathlib 检查并比较声明。`tools/initport` 生成和审计 Lean 对象，读取审计库提供的模块信息。`tools/ci` 选择 Git 范围，校验缓存和发布输入。每个工具用同一份 `src/policy.rs` 编译和验证生产决策。登记判官检查生产函数的 `ensures` 与证明计划。Verus 使用 `--no-cheating --no-external-by-default`。带 `// verus-boundary` 的函数由摘要约束，文件读写、子进程、编译器接口和数据转换还依赖行为测试。Lean 定理仍由内核检查。
+`tools/audit` 选择严格端与 Mathlib 检查并比较声明。`tools/initport` 生成和审计 Lean 对象，读取审计库提供的模块信息。`tools/ci` 选择 Git 范围，校验缓存和发布输入。Verus 从 `tools/audit/src/lib.rs`、`tools/initport/src/main.rs` 和 `tools/ci/src/main.rs` 进入应用的 Rust 2024 模块树。检查会核对编译器实际读取的文件和登记清单。文件出现在清单中不代表其中所有函数都已证明。登记判官检查生产函数的 `ensures` 与证明计划。Verus 使用 `--no-cheating --no-external-by-default`。带 `// verus-boundary` 的函数由摘要约束，文件读写、子进程、编译器接口和数据转换还依赖行为测试。Lean 定理仍由内核检查。
 
 本仓默认接纳全部上游规则，可在 `.chrono-harness/rules.json` 按 ID 选择。安装后即可从根 [CLAUDE.md](../CLAUDE.md) 阅读本仓选中的规则与追加说明。另见[指令来源与许可](../docs/licenses/methodology-attribution.zh-CN.md)。
 

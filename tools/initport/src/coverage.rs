@@ -1,25 +1,42 @@
+#[cfg(not(verus_keep_ghost))]
 use super::*;
+#[cfg(not(verus_keep_ghost))]
 use policy::Coverage;
 
+#[cfg(not(verus_keep_ghost))]
 pub type Site = (String, String);
+#[cfg(not(verus_keep_ghost))]
 pub const PROMISE: &str = "Init.System.Promise";
+#[cfg(not(verus_keep_ghost))]
 pub const TOKENS: [&str; 2] = [
     "_private.Init.System.Promise.0.IO.PromisePointed",
     "_private.OmegaInit.System.Promise.0.Omega.IO.PromisePointed",
 ];
+#[cfg(not(verus_keep_ghost))]
 pub const ORDER: &str = "Init.Internal.Order.Basic";
+#[cfg(not(verus_keep_ghost))]
 pub const MODULE: &str = "Init.Grind.Module.Envelope";
+#[cfg(not(verus_keep_ghost))]
 const CONGRUENCES: &str = "Init.Grind.Module.OfNatModule";
+#[cfg(not(verus_keep_ghost))]
 const RING: &str = "Init.Grind.Ring.Envelope";
+#[cfg(not(verus_keep_ghost))]
 const IMAGE: &str = "Init.Grind.Ring.CommSemiringAdapter";
+#[cfg(not(verus_keep_ghost))]
 const MOD_PREFIX: &str = "Lean.Grind.IntModule.OfNatModule";
+#[cfg(not(verus_keep_ghost))]
 const RING_PREFIX: &str = "Lean.Grind.Ring.OfSemiring";
+#[cfg(not(verus_keep_ghost))]
 const INSTANCE: &str = "Lean.Grind.IntModule.OfNatModule.ofNatModule";
+#[cfg(not(verus_keep_ghost))]
 const RING_INSTANCE: &str = "Lean.Grind.Ring.OfSemiring.ofSemiring";
+#[cfg(not(verus_keep_ghost))]
 const REFUTER: &str =
     "OmegaChecks.InitBoundaries.RepresentativeQuotient.refuteEnvelopeCancellation";
+#[cfg(not(verus_keep_ghost))]
 const DETAIL: &str = ". A definitionally equal reformulation checks in the public kernels.";
 
+#[cfg(not(verus_keep_ghost))]
 pub const CHOICES: [(&str, &str, &str, &str); 12] = [
     (
         "Init.Internal.Order.While",
@@ -95,18 +112,21 @@ pub const CHOICES: [(&str, &str, &str, &str); 12] = [
     ),
 ];
 
-// verus-boundary 6fbedb174b5112e85b2d647ec3d5c2328c73815dc3a4125de6e0f0b50f671bbb Extract textual owner and declaration identifiers from Lean JSON
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary eec8f42f08fd995f76d4ae14586bad0ff190e2f2b978ae1b2094e52c9151cb3b Extract textual owner and declaration identifiers from Lean JSON
 pub fn site(row: &Value) -> Result<Site> {
     Ok((
         row["module"].as_str().context("missing module")?.into(),
         row["name"].as_str().context("missing name")?.into(),
     ))
 }
-// verus-boundary 4c907392ee5b6403caa1e2901df82d5be29f1dea454040a32640eb1adfbbe2ef Borrow nullable Lean JSON text fields
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary caf06d1c529a485f1640df0d72e4cf1877d59b5f47c66763d162ed353f2bf716 Borrow nullable Lean JSON text fields
 pub fn string<'a>(row: &'a Value, key: &str) -> &'a str {
     row[key].as_str().unwrap_or("")
 }
-// verus-boundary 187771209fcb9734d83c7d5df83c869ea72f02f2a7c21cecf44064f5ed666a2d Decode optional flags and nonempty evidence in the Lean JSON protocol
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary c05c722ec67b9ffada9c73befd285135028fee916930cb625ad6c3d2e136a4b4 Decode optional flags and nonempty evidence in the Lean JSON protocol
 pub fn enabled(row: &Value, k: &str) -> bool {
     match &row[k] {
         Value::Bool(b) => *b,
@@ -116,7 +136,8 @@ pub fn enabled(row: &Value, k: &str) -> bool {
         _ => false,
     }
 }
-// verus-boundary 51b3da0640437327278db42353f2807143f5cf272f9f4782529d3779dea8e26d Interpret Lean type-gap diagnostics for required_candidate
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary fdc59b28f17084c4e1c372bfa1610ec981e965be779041ac9063d9ffa3b81925 Interpret Lean type-gap diagnostics for required_candidate
 pub fn candidate(row: &Value, category: &str) -> bool {
     let gap = string(row, "originalTypeGap");
     let owner = string(row, "module");
@@ -139,13 +160,14 @@ pub fn candidate(row: &Value, category: &str) -> bool {
         }
         _ => gap.ends_with(". The finite-iterator reformulation checks in both public kernels."),
     };
-    policy::required_candidate(
+    required_candidate(
         row["matchingNameAndModule"] == true,
         row["originalTypeChecked"] == false,
         matches,
     )
 }
-// verus-boundary cfd7af7f45a4599719f8af75a02d384c3d356935d31d74dcbbfe36ec29606d8a Match pinned Lean slice module identifiers from inventory text
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary 29b2448b6b2e0bbab09a20279550c4cd3b382ec514491311151d7cf3d6bb5803 Match pinned Lean slice module identifiers from inventory text
 fn slice(owner: &str) -> bool {
     matches!(
         owner,
@@ -155,7 +177,8 @@ fn slice(owner: &str) -> bool {
             | "Init.Data.Slice.Lemmas"
     )
 }
-// verus-boundary 34f544eda77cb289bfc9ddc111d0028170144ee96bcef7e4c1b26a13efda1d67 Validate UTF-8 module and declaration strings before writing compiler input files
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary bba20a42da8d5035bd7a8090f45db172a22900412c8ab4af08c9a6620f981e3b Validate UTF-8 module and declaration strings before writing compiler input files
 pub fn valid_site(owner: &str, name: &str) -> bool {
     owner.starts_with("Init.")
         && owner.split('.').all(|s| {
@@ -166,6 +189,7 @@ pub fn valid_site(owner: &str, name: &str) -> bool {
         && !name.contains(['\r', '\n'])
 }
 
+#[cfg(not(verus_keep_ghost))]
 pub const COUNTS: [(&str, &str); 6] = [
     ("ImportAllOriginalTypes", "importAllOriginalTypesChecked"),
     ("FinBoundTypes", "finBoundProofReplacementsChecked"),
@@ -174,6 +198,7 @@ pub const COUNTS: [(&str, &str); 6] = [
     ("ProjectionTypes", "publicProjectionTypesChecked"),
     ("ModuleBodyTypes", "moduleBodyTypesChecked"),
 ];
+#[cfg(not(verus_keep_ghost))]
 pub const CHECKS: [&str; 18] = [
     "ChoiceEndpoints",
     "FormationArguments",
@@ -194,6 +219,7 @@ pub const CHECKS: [&str; 18] = [
     "ProjectionTypes",
     "ModuleBodyTypes",
 ];
+#[cfg(not(verus_keep_ghost))]
 pub const ANNOTATIONS: [&str; 15] = [
     "importAllOriginalTypeChecked",
     "originalTypeOrderDependencies",
@@ -212,7 +238,8 @@ pub const ANNOTATIONS: [&str; 15] = [
     "moduleBodyStrictImport",
 ];
 
-// verus-boundary 9c08ca0c3d924eb97a2892fae38f86c02fcb4d350a5b90cca57245d0ad44ae00 Decode module-qualified order witness names for certified_order
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary 00267d8ebb5948082504cf78ed9f5ed4235ffe30393a0999521fa1f9f6db3314 Decode module-qualified order witness names for certified_order
 fn validate_order(owner: &str, name: &str, args: &[&str]) -> Result<()> {
     let (scope, suffix, model) = match owner {
         MODULE | CONGRUENCES => (MOD_PREFIX, "_proof_3", "Module"),
@@ -255,13 +282,14 @@ fn validate_order(owner: &str, name: &str, args: &[&str]) -> Result<()> {
         fields.push(format!("{base}{lower}StrictOrderFromPropext"));
     }
     ensure!(
-        policy::certified_order(expected, args == fields),
+        certified_order(expected, args == fields),
         "invalid quotient order formation dependency for {owner}/{name}"
     );
     Ok(())
 }
 
-// verus-boundary 2ba8f29233c0f54c5eea246c805e771ab9a3c6096579197947fe2fd187f68227 Validate the pinned schema and witness strings of 18 compiler certificate streams
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary 4d1fe83ff1d89bed5f180b9c6173021b23aeef40f2f3564e30c8c7ec465ecad6 Validate the pinned schema and witness strings of 18 compiler certificate streams
 pub fn annotations(data: &Value) -> Result<Map<Site, Value>> {
     let mut result: Map<Site, Value> = Map::new();
     for kind in CHECKS {
@@ -506,7 +534,8 @@ pub fn annotations(data: &Value) -> Result<Map<Site, Value>> {
     }
     Ok(result)
 }
-// verus-boundary 3ec24b9e319140de8ba3c8abe65b382c7c0afb6f116929915a43295abaa87a48 Read Lean type, safety and witness fields for runtime_compatible
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary 11787286b0cbf72205e15db0bb10b33b05818647a69d41cac82fa689072ec7b6 Read Lean type, safety and witness fields for runtime_compatible
 fn validate_boundary(r: &Value, e: &Value, o: &str, n: &str, port: bool) -> Result<()> {
     let kind = string(r, "kind");
     let axiom = kind == "axiom";
@@ -778,7 +807,7 @@ fn validate_boundary(r: &Value, e: &Value, o: &str, n: &str, port: bool) -> Resu
         .iter()
         .any(|k| enabled(r, k));
     ensure!(
-        policy::runtime_compatible(
+        runtime_compatible(
             port,
             axiom,
             witness,
@@ -790,7 +819,8 @@ fn validate_boundary(r: &Value, e: &Value, o: &str, n: &str, port: bool) -> Resu
     );
     Ok(())
 }
-// verus-boundary a447669b7132fe42850880bcea7f14e723149f0f9125bacbf7eede506cf699c8 Match raw compiler signatures and evidence names for safe_alternative
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary d769d26e6436d6769a3b266f0e9ba63b900f6d0324f47d1f35a472407eba32de Match raw compiler signatures and evidence names for safe_alternative
 fn validate_type(r: &Value, e: &Value, o: &str, n: &str, port: bool) -> Result<()> {
     for key in ANNOTATIONS {
         let ok = if key.ends_with("Checked") {
@@ -914,7 +944,7 @@ fn validate_type(r: &Value, e: &Value, o: &str, n: &str, port: bool) -> Result<(
             "inconsistent module instance"
         );
     }
-    let common = policy::safe_alternative(
+    let common = safe_alternative(
         safe,
         r["strictUnsafe"] == false && r["strictPartial"] == false,
         port,
@@ -982,12 +1012,14 @@ fn validate_type(r: &Value, e: &Value, o: &str, n: &str, port: bool) -> Result<(
     Ok(())
 }
 
+#[cfg(not(verus_keep_ghost))]
 pub struct Checked {
     pub unresolved: Vec<Site>,
     pub reductions: usize,
     pub totals: Value,
 }
-// verus-boundary 55e9cd0c8365582d3b49d269c496f3ba22993225ca738d1bbc5110825dde8ad3 Join compiler JSON records to certificates and compute totals using classify and validate_counts
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary 10f17134453e7c3c8566600ca9d5e78cc323edcb434a05e82b442455ab618573 Join compiler JSON records to certificates and compute totals using classify and validate_counts
 pub fn check(data: &Value) -> Result<Checked> {
     let modules = data["modules"]
         .as_array()
@@ -1038,7 +1070,7 @@ pub fn check(data: &Value) -> Result<Checked> {
             matched += 1;
             if v5 {
                 ensure!(
-                    policy::checked_match(
+                    checked_match(
                         port,
                         v5,
                         original,
@@ -1099,7 +1131,7 @@ pub fn check(data: &Value) -> Result<Checked> {
             .try_into()?)
     };
     ensure!(
-        policy::validate_counts(
+        validate_counts(
             seen.len(),
             count("declarations")?,
             matched,
@@ -1132,4 +1164,52 @@ pub fn check(data: &Value) -> Result<Checked> {
         reductions,
         totals,
     })
+}
+
+#[cfg(not(verus_keep_ghost))]
+use vstd::prelude::verus;
+#[cfg(verus_keep_ghost)]
+use vstd::prelude::*;
+
+verus! {
+pub fn validate_counts(sites: usize, expected: usize, matched: usize, expected_matched: usize,
+    direct: usize, expected_direct: usize) -> (valid: bool)
+    ensures valid == (sites != 0 && sites == expected && matched == expected_matched &&
+        direct == expected_direct),
+{
+    sites != 0 && sites == expected && matched == expected_matched && direct == expected_direct
+}
+
+pub fn required_candidate(matched: bool, unchecked: bool, category_matches: bool) -> (selected: bool)
+    ensures selected == (matched && unchecked && category_matches),
+{
+    matched && unchecked && category_matches
+}
+
+pub fn runtime_compatible(port: bool, axiom: bool, reduction: bool, conflict: bool, observed: bool,
+    correct_owner: bool) -> (ok: bool)
+    ensures ok == (!port || !axiom && !reduction && (!conflict || observed) && correct_owner),
+{
+    !port || !axiom && !reduction && (!conflict || observed) && correct_owner
+}
+
+pub fn checked_match(matched: bool, v5: bool, original: bool, gap_missing: bool,
+    not_checked: bool, gap_nonempty: bool) -> (ok: bool)
+    ensures ok == (!matched || !v5 || (original && gap_missing) || (not_checked && gap_nonempty)),
+{
+    !matched || !v5 || original && gap_missing || not_checked && gap_nonempty
+}
+
+pub fn safe_alternative(safe: bool, strict_safe: bool,
+    matched: bool, unchecked: bool, private_type: bool, choice: bool) -> (ok: bool)
+    ensures ok == (matched && unchecked && safe && strict_safe && !private_type && !choice),
+{
+    matched && unchecked && safe && strict_safe && !private_type && !choice
+}
+
+pub fn certified_order(name_allowed: bool, expected_witnesses: bool) -> (ok: bool)
+    ensures ok == (name_allowed && expected_witnesses),
+{
+    name_allowed && expected_witnesses
+}
 }

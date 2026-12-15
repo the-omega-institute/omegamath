@@ -1,10 +1,16 @@
+#[cfg(not(verus_keep_ghost))]
 use super::*;
+#[cfg(not(verus_keep_ghost))]
 use build::{Inventory, files, has, reachable};
+#[cfg(not(verus_keep_ghost))]
 use omega_audit::Graph;
+#[cfg(not(verus_keep_ghost))]
 use rayon::prelude::*;
+#[cfg(not(verus_keep_ghost))]
 use regex::Regex;
 
-// verus-boundary 69a86ab5f3480f10bdb5ec887b5b2817020e0e3b074cd4e2a4fa3e76de09783d Match Lean C symbol definitions in generated translation units
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary b3a817a10a3f8fa1cee1b618f0930ace4668a8b374cf7a4f3567b0606e8d2b35 Match Lean C symbol definitions in generated translation units
 pub fn macro_entry(source: &str, name: &str) -> Result<String> {
     let re = Regex::new(&format!(
         r"(?m)^LEAN_EXPORT (?:lean_object\*|lean_obj_res) ((?:l_|lp_\w+_)Omega_Lean_Macro_{name})\([^;\n]*\)[ \t]*\{{"
@@ -19,7 +25,8 @@ pub fn macro_entry(source: &str, name: &str) -> Result<String> {
     );
     Ok(names[0].clone())
 }
-// verus-boundary f3577b71b000c438955a30259a3b870d8e82b7aa8f68c1696d4ec89682357816 Read native C initializer names from the compiler output
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary ed6a6c64f4464900a558f63158c02cfe1ac33246cdf3f2270fbb69c0d78ee406 Read native C initializer names from the compiler output
 fn suffix(source: &Path) -> Result<Option<String>> {
     let re = Regex::new(
         r"(?m)^LEAN_EXPORT lean_object\* runtime_initialize_(\w+)\(uint8_t builtin\) \{",
@@ -28,7 +35,8 @@ fn suffix(source: &Path) -> Result<Option<String>> {
         .captures(&fs::read_to_string(source)?)
         .map(|c| c[1].to_owned()))
 }
-// verus-boundary f960ca79b2d80f5f7bf70d0b956897f7b0ccc99635df6f2c80fc575b3fbe981f Compile one generated C file using leanc
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary de76559399ecd2e1e13bb1657bcec0113e779793173301095bd01dda97da259c Compile one generated C file using leanc
 fn object(source: &Path, obj: &Path) -> Result<()> {
     fs::create_dir_all(obj.parent().unwrap())?;
     cmd!(
@@ -43,7 +51,8 @@ fn object(source: &Path, obj: &Path) -> Result<()> {
     )
     .run()
 }
-// verus-boundary 745dc92bc8db6e58adc9b0cd3610be0e78f867d0df8aa17399a58f0b0f224498 Emit and link dispatch code for native Lean initializers
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary 922f860b4f9c45c00cec4fc4e244fdc2f372a2917e266f591ef9bdb694debe48 Emit and link dispatch code for native Lean initializers
 fn link(out: &Path, dir: &Path, parts: &[PathBuf]) -> Result<()> {
     fs::create_dir_all(dir)?;
     let phases = ["runtime_initialize_", "meta_initialize_", "initialize_"];
@@ -98,6 +107,7 @@ fn link(out: &Path, dir: &Path, parts: &[PathBuf]) -> Result<()> {
     Ok(())
 }
 
+#[cfg(not(verus_keep_ghost))]
 struct Native<'a> {
     stage: &'a Path,
     lib: PathBuf,
@@ -110,8 +120,9 @@ struct Native<'a> {
     adapters: Map<String, (PathBuf, PathBuf)>,
     objects: Map<String, PathBuf>,
 }
+#[cfg(not(verus_keep_ghost))]
 impl Native<'_> {
-    // verus-boundary 9833df30edd211ac20ade711e553055433448d0f55b5013c508cb2eb8e95cecf Compile the selected Lean consumer to C or olean artifacts
+    // verus-boundary 93d7c0a7fb07962fd20f8bf26993d98e41601cb6610331afda93a1a35014397c Compile the selected Lean consumer to C or olean artifacts
     fn strict(&self, tool: &str, c: Option<&Path>, olean: Option<&Path>) -> Result<()> {
         let mut call = cmd!("lean", "-R", STRICT);
         if let Some(c) = c {
@@ -124,7 +135,7 @@ impl Native<'_> {
             .env("LEAN_PATH", &self.lib)
             .run()
     }
-    // verus-boundary 3b1fd005e18b5a9c11fe3eeb047a9024e054227dfa2fe953213c2f274df51538 Read source and check compiler rejection diagnostics for unsafe declarations
+    // verus-boundary f7af5658eb1db8e10e97f0b37740fa232db616582589ac8f0b064f71046d0013 Read source and check compiler rejection diagnostics for unsafe declarations
     fn reject_safe(&self, tool: &str, unsafe_names: &str) -> Result<()> {
         let source = fs::read_to_string(Path::new(STRICT).join(format!("{tool}Consumer.lean")))?
             .replace("public unsafe def", "public def");
@@ -146,7 +157,7 @@ impl Native<'_> {
         }
         Ok(())
     }
-    // verus-boundary 5b5d6f16a7de3ddba75375aa489aaef9090fb9959f92282e19ca6e4b54bad781 Compile, link and run a native consumer
+    // verus-boundary 2ff8fbff5af95509fa864dd69218f778c87cc94b9cbe231ab47339dedb6e0b43 Compile, link and run a native consumer
     fn check(&self, tool: &str, stem: &str, inputs: &[PathBuf]) -> Result<()> {
         let c = self.stage.join(format!("{stem}-consumer.c"));
         self.strict(tool, Some(&c), None)?;
@@ -163,7 +174,7 @@ impl Native<'_> {
         }
         call.run()
     }
-    // verus-boundary f9ae621bba9ced9e062047f9ae98409e5812a10971de1d717728721fc1e77fbe Invoke Lean runtime bridge emitters and compile native objects
+    // verus-boundary b05df262125cf965aa5b99f0396065bfe381667ac8d5cadb53d00ee412562823 Invoke Lean runtime bridge emitters and compile native objects
     fn install(&self, tool: &str, stem: &str) -> Result<Vec<PathBuf>> {
         let c = self.stage.join(format!("{stem}.c"));
         let mut call = helper(false, &format!("{tool}Native"));
@@ -209,7 +220,7 @@ impl Native<'_> {
         }
         Ok(objects)
     }
-    // verus-boundary 79b5e8e8887e7a16e82e17f0797d35f689fc5d24865b71e20ae271980870f2e1 Produce an interpreter shim and the matching Lake command
+    // verus-boundary 9e883164d81d73f211a1dbd45116148a341e9a71f877a92182d0ac17d5ebbac3 Produce an interpreter shim and the matching Lake command
     fn interpreter(&self, dir: &Path, adapter: &str, consumer: &str) -> Result<Call> {
         let source = dir.join("extern.c");
         helper(false, &format!("{adapter}Native"))
@@ -241,7 +252,7 @@ impl Native<'_> {
             dir
         ))
     }
-    // verus-boundary 520321cc082d5681c64378ef11b6aacf156096eb704fec25d7c9c082f42feb9d Generate and run packaged IR consumers
+    // verus-boundary 6990be75149efb0d0e76d69cbfb6c72c8148174b58d9765314a005e530432aa7 Generate and run packaged IR consumers
     fn ir(&self, adapter: &str, consumer: &str) -> Result<()> {
         let dir = self.stage.join(format!("{consumer}-ir"));
         fs::create_dir(&dir)?;
@@ -253,7 +264,7 @@ impl Native<'_> {
         )?;
         call.run()
     }
-    // verus-boundary e7aaa3267aa1d25d40788fadd48ee01763e8e8a66d9537432a46bb568402d9e7 Run native and interpreter filesystem clients in temporary UTF-8 directories
+    // verus-boundary 9e15691218d53c759cb7498990b4c19ca55c180032e915b1597eac63d32739e7 Run native and interpreter filesystem clients in temporary UTF-8 directories
     fn paths(&self, path: &Path) -> Result<()> {
         let dir = self.stage.join("path-io-check");
         fs::create_dir(&dir)?;
@@ -293,7 +304,7 @@ impl Native<'_> {
         }
         Ok(())
     }
-    // verus-boundary bae9930b76fa988fa8b77c703946ec1dbb8fdbeaaec5567d454e8481a714156f Install runtime objects and exercise state, task, promise and filesystem clients
+    // verus-boundary 536b9ad163d544951625ed2af959faec618cc74764cd0a63781afe8ab59f9668 Install runtime objects and exercise state, task, promise and filesystem clients
     fn state(&self) -> Result<()> {
         let inv = self.inv;
         let st = "Init.System.ST";
@@ -403,11 +414,11 @@ impl Native<'_> {
         }
         Ok(())
     }
-    // verus-boundary 060b3fc7d075b9ec1262b60093c61d782706acae0005e8e368b55fe2d00650b2 Resolve compiler-generated seed C file paths
+    // verus-boundary 7636caf2000519a98b96231a7e18f8b0ef91fa263a0f06e2c46d4845fce388e4 Resolve compiler-generated seed C file paths
     fn seed_file(&self, owner: &str) -> PathBuf {
         module(&self.stage.join("seed-native"), owner, "c")
     }
-    // verus-boundary d213d5b9bd8fd320d962c1e089740cf5cb8be3bca1c33eed861f2887ddde9a73 Invoke literal and macro emitters and combine the resulting native objects
+    // verus-boundary 2620898e07ba4f7b17c7597e05601decc21bcdb4ec4be9bcc56600a694f4efcf Invoke literal and macro emitters and combine the resulting native objects
     fn generate(&mut self) -> Result<Vec<PathBuf>> {
         let stage = self.stage;
 
@@ -488,7 +499,7 @@ impl Native<'_> {
 
         Ok(string_sources)
     }
-    // verus-boundary 4c98c4c9c1c79f78c1c019e4a90c9dc311cc829f5ab57751f2338ac8359aa74e Run batched GeneratedNative.lean requests
+    // verus-boundary 3dc94acce38039aa69c4d37ee28591d09e2aed9dfa6bdfd4b1caa60f12b46152 Run batched GeneratedNative.lean requests
     fn emit(&self, pending: &[String]) -> Result<()> {
         if !pending.is_empty() {
             helper(false, "GeneratedNative")
@@ -500,7 +511,7 @@ impl Native<'_> {
         }
         Ok(())
     }
-    // verus-boundary 3877d421a608675dd4796bf1f1ce2e1c29a2b7ed318175e55b4a0b2a14ffd296 Combine seed and generated C objects with matching initializers
+    // verus-boundary 632cce9f23e5f6371d5a5b2e617e64b34711579b5760375877deece73758ebe5 Combine seed and generated C objects with matching initializers
     fn compile_owner(&self, source: &Path) -> Result<(String, PathBuf)> {
         let relative = source.strip_prefix(self.stage.join("generated-native"))?;
         let owner = relative
@@ -536,7 +547,7 @@ impl Native<'_> {
         }
         Ok((owner, obj))
     }
-    // verus-boundary a9bfaf0491c0599a9731fde96c675bf60291dec8a7f717e7fff5c98530ff88e3 Resolve native object paths and recompile missing dependencies from seed files
+    // verus-boundary 1d1618491bb3336ce8d4d9aa2a6d926d8f14af163acc34e53da54dbf445d33ec Resolve native object paths and recompile missing dependencies from seed files
     fn inputs(&self, deps: &Set<String>) -> Result<Vec<PathBuf>> {
         let mut objects = Vec::new();
         for owner in deps {
@@ -565,9 +576,9 @@ impl Native<'_> {
         }
         Ok(objects)
     }
-    // verus-boundary 3e9eb8312b2d97323db3eb0991df842c3a29261047cc6de3a04647a372ac57a0 Inspect module sets and seed paths for check_native
+    // verus-boundary e1d79bcb7e9c5e5e72b611510781e59e84b15595e62df0ab293904b86c06d809 Inspect module sets and seed paths for check_native
     fn available(&self, enabled: bool, owner: &str, deps: &Set<String>) -> bool {
-        policy::check_native(
+        check_native(
             enabled,
             self.selected.contains(owner),
             deps.is_subset(&self.selected),
@@ -575,7 +586,7 @@ impl Native<'_> {
                 .any(|d| !self.seed_file(d).is_file()),
         )
     }
-    // verus-boundary c997b23aaa98b66824407efafce41944ab58b904efab2a6bb4ecd7c6624b1ff6 Link native observers and inspect unsafe Lean diagnostics
+    // verus-boundary 0abec5374b89643a189dc18a161ebf8130247bb6cc7446c6551bd27950a204d8 Link native observers and inspect unsafe Lean diagnostics
     fn observations(&self) -> Result<()> {
         let inv = self.inv;
         let util = "Init.Util";
@@ -738,7 +749,7 @@ impl Native<'_> {
         }
         Ok(())
     }
-    // verus-boundary 39a5776bdde6c92a9539ae3f1806cca35a3b6b2f79c67b9ccfaa17194ec3d2d7 Compare native and strict linearity observer subprocess results
+    // verus-boundary b53c344b00ebfe5b2d445c0109a7ef13dd3b1c72e6700af24c2c7569fb039342 Compare native and strict linearity observer subprocess results
     fn marks(&self, kind: &str, stem: &str, inputs: &[PathBuf]) -> Result<()> {
         let c = self.stage.join(format!("{stem}-mark-consumer.c"));
         self.strict(kind, Some(&c), None)?;
@@ -781,7 +792,7 @@ impl Native<'_> {
                         let a = run("native")?;
                         let b = run("strict")?;
                         ensure!(
-                            policy::matching_observation(
+                            matching_observation(
                                 a.status == b.status,
                                 a.stdout == b.stdout,
                                 a.status.success(),
@@ -797,7 +808,7 @@ impl Native<'_> {
         }
         Ok(())
     }
-    // verus-boundary a628b814e73d2e64c154f3225a7a65e50c145a77207c365954e74ea56fd46790 Compile UTF-8 string bridges and execute Lean interpreter clients
+    // verus-boundary 0d72f3bf024abbe2eb60d3468a4d0f20301c1c29dba75c256f547761696eacd1 Compile UTF-8 string bridges and execute Lean interpreter clients
     fn strings(&self, sources: &[PathBuf]) -> Result<()> {
         let inv = self.inv;
         let boot = "Init.Data.String.Bootstrap";
@@ -976,7 +987,7 @@ impl Native<'_> {
         }
         Ok(())
     }
-    // verus-boundary 6c07f1b4fa7aab52d3b783c71a120716e865e99487ffcd8f8c308383480c1f8e Compile native control clients or replay packaged IR for detached seeds
+    // verus-boundary 4f457f892212f02dfb6b557b701262ca3975fe9c51146bffac72dd90a76c38f2 Compile native control clients or replay packaged IR for detached seeds
     fn control(&self) -> Result<()> {
         let roots = [
             "OmegaInit.Control.Except",
@@ -1062,7 +1073,8 @@ impl Native<'_> {
     }
 }
 
-// verus-boundary e4114ce221190d6b87898edf5cbd8b0675e0846c935c13e7c3b264ba121b3723 Manage native staging paths, parallel C compilation and consumer execution
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary b4797631881525f018e3315801a423982c7dc0c090a7edfbc6a2ea48c2175ae9 Manage native staging paths, parallel C compilation and consumer execution
 pub fn compile(
     stage: &Path,
     product: &Path,
@@ -1160,4 +1172,25 @@ pub fn compile(
     runtime.observations()?;
     runtime.strings(&strings)?;
     runtime.control()
+}
+
+#[cfg(not(verus_keep_ghost))]
+use vstd::prelude::verus;
+#[cfg(verus_keep_ghost)]
+use vstd::prelude::*;
+
+verus! {
+pub fn check_native(enabled: bool, selected: bool, closure_present: bool,
+    missing_seed: bool) -> (ok: bool)
+    ensures ok == (enabled && selected && closure_present && !missing_seed),
+{
+    enabled && selected && closure_present && !missing_seed
+}
+
+pub fn matching_observation(status_equal: bool, output_equal: bool, success: bool,
+    abort: bool, shared: bool, may_abort: bool) -> (ok: bool)
+    ensures ok == (status_equal && output_equal && (success || (abort && shared && may_abort))),
+{
+    status_equal && output_equal && (success || abort && shared && may_abort)
+}
 }

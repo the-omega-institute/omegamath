@@ -1,10 +1,32 @@
+#[cfg(verus_keep_ghost)]
+use vstd::prelude::*;
+
+#[cfg(verus_keep_ghost)]
+verus! {
+pub fn audit_decisions() {
+    let ordinary = super::check::run_full(false, false, false, false);
+    let scoped = super::check::run_full(false, false, true, false);
+    let changed = super::check::run_full(false, false, false, true);
+    let incremental = super::check::run_full(false, true, true, true);
+    let reported = super::cli::failure_code(Some(137));
+    let unknown = super::cli::failure_code(None);
+    assert(ordinary && !scoped && !changed && incremental);
+    assert(reported == 137 && unknown == 1);
+}
+}
+
+#[cfg(test)]
 use super::*;
+#[cfg(test)]
 use scope::*;
+#[cfg(test)]
 use serde_json::json;
 
+#[cfg(test)]
 fn names(items: &[&str]) -> Vec<String> {
     items.iter().map(|s| s.to_string()).collect()
 }
+#[cfg(test)]
 fn graph(items: &[(&str, &[&str])]) -> Graph {
     items
         .iter()
@@ -207,6 +229,7 @@ fn cli_modes_and_probe_schema() {
     probes::fixtures().unwrap();
 }
 
+#[cfg(test)]
 fn output_record(
     code: i32,
     stdout: impl Into<Vec<u8>>,
@@ -219,6 +242,7 @@ fn output_record(
         stderr: stderr.into(),
     }
 }
+#[cfg(test)]
 fn mock(action: process::Mock) {
     process::MOCK.with(|m| m.replace(Some(action)));
 }
@@ -334,6 +358,7 @@ fn duplicate_declarations_distinguished_by_owner() -> Result<()> {
     Ok(())
 }
 
+#[cfg(test)]
 fn producer(dir: &Path) -> Result<PathBuf> {
     let file = dir.join("manifest");
     for input in RULES.iter().copied().chain([
@@ -350,6 +375,7 @@ fn producer(dir: &Path) -> Result<PathBuf> {
     fs::write(&file,json!({"kind":"official-interface","arguments":["A","B","--basis"],"report":dir.join("report"),"files":[["driver",dir.join("driver")],["strict",dir.join("strict")],["official",dir.join("official")]]}).to_string())?;
     Ok(file)
 }
+#[cfg(test)]
 fn seed(dir: &Path) -> Result<PathBuf> {
     let m = producer(dir)?;
     assert!(!cache::operate(dir, dir, &m, false)?);

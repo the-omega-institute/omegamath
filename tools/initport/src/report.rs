@@ -1,8 +1,13 @@
+#[cfg(not(verus_keep_ghost))]
 use super::*;
+#[cfg(not(verus_keep_ghost))]
 use build::{Inventory, inventory, pairs};
+#[cfg(not(verus_keep_ghost))]
 use consumers::certificates;
+#[cfg(not(verus_keep_ghost))]
 use coverage::{ANNOTATIONS, CHECKS, COUNTS, Checked, annotations, check, enabled, site, string};
 
+#[cfg(not(verus_keep_ghost))]
 const FIELDS: &[&str] = &[
     "module",
     "declaration",
@@ -56,7 +61,8 @@ const FIELDS: &[&str] = &[
     "semiringImageEquation",
 ];
 
-// verus-boundary a0e9b027df8f9487afd5d401435fad22500ec2252a6331c88acc693cdff21b62 Recompute live compiler certificates and run exact-root replay on the product
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary 7ae5fe72272df400433eb998e340ff398c36b663d221d7599d51dd6cc78ceb05 Recompute live compiler certificates and run exact-root replay on the product
 pub fn verify(data: &Value, product: &Path, checked: &Checked) -> Result<()> {
     let rows = data["declarations"]
         .as_array()
@@ -86,7 +92,7 @@ pub fn verify(data: &Value, product: &Path, checked: &Checked) -> Result<()> {
             .iter()
             .any(|k| enabled(r, k))
     });
-    if !policy::ready_for_replay(
+    if !ready_for_replay(
         checked.unresolved.len(),
         missing.len(),
         unsafe_sites.len(),
@@ -180,7 +186,8 @@ pub fn verify(data: &Value, product: &Path, checked: &Checked) -> Result<()> {
         .run()
 }
 
-// verus-boundary 1a8adc6054120eb7a8dcc5a76514498eb073c366dc4826d71d28ecbde58678ea Encode a TSV record with escaped field delimiters and quotes
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary 965c884ea6d1231f9863fe44fafb8316518f959c7457cb7530aa512219e4d0d5 Encode a TSV record with escaped field delimiters and quotes
 fn record(writer: &mut impl std::io::Write, row: &[String]) -> Result<()> {
     for (i, value) in row.iter().enumerate() {
         if i > 0 {
@@ -196,7 +203,8 @@ fn record(writer: &mut impl std::io::Write, row: &[String]) -> Result<()> {
     Ok(())
 }
 
-// verus-boundary 99322b5e9f8f9de76742e867a8b7dea48032584631786d29daab3066c265a30e Resolve compiler inventory references and write gap and reduction TSV files
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary 12bb5caeda4c97ed8cff18414e8005ebbbf00cbbb7a310a5eed8272b2062755c Resolve compiler inventory references and write gap and reduction TSV files
 pub fn reports(
     stage: &Path,
     rows: &[Value],
@@ -342,7 +350,8 @@ pub fn reports(
     Ok(())
 }
 
-// verus-boundary 6c3ffaf280cccf4d45c157f34a0725b3a2a5e748b95b8fa631c45dbee8b294fb Refresh Lean certificates and publish checked inventory and TSV files
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary 7a5aef5f3ddae1beebf96a0c6b22f4f1a5c5361af3d74d8ecbdc00599e2b6341 Refresh Lean certificates and publish checked inventory and TSV files
 pub fn report(product: &Path, require_complete: bool) -> Result<()> {
     let temp = tempfile::tempdir_in(product)?;
     let stage = temp.path();
@@ -414,4 +423,18 @@ pub fn report(product: &Path, require_complete: bool) -> Result<()> {
         verify(&data, product, &checked)?;
     }
     Ok(())
+}
+
+#[cfg(not(verus_keep_ghost))]
+use vstd::prelude::verus;
+#[cfg(verus_keep_ghost)]
+use vstd::prelude::*;
+
+verus! {
+pub fn ready_for_replay(unresolved: usize, missing_signatures: usize,
+    safety_mismatches: usize, fresh_types: bool) -> (ok: bool)
+    ensures ok == (unresolved == 0 && missing_signatures == 0 && safety_mismatches == 0 && fresh_types),
+{
+    unresolved == 0 && missing_signatures == 0 && safety_mismatches == 0 && fresh_types
+}
 }

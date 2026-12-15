@@ -1,16 +1,27 @@
+#[cfg(not(verus_keep_ghost))]
 use anyhow::{Context, Result, bail, ensure};
+#[cfg(not(verus_keep_ghost))]
 use std::collections::{BTreeMap as Map, BTreeSet};
+#[cfg(not(verus_keep_ghost))]
 use std::fs;
+#[cfg(not(verus_keep_ghost))]
 use std::path::{Path, PathBuf};
+#[cfg(not(verus_keep_ghost))]
 pub type Set = BTreeSet<String>;
+#[cfg(not(verus_keep_ghost))]
 pub type Graph = Map<String, Set>;
+#[cfg(not(verus_keep_ghost))]
 pub type Sources = Map<String, PathBuf>;
+#[cfg(not(verus_keep_ghost))]
 pub type Environment = Map<String, String>;
+#[cfg(not(verus_keep_ghost))]
 pub(crate) type Names = Vec<String>;
 
 #[macro_use]
 mod process;
+#[cfg(not(verus_keep_ghost))]
 use process::*;
+#[cfg(not(verus_keep_ghost))]
 pub use process::{Failure, audit_environment};
 mod cache;
 mod check;
@@ -20,15 +31,21 @@ mod policy;
 mod portable;
 mod probes;
 mod scope;
+#[cfg(not(verus_keep_ghost))]
 pub use check::entry;
+#[cfg(not(verus_keep_ghost))]
 pub use hosted::{Fingerprint, link_other_roots, make_view, source_fingerprint};
+#[cfg(not(verus_keep_ghost))]
 pub use lake::library_mathlib_only;
+#[cfg(not(verus_keep_ghost))]
 use sha2::{Digest, Sha256};
-// verus-boundary aaf0beee6e8ea6d2a29f630bc6e590bf982f0f458c0b2ae8a700dc401d730684 Encode the SHA-256 digest used by cache records and generation filenames.
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary 3eaacda3a1dcbfee4c6109a7f98d9f67dd0d5fc46850d18db96dbb9c069dab66 Encode the SHA-256 digest used by cache records and generation filenames.
 fn sha(bytes: impl AsRef<[u8]>) -> String {
     format!("{:x}", Sha256::digest(bytes.as_ref()))
 }
-// verus-boundary dc7b57fb39176cdc3d66d31ff5368a7fb17721291a6e4aa1d8f775d14b989581 Enumerate regular files in a compiler or input directory.
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary 61a1d49da66b89d56f01dcdf937f0253416ae96bbc01cac929fb5b86c39c73f2 Enumerate regular files in a compiler or input directory.
 fn files(root: &Path) -> Result<Vec<PathBuf>> {
     if !root.exists() {
         return Ok(vec![]);
@@ -44,7 +61,8 @@ fn files(root: &Path) -> Result<Vec<PathBuf>> {
     Ok(files)
 }
 
-// verus-boundary c3c913755092f61077b09ed38a32cd77832cbb4e49296ebbc18c4e303b04ac9d Read Cargo's compile-time manifest directory for a source checkout.
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary c45b3a6502f3fa9811f567282e253fc3212322b60213a9a45f4ed2c51324ce8a Read Cargo's compile-time manifest directory for a source checkout.
 fn checkout() -> &'static Path {
     Path::new(env!("CARGO_MANIFEST_DIR"))
         .parent()
@@ -52,29 +70,36 @@ fn checkout() -> &'static Path {
         .parent()
         .unwrap()
 }
-// verus-boundary 20386d09fc13bb939c8e821c3df88f0be596ce07fde3ec408749ae5c18ab98a8 Resolve a checkout-relative OS path.
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary 97e310fc8b9049f14aea52f6cf251d117b8817c778a7a3daa1a53aceb10d5c7b Resolve a checkout-relative OS path.
 fn path(relative: impl AsRef<Path>) -> PathBuf {
     checkout().join(relative)
 }
-// verus-boundary 8c51988a9093b8e423c3d2a72c4190cdce2ca279eb7265858c53c95afae9bdc8 Encode OS paths for the UTF-8 Lean command protocol.
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary 680869d73f1c0adca743dd981b27f25df6f23bad4a895d9aae874d921f703b5a Encode OS paths for the UTF-8 Lean command protocol.
 fn text(p: impl AsRef<Path>) -> String {
     p.as_ref().to_string_lossy().into_owned()
 }
+#[cfg(not(verus_keep_ghost))]
 use policy::{basis, foundation, root};
-// verus-boundary 9fde904a6c5ef97816207126586834ec73de6f468b8c3975efb52b58c694b7ea Translate a dotted Lean module and facet into its artifact path.
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary 84a000a4f6068cfc3c2b7a0e5a7341055c9ec174a7ea7eaa31b631b1dbfb1c1d Translate a dotted Lean module and facet into its artifact path.
 fn at(base: &Path, name: &str, extension: &str) -> PathBuf {
     base.join(name.replace('.', "/")).with_extension(extension)
 }
-// verus-boundary ebbad3c4a090fbfaead52417cd08664af3b58e085f6c3c64997684962e4561d4 Read compiler inputs with path-specific I/O errors.
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary 92efcbdee12691aaa57ffe47668c16f1e99928eebf01bcc67bbf5947417fbaba Read compiler inputs with path-specific I/O errors.
 fn bytes(path: impl AsRef<Path>) -> Result<Vec<u8>> {
     let p = path.as_ref();
     fs::read(p).with_context(|| format!("reading {}", p.display()))
 }
-// verus-boundary bbf01e9e7d72bb48e96d2dba0626a6c315c0eea77d6a6693d230276d63f2b0d8 Read and deserialize a JSON file from disk.
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary 9d8e618e8fb97cc9c0b79837e37cb5aefe200f95619ebd5d57aa82967408dc12 Read and deserialize a JSON file from disk.
 fn json<T: serde::de::DeserializeOwned>(p: impl AsRef<Path>) -> Result<T> {
     Ok(serde_json::from_slice(&bytes(p)?)?)
 }
-// verus-boundary b31adf5045a7ee7da650a98a9201d26a9cd717f6fa75d11878619b59f8e4f073 Stage bytes on the destination volume and preserve existing mode bits before rename.
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary b602dc141f6be01fc1ad2af1ea3c0e036f82e6dec755e3861f4de6239d58b28c Stage bytes on the destination volume and preserve existing mode bits before rename.
 fn write_atomic(p: &Path, data: &[u8]) -> Result<()> {
     use std::io::Write;
     let parent = p.parent().context("missing parent")?;
@@ -90,6 +115,11 @@ fn write_atomic(p: &Path, data: &[u8]) -> Result<()> {
     Ok(())
 }
 
+#[cfg(not(verus_keep_ghost))]
 pub use scope::{closure, import_graph};
-#[cfg(test)]
+// Verify the binary's exit policy alongside library decisions.
+#[cfg(verus_keep_ghost)]
+#[path = "main.rs"]
+mod cli;
+#[cfg(any(test, verus_keep_ghost))]
 mod tests;

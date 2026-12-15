@@ -1,9 +1,28 @@
+#[cfg(not(verus_keep_ghost))]
+use vstd::prelude::verus;
+#[cfg(verus_keep_ghost)]
+use vstd::prelude::*;
+
+verus! {
+pub fn cache_valid(schema: bool, key: bool, kind: bool, expected: bool, data: bool, hash: bool) -> (ok: bool)
+    ensures ok == (schema && key && kind && (expected == data) && (expected == hash)),
+{
+    schema && key && kind && expected == data && expected == hash
+}
+}
+
+#[cfg(not(verus_keep_ghost))]
 use super::*;
+#[cfg(not(verus_keep_ghost))]
 use base64::{Engine, engine::general_purpose::STANDARD};
+#[cfg(not(verus_keep_ghost))]
 use serde::{Deserialize, Serialize};
+#[cfg(not(verus_keep_ghost))]
 use std::os::unix::fs::MetadataExt;
+#[cfg(not(verus_keep_ghost))]
 const SCHEMA: &str = "omega-audit-result-v1";
 
+#[cfg(not(verus_keep_ghost))]
 #[derive(Deserialize)]
 struct Manifest {
     kind: String,
@@ -12,6 +31,7 @@ struct Manifest {
     files: Vec<(String, PathBuf)>,
 }
 
+#[cfg(not(verus_keep_ghost))]
 #[derive(Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Record {
@@ -22,7 +42,8 @@ struct Record {
     report_sha256: Option<String>,
 }
 
-// verus-boundary 7112937564eee188e7615a2d6fd8600840e74072216fa8154e20cec593fbc65c POSIX device, inode, size and nanosecond timestamps for input-change checks.
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary 81f48b4ed4a583ad69d8ac8f6e0737a170570ad46d8e3ac99e3a0331c35ad76f POSIX device, inode, size and nanosecond timestamps for input-change checks.
 fn stamp(m: &fs::Metadata) -> [i128; 7] {
     [
         m.dev().into(),
@@ -35,7 +56,8 @@ fn stamp(m: &fs::Metadata) -> [i128; 7] {
     ]
 }
 
-// verus-boundary 0b26485a9931b2a6791d7d0107e548c8721bbe8ca86d6506732ba22cef57a64a Read Lean manifests, hash open descriptors, restore and atomically store report bytes.
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary 0e7e522007bf23f4b5d644868c2aa0a2a487d89a6b264ae96d363d5b92b8b74b Read Lean manifests, hash open descriptors, restore and atomically store report bytes.
 pub fn operate(root: &Path, dir: &Path, manifest: &Path, store: bool) -> Result<bool> {
     let m: Manifest = json(manifest)?;
     ensure!(
@@ -125,7 +147,7 @@ pub fn operate(root: &Path, dir: &Path, manifest: &Path, store: bool) -> Result<
         );
         let r: Record = serde_json::from_value(raw)?;
         ensure!(
-            policy::cache_valid(
+            cache_valid(
                 r.schema == SCHEMA,
                 r.key == key,
                 r.kind == m.kind,

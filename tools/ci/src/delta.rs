@@ -1,6 +1,43 @@
+#[cfg(not(verus_keep_ghost))]
+use vstd::prelude::verus;
+#[cfg(verus_keep_ghost)]
+use vstd::prelude::*;
+
+verus! {
+
+pub struct Selection {
+    pub full: bool,
+    pub lean: bool,
+    pub public: bool,
+    pub ci_tests: bool,
+}
+
+pub fn selection(initial: bool, ci: bool, comparison: bool, lean: bool,
+              public: bool, tests: bool) -> (s: Selection)
+    ensures
+        s.full == (initial || ci || comparison),
+        s.lean == (s.full || lean),
+        s.public == (initial || ci || public),
+        s.ci_tests == (initial || ci || tests),
+{
+    let full = initial || ci || comparison;
+    Selection { full, lean: full || lean, public: initial || ci || public,
+                ci_tests: initial || ci || tests }
+}
+
+pub fn merge_valid(count: usize, candidate: bool, head: bool) -> (valid: bool)
+    ensures valid == (count == 2 && candidate && head),
+{
+    count == 2 && candidate && head
+}
+
+}
+
+#[cfg(not(verus_keep_ghost))]
 use super::*;
 
-// verus-boundary 7dc622f6e7c7f7042a64b523b7df8a5dc04b6248b1fa5e020706da7f28e469a2 Parses an event commit ID and reports a diagnostic for bytes rejected by hex.
+// verus-boundary bf8153d01e1ba7c4cff793ad258f85ad333f22927485e657fd2fcb2f130abc65 Parses an event commit ID and reports a diagnostic for bytes rejected by hex.
+#[cfg(not(verus_keep_ghost))]
 fn oid(value: &str) -> Result<&str> {
     ensure!(
         policy::hex(value.as_bytes(), 40),
@@ -9,7 +46,8 @@ fn oid(value: &str) -> Result<&str> {
     Ok(value)
 }
 
-// verus-boundary be8e7478a47396e256d94dfa700e9da7f0aaded64b8e6e50a37239bd1f244899 Runs Git on the checkout and event endpoints, retaining the raw NUL-delimited diff.
+// verus-boundary 30c3f4a86a8a47336d644168133bacdaf83c30b840907562627a3ba78ec96dea Runs Git on the checkout and event endpoints, retaining the raw NUL-delimited diff.
+#[cfg(not(verus_keep_ghost))]
 pub(super) fn scope(
     run: &mut Run<'_>,
     event: &str,
@@ -30,7 +68,7 @@ pub(super) fn scope(
                 .as_str()
                 .context("missing event PR head")?)?;
             ensure!(
-                policy::merge_valid(
+                merge_valid(
                     parents.len().saturating_sub(1),
                     parents.first() == Some(&candidate),
                     parents.get(2) == Some(&head)
@@ -91,12 +129,9 @@ pub(super) fn scope(
     Ok((Some(base), changed))
 }
 
-// verus-boundary a4ace0f902df7cc64b77d3a4d72eed92cea1a7403fedb45966e16fc9949815af Reads Git tree membership and decodes changed path records for policy selection.
-pub(super) fn select(
-    run: &mut Run<'_>,
-    base: Option<&str>,
-    changed: &[u8],
-) -> Result<policy::Selection> {
+// verus-boundary 6d05ec16d5d6e9328cdf5e344be566aaf9a2446c2e92f90f7778d151587c861b Reads Git tree membership and decodes changed path records for policy selection.
+#[cfg(not(verus_keep_ghost))]
+pub(super) fn select(run: &mut Run<'_>, base: Option<&str>, changed: &[u8]) -> Result<Selection> {
     let mut ci = false;
     let mut comparison = false;
     let mut lean = false;
@@ -149,10 +184,11 @@ pub(super) fn select(
         .is_empty(),
         _ => true,
     };
-    Ok(policy::select(initial, ci, comparison, lean, public, tests))
+    Ok(selection(initial, ci, comparison, lean, public, tests))
 }
 
-// verus-boundary d5fdcc8d662357d358269e5f578149955e5be3c9ac8afc9dc0ac707f8add5b61 Parses the event file and emits the changed path file and GitHub outputs.
+// verus-boundary 8f5c523c5f36b8eb6da0613011ca27793fa603a4178a69d7ce11338715ceabd9 Parses the event file and emits the changed path file and GitHub outputs.
+#[cfg(not(verus_keep_ghost))]
 pub fn write(run: &mut Run<'_>, env: &Env, path: &Path) -> Result<()> {
     let payload: Value = serde_json::from_slice(&fs::read(required(env, "GITHUB_EVENT_PATH")?)?)?;
     let candidate = required(env, "GITHUB_SHA")?;

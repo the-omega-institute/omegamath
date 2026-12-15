@@ -1,6 +1,29 @@
+#[cfg(not(verus_keep_ghost))]
+use vstd::prelude::verus;
+#[cfg(verus_keep_ghost)]
+use vstd::prelude::*;
+
+verus! {
+
+pub fn build_needed(full: bool, cache_size: u64) -> (needed: bool)
+    ensures needed == (full || cache_size > 0),
+{
+    full || cache_size > 0
+}
+
+pub fn sufficient_kib(free: u64) -> (ok: bool)
+    ensures ok == (free >= 13631488),
+{
+    free >= 13 * 1024 * 1024
+}
+
+}
+
+#[cfg(not(verus_keep_ghost))]
 use super::*;
 
-// verus-boundary f427828ae835ee05ea14a0c659f86bc692bc82436c53882cf4952a8d48d435a4 Reads the audit planner JSON and cache targets and writes GitHub step outputs.
+// verus-boundary 814d51256d43bc50e991a200d223f0c3fdb39645bd0377f04ecfd09ed4c603a1 Reads the audit planner JSON and cache targets and writes GitHub step outputs.
+#[cfg(not(verus_keep_ghost))]
 pub fn scope(run: &mut Run<'_>, env: &Env) -> Result<()> {
     let output = |line: &str| append(env, "GITHUB_OUTPUT", line);
     let (full, build) = match required(env, "FULL")? {
@@ -27,10 +50,7 @@ pub fn scope(run: &mut Run<'_>, env: &Env) -> Result<()> {
                 .as_array()
                 .context("missing shared inputs")?
                 .is_empty();
-            (
-                full,
-                policy::build_needed(full, fs::metadata(targets)?.len()),
-            )
+            (full, build_needed(full, fs::metadata(targets)?.len()))
         }
         _ => bail!("invalid FULL"),
     };
@@ -41,7 +61,8 @@ pub fn scope(run: &mut Run<'_>, env: &Env) -> Result<()> {
     Ok(())
 }
 
-// verus-boundary e72cdbb21cf516d1b0226d7c72cdf5840c87446f0ecd878781e32343dac05f7e Decodes the free-space column from df output.
+// verus-boundary e1b3d184883bc35acaeea513e016ccf27ea39f0e8dbf0fdc5b444e8029345fc3 Decodes the free-space column from df output.
+#[cfg(not(verus_keep_ghost))]
 fn free_kib(run: &mut Run<'_>, workspace: &str) -> Result<u64> {
     let text = capture(run, "df", &["-Pk", workspace])?;
     Ok(text
@@ -52,10 +73,11 @@ fn free_kib(run: &mut Run<'_>, workspace: &str) -> Result<u64> {
         .parse()?)
 }
 
-// verus-boundary 06fe01b8029a57787133c0b114f13869a1183c3d8fe1de2684ffdd2850ed3063 Checks workspace space via df before and after disposable runner cleanup.
+// verus-boundary 1982d3185da27689230a5182b8f6474cc95e21cc3f03acd9499281d2e4bd0657 Checks workspace space via df before and after disposable runner cleanup.
+#[cfg(not(verus_keep_ghost))]
 pub fn reserve(run: &mut Run<'_>, env: &Env) -> Result<()> {
     let workspace = required(env, "GITHUB_WORKSPACE")?;
-    if !policy::sufficient_kib(free_kib(run, workspace)?) {
+    if !sufficient_kib(free_kib(run, workspace)?) {
         ensure!(
             required(env, "RUNNER_ENVIRONMENT")? == "github-hosted",
             "Cleanup only permitted on a disposable hosted runner"
@@ -75,13 +97,14 @@ pub fn reserve(run: &mut Run<'_>, env: &Env) -> Result<()> {
         ]),
     )?;
     ensure!(
-        policy::sufficient_kib(free_kib(run, workspace)?),
+        sufficient_kib(free_kib(run, workspace)?),
         "The Lean and full Mathlib cache need 13 GiB free on the runner workspace."
     );
     Ok(())
 }
 
-// verus-boundary e4ddb1595e44793d3d4faae6d893a45348dfbcba40eb8a71626ab58182faa796 Runs Lake cache commands and reports workspace space with df.
+// verus-boundary 79150c2e9fae9309f3839d5eab0e1e28c1047147c485b8c8d5e79877dd4f5f6a Runs Lake cache commands and reports workspace space with df.
+#[cfg(not(verus_keep_ghost))]
 pub fn mathlib(run: &mut Run<'_>, env: &Env) -> Result<()> {
     for args in [
         &["exe", "cache", "get"][..],
@@ -110,7 +133,8 @@ pub fn mathlib(run: &mut Run<'_>, env: &Env) -> Result<()> {
     )
 }
 
-// verus-boundary 992f87e12201e43900e96a60707123a467af9ccbcc1357373c6c58507a034216 Reads memory events and streams system diagnostics after audit failure.
+// verus-boundary df6222091090305ff35d985e127aaff2e068226c8be6b9e4a33e1915e6987872 Reads memory events and streams system diagnostics after audit failure.
+#[cfg(not(verus_keep_ghost))]
 pub fn diagnostics(run: &mut Run<'_>, env: &Env) -> Result<()> {
     show(
         run,
@@ -142,7 +166,8 @@ pub fn diagnostics(run: &mut Run<'_>, env: &Env) -> Result<()> {
     Ok(())
 }
 
-// verus-boundary 5e56970d3fa0e262f3aca65ef90073bcf505f390a979f32bbd5faa16aa5fd613 Runs git diff on the pinned project and Mathlib inputs.
+// verus-boundary 46b35b63b807f80cc9fa6ade5e8901d38c33e25287feb7b9605a63157a845ed5 Runs git diff on the pinned project and Mathlib inputs.
+#[cfg(not(verus_keep_ghost))]
 pub fn verify_inputs(run: &mut Run<'_>) -> Result<()> {
     show(
         run,
