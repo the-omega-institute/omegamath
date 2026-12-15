@@ -1,0 +1,56 @@
+name: Verify the OmegaMath 0.3.0 candidate in TrureTuring
+on:
+  push:
+    branches: [integration/164-rc-archive]
+permissions:
+  contents: read
+jobs:
+  archive:
+    if: github.event.deleted != true
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-24.04-arm
+            platform: Linux-aarch64
+          - runner: macos-15
+            platform: Darwin-arm64
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: the-omega-institute/trureturing
+          ref: eaba52bf826ba091c3a84f60d60a4f0b655553bb
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /Makefile
+            /Meta/omegamath-verifier/mise.toml
+            /Meta/omegamath-release.json
+            /lean-toolchain
+            /lakefile.toml
+            /lake-manifest.json
+            /Reg/lake-manifest.json
+      - name: Confirm host, source and archive pins
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(uname -s)-$(uname -m)" = "${{ matrix.platform }}"
+          test "$(git rev-parse HEAD)" = 'eaba52bf826ba091c3a84f60d60a4f0b655553bb'
+          test "$(jq -r .tag Meta/omegamath-release.json)" = 'v0.3.0-rc.1'
+          test "$(jq -r .source Meta/omegamath-release.json)" = '43eec02105437e0d377f66c797ee7c0c7efe28b4'
+          test "$(jq -r '.assets["omegamath-aarch64-unknown-linux-gnu.tar.gz"]' Meta/omegamath-release.json)" = 'sha256:0a297b8c691382f0670b1898a68dfa8e50d003898ccd53a53aa2fc0604289cfb'
+      - uses: leanprover/lean-action@ba3fdfe5c4476c925da13bf11a005ddb47e47aee
+        with:
+          auto-config: 'false'
+          use-github-cache: 'false'
+          use-mathlib-cache: 'false'
+      - uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78
+        with:
+          version: '2026.11.12'
+          working_directory: Meta/omegamath-verifier
+          install_args: http:trureturing-omega-release http:chrono-distribution
+          cache: false
+      - name: Verify the published release and build the native planner
+        run: make verify-omegamath-release
