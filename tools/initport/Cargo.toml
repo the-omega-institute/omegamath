@@ -1,0 +1,18 @@
+[package]
+name = "omega-initport"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+anyhow = "1"
+omega-audit = { path = "../audit" }
+clap = { version = "4", features = ["derive"] }
+rayon = "1"
+regex = "1"
+serde_json = "1"
+tempfile = "3"
+toml = "0.9"
+vstd = "=0.0.0-2026-12-06-0432"
+walkdir = "2"
+wait-timeout = "0.2"

@@ -18,8 +18,11 @@
   },
   "integration": {
     "tests": [
-      "setup-proof",
-      "omega-audit"
+      "host-installation",
+      "omega-audit",
+      "ci-tests",
+      "audit-tests",
+      "initport-tests"
     ],
     "bind": [
       "base",
@@ -34,7 +37,20 @@
     ],
     "evidence": ".chrono-harness/state/integration.json"
   },
-  "retirements": [],
+  "retirements": [
+    {
+      "kind": "script",
+      "id": "setup",
+      "replacement": "installer",
+      "reason": "Copier v0.2.0 binds the selected tools at installation."
+    },
+    {
+      "kind": "test",
+      "id": "setup-proof",
+      "replacement": "host-installation",
+      "reason": "Host adapter proofs and deployment tests cover the new installer."
+    }
+  ],
   "migrations": [],
   "historical_profiles": []
 }

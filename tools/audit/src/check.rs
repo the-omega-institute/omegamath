@@ -1,0 +1,363 @@
+use super::*;
+use clap::{Args, Parser, Subcommand, ValueEnum};
+use lake::{AUDIT, BUILD, MATHLIB};
+use portable::Backend;
+use scope::{Scope, closure, terminal};
+use std::io::Write;
+
+#[derive(Parser)]
+#[command(name = "omega-audit")]
+pub(crate) struct Cli {
+    #[command(subcommand)]
+    mode: Mode,
+}
+
+#[derive(Subcommand)]
+enum Mode {
+    /// Execute verification or resolve its affected targets.
+    Check(Check),
+    /// Compile consumers against the strict or pinned reference foundations.
+    Portable {
+        #[arg(long,conflicts_with_all=["backend","output","modules"])]
+        regenerate_facades: bool,
+        #[arg(long, value_enum)]
+        backend: Option<Backend>,
+        #[arg(long)]
+        output: Option<PathBuf>,
+        modules: Vec<String>,
+    },
+    /// Dispatch Lake with an isolated or hosted overlay.
+    #[command(disable_help_flag = true)]
+    StrictLake {
+        #[arg(allow_hyphen_values = true, trailing_var_arg = true)]
+        args: Vec<String>,
+    },
+    /// Read or record the exact audit result requested by the Lean driver.
+    Cache {
+        operation: Operation,
+        manifest: PathBuf,
+    },
+}
+
+#[derive(ValueEnum, Clone, Copy)]
+enum Operation {
+    Lookup,
+    Store,
+}
+
+#[derive(Args)]
+struct Check {
+    #[arg(long, group = "mode")]
+    full: bool,
+    #[arg(long, group = "mode")]
+    incremental: bool,
+    #[arg(long,num_args=0..,value_name="MODULE",group="mode")]
+    library: Option<Vec<String>>,
+    #[arg(long,group="mode",requires_all=["changed","cache_targets"],conflicts_with="scope")]
+    write_scope: Option<PathBuf>,
+    #[arg(long, env = "CI_CHANGED_PATHS_FILE")]
+    changed: Option<PathBuf>,
+    #[arg(long, env = "OMEGA_SCOPE_FILE")]
+    scope: Option<PathBuf>,
+    #[arg(long)]
+    cache_targets: Option<PathBuf>,
+}
+
+// verus-boundary f500676255bd1f3f8ba4f246d5b21ac830ed83277605ee8adcb9b0049f1d2bcb Parse CLI and process environment and dispatch the selected filesystem or Lake operation.
+pub fn entry() -> Result<u8> {
+    match Cli::parse().mode {
+        Mode::Check(args) => check(args)?,
+        Mode::Portable {
+            regenerate_facades,
+            backend,
+            output,
+            modules,
+        } => {
+            if regenerate_facades {
+                portable::regenerate()?
+            } else {
+                portable::check(
+                    &modules,
+                    backend.unwrap_or(Backend::Mathlib),
+                    output.as_deref(),
+                    None,
+                )?
+            }
+        }
+        Mode::StrictLake { args } => lake::strict_lake(args)?,
+        Mode::Cache {
+            operation,
+            manifest,
+        } => {
+            let cache = PathBuf::from(
+                std::env::var_os("OMEGA_AUDIT_CACHE").context("missing OMEGA_AUDIT_CACHE")?,
+            );
+            return Ok(u8::from(!cache::operate(
+                checkout(),
+                &cache,
+                &manifest,
+                matches!(operation, Operation::Store),
+            )?));
+        }
+    }
+    Ok(0)
+}
+
+// verus-boundary 9cf6ce1bf27e9091b2990e2c8c36b29b1406b7cc60aaaa8d50e30545d33b83d8 Read CI inputs and publish scope, cache roots and Actions outputs or run affected Lake builds.
+fn check(args: Check) -> Result<()> {
+    if let Some(file) = args.write_scope {
+        let scope = scope::discover(&args.changed.unwrap())?;
+        let targets = scope.cache_targets();
+        let cache = args.cache_targets.unwrap();
+        fs::write(file, format!("{}\n", serde_json::to_string(&scope)?))?;
+        fs::write(
+            &cache,
+            targets.iter().map(|n| format!("{n}\n")).collect::<String>(),
+        )?;
+        if let Some(out) = std::env::var_os("GITHUB_OUTPUT") {
+            let mut f = fs::OpenOptions::new().create(true).append(true).open(out)?;
+            if !targets.is_empty() {
+                writeln!(f, "targets-file={}", cache.display())?
+            }
+            if let Some(report) = scope.report() {
+                writeln!(f, "report-file={report}")?
+            }
+        }
+        println!(
+            "Omega scope: {} cache roots, {} consumer targets, {} common targets",
+            targets.len(),
+            scope.consumers.len(),
+            scope.common.len()
+        );
+    } else if let Some(names) = args.library {
+        run(&argv!["lake", "build", "omegaAudit"], None)?;
+        ContextData::load()?.library(&names)?;
+    } else if args.full || args.incremental || (args.scope.is_none() && args.changed.is_none()) {
+        full(args.incremental)?;
+    } else {
+        let scope: Scope = if let Some(file) = args.scope {
+            json(file)?
+        } else {
+            scope::discover(&args.changed.unwrap())?
+        };
+        if !scope.shared.is_empty() {
+            println!("Shared Omega inputs changed: {}", scope.shared.join(" "));
+            return full(false);
+        }
+        if scope.cache_targets().is_empty() {
+            println!("No affected Omega modules");
+            return Ok(());
+        }
+        println!(
+            "Affected Omega library and witness targets: {}",
+            scope.library.join(" ")
+        );
+        if !scope.library.is_empty() {
+            run(&argv!["lake", "build", "omegaAudit"], None)?;
+            ContextData::load()?.library(&scope.library)?;
+        }
+        if scope.importer_affected() {
+            probes::ordinary()?
+        }
+        if !scope.basis.is_empty() || scope.product {
+            product()?
+        }
+        if scope.report().is_some() {
+            portable::check(&scope.consumers, Backend::Both, None, Some(&scope))?
+        }
+        if scope.basis.iter().any(|n| n == scope::FIB) {
+            probes::fibonacci()?
+        }
+    }
+    Ok(())
+}
+
+pub struct ContextData {
+    pub env: Environment,
+    pub graph: Graph,
+}
+impl ContextData {
+    // verus-boundary 9a051625b8f5ccebf33b4ee830735d2cfc8830fd0a72ee7fb1e7c690f3777f55 Query the isolated Lake environment and import graph.
+    fn load() -> Result<Self> {
+        let env = environment(&mathlib(&argv!["-f", lake::isolated()?]))?;
+        let (_, graph) = import_graph(&env["LEAN"], &[scope::STRICT, scope::LIBRARY].concat())?;
+        Ok(Self { env, graph })
+    }
+
+    // verus-boundary e6de4556aa3195b65e38b8851417698ec2a30040d846d2fbbb6cc0a9c7a18be7 Build strict and official targets and invoke omegaAudit on the observed closure.
+    pub fn library(&self, names: &[String]) -> Result<()> {
+        let g = &self.graph;
+        for n in names {
+            ensure!(
+                g.contains_key(n)
+                    && (foundation(n) || matches!(root(n), "OmegaBuild" | "OmegaChecks")),
+                "unknown Omega module {n}"
+            );
+        }
+        let mut selected: Set = names.iter().cloned().collect();
+        let support: Set = selected
+            .iter()
+            .filter(|n| root(n) == "OmegaBuild")
+            .cloned()
+            .collect();
+        if !support.is_empty() {
+            run(
+                &[args!["lake"], lake::build_args(&terminal(g, &support))].concat(),
+                None,
+            )?;
+            selected.retain(|n| !support.contains(n));
+            if selected.is_empty() {
+                return Ok(());
+            }
+        }
+        let mut modules: Names = if selected.is_empty() || selected.contains("OmegaChecks.Audit") {
+            g.keys().filter(|n| foundation(n)).cloned().collect()
+        } else {
+            closure(g, &selected.iter().cloned().collect::<Names>())?
+                .into_iter()
+                .filter(|n| foundation(n))
+                .collect()
+        };
+        let mut targets = selected.clone();
+        targets.extend(modules.iter().cloned());
+        if selected.is_empty() {
+            targets.extend(
+                g.keys()
+                    .filter(|n| {
+                        root(n) == "OmegaChecks"
+                            && !matches!(n.split('.').nth(1), Some("InitPort" | "InitInventory"))
+                    })
+                    .cloned(),
+            );
+        }
+        let roots = targets.iter().cloned().collect::<Names>();
+        let skipped = library_mathlib_only(g, &roots)?;
+        if !skipped.is_empty() {
+            modules.retain(|n| !skipped.contains(n));
+            targets.extend(
+                closure(g, &roots)?
+                    .into_iter()
+                    .filter(|n| root(n) != "OmegaBuild"),
+            );
+            targets.retain(|n| !skipped.contains(n));
+        }
+        if !targets.is_empty() {
+            lake::build(g, &terminal(g, &targets))?
+        }
+        let roots = terminal(g, &modules.iter().cloned().collect());
+        if !roots.is_empty() {
+            run(&mathlib(&argv!["build", "omegaAudit"]), None)?;
+            let mut cmd = args![path(AUDIT), "--exact-roots", path(BUILD).join("lib/lean")];
+            cmd.extend(roots);
+            cmd.push("--".into());
+            cmd.extend(modules);
+            run(&cmd, Some(&audit_environment()?))?;
+        }
+        Ok(())
+    }
+}
+
+// verus-boundary ced756874beb10ac729c4a7dd14c20104e5708b6d499d23aa04c286654256ab4 Construct the mixed product search path from Lake and compile the correspondence witness.
+fn product() -> Result<()> {
+    let witness = path(scope::WITNESS);
+    let env = environment(&argv!["lake"])?;
+    let lean = &env["LEAN"];
+    let inputs = Sources::from([("ProductCorrespondence".into(), witness.clone())]);
+    let imports = &scope::parse_graph(lean, &inputs)?["ProductCorrespondence"];
+    let mut products = Names::new();
+    let mut reference = Names::new();
+    for n in imports {
+        if foundation(n) {
+            products.push(n.clone())
+        } else if root(n) == "Mathlib" {
+            reference.push(format!("@mathlib/+{n}:olean"))
+        } else {
+            ensure!(
+                matches!(n.as_str(), "Init" | "Lean"),
+                "unexpected product correspondence import: {n}"
+            );
+        }
+    }
+    ensure!(
+        !products.is_empty() && !reference.is_empty(),
+        "missing product or reference imports"
+    );
+    let mut clean = clean();
+    run(
+        &[args!["lake"], lake::build_args(&products)].concat(),
+        Some(&clean),
+    )?;
+    run(
+        &mathlib(&[args!["build"], reference].concat()),
+        Some(&clean),
+    )?;
+    let runtime =
+        path(output(&argv![lean, "--print-libdir"], Some(&clean), None)?.trim()).canonicalize()?;
+    let product_lib = path(".lake/build/lib/lean");
+    let product_path: BTreeSet<_> = std::env::split_paths(&env["LEAN_PATH"]).map(path).collect();
+    let reference_path: Vec<_> = std::env::split_paths(&audit_environment()?["LEAN_PATH"])
+        .map(path)
+        .collect();
+    let packages = portable::reference_packages()?;
+    let mut expected = packages.clone();
+    expected.extend([path(MATHLIB).join(".lake/build/lib/lean"), runtime.clone()]);
+    ensure!(
+        product_path == BTreeSet::from([product_lib.clone(), runtime.clone()])
+            && reference_path.iter().cloned().collect::<BTreeSet<_>>() == expected,
+        "unexpected product or reference Lean paths: {product_path:?}, {reference_path:?}"
+    );
+    let mut search = vec![product_lib];
+    search.extend(reference_path.into_iter().filter(|p| packages.contains(p)));
+    search.push(runtime);
+    clean.insert("LEAN_PATH".into(), text(std::env::join_paths(search)?));
+    run(&argv![lean, "-j1", witness], Some(&clean))?;
+    println!(
+        "Product mathematical correspondence verified: {}",
+        scope::WITNESS
+    );
+    Ok(())
+}
+
+// verus-boundary db0ab997027c4de9076e252173f93ce34834755704099dee07a44bcd46076d9c Run the backend probes and compare both Lake manifests before and after compilation.
+fn full(incremental: bool) -> Result<()> {
+    let initial = ["lake-manifest.json", "checks/mathlib/lake-manifest.json"]
+        .map(|p| Ok((p, bytes(path(p))?)))
+        .into_iter()
+        .collect::<Result<Vec<_>>>()?;
+    let ctx = ContextData::load()?;
+    let fixture = path("checks/mathlib/fixtures/backend-plan");
+    run(&argv!["lake", "build", "omegaBackendPlan"], None)?;
+    let mut env = environment(&argv!["lake"])?;
+    let temp = tempfile::tempdir()?;
+    run(
+        &argv![
+            &env["LEAN"],
+            "-o",
+            temp.path().join("PlannerFixture.olean"),
+            fixture.join("PlannerFixture.lean")
+        ],
+        Some(&env),
+    )?;
+    env.insert(
+        "LEAN_PATH".into(),
+        format!("{}:{}", temp.path().display(), env["LEAN_PATH"]),
+    );
+    run(&argv![&env["LEAN"], fixture.join("Check.lean")], Some(&env))?;
+    probes::ordinary()?;
+    product()?;
+    probes::audits(&ctx)?;
+    probes::generated(&ctx.env)?;
+    portable::check(&[], Backend::Both, None, None)?;
+    probes::fibonacci()?;
+    if incremental {
+        probes::incremental(&ctx)?
+    }
+    for (file, original) in initial {
+        ensure!(
+            bytes(path(file))? == original,
+            "Lake manifest changed: {file}"
+        );
+        println!("{file} SHA-256: {}", sha(original));
+    }
+    Ok(())
+}

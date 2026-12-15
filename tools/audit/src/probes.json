@@ -1,0 +1,383 @@
+{
+  "FIB_ITERATOR": "Omega.Nat.rec (motive := fun _ => Omega.Bool → Omega.Nat)\n    (Omega.Bool.rec Omega.Nat.zero Omega.Nat.zero.succ)\n    (fun _ pair => Omega.Bool.rec (pair .true) ((pair .true).add (pair .false))) n .false",
+  "quot": "module\nprelude\npublic inductive Eq {α : Sort u} : α → α → Prop where\n  | refl (a : α) : Eq a a\ninit_quot\n",
+  "rejections": [
+    [
+      "UnusedAxiom",
+      "module\nprelude\nimport OmegaInit.Prelude\npublic axiom hiddenAssumption : Prop\n",
+      "hiddenAssumption"
+    ],
+    [
+      "ImplicitInit",
+      "module\nimport OmegaInit.Prelude\n",
+      "unknown module prefix 'Init'"
+    ]
+  ],
+  "exports": [
+    [
+      "public import OmegaInit.Prelude\npublic section\nabbrev FieldReceiver := Omega.Option Omega.Nat\ndef Omega.Option.projectField (value : FieldReceiver) := value\nnamespace Option\nexport _root_.Omega.Option (projectField)\nend Option\n",
+      "public import OmegaInit.Prelude\npublic section\nabbrev FieldReceiver := Omega.Option Omega.Nat\ndef Omega.Option.projectField (value : FieldReceiver) := value\nnamespace Option\nexport _root_.Omega.Option (projectField)\nend Option\n",
+      false,
+      "Compared"
+    ],
+    [
+      "public import OmegaInit.Prelude\npublic section\nabbrev FieldReceiver := Omega.Option Omega.Nat\ndef Omega.Option.projectField (value : FieldReceiver) := value\n",
+      "public import OmegaInit.Prelude\npublic section\nabbrev FieldReceiver := Omega.Option Omega.Nat\ndef Omega.Option.projectField (value : FieldReceiver) := value\n",
+      true,
+      "field resolution mismatch for Omega.Option.projectField"
+    ],
+    [
+      "public import OmegaInit.Prelude\npublic section\nabbrev FieldReceiver := Omega.Option Omega.Nat\ndef Example.projectField (value : FieldReceiver) := value\nnamespace Omega.Option\nexport _root_.Example (projectField)\nend Omega.Option\n",
+      "public import OmegaInit.Prelude\npublic section\nabbrev FieldReceiver := Omega.Option Omega.Nat\ndef Example.projectField (value : FieldReceiver) := value\nnamespace Omega.Option\nexport _root_.Example (projectField)\nend Omega.Option\n",
+      true,
+      "field resolution mismatch for Omega.Option.projectField"
+    ],
+    [
+      "public import OmegaInit.Prelude\npublic section\nabbrev FieldReceiver := Omega.Option Omega.Nat\ndef Omega.Option.filter (value : FieldReceiver) := value\nnamespace Option\nexport _root_.Omega.Option (filter)\nend Option\n",
+      "public import OmegaInit.Prelude\npublic section\nabbrev FieldReceiver := Omega.Option Omega.Nat\ndef Omega.Option.filter (value : FieldReceiver) := value\nnamespace Option\nexport _root_.Omega.Option (filter)\nend Option\n",
+      true,
+      "field resolution mismatch for Omega.Option.filter"
+    ],
+    [
+      "public def A.item : Prop := ∀ p : Prop, p → p\npublic def B.item : Prop := ∀ p q : Prop, p → q → p\nnamespace Visible\nexport A (item)\nend Visible\n",
+      "public def A.item : Prop := ∀ p : Prop, p → p\npublic def B.item : Prop := ∀ p q : Prop, p → q → p\nnamespace Visible\nexport A (item)\nend Visible\n",
+      false,
+      "Compared"
+    ],
+    [
+      "public def A.item : Prop := ∀ p : Prop, p → p\npublic def B.item : Prop := ∀ p q : Prop, p → q → p\nnamespace Visible\nexport A (item)\nend Visible\n",
+      "public def A.item : Prop := ∀ p : Prop, p → p\npublic def B.item : Prop := ∀ p q : Prop, p → q → p\n",
+      true,
+      "missing consumer alias Visible.item for A.item"
+    ],
+    [
+      "public def A.item : Prop := ∀ p : Prop, p → p\npublic def B.item : Prop := ∀ p q : Prop, p → q → p\n",
+      "public def A.item : Prop := ∀ p : Prop, p → p\npublic def B.item : Prop := ∀ p q : Prop, p → q → p\nnamespace Visible\nexport A (item)\nend Visible\n",
+      true,
+      "additional official-side consumer alias Visible.item for A.item"
+    ],
+    [
+      "public def A.item : Prop := ∀ p : Prop, p → p\npublic def B.item : Prop := ∀ p q : Prop, p → q → p\nnamespace Visible\nexport A (item)\nend Visible\n",
+      "public def A.item : Prop := ∀ p : Prop, p → p\npublic def B.item : Prop := ∀ p q : Prop, p → q → p\nnamespace Visible\nexport B (item)\nend Visible\n",
+      true,
+      "missing consumer alias Visible.item for A.item"
+    ],
+    [
+      "public import OmegaInit.Prelude\nnamespace Public\nexport Omega.And (left)\nend Public",
+      "public import OmegaInit.Prelude\nnamespace Public\nexport Omega.And (left)\nend Public",
+      false,
+      "1 roots"
+    ],
+    [
+      "public inductive Choice where | first | second\n",
+      "public inductive Choice where | first | second\n",
+      false,
+      "Choice.casesOn"
+    ],
+    [
+      "public import Init\npublic import OmegaInit.Prelude\npublic structure Wrapper where value : Omega.Option Omega.Nat\npublic noncomputable def derivedSize : Nat := sizeOf (Wrapper.mk Omega.Option.none)\nexample : derivedSize = 1 := rfl\n",
+      "public import Init\npublic import OmegaInit.Prelude\npublic structure Wrapper where value : Omega.Option Omega.Nat\npublic noncomputable def derivedSize : Nat := sizeOf (Wrapper.mk Omega.Option.none)\nexample : derivedSize = 2 := rfl\n",
+      true,
+      "Wrapper"
+    ],
+    [
+      "public def A.item : Prop := ∀ p : Prop, p → p\npublic def B.item : Prop := ∀ p q : Prop, p → q → p\n",
+      "public import Lean\npublic def A.item : Prop := ∀ p : Prop, p → p\npublic def B.item : Prop := ∀ p q : Prop, p → q → p\npublic section\nrun_meta do\n  discard <| Lean.Meta.getEqnsFor? `Nat.mul\n  discard <| Lean.Meta.getUnfoldEqnFor? `Nat.mul",
+      false,
+      "Nat.mul.eq_1"
+    ],
+    [
+      "public def A.item : Prop := ∀ p : Prop, p → p\npublic def B.item : Prop := ∀ p q : Prop, p → q → p\n",
+      "public import Lean\npublic def A.item : Prop := ∀ p : Prop, p → p\npublic def B.item : Prop := ∀ p q : Prop, p → q → p\npublic section\nopen Lean in\nrun_cmd Elab.Command.liftCoreM do\n  addDecl (.thmDecl {name := `Nat.mul.eq_1, levelParams := [], type := mkConst `True, value := mkConst `True.intro})",
+      true,
+      "additional official-side consumer export Nat.mul.eq_1"
+    ],
+    [
+      "public def A.item : Prop := ∀ p : Prop, p → p\npublic def B.item : Prop := ∀ p q : Prop, p → q → p\n",
+      "public def A.item : Prop := ∀ p : Prop, p → p\npublic def B.item : Prop := ∀ p q : Prop, p → q → p\npublic def proof_manual := A.item\n",
+      true,
+      "additional official-side consumer export proof_manual"
+    ],
+    [
+      "public def A.item : Prop := ∀ p : Prop, p → p\npublic def B.item : Prop := ∀ p q : Prop, p → q → p\n",
+      "public def A.item : Prop := ∀ p : Prop, p → p\npublic def B.item : Prop := ∀ p q : Prop, p → q → p\nprivate def proof_internal := A.item\n",
+      false,
+      "Compared"
+    ],
+    [
+      "public inductive Choice where | first | second\n",
+      "set_option genCtorIdx false in\npublic inductive Choice where | first | second\npublic def Choice.ctorIdx (_ : Choice) : Nat := 0\n",
+      true,
+      "additional official-side consumer export Choice.ctorIdx"
+    ]
+  ],
+  "examples": [
+    [
+      "p",
+      "Omega.And.left h",
+      null
+    ],
+    [
+      "p",
+      "h p (fun hp _ => hp)",
+      "Function expected"
+    ],
+    [
+      "∀ r : Prop, (p → q → r) → r",
+      "h",
+      "Type mismatch"
+    ],
+    [
+      "p",
+      "by\n  change ∀ r : Prop, (p → q → r) → r at h\n  exact h p (fun hp _ => hp)",
+      "'change' tactic failed"
+    ]
+  ],
+  "named": "example : Omega.Eq (Omega.Nat.fib Omega.Nat.zero) Omega.Nat.zero := Omega.Nat.fib_zero\n",
+  "visibility": "module\nprelude\nimport OmegaInit.Data.Nat.Basic\nopen Omega.Nat\n",
+  "surface": [
+    [
+      "OmegaMathlib.EmptyModuleProbe",
+      [],
+      "",
+      "no official module Mathlib.EmptyModuleProbe"
+    ],
+    [
+      "OmegaInit.EmptyModuleProbe",
+      [],
+      "",
+      "no official module Init.EmptyModuleProbe"
+    ],
+    [
+      "OmegaMathlib.Logic.Function.Defs",
+      [
+        "OmegaInit.Prelude"
+      ],
+      "namespace And\nexport Omega.And (left)\nend And",
+      "unmatched public alias And.left"
+    ],
+    [
+      "OmegaInit.Core",
+      [
+        "OmegaInit.Prelude"
+      ],
+      "namespace And\nexport Omega.And (left)\nend And",
+      "unmatched public alias And.left"
+    ],
+    [
+      "OmegaInit.Core",
+      [
+        "OmegaInit.Prelude"
+      ],
+      "public theorem Omega.Bool.of_not_eq_false {b : Bool} : Not (Eq b Bool.false) → Eq b Bool.true := Omega.Bool.eq_true_of_ne_false\nnamespace Bool\nexport Omega.Bool (of_not_eq_false)\nend Bool",
+      null
+    ],
+    [
+      "OmegaInit.Core",
+      [
+        "OmegaInit.Prelude"
+      ],
+      "import all OmegaInit.Prelude\nattribute [local semireducible] Nat.div",
+      null
+    ],
+    [
+      "OmegaInit.Core",
+      [
+        "OmegaInit.Prelude"
+      ],
+      "attribute [default_instance 77] Omega.instDecidableAnd",
+      "unmatched default instance Omega.instDecidableAnd"
+    ],
+    [
+      "OmegaMathlib.Logic.Function.Defs",
+      [
+        "OmegaInit.Prelude"
+      ],
+      "attribute [class] Omega.True",
+      "public class registration mismatch for Omega.True"
+    ],
+    [
+      "OmegaInit.Core",
+      [
+        "OmegaInit.Prelude"
+      ],
+      "attribute [class] Omega.True",
+      "public class registration mismatch for Omega.True"
+    ],
+    [
+      "OmegaInit",
+      [
+        "OmegaInit.Prelude"
+      ],
+      "attribute [class] Omega.True",
+      "unmatched class registration"
+    ],
+    [
+      "OmegaInit.Core",
+      [
+        "OmegaInit.Prelude"
+      ],
+      "import all OmegaInit.Prelude\nset_option allowUnsafeReducibility true in\nattribute [semireducible] Nat.div",
+      "unverified public reducibility override for Nat.div"
+    ],
+    [
+      "OmegaInit.Data.Nat.Basic",
+      [
+        "OmegaInit.Prelude"
+      ],
+      "import all OmegaInit.Prelude\npublic theorem Omega.Nat.mul_zero (n : Nat) : Eq (Nat.mul n Nat.zero) Nat.zero := Eq.refl Nat.zero",
+      "protected modifier mismatch for Omega.Nat.mul_zero"
+    ],
+    [
+      "OmegaInit.Core",
+      [
+        "OmegaInit.Prelude"
+      ],
+      "@[expose, match_pattern] public def Omega.Iff (a b : Prop) := Omega.And (a → b) (b → a)",
+      "unmatched match_pattern attribute for Omega.Iff"
+    ],
+    [
+      "OmegaInit.Core",
+      [],
+      "noncomputable section\n@[simp] public abbrev Omega.inline {α : Sort u} (a : α) := a",
+      null
+    ],
+    [
+      "OmegaInit.Core",
+      [
+        "OmegaInit.Prelude"
+      ],
+      "@[simp] public abbrev Omega.Iff (a b : Prop) := Omega.And (a → b) (b → a)",
+      "unmatched public simp unfolding for Omega.Iff"
+    ],
+    [
+      "OmegaInit.Core",
+      [
+        "OmegaInit.Prelude"
+      ],
+      "namespace Omega.OnlyHere\nexport Omega.And (left)\nend Omega.OnlyHere",
+      "unmatched public alias Omega.OnlyHere.left"
+    ],
+    [
+      "OmegaInit",
+      [
+        "OmegaInit.Prelude"
+      ],
+      "namespace Omega.OnlyHere\nexport Omega.And (left)\nend Omega.OnlyHere",
+      "unmatched export alias in the OmegaInit umbrella"
+    ],
+    [
+      "OmegaMathlib.Logic.Function.Defs",
+      [
+        "OmegaInit.Prelude"
+      ],
+      "namespace Omega.PublicProjection\nexport Omega.And (left)\nend Omega.PublicProjection",
+      "unmatched public alias Omega.PublicProjection.left"
+    ],
+    [
+      "OmegaMathlib.Logic.Function.Defs",
+      [
+        "OmegaInit.Prelude"
+      ],
+      "namespace Nat\nexport Omega.Bool (rec)\nend Nat",
+      "unmatched public alias Nat.rec"
+    ]
+  ],
+  "registration": "module\nprelude\npublic import OmegaInit.Prelude\nattribute [class] Omega.True\n",
+  "syntax": "import OmegaChecks.ModuleSurface\nopen Lean\ndef main (args : List String) : IO Unit := do\n  initSearchPath (← findSysroot)\n  searchPathRef.modify (System.FilePath.mk args.head! :: ·)\n  let env ← importModules #[{module := args[1]!.toName}] {} (level := .exported)\n  discard <| OmegaChecks.ModuleSurface.check env\n",
+  "classes": [
+    [
+      "public axiom Omega.Nonempty (α : Sort u) : Prop\nattribute [class] Omega.Nonempty",
+      true
+    ],
+    [
+      "public axiom Omega.Nonempty (α : Sort u) : Prop",
+      false
+    ],
+    [
+      "public axiom Omega.Nonempty (α : Sort u) : Prop\nattribute [class] Omega.Nonempty\nattribute [univ_out_params u] Omega.Nonempty",
+      false
+    ],
+    [
+      "public axiom Omega.HAdd (α : Type u) (β : Type v) (γ : Type w) : Type\nattribute [class] Omega.HAdd\nattribute [univ_out_params w] Omega.HAdd",
+      false
+    ]
+  ],
+  "extensions": [
+    [
+      "OmegaMathlib.Logic.Function.Defs",
+      "notation \"$$$\" => True",
+      "parser"
+    ],
+    [
+      "OmegaInit.Core",
+      "notation \"$$$\" => True",
+      "parser"
+    ],
+    [
+      "OmegaInit.Core",
+      "public instance Omega.extraNat : Inhabited Nat := ⟨Nat.zero⟩",
+      "instance"
+    ],
+    [
+      "OmegaInit.Core",
+      "@[deprecated \"use True.intro\" (since := \"1\")] public theorem Omega.oldIntro : True := True.intro",
+      "environment extension"
+    ]
+  ],
+  "pred": "module\nprelude\n@[expose] public section\nset_option genCtorIdx false\ninductive Nat where\n  | zero\n  | succ (n : Nat)\n@[no_expose] noncomputable def Nat.pred : Nat → Nat := Nat.rec Nat.zero (fun n _ => n)\nnamespace Omega\nexport _root_ (Nat)\nend Omega\nnamespace Omega.Nat\nexport _root_.Nat (zero succ rec pred)\nend Omega.Nat\n",
+  "names": [
+    [
+      "OmegaInit.Data.Nat.Basic",
+      "def Omega.Nat.add",
+      "official owner of Nat.add is Init.Prelude"
+    ],
+    [
+      "OmegaInit.Data.Nat.Basic",
+      "def OutsideOmega",
+      "public name outside Omega"
+    ],
+    [
+      "OmegaInit.Data.Nat.Basic",
+      "def Omega.Nat.unknownOfficialName",
+      "missing official declaration Nat.unknownOfficialName"
+    ],
+    [
+      "OmegaMathlib.Data.Nat.Prime.Defs",
+      "def Omega.Nat.Prime",
+      "public binder mismatch for Omega.Nat.Prime"
+    ],
+    [
+      "OmegaMathlib.Data.Nat.Prime.Defs",
+      "def Omega.Nat.unknownMathlibName",
+      "missing official declaration Nat.unknownMathlibName"
+    ],
+    [
+      "OmegaMathlib.Data.Nat.Prime.Defs",
+      "def Omega.Nat.add",
+      "official owner of Nat.add is Init.Prelude"
+    ],
+    [
+      "OmegaMath.Projective.Local",
+      "def Omega.Projective.localValue",
+      null
+    ],
+    [
+      "OmegaMath.Projective.Local",
+      "axiom Omega.Projective.unused",
+      "inadmissible declaration Omega.Projective.unused"
+    ]
+  ],
+  "prime": "module\nprelude\npublic import OmegaInit.Prelude\n/-! Omega original. -/\npublic def Omega.Nat.Prime (_ : Omega.Nat) : Prop := Omega.True\npublic section\nnamespace Nat\nexport Omega.Nat (Prime)\nend Nat\n",
+  "fib": "module\nprelude\npublic import OmegaInit.Prelude\npublic def Omega.Nat.fib (n : Omega.Nat) : Omega.Nat := n\npublic section\nnamespace Nat\nexport Omega.Nat (fib)\nend Nat\n",
+  "fib_iterator": "module\nprelude\npublic import OmegaInit.Prelude\npublic noncomputable def Omega.Nat.fib (n : Omega.Nat) : Omega.Nat := Omega.Nat.rec (motive := fun _ => Omega.Bool → Omega.Nat)\n    (Omega.Bool.rec Omega.Nat.zero Omega.Nat.zero.succ)\n    (fun _ pair => Omega.Bool.rec (pair .true) ((pair .true).add (pair .false))) n .false\npublic section\nnamespace Nat\nexport Omega.Nat (fib)\nend Nat\n",
+  "ordinary": "\nimport OmegaMath\nimport OmegaChecks.Portable.Common\nexample : Omega.Nat.fib 0 = 0 := rfl\nexample : Omega.Nat.fib 5 = 5 := rfl\nexample (n : Nat) : Omega.Nat.fib (n + 2) = Omega.Nat.fib n + Omega.Nat.fib (n + 1) :=\n  OmegaChecks.Portable.Common.fibonacciRecurrence n\nexample {p q : Prop} (h : p ∧ q) : p := OmegaChecks.Portable.Common.projectLeft h\n",
+  "hosted": "import OmegaInit.Prelude\nexample (n : Nat) : Omega.Nat.mod 0 n = 0 := rfl\nexample (n : Nat) : Omega.Nat.mod 3 (n + 4) = 3 := rfl\n#guard Omega.Nat.mod 17 5 == 2\n#guard Omega.Nat.modCore 17 5 == 2\n",
+  "quotient": "module\nprelude\nimport OmegaInit.Prelude\nexample {α : Sort u} {r : α → α → Prop} {β : Sort v} (a : α) (f : α → β)\n    (h : ∀ a b, r a b → Omega.Eq (f a) (f b)) :\n    Omega.Eq (Omega.Quot.lift f h (Omega.Quot.mk r a)) (f a) := Omega.rfl\nexample {α : Sort u} {r : α → α → Prop} {p : Omega.Quot r → Prop}\n    (f : ∀ a, p (Omega.Quot.mk r a)) (a : α) :\n    Omega.Eq (Omega.Quot.ind f (Omega.Quot.mk r a)) (f a) := Omega.rfl\n",
+  "addition": "module\nprelude\nimport all OmegaInit.Prelude\nexample (x : Omega.Nat) : Omega.Eq (x.add .zero) x := Omega.rfl\n",
+  "reverse": "module\nprelude\nimport OmegaInit.Data.List.Basic\nexample {α : Type} (a : α) :\n    Omega.Eq (Omega.List.reverse (Omega.List.cons a .nil)) (Omega.List.cons a .nil) := Omega.rfl\n",
+  "coprime": "example : Nat.Coprime (.succ (.succ .zero)) (.succ (.succ (.succ .zero))) := rfl\n",
+  "official_import": "module\nprelude\nimport Init.Data.Nat.Coprime\n",
+  "strict_import": "module\nprelude\nimport OmegaInit.Data.Nat.Coprime\nopen Omega\n",
+  "large_arithmetic": "\nexample : Omega.Eq (Omega.Nat.gcd 18446744073709551616 27670116110564327424) 9223372036854775808 := Omega.rfl\nexample : Omega.Eq (Omega.Nat.div 1208925819614629174706177 65536) 18446744073709551616 := Omega.rfl\nexample : Omega.Eq (Omega.Nat.mod 1208925819614629174706177 65536) 1 := Omega.rfl\nexample : Omega.Eq (Omega.Nat.div 1208925819614629174706177 0) 0 := Omega.rfl\nexample : Omega.Eq (Omega.Nat.mod 1208925819614629174706177 0) 1208925819614629174706177 := Omega.rfl\n"
+}

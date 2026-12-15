@@ -20,6 +20,8 @@ jobs:
       run:
         shell: bash
     env:
+      CARGO_TARGET_DIR: ${{ github.workspace }}/tools/ci/target
+      RUSTUP_TOOLCHAIN: '1.100.1'
       LEAN_NUM_THREADS: '1'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -28,17 +30,20 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
+      - name: Install the pinned Rust toolchain
+        run: rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal --no-self-update
+
+      - name: Build the CI driver
+        run: cargo build --locked --manifest-path tools/ci/Cargo.toml
+
       - name: Verify the candidate and select its changed paths
         id: delta
         if: github.event_name != 'push' || github.ref_type == 'branch'
-        run: python3 -B .github/scripts/omega-ci-delta.py "$RUNNER_TEMP/omega-changed-paths"
+        run: tools/ci/target/debug/omega-ci delta "$RUNNER_TEMP/omega-changed-paths"
 
       - name: Test the CI range and audit transport
         if: steps.delta.outputs.ci-tests == 'true'
-        run: |
-          python3 -B .github/scripts/test-omega-ci-delta.py
-          python3 -B .github/scripts/test-omega-audit-results.py
-          python3 -B .github/scripts/test-omegamath-release.py
+        run: cargo test --locked --manifest-path tools/ci/Cargo.toml
 
       - name: Restore the pinned Lean toolchain
         id: elan
@@ -51,8 +56,7 @@ jobs:
 
       - name: Install the pinned Lean toolchain
         if: steps.delta.outputs.lean == 'true' || steps.delta.outputs.public == 'true'
-        run: |
-          bash .github/scripts/install-lean.sh
+        run: tools/ci/target/debug/omega-ci install-lean
 
       - name: Save the installed Lean toolchain
         if: steps.elan.outcome == 'success' && steps.elan.outputs.cache-hit != 'true' && github.event_name == 'push' && github.ref_protected
@@ -64,102 +68,57 @@ jobs:
 
       - name: Build and import the public package offline
         if: steps.delta.outputs.public == 'true'
-        run: bash .github/scripts/omegamath-release-build.sh --public
+        run: tools/ci/target/debug/omega-ci build --public
 
       - name: Test Omega scope, backend selection, and audit cache
         if: steps.delta.outputs.lean == 'true'
         run: |
-          python3 -B -m unittest discover -s src/OmegaChecks -p 'test_*.py'
-          python3 -B -m unittest discover -s src/OmegaChecks/InitPort -p 'test_*.py'
+          cargo test --locked --manifest-path tools/audit/Cargo.toml
+          cargo test --locked --manifest-path tools/initport/Cargo.toml
+          cargo build --locked --manifest-path tools/audit/Cargo.toml
 
       - name: Select affected Omega checks
         id: omega
         if: steps.delta.outputs.lean == 'true'
         env:
           FULL: ${{ steps.delta.outputs.full }}
-        run: |
-          if [[ "$FULL" == 'true' ]]; then
-            echo "mode=full" >> "$GITHUB_OUTPUT"
-            echo "needs-build=true" >> "$GITHUB_OUTPUT"
-            echo "report-file=.lake/build/omega-checks/official-axioms.json" >> "$GITHUB_OUTPUT"
-          else
-            python3 -B src/OmegaChecks/check.py --changed "$RUNNER_TEMP/omega-changed-paths" \
-              --write-scope "$RUNNER_TEMP/omega-scope.json" --cache-targets "$RUNNER_TEMP/omega-cache-targets"
-            if jq -e '.shared | length > 0' "$RUNNER_TEMP/omega-scope.json" > /dev/null; then
-              echo "mode=full" >> "$GITHUB_OUTPUT"
-            else
-              echo "mode=delta" >> "$GITHUB_OUTPUT"
-            fi
-            if [[ -s "$RUNNER_TEMP/omega-cache-targets" ]]; then
-              echo "needs-build=true" >> "$GITHUB_OUTPUT"
-            fi
-          fi
+          OMEGA_AUDIT: ${{ github.workspace }}/tools/ci/target/debug/omega-audit
+        run: tools/ci/target/debug/omega-ci scope
 
       - name: Reserve runner disk for the Mathlib comparison
         if: steps.omega.outputs.needs-build == 'true'
-        run: |
-          # The complete Mathlib cache expands to about 7 GiB before Lean and project artifacts.
-          required_kib=$((13 * 1024 * 1024))
-          free_kib=$(df -Pk "$GITHUB_WORKSPACE" | awk 'NR == 2 { print $4 }')
-          if (( free_kib < required_kib )); then
-            # The Android SDK belongs to this disposable Ubuntu runner and is unused by this job.
-            sudo rm -rf -- /usr/local/lib/android/sdk
-          fi
-          df -h "$GITHUB_WORKSPACE" "$RUNNER_TEMP" "$HOME"
-          free_kib=$(df -Pk "$GITHUB_WORKSPACE" | awk 'NR == 2 { print $4 }')
-          if (( free_kib < required_kib )); then
-            echo "The Lean and full Mathlib cache need 13 GiB free on the runner workspace." >&2
-            exit 1
-          fi
+        run: tools/ci/target/debug/omega-ci reserve-disk
 
       - name: Restore the complete pinned Mathlib comparison cache
         if: steps.omega.outputs.needs-build == 'true'
-        working-directory: checks/mathlib
         env:
           MATHLIB_CACHE_DIR: ${{ runner.temp }}/omega-mathlib-cache
-        run: |
-          lake exe cache get
-          lake --no-cache --no-build build @mathlib/+Mathlib:olean
-          lake exe cache clean!
-          df -h "$GITHUB_WORKSPACE" "$RUNNER_TEMP"
+        run: tools/ci/target/debug/omega-ci mathlib-cache
 
       - name: Restore trusted Omega audit results
         if: steps.omega.outputs.needs-build == 'true'
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          OMEGA_AUDIT_CACHE="$(mktemp -d "$RUNNER_TEMP/omega-audit-XXXXXXXX")"
-          export OMEGA_AUDIT_CACHE
-          echo "OMEGA_AUDIT_CACHE=$OMEGA_AUDIT_CACHE" >> "$GITHUB_ENV"
-          python3 -B .github/scripts/omega-audit-results.py restore
+        run: tools/ci/target/debug/omega-ci restore
 
       - name: Run full Omega check
         id: full
         if: steps.omega.outputs.mode == 'full'
-        run: python3 -B src/OmegaChecks/check.py --full
+        run: tools/ci/target/debug/omega-audit check --full
 
       - name: Record runner diagnostics after a failed full audit
         if: failure() && steps.full.outcome == 'failure'
-        run: |
-          df -h "$GITHUB_WORKSPACE"
-          free -h
-          if [[ -r /sys/fs/cgroup/memory.events ]]; then
-            cat /sys/fs/cgroup/memory.events
-          fi
-          sudo -n journalctl -b -k --no-pager -n 30 --grep='Out of memory|Killed process|oom-kill' || true
-          sudo -n journalctl -b -u systemd-oomd --no-pager -n 15 || true
+        run: tools/ci/target/debug/omega-ci diagnostics
 
       - name: Run affected Omega checks
         id: affected
         if: steps.omega.outputs.mode == 'delta'
-        run: python3 -B src/OmegaChecks/check.py --scope "$RUNNER_TEMP/omega-scope.json"
+        run: tools/ci/target/debug/omega-audit check --scope "$RUNNER_TEMP/omega-scope.json"
 
       - name: Verify the pinned build inputs
         if: steps.omega.outcome == 'success' || steps.delta.outputs.public == 'true'
-        run: |
-          git diff --exit-code HEAD -- lean-toolchain lakefile.toml lake-manifest.json \
-            checks/mathlib/lean-toolchain checks/mathlib/lakefile.toml checks/mathlib/lake-manifest.json
+        run: tools/ci/target/debug/omega-ci verify-inputs
 
       - name: Publish official declaration axiom dependencies
         if: steps.omega.outputs.report-file != ''
@@ -175,7 +134,7 @@ jobs:
         id: audit_results
         if: (steps.full.outcome == 'success' || steps.affected.outcome == 'success') && github.event_name == 'push' && github.ref_protected && env.OMEGA_AUDIT_CACHE != ''
         continue-on-error: true
-        run: python3 -B .github/scripts/omega-audit-results.py prepare-upload
+        run: tools/ci/target/debug/omega-ci prepare-upload
 
       - name: Upload fresh Omega audit records
         if: steps.audit_results.outputs.path != ''

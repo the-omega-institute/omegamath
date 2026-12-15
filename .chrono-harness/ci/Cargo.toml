@@ -1,0 +1,14 @@
+[package]
+name = "omega-host-tests"
+edition = "2024"
+version = "0.1.0"
+publish = false
+
+[[test]]
+name = "host_adapters"
+path = "host_adapters.rs"
+
+[dev-dependencies]
+sha2 = "0.10"
+toml = { version = "1", default-features = false, features = ["parse", "serde", "std"] }
+vstd = "=0.0.0-2026-12-06-0432"

@@ -9,8 +9,8 @@
 从仓库根目录运行，使用 `lean-toolchain` 指定的 Lean。前两条命令编译严格基础，然后生成一个可直接导入的模块目录。生成目录须尚未存在。运行最后一条命令前，先把下方的 Lean 示例保存为 `Example.lean`。
 
 ```sh
-python3 src/OmegaChecks/strict_lake.py build +OmegaInit
-python3 src/OmegaChecks/InitPort/build.py .lake/init-port Init.Prelude
+mise exec -- cargo run --locked --manifest-path tools/audit/Cargo.toml -- strict-lake build +OmegaInit
+mise exec -- cargo run --locked --manifest-path tools/initport/Cargo.toml -- build .lake/init-port Init.Prelude
 LEAN_PATH=.lake/init-port/lib lean Example.lean
 ```
 
@@ -26,11 +26,11 @@ example (a : α) (b : β) : Omega.Eq (Prod.fst (Prod.mk a b)) a := Omega.rfl
 
 生成的 `OmegaInit.Prelude` 提供 `Omega.Quot`、`Omega.Quot.mk`、`Omega.Quot.ind` 和 `Omega.Quot.lift`。普通导入支持两个消去子的构造子归约。Lean 内核按固定的根名称识别商类型和等式，在打开 `Omega` 命名空间的外部代码中可用 `Omega.Eq` 指定移植的等式。
 
-普通 Lean 文件可直接写 `import OmegaInit.Prelude`，使用 `LEAN_PATH=.lake/init-port/hosted lean Example.lean`。`hosted/` 复用相同的官方根声明，保留 `Omega.Nat.div`、`Omega.Nat.mod` 和 `Omega.Nat.gcd` 自身的计算定义。原生调用使用逐一核验的全输入等式证书。生成器在宿主内核中重新检查传递依赖和各模块中的重复证明。`lib/` 是带 `prelude` 的独立内核入口，零公理审计和空环境重放读取此目录。`--isolated-only` 可单独生成该入口。仓库种子构建也提供普通导入入口 `python3 src/OmegaChecks/strict_lake.py env lean Example.lean`。
+普通 Lean 文件可直接写 `import OmegaInit.Prelude`，使用 `LEAN_PATH=.lake/init-port/hosted lean Example.lean`。`hosted/` 复用相同的官方根声明，保留 `Omega.Nat.div`、`Omega.Nat.mod` 和 `Omega.Nat.gcd` 自身的计算定义。原生调用使用逐一核验的全输入等式证书。生成器在宿主内核中重新检查传递依赖和各模块中的重复证明。`lib/` 是带 `prelude` 的独立内核入口，零公理审计和空环境重放读取此目录。`--isolated-only` 可单独生成该入口。仓库种子构建也提供普通导入入口 `mise exec -- cargo run --locked --manifest-path tools/audit/Cargo.toml -- strict-lake env lean Example.lean`。
 
 ## 选择构建范围并检查输出
 
-位置参数接受一个或多个官方模块名。省略这些参数会扫描钉版工具链的所有 `Init` 模块，包括需要单独导入的模块。构建整个库可运行 `python3 src/OmegaChecks/InitPort/build.py .lake/init-port-all`。加上 `--seed PATH` 可选择另一个已编译的严格种子，默认读取 `.lake/build/omega-strict/lib/lean`。工具把种子的编译文件复制到独立临时目录，随后从钉版官方模块逐个翻译依赖、证明项、定义、归纳族和递归器。每个候选声明都在 Lean 内核中检查。环境变量 `OMEGA_PORT_HEARTBEATS` 为每个候选声明指定原始心跳预算，默认 5000。
+位置参数接受一个或多个官方模块名。省略这些参数会扫描钉版工具链的所有 `Init` 模块，包括需要单独导入的模块。构建整个库可运行 `mise exec -- cargo run --locked --manifest-path tools/initport/Cargo.toml -- build .lake/init-port-all`。加上 `--seed PATH` 可选择另一个已编译的严格种子，默认读取 `.lake/build/omega-strict/lib/lean`。工具把种子的编译文件复制到独立临时目录，随后从钉版官方模块逐个翻译依赖、证明项、定义、归纳族和递归器。每个候选声明都在 Lean 内核中检查。环境变量 `OMEGA_PORT_HEARTBEATS` 为每个候选声明指定原始心跳预算，默认 5000。
 
 `inventory.jsonl` 按顺序记下官方模块名、声明名、公开标记、移植结果和直接阻塞依赖。`added` 包含内核生成的构造子、递归器、私有及编译器内部声明。`existing` 表示复用种子中的声明。`interface-rejections.jsonl` 保存无法通过仓库官方对应检查的候选。公理、商原语、unsafe 或 partial 声明、未支持的表达式和依赖缺失均有逐项记录。
 
@@ -97,7 +97,7 @@ example (a : α) (b : β) : Omega.Eq (Prod.fst (Prod.mk a b)) a := Omega.rfl
 完整性验收从安装的钉版 Lean 和待验制品重新读取每个官方公开定义点。运行以下命令，退出码 0 表示全部非公理定义点已通过实际接口审计，或已在源码中逐项登记公理归约或运行时行为与纯函数等式替换相矛盾的证据。遇到尚未解决的定义点，命令写出当前清单和缺口数，然后以退出码 1 结束。
 
 ```sh
-python3 src/OmegaChecks/InitPort/report.py .lake/init-port-all --require-complete
+mise exec -- cargo run --locked --manifest-path tools/initport/Cargo.toml -- report .lake/init-port-all --require-complete
 ```
 
 ### 公理归约与见证

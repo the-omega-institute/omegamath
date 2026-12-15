@@ -9,8 +9,8 @@
 Run these commands from the repository root with the Lean version in `lean-toolchain`. The first command builds the strict foundation. The second generates an importable module tree in a directory that must not already exist. Before running the last command, save the Lean example below as `Example.lean`.
 
 ```sh
-python3 src/OmegaChecks/strict_lake.py build +OmegaInit
-python3 src/OmegaChecks/InitPort/build.py .lake/init-port Init.Prelude
+mise exec -- cargo run --locked --manifest-path tools/audit/Cargo.toml -- strict-lake build +OmegaInit
+mise exec -- cargo run --locked --manifest-path tools/initport/Cargo.toml -- build .lake/init-port Init.Prelude
 LEAN_PATH=.lake/init-port/lib lean Example.lean
 ```
 
@@ -30,11 +30,11 @@ Choose the import path for your environment.
 
 - **Isolated kernel.** Use `lib/` with `prelude` as shown above. The zero-axiom audit and replay from an empty environment use this directory. Pass `--isolated-only` to generate just this version.
 - **Ordinary Lean file.** Write `import OmegaInit.Prelude` and run `LEAN_PATH=.lake/init-port/hosted lean Example.lean`. The `hosted/` tree reuses the official root declarations while retaining the computational definitions of `Omega.Nat.div`, `Omega.Nat.mod` and `Omega.Nat.gcd`. Each native call has an individually checked equality certificate covering all inputs. The generator rechecks transitive dependencies and repeated proofs across modules in the host kernel.
-- **Repository seed build.** Use `python3 src/OmegaChecks/strict_lake.py env lean Example.lean` for ordinary imports.
+- **Repository seed build.** Use `mise exec -- cargo run --locked --manifest-path tools/audit/Cargo.toml -- strict-lake env lean Example.lean` for ordinary imports.
 
 ## Select the build scope and inspect the output
 
-After the output directory, pass one or more official module names. Omit them to scan every `Init` module in the pinned toolchain, including those that need separate imports. For a full build, run `python3 src/OmegaChecks/InitPort/build.py .lake/init-port-all`.
+After the output directory, pass one or more official module names. Omit them to scan every `Init` module in the pinned toolchain, including those that need separate imports. For a full build, run `mise exec -- cargo run --locked --manifest-path tools/initport/Cargo.toml -- build .lake/init-port-all`.
 
 Use `--seed PATH` to select a compiled strict seed. The default is `.lake/build/omega-strict/lib/lean`. The tool copies the compiled seed files into an isolated temporary directory, then translates dependencies, proof terms, definitions, inductive families and recursors from the pinned official modules. The Lean kernel checks each candidate declaration. The environment variable `OMEGA_PORT_HEARTBEATS` sets the raw heartbeat budget per candidate. The default is 5000.
 
@@ -120,7 +120,7 @@ To run the inventory directly, run `lake build +OmegaChecks.InitInventory` follo
 The check rereads every public official definition site from the installed pinned Lean toolchain and the candidate artifact. Exit code 0 means each non-axiom site passed the interface audit or has evidence recorded in the source of an axiom reduction or a runtime conflict with substitution of equals for pure functions. If any sites remain unresolved, the command writes the current inventory and gap count and exits with code 1.
 
 ```sh
-python3 src/OmegaChecks/InitPort/report.py .lake/init-port-all --require-complete
+mise exec -- cargo run --locked --manifest-path tools/initport/Cargo.toml -- report .lake/init-port-all --require-complete
 ```
 
 ### Axiom reductions and witnesses

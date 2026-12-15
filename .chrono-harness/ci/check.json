@@ -14,13 +14,16 @@
     "artifacts": [
       ".chrono-harness/bin/",
       ".chrono-harness/state/",
-      ".chrono-harness/pr.json",
       ".chrono-harness/pr-reminders.sqlite3",
       ".chrono-harness/pr-reminders.sqlite3-journal",
       ".chrono-harness/pr-reminders.sqlite3-wal",
       ".chrono-harness/pr-reminders.sqlite3-shm",
       ".lake/",
-      "checks/mathlib/.lake/"
+      "checks/mathlib/.lake/",
+      "tools/ci/target/",
+      "tools/audit/target/",
+      "tools/initport/target/",
+      ".chrono-harness/ci/target/"
     ],
     "required_inputs": [
       ".chrono-harness/ci/check.json",
@@ -34,7 +37,7 @@
     "units": {
       "setup": {
         "tests": [
-          "test:setup-proof"
+          "test:host-installation"
         ],
         "report_path": ".chrono-harness/state/setup/check.json"
       },
@@ -43,6 +46,24 @@
           "test:omega-audit"
         ],
         "report_path": ".chrono-harness/state/omega/check.json"
+      },
+      "ci": {
+        "tests": [
+          "test:ci-tests"
+        ],
+        "report_path": ".chrono-harness/state/ci/check.json"
+      },
+      "audit": {
+        "tests": [
+          "test:audit-tests"
+        ],
+        "report_path": ".chrono-harness/state/audit/check.json"
+      },
+      "initport": {
+        "tests": [
+          "test:initport-tests"
+        ],
+        "report_path": ".chrono-harness/state/initport/check.json"
       }
     },
     "shared_operations": {}
