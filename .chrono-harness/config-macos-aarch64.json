@@ -695,10 +695,8 @@
       "program": ".chrono-harness/ci/exec.sh",
       "resolution": "PATH-once",
       "version_argv": [
-        "sh",
-        "-c",
-        "printf \"%s\\n\" \"$0\"",
-        "sh"
+        "/bin/sh",
+        "--version"
       ]
     },
     {

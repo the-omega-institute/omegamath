@@ -681,10 +681,9 @@
       "program": ".chrono-harness/ci/exec.sh",
       "resolution": "PATH-once",
       "version_argv": [
-        "sh",
+        "/bin/sh",
         "-c",
-        "printf \"%s\\n\" \"$0\"",
-        "sh"
+        "test \"$(readlink -f /bin/sh)\" = /usr/bin/dash && exec dpkg-query -W dash"
       ]
     },
     {
