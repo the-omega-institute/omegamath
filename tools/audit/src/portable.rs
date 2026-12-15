@@ -500,7 +500,7 @@ struct Comparison<'a> {
 }
 #[cfg(not(verus_keep_ghost))]
 impl Comparison<'_> {
-    // verus-boundary 2bde4fd495ea366283d8462ffc504025cc2cb90fbf57e188bbe256a506b283d5 Invoke the consumer auditor and collect its per-group JSON reports.
+    // verus-boundary 6aa943801de851991bd976a06ee92ac4a67511a1b668b9aadcae910d3259054b Invoke the consumer auditor and collect its per-group JSON reports.
     fn compare(
         &self,
         search: &str,
@@ -552,9 +552,7 @@ impl Comparison<'_> {
             cmd.extend(targets);
             cmd.push("--basis".into());
             cmd.extend_from_slice(ports);
-            if let Some(file) = report
-                && file.exists()
-            {
+            if let Some(file) = report.filter(|file| file.exists()) {
                 fs::remove_file(file)?;
             }
             run(&cmd, Some(&env))?;

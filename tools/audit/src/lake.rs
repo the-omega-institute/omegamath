@@ -385,14 +385,14 @@ fn profiles(
 }
 
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary d74883f4878373514f424475de3c2a850c677765458d23b3ba78187cfddab1db Parse and forward Lake command-line options with the selected descriptor.
+// verus-boundary d1dd056d2a7a8127b739322cc1fec2c2005ff6ce2d8b1dc2a2588a03653d9caf Parse and forward Lake command-line options with the selected descriptor.
 pub fn strict_lake(args: Names) -> Result<()> {
-    if let Some(index) = args.iter().position(|arg| arg == "build")
-        && !args
+    if let Some(index) = args.iter().position(|arg| arg == "build").filter(|&index| {
+        !args
             .iter()
             .any(|arg| matches!(arg.as_str(), "-h" | "--help"))
-        && args[..index].iter().all(|arg| arg.starts_with('-'))
-    {
+            && args[..index].iter().all(|arg| arg.starts_with('-'))
+    }) {
         strict_build([&args[..index], &args[index + 1..]].concat())?;
         strict()?;
         return Ok(());
@@ -408,7 +408,7 @@ pub fn strict_lake(args: Names) -> Result<()> {
 }
 
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary 334b56265ef0dfa8da74734b50f476f64cc1dd53e214ab694ecdb9d3c218ac91 Query Lake facets and module owners before scheduling eligible roots.
+// verus-boundary c1934f97c41d291de6e8bca1a85f4a9e5258d49c171d44b415aaa1744ee3e9ac Query Lake facets and module owners before scheduling eligible roots.
 fn strict_build(args: Names) -> Result<()> {
     let file = isolated()?;
     let cfg = config(&file)?;
@@ -487,12 +487,16 @@ fn strict_build(args: Names) -> Result<()> {
         } else {
             let cmd = mathlib(&argv!["-f", &file, "query", format!("{base}:lean")]);
             let q = invoke(checkout(), &cmd, None, None, true)?;
-            if q.status.success()
-                && let Ok(source) = path(String::from_utf8(q.stdout)?.trim()).canonicalize()
-                && let Ok(file) = source.strip_prefix(checkout())
-                && let Some(n) = scope::module_path(&text(file))
-            {
-                names.insert(n);
+            if q.status.success() {
+                let source = path(String::from_utf8(q.stdout)?.trim())
+                    .canonicalize()
+                    .ok();
+                let file = source
+                    .as_ref()
+                    .and_then(|p| p.strip_prefix(checkout()).ok());
+                if let Some(n) = file.and_then(|f| scope::module_path(&text(f))) {
+                    names.insert(n);
+                }
             }
         }
     }

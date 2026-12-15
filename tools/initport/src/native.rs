@@ -1074,7 +1074,7 @@ impl Native<'_> {
 }
 
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary b4797631881525f018e3315801a423982c7dc0c090a7edfbc6a2ea48c2175ae9 Manage native staging paths, parallel C compilation and consumer execution
+// verus-boundary 0f362697265699770410ba017dc9df5db96256e5ac91884e9c6d91cf02ea8982 Manage native staging paths, parallel C compilation and consumer execution
 pub fn compile(
     stage: &Path,
     product: &Path,
@@ -1152,9 +1152,10 @@ pub fn compile(
                 continue;
             }
             let source = stage.join(obj.file_name().unwrap()).with_extension("c");
-            if source.is_file()
-                && let Some(key) = suffix(&source)?
-            {
+            if !source.is_file() {
+                continue;
+            }
+            if let Some(key) = suffix(&source)? {
                 runtime.adapters.insert(key, (source, obj));
             }
         }

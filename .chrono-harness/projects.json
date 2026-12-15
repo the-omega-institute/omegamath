@@ -78,7 +78,6 @@
           "operation": "verify.ci",
           "tool": "verus",
           "argv": [
-            "--edition=2024",
             "--crate-type=lib",
             "--no-cheating",
             "--no-external-by-default",
@@ -153,7 +152,6 @@
           "operation": "verify.audit",
           "tool": "verus",
           "argv": [
-            "--edition=2024",
             "--crate-type=lib",
             "--no-cheating",
             "--no-external-by-default",
@@ -228,7 +226,6 @@
           "operation": "verify.initport",
           "tool": "verus",
           "argv": [
-            "--edition=2024",
             "--crate-type=lib",
             "--no-cheating",
             "--no-external-by-default",

@@ -289,7 +289,7 @@ pub fn audits(ctx: &ContextData) -> Result<()> {
 }
 
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary ef6a678842d6f2a63225ed41cfd2d8125a7b6370cc4d17841be965f53634e447 Compile and submit ownership, axiom and interface fixtures to the auditor.
+// verus-boundary 8e05e50427055efdfe20ad6326613c0561c6e3f3f0f1285ee0d7f7aaa0b56893 Compile and submit ownership, axiom and interface fixtures to the auditor.
 fn admission(ctx: &ContextData, official: &Environment, data: &Fixtures) -> Result<()> {
     let env = &ctx.env;
     let temp = tempfile::tempdir()?;
@@ -320,9 +320,7 @@ fn admission(ctx: &ContextData, official: &Environment, data: &Fixtures) -> Resu
             " := ∀ p : Prop, p → p"
         };
         let mut source = format!("module\nprelude\n{marker}public {decl} : Prop{body}\n");
-        if let Some(field) = decl.strip_prefix("def Omega.Nat.")
-            && field != "add"
-        {
+        if let Some(field) = decl.strip_prefix("def Omega.Nat.").filter(|f| *f != "add") {
             source.push_str(&format!(
                 "public section\nnamespace Nat\nexport Omega.Nat ({field})\nend Nat\n"
             ))

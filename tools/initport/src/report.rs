@@ -204,7 +204,7 @@ fn record(writer: &mut impl std::io::Write, row: &[String]) -> Result<()> {
 }
 
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary 12bb5caeda4c97ed8cff18414e8005ebbbf00cbbb7a310a5eed8272b2062755c Resolve compiler inventory references and write gap and reduction TSV files
+// verus-boundary e2992b015edaca6e57d9d3fa8a14f5f62670341311db1be2be89add3dc828c5e Resolve compiler inventory references and write gap and reduction TSV files
 pub fn reports(
     stage: &Path,
     rows: &[Value],
@@ -293,10 +293,8 @@ pub fn reports(
             (reason, dep) = attempts[&(owner.to_owned(), dep)].clone();
         }
         let last = path.last().unwrap();
-        if reason == "no computation correspondence"
-            && let Some(rejection) = rejected.get(last)
-        {
-            reason = rejection.clone();
+        if reason == "no computation correspondence" {
+            reason = rejected.get(last).cloned().unwrap_or(reason);
         }
         if let Some(sites) = conflicts.get(last.as_str()) {
             reason = format!(

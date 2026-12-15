@@ -82,7 +82,7 @@ pub fn foundation_files(source: &Path) -> Result<Vec<PathBuf>> {
 }
 
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary 9560b9101e02704531942ccc5241da87608481cea3db85c0e6791f6b4dfcdf32 Link sibling libraries into a projection without overwriting existing paths.
+// verus-boundary 1fb1cf553624d751a57e9ed6d9b961133501999fe735fcd5bb974b887dee8401 Link sibling libraries into a projection without overwriting existing paths.
 pub fn link_other_roots(source: &Path, target: &Path) -> Result<()> {
     if source.is_dir() {
         for item in fs::read_dir(source)? {
@@ -90,10 +90,9 @@ pub fn link_other_roots(source: &Path, target: &Path) -> Result<()> {
             let name = entry.file_name();
             if !foundation(&name.to_string_lossy()) {
                 let link = diff_paths(entry.path(), target).context("non-relative link")?;
-                if let Err(e) = symlink(link, target.join(name))
-                    && e.kind() != io::ErrorKind::AlreadyExists
-                {
-                    return Err(e.into());
+                match symlink(link, target.join(name)) {
+                    Err(e) if e.kind() != io::ErrorKind::AlreadyExists => return Err(e.into()),
+                    _ => {}
                 }
             }
         }
@@ -177,7 +176,7 @@ pub fn fingerprint(source: &Path, parts: &[PathBuf]) -> Result<String> {
 }
 
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary 2a3ea38ebafd43384830e6cc804a14f60b768f35c3e32ab3303aa371e3c7cd7c Publish the staged projection with a filesystem rename after fingerprint validation.
+// verus-boundary a2c74e53ea028a7b94d4fb3d9362369c9f6539c98885ce671494740a83867229 Publish the staged projection with a filesystem rename after fingerprint validation.
 pub fn cached_view(source: &Path) -> Result<PathBuf> {
     let cache = path(".lake/omega-hosted");
     fs::create_dir_all(&cache)?;
@@ -191,10 +190,9 @@ pub fn cached_view(source: &Path) -> Result<PathBuf> {
             key == fingerprint(source, &foundation_files(source)?)?,
             "isolated inputs changed during hosted projection"
         );
-        if let Err(e) = fs::rename(stage.path(), &target)
-            && !target.is_dir()
-        {
-            return Err(e.into());
+        match fs::rename(stage.path(), &target) {
+            Err(e) if !target.is_dir() => return Err(e.into()),
+            _ => {}
         }
     }
     link_other_roots(source, &target)?;
