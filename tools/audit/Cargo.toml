@@ -20,6 +20,10 @@ toml = "0.9"
 vstd = "=0.0.0-2026-12-06-0432"
 walkdir = "2"
 
+[target.'cfg(all(target_arch = "aarch64", target_family = "unix"))'.dependencies]
+# RustCrypto selects ARM SHA-256 instructions at runtime when available.
+sha2 = { version = "0.10", features = ["asm-aarch64"] }
+
 # Lake runs the audit driver through Cargo's dev profile. Hashing the complete
 # artifact inputs needs optimized SHA-256 even during ordinary downstream checks.
 [profile.dev.package.sha2]
