@@ -1,4 +1,4 @@
-name: Verify the OmegaMath 0.3.1 candidate in TrureTuring
+name: Verify the OmegaMath 0.3.2 candidate in TrureTuring
 on:
   push:
     branches: [integration/164-rc-archive]
@@ -21,7 +21,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: the-omega-institute/trureturing
-          ref: 3b4b3013092dc42d9dd6b2778aef6066626b5c22
+          ref: 62a129dd248689afeb6559a6e8e8117d66737767
           persist-credentials: false
           sparse-checkout-cone-mode: false
           sparse-checkout: |
@@ -37,10 +37,10 @@ jobs:
         run: |
           set -euo pipefail
           test "$(uname -s)-$(uname -m)" = "${{ matrix.platform }}"
-          test "$(git rev-parse HEAD)" = '3b4b3013092dc42d9dd6b2778aef6066626b5c22'
-          test "$(jq -r .tag Meta/omegamath-release.json)" = 'v0.3.1-rc.1'
-          test "$(jq -r .source Meta/omegamath-release.json)" = 'ebf81d6e9344bc6c4f9db28812d201dbd613a536'
-          test "$(jq -r '.assets["omegamath-aarch64-unknown-linux-gnu.tar.gz"]' Meta/omegamath-release.json)" = 'sha256:594fee52137b180e5c12d717fba594d28567e0efe0bbd79da1fee264d33ac7dd'
+          test "$(git rev-parse HEAD)" = '62a129dd248689afeb6559a6e8e8117d66737767'
+          test "$(jq -r .tag Meta/omegamath-release.json)" = 'v0.3.2-rc.1'
+          test "$(jq -r .source Meta/omegamath-release.json)" = '93d7f72bbe69bc9efd3998a77985b37d11b93285'
+          test "$(jq -r '.assets["omegamath-aarch64-unknown-linux-gnu.tar.gz"]' Meta/omegamath-release.json)" = 'sha256:aed432c6e3e9e5c99bc5625d350832c875dac19fb681081a254cbc4667ab5c99'
       - uses: leanprover/lean-action@ba3fdfe5c4476c925da13bf11a005ddb47e47aee
         with:
           auto-config: 'false'
