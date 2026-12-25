@@ -98,6 +98,10 @@ theorem add_sub_cancel (x y : FiniteRatio) : Equivalent (x.add (y.sub x)) y :=
 theorem sub_sub_self (x y : FiniteRatio) : Equivalent (x.sub (x.sub y)) y :=
   equivalent_trans (add_congr (equivalent_refl x) (neg_sub x y)) (add_sub_cancel x y)
 
+/-- Subtracting the first term from a sum leaves the second. -/
+theorem add_sub_cancel_left (x y : FiniteRatio) : Equivalent ((x.add y).sub x) y :=
+  equivalent_trans (rationalRingLaws.add_comm (x.add y) x.neg) (neg_add_cancel_left x y)
+
 /-! ### Products and differences -/
 
 /-- A negative in the left factor passes to the product. -/
@@ -283,6 +287,12 @@ theorem neg_le_neg {a b : FiniteRatio} (h : Le a b) : Le b.neg a.neg :=
 theorem le_of_neg_le_neg {a b : FiniteRatio} (h : Le b.neg a.neg) : Le a b :=
   le_congr (neg_neg a) (neg_neg b) (neg_le_neg h)
 
+/-- The negative of one ratio is at most another exactly when the negative of the second is at most
+the first. -/
+theorem neg_le_comm {x y : FiniteRatio} : Iff (Le x.neg y) (Le y.neg x) :=
+  Iff.intro (fun h => le_congr (equivalent_refl y.neg) (neg_neg x) (neg_le_neg h))
+    (fun h => le_congr (equivalent_refl x.neg) (neg_neg y) (neg_le_neg h))
+
 /-- Negation reverses strict bounds. -/
 theorem neg_lt_neg {a b : FiniteRatio} (h : Lt a b) : Lt b.neg a.neg :=
   lt_iff_not_le.mpr (fun k => lt_iff_not_le.mp h (le_of_neg_le_neg k))
@@ -331,6 +341,15 @@ theorem sub_pos_iff {a b : FiniteRatio} : Iff (Lt zero (b.sub a)) (Lt a b) :=
       (sub_le_iff_le_add.mpr (le_congr (equivalent_refl b) (equivalent_symm unit) k))))
     (fun h => lt_iff_not_le.mpr (fun k => lt_iff_not_le.mp h
       (le_congr (equivalent_refl b) unit (sub_le_iff_le_add.mp k))))
+
+/-- Adding a positive ratio gives a strictly greater ratio. -/
+theorem lt_add_of_pos {e : FiniteRatio} (h : Lt zero e) (x : FiniteRatio) : Lt x (x.add e) :=
+  sub_pos_iff.mp
+    (lt_congr (equivalent_refl zero) (equivalent_symm (add_sub_cancel_left x e)) h)
+
+/-- Subtracting a positive ratio gives a strictly smaller ratio. -/
+theorem sub_lt_of_pos {e : FiniteRatio} (h : Lt zero e) (x : FiniteRatio) : Lt (x.sub e) x :=
+  sub_pos_iff.mp (lt_congr (equivalent_refl zero) (equivalent_symm (sub_sub_self x e)) h)
 
 /-! ### Bounds of products -/
 
@@ -406,6 +425,15 @@ theorem inv_mul_cancel_left {x : FiniteRatio} (h : Not (Equivalent x zero)) (y :
   equivalent_trans (equivalent_symm (rationalRingLaws.mul_assoc x.inv x y))
     (equivalent_trans (mul_congr (equivalent_trans (mul_comm x.inv x) (mul_inv_cancel_of_ne h))
       (equivalent_refl y)) (one_mul y))
+
+/-- Multiplying by the reciprocal of a ratio other than zero and then by the ratio changes
+nothing. -/
+theorem inv_mul_cancel_right {x : FiniteRatio} (h : Not (Equivalent x zero)) (y : FiniteRatio) :
+    Equivalent ((y.mul x.inv).mul x) y :=
+  let R := rationalRingLaws
+  R.trans (R.mul_assoc y x.inv x)
+    (R.trans (R.mul_congr (R.refl y) (R.trans (mul_comm x.inv x) (mul_inv_cancel_of_ne h)))
+      (R.mul_one y))
 
 /-- A common left factor other than zero may be cancelled. -/
 theorem mul_left_cancel {a b c : FiniteRatio} (hc : Not (Equivalent c zero))
@@ -546,6 +574,38 @@ theorem inv_le_inv_of_neg {a b : FiniteRatio} (hb : Lt b zero) (h : Le a b) :
   le_of_neg_le_neg (le_congr (inv_neg a) (inv_neg b)
     (inv_le_inv_of_pos (neg_pos_of_neg hb) (neg_le_neg h)))
 
+/-- Reciprocals reverse bounds between ratios of the same sign. -/
+theorem inv_le_inv_of_same_sign {x y : FiniteRatio}
+    (s : Or (And (Lt zero x) (Lt zero y)) (And (Lt x zero) (Lt y zero)))
+    (h : Le x y) : Le y.inv x.inv :=
+  s.elim (fun p => inv_le_inv_of_pos p.left h) (fun n => inv_le_inv_of_neg n.right h)
+
+/-- For ratios of the same sign, the reciprocal of one is at most the other exactly when the
+reciprocal of the other is at most the one. -/
+theorem inv_le_comm {x y : FiniteRatio}
+    (s : Or (And (Lt zero x) (Lt zero y)) (And (Lt x zero) (Lt y zero))) :
+    Iff (Le x.inv y) (Le y.inv x) :=
+  Iff.intro
+    (fun h => le_congr (equivalent_refl y.inv) (inv_inv x) (inv_le_inv_of_same_sign
+      (s.elim (fun p => Or.inl (And.intro (inv_pos_iff.mpr p.left) p.right))
+        (fun n => Or.inr (And.intro (inv_lt_zero_iff.mpr n.left) n.right))) h))
+    (fun h => le_congr (equivalent_refl x.inv) (inv_inv y) (inv_le_inv_of_same_sign
+      (s.elim (fun p => Or.inl (And.intro (inv_pos_iff.mpr p.right) p.left))
+        (fun n => Or.inr (And.intro (inv_lt_zero_iff.mpr n.right) n.left))) h))
+
+/-- For ratios of the same sign, one is at most the reciprocal of the other exactly when the other
+is at most the reciprocal of the one. -/
+theorem le_inv_comm {x y : FiniteRatio}
+    (s : Or (And (Lt zero x) (Lt zero y)) (And (Lt x zero) (Lt y zero))) :
+    Iff (Le x y.inv) (Le y x.inv) :=
+  Iff.intro
+    (fun h => le_congr (inv_inv y) (equivalent_refl x.inv) (inv_le_inv_of_same_sign
+      (s.elim (fun p => Or.inl (And.intro p.left (inv_pos_iff.mpr p.right)))
+        (fun n => Or.inr (And.intro n.left (inv_lt_zero_iff.mpr n.right)))) h))
+    (fun h => le_congr (inv_inv x) (equivalent_refl y.inv) (inv_le_inv_of_same_sign
+      (s.elim (fun p => Or.inl (And.intro p.right (inv_pos_iff.mpr p.left)))
+        (fun n => Or.inr (And.intro n.right (inv_lt_zero_iff.mpr n.left)))) h))
+
 /-- One half of a ratio. -/
 def half (x : FiniteRatio) : FiniteRatio := x.mul ⟨Int.one, Nat.zero.succ⟩
 
@@ -563,5 +623,38 @@ theorem half_pos {x : FiniteRatio} (h : Lt zero x) : Lt zero x.half :=
 /-- Halving depends only on the value of a ratio. -/
 theorem half_congr {x y : FiniteRatio} (h : Equivalent x y) : Equivalent x.half y.half :=
   mul_congr h (equivalent_refl _)
+
+/-- A ratio whose double is at most `e` is at most half of `e`. -/
+theorem le_half_of_add_self_le {x e : FiniteRatio} (h : Le (x.add x) e) : Le x e.half :=
+  (lt_or_le e.half x).elim
+    (fun l => False.elim (lt_iff_not_le.mp (add_lt_add_of_lt_of_le l l.left)
+      (le_trans h (ge_of_equivalent (half_add_half e)))))
+    (fun g => g)
+
+/-- For a positive ratio `a`, a ratio that is at most `e / (2 a)` has a product with `a` of at most
+`e / 2`. -/
+theorem mul_le_half_of_pos {a w e : FiniteRatio} (ha : Lt zero a)
+    (h : Le w (e.mul (a.add a).inv)) : Le (a.mul w) e.half :=
+  let R := rationalRingLaws
+  let d := a.add a
+  have hd : Lt zero d := lt_of_lt_of_le ha (lt_add_of_pos ha a).left
+  le_half_of_add_self_le (le_congr (R.add_mul a a w)
+    (R.trans (mul_comm d (e.mul d.inv)) (inv_mul_cancel_right (ne_zero_of_pos hd) e))
+    (mul_le_mul_of_nonneg_left hd.left h))
+
+/-- A ratio strictly below a sum is itself a sum of two ratios strictly below the two terms. -/
+theorem split_lt_add {a b x : FiniteRatio} (h : Lt x (a.add b)) :
+    Exists (fun p => Exists (fun q =>
+      And (Equivalent (p.add q) x) (And (Lt p a) (Lt q b)))) :=
+  let R := rationalRingLaws
+  let c := (a.add b).sub x
+  let e := c.half
+  have he : Lt zero e := half_pos (sub_pos_iff.mpr h)
+  Exists.intro (a.sub e) (Exists.intro (b.sub e) (And.intro
+    (R.trans (R.add_add_add_comm a e.neg b e.neg)
+      (R.trans (R.add_congr (R.refl (a.add b))
+        (R.trans (R.symm (R.neg_add e e)) (neg_congr (half_add_half c))))
+        (sub_sub_self (a.add b) x)))
+    (And.intro (sub_lt_of_pos he a) (sub_lt_of_pos he b))))
 
 end Omega.FiniteRatio

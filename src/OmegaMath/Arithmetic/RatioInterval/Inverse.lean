@@ -22,7 +22,7 @@ noncomputable section
 namespace Omega.RatioInterval
 
 open FiniteRatio (Le Lt Equivalent zero one min max abs)
-open FiniteRatio (equivalent_refl equivalent_symm equivalent_trans)
+open FiniteRatio (equivalent_refl equivalent_symm equivalent_trans inv_le_inv_of_same_sign)
 
 /-! ### Inversion as an operation on intervals -/
 
@@ -60,19 +60,12 @@ theorem avoids_inv_iff (I : RatioInterval) : Iff (AvoidsZero (inv I)) (AvoidsZer
 
 /-! ### Order -/
 
-/-- Reciprocals reverse bounds between ratios of the same sign. -/
-private theorem inv_flip {x y : FiniteRatio}
-    (s : Or (And (Lt zero x) (Lt zero y)) (And (Lt x zero) (Lt y zero)))
-    (h : Le x y) : Le y.inv x.inv :=
-  Or.elim s (fun g => FiniteRatio.inv_le_inv_of_pos g.left h)
-    (fun g => FiniteRatio.inv_le_inv_of_neg g.right h)
-
 /-- Away from zero, the inverse of an interval is ordered exactly when the interval is. -/
 theorem ordered_inv_iff {I : RatioInterval} (s : AvoidsZero I) :
     Iff (Ordered (inv I)) (Ordered I) :=
   Iff.intro
-    (fun h => ordered_congr (inv_inv I) (inv_flip ((avoids_inv_iff I).mpr s) h))
-    (fun h => inv_flip s h)
+    (fun h => ordered_congr (inv_inv I) (inv_le_inv_of_same_sign ((avoids_inv_iff I).mpr s) h))
+    (fun h => inv_le_inv_of_same_sign s h)
 
 /-- The inverse of an ordered interval is ordered exactly when its endpoints have the same
 sign or are both zero. -/
@@ -105,25 +98,25 @@ private theorem overlap_inv {I J : RatioInterval} (s : AvoidsZero I) (t : Avoids
     (h : Overlap I J) : Overlap (inv I) (inv J) :=
   Or.elim s
     (fun a => Or.elim t
-      (fun b => And.intro (inv_flip (Or.inl (And.intro b.left a.right)) h.right)
-        (inv_flip (Or.inl (And.intro a.left b.right)) h.left))
+      (fun b => And.intro (inv_le_inv_of_same_sign (Or.inl (And.intro b.left a.right)) h.right)
+        (inv_le_inv_of_same_sign (Or.inl (And.intro a.left b.right)) h.left))
       (fun b => False.elim (not_pos_le_neg a.left h.left b.right)))
     (fun a => Or.elim t
       (fun b => False.elim (not_pos_le_neg b.left h.right a.right))
-      (fun b => And.intro (inv_flip (Or.inr (And.intro b.left a.right)) h.right)
-        (inv_flip (Or.inr (And.intro a.left b.right)) h.left)))
+      (fun b => And.intro (inv_le_inv_of_same_sign (Or.inr (And.intro b.left a.right)) h.right)
+        (inv_le_inv_of_same_sign (Or.inr (And.intro a.left b.right)) h.left)))
 
 private theorem inside_inv {I J : RatioInterval} (s : AvoidsZero I) (t : AvoidsZero J)
     (h : Inside I J) : Inside (inv I) (inv J) :=
   Or.elim s
     (fun a => Or.elim t
-      (fun b => And.intro (inv_flip (Or.inl (And.intro a.right b.right)) h.right)
-        (inv_flip (Or.inl (And.intro b.left a.left)) h.left))
+      (fun b => And.intro (inv_le_inv_of_same_sign (Or.inl (And.intro a.right b.right)) h.right)
+        (inv_le_inv_of_same_sign (Or.inl (And.intro b.left a.left)) h.left))
       (fun b => False.elim (not_pos_le_neg a.right h.right b.right)))
     (fun a => Or.elim t
       (fun b => False.elim (not_pos_le_neg b.left h.left a.left))
-      (fun b => And.intro (inv_flip (Or.inr (And.intro a.right b.right)) h.right)
-        (inv_flip (Or.inr (And.intro b.left a.left)) h.left)))
+      (fun b => And.intro (inv_le_inv_of_same_sign (Or.inr (And.intro a.right b.right)) h.right)
+        (inv_le_inv_of_same_sign (Or.inr (And.intro b.left a.left)) h.left)))
 
 /-- Two intervals that avoid zero overlap exactly when their inverses do. -/
 theorem overlap_inv_iff {I J : RatioInterval} (s : AvoidsZero I) (t : AvoidsZero J) :

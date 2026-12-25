@@ -247,4 +247,52 @@ theorem abs_inv (x : FiniteRatio) : Equivalent x.inv.abs x.abs.inv :=
         (equivalent_trans (abs_of_nonneg (inv_nonneg (neg_nonneg h)))
           (inv_congr (equivalent_symm (abs_of_nonpos h))))))
 
+/-! ### Products near a given product -/
+
+/-- Moving each factor by at most `ε ≤ 1` moves a product by at most `ε * (M + 1 + N)`, where `M`
+and `N` bound the absolute values of the two factors. -/
+theorem abs_mul_sub_mul_le {p q p' q' ε M N : FiniteRatio} (h : Le ε one) (hp : Le p.abs M)
+    (hq : Le q.abs N) (dp : Le (p'.sub p).abs ε) (dq : Le (q'.sub q).abs ε) :
+    Le ((p'.mul q').sub (p.mul q)).abs (ε.mul ((M.add one).add N)) :=
+  let R := rationalRingLaws
+  have he : Le zero ε := le_trans (abs_nonneg _) dp
+  have hp' : Le p'.abs (M.add one) :=
+    le_trans (ge_of_equivalent (abs_congr (add_sub_cancel p p')))
+      (le_trans (abs_add_le p (p'.sub p)) (add_le_add hp (le_trans dp h)))
+  have first : Le (p'.mul (q'.sub q)).abs (ε.mul (M.add one)) :=
+    le_trans (le_of_equivalent (R.trans (abs_mul p' (q'.sub q)) (R.mul_comm _ _)))
+      (mul_le_mul dq hp' (abs_nonneg p') he)
+  have second : Le ((p'.sub p).mul q).abs (ε.mul N) :=
+    le_trans (le_of_equivalent (abs_mul (p'.sub p) q)) (mul_le_mul dp hq (abs_nonneg q) he)
+  le_trans (le_of_equivalent (abs_congr (mul_sub_mul p' q' p q)))
+    (le_trans (abs_add_le _ _)
+      (le_congr (equivalent_refl _) (equivalent_symm (R.mul_add ε (M.add one) N))
+        (add_le_add first second)))
+
+/-- For every ratio `s` and every positive `g`, some positive `ε ≤ 1` has `ε * s < g`. -/
+theorem exists_pos_mul_lt (s : FiniteRatio) {g : FiniteRatio} (hg : Lt zero g) :
+    Exists (fun ε => And (Lt zero ε) (And (Le ε one) (Lt (ε.mul s) g))) :=
+  (lt_or_le zero s).elim
+    (fun hs =>
+      let e := g.half.mul s.inv
+      have he : Lt zero e := mul_pos (half_pos hg) (inv_pos_iff.mpr hs)
+      have small : Lt g.half g :=
+        lt_congr (equivalent_refl _) (half_add_half g) (lt_add_of_pos (half_pos hg) g.half)
+      Exists.intro (min one e) (And.intro (min_elim (Lt zero) zero_lt_one he)
+        (And.intro (min_le_left one e)
+          (lt_of_le_of_lt (le_trans (mul_le_mul_of_nonneg_right hs.left (min_le_right one e))
+            (le_of_equivalent (inv_mul_cancel_right (ne_zero_of_pos hs) g.half))) small))))
+    (fun hs => Exists.intro one (And.intro zero_lt_one (And.intro (le_refl one)
+      (lt_of_le_of_lt (le_trans (le_of_equivalent (one_mul s)) hs) hg))))
+
+/-- Multiplication is uniformly continuous on bounded factors. For every positive `g` there is a
+positive `ε` such that moving two factors of absolute values at most `M` and `N` by at most `ε`
+moves their product by less than `g`. -/
+theorem mul_uniform (M N : FiniteRatio) {g : FiniteRatio} (hg : Lt zero g) :
+    Exists (fun ε => And (Lt zero ε) (∀ p q p' q' : FiniteRatio, Le p.abs M → Le q.abs N →
+      Le (p'.sub p).abs ε → Le (q'.sub q).abs ε → Lt ((p'.mul q').sub (p.mul q)).abs g)) :=
+  (exists_pos_mul_lt ((M.add one).add N) hg).elim (fun ε h =>
+    Exists.intro ε (And.intro h.left (fun _ _ _ _ hp hq dp dq =>
+      lt_of_le_of_lt (abs_mul_sub_mul_le h.right.left hp hq dp dq) h.right.right)))
+
 end Omega.FiniteRatio

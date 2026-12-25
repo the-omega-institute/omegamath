@@ -78,7 +78,9 @@ OmegaMath
 │   ├── Euclidean
 │   │   └── Division, GCD, Prime
 │   └── RatioInterval
-│       └── Basic, Corner, Hull, Inverse, Product, Sum, Width
+│       ├── Basic, Corner, Hull, Inverse, Margin, Product, Range, Sum, Width
+│       └── Sequence
+│           └── Basic, Bounds, Inverse, Moduli
 ├── Calculus
 │   ├── DFiniteCompose
 │   ├── DFiniteJet
