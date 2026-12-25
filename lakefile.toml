@@ -1,5 +1,5 @@
 name = "omegamath"
-version = "0.3.2"
+version = "0.4.0"
 keywords = ["mathematics", "formalization"]
 defaultTargets = ["OmegaMath", "OmegaMathlib", "OmegaInit", "OmegaBuild"]
 preferReleaseBuild = false
