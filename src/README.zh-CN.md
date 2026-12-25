@@ -71,8 +71,12 @@ OmegaMath
 │   ├── ContinuedFraction
 │   │   └── Convergents, Tangent
 │   ├── DepthBudget
-│   └── Euclidean
-│       └── Division, GCD, Prime
+│   ├── Euclidean
+│   │   └── Division, GCD, Prime
+│   └── RatioInterval
+│       ├── Basic, Corner, Hull, Inverse, Margin, Product, Range, Sum, Width
+│       └── Sequence
+│           └── Basic, Bounds, Inverse, Moduli
 ├── Calculus
 │   ├── DFiniteCompose
 │   ├── DFiniteJet
@@ -85,6 +89,8 @@ OmegaMath
 │   │   └── Division
 │   └── QuaternionFractran
 ├── Data
+│   ├── FiniteRatio
+│   │   └── MinMax, Order
 │   └── Int, IntRatio, Nat, Ratio
 ├── Geometry
 │   ├── BargmannGram
