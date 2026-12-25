@@ -66,7 +66,8 @@ def Overlap (I J : RatioInterval) : Prop :=
 /-- The endpoints are in order. -/
 def Ordered (I : RatioInterval) : Prop := Le I.lower I.upper
 
-/-- The endpoints of `I` lie between those of `J`. -/
+/-- The lower endpoint of `J` is at most that of `I`, and the upper endpoint of `I` is at most that
+of `J`. For ordered `I`, every point of `I` is then a point of `J`. -/
 def Inside (I J : RatioInterval) : Prop :=
   And (Le J.lower I.lower) (Le I.upper J.upper)
 

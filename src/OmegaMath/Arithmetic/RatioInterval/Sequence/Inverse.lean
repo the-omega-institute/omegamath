@@ -24,7 +24,7 @@ namespace Omega.RatioInterval.Sequence
 open FiniteRatio (Le Lt zero)
 
 /-- In a sequence that avoids zero and keeps its bounds, the sign at an index is the sign from some
-later index on. -/
+index on. -/
 theorem eventually_sign {I : Nat → RatioInterval} (s : AvoidsZero I) (h : Keeps I) (k : Nat) :
     Or
       (And (And (Lt zero (I k).lower) (Lt zero (I k).upper))
@@ -107,16 +107,17 @@ theorem keeps_inv {I : Nat → RatioInterval} (s : AvoidsZero I) (h : Keeps I) :
           FiniteRatio.lt_iff_not_le.mp (FiniteRatio.inv_lt_zero_iff.mpr (hN m hm).left)
             (FiniteRatio.le_trans x0 g))))))
 
-/-- The inverse of a sequence that avoids zero avoids zero. -/
-theorem avoids_inv {I : Nat → RatioInterval} (s : AvoidsZero I) : AvoidsZero (inv I) :=
-  fun k => (avoids_inv_iff (I k)).mpr (s k)
+/-- The inverse of a sequence avoids zero exactly when the sequence does. -/
+theorem avoids_inv_iff {I : Nat → RatioInterval} : Iff (AvoidsZero (inv I)) (AvoidsZero I) :=
+  Iff.intro (fun s k => (RatioInterval.avoids_inv_iff (I k)).mp (s k))
+    (fun s k => (RatioInterval.avoids_inv_iff (I k)).mpr (s k))
 
 /-- A sequence that avoids zero keeps its bounds exactly when its inverse does. -/
 theorem keeps_inv_iff {I : Nat → RatioInterval} (s : AvoidsZero I) :
     Iff (Keeps (inv I)) (Keeps I) :=
   Iff.intro
     (fun h => keeps_congr (I := inv (inv I)) (fun k => RatioInterval.inv_inv (I k))
-      (keeps_inv (avoids_inv s) h))
+      (keeps_inv (avoids_inv_iff.mpr s) h))
     (keeps_inv s)
 
 /-! ### Modulus -/

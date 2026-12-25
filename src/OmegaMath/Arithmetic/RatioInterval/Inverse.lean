@@ -78,9 +78,9 @@ theorem ordered_inv_iff_of_ordered {I : RatioInterval} (o : Ordered I) :
       (fun a => Or.elim (FiniteRatio.lt_or_le I.upper zero)
         (fun b => Or.inl (Or.inr (And.intro (FiniteRatio.lt_of_le_of_lt o b) b)))
         (fun b => Or.inr (And.intro
-          (FiniteRatio.equivalent_zero_of_inv_zero (FiniteRatio.le_antisymm
+          (FiniteRatio.inv_eq_zero_iff.mp (FiniteRatio.le_antisymm
             (FiniteRatio.inv_nonpos a) (FiniteRatio.le_trans (FiniteRatio.inv_nonneg b) h)))
-          (FiniteRatio.equivalent_zero_of_inv_zero (FiniteRatio.le_antisymm
+          (FiniteRatio.inv_eq_zero_iff.mp (FiniteRatio.le_antisymm
             (FiniteRatio.le_trans h (FiniteRatio.inv_nonpos a)) (FiniteRatio.inv_nonneg b)))))))
     (fun h => Or.elim h (fun s => (ordered_inv_iff s).mpr o)
       (fun g => FiniteRatio.le_of_equivalent
@@ -155,14 +155,14 @@ theorem overlap_mul_inv_one_iff (I : RatioInterval) :
           (FiniteRatio.le_trans (Eq.subst (motive := fun t => Le one t) e h.right)
             (FiniteRatio.le_of_equivalent
               (FiniteRatio.mul_eq_zero_iff.mpr (Or.inl hx))))
-      Or.elim (upper_corner I (inv I))
+      Or.elim (mul_upper_corner I (inv I))
         (fun g => Or.elim g (small z.left) (small z.left))
         (fun g => Or.elim g (small z.right) (small z.right)))
     (fun h => Or.elim (FiniteRatio.equivalent_or_not I.lower zero)
       (fun a => reach (FiniteRatio.mul_inv_cancel_of_ne (fun b => h (And.intro a b)))
-        (lower_le_corners I (inv I)).right.left (corners_le_upper I (inv I)).right.left)
+        (mul_lower_le_corners I (inv I)).right.left (corners_le_mul_upper I (inv I)).right.left)
       (fun a => reach (FiniteRatio.mul_inv_cancel_of_ne a)
-        (lower_le_corners I (inv I)).left.right (corners_le_upper I (inv I)).left.right))
+        (mul_lower_le_corners I (inv I)).left.right (corners_le_mul_upper I (inv I)).left.right))
 
 /-! ### Width -/
 

@@ -6,6 +6,7 @@ module
 prelude
 import all OmegaInit.Prelude
 import all OmegaInit.Data.Nat.Lemmas
+public import OmegaMath.Data.FiniteRatio.Order
 public import OmegaMath.Matrix.LagrangeSchur.ElementaryMomentPadding
 public import OmegaMath.Matrix.LagrangeSchur.RationalLaurentGramEnergy
 
@@ -75,12 +76,11 @@ theorem moment_rows (w : Nat → FiniteRatio)
       (gl.add_comm (gr.mul (QuadPoly.ofScalar rationalRing (w n)) (gr.powNat (z n) h))
         (positiveMoment w z n h))) n
 
-/-- Public nonnegative-gap transport suffices; no private order-congruence theorem is used. -/
+/-- The order depends only on the values of its two arguments. The canonical lemma is
+`FiniteRatio.le_congr`. -/
 theorem le_of_equivalent (a b c d : FiniteRatio) (ha : a.Equivalent c)
     (hb : b.Equivalent d) (h : a.Le b) : c.Le d :=
-  ratio_le_of_gap c d (b.sub a)
-    (rationalRingLaws.sub_congr (rationalRingLaws.symm hb) (rationalRingLaws.symm ha))
-    ((ratio_le_iff_nonneg_sub a b).mp h)
+  FiniteRatio.le_congr ha hb h
 
 theorem positive_bound_at_count (w : Nat → FiniteRatio)
     (z : Nat → RatQuadPoly Int.zero Int.one.neg) (n : Nat)

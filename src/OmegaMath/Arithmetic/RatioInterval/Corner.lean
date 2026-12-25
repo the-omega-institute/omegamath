@@ -23,37 +23,37 @@ namespace Omega.RatioInterval
 open FiniteRatio (Le Lt Equivalent zero one min max abs)
 
 /-- A property of all four endpoint products holds for the lower endpoint of the product. -/
-theorem lower_elim {I J : RatioInterval} (P : FiniteRatio → Prop)
+theorem mul_lower_elim {I J : RatioInterval} (P : FiniteRatio → Prop)
     (ll : P (I.lower.mul J.lower)) (lu : P (I.lower.mul J.upper))
     (ul : P (I.upper.mul J.lower)) (uu : P (I.upper.mul J.upper)) : P (mul I J).lower :=
   FiniteRatio.min_elim P (FiniteRatio.min_elim P ll lu) (FiniteRatio.min_elim P ul uu)
 
 /-- A property of all four endpoint products holds for the upper endpoint of the product. -/
-theorem upper_elim {I J : RatioInterval} (P : FiniteRatio → Prop)
+theorem mul_upper_elim {I J : RatioInterval} (P : FiniteRatio → Prop)
     (ll : P (I.lower.mul J.lower)) (lu : P (I.lower.mul J.upper))
     (ul : P (I.upper.mul J.lower)) (uu : P (I.upper.mul J.upper)) : P (mul I J).upper :=
   FiniteRatio.max_elim P (FiniteRatio.max_elim P ll lu) (FiniteRatio.max_elim P ul uu)
 
 /-- The lower endpoint of a product is one of the four endpoint products. -/
-theorem lower_corner (I J : RatioInterval) :
+theorem mul_lower_corner (I J : RatioInterval) :
     Or (Or (Eq (mul I J).lower (I.lower.mul J.lower)) (Eq (mul I J).lower (I.lower.mul J.upper)))
       (Or (Eq (mul I J).lower (I.upper.mul J.lower)) (Eq (mul I J).lower (I.upper.mul J.upper))) :=
-  lower_elim (I := I) (J := J)
+  mul_lower_elim (I := I) (J := J)
     (fun q => Or (Or (Eq q (I.lower.mul J.lower)) (Eq q (I.lower.mul J.upper)))
       (Or (Eq q (I.upper.mul J.lower)) (Eq q (I.upper.mul J.upper))))
     (Or.inl (Or.inl rfl)) (Or.inl (Or.inr rfl)) (Or.inr (Or.inl rfl)) (Or.inr (Or.inr rfl))
 
 /-- The upper endpoint of a product is one of the four endpoint products. -/
-theorem upper_corner (I J : RatioInterval) :
+theorem mul_upper_corner (I J : RatioInterval) :
     Or (Or (Eq (mul I J).upper (I.lower.mul J.lower)) (Eq (mul I J).upper (I.lower.mul J.upper)))
       (Or (Eq (mul I J).upper (I.upper.mul J.lower)) (Eq (mul I J).upper (I.upper.mul J.upper))) :=
-  upper_elim (I := I) (J := J)
+  mul_upper_elim (I := I) (J := J)
     (fun q => Or (Or (Eq q (I.lower.mul J.lower)) (Eq q (I.lower.mul J.upper)))
       (Or (Eq q (I.upper.mul J.lower)) (Eq q (I.upper.mul J.upper))))
     (Or.inl (Or.inl rfl)) (Or.inl (Or.inr rfl)) (Or.inr (Or.inl rfl)) (Or.inr (Or.inr rfl))
 
 /-- The lower endpoint of a product is at most each of the four endpoint products. -/
-theorem lower_le_corners (I J : RatioInterval) :
+theorem mul_lower_le_corners (I J : RatioInterval) :
     And (And (Le (mul I J).lower (I.lower.mul J.lower)) (Le (mul I J).lower (I.lower.mul J.upper)))
       (And (Le (mul I J).lower (I.upper.mul J.lower))
         (Le (mul I J).lower (I.upper.mul J.upper))) :=
@@ -68,7 +68,7 @@ theorem lower_le_corners (I J : RatioInterval) :
       (FiniteRatio.le_trans right (FiniteRatio.min_le_right _ _)))
 
 /-- Each of the four endpoint products is at most the upper endpoint of the product. -/
-theorem corners_le_upper (I J : RatioInterval) :
+theorem corners_le_mul_upper (I J : RatioInterval) :
     And (And (Le (I.lower.mul J.lower) (mul I J).upper) (Le (I.lower.mul J.upper) (mul I J).upper))
       (And (Le (I.upper.mul J.lower) (mul I J).upper)
         (Le (I.upper.mul J.upper) (mul I J).upper)) :=
@@ -123,10 +123,10 @@ private theorem mul_right_le {J : RatioInterval} {x y t : FiniteRatio} (hy : Mem
       (fun g => FiniteRatio.le_trans (FiniteRatio.mul_le_mul_of_nonpos_right s g.left) hu))
 
 /-- A product of points of two intervals lies between the endpoints of the product interval. -/
-theorem mul_mem {I J : RatioInterval} {x y : FiniteRatio} (hx : Mem x I) (hy : Mem y J) :
+theorem mul_between {I J : RatioInterval} {x y : FiniteRatio} (hx : Mem x I) (hy : Mem y J) :
     And (Le (mul I J).lower (x.mul y)) (Le (x.mul y) (mul I J).upper) :=
-  have low := lower_le_corners I J
-  have high := corners_le_upper I J
+  have low := mul_lower_le_corners I J
+  have high := corners_le_mul_upper I J
   And.intro
     (le_mul_left hy (le_mul_right hx low.left.left low.right.left)
       (le_mul_right hx low.left.right low.right.right))
@@ -136,25 +136,25 @@ theorem mul_mem {I J : RatioInterval} {x y : FiniteRatio} (hx : Mem x I) (hy : M
 /-- A product of points of two intervals is a point of the product interval. -/
 theorem mem_mul {I J : RatioInterval} {x y : FiniteRatio} (hx : Mem x I) (hy : Mem y J) :
     Mem (x.mul y) (mul I J) :=
-  mem_iff.mpr (Or.inl (mul_mem hx hy))
+  mem_iff.mpr (Or.inl (mul_between hx hy))
 
 /-- A lower bound of all products of points is a lower bound of the product interval. -/
-theorem le_lower {I J : RatioInterval} {t : FiniteRatio}
+theorem le_mul_lower {I J : RatioInterval} {t : FiniteRatio}
     (h : ∀ x y, Mem x I → Mem y J → Le t (x.mul y)) : Le t (mul I J).lower :=
-  lower_elim (I := I) (J := J) (Le t)
+  mul_lower_elim (I := I) (J := J) (Le t)
     (h _ _ (mem_lower I) (mem_lower J)) (h _ _ (mem_lower I) (mem_upper J))
     (h _ _ (mem_upper I) (mem_lower J)) (h _ _ (mem_upper I) (mem_upper J))
 
 /-- An upper bound of all products of points is an upper bound of the product interval. -/
-theorem upper_le {I J : RatioInterval} {t : FiniteRatio}
+theorem mul_upper_le {I J : RatioInterval} {t : FiniteRatio}
     (h : ∀ x y, Mem x I → Mem y J → Le (x.mul y) t) : Le (mul I J).upper t :=
-  upper_elim (I := I) (J := J) (fun q => Le q t)
+  mul_upper_elim (I := I) (J := J) (fun q => Le q t)
     (h _ _ (mem_lower I) (mem_lower J)) (h _ _ (mem_lower I) (mem_upper J))
     (h _ _ (mem_upper I) (mem_lower J)) (h _ _ (mem_upper I) (mem_upper J))
 
 /-- A product has its endpoints in order, whatever its factors are. -/
 theorem ordered_mul (I J : RatioInterval) : Ordered (mul I J) :=
-  have h := mul_mem (mem_lower I) (mem_lower J)
+  have h := mul_between (mem_lower I) (mem_lower J)
   FiniteRatio.le_trans h.left h.right
 
 end Omega.RatioInterval

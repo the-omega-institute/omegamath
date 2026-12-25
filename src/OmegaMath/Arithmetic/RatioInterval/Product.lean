@@ -11,7 +11,8 @@ public import OmegaMath.Arithmetic.RatioInterval.Corner
 Omega original.
 
 The laws of the product of intervals of exact ratios: overlap, commutativity, associativity,
-negatives, units, monotonicity and distributivity.
+negatives, units and monotonicity. A product with a sum lies in the sum of the products, and the two
+agree for all ordered summands exactly when the common factor is a point.
 -/
 
 noncomputable section
@@ -27,16 +28,17 @@ open FiniteRatio (equivalent_refl equivalent_symm equivalent_trans)
 theorem overlap_mul {I I' J J' : RatioInterval} (h : Overlap I I') (k : Overlap J J') :
     Overlap (mul I J) (mul I' J') :=
   Exists.elim (common_point h) (fun _ hx => Exists.elim (common_point k) (fun _ hy =>
-    have p := mul_mem hx.left hy.left
-    have q := mul_mem hx.right hy.right
+    have p := mul_between hx.left hy.left
+    have q := mul_between hx.right hy.right
     And.intro (FiniteRatio.le_trans p.left q.right) (FiniteRatio.le_trans q.left p.right)))
 
 private theorem mul_comm_inside (I J : RatioInterval) : Inside (mul I J) (mul J I) :=
   And.intro
-    (le_lower (fun x y hx hy =>
-      FiniteRatio.le_congr (equivalent_refl _) (FiniteRatio.mul_comm y x) (mul_mem hy hx).left))
-    (upper_le (fun x y hx hy =>
-      FiniteRatio.le_congr (FiniteRatio.mul_comm y x) (equivalent_refl _) (mul_mem hy hx).right))
+    (le_mul_lower (fun x y hx hy =>
+      FiniteRatio.le_congr (equivalent_refl _) (FiniteRatio.mul_comm y x) (mul_between hy hx).left))
+    (mul_upper_le (fun x y hx hy =>
+      FiniteRatio.le_congr (FiniteRatio.mul_comm y x) (equivalent_refl _)
+        (mul_between hy hx).right))
 
 /-- The product of intervals is commutative. -/
 theorem mul_comm (I J : RatioInterval) : Same (mul I J) (mul J I) :=
@@ -47,21 +49,21 @@ private theorem neg_mul_inside (I J : RatioInterval) :
   have e (x y : FiniteRatio) : Equivalent (x.neg.mul y).neg (x.mul y) :=
     equivalent_trans (FiniteRatio.neg_congr (FiniteRatio.neg_mul x y)) (FiniteRatio.neg_neg _)
   And.intro
-    (le_lower (fun x y hx hy => FiniteRatio.le_congr (equivalent_refl _) (e x y)
-      (FiniteRatio.neg_le_neg (mul_mem (mem_of_neg hx) hy).right)))
-    (upper_le (fun x y hx hy => FiniteRatio.le_congr (e x y) (equivalent_refl _)
-      (FiniteRatio.neg_le_neg (mul_mem (mem_of_neg hx) hy).left)))
+    (le_mul_lower (fun x y hx hy => FiniteRatio.le_congr (equivalent_refl _) (e x y)
+      (FiniteRatio.neg_le_neg (mul_between (mem_of_neg hx) hy).right)))
+    (mul_upper_le (fun x y hx hy => FiniteRatio.le_congr (e x y) (equivalent_refl _)
+      (FiniteRatio.neg_le_neg (mul_between (mem_of_neg hx) hy).left)))
 
 private theorem inside_neg_mul (I J : RatioInterval) :
     Inside (neg (mul I J)) (mul (neg I) J) :=
   have low : Le (mul I J).upper (mul (neg I) J).lower.neg :=
-    upper_le (fun x y hx hy =>
+    mul_upper_le (fun x y hx hy =>
       FiniteRatio.le_of_neg_le_neg (FiniteRatio.le_congr (equivalent_symm (FiniteRatio.neg_neg _))
-        (FiniteRatio.neg_mul x y) (mul_mem (mem_neg_iff.mpr hx) hy).left))
+        (FiniteRatio.neg_mul x y) (mul_between (mem_neg_iff.mpr hx) hy).left))
   have high : Le (mul (neg I) J).upper.neg (mul I J).lower :=
-    le_lower (fun x y hx hy =>
+    le_mul_lower (fun x y hx hy =>
       FiniteRatio.le_of_neg_le_neg (FiniteRatio.le_congr (FiniteRatio.neg_mul x y)
-        (equivalent_symm (FiniteRatio.neg_neg _)) (mul_mem (mem_neg_iff.mpr hx) hy).right))
+        (equivalent_symm (FiniteRatio.neg_neg _)) (mul_between (mem_neg_iff.mpr hx) hy).right))
   And.intro
     (FiniteRatio.le_congr (FiniteRatio.neg_neg _) (equivalent_refl _) (FiniteRatio.neg_le_neg low))
     (FiniteRatio.le_congr (equivalent_refl _) (FiniteRatio.neg_neg _) (FiniteRatio.neg_le_neg high))
@@ -75,8 +77,8 @@ theorem zero_mul (I : RatioInterval) : Same (mul (point zero) I) (point zero) :=
   have l := FiniteRatio.zero_mul I.lower
   have u := FiniteRatio.zero_mul I.upper
   And.intro
-    (lower_elim (I := point zero) (J := I) (fun q => Equivalent q zero) l u l u)
-    (upper_elim (I := point zero) (J := I) (fun q => Equivalent q zero) l u l u)
+    (mul_lower_elim (I := point zero) (J := I) (fun q => Equivalent q zero) l u l u)
+    (mul_upper_elim (I := point zero) (J := I) (fun q => Equivalent q zero) l u l u)
 
 /-- Multiplication by `[1, 1]` fixes an interval exactly when its endpoints are in order. -/
 theorem one_mul_iff (I : RatioInterval) : Iff (Same (mul (point one) I) I) (Ordered I) :=
@@ -90,19 +92,19 @@ theorem one_mul_iff (I : RatioInterval) : Iff (Same (mul (point one) I) I) (Orde
       have ul := FiniteRatio.le_congr (equivalent_symm el) (equivalent_refl _) h
       have uu := FiniteRatio.le_of_equivalent eu
       same_of_inside
-        (And.intro (lower_elim (I := point one) (J := I) (Le I.lower) ll lu ll lu)
-          (upper_elim (I := point one) (J := I) (fun q => Le q I.upper) ul uu ul uu))
+        (And.intro (mul_lower_elim (I := point one) (J := I) (Le I.lower) ll lu ll lu)
+          (mul_upper_elim (I := point one) (J := I) (fun q => Le q I.upper) ul uu ul uu))
         (And.intro
           (FiniteRatio.le_congr (equivalent_refl _) el
-            (lower_le_corners (point one) I).left.left)
+            (mul_lower_le_corners (point one) I).left.left)
           (FiniteRatio.le_congr eu (equivalent_refl _)
-            (corners_le_upper (point one) I).left.right)))
+            (corners_le_mul_upper (point one) I).left.right)))
 
 /-- If the points of `I` and `J` are points of `I'` and `J'`, then `I · J` lies in `I' · J'`. -/
 theorem mul_inside_of_hull {I I' J J' : RatioInterval} (h : ∀ x, Mem x I → Mem x I')
     (k : ∀ y, Mem y J → Mem y J') : Inside (mul I J) (mul I' J') :=
-  And.intro (le_lower (fun x y hx hy => (mul_mem (h x hx) (k y hy)).left))
-    (upper_le (fun x y hx hy => (mul_mem (h x hx) (k y hy)).right))
+  And.intro (le_mul_lower (fun x y hx hy => (mul_between (h x hx) (k y hy)).left))
+    (mul_upper_le (fun x y hx hy => (mul_between (h x hx) (k y hy)).right))
 
 /-- The product is monotone: ordered factors lying in larger intervals have a product lying in
 the product of the larger intervals. -/
@@ -124,8 +126,8 @@ theorem mul_add_inside (I J K : RatioInterval) :
         (Le (x.mul (y.add z)) (add (mul I J) (mul I K)).upper) :=
     have e : Equivalent ((x.mul y).add (x.mul z)) (x.mul (y.add z)) :=
       equivalent_symm (rationalRingLaws.mul_add x y z)
-    have p := mul_mem hx hy
-    have q := mul_mem hx hz
+    have p := mul_between hx hy
+    have q := mul_between hx hz
     And.intro (FiniteRatio.le_congr (equivalent_refl _) e (FiniteRatio.add_le_add p.left q.left))
       (FiniteRatio.le_congr e (equivalent_refl _) (FiniteRatio.add_le_add p.right q.right))
   have ll := corner (mem_lower I) (mem_lower J) (mem_lower K)
@@ -133,9 +135,9 @@ theorem mul_add_inside (I J K : RatioInterval) :
   have ul := corner (mem_upper I) (mem_lower J) (mem_lower K)
   have uu := corner (mem_upper I) (mem_upper J) (mem_upper K)
   And.intro
-    (lower_elim (I := I) (J := add J K) (Le (add (mul I J) (mul I K)).lower)
+    (mul_lower_elim (I := I) (J := add J K) (Le (add (mul I J) (mul I K)).lower)
       ll.left lu.left ul.left uu.left)
-    (upper_elim (I := I) (J := add J K) (fun q => Le q (add (mul I J) (mul I K)).upper)
+    (mul_upper_elim (I := I) (J := add J K) (fun q => Le q (add (mul I J) (mul I K)).upper)
       ll.right lu.right ul.right uu.right)
 
 /-- `I · (J + K)` and `I · J + I · K` overlap. -/
@@ -154,9 +156,9 @@ private theorem point_mul_of_nonneg {I J : RatioInterval} (p : Equivalent I.lowe
   have l := FiniteRatio.le_refl (I.lower.mul J.lower)
   have u := FiniteRatio.le_refl (I.lower.mul J.upper)
   And.intro
-    (lower_elim (I := I) (J := J) (Le (I.lower.mul J.lower)) l g
+    (mul_lower_elim (I := I) (J := J) (Le (I.lower.mul J.lower)) l g
       (FiniteRatio.le_of_equivalent r) (FiniteRatio.le_congr (equivalent_refl _) r g))
-    (upper_elim (I := I) (J := J) (fun q => Le q (I.lower.mul J.upper))
+    (mul_upper_elim (I := I) (J := J) (fun q => Le q (I.lower.mul J.upper))
       g u (FiniteRatio.le_congr r (equivalent_refl _) g) (FiniteRatio.ge_of_equivalent r))
 
 private theorem point_mul_of_nonpos {I J : RatioInterval} (p : Equivalent I.lower I.upper)
@@ -168,9 +170,9 @@ private theorem point_mul_of_nonpos {I J : RatioInterval} (p : Equivalent I.lowe
   have l := FiniteRatio.le_refl (I.lower.mul J.lower)
   have u := FiniteRatio.le_refl (I.lower.mul J.upper)
   And.intro
-    (lower_elim (I := I) (J := J) (Le (I.lower.mul J.upper)) g u
+    (mul_lower_elim (I := I) (J := J) (Le (I.lower.mul J.upper)) g u
       (FiniteRatio.le_congr (equivalent_refl _) r g) (FiniteRatio.le_of_equivalent r))
-    (upper_elim (I := I) (J := J) (fun q => Le q (I.lower.mul J.lower))
+    (mul_upper_elim (I := I) (J := J) (fun q => Le q (I.lower.mul J.lower))
       l g (FiniteRatio.ge_of_equivalent r) (FiniteRatio.le_congr r (equivalent_refl _) g))
 
 private theorem point_of_mul_add {I : RatioInterval}
@@ -181,15 +183,15 @@ private theorem point_of_mul_add {I : RatioInterval}
       FiniteRatio.ge_of_equivalent (equivalent_trans
         (FiniteRatio.mul_congr (equivalent_refl x) (FiniteRatio.sub_self one))
         (FiniteRatio.mul_zero x))
-    lower_elim (I := I) (J := add (point one) (point one.neg)) (Le zero)
+    mul_lower_elim (I := I) (J := add (point one) (point one.neg)) (Le zero)
       (e I.lower) (e I.lower) (e I.upper) (e I.upper)
   have gap {x y : FiniteRatio} (hx : Mem x I) (hy : Mem y I) : Le y x :=
     have ex : Equivalent (x.mul one) x := rationalRingLaws.mul_one x
     have ey : Equivalent (y.mul one.neg) y.neg :=
       equivalent_trans (FiniteRatio.mul_neg y one)
         (FiniteRatio.neg_congr (rationalRingLaws.mul_one y))
-    have s := FiniteRatio.add_le_add (mul_mem hx (mem_lower (point one))).left
-      (mul_mem hy (mem_lower (point one.neg))).left
+    have s := FiniteRatio.add_le_add (mul_between hx (mem_lower (point one))).left
+      (mul_between hy (mem_lower (point one.neg))).left
     FiniteRatio.sub_nonneg_iff.mp (FiniteRatio.le_congr (equivalent_refl _)
       (FiniteRatio.add_congr ex ey)
       (FiniteRatio.le_trans (FiniteRatio.le_congr (equivalent_refl _) h.left nonneg) s))
@@ -206,8 +208,8 @@ theorem mul_add_same_iff (I : RatioInterval) :
       have d (z w : FiniteRatio) :
           Equivalent (I.lower.mul (z.add w)) ((I.lower.mul z).add (I.lower.mul w)) :=
         rationalRingLaws.mul_add I.lower z w
-      have low := mul_mem (mem_lower I) (mem_lower (add J K))
-      have high := mul_mem (mem_lower I) (mem_upper (add J K))
+      have low := mul_between (mem_lower I) (mem_lower (add J K))
+      have high := mul_between (mem_lower I) (mem_upper (add J K))
       same_of_inside (mul_add_inside I J K) (Or.elim (FiniteRatio.le_total zero I.lower)
         (fun s =>
           have j := point_mul_of_nonneg p oJ s
@@ -236,15 +238,15 @@ private theorem assoc_inside (I J K : RatioInterval) :
       P r (x.mul y) :=
     have e : Equivalent (x.mul (y.mul r)) ((x.mul y).mul r) :=
       equivalent_symm (rationalRingLaws.mul_assoc x y r)
-    have h := mul_mem hx (mem_mul hy hr)
+    have h := mul_between hx (mem_mul hy hr)
     And.intro (FiniteRatio.le_congr (equivalent_refl _) e h.left)
       (FiniteRatio.le_congr e (equivalent_refl _) h.right)
   have lower {r : FiniteRatio} (hr : Mem r K) : P r (mul I J).lower :=
-    lower_elim (I := I) (J := J) (P r)
+    mul_lower_elim (I := I) (J := J) (P r)
       (corner hr (mem_lower I) (mem_lower J)) (corner hr (mem_lower I) (mem_upper J))
       (corner hr (mem_upper I) (mem_lower J)) (corner hr (mem_upper I) (mem_upper J))
   have upper {r : FiniteRatio} (hr : Mem r K) : P r (mul I J).upper :=
-    upper_elim (I := I) (J := J) (P r)
+    mul_upper_elim (I := I) (J := J) (P r)
       (corner hr (mem_lower I) (mem_lower J)) (corner hr (mem_lower I) (mem_upper J))
       (corner hr (mem_upper I) (mem_lower J)) (corner hr (mem_upper I) (mem_upper J))
   have ll := lower (mem_lower K)
@@ -252,9 +254,9 @@ private theorem assoc_inside (I J K : RatioInterval) :
   have ul := upper (mem_lower K)
   have uu := upper (mem_upper K)
   And.intro
-    (lower_elim (I := mul I J) (J := K) (Le (mul I (mul J K)).lower)
+    (mul_lower_elim (I := mul I J) (J := K) (Le (mul I (mul J K)).lower)
       ll.left lu.left ul.left uu.left)
-    (upper_elim (I := mul I J) (J := K) (fun q => Le q (mul I (mul J K)).upper)
+    (mul_upper_elim (I := mul I J) (J := K) (fun q => Le q (mul I (mul J K)).upper)
       ll.right lu.right ul.right uu.right)
 
 private theorem mul_reverse (I J K : RatioInterval) :

@@ -37,7 +37,7 @@ theorem modulus_add {I J : Nat → RatioInterval} {μ ν : FiniteRatio → Nat} 
 
 /-- From the index `μ (ε / (2 A))` on, `A` times the absolute width is at most `ε / 2`. For `A = 0`
 that index carries no information, and the product is zero. -/
-theorem mul_abs_width_le_half {I : Nat → RatioInterval} {μ : FiniteRatio → Nat}
+private theorem mul_abs_width_le_half {I : Nat → RatioInterval} {μ : FiniteRatio → Nat}
     (hI : Modulus μ I) {A ε : FiniteRatio} (hA : Le zero A) (hε : Lt zero ε) {k : Nat}
     (hk : Nat.le (μ (ε.mul (A.add A).inv)) k) : Le (A.mul (I k).width.abs) ε.half :=
   (FiniteRatio.equivalent_or_lt_of_le hA).elim

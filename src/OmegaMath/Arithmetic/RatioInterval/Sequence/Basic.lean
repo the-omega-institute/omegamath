@@ -45,7 +45,7 @@ def Overlap (I J : Nat → RatioInterval) : Prop := ∀ k, RatioInterval.Overlap
 /-- Every interval has its endpoints in order. -/
 def Ordered (I : Nat → RatioInterval) : Prop := ∀ k, RatioInterval.Ordered (I k)
 
-/-- Later intervals lie inside earlier ones. -/
+/-- Later intervals lie inside earlier ones, in the sense of `Inside`. -/
 def Nested (I : Nat → RatioInterval) : Prop := ∀ k m, Nat.le k m → Inside (I m) (I k)
 
 /-- Every ratio strictly below a lower endpoint, or strictly above an upper endpoint, stays so from

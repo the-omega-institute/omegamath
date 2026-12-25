@@ -44,7 +44,7 @@ theorem magnitude_le_of_inside {I J : RatioInterval} (o : Ordered I) (h : Inside
     (abs_le_magnitude (mem_of_inside o h (mem_upper I)))
 
 /-- An endpoint of an interval is a point of it. -/
-theorem mem_end {x : FiniteRatio} {I : RatioInterval}
+private theorem mem_end {x : FiniteRatio} {I : RatioInterval}
     (h : Or (Eq x I.lower) (Eq x I.upper)) : Mem x I :=
   h.elim (fun e => Eq.subst (motive := fun t => Mem t I) e.symm (mem_lower I))
     (fun e => Eq.subst (motive := fun t => Mem t I) e.symm (mem_upper I))
@@ -74,8 +74,8 @@ theorem magnitude_mul (I J : RatioInterval) :
   have ul := small (mem_upper I) (mem_lower J)
   have uu := small (mem_upper I) (mem_upper J)
   FiniteRatio.le_antisymm
-    (FiniteRatio.max_le (lower_elim (I := I) (J := J) (fun z => Le z.abs m) ll lu ul uu)
-      (upper_elim (I := I) (J := J) (fun z => Le z.abs m) ll lu ul uu))
+    (FiniteRatio.max_le (mul_lower_elim (I := I) (J := J) (fun z => Le z.abs m) ll lu ul uu)
+      (mul_upper_elim (I := I) (J := J) (fun z => Le z.abs m) ll lu ul uu))
     ((magnitude_attained I).elim (fun x hx => (magnitude_attained J).elim (fun y hy =>
       Eq.subst (motive := fun t => Le (t.mul (magnitude J)) (magnitude (mul I J))) hx.right.symm
         (Eq.subst (motive := fun t => Le (x.abs.mul t) (magnitude (mul I J))) hy.right.symm
@@ -110,9 +110,9 @@ private theorem abs_width_mul_le_of_corners {I J : RatioInterval} {m : FiniteRat
   have u {K : RatioInterval} : Or (Eq K.upper K.lower) (Eq K.upper K.upper) := Or.inr rfl
   have low : ∀ x y, Or (Eq x I.lower) (Eq x I.upper) → Or (Eq y J.lower) (Eq y J.upper) →
       Le ((x.mul y).sub (mul I J).lower).abs m := fun x y hx hy =>
-    lower_elim (I := I) (J := J) (fun w => Le ((x.mul y).sub w).abs m)
+    mul_lower_elim (I := I) (J := J) (fun w => Le ((x.mul y).sub w).abs m)
       (h _ _ _ _ hx hy l l) (h _ _ _ _ hx hy l u) (h _ _ _ _ hx hy u l) (h _ _ _ _ hx hy u u)
-  upper_elim (I := I) (J := J) (fun z => Le (z.sub (mul I J).lower).abs m)
+  mul_upper_elim (I := I) (J := J) (fun z => Le (z.sub (mul I J).lower).abs m)
     (low _ _ l l) (low _ _ l u) (low _ _ u l) (low _ _ u u)
 
 /-- The width of a product is at most the magnitude of each factor times the absolute width of the
@@ -308,8 +308,8 @@ theorem width_mul (I J : RatioInterval) :
                 (fun hq => move hp.left hq.left hp.right hq.right (flip d1))))))
     have spread : ∀ {x y x' y'}, Mem x I → Mem y J → Mem x' I → Mem y' J →
         Le ((x.mul y).sub (x'.mul y')).abs (width (mul I J)) := fun {x y x' y'} hx hy hx' hy' =>
-      have m := mul_mem hx hy
-      have m' := mul_mem hx' hy'
+      have m := mul_between hx hy
+      have m' := mul_between hx' hy'
       FiniteRatio.max_le (FiniteRatio.add_le_add m.right (FiniteRatio.neg_le_neg m'.left))
         (FiniteRatio.le_congr (R.symm (FiniteRatio.neg_sub (x.mul y) (x'.mul y'))) (R.refl _)
           (FiniteRatio.add_le_add m'.right (FiniteRatio.neg_le_neg m.left)))

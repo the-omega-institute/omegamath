@@ -257,7 +257,8 @@ theorem abs_mul_sub_mul_le {p q p' q' ε M N : FiniteRatio} (h : Le ε one) (hp 
   let R := rationalRingLaws
   have he : Le zero ε := le_trans (abs_nonneg _) dp
   have hp' : Le p'.abs (M.add one) :=
-    le_trans (ge_of_equivalent (abs_congr (add_sub_cancel p p')))
+    le_trans (ge_of_equivalent (abs_congr
+      (R.trans (R.add_comm p (p'.sub p)) (sub_add_cancel p' p))))
       (le_trans (abs_add_le p (p'.sub p)) (add_le_add hp (le_trans dp h)))
   have first : Le (p'.mul (q'.sub q)).abs (ε.mul (M.add one)) :=
     le_trans (le_of_equivalent (R.trans (abs_mul p' (q'.sub q)) (R.mul_comm _ _)))

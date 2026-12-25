@@ -10,8 +10,8 @@ public import OmegaMath.Matrix.LagrangeSchur.Order
 Omega original.
 
 The order of exact finite ratios: a total preorder compatible with cross-multiplication
-equivalence, and the laws of an ordered field. The first two sections collect the identities of
-sums, differences and products on which the bounds rest.
+equivalence, and the laws of an ordered field. The first three sections collect the congruences
+and the identities of sums, differences and products on which the bounds rest.
 -/
 
 noncomputable section
@@ -87,16 +87,27 @@ theorem sub_add_sub_cancel (a b c : FiniteRatio) :
   equivalent_trans (rationalRingLaws.add_assoc a b.neg (b.sub c))
     (add_congr (equivalent_refl a) (neg_add_cancel_left b c.neg))
 
-/-- Adding a difference to its subtrahend gives the minuend. -/
-theorem add_sub_cancel (x y : FiniteRatio) : Equivalent (x.add (y.sub x)) y :=
+/-- Subtracting a ratio and then adding it changes nothing. -/
+theorem sub_add_cancel (x y : FiniteRatio) : Equivalent ((x.sub y).add y) x :=
   let R := rationalRingLaws
-  R.trans (R.add_congr (R.refl x) (R.add_comm y x.neg))
-    (R.trans (R.symm (R.add_assoc x x.neg y))
-      (R.trans (R.add_congr (R.add_neg x) (R.refl y)) (R.zero_add y)))
+  R.trans (R.add_comm (x.sub y) y)
+    (R.trans (R.add_congr (R.refl y) (R.add_comm x y.neg))
+      (R.trans (R.symm (R.add_assoc y y.neg x))
+        (R.trans (R.add_congr (R.add_neg y) (R.refl x)) (R.zero_add x))))
+
+/-- Adding a ratio and then subtracting it changes nothing. -/
+theorem add_sub_cancel (x y : FiniteRatio) : Equivalent ((x.add y).sub y) x :=
+  let R := rationalRingLaws
+  R.trans (R.add_assoc x y y.neg)
+    (R.trans (R.add_congr (R.refl x) (R.add_neg y)) (R.add_zero x))
+
+/-- Adding a difference to its subtrahend gives the minuend. -/
+private theorem add_sub_minuend (x y : FiniteRatio) : Equivalent (x.add (y.sub x)) y :=
+  equivalent_trans (rationalRingLaws.add_comm x (y.sub x)) (sub_add_cancel y x)
 
 /-- Subtracting a difference from its minuend gives the subtrahend. -/
 theorem sub_sub_self (x y : FiniteRatio) : Equivalent (x.sub (x.sub y)) y :=
-  equivalent_trans (add_congr (equivalent_refl x) (neg_sub x y)) (add_sub_cancel x y)
+  equivalent_trans (add_congr (equivalent_refl x) (neg_sub x y)) (add_sub_minuend x y)
 
 /-- Subtracting the first term from a sum leaves the second. -/
 theorem add_sub_cancel_left (x y : FiniteRatio) : Equivalent ((x.add y).sub x) y :=
@@ -176,7 +187,7 @@ theorem le_congr {x x' y y' : FiniteRatio} (hx : Equivalent x x') (hy : Equivale
   (IntRatio.le_congr (x := x.toRatio) (y := x'.toRatio) (z := y.toRatio) (w := y'.toRatio)
     hx hy).mp h
 
-/-- The order of two ratios is decided by the sign of an integer. -/
+/-- The order of ratios is decidable. -/
 theorem le_or_not_le (x y : FiniteRatio) : Or (Le x y) (Not (Le x y)) :=
   have sign : ∀ z : Int, Or (Int.NonNeg z) (Not (Int.NonNeg z)) := fun z =>
     Int.rec (motive := fun z => Or (Int.NonNeg z) (Not (Int.NonNeg z)))
@@ -316,16 +327,16 @@ theorem neg_of_neg_pos {x : FiniteRatio} (h : Lt zero x.neg) : Lt x zero :=
 /-- A ratio is at most a difference exactly when its sum with the subtrahend is at most the
 minuend. -/
 theorem le_sub_iff_add_le {x y e : FiniteRatio} : Iff (Le e (y.sub x)) (Le (x.add e) y) :=
-  Iff.intro (fun h => le_congr (equivalent_refl _) (add_sub_cancel x y) (add_le_add_left h x))
+  Iff.intro (fun h => le_congr (equivalent_refl _) (add_sub_minuend x y) (add_le_add_left h x))
     (fun h => le_of_add_le_add_left (z := x)
-      (le_congr (equivalent_refl _) (equivalent_symm (add_sub_cancel x y)) h))
+      (le_congr (equivalent_refl _) (equivalent_symm (add_sub_minuend x y)) h))
 
 /-- A difference is at most a ratio exactly when the minuend is at most the sum of the
 subtrahend and that ratio. -/
 theorem sub_le_iff_le_add {x y e : FiniteRatio} : Iff (Le (y.sub x) e) (Le y (x.add e)) :=
-  Iff.intro (fun h => le_congr (add_sub_cancel x y) (equivalent_refl _) (add_le_add_left h x))
+  Iff.intro (fun h => le_congr (add_sub_minuend x y) (equivalent_refl _) (add_le_add_left h x))
     (fun h => le_of_add_le_add_left (z := x)
-      (le_congr (equivalent_symm (add_sub_cancel x y)) (equivalent_refl _) h))
+      (le_congr (equivalent_symm (add_sub_minuend x y)) (equivalent_refl _) h))
 
 /-- A difference is nonnegative exactly when the subtrahend is at most the minuend. -/
 theorem sub_nonneg_iff {a b : FiniteRatio} : Iff (Le zero (b.sub a)) (Le a b) :=
@@ -503,10 +514,9 @@ theorem inv_inv (x : FiniteRatio) : Equivalent x.inv.inv x :=
     (fun hx => equivalent_symm (equivalent_inv_of_mul_eq_one
       (equivalent_trans (mul_comm x.inv x) (mul_inv_cancel_of_ne hx))))
 
-/-- A ratio whose reciprocal is zero is zero. -/
-theorem equivalent_zero_of_inv_zero {x : FiniteRatio} (h : Equivalent x.inv zero) :
-    Equivalent x zero :=
-  equivalent_trans (equivalent_symm (inv_inv x)) (inv_zero h)
+/-- A reciprocal is zero exactly when the ratio is. -/
+theorem inv_eq_zero_iff {x : FiniteRatio} : Iff (Equivalent x.inv zero) (Equivalent x zero) :=
+  Iff.intro (fun h => equivalent_trans (equivalent_symm (inv_inv x)) (inv_zero h)) inv_zero
 
 /-- The reciprocal of a negative is the negative of the reciprocal. -/
 theorem inv_neg (x : FiniteRatio) : Equivalent x.neg.inv x.inv.neg :=

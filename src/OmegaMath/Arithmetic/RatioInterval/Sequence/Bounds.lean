@@ -12,8 +12,8 @@ public import OmegaMath.Arithmetic.RatioInterval.Margin
 /-!
 Omega original.
 
-Sequences of intervals that keep their bounds. Nested sequences do, negatives, sums and products
-of ordered sequences inherit the property, and for products the order cannot be dropped.
+Sequences of intervals that keep their bounds. Nested sequences do, negatives and sums inherit
+the property, and so do products of ordered sequences, where the order cannot be dropped.
 -/
 
 noncomputable section
@@ -99,8 +99,8 @@ theorem keeps_add {I J : Nat → RatioInterval} (hI : Keeps I) (hJ : Keeps J) :
 
 /-! ### Products -/
 
-/-- From some index on, the intervals of a sequence that keeps its bounds lie in any enlargement of
-the interval at a given index. -/
+/-- From some index on, the intervals of a sequence that keeps its bounds lie inside the interval
+at a given index widened by any positive `ε`, in the sense of `Inside`. -/
 theorem eventually_inside {I : Nat → RatioInterval} (h : Keeps I) (k : Nat) {ε : FiniteRatio}
     (he : Lt zero ε) :
     Exists (fun N => ∀ m, Nat.le N m → Inside (I m) ((I k).widen ε)) :=
@@ -126,11 +126,11 @@ theorem eventually_mul_inside {I J : Nat → RatioInterval} (hI : Keeps I) (oI :
 theorem keeps_mul {I J : Nat → RatioInterval} (hI : Keeps I) (oI : Ordered I) (hJ : Keeps J)
     (oJ : Ordered J) : Keeps (mul I J) :=
   fun k _ => And.intro
-    (fun hx => (lower_margin (I k) (J k) (lt_iff_not_le.mpr hx)).elim
+    (fun hx => (mul_lower_margin (I k) (J k) (lt_iff_not_le.mpr hx)).elim
       (fun _ w => (eventually_mul_inside hI oI hJ oJ k w.left).elim (fun N hN =>
         Exists.intro N (fun m hm => lt_iff_not_le.mp
           (FiniteRatio.lt_of_lt_of_le w.right (hN m hm).left)))))
-    (fun hx => (upper_margin (I k) (J k) (lt_iff_not_le.mpr hx)).elim
+    (fun hx => (mul_upper_margin (I k) (J k) (lt_iff_not_le.mpr hx)).elim
       (fun _ w => (eventually_mul_inside hI oI hJ oJ k w.left).elim (fun N hN =>
         Exists.intro N (fun m hm => lt_iff_not_le.mp
           (FiniteRatio.lt_of_le_of_lt (hN m hm).right w.right)))))
@@ -161,12 +161,12 @@ private theorem one_mul_reversed_not_keeps {x y : FiniteRatio} (hxy : Lt x y) :
   have ey : Le x (one.mul y) := FiniteRatio.le_trans hxy.left
     (FiniteRatio.ge_of_equivalent (FiniteRatio.one_mul y))
   have start : Le x (mul (const one) (reversed x y) Nat.zero).lower :=
-    lower_elim (I := point one) (J := ⟨y, x⟩) (Le x) ey ex ey ex
+    mul_lower_elim (I := point one) (J := ⟨y, x⟩) (Le x) ey ex ey ex
   ((h Nat.zero (x.sub one)).left (lt_iff_not_le.mp (FiniteRatio.lt_of_lt_of_le
     (FiniteRatio.sub_lt_of_pos FiniteRatio.zero_lt_one x) start))).elim (fun N hN =>
       hN N.succ (Nat.le_succ N) (FiniteRatio.le_congr (equivalent_refl _)
         (FiniteRatio.one_mul (x.sub one))
-        (lower_le_corners (point one) ⟨y.add one, x.sub one⟩).left.right))
+        (mul_lower_le_corners (point one) ⟨y.add one, x.sub one⟩).left.right))
 
 /-- Products need ordered factors. Every interval with its endpoints in the wrong order begins a
 nested sequence, which keeps its bounds, whose product with `1` is not nested and does not keep its

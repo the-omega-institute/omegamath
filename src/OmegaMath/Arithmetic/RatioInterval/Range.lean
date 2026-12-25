@@ -57,7 +57,7 @@ theorem exists_mul_of_mem_scale {e z : FiniteRatio} {J : RatioInterval}
       (equivalent_symm (equivalent_trans
         (FiniteRatio.mul_congr (equivalent_symm (FiniteRatio.inv_inv e)) (equivalent_refl _))
         (FiniteRatio.inv_mul_cancel_left
-          (fun g => ne (FiniteRatio.equivalent_zero_of_inv_zero g)) z)))))
+          (fun g => ne (FiniteRatio.inv_eq_zero_iff.mp g)) z)))))
 
 /-- `z` is the product of a point of `I` and a point of `J`. -/
 private def IsProduct (I J : RatioInterval) (z : FiniteRatio) : Prop :=
@@ -99,11 +99,11 @@ private theorem product_of_between {I J : RatioInterval} {z : FiniteRatio}
       (And.intro hx (And.intro hy (FiniteRatio.le_antisymm above below))))
   have start : Le (I.lower.mul J.lower) z → IsProduct I J z := fun ll =>
     step lowerI (fun lu => step lowerJ (fun ul => step upperI (fun uu =>
-      upper_elim (I := I) (J := J) (fun q => Le z q → IsProduct I J z)
+      mul_upper_elim (I := I) (J := J) (fun q => Le z q → IsProduct I J z)
         (corner (mem_lower I) (mem_lower J) ll) (corner (mem_lower I) (mem_upper J) lu)
         (corner (mem_upper I) (mem_lower J) ul) (corner (mem_upper I) (mem_upper J) uu)
         hu) ul) ll) ll
-  lower_elim (I := I) (J := J) (fun q => Le q z → IsProduct I J z)
+  mul_lower_elim (I := I) (J := J) (fun q => Le q z → IsProduct I J z)
     start (step_back lowerI start) (step_back lowerJ start)
     (step_back upperJ (step_back lowerI start)) hl
 
@@ -115,7 +115,7 @@ theorem mul_range (I J : RatioInterval) (z : FiniteRatio) :
         And (Mem x I) (And (Mem y J) (Equivalent z (x.mul y)))))) :=
   Iff.intro (fun h => product_of_between h.left h.right)
     (fun h => Exists.elim h (fun _ hx => Exists.elim hx (fun _ g =>
-      have m := mul_mem g.left g.right.left
+      have m := mul_between g.left g.right.left
       have e := equivalent_symm g.right.right
       And.intro (FiniteRatio.le_congr (equivalent_refl _) e m.left)
         (FiniteRatio.le_congr e (equivalent_refl _) m.right))))
