@@ -7,6 +7,7 @@ prelude
 import all OmegaInit.Prelude
 public import OmegaMath.Algebra.BigOperators.RangeBilinear
 public import OmegaMath.Algebra.QuadraticExt.Polynomial
+import OmegaMath.Matrix.CubicTrace
 
 /-!
 Omega original.
@@ -64,6 +65,18 @@ theorem product_congr (n : Nat) {M M' N N' : Nat → Nat → A}
 theorem trace_congr (n : Nat) {M N : Nat → Nat → A} (h : ∀ i j, r.eqv (M i j) (N i j)) :
     r.eqv (trace r n M) (trace r n N) :=
   RangeRing.sum_congr r law _ _ (fun i => h i i) n
+
+/-- Matrix multiplication is associative. -/
+theorem product_assoc (n : Nat) (L M N : Nat → Nat → A) (i j : Nat) :
+    r.eqv (product r n (product r n L M) N i j) (product r n L (product r n M N) i j) :=
+  let f := fun k l => r.mul (r.mul (L i l) (M l k)) (N k j)
+  law.trans (RangeRing.sum_congr r law _ (fun k => sumRange r.zero r.add (f k) n)
+      (fun k => law.symm (RangeRing.sum_mul_right r law (fun l => r.mul (L i l) (M l k))
+        (N k j) n)) n)
+    (law.trans (Matrix.CubicTrace.sum_swap r law f n n)
+      (RangeRing.sum_congr r law _ _ (fun l => law.trans
+        (RangeRing.sum_congr r law _ _ (fun k => law.mul_assoc (L i l) (M l k) (N k j)) n)
+        (RangeBilinear.sum_mul_left r law (L i l) (fun k => r.mul (M l k) (N k j)) n)) n))
 
 /-- The product of two matrices of rank one is `(s uvᵀ)(t wzᵀ) = st⟨v,w⟩ uzᵀ`. -/
 theorem product_outer (n : Nat) (s t : A) (u v w z : Nat → A) (i j : Nat) :

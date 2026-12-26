@@ -6,6 +6,7 @@ module
 prelude
 import all OmegaInit.Data.Int.Basic
 import all OmegaInit.Prelude
+import OmegaMath.Arithmetic.Euclidean.Division
 public import OmegaMath.Geometry.SphericalLaws
 public import OmegaMath.Geometry.BargmannGram.SquareLaw
 import OmegaMath.Geometry.BargmannGram.Fractions
@@ -24,10 +25,6 @@ noncomputable section
 namespace Omega.Geometry.SphericalLaws
 
 open BargmannGram
-
-private theorem nat_zero_or (n : Nat) : Or (Eq n Nat.zero) (Not (Eq n Nat.zero)) :=
-  Nat.rec (motive := fun n => Or (Eq n Nat.zero) (Not (Eq n Nat.zero)))
-    (Or.inl rfl) (fun k _ => Or.inr (Nat.succ_ne_zero k)) n
 
 private theorem mul_undefined (x : IntRatio) : Eq (x.mul .undefined) .undefined :=
   IntRatio.rec (motive := fun x => Eq (IntRatio.mul x .undefined) .undefined)
@@ -92,7 +89,7 @@ theorem spread_mul_sub_detGram3 (a b c : Quad4) :
         ((a.normSq.mul b.normSq).mul (c.normSq.mul a.normSq))) :=
   let d := (edgeDenominator a b).mul (edgeDenominator c a)
   let s := Int.square (((a.dot a).mul (b.dot c)).sub ((a.dot b).mul (c.dot a)))
-  (nat_zero_or d).elim
+  Arithmetic.natEq_cases d Nat.zero (fun _ => _)
     (fun h =>
       have product : Eq ((spread a b).mul (spread c a)) .undefined :=
         (Nat.mul_eq_zero.mp h).elim
@@ -190,7 +187,7 @@ private theorem inverse_undefined (x y : IntRatio)
 private theorem degenerate_inverse (a b : Quad4) (y : IntRatio)
     (h : Eq (spreadNumerator a b) Int.zero) :
     IntRatio.Equivalent ((spread a b).mul y).inv .undefined :=
-  (nat_zero_or (edgeDenominator a b)).elim
+  Arithmetic.natEq_cases (edgeDenominator a b) Nat.zero (fun _ => _)
     (fun e => Eq.subst (motive := fun x => IntRatio.Equivalent (IntRatio.mul x y).inv .undefined)
       (spread_undefined a b e).symm True.intro)
     (fun e => inverse_undefined (spread a b) y ((spread_value a b e).trans
@@ -325,7 +322,7 @@ theorem kappa_product_iff (a b c : Quad4) (ha : Not (Eq a Quad4.zero)) :
   have hA := a.normSq_ne_zero ha
   have core : Iff (IntRatio.Equivalent (IntRatio.value oppositeNum opposite) fraction)
       (Target r) :=
-    (nat_zero_or opposite).elim
+    Arithmetic.natEq_cases opposite Nat.zero (fun _ => _)
       (fun h =>
         have parts : And (Eq (p.mul r) Int.zero) (Eq incident Nat.zero) :=
           (Nat.mul_eq_zero.mp h).elim
@@ -381,17 +378,37 @@ theorem spread_pythagorean_iff (a b c : Quad4) (ha : Not (Eq a Quad4.zero)) :
     (fun h => (strip.mpr (law.mpr h)).trans form.symm)
 
 /-- At a right vertex `a`, the opposite spread is the sum of the two side spreads minus their
-product. Only the vertex `a` has to be nonzero. -/
+product. Only the vertex `a` has to be nonzero; if `b` or `c` is zero, both sides are undefined and
+the statement has no numerical content. -/
 theorem rational_spherical_pythagorean_spread (a b c : Quad4) (ha : Not (Eq a Quad4.zero))
     (right : Eq ((a.dot a).mul (b.dot c)) ((a.dot b).mul (a.dot c))) :
     IntRatio.Equivalent (spread b c)
       (((spread a b).add (spread c a)).sub ((spread a b).mul (spread c a))) :=
   (spread_pythagorean_iff a b c ha).mpr (Or.inl right)
 
+/-- At a right vertex of a triangle of three nonzero vectors, the opposite spread and the sum of
+the two side spreads minus their product are both defined, and they are the same rational
+number. -/
+theorem rational_spherical_pythagorean_spread_defined (a b c : Quad4)
+    (ha : Not (Eq a Quad4.zero)) (hb : Not (Eq b Quad4.zero)) (hc : Not (Eq c Quad4.zero))
+    (right : Eq ((a.dot a).mul (b.dot c)) ((a.dot b).mul (a.dot c))) :
+    And (Not (IntRatio.Equivalent (spread b c) .undefined))
+      (And (Not (IntRatio.Equivalent
+          (((spread a b).add (spread c a)).sub ((spread a b).mul (spread c a))) .undefined))
+        (IntRatio.Equivalent (spread b c)
+          (((spread a b).add (spread c a)).sub ((spread a b).mul (spread c a))))) :=
+  have equal := rational_spherical_pythagorean_spread a b c ha right
+  have den := nat_mul_ne_zero (b.normSq_ne_zero hb) (c.normSq_ne_zero hc)
+  have left : Not (IntRatio.Equivalent (spread b c) .undefined) := fun e =>
+    value_defined (spreadNumerator b c) (edgeDenominator b c) den
+      ((spread_value b c den).symm.trans e)
+  And.intro left (And.intro (fun e => left (equal.trans e)) equal)
+
 set_option allowUnsafeReducibility true in
 attribute [local semireducible] Omega.Nat.add Omega.Nat.mul Omega.Int.subNatNat in
 /-- The vertex must be nonzero: the zero vector satisfies the right-angle identity with every
-pair, yet for two equal unit vectors the spread law fails. -/
+pair, yet for two equal unit vectors the opposite spread is zero while the other side is
+undefined. -/
 theorem spread_pythagorean_zero_vertex :
     And (Eq ((Quad4.zero.dot Quad4.zero).mul (Quad4.one.dot Quad4.one))
         ((Quad4.zero.dot Quad4.one).mul (Quad4.zero.dot Quad4.one)))

@@ -198,6 +198,35 @@ theorem overlap_scale (n : Nat) (a b : Nat → FiniteRatio) (k l : FiniteRatio)
         (law.trans (law.one_mul _)
           (law.mul_congr (law.refl p.square) (law.symm (inv_mul x y))))))
 
+/-- The normalized Gram determinant is `⟨a,a⟩⟨b,b⟩⟨c,c⟩ + 2⟨a,b⟩⟨b,c⟩⟨c,a⟩ - ⟨a,b⟩²⟨c,c⟩ -
+⟨b,c⟩²⟨a,a⟩ - ⟨c,a⟩²⟨b,b⟩` over the product of the three squared lengths. -/
+theorem gram_symmetric (n : Nat) (a b c : Nat → FiniteRatio) :
+    (gram n a b c).Equivalent
+      ((GramDeterminant.symmetricValue rationalRing (normSq n a) (normSq n b) (normSq n c)
+        (dot n a b) (dot n b c) (dot n c a)).mul
+        (((normSq n a).mul (normSq n b)).mul (normSq n c)).inv) :=
+  let x := normSq n a
+  let y := normSq n b
+  let z := normSq n c
+  let p := dot n a b
+  let q := dot n b c
+  let s := dot n c a
+  let D := GramDeterminant.det3 rationalRing
+  have cell := fun {e f g h : FiniteRatio} (m : e.Equivalent f) (k : g.Equivalent h) =>
+    law.mul_congr m k
+  have hac := dot_comm n a c
+  have hba := dot_comm n b a
+  have hcb := dot_comm n c b
+  have symmetric : (D x p (dot n a c) (dot n b a) y q s (dot n c b) z).Equivalent
+      (D x p s p y q s q z) :=
+    law.add_congr
+      (law.sub_congr (cell (law.refl x) (law.sub_congr (law.refl (y.mul z))
+          (cell (law.refl q) hcb)))
+        (cell (law.refl p) (law.sub_congr (cell hba (law.refl z)) (law.refl (q.mul s)))))
+      (cell hac (law.sub_congr (cell hba hcb) (law.refl (y.mul s))))
+  have value := law.trans symmetric (GramDeterminant.det3_symmetric rationalRing law x y z p q s)
+  law.mul_congr value (law.refl _)
+
 /-- In every dimension the normalized Gram determinant of three vectors of nonzero length is
 `1 + 2B - (κ(a,b) + κ(b,c) + κ(c,a))`. -/
 theorem gram_closed (n : Nat) (a b c : Nat → FiniteRatio)
@@ -212,23 +241,10 @@ theorem gram_closed (n : Nat) (a b c : Nat → FiniteRatio)
   let p := dot n a b
   let q := dot n b c
   let s := dot n c a
-  let D := GramDeterminant.det3 rationalRing
   have ux := mul_inv_cancel_of_ne ha
   have uy := mul_inv_cancel_of_ne hb
   have uz := mul_inv_cancel_of_ne hc
-  have cell := fun {e f g h : FiniteRatio} (m : e.Equivalent f) (k : g.Equivalent h) =>
-    law.mul_congr m k
-  have hac := dot_comm n a c
-  have hba := dot_comm n b a
-  have hcb := dot_comm n c b
-  have symmetric : (D x p (dot n a c) (dot n b a) y q s (dot n c b) z).Equivalent
-      (D x p s p y q s q z) :=
-    law.add_congr
-      (law.sub_congr (cell (law.refl x) (law.sub_congr (law.refl (y.mul z))
-          (cell (law.refl q) hcb)))
-        (cell (law.refl p) (law.sub_congr (cell hba (law.refl z)) (law.refl (q.mul s)))))
-      (cell hac (law.sub_congr (cell hba hcb) (law.refl (y.mul s))))
-  have value := law.trans symmetric (GramDeterminant.det3_symmetric rationalRing law x y z p q s)
+  have value := gram_symmetric n a b c
   let X := x.mul x.inv
   let Y := y.mul y.inv
   let Z := z.mul z.inv
@@ -275,7 +291,7 @@ theorem gram_closed (n : Nat) (a b c : Nat → FiniteRatio)
     law.trans (law.mul_congr (law.refl t) h) (law.mul_one t)
   have join := fun (t u v : FiniteRatio) => law.mul_congr (law.refl t.square)
     (law.symm (inv_mul u v))
-  law.trans (law.mul_congr value (inv_triple x y z))
+  law.trans (law.trans value (law.mul_congr (law.refl _) (inv_triple x y z)))
     (law.trans split
       (law.sub_congr
         (law.add_congr (law.trans (drop (X.mul Y) uz) (law.trans (drop X uy) ux))
@@ -284,7 +300,48 @@ theorem gram_closed (n : Nat) (a b c : Nat → FiniteRatio)
         (law.add_congr (law.add_congr (law.trans (drop _ uz) (join p x y))
           (law.trans (drop _ ux) (join q y z))) (law.trans (drop _ uy) (join s z x)))))
 
-private theorem normSq_nonneg (n : Nat) (v : Nat → FiniteRatio) : Le zero (normSq n v) :=
+/-- Rational factors other than zero, of either sign, do not change the normalized Gram
+determinant. -/
+theorem gram_scale (n : Nat) (a b c : Nat → FiniteRatio) (k l m : FiniteRatio)
+    (hk : Not (k.Equivalent zero)) (hl : Not (l.Equivalent zero))
+    (hm : Not (m.Equivalent zero)) :
+    (gram n (scale k a) (scale l b) (scale m c)).Equivalent (gram n a b c) :=
+  let N := fun a b c : Nat → FiniteRatio => ((normSq n a).mul (normSq n b)).mul (normSq n c)
+  have length := fun (k : FiniteRatio) (v : Nat → FiniteRatio) =>
+    RangeMatrix.dot_scale rationalRing law n k k v v
+  have degenerate := fun (u v w : Nat → FiniteRatio) (e : (N u v w).Equivalent zero) =>
+    (mul_eq_zero_iff.mpr (Or.inr (inv_zero e)) : (gram n u v w).Equivalent zero)
+  have lengths : (N (scale k a) (scale l b) (scale m c)).Equivalent
+      (((k.square.mul l.square).mul m.square).mul (N a b c)) :=
+    law.trans (law.mul_congr (law.mul_congr (length k a) (length l b)) (length m c))
+      (prove rationalRing law (.cons k.square (.cons l.square (.cons m.square (.cons (normSq n a)
+          (.cons (normSq n b) (.cons (normSq n c) (Variables.nil rationalRing)))))))
+        (((e0.mul e3).mul (e1.mul e4)).mul (e2.mul e5))
+        (((e0.mul e1).mul e2).mul ((e3.mul e4).mul e5)) rfl)
+  (equivalent_or_not (N a b c) zero).elim
+    (fun e => law.trans
+      (degenerate _ _ _ (law.trans lengths (mul_eq_zero_iff.mpr (Or.inr e))))
+      (law.symm (degenerate a b c e)))
+    (fun h =>
+      have ha := fun e => h (mul_eq_zero_iff.mpr (Or.inl (mul_eq_zero_iff.mpr (Or.inl e))))
+      have hb := fun e => h (mul_eq_zero_iff.mpr (Or.inl (mul_eq_zero_iff.mpr (Or.inr e))))
+      have hc := fun e => h (mul_eq_zero_iff.mpr (Or.inr e))
+      have nonzero := fun (k : FiniteRatio) (v : Nat → FiniteRatio)
+          (hk : Not (k.Equivalent zero)) (hv : Not ((normSq n v).Equivalent zero))
+          (e : (normSq n (scale k v)).Equivalent zero) =>
+        (mul_eq_zero_iff.mp (law.trans (law.symm (length k v)) e)).elim
+          (fun e => (mul_eq_zero_iff.mp e).elim hk hk) hv
+      law.trans (gram_closed n _ _ _ (nonzero k a hk ha) (nonzero l b hl hb) (nonzero m c hm hc))
+        (law.trans
+          (law.sub_congr
+            (law.add_congr (law.refl one)
+              (law.mul_congr (law.refl rationalRing.two) (loop_scale n a b c k l m hk hl hm)))
+            (law.add_congr (law.add_congr (overlap_scale n a b k l hk hl)
+              (overlap_scale n b c l m hl hm)) (overlap_scale n c a m k hm hk)))
+          (law.symm (gram_closed n a b c ha hb hc))))
+
+/-- The squared length of a rational vector is nonnegative. -/
+theorem zero_le_normSq (n : Nat) (v : Nat → FiniteRatio) : Le zero (normSq n v) :=
   Nat.rec (motive := fun n => Le zero (normSq n v)) (le_refl zero)
     (fun i ih => LagrangeSchur.rational_square_domain.add_mem (normSq i v) (v i).square ih
       (LagrangeSchur.rational_square_domain.square_mem (v i))) n
@@ -293,7 +350,7 @@ private theorem normSq_nonneg (n : Nat) (v : Nat → FiniteRatio) : Le zero (nor
 theorem normSq_ne_zero (n : Nat) (v : Nat → FiniteRatio) (i : Nat) (hi : Nat.lt i n)
     (h : Not ((v i).Equivalent zero)) : Not ((normSq n v).Equivalent zero) :=
   have split := fun (m : Nat) (e : (normSq m.succ v).Equivalent zero) =>
-    LagrangeSchur.rational_square_domain.split (normSq m v) (v m).square (normSq_nonneg m v)
+    LagrangeSchur.rational_square_domain.split (normSq m v) (v m).square (zero_le_normSq m v)
       (LagrangeSchur.rational_square_domain.square_mem (v m)) e
   Nat.le.rec (motive := fun m _ => Not ((normSq m v).Equivalent zero))
     (fun e => (mul_eq_zero_iff.mp (split i e).right).elim h h)
@@ -309,31 +366,21 @@ def coordinates (a : Quad4) : Nat → FiniteRatio := fun i =>
 /-- The dimension of the space of integer quaternions. -/
 abbrev four : Nat := Nat.zero.succ.succ.succ.succ
 
-private theorem ofInt_add (a b : Int) :
-    (ofInt (a.add b)).Equivalent ((ofInt a).add (ofInt b)) :=
-  IntRatio.Equivalent.symm (IntRatio.value_add_same a b Nat.zero.succ)
-
-private theorem ofInt_mul (a b : Int) :
-    (ofInt (a.mul b)).Equivalent ((ofInt a).mul (ofInt b)) :=
-  have product : Eq ((ofInt a).mul (ofInt b)).toRatio (ofInt (a.mul b)).toRatio :=
-    (IntRatio.value_mul a b Nat.zero.succ Nat.zero.succ).trans
-      (congrArg (IntRatio.value (a.mul b)) (Nat.one_mul Nat.zero.succ))
-  Eq.subst (motive := fun x => IntRatio.Equivalent (ofInt (a.mul b)).toRatio x) product.symm
-    (IntRatio.equivalent_refl _)
-
 private theorem dot_coordinates (a b : Quad4) :
     (dot four (coordinates a) (coordinates b)).Equivalent (ofInt (a.dot b)) :=
   let W := (ofInt a.w).mul (ofInt b.w)
   let X := (ofInt a.x).mul (ofInt b.x)
   let Y := (ofInt a.y).mul (ofInt b.y)
   let Z := (ofInt a.z).mul (ofInt b.z)
-  have pair := fun x y u v : Int => law.trans (ofInt_add (x.mul y) (u.mul v))
-    (law.add_congr (ofInt_mul x y) (ofInt_mul u v))
+  have sum : ∀ x y : Int, ((ofInt x).add (ofInt y)).Equivalent (ofInt (x.add y)) :=
+    fun x y => IntRatio.value_add_same x y Nat.zero.succ
+  have parts : ((W.add X).add (Y.add Z)).Equivalent (ofInt (a.dot b)) :=
+    law.trans (law.add_congr (sum (a.w.mul b.w) (a.x.mul b.x)) (sum (a.y.mul b.y) (a.z.mul b.z)))
+      (sum _ _)
   law.trans (prove rationalRing law
       (.cons W (.cons X (.cons Y (.cons Z (Variables.nil rationalRing)))))
       ((((Expr.zero.add e0).add e1).add e2).add e3) ((e0.add e1).add (e2.add e3)) rfl)
-    (law.symm (law.trans (ofInt_add _ _)
-      (law.add_congr (pair a.w b.w a.x b.x) (pair a.y b.y a.z b.z))))
+    parts
 
 private theorem quotient_value (a : Int) (d : Nat) (h : Not (Eq d Nat.zero)) :
     IntRatio.Equivalent ((ofInt a).mul (ofInt (Int.ofNat d)).inv).toRatio (IntRatio.value a d) :=
@@ -365,7 +412,7 @@ theorem loop_coordinates (a b c : Quad4) (ha : Not (Eq a Quad4.zero))
       (bargmann3 a b c) :=
   have product := fun {x y : FiniteRatio} {s t : Int} (hx : x.Equivalent (ofInt s))
       (hy : y.Equivalent (ofInt t)) =>
-    law.trans (law.mul_congr hx hy) (law.symm (ofInt_mul s t))
+    (law.mul_congr hx hy : (x.mul y).Equivalent (ofInt (s.mul t)))
   quotient_congr _ _
     (nat_mul_ne_zero (nat_mul_ne_zero (a.normSq_ne_zero ha) (b.normSq_ne_zero hb))
       (c.normSq_ne_zero hc))
@@ -379,7 +426,7 @@ theorem overlap_coordinates (a b : Quad4) (ha : Not (Eq a Quad4.zero))
     IntRatio.Equivalent (overlap four (coordinates a) (coordinates b)).toRatio (kappa a b) :=
   have product := fun {x y : FiniteRatio} {s t : Int} (hx : x.Equivalent (ofInt s))
       (hy : y.Equivalent (ofInt t)) =>
-    law.trans (law.mul_congr hx hy) (law.symm (ofInt_mul s t))
+    (law.mul_congr hx hy : (x.mul y).Equivalent (ofInt (s.mul t)))
   quotient_congr _ _ (nat_mul_ne_zero (a.normSq_ne_zero ha) (b.normSq_ne_zero hb))
     (product (dot_coordinates a b) (dot_coordinates a b))
     (product (length_coordinates a) (length_coordinates b))

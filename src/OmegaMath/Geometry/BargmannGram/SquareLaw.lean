@@ -6,6 +6,7 @@ module
 prelude
 import all OmegaInit.Data.Int.Basic
 import all OmegaInit.Prelude
+import OmegaMath.Arithmetic.Euclidean.Division
 public import OmegaMath.Geometry.BargmannGram.Determinant
 public import OmegaMath.Matrix.GramDeterminant
 import OmegaMath.Geometry.BargmannGram.Fractions
@@ -62,10 +63,6 @@ theorem bargmann3_sq (a b c : Quad4) :
       ((A.mul B).mul (B.mul C)) (C.mul A))
   left.trans ((Eq.map₂ IntRatio.value num (square_denominator A B C)).trans right.symm)
 
-private theorem nat_zero_or (n : Nat) : Or (Eq n Nat.zero) (Not (Eq n Nat.zero)) :=
-  Nat.rec (motive := fun n => Or (Eq n Nat.zero) (Not (Eq n Nat.zero)))
-    (Or.inl rfl) (fun k _ => Or.inr (Nat.succ_ne_zero k)) n
-
 /-- A quaternion of nonzero squared norm is not the zero quaternion. -/
 theorem ne_zero_of_normSq (a : Quad4) (h : Not (Eq a.normSq Nat.zero)) :
     Not (Eq a Quad4.zero) :=
@@ -75,15 +72,38 @@ theorem ne_zero_of_normSq (a : Quad4) (h : Not (Eq a.normSq Nat.zero)) :
     (Eq.map₂ Nat.add pair pair).trans (Nat.add_zero _)
   fun e => h ((congrArg Quad4.normSq e).trans zeroNorm)
 
-/-- The normalized Gram determinant equals the raw Gram determinant over the product of the three
-squared norms for every triple; both sides are undefined exactly when some vector is zero. -/
+/-- A fraction with nonzero denominator has a value. -/
+theorem value_defined (n : Int) (d : Nat) (h : Not (Eq d Nat.zero)) :
+    Not (IntRatio.Equivalent (IntRatio.value n d) .undefined) :=
+  Nat.rec (motive := fun d => Not (Eq d Nat.zero) →
+      Not (IntRatio.Equivalent (IntRatio.value n d) .undefined))
+    (fun h _ => h rfl) (fun _ _ _ e => e) d h
+
+/-- For three nonzero vectors the normalized Gram determinant and the raw Gram determinant over the
+product of the three squared norms are both defined, and they are the same rational number. -/
+theorem detGram3_value_defined (a b c : Quad4) (ha : Not (Eq a Quad4.zero))
+    (hb : Not (Eq b Quad4.zero)) (hc : Not (Eq c Quad4.zero)) :
+    And (Not (IntRatio.Equivalent (detGram3 a b c) .undefined))
+      (And (Not (IntRatio.Equivalent
+          (IntRatio.value (gramNumeratorOf a b c) (gramDenominator a b c)) .undefined))
+        (IntRatio.Equivalent (detGram3 a b c)
+          (IntRatio.value (gramNumeratorOf a b c) (gramDenominator a b c)))) :=
+  have equal := detGram3_value a b c ha hb hc
+  have right := value_defined (gramNumeratorOf a b c) (gramDenominator a b c)
+    (nat_mul_ne_zero (nat_mul_ne_zero (a.normSq_ne_zero ha) (b.normSq_ne_zero hb))
+      (c.normSq_ne_zero hc))
+  And.intro (fun e => right (equal.symm.trans e)) (And.intro right equal)
+
+/-- The formula for the normalized Gram determinant without nonzero hypotheses. If some vector is
+zero, both sides are undefined and the statement has no numerical content; for three nonzero
+vectors it is the numerical identity `detGram3_value_defined`. -/
 theorem detGram3_value_all (a b c : Quad4) :
     IntRatio.Equivalent (detGram3 a b c)
       (IntRatio.value (gramNumeratorOf a b c) (gramDenominator a b c)) :=
   let N := ((a.dot b).mul (b.dot c)).mul (c.dot a)
   let K := ((kappa a b).add (kappa b c)).add (kappa c a)
   let D := gramDenominator a b c
-  (nat_zero_or D).elim
+  Arithmetic.natEq_cases D Nat.zero (fun _ => _)
     (fun h => Eq.subst (motive := fun d => IntRatio.Equivalent
         (((IntRatio.ofInt Int.one).add ((IntRatio.ofInt Int.two).mul (IntRatio.value N d))).sub K)
         (IntRatio.value (gramNumeratorOf a b c) d)) h.symm True.intro)
