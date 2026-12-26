@@ -103,45 +103,22 @@ def hopf (x : RingQuaternion A) : RingQuaternion A := mul r (mul r x (unitI r)) 
 def rayKernel (x y : RingQuaternion A) : A :=
   r.add (r.square (dot r x y)) (r.square (dot r x (mul r y (unitI r))))
 
-private def exprMul (a b : Complex Expr) : Complex Expr :=
-  ⟨(a.re.mul b.re).sub (a.im.mul b.im), (a.re.mul b.im).add (a.im.mul b.re)⟩
-
-private def exprAdd (a b : Complex Expr) : Complex Expr := ⟨a.re.add b.re, a.im.add b.im⟩
-
-private def exprConj (a : Complex Expr) : Complex Expr := ⟨a.re, a.im.neg⟩
-
-private def exprScale (k : Expr) (a : Complex Expr) : Complex Expr := ⟨k.mul a.re, k.mul a.im⟩
-
-private def exprSpinor (x : Form) : Spinor Expr := ⟨⟨x.w, x.x⟩, ⟨x.y.neg, x.z⟩⟩
-
-private def exprPairing (s t : Spinor Expr) : Complex Expr :=
-  exprAdd (exprMul (exprConj s.up) t.up) (exprMul (exprConj s.down) t.down)
-
-private def exprProjection (s : Spinor Expr) : ComplexMatrix Expr :=
-  ⟨exprMul s.up (exprConj s.up), exprMul s.up (exprConj s.down),
-    exprMul s.down (exprConj s.up), exprMul s.down (exprConj s.down)⟩
-
-private def exprMatrixMul (a b : ComplexMatrix Expr) : ComplexMatrix Expr :=
-  let entry := fun s t u v => exprAdd (exprMul s t) (exprMul u v)
-  ⟨entry a.upUp b.upUp a.upDown b.downUp, entry a.upUp b.upDown a.upDown b.downDown,
-    entry a.downUp b.upUp a.downDown b.downUp, entry a.downUp b.upDown a.downDown b.downDown⟩
-
 variable {r} (law : r.Laws)
 include law
 
 /-- The Hopf image is a pure quaternion. -/
 theorem hopf_pure (x : RingQuaternion A) : r.eqv (hopf r x).w r.zero :=
   Polynomial.prove r law (valuation r x x)
-    ((Form.first.mul Form.unitI).mul Form.first.conj).w .zero rfl
+    (hopf exprRing (variables Nat.zero)).w .zero rfl
 
 /-- The Hopf image has squared norm `N(x)²`. -/
 theorem normSq_hopf (x : RingQuaternion A) :
     r.eqv (normSq r (hopf r x)) (r.square (normSq r x)) :=
   have unit : r.eqv (normSq r (unitI r)) r.one :=
-    Polynomial.prove r law (Polynomial.Variables.nil r) (Form.unitI.dot Form.unitI) .one rfl
+    Polynomial.prove r law (Polynomial.Variables.nil r) (normSq exprRing (unitI exprRing)) .one rfl
   have conjugate : r.eqv (normSq r (conj r x)) (normSq r x) :=
-    Polynomial.prove r law (valuation r x x) (Form.first.conj.dot Form.first.conj)
-      (Form.first.dot Form.first) rfl
+    Polynomial.prove r law (valuation r x x) (normSq exprRing (conj exprRing (variables Nat.zero)))
+      (normSq exprRing (variables Nat.zero)) rfl
   law.trans (normSq_mul law (mul r x (unitI r)) (conj r x))
     (law.mul_congr (law.trans (normSq_mul law x (unitI r))
       (law.trans (law.mul_congr (law.refl (normSq r x)) unit) (law.mul_one (normSq r x))))
@@ -150,9 +127,9 @@ theorem normSq_hopf (x : RingQuaternion A) :
 /-- The Hopf image of `x i` is the Hopf image of `x`. -/
 theorem hopf_mul_unitI (x : RingQuaternion A) :
     Equiv r (hopf r (mul r x (unitI r))) (hopf r x) :=
-  let image := fun a : Form => (a.mul Form.unitI).mul a.conj
-  let p := image (Form.first.mul Form.unitI)
-  let q := image Form.first
+  let image := fun a : RingQuaternion Expr => hopf exprRing a
+  let p := image (mul exprRing (variables Nat.zero) (unitI exprRing))
+  let q := image (variables Nat.zero)
   let v := valuation r x x
   And.intro (Polynomial.prove r law v p.w q.w rfl)
     (And.intro (Polynomial.prove r law v p.x q.x rfl)
@@ -163,12 +140,13 @@ theorem hopf_mul_unitI (x : RingQuaternion A) :
 theorem two_mul_rayKernel (x y : RingQuaternion A) :
     r.eqv (r.mul r.two (rayKernel r x y))
       (r.add (r.mul (normSq r x) (normSq r y)) (dot r (hopf r x) (hopf r y))) :=
-  let a := Form.first
-  let b := Form.second
-  let image := fun a : Form => (a.mul Form.unitI).mul a.conj
+  let a := (variables Nat.zero)
+  let b := variables Nat.zero.succ.succ.succ.succ
+  let image := fun a : RingQuaternion Expr => hopf exprRing a
   Polynomial.prove r law (valuation r x y)
-    (Expr.two.mul ((a.dot b).square.add (a.dot (b.mul Form.unitI)).square))
-    (((a.dot a).mul (b.dot b)).add ((image a).dot (image b))) rfl
+    (Expr.two.mul ((dot exprRing a b).square.add
+      (dot exprRing a (mul exprRing b (unitI exprRing))).square))
+    (((normSq exprRing a).mul (normSq exprRing b)).add (dot exprRing (image a) (image b))) rfl
 
 /-- The spinor of `x i` is `i` times the spinor of `x`. -/
 theorem spinor_mul_unitI (x : RingQuaternion A) :
@@ -176,11 +154,11 @@ theorem spinor_mul_unitI (x : RingQuaternion A) :
         (Complex.mul r ⟨r.zero, r.one⟩ (spinor r x).up))
       (Complex.Equiv r (spinor r (mul r x (unitI r))).down
         (Complex.mul r ⟨r.zero, r.one⟩ (spinor r x).down)) :=
-  let a := exprSpinor (Form.first.mul Form.unitI)
-  let s := exprSpinor Form.first
+  let a := spinor exprRing (mul exprRing (variables Nat.zero) (unitI exprRing))
+  let s := spinor exprRing (variables Nat.zero)
   let v := valuation r x x
-  let up := exprMul ⟨.zero, .one⟩ s.up
-  let down := exprMul ⟨.zero, .one⟩ s.down
+  let up := Complex.mul exprRing ⟨.zero, .one⟩ s.up
+  let down := Complex.mul exprRing ⟨.zero, .one⟩ s.down
   And.intro (And.intro (Polynomial.prove r law v a.up.re up.re rfl)
       (Polynomial.prove r law v a.up.im up.im rfl))
     (And.intro (Polynomial.prove r law v a.down.re down.re rfl)
@@ -190,12 +168,12 @@ theorem spinor_mul_unitI (x : RingQuaternion A) :
 theorem pairing_spinor (x y : RingQuaternion A) :
     Complex.Equiv r (pairing r (spinor r x) (spinor r y))
       ⟨dot r x y, r.neg (dot r x (mul r y (unitI r)))⟩ :=
-  let a := Form.first
-  let b := Form.second
-  let p := exprPairing (exprSpinor a) (exprSpinor b)
+  let a := (variables Nat.zero)
+  let b := variables Nat.zero.succ.succ.succ.succ
+  let p := pairing exprRing (spinor exprRing a) (spinor exprRing b)
   let v := valuation r x y
-  And.intro (Polynomial.prove r law v p.re (a.dot b) rfl)
-    (Polynomial.prove r law v p.im (a.dot (b.mul Form.unitI)).neg rfl)
+  And.intro (Polynomial.prove r law v p.re (dot exprRing a b) rfl)
+    (Polynomial.prove r law v p.im (dot exprRing a (mul exprRing b (unitI exprRing))).neg rfl)
 
 /-- Spinor form of the ray kernel: it is the squared modulus of the pairing of the spinors. -/
 theorem normSq_pairing_spinor (x y : RingQuaternion A) :
@@ -215,36 +193,38 @@ theorem projection_spinor (x : RingQuaternion A) :
       (And (Complex.Equiv r (ComplexMatrix.trace r P) ⟨normSq r x, r.zero⟩)
         (ComplexMatrix.Equiv r (ComplexMatrix.mul r P P)
           (ComplexMatrix.scale r (normSq r x) P))) :=
-  let P := exprProjection (exprSpinor Form.first)
-  let Q := exprMatrixMul P P
-  let n := Form.first.dot Form.first
+  let P := projection exprRing (spinor exprRing (variables Nat.zero))
+  let Q := ComplexMatrix.mul exprRing P P
+  let n := normSq exprRing (variables Nat.zero)
+  let star := Complex.conj exprRing
+  let scaled := Complex.scale exprRing n
   let v := valuation r x x
   And.intro
     (And.intro
-      (And.intro (Polynomial.prove r law v (exprConj P.upUp).re P.upUp.re rfl)
-        (Polynomial.prove r law v (exprConj P.upUp).im P.upUp.im rfl))
+      (And.intro (Polynomial.prove r law v (star P.upUp).re P.upUp.re rfl)
+        (Polynomial.prove r law v (star P.upUp).im P.upUp.im rfl))
       (And.intro
-        (And.intro (Polynomial.prove r law v (exprConj P.downUp).re P.upDown.re rfl)
-          (Polynomial.prove r law v (exprConj P.downUp).im P.upDown.im rfl))
+        (And.intro (Polynomial.prove r law v (star P.downUp).re P.upDown.re rfl)
+          (Polynomial.prove r law v (star P.downUp).im P.upDown.im rfl))
         (And.intro
-          (And.intro (Polynomial.prove r law v (exprConj P.upDown).re P.downUp.re rfl)
-            (Polynomial.prove r law v (exprConj P.upDown).im P.downUp.im rfl))
-          (And.intro (Polynomial.prove r law v (exprConj P.downDown).re P.downDown.re rfl)
-            (Polynomial.prove r law v (exprConj P.downDown).im P.downDown.im rfl)))))
+          (And.intro (Polynomial.prove r law v (star P.upDown).re P.downUp.re rfl)
+            (Polynomial.prove r law v (star P.upDown).im P.downUp.im rfl))
+          (And.intro (Polynomial.prove r law v (star P.downDown).re P.downDown.re rfl)
+            (Polynomial.prove r law v (star P.downDown).im P.downDown.im rfl)))))
     (And.intro
-      (And.intro (Polynomial.prove r law v (exprAdd P.upUp P.downDown).re n rfl)
-        (Polynomial.prove r law v (exprAdd P.upUp P.downDown).im .zero rfl))
+      (And.intro (Polynomial.prove r law v (Complex.add exprRing P.upUp P.downDown).re n rfl)
+        (Polynomial.prove r law v (Complex.add exprRing P.upUp P.downDown).im .zero rfl))
       (And.intro
-        (And.intro (Polynomial.prove r law v Q.upUp.re (exprScale n P.upUp).re rfl)
-          (Polynomial.prove r law v Q.upUp.im (exprScale n P.upUp).im rfl))
+        (And.intro (Polynomial.prove r law v Q.upUp.re (scaled P.upUp).re rfl)
+          (Polynomial.prove r law v Q.upUp.im (scaled P.upUp).im rfl))
         (And.intro
-          (And.intro (Polynomial.prove r law v Q.upDown.re (exprScale n P.upDown).re rfl)
-            (Polynomial.prove r law v Q.upDown.im (exprScale n P.upDown).im rfl))
+          (And.intro (Polynomial.prove r law v Q.upDown.re (scaled P.upDown).re rfl)
+            (Polynomial.prove r law v Q.upDown.im (scaled P.upDown).im rfl))
           (And.intro
-            (And.intro (Polynomial.prove r law v Q.downUp.re (exprScale n P.downUp).re rfl)
-              (Polynomial.prove r law v Q.downUp.im (exprScale n P.downUp).im rfl))
-            (And.intro (Polynomial.prove r law v Q.downDown.re (exprScale n P.downDown).re rfl)
-              (Polynomial.prove r law v Q.downDown.im (exprScale n P.downDown).im rfl))))))
+            (And.intro (Polynomial.prove r law v Q.downUp.re (scaled P.downUp).re rfl)
+              (Polynomial.prove r law v Q.downUp.im (scaled P.downUp).im rfl))
+            (And.intro (Polynomial.prove r law v Q.downDown.re (scaled P.downDown).re rfl)
+              (Polynomial.prove r law v Q.downDown.im (scaled P.downDown).im rfl))))))
 
 /-- Trace form of the ray kernel: the trace of the product of the unnormalized projections is
 real and equals the ray kernel. -/
@@ -253,14 +233,15 @@ theorem trace_projection_mul (x y : RingQuaternion A) :
       (ComplexMatrix.trace r (ComplexMatrix.mul r (projection r (spinor r x))
         (projection r (spinor r y))))
       ⟨rayKernel r x y, r.zero⟩ :=
-  let a := Form.first
-  let b := Form.second
-  let Q := exprMatrixMul (exprProjection (exprSpinor a)) (exprProjection (exprSpinor b))
-  let t := exprAdd Q.upUp Q.downDown
+  let a := (variables Nat.zero)
+  let b := variables Nat.zero.succ.succ.succ.succ
+  let Q := ComplexMatrix.mul exprRing (projection exprRing (spinor exprRing a))
+    (projection exprRing (spinor exprRing b))
+  let t := Complex.add exprRing Q.upUp Q.downDown
   let v := valuation r x y
   And.intro
     (Polynomial.prove r law v t.re
-      ((a.dot b).square.add (a.dot (b.mul Form.unitI)).square) rfl)
+      ((dot exprRing a b).square.add (dot exprRing a (mul exprRing b (unitI exprRing))).square) rfl)
     (Polynomial.prove r law v t.im .zero rfl)
 
 end Omega.RingQuaternion
