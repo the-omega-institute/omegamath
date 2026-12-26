@@ -58,6 +58,10 @@ def agree3 (s t : Bool → Bool → Bool → Bool) : Bool := every (fun a => agr
 def agree4 (s t : Bool → Bool → Bool → Bool → Bool) : Bool :=
   every (fun a => agree3 (s a) (t a))
 
+/-- Two bit functions of six variables agree at all sixty-four values. -/
+def agree6 (s t : Bool → Bool → Bool → Bool → Bool → Bool → Bool) : Bool :=
+  every (fun a => every (fun b => agree4 (s a b) (t a b)))
+
 /-- An identity between functions of one bit follows from its two instances. -/
 theorem identity1 (s t : Bool → Bool) (h : Eq (agree1 s t) .true) (a : Bool) :
     Eq (s a) (t a) :=
@@ -77,6 +81,13 @@ theorem identity3 (s t : Bool → Bool → Bool → Bool) (h : Eq (agree3 s t) .
 theorem identity4 (s t : Bool → Bool → Bool → Bool → Bool) (h : Eq (agree4 s t) .true)
     (a b c d : Bool) : Eq (s a b c d) (t a b c d) :=
   identity3 (s a) (t a) (of_every (fun a => agree3 (s a) (t a)) h a) b c d
+
+/-- An identity between functions of six bits follows from its sixty-four instances. -/
+theorem identity6 (s t : Bool → Bool → Bool → Bool → Bool → Bool → Bool)
+    (h : Eq (agree6 s t) .true) (a b c d e f : Bool) :
+    Eq (s a b c d e f) (t a b c d e f) :=
+  identity4 (s a b) (t a b) (of_every (fun b => agree4 (s a b) (t a b))
+    (of_every (fun a => every (fun b => agree4 (s a b) (t a b))) h a) b) c d e f
 
 /-! ## Exclusive or -/
 
@@ -150,6 +161,9 @@ def parity2 (u : Bool → Bool → Bool) : Bool := parity1 (fun a => parity1 (u 
 /-- The parity of the eight values of a function of three bits. -/
 def parity3 (u : Bool → Bool → Bool → Bool) : Bool := parity1 (fun a => parity2 (u a))
 
+/-- The parity of the sixteen values of a function of four bits. -/
+def parity4 (u : Bool → Bool → Bool → Bool → Bool) : Bool := parity1 (fun a => parity3 (u a))
+
 /-- Equal functions of one bit have equal parity. -/
 theorem parity1_congr {u v : Bool → Bool} (h : ∀ a, Eq (u a) (v a)) :
     Eq (parity1 u) (parity1 v) :=
@@ -164,6 +178,11 @@ theorem parity2_congr {u v : Bool → Bool → Bool} (h : ∀ a b, Eq (u a b) (v
 theorem parity3_congr {u v : Bool → Bool → Bool → Bool}
     (h : ∀ a b c, Eq (u a b c) (v a b c)) : Eq (parity3 u) (parity3 v) :=
   parity1_congr (fun a => parity2_congr (h a))
+
+/-- Equal functions of four bits have equal parity. -/
+theorem parity4_congr {u v : Bool → Bool → Bool → Bool → Bool}
+    (h : ∀ a b c d, Eq (u a b c d) (v a b c d)) : Eq (parity4 u) (parity4 v) :=
+  parity1_congr (fun a => parity3_congr (h a))
 
 /-- Parity over one bit is additive. -/
 theorem parity1_xor (u v : Bool → Bool) :
@@ -187,6 +206,21 @@ theorem parity2_rows (s : Bool → Bool) : Eq (parity2 (fun _ b => s b)) .false 
 /-- A table whose two columns agree has even parity. -/
 theorem parity2_columns (s : Bool → Bool) : Eq (parity2 (fun a _ => s a)) .false :=
   xor_congr (xor_self (s .false)) (xor_self (s .true))
+
+/-- A table of eight bits that ignores its first index has even parity. -/
+theorem parity3_ignores_first (s : Bool → Bool → Bool) :
+    Eq (parity3 (fun _ b c => s b c)) .false :=
+  xor_self (parity2 s)
+
+/-- A table of eight bits that ignores its second index has even parity. -/
+theorem parity3_ignores_second (s : Bool → Bool → Bool) :
+    Eq (parity3 (fun a _ c => s a c)) .false :=
+  xor_congr (parity2_rows (s .false)) (parity2_rows (s .true))
+
+/-- A table of eight bits that ignores its third index has even parity. -/
+theorem parity3_ignores_third (s : Bool → Bool → Bool) :
+    Eq (parity3 (fun a b _ => s a b)) .false :=
+  xor_congr (parity2_columns (s .false)) (parity2_columns (s .true))
 
 private theorem true_ne_false : Not (Eq Bool.true Bool.false) :=
   fun h => Bool.ne_false_of_eq_true rfl h
