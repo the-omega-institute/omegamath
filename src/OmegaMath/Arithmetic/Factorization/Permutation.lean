@@ -186,6 +186,11 @@ theorem Perm.prod_eq {s t : NatList} (h : Perm s t) : Eq s.prod t.prod :=
         (Nat.mul_assoc b a s.prod)))
     (fun _ _ ih jh => ih.trans jh) h
 
+/-- A permutation keeps the number of entries. -/
+theorem Perm.length_eq {s t : NatList} (h : Perm s t) : Eq s.length t.length :=
+  Perm.rec (motive := fun s t _ => Eq s.length t.length) rfl
+    (fun _ _ _ _ ih => congrArg Nat.succ ih) (fun _ _ _ => rfl) (fun _ _ ih jh => ih.trans jh) h
+
 /-- Two lists without repetitions agree up to order exactly when they have the same entries. -/
 theorem distinct_perm_iff {s t : NatList} (hs : Distinct s) (ht : Distinct t) :
     Iff (Perm s t) (∀ a, Iff (Mem a s) (Mem a t)) :=
@@ -230,7 +235,7 @@ theorem prod_map_congr {f g : Nat → Nat} {s : NatList} (h : ∀ p, Mem p s →
     (fun head _ ih h => Eq.map₂ Nat.mul (h head (Or.inl rfl))
       (ih (fun p m => h p (Or.inr m)))) s h
 
-/-- The product of the entries themselves is the product of the list. -/
+/-- Mapping every entry to itself does not change the list. -/
 theorem map_id (s : NatList) : Eq (map (fun p => p) s) s :=
   NatList.rec (motive := fun s => Eq (map (fun p => p) s) s) rfl
     (fun head _ ih => congrArg (NatList.cons head) ih) s
