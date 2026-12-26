@@ -96,7 +96,7 @@ theorem mem_nonemptyPrefixes_iff {α : Type u} (l : List α) : ∀ p, Iff
               (fun _ => List.Mem.head _)
               (fun c u _ e => List.Mem.tail _ (List.mem_map.mpr
                 (Exists.intro (List.cons c u) (And.intro
-                  ((ih (List.cons c u)).mpr (And.intro (fun z => List.cons_ne_nil _ _ z)
+                  ((ih (List.cons c u)).mpr (And.intro (List.cons_ne_nil _ _)
                     (Exists.intro s e))) rfl))))
               t tail))) p)) l
 
@@ -137,7 +137,7 @@ theorem continuants_positive {coeffs : List Int} (positive : AllPositive coeffs)
               Good ((coefficientMatrix a).mul (matrixProduct rest)))
             (fun _ _ => Exists.intro m (Exists.intro Nat.zero (And.intro
               (((Int.add_zero (a.mul Int.one)).trans (Int.mul_one a)).trans hm) rfl)))
-            (fun b t _ ih positive => (ih positive (fun z => List.cons_ne_nil _ _ z)).elim
+            (fun b t _ ih positive => (ih positive (List.cons_ne_nil _ _)).elim
               (fun k hk => hk.elim (fun j hj =>
                 let N := matrixProduct (List.cons b t)
                 have step := column_step a N Int.one
@@ -162,7 +162,7 @@ theorem denominator_convergent (a : Int) {rest : List Int} (positive : AllPositi
       ((List.rec (motive := fun rest => AllPositive rest →
           Exists (fun k : Nat => Eq (matrixProduct (List.cons a rest)).c (Int.ofNat k.succ)))
         (fun _ => Exists.intro Nat.zero rfl)
-        (fun b t _ positive => (continuants_positive positive (fun z => List.cons_ne_nil _ _ z)).elim
+        (fun b t _ positive => (continuants_positive positive (List.cons_ne_nil b t)).elim
           (fun k hk => hk.elim (fun _ hj => Exists.intro k
             ((Int.mul_one _).symm.trans ((column_step a (matrixProduct (List.cons b t))
               Int.one).right.trans ((Int.mul_one _).trans ((congrArg Mat2.a
@@ -305,12 +305,17 @@ def quotients (fuel : Nat) : Nat → Nat → List Int :=
     (fun _ next s r => Nat.rec (motive := fun _ => List Int) List.nil
       (fun _ _ => List.cons (Int.ofNat (Nat.div s r)) (next r (Nat.mod s r))) r) fuel
 
+/-- The largest integer that is at most the ratio. -/
+def floor (x : FiniteRatio) : Int := x.num.ediv (IntRatio.denominator x.denPred)
+
+/-- The fractional part of a ratio: the ratio minus its floor. -/
+def fract (x : FiniteRatio) : FiniteRatio :=
+  ⟨x.num.emod (IntRatio.denominator x.denPred), x.denPred⟩
+
 /-- The continued fraction coefficients of a finite signed ratio: the floor of the ratio, followed
 by the Euclidean quotients of the denominator and the remainder. -/
 def coefficients (x : FiniteRatio) : List Int :=
-  let d := IntRatio.denominator x.denPred
-  List.cons (x.num.ediv d)
-    (quotients x.denPred.succ x.denPred.succ (x.num.emod d).natAbs)
+  List.cons (floor x) (quotients x.denPred.succ x.denPred.succ (fract x).num.natAbs)
 
 /-- The convergents of a finite signed ratio, in order. -/
 def convergents (x : FiniteRatio) : List FiniteRatio := convergentList (coefficients x)
@@ -354,6 +359,24 @@ private theorem quotients_scale {g : Nat} (hg : Nat.lt Nat.zero g) (fuel : Nat) 
         ((Eq.map₂ List.cons (congrArg Int.ofNat (Nat.mul_div_mul_left s r hg))
           ((congrArg (quotients fuel (g.mul r)) (Nat.mul_mod_mul_left g s r)).trans
             (ih r (Nat.mod s r)))).trans (quotients_succ fuel s h).symm))) fuel
+
+private theorem quotients_fuel (fuel : Nat) : ∀ fuel' s r, Nat.le r fuel → Nat.le r fuel' →
+    Eq (quotients fuel s r) (quotients fuel' s r) :=
+  have stop : ∀ f f' s r, Eq r Nat.zero → Eq (quotients f s r) (quotients f' s r) :=
+    fun f f' s _ z => Eq.subst (motive := fun r => Eq (quotients f s r) (quotients f' s r)) z.symm
+      ((quotients_zero f s).trans (quotients_zero f' s).symm)
+  Nat.rec (motive := fun fuel => ∀ fuel' s r, Nat.le r fuel → Nat.le r fuel' →
+      Eq (quotients fuel s r) (quotients fuel' s r))
+    (fun fuel' s r h _ => stop Nat.zero fuel' s r (Nat.eq_zero_of_le_zero h))
+    (fun f ih fuel' => Nat.rec (motive := fun fuel' => ∀ s r, Nat.le r f.succ →
+        Nat.le r fuel' → Eq (quotients f.succ s r) (quotients fuel' s r))
+      (fun s r _ h => stop f.succ Nat.zero s r (Nat.eq_zero_of_le_zero h))
+      (fun f' _ s r h h' => (Nat.eq_zero_or_pos r).elim (stop f.succ f'.succ s r)
+        (fun hr => (quotients_succ f s hr).trans
+          ((congrArg (List.cons (Int.ofNat (Nat.div s r))) (ih f' r (Nat.mod s r)
+            (Nat.le_of_lt_succ (Nat.lt_of_lt_of_le (Nat.mod_lt s hr) h))
+            (Nat.le_of_lt_succ (Nat.lt_of_lt_of_le (Nat.mod_lt s hr) h')))).trans
+            (quotients_succ f' s hr).symm))) fuel') fuel
 
 private theorem mod_add_le {r t : Nat} (ht : Nat.lt Nat.zero t) (h : Nat.le t r) :
     Nat.le (t.add (Nat.mod r t)) r :=
@@ -613,6 +636,181 @@ theorem equivalent_mem_convergents_iff (x y : FiniteRatio) :
         (Eq (y.num.mul (continuants p).c)
           ((continuants p).a.mul (IntRatio.denominator y.denPred))))) :=
   equivalent_mem_convergentList_iff _ (coefficients_positive x) y
+
+/-! ### The coefficients depend only on the value of the ratio -/
+
+private theorem quotient_unique_of_le {d e e' : Nat} {q q' : Int} (small : Nat.lt e d)
+    (same : Eq (((Int.ofNat d).mul q).add (Int.ofNat e))
+      (((Int.ofNat d).mul q').add (Int.ofNat e'))) (h : q.le q') : Eq q q' :=
+  (Int.le.dest h).elim (fun k hk =>
+    Nat.rec (motive := fun k => Eq (q.add (Int.ofNat k)) q' → Eq q q')
+      (fun e => (Int.add_zero q).symm.trans e)
+      (fun k _ hk =>
+        let D := Int.ofNat d
+        have split : Eq ((D.mul q').add (Int.ofNat e'))
+            ((D.mul q).add (Int.ofNat ((d.mul k.succ).add e'))) :=
+          (congrArg (fun t : Int => (D.mul t).add (Int.ofNat e')) hk.symm).trans
+            ((congrArg (fun t : Int => t.add (Int.ofNat e'))
+              (Int.mul_add D q (Int.ofNat k.succ))).trans
+              (Int.add_assoc (D.mul q) (D.mul (Int.ofNat k.succ)) (Int.ofNat e')))
+        have value : Eq e ((d.mul k.succ).add e') :=
+          Int.ofNat_inj.mp (Int.add_left_cancel (same.trans split))
+        have large : Nat.le d e := Eq.subst (motive := Nat.le d) value.symm
+          (Nat.le_trans (Nat.le_add_left d (d.mul k)) (Nat.le_add_right (d.mul k.succ) e'))
+        False.elim (Nat.lt_irrefl e (Nat.lt_of_lt_of_le small large))) k hk)
+
+private theorem floor_facts_parts (x : FiniteRatio) :
+    And (Eq (((IntRatio.denominator x.denPred).mul (floor x)).add
+      (Int.ofNat (fract x).num.natAbs)) x.num) (Nat.lt (fract x).num.natAbs x.denPred.succ) :=
+  floor_facts x
+
+private theorem coefficients_scale {x y : FiniteRatio} {g : Nat} (hg : Nat.lt Nat.zero g)
+    (num : Eq (y.num.mul (Int.ofNat g)) x.num)
+    (den : Eq (g.mul y.denPred.succ) x.denPred.succ) : Eq (coefficients x) (coefficients y) :=
+  let G := Int.ofNat g
+  let b := y.denPred.succ
+  let e := (fract y).num.natAbs
+  have fx := floor_facts_parts x
+  have fy := floor_facts_parts y
+  have small : Nat.lt (g.mul e) x.denPred.succ := Eq.subst (motive := Nat.lt (g.mul e)) den
+    (Nat.mul_lt_mul_of_pos_left fy.right hg)
+  have scaled : Eq (((Int.ofNat x.denPred.succ).mul (floor y)).add (Int.ofNat (g.mul e))) x.num :=
+    (congrArg (fun t => ((Int.ofNat t).mul (floor y)).add (Int.ofNat (g.mul e))) den.symm).trans
+      ((congrArg (fun t : Int => t.add (G.mul (Int.ofNat e)))
+        (Int.mul_assoc G (Int.ofNat b) (floor y))).trans
+        ((Int.mul_add G ((Int.ofNat b).mul (floor y)) (Int.ofNat e)).symm.trans
+          ((congrArg G.mul fy.left).trans ((Int.mul_comm G y.num).trans num))))
+  have both := fx.left.trans scaled.symm
+  have quotient : Eq (floor x) (floor y) := (Int.le_total (floor x) (floor y)).elim
+    (quotient_unique_of_le fx.right both)
+    (fun h => (quotient_unique_of_le small both.symm h).symm)
+  have rest : Eq (fract x).num.natAbs (g.mul e) := Int.ofNat_inj.mp (Int.add_left_cancel
+    (both.trans (congrArg (fun t => ((Int.ofNat x.denPred.succ).mul t).add
+      (Int.ofNat (g.mul e))) quotient.symm)))
+  have bound : Nat.le b x.denPred.succ := Eq.subst (motive := Nat.le b) den
+    (Eq.subst (motive := fun t => Nat.le t (g.mul b)) (Nat.one_mul b)
+      (Nat.mul_le_mul_right b hg))
+  Eq.map₂ List.cons quotient ((Eq.map₂ (quotients x.denPred.succ) den.symm rest).trans
+    ((quotients_scale hg x.denPred.succ b e).trans (quotients_fuel x.denPred.succ b b e
+      (Nat.le_trans (Nat.le_of_lt fy.right) bound) (Nat.le_of_lt fy.right))))
+
+/-- **The coefficient list belongs to the value of the ratio.** Two finite signed ratios have the
+same coefficients exactly when they are equal as ratios. -/
+theorem coefficients_eq_iff (x y : FiniteRatio) :
+    Iff (Eq (coefficients x) (coefficients y)) (FiniteRatio.Equivalent x y) :=
+  Iff.intro
+    (fun h => rationalRingLaws.trans (rationalRingLaws.symm (convergent_coefficients x))
+      (Eq.subst (motive := fun l => FiniteRatio.Equivalent (convergent l) y) h.symm
+        (convergent_coefficients y)))
+    (fun h =>
+      let z := convergent (coefficients x)
+      have bottom : Eq (IntRatio.denominator z.denPred) (continuants (coefficients x)).c :=
+        denominator_convergent _ (coefficients_positive x)
+      have coprime : Eq (gcd z.num.natAbs z.denPred.succ) Nat.one :=
+        (congrArg (fun t : Int => gcd z.num.natAbs t.natAbs) bottom).trans
+          (continuants_coprime (coefficients x))
+      have toReduced : ∀ w : FiniteRatio, FiniteRatio.Equivalent z w →
+          Eq (coefficients w) (coefficients z) := fun w hw =>
+        have facts := (int_same_ratio_iff_reduced (Nat.succ_pos w.denPred) coprime).mp hw
+        coefficients_scale (g := gcd w.num.natAbs w.denPred.succ)
+          ((gcd_pos_iff _ _).mpr (Or.inr (Nat.succ_pos w.denPred))) facts.right
+          ((congrArg (gcd w.num.natAbs w.denPred.succ).mul facts.left).trans
+            (gcd_mul_reducedDenominator w.num.natAbs w.denPred.succ))
+      (toReduced x (convergent_coefficients x)).trans
+        (toReduced y (rationalRingLaws.trans (convergent_coefficients x) h)).symm)
+
+/-- Equal ratios have the same list of convergents, written with the same numerators and
+denominators. -/
+theorem convergents_congr {x y : FiniteRatio} (h : FiniteRatio.Equivalent x y) :
+    Eq (convergents x) (convergents y) :=
+  congrArg convergentList ((coefficients_eq_iff x y).mpr h)
+
+/-! ### The recursion by reciprocals of fractional parts -/
+
+/-- A ratio is the sum of its floor and its fractional part. -/
+theorem floor_add_fract (x : FiniteRatio) :
+    FiniteRatio.Equivalent ((FiniteRatio.ofInt (floor x)).add (fract x)) x :=
+  let D := IntRatio.denominator x.denPred
+  have top : Eq (((floor x).mul D).add ((fract x).num.mul Int.one)) x.num :=
+    (Eq.map₂ Int.add (Int.mul_comm (floor x) D) (Int.mul_one (fract x).num)).trans
+      (Int.mul_ediv_add_emod x.num D)
+  have bottom : Eq (IntRatio.denominator (IntRatio.mulDenPred Nat.zero x.denPred)) D :=
+    congrArg IntRatio.denominator ((Nat.add_zero (Nat.one.mul x.denPred)).trans
+      (Nat.one_mul x.denPred))
+  (congrArg (fun t : Int => t.mul D) top).trans (congrArg x.num.mul bottom.symm)
+
+private theorem fract_num (x : FiniteRatio) :
+    Eq (fract x).num (Int.ofNat (fract x).num.natAbs) :=
+  Int.eq_natAbs_of_nonneg (Int.emod_nonneg x.num (Int.ofNat_succ_ne_zero x.denPred))
+
+/-- The fractional part is at least zero and below one, so `floor` is the integer part. -/
+theorem fract_bounds (x : FiniteRatio) :
+    And (FiniteRatio.Le FiniteRatio.zero (fract x)) (FiniteRatio.Lt (fract x) FiniteRatio.one) :=
+  let n := (fract x).num.natAbs
+  let d := x.denPred.succ
+  have small : Nat.lt n d := (floor_facts_parts x).right
+  have value : Eq (fract x) ⟨Int.ofNat n, x.denPred⟩ :=
+    congrArg (fun t => FiniteRatio.mk t x.denPred) (fract_num x)
+  Eq.subst (motive := fun z => And (FiniteRatio.Le FiniteRatio.zero z)
+      (FiniteRatio.Lt z FiniteRatio.one)) value.symm
+    (And.intro
+      (Int.ofNat_le.mpr (Eq.subst (motive := fun t => Nat.le t (n.mul Nat.one))
+        (Nat.zero_mul d).symm (Nat.zero_le _)))
+      (And.intro
+        (Int.ofNat_le.mpr (Eq.subst (motive := fun t => Nat.le t (Nat.one.mul d))
+          (Nat.mul_one n).symm (Eq.subst (motive := Nat.le n) (Nat.one_mul d).symm
+            (Nat.le_of_lt small))))
+        (fun e => Nat.ne_of_lt small ((Nat.mul_one n).symm.trans
+          ((Int.ofNat_inj.mp e).trans (Nat.one_mul d))))))
+
+/-- A ratio with fractional part zero has its floor as its only coefficient. -/
+theorem coefficients_of_fract_zero {x : FiniteRatio}
+    (h : FiniteRatio.Equivalent (fract x) FiniteRatio.zero) :
+    Eq (coefficients x) (List.cons (floor x) List.nil) :=
+  have zero : Eq (fract x).num Int.zero := (Int.mul_one (fract x).num).symm.trans
+    (Eq.trans h (Int.zero_mul (IntRatio.denominator x.denPred)))
+  (congrArg (fun t : Int => List.cons (floor x)
+    (quotients x.denPred.succ x.denPred.succ t.natAbs)) zero).trans
+    (congrArg (List.cons (floor x)) (quotients_zero x.denPred.succ x.denPred.succ))
+
+/-- If the fractional part is not zero, the later coefficients are those of its reciprocal. -/
+theorem coefficients_of_fract_ne_zero {x : FiniteRatio}
+    (h : Not (FiniteRatio.Equivalent (fract x) FiniteRatio.zero)) :
+    Eq (coefficients x) (List.cons (floor x) (coefficients (fract x).inv)) :=
+  let D := IntRatio.denominator x.denPred
+  let d := x.denPred.succ
+  have step : ∀ n : Nat, Nat.lt n d → Not (Eq n Nat.zero) →
+      Eq (quotients d d n) (coefficients (FiniteRatio.mk (Int.ofNat n) x.denPred).inv) := fun n =>
+    Nat.rec (motive := fun n => Nat.lt n d → Not (Eq n Nat.zero) →
+        Eq (quotients d d n) (coefficients (FiniteRatio.mk (Int.ofNat n) x.denPred).inv))
+      (fun _ ne => False.elim (ne rfl))
+      (fun e _ small _ =>
+        have rest : Nat.le (Nat.mod d e.succ) e :=
+          Nat.le_of_lt_succ (Nat.mod_lt d (Nat.succ_pos e))
+        congrArg (List.cons (Int.ofNat (Nat.div d e.succ)))
+          (quotients_fuel x.denPred e.succ e.succ (Nat.mod d e.succ)
+            (Nat.le_trans rest (Nat.le_of_succ_le (Nat.le_of_lt_succ small)))
+            (Nat.le_succ_of_le rest))) n
+  have nonzero : Not (Eq (fract x).num.natAbs Nat.zero) := fun e =>
+    have zero : Eq (fract x).num Int.zero := (fract_num x).trans (congrArg Int.ofNat e)
+    h ((Int.mul_one (fract x).num).trans (zero.trans (Int.zero_mul D).symm))
+  have same : Eq (fract x) (FiniteRatio.mk (Int.ofNat (fract x).num.natAbs) x.denPred) :=
+    congrArg (fun t => FiniteRatio.mk t x.denPred) (fract_num x)
+  congrArg (List.cons (floor x)) ((step _ (floor_facts_parts x).right nonzero).trans
+    (congrArg (fun z : FiniteRatio => coefficients z.inv) same.symm))
+
+/-- **The recursion of the convergent list.** An integer has itself as its only convergent. For
+any other ratio `x` the list is the floor of `x`, followed by `floor x + 1/z` for the convergents
+`z` of the reciprocal of the fractional part. -/
+theorem convergents_recursion (x : FiniteRatio) :
+    And (FiniteRatio.Equivalent (fract x) FiniteRatio.zero →
+        Eq (convergents x) (List.cons (FiniteRatio.ofInt (floor x)) List.nil))
+      (Not (FiniteRatio.Equivalent (fract x) FiniteRatio.zero) →
+        Eq (convergents x) (List.cons (FiniteRatio.ofInt (floor x))
+          (List.map (fun z => (FiniteRatio.ofInt (floor x)).add z.inv)
+            (convergents (fract x).inv)))) :=
+  And.intro (fun h => congrArg convergentList (coefficients_of_fract_zero h))
+    (fun h => congrArg convergentList (coefficients_of_fract_ne_zero h))
 
 /-! ### Two runs -/
 
