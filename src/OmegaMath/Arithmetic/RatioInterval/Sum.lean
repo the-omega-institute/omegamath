@@ -46,6 +46,14 @@ theorem overlap_congr {I I' J J' : RatioInterval} (h : Same I I') (g : Same J J'
 theorem ordered_congr {I I' : RatioInterval} (h : Same I I') (o : Ordered I) : Ordered I' :=
   FiniteRatio.le_congr h.left h.right o
 
+/-- Every interval lies inside itself. -/
+theorem inside_refl (I : RatioInterval) : Inside I I :=
+  And.intro (FiniteRatio.le_refl _) (FiniteRatio.le_refl _)
+
+/-- Inclusion of intervals is transitive. -/
+theorem inside_trans {I J K : RatioInterval} (h : Inside I J) (g : Inside J K) : Inside I K :=
+  And.intro (FiniteRatio.le_trans g.left h.left) (FiniteRatio.le_trans h.right g.right)
+
 /-- Inclusion depends only on the values of the endpoints. -/
 theorem inside_congr {I I' J J' : RatioInterval} (h : Same I I') (g : Same J J')
     (i : Inside I J) : Inside I' J' :=

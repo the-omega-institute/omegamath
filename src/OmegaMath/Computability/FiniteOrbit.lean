@@ -217,7 +217,7 @@ theorem exists_exact {S : Type u} (F : S → S) (x : S) (states : List S)
       (And (Nat.le (μ.add p) states.length) (Exact F x μ p)))) :=
   let Repeat := fun j : Nat => Exists (fun i => And (Nat.lt i j)
     (Eq (orbit F x i) (orbit F x j)))
-  have decide : ∀ j, Or (Repeat j) (Not (Repeat j)) := fun j =>
+  have decided : ∀ j, Or (Repeat j) (Not (Repeat j)) := fun j =>
     (Pigeonhole.all_or_exists (P := fun i => And (Nat.lt i j) (Eq (orbit F x i) (orbit F x j)))
       (Q := fun i => Not (And (Nat.lt i j) (Eq (orbit F x i) (orbit F x j)))) j
       (fun i _ => (Nat.lt_or_ge i j).elim
@@ -228,7 +228,7 @@ theorem exists_exact {S : Type u} (F : S → S) (x : S) (states : List S)
       (fun found => found.elim (fun i hi => Or.inl (Exists.intro i hi.right)))
   (Pigeonhole.exists_eq_of_mem states (orbit F x) cover).elim (fun i hi => hi.elim (fun j hj =>
     (exists_least (P := Repeat) j (Exists.intro i (And.intro hj.left hj.right.right))
-      (fun k _ => decide k)).elim (fun _ hm => hm.right.left.elim (fun μ hμ =>
+      (fun k _ => decided k)).elim (fun _ hm => hm.right.left.elim (fun μ hμ =>
         (Nat.exists_eq_add_of_le (Nat.le_of_lt hμ.left)).elim (fun p hp =>
           have positive : Nat.lt Nat.zero p := Nat.pos_of_ne_zero (fun e =>
             Nat.ne_of_lt hμ.left (hp.trans (congrArg μ.add e)).symm)

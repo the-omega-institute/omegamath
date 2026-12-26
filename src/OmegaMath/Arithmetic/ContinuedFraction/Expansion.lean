@@ -50,11 +50,6 @@ def nonemptyPrefixes {α : Type u} (l : List α) : List (List α) :=
 /-- Every entry is positive. -/
 def AllPositive (coeffs : List Int) : Prop := ∀ a, List.Mem a coeffs → Int.lt Int.zero a
 
-private theorem cons_ne_nil {α : Type u} {a : α} {l : List α} (h : Eq (List.cons a l) List.nil) :
-    False :=
-  Eq.subst (motive := fun l => List.rec (motive := fun _ => Prop) False (fun _ _ _ => True) l)
-    h True.intro
-
 private theorem cons_inj {α : Type u} {a b : α} {l m : List α}
     (h : Eq (List.cons a l) (List.cons b m)) : And (Eq a b) (Eq l m) :=
   And.intro
@@ -80,11 +75,11 @@ theorem mem_nonemptyPrefixes_iff {α : Type u} (l : List α) : ∀ p, Iff
       (fun h => h.right.elim (fun _ hs => False.elim (h.left (List.append_eq_nil_iff.mp hs).left))))
     (fun a rest ih p => Iff.intro
       (fun h => (List.eq_or_mem_of_mem_cons h).elim
-        (fun e => And.intro (fun z => cons_ne_nil (e.symm.trans z))
+        (fun e => And.intro (fun z => List.cons_ne_nil _ _ (e.symm.trans z))
           (Exists.intro rest (congrArg (fun t => List.append t rest) e)))
         (fun m => (List.mem_map.mp m).elim (fun t ht =>
           ((ih t).mp ht.left).right.elim (fun s hs => And.intro
-            (fun z => cons_ne_nil (ht.right.trans z))
+            (fun z => List.cons_ne_nil _ _ (ht.right.trans z))
             (Exists.intro s ((congrArg (fun t => List.append t s) ht.right.symm).trans
               (congrArg (List.cons a) hs)))))))
       (List.rec (motive := fun p => And (Not (Eq p List.nil))
@@ -101,7 +96,7 @@ theorem mem_nonemptyPrefixes_iff {α : Type u} (l : List α) : ∀ p, Iff
               (fun _ => List.Mem.head _)
               (fun c u _ e => List.Mem.tail _ (List.mem_map.mpr
                 (Exists.intro (List.cons c u) (And.intro
-                  ((ih (List.cons c u)).mpr (And.intro (fun z => cons_ne_nil z)
+                  ((ih (List.cons c u)).mpr (And.intro (fun z => List.cons_ne_nil _ _ z)
                     (Exists.intro s e))) rfl))))
               t tail))) p)) l
 
@@ -142,7 +137,7 @@ theorem continuants_positive {coeffs : List Int} (positive : AllPositive coeffs)
               Good ((coefficientMatrix a).mul (matrixProduct rest)))
             (fun _ _ => Exists.intro m (Exists.intro Nat.zero (And.intro
               (((Int.add_zero (a.mul Int.one)).trans (Int.mul_one a)).trans hm) rfl)))
-            (fun b t _ ih positive => (ih positive (fun z => cons_ne_nil z)).elim
+            (fun b t _ ih positive => (ih positive (fun z => List.cons_ne_nil _ _ z)).elim
               (fun k hk => hk.elim (fun j hj =>
                 let N := matrixProduct (List.cons b t)
                 have step := column_step a N Int.one
@@ -167,7 +162,7 @@ theorem denominator_convergent (a : Int) {rest : List Int} (positive : AllPositi
       ((List.rec (motive := fun rest => AllPositive rest →
           Exists (fun k : Nat => Eq (matrixProduct (List.cons a rest)).c (Int.ofNat k.succ)))
         (fun _ => Exists.intro Nat.zero rfl)
-        (fun b t _ positive => (continuants_positive positive (fun z => cons_ne_nil z)).elim
+        (fun b t _ positive => (continuants_positive positive (fun z => List.cons_ne_nil _ _ z)).elim
           (fun k hk => hk.elim (fun _ hj => Exists.intro k
             ((Int.mul_one _).symm.trans ((column_step a (matrixProduct (List.cons b t))
               Int.one).right.trans ((Int.mul_one _).trans ((congrArg Mat2.a
