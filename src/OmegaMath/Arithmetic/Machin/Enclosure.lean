@@ -26,7 +26,7 @@ noncomputable section
 
 namespace Omega.Arithmetic.Machin
 
-open FiniteRatio (Le Lt Equivalent zero one)
+open FiniteRatio (Le Lt Equivalent zero one inv_lt_inv inv_one)
 open MachinNumerals (two five n239)
 open Polynomial (Variables Expr e0 e1 e2 e3 e4 e5)
 
@@ -64,16 +64,6 @@ private theorem natural_lt {a b : Nat} (h : Nat.lt a b) : Lt (natural a) (natura
 private theorem natural_le {a b : Nat} (h : Nat.le a b) : Le (natural a) (natural b) :=
   (Nat.lt_or_eq_of_le h).elim (fun g => (natural_lt g).left)
     (fun e => FiniteRatio.le_of_eq (congrArg natural e))
-
-private theorem inv_lt_inv {a b : FiniteRatio} (ha : Lt zero a) (h : Lt a b) :
-    Lt b.inv a.inv :=
-  And.intro (FiniteRatio.inv_le_inv_of_pos ha h.left)
-    (fun e => h.right (FiniteRatio.equivalent_symm
-      (FiniteRatio.equivalent_trans (FiniteRatio.equivalent_symm (FiniteRatio.inv_inv b))
-        (FiniteRatio.equivalent_trans (FiniteRatio.inv_congr e) (FiniteRatio.inv_inv a)))))
-
-private theorem inv_one : Equivalent one.inv one :=
-  FiniteRatio.equivalent_symm (FiniteRatio.equivalent_inv_of_mul_eq_one (FiniteRatio.one_mul one))
 
 /-! ### The terms `x^(2k+1) / (2k+1)` -/
 

@@ -7,7 +7,7 @@ prelude
 import all OmegaInit.Prelude
 import OmegaMath.Algebra.QuadraticExt.Polynomial
 public import OmegaMath.Arithmetic.RatioInterval.Sequence.Basic
-public import OmegaMath.Data.FiniteRatio.MinMax
+public import OmegaMath.Data.FiniteRatio.Monotone
 
 /-!
 Omega original.
@@ -24,7 +24,7 @@ noncomputable section
 
 namespace Omega.Arithmetic.Machin
 
-open FiniteRatio (Le Lt Equivalent zero one min max)
+open FiniteRatio (Le Lt Equivalent zero one min max min_of_le max_of_le)
 open Polynomial (Variables Expr e0 e1 e2 e3 e4 e5)
 
 /-- The sign `(-1)^k`. -/
@@ -59,14 +59,6 @@ private theorem even_succ {M : Nat} (h : Odd M) : Even M.succ :=
 private theorem parity (M : Nat) : Or (Even M) (Odd M) :=
   Nat.rec (motive := fun M => Or (Even M) (Odd M)) (Or.inl (rationalRingLaws.refl one))
     (fun _ ih => ih.elim (fun h => Or.inr (odd_succ h)) (fun h => Or.inl (even_succ h))) M
-
-private theorem min_of_le {x y : FiniteRatio} (h : Le x y) : Equivalent (min x y) x :=
-  FiniteRatio.le_antisymm (FiniteRatio.min_le_left x y)
-    (FiniteRatio.le_min (FiniteRatio.le_refl x) h)
-
-private theorem max_of_le {x y : FiniteRatio} (h : Le x y) : Equivalent (max x y) y :=
-  FiniteRatio.le_antisymm (FiniteRatio.max_le h (FiniteRatio.le_refl y))
-    (FiniteRatio.le_max_right x y)
 
 variable {t : Nat → FiniteRatio}
 

@@ -7,7 +7,7 @@ prelude
 import all OmegaInit.Data.Int.Basic
 import all OmegaInit.Prelude
 import OmegaInit.Data.Nat.Lemmas
-import OmegaMath.Geometry.BargmannGram.Fractions
+import OmegaMath.Data.IntRatio.CommonDenominator
 public import OmegaMath.Calculus.MidpointDrift
 public import OmegaMath.Algebra.Quaternion.OverRing.Step
 public import OmegaMath.Ternion.Heap.Spinor
@@ -27,39 +27,7 @@ namespace Omega.Calculus.MidpointDrift
 
 open Polynomial (Variables Expr e0 e1 e2 e3 e4 e5 e6 e7)
 open RingQuaternion (ofInt)
-open IntRatio (Equivalent value)
-
-/-! ### Fractions with a common denominator -/
-
-private theorem equivalent_of_eq {x y : IntRatio} (h : Eq x y) : Equivalent x y :=
-  Eq.subst (motive := Equivalent x) h (IntRatio.equivalent_refl x)
-
-private theorem one_add_value (n : Int) (e : Nat) (he : Not (Eq e Nat.zero)) :
-    Equivalent (IntRatio.one.add (value n e)) (value ((Int.ofNat e).add n) e) :=
-  (IntRatio.add_congr_left (IntRatio.value_self e he).symm (value n e)).trans
-    (IntRatio.value_add_same (Int.ofNat e) n e)
-
-private theorem one_sub_value (n : Int) (e : Nat) (he : Not (Eq e Nat.zero)) :
-    Equivalent (IntRatio.one.sub (value n e)) (value ((Int.ofNat e).sub n) e) :=
-  (IntRatio.sub_congr (IntRatio.value_self e he).symm (IntRatio.equivalent_refl (value n e))).trans
-    (Geometry.BargmannGram.value_sub_same (Int.ofNat e) n e)
-
-private theorem inv_value (k e : Nat) (hk : Not (Eq k Nat.zero)) (he : Not (Eq e Nat.zero)) :
-    Eq (value (Int.ofNat k) e).inv (value (Int.ofNat e) k) :=
-  (Nat.rec (motive := fun k => Not (Eq k Nat.zero) →
-      Eq (value (Int.ofNat k) e).inv (value (Int.ofNat e) k))
-    (fun h => False.elim (h rfl))
-    (fun k _ _ => (Nat.rec (motive := fun e => Not (Eq e Nat.zero) →
-        Eq (value (Int.ofNat k.succ) e).inv (value (Int.ofNat e) k.succ))
-      (fun h => False.elim (h rfl)) (fun _ _ _ => rfl) e) he) k) hk
-
-private theorem div_value (n : Int) (k e : Nat) (hk : Not (Eq k Nat.zero))
-    (he : Not (Eq e Nat.zero)) :
-    Equivalent ((value n e).mul (value (Int.ofNat k) e).inv) (value n k) :=
-  (equivalent_of_eq ((congrArg (value n e).mul (inv_value k e hk he)).trans
-    ((IntRatio.value_mul n (Int.ofNat e) e k).trans
-      (congrArg (value (n.mul (Int.ofNat e))) (Nat.mul_comm e k))))).trans
-    (IntRatio.value_scale_of_ne_zero n k e he)
+open IntRatio (Equivalent value equivalent_of_eq div_value inv_value)
 
 /-! ### The norm ratio of one step -/
 
@@ -130,7 +98,7 @@ private theorem weight_value (p : Int) (qPred : Nat) (a : RationalQuaternion) :
       (IntRatio.value_mul (p.mul p) n (q.mul q) (a.den.mul a.den))
   have square : Eq (Int.ofNat e) (t.mul t) := congrArg Int.ofNat (Nat.square_mul q a.den).symm
   (equivalent_of_eq (congrArg IntRatio.one.add product)).trans
-    ((one_add_value ((p.mul p).mul n) e he).trans
+    ((IntRatio.one_add_value ((p.mul p).mul n) e he).trans
       (equivalent_of_eq (congrArg (fun k => value k e)
         ((congrArg (fun k : Int => k.add ((p.mul p).mul n)) square).trans
           (cleared_cast t p a.num.normSq).symm))))
@@ -142,7 +110,7 @@ private theorem complement_square (p : Int) (qPred : Nat) :
     Equivalent ((IntRatio.one.sub α).mul (IntRatio.one.sub α)) (k.mul k) :=
   let q := qPred.succ
   let c := (Int.ofNat q).sub p
-  have h := one_sub_value p q (Nat.succ_ne_zero qPred)
+  have h := IntRatio.one_sub_value p q (Nat.succ_ne_zero qPred)
   let vars := Variables.cons p (Variables.cons (Int.ofNat q) (Variables.nil intRing))
   have flip : Eq (c.mul c) ((p.sub (Int.ofNat q)).mul (p.sub (Int.ofNat q))) :=
     Polynomial.prove intRing intRingLaws vars ((e1.sub e0).mul (e1.sub e0))
@@ -419,7 +387,8 @@ private theorem cayley_ratio (σ : RationalQuaternion) :
   let e := σ.den.mul σ.den
   let n := Int.ofNat σ.num.normSq
   have he := den_square_ne_zero σ
-  (IntRatio.mul_congr (one_sub_value n e he) (IntRatio.inv_congr (one_add_value n e he))).trans
+  (IntRatio.mul_congr (IntRatio.one_sub_value n e he)
+    (IntRatio.inv_congr (IntRatio.one_add_value n e he))).trans
     (div_value (gapNum σ) (sumDen σ) e (sumDen_ne_zero σ) he)
 
 /-- For a pure `σ` and a nonzero start `x₀`, the midpoint step with generator `-2σ` ends at an `x`
@@ -592,7 +561,7 @@ theorem midpoint_signed_kernel (σ x₀ x : RationalQuaternion) (pure : Eq σ.nu
             (e0.mul ((e2.mul e3).mul (Expr.one.add .one))) rfl).trans
           (congrArg (fun n : Int => Q.mul ((d₀.mul d).mul n)) two_split.symm)))
   have value_inv : Equivalent (IntRatio.one.add σ.normSq).inv (value Q (sumDen σ)) :=
-    (IntRatio.inv_congr (one_add_value N e (den_square_ne_zero σ))).trans
+    (IntRatio.inv_congr (IntRatio.one_add_value N e (den_square_ne_zero σ))).trans
       (equivalent_of_eq (inv_value (sumDen σ) e (sumDen_ne_zero σ) (den_square_ne_zero σ)))
   have first : Equivalent (signedFidelity x₀ x) (IntRatio.one.add σ.normSq).inv :=
     ((IntRatio.value_cross_iff ((d₀.mul d).add D) Q (r.mul Nat.zero.succ.succ) (sumDen σ)
