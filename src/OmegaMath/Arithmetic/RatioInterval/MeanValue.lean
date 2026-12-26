@@ -47,7 +47,7 @@ theorem le_zero_of_le_mul_dyadic {e T : FiniteRatio} (h : ∀ k, Le e (T.mul (dy
           (FiniteRatio.le_trans (FiniteRatio.le_abs_self T) (FiniteRatio.abs_le_twoPow T)))
       have small : Le e (dyadic k) :=
         FiniteRatio.le_congr (equivalent_refl e) (FiniteRatio.twoPow_mul_dyadic s k) le
-      False.elim (Nat.not_succ_le_self e.denPred (FiniteRatio.dyadic_le_iff.mp
+      False.elim (Nat.not_le_of_lt (Nat.le_refl e.denPred.succ) (FiniteRatio.dyadic_le_iff.mp
         (FiniteRatio.le_trans (FiniteRatio.dyadic_le_of_pos pos) small))))
     (fun g => g)
 
