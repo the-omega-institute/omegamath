@@ -185,12 +185,14 @@ private theorem square_pow_eq_one {z : QuadPoly A b c} {k : Nat}
     (h : Equivalent r (pow r z k) (one r)) : Equivalent r (pow r (mul r z z) k) (one r) :=
   trans law (pow_square law z k) (trans law (mul_congr law h h) (mul_one law (one r)))
 
-private theorem trace_neg (z : QuadPoly A b c) :
+/-- The trace of a negative is the negative of the trace. -/
+theorem trace_neg (z : QuadPoly A b c) :
     r.eqv (trace r (neg r z)) (r.neg (trace r z)) :=
   prove r law (.cons b (.cons z.scalar (.cons z.linear (.nil r))))
     ((e1.neg.add e1.neg).add (e0.mul e2.neg)) ((e1.add e1).add (e0.mul e2)).neg rfl
 
-private theorem norm_neg (z : QuadPoly A b c) : r.eqv (norm r (neg r z)) (norm r z) :=
+/-- An element and its negative have the same norm. -/
+theorem norm_neg (z : QuadPoly A b c) : r.eqv (norm r (neg r z)) (norm r z) :=
   prove r law (.cons b (.cons c (.cons z.scalar (.cons z.linear (.nil r)))))
     ((e2.neg.square.add (e0.mul (e2.neg.mul e3.neg))).sub (e1.mul e3.neg.square))
     ((e2.square.add (e0.mul (e2.mul e3))).sub (e1.mul e3.square)) rfl

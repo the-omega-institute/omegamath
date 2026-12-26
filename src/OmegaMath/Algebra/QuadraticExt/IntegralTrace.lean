@@ -106,7 +106,8 @@ private theorem low_sum {x : A} (d : Nat) : ∀ {v : A}, Low r x d v →
       have tail : r.eqv (r.mul x w) (sumRange r.zero r.add (fun i => term r x a' i.succ) d) :=
         law.trans (law.mul_comm x w) (law.trans (law.mul_congr ha (law.refl x))
           (law.trans (law.symm (RangeRing.sum_mul_right r law (term r x a) x d))
-            (RangeRing.sum_congr r law (fun i => r.mul (term r x a i) x) (fun i => term r x a' i.succ)
+            (RangeRing.sum_congr r law (fun i => r.mul (term r x a i) x)
+              (fun i => term r x a' i.succ)
               (fun i => prove r law
                 (.cons (r.intCast (a i)) (.cons (r.powNat x i) (.cons x (.nil r))))
                 ((e0.mul e1).mul e2) (e0.mul (e2.mul e1)) rfl) d)))
