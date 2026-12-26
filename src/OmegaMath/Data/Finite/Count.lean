@@ -51,6 +51,13 @@ def Respects {A : Type u} (E : A → A → Prop) (P : A → Prop) : Prop :=
 /-- Every instance of `P` satisfies `Q` or fails to. -/
 def DecidedOn {A : Type u} (P Q : A → Prop) : Prop := ∀ a, P a → Or (Q a) (Not (Q a))
 
+/-- The maps `f` and `g` respect the relations and undo each other up to them: a bijection between
+the classes of `E` and those of `F`, with its inverse. -/
+def IsBijection {A : Type u} {B : Type v} (E : A → A → Prop) (F : B → B → Prop) (f : A → B)
+    (g : B → A) : Prop :=
+  And (And (∀ a b, E a b → F (f a) (f b)) (∀ a b, F a b → E (g a) (g b)))
+    (And (∀ a, E (g (f a)) a) (∀ b, F (f (g b)) b))
+
 variable {A : Type u} {B : Type v} {E : A → A → Prop} {F : B → B → Prop}
 
 /-- Equality is an equivalence relation. -/
@@ -246,15 +253,27 @@ theorem HasCount.image (hF : Equivalence F) {P : A → Prop} {Q : B → Prop} {n
       ⟨f c, List.mem_map_of_mem m, hF.trans e (preserves a c p (inP c m) r)⟩⟩,
     (List.length_map f).trans len⟩
 
-/-- **Two finite types with a bijection between them have the same number of elements.** The
-two maps respect the relations and undo each other up to them. -/
+/-- The inverse of a bijection is a bijection. -/
+theorem IsBijection.inverse {f : A → B} {g : B → A} (h : IsBijection E F f g) :
+    IsBijection F E g f :=
+  ⟨⟨h.left.right, h.left.left⟩, h.right.right, h.right.left⟩
+
+/-- A bijection sends only related elements to related ones. -/
+theorem IsBijection.reflects (hE : Equivalence E) {f : A → B} {g : B → A}
+    (h : IsBijection E F f g) {a b : A} (r : F (f a) (f b)) : E a b :=
+  hE.trans (hE.symm (h.right.left a)) (hE.trans (h.left.right _ _ r) (h.right.left b))
+
+/-- A type in bijection with a type of `n` elements has `n` elements. -/
+theorem HasCard.of_bijection (hE : Equivalence E) (hF : Equivalence F) {n : Nat}
+    (hA : HasCard E n) {f : A → B} {g : B → A} (h : IsBijection E F f g) : HasCard F n :=
+  HasCount.image hF hA f (fun _ _ => True.intro) (fun a b _ _ => h.left.left a b)
+    (fun _ _ _ _ r => h.reflects hE r) (fun b _ => ⟨g b, True.intro, hF.symm (h.right.right b)⟩)
+
+/-- **Two finite types with a bijection between them have the same number of elements.** -/
 theorem HasCard.eq_of_bijection (hE : Equivalence E) (hF : Equivalence F) {m n : Nat}
-    (hA : HasCard E m) (hB : HasCard F n) (f : A → B) (g : B → A)
-    (f_congr : ∀ a b, E a b → F (f a) (f b)) (g_congr : ∀ a b, F a b → E (g a) (g b))
-    (gf : ∀ a, E (g (f a)) a) (fg : ∀ b, F (f (g b)) b) : Eq m n :=
-  HasCount.unique hF (HasCount.image hF hA f (fun _ _ => True.intro) (fun a b _ _ => f_congr a b)
-    (fun a b _ _ r => hE.trans (hE.symm (gf a)) (hE.trans (g_congr _ _ r) (gf b)))
-    (fun b _ => ⟨g b, True.intro, hF.symm (fg b)⟩)) hB
+    (hA : HasCard E m) (hB : HasCard F n) {f : A → B} {g : B → A} (h : IsBijection E F f g) :
+    Eq m n :=
+  HasCount.unique hF (hA.of_bijection hE hF h) hB
 
 /-! ### Small counts -/
 

@@ -126,10 +126,9 @@ theorem HasNumbering.prod (hE : Equivalence E) (hF : Equivalence F) {m n : Nat}
 
 /-- A type in bijection with a numbered type can be numbered by the same indices. -/
 theorem HasNumbering.of_bijection (hE : Equivalence E) {n : Nat} (hB : HasNumbering F n)
-    (f : A → B) (g : B → A) (f_congr : ∀ a b, E a b → F (f a) (f b))
-    (g_congr : ∀ a b, F a b → E (g a) (g b)) (gf : ∀ a, E (g (f a)) a)
-    (fg : ∀ b, F (f (g b)) b) : HasNumbering E n :=
+    {f : A → B} {g : B → A} (h : IsBijection E F f g) : HasNumbering E n :=
   let ⟨enter, back, congr, be, eb⟩ := hB
+  let ⟨⟨f_congr, g_congr⟩, gf, fg⟩ := h
   ⟨fun a => enter (f a), fun i => g (back i), fun a b e => congr _ _ (f_congr a b e),
     fun a => hE.trans (g_congr _ _ (be (f a))) (gf a), fun i => (congr _ _ (fg (back i))).trans
       (eb i)⟩
