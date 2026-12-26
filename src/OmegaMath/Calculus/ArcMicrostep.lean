@@ -6,7 +6,7 @@ module
 prelude
 import all OmegaInit.Prelude
 public import OmegaMath.Algebra.Jet2
-public import OmegaMath.Calculus.RingQuaternion
+public import OmegaMath.Algebra.Quaternion.OverRing
 
 /-!
 Omega original.

@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 prelude
-public import OmegaMath.Calculus.RingQuaternion
+public import OmegaMath.Algebra.Quaternion.OverRing
 
 /-!
 Omega original.

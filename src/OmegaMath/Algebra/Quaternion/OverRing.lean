@@ -36,6 +36,9 @@ variable {A : Type} {rel : A → A → Prop} (r : CommRingOps A rel)
 def Equivalent (a b : RingQuaternion A) : Prop :=
   And (r.eqv a.w b.w) (And (r.eqv a.x b.x) (And (r.eqv a.y b.y) (r.eqv a.z b.z)))
 
+/-- Another name for equality of quaternions. -/
+abbrev Equiv (a b : RingQuaternion A) : Prop := Equivalent r a b
+
 /-- A ring element as a quaternion without imaginary part. -/
 def scalar (s : A) : RingQuaternion A := ⟨s, r.zero, r.zero, r.zero⟩
 
@@ -73,6 +76,14 @@ def dot (a b : RingQuaternion A) : A :=
 /-- The sum of the squares of the four coordinates. -/
 def normSq (a : RingQuaternion A) : A := dot r a a
 
+/-- The combination `k a - l b`. -/
+def combine (k : A) (a : RingQuaternion A) (l : A) (b : RingQuaternion A) : RingQuaternion A :=
+  ⟨r.sub (r.mul k a.w) (r.mul l b.w), r.sub (r.mul k a.x) (r.mul l b.x),
+   r.sub (r.mul k a.y) (r.mul l b.y), r.sub (r.mul k a.z) (r.mul l b.z)⟩
+
+/-- The quaternion unit `i`. -/
+def unitI : RingQuaternion A := ⟨r.zero, r.one, r.zero, r.zero⟩
+
 /-- A quaternion is pure when its real coordinate is zero. -/
 def Pure (a : RingQuaternion A) : Prop := r.eqv a.w r.zero
 
@@ -92,9 +103,41 @@ def exprRing : CommRingOps Expr Eq where
 def variables (n : Nat) : RingQuaternion Expr :=
   ⟨.var n, .var n.succ, .var n.succ.succ, .var n.succ.succ.succ⟩
 
+/-- A quaternion whose coordinates are polynomial expressions. -/
+abbrev Form : Type := RingQuaternion Expr
+
+namespace Form
+
+/-- The conjugate of a quaternion of expressions. -/
+def conj (a : Form) : Form := RingQuaternion.conj exprRing a
+
+/-- The combination `k a - l b` of quaternions of expressions. -/
+def combine (k : Expr) (a : Form) (l : Expr) (b : Form) : Form :=
+  RingQuaternion.combine exprRing k a l b
+
+/-- The Hamilton product of quaternions of expressions. -/
+def mul (a b : Form) : Form := RingQuaternion.mul exprRing a b
+
+/-- The sum of the products of matching expressions. -/
+def dot (a b : Form) : Expr := RingQuaternion.dot exprRing a b
+
+/-- The unit `i` as a quaternion of expressions. -/
+def unitI : Form := RingQuaternion.unitI exprRing
+
+/-- The quaternion of the first four variables. -/
+def first : Form := variables Nat.zero
+
+/-- The quaternion of the next four variables. -/
+def second : Form := variables Nat.zero.succ.succ.succ.succ
+
+end Form
+
 /-- A valuation that starts with the four coordinates of a quaternion. -/
 def values (a : RingQuaternion A) (rest : Variables A) : Variables A :=
   Variables.cons a.w (Variables.cons a.x (Variables.cons a.y (Variables.cons a.z rest)))
+
+/-- The valuation that lists the coordinates of two quaternions. -/
+def valuation (a b : RingQuaternion A) : Variables A := values a (values b (Variables.nil r))
 
 /-- The value of a quaternion of expressions. -/
 def evaluate (vars : Variables A) (a : RingQuaternion Expr) : RingQuaternion A :=
@@ -128,6 +171,17 @@ theorem trans {a b c : RingQuaternion A} (h : Equivalent r a b) (k : Equivalent 
   And.intro (law.trans h.left k.left) (And.intro (law.trans h.right.left k.right.left)
     (And.intro (law.trans h.right.right.left k.right.right.left)
       (law.trans h.right.right.right k.right.right.right)))
+
+/-- Every quaternion equals itself, under the second name of the relation. -/
+theorem Equiv.refl (a : RingQuaternion A) : Equiv r a a := RingQuaternion.refl law a
+
+/-- Equality of quaternions is symmetric, under the second name of the relation. -/
+theorem Equiv.symm {a b : RingQuaternion A} (h : Equiv r a b) : Equiv r b a :=
+  RingQuaternion.symm law h
+
+/-- Equality of quaternions is transitive, under the second name of the relation. -/
+theorem Equiv.trans {a b c : RingQuaternion A} (h : Equiv r a b) (g : Equiv r b c) :
+    Equiv r a c := RingQuaternion.trans law h g
 
 /-- A quaternion of a scalar depends only on the value of the scalar. -/
 theorem scalar_congr {s t : A} (h : r.eqv s t) : Equivalent r (scalar r s) (scalar r t) :=
@@ -186,10 +240,22 @@ theorem dot_congr {a b c d : RingQuaternion A} (h : Equivalent r a b) (k : Equiv
 theorem normSq_congr {a b : RingQuaternion A} (h : Equivalent r a b) :
     r.eqv (normSq r a) (normSq r b) := dot_congr law h h
 
+/-- The combination `k a - l b` depends only on the values of its four arguments. -/
+theorem combine_congr {k l k' l' : A} {a b a' b' : RingQuaternion A} (hk : r.eqv k k')
+    (ha : Equiv r a a') (hl : r.eqv l l') (hb : Equiv r b b') :
+    Equiv r (combine r k a l b) (combine r k' a' l' b') :=
+  And.intro (law.sub_congr (law.mul_congr hk ha.left) (law.mul_congr hl hb.left))
+    (And.intro (law.sub_congr (law.mul_congr hk ha.right.left) (law.mul_congr hl hb.right.left))
+      (And.intro
+        (law.sub_congr (law.mul_congr hk ha.right.right.left)
+          (law.mul_congr hl hb.right.right.left))
+        (law.sub_congr (law.mul_congr hk ha.right.right.right)
+          (law.mul_congr hl hb.right.right.right))))
+
 /-! ### The algebra -/
 
-private def A0 : RingQuaternion Expr := variables Nat.zero
-private def A4 : RingQuaternion Expr := variables Nat.zero.succ.succ.succ.succ
+private def A0 : RingQuaternion Expr := Form.first
+private def A4 : RingQuaternion Expr := Form.second
 private def A8 : RingQuaternion Expr :=
   variables Nat.zero.succ.succ.succ.succ.succ.succ.succ.succ
 
@@ -251,6 +317,32 @@ theorem normSq_mul (a b : RingQuaternion A) :
   let vars := values a (values b (Variables.nil r))
   let e := exprRing
   prove r law vars (normSq e (mul e A0 A4)) (e.mul (normSq e A0) (normSq e A4)) rfl
+
+/-- The sum of products of coordinates is symmetric in the two quaternions. -/
+theorem dot_comm (a b : RingQuaternion A) : r.eqv (dot r a b) (dot r b a) :=
+  law.add_congr (law.add_congr (law.mul_comm a.w b.w) (law.mul_comm a.x b.x))
+    (law.add_congr (law.mul_comm a.y b.y) (law.mul_comm a.z b.z))
+
+/-- The product `a b* a` is the combination `2⟨a, b⟩ a - N(a) b`. -/
+theorem reflection (a b : RingQuaternion A) :
+    Equiv r (mul r (mul r a (conj r b)) a)
+      (combine r (r.mul r.two (dot r a b)) a (normSq r a) b) :=
+  let e := exprRing
+  certify law (valuation r a b) (mul e (mul e A0 (conj e A4)) A0)
+    (combine e (e.mul e.two (dot e A0 A4)) A0 (normSq e A0) A4) rfl rfl rfl rfl
+
+/-- The inner product with `k a - l b` is `k⟨c, a⟩ - l⟨c, b⟩`. -/
+theorem dot_combine (k l : A) (a b c : RingQuaternion A) :
+    r.eqv (dot r c (combine r k a l b)) (r.sub (r.mul k (dot r c a)) (r.mul l (dot r c b))) :=
+  let vars := Variables.cons k (Variables.cons l (values a (values b (values c
+    (Variables.nil r)))))
+  let e := exprRing
+  let two := Nat.zero.succ.succ
+  let U := variables two
+  let V := variables two.succ.succ.succ.succ
+  let W := variables two.succ.succ.succ.succ.succ.succ.succ.succ
+  prove r law vars (dot e W (combine e e0 U e1 V))
+    (e.sub (e.mul e0 (dot e W U)) (e.mul e1 (dot e W V))) rfl
 
 /-- A scalar quaternion multiplies like a scale. -/
 theorem scalar_mul (s : A) (a : RingQuaternion A) :

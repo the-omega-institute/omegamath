@@ -9,7 +9,7 @@ import all OmegaInit.Prelude
 import OmegaInit.Data.Nat.Lemmas
 import OmegaMath.Geometry.BargmannGram.Fractions
 public import OmegaMath.Calculus.MidpointDrift
-public import OmegaMath.Calculus.RingQuaternion.Step
+public import OmegaMath.Algebra.Quaternion.OverRing.Step
 public import OmegaMath.Ternion.Heap.Spinor
 
 /-!
