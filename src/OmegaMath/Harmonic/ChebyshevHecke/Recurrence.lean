@@ -127,7 +127,8 @@ theorem U_step (x : A) (n : Nat) :
     r.eqv (U r x n.succ.succ) (r.sub (r.mul (r.mul r.two x) (U r x n.succ)) (U r x n)) :=
   V_step r law x n.succ
 
-private theorem norm_state (x : A) (n : Nat) :
+/-- The states satisfy `Tₙ² - (x² - 1)Vₙ² = 1` for every index, zero included. -/
+theorem norm_state (x : A) (n : Nat) :
     r.eqv (r.sub (r.square (T r x n)) (r.mul (r.sub (r.square x) r.one) (r.square (V r x n))))
       r.one :=
   Nat.rec (motive := fun n =>
