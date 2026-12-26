@@ -137,40 +137,6 @@ theorem sameRange_toAxisAffine_iff (P Q : Word) :
     (fun h x => Iff.trans (inRange_ofFun_iff P x)
       (Iff.trans (h (.ofFun x)) (Iff.symm (inRange_ofFun_iff Q x))))
 
-/-- The classification of idempotent words is the case of three axes over the field with four
-elements of the general classification. -/
-theorem idempotent_iff_of_general (P : Word) :
-    Iff P.Idempotent (∀ i, Or (Eq (P.axis i) AxisMap.unit) (Eq (P.mult.get i) .zero)) :=
-  Iff.trans (Iff.symm (idempotent_toAxisAffine_iff P))
-    (Iff.trans ((AxisAffine.keep_or_pin_iff F4.toRingLaws (Nonempty.intro .first)).mpr
-        F4.onlyTrivialIdempotents P.toAxisAffine)
-      (Iff.intro
-        (fun h i => Or.elim (h i) (fun keep => Or.inl (AxisMap.ext keep.left keep.right)) Or.inr)
-        (fun h i => Or.elim (h i) (fun keep => Or.inl
-          (And.intro (congrArg AxisMap.mult keep) (congrArg AxisMap.shift keep))) Or.inr)))
-
-/-- The keep-or-pin law of idempotent words is a case of the general one. -/
-theorem keeps_or_pins_of_general {P : Word} (hP : P.Idempotent) (i : Axis) :
-    Or (And (P.Keeps i) (∀ x, Eq ((P.act x).get i) (x.get i)))
-      (And (Eq (P.mult.get i) .zero) (∀ x, Eq ((P.act x).get i) (P.shift.get i))) :=
-  Or.elim (AxisAffine.keeps_or_pins F4.toRingLaws F4.onlyTrivialIdempotents
-      ((idempotent_toAxisAffine_iff P).mpr hP) i)
-    (fun h => Or.inl (And.intro h.left (fun x => (get_act P x i).trans (h.right x.get))))
-    (fun h => Or.inr (And.intro h.left (fun x => (get_act P x i).trans (h.right x.get))))
-
-/-- The absorption criterion of words is a case of the general one for rings without zero
-divisors. -/
-theorem comp_eq_left_iff_of_general (P Q : Word) : Iff (Eq (P.comp Q) P)
-    (∀ i, Or (Eq (P.mult.get i) .zero) (Eq (Q.axis i) AxisMap.unit)) :=
-  Iff.trans (comp_eq_iff_same P Q P)
-    (Iff.trans (AxisAffine.comp_eq_left_iff_of_mul_eq_zero F4.toRingLaws
-        (fun a b => (F4.mul_eq_zero_iff a b).mp) P.toAxisAffine Q.toAxisAffine)
-      (Iff.intro
-        (fun h i => Or.elim (h i) Or.inl (fun unit =>
-          Or.inr (AxisMap.ext unit.left unit.right)))
-        (fun h i => Or.elim (h i) Or.inl (fun unit => Or.inr
-          (And.intro (congrArg AxisMap.mult unit) (congrArg AxisMap.shift unit))))))
-
 /-- The image of an idempotent word is its set of fixed vectors. -/
 theorem mem_image_iff {P : Word} (hP : P.Idempotent) (x : Point) :
     Iff (Exists fun y => Eq (P.act y) x) (Eq (P.act x) x) :=
