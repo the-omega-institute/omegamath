@@ -84,7 +84,8 @@ theorem cover_times (u : Bool) {p q : Prod V Bool} (h : (M.cover sign).Linked p 
       ⟨q.fst, times u q.snd⟩)
     (fun (e : Prod E Bool) => Eq.subst (motive := fun s => (M.cover sign).Linked
         ⟨M.source e.fst, times u e.snd⟩ ⟨M.target e.fst, s⟩)
-      (times_left_comm (sign e.fst) u e.snd) (Linked.edge (M := M.cover sign) ⟨e.fst, times u e.snd⟩))
+      (times_left_comm (sign e.fst) u e.snd)
+      (Linked.edge (M := M.cover sign) ⟨e.fst, times u e.snd⟩))
     (fun _ => .refl _) (fun _ => Linked.symm) (fun _ _ => Linked.trans) h
 
 /-- A chain between two vertices arrives with some sign. -/

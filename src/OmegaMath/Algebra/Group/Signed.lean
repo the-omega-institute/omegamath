@@ -48,7 +48,8 @@ theorem signed_zero (s : Bool) : G.eqv (G.signed s G.zero) G.zero :=
 /-- Giving two signs is giving their product. -/
 theorem signed_signed (s t : Bool) (a : A) :
     G.eqv (G.signed s (G.signed t a)) (G.signed (BooleanColoringParity.xor s t) a) :=
-  Bool.rec (motive := fun s => G.eqv (G.signed s (G.signed t a)) (G.signed (BooleanColoringParity.xor s t) a))
+  Bool.rec (motive := fun s => G.eqv (G.signed s (G.signed t a))
+      (G.signed (BooleanColoringParity.xor s t) a))
     (Bool.rec (motive := fun t => G.eqv (G.signed .false (G.signed t a))
       (G.signed (BooleanColoringParity.xor .false t) a)) (law.refl _) (law.refl _) t)
     (Bool.rec (motive := fun t => G.eqv (G.signed .true (G.signed t a))

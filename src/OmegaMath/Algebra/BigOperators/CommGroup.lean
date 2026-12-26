@@ -39,8 +39,8 @@ def sumWhere {I : Type v} (xs : List I) (p : I → Bool) (v : I → A) : A :=
   G.sum xs (fun i => G.pick (p i) (v i))
 
 /-- A subgroup contains the sums of its elements. -/
-theorem IsSubgroup.sum {G : GroupOps A relation} {P : A → Prop} (h : G.IsSubgroup P) {I : Type v} (xs : List I)
-    {v : I → A} (value : ∀ i, P (v i)) : P (G.sum xs v) :=
+theorem IsSubgroup.sum {G : GroupOps A relation} {P : A → Prop} (h : G.IsSubgroup P) {I : Type v}
+    (xs : List I) {v : I → A} (value : ∀ i, P (v i)) : P (G.sum xs v) :=
   List.rec (motive := fun xs => P (G.sum xs v)) h.right.left
     (fun i _ ih => h.right.right.left _ _ (value i) ih) xs
 
