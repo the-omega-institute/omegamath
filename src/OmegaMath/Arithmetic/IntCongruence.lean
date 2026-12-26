@@ -158,6 +158,10 @@ theorem intCong_pow {m x y : Int} (h : IntCong m x y) (e : Nat) :
   Nat.rec (motive := fun e => IntCong m (intPow x e) (intPow y e))
     (intCong_refl m Int.one) (fun _ ih => intCong_mul ih h) e
 
+/-- A congruence remains true for every integer divisor of its modulus. -/
+theorem intCong_of_intDvd {d m x y : Int} (hd : IntDvd d m) (h : IntCong m x y) :
+    IntCong d x y := intDvd_trans hd h
+
 /-- A congruence remains true for every divisor of its modulus. -/
 theorem intCong_of_dvd {d m : Nat} (hd : Dvd d m) {x y : Int} (h : IntCong (Int.ofNat m) x y) :
     IntCong (Int.ofNat d) x y :=
@@ -182,6 +186,24 @@ theorem intCong_mul_iff_of_coprime {m k : Nat} (hg : Eq (gcd m k) Nat.one) (x y 
     Iff (IntCong (Int.ofNat (m.mul k)) x y)
       (And (IntCong (Int.ofNat m) x y) (IntCong (Int.ofNat k) x y)) :=
   intDvd_mul_iff_of_coprime hg (x.sub y)
+
+/-- A factor coprime to the modulus cancels from a congruence. -/
+theorem intCong_mul_left_iff_of_coprime {m : Nat} {c : Int} (hg : Eq (gcd m c.natAbs) Nat.one)
+    (x y : Int) : Iff (IntCong (Int.ofNat m) (c.mul x) (c.mul y)) (IntCong (Int.ofNat m) x y) :=
+  Iff.intro
+    (fun h => (intDvd_ofNat_iff m (x.sub y)).mpr (dvd_of_dvd_mul_of_gcd_eq_one hg
+      (Eq.subst (motive := Dvd m) (Int.natAbs_mul c (x.sub y))
+        ((intDvd_ofNat_iff m (c.mul (x.sub y))).mp
+          (Eq.subst (motive := IntDvd (Int.ofNat m)) (Int.mul_sub c x y).symm h)))))
+    (intCong_mul (intCong_refl _ c))
+
+/-- A factor on the right that is coprime to the modulus cancels from a congruence. -/
+theorem intCong_mul_right_iff_of_coprime {m : Nat} {c : Int} (hg : Eq (gcd m c.natAbs) Nat.one)
+    (x y : Int) : Iff (IntCong (Int.ofNat m) (x.mul c) (y.mul c)) (IntCong (Int.ofNat m) x y) :=
+  Eq.subst (motive := fun u => Iff (IntCong (Int.ofNat m) u (y.mul c)) (IntCong (Int.ofNat m) x y))
+    (Int.mul_comm c x)
+    (Eq.subst (motive := fun v => Iff (IntCong (Int.ofNat m) (c.mul x) v)
+      (IntCong (Int.ofNat m) x y)) (Int.mul_comm c y) (intCong_mul_left_iff_of_coprime hg x y))
 
 /-! ### Powers -/
 
@@ -229,18 +251,6 @@ theorem intCong_intResidue (x : Int) {m : Nat} (hm : Nat.lt Nat.zero m) :
             (congrArg Int.ofNat (Nat.succ_mul m k.succ).symm))) m
       intCong_trans (natural hm) (intCong_remainder (m.pred.mul k.succ) m hm)) x
 
-/-- Adding a multiple of the divisor leaves the remainder unchanged. -/
-theorem divMod_remainder_add_mul (x k m : Nat) (hm : Nat.lt Nat.zero m) :
-    Eq (divMod (x.add (m.mul k)) m).remainder (divMod x m).remainder :=
-  let s := divMod x m
-  let y := x.add (m.mul k)
-  have split : Eq y ((m.mul (s.quotient.add k)).add s.remainder) :=
-    (congrArg (fun t : Nat => t.add (m.mul k)) (divMod_spec x m hm).left).trans
-      ((Nat.add_right_comm (m.mul s.quotient) s.remainder (m.mul k)).trans
-        (congrArg (fun t : Nat => t.add s.remainder) (Nat.mul_add m s.quotient k).symm))
-  divMod_remainder_unique ((divMod_spec y m hm).left.symm.trans split)
-    (divMod_spec y m hm).right (divMod_spec x m hm).right
-
 private theorem remainder_of_difference {x y k m : Nat} (hm : Nat.lt Nat.zero m)
     (h : Eq ((Int.ofNat x).sub (Int.ofNat y)) (Int.ofNat (m.mul k))) :
     Eq (divMod x m).remainder (divMod y m).remainder :=
@@ -287,12 +297,6 @@ theorem intCong_ofNat_iff_remainder_eq (x y m : Nat) :
           (congrArg Int.ofNat (rx.symm.trans (e.trans ry))))))
     (fun h => intDvd_sub_iff_remainder_eq x y m h)
 
-/-- A number below the divisor is its own remainder. -/
-theorem divMod_remainder_of_lt {x m : Nat} (hx : Nat.lt x m) : Eq (divMod x m).remainder x :=
-  have hm : Nat.lt Nat.zero m := lt_of_le_of_lt (Nat.zero_le x) hx
-  divMod_remainder_unique (d := m) (q' := Nat.zero)
-    ((divMod_spec x m hm).left.symm.trans (Nat.zero_add x).symm) (divMod_spec x m hm).right hx
-
 /-- Two natural numbers below the modulus are congruent only when they are equal. -/
 theorem eq_of_intCong_of_lt {x y m : Nat} (hx : Nat.lt x m) (hy : Nat.lt y m)
     (h : IntCong (Int.ofNat m) (Int.ofNat x) (Int.ofNat y)) : Eq x y :=
@@ -322,11 +326,6 @@ theorem powRemainder_eq (m r e : Nat) (hm : Nat.lt Nat.zero m) :
             (expand.symm.trans (Nat.pow_succ (n := r) (m := k)).symm)))) e
 
 namespace NatList
-
-/-- Any two entries of the list at different positions are coprime. -/
-def PairwiseCoprime (s : NatList) : Prop :=
-  NatList.rec True (fun head tail prior =>
-    And (∀ m, Mem m tail → Eq (gcd head m) Nat.one) prior) s
 
 /-- The product of pairwise coprime numbers divides an integer exactly when each does. -/
 theorem intDvd_prod_iff {s : NatList} (hs : PairwiseCoprime s) (x : Int) :
