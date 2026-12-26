@@ -6,6 +6,7 @@ module
 prelude
 
 public import OmegaMath.Algebra.Group.Constructions
+public import OmegaMath.Data.Enumeration.Constructions
 public import OmegaMath.Data.Enumeration
 
 /-!
@@ -205,6 +206,15 @@ theorem sum_same' (enum : Enumeration I) (T : EqTest I) (i : I) (v : I → A) :
     G.eqv (G.sum enum.list (fun j => G.pick (T.same j i) (v j))) (v i) :=
   law.trans (law.sumWhere_congr enum.list (fun j => T.comm j i) (fun j => law.refl (v j)))
     (law.sum_same enum T i v)
+
+/-- A sum over images followed by a list is the sum over the images plus the sum over the
+list. -/
+theorem sum_imagesThen {K : Type x} (f : K → I) (xs : List K) (rest : List I) (v : I → A) :
+    G.eqv (G.sum (imagesThen f xs rest) v) (G.add (G.sum xs (fun k => v (f k))) (G.sum rest v)) :=
+  List.rec (motive := fun xs => G.eqv (G.sum (imagesThen f xs rest) v)
+      (G.add (G.sum xs (fun k => v (f k))) (G.sum rest v)))
+    (law.symm (law.zero_add _))
+    (fun _ _ ih => law.trans (law.add_congr (law.refl _) ih) (law.symm (law.add_assoc _ _ _))) xs
 
 end CommLaws
 

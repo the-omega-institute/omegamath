@@ -56,6 +56,17 @@ def prod {B : Type v} {other : B → B → Prop} (H : GroupOps B other) :
   ⟨fun _ => ⟨G.zero, H.zero⟩, fun p q => ⟨G.add p.fst q.fst, H.add p.snd q.snd⟩,
     fun p => ⟨G.neg p.fst, H.neg p.snd⟩⟩
 
+/-- An isomorphism from a quotient is one from the quotient by any equivalent description of the
+subgroup. -/
+theorem IsIso.of_quotient_iff {G : GroupOps A relation} {N N' : A → Prop}
+    (same : ∀ a, Iff (N a) (N' a)) {B : Type v} {other : B → B → Prop} {H : GroupOps B other}
+    {f : A → B} {g : B → A} (h : (G.quotient N).IsIso H f g) : (G.quotient N').IsIso H f g :=
+  And.intro
+    (And.intro (fun a b r => h.left.left a b ((same _).mpr r))
+      (fun a b r => (same _).mp (h.left.right a b r)))
+    (And.intro h.right.left
+      (And.intro (fun a => (same _).mp (h.right.right.left a)) h.right.right.right))
+
 /-- A function on the indices that pass a test, extended by zero to all indices. -/
 def extend {I : Type v} (T : I → Bool) (w : Subtype (fun i => Eq (T i) .true) → A) (i : I) : A :=
   Bool.rec (motive := fun b => Eq (T i) b → A) (fun _ => G.zero) (fun h => w ⟨i, h⟩) (T i) rfl
