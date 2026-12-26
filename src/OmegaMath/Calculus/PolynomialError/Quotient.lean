@@ -6,7 +6,7 @@ module
 prelude
 import all OmegaInit.Prelude
 public import OmegaMath.Calculus.PolynomialError.Monotone
-public import OmegaMath.Arithmetic.RatioInterval.Product
+public import OmegaMath.Arithmetic.RatioInterval.Members
 
 /-!
 Omega original.
@@ -42,17 +42,17 @@ private theorem nonneg_neg_mul_iff {c d : FiniteRatio} (hc : Lt c zero)
 has a nonnegative value at `h` after its terms below degree `n` are removed and the rest is
 divided by `h ^ n`. -/
 private theorem nonneg_drop (n : Nat) : ∀ (p : List FiniteRatio) (h : FiniteRatio),
-    (∀ s, Mem s ⟨zero, h⟩ → Le zero (derivative n p s)) → Le zero (value (drop n p) h) :=
+    (∀ s, Mem s ⟨zero, h⟩ → Le zero (derivativeAt n p s)) → Le zero (value (drop n p) h) :=
   Nat.rec (motive := fun n => ∀ (p : List FiniteRatio) (h : FiniteRatio),
-      (∀ s, Mem s ⟨zero, h⟩ → Le zero (derivative n p s)) → Le zero (value (drop n p) h))
-    (fun p h hyp => FiniteRatio.le_congr (equivalent_refl zero) (derivative_zero p h)
+      (∀ s, Mem s ⟨zero, h⟩ → Le zero (derivativeAt n p s)) → Le zero (value (drop n p) h))
+    (fun p h hyp => FiniteRatio.le_congr (equivalent_refl zero) (derivativeAt_zero p h)
       (hyp h (RatioInterval.mem_upper ⟨zero, h⟩)))
     (fun n ih p h hyp =>
       let t := coeff ratios p n
       let rest := value (drop n.succ p) h
       have split : Equivalent (value (drop n p) h) (t.add (h.mul rest)) :=
         CoeffList.eval_drop ratiosLaws n p h
-      have start (k : Nat) : Equivalent (derivative k p zero) (coeff ratios p k) :=
+      have start (k : Nat) : Equivalent (derivativeAt k p zero) (coeff ratios p k) :=
         equivalent_trans
           (CoeffList.eval_of_zero ratiosLaws (hasse ratios k p) (equivalent_refl zero))
           (equivalent_trans (CoeffList.coeff_hasse ratiosLaws k p Nat.zero)
@@ -64,7 +64,7 @@ private theorem nonneg_drop (n : Nat) : ∀ (p : List FiniteRatio) (h : FiniteRa
                   (Nat.binomial_self k)))
                 (ratiosLaws.zero_add (coeff ratios p k)))))
       have use (c m : FiniteRatio)
-          (g : ∀ s, Mem s ⟨zero, h⟩ → Le zero ((c.mul (derivative n p s)).add m)) :
+          (g : ∀ s, Mem s ⟨zero, h⟩ → Le zero ((c.mul (derivativeAt n p s)).add m)) :
           Le zero ((c.mul (t.add (h.mul rest))).add m) :=
         FiniteRatio.le_congr (equivalent_refl zero)
           (equivalent_trans (CoeffList.eval_drop_affine ratiosLaws n c m p h)
@@ -75,14 +75,14 @@ private theorem nonneg_drop (n : Nat) : ∀ (p : List FiniteRatio) (h : FiniteRa
       (FiniteRatio.lt_or_le zero h).elim
         (fun pos =>
           have bound (s : FiniteRatio) (hs : Mem s ⟨zero, h⟩) :
-              Le zero ((one.mul (derivative n p s)).add t.neg) :=
+              Le zero ((one.mul (derivativeAt n p s)).add t.neg) :=
             have inside := (RatioInterval.mem_iff_of_ordered (I := ⟨zero, h⟩)
               (FiniteRatio.le_of_lt pos)).mp hs
             FiniteRatio.le_congr (equivalent_refl zero)
               (FiniteRatio.add_congr (equivalent_symm (rationalRingLaws.one_mul _))
                 (equivalent_refl t.neg))
               (FiniteRatio.sub_nonneg_iff.mpr (FiniteRatio.le_congr (start n) (equivalent_refl _)
-                (derivative_le_derivative n p inside.left (fun y h0 h1 => hyp y
+                (derivativeAt_le_derivativeAt n p inside.left (fun y h0 h1 => hyp y
                   (mem_iff.mpr (Or.inl (And.intro h0 (FiniteRatio.le_trans h1 inside.right))))))))
           FiniteRatio.le_of_mul_le_mul_left pos
             (FiniteRatio.le_congr (equivalent_symm (FiniteRatio.mul_zero h))
@@ -98,17 +98,17 @@ private theorem nonneg_drop (n : Nat) : ∀ (p : List FiniteRatio) (h : FiniteRa
             (hyp zero (RatioInterval.mem_lower ⟨zero, h⟩)))
           (fun neg =>
             have bound (s : FiniteRatio) (hs : Mem s ⟨zero, h⟩) :
-                Le zero ((one.neg.mul (derivative n p s)).add t) :=
+                Le zero ((one.neg.mul (derivativeAt n p s)).add t) :=
               have inside : And (Le h s) (Le s zero) := (mem_iff.mp hs).elim
                 (fun up => And.intro
                   (FiniteRatio.le_trans nonpos up.left) (FiniteRatio.le_trans up.right nonpos))
                 (fun down => down)
               FiniteRatio.le_congr (equivalent_refl zero)
                 (prove rationalRing rationalRingLaws
-                  (.cons t (.cons (derivative n p s) (Variables.nil rationalRing)))
+                  (.cons t (.cons (derivativeAt n p s) (Variables.nil rationalRing)))
                   (.sub e0 e1) (.add (.mul (.neg .one) e1) e0) rfl)
                 (FiniteRatio.sub_nonneg_iff.mpr (FiniteRatio.le_congr (equivalent_refl _) (start n)
-                  (derivative_le_derivative n p inside.right (fun y h0 h1 => hyp y
+                  (derivativeAt_le_derivativeAt n p inside.right (fun y h0 h1 => hyp y
                     (mem_iff.mpr (Or.inr (And.intro (FiniteRatio.le_trans inside.left h0) h1)))))))
             nonneg_neg_mul_iff neg
               (FiniteRatio.le_congr (equivalent_refl zero)
@@ -131,20 +131,20 @@ private theorem mem_add {x h s : FiniteRatio} (hs : Mem s ⟨zero, h⟩) :
 
 private theorem affine_nonneg (n : Nat) (p : List FiniteRatio) {x h : FiniteRatio}
     (c m : FiniteRatio)
-    (g : ∀ y, Mem y ⟨x, x.add h⟩ → Le zero ((c.mul (derivative n p y)).add m)) :
+    (g : ∀ y, Mem y ⟨x, x.add h⟩ → Le zero ((c.mul (derivativeAt n p y)).add m)) :
     Le zero ((c.mul (quotient n p x h)).add m) :=
   let T := taylor ratios (fun a => a) x p
   FiniteRatio.le_congr (equivalent_refl zero) (CoeffList.eval_drop_affine ratiosLaws n c m T h)
     (nonneg_drop n (affine n c m T) h (fun s hs => FiniteRatio.le_congr (equivalent_refl zero)
       (equivalent_symm (equivalent_trans (CoeffList.eval_hasse_affine ratiosLaws n c m T s)
         (FiniteRatio.add_congr (FiniteRatio.mul_congr (equivalent_refl c)
-          (derivative_add n p x s)) (equivalent_refl m))))
+          (derivativeAt_add n p x s)) (equivalent_refl m))))
       (g (x.add s) (mem_add hs))))
 
 /-- A lower bound of the derivative of order `n` at the rational points between `x` and `x + h` is
 a lower bound of the Taylor quotient of order `n`. -/
 theorem le_quotient (n : Nat) (p : List FiniteRatio) {x h m : FiniteRatio}
-    (g : ∀ y, Mem y ⟨x, x.add h⟩ → Le m (derivative n p y)) : Le m (quotient n p x h) :=
+    (g : ∀ y, Mem y ⟨x, x.add h⟩ → Le m (derivativeAt n p y)) : Le m (quotient n p x h) :=
   have form (d : FiniteRatio) : Equivalent ((one.mul d).add m.neg) (d.sub m) :=
     FiniteRatio.add_congr (rationalRingLaws.one_mul d) (equivalent_refl m.neg)
   FiniteRatio.sub_nonneg_iff.mp (FiniteRatio.le_congr (equivalent_refl zero) (form _)
@@ -154,7 +154,7 @@ theorem le_quotient (n : Nat) (p : List FiniteRatio) {x h m : FiniteRatio}
 /-- An upper bound of the derivative of order `n` at the rational points between `x` and `x + h` is
 an upper bound of the Taylor quotient of order `n`. -/
 theorem quotient_le (n : Nat) (p : List FiniteRatio) {x h m : FiniteRatio}
-    (g : ∀ y, Mem y ⟨x, x.add h⟩ → Le (derivative n p y) m) : Le (quotient n p x h) m :=
+    (g : ∀ y, Mem y ⟨x, x.add h⟩ → Le (derivativeAt n p y) m) : Le (quotient n p x h) m :=
   have form (d : FiniteRatio) : Equivalent ((one.neg.mul d).add m) (m.sub d) :=
     prove rationalRing rationalRingLaws (.cons d (.cons m (Variables.nil rationalRing)))
       (.add (.mul (.neg .one) e0) e1) (.sub e1 e0) rfl
@@ -166,31 +166,26 @@ theorem quotient_le (n : Nat) (p : List FiniteRatio) {x h m : FiniteRatio}
 between `x` and `x + h`, the error of the Taylor polynomial with terms below degree `n`, divided
 by `h ^ n`, lies in `J`. -/
 theorem quotient_mem (n : Nat) (p : List FiniteRatio) {x h : FiniteRatio} {J : RatioInterval}
-    (g : ∀ y, Mem y ⟨x, x.add h⟩ → Mem (derivative n p y) J) : Mem (quotient n p x h) J :=
+    (g : ∀ y, Mem y ⟨x, x.add h⟩ → Mem (derivativeAt n p y) J) : Mem (quotient n p x h) J :=
   And.intro (le_quotient n p (fun y hy => (g y hy).left))
     (quotient_le n p (fun y hy => (g y hy).right))
 
 /-- At the step zero the Taylor quotient of order `n` is the derivative of order `n`. -/
 theorem quotient_zero (n : Nat) (p : List FiniteRatio) (x : FiniteRatio) :
-    Equivalent (quotient n p x zero) (derivative n p x) :=
+    Equivalent (quotient n p x zero) (derivativeAt n p x) :=
   CoeffList.taylorQuotient_of_zero ratiosLaws ratiosLaws (ratios.isHom_id ratiosLaws) n p x
     (equivalent_refl zero)
 
-/-- Points between two members of an interval are members. -/
-theorem mem_of_between {I : RatioInterval} {a b y : FiniteRatio} (ha : Mem a I) (hb : Mem b I)
-    (hy : Mem y ⟨a, b⟩) : Mem y I :=
-  And.intro (FiniteRatio.le_trans (FiniteRatio.le_min ha.left hb.left) hy.left)
-    (FiniteRatio.le_trans hy.right (FiniteRatio.max_le ha.right hb.right))
-
-/-- The enclosure of the Taylor quotients is sharp: an interval `J` contains the Taylor quotients
-of order `n` of all pairs `x`, `x + h` in `I` exactly when it contains the derivative of order
-`n` at every point of `I`. -/
-theorem quotient_mem_iff (n : Nat) (p : List FiniteRatio) (I J : RatioInterval) :
+/-- With the step `h = 0` included, where the Taylor quotient is the derivative itself: an interval
+`J` contains the Taylor quotients of order `n` of all pairs `x`, `x + h` in `I` exactly when it
+contains the derivative of order `n` at every point of `I`. -/
+theorem quotient_mem_iff_zero_step_included (n : Nat) (p : List FiniteRatio) (I J : RatioInterval) :
     Iff (∀ x h, Mem x I → Mem (x.add h) I → Mem (quotient n p x h) J)
-      (∀ y, Mem y I → Mem (derivative n p y) J) :=
+      (∀ y, Mem y I → Mem (derivativeAt n p y) J) :=
   Iff.intro
     (fun all y hy => RatioInterval.mem_congr (quotient_zero n p y) (all y zero hy
       (RatioInterval.mem_congr (equivalent_symm (rationalRingLaws.add_zero y)) hy)))
-    (fun all _ _ hx hh => quotient_mem n p (fun y hy => all y (mem_of_between hx hh hy)))
+    (fun all _ _ hx hh => quotient_mem n p (fun y hy =>
+      all y (RatioInterval.mem_of_between hx hh hy)))
 
 end Omega.RatioPolynomial

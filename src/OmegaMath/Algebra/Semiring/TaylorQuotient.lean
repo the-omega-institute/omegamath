@@ -99,23 +99,6 @@ theorem eval_monomial (n : Nat) (c y : A) :
     (fun n ih => law.trans (law.zero_add _)
       (law.trans (law.mul_left y ih) (law.mul_left_comm y c (R.pow y n)))) n
 
-/-- A natural multiple of a sum is the sum of the multiples. -/
-theorem nsmul_add (n : Nat) (a b : A) :
-    R.eqv (R.nsmul n (R.add a b)) (R.add (R.nsmul n a) (R.nsmul n b)) :=
-  Nat.rec (motive := fun n =>
-      R.eqv (R.nsmul n (R.add a b)) (R.add (R.nsmul n a) (R.nsmul n b)))
-    (law.symm (law.add_zero R.zero))
-    (fun n ih => law.trans (law.add_right ih (R.add a b))
-      (law.add_add_add_comm (R.nsmul n a) (R.nsmul n b) a b)) n
-
-/-- A natural multiple of a product is the product with the multiple of the right factor. -/
-theorem nsmul_mul_right (n : Nat) (c a : A) :
-    R.eqv (R.nsmul n (R.mul c a)) (R.mul c (R.nsmul n a)) :=
-  Nat.rec (motive := fun n => R.eqv (R.nsmul n (R.mul c a)) (R.mul c (R.nsmul n a)))
-    (law.symm (law.mul_zero c))
-    (fun n ih => law.trans (law.add_right ih (R.mul c a))
-      (law.symm (law.mul_add c (R.nsmul n a) a))) n
-
 /-- The divided-power derivative of `c X ^ n` of order `n` is the constant `c`. -/
 theorem hasse_monomial (n : Nat) (c : A) : Same R (hasse R n (monomial R n c)) (C c) :=
   fun i => law.trans (coeff_hasse law n (monomial R n c) i)
@@ -139,10 +122,10 @@ theorem eval_hasse_affine (n : Nat) (c m : A) (p : List A) (y : A) :
       (law.trans (law.nsmul_congr b (law.trans
           (coeff_add law (smul R c p) (monomial R n m) (i.add n))
           (law.add_right (coeff_smul law c p (i.add n)) _)))
-        (law.trans (nsmul_add law b (R.mul c a) (coeff R (monomial R n m) (i.add n)))
+        (law.trans (law.nsmul_add b (R.mul c a) (coeff R (monomial R n m) (i.add n)))
           (law.trans_symm
             (law.add_congr
-              (law.trans (nsmul_mul_right law b c a)
+              (law.trans (law.nsmul_mul_right b c a)
                 (law.mul_left c (law.symm (coeff_hasse law n p i))))
               (law.symm_trans (coeff_hasse law n (monomial R n m) i) (hasse_monomial law n m i)))
             (law.trans (coeff_add law (smul R c (hasse R n p)) (C m) i)

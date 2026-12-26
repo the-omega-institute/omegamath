@@ -51,20 +51,20 @@ theorem error_eq (n : Nat) (p : List FiniteRatio) (x h : FiniteRatio) :
 `p(x) + p^[1](x) h + p^[2](x) h² + h³ q` with `q` the Taylor quotient of order three. -/
 theorem value_add_eq_jet_add (p : List FiniteRatio) (x h : FiniteRatio) :
     Equivalent (value p (x.add h))
-      ((((value p x).add ((derivative Nat.zero.succ p x).mul h)).add
-          ((derivative Nat.zero.succ.succ p x).mul (h.mul h))).add
+      ((((value p x).add ((derivativeAt Nat.zero.succ p x).mul h)).add
+          ((derivativeAt Nat.zero.succ.succ p x).mul (h.mul h))).add
         ((h.mul (h.mul h)).mul (quotient Nat.zero.succ.succ.succ p x h))) :=
   CoeffList.aeval_add_eq_jet_add ratiosLaws ratiosLaws (ratios.isHom_id ratiosLaws) p x h
 
 private theorem scaled_mem {c q e : FiniteRatio} {J : RatioInterval} (hq : Mem q J)
     (he : Equivalent (c.mul q) e) : Mem e ((point c).mul J) :=
-  RatioInterval.mem_congr he (RatioInterval.mem_mul (mem_point c) hq)
+  RatioInterval.mem_congr he (RatioInterval.mem_mul (RatioInterval.mem_point c) hq)
 
 /-- If the divided-power derivative of order `n` lies in `J` at every rational point between `x` and
 `x + h`, the error of the Taylor polynomial with terms below degree `n` lies in `h ^ n J`. The
 step may have either sign. -/
 theorem error_mem (n : Nat) (p : List FiniteRatio) {x h : FiniteRatio} {J : RatioInterval}
-    (g : ∀ y, Mem y ⟨x, x.add h⟩ → Mem (derivative n p y) J) :
+    (g : ∀ y, Mem y ⟨x, x.add h⟩ → Mem (derivativeAt n p y) J) :
     Mem (error n p x h) ((point (ratios.pow h n)).mul J) :=
   scaled_mem (quotient_mem n p g) (equivalent_symm (error_eq n p x h))
 
@@ -77,7 +77,7 @@ theorem increment_eq (p : List FiniteRatio) (x h : FiniteRatio) :
     (FiniteRatio.add_congr (value_add_eq Nat.zero.succ p x h) (equivalent_refl _))
     (equivalent_trans
       (FiniteRatio.add_congr (FiniteRatio.add_congr (FiniteRatio.add_congr (equivalent_refl zero)
-        (FiniteRatio.mul_congr (derivative_zero p x) (equivalent_refl one)))
+        (FiniteRatio.mul_congr (derivativeAt_zero p x) (equivalent_refl one)))
         (equivalent_refl _)) (equivalent_refl _))
       (prove rationalRing rationalRingLaws
         (.cons (value p x) (.cons h (.cons q (Variables.nil rationalRing))))
@@ -88,17 +88,17 @@ theorem increment_eq (p : List FiniteRatio) (x h : FiniteRatio) :
 order two. -/
 theorem tangent_error_eq (p : List FiniteRatio) (x h : FiniteRatio) :
     Equivalent
-      (((value p (x.add h)).sub (value p x)).sub (h.mul (derivative Nat.zero.succ p x)))
+      (((value p (x.add h)).sub (value p x)).sub (h.mul (derivativeAt Nat.zero.succ p x)))
       ((h.mul h).mul (quotient Nat.zero.succ.succ p x h)) :=
   let q := quotient Nat.zero.succ.succ p x h
-  let d := derivative Nat.zero.succ p x
+  let d := derivativeAt Nat.zero.succ p x
   equivalent_trans
     (FiniteRatio.add_congr (FiniteRatio.add_congr (value_add_eq Nat.zero.succ.succ p x h)
       (equivalent_refl _)) (equivalent_refl _))
     (equivalent_trans
       (FiniteRatio.add_congr (FiniteRatio.add_congr (FiniteRatio.add_congr
         (FiniteRatio.add_congr (FiniteRatio.add_congr (equivalent_refl zero)
-          (FiniteRatio.mul_congr (derivative_zero p x) (equivalent_refl one)))
+          (FiniteRatio.mul_congr (derivativeAt_zero p x) (equivalent_refl one)))
           (equivalent_refl _)) (equivalent_refl _)) (equivalent_refl _)) (equivalent_refl _))
       (prove rationalRing rationalRingLaws
         (.cons (value p x) (.cons h (.cons q (.cons d (Variables.nil rationalRing)))))
@@ -109,15 +109,15 @@ theorem tangent_error_eq (p : List FiniteRatio) (x h : FiniteRatio) :
 /-- If the first derivative lies in `J` at every rational point between `x` and `x + h`, the
 increment `p(x + h) - p(x)` lies in `h J`. -/
 theorem increment_mem (p : List FiniteRatio) {x h : FiniteRatio} {J : RatioInterval}
-    (g : ∀ y, Mem y ⟨x, x.add h⟩ → Mem (derivative Nat.zero.succ p y) J) :
+    (g : ∀ y, Mem y ⟨x, x.add h⟩ → Mem (derivativeAt Nat.zero.succ p y) J) :
     Mem ((value p (x.add h)).sub (value p x)) ((point h).mul J) :=
   scaled_mem (quotient_mem _ p g) (equivalent_symm (increment_eq p x h))
 
 /-- If the second divided-power derivative lies in `J` at every rational point between `x` and
 `x + h`, the error `p(x + h) - p(x) - h p'(x)` of the tangent lies in `h² J`. -/
 theorem tangent_error_mem (p : List FiniteRatio) {x h : FiniteRatio} {J : RatioInterval}
-    (g : ∀ y, Mem y ⟨x, x.add h⟩ → Mem (derivative Nat.zero.succ.succ p y) J) :
-    Mem (((value p (x.add h)).sub (value p x)).sub (h.mul (derivative Nat.zero.succ p x)))
+    (g : ∀ y, Mem y ⟨x, x.add h⟩ → Mem (derivativeAt Nat.zero.succ.succ p y) J) :
+    Mem (((value p (x.add h)).sub (value p x)).sub (h.mul (derivativeAt Nat.zero.succ p x)))
       ((point (h.mul h)).mul J) :=
   scaled_mem (quotient_mem _ p g) (equivalent_symm (tangent_error_eq p x h))
 
@@ -125,10 +125,10 @@ theorem tangent_error_mem (p : List FiniteRatio) {x h : FiniteRatio} {J : RatioI
 `x + h`, the error of the second-order jet, `p(x + h) - (p(x) + p^[1](x) h + p^[2](x) h²)`, lies in
 `h³ J`. -/
 theorem jet_error_mem (p : List FiniteRatio) {x h : FiniteRatio} {J : RatioInterval}
-    (g : ∀ y, Mem y ⟨x, x.add h⟩ → Mem (derivative Nat.zero.succ.succ.succ p y) J) :
+    (g : ∀ y, Mem y ⟨x, x.add h⟩ → Mem (derivativeAt Nat.zero.succ.succ.succ p y) J) :
     Mem ((value p (x.add h)).sub
-        (((value p x).add ((derivative Nat.zero.succ p x).mul h)).add
-          ((derivative Nat.zero.succ.succ p x).mul (h.mul h))))
+        (((value p x).add ((derivativeAt Nat.zero.succ p x).mul h)).add
+          ((derivativeAt Nat.zero.succ.succ p x).mul (h.mul h))))
       ((point (h.mul (h.mul h))).mul J) :=
   scaled_mem (quotient_mem Nat.zero.succ.succ.succ p g)
     (equivalent_symm (equivalent_trans
@@ -142,14 +142,16 @@ in `h ^ n` times Horner's interval value of the derivative of order `n` at `I`. 
 theorem error_mem_horner (n : Nat) (p : List FiniteRatio) {x h : FiniteRatio}
     {I : RatioInterval} (hx : Mem x I) (hh : Mem (x.add h) I) :
     Mem (error n p x h) ((point (ratios.pow h n)).mul (horner (hasse ratios n p) I)) :=
-  error_mem n p (fun _ hy => value_mem_horner (hasse ratios n p) (mem_of_between hx hh hy))
+  error_mem n p (fun _ hy => value_mem_horner (hasse ratios n p)
+    (RatioInterval.mem_of_between hx hh hy))
 
 /-- For `x` and `x + h` in `I`, the error of the Taylor polynomial with terms below degree `n` lies
 in `h ^ n` times the power-sum interval value of the derivative of order `n` at `I`. -/
 theorem error_mem_powerSum (n : Nat) (p : List FiniteRatio) {x h : FiniteRatio}
     {I : RatioInterval} (hx : Mem x I) (hh : Mem (x.add h) I) :
     Mem (error n p x h) ((point (ratios.pow h n)).mul (powerSum (hasse ratios n p) I)) :=
-  error_mem n p (fun _ hy => value_mem_powerSum (hasse ratios n p) (mem_of_between hx hh hy))
+  error_mem n p (fun _ hy => value_mem_powerSum (hasse ratios n p)
+    (RatioInterval.mem_of_between hx hh hy))
 
 /-- For `x` and `x + h` in `I`, the increment `p(x + h) - p(x)` lies in `h` times the power-sum
 interval value of the first derivative at `I`. -/
@@ -157,7 +159,7 @@ theorem increment_mem_powerSum (p : List FiniteRatio) {x h : FiniteRatio}
     {I : RatioInterval} (hx : Mem x I) (hh : Mem (x.add h) I) :
     Mem ((value p (x.add h)).sub (value p x))
       ((point h).mul (powerSum (hasse ratios Nat.zero.succ p) I)) :=
-  increment_mem p (fun _ hy => value_mem_powerSum _ (mem_of_between hx hh hy))
+  increment_mem p (fun _ hy => value_mem_powerSum _ (RatioInterval.mem_of_between hx hh hy))
 
 /-- For `x` and `x + h` in `I`, the increment `p(x + h) - p(x)` lies in `h` times Horner's interval
 value of the first derivative at `I`. -/
@@ -165,25 +167,25 @@ theorem increment_mem_horner (p : List FiniteRatio) {x h : FiniteRatio}
     {I : RatioInterval} (hx : Mem x I) (hh : Mem (x.add h) I) :
     Mem ((value p (x.add h)).sub (value p x))
       ((point h).mul (horner (hasse ratios Nat.zero.succ p) I)) :=
-  increment_mem p (fun _ hy => value_mem_horner _ (mem_of_between hx hh hy))
+  increment_mem p (fun _ hy => value_mem_horner _ (RatioInterval.mem_of_between hx hh hy))
 
 /-- For `x` and `x + h` in `I`, the error `p(x + h) - p(x) - h p'(x)` lies in `h²` times the
 power-sum interval value of the second divided-power derivative at `I`. -/
 theorem tangent_error_mem_powerSum (p : List FiniteRatio) {x h : FiniteRatio}
     {I : RatioInterval} (hx : Mem x I) (hh : Mem (x.add h) I) :
-    Mem (((value p (x.add h)).sub (value p x)).sub (h.mul (derivative Nat.zero.succ p x)))
+    Mem (((value p (x.add h)).sub (value p x)).sub (h.mul (derivativeAt Nat.zero.succ p x)))
       ((point (h.mul h)).mul (powerSum (hasse ratios Nat.zero.succ.succ p) I)) :=
-  tangent_error_mem p (fun _ hy => value_mem_powerSum _ (mem_of_between hx hh hy))
+  tangent_error_mem p (fun _ hy => value_mem_powerSum _ (RatioInterval.mem_of_between hx hh hy))
 
 /-- For `x` and `x + h` in `I`, the error of the second-order jet lies in `h³` times the power-sum
 interval value of the third divided-power derivative at `I`. -/
 theorem jet_error_mem_powerSum (p : List FiniteRatio) {x h : FiniteRatio}
     {I : RatioInterval} (hx : Mem x I) (hh : Mem (x.add h) I) :
     Mem ((value p (x.add h)).sub
-        (((value p x).add ((derivative Nat.zero.succ p x).mul h)).add
-          ((derivative Nat.zero.succ.succ p x).mul (h.mul h))))
+        (((value p x).add ((derivativeAt Nat.zero.succ p x).mul h)).add
+          ((derivativeAt Nat.zero.succ.succ p x).mul (h.mul h))))
       ((point (h.mul (h.mul h))).mul (powerSum (hasse ratios Nat.zero.succ.succ.succ p) I)) :=
-  jet_error_mem p (fun _ hy => value_mem_powerSum _ (mem_of_between hx hh hy))
+  jet_error_mem p (fun _ hy => value_mem_powerSum _ (RatioInterval.mem_of_between hx hh hy))
 
 /-! ### Explicit bounds -/
 
@@ -196,7 +198,7 @@ theorem abs_le_of_between {a b y X : FiniteRatio} (ha : Le a.abs X) (hb : Le b.a
 /-- A bound of the absolute value of the derivative of order `n` between `x` and `x + h` bounds the
 absolute value of the Taylor quotient. -/
 theorem abs_quotient_le_of_bound (n : Nat) (p : List FiniteRatio) {x h M : FiniteRatio}
-    (g : ∀ y, Mem y ⟨x, x.add h⟩ → Le (derivative n p y).abs M) :
+    (g : ∀ y, Mem y ⟨x, x.add h⟩ → Le (derivativeAt n p y).abs M) :
     Le (quotient n p x h).abs M :=
   FiniteRatio.abs_le_iff.mpr (And.intro
     (le_quotient n p (fun y hy => (FiniteRatio.abs_le_iff.mp (g y hy)).left))
@@ -207,38 +209,38 @@ is at most `|h ^ n|` times the derivative of order `n` at `X` of the polynomial 
 values of the coefficients. -/
 theorem abs_error_le (n : Nat) (p : List FiniteRatio) {x h X : FiniteRatio}
     (hx : Le x.abs X) (hh : Le (x.add h).abs X) :
-    Le (error n p x h).abs ((ratios.pow h n).abs.mul (derivative n (absolute p) X)) :=
+    Le (error n p x h).abs ((ratios.pow h n).abs.mul (derivativeAt n (absolute p) X)) :=
   FiniteRatio.le_trans (FiniteRatio.le_of_equivalent (equivalent_trans
       (FiniteRatio.abs_congr (error_eq n p x h)) (FiniteRatio.abs_mul _ _)))
     (FiniteRatio.mul_le_mul_of_nonneg_left (FiniteRatio.abs_nonneg _)
       (abs_quotient_le_of_bound n p
-        (fun _ hy => abs_derivative_le n p (abs_le_of_between hx hh hy))))
+        (fun _ hy => abs_derivativeAt_le n p (abs_le_of_between hx hh hy))))
 
 /-- If `|x| ≤ X` and `|x + h| ≤ X`, the Taylor quotient of order `n` differs from the derivative of
 order `n` at `x` by at most `|h|` times the derivative of order `n + 1` at `X` of the polynomial
 with the absolute values of the coefficients. For `n = 1` this compares the difference quotient
 with the first derivative. -/
-theorem abs_quotient_sub_derivative_le (n : Nat) (p : List FiniteRatio)
+theorem abs_quotient_sub_derivativeAt_le (n : Nat) (p : List FiniteRatio)
     {x h X : FiniteRatio} (hx : Le x.abs X) (hh : Le (x.add h).abs X) :
-    Le ((quotient n p x h).sub (derivative n p x)).abs
-      (h.abs.mul (derivative n.succ (absolute p) X)) :=
-  have gap : Equivalent ((quotient n p x h).sub (derivative n p x))
+    Le ((quotient n p x h).sub (derivativeAt n p x)).abs
+      (h.abs.mul (derivativeAt n.succ (absolute p) X)) :=
+  have gap : Equivalent ((quotient n p x h).sub (derivativeAt n p x))
       (h.mul (quotient n.succ p x h)) :=
     equivalent_trans
       (FiniteRatio.add_congr (CoeffList.taylorQuotient_eq_add ratiosLaws ratiosLaws
         (ratios.isHom_id ratiosLaws) n p x h) (equivalent_refl _))
-      (FiniteRatio.add_sub_cancel_left (derivative n p x) _)
+      (FiniteRatio.add_sub_cancel_left (derivativeAt n p x) _)
   FiniteRatio.le_trans (FiniteRatio.le_of_equivalent
       (equivalent_trans (FiniteRatio.abs_congr gap) (FiniteRatio.abs_mul _ _)))
     (FiniteRatio.mul_le_mul_of_nonneg_left (FiniteRatio.abs_nonneg h)
       (abs_quotient_le_of_bound n.succ p
-        (fun _ hy => abs_derivative_le n.succ p (abs_le_of_between hx hh hy))))
+        (fun _ hy => abs_derivativeAt_le n.succ p (abs_le_of_between hx hh hy))))
 
 /-! ### Pure powers -/
 
 /-- The derivative of order `n` of `c X ^ n` is `c` everywhere. -/
-theorem derivative_monomial (n : Nat) (c y : FiniteRatio) :
-    Equivalent (derivative n (monomial ratios n c) y) c :=
+theorem derivativeAt_monomial (n : Nat) (c y : FiniteRatio) :
+    Equivalent (derivativeAt n (monomial ratios n c) y) c :=
   ratiosLaws.trans (CoeffList.aeval_congr ratiosLaws ratiosLaws (ratios.isHom_id ratiosLaws)
     (CoeffList.hasse_monomial ratiosLaws n c) (equivalent_refl y))
     (CoeffList.aeval_C ratiosLaws c y)
@@ -247,7 +249,7 @@ theorem derivative_monomial (n : Nat) (c y : FiniteRatio) :
 theorem quotient_monomial (n : Nat) (c x h : FiniteRatio) :
     Equivalent (quotient n (monomial ratios n c) x h) c :=
   RatioInterval.mem_point_iff.mp (quotient_mem n _ (fun y _ =>
-    RatioInterval.mem_point_iff.mpr (derivative_monomial n c y)))
+    RatioInterval.mem_point_iff.mpr (derivativeAt_monomial n c y)))
 
 /-- For `c X ^ n` the error of the Taylor polynomial with terms below degree `n` is exactly
 `c h ^ n`, so the enclosure of the error is attained at every point and every step. -/

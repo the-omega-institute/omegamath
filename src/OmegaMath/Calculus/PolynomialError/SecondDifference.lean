@@ -46,17 +46,17 @@ private def powerExpr (h : Expr) : Expr := .mul h (.mul h (.mul h (.mul h .one))
 /-- The exact second difference: `p(x + h) + p(x - h) - 2 p(x) = h² (2 p^[2](x) + h² s)` with `s`
 the sum of the Taylor quotients of order four at `h` and `-h`. -/
 theorem secondDifference_eq (p : List FiniteRatio) (x h : FiniteRatio) :
-    let second := derivative Nat.zero.succ.succ p x
+    let second := derivativeAt Nat.zero.succ.succ p x
     Equivalent (secondDifference p x h)
       ((h.mul h).mul ((second.add second).add ((h.mul h).mul (fourthQuotients p x h)))) :=
   let four := Nat.zero.succ.succ.succ.succ
-  let d := fun k => derivative k p x
+  let d := fun k => derivativeAt k p x
   let a := quotient four p x h
   let b := quotient four p x h.neg
   let vars : Variables FiniteRatio := .cons (d Nat.zero) (.cons (d Nat.zero.succ)
     (.cons (d Nat.zero.succ.succ) (.cons (d Nat.zero.succ.succ.succ)
       (.cons h (.cons a (.cons b (Variables.nil rationalRing)))))))
-  have start := equivalent_symm (derivative_zero p x)
+  have start := equivalent_symm (derivativeAt_zero p x)
   equivalent_trans
     (FiniteRatio.add_congr
       (FiniteRatio.add_congr (value_add_eq four p x h) (value_add_eq four p x h.neg))
@@ -72,7 +72,7 @@ theorem secondDifference_eq (p : List FiniteRatio) (x h : FiniteRatio) :
 `h²` times the sum of the two Taylor quotients of order four. -/
 theorem secondDifference_div_sub (p : List FiniteRatio) (x : FiniteRatio) {h : FiniteRatio}
     (hh : Not (Equivalent h zero)) :
-    let second := derivative Nat.zero.succ.succ p x
+    let second := derivativeAt Nat.zero.succ.succ p x
     Equivalent (((h.mul h).inv.mul (secondDifference p x h)).sub (second.add second))
       ((h.mul h).mul (fourthQuotients p x h)) :=
   have hs : Not (Equivalent (h.mul h) zero) := fun e =>
@@ -98,20 +98,20 @@ private theorem centre_mem (x h : FiniteRatio) : Mem x ⟨x.sub h, x.add h⟩ :=
 
 private theorem both_mem (p : List FiniteRatio) {x h : FiniteRatio} {J : RatioInterval}
     (g : ∀ y, Mem y ⟨x.sub h, x.add h⟩ →
-      Mem (derivative Nat.zero.succ.succ.succ.succ p y) J) :
+      Mem (derivativeAt Nat.zero.succ.succ.succ.succ p y) J) :
     And (Mem (quotient Nat.zero.succ.succ.succ.succ p x h) J)
       (Mem (quotient Nat.zero.succ.succ.succ.succ p x h.neg) J) :=
   let I : RatioInterval := ⟨x.sub h, x.add h⟩
   And.intro
     (quotient_mem _ p (fun y hy =>
-      g y (mem_of_between (centre_mem x h) (RatioInterval.mem_upper I) hy)))
+      g y (RatioInterval.mem_of_between (centre_mem x h) (RatioInterval.mem_upper I) hy)))
     (quotient_mem _ p (fun y hy =>
-      g y (mem_of_between (centre_mem x h) (RatioInterval.mem_lower I) hy)))
+      g y (RatioInterval.mem_of_between (centre_mem x h) (RatioInterval.mem_lower I) hy)))
 
 private theorem mem_add_self {J : RatioInterval} {a b : FiniteRatio} (ha : Mem a J)
     (hb : Mem b J) : Mem (a.add b) (J.add J) :=
   (FiniteRatio.le_total J.lower J.upper).elim
-    (fun o => mem_add_of_ordered o o ha hb)
+    (fun o => RatioInterval.mem_add_of_ordered o o ha hb)
     (fun o =>
       have low {c : FiniteRatio} (hc : Mem c J) : Le J.upper c :=
         FiniteRatio.le_trans (FiniteRatio.le_min o (FiniteRatio.le_refl J.upper)) hc.left
@@ -126,13 +126,13 @@ second derivative, by an element of `h² (J + J)`. -/
 theorem secondDifference_div_sub_mem (p : List FiniteRatio) {x h : FiniteRatio}
     {J : RatioInterval} (hh : Not (Equivalent h zero))
     (g : ∀ y, Mem y ⟨x.sub h, x.add h⟩ →
-      Mem (derivative Nat.zero.succ.succ.succ.succ p y) J) :
-    let second := derivative Nat.zero.succ.succ p x
+      Mem (derivativeAt Nat.zero.succ.succ.succ.succ p y) J) :
+    let second := derivativeAt Nat.zero.succ.succ p x
     Mem (((h.mul h).inv.mul (secondDifference p x h)).sub (second.add second))
       ((point (h.mul h)).mul (J.add J)) :=
   have both := both_mem p g
   RatioInterval.mem_congr (equivalent_symm (secondDifference_div_sub p x hh))
-    (RatioInterval.mem_mul (mem_point (h.mul h)) (mem_add_self both.left both.right))
+    (RatioInterval.mem_mul (RatioInterval.mem_point (h.mul h)) (mem_add_self both.left both.right))
 
 /-- If the fourth divided-power derivative has absolute value at most `M` at every rational point
 between `x - h` and `x + h`, the centred second difference divided by `h²` differs from the ordinary
@@ -140,8 +140,8 @@ second derivative by at most `2 M h²`. -/
 theorem abs_secondDifference_div_sub_le (p : List FiniteRatio) {x h M : FiniteRatio}
     (hh : Not (Equivalent h zero))
     (g : ∀ y, Mem y ⟨x.sub h, x.add h⟩ →
-      Le (derivative Nat.zero.succ.succ.succ.succ p y).abs M) :
-    let second := derivative Nat.zero.succ.succ p x
+      Le (derivativeAt Nat.zero.succ.succ.succ.succ p y).abs M) :
+    let second := derivativeAt Nat.zero.succ.succ p x
     Le (((h.mul h).inv.mul (secondDifference p x h)).sub (second.add second)).abs
       ((M.add M).mul (h.mul h)) :=
   have hs : Le zero (h.mul h) := (FiniteRatio.le_total zero h).elim
@@ -153,9 +153,9 @@ theorem abs_secondDifference_div_sub_le (p : List FiniteRatio) {x h M : FiniteRa
   let I : RatioInterval := ⟨x.sub h, x.add h⟩
   let four := Nat.zero.succ.succ.succ.succ
   have up : Le (quotient four p x h).abs M := abs_quotient_le_of_bound _ p (fun y hy =>
-    g y (mem_of_between (centre_mem x h) (RatioInterval.mem_upper I) hy))
+    g y (RatioInterval.mem_of_between (centre_mem x h) (RatioInterval.mem_upper I) hy))
   have down : Le (quotient four p x h.neg).abs M := abs_quotient_le_of_bound _ p (fun y hy =>
-    g y (mem_of_between (centre_mem x h) (RatioInterval.mem_lower I) hy))
+    g y (RatioInterval.mem_of_between (centre_mem x h) (RatioInterval.mem_lower I) hy))
   FiniteRatio.le_congr
     (equivalent_symm (equivalent_trans (FiniteRatio.abs_congr (secondDifference_div_sub p x hh))
       (FiniteRatio.abs_mul_of_nonneg_left hs _)))
@@ -168,8 +168,8 @@ second derivative by at most `C h²`, where `C` is twice the fourth divided-powe
 of the polynomial with the absolute values of the coefficients. -/
 theorem abs_secondDifference_div_sub_le_explicit (p : List FiniteRatio) {x h X : FiniteRatio}
     (hh : Not (Equivalent h zero)) (hX : Le (x.abs.add h.abs) X) :
-    let second := derivative Nat.zero.succ.succ p x
-    let fourth := derivative Nat.zero.succ.succ.succ.succ (absolute p) X
+    let second := derivativeAt Nat.zero.succ.succ p x
+    let fourth := derivativeAt Nat.zero.succ.succ.succ.succ (absolute p) X
     Le (((h.mul h).inv.mul (secondDifference p x h)).sub (second.add second)).abs
       ((fourth.add fourth).mul (h.mul h)) :=
   have upper : Le (x.add h).abs X := FiniteRatio.le_trans (FiniteRatio.abs_add_le x h) hX
@@ -178,14 +178,14 @@ theorem abs_secondDifference_div_sub_le_explicit (p : List FiniteRatio) {x h X :
       (FiniteRatio.le_congr (FiniteRatio.add_congr (equivalent_refl _)
         (equivalent_symm (FiniteRatio.abs_neg h))) (equivalent_refl X) hX)
   abs_secondDifference_div_sub_le p hh
-    (fun _ hy => abs_derivative_le _ p (abs_le_of_between lower upper hy))
+    (fun _ hy => abs_derivativeAt_le _ p (abs_le_of_between lower upper hy))
 
 /-- For `c X⁴` the centred second difference divided by `h²` differs from the ordinary second
 derivative by exactly `2 c h²`, at every point and every step `h ≠ 0`. -/
 theorem secondDifference_div_sub_monomial (c x : FiniteRatio) {h : FiniteRatio}
     (hh : Not (Equivalent h zero)) :
     let p := monomial ratios Nat.zero.succ.succ.succ.succ c
-    let second := derivative Nat.zero.succ.succ p x
+    let second := derivativeAt Nat.zero.succ.succ p x
     Equivalent (((h.mul h).inv.mul (secondDifference p x h)).sub (second.add second))
       ((c.add c).mul (h.mul h)) :=
   equivalent_trans (secondDifference_div_sub _ x hh)
