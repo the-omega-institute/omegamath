@@ -29,8 +29,10 @@ def valuationAux (p fuel n : Nat) : Nat :=
     (fun _ ih n => Bool.rec (motive := fun _ => Nat) Nat.zero (ih (divMod n p).quotient).succ
       (natEq (divMod n p).remainder Nat.zero)) fuel n
 
-/-- The exponent of `p` in `n`: how often `n` can be divided by `p` without remainder. It is
-zero for `n = 0`. -/
+/-- The exponent of `p` in `n`: how often `n` can be divided by `p` without remainder. For
+`n = 0` it is zero by convention. The value has a meaning only for `p > 1`: for `p = 1` the
+computation returns `n` and for `p = 0` it returns zero. Every law below about divisibility or
+products therefore assumes that `p > 1` or that `p` is prime. -/
 def valuation (p n : Nat) : Nat := valuationAux p n n
 
 /-- By convention the exponent of every number in zero is zero. -/

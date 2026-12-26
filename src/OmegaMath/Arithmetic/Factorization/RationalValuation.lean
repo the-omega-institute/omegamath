@@ -40,7 +40,9 @@ private theorem uncross_sub {a b c d : Int} (h : Eq (a.sub b) (c.sub d)) :
   (restore a b d).symm.trans ((Eq.map₂ Int.add h (Int.add_comm b d)).trans (restore c d b))
 
 /-- The exponent of `p` in an exact ratio: its exponent in the numerator minus its exponent in
-the denominator, and zero for the ratio zero. -/
+the denominator, and by convention zero for the ratio zero. When `p` is not prime the value
+depends on the chosen fraction and not only on the ratio: for `p = 4` it is one for `4/2` and
+zero for `2/1`. For a prime it does not depend on the fraction, by `ratioValuation_congr`. -/
 def ratioValuation (p : Nat) (x : FiniteRatio) : Int :=
   Nat.rec (motive := fun _ => Int) Int.zero (fun k _ =>
     (Int.ofNat (valuation p k.succ)).sub (Int.ofNat (valuation p x.denPred.succ))) x.num.natAbs
@@ -52,7 +54,8 @@ theorem num_natAbs_pos {x : FiniteRatio} (h : Not (FiniteRatio.Equivalent x Fini
     (Int.natAbs_eq_zero.mp e)))
 
 /-- For a nonzero ratio the exponent is the difference of the exponents in the numerator and in
-the denominator of any representation, reduced or not. -/
+the denominator of the fraction that represents it, reduced or not. For a number `p` that is not
+prime this difference may change with the fraction. -/
 theorem ratioValuation_eq_sub (p : Nat) {x : FiniteRatio}
     (h : Not (FiniteRatio.Equivalent x FiniteRatio.zero)) :
     Eq (ratioValuation p x) ((Int.ofNat (valuation p x.num.natAbs)).sub
@@ -78,7 +81,8 @@ private theorem natAbs_cross {x y : FiniteRatio} (h : FiniteRatio.Equivalent x y
     ((congrArg Int.natAbs h).trans (Int.natAbs_mul y.num (IntRatio.denominator x.denPred)))
 
 /-- **The exponent is well defined.** It depends only on the value of the ratio, not on the
-fraction that represents it. -/
+fraction that represents it. For fractions of the ratio zero this holds by the convention that
+all exponents are zero. -/
 theorem ratioValuation_congr {p : Nat} (hp : IsPrime p) {x y : FiniteRatio}
     (h : FiniteRatio.Equivalent x y) : Eq (ratioValuation p x) (ratioValuation p y) :=
   (FiniteRatio.equivalent_or_not x FiniteRatio.zero).elim
@@ -150,7 +154,8 @@ theorem ratioValuation_abs (p : Nat) (x : FiniteRatio) :
     (fun h => (congrArg (ratioValuation p) h.left).trans (ratioValuation_neg p x))
     (fun h => congrArg (ratioValuation p) h.left)
 
-/-- The reciprocal of a ratio has the opposite exponents. -/
+/-- The reciprocal of a ratio has the opposite exponents. For the ratio zero, whose reciprocal is
+zero in this library, this holds only by the conventions for zero. -/
 theorem ratioValuation_inv {p : Nat} (hp : IsPrime p) (x : FiniteRatio) :
     Eq (ratioValuation p x.inv) (ratioValuation p x).neg :=
   (FiniteRatio.equivalent_or_not x FiniteRatio.zero).elim

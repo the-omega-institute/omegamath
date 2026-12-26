@@ -246,4 +246,42 @@ theorem isNatural_iff_exponents_nonneg {x : FiniteRatio}
 
 end PrimeLedger
 
+/-! ### The divisibility guard of a fraction -/
+
+/-- **Guard of any fraction.** For positive numbers, `b` divides `N · a` exactly when at every prime
+the exponent of `N` plus the exponent of `a` minus the exponent of `b` is not negative. -/
+theorem dvd_mul_iff_exponents_nonneg {N a b : Nat} (hN : Nat.lt Nat.zero N)
+    (ha : Nat.lt Nat.zero a) (hb : Nat.lt Nat.zero b) :
+    Iff (Dvd b (N.mul a)) (∀ p, IsPrime p → Int.NonNeg ((Int.ofNat (valuation p N)).add
+      ((Int.ofNat (valuation p a)).sub (Int.ofNat (valuation p b))))) :=
+  have step {p : Nat} (hp : IsPrime p) :
+      Iff (Nat.le (valuation p b) (valuation p (N.mul a)))
+        (Int.NonNeg ((Int.ofNat (valuation p N)).add
+          ((Int.ofNat (valuation p a)).sub (Int.ofNat (valuation p b))))) :=
+    have move : Eq ((Int.ofNat (valuation p (N.mul a))).sub (Int.ofNat (valuation p b)))
+        ((Int.ofNat (valuation p N)).add
+          ((Int.ofNat (valuation p a)).sub (Int.ofNat (valuation p b)))) :=
+      (congrArg (fun k : Nat => (Int.ofNat k).sub (Int.ofNat (valuation p b)))
+        (valuation_mul hp hN ha)).trans
+        (Int.add_assoc (Int.ofNat (valuation p N)) (Int.ofNat (valuation p a))
+          (Int.ofNat (valuation p b)).neg)
+    Eq.subst (motive := fun z => Iff (Nat.le (valuation p b) (valuation p (N.mul a)))
+      (Int.NonNeg z)) move (Iff.symm Int.ofNat_le)
+  Iff.trans (dvd_iff_valuation_le hb (mul_pos hN ha))
+    (Iff.intro (fun h p hp => (step hp).mp (h p hp)) (fun h p hp => (step hp).mpr (h p hp)))
+
+/-- **Guard of a reduced fraction.** For positive `N` and a reduced fraction `a / b` of positive
+numbers, the denominator `b` divides `N` exactly when it divides `N · a`, that is, when
+`N · a / b` is a natural number, and exactly when at every prime the exponent of `N` plus the
+exponent of `a` minus the exponent of `b` is not negative. -/
+theorem reduced_fraction_guard {N a b : Nat} (hN : Nat.lt Nat.zero N)
+    (ha : Nat.lt Nat.zero a) (hb : Nat.lt Nat.zero b) (reduced : Eq (gcd a b) Nat.one) :
+    And (Iff (Dvd b N) (Dvd b (N.mul a)))
+      (Iff (Dvd b N) (∀ p, IsPrime p → Int.NonNeg ((Int.ofNat (valuation p N)).add
+        ((Int.ofNat (valuation p a)).sub (Int.ofNat (valuation p b)))))) :=
+  have same : Iff (Dvd b N) (Dvd b (N.mul a)) :=
+    Eq.subst (motive := fun x => Iff (Dvd b N) (Dvd b x)) (Nat.mul_comm a N)
+      (Iff.symm (dvd_mul_left_iff_of_gcd_eq_one ((gcd_comm b a).trans reduced) N))
+  And.intro same (Iff.trans same (dvd_mul_iff_exponents_nonneg hN ha hb))
+
 end Omega.Arithmetic

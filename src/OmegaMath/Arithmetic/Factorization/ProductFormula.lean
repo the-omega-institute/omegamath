@@ -25,7 +25,8 @@ namespace Omega.Arithmetic
 
 open Omega
 
-/-- The p-adic size `p ^ (-v_p(x))` of a ratio, and zero for the ratio zero. -/
+/-- The p-adic size `p ^ (-v_p(x))` of a ratio, and zero for the ratio zero. It has a meaning only
+for a prime `p`; otherwise the value may depend on the fraction that represents the ratio. -/
 def padicNorm (p : Nat) (x : FiniteRatio) : FiniteRatio :=
   Nat.rec (motive := fun _ => FiniteRatio) FiniteRatio.zero
     (fun _ _ => (FiniteRatio.ofNat p).zpow (ratioValuation p x).neg) x.num.natAbs
