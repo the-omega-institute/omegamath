@@ -61,18 +61,29 @@ OmegaInit
         └── Basic, Lemmas, Order
 OmegaMath
 ├── Algebra
+│   ├── ClosedWord
+│   │   └── Absorption, Axis, Basic, Code, Complement
+│   ├── Group
+│   │   └── Relational
+│   ├── Heap
+│   │   └── Basic, CoarseGraining, Instances, Reflection, TwoPointForm
+│   ├── Jet2
+│   │   └── Instances
 │   ├── QuadraticExt
 │   │   ├── Basic, Fibonacci, Operations, Ring, SpecialValues, Spinor
 │   │   └── Polynomial
 │   │       └── Monomials
-│   └── Quaternion
-│       └── Polynomial, Shell
+│   ├── Quaternion
+│   │   └── Polynomial, Shell
+│   └── SmallField
+│       └── F2, F4, F4Bits
 ├── Arithmetic
 │   ├── ContinuedFraction
-│   │   └── Convergents, Tangent
+│   │   └── Convergents, MatrixProduct, Pell, Tangent
 │   ├── DepthBudget
 │   ├── Euclidean
-│   │   └── Division, GCD, Prime
+│   │   └── Coprime, Division, EuclidLemma, GCD, Prime, Reduced
+│   ├── LimbExpansion, PowerCongruence
 │   └── RatioInterval
 │       ├── Basic, Corner, Hull, Inverse, Margin, Product, Range, Sum, Width
 │       └── Sequence
@@ -82,16 +93,23 @@ OmegaMath
 │   ├── DFiniteJet
 │   │   └── Basic, Cayley, Coefficients, Identities
 │   ├── Jet2
-│   │   └── Basic, Fidelity, Operations, Scalar, Secant
+│   │   └── Basic, Fidelity, Operations, Ring, Scalar, Secant
 │   └── MidpointDrift
+├── Combinatorics
+│   └── Cochain
+│       ├── Annulus, Bits, CrossPolytope, CrossPolytopeRepair, Octahedron, OctahedronRepair
+│       └── Quadripartite, Tripartite, TripartiteGroup
 ├── Computability
+│   ├── ArchiveClockPairBudget, ArchiveClockRecovery
 │   ├── Fractran
 │   │   └── Division
 │   └── QuaternionFractran
 ├── Data
 │   ├── FiniteRatio
 │   │   └── MinMax, Order
-│   └── Int, IntRatio, Nat, Ratio
+│   ├── Int
+│   │   └── Units
+│   └── IntRatio, Nat, Ratio
 ├── Geometry
 │   ├── BargmannGram
 │   │   └── Coordinates, Determinant, Fractions, Identities, Monomial, Polynomial, Scaling
