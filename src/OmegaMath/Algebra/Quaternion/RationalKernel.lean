@@ -6,7 +6,6 @@ module
 prelude
 
 import all OmegaInit.Prelude
-import all OmegaInit.Prelude
 public import OmegaMath.Algebra.Quaternion.Weighted
 public import OmegaMath.Algebra.RatioFeatureKernel
 

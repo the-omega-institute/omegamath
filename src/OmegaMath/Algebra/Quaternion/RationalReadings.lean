@@ -6,7 +6,6 @@ module
 prelude
 
 import all OmegaInit.Prelude
-import all OmegaInit.Prelude
 public import OmegaMath.Algebra.Quaternion.RationalKernel
 
 /-!
@@ -299,20 +298,21 @@ theorem exists_rational_group_kernel_with_readings (t d : FiniteRatio) (ht : Le 
     (hd : Le (d.mul d) (one.sub t)) :
     Exists (fun a : FiniteRatio => Exists (fun b : FiniteRatio =>
       let G := group a b
-      And G.Laws (And (SeparatedBiInvariantKernel G kernel)
+      And (And (Lt zero a) (Lt zero b)) (And G.Laws (And (SeparatedBiInvariantKernel G kernel)
         (And (Exists (fun p : Point a b => (kernel G.one p).Equivalent zero))
           (And (Exists (fun u : Point a b => Exists (fun v : Point a b =>
               Not (G.eqv (G.mul u v) (G.mul v u)))))
             (Exists (fun y : Point a b => Exists (fun z : Point a b =>
               And ((kernel G.one y).Equivalent t)
                 (And ((kernel G.one z).Equivalent (half.mul (one.add d)))
-                  ((kernel y z).Equivalent (half.mul (one.sub d)))))))))))) :=
+                  ((kernel y z).Equivalent (half.mul (one.sub d))))))))))))) :=
   have h := group_kernel_with_readings t d ht hd
   Exists.intro (firstWeight t) (Exists.intro (secondWeight t d)
-    (And.intro h.left.left (And.intro h.right.right.left
-      (And.intro (Exists.intro _ h.right.right.right.left)
-        (And.intro (Exists.intro _ (Exists.intro _ h.left.right))
-          (Exists.intro _ (Exists.intro _ h.right.right.right.right)))))))
+    (And.intro (And.intro (firstWeight_pos hd ht) (secondWeight_pos hd))
+      (And.intro h.left.left (And.intro h.right.right.left
+        (And.intro (Exists.intro _ h.right.right.right.left)
+          (And.intro (Exists.intro _ (Exists.intro _ h.left.right))
+            (Exists.intro _ (Exists.intro _ h.right.right.right.right))))))))
 
 /-- With positive weights, readings of the form `t`, `(1 + d) / 2` and `(1 - d) / 2` require
 `0 ≤ t` and `d² ≤ 1 - t`, because `(1 - t) - d²` is a quarter of the norm of `1 - y - 2 d z`. -/
@@ -364,5 +364,26 @@ theorem bounds_of_readings {a b t d : FiniteRatio} (ha : Lt zero a) (hb : Lt zer
     (le_congr (law.refl zero) hy ((kernel_separated ha hb).nonneg i y))
     (sub_nonneg_iff.mp (le_congr (law.refl zero) target
       (mul_nonneg (mul_nonneg half_nonneg half_nonneg) (norm_nonneg ha hb _))))
+
+/-- Positive weights and two points of norm one with the readings `t`, `(1 + d) / 2` and
+`(1 - d) / 2` exist exactly when `0 ≤ t` and `d² ≤ 1 - t`. -/
+theorem exists_quaternion_overlap_contrast (t d : FiniteRatio) :
+    Iff
+      (Exists (fun a : FiniteRatio => Exists (fun b : FiniteRatio =>
+        And (Lt zero a) (And (Lt zero b)
+          (Exists (fun y : Point a b => Exists (fun z : Point a b =>
+            And ((kernel (group a b).one y).Equivalent t)
+              (And ((kernel (group a b).one z).Equivalent (half.mul (one.add d)))
+                ((kernel y z).Equivalent (half.mul (one.sub d)))))))))))
+      (And (Le zero t) (Le (d.mul d) (one.sub t))) :=
+  Iff.intro
+    (fun h => h.elim (fun _ h => h.elim (fun _ h => h.right.right.elim (fun y g =>
+      g.elim (fun z k => bounds_of_readings h.left h.right.left y z k.left k.right.left
+        k.right.right)))))
+    (fun h => Exists.intro (firstWeight t) (Exists.intro (secondWeight t d)
+      (And.intro (firstWeight_pos h.right h.left) (And.intro (secondWeight_pos h.right)
+        (Exists.intro (firstPoint t d) (Exists.intro (secondPoint t d)
+          (And.intro (reading_first t d) (And.intro (reading_second t d)
+            (reading_between h.right)))))))))
 
 end Omega.RationalQuat
