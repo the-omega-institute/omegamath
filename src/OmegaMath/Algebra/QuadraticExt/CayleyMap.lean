@@ -81,12 +81,6 @@ private theorem isUnit_conj {z : QuadPoly A b c} (h : IsUnit r z) : IsUnit r (co
     (((isUnit_iff_norm_isUnit law z).mp h).elim fun s hs =>
       Exists.intro s (law.trans (law.mul_congr (norm_conj law z) (law.refl s)) hs))
 
-private theorem trace_square (z : QuadPoly A b c) :
-    r.eqv (r.mul (discriminant r b c) (r.square z.linear))
-      (r.sub (r.square (trace r z)) (r.mul (r.square r.two) (norm r z))) :=
-  prove r law (coords z (.nil r)) ((dE e0 e1).mul e3.square)
-    ((tE e0 e2 e3).square.sub (Expr.two.square.mul (nE e0 e1 e2 e3))) rfl
-
 end Ring
 
 section Field

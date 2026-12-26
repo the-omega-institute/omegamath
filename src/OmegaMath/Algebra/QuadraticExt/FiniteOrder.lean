@@ -60,19 +60,14 @@ private theorem int_not_three_mul_square {n : Nat} (hn : Not (Eq n Nat.zero)) :
 end Squares
 
 private def threeE : Expr := Expr.two.add .one
-private def dE (b c : Expr) : Expr := b.square.add (Expr.two.square.mul c)
 private def tE (b x y : Expr) : Expr := (x.add x).add (b.mul y)
-private def nE (b c x y : Expr) : Expr :=
-  (x.square.add (b.mul (x.mul y))).sub (c.mul y.square)
 
 /-- `D y² = T² - 4N` for the coefficient `y` of the generator. -/
 private theorem discriminant_mul_square {r : CommRingOps A rel} (law : r.Laws)
     (z : QuadPoly A b c) {t n : A} (hn : r.eqv (norm r z) n) (ht : r.eqv (trace r z) t) :
     r.eqv (r.mul (discriminant r b c) (r.square z.linear))
       (r.sub (r.square t) (r.mul (r.square r.two) n)) :=
-  law.trans (prove r law (.cons b (.cons c (.cons z.scalar (.cons z.linear (.nil r)))))
-      ((dE e0 e1).mul e3.square)
-      ((tE e0 e2 e3).square.sub (Expr.two.square.mul (nE e0 e1 e2 e3))) rfl)
+  law.trans (discriminant_mul_linear_square r law z)
     (law.sub_congr (law.mul_congr ht ht) (law.mul_congr (law.refl _) hn))
 
 variable {f : FieldOps A rel} (law : f.Laws)
