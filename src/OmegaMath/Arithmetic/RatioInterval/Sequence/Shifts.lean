@@ -10,7 +10,7 @@ public import OmegaMath.Arithmetic.RatioInterval.Sequence.Dyadic
 /-!
 Omega original.
 
-Sequences for which the level shifts of products and inverses cannot be made smaller.
+Sequences for which the level shifts of sums, products and inverses cannot be made smaller.
 -/
 
 noncomputable section
@@ -33,6 +33,26 @@ private theorem dyadic_lt_twoPow {j s : Nat} (h : Nat.lt Nat.zero (s.add j)) :
   (FiniteRatio.natDiv_lt_iff (Nat.two_pow_pos j) Nat.zero_lt_one).mpr
     (Eq.subst (motive := Nat.lt (Nat.one.mul Nat.one)) (Nat.pow_add two s j)
       (Arithmetic.lt_of_le_of_lt h (FiniteRatio.lt_two_pow (s.add j))))
+
+/-! ### Sums -/
+
+/-- The extra level of `isDyadic_add` is needed for each summand. For `[0, 2^-j]` added to itself,
+if one summand is read at a level `m ≤ k`, the sum is wider than `2^-k`, whatever level `n` of the
+other summand is used. -/
+theorem add_shrinking_early_too_wide {k m : Nat} (l : Nat.le m k) (n : Nat) :
+    And (Lt (dyadic k) ((shrinking m).add (shrinking n)).width)
+      (Lt (dyadic k) ((shrinking n).add (shrinking m)).width) :=
+  have value : ∀ i j, Equivalent ((shrinking i).add (shrinking j)).width
+      ((dyadic i).add (dyadic j)) := fun i j =>
+    equivalent_trans (width_add (shrinking i) (shrinking j))
+      (FiniteRatio.add_congr (FiniteRatio.sub_zero _) (FiniteRatio.sub_zero _))
+  have wide : Lt (dyadic k) ((dyadic m).add (dyadic n)) :=
+    FiniteRatio.lt_of_le_of_lt (FiniteRatio.dyadic_le_iff.mpr l)
+      (FiniteRatio.lt_add_of_pos (FiniteRatio.dyadic_pos n) (dyadic m))
+  And.intro
+    (FiniteRatio.lt_congr (equivalent_refl _) (equivalent_symm (value m n)) wide)
+    (FiniteRatio.lt_congr (equivalent_refl _) (equivalent_symm (equivalent_trans (value n m)
+      (rationalRingLaws.add_comm (dyadic n) (dyadic m)))) wide)
 
 /-! ### Products -/
 
@@ -103,6 +123,28 @@ theorem mul_below_too_wide {s t k : Nat} (h : Nat.lt Nat.zero ((k.add s).add t))
         n))
     (second_too_wide (Eq.subst (motive := Nat.lt Nat.zero) (Nat.add_comm (k.add s) t) h) n)
 
+private theorem lt_width_of_inside {x : FiniteRatio} {I J : RatioInterval} (h : Lt x I.width)
+    (i : Inside I J) : Lt x J.width :=
+  FiniteRatio.lt_of_lt_of_le h
+    (FiniteRatio.add_le_add i.right (FiniteRatio.neg_le_neg i.left))
+
+/-- For `[2^s - 2^-j, 2^s]` times `[2^t - 2^-j, 2^t]`, every level `m ≤ k + t` of the first factor
+gives a product wider than `2^-k`, whatever level `n` of the second factor is used, and so does
+every level `m ≤ k + s` of the second factor with any level `n` of the first, for all `k`, `s`, `t`
+that are not all zero. -/
+theorem mul_below_early_too_wide {s t k : Nat} (h : Nat.lt Nat.zero ((k.add s).add t))
+    (m n : Nat) :
+    And (Nat.le m (k.add t) → Lt (dyadic k) ((below s m).mul (below t n)).width)
+      (Nat.le m (k.add s) → Lt (dyadic k) ((below s n).mul (below t m)).width) :=
+  have I := isDyadic_below s
+  have J := isDyadic_below t
+  have tight := mul_below_too_wide h n
+  And.intro
+    (fun l => lt_width_of_inside tight.left (mul_inside (I.ordered (k.add t)) (J.ordered n)
+      (I.nested m (k.add t) l) (J.nested n n (Nat.le_refl n))))
+    (fun l => lt_width_of_inside tight.right (mul_inside (I.ordered n) (J.ordered (k.add s))
+      (I.nested n n (Nat.le_refl n)) (J.nested m (k.add s) l)))
+
 /-! ### Inverses -/
 
 /-- The interval `[2^-t, 2^-t + 2^-j]` at level `j`. -/
@@ -145,9 +187,11 @@ private theorem width_inv_above (t j : Nat) :
         ((congrArg (fun x : Nat => x.add (T.mul T)) (Nat.mul_one (T.mul M))).trans
           (Nat.mul_add T M T).symm)))
 
-/-- The shift `2 t` of `isDyadic_inv` cannot be lowered. The intervals `[2^-t, 2^-t + 2^-j]` have
-distance `2^-t` from zero, and the inverse of any level `m < k + 2 t` is wider than `2^-k`, for all
-`k` and `t` with `k + t ≥ 2`. Nothing is said for `k + t ≤ 1`. -/
+/-- The shift `2 t` of `isDyadic_inv` cannot be lowered when `k + t ≥ 2`. The intervals
+`[2^-t, 2^-t + 2^-j]` have distance `2^-t` from zero, and the inverse of any level `m < k + 2 t` is
+wider than `2^-k`, for all `k` and `t` with `k + t ≥ 2`. This condition is not redundant: for
+`k + t = 1` level `k + 2 t - 1` already suffices for every sequence at the dyadic rate at that
+distance on one side of zero, which is not proved here. -/
 theorem inv_above_too_wide {t k m : Nat} (h : Nat.le Nat.one.succ (k.add t))
     (l : Nat.lt m (k.add (t.add t))) : Lt (dyadic k) (above t m).inv.width :=
   let T := two.pow t

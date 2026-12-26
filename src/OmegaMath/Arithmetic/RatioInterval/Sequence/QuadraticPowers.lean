@@ -289,8 +289,8 @@ theorem abs_width_interval (k : Nat) :
     Equivalent (interval D a b k).width.abs (interval D a b k).width :=
   FiniteRatio.abs_of_nonneg (FiniteRatio.sub_nonneg_iff.mpr (ordered_interval k))
 
-/-- With `c = D b² - a² > 0`, the intervals reach the dyadic rate exactly when `c ≤ 2ab` and
-`c² ≤ ab (4a² + c)`, which are the bounds for the first two widths. -/
+/-- With `a > 0` and `c = D b² - a² > 0`, the intervals reach the dyadic rate exactly when `c ≤ 2ab`
+and `c² ≤ ab (4a² + c)`, which are the bounds for the first two widths. -/
 theorem isDyadic_interval_iff_bounds : Iff (IsDyadic (interval D a b))
     (And (Nat.le c ((a.add a).mul b))
       (Nat.le (c.mul c) ((a.mul b).mul (((a.add a).mul (a.add a)).add c)))) :=
@@ -330,7 +330,7 @@ private theorem le_double (hD : Nat.le Nat.one.succ D) (hab : Nat.le c ((a.add a
         (Nat.mul_le_mul_right (b.mul b) hD)
     False.elim (Nat.not_le_of_lt big (Eq.subst (motive := Nat.le _) h.symm two)))
 
-/-- For `D ≥ 2` and `c = D b² - a² > 0`, the intervals reach the dyadic rate exactly when
+/-- For `D ≥ 2`, `a > 0` and `c = D b² - a² > 0`, the intervals reach the dyadic rate exactly when
 `c ≤ 2ab`. -/
 theorem isDyadic_interval_iff (hD : Nat.le Nat.one.succ D) :
     Iff (IsDyadic (interval D a b)) (Nat.le c ((a.add a).mul b)) :=
