@@ -229,6 +229,319 @@ private theorem cases_of_norm_one (free : r.TorsionFree) {z : QuadPoly A b c} {t
           (law.trans (norm_neg law z) hn) hw
         Or.inr (Or.inl (trans law (symm law (L.neg_neg z)) (neg_congr law hw1)))) n) t ht
 
+/-- An element of norm `-1` with integral trace that has finite order has trace zero, unless it
+is one. -/
+private theorem cases_of_norm_neg_one (free : r.TorsionFree) {z : QuadPoly A b c} {t : Int}
+    {k : Nat} (ht : r.eqv (trace r z) (r.intCast t)) (hn : r.eqv (norm r z) (r.neg r.one))
+    (h : Equivalent r (pow r z k.succ) (one r)) :
+    Or (Equivalent r z (one r)) (r.eqv (trace r z) r.zero) :=
+  let w := mul r z z
+  let T := trace r z
+  let N := norm r z
+  let m := t.natAbs.mul t.natAbs
+  have square : r.eqv (r.natCast m) (r.mul T T) :=
+    law.trans (Eq.subst (motive := fun t' => r.eqv (r.intCast (Int.ofNat m)) (r.intCast t'))
+        Int.natAbs_mul_self (law.refl _))
+      (law.trans (law.intCast_mul t t) (law.symm (law.mul_congr ht ht)))
+  have traces : r.eqv (trace r w) (r.natCast m.succ.succ) :=
+    law.trans (trace_congr law (square_eq law (law.refl T) (law.refl N)))
+      (law.trans
+        (prove r law (.cons b (.cons z.scalar (.cons z.linear (.cons T (.cons N (.nil r))))))
+          ((((e3.mul e1).sub e4).add ((e3.mul e1).sub e4)).add (e0.mul ((e3.mul e2).sub .zero)))
+          ((e3.mul ((e1.add e1).add (e0.mul e2))).sub (Expr.two.mul e4)) rfl)
+        (law.trans (law.sub_congr (law.symm square) (law.mul_congr (law.refl r.two) hn))
+          (prove r law (.cons (r.natCast m) (.nil r)) (e0.sub (Expr.two.mul (Expr.neg .one)))
+            ((e0.add .one).add .one) rfl)))
+  have norms : r.eqv (norm r w) r.one :=
+    law.trans (norm_mul law z z) (law.trans (law.mul_congr hn hn)
+      (prove r law (.nil r) ((Expr.neg .one).mul (Expr.neg .one)) .one rfl))
+  have hw := one_of_large_trace law free (z := w) traces norms (square_pow_eq_one law h)
+  have expanded := trans law (symm law (square_eq law ht hn)) hw
+  let I := r.intCast t
+  let vars : Variables A := .cons I (.cons z.scalar (.cons z.linear (.nil r)))
+  have hx : r.eqv (r.mul I z.scalar) r.zero :=
+    proveOf law vars (e0.mul e1) .zero .one ((e0.mul e1).sub (Expr.neg .one)) .one
+      expanded.left rfl
+  have hy : r.eqv (r.mul I z.linear) r.zero :=
+    proveOf law vars (e0.mul e2) .zero .one ((e0.mul e2).sub .zero) .zero expanded.right rfl
+  (Int.eq_zero_or_ne_zero t).elim
+    (fun e => Or.inr (Eq.subst (motive := fun t => r.eqv T (r.intCast t)) e ht))
+    (fun e =>
+      have x0 := free t z.scalar e hx
+      have y0 := free t z.linear e hy
+      have collapse : r.eqv r.one r.zero :=
+        law.trans (law.symm (law.neg_neg r.one)) (law.trans (law.neg_congr
+          (law.trans (law.symm hn) (law.trans (norm_congr law (w := zero r) (And.intro x0 y0))
+            (prove r law (.cons b (.cons c (.nil r)))
+              ((Expr.zero.square.add (e0.mul (Expr.zero.mul .zero))).sub (e1.mul Expr.zero.square))
+              .zero rfl)))) law.neg_zero)
+      Or.inl (And.intro (law.trans x0 (law.symm collapse)) y0))
+
 end Powers
+
+section Orders
+
+variable (law : r.Laws) (closed : r.IntegersClosed)
+include law closed
+
+private theorem two_ne_zero : Not (r.eqv r.two r.zero) := fun h =>
+  Int.ofNat_succ_ne_zero Nat.one
+    (closed.eq_zero (law.trans (law.add_congr law.intCast_one (law.refl r.one)) h))
+
+private theorem three_ne_zero : Not (r.eqv (r.add r.two r.one) r.zero) := fun h =>
+  Int.ofNat_succ_ne_zero Nat.one.succ
+    (closed.eq_zero (law.trans (law.add_congr
+      (law.add_congr law.intCast_one (law.refl r.one)) (law.refl r.one)) h))
+
+omit closed in
+private theorem trace_of_one {z : QuadPoly A b c} (h : Equivalent r z (one r)) :
+    r.eqv (trace r z) r.two := law.trans (trace_congr law h) (trace_one law)
+
+omit closed in
+private theorem trace_of_neg_one {z : QuadPoly A b c}
+    (h : Equivalent r z (neg r (one r))) : r.eqv (trace r z) (r.neg r.two) :=
+  law.trans (trace_congr law h) (law.trans (trace_neg law (one r))
+    (law.neg_congr (trace_one law)))
+
+omit law closed in
+private theorem bound_one {z : QuadPoly A b c} :
+    ∀ m, Nat.lt Nat.zero m → Equivalent r (pow r z m) (one r) → Nat.le 1 m := fun _ hm _ => hm
+
+omit closed in
+private theorem order_of_one {z : QuadPoly A b c} (h : Equivalent r z (one r)) :
+    (ring r).HasOrder z 1 :=
+  And.intro (Nat.succ_pos Nat.zero) (And.intro (trans law (mul_one law z) h) bound_one)
+
+private theorem order_of_neg_one {z : QuadPoly A b c} (h : Equivalent r z (neg r (one r))) :
+    (ring r).HasOrder z 2 :=
+  let L := ringLaws (b := b) (c := c) law
+  And.intro (Nat.succ_pos Nat.one) (And.intro
+    (proveOf L (.cons z (.nil (ring r))) (e0.mul (e0.mul .one)) .one (e0.sub .one) e0
+      (Expr.neg .one) h rfl)
+    (CommRingOps.order_bound_succ (r := ring r) bound_one (fun e =>
+      two_ne_zero law closed (proveOf₂ law (.cons z.scalar (.nil r)) .two .zero (Expr.neg .one)
+        e0 .one .one e0 (Expr.neg .one) (trans law (symm law (mul_one law z)) e).left
+        h.left rfl))))
+
+private theorem order_two {z : QuadPoly A b c} (hn : r.eqv (norm r z) (r.neg r.one))
+    (ht : r.eqv (trace r z) r.zero) : (ring r).HasOrder z 2 :=
+  let L := ringLaws (b := b) (c := c) law
+  have square : Equivalent r (mul r z z) (one r) :=
+    trans law (square_eq law ht hn) (trans law
+      (L.sub_congr (scale_zero law z) (scalar_neg_one law))
+      (prove (ring r) L (.nil (ring r)) (Expr.zero.sub (Expr.neg .one)) .one rfl))
+  And.intro (Nat.succ_pos Nat.one) (And.intro
+    (trans law (mul_congr law (refl law z) (mul_one law z)) square)
+    (CommRingOps.order_bound_succ (r := ring r) bound_one (fun e =>
+      two_ne_zero law closed (law.trans (law.symm (trace_of_one law
+        (trans law (symm law (mul_one law z)) e))) ht))))
+
+private theorem order_three {z : QuadPoly A b c} (hn : r.eqv (norm r z) r.one)
+    (ht : r.eqv (trace r z) (r.neg r.one)) : (ring r).HasOrder z 3 :=
+  let L := ringLaws (b := b) (c := c) law
+  let vars : Variables (QuadPoly A b c) := .cons z (.nil (ring r))
+  have square : Equivalent r (mul r z z) (sub r (neg r z) (one r)) :=
+    trans law (square_eq law ht hn) (L.sub_congr (scale_neg_one law z) (refl law (one r)))
+  have not_one : Not (Equivalent r z (one r)) := fun e =>
+    three_ne_zero law closed (proveOf law (.nil r) (Expr.two.add .one) .zero .one .two
+      (Expr.neg .one) (law.trans (law.symm (trace_of_one law e)) ht) rfl)
+  have cube : Equivalent r (pow r z 3) (one r) :=
+    proveOf L vars (e0.mul (e0.mul (e0.mul .one))) .one (e0.sub .one) (e0.mul e0)
+      (e0.neg.sub .one) square rfl
+  And.intro (Nat.succ_pos _) (And.intro cube
+    (CommRingOps.order_bound_succ (r := ring r)
+      (CommRingOps.order_bound_succ (r := ring r) bound_one
+        (fun e => not_one (trans law (symm law (mul_one law z)) e)))
+      (fun e => not_one (proveOf₂ L vars e0 .one .one (e0.mul (e0.mul (e0.mul .one))) .one
+        e0.neg (e0.mul (e0.mul .one)) .one cube e rfl))))
+
+private theorem order_four {z : QuadPoly A b c} (hn : r.eqv (norm r z) r.one)
+    (ht : r.eqv (trace r z) r.zero) : (ring r).HasOrder z 4 :=
+  let L := ringLaws (b := b) (c := c) law
+  let vars : Variables (QuadPoly A b c) := .cons z (.nil (ring r))
+  let p₂ := e0.mul (e0.mul .one)
+  let p₃ := e0.mul p₂
+  have square : Equivalent r (mul r z z) (neg r (one r)) :=
+    trans law (square_eq law ht hn) (trans law
+      (L.sub_congr (scale_zero law z) (refl law (one r)))
+      (prove (ring r) L (.nil (ring r)) (Expr.zero.sub .one) (Expr.neg .one) rfl))
+  have not_one : Not (Equivalent r z (one r)) := fun e =>
+    two_ne_zero law closed (law.trans (law.symm (trace_of_one law e)) ht)
+  have fourth : Equivalent r (pow r z 4) (one r) :=
+    proveOf L vars (e0.mul p₃) .one ((e0.mul e0).sub .one) (e0.mul e0) (Expr.neg .one) square rfl
+  And.intro (Nat.succ_pos _) (And.intro fourth
+    (CommRingOps.order_bound_succ (r := ring r)
+      (CommRingOps.order_bound_succ (r := ring r)
+        (CommRingOps.order_bound_succ (r := ring r) bound_one
+          (fun e => not_one (trans law (symm law (mul_one law z)) e)))
+        (fun e =>
+          have flip : Equivalent r (add r (one r) (one r)) (zero (b := b) (c := c) r) :=
+            proveOf₂ L vars (Expr.one.add .one) .zero .one (e0.mul e0) (Expr.neg .one)
+              (Expr.neg .one) p₂ .one square e rfl
+          two_ne_zero law closed flip.left))
+      (fun e => not_one (proveOf₂ L vars e0 .one .one (e0.mul p₃) .one e0.neg p₃ .one
+        fourth e rfl))))
+
+private theorem order_six {z : QuadPoly A b c} (hn : r.eqv (norm r z) r.one)
+    (ht : r.eqv (trace r z) r.one) : (ring r).HasOrder z 6 :=
+  let L := ringLaws (b := b) (c := c) law
+  let vars : Variables (QuadPoly A b c) := .cons z (.nil (ring r))
+  let p₂ := e0.mul (e0.mul .one)
+  let p₃ := e0.mul p₂
+  let p₄ := e0.mul p₃
+  let p₅ := e0.mul p₄
+  let m := Expr.neg .one
+  have square : Equivalent r (mul r z z) (sub r z (one r)) :=
+    trans law (square_eq law ht hn) (L.sub_congr (scale_one law z) (refl law (one r)))
+  have cube : Equivalent r (pow r z 3) (neg r (one r)) :=
+    proveOf L vars p₃ m (e0.add .one) (e0.mul e0) (e0.sub .one) square rfl
+  have sixth : Equivalent r (pow r z 6) (one r) :=
+    proveOf L vars (e0.mul p₅) .one (p₃.sub .one) p₃ m cube rfl
+  have not_one : Not (Equivalent r z (one r)) := fun e =>
+    two_ne_zero law closed (proveOf₂ law (.cons (trace r z) (.nil r)) .two .zero
+      Expr.two e0 .one Expr.two.neg e0 .two ht (trace_of_one law e) rfl)
+  have not_neg_one : Not (Equivalent r z (neg r (one r))) := fun e =>
+    three_ne_zero law closed (proveOf₂ law (.cons (trace r z) (.nil r)) (Expr.two.add .one) .zero
+      m e0 .one .one e0 Expr.two.neg ht (trace_of_neg_one law e) rfl)
+  And.intro (Nat.succ_pos _) (And.intro sixth
+    (CommRingOps.order_bound_succ (r := ring r)
+      (CommRingOps.order_bound_succ (r := ring r)
+        (CommRingOps.order_bound_succ (r := ring r)
+          (CommRingOps.order_bound_succ (r := ring r)
+            (CommRingOps.order_bound_succ (r := ring r) bound_one
+              (fun e => not_one (trans law (symm law (mul_one law z)) e)))
+            (fun e => not_neg_one
+              (proveOf₂ L vars e0 m .one p₃ m e0.neg p₂ .one cube e rfl)))
+          (fun e =>
+            have flip : Equivalent r (add r (one r) (one r)) (zero (b := b) (c := c) r) :=
+              proveOf₂ L vars (Expr.one.add .one) .zero .one p₃ m m p₃ .one cube e rfl
+            two_ne_zero law closed flip.left))
+        (fun e => not_neg_one
+          (proveOf₂ L vars e0 m e0 p₃ m m p₄ .one cube e rfl)))
+      (fun e => not_one
+        (proveOf₂ L vars e0 .one .one (e0.mul p₅) .one e0.neg p₅ .one sixth e rfl))))
+
+/-- When the ring has no additive torsion and the integers are integrally closed in it, the
+elements of finite order of the quadratic algebra are `1`, `-1`, the elements of norm `-1` and
+trace `0`, and the elements of norm `1` and trace `-1`, `0` or `1`. -/
+theorem isOfFinOrder_iff (free : r.TorsionFree) (z : QuadPoly A b c) :
+    Iff ((ring r).IsOfFinOrder z)
+      (Or (Equivalent r z (one r)) (Or (Equivalent r z (neg r (one r)))
+        (Or (And (r.eqv (norm r z) (r.neg r.one)) (r.eqv (trace r z) r.zero))
+          (And (r.eqv (norm r z) r.one) (Or (r.eqv (trace r z) (r.neg r.one))
+            (Or (r.eqv (trace r z) r.zero) (r.eqv (trace r z) r.one))))))) :=
+  Iff.intro
+    (fun h => h.elim fun n => Nat.rec
+      (motive := fun n => And (Nat.lt Nat.zero n) (Equivalent r (pow r z n) (one r)) → _)
+      (fun h => False.elim (Nat.not_succ_le_zero Nat.zero h.left))
+      (fun _ _ h =>
+        have integral := integral_trace_of_pow_eq_one law closed h.right
+        integral.left.elim fun _ ht => integral.right.elim
+          (fun hn => (cases_of_norm_one law free ht hn h.right).elim Or.inl
+            (fun g => g.elim (fun e => Or.inr (Or.inl e))
+              (fun e => Or.inr (Or.inr (Or.inr (And.intro hn e))))))
+          (fun hn => (cases_of_norm_neg_one law free ht hn h.right).elim Or.inl
+            (fun e => Or.inr (Or.inr (Or.inl (And.intro hn e)))))) n)
+    (Or.rec (fun h => (order_of_one law h).isOfFinOrder)
+      (Or.rec (fun h => (order_of_neg_one law closed h).isOfFinOrder)
+        (Or.rec (fun h => (order_two law closed h.left h.right).isOfFinOrder)
+          (fun h => h.right.elim (fun e => (order_three law closed h.left e).isOfFinOrder)
+            (Or.rec (fun e => (order_four law closed h.left e).isOfFinOrder)
+              (fun e => (order_six law closed h.left e).isOfFinOrder))))))
+
+omit law closed in
+private theorem different {m n : Nat} {p : Prop} (e : Eq m n) (t : Eq (Nat.beq m n) .false) : p :=
+  False.elim (Bool.ne_false_of_eq_true
+    (Eq.subst (motive := fun n => Eq (Nat.beq m n) .true) e (Nat.beq_refl m)) t)
+
+private theorem order_cases (free : r.TorsionFree) {z : QuadPoly A b c}
+    (h : (ring r).IsOfFinOrder z) {p : Prop}
+    (h₁ : (ring r).HasOrder z 1 → p)
+    (h₂ : (ring r).HasOrder z 2 → Or (Equivalent r z (neg r (one r)))
+      (And (r.eqv (norm r z) (r.neg r.one)) (r.eqv (trace r z) r.zero)) → p)
+    (h₃ : (ring r).HasOrder z 3 →
+      And (r.eqv (norm r z) r.one) (r.eqv (trace r z) (r.neg r.one)) → p)
+    (h₄ : (ring r).HasOrder z 4 → And (r.eqv (norm r z) r.one) (r.eqv (trace r z) r.zero) → p)
+    (h₆ : (ring r).HasOrder z 6 → And (r.eqv (norm r z) r.one) (r.eqv (trace r z) r.one) → p) :
+    p :=
+  ((isOfFinOrder_iff law closed free z).mp h).elim (fun e => h₁ (order_of_one law e))
+    (Or.rec (fun e => h₂ (order_of_neg_one law closed e) (Or.inl e))
+      (Or.rec (fun e => h₂ (order_two law closed e.left e.right) (Or.inr e))
+        (fun e => e.right.elim
+          (fun t => h₃ (order_three law closed e.left t) (And.intro e.left t))
+          (Or.rec (fun t => h₄ (order_four law closed e.left t) (And.intro e.left t))
+            (fun t => h₆ (order_six law closed e.left t) (And.intro e.left t))))))
+
+/-- The orders in a quadratic algebra over a ring without additive torsion in which the integers
+are integrally closed. Order 2 means `-1` or norm `-1` and trace `0`; orders 3, 4 and 6 mean norm
+`1` and trace `-1`, `0` and `1`. Every element of finite order has order 1, 2, 3, 4 or 6. When
+zero is decidable in the ring, it is also decidable whether an element has finite order. -/
+theorem orderOf_classification (free : r.TorsionFree) (z : QuadPoly A b c) :
+    And (Iff ((ring r).HasOrder z 2) (Or (Equivalent r z (neg r (one r)))
+        (And (r.eqv (norm r z) (r.neg r.one)) (r.eqv (trace r z) r.zero))))
+    (And (Iff ((ring r).HasOrder z 3)
+        (And (r.eqv (norm r z) r.one) (r.eqv (trace r z) (r.neg r.one))))
+    (And (Iff ((ring r).HasOrder z 4)
+        (And (r.eqv (norm r z) r.one) (r.eqv (trace r z) r.zero)))
+    (And (Iff ((ring r).HasOrder z 6)
+        (And (r.eqv (norm r z) r.one) (r.eqv (trace r z) r.one)))
+    (And ((ring r).IsOfFinOrder z →
+        Or ((ring r).HasOrder z 1) (Or ((ring r).HasOrder z 2) (Or ((ring r).HasOrder z 3)
+          (Or ((ring r).HasOrder z 4) ((ring r).HasOrder z 6)))))
+      (r.DecidableZero → Or (Not ((ring r).IsOfFinOrder z)) ((ring r).IsOfFinOrder z)))))) :=
+  And.intro
+    (Iff.intro
+      (fun h => order_cases law closed free h.isOfFinOrder (fun g => different (h.unique g) rfl)
+        (fun _ e => e) (fun g _ => different (h.unique g) rfl)
+        (fun g _ => different (h.unique g) rfl) (fun g _ => different (h.unique g) rfl))
+      (Or.rec (fun e => order_of_neg_one law closed e)
+        (fun e => order_two law closed e.left e.right)))
+    (And.intro
+      (Iff.intro
+        (fun h => order_cases law closed free h.isOfFinOrder
+          (fun g => different (h.unique g) rfl) (fun g _ => different (h.unique g) rfl)
+          (fun _ e => e) (fun g _ => different (h.unique g) rfl)
+          (fun g _ => different (h.unique g) rfl))
+        (fun e => order_three law closed e.left e.right))
+      (And.intro
+        (Iff.intro
+          (fun h => order_cases law closed free h.isOfFinOrder
+            (fun g => different (h.unique g) rfl) (fun g _ => different (h.unique g) rfl)
+            (fun g _ => different (h.unique g) rfl) (fun _ e => e)
+            (fun g _ => different (h.unique g) rfl))
+          (fun e => order_four law closed e.left e.right))
+        (And.intro
+          (Iff.intro
+            (fun h => order_cases law closed free h.isOfFinOrder
+              (fun g => different (h.unique g) rfl) (fun g _ => different (h.unique g) rfl)
+              (fun g _ => different (h.unique g) rfl) (fun g _ => different (h.unique g) rfl)
+              (fun _ e => e))
+            (fun e => order_six law closed e.left e.right))
+          (And.intro
+            (fun h => order_cases law closed free h Or.inl (fun g _ => Or.inr (Or.inl g))
+              (fun g _ => Or.inr (Or.inr (Or.inl g)))
+              (fun g _ => Or.inr (Or.inr (Or.inr (Or.inl g))))
+              (fun g _ => Or.inr (Or.inr (Or.inr (Or.inr g)))))
+            (fun dec =>
+              let same (x y : A) := dec.eqv_or_not law x y
+              have both {p q : Prop} (hp : Or p (Not p)) (hq : Or q (Not q)) :
+                  Or (And p q) (Not (And p q)) :=
+                hp.elim (fun x => hq.elim (fun y => Or.inl (And.intro x y))
+                  (fun y => Or.inr (fun e => y e.right))) (fun x => Or.inr (fun e => x e.left))
+              have either {p q : Prop} (hp : Or p (Not p)) (hq : Or q (Not q)) :
+                  Or (Or p q) (Not (Or p q)) :=
+                hp.elim (fun x => Or.inl (Or.inl x)) (fun x => hq.elim (fun y => Or.inl (Or.inr y))
+                  (fun y => Or.inr (fun e => e.elim x y)))
+              let criterion := isOfFinOrder_iff law closed free z
+              let element (w : QuadPoly A b c) := both (same z.scalar w.scalar)
+                (same z.linear w.linear)
+              (either (element (one r)) (either (element (neg r (one r)))
+                (either (both (same (norm r z) (r.neg r.one)) (same (trace r z) r.zero))
+                  (both (same (norm r z) r.one) (either (same (trace r z) (r.neg r.one))
+                    (either (same (trace r z) r.zero) (same (trace r z) r.one))))))).elim
+                (fun h => Or.inr (criterion.mpr h))
+                (fun h => Or.inl (fun g => h (criterion.mp g))))))))
+
+end Orders
 
 end Omega.QuadPoly
