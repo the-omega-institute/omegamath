@@ -8,6 +8,7 @@ import all OmegaInit.Data.Int.Basic
 import all OmegaInit.Prelude
 import OmegaInit.Data.Nat.Lemmas
 import OmegaMath.Algebra.QuadraticExt.Polynomial
+import OmegaMath.Data.IntRatio.CommonDenominator
 public import OmegaMath.Harmonic.PiFreeHaar.Moments
 
 /-!
@@ -25,7 +26,7 @@ noncomputable section
 namespace Omega.Harmonic.PiFreeHaar
 
 open Numerals
-open IntRatio (Equivalent value)
+open IntRatio (Equivalent value equivalent_of_eq)
 open Polynomial (Variables Expr e0 e1 e2 e3 e4 e5 e6 e7)
 
 private theorem mul_ne_zero {a b : Nat} (ha : Not (Eq a Nat.zero)) (hb : Not (Eq b Nat.zero)) :
@@ -54,6 +55,12 @@ def haarDenominator (a b c d : Nat) : Nat :=
 theorem haarDenominator_ne_zero (a b c d : Nat) : Not (Eq (haarDenominator a b c d) Nat.zero) :=
   mul_ne_zero (pow4_ne_zero _) (mul_ne_zero (fact_ne_zero _) (mul_ne_zero (mul_ne_zero
     (mul_ne_zero (fact_ne_zero a) (fact_ne_zero b)) (fact_ne_zero c)) (fact_ne_zero d)))
+
+/-- Every moment with even exponents is positive, so quotients of moments are defined. -/
+theorem haarMonomial_pos (a b c d : Nat) :
+    IntRatio.Lt (IntRatio.ofInt Int.zero) (haarMonomial a b c d) :=
+  IntRatio.value_pos (mul_ne_zero (mul_ne_zero (mul_ne_zero (fact_ne_zero _) (fact_ne_zero _))
+    (fact_ne_zero _)) (fact_ne_zero _)) (haarDenominator_ne_zero a b c d)
 
 /-- The ratio `(2a + 1) / (2 (m + 2))` between neighbouring moments of half degree `m` and
 `m + 1`, where `a` is the exponent that grows. -/
@@ -127,9 +134,6 @@ theorem haarMonomial_succ_first (a b c d : Nat) :
     ((IntRatio.value_cross_iff _ _ _ _ (haarDenominator_ne_zero a.succ b c d)
       (mul_ne_zero (haarDenominator_ne_zero a b c d)
         (mul_ne_zero (Nat.succ_ne_zero Nat.one) (Nat.succ_ne_zero m.succ)))).mpr cross)
-
-private theorem equivalent_of_eq {x y : IntRatio} (h : Eq x y) : Equivalent x y :=
-  Eq.subst (motive := Equivalent x) h (IntRatio.equivalent_refl x)
 
 private theorem step_transport {x y u v : IntRatio} {k m n : Nat} (hx : Eq x u)
     (hy : Eq y v) (hm : Eq m n) (h : Equivalent u (v.mul (haarStep k m))) :

@@ -82,6 +82,11 @@ theorem finiteMoment_toRatio (a b c d : Nat) :
     (fun h => False.elim (h rfl)) (fun _ _ _ => rfl) (haarDenominator a b c d))
     (haarDenominator_ne_zero a b c d)
 
+/-- The finite ratio of a moment with even exponents is positive. -/
+theorem finiteMoment_pos (a b c d : Nat) : FiniteRatio.Lt FiniteRatio.zero (finiteMoment a b c d) :=
+  Eq.subst (motive := IntRatio.Lt (IntRatio.ofInt Int.zero)) (finiteMoment_toRatio a b c d).symm
+    (haarMonomial_pos a b c d)
+
 /-- The moment read off from four parities: zero when one of them is odd. -/
 def parityMoment (p q r s : Parity) : FiniteRatio :=
   Parity.rec FiniteRatio.zero (fun a => Parity.rec FiniteRatio.zero (fun b =>
