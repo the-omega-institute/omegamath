@@ -437,6 +437,26 @@ theorem trace_mul_comm (X Y : M3) : Eq (X.mul Y).trace (Y.mul X).trace :=
     (Eq.map₂ F4.add (Eq.map₂ F4.add (F4.mul_comm _ _) (F4.mul_comm _ _)) (F4.mul_comm _ _)))
     (Eq.map₂ F4.add (Eq.map₂ F4.add (F4.mul_comm _ _) (F4.mul_comm _ _)) (F4.mul_comm _ _)))
 
+/-- The trace of a sum is the sum of the traces. -/
+theorem trace_add (X Y : M3) : Eq (X.add Y).trace (X.trace.add Y.trace) :=
+  (congrArg (fun t => F4.add t (X.row₃.z.add Y.row₃.z))
+    (F4.ringLaws.add_add_add_comm X.row₁.x Y.row₁.x X.row₂.y Y.row₂.y)).trans
+    (F4.ringLaws.add_add_add_comm _ _ _ _)
+
+/-- The diagonal matrix multiplies each coordinate by its entry. -/
+theorem diagonal_act (a b c : F4) (v : V3) :
+    Eq ((diagonal a b c).act v) ⟨a.mul v.x, b.mul v.y, c.mul v.z⟩ :=
+  V3.ext ((F4.add_zero _).trans (F4.add_zero _)) (F4.add_zero _) rfl
+
+/-- Diagonal matrices are multiplied entry by entry. -/
+theorem diagonal_mul (a b c a' b' c' : F4) :
+    Eq ((diagonal a b c).mul (diagonal a' b' c'))
+      (diagonal (a.mul a') (b.mul b') (c.mul c')) :=
+  ext_act (fun v => (mul_act _ _ v).trans ((congrArg (diagonal a b c).act
+    (diagonal_act a' b' c' v)).trans ((diagonal_act a b c _).trans
+      ((diagonal_act _ _ _ v).trans (V3.ext (F4.mul_assoc _ _ _) (F4.mul_assoc _ _ _)
+        (F4.mul_assoc _ _ _))).symm)))
+
 /-- The trace of the product of a column and a row is the value of the row on the column. -/
 theorem trace_outer (p a : V3) : Eq (outer p a).trace (a.pair p) :=
   Eq.map₂ F4.add (Eq.map₂ F4.add (F4.mul_comm _ _) (F4.mul_comm _ _)) (F4.mul_comm _ _)

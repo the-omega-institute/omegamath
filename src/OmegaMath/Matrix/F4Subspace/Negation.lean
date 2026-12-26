@@ -149,7 +149,8 @@ theorem middle_eq {P Q : M3} (hP : Eq (P.mul P) P) (hQ : Eq (Q.mul Q) Q) :
     have drop (w : V3) (h : Eq (Q.neg.act w) .zero) :
         Eq (P.neg.act (Q.neg.act (w.add (P.act w)))) (P.neg.act (Q.act (P.act w))) :=
       (congrArg P.neg.act ((act_add _ _ _).trans
-        ((congrArg (fun t => V3.add t (Q.neg.act (P.act w))) h).trans (neg_act hQ _)))).trans ((act_add _ _ _).trans
+        ((congrArg (fun t => V3.add t (Q.neg.act (P.act w))) h).trans
+          (neg_act hQ _)))).trans ((act_add _ _ _).trans
           (congrArg (fun t => V3.add t (P.neg.act (Q.act (P.act w)))) (neg_act_act hP w)))
     (mul_act _ _ v).trans ((mul_act _ _ _).trans ((mul_act _ _ _).trans
       ((congrArg (fun t => P.neg.act (Q.neg.act t)) (neg_act hP _)).trans
@@ -321,5 +322,44 @@ theorem join_of_middle {P Q : M3} (hP : Eq (P.mul P) P) (hQ : Eq (Q.mul Q) Q)
         (hy.left.elim (fun s hs => hy.right.left.elim (fun t ht =>
           Exists.intro s (Exists.intro t
             (hy.right.right.trans (Eq.map₂ V3.add hs ht).symm))))))))))))
+
+/-- For two commuting projections, the word `Q P Q N(W)` is their product and the word
+`N(N(W) N(P) N(Q) N(P))` is `1 - (1 - P) (1 - Q)`. -/
+theorem words_of_commute {P Q : M3} (hP : Eq (P.mul P) P) (hQ : Eq (Q.mul Q) Q)
+    (h : Eq (P.mul Q) (Q.mul P)) :
+    And (Eq (meet P Q) (P.mul Q))
+      (Eq (join P Q) (one.add ((one.add P).mul (one.add Q)))) :=
+  have swap (v : V3) : Eq (P.act (Q.act v)) (Q.act (P.act v)) :=
+    (mul_act P Q v).symm.trans ((congrArg (fun Z => act Z v) h).trans (mul_act Q P v))
+  have inner (v : V3) : Eq (Q.act (P.act (Q.act v))) (P.act (Q.act v)) :=
+    (congrArg Q.act (swap v)).trans ((act_act hQ _).trans (swap v).symm)
+  have middle_zero : Eq (middle P Q) .zero := ext_act (fun v => (middle_act P Q v).trans
+    ((congrArg P.neg.act (inner v)).trans (neg_act_act hP _)))
+  have neg_middle : Eq (middle P Q).neg one := congrArg M3.neg middle_zero
+  have swap_neg (v : V3) : Eq (P.neg.act (Q.neg.act v)) (Q.neg.act (P.neg.act v)) :=
+    have expand {X Y : M3} (hX : Eq (X.mul X) X) (hY : Eq (Y.mul Y) Y) :
+        Eq (X.neg.act (Y.neg.act v)) ((v.add (Y.act v)).add ((X.act v).add (X.act (Y.act v)))) :=
+      (neg_act hX _).trans ((congrArg (fun t => V3.add t (X.act t)) (neg_act hY v)).trans
+        (congrArg (V3.add _) (act_add X v _)))
+    (expand hP hQ).trans ((V3.add_add_add_comm _ _ _ _).trans
+      ((congrArg (fun t => V3.add (v.add (P.act v)) (V3.add (Q.act v) t)) (swap v)).trans
+        (expand hQ hP).symm))
+  have body : Eq ((((middle P Q).neg.mul P.neg).mul Q.neg).mul P.neg) (P.neg.mul Q.neg) :=
+    ext_act (fun v => (mul_act _ _ v).trans ((mul_act _ _ _).trans ((mul_act _ _ _).trans
+      ((congrArg (fun Z => act Z (P.neg.act (Q.neg.act (P.neg.act v)))) neg_middle).trans
+        ((one_act _).trans ((congrArg P.neg.act (swap_neg v).symm).trans
+          ((act_act (neg_idempotent hP) _).trans (mul_act _ _ v).symm)))))))
+  have square : Eq ((P.neg.mul Q.neg).mul (P.neg.mul Q.neg)) (P.neg.mul Q.neg) :=
+    idempotent_of_act (fun v => (mul_act _ _ _).trans
+      ((congrArg (fun t => P.neg.act (Q.neg.act t)) ((mul_act _ _ v).trans (swap_neg v))).trans
+        ((congrArg P.neg.act (act_act (neg_idempotent hQ) _)).trans
+          ((congrArg P.neg.act (swap_neg v).symm).trans
+            ((act_act (neg_idempotent hP) _).trans (mul_act _ _ v).symm)))))
+  And.intro
+    (ext_act (fun v => (meet_act P Q v).trans ((inner _).trans
+      ((congrArg (fun Z => P.act (Q.act (act Z v))) neg_middle).trans
+        ((congrArg (fun t => P.act (Q.act t)) (one_act v)).trans (mul_act P Q v).symm)))))
+    ((congrArg M3.neg body).trans ((neg_of_idempotent square).trans
+      (congrArg one.add (Eq.map₂ M3.mul (neg_of_idempotent hP) (neg_of_idempotent hQ)))))
 
 end Omega.F4Subspace
