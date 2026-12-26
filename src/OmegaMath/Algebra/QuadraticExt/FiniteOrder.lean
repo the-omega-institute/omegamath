@@ -422,18 +422,18 @@ theorem isOfFinOrder_iff_of_sq_eq_neg_three_mul_discr {s : A}
           (R.trans (squares e.left e.right)
             (prove f.ring R empty (value .zero e₁) (numeral 12).neg rfl))))
         (fun e => e.right.elim
-          (fun t => Or.inr (Or.inr (And.intro (Or.inr t) 
+          (fun t => Or.inr (Or.inr (And.intro (Or.inr t)
             (quotient_of_square law closed 3 numeral_three hs
-            (R.trans (squares e.left t)
-              (prove f.ring R empty (value e₁ .one) threeE.square rfl))))))
+              (R.trans (squares e.left t)
+                (prove f.ring R empty (value e₁ .one) threeE.square rfl))))))
           (Or.rec
             (fun t => False.elim (not_three_mul_square law closed (Nat.succ_ne_zero Nat.one)
               (R.trans (squares e.left t)
                 (prove f.ring R empty (value .zero .one) (numeral 12) rfl))))
-            (fun t => Or.inr (Or.inr (And.intro (Or.inl t) 
+            (fun t => Or.inr (Or.inr (And.intro (Or.inl t)
               (quotient_of_square law closed 3 numeral_three hs
-              (R.trans (squares e.left t)
-                (prove f.ring R empty (value .one .one) threeE.square rfl)))))))))))
+                (R.trans (squares e.left t)
+                  (prove f.ring R empty (value .one .one) threeE.square rfl)))))))))))
     (fun h => list.mpr (h.elim Or.inl (Or.rec (fun e => Or.inr (Or.inl e))
       (fun e =>
         let q := f.ring.mul three' i
