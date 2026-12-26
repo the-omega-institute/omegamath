@@ -163,14 +163,15 @@ theorem bounded_integer_crt_complete_iff (N : Nat) (s : NatList) (k : Nat → Na
         Eq.subst (motive := fun q => Eq (divMod x q).remainder (divMod y q).remainder)
           hp.right.symm (same p hp.left))))
 
-/-- The numbers must be different primes: the moduli 2 and 4 have product 8, and the modulus 2
-listed twice has product 4, but neither list tells the numbers below its product apart. -/
+/-- The numbers must be different primes: the moduli 2 and 4 have product 8 but do not
+tell the numbers 0 to 4 apart, and the modulus 2 listed twice has product 4 but does not tell
+the numbers 0 to 3 apart. -/
 theorem prime_support_condition_is_necessary :
     let two := Nat.one.succ
     let four := two.succ.succ
     let first := NatList.cons two (NatList.cons four NatList.nil)
     let second := NatList.cons two (NatList.cons two NatList.nil)
-    And (And (Distinct first) (Not (Separates first first.prod)))
+    And (And (Distinct first) (Not (Separates first four.succ)))
       (And (∀ p, Mem p second → IsPrime p) (Not (Separates second second.prod))) :=
   let two := Nat.one.succ
   let four := two.succ.succ
@@ -185,7 +186,7 @@ theorem prime_support_condition_is_necessary :
           (fun e => Nat.succ_ne_zero _ (Nat.succ.inj (Nat.succ.inj e)).symm) (fun h => h))
         (And.intro (fun h => h) True.intro))
       (fun h => Nat.succ_ne_zero _ (h Nat.zero four (pos _)
-        (Nat.succ_le_succ (Nat.succ_le_succ (Nat.succ_le_succ (Nat.succ_le_succ (pos _)))))
+        (Nat.le_refl four.succ)
         (fun _ hm => hm.elim
           (fun e => Eq.subst (motive := fun q => Eq (divMod Nat.zero q).remainder
             (divMod four q).remainder) e.symm rfl)

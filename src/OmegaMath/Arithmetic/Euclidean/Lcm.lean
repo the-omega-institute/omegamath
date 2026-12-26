@@ -78,6 +78,22 @@ theorem lcm_dvd_iff (a b n : Nat) : Iff (Dvd (lcm a b) n) (And (Dvd a n) (Dvd b 
     (fun h => And.intro (dvd_trans (dvd_lcm_left a b) h) (dvd_trans (dvd_lcm_right a b) h))
     (fun h => lcm_dvd h.left h.right)
 
+/-- The least common multiple divides a number exactly when both numbers do, with the numbers
+left implicit. -/
+theorem lcm_dvd_iff_dvd_and_dvd {a b k : Nat} :
+    Iff (Dvd (lcm a b) k) (And (Dvd a k) (Dvd b k)) := lcm_dvd_iff a b k
+
+/-- The least common multiple of positive numbers is positive. -/
+theorem lcm_pos {a b : Nat} (ha : Nat.lt Nat.zero a) (hb : Nat.lt Nat.zero b) :
+    Nat.lt Nat.zero (lcm a b) :=
+  pos_of_ne_zero (fun zero => ne_of_lt (mul_pos ha hb)
+    ((gcd_mul_lcm a b).symm.trans (congrArg (gcd a b).mul zero)).symm)
+
+/-- The product of `Nat.gcd` and the least common multiple is the product of the numbers. -/
+theorem natGcd_mul_lcm (a b : Nat) : Eq ((Nat.gcd a b).mul (lcm a b)) (a.mul b) :=
+  Eq.subst (motive := fun g => Eq (g.mul (lcm a b)) (a.mul b)) (gcd_eq_natGcd a b)
+    (gcd_mul_lcm a b)
+
 /-- The least common multiple of coprime numbers is their product. -/
 theorem lcm_eq_mul_of_gcd_eq_one {a b : Nat} (h : Eq (gcd a b) Nat.one) :
     Eq (lcm a b) (a.mul b) :=
