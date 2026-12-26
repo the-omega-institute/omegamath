@@ -151,6 +151,55 @@ theorem continuants_coprime (coeffs : List Int) :
     ((congrArg Int.natAbs (continuants_det coeffs)).trans (alternatingSign_natAbs coeffs.length))
     (dvd_det_of_dvd_column M (gcd_dvd_left _ _) (gcd_dvd_right _ _)))
 
+/-! ### Appended coefficients and sequences -/
+
+/-- The matrix product of two joined lists is the product of their matrix products. -/
+theorem matrixProduct_append (coeffs more : List Int) :
+    Eq (matrixProduct (coeffs.append more)) ((matrixProduct coeffs).mul (matrixProduct more)) :=
+  List.rec (motive := fun coeffs => Eq (matrixProduct (coeffs.append more))
+      ((matrixProduct coeffs).mul (matrixProduct more)))
+    (Mat2.one_mul (matrixProduct more)).symm
+    (fun a rest ih => (congrArg (coefficientMatrix a).mul ih).trans
+      (Mat2.mul_assoc (coefficientMatrix a) (matrixProduct rest) (matrixProduct more)).symm) coeffs
+
+/-- One more coefficient at the end multiplies the matrix product on the right by its
+coefficient matrix. -/
+theorem matrixProduct_append_one (coeffs : List Int) (a : Int) :
+    Eq (matrixProduct (coeffs.append (.cons a .nil)))
+      ((matrixProduct coeffs).mul (coefficientMatrix a)) :=
+  (matrixProduct_append coeffs (.cons a .nil)).trans
+    (congrArg (matrixProduct coeffs).mul (Mat2.mul_one (coefficientMatrix a)))
+
+/-- One more coefficient at the end makes one step of the continuant recurrence. -/
+theorem continuants_append_one (coeffs : List Int) (a : Int) :
+    Eq (continuants (coeffs.append (.cons a .nil))) (continuantStep (continuants coeffs) a) :=
+  (continuants_eq_matrixProduct (coeffs.append (.cons a .nil))).trans
+    ((matrixProduct_append_one coeffs a).trans
+      ((congrArg (fun M : Mat2 => M.mul (coefficientMatrix a))
+        (continuants_eq_matrixProduct coeffs)).symm.trans
+        (continuantStep_eq_mul (continuants coeffs) a).symm))
+
+/-- The first `n` coefficients of a sequence. -/
+def prefixCoefficients (a : Nat → Int) (n : Nat) : List Int :=
+  Nat.rec (motive := fun _ => List Int) .nil
+    (fun k rest => rest.append (.cons (a k) .nil)) n
+
+/-- The prefix product of a sequence is the matrix product of its first coefficients. -/
+theorem prefixProduct_eq_matrixProduct (a : Nat → Int) (n : Nat) :
+    Eq (prefixProduct a n) (matrixProduct (prefixCoefficients a n)) :=
+  Nat.rec (motive := fun n => Eq (prefixProduct a n) (matrixProduct (prefixCoefficients a n))) rfl
+    (fun n ih => (congrArg (fun M : Mat2 => M.mul (coefficientMatrix (a n))) ih).trans
+      (matrixProduct_append_one (prefixCoefficients a n) (a n)).symm) n
+
+/-- The product of the first `n` coefficient matrices of a sequence has determinant
+`(-1)^n`. -/
+theorem prefixProduct_det (a : Nat → Int) (n : Nat) :
+    Eq (prefixProduct a n).det (alternatingSign n) :=
+  Nat.rec (motive := fun n => Eq (prefixProduct a n).det (alternatingSign n)) rfl
+    (fun n ih => (Mat2.det_mul (prefixProduct a n) (coefficientMatrix (a n))).trans
+      ((Eq.map₂ Int.mul ih (coefficientMatrix_det (a n))).trans
+        ((Int.mul_comm (alternatingSign n) Int.one.neg).trans (neg_one_mul (alternatingSign n))))) n
+
 /-! ### Natural coefficients -/
 
 /-- A pair of natural continuants as an integer matrix, current values in the first column. -/
@@ -169,6 +218,15 @@ theorem length_integerCoefficients (coeffs : NatList) :
   NatList.rec (motive := fun coeffs =>
       Eq (integerCoefficients coeffs).length (coefficientCount coeffs)) rfl
     (fun _ _ ih => congrArg Nat.succ ih) coeffs
+
+/-- Appending a natural coefficient and then reading the list as integers appends the same
+integer. -/
+theorem integerCoefficients_appendCoefficient (coeffs : NatList) (a : Nat) :
+    Eq (integerCoefficients (appendCoefficient coeffs a))
+      ((integerCoefficients coeffs).append (.cons (Int.ofNat a) .nil)) :=
+  NatList.rec (motive := fun coeffs => Eq (integerCoefficients (appendCoefficient coeffs a))
+      ((integerCoefficients coeffs).append (.cons (Int.ofNat a) .nil))) rfl
+    (fun b _ ih => congrArg (List.cons (Int.ofNat b)) ih) coeffs
 
 /-- For natural coefficients, the last two convergents are the entries of the product of
 the coefficient matrices. -/
