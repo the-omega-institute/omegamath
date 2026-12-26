@@ -312,4 +312,40 @@ theorem with_same (v : Nat → Int) {s t : Expr} {hs : List Expr}
     (h : Eq (s.eval v) (t.eval v)) (all : AllNonneg v hs) : AllNonneg v (same s t hs) :=
   And.intro (Int.le_of_eq h) (And.intro (Int.le_of_eq h.symm) all)
 
+/-- An expression built from variables and natural constants by sums and products only. -/
+def isPositive (e : Expr) : Bool :=
+  Expr.rec (fun _ => .true) (fun c => Int.rec (fun _ => .true) (fun _ => .false) c)
+    (fun _ _ a b => Bool.rec .false b a) (fun _ _ a b => Bool.rec .false b a) (fun _ _ => .false) e
+
+/-- Such an expression is nonnegative when all variables are. -/
+theorem nonneg_of_isPositive (v : Nat → Int) (vars : ∀ i, Int.NonNeg (v i)) (e : Expr) :
+    Eq (isPositive e) Bool.true → Int.NonNeg (e.eval v) :=
+  Expr.rec (motive := fun e => Eq (isPositive e) Bool.true → Int.NonNeg (e.eval v))
+    (fun i _ => vars i)
+    (fun c => Int.rec (motive := fun c => Eq (isPositive (.const c)) Bool.true → Int.NonNeg c)
+      (fun n _ => .mk n) (fun _ h => Bool.noConfusion h) c)
+    (fun a b ha hb h => match both_true (isPositive a) (isPositive b) h with
+      | ⟨p, q⟩ => Int.nonneg_add (ha p) (hb q))
+    (fun a b ha hb h => match both_true (isPositive a) (isPositive b) h with
+      | ⟨p, q⟩ => Int.nonneg_mul (ha p) (hb q))
+    (fun _ _ h => Bool.noConfusion h) e
+
+/-- An expression that expands to a sum of products of nonnegative variables is nonnegative. -/
+theorem nonneg_by (v : Nat → Int) (vars : ∀ i, Int.NonNeg (v i)) (e form : Expr)
+    (same : Eq form.normalize e.normalize) (positive : Eq (isPositive form) Bool.true) :
+    Int.NonNeg (e.eval v) :=
+  Eq.subst (motive := Int.NonNeg) (Expr.certify v form e same)
+    (nonneg_of_isPositive v vars form positive)
+
+/-- A finite list of nonnegative integers, continued by zero, is nonnegative everywhere. -/
+theorem values_nonneg (l : List Int)
+    (h : List.rec (motive := fun _ => Prop) True (fun a _ rest => And (Int.NonNeg a) rest) l) :
+    ∀ i, Int.NonNeg (values l i) :=
+  List.rec (motive := fun l =>
+      List.rec (motive := fun _ => Prop) True (fun a _ rest => And (Int.NonNeg a) rest) l →
+        ∀ i, Int.NonNeg (values l i))
+    (fun _ _ => .mk 0)
+    (fun _ _ ih h i => Nat.casesOn (motive := fun i => Int.NonNeg (values (.cons _ _) i)) i h.left
+      (ih h.right)) l h
+
 end Omega.LinearCertificate
