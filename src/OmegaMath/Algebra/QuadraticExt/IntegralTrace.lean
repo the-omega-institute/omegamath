@@ -5,6 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 prelude
 
+public import OmegaMath.Algebra.FiniteOrder
 public import OmegaMath.Algebra.IntegersClosed
 
 /-!
@@ -132,11 +133,13 @@ private theorem trace_step (z w : QuadPoly A b c) :
     (((tE e2 e3).mul (tE u v)).sub
       (((e2.square.add (e0.mul (e2.mul e3))).sub (e1.mul e3.square)).mul (tE e4 e5))) rfl
 
-private theorem trace_congr {z w : QuadPoly A b c} (h : Equivalent r z w) :
+/-- The trace depends only on the value of the element. -/
+theorem trace_congr {z w : QuadPoly A b c} (h : Equivalent r z w) :
     r.eqv (trace r z) (trace r w) :=
   law.add_congr (law.add_congr h.left h.left) (law.mul_congr (law.refl b) h.right)
 
-private theorem trace_one : r.eqv (trace r (one (b := b) (c := c) r)) r.two :=
+/-- The trace of one is two. -/
+theorem trace_one : r.eqv (trace r (one (b := b) (c := c) r)) r.two :=
   law.trans (law.add_congr (law.refl r.two) (law.mul_zero b)) (law.add_zero r.two)
 
 private theorem int_two : r.eqv (r.intCast Int.two) r.two :=
@@ -184,11 +187,6 @@ private theorem intCast_pow (n : Int) (k : Nat) :
     (fun k ih => law.trans (law.intCast_mul n (intRing.powNat n k))
       (law.mul_congr (law.refl (r.intCast n)) ih)) k
 
-private theorem powNat_congr {x y : A} (h : r.eqv x y) (k : Nat) :
-    r.eqv (r.powNat x k) (r.powNat y k) :=
-  Nat.rec (motive := fun k => r.eqv (r.powNat x k) (r.powNat y k)) (law.refl r.one)
-    (fun _ ih => law.mul_congr h ih) k
-
 omit law in
 private theorem int_unit {n m : Int} (h : Eq (n.mul m) Int.one) :
     Or (Eq n Int.one) (Eq n Int.one.neg) :=
@@ -213,7 +211,7 @@ theorem integral_trace_of_pow_eq_one (closed : r.IntegersClosed) {z : QuadPoly A
     (law.trans (law.add_congr power minus) (law.add_neg r.one))).elim fun n hn =>
   have unit : Eq (n.mul (intRing.powNat n k)) Int.one :=
     closed.injective law (law.trans (intCast_pow law n k.succ)
-      (law.trans (powNat_congr law (law.symm hn) k.succ)
+      (law.trans (law.powNat_congr (law.symm hn) k.succ)
         (law.trans power (law.symm law.intCast_one))))
   have ht : Exists fun t => r.eqv (trace r z) (r.intCast t) :=
     (trace_pow law hn k).right.elim fun v hv =>
