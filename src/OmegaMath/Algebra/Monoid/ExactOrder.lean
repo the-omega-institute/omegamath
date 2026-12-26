@@ -278,7 +278,8 @@ theorem isReturnSet_pow (laws : G.Laws) (x : A) :
 
 /-- The result of stripping the factors of a list from the exponent `m`, where `isOne` decides
 whether an element is one. -/
-def orderBy (G : MonoidOps A relation) (isOne : A → Bool) (x : A) (factors : List Nat) (m : Nat) : Nat :=
+def orderBy (G : MonoidOps A relation) (isOne : A → Bool) (x : A) (factors : List Nat)
+    (m : Nat) : Nat :=
   stripFactors (fun k => isOne (G.pow x k)) factors m
 
 /-- **Exact order by stripping prime factors.** In a monoid where being equal to one can be
