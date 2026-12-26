@@ -25,8 +25,8 @@ noncomputable section
 
 namespace Omega.Hurwitz.FreeGroup
 
-open Geometry.Cayley3D (rotationNum rotation rotationNum_mul rotation_den rotation_clears_of_dvd
-  normSq_dvd_of_rotation_clears)
+open Geometry.Cayley3D (adjointMatrixNum adjointMatrix adjointMatrixNum_mul adjointMatrix_den
+  rotation_clears_of_dvd normSq_dvd_of_rotation_clears)
 open Quaternion.Polynomial (Expr Values)
 
 /-- Three residues modulo five. -/
@@ -145,7 +145,7 @@ set_option allowUnsafeReducibility true in
 attribute [local semireducible] Omega.Nat.add Omega.Nat.mul Omega.Int.subNatNat in
 /-- Five times the rotation matrix of each letter is a column times a row modulo five. -/
 theorem generator_rotation_rank_one (g : Generator) :
-    Eq (Rotation5.reduce (rotationNum (generatorQuat g)))
+    Eq (Rotation5.reduce (adjointMatrixNum (generatorQuat g)))
       (Rotation5.outer .one (rotationColumn g) (rotationRow g)) :=
   Generator.rec rfl rfl rfl rfl rfl rfl g
 
@@ -176,19 +176,19 @@ def lastLetter (g : Generator) (w : Word) : Generator :=
 five, the product of the junction scalars times the column of the first letter times the
 row of the last letter. -/
 theorem word_rotation_rank_one (g : Generator) (w : Word) :
-    Eq (Rotation5.reduce (rotationNum (evalQuat (.cons g w))))
+    Eq (Rotation5.reduce (adjointMatrixNum (evalQuat (.cons g w))))
       (Rotation5.outer (junctionProduct g w) (rotationColumn g) (rotationRow (lastLetter g w))) :=
   Word.rec (motive := fun w => ∀ g,
-      Eq (Rotation5.reduce (rotationNum (evalQuat (.cons g w))))
+      Eq (Rotation5.reduce (adjointMatrixNum (evalQuat (.cons g w))))
         (Rotation5.outer (junctionProduct g w) (rotationColumn g) (rotationRow (lastLetter g w))))
-    (fun g => (congrArg (fun q => Rotation5.reduce (rotationNum q))
+    (fun g => (congrArg (fun q => Rotation5.reduce (adjointMatrixNum q))
       ((Quaternion.mul_scalar Int.one (generatorQuat g)).trans
         (Quaternion.scale_one (generatorQuat g)))).trans (generator_rotation_rank_one g))
     (fun h tail ih g =>
       let a := generatorQuat g
       let q := evalQuat (.cons h tail)
-      (congrArg Rotation5.reduce (rotationNum_mul a q)).trans
-        ((Rotation5.reduce_mul (rotationNum a) (rotationNum q)).trans
+      (congrArg Rotation5.reduce (adjointMatrixNum_mul a q)).trans
+        ((Rotation5.reduce_mul (adjointMatrixNum a) (adjointMatrixNum q)).trans
           ((Eq.map₂ Rotation5.mul (generator_rotation_rank_one g) (ih h)).trans
             (Rotation5.outer_mul (junctionProduct h tail) (rotationColumn g) (rotationRow g)
               (rotationColumn h) (rotationRow (lastLetter h tail)))))) w g
@@ -260,9 +260,9 @@ private theorem outer_zero (u v : Vector5) : Eq (Rotation5.outer .zero u v) Rota
   Rotation5.ext (row u.x) (row u.y) (row u.z)
 
 private theorem reduced_or_zero (w : Word) :
-    Or (IsReduced w) (Eq (Rotation5.reduce (rotationNum (evalQuat w))) Rotation5.zero) :=
+    Or (IsReduced w) (Eq (Rotation5.reduce (adjointMatrixNum (evalQuat w))) Rotation5.zero) :=
   Word.rec (motive := fun w =>
-      Or (IsReduced w) (Eq (Rotation5.reduce (rotationNum (evalQuat w))) Rotation5.zero))
+      Or (IsReduced w) (Eq (Rotation5.reduce (adjointMatrixNum (evalQuat w))) Rotation5.zero))
     (Or.inl True.intro)
     (fun g tail _ => (zero_or_ne (junctionProduct g tail)).elim
       (fun h => Or.inr ((word_rotation_rank_one g tail).trans
@@ -273,16 +273,17 @@ private theorem reduced_or_zero (w : Word) :
 set_option allowUnsafeReducibility true in
 attribute [local semireducible] Omega.Nat.add Omega.Nat.mul Omega.Int.subNatNat in
 private theorem empty_rotation_ne_zero :
-    Not (Eq (Rotation5.reduce (rotationNum (evalQuat .nil))) Rotation5.zero) :=
+    Not (Eq (Rotation5.reduce (adjointMatrixNum (evalQuat .nil))) Rotation5.zero) :=
   fun h => Residue.false_ne_true (congrArg (fun a : Rotation5 => a.row1.x.isZero) h)
 
 /-- A word is reduced exactly when five to the word length times its rotation matrix has
 an entry that is not a multiple of five. -/
 theorem reduced_iff_rotation_ne_zero (w : Word) :
-    Iff (IsReduced w) (Not (Eq (Rotation5.reduce (rotationNum (evalQuat w))) Rotation5.zero)) :=
+    Iff (IsReduced w)
+      (Not (Eq (Rotation5.reduce (adjointMatrixNum (evalQuat w))) Rotation5.zero)) :=
   Iff.intro
     (Word.rec (motive := fun w => IsReduced w →
-        Not (Eq (Rotation5.reduce (rotationNum (evalQuat w))) Rotation5.zero))
+        Not (Eq (Rotation5.reduce (adjointMatrixNum (evalQuat w))) Rotation5.zero))
       (fun _ => empty_rotation_ne_zero)
       (fun g tail _ hr zero => (junctionProduct_ne_zero_iff g tail).mpr hr
         (outer_zero_scalar (junctionProduct g tail) g (lastLetter g tail)
@@ -304,8 +305,8 @@ private theorem word_nonzero (w : Word) : (evalQuat w).Nonzero :=
 
 /-- The rotation matrix of a word is written over the denominator five to the word length. -/
 theorem word_rotation_den (w : Word) :
-    Eq (rotation (evalQuat w)).den (powFive w.length) :=
-  (rotation_den (evalQuat w) (word_nonzero w)).trans (reduced_word_normSq w)
+    Eq (adjointMatrix (evalQuat w)).den (powFive w.length) :=
+  (adjointMatrix_den (evalQuat w) (word_nonzero w)).trans (reduced_word_normSq w)
 
 /-- A power of five that divides a product divides the first factor when the second factor
 is not a multiple of five. -/
@@ -375,7 +376,7 @@ private theorem exists_unit_pairing (q : Quaternion) (h : Not (AllDivisibleByFiv
 /-- The natural numbers that clear every entry of the rotation matrix of a reduced word are
 exactly the multiples of five to the word length. -/
 theorem reduced_word_rotation_clears_iff (w : Word) (hr : IsReduced w) (d : Nat) :
-    Iff ((rotation (evalQuat w)).Clears d) (Arithmetic.Dvd (powFive w.length) d) :=
+    Iff ((adjointMatrix (evalQuat w)).Clears d) (Arithmetic.Dvd (powFive w.length) d) :=
   let q := evalQuat w
   let P := powFive w.length
   have norm : Eq q.normSq P := reduced_word_normSq w
@@ -419,9 +420,9 @@ private theorem scaled_of_reduce_zero (a : Mat3)
 /-- A word is reduced exactly when five to the word length is the exact denominator of its
 rotation. After a cancellation a smaller power of five already clears the matrix. -/
 theorem reduced_iff_exact_denominator (w : Word) :
-    Iff (IsReduced w) (∀ d : Nat, (rotation (evalQuat w)).Clears d →
+    Iff (IsReduced w) (∀ d : Nat, (adjointMatrix (evalQuat w)).Clears d →
       Arithmetic.Dvd (powFive w.length) d) :=
-  let claim := fun w : Word => (∀ d : Nat, (rotation (evalQuat w)).Clears d →
+  let claim := fun w : Word => (∀ d : Nat, (adjointMatrix (evalQuat w)).Clears d →
     Arithmetic.Dvd (powFive w.length) d) → IsReduced w
   Iff.intro (fun hr d => (reduced_word_rotation_clears_iff w hr d).mp)
     (Word.rec (motive := claim) (fun _ => True.intro)
@@ -429,9 +430,9 @@ theorem reduced_iff_exact_denominator (w : Word) :
         (fun zero => (scaled_of_reduce_zero _ zero).elim fun m hm =>
           let q := evalQuat (.cons g tail)
           let P := powFive tail.length
-          have den : Eq (rotation q).den (P.mul five) :=
+          have den : Eq (adjointMatrix q).den (P.mul five) :=
             (word_rotation_den (.cons g tail)).trans (Nat.mul_comm five P)
-          have clears : (rotation q).Clears P := Exists.intro m
+          have clears : (adjointMatrix q).Clears P := Exists.intro m
             ((congrArg (Mat3.scale (Int.ofNat P)) hm).trans
               ((Mat3.scale_mul m (Int.ofNat P) (Int.ofNat five)).trans
                 (congrArg (fun n => Mat3.scale (Int.ofNat n) m) den.symm)))
