@@ -7,7 +7,7 @@ prelude
 public import OmegaMath.Computability.ArchiveClockUniformRadius
 import all OmegaMath.Computability.ArchiveClockUniformRadius
 public import OmegaMath.Arithmetic.EventuallyPeriodic
-public import OmegaMath.Arithmetic.Lcm
+public import OmegaMath.Arithmetic.Euclidean.Lcm
 public import OmegaMath.Computability.FiniteOrbit
 public import OmegaInit.Data.Nat.MinMax
 import OmegaInit.Data.Nat.Dvd

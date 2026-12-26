@@ -108,9 +108,6 @@ private def leftPart (d : Nat) (r : Int) : Nat → Int := pulse (four r) (Nat.mu
 private def rightPart (d : Nat) (r : Int) (n : Nat) : Int :=
   (pulse (two r) d n).add (pulse (four r).neg (Nat.mul 3 d) n)
 
-private theorem dvd_times (k d : Nat) : Arithmetic.Dvd d (Nat.mul k d) :=
-  Exists.intro k (Nat.mul_comm k d)
-
 private theorem six_dvd {d n : Nat} (two : Arithmetic.Dvd (Nat.mul 2 d) n)
     (three : Arithmetic.Dvd (Nat.mul 3 d) n) : Arithmetic.Dvd (Nat.mul 6 d) n :=
   have a : Arithmetic.Dvd (Nat.mul 6 d) (Nat.mul 3 n) :=
@@ -134,7 +131,7 @@ private theorem rightPart_level (d : Nat) (r : Int) (n : Nat) : Level r (rightPa
       (fun h => Or.inr (Or.inr ((Eq.map₂ Int.add (pulse_hit _ hd) (pulse_miss _ h)).trans
         (Int.add_zero _)))))
     (fun hd => Or.inr (Or.inl (Eq.map₂ Int.add (pulse_miss _ hd)
-      (pulse_miss _ (fun h => hd (Arithmetic.dvd_trans (dvd_times 3 d) h))))))
+      (pulse_miss _ (fun h => hd (Arithmetic.dvd_trans (Arithmetic.dvd_mul_left d 3) h))))))
 
 private theorem leftPart_bounds {d : Nat} {r : Int} (hr : Int.zero.le r) (n : Nat) :
     And (Int.zero.le (leftPart d r n)) ((leftPart d r n).le (Int.zero.add (four r))) :=
@@ -164,9 +161,9 @@ private theorem gap_level {d n : Nat} {r : Int} (early : Nat.lt n.succ (Nat.mul 
           ((Eq.map₂ Int.add (pulse_hit _ hd) (pulse_miss _ h3)).trans
             (Int.add_zero _))).trans (Int.zero_sub _)))))
     (fun hd => Or.inr (Or.inl (Eq.map₂ Int.sub
-      (pulse_miss _ (fun h => hd (Arithmetic.dvd_trans (dvd_times 2 d) h)))
+      (pulse_miss _ (fun h => hd (Arithmetic.dvd_trans (Arithmetic.dvd_mul_left d 2) h)))
       (Eq.map₂ Int.add (pulse_miss _ hd)
-        (pulse_miss _ (fun h => hd (Arithmetic.dvd_trans (dvd_times 3 d) h)))))))
+        (pulse_miss _ (fun h => hd (Arithmetic.dvd_trans (Arithmetic.dvd_mul_left d 3) h)))))))
 
 private theorem gap_last {d n : Nat} (r : Int) (last : Eq n.succ (Nat.mul 6 d)) :
     Eq ((leftPart d r n).sub (rightPart d r n)) ((Int.ofNat 6).mul r) :=
@@ -216,9 +213,9 @@ theorem archiveClock_two_three_finite_radius_factor_sharp (d : Nat) (r : Int)
   have noOne : Not (Arithmetic.Dvd d Nat.one) := fun h => Nat.lt_irrefl 1
     (Nat.lt_of_lt_of_le hd (Nat.le_of_dvd (Nat.succ_pos 0) h))
   have start : Eq (leftPart d r Nat.zero) (rightPart d r Nat.zero) :=
-    (pulse_miss _ (fun h => noOne (Arithmetic.dvd_trans (dvd_times 2 d) h))).trans
+    (pulse_miss _ (fun h => noOne (Arithmetic.dvd_trans (Arithmetic.dvd_mul_left d 2) h))).trans
       (Eq.map₂ Int.add (pulse_miss _ noOne)
-        (pulse_miss _ (fun h => noOne (Arithmetic.dvd_trans (dvd_times 3 d) h)))).symm
+        (pulse_miss _ (fun h => noOne (Arithmetic.dvd_trans (Arithmetic.dvd_mul_left d 3) h)))).symm
   have last : Eq ((Nat.mul 6 d).sub 1).succ (Nat.mul 6 d) :=
     Nat.succ_pred_eq_of_pos (times 6 (Nat.succ_pos 5))
   have charge : ∀ {n : Nat} {x : Int}, Int.lt Int.zero (mean.add x) →
@@ -227,7 +224,7 @@ theorem archiveClock_two_three_finite_radius_factor_sharp (d : Nat) (r : Int)
   (exists_two_cycles (times 2 (Nat.succ_pos 1)) (times 3 (Nat.succ_pos 2)) (rise := rise)
     (f := leftPart d r) (g := rightPart d r) (Int.zero_mul mean) (riseSteady _) (riseSteady _)
     (pulse_periodic _ (Arithmetic.dvd_refl _))
-    (fun n h => Eq.map₂ Int.add (pulse_periodic _ (dvd_times 3 d) n h)
+    (fun n h => Eq.map₂ Int.add (pulse_periodic _ (Arithmetic.dvd_mul_left d 3) n h)
       (pulse_periodic _ (Arithmetic.dvd_refl _) n h)) start
     (P := fun c => Int.lt Int.zero c)
     (fun n => charge (charge_positive (leftPart_bounds hr n.succ).left
