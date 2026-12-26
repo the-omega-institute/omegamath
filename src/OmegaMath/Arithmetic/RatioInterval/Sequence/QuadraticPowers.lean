@@ -112,6 +112,12 @@ omit h ha hc in
 theorem lower_nonneg (k : Nat) : Le zero (interval D a b k).lower :=
   FiniteRatio.le_min (FiniteRatio.natDiv_nonneg _ _) (FiniteRatio.natDiv_nonneg _ _)
 
+omit h ha hc in
+/-- The fraction at `k` is the endpoint of the interval at level `k` with denominator `q_k`. -/
+theorem fraction_mem (k : Nat) : Mem (fraction D a b k) (interval D a b k) :=
+  (mem_iff_of_ordered (ordered_interval k)).mpr
+    (And.intro (FiniteRatio.min_le_left _ _) (FiniteRatio.le_max_left _ _))
+
 /-- Every interval lies inside the previous ones. -/
 theorem nested_interval : Sequence.Nested (interval D a b) :=
   Sequence.nested_of_step (fun k =>
@@ -181,10 +187,12 @@ private theorem compare {s C X Q : Nat} (hs : Nat.lt Nat.zero s) (hC : Nat.lt Na
       (Arithmetic.QuadraticPowers.second_pos D a b c h hc)) hX
   let Y := (s.mul (b.mul b)).mul X
   And.intro
-    ((natDiv_le_iff hQ hd).trans (Eq.subst (motive := fun x => Iff (Nat.le x (C.mul Q)) (Nat.le Y Q))
-      (rearrange (b := b) s C X).symm (cancel_le hC)))
-    ((natDiv_le_iff hd hQ).trans (Eq.subst (motive := fun x => Iff (Nat.le (C.mul Q) x) (Nat.le Q Y))
-      (rearrange (b := b) s C X).symm (cancel_le hC)))
+    ((natDiv_le_iff hQ hd).trans
+      (Eq.subst (motive := fun x => Iff (Nat.le x (C.mul Q)) (Nat.le Y Q))
+        (rearrange (b := b) s C X).symm (cancel_le hC)))
+    ((natDiv_le_iff hd hQ).trans
+      (Eq.subst (motive := fun x => Iff (Nat.le (C.mul Q) x) (Nat.le Q Y))
+        (rearrange (b := b) s C X).symm (cancel_le hC)))
 
 omit h ha hc in
 private theorem equivalent_iff {x y : FiniteRatio} {m n : Nat} (h₁ : Iff (Le x y) (Nat.le m n))
@@ -193,14 +201,6 @@ private theorem equivalent_iff {x y : FiniteRatio} {m n : Nat} (h₁ : Iff (Le x
     (fun e => Nat.le_antisymm (h₁.mp (FiniteRatio.le_of_equivalent e))
       (h₂.mp (FiniteRatio.ge_of_equivalent e)))
     (fun e => FiniteRatio.le_antisymm (h₁.mpr (Nat.le_of_eq e)) (h₂.mpr (Nat.le_of_eq e.symm)))
-
-omit h ha hc in
-/-- A geometric sequence of quotients of natural numbers as one quotient. -/
-private theorem geometric (m n u v k : Nat) (hn : Nat.lt Nat.zero n) (hv : Nat.lt Nat.zero v) :
-    Equivalent ((natDiv m n).mul ((natDiv u v).pow k)) (natDiv (m.mul (u.pow k)) (n.mul (v.pow k))) :=
-  have e := FiniteRatio.natDiv_pow u hv k
-  equivalent_trans (FiniteRatio.mul_congr (equivalent_refl _) e.right)
-    (FiniteRatio.natDiv_mul m (u.pow k) hn e.left)
 
 omit h hc in
 private theorem double_pos : Nat.lt Nat.zero (a.add a) := Nat.le_trans ha (Nat.le_add_right a a)
@@ -228,7 +228,7 @@ theorem width_interval_le (k : Nat) :
   have g : Equivalent ((natDiv c (s.mul b)).mul ((natDiv c R).pow k))
       (natDiv (c.pow k.succ) ((s.mul b).mul (R.pow k))) :=
     Eq.subst (motive := fun x => Equivalent _ (natDiv x ((s.mul b).mul (R.pow k))))
-      (Nat.mul_comm c (c.pow k)) (geometric c (s.mul b) c R k (Arithmetic.mul_pos hs hb) hR)
+      (Nat.mul_comm c (c.pow k)) (FiniteRatio.natDiv_mul_pow c c k (Arithmetic.mul_pos hs hb) hR)
   have order := compare h hc (X := R.pow k) hs (pow_pos hc k.succ) (pow_pos hR k)
     (Arithmetic.mul_pos (q_pos h ha hc k) (q_pos h ha hc k.succ))
   have sharp := Arithmetic.QuadraticPowers.sharp_denominator_modulus D a b c h k
@@ -263,7 +263,7 @@ theorem le_width_interval (k : Nat) :
     Eq.subst (motive := fun x => Equivalent _ (natDiv x ((s.mul b).mul X))) num
       (Eq.subst (motive := fun x => Equivalent _ (natDiv ((c.mul c).mul (c.pow k)) x))
         (Nat.mul_assoc (s.mul b) R (U.pow k))
-        (geometric (c.mul c) ((s.mul b).mul R) c U k
+        (FiniteRatio.natDiv_mul_pow (c.mul c) c k
           (Arithmetic.mul_pos (Arithmetic.mul_pos hs hb) hR) hU))
   have order := compare h hc (X := X) hs (pow_pos hc k.succ.succ)
     (Arithmetic.mul_pos hR (pow_pos hU k))
@@ -518,8 +518,8 @@ private theorem nonsquare_of_unit {D a b : Nat} (ha : Nat.lt Nat.zero a)
         (Nat.mul_self_le_mul_self above))
     Nat.not_le_of_lt ha (Nat.le_of_succ_le_succ (Nat.le_of_add_le_add_left big))
 
-/-- Let `a > 0` and `D b² - a² = 1`. A fraction in the interval at level `k` has denominator at least
-`q_k`. The fraction `p_k / q_k` itself shows that this bound is sharp. -/
+/-- Let `a > 0` and `D b² - a² = 1`. A fraction in the interval at level `k` has denominator at
+least `q_k`. The fraction `p_k / q_k` itself shows that this bound is sharp. -/
 theorem denominator_le_of_mem {D a b : Nat} (h : Eq ((a.mul a).add Nat.one) (D.mul (b.mul b)))
     (ha : Nat.lt Nat.zero a) {k : Nat} {r : FiniteRatio} (m : Mem r (interval D a b k)) :
     Nat.le (approximant D a b k).denominator r.denPred.succ :=

@@ -147,7 +147,15 @@ theorem natDiv_pow (m : Nat) {n : Nat} (hn : Nat.lt Nat.zero n) (k : Nat) :
       (Equivalent ((natDiv m n).pow k) (natDiv (m.pow k) (n.pow k))))
     (And.intro Nat.zero_lt_one (equivalent_refl one))
     (fun k ih => And.intro (Arithmetic.mul_pos ih.left hn)
-      (equivalent_trans (mul_congr ih.right (equivalent_refl _)) (natDiv_mul (m.pow k) m ih.left hn)))
+      (equivalent_trans (mul_congr ih.right (equivalent_refl _))
+        (natDiv_mul (m.pow k) m ih.left hn)))
     k
+
+/-- A term `(m/n) (u/v)^k` of a geometric sequence is the quotient of `m u^k` by `n v^k`. -/
+theorem natDiv_mul_pow (m : Nat) {n : Nat} (u : Nat) {v : Nat} (k : Nat) (hn : Nat.lt Nat.zero n)
+    (hv : Nat.lt Nat.zero v) : Equivalent ((natDiv m n).mul ((natDiv u v).pow k))
+      (natDiv (m.mul (u.pow k)) (n.mul (v.pow k))) :=
+  have e := natDiv_pow u hv k
+  equivalent_trans (mul_congr (equivalent_refl _) e.right) (natDiv_mul m (u.pow k) hn e.left)
 
 end Omega.FiniteRatio

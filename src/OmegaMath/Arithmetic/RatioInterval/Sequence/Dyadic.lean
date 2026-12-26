@@ -22,7 +22,7 @@ noncomputable section
 
 namespace Omega.RatioInterval.Sequence
 
-open FiniteRatio (Le Lt Equivalent zero one dyadic twoPow)
+open FiniteRatio (Le Lt Equivalent zero one natDiv dyadic twoPow)
 open FiniteRatio (equivalent_refl equivalent_symm equivalent_trans)
 
 /-- At every level `k` the absolute width is at most `2^-k`. -/
@@ -229,8 +229,8 @@ theorem dyadicRate_mul {I J : Nat → RatioInterval} {s t : Nat} (hI : DyadicRat
       (FiniteRatio.le_of_equivalent (FiniteRatio.dyadic_add_self k)))
 
 /-- Let the magnitude of `I` be at most `2^s` at level `t + 1`, and that of `J` at most `2^t` at
-level `s + 1`. Then level `k + t + 1` of `I` times level `k + s + 1` of `J` is ordered, nested and at
-the dyadic rate. -/
+level `s + 1`. Then level `k + t + 1` of `I` times level `k + s + 1` of `J` is ordered, nested and
+at the dyadic rate. -/
 theorem isDyadic_mul {I J : Nat → RatioInterval} {s t : Nat} (hI : IsDyadic I)
     (hJ : IsDyadic J) (hs : Le (I t.succ).magnitude (twoPow s))
     (ht : Le (J s.succ).magnitude (twoPow t)) :
@@ -244,6 +244,58 @@ theorem isDyadic_mul {I J : Nat → RatioInterval} {s t : Nat} (hI : IsDyadic I)
         (magnitude_antitone hI.ordered hI.nested (Nat.le_add_left t.succ k)) hs)
       (fun k => FiniteRatio.le_trans
         (magnitude_antitone hJ.ordered hJ.nested (Nat.le_add_left s.succ k)) ht))
+
+/-- The sequence `[1/2, 1], [1/2, 1], [1, 1], [1, 1], …`. -/
+private def late (k : Nat) : RatioInterval :=
+  Nat.rec (motive := fun _ => RatioInterval) ⟨dyadic Nat.one, one⟩
+    (fun j _ => Nat.rec (motive := fun _ => RatioInterval) ⟨dyadic Nat.one, one⟩
+      (fun _ _ => point one) j) k
+
+private theorem isDyadic_late : IsDyadic late :=
+  have half : Le (dyadic Nat.one) one := FiniteRatio.dyadic_le_iff.mpr (Nat.zero_le Nat.one)
+  have refl : ∀ I, Inside I I := fun _ =>
+    And.intro (FiniteRatio.le_refl _) (FiniteRatio.le_refl _)
+  have small : Le (late Nat.one).width.abs (dyadic Nat.one) :=
+    FiniteRatio.le_of_equivalent (equivalent_trans
+      (FiniteRatio.abs_of_nonneg (FiniteRatio.sub_nonneg_iff.mpr half)) rfl)
+  IsDyadic.mk
+    (fun k => Nat.rec (motive := fun k => RatioInterval.Ordered (late k)) half
+      (fun j _ => Nat.rec (motive := fun j => RatioInterval.Ordered (late j.succ)) half
+        (fun _ _ => FiniteRatio.le_refl one) j) k)
+    (nested_of_step (fun k => Nat.rec (motive := fun k => Inside (late k.succ) (late k)) (refl _)
+      (fun j _ => Nat.rec (motive := fun j => Inside (late j.succ.succ) (late j.succ))
+        (And.intro half (FiniteRatio.le_refl one)) (fun _ _ => refl _) j) k))
+    (fun k => Nat.rec (motive := fun k => Le (late k).width.abs (dyadic k))
+      (FiniteRatio.le_trans small half)
+      (fun j _ => Nat.rec (motive := fun j => Le (late j.succ).width.abs (dyadic j.succ)) small
+        (fun n _ => (isDyadic_const one).rate n.succ.succ) j) k)
+
+/-- The extra shift by one level cannot be dropped for products: two sequences at the dyadic rate
+with all magnitudes at most one can have a level by level product that is not at that rate. -/
+theorem mul_needs_shift : Exists (fun I : Nat → RatioInterval =>
+    And (IsDyadic I) (And (∀ k, Le (I k).magnitude (twoPow Nat.zero))
+      (Not (DyadicRate (mul I I))))) :=
+  have half : Le (dyadic Nat.one) one := FiniteRatio.dyadic_le_iff.mpr (Nat.zero_le Nat.one)
+  Exists.intro late (And.intro isDyadic_late (And.intro
+    (fun k => FiniteRatio.le_trans
+      (magnitude_antitone isDyadic_late.ordered isDyadic_late.nested (Nat.zero_le k))
+      (FiniteRatio.max_le
+        (FiniteRatio.le_trans
+          (FiniteRatio.le_of_equivalent
+            (FiniteRatio.abs_of_nonneg (FiniteRatio.dyadic_pos Nat.one).left)) half)
+        (FiniteRatio.le_of_equivalent (FiniteRatio.abs_of_nonneg FiniteRatio.zero_le_one))))
+    (fun h =>
+      let I := late Nat.one
+      let three := Nat.one.succ.succ
+      have low : Le (I.mul I).lower (natDiv Nat.one three.succ) :=
+        (mul_lower_le_corners I I).left.left
+      have high : Le one (I.mul I).upper := (corners_le_mul_upper I I).right.right
+      have wide : Le (natDiv three three.succ) (I.mul I).width :=
+        FiniteRatio.le_trans (y := one.sub (natDiv Nat.one three.succ))
+          (FiniteRatio.le_of_equivalent rfl) (FiniteRatio.add_le_add high (FiniteRatio.neg_le_neg low))
+      Arithmetic.lt_irrefl three.succ (Nat.le_of_succ_le ((FiniteRatio.natDiv_le_iff (Nat.zero_lt_succ _)
+        (Nat.zero_lt_succ _)).mp (FiniteRatio.le_trans wide
+          (FiniteRatio.le_trans (FiniteRatio.le_abs_self _) (h Nat.one))))))))
 
 /-- An exponent `s` read off the first interval, for which `2^s` bounds its magnitude. -/
 def magnitudeLevel (I : Nat → RatioInterval) : Nat := (I Nat.zero).magnitude.num.natAbs
