@@ -12,7 +12,8 @@ public import OmegaMath.Combinatorics.HeapAgreement.Tower
 Omega original.
 
 Explicit small labelings showing that no hypothesis of the two-lift bounds can be dropped, that
-both bounds are attained, and that a tower must separate an antipodal pair at its base.
+the upper bound is attained for every width and the lower one for lower words of width two, and
+that a tower must separate an antipodal pair at its base.
 -/
 
 noncomputable section
