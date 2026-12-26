@@ -5,7 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 prelude
 
-public import OmegaInit.Data.Nat.Basic
+public import OmegaMath.Combinatorics.Cochain.Bits
 
 /-!
 Omega original.
@@ -38,13 +38,6 @@ structure Enumeration (I : Type u) where
 theorem bool_cases (b : Bool) : Or (Eq b .false) (Eq b .true) :=
   Bool.rec (motive := fun b => Or (Eq b Bool.false) (Eq b .true)) (Or.inl rfl) (Or.inr rfl) b
 
-/-- Two bits are equal when one is true exactly when the other is. -/
-theorem bool_eq_of_iff {a b : Bool} (h : Iff (Eq a .true) (Eq b .true)) : Eq a b :=
-  (bool_cases a).elim
-    (fun f => f.trans ((bool_cases b).elim (fun g => g.symm)
-      (fun t => (Bool.ne_false_of_eq_true (h.mpr t) f).elim)))
-    (fun t => t.trans (h.mp t).symm)
-
 namespace EqTest
 
 variable {I : Type u} (T : EqTest I)
@@ -54,13 +47,13 @@ theorem self (i : I) : Eq (T.same i i) .true := (T.same_iff i i).mpr rfl
 
 /-- The order of the two elements does not matter. -/
 theorem comm (i j : I) : Eq (T.same i j) (T.same j i) :=
-  bool_eq_of_iff (Iff.intro
+  BinaryCochain.eq_of_true_iff _ _ (Iff.intro
     (fun h => (T.same_iff j i).mpr ((T.same_iff i j).mp h).symm)
     (fun h => (T.same_iff i j).mpr ((T.same_iff j i).mp h).symm))
 
 /-- Any two equality tests on a type agree. -/
 theorem agree (T T' : EqTest I) (i j : I) : Eq (T.same i j) (T'.same i j) :=
-  bool_eq_of_iff ((T.same_iff i j).trans (T'.same_iff i j).symm)
+  BinaryCochain.eq_of_true_iff _ _ ((T.same_iff i j).trans (T'.same_iff i j).symm)
 
 include T in
 /-- Two elements of a type with an equality test are equal or different. -/

@@ -37,11 +37,12 @@ theorem avoids_or_meets (faces : Enumeration F) (S : F → Bool) (q : F) :
     Or (Exists (fun f => And (M.Linked q f) (Eq (S f) .true))) (M.Avoids S q) :=
   (faces.search (fun f => Bool.and (M.linkedTest q f) (S f))).elim
     (fun found => Or.inl (found.elim (fun f t =>
-      have both := (bool_and_iff _ _).mp t
+      have both := (BinaryCochain.and_eq_true_iff _ _).mp t
       Exists.intro f (And.intro ((M.linkedTest_iff q f).mp both.left) both.right))))
     (fun none => Or.inr (fun f link => Bool.eq_false_of_ne_true (fun t =>
       Bool.ne_false_of_eq_true
-        ((bool_and_iff _ _).mpr (And.intro ((M.linkedTest_iff q f).mpr link) t)) (none f))))
+        ((BinaryCochain.and_eq_true_iff _ _).mpr
+          (And.intro ((M.linkedTest_iff q f).mpr link) t)) (none f))))
 
 variable {G} (law : G.CommLaws)
 include law
@@ -114,7 +115,7 @@ theorem totals_of_isCurlOff (faces : Enumeration F) (S : F → Bool) {v : F → 
       (fun ε orients => law.trans (replace ε) (law.sum_zero _ (fun d =>
         law.trans (law.pick_congr_of (fun t => (law.sub_eq_zero_iff _ _).mpr
           (law.of_eq (congrArg (fun s => G.signed s (c d))
-            ((orients d ((M.linkedTest_iff _ _).mp t)).trans (times_comm _ _))))))
+            ((orients d ((M.linkedTest_iff _ _).mp t)).trans (BinaryCochain.xor_comm _ _))))))
           (law.pick_zero _)))))
 
 /-- A face function is a signed curl off `S` as soon as every representative of a class without

@@ -66,13 +66,6 @@ theorem countTrue_false {I : Type u} {p : I → Bool} (h : ∀ i, Eq (p i) .fals
   List.rec (motive := fun xs => Eq (countTrue p xs) Nat.zero) rfl
     (fun x xs ih => (countTrue_cons_false (h x) xs).trans ih) xs
 
-/-- A conjunction of two bits is true exactly when both are. -/
-theorem bool_and_iff (a b : Bool) :
-    Iff (Eq (Bool.and a b) .true) (And (Eq a .true) (Eq b .true)) :=
-  Bool.rec (motive := fun a => Iff (Eq (Bool.and a b) .true) (And (Eq a .true) (Eq b .true)))
-    (Iff.intro (fun h => (Bool.ne_false_of_eq_true h rfl).elim) (fun h => h.left))
-    (Iff.intro (fun h => And.intro rfl h) (fun h => h.right)) a
-
 /-! ## Bits -/
 
 /-- The equality test on bits. -/
@@ -98,7 +91,7 @@ def Enumeration.bool : Enumeration Bool where
 /-- The equality test on pairs. -/
 def EqTest.prod {I : Type u} {J : Type v} (S : EqTest I) (T : EqTest J) : EqTest (Prod I J) where
   same := fun p q => Bool.and (S.same p.fst q.fst) (T.same p.snd q.snd)
-  same_iff := fun p q => (bool_and_iff _ _).trans (Iff.intro
+  same_iff := fun p q => (BinaryCochain.and_eq_true_iff _ _).trans (Iff.intro
     (fun h => (congrArg (fun i => Prod.mk i p.snd) ((S.same_iff _ _).mp h.left)).trans
       (congrArg (Prod.mk q.fst) ((T.same_iff _ _).mp h.right)))
     (fun h => And.intro ((S.same_iff _ _).mpr (congrArg Prod.fst h))

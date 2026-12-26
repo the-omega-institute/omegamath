@@ -6,7 +6,7 @@ module
 prelude
 
 public import OmegaMath.Combinatorics.Multigraph
-public import OmegaMath.Combinatorics.BooleanColoringParity
+public import OmegaMath.Combinatorics.Cochain.Bits
 public import OmegaMath.Data.Enumeration.Constructions
 
 /-!
@@ -24,24 +24,15 @@ noncomputable section
 namespace Omega.Multigraph
 
 /-- The product of two signs, with true as the sign minus. -/
-abbrev times (s t : Bool) : Bool := BooleanColoringParity.xor s t
+abbrev times (s t : Bool) : Bool := BinaryCochain.xor s t
 
-private theorem times_assoc (s t u : Bool) : Eq (times (times s t) u) (times s (times t u)) :=
-  Bool.rec (Bool.rec (Bool.rec rfl rfl u) (Bool.rec rfl rfl u) t)
-    (Bool.rec (Bool.rec rfl rfl u) (Bool.rec rfl rfl u) t) s
+open BinaryCochain (xor_assoc xor_comm xor_self)
 
-/-- The order of two signs does not matter. -/
-theorem times_comm (s t : Bool) : Eq (times s t) (times t s) :=
-  Bool.rec (Bool.rec rfl rfl t) (Bool.rec rfl rfl t) s
+private theorem xor_left_comm (s t u : Bool) : Eq (times s (times t u)) (times t (times s u)) :=
+  (xor_assoc s t u).symm.trans ((congrArg (fun a => times a u) (xor_comm s t)).trans
+    (xor_assoc t s u))
 
-private theorem times_self (s : Bool) : Eq (times s s) .false := Bool.rec rfl rfl s
-
-private theorem times_left_comm (s t u : Bool) :
-    Eq (times s (times t u)) (times t (times s u)) :=
-  (times_assoc s t u).symm.trans ((congrArg (fun a => times a u) (times_comm s t)).trans
-    (times_assoc t s u))
-
-private theorem times_cancel (s t : Bool) : Eq (times s (times s t)) t :=
+private theorem xor_cancel (s t : Bool) : Eq (times s (times s t)) t :=
   Bool.rec (Bool.rec rfl rfl t) (Bool.rec rfl rfl t) s
 
 private theorem eq_or_opposite (s t : Bool) : Or (Eq s t) (Eq s (times .true t)) :=
@@ -84,7 +75,7 @@ theorem cover_times (u : Bool) {p q : Prod V Bool} (h : (M.cover sign).Linked p 
       ⟨q.fst, times u q.snd⟩)
     (fun (e : Prod E Bool) => Eq.subst (motive := fun s => (M.cover sign).Linked
         ⟨M.source e.fst, times u e.snd⟩ ⟨M.target e.fst, s⟩)
-      (times_left_comm (sign e.fst) u e.snd)
+      (xor_left_comm (sign e.fst) u e.snd)
       (Linked.edge (M := M.cover sign) ⟨e.fst, times u e.snd⟩))
     (fun _ => .refl _) (fun _ => Linked.symm) (fun _ _ => Linked.trans) h
 
@@ -95,7 +86,7 @@ theorem exists_cover {f g : V} (h : M.Linked f g) :
     (fun e => Exists.intro (times (sign e) .false) (Linked.edge (M := M.cover sign) ⟨e, .false⟩))
     (fun _ => Exists.intro .false (.refl _))
     (fun {f g} _ h => h.elim (fun s k => Exists.intro s
-      (Eq.subst (motive := fun t => (M.cover sign).Linked ⟨g, t⟩ ⟨f, s⟩) (times_self s)
+      (Eq.subst (motive := fun t => (M.cover sign).Linked ⟨g, t⟩ ⟨f, s⟩) (xor_self s)
         (M.cover_times sign s k).symm)))
     (fun _ _ h g => h.elim (fun s k => g.elim (fun t l =>
       Exists.intro (times s t) (k.trans (M.cover_times sign s l))))) h
@@ -125,7 +116,7 @@ theorem Orients.cover {q : V} {ε : V → Bool} (h : M.Orients sign q ε) {a b :
     M.Linked q a.fst → Eq (times (ε a.fst) a.snd) (times (ε b.fst) b.snd)
   Linked.rec (motive := fun a b _ => P a b)
     (fun e base => (congrArg (fun s => times s e.snd) (h e.fst base)).trans
-      ((times_assoc _ _ _).trans (times_left_comm _ _ _)))
+      ((xor_assoc _ _ _).trans (xor_left_comm _ _ _)))
     (fun _ _ => rfl)
     (fun {a b : Prod V Bool} (k : (M.cover sign).Linked a b) ih base =>
       (ih (base.trans (M.linked_of_cover sign k).symm)).symm)
@@ -147,7 +138,7 @@ theorem orients_relativeSign {q : V}
     have moved : (M.cover sign).Linked ⟨q, .false⟩ ⟨M.target e, times (sign e) s⟩ :=
       atSource.trans (Linked.edge (M := M.cover sign) ⟨e, s⟩)
     (eq_or_opposite t (times (sign e) s)).elim
-      (fun same => ((congrArg (times (sign e)) same).trans (times_cancel (sign e) s)).symm)
+      (fun same => ((congrArg (times (sign e)) same).trans (xor_cancel (sign e) s)).symm)
       (fun opposite => (h (atTarget.trans
         (Eq.subst (motive := fun r => (M.cover sign).Linked ⟨M.target e, r⟩ ⟨q, .true⟩)
           opposite.symm (M.cover_times sign .true moved).symm))).elim)
@@ -202,6 +193,6 @@ theorem Orients.relativeSign_eq {q f g : V} {ε : V → Bool} (h : M.Orients sig
     Eq (M.relativeSign sign f g) (times (ε g) (ε f)) :=
   have same : Eq (ε f) (times (ε g) (M.relativeSign sign f g)) :=
     Orients.cover M sign h (M.linked_relativeSign sign link) base
-  ((congrArg (times (ε g)) same).trans (times_cancel (ε g) _)).symm
+  ((congrArg (times (ε g)) same).trans (xor_cancel (ε g) _)).symm
 
 end Omega.Multigraph

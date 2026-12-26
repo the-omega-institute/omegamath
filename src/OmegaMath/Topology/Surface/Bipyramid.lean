@@ -68,7 +68,7 @@ include law
 private theorem sum_prev (i : I) (x : I → A) :
     G.eqv (G.sum C.enum.list (fun j => G.pick (C.enum.test.same (C.prev j) i) (x j)))
       (x (C.next i)) :=
-  law.trans (law.sumWhere_congr C.enum.list (fun j => bool_eq_of_iff
+  law.trans (law.sumWhere_congr C.enum.list (fun j => BinaryCochain.eq_of_true_iff _ _
       ((C.enum.test.same_iff _ _).trans ((C.prev_eq_iff i j).trans
         (C.enum.test.same_iff j (C.next i)).symm)))
       (fun j => law.refl (x j)))
