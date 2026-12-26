@@ -36,6 +36,11 @@ def combine (weights : List Nat) (hypotheses : List Expr) : Expr :=
         (fun k _ => ((Expr.const (Int.ofNat k.succ)).mul h).add (next rest)) w) hs)
     weights) hypotheses
 
+/-- The first `count` decimal digits of a number as weights, starting with the units digit. -/
+def digits (count number : Nat) : List Nat :=
+  Nat.rec (motive := fun _ => Nat → List Nat) (fun _ => .nil)
+    (fun _ next n => .cons (Nat.mod n 10) (next (Nat.div n 10))) count number
+
 /-- The normalized expression is the empty sum. -/
 def isZero (e : Expr) : Bool :=
   Terms.rec Bool.true (fun _ _ _ _ => Bool.false) e.normalize
@@ -108,6 +113,11 @@ private theorem combine_nonneg (v : Nat → Int) (weights : List Nat) :
         (fun k _ => Int.nonneg_add (Int.nonneg_mul (Int.NonNeg.mk k.succ) all.left)
           (ih rest all.right)) w) hs)
     weights
+
+/-- An integer is at least zero exactly when it is nonnegative. -/
+theorem zero_le_iff (a : Int) : Iff (Int.zero.le a) (Int.NonNeg a) :=
+  Iff.intro (Eq.subst (motive := Int.NonNeg) (Int.sub_zero a))
+    (Eq.subst (motive := Int.NonNeg) (Int.sub_zero a).symm)
 
 /-- An integer is nonnegative or its negative is at least one. -/
 theorem sign_cases (a : Int) : Or (Int.NonNeg a) (Int.NonNeg (a.neg.sub Int.one)) :=
@@ -212,6 +222,34 @@ theorem all_nonneg (v : Nat → Int) (hs : List Expr) (all : AllNonneg v hs) (go
     AllNonneg v goals :=
   all_nonneg_with v hs .nil all True.intro goals certificates ok
 
+/-- Check one certificate for each listed goal, where each goal may also use the goals before
+it. The hypotheses of a goal are the earlier goals, the latest first, and then the given ones. -/
+def checkChain (goals : List Expr) (certificates : List Certificate) (hs : List Expr)
+    (ds : List Alternative) : Bool :=
+  (List.rec (motive := fun _ => List Certificate → List Expr → Bool) (fun _ _ => Bool.true)
+    (fun goal _ next cs hs => List.rec Bool.false
+      (fun c rest _ => Bool.rec Bool.false (next rest (.cons goal hs)) (c.checkWith goal hs ds))
+      cs)
+    goals) certificates hs
+
+/-- Checked certificates prove a list of goals one after the other. -/
+theorem chain (v : Nat → Int) (ds : List Alternative) (alt : AllHold v ds) (goals : List Expr) :
+    ∀ (certificates : List Certificate) (hs : List Expr),
+      Eq (checkChain goals certificates hs ds) Bool.true → AllNonneg v hs → AllNonneg v goals :=
+  List.rec (motive := fun goals => ∀ (certificates : List Certificate) (hs : List Expr),
+    Eq (checkChain goals certificates hs ds) Bool.true → AllNonneg v hs → AllNonneg v goals)
+    (fun _ _ _ _ => True.intro)
+    (fun goal rest ih certificates hs => List.rec (motive := fun cs =>
+      Eq (checkChain (.cons goal rest) cs hs ds) Bool.true → AllNonneg v hs →
+        AllNonneg v (.cons goal rest))
+      (fun h _ => False.elim (Bool.noConfusion h))
+      (fun c cs _ ok all =>
+        have parts := both_true _ _ ok
+        have first := nonneg_with v goal c hs ds parts.left all alt
+        And.intro first (ih cs (.cons goal hs) parts.right (And.intro first all)))
+      certificates)
+    goals
+
 /-- Two checked certificates prove an equality from the hypotheses. -/
 theorem equal (v : Nat → Int) (a b : Expr) (hs : List Expr) (below above : Certificate)
     (lower : Eq (below.check (b.sub a) hs) Bool.true)
@@ -225,14 +263,33 @@ theorem refute (v : Nat → Int) (hs : List Expr) (c : Certificate)
     False :=
   Int.not_nonneg_negSucc Nat.zero (nonneg v (.const (Int.negSucc Nat.zero)) c hs ok all)
 
+/-- Branch on the sign of an expression, recording the outcome as a hypothesis. -/
+theorem branch (v : Nat → Int) (e : Expr) {hs : List Expr} {P : Prop} (all : AllNonneg v hs)
+    (nonnegative : AllNonneg v (.cons e hs) → P)
+    (negative : AllNonneg v (.cons (e.neg.sub (.const Int.one)) hs) → P) : P :=
+  (sign_cases (e.eval v)).elim (fun h => nonnegative (And.intro h all))
+    (fun h => negative (And.intro h all))
+
 /-- The larger of an integer and zero. -/
 def clamp (t : Int) : Int := Int.ofNat t.toNat
+
+/-- A clamped value is nonnegative. -/
+theorem clamp_nonneg (t : Int) : Int.NonNeg (clamp t) := .mk t.toNat
+
+/-- A clamped value is at least the integer. -/
+theorem clamp_ge (t : Int) : Int.NonNeg ((clamp t).sub t) :=
+  Int.rec (motive := fun t => Int.NonNeg ((clamp t).sub t))
+    (fun n => Int.le_refl (.ofNat n)) (fun n => .mk (Nat.zero.add n.succ)) t
+
+/-- The two cases of a clamped value, as an alternative between lists of inequalities. -/
+def clampAlternative (p t : Expr) : Alternative :=
+  ⟨.cons t (.cons (p.sub t) (.cons (t.sub p) .nil)),
+    .cons (t.neg.sub (.const Int.one)) (.cons p (.cons p.neg .nil))⟩
 
 /-- The clamped value is nonnegative and at least the integer, and it equals the integer when that
 is nonnegative and zero otherwise. -/
 theorem clamp_cases (v : Nat → Int) (p t : Expr) (h : Eq (p.eval v) (clamp (t.eval v))) :
-    Or (AllNonneg v (.cons t (.cons (p.sub t) (.cons (t.sub p) .nil))))
-      (AllNonneg v (.cons (t.neg.sub (.const Int.one)) (.cons p (.cons p.neg .nil)))) :=
+    Or (AllNonneg v (clampAlternative p t).left) (AllNonneg v (clampAlternative p t).right) :=
   let law := fun q u : Int => Or
     (And (Int.NonNeg u) (And (Int.NonNeg (q.sub u)) (And (Int.NonNeg (u.sub q)) True)))
     (And (Int.NonNeg (u.neg.sub Int.one)) (And (Int.NonNeg q) (And (Int.NonNeg q.neg) True)))

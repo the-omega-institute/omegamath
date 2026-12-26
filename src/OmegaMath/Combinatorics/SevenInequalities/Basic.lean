@@ -121,6 +121,51 @@ def Vec5.values (v : Vec5) : Nat → Int :=
   Expr.bind v.a (Expr.bind v.b (Expr.bind v.c (Expr.bind v.d
     (Expr.bind v.e (fun _ => Int.zero)))))
 
+/-- Two vectors, the first on the variables 0 to 4 and the second on the variables 5 to 9. -/
+def Vec5.pairValues (v w : Vec5) : Nat → Int :=
+  Expr.bind v.a (Expr.bind v.b (Expr.bind v.c (Expr.bind v.d (Expr.bind v.e w.values))))
+
+/-- The variables 5 to 9. -/
+def Form.secondVariables : Form := ⟨.var 5, .var 6, .var 7, .var 8, .var 9⟩
+
+/-- The coordinatewise sum of two forms. -/
+def Form.add (x y : Form) : Form :=
+  ⟨x.a.add y.a, x.b.add y.b, x.c.add y.c, x.d.add y.d, x.e.add y.e⟩
+
+/-- The differences of the coordinates of two forms, in both orders. -/
+def Form.differences (x y : Form) : List Expr :=
+  .cons (y.a.sub x.a) (.cons (x.a.sub y.a) (.cons (y.b.sub x.b) (.cons (x.b.sub y.b)
+    (.cons (y.c.sub x.c) (.cons (x.c.sub y.c) (.cons (y.d.sub x.d) (.cons (x.d.sub y.d)
+      (.cons (y.e.sub x.e) (.cons (x.e.sub y.e) .nil)))))))))
+
+/-- Two forms have equal values when all differences of coordinates are nonnegative. -/
+theorem Form.eval_eq (x y : Form) (v : Nat → Int) (h : AllNonneg v (x.differences y)) :
+    Eq (x.eval v) (y.eval v) :=
+  match h with
+  | ⟨a, a', b, b', c, c', d, d', e, e', _⟩ =>
+    Vec5.ext (Int.le_antisymm a a') (Int.le_antisymm b b') (Int.le_antisymm c c')
+      (Int.le_antisymm d d') (Int.le_antisymm e e')
+
+/-- Checked certificates prove that two forms have equal values. -/
+theorem Form.certified_eq (x y : Form) (v : Nat → Int) (hs : List Expr) (all : AllNonneg v hs)
+    (certificates : List Certificate)
+    (ok : Eq (checkAll (x.differences y) certificates hs) Bool.true) :
+    Eq (x.eval v) (y.eval v) :=
+  x.eval_eq y v (all_nonneg v hs all (x.differences y) certificates ok)
+
+/-- A table row reads a sum of two vectors as the sum of the two readings. -/
+theorem dot_add (i : Index) (v w : Vec5) :
+    Eq ((row i).dot (v.add w)) (((row i).dot v).add ((row i).dot w)) :=
+  let r := Form.constant (row i)
+  let law := fun i : Index =>
+    let r := Form.constant (row i)
+    Eq (r.dot (Form.variables.add Form.secondVariables)).normalize
+      ((r.dot Form.variables).add (r.dot Form.secondVariables)).normalize
+  Expr.certify (v.pairValues w) (r.dot (Form.variables.add Form.secondVariables))
+    ((r.dot Form.variables).add (r.dot Form.secondVariables))
+    (Index.rec (motive := law) rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl
+      rfl i)
+
 /-- Nonnegativity of one table row follows from the seven inequalities by a certificate. -/
 private theorem row_nonneg (v : Vec5) (h : Admissible v) (i : Index)
     (weights : List Nat)
