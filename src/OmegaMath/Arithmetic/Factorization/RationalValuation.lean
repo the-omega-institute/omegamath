@@ -236,6 +236,27 @@ theorem abs_equivalent_iff_ratioValuation_eq {x y : FiniteRatio}
     (fun h => base.mpr (fun p hp => (ratioValuation_abs p x).trans
       ((h p hp).trans (ratioValuation_abs p y).symm)))
 
+/-- A prime with a nonzero exponent in a ratio is at most the sum of the sizes of the numerator
+and the denominator. -/
+theorem le_of_ratioValuation_ne_zero {p : Nat} (hp : IsPrime p) {x : FiniteRatio}
+    (h : Not (Eq (ratioValuation p x) Int.zero)) :
+    Nat.le p (x.num.natAbs.add x.denPred.succ) :=
+  have hx : Not (FiniteRatio.Equivalent x FiniteRatio.zero) :=
+    fun e => h (ratioValuation_of_zero p e)
+  have positive := num_natAbs_pos hx
+  have bottom : Nat.lt Nat.zero x.denPred.succ := Nat.succ_le_succ (Nat.zero_le _)
+  (eq_zero_or_pos (valuation p x.num.natAbs)).elim
+    (fun a => (eq_zero_or_pos (valuation p x.denPred.succ)).elim
+      (fun b => False.elim (h ((ratioValuation_eq_sub p hx).trans
+        (Eq.map₂ (fun m n : Nat => (Int.ofNat m).sub (Int.ofNat n)) a b))))
+      (fun b => Nat.le_trans
+        (le_of_dvd_of_pos ((valuation_pos_iff_dvd hp.left bottom).mp b) bottom)
+        (Eq.subst (motive := Nat.le x.denPred.succ) (Nat.add_comm x.denPred.succ x.num.natAbs)
+          (Nat.add_le_add_left (Nat.zero_le _) x.denPred.succ))))
+    (fun a => Nat.le_trans
+      (le_of_dvd_of_pos ((valuation_pos_iff_dvd hp.left positive).mp a) positive)
+      (Nat.add_le_add_left (Nat.zero_le _) x.num.natAbs))
+
 /-! ### Products of prime powers with integer exponents -/
 
 /-- The product of the ratios `f p` over the entries `p` of a list. -/
