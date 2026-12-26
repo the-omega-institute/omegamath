@@ -46,7 +46,8 @@ def quadraticForm {R : Type} {rel : R → R → Prop} (s : CommRingOps R rel)
     sumRange s.zero s.add (fun j => s.mul (s.mul (w i) (M i j)) (w j)) n) n
 
 /-- A rational kernel is positive semidefinite when its quadratic forms at any finite list of
-points and with any coefficients from any ring as in `RatioCone` are nonnegative. -/
+points and with any coefficients from any ring as in `RatioCone` are nonnegative; the rings are
+those whose elements form a type in the lowest universe `Type`. -/
 def PositiveSemidefinite {X : Type} (K : X → X → FiniteRatio) : Prop :=
   ∀ {R : Type} {rel : R → R → Prop} (s : CommRingOps R rel) (nonneg : R → Prop)
     (cast : FiniteRatio → R), RatioCone s nonneg cast →

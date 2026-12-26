@@ -263,7 +263,8 @@ theorem reading_second (t d : FiniteRatio) :
 commutative; its kernel `(1 + ⟨x, y⟩) / 2` is the weighted sum of five feature products with
 nonnegative weights, is symmetric, bi-invariant, between zero and one, one exactly on the
 diagonal and zero at the negative of the unit, and its readings at the unit, `firstPoint t d` and
-`secondPoint t d` are `t`, `(1 + d) / 2` and `(1 - d) / 2`. -/
+`secondPoint t d` are `t`, `(1 + d) / 2` and `(1 - d) / 2`; semidefiniteness is over
+coefficient rings in `Type`. -/
 theorem group_kernel_with_readings (t d : FiniteRatio) (ht : Le zero t)
     (hd : Le (d.mul d) (one.sub t)) :
     let a := firstWeight t
@@ -292,7 +293,8 @@ theorem group_kernel_with_readings (t d : FiniteRatio) (ht : Le zero t)
 
 /-- For ratios `0 ≤ t` and `d² ≤ 1 - t` some norm-one group of rational quaternions with positive
 weights, not commutative, has a separated bi-invariant positive semidefinite kernel that vanishes
-at some element and has the readings `t`, `(1 + d) / 2` and `(1 - d) / 2` at two elements. -/
+at some element and has the readings `t`, `(1 + d) / 2` and `(1 - d) / 2` at two elements;
+semidefiniteness is over coefficient rings in `Type`. -/
 theorem exists_rational_group_kernel_with_readings (t d : FiniteRatio) (ht : Le zero t)
     (hd : Le (d.mul d) (one.sub t)) :
     Exists (fun a : FiniteRatio => Exists (fun b : FiniteRatio =>
