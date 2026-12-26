@@ -136,6 +136,36 @@ theorem convergentPair_one_twos (n : Nat) :
       ⟨⟨companionPell n.succ, pell n.succ⟩, ⟨companionPell n, pell n⟩⟩ :=
   run_constantCoefficients Nat.one.succ n (ConvergentPair.initial.step Nat.one)
 
+/-- Let `p(0) = q(0) = 1`, `p(k+1) = p(k) + 2·q(k)` and `q(k+1) = p(k) + q(k)`. Then
+`p(k) = Q(k+1)` and `q(k) = P(k+1)` for the companion Pell numbers `Q` and Pell numbers `P`. -/
+theorem pell_machine_eq (p q : Nat → Nat)
+    (p0 : Eq (p Nat.zero) Nat.one) (q0 : Eq (q Nat.zero) Nat.one)
+    (hp : ∀ k : Nat, Eq (p k.succ) ((p k).add (Nat.one.succ.mul (q k))))
+    (hq : ∀ k : Nat, Eq (q k.succ) ((p k).add (q k))) (k : Nat) :
+    And (Eq (p k) (companionPell k.succ)) (Eq (q k) (pell k.succ)) :=
+  Nat.rec (motive := fun k => And (Eq (p k) (companionPell k.succ)) (Eq (q k) (pell k.succ)))
+    (And.intro p0 q0)
+    (fun k ih =>
+      let step := pell_companion_step k.succ
+      And.intro
+        ((hp k).trans ((Nat.add_comm _ _).trans
+          ((Eq.map₂ (fun x y => (Nat.one.succ.mul x).add y) ih.right ih.left).trans
+            step.right.symm)))
+        ((hq k).trans ((Nat.add_comm _ _).trans
+          ((Eq.map₂ Nat.add ih.right ih.left).trans step.left.symm)))) k
+
+/-- For the same two sequences, the convergent of `[1; 2, …, 2]` with `k` twos is
+`p(k) / q(k)`. -/
+theorem convergentPair_one_twos_eq (p q : Nat → Nat)
+    (p0 : Eq (p Nat.zero) Nat.one) (q0 : Eq (q Nat.zero) Nat.one)
+    (hp : ∀ k : Nat, Eq (p k.succ) ((p k).add (Nat.one.succ.mul (q k))))
+    (hq : ∀ k : Nat, Eq (q k.succ) ((p k).add (q k))) (k : Nat) :
+    Eq (convergentPair (.cons Nat.one (constantCoefficients Nat.one.succ k))).current
+      ⟨p k, q k⟩ :=
+  let same := pell_machine_eq p q p0 q0 hp hq k
+  (congrArg ConvergentPair.current (convergentPair_one_twos k)).trans
+    (Eq.map₂ Convergent.mk same.left.symm same.right.symm)
+
 /-- The Pell number and its companion with the same index are coprime. -/
 theorem pell_companion_coprime (n : Nat) :
     Eq (gcd (pell n) (companionPell n)) Nat.one :=

@@ -214,6 +214,25 @@ theorem gcd_mul_right (a b c : Nat) : Eq (gcd (a.mul c) (b.mul c)) ((gcd a b).mu
   (Eq.map₂ gcd (Nat.mul_comm a c) (Nat.mul_comm b c)).trans
     ((gcd_mul_left c a b).trans (Nat.mul_comm c (gcd a b)))
 
+/-- The Euclidean step: adding a multiple of `a` to `b` keeps the greatest common divisor
+with `a`. -/
+theorem gcd_mul_add_right (a k b : Nat) : Eq (gcd a ((a.mul k).add b)) (gcd a b) :=
+  gcd_unique (gcd_dvd_left a b)
+    (dvd_add (dvd_trans (gcd_dvd_left a b) (dvd_mul_right a k)) (gcd_dvd_right a b))
+    (fun _ ha h => dvd_gcd ha (dvd_of_dvd_add_right (dvd_trans ha (dvd_mul_right a k)) h))
+
+/-- The Euclidean step with the multiple of `a` added on the right. -/
+theorem gcd_add_mul_right (a b k : Nat) : Eq (gcd a (b.add (a.mul k))) (gcd a b) :=
+  (congrArg (gcd a) (Nat.add_comm b (a.mul k))).trans (gcd_mul_add_right a k b)
+
+/-- The Euclidean step in the first argument. -/
+theorem gcd_mul_add_left (a k b : Nat) : Eq (gcd ((a.mul k).add b) a) (gcd b a) :=
+  (gcd_comm ((a.mul k).add b) a).trans ((gcd_mul_add_right a k b).trans (gcd_comm a b))
+
+/-- The Euclidean step in the first argument, with the multiple of `a` added on the right. -/
+theorem gcd_add_mul_left (a b k : Nat) : Eq (gcd (b.add (a.mul k)) a) (gcd b a) :=
+  (gcd_comm (b.add (a.mul k)) a).trans ((gcd_add_mul_right a b k).trans (gcd_comm a b))
+
 /-- The library's greatest common divisor agrees with the one of the Lean core library. -/
 theorem gcd_eq_natGcd (a b : Nat) : Eq (gcd a b) (Nat.gcd a b) :=
   gcd_unique (Nat.gcd_dvd_left a b) (Nat.gcd_dvd_right a b)
@@ -247,6 +266,18 @@ theorem gcd_eq_one_of_dvd {a b c d : Nat} (h : Eq (gcd a b) Nat.one) (hc : Dvd c
 theorem dvd_mul_left_iff_of_gcd_eq_one {d a : Nat} (h : Eq (gcd d a) Nat.one) (b : Nat) :
     Iff (Dvd d (a.mul b)) (Dvd d b) :=
   Iff.intro (dvd_of_dvd_mul_of_gcd_eq_one h) (fun hb => dvd_trans hb (dvd_mul_left b a))
+
+/-- A factor coprime to `a` can be dropped from the second argument of `gcd a (b·c)`. -/
+theorem gcd_mul_eq_of_gcd_eq_one_left {a b : Nat} (h : Eq (gcd a b) Nat.one) (c : Nat) :
+    Eq (gcd a (b.mul c)) (gcd a c) :=
+  gcd_unique (gcd_dvd_left a c) (dvd_trans (gcd_dvd_right a c) (dvd_mul_left c b))
+    (fun _ ha hbc => dvd_gcd ha
+      (dvd_of_dvd_mul_of_gcd_eq_one (gcd_eq_one_of_dvd h ha (dvd_refl b)) hbc))
+
+/-- A right factor coprime to `a` can be dropped from the second argument of `gcd a (b·c)`. -/
+theorem gcd_mul_eq_of_gcd_eq_one_right {a c : Nat} (h : Eq (gcd a c) Nat.one) (b : Nat) :
+    Eq (gcd a (b.mul c)) (gcd a b) :=
+  (congrArg (gcd a) (Nat.mul_comm b c)).trans (gcd_mul_eq_of_gcd_eq_one_left h b)
 
 /-- A number is coprime to a product exactly when it is coprime to both factors. -/
 theorem gcd_mul_eq_one_iff (a b c : Nat) :

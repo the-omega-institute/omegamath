@@ -177,6 +177,19 @@ theorem reduced_den {s r a b : Nat} (hr : Nat.lt Nat.zero r)
     Eq b (Nat.div r (gcd s r)) :=
   ((same_ratio_iff_reduced (Or.inr hr) coprime).mp same).right
 
+/-- For `r > 0`, a number `b` is the positive denominator of a coprime form of `s / r`
+exactly when `b = r / gcd(s, r)`. -/
+theorem reduced_den_iff {s r : Nat} (hr : Nat.lt Nat.zero r) (b : Nat) :
+    Iff (Exists (fun a : Nat => And (Nat.lt Nat.zero b)
+        (And (Eq (gcd a b) Nat.one) (Eq (a.mul r) (s.mul b)))))
+      (Eq b (Nat.div r (gcd s r))) :=
+  Iff.intro (fun h => h.elim (fun _ ha => reduced_den hr ha.right.left ha.right.right))
+    (fun h => Eq.subst (motive := fun b => Exists (fun a : Nat => And (Nat.lt Nat.zero b)
+        (And (Eq (gcd a b) Nat.one) (Eq (a.mul r) (s.mul b))))) h.symm
+      (Exists.intro (reducedNumerator s r)
+        (And.intro ((reducedDenominator_pos_iff s r).mpr hr)
+          (And.intro ((reduced_coprime_iff s r).mpr (Or.inr hr)) (reduced_same_ratio s r)))))
+
 /-- For a signed numerator `n` and `r > 0`, a pair `m / b` with `|m|` and `b` coprime has the
 same ratio as `n / r` exactly when `b = r / g` and `m·g = n`, where `g = gcd(|n|, r)`. -/
 theorem int_same_ratio_iff_reduced {n m : Int} {r b : Nat} (hr : Nat.lt Nat.zero r)
