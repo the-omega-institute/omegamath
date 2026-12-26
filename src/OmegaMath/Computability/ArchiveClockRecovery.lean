@@ -312,10 +312,10 @@ theorem exact_archive_decoder_excludes_ambiguity (starts : List S)
       hit.leftStart hit.rightStart x y h.left h.right.left hit.archive a b
       h.right.right.left h.right.right.right.left)
 
-/-- For a system with `n` states and finitely many actions, exact recovery is equivalent to equal
-    cost of runs with equal records and to equal step cost at every synchronously reachable pair.
-    If no exact decoder exists, two runs of common length at most `n(n-1)/2` have the same record
-    and different costs. -/
+/-- For a system with `n` listed states and finitely many actions, exact recovery is equivalent to
+    equal cost of runs with equal records and to equal step cost at every synchronously reachable
+    pair. If no exact decoder exists, two runs of common length at most `n(n-1)/2` have the same
+    record and different costs. -/
 theorem archive_clock_recovery (eqS : S → S → Bool)
     (stateSound : ∀ x y, Iff (Eq (eqS x y) Bool.true) (Eq x y))
     (readingSound : ∀ x y, Iff (Eq (eqB x y) Bool.true) (Eq x y))
@@ -348,8 +348,8 @@ private theorem halfWithinSquare (l n : Nat) (h : Nat.le (l.add l) (n.mul n.pred
     Nat.le l (n.mul n) :=
   Nat.le_trans (Nat.le_add_right l l) (Nat.le_trans h (Nat.mul_le_mul_left n (Nat.pred_le n)))
 
-/-- If no exact decoder exists for a system with `n` states and finitely many actions, two runs
-    of common length at most `n²` have the same record and different costs. -/
+/-- If no exact decoder exists for a system with `n` listed states and finitely many actions, two
+    runs of common length at most `n²` have the same record and different costs. -/
 theorem no_exact_archive_decoder_gives_square_witness (eqS : S → S → Bool)
     (stateSound : ∀ x y, Iff (Eq (eqS x y) Bool.true) (Eq x y))
     (readingSound : ∀ x y, Iff (Eq (eqB x y) Bool.true) (Eq x y))

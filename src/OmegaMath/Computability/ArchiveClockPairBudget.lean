@@ -34,7 +34,7 @@ def ArchiveTriple.choose {C : Sort u} (x y z : C) (s : ArchiveTriple) : C :=
 
 /-- The first action sends states 0 and 1 to 0 and 2, the second sends 0 and 2 to 1 and 2, and
     the third keeps states 1 and 2. Other moves are illegal and the reading is constant. -/
-def tripleStep (s action : ArchiveTriple) : Option (PProd ArchiveTriple Unit) :=
+def archiveTripleStep (s action : ArchiveTriple) : Option (PProd ArchiveTriple Unit) :=
   let go := fun (t : ArchiveTriple) => Option.some (PProd.mk t Unit.unit)
   action.choose
     (s.choose (go .first) (go .third) Option.none)
@@ -42,78 +42,91 @@ def tripleStep (s action : ArchiveTriple) : Option (PProd ArchiveTriple Unit) :=
     (s.choose Option.none (go .second) (go .third))
 
 /-- Only the third action in state 2 costs one. -/
-def tripleCost (s action : ArchiveTriple) : Int :=
+def archiveTripleCost (s action : ArchiveTriple) : Int :=
   action.choose Int.zero Int.zero (s.choose Int.zero Int.zero Int.one)
 
 /-- Equality test for the three states. -/
-def sameTriple (s t : ArchiveTriple) : Bool :=
+def sameArchiveTriple (s t : ArchiveTriple) : Bool :=
   s.choose (t.choose Bool.true Bool.false Bool.false) (t.choose Bool.false Bool.true Bool.false)
     (t.choose Bool.false Bool.false Bool.true)
 
 /-- The three states, and also the three actions, in order. -/
-def tripleList : List ArchiveTriple :=
+def archiveTripleList : List ArchiveTriple :=
   List.cons .first (List.cons .second (List.cons .third List.nil))
 
 /-- The two allowed starts 0 and 1. -/
-def tripleStarts : List ArchiveTriple := List.cons .first (List.cons .second List.nil)
+def archiveTripleStarts : List ArchiveTriple := List.cons .first (List.cons .second List.nil)
 
 /-- The record of the first, second and third action in turn. -/
-def tripleRecord : List (PProd ArchiveTriple Unit) :=
+def archiveTripleRecord : List (PProd ArchiveTriple Unit) :=
   List.cons ⟨.first, Unit.unit⟩ (List.cons ⟨.second, Unit.unit⟩
     (List.cons ⟨.third, Unit.unit⟩ List.nil))
 
 /-- The test holds exactly for equal states. -/
-theorem sameTriple_iff (s t : ArchiveTriple) : Iff (Eq (sameTriple s t) Bool.true) (Eq s t) :=
+theorem sameArchiveTriple_iff (s t : ArchiveTriple) : Iff (Eq (sameArchiveTriple s t) Bool.true)
+    (Eq s t) :=
   Iff.intro
-    (ArchiveTriple.rec (motive := fun s => Eq (sameTriple s t) Bool.true → Eq s t)
-      (ArchiveTriple.rec (motive := fun t => Eq (sameTriple .first t) Bool.true → Eq .first t)
+    (ArchiveTriple.rec (motive := fun s => Eq (sameArchiveTriple s t) Bool.true → Eq s t)
+      (ArchiveTriple.rec (motive := fun t => Eq (sameArchiveTriple .first t) Bool.true →
+          Eq .first t)
         (fun _ => rfl) (fun h => False.elim (falseDoesNotEqualTrue h))
         (fun h => False.elim (falseDoesNotEqualTrue h)) t)
-      (ArchiveTriple.rec (motive := fun t => Eq (sameTriple .second t) Bool.true → Eq .second t)
+      (ArchiveTriple.rec (motive := fun t => Eq (sameArchiveTriple .second t) Bool.true →
+          Eq .second t)
         (fun h => False.elim (falseDoesNotEqualTrue h)) (fun _ => rfl)
         (fun h => False.elim (falseDoesNotEqualTrue h)) t)
-      (ArchiveTriple.rec (motive := fun t => Eq (sameTriple .third t) Bool.true → Eq .third t)
+      (ArchiveTriple.rec (motive := fun t => Eq (sameArchiveTriple .third t) Bool.true →
+          Eq .third t)
         (fun h => False.elim (falseDoesNotEqualTrue h))
         (fun h => False.elim (falseDoesNotEqualTrue h)) (fun _ => rfl) t) s)
-    (fun h => Eq.subst (motive := fun t => Eq (sameTriple s t) Bool.true) h
-      (ArchiveTriple.rec (motive := fun s => Eq (sameTriple s s) Bool.true) rfl rfl rfl s))
+    (fun h => Eq.subst (motive := fun t => Eq (sameArchiveTriple s t) Bool.true) h
+      (ArchiveTriple.rec (motive := fun s => Eq (sameArchiveTriple s s) Bool.true) rfl rfl rfl s))
 
 /-- The list contains all three states. -/
-theorem tripleList_complete (s : ArchiveTriple) :
-    Exists (fun i => Eq (archiveStartAt tripleList i) (Option.some s)) :=
+theorem archiveTripleList_complete (s : ArchiveTriple) :
+    Exists (fun i => Eq (archiveStartAt archiveTripleList i) (Option.some s)) :=
   ArchiveTriple.rec (motive := fun s =>
-      Exists (fun i => Eq (archiveStartAt tripleList i) (Option.some s)))
+      Exists (fun i => Eq (archiveStartAt archiveTripleList i) (Option.some s)))
     (Exists.intro Nat.zero rfl) (Exists.intro Nat.zero.succ rfl)
     (Exists.intro Nat.zero.succ.succ rfl) s
 
 /-- The constant reading passes its own equality test. -/
-theorem unitReading_iff (x y : Unit) : Iff (Eq Bool.true Bool.true) (Eq x y) :=
+theorem archiveUnitReading_iff (x y : Unit) : Iff (Eq Bool.true Bool.true) (Eq x y) :=
   Iff.intro (fun _ => rfl) (fun _ => rfl)
 
-private theorem tripleSearchRun : Eq (searchArchiveClock sameTriple (fun _ _ => Bool.true)
-      sameArchiveCost tripleStep tripleCost tripleList tripleStarts
-      (archiveStatePairBudget tripleList.length))
-    (ArchiveSearchResult.mismatch ⟨Nat.zero, Nat.zero.succ, tripleRecord⟩) := rfl
+private theorem archiveTripleSearchRun : Eq (searchArchiveClock sameArchiveTriple
+    (fun _ _ => Bool.true)
+      sameArchiveCost archiveTripleStep archiveTripleCost archiveTripleList archiveTripleStarts
+      (archiveStatePairBudget archiveTripleList.length))
+    (ArchiveSearchResult.mismatch ⟨Nat.zero, Nat.zero.succ, archiveTripleRecord⟩) := rfl
 
 /-- The search with the pair budget of three states returns the record of all three actions. -/
-theorem tripleSearch : Eq (searchArchiveClock sameTriple (fun _ _ => Bool.true) sameArchiveCost
-      tripleStep tripleCost tripleList tripleStarts (archiveStatePairBudget tripleList.length))
-    (ArchiveSearchResult.mismatch ⟨Nat.zero, Nat.zero.succ, tripleRecord⟩) := tripleSearchRun
+theorem archiveTripleSearch : Eq (searchArchiveClock sameArchiveTriple
+    (fun _ _ => Bool.true) sameArchiveCost
+      archiveTripleStep archiveTripleCost archiveTripleList archiveTripleStarts
+          (archiveStatePairBudget archiveTripleList.length))
+    (ArchiveSearchResult.mismatch ⟨Nat.zero, Nat.zero.succ, archiveTripleRecord⟩) :=
+        archiveTripleSearchRun
 
 /-- For the three-state system, the record of all three actions replays from states 0 and 1 with
     costs 0 and 1, and no record of length at most two replays with different costs. -/
-theorem triple_shortest_ambiguity :
-    And (And (Eq (replayArchiveClock tripleStep tripleCost (fun _ _ => Bool.true) tripleRecord
+theorem archive_triple_shortest_ambiguity :
+    And (And (Eq (replayArchiveClock archiveTripleStep archiveTripleCost
+        (fun _ _ => Bool.true) archiveTripleRecord
           .first) (Option.some Int.zero))
-        (Eq (replayArchiveClock tripleStep tripleCost (fun _ _ => Bool.true) tripleRecord
+        (Eq (replayArchiveClock archiveTripleStep archiveTripleCost
+            (fun _ _ => Bool.true) archiveTripleRecord
           .second) (Option.some Int.one)))
-      (Not (allowedReplayAmbiguityWithin tripleStep tripleCost (fun _ _ => Bool.true)
-        (fun x => Exists (fun i => Eq (archiveStartAt tripleStarts i) (Option.some x)))
+      (Not (allowedReplayAmbiguityWithin archiveTripleStep archiveTripleCost (fun _ _ => Bool.true)
+        (fun x => Exists (fun i => Eq (archiveStartAt archiveTripleStarts i) (Option.some x)))
         Nat.zero.succ.succ)) :=
   And.intro (And.intro rfl rfl)
-    (searchArchiveClock_shortest sameTriple sameTriple_iff (fun _ _ => Bool.true) unitReading_iff
-      sameArchiveCost sameArchiveCost_iff tripleStep tripleCost tripleList tripleStarts
-      (archiveStatePairBudget tripleList.length) tripleList_complete _ tripleSearch)
+    (searchArchiveClock_shortest sameArchiveTriple sameArchiveTriple_iff
+        (fun _ _ => Bool.true) archiveUnitReading_iff
+      sameArchiveCost sameArchiveCost_iff archiveTripleStep archiveTripleCost archiveTripleList
+      archiveTripleStarts
+      (archiveStatePairBudget archiveTripleList.length) archiveTripleList_complete _
+          archiveTripleSearch)
 
 /-! ### Five actions on a line of states -/
 
@@ -150,7 +163,7 @@ def ArchiveLineAction.choose {C : Sort u} (up down top bottom compare : C)
   ArchiveLineAction.rec (motive := fun _ => C) up down top bottom compare a
 
 /-- Move one place up, which is illegal at the top. -/
-def lineUp {N : Nat} (x : ArchiveLine N) : Option (PProd (ArchiveLine N) Unit) :=
+def archiveLineUp {N : Nat} (x : ArchiveLine N) : Option (PProd (ArchiveLine N) Unit) :=
   Nat.rec (motive := fun a => Eq (x.below.add a) N → Option (PProd (ArchiveLine N) Unit))
     (fun _ => Option.none)
     (fun a _ h => Option.some
@@ -158,7 +171,7 @@ def lineUp {N : Nat} (x : ArchiveLine N) : Option (PProd (ArchiveLine N) Unit) :
     x.above x.total
 
 /-- Move one place down, which is illegal at the bottom. -/
-def lineDown {N : Nat} (x : ArchiveLine N) : Option (PProd (ArchiveLine N) Unit) :=
+def archiveLineDown {N : Nat} (x : ArchiveLine N) : Option (PProd (ArchiveLine N) Unit) :=
   Nat.rec (motive := fun b => Eq (b.add x.above) N → Option (PProd (ArchiveLine N) Unit))
     (fun _ => Option.none)
     (fun b _ h => Option.some
@@ -166,7 +179,7 @@ def lineDown {N : Nat} (x : ArchiveLine N) : Option (PProd (ArchiveLine N) Unit)
     x.below x.total
 
 /-- The given result if the action is legal, and no result otherwise. -/
-def lineWhen {N : Nat} (legal : Bool) (result : Option (PProd (ArchiveLine N) Unit)) :
+def archiveLineWhen {N : Nat} (legal : Bool) (result : Option (PProd (ArchiveLine N) Unit)) :
     Option (PProd (ArchiveLine N) Unit) :=
   Bool.rec (motive := fun _ => Option (PProd (ArchiveLine N) Unit)) Option.none result legal
 
@@ -175,25 +188,26 @@ def lineWhen {N : Nat} (legal : Bool) (result : Option (PProd (ArchiveLine N) Un
     and moves other states up. `bottom` is legal at the bottom place, which it keeps, and at odd
     distance from it, where it moves down. `compare` is legal at the two lowest places and keeps
     them. The reading is constant. -/
-def lineStep {N : Nat} (x : ArchiveLine N) (action : ArchiveLineAction) :
+def archiveLineStep {N : Nat} (x : ArchiveLine N) (action : ArchiveLineAction) :
     Option (PProd (ArchiveLine N) Unit) :=
-  action.choose (lineUp x) (lineDown x)
+  action.choose (archiveLineUp x) (archiveLineDown x)
     (Nat.casesOn (motive := fun _ => Option (PProd (ArchiveLine N) Unit)) x.above
-      (Option.some ⟨x, Unit.unit⟩) (fun a => lineWhen (archiveEven a.succ) (lineUp x)))
+      (Option.some ⟨x, Unit.unit⟩) (fun a => archiveLineWhen (archiveEven a.succ)
+          (archiveLineUp x)))
     (Nat.casesOn (motive := fun _ => Option (PProd (ArchiveLine N) Unit)) x.below
-      (Option.some ⟨x, Unit.unit⟩) (fun b => lineWhen (archiveEven b) (lineDown x)))
+      (Option.some ⟨x, Unit.unit⟩) (fun b => archiveLineWhen (archiveEven b) (archiveLineDown x)))
     (Nat.casesOn (motive := fun _ => Option (PProd (ArchiveLine N) Unit)) x.below
       (Option.some ⟨x, Unit.unit⟩) (fun b =>
         Nat.casesOn (motive := fun _ => Option (PProd (ArchiveLine N) Unit)) b
           (Option.some ⟨x, Unit.unit⟩) (fun _ => Option.none)))
 
 /-- Only `compare` one place above the bottom costs one. -/
-def lineCost {N : Nat} (x : ArchiveLine N) (action : ArchiveLineAction) : Int :=
+def archiveLineCost {N : Nat} (x : ArchiveLine N) (action : ArchiveLineAction) : Int :=
   action.choose Int.zero Int.zero Int.zero Int.zero
     (Nat.casesOn (motive := fun _ => Int) x.below Int.zero (fun _ => Int.one))
 
 /-- The bottom and the top place are the allowed starts. -/
-def lineStarts (N : Nat) : List (ArchiveLine N) :=
+def archiveLineStarts (N : Nat) : List (ArchiveLine N) :=
   List.cons ⟨Nat.zero, N, Nat.zero_add N⟩ (List.cons ⟨N, Nat.zero, rfl⟩ List.nil)
 
 /-- The depth of the pair of places `p` and `p + d`, with `u` places above the higher one. Pairs
@@ -275,36 +289,36 @@ private theorem rankBottom (u d : Nat) (even : Eq (archiveEven d) Bool.true) :
     (congrArg Nat.succ leave.symm))
 
 private theorem whenLegal {N : Nat} {legal : Bool} {result : Option (PProd (ArchiveLine N) Unit)}
-    {next : PProd (ArchiveLine N) Unit} (h : Eq (lineWhen legal result) (Option.some next)) :
+    {next : PProd (ArchiveLine N) Unit} (h : Eq (archiveLineWhen legal result) (Option.some next)) :
     And (Eq legal Bool.true) (Eq result (Option.some next)) :=
-  Bool.rec (motive := fun b => Eq (lineWhen b result) (Option.some next) →
+  Bool.rec (motive := fun b => Eq (archiveLineWhen b result) (Option.some next) →
       And (Eq b Bool.true) (Eq result (Option.some next)))
     (fun h => notNone h) (fun h => And.intro rfl h) legal h
 
 private theorem topMoves {N p a : Nat} {h : Eq (p.add a.succ) N}
     {next : PProd (ArchiveLine N) Unit}
-    (moved : Eq (lineStep (ArchiveLine.mk p a.succ h) .top) (Option.some next)) :
+    (moved : Eq (archiveLineStep (ArchiveLine.mk p a.succ h) .top) (Option.some next)) :
     And (Eq (archiveEven a.succ) Bool.true)
-      (Eq (lineUp (ArchiveLine.mk p a.succ h)) (Option.some next)) :=
+      (Eq (archiveLineUp (ArchiveLine.mk p a.succ h)) (Option.some next)) :=
   whenLegal moved
 
 private theorem bottomMoves {N b u : Nat} {h : Eq (b.succ.add u) N}
     {next : PProd (ArchiveLine N) Unit}
-    (moved : Eq (lineStep (ArchiveLine.mk b.succ u h) .bottom) (Option.some next)) :
+    (moved : Eq (archiveLineStep (ArchiveLine.mk b.succ u h) .bottom) (Option.some next)) :
     And (Eq (archiveEven b) Bool.true)
-      (Eq (lineDown (ArchiveLine.mk b.succ u h)) (Option.some next)) :=
+      (Eq (archiveLineDown (ArchiveLine.mk b.succ u h)) (Option.some next)) :=
   whenLegal moved
 
 private theorem comparesLowPlaces {N b u : Nat} {h : Eq (b.succ.succ.add u) N}
     {next : PProd (ArchiveLine N) Unit}
-    (moved : Eq (lineStep (ArchiveLine.mk b.succ.succ u h) .compare) (Option.some next)) :
+    (moved : Eq (archiveLineStep (ArchiveLine.mk b.succ.succ u h) .compare) (Option.some next)) :
     False :=
   notNone moved
 
 /-- What one synchronous step does to a pair of places at positive distance. -/
 private def lineEdge {N : Nat} (k : Nat) (x y : ArchiveLine N) (a : ArchiveLineAction) : Prop :=
-  ∀ l r, Eq (lineStep x a) (Option.some l) → Eq (lineStep y a) (Option.some r) →
-    And (Eq (lineCost x a) (lineCost y a)) (lineCovered k.succ l.fst r.fst)
+  ∀ l r, Eq (archiveLineStep x a) (Option.some l) → Eq (archiveLineStep y a) (Option.some r) →
+    And (Eq (archiveLineCost x a) (archiveLineCost y a)) (lineCovered k.succ l.fst r.fst)
 
 private theorem coversPlaces {N k p d u : Nat} (above : Nat) (h1 : Eq (p.add above) N)
     (q : Nat) (h2 : Eq (q.add u) N) (gap : Eq (p.add d.succ) q)
@@ -322,8 +336,8 @@ private theorem landing {N k : Nat} {x y : ArchiveLine N} {l r : PProd (ArchiveL
 private theorem edgeUp {N k p d : Nat} (u : Nat)
     (h1 : Eq (p.add (u.succ.add d.succ)) N) (h2 : Eq ((p.add d.succ).add u.succ) N)
     (deep : Nat.le (lineRank p u.succ d.succ) k) {l r : PProd (ArchiveLine N) Unit}
-    (hl : Eq (lineUp (ArchiveLine.mk p (u.succ.add d.succ) h1)) (Option.some l))
-    (hr : Eq (lineUp (ArchiveLine.mk (p.add d.succ) u.succ h2)) (Option.some r)) :
+    (hl : Eq (archiveLineUp (ArchiveLine.mk p (u.succ.add d.succ) h1)) (Option.some l))
+    (hr : Eq (archiveLineUp (ArchiveLine.mk (p.add d.succ) u.succ h2)) (Option.some r)) :
     lineCovered k.succ l.fst r.fst :=
   landing hl hr (coversPlaces (u.succ.add d) _ (p.add d.succ).succ _ (Nat.succ_add p d.succ)
     (Nat.le_trans (rankUp p u d.succ) (Nat.succ_le_succ deep)))
@@ -331,8 +345,8 @@ private theorem edgeUp {N k p d : Nat} (u : Nat)
 private theorem edgeDown {N k d u : Nat} (p : Nat)
     (h1 : Eq (p.succ.add (u.add d.succ)) N) (h2 : Eq ((p.succ.add d.succ).add u) N)
     (deep : Nat.le (lineRank p.succ u d.succ) k) {l r : PProd (ArchiveLine N) Unit}
-    (hl : Eq (lineDown (ArchiveLine.mk p.succ (u.add d.succ) h1)) (Option.some l))
-    (hr : Eq (lineDown (ArchiveLine.mk (p.succ.add d.succ) u h2)) (Option.some r)) :
+    (hl : Eq (archiveLineDown (ArchiveLine.mk p.succ (u.add d.succ) h1)) (Option.some l))
+    (hr : Eq (archiveLineDown (ArchiveLine.mk (p.succ.add d.succ) u h2)) (Option.some r)) :
     lineCovered k.succ l.fst r.fst :=
   landing hl hr (coversPlaces (u.add d.succ).succ _ (p.succ.add d) _ (Nat.succ_add p d).symm
     (Nat.le_trans (rankDown p u d.succ) (Nat.succ_le_succ deep)))
@@ -427,18 +441,18 @@ private theorem budgetPred (M : Nat) : Eq (archiveStatePairBudget M.succ.succ).p
   congrArg Nat.pred (Nat.add_comm M.succ (archiveStatePairBudget M.succ))
 
 /-- The two ends of the line, given by their positions in the list of starts. -/
-def lineAllowed (N : Nat) (x : ArchiveLine N) : Prop :=
-  Exists (fun i => Eq (archiveStartAt (lineStarts N) i) (Option.some x))
+def archiveLineAllowed (N : Nat) (x : ArchiveLine N) : Prop :=
+  Exists (fun i => Eq (archiveStartAt (archiveLineStarts N) i) (Option.some x))
 
-private theorem allowedIsEnd {N : Nat} {x : ArchiveLine N} (h : lineAllowed N x) :
+private theorem allowedIsEnd {N : Nat} {x : ArchiveLine N} (h : archiveLineAllowed N x) :
     Or (Eq (ArchiveLine.mk Nat.zero N (Nat.zero_add N)) x) (Eq (ArchiveLine.mk N Nat.zero rfl) x) :=
   h.elim fun i hi => (Nat.casesOn (motive := fun i =>
-      Eq (archiveStartAt (lineStarts N) i) (Option.some x) →
+      Eq (archiveStartAt (archiveLineStarts N) i) (Option.some x) →
         Or (Eq (ArchiveLine.mk Nat.zero N (Nat.zero_add N)) x)
           (Eq (ArchiveLine.mk N Nat.zero rfl) x)) i
     (fun h => Or.inl (congrArg (fun o : Option (ArchiveLine N) => o.getD x) h))
     (fun i => Nat.casesOn (motive := fun i =>
-        Eq (archiveStartAt (lineStarts N) i.succ) (Option.some x) →
+        Eq (archiveStartAt (archiveLineStarts N) i.succ) (Option.some x) →
           Or (Eq (ArchiveLine.mk Nat.zero N (Nat.zero_add N)) x)
             (Eq (ArchiveLine.mk N Nat.zero rfl) x)) i
       (fun h => Or.inr (congrArg (fun o : Option (ArchiveLine N) => o.getD x) h))
@@ -454,11 +468,13 @@ private theorem endsCovered (M : Nat) : lineCovered Nat.zero
         (archiveEven M.succ)))))))
 
 /-- No record shorter than the number of unordered pairs of distinct places is ambiguous. -/
-theorem line_no_short_ambiguity (M : Nat) :
-    Not (allowedReplayAmbiguityWithin (lineStep (N := M.succ)) lineCost (fun _ _ => Bool.true)
-      (lineAllowed M.succ) (archiveStatePairBudget M.succ.succ).pred) :=
-  noReplayAmbiguityWithin_of_depthCoverage lineStep lineCost (fun _ _ => Bool.true) unitReading_iff
-    (lineAllowed M.succ) _ lineCovered
+theorem archive_line_no_short_ambiguity (M : Nat) :
+    Not (allowedReplayAmbiguityWithin (archiveLineStep (N := M.succ)) archiveLineCost
+      (fun _ _ => Bool.true)
+      (archiveLineAllowed M.succ) (archiveStatePairBudget M.succ.succ).pred) :=
+  noReplayAmbiguityWithin_of_depthCoverage archiveLineStep archiveLineCost
+      (fun _ _ => Bool.true) archiveUnitReading_iff
+    (archiveLineAllowed M.succ) _ lineCovered
     (fun _ _ hx hy => (allowedIsEnd hx).elim
       (fun ex => (allowedIsEnd hy).elim (fun ey => Or.inl (ex.symm.trans ey))
         (fun ey => Eq.subst (motive := fun x => lineCovered Nat.zero x _) ex
@@ -471,16 +487,16 @@ theorem line_no_short_ambiguity (M : Nat) :
       have early : Nat.lt k ((archiveStatePairBudget M.succ).add M) :=
         Eq.subst (motive := Nat.lt k) (budgetPred M) early
       covered.elim
-        (fun same => And.intro (congrArg (fun z => lineCost z a) same)
+        (fun same => And.intro (congrArg (fun z => archiveLineCost z a) same)
           (Or.inl (congrArg (fun o : Option (PProd (ArchiveLine M.succ) Unit) => (o.getD l).fst)
-            (hl.symm.trans ((congrArg (fun z => lineStep z a) same).trans hr)))))
+            (hl.symm.trans ((congrArg (fun z => archiveLineStep z a) same).trans hr)))))
         (fun pair => pair.elim (fun below => coveredEdges below early a l r hl hr)
           (fun above =>
             let edge := coveredEdges above early a r l hr hl
             And.intro edge.left.symm (coveredSymmetric edge.right))))
 
 private def lineReach {N : Nat} (x y : ArchiveLine N) : Prop :=
-  ArchivePairReachable lineStep lineCost (lineStarts N) x y
+  ArchivePairReachable archiveLineStep archiveLineCost (archiveLineStarts N) x y
 
 /-- The pair of places `p` and `p + d + 1` with `u` places above is reachable. -/
 private def spreadReached (N p u d : Nat) : Prop :=
@@ -489,9 +505,9 @@ private def spreadReached (N p u d : Nat) : Prop :=
 
 private theorem reachStep {N : Nat} {x y x' y' : ArchiveLine N} (a : ArchiveLineAction)
     (reached : lineReach x y)
-    (hx : Eq (lineStep x a) (Option.some ⟨x', Unit.unit⟩))
-    (hy : Eq (lineStep y a) (Option.some ⟨y', Unit.unit⟩)) : lineReach x' y' :=
-  archivePairReachable_step lineStep lineCost reached hx hy rfl
+    (hx : Eq (archiveLineStep x a) (Option.some ⟨x', Unit.unit⟩))
+    (hy : Eq (archiveLineStep y a) (Option.some ⟨y', Unit.unit⟩)) : lineReach x' y' :=
+  archivePairReachable_step archiveLineStep archiveLineCost reached hx hy rfl
 
 private theorem reachAs {N : Nat} {x y x' y' : ArchiveLine N} (reached : lineReach x y)
     (hx : Eq x.below x'.below) (hy : Eq y.below y'.below) : lineReach x' y' :=
@@ -505,8 +521,8 @@ private theorem unshiftTotal {p a : Nat} {N : Nat} (h : Eq (p.succ.add a) N) :
     Eq (p.add a.succ) N := (Nat.succ_add p a).symm.trans h
 
 private theorem chosen {legal : Bool} {N : Nat} {result : Option (PProd (ArchiveLine N) Unit)}
-    (h : Eq legal Bool.true) : Eq (lineWhen legal result) result :=
-  congrArg (fun b => lineWhen b result) h
+    (h : Eq legal Bool.true) : Eq (archiveLineWhen legal result) result :=
+  congrArg (fun b => archiveLineWhen b result) h
 
 /-- Moving down along pairs at one distance. -/
 private theorem descend {N p u d : Nat} (from_ : spreadReached N p.succ u d) :
@@ -551,8 +567,8 @@ private theorem levelReached (N e : Nat) :
       have uZero : Eq u Nat.zero := Nat.eq_zero_of_add_eq_zero_left zero
       Eq.subst (motive := fun p => spreadReached N p u d) pZero.symm
         (Eq.subst (motive := fun u => spreadReached N Nat.zero u d) uZero.symm (fun _ h2 =>
-          reachAs (archivePairReachable_start (starts := lineStarts N) (i := Nat.zero)
-            (j := Nat.zero.succ) lineStep lineCost rfl rfl) rfl h2.symm)))
+          reachAs (archivePairReachable_start (starts := archiveLineStarts N) (i := Nat.zero)
+            (j := Nat.zero.succ) archiveLineStep archiveLineCost rfl rfl) rfl h2.symm)))
     (fun e ih p u d level =>
       (Bool.rec (motive := fun b => Eq (archiveEven d.succ) b → spreadReached N p u d)
         (fun odd => descendAll u p (Eq.subst (motive := fun q => spreadReached N q Nat.zero d)
@@ -578,44 +594,49 @@ private theorem levelReached (N e : Nat) :
 
 /-- No exact decoder exists: the two lowest places are synchronously reachable and `compare`
     has different costs there. -/
-theorem line_not_recoverable (M : Nat) :
-    Not (HasExactArchiveDecoder (lineStep (N := M.succ)) lineCost (fun _ _ => Bool.true)
-      (lineStarts M.succ)) :=
+theorem archive_line_not_recoverable (M : Nat) :
+    Not (HasExactArchiveDecoder (archiveLineStep (N := M.succ)) archiveLineCost
+      (fun _ _ => Bool.true)
+      (archiveLineStarts M.succ)) :=
   fun decoder =>
     have h1 : Eq (Nat.zero.add (M.add Nat.zero.succ)) M.succ := Nat.zero_add M.succ
     have h2 : Eq ((Nat.zero.add Nat.zero.succ).add M) M.succ :=
       (Nat.succ_add Nat.zero M).trans (congrArg Nat.succ (Nat.zero_add M))
     have equal : Eq Int.zero Int.one :=
-      (exact_archive_decoder_iff_reachable_edges lineStep lineCost (fun _ _ => Bool.true)
-        unitReading_iff (lineStarts M.succ)).mp decoder _ _
+      (exact_archive_decoder_iff_reachable_edges archiveLineStep archiveLineCost
+          (fun _ _ => Bool.true)
+        archiveUnitReading_iff (archiveLineStarts M.succ)).mp decoder _ _
         (levelReached M.succ M Nat.zero M Nat.zero (Nat.zero_add M) h1 h2) .compare
         ⟨_, Unit.unit⟩ ⟨_, Unit.unit⟩ rfl rfl rfl
     Nat.succ_ne_zero Nat.zero (Int.ofNat_inj.mp equal).symm
 
 /-- The places from `p` on, when `u` places lie above `p`. -/
-def placesFrom {N : Nat} (u : Nat) : ∀ p : Nat, Eq (p.add u) N → List (ArchiveLine N) :=
+def archiveLinePlacesFrom {N : Nat} (u : Nat) : ∀ p : Nat, Eq (p.add u) N → List (ArchiveLine N) :=
   Nat.rec (motive := fun u => ∀ p : Nat, Eq (p.add u) N → List (ArchiveLine N))
     (fun p h => List.cons ⟨p, Nat.zero, h⟩ List.nil)
     (fun u rest p h => List.cons ⟨p, u.succ, h⟩
       (rest p.succ ((Nat.succ_add p u).trans h))) u
 
 /-- All places in order. -/
-def linePlaces (N : Nat) : List (ArchiveLine N) := placesFrom N Nat.zero (Nat.zero_add N)
+def archiveLinePlaces (N : Nat) : List (ArchiveLine N) :=
+    archiveLinePlacesFrom N Nat.zero (Nat.zero_add N)
 
-private theorem placesFrom_length {N : Nat} (u : Nat) :
-    ∀ p h, Eq (placesFrom (N := N) u p h).length u.succ :=
-  Nat.rec (motive := fun u => ∀ p h, Eq (placesFrom (N := N) u p h).length u.succ)
+private theorem archiveLinePlacesFrom_length {N : Nat} (u : Nat) :
+    ∀ p h, Eq (archiveLinePlacesFrom (N := N) u p h).length u.succ :=
+  Nat.rec (motive := fun u => ∀ p h, Eq (archiveLinePlacesFrom (N := N) u p h).length u.succ)
     (fun _ _ => rfl) (fun _ ih _ _ => congrArg Nat.succ (ih _ _)) u
 
 /-- The list of all places has length `N + 1`. -/
-theorem linePlaces_length (N : Nat) : Eq (linePlaces N).length N.succ := placesFrom_length N _ _
+theorem archiveLinePlaces_length (N : Nat) : Eq (archiveLinePlaces N).length N.succ :=
+    archiveLinePlacesFrom_length N _ _
 
-private theorem placesFrom_lookup {N : Nat} (u : Nat) : ∀ p h (x : ArchiveLine N) (j : Nat),
-    Eq x.below (p.add j) → Eq (archiveStartAt (placesFrom u p h) j) (Option.some x) :=
+private theorem archiveLinePlacesFrom_lookup {N : Nat} (u : Nat) : ∀ p h (x : ArchiveLine N)
+    (j : Nat),
+    Eq x.below (p.add j) → Eq (archiveStartAt (archiveLinePlacesFrom u p h) j) (Option.some x) :=
   Nat.rec (motive := fun u => ∀ p h (x : ArchiveLine N) (j : Nat),
-      Eq x.below (p.add j) → Eq (archiveStartAt (placesFrom u p h) j) (Option.some x))
+      Eq x.below (p.add j) → Eq (archiveStartAt (archiveLinePlacesFrom u p h) j) (Option.some x))
     (fun p h x j => Nat.casesOn (motive := fun j => Eq x.below (p.add j) →
-        Eq (archiveStartAt (placesFrom Nat.zero p h) j) (Option.some x)) j
+        Eq (archiveStartAt (archiveLinePlacesFrom Nat.zero p h) j) (Option.some x)) j
       (fun at_ => congrArg Option.some (ArchiveLine.ext at_.symm))
       (fun j at_ =>
         have over : Eq (p.add (j.add x.above).succ) (p.add Nat.zero) :=
@@ -624,34 +645,61 @@ private theorem placesFrom_lookup {N : Nat} (u : Nat) : ∀ p h (x : ArchiveLine
               (congrArg (fun b : Nat => b.add x.above) at_).symm).trans (x.total.trans h.symm)
         False.elim (Nat.succ_ne_zero _ (Nat.add_left_cancel over))))
     (fun u ih p h x j => Nat.casesOn (motive := fun j => Eq x.below (p.add j) →
-        Eq (archiveStartAt (placesFrom u.succ p h) j) (Option.some x)) j
+        Eq (archiveStartAt (archiveLinePlacesFrom u.succ p h) j) (Option.some x)) j
       (fun at_ => congrArg Option.some (ArchiveLine.ext at_.symm))
       (fun j at_ => ih p.succ _ x j (at_.trans (Nat.succ_add p j).symm))) u
 
 /-- Every place is listed. -/
-theorem linePlaces_complete {N : Nat} (x : ArchiveLine N) :
-    Exists (fun i => Eq (archiveStartAt (linePlaces N) i) (Option.some x)) :=
-  Exists.intro x.below (placesFrom_lookup N Nat.zero _ x x.below (Nat.zero_add x.below).symm)
+theorem archiveLinePlaces_complete {N : Nat} (x : ArchiveLine N) :
+    Exists (fun i => Eq (archiveStartAt (archiveLinePlaces N) i) (Option.some x)) :=
+  Exists.intro x.below (archiveLinePlacesFrom_lookup N Nat.zero _ x x.below
+      (Nat.zero_add x.below).symm)
+
+private theorem archiveLinePlacesFrom_position {N : Nat} (u : Nat) :
+    ∀ p h (x : ArchiveLine N) (j : Nat),
+      Eq (archiveStartAt (archiveLinePlacesFrom u p h) j) (Option.some x) →
+        Eq x.below (p.add j) :=
+  have same {x y : ArchiveLine N} (h : Eq (Option.some y) (Option.some x)) : Eq x.below y.below :=
+    congrArg (fun o : Option (ArchiveLine N) => (o.getD x).below) h.symm
+  Nat.rec (motive := fun u => ∀ p h (x : ArchiveLine N) (j : Nat),
+      Eq (archiveStartAt (archiveLinePlacesFrom u p h) j) (Option.some x) → Eq x.below (p.add j))
+    (fun p h x j => Nat.casesOn (motive := fun j =>
+        Eq (archiveStartAt (archiveLinePlacesFrom Nat.zero p h) j) (Option.some x) →
+          Eq x.below (p.add j)) j
+      (fun found => same found) (fun _ missing => notNone missing))
+    (fun u ih p h x j => Nat.casesOn (motive := fun j =>
+        Eq (archiveStartAt (archiveLinePlacesFrom u.succ p h) j) (Option.some x) →
+          Eq x.below (p.add j)) j
+      (fun found => same found)
+      (fun j found => (ih p.succ _ x j found).trans (Nat.succ_add p j))) u
+
+/-- No place is listed twice. -/
+theorem archiveLinePlaces_injective {N : Nat} (i j : Nat) (x : ArchiveLine N)
+    (hi : Eq (archiveStartAt (archiveLinePlaces N) i) (Option.some x))
+    (hj : Eq (archiveStartAt (archiveLinePlaces N) j) (Option.some x)) : Eq i j :=
+  Nat.add_left_cancel ((archiveLinePlacesFrom_position N Nat.zero _ x i hi).symm.trans
+    (archiveLinePlacesFrom_position N Nat.zero _ x j hj))
 
 /-- Equality test for places. -/
-def samePlace {N : Nat} (x y : ArchiveLine N) : Bool := Nat.beq x.below y.below
+def sameArchivePlace {N : Nat} (x y : ArchiveLine N) : Bool := Nat.beq x.below y.below
 
 /-- The test holds exactly for equal places. -/
-theorem samePlace_iff {N : Nat} (x y : ArchiveLine N) :
-    Iff (Eq (samePlace x y) Bool.true) (Eq x y) :=
+theorem sameArchivePlace_iff {N : Nat} (x y : ArchiveLine N) :
+    Iff (Eq (sameArchivePlace x y) Bool.true) (Eq x y) :=
   Iff.intro (fun h => ArchiveLine.ext (Nat.eq_of_beq_eq_true h))
-    (fun h => Eq.subst (motive := fun y => Eq (samePlace x y) Bool.true) h (Nat.beq_refl x.below))
+    (fun h => Eq.subst (motive := fun y => Eq (sameArchivePlace x y) Bool.true) h
+        (Nat.beq_refl x.below))
 
 /-- The five actions in order. -/
-def lineActions : List ArchiveLineAction :=
+def archiveLineActions : List ArchiveLineAction :=
   List.cons .up (List.cons .down (List.cons .top (List.cons .bottom
     (List.cons .compare List.nil))))
 
 /-- Every action is listed. -/
-theorem lineActions_complete (a : ArchiveLineAction) :
-    Exists (fun i => Eq (archiveStartAt lineActions i) (Option.some a)) :=
+theorem archiveLineActions_complete (a : ArchiveLineAction) :
+    Exists (fun i => Eq (archiveStartAt archiveLineActions i) (Option.some a)) :=
   ArchiveLineAction.rec (motive := fun a =>
-      Exists (fun i => Eq (archiveStartAt lineActions i) (Option.some a)))
+      Exists (fun i => Eq (archiveStartAt archiveLineActions i) (Option.some a)))
     (Exists.intro Nat.zero rfl) (Exists.intro Nat.zero.succ rfl)
     (Exists.intro Nat.zero.succ.succ rfl) (Exists.intro Nat.zero.succ.succ.succ rfl)
     (Exists.intro Nat.zero.succ.succ.succ.succ rfl) a
@@ -659,16 +707,20 @@ theorem lineActions_complete (a : ArchiveLineAction) :
 /-- On the line with `n = M + 2` places, five actions and a constant reading, some record of length
     at most `n(n-1)/2` replays from the two ends with different costs, and no shorter record
     does. -/
-theorem line_attains_pair_budget (M : Nat) :
-    And (allowedReplayAmbiguityWithin (lineStep (N := M.succ)) lineCost (fun _ _ => Bool.true)
-        (lineAllowed M.succ) (archiveStatePairBudget M.succ.succ))
-      (Not (allowedReplayAmbiguityWithin (lineStep (N := M.succ)) lineCost (fun _ _ => Bool.true)
-        (lineAllowed M.succ) (archiveStatePairBudget M.succ.succ).pred)) :=
+theorem archive_line_attains_pair_budget (M : Nat) :
+    And (allowedReplayAmbiguityWithin (archiveLineStep (N := M.succ)) archiveLineCost
+      (fun _ _ => Bool.true)
+        (archiveLineAllowed M.succ) (archiveStatePairBudget M.succ.succ))
+      (Not (allowedReplayAmbiguityWithin (archiveLineStep (N := M.succ)) archiveLineCost
+      (fun _ _ => Bool.true)
+        (archiveLineAllowed M.succ) (archiveStatePairBudget M.succ.succ).pred)) :=
   And.intro
-    ((exact_archive_decoder_or_short_ambiguity lineStep lineCost (fun _ _ => Bool.true) samePlace
-        samePlace_iff unitReading_iff lineActions (lineStarts M.succ) (linePlaces M.succ)
-        lineActions_complete linePlaces_complete).elim
-      (fun decoder => False.elim (line_not_recoverable M decoder))
+    ((exact_archive_decoder_or_short_ambiguity archiveLineStep archiveLineCost
+        (fun _ _ => Bool.true) sameArchivePlace
+        sameArchivePlace_iff archiveUnitReading_iff archiveLineActions (archiveLineStarts M.succ)
+            (archiveLinePlaces M.succ)
+        archiveLineActions_complete archiveLinePlaces_complete).elim
+      (fun decoder => False.elim (archive_line_not_recoverable M decoder))
       (fun found => found.elim fun hit h => h.left.elim fun x hx => hx.elim fun y hy =>
         hy.elim fun a ha => ha.elim fun b runs =>
         Exists.intro x (Exists.intro y (And.intro (Exists.intro hit.leftStart runs.left)
@@ -677,37 +729,41 @@ theorem line_attains_pair_budget (M : Nat) :
               (And.intro ((double_le_pairs_iff hit.archive.length M.succ.succ).mp
                 (Eq.subst (motive := fun n : Nat => Nat.le
                     (hit.archive.length.add hit.archive.length) (n.mul n.pred))
-                  (linePlaces_length M.succ) h.right.right.left)) runs.right.right)))))))))
-    (line_no_short_ambiguity M)
+                  (archiveLinePlaces_length M.succ) h.right.right.left)) runs.right.right)))))))))
+    (archive_line_no_short_ambiguity M)
 
 /-- The bound `n(n-1)/2` is best possible for every number `n ≥ 2` of states, already with five
-    actions and a constant reading: some system with `n` states has two runs from allowed starts
-    with the same record and different costs, and the shortest such record has length exactly
-    `n(n-1)/2`. -/
+    actions and a constant reading: some system with exactly `n` states, listed
+    without repetition, has two runs from allowed starts with the same record and different costs,
+    and the shortest such record has length exactly `n(n-1)/2`. -/
 theorem five_actions_attain_pair_budget (n : Nat) (h : Nat.le Nat.zero.succ.succ n) :
     Exists (fun State : Type => Exists (fun step : State → ArchiveLineAction →
         Option (PProd State Unit) => Exists (fun cost : State → ArchiveLineAction → Int =>
       Exists (fun starts : List State => Exists (fun states : List State =>
         And (∀ x, Exists (fun i => Eq (archiveStartAt states i) (Option.some x)))
-          (And (Eq states.length n)
+          (And (∀ i j x, Eq (archiveStartAt states i) (Option.some x) →
+              Eq (archiveStartAt states j) (Option.some x) → Eq i j)
+            (And (Eq states.length n)
             (And (allowedReplayAmbiguityWithin step cost (fun _ _ => Bool.true)
                 (fun x => Exists (fun i => Eq (archiveStartAt starts i) (Option.some x)))
                 (archiveStatePairBudget n))
               (Not (allowedReplayAmbiguityWithin step cost (fun _ _ => Bool.true)
                 (fun x => Exists (fun i => Eq (archiveStartAt starts i) (Option.some x)))
-                (archiveStatePairBudget n).pred))))))))) :=
+                (archiveStatePairBudget n).pred)))))))))) :=
   (Nat.le.dest h).elim fun M size =>
     have places : Eq M.succ.succ n :=
       ((Nat.succ_add Nat.zero.succ M).trans (congrArg Nat.succ ((Nat.succ_add Nat.zero M).trans
         (congrArg Nat.succ (Nat.zero_add M))))).symm.trans size
-    Exists.intro (ArchiveLine M.succ) (Exists.intro lineStep (Exists.intro lineCost
-      (Exists.intro (lineStarts M.succ) (Exists.intro (linePlaces M.succ)
-        (And.intro linePlaces_complete (And.intro ((linePlaces_length M.succ).trans places)
+    Exists.intro (ArchiveLine M.succ) (Exists.intro archiveLineStep (Exists.intro archiveLineCost
+      (Exists.intro (archiveLineStarts M.succ) (Exists.intro (archiveLinePlaces M.succ)
+        (And.intro archiveLinePlaces_complete (And.intro archiveLinePlaces_injective (And.intro
+            ((archiveLinePlaces_length M.succ).trans places)
           (Eq.subst (motive := fun n => And
-              (allowedReplayAmbiguityWithin (lineStep (N := M.succ)) lineCost
-                (fun _ _ => Bool.true) (lineAllowed M.succ) (archiveStatePairBudget n))
-              (Not (allowedReplayAmbiguityWithin (lineStep (N := M.succ)) lineCost
-                (fun _ _ => Bool.true) (lineAllowed M.succ) (archiveStatePairBudget n).pred)))
-            places (line_attains_pair_budget M))))))))
+              (allowedReplayAmbiguityWithin (archiveLineStep (N := M.succ)) archiveLineCost
+                (fun _ _ => Bool.true) (archiveLineAllowed M.succ) (archiveStatePairBudget n))
+              (Not (allowedReplayAmbiguityWithin (archiveLineStep (N := M.succ)) archiveLineCost
+                (fun _ _ => Bool.true) (archiveLineAllowed M.succ)
+                    (archiveStatePairBudget n).pred)))
+            places (archive_line_attains_pair_budget M)))))))))
 
 end Omega.Computability
