@@ -276,7 +276,7 @@ def pick (a : Int) (u v : Vec3) : Vec3 :=
     (fun n => Nat.rec (motive := fun _ => Vec3) v (fun _ _ => u) n) (fun _ => u) a
 
 /-- A property of the chosen vector follows from the two cases of the test. -/
-theorem pick_cases (C : Vec3 → Prop) (a : Int) (u v : Vec3)
+private theorem pick_cases (C : Vec3 → Prop) (a : Int) (u v : Vec3)
     (hu : Not (Eq a Int.zero) → C u) (hv : Eq a Int.zero → C v) : C (pick a u v) :=
   (Int.rec (motive := fun a => (Not (Eq a Int.zero) → C u) → (Eq a Int.zero → C v) →
       C (pick a u v))

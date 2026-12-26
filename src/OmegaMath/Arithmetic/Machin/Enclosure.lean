@@ -11,6 +11,7 @@ import OmegaMath.Algebra.QuadraticExt.Polynomial
 import OmegaMath.Algebra.FiniteRatioDenominatorClear
 public import OmegaMath.Arithmetic.ContinuedFraction.Tangent
 public import OmegaMath.Arithmetic.Machin.AlternatingSum
+public import OmegaMath.Data.FiniteRatio.NatDiv
 
 /-!
 Omega original.
@@ -67,21 +68,18 @@ private theorem natural_le {a b : Nat} (h : Nat.le a b) : Le (natural a) (natura
 
 /-! ### The terms `x^(2k+1) / (2k+1)` -/
 
-/-- The power of a ratio with a natural exponent. -/
-def power (x : FiniteRatio) (n : Nat) : FiniteRatio := Nat.rec one (fun _ y => y.mul x) n
-
 /-- The odd number `2k + 1`. -/
 def oddNumber (k : Nat) : Nat := (k.add k).succ
 
 /-- The term `x^(2k+1) / (2k+1)`. -/
 def oddTerm (x : FiniteRatio) (k : Nat) : FiniteRatio :=
-  (power x (oddNumber k)).mul (natural (oddNumber k)).inv
+  (x.pow (oddNumber k)).mul (natural (oddNumber k)).inv
 
 private theorem oddNumber_succ (k : Nat) : Eq (oddNumber k.succ) (oddNumber k).succ.succ :=
   congrArg (fun n : Nat => n.succ.succ) (Nat.succ_add k k)
 
-private theorem power_pos {x : FiniteRatio} (hx : Lt zero x) (n : Nat) : Lt zero (power x n) :=
-  Nat.rec (motive := fun n => Lt zero (power x n)) FiniteRatio.zero_lt_one
+private theorem power_pos {x : FiniteRatio} (hx : Lt zero x) (n : Nat) : Lt zero (x.pow n) :=
+  Nat.rec (motive := fun n => Lt zero (x.pow n)) FiniteRatio.zero_lt_one
     (fun _ ih => FiniteRatio.mul_pos ih hx) n
 
 /-- For positive `x` every term is positive. -/
@@ -94,7 +92,7 @@ theorem oddTerm_succ_lt {x : FiniteRatio} (hx : Lt zero x) (k : Nat) :
     Lt (oddTerm x k.succ) ((x.mul x).mul (oddTerm x k)) :=
   let law := rationalRingLaws
   let n := oddNumber k
-  let y := power x n
+  let y := x.pow n
   let u := (natural n).inv
   let v := (natural n.succ.succ).inv
   have hy : Lt zero ((y.mul x).mul x) :=
@@ -102,7 +100,7 @@ theorem oddTerm_succ_lt {x : FiniteRatio} (hx : Lt zero x) (k : Nat) :
   have small : Lt v u := inv_lt_inv (natural_pos (Nat.succ_ne_zero (k.add k)))
     (natural_lt (Nat.lt_succ_of_lt (Nat.lt_succ_self n)))
   let vars := Variables.cons y (Variables.cons x (Variables.cons u (Variables.nil rationalRing)))
-  Eq.subst (motive := fun m => Lt ((power x m).mul (natural m).inv) ((x.mul x).mul (y.mul u)))
+  Eq.subst (motive := fun m => Lt ((x.pow m).mul (natural m).inv) ((x.mul x).mul (y.mul u)))
     (oddNumber_succ k).symm
     (FiniteRatio.lt_congr (law.refl (((y.mul x).mul x).mul v))
       (Polynomial.prove rationalRing law vars (((e0.mul e1).mul e1).mul e2)
@@ -164,7 +162,7 @@ theorem arcEnclosure_width_succ_lt (hp : Lt zero p) (hq : Lt zero q) (hy : Lt ze
 /-- For positive weights and `0 < y ≤ x`, the width at `M` is at most `(p + q) x · x^(2M)`. -/
 theorem arcEnclosure_width_le (hp : Lt zero p) (hq : Lt zero q) (hy : Lt zero y)
     (hyx : Le y x) (M : Nat) :
-    Le (arcEnclosure p q x y M).width (((p.add q).mul x).mul (power (x.mul x) M)) :=
+    Le (arcEnclosure p q x y M).width (((p.add q).mul x).mul ((x.mul x).pow M)) :=
   let law := rationalRingLaws
   let k := x.mul x
   let c := (p.add q).mul x
@@ -178,9 +176,9 @@ theorem arcEnclosure_width_le (hp : Lt zero p) (hq : Lt zero q) (hy : Lt zero y)
           (law.mul_congr (law.refl q) (first y)))))
       (law.trans (law.symm (law.add_mul p q x)) (law.symm (law.mul_one c)))
       (FiniteRatio.add_le_add_left (FiniteRatio.mul_le_mul_of_nonneg_left hq.left hyx) (p.mul x))
-  Nat.rec (motive := fun M => Le (arcEnclosure p q x y M).width (c.mul (power k M))) start
+  Nat.rec (motive := fun M => Le (arcEnclosure p q x y M).width (c.mul (k.pow M))) start
     (fun M ih =>
-      let vars := Variables.cons k (Variables.cons c (Variables.cons (power k M)
+      let vars := Variables.cons k (Variables.cons c (Variables.cons (k.pow M)
         (Variables.nil rationalRing)))
       FiniteRatio.le_trans (arcEnclosure_width_succ_lt hp hq hy hyx M).left
         (FiniteRatio.le_congr (law.refl _)
@@ -254,9 +252,9 @@ theorem machinEnclosure_nested : RatioInterval.Sequence.Nested machinEnclosure :
     (oddTerm_drops n239_pos (inv_le_one (Nat.succ_ne_zero _)))
 
 private theorem power_inv (n k : Nat) :
-    Equivalent (power (natural n).inv k) (natural (n.pow k)).inv :=
+    Equivalent ((natural n).inv.pow k) (natural (n.pow k)).inv :=
   let law := rationalRingLaws
-  Nat.rec (motive := fun k => Equivalent (power (natural n).inv k) (natural (n.pow k)).inv)
+  Nat.rec (motive := fun k => Equivalent ((natural n).inv.pow k) (natural (n.pow k)).inv)
     (law.symm inv_one)
     (fun k ih => law.trans (law.mul_congr ih (law.refl (natural n).inv))
       (law.trans (law.symm (FiniteRatio.inv_mul (natural (n.pow k)) (natural n)))
@@ -315,9 +313,9 @@ theorem machinEnclosure_width_le (M : Nat) :
       (law.trans (law.mul_assoc c (natural five) u)
         (law.trans (law.mul_congr (law.refl c) (FiniteRatio.mul_inv_cancel_of_ne
           (FiniteRatio.ne_zero_of_pos (natural_pos (Nat.succ_ne_zero _))))) (law.mul_one c)))
-  have powers : Equivalent (power (u.mul u) M) (natural ((five.mul five).pow M)).inv :=
-    law.trans (Nat.rec (motive := fun M => Equivalent (power (u.mul u) M)
-        (power (natural (five.mul five)).inv M)) (law.refl one)
+  have powers : Equivalent ((u.mul u).pow M) (natural ((five.mul five).pow M)).inv :=
+    law.trans (Nat.rec (motive := fun M => Equivalent ((u.mul u).pow M)
+        ((natural (five.mul five)).inv.pow M)) (law.refl one)
       (fun _ ih => law.mul_congr ih square_five) M) (power_inv (five.mul five) M)
   FiniteRatio.le_congr (law.refl _) (law.mul_congr front powers)
     (arcEnclosure_width_le sixteen_pos four_pos n239_pos arc_order M)
