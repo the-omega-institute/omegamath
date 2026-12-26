@@ -237,6 +237,21 @@ theorem archiveStatePairBudget_twice (n : Nat) :
     Eq ((archiveStatePairBudget n).add (archiveStatePairBudget n)) (n.mul n.pred) :=
   doubledPairBudget n
 
+/-- `2L ≤ n(n-1)` holds exactly when `L` is at most the number of unordered pairs of distinct
+    indices below `n`. -/
+theorem double_le_pairs_iff (l n : Nat) :
+    Iff (Nat.le (l.add l) (n.mul n.pred)) (Nat.le l (archiveStatePairBudget n)) :=
+  let b := archiveStatePairBudget n
+  Iff.intro
+    (fun h => (Omega.Arithmetic.le_or_lt l b).elim (fun fits => fits) (fun over =>
+      have more : Nat.lt (b.add b) (l.add l) :=
+        Eq.subst (motive := fun m => Nat.le m (l.add l)) (Nat.succ_add b b)
+          (Nat.add_le_add over (Nat.le_of_lt over))
+      False.elim (Nat.not_le_of_lt more (Eq.subst (motive := Nat.le (l.add l))
+        (archiveStatePairBudget_twice n).symm h))))
+    (fun h => Eq.subst (motive := Nat.le (l.add l)) (archiveStatePairBudget_twice n)
+      (Nat.add_le_add h h))
+
 /-- For a system with finitely many states and actions, either an exact decoder exists, or two
     runs from allowed starts have the same record and different costs. In the second case the
     record can be taken shortest, and its length `L` satisfies `1 ≤ L` and `2L ≤ n(n-1)`
@@ -281,9 +296,7 @@ theorem exact_archive_decoder_or_short_ambiguity (eqS : S → S → Bool)
         (searchArchiveClock_sound eqS eqB readingSound sameArchiveCost sameArchiveCost_iff step
           cost actions starts budget hit found)
         (And.intro bounds.left (And.intro
-          (Eq.subst (motive := Nat.le (hit.archive.length.add hit.archive.length))
-            (archiveStatePairBudget_twice states.length)
-            (Nat.add_le_add bounds.right bounds.right))
+          ((double_le_pairs_iff hit.archive.length states.length).mpr bounds.right)
           (searchArchiveClock_shortest eqS stateSound eqB readingSound sameArchiveCost
             sameArchiveCost_iff step cost actions starts budget allActions hit found))))))
     (fun unfinished => False.elim (searchArchiveClock_decidesWithinPairBudget eqS stateSound eqB
