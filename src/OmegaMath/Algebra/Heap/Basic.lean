@@ -56,8 +56,16 @@ def Laws : Prop :=
 def groupAt (o : A) : GroupOps A relation :=
   ⟨fun _ => o, fun x z => H.tri x o z, fun x => H.tri o x o⟩
 
-/-- The change of base point from `o` to `p`, sending `x` to `[x, o, p]`. -/
+/-- The right-hand change of base point from `o` to `p`, sending `x` to `[x, o, p]`, which is
+`x · o⁻¹ · p` in a group. The left-hand form is `leftBaseChange`. -/
 def baseChange (o p x : A) : A := H.tri x o p
+
+/-- The left-hand change of base point from `o` to `p`, sending `x` to `[p, o, x]`, which is
+`p · o⁻¹ · x` in a group. The right-hand form is `baseChange`. -/
+def leftBaseChange (o p x : A) : A := H.tri p o x
+
+/-- The opposite heap, with the outer arguments exchanged. -/
+def opposite : Heap A relation := ⟨fun x y z => H.tri z y x⟩
 
 namespace Laws
 
@@ -122,8 +130,8 @@ theorem tri_eq_mul_inv_mul (o x y z : A) :
       (law.tri_congr_left (law.tri_self_right x o) y o)
   law.symm (law.trans (law.tri_congr_left shift o z) (law.tri_comp x y o z))
 
-/-- Changing the base point from `o` to `p` is an isomorphism from the group at `o` to the group
-at `p`, and changing back from `p` to `o` is its inverse. -/
+/-- The right-hand change of base point `x ↦ [x, o, p]` is an isomorphism from the group at `o` to
+the group at `p`, and the right-hand change back from `p` to `o` is its inverse. -/
 theorem baseChange_isIso (o p : A) :
     (H.groupAt o).IsIso (H.groupAt p) (H.baseChange o p) (H.baseChange p o) :=
   have back (o p x : A) : H.eqv (H.tri (H.tri x o p) p o) x :=
@@ -135,11 +143,67 @@ theorem baseChange_isIso (o p : A) :
         (law.symm (law.tri_comp x o p (H.tri y o p))))
       (And.intro (back o p) (back p o)))
 
-/-- Changes of base point compose: going from `o` to `p` and then to `q` is going from `o` to
-`q`. -/
+/-- Right-hand changes of base point compose: going from `o` to `p` and then to `q` is going from
+`o` to `q`. -/
 theorem baseChange_comp (o p q x : A) :
     H.eqv (H.baseChange p q (H.baseChange o p x)) (H.baseChange o q x) :=
   law.tri_comp x o p q
+
+/-- The opposite of a heap is a heap. -/
+theorem opposite_laws : H.opposite.Laws :=
+  And.intro law.left (And.intro
+    (fun _ _ _ _ _ _ h g k => law.tri_congr k g h) (And.intro
+      (fun x z => law.tri_self_right z x) (And.intro
+        (fun x z => law.tri_self_left z x)
+        (fun x y z u v => law.symm (law.tri_assoc v u z y x)))))
+
+/-- The left-hand change of base point `x ↦ [p, o, x]` is an isomorphism from the group at `o` to
+the group at `p`, and the left-hand change back from `p` to `o` is its inverse. It is the
+right-hand change of the opposite heap. -/
+theorem leftBaseChange_isIso (o p : A) :
+    (H.groupAt o).IsIso (H.groupAt p) (H.leftBaseChange o p) (H.leftBaseChange p o) :=
+  have iso := law.opposite_laws.baseChange_isIso o p
+  And.intro iso.left (And.intro (fun x y => iso.right.left y x) iso.right.right)
+
+/-- Left-hand changes of base point compose: `[r, q, [q, p, x]] = [r, p, x]`. -/
+theorem leftBaseChange_comp (p q r x : A) :
+    H.eqv (H.leftBaseChange q r (H.leftBaseChange p q x)) (H.leftBaseChange p r x) :=
+  law.opposite_laws.baseChange_comp p q r x
+
+/-- In the group at `p` the left-hand change of base point from `o` to `p` is the right-hand
+change followed by conjugation: `[p, o, x] = c · [x, o, p] · c⁻¹` with `c = [p, o, p]`. -/
+theorem leftBaseChange_eq_conj (o p x : A) :
+    H.eqv (H.leftBaseChange o p x)
+      ((H.groupAt p).mul ((H.groupAt p).mul (H.tri p o p) (H.baseChange o p x))
+        ((H.groupAt p).inv (H.tri p o p))) :=
+  have cancel (y : A) : H.eqv (H.tri (H.tri y o p) p o) y :=
+    law.trans (law.tri_comp y o p o) (law.tri_self_right y o)
+  have inverse : H.eqv o ((H.groupAt p).inv (H.tri p o p)) :=
+    (law.groupAt_laws p).eq_inv_of_mul_eq_one (cancel p)
+  have product : H.eqv (H.tri (H.tri p o p) p (H.tri x o p)) (H.tri (H.tri p o x) o p) :=
+    law.trans (law.tri_comp p o p (H.tri x o p)) (law.symm (law.tri_assoc p o x o p))
+  law.symm (law.trans (law.tri_congr product (law.refl p) (law.symm inverse))
+    (cancel (H.tri p o x)))
+
+/-- Some three points distinguish the order of the outer arguments exactly when, at one given
+base point `o`, some two elements have unrelated products `[x, o, z]` and `[z, o, x]`. -/
+theorem noncommutative_iff (o : A) :
+    Iff (Exists fun x => Exists fun y => Exists fun z =>
+        Not (H.eqv (H.tri x y z) (H.tri z y x)))
+      (Exists fun x => Exists fun z =>
+        Not (H.eqv ((H.groupAt o).mul x z) ((H.groupAt o).mul z x))) :=
+  Iff.intro
+    (fun h => h.elim (fun x h => h.elim (fun y h => h.elim (fun z differ =>
+      have iso := law.baseChange_isIso y o
+      have map := iso.right.left
+      have back := iso.right.right.left
+      Exists.intro (H.baseChange y o x) (Exists.intro (H.baseChange y o z) (fun same =>
+        differ (law.trans (law.symm (back (H.tri x y z)))
+          (law.trans (iso.left.right _ _
+              (law.trans (map x z) (law.trans same (law.symm (map z x)))))
+            (back (H.tri z y x))))))))))
+    (fun h => h.elim (fun x h => h.elim (fun z differ =>
+      Exists.intro x (Exists.intro o (Exists.intro z differ)))))
 
 /-- The ternary operation is symmetric in its outer arguments exactly when the group at one
 given base point is commutative. -/
@@ -158,6 +222,19 @@ theorem tri_comm_iff (o : A) :
       (law.trans swap (law.trans (comm (H.tri o y x) z) (law.symm (insert z x))))))
 
 end Laws
+
+/-- For a ternary operation compared by equality the heap laws are the three equalities
+`[x, x, z] = z`, `[x, z, z] = x` and `[[x, y, z], u, v] = [x, y, [z, u, v]]`. -/
+theorem laws_of_eq (tri : A → A → A → A) (left : ∀ x z, Eq (tri x x z) z)
+    (right : ∀ x z, Eq (tri x z z) x)
+    (assoc : ∀ x y z u v, Eq (tri (tri x y z) u v) (tri x y (tri z u v))) :
+    (Heap.mk tri : Heap A (@Eq A)).Laws :=
+  And.intro
+    (And.intro (fun _ => rfl) (And.intro (fun _ _ h => h.symm) (fun _ _ _ h g => h.trans g)))
+    (And.intro
+      (fun _ b c d e _ h g k => (congrArg (fun p => tri p c e) h).trans
+        ((congrArg (fun q => tri b q e) g).trans (congrArg (tri b d) k)))
+      (And.intro left (And.intro right assoc)))
 
 /-- A ternary operation that agrees with `x · y⁻¹ · z` for some group satisfies the heap
 laws. -/

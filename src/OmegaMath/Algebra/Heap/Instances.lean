@@ -15,7 +15,7 @@ public import OmegaMath.Ternion.Heap.Spinor
 Omega original.
 
 Three instances of the abstract heap laws: groups compared by equality, projective ternions
-compared as signed rational rays, and signed rational unit quaternions.
+compared as signed rational rays, and signed rational unit quaternions with their group.
 -/
 
 noncomputable section
@@ -55,13 +55,22 @@ theorem heap_laws : heap.Laws :=
           (fun x y z u v => triad_assoc x.rep y.rep z.rep u.rep v.rep
             x.nonzero y.nonzero z.nonzero u.nonzero v.nonzero))))
 
+/-- At every base point `o` there are projective ternions `x` and `z` for which `[x, o, z]` and
+`[z, o, x]` are different rational rays. -/
+theorem groupAt_exists_noncommuting (o : ProjTernion) :
+    Exists fun x => Exists fun z =>
+      Not (heap.eqv ((heap.groupAt o).mul x z) ((heap.groupAt o).mul z x)) :=
+  (heap_laws.noncommutative_iff o).mp
+    (Exists.intro (ofNonzero pHalf (fun h => int_one_ne_zero h.left))
+      (Exists.intro (ofNonzero p0 (fun h => int_one_ne_zero h.left))
+        (Exists.intro (ofNonzero qHalf (fun h => int_one_ne_zero h.left))
+          triad_noncommutative)))
+
 /-- The group of projective ternions at any base point is not commutative. -/
 theorem groupAt_noncommutative (o : ProjTernion) :
     Not (∀ x z, heap.eqv ((heap.groupAt o).mul x z) ((heap.groupAt o).mul z x)) :=
-  fun comm => triad_noncommutative ((heap_laws.tri_comm_iff o).mpr comm
-    (ofNonzero pHalf (fun h => int_one_ne_zero h.left))
-    (ofNonzero p0 (fun h => int_one_ne_zero h.left))
-    (ofNonzero qHalf (fun h => int_one_ne_zero h.left)))
+  fun comm => (groupAt_exists_noncommuting o).elim
+    (fun x h => h.elim (fun z differ => differ (comm x z)))
 
 end Ternion.ProjTernion
 
@@ -136,6 +145,49 @@ theorem heap_laws : heap.Laws :=
     (And.intro (fun _ _ _ _ _ _ => triad_congr)
       (And.intro triad_left_absorption
         (And.intro triad_right_absorption triad_assoc)))
+
+/-- The group operations of the signed rational unit quaternions: the quaternion product, with
+the conjugate as inverse. -/
+def groupOps : GroupOps PythSpinor Equivalent := ⟨fun _ => one, mul, conj⟩
+
+/-- The heap of signed rational unit quaternions is the heap `x · conj y · z` of their group. -/
+theorem groupOps_heap : Eq groupOps.heap heap := rfl
+
+private theorem triad_one (x z : PythSpinor) : Equivalent (triad x one z) (x.mul z) :=
+  have num : Eq (x.num.mul Quaternion.one.conj) x.num :=
+    (mul_scalar Int.one x.num).trans (scale_one x.num)
+  have den : Eq (triad x one z).radius (x.mul z).radius :=
+    (triad_radius x one z).trans
+      ((congrArg (fun n : Nat => n.mul z.radius) (Nat.mul_one x.radius)).trans
+        (mul_radius x z).symm)
+  Eq.map₂ (fun (n : Nat) (q : Quaternion) => scale (Int.ofNat n) q) den.symm
+    (congrArg (fun q : Quaternion => q.mul z.num) num)
+
+private theorem conj_mul_self (a : PythSpinor) : Equivalent (a.conj.mul a) one :=
+  let n := a.radius.mul a.radius
+  have unit : Eq (scalar (Int.ofNat n)) (scale (Int.ofNat n) Quaternion.one) :=
+    ((mul_scalar Int.one (scalar (Int.ofNat n))).trans (scale_one _)).symm.trans
+      (scalar_mul (Int.ofNat n) Quaternion.one)
+  equivalent_of_scaled (a.conj.mul a) one n
+    ((conj_mul_eq_normSq a.num).trans
+      ((congrArg (fun k : Nat => scalar (Int.ofNat k)) a.normSq_eq).trans unit))
+    ((mul_radius a.conj a).trans (Nat.one_mul n).symm)
+
+/-- Signed rational unit quaternions form a group under the quaternion product, with the
+conjugate as inverse, signs included. -/
+theorem groupOps_laws : groupOps.Laws :=
+  have law := heap_laws
+  have anchored := law.groupAt_laws one
+  have same {x z : PythSpinor} : heap.eqv ((heap.groupAt one).mul x z) (x.mul z) := triad_one x z
+  And.intro law.left (And.intro
+    (fun _ _ _ _ h g =>
+      law.trans (law.symm same) (law.trans (anchored.mul_congr h g) same))
+    (And.intro
+      (fun x y z => law.trans (law.symm same)
+        (law.trans (anchored.mul_congr_left (law.symm same) z)
+          (law.trans (anchored.mul_assoc x y z)
+            (law.trans (anchored.mul_congr_right x same) same))))
+      (And.intro (fun a => law.trans (law.symm same) (anchored.one_mul a)) conj_mul_self)))
 
 end PythSpinor
 end Omega
