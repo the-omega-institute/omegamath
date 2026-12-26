@@ -51,7 +51,9 @@ def half : FiniteRatio := ⟨Int.one, 1⟩
 theorem half_add_half : (half.add half).Equivalent one := rfl
 
 /-- One half is positive. -/
-theorem half_pos : Lt zero half := And.intro (Int.NonNeg.mk 1) (fun h => nomatch h)
+theorem half_pos : Lt zero half := And.intro (Int.NonNeg.mk 1) (fun h =>
+  ne_zero_of_pos zero_lt_one (equivalent_trans (equivalent_symm half_add_half)
+    (rationalRingLaws.add_congr (equivalent_symm h) (equivalent_symm h))))
 
 /-- One half is nonnegative. -/
 theorem half_nonneg : Le zero half := half_pos.left
@@ -150,7 +152,8 @@ theorem quarter_norm {a b : FiniteRatio} (s : FiniteRatio) (hs : (s.mul s).Equiv
 /-- A quarter of the norm of a sum is the kernel. -/
 theorem kernel_eq_norm_add {a b : FiniteRatio} (x y : Point a b) :
     ((half.mul half).mul (WeightedQuat.norm rationalRing a b
-        (WeightedQuat.add rationalRing x.val (WeightedQuat.scale rationalRing one y.val)))).Equivalent
+        (WeightedQuat.add rationalRing x.val
+          (WeightedQuat.scale rationalRing one y.val)))).Equivalent
       (kernel x y) :=
   law.trans (quarter_norm one (law.mul_one one) x y)
     (law.mul_congr (law.refl half) (law.add_congr (law.refl one) (law.one_mul (dot x y))))
@@ -179,6 +182,25 @@ def featureWeight (a b : FiniteRatio) (k : Nat) : FiniteRatio :=
     Nat.rec (motive := fun _ => FiniteRatio) one (fun k _ =>
       Nat.rec (motive := fun _ => FiniteRatio) a (fun k _ =>
         Nat.rec (motive := fun _ => FiniteRatio) b (fun _ _ => a.mul b) k) k) k) k)
+
+/-- With positive weights `a` and `b` the five feature weights are nonnegative. -/
+theorem featureWeight_nonneg {a b : FiniteRatio} (ha : Lt zero a) (hb : Lt zero b) :
+    ∀ k, Le zero (featureWeight a b k) :=
+  fun k => mul_nonneg half_nonneg
+    (Nat.rec (motive := fun k => Le zero (Nat.rec (motive := fun _ => FiniteRatio) one
+        (fun k _ => Nat.rec (motive := fun _ => FiniteRatio) one (fun k _ =>
+          Nat.rec (motive := fun _ => FiniteRatio) a (fun k _ =>
+            Nat.rec (motive := fun _ => FiniteRatio) b (fun _ _ => a.mul b) k) k) k) k))
+      zero_le_one (fun k _ => Nat.rec (motive := fun k => Le zero
+          (Nat.rec (motive := fun _ => FiniteRatio) one (fun k _ =>
+            Nat.rec (motive := fun _ => FiniteRatio) a (fun k _ =>
+              Nat.rec (motive := fun _ => FiniteRatio) b (fun _ _ => a.mul b) k) k) k))
+        zero_le_one (fun k _ => Nat.rec (motive := fun k => Le zero
+            (Nat.rec (motive := fun _ => FiniteRatio) a (fun k _ =>
+              Nat.rec (motive := fun _ => FiniteRatio) b (fun _ _ => a.mul b) k) k))
+          ha.left (fun k _ => Nat.rec (motive := fun k => Le zero
+              (Nat.rec (motive := fun _ => FiniteRatio) b (fun _ _ => a.mul b) k))
+            hb.left (fun _ _ => mul_nonneg ha.left hb.left) k) k) k) k)
 
 /-- The kernel is the weighted sum of the products of the five features:
 `K(p, q) = (1 + p₀q₀ + a p₁q₁ + b p₂q₂ + ab p₃q₃) / 2`. -/
@@ -230,22 +252,7 @@ theorem kernel_separated {a b : FiniteRatio} (ha : Lt zero a) (hb : Lt zero b) :
         (law.trans (WeightedQuat.inner_congr law h (WeightedQuat.same_refl law y.val)) y.unit)))
       rfl)
   semidefinite := positiveSemidefinite_of_features 5 (featureWeight a b) feature
-    (fun k => mul_nonneg half_nonneg
-      (Nat.rec (motive := fun k => Le zero (Nat.rec (motive := fun _ => FiniteRatio) one
-          (fun k _ => Nat.rec (motive := fun _ => FiniteRatio) one (fun k _ =>
-            Nat.rec (motive := fun _ => FiniteRatio) a (fun k _ =>
-              Nat.rec (motive := fun _ => FiniteRatio) b (fun _ _ => a.mul b) k) k) k) k))
-        zero_le_one (fun k _ => Nat.rec (motive := fun k => Le zero
-            (Nat.rec (motive := fun _ => FiniteRatio) one (fun k _ =>
-              Nat.rec (motive := fun _ => FiniteRatio) a (fun k _ =>
-                Nat.rec (motive := fun _ => FiniteRatio) b (fun _ _ => a.mul b) k) k) k))
-          zero_le_one (fun k _ => Nat.rec (motive := fun k => Le zero
-              (Nat.rec (motive := fun _ => FiniteRatio) a (fun k _ =>
-                Nat.rec (motive := fun _ => FiniteRatio) b (fun _ _ => a.mul b) k) k))
-            ha.left (fun k _ => Nat.rec (motive := fun k => Le zero
-                (Nat.rec (motive := fun _ => FiniteRatio) b (fun _ _ => a.mul b) k))
-              hb.left (fun _ _ => mul_nonneg ha.left hb.left) k) k) k) k))
-    kernel_features
+    (featureWeight_nonneg ha hb) kernel_features
   left_invariant := fun g x y => law.mul_congr (law.refl half) (law.add_congr (law.refl one)
     (law.trans (WeightedQuat.inner_mul_left law g.val x.val y.val)
       (law.trans (law.mul_congr g.unit (law.refl (dot x y))) (law.one_mul (dot x y)))))
