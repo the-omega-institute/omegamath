@@ -222,7 +222,7 @@ theorem mul_self_eq_self_iff (a : F4) :
       (fun h => Eq.subst (motive := fun t => Eq (mul t t) t) h.symm rfl)
       (fun h => Eq.subst (motive := fun t => Eq (mul t t) t) h.symm rfl))
 
-/-- The cube of every nonzero element is one. -/
+/-- The cube of an element is one exactly when the element is nonzero. -/
 theorem cube_eq_one_iff (a : F4) : Iff (Eq ((a.mul a).mul a) one) (Not (Eq a zero)) :=
   F4.rec (motive := fun a => Iff (Eq (mul (mul a a) a) one) (Not (Eq a zero)))
     (Iff.intro (fun h => False.elim (zero_ne_one h)) (fun h => False.elim (h rfl)))
@@ -273,6 +273,12 @@ theorem eq_high_mul_two_add_low (a : F4) :
 
 /-- The generator is a root of `ω² = ω + 1`. -/
 theorem two_mul_two : Eq (two.mul two) (two.add one) := rfl
+
+/-- The product of `ω` and `ω + 1` is one. -/
+theorem two_mul_three : Eq (two.mul three) one := rfl
+
+/-- The square of `ω + 1` is `ω`. -/
+theorem three_mul_three : Eq (three.mul three) two := rfl
 
 end F4
 end Omega

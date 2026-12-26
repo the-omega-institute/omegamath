@@ -116,6 +116,13 @@ theorem comp_comp_self {P : Word} (hP : P.Idempotent) (Q : Word) :
     Eq.subst (motive := fun f => Eq (AxisMap.comp f (P.axis i)) f) (axis_comp P Q i).symm
       (AxisMap.comp_comp_self ((comp_eq_iff P P P).mp hP i) (Q.axis i)))
 
+/-- A word is idempotent exactly when, as a left factor, it absorbs its own second occurrence
+in every product. -/
+theorem idempotent_iff_comp_comp_self (P : Word) :
+    Iff P.Idempotent (∀ Q, Eq ((P.comp Q).comp P) (P.comp Q)) :=
+  Iff.intro comp_comp_self (fun h =>
+    (congrArg (fun R => Word.comp R P) (comp_unit P)).symm.trans ((h unit).trans (comp_unit P)))
+
 /-- The product of two idempotent words is idempotent. -/
 theorem Idempotent.comp {P Q : Word} (hP : P.Idempotent) (hQ : Q.Idempotent) :
     (P.comp Q).Idempotent :=
