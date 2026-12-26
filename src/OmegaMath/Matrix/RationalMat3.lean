@@ -21,7 +21,8 @@ noncomputable section
 namespace Omega
 
 open Omega.Polynomial (Expr Variables prove e0 e1 e2 e3 e4 e5 e6 e7)
-open FiniteRatio (Le Lt Equivalent zero one natDiv dyadic twoPow polyEval)
+open FiniteRatio (Le Lt Equivalent zero one natDiv dyadic twoPow)
+open RatioPolynomial (value)
 open FiniteRatio (equivalent_refl equivalent_symm equivalent_trans)
 open RatioInterval (Ordered Overlap point Rises Inside)
 open RatioInterval.Cubic (monic value_eq Triple)
@@ -70,7 +71,7 @@ private def e9 : Expr :=
 
 /-- The value of the characteristic polynomial at `x` is the determinant of `x 1 - A`. -/
 theorem det_shifted (A : RationalMat3) (x : FiniteRatio) :
-    Equivalent (A.shifted x).det (polyEval A.characteristic x) :=
+    Equivalent (A.shifted x).det (value A.characteristic x) :=
   equivalent_trans
     (prove rationalRing rationalRingLaws
       (.cons A.a (.cons A.b (.cons A.c (.cons A.d (.cons A.e (.cons A.f (.cons A.g (.cons A.h
@@ -96,11 +97,11 @@ abbrev Isolates (A : RationalMat3) (I J K : RatioInterval) : Prop :=
 
 /-- The bisection of an interval across which the characteristic polynomial rises. -/
 def risingEigenvalue (A : RationalMat3) : RatioInterval → Nat → RatioInterval :=
-  RatioInterval.Sequence.bisect (polyEval A.characteristic)
+  RatioInterval.Sequence.bisect (value A.characteristic)
 
 /-- The bisection of an interval across which the characteristic polynomial falls. -/
 def fallingEigenvalue (A : RationalMat3) : RatioInterval → Nat → RatioInterval :=
-  RatioInterval.Sequence.bisect (fun x => (polyEval A.characteristic x).neg)
+  RatioInterval.Sequence.bisect (fun x => (value A.characteristic x).neg)
 
 /-- For supplied isolating intervals, the three bisections isolate at every triple of levels; their
 sum meets the trace and their product meets the determinant. -/

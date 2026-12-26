@@ -22,7 +22,7 @@ noncomputable section
 namespace Omega.RatioInterval
 
 open Omega.Polynomial (Variables prove e0 e1 e2 e3)
-open FiniteRatio (Le Lt Equivalent zero one min max dyadic polyEval)
+open FiniteRatio (Le Lt Equivalent zero one min max dyadic)
 open FiniteRatio (equivalent_refl equivalent_symm equivalent_trans lt_iff_not_le)
 
 namespace Quadratic
@@ -41,7 +41,7 @@ def monic (t d : FiniteRatio) : List FiniteRatio :=
   List.cons d (List.cons t.neg (List.cons one List.nil))
 
 /-- The value of `x² - t x + d`. -/
-abbrev value (t d x : FiniteRatio) : FiniteRatio := polyEval (monic t d) x
+abbrev value (t d x : FiniteRatio) : FiniteRatio := RatioPolynomial.value (monic t d) x
 
 /-- The discriminant `t² - 4 d`. -/
 def discriminant (t d : FiniteRatio) : FiniteRatio :=

@@ -22,7 +22,8 @@ noncomputable section
 namespace Omega.RatioInterval
 
 open Omega.Polynomial (Variables prove e0 e1 e2 e3)
-open FiniteRatio (Le Lt Equivalent zero one natDiv polyEval derivative)
+open FiniteRatio (Le Lt Equivalent zero one natDiv)
+open RatioPolynomial (value horner ratios)
 open FiniteRatio (equivalent_refl equivalent_symm equivalent_trans lt_iff_not_le
   natDiv_equivalent_iff)
 
@@ -112,8 +113,8 @@ private theorem scale_whole (c : Nat) {d : Nat} (hd : Nat.lt Nat.zero d) :
   (natDiv_equivalent_iff Nat.zero_lt_one hd).mpr (Nat.mul_one (c.mul d)).symm
 
 /-- The value of `x² - t x + (c - e)` at `m/n` is `((m² + c n²) - (t m n + e n²)) / n²`. -/
-theorem polyEval_signedQuadratic (c e t m : Nat) {n : Nat} (hn : Nat.lt Nat.zero n) :
-    Equivalent (polyEval (signedQuadratic c e t) (natDiv m n))
+theorem value_signedQuadratic (c e t m : Nat) {n : Nat} (hn : Nat.lt Nat.zero n) :
+    Equivalent (value (signedQuadratic c e t) (natDiv m n))
       ((natDiv ((m.mul m).add (c.mul (n.mul n))) (n.mul n)).sub
         (natDiv ((t.mul (m.mul n)).add (e.mul (n.mul n))) (n.mul n))) :=
   let x := natDiv m n
@@ -145,19 +146,19 @@ private theorem natDiv_le_same {a b d : Nat} (hd : Nat.lt Nat.zero d) (h : Nat.l
 /-- `x² - t x + (c - e)` is at least zero at `m/n` when `t m n + e n² ≤ m² + c n²`. -/
 theorem signedQuadratic_nonneg {c e t m n : Nat} (hn : Nat.lt Nat.zero n)
     (h : Nat.le ((t.mul (m.mul n)).add (e.mul (n.mul n))) ((m.mul m).add (c.mul (n.mul n)))) :
-    Le zero (polyEval (signedQuadratic c e t) (natDiv m n)) :=
+    Le zero (value (signedQuadratic c e t) (natDiv m n)) :=
   FiniteRatio.le_congr (equivalent_refl zero)
-    (equivalent_symm (polyEval_signedQuadratic c e t m hn))
+    (equivalent_symm (value_signedQuadratic c e t m hn))
     (FiniteRatio.sub_nonneg_iff.mpr (natDiv_le_same (Arithmetic.mul_pos hn hn) h))
 
 /-- `x² - t x + (c - e)` is negative at `m/n` when `m² + c n² < t m n + e n²`. -/
 theorem signedQuadratic_neg {c e t m n : Nat} (hn : Nat.lt Nat.zero n)
     (h : Nat.lt ((m.mul m).add (c.mul (n.mul n))) ((t.mul (m.mul n)).add (e.mul (n.mul n)))) :
-    Lt (polyEval (signedQuadratic c e t) (natDiv m n)) zero :=
+    Lt (value (signedQuadratic c e t) (natDiv m n)) zero :=
   have hd := Arithmetic.mul_pos hn hn
   FiniteRatio.neg_of_neg_pos (FiniteRatio.lt_congr (equivalent_refl zero)
     (equivalent_trans (equivalent_symm (FiniteRatio.neg_sub _ _))
-      (FiniteRatio.neg_congr (equivalent_symm (polyEval_signedQuadratic c e t m hn))))
+      (FiniteRatio.neg_congr (equivalent_symm (value_signedQuadratic c e t m hn))))
     (FiniteRatio.sub_pos_iff.mpr ((FiniteRatio.natDiv_lt_iff hd hd).mpr
       (Nat.le_trans (Nat.add_le_add_left hd (((m.mul m).add (c.mul (n.mul n))).mul (n.mul n)))
         (Eq.subst (motive := fun z => Nat.le z _) (Nat.succ_mul _ _)
@@ -166,10 +167,10 @@ theorem signedQuadratic_neg {c e t m n : Nat} (hn : Nat.lt Nat.zero n)
 /-- `x² - t x + (c - e)` is positive at `m/n` when `t m n + e n² < m² + c n²`. -/
 theorem signedQuadratic_pos {c e t m n : Nat} (hn : Nat.lt Nat.zero n)
     (h : Nat.lt ((t.mul (m.mul n)).add (e.mul (n.mul n))) ((m.mul m).add (c.mul (n.mul n)))) :
-    Lt zero (polyEval (signedQuadratic c e t) (natDiv m n)) :=
+    Lt zero (value (signedQuadratic c e t) (natDiv m n)) :=
   have hd := Arithmetic.mul_pos hn hn
   FiniteRatio.lt_congr (equivalent_refl zero)
-    (equivalent_symm (polyEval_signedQuadratic c e t m hn))
+    (equivalent_symm (value_signedQuadratic c e t m hn))
     (FiniteRatio.sub_pos_iff.mpr ((FiniteRatio.natDiv_lt_iff hd hd).mpr
       (Nat.le_trans (Nat.add_le_add_left hd (((t.mul (m.mul n)).add (e.mul (n.mul n))).mul
           (n.mul n)))
@@ -189,11 +190,11 @@ private abbrev eight : Nat := four.add four
 def polynomial : List FiniteRatio := signedQuadratic Nat.zero Nat.one.succ Nat.zero
 
 /-- The bisection of `x² - 2` on `[1, 2]`. -/
-def enclosure : Nat → RatioInterval := Sequence.bisect (polyEval polynomial) (cell Nat.one Nat.one)
+def enclosure : Nat → RatioInterval := Sequence.bisect (value polynomial) (cell Nat.one Nat.one)
 
 /-- The value of `x² - 2` at `x`. -/
-theorem polyEval_polynomial (x : FiniteRatio) :
-    Equivalent (polyEval polynomial x) ((x.mul x).sub (natDiv Nat.one.succ Nat.one)) :=
+theorem value_polynomial (x : FiniteRatio) :
+    Equivalent (value polynomial x) ((x.mul x).sub (natDiv Nat.one.succ Nat.one)) :=
   prove rationalRing rationalRingLaws
     (.cons (natDiv two Nat.one) (.cons x (Variables.nil rationalRing)))
     (.add (.sub .zero e0) (.mul e1 (.add (.neg .zero) (.mul e1 (.add .one (.mul e1 .zero))))))
@@ -201,7 +202,7 @@ theorem polyEval_polynomial (x : FiniteRatio) :
 
 private theorem le_two_self : Nat.le Nat.one two := Nat.le_succ Nat.one
 
-private theorem start : Rises (polyEval polynomial) (cell Nat.one Nat.one) :=
+private theorem start : Rises (value polynomial) (cell Nat.one Nat.one) :=
   And.intro
     (signedQuadratic_neg (c := Nat.zero) (e := two) (t := Nat.zero) (m := Nat.one)
       Nat.zero_lt_one (Nat.le_refl two)).left
@@ -213,16 +214,16 @@ private theorem start_ordered : Ordered (cell Nat.one Nat.one) :=
 
 /-- The intervals are ordered, nested and at most `2^-k` wide at level `k`. -/
 theorem isDyadic_enclosure : Sequence.IsDyadic enclosure :=
-  Sequence.isDyadic_bisect (s := Nat.zero) (polyEval polynomial) start_ordered
+  Sequence.isDyadic_bisect (s := Nat.zero) (value polynomial) start_ordered
     (FiniteRatio.le_of_equivalent rfl)
 
 /-- `x² - 2` is at most zero at every lower endpoint and at least zero at every upper one. -/
-theorem rises_enclosure (k : Nat) : Rises (polyEval polynomial) (enclosure k) :=
+theorem rises_enclosure (k : Nat) : Rises (value polynomial) (enclosure k) :=
   Sequence.rises_bisect start k
 
 private theorem congr (x y : FiniteRatio) (h : Equivalent x y) :
-    Equivalent (polyEval polynomial x) (polyEval polynomial y) :=
-  FiniteRatio.polyEval_congr polynomial h
+    Equivalent (value polynomial x) (value polynomial y) :=
+  RatioPolynomial.value_congr polynomial h
 
 private abbrev five : Nat := four.succ
 private abbrev eleven : Nat := (five.add five).succ
@@ -264,14 +265,14 @@ theorem first_levels :
 
 /-- The derivative of `x² - 2` has the interval value `[2, 4]` on `[1, 2]`. -/
 theorem derivative_avoidsZero :
-    AvoidsZero (polyValue (derivative polynomial) (cell Nat.one Nat.one)) :=
+    AvoidsZero (horner (CoeffList.hasse ratios Nat.one polynomial) (cell Nat.one Nat.one)) :=
   Or.inl (And.intro (FiniteRatio.natDiv_pos (m := two) (Nat.zero_lt_succ _) Nat.one)
     (FiniteRatio.natDiv_pos (m := four) (Nat.zero_lt_succ _) Nat.one))
 
 /-- Every interval between consecutive fractions of the powers of `1 + √2` lies inside
 `[1, 2]`, and `x² - 2` rises across it. -/
 theorem rises_pell (k : Nat) :
-    And (Inside (Pell.pell k) (cell Nat.one Nat.one)) (Rises (polyEval polynomial) (Pell.pell k)) :=
+    And (Inside (Pell.pell k) (cell Nat.one Nat.one)) (Rises (value polynomial) (Pell.pell k)) :=
   let I := Pell.pell k
   have o : Ordered I := Pell.isDyadic_pell.ordered k
   have first : Inside (Pell.pell Nat.zero) (cell Nat.one Nat.one) := And.intro
@@ -285,10 +286,10 @@ theorem rises_pell (k : Nat) :
     (QuadraticPowers.overlap_square (D := two) (a := Nat.one) (b := Nat.one) (c := Nat.one) rfl
       Nat.zero_lt_one Nat.zero_lt_one k)
   And.intro i (And.intro
-    (FiniteRatio.le_congr (equivalent_symm (polyEval_polynomial _)) (equivalent_refl zero)
+    (FiniteRatio.le_congr (equivalent_symm (value_polynomial _)) (equivalent_refl zero)
       (FiniteRatio.sub_le_iff_le_add.mpr (FiniteRatio.le_congr (equivalent_refl _)
         (equivalent_symm (rationalRingLaws.add_zero _)) s.left)))
-    (FiniteRatio.le_congr (equivalent_refl zero) (equivalent_symm (polyEval_polynomial _))
+    (FiniteRatio.le_congr (equivalent_refl zero) (equivalent_symm (value_polynomial _))
       (FiniteRatio.sub_nonneg_iff.mpr s.right)))
 
 /-- The bisection of `x² - 2` on `[1, 2]` and the intervals between consecutive fractions of the

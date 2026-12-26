@@ -21,7 +21,7 @@ noncomputable section
 namespace Omega
 
 open Omega.Polynomial (Variables prove e0 e1 e2 e3 e4 e5 e6)
-open FiniteRatio (Le Lt Equivalent zero one polyEval)
+open FiniteRatio (Le Lt Equivalent zero one)
 open FiniteRatio (equivalent_refl equivalent_symm equivalent_trans)
 open RatioInterval.Quadratic (monic value value_eq discriminant)
 
@@ -65,7 +65,7 @@ private abbrev vars (A : RationalMat2) (x v w : FiniteRatio) : Variables FiniteR
 
 /-- The value of the characteristic polynomial at `x` is the determinant of `x 1 - A`. -/
 theorem det_shifted (A : RationalMat2) (x : FiniteRatio) :
-    Equivalent (A.shifted x).det (polyEval A.characteristic x) :=
+    Equivalent (A.shifted x).det (RatioPolynomial.value A.characteristic x) :=
   equivalent_trans
     (prove rationalRing rationalRingLaws (vars A x zero zero)
       (.sub (.mul (.sub e4 e0) (.sub e4 e3)) (.mul (.neg e1) (.neg e2)))
@@ -90,7 +90,7 @@ theorem residual (A : RationalMat2) (x : FiniteRatio) :
     let w := x.sub A.a
     And (Equivalent (((A.a.mul v).add (A.b.mul w)).sub (x.mul v)) zero)
       (Equivalent (((A.c.mul v).add (A.d.mul w)).sub (x.mul w))
-        (polyEval A.characteristic x).neg) :=
+        (RatioPolynomial.value A.characteristic x).neg) :=
   And.intro
     (prove rationalRing rationalRingLaws (vars A x zero zero)
       (.sub (.add (.mul e0 e1) (.mul e1 (.sub e4 e0))) (.mul e4 e1)) .zero rfl)
@@ -120,7 +120,7 @@ private theorem combination {p q r s : FiniteRatio} (hp : Equivalent p zero)
 characteristic polynomial. -/
 theorem eigenvalue_iff (A : RationalMat2) (x : FiniteRatio) :
     Iff (Exists (fun v => Exists (IsEigenvector A x v)))
-      (Equivalent (polyEval A.characteristic x) zero) :=
+      (Equivalent (RatioPolynomial.value A.characteristic x) zero) :=
   Iff.intro
     (fun h => h.elim (fun v h => h.elim (fun w h =>
       let D := (A.shifted x).det

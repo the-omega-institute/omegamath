@@ -22,7 +22,7 @@ noncomputable section
 namespace Omega.RatioInterval.Cubic
 
 open Omega.Polynomial (Variables prove e0 e1 e2 e3 e4 e5)
-open FiniteRatio (Le Lt Equivalent zero one polyEval)
+open FiniteRatio (Le Lt Equivalent zero one)
 open FiniteRatio (equivalent_refl equivalent_symm equivalent_trans)
 
 private abbrev vars (t e d x y z : FiniteRatio) : Variables FiniteRatio :=
@@ -33,7 +33,7 @@ def monic (t e d : FiniteRatio) : List FiniteRatio :=
   List.cons d.neg (List.cons e (List.cons t.neg (List.cons one List.nil)))
 
 /-- The value of `x³ - t x² + e x - d`. -/
-abbrev value (t e d x : FiniteRatio) : FiniteRatio := polyEval (monic t e d) x
+abbrev value (t e d x : FiniteRatio) : FiniteRatio := RatioPolynomial.value (monic t e d) x
 
 /-- The list `monic t e d` evaluates to `((x x) x - t (x x)) + (e x - d)`. -/
 theorem value_eq (t e d x : FiniteRatio) : Equivalent (value t e d x)

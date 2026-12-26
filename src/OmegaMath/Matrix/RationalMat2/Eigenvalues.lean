@@ -26,7 +26,8 @@ noncomputable section
 namespace Omega.RationalMat2
 
 open Omega.Polynomial (Variables prove e0 e1 e2 e3)
-open FiniteRatio (Le Lt Equivalent zero one min max dyadic twoPow natDiv polyEval)
+open FiniteRatio (Le Lt Equivalent zero one min max dyadic twoPow natDiv)
+open RatioPolynomial (value)
 open FiniteRatio (equivalent_refl equivalent_symm equivalent_trans lt_iff_not_le)
 open RatioInterval (Ordered Overlap point Rises SignChange Same Mem Inside)
 open RatioInterval.Quadratic (Pair upperRoot lowerRoot separationLevel)
@@ -56,7 +57,7 @@ theorem separated_iff {A : RationalMat2} (h : Le zero A.disc) :
 /-- The discriminant is nonnegative exactly when the characteristic polynomial changes sign across
 some rational interval, so a matrix with negative discriminant has no enclosure at all. -/
 theorem disc_nonneg_iff {A : RationalMat2} :
-    Iff (Le zero A.disc) (Exists (SignChange (polyEval A.characteristic))) :=
+    Iff (Le zero A.disc) (Exists (SignChange (value A.characteristic))) :=
   RatioInterval.Quadratic.discriminant_nonneg_iff
 
 /-- Where the characteristic polynomial changes sign across an ordered interval inside `K`, every
@@ -64,17 +65,17 @@ ratio `x` of the interval is an approximate eigenvalue with the vector `(b, x - 
 coordinate of `(A - x)(b, x - a)` is zero and the second has absolute value at most the slope bound
 on `K` times the width. -/
 theorem approximate_eigenvector (A : RationalMat2) {I K : RatioInterval} (o : Ordered I)
-    (i : Inside I K) (h : SignChange (polyEval A.characteristic) I) {x : FiniteRatio}
+    (i : Inside I K) (h : SignChange (value A.characteristic) I) {x : FiniteRatio}
     (hx : Mem x I) :
     let v := A.b
     let w := x.sub A.a
     And (Equivalent (((A.a.mul v).add (A.b.mul w)).sub (x.mul v)) zero)
       (Le (((A.c.mul v).add (A.d.mul w)).sub (x.mul w)).abs
-        ((RatioInterval.slopeBound A.characteristic K).mul I.width.abs)) :=
+        ((RatioPolynomial.slopeBound A.characteristic K).mul I.width.abs)) :=
   have r := A.residual x
   And.intro r.left (FiniteRatio.le_congr
     (equivalent_symm (equivalent_trans (FiniteRatio.abs_congr r.right) (FiniteRatio.abs_neg _)))
-    (equivalent_refl _) (RatioInterval.abs_polyEval_le o i h hx))
+    (equivalent_refl _) (RatioInterval.abs_value_le_of_signChange o i h hx))
 
 /-! ### Symmetric matrices -/
 
@@ -88,11 +89,11 @@ def symmetricLower (A : RationalMat2) : RatioInterval :=
 
 /-- The bisection of the characteristic polynomial from `[max a d, max a d + |b|]`. -/
 def upperEigenvalue (A : RationalMat2) : Nat → RatioInterval :=
-  RatioInterval.Sequence.bisect (polyEval A.characteristic) A.symmetricUpper
+  RatioInterval.Sequence.bisect (value A.characteristic) A.symmetricUpper
 
 /-- The bisection of the characteristic polynomial from `[min a d - |b|, min a d]`. -/
 def lowerEigenvalue (A : RationalMat2) : Nat → RatioInterval :=
-  RatioInterval.Sequence.bisect (fun x => (polyEval A.characteristic x).neg) A.symmetricLower
+  RatioInterval.Sequence.bisect (fun x => (value A.characteristic x).neg) A.symmetricLower
 
 private theorem max_min (a d : FiniteRatio) :
     Or (And (Equivalent a (max a d)) (Equivalent d (min a d)))
@@ -125,7 +126,7 @@ include h
 /-- For a symmetric matrix the characteristic polynomial is
 `(x - max a d) (x - min a d) - |b|²`. -/
 theorem characteristic_symmetric (x : FiniteRatio) :
-    Equivalent (polyEval A.characteristic x)
+    Equivalent (value A.characteristic x)
       (((x.sub (max A.a A.d)).mul (x.sub (min A.a A.d))).sub (A.b.abs.mul A.b.abs)) :=
   have off : Equivalent (A.b.neg.mul A.c.neg) (A.b.abs.mul A.b.abs) :=
     equivalent_trans (prove rationalRing rationalRingLaws (vars A.b A.c zero zero)
@@ -160,24 +161,24 @@ theorem symmetric_pair : Pair A.trace A.det A.symmetricLower A.symmetricUpper :=
     (fun g => FiniteRatio.add_congr g.left g.right)
     (fun g => equivalent_trans (rationalRingLaws.add_comm A.a A.d)
       (FiniteRatio.add_congr g.left g.right))
-  have at_max : Le (polyEval A.characteristic m) zero := FiniteRatio.le_congr
+  have at_max : Le (value A.characteristic m) zero := FiniteRatio.le_congr
     (equivalent_symm (equivalent_trans (A.characteristic_symmetric h m)
       (prove rationalRing rationalRingLaws (vars m n β zero)
         (.sub (.mul (.sub e0 e0) (.sub e0 e1)) (.mul e2 e2)) (.neg (.mul e2 e2)) rfl)))
     (equivalent_refl zero) (FiniteRatio.neg_nonpos (square_nonneg β))
-  have at_min : Le (polyEval A.characteristic n) zero := FiniteRatio.le_congr
+  have at_min : Le (value A.characteristic n) zero := FiniteRatio.le_congr
     (equivalent_symm (equivalent_trans (A.characteristic_symmetric h n)
       (prove rationalRing rationalRingLaws (vars m n β zero)
         (.sub (.mul (.sub e1 e0) (.sub e1 e1)) (.mul e2 e2)) (.neg (.mul e2 e2)) rfl)))
     (equivalent_refl zero) (FiniteRatio.neg_nonpos (square_nonneg β))
   have outer := FiniteRatio.mul_nonneg hβ r
-  have top : Le zero (polyEval A.characteristic (m.add β)) := FiniteRatio.le_congr
+  have top : Le zero (value A.characteristic (m.add β)) := FiniteRatio.le_congr
     (equivalent_refl zero)
     (equivalent_symm (equivalent_trans (A.characteristic_symmetric h (m.add β))
       (prove rationalRing rationalRingLaws (vars m n β zero)
         (.sub (.mul (.sub (.add e0 e2) e0) (.sub (.add e0 e2) e1)) (.mul e2 e2))
         (.mul e2 (.sub e0 e1)) rfl))) outer
-  have bottom : Le zero (polyEval A.characteristic (n.sub β)) := FiniteRatio.le_congr
+  have bottom : Le zero (value A.characteristic (n.sub β)) := FiniteRatio.le_congr
     (equivalent_refl zero)
     (equivalent_symm (equivalent_trans (A.characteristic_symmetric h (n.sub β))
       (prove rationalRing rationalRingLaws (vars m n β zero)
@@ -246,7 +247,7 @@ private theorem midpoint_gap (small : Lt ((max A.a A.d).sub (min A.a A.d)) A.b.a
     (equivalent_refl _)
     (FiniteRatio.add_lt_add_of_lt_of_le (FiniteRatio.sub_pos_iff.mpr small) hη.left)
   have twice : Equivalent β (η.add η) := equivalent_symm (FiniteRatio.half_add_half β)
-  have value : ∀ x : FiniteRatio, Equivalent (polyEval A.characteristic x)
+  have expand : ∀ x : FiniteRatio, Equivalent (value A.characteristic x)
       (((x.sub m).mul (x.sub n)).sub ((η.add η).mul (η.add η))) := fun x =>
     equivalent_trans (A.characteristic_symmetric h x) (FiniteRatio.add_congr (equivalent_refl _)
       (FiniteRatio.neg_congr (FiniteRatio.mul_congr twice twice)))
@@ -264,17 +265,17 @@ private theorem midpoint_gap (small : Lt ((max A.a A.d).sub (min A.a A.d)) A.b.a
   have negative : Lt (η.mul g).neg zero :=
     FiniteRatio.neg_of_neg_pos (FiniteRatio.lt_congr (equivalent_refl zero)
       (equivalent_symm (FiniteRatio.neg_neg _)) (FiniteRatio.mul_pos hη hg))
-  have vUp : Lt (polyEval A.characteristic A.symmetricUpper.midpoint) zero :=
-    FiniteRatio.lt_congr (equivalent_symm (equivalent_trans (FiniteRatio.polyEval_congr _ up)
-      (equivalent_trans (value (m.add η)) (equivalent_trans
+  have vUp : Lt (value A.characteristic A.symmetricUpper.midpoint) zero :=
+    FiniteRatio.lt_congr (equivalent_symm (equivalent_trans (RatioPolynomial.value_congr _ up)
+      (equivalent_trans (expand (m.add η)) (equivalent_trans
         (prove rationalRing rationalRingLaws (vars m n η zero)
           (.sub (.mul (.sub (.add e0 e2) e0) (.sub (.add e0 e2) e1))
             (.mul (.add e2 e2) (.add e2 e2)))
           (.neg (.mul e2 (.add (.sub (.add e2 e2) (.sub e0 e1)) e2))) rfl)
         (FiniteRatio.neg_congr error))))) (equivalent_refl zero) negative
-  have vDown : Lt (polyEval A.characteristic A.symmetricLower.midpoint) zero :=
-    FiniteRatio.lt_congr (equivalent_symm (equivalent_trans (FiniteRatio.polyEval_congr _ down)
-      (equivalent_trans (value (n.sub η)) (equivalent_trans
+  have vDown : Lt (value A.characteristic A.symmetricLower.midpoint) zero :=
+    FiniteRatio.lt_congr (equivalent_symm (equivalent_trans (RatioPolynomial.value_congr _ down)
+      (equivalent_trans (expand (n.sub η)) (equivalent_trans
         (prove rationalRing rationalRingLaws (vars m n η zero)
           (.sub (.mul (.sub (.sub e1 e2) e0) (.sub (.sub e1 e2) e1))
             (.mul (.add e2 e2) (.add e2 e2)))
@@ -282,7 +283,7 @@ private theorem midpoint_gap (small : Lt ((max A.a A.d).sub (min A.a A.d)) A.b.a
         (FiniteRatio.neg_congr error))))) (equivalent_refl zero) negative
   And.intro (congrArg RatioInterval.lower (RatioInterval.halve_of_neg vUp))
     (congrArg RatioInterval.upper (RatioInterval.halve_of_nonneg
-      (f := fun x => (polyEval A.characteristic x).neg) (FiniteRatio.neg_nonneg vDown.left)))
+      (f := fun x => (value A.characteristic x).neg) (FiniteRatio.neg_nonneg vDown.left)))
 
 /-- For a symmetric matrix the two bisections are, at all levels from one on, at least
 `max |a - d| |b|` apart. The two levels may differ. -/
@@ -369,8 +370,8 @@ theorem symmetric_overlap_roots (k m : Nat) :
       (Overlap (A.upperEigenvalue k) (upperRoot A.trace A.det m)) :=
   have p := (A.symmetric_pair h).bisect k k
   have q := RatioInterval.Quadratic.pair_roots (A.disc_nonneg_of_symmetric h) m m
-  have back : ∀ {T : RatioInterval}, Rises (fun x => (polyEval A.characteristic x).neg) T →
-      SignChange (polyEval A.characteristic) T := fun g =>
+  have back : ∀ {T : RatioInterval}, Rises (fun x => (value A.characteristic x).neg) T →
+      SignChange (value A.characteristic) T := fun g =>
     have z := equivalent_symm FiniteRatio.neg_zero
     Or.inr (And.intro
       (FiniteRatio.le_of_neg_le_neg (FiniteRatio.le_congr (equivalent_refl _) z g.left))
@@ -405,30 +406,30 @@ theorem fibonacci_data :
   And.intro (equivalent_refl one) (And.intro rfl (And.intro rfl rfl))
 
 private theorem congr (x y : FiniteRatio) (h : Equivalent x y) :
-    Equivalent (polyEval fibonacci.characteristic x) (polyEval fibonacci.characteristic y) :=
-  FiniteRatio.polyEval_congr fibonacci.characteristic h
+    Equivalent (value fibonacci.characteristic x) (value fibonacci.characteristic y) :=
+  RatioPolynomial.value_congr fibonacci.characteristic h
 
 private theorem congr_neg (x y : FiniteRatio) (h : Equivalent x y) :
-    Equivalent (polyEval fibonacci.characteristic x).neg
-      (polyEval fibonacci.characteristic y).neg :=
+    Equivalent (value fibonacci.characteristic x).neg
+      (value fibonacci.characteristic y).neg :=
   FiniteRatio.neg_congr (congr x y h)
 
 private theorem at_nonneg {m n : Nat} (hn : Nat.lt Nat.zero n)
     (h : Nat.le ((three.mul (m.mul n)).add (Nat.zero.mul (n.mul n)))
       ((m.mul m).add (Nat.one.mul (n.mul n)))) :
-    Le zero (polyEval fibonacci.characteristic (natDiv m n)) :=
+    Le zero (value fibonacci.characteristic (natDiv m n)) :=
   RatioInterval.signedQuadratic_nonneg (c := Nat.one) (e := Nat.zero) (t := three) hn h
 
 private theorem at_neg {m n : Nat} (hn : Nat.lt Nat.zero n)
     (h : Nat.lt ((m.mul m).add (Nat.one.mul (n.mul n)))
       ((three.mul (m.mul n)).add (Nat.zero.mul (n.mul n)))) :
-    Lt (polyEval fibonacci.characteristic (natDiv m n)) zero :=
+    Lt (value fibonacci.characteristic (natDiv m n)) zero :=
   RatioInterval.signedQuadratic_neg (c := Nat.one) (e := Nat.zero) (t := three) hn h
 
 private theorem at_pos {m n : Nat} (hn : Nat.lt Nat.zero n)
     (h : Nat.lt ((three.mul (m.mul n)).add (Nat.zero.mul (n.mul n)))
       ((m.mul m).add (Nat.one.mul (n.mul n)))) :
-    Lt (polyEval fibonacci.characteristic (natDiv m n)).neg zero :=
+    Lt (value fibonacci.characteristic (natDiv m n)).neg zero :=
   FiniteRatio.neg_of_neg_pos (FiniteRatio.lt_congr (equivalent_refl zero)
     (equivalent_symm (FiniteRatio.neg_neg _))
     (RatioInterval.signedQuadratic_pos (c := Nat.one) (e := Nat.zero) (t := three) hn h))
