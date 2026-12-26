@@ -151,4 +151,46 @@ theorem residuesAgree {p q : Nat} (hp : Nat.lt Nat.zero p) (hq : Nat.lt Nat.zero
           (fun e => Eq.subst (motive := ResiduesAgree E f p) e (agree_same refl symm trans p))
           (fun l => larger hq l rfl))) (p.add q) p q rfl hp hq
 
+/-- The window `p + q - gcd p q` and the greatest common divisor add up to `p + q`. -/
+theorem window_add_gcd {p q : Nat} (hp : Nat.lt Nat.zero p) :
+    Eq (((p.add q).sub (Nat.gcd p q)).add (Nat.gcd p q)) (p.add q) :=
+  Nat.sub_add_cancel (Nat.le_trans (Nat.gcd_le_left q hp) (Nat.le_add_right p q))
+
+/-- Every position of the first period lies in the window. -/
+theorem left_le_window {p q : Nat} (hq : Nat.lt Nat.zero q) :
+    Nat.le p ((p.add q).sub (Nat.gcd p q)) :=
+  Nat.le_sub_of_add_le (Nat.add_le_add_left (Nat.gcd_le_right p hq) p)
+
+/-- Every position of the second period lies in the window. -/
+theorem right_le_window {p q : Nat} (hp : Nat.lt Nat.zero p) :
+    Nat.le q ((p.add q).sub (Nat.gcd p q)) :=
+  Nat.le_sub_of_add_le (Eq.subst (motive := Nat.le (q.add (Nat.gcd p q))) (Nat.add_comm q p)
+    (Nat.add_le_add_left (Nat.gcd_le_left q hp) q))
+
+include refl symm trans in
+/-- **Agreement from a finite window.** Two sequences with the periods `p` and `q` that agree up
+to `E` on the first `p + q - gcd p q` terms agree up to `E` everywhere. -/
+theorem agree_of_window {p q : Nat} (hp : Nat.lt Nat.zero p) (hq : Nat.lt Nat.zero q)
+    {l r : Nat → A} (hl : ∀ k, Eq (l (k.mod p)) (l k)) (hr : ∀ k, Eq (r (k.mod q)) (r k))
+    (window : ∀ k, Nat.lt k ((p.add q).sub (Nat.gcd p q)) → E (l k) (r k)) (n : Nat) :
+    E (l n) (r n) :=
+  let size := (p.add q).sub (Nat.gcd p q)
+  have same : ∀ {a b : A}, Eq a b → E a b := fun {a _} h =>
+    Eq.subst (motive := E a) h (refl a)
+  have shiftL : ∀ k, Eq (l (k.add p)) (l k) := fun k =>
+    (hl (k.add p)).symm.trans ((congrArg l (Nat.add_mod_right k p)).trans (hl k))
+  have shiftR : ∀ k, Eq (r (k.add q)) (r k) := fun k =>
+    (hr (k.add q)).symm.trans ((congrArg r (Nat.add_mod_right k q)).trans (hr k))
+  have second : PeriodicBelow E l size q := fun k hk =>
+    trans (window _ hk) (trans (same (shiftR k))
+      (symm (window k (Nat.lt_of_le_of_lt (Nat.le_add_right k q) hk))))
+  have insideP := Nat.lt_of_lt_of_le (Nat.mod_lt n hp) (left_le_window (p := p) hq)
+  have insideQ := Nat.lt_of_lt_of_le (Nat.mod_lt n hq) (right_le_window (q := q) hp)
+  trans (same (hl n).symm) (trans
+    (residuesAgree refl symm trans hp hq size (Nat.le_of_eq (window_add_gcd hp).symm)
+      (fun k _ => same (shiftL k)) second (n.mod p) (n.mod q) insideP insideQ
+      ((Nat.mod_mod_of_dvd n (Nat.gcd_dvd_left p q)).trans
+        (Nat.mod_mod_of_dvd n (Nat.gcd_dvd_right p q)).symm))
+    (trans (window _ insideQ) (same (hr n))))
+
 end Omega.Arithmetic
