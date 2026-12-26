@@ -43,3 +43,11 @@ theorem Int.natAbs_eq_one_iff {a : Int} :
     (fun h => h.elim (congrArg Int.natAbs) (congrArg Int.natAbs))
 
 end Omega
+
+namespace Nat
+export _root_.Omega.Nat (eq_one_of_mul_eq_one)
+end Nat
+
+namespace Int
+export _root_.Omega.Int (natAbs_eq_one_iff)
+end Int
