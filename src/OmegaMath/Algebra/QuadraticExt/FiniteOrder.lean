@@ -32,9 +32,9 @@ section Squares
 variable {r : CommRingOps A rel} (law : r.Laws) (closed : r.IntegersClosed)
 include law closed
 
-/-- An integer that is a square in the ring is the square of an integer. -/
-private theorem int_square {n : Int} {x : A} (h : r.eqv (r.square x) (r.intCast n)) :
-    Exists fun m : Int => Eq (m.mul m) n :=
+/-- An element whose square is an integer is an integer. -/
+private theorem int_root {n : Int} {x : A} (h : r.eqv (r.square x) (r.intCast n)) :
+    Exists fun m : Int => And (r.eqv x (r.intCast m)) (Eq (m.mul m) n) :=
   let a : Nat → Int := fun i => Nat.rec (motive := fun _ => Int) n.neg (fun _ _ => Int.zero) i
   have hx : r.eqv (r.monicValue a 2 x) r.zero :=
     law.trans (law.add_congr (law.refl _) (law.add_congr (law.add_congr (law.refl r.zero)
@@ -43,8 +43,29 @@ private theorem int_square {n : Int} {x : A} (h : r.eqv (r.square x) (r.intCast 
         ((e0.mul (e0.mul .one)).add
           ((Expr.zero.add (e1.neg.mul .one)).add (Expr.zero.mul (e0.mul .one))))
         .zero .one e0.square e1 h rfl)
-  (closed.root a 2 x hx).elim fun m hm => Exists.intro m (closed.injective law
-    (law.trans (law.intCast_mul m m) (law.trans (law.symm (law.mul_congr hm hm)) h)))
+  (closed.root a 2 x hx).elim fun m hm => Exists.intro m (And.intro hm (closed.injective law
+    (law.trans (law.intCast_mul m m) (law.trans (law.symm (law.mul_congr hm hm)) h))))
+
+/-- An integer that is a square in the ring is the square of an integer. -/
+private theorem int_square {n : Int} {x : A} (h : r.eqv (r.square x) (r.intCast n)) :
+    Exists fun m : Int => Eq (m.mul m) n :=
+  (int_root law closed h).elim fun m hm => Exists.intro m hm.right
+
+/-- Two elements with the same square agree up to sign when one of them is a natural number. The
+sign is read from the integer that the other element must be. -/
+private theorem eq_or_eq_neg {x : A} (n : Nat)
+    (h : r.eqv (r.square x) (r.square (r.natCast n))) :
+    Or (r.eqv x (r.natCast n)) (r.eqv x (r.neg (r.natCast n))) :=
+  let k := Int.ofNat n
+  (int_root law closed (law.trans h (law.symm (law.intCast_mul k k)))).elim fun m hm =>
+    have size : Eq m.natAbs n :=
+      Nat.mul_self_inj.mp (Int.ofNat_inj.mp (Int.natAbs_mul_self.trans hm.right))
+    let cast {j : Int} (e : Eq m j) : r.eqv x (r.intCast j) :=
+      Eq.subst (motive := fun j => r.eqv x (r.intCast j)) e hm.left
+    (Int.natAbs_eq m).elim
+      (fun e => Or.inl (cast (e.trans (congrArg Int.ofNat size))))
+      (fun e => Or.inr (law.trans (cast (e.trans (congrArg (fun t => (Int.ofNat t).neg) size)))
+        (law.intCast_neg k)))
 
 omit law closed in
 private theorem int_not_square_neg (n : Nat) : Not (Exists fun m : Int =>
@@ -132,16 +153,6 @@ private theorem element_of_square {s m t n k : A} (h2 : Not (f.ring.eqv f.ring.t
 variable (closed : f.ring.IntegersClosed)
 include closed
 
-private theorem two_ne : Not (f.ring.eqv f.ring.two f.ring.zero) := fun h =>
-  Int.ofNat_succ_ne_zero Nat.one (closed.eq_zero
-    (law.ring.trans (law.ring.add_congr law.ring.intCast_one (law.ring.refl f.ring.one)) h))
-
-private theorem three_ne :
-    Not (f.ring.eqv (f.ring.add f.ring.two f.ring.one) f.ring.zero) := fun h =>
-  let R := law.ring
-  Int.ofNat_succ_ne_zero Nat.one.succ (closed.eq_zero (R.trans (R.add_congr
-    (R.add_congr R.intCast_one (R.refl f.ring.one)) (R.refl f.ring.one)) h))
-
 omit closed in
 private theorem neg_ne {x : A} (h : Not (f.ring.eqv x f.ring.zero)) :
     Not (f.ring.eqv (f.ring.neg x) f.ring.zero) := fun e =>
@@ -173,8 +184,8 @@ theorem exists_orderOf_iff :
   let one' := f.ring.one
   let two' := f.ring.two
   let three' := f.ring.add two' one'
-  have h2 := two_ne law closed
-  have h3 := three_ne law closed
+  have h2 := closed.two_ne_zero law.ring
+  have h3 := closed.three_ne_zero law.ring
   let classes := fun z : QuadPoly A b c => orderOf_classification R closed
     (law.torsionFree closed) z
   let square_iff (m : A) (n t k : A) (hm : Not (f.ring.eqv m f.ring.zero))
@@ -256,23 +267,18 @@ private theorem scaled_square {s y m e : A}
     (e0.mul e1).square (e2.mul e3) e1.square e0.square (e2.mul e4) e2 (e4.mul e1.square) e3
     hsq hy rfl
 
-omit closed in
-private theorem quotient_of_square (dec : f.ring.DecidableZero) {s y k : A}
+private theorem quotient_of_square {s y k : A} (n : Nat) (hn : f.ring.eqv (f.ring.natCast n) k)
     (hs : Not (f.ring.eqv s f.ring.zero))
     (h : f.ring.eqv (f.ring.square (f.ring.mul s y)) (f.ring.square k)) :
     Or (f.ring.eqv y (f.ring.mul k (f.inv s)))
       (f.ring.eqv y (f.ring.neg (f.ring.mul k (f.inv s)))) :=
   let R := law.ring
   let vars : Variables A := .cons s (.cons y (.cons k (.cons (f.inv s) (.nil f.ring))))
-  have product : f.ring.eqv (f.ring.mul (f.ring.sub (f.ring.mul s y) k)
-      (f.ring.add (f.ring.mul s y) k)) f.ring.zero :=
-    proveOf R vars (((e0.mul e1).sub e2).mul ((e0.mul e1).add e2)) .zero .one
-      (e0.mul e1).square e2.square h rfl
-  ((law.mul_eq_zero_iff dec).mp product).elim
-    (fun g => Or.inl (proveOf₂ R vars e1 (e2.mul e3) e3 ((e0.mul e1).sub e2) .zero e1.neg
-      (e0.mul e3) .one g (law.mul_inv hs) rfl))
-    (fun g => Or.inr (proveOf₂ R vars e1 (e2.mul e3).neg e3 ((e0.mul e1).add e2) .zero e1.neg
-      (e0.mul e3) .one g (law.mul_inv hs) rfl))
+  (eq_or_eq_neg R closed n (R.trans h (R.symm (R.mul_congr hn hn)))).elim
+    (fun g => Or.inl (proveOf₂ R vars e1 (e2.mul e3) e3 (e0.mul e1) e2 e1.neg
+      (e0.mul e3) .one (R.trans g hn) (law.mul_inv hs) rfl))
+    (fun g => Or.inr (proveOf₂ R vars e1 (e2.mul e3).neg e3 (e0.mul e1) e2.neg e1.neg
+      (e0.mul e3) .one (R.trans g (R.neg_congr hn)) (law.mul_inv hs) rfl))
 
 private theorem norm_eq_one {z : QuadPoly A b c} {t e : A}
     (ht : f.ring.eqv (f.ring.square (trace f.ring z)) t)
@@ -283,7 +289,7 @@ private theorem norm_eq_one {z : QuadPoly A b c} {t e : A}
   let N := norm f.ring z
   let T := trace f.ring z
   let E := f.ring.mul (discriminant f.ring b c) (f.ring.square z.linear)
-  have h2 := two_ne law closed
+  have h2 := closed.two_ne_zero law.ring
   have identity := discriminant_mul_square R z (R.refl N) (R.refl T)
   law.mul_left_cancel (law.mul_ne_zero h2 h2)
     (R.trans (proveOf R (.cons E (.cons T (.cons N (.nil f.ring))))
@@ -305,7 +311,7 @@ private def numeral (n : Nat) : Expr :=
 
 /-- When `-D` is a nonzero square `s²`, the elements of finite order are `1`, `-1` and
 `(2t - b)/s` with its negative. -/
-theorem isOfFinOrder_iff_of_sq_eq_neg_discr (dec : f.ring.DecidableZero) {s : A}
+theorem isOfFinOrder_iff_of_sq_eq_neg_discr {s : A}
     (hs : Not (f.ring.eqv s f.ring.zero))
     (hsq : f.ring.eqv (f.ring.square s) (f.ring.neg (discriminant f.ring b c)))
     (z : QuadPoly A b c) :
@@ -329,6 +335,8 @@ theorem isOfFinOrder_iff_of_sq_eq_neg_discr (dec : f.ring.DecidableZero) {s : A}
   have squares {n t : A} (hn : f.ring.eqv (norm f.ring z) n)
       (ht : f.ring.eqv (trace f.ring z) t) :=
     scaled_square law hsq' (discriminant_mul_square R z hn ht)
+  have numeral_two : f.ring.eqv (f.ring.natCast 2) f.ring.two :=
+    R.add_congr (R.zero_add f.ring.one) (R.refl f.ring.one)
   have traceJ : f.ring.eqv (trace f.ring j) f.ring.zero :=
     prove f.ring R (.cons b (.cons i (.nil f.ring)))
       (tE e0 (e0.neg.mul e1) (Expr.two.mul e1)) .zero rfl
@@ -352,13 +360,13 @@ theorem isOfFinOrder_iff_of_sq_eq_neg_discr (dec : f.ring.DecidableZero) {s : A}
             (fun t =>
               let vars : Variables A :=
                 .cons b (.cons z.scalar (.cons z.linear (.cons i (.nil f.ring))))
-              Or.inr (Or.inr ((quotient_of_square law dec hs (k := f.ring.two)
+              Or.inr (Or.inr ((quotient_of_square law closed 2 numeral_two hs
                 (R.trans (squares e.left t)
                   (prove f.ring R empty (value .zero .one) four rfl))).elim
-                (fun hy => Or.inl (And.intro (law.mul_left_cancel (two_ne law closed)
+                (fun hy => Or.inl (And.intro (law.mul_left_cancel (closed.two_ne_zero law.ring)
                   (proveOf₂ R vars (Expr.two.mul e1) (Expr.two.mul (e0.neg.mul e3)) .one
                     (tE e0 e1 e2) .zero e0.neg e2 (Expr.two.mul e3) t hy rfl)) hy))
-                (fun hy => Or.inr (And.intro (law.mul_left_cancel (two_ne law closed)
+                (fun hy => Or.inr (And.intro (law.mul_left_cancel (closed.two_ne_zero law.ring)
                   (proveOf₂ R vars (Expr.two.mul e1) (Expr.two.mul (e0.neg.mul e3).neg) .one
                     (tE e0 e1 e2) .zero e0.neg e2 (Expr.two.mul e3).neg t hy rfl)) hy)))))
             (fun t => False.elim (not_three_mul_square law closed (Nat.succ_ne_zero Nat.zero)
@@ -377,7 +385,7 @@ theorem isOfFinOrder_iff_of_sq_eq_neg_discr (dec : f.ring.DecidableZero) {s : A}
 
 /-- When `-3D` is a nonzero square `s²`, the elements of finite order are `1`, `-1` and the four
 elements of trace `1` or `-1` whose coefficient of the generator is `3/s` or `-3/s`. -/
-theorem isOfFinOrder_iff_of_sq_eq_neg_three_mul_discr (dec : f.ring.DecidableZero) {s : A}
+theorem isOfFinOrder_iff_of_sq_eq_neg_three_mul_discr {s : A}
     (hs : Not (f.ring.eqv s f.ring.zero))
     (hsq : f.ring.eqv (f.ring.square s) (f.ring.neg
       (f.ring.mul (f.ring.add f.ring.two f.ring.one) (discriminant f.ring b c))))
@@ -405,6 +413,8 @@ theorem isOfFinOrder_iff_of_sq_eq_neg_three_mul_discr (dec : f.ring.DecidableZer
   have squares {n t : A} (hn : f.ring.eqv (norm f.ring z) n)
       (ht : f.ring.eqv (trace f.ring z) t) :=
     scaled_square law hsq' (discriminant_mul_square R z hn ht)
+  have numeral_three : f.ring.eqv (f.ring.natCast 3) three' :=
+    R.add_congr (R.add_congr (R.zero_add f.ring.one) (R.refl f.ring.one)) (R.refl f.ring.one)
   Iff.intro
     (fun h => (list.mp h).elim Or.inl (Or.rec (fun e => Or.inr (Or.inl e))
       (Or.rec
@@ -412,14 +422,14 @@ theorem isOfFinOrder_iff_of_sq_eq_neg_three_mul_discr (dec : f.ring.DecidableZer
           (R.trans (squares e.left e.right)
             (prove f.ring R empty (value .zero e₁) (numeral 12).neg rfl))))
         (fun e => e.right.elim
-          (fun t => Or.inr (Or.inr (And.intro (Or.inr t) (quotient_of_square law dec hs
+          (fun t => Or.inr (Or.inr (And.intro (Or.inr t) (quotient_of_square law closed 3 numeral_three hs
             (R.trans (squares e.left t)
               (prove f.ring R empty (value e₁ .one) threeE.square rfl))))))
           (Or.rec
             (fun t => False.elim (not_three_mul_square law closed (Nat.succ_ne_zero Nat.one)
               (R.trans (squares e.left t)
                 (prove f.ring R empty (value .zero .one) (numeral 12) rfl))))
-            (fun t => Or.inr (Or.inr (And.intro (Or.inl t) (quotient_of_square law dec hs
+            (fun t => Or.inr (Or.inr (And.intro (Or.inl t) (quotient_of_square law closed 3 numeral_three hs
               (R.trans (squares e.left t)
                 (prove f.ring R empty (value .one .one) threeE.square rfl)))))))))))
     (fun h => list.mpr (h.elim Or.inl (Or.rec (fun e => Or.inr (Or.inl e))
@@ -429,7 +439,7 @@ theorem isOfFinOrder_iff_of_sq_eq_neg_three_mul_discr (dec : f.ring.DecidableZer
           e.right.elim (fun g => R.mul_congr g g) (fun g => R.trans (R.mul_congr g g)
             (prove f.ring R (.cons q (.nil f.ring)) (e0.neg.mul e0.neg) e0.square rfl))
         have hd : f.ring.eqv (f.ring.mul D (f.ring.square y)) (f.ring.neg three') :=
-          law.mul_left_cancel (three_ne law closed)
+          law.mul_left_cancel (closed.three_ne_zero law.ring)
             (R.trans (R.mul_congr (R.refl three') (R.mul_congr (R.refl D) hy2))
               (proveOf₂ R (.cons s (.cons D (.cons i (.nil f.ring))))
                 (threeE.mul (e1.mul (threeE.mul e2).square)) (threeE.mul threeE.neg)

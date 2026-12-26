@@ -24,7 +24,8 @@ namespace CommRingOps
 
 variable {A : Type} {relation : A → A → Prop} (r : CommRingOps A relation)
 
-/-- Every element is either zero or nonzero. -/
+/-- Every element is either zero or nonzero. This proposition allows a proof to split into cases; it
+gives no Boolean test for zero. -/
 def DecidableZero : Prop := ∀ x : A, Or (r.eqv x r.zero) (Not (r.eqv x r.zero))
 
 variable {r}

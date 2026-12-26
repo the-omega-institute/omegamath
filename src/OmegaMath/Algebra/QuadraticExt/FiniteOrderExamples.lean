@@ -24,33 +24,22 @@ open Polynomial
 
 variable {A : Type} {rel : A → A → Prop} {f : FieldOps A rel}
 
-private theorem two_ne (law : f.Laws) (closed : f.ring.IntegersClosed) :
-    Not (f.ring.eqv f.ring.two f.ring.zero) := fun h =>
-  Int.ofNat_succ_ne_zero Nat.one (closed.eq_zero
-    (law.ring.trans (law.ring.add_congr law.ring.intCast_one (law.ring.refl f.ring.one)) h))
-
-private theorem three_ne (law : f.Laws) (closed : f.ring.IntegersClosed) :
-    Not (f.ring.eqv (f.ring.add f.ring.two f.ring.one) f.ring.zero) := fun h =>
-  let R := law.ring
-  Int.ofNat_succ_ne_zero Nat.one.succ (closed.eq_zero (R.trans (R.add_congr
-    (R.add_congr R.intCast_one (R.refl f.ring.one)) (R.refl f.ring.one)) h))
-
 /-- In the algebra with `i² = -1` the elements of finite order are `1`, `-1`, `i` and `-i`. -/
 theorem gaussian_isOfFinOrder_iff (law : f.Laws) (closed : f.ring.IntegersClosed)
-    (dec : f.ring.DecidableZero) (z : QuadPoly A f.ring.zero (f.ring.neg f.ring.one)) :
+    (z : QuadPoly A f.ring.zero (f.ring.neg f.ring.one)) :
     Iff ((ring f.ring).IsOfFinOrder z)
       (Or (Equivalent f.ring z (one f.ring)) (Or (Equivalent f.ring z (neg f.ring (one f.ring)))
         (Or (Equivalent f.ring z (alpha f.ring))
           (Equivalent f.ring z (neg f.ring (alpha f.ring)))))) :=
   let R := law.ring
   let i := f.inv f.ring.two
-  have h2 := two_ne law closed
+  have h2 := closed.two_ne_zero law.ring
   let j : QuadPoly A f.ring.zero (f.ring.neg f.ring.one) :=
     pair (f.ring.mul (f.ring.neg f.ring.zero) i) (f.ring.mul f.ring.two i)
   have hj : Equivalent f.ring j (alpha f.ring) :=
     And.intro (prove f.ring R (.cons i (.nil f.ring)) (Expr.zero.neg.mul e0) .zero rfl)
       (law.mul_inv h2)
-  have main := isOfFinOrder_iff_of_sq_eq_neg_discr law closed dec h2
+  have main := isOfFinOrder_iff_of_sq_eq_neg_discr law closed h2
     (prove f.ring R (.nil f.ring) Expr.two.square
       (Expr.zero.square.add (Expr.two.square.mul (Expr.neg .one))).neg rfl) z
   let change {w w' : QuadPoly A f.ring.zero (f.ring.neg f.ring.one)}
@@ -62,7 +51,7 @@ theorem gaussian_isOfFinOrder_iff (law : f.Laws) (closed : f.ring.IntegersClosed
 /-- In the algebra with `t² = t - 1` the elements of finite order are the six powers of `t`,
 namely `1`, `-1`, `t`, `-t`, `t - 1` and `1 - t`. -/
 theorem eisenstein_isOfFinOrder_iff (law : f.Laws) (closed : f.ring.IntegersClosed)
-    (dec : f.ring.DecidableZero) (z : QuadPoly A f.ring.one (f.ring.neg f.ring.one)) :
+    (z : QuadPoly A f.ring.one (f.ring.neg f.ring.one)) :
     Iff ((ring f.ring).IsOfFinOrder z)
       (Or (Equivalent f.ring z (one f.ring)) (Or (Equivalent f.ring z (neg f.ring (one f.ring)))
         (Or (Equivalent f.ring z (alpha f.ring))
@@ -71,10 +60,10 @@ theorem eisenstein_isOfFinOrder_iff (law : f.Laws) (closed : f.ring.IntegersClos
               (Equivalent f.ring z (sub f.ring (one f.ring) (alpha f.ring)))))))) :=
   let R := law.ring
   let three := f.ring.add f.ring.two f.ring.one
-  have h3 := three_ne law closed
+  have h3 := closed.three_ne_zero law.ring
   have unit : f.ring.eqv (f.ring.mul three (f.inv three)) f.ring.one := law.mul_inv h3
   let D := (Expr.one.square.add (Expr.two.square.mul (Expr.neg .one)))
-  have main := isOfFinOrder_iff_of_sq_eq_neg_three_mul_discr law closed dec h3
+  have main := isOfFinOrder_iff_of_sq_eq_neg_three_mul_discr law closed h3
     (prove f.ring R (.nil f.ring) (Expr.two.add .one).square
       ((Expr.two.add .one).mul D).neg rfl) z
   let vars : Variables A := .cons z.scalar (.cons z.linear (.nil f.ring))
@@ -89,7 +78,7 @@ theorem eisenstein_isOfFinOrder_iff (law : f.Laws) (closed : f.ring.IntegersClos
       (ht : f.ring.eqv (trace f.ring z) (eval f.ring vars t))
       (hy : f.ring.eqv z.linear (eval f.ring vars y)) :
       f.ring.eqv z.scalar (eval f.ring vars x) :=
-    law.mul_left_cancel (two_ne law closed) (cert ht hy)
+    law.mul_left_cancel (closed.two_ne_zero law.ring) (cert ht hy)
   let e₁ := Expr.neg Expr.one
   have signs : Iff
       (And (Or (f.ring.eqv (trace f.ring z) f.ring.one)
@@ -144,8 +133,7 @@ theorem rational_gaussian_isOfFinOrder_iff
         (Or (Equivalent rationalRing z (neg rationalRing (one rationalRing)))
           (Or (Equivalent rationalRing z (alpha rationalRing))
             (Equivalent rationalRing z (neg rationalRing (alpha rationalRing)))))) :=
-  gaussian_isOfFinOrder_iff rationalFieldLaws FiniteRatio.integersClosed
-    rationalRing_decidableZero z
+  gaussian_isOfFinOrder_iff rationalFieldLaws FiniteRatio.integersClosed z
 
 /-- The numbers `x + yt` with `t² = t - 1` and rational `x` and `y` that have finite order are
 `1`, `-1`, `t`, `-t`, `t - 1` and `1 - t`. -/
@@ -160,7 +148,6 @@ theorem rational_eisenstein_isOfFinOrder_iff
                   (sub rationalRing (alpha rationalRing) (one rationalRing)))
                 (Equivalent rationalRing z
                   (sub rationalRing (one rationalRing) (alpha rationalRing)))))))) :=
-  eisenstein_isOfFinOrder_iff rationalFieldLaws FiniteRatio.integersClosed
-    rationalRing_decidableZero z
+  eisenstein_isOfFinOrder_iff rationalFieldLaws FiniteRatio.integersClosed z
 
 end Omega.QuadPoly

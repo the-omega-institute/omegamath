@@ -56,6 +56,19 @@ theorem IntegersClosed.injective (closed : r.IntegersClosed) (law : r.Laws) {m n
     (h : r.eqv (r.intCast m) (r.intCast n)) : Eq m n :=
   Int.sub_eq_zero.mp (closed.eq_zero (law.trans (law.intCast_sub m n) (law.sub_eq_zero_iff.mpr h)))
 
+/-- Two is nonzero when only the integer zero becomes zero. -/
+theorem IntegersClosed.two_ne_zero (closed : r.IntegersClosed) (law : r.Laws) :
+    Not (r.eqv r.two r.zero) := fun h =>
+  Int.ofNat_succ_ne_zero Nat.one
+    (closed.eq_zero (law.trans (law.add_congr law.intCast_one (law.refl r.one)) h))
+
+/-- Three is nonzero when only the integer zero becomes zero. -/
+theorem IntegersClosed.three_ne_zero (closed : r.IntegersClosed) (law : r.Laws) :
+    Not (r.eqv (r.add r.two r.one) r.zero) := fun h =>
+  Int.ofNat_succ_ne_zero Nat.one.succ
+    (closed.eq_zero (law.trans (law.add_congr
+      (law.add_congr law.intCast_one (law.refl r.one)) (law.refl r.one)) h))
+
 end CommRingOps
 
 /-- A field in which only the integer zero becomes zero has no additive torsion. -/

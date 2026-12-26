@@ -286,15 +286,6 @@ section Orders
 variable (law : r.Laws) (closed : r.IntegersClosed)
 include law closed
 
-private theorem two_ne_zero : Not (r.eqv r.two r.zero) := fun h =>
-  Int.ofNat_succ_ne_zero Nat.one
-    (closed.eq_zero (law.trans (law.add_congr law.intCast_one (law.refl r.one)) h))
-
-private theorem three_ne_zero : Not (r.eqv (r.add r.two r.one) r.zero) := fun h =>
-  Int.ofNat_succ_ne_zero Nat.one.succ
-    (closed.eq_zero (law.trans (law.add_congr
-      (law.add_congr law.intCast_one (law.refl r.one)) (law.refl r.one)) h))
-
 omit closed in
 private theorem trace_of_one {z : QuadPoly A b c} (h : Equivalent r z (one r)) :
     r.eqv (trace r z) r.two := law.trans (trace_congr law h) (trace_one law)
@@ -321,7 +312,7 @@ private theorem order_of_neg_one {z : QuadPoly A b c} (h : Equivalent r z (neg r
     (proveOf L (.cons z (.nil (ring r))) (e0.mul (e0.mul .one)) .one (e0.sub .one) e0
       (Expr.neg .one) h rfl)
     (CommRingOps.order_bound_succ (r := ring r) bound_one (fun e =>
-      two_ne_zero law closed (proveOf₂ law (.cons z.scalar (.nil r)) .two .zero (Expr.neg .one)
+      closed.two_ne_zero law (proveOf₂ law (.cons z.scalar (.nil r)) .two .zero (Expr.neg .one)
         e0 .one .one e0 (Expr.neg .one) (trans law (symm law (mul_one law z)) e).left
         h.left rfl))))
 
@@ -335,7 +326,7 @@ private theorem order_two {z : QuadPoly A b c} (hn : r.eqv (norm r z) (r.neg r.o
   And.intro (Nat.succ_pos Nat.one) (And.intro
     (trans law (mul_congr law (refl law z) (mul_one law z)) square)
     (CommRingOps.order_bound_succ (r := ring r) bound_one (fun e =>
-      two_ne_zero law closed (law.trans (law.symm (trace_of_one law
+      closed.two_ne_zero law (law.trans (law.symm (trace_of_one law
         (trans law (symm law (mul_one law z)) e))) ht))))
 
 private theorem order_three {z : QuadPoly A b c} (hn : r.eqv (norm r z) r.one)
@@ -345,7 +336,7 @@ private theorem order_three {z : QuadPoly A b c} (hn : r.eqv (norm r z) r.one)
   have square : Equivalent r (mul r z z) (sub r (neg r z) (one r)) :=
     trans law (square_eq law ht hn) (L.sub_congr (scale_neg_one law z) (refl law (one r)))
   have not_one : Not (Equivalent r z (one r)) := fun e =>
-    three_ne_zero law closed (proveOf law (.nil r) (Expr.two.add .one) .zero .one .two
+    closed.three_ne_zero law (proveOf law (.nil r) (Expr.two.add .one) .zero .one .two
       (Expr.neg .one) (law.trans (law.symm (trace_of_one law e)) ht) rfl)
   have cube : Equivalent r (pow r z 3) (one r) :=
     proveOf L vars (e0.mul (e0.mul (e0.mul .one))) .one (e0.sub .one) (e0.mul e0)
@@ -368,7 +359,7 @@ private theorem order_four {z : QuadPoly A b c} (hn : r.eqv (norm r z) r.one)
       (L.sub_congr (scale_zero law z) (refl law (one r)))
       (prove (ring r) L (.nil (ring r)) (Expr.zero.sub .one) (Expr.neg .one) rfl))
   have not_one : Not (Equivalent r z (one r)) := fun e =>
-    two_ne_zero law closed (law.trans (law.symm (trace_of_one law e)) ht)
+    closed.two_ne_zero law (law.trans (law.symm (trace_of_one law e)) ht)
   have fourth : Equivalent r (pow r z 4) (one r) :=
     proveOf L vars (e0.mul p₃) .one ((e0.mul e0).sub .one) (e0.mul e0) (Expr.neg .one) square rfl
   And.intro (Nat.succ_pos _) (And.intro fourth
@@ -380,7 +371,7 @@ private theorem order_four {z : QuadPoly A b c} (hn : r.eqv (norm r z) r.one)
           have flip : Equivalent r (add r (one r) (one r)) (zero (b := b) (c := c) r) :=
             proveOf₂ L vars (Expr.one.add .one) .zero .one (e0.mul e0) (Expr.neg .one)
               (Expr.neg .one) p₂ .one square e rfl
-          two_ne_zero law closed flip.left))
+          closed.two_ne_zero law flip.left))
       (fun e => not_one (proveOf₂ L vars e0 .one .one (e0.mul p₃) .one e0.neg p₃ .one
         fourth e rfl))))
 
@@ -400,10 +391,10 @@ private theorem order_six {z : QuadPoly A b c} (hn : r.eqv (norm r z) r.one)
   have sixth : Equivalent r (pow r z 6) (one r) :=
     proveOf L vars (e0.mul p₅) .one (p₃.sub .one) p₃ m cube rfl
   have not_one : Not (Equivalent r z (one r)) := fun e =>
-    two_ne_zero law closed (proveOf₂ law (.cons (trace r z) (.nil r)) .two .zero
+    closed.two_ne_zero law (proveOf₂ law (.cons (trace r z) (.nil r)) .two .zero
       Expr.two e0 .one Expr.two.neg e0 .two ht (trace_of_one law e) rfl)
   have not_neg_one : Not (Equivalent r z (neg r (one r))) := fun e =>
-    three_ne_zero law closed (proveOf₂ law (.cons (trace r z) (.nil r)) (Expr.two.add .one) .zero
+    closed.three_ne_zero law (proveOf₂ law (.cons (trace r z) (.nil r)) (Expr.two.add .one) .zero
       m e0 .one .one e0 Expr.two.neg ht (trace_of_neg_one law e) rfl)
   And.intro (Nat.succ_pos _) (And.intro sixth
     (CommRingOps.order_bound_succ (r := ring r)
@@ -417,7 +408,7 @@ private theorem order_six {z : QuadPoly A b c} (hn : r.eqv (norm r z) r.one)
           (fun e =>
             have flip : Equivalent r (add r (one r) (one r)) (zero (b := b) (c := c) r) :=
               proveOf₂ L vars (Expr.one.add .one) .zero .one p₃ m m p₃ .one cube e rfl
-            two_ne_zero law closed flip.left))
+            closed.two_ne_zero law flip.left))
         (fun e => not_neg_one
           (proveOf₂ L vars e0 m e0 p₃ m m p₄ .one cube e rfl)))
       (fun e => not_one
@@ -476,8 +467,9 @@ private theorem order_cases (free : r.TorsionFree) {z : QuadPoly A b c}
 
 /-- The orders in a quadratic algebra over a ring without additive torsion in which the integers
 are integrally closed. Order 2 means `-1` or norm `-1` and trace `0`; orders 3, 4 and 6 mean norm
-`1` and trace `-1`, `0` and `1`. Every element of finite order has order 1, 2, 3, 4 or 6. When
-zero is decidable in the ring, it is also decidable whether an element has finite order. -/
+`1` and trace `-1`, `0` and `1`. Every element of finite order has order 1, 2, 3, 4 or 6. Only
+the last clause assumes that zero is decidable in the ring: testing the listed values of `z`, the
+norm and the trace then decides whether `z` has finite order. -/
 theorem orderOf_classification (free : r.TorsionFree) (z : QuadPoly A b c) :
     And (Iff ((ring r).HasOrder z 2) (Or (Equivalent r z (neg r (one r)))
         (And (r.eqv (norm r z) (r.neg r.one)) (r.eqv (trace r z) r.zero))))

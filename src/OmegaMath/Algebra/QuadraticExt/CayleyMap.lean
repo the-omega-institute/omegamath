@@ -205,8 +205,60 @@ private theorem conj_of_char_two (h2 : f.ring.eqv f.ring.two f.ring.zero)
   And.intro (proveOf R vars (e2.add (e0.mul e3)) e2 e3 e0 .zero hb rfl)
     (proveOf R vars e3.neg e3 e3.neg Expr.two .zero h2 rfl)
 
+private theorem conj_fixed_of_cayley_eq {z w : QuadPoly A b c} (hz : IsUnit f.ring z)
+    (hw : IsUnit f.ring w) (h : Equivalent f.ring (cayley f z) (cayley f w)) :
+    let u := mul f.ring z (conj f.ring w)
+    Equivalent f.ring (conj f.ring u) u :=
+  let R := law.ring
+  let k := cayley f w
+  trans R (conj_mul R z (conj f.ring w))
+    (trans R (mul_congr R (refl R (conj f.ring z)) (conj_conj R w))
+      (trans R (mul_congr R (refl R (conj f.ring z)) (symm R (cayley_mul_conj law hw)))
+        (trans R (prove (ring f.ring) (ringLaws (b := b) (c := c) R) (.cons k
+            (.cons (conj f.ring z) (.cons (conj f.ring w) (.nil (ring f.ring)))))
+            (e1.mul (e0.mul e2)) ((e0.mul e1).mul e2) rfl)
+          (mul_congr R ((cayley_eq_iff law hz k).mp h) (refl R (conj f.ring w))))))
+
+private theorem multiple_of_linear_zero {z w : QuadPoly A b c} (hz : IsUnit f.ring z)
+    (hw : IsUnit f.ring w)
+    (hy : f.ring.eqv (mul f.ring z (conj f.ring w)).linear f.ring.zero) :
+    Exists fun s => And (Not (f.ring.eqv s f.ring.zero))
+      (Equivalent f.ring z (scale f.ring s w)) :=
+  let R := law.ring
+  let i := f.inv (norm f.ring w)
+  let s := f.ring.mul (mul f.ring z (conj f.ring w)).scalar i
+  have unit := law.mul_inv ((isUnit_iff_norm_ne_zero law w).mp hw)
+  let vars := coords w (.cons z.scalar (.cons z.linear (.cons i (.nil f.ring))))
+  let us := sE e1 e4 e5 (e2.add (e0.mul e3)) e3.neg
+  let ul := lE e0 e4 e5 (e2.add (e0.mul e3)) e3.neg
+  have hs : Equivalent f.ring z (scale f.ring s w) :=
+    And.intro
+      (proveOf₂ R vars e4 ((us.mul e6).mul e2) e4.neg ((nE e0 e1 e2 e3).mul e6) .one
+        (e1.mul (e3.mul e6)) ul .zero unit hy rfl)
+      (proveOf₂ R vars e5 ((us.mul e6).mul e3) e5.neg ((nE e0 e1 e2 e3).mul e6) .one
+        ((e2.add (e0.mul e3)).mul e6) ul .zero unit hy rfl)
+  Exists.intro s (And.intro (scalar_ne_zero law hz hs) hs)
+
+/-- For nonzero discriminant two invertible elements have the same Cayley value exactly when they
+differ by a nonzero scalar. This needs no decision whether an element is zero. -/
+theorem cayley_eq_cayley_iff_of_discriminant_ne_zero
+    (hd : Not (f.ring.eqv (discriminant f.ring b c) f.ring.zero)) {z w : QuadPoly A b c}
+    (hz : IsUnit f.ring z) (hw : IsUnit f.ring w) :
+    Iff (Equivalent f.ring (cayley f z) (cayley f w))
+      (Exists fun s => And (Not (f.ring.eqv s f.ring.zero))
+        (Equivalent f.ring z (scale f.ring s w))) :=
+  Iff.intro
+    (fun h =>
+      have fixed := conj_fixed_of_cayley_eq law hz hw h
+      multiple_of_linear_zero law hz hw (law.eq_zero_of_mul hd
+        (proveOf₂ law.ring (coords (mul f.ring z (conj f.ring w)) (.nil f.ring))
+          ((dE e0 e1).mul e3) .zero e0 (e2.add (e0.mul e3)) e2 (Expr.two.mul e1).neg e3.neg e3
+          fixed.left fixed.right rfl)))
+    (fun h => h.elim fun _ hs => cayley_scale law hw hz hs.right)
+
 /-- Two invertible elements have the same Cayley value exactly when they differ by a nonzero
-scalar, or when `2 = 0` and `b = 0`. -/
+scalar, or when `2 = 0` and `b = 0`. Zero must be decidable in the field, to separate the two
+cases. -/
 theorem cayley_eq_cayley_iff (dec : f.ring.DecidableZero) {z w : QuadPoly A b c}
     (hz : IsUnit f.ring z) (hw : IsUnit f.ring w) :
     Iff (Equivalent f.ring (cayley f z) (cayley f w))
@@ -214,47 +266,21 @@ theorem cayley_eq_cayley_iff (dec : f.ring.DecidableZero) {z w : QuadPoly A b c}
           (Equivalent f.ring z (scale f.ring s w)))
         (And (f.ring.eqv f.ring.two f.ring.zero) (f.ring.eqv b f.ring.zero))) :=
   let R := law.ring
-  let L := ringLaws (b := b) (c := c) R
   Iff.intro
-    (fun h =>
-      let u := mul f.ring z (conj f.ring w)
-      let k := cayley f w
-      have hzk := (cayley_eq_iff law hz k).mp h
-      have fixed : Equivalent f.ring (conj f.ring u) u :=
-        trans R (conj_mul R z (conj f.ring w))
-          (trans R (mul_congr R (refl R (conj f.ring z)) (conj_conj R w))
-            (trans R (mul_congr R (refl R (conj f.ring z)) (symm R (cayley_mul_conj law hw)))
-              (trans R (prove (ring f.ring) L (.cons k (.cons (conj f.ring z)
-                  (.cons (conj f.ring w) (.nil (ring f.ring)))))
-                  (e1.mul (e0.mul e2)) ((e0.mul e1).mul e2) rfl)
-                (mul_congr R hzk (refl R (conj f.ring w))))))
-      (self_conj law dec fixed).elim
-        (fun hy =>
-          let n := norm f.ring w
-          let i := f.inv n
-          let s := f.ring.mul u.scalar i
-          have unit := law.mul_inv ((isUnit_iff_norm_ne_zero law w).mp hw)
-          let vars := coords w (.cons z.scalar (.cons z.linear (.cons i (.nil f.ring))))
-          let us := sE e1 e4 e5 (e2.add (e0.mul e3)) e3.neg
-          let ul := lE e0 e4 e5 (e2.add (e0.mul e3)) e3.neg
-          have hs : Equivalent f.ring z (scale f.ring s w) :=
-            And.intro
-              (proveOf₂ R vars e4 ((us.mul e6).mul e2) e4.neg ((nE e0 e1 e2 e3).mul e6) .one
-                (e1.mul (e3.mul e6)) ul .zero unit hy rfl)
-              (proveOf₂ R vars e5 ((us.mul e6).mul e3) e5.neg ((nE e0 e1 e2 e3).mul e6) .one
-                ((e2.add (e0.mul e3)).mul e6) ul .zero unit hy rfl)
-          Or.inl (Exists.intro s (And.intro (scalar_ne_zero law hz hs) hs)))
-        Or.inr)
+    (fun h => (self_conj law dec (conj_fixed_of_cayley_eq law hz hw h)).elim
+      (fun hy => Or.inl (multiple_of_linear_zero law hz hw hy)) Or.inr)
     (Or.rec (fun h => h.elim fun _ hs => cayley_scale law hw hz hs.right)
       (fun h =>
         let trivial (t : QuadPoly A b c) (ht : IsUnit f.ring t) :
             Equivalent f.ring (cayley f t) (one f.ring) :=
           (cayley_eq_iff law ht (one f.ring)).mpr
-            (trans R (L.one_mul (conj f.ring t)) (conj_of_char_two law h.left h.right t))
+            (trans R ((ringLaws (b := b) (c := c) R).one_mul (conj f.ring t))
+              (conj_of_char_two law h.left h.right t))
         trans R (trivial z hz) (symm R (trivial w hw))))
 
 /-- The Cayley value of an invertible element is one exactly when the element is a nonzero scalar,
-or when `2 = 0` and `b = 0`, in which case conjugation is the identity. -/
+or when `2 = 0` and `b = 0`, in which case conjugation is the identity. Zero must be decidable in
+the field, to separate the two cases. -/
 theorem mem_ker_cayley_iff (dec : f.ring.DecidableZero) {z : QuadPoly A b c}
     (hz : IsUnit f.ring z) :
     Iff (Equivalent f.ring (cayley f z) (one f.ring))
@@ -278,7 +304,8 @@ theorem mem_ker_cayley_iff (dec : f.ring.DecidableZero) {z : QuadPoly A b c}
         Exists.intro s (And.intro hs.left (trans R hs.right (symm R (scalar s)))))) Or.inr)) value)
 
 /-- The kernel of the Cayley map is exactly the nonzero scalars unless `2 = 0` and `b = 0`. In the
-exceptional case some invertible element that is not a scalar has Cayley value one. -/
+exceptional case some invertible element that is not a scalar has Cayley value one. Zero must be
+decidable in the field, to separate the kernel's two cases and to choose that element. -/
 theorem cayley_ker_eq_scalars_iff (dec : f.ring.DecidableZero) :
     Iff (∀ z : QuadPoly A b c, IsUnit f.ring z →
         Iff (Equivalent f.ring (cayley f z) (one f.ring))
@@ -307,7 +334,7 @@ theorem cayley_ker_eq_scalars_iff (dec : f.ring.DecidableZero) :
       Iff.intro (fun e => (kernel.mp e).elim (fun g => g) (fun g => False.elim (h g)))
         (fun e => kernel.mpr (Or.inl e)))
 
-private theorem isUnit_one_add (dec : f.ring.DecidableZero)
+private theorem isUnit_one_add
     (hd : Not (f.ring.eqv (discriminant f.ring b c) f.ring.zero)) {w : QuadPoly A b c}
     (hn : f.ring.eqv (norm f.ring w) f.ring.one)
     (hw : Not (Equivalent f.ring w (neg f.ring (one f.ring)))) :
@@ -316,16 +343,16 @@ private theorem isUnit_one_add (dec : f.ring.DecidableZero)
   let vars := coords w (.nil f.ring)
   let n₁ := nE e0 e1 (Expr.one.add e2) (Expr.zero.add e3)
   let t := tE e0 e2 e3
+  let root {x : A} (h : f.ring.eqv (f.ring.square x) f.ring.zero) :
+      Not (Not (f.ring.eqv x f.ring.zero)) := fun hx => law.mul_ne_zero hx hx h
   (isUnit_iff_norm_ne_zero law _).mpr (fun h0 =>
-    have hy : f.ring.eqv w.linear f.ring.zero :=
-      law.eq_zero_of_square dec (law.eq_zero_of_mul hd
+    root (law.eq_zero_of_mul hd
         (proveOf₂ R vars ((dE e0 e1).mul e3.square) .zero (t.sub .two) n₁ .zero
-          (t.neg.sub .two) (nE e0 e1 e2 e3) .one h0 hn rfl))
-    have hx : f.ring.eqv (f.ring.add f.ring.one w.scalar) f.ring.zero :=
-      law.eq_zero_of_square dec
+          (t.neg.sub .two) (nE e0 e1 e2 e3) .one h0 hn rfl)) (fun hy =>
+      root (x := f.ring.add f.ring.one w.scalar)
         (proveOf₂ R vars (Expr.one.add e2).square .zero .one n₁ .zero
-          ((e1.mul e3).sub (e0.mul (Expr.one.add e2))) e3 .zero h0 hy rfl)
-    hw (And.intro (R.eq_neg_of_add_eq_zero hx) (R.trans hy (R.symm R.neg_zero))))
+          ((e1.mul e3).sub (e0.mul (Expr.one.add e2))) e3 .zero h0 hy rfl) (fun hx =>
+        hw (And.intro (R.eq_neg_of_add_eq_zero hx) (R.trans hy (R.symm R.neg_zero))))))
 
 private theorem cayley_one_add {w : QuadPoly A b c}
     (hn : f.ring.eqv (norm f.ring w) f.ring.one)
@@ -385,7 +412,7 @@ private theorem cayley_onto (dec : f.ring.DecidableZero)
       Exists.intro _ (And.intro hu
         (trans law.ring (cayley_generatorGap law hu) (symm law.ring hw))))
     (fun hw =>
-      have hu := isUnit_one_add law dec hd hn hw
+      have hu := isUnit_one_add law hd hn hw
       Exists.intro _ (And.intro hu (cayley_one_add law hn hu)))
 
 private theorem b_eq_zero (dec : f.ring.DecidableZero)
@@ -398,8 +425,9 @@ private theorem b_eq_zero (dec : f.ring.DecidableZero)
 /-- For nonzero discriminant the Cayley map identifies the invertible elements up to nonzero
 scalars with the elements of norm one: it is multiplicative, equals `z / z̄`, takes values of norm
 one, separates elements that are not scalar multiples of each other, and reaches every `w` of norm
-one, at `1 + w` when `w ≠ -1` and at `t - t̄` when `w = -1`. -/
-theorem cayley_quotient_equiv (dec : f.ring.DecidableZero)
+one, at `1 + w` when `w ≠ -1` and at `t - t̄` when `w = -1`. Only the clause that every `w` of norm
+one is reached assumes that zero is decidable in the field, to tell `w = -1` from `w ≠ -1`. -/
+theorem cayley_quotient_equiv
     (hd : Not (f.ring.eqv (discriminant f.ring b c) f.ring.zero)) :
     And (∀ z : QuadPoly A b c, IsUnit f.ring z →
         And (f.ring.eqv (norm f.ring (cayley f z)) f.ring.one)
@@ -410,7 +438,7 @@ theorem cayley_quotient_equiv (dec : f.ring.DecidableZero)
         Iff (Equivalent f.ring (cayley f z) (cayley f w))
           (Exists fun s => And (Not (f.ring.eqv s f.ring.zero))
             (Equivalent f.ring z (scale f.ring s w))))
-    (And (∀ w : QuadPoly A b c, f.ring.eqv (norm f.ring w) f.ring.one →
+    (And (f.ring.DecidableZero → ∀ w : QuadPoly A b c, f.ring.eqv (norm f.ring w) f.ring.one →
         Exists fun z => And (IsUnit f.ring z) (Equivalent f.ring (cayley f z) w))
     (And (∀ w : QuadPoly A b c, f.ring.eqv (norm f.ring w) f.ring.one →
         Not (Equivalent f.ring w (neg f.ring (one f.ring))) →
@@ -422,23 +450,18 @@ theorem cayley_quotient_equiv (dec : f.ring.DecidableZero)
   And.intro (fun _ hz => And.intro (norm_cayley law hz) (cayley_mul_conj law hz))
     (And.intro (fun _ _ hz hw => cayley_mul law hz hw)
       (And.intro
-        (fun _ _ hz hw =>
-          let fibres := cayley_eq_cayley_iff law dec hz hw
-          Iff.intro
-            (fun h => (fibres.mp h).elim (fun e => e) (fun special => False.elim (hd
-              (proveOf₂ law.ring (.cons b (.cons c (.nil f.ring))) (dE e0 e1) .zero
-                (Expr.two.mul e1) .two .zero e0 e0 .zero special.left special.right rfl))))
-            (fun h => fibres.mpr (Or.inl h)))
-        (And.intro (fun _ hn => cayley_onto law dec hd hn)
+        (fun _ _ hz hw => cayley_eq_cayley_iff_of_discriminant_ne_zero law hd hz hw)
+        (And.intro (fun dec _ hn => cayley_onto law dec hd hn)
           (And.intro
             (fun _ hn hw =>
-              have hu := isUnit_one_add law dec hd hn hw
+              have hu := isUnit_one_add law hd hn hw
               And.intro hu (cayley_one_add law hn hu))
             (And.intro (isUnit_generatorGap law hd)
               (cayley_generatorGap law (isUnit_generatorGap law hd)))))))
 
 /-- An element is a Cayley value of an invertible element exactly when it has norm one and either
-`1 + w` is invertible, or `w = -1` and the discriminant is nonzero or `2 = 0`. -/
+`1 + w` is invertible, or `w = -1` and the discriminant is nonzero or `2 = 0`. Zero must be
+decidable in the field, to split on the discriminant, on `2` and on `w = -1`. -/
 theorem mem_range_cayley_iff (dec : f.ring.DecidableZero) (w : QuadPoly A b c) :
     Iff (Exists fun z => And (IsUnit f.ring z) (Equivalent f.ring (cayley f z) w))
       (And (f.ring.eqv (norm f.ring w) f.ring.one)
@@ -483,7 +506,7 @@ theorem mem_range_cayley_iff (dec : f.ring.DecidableZero) (w : QuadPoly A b c) :
                 .one (tE e0 e2 e3).square .zero e3.square.neg (dE e0 e1) .zero ht hd rfl)))))
         (fun hd => (eqv_or_not law dec w (neg f.ring (one f.ring))).elim
           (fun hw => Or.inr (And.intro hw (Or.inl hd)))
-          (fun hw => Or.inl (isUnit_one_add law dec hd hn hw)))))
+          (fun hw => Or.inl (isUnit_one_add law hd hn hw)))))
     (fun h => h.right.elim
       (fun hu => Exists.intro _ (And.intro hu (cayley_one_add law h.left hu)))
       (fun hw => hw.right.elim (fun hd => cayley_onto law dec hd h.left)
@@ -497,7 +520,8 @@ theorem mem_range_cayley_iff (dec : f.ring.DecidableZero) (w : QuadPoly A b c) :
 
 /-- The Cayley map reaches every element of norm one exactly when the discriminant is nonzero, or
 when `2 = 0` and `c` is not a square. In the second case with `b = 0` the algebra is a purely
-inseparable extension, whose only element of norm one is one. -/
+inseparable extension, whose only element of norm one is one. Zero must be decidable in the field,
+to split on the discriminant, on `2`, on `b` and on the coefficients of `w`. -/
 theorem cayley_surjective_iff (dec : f.ring.DecidableZero) :
     Iff (∀ w : QuadPoly A b c, f.ring.eqv (norm f.ring w) f.ring.one →
         Exists fun z => And (IsUnit f.ring z) (Equivalent f.ring (cayley f z) w))
