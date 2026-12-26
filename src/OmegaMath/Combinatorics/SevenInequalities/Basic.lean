@@ -153,18 +153,30 @@ theorem Form.certified_eq (x y : Form) (v : Nat → Int) (hs : List Expr) (all :
     Eq (x.eval v) (y.eval v) :=
   x.eval_eq y v (all_nonneg v hs all (x.differences y) certificates ok)
 
-/-- A table row reads a sum of two vectors as the sum of the two readings. -/
-theorem dot_add (i : Index) (v w : Vec5) :
-    Eq ((row i).dot (v.add w)) (((row i).dot v).add ((row i).dot w)) :=
-  let r := Form.constant (row i)
-  let law := fun i : Index =>
-    let r := Form.constant (row i)
-    Eq (r.dot (Form.variables.add Form.secondVariables)).normalize
-      ((r.dot Form.variables).add (r.dot Form.secondVariables)).normalize
-  Expr.certify (v.pairValues w) (r.dot (Form.variables.add Form.secondVariables))
-    ((r.dot Form.variables).add (r.dot Form.secondVariables))
-    (Index.rec (motive := law) rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl
-      rfl i)
+/-- The reading of a sum of two vectors is the sum of the two readings. -/
+theorem dot_add (r v w : Vec5) : Eq (r.dot (v.add w)) ((r.dot v).add (r.dot w)) :=
+  let x := Form.variables
+  let y := Form.secondVariables
+  let r' : Form := ⟨.var 10, .var 11, .var 12, .var 13, .var 14⟩
+  Expr.certify (values (.cons v.a (.cons v.b (.cons v.c (.cons v.d (.cons v.e (.cons w.a
+      (.cons w.b (.cons w.c (.cons w.d (.cons w.e (.cons r.a (.cons r.b (.cons r.c (.cons r.d
+        (.cons r.e .nil))))))))))))))))
+    (r'.dot (x.add y)) ((r'.dot x).add (r'.dot y)) rfl
+
+/-- An integer multiple of a vector. -/
+def Vec5.scale (k : Int) (v : Vec5) : Vec5 :=
+  ⟨k.mul v.a, k.mul v.b, k.mul v.c, k.mul v.d, k.mul v.e⟩
+
+/-- The reading of an integer multiple of a vector is the multiple of the reading. -/
+theorem dot_scale (r : Vec5) (k : Int) (v : Vec5) :
+    Eq (r.dot (v.scale k)) (k.mul (r.dot v)) :=
+  let x := Form.variables
+  let k' : Expr := .var 10
+  let y : Form := ⟨k'.mul x.a, k'.mul x.b, k'.mul x.c, k'.mul x.d, k'.mul x.e⟩
+  let r' := Form.secondVariables
+  Expr.certify (values (.cons v.a (.cons v.b (.cons v.c (.cons v.d (.cons v.e (.cons r.a
+      (.cons r.b (.cons r.c (.cons r.d (.cons r.e (.cons k .nil))))))))))))
+    (r'.dot y) (k'.mul (r'.dot x)) rfl
 
 /-- Nonnegativity of one table row follows from the seven inequalities by a certificate. -/
 private theorem row_nonneg (v : Vec5) (h : Admissible v) (i : Index)

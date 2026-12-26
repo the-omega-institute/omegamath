@@ -52,10 +52,6 @@ def atoms : List Atom :=
   (.cons .e1 (.cons .e3 (.cons .e3b (.cons .e4 (.cons .e5 (.cons .t (.cons .u (.cons .ub (.cons
     .v (.cons .vb (.cons .w (.cons .wb (.cons .z .nil)))))))))))))
 
-/-- An integer multiple of a vector. -/
-def Vec5.scale (k : Int) (v : Vec5) : Vec5 :=
-  ⟨k.mul v.a, k.mul v.b, k.mul v.c, k.mul v.d, k.mul v.e⟩
-
 /-- The sum of the listed vectors with the given integer coefficients. -/
 def weightedSum (coefficient : Atom → Int) : List Atom → Vec5 :=
   List.rec .zero (fun i _ rest => ((atom i).scale (coefficient i)).add rest)
@@ -283,18 +279,6 @@ private theorem scale_succ_add (k : Nat) (v w : Vec5) :
       ((Expr.var 0).add (((Expr.var 2).mul (.var 0)).add (.var 1))) rfl
   Vec5.ext (part v.a w.a) (part v.b w.b) (part v.c w.c) (part v.d w.d) (part v.e w.e)
 
-private theorem dot_scale (i : Index) (k : Int) (v : Vec5) :
-    Eq ((row i).dot (v.scale k)) (k.mul ((row i).dot v)) :=
-  let x := Form.variables
-  let y : Form := ⟨(Expr.var 5).mul x.a, (Expr.var 5).mul x.b, (Expr.var 5).mul x.c,
-    (Expr.var 5).mul x.d, (Expr.var 5).mul x.e⟩
-  let r := Form.constant (row i)
-  let law := fun i : Index => Eq ((Form.constant (row i)).dot y).normalize
-    ((Expr.var 5).mul ((Form.constant (row i)).dot x)).normalize
-  Expr.certify (v.pairValues ⟨k, k, k, k, k⟩) (r.dot y) ((Expr.var 5).mul (r.dot x))
-    (Index.rec (motive := law) rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl
-      rfl i)
-
 /-- The zero vector satisfies the seven inequalities. -/
 theorem admissible_zero : Admissible .zero :=
   ⟨.mk 0, .mk 0, .mk 0, .mk 0, .mk 0, .mk 0, .mk 0⟩
@@ -303,7 +287,7 @@ theorem admissible_zero : Admissible .zero :=
 theorem admissible_add {v w : Vec5} (hv : Admissible v) (hw : Admissible w) :
     Admissible (v.add w) :=
   (readings_nonneg_iff (v.add w)).mp (fun i => Eq.subst (motive := Int.NonNeg)
-    (dot_add i v w).symm (Int.nonneg_add ((readings_nonneg_iff v).mpr hv i)
+    (dot_add (row i) v w).symm (Int.nonneg_add ((readings_nonneg_iff v).mpr hv i)
       ((readings_nonneg_iff w).mpr hw i)))
 
 /-- Every one of the thirteen vectors is admissible. -/
@@ -326,7 +310,7 @@ theorem atom_admissible (i : Atom) : Admissible (atom i) :=
 private theorem scale_admissible (n : Nat) {v : Vec5} (h : Admissible v) :
     Admissible (v.scale (.ofNat n)) :=
   (readings_nonneg_iff _).mp (fun i => Eq.subst (motive := Int.NonNeg)
-    (dot_scale i (.ofNat n) v).symm
+    (dot_scale (row i) (.ofNat n) v).symm
     (Int.nonneg_mul (.mk n) ((readings_nonneg_iff v).mpr h i)))
 
 private theorem weightedSum_admissible (n : Atom → Nat) (l : List Atom) :

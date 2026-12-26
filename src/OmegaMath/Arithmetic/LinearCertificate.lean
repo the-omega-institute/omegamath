@@ -304,4 +304,12 @@ theorem clamp_cases (v : Nat → Int) (p t : Expr) (h : Eq (p.eval v) (clamp (t.
 def values (list : List Int) : Nat → Int :=
   List.rec (fun _ => Int.zero) (fun a _ rest => Expr.bind a rest) list
 
+/-- Two integers are equal, as a pair of expressions with nonnegative values. -/
+def same (s t : Expr) (hs : List Expr) : List Expr := .cons (t.sub s) (.cons (s.sub t) hs)
+
+/-- An equality of values extends the list of nonnegative hypotheses by both differences. -/
+theorem with_same (v : Nat → Int) {s t : Expr} {hs : List Expr}
+    (h : Eq (s.eval v) (t.eval v)) (all : AllNonneg v hs) : AllNonneg v (same s t hs) :=
+  And.intro (Int.le_of_eq h) (And.intro (Int.le_of_eq h.symm) all)
+
 end Omega.LinearCertificate

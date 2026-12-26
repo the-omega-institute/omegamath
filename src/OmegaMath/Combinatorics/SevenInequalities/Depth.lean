@@ -91,14 +91,6 @@ theorem halves {n : Int} (h : Int.NonNeg n) : Exists (fun q : Int => And (Int.No
                 ((two ((Expr.var 0).add (.const Int.one))).add (.const (.ofNat 0))) rfl))⟩)))
     h
 
-/-- Two integers are equal, as a pair of expressions with nonnegative values. -/
-def same (s t : Expr) (hs : List Expr) : List Expr := .cons (t.sub s) (.cons (s.sub t) hs)
-
-/-- An equality of values extends the list of nonnegative hypotheses by both differences. -/
-theorem with_same (v : Nat → Int) {s t : Expr} {hs : List Expr}
-    (h : Eq (s.eval v) (t.eval v)) (all : AllNonneg v hs) : AllNonneg v (same s t hs) :=
-  And.intro (Int.le_of_eq h) (And.intro (Int.le_of_eq h.symm) all)
-
 /-- The variable that holds the prescribed excess. -/
 def excessVariable : Expr := .var 6
 
