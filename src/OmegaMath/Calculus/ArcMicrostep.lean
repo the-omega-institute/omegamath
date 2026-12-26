@@ -309,7 +309,47 @@ theorem arc_step_normSq {half : A} (hHalf : r.eqv (r.add half half) r.one)
   L.trans (RingQuaternion.normSq_mul L (lift r x₀) q)
     (L.trans (L.mul_congr base unit) (L.mul_one _))
 
+/-- For a pure `v` and any start `x₀`, the point `x = x₀ (1 + ηv - ½η²N(v))` satisfies
+`x x* = N(x₀)` modulo `η³`. -/
+theorem arc_step_mul_conj {half : A} (hHalf : r.eqv (r.add half half) r.one)
+    (x₀ : RingQuaternion A) {v : RingQuaternion A} (pure : RingQuaternion.Pure r v) :
+    let x := mul r (lift r x₀) (arc r half v)
+    Equivalent r (mul r x (conj (RingJet2.ring r) x))
+      (RingQuaternion.scalar (RingJet2.ring r) (RingJet2.const r (normSq r x₀))) :=
+  let L := jetLaws law
+  RingQuaternion.trans L (RingQuaternion.mul_conj_self L _)
+    (RingQuaternion.scalar_congr L (arc_step_normSq law hHalf x₀ pure))
+
+/-- For a pure `v`, the point `x = x₀ (1 + ηv - ½η²N(v))` satisfies `x x* = 1` modulo `η³` exactly
+when the start `x₀` has squared norm one. -/
+theorem arc_step_unit_iff {half : A} (hHalf : r.eqv (r.add half half) r.one)
+    (x₀ : RingQuaternion A) {v : RingQuaternion A} (pure : RingQuaternion.Pure r v) :
+    let x := mul r (lift r x₀) (arc r half v)
+    Iff (Equivalent r (mul r x (conj (RingJet2.ring r) x)) (one r)) (r.eqv (normSq r x₀) r.one) :=
+  let L := jetLaws law
+  have h := arc_step_mul_conj law hHalf x₀ pure
+  Iff.intro
+    (fun g => ((RingQuaternion.scalar_equivalent_iff L).mp
+      (RingQuaternion.trans L (RingQuaternion.symm L h) g)).left)
+    (fun g => RingQuaternion.trans L h (RingQuaternion.scalar_congr L (const_congr law g)))
+
 omit law
+
+/-- For a rational start `x₀` with `x₀ x₀* = 1` and a pure rational direction `v`, the point
+`x = x₀ (1 + ηv - ½η²N(v))` satisfies `x x* = 1` modulo `η³`. -/
+theorem rational_arc_step {x₀ v : RingQuaternion FiniteRatio}
+    (unit : RingQuaternion.Equivalent rationalRing
+      (RingQuaternion.mul rationalRing x₀ (conj rationalRing x₀))
+      (RingQuaternion.one rationalRing))
+    (pure : RingQuaternion.Pure rationalRing v) :
+    let R := rationalRing
+    let half : FiniteRatio := ⟨Int.one, Nat.zero.succ⟩
+    let x := mul R (lift R x₀) (arc R half v)
+    Equivalent R (mul R x (conj (RingJet2.ring R) x)) (one R) :=
+  let law := rationalRingLaws
+  have norm := (RingQuaternion.scalar_equivalent_iff law).mp
+    (RingQuaternion.trans law (RingQuaternion.symm law (RingQuaternion.mul_conj_self law x₀)) unit)
+  (arc_step_unit_iff law (half := ⟨Int.one, Nat.zero.succ⟩) Omega.rfl x₀ pure).mpr norm
 
 /-- Over the finite ratios one half exists, so for a pure rational direction `v` the arc step has
 squared norm one modulo `η³` and is the only solution of `q (1 - ½ηv) = 1 + ½ηv`. -/
