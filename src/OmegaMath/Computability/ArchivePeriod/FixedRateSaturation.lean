@@ -28,6 +28,7 @@ noncomputable section
 namespace Omega.Computability.ArchivePeriod
 open Omega
 open Omega.Arithmetic (PeriodicFrom)
+open Omega.ImprovingEdge (Improvable improve_family or_both)
 open Omega.Arithmetic.Linear
 open Omega.Geometry.BargmannGram.Polynomial (Expr)
 

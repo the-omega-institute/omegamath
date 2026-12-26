@@ -6,6 +6,7 @@ module
 prelude
 public import OmegaMath.Computability.ArchivePeriod.OneAction
 import OmegaMath.Arithmetic.LinearCertificate
+import OmegaMath.Arithmetic.Pulse
 import all OmegaInit.Data.Int.Basic
 import OmegaInit.Data.Nat.Dvd
 import OmegaInit.Data.Nat.Lemmas
@@ -21,7 +22,7 @@ noncomputable section
 
 namespace Omega.Computability.ArchivePeriod
 open Omega
-open Omega.Arithmetic (lcm PeriodicFrom)
+open Omega.Arithmetic (lcm PeriodicFrom pulse pulse_hit pulse_miss pulse_periodic dvd_or_not)
 open Omega.FiniteOrbit (orbit)
 
 /-- The period of the cycle on the given side. -/
@@ -175,40 +176,6 @@ theorem exists_two_cycles {p q : Nat} (hp : Nat.lt Nat.zero p) (hq : Nat.lt Nat.
                   (fun n => (Eq.map₂ Int.sub (value Bool.false n) ((value Bool.true n).trans
                       (congrArg (fun z : Int => (rise n).add ((g n).sub z)) start.symm))).trans
                     (gap_of_prefix (rise n) (f n) (g n) (f Nat.zero)))))))))))
-
-/-! ### Pulses -/
-
-/-- The given amount at the last place of every block of length `d` and zero elsewhere. -/
-def pulse (amount : Int) (d n : Nat) : Int :=
-  Nat.rec (motive := fun _ => Int) amount (fun _ _ => Int.zero) (n.succ.mod d)
-
-/-- The pulse at the last place of a block. -/
-theorem pulse_hit (amount : Int) {d n : Nat} (h : Arithmetic.Dvd d n.succ) :
-    Eq (pulse amount d n) amount :=
-  congrArg (Nat.rec (motive := fun _ => Int) amount (fun _ _ => Int.zero))
-    (Nat.dvd_iff_mod_eq_zero.mp h)
-
-/-- The pulse elsewhere. -/
-theorem pulse_miss (amount : Int) {d n : Nat} (h : Not (Arithmetic.Dvd d n.succ)) :
-    Eq (pulse amount d n) Int.zero :=
-  Nat.rec (motive := fun r => Not (Eq r Nat.zero) →
-      Eq (Nat.rec (motive := fun _ => Int) amount (fun _ _ => Int.zero) r) Int.zero)
-    (fun no => False.elim (no rfl)) (fun _ _ _ => rfl) (n.succ.mod d)
-    (fun e => h (Nat.dvd_iff_mod_eq_zero.mpr e))
-
-/-- A multiple of the block length is a period of the pulse. -/
-theorem pulse_periodic (amount : Int) {d e : Nat} (h : Arithmetic.Dvd d e) :
-    PeriodicFrom (pulse amount d) Nat.zero e :=
-  fun n _ => h.elim (fun k hk =>
-    congrArg (Nat.rec (motive := fun _ => Int) amount (fun _ _ => Int.zero))
-      ((congrArg (fun m : Nat => m.mod d) ((Nat.succ_add n e).symm.trans
-        (congrArg n.succ.add hk))).trans (Nat.add_mul_mod_self_left n.succ d k)))
-
-/-- Divisibility can be decided. -/
-theorem dvd_or_not (d n : Nat) : Or (Arithmetic.Dvd d n) (Not (Arithmetic.Dvd d n)) :=
-  (@Decidable.em _ (Nat.decEq (n.mod d) Nat.zero)).elim
-    (fun h => Or.inl (Nat.dvd_iff_mod_eq_zero.mpr h))
-    (fun h => Or.inr (fun no => h (Nat.dvd_iff_mod_eq_zero.mp no)))
 
 /-- Two disjoint finite cycles can first exceed a signed gap of two one step before
 their joint return. The gap is four at that step and zero at the joint return. -/

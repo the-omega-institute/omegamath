@@ -6,6 +6,7 @@ module
 prelude
 public import OmegaMath.Computability.ArchivePeriod.TwoCycles
 import OmegaMath.Arithmetic.LinearCertificate
+import OmegaMath.Arithmetic.Pulse
 import all OmegaInit.Data.Int.Basic
 import OmegaInit.Data.Int.Order
 import OmegaInit.Data.Nat.Dvd
@@ -22,7 +23,7 @@ noncomputable section
 
 namespace Omega.Computability.ArchivePeriod
 open Omega
-open Omega.Arithmetic (PeriodicFrom)
+open Omega.Arithmetic (PeriodicFrom pulse pulse_hit pulse_miss pulse_periodic dvd_or_not)
 open Omega.Arithmetic.Linear
 open Omega.FiniteOrbit (orbit)
 open Omega.Geometry.BargmannGram.Polynomial (Expr)
