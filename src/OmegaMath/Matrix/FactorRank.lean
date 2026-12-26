@@ -227,6 +227,28 @@ theorem exists_relation (d : Domain r) (m : Nat) : ∀ n : Nat, Nat.lt m n →
                       r.mul (c i) (column i t)) L) r.zero) hk.right
                         (hc.right k hk.left)))))))))) n) m
 
+/-- More than `m` functions that factor through `m` coordinates satisfy a nontrivial linear
+relation. -/
+theorem exists_relation_of_factorization (d : Domain r) {Y : Type} (n m : Nat)
+    (G : Nat → Y → A) (f : Nat → Nat → A) (g : Y → Nat → A)
+    (factor : ∀ i y, Nat.lt i n → r.eqv (G i y) (sum r (fun k => r.mul (f i k) (g y k)) m))
+    (h : Nat.lt m n) : Exists (fun c : Nat → A =>
+      And (Exists (fun i : Nat => And (Nat.lt i n) (Not (r.eqv (c i) r.zero))))
+        (∀ y, r.eqv (sum r (fun i => r.mul (c i) (G i y)) n) r.zero)) :=
+  (exists_relation law d m n h f).elim (fun c hc => Exists.intro c (And.intro hc.left
+    (fun y => law.trans (sum_congr_lt law _
+          (fun i => sum r (fun k => r.mul (r.mul (c i) (f i k)) (g y k)) m) n
+          (fun i hi => law.trans (law.mul_congr (law.refl (c i)) (factor i y hi))
+            (law.trans (law.symm (RangeBilinear.sum_mul_left r law (c i)
+                (fun k => r.mul (f i k) (g y k)) m))
+              (RangeRing.sum_congr r law _ _
+                (fun k => law.symm (law.mul_assoc (c i) (f i k) (g y k))) m))))
+        (law.trans (sum_comm law (fun i k => r.mul (r.mul (c i) (f i k)) (g y k)) n m)
+          (sum_eq_zero law _ m (fun k hk =>
+            law.trans (RangeRing.sum_mul_right r law (fun i => r.mul (c i) (f i k)) (g y k) n)
+              (law.trans (law.mul_congr (hc.right k hk) (law.refl (g y k)))
+                (law.zero_mul (g y k)))))))))
+
 /-- If an `n × n` matrix `G` has a right inverse up to a nonzero scalar and factors through `m`
 coordinates, then `n ≤ m`. -/
 theorem le_of_factorization (d : Domain r) (n m : Nat) (f g G H : Nat → Nat → A) (δ : A)
