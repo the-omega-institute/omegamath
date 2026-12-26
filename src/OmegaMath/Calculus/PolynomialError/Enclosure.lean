@@ -23,7 +23,7 @@ noncomputable section
 
 namespace Omega.RatioPolynomial
 
-open Omega.Polynomial (Expr Variables prove e0 e1 e2 e3 e4 e5)
+open Omega.Polynomial (Expr Variables prove e0 e1 e2 e3)
 open FiniteRatio (Le Lt Equivalent zero one min max abs)
 open FiniteRatio (equivalent_refl equivalent_symm equivalent_trans)
 open CoeffList (hasse monomial)
@@ -56,9 +56,9 @@ theorem value_add_eq_jet_add (p : List FiniteRatio) (x h : FiniteRatio) :
         ((h.mul (h.mul h)).mul (quotient Nat.zero.succ.succ.succ p x h))) :=
   CoeffList.aeval_add_eq_jet_add ratiosLaws ratiosLaws (ratios.isHom_id ratiosLaws) p x h
 
-private theorem scaled_mem {c c' q e : FiniteRatio} {J : RatioInterval} (hq : Mem q J)
-    (hc : Equivalent c c') (he : Equivalent (c.mul q) e) : Mem e ((point c').mul J) :=
-  RatioInterval.mem_congr he (RatioInterval.mem_mul (RatioInterval.mem_point_iff.mpr hc) hq)
+private theorem scaled_mem {c q e : FiniteRatio} {J : RatioInterval} (hq : Mem q J)
+    (he : Equivalent (c.mul q) e) : Mem e ((point c).mul J) :=
+  RatioInterval.mem_congr he (RatioInterval.mem_mul (mem_point c) hq)
 
 /-- If the divided-power derivative of order `n` lies in `J` at every rational point between `x` and
 `x + h`, the error of the Taylor polynomial with terms below degree `n` lies in `h ^ n J`. The
@@ -66,26 +66,52 @@ step may have either sign. -/
 theorem error_mem (n : Nat) (p : List FiniteRatio) {x h : FiniteRatio} {J : RatioInterval}
     (g : ∀ y, Mem y ⟨x, x.add h⟩ → Mem (derivative n p y) J) :
     Mem (error n p x h) ((point (ratios.pow h n)).mul J) :=
-  scaled_mem (quotient_mem n p g) (equivalent_refl _) (equivalent_symm (error_eq n p x h))
+  scaled_mem (quotient_mem n p g) (equivalent_symm (error_eq n p x h))
+
+/-- The exact increment: `p(x + h) - p(x)` is `h` times the Taylor quotient of order one. -/
+theorem increment_eq (p : List FiniteRatio) (x h : FiniteRatio) :
+    Equivalent ((value p (x.add h)).sub (value p x))
+      (h.mul (quotient Nat.zero.succ p x h)) :=
+  let q := quotient Nat.zero.succ p x h
+  equivalent_trans
+    (FiniteRatio.add_congr (value_add_eq Nat.zero.succ p x h) (equivalent_refl _))
+    (equivalent_trans
+      (FiniteRatio.add_congr (FiniteRatio.add_congr (FiniteRatio.add_congr (equivalent_refl zero)
+        (FiniteRatio.mul_congr (derivative_zero p x) (equivalent_refl one)))
+        (equivalent_refl _)) (equivalent_refl _))
+      (prove rationalRing rationalRingLaws
+        (.cons (value p x) (.cons h (.cons q (Variables.nil rationalRing))))
+        (.sub (.add (.add .zero (.mul e0 .one)) (.mul (.mul e1 .one) e2)) e0)
+        (.mul e1 e2) rfl))
+
+/-- The exact error of the tangent: `p(x + h) - p(x) - h p'(x)` is `h²` times the Taylor quotient of
+order two. -/
+theorem tangent_error_eq (p : List FiniteRatio) (x h : FiniteRatio) :
+    Equivalent
+      (((value p (x.add h)).sub (value p x)).sub (h.mul (derivative Nat.zero.succ p x)))
+      ((h.mul h).mul (quotient Nat.zero.succ.succ p x h)) :=
+  let q := quotient Nat.zero.succ.succ p x h
+  let d := derivative Nat.zero.succ p x
+  equivalent_trans
+    (FiniteRatio.add_congr (FiniteRatio.add_congr (value_add_eq Nat.zero.succ.succ p x h)
+      (equivalent_refl _)) (equivalent_refl _))
+    (equivalent_trans
+      (FiniteRatio.add_congr (FiniteRatio.add_congr (FiniteRatio.add_congr
+        (FiniteRatio.add_congr (FiniteRatio.add_congr (equivalent_refl zero)
+          (FiniteRatio.mul_congr (derivative_zero p x) (equivalent_refl one)))
+          (equivalent_refl _)) (equivalent_refl _)) (equivalent_refl _)) (equivalent_refl _))
+      (prove rationalRing rationalRingLaws
+        (.cons (value p x) (.cons h (.cons q (.cons d (Variables.nil rationalRing)))))
+        (.sub (.sub (.add (.add (.add .zero (.mul e0 .one)) (.mul e3 (.mul e1 .one)))
+          (.mul (.mul e1 (.mul e1 .one)) e2)) e0) (.mul e1 e3))
+        (.mul (.mul e1 e1) e2) rfl))
 
 /-- If the first derivative lies in `J` at every rational point between `x` and `x + h`, the
 increment `p(x + h) - p(x)` lies in `h J`. -/
 theorem increment_mem (p : List FiniteRatio) {x h : FiniteRatio} {J : RatioInterval}
     (g : ∀ y, Mem y ⟨x, x.add h⟩ → Mem (derivative Nat.zero.succ p y) J) :
     Mem ((value p (x.add h)).sub (value p x)) ((point h).mul J) :=
-  let one' := Nat.zero.succ
-  let q := quotient one' p x h
-  scaled_mem (quotient_mem one' p g) (equivalent_refl h)
-    (equivalent_symm (equivalent_trans
-      (FiniteRatio.add_congr (value_add_eq one' p x h) (equivalent_refl _))
-      (equivalent_trans
-        (FiniteRatio.add_congr (FiniteRatio.add_congr (FiniteRatio.add_congr (equivalent_refl zero)
-          (FiniteRatio.mul_congr (derivative_zero p x) (equivalent_refl one)))
-          (equivalent_refl _)) (equivalent_refl _))
-        (prove rationalRing rationalRingLaws
-          (.cons (value p x) (.cons h (.cons q (Variables.nil rationalRing))))
-          (.sub (.add (.add .zero (.mul e0 .one)) (.mul (.mul e1 .one) e2)) e0)
-          (.mul e1 e2) rfl))))
+  scaled_mem (quotient_mem _ p g) (equivalent_symm (increment_eq p x h))
 
 /-- If the second divided-power derivative lies in `J` at every rational point between `x` and
 `x + h`, the error `p(x + h) - p(x) - h p'(x)` of the tangent lies in `h² J`. -/
@@ -93,23 +119,7 @@ theorem tangent_error_mem (p : List FiniteRatio) {x h : FiniteRatio} {J : RatioI
     (g : ∀ y, Mem y ⟨x, x.add h⟩ → Mem (derivative Nat.zero.succ.succ p y) J) :
     Mem (((value p (x.add h)).sub (value p x)).sub (h.mul (derivative Nat.zero.succ p x)))
       ((point (h.mul h)).mul J) :=
-  let two := Nat.zero.succ.succ
-  let q := quotient two p x h
-  let d := derivative Nat.zero.succ p x
-  scaled_mem (quotient_mem two p g) (equivalent_refl (h.mul h))
-    (equivalent_symm (equivalent_trans
-      (FiniteRatio.add_congr
-        (FiniteRatio.add_congr (value_add_eq two p x h) (equivalent_refl _)) (equivalent_refl _))
-      (equivalent_trans
-        (FiniteRatio.add_congr (FiniteRatio.add_congr (FiniteRatio.add_congr
-          (FiniteRatio.add_congr (FiniteRatio.add_congr (equivalent_refl zero)
-            (FiniteRatio.mul_congr (derivative_zero p x) (equivalent_refl one)))
-            (equivalent_refl _)) (equivalent_refl _)) (equivalent_refl _)) (equivalent_refl _))
-        (prove rationalRing rationalRingLaws
-          (.cons (value p x) (.cons h (.cons q (.cons d (Variables.nil rationalRing)))))
-          (.sub (.sub (.add (.add (.add .zero (.mul e0 .one)) (.mul e3 (.mul e1 .one)))
-            (.mul (.mul e1 (.mul e1 .one)) e2)) e0) (.mul e1 e3))
-          (.mul (.mul e1 e1) e2) rfl))))
+  scaled_mem (quotient_mem _ p g) (equivalent_symm (tangent_error_eq p x h))
 
 /-- If the third divided-power derivative lies in `J` at every rational point between `x` and
 `x + h`, the error of the second-order jet, `p(x + h) - (p(x) + p^[1](x) h + p^[2](x) h²)`, lies in
@@ -120,7 +130,7 @@ theorem jet_error_mem (p : List FiniteRatio) {x h : FiniteRatio} {J : RatioInter
         (((value p x).add ((derivative Nat.zero.succ p x).mul h)).add
           ((derivative Nat.zero.succ.succ p x).mul (h.mul h))))
       ((point (h.mul (h.mul h))).mul J) :=
-  scaled_mem (quotient_mem Nat.zero.succ.succ.succ p g) (equivalent_refl _)
+  scaled_mem (quotient_mem Nat.zero.succ.succ.succ p g)
     (equivalent_symm (equivalent_trans
       (FiniteRatio.add_congr (value_add_eq_jet_add p x h) (equivalent_refl _))
       (FiniteRatio.add_sub_cancel_left _ _)))

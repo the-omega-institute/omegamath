@@ -5,7 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 prelude
 import all OmegaInit.Prelude
-public import OmegaMath.Algebra.Semiring.Hasse
+public import OmegaMath.Algebra.Semiring.ChainRule
 
 /-!
 Omega original.
@@ -22,10 +22,6 @@ noncomputable section
 namespace Omega.CoeffList
 
 variable {A : Type u} {relation : A → A → Prop} (R : CommSemiringOps A relation)
-
-/-- The polynomial `c X ^ n`. -/
-def monomial (n : Nat) (c : A) : List A :=
-  Nat.rec (motive := fun _ => List A) (C c) (fun _ p => List.cons R.zero p) n
 
 /-- The polynomial `q` in `h` with `p(x + h) = p(x) + ... + p^[n-1](x) h ^ (n-1) + h ^ n q(h)`.
 Its coefficient of degree `k` is the divided-power derivative of `p` of order `k + n` at `x`. -/
