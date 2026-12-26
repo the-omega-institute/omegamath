@@ -356,7 +356,8 @@ private theorem coefficient_remove_other {f e : Exponents} (other : Eq (same f e
         (ih.trans (coefficient_miss ((congrArg (same f) (same_eq h)).symm.trans other)
           c tail).symm))
       (fun h => (congrArg (coefficient f) (remove_miss h c tail)).trans
-        (congrArg (fun v => Bool.rec (motive := fun _ => FiniteRatio) v (c.add v) (same f g)) ih))) p
+        (congrArg (fun v => Bool.rec (motive := fun _ => FiniteRatio) v (c.add v) (same f g))
+          ih))) p
 
 private theorem expectation_remove (e : Exponents) (p : MonomialSum) :
     Equivalent p.expectation
