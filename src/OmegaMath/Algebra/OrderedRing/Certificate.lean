@@ -5,7 +5,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 prelude
 
-public import OmegaMath.Algebra.OrderedRing.Basic
+public import OmegaMath.Algebra.OrderedRing.Instances
+public import OmegaMath.Algebra.OrderedRing.IntCast
 public import OmegaMath.Algebra.QuadraticExt.Polynomial
 
 /-!
@@ -145,6 +146,23 @@ theorem eqv_of_zeroAt {a b : Expr} (h : o.ZeroAt vars (a.sub b)) :
   let R := law.ring
   R.trans (R.symm (R.neg_neg _)) (R.trans
     (R.neg_congr (R.symm (R.eq_neg_of_add_eq_zero h))) (R.neg_neg _))
+
+/-- The image of the value of an integer polynomial expression is the value at the images. -/
+theorem eval_intCast (ints : Variables Int) (e : Expr) :
+    o.ring.eqv (o.ring.intCast (Polynomial.eval intRing ints e))
+      (Polynomial.eval o.ring (fun i => o.ring.intCast (ints i)) e) :=
+  let R := law.ring
+  Expr.rec (motive := fun e => o.ring.eqv (o.ring.intCast (Polynomial.eval intRing ints e))
+      (Polynomial.eval o.ring (fun i => o.ring.intCast (ints i)) e))
+    (R.refl o.ring.zero) R.intCast_one (fun i => R.refl (o.ring.intCast (ints i)))
+    (fun _ _ ha hb => R.trans (R.intCast_add _ _) (R.add_congr ha hb))
+    (fun _ ha => R.trans (R.intCast_neg _) (R.neg_congr ha))
+    (fun _ _ ha hb => R.trans (R.intCast_mul _ _) (R.mul_congr ha hb)) e
+
+/-- A nonnegative integer value of a polynomial expression stays nonnegative at the images. -/
+theorem nonnegAt_intCast {ints : Variables Int} {e : Expr}
+    (h : intOrdered.NonnegAt ints e) : o.NonnegAt (fun i => o.ring.intCast (ints i)) e :=
+  law.le_congr (law.ring.refl _) (law.eval_intCast ints e) (law.intCast_nonneg_iff.mpr h)
 
 end Laws
 
