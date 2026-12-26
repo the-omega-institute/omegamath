@@ -5,7 +5,6 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 prelude
 import all OmegaInit.Prelude
-import all OmegaInit.Prelude
 public import OmegaMath.Algebra.Semiring.Jet2
 public import OmegaMath.Calculus.Jet2.Ring
 
@@ -56,30 +55,4 @@ theorem toJet2_chain_rule (g : RingJet2 FiniteRatio) {f : RingJet2 FiniteRatio}
 
 end RingJet2
 
-namespace Jet2
-
-/-- The first and second chain rules for extended jets, with the hypotheses of
-`Jet2.chain_rule`, follow from the order two case of jet substitution over commutative
-semirings. -/
-theorem chain_rule_of_substitution {g f : Jet2} (hg₁ : g.j1.Finite) (hg₂ : g.j2.Finite)
-    (hf : f.Finite) (h : IntRatio.Equivalent f.j0 IntRatio.zero) :
-    And (IntRatio.Equivalent (compose g f).first (g.first.mul f.first))
-      (IntRatio.Equivalent (compose g f).second
-        ((g.second.mul (f.first.mul f.first)).add (g.first.mul f.second))) :=
-  let motive := fun g f : Jet2 =>
-    And (IntRatio.Equivalent (compose g f).first (g.first.mul f.first))
-      (IntRatio.Equivalent (compose g f).second
-        ((g.second.mul (f.first.mul f.first)).add (g.first.mul f.second)))
-  let g' : Jet2 := ⟨IntRatio.zero, g.j1, g.j2⟩
-  have hg' : g'.Finite := And.intro True.intro (And.intro hg₁ hg₂)
-  have result : motive g' f :=
-    ((RingJet2.finite_iff_exists_toJet2 g').mp hg').elim fun a ha =>
-      ((RingJet2.finite_iff_exists_toJet2 f).mp hf).elim fun b hb =>
-        have constant : FiniteRatio.Equivalent b.j0 FiniteRatio.zero :=
-          Eq.subst (motive := fun f : Jet2 => IntRatio.Equivalent f.j0 IntRatio.zero) hb.symm h
-        Eq.subst (motive := fun g => motive g f) ha
-          (Eq.subst (motive := motive a.toJet2) hb (RingJet2.toJet2_chain_rule a constant))
-  result
-
-end Jet2
 end Omega

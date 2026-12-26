@@ -5,15 +5,15 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 prelude
 import all OmegaInit.Prelude
-import all OmegaInit.Prelude
 public import OmegaMath.Algebra.Semiring.ChainRule
 
 /-!
 Omega original.
 
-The first and second order cases of jet substitution and of the chain rule, written out over a
+The low order cases of jet substitution and of the chain rule, written out over a
 commutative semiring: `(p ∘ q)^[1] = (p^[1] ∘ q) q^[1]` and
-`(p ∘ q)^[2] = (p^[1] ∘ q) q^[2] + (p^[2] ∘ q) (q^[1])²`.
+`(p ∘ q)^[2] = (p^[1] ∘ q) q^[2] + (p^[2] ∘ q) (q^[1])²`, and
+`(p ∘ q)^[3] = (p^[1] ∘ q) q^[3] + 2 (p^[2] ∘ q) q^[1] q^[2] + (p^[3] ∘ q) (q^[1])³`.
 -/
 
 noncomputable section
@@ -66,6 +66,52 @@ theorem sum_pow_two (n : Nat) (v : Nat → A) {d : Nat → A} (hd : R.eqv (d Nat
         (R.mul (v Nat.zero.succ) ((jets R n).pow d Nat.zero.succ Nat.zero.succ.succ)))
       (law.mul_left (v Nat.zero.succ) (pow_one_apply law n d Nat.zero.succ.succ)))
     (law.mul_left (v Nat.zero.succ.succ) (pow_two_apply law n hd))
+
+/-- For a jet `d` without constant coefficient the sum of `v j * (d ^ j)_3` over `j ≤ 3` is
+`v 1 * d 3 + 2 * (v 2 * (d 1 * d 2)) + v 3 * (d 1 * (d 1 * d 1))`. -/
+theorem sum_pow_three (n : Nat) (v : Nat → A) {d : Nat → A} (hd : R.eqv (d Nat.zero) R.zero) :
+    let one := Nat.zero.succ
+    let two := one.succ
+    let three := two.succ
+    R.eqv (R.sum (fun j => R.mul (v j) ((jets R n).pow d j three)) three.succ)
+      (R.add (R.add (R.mul (v one) (d three))
+          (R.nsmul two (R.mul (v two) (R.mul (d one) (d two)))))
+        (R.mul (v three) (R.mul (d one) (R.mul (d one) (d one))))) :=
+  let one := Nat.zero.succ
+  let two := one.succ
+  let three := two.succ
+  let power := (jets R n).pow d
+  let mixed := R.mul (d one) (d two)
+  have once (k : Nat) : R.eqv (power one k) (d k) := pow_one_apply law n d k
+  have low (j k : Nat) (h : Nat.lt k j) : R.eqv (power j k) R.zero :=
+    pow_apply_eq_zero law n hd j h
+  have square : R.eqv (power two three) (R.add mixed mixed) :=
+    law.trans (law.add_of_left_zero (law.mul_of_left_zero hd (power one three)) _)
+      (law.add_congr (law.mul_left (d one) (once two))
+        (law.trans
+          (law.add_of_right_zero (R.mul (d two) (power one one))
+            (law.mul_of_right_zero (d three) (low one Nat.zero (Nat.le_refl one))))
+          (law.trans (law.mul_left (d two) (once one)) (law.mul_comm (d two) (d one)))))
+  have cube : R.eqv (power three three) (R.mul (d one) (R.mul (d one) (d one))) :=
+    law.trans (law.add_of_left_zero (law.mul_of_left_zero hd (power two three)) _)
+      (law.trans
+        (law.add_of_right_zero (R.mul (d one) (power two two))
+          (law.add_eq_zero
+            (law.mul_of_right_zero (d two) (low two one (Nat.le_refl two)))
+            (law.mul_of_right_zero (d three)
+              (low two Nat.zero (Nat.succ_le_succ (Nat.zero_le one))))))
+        (law.mul_left (d one) (pow_two_apply law n hd)))
+  law.add_congr
+    (law.add_congr
+      (law.trans
+        (law.add_of_left_zero (law.add_eq_zero (law.refl R.zero) (law.mul_zero (v Nat.zero)))
+          (R.mul (v one) (power one three)))
+        (law.mul_left (v one) (once three)))
+      (law.trans (law.mul_left (v two) square)
+        (law.trans (law.mul_add (v two) mixed mixed)
+          (law.add_right (law.symm (law.zero_add (R.mul (v two) mixed)))
+            (R.mul (v two) mixed)))))
+    (law.mul_left (v three) cube)
 
 /-- In the jets of order two, substituting `r + d` with `d` free of a constant coefficient gives
 the coefficients `p(r)`, `p^[1](r) d₁` and `p^[1](r) d₂ + p^[2](r) d₁²`. -/
@@ -140,6 +186,43 @@ theorem hasse_comp_two (p q : List A) :
         (lawS.add_congr
           (lawS.mul_left (v Nat.zero.succ) (coeff_increment lawS f (Nat.le_refl two)))
           (lawS.mul_left (v two) (lawS.mul_congr first first)))))
+
+/-- The chain rule of order three:
+`(p ∘ q)^[3] = (p^[1] ∘ q) q^[3] + 2 (p^[2] ∘ q) q^[1] q^[2] + (p^[3] ∘ q) (q^[1])³`. -/
+theorem hasse_comp_three (p q : List A) :
+    let one := Nat.zero.succ
+    let two := one.succ
+    let three := two.succ
+    let outer := fun j => comp R (hasse R j p) q
+    let inner := fun i => hasse R i q
+    Same R (hasse R three (comp R p q))
+      (add R
+        (add R (mul R (outer one) (inner three))
+          ((poly R).nsmul two (mul R (outer two) (mul R (inner one) (inner two)))))
+        (mul R (outer three) (mul R (inner one) (mul R (inner one) (inner one))))) :=
+  let S := poly R
+  let lawS : S.Laws := polyLaws law
+  let one := Nat.zero.succ
+  let two := one.succ
+  let three := two.succ
+  let f := fun i => hasse R i q
+  let v := fun j => comp R (hasse R j p) q
+  let d := coeff S (increment S f three)
+  have first : S.eqv (d one) (f one) :=
+    coeff_increment lawS f (Nat.le.step (Nat.le.step (Nat.le_refl one)))
+  have second : S.eqv (d two) (f two) :=
+    coeff_increment lawS f (Nat.le.step (Nat.le_refl two))
+  lawS.trans (hasse_comp_eq_sum law p q three)
+    (lawS.trans
+      (lawS.sum_congr three.succ (fun j _ => lawS.mul_left (v j)
+        (coeff_pow lawS (n := three) (fun i _ => lawS.refl (d i)) j three (Nat.le_refl three))))
+      (lawS.trans
+        (SemiringJet.sum_pow_three lawS three v (coeff_increment_zero lawS f three))
+        (lawS.add_congr
+          (lawS.add_congr
+            (lawS.mul_left (v one) (coeff_increment lawS f (Nat.le_refl three)))
+            (lawS.nsmul_congr two (lawS.mul_left (v two) (lawS.mul_congr first second))))
+          (lawS.mul_left (v three) (lawS.mul_congr first (lawS.mul_congr first first))))))
 
 end CoeffList
 end Omega

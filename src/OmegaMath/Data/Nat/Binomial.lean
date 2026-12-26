@@ -52,4 +52,19 @@ theorem binomial_self (n : Nat) : Eq (binomial n n) Nat.zero.succ :=
     (fun n ih => (congrArg (fun t => Nat.add t (binomial n n.succ)) ih).trans
       (congrArg (Nat.add Nat.zero.succ) (binomial_eq_zero_of_lt (Nat.le_refl n.succ)))) n
 
+/-- Pascal's rule with its boundary values determines the binomial coefficients: any function with
+these three properties agrees with `binomial` everywhere. -/
+theorem eq_binomial_of_pascal {c : Nat → Nat → Nat}
+    (right : ∀ n, Eq (c n Nat.zero) Nat.zero.succ)
+    (left : ∀ k : Nat, Eq (c Nat.zero k.succ) Nat.zero)
+    (rule : ∀ n k : Nat, Eq (c n.succ k.succ) ((c n k).add (c n k.succ))) (n k : Nat) :
+    Eq (c n k) (binomial n k) :=
+  Nat.rec (motive := fun n => ∀ k, Eq (c n k) (binomial n k))
+    (fun k => Nat.rec (motive := fun k => Eq (c Nat.zero k) (binomial Nat.zero k))
+      (right Nat.zero) (fun k _ => left k) k)
+    (fun n ih k => Nat.rec (motive := fun k => Eq (c n.succ k) (binomial n.succ k))
+      (right n.succ)
+      (fun k _ => (rule n k).trans ((congrArg (fun t => Nat.add t (c n k.succ)) (ih k)).trans
+        (congrArg (Nat.add (binomial n k)) (ih k.succ)))) k) n k
+
 end Omega.Nat

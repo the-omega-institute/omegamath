@@ -5,7 +5,6 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 prelude
 import all OmegaInit.Prelude
-import all OmegaInit.Prelude
 public import OmegaMath.Algebra.Semiring.Polynomial
 
 /-!
@@ -157,7 +156,7 @@ theorem C_isHom : R.IsHom (poly R) C :=
             (fun _ _ => law.refl R.zero) k) k)))
 
 /-- Every polynomial is its own value at `X`. -/
-theorem aeval_X (p : List A) : Same R (aeval (poly R) C p (X R)) p :=
+theorem aeval_X_left (p : List A) : Same R (aeval (poly R) C p (X R)) p :=
   have variable_eq (k : Nat) : R.eqv (coeff R (X R) k) (SemiringJet.eta R k) :=
     Nat.rec (motive := fun k => R.eqv (coeff R (X R) k) (SemiringJet.eta R k))
       (law.refl R.zero)
@@ -244,6 +243,14 @@ omit hf in
 /-- The value of a constant polynomial is the constant. -/
 theorem aeval_C (c : A) (y : B) : S.eqv (aeval S f (C c) y) (f c) :=
   lawS.add_of_right_zero (f c) (lawS.mul_zero y)
+
+/-- The value of `X` at `y` is `y`. -/
+theorem aeval_X (y : B) : S.eqv (aeval S f (X R) y) y :=
+  lawS.trans (lawS.add_of_left_zero hf.map_zero (S.mul y (S.add (f R.one) (S.mul y S.zero))))
+    (lawS.trans
+      (lawS.mul_left y (lawS.trans
+        (lawS.add_of_right_zero (f R.one) (lawS.mul_zero y)) hf.map_one))
+      (lawS.mul_one y))
 
 include law
 

@@ -5,7 +5,6 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 prelude
 import all OmegaInit.Prelude
-import all OmegaInit.Prelude
 public import OmegaMath.Algebra.Semiring.DividedPower
 
 /-!
@@ -127,7 +126,7 @@ theorem hasse_comp_eq_sum (p q : List A) (k : Nat) :
   let d := coeff S inner
   have readout (s : List A) : J.eqv (aeval J κ s point) (fun i => hasse R i s) :=
     lawJ.trans (SemiringJet.aeval_add_increment_hom law lawS hC k s (X R))
-      (fun i _ => aeval_X law (hasse R i s))
+      (fun i _ => aeval_X_left law (hasse R i s))
   have split : J.eqv (fun i => hasse R i q) (J.add (const S q) d) :=
     fun i => Nat.rec
       (motive := fun i => Nat.le i k → S.eqv (hasse R i q) (S.add (const S q i) (d i)))

@@ -5,7 +5,6 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 prelude
 import all OmegaInit.Prelude
-import all OmegaInit.Prelude
 public import OmegaMath.Algebra.Semiring.Hasse
 
 /-!
@@ -104,6 +103,30 @@ theorem aeval_jet (law : R.Laws) (n : Nat) (p : List A) (r : A) {d : Nat → A}
       (fun k => R.sum (fun j => R.mul (CoeffList.eval R (CoeffList.hasse R j p) r)
         ((jets R n).pow d j k)) k.succ) :=
   aeval_jet_hom law law (R.isHom_id law) n p r hd
+
+/-- The substitution formula holds for all polynomials and all points exactly when the inner jet
+has no constant coefficient. -/
+theorem aeval_jet_iff (law : R.Laws) (n : Nat) (d : Nat → A) :
+    Iff (∀ (p : List A) (r : A),
+        (jets R n).eqv (CoeffList.aeval (jets R n) (const R) p ((jets R n).add (const R r) d))
+          (fun k => R.sum (fun j => R.mul (CoeffList.eval R (CoeffList.hasse R j p) r)
+            ((jets R n).pow d j k)) k.succ))
+      (R.eqv (d Nat.zero) R.zero) :=
+  Iff.intro
+    (fun h =>
+      let x := CoeffList.X R
+      let lawJ := jetsLaws law n
+      let hR := R.isHom_id law
+      have value := CoeffList.aeval_X lawJ (const_isHom law n) ((jets R n).add (const R R.zero) d)
+        Nat.zero (Nat.zero_le n)
+      have right : R.eqv (R.sum (fun j => R.mul (CoeffList.eval R (CoeffList.hasse R j x) R.zero)
+          ((jets R n).pow d j Nat.zero)) Nat.zero.succ) R.zero :=
+        law.add_eq_zero (law.refl R.zero) (law.mul_of_left_zero
+          (law.trans (CoeffList.aeval_congr law law hR (CoeffList.hasse_zero law x)
+            (law.refl R.zero)) (CoeffList.aeval_X law hR R.zero)) R.one)
+      law.symm_trans (law.trans value (law.zero_add (d Nat.zero)))
+        (law.trans (h x R.zero Nat.zero (Nat.zero_le n)) right))
+    (fun hd p r => aeval_jet law n p r hd)
 
 /-- Substituting `x + η` into a polynomial whose coefficients are mapped by a homomorphism `f`
 reads the values at `x` of its divided-power derivatives. -/
