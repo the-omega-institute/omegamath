@@ -270,5 +270,142 @@ theorem trace_neg_one_iff_halfTurn (r : RatMat3) (hr : r.SpecialOrthogonal) :
       (RatMat3.equiv_symm (RatMat3.equiv_trans e.right
         (RatMat3.equiv_of_eq (halfTurn_eq_adjointMatrix n))))).mpr rfl))
 
+/-- The first vector, unless the integer is zero. -/
+def pick (a : Int) (u v : Vec3) : Vec3 :=
+  Int.rec (motive := fun _ => Vec3)
+    (fun n => Nat.rec (motive := fun _ => Vec3) v (fun _ _ => u) n) (fun _ => u) a
+
+/-- A property of the chosen vector follows from the two cases of the test. -/
+theorem pick_cases (C : Vec3 → Prop) (a : Int) (u v : Vec3)
+    (hu : Not (Eq a Int.zero) → C u) (hv : Eq a Int.zero → C v) : C (pick a u v) :=
+  (Int.rec (motive := fun a => (Not (Eq a Int.zero) → C u) → (Eq a Int.zero → C v) →
+      C (pick a u v))
+    (fun n => Nat.rec (motive := fun n => (Not (Eq (Int.ofNat n) Int.zero) → C u) →
+        (Eq (Int.ofNat n) Int.zero → C v) → C (pick (Int.ofNat n) u v))
+      (fun _ hv => hv rfl) (fun n _ hu _ => hu (Int.ofNat_succ_ne_zero n)) n)
+    (fun _ hu _ => hu (fun e => Int.noConfusion e)) a) hu hv
+
+/-- The first row of the numerator of `R + I`. -/
+def shiftedRow1 (r : RatMat3) : Vec3 :=
+  ⟨r.num.row1.x.add (Int.ofNat r.den), r.num.row1.y, r.num.row1.z⟩
+
+/-- The second row of the numerator of `R + I`. -/
+def shiftedRow2 (r : RatMat3) : Vec3 :=
+  ⟨r.num.row2.x, r.num.row2.y.add (Int.ofNat r.den), r.num.row2.z⟩
+
+/-- The third row of the numerator of `R + I`. -/
+def shiftedRow3 (r : RatMat3) : Vec3 :=
+  ⟨r.num.row3.x, r.num.row3.y, r.num.row3.z.add (Int.ofNat r.den)⟩
+
+/-- An integer axis of a half-turn: a row of `R + I` with a nonzero diagonal entry. -/
+def halfTurnAxis (r : RatMat3) : Vec3 :=
+  pick (shiftedRow1 r).x (shiftedRow1 r)
+    (pick (shiftedRow2 r).y (shiftedRow2 r) (shiftedRow3 r))
+
+set_option allowUnsafeReducibility true in
+attribute [local semireducible] Omega.Nat.add Omega.Nat.mul Omega.Int.subNatNat in
+private theorem entry_off (d a b : Int) :
+    Eq (d.mul (Int.two.mul (a.mul b))) ((Int.two.mul (d.mul a)).mul b) :=
+  let D := Expr.var Nat.zero
+  let A := Expr.var Nat.zero.succ
+  let B := Expr.var Nat.zero.succ.succ
+  (D.mul (Expr.one.double.mul (A.mul B))).sound ((Expr.one.double.mul (D.mul A)).mul B)
+    (.cons d (.cons a (.cons b .nil))) rfl
+
+set_option allowUnsafeReducibility true in
+attribute [local semireducible] Omega.Nat.add Omega.Nat.mul Omega.Int.subNatNat in
+private theorem entry_diagonal (d a s : Int) :
+    Eq ((d.mul ((Int.two.mul (a.mul a)).sub s)).add (s.mul d))
+      ((Int.two.mul (d.mul a)).mul a) :=
+  let D := Expr.var Nat.zero
+  let A := Expr.var Nat.zero.succ
+  let S := Expr.var Nat.zero.succ.succ
+  ((D.mul ((Expr.one.double.mul (A.mul A)).sub S)).add (S.mul D)).sound
+    ((Expr.one.double.mul (D.mul A)).mul A) (.cons d (.cons a (.cons s .nil))) rfl
+
+set_option allowUnsafeReducibility true in
+attribute [local semireducible] Omega.Nat.add Omega.Nat.mul Omega.Int.subNatNat in
+private theorem diagonal_sum (a b c d : Int) :
+    Eq ((a.add d).add ((b.add d).add (c.add d)))
+      ((d.add (a.add (b.add c))).add (Int.two.mul d)) :=
+  let A := Expr.var Nat.zero
+  let B := Expr.var Nat.zero.succ
+  let C := Expr.var Nat.zero.succ.succ
+  let D := Expr.var Nat.zero.succ.succ.succ
+  ((A.add D).add ((B.add D).add (C.add D))).sound
+    ((D.add (A.add (B.add C))).add (Expr.one.double.mul D))
+    (.cons a (.cons b (.cons c (.cons d .nil)))) rfl
+
+/-- When the trace is minus one, the three diagonal entries of `R + I` do not all vanish. -/
+private theorem shifted_rows_ne_zero (r : RatMat3)
+    (h : Eq ((Int.ofNat r.den).add r.num.trace) Int.zero)
+    (z1 : Eq (shiftedRow1 r).x Int.zero) (z2 : Eq (shiftedRow2 r).y Int.zero) :
+    Not (Eq (shiftedRow3 r).z Int.zero) := fun z3 =>
+  let d := Int.ofNat r.den
+  have total := diagonal_sum r.num.row1.x r.num.row2.y r.num.row3.z d
+  have zero := (Eq.map₂ Int.add z1 (Eq.map₂ Int.add z2 z3)).symm.trans total
+  Int.mul_ne_zero (Int.ofNat_succ_ne_zero Nat.zero.succ) (RatMat3.den_ne_zero r)
+    ((Int.zero_add (Int.two.mul d)).symm.trans
+      ((congrArg (fun t : Int => t.add (Int.two.mul d)) h).symm.trans zero.symm))
+
+private theorem halfTurn_of_multiple {r : RatMat3} {n v : Vec3} (hn : n.pure.Nonzero)
+    (e : RatMat3.Equiv r (halfTurn n)) (hv : v.pure.Nonzero) (s k : Int)
+    (hs : Not (Eq s Int.zero)) (h : Eq (Vec3.scale s v) (Vec3.scale k n)) :
+    RatMat3.Equiv r (halfTurn v) :=
+  have hk : Not (Eq k Int.zero) := fun z =>
+    let zero := fun (a b : Int) (g : Eq (s.mul a) (k.mul b)) =>
+      ((Int.eq_zero_or_ne_zero a).elim (fun h => h) (fun ha => False.elim
+        (Int.mul_ne_zero hs ha (g.trans ((congrArg (fun t : Int => t.mul b) z).trans
+          (Int.zero_mul b))))) : Eq a Int.zero)
+    hv (And.intro rfl (And.intro (zero v.x n.x (congrArg Vec3.x h)) (And.intro
+      (zero v.y n.y (congrArg Vec3.y h)) (zero v.z n.z (congrArg Vec3.z h)))))
+  have ray : Ternion.RayEquiv n.pure v.pure := Ternion.RayEquiv.intro hn hv k s hk hs
+    (Quaternion.ext ((Int.mul_zero k).trans (Int.mul_zero s).symm) (congrArg Vec3.x h).symm
+      (congrArg Vec3.y h).symm (congrArg Vec3.z h).symm)
+  RatMat3.equiv_trans e (RatMat3.equiv_trans (RatMat3.equiv_of_eq (halfTurn_eq_adjointMatrix n))
+    (RatMat3.equiv_trans (adjointMatrix_of_ray ray)
+      (RatMat3.equiv_of_eq (halfTurn_eq_adjointMatrix v).symm)))
+
+/-- A rational rotation of trace minus one is the half-turn about the nonzero integer axis read
+off from a row of `R + I`. -/
+theorem halfTurnAxis_spec (r : RatMat3) (hr : r.SpecialOrthogonal)
+    (h : Eq ((Int.ofNat r.den).add r.num.trace) Int.zero) :
+    And (halfTurnAxis r).pure.Nonzero (RatMat3.Equiv r (halfTurn (halfTurnAxis r))) :=
+  ((trace_neg_one_iff_halfTurn r hr).mp h).elim (fun n e =>
+    let d := Int.ofNat r.den
+    let s := n.dot3 n
+    let k := fun a : Int => Int.two.mul (d.mul a)
+    let C := fun v : Vec3 => And v.pure.Nonzero (RatMat3.Equiv r (halfTurn v))
+    have norm : Eq (Int.ofNat (halfTurn n).den) s :=
+      (congrArg Int.ofNat (adjointDen_eq n.pure e.left)).trans
+        (n.pure.normSq_cast.trans (Vec3.dot_pure n n))
+    have hs : Not (Eq s Int.zero) := fun z =>
+      RatMat3.den_ne_zero (halfTurn n) (norm.trans z)
+    have m : Eq (Mat3.scale s r.num) (Mat3.scale d (halfTurn n).num) :=
+      (congrArg (fun t : Int => Mat3.scale t r.num) norm).symm.trans e.right
+    let diagonal := fun (a b : Int) (g : Eq (s.mul b) (d.mul ((Int.two.mul (a.mul a)).sub s))) =>
+      ((Int.mul_add s b d).trans ((congrArg (fun t : Int => t.add (s.mul d)) g).trans
+        (entry_diagonal d a s)) : Eq (s.mul (b.add d)) ((k a).mul a))
+    let off := fun (a b c : Int) (g : Eq (s.mul c) (d.mul (Int.two.mul (a.mul b)))) =>
+      (g.trans (entry_off d a b) : Eq (s.mul c) ((k a).mul b))
+    have m1 := congrArg Mat3.row1 m
+    have m2 := congrArg Mat3.row2 m
+    have m3 := congrArg Mat3.row3 m
+    let use := fun (v : Vec3) (a : Int) (hv : v.pure.Nonzero)
+        (g : Eq (Vec3.scale s v) (Vec3.scale (k a) n)) =>
+      (And.intro hv (halfTurn_of_multiple e.left e.right hv s (k a) hs g) : C v)
+    pick_cases C (shiftedRow1 r).x _ _
+      (fun h1 => use (shiftedRow1 r) n.x (fun z => h1 z.right.left)
+        (Vec3.ext (diagonal n.x _ (congrArg Vec3.x m1)) (off n.x n.y _ (congrArg Vec3.y m1))
+          (off n.x n.z _ (congrArg Vec3.z m1))))
+      (fun z1 => pick_cases C (shiftedRow2 r).y _ _
+        (fun h2 => use (shiftedRow2 r) n.y (fun z => h2 z.right.right.left)
+          (Vec3.ext (off n.y n.x _ (congrArg Vec3.x m2)) (diagonal n.y _ (congrArg Vec3.y m2))
+            (off n.y n.z _ (congrArg Vec3.z m2))))
+        (fun z2 => use (shiftedRow3 r) n.z
+          (fun z => shifted_rows_ne_zero r h z1 z2 z.right.right.right)
+          (Vec3.ext (off n.z n.x _ (congrArg Vec3.x m3)) (off n.z n.y _ (congrArg Vec3.y m3))
+            (diagonal n.z _ (congrArg Vec3.z m3))))))
+
 end Geometry.Cayley3D
 end Omega
