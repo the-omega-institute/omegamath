@@ -200,7 +200,8 @@ private theorem inner_point_right (P : M3) (q b v : V3) :
     ((congrArg (fun t => b.pair (P.act t)) (outer_act q b v)).trans
       ((congrArg b.pair (act_smul _ _ _)).trans (V3.pair_smul _ _ _)))))
 
-private theorem middle_point_right (P : M3) (q b v : V3) :
+/-- For the projection `Q = v ↦ b(v) q`, the middle word is `v ↦ b(v) b(P q) (q - P q)`. -/
+theorem middle_point_right (P : M3) (q b v : V3) :
     Eq ((middle P (outer q b)).act v)
       (V3.smul ((b.pair v).mul (b.pair (P.act q))) (P.neg.act q)) :=
   (middle_act P _ v).trans ((congrArg P.neg.act
