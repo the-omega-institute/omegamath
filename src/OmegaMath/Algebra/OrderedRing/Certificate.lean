@@ -131,6 +131,14 @@ theorem zeroAt_of_nonneg {a : Expr} (p : o.NonnegAt vars a) (q : o.NonnegAt vars
     o.ZeroAt vars a :=
   law.le_antisymm (law.le_congr (law.ring.neg_neg _) law.ring.neg_zero (law.neg_le_neg q)) p
 
+/-- A positive factor may be cancelled from a vanishing product. -/
+theorem zeroAt_cancel {a b : Expr} (p : o.PosAt vars a) (q : o.ZeroAt vars (a.mul b)) :
+    o.ZeroAt vars b :=
+  let R := law.ring
+  law.zeroAt_of_nonneg (law.nonnegAt_cancel p (law.nonnegAt_of_zero q))
+    (law.nonnegAt_cancel (a := a) (b := b.neg) p (law.nonnegAt_of_zero
+      (R.trans (R.mul_neg _ _) (R.trans (R.neg_congr q) R.neg_zero))))
+
 /-- A value that is not positive has a nonnegative negative. -/
 theorem posAt_or_nonnegAt_neg (a : Expr) : Or (o.PosAt vars a) (o.NonnegAt vars a.neg) :=
   (law.lt_or_le _ _).elim Or.inl (fun h => Or.inr (law.neg_nonneg h))
