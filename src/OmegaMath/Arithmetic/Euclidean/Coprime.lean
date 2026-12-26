@@ -331,6 +331,11 @@ theorem gcd_prod_eq_one_iff (a : Nat) (s : NatList) :
         (fun h => split.mpr (And.intro (h head (Or.inl rfl))
           (ih.mpr (fun m hm => h m (Or.inr hm)))))) s
 
+/-- Any two entries of the list at different positions are coprime. -/
+def PairwiseCoprime (s : NatList) : Prop :=
+  NatList.rec True (fun head tail prior =>
+    And (∀ m, Mem m tail → Eq (gcd head m) Nat.one) prior) s
+
 end NatList
 
 end Omega.Arithmetic
