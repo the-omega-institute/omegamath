@@ -56,6 +56,10 @@ def prod {B : Type v} {other : B → B → Prop} (H : GroupOps B other) :
   ⟨fun _ => ⟨G.zero, H.zero⟩, fun p q => ⟨G.add p.fst q.fst, H.add p.snd q.snd⟩,
     fun p => ⟨G.neg p.fst, H.neg p.snd⟩⟩
 
+/-- A function on the indices that pass a test, extended by zero to all indices. -/
+def extend {I : Type v} (T : I → Bool) (w : Subtype (fun i => Eq (T i) .true) → A) (i : I) : A :=
+  Bool.rec (motive := fun b => Eq (T i) b → A) (fun _ => G.zero) (fun h => w ⟨i, h⟩) (T i) rfl
+
 /-- The elements that are the double of some element. -/
 def IsDouble (a : A) : Prop := Exists (fun x => G.eqv a (G.add x x))
 
@@ -222,6 +226,32 @@ theorem quotient_isIso {B : Type v} {other : B → B → Prop} {H : GroupOps B o
       (fun x y r => compare (g x) (g y)
         (law'.trans (sect x) (law'.trans r (law'.symm (sect y))))))
     (And.intro hom.right (And.intro (fun a => compare (g (f a)) a (sect (f a))) sect))
+
+/-- On an index that passes the test, the extension has the given value. -/
+theorem extend_eqv {I : Type v} (T : I → Bool) (w : Subtype (fun i => Eq (T i) .true) → A)
+    (i : Subtype (fun i => Eq (T i) .true)) : G.eqv (G.extend T w i.val) (w i) :=
+  have value (b : Bool) (e : Eq (T i.val) b) (t : Eq b .true) :
+      G.eqv (Bool.rec (motive := fun b => Eq (T i.val) b → A) (fun _ => G.zero)
+        (fun h => w ⟨i.val, h⟩) b e) (w i) :=
+    Bool.rec (motive := fun b => ∀ e : Eq (T i.val) b, Eq b Bool.true →
+        G.eqv (Bool.rec (motive := fun b => Eq (T i.val) b → A) (fun _ => G.zero)
+          (fun h => w ⟨i.val, h⟩) b e) (w i))
+      (fun _ t => (Bool.ne_false_of_eq_true t rfl).elim) (fun _ _ => law.refl (w i)) b e t
+  value (T i.val) rfl i.property
+
+/-- Functions compared where a test succeeds are the functions on the indices passing the test:
+restriction is an isomorphism with extension by zero as inverse. -/
+theorem functionsOn_isIso {I : Type v} (T : I → Bool) :
+    (G.functionsOn (fun i => Eq (T i) .true)).IsIso
+      (G.pointwise (Subtype (fun i => Eq (T i) .true)))
+      (fun v i => v i.val) (G.extend T) :=
+  And.intro
+    (And.intro (fun _ _ h i => h i.val i.property)
+      (fun v w h i t => law.trans (law.extend_eqv T v ⟨i, t⟩)
+        (law.trans (h ⟨i, t⟩) (law.symm (law.extend_eqv T w ⟨i, t⟩)))))
+    (And.intro (fun _ _ _ => law.refl _)
+      (And.intro (fun v i t => law.extend_eqv T (fun i => v i.val) ⟨i, t⟩)
+        (law.extend_eqv T)))
 
 end CommLaws
 

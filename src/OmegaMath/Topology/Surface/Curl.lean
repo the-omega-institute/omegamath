@@ -126,6 +126,27 @@ theorem signedCurl_single (sign : E → Bool) (e : E) (x : A) (f : F) :
         (law.sum_same M.edges M.edges.test e
           (fun d => G.pick (M.test.same (M.target d) f) (G.signed (sign d) x)))))
 
+/-- Face functions that agree on a linked class have the same sum over it. -/
+theorem classSum_congr (faces : Enumeration F) (f : F) {v w : F → A}
+    (h : ∀ g, M.Linked f g → G.eqv (v g) (w g)) :
+    G.eqv (M.classSum G faces f v) (M.classSum G faces f w) :=
+  law.sum_congr _ (fun g => law.pick_congr_of (fun t => h g ((M.linkedTest_iff f g).mp t)))
+
+/-- The sum over a linked class is a homomorphism. -/
+theorem classSum_isHom (faces : Enumeration F) (f : F) :
+    (G.pointwise F).IsHom G (M.classSum G faces f) :=
+  And.intro (fun _ _ h => law.sum_congr _ (fun g => law.pick_congr _ (h g)))
+    (fun _ _ => law.trans (law.sum_congr _ (fun _ => law.pick_add _ _ _)) (law.sum_add _ _ _))
+
+/-- A homomorphism of the coefficients takes the sum over a linked class to the sum of the
+images. -/
+theorem map_classSum {B : Type x} {other : B → B → Prop} {H : GroupOps B other}
+    (law' : H.CommLaws) {a : A → B} (hom : G.IsHom H a) (faces : Enumeration F) (f : F)
+    (v : F → A) :
+    H.eqv (a (M.classSum G faces f v)) (M.classSum H faces f (fun g => a (v g))) :=
+  law'.trans (law.map_sum law' hom _ _)
+    (law'.sum_congr _ (fun g => law.map_pick law' hom _ (v g)))
+
 /-- Sums over a linked class kill curls. -/
 theorem classSum_curl (faces : Enumeration F) (c : E → A) (f : F) :
     G.eqv (M.classSum G faces f (M.curl G c)) G.zero :=

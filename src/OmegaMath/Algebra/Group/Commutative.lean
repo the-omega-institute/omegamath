@@ -176,6 +176,12 @@ theorem congr {a b : A} (h : G.eqv a b) : H.eqv (f a) (f b) := hom.left a b h
 /-- A homomorphism takes sums to sums. -/
 theorem map_add (a b : A) : H.eqv (f (G.add a b)) (H.add (f a) (f b)) := hom.right a b
 
+/-- The composition of two homomorphisms is a homomorphism. -/
+theorem comp {C : Type w} {third : C → C → Prop} {K : GroupOps C third} (laws : K.CommLaws)
+    {g : B → C} (hom' : H.IsHom K g) : G.IsHom K (fun a => g (f a)) :=
+  And.intro (fun _ _ h => hom'.congr (hom.congr h))
+    (fun a b => laws.trans (hom'.congr (hom.map_add a b)) (hom'.map_add (f a) (f b)))
+
 variable (law : G.CommLaws) (law' : H.CommLaws)
 include law law'
 

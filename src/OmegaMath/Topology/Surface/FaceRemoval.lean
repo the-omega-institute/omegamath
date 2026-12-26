@@ -59,12 +59,6 @@ theorem curl_relation_iff {B : Type x} {other : B → B → Prop} {H : GroupOps 
       (law'.sum_zero _ (fun e =>
         (law'.sub_eq_zero_iff _ _).mpr (h _ _ (.edge e) (c e)))))
 
-/-- The sum over a linked class is a homomorphism. -/
-theorem classSum_isHom (faces : Enumeration F) (f : F) :
-    (G.pointwise F).IsHom G (M.classSum G faces f) :=
-  And.intro (fun _ _ h => law.sum_congr _ (fun g => law.pick_congr _ (h g)))
-    (fun _ _ => law.trans (law.sum_congr _ (fun _ => law.pick_add _ _ _)) (law.sum_add _ _ _))
-
 /-- The edge functions whose curl vanishes off `S` form a subgroup. -/
 theorem closedOff_isSubgroup (S : F → Prop) : (G.pointwise E).IsSubgroup (M.ClosedOff G S) :=
   (law.pointwise E).preimage (law.pointwise F) (M.curl_isHom law)

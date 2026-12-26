@@ -5,7 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 prelude
 
-public import OmegaMath.Algebra.Group.Commutative
+public import OmegaMath.Algebra.Group.Constructions
 public import OmegaMath.Data.Enumeration
 
 /-!
@@ -36,6 +36,24 @@ def single {I : Type v} (T : EqTest I) (i : I) (a : A) : I → A := fun j => G.p
 /-- The sum of the values of `v` over the entries that pass a test. -/
 def sumWhere {I : Type v} (xs : List I) (p : I → Bool) (v : I → A) : A :=
   G.sum xs (fun i => G.pick (p i) (v i))
+
+/-- A subgroup contains the sums of its elements. -/
+theorem IsSubgroup.sum {G : GroupOps A relation} {P : A → Prop} (h : G.IsSubgroup P) {I : Type v} (xs : List I)
+    {v : I → A} (value : ∀ i, P (v i)) : P (G.sum xs v) :=
+  List.rec (motive := fun xs => P (G.sum xs v)) h.right.left
+    (fun i _ ih => h.right.right.left _ _ (value i) ih) xs
+
+/-- A subgroup contains the selected values of its elements. -/
+theorem IsSubgroup.pick {G : GroupOps A relation} {P : A → Prop} (h : G.IsSubgroup P) (b : Bool)
+    {a : A} (value : P a) :
+    P (G.pick b a) :=
+  Bool.rec (motive := fun b => P (G.pick b a)) h.right.left value b
+
+/-- A sum of functions is computed index by index. -/
+theorem sum_functionsOn {I : Type v} {J : Type w} (P : J → Prop) (xs : List I) (v : I → J → A)
+    (j : J) : Eq ((G.functionsOn P).sum xs v j) (G.sum xs (fun i => v i j)) :=
+  List.rec (motive := fun xs => Eq ((G.functionsOn P).sum xs v j) (G.sum xs (fun i => v i j))) rfl
+    (fun i _ ih => congrArg (G.add (v i j)) ih) xs
 
 namespace CommLaws
 
