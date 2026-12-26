@@ -7,6 +7,7 @@ prelude
 import all OmegaInit.Prelude
 
 public import OmegaMath.Computability.FiniteOrbit
+public import OmegaMath.Data.Option
 public import OmegaMath.Arithmetic.Monotone
 
 /-!
@@ -30,6 +31,8 @@ structure Machine (O : Type u) (S : Type v) where
   step : S → Prod O (Option S)
 
 namespace Machine
+
+open OptionCases
 
 /-! ### Unfolding a machine -/
 
@@ -62,17 +65,6 @@ def Productive {O : Type u} {S : Type v} (M : Machine O S) : Prop :=
 /-- The machine emits exactly the items `f 0, f 1, …` and never stops. -/
 def Reads {O : Type u} {S : Type v} (M : Machine O S) (f : Nat → O) : Prop :=
   ∀ k, Eq (M.readout k) (Option.some (f k))
-
-/-- A present option is not `none`. -/
-theorem some_ne_none {A : Type u} {a : A} (h : Eq (Option.some a) Option.none) : False :=
-  Eq.mp (congrArg (fun o => Option.rec (motive := fun _ => Prop) False (fun _ => True) o) h)
-    True.intro
-
-/-- An option is `none` or has an entry. -/
-theorem option_cases {A : Type u} (x : Option A) :
-    Or (Eq x Option.none) (Exists (fun a => Eq x (Option.some a))) :=
-  Option.rec (motive := fun x => Or (Eq x Option.none) (Exists (fun a => Eq x (Option.some a))))
-    (Or.inl rfl) (fun a => Or.inr (Exists.intro a rfl)) x
 
 private theorem map_eq_none_iff {A : Type u} {B : Type v} (g : A → B) (x : Option A) :
     Iff (Eq (Option.map g x) Option.none) (Eq x Option.none) :=
@@ -145,17 +137,6 @@ theorem reads_ofStream {O : Type u} (f : Nat → O) : (ofStream f).Reads f := fu
   congrArg (Option.map (ofStream f).output)
     (Nat.rec (motive := fun k => Eq ((ofStream f).state k) (Option.some k)) rfl
       (fun _ ih => congrArg (ofStream f).advance ih) k)
-
-/-- The entry of an option that is not `none`. -/
-def valueOf {A : Type u} (x : Option A) : Not (Eq x Option.none) → A :=
-  Option.rec (motive := fun x => Not (Eq x Option.none) → A) (fun h => False.elim (h rfl))
-    (fun a _ => a) x
-
-/-- An option that is not `none` consists of its entry. -/
-theorem some_valueOf {A : Type u} (x : Option A) :
-    ∀ h : Not (Eq x Option.none), Eq x (Option.some (valueOf x h)) :=
-  Option.rec (motive := fun x => ∀ h : Not (Eq x Option.none), Eq x (Option.some (valueOf x h)))
-    (fun h => False.elim (h rfl)) (fun _ _ => rfl) x
 
 /-- The sequence of items of a machine that never stops. -/
 def stream {O : Type u} {S : Type v} (M : Machine O S) (h : M.Productive) : Nat → O :=

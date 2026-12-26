@@ -26,7 +26,8 @@ noncomputable section
 namespace Omega.IntervalMachine
 
 open Omega FiniteRatio
-open Omega.Machine (reads_skip reads_pair reads_post reads_unique some_ne_none option_cases)
+open Omega.OptionCases (some_ne_none option_cases)
+open Omega.Machine (reads_skip reads_pair reads_post reads_unique)
 
 /-! ### Finitely many states -/
 
@@ -188,15 +189,7 @@ theorem isDyadic_neg {S : Type u} {M : Machine RatioInterval S} (h : IsDyadic M)
 /-- Negatives of overlapping machines overlap, and conversely. -/
 theorem overlap_neg_iff {S : Type u} {T : Type v} {M : Machine RatioInterval S}
     {N : Machine RatioInterval T} : Iff (Overlap (neg M) (neg N)) (Overlap M N) :=
-  have step := fun k =>
-    Eq.subst (motive := fun x => Iff (Machine.Matches RatioInterval.Overlap x
-        ((neg N).readout k)) (Machine.Matches RatioInterval.Overlap (M.readout k) (N.readout k)))
-      (Machine.readout_post RatioInterval.neg M k).symm
-      (Eq.subst (motive := fun y => Iff (Machine.Matches RatioInterval.Overlap _ y)
-          (Machine.Matches RatioInterval.Overlap (M.readout k) (N.readout k)))
-        (Machine.readout_post RatioInterval.neg N k).symm
-        (Machine.matches_map_iff (fun _ _ => RatioInterval.overlap_neg_iff) _ _))
-  Iff.intro (fun h k => (step k).mp (h k)) (fun h k => (step k).mpr (h k))
+  Machine.agree_post_iff (fun _ _ => RatioInterval.overlap_neg_iff)
 
 /-! ### Sums -/
 
@@ -220,19 +213,17 @@ theorem isDyadic_add {S : Type u} {T : Type v} {M : Machine RatioInterval S}
     (And.intro (reads_add hI.left hJ.left)
       (RatioInterval.Sequence.isDyadic_add hI.right hJ.right))))
 
-/-- Sums of overlapping machines overlap, for all machines that never stop. -/
+/-- Sums of overlapping machines overlap. The machines may stop, and nothing is assumed about their
+intervals. -/
 theorem overlap_add {S : Type u} {T : Type v} {S' : Type w} {T' : Type z}
     {M : Machine RatioInterval S} {M' : Machine RatioInterval S'} {N : Machine RatioInterval T}
-    {N' : Machine RatioInterval T'} (hM : M.Productive) (hM' : M'.Productive)
-    (hN : N.Productive) (hN' : N'.Productive) (h : Overlap M M') (g : Overlap N N') :
+    {N' : Machine RatioInterval T'} (h : Overlap M M') (g : Overlap N N') :
     Overlap (add M N) (add M' N') :=
-  have m := M.reads_stream hM
-  have m' := M'.reads_stream hM'
-  have n := N.reads_stream hN
-  have n' := N'.reads_stream hN'
-  (overlap_iff_of_reads (reads_add m n) (reads_add m' n')).mpr (fun k =>
-    RatioInterval.overlap_add ((overlap_iff_of_reads m m').mp h k.succ)
-      ((overlap_iff_of_reads n n').mp g k.succ))
+  Machine.agree_pair (E := RatioInterval.Overlap) (F := RatioInterval.Overlap)
+    (G := RatioInterval.Overlap) (op := RatioInterval.add) (op' := RatioInterval.add)
+    (fun _ _ _ _ a b => RatioInterval.overlap_add a b)
+    (Machine.agree_skip h Nat.one)
+    (Machine.agree_skip g Nat.one)
 
 /-! ### Products -/
 
@@ -262,6 +253,18 @@ theorem isDyadic_mul {S : Type u} {T : Type v} {M : Machine RatioInterval S}
     (And.intro (reads_mul s t hI.left hJ.left)
       (RatioInterval.Sequence.isDyadic_mul hI.right hJ.right (hs _ (hI.left t.succ))
         (ht _ (hJ.left s.succ))))))
+
+/-- Products of overlapping machines overlap if both use the same exponents. The machines may stop,
+and nothing is assumed about their intervals. -/
+theorem overlap_mul_same_levels {S : Type u} {T : Type v} {S' : Type w} {T' : Type z}
+    {M : Machine RatioInterval S} {M' : Machine RatioInterval S'} {N : Machine RatioInterval T}
+    {N' : Machine RatioInterval T'} (s t : Nat) (h : Overlap M M') (g : Overlap N N') :
+    Overlap (mul s t M N) (mul s t M' N') :=
+  Machine.agree_pair (E := RatioInterval.Overlap) (F := RatioInterval.Overlap)
+    (G := RatioInterval.Overlap) (op := RatioInterval.mul) (op' := RatioInterval.mul)
+    (fun _ _ _ _ a b => RatioInterval.overlap_mul a b)
+    (Machine.agree_skip h t.succ)
+    (Machine.agree_skip g s.succ)
 
 /-- Products of overlapping machines overlap, even if different exponents are used for the two
 products. In particular the choice of the exponents does not matter. -/

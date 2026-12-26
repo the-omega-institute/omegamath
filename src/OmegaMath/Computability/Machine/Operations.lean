@@ -22,7 +22,7 @@ noncomputable section
 
 namespace Omega.Machine
 
-open Omega
+open Omega OptionCases
 
 /-! ### One machine -/
 

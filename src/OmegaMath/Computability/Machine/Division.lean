@@ -23,7 +23,7 @@ noncomputable section
 
 namespace Omega.Machine
 
-open Omega Arithmetic
+open Omega OptionCases Arithmetic
 
 /-- The machine of repeated division by `B`, started in `N`. In the state `q` it emits `q mod B`,
 and stops if `q / B` is zero, or hands over `q / B`. -/
@@ -90,31 +90,43 @@ private theorem quotient_one (n : Nat) : Eq (divMod n Nat.one).quotient n :=
 private theorem quotient_zero (n : Nat) : Eq (divMod n Nat.zero).quotient Nat.zero :=
   Nat.rec (motive := fun n => Eq (divMod n Nat.zero).quotient Nat.zero) rfl (fun _ ih => ih) n
 
-/-- **The base one is the only exception.** Repeated division by `B` stops from every start exactly
-when `B` is not one. Division by one never changes a positive state, and division by zero has the
+/-- **When repeated division stops.** Started in `N`, repeated division by `B` stops exactly when
+`B` is not one or `N` is zero. Division by one never changes a state, and division by zero has the
 quotient zero here. -/
+theorem division_stops_from_iff (B N : Nat) :
+    Iff (Exists (fun k => Eq ((division B N).readout k) Option.none))
+      (Or (Not (Eq B Nat.one)) (Eq N Nat.zero)) :=
+  have at_one : ∀ {k}, Eq B Nat.one → Eq (limbQuotient B N k) N := fun {k} e =>
+    Eq.subst (motive := fun B => Eq (limbQuotient B N k) N) e.symm
+      (Nat.rec (motive := fun k => Eq (limbQuotient Nat.one N k) N) rfl
+        (fun _ ih => (quotient_one _).trans ih) k)
+  have stops : Eq (limbQuotient B N Nat.one) Nat.zero →
+      Exists (fun k => Eq ((division B N).readout k) Option.none) := fun z =>
+    Exists.intro Nat.one ((state_division B N Nat.one).elim
+      (fun g => g.left.elim (fun e => False.elim (Nat.succ_ne_zero Nat.zero e))
+        (fun p => False.elim (Arithmetic.ne_of_lt p z.symm)))
+      (fun g => congrArg (Option.map (division B N).output) g.right))
+  Iff.intro
+    (fun h => h.elim (fun k hk => (state_division B N k).elim
+      (fun g => False.elim (some_ne_none (g.right.symm.trans
+        (((division B N).readout_eq_none_iff k).mp hk))))
+      (fun g => natEq_cases B Nat.one (fun _ => Or (Not (Eq B Nat.one)) (Eq N Nat.zero))
+        (fun e => Or.inr ((at_one e).symm.trans g.left.right)) Or.inl)))
+    (fun h => h.elim
+      (fun ne => (Nat.lt_or_ge Nat.one B).elim
+        (fun big => Exists.intro _ ((readout_division big N _).right (Nat.le_refl _)))
+        (fun small => stops (Eq.subst (motive := fun B => Eq (limbQuotient B N Nat.one) Nat.zero)
+          (Nat.le_antisymm (Nat.le_of_lt_succ (Arithmetic.lt_of_le_of_ne small ne))
+            (Nat.zero_le B)).symm (quotient_zero N))))
+      (fun z => stops (Eq.subst (motive := fun N => Eq (limbQuotient B N Nat.one) Nat.zero) z.symm
+        rfl)))
+
+/-- Repeated division by `B` stops from every start exactly when `B` is not one. -/
 theorem division_stops_iff (B : Nat) :
     Iff (∀ N, Exists (fun k => Eq ((division B N).readout k) Option.none)) (Not (Eq B Nat.one)) :=
   Iff.intro
-    (fun h e => (h Nat.one).elim (fun k hk =>
-      have constant : Eq (limbQuotient B Nat.one k) Nat.one :=
-        Eq.subst (motive := fun B => Eq (limbQuotient B Nat.one k) Nat.one) e.symm
-          (Nat.rec (motive := fun k => Eq (limbQuotient Nat.one Nat.one k) Nat.one) rfl
-            (fun _ ih => (quotient_one _).trans ih) k)
-      (state_division B Nat.one k).elim
-        (fun g => some_ne_none (g.right.symm.trans
-          (((division B Nat.one).readout_eq_none_iff k).mp hk)))
-        (fun g => Nat.succ_ne_zero Nat.zero (constant.symm.trans g.left.right))))
-    (fun h N => (Nat.lt_or_ge Nat.one B).elim
-      (fun big => Exists.intro _ ((readout_division big N _).right (Nat.le_refl _)))
-      (fun small =>
-        have zero : Eq B Nat.zero := Nat.le_antisymm
-          (Nat.le_of_lt_succ (Arithmetic.lt_of_le_of_ne small h)) (Nat.zero_le B)
-        Exists.intro Nat.one ((state_division B N Nat.one).elim
-          (fun g => g.left.elim (fun e => False.elim (Nat.succ_ne_zero Nat.zero e))
-            (fun p => False.elim (Arithmetic.ne_of_lt p (Eq.subst
-              (motive := fun B => Eq Nat.zero (limbQuotient B N Nat.one)) zero.symm
-              (quotient_zero N).symm))))
-          (fun g => congrArg (Option.map (division B N).output) g.right))))
+    (fun h => ((division_stops_from_iff B Nat.one).mp (h Nat.one)).elim (fun ne => ne)
+      (fun z => False.elim (Nat.succ_ne_zero Nat.zero z)))
+    (fun h N => (division_stops_from_iff B N).mpr (Or.inl h))
 
 end Omega.Machine

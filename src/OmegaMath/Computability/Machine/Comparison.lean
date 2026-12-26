@@ -6,7 +6,7 @@ module
 prelude
 import all OmegaInit.Prelude
 
-public import OmegaMath.Computability.Machine
+public import OmegaMath.Computability.Machine.Operations
 
 /-!
 Omega original.
@@ -14,7 +14,7 @@ Omega original.
 Comparison of machines by their items at every index. Two machines agree exactly when some
 relation between their states is kept by both steps. A map of states that commutes with the steps
 keeps the readout, and the readout is the only way to send states to sequences that respects the
-steps.
+steps. The operations on machines keep agreement, also for machines that stop.
 -/
 
 noncomputable section
@@ -23,7 +23,7 @@ noncomputable section
 
 namespace Omega.Machine
 
-open Omega
+open Omega OptionCases
 
 /-! ### Agreement at every index -/
 
@@ -254,5 +254,72 @@ theorem unfoldsForever_unique {O : Type u} {S : Type v} {M : Machine O S} {φ ψ
     (k : Nat) : Eq (φ s k) (ψ s k) :=
   have e := reads_stream (M.startAt s) p k
   (readout_of_unfoldsForever h k s _ e).trans (readout_of_unfoldsForever g k s _ e).symm
+
+/-! ### Operations keep agreement -/
+
+/-- Applying `f` and `g` to the items turns agreement for `E` into agreement for `F`, and back, if
+`F (f a) (g b)` is equivalent to `E a b`. -/
+theorem agree_post_iff {O : Type u} {P : Type v} {O' : Type u'} {P' : Type v'} {S : Type w}
+    {T : Type z} {E : O → P → Prop} {F : O' → P' → Prop} {f : O → O'} {g : P → P'}
+    (e : ∀ a b, Iff (F (f a) (g b)) (E a b)) {M : Machine O S} {N : Machine P T} :
+    Iff (Agree F (post f M) (post g N)) (Agree E M N) :=
+  have step := fun k =>
+    Eq.subst (motive := fun x => Iff (Matches F x ((post g N).readout k))
+        (Matches E (M.readout k) (N.readout k))) (readout_post f M k).symm
+      (Eq.subst (motive := fun y => Iff (Matches F (Option.map f (M.readout k)) y)
+          (Matches E (M.readout k) (N.readout k))) (readout_post g N k).symm
+        (matches_map_iff e _ _))
+  Iff.intro (fun h k => (step k).mp (h k)) (fun h k => (step k).mpr (h k))
+
+private theorem readout_skip_stopped {O : Type u} {S : Type v} (M : Machine O S) {m : Nat}
+    (e : Eq (M.readout m) Option.none) (k : Nat) :
+    Eq ((skip m M).readout k) (M.readout k) :=
+  congrArg (fun x : Option S => (M.startAt (x.getD M.start)).readout k)
+    ((M.readout_eq_none_iff m).mp e)
+
+/-- Machines that agree still agree after both start `m` steps later. They have stopped before `m`
+together or not at all, so either both starts move or both stay. -/
+theorem agree_skip {O : Type u} {P : Type v} {S : Type w} {T : Type z} {E : O → P → Prop}
+    {M : Machine O S} {N : Machine P T} (h : Agree E M N) (m : Nat) :
+    Agree E (skip m M) (skip m N) :=
+  have transport : ∀ {x x' : Option O} {y y' : Option P}, Eq x' x → Eq y' y →
+      Matches E x y → Matches E x' y' := fun {x _ _ y'} ex ey r =>
+    Eq.subst (motive := fun x => Matches E x y') ex.symm
+      (Eq.subst (motive := Matches E x) ey.symm r)
+  (option_cases (M.readout m)).elim
+    (fun e => (option_cases (N.readout m)).elim
+      (fun e' k => transport (readout_skip_stopped M e k) (readout_skip_stopped N e' k) (h k))
+      (fun e' => e'.elim (fun _ hb => False.elim (transport e.symm hb.symm (h m)))))
+    (fun e => e.elim (fun _ ha => (option_cases (N.readout m)).elim
+      (fun e' => False.elim (transport ha.symm e'.symm (h m)))
+      (fun e' => e'.elim (fun _ hb k => transport
+        (readout_skip M (fun z => some_ne_none (ha.symm.trans z)) k)
+        (readout_skip N (fun z => some_ne_none (hb.symm.trans z)) k) (h (k.add m))))))
+
+private theorem matches_both {A : Type u} {A' : Type u'} {B : Type v} {B' : Type v'} {C : Type w}
+    {C' : Type w'} {E : A → A' → Prop} {F : B → B' → Prop} {G : C → C' → Prop} {op : A → B → C}
+    {op' : A' → B' → C'} (e : ∀ a a' b b', E a a' → F b b' → G (op a b) (op' a' b'))
+    (x : Option A) (x' : Option A') (y : Option B) (y' : Option B') (h : Matches E x x')
+    (g : Matches F y y') : Matches G (both op x y) (both op' x' y') :=
+  matches_mono (R := E) (E := G) (f := fun a => Option.map (op a) y)
+    (g := fun a => Option.map (op' a) y') (fun a a' r =>
+      Eq.subst (motive := fun z => Matches G z (Option.map (op' a') y')) (map_eq_rec (op a) y).symm
+        (Eq.subst (motive := Matches G _) (map_eq_rec (op' a') y').symm
+          (matches_mono (R := F) (E := G) (f := fun b => Option.some (op a b))
+            (g := fun b => Option.some (op' a' b)) (fun b b' r' => e a a' b b' r r') y y' g)))
+    x x' h
+
+/-- Pairs of agreeing machines agree, for operations that turn related items into related items. The
+machines may stop. -/
+theorem agree_pair {O : Type u} {O' : Type u'} {P : Type v} {P' : Type v'} {Q : Type w}
+    {Q' : Type w'} {S : Type x} {S' : Type x'} {T : Type y} {T' : Type y'} {E : O → O' → Prop}
+    {F : P → P' → Prop} {G : Q → Q' → Prop} {op : O → P → Q} {op' : O' → P' → Q'}
+    (e : ∀ a a' b b', E a a' → F b b' → G (op a b) (op' a' b')) {M : Machine O S}
+    {M' : Machine O' S'} {N : Machine P T} {N' : Machine P' T'} (h : Agree E M M')
+    (g : Agree F N N') : Agree G (pair op M N) (pair op' M' N') := fun k =>
+  Eq.subst (motive := fun x => Matches G x ((pair op' M' N').readout k))
+    (readout_pair op M N k).symm
+    (Eq.subst (motive := Matches G _) (readout_pair op' M' N' k).symm
+      (matches_both e _ _ _ _ (h k) (g k)))
 
 end Omega.Machine
