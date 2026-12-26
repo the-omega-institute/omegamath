@@ -27,7 +27,9 @@ include law
 
 /-- The image of a map `P` is the image of some idempotent map exactly when there is a family
 `x` with `a * x * a = a` on every axis, where `a` is the multiplier of `P`. Narrowing: the
-family `x` is one function on the axes, not a separate existence claim for each axis. -/
+family `x` is one function on the axes, not a separate existence claim for each axis. In return
+no premise on the axes is needed; for the form with a separate `x` on each axis see
+`exists_idempotent_range_iff_axiswise`. -/
 theorem exists_idempotent_range_iff (P : AxisAffine ι A) :
     Iff (Exists fun E : AxisAffine ι A => And (Idempotent R E) (SameRange R E P))
       (Exists fun x : ι → A =>
@@ -73,9 +75,11 @@ theorem exists_idempotent_range_iff (P : AxisAffine ι A) :
               (law.symm_trans (law.mul_assoc _ _ _)
                 (law.trans (law.mul_right (cancel i) _) (law.zero_mul _))))))))))
 
-/-- If elements of the ring can be chosen on all axes at once, in particular for finitely many
-axes, the image of `P` is the image of some idempotent map exactly when on every axis there is
-an `x` with `a * x * a = a`. -/
+/-- If elements of the ring can be chosen on all axes at once, the image of `P` is the image of
+some idempotent map exactly when on every axis there is an `x` with `a * x * a = a`. Here each
+axis has its own existence claim, and the premise `AxisChoice` joins them into the one function
+that `exists_idempotent_range_iff` asks for. Finitely many axes supply the premise, by
+`FiniteIndex.axisChoice` and `AxisChoice.of_retract`. -/
 theorem exists_idempotent_range_iff_axiswise (choice : AxisChoice ι A) (P : AxisAffine ι A) :
     Iff (Exists fun E : AxisAffine ι A => And (Idempotent R E) (SameRange R E P))
       (∀ i, Exists fun x : A => R.eqv (R.mul (R.mul (P.mult i) x) (P.mult i)) (P.mult i)) :=

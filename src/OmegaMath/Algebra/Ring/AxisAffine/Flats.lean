@@ -144,6 +144,22 @@ theorem mem_range_iff_onFlat {P : AxisAffine ι A} (hP : Idempotent R P) {J : ι
     (fun h i => boolCases (J i) (kept i)
       (fun yes => law.trans_symm (pinned i yes) (h i yes))))
 
+/-- When zero and one are the only idempotent elements, the image of an idempotent map consists of
+the points with the value of the shift prescribed on every axis where the multiplier is zero.
+The prescribed axes are given here by a predicate, so no Boolean marking is needed and any family
+of axes is allowed. This is the half of `range_bijOn_axis_flats_iff_marked` that says that images
+are flats, with a predicate in place of the Boolean function. Going back, from a set of axes to an
+idempotent map, needs that function: hence the marking on the right of
+`range_bijOn_axis_flats_iff_marked` and the premise `ZeroOneMarked` of
+`range_bijOn_axis_flats_iff`. -/
+theorem mem_range_iff_of_mult_zero (h : R.OnlyTrivialIdempotents) {P : AxisAffine ι A}
+    (hP : Idempotent R P) (x : ι → A) : Iff (InRange R P x)
+      (∀ i, R.eqv (P.mult i) R.zero → R.eqv (x i) (P.shift i)) :=
+  Iff.trans (mem_range_act_iff law hP x) (Iff.intro
+    (fun g i zero => law.symm_trans (g i) (act_of_pin law zero x))
+    (fun g i => Or.elim (keeps_or_pins law h hP i) (fun keep => keep.right x)
+      (fun pinned => law.trans_symm (pinned.right x) (g i pinned.left))))
+
 /-- The multipliers of a pinning map are marked by the pinned axes. -/
 theorem pin_splits (J : ι → Bool) (c : ι → A) : Splits R (pin R J c).mult J := fun _ =>
   And.intro
@@ -173,8 +189,12 @@ theorem mem_range_pin_iff (J : ι → Bool) (c x : ι → A) :
       (fun h i yes => law.trans_symm (h i yes) (value i yes)))
 
 /-- Taking the image is a bijection from the idempotent maps to the coordinate flats exactly
-when every family of idempotent elements, one on each axis, has a Boolean marking that tells
-which entries are zero and which are one. -/
+when every family of idempotent elements, one on each axis, has a Boolean marking: a function
+from the axes to the Booleans such that the entry is zero where it is true and one where it is
+false. No premise on the ring or on the axes is needed. The right side is this marking property,
+not only that zero and one are the only idempotent elements: it implies the latter when there is
+an axis, and `range_bijOn_axis_flats_iff` gives the converse under the premise `ZeroOneMarked`.
+The prescribed axes of a flat are given by a function to the Booleans. -/
 theorem range_bijOn_axis_flats_iff_marked : Iff (RangeBijOnFlats R ι)
     (∀ a : ι → A, (∀ i, R.IsIdempotent (a i)) → Exists (Splits R a)) :=
   Iff.intro
