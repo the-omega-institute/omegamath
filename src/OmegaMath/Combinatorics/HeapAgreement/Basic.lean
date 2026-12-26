@@ -151,7 +151,8 @@ def switch {m : Nat} (Q : FixedWord m.succ → FixedWord m.succ) (x : FixedWord 
 
 /-- Whether the lower words `x`, `y`, `z` agree under `q` and the bit passed upwards is the
 one that the lift `Q` needs. -/
-def liftAgrees {m : Nat} (q : FixedWord m → FixedWord m) (Q : FixedWord m.succ → FixedWord m.succ)
+def liftAgrees {m : Nat} (q : FixedWord m → FixedWord m)
+    (Q : FixedWord m.succ → FixedWord m.succ)
     (x y z : FixedWord m) : Bool :=
   Bool.and (agrees q x y z) (Bool.not (bitXor (passed x y z) (fourXor (switch Q) x y z)))
 
@@ -221,7 +222,8 @@ theorem agrees_cons {m : Nat} {q : FixedWord m → FixedWord m}
   have left : Eq (Q (heap (cons a x) (cons b y) (cons c z)))
       (cons (bitXor s (switch Q v)) (q v)) := lift_cons h sep s v
   have right : Eq (labelXor Q (cons a x) (cons b y) (cons c z))
-      (FixedWord.xor (FixedWord.xor (cons (bitXor a (switch Q x)) (q x)) (cons (bitXor b (switch Q y)) (q y)))
+      (FixedWord.xor (FixedWord.xor (cons (bitXor a (switch Q x)) (q x))
+        (cons (bitXor b (switch Q y)) (q y)))
         (cons (bitXor c (switch Q z)) (q z))) :=
     (congrArg (fun u => FixedWord.xor (FixedWord.xor u _) _) (lift_cons h sep a x)).trans
       ((congrArg (fun u => FixedWord.xor (FixedWord.xor _ u) _) (lift_cons h sep b y)).trans
