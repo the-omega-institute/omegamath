@@ -125,7 +125,8 @@ def oneActionCost (charge : S → Int) (state : S) (_ : Unit) : Int := charge st
 /-- The two unit readings agree. -/
 def matchesUnit (_ _ : Unit) : Bool := Bool.true
 
-private theorem orbit_shift (step : S → S) (start : S) (n : Nat) :
+/-- The first step can be separated from the rest of the orbit. -/
+theorem orbit_shift (step : S → S) (start : S) (n : Nat) :
     Eq (orbit step (step start) n) (orbit step start n.succ) :=
   Nat.rec (motive := fun n => Eq (orbit step (step start) n) (orbit step start n.succ))
     rfl (fun _ ih => congrArg step ih) n
@@ -224,14 +225,16 @@ theorem oneAction_replay_gap_before_joint_return
                 (And.intro (replay_oneActionArchive step charge k right)
                   ((replay_gap leftRun rightRun).trans found.right.right))))))))
 
-private theorem two_sided {x y t : Int} (h : And ((x.sub y).le t) ((y.sub x).le t)) :
+/-- Two one-sided bounds on the differences give a two-sided bound. -/
+theorem two_sided {x y t : Int} (h : And ((x.sub y).le t) ((y.sub x).le t)) :
     And (t.neg.le (x.sub y)) ((x.sub y).le t) :=
   have moved : Eq (t.sub (y.sub x)) ((x.sub y).sub t.neg) :=
     (congrArg t.add (Int.neg_sub y x)).trans
       ((Int.add_comm t (x.sub y)).trans (congrArg (x.sub y).add (Int.neg_neg t).symm))
   And.intro (Eq.subst (motive := Int.NonNeg) moved h.right) h.left
 
-private theorem two_sided_back {x y t : Int} (h : And (t.neg.le (x.sub y)) ((x.sub y).le t)) :
+/-- A two-sided bound gives bounds on both differences. -/
+theorem two_sided_back {x y t : Int} (h : And (t.neg.le (x.sub y)) ((x.sub y).le t)) :
     And ((x.sub y).le t) ((y.sub x).le t) :=
   have moved : Eq ((x.sub y).sub t.neg) (t.sub (y.sub x)) :=
     (congrArg (x.sub y).add (Int.neg_neg t)).trans
