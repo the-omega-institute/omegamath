@@ -129,11 +129,14 @@ theorem equivalent_iff_coordinates (p q : PythSpinor) :
       (toCross p.num.y q.num.y h.right.right.left)
       (toCross p.num.z q.num.z h.right.right.right))
 
-private theorem mul_radius (p q : PythSpinor) :
+/-- The radius of a product is the product of the radii. -/
+theorem mul_radius (p q : PythSpinor) :
     Eq (p.mul q).radius (p.radius.mul q.radius) :=
   (IntRatio.nat_denominator_mul p.radiusPred q.radiusPred).symm
 
-private theorem equivalent_of_scaled (p q : PythSpinor) (k : Nat)
+/-- Scaling the numerator and the radius by the same natural number keeps the represented
+quaternion. -/
+theorem equivalent_of_scaled (p q : PythSpinor) (k : Nat)
     (num : Eq p.num (scale (Int.ofNat k) q.num))
     (den : Eq p.radius (q.radius.mul k)) : Equivalent p q :=
   (congrArg (scale (Int.ofNat q.radius)) num).trans
