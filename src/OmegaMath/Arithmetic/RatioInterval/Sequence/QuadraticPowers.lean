@@ -289,34 +289,29 @@ theorem abs_width_interval (k : Nat) :
     Equivalent (interval D a b k).width.abs (interval D a b k).width :=
   FiniteRatio.abs_of_nonneg (FiniteRatio.sub_nonneg_iff.mpr (ordered_interval k))
 
-/-- If `c = D b² - a²` is at most `2ab` and at most `4a²`, the width at level `k` is at most
-`2^-k`. -/
-private theorem isDyadic_of_le (hab : Nat.le c ((a.add a).mul b))
-    (haa : Nat.le c ((a.add a).mul (a.add a))) : IsDyadic (interval D a b) :=
-  let s := a.add a
-  let R := (s.mul s).add c
+/-- With `c = D b² - a² > 0`, the intervals reach the dyadic rate exactly when `c ≤ 2ab` and
+`c² ≤ ab (4a² + c)`, which are the bounds for the first two widths. -/
+theorem isDyadic_interval_iff_bounds : Iff (IsDyadic (interval D a b))
+    (And (Nat.le c ((a.add a).mul b))
+      (Nat.le (c.mul c) ((a.mul b).mul (((a.add a).mul (a.add a)).add c)))) :=
   let two := Nat.one.succ
-  IsDyadic.mk ordered_interval (nested_interval h ha hc) (fun k =>
-    let Q := (approximant D a b k).denominator.mul (approximant D a b k.succ).denominator
-    have base : Nat.le (c.mul two) R :=
-      Eq.subst (motive := fun x => Nat.le x R) (Nat.mul_two c).symm (Nat.add_le_add_right haa c)
-    have product : Eq ((b.mul (c.pow k.succ)).mul (two.pow k))
-        ((b.mul c).mul ((c.mul two).pow k)) :=
-      (congrArg (fun x : Nat => (b.mul x).mul (two.pow k)) (Nat.mul_comm (c.pow k) c)).trans
-        ((congrArg (fun x : Nat => x.mul (two.pow k)) (Nat.mul_assoc b c (c.pow k)).symm).trans
-          ((Nat.mul_assoc (b.mul c) (c.pow k) (two.pow k)).trans
-            (congrArg (b.mul c).mul (Nat.mul_pow c two k).symm)))
-    have small : Nat.le ((b.mul (c.pow k.succ)).mul (two.pow k)) (Nat.one.mul Q) :=
-      Eq.subst (motive := fun x => Nat.le x (Nat.one.mul Q)) product.symm
-        (Eq.subst (motive := Nat.le _) (Nat.one_mul Q).symm
-          (Nat.le_trans (Nat.mul_le_mul (Nat.mul_le_mul_left b hab) (Nat.pow_le_pow_left base k))
-            (Eq.subst (motive := fun x => Nat.le (x.mul (R.pow k)) Q)
-              (Nat.mul_left_comm b s b).symm
-              (Arithmetic.QuadraticPowers.sharp_denominator_modulus D a b c h k).left)))
-    FiniteRatio.le_congr (equivalent_symm (equivalent_trans (abs_width_interval k)
-        (width_interval h ha hc k))) (equivalent_refl _)
-      ((natDiv_le_iff (Arithmetic.mul_pos (q_pos h ha hc k) (q_pos h ha hc k.succ))
-        (Nat.two_pow_pos k)).mpr small))
+  let Q := fun k : Nat =>
+    (approximant D a b k).denominator.mul (approximant D a b k.succ).denominator
+  have level : ∀ k : Nat, Iff (Le (interval D a b k).width.abs (dyadic k))
+      (Nat.le ((b.mul (c.pow k.succ)).mul (two.pow k)) (Q k)) := fun k =>
+    have e := equivalent_trans (abs_width_interval k) (width_interval h ha hc k)
+    have cross : Iff (Le (natDiv (b.mul (c.pow k.succ)) (Q k)) (dyadic k))
+        (Nat.le ((b.mul (c.pow k.succ)).mul (two.pow k)) (Q k)) :=
+      Eq.subst (motive := fun x => Iff (Le (natDiv (b.mul (c.pow k.succ)) (Q k)) (dyadic k))
+          (Nat.le ((b.mul (c.pow k.succ)).mul (two.pow k)) x)) (Nat.one_mul (Q k))
+        (natDiv_le_iff (Arithmetic.mul_pos (q_pos h ha hc k) (q_pos h ha hc k.succ))
+          (Nat.two_pow_pos k))
+    (Iff.intro (fun g => FiniteRatio.le_congr e (equivalent_refl _) g)
+      (fun g => FiniteRatio.le_congr (equivalent_symm e) (equivalent_refl _) g)).trans cross
+  have all := Arithmetic.QuadraticPowers.halving_iff D a b c h ha hc
+  Iff.intro (fun g => all.mp (fun k => (level k).mp (g.rate k)))
+    (fun g => IsDyadic.mk ordered_interval (nested_interval h ha hc)
+      (fun k => (level k).mpr (all.mpr g k)))
 
 omit hc in
 /-- For `D ≥ 2` the bound `D b² - a² ≤ 2ab` gives `b ≤ 2a`. -/
@@ -339,26 +334,18 @@ private theorem le_double (hD : Nat.le Nat.one.succ D) (hab : Nat.le c ((a.add a
 `c ≤ 2ab`. -/
 theorem isDyadic_interval_iff (hD : Nat.le Nat.one.succ D) :
     Iff (IsDyadic (interval D a b)) (Nat.le c ((a.add a).mul b)) :=
-  have hb := Arithmetic.QuadraticPowers.second_pos D a b c h hc
-  Iff.intro
-    (fun g =>
-      let Q := (approximant D a b Nat.zero).denominator.mul (approximant D a b Nat.one).denominator
-      have first : Le (natDiv (b.mul (c.pow Nat.one)) Q) (dyadic Nat.zero) :=
-        FiniteRatio.le_congr (equivalent_trans (abs_width_interval Nat.zero)
-          (width_interval h ha hc Nat.zero)) (equivalent_refl _) (g.rate Nat.zero)
-      have cross : Nat.le ((b.mul (c.pow Nat.one)).mul Nat.one) (Nat.one.mul Q) :=
-        (natDiv_le_iff (Arithmetic.mul_pos (q_pos h ha hc Nat.zero) (q_pos h ha hc Nat.one))
-          (Nat.two_pow_pos Nat.zero)).mp first
-      have plain : Nat.le (b.mul c) (b.mul ((b.mul a).add (a.mul b))) :=
-        Eq.subst (motive := fun x => Nat.le (b.mul x) _) (Nat.pow_one c)
-          (Eq.subst (motive := fun x => Nat.le x _) (Nat.mul_one _)
-            (Eq.subst (motive := Nat.le _) (Nat.one_mul Q) cross))
-      Eq.subst (motive := Nat.le c)
-        ((congrArg (fun x : Nat => x.add (a.mul b)) (Nat.mul_comm b a)).trans
-          (Nat.add_mul a a b).symm)
-        (Nat.le_of_mul_le_mul_left plain hb))
-    (fun hab => isDyadic_of_le h ha hc hab
-      (Nat.le_trans hab (Nat.mul_le_mul_left (a.add a) (le_double h ha hD hab))))
+  let s := a.add a
+  have bounds := isDyadic_interval_iff_bounds h ha hc
+  Iff.intro (fun g => (bounds.mp g).left) (fun hab => bounds.mpr (And.intro hab
+    (have square : Nat.le c (s.mul s) :=
+      Nat.le_trans hab (Nat.mul_le_mul_left s (le_double h ha hD hab))
+    have twice : Eq (c.mul (s.mul b)) (((a.mul b).mul c).add ((a.mul b).mul c)) :=
+      (Nat.mul_comm c (s.mul b)).trans ((congrArg (fun x : Nat => x.mul c)
+        (Nat.add_mul a a b)).trans (Nat.add_mul (a.mul b) (a.mul b) c))
+    Nat.le_trans (Nat.mul_le_mul_left c hab)
+      (Eq.subst (motive := fun x => Nat.le x _) twice.symm
+        (Eq.subst (motive := Nat.le _) (Nat.mul_add (a.mul b) (s.mul s) c).symm
+          (Nat.add_le_add_right (Nat.mul_le_mul_left (a.mul b) square) _))))))
 
 /-! ### Squares -/
 
@@ -502,6 +489,54 @@ theorem square_denominator_le_of_mem (hD : ∀ q : Nat, Not (Eq (q.mul q) D)) {k
       (fun g => Or.inr (square_room_above ((natDiv_le_iff hn (hq hi)).mp high) g e.above))))))
 
 end
+
+/-- `z (x + c) < c²` when `z = y + u`, `c = y + z = x + v` and `u x < y v`. -/
+private theorem product_lt {x y z c u v : Nat} (hz : Eq (y.add u) z) (hc : Eq (y.add z) c)
+    (hx : Eq (x.add v) c) (small : Nat.lt (u.mul x) (y.mul v)) :
+    Nat.lt (z.mul (x.add c)) (c.mul c) :=
+  have inner : Nat.lt (z.mul x) (y.mul c) :=
+    Eq.subst (motive := fun t => Nat.lt t (y.mul c))
+      ((Nat.add_mul y u x).symm.trans (congrArg (fun t : Nat => t.mul x) hz))
+      (Eq.subst (motive := Nat.lt ((y.mul x).add (u.mul x)))
+        ((Nat.mul_add y x v).symm.trans (congrArg y.mul hx))
+        (Nat.add_lt_add_left small (y.mul x)))
+  Eq.subst (motive := fun t => Nat.lt t (c.mul c)) (Nat.mul_add z x c).symm
+    (Eq.subst (motive := Nat.lt ((z.mul x).add (z.mul c)))
+      ((Nat.add_mul y z c).symm.trans (congrArg (fun t : Nat => t.mul c) hc))
+      (Nat.add_lt_add_right inner (z.mul c)))
+
+private abbrev three : Nat := Nat.one.succ.succ
+private abbrev four : Nat := three.succ
+private abbrev seven : Nat := four.succ.succ.succ
+private abbrev forty : Nat := four.mul (seven.add three)
+
+private theorem residue_sum : Eq ((three.mul three).add forty) (Nat.one.mul (seven.mul seven)) :=
+  rfl
+
+private theorem residue_first : Nat.le forty ((three.add three).mul seven) :=
+  Nat.le.intro (k := Nat.one.succ) rfl
+
+private theorem residue_second : Nat.lt
+    ((three.mul seven).mul (((three.add three).mul (three.add three)).add forty))
+    (forty.mul forty) :=
+  product_lt (x := (three.add three).mul (three.add three)) (y := (four.mul four).add three)
+    (z := three.mul seven) (c := forty) (u := Nat.one.succ) (v := four)
+    rfl rfl rfl (Nat.le.intro (k := three) rfl)
+
+/-- The hypothesis `D ≥ 2` of `isDyadic_interval_iff` cannot be dropped: for `D = 1`, `a = 3`,
+`b = 7` the residue `c = 40` is at most `2ab = 42`, but the width at level one exceeds `1/2`. -/
+theorem residue_bound_not_enough :
+    let three := Nat.one.succ.succ
+    let four := three.succ
+    let seven := four.succ.succ.succ
+    let c := four.mul (seven.add three)
+    And (Eq ((three.mul three).add c) (Nat.one.mul (seven.mul seven)))
+      (And (Nat.le c ((three.add three).mul seven))
+        (Not (IsDyadic (interval Nat.one three seven)))) :=
+  And.intro residue_sum (And.intro residue_first (fun g =>
+    Nat.not_le_of_lt residue_second ((isDyadic_interval_iff_bounds (D := Nat.one) (a := three)
+      (b := seven) (c := forty) residue_sum (Nat.zero_lt_succ _)
+      (Nat.zero_lt_succ _)).mp g).right))
 
 /-- One more than a positive square is not a multiple `D b²` with `D` a square. -/
 private theorem nonsquare_of_unit {D a b : Nat} (ha : Nat.lt Nat.zero a)

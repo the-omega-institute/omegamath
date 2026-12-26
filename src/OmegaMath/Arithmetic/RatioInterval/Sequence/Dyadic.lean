@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 prelude
+public import OmegaMath.Arithmetic.Monotone
 public import OmegaMath.Data.FiniteRatio.Dyadic
 public import OmegaMath.Arithmetic.RatioInterval.Sequence.Moduli
 public import OmegaMath.Arithmetic.RatioInterval.Sequence.Inverse
@@ -38,7 +39,7 @@ structure IsDyadic (I : Nat → RatioInterval) : Prop where
 def sample (f : Nat → Nat) (I : Nat → RatioInterval) : Nat → RatioInterval := fun k => I (f k)
 
 /-- A later argument has at least the same value. -/
-def Monotone (f : Nat → Nat) : Prop := ∀ k m, Nat.le k m → Nat.le (f k) (f m)
+abbrev Monotone (f : Nat → Nat) : Prop := Arithmetic.Monotone f
 
 /-! ### Sampling -/
 
@@ -129,18 +130,50 @@ theorem le_sampleLevel (μ : FiniteRatio → Nat) (k : Nat) :
 
 /-- A function that never decreases in one step is monotone. -/
 theorem monotone_of_step {f : Nat → Nat} (h : ∀ k, Nat.le (f k) (f k.succ)) : Monotone f :=
-  fun k _ l => Nat.le.rec (motive := fun m _ => Nat.le (f k) (f m)) (Nat.le_refl _)
-    (fun {m} _ ih => Nat.le_trans ih (h m)) l
+  Arithmetic.monotone_of_step h
 
 /-- The sampling levels never decrease. -/
 theorem sampleLevel_monotone (μ : FiniteRatio → Nat) : Monotone (sampleLevel μ) :=
   monotone_of_step (fun _ => Nat.le_max_left _ _)
 
+/-- An ordered nested sequence sampled at levels that never go back is ordered, nested and at the
+dyadic rate as soon as the sampled interval at `k` has width at most `2^-k`. -/
+theorem isDyadic_sample_of_levels {I : Nat → RatioInterval} {f : Nat → Nat} (o : Ordered I)
+    (n : Nested I) (hf : Monotone f) (h : ∀ k, Le (I (f k)).width.abs (dyadic k)) :
+    IsDyadic (sample f I) :=
+  IsDyadic.mk (ordered_sample o f) (nested_sample n hf) h
+
+/-- The absolute widths of an ordered nested sequence never increase. -/
+theorem abs_width_antitone {I : Nat → RatioInterval} (o : Ordered I) (n : Nested I) {k m : Nat}
+    (l : Nat.le k m) : Le (I m).width.abs (I k).width.abs :=
+  FiniteRatio.le_trans
+    (FiniteRatio.le_of_equivalent
+      (FiniteRatio.abs_of_nonneg (FiniteRatio.sub_nonneg_iff.mpr (o m))))
+    (FiniteRatio.le_trans (FiniteRatio.add_le_add (n k m l).right
+      (FiniteRatio.neg_le_neg (n k m l).left)) (FiniteRatio.le_abs_self _))
+
+/-- If level `f k` of an ordered nested sequence has width at most `2^-k` for every `k`, then the
+sequence read at the greatest of `f 0, …, f k` is ordered, nested and at the dyadic rate. Nothing
+is assumed about later levels or about the order of the chosen levels. -/
+theorem isDyadic_sample_runningMax {I : Nat → RatioInterval} {f : Nat → Nat} (o : Ordered I)
+    (n : Nested I) (h : ∀ k, Le (I (f k)).width.abs (dyadic k)) :
+    IsDyadic (sample (Arithmetic.runningMax f) I) :=
+  isDyadic_sample_of_levels o n (Arithmetic.runningMax_monotone f)
+    (fun k => FiniteRatio.le_trans (abs_width_antitone o n (Arithmetic.le_runningMax f k)) (h k))
+
+/-- Being ordered, nested and at the dyadic rate depends only on the values of the endpoints. -/
+theorem isDyadic_congr {I J : Nat → RatioInterval} (e : Same I J) (h : IsDyadic I) : IsDyadic J :=
+  IsDyadic.mk (fun k => ordered_congr (e k) (h.ordered k))
+    (fun k m l => inside_congr (e m) (e k) (h.nested k m l))
+    (fun k => FiniteRatio.le_congr
+      (FiniteRatio.abs_congr (rationalRingLaws.sub_congr (e k).right (e k).left))
+      (equivalent_refl _) (h.rate k))
+
 /-- Every ordered nested sequence with a modulus `μ` reaches the dyadic rate when level `k` is read
 at the greatest of `j` and `μ (2^-j)` for `j ≤ k`. -/
 theorem isDyadic_sample_of_modulus {I : Nat → RatioInterval} {μ : FiniteRatio → Nat} (o : Ordered I)
     (n : Nested I) (h : Modulus μ I) : IsDyadic (sample (sampleLevel μ) I) :=
-  IsDyadic.mk (ordered_sample o _) (nested_sample n (sampleLevel_monotone μ))
+  isDyadic_sample_of_levels o n (sampleLevel_monotone μ)
     (dyadicRate_sample h (fun k => (le_sampleLevel μ k).right))
 
 /-- Reading a sequence at the dyadic rate at later levels keeps it ordered, nested and at the dyadic
@@ -292,10 +325,12 @@ theorem mul_needs_shift : Exists (fun I : Nat → RatioInterval =>
       have high : Le one (I.mul I).upper := (corners_le_mul_upper I I).right.right
       have wide : Le (natDiv three three.succ) (I.mul I).width :=
         FiniteRatio.le_trans (y := one.sub (natDiv Nat.one three.succ))
-          (FiniteRatio.le_of_equivalent rfl) (FiniteRatio.add_le_add high (FiniteRatio.neg_le_neg low))
-      Arithmetic.lt_irrefl three.succ (Nat.le_of_succ_le ((FiniteRatio.natDiv_le_iff (Nat.zero_lt_succ _)
-        (Nat.zero_lt_succ _)).mp (FiniteRatio.le_trans wide
-          (FiniteRatio.le_trans (FiniteRatio.le_abs_self _) (h Nat.one))))))))
+          (FiniteRatio.le_of_equivalent rfl)
+          (FiniteRatio.add_le_add high (FiniteRatio.neg_le_neg low))
+      Arithmetic.lt_irrefl three.succ (Nat.le_of_succ_le
+        ((FiniteRatio.natDiv_le_iff (Nat.zero_lt_succ _) (Nat.zero_lt_succ _)).mp
+          (FiniteRatio.le_trans wide
+            (FiniteRatio.le_trans (FiniteRatio.le_abs_self _) (h Nat.one))))))))
 
 /-- An exponent `s` read off the first interval, for which `2^s` bounds its magnitude. -/
 def magnitudeLevel (I : Nat → RatioInterval) : Nat := (I Nat.zero).magnitude.num.natAbs
