@@ -6,7 +6,7 @@ module
 prelude
 import all OmegaInit.Prelude
 public import OmegaMath.Algebra.Jet2
-public import OmegaMath.Algebra.QuadraticExt.Units
+public import OmegaMath.Data.Int.Units
 public import OmegaMath.Data.FiniteRatio.Order
 
 /-!
@@ -31,8 +31,8 @@ theorem exists_inverse_int_iff (b : RingJet2 Int) :
   let criterion := exists_inverse_iff intRingLaws b
   Iff.intro
     (fun h => (criterion.mp h).elim fun u hu =>
-      (QuadPoly.int_natAbs_eq_one_iff b.j0).mp
-        (QuadPoly.nat_eq_one_of_mul_eq_one
+      Int.natAbs_eq_one_iff.mp
+        (Nat.eq_one_of_mul_eq_one
           ((Int.natAbs_mul b.j0 u).symm.trans (congrArg Int.natAbs hu))))
     (fun h => criterion.mpr (Exists.intro b.j0 (h.elim
       (fun e => (Eq.map₂ Int.mul e e).trans (Int.mul_one Int.one))
@@ -62,15 +62,19 @@ theorem exists_inverse_ratio_iff (b : RingJet2 FiniteRatio) :
           (FiniteRatio.mul_eq_zero_iff.mpr (Or.inl e))))
     (fun h => criterion.mpr (Exists.intro b.j0.inv (FiniteRatio.mul_inv_cancel_of_ne h)))
 
-/-- For a jet with nonzero constant coefficient over the finite ratios, being an inverse and being
-given by the formula at the reciprocal of that coefficient are the same. -/
-theorem mul_equivalent_one_ratio_iff {b : RingJet2 FiniteRatio}
-    (h : Not (FiniteRatio.Equivalent b.j0 FiniteRatio.zero)) (c : RingJet2 FiniteRatio) :
+/-- A finite-ratio jet `c` is an inverse of `b` exactly when the constant coefficient of `b` is not
+zero and `c` is given by the inverse formula at the reciprocal of that coefficient. -/
+theorem mul_equivalent_one_ratio_iff (b c : RingJet2 FiniteRatio) :
     Iff (Equivalent rationalRing (mul rationalRing b c) (const rationalRing FiniteRatio.one))
-      (Equivalent rationalRing c (inv rationalRing b.j0.inv b)) :=
+      (And (Not (FiniteRatio.Equivalent b.j0 FiniteRatio.zero))
+        (Equivalent rationalRing c (inv rationalRing b.j0.inv b))) :=
   let l := ringLaws rationalRingLaws
-  have solves := mul_inv rationalRingLaws (FiniteRatio.mul_inv_cancel_of_ne h)
-  Iff.intro (fun hc => inverse_unique rationalRingLaws hc solves)
-    (fun hc => l.trans (l.mul_congr (l.refl b) hc) solves)
+  have solves (h : Not (FiniteRatio.Equivalent b.j0 FiniteRatio.zero)) :=
+    mul_inv rationalRingLaws (FiniteRatio.mul_inv_cancel_of_ne h)
+  Iff.intro
+    (fun hc =>
+      have h := (exists_inverse_ratio_iff b).mp (Exists.intro c hc)
+      And.intro h (inverse_unique rationalRingLaws hc (solves h)))
+    (fun h => l.trans (l.mul_congr (l.refl b) h.right) (solves h.left))
 
 end Omega.RingJet2

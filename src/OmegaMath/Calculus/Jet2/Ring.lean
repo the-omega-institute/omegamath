@@ -40,11 +40,13 @@ theorem finite_of_add {x y : IntRatio} (h : (x.add y).Finite) : And x.Finite y.F
       (motive := fun y => ((fraction a b).add y).Finite → And (fraction a b).Finite y.Finite)
       (fun h => False.elim h) (fun _ _ _ => And.intro True.intro True.intro) y) x) h
 
-/-- Equivalent extended ratios are finite together. -/
-theorem finite_congr {x y : IntRatio} (h : Equivalent x y) (hy : y.Finite) : x.Finite :=
-  (IntRatio.rec (motive := fun x => Equivalent x y → x.Finite)
-    (IntRatio.rec (motive := fun y => y.Finite → Equivalent undefined y → undefined.Finite)
-      (fun h _ => h) (fun _ _ _ h => h) y hy) (fun _ _ _ => True.intro) x) h
+/-- Of two equivalent extended ratios, one is finite exactly when the other is. -/
+theorem finite_congr {x y : IntRatio} (h : Equivalent x y) : Iff x.Finite y.Finite :=
+  have transfer {x y : IntRatio} (h : Equivalent x y) (hy : y.Finite) : x.Finite :=
+    (IntRatio.rec (motive := fun x => Equivalent x y → x.Finite)
+      (IntRatio.rec (motive := fun y => y.Finite → Equivalent undefined y → undefined.Finite)
+        (fun h _ => h) (fun _ _ _ h => h) y hy) (fun _ _ _ => True.intro) x) h
+  Iff.intro (transfer h.symm) (transfer h)
 
 /-- A factor of one among the extended ratios is finite and nonzero. -/
 theorem unit_of_mul_one {x y : IntRatio} (h : Equivalent (x.mul y) one) : x.Unit :=
@@ -167,9 +169,9 @@ namespace Jet2
 /-- The coefficients of the factors of an extended jet product that equals one are finite. -/
 private theorem finite_of_mul_one {b c : Jet2} (h : Equivalent (b.mul c) one) :
     And b.Finite c.Finite :=
-  have h0 := IntRatio.finite_of_mul (IntRatio.finite_congr h.left True.intro)
-  have h1 := IntRatio.finite_of_add (IntRatio.finite_congr h.right.left True.intro)
-  have h2 := IntRatio.finite_of_add (IntRatio.finite_congr h.right.right True.intro)
+  have h0 := IntRatio.finite_of_mul ((IntRatio.finite_congr h.left).mpr True.intro)
+  have h1 := IntRatio.finite_of_add ((IntRatio.finite_congr h.right.left).mpr True.intro)
+  have h2 := IntRatio.finite_of_add ((IntRatio.finite_congr h.right.right).mpr True.intro)
   And.intro
     (And.intro h0.left (And.intro (IntRatio.finite_of_mul h1.right).left
       (IntRatio.finite_of_mul h2.right).left))
@@ -187,19 +189,24 @@ theorem exists_inverse_iff (b : Jet2) :
       And.intro (IntRatio.unit_of_mul_one hc.left) finite.right)
     (fun h => Exists.intro b.inv (mul_inv h.left h.right.left h.right.right))
 
-/-- Every inverse of an extended jet is equal to the one given by the formula. -/
-theorem equivalent_inv_of_mul_one {b c : Jet2} (h : Equivalent (b.mul c) one) :
-    Equivalent c b.inv :=
-  have unit := (exists_inverse_iff b).mp (Exists.intro c h)
-  have hc := (finite_of_mul_one h).right
-  have hi : b.inv.Finite :=
-    (finite_of_mul_one (mul_inv unit.left unit.right.left unit.right.right)).right
-  (mul_one hc).symm.trans
-    ((mul_congr (equivalent_refl c)
-        (mul_inv unit.left unit.right.left unit.right.right).symm).trans
-      ((mul_assoc c b b.inv).symm.trans
-        ((mul_congr ((mul_comm c b).trans h) (equivalent_refl b.inv)).trans
-          ((mul_comm one b.inv).trans (mul_one hi)))))
+/-- An extended jet `c` is an inverse of `b` exactly when the constant coefficient of `b` is finite
+and nonzero, its other two coefficients are finite, and `c` is equal to `b.inv`. -/
+theorem mul_equivalent_one_iff (b c : Jet2) :
+    Iff (Equivalent (b.mul c) one)
+      (And (And b.j0.Unit (And b.j1.Finite b.j2.Finite)) (Equivalent c b.inv)) :=
+  have solves (u : And b.j0.Unit (And b.j1.Finite b.j2.Finite)) :
+      Equivalent (b.mul b.inv) one := mul_inv u.left u.right.left u.right.right
+  Iff.intro
+    (fun h =>
+      have unit := (exists_inverse_iff b).mp (Exists.intro c h)
+      have right := solves unit
+      And.intro unit
+        ((mul_one (finite_of_mul_one h).right).symm.trans
+          ((mul_congr (equivalent_refl c) right.symm).trans
+            ((mul_assoc c b b.inv).symm.trans
+              ((mul_congr ((mul_comm c b).trans h) (equivalent_refl b.inv)).trans
+                ((mul_comm one b.inv).trans (mul_one (finite_of_mul_one right).right)))))))
+    (fun h => (mul_congr (equivalent_refl b) h.right).trans (solves h.left))
 
 end Jet2
 end Omega

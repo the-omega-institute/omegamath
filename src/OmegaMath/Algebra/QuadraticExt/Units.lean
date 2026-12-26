@@ -60,8 +60,7 @@ theorem isUnit_iff_norm_isUnit {r : CommRingOps A rel} (law : r.Laws)
     (fun h => h.elim fun s hs => Exists.intro (scale r s (conj r z))
       (mul_scale_conj_eq_one law z s hs))
 
-/-- A factor of one is one. -/
-theorem nat_eq_one_of_mul_eq_one {a b : Nat}
+private theorem nat_eq_one_of_mul_eq_one {a b : Nat}
     (h : Eq (a.mul b) (.succ .zero)) : Eq a (.succ .zero) :=
   (Nat.rec (motive := fun a => ∀ b, Eq (a.mul b) (.succ .zero) → Eq a (.succ .zero))
     (fun b h => False.elim (Nat.succ_ne_zero .zero ((Nat.zero_mul b).symm.trans h).symm))
@@ -72,8 +71,7 @@ theorem nat_eq_one_of_mul_eq_one {a b : Nat}
         have eq := (Nat.mul_succ a.succ j).trans (Nat.add_succ _ a)
         congrArg Nat.succ (Nat.eq_zero_of_add_eq_zero (Nat.succ.inj (eq.symm.trans h))).right) b) a) b h
 
-/-- An integer has absolute value one exactly when it is `1` or `-1`. -/
-theorem int_natAbs_eq_one_iff (a : Int) :
+private theorem int_natAbs_eq_one_iff (a : Int) :
     Iff (Eq a.natAbs (.succ .zero)) (Or (Eq a Int.one) (Eq a Int.one.neg)) :=
   Iff.intro
     (Int.rec (motive := fun a =>
