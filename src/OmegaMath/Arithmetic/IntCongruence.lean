@@ -287,14 +287,17 @@ theorem intCong_ofNat_iff_remainder_eq (x y m : Nat) :
           (congrArg Int.ofNat (rx.symm.trans (e.trans ry))))))
     (fun h => intDvd_sub_iff_remainder_eq x y m h)
 
+/-- A number below the divisor is its own remainder. -/
+theorem divMod_remainder_of_lt {x m : Nat} (hx : Nat.lt x m) : Eq (divMod x m).remainder x :=
+  have hm : Nat.lt Nat.zero m := lt_of_le_of_lt (Nat.zero_le x) hx
+  divMod_remainder_unique (d := m) (q' := Nat.zero)
+    ((divMod_spec x m hm).left.symm.trans (Nat.zero_add x).symm) (divMod_spec x m hm).right hx
+
 /-- Two natural numbers below the modulus are congruent only when they are equal. -/
 theorem eq_of_intCong_of_lt {x y m : Nat} (hx : Nat.lt x m) (hy : Nat.lt y m)
     (h : IntCong (Int.ofNat m) (Int.ofNat x) (Int.ofNat y)) : Eq x y :=
-  have hm : Nat.lt Nat.zero m := lt_of_le_of_lt (Nat.zero_le x) hx
-  have small (z : Nat) (hz : Nat.lt z m) : Eq (divMod z m).remainder z :=
-    divMod_remainder_unique (d := m) (q' := Nat.zero)
-      ((divMod_spec z m hm).left.symm.trans (Nat.zero_add z).symm) (divMod_spec z m hm).right hz
-  (small x hx).symm.trans (((intCong_ofNat_iff_remainder_eq x y m).mp h).trans (small y hy))
+  (divMod_remainder_of_lt hx).symm.trans
+    (((intCong_ofNat_iff_remainder_eq x y m).mp h).trans (divMod_remainder_of_lt hy))
 
 /-- The remainder of a power, computed by reducing after every multiplication. -/
 def powRemainder (m r e : Nat) : Nat :=

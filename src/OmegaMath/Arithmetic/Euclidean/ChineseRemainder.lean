@@ -75,6 +75,9 @@ namespace NatList
 
 /-! ### Positions in a list -/
 
+/-- The number of entries of a list. -/
+def length (s : NatList) : Nat := NatList.rec Nat.zero (fun _ _ n => n.succ) s
+
 /-- The entry of the list at position `i`, counted from zero, is `m`. -/
 def At (s : NatList) (i m : Nat) : Prop :=
   NatList.rec (motive := fun _ => Nat → Nat → Prop) (fun _ _ => False)
