@@ -26,12 +26,15 @@ def spread (a b : Quad4) : IntRatio := (IntRatio.ofInt Int.one).sub (kappa a b)
 def vertexSpread (a b c : Quad4) : IntRatio :=
   (detGram3 a b c).mul ((spread a b).mul (spread c a)).inv
 
-private def edgeDenominator (a b : Quad4) : Nat := a.normSq.mul b.normSq
+/-- The product of the two squared norms, the denominator of the squared overlap. -/
+def edgeDenominator (a b : Quad4) : Nat := a.normSq.mul b.normSq
 
-private def spreadNumerator (a b : Quad4) : Int :=
+/-- The two by two Gram determinant of the pair, the numerator of its spread. -/
+def spreadNumerator (a b : Quad4) : Int :=
   ((a.dot a).mul (b.dot b)).sub (Int.square (a.dot b))
 
-private theorem spread_value (a b : Quad4) (hd : Not (Eq (edgeDenominator a b) Nat.zero)) :
+/-- The spread is the two by two Gram determinant over the product of the squared norms. -/
+theorem spread_value (a b : Quad4) (hd : Not (Eq (edgeDenominator a b) Nat.zero)) :
     IntRatio.Equivalent (spread a b)
       (IntRatio.value (spreadNumerator a b) (edgeDenominator a b)) :=
   let d := edgeDenominator a b
@@ -45,7 +48,8 @@ private theorem spread_value (a b : Quad4) (hd : Not (Eq (edgeDenominator a b) N
       (Eq.subst (motive := fun n : Int => IntRatio.Equivalent (IntRatio.value ((Int.ofNat d).sub p) d)
         (IntRatio.value (n.sub p) d)) cast (IntRatio.equivalent_refl _)))
 
-private theorem spread_mul_value (a b c : Quad4)
+/-- The product of the two spreads at `a` as one fraction. -/
+theorem spread_mul_value (a b c : Quad4)
     (hab : Not (Eq (edgeDenominator a b) Nat.zero))
     (hca : Not (Eq (edgeDenominator c a) Nat.zero)) :
     IntRatio.Equivalent ((spread a b).mul (spread c a))
@@ -55,7 +59,8 @@ private theorem spread_mul_value (a b c : Quad4)
     (Eq.subst (motive := fun x => IntRatio.Equivalent _ x) (IntRatio.value_mul _ _ _ _)
       (IntRatio.equivalent_refl _))
 
-private theorem spread_numerator_ne_zero (a b : Quad4)
+/-- A nonzero spread has a nonzero Gram determinant as numerator. -/
+theorem spread_numerator_ne_zero (a b : Quad4)
     (hd : Not (Eq (edgeDenominator a b) Nat.zero))
     (hs : Not (IntRatio.Equivalent (spread a b) (IntRatio.ofInt Int.zero))) :
     Not (Eq (spreadNumerator a b) Int.zero) :=
@@ -63,7 +68,8 @@ private theorem spread_numerator_ne_zero (a b : Quad4)
     (Eq.subst (motive := fun n => IntRatio.Equivalent (IntRatio.value n (edgeDenominator a b))
       (IntRatio.ofInt Int.zero)) h.symm (IntRatio.value_zero _ hd)))
 
-private theorem value_mul_inv_cancel {x : IntRatio} {n : Int} {d : Nat}
+/-- A value with nonzero numerator and denominator times its inverse is one. -/
+theorem value_mul_inv_cancel {x : IntRatio} {n : Int} {d : Nat}
     (hx : IntRatio.Equivalent x (IntRatio.value n d))
     (hn : Not (Eq n Int.zero)) (hd : Not (Eq d Nat.zero)) :
     IntRatio.Equivalent (x.mul x.inv) (IntRatio.ofInt Int.one) :=
@@ -91,7 +97,8 @@ private theorem mul_cancel_pair (x d e : IntRatio)
   (IntRatio.mul_assoc x d e).trans
     ((IntRatio.mul_congr (IntRatio.equivalent_refl x) h).trans (IntRatio.mul_one x))
 
-private theorem quotient_eq_iff (x y d : IntRatio)
+/-- Dividing by an invertible value is the same as cross multiplying. -/
+theorem quotient_eq_iff (x y d : IntRatio)
     (h : IntRatio.Equivalent (d.mul d.inv) (IntRatio.ofInt Int.one)) :
     Iff (IntRatio.Equivalent (x.mul d.inv) y) (IntRatio.Equivalent x (y.mul d)) :=
   Iff.intro
@@ -176,7 +183,8 @@ theorem rational_spherical_sine_law (a b c : Quad4)
           ((vertexSpread c a b).mul (spread a b).inv)) :=
   And.intro (sine_cyclic a b c ha hb hc sab sbc sca) (sine_cyclic b c a hb hc ha sbc sca sab)
 
-private theorem vertex_denominator (a b c : Quad4) :
+/-- The two edge denominators at `a` share one squared norm. -/
+theorem vertex_denominator (a b c : Quad4) :
     Eq ((edgeDenominator a b).mul (edgeDenominator c a))
       ((gramDenominator a b c).mul a.normSq) :=
   (Nat.mul_assoc (edgeDenominator a b) c.normSq a.normSq).symm
@@ -224,7 +232,7 @@ theorem rational_spherical_pythagorean (a b c : Quad4)
 set_option allowUnsafeReducibility true in
 attribute [local semireducible] Omega.Nat.add Omega.Nat.mul Omega.Int.subNatNat in
 /-- The Schur complement at `a` expresses the Gram deficit as an integer square. -/
-private theorem gram_deficit (a b c : Quad4) :
+theorem gram_deficit (a b c : Quad4) :
     Eq (((spreadNumerator a b).mul (spreadNumerator c a)).sub
       ((gramNumeratorOf a b c).mul (a.dot a)))
       (Int.square (((a.dot a).mul (b.dot c)).sub ((a.dot b).mul (c.dot a)))) :=
