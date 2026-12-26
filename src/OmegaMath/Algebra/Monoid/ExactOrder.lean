@@ -358,6 +358,11 @@ element `2` returns `4`. -/
 theorem orderBy_two_modulo_fifteen :
     Eq (orderBy (residues 15) (isOneModulo 15) 2 (List.cons 2 List.nil) 8) 4 := rfl
 
+/-- A second run: modulo `13`, stripping the factors `2` and `3` from the exponent `12` of the
+element `3` returns `3`. -/
+theorem orderBy_three_modulo_thirteen :
+    Eq (orderBy (residues 13) (isOneModulo 13) 3 (List.cons 2 (List.cons 3 List.nil)) 12) 3 := rfl
+
 /-- The powers of `2` that leave the remainder `1` modulo `15` are those whose exponent is a
 multiple of `4`. -/
 theorem two_pow_modulo_fifteen (k : Nat) :
