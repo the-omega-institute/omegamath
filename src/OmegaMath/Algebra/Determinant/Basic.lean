@@ -57,6 +57,11 @@ def productFrom (n a : Nat) (f : Nat → A) : A :=
   Nat.rec (motive := fun _ => Nat → A) (fun _ => r.one) (fun _ next a => r.mul (f a) (next a.succ))
     n a
 
+/-- The sum of `f i` for `a ≤ i < a+n`. -/
+def sumFrom (n a : Nat) (f : Nat → A) : A :=
+  Nat.rec (motive := fun _ => Nat → A) (fun _ => r.zero) (fun _ next a => r.add (f a) (next a.succ))
+    n a
+
 /-- A function of a list of rows that respects the relation of the ring, is linear in every row and
 vanishes when two neighbouring rows agree. -/
 structure Form (g : List (Nat → A) → A) : Prop where
