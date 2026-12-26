@@ -6,7 +6,7 @@ module
 prelude
 import all OmegaInit.Prelude
 
-public import OmegaMath.Arithmetic.Euclidean.GCD
+public import OmegaMath.Arithmetic.IntCongruence
 
 /-!
 Omega original.
@@ -24,152 +24,9 @@ namespace Omega.Arithmetic
 
 open Omega
 
-/-- The power of an integer with a natural-number exponent. -/
-def intPow (a : Int) (e : Nat) : Int :=
-  Nat.rec Int.one (fun _ p => p.mul a) e
-
-/-- Divisibility of integers. -/
-def IntDvd (a b : Int) : Prop := Exists (fun k : Int => Eq b (a.mul k))
-
 /-- The modulus `m` divides `n ^ a - n ^ b` for every integer `n`. -/
 def PowerCongruence (m a b : Nat) : Prop :=
   ∀ n : Int, IntDvd (Int.ofNat m) ((intPow n a).sub (intPow n b))
-
-/-! ## Integer congruences -/
-
-private def Cong (m x y : Int) : Prop := IntDvd m (x.sub y)
-
-private theorem sub_add_sub (a b c : Int) : Eq ((a.sub b).add (b.sub c)) (a.sub c) :=
-  (Int.add_assoc a b.neg (b.sub c)).trans
-    (congrArg a.add (Int.neg_add_cancel_left b c.neg))
-
-private theorem sub_add_cancel (a b : Int) : Eq ((a.sub b).add b) a :=
-  (Int.add_assoc a b.neg b).trans ((congrArg a.add (Int.add_left_neg b)).trans (Int.add_zero a))
-
-private theorem add_sub_cancel (a b : Int) : Eq ((a.add b).sub b) a :=
-  (Int.add_assoc a b b.neg).trans ((congrArg a.add (Int.add_right_neg b)).trans (Int.add_zero a))
-
-private theorem neg_sub (a b : Int) : Eq (a.sub b).neg (b.sub a) :=
-  (Int.neg_add (a := a) (b := b.neg)).trans
-    ((congrArg a.neg.add (Int.neg_neg b)).trans (Int.add_comm a.neg b))
-
-private theorem intDvd_add {m x y : Int} (hx : IntDvd m x) (hy : IntDvd m y) :
-    IntDvd m (x.add y) :=
-  hx.elim (fun s hs => hy.elim (fun t ht =>
-    Exists.intro (s.add t) ((Eq.map₂ Int.add hs ht).trans (Int.mul_add m s t).symm)))
-
-private theorem intDvd_sub {m x y : Int} (hx : IntDvd m x) (hy : IntDvd m y) :
-    IntDvd m (x.sub y) :=
-  hx.elim (fun s hs => hy.elim (fun t ht =>
-    Exists.intro (s.sub t) ((Eq.map₂ Int.sub hs ht).trans (Int.mul_sub m s t).symm)))
-
-private theorem intDvd_mul_right {m x : Int} (hx : IntDvd m x) (y : Int) :
-    IntDvd m (x.mul y) :=
-  hx.elim (fun s hs => Exists.intro (s.mul y)
-    ((congrArg (fun t : Int => t.mul y) hs).trans (Int.mul_assoc m s y)))
-
-private theorem intDvd_mul_left {m x : Int} (hx : IntDvd m x) (y : Int) :
-    IntDvd m (y.mul x) :=
-  Eq.subst (motive := IntDvd m) (Int.mul_comm x y) (intDvd_mul_right hx y)
-
-private theorem intDvd_trans {a b c : Int} (h : IntDvd a b) (g : IntDvd b c) : IntDvd a c :=
-  g.elim (fun k hk => Eq.subst (motive := IntDvd a) hk.symm (intDvd_mul_right h k))
-
-private theorem cong_refl (m x : Int) : Cong m x x :=
-  Exists.intro Int.zero ((Int.sub_self x).trans (Int.mul_zero m).symm)
-
-private theorem cong_symm {m x y : Int} (h : Cong m x y) : Cong m y x :=
-  h.elim (fun k hk => Exists.intro k.neg
-    ((neg_sub x y).symm.trans ((congrArg Int.neg hk).trans (Int.mul_neg m k).symm)))
-
-private theorem cong_trans {m x y z : Int} (h : Cong m x y) (g : Cong m y z) : Cong m x z :=
-  Eq.subst (motive := IntDvd m) (sub_add_sub x y z) (intDvd_add h g)
-
-private theorem cong_mul {m x y u v : Int} (h : Cong m x y) (g : Cong m u v) :
-    Cong m (x.mul u) (y.mul v) :=
-  cong_trans (y := y.mul u)
-    (Eq.subst (motive := IntDvd m) (Int.sub_mul x y u) (intDvd_mul_right h u))
-    (Eq.subst (motive := IntDvd m) (Int.mul_sub y u v) (intDvd_mul_left g y))
-
-private theorem cong_pow {m x y : Int} (h : Cong m x y) (e : Nat) :
-    Cong m (intPow x e) (intPow y e) :=
-  Nat.rec (motive := fun e => Cong m (intPow x e) (intPow y e))
-    (cong_refl m Int.one) (fun _ ih => cong_mul ih h) e
-
-/-- Integer powers of a natural number are its natural-number powers. -/
-theorem intPow_ofNat (a e : Nat) : Eq (intPow (Int.ofNat a) e) (Int.ofNat (Nat.pow a e)) :=
-  Nat.rec (motive := fun e => Eq (intPow (Int.ofNat a) e) (Int.ofNat (Nat.pow a e)))
-    (congrArg Int.ofNat (Nat.pow_zero a).symm)
-    (fun k ih => (congrArg (fun t : Int => t.mul (Int.ofNat a)) ih).trans
-      (congrArg Int.ofNat (Nat.pow_succ (n := a) (m := k)).symm)) e
-
-/-- The first power of an integer is the integer. -/
-theorem intPow_one (a : Int) : Eq (intPow a Nat.one) a := Int.one_mul a
-
-/-! ## Residues -/
-
-private theorem cong_remainder (n m : Nat) (hm : Nat.lt Nat.zero m) :
-    Cong (Int.ofNat m) (Int.ofNat n) (Int.ofNat (divMod n m).remainder) :=
-  let s := divMod n m
-  Exists.intro (Int.ofNat s.quotient)
-    ((congrArg (fun t : Nat => (Int.ofNat t).sub (Int.ofNat s.remainder))
-      (divMod_spec n m hm).left).trans
-        (add_sub_cancel (Int.ofNat (m.mul s.quotient)) (Int.ofNat s.remainder)))
-
-private theorem cong_natural (n : Int) (m : Nat) :
-    Exists (fun x : Nat => Cong (Int.ofNat m.succ) n (Int.ofNat x)) :=
-  Int.rec (motive := fun n => Exists (fun x : Nat => Cong (Int.ofNat m.succ) n (Int.ofNat x)))
-    (fun k => Exists.intro k (cong_refl _ _))
-    (fun k => Exists.intro (m.mul k.succ) (cong_symm (Exists.intro (Int.ofNat k.succ)
-      (congrArg Int.ofNat (Nat.succ_mul m k.succ).symm)))) n
-
-private theorem cong_residue (n : Int) (m : Nat) (hm : Nat.lt Nat.zero m) :
-    Exists (fun r : Nat => And (Nat.lt r m) (Cong (Int.ofNat m) n (Int.ofNat r))) :=
-  Nat.rec (motive := fun m => Nat.lt Nat.zero m →
-      Exists (fun r : Nat => And (Nat.lt r m) (Cong (Int.ofNat m) n (Int.ofNat r))))
-    (fun h => False.elim (lt_irrefl Nat.zero h))
-    (fun m _ h => (cong_natural n m).elim (fun x hx =>
-      Exists.intro (divMod x m.succ).remainder
-        (And.intro (divMod_spec x m.succ h).right (cong_trans hx (cong_remainder x m.succ h)))))
-    m hm
-
-/-- Adding a multiple of the divisor leaves the remainder unchanged. -/
-theorem divMod_remainder_add_mul (x k m : Nat) (hm : Nat.lt Nat.zero m) :
-    Eq (divMod (x.add (m.mul k)) m).remainder (divMod x m).remainder :=
-  let s := divMod x m
-  let y := x.add (m.mul k)
-  have split : Eq y ((m.mul (s.quotient.add k)).add s.remainder) :=
-    (congrArg (fun t : Nat => t.add (m.mul k)) (divMod_spec x m hm).left).trans
-      ((Nat.add_right_comm (m.mul s.quotient) s.remainder (m.mul k)).trans
-        (congrArg (fun t : Nat => t.add s.remainder) (Nat.mul_add m s.quotient k).symm))
-  divMod_remainder_unique ((divMod_spec y m hm).left.symm.trans split)
-    (divMod_spec y m hm).right (divMod_spec x m hm).right
-
-private theorem remainder_of_difference {x y k m : Nat} (hm : Nat.lt Nat.zero m)
-    (h : Eq ((Int.ofNat x).sub (Int.ofNat y)) (Int.ofNat (m.mul k))) :
-    Eq (divMod x m).remainder (divMod y m).remainder :=
-  have total : Eq x ((m.mul k).add y) := Int.ofNat_inj.mp
-    ((sub_add_cancel (Int.ofNat x) (Int.ofNat y)).symm.trans
-      (congrArg (fun t : Int => t.add (Int.ofNat y)) h))
-  (congrArg (fun t : Nat => (divMod t m).remainder)
-    (total.trans (Nat.add_comm (m.mul k) y))).trans (divMod_remainder_add_mul y k m hm)
-
-/-- Two natural numbers differ by an integer multiple of a positive modulus exactly when
-they have the same remainder. -/
-theorem intDvd_sub_iff_remainder_eq (x y m : Nat) (hm : Nat.lt Nat.zero m) :
-    Iff (IntDvd (Int.ofNat m) ((Int.ofNat x).sub (Int.ofNat y)))
-      (Eq (divMod x m).remainder (divMod y m).remainder) :=
-  Iff.intro
-    (fun h => h.elim (fun k => Int.rec
-      (motive := fun k => Eq ((Int.ofNat x).sub (Int.ofNat y)) ((Int.ofNat m).mul k) →
-        Eq (divMod x m).remainder (divMod y m).remainder)
-      (fun _ e => remainder_of_difference hm e)
-      (fun k e => (remainder_of_difference (k := k.succ) hm
-        ((neg_sub (Int.ofNat x) (Int.ofNat y)).symm.trans ((congrArg Int.neg e).trans
-          (Int.mul_neg (Int.ofNat m) (Int.negSucc k)).symm))).symm) k))
-    (fun h => cong_trans (cong_remainder x m hm)
-      (Eq.subst (motive := fun r => Cong (Int.ofNat m) (Int.ofNat r) (Int.ofNat y)) h.symm
-        (cong_symm (cong_remainder y m hm))))
 
 /-- For a positive modulus, two powers of every integer agree exactly when they leave the
 same remainder at every natural number below the modulus. -/
@@ -180,36 +37,18 @@ theorem powerCongruence_iff_remainders (m a b : Nat) (hm : Nat.lt Nat.zero m) :
     (fun h r _ => (intDvd_sub_iff_remainder_eq (Nat.pow r a) (Nat.pow r b) m hm).mp
       (Eq.subst (motive := IntDvd (Int.ofNat m))
         (Eq.map₂ Int.sub (intPow_ofNat r a) (intPow_ofNat r b)) (h (Int.ofNat r))))
-    (fun h n => (cong_residue n m hm).elim (fun r hr =>
-      have middle : Cong (Int.ofNat m) (intPow (Int.ofNat r) a) (intPow (Int.ofNat r) b) :=
+    (fun h n =>
+      let r := intResidue n m
+      have near := intCong_intResidue n hm
+      have middle : IntCong (Int.ofNat m) (intPow (Int.ofNat r) a) (intPow (Int.ofNat r) b) :=
         Eq.subst (motive := IntDvd (Int.ofNat m))
           (Eq.map₂ Int.sub (intPow_ofNat r a) (intPow_ofNat r b)).symm
-          ((intDvd_sub_iff_remainder_eq (Nat.pow r a) (Nat.pow r b) m hm).mpr (h r hr.left))
-      cong_trans (cong_pow hr.right a) (cong_trans middle (cong_symm (cong_pow hr.right b)))))
+          ((intDvd_sub_iff_remainder_eq (Nat.pow r a) (Nat.pow r b) m hm).mpr
+            (h r (intResidue_lt n hm)))
+      intCong_trans (intCong_pow near a)
+        (intCong_trans middle (intCong_symm (intCong_pow near b))))
 
 /-! ## The finite check -/
-
-/-- The remainder of a power, computed by reducing after every multiplication. -/
-def powRemainder (m r e : Nat) : Nat :=
-  Nat.rec (divMod Nat.one m).remainder (fun _ y => (divMod (y.mul r) m).remainder) e
-
-/-- Reducing after every multiplication gives the remainder of the whole power. -/
-theorem powRemainder_eq (m r e : Nat) (hm : Nat.lt Nat.zero m) :
-    Eq (powRemainder m r e) (divMod (Nat.pow r e) m).remainder :=
-  Nat.rec (motive := fun e => Eq (powRemainder m r e) (divMod (Nat.pow r e) m).remainder)
-    (congrArg (fun t => (divMod t m).remainder) (Nat.pow_zero r).symm)
-    (fun k ih =>
-      let p := Nat.pow r k
-      let s := divMod p m
-      have expand : Eq (p.mul r) ((s.remainder.mul r).add (m.mul (s.quotient.mul r))) :=
-        (congrArg (fun t : Nat => t.mul r) (divMod_spec p m hm).left).trans
-          ((Nat.add_mul (m.mul s.quotient) s.remainder r).trans
-            ((congrArg (fun t : Nat => t.add (s.remainder.mul r))
-              (Nat.mul_assoc m s.quotient r)).trans (Nat.add_comm _ _)))
-      (congrArg (fun t : Nat => (divMod (t.mul r) m).remainder) ih).trans
-        ((divMod_remainder_add_mul (s.remainder.mul r) (s.quotient.mul r) m hm).symm.trans
-          (congrArg (fun t => (divMod t m).remainder)
-            (expand.symm.trans (Nat.pow_succ (n := r) (m := k)).symm)))) e
 
 /-- Compare the two power remainders at every natural number below `bound`. -/
 def powerCheckBelow (m a b bound : Nat) : Bool :=
@@ -267,26 +106,6 @@ theorem powerCongruence_of_dvd {d m a b : Nat} (hd : Dvd d m) (h : PowerCongruen
     PowerCongruence d a b :=
   fun n => hd.elim (fun k hk =>
     intDvd_trans (Exists.intro (Int.ofNat k) (congrArg Int.ofNat hk)) (h n))
-
-private theorem intDvd_mul_of_coprime {m k : Nat} (hg : Eq (gcd m k) Nat.one) {x : Int}
-    (hm : IntDvd (Int.ofNat m) x) (hk : IntDvd (Int.ofNat k) x) :
-    IntDvd (Int.ofNat (m.mul k)) x :=
-  hm.elim (fun s hs => hk.elim (fun t ht =>
-    let M := Int.ofNat m
-    let K := Int.ofNat k
-    let u := (extendedGcd m k).leftCoeff
-    let v := (extendedGcd m k).rightCoeff
-    have linear : Eq Int.one ((M.mul u).add (K.mul v)) :=
-      ((bezout_coefficients m k).trans (congrArg Int.ofNat hg)).symm
-    have first : Eq ((M.mul u).mul x) ((M.mul K).mul (u.mul t)) :=
-      (congrArg (M.mul u).mul ht).trans (Int.mul_mul_mul_comm M u K t)
-    have second : Eq ((K.mul v).mul x) ((M.mul K).mul (v.mul s)) :=
-      (congrArg (K.mul v).mul hs).trans ((Int.mul_mul_mul_comm K v M s).trans
-        (congrArg (fun z : Int => z.mul (v.mul s)) (Int.mul_comm K M)))
-    Exists.intro ((u.mul t).add (v.mul s))
-      ((Int.one_mul x).symm.trans ((congrArg (fun z : Int => z.mul x) linear).trans
-        ((Int.add_mul (M.mul u) (K.mul v) x).trans ((Eq.map₂ Int.add first second).trans
-          (Int.mul_add (M.mul K) (u.mul t) (v.mul s)).symm))))))
 
 /-- A product of coprime moduli works exactly when both factors work. -/
 theorem powerCongruence_mul_iff {m k : Nat} (hg : Eq (gcd m k) Nat.one) (a b : Nat) :
@@ -409,16 +228,12 @@ theorem four_not_pow_thirteen_congr :
     (fun h => false_ne_true
       ((powerCongruence_iff_check (two.mul two) thirteen Nat.one (pos _)).mp h))
 
-private theorem dvd_of_intDvd {g z : Nat} (h : IntDvd (Int.ofNat g) (Int.ofNat z)) : Dvd g z :=
-  h.elim (fun k hk => Exists.intro k.natAbs
-    ((congrArg Int.natAbs hk).trans (Int.natAbs_mul (Int.ofNat g) k)))
-
 private theorem dvd_of_value {g b z : Nat} (e : Eq (Nat.pow b thirteen) (z.add b))
     (h : IntDvd (Int.ofNat g) ((intPow (Int.ofNat b) thirteen).sub (Int.ofNat b))) : Dvd g z :=
-  dvd_of_intDvd (Eq.subst (motive := IntDvd (Int.ofNat g))
+  (intDvd_ofNat_ofNat_iff _ _).mp (Eq.subst (motive := IntDvd (Int.ofNat g))
     ((congrArg (fun t : Int => t.sub (Int.ofNat b))
       ((intPow_ofNat b thirteen).trans (congrArg Int.ofNat e))).trans
-        (add_sub_cancel (Int.ofNat z) (Int.ofNat b))) h)
+        (Int.add_sub_cancel (Int.ofNat z) (Int.ofNat b))) h)
 
 /-- A natural number that divides both `2 ^ 13 - 2` and `3 ^ 13 - 3` divides 2730. -/
 theorem dvd_modulus_of_two_values {g : Nat}
@@ -443,9 +258,9 @@ theorem dvd_modulus_of_two_values {g : Nat}
         Exists.intro (Int.ofNat t) (congrArg Int.ofNat ht)
       have order : Eq ((n584.mul modulus).add modulus) (modulus.add (n584.mul modulus)) :=
         Nat.add_comm _ _
-      dvd_of_intDvd (Eq.subst (motive := IntDvd (Int.ofNat g))
+      (intDvd_ofNat_ofNat_iff _ _).mp (Eq.subst (motive := IntDvd (Int.ofNat g))
         ((congrArg (fun z : Nat => (Int.ofNat z).sub (Int.ofNat (n584.mul modulus))) order).trans
-          (add_sub_cancel (Int.ofNat modulus) (Int.ofNat (n584.mul modulus))))
+          (Int.add_sub_cancel (Int.ofNat modulus) (Int.ofNat (n584.mul modulus))))
         (intDvd_sub first second))))
 
 /-- A natural number divides `n ^ 13 - n` for every integer `n` exactly when it divides 2730. -/
