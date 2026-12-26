@@ -336,9 +336,182 @@ theorem not_generatedBy_halfPower (n : Nat) :
         FiniteRatio.ne_zero_of_pos (halfPower_pos n)
           (equivalent_trans same.right (equivalent_symm same.left)))) n
 
-/-- If every interval of a nested sequence equals one of finitely many intervals, then it is
-impossible that the sequence never settles. The index at which it settles is not determined by the
-hypotheses, so the conclusion is doubly negated. -/
+/-! ### Finitely many different intervals -/
+
+/-- The listed intervals are exactly the values of the sequence: every interval of the sequence
+equals a listed one, and every listed one occurs in the sequence. -/
+def ExactValues (I : Nat → RatioInterval) (values : List RatioInterval) : Prop :=
+  And (∀ k, Exists (fun J => And (List.Mem J values) (RatioInterval.Same (I k) J)))
+    (∀ J, List.Mem J values → Exists (fun k => RatioInterval.Same (I k) J))
+
+/-- **The index at which a sequence settles.** A nested sequence settles from index `N` on exactly
+when some list contains all its values and each listed interval occurs at an index of at most
+`N`. -/
+theorem settledFrom_iff_values {I : Nat → RatioInterval}
+    (nested : RatioInterval.Sequence.Nested I) (N : Nat) :
+    Iff (SettledFrom I N) (Exists (fun values : List RatioInterval =>
+      And (∀ k, Exists (fun J => And (List.Mem J values) (RatioInterval.Same (I k) J)))
+        (∀ J, List.Mem J values →
+          Exists (fun k => And (Nat.le k N) (RatioInterval.Same (I k) J))))) :=
+  Iff.intro
+    (fun h => Exists.intro (List.map I (Pigeonhole.below N.succ)) (And.intro
+      (fun k => (Nat.lt_or_ge k N.succ).elim
+        (fun early => Exists.intro (I k) (And.intro
+          (List.mem_map_of_mem (Pigeonhole.mem_below.mpr early)) (RatioInterval.same_refl _)))
+        (fun late => Exists.intro (I N) (And.intro
+          (List.mem_map_of_mem (Pigeonhole.mem_below.mpr (Nat.lt_succ_self N)))
+          (settledFrom_iff_same.mp h k (Nat.le_of_lt late)))))
+      (fun _ hJ => (List.mem_map.mp hJ).elim (fun k hk => Exists.intro k (And.intro
+        (Nat.le_of_lt_succ (Pigeonhole.mem_below.mp hk.left))
+        (Eq.subst (motive := RatioInterval.Same (I k)) hk.right
+          (RatioInterval.same_refl _)))))))
+    (fun h => h.elim (fun _ hv k m hk _ => (hv.left m).elim (fun J hJ =>
+      (hv.right J hJ.left).elim (fun i hi => RatioInterval.inside_trans
+        (nested i k (Nat.le_trans hi.left hk))
+        (RatioInterval.inside_congr
+          (RatioInterval.same_trans hJ.right (RatioInterval.same_symm hi.right))
+          (RatioInterval.same_refl _) (RatioInterval.inside_refl (I m)))))))
+
+private theorem common_bound {I : Nat → RatioInterval} (values : List RatioInterval) :
+    (∀ J, List.Mem J values → Exists (fun k => RatioInterval.Same (I k) J)) →
+    Exists (fun N => ∀ J, List.Mem J values →
+      Exists (fun k => And (Nat.le k N) (RatioInterval.Same (I k) J))) :=
+  List.rec (motive := fun values =>
+      (∀ J, List.Mem J values → Exists (fun k => RatioInterval.Same (I k) J)) →
+      Exists (fun N => ∀ J, List.Mem J values →
+        Exists (fun k => And (Nat.le k N) (RatioInterval.Same (I k) J))))
+    (fun _ => Exists.intro Nat.zero (fun _ h => False.elim (List.not_mem_nil h)))
+    (fun K _ ih h => (ih (fun J hJ => h J (List.Mem.tail K hJ))).elim (fun N hN =>
+      (h K (List.Mem.head _)).elim (fun i hi => Exists.intro (i.add N) (fun J hJ =>
+        (List.eq_or_mem_of_mem_cons hJ).elim
+          (fun e => Exists.intro i (And.intro (Nat.le_add_right i N)
+            (Eq.subst (motive := RatioInterval.Same (I i)) e.symm hi)))
+          (fun m => (hN J m).elim (fun k hk => Exists.intro k
+            (And.intro (Nat.le_trans hk.left (Nat.le_add_left N i)) hk.right))))))) values
+
+/-- **Finitely many different intervals.** The set of values of a nested sequence is finite, with a
+list of exactly these values, if and only if the sequence settles from some index on. The index
+is not bounded by the number of values. -/
+theorem settled_iff_exactValues {I : Nat → RatioInterval}
+    (nested : RatioInterval.Sequence.Nested I) :
+    Iff (Exists (ExactValues I)) (Exists (SettledFrom I)) :=
+  Iff.intro
+    (fun h => h.elim (fun values hv => (common_bound values hv.right).elim (fun N hN =>
+      Exists.intro N ((settledFrom_iff_values nested N).mpr
+        (Exists.intro values (And.intro hv.left hN))))))
+    (fun h => h.elim (fun N hN => ((settledFrom_iff_values nested N).mp hN).elim
+      (fun values hv => Exists.intro values (And.intro hv.left (fun J hJ =>
+        (hv.right J hJ).elim (fun k hk => Exists.intro k hk.right))))))
+
+/-- The interval `[0, 0]` where the bit is `true` and `[0, 1]` where it is `false`. -/
+def bitInterval (f : Nat → Bool) (k : Nat) : RatioInterval :=
+  ⟨zero, Bool.rec (motive := fun _ => FiniteRatio) one zero (f k)⟩
+
+/-- The two possible values of `bitInterval`. -/
+def bitValues : List RatioInterval := List.cons ⟨zero, zero⟩ (List.cons ⟨zero, one⟩ List.nil)
+
+private theorem bit_cases (b : Bool) : Or (Eq b Bool.true) (Eq b Bool.false) :=
+  Bool.rec (motive := fun b => Or (Eq b Bool.true) (Eq b Bool.false)) (Or.inr rfl) (Or.inl rfl) b
+
+private theorem bitInterval_of_true {f : Nat → Bool} {k : Nat} (h : Eq (f k) Bool.true) :
+    Eq (bitInterval f k) ⟨zero, zero⟩ :=
+  congrArg (fun b => RatioInterval.mk zero
+    (Bool.rec (motive := fun _ => FiniteRatio) one zero b)) h
+
+private theorem bitInterval_of_false {f : Nat → Bool} {k : Nat} (h : Eq (f k) Bool.false) :
+    Eq (bitInterval f k) ⟨zero, one⟩ :=
+  congrArg (fun b => RatioInterval.mk zero
+    (Bool.rec (motive := fun _ => FiniteRatio) one zero b)) h
+
+/-- If the bits never return from `true` to `false`, the intervals `bitInterval f` are nested. -/
+theorem nested_bitInterval {f : Nat → Bool}
+    (mono : ∀ k m, Nat.le k m → Eq (f k) Bool.true → Eq (f m) Bool.true) :
+    RatioInterval.Sequence.Nested (bitInterval f) := fun k m h =>
+  (bit_cases (f k)).elim
+    (fun t => Eq.subst (motive := RatioInterval.Inside (bitInterval f m))
+      ((bitInterval_of_true (mono k m h t)).trans (bitInterval_of_true t).symm)
+      (RatioInterval.inside_refl _))
+    (fun e => Eq.subst (motive := RatioInterval.Inside (bitInterval f m))
+      (bitInterval_of_false e).symm ((bit_cases (f m)).elim
+        (fun t => Eq.subst (motive := fun J => RatioInterval.Inside J ⟨zero, one⟩)
+          (bitInterval_of_true t).symm
+          (And.intro (FiniteRatio.le_refl zero) FiniteRatio.zero_le_one))
+        (fun e => Eq.subst (motive := fun J => RatioInterval.Inside J ⟨zero, one⟩)
+          (bitInterval_of_false e).symm (RatioInterval.inside_refl _))))
+
+/-- Every interval `bitInterval f k` is one of the two intervals in `bitValues`. -/
+theorem bitInterval_covered (f : Nat → Bool) (k : Nat) :
+    Exists (fun J => And (List.Mem J bitValues) (RatioInterval.Same (bitInterval f k) J)) :=
+  Exists.intro (bitInterval f k) (And.intro ((bit_cases (f k)).elim
+    (fun t => Eq.subst (motive := fun J => List.Mem J bitValues) (bitInterval_of_true t).symm
+      (List.Mem.head _))
+    (fun e => Eq.subst (motive := fun J => List.Mem J bitValues) (bitInterval_of_false e).symm
+      (List.Mem.tail _ (List.Mem.head _)))) (RatioInterval.same_refl _))
+
+private theorem not_inside_of_bits {f : Nat → Bool} {k m : Nat} (hk : Eq (f k) Bool.false)
+    (hm : Eq (f m) Bool.true) : Not (RatioInterval.Inside (bitInterval f k) (bitInterval f m)) :=
+  fun h => FiniteRatio.lt_iff_not_le.mp FiniteRatio.zero_lt_one
+    (Eq.subst (motive := fun J : RatioInterval => Le one J.upper) (bitInterval_of_true hm)
+      (Eq.subst (motive := fun J : RatioInterval => Le J.upper (bitInterval f m).upper)
+        (bitInterval_of_false hk) h.right))
+
+/-- **A covering list does not give an index.** Suppose every nested sequence whose values all lie
+in some list settles from some index on. Then for every bit sequence that never returns from
+`true` to `false` it is decided whether `true` occurs. The listed intervals need not all occur,
+and that is what `ExactValues` adds. -/
+theorem lpo_of_covering_settles
+    (settles : ∀ I : Nat → RatioInterval, RatioInterval.Sequence.Nested I →
+      ∀ values : List RatioInterval,
+      (∀ k, Exists (fun J => And (List.Mem J values) (RatioInterval.Same (I k) J))) →
+      Exists (SettledFrom I))
+    (f : Nat → Bool) (mono : ∀ k m, Nat.le k m → Eq (f k) Bool.true → Eq (f m) Bool.true) :
+    Or (Exists (fun k => Eq (f k) Bool.true)) (∀ k, Eq (f k) Bool.false) :=
+  (settles (bitInterval f) (nested_bitInterval mono) bitValues (bitInterval_covered f)).elim
+    (fun N hN => (bit_cases (f N)).elim (fun t => Or.inl (Exists.intro N t))
+      (fun e => Or.inr (fun k => (bit_cases (f k)).elim
+        (fun t => False.elim (not_inside_of_bits e (mono k (N.add k) (Nat.le_add_left k N) t)
+          (hN N (N.add k) (Nat.le_refl N) (Nat.le_add_right N k)))) (fun h => h))))
+
+/-- **Two values can settle arbitrarily late.** For every `n` there is a nested sequence with
+exactly the values `[0, 0]` and `[0, 1]` that settles from index `n + 1` on, but not from
+index `n` on. -/
+theorem two_values_settle_late (n : Nat) :
+    Exists (fun I : Nat → RatioInterval => And (RatioInterval.Sequence.Nested I)
+      (And (ExactValues I bitValues) (And (SettledFrom I n.succ) (Not (SettledFrom I n))))) :=
+  let f := fun k : Nat => @ite Bool (Nat.lt n k) (Nat.decLt n k) Bool.true Bool.false
+  have late : ∀ k, Nat.lt n k → Eq (f k) Bool.true := fun _ h => ite_eq_left h
+  have early : ∀ k, Nat.le k n → Eq (f k) Bool.false := fun _ h =>
+    ite_eq_right (Nat.not_lt_of_ge h)
+  have mono : ∀ k m, Nat.le k m → Eq (f k) Bool.true → Eq (f m) Bool.true := fun k m h t =>
+    (Nat.lt_or_ge n k).elim (fun g => late m (Nat.lt_of_lt_of_le g h))
+      (fun g => Bool.noConfusion (t.symm.trans (early k g)))
+  have occurs : ∀ J, List.Mem J bitValues →
+      Exists (fun k => And (Nat.le k n.succ) (RatioInterval.Same (bitInterval f k) J)) :=
+    fun _ hJ => (List.eq_or_mem_of_mem_cons hJ).elim
+      (fun e => Exists.intro n.succ (And.intro (Nat.le_refl _)
+        (Eq.subst (motive := RatioInterval.Same (bitInterval f n.succ))
+          ((bitInterval_of_true (late n.succ (Nat.lt_succ_self n))).trans e.symm)
+          (RatioInterval.same_refl _))))
+      (fun r => (List.eq_or_mem_of_mem_cons r).elim
+        (fun e => Exists.intro n (And.intro (Nat.le_succ n)
+          (Eq.subst (motive := RatioInterval.Same (bitInterval f n))
+            ((bitInterval_of_false (early n (Nat.le_refl n))).trans e.symm)
+            (RatioInterval.same_refl _))))
+        (fun none => False.elim (List.not_mem_nil none)))
+  have nested := nested_bitInterval mono
+  Exists.intro (bitInterval f) (And.intro nested (And.intro
+    (And.intro (bitInterval_covered f)
+      (fun J hJ => (occurs J hJ).elim (fun k hk => Exists.intro k hk.right)))
+    (And.intro
+      ((settledFrom_iff_values nested n.succ).mpr
+        (Exists.intro bitValues (And.intro (bitInterval_covered f) occurs)))
+      (fun h => not_inside_of_bits (early n (Nat.le_refl n)) (late n.succ (Nat.lt_succ_self n))
+        (h n n.succ (Nat.le_refl n) (Nat.le_succ n))))))
+
+/-- If a list contains all values of a nested sequence, but possibly also intervals that never
+occur, then it is impossible that the sequence never settles. This hypothesis alone gives no
+index, by `lpo_of_covering_settles`; if every listed interval occurs, `settled_iff_exactValues`
+gives one. -/
 theorem not_not_settled {I : Nat → RatioInterval} (nested : RatioInterval.Sequence.Nested I)
     (values : List RatioInterval)
     (finite : ∀ k, Exists (fun J => And (List.Mem J values) (RatioInterval.Same (I k) J))) :
