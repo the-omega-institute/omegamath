@@ -57,7 +57,7 @@ def scale (ι : Type v) (e : A) : AxisAffine ι A := ⟨fun _ => e, fun _ => R.z
 variable {R} (law : R.Laws)
 include law
 
-/-- Every map is compared equal to itself. -/
+/-- Every map equals itself. -/
 theorem same_refl (P : AxisAffine ι A) : Same R P P := fun _ =>
   And.intro (law.refl _) (law.refl _)
 
