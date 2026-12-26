@@ -37,10 +37,9 @@ theorem nonneg_of_discrim_le_zero (law : o.Laws) {a b c : A} (ha : o.lt o.ring.z
     (hd : o.le (discriminant o.ring a b c) o.ring.zero) (x y : A) :
     o.le o.ring.zero (binaryForm o.ring a b c x y) :=
   let vars := Variables.cons a (.cons b (.cons c (.cons x (.cons y (.nil o.ring)))))
-  let four := Expr.two.add Expr.two
-  have pos : o.PosAt vars (four.mul e0) :=
-    law.posAt_mul (law.posAt_add law.posAt_two (law.nonnegAt_of_pos law.posAt_two)) ha
-  have disc : o.NonnegAt vars (e1.square.sub ((four.mul e0).mul e2)).neg := law.neg_nonneg hd
+  have pos : o.PosAt vars (Expr.four.mul e0) :=
+    law.posAt_mul law.posAt_four ha
+  have disc : o.NonnegAt vars (e1.square.sub ((Expr.four.mul e0).mul e2)).neg := law.neg_nonneg hd
   law.nonnegAt_cancel (vars := vars) pos
     (b := ((e0.mul e3.square).add ((e1.mul e3).mul e4)).add (e2.mul e4.square))
     (law.nonnegAt_of (law.nonnegAt_add

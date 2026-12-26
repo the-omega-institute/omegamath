@@ -20,9 +20,24 @@ noncomputable section
 
 @[expose] public section
 
+namespace Omega.Polynomial
+
+/-- Polynomial expressions with their formal operations. A formula written for any commutative ring
+becomes an expression here, and its value unfolds to the formula in the ring. -/
+def exprRing : CommRingOps Expr Eq where
+  constant := fun k => Bool.rec (motive := fun _ => Expr) Expr.zero Expr.one k
+  add := Expr.add
+  mul := Expr.mul
+  neg := Expr.neg
+
+/-- The expression four. -/
+def Expr.four : Expr := Expr.two.add Expr.two
+
+end Omega.Polynomial
+
 namespace Omega.OrderedRingOps
 
-open Omega.Polynomial (Expr Variables balance)
+open Omega.Polynomial (Expr Variables balance e0 e1)
 
 variable {A : Type} {relation : A → A → Prop} (o : OrderedRingOps A relation) (vars : Variables A)
 
@@ -90,6 +105,10 @@ theorem posAt_add {a b : Expr} (p : o.PosAt vars a) (q : o.NonnegAt vars b) :
 /-- Two is positive. -/
 theorem posAt_two : o.PosAt vars Expr.two :=
   law.posAt_add law.posAt_one (law.nonnegAt_of_pos law.posAt_one)
+
+/-- Four is positive. -/
+theorem posAt_four : o.PosAt vars Expr.four :=
+  law.posAt_add law.posAt_two (law.nonnegAt_of_pos law.posAt_two)
 
 /-- A positive factor may be cancelled from a nonnegative product. -/
 theorem nonnegAt_cancel {a b : Expr} (p : o.PosAt vars a) (q : o.NonnegAt vars (a.mul b)) :
@@ -163,6 +182,46 @@ theorem eval_intCast (ints : Variables Int) (e : Expr) :
 theorem nonnegAt_intCast {ints : Variables Int} {e : Expr}
     (h : intOrdered.NonnegAt ints e) : o.NonnegAt (fun i => o.ring.intCast (ints i)) e :=
   law.le_congr (law.ring.refl _) (law.eval_intCast ints e) (law.intCast_nonneg_iff.mpr h)
+
+/-- A nonnegative factor may be cancelled from a positive product. -/
+theorem posAt_cancel {a b : Expr} (p : o.NonnegAt vars a) (q : o.PosAt vars (a.mul b)) :
+    o.PosAt vars b :=
+  (law.posAt_or_nonnegAt_neg b).elim (fun h => h) (fun h => False.elim (law.posAt_absurd q
+    (law.le_congr (law.ring.refl _) (law.ring.mul_neg _ _) (law.mul_nonneg p h))))
+
+/-- A strict bound gives a positive difference. -/
+theorem posAt_sub {a b : Expr}
+    (h : o.lt (Polynomial.eval o.ring vars a) (Polynomial.eval o.ring vars b)) :
+    o.PosAt vars (b.sub a) :=
+  let R := law.ring
+  fun k => h (law.sub_nonneg_iff.mp (law.le_congr (R.refl _)
+    (R.trans (R.neg_add _ _) (R.trans (R.add_congr (R.refl _) (R.neg_neg _)) (R.add_comm _ _)))
+    (law.neg_nonneg k)))
+
+/-- Squaring preserves bounds between nonnegative elements. -/
+theorem square_le_square {a b : A} (ha : o.le o.ring.zero a) (h : o.le a b) :
+    o.le (o.ring.square a) (o.ring.square b) :=
+  let pair := Variables.cons a (.cons b (.nil o.ring))
+  have low : o.NonnegAt pair e0 := ha
+  have gap : o.NonnegAt pair (e1.sub e0) := law.sub_nonneg_iff.mpr h
+  law.le_of_nonnegAt (vars := pair) (a := e0.square) (b := e1.square)
+    (law.nonnegAt_of (law.nonnegAt_mul gap (law.nonnegAt_add gap (law.nonnegAt_add low low)))
+      Omega.rfl)
+
+/-- A bound between squares gives the bound between the elements when the larger one is
+nonnegative. -/
+theorem le_of_square_le_square {a b : A} (hb : o.le o.ring.zero b)
+    (h : o.le (o.ring.square a) (o.ring.square b)) : o.le a b :=
+  let pair := Variables.cons a (.cons b (.nil o.ring))
+  have low : o.NonnegAt pair e1 := hb
+  (law.lt_or_le b a).elim
+    (fun g =>
+      have gap : o.PosAt pair (e0.sub e1) := law.posAt_sub (vars := pair) (a := e1) (b := e0) g
+      have strict : o.PosAt pair (e0.square.sub e1.square) := law.posAt_of
+        (law.posAt_mul gap (law.posAt_add gap (law.nonnegAt_add low low))) Omega.rfl
+      have other : o.NonnegAt pair (e1.square.sub e0.square) := law.sub_nonneg_iff.mpr h
+      False.elim (law.posAt_absurd strict (law.nonnegAt_of other Omega.rfl)))
+    (fun g => g)
 
 end Laws
 

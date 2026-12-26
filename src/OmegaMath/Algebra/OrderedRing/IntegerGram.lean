@@ -43,9 +43,6 @@ def GramFacets (o : OrderedRingOps A relation) (x y : A) (t u v : Int) : Prop :=
     (And (o.le (o.ring.mul (o.ring.intCast u) d) (o.ring.sub o.ring.one y))
       (o.le (o.ring.mul (o.ring.intCast v) d) (o.ring.add o.ring.one x)))
 
-private def gramExpr (x y p q h : Expr) : Expr :=
-  ((p.add q).square.add h.square).add ((Expr.two.mul h).mul ((p.mul x).add (q.mul y)))
-
 private theorem gramValue_congr (R : o.ring.Laws) {a b p q h p' q' h' : A}
     (hp : o.ring.eqv p p') (hq : o.ring.eqv q q') (hh : o.ring.eqv h h') :
     o.ring.eqv (gramValue o.ring a b p q h) (gramValue o.ring a b p' q' h') :=
@@ -78,7 +75,7 @@ private theorem gram_core (law : o.Laws) {x y p q h t u v : A} (hd : o.le y x)
   have step : o.NonnegAt vars (e4.mul (e4.sub Expr.one)) := hh
   have twice : o.NonnegAt vars (Expr.two.mul e4) :=
     law.nonnegAt_mul (law.nonnegAt_of_pos law.posAt_two) height
-  show o.NonnegAt vars (gramExpr e0 e1 e2 e3 e4) from
+  show o.NonnegAt vars (gramValue exprRing e0 e1 e2 e3 e4) from
   cases.elim
     (fun c =>
       have z : o.ZeroAt vars (e2.add e3) := c.left
@@ -189,10 +186,10 @@ private theorem flip_test (law : o.Laws) {x y : A} {p q h : Int}
   let R := law.ring
   let vars := Variables.cons x (.cons y (.cons (o.ring.intCast p) (.cons (o.ring.intCast q)
     (.cons (o.ring.intCast h) (.nil o.ring)))))
-  have t : o.NonnegAt vars (gramExpr e0 e1 e2.neg e3.neg e4.neg) :=
+  have t : o.NonnegAt vars (gramValue exprRing e0 e1 e2.neg e3.neg e4.neg) :=
     law.le_congr (R.refl _) (gramValue_congr R (R.intCast_neg p) (R.intCast_neg q)
       (R.intCast_neg h)) g
-  show o.NonnegAt vars (gramExpr e0 e1 e2 e3 e4) from law.nonnegAt_of t Omega.rfl
+  show o.NonnegAt vars (gramValue exprRing e0 e1 e2 e3 e4) from law.nonnegAt_of t Omega.rfl
 
 private theorem abs_neg_le {p P : Int} (h : (zz.abs p).le P) : (zz.abs p.neg).le P :=
   have b := Z.abs_le_iff.mp h
@@ -255,15 +252,15 @@ private theorem test_facets (law : o.Laws) {P Q : Int} (hP : Int.zero.le P) (hQ 
     R.trans (R.intCast_neg _) (R.neg_congr (minus a))
   have half : ∀ {e : Expr}, o.NonnegAt vars (Expr.two.mul e) → o.NonnegAt vars e := fun g =>
     law.nonnegAt_cancel law.posAt_two g
-  have first : o.NonnegAt vars (gramExpr e0 e1 e2.neg e2 Expr.one) :=
+  have first : o.NonnegAt vars (gramValue exprRing e0 e1 e2.neg e2 Expr.one) :=
     law.le_congr (R.refl _) (gramValue_congr R (R.intCast_neg t) (R.refl _) R.intCast_one)
       (tests t.neg t (abs_neg_le (nonneg_abs ht (Z.min_le_left P Q)))
         (nonneg_abs ht (Z.min_le_right P Q)))
-  have second : o.NonnegAt vars (gramExpr e0 e1 e3.neg (e3.sub Expr.one) Expr.one) :=
+  have second : o.NonnegAt vars (gramValue exprRing e0 e1 e3.neg (e3.sub Expr.one) Expr.one) :=
     law.le_congr (R.refl _) (gramValue_congr R (R.intCast_neg u) (minus u) R.intCast_one)
       (tests u.neg (u.sub Int.one) (abs_neg_le (nonneg_abs hu (Z.min_le_left P (Q.add Int.one))))
         (less hQ hPQ))
-  have third : o.NonnegAt vars (gramExpr e0 e1 (e4.sub Expr.one).neg e4 Expr.one) :=
+  have third : o.NonnegAt vars (gramValue exprRing e0 e1 (e4.sub Expr.one).neg e4 Expr.one) :=
     law.le_congr (R.refl _) (gramValue_congr R (flipped v) (R.refl _) R.intCast_one)
       (tests (v.sub Int.one).neg v
         (abs_neg_le (less hP (Eq.subst (motive := Int.one.le) (Int.add_comm P Q) hPQ)))
@@ -278,8 +275,8 @@ private theorem test_facets (law : o.Laws) {P Q : Int} (hP : Int.zero.le P) (hQ 
         (half (law.nonnegAt_of third Omega.rfl))))
 
 /-- In a linearly ordered commutative ring, let `y ≤ x` and let the caps `P` and `Q` be nonnegative
-integers with `P + Q ≥ 1`. The form `(p + q)² + h² + 2 h (p x + q y)` is nonnegative for all integers
-`p`, `q`, `h` with `|p| ≤ P` and `|q| ≤ Q` exactly when `2 min(P, Q) (x - y) ≤ 1`,
+integers with `P + Q ≥ 1`. The form `(p + q)² + h² + 2 h (p x + q y)` is nonnegative for all
+integers `p`, `q`, `h` with `|p| ≤ P` and `|q| ≤ Q` exactly when `2 min(P, Q) (x - y) ≤ 1`,
 `min(P, Q + 1) (x - y) ≤ 1 - y` and `min(Q, P + 1) (x - y) ≤ 1 + x`. -/
 theorem integer_gram_unequal_cap_nonneg_iff (law : o.Laws) (P Q : Int) (hP : Int.zero.le P)
     (hQ : Int.zero.le Q) (hPQ : Int.one.le (P.add Q)) {x y : A} (hyx : o.le y x) :
@@ -299,8 +296,8 @@ private theorem swap_test (law : o.Laws) {a b : A} {p q h : Int} (g : GramTest o
     GramTest o b a q p h :=
   let vars := Variables.cons a (.cons b (.cons (o.ring.intCast p) (.cons (o.ring.intCast q)
     (.cons (o.ring.intCast h) (.nil o.ring)))))
-  have t : o.NonnegAt vars (gramExpr e0 e1 e2 e3 e4) := g
-  show o.NonnegAt vars (gramExpr e1 e0 e3 e2 e4) from law.nonnegAt_of t Omega.rfl
+  have t : o.NonnegAt vars (gramValue exprRing e0 e1 e2 e3 e4) := g
+  show o.NonnegAt vars (gramValue exprRing e1 e0 e3 e2 e4) from law.nonnegAt_of t Omega.rfl
 
 /-- The three inequalities of a common cap `B`, for a gap `d` between a lower reading `m` and an
 upper reading `M`. -/
@@ -365,8 +362,8 @@ private theorem capFacets_readings (law : o.Laws) (B : Int) (a b : A) :
         (capFacets_congr law gap (law.min_eqv_left h) (law.max_eqv_right h)))))
 
 /-- In a linearly ordered commutative ring, for a positive integer cap `B` and arbitrary readings
-`a` and `b`, the form `(p + q)² + h² + 2 h (p a + q b)` is nonnegative for all integers `p`, `q`, `h`
-of absolute value at most `B` exactly when `2 B |a - b| ≤ 1`, `B |a - b| ≤ 1 - min(a, b)` and
+`a` and `b`, the form `(p + q)² + h² + 2 h (p a + q b)` is nonnegative for all integers `p`, `q`,
+`h` of absolute value at most `B` exactly when `2 B |a - b| ≤ 1`, `B |a - b| ≤ 1 - min(a, b)` and
 `B |a - b| ≤ 1 + max(a, b)`. -/
 theorem integer_gram_nonneg_iff (law : o.Laws) (B : Int) (hB : Int.zero.lt B) (a b : A) :
     Iff (∀ p q h : Int, (intOrdered.abs p).le B → (intOrdered.abs q).le B →
@@ -459,7 +456,7 @@ theorem integer_gram_cap_zero (law : o.Laws) :
       Eq.subst (motive := fun p => GramTest o o.ring.two o.ring.two p q h) (zero_of p hp).symm
         (Eq.subst (motive := fun q => GramTest o o.ring.two o.ring.two Int.zero q h)
           (zero_of q hq).symm
-          (show o.NonnegAt vars (gramExpr .two .two .zero .zero e0) from
+          (show o.NonnegAt vars (gramValue exprRing .two .two .zero .zero e0) from
             law.nonnegAt_of (law.nonnegAt_square e0) Omega.rfl)))
     (And.intro
       (fun k => low (law.le_congr (R.zero_mul _)

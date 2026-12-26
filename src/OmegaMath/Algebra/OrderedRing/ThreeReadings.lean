@@ -29,10 +29,6 @@ def threePointForm (R : CommRingOps A relation) (r a b x y z : A) : A :=
   R.add (R.add (R.add (R.square x) (R.square y)) (R.square z))
     (R.mul R.two (R.add (R.add (R.mul (R.mul r x) y) (R.mul (R.mul a x) z)) (R.mul (R.mul b y) z)))
 
-private def threeExpr (r a b x y z : Expr) : Expr :=
-  ((x.square.add y.square).add z.square).add
-    (Expr.two.mul ((((r.mul x).mul y).add ((a.mul x).mul z)).add ((b.mul y).mul z)))
-
 /-- In a linearly ordered commutative ring, two nonnegative readings `a` and `b` with `a - b = d`
 that make `x² + y² + z² + 2 (r x y + a x z + b y z)` nonnegative everywhere exist exactly when
 `r² + d² ≤ 1`. -/
@@ -48,7 +44,8 @@ theorem exists_nonnegative_readings_iff (law : o.Laws) (r d : A) :
       let g := e1.sub e2
       have nonnegA : o.NonnegAt vars e1 := ha
       have nonnegB : o.NonnegAt vars e2 := hb
-      have test : ∀ x y z : Expr, o.NonnegAt vars (threeExpr e0 e1 e2 x y z) := fun x y z =>
+      have test : ∀ x y z : Expr, o.NonnegAt vars (threePointForm exprRing e0 e1 e2 x y z) :=
+        fun x y z =>
         gram (Polynomial.eval o.ring vars x) (Polynomial.eval o.ring vars y)
           (Polynomial.eval o.ring vars z)
       have below : o.NonnegAt vars (Expr.one.sub e0) :=
@@ -67,8 +64,8 @@ theorem exists_nonnegative_readings_iff (law : o.Laws) (r d : A) :
     (fun bound =>
       have witness : ∀ x y z : A,
           let vars := Variables.cons r (.cons d (.cons x (.cons y (.cons z (.nil o.ring)))))
-          And (o.NonnegAt vars (threeExpr e0 e1 .zero e2 e3 e4))
-            (o.NonnegAt vars (threeExpr e0 .zero e1.neg e2 e3 e4)) := fun x y z =>
+          And (o.NonnegAt vars (threePointForm exprRing e0 e1 .zero e2 e3 e4))
+            (o.NonnegAt vars (threePointForm exprRing e0 .zero e1.neg e2 e3 e4)) := fun x y z =>
         let vars := Variables.cons r (.cons d (.cons x (.cons y (.cons z (.nil o.ring)))))
         have slack : o.NonnegAt vars (Expr.one.sub (e0.square.add e1.square)) :=
           law.sub_nonneg_iff.mpr bound
