@@ -7,6 +7,7 @@ prelude
 import all OmegaInit.Prelude
 public import OmegaMath.Algebra.BigOperators.RangeBilinear
 public import OmegaMath.Arithmetic.Euclidean.Division
+public import OmegaMath.Matrix.CubicTrace
 public import OmegaMath.Algebra.QuadraticExt.Polynomial
 
 /-!
@@ -90,15 +91,6 @@ theorem sum_congr_lt (f g : Nat → A) (n : Nat) (h : ∀ i, Nat.lt i n → r.eq
 theorem sum_eq_zero (f : Nat → A) (n : Nat) (h : ∀ i, Nat.lt i n → r.eqv (f i) r.zero) :
     r.eqv (sum r f n) r.zero :=
   law.trans (sum_congr_lt law f (fun _ => r.zero) n h) (RangeBilinear.sum_zero r law n)
-
-/-- Interchange of two finite sums. -/
-theorem sum_comm (F : Nat → Nat → A) (n m : Nat) :
-    r.eqv (sum r (fun i => sum r (F i) m) n) (sum r (fun k => sum r (fun i => F i k) n) m) :=
-  Nat.rec (motive := fun n => r.eqv (sum r (fun i => sum r (F i) m) n)
-      (sum r (fun k => sum r (fun i => F i k) n) m))
-    (law.symm (RangeBilinear.sum_zero r law m))
-    (fun n ih => law.trans (law.add_congr ih (law.refl (sum r (F n) m)))
-      (law.symm (RangeRing.sum_add r law (fun k => sum r (fun i => F i k) n) (F n) m))) n
 
 /-- A sum with only one nonzero term equals that term. -/
 theorem sum_single (f : Nat → A) (k : Nat) (n : Nat) (hk : Nat.lt k n)
@@ -243,7 +235,8 @@ theorem exists_relation_of_factorization (d : Domain r) {Y : Type} (n m : Nat)
                 (fun k => r.mul (f i k) (g y k)) m))
               (RangeRing.sum_congr r law _ _
                 (fun k => law.symm (law.mul_assoc (c i) (f i k) (g y k))) m))))
-        (law.trans (sum_comm law (fun i k => r.mul (r.mul (c i) (f i k)) (g y k)) n m)
+        (law.trans (Matrix.CubicTrace.sum_swap r law
+              (fun i k => r.mul (r.mul (c i) (f i k)) (g y k)) n m)
           (sum_eq_zero law _ m (fun k hk =>
             law.trans (RangeRing.sum_mul_right r law (fun i => r.mul (c i) (f i k)) (g y k) n)
               (law.trans (law.mul_congr (hc.right k hk) (law.refl (g y k)))
@@ -269,7 +262,8 @@ theorem le_of_factorization (d : Domain r) (n m : Nat) (f g G H : Nat → Nat �
                     (fun k => r.mul (f i k) (g j k)) m))
                   (RangeRing.sum_congr r law _ _
                     (fun k => law.symm (law.mul_assoc (c i) (f i k) (g j k))) m))))
-            (law.trans (sum_comm law (fun i k => r.mul (r.mul (c i) (f i k)) (g j k)) n m)
+            (law.trans (Matrix.CubicTrace.sum_swap r law
+              (fun i k => r.mul (r.mul (c i) (f i k)) (g j k)) n m)
               (sum_eq_zero law _ m (fun k hk =>
                 law.trans (RangeRing.sum_mul_right r law (fun i => r.mul (c i) (f i k)) (g j k) n)
                   (law.trans (law.mul_congr (hc.right k hk) (law.refl (g j k)))
@@ -287,7 +281,8 @@ theorem le_of_factorization (d : Domain r) (n m : Nat) (f g G H : Nat → Nat �
                   (fun j => r.mul (G i j) (H j p)) n))
                 (RangeRing.sum_congr r law _ _
                   (fun j => law.symm (law.mul_assoc (c i) (G i j) (H j p))) n)) n)
-            (law.trans (sum_comm law (fun i j => r.mul (r.mul (c i) (G i j)) (H j p)) n n)
+            (law.trans (Matrix.CubicTrace.sum_swap r law
+              (fun i j => r.mul (r.mul (c i) (G i j)) (H j p)) n n)
               (sum_eq_zero law _ n (fun j hj =>
                 law.trans (RangeRing.sum_mul_right r law (fun i => r.mul (c i) (G i j)) (H j p) n)
                   (law.trans (law.mul_congr (kills j hj) (law.refl (H j p)))

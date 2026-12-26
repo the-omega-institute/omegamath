@@ -31,21 +31,31 @@ def quadraticForm {X : Type} (K : X → X → FiniteRatio) (n : Nat) (x : Nat �
   FactorRank.sum rationalRing (fun i => (c i).mul
     (FactorRank.sum rationalRing (fun j => (c j).mul (K (x i) (x j))) n)) n
 
-/-- A heap with a rational comparison kernel: symmetric, equal to one exactly on the diagonal,
-nonnegative, invariant under both translations, positive semidefinite on finite samples, with a
-zero value, and with a noncommutative operation. -/
-structure Comparison {X : Type} (op : X → X → X → X) (K : X → X → FiniteRatio) : Prop where
-  heap : HeapLaws op
+/-- A heap with a rational kernel that is symmetric, equal to one exactly on the diagonal and
+invariant under both translations, with a zero value and a noncommutative operation. The kernel
+may take negative values. -/
+structure SignedComparisonLaws {X : Type} (op : X → X → X → X) (K : X → X → FiniteRatio) :
+    Prop where
+  heap : (Heap.mk op : Heap X Eq).Laws
   symm : ∀ x y, (K x y).Equivalent (K y x)
   one_iff : ∀ x y, Iff ((K x y).Equivalent FiniteRatio.one) (Eq x y)
-  nonneg : ∀ x y, FiniteRatio.Le FiniteRatio.zero (K x y)
   right : ∀ x y u v, (K (op x u v) (op y u v)).Equivalent (K x y)
   left : ∀ x y u v, (K (op u v x) (op u v y)).Equivalent (K x y)
-  positive : ∀ (n : Nat) (x : Nat → X) (c : Nat → FiniteRatio),
-    FiniteRatio.Le FiniteRatio.zero (quadraticForm K n x c)
   zero_value : Exists (fun x => Exists (fun y => (K x y).Equivalent FiniteRatio.zero))
   noncommutative : Exists (fun x => Exists (fun y => Exists (fun z =>
     Not (Eq (op x y z) (op z y x)))))
+
+/-- The comparison laws whose kernel takes no negative value. Positive semidefiniteness is not
+part of these laws. -/
+structure ComparisonLaws {X : Type} (op : X → X → X → X) (K : X → X → FiniteRatio) : Prop
+    extends SignedComparisonLaws op K where
+  nonneg : ∀ x y, FiniteRatio.Le FiniteRatio.zero (K x y)
+
+/-- The comparison laws together with positive semidefiniteness on finite samples. -/
+structure Comparison {X : Type} (op : X → X → X → X) (K : X → X → FiniteRatio) : Prop
+    extends ComparisonLaws op K where
+  positive : ∀ (n : Nat) (x : Nat → X) (c : Nat → FiniteRatio),
+    FiniteRatio.Le FiniteRatio.zero (quadraticForm K n x c)
 
 /-- A kernel that is a nonnegative multiple of a sum of products of features is positive
 semidefinite. -/
@@ -78,7 +88,7 @@ theorem quadraticForm_nonneg {X : Type} (K : X → X → FiniteRatio) (w : Finit
       (law.trans (RangeBilinear.sum_mul_left r law w
           (fun i => FactorRank.sum r (fun k => r.mul (r.mul (c i) (F (x i) k)) (Z k)) m) n)
         (law.mul_congr (law.refl w) (law.trans
-          (FactorRank.sum_comm law (fun i k => r.mul (r.mul (c i) (F (x i) k)) (Z k)) n m)
+          (Matrix.CubicTrace.sum_swap r law (fun i k => r.mul (r.mul (c i) (F (x i) k)) (Z k)) n m)
           (RangeRing.sum_congr r law _ _ (fun k =>
             RangeRing.sum_mul_right r law (fun i => r.mul (c i) (F (x i) k)) (Z k) n) m))))
   have inner : ∀ i, r.eqv (FactorRank.sum r (fun j => r.mul (c j) (K (x i) (x j))) n)
@@ -189,15 +199,18 @@ private theorem natEq_true {i j : Nat} : Eq (Arithmetic.natEq i j) .true → Eq 
 private theorem code_injective {g h : Perm} (e : Eq g.code h.code) : Eq g h :=
   (decode_code g).symm.trans ((congrArg decode e).trans (decode_code h))
 
+/-- The six permutations with composition. -/
+def ops : GroupOps Perm Eq := ⟨fun _ => id, mul, inv⟩
+
 /-- The six permutations form a group. -/
-theorem group : GroupLaws mul id inv where
-  assoc a b c := code_injective (natEq_true (check_get (check_get (check_get
-    (p := fun a => check (fun b => check (fun c =>
-      Arithmetic.natEq (mul (mul a b) c).code (mul a (mul b c)).code))) rfl a) b) c))
-  one_mul := all rfl rfl rfl rfl rfl rfl
-  mul_one := all rfl rfl rfl rfl rfl rfl
-  inv_mul := all rfl rfl rfl rfl rfl rfl
-  mul_inv := all rfl rfl rfl rfl rfl rfl
+theorem group : ops.Laws :=
+  And.intro (And.intro (fun _ => rfl) (And.intro (fun _ _ e => e.symm)
+      (fun _ _ _ e f => e.trans f)))
+    (And.intro (fun _ _ _ _ e f => Eq.map₂ mul e f) (And.intro
+      (fun a b c => code_injective (natEq_true (check_get (check_get (check_get
+        (p := fun a => check (fun b => check (fun c =>
+          Arithmetic.natEq (mul (mul a b) c).code (mul a (mul b c)).code))) rfl a) b) c)))
+      (And.intro (all rfl rfl rfl rfl rfl rfl) (all rfl rfl rfl rfl rfl rfl))))
 
 /-- The heap operation `g h⁻¹ k`. -/
 def op (g h k : Perm) : Perm := mul (mul g (inv h)) k
@@ -244,20 +257,23 @@ theorem agreements_eq_fixed (g h : Perm) : Eq (agreements g h) (agreements id (m
 
 set_option allowUnsafeReducibility true in
 attribute [local semireducible] Omega.Nat.add Omega.Nat.mul Omega.Int.subNatNat in
-private theorem agreements_symm (g h : Perm) : Eq (agreements g h) (agreements h g) :=
+/-- The number of common values is symmetric. -/
+theorem agreements_symm (g h : Perm) : Eq (agreements g h) (agreements h g) :=
   natEq_true (check_get (check_get (p := fun g => check (fun h =>
     Arithmetic.natEq (agreements g h) (agreements h g))) rfl g) h)
 
 set_option allowUnsafeReducibility true in
 attribute [local semireducible] Omega.Nat.add Omega.Nat.mul Omega.Int.subNatNat in
-private theorem agreements_left (a g h : Perm) :
+/-- The number of common values does not change under a common left factor. -/
+theorem agreements_left (a g h : Perm) :
     Eq (agreements (mul a g) (mul a h)) (agreements g h) :=
   natEq_true (check_get (check_get (check_get (p := fun a => check (fun g => check (fun h =>
     Arithmetic.natEq (agreements (mul a g) (mul a h)) (agreements g h)))) rfl a) g) h)
 
 set_option allowUnsafeReducibility true in
 attribute [local semireducible] Omega.Nat.add Omega.Nat.mul Omega.Int.subNatNat in
-private theorem agreements_right (a g h : Perm) :
+/-- The number of common values does not change under a common right factor. -/
+theorem agreements_right (a g h : Perm) :
     Eq (agreements (mul g a) (mul h a)) (agreements g h) :=
   natEq_true (check_get (check_get (check_get (p := fun a => check (fun g => check (fun h =>
     Arithmetic.natEq (agreements (mul g a) (mul h a)) (agreements g h)))) rfl a) g) h)
@@ -333,7 +349,7 @@ theorem kernel_eq_trace : ∀ g h : Perm, (kernel g h).Equivalent
 
 /-- The six permutations with the kernel of common values form a comparison. -/
 theorem comparison : Comparison op kernel where
-  heap := group.heap
+  heap := group.heap_laws
   symm g h := kernel_congr (agreements_symm g h)
   one_iff := kernel_one_iff
   nonneg g h := FiniteRatio.zero_le_iff_num_nonneg.mpr (Int.NonNeg.mk (agreements g h))

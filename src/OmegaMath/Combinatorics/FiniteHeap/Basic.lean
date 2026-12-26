@@ -4,13 +4,14 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 prelude
+public import OmegaMath.Algebra.Heap.Basic
 public import OmegaMath.Matrix.RationalKernelRank
 
 /-!
 Omega original.
 
-Heaps, the group attached to a base point, enumerations of finite types, invariance of finite
-sums under bijections, and the pigeonhole bound for lists without repetition.
+Words in a group whose elements are compared by equality, enumerations of finite types, invariance
+of finite sums under bijections, and the pigeonhole bound for lists without repetition.
 -/
 
 noncomputable section
@@ -23,47 +24,6 @@ open Arithmetic (natEq natEq_cases)
 open KernelRank (Row)
 
 variable {X : Type}
-
-/-- The laws of a heap: cancellation on both sides and associativity. -/
-structure HeapLaws (op : X → X → X → X) : Prop where
-  cancel_left : ∀ x y, Eq (op x x y) y
-  cancel_right : ∀ x y, Eq (op x y y) x
-  assoc : ∀ a b c d e, Eq (op (op a b c) d e) (op a b (op c d e))
-
-/-- The laws of a group. -/
-structure GroupLaws (mul : X → X → X) (one : X) (inv : X → X) : Prop where
-  assoc : ∀ a b c, Eq (mul (mul a b) c) (mul a (mul b c))
-  one_mul : ∀ a, Eq (mul one a) a
-  mul_one : ∀ a, Eq (mul a one) a
-  inv_mul : ∀ a, Eq (mul (inv a) a) one
-  mul_inv : ∀ a, Eq (mul a (inv a)) one
-
-/-- A heap becomes a group once a base point is chosen. -/
-theorem HeapLaws.group {op : X → X → X → X} (h : HeapLaws op) (o : X) :
-    GroupLaws (fun x y => op x o y) o (fun x => op o x o) where
-  assoc a b c := h.assoc a o b o c
-  one_mul := h.cancel_left o
-  mul_one a := h.cancel_right a o
-  inv_mul a := (h.assoc o a o o a).trans
-    ((congrArg (op o a) (h.cancel_left o a)).trans (h.cancel_right o a))
-  mul_inv a := (h.assoc a o o a o).symm.trans
-    ((congrArg (fun t => op t a o) (h.cancel_right a o)).trans (h.cancel_left a o))
-
-/-- The heap operation is `x y⁻¹ z` in the group at any base point. -/
-theorem HeapLaws.op_eq {op : X → X → X → X} (h : HeapLaws op) (o x y z : X) :
-    Eq (op x y z) (op (op x o (op o y o)) o z) :=
-  ((congrArg (fun t => op t o z) ((h.assoc x o o y o).symm.trans
-    (congrArg (fun t => op t y o) (h.cancel_right x o)))).trans
-      ((h.assoc x y o o z).trans (congrArg (op x y) (h.cancel_left o z)))).symm
-
-/-- A group with the operation `x y⁻¹ z` is a heap. -/
-theorem GroupLaws.heap {mul : X → X → X} {one : X} {inv : X → X} (h : GroupLaws mul one inv) :
-    HeapLaws (fun x y z => mul (mul x (inv y)) z) where
-  cancel_left x y := (congrArg (fun t => mul t y) (h.mul_inv x)).trans (h.one_mul y)
-  cancel_right x y := (h.assoc x (inv y) y).trans
-    ((congrArg (mul x) (h.inv_mul y)).trans (h.mul_one x))
-  assoc a b c d e := (congrArg (fun t => mul t e) (h.assoc (mul a (inv b)) c (inv d))).trans
-    (h.assoc (mul a (inv b)) (mul c (inv d)) e)
 
 /-- Products with a fixed bracketing. -/
 inductive Tree (X : Type) where
@@ -85,46 +45,42 @@ end Tree
 
 namespace GroupLaws
 
-variable {mul : X → X → X} {one : X} {inv : X → X} (h : GroupLaws mul one inv)
+variable {G : GroupOps X Eq} (h : G.Laws)
 include h
 
 private theorem eval_flatten (t : Tree X) : ∀ rest : Row X,
-    Eq (Tree.product mul one (t.flatten rest)) (mul (t.eval mul) (Tree.product mul one rest)) :=
-  Tree.rec (motive := fun t => ∀ rest : Row X, Eq (Tree.product mul one (Tree.flatten t rest))
-      (mul (Tree.eval mul t) (Tree.product mul one rest)))
+    Eq (Tree.product G.mul G.one (t.flatten rest))
+      (G.mul (t.eval G.mul) (Tree.product G.mul G.one rest)) :=
+  Tree.rec (motive := fun t => ∀ rest : Row X, Eq (Tree.product G.mul G.one (Tree.flatten t rest))
+      (G.mul (Tree.eval G.mul t) (Tree.product G.mul G.one rest)))
     (fun _ _ => rfl)
     (fun a b iha ihb rest => (iha (b.flatten rest)).trans
-      ((congrArg (mul (a.eval mul)) (ihb rest)).trans
-        (h.assoc (a.eval mul) (b.eval mul) (Tree.product mul one rest)).symm)) t
+      ((congrArg (G.mul (a.eval G.mul)) (ihb rest)).trans
+        (h.mul_assoc (a.eval G.mul) (b.eval G.mul) (Tree.product G.mul G.one rest)).symm)) t
 
 /-- Two bracketings of the same word have the same product. -/
 theorem word (s t : Tree X) (e : Eq (s.flatten .nil) (t.flatten .nil)) :
-    Eq (s.eval mul) (t.eval mul) :=
-  have value := fun u : Tree X => (eval_flatten h u .nil).trans (h.mul_one (u.eval mul))
-  (value s).symm.trans ((congrArg (Tree.product mul one) e).trans (value t))
+    Eq (s.eval G.mul) (t.eval G.mul) :=
+  have value := fun u : Tree X => (eval_flatten h u .nil).trans (h.mul_one (u.eval G.mul))
+  (value s).symm.trans ((congrArg (Tree.product G.mul G.one) e).trans (value t))
 
-theorem left_cancel {a b c : X} (e : Eq (mul a b) (mul a c)) : Eq b c :=
-  have undo := fun x => (h.assoc (inv a) a x).symm.trans
-    ((congrArg (fun t => mul t x) (h.inv_mul a)).trans (h.one_mul x))
-  (undo b).symm.trans ((congrArg (mul (inv a)) e).trans (undo c))
-
-theorem right_cancel {a b c : X} (e : Eq (mul b a) (mul c a)) : Eq b c :=
-  have undo := fun x => (h.assoc x a (inv a)).trans
-    ((congrArg (mul x) (h.mul_inv a)).trans (h.mul_one x))
-  (undo b).symm.trans ((congrArg (fun t => mul t (inv a)) e).trans (undo c))
+theorem right_cancel {a b c : X} (e : Eq (G.mul b a) (G.mul c a)) : Eq b c :=
+  have undo := fun x => (h.mul_assoc x a (G.inv a)).trans
+    ((congrArg (G.mul x) (h.mul_inv a)).trans (h.mul_one x))
+  (undo b).symm.trans ((congrArg (fun t => G.mul t (G.inv a)) e).trans (undo c))
 
 /-- A factor on the right that changes nothing is the identity. -/
-theorem eq_one_of_mul_right {a b : X} (e : Eq (mul a b) a) : Eq b one :=
-  h.left_cancel (e.trans (h.mul_one a).symm)
+theorem eq_one_of_mul_right {a b : X} (e : Eq (G.mul a b) a) : Eq b G.one :=
+  h.mul_left_cancel (e.trans (h.mul_one a).symm)
 
 /-- A factor on the left that changes nothing is the identity. -/
-theorem eq_one_of_mul_left {a b : X} (e : Eq (mul b a) a) : Eq b one :=
-  h.right_cancel (e.trans (h.one_mul a).symm)
+theorem eq_one_of_mul_left {a b : X} (e : Eq (G.mul b a) a) : Eq b G.one :=
+  right_cancel h (e.trans (h.one_mul a).symm)
 
 /-- Elements whose product is the identity commute. -/
-theorem mul_eq_one_comm {a b : X} (e : Eq (mul a b) one) : Eq (mul b a) one :=
-  h.left_cancel ((h.assoc a b a).symm.trans
-    ((congrArg (fun t => mul t a) e).trans ((h.one_mul a).trans (h.mul_one a).symm)))
+theorem mul_eq_one_comm {a b : X} (e : Eq (G.mul a b) G.one) : Eq (G.mul b a) G.one :=
+  h.mul_left_cancel ((h.mul_assoc a b a).symm.trans
+    ((congrArg (fun t => G.mul t a) e).trans ((h.one_mul a).trans (h.mul_one a).symm)))
 
 end GroupLaws
 
@@ -178,7 +134,7 @@ theorem sum_bijection {n : Nat} (E : Enumeration X n) (F : X → A) (s t : X →
           (fun _ _ hne => eqv_of_eq law (choose_other r _ _ _ (fun e => hne e.symm))))
         (eqv_of_eq law ((choose_same r _ _ _ rfl).trans
           (congrArg F (E.point_index (s (E.point i)))))))) n)
-    (law.trans (FactorRank.sum_comm law term n n)
+    (law.trans (Matrix.CubicTrace.sum_swap r law term n n)
       (FactorRank.sum_congr_lt law _ (fun j => F (E.point j)) n (fun j hj =>
         let source := E.index (t (E.point j))
         law.trans (FactorRank.sum_single law (fun i => term i j) source n

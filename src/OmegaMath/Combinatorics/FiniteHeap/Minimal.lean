@@ -13,9 +13,10 @@ public import OmegaMath.Combinatorics.FiniteHeap.SymmetricThree
 /-!
 Omega original.
 
-Every finite comparison has kernel rank at least five and at least six points. Both bounds are
-attained together only by the six permutations of three letters with the kernel that counts
-common values, up to a bijection preserving the operation and the kernel.
+Every finite heap with the comparison laws has kernel rank at least five and at least six points.
+Both bounds are attained together only by the six permutations of three letters with the kernel that
+counts common values, up to a bijection preserving the operation and the kernel.
+Positive semidefiniteness is not assumed.
 -/
 
 noncomputable section
@@ -65,24 +66,27 @@ private theorem one_add_ne_zero {x : FiniteRatio} (h : FiniteRatio.Le FiniteRati
 variable {X : Type} {op : X → X → X → X} {K : X → X → FiniteRatio}
 
 /-- At any base point the kernel is invariant under the translations of the group. -/
-theorem invariantKernel (C : Comparison op K) (o : X) :
-    InvariantKernel rationalRing (fun x y => op x o y) K where
+theorem invariantKernel (C : SignedComparisonLaws op K) (o : X) :
+    InvariantKernel rationalRing ((Heap.mk op : Heap X Eq).groupAt o).mul K where
   symm := C.symm
   left g x y := C.left x y g o
   right g x y := C.right x y o g
 
-theorem separates (C : Comparison op K) (x y : X) (h : (K x y).Equivalent (K x x)) : Eq x y :=
+/-- Points with the same reading as a point with itself are equal. -/
+theorem separates (C : SignedComparisonLaws op K) (x y : X)
+    (h : (K x y).Equivalent (K x x)) : Eq x y :=
   (C.one_iff x y).mp (FiniteRatio.equivalent_trans h ((C.one_iff x x).mpr rfl))
 
-/-- The kernel of a finite comparison factors through `m` rational coordinates only when
-`5 ≤ m`. -/
-theorem five_le (C : Comparison op K) {n : Nat} (E : Enumeration X n) (m : Nat)
+/-- The kernel of a finite heap with the comparison laws factors through `m` rational
+coordinates only when `5 ≤ m`. Positive semidefiniteness is not assumed. -/
+theorem five_le (C : ComparisonLaws op K) {n : Nat} (E : Enumeration X n) (m : Nat)
     (h : KernelRank.FactorsThrough (fun x y => (K x y).toRatio) m) :
     Nat.le Nat.zero.succ.succ.succ.succ.succ m :=
   C.noncommutative.elim (fun a t => t.elim (fun o t => t.elim (fun b hab =>
     h.elim (fun f t => t.elim (fun g factor =>
-      five_le_rank rationalRingLaws KernelRank.rational_domain two_ne_zero (C.heap.group o)
-        (C.invariantKernel o) C.separates E
+      five_le_rank rationalRingLaws KernelRank.rational_domain two_ne_zero (C.heap.groupAt_laws o)
+        (invariantKernel C.toSignedComparisonLaws o)
+        (separates C.toSignedComparisonLaws) E
         (fun e => FiniteRatio.ne_zero_of_pos
           (FiniteRatio.lt_of_lt_of_le FiniteRatio.zero_lt_one
             (FiniteRatio.le_trans (FiniteRatio.ge_of_equivalent
@@ -91,40 +95,40 @@ theorem five_le (C : Comparison op K) {n : Nat} (E : Enumeration X n) (m : Nat)
                 (E.index o) (E.index_lt o)))) e)
         a b hab m f g factor)))))
 
-/-- A finite comparison has at least six points. -/
-theorem six_le (C : Comparison op K) {n : Nat} (E : Enumeration X n) :
+/-- A finite heap with the signed comparison laws has at least six points. -/
+theorem six_le (C : SignedComparisonLaws op K) {n : Nat} (E : Enumeration X n) :
     Nat.le Nat.zero.succ.succ.succ.succ.succ.succ n :=
   C.noncommutative.elim (fun _ t => t.elim (fun o t => t.elim (fun _ hab =>
-    (C.heap.group o).six_le E hab)))
+    GroupLaws.six_le (C.heap.groupAt_laws o) E hab)))
 
 /-- The map from the six permutations determined by two elements. -/
-def word (mul : X → X → X) (one s t : X) (g : Perm) : X :=
-  Perm.rec (motive := fun _ => X) one s t (mul s t) (mul t s) (mul (mul s t) s) g
+def word (G : GroupOps X Eq) (s t : X) (g : Perm) : X :=
+  Perm.rec (motive := fun _ => X) G.one s t (G.mul s t) (G.mul t s) (G.mul (G.mul s t) s) g
 
 /-- Two involutions with the braid relation define a homomorphism from the six permutations. -/
-theorem word_mul {mul : X → X → X} {one : X} {inv : X → X} (h : GroupLaws mul one inv)
-    {s t : X} (b : GroupLaws.BraidPair mul one s t) (g k : Perm) :
-    Eq (word mul one s t (g.mul k)) (mul (word mul one s t g) (word mul one s t k)) :=
-  let F := word mul one s t
-  have undo_s : ∀ x, Eq (mul s (mul s x)) x := fun x => (h.assoc s s x).symm.trans
-    ((congrArg (fun z => mul z x) b.left).trans (h.one_mul x))
-  have undo_t : ∀ x, Eq (mul t (mul t x)) x := fun x => (h.assoc t t x).symm.trans
-    ((congrArg (fun z => mul z x) b.right.left).trans (h.one_mul x))
-  have braid := b.right.right.left.trans (h.assoc t s t)
-  have left_s : ∀ k, Eq (F (Perm.s.mul k)) (mul s (F k)) := Perm.all
-    (h.mul_one s).symm b.left.symm rfl (undo_s t).symm (h.assoc s t s)
-    ((undo_s (mul t s)).symm.trans (congrArg (mul s) (h.assoc s t s).symm))
-  have left_t : ∀ k, Eq (F (Perm.t.mul k)) (mul t (F k)) := Perm.all
+theorem word_mul {G : GroupOps X Eq} (h : G.Laws) {s t : X}
+    (b : GroupLaws.BraidPair G s t) (g k : Perm) :
+    Eq (word G s t (g.mul k)) (G.mul (word G s t g) (word G s t k)) :=
+  let F := word G s t
+  have undo_s : ∀ x, Eq (G.mul s (G.mul s x)) x := fun x => (h.mul_assoc s s x).symm.trans
+    ((congrArg (fun z => G.mul z x) b.left).trans (h.one_mul x))
+  have undo_t : ∀ x, Eq (G.mul t (G.mul t x)) x := fun x => (h.mul_assoc t t x).symm.trans
+    ((congrArg (fun z => G.mul z x) b.right.left).trans (h.one_mul x))
+  have braid := b.right.right.left.trans (h.mul_assoc t s t)
+  have left_s : ∀ k, Eq (F (Perm.s.mul k)) (G.mul s (F k)) := Perm.all
+    (h.mul_one s).symm b.left.symm rfl (undo_s t).symm (h.mul_assoc s t s)
+    ((undo_s (G.mul t s)).symm.trans (congrArg (G.mul s) (h.mul_assoc s t s).symm))
+  have left_t : ∀ k, Eq (F (Perm.t.mul k)) (G.mul t (F k)) := Perm.all
     (h.mul_one t).symm rfl b.right.left.symm braid (undo_t s).symm
-    ((undo_t (mul s t)).symm.trans (congrArg (mul t) braid.symm))
-  have product : ∀ a c, (∀ k, Eq (F (a.mul k)) (mul (F a) (F k))) →
-      (∀ k, Eq (F (c.mul k)) (mul (F c) (F k))) → Eq (F (a.mul c)) (mul (F a) (F c)) →
-        ∀ k, Eq (F ((a.mul c).mul k)) (mul (F (a.mul c)) (F k)) := fun a c ha hc e k =>
-    (congrArg F (Perm.group.assoc a c k)).trans ((ha (c.mul k)).trans
-      ((congrArg (mul (F a)) (hc k)).trans ((h.assoc (F a) (F c) (F k)).symm.trans
-        (congrArg (fun z => mul z (F k)) e.symm))))
+    ((undo_t (G.mul s t)).symm.trans (congrArg (G.mul t) braid.symm))
+  have product : ∀ a c, (∀ k, Eq (F (a.mul k)) (G.mul (F a) (F k))) →
+      (∀ k, Eq (F (c.mul k)) (G.mul (F c) (F k))) → Eq (F (a.mul c)) (G.mul (F a) (F c)) →
+        ∀ k, Eq (F ((a.mul c).mul k)) (G.mul (F (a.mul c)) (F k)) := fun a c ha hc e k =>
+    (congrArg F (Perm.group.mul_assoc a c k)).trans ((ha (c.mul k)).trans
+      ((congrArg (G.mul (F a)) (hc k)).trans ((h.mul_assoc (F a) (F c) (F k)).symm.trans
+        (congrArg (fun z => G.mul z (F k)) e.symm))))
   have st := product .s .t left_s left_t rfl
-  Perm.all (P := fun g => ∀ k, Eq (F (g.mul k)) (mul (F g) (F k)))
+  Perm.all (P := fun g => ∀ k, Eq (F (g.mul k)) (G.mul (F g) (F k)))
     (fun k => (congrArg F (Perm.group.one_mul k)).trans (h.one_mul (F k)).symm)
     left_s left_t st (product .t .s left_t left_s rfl) (product .st .s st left_s rfl) g k
 
@@ -272,10 +276,10 @@ private theorem third {u v : FiniteRatio} (hv : v.Equivalent FiniteRatio.zero)
       ((Polynomial.e0.add (Polynomial.e0.add Polynomial.e0)).mul Polynomial.e1) rfl)
       (law.trans (law.mul_congr one (law.refl w)) (law.one_mul w))))
 
-/-- A finite comparison with at most six points whose kernel has rank at most five is the group of
-permutations of three letters with the kernel that counts common values: a bijection preserves the
-operation and the kernel. -/
-theorem exists_isomorphism (C : Comparison op K) {n : Nat} (E : Enumeration X n)
+/-- A finite heap with the comparison laws and at most six points whose kernel has rank at
+most five is the group of permutations of three letters with the kernel that counts common values:
+a bijection preserves the operation and the kernel. -/
+theorem exists_isomorphism (C : ComparisonLaws op K) {n : Nat} (E : Enumeration X n)
     (points : Nat.le n Nat.zero.succ.succ.succ.succ.succ.succ)
     (rank : KernelRank.FactorsThrough (fun x y => (K x y).toRatio)
       Nat.zero.succ.succ.succ.succ.succ) :
@@ -284,45 +288,46 @@ theorem exists_isomorphism (C : Comparison op K) {n : Nat} (E : Enumeration X n)
         (And (∀ g h k, Eq (φ (Perm.op g h k)) (op (φ g) (φ h) (φ k)))
           (∀ g h, (K (φ g) (φ h)).Equivalent (Perm.kernel g h))))) :=
   C.noncommutative.elim (fun _ t => t.elim (fun o t => t.elim (fun _ hab =>
-  ((C.heap.group o).exists_braidPair E points hab).elim (fun s t => t.elim (fun t b =>
+  (GroupLaws.exists_braidPair (C.heap.groupAt_laws o) E points hab).elim
+    (fun s t => t.elim (fun t b =>
     let law := rationalRingLaws
     let mul := fun x y => op x o y
-    let G := C.heap.group o
-    let φ := word mul o s t
+    let G := C.heap.groupAt_laws o
+    let φ := word ((Heap.mk op : Heap X Eq).groupAt o) s t
     let u := K o s
     let v := K o (mul s t)
-    let k := C.invariantKernel o
+    let k := invariantKernel C.toSignedComparisonLaws o
     have hom : ∀ g h, Eq (φ (g.mul h)) (mul (φ g) (φ h)) := word_mul G b
-    have undo_s : ∀ x, Eq (mul (mul x s) s) x := fun x => (G.assoc x s s).trans
+    have undo_s : ∀ x, Eq (mul (mul x s) s) x := fun x => (G.mul_assoc x s s).trans
       ((congrArg (mul x) b.left).trans (G.mul_one x))
     have surjective : ∀ x, Exists (fun g => Eq (φ g) x) := fun x =>
       have found : ∀ g, Eq x (φ g) → Exists (fun g => Eq (φ g) x) := fun g e =>
         Exists.intro g e.symm
-      (E.mem_of_length _ (G.six_of_square_eq b.right.right.right b.left) points x).elim
+      (E.mem_of_length _ (GroupLaws.six_of_square_eq G b.right.right.right b.left) points x).elim
         (found .sts) (fun m => m.elim (found .st) (fun m => m.elim (found .ts)
           (fun m => m.elim (found .s) (fun m => m.elim (found .t)
             (fun m => m.elim (found .id) False.elim)))))
     have t_value : (K o t).Equivalent u := law.symm (k.conjugate law G (x := mul s t)
-      (b.right.right.left.trans (G.assoc t s t)))
+      (b.right.right.left.trans (G.mul_assoc t s t)))
     have values : ∀ g, (K o (φ g)).Equivalent (classValue u v g) := Perm.all
       ((C.one_iff o o).mpr rfl) (law.refl u) t_value (law.refl v)
-      (law.symm (k.conjugate law G (x := t) (G.assoc t s t).symm))
+      (law.symm (k.conjugate law G (x := t) (G.mul_assoc t s t).symm))
       (law.trans (law.symm (k.conjugate law G (x := s) (undo_s (mul s t)).symm)) t_value)
     have pair : ∀ g h, (K (φ g) (φ h)).Equivalent (classValue u v (g.inv.mul h)) := fun g h =>
       have split : Eq (φ h) (mul (φ g) (φ (g.inv.mul h))) :=
         (congrArg φ ((Perm.group.one_mul h).symm.trans
           ((congrArg (fun z => Perm.mul z h) (Perm.group.mul_inv g).symm).trans
-            (Perm.group.assoc g g.inv h)))).trans (hom g (g.inv.mul h))
+            (Perm.group.mul_assoc g g.inv h)))).trans (hom g (g.inv.mul h))
       law.trans (ratio_eqv_of_eq (Eq.map₂ K (G.mul_one (φ g)).symm split))
         (law.trans (k.left (φ g) o (φ (g.inv.mul h))) (values (g.inv.mul h)))
     have v_ne : Not (v.Equivalent FiniteRatio.one) := fun e =>
       b.right.right.right ((G.mul_one (mul s t)).symm.trans
         ((congrArg (mul (mul s t)) ((C.one_iff o (mul s t)).mp e)).trans
-          (Eq.trans (G.word
+          (Eq.trans (GroupLaws.word G
             (.node (.node (.leaf s) (.leaf t)) (.node (.leaf s) (.leaf t)))
             (.node (.node (.node (.leaf s) (.leaf t)) (.leaf s)) (.leaf t)) rfl)
             ((congrArg (fun z => mul z t) b.right.right.left).trans
-              ((G.assoc (mul t s) t t).trans
+              ((G.mul_assoc (mul t s) t t).trans
                 ((congrArg (mul (mul t s)) b.right.left).trans (G.mul_one (mul t s))))))))
     have critical : (FiniteRatio.one.add (v.add v)).Equivalent (u.add (u.add u)) :=
       rank.elim (fun f w => w.elim (fun g factor =>
@@ -356,7 +361,7 @@ theorem exists_isomorphism (C : Comparison op K) {n : Nat} (E : Enumeration X n)
         (ratio_eqv_of_eq (congrArg (fun n : Nat =>
           FiniteRatio.mk (Int.ofNat n) Nat.zero.succ.succ) (Perm.agreements_eq_fixed g h).symm)))
     have inverse : ∀ g : Perm, Eq (φ g.inv) (op o (φ g) o) := fun g =>
-      G.left_cancel ((hom g g.inv).symm.trans
+      G.mul_left_cancel ((hom g g.inv).symm.trans
         ((congrArg φ (Perm.group.mul_inv g)).trans (G.mul_inv (φ g)).symm))
     Exists.intro φ (And.intro
       (fun g h e => (Perm.comparison.one_iff g h).mp (law.trans (law.symm (kernel g h))
@@ -365,7 +370,7 @@ theorem exists_isomorphism (C : Comparison op K) {n : Nat} (E : Enumeration X n)
         (fun g h j => (hom (g.mul h.inv) j).trans
           ((congrArg (fun z => mul z (φ j)) ((hom g h.inv).trans
             (congrArg (mul (φ g)) (inverse h)))).trans
-              (C.heap.op_eq o (φ g) (φ h) (φ j)).symm)) kernel))))))))
+              (C.heap.tri_eq_mul_inv_mul o (φ g) (φ h) (φ j)).symm)) kernel))))))))
 
 end Omega.FiniteHeap.Comparison
 
@@ -375,5 +380,6 @@ theorem Omega.FiniteHeap.Perm.factorsThrough_iff (m : Omega.Nat) :
     Omega.Iff (Omega.KernelRank.FactorsThrough
       (fun g h => (Omega.FiniteHeap.Perm.kernel g h).toRatio) m)
       (Omega.Nat.le Omega.Nat.zero.succ.succ.succ.succ.succ m) :=
-  Omega.Iff.intro (Omega.FiniteHeap.Perm.comparison.five_le Omega.FiniteHeap.Perm.enumeration m)
+  Omega.Iff.intro (Omega.FiniteHeap.Comparison.five_le
+      Omega.FiniteHeap.Perm.comparison.toComparisonLaws Omega.FiniteHeap.Perm.enumeration m)
     Omega.FiniteHeap.Perm.factorsThrough_five.mono
