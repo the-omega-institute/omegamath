@@ -5,7 +5,6 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 prelude
 
-
 public import OmegaMath.Algebra.OrderedRing.Certificate
 
 /-!
@@ -31,7 +30,7 @@ def threePointForm (R : CommRingOps A relation) (r a b x y z : A) : A :=
 
 /-- In a linearly ordered commutative ring, two nonnegative readings `a` and `b` with `a - b = d`
 that make `x² + y² + z² + 2 (r x y + a x z + b y z)` nonnegative everywhere exist exactly when
-`r² + d² ≤ 1`. -/
+`r² + d² ≤ 1`. The carrier `A` lies in `Type`, not in an arbitrary universe. -/
 theorem exists_nonnegative_readings_iff (law : o.Laws) (r d : A) :
     Iff (Exists fun a : A => Exists fun b : A =>
         And (o.le o.ring.zero a) (And (o.le o.ring.zero b) (And (o.ring.eqv (o.ring.sub a b) d)

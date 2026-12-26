@@ -5,7 +5,6 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 prelude
 
-
 public import OmegaMath.Algebra.OrderedRing.TransportedReadings
 
 /-!
@@ -98,11 +97,12 @@ def oneHalf : FiniteRatio := ⟨Int.one, Nat.zero.succ⟩
 def fiveQuarters : FiniteRatio :=
   ⟨Int.ofNat Nat.zero.succ.succ.succ.succ.succ, Nat.zero.succ.succ.succ⟩
 
-/-- Let `t` be a ratio with `0 ≤ t ≤ 1`. Nonnegative ratios `a`, `b`, `c`, `e`, `s` with
+/-- Let `t` be a nonnegative ratio. Nonnegative ratios `a`, `b`, `c`, `e`, `s` with
 `a - b = d` that make the normalized five-point form nonnegative at all ratio weights exist exactly
 when `d² ≤ (1 - t²)²` for `t ≤ 1/2`, `d² ≤ (5/4 - t)²` for `t > 1/2` with `(t - 1/2)² ≤ 1 - t²`, and
-`d² ≤ (2 t - 1)² (1 - t²)` for `t > 1/2` with `(t - 1/2)² > 1 - t²`. -/
-theorem exists_transported_readings_iff (t d : FiniteRatio) (ht : Le zero t) (ht1 : Le t one) :
+`d² ≤ (2 t - 1)² (1 - t²)` for `t > 1/2` with `(t - 1/2)² > 1 - t²`.
+Both sides fail when `t > 1`. -/
+theorem exists_transported_readings_iff (t d : FiniteRatio) (ht : Le zero t) :
     Iff
       (Exists fun a : FiniteRatio => Exists fun b : FiniteRatio => Exists fun c : FiniteRatio =>
         Exists fun e : FiniteRatio => Exists fun s : FiniteRatio =>
@@ -128,7 +128,7 @@ theorem exists_transported_readings_iff (t d : FiniteRatio) (ht : Le zero t) (ht
       (((t.add t).sub one).square.mul (one.sub t.square)) :=
     have e := R.add_congr double (R.refl one.neg)
     R.mul_congr (R.mul_congr e e) (R.refl _)
-  (OrderedRingOps.exists_transported_readings_iff_cap L positiveInverses t d ht ht1).trans
+  (OrderedRingOps.exists_transported_readings_iff_cap L positiveInverses t d ht).trans
     (Iff.intro
       (fun cap => And.intro (fun k => cap.left (half.left.mpr k))
         (And.intro

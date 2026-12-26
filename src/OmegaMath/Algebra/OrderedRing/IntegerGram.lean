@@ -5,7 +5,6 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 prelude
 
-
 public import OmegaMath.Algebra.OrderedRing.Certificate
 
 /-!
@@ -32,12 +31,12 @@ def gramValue (r : CommRingOps A relation) (a b p q h : A) : A :=
     (r.mul (r.mul r.two h) (r.add (r.mul p a) (r.mul q b)))
 
 /-- The value of the three-point form at integer weights is nonnegative. -/
-def GramTest (o : OrderedRingOps A relation) (a b : A) (p q h : Int) : Prop :=
+private def GramTest (o : OrderedRingOps A relation) (a b : A) (p q h : Int) : Prop :=
   o.le o.ring.zero
     (gramValue o.ring a b (o.ring.intCast p) (o.ring.intCast q) (o.ring.intCast h))
 
 /-- The three affine inequalities for readings `y ≤ x` and integer coefficients `t`, `u`, `v`. -/
-def GramFacets (o : OrderedRingOps A relation) (x y : A) (t u v : Int) : Prop :=
+private def GramFacets (o : OrderedRingOps A relation) (x y : A) (t u v : Int) : Prop :=
   let d := o.ring.sub x y
   And (o.le (o.ring.mul (o.ring.mul o.ring.two (o.ring.intCast t)) d) o.ring.one)
     (And (o.le (o.ring.mul (o.ring.intCast u) d) (o.ring.sub o.ring.one y))
@@ -277,7 +276,8 @@ private theorem test_facets (law : o.Laws) {P Q : Int} (hP : Int.zero.le P) (hQ 
 /-- In a linearly ordered commutative ring, let `y ≤ x` and let the caps `P` and `Q` be nonnegative
 integers with `P + Q ≥ 1`. The form `(p + q)² + h² + 2 h (p x + q y)` is nonnegative for all
 integers `p`, `q`, `h` with `|p| ≤ P` and `|q| ≤ Q` exactly when `2 min(P, Q) (x - y) ≤ 1`,
-`min(P, Q + 1) (x - y) ≤ 1 - y` and `min(Q, P + 1) (x - y) ≤ 1 + x`. -/
+`min(P, Q + 1) (x - y) ≤ 1 - y` and `min(Q, P + 1) (x - y) ≤ 1 + x`.
+The carrier `A` lies in `Type`, not in an arbitrary universe. -/
 theorem integer_gram_unequal_cap_nonneg_iff (law : o.Laws) (P Q : Int) (hP : Int.zero.le P)
     (hQ : Int.zero.le Q) (hPQ : Int.one.le (P.add Q)) {x y : A} (hyx : o.le y x) :
     Iff (∀ p q h : Int, (intOrdered.abs p).le P → (intOrdered.abs q).le Q →
@@ -364,7 +364,7 @@ private theorem capFacets_readings (law : o.Laws) (B : Int) (a b : A) :
 /-- In a linearly ordered commutative ring, for a positive integer cap `B` and arbitrary readings
 `a` and `b`, the form `(p + q)² + h² + 2 h (p a + q b)` is nonnegative for all integers `p`, `q`,
 `h` of absolute value at most `B` exactly when `2 B |a - b| ≤ 1`, `B |a - b| ≤ 1 - min(a, b)` and
-`B |a - b| ≤ 1 + max(a, b)`. -/
+`B |a - b| ≤ 1 + max(a, b)`. The carrier `A` lies in `Type`, not in an arbitrary universe. -/
 theorem integer_gram_nonneg_iff (law : o.Laws) (B : Int) (hB : Int.zero.lt B) (a b : A) :
     Iff (∀ p q h : Int, (intOrdered.abs p).le B → (intOrdered.abs q).le B →
         (intOrdered.abs h).le B → o.le o.ring.zero
@@ -385,7 +385,7 @@ theorem integer_gram_nonneg_iff (law : o.Laws) (B : Int) (hB : Int.zero.lt B) (a
 /-- In a linearly ordered commutative ring, for a positive integer cap `B`, two readings between
 zero and one with `|a - b| = d` that keep the form `(p + q)² + h² + 2 h (p a + q b)` nonnegative for
 all integers `p`, `q`, `h` of absolute value at most `B` exist exactly when `0 ≤ d` and
-`2 B d ≤ 1`. -/
+`2 B d ≤ 1`. The carrier `A` lies in `Type`, not in an arbitrary universe. -/
 theorem exists_integer_gram_gap_iff (law : o.Laws) (B : Int) (hB : Int.zero.lt B) (d : A) :
     Iff (Exists fun a : A => Exists fun b : A =>
         And (And (o.le o.ring.zero a) (o.le a o.ring.one))

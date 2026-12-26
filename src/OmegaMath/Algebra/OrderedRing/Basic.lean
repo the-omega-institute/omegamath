@@ -13,6 +13,8 @@ Omega original.
 Linearly ordered commutative rings whose laws hold up to an equivalence relation. The order is
 total and decided by a Boolean test, sums preserve it, and products of positive elements are
 positive.
+
+The carrier lies in `Type`, as for the ring operations it extends, not in an arbitrary universe.
 -/
 
 noncomputable section

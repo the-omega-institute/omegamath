@@ -23,7 +23,6 @@ namespace Omega.OrderedRingOps.Laws
 variable {A : Type} {relation : A → A → Prop} {o : OrderedRingOps A relation} (law : o.Laws)
 include law
 
-
 omit law in
 private theorem int_lt_or_le (z w : Int) : Or (z.lt w) (w.le z) :=
   (Int.lt_trichotomy z w).elim Or.inl (fun h => Or.inr

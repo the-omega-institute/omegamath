@@ -5,7 +5,6 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 prelude
 
-
 public import OmegaMath.Algebra.OrderedRing.Certificate
 
 /-!
@@ -509,10 +508,7 @@ private theorem cap_congr (law : o.Laws) {t p q : A} (h : o.ring.eqv p q)
       (fun k g => law.le_congr (R.mul_congr (R.refl _) h) (R.refl _) (cap.right.left k g))
       (fun k g => law.le_congr h (R.refl _) (cap.right.right k g)))
 
-/-- In a linearly ordered commutative ring whose positive elements have inverses, let `0 ≤ t ≤ 1`.
-Nonnegative readings `a` and `b` with `a - b = d` extend to a nonnegative five-point form with both
-transported points exactly when `d²` satisfies the three-case bound in `t`. -/
-theorem exists_transported_readings_iff_cap (law : o.Laws) (inv : PositiveInverses o) (t d : A)
+private theorem readings_iff_cap (law : o.Laws) (inv : PositiveInverses o) (t d : A)
     (ht : o.le o.ring.zero t) (ht1 : o.le t o.ring.one) :
     Iff (TransportedReadings o t d) (TransportedCap o t (o.ring.square d)) :=
   let R := law.ring
@@ -531,5 +527,52 @@ theorem exists_transported_readings_iff_cap (law : o.Laws) (inv : PositiveInvers
         (fun h => cap_congr law even (necessary hn (readings_swap law (R.refl _) h)))
         (fun cap => readings_swap law (R.neg_neg d)
           (readings_of_cap law inv ht ht1 hn (cap_congr law (R.symm even) cap))))
+
+private theorem le_one_of_readings (law : o.Laws) {t d : A} (h : TransportedReadings o t d) :
+    o.le t o.ring.one :=
+  let ⟨a, b, c, e, s, _, _, form⟩ := h
+  let vars := Variables.cons t (.cons a (.cons b (.cons c (.cons e (.cons s (.nil o.ring))))))
+  law.le_of_nonnegAt (vars := vars) (a := e0) (b := .one)
+    (law.nonnegAt_cancel law.posAt_two (law.nonnegAt_of
+      (show o.NonnegAt vars
+          (transportedForm exprRing e0 e1 e2 e3 e4 e5 .one Expr.one.neg .zero .zero .zero) from
+        form o.ring.one (o.ring.neg o.ring.one) o.ring.zero o.ring.zero o.ring.zero) Omega.rfl))
+
+private theorem le_one_of_cap (law : o.Laws) {t d : A}
+    (cap : TransportedCap o t (o.ring.square d)) : o.le t o.ring.one :=
+  let vars := Variables.cons t (.cons d (.nil o.ring))
+  let m := gapOf e0
+  let k := slackOf e0
+  (law.le_or_not_le t o.ring.one).elim (fun h => h) (fun h =>
+    have over : o.PosAt vars (e0.sub .one) :=
+      law.posAt_sub (vars := vars) (a := .one) (b := e0) h
+    have posM : o.PosAt vars m := law.posAt_of
+      (law.posAt_add law.posAt_one (law.nonnegAt_of_pos (law.posAt_mul law.posAt_two over)))
+      Omega.rfl
+    have negK : o.PosAt vars k.neg := law.posAt_of (law.posAt_mul over
+      (law.posAt_add over (law.nonnegAt_of_pos law.posAt_two))) Omega.rfl
+    have right : Not (o.le (o.ring.mul o.ring.two t) o.ring.one) := fun low =>
+      law.posAt_absurd posM (law.nonnegAt_of
+        (law.nonnegAt_sub (vars := vars) (a := Expr.two.mul e0) (b := .one) low) Omega.rfl)
+    have far : Not (o.le (Polynomial.eval o.ring vars m.square)
+        (Polynomial.eval o.ring vars (Expr.four.mul k))) := fun near =>
+      law.posAt_absurd (law.posAt_mul law.posAt_four negK) (law.nonnegAt_of (law.nonnegAt_add
+        (law.nonnegAt_sub (vars := vars) (a := m.square) (b := Expr.four.mul k) near)
+        (law.nonnegAt_square m)) Omega.rfl)
+    False.elim (law.posAt_absurd (law.posAt_mul (law.posAt_mul posM posM) negK)
+      (law.nonnegAt_of (law.nonnegAt_add
+        (law.nonnegAt_sub (vars := vars) (a := e1.square) (b := m.square.mul k)
+          (cap.right.right right far))
+        (law.nonnegAt_square e1)) Omega.rfl)))
+
+/-- In a linearly ordered commutative ring whose positive elements have inverses, let `0 ≤ t`.
+Nonnegative readings `a` and `b` with `a - b = d` extend to a nonnegative five-point form with both
+transported points exactly when `d²` satisfies the three-case bound in `t`; both sides fail when
+`t > 1`. The carrier `A` lies in `Type`, not in an arbitrary universe. -/
+theorem exists_transported_readings_iff_cap (law : o.Laws) (inv : PositiveInverses o) (t d : A)
+    (ht : o.le o.ring.zero t) :
+    Iff (TransportedReadings o t d) (TransportedCap o t (o.ring.square d)) :=
+  Iff.intro (fun h => (readings_iff_cap law inv t d ht (le_one_of_readings law h)).mp h)
+    (fun h => (readings_iff_cap law inv t d ht (le_one_of_cap law h)).mpr h)
 
 end Omega.OrderedRingOps

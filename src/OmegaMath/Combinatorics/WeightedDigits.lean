@@ -5,7 +5,6 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 prelude
 
-
 public import OmegaInit.Data.Bool
 public import OmegaInit.Data.List.Lemmas
 public import OmegaInit.Data.Int.DivMod.Lemmas
