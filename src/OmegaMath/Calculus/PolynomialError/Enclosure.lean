@@ -214,6 +214,26 @@ theorem abs_error_le (n : Nat) (p : List FiniteRatio) {x h X : FiniteRatio}
       (abs_quotient_le_of_bound n p
         (fun _ hy => abs_derivative_le n p (abs_le_of_between hx hh hy))))
 
+/-- If `|x| ≤ X` and `|x + h| ≤ X`, the Taylor quotient of order `n` differs from the derivative of
+order `n` at `x` by at most `|h|` times the derivative of order `n + 1` at `X` of the polynomial
+with the absolute values of the coefficients. For `n = 1` this compares the difference quotient
+with the first derivative. -/
+theorem abs_quotient_sub_derivative_le (n : Nat) (p : List FiniteRatio)
+    {x h X : FiniteRatio} (hx : Le x.abs X) (hh : Le (x.add h).abs X) :
+    Le ((quotient n p x h).sub (derivative n p x)).abs
+      (h.abs.mul (derivative n.succ (absolute p) X)) :=
+  have gap : Equivalent ((quotient n p x h).sub (derivative n p x))
+      (h.mul (quotient n.succ p x h)) :=
+    equivalent_trans
+      (FiniteRatio.add_congr (CoeffList.taylorQuotient_eq_add ratiosLaws ratiosLaws
+        (ratios.isHom_id ratiosLaws) n p x h) (equivalent_refl _))
+      (FiniteRatio.add_sub_cancel_left (derivative n p x) _)
+  FiniteRatio.le_trans (FiniteRatio.le_of_equivalent
+      (equivalent_trans (FiniteRatio.abs_congr gap) (FiniteRatio.abs_mul _ _)))
+    (FiniteRatio.mul_le_mul_of_nonneg_left (FiniteRatio.abs_nonneg h)
+      (abs_quotient_le_of_bound n.succ p
+        (fun _ hy => abs_derivative_le n.succ p (abs_le_of_between hx hh hy))))
+
 /-! ### Pure powers -/
 
 /-- The derivative of order `n` of `c X ^ n` is `c` everywhere. -/
