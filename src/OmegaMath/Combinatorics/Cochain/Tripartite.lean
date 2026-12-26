@@ -50,6 +50,9 @@ def add (f h : Edge A B C) : Edge A B C :=
   ⟨fun a b => xor (f.ab a b) (h.ab a b), fun a c => xor (f.ac a c) (h.ac a c),
     fun b c => xor (f.bc b c) (h.bc b c)⟩
 
+/-- The edge labelling with value false on every edge. -/
+def zero : Edge A B C := ⟨fun _ _ => .false, fun _ _ => .false, fun _ _ => .false⟩
+
 /-- Every edge labelling agrees with itself. -/
 theorem Same.refl (f : Edge A B C) : Same f f :=
   And.intro (fun _ _ => rfl) (And.intro (fun _ _ => rfl) (fun _ _ => rfl))

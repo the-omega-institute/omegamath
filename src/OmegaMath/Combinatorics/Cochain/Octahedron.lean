@@ -126,22 +126,6 @@ def crossing (x y z : Bool) : Edge Bool Bool Bool :=
   ⟨fun a b => Bool.and (xor a x) (xor b y), fun a c => Bool.and (xor a x) (xor c z).not,
     fun b c => Bool.and (xor b y).not (xor c z).not⟩
 
-private theorem eq_of_xor_false {a x : Bool} (h : Eq (xor a x) .false) : Eq a x :=
-  (xor_eq_false_iff a x).mp h
-
-private theorem xor_not (a x : Bool) : Eq (xor a x.not) (xor a x).not :=
-  identity2 (fun a x => xor a x.not) (fun a x => (xor a x).not) rfl a x
-
-private theorem not_false_of_true {p : Bool} (h : Eq p .true) : Eq p.not .false :=
-  congrArg Bool.not h
-
-private theorem eq_not_of_xor_true {a x : Bool} (h : Eq (xor a x) .true) : Eq a x.not :=
-  (xor_eq_false_iff a x.not).mp ((xor_not a x).trans (not_false_of_true h))
-
-private theorem xor_true_of_eq_not {a x : Bool} (h : Eq a x.not) : Eq (xor a x) .true :=
-  (congrArg (fun a => xor a x) h).trans
-    (identity1 (fun x => xor x.not x) (fun _ => .true) rfl x)
-
 private def pattern (p q r : Bool) : Bool :=
   xor (xor (Bool.and p q) (Bool.and p r.not)) (Bool.and q.not r.not)
 
@@ -177,17 +161,41 @@ theorem d1_crossing (x y z a b c : Bool) :
     Iff (Eq (d1 (crossing x y z) a b c) .true) (Antipodal x y z a b c) :=
   Iff.intro
     (fun h => (pattern_true (xor a x) (xor b y) (xor c z) h).elim
-      (fun equal => Or.inl (And.intro (eq_of_xor_false equal.left)
-        (And.intro (eq_of_xor_false equal.right.left) (eq_of_xor_false equal.right.right))))
-      (fun equal => Or.inr (And.intro (eq_not_of_xor_true equal.left)
-        (And.intro (eq_not_of_xor_true equal.right.left)
-          (eq_not_of_xor_true equal.right.right)))))
+      (fun equal => Or.inl (And.intro ((xor_eq_false_iff _ _).mp equal.left)
+        (And.intro ((xor_eq_false_iff _ _).mp equal.right.left)
+          ((xor_eq_false_iff _ _).mp equal.right.right))))
+      (fun equal => Or.inr (And.intro ((xor_eq_true_iff _ _).mp equal.left)
+        (And.intro ((xor_eq_true_iff _ _).mp equal.right.left)
+          ((xor_eq_true_iff _ _).mp equal.right.right)))))
     (fun h => h.elim
       (fun equal => pattern_congr ((xor_eq_false_iff a x).mpr equal.left)
         ((xor_eq_false_iff b y).mpr equal.right.left)
         ((xor_eq_false_iff c z).mpr equal.right.right))
-      (fun equal => pattern_congr (xor_true_of_eq_not equal.left)
-        (xor_true_of_eq_not equal.right.left) (xor_true_of_eq_not equal.right.right)))
+      (fun equal => pattern_congr ((xor_eq_true_iff _ _).mpr equal.left)
+        ((xor_eq_true_iff _ _).mpr equal.right.left) ((xor_eq_true_iff _ _).mpr equal.right.right)))
+
+private theorem agree_iff (a x : Bool) : Iff (Eq (xor a x).not .true) (Eq a x) :=
+  have twice : Eq (xor a x).not.not (xor a x) :=
+    identity1 (fun p => p.not.not) (fun p => p) rfl (xor a x)
+  Iff.intro (fun h => (xor_eq_false_iff a x).mp (twice.symm.trans (congrArg Bool.not h)))
+    (fun h => congrArg Bool.not ((xor_eq_false_iff a x).mpr h))
+
+private theorem both_iff {p q : Bool} {P Q : Prop} (hp : Iff (Eq p .true) P)
+    (hq : Iff (Eq q .true) Q) : Iff (Eq (Bool.and p q) .true) (And P Q) :=
+  Iff.intro
+    (fun h => (fun split => And.intro (hp.mp (And.left split)) (hq.mp (And.right split)))
+      ((and_eq_true_iff p q).mp h))
+    (fun h => (and_eq_true_iff p q).mpr (And.intro (hp.mpr h.left) (hq.mpr h.right)))
+
+/-- One edge of each great circle is crossed: the opposites of `x` and `y`, the opposite of
+`x` with `z`, and `y` with `z`. -/
+theorem crossing_support (x y z : Bool) :
+    And (∀ a b, Iff (Eq ((crossing x y z).ab a b) .true) (And (Eq a x.not) (Eq b y.not)))
+      (And (∀ a c, Iff (Eq ((crossing x y z).ac a c) .true) (And (Eq a x.not) (Eq c z)))
+        (∀ b c, Iff (Eq ((crossing x y z).bc b c) .true) (And (Eq b y) (Eq c z)))) :=
+  And.intro (fun a b => both_iff (xor_eq_true_iff a x) (xor_eq_true_iff b y))
+    (And.intro (fun a c => both_iff (xor_eq_true_iff a x) (agree_iff c z))
+      (fun b c => both_iff (agree_iff b y) (agree_iff c z)))
 
 /-- All three great circles are odd for the crossed edges. -/
 theorem circles_crossing (x y z : Bool) :

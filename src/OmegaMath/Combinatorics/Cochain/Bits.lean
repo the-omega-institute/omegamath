@@ -106,12 +106,31 @@ theorem xor_interchange (a b c d : Bool) :
 theorem xor_congr {a b c d : Bool} (h : Eq a b) (k : Eq c d) : Eq (xor a c) (xor b d) :=
   (congrArg (fun a => xor a c) h).trans (congrArg (xor b) k)
 
+/-- Adding false on the left changes nothing. -/
+theorem xor_false_left (a : Bool) : Eq (xor .false a) a :=
+  identity1 (fun a => xor .false a) (fun a => a) rfl a
+
 /-- Two bits are equal exactly when their exclusive or is false. -/
 theorem xor_eq_false_iff (a b : Bool) : Iff (Eq (xor a b) .false) (Eq a b) :=
   Iff.intro
     (fun h => (xor_twice a b).symm.trans ((congrArg (fun x => xor x b) h).trans
-      (identity1 (fun b => xor .false b) (fun b => b) rfl b)))
+      (xor_false_left b)))
     (fun h => (congrArg (fun x => xor x b) h).trans (xor_self b))
+
+/-- A bit equals the opposite of another exactly when their exclusive or is true. -/
+theorem xor_eq_true_iff (a b : Bool) : Iff (Eq (xor a b) .true) (Eq a b.not) :=
+  have opposite : Eq (xor a b.not) (xor a b).not :=
+    identity2 (fun a b => xor a b.not) (fun a b => (xor a b).not) rfl a b
+  Iff.intro
+    (fun h => (xor_eq_false_iff a b.not).mp (opposite.trans (congrArg Bool.not h)))
+    (fun h => (congrArg (fun a => xor a b) h).trans
+      (identity1 (fun b => xor b.not b) (fun _ => .true) rfl b))
+
+/-- A conjunction of bits is true exactly when both bits are. -/
+theorem and_eq_true_iff (a b : Bool) :
+    Iff (Eq (Bool.and a b) .true) (And (Eq a .true) (Eq b .true)) :=
+  Iff.intro (and_true a b) (fun h =>
+    (congrArg (fun a => Bool.and a b) h.left).trans h.right)
 
 /-- Two bits are equal when one is true exactly when the other is. -/
 theorem eq_of_true_iff (a b : Bool) (h : Iff (Eq a .true) (Eq b .true)) : Eq a b :=
@@ -168,6 +187,37 @@ theorem parity2_rows (s : Bool → Bool) : Eq (parity2 (fun _ b => s b)) .false 
 /-- A table whose two columns agree has even parity. -/
 theorem parity2_columns (s : Bool → Bool) : Eq (parity2 (fun a _ => s a)) .false :=
   xor_congr (xor_self (s .false)) (xor_self (s .true))
+
+private theorem true_ne_false : Not (Eq Bool.true Bool.false) :=
+  fun h => Bool.ne_false_of_eq_true rfl h
+
+/-- A table of four bits that is false away from one entry has the parity of that entry. -/
+theorem parity2_single (u : Bool → Bool → Bool) (x y : Bool)
+    (off : ∀ a b, Not (And (Eq a x) (Eq b y)) → Eq (u a b) .false) :
+    Eq (parity2 u) (u x y) :=
+  let P (x y : Bool) : Prop :=
+    (∀ a b, Not (And (Eq a x) (Eq b y)) → Eq (u a b) .false) → Eq (parity2 u) (u x y)
+  Bool.rec (motive := fun x => P x y)
+    (Bool.rec (motive := P .false)
+      (fun off => xor_congr
+        (congrArg (xor (u .false .false)) (off .false .true (fun h => true_ne_false h.right)))
+        (xor_congr (off .true .false (fun h => true_ne_false h.left))
+          (off .true .true (fun h => true_ne_false h.left))))
+      (fun off => (xor_congr
+        (xor_congr (off .false .false (fun h => true_ne_false h.right.symm)) rfl)
+        (xor_congr (off .true .false (fun h => true_ne_false h.left))
+          (off .true .true (fun h => true_ne_false h.left)))).trans (xor_false_left _)) y)
+    (Bool.rec (motive := P .true)
+      (fun off => (xor_congr
+        (xor_congr (off .false .false (fun h => true_ne_false h.left.symm))
+          (off .false .true (fun h => true_ne_false h.left.symm)))
+        (congrArg (xor (u .true .false))
+          (off .true .true (fun h => true_ne_false h.right)))).trans (xor_false_left _))
+      (fun off => (xor_congr
+        (xor_congr (off .false .false (fun h => true_ne_false h.left.symm))
+          (off .false .true (fun h => true_ne_false h.left.symm)))
+        (xor_congr (off .true .false (fun h => true_ne_false h.right.symm)) rfl)).trans
+        ((xor_false_left _).trans (xor_false_left _))) y) x off
 
 /-! ## Numbers of true entries -/
 
@@ -248,5 +298,31 @@ theorem parity2_le_count2 (u : Bool → Bool → Bool) :
 theorem parity3_le_count3 (u : Bool → Bool → Bool → Bool) :
     Nat.le (bit (parity3 u)) (count3 u) :=
   Nat.le_trans (bit_xor_le _ _) (sum_le (fun a => parity2_le_count2 (u a)))
+
+/-! ## Collapsing a table to one of its two layers -/
+
+/-- One of two layers carries at most half of the total. -/
+theorem lighter_layer (f : Bool → Nat) :
+    Exists (fun a => Nat.le (Nat.add (f a) (f a)) (sum f)) :=
+  (Nat.le_total (f .false) (f .true)).elim
+    (fun h => Exists.intro .false (Nat.add_le_add_left h (f .false)))
+    (fun h => Exists.intro .true (Nat.add_le_add_right h (f .true)))
+
+/-- The sum of two layers, added to one layer, gives the other. -/
+theorem other_layer (p : Bool → Bool) (a : Bool) :
+    Eq (xor (xor (p .false) (p .true)) (p a)) (p a.not) :=
+  Bool.rec
+    (identity2 (fun x y => xor (xor x y) x) (fun _ y => y) rfl (p .false) (p .true))
+    (xor_twice (p .false) (p .true)) a
+
+/-- A table placed on the layer opposite `a` keeps its number of true values. -/
+theorem count2_layer (a : Bool) (u : Bool → Bool) :
+    Eq (count2 (fun a' b => Bool.and (xor a' a) (u b))) (count1 u) :=
+  Bool.rec (Nat.zero_add (count1 u)) rfl a
+
+/-- A table of four bits placed on the layer opposite `a` keeps its number of true values. -/
+theorem count3_layer (a : Bool) (u : Bool → Bool → Bool) :
+    Eq (count3 (fun a' b c => Bool.and (xor a' a) (u b c))) (count2 u) :=
+  Bool.rec (Nat.zero_add (count2 u)) rfl a
 
 end Omega.BinaryCochain
