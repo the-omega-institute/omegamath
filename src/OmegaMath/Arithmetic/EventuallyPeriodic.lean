@@ -40,6 +40,18 @@ theorem PeriodicFrom.add_mul (h : PeriodicFrom f tail period) {n : Nat} (late : 
         (Nat.add_assoc n (period.mul k) period).symm
       (congrArg f split).trans ((h _ (Nat.le_trans late (Nat.le_add_right n _))).trans ih)) k
 
+/-- A sequence with a period from the start on depends only on the remainder of the index. -/
+theorem PeriodicFrom.mod (h : PeriodicFrom f Nat.zero period) (n : Nat) :
+    Eq (f (n.mod period)) (f n) :=
+  (h.add_mul (Nat.zero_le (n.mod period)) (n.div period)).symm.trans
+    (congrArg f (Nat.mod_add_div n period))
+
+/-- A sequence that depends only on the remainder of the index is periodic. -/
+theorem PeriodicFrom.of_mod (h : ∀ n, Eq (f (n.mod period)) (f n)) :
+    PeriodicFrom f Nat.zero period :=
+  fun n _ => (h (n.add period)).symm.trans
+    ((congrArg f (Nat.add_mod_right n period)).trans (h n))
+
 /-- A multiple of a period is a period, from any later index on. -/
 theorem PeriodicFrom.multiple (h : PeriodicFrom f tail period) {later joint : Nat}
     (late : Nat.le tail later) (divides : Dvd period joint) : PeriodicFrom f later joint :=
