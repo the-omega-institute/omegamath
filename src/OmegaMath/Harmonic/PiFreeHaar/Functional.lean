@@ -54,6 +54,7 @@ def parityPair (n : Nat) : ParityPair :=
 /-- The parity of a number together with its half when it is even. -/
 def parity (n : Nat) : Parity := (parityPair n).current
 
+/-- A double is even with the given half, and its successor is odd. -/
 theorem parity_double (k : Nat) :
     And (Eq (parity (two.mul k)) (.even k)) (Eq (parity (two.mul k).succ) .odd) :=
   have step (k : Nat) : Eq (two.mul k.succ) (two.mul k).succ.succ :=
@@ -72,6 +73,7 @@ theorem parity_double (k : Nat) :
 def finiteMoment (a b c d : Nat) : FiniteRatio :=
   ⟨Int.ofNat (haarNumerator a b c d), (haarDenominator a b c d).pred⟩
 
+/-- The finite ratio represents the factorial moment. -/
 theorem finiteMoment_toRatio (a b c d : Nat) :
     Eq (finiteMoment a b c d).toRatio (haarMonomial a b c d) :=
   let n := Int.ofNat (haarNumerator a b c d)
@@ -208,6 +210,7 @@ def mulNormSqPow (p : MonomialSum) (n : Nat) : MonomialSum :=
 def expectation (p : MonomialSum) : FiniteRatio :=
   MonomialSum.rec FiniteRatio.zero (fun c e _ v => (c.mul (monomialMoment e)).add v) p
 
+/-- The functional is additive. -/
 theorem expectation_append (p q : MonomialSum) :
     Equivalent (p.append q).expectation (p.expectation.add q.expectation) :=
   let law := rationalRingLaws

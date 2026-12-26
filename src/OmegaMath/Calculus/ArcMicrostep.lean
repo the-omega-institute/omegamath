@@ -74,15 +74,19 @@ private theorem jetProve (vars : Variables A) (a b : RingJet2 Expr)
   And.intro (prove r law vars a.j0 b.j0 h₀)
     (And.intro (prove r law vars a.j1 b.j1 h₁) (prove r law vars a.j2 b.j2 h₂))
 
+/-- Every jet quaternion equals itself. -/
 theorem equivalent_refl (a : JetQuaternion A) : Equivalent r a a :=
   RingQuaternion.refl (jetLaws law) a
 
+/-- Equality of jet quaternions is symmetric. -/
 theorem equivalent_symm {a b : JetQuaternion A} (h : Equivalent r a b) : Equivalent r b a :=
   RingQuaternion.symm (jetLaws law) h
 
+/-- Equality of jet quaternions is transitive. -/
 theorem equivalent_trans {a b c : JetQuaternion A} (h : Equivalent r a b) (k : Equivalent r b c) :
     Equivalent r a c := RingQuaternion.trans (jetLaws law) h k
 
+/-- A product of jet quaternions depends only on the values of its factors. -/
 theorem mul_congr {a b c d : JetQuaternion A} (h : Equivalent r a b) (k : Equivalent r c d) :
     Equivalent r (mul r a c) (mul r b d) := RingQuaternion.mul_congr (jetLaws law) h k
 
@@ -90,6 +94,7 @@ private theorem const_congr {a b : A} (h : r.eqv a b) :
     RingJet2.Equivalent r (RingJet2.const r a) (RingJet2.const r b) :=
   And.intro h (And.intro (law.refl r.zero) (law.refl r.zero))
 
+/-- The curve depends only on the values of its two coefficients and its direction. -/
 theorem curve_congr {k k' c c' : A} {v v' : RingQuaternion A} (hk : r.eqv k k')
     (hc : r.eqv c c') (hv : RingQuaternion.Equivalent r v v') :
     Equivalent r (curve r k c v) (curve r k' c' v') :=

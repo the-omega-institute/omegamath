@@ -40,12 +40,14 @@ private theorem natural_add (a b : Nat) :
   IntRatio.Equivalent.symm
     (IntRatio.value_add_same (Int.ofNat a) (Int.ofNat b) Nat.zero.succ)
 
+/-- The ratio of a product of natural numbers is the product of their ratios. -/
 theorem natural_mul (a b : Nat) :
     Equivalent (natural (a.mul b)) ((natural a).mul (natural b)) :=
   Eq.subst (motive := fun r => IntRatio.Equivalent (natural (a.mul b)).toRatio r)
     (IntRatio.value_mul (Int.ofNat a) (Int.ofNat b) Nat.zero.succ Nat.zero.succ).symm
     (IntRatio.equivalent_refl (natural (a.mul b)).toRatio)
 
+/-- A nonzero natural number is a positive ratio. -/
 theorem natural_pos {n : Nat} (h : Not (Eq n Nat.zero)) : Lt zero (natural n) :=
   And.intro (FiniteRatio.zero_le_iff_num_nonneg.mpr (Int.NonNeg.mk n))
     (fun e => h (Int.ofNat_inj.mp
@@ -92,6 +94,7 @@ private theorem power_pos {x : FiniteRatio} (hx : Lt zero x) (n : Nat) : Lt zero
   Nat.rec (motive := fun n => Lt zero (power x n)) FiniteRatio.zero_lt_one
     (fun _ ih => FiniteRatio.mul_pos ih hx) n
 
+/-- For positive `x` every term is positive. -/
 theorem oddTerm_pos {x : FiniteRatio} (hx : Lt zero x) (k : Nat) : Lt zero (oddTerm x k) :=
   FiniteRatio.mul_pos (power_pos hx (oddNumber k))
     (FiniteRatio.inv_pos_iff.mpr (natural_pos (Nat.succ_ne_zero (k.add k))))
@@ -137,6 +140,7 @@ def arcEnclosure (p q x y : FiniteRatio) (M : Nat) : RatioInterval :=
 
 variable {p q x y : FiniteRatio}
 
+/-- The width is `p x^(2M+1) / (2M+1) + q y^(2M+1) / (2M+1)`. -/
 theorem arcEnclosure_width (hx : Lt zero x) (hy : Lt zero y) (M : Nat) :
     Equivalent (arcEnclosure p q x y M).width
       ((p.mul (oddTerm x M)).add (q.mul (oddTerm y M))) :=

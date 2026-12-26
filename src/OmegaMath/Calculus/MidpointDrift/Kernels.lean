@@ -281,6 +281,7 @@ theorem step_normSq_needs_pure :
 def cayleyGenerator (σ : RationalQuaternion) : RationalQuaternion :=
   ⟨Quaternion.scale Int.two.neg σ.num, σ.denPred⟩
 
+/-- The generator `-2σ` is pure when `σ` is. -/
 theorem cayleyGenerator_pure {σ : RationalQuaternion} (pure : Eq σ.num.w Int.zero) :
     Eq (cayleyGenerator σ).num.w Int.zero :=
   (congrArg Int.two.neg.mul pure).trans (Int.mul_zero Int.two.neg)
@@ -290,6 +291,7 @@ clearing denominators. -/
 def CayleyStepEquation (σ x₀ x : RationalQuaternion) : Prop :=
   AlphaStepEquation Int.one Nat.zero.succ (cayleyGenerator σ) x₀ x
 
+/-- The explicit midpoint step with generator `-2σ` solves its equation from every start. -/
 theorem midpointStep_equation (σ x₀ : RationalQuaternion) (pure : Eq σ.num.w Int.zero) :
     CayleyStepEquation σ x₀ (midpointStep (cayleyGenerator σ) x₀) :=
   alpha_step_equation Int.one Nat.zero.succ (cayleyGenerator σ) x₀ (cayleyGenerator_pure pure)

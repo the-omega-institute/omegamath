@@ -31,10 +31,12 @@ open Polynomial (Variables Expr e0 e1 e2 e3 e4 e5 e6 e7)
 private theorem mul_ne_zero {a b : Nat} (ha : Not (Eq a Nat.zero)) (hb : Not (Eq b Nat.zero)) :
     Not (Eq (a.mul b) Nat.zero) := fun h => (Nat.mul_eq_zero.mp h).elim ha hb
 
+/-- A factorial is not zero. -/
 theorem fact_ne_zero (n : Nat) : Not (Eq (fact n) Nat.zero) :=
   Nat.rec (motive := fun n => Not (Eq (fact n) Nat.zero)) (Nat.succ_ne_zero Nat.zero)
     (fun k ih => mul_ne_zero ih (Nat.succ_ne_zero k)) n
 
+/-- A power of four is not zero. -/
 theorem pow4_ne_zero (n : Nat) : Not (Eq (pow4 n) Nat.zero) :=
   Nat.rec (motive := fun n => Not (Eq (pow4 n) Nat.zero)) (Nat.succ_ne_zero Nat.zero)
     (fun _ ih => mul_ne_zero ih (Nat.succ_ne_zero three)) n
@@ -48,6 +50,7 @@ def haarDenominator (a b c d : Nat) : Nat :=
   (pow4 (sum4 a b c d)).mul
     ((fact (sum4 a b c d).succ).mul (product4 (fact a) (fact b) (fact c) (fact d)))
 
+/-- The denominator of a moment is not zero. -/
 theorem haarDenominator_ne_zero (a b c d : Nat) : Not (Eq (haarDenominator a b c d) Nat.zero) :=
   mul_ne_zero (pow4_ne_zero _) (mul_ne_zero (fact_ne_zero _) (mul_ne_zero (mul_ne_zero
     (mul_ne_zero (fact_ne_zero a) (fact_ne_zero b)) (fact_ne_zero c)) (fact_ne_zero d)))
