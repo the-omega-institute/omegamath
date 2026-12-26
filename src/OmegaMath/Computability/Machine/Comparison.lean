@@ -52,6 +52,29 @@ def Agree {O : Type u} {P : Type v} {S : Type w} {T : Type z} (E : O → P → P
     (M : Machine O S) (N : Machine P T) : Prop :=
   ∀ k, Matches E (M.readout k) (N.readout k)
 
+/-- Matching is preserved when both entries are mapped, for relations that correspond under the two
+maps. -/
+theorem matches_map_iff {A : Type u} {B : Type v} {C : Type w} {D : Type z} {E : A → B → Prop}
+    {F : C → D → Prop} {f : A → C} {g : B → D} (h : ∀ a b, Iff (F (f a) (g b)) (E a b))
+    (x : Option A) (y : Option B) :
+    Iff (Matches F (Option.map f x) (Option.map g y)) (Matches E x y) :=
+  Option.rec (motive := fun x => Iff (Matches F (Option.map f x) (Option.map g y)) (Matches E x y))
+    (Option.rec (motive := fun y => Iff (Matches F Option.none (Option.map g y))
+      (Matches E Option.none y)) Iff.rfl (fun _ => Iff.rfl) y)
+    (fun a => Option.rec (motive := fun y => Iff (Matches F (Option.some (f a)) (Option.map g y))
+      (Matches E (Option.some a) y)) Iff.rfl (h a) y) x
+
+/-- If `E` implies the reversed relation `F`, agreement for `E` implies the reversed agreement for
+`F`. For a symmetric relation on items agreement is symmetric. -/
+theorem agree_symm {O : Type u} {P : Type v} {S : Type w} {T : Type z} {E : O → P → Prop}
+    {F : P → O → Prop} (e : ∀ a b, E a b → F b a) {M : Machine O S} {N : Machine P T}
+    (h : Agree E M N) : Agree F N M := fun k =>
+  Option.rec (motive := fun x => Matches E x (N.readout k) → Matches F (N.readout k) x)
+    (Option.rec (motive := fun y => Matches E Option.none y → Matches F y Option.none)
+      (fun m => m) (fun _ m => m) (N.readout k))
+    (fun a => Option.rec (motive := fun y => Matches E (Option.some a) y →
+      Matches F y (Option.some a)) (fun m => m) (e a) (N.readout k)) (M.readout k) (h k)
+
 /-- `R` relates the start states, and related states emit items related by `E` and then both stop
 or both move to related states. -/
 def Simulation {O : Type u} {P : Type v} {S : Type w} {T : Type z} (E : O → P → Prop)
