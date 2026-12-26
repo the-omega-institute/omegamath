@@ -269,44 +269,44 @@ theorem stripFactors_exact_iff {P : Nat → Prop} (hP : IsReturnSet P) {test : N
 
 /-! ### Orders in monoids -/
 
-variable {M : Type u} {E : M → M → Prop} {G : Monoid M E}
+variable {A : Type u} {relation : A → A → Prop} {G : MonoidOps A relation}
 
 /-- The exponents `k` with `x^k = 1` form a return set. -/
-theorem isReturnSet_pow (laws : G.Laws) (x : M) :
-    IsReturnSet (fun k => E (G.pow x k) G.one) :=
-  IsReturnSet.mk (laws.refl G.one) (fun h b => Monoid.pow_add_eq_one_iff laws h b)
+theorem isReturnSet_pow (laws : G.Laws) (x : A) :
+    IsReturnSet (fun k => G.eqv (G.pow x k) G.one) :=
+  IsReturnSet.mk (laws.refl G.one) (fun h b => laws.pow_add_eq_one_iff h b)
 
 /-- The result of stripping the factors of a list from the exponent `m`, where `isOne` decides
 whether an element is one. -/
-def orderBy (G : Monoid M E) (isOne : M → Bool) (x : M) (factors : List Nat) (m : Nat) : Nat :=
+def orderBy (G : MonoidOps A relation) (isOne : A → Bool) (x : A) (factors : List Nat) (m : Nat) : Nat :=
   stripFactors (fun k => isOne (G.pow x k)) factors m
 
 /-- **Exact order by stripping prime factors.** In a monoid where being equal to one can be
 decided, let `x^m = 1` with `m > 0` and let the list contain every prime divisor of `m`. Then the
 computed `M` is positive, divides `m`, satisfies `x^M = 1`, and `x^k = 1` holds exactly for the
 multiples `k` of `M`. -/
-theorem orderBy_exact (laws : G.Laws) {isOne : M → Bool}
-    (decides : ∀ a, Iff (Eq (isOne a) Bool.true) (E a G.one)) (x : M) (factors : List Nat)
-    {m : Nat} (hm : Nat.lt Nat.zero m) (h : E (G.pow x m) G.one)
+theorem orderBy_exact (laws : G.Laws) {isOne : A → Bool}
+    (decides : ∀ a, Iff (Eq (isOne a) Bool.true) (G.eqv a G.one)) (x : A) (factors : List Nat)
+    {m : Nat} (hm : Nat.lt Nat.zero m) (h : G.eqv (G.pow x m) G.one)
     (cover : ∀ p, Arithmetic.IsPrime p → Arithmetic.Dvd p m → List.Mem p factors) :
     let order := orderBy G isOne x factors m
-    And (Nat.lt Nat.zero order) (And (Arithmetic.Dvd order m) (And (E (G.pow x order) G.one)
-      (∀ k, Iff (E (G.pow x k) G.one) (Arithmetic.Dvd order k)))) :=
+    And (Nat.lt Nat.zero order) (And (Arithmetic.Dvd order m) (And (G.eqv (G.pow x order) G.one)
+      (∀ k, Iff (G.eqv (G.pow x k) G.one) (Arithmetic.Dvd order k)))) :=
   let order := orderBy G isOne x factors m
   have result := stripFactors_exact (isReturnSet_pow laws x) (fun k => decides (G.pow x k))
     factors hm h (fun p hp red => cover p hp (red.elim (fun k hk => Exists.intro k hk.left)))
   And.intro result.left (And.intro result.right.left (And.intro
     ((result.right.right order).mpr (Arithmetic.dvd_refl order)) result.right.right))
 
-/-- For a list of primes, the computed number is the exact order if and only if the list contains
-every prime `p` for which `m = p·k` with `x^k = 1`. -/
-theorem orderBy_exact_iff (laws : G.Laws) {isOne : M → Bool}
-    (decides : ∀ a, Iff (Eq (isOne a) Bool.true) (E a G.one)) (x : M) {factors : List Nat}
+/-- If every number in the list is prime, the computed number is the exact order if and only if the
+list contains every prime `p` for which `m = p·k` with `x^k = 1`. -/
+theorem orderBy_exact_iff (laws : G.Laws) {isOne : A → Bool}
+    (decides : ∀ a, Iff (Eq (isOne a) Bool.true) (G.eqv a G.one)) (x : A) {factors : List Nat}
     (primes : ∀ p, List.Mem p factors → Arithmetic.IsPrime p) {m : Nat}
-    (hm : Nat.lt Nat.zero m) (h : E (G.pow x m) G.one) :
-    Iff (∀ k, Iff (E (G.pow x k) G.one) (Arithmetic.Dvd (orderBy G isOne x factors m) k))
+    (hm : Nat.lt Nat.zero m) (h : G.eqv (G.pow x m) G.one) :
+    Iff (∀ k, Iff (G.eqv (G.pow x k) G.one) (Arithmetic.Dvd (orderBy G isOne x factors m) k))
       (∀ p, Arithmetic.IsPrime p →
-        Exists (fun k : Nat => And (Eq m (p.mul k)) (E (G.pow x k) G.one)) →
+        Exists (fun k : Nat => And (Eq m (p.mul k)) (G.eqv (G.pow x k) G.one)) →
         List.Mem p factors) :=
   stripFactors_exact_iff (isReturnSet_pow laws x) (fun k => decides (G.pow x k)) primes hm h
 
@@ -322,7 +322,7 @@ theorem order_unique {P : Nat → Prop} {a b : Nat} (ha : ∀ k, Iff (P k) (Arit
 def Congruent (n a b : Nat) : Prop := Eq (Nat.mod a n) (Nat.mod b n)
 
 /-- Multiplication modulo `n`, with every product reduced. -/
-def residues (n : Nat) : Monoid Nat (Congruent n) where
+def residues (n : Nat) : MonoidOps Nat (Congruent n) where
   one := Nat.one
   mul := fun a b => Nat.mod (a.mul b) n
 
