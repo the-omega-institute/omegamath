@@ -103,35 +103,6 @@ def exprRing : CommRingOps Expr Eq where
 def variables (n : Nat) : RingQuaternion Expr :=
   ⟨.var n, .var n.succ, .var n.succ.succ, .var n.succ.succ.succ⟩
 
-/-- A quaternion whose coordinates are polynomial expressions. -/
-abbrev Form : Type := RingQuaternion Expr
-
-namespace Form
-
-/-- The conjugate of a quaternion of expressions. -/
-def conj (a : Form) : Form := RingQuaternion.conj exprRing a
-
-/-- The combination `k a - l b` of quaternions of expressions. -/
-def combine (k : Expr) (a : Form) (l : Expr) (b : Form) : Form :=
-  RingQuaternion.combine exprRing k a l b
-
-/-- The Hamilton product of quaternions of expressions. -/
-def mul (a b : Form) : Form := RingQuaternion.mul exprRing a b
-
-/-- The sum of the products of matching expressions. -/
-def dot (a b : Form) : Expr := RingQuaternion.dot exprRing a b
-
-/-- The unit `i` as a quaternion of expressions. -/
-def unitI : Form := RingQuaternion.unitI exprRing
-
-/-- The quaternion of the first four variables. -/
-def first : Form := variables Nat.zero
-
-/-- The quaternion of the next four variables. -/
-def second : Form := variables Nat.zero.succ.succ.succ.succ
-
-end Form
-
 /-- A valuation that starts with the four coordinates of a quaternion. -/
 def values (a : RingQuaternion A) (rest : Variables A) : Variables A :=
   Variables.cons a.w (Variables.cons a.x (Variables.cons a.y (Variables.cons a.z rest)))
@@ -254,8 +225,8 @@ theorem combine_congr {k l k' l' : A} {a b a' b' : RingQuaternion A} (hk : r.eqv
 
 /-! ### The algebra -/
 
-private def A0 : RingQuaternion Expr := Form.first
-private def A4 : RingQuaternion Expr := Form.second
+private def A0 : RingQuaternion Expr := variables Nat.zero
+private def A4 : RingQuaternion Expr := variables Nat.zero.succ.succ.succ.succ
 private def A8 : RingQuaternion Expr :=
   variables Nat.zero.succ.succ.succ.succ.succ.succ.succ.succ
 
