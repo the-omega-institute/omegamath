@@ -6,7 +6,7 @@ module
 prelude
 import all OmegaInit.Prelude
 
-public import OmegaInit.Prelude
+public import OmegaInit.Core
 
 /-!
 Omega original.
