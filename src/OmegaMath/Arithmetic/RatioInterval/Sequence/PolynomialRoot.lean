@@ -33,6 +33,23 @@ theorem zero_mem_polyValue {p : List FiniteRatio} {I : RatioInterval}
   h.elim (fun r => mem_of_between l u r.left r.right)
     (fun r => mem_of_between u l r.right r.left)
 
+/-- If a polynomial changes sign across an ordered interval inside `K`, then at every point of the
+interval its absolute value is at most the slope bound on `K` times the width of the interval. -/
+theorem abs_polyEval_le {p : List FiniteRatio} {I K : RatioInterval} (o : Ordered I)
+    (i : Inside I K) (h : SignChange (polyEval p) I) {x : FiniteRatio} (hx : Mem x I) :
+    Le (polyEval p x).abs ((slopeBound p K).mul I.width.abs) :=
+  let J := polyValue p I
+  have z := (mem_iff_of_ordered (ordered_polyValue p I)).mp (zero_mem_polyValue h)
+  have v := (mem_iff_of_ordered (ordered_polyValue p I)).mp (mem_polyValue p hx)
+  have high : Le (polyEval p x) J.width := FiniteRatio.le_congr
+    (rationalRingLaws.add_zero _) (equivalent_refl _)
+    (FiniteRatio.add_le_add v.right (FiniteRatio.neg_nonneg z.left))
+  have low : Le J.width.neg (polyEval p x) := FiniteRatio.le_congr
+    (equivalent_symm (FiniteRatio.neg_sub J.upper J.lower)) (rationalRingLaws.add_zero _)
+    (FiniteRatio.add_le_add v.left (FiniteRatio.neg_nonpos z.right))
+  FiniteRatio.le_trans (FiniteRatio.abs_le_iff.mpr (And.intro low high))
+    (FiniteRatio.le_trans (FiniteRatio.le_abs_self _) (abs_width_polyValue_le p o i))
+
 /-- Let the interval value of the derivative of `p` on `K` avoid zero. Then any two ordered
 intervals inside `K` across which `p` changes sign overlap. -/
 theorem overlap_of_derivative_avoidsZero (p : List FiniteRatio) {I J K : RatioInterval}

@@ -163,6 +163,19 @@ theorem signedQuadratic_neg {c e t m n : Nat} (hn : Nat.lt Nat.zero n)
         (Eq.subst (motive := fun z => Nat.le z _) (Nat.succ_mul _ _)
           (Nat.mul_le_mul_right (n.mul n) h))))))
 
+/-- `x² - t x + (c - e)` is positive at `m/n` when `t m n + e n² < m² + c n²`. -/
+theorem signedQuadratic_pos {c e t m n : Nat} (hn : Nat.lt Nat.zero n)
+    (h : Nat.lt ((t.mul (m.mul n)).add (e.mul (n.mul n))) ((m.mul m).add (c.mul (n.mul n)))) :
+    Lt zero (polyEval (signedQuadratic c e t) (natDiv m n)) :=
+  have hd := Arithmetic.mul_pos hn hn
+  FiniteRatio.lt_congr (equivalent_refl zero)
+    (equivalent_symm (polyEval_signedQuadratic c e t m hn))
+    (FiniteRatio.sub_pos_iff.mpr ((FiniteRatio.natDiv_lt_iff hd hd).mpr
+      (Nat.le_trans (Nat.add_le_add_left hd (((t.mul (m.mul n)).add (e.mul (n.mul n))).mul
+          (n.mul n)))
+        (Eq.subst (motive := fun z => Nat.le z _) (Nat.succ_mul _ _)
+          (Nat.mul_le_mul_right (n.mul n) h)))))
+
 /-! ### The polynomial `x² - 2` -/
 
 namespace SquareRootTwo
