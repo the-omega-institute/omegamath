@@ -1,0 +1,252 @@
+/-
+Copyright (c) 2026 The Omega Institute. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+-/
+module
+prelude
+
+public import OmegaInit.Data.Nat.Lemmas
+public import OmegaMath.Combinatorics.BooleanColoringParity
+
+/-!
+Omega original.
+
+Finite sums over the two values of a bit. The parity of a table of bits is
+additive under exclusive or and bounds the number of true entries from below.
+-/
+
+noncomputable section
+
+@[expose] public section
+
+namespace Omega.BinaryCochain
+
+/-- Addition of bits, the exclusive or shared with Boolean colorings. -/
+abbrev xor (a b : Bool) : Bool := BooleanColoringParity.xor a b
+
+/-! ## Identities checked at every value of a few bits -/
+
+/-- A test holds at both bits. -/
+def every (p : Bool → Bool) : Bool := Bool.and (p .false) (p .true)
+
+private theorem and_true (a b : Bool) (h : Eq (Bool.and a b) .true) :
+    And (Eq a .true) (Eq b .true) :=
+  Bool.rec (motive := fun a => Eq (Bool.and a b) .true → And (Eq a .true) (Eq b .true))
+    (fun h => (Bool.ne_false_of_eq_true h rfl).elim) (fun h => And.intro rfl h) a h
+
+/-- A test that holds at both bits holds at each bit. -/
+theorem of_every (p : Bool → Bool) (h : Eq (every p) .true) (a : Bool) : Eq (p a) .true :=
+  Bool.rec (motive := fun a => Eq (p a) .true) (and_true _ _ h).left (and_true _ _ h).right a
+
+private theorem eq_of_beq (a b : Bool) : Eq (Bool.beq a b) .true → Eq a b :=
+  Bool.rec (motive := fun a => Eq (Bool.beq a b) .true → Eq a b)
+    (Bool.rec (motive := fun b => Eq (Bool.beq .false b) .true → Eq .false b)
+      (fun _ => rfl) (fun h => (Bool.ne_false_of_eq_true h rfl).elim) b)
+    (Bool.rec (motive := fun b => Eq (Bool.beq .true b) .true → Eq .true b)
+      (fun h => (Bool.ne_false_of_eq_true h rfl).elim) (fun _ => rfl) b) a
+
+/-- Two bit functions of one variable agree at both values. -/
+def agree1 (s t : Bool → Bool) : Bool := every (fun a => Bool.beq (s a) (t a))
+
+/-- Two bit functions of two variables agree at all four values. -/
+def agree2 (s t : Bool → Bool → Bool) : Bool := every (fun a => agree1 (s a) (t a))
+
+/-- Two bit functions of three variables agree at all eight values. -/
+def agree3 (s t : Bool → Bool → Bool → Bool) : Bool := every (fun a => agree2 (s a) (t a))
+
+/-- Two bit functions of four variables agree at all sixteen values. -/
+def agree4 (s t : Bool → Bool → Bool → Bool → Bool) : Bool :=
+  every (fun a => agree3 (s a) (t a))
+
+/-- An identity between functions of one bit follows from its two instances. -/
+theorem identity1 (s t : Bool → Bool) (h : Eq (agree1 s t) .true) (a : Bool) :
+    Eq (s a) (t a) :=
+  eq_of_beq _ _ (of_every _ h a)
+
+/-- An identity between functions of two bits follows from its four instances. -/
+theorem identity2 (s t : Bool → Bool → Bool) (h : Eq (agree2 s t) .true) (a b : Bool) :
+    Eq (s a b) (t a b) :=
+  identity1 (s a) (t a) (of_every (fun a => agree1 (s a) (t a)) h a) b
+
+/-- An identity between functions of three bits follows from its eight instances. -/
+theorem identity3 (s t : Bool → Bool → Bool → Bool) (h : Eq (agree3 s t) .true)
+    (a b c : Bool) : Eq (s a b c) (t a b c) :=
+  identity2 (s a) (t a) (of_every (fun a => agree2 (s a) (t a)) h a) b c
+
+/-- An identity between functions of four bits follows from its sixteen instances. -/
+theorem identity4 (s t : Bool → Bool → Bool → Bool → Bool) (h : Eq (agree4 s t) .true)
+    (a b c d : Bool) : Eq (s a b c d) (t a b c d) :=
+  identity3 (s a) (t a) (of_every (fun a => agree3 (s a) (t a)) h a) b c d
+
+/-! ## Exclusive or -/
+
+/-- Exclusive or is commutative. -/
+theorem xor_comm (a b : Bool) : Eq (xor a b) (xor b a) :=
+  identity2 (fun a b => xor a b) (fun a b => xor b a) rfl a b
+
+/-- Exclusive or is associative. -/
+theorem xor_assoc (a b c : Bool) : Eq (xor (xor a b) c) (xor a (xor b c)) :=
+  identity3 (fun a b c => xor (xor a b) c) (fun a b c => xor a (xor b c)) rfl a b c
+
+/-- Every bit cancels itself. -/
+theorem xor_self (a : Bool) : Eq (xor a a) .false :=
+  identity1 (fun a => xor a a) (fun _ => .false) rfl a
+
+/-- Adding the same bit twice changes nothing. -/
+theorem xor_twice (a b : Bool) : Eq (xor (xor a b) b) a :=
+  identity2 (fun a b => xor (xor a b) b) (fun a _ => a) rfl a b
+
+/-- The inner terms of a double exclusive or may be exchanged. -/
+theorem xor_interchange (a b c d : Bool) :
+    Eq (xor (xor a b) (xor c d)) (xor (xor a c) (xor b d)) :=
+  identity4 (fun a b c d => xor (xor a b) (xor c d))
+    (fun a b c d => xor (xor a c) (xor b d)) rfl a b c d
+
+/-- Exclusive or respects equality in both arguments. -/
+theorem xor_congr {a b c d : Bool} (h : Eq a b) (k : Eq c d) : Eq (xor a c) (xor b d) :=
+  (congrArg (fun a => xor a c) h).trans (congrArg (xor b) k)
+
+/-- Two bits are equal exactly when their exclusive or is false. -/
+theorem xor_eq_false_iff (a b : Bool) : Iff (Eq (xor a b) .false) (Eq a b) :=
+  Iff.intro
+    (fun h => (xor_twice a b).symm.trans ((congrArg (fun x => xor x b) h).trans
+      (identity1 (fun b => xor .false b) (fun b => b) rfl b)))
+    (fun h => (congrArg (fun x => xor x b) h).trans (xor_self b))
+
+/-- Two bits are equal when one is true exactly when the other is. -/
+theorem eq_of_true_iff (a b : Bool) (h : Iff (Eq a .true) (Eq b .true)) : Eq a b :=
+  Bool.rec (motive := fun a => Iff (Eq a .true) (Eq b .true) → Eq a b)
+    (fun h => (Bool.eq_false_of_ne_true
+      (fun isTrue => Bool.ne_false_of_eq_true (h.mpr isTrue) rfl)).symm)
+    (fun h => (h.mp rfl).symm) a h
+
+/-! ## Parity of tables of bits -/
+
+/-- The parity of the two values of a function of one bit. -/
+def parity1 (u : Bool → Bool) : Bool := xor (u .false) (u .true)
+
+/-- The parity of the four values of a function of two bits. -/
+def parity2 (u : Bool → Bool → Bool) : Bool := parity1 (fun a => parity1 (u a))
+
+/-- The parity of the eight values of a function of three bits. -/
+def parity3 (u : Bool → Bool → Bool → Bool) : Bool := parity1 (fun a => parity2 (u a))
+
+/-- Equal functions of one bit have equal parity. -/
+theorem parity1_congr {u v : Bool → Bool} (h : ∀ a, Eq (u a) (v a)) :
+    Eq (parity1 u) (parity1 v) :=
+  xor_congr (h .false) (h .true)
+
+/-- Equal functions of two bits have equal parity. -/
+theorem parity2_congr {u v : Bool → Bool → Bool} (h : ∀ a b, Eq (u a b) (v a b)) :
+    Eq (parity2 u) (parity2 v) :=
+  parity1_congr (fun a => parity1_congr (h a))
+
+/-- Equal functions of three bits have equal parity. -/
+theorem parity3_congr {u v : Bool → Bool → Bool → Bool}
+    (h : ∀ a b c, Eq (u a b c) (v a b c)) : Eq (parity3 u) (parity3 v) :=
+  parity1_congr (fun a => parity2_congr (h a))
+
+/-- Parity over one bit is additive. -/
+theorem parity1_xor (u v : Bool → Bool) :
+    Eq (parity1 (fun a => xor (u a) (v a))) (xor (parity1 u) (parity1 v)) :=
+  xor_interchange (u .false) (v .false) (u .true) (v .true)
+
+/-- Parity over two bits is additive. -/
+theorem parity2_xor (u v : Bool → Bool → Bool) :
+    Eq (parity2 (fun a b => xor (u a b) (v a b))) (xor (parity2 u) (parity2 v)) :=
+  (parity1_congr (fun a => parity1_xor (u a) (v a))).trans (parity1_xor _ _)
+
+/-- Parity over three bits is additive. -/
+theorem parity3_xor (u v : Bool → Bool → Bool → Bool) :
+    Eq (parity3 (fun a b c => xor (u a b c) (v a b c))) (xor (parity3 u) (parity3 v)) :=
+  (parity1_congr (fun a => parity2_xor (u a) (v a))).trans (parity1_xor _ _)
+
+/-- A table whose two rows agree has even parity. -/
+theorem parity2_rows (s : Bool → Bool) : Eq (parity2 (fun _ b => s b)) .false :=
+  xor_self (parity1 s)
+
+/-- A table whose two columns agree has even parity. -/
+theorem parity2_columns (s : Bool → Bool) : Eq (parity2 (fun a _ => s a)) .false :=
+  xor_congr (xor_self (s .false)) (xor_self (s .true))
+
+/-! ## Numbers of true entries -/
+
+/-- The number 1 for true and 0 for false. -/
+def bit (b : Bool) : Nat := Bool.rec .zero (.succ .zero) b
+
+/-- The sum of the two values of a function of one bit. -/
+def sum (f : Bool → Nat) : Nat := Nat.add (f .false) (f .true)
+
+/-- The number of true values of a function of one bit. -/
+def count1 (u : Bool → Bool) : Nat := sum (fun a => bit (u a))
+
+/-- The number of true values of a function of two bits. -/
+def count2 (u : Bool → Bool → Bool) : Nat := sum (fun a => count1 (u a))
+
+/-- The number of true values of a function of three bits. -/
+def count3 (u : Bool → Bool → Bool → Bool) : Nat := sum (fun a => count2 (u a))
+
+/-- The number of true values of a function of four bits. -/
+def count4 (u : Bool → Bool → Bool → Bool → Bool) : Nat := sum (fun a => count3 (u a))
+
+/-- Equal functions have equal sums. -/
+theorem sum_congr {f g : Bool → Nat} (h : ∀ a, Eq (f a) (g a)) : Eq (sum f) (sum g) :=
+  (congrArg (fun n => Nat.add n (f .true)) (h .false)).trans
+    (congrArg (Nat.add (g .false)) (h .true))
+
+/-- Equal functions of two bits have equally many true values. -/
+theorem count2_congr {u v : Bool → Bool → Bool} (h : ∀ a b, Eq (u a b) (v a b)) :
+    Eq (count2 u) (count2 v) :=
+  sum_congr (fun a => sum_congr (fun b => congrArg bit (h a b)))
+
+/-- Equal functions of three bits have equally many true values. -/
+theorem count3_congr {u v : Bool → Bool → Bool → Bool}
+    (h : ∀ a b c, Eq (u a b c) (v a b c)) : Eq (count3 u) (count3 v) :=
+  sum_congr (fun a => count2_congr (h a))
+
+/-- Equal functions of four bits have equally many true values. -/
+theorem count4_congr {u v : Bool → Bool → Bool → Bool → Bool}
+    (h : ∀ a b c d, Eq (u a b c d) (v a b c d)) : Eq (count4 u) (count4 v) :=
+  sum_congr (fun a => count3_congr (h a))
+
+/-- A sum is monotone in its terms. -/
+theorem sum_le {f g : Bool → Nat} (h : ∀ a, Nat.le (f a) (g a)) :
+    Nat.le (sum f) (sum g) :=
+  Nat.add_le_add (h .false) (h .true)
+
+/-- The sum of two functions is the sum of their sums. -/
+theorem sum_add (f g : Bool → Nat) :
+    Eq (sum (fun a => Nat.add (f a) (g a))) (Nat.add (sum f) (sum g)) :=
+  Nat.add_add_add_comm (f .false) (g .false) (f .true) (g .true)
+
+/-- The exclusive or of two bits is at most their sum. -/
+theorem bit_xor_le (a b : Bool) : Nat.le (bit (xor a b)) (Nat.add (bit a) (bit b)) :=
+  Nat.le_of_ble_eq_true (identity2
+    (fun a b => Nat.ble (bit (xor a b)) (Nat.add (bit a) (bit b))) (fun _ _ => .true) rfl a b)
+
+private theorem sum_le_add {f g h : Bool → Nat}
+    (bound : ∀ a, Nat.le (f a) (Nat.add (g a) (h a))) :
+    Nat.le (sum f) (Nat.add (sum g) (sum h)) :=
+  Eq.subst (motive := fun n => Nat.le (sum f) n) (sum_add g h) (sum_le bound)
+
+/-- The true entries of an exclusive or of two-bit tables are at most those of both tables. -/
+theorem count2_xor_le (u v : Bool → Bool → Bool) :
+    Nat.le (count2 (fun a b => xor (u a b) (v a b))) (Nat.add (count2 u) (count2 v)) :=
+  sum_le_add (fun a => sum_le_add (fun b => bit_xor_le (u a b) (v a b)))
+
+/-- The true entries of an exclusive or of three-bit tables are at most those of both tables. -/
+theorem count3_xor_le (u v : Bool → Bool → Bool → Bool) :
+    Nat.le (count3 (fun a b c => xor (u a b c) (v a b c))) (Nat.add (count3 u) (count3 v)) :=
+  sum_le_add (fun a => count2_xor_le (u a) (v a))
+
+/-- A table of four bits with odd parity has a true entry. -/
+theorem parity2_le_count2 (u : Bool → Bool → Bool) :
+    Nat.le (bit (parity2 u)) (count2 u) :=
+  Nat.le_trans (bit_xor_le _ _) (sum_le (fun a => bit_xor_le (u a .false) (u a .true)))
+
+/-- A table of eight bits with odd parity has a true entry. -/
+theorem parity3_le_count3 (u : Bool → Bool → Bool → Bool) :
+    Nat.le (bit (parity3 u)) (count3 u) :=
+  Nat.le_trans (bit_xor_le _ _) (sum_le (fun a => parity2_le_count2 (u a)))
+
+end Omega.BinaryCochain
