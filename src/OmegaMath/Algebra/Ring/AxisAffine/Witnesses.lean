@@ -93,13 +93,13 @@ end F2Pair
 
 namespace AxisAffine
 
-/-- If `e` and `f` are different idempotent elements with `e * f = f` and `f * e = e`, scaling
-every axis by `e` and by `f` gives two idempotent maps with the same image. The image of their
-composite is the intersection of their images, yet the maps do not commute. -/
+/-- If `e` and `f` are different elements with `e * f = f` and `f * e = e`, scaling every axis by
+`e` and by `f` gives two idempotent maps with the same image. The image of their composite is the
+intersection of their images, yet the maps do not commute. Both elements are idempotent as a
+consequence of the two equations, by `RingOps.Laws.isIdempotent_of_mul_eq`. -/
 theorem same_image_not_commuting {ι : Type v} {A : Type u} {relation : A → A → Prop}
     {R : RingOps A relation} (law : R.Laws) (axis : Nonempty ι) {e f : A}
-    (he : R.IsIdempotent e) (hf : R.IsIdempotent f) (ef : R.eqv (R.mul e f) f)
-    (fe : R.eqv (R.mul f e) e) (ne : Not (R.eqv e f)) :
+    (ef : R.eqv (R.mul e f) f) (fe : R.eqv (R.mul f e) e) (ne : Not (R.eqv e f)) :
     let P := scale R ι e
     let Q := scale R ι f
     And (And (Idempotent R P) (Idempotent R Q))
@@ -108,8 +108,8 @@ theorem same_image_not_commuting {ι : Type v} {A : Type u} {relation : A → A 
           (Not (Same R (comp R P Q) (comp R Q P))))) :=
   let P := scale R ι e
   let Q := scale R ι f
-  have hP : Idempotent R P := scale_idempotent law he
-  have hQ : Idempotent R Q := scale_idempotent law hf
+  have hP : Idempotent R P := scale_idempotent law (law.isIdempotent_of_mul_eq ef fe)
+  have hQ : Idempotent R Q := scale_idempotent law (law.isIdempotent_of_mul_eq fe ef)
   have PQ : Same R (comp R P Q) Q :=
     same_trans law (scale_comp law e f) (fun _ => And.intro ef (law.refl _))
   have QP : Same R (comp R Q P) P :=
@@ -169,7 +169,7 @@ theorem same_image_not_commuting {ι : Type v} (axis : Nonempty ι) :
             (And (AxisAffine.InRange ring P x) (AxisAffine.InRange ring Q x)))
           (Not (AxisAffine.Same ring (AxisAffine.comp ring P Q)
             (AxisAffine.comp ring Q P))))) :=
-  AxisAffine.same_image_not_commuting ringLaws axis rfl rfl rfl rfl straight_ne_oblique
+  AxisAffine.same_image_not_commuting ringLaws axis rfl rfl straight_ne_oblique
 
 end Mat2
 
@@ -281,7 +281,7 @@ theorem same_image_not_commuting {ι : Type v} (axis : Nonempty ι) :
             (And (AxisAffine.InRange ring P x) (AxisAffine.InRange ring Q x)))
           (Not (AxisAffine.Same ring (AxisAffine.comp ring P Q)
             (AxisAffine.comp ring Q P))))) :=
-  AxisAffine.same_image_not_commuting ringLaws axis rfl rfl rfl rfl straight_ne_oblique
+  AxisAffine.same_image_not_commuting ringLaws axis rfl rfl straight_ne_oblique
 
 end F2Matrix
 end Omega

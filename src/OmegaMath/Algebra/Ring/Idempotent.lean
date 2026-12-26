@@ -62,6 +62,13 @@ theorem mul_one_sub_self {e : A} (he : R.IsIdempotent e) :
     R.eqv (R.mul e (R.sub R.one e)) R.zero :=
   law.trans (law.mul_one_sub e e) ((law.sub_eq_zero_iff _ _).mpr (law.symm he))
 
+/-- If `e * f = f` and `f * e = e`, then `e` is idempotent. Exchanging the two elements shows
+that `f` is idempotent as well. -/
+theorem isIdempotent_of_mul_eq {e f : A} (ef : R.eqv (R.mul e f) f)
+    (fe : R.eqv (R.mul f e) e) : R.IsIdempotent e :=
+  law.symm_trans (law.mul_left e fe)
+    (law.symm_trans (law.mul_assoc e f e) (law.trans (law.mul_right ef e) fe))
+
 /-- The complement of an idempotent element times the element is zero. -/
 theorem one_sub_mul_self {e : A} (he : R.IsIdempotent e) :
     R.eqv (R.mul (R.sub R.one e) e) R.zero :=
