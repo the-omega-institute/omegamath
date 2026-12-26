@@ -121,6 +121,29 @@ theorem closedOff_iff (x y z : Bool) (f : Edge Bool Bool Bool) :
       (fun found a b c off => Bool.eq_false_of_ne_true (fun h =>
         off (((antipodal_defects_iff x y z f).mpr found a b c).mp h))))
 
+/-- A labelling is a gradient exactly when its curl is zero on the six kept faces and the
+great circle in the first two classes is even. -/
+theorem gradient_iff_closedOff_even (x y z : Bool) (f : Edge Bool Bool Bool) :
+    Iff (Exists (fun g => Edge.Same f (d0 g)))
+      (And (ClosedOff x y z f) (Eq (parity2 f.ab) .false)) :=
+  Iff.intro
+    (fun gradient =>
+      have closed := (closedOff_iff x y z f).mpr (Or.inl gradient)
+      And.intro closed ((gradient_iff_even_circle closed).mp gradient))
+    (fun h => (gradient_iff_even_circle h.left).mpr h.right)
+
+/-- A labelling differs by a gradient from the three crossed edges between the holes exactly
+when its curl is zero on the six kept faces and the great circle in the first two classes is
+odd. -/
+theorem crossing_iff_closedOff_odd (x y z : Bool) (f : Edge Bool Bool Bool) :
+    Iff (Exists (fun g => Edge.Same (f.add (d0 g)) (crossing x y z)))
+      (And (ClosedOff x y z f) (Eq (parity2 f.ab) .true)) :=
+  Iff.intro
+    (fun found =>
+      have closed := (closedOff_iff x y z f).mpr (Or.inr found)
+      And.intro closed ((crossing_iff_odd_circle closed).mp found))
+    (fun h => (crossing_iff_odd_circle h.left).mpr h.right)
+
 /-- A labelling with zero curl on the six kept faces and an odd great circle keeps weight at
 least three after adding any gradient. -/
 theorem three_le_of_odd_circle {x y z : Bool} {f : Edge Bool Bool Bool}
@@ -132,32 +155,33 @@ theorem three_le_of_odd_circle {x y z : Bool} {f : Edge Bool Bool Bool}
 
 /-! ## No contraction -/
 
-private theorem crossing_not_shifted (x y z : Bool) (g : Potential Bool Bool Bool)
-    (r : Edge Bool Bool Bool) (vanishes : Edge.Same r .zero) :
-    Not (Edge.Same ((d0 g).add r) (crossing x y z)) :=
-  fun same =>
-    have gradient : ∀ a b, Eq (xor (g.a a) (g.b b)) ((crossing x y z).ab a b) :=
-      fun a b => (congrArg (xor (xor (g.a a) (g.b b))) (vanishes.left a b)).symm.trans
-        (same.left a b)
-    Bool.ne_false_of_eq_true (circles_crossing x y z).left
-      ((parity2_congr gradient).symm.trans
-        ((parity2_xor (fun a _ => g.a a) (fun _ b => g.b b)).trans
-          (xor_congr (parity2_columns g.a) (parity2_rows g.b))))
+private theorem circle_of_shift {g : Potential Bool Bool Bool} {r e : Edge Bool Bool Bool}
+    (same : Edge.Same ((d0 g).add r) e) : Eq (parity2 r.ab) (parity2 e.ab) :=
+  have even : Eq (parity2 (d0 g).ab) .false :=
+    (parity2_xor (fun a _ => g.a a) (fun _ b => g.b b)).trans
+      (xor_congr (parity2_columns g.a) (parity2_rows g.b))
+  (xor_false_left _).symm.trans ((congrArg (fun x => xor x (parity2 r.ab)) even).symm.trans
+    ((parity2_xor (d0 g).ab r.ab).symm.trans (parity2_congr same.left)))
 
 /-- On the octahedron with two antipodal faces removed there are no maps `h₁` and `h₂`, with
-`h₂` zero on face labellings that vanish on the six kept faces, for which
-`d₀ (h₁ e) + h₂ (d₁ e) = e` holds on every edge for every edge labelling `e`. -/
+`h₂` equal on any two face labellings that vanish on the six kept faces, for which
+`d₀ (h₁ e) + h₂ (d₁ e) = e` holds on every edge for every edge labelling `e`. The condition
+on `h₂` holds when `h₂` ignores the removed faces, and also when it sends all face
+labellings that vanish on the kept faces to zero. -/
 theorem no_contraction (x y z : Bool) :
     Not (Exists (fun h₁ : Edge Bool Bool Bool → Potential Bool Bool Bool =>
       Exists (fun h₂ : (Bool → Bool → Bool → Bool) → Edge Bool Bool Bool =>
-        And (∀ F, (∀ a b c, Not (Antipodal x y z a b c) → Eq (F a b c) .false) →
-            Edge.Same (h₂ F) .zero)
+        And (∀ F H, (∀ a b c, Not (Antipodal x y z a b c) → Eq (F a b c) .false) →
+            (∀ a b c, Not (Antipodal x y z a b c) → Eq (H a b c) .false) →
+            Edge.Same (h₂ F) (h₂ H))
           (∀ e, Edge.Same ((d0 (h₁ e)).add (h₂ (d1 e))) e)))) :=
-  fun found => found.elim (fun h₁ found => found.elim (fun h₂ laws =>
-    crossing_not_shifted x y z (h₁ (crossing x y z)) (h₂ (d1 (crossing x y z)))
-      (laws.left _ (fun a b c off => Bool.eq_false_of_ne_true (fun h =>
-        off ((d1_crossing x y z a b c).mp h))))
-      (laws.right (crossing x y z))))
+  fun found => found.elim (fun _ found => found.elim (fun _ laws =>
+    Bool.ne_false_of_eq_true
+      ((circle_of_shift (laws.right (crossing x y z))).trans (circles_crossing x y z).left)
+      ((parity2_congr (laws.left _ _
+        (fun a b c off => Bool.eq_false_of_ne_true (fun h =>
+          off ((d1_crossing x y z a b c).mp h)))
+        (fun _ _ _ _ => rfl)).left).trans (circle_of_shift (laws.right .zero)))))
 
 /-! ## Numbered edges and faces -/
 
@@ -251,38 +275,48 @@ private theorem bandCrossing_same : Edge.Same (crossing .true .true .true) bandC
     (And.intro (identity2 (crossing .true .true .true).ac bandCrossing.ac rfl)
       (identity2 (crossing .true .true .true).bc bandCrossing.bc rfl))
 
-/-- When the curl vanishes on faces 1 to 6, the labelling is a gradient exactly when its sum
-over edges 0, 1, 2 and 3 is zero. -/
-theorem band_gradient_iff {f : Edge Bool Bool Bool} (closed : Eq (bandCurl f) .zero) :
-    Iff (Exists (fun g => Edge.Same f (d0 g))) (Eq (bandCircle f) .false) :=
-  Eq.subst (motive := fun v => Iff (Exists (fun g => Edge.Same f (d0 g))) (Eq v .false))
-    (bandCircle_eq f).symm
-    (gradient_iff_even_circle ((bandCurl_eq_zero_iff f).mp closed))
+/-- A labelling is a gradient exactly when its curl vanishes on faces 1 to 6 and its sum over
+edges 0, 1, 2 and 3 is zero. -/
+theorem band_gradient_iff (f : Edge Bool Bool Bool) :
+    Iff (Exists (fun g => Edge.Same f (d0 g)))
+      (And (Eq (bandCurl f) .zero) (Eq (bandCircle f) .false)) :=
+  (gradient_iff_closedOff_even .true .true .true f).trans (Iff.intro
+    (fun h => And.intro ((bandCurl_eq_zero_iff f).mpr h.left)
+      ((bandCircle_eq f).trans h.right))
+    (fun h => And.intro ((bandCurl_eq_zero_iff f).mp h.left)
+      ((bandCircle_eq f).symm.trans h.right)))
 
-/-- When the curl vanishes on faces 1 to 6, the labelling differs by a gradient from the
-labelling on edges 0, 6 and 11 exactly when its sum over edges 0, 1, 2 and 3 is one. -/
-theorem band_crossing_iff {f : Edge Bool Bool Bool} (closed : Eq (bandCurl f) .zero) :
-    Iff (Exists (fun g => Edge.Same (f.add (d0 g)) bandCrossing)) (Eq (bandCircle f) .true) :=
-  Eq.subst
-    (motive := fun v => Iff (Exists (fun g => Edge.Same (f.add (d0 g)) bandCrossing))
-      (Eq v .true))
-    (bandCircle_eq f).symm
-    ((Iff.intro
-      (fun found => found.elim (fun g same =>
-        Exists.intro g (same.trans bandCrossing_same.symm)))
-      (fun found => found.elim (fun g same =>
-        Exists.intro g (same.trans bandCrossing_same)))).trans
-      (crossing_iff_odd_circle ((bandCurl_eq_zero_iff f).mp closed)))
+/-- A labelling differs by a gradient from the labelling on edges 0, 6 and 11 exactly when its
+curl vanishes on faces 1 to 6 and its sum over edges 0, 1, 2 and 3 is one. -/
+theorem band_crossing_iff (f : Edge Bool Bool Bool) :
+    Iff (Exists (fun g => Edge.Same (f.add (d0 g)) bandCrossing))
+      (And (Eq (bandCurl f) .zero) (Eq (bandCircle f) .true)) :=
+  Iff.intro
+    (fun found =>
+      have h := (crossing_iff_closedOff_odd .true .true .true f).mp
+        (found.elim (fun g same => Exists.intro g (same.trans bandCrossing_same.symm)))
+      And.intro ((bandCurl_eq_zero_iff f).mpr h.left) ((bandCircle_eq f).trans h.right))
+    (fun h => ((crossing_iff_closedOff_odd .true .true .true f).mpr
+      (And.intro ((bandCurl_eq_zero_iff f).mp h.left)
+        ((bandCircle_eq f).symm.trans h.right))).elim
+      (fun g same => Exists.intro g (same.trans bandCrossing_same)))
 
-/-- On the octahedron without faces 0 and 7 there are no maps `h₁` and `h₂` with `h₂ 0 = 0`
-for which `d₀ (h₁ e) + h₂ (d₁ e) = e` holds on every edge for every edge labelling `e`. -/
+/-- On the octahedron without faces 0 and 7, for any maps `h₁` and `h₂`, the identity
+`d₀ (h₁ e) + h₂ (d₁ e) = e` fails for the zero labelling or for the labelling on edges
+0, 6 and 11. -/
+theorem band_contraction_fails (h₁ : Edge Bool Bool Bool → Potential Bool Bool Bool)
+    (h₂ : BandFaces → Edge Bool Bool Bool) :
+    Not (And (Edge.Same ((d0 (h₁ .zero)).add (h₂ (bandCurl .zero))) .zero)
+      (Edge.Same ((d0 (h₁ bandCrossing)).add (h₂ (bandCurl bandCrossing))) bandCrossing)) :=
+  fun h => Bool.ne_false_of_eq_true (circle_of_shift h.right) (circle_of_shift h.left)
+
+/-- On the octahedron without faces 0 and 7 there are no maps `h₁` and `h₂` at all for which
+`d₀ (h₁ e) + h₂ (d₁ e) = e` holds on every edge for every edge labelling `e`. -/
 theorem band_no_contraction :
     Not (Exists (fun h₁ : Edge Bool Bool Bool → Potential Bool Bool Bool =>
       Exists (fun h₂ : BandFaces → Edge Bool Bool Bool =>
-        And (Edge.Same (h₂ .zero) .zero)
-          (∀ e, Edge.Same ((d0 (h₁ e)).add (h₂ (bandCurl e))) e)))) :=
+        ∀ e, Edge.Same ((d0 (h₁ e)).add (h₂ (bandCurl e))) e))) :=
   fun found => found.elim (fun h₁ found => found.elim (fun h₂ laws =>
-    crossing_not_shifted .true .true .true (h₁ bandCrossing) (h₂ .zero) laws.left
-      ((laws.right bandCrossing).trans bandCrossing_same.symm)))
+    band_contraction_fails h₁ h₂ (And.intro (laws .zero) (laws bandCrossing))))
 
 end Omega.BinaryCochain

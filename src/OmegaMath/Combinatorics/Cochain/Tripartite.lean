@@ -6,6 +6,7 @@ module
 prelude
 
 public import OmegaMath.Combinatorics.Cochain.Bits
+public import OmegaMath.Combinatorics.Cochain.TripartiteGroup
 
 /-!
 Omega original.
@@ -13,7 +14,8 @@ Omega original.
 Binary cochains on complete tripartite graphs of any size. An edge joins two
 vertices of different classes and a triangle takes one vertex from each class.
 When every class has a vertex, an edge labelling has zero curl on every triangle
-exactly when it is the gradient of a vertex labelling.
+exactly when it is the gradient of a vertex labelling. This is the case of the
+two-element group in the theorem for labels in any group.
 -/
 
 noncomputable section
@@ -107,29 +109,63 @@ def anchored (a₀ : A) (b₀ : B) (f : Edge A B C) : Potential A B C :=
   ⟨fun a => f.ab a b₀, fun b => xor (f.ab a₀ b) (f.ab a₀ b₀),
     fun c => xor (f.ac a₀ c) (f.ab a₀ b₀)⟩
 
-private theorem first_side {f : Edge A B C} (closed : ∀ a b c, Eq (d1 f a b c) .false)
-    (a : A) (b : B) (c : C) : Eq (f.ab a b) (xor (f.ac a c) (f.bc b c)) :=
-  (xor_eq_false_iff _ _).mp ((xor_assoc _ _ _).symm.trans (closed a b c))
+/-! ## The two-element group -/
+
+/-- The bits with exclusive or as addition. Every bit is its own negative. -/
+def bitGroup : AddGroup Bool :=
+  AddGroup.ofOperations .false (fun a b => xor a b) (fun a => a)
+
+/-- The bits satisfy the group laws. -/
+theorem bitGroup_laws : bitGroup.Laws :=
+  And.intro xor_assoc (And.intro xor_false_left xor_self)
+
+/-- A binary edge labelling as an edge labelling with values in the two-element group. -/
+def Edge.toGroup (f : Edge A B C) : GroupCochain.Edge Bool A B C := ⟨f.ab, f.ac, f.bc⟩
+
+/-- An edge labelling with values in the two-element group as a binary edge labelling. -/
+def Edge.ofGroup (f : GroupCochain.Edge Bool A B C) : Edge A B C := ⟨f.ab, f.ac, f.bc⟩
+
+/-- A binary vertex labelling as one with values in the two-element group. -/
+def Potential.toGroup (g : Potential A B C) : GroupCochain.Potential Bool A B C :=
+  ⟨g.a, g.b, g.c⟩
+
+/-- A vertex labelling with values in the two-element group as a binary one. -/
+def Potential.ofGroup (g : GroupCochain.Potential Bool A B C) : Potential A B C :=
+  ⟨g.a, g.b, g.c⟩
+
+/-- Binary edge and vertex labellings and those with values in the two-element group are the
+same data: both conversions undo each other. -/
+theorem group_round_trips :
+    And (And (∀ f : Edge A B C, Eq (Edge.ofGroup f.toGroup) f)
+        (∀ f : GroupCochain.Edge Bool A B C, Eq (Edge.ofGroup f).toGroup f))
+      (And (∀ g : Potential A B C, Eq (Potential.ofGroup g.toGroup) g)
+        (∀ g : GroupCochain.Potential Bool A B C, Eq (Potential.ofGroup g).toGroup g)) :=
+  And.intro (And.intro (fun _ => rfl) (fun _ => rfl)) (And.intro (fun _ => rfl) (fun _ => rfl))
+
+/-- The curl vanishes on every triangle exactly when the labels compose in the two-element
+group. -/
+theorem composes_toGroup_iff (f : Edge A B C) :
+    Iff (GroupCochain.Composes bitGroup f.toGroup) (∀ a b c, Eq (d1 f a b c) .false) :=
+  have reorder : ∀ p q r, Eq (xor (xor p r) q) (xor (xor p q) r) :=
+    identity3 (fun p q r => xor (xor p r) q) (fun p q r => xor (xor p q) r) rfl
+  Iff.intro
+    (fun composes a b c => (reorder (f.ab a b) (f.ac a c) (f.bc b c)).symm.trans
+      ((xor_eq_false_iff _ _).mpr (composes a b c)))
+    (fun closed a b c => (xor_eq_false_iff _ _).mp
+      ((reorder (f.ab a b) (f.ac a c) (f.bc b c)).trans (closed a b c)))
+
+/-- Being the gradient of a vertex labelling is the same for bits and for the two-element
+group. -/
+theorem isGradient_toGroup_iff (f : Edge A B C) (g : Potential A B C) :
+    Iff (GroupCochain.IsGradient bitGroup f.toGroup g.toGroup) (Edge.Same f (d0 g)) :=
+  Iff.intro (fun gradient => gradient) (fun same => same)
 
 /-- An edge labelling with zero curl is the gradient of its anchored vertex labelling. -/
 theorem same_d0_anchored (a₀ : A) (b₀ : B) (c₀ : C) {f : Edge A B C}
     (closed : ∀ a b c, Eq (d1 f a b c) .false) : Edge.Same f (d0 (anchored a₀ b₀ f)) :=
-  let side := first_side closed
-  And.intro
-    (fun a b => (side a b c₀).trans
-      ((identity4 (fun p q _ _ => xor p q)
-        (fun p q r s => xor (xor p r) (xor (xor s q) (xor s r))) rfl
-        (f.ac a c₀) (f.bc b c₀) (f.bc b₀ c₀) (f.ac a₀ c₀)).trans
-      (xor_congr (side a b₀ c₀) (xor_congr (side a₀ b c₀) (side a₀ b₀ c₀))).symm))
-    (And.intro
-      (fun a c => (identity3 (fun p _ _ => p) (fun p q r => xor (xor p q) (xor r (xor r q))) rfl
-        (f.ac a c) (f.bc b₀ c) (f.ac a₀ c)).trans
-        (xor_congr (side a b₀ c)
-          (congrArg (xor (f.ac a₀ c)) (side a₀ b₀ c))).symm)
-      (fun b c => (identity3 (fun p _ _ => p) (fun p q r => xor (xor (xor q p) r) (xor q r)) rfl
-        (f.bc b c) (f.ac a₀ c) (f.ab a₀ b₀)).trans
-        (congrArg (fun x => xor (xor x (f.ab a₀ b₀)) (xor (f.ac a₀ c) (f.ab a₀ b₀)))
-          (side a₀ b c)).symm))
+  (isGradient_toGroup_iff f (anchored a₀ b₀ f)).mp
+    (GroupCochain.isGradient_anchored bitGroup_laws a₀ b₀ c₀
+      ((composes_toGroup_iff f).mpr closed))
 
 /-- On a complete tripartite graph with a vertex in every class, the curl vanishes on every
 triangle exactly when the labelling is the gradient of its anchored vertex labelling. -/

@@ -123,14 +123,40 @@ theorem exists_light_filling (D : Bool → Bool → Bool → Bool) (even : Eq (p
     Exists.intro (fill a D) (And.intro (d1_fill a D even)
       (combine (side_cost a D even) light)))
 
-/-- A set of faces of the octahedron is the curl of an edge labelling exactly when its size
-is even. -/
-theorem curl_iff_even (D : Bool → Bool → Bool → Bool) :
+/-- A table of faces of the octahedron is the curl of an edge labelling exactly when its
+values sum to zero. -/
+theorem curl_iff_parity (D : Bool → Bool → Bool → Bool) :
     Iff (Exists (fun f => ∀ a b c, Eq (d1 f a b c) (D a b c))) (Eq (parity3 D) .false) :=
   Iff.intro
     (fun found => found.elim (fun f equal =>
       (parity3_congr equal).symm.trans (parity_curl f)))
     (fun even => Exists.intro (fill .false D) (d1_fill .false D even))
+
+/-- A set of faces of the octahedron is the curl of an edge labelling exactly when its number
+of faces is twice a natural number. -/
+theorem curl_iff_even (D : Bool → Bool → Bool → Bool) :
+    Iff (Exists (fun f => ∀ a b c, Eq (d1 f a b c) (D a b c)))
+      (Exists (fun k => Eq (count3 D) (Nat.add k k))) :=
+  (curl_iff_parity D).trans (parity3_eq_false_iff D)
+
+/-- On the whole octahedron there are maps `h₁` and `h₂` with `d₀ (h₁ e) + h₂ (d₁ e) = e` on
+every edge for every edge labelling `e`. -/
+theorem octahedron_contraction :
+    Exists (fun h₁ : Edge Bool Bool Bool → Potential Bool Bool Bool =>
+      Exists (fun h₂ : (Bool → Bool → Bool → Bool) → Edge Bool Bool Bool =>
+        ∀ e, Edge.Same ((d0 (h₁ e)).add (h₂ (d1 e))) e)) :=
+  Exists.intro (fun e => anchored .false .false (e.add (fill .false (d1 e))))
+    (Exists.intro (fill .false) (fun e =>
+      have same := same_d0_anchored Bool.false Bool.false Bool.false
+        (f := e.add (fill .false (d1 e))) (fun a b c => (d1_add e _ a b c).trans
+          ((xor_eq_false_iff _ _).mpr (d1_fill .false (d1 e) (parity_curl e) a b c).symm))
+      And.intro
+        (fun a b => (congrArg (fun x => xor x _) (same.left a b)).symm.trans (xor_twice _ _))
+        (And.intro
+          (fun a c => (congrArg (fun x => xor x _) (same.right.left a c)).symm.trans
+            (xor_twice _ _))
+          (fun b c => (congrArg (fun x => xor x _) (same.right.right b c)).symm.trans
+            (xor_twice _ _)))))
 
 /-- Some gradient brings the weight of an edge labelling to at most three halves of its
 number of defects. -/

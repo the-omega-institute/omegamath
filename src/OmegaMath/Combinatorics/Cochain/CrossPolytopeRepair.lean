@@ -92,15 +92,22 @@ theorem exists_light_filling4 (D : Bool → Bool → Bool → Bool → Bool)
             (weight4_fill4 a D h).symm
             (combine filling.right (count3_xor_le (D .false) (D .true)) light)))))
 
-/-- A set of tetrahedra is the set of defects of a triangle labelling exactly when its size
-is even. -/
-theorem d2_iff_even (D : Bool → Bool → Bool → Bool → Bool) :
+/-- A table of tetrahedra is the table of defects of a triangle labelling exactly when its
+values sum to zero. -/
+theorem d2_iff_parity (D : Bool → Bool → Bool → Bool → Bool) :
     Iff (Exists (fun F => ∀ a b c d, Eq (d2 F a b c d) (D a b c d)))
       (Eq (parity4 D) .false) :=
   Iff.intro
     (fun found => found.elim (fun F equal => (parity4_congr equal).symm.trans (parity_d2 F)))
     (fun even => (exists_light_filling4 D even).elim (fun H filling =>
       Exists.intro H filling.left))
+
+/-- A set of tetrahedra is the set of defects of a triangle labelling exactly when its number
+of tetrahedra is twice a natural number. -/
+theorem d2_iff_even (D : Bool → Bool → Bool → Bool → Bool) :
+    Iff (Exists (fun F => ∀ a b c d, Eq (d2 F a b c d) (D a b c d)))
+      (Exists (fun k => Eq (count4 D) (Nat.add k k))) :=
+  (d2_iff_parity D).trans (parity4_eq_false_iff D)
 
 /-- Some curl brings the weight of a triangle labelling to at most twice its number of
 defects. -/

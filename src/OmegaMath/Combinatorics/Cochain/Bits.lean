@@ -333,6 +333,66 @@ theorem parity3_le_count3 (u : Bool → Bool → Bool → Bool) :
     Nat.le (bit (parity3 u)) (count3 u) :=
   Nat.le_trans (bit_xor_le _ _) (sum_le (fun a => parity2_le_count2 (u a)))
 
+/-! ## Parity and the number of true entries -/
+
+/-- True exactly for the odd natural numbers. -/
+def odd (n : Nat) : Bool := Nat.rec .false (fun _ p => p.not) n
+
+/-- The parity of a sum of natural numbers is the exclusive or of the parities. -/
+theorem odd_add (m n : Nat) : Eq (odd (Nat.add m n)) (xor (odd m) (odd n)) :=
+  Nat.rec (motive := fun n => Eq (odd (Nat.add m n)) (xor (odd m) (odd n))) rfl
+    (fun n ih => (congrArg Bool.not ih).trans
+      (identity2 (fun x y => (xor x y).not) (fun x y => xor x y.not) rfl (odd m) (odd n))) n
+
+/-- A natural number is not odd exactly when it is twice a natural number. -/
+theorem odd_eq_false_iff (n : Nat) :
+    Iff (Eq (odd n) .false) (Exists (fun k => Eq n (Nat.add k k))) :=
+  have split : Exists (fun k => Eq n (Nat.add (Nat.add k k) (bit (odd n)))) :=
+    Nat.rec (motive := fun n => Exists (fun k => Eq n (Nat.add (Nat.add k k) (bit (odd n)))))
+      (Exists.intro Nat.zero rfl)
+      (fun n ih => ih.elim (fun k equal =>
+        Bool.rec (motive := fun p => Eq n (Nat.add (Nat.add k k) (bit p)) →
+            Exists (fun l => Eq n.succ (Nat.add (Nat.add l l) (bit p.not))))
+          (fun equal => Exists.intro k (congrArg Nat.succ equal))
+          (fun equal => Exists.intro k.succ ((congrArg Nat.succ equal).trans
+            (congrArg Nat.succ (Nat.succ_add k k)).symm))
+          (odd n) equal)) n
+  Iff.intro
+    (fun even => split.elim (fun k equal => Exists.intro k
+      (equal.trans (congrArg (fun p => Nat.add (Nat.add k k) (bit p)) even))))
+    (fun found => found.elim (fun k equal =>
+      (congrArg odd equal).trans ((odd_add k k).trans (xor_self (odd k)))))
+
+private theorem odd_bit (b : Bool) : Eq (odd (bit b)) b :=
+  identity1 (fun b => odd (bit b)) (fun b => b) rfl b
+
+private theorem odd_sum (f : Bool → Nat) : Eq (odd (sum f)) (parity1 (fun a => odd (f a))) :=
+  odd_add (f .false) (f .true)
+
+/-- The parity of a table of eight bits is that of its number of true entries. -/
+theorem odd_count3 (u : Bool → Bool → Bool → Bool) : Eq (odd (count3 u)) (parity3 u) :=
+  (odd_sum _).trans (parity1_congr (fun a => (odd_sum _).trans (parity1_congr (fun b =>
+    (odd_sum _).trans (parity1_congr (fun c => odd_bit (u a b c)))))))
+
+/-- The parity of a table of sixteen bits is that of its number of true entries. -/
+theorem odd_count4 (u : Bool → Bool → Bool → Bool → Bool) :
+    Eq (odd (count4 u)) (parity4 u) :=
+  (odd_sum _).trans (parity1_congr (fun a => odd_count3 (u a)))
+
+/-- A table of eight bits has parity zero exactly when its number of true entries is twice a
+natural number. -/
+theorem parity3_eq_false_iff (u : Bool → Bool → Bool → Bool) :
+    Iff (Eq (parity3 u) .false) (Exists (fun k => Eq (count3 u) (Nat.add k k))) :=
+  Eq.subst (motive := fun p => Iff (Eq p .false)
+    (Exists (fun k => Eq (count3 u) (Nat.add k k)))) (odd_count3 u) (odd_eq_false_iff _)
+
+/-- A table of sixteen bits has parity zero exactly when its number of true entries is twice
+a natural number. -/
+theorem parity4_eq_false_iff (u : Bool → Bool → Bool → Bool → Bool) :
+    Iff (Eq (parity4 u) .false) (Exists (fun k => Eq (count4 u) (Nat.add k k))) :=
+  Eq.subst (motive := fun p => Iff (Eq p .false)
+    (Exists (fun k => Eq (count4 u) (Nat.add k k)))) (odd_count4 u) (odd_eq_false_iff _)
+
 /-! ## Collapsing a table to one of its two layers -/
 
 /-- One of two layers carries at most half of the total. -/

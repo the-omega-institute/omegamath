@@ -106,8 +106,11 @@ theorem composes_of_isGradient (laws : G.Laws) {f : Edge M A B C} {g : Potential
           (gradient.right.left a c).symm)))
 
 /-- In any group, on a complete tripartite graph with a vertex in every class, the edge
-labels compose around every triangle exactly when they are the gradient of a vertex
-labelling. -/
+labels satisfy `f.ab a b + f.bc b c = f.ac a c` on every triangle, in this order, exactly
+when there is a vertex labelling `g` with each edge label the label of its first vertex
+minus that of its second, `g.a a + (-g.b b)` for an edge from the first class to the second.
+The order matters when the group is not commutative. The group laws are equalities of
+elements, so a carrier whose laws hold only up to an equivalence relation is not covered. -/
 theorem composes_iff_gradient (laws : G.Laws) (a₀ : A) (b₀ : B) (c₀ : C)
     (f : Edge M A B C) : Iff (Composes G f) (Exists (IsGradient G f)) :=
   Iff.intro (fun composes => Exists.intro _ (isGradient_anchored laws a₀ b₀ c₀ composes))
