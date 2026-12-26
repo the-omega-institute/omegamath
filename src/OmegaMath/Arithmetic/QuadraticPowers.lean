@@ -33,6 +33,32 @@ def approximant (D a b k : Nat) : Convergent :=
     (fun _ x => ⟨(a.mul x.numerator).add ((D.mul b).mul x.denominator),
       (b.mul x.numerator).add (a.mul x.denominator)⟩) k
 
+/-- The fraction at index `k` lies below `√D` and the next one above it, with the exact gaps of the
+cross products and of the two norms, for `c = D b² - a²`. -/
+structure Ascending (D a b c k : Nat) : Prop where
+  gap : Eq (((approximant D a b k).numerator.mul (approximant D a b k.succ).denominator).add
+      (b.mul (c.pow k.succ)))
+    ((approximant D a b k.succ).numerator.mul (approximant D a b k).denominator)
+  below : Eq (((approximant D a b k).numerator.mul (approximant D a b k).numerator).add
+      (c.pow k.succ))
+    (D.mul ((approximant D a b k).denominator.mul (approximant D a b k).denominator))
+  above : Eq ((D.mul ((approximant D a b k.succ).denominator.mul
+      (approximant D a b k.succ).denominator)).add (c.pow k.succ.succ))
+    ((approximant D a b k.succ).numerator.mul (approximant D a b k.succ).numerator)
+
+/-- The fraction at index `k` lies above `√D` and the next one below it, with the exact gaps of the
+cross products and of the two norms, for `c = D b² - a²`. -/
+structure Descending (D a b c k : Nat) : Prop where
+  gap : Eq (((approximant D a b k.succ).numerator.mul (approximant D a b k).denominator).add
+      (b.mul (c.pow k.succ)))
+    ((approximant D a b k).numerator.mul (approximant D a b k.succ).denominator)
+  above : Eq ((D.mul ((approximant D a b k).denominator.mul
+      (approximant D a b k).denominator)).add (c.pow k.succ))
+    ((approximant D a b k).numerator.mul (approximant D a b k).numerator)
+  below : Eq (((approximant D a b k.succ).numerator.mul (approximant D a b k.succ).numerator).add
+      (c.pow k.succ.succ))
+    (D.mul ((approximant D a b k.succ).denominator.mul (approximant D a b k.succ).denominator))
+
 section Linear
 
 private theorem mul_linear (x s y c z : Nat) :
@@ -276,8 +302,8 @@ omit h in
 private theorem width_pos {b c : Nat} (hb : Nat.lt Nat.zero b) (hc : Nat.lt Nat.zero c) (k : Nat) :
     Nat.lt Nat.zero (b.mul (c.pow k)) := Arithmetic.mul_pos hb (power_pos hc k)
 
-/-- The second coefficient is positive as soon as the residue `c` is. -/
-private theorem second_pos (hc : Nat.lt Nat.zero c) : Nat.lt Nat.zero b :=
+/-- Assume `a² + c = D b²`. If `c` is positive, so is `b`. -/
+theorem second_pos (hc : Nat.lt Nat.zero c) : Nat.lt Nat.zero b :=
   Nat.pos_of_ne_zero (fun e =>
     have zero : Eq (D.mul (b.mul b)) Nat.zero :=
       congrArg (fun x : Nat => D.mul (x.mul x)) e
@@ -285,11 +311,52 @@ private theorem second_pos (hc : Nat.lt Nat.zero c) : Nat.lt Nat.zero b :=
       (Nat.le_trans hc (Nat.le_add_left c (a.mul a)))))
 
 omit h in
-private theorem denominator_pos (ha : Nat.lt Nat.zero a) (hb : Nat.lt Nat.zero b) (k : Nat) :
-    Nat.lt Nat.zero (q D a b k) :=
+/-- For positive `a` and `b` every denominator is positive. -/
+theorem denominator_pos (ha : Nat.lt Nat.zero a) (hb : Nat.lt Nat.zero b) (k : Nat) :
+    Nat.lt Nat.zero (approximant D a b k).denominator :=
   Nat.rec (motive := fun k => Nat.lt Nat.zero (q D a b k)) hb
     (fun k ih => Nat.le_trans (Arithmetic.mul_pos ha ih)
       (Nat.le_add_left (a.mul (q D a b k)) (b.mul (p D a b k)))) k
+
+/-- Assume `a² + c = D b²`. If the fraction at one index is below `√D`, the next one is above. -/
+theorem Ascending.next {k : Nat} (e : Ascending D a b c k) : Descending D a b c k.succ :=
+  Descending.mk (falling_of_rising D a b c h k e.gap) e.above (below_of_above D a b c h _ e.above)
+
+/-- Assume `a² + c = D b²`. If the fraction at one index is above `√D`, the next one is below. -/
+theorem Descending.next {k : Nat} (e : Descending D a b c k) : Ascending D a b c k.succ :=
+  Ascending.mk (rising_of_falling D a b c h k e.gap) e.below (above_of_below D a b c h _ e.below)
+
+/-- Assume `a² + c = D b²`. At every index the two consecutive fractions lie on opposite sides of
+`√D`, with exact gaps. -/
+theorem ascending_or_descending (k : Nat) :
+    Or (Ascending D a b c k) (Descending D a b c k) :=
+  Nat.rec (motive := fun k => Or (Ascending D a b c k) (Descending D a b c k))
+    (have e := below_even D a b c h Nat.zero
+     Or.inl (Ascending.mk (rising_zero D a b c h) e (above_of_below D a b c h _ e)))
+    (fun _ ih => ih.elim (fun e => Or.inr (Ascending.next D a b c h e))
+      (fun e => Or.inl (Descending.next D a b c h e))) k
+
+/-- Assume `a² + c = D b²` with positive `a` and `c`. A fraction below `√D` is strictly below the
+fraction two places later. -/
+theorem Ascending.two_steps (ha : Nat.lt Nat.zero a) (hc : Nat.lt Nat.zero c) {k : Nat}
+    (e : Ascending D a b c k) :
+    Nat.lt ((approximant D a b k).numerator.mul (approximant D a b k.succ.succ).denominator)
+      ((approximant D a b k.succ.succ).numerator.mul (approximant D a b k).denominator) :=
+  lt_congr (mul_denominator D a b c h (p D a b k) k) (numerator_mul D a b c h (q D a b k) k)
+    (mediant_lt (c.mul ((p D a b k).mul (q D a b k)))
+      (Nat.le_trans ha (Nat.le_add_right a a))
+      (lt_of_add_eq e.gap (width_pos (second_pos D a b c h hc) hc _)))
+
+/-- Assume `a² + c = D b²` with positive `a` and `c`. A fraction above `√D` is strictly above the
+fraction two places later. -/
+theorem Descending.two_steps (ha : Nat.lt Nat.zero a) (hc : Nat.lt Nat.zero c) {k : Nat}
+    (e : Descending D a b c k) :
+    Nat.lt ((approximant D a b k.succ.succ).numerator.mul (approximant D a b k).denominator)
+      ((approximant D a b k).numerator.mul (approximant D a b k.succ.succ).denominator) :=
+  lt_congr (numerator_mul D a b c h (q D a b k) k) (mul_denominator D a b c h (p D a b k) k)
+    (mediant_lt (c.mul ((p D a b k).mul (q D a b k)))
+      (Nat.le_trans ha (Nat.le_add_right a a))
+      (lt_of_add_eq e.gap (width_pos (second_pos D a b c h hc) hc _)))
 
 /-- Assume `a² + c = D b²`. The norm `p_k² - D q_k²` alternates in sign and has absolute
 value `c^(k+1)`; the two parts are the cases `k = 2n` and `k = 2n + 1`. -/

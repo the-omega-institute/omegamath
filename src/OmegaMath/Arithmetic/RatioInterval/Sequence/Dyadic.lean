@@ -50,6 +50,13 @@ theorem ordered_sample {I : Nat → RatioInterval} (h : Ordered I) (f : Nat → 
 theorem nested_sample {I : Nat → RatioInterval} (h : Nested I) {f : Nat → Nat}
     (hf : Monotone f) : Nested (sample f I) := fun k m l => h (f k) (f m) (hf k m l)
 
+/-- A sequence in which every interval contains the next one is nested. -/
+theorem nested_of_step {I : Nat → RatioInterval} (h : ∀ k, Inside (I k.succ) (I k)) : Nested I :=
+  fun k _ l => Nat.le.rec (motive := fun m _ => Inside (I m) (I k))
+    (And.intro (FiniteRatio.le_refl _) (FiniteRatio.le_refl _))
+    (fun {m} _ ih => And.intro (FiniteRatio.le_trans ih.left (h m).left)
+      (FiniteRatio.le_trans (h m).right ih.right)) l
+
 /-- Nested sequences that overlap still overlap after each of them is sampled at arbitrary
 levels. -/
 theorem overlap_sample {I J : Nat → RatioInterval} (hI : Nested I) (hJ : Nested J)
