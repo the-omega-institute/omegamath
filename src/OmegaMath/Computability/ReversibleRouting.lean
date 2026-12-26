@@ -169,7 +169,8 @@ private theorem route_clean_idle (n : Nat) :
     (fun _ _ => rfl)
     (fun n ih (a : Prod Bool (Address n)) (i : Prod Bool (Address n)) =>
       let idle := fun b : Bool => (Bool.rec
-        (motive := fun b => Eq (select Bool.false .false b) .false) rfl rfl b : Eq (select Bool.false .false b) .false)
+        (motive := fun b => Eq (select Bool.false .false b) .false) rfl rfl b :
+          Eq (select Bool.false .false b) .false)
       let half := fun s : Wires n =>
         Eq (leaf n s i.2) .false
       let halves := Eq.subst (motive := fun e => half (route n a.2 (clean n e)))

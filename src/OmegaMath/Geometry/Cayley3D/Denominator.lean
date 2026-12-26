@@ -47,7 +47,7 @@ theorem pairing_scale (k : Int) (a b : Mat3) :
     (Eq.map₂ Int.add (dot3_scale k a.row2 b.row2) (dot3_scale k a.row3 b.row3))).trans
     (sum_scale k (a.row1.dot3 b.row1) (a.row2.dot3 b.row2) (a.row3.dot3 b.row3))
 
-theorem scale_mul (k l : Int) (a : Mat3) : Eq (scale k (scale l a)) (scale (k.mul l) a) :=
+theorem scale_mul (a : Mat3) (k l : Int) : Eq (scale k (scale l a)) (scale (k.mul l) a) :=
   ext (Vec3.scale_mul a.row1 k l) (Vec3.scale_mul a.row2 k l) (Vec3.scale_mul a.row3 k l)
 
 end Mat3
@@ -188,7 +188,7 @@ theorem rotation_clears_of_dvd (q : Quaternion) (hq : q.Nonzero) (d : Nat)
     Exists.intro (Mat3.scale (Int.ofNat k) (rotationNum q))
       ((congrArg (fun c => Mat3.scale (Int.ofNat c) (rotationNum q))
         (e.trans (congrArg (fun c : Nat => c.mul k) (rotation_den q hq).symm))).trans
-        (Mat3.scale_mul (Int.ofNat (rotation q).den) (Int.ofNat k) (rotationNum q)).symm)
+        (Mat3.scale_mul (rotationNum q) (Int.ofNat (rotation q).den) (Int.ofNat k)).symm)
 
 private theorem gcd_two (n : Nat) (odd : Not (Arithmetic.Dvd Nat.one.succ n)) :
     Eq (Arithmetic.gcd n Nat.one.succ) Nat.one :=
