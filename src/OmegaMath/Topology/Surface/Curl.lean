@@ -134,16 +134,6 @@ theorem classSum_curl (faces : Enumeration F) (c : E → A) (f : F) :
       (law.of_eq (congrArg (fun b => G.pick b (c e))
         (M.linkedTest_congr f (.edge e))))))
 
-/-- The transporting edge functions depend on the value only up to the comparison. -/
-theorem transportAfter_congr (es : List E) (f : F) {x y : A} (h : G.eqv x y) (d : E) :
-    G.eqv (M.transportAfter G es f x d) (M.transportAfter G es f y d) :=
-  List.rec
-    (motive := fun es => ∀ f, G.eqv (M.transportAfter G es f x d) (M.transportAfter G es f y d))
-    (fun _ => law.refl G.zero)
-    (fun e _ ih f => law.add_congr (ih f) (law.pick_congr _
-      (law.add_congr (law.pick_congr _ h) (law.sub_congr (ih (M.target e)) (ih (M.source e))))))
-    es f
-
 /-- The curl of a transporting edge function is `x` at `f` and `-x` at the representative. -/
 theorem curl_transportAfter (es : List E) (f : F) (x : A) (g : F) :
     G.eqv (M.curl G (M.transportAfter G es f x) g)
@@ -220,21 +210,32 @@ theorem curl_sum {I : Type x} (xs : List I) (c : I → E → A) (g : F) :
     (fun i xs ih => law.trans (hom.map_add (c i) (fun e => G.sum xs (fun i => c i e)) g)
       (law.add_congr (law.refl _) ih)) xs
 
+/-- Moving every value to the representative of its class puts the class sums at the
+representatives and zero elsewhere. -/
+theorem sum_at_representatives (faces : Enumeration F) (v : F → A) (g : F) :
+    G.eqv (G.sum faces.list (fun f => G.pick (M.test.same (M.representative f) g) (v f)))
+      (G.pick (M.test.same (M.representative g) g) (M.classSum G faces g v)) :=
+  (M.test.eq_or_ne (M.representative g) g).elim
+    (fun e => law.trans (law.sumWhere_congr faces.list
+        (fun f => (M.test.comm (M.representative f) g).trans
+          (congrArg (fun r => M.test.same r (M.representative f)) e.symm))
+        (fun f => law.refl (v f)))
+      (law.of_eq (congrArg (fun t => G.pick t (M.classSum G faces g v))
+        ((M.test.same_iff _ g).mpr e)).symm))
+    (fun ne => law.trans
+      (law.sum_zero faces.list (fun f => law.of_eq
+        (congrArg (fun t => G.pick t (v f)) (M.test.of_ne (fun e => ne
+          (Eq.subst (motive := fun r => Eq (M.representative r) r) e
+            (M.representative_idem f)))))))
+      (law.of_eq (congrArg (fun t => G.pick t (M.classSum G faces g v))
+        (M.test.of_ne ne)).symm))
+
 /-- A face function that sums to zero over every linked class is the curl of its lift. -/
 theorem curl_curlLift (faces : Enumeration F) (v : F → A)
     (h : ∀ f, G.eqv (M.classSum G faces f v) G.zero) (g : F) :
     G.eqv (M.curl G (M.curlLift G faces v) g) (v g) :=
-  have rest : G.eqv
-      (G.sum faces.list (fun f => G.pick (M.test.same (M.representative f) g) (v f))) G.zero :=
-    (M.test.eq_or_ne (M.representative g) g).elim
-      (fun e => law.trans (law.sumWhere_congr faces.list
-        (fun f => (M.test.comm (M.representative f) g).trans
-          (congrArg (fun r => M.test.same r (M.representative f)) e.symm))
-        (fun f => law.refl (v f))) (h g))
-      (fun ne => law.sum_zero faces.list (fun f => law.of_eq
-        (congrArg (fun t => G.pick t (v f)) (M.test.of_ne (fun e => ne
-          (Eq.subst (motive := fun r => Eq (M.representative r) r) e
-            (M.representative_idem f)))))))
+  have rest := law.trans (M.sum_at_representatives law faces v g)
+    (law.trans (law.pick_congr _ (h g)) (law.pick_zero _))
   law.trans (M.curl_sum law faces.list (fun f => M.transportAfter G M.edges.list f (v f)) g)
     (law.trans (law.sum_congr _ (fun f => M.curl_transportAfter law M.edges.list f (v f) g))
       (law.trans (law.sum_sub _ _ _)

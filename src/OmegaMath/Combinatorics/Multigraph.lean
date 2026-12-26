@@ -148,6 +148,64 @@ theorem linkedTest_congr_left {x y : V} (h : M.Linked x y) (z : V) :
     Eq (M.linkedTest x z) (M.linkedTest y z) :=
   congrArg (fun a => M.test.same a (M.representative z)) ((M.linked_iff x y).mp h)
 
+/-! ## Connected multigraphs have finitely many vertices -/
+
+/-- The vertex `x` followed by the ends of the listed edges. -/
+def ends (x : V) (es : List E) : List V :=
+  List.rec (motive := fun _ => List V) (.cons x .nil)
+    (fun e _ rest => .cons (M.source e) (.cons (M.target e) rest)) es
+
+private def Occurs (x : V) (es : List E) (y : V) : Prop :=
+  Not (Eq (countTrue (M.test.same y) (M.ends x es)) Nat.zero)
+
+private theorem occurs_cons (y z : V) (zs : List V)
+    (h : Or (Eq y z) (Not (Eq (countTrue (M.test.same y) zs) Nat.zero))) :
+    Not (Eq (countTrue (M.test.same y) (.cons z zs)) Nat.zero) :=
+  fun none => (bool_cases (M.test.same y z)).elim
+    (fun f => h.elim
+      (fun e => Bool.ne_false_of_eq_true ((M.test.same_iff y z).mpr e) f)
+      (fun g => g ((countTrue_cons_false f zs).symm.trans none)))
+    (fun t => (Nat.noConfusion ((countTrue_cons_true t zs).symm.trans none) :))
+
+private theorem occurs_base (x : V) (es : List E) : M.Occurs x es x :=
+  List.rec (motive := fun es => M.Occurs x es x) (M.occurs_cons x x .nil (Or.inl rfl))
+    (fun _ _ ih => M.occurs_cons x _ _ (Or.inr (M.occurs_cons x _ _ (Or.inr ih)))) es
+
+private theorem occurs_ends (x : V) (es : List E) (e : E) :
+    Or (Eq (countTrue (M.edges.test.same e) es) Nat.zero)
+      (And (M.Occurs x es (M.source e)) (M.Occurs x es (M.target e))) :=
+  List.rec (motive := fun es => Or (Eq (countTrue (M.edges.test.same e) es) Nat.zero)
+      (And (M.Occurs x es (M.source e)) (M.Occurs x es (M.target e))))
+    (Or.inl rfl)
+    (fun d es ih => (bool_cases (M.edges.test.same e d)).elim
+      (fun f => ih.elim (fun h => Or.inl ((countTrue_cons_false f es).trans h))
+        (fun h => Or.inr (And.intro
+          (M.occurs_cons _ _ _ (Or.inr (M.occurs_cons _ _ _ (Or.inr h.left))))
+          (M.occurs_cons _ _ _ (Or.inr (M.occurs_cons _ _ _ (Or.inr h.right)))))))
+      (fun t =>
+        have same := (M.edges.test.same_iff e d).mp t
+        Or.inr (And.intro (M.occurs_cons _ _ _ (Or.inl (congrArg M.source same)))
+          (M.occurs_cons _ _ _ (Or.inr (M.occurs_cons _ _ _
+            (Or.inl (congrArg M.target same)))))))) es
+
+/-- When all vertices are linked, each of them is the given vertex or an end of an edge. -/
+theorem ends_cover (conn : ∀ x y, M.Linked x y) (x y : V) :
+    Not (Eq (countTrue (M.test.same y) (M.ends x M.edges.list)) Nat.zero) :=
+  have both (e : E) : And (M.Occurs x M.edges.list (M.source e))
+      (M.Occurs x M.edges.list (M.target e)) :=
+    (M.occurs_ends x M.edges.list e).elim
+      (fun h => (Nat.noConfusion ((M.edges.once e).symm.trans h) :)) (fun h => h)
+  (Linked.rec (motive := fun y z _ =>
+      Iff (M.Occurs x M.edges.list y) (M.Occurs x M.edges.list z))
+    (fun e => Iff.intro (fun _ => (both e).right) (fun _ => (both e).left))
+    (fun _ => Iff.refl _) (fun _ h => h.symm) (fun _ _ h g => h.trans g) (conn x y)).mp
+    (M.occurs_base x M.edges.list)
+
+/-- A multigraph with finitely many edges in which all vertices are linked has finitely many
+vertices: the given vertex and the ends of the edges are all of them. -/
+def enumerationOfConnected (conn : ∀ x y, M.Linked x y) (x : V) : Enumeration V :=
+  M.test.enumerationOfCover (M.ends x M.edges.list) (M.ends_cover conn x)
+
 end Multigraph
 
 end Omega

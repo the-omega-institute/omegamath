@@ -205,12 +205,12 @@ theorem vanishing_isSubgroup {I : Type v} (P : I → Prop) :
     (law.pointwise I).preimage law
       (And.intro (fun _ _ h => h i) (fun _ _ => law.refl _)) law.zero_isSubgroup))
 
-/-- A homomorphism with an explicit section, both respecting the comparisons, gives an
-isomorphism from the quotient by a description `N` of its kernel. -/
+/-- A homomorphism with an explicit section gives an isomorphism from the quotient by a
+description `N` of its kernel, with the section as inverse. -/
 theorem quotient_isIso {B : Type v} {other : B → B → Prop} {H : GroupOps B other}
     (law' : H.CommLaws) {f : A → B} {g : B → A} {N : A → Prop} (hom : G.IsHom H f)
     (kernel : ∀ a, Iff (N a) (H.eqv (f a) H.zero))
-    (congr : ∀ x y, H.eqv x y → G.eqv (g x) (g y)) (sect : ∀ y, H.eqv (f (g y)) y) :
+    (sect : ∀ y, H.eqv (f (g y)) y) :
     (G.quotient N).IsIso H f g :=
   have compare (a b : A) (h : H.eqv (f a) (f b)) : N (G.sub a b) :=
     (kernel (G.sub a b)).mpr
@@ -219,7 +219,8 @@ theorem quotient_isIso {B : Type v} {other : B → B → Prop} {H : GroupOps B o
     (And.intro
       (fun a b r => (law'.sub_eq_zero_iff (f a) (f b)).mp
         (law'.trans (law'.symm (hom.map_sub law law' a b)) ((kernel (G.sub a b)).mp r)))
-      (fun x y r => compare (g x) (g y) (hom.congr (congr x y r))))
+      (fun x y r => compare (g x) (g y)
+        (law'.trans (sect x) (law'.trans r (law'.symm (sect y))))))
     (And.intro hom.right (And.intro (fun a => compare (g (f a)) a (sect (f a))) sect))
 
 end CommLaws

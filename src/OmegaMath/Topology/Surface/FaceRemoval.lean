@@ -87,11 +87,6 @@ def balancedGroup (faces : Enumeration F) (S : F → Prop) :
     GroupOps (Subtype (M.Balanced G faces S)) (fun v w => ∀ f, relation (v.val f) (w.val f)) :=
   (G.pointwise F).subgroup (M.Balanced G faces S) (M.balanced_isSubgroup law faces S)
 
-/-- The lift of a face function to an edge function respects the comparison. -/
-theorem curlLift_congr (faces : Enumeration F) {v w : F → A} (h : ∀ f, G.eqv (v f) (w f))
-    (e : E) : G.eqv (M.curlLift G faces v e) (M.curlLift G faces w e) :=
-  law.sum_congr _ (fun f => M.transportAfter_congr law _ f (h f) e)
-
 /-- The curl of an edge function that is closed off `S`, as a balanced face function. -/
 def curlOnClosedOff (faces : Enumeration F) (S : F → Prop) (c : Subtype (M.ClosedOff G S)) :
     Subtype (M.Balanced G faces S) :=
@@ -116,7 +111,6 @@ theorem removed_faces_classification (faces : Enumeration F) (S : F → Prop) :
     (And.intro (fun _ _ => (M.curl_isHom law).congr)
       (fun a b => (M.curl_isHom law).map_add a.val b.val))
     (fun _ => Iff.intro (fun h => h) (fun h => h))
-    (fun _ _ h => M.curlLift_congr law faces h)
     (fun v => M.curl_curlLift law faces v.val v.property.right)
 
 /-! ## Connected surfaces -/
@@ -142,32 +136,11 @@ theorem mem_range_curl_iff_sum (faces : Enumeration F) (conn : ∀ f g, M.Linked
     (fun h f => law.trans (M.classSum_of_connected law faces conn f v) h))
 
 omit law in
-/-- The test for the faces of `S` other than `f₀`. -/
-def furtherTest (S : F → Bool) (f₀ f : F) : Bool := Bool.and (S f) (M.test.same f₀ f).not
-
-omit law in
-/-- The test succeeds exactly at the faces of `S` other than `f₀`. -/
-theorem furtherTest_iff (S : F → Bool) (f₀ f : F) :
-    Iff (Eq (M.furtherTest S f₀ f) .true) (And (Eq (S f) .true) (Not (Eq f f₀))) :=
-  have split (a b : Bool) : Iff (Eq (Bool.and a b.not) .true) (And (Eq a .true) (Eq b .false)) :=
-    Bool.rec (motive := fun a => Iff (Eq (Bool.and a b.not) .true)
-        (And (Eq a .true) (Eq b .false)))
-      (Iff.intro (fun h => (Bool.ne_false_of_eq_true h rfl).elim) (fun h => h.left))
-      (Bool.rec (motive := fun b => Iff (Eq (Bool.and .true b.not) .true)
-          (And (Eq Bool.true .true) (Eq b .false)))
-        (Iff.intro (fun _ => And.intro rfl rfl) (fun _ => rfl))
-        (Iff.intro (fun h => (Bool.ne_false_of_eq_true h rfl).elim) (fun h => h.right.symm)) b) a
-  (split (S f) (M.test.same f₀ f)).trans (Iff.intro
-    (fun h => And.intro h.left (fun e =>
-      Bool.ne_false_of_eq_true ((M.test.same_iff f₀ f).mpr e.symm) h.right))
-    (fun h => And.intro h.left (M.test.of_ne (fun e => h.right e.symm))))
-
-omit law in
-/-- The face function with the values of `w` on `S` without `f₀` and, at `f₀`, the value that
-makes the total sum zero. -/
+/-- The face function with the values of `w` on `S`, zero off `S`, and at `f₀` corrected so that
+the total sum is zero. -/
 def completed (faces : Enumeration F) (S : F → Bool) (f₀ : F) (w : F → A) (f : F) : A :=
-  G.sub (G.pick (M.furtherTest S f₀ f) (w f))
-    (G.single M.test f₀ (G.sum faces.list (fun g => G.pick (M.furtherTest S f₀ g) (w g))) f)
+  G.sub (G.pick (S f) (w f))
+    (G.single M.test f₀ (G.sum faces.list (fun g => G.pick (S g) (w g))) f)
 
 /-- The completed face function has total sum zero. -/
 theorem sum_completed (faces : Enumeration F) (S : F → Bool) (f₀ : F) (w : F → A) :
@@ -178,18 +151,9 @@ theorem sum_completed (faces : Enumeration F) (S : F → Bool) (f₀ : F) (w : F
 /-- Away from `f₀` the completed face function has the values of `w` on `S` and zero off `S`. -/
 theorem completed_of_ne (faces : Enumeration F) (S : F → Bool) {f₀ f : F} (w : F → A)
     (ne : Not (Eq f₀ f)) :
-    G.eqv (completed M (G := G) faces S f₀ w f) (G.pick (M.furtherTest S f₀ f) (w f)) :=
+    G.eqv (completed M (G := G) faces S f₀ w f) (G.pick (S f) (w f)) :=
   law.trans (law.sub_congr (law.refl _)
     (law.of_eq (congrArg (fun b => G.pick b _) (M.test.of_ne ne)))) (law.sub_zero _)
-
-/-- The completed face function depends only on the values on `S` without `f₀`. -/
-theorem completed_congr (faces : Enumeration F) (S : F → Bool) (f₀ : F) {v w : F → A}
-    (h : ∀ f, And (Eq (S f) .true) (Not (Eq f f₀)) → G.eqv (v f) (w f)) (f : F) :
-    G.eqv (completed M (G := G) faces S f₀ v f) (completed M (G := G) faces S f₀ w f) :=
-  have value (g : F) : G.eqv (G.pick (M.furtherTest S f₀ g) (v g))
-      (G.pick (M.furtherTest S f₀ g) (w g)) :=
-    law.pick_congr_of (fun t => h g ((M.furtherTest_iff S f₀ g).mp t))
-  law.sub_congr (value f) (law.pick_congr _ (law.sum_congr _ value))
 
 /-- The edge function that is closed off `S` and has the prescribed curls on `S` without `f₀`. -/
 def removedLift (faces : Enumeration F) (conn : ∀ f g, M.Linked f g) (S : F → Bool) (f₀ : F)
@@ -201,8 +165,7 @@ def removedLift (faces : Enumeration F) (conn : ∀ f g, M.Linked f g) (S : F �
       (law.trans
         (M.completed_of_ne law faces S w (fun e => outside
           (Eq.subst (motive := fun g => Eq (S g) .true) e removed)))
-        (law.of_eq (congrArg (fun b => G.pick b (w f)) (Bool.eq_false_of_ne_true
-          (fun t => outside ((M.furtherTest_iff S f₀ f).mp t).left)))))⟩
+        (law.of_eq (congrArg (fun b => G.pick b (w f)) (Bool.eq_false_of_ne_true outside))))⟩
 
 /-- On a connected surface choose one removed face `f₀`. Modulo closed edge functions, the edge
 functions whose curl vanishes off `S` are one copy of the coefficients for each further removed
@@ -237,12 +200,20 @@ theorem removed_faces_equiv (faces : Enumeration F) (conn : ∀ f g, M.Linked f 
         fun f => (M.test.eq_or_ne f₀ f).elim
           (fun e => Eq.subst (motive := fun f => G.eqv (M.curl G c.val f) G.zero) e atRoot)
           (away f)))
-    (fun _ _ h => M.curlLift_congr law faces (M.completed_congr law faces S f₀ h))
     (fun w f inside => law.trans
       (M.curl_curlLift law faces _ (fun g => law.trans
         (M.classSum_of_connected law faces conn g _) (M.sum_completed law faces S f₀ w)) f)
       (law.trans (M.completed_of_ne law faces S w (fun e => inside.right e.symm))
-        (law.of_eq (congrArg (fun b => G.pick b (w f))
-          ((M.furtherTest_iff S f₀ f).mpr inside)))))
+        (law.of_eq (congrArg (fun b => G.pick b (w f)) inside.left))))
+
+/-- The finiteness of the set of faces need not be assumed: a connected surface with finitely many
+edges and a face `f₀` has finitely many faces, and the isomorphism holds with that list. -/
+theorem removed_faces_equiv_of_connected (conn : ∀ f g, M.Linked f g) (S : F → Bool) (f₀ : F)
+    (removed : Eq (S f₀) .true) :
+    ((M.closedOffGroup law (fun f => Eq (S f) .true)).quotient (fun c => M.Closed G c.val)).IsIso
+      (G.functionsOn (fun f => And (Eq (S f) .true) (Not (Eq f f₀))))
+      (fun c => M.curl G c.val)
+      (M.removedLift law (M.enumerationOfConnected conn f₀) conn S f₀ removed) :=
+  M.removed_faces_equiv law (M.enumerationOfConnected conn f₀) conn S f₀ removed
 
 end Omega.Multigraph
