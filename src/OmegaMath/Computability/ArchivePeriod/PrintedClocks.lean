@@ -140,6 +140,9 @@ private theorem window_4_6 : Eq ((Nat.add 4 6).sub (Nat.gcd 4 6)) 8 :=
 private theorem window_2_3 : Eq ((Nat.add 2 3).sub (Nat.gcd 2 3)) 4 :=
   congrArg (Nat.sub 5) ((Nat.gcd_succ 1 3).trans (Nat.gcd_one_left 2))
 
+private theorem window_3_2 : Eq ((Nat.add 3 2).sub (Nat.gcd 3 2)) 4 :=
+  (congrArg (Nat.sub 5) (Nat.gcd_comm 3 2)).trans window_2_3
+
 private theorem window_2_4 : Eq ((Nat.add 2 4).sub (Nat.gcd 2 4)) 4 :=
   congrArg (Nat.sub 6) ((Nat.gcd_succ 1 4).trans (Nat.gcd_zero_left 2))
 
@@ -172,6 +175,17 @@ theorem greatest_gap_periods_2_3_mean_5 :
     (((WeightedWalk.single (edge_backward _ _ _ _ _ (k := 1) (inside window_2_3 rfl))).snoc
       (edge_forward _ _ _ _ _ (k := 3) (inside window_2_3 rfl))).snoc
       (edge_back _ _ _ _ _))
+    rfl rfl rfl rfl rfl rfl
+
+/-- The other direction for the same periods, mean and gaps. At step 4 the clock with period 3 is
+at most 4 ahead of the one with period 2. -/
+theorem greatest_gap_periods_3_2_mean_5 :
+    GreatestGapBy 3 2 1 5 (fun _ => 2) 4 (row3 9 1 5) (row2 7 3) 4 :=
+  greatest_by (Nat.succ_pos 2) (Nat.succ_pos 1) (Nat.succ_pos 0) (Nat.le_of_ble_eq_true rfl)
+    (Exists.intro 3 rfl) (Exists.intro 2 rfl) window_3_2
+    (((WeightedWalk.single (edge_back _ _ _ _ _)).snoc
+      (edge_forward _ _ _ _ _ (k := 3) (inside window_3_2 rfl))).snoc
+      (edge_backward _ _ _ _ _ (k := 1) (inside window_3_2 rfl)))
     rfl rfl rfl rfl rfl rfl
 
 /-- Periods 1 and 3, mean 2, a gap of at most 1 at step 2; the bound 9 at the steps 0 and 1 excludes
@@ -249,8 +263,7 @@ theorem greatest_gap_periods_2_4_step_1 :
     rfl rfl rfl rfl rfl rfl)
 
 /-- The other direction for the same periods and gaps. At step 1 the greatest value of the clock
-  with
-period 4 minus the one with period 2 is 0 for the mean 1 and 2 for the mean 3/2. -/
+with period 4 minus the one with period 2 is 0 for the mean 1 and 2 for the mean 3/2. -/
 theorem greatest_gap_periods_4_2_step_1 :
     And (GreatestGapBy 4 2 2 2 (entry (row4 0 2 1 1)) 1 (row4 1 1 1 1) (row2 1 1) 0)
     (GreatestGapBy 4 2 2 3 (entry (row4 0 2 1 1)) 1 (row4 3 1 1 1) (row2 1 2) 2) :=
