@@ -140,7 +140,8 @@ theorem hasSum_index : (n : Nat) → (value : Nat → Nat) →
         all_succ (fun _ => ⟨.zero, .head _, rfl⟩) (fun j _ =>
           let ⟨k, m, e⟩ := cover j True.intro
           ⟨k.succ, .tail _ (List.mem_map_of_mem m), congrArg FiniteIndex.succ e⟩)⟩,
-      (congrArg (Nat.add (value Nat.zero)) ((HasSum.image.mapped (c := fun i : FiniteIndex n => value i.val.succ)
+      (congrArg (Nat.add (value Nat.zero))
+        ((HasSum.image.mapped (c := fun i : FiniteIndex n => value i.val.succ)
         (d := fun i : FiniteIndex n.succ => value i.val) (f := FiniteIndex.succ) xs
         (fun _ _ => rfl)).trans sum)).trans (sumRange_succ_first value n).symm⟩
 
