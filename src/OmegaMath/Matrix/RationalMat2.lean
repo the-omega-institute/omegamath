@@ -84,7 +84,8 @@ theorem disc_eq (A : RationalMat2) :
       (.add (.add (.mul e1 e2) (.mul e1 e2)) (.add (.mul e1 e2) (.mul e1 e2)))) rfl
 
 /-- For every ratio `x` the vector `(b, x - a)` satisfies the first eigenvector equation exactly,
-and the second one with the error `-χ(x)`, where `χ` is the characteristic polynomial. -/
+and the second one with the error `-χ(x)`, where `χ` is the characteristic polynomial.
+The vector is zero exactly when `b = 0` and `x = a`; then the statement says nothing. -/
 theorem residual (A : RationalMat2) (x : FiniteRatio) :
     let v := A.b
     let w := x.sub A.a

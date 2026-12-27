@@ -25,7 +25,7 @@ noncomputable section
 
 namespace Omega.RationalMat2
 
-open Omega.Polynomial (Variables prove e0 e1 e2 e3)
+open Omega.Polynomial (Variables prove e0 e1 e2 e3 e4 e5)
 open FiniteRatio (Le Lt Equivalent zero one min max dyadic twoPow natDiv)
 open RatioPolynomial (value)
 open FiniteRatio (equivalent_refl equivalent_symm equivalent_trans lt_iff_not_le)
@@ -54,6 +54,13 @@ theorem separated_iff {A : RationalMat2} (h : Le zero A.disc) :
       Lt (lowerRoot A.trace A.det k).upper (upperRoot A.trace A.det m).lower) :=
   (RatioInterval.Quadratic.pair_start h).separated_iff
 
+/-- For every matrix with nonnegative discriminant, both sequences enclose an eigenvalue in this
+sense: at every level the interval value of the characteristic polynomial contains zero. -/
+theorem zero_mem_characteristic_roots {A : RationalMat2} (h : Le zero A.disc) (k m : Nat) :
+    let χ := RatioPolynomial.horner A.characteristic
+    And (Mem zero (χ (lowerRoot A.trace A.det k))) (Mem zero (χ (upperRoot A.trace A.det m))) :=
+  (RatioInterval.Quadratic.pair_roots h k m).zero_mem
+
 /-- The discriminant is nonnegative exactly when the characteristic polynomial changes sign across
 some rational interval, so a matrix with negative discriminant has no enclosure at all. -/
 theorem disc_nonneg_iff {A : RationalMat2} :
@@ -63,7 +70,9 @@ theorem disc_nonneg_iff {A : RationalMat2} :
 /-- Where the characteristic polynomial changes sign across an ordered interval inside `K`, every
 ratio `x` of the interval is an approximate eigenvalue with the vector `(b, x - a)`: the first
 coordinate of `(A - x)(b, x - a)` is zero and the second has absolute value at most the slope bound
-on `K` times the width. -/
+on `K` times the width. The vector is zero exactly when `b = 0` and `x = a`, and then the statement
+is empty; it is short when `b = 0` and `x` is close to `a`. See `approximate_eigenvector_first` and
+`approximate_eigenvector_second` for vectors with a coordinate equal to one. -/
 theorem approximate_eigenvector (A : RationalMat2) {I K : RatioInterval} (o : Ordered I)
     (i : Inside I K) (h : SignChange (value A.characteristic) I) {x : FiniteRatio}
     (hx : Mem x I) :
@@ -76,6 +85,98 @@ theorem approximate_eigenvector (A : RationalMat2) {I K : RatioInterval} (o : Or
   And.intro r.left (FiniteRatio.le_congr
     (equivalent_symm (equivalent_trans (FiniteRatio.abs_congr r.right) (FiniteRatio.abs_neg _)))
     (equivalent_refl _) (RatioInterval.abs_value_le_of_signChange o i h hx))
+
+private abbrev vars (a b c d : FiniteRatio) : Variables FiniteRatio :=
+  .cons a (.cons b (.cons c (.cons d (Variables.nil rationalRing))))
+
+private theorem scaled_error {r u y B : FiniteRatio} (e : Equivalent r (y.mul u.inv))
+    (h : Le y.abs B) : Le r.abs (B.mul u.abs.inv) :=
+  FiniteRatio.le_congr (equivalent_symm (equivalent_trans (FiniteRatio.abs_congr e)
+      (equivalent_trans (FiniteRatio.abs_mul y u.inv)
+        (FiniteRatio.mul_congr (equivalent_refl _) (FiniteRatio.abs_inv u)))))
+    (equivalent_refl _) (FiniteRatio.mul_le_mul_of_nonneg_right
+      (FiniteRatio.inv_nonneg (FiniteRatio.abs_nonneg u)) h)
+
+/-- If `b` is not zero, every ratio `x` of the interval is an approximate eigenvalue with the
+vector `(1, (x - a) / b)`: the first coordinate of `(A - x)(1, (x - a) / b)` is zero and the second
+has absolute value at most the slope bound on `K` times the width, divided by `|b|`. -/
+theorem approximate_eigenvector_first (A : RationalMat2) (hb : Not (Equivalent A.b zero))
+    {I K : RatioInterval} (o : Ordered I) (i : Inside I K)
+    (h : SignChange (value A.characteristic) I) {x : FiniteRatio} (hx : Mem x I) :
+    let w := (x.sub A.a).mul A.b.inv
+    And (Equivalent (((A.a.mul one).add (A.b.mul w)).sub (x.mul one)) zero)
+      (Le (((A.c.mul one).add (A.d.mul w)).sub (x.mul w)).abs
+        (((RatioPolynomial.slopeBound A.characteristic K).mul I.width.abs).mul A.b.abs.inv)) :=
+  let β := A.b.inv
+  let y := x.sub A.a
+  have unit : Equivalent (A.b.mul β) one := FiniteRatio.mul_inv_cancel_of_ne hb
+  have g := (A.approximate_eigenvector o i h hx).right
+  And.intro
+    (equivalent_trans (FiniteRatio.add_congr (FiniteRatio.add_congr (equivalent_refl _)
+        (equivalent_trans (prove rationalRing rationalRingLaws (vars A.b y β zero)
+            (.mul e0 (.mul e1 e2)) (.mul e1 (.mul e0 e2)) rfl)
+          (FiniteRatio.mul_congr (equivalent_refl y) unit))) (equivalent_refl _))
+      (prove rationalRing rationalRingLaws (vars A.a x zero zero)
+        (.sub (.add (.mul e0 .one) (.mul (.sub e1 e0) .one)) (.mul e1 .one)) .zero rfl))
+    (scaled_error (equivalent_trans (FiniteRatio.add_congr (FiniteRatio.add_congr
+        (FiniteRatio.mul_congr (equivalent_refl A.c) (equivalent_symm unit)) (equivalent_refl _))
+        (equivalent_refl _))
+      (prove rationalRing rationalRingLaws
+        (.cons A.b (.cons A.c (.cons A.d (.cons x (.cons y (.cons β
+          (Variables.nil rationalRing)))))))
+        (.sub (.add (.mul e1 (.mul e0 e5)) (.mul e2 (.mul e4 e5))) (.mul e3 (.mul e4 e5)))
+        (.mul (.sub (.add (.mul e1 e0) (.mul e2 e4)) (.mul e3 e4)) e5) rfl)) g)
+
+/-- The matrix with the two coordinates exchanged. -/
+def exchanged (A : RationalMat2) : RationalMat2 := ⟨A.d, A.c, A.b, A.a⟩
+
+/-- Exchanging the two coordinates does not change the characteristic polynomial. -/
+theorem characteristic_exchanged (A : RationalMat2) (x : FiniteRatio) :
+    Equivalent (value A.exchanged.characteristic x) (value A.characteristic x) :=
+  equivalent_trans (equivalent_symm (A.exchanged.det_shifted x)) (equivalent_trans
+    (prove rationalRing rationalRingLaws
+      (.cons A.a (.cons A.b (.cons A.c (.cons A.d (.cons x (Variables.nil rationalRing))))))
+      (.sub (.mul (.sub e4 e3) (.sub e4 e0)) (.mul (.neg e2) (.neg e1)))
+      (.sub (.mul (.sub e4 e0) (.sub e4 e3)) (.mul (.neg e1) (.neg e2))) rfl)
+    (A.det_shifted x))
+
+/-- If `c` is not zero, every ratio `x` of the interval is an approximate eigenvalue with the
+vector `((x - d) / c, 1)`: the second coordinate of `(A - x)((x - d) / c, 1)` is zero and the first
+has absolute value at most the slope bound on `K` times the width, divided by `|c|`. The slope bound
+is that of the matrix with the two coordinates exchanged. -/
+theorem approximate_eigenvector_second (A : RationalMat2) (hc : Not (Equivalent A.c zero))
+    {I K : RatioInterval} (o : Ordered I) (i : Inside I K)
+    (h : SignChange (value A.characteristic) I) {x : FiniteRatio} (hx : Mem x I) :
+    let v := (x.sub A.d).mul A.c.inv
+    And (Equivalent (((A.d.mul one).add (A.c.mul v)).sub (x.mul one)) zero)
+      (Le (((A.b.mul one).add (A.a.mul v)).sub (x.mul v)).abs
+        (((RatioPolynomial.slopeBound A.exchanged.characteristic K).mul I.width.abs).mul
+          A.c.abs.inv)) :=
+  have z := equivalent_refl zero
+  have l := equivalent_symm (A.characteristic_exchanged I.lower)
+  have u := equivalent_symm (A.characteristic_exchanged I.upper)
+  A.exchanged.approximate_eigenvector_first hc o i (h.elim
+    (fun r => Or.inl (And.intro (FiniteRatio.le_congr l z r.left)
+      (FiniteRatio.le_congr z u r.right)))
+    (fun r => Or.inr (And.intro (FiniteRatio.le_congr z l r.left)
+      (FiniteRatio.le_congr u z r.right)))) hx
+
+/-- If both off-diagonal entries are zero, `(1, 0)` and `(0, 1)` are exact eigenvectors for `a` and
+`d`. -/
+theorem eigenvectors_of_diagonal (A : RationalMat2) (hb : Equivalent A.b zero)
+    (hc : Equivalent A.c zero) :
+    And (IsEigenvector A A.a one zero) (IsEigenvector A A.d zero one) :=
+  have R := rationalRingLaws
+  have ne := FiniteRatio.ne_zero_of_pos FiniteRatio.zero_lt_one
+  And.intro
+    (IsEigenvector.mk (fun g => ne g.left)
+      (R.trans (R.add_congr (R.refl _) (R.mul_zero A.b)) (R.add_zero _))
+      (R.trans (R.add_congr (R.trans (R.mul_one A.c) hc) (R.mul_zero A.d))
+        (R.trans (R.add_zero zero) (R.symm (R.mul_zero A.a)))))
+    (IsEigenvector.mk (fun g => ne g.right)
+      (R.trans (R.add_congr (R.mul_zero A.a) (R.trans (R.mul_one A.b) hb))
+        (R.trans (R.add_zero zero) (R.symm (R.mul_zero A.d))))
+      (R.trans (R.add_congr (R.mul_zero A.c) (R.refl _)) (R.zero_add _)))
 
 /-! ### Symmetric matrices -/
 
@@ -114,9 +215,6 @@ private theorem square_nonneg (x : FiniteRatio) : Le zero (x.mul x) :=
   (FiniteRatio.le_total zero x).elim (fun h => FiniteRatio.mul_nonneg h h)
     (fun h => FiniteRatio.le_congr (rationalRingLaws.mul_zero x) (equivalent_refl _)
       (FiniteRatio.mul_le_mul_of_nonpos_left h h))
-
-private abbrev vars (a b c d : FiniteRatio) : Variables FiniteRatio :=
-  .cons a (.cons b (.cons c (.cons d (Variables.nil rationalRing))))
 
 section
 
@@ -206,6 +304,13 @@ theorem symmetric_trace_det (k m : Nat) :
       (And (Overlap (S.add U) (point A.trace)) (Overlap (S.mul U) (point A.det))) :=
   have p := (A.symmetric_pair h).bisect k m
   And.intro p (And.intro p.overlap_add p.overlap_mul)
+
+/-- For a symmetric matrix, both bisections enclose an eigenvalue in this sense: at every level the
+interval value of the characteristic polynomial contains zero. -/
+theorem zero_mem_characteristic (k m : Nat) :
+    let χ := RatioPolynomial.horner A.characteristic
+    And (Mem zero (χ (A.lowerEigenvalue k))) (Mem zero (χ (A.upperEigenvalue m))) :=
+  ((A.symmetric_pair h).bisect k m).zero_mem
 
 omit h in
 /-- Both bisections have width `|b| / 2^k` at level `k`. -/
@@ -370,15 +475,10 @@ theorem symmetric_overlap_roots (k m : Nat) :
       (Overlap (A.upperEigenvalue k) (upperRoot A.trace A.det m)) :=
   have p := (A.symmetric_pair h).bisect k k
   have q := RatioInterval.Quadratic.pair_roots (A.disc_nonneg_of_symmetric h) m m
-  have back : ∀ {T : RatioInterval}, Rises (fun x => (value A.characteristic x).neg) T →
-      SignChange (value A.characteristic) T := fun g =>
-    have z := equivalent_symm FiniteRatio.neg_zero
-    Or.inr (And.intro
-      (FiniteRatio.le_of_neg_le_neg (FiniteRatio.le_congr (equivalent_refl _) z g.left))
-      (FiniteRatio.le_of_neg_le_neg (FiniteRatio.le_congr z (equivalent_refl _) g.right)))
   And.intro
     (RatioInterval.Quadratic.overlap_below p.orderedLower q.orderedLower p.below q.below
-      (back p.falls) (back q.falls))
+      (RatioInterval.signChange_of_neg p.falls)
+      (RatioInterval.signChange_of_neg q.falls))
     (RatioInterval.Quadratic.overlap_above p.orderedUpper q.orderedUpper p.above q.above
       (Or.inl p.rises) (Or.inl q.rises))
 

@@ -10,9 +10,9 @@ public import OmegaMath.Arithmetic.RatioInterval.Sequence.PolynomialRoot
 Omega original.
 
 Three supplied rational intervals, one after the other, across which `x³ - t x² + e x - d` rises,
-falls and rises through zero. The sum of the three intervals meets `t` and their product meets
-`d`, for each choice of bisection levels. No limit is taken: the ratios that witness the overlap
-are endpoints of the intervals.
+falls and rises through zero. For each choice of bisection levels the sum of the three intervals
+meets `t`, the sum of their pairwise products meets `e` and their product meets `d`. No limit is
+taken: the ratios that witness the overlap are endpoints of the intervals.
 -/
 
 noncomputable section
@@ -87,6 +87,29 @@ theorem product_error (t e d x y z : FiniteRatio) :
           (.sub (.mul e1 e4) e2))) (.mul e3 e5)) (.sub e5 e3)))
         (.mul (.mul (.add (.sub (.mul (.mul e5 e5) e5) (.mul e0 (.mul e5 e5)))
           (.sub (.mul e1 e5) e2)) (.mul e3 e4)) (.sub e4 e3))) rfl)
+    (equivalent_symm (combine
+      (FiniteRatio.mul_congr (value_eq t e d x) (equivalent_refl _))
+      (FiniteRatio.mul_congr (FiniteRatio.neg_congr (value_eq t e d y)) (equivalent_refl _))
+      (FiniteRatio.mul_congr (value_eq t e d z) (equivalent_refl _))))
+
+/-- The error of the sum of the pairwise products of three ratios against `e` is a combination of
+the three values. -/
+theorem pairs_error (t e d x y z : FiniteRatio) :
+    Equivalent (((((x.mul y).add (x.mul z)).add (y.mul z)).sub e).mul (spread x y z))
+      (((((value t e d x).mul (y.add z)).mul (z.sub y)).add
+        (((value t e d y).neg.mul (x.add z)).mul (z.sub x))).add
+          (((value t e d z).mul (x.add y)).mul (y.sub x))) :=
+  equivalent_trans
+    (prove rationalRing rationalRingLaws (vars t e d x y z)
+      (.mul (.sub (.add (.add (.mul e3 e4) (.mul e3 e5)) (.mul e4 e5)) e1)
+        (.mul (.mul (.sub e4 e3) (.sub e5 e3)) (.sub e5 e4)))
+      (.add (.add
+        (.mul (.mul (.add (.sub (.mul (.mul e3 e3) e3) (.mul e0 (.mul e3 e3)))
+          (.sub (.mul e1 e3) e2)) (.add e4 e5)) (.sub e5 e4))
+        (.mul (.mul (.neg (.add (.sub (.mul (.mul e4 e4) e4) (.mul e0 (.mul e4 e4)))
+          (.sub (.mul e1 e4) e2))) (.add e3 e5)) (.sub e5 e3)))
+        (.mul (.mul (.add (.sub (.mul (.mul e5 e5) e5) (.mul e0 (.mul e5 e5)))
+          (.sub (.mul e1 e5) e2)) (.add e3 e4)) (.sub e4 e3))) rfl)
     (equivalent_symm (combine
       (FiniteRatio.mul_congr (value_eq t e d x) (equivalent_refl _))
       (FiniteRatio.mul_congr (FiniteRatio.neg_congr (value_eq t e d y)) (equivalent_refl _))
@@ -393,6 +416,111 @@ theorem Triple.overlap_mul : Overlap (mul (mul I J) K) (point d) :=
               (combination_nonneg (back s.signFirst) (back s.signSecond) (back s.signThird)
                 n.left n.right.left n.right.right))
             (product_between s.first s.second s.third).right))))
+
+/-- The interval value of `x³ - t x² + e x - d` on each of the three enclosures contains zero. -/
+theorem Triple.zero_mem : And (Mem zero (RatioPolynomial.horner (monic t e d) I))
+    (And (Mem zero (RatioPolynomial.horner (monic t e d) J))
+      (Mem zero (RatioPolynomial.horner (monic t e d) K))) :=
+  And.intro (zero_mem_horner (Or.inl h.risesFirst))
+    (And.intro (zero_mem_horner (signChange_of_neg h.fallsSecond))
+      (zero_mem_horner (Or.inl h.risesThird)))
+
+omit h in
+private theorem pairs_between {x y z : FiniteRatio} (hx : Mem x I) (hy : Mem y J)
+    (hz : Mem z K) :
+    And (Le (add (add (mul I J) (mul I K)) (mul J K)).lower
+        (((x.mul y).add (x.mul z)).add (y.mul z)))
+      (Le (((x.mul y).add (x.mul z)).add (y.mul z))
+        (add (add (mul I J) (mul I K)) (mul J K)).upper) :=
+  have a := mul_between hx hy
+  have b := mul_between hx hz
+  have c := mul_between hy hz
+  And.intro (FiniteRatio.add_le_add (FiniteRatio.add_le_add a.left b.left) c.left)
+    (FiniteRatio.add_le_add (FiniteRatio.add_le_add a.right b.right) c.right)
+
+private theorem Triple.pairs_lower {x y z : FiniteRatio} (hx : Mem x I) (hy : Mem y J)
+    (hz : Mem z K) (sx : Le ((value t e d x).mul (y.add z)) zero)
+    (sy : Le ((value t e d y).neg.mul (x.add z)) zero)
+    (sz : Le ((value t e d z).mul (x.add y)) zero) :
+    Le (add (add (mul I J) (mul I K)) (mul J K)).lower e :=
+  have o := h.order hx hy hz
+  have n := differences o
+  FiniteRatio.le_trans (pairs_between hx hy hz).left
+    (le_of_error (spread_pos o.left o.right) (pairs_error t e d x y z)
+      (combination_nonpos sx sy sz n.left n.right.left n.right.right))
+
+private theorem Triple.pairs_upper {x y z : FiniteRatio} (hx : Mem x I) (hy : Mem y J)
+    (hz : Mem z K) (sx : Le zero ((value t e d x).mul (y.add z)))
+    (sy : Le zero ((value t e d y).neg.mul (x.add z)))
+    (sz : Le zero ((value t e d z).mul (x.add y))) :
+    Le e (add (add (mul I J) (mul I K)) (mul J K)).upper :=
+  have o := h.order hx hy hz
+  have n := differences o
+  FiniteRatio.le_trans
+    (ge_of_error (spread_pos o.left o.right) (pairs_error t e d x y z)
+      (combination_nonneg sx sy sz n.left n.right.left n.right.right))
+    (pairs_between hx hy hz).right
+
+/-- The sum of the three pairwise products of the enclosures meets `e`. -/
+theorem Triple.overlap_pairs : Overlap (add (add (mul I J) (mul I K)) (mul J K)) (point e) :=
+  have low := fun {T : RatioInterval} (o : Ordered T) =>
+    (mem_iff_of_ordered o).mpr (And.intro (FiniteRatio.le_refl _) o)
+  have high := fun {T : RatioInterval} (o : Ordered T) =>
+    (mem_iff_of_ordered o).mpr (And.intro o (FiniteRatio.le_refl _))
+  have l1 := low h.orderedFirst
+  have l2 := low h.orderedSecond
+  have l3 := low h.orderedThird
+  have u1 := high h.orderedFirst
+  have u2 := high h.orderedSecond
+  have u3 := high h.orderedThird
+  have p1 := h.risesFirst
+  have p2 := h.fallsSecond
+  have p3 := h.risesThird
+  have mono := fun {a b c : FiniteRatio} (g : Le b c) => FiniteRatio.add_le_add_left g a
+  have monoLeft := fun {a b c : FiniteRatio} (g : Le a b) => FiniteRatio.add_le_add_right g c
+  have nn := fun {a s : FiniteRatio} (x : Le a zero) (y : Le s zero) =>
+    FiniteRatio.le_congr (rationalRingLaws.mul_zero a) (equivalent_refl (a.mul s))
+      (FiniteRatio.mul_le_mul_of_nonpos_left x y)
+  have pn := fun {a s : FiniteRatio} (x : Le zero a) (y : Le s zero) =>
+    FiniteRatio.le_congr (equivalent_refl (a.mul s)) (rationalRingLaws.mul_zero a)
+      (FiniteRatio.mul_le_mul_of_nonneg_left x y)
+  And.intro
+    ((FiniteRatio.le_total zero (I.lower.add J.lower)).elim
+      (fun a =>
+        have b := FiniteRatio.le_trans a (mono (h.order l1 l2 l3).right.left)
+        h.pairs_lower l1 l2 l3
+          (mul_nonpos p1.left (FiniteRatio.le_trans b (monoLeft (h.order l1 l2 l3).left.left)))
+          (mul_nonpos p2.left b) (mul_nonpos p3.left a))
+      (fun a => (FiniteRatio.le_total (J.upper.add K.upper) zero).elim
+        (fun b =>
+          have c := FiniteRatio.le_trans (monoLeft (h.order u1 u2 u3).left.left) b
+          h.pairs_lower u1 u2 u3 (pn p1.right b) (pn p2.right c)
+            (pn p3.right (FiniteRatio.le_trans (mono (h.order u1 u2 u3).right.left) c)))
+        (fun b => (FiniteRatio.le_total zero (I.lower.add K.upper)).elim
+          (fun c => h.pairs_lower l1 l2 u3
+            (mul_nonpos p1.left (FiniteRatio.le_trans c (monoLeft (h.order l1 l2 u3).left.left)))
+            (mul_nonpos p2.left c) (pn p3.right a))
+          (fun c => h.pairs_lower l1 u2 u3 (mul_nonpos p1.left b) (pn p2.right c)
+            (pn p3.right (FiniteRatio.le_trans (mono (h.order l1 u2 u3).right.left) c))))))
+    ((FiniteRatio.le_total zero (I.upper.add J.upper)).elim
+      (fun a =>
+        have b := FiniteRatio.le_trans a (mono (h.order u1 u2 u3).right.left)
+        h.pairs_upper u1 u2 u3
+          (FiniteRatio.mul_nonneg p1.right
+            (FiniteRatio.le_trans b (monoLeft (h.order u1 u2 u3).left.left)))
+          (FiniteRatio.mul_nonneg p2.right b) (FiniteRatio.mul_nonneg p3.right a))
+      (fun a => (FiniteRatio.le_total (J.lower.add K.lower) zero).elim
+        (fun b =>
+          have c := FiniteRatio.le_trans (monoLeft (h.order l1 l2 l3).left.left) b
+          h.pairs_upper l1 l2 l3 (nn p1.left b) (nn p2.left c)
+            (nn p3.left (FiniteRatio.le_trans (mono (h.order l1 l2 l3).right.left) c)))
+        (fun b => (FiniteRatio.le_total zero (I.upper.add K.lower)).elim
+          (fun c => h.pairs_upper u1 u2 l3
+            (FiniteRatio.mul_nonneg p1.right
+              (FiniteRatio.le_trans c (monoLeft (h.order u1 u2 l3).left.left)))
+            (FiniteRatio.mul_nonneg p2.right c) (nn p3.left a))
+          (fun c => h.pairs_upper u1 l2 l3 (FiniteRatio.mul_nonneg p1.right b) (nn p2.left c)
+            (nn p3.left (FiniteRatio.le_trans (mono (h.order u1 l2 l3).right.left) c))))))
 
 /-- Bisecting the three enclosures, each to any level, gives three enclosures again. -/
 theorem Triple.bisect (i j k : Nat) : Triple t e d (Sequence.bisect (value t e d) I i)

@@ -11,7 +11,8 @@ Omega original.
 
 Three by three matrices of exact ratios with their characteristic polynomial, and enclosures of
 three eigenvalues from supplied isolating intervals. The matrix need not be symmetric: the supplied
-intervals already say that the characteristic polynomial changes sign three times.
+intervals already say that the characteristic polynomial changes sign three times. This forces
+three different eigenvalues, so matrices with a repeated eigenvalue are not covered.
 -/
 
 noncomputable section
@@ -114,6 +115,26 @@ theorem trace_det_overlap {A : RationalMat3} {I J K : RatioInterval} (h : A.Isol
       (Overlap ((R.mul S).mul T) (point A.det))) :=
   have t := h.bisect i j k
   And.intro t (And.intro t.overlap_add t.overlap_mul)
+
+/-- For supplied isolating intervals, at every triple of levels the sum of the pairwise products of
+the three bisections meets the sum of the principal two by two minors. -/
+theorem minors_overlap {A : RationalMat3} {I J K : RatioInterval} (h : A.Isolates I J K)
+    (i j k : Nat) :
+    let R := A.risingEigenvalue I i
+    let S := A.fallingEigenvalue J j
+    let T := A.risingEigenvalue K k
+    Overlap (((R.mul S).add (R.mul T)).add (S.mul T)) (point A.minors) :=
+  (h.bisect i j k).overlap_pairs
+
+/-- For supplied isolating intervals, each of the three bisections encloses an eigenvalue in this
+sense: at every level the interval value of the characteristic polynomial contains zero. -/
+theorem zero_mem_characteristic {A : RationalMat3} {I J K : RatioInterval}
+    (h : A.Isolates I J K) (i j k : Nat) :
+    let χ := RatioPolynomial.horner A.characteristic
+    And (RatioInterval.Mem zero (χ (A.risingEigenvalue I i)))
+      (And (RatioInterval.Mem zero (χ (A.fallingEigenvalue J j)))
+        (RatioInterval.Mem zero (χ (A.risingEigenvalue K k)))) :=
+  (h.bisect i j k).zero_mem
 
 /-- If the supplied intervals are at most `2^s` wide, the three bisections read from level `s` on
 are ordered, nested and at most `2^-k` wide at level `k`. -/

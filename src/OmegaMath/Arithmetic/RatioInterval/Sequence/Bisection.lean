@@ -158,6 +158,15 @@ theorem signChange_neg {f : FiniteRatio → FiniteRatio} {I : RatioInterval}
     (fun r => Or.inr (And.intro (FiniteRatio.neg_nonneg r.left) (FiniteRatio.neg_nonpos r.right)))
     (fun r => Or.inl (And.intro (FiniteRatio.neg_nonpos r.left) (FiniteRatio.neg_nonneg r.right)))
 
+/-- If the negative of a function rises through zero across an interval, the function changes sign
+across it. -/
+theorem signChange_of_neg {f : FiniteRatio → FiniteRatio} {I : RatioInterval}
+    (h : Rises (fun x => (f x).neg) I) : SignChange f I :=
+  have z := FiniteRatio.equivalent_symm FiniteRatio.neg_zero
+  Or.inr (And.intro
+    (FiniteRatio.le_of_neg_le_neg (FiniteRatio.le_congr (FiniteRatio.equivalent_refl _) z h.left))
+    (FiniteRatio.le_of_neg_le_neg (FiniteRatio.le_congr z (FiniteRatio.equivalent_refl _) h.right)))
+
 /-- Across an ordered interval, a strictly increasing function that changes sign rises. -/
 theorem rises_of_signChange {f : FiniteRatio → FiniteRatio} {I K : RatioInterval}
     (inc : StrictlyIncreasing f K) (o : Ordered I) (i : Inside I K) (h : SignChange f I) :

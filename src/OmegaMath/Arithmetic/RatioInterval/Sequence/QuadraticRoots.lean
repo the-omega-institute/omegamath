@@ -98,24 +98,30 @@ private theorem rootGap_square {t d : FiniteRatio} (h : Le zero (discriminant t 
     (FiniteRatio.mul_le_mul_of_nonneg_left (FiniteRatio.le_min FiniteRatio.zero_le_one h)
       (FiniteRatio.min_le_left _ _))) (FiniteRatio.min_le_right _ _)
 
-/-- A level computed from the numerator of the total starting width `W` and the denominator of
-the gap. -/
+/-- A level that suffices for separation, in general not the least one: one more than the least `s`
+for which the total starting width `W` is at most `2^s` times the gap. -/
 def separationLevel (t d W : FiniteRatio) : Nat :=
-  (rootGap t d).denPred.succ.add W.num.natAbs
+  Nat.one.add (FiniteRatio.leastExponent (W.mul (rootGap t d).inv))
 
-private theorem small_at_level {g W : FiniteRatio} (hg : Lt zero g) {k : Nat}
-    (l : Nat.le (g.denPred.succ.add W.num.natAbs) k) : Lt (W.mul (dyadic k)) g :=
-  let s := W.num.natAbs
-  let j := g.denPred.succ
-  have a : Le (W.mul (dyadic k)) (dyadic j) := FiniteRatio.le_trans
-    (FiniteRatio.mul_le_mul_of_nonneg_right (FiniteRatio.dyadic_pos k).left
-      (FiniteRatio.le_trans (FiniteRatio.le_abs_self W) (FiniteRatio.abs_le_twoPow W)))
-    (FiniteRatio.le_congr (equivalent_refl _) (FiniteRatio.twoPow_mul_dyadic s j)
-      (FiniteRatio.mul_le_mul_of_nonneg_left (FiniteRatio.twoPow_pos s).left
-        (FiniteRatio.dyadic_le_iff.mpr l)))
-  have b : Lt (dyadic j) (dyadic g.denPred) := lt_iff_not_le.mpr (fun q =>
-    Nat.not_le_of_lt (Nat.le_refl g.denPred.succ) (FiniteRatio.dyadic_le_iff.mp q))
-  FiniteRatio.lt_of_le_of_lt a (FiniteRatio.lt_of_lt_of_le b (FiniteRatio.dyadic_le_of_pos hg))
+private theorem small_at_level {g W : FiniteRatio} (hg : Lt zero g) :
+    Lt (W.mul (dyadic (Nat.one.add (FiniteRatio.leastExponent (W.mul g.inv))))) g :=
+  let q := W.mul g.inv
+  let s := FiniteRatio.leastExponent q
+  let δ := dyadic (Nat.one.add s)
+  have a : Le (q.mul δ) (dyadic Nat.one) := FiniteRatio.le_congr (equivalent_refl _)
+    (FiniteRatio.twoPow_mul_dyadic s Nat.one)
+    (FiniteRatio.mul_le_mul_of_nonneg_right (FiniteRatio.dyadic_pos _).left
+      (FiniteRatio.le_twoPow_leastExponent q))
+  have half : Lt (dyadic Nat.one) one := lt_iff_not_le.mpr (fun l =>
+    Nat.not_le_of_lt (Nat.le_refl Nat.one) (FiniteRatio.dyadic_le_iff.mp l))
+  FiniteRatio.lt_congr
+    (equivalent_trans (prove rationalRing rationalRingLaws
+        (.cons g (.cons q (.cons δ (Variables.nil rationalRing))))
+        (.mul e0 (.mul e1 e2)) (.mul (.mul e1 e0) e2) rfl)
+      (FiniteRatio.mul_congr (FiniteRatio.inv_mul_cancel_right (FiniteRatio.ne_zero_of_pos hg) W)
+        (equivalent_refl δ)))
+    (rationalRingLaws.mul_one g)
+    (FiniteRatio.mul_lt_mul_of_pos_left hg (FiniteRatio.lt_of_le_of_lt a half))
 
 /-- The bisected enclosures of a pair are apart at all levels from the separation level on exactly
 when the discriminant is not zero. The two levels may differ. -/
@@ -138,7 +144,7 @@ theorem Pair.separated_iff {t d : FiniteRatio} {S U : RatioInterval} (h : Pair t
     have small := FiniteRatio.lt_congr
       (equivalent_trans (rationalRingLaws.add_mul S.width U.width (dyadic N))
         (FiniteRatio.add_congr (equivalent_symm wS) (equivalent_symm wU))) (equivalent_refl _)
-      (small_at_level gap (Nat.le_refl N))
+      (small_at_level gap)
     have l := b.separated (rootGap_square nn) small
     FiniteRatio.lt_of_le_of_lt
       (Sequence.nested_bisect (fun x => (value t d x).neg) h.orderedLower N k hk).right

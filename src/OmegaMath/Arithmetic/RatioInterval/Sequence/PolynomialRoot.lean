@@ -115,6 +115,21 @@ theorem enclosures_overlap (p : List FiniteRatio) {K : RatioInterval}
     (k m : Nat) : RatioInterval.Overlap (I k) (J m) :=
   overlap_of_derivative_avoidsZero p h (oI k) (oJ m) (iI k) (iJ m) (hI k) (hJ m)
 
+/-- Let the derivative of `p` have one strict sign at every ratio in `K`; its interval value may
+contain zero. Then two sequences of ordered intervals inside `K` across which `p` changes sign
+overlap at every pair of levels. -/
+theorem enclosures_overlap_of_derivativeAt (p : List FiniteRatio) {K : RatioInterval}
+    (h : Or (∀ z, Mem z K → Lt zero (RatioPolynomial.derivativeAt Nat.one p z))
+      (∀ z, Mem z K → Lt (RatioPolynomial.derivativeAt Nat.one p z) zero))
+    {I J : Nat → RatioInterval}
+    (oI : Ordered I) (oJ : Ordered J) (iI : ∀ k, Inside (I k) K) (iJ : ∀ k, Inside (J k) K)
+    (hI : ∀ k, SignChange (value p) (I k)) (hJ : ∀ k, SignChange (value p) (J k))
+    (k m : Nat) : RatioInterval.Overlap (I k) (J m) :=
+  overlap_of_strictlyMonotone
+    (h.elim (fun g => Or.inl (RatioPolynomial.strictlyIncreasing_of_derivativeAt_pos p g))
+      (fun g => Or.inr (RatioPolynomial.strictlyDecreasing_of_derivativeAt_neg p g)))
+    (oI k) (oJ m) (iI k) (iJ m) (hI k) (hJ m)
+
 end Sequence
 
 /-- Where `p` is strictly monotone, a rational zero of `p` lies in every ordered interval across
@@ -122,7 +137,8 @@ which `p` changes sign. -/
 theorem root_mem (p : List FiniteRatio) {I K : RatioInterval} {c : FiniteRatio}
     (h : Or (StrictlyIncreasing (value p) K) (StrictlyDecreasing (value p) K))
     (o : Ordered I) (i : Inside I K) (hI : SignChange (value p) I) (hc : Mem c K)
-    (ok : Ordered K) (z : Equivalent (value p c) zero) : Mem c I :=
+    (z : Equivalent (value p c) zero) : Mem c I :=
+  have ok : Ordered K := FiniteRatio.le_trans i.left (FiniteRatio.le_trans o i.right)
   have v := overlap_of_strictlyMonotone h (J := point c) o (FiniteRatio.le_refl c) i
     ((mem_iff_of_ordered ok).mp hc) hI
     (Or.inl (And.intro (FiniteRatio.le_of_equivalent z) (FiniteRatio.ge_of_equivalent z)))

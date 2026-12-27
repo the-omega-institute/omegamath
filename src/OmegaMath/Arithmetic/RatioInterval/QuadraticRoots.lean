@@ -176,6 +176,11 @@ private theorem Pair.sums :
     (le_sum h.below (FiniteRatio.le_trans h.above
       (FiniteRatio.add_le_add h.orderedUpper h.orderedUpper)) h.signs.right h.rises.right)
 
+/-- The interval value of `x² - t x + d` on each of the two enclosures contains zero. -/
+theorem Pair.zero_mem : And (Mem zero (RatioPolynomial.horner (monic t d) S))
+    (Mem zero (RatioPolynomial.horner (monic t d) U)) :=
+  And.intro (zero_mem_horner (signChange_of_neg h.falls)) (zero_mem_horner (Or.inl h.rises))
+
 /-- The sum of the two enclosures meets `t`. -/
 theorem Pair.overlap_add : Overlap (add S U) (point t) := h.sums
 
