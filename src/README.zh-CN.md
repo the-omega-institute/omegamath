@@ -61,79 +61,143 @@ OmegaInit
         └── Basic, Lemmas, Order
 OmegaMath
 ├── Algebra
+│   ├── BigOperators
+│   │   └── CommGroup, Convolution, NewtonErrorBounds
 │   ├── ClosedWord
 │   │   └── Absorption, Axis, Basic, Code, Complement
+│   ├── CubicReport
+│   ├── DeMorgan
+│   │   └── FixedSets, Propositional, Shape
+│   ├── Determinant
+│   │   └── Basic, Cauchy, Perturbation, Product, SmallSizes
+│   ├── Field
+│   │   └── Basic
+│   ├── FiniteOrder
 │   ├── Group
-│   │   └── Relational
+│   │   └── Commutative, Constructions, Count, Relational, Signed
 │   ├── Heap
-│   │   └── Basic, CoarseGraining, Instances, Reflection, TwoPointForm
+│   │   └── Basic, CoarseGraining, Discrepancy, FourElements, Instances, Reflection, TwoPointForm
+│   ├── IntCast, IntegersClosed
 │   ├── Jet2
 │   │   └── Instances
 │   ├── Monoid
 │   │   └── Basic, ExactOrder
+│   ├── OrderedRing
+│   │   ├── Basic, Certificate, Field, Instances, IntCast, IntegerGram, QuadraticDiscriminant
+│   │   └── RatioCone, ThreeReadings, TransportedRatio, TransportedReadings
 │   ├── QuadraticExt
-│   │   ├── Basic, Fibonacci, FieldCriterion, FieldInstances, Operations, Ring, SpecialValues, Spinor
+│   │   ├── Basic, CayleyCharTwo, CayleyMap, Discriminant, Fibonacci, FieldCriterion, FieldInstances
+│   │   ├── FiniteOrder, FiniteOrderExamples, IntegralTrace, Operations, OrderClassification
+│   │   ├── QuadraticField, Ring, SpecialValues, Spinor
 │   │   └── Polynomial
-│   │       └── Monomials
+│   │       └── Combination, Monomials
 │   ├── Quaternion
-│   │   ├── HopfKernel, Polynomial, Shell
+│   │   ├── HopfKernel, Polynomial, RationalKernel, RationalReadings, RationalTransport, Shell
+│   │   ├── Weighted, WeightedBridge
 │   │   └── OverRing
 │   │       └── Step
-│   └── SmallField
-│       └── F2, F4, F4Bits
+│   ├── RatioFeatureKernel
+│   ├── Ring
+│   │   ├── AxisAffine
+│   │   │   ├── Basic, ClosedWord, Commute, Count, Flats, KeptAxes, Maximal, Regular, Through
+│   │   │   └── Witnesses, WordCount
+│   │   └── Basic, Idempotent
+│   ├── RootLists
+│   ├── Semiring
+│   │   ├── Basic, ChainRule, DividedPower, Examples, Hasse, Jet, Jet2, OrderTwo
+│   │   ├── Polynomial
+│   │   │   └── Semiring
+│   │   └── TaylorQuotient
+│   ├── SmallField
+│   │   └── F2, F4, F4Bits, Field
+│   └── ThreeTraces
 ├── Arithmetic
 │   ├── ContinuedFraction
-│   │   └── Convergents, Expansion, MatrixProduct, Pell, Tangent
-│   ├── DepthBudget
+│   │   └── Convergent, Convergents, Expansion, MatrixProduct, Pell, Tangent
+│   ├── CubicAmbiguity, DepthBudget, DoubleRootBudget
 │   ├── Euclidean
-│   │   ├── Coprime, Division, EuclidLemma, GCD, NonsquareObstruction, Prime, Reduced
-│   │   └── SquareGap
-│   ├── LimbExpansion
+│   │   ├── ChineseRemainder, Coprime, Division, EuclidLemma, GCD, Lcm, NonsquareObstruction, Prime
+│   │   └── Reduced, ResidueCode, ResidueRing, ResidueWindow, SquareGap
+│   ├── EventuallyPeriodic
+│   ├── Factorization
+│   │   ├── FiveChannelsTotient, Permutation, PrimeDivisors, ProductFormula, RationalValuation
+│   │   └── SignedLedger, Totient, Unique, Valuation
+│   ├── FiveChannels, IntCongruence, LimbExpansion, LinearCertificate
 │   ├── Machin
 │   │   └── AlternatingSum, Enclosure
-│   ├── Monotone, PowerCongruence, QuadraticPowers
-│   └── RatioInterval
-│       ├── Basic, Corner, Hull, Inverse, Margin, Nonnegative, Product, Range, Sum, Width
-│       └── Sequence
-│           └── Basic, Bounds, Dyadic, Inverse, Moduli, Overlap, Pell, QuadraticPowers, Shifts
+│   ├── Monotone, MultiplesApart, NonnegativityCertificate, PowerCongruence, Pulse, QuadraticPowers
+│   ├── RatioInterval
+│   │   ├── Basic, Corner, CubicRoots, FiniteSum, Hull, Inverse, Margin, Members, Nonnegative
+│   │   ├── Product, QuadraticRoots, Range, Sum, Width
+│   │   └── Sequence
+│   │       ├── Basic, BinaryGrid, Bisection, Bounds, Dyadic, Inverse, Moduli, Overlap, Pell
+│   │       └── PolynomialRoot, QuadraticPowers, QuadraticRoots, Shifts
+│   └── ReciprocalReadings, SplitPair, TwoPeriods, WindowBisection
 ├── Calculus
-│   ├── ArcMicrostep
-│   ├── DFiniteCompose
+│   ├── ArcMicrostep, DFiniteCompose
 │   ├── DFiniteJet
 │   │   └── Basic, Cayley, Coefficients, Identities
+│   ├── Integral
+│   │   ├── Additive, Antiderivative, Enclosure, Example, Extension, Linear, Lipschitz, Mesh
+│   │   └── Polynomial, Reciprocal
 │   ├── Jet2
-│   │   └── Basic, Fidelity, Operations, Ring, Scalar, Secant
+│   │   └── Basic, Fidelity, Operations, Ring, Scalar, Secant, Semiring
 │   ├── MidpointChain
-│   └── MidpointDrift
-│       └── Kernels
+│   ├── MidpointDrift
+│   │   └── Kernels
+│   └── PolynomialError
+│       ├── Bound, Enclosure, Example, Interval, Jet, Monotone, Quotient, SecondDifference
+│       └── Sharpness, Stream, StrictlyMonotone
 ├── Combinatorics
 │   ├── Cochain
 │   │   ├── Annulus, Bits, CrossPolytope, CrossPolytopeRepair, Octahedron, OctahedronRepair
 │   │   └── Quadripartite, Tripartite, TripartiteGroup
-│   └── FiniteHeap
-│       └── Basic, Minimal, RankFive, SignedKernels, SixPoints, SymmetricThree
+│   ├── FiniteHeap
+│   │   └── Basic, Minimal, RankFive, SignedKernels, SixPoints, SymmetricThree
+│   ├── HeapAgreement
+│   │   └── Attainment, Basic, Bounds, Digits, Necessity, Tower
+│   ├── Multigraph
+│   ├── SevenInequalities
+│   │   └── Atoms, Basic, Depth, Feasible, IntegralInverse, LowOrder, MinimalReadings, Parity
+│   └── SignedMultigraph, SquareMultiplicity, WeightedDigits
 ├── Computability
-│   ├── ArchiveClockPairBudget, ArchiveClockRecovery, FiniteOrbit
+│   ├── ArchiveClockPairBudget, ArchiveClockRecovery
+│   ├── ArchivePeriod
+│   │   ├── CountedWalks, FixedRate, FixedRateSaturation, GcdSaturation, GreatestGap, MatchingWords
+│   │   └── ObservedPhases, OneAction, PrintedClocks, ShortestWalk, TwoCycles, TwoThree
+│   ├── FiniteOrbit
 │   ├── Fractran
 │   │   └── Division
 │   ├── IntervalMachine
+│   │   └── Arithmetic, Quadratic
+│   ├── Machine
+│   │   └── Comparison, Division, Operations
 │   └── QuaternionFractran, QuaternionStack, ReversibleRouting
 ├── Data
+│   ├── Cycle
+│   ├── Enumeration
+│   │   └── Constructions, Count
+│   ├── Finite
+│   │   └── Classes, Count, Functions, Group, Index, Numbering, Product, Search, Types
 │   ├── FiniteRatio
-│   │   └── Dyadic, MinMax, Monotone, NatDiv, Order
+│   │   └── Dyadic, MinMax, Monotone, NatDiv, Order, Power
+│   ├── FixedWord, ImprovingEdge
 │   ├── Int
 │   │   └── Units
 │   ├── IntRatio
 │   │   └── CommonDenominator
-│   └── Nat, Pigeonhole, Ratio
+│   ├── Nat
+│   │   └── Binomial
+│   └── Option, Pigeonhole, Ratio
 ├── Geometry
 │   ├── BargmannGram
 │   │   ├── Coordinates, Determinant, Fractions, Identities, Monomial, Polynomial, RankOneTrace
 │   │   └── Scaling, SquareLaw
 │   ├── Cayley3D
-│   │   ├── Adjoint, AdjointMatrix, Composition, Denominator, Matrix, MatrixPolynomial
-│   │   └── Recurrence, RotationQuaternion, RotationRay
-│   └── DualChartCayley, LieTriple, RationalSpread, SphericalLaws, SphericalSpread
+│   │   ├── Adjoint, AdjointMatrix, Composition, Denominator, Matrix, MatrixPolynomial, Recurrence
+│   │   └── RotationQuaternion, RotationRay
+│   ├── DualChartCayley, LieTriple, RationalSpread, SphericalLaws, SphericalSpread, TreeDistances
+│   └── TwoAnchors
 ├── Harmonic
 │   ├── AllDegreeHaar
 │   │   └── Characters, Coefficients, Integration, MomentTable
@@ -145,13 +209,20 @@ OmegaMath
 │   └── PiFreeHaar
 │       └── Functional, Hecke, Moments, Step
 ├── Matrix
-│   ├── FactorRank, GramDeterminant
+│   ├── DifferenceArray
+│   ├── F4Subspace
+│   │   ├── Basic, Classification, Linear, Negation, NoClosedChoice, NormalForm, NotClosed
+│   │   └── Representatives, Sharpness, Subspaces
+│   ├── FactorRank, GramDeterminant, IntegerKernel
 │   ├── LagrangeSchur
 │   │   └── CauchyEquality, Criterion, Diagonal, Gram, Order, Schur, Sequence, Vector
 │   ├── LandauIdentity
 │   ├── Mat2
 │   │   └── Hurwitz
-│   └── RangeMatrix, RationalKernelRank
+│   ├── RangeMatrix, RationalKernelRank
+│   ├── RationalMat2
+│   │   └── Eigenvalues
+│   └── RationalMat3, ThreeLetterTranslations
 ├── Projective
 │   ├── Basic
 │   └── Circle
@@ -161,7 +232,10 @@ OmegaMath
 │       ├── Canonical, CayleyLiftSurjective, Core, Fidelity, KernelRank, RationalHomogeneity, Spinor
 │       └── SpinorHomogeneity, UnitRepresentative
 ├── Topology
-│   └── SimplicialCoboundary
+│   ├── SimplexCochainRepair, SimplicialCoboundary
+│   └── Surface
+│       ├── Bipyramid, Curl, FaceRemoval, FirstCohomology, FirstCohomologyCount, Gradient
+│       └── Octahedron, Potential, ProjectivePlane, SecondCohomology, SignedRange
 └── Witnesses
     └── FlagshipWitnesses
 ```
