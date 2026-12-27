@@ -317,7 +317,6 @@ theorem HasCount.union {P Q : A → Prop} {m n : Nat} (hP : HasCount E P m) (hQ 
     HasCount E (fun a => Or (P a) (Q a)) (Nat.add m n) :=
   let ⟨xs, ⟨inP, px, cx⟩, lx⟩ := hP
   let ⟨ys, ⟨inQ, py, cy⟩, ly⟩ := hQ
-  let ⟨_, _, _⟩ := HasAtMost.union (E := E) ⟨xs, cx, rfl⟩ ⟨ys, cy, rfl⟩
   ⟨List.append xs ys, ⟨fun a h => match mem_append_cases h with
       | .inl m => .inl (inP a m)
       | .inr m => .inr (inQ a m),
