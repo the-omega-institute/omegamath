@@ -97,9 +97,9 @@ private theorem not_true {b : Bool} (h : Eq b.not .true) : Eq b .false :=
 /-- The relative sign is the sign with which some chain arrives. -/
 theorem linked_relativeSign {f g : V} (h : M.Linked f g) :
     (M.cover sign).Linked ⟨f, .false⟩ ⟨g, M.relativeSign sign f g⟩ :=
-  (bool_cases ((M.cover sign).linkedTest ⟨f, .false⟩ ⟨g, .false⟩)).elim
+  (Bool.eq_false_or_eq_true ((M.cover sign).linkedTest ⟨f, .false⟩ ⟨g, .false⟩)).symm.elim
     (fun out => Eq.subst (motive := fun b : Bool => (M.cover sign).Linked ⟨f, .false⟩ ⟨g, b.not⟩)
-      out.symm ((M.exists_cover sign h).elim (fun s k => (bool_cases s).elim
+      out.symm ((M.exists_cover sign h).elim (fun s k => (Bool.eq_false_or_eq_true s).symm.elim
         (fun plus => (Bool.ne_false_of_eq_true (((M.cover sign).linkedTest_iff _ _).mpr
           (Eq.subst (motive := fun s => (M.cover sign).Linked ⟨f, .false⟩ ⟨g, s⟩) plus k))
             out).elim)
@@ -150,7 +150,7 @@ theorem orientable_iff (q : V) :
   Iff.intro
     (fun h link => h.elim (fun ε o =>
       have same : Eq (ε q) (times (ε q) .true) := Orients.cover M sign o link (.refl q)
-      (bool_cases (ε q)).elim
+      (Bool.eq_false_or_eq_true (ε q)).symm.elim
         (fun f => Bool.ne_false_of_eq_true (congrArg (fun s => times s .true) f)
           (same.symm.trans f))
         (fun t => Bool.ne_false_of_eq_true (same.symm.trans t)
@@ -168,7 +168,7 @@ theorem orientableTest_iff (q : V) :
 
 /-- A linked class has an orientation or it has none. -/
 theorem orientable_or_not (q : V) : Or (M.Orientable sign q) (Not (M.Orientable sign q)) :=
-  (bool_cases (M.orientableTest sign q)).elim
+  (Bool.eq_false_or_eq_true (M.orientableTest sign q)).symm.elim
     (fun f => Or.inr (fun h => Bool.ne_false_of_eq_true ((M.orientableTest_iff sign q).mpr h) f))
     (fun t => Or.inl ((M.orientableTest_iff sign q).mp t))
 

@@ -117,7 +117,7 @@ theorem meetsOrAvoids_of_count (faces : Enumeration F) {S : F → Prop} {s : Nat
       (fun found => Or.inl (found.elim (fun f h => Exists.intro f (And.intro h.left
         (fun out => Bool.ne_false_of_eq_true h.right
           (congrArg Bool.not ((same f).mpr out)))))))
-      (fun none => Or.inr (fun f link inside => (bool_cases (t f)).elim
+      (fun none => Or.inr (fun f link inside => (Bool.eq_false_or_eq_true (t f)).symm.elim
         (fun no => none f link (congrArg Bool.not no))
         (fun yes => inside ((same f).mp yes)))))
 

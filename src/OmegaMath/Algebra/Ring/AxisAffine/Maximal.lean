@@ -264,7 +264,7 @@ theorem maximal_commuting_bijOn_iff {n m : Nat} (axes : HasNumbering (Eq (α := 
           (same_trans law p.left s),
         fun i => law.trans (act_congr law (same_symm law s) (fun _ => law.refl _) i) (p.right i)⟩
     ⟨C, ⟨transfer (fun P => Iff.symm (hC P)) (fixing_commuting law central c),
-      fun P Q s => match bool_cases (C P), bool_cases (C Q) with
+      fun P Q s => match Bool.eq_false_or_eq_true (C P), Bool.eq_false_or_eq_true (C Q) with
         | .inl p, _ => p.trans (step s p).symm
         | .inr p, .inr q => p.trans q.symm
         | .inr p, .inl q => False.elim (Bool.ne_false_of_eq_true (step (same_symm law s) q) p)⟩, hC⟩
@@ -283,7 +283,7 @@ theorem maximal_commuting_bijOn_iff {n m : Nat} (axes : HasNumbering (Eq (α := 
           (fun _ => HasCount.rel_or_not law.equivalence card True.intro True.intro)
         let ⟨c, fixed⟩ := exists_common_fixed_point law (axes.axisChoice A) idem.right hC.left.left
           (located_of_decided law axes card (fun P Q s h => (hC.left.right P Q s).symm.trans h)
-            (fun P => match bool_cases (C P) with
+            (fun P => match Bool.eq_false_or_eq_true (C P) with
               | .inl h => .inl h
               | .inr h => .inr (fun t => Bool.ne_false_of_eq_true t h)))
         have sub (P : AxisAffine ι A) (hP : Eq (C P) .true) : Fixing R c P :=

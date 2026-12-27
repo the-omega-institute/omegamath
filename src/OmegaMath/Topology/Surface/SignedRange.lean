@@ -196,7 +196,7 @@ theorem isCurlOff_of_totals (faces : Enumeration F) (S : F → Prop) (cases : M.
                   (law.pick_congr _ (law.trans (law.add_congr (law.refl x) (law.neg_neg x))
                     (law.symm hx)))))))))
   have restCurl (g : F) : M.IsCurlOff sign G S (rest g) :=
-    (bool_cases (M.test.same (M.representative g) g)).elim
+    (Bool.eq_false_or_eq_true (M.test.same (M.representative g) g)).symm.elim
       (fun f => zeroCurl (fun k => law.of_eq
         (congrArg (fun b => G.pick b (G.single M.test g (total g) k)) f)))
       (fun t => curls.left _ _

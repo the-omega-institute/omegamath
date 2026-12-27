@@ -28,8 +28,8 @@ private theorem search_list {I : Type u} (T : EqTest I) (p : I → Bool) (xs : L
   List.rec (motive := fun xs => Or (Exists (fun i => Eq (p i) .true))
       (∀ i, Or (Eq (countTrue (T.same i) xs) Nat.zero) (Eq (p i) .false)))
     (Or.inr (fun _ => Or.inl rfl))
-    (fun x xs ih => ih.elim Or.inl (fun h => (bool_cases (p x)).elim
-      (fun f => Or.inr (fun i => (bool_cases (T.same i x)).elim
+    (fun x xs ih => ih.elim Or.inl (fun h => (Bool.eq_false_or_eq_true (p x)).symm.elim
+      (fun f => Or.inr (fun i => (Bool.eq_false_or_eq_true (T.same i x)).symm.elim
         (fun g => (h i).elim (fun n => Or.inl ((countTrue_cons_false g xs).trans n)) Or.inr)
         (fun t => Or.inr ((congrArg p ((T.same_iff i x).mp t)).trans f))))
       (fun t => Or.inl (Exists.intro x t)))) xs
@@ -52,7 +52,7 @@ theorem countTrue_imagesThen {I : Type u} {K : Type v} (p : K → Bool) (f : I �
       ((countTrue p rest).add (countTrue (fun x => p (f x)) xs)) :=
   List.rec (motive := fun xs => Eq (countTrue p (imagesThen f xs rest))
       ((countTrue p rest).add (countTrue (fun x => p (f x)) xs))) rfl
-    (fun x xs ih => (bool_cases (p (f x))).elim
+    (fun x xs ih => (Bool.eq_false_or_eq_true (p (f x))).symm.elim
       (fun h => (countTrue_cons_false h _).trans (ih.trans
         (congrArg (Nat.add (countTrue p rest))
           (countTrue_cons_false (p := fun x => p (f x)) h xs).symm)))
@@ -113,7 +113,8 @@ def Enumeration.prod {I : Type u} {J : Type v} (S : Enumeration I) (T : Enumerat
         (countTrue (S.test.same p.fst) xs)) rfl
       (fun x xs ih =>
         let before := countTrue ((S.test.prod T.test).same p) (pairs xs T.list)
-        (countTrue_imagesThen _ _ _ _).trans ((bool_cases (S.test.same p.fst x)).elim
+        (countTrue_imagesThen _ _ _ _).trans
+          ((Bool.eq_false_or_eq_true (S.test.same p.fst x)).symm.elim
           (fun f => (congrArg (Nat.add before)
               (countTrue_false (fun y => congrArg (fun b => Bool.and b (T.test.same p.snd y)) f)
                 T.list)).trans

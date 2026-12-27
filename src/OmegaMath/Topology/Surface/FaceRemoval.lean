@@ -202,7 +202,7 @@ theorem removed_faces_equiv (faces : Enumeration F) (conn : ∀ f g, M.Linked f 
     (fun c => Iff.intro (fun h f _ => h f)
       (fun h =>
         have away (f : F) (ne : Not (Eq f₀ f)) : G.eqv (M.curl G c.val f) G.zero :=
-          (bool_cases (S f)).elim
+          (Bool.eq_false_or_eq_true (S f)).symm.elim
             (fun out => c.property f (fun t => Bool.ne_false_of_eq_true t out))
             (fun t => h f (And.intro t (fun e => ne e.symm)))
         have atRoot : G.eqv (M.curl G c.val f₀) G.zero :=

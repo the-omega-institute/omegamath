@@ -5,6 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 prelude
 
+public import OmegaInit.Data.Bool
 public import OmegaMath.Combinatorics.Cochain.Bits
 
 /-!
@@ -34,10 +35,6 @@ structure Enumeration (I : Type u) where
   list : List I
   once : ∀ i, Eq (countTrue (test.same i) list) Nat.zero.succ
 
-/-- A bit is false or true. -/
-theorem bool_cases (b : Bool) : Or (Eq b .false) (Eq b .true) :=
-  Bool.rec (motive := fun b => Or (Eq b Bool.false) (Eq b .true)) (Or.inl rfl) (Or.inr rfl) b
-
 namespace EqTest
 
 variable {I : Type u} (T : EqTest I)
@@ -58,7 +55,7 @@ theorem agree (T T' : EqTest I) (i j : I) : Eq (T.same i j) (T'.same i j) :=
 include T in
 /-- Two elements of a type with an equality test are equal or different. -/
 theorem eq_or_ne (i j : I) : Or (Eq i j) (Not (Eq i j)) :=
-  (bool_cases (T.same i j)).elim
+  (Bool.eq_false_or_eq_true (T.same i j)).symm.elim
     (fun f => Or.inr (fun h => Bool.ne_false_of_eq_true ((T.same_iff i j).mpr h) f))
     (fun t => Or.inl ((T.same_iff i j).mp t))
 
@@ -111,7 +108,7 @@ theorem count_distinct (i : I) (xs : List I) :
       (atMostOne (countTrue (T.same i) xs))) rfl
     (fun x xs ih =>
       let ys := T.distinct xs
-      (bool_cases (T.same i x)).elim
+      (Bool.eq_false_or_eq_true (T.same i x)).symm.elim
         (fun f =>
           have kept (n : Nat) : Eq (countTrue (T.same i) (prependNew x ys n))
               (countTrue (T.same i) ys) :=

@@ -6,6 +6,7 @@ module
 prelude
 import all OmegaInit.Prelude
 
+public import OmegaInit.Data.Bool
 public import OmegaMath.Arithmetic.Factorization.Valuation
 public import OmegaMath.Arithmetic.Euclidean.Reduced
 
@@ -25,10 +26,6 @@ namespace Omega.Arithmetic
 open Omega
 
 /-! ### Boolean tests -/
-
-/-- A Boolean value is true or false. -/
-theorem bool_cases (b : Bool) : Or (Eq b Bool.true) (Eq b Bool.false) :=
-  Bool.rec (motive := fun b => Or (Eq b Bool.true) (Eq b Bool.false)) (Or.inr rfl) (Or.inl rfl) b
 
 /-- The two Boolean values differ. -/
 theorem bool_false_ne_true : Not (Eq Bool.false Bool.true) :=
@@ -54,8 +51,8 @@ theorem both_iff (a b : Bool) :
 
 /-- Two tests that return true under the same condition agree. -/
 theorem bool_eq_of_iff {a b : Bool} (h : Iff (Eq a Bool.true) (Eq b Bool.true)) : Eq a b :=
-  (bool_cases a).elim (fun ha => ha.trans (h.mp ha).symm)
-    (fun ha => (bool_cases b).elim
+  (Bool.eq_false_or_eq_true a).elim (fun ha => ha.trans (h.mp ha).symm)
+    (fun ha => (Bool.eq_false_or_eq_true b).elim
       (fun hb => False.elim (bool_false_ne_true (ha.symm.trans (h.mpr hb))))
       (fun hb => ha.trans hb.symm))
 
@@ -100,7 +97,7 @@ theorem mem_listBelow_iff (test : Nat → Bool) (n a : Nat) :
         Iff.intro (fun m => And.intro (Nat.le.step (ih.mp m).left) (ih.mp m).right)
           (fun m => ih.mpr (And.intro
             (lt_of_le_of_ne (Nat.le_of_succ_le_succ m.left) h) m.right))
-      (bool_cases (test k)).elim
+      (Bool.eq_false_or_eq_true (test k)).elim
         (fun t => Eq.subst (motive := fun b => Iff (NatList.Mem a
             (Bool.rec (motive := fun _ => NatList) rest (NatList.cons k rest) b))
             (And (Nat.lt a k.succ) (Eq (test a) Bool.true))) t.symm

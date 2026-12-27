@@ -30,7 +30,7 @@ theorem EqTest.mem_iff (T : EqTest I) (i : I) (xs : List I) :
     Iff (List.Mem i xs) (Not (Eq (countTrue (T.same i) xs) Nat.zero)) :=
   List.rec (motive := fun xs => Iff (List.Mem i xs) (Not (Eq (countTrue (T.same i) xs) Nat.zero)))
     (Iff.intro (fun m => (List.not_mem_nil m).elim) (fun h => (h rfl).elim))
-    (fun x xs ih => (bool_cases (T.same i x)).elim
+    (fun x xs ih => (Bool.eq_false_or_eq_true (T.same i x)).symm.elim
       (fun f =>
         have kept := countTrue_cons_false f xs
         Iff.intro
@@ -51,7 +51,7 @@ private theorem apart_of_count (T : EqTest I) (xs : List I)
       (fun b m e => (T.mem_iff b xs).mp m (Nat.eq_zero_of_le_zero (Nat.le_of_succ_le_succ
         (Eq.subst (motive := fun n => Nat.le n Nat.zero.succ)
           (countTrue_cons_true ((T.same_iff b x).mpr e.symm) xs) (h b)))))
-      (ih (fun i => (bool_cases (T.same i x)).elim
+      (ih (fun i => (Bool.eq_false_or_eq_true (T.same i x)).symm.elim
         (fun f => Eq.subst (motive := fun n => Nat.le n Nat.zero.succ)
           (countTrue_cons_false f xs) (h i))
         (fun t => Nat.le_of_succ_le (Eq.subst (motive := fun n => Nat.le n Nat.zero.succ)

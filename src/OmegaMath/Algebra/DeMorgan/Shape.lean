@@ -81,7 +81,7 @@ theorem HasShape.unique {k : (X → Bool) → X → Bool} {s t : X → X}
     (points : ∀ x : X, Exists (IsSingleton x)) (hs : HasShape k s) (ht : HasShape k t) (x : X) :
     Eq (t x) (s x) :=
   let ⟨S, single⟩ := points (s x)
-  (single (t x)).mp (match bool_cases (S (t x)) with
+  (single (t x)).mp (match Bool.eq_false_or_eq_true (S (t x)) with
     | .inl h => h
     | .inr h => clash (((ht S x).trans (congrArg Bool.not h)))
       ((hs S x).trans (congrArg Bool.not ((single (s x)).mpr rfl))))
@@ -90,7 +90,7 @@ theorem HasShape.unique {k : (X → Bool) → X → Bool} {s t : X → X}
 Nothing is assumed about the points. -/
 theorem HasShape.antitone_involutive {k : (X → Bool) → X → Bool} {s : X → X}
     (hs : HasShape k s) (inv : ∀ x, Eq (s (s x)) x) : And (Antitone k) (Involutive k) :=
-  ⟨fun S T sub x e => (hs S x).trans (match bool_cases (S (s x)) with
+  ⟨fun S T sub x e => (hs S x).trans (match Bool.eq_false_or_eq_true (S (s x)) with
       | .inl h => clash ((hs T x).symm.trans e) (congrArg Bool.not (sub _ h))
       | .inr h => congrArg Bool.not h),
     fun S x => (hs (k S) x).trans ((congrArg Bool.not (hs S (s x))).trans
@@ -110,7 +110,7 @@ private theorem exists_shape {k : (X → Bool) → X → Bool} {test : X → X �
         (fun y e => clash e (none y)) x
         (all_included anti inv (fun _ => .true) x rfl)) (not_self x))
   have mem (S : X → Bool) (x : X) (h : Eq (S (s x)) .true) : Eq (k S x) .false :=
-    match bool_cases (k S x) with
+    match Bool.eq_false_or_eq_true (k S x) with
     | .inr f => f
     | .inl t =>
       let y := s x
@@ -121,7 +121,7 @@ private theorem exists_shape {k : (X → Bool) → X → Bool} {test : X → X �
         included_of_right anti inv (fun z e =>
           Eq.subst (motive := fun z => Eq (k (others x) z) .true) ((ht z y).mp e).symm (hs x))
       have full : Included (fun _ => .true) (k (single y)) := fun z _ =>
-        match bool_cases (single x z) with
+        match Bool.eq_false_or_eq_true (single x z) with
         | .inl e => Eq.subst (motive := fun z => Eq (k (single y) z) .true)
             ((ht z x).mp e).symm atx
         | .inr f => rest z (outside f)
@@ -129,12 +129,12 @@ private theorem exists_shape {k : (X → Bool) → X → Bool} {test : X → X �
         (included_of_right anti inv full y (self y))) rfl
   have back (S : X → Bool) (x : X) (h : Eq (k S x) .false) : Eq (S (s x)) .true :=
     included_of_left anti inv (S := S) (T := others x) (fun z e =>
-      match bool_cases (single x z) with
+      match Bool.eq_false_or_eq_true (single x z) with
       | .inl i => clash e (Eq.subst (motive := fun z => Eq (k S z) .false) ((ht z x).mp i).symm h)
       | .inr f => outside f) (s x) (hs x)
-  have shape : HasShape k s := fun S x => match bool_cases (S (s x)) with
+  have shape : HasShape k s := fun S x => match Bool.eq_false_or_eq_true (S (s x)) with
     | .inl h => (mem S x h).trans (congrArg Bool.not h).symm
-    | .inr h => match bool_cases (k S x) with
+    | .inr h => match Bool.eq_false_or_eq_true (k S x) with
       | .inl t => t.trans (congrArg Bool.not h).symm
       | .inr f => clash (back S x f) h
   ⟨s, fun x => (ht (s (s x)) x).mp (((bool_not_not _).symm.trans

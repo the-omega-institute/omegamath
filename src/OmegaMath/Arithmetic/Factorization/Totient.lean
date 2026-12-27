@@ -101,7 +101,7 @@ theorem totient_prime_mul_of_not_dvd {p m : Nat} (hp : IsPrime p) (hd : Not (Dvd
   let g := fun k => natEq (gcd k (p.mul m)) Nat.one
   have coprime : Eq (gcd p m) Nat.one := (prime_gcd_eq_one_iff_not_dvd hp m).mpr hd
   have zero (j : Nat) : Eq (g (p.mul j)) Bool.false :=
-    (bool_cases (g (p.mul j))).elim
+    (Bool.eq_false_or_eq_true (g (p.mul j))).elim
       (fun t => False.elim (hp.not_dvd_one (Eq.subst (motive := Dvd p) ((natEq_iff _ _).mp t)
         (dvd_gcd (dvd_mul_right p j) (dvd_mul_right p m))))) (fun e => e)
   have same (j i : Nat) (hi : Nat.lt Nat.zero i) (small : Nat.lt i p) :

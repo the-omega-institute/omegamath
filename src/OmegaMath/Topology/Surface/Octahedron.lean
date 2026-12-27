@@ -204,7 +204,7 @@ theorem prescribed_curls_need_hypothesis
   have apart : Not (Eq second first) := fun e =>
     Bool.ne_false_of_eq_true rfl (congrArg Prod.fst e)
   (h (fun f => Or (Eq f first) p) first (Or.inl rfl) (fun _ => .true)).elim (fun c e =>
-    (bool_cases ((Multigraph.bipyramid equator).curl bits c second)).elim
+    (Bool.eq_false_or_eq_true ((Multigraph.bipyramid equator).curl bits c second)).symm.elim
       (fun zero => Or.inl (fun hp =>
         Bool.ne_false_of_eq_true (e.right second (Or.inr hp) apart) zero))
       (fun one => Or.inr (fun hn => Bool.ne_false_of_eq_true one
@@ -227,7 +227,7 @@ theorem curl_off_needs_hypothesis
       (congrArg (xor (x .false)) (identity1 (fun b => b) (fun b => xor b .false) rfl _)).trans
         (((Multigraph.bipyramid_exact (Cycle.fin Nat.zero) bits_laws).right.right _).mp
           (Exists.intro c (fun _ => rfl)))
-    (bool_cases (x .false)).elim
+    (Bool.eq_false_or_eq_true (x .false)).symm.elim
       (fun zero => Or.inl (fun hp => Bool.ne_false_of_eq_true
         (e ⟨.true, only⟩ (fun hn => hn hp))
         (((xor_eq_false_iff _ _).mp total).symm.trans zero)))

@@ -22,10 +22,28 @@ noncomputable section
 
 @[expose] public section
 
+namespace Omega.FiniteOrbit
+
+variable {A : Type u}
+
+/-- One step may be taken first instead of last. -/
+theorem orbit_succ_start (s : A → A) (a : A) : (n : Nat) →
+    Eq (orbit s (s a) n) (orbit s a n.succ)
+  | .zero => rfl
+  | .succ n => congrArg s (orbit_succ_start s a n)
+
+/-- Iterates of a map that respects a relation respect it. -/
+theorem orbit_congr {E : A → A → Prop} {s : A → A} (congr : ∀ a b, E a b → E (s a) (s b))
+    {a b : A} (e : E a b) : (n : Nat) → E (orbit s a n) (orbit s b n)
+  | .zero => e
+  | .succ n => congr _ _ (orbit_congr congr e n)
+
+end Omega.FiniteOrbit
+
 namespace Omega.FiniteCount
 
 open Omega Omega.Pigeonhole Omega.Arithmetic
-open Omega.FiniteOrbit (orbit orbit_add)
+open Omega.FiniteOrbit (orbit orbit_add orbit_congr orbit_succ_start)
 
 variable {A : Type u} {E : A → A → Prop}
 
@@ -102,23 +120,10 @@ theorem HasCount.dvd_of_classes {P : A → Prop} {K : A → A → Prop}
 
 /-! ### Iterates -/
 
-/-- One step may be taken first instead of last. -/
-theorem orbit_succ_start (s : A → A) (a : A) : (n : Nat) →
-    Eq (orbit s (s a) n) (orbit s a n.succ)
-  | .zero => rfl
-  | .succ n => congrArg s (orbit_succ_start s a n)
-
 section
 
 variable {s : A → A} (hE : Equivalence E) (congr : ∀ a b, E a b → E (s a) (s b))
-include congr
-
-/-- Iterates of a map that respects a relation respect it. -/
-theorem orbit_congr {a b : A} (e : E a b) : (n : Nat) → E (orbit s a n) (orbit s b n)
-  | .zero => e
-  | .succ n => congr _ _ (orbit_congr e n)
-
-include hE
+include congr hE
 
 private theorem period_cancel {a : A} {j k : Nat} (hj : E (orbit s a j) a)
     (h : E (orbit s a (Nat.add j k)) a) : E (orbit s a k) a :=

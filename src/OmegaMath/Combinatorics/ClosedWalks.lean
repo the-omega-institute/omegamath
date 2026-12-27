@@ -26,7 +26,7 @@ noncomputable section
 namespace Omega.ClosedWalks
 
 open Omega Omega.FiniteCount Omega.Arithmetic
-open Omega.FiniteOrbit (orbit)
+open Omega.FiniteOrbit (orbit orbit_succ_start)
 
 variable {A : Type u}
 

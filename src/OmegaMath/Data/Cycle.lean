@@ -67,7 +67,7 @@ theorem count_below (n : Nat) (i : Fin n) (k : Nat) (h : Nat.le k n) :
     (fun _ => And.intro (fun l => (Nat.not_lt_zero i.val l).elim) (fun _ => rfl))
     (fun k ih h =>
       have before := ih (Nat.le_of_succ_le h)
-      (bool_cases (Nat.beq i.val k)).elim
+      (Bool.eq_false_or_eq_true (Nat.beq i.val k)).symm.elim
         (fun f => And.intro
           (fun l => (countTrue_cons_false (p := (finTest n).same i) (x := ⟨k, h⟩) f _).trans
             (before.left (Nat.lt_of_le_of_ne (Nat.le_of_lt_succ l) (fun e =>
@@ -104,7 +104,7 @@ def nextValue (n m : Nat) : Nat := Bool.rec (motive := fun _ => Nat) m.succ Nat.
 theorem nextValue_cases {n : Nat} (i : Fin n.succ) :
     Or (And (Eq i.val n) (Eq (nextValue n i.val) Nat.zero))
       (And (Nat.lt i.val n) (Eq (nextValue n i.val) i.val.succ)) :=
-  (bool_cases (Nat.beq i.val n)).elim
+  (Bool.eq_false_or_eq_true (Nat.beq i.val n)).symm.elim
     (fun f => Or.inr (And.intro (lt_last i f)
       (congrArg (fun b => Bool.rec (motive := fun _ => Nat) i.val.succ Nat.zero b) f)))
     (fun t => Or.inl (And.intro (Nat.eq_of_beq_eq_true t)

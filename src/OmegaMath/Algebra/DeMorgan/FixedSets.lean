@@ -33,7 +33,7 @@ private theorem clash {b : Bool} {C : Prop} (t : Eq b .true) (f : Eq b .false) :
   False.elim (Bool.ne_false_of_eq_true t f)
 
 private theorem eq_of_true_iff {a b : Bool} (h : Iff (Eq a .true) (Eq b .true)) : Eq a b :=
-  match bool_cases a, bool_cases b with
+  match Bool.eq_false_or_eq_true a, Bool.eq_false_or_eq_true b with
   | .inl p, _ => p.trans (h.mp p).symm
   | .inr p, .inr q => p.trans q.symm
   | .inr p, .inl q => clash (h.mpr q) p
@@ -68,14 +68,14 @@ theorem noSingletonToCompl_of_fixed (anti : Antitone k) (inv : Involutive k)
   fun x P single e =>
     let ⟨S, fixed⟩ := h
     have self : Eq (P x) .true := (single x).mpr rfl
-    match bool_cases (S x) with
+    match Bool.eq_false_or_eq_true (S x) with
     | .inl t =>
       have sub : Included P S := fun y p =>
         Eq.subst (motive := fun y => Eq (S y) .true) ((single y).mp p).symm t
       clash ((e x).symm.trans (anti P S sub x ((fixed x).trans t))) (congrArg Bool.not self)
     | .inr f =>
       have sub : Included S (k P) := fun y m => (e y).trans (congrArg Bool.not
-        (match bool_cases (P y) with
+        (match Bool.eq_false_or_eq_true (P y) with
           | .inr q => q
           | .inl p => clash m (Eq.subst (motive := fun y => Eq (S y) .false)
               ((single y).mp p).symm f)))
@@ -163,26 +163,26 @@ private theorem count_pairs (hs : HasShape k s) (inv : ∀ x, Eq (s (s x)) x) {T
         (pick_true t).symm.trans ((e x).trans (pick_true t))
       have offT {x : X} (t : Eq (T x) .false) : Eq (p.snd x) (q.snd x) :=
         (pick_false t).symm.trans ((e x).trans (pick_false t))
-      ⟨fun x => match bool_cases (T x) with
+      ⟨fun x => match Bool.eq_false_or_eq_true (T x) with
           | .inl t => onT t
           | .inr t => (flip hp.left x).trans ((congrArg Bool.not
               (onT ((flipT x).trans (congrArg Bool.not t)))).trans (flip hq.left x).symm),
-        fun x => match bool_cases (T x) with
+        fun x => match Bool.eq_false_or_eq_true (T x) with
           | .inr t => offT t
           | .inl t => (flip hp.right x).trans ((congrArg Bool.not
               (offT ((flipT x).trans (congrArg Bool.not t)))).trans (flip hq.right x).symm)⟩)
     (fun U _ => ⟨⟨first U, second U⟩,
-      ⟨fixed (fun x => match bool_cases (T x) with
+      ⟨fixed (fun x => match Bool.eq_false_or_eq_true (T x) with
           | .inl t => (pick_true t).trans ((back U x).trans (congrArg Bool.not
               (pick_false ((flipT x).trans (congrArg Bool.not t)))).symm)
           | .inr t => (pick_false t).trans (congrArg Bool.not
               (pick_true ((flipT x).trans (congrArg Bool.not t)))).symm),
-        fixed (fun x => match bool_cases (T x) with
+        fixed (fun x => match Bool.eq_false_or_eq_true (T x) with
           | .inl t => (pick_true t).trans (congrArg Bool.not
               (pick_false ((flipT x).trans (congrArg Bool.not t)))).symm
           | .inr t => (pick_false t).trans ((back U x).trans (congrArg Bool.not
               (pick_true ((flipT x).trans (congrArg Bool.not t)))).symm))⟩,
-      fun x => match bool_cases (T x) with
+      fun x => match Bool.eq_false_or_eq_true (T x) with
         | .inl t => ((pick_true t).trans (pick_true t)).symm
         | .inr t => ((pick_false t).trans (pick_false t)).symm⟩)
 
@@ -192,7 +192,7 @@ private theorem half_card (inv : ∀ x, Eq (s (s x)) x) {n : Nat} (hX : HasCard 
   have respects : Respects (Eq (α := X)) (fun x => Eq (T x) .true) := fun _ _ e t =>
     Eq.subst (motive := fun x => Eq (T x) .true) e t
   let ⟨h, _, inside⟩ := HasCard.count eqEquivalence hX respects (fun x =>
-    match bool_cases (T x) with
+    match Bool.eq_false_or_eq_true (T x) with
     | .inl t => .inl t
     | .inr f => .inr (fun t => clash t f))
   have outside : HasCount (Eq (α := X)) (fun x => Not (Eq (T x) .true)) h :=

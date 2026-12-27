@@ -58,7 +58,7 @@ def linkedTest (x y : V) : Bool := M.test.same (M.representative x) (M.represent
 /-- Redirecting returns the target when the vertex is `a`, and otherwise the vertex. -/
 theorem redirect_cases (a b x : V) :
     Or (And (Eq a x) (Eq (M.redirect a b x) b)) (And (Not (Eq a x)) (Eq (M.redirect a b x) x)) :=
-  (bool_cases (M.test.same a x)).elim
+  (Bool.eq_false_or_eq_true (M.test.same a x)).symm.elim
     (fun f => Or.inr (And.intro
       (fun h => Bool.ne_false_of_eq_true ((M.test.same_iff a x).mpr h) f)
       (congrArg (fun t => Bool.rec (motive := fun _ => V) x b t) f)))
@@ -92,7 +92,7 @@ private theorem merged (es : List E) (e : E) :
       (Eq (M.representativeAfter es (M.source e)) (M.representativeAfter es (M.target e))))
     (Or.inl rfl)
     (fun e' es ih =>
-      (bool_cases (M.edges.test.same e e')).elim
+      (Bool.eq_false_or_eq_true (M.edges.test.same e e')).symm.elim
         (fun f => ih.elim
           (fun h => Or.inl ((congrArg (fun b => Bool.rec (motive := fun _ => Nat)
             (countTrue (M.edges.test.same e) es) (countTrue (M.edges.test.same e) es).succ b)
@@ -161,7 +161,7 @@ private def Occurs (x : V) (es : List E) (y : V) : Prop :=
 private theorem occurs_cons (y z : V) (zs : List V)
     (h : Or (Eq y z) (Not (Eq (countTrue (M.test.same y) zs) Nat.zero))) :
     Not (Eq (countTrue (M.test.same y) (.cons z zs)) Nat.zero) :=
-  fun none => (bool_cases (M.test.same y z)).elim
+  fun none => (Bool.eq_false_or_eq_true (M.test.same y z)).symm.elim
     (fun f => h.elim
       (fun e => Bool.ne_false_of_eq_true ((M.test.same_iff y z).mpr e) f)
       (fun g => g ((countTrue_cons_false f zs).symm.trans none)))
@@ -177,7 +177,7 @@ private theorem occurs_ends (x : V) (es : List E) (e : E) :
   List.rec (motive := fun es => Or (Eq (countTrue (M.edges.test.same e) es) Nat.zero)
       (And (M.Occurs x es (M.source e)) (M.Occurs x es (M.target e))))
     (Or.inl rfl)
-    (fun d es ih => (bool_cases (M.edges.test.same e d)).elim
+    (fun d es ih => (Bool.eq_false_or_eq_true (M.edges.test.same e d)).symm.elim
       (fun f => ih.elim (fun h => Or.inl ((countTrue_cons_false f es).trans h))
         (fun h => Or.inr (And.intro
           (M.occurs_cons _ _ _ (Or.inr (M.occurs_cons _ _ _ (Or.inr h.left))))

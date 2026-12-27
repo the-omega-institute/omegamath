@@ -5,6 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 prelude
 
+public import OmegaInit.Data.Bool
 public import OmegaMath.Data.Finite.Functions
 
 /-!
@@ -34,10 +35,6 @@ def Selects (ι : Type v) (B : Type w) : Prop :=
 def IsTournament {A : Type u} (less : A → A → Bool) : Prop :=
   ∀ a b, Not (Eq a b) → Eq (less a b) (Bool.not (less b a))
 
-/-- A Boolean is true or false. -/
-theorem bool_cases (b : Bool) : Or (Eq b .true) (Eq b .false) :=
-  Bool.rec (motive := fun b => Or (Eq b .true) (Eq b .false)) (.inr rfl) (.inl rfl) b
-
 /-- Negating a Boolean twice gives it back. -/
 theorem bool_not_not (b : Bool) : Eq (Bool.not (Bool.not b)) b :=
   Bool.rec (motive := fun b => Eq (Bool.not (Bool.not b)) b) rfl rfl b
@@ -55,7 +52,7 @@ theorem HasCard.selects {ι : Type v} {B : Type w} {n : Nat} (hB : HasCard (Eq (
     match HasCount.exists_or_forall eqEquivalence hB (Q := fun b => Eq (r i b) .true)
         (S := fun b => Eq (r i b) .false)
         (fun _ _ e h => Eq.subst (motive := fun b => Eq (r i b) .false) e h)
-        (fun b _ => bool_cases (r i b)) with
+        (fun b _ => Bool.eq_false_or_eq_true (r i b)) with
     | .inl ⟨b, _, h⟩ => ⟨b, h⟩
     | .inr no => False.elim (some i (fun b => no b True.intro)))
 
@@ -64,8 +61,8 @@ theorem HasNumbering.exists_tournament {A : Type u} {n : Nat}
     (h : HasNumbering (Eq (α := A)) n) : Exists fun less : A → A → Bool => IsTournament less :=
   let ⟨enter, _, number⟩ := h
   ⟨fun a b => Nat.ble (enter a).val (enter b).val, fun a b ne =>
-    match bool_cases (Nat.ble (enter a).val (enter b).val),
-        bool_cases (Nat.ble (enter b).val (enter a).val) with
+    match Bool.eq_false_or_eq_true (Nat.ble (enter a).val (enter b).val),
+        Bool.eq_false_or_eq_true (Nat.ble (enter b).val (enter a).val) with
     | .inl p, .inl q => False.elim (ne ((number.right.left a).symm.trans ((congrArg _
         (val_injective _ _ (Nat.le_antisymm (Nat.le_of_ble_eq_true p)
           (Nat.le_of_ble_eq_true q)))).trans (number.right.left b))))

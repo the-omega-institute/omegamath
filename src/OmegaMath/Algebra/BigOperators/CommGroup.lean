@@ -190,7 +190,7 @@ may do the selection. -/
 theorem sum_same (enum : Enumeration I) (T : EqTest I) (i : I) (v : I → A) :
     G.eqv (G.sum enum.list (fun j => G.pick (T.same i j) (v j))) (v i) :=
   have constant (j : I) : G.eqv (G.pick (T.same i j) (v j)) (G.pick (T.same i j) (v i)) :=
-    (bool_cases (T.same i j)).elim
+    (Bool.eq_false_or_eq_true (T.same i j)).symm.elim
       (fun f => Eq.subst (motive := fun b => G.eqv (G.pick b (v j)) (G.pick b (v i))) f.symm
         (law.refl G.zero))
       (fun t => law.of_eq (congrArg (fun k => G.pick (T.same i j) (v k))
