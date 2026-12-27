@@ -50,7 +50,8 @@ level and for all endpoints. -/
 theorem width_identity {a b : FiniteRatio} (h : Le a b) (n : Nat) :
     And (Equivalent (RatioPolynomial.slopeBound identity ⟨a, b⟩) one)
       (Equivalent (enclosure (horner identity) a b n).width.abs
-        (((RatioPolynomial.slopeBound identity ⟨a, b⟩).mul ((b.sub a).mul (b.sub a))).mul (dyadic n))) :=
+        (((RatioPolynomial.slopeBound identity ⟨a, b⟩).mul
+          ((b.sub a).mul (b.sub a))).mul (dyadic n))) :=
   let M := RatioPolynomial.slopeBound identity ⟨a, b⟩
   let K : RatioInterval := ⟨a, b⟩
   have inner : Equivalent (horner (.cons one .nil) K).magnitude one :=
@@ -74,6 +75,60 @@ theorem width_identity {a b : FiniteRatio} (h : Le a b) (n : Nat) :
       equivalent_trans (FiniteRatio.add_congr e.right (FiniteRatio.neg_congr e.left))
         (equivalent_symm (equivalent_trans (FiniteRatio.mul_congr unit (equivalent_refl _))
           (FiniteRatio.one_mul _)))) n)
+
+private theorem slope_identity :
+    Equivalent (RatioPolynomial.slopeBound identity ⟨zero, one⟩) one :=
+  (width_identity FiniteRatio.zero_le_one Nat.zero).left
+
+private theorem halving : Equivalent (one.add one).inv (dyadic Nat.one) := rfl
+
+private theorem rate_identity (k : Nat) : Equivalent
+    ((polynomialExtension identity ⟨zero, one⟩).precision
+      ((dyadic k).mul ((one.sub zero).add one).inv)) (dyadic k.succ.succ) :=
+  have first : Equivalent ((one.sub zero).add one).inv (dyadic Nat.one) :=
+    equivalent_trans (FiniteRatio.inv_congr (FiniteRatio.add_congr (FiniteRatio.sub_zero one)
+      (equivalent_refl one))) halving
+  have second : Equivalent ((RatioPolynomial.slopeBound identity ⟨zero, one⟩).add one).inv
+      (dyadic Nat.one) :=
+    equivalent_trans (FiniteRatio.inv_congr (FiniteRatio.add_congr slope_identity
+      (equivalent_refl one))) halving
+  equivalent_trans (FiniteRatio.mul_congr
+      (equivalent_trans (FiniteRatio.mul_congr (equivalent_refl (dyadic k)) first)
+        (FiniteRatio.dyadic_mul k Nat.one)) second)
+    (FiniteRatio.dyadic_mul k.succ Nat.one)
+
+private theorem length_identity (n : Nat) : Equivalent (pieceLength zero one n) (dyadic n) :=
+  equivalent_trans (FiniteRatio.mul_congr (FiniteRatio.sub_zero one)
+    (equivalent_refl (dyadic n))) (FiniteRatio.one_mul (dyadic n))
+
+/-- For `X` from `0` to `1` and the width `2 ^ -k` the rate gives the level `k + 2`. -/
+theorem level_identity (k : Nat) :
+    Eq (level (polynomialExtension identity ⟨zero, one⟩) zero one (dyadic k)) k.succ.succ :=
+  have least (n : Nat) := level_le_iff (polynomialExtension identity ⟨zero, one⟩)
+    FiniteRatio.zero_le_one (FiniteRatio.dyadic_pos k) (k := n)
+  Nat.le_antisymm
+    ((least k.succ.succ).mpr (FiniteRatio.le_of_equivalent
+      (equivalent_trans (length_identity k.succ.succ) (equivalent_symm (rate_identity k)))))
+    (FiniteRatio.dyadic_le_iff.mp (FiniteRatio.le_congr (length_identity _) (rate_identity k)
+      ((least _).mp (Nat.le_refl _))))
+
+private theorem shift_identity :
+    Eq (factorShift (RatioPolynomial.slopeBound identity ⟨zero, one⟩) zero one) Nat.zero :=
+  have small : Le ((RatioPolynomial.slopeBound identity ⟨zero, one⟩).mul
+      ((one.sub zero).mul (one.sub zero))) (FiniteRatio.twoPow Nat.zero) :=
+    FiniteRatio.le_of_equivalent (equivalent_trans (FiniteRatio.mul_congr slope_identity
+      (FiniteRatio.mul_congr (FiniteRatio.sub_zero one) (FiniteRatio.sub_zero one)))
+      (equivalent_trans (FiniteRatio.one_mul _) (FiniteRatio.one_mul one)))
+  Nat.le_antisymm (FiniteRatio.leastExponent_le small) (Nat.zero_le _)
+
+private theorem unshifted (E : Nat → RatioInterval) {s : Nat} (h : Eq s Nat.zero) (k : Nat) :
+    Eq (RatioInterval.Sequence.sample (RatioInterval.Sequence.shift s) E k) (E k) :=
+  congrArg (fun s : Nat => E (k.add s)) h
+
+/-- For `X` from `0` to `1` Horner's integral reads the level `k` itself for the width `2 ^ -k`. -/
+theorem integral_identity (k : Nat) :
+    Eq (polynomialIntegral identity zero one k) (enclosure (horner identity) zero one k) :=
+  unshifted (enclosure (horner identity) zero one) shift_identity k
 
 /-- The natural number three. -/
 abbrev three : Nat := Nat.one.succ.succ

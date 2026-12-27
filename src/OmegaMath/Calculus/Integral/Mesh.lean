@@ -43,7 +43,8 @@ def pieces (F : RatioInterval → RatioInterval) (a ℓ : FiniteRatio) (N : Nat)
 def pieceLength (a b : FiniteRatio) (n : Nat) : FiniteRatio := (b.sub a).mul (dyadic n)
 
 /-- The level-`n` enclosure of the integral of `F` from `a` to `b`: cut `[a, b]` into `2 ^ n` equal
-pieces and add the length of a piece times the value of `F` there. -/
+pieces and add the length of a piece times the value of `F` there. For `b < a` the length is
+negative and the pieces are reversed. -/
 def enclosure (F : RatioInterval → RatioInterval) (a b : FiniteRatio) (n : Nat) : RatioInterval :=
   pieces F a (pieceLength a b n) (Nat.one.succ.pow n)
 

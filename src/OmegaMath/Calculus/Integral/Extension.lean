@@ -35,7 +35,13 @@ structure IntervalMap (D : RatioInterval) where
 
 /-- An interval extension on `D`: a monotone interval map with a rate. The rate gives for every
 `ε > 0` a width `precision ε > 0` such that intervals inside `D` of at most that width have a value
-of width at most `ε`. -/
+of width at most `ε`.
+
+The interval `[x, x]` has width zero, so the rate forces the value there to be a single rational
+number (`Extension.same_point`). An interval extension therefore belongs to one function with
+rational values at the rational points of `D`. Functions with irrational values at rational points,
+such as the exponential function, the sine, the logarithm and the square root, have no interval
+extension in this sense on an interval of positive length. -/
 structure Extension (D : RatioInterval) where
   map : IntervalMap D
   precision : FiniteRatio → FiniteRatio
@@ -75,7 +81,23 @@ namespace Extension
 
 variable {D : RatioInterval}
 
-/-- For `M ≥ 0` and `ε > 0`, `M` times a number below `ε / (M + 1)` `M` is at most `ε`. -/
+/-- The value of an interval extension at `[x, x]` is a single rational number. The function that it
+extends takes this value at `x`. -/
+theorem same_point (F : Extension D) {x : FiniteRatio} (h : Inside (point x) D) :
+    Same (F.map.toFun (point x)) (point (F.map.toFun (point x)).lower) :=
+  let J := F.map.toFun (point x)
+  have o : Ordered (point x) := FiniteRatio.le_refl x
+  have small (ε : FiniteRatio) (hε : Lt zero ε) : Le J.width ε :=
+    F.narrow ε (point x) hε o h (FiniteRatio.le_trans
+      (FiniteRatio.le_of_equivalent (FiniteRatio.sub_self x))
+      (FiniteRatio.le_of_lt (F.precision_pos ε hε)))
+  And.intro (equivalent_refl _) (FiniteRatio.le_antisymm
+    (FiniteRatio.le_of_forall_dyadic (K := one) (fun k => FiniteRatio.sub_le_iff_le_add.mp
+      (FiniteRatio.le_trans (small _ (FiniteRatio.dyadic_pos k))
+        (FiniteRatio.ge_of_equivalent (FiniteRatio.one_mul _)))))
+    (F.map.ordered (point x) o h))
+
+/-- If `M ≥ 0`, `ε > 0` and `w ≤ ε / (M + 1)`, then `M w ≤ ε`. -/
 theorem mul_share_le {M w ε : FiniteRatio} (hM : Le zero M) (hε : Lt zero ε)
     (h : Le w (ε.mul (M.add one).inv)) : Le (M.mul w) ε :=
   have pos : Lt zero (M.add one) := FiniteRatio.lt_of_le_of_lt hM

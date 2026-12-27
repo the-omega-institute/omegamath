@@ -217,9 +217,56 @@ def level (F : Extension D) (a b ε : FiniteRatio) : Nat :=
     ((b.sub a).mul (F.precision (ε.mul ((b.sub a).add one).inv)).inv)
 
 /-- The integral of the interval extension `F` from `a` to `b`: the sequence of its enclosures, read
-at computed levels at which the width is at most `2 ^ -k`. -/
+at computed levels at which the width is at most `2 ^ -k`. The endpoints are rational, and the
+function must be supplied with an interval extension, so it has rational values at rational points;
+the integral of the exponential function, for example, is not covered. The theorems assume
+`a ≤ b`. -/
 def integral (F : Extension D) (a b : FiniteRatio) : Nat → RatioInterval :=
   sample (sampleLevel (level F a b)) (enclosure F.map.toFun a b)
+
+/-- The computed level is the least one that the rate allows: `n` is at least this level exactly
+when the length `(b - a) / 2 ^ n` of the pieces is at most the width that the rate of `F` gives
+for `ε / (b - a + 1)`. -/
+theorem level_le_iff (F : Extension D) {a b ε : FiniteRatio} (hab : Le a b) (hε : Lt zero ε)
+    {k : Nat} : Iff (Nat.le (level F a b ε) k)
+      (Le (pieceLength a b k) (F.precision (ε.mul ((b.sub a).add one).inv))) :=
+  let x := b.sub a
+  let δ := F.precision (ε.mul ((b.sub a).add one).inv)
+  have hδ : Lt zero δ := F.precision_pos _
+    (Extension.share_pos (FiniteRatio.sub_nonneg_iff.mpr hab) hε)
+  Iff.intro (fun hk =>
+    have hd : Le zero (dyadic k) := FiniteRatio.le_of_lt (FiniteRatio.dyadic_pos k)
+    have big : Le (x.mul δ.inv) (twoPow (level F a b ε)) :=
+      FiniteRatio.le_twoPow_leastExponent _
+    have unit : Le ((twoPow (level F a b ε)).mul (dyadic k)) one :=
+      FiniteRatio.le_trans
+        (FiniteRatio.mul_le_mul_of_nonneg_left
+          (FiniteRatio.le_of_lt (FiniteRatio.twoPow_pos _)) (FiniteRatio.dyadic_le_iff.mpr hk))
+        (FiniteRatio.le_of_equivalent
+          (Eq.subst (motive := fun j => Equivalent ((twoPow (level F a b ε)).mul (dyadic j)) one)
+            (Nat.zero_add _) (equivalent_trans (FiniteRatio.twoPow_mul_dyadic _ Nat.zero)
+              FiniteRatio.dyadic_zero)))
+    FiniteRatio.le_congr
+        (equivalent_trans (prove rationalRing rationalRingLaws
+            (.cons δ (.cons x (.cons δ.inv (.cons (dyadic k) (Variables.nil rationalRing)))))
+            (.mul e0 (.mul (.mul e1 e2) e3)) (.mul (.mul e0 e2) (.mul e1 e3)) rfl)
+          (equivalent_trans (FiniteRatio.mul_congr
+              (FiniteRatio.mul_inv_cancel_of_ne (FiniteRatio.ne_zero_of_pos hδ))
+              (equivalent_refl _)) (FiniteRatio.one_mul _)))
+        (ratiosLaws.mul_one δ)
+        (FiniteRatio.mul_le_mul_of_nonneg_left (FiniteRatio.le_of_lt hδ)
+          (FiniteRatio.le_trans (FiniteRatio.mul_le_mul_of_nonneg_right hd big) unit))) (fun h =>
+    have t := FiniteRatio.twoPow_pos k
+    have total : Equivalent ((twoPow k).mul (pieceLength a b k)) (b.sub a) :=
+      equivalent_trans (equivalent_symm (nsmul_eq _ _)) (nsmul_twoPow (b.sub a) k)
+    FiniteRatio.leastExponent_le (FiniteRatio.le_congr (equivalent_refl _)
+      (equivalent_trans (rationalRingLaws.mul_assoc (twoPow k) δ δ.inv)
+        (equivalent_trans (FiniteRatio.mul_congr (equivalent_refl _)
+            (FiniteRatio.mul_inv_cancel_of_ne (FiniteRatio.ne_zero_of_pos hδ)))
+          (ratiosLaws.mul_one _)))
+      (FiniteRatio.mul_le_mul_of_nonneg_right (FiniteRatio.inv_nonneg (FiniteRatio.le_of_lt hδ))
+        (FiniteRatio.le_congr total (equivalent_refl _)
+          (FiniteRatio.mul_le_mul_of_nonneg_left (FiniteRatio.le_of_lt t) h)))))
 
 /-- The rate of an interval extension gives an explicit modulus: from the level computed from the
 rate on, the enclosures of the integral have width at most `ε`. -/
@@ -234,29 +281,7 @@ theorem modulus_enclosure (F : Extension D) {a b : FiniteRatio} (hab : Le a b)
     have hy : Lt zero (x.add one) :=
       FiniteRatio.lt_of_le_of_lt hx (FiniteRatio.lt_add_of_pos FiniteRatio.zero_lt_one x)
     have hw : Lt zero w := FiniteRatio.mul_pos hε (FiniteRatio.inv_pos_iff.mpr hy)
-    have hδ : Lt zero δ := F.precision_pos w hw
-    have hd : Le zero (dyadic k) := FiniteRatio.le_of_lt (FiniteRatio.dyadic_pos k)
-    have big : Le (x.mul δ.inv) (twoPow (level F a b ε)) :=
-      FiniteRatio.le_twoPow_leastExponent _
-    have unit : Le ((twoPow (level F a b ε)).mul (dyadic k)) one :=
-      FiniteRatio.le_trans
-        (FiniteRatio.mul_le_mul_of_nonneg_left
-          (FiniteRatio.le_of_lt (FiniteRatio.twoPow_pos _)) (FiniteRatio.dyadic_le_iff.mpr hk))
-        (FiniteRatio.le_of_equivalent
-          (Eq.subst (motive := fun j => Equivalent ((twoPow (level F a b ε)).mul (dyadic j)) one)
-            (Nat.zero_add _) (equivalent_trans (FiniteRatio.twoPow_mul_dyadic _ Nat.zero)
-              FiniteRatio.dyadic_zero)))
-    have short : Le (pieceLength a b k) δ :=
-      FiniteRatio.le_congr
-        (equivalent_trans (prove rationalRing rationalRingLaws
-            (.cons δ (.cons x (.cons δ.inv (.cons (dyadic k) (Variables.nil rationalRing)))))
-            (.mul e0 (.mul (.mul e1 e2) e3)) (.mul (.mul e0 e2) (.mul e1 e3)) rfl)
-          (equivalent_trans (FiniteRatio.mul_congr
-              (FiniteRatio.mul_inv_cancel_of_ne (FiniteRatio.ne_zero_of_pos hδ))
-              (equivalent_refl _)) (FiniteRatio.one_mul _)))
-        (ratiosLaws.mul_one δ)
-        (FiniteRatio.mul_le_mul_of_nonneg_left (FiniteRatio.le_of_lt hδ)
-          (FiniteRatio.le_trans (FiniteRatio.mul_le_mul_of_nonneg_right hd big) unit))
+    have short : Le (pieceLength a b k) δ := (level_le_iff F hab hε).mp hk
     FiniteRatio.le_trans
       (abs_width_enclosure_le F.map hab hD k (fun i l =>
         F.narrow w _ hw (ordered_cell (pieceLength_nonneg hab k) i)
