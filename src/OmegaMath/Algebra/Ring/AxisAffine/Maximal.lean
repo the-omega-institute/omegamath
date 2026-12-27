@@ -59,19 +59,20 @@ def MaximalBooleanCommuting (C : AxisAffine ι A → Bool) : Prop :=
     (∀ P, Eq (C P) .true → Eq (D P) .true) → ∀ P, Eq (D P) .true → Eq (C P) .true)
 
 /-- The map that sends every point to `c`. -/
-def pin (c : ι → A) : AxisAffine ι A := ⟨fun _ => R.zero, c⟩
+def constantMap (c : ι → A) : AxisAffine ι A := ⟨fun _ => R.zero, c⟩
 
 variable {R} (law : R.Laws)
 include law
 
 /-- The constant map to `c` is idempotent and fixes `c`. -/
-theorem fixing_pin (c : ι → A) : Fixing R c (pin R c) :=
+theorem fixing_constantMap (c : ι → A) : Fixing R c (constantMap R c) :=
   ⟨(idempotent_iff law _).mpr (fun i => ⟨law.mul_zero R.zero, law.zero_mul (c i)⟩),
     fun _ => act_of_pin law (law.refl _) c⟩
 
 /-- A map that commutes with the constant map to `c` fixes `c`. -/
-theorem fixed_of_commute_pin {P : AxisAffine ι A} {c : ι → A}
-    (h : Same R (comp R P (pin R c)) (comp R (pin R c) P)) : SamePoint R (act R P c) c :=
+theorem fixed_of_commute_constantMap {P : AxisAffine ι A} {c : ι → A}
+    (h : Same R (comp R P (constantMap R c)) (comp R (constantMap R c) P)) :
+    SamePoint R (act R P c) c :=
   fun i => law.trans (h i).right (act_of_pin law (law.refl _) P.shift)
 
 /-- If idempotent elements are central, the idempotent maps fixing a point commute. -/
@@ -85,7 +86,7 @@ that fix `c` contain every family of commuting idempotent maps that contains the
 theorem fixing_maximal (central : R.CentralIdempotents) (c : ι → A) :
     MaximalCommuting R (Fixing R c) :=
   ⟨fixing_commuting law central c, fun _ hD sub P hP => ⟨hD.left P hP,
-    fixed_of_commute_pin law (hD.right P _ hP (sub _ (fixing_pin law c)))⟩⟩
+    fixed_of_commute_constantMap law (hD.right P _ hP (sub _ (fixing_constantMap law c)))⟩⟩
 
 /-- Every idempotent element occurs as a multiplier in the family of a point. -/
 theorem fixing_located (c : ι → A) : Located R (Fixing R c) :=
@@ -102,7 +103,7 @@ theorem fixing_iff (c d : ι → A) :
     ⟨h.left, fun i => law.trans (act_congr law (same_refl law P) (fun j => law.symm (e j)) i)
       (law.trans (h.right i) (e i))⟩
   ⟨fun sub i => law.symm_trans (act_of_pin law (law.refl _) d)
-      ((sub _ (fixing_pin law c)).right i),
+      ((sub _ (fixing_constantMap law c)).right i),
     fun e P => ⟨move e P, move (fun i => law.symm (e i)) P⟩⟩
 
 /-! ### Common fixed points -/
@@ -319,14 +320,14 @@ theorem weak_excluded_middle_of_points (axis : Nonempty ι)
     fun i => ⟨settle (fun n => h (fun s => n (s i).left)),
       settle (fun n => h (fun s => n (s i).right))⟩⟩
   have maximal : MaximalCommuting R C := ⟨commuting, fun _ hD sub P hP => ⟨hD.left P hP,
-    fun hp => fixed_of_commute_pin law (hD.right P _ hP (sub (pin R zero)
-      ⟨(fixing_pin law zero).left, fun _ => (fixing_pin law zero).right,
+    fun hp => fixed_of_commute_constantMap law (hD.right P _ hP (sub (constantMap R zero)
+      ⟨(fixing_constantMap law zero).left, fun _ => (fixing_constantMap law zero).right,
         fun np => False.elim (np hp)⟩)),
-    fun np => fixed_of_commute_pin law (hD.right P _ hP (sub (pin R one)
-      ⟨(fixing_pin law one).left, fun hp => False.elim (np hp),
-        fun _ => (fixing_pin law one).right⟩))⟩⟩
+    fun np => fixed_of_commute_constantMap law (hD.right P _ hP (sub (constantMap R one)
+      ⟨(fixing_constantMap law one).left, fun hp => False.elim (np hp),
+        fun _ => (fixing_constantMap law one).right⟩))⟩⟩
   let ⟨c, same⟩ := points C maximal
-  have h : C (pin R c) := (same _).mpr (fixing_pin law c)
+  have h : C (constantMap R c) := (same _).mpr (fixing_constantMap law c)
   axis.elim (fun i => (dec (c i) R.zero).elim
     (fun e => .inr (fun np => nontrivial (law.symm_trans e (law.symm_trans
       (act_of_pin law (law.refl _) one) (h.right.right np i)))))
