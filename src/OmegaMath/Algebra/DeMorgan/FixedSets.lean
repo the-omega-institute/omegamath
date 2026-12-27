@@ -39,7 +39,7 @@ private theorem eq_of_true_iff {a b : Bool} (h : Iff (Eq a .true) (Eq b .true)) 
   | .inr p, .inl q => clash (h.mpr q) p
 
 private theorem not_injective {a b : Bool} (h : Eq (Bool.not a) (Bool.not b)) : Eq a b :=
-  (Bool.not_not a).symm.trans ((congrArg Bool.not h).trans (Bool.not_not b))
+  (bool_not_not a).symm.trans ((congrArg Bool.not h).trans (bool_not_not b))
 
 /-- An operator given by the map `s` sends the singleton of `x` to its complement exactly when `s`
 fixes `x`. -/
@@ -145,14 +145,14 @@ private theorem count_pairs (hs : HasShape k s) (inv : ∀ x, Eq (s (s x)) x) {T
   have flip {S : X → Bool} (h : SameSet (k S) S) (x : X) : Eq (S x) (Bool.not (S (s x))) :=
     (h x).symm.trans (hs S x)
   have flipT (x : X) : Eq (T (s x)) (Bool.not (T x)) :=
-    (Bool.not_not _).symm.trans (congrArg Bool.not (flip hT x)).symm
+    (bool_not_not _).symm.trans (congrArg Bool.not (flip hT x)).symm
   have fixed {S : X → Bool} (h : ∀ x, Eq (S x) (Bool.not (S (s x)))) : SameSet (k S) S :=
     fun x => (hs S x).trans (h x).symm
   let join (p : Prod (X → Bool) (X → Bool)) : X → Bool := fun x => pick (T x) (p.fst x) (p.snd x)
   let first (U : X → Bool) : X → Bool := fun x => pick (T x) (U x) (Bool.not (U (s x)))
   let second (U : X → Bool) : X → Bool := fun x => pick (T x) (Bool.not (U (s x))) (U x)
   have back (U : X → Bool) (x : X) : Eq (U x) (Bool.not (Bool.not (U (s (s x))))) :=
-    (congrArg U (inv x)).symm.trans (Bool.not_not _).symm
+    (congrArg U (inv x)).symm.trans (bool_not_not _).symm
   HasCount.image setEquivalence (HasCount.prod setEquivalence setEquivalence hf hf respects) join
     (fun _ _ => True.intro)
     (fun p q _ _ e x => (congrArg (fun a => pick (T x) a (p.snd x)) (e.left x)).trans
@@ -227,7 +227,7 @@ theorem card_fixed {n : Nat} (hX : HasNumbering (Eq (α := X)) n) (anti : Antito
     have fixedT : SameSet (k T) T :=
       hs.exists_fixed square tournament (fun x => moves x True.intro)
     have hT (x : X) : Eq (T (s x)) (Bool.not (T x)) :=
-      (Bool.not_not _).symm.trans (congrArg Bool.not ((hs T x).symm.trans (fixedT x)))
+      (bool_not_not _).symm.trans (congrArg Bool.not ((hs T x).symm.trans (fixedT x)))
     let ⟨h, half⟩ := half_card square card hT
     have respects : Respects SameSet (fun S => SameSet (k S) S) := fun S S' e fixed x =>
       (hs S' x).trans ((congrArg Bool.not (e (s x)).symm).trans

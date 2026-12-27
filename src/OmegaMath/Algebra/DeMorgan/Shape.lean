@@ -98,7 +98,7 @@ theorem HasShape.antitone_involutive {k : (X → Bool) → X → Bool} {s : X �
       | .inl h => clash ((hs T x).symm.trans e) (congrArg Bool.not (sub _ h))
       | .inr h => congrArg Bool.not h),
     fun S x => (hs (k S) x).trans ((congrArg Bool.not (hs S (s x))).trans
-      ((Bool.not_not _).trans (congrArg S (inv x))))⟩
+      ((bool_not_not _).trans (congrArg S (inv x))))⟩
 
 private theorem exists_shape {k : (X → Bool) → X → Bool} {test : X → X → Bool}
     (ht : IsTest (Eq (α := X)) test) (select : Selects X X) (anti : Antitone k)
@@ -141,7 +141,7 @@ private theorem exists_shape {k : (X → Bool) → X → Bool} {test : X → X �
     | .inr h => match bool_cases (k S x) with
       | .inl t => t.trans (congrArg Bool.not h).symm
       | .inr f => clash (back S x f) h
-  ⟨s, fun x => (ht (s (s x)) x).mp (((Bool.not_not _).symm.trans
+  ⟨s, fun x => (ht (s (s x)) x).mp (((bool_not_not _).symm.trans
       ((congrArg Bool.not (shape (single x) (s x))).symm.trans
         ((shape (k (single x)) x).symm.trans (inv (single x) x)))).trans (self x)), shape⟩
 

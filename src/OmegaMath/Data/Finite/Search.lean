@@ -38,6 +38,10 @@ def IsTournament {A : Type u} (less : A → A → Bool) : Prop :=
 theorem bool_cases (b : Bool) : Or (Eq b .true) (Eq b .false) :=
   Bool.rec (motive := fun b => Or (Eq b .true) (Eq b .false)) (.inr rfl) (.inl rfl) b
 
+/-- Negating a Boolean twice gives it back. -/
+theorem bool_not_not (b : Bool) : Eq (Bool.not (Bool.not b)) b :=
+  Bool.rec (motive := fun b => Eq (Bool.not (Bool.not b)) b) rfl rfl b
+
 /-- Values can be chosen for all elements of a numbered type at once. -/
 theorem HasNumbering.axisChoice {ι : Type v} {n : Nat} (h : HasNumbering (Eq (α := ι)) n)
     (B : Type w) : AxisChoice ι B :=
