@@ -293,6 +293,28 @@
             "run",
             "harness-setup"
           ]
+        },
+        "verify-adapters": {
+          "operation": "verify.host-adapters",
+          "tool": "verus",
+          "argv": [
+            "--crate-type=lib",
+            "--no-cheating",
+            "--no-external-by-default",
+            "--num-threads",
+            "2",
+            "--output-json",
+            "--compile",
+            "--emit=link={operation_state}/verify.host-adapters.rlib,dep-info={operation_state}/verify.host-adapters.rlib.d",
+            ".chrono-harness/ci/host_adapters.rs",
+            "-o",
+            "{operation_state}/verify.host-adapters.rlib",
+            "-Zchecksum-hash-algorithm=sha256"
+          ],
+          "output_contract": {
+            "version": "0.2026.12.06.d8ac11a",
+            "commit": "d8ac11accc6e2977d3f2b528d81cca437b47f18f"
+          }
         }
       }
     },
@@ -317,28 +339,6 @@
             "rust-contracts",
             ".chrono-harness/config.json"
           ]
-        },
-        "verify-adapters": {
-          "operation": "verify.host-adapters",
-          "tool": "verus",
-          "argv": [
-            "--crate-type=lib",
-            "--no-cheating",
-            "--no-external-by-default",
-            "--num-threads",
-            "2",
-            "--output-json",
-            "--compile",
-            "--emit=link={operation_state}/verify.host-adapters.rlib,dep-info={operation_state}/verify.host-adapters.rlib.d",
-            ".chrono-harness/ci/host_adapters.rs",
-            "-o",
-            "{operation_state}/verify.host-adapters.rlib",
-            "-Zchecksum-hash-algorithm=sha256"
-          ],
-          "output_contract": {
-            "version": "0.2026.12.06.d8ac11a",
-            "commit": "d8ac11accc6e2977d3f2b528d81cca437b47f18f"
-          }
         },
         "native": {
           "operation": "test.host-adapters",

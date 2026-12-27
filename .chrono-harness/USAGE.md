@@ -38,7 +38,7 @@ To disable a tool, set `disable_tools = ["http:chrono-cache"]` under `[settings]
 
 ## Pull requests and roadmap
 
-Run `mise exec -- chrono-pr pr-reminders` to see local reminders, then query GitHub with `mise exec -- chrono-pr pr-status --pr NUMBER --head-sha SHA`.
+Query GitHub with `mise exec -- chrono-pr pr-status --pr NUMBER --head-sha SHA`. The command also reports relevant local reminders.
 
 Configure the repository, target branch, required checks and timeouts in `.chrono-harness/pr.json`.
 
