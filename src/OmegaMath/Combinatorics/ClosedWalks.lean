@@ -26,6 +26,7 @@ noncomputable section
 namespace Omega.ClosedWalks
 
 open Omega Omega.FiniteCount Omega.Arithmetic
+open Omega.FiniteOrbit (orbit)
 
 variable {A : Type u}
 
@@ -53,20 +54,20 @@ private theorem length_rotate : (xs : List A) → Eq (rotate xs).length xs.lengt
   | .nil => rfl
   | .cons _ _ => List.length_append
 
-private theorem iterate_rotate_append : (xs ys : List A) →
-    Eq (iterate rotate xs.length (List.append xs ys)) (List.append ys xs)
+private theorem orbit_rotate_append : (xs ys : List A) →
+    Eq (orbit rotate (List.append xs ys) xs.length) (List.append ys xs)
   | .nil, ys => (List.append_nil ys).symm
   | .cons x xs, ys =>
-    (iterate_succ_start rotate (.cons x (List.append xs ys)) xs.length).symm.trans
-      ((congrArg (iterate rotate xs.length) (List.append_assoc xs ys (.cons x .nil))).trans
-        ((iterate_rotate_append xs (List.append ys (.cons x .nil))).trans
+    (orbit_succ_start rotate (.cons x (List.append xs ys)) xs.length).symm.trans
+      ((congrArg (fun t => orbit rotate t xs.length) (List.append_assoc xs ys (.cons x .nil))).trans
+        ((orbit_rotate_append xs (List.append ys (.cons x .nil))).trans
           (List.append_assoc ys (.cons x .nil) xs)))
 
-private theorem iterate_rotate {l : Nat} {xs : List A} (h : Eq xs.length l) :
-    Eq (iterate rotate l xs) xs :=
-  Eq.subst (motive := fun t => Eq (iterate rotate t xs) xs) h
-    ((congrArg (iterate rotate xs.length) (List.append_nil xs).symm).trans
-      (iterate_rotate_append xs .nil))
+private theorem orbit_rotate {l : Nat} {xs : List A} (h : Eq xs.length l) :
+    Eq (orbit rotate xs l) xs :=
+  Eq.subst (motive := fun t => Eq (orbit rotate xs t) xs) h
+    ((congrArg (fun t => orbit rotate t xs.length) (List.append_nil xs).symm).trans
+      (orbit_rotate_append xs .nil))
 
 private theorem path_snoc {T : A → A → Prop} {x y : A} : (zs : List A) → (a : A) →
     Path T a zs x → T x y → Path T a (List.append zs (.cons x .nil)) y
@@ -118,7 +119,7 @@ theorem count_congruent {T : A → A → Prop} {l : Nat} (prime : IsPrime l) {n 
     Eq.subst (motive := P) e p
   HasCount.fixed_points eqEquivalence (respects _) (s := rotate) (fun _ _ => congrArg rotate)
     (fun xs h => ⟨(length_rotate xs).trans h.left, closed_rotate xs h.right⟩) prime
-    (fun _ h => iterate_rotate h.left) walks
+    (fun _ h => orbit_rotate h.left) walks
     (match (generalizing := false) l, prime.left with
     | .zero, p => False.elim (Nat.not_lt_zero _ p)
     | .succ m, _ => HasCount.image eqEquivalence loops (List.replicate m.succ)
