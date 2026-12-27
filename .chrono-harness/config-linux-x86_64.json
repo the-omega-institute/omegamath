@@ -182,7 +182,6 @@
         "location": "lib/librustc_driver-4f6ebaf8368ebbbd.so",
         "relative_to_sysroot": {
           "tool": "verus",
-          "toolchain": "1.100.1-x86_64-unknown-linux-gnu",
           "target": "x86_64-unknown-linux-gnu"
         }
       },

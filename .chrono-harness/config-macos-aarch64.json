@@ -182,7 +182,6 @@
         "location": "lib/librustc_driver-97877d6cb8c2c408.dylib",
         "relative_to_sysroot": {
           "tool": "verus",
-          "toolchain": "1.100.1-aarch64-apple-darwin",
           "target": "aarch64-apple-darwin"
         }
       },
