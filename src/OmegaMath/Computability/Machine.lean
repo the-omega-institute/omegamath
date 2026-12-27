@@ -8,6 +8,7 @@ import all OmegaInit.Prelude
 
 public import OmegaMath.Computability.FiniteOrbit
 public import OmegaMath.Data.Option
+public import OmegaInit.Data.Option.Lemmas
 public import OmegaMath.Arithmetic.Monotone
 
 /-!
@@ -70,8 +71,8 @@ private theorem map_eq_none_iff {A : Type u} {B : Type v} (g : A → B) (x : Opt
     Iff (Eq (Option.map g x) Option.none) (Eq x Option.none) :=
   Option.rec (motive := fun x => Iff (Eq (Option.map g x) Option.none) (Eq x Option.none))
     (Iff.intro (fun _ => rfl) (fun _ => rfl))
-    (fun _ => Iff.intro (fun h => False.elim (some_ne_none h))
-      (fun h => False.elim (some_ne_none h))) x
+    (fun _ => Iff.intro (fun h => False.elim (Option.some_ne_none _ h))
+      (fun h => False.elim (Option.some_ne_none _ h))) x
 
 /-- The machine has an item at `k` exactly when it is still in some state at `k`. -/
 theorem readout_eq_none_iff {O : Type u} {S : Type v} (M : Machine O S) (k : Nat) :
@@ -85,8 +86,9 @@ theorem productive_iff {O : Type u} {S : Type v} (M : Machine O S) :
   Iff.intro
     (fun h k _ hs stop => h k.succ ((M.readout_eq_none_iff k.succ).mpr
       ((congrArg M.advance hs).trans stop)))
-    (fun h k e => Nat.rec (motive := fun k => Not (Eq (M.state k) Option.none)) some_ne_none
-      (fun k ih => (option_cases (M.state k)).elim (fun g => False.elim (ih g))
+    (fun h k e => Nat.rec (motive := fun k => Not (Eq (M.state k) Option.none))
+      (Option.some_ne_none _)
+      (fun k ih => (Option.eq_none_or_eq_some (M.state k)).elim (fun g => False.elim (ih g))
         (fun g => g.elim (fun s hs e => h k s hs ((congrArg M.advance hs).symm.trans e)))) k
       ((M.readout_eq_none_iff k).mp e))
 
@@ -150,7 +152,7 @@ theorem reads_stream {O : Type u} {S : Type v} (M : Machine O S) (h : M.Producti
 theorem productive_iff_reads {O : Type u} {S : Type v} (M : Machine O S) :
     Iff M.Productive (Exists (fun f => M.Reads f)) :=
   Iff.intro (fun h => Exists.intro (M.stream h) (M.reads_stream h))
-    (fun h => h.elim (fun _ hf k e => some_ne_none ((hf k).symm.trans e)))
+    (fun h => h.elim (fun _ hf k e => Option.some_ne_none _ ((hf k).symm.trans e)))
 
 /-- A machine reads out at most one sequence, compared index by index. -/
 theorem reads_unique {O : Type u} {S : Type v} {M : Machine O S} {f g : Nat → O} (hf : M.Reads f)
@@ -176,17 +178,17 @@ theorem exists_readout_iff {O : Type u} (r : Nat → Option O) :
         (∀ k, Eq (r k) Option.none → Eq (r k.succ) Option.none)) :=
   Iff.intro
     (fun h => h.elim (fun M hM => And.intro
-      (fun e => some_ne_none ((hM Nat.zero).trans e))
+      (fun e => Option.some_ne_none _ ((hM Nat.zero).trans e))
       (fun k e => (hM k.succ).symm.trans
         (M.readout_none_of_le (Nat.le_succ k) ((hM k).trans e)))))
-    (fun h => (option_cases (r Nat.zero)).elim (fun e => False.elim (h.left e))
+    (fun h => (Option.eq_none_or_eq_some (r Nat.zero)).elim (fun e => False.elim (h.left e))
       (fun first => first.elim (fun o ho =>
         let M : Machine O Nat := ⟨Nat.zero, fun k => Prod.mk ((r k).getD o)
           (Option.map (fun _ => k.succ) (r k.succ))⟩
         have states : ∀ k, Eq (M.state k) (Option.map (fun _ => k) (r k)) := fun k =>
           Nat.rec (motive := fun k => Eq (M.state k) (Option.map (fun _ => k) (r k)))
             (congrArg (Option.map (fun _ => Nat.zero)) ho).symm
-            (fun k ih => (congrArg M.advance ih).trans ((option_cases (r k)).elim
+            (fun k ih => (congrArg M.advance ih).trans ((Option.eq_none_or_eq_some (r k)).elim
               (fun e => (congrArg (fun x => M.advance (Option.map (fun _ => k) x)) e).trans
                 (congrArg (Option.map (fun _ => k.succ)) (h.right k e)).symm)
               (fun e => e.elim (fun _ ha =>
@@ -201,7 +203,7 @@ theorem exists_readout_iff {O : Type u} (r : Nat → Option O) :
 /-- Every machine, on whatever states, has the readout of a machine on the natural numbers. -/
 theorem exists_natural_machine {O : Type u} {S : Type v} (M : Machine O S) :
     Exists (fun N : Machine O Nat => ∀ k, Eq (N.readout k) (M.readout k)) :=
-  (exists_readout_iff M.readout).mpr (And.intro some_ne_none
+  (exists_readout_iff M.readout).mpr (And.intro (Option.some_ne_none _)
     (fun k => M.readout_none_of_le (Nat.le_succ k)))
 
 end Machine

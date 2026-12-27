@@ -23,7 +23,7 @@ noncomputable section
 
 namespace Omega.Machine
 
-open Omega OptionCases Arithmetic
+open Omega Arithmetic
 
 /-- The machine of repeated division by `B`, started in `N`. In the state `q` it emits `q mod B`,
 and stops if `q / B` is zero, or hands over `q / B`. -/
@@ -108,7 +108,7 @@ theorem division_stops_from_iff (B N : Nat) :
       (fun g => congrArg (Option.map (division B N).output) g.right))
   Iff.intro
     (fun h => h.elim (fun k hk => (state_division B N k).elim
-      (fun g => False.elim (some_ne_none (g.right.symm.trans
+      (fun g => False.elim (Option.some_ne_none _ (g.right.symm.trans
         (((division B N).readout_eq_none_iff k).mp hk))))
       (fun g => natEq_cases B Nat.one (fun _ => Or (Not (Eq B Nat.one)) (Eq N Nat.zero))
         (fun e => Or.inr ((at_one e).symm.trans g.left.right)) Or.inl)))

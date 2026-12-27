@@ -26,7 +26,6 @@ noncomputable section
 namespace Omega.IntervalMachine
 
 open Omega FiniteRatio
-open Omega.OptionCases (some_ne_none option_cases)
 open Omega.Machine (reads_skip reads_pair reads_post reads_unique)
 
 /-! ### Finitely many states -/
@@ -58,7 +57,7 @@ theorem generatedBy_iff_machine (I : Nat → RatioInterval) (n : Nat) :
           Nat.rec (motive := fun k => Eq (M.state k)
               (Option.some (FiniteOrbit.orbit F M.start k))) rfl
             (fun k ih => (congrArg M.advance ih).trans
-              ((option_cases (M.next (FiniteOrbit.orbit F M.start k))).elim
+              ((Option.eq_none_or_eq_some (M.next (FiniteOrbit.orbit F M.start k))).elim
                 (fun e => False.elim (live k _ ih e))
                 (fun e => e.elim (fun _ ht => ht.trans
                   (congrArg (fun x : Option S => Option.some
@@ -75,6 +74,15 @@ theorem generatedBy_iff_machine (I : Nat → RatioInterval) (n : Nat) :
 step `k`. -/
 def IsDyadic {S : Type u} (M : Machine RatioInterval S) : Prop :=
   Exists (fun I => And (M.Reads I) (RatioInterval.Sequence.IsDyadic I))
+
+/-- The machine never stops, and each of its intervals contains all later ones. -/
+def IsNested {S : Type u} (M : Machine RatioInterval S) : Prop :=
+  Exists (fun I => And (M.Reads I) (RatioInterval.Sequence.Nested I))
+
+/-- A machine in the class is nested. -/
+theorem isNested_of_isDyadic {S : Type u} {M : Machine RatioInterval S} (h : IsDyadic M) :
+    IsNested M :=
+  h.elim (fun I hI => Exists.intro I (And.intro hI.left hI.right.nested))
 
 /-- A machine in the class never stops. -/
 theorem productive_of_isDyadic {S : Type u} {M : Machine RatioInterval S} (h : IsDyadic M) :
@@ -115,7 +123,7 @@ theorem isDyadic_iff_orbit {S : Type u} (M : Machine RatioInterval S) :
         (Eq.subst (motive := fun J : RatioInterval =>
             And (RatioInterval.Ordered J) (Le J.width.abs (dyadic k))) (item hI.left hs)
           (And.intro (hI.right.ordered k) (hI.right.rate k)))
-        ((option_cases (M.next s)).elim (fun e => False.elim (live e)) (fun e =>
+        ((Option.eq_none_or_eq_some (M.next s)).elim (fun e => False.elim (live e)) (fun e =>
           e.elim (fun t ht => Exists.intro t (And.intro ht
             (Eq.subst (motive := RatioInterval.Inside (M.output t)) (item hI.left hs)
               (Eq.subst (motive := fun J => RatioInterval.Inside J (I k))
@@ -123,11 +131,11 @@ theorem isDyadic_iff_orbit {S : Type u} (M : Machine RatioInterval S) :
                 (hI.right.nested k k.succ (Nat.le_succ k))))))))))
     (fun h =>
       have live : M.Productive := (Machine.productive_iff M).mpr (fun k s hs e =>
-        (h k s hs).right.elim (fun _ ht => some_ne_none (ht.left.symm.trans e)))
+        (h k s hs).right.elim (fun _ ht => Option.some_ne_none _ (ht.left.symm.trans e)))
       let I := M.stream live
       have reads : M.Reads I := M.reads_stream live
       have at_ : ∀ k, Exists (fun s => And (Eq (M.state k) (Option.some s))
-          (Eq (M.output s) (I k))) := fun k => (option_cases (M.state k)).elim
+          (Eq (M.output s) (I k))) := fun k => (Option.eq_none_or_eq_some (M.state k)).elim
         (fun e => False.elim (live k ((M.readout_eq_none_iff k).mpr e)))
         (fun e => e.elim (fun s hs => Exists.intro s (And.intro hs (item reads hs).symm)))
       have here : ∀ k, And (RatioInterval.Ordered (I k)) (Le (I k).width.abs (dyadic k)) :=
@@ -267,19 +275,20 @@ theorem overlap_mul_same_levels {S : Type u} {T : Type v} {S' : Type w} {T' : Ty
     (Machine.agree_skip g s.succ)
 
 /-- Products of overlapping machines overlap, even if different exponents are used for the two
-products. In particular the choice of the exponents does not matter. -/
+products. The machines must not stop and their intervals must be nested; order and width do not
+matter. -/
 theorem overlap_mul {S : Type u} {T : Type v} {S' : Type w} {T' : Type z}
     {M : Machine RatioInterval S} {M' : Machine RatioInterval S'} {N : Machine RatioInterval T}
-    {N' : Machine RatioInterval T'} (s t s' t' : Nat) (hM : IsDyadic M) (hM' : IsDyadic M')
-    (hN : IsDyadic N) (hN' : IsDyadic N') (h : Overlap M M') (g : Overlap N N') :
+    {N' : Machine RatioInterval T'} (s t s' t' : Nat) (hM : IsNested M) (hM' : IsNested M')
+    (hN : IsNested N) (hN' : IsNested N') (h : Overlap M M') (g : Overlap N N') :
     Overlap (mul s t M N) (mul s' t' M' N') :=
   hM.elim (fun _ hI => hM'.elim (fun _ hI' => hN.elim (fun _ hJ => hN'.elim (fun _ hJ' =>
     (overlap_iff_of_reads (reads_mul s t hI.left hJ.left)
       (reads_mul s' t' hI'.left hJ'.left)).mpr (fun k => RatioInterval.overlap_mul
-        (RatioInterval.Sequence.overlap_sample hI.right.nested hI'.right.nested
+        (RatioInterval.Sequence.overlap_sample hI.right hI'.right
           ((overlap_iff_of_reads hI.left hI'.left).mp h) (fun k => k.add t.succ)
           (fun k => k.add t'.succ) k)
-        (RatioInterval.Sequence.overlap_sample hJ.right.nested hJ'.right.nested
+        (RatioInterval.Sequence.overlap_sample hJ.right hJ'.right
           ((overlap_iff_of_reads hJ.left hJ'.left).mp g) (fun k => k.add s.succ)
           (fun k => k.add s'.succ) k))))))
 

@@ -22,7 +22,7 @@ noncomputable section
 
 namespace Omega.Machine
 
-open Omega OptionCases
+open Omega
 
 /-! ### One machine -/
 
@@ -52,7 +52,7 @@ index `k` its item at index `k + m`, or none if there is no such item. -/
 theorem readout_skip {O : Type u} {S : Type v} (M : Machine O S) {m : Nat}
     (h : Not (Eq (M.readout m) Option.none)) (k : Nat) :
     Eq ((skip m M).readout k) (M.readout (k.add m)) :=
-  (option_cases (M.state m)).elim
+  (Option.eq_none_or_eq_some (M.state m)).elim
     (fun e => False.elim (h ((M.readout_eq_none_iff m).mpr e)))
     (fun e => e.elim (fun _ hs => congrArg (Option.map M.output)
       ((congrArg (fun x : Option S => (M.startAt (x.getD M.start)).state k) hs).trans
@@ -61,7 +61,7 @@ theorem readout_skip {O : Type u} {S : Type v} (M : Machine O S) {m : Nat}
 /-- A machine that reads out `f` reads out `f (k + m)` after `m` skipped steps. -/
 theorem reads_skip {O : Type u} {S : Type v} {M : Machine O S} {f : Nat → O} (h : M.Reads f)
     (m : Nat) : (skip m M).Reads (fun k => f (k.add m)) := fun k =>
-  (readout_skip M (fun e => some_ne_none ((h m).symm.trans e)) k).trans (h (k.add m))
+  (readout_skip M (fun e => Option.some_ne_none _ ((h m).symm.trans e)) k).trans (h (k.add m))
 
 /-! ### Two machines -/
 
@@ -142,12 +142,12 @@ theorem readout_resample {O : Type u} {S : Type v} {f : Nat → Nat} (hf : Arith
   have states : Eq (W.state k) (Option.map (fun s => Prod.mk s k) (M.state (f k))) :=
     Nat.rec (motive := fun k =>
         Eq (W.state k) (Option.map (fun s => Prod.mk s k) (M.state (f k))))
-      ((option_cases (M.state (f Nat.zero))).elim
+      ((Option.eq_none_or_eq_some (M.state (f Nat.zero))).elim
         (fun e => False.elim (h ((M.readout_eq_none_iff _).mpr e)))
         (fun e => e.elim (fun _ hs =>
           (congrArg (fun x : Option S => Option.some (Prod.mk (x.getD M.start) Nat.zero)) hs).trans
             (congrArg (Option.map (fun s => Prod.mk s Nat.zero)) hs).symm)))
-      (fun k ih => (congrArg W.advance ih).trans ((option_cases (M.state (f k))).elim
+      (fun k ih => (congrArg W.advance ih).trans ((Option.eq_none_or_eq_some (M.state (f k))).elim
         (fun e =>
           have later : Eq (M.state (f k.succ)) Option.none := (M.readout_eq_none_iff _).mp
             (M.readout_none_of_le (hf k k.succ (Nat.le_succ k)) ((M.readout_eq_none_iff _).mpr e))
@@ -167,6 +167,7 @@ decrease. -/
 theorem reads_resample {O : Type u} {S : Type v} {f : Nat → Nat} (hf : Arithmetic.Monotone f)
     {M : Machine O S} {g : Nat → O} (h : M.Reads g) :
     (resample f M).Reads (fun k => g (f k)) := fun k =>
-  (readout_resample hf M (fun e => some_ne_none ((h (f Nat.zero)).symm.trans e)) k).trans (h (f k))
+  (readout_resample hf M (fun e => Option.some_ne_none _ ((h (f Nat.zero)).symm.trans e)) k).trans
+    (h (f k))
 
 end Omega.Machine

@@ -23,7 +23,7 @@ noncomputable section
 
 namespace Omega.Machine
 
-open Omega OptionCases
+open Omega
 
 /-! ### Agreement at every index -/
 
@@ -243,7 +243,7 @@ theorem readout_of_unfoldsForever {O : Type u} {S : Type v} {M : Machine O S} {�
       Option.rec (motive := fun x => Eq (M.next s) x → Eq (Option.rec
           (motive := fun _ => Option O) Option.none (fun t => (M.startAt t).readout k) x)
           (Option.some o) → Eq (φ s k.succ) o)
-        (fun _ e => False.elim (some_ne_none e.symm))
+        (fun _ e => False.elim (Option.some_ne_none _ e.symm))
         (fun t next e => ((h s).right t next k).trans (ih t o e)) (M.next s) rfl
         ((M.readout_startAt_succ s k).symm.trans e)) k
 
@@ -286,15 +286,15 @@ theorem agree_skip {O : Type u} {P : Type v} {S : Type w} {T : Type z} {E : O �
       Matches E x y → Matches E x' y' := fun {x _ _ y'} ex ey r =>
     Eq.subst (motive := fun x => Matches E x y') ex.symm
       (Eq.subst (motive := Matches E x) ey.symm r)
-  (option_cases (M.readout m)).elim
-    (fun e => (option_cases (N.readout m)).elim
+  (Option.eq_none_or_eq_some (M.readout m)).elim
+    (fun e => (Option.eq_none_or_eq_some (N.readout m)).elim
       (fun e' k => transport (readout_skip_stopped M e k) (readout_skip_stopped N e' k) (h k))
       (fun e' => e'.elim (fun _ hb => False.elim (transport e.symm hb.symm (h m)))))
-    (fun e => e.elim (fun _ ha => (option_cases (N.readout m)).elim
+    (fun e => e.elim (fun _ ha => (Option.eq_none_or_eq_some (N.readout m)).elim
       (fun e' => False.elim (transport ha.symm e'.symm (h m)))
       (fun e' => e'.elim (fun _ hb k => transport
-        (readout_skip M (fun z => some_ne_none (ha.symm.trans z)) k)
-        (readout_skip N (fun z => some_ne_none (hb.symm.trans z)) k) (h (k.add m))))))
+        (readout_skip M (fun z => Option.some_ne_none _ (ha.symm.trans z)) k)
+        (readout_skip N (fun z => Option.some_ne_none _ (hb.symm.trans z)) k) (h (k.add m))))))
 
 private theorem matches_both {A : Type u} {A' : Type u'} {B : Type v} {B' : Type v'} {C : Type w}
     {C' : Type w'} {E : A → A' → Prop} {F : B → B' → Prop} {G : C → C' → Prop} {op : A → B → C}
