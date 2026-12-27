@@ -321,6 +321,148 @@ private theorem differences_neg (law : r.Laws) (n a : Nat) (z z' : Nat → A) :
           (((x 0).sub (x 1)).mul ((x 2).sub (x 3))) rfl)) (ih a.succ))
       (interchange r law _ _ _ _))) n a
 
+/-- The determinant of the matrix of the sums of `b i j * w j * b' k j` over `j < n` is the product
+  of
+the weights and of the determinants of `b` and of the transpose of `b'`. -/
+theorem det_weighted_gram (law : r.Laws) (n : Nat) (b b' : Nat → Nat → A) (w : Nat → A) :
+    r.eqv (det r n (fun i k => sumFrom r n 0 (fun j => r.mul (r.mul (b i j) (w j)) (b' k j))))
+      (r.mul (r.mul (productFrom r n 0 w) (det r n b)) (det r n (fun j k => b' k j))) :=
+  let W := productFrom r n 0 w
+  let d := det r n b
+  have weighted : r.eqv (det r n (fun i j => r.mul (b i j) (w j))) (r.mul W d) :=
+    law.trans ((minor_form r law n 0).rows_congr r law n 0 _
+        (fun i => scaled r w (b i)) (fun i _ j => law.mul_comm (b i j) (w j)))
+      (Eq.subst (motive := fun l => r.eqv (minor r n 0 l) (r.mul W d))
+        (each_rowsFrom (scaled r w) n 0 b)
+        (minor_scaled r law n 0 w (rowsFrom n 0 b)))
+  law.trans (det_mul r law n (fun i j => r.mul (b i j) (w j)) (fun j k => b' k j))
+    (law.mul_congr weighted (law.refl _))
+
+private theorem sumFrom_zero (law : r.Laws) (n a : Nat) (f : Nat → A)
+    (zero : ∀ i, Nat.le a i → r.eqv (f i) r.zero) : r.eqv (sumFrom r n a f) r.zero :=
+  Nat.rec (motive := fun n => ∀ a, (∀ i, Nat.le a i → r.eqv (f i) r.zero) →
+      r.eqv (sumFrom r n a f) r.zero) (fun _ _ => law.refl _)
+    (fun _ ih a zero => law.trans (law.add_congr (zero a (Nat.le_refl a))
+      (ih a.succ (fun i hi => zero i (Nat.le_trans (Nat.le_succ a) hi)))) (law.add_zero _))
+    n a zero
+
+private theorem sumFrom_pad (law : r.Laws) (K m n a : Nat) (e : Eq (a.add n) K) (f g : Nat → A)
+    (same : ∀ i, Nat.lt i K → r.eqv (f i) (g i)) (zero : ∀ i, Nat.le K i → r.eqv (f i) r.zero) :
+    r.eqv (sumFrom r (m.add n) a f) (sumFrom r n a g) :=
+  Nat.rec (motive := fun n => ∀ a, Eq (a.add n) K →
+      r.eqv (sumFrom r (m.add n) a f) (sumFrom r n a g))
+    (fun a e => sumFrom_zero r law m a f (fun i hi => zero i
+      (Eq.subst (motive := fun K => Nat.le K i) e hi)))
+    (fun n ih a e =>
+      have below : Nat.lt a K := Eq.subst (motive := fun t => Nat.le a.succ t) e
+        (Nat.succ_le_succ (Nat.le_add_right a n))
+      law.add_congr (same a below)
+      (ih a.succ ((Nat.succ_add a n).trans e))) n a e
+
+private theorem productFrom_pad (law : r.Laws) (K m n a : Nat) (e : Eq (a.add n) K) (f : Nat → A)
+    (zero : r.eqv (f K) r.zero) : r.eqv (productFrom r (m.succ.add n) a f) r.zero :=
+  Nat.rec (motive := fun n => ∀ a, Eq (a.add n) K →
+      r.eqv (productFrom r (m.succ.add n) a f) r.zero)
+    (fun _ e => law.trans (law.mul_congr (Eq.subst (motive := fun a => r.eqv (f a) r.zero) e.symm
+      zero) (law.refl _)) (law.zero_mul _))
+    (fun n ih a e => law.trans (law.mul_congr (law.refl _) (ih a.succ ((Nat.succ_add a n).trans e)))
+      (law.mul_zero _)) n a e
+
+/-- A sum of `n` products of a column and a row has determinant zero when the size `m+1+n` of the
+matrix is larger than `n`. So all minors of `b * diag(w) * b'` with more rows than there are points
+vanish, and the rank is at most the number of points. -/
+theorem det_weighted_gram_of_few (law : r.Laws) (m n : Nat) (b b' : Nat → Nat → A) (w : Nat → A) :
+    r.eqv (det r (m.succ.add n) (fun i k =>
+      sumFrom r n 0 (fun j => r.mul (r.mul (b i j) (w j)) (b' k j)))) r.zero :=
+  let N := m.succ.add n
+  let w' : Nat → A := fun j => Bool.rec (motive := fun _ => A) r.zero (w j) (Nat.ble j.succ n)
+  have inside : ∀ j, Nat.lt j n → Eq (w' j) (w j) := fun j hj =>
+    congrArg (fun t => Bool.rec (motive := fun _ => A) r.zero (w j) t) (Nat.ble_eq_true_of_le hj)
+  have outside : ∀ j, Nat.le n j → Eq (w' j) r.zero := fun j hj =>
+    Bool.rec (motive := fun t => Eq (Nat.ble j.succ n) t →
+        Eq (Bool.rec (motive := fun _ => A) r.zero (w j) t) r.zero) (fun _ => rfl)
+      (fun e => False.elim (Nat.lt_irrefl j (Nat.le_trans (Nat.le_of_ble_eq_true e) hj)))
+      (Nat.ble j.succ n) rfl
+  have reflEq : ∀ {a c : A}, Eq a c → r.eqv a c := fun {a} {_} e =>
+    Eq.subst (motive := r.eqv a) e (law.refl a)
+  have padded := (minor_form r law N 0).rows_congr r law N 0
+    (fun i k => sumFrom r n 0 (fun j => r.mul (r.mul (b i j) (w j)) (b' k j)))
+    (fun i k => sumFrom r N 0 (fun j => r.mul (r.mul (b i j) (w' j)) (b' k j)))
+    (fun _ _ _ => law.symm (sumFrom_pad r law n m.succ n 0 (Nat.zero_add n) _ _
+      (fun j hj => law.mul_congr (law.mul_congr (law.refl _) (reflEq (inside j hj))) (law.refl _))
+      (fun j hj => law.trans (law.mul_congr (law.trans (law.mul_congr (law.refl _)
+        (reflEq (outside j hj))) (law.mul_zero _)) (law.refl _)) (law.zero_mul _))))
+  law.trans padded (law.trans (det_weighted_gram r law N b b' w')
+    (law.trans (law.mul_congr (law.trans (law.mul_congr (productFrom_pad r law n m n 0
+      (Nat.zero_add n) w' (reflEq (outside n (Nat.le_refl n)))) (law.refl _)) (law.zero_mul _))
+        (law.refl _)) (law.zero_mul _)))
+
+/-- With `u i j (p j - z i) = 1` and `u' k j (p j - z' k) = 1`, the matrix of the sums `K i k` of
+`u i j * w j * u' k j` satisfies `K i k (z i - z' k) = f i - f' k`, where `f i` and `f' k` are the
+sums of `u i j * w j` and of `u' k j * w j`. -/
+theorem divided_difference (law : r.Laws) (n a : Nat) (p w : Nat → A) (z z' : A) (u u' : Nat → A)
+    (unit : ∀ j, r.eqv (r.mul (u j) (r.sub (p j) z)) r.one)
+    (unit' : ∀ j, r.eqv (r.mul (u' j) (r.sub (p j) z')) r.one) :
+    r.eqv (r.mul (sumFrom r n a (fun j => r.mul (r.mul (u j) (w j)) (u' j))) (r.sub z z'))
+      (r.sub (sumFrom r n a (fun j => r.mul (u j) (w j)))
+        (sumFrom r n a (fun j => r.mul (u' j) (w j)))) :=
+  Nat.rec (motive := fun n => ∀ a,
+      r.eqv (r.mul (sumFrom r n a (fun j => r.mul (r.mul (u j) (w j)) (u' j))) (r.sub z z'))
+        (r.sub (sumFrom r n a (fun j => r.mul (u j) (w j)))
+          (sumFrom r n a (fun j => r.mul (u' j) (w j)))))
+    (fun _ => Polynomial.prove r law (.cons z (.cons z' (.nil r))) (Expr.zero.mul ((x 0).sub (x 1)))
+      (Expr.zero.sub .zero) rfl)
+    (fun n ih a =>
+      let S := sumFrom r n a.succ (fun j => r.mul (r.mul (u j) (w j)) (u' j))
+      let F := sumFrom r n a.succ (fun j => r.mul (u j) (w j))
+      let F' := sumFrom r n a.succ (fun j => r.mul (u' j) (w j))
+      law.trans (Polynomial.prove r law (.cons (u a) (.cons (w a) (.cons (u' a) (.cons z (.cons z'
+          (.cons (p a) (.cons S (.nil r))))))))
+          (((((x 0).mul (x 1)).mul (x 2)).add (x 6)).mul ((x 3).sub (x 4)))
+          (((((x 2).mul ((x 5).sub (x 4))).mul ((x 0).mul (x 1))).sub
+            (((x 0).mul ((x 5).sub (x 3))).mul ((x 2).mul (x 1)))).add
+              ((x 6).mul ((x 3).sub (x 4)))) rfl)
+        (law.trans (law.add_congr (law.sub_congr (law.mul_congr (unit' a) (law.refl _))
+            (law.mul_congr (unit a) (law.refl _))) (ih a.succ))
+          (Polynomial.prove r law (.cons (r.mul (u a) (w a)) (.cons (r.mul (u' a) (w a)) (.cons F
+            (.cons F' (.nil r))))) (((Expr.one.mul (x 0)).sub (Expr.one.mul (x 1))).add
+              ((x 2).sub (x 3))) (((x 0).add (x 2)).sub ((x 1).add (x 3))) rfl))) n a
+
+/-- Let `u i j (p j - z i) = 1` and `u' k j (p j - z' k) = 1`. The determinant of the `n` by `n`
+matrix of the sums of `u i j * w j * u' k j` over `j < n`, multiplied by all denominators, is the
+product of the weights, of the squared differences of the points `p`, and of the differences of the
+lists `z` and `z'`. -/
+theorem det_weighted_quotients (law : r.Laws) (n : Nat) (p w z z' : Nat → A)
+    (u u' : Nat → Nat → A)
+    (unit : ∀ i j, r.eqv (r.mul (u i j) (r.sub (p j) (z i))) r.one)
+    (unit' : ∀ i j, r.eqv (r.mul (u' i j) (r.sub (p j) (z' i))) r.one) :
+    r.eqv
+      (r.mul (det r n (fun i k => sumFrom r n 0 (fun j => r.mul (r.mul (u i j) (w j)) (u' k j))))
+        (r.mul (grid r n n 0 0 (fun i j => r.add (r.neg (z i)) (p j)))
+          (grid r n n 0 0 (fun j k => r.add (p j) (r.neg (z' k))))))
+      (r.mul (productFrom r n 0 w) (r.mul (r.square (differences r n 0 p))
+        (r.mul (differences r n 0 z) (differences r n 0 z')))) :=
+  let W := productFrom r n 0 w
+  let d := det r n u
+  let d' := det r n (fun j k => u' k j)
+  let P := grid r n n 0 0 (fun i j => r.add (r.neg (z i)) (p j))
+  let P' := grid r n n 0 0 (fun j k => r.add (p j) (r.neg (z' k)))
+  let D := differences r n 0 p
+  let N := differences r n 0 (fun i => r.neg (z i))
+  let N' := differences r n 0 (fun i => r.neg (z' i))
+  have first := det_cauchy r law n (fun i => r.neg (z i)) p u (fun i j =>
+    law.trans (law.mul_congr (law.refl _) (law.add_comm _ _)) (unit i j))
+  have second := det_cauchy r law n p (fun i => r.neg (z' i)) (fun j k => u' k j)
+    (fun j k => unit' k j)
+  law.trans (law.mul_congr (det_weighted_gram r law n u u' w) (law.refl _))
+    (law.trans (Polynomial.prove r law (.cons W (.cons d (.cons d' (.cons P (.cons P' (.nil r))))))
+        ((((x 0).mul (x 1)).mul (x 2)).mul ((x 3).mul (x 4)))
+        ((x 0).mul (((x 1).mul (x 3)).mul ((x 2).mul (x 4)))) rfl)
+      (law.mul_congr (law.refl W) (law.trans (law.mul_congr first second)
+        (law.trans (Polynomial.prove r law (.cons N (.cons D (.cons N' (.nil r))))
+            (((x 0).mul (x 1)).mul ((x 1).mul (x 2))) (((x 1).mul (x 1)).mul ((x 0).mul (x 2))) rfl)
+          (law.mul_congr (law.refl _) (differences_neg r law n 0 z z'))))))
+
 /-- Let `u i j (p j - z i) = 1` and `u' i j (p j - z' i) = 1`, and let `G` be the matrix of the sums
 of `b i j * w j * b' k j` over `0 ≤ j ≤ n`, where `b` and `b'` are the arrays `u` and `u'` with a
 first row of ones. Then `G` has `n+1` rows, and its determinant times all denominators is the
@@ -347,14 +489,7 @@ theorem det_weighted_products (law : r.Laws) (n : Nat) (p w z z' : Nat → A) (u
   let D := differences r n 1 p
   let N := differences r n 1 (fun i => r.neg (z i))
   let N' := differences r n 1 (fun i => r.neg (z' i))
-  have weighted : r.eqv (det r n.succ (fun i j => r.mul (b i j) (w j))) (r.mul W d) :=
-    law.trans ((minor_form r law n.succ 0).rows_congr r law n.succ 0 _
-        (fun i => scaled r w (b i)) (fun i _ j => law.mul_comm (b i j) (w j)))
-      (Eq.subst (motive := fun l => r.eqv (minor r n.succ 0 l) (r.mul W d))
-        (each_rowsFrom (scaled r w) n.succ 0 b)
-        (minor_scaled r law n.succ 0 w (rowsFrom n.succ 0 b)))
-  have whole := law.trans (det_mul r law n.succ (fun i j => r.mul (b i j) (w j))
-    (fun j k => b' k j)) (law.mul_congr weighted (law.refl d'))
+  have whole := det_weighted_gram r law n.succ b b' w
   have squares := product_pair r law n 1 (fun j => r.sub (p 0) (p j)) (fun j => r.sub (p 0) (p j))
     (fun j => r.sub (p j) (p 0)) (fun j => r.sub (p j) (p 0)) (fun j => Polynomial.prove r law
       (.cons (p 0) (.cons (p j) (.nil r))) (((x 0).sub (x 1)).mul ((x 0).sub (x 1)))
