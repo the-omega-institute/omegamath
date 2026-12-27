@@ -181,7 +181,8 @@ theorem maximal_commuting_bijOn_iff_of_located (axis : Nonempty ι) (choice : Ax
       R.CentralIdempotents :=
   ⟨fun h => central_of_commuting law axis (fun c => (h.left c).left.left),
     fun central => ⟨fun c => ⟨fixing_maximal law central c, fixing_located law c⟩,
-      fun c d => ⟨fun h => (fixing_iff law c d).left (fun P => (h P).mp), (fixing_iff law c d).right⟩,
+      fun c d => ⟨fun h => (fixing_iff law c d).left (fun P => (h P).mp),
+        (fixing_iff law c d).right⟩,
       fun C hC located =>
         let ⟨c, fixed⟩ := exists_common_fixed_point law choice idem hC.left located
         have sub (P : AxisAffine ι A) (hP : C P) : Fixing R c P := ⟨hC.left.left P hP, fixed P hP⟩
@@ -272,7 +273,8 @@ theorem maximal_commuting_bijOn_iff {n m : Nat} (axes : HasNumbering (Eq (α := 
         let ⟨C, hC, same⟩ := boolean central c
         ⟨C, ⟨hC, fun _ hD sub P hP => (same P).mpr ((fixing_maximal law central c).right _ hD.left
           (fun Q hQ => sub Q ((same Q).mpr hQ)) P hP)⟩, same⟩,
-      fun c d => ⟨fun h => (fixing_iff law c d).left (fun P => (h P).mp), (fixing_iff law c d).right⟩,
+      fun c d => ⟨fun h => (fixing_iff law c d).left (fun P => (h P).mp),
+        (fixing_iff law c d).right⟩,
       fun C hC =>
         let ⟨_, idem⟩ := HasCard.count law.equivalence card (Q := R.IsIdempotent)
           (fun _ _ e h => law.isIdempotent_congr e h)
