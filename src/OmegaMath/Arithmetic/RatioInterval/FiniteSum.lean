@@ -26,14 +26,6 @@ namespace Omega.RatioInterval
 open FiniteRatio (Le Lt Equivalent zero one)
 open FiniteRatio (equivalent_refl equivalent_symm equivalent_trans)
 
-/-- Inclusion is reflexive. -/
-theorem inside_refl (I : RatioInterval) : Inside I I :=
-  And.intro (FiniteRatio.le_refl _) (FiniteRatio.le_refl _)
-
-/-- Inclusion is transitive. -/
-theorem inside_trans {I J K : RatioInterval} (h : Inside I J) (g : Inside J K) : Inside I K :=
-  And.intro (FiniteRatio.le_trans g.left h.left) (FiniteRatio.le_trans h.right g.right)
-
 /-- Equal intervals lie inside each other. -/
 theorem inside_of_same {I J : RatioInterval} (h : Same I J) : Inside I J :=
   And.intro (FiniteRatio.ge_of_equivalent h.left) (FiniteRatio.le_of_equivalent h.right)

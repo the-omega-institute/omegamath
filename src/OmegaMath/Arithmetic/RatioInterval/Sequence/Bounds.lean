@@ -141,9 +141,6 @@ theorem keeps_mul {I J : Nat → RatioInterval} (hI : Keeps I) (oI : Ordered I) 
 private def reversed (x y : FiniteRatio) : Nat → RatioInterval :=
   Nat.rec (motive := fun _ => RatioInterval) ⟨y, x⟩ (fun _ _ => ⟨y.add one, x.sub one⟩)
 
-private theorem inside_refl (I : RatioInterval) : Inside I I :=
-  And.intro (FiniteRatio.le_refl _) (FiniteRatio.le_refl _)
-
 private theorem reversed_nested (x y : FiniteRatio) : Nested (reversed x y) :=
   let P := fun k m => Nat.le k m → Inside (reversed x y m) (reversed x y k)
   fun k m => Nat.rec (motive := fun k => P k m)
