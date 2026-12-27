@@ -4,14 +4,14 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 prelude
-public import OmegaMath.Algebra.QuadraticExt.Operations
+public import OmegaMath.Algebra.QuadraticExt.Discriminant
 public import OmegaMath.Data.FiniteRatio.Order
 
 /-!
 Omega original.
 
-The discriminant of a quadratic algebra, and the criterion that decides when the algebra with
-rational coefficients is a field.
+The criterion by the discriminant that decides when a quadratic algebra with rational
+coefficients is a field.
 -/
 
 noncomputable section
@@ -21,25 +21,6 @@ noncomputable section
 namespace Omega.QuadPoly
 
 open Omega.Polynomial
-
-section Ring
-
-variable {A : Type} {rel : A → A → Prop} {b c : A} (r : CommRingOps A rel)
-
-/-- The discriminant `b² + 4c` of the relation `t² = bt + c`. -/
-def discriminant (b c : A) : A := r.add (r.square b) (r.mul (r.square r.two) c)
-
-/-- Four times the norm of `p + qt` is `(2p + bq)² - (b² + 4c)q²`, where `2p + bq` is the trace,
-over every commutative ring. -/
-theorem four_mul_norm (law : r.Laws) (z : QuadPoly A b c) :
-    r.eqv (r.mul (r.square r.two) (norm r z))
-      (r.sub (r.square (trace r z)) (r.mul (discriminant r b c) (r.square z.linear))) :=
-  prove r law (.cons b (.cons c (.cons z.scalar (.cons z.linear (Variables.nil r)))))
-    (Expr.two.square.mul ((e2.square.add (e0.mul (e2.mul e3))).sub (e1.mul e3.square)))
-    (((e2.add e2).add (e0.mul e3)).square.sub
-      ((e0.square.add (Expr.two.square.mul e1)).mul e3.square)) rfl
-
-end Ring
 
 section Rational
 
