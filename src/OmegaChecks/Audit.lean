@@ -2,6 +2,7 @@ import Lean
 import Lean.Replay
 import OmegaChecks.InitPort.HostedProjection
 import OmegaChecks.AuditCache
+import OmegaChecks.AxiomDependencies
 import OmegaChecks.Interface
 import OmegaChecks.ModuleSurface
 import OmegaChecks.InitPort.UnsafeRuntime
@@ -73,14 +74,13 @@ private def checkUpstreamNames (strict publicStrict : Environment) : IO Unit := 
   IO.println s!"Upstream names and owning modules matched for {bindings.size} declarations in {owners}."
 
 private def replayStrict (env : Environment) : IO Unit := do
-  let check : CoreM Unit := do
-    for (name, info) in env.constants.toList do
-      if (info.isUnsafe && !OmegaChecks.InitPort.UnsafeRuntime.isOriginal info true) || info.isPartial || info.isAxiom then
-        throwError "inadmissible declaration {name}"
-      let axioms ← collectAxioms name
-      unless axioms.isEmpty do
-        throwError "{name} depends on {axioms}"
-  check.toIO' {fileName := "<audit>", fileMap := default} {env}
+  let constants := env.constants.toList
+  let axioms := OmegaChecks.axiomDependencies env (constants.toArray.map (·.1))
+  for (name, info) in constants do
+    if (info.isUnsafe && !OmegaChecks.InitPort.UnsafeRuntime.isOriginal info true) || info.isPartial || info.isAxiom then
+      throw <| IO.userError s!"inadmissible declaration {name}"
+    if let some found := axioms[name]? then
+      throw <| IO.userError s!"{name} depends on {found}"
   discard <| OmegaChecks.InitPort.UnsafeRuntime.replay env.constants.map₁
 
 /-- Replay the imported artifacts in an empty kernel environment. -/
@@ -152,16 +152,15 @@ private def reportOfficialAxioms (strict official : Environment) (modules : Arra
     if [`OmegaInit, `OmegaMathlib].contains owner.module.getRoot then
       for n in data.constNames do
         unless n.isInternal || isPrivateName n do names := names.insert (n.replacePrefix `Omega .anonymous)
-  let collect : CoreM Json := do
-    let mut rows := #[]
-    for name in names.toList.mergeSort Name.lt do
-      let some idx := official.getModuleIdxFor? name | throwError "missing official declaration {name}"
-      rows := rows.push <| Json.mkObj [("name", toJson name.toString),
-        ("module", toJson official.header.moduleNames[idx]!.toString),
-        ("axioms", toJson ((← collectAxioms name).map Name.toString))]
-    return Json.mkObj [("backend", "mathlib"), ("consumerModules", toJson (modules.map Name.toString)),
-      ("declarations", toJson rows)]
-  let report ← collect.toIO' {fileName := "<official axiom dependencies>", fileMap := default} {env := official}
+  let axioms := OmegaChecks.axiomDependencies official names.toArray
+  let mut rows := #[]
+  for name in names.toList.mergeSort Name.lt do
+    let some idx := official.getModuleIdxFor? name | throw <| IO.userError s!"missing official declaration {name}"
+    rows := rows.push <| Json.mkObj [("name", toJson name.toString),
+      ("module", toJson official.header.moduleNames[idx]!.toString),
+      ("axioms", toJson ((axioms.getD name #[]).map Name.toString))]
+  let report := Json.mkObj [("backend", "mathlib"), ("consumerModules", toJson (modules.map Name.toString)),
+    ("declarations", toJson rows)]
   IO.FS.writeFile path (report.compress ++ "\n")
   IO.println s!"Measured official axiom dependencies for {names.size} declarations."
 

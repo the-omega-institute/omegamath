@@ -47,6 +47,7 @@ srcDir = "src"
 roots = [
   "OmegaChecks.Audit",
   "OmegaChecks.AuditCache",
+  "OmegaChecks.AxiomDependencies",
   "OmegaChecks.FieldMethods",
   "OmegaChecks.Interface",
   "OmegaChecks.ModuleSurface",
