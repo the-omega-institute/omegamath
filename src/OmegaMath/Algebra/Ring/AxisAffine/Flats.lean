@@ -6,7 +6,7 @@ module
 prelude
 
 public import OmegaMath.Algebra.Ring.AxisAffine.Commute
-public import OmegaMath.Data.FiniteIndex
+public import OmegaMath.Data.Finite.Index
 
 /-!
 Omega original.
@@ -21,48 +21,6 @@ noncomputable section
 @[expose] public section
 
 namespace Omega
-
-/-- A family of nonempty choices, one for every element of `ι`, has a choosing function. -/
-def AxisChoice (ι : Type v) (B : Type w) : Prop :=
-  ∀ r : ι → B → Prop, (∀ i, Exists (r i)) → Exists fun f : ι → B => ∀ i, r i (f i)
-
-namespace FiniteIndex
-
-private theorem elimZero : FiniteIndex Nat.zero → False :=
-  FiniteIndex.rec (motive := fun n _ => Nat.rec (motive := fun _ => Prop) False (fun _ _ => True) n)
-    True.intro (fun _ _ => True.intro)
-
-private def Covers : (n : Nat) → (FiniteIndex n → Prop) → Prop :=
-  Nat.rec (motive := fun n => (FiniteIndex n → Prop) → Prop) (fun _ => True)
-    (fun n _ p => And (p .zero) (∀ j : FiniteIndex n, p j.succ))
-
-private theorem of_covers {n : Nat} (i : FiniteIndex n) : ∀ p, Covers n p → p i :=
-  FiniteIndex.rec (motive := fun n i => ∀ p, Covers n p → p i)
-    (fun _ h => h.left) (fun _ _ _ h => h.right _) i
-
-/-- The function on `n + 1` indices with first value `b` and the later values given by `f`. -/
-def extend {B : Type w} {n : Nat} (b : B) (f : FiniteIndex n → B) (i : FiniteIndex n.succ) : B :=
-  FiniteIndex.rec (motive := fun m _ => (FiniteIndex m.pred → B) → B)
-    (fun _ => b) (fun j _ g => g j) i f
-
-/-- Finitely many choices can be made at once. -/
-theorem axisChoice (B : Type w) : ∀ n : Nat, AxisChoice (FiniteIndex n) B :=
-  Nat.rec (motive := fun n => AxisChoice (FiniteIndex n) B)
-    (fun _ _ => Exists.intro (fun i => False.elim (elimZero i))
-      (fun i => False.elim (elimZero i)))
-    (fun _ ih r h => Exists.elim (h .zero) (fun b hb =>
-      Exists.elim (ih (fun i => r i.succ) (fun i => h i.succ)) (fun f hf =>
-        Exists.intro (extend b f) (fun i =>
-          of_covers i (fun i => r i (extend b f i)) (And.intro hb hf)))))
-
-end FiniteIndex
-
-/-- Choices over `ι` can be made when `ι` is a retract of a type over which they can. -/
-theorem AxisChoice.of_retract {ι : Type v} {κ : Type x} {B : Type w} (h : AxisChoice κ B)
-    (enter : ι → κ) (back : κ → ι) (same : ∀ i, Eq (back (enter i)) i) : AxisChoice ι B :=
-  fun r hr => Exists.elim (h (fun k => r (back k)) (fun k => hr (back k))) (fun f hf =>
-    Exists.intro (fun i => f (enter i)) (fun i =>
-      Eq.subst (motive := fun j => r j (f (enter i))) (same i) (hf (enter i))))
 
 namespace AxisAffine
 
