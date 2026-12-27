@@ -92,7 +92,7 @@ def predict (j : RingJet2 FiniteRatio) (h : FiniteRatio) : FiniteRatio :=
 derivatives of `p` at `x`. -/
 theorem jet_equivalent (p : List FiniteRatio) (x : FiniteRatio) :
     RingJet2.Equivalent rationalRing (jet p x)
-      ⟨value p x, derivative Nat.zero.succ p x, derivative Nat.zero.succ.succ p x⟩ :=
+      ⟨value p x, derivativeAt Nat.zero.succ p x, derivativeAt Nat.zero.succ.succ p x⟩ :=
   RingJet2.aeval_const_add_eta rationalRingLaws p x
 
 private theorem predict_congr {a b : RingJet2 FiniteRatio}
@@ -117,11 +117,11 @@ theorem value_sub_predict_jet (p : List FiniteRatio) (x h : FiniteRatio) :
 `h³ J`. -/
 theorem value_sub_predict_jet_mem (p : List FiniteRatio) {x h : FiniteRatio}
     {J : RatioInterval}
-    (g : ∀ y, Mem y ⟨x, x.add h⟩ → Mem (derivative Nat.zero.succ.succ.succ p y) J) :
+    (g : ∀ y, Mem y ⟨x, x.add h⟩ → Mem (derivativeAt Nat.zero.succ.succ.succ p y) J) :
     Mem ((value p (x.add h)).sub (predict (jet p x) h))
       ((point (h.mul (h.mul h))).mul J) :=
   RatioInterval.mem_congr (equivalent_symm (value_sub_predict_jet p x h))
-    (RatioInterval.mem_mul (mem_point _) (quotient_mem _ p g))
+    (RatioInterval.mem_mul (RatioInterval.mem_point _) (quotient_mem _ p g))
 
 /-- For `x` and `x + h` in `I`, the value `p(x + h)` differs from the prediction of the jet of `p`
 at `x` by an element of `h³` times Horner's interval value of the third divided-power derivative
@@ -131,7 +131,8 @@ theorem value_sub_predict_jet_mem_horner (p : List FiniteRatio) {x h : FiniteRat
     Mem ((value p (x.add h)).sub (predict (jet p x) h))
       ((point (h.mul (h.mul h))).mul
         (horner (CoeffList.hasse ratios Nat.zero.succ.succ.succ p) I)) :=
-  value_sub_predict_jet_mem p (fun _ hy => value_mem_horner _ (mem_of_between hx hh hy))
+  value_sub_predict_jet_mem p (fun _ hy => value_mem_horner _
+    (RatioInterval.mem_of_between hx hh hy))
 
 end RatioPolynomial
 

@@ -124,4 +124,89 @@ theorem abs_le_twoPow (x : FiniteRatio) : Le x.abs (twoPow x.num.natAbs) :=
         (abs_of_nonneg (natDiv_nonneg n.succ x.denPred.succ)))) (small n.succ x.denPred.succ))
     x.num
 
+/-- A ratio that exceeds `y` by at most `K * 2 ^ -k` for every `k` is at most `y`. -/
+theorem le_of_forall_dyadic {x y K : FiniteRatio}
+    (h : ∀ k, Le x (y.add (K.mul (dyadic k)))) : Le x y :=
+  (lt_or_le y x).elim
+    (fun gap =>
+      let s := K.num.natAbs
+      let m := (x.sub y).denPred
+      let k := m.succ.add s
+      have small : Le (dyadic m) (x.sub y) :=
+        dyadic_le_of_pos (sub_pos_iff.mpr gap)
+      have bound : Le (x.sub y) (dyadic m.succ) :=
+        le_trans (sub_le_iff_le_add.mpr (h k))
+          (le_trans
+            (mul_le_mul_of_nonneg_right
+              (le_of_lt (dyadic_pos k))
+              (le_trans (le_abs_self K) (abs_le_twoPow K)))
+            (le_of_equivalent (twoPow_mul_dyadic s m.succ)))
+      False.elim (Nat.lt_irrefl m
+        (dyadic_le_iff.mp (le_trans small bound))))
+    (fun done => done)
+
+/-- The least natural number `s` with `x ≤ 2 ^ s`, by counting up. The search never goes beyond the
+absolute value of the numerator. -/
+def leastExponent (x : FiniteRatio) : Nat :=
+  Nat.rec (motive := fun _ => Nat) Nat.zero
+    (fun j s => Int.rec (motive := fun _ => Nat) (fun _ => s) (fun _ => j.succ)
+      ((twoPow s).sub x).num) x.num.natAbs
+
+private theorem le_or_not_by_sign (x y : FiniteRatio) (a b : Nat) :
+    let pick := Int.rec (motive := fun _ => Nat) (fun _ => a) (fun _ => b) (y.sub x).num
+    Or (And (Eq pick a) (Le x y)) (And (Eq pick b) (Not (Le x y))) :=
+  Int.rec (motive := fun t => (Le x y → Int.NonNeg t) → (Int.NonNeg t → Le x y) →
+      let pick := Int.rec (motive := fun _ => Nat) (fun _ => a) (fun _ => b) t
+      Or (And (Eq pick a) (Le x y)) (And (Eq pick b) (Not (Le x y))))
+    (fun n _ back => Or.inl (And.intro rfl (back (Int.NonNeg.mk n))))
+    (fun _ go _ => Or.inr (And.intro rfl (fun h =>
+      (Int.nonneg_def.mp (go h)).elim (fun _ e => Int.noConfusion e))))
+    (y.sub x).num (fun h => zero_le_iff_num_nonneg.mp (sub_nonneg_iff.mpr h))
+    (fun h => sub_nonneg_iff.mp (zero_le_iff_num_nonneg.mpr h))
+
+private theorem leastExponent_search (x : FiniteRatio) (n : Nat) :
+    let s := Nat.rec (motive := fun _ => Nat) Nat.zero
+      (fun j s => Int.rec (motive := fun _ => Nat) (fun _ => s) (fun _ => j.succ)
+        ((twoPow s).sub x).num) n
+    And (Or (Le x (twoPow s)) (Eq s n)) (∀ i, Nat.lt i s → Not (Le x (twoPow i))) :=
+  Nat.rec (motive := fun n =>
+      let s := Nat.rec (motive := fun _ => Nat) Nat.zero
+        (fun j s => Int.rec (motive := fun _ => Nat) (fun _ => s) (fun _ => j.succ)
+          ((twoPow s).sub x).num) n
+      And (Or (Le x (twoPow s)) (Eq s n)) (∀ i, Nat.lt i s → Not (Le x (twoPow i))))
+    (And.intro (Or.inr rfl) (fun i h => False.elim (Nat.not_succ_le_zero i h)))
+    (fun n ih =>
+      let s := Nat.rec (motive := fun _ => Nat) Nat.zero
+        (fun j s => Int.rec (motive := fun _ => Nat) (fun _ => s) (fun _ => j.succ)
+          ((twoPow s).sub x).num) n
+      let P := fun t : Nat =>
+        And (Or (Le x (twoPow t)) (Eq t n.succ)) (∀ i, Nat.lt i t → Not (Le x (twoPow i)))
+      (le_or_not_by_sign x (twoPow s) s n.succ).elim
+        (fun done => Eq.subst (motive := P) done.left.symm
+          (And.intro (Or.inl done.right) ih.right))
+        (fun more =>
+          have here : Eq s n := ih.left.elim (fun h => False.elim (more.right h)) (fun e => e)
+          Eq.subst (motive := P) more.left.symm (And.intro (Or.inr rfl) (fun i hi =>
+            (Nat.lt_or_eq_of_le (Nat.le_of_lt_succ hi)).elim
+              (fun l => ih.right i (Eq.subst (motive := fun t => Nat.lt i t) here.symm l))
+              (fun e => Eq.subst (motive := fun t => Not (Le x (twoPow t)))
+                (here.trans e.symm) more.right))))) n
+
+/-- The least exponent of `x` satisfies `x ≤ 2 ^ s`. -/
+theorem le_twoPow_leastExponent (x : FiniteRatio) : Le x (twoPow (leastExponent x)) :=
+  (leastExponent_search x x.num.natAbs).left.elim (fun h => h)
+    (fun e => Eq.subst (motive := fun t => Le x (twoPow t)) e.symm
+      (le_trans (le_abs_self x) (abs_le_twoPow x)))
+
+/-- No exponent below the least exponent of `x` satisfies `x ≤ 2 ^ i`. -/
+theorem not_le_twoPow_of_lt_leastExponent (x : FiniteRatio) {i : Nat}
+    (h : Nat.lt i (leastExponent x)) : Not (Le x (twoPow i)) :=
+  (leastExponent_search x x.num.natAbs).right i h
+
+/-- If `x ≤ 2 ^ s`, the least exponent of `x` is at most `s`. -/
+theorem leastExponent_le {x : FiniteRatio} {s : Nat} (h : Le x (twoPow s)) :
+    Nat.le (leastExponent x) s :=
+  (Nat.lt_or_ge s (leastExponent x)).elim
+    (fun l => False.elim (not_le_twoPow_of_lt_leastExponent x l h)) (fun l => l)
+
 end Omega.FiniteRatio

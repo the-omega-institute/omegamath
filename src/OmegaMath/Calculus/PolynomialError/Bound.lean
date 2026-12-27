@@ -37,7 +37,7 @@ def value (p : List FiniteRatio) (x : FiniteRatio) : FiniteRatio := eval ratios 
 
 /-- The value at `x` of the divided-power derivative of `p` of order `n`, which is the ordinary
 derivative of order `n` divided by `n!`. -/
-def derivative (n : Nat) (p : List FiniteRatio) (x : FiniteRatio) : FiniteRatio :=
+def derivativeAt (n : Nat) (p : List FiniteRatio) (x : FiniteRatio) : FiniteRatio :=
   eval ratios (hasse ratios n p) x
 
 /-- The error of the Taylor polynomial of `p` at `x` with terms below degree `n`, at the step `h`,
@@ -47,15 +47,15 @@ def quotient (n : Nat) (p : List FiniteRatio) (x h : FiniteRatio) : FiniteRatio 
 
 /-- The Taylor polynomial of `p` at `x` with the terms below degree `n`, at the step `h`. -/
 def taylorSum (n : Nat) (p : List FiniteRatio) (x h : FiniteRatio) : FiniteRatio :=
-  ratios.sum (fun k => (derivative k p x).mul (ratios.pow h k)) n
+  ratios.sum (fun k => (derivativeAt k p x).mul (ratios.pow h k)) n
 
 /-- The polynomial whose coefficients are the absolute values of those of `p`. -/
 def absolute (p : List FiniteRatio) : List FiniteRatio :=
   List.rec (motive := fun _ => List FiniteRatio) List.nil (fun a _ rest => List.cons a.abs rest) p
 
 /-- Derivatives at equal points are equal. -/
-theorem derivative_congr (n : Nat) (p : List FiniteRatio) {x y : FiniteRatio}
-    (h : Equivalent x y) : Equivalent (derivative n p x) (derivative n p y) :=
+theorem derivativeAt_congr (n : Nat) (p : List FiniteRatio) {x y : FiniteRatio}
+    (h : Equivalent x y) : Equivalent (derivativeAt n p x) (derivativeAt n p y) :=
   CoeffList.aeval_congr ratiosLaws ratiosLaws (ratios.isHom_id ratiosLaws)
     (fun k => ratiosLaws.refl (coeff ratios (hasse ratios n p) k)) h
 
@@ -66,8 +66,8 @@ theorem value_congr (p : List FiniteRatio) {x y : FiniteRatio}
     (fun k => ratiosLaws.refl (coeff ratios p k)) h
 
 /-- The derivative of order zero is the value. -/
-theorem derivative_zero (p : List FiniteRatio) (x : FiniteRatio) :
-    Equivalent (derivative Nat.zero p x) (value p x) :=
+theorem derivativeAt_zero (p : List FiniteRatio) (x : FiniteRatio) :
+    Equivalent (derivativeAt Nat.zero p x) (value p x) :=
   CoeffList.aeval_congr ratiosLaws ratiosLaws (ratios.isHom_id ratiosLaws)
     (CoeffList.hasse_zero ratiosLaws p) (FiniteRatio.equivalent_refl x)
 
@@ -150,8 +150,8 @@ theorem dominated_absolute (p : List FiniteRatio) : Dominated p (absolute p) :=
 
 /-- The derivative of order `n` at a point with `|x| ≤ X` has absolute value at most the
 derivative of order `n` at `X` of the polynomial with the absolute values of the coefficients. -/
-theorem abs_derivative_le (n : Nat) (p : List FiniteRatio) {x X : FiniteRatio}
-    (hx : Le x.abs X) : Le (derivative n p x).abs (derivative n (absolute p) X) :=
+theorem abs_derivativeAt_le (n : Nat) (p : List FiniteRatio) {x X : FiniteRatio}
+    (hx : Le x.abs X) : Le (derivativeAt n p x).abs (derivativeAt n (absolute p) X) :=
   abs_value_le ((dominated_absolute p).hasse n) hx
 
 /-- The coefficients of `p(x + X)` are dominated by those of the polynomial with absolute values
@@ -159,11 +159,11 @@ at any bound of `|x|`. -/
 theorem dominated_taylor (p : List FiniteRatio) {x X : FiniteRatio} (hx : Le x.abs X) :
     Dominated (taylor ratios (fun a => a) x p) (taylor ratios (fun a => a) X (absolute p)) :=
   have read (q : List FiniteRatio) (y : FiniteRatio) (k : Nat) :
-      Equivalent (derivative k q y) (coeff ratios (taylor ratios (fun a => a) y q) k) :=
+      Equivalent (derivativeAt k q y) (coeff ratios (taylor ratios (fun a => a) y q) k) :=
     FiniteRatio.equivalent_symm
       (CoeffList.coeff_taylor ratiosLaws ratiosLaws (ratios.isHom_id ratiosLaws) y q k)
   fun k => FiniteRatio.le_congr (FiniteRatio.abs_congr (read p x k)) (read (absolute p) X k)
-    (abs_derivative_le k p hx)
+    (abs_derivativeAt_le k p hx)
 
 /-- An explicit bound of the Taylor quotient: if `|x| ≤ X` and `|h| ≤ H`, its absolute value is
 at most the Taylor quotient at `X` and `H` of the polynomial with the absolute values of the

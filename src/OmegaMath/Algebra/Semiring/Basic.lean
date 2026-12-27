@@ -281,6 +281,23 @@ theorem add_nsmul (m n : Nat) (a : A) :
     (fun n ih => law.trans (law.add_right ih a)
       (law.add_assoc (R.nsmul m a) (R.nsmul n a) a)) n
 
+/-- A natural multiple of a sum is the sum of the multiples. -/
+theorem nsmul_add (n : Nat) (a b : A) :
+    R.eqv (R.nsmul n (R.add a b)) (R.add (R.nsmul n a) (R.nsmul n b)) :=
+  Nat.rec (motive := fun n =>
+      R.eqv (R.nsmul n (R.add a b)) (R.add (R.nsmul n a) (R.nsmul n b)))
+    (law.symm (law.add_zero R.zero))
+    (fun n ih => law.trans (law.add_right ih (R.add a b))
+      (law.add_add_add_comm (R.nsmul n a) (R.nsmul n b) a b)) n
+
+/-- A natural multiple of a product is the product with the multiple of the right factor. -/
+theorem nsmul_mul_right (n : Nat) (c a : A) :
+    R.eqv (R.nsmul n (R.mul c a)) (R.mul c (R.nsmul n a)) :=
+  Nat.rec (motive := fun n => R.eqv (R.nsmul n (R.mul c a)) (R.mul c (R.nsmul n a)))
+    (law.symm (law.mul_zero c))
+    (fun n ih => law.trans (law.add_right ih (R.mul c a))
+      (law.symm (law.mul_add c (R.nsmul n a) a))) n
+
 end Laws
 
 /-! ### Homomorphisms -/

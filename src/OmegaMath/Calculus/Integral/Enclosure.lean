@@ -210,9 +210,11 @@ theorem abs_width_enclosure_eq_factor (F : IntervalMap D) {a b M : FiniteRatio} 
 /-! ### The integral as a stream -/
 
 /-- A level from which on the enclosures of the integral of `F` from `a` to `b` have width at most
-`ε`, computed from the rate of `F`. -/
+`ε`: the least `n` for which the length `(b - a) / 2 ^ n` of the pieces is at most the width that
+the rate of `F` gives for `ε / (b - a + 1)`. -/
 def level (F : Extension D) (a b ε : FiniteRatio) : Nat :=
-  ((b.sub a).mul (F.precision (ε.mul ((b.sub a).add one).inv)).inv).num.natAbs
+  FiniteRatio.leastExponent
+    ((b.sub a).mul (F.precision (ε.mul ((b.sub a).add one).inv)).inv)
 
 /-- The integral of the interval extension `F` from `a` to `b`: the sequence of its enclosures, read
 at computed levels at which the width is at most `2 ^ -k`. -/
@@ -235,7 +237,7 @@ theorem modulus_enclosure (F : Extension D) {a b : FiniteRatio} (hab : Le a b)
     have hδ : Lt zero δ := F.precision_pos w hw
     have hd : Le zero (dyadic k) := FiniteRatio.le_of_lt (FiniteRatio.dyadic_pos k)
     have big : Le (x.mul δ.inv) (twoPow (level F a b ε)) :=
-      FiniteRatio.le_trans (FiniteRatio.le_abs_self _) (FiniteRatio.abs_le_twoPow _)
+      FiniteRatio.le_twoPow_leastExponent _
     have unit : Le ((twoPow (level F a b ε)).mul (dyadic k)) one :=
       FiniteRatio.le_trans
         (FiniteRatio.mul_le_mul_of_nonneg_left
@@ -273,9 +275,10 @@ theorem isDyadic_integral (F : Extension D) {a b : FiniteRatio} (hab : Le a b)
   RatioInterval.Sequence.isDyadic_sample_of_modulus (ordered_enclosure F.map.toFun a b)
     (nested_enclosure F.map hab hD) (modulus_enclosure F hab hD)
 
-/-- The shift of the levels that belongs to the factor `M`: an exponent `s` with
-`2 ^ s ≥ M (b - a)²`. -/
-def factorShift (M a b : FiniteRatio) : Nat := (M.mul ((b.sub a).mul (b.sub a))).num.natAbs
+/-- The shift of the levels that belongs to the factor `M`: the least exponent `s`
+with `2 ^ s ≥ M (b - a)²`. -/
+def factorShift (M a b : FiniteRatio) : Nat :=
+  FiniteRatio.leastExponent (M.mul ((b.sub a).mul (b.sub a)))
 
 /-- If every value is at most `M` times as wide as the input, the enclosures of the integral from
 `a` to `b`, read `s` levels later with `2 ^ s ≥ M (b - a)²`, are ordered, nested and of width at
@@ -296,6 +299,6 @@ theorem isDyadic_enclosure_of_factor (F : IntervalMap D) {a b M : FiniteRatio} (
 /-- The shift computed from the factor `M` and the endpoints is large enough. -/
 theorem le_twoPow_factorShift (M a b : FiniteRatio) :
     Le (M.mul ((b.sub a).mul (b.sub a))) (twoPow (factorShift M a b)) :=
-  FiniteRatio.le_trans (FiniteRatio.le_abs_self _) (FiniteRatio.abs_le_twoPow _)
+  FiniteRatio.le_twoPow_leastExponent _
 
 end Omega.Integral

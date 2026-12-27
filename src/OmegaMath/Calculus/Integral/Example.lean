@@ -48,16 +48,26 @@ theorem horner_identity {I : RatioInterval} (o : Ordered I) : Same (horner ident
 `(b - a)² / 2 ^ n`. The bound `M (b - a)² / 2 ^ n` is therefore attained, with `M = 1`, at every
 level and for all endpoints. -/
 theorem width_identity {a b : FiniteRatio} (h : Le a b) (n : Nat) :
-    And (Equivalent (factor identity ⟨a, b⟩) one)
+    And (Equivalent (RatioPolynomial.slopeBound identity ⟨a, b⟩) one)
       (Equivalent (enclosure (horner identity) a b n).width.abs
-        (((factor identity ⟨a, b⟩).mul ((b.sub a).mul (b.sub a))).mul (dyadic n))) :=
-  let M := factor identity ⟨a, b⟩
+        (((RatioPolynomial.slopeBound identity ⟨a, b⟩).mul ((b.sub a).mul (b.sub a))).mul (dyadic n))) :=
+  let M := RatioPolynomial.slopeBound identity ⟨a, b⟩
+  let K : RatioInterval := ⟨a, b⟩
+  have inner : Equivalent (horner (.cons one .nil) K).magnitude one :=
+    have e : Same (horner (.cons one .nil) K) (point one) :=
+      same_trans (RatioInterval.add_comm _ _) (same_trans (RatioInterval.add_congr
+        (same_trans (RatioInterval.mul_comm _ _) (RatioInterval.zero_mul K)) (same_refl _))
+        (RatioInterval.zero_add _))
+    have abs_one := FiniteRatio.abs_of_nonneg FiniteRatio.zero_le_one
+    equivalent_trans (FiniteRatio.max_congr
+        (equivalent_trans (FiniteRatio.abs_congr e.left) abs_one)
+        (equivalent_trans (FiniteRatio.abs_congr e.right) abs_one)) (equivalent_refl one)
   have unit : Equivalent M one :=
     RatioPolynomial.ratiosLaws.trans
-      (RatioPolynomial.derivative_congr Nat.one (RatioPolynomial.absolute identity)
-        (equivalent_refl _))
-      (RatioPolynomial.ratiosLaws.add_of_right_zero _
-        (RatioPolynomial.ratiosLaws.mul_of_right_zero _ (equivalent_refl zero)))
+      (RatioPolynomial.ratiosLaws.add_of_left_zero
+        (RatioPolynomial.ratiosLaws.mul_of_right_zero _
+          (RatioPolynomial.ratiosLaws.add_of_left_zero
+            (RatioPolynomial.ratiosLaws.mul_of_right_zero _ (equivalent_refl zero)) _)) _) inner
   And.intro unit (abs_width_enclosure_eq_factor (polynomialMap identity ⟨a, b⟩) h
     (RatioInterval.inside_refl _) (fun _ o _ =>
       have e := horner_identity o

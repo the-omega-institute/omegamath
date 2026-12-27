@@ -84,13 +84,13 @@ theorem hasse_antiderivative (p : List FiniteRatio) :
           (fun m => ratios.nsmul m (coeff ratios (antiderivative p) i.succ))
           (binomial_one_right i.succ)))
         (equivalent_trans (ratiosLaws.nsmul_congr i.succ ((coeff_antiderivative p).right i))
-          (equivalent_trans (CoeffList.nsmul_mul_right ratiosLaws i.succ c u)
+          (equivalent_trans (ratiosLaws.nsmul_mul_right i.succ c u)
             (equivalent_trans (FiniteRatio.mul_congr (equivalent_refl c) (nsmul_natDiv i))
               (ratiosLaws.mul_one c)))))
 
 /-- The derivative of the termwise antiderivative of `p` at `x` is `p(x)`. -/
-theorem derivative_antiderivative (p : List FiniteRatio) (x : FiniteRatio) :
-    Equivalent (derivative Nat.one (antiderivative p) x) (value p x) :=
+theorem derivativeAt_antiderivative (p : List FiniteRatio) (x : FiniteRatio) :
+    Equivalent (derivativeAt Nat.one (antiderivative p) x) (value p x) :=
   CoeffList.aeval_congr ratiosLaws ratiosLaws (ratios.isHom_id ratiosLaws)
     (hasse_antiderivative p) (equivalent_refl x)
 

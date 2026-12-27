@@ -78,7 +78,7 @@ private theorem pieceLength_multiple {a b u : FiniteRatio} {m : Nat}
     (equivalent_trans (FiniteRatio.mul_comm _ _)
       (equivalent_symm (equivalent_trans
         (ratiosLaws.nsmul_congr m (FiniteRatio.mul_comm u (dyadic n)))
-        (CoeffList.nsmul_mul_right ratiosLaws m (dyadic n) u))))
+        (ratiosLaws.nsmul_mul_right m (dyadic n) u))))
 
 private theorem parts_inside (F : IntervalMap D) {a b u : FiniteRatio} {m : Nat} (hab : Le a b)
     (hD : Inside ⟨a, b⟩ D) (hu : Le zero u) (h : Equivalent (b.sub a) (ratios.nsmul m u))

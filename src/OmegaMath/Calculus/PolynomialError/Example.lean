@@ -6,7 +6,7 @@ module
 prelude
 import all OmegaInit.Prelude
 public import OmegaMath.Calculus.PolynomialError.Jet
-public import OmegaMath.Data.FiniteRatio.NatDiv
+public import OmegaMath.Calculus.PolynomialError.Stream
 
 /-!
 Omega original.
@@ -71,7 +71,7 @@ theorem increment_example :
 `h² p^[2](I)` is `[3/4, 9/8]`, and it contains the error. -/
 theorem tangent_example :
     let deviation := ((value cubic (one.add half)).sub (value cubic one)).sub
-      (half.mul (derivative Nat.zero.succ cubic one))
+      (half.mul (derivativeAt Nat.zero.succ cubic one))
     let enclosure := (RatioInterval.point (half.mul half)).mul
       (powerSum (hasse ratios Nat.zero.succ.succ cubic) interval)
     And (Equivalent deviation (natDiv (three.add (two.mul two)) eight))
@@ -112,5 +112,26 @@ theorem horner_example :
     FiniteRatio.lt_irrefl zero (FiniteRatio.lt_of_le_of_lt low
       (FiniteRatio.lt_congr (FiniteRatio.equivalent_refl _) FiniteRatio.neg_zero
         (FiniteRatio.neg_lt_neg FiniteRatio.zero_lt_one)))))
+
+/-- On `[0, 1]` the slope bound of `X - X²` is `2`, while the first derivative at `1` of the
+polynomial `X + X²` with the absolute values of the coefficients is `3`. -/
+theorem slope_example :
+    And (Equivalent (slopeBound parabola unit) (natDiv two Nat.one))
+      (Equivalent (derivativeAt Nat.zero.succ (absolute parabola) one) (natDiv three Nat.one)) :=
+  And.intro rfl rfl
+
+/-- The slope bound of `1 - 2 X + X³` on `[1, 3/2]` is `11/2`; for a sequence that starts with this
+interval the values are read at most three levels later. -/
+theorem shift_example :
+    And (Equivalent (slopeBound cubic interval) (natDiv eleven two))
+      (∀ I : Nat → RatioInterval, Eq (I Nat.zero) interval →
+        Nat.le (evaluationShift cubic I) three) :=
+  have slope : Equivalent (slopeBound cubic interval) (natDiv eleven two) := rfl
+  have small : Le (natDiv eleven two) (FiniteRatio.twoPow three) :=
+    (FiniteRatio.natDiv_le_iff (Nat.zero_lt_succ _) Nat.zero_lt_one).mpr
+      (Nat.le_of_ble_eq_true rfl)
+  And.intro slope (fun _ h => FiniteRatio.leastExponent_le
+    (Eq.subst (motive := fun K => Le (slopeBound cubic K) (FiniteRatio.twoPow three)) h.symm
+      (FiniteRatio.le_trans (FiniteRatio.le_of_equivalent slope) small)))
 
 end Omega.RatioPolynomial.Example

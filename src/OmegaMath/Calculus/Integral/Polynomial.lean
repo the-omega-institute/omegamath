@@ -29,7 +29,7 @@ open FiniteRatio (equivalent_refl)
 
 private theorem le_of_mem {I : Nat → RatioInterval} (h : IsDyadic I) {x y : FiniteRatio}
     (hx : ∀ k, Mem x (I k)) (hy : ∀ k, Mem y (I k)) : Le x y :=
-  RatioPolynomial.le_of_forall_dyadic (K := one) (fun k =>
+  FiniteRatio.le_of_forall_dyadic (K := one) (fun k =>
     have p := (mem_iff_of_ordered (h.ordered k)).mp (hx k)
     have q := (mem_iff_of_ordered (h.ordered k)).mp (hy k)
     have w : Le ((I k).upper.sub (I k).lower) (one.mul (dyadic k)) :=
@@ -52,7 +52,7 @@ open FiniteRatio (Le Lt Equivalent zero one dyadic twoPow)
 open FiniteRatio (equivalent_refl equivalent_symm equivalent_trans)
 open RatioInterval (Mem Inside Ordered point magnitude)
 open RatioInterval.Sequence (IsDyadic Nested sample shift)
-open RatioPolynomial (value derivative absolute horner powerSum antiderivative)
+open RatioPolynomial (value derivativeAt horner slopeBound antiderivative)
 
 /-! ### Increments of an antiderivative -/
 
@@ -61,14 +61,14 @@ open RatioPolynomial (value derivative absolute horner powerSum antiderivative)
 then contains the increment of `Q` over these pieces. The length may have either sign. -/
 theorem increment_mem_pieces (Q : List FiniteRatio) (F : RatioInterval → RatioInterval)
     (a ℓ : FiniteRatio) (N : Nat) (h : ∀ i, Nat.lt i N → ∀ y, Mem y (cell a ℓ i) →
-      Mem (derivative Nat.one Q y) (F (cell a ℓ i))) :
+      Mem (derivativeAt Nat.one Q y) (F (cell a ℓ i))) :
     Mem ((value Q (node a ℓ N)).sub (value Q a)) (pieces F a ℓ N) :=
   Nat.rec (motive := fun N => (∀ i, Nat.lt i N → ∀ y, Mem y (cell a ℓ i) →
-      Mem (derivative Nat.one Q y) (F (cell a ℓ i))) →
+      Mem (derivativeAt Nat.one Q y) (F (cell a ℓ i))) →
       Mem ((value Q (node a ℓ N)).sub (value Q a)) (pieces F a ℓ N))
     (fun _ => RatioInterval.mem_congr (equivalent_symm (equivalent_trans
       (FiniteRatio.add_congr (RatioPolynomial.value_congr Q (node_zero a ℓ)) (equivalent_refl _))
-      (FiniteRatio.sub_self (value Q a)))) (RatioPolynomial.mem_point zero))
+      (FiniteRatio.sub_self (value Q a)))) (RatioInterval.mem_point zero))
     (fun N ih h =>
       let x := node a ℓ N
       have stop : Equivalent (x.add ℓ) (node a ℓ N.succ) :=
@@ -82,7 +82,7 @@ theorem increment_mem_pieces (Q : List FiniteRatio) (F : RatioInterval → Ratio
               (RatioInterval.mem_of_same (And.intro (equivalent_refl x) stop) hy)))
       RatioInterval.mem_congr
         (equivalent_trans (rationalRingLaws.add_comm _ _) (FiniteRatio.sub_add_sub_cancel _ _ _))
-        (RatioPolynomial.mem_add_of_ordered (ordered_pieces F a ℓ N)
+        (RatioInterval.mem_add_of_ordered (ordered_pieces F a ℓ N)
           (RatioInterval.ordered_mul _ _) (ih (fun i l => h i (Nat.le_succ_of_le l))) last)) N h
 
 /-- Let `Q` be a polynomial and `F` any map of intervals whose value at a piece of level `n`
@@ -91,7 +91,7 @@ integral of `F` from `a` to `b` then contains `Q(b) - Q(a)`, also for `b < a`. -
 theorem increment_mem_enclosure (Q : List FiniteRatio) (F : RatioInterval → RatioInterval)
     (a b : FiniteRatio) (n : Nat) (h : ∀ i, Nat.lt i (Nat.one.succ.pow n) → ∀ y,
       Mem y (cell a (pieceLength a b n) i) →
-      Mem (derivative Nat.one Q y) (F (cell a (pieceLength a b n) i))) :
+      Mem (derivativeAt Nat.one Q y) (F (cell a (pieceLength a b n) i))) :
     Mem ((value Q b).sub (value Q a)) (enclosure F a b n) :=
   RatioInterval.mem_congr (FiniteRatio.add_congr
       (RatioPolynomial.value_congr Q (node_pieceLength a b n)) (equivalent_refl _))
@@ -104,7 +104,7 @@ theorem antiderivative_mem_enclosure (p : List FiniteRatio) {F : RatioInterval �
     (h : ∀ I y, Mem y I → Mem (value p y) (F I)) (a b : FiniteRatio) (n : Nat) :
     Mem ((value (antiderivative p) b).sub (value (antiderivative p) a)) (enclosure F a b n) :=
   increment_mem_enclosure (antiderivative p) F a b n (fun _ _ y hy => RatioInterval.mem_congr
-    (equivalent_symm (RatioPolynomial.derivative_antiderivative p y)) (h _ y hy))
+    (equivalent_symm (RatioPolynomial.derivativeAt_antiderivative p y)) (h _ y hy))
 
 /-- Let `p` be a polynomial, `Q` its termwise antiderivative and `F` a monotone interval map whose
 value at `[x, x]` contains `p(x)` for every rational point `x` of `[a, b]`. Every enclosure of the
@@ -123,7 +123,7 @@ theorem antiderivative_mem_enclosure_of_points (p : List FiniteRatio) {D : Ratio
     have small : Inside (point y) I := here
     have oy : Ordered (point y) := FiniteRatio.le_refl y
     RatioInterval.mem_congr
-      (equivalent_symm (RatioPolynomial.derivative_antiderivative p y))
+      (equivalent_symm (RatioPolynomial.derivativeAt_antiderivative p y))
       (RatioInterval.mem_of_inside
         (F.ordered (point y) oy (RatioInterval.inside_trans small hI))
         (F.inside (point y) I oy small hI)
@@ -152,37 +152,27 @@ def polynomialMap (p : List FiniteRatio) (D : RatioInterval) : IntervalMap D whe
   ordered I _ _ := RatioPolynomial.ordered_horner p I
   inside _ _ o h _ := RatioPolynomial.horner_inside p o h
 
-/-- The factor `M` of `p` on `D`: the first derivative, at the largest absolute value of a point of
-`D`, of the polynomial with the absolute values of the coefficients of `p`. -/
-def factor (p : List FiniteRatio) (D : RatioInterval) : FiniteRatio :=
-  derivative Nat.one (absolute p) (magnitude D)
-
-/-- The factor of a polynomial is nonnegative. -/
-theorem factor_nonneg (p : List FiniteRatio) (D : RatioInterval) : Le zero (factor p D) :=
-  FiniteRatio.le_trans (FiniteRatio.abs_nonneg _)
-    (RatioPolynomial.abs_derivative_le Nat.one p (x := D.lower) (FiniteRatio.le_max_left _ _))
-
 /-- On ordered intervals inside `D` Horner's value of `p` is at most `M` times as wide as the input,
-where `M` is the factor of `p` on `D`. -/
-theorem width_horner_le_factor (p : List FiniteRatio) (D : RatioInterval) (I : RatioInterval)
+where `M` is the slope bound of `p` on `D`. -/
+theorem width_horner_le_slopeBound (p : List FiniteRatio) (D : RatioInterval) (I : RatioInterval)
     (o : Ordered I) (h : Inside I D) :
-    Le (horner p I).width ((factor p D).mul I.width) :=
+    Le (horner p I).width ((slopeBound p D).mul I.width) :=
   FiniteRatio.le_trans (FiniteRatio.le_abs_self _)
-    (FiniteRatio.le_trans
-      (RatioPolynomial.abs_width_horner_le p (RatioInterval.magnitude_le_of_inside o h))
-      (FiniteRatio.le_of_equivalent (equivalent_trans (FiniteRatio.mul_comm _ _)
-        (FiniteRatio.mul_congr (equivalent_refl _)
-          (FiniteRatio.abs_of_nonneg (FiniteRatio.sub_nonneg_iff.mpr o))))))
+    (FiniteRatio.le_trans (RatioPolynomial.abs_width_horner_le p o h)
+      (FiniteRatio.le_of_equivalent (FiniteRatio.mul_congr (equivalent_refl _)
+        (FiniteRatio.abs_of_nonneg (FiniteRatio.sub_nonneg_iff.mpr o)))))
 
 /-- The polynomial `p` as an interval extension on `D`, by Horner's rule. -/
 def polynomialExtension (p : List FiniteRatio) (D : RatioInterval) : Extension D :=
-  Extension.ofFactor (polynomialMap p D) (factor p D) (factor_nonneg p D)
-    (width_horner_le_factor p D)
+  Extension.ofFactor (polynomialMap p D) (slopeBound p D)
+    (RatioPolynomial.slopeBound_nonneg p D)
+    (width_horner_le_slopeBound p D)
 
 /-- The integral of the polynomial `p` from `a` to `b`: Horner's enclosures, read `s` levels later
-with `2 ^ s ≥ M (b - a)²` computed from the coefficients and the endpoints. -/
+where `s` is the least exponent with `2 ^ s ≥ M (b - a)²` for the slope bound `M` of `p` on
+`[a, b]`. -/
 def polynomialIntegral (p : List FiniteRatio) (a b : FiniteRatio) : Nat → RatioInterval :=
-  sample (shift (factorShift (factor p ⟨a, b⟩) a b)) (enclosure (horner p) a b)
+  sample (shift (factorShift (slopeBound p ⟨a, b⟩) a b)) (enclosure (horner p) a b)
 
 /-- The enclosures of the integral of a polynomial are nested: level `n + 1`, and every later level,
 lies inside level `n`. -/
@@ -191,14 +181,12 @@ theorem nested_enclosure_horner (p : List FiniteRatio) {a b : FiniteRatio} (h : 
   nested_enclosure (polynomialMap p ⟨a, b⟩) h (RatioInterval.inside_refl _)
 
 /-- The level-`n` enclosure of the integral of a polynomial `p` from `a` to `b` has width at most
-`M (b - a)² / 2 ^ n`, where `M` is the first derivative, at `max |a| |b|`, of the polynomial with
-the absolute values of the coefficients of `p`. -/
+`M (b - a)² / 2 ^ n`, where `M` is the slope bound of `p` on `[a, b]`. -/
 theorem abs_width_enclosure_horner_le (p : List FiniteRatio) {a b : FiniteRatio} (h : Le a b)
     (n : Nat) : Le (enclosure (horner p) a b n).width.abs
-      (((derivative Nat.one (absolute p) (FiniteRatio.max a.abs b.abs)).mul
-        ((b.sub a).mul (b.sub a))).mul (dyadic n)) :=
+      (((slopeBound p ⟨a, b⟩).mul ((b.sub a).mul (b.sub a))).mul (dyadic n)) :=
   abs_width_enclosure_le_factor (polynomialMap p ⟨a, b⟩) h (RatioInterval.inside_refl _)
-    (width_horner_le_factor p ⟨a, b⟩) n
+    (width_horner_le_slopeBound p ⟨a, b⟩) n
 
 /-- Every enclosure of the integral of a polynomial `p` from `a` to `b` contains `Q(b) - Q(a)` for
 the termwise antiderivative `Q` of `p`. -/
@@ -212,7 +200,7 @@ rational intervals of width at most `2 ^ -k`. -/
 theorem isDyadic_polynomialIntegral (p : List FiniteRatio) {a b : FiniteRatio} (h : Le a b) :
     IsDyadic (polynomialIntegral p a b) :=
   isDyadic_enclosure_of_factor (polynomialMap p ⟨a, b⟩) h (RatioInterval.inside_refl _)
-    (width_horner_le_factor p ⟨a, b⟩) (le_twoPow_factorShift _ a b)
+    (width_horner_le_slopeBound p ⟨a, b⟩) (le_twoPow_factorShift _ a b)
 
 /-- A rational number lies in all intervals of the integral of `p` from `a` to `b` exactly when it
 is `Q(b) - Q(a)` for the termwise antiderivative `Q` of `p`. -/
