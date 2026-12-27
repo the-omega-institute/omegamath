@@ -12,11 +12,18 @@ pub fn asset_identity(tag: bool, source: bool, preview: bool, digests: bool,
     tag && source && preview && digests && draft == expected_draft
 }
 
-pub fn allowed_dispatch(promoting: bool, dev: bool, candidate_ref: bool, same_source: bool)
+pub fn allowed_dispatch(promoting: bool, dev: bool, main: bool, same_source: bool)
     -> (ok: bool)
-    ensures ok == (if promoting { candidate_ref && same_source } else { dev }),
+    ensures ok == (if promoting { main && same_source } else { dev }),
 {
-    if promoting { candidate_ref && same_source } else { dev }
+    if promoting { main && same_source } else { dev }
+}
+
+pub fn allowed_tag(promoting: bool, stable_tag: bool, rc_tag: bool, test_tag: bool, candidate_rc: bool)
+    -> (ok: bool)
+    ensures ok == (if promoting { stable_tag && candidate_rc } else { rc_tag || test_tag }),
+{
+    if promoting { stable_tag && candidate_rc } else { rc_tag || test_tag }
 }
 
 pub fn admitted_run(repository: bool, exact_attempt: bool, dev_source: bool,
@@ -64,7 +71,7 @@ struct Input<'a> {
 #[cfg(not(verus_keep_ghost))]
 type Assets = BTreeMap<String, String>;
 
-// verus-boundary 3e86a77442ccb9ea74e0139f3b2b4ccbec3ecf5d7581e8b35c875e76b13fe152 Reads dispatch inputs, the source commit and pinned Lake metadata through Git.
+// verus-boundary 4c2b89542fec2958c3c6e65f799d4ee0ee90e321d0415c6b351e3214d0d8ec3c Reads dispatch inputs, the source commit and pinned Lake metadata through Git.
 #[cfg(not(verus_keep_ghost))]
 fn inputs<'a>(runner: &mut Run<'_>, env: &'a Env) -> Result<Input<'a>> {
     let tag = required(env, "RELEASE_TAG")?;
@@ -86,10 +93,10 @@ fn inputs<'a>(runner: &mut Run<'_>, env: &'a Env) -> Result<Input<'a>> {
         allowed_dispatch(
             !candidate.is_empty(),
             reference == "refs/heads/dev",
-            reference == format!("refs/tags/{candidate}"),
+            reference == "refs/heads/main",
             head == source
         ),
-        "Dispatch the RC from dev or promote from the selected RC tag at the verified source."
+        "Dispatch candidate releases from dev and stable releases from main at the verified source."
     );
     if source != head {
         capture(
@@ -115,17 +122,20 @@ fn inputs<'a>(runner: &mut Run<'_>, env: &'a Env) -> Result<Input<'a>> {
         "Expected a base version in lakefile.toml"
     );
     let stable = format!("v{version}");
-    let preview = |s: &str| {
-        s.strip_prefix(&format!("{stable}-rc.")).is_some_and(|n| {
-            !n.is_empty() && !n.starts_with('0') && n.bytes().all(|c| c.is_ascii_digit())
-        })
+    let preview = |s: &str, kind: &str| {
+        s.strip_prefix(&format!("{stable}-{kind}."))
+            .is_some_and(|n| {
+                !n.is_empty() && !n.starts_with('0') && n.bytes().all(|c| c.is_ascii_digit())
+            })
     };
     ensure!(
-        if candidate.is_empty() {
-            preview(tag)
-        } else {
-            tag == stable && preview(candidate)
-        },
+        allowed_tag(
+            !candidate.is_empty(),
+            tag == stable,
+            preview(tag, "rc"),
+            preview(tag, "test"),
+            preview(candidate, "rc")
+        ),
         "Invalid release tag or candidate for {version}"
     );
     let toolchain = capture(

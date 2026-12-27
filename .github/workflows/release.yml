@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: Release tag
+        description: vVERSION-rc.N or vVERSION-test.N from dev, vVERSION from main
         required: true
         type: string
       source:
@@ -19,7 +19,7 @@ on:
         required: true
         type: string
       candidate:
-        description: Verified RC tag to promote for stable
+        description: Verified RC tag to promote on main, empty on dev
         type: string
 
 permissions: {}

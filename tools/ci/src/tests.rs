@@ -287,7 +287,7 @@ fn release_env(stable: bool) -> Env {
         env.extend(vars(&[
             ("RELEASE_TAG", "v0.2.1"),
             ("CANDIDATE_TAG", RC),
-            ("GITHUB_REF", &format!("refs/tags/{RC}")),
+            ("GITHUB_REF", "refs/heads/main"),
         ]));
     }
     env
@@ -312,6 +312,7 @@ fn admission_requires_the_exact_completed_full_job() {
     for event in ["push", "workflow_dispatch", "pull_request"] {
         for change in [
             "valid",
+            "test build",
             "stable",
             "wrong SHA",
             "wrong repository",
@@ -329,6 +330,9 @@ fn admission_requires_the_exact_completed_full_job() {
         ] {
             let stable = change == "stable";
             let mut env = release_env(stable);
+            if change == "test build" {
+                env.insert("RELEASE_TAG".into(), "v0.2.1-test.1".into());
+            }
             if !stable {
                 env.insert("GITHUB_SHA".into(), HEAD.into());
             }
@@ -375,7 +379,7 @@ fn admission_requires_the_exact_completed_full_job() {
                         return Ok(ok(run.to_string()));
                     }
                     if a[2] == format!("repos/{REPO}/actions/runs/45/artifacts?per_page=100") {
-                        assert_eq!(change, "valid");
+                        assert!(matches!(change, "valid" | "test build"));
                         assert_eq!(&a[3..], ["--paginate", "--slurp"]);
                         return Ok(ok(
                             json!([{"artifacts":[{"name":artifact,"expired":false}]}]).to_string(),
@@ -406,7 +410,7 @@ fn admission_requires_the_exact_completed_full_job() {
             }
             assert_eq!(
                 result.is_ok(),
-                event != "pull_request" && (change == "valid" || stable),
+                event != "pull_request" && (matches!(change, "valid" | "test build") || stable),
                 "{event} {change} {result:?}"
             );
         }
@@ -457,6 +461,13 @@ fn bad_dispatch_identity_fails_before_network() {
         (true, "GITHUB_SHA", HEAD),
         (true, "RELEASE_TAG", "v0.2.2"),
         (true, "GITHUB_REF", "refs/heads/dev"),
+        (true, "GITHUB_REF", "refs/tags/v0.2.1-rc.1"),
+        (true, "CANDIDATE_TAG", "v0.2.1-test.1"),
+        (false, "GITHUB_REF", "refs/heads/main"),
+        (false, "GITHUB_REF", "refs/tags/v0.2.1-rc.1"),
+        (false, "RELEASE_TAG", "v0.2.1-test.0"),
+        (false, "RELEASE_TAG", "v0.2.1-test.01"),
+        (false, "RELEASE_TAG", "v0.2.1"),
         (false, "RELEASE_TAG", "v0.2.1-rc.0"),
         (false, "CI_ATTEMPT", "0"),
         (false, "SOURCE_SHA", "short"),
@@ -1498,10 +1509,12 @@ fn release_fallback_is_pinned_and_rejects_inconsistent_or_missing_assets() -> Re
         "timeout",
         "damaged asset",
         "broken manifest",
+        "required release",
+        "required absent",
     ] {
         let tmp = tempfile::tempdir()?;
         let dest = tempfile::tempdir()?;
-        let env = snapshot_env(tmp.path());
+        let mut env = snapshot_env(tmp.path());
         let file = tmp.path().join("release.zip");
         snapshot::fixture(&file, SHA, 1, 2)?;
         let bytes = fs::read(&file)?;
@@ -1520,6 +1533,15 @@ fn release_fallback_is_pinned_and_rejects_inconsistent_or_missing_assets() -> Re
         let draft = json!({"tag_name":"v2","draft":true,"published_at":"2026-12-10T00:00:00Z",
                          "assets":[cache,asset(44,MANIFEST,data.as_bytes())]});
         let local = tmp.path().join(snapshot::ARCHIVE);
+        if scenario.starts_with("required") {
+            let tag = if scenario == "required absent" {
+                "v9.9.9"
+            } else {
+                RC
+            };
+            env.insert("OMEGA_RESTORE_RELEASE".into(), tag.into());
+            fs::copy(&file, &local)?;
+        }
         if scenario == "corrupt cache" {
             fs::write(&local, "not a zip")?;
         }
@@ -1527,7 +1549,7 @@ fn release_fallback_is_pinned_and_rejects_inconsistent_or_missing_assets() -> Re
             fs::copy(&file, &local)?;
         }
         let mut requests = vec![];
-        snapshot::restore(
+        let result = snapshot::restore(
             &mut |cmd, stdin| {
                 let a = args(cmd);
                 if a[0] == "curl" {
@@ -1575,6 +1597,7 @@ fn release_fallback_is_pinned_and_rejects_inconsistent_or_missing_assets() -> Re
                 }
                 assert!(stdin.is_empty());
                 if a[2].contains("/actions/") {
+                    assert!(!scenario.starts_with("required"));
                     return Ok(snapshot_actions(
                         &a,
                         &format!("omega-ci-build-2-{}", "f".repeat(64)),
@@ -1598,10 +1621,17 @@ fn release_fallback_is_pinned_and_rejects_inconsistent_or_missing_assets() -> Re
             },
             &env,
             dest.path(),
-        )?;
+        );
+        if scenario == "required absent" {
+            assert!(result.is_err());
+            assert!(requests.is_empty());
+            assert!(fs::read_dir(dest.path())?.next().is_none());
+            continue;
+        }
+        result?;
         let hit = matches!(
             scenario,
-            "missing cache" | "corrupt cache" | "digest mismatch"
+            "missing cache" | "corrupt cache" | "digest mismatch" | "required release"
         );
         let source = if hit { "Release" } else { "cold" };
         assert_eq!(
@@ -1610,7 +1640,11 @@ fn release_fallback_is_pinned_and_rejects_inconsistent_or_missing_assets() -> Re
             "{scenario}"
         );
         if hit {
-            assert_eq!(requests, ["33", "11", "22"]);
+            if scenario == "required release" {
+                assert_eq!(requests, ["11", "22"]);
+            } else {
+                assert_eq!(requests, ["33", "11", "22"]);
+            }
             assert_eq!(
                 fs::read(dest.path().join(".lake/build/output"))?,
                 b"compiled"

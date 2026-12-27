@@ -63,7 +63,9 @@ lake --no-cache build @omegamath/omegaBackendPlan
 
 ## 发布流程
 
-基础版本取自 `lakefile.toml`。候选版标签为 `vVERSION-rc.N`，其中 `N` 是正整数。每个候选版使用新编号。正式版标签为 `vVERSION`。
+基础版本取自 `lakefile.toml`。不兼容升级递增主版本号，例如从 1.x.x 升到 2.x.x。兼容升级保留主版本号，递增次版本号。从 `dev` 发布候选版 `vVERSION-rc.N` 和测试版 `vVERSION-test.N`，其中 `N` 是正整数，每次发布使用新编号。只有通过验收的候选版才能从 `main` 晋升为正式版 `vVERSION`。
+
+验收恢复时，在同一源码上触发 `check.yml`，把 `restore_release` 设为已发布的标签。此次运行跳过 Actions 编译缓存，指定版本的缓存必须成功恢复，然后执行完整检查，不再写入新的编译缓存。日常 CI 将该输入留空。固定整份 JSON 回执的下游在升级时需复制完整的新清单，包括 CI 字段。
 
 确认目标提交已合入 `dev`，且该提交的 `check.yml` 同一作业中 `Run full Omega check` 和 `Stage Omega CI build for release` 两个步骤均成功，再触发 `release.yml`。可以使用成功的 `dev` 推送运行。如果推送时只检查了受影响的范围，或暂存的 ZIP 已过期，请在 `dev` 上为相同源码手动触发 `check.yml` 并等待完成。提供完整的源码提交哈希、成功的运行 ID 和尝试编号。发布门控要求该次尝试有且仅有一份未过期的 `omega-ci-build-ATTEMPT-SHA256` 产物，其中的摘要对应 Actions 产物内的 ZIP 文件。缺失或重复时，候选版流程在原生构建前停止。
 
@@ -77,11 +79,11 @@ gh workflow run release.yml --repo the-omega-institute/omegamath --ref dev \
   -f ci_run="$CI_RUN" -f ci_attempt="$CI_ATTEMPT"
 ~~~
 
-通过 Actions 完成通知查看运行结果。在下游 Linux arm64 CI 和 macOS arm64 上使用同一源码和归档摘要验证已发布的候选版。验收通过后，从候选版标签触发正式发布，沿用同一源码和 CI 尝试编号。
+通过 Actions 完成通知查看运行结果。在下游 Linux arm64 CI 和 macOS arm64 上使用同一源码和归档摘要验证已发布的候选版。验收通过后，确认 `main` 指向候选版标签对应的提交，再从 `main` 触发正式发布，沿用同一源码和 CI 尝试编号。
 
 ~~~bash
 RC=v0.2.1-rc.1
-gh workflow run release.yml --repo the-omega-institute/omegamath --ref "$RC" \
+gh workflow run release.yml --repo the-omega-institute/omegamath --ref main \
   -f tag=v0.2.1 -f candidate="$RC" -f source="$SOURCE" \
   -f ci_run="$CI_RUN" -f ci_attempt="$CI_ATTEMPT"
 ~~~

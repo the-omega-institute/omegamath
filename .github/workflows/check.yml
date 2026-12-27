@@ -1,6 +1,14 @@
 name: Omega checks
 
-on: [push, pull_request, workflow_dispatch]
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      restore_release:
+        description: Verify a published cache by tag, bypassing Actions cache and requiring a release hit
+        type: string
+        required: false
 
 permissions:
   contents: read
@@ -48,7 +56,7 @@ jobs:
         run: tools/ci/target/debug/omega-ci build-key
 
       - name: Restore the Omega CI archive
-        if: steps.build_inputs.outputs.key != ''
+        if: steps.build_inputs.outputs.key != '' && inputs.restore_release == ''
         id: build_cache
         continue-on-error: true
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -65,6 +73,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           OMEGA_BUILD_KEY: ${{ steps.build_inputs.outputs.key }}
+          OMEGA_RESTORE_RELEASE: ${{ inputs.restore_release }}
         run: |
           mv tools/ci/target "$RUNNER_TEMP/omega-driver"
           "$RUNNER_TEMP/omega-driver/debug/omega-ci" restore-build
@@ -186,7 +195,8 @@ jobs:
       - name: Package the checked Omega compiler outputs
         id: snapshot
         if: >-
-          steps.full.outcome == 'success' && github.repository == 'the-omega-institute/omegamath' &&
+          steps.full.outcome == 'success' && inputs.restore_release == '' &&
+          github.repository == 'the-omega-institute/omegamath' &&
           github.ref == 'refs/heads/dev' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
         env:
           OMEGA_FULL_OUTCOME: ${{ steps.full.outcome }}

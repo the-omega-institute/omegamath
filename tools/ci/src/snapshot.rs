@@ -468,9 +468,15 @@ fn download(run: &mut Run<'_>, env: &Env, asset: &Value, file: &Path, max: u64) 
     Ok(())
 }
 
-// verus-boundary 5382a50a93f371e98f87bede8daefb1a670be1806deb867bd8f00ef3a5d695f3 Reads published manifests in date order and validates the matching ZIP against its tag.
+// verus-boundary 929311756b365f8c02a909b18f21c7ea394ef7ccdcbb0c9e724cc2e50c478b21 Reads published manifests in date order and validates the matching ZIP against its tag.
 #[cfg(not(verus_keep_ghost))]
-fn previous(run: &mut Run<'_>, env: &Env, key: &str, temp: &Path) -> Result<Reader> {
+fn previous(
+    run: &mut Run<'_>,
+    env: &Env,
+    key: &str,
+    temp: &Path,
+    requested: &str,
+) -> Result<Reader> {
     let pages = release::api(run, "releases?per_page=100", &["--paginate", "--slurp"])?;
     let mut releases = Vec::new();
     for page in pages.as_array().context("missing release pages")? {
@@ -486,6 +492,9 @@ fn previous(run: &mut Run<'_>, env: &Env, key: &str, temp: &Path) -> Result<Read
     let manifest = dir.path().join(release::MANIFEST);
     let archive = dir.path().join(ARCHIVE);
     for item in releases {
+        if !requested.is_empty() && item["tag_name"] != requested {
+            continue;
+        }
         let files = item["assets"]
             .as_array()
             .context("missing release assets")?;
@@ -531,18 +540,22 @@ fn previous(run: &mut Run<'_>, env: &Env, key: &str, temp: &Path) -> Result<Read
     bail!("no compatible published CI cache")
 }
 
-// verus-boundary 7d22122befae9476d3e6d5f3a595d1eaf6e11a19be80bee3a1840582d5b2a154 Tries the Actions and release transports and installs a verified build or reports a miss.
+// verus-boundary 6dd757247329fc3595a0b49eafaa28d166623f42fa3b23cb7a8ed27e7954d1c7 Tries the Actions and release transports and installs a verified build or reports a miss.
 #[cfg(not(verus_keep_ghost))]
 pub(super) fn restore(run: &mut Run<'_>, env: &Env, root: &Path) -> Result<()> {
     let start = Instant::now();
     let key = required(env, "OMEGA_BUILD_KEY")?;
     let temp = Path::new(required(env, "RUNNER_TEMP")?);
     let path = temp.join(ARCHIVE);
+    let requested = env.get("OMEGA_RESTORE_RELEASE").map_or("", String::as_str);
     for source in ["Actions", "Release"] {
         let result = if source == "Actions" {
+            if !requested.is_empty() {
+                continue;
+            }
             actions(run, &path, key)
         } else {
-            previous(run, env, key, temp)
+            previous(run, env, key, temp, requested)
         }
         .and_then(|zip| {
             let stage = tempfile::tempdir_in(root)?;
@@ -554,6 +567,9 @@ pub(super) fn restore(run: &mut Run<'_>, env: &Env, root: &Path) -> Result<()> {
                 activate(stage.path(), root)?;
                 println!("CI build restored from {source} in {:?}", start.elapsed());
                 return append(env, "GITHUB_OUTPUT", &format!("source={source}"));
+            }
+            Err(e) if !requested.is_empty() => {
+                return Err(e.context("required release restore failed"));
             }
             Err(e) => eprintln!("CI build {source} miss: {e:#}"),
         }

@@ -63,7 +63,9 @@ Use the 64 hexadecimal digest characters after `sha256:` in the manifest. On Lin
 
 ## Publication
 
-Use the base version from `lakefile.toml`. The preview tag is `vVERSION-rc.N`, where `N` is a positive integer, and the stable tag is `vVERSION`. Use a new RC number for each candidate.
+Use the base version from `lakefile.toml`. Incompatible upgrades change the major version, for example from 1.x.x to 2.x.x. Compatible upgrades keep the major version and advance the minor version. From `dev`, publish candidates as `vVERSION-rc.N` and test builds as `vVERSION-test.N`, where `N` is a positive integer. Use a fresh number for each build. Only a verified RC can be promoted to `vVERSION` from `main`.
+
+To check recovery, dispatch `check.yml` on the same source with `restore_release` set to the published tag. This skips Actions cache restoration, requires the selected release to restore successfully and runs the full check without producing another cache. Leave this input empty for ordinary CI. Consumers that pin the whole JSON receipt must copy the full new manifest, including its CI fields, when updating.
 
 Dispatch `release.yml` once both `Run full Omega check` and `Stage Omega CI build for release` succeed in the same `check.yml` job on the exact landed `dev` commit. A successful `dev` push run can supply this result. If the push ran scoped checks or the staged ZIP expired, dispatch `check.yml` on `dev` for the same source and wait for completion. Supply the full source SHA and the successful run and attempt numbers. The gate requires one unexpired artifact named `omega-ci-build-ATTEMPT-SHA256`, where the digest covers the ZIP inside the Actions artifact. A missing or ambiguous artifact stops the RC before the native build.
 
@@ -77,11 +79,11 @@ gh workflow run release.yml --repo the-omega-institute/omegamath --ref dev \
   -f ci_run="$CI_RUN" -f ci_attempt="$CI_ATTEMPT"
 ~~~
 
-Use the Actions completion notification for the run result. Validate the published RC in the downstream Linux arm64 CI and on macOS arm64 using the same source and asset digest. Promote the accepted RC from its tag with the same source and CI attempt.
+Use the Actions completion notification for the run result. Validate the published RC in the downstream Linux arm64 CI and on macOS arm64 using the same source and asset digest. Once `main` points at the accepted RC commit, promote it from `main` with the same source and CI attempt.
 
 ~~~bash
 RC=v0.2.1-rc.1
-gh workflow run release.yml --repo the-omega-institute/omegamath --ref "$RC" \
+gh workflow run release.yml --repo the-omega-institute/omegamath --ref main \
   -f tag=v0.2.1 -f candidate="$RC" -f source="$SOURCE" \
   -f ci_run="$CI_RUN" -f ci_attempt="$CI_ATTEMPT"
 ~~~
