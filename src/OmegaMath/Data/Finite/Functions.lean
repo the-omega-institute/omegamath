@@ -368,8 +368,8 @@ theorem HasCount.of_index {G : ι → ι → Prop} (hF : Equivalence F) {n m : N
 
 /-- **There are `m ^ n` functions from `n` arguments into `m` admitted values.** The arguments may
 be compared by a relation `G`; the functions counted are those that respect it. -/
-theorem HasCount.functions {G : ι → ι → Prop} (_ : Equivalence G) (hF : Equivalence F)
-    {n m : Nat} (hι : HasNumbering G n) {Q : B → Prop} (hQ : HasCount F Q m)
+theorem HasCount.functions {G : ι → ι → Prop} (hF : Equivalence F) {n m : Nat}
+    (hι : HasNumbering G n) {Q : B → Prop} (hQ : HasCount F Q m)
     (respects : Respects F Q) :
     HasCount (Pointwise F) (fun f : ι → B => And (∀ i j, G i j → F (f i) (f j)) (∀ i, Q (f i)))
       (Nat.pow m n) :=
@@ -387,7 +387,7 @@ theorem HasCount.functions_eq (hF : Equivalence F) {n m : Nat}
     (hι : HasNumbering (Eq (α := ι)) n) {Q : B → Prop} (hQ : HasCount F Q m)
     (respects : Respects F Q) :
     HasCount (Pointwise F) (fun f : ι → B => ∀ i, Q (f i)) (Nat.pow m n) :=
-  HasCount.congr (HasCount.functions eqEquivalence hF hι hQ respects)
+  HasCount.congr (HasCount.functions hF hι hQ respects)
     (fun f => ⟨fun h => h.right, fun h =>
       ⟨fun i _ e => Eq.subst (motive := fun j => F (f i) (f j)) e (hF.refl _), h⟩⟩)
 
