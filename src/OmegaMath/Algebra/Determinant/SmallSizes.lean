@@ -27,7 +27,7 @@ noncomputable section
 
 namespace Omega.Determinant
 
-open Polynomial (Expr Variables)
+open Polynomial (Expr Variables exprRing)
 
 variable {A : Type} {relation : A → A → Prop} (r : CommRingOps A relation)
 
@@ -52,12 +52,6 @@ def formulaFour (u v w t : Nat → A) : A :=
     (r.mul (u 1) (formulaThree r (v 0) (v 2) (v 3) (w 0) (w 2) (w 3) (t 0) (t 2) (t 3))))
     (r.mul (u 2) (formulaThree r (v 0) (v 1) (v 3) (w 0) (w 1) (w 3) (t 0) (t 1) (t 3))))
     (r.mul (u 3) (formulaThree r (v 0) (v 1) (v 2) (w 0) (w 1) (w 2) (t 0) (t 1) (t 2)))
-
-private def exprRing : CommRingOps Expr Eq where
-  constant := fun b => Bool.rec .zero .one b
-  add := .add
-  mul := .mul
-  neg := .neg
 
 /-- The determinant of size two is `m 0 0 * m 1 1 - m 0 1 * m 1 0`. -/
 theorem det_two (law : r.Laws) (m : Nat → Nat → A) :

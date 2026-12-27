@@ -22,14 +22,6 @@ noncomputable section
 
 namespace Omega.Polynomial
 
-/-- Polynomial expressions with their formal operations. A formula written for any commutative ring
-becomes an expression here, and its value unfolds to the formula in the ring. -/
-def exprRing : CommRingOps Expr Eq where
-  constant := fun k => Bool.rec (motive := fun _ => Expr) Expr.zero Expr.one k
-  add := Expr.add
-  mul := Expr.mul
-  neg := Expr.neg
-
 /-- The expression four. -/
 def Expr.four : Expr := Expr.two.add Expr.two
 

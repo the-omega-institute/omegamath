@@ -322,8 +322,7 @@ private theorem differences_neg (law : r.Laws) (n a : Nat) (z z' : Nat → A) :
       (interchange r law _ _ _ _))) n a
 
 /-- The determinant of the matrix of the sums of `b i j * w j * b' k j` over `j < n` is the product
-  of
-the weights and of the determinants of `b` and of the transpose of `b'`. -/
+of the weights and of the determinants of `b` and of the transpose of `b'`. -/
 theorem det_weighted_gram (law : r.Laws) (n : Nat) (b b' : Nat → Nat → A) (w : Nat → A) :
     r.eqv (det r n (fun i k => sumFrom r n 0 (fun j => r.mul (r.mul (b i j) (w j)) (b' k j))))
       (r.mul (r.mul (productFrom r n 0 w) (det r n b)) (det r n (fun j k => b' k j))) :=

@@ -237,4 +237,17 @@ theorem divMod_remainder_of_lt {x m : Nat} (hx : Nat.lt x m) : Eq (divMod x m).r
   divMod_remainder_unique (d := m) (q' := Nat.zero)
     ((divMod_spec x m hm).left.symm.trans (Nat.zero_add x).symm) (divMod_spec x m hm).right hx
 
+/-- Divisibility can be decided. -/
+theorem dvd_or_not (d n : Nat) : Or (Dvd d n) (Not (Dvd d n)) :=
+  let same (a b : Nat) : Or (Eq a b) (Not (Eq a b)) :=
+    natEq_cases a b (fun _ => Or (Eq a b) (Not (Eq a b))) Or.inl Or.inr
+  (same d Nat.zero).elim
+    (fun e => Eq.subst (motive := fun d => Or (Dvd d n) (Not (Dvd d n))) e.symm
+      ((same n Nat.zero).elim (fun h => Or.inl (Exists.intro Nat.zero h))
+        (fun h => Or.inr (fun no => no.elim (fun k hk => h (hk.trans (Nat.zero_mul k)))))))
+    (fun h =>
+      let test := dvd_iff_remainder_zero n d (pos_of_ne_zero h)
+      (same (divMod n d).remainder Nat.zero).elim (fun e => Or.inl (test.mpr e))
+        (fun no => Or.inr (fun g => no (test.mp g))))
+
 end Omega.Arithmetic

@@ -142,10 +142,6 @@ theorem totient_prime_pow {p : Nat} (hp : IsPrime p) (k : Nat) :
         ((congrArg (Nat.mul p) ih).trans ((Nat.mul_assoc p (p.pow k) _).symm.trans
           (congrArg (fun x : Nat => x.mul (Nat.sub p Nat.one)) (Nat.mul_comm p (p.pow k))))))) k
 
-private theorem dvd_or_not (d n : Nat) : Or (Dvd d n) (Not (Dvd d n)) :=
-  (bool_cases (dvdTest d n)).elim (fun t => Or.inl ((dvdTest_iff d n).mp t))
-    (fun f => Or.inr (fun h => bool_false_ne_true (f.symm.trans ((dvdTest_iff d n).mpr h))))
-
 /-- **The totient is multiplicative** on coprime factors. -/
 theorem totient_mul_of_coprime {a b : Nat} (h : Eq (gcd a b) Nat.one) :
     Eq (totient (a.mul b)) ((totient a).mul (totient b)) :=

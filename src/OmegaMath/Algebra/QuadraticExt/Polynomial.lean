@@ -36,6 +36,14 @@ def e5 : Expr := .var (.succ (.succ (.succ (.succ (.succ .zero)))))
 def e6 : Expr := .var (.succ (.succ (.succ (.succ (.succ (.succ .zero))))))
 def e7 : Expr := .var (.succ (.succ (.succ (.succ (.succ (.succ (.succ .zero)))))))
 
+/-- Polynomial expressions with their formal operations. A formula written for any commutative ring
+becomes an expression here, and its value unfolds to the formula in the ring. -/
+def exprRing : CommRingOps Expr Eq where
+  constant := fun k => Bool.rec (motive := fun _ => Expr) Expr.zero Expr.one k
+  add := Expr.add
+  mul := Expr.mul
+  neg := Expr.neg
+
 inductive Terms where
   | nil
   | cons (negative : Bool) (monomial : Word) (rest : Terms)

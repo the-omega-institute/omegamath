@@ -26,10 +26,6 @@ open FiniteCount
 
 variable {A : Type u} {relation : A → A → Prop} {G : GroupOps A relation}
 
-private theorem subtype_eq {I : Type v} {P : I → Prop} (a b : Subtype P) (e : Eq a.val b.val) :
-    Eq a b :=
-  Eq.rec (motive := fun y _ => ∀ q : P y, Eq a (Subtype.mk y q)) (fun _ => rfl) e b.property
-
 /-- The comparison of a commutative group is an equivalence relation. -/
 theorem CommLaws.equivalence (law : G.CommLaws) : Equivalence G.eqv :=
   Equivalence.mk law.refl law.symm law.trans
@@ -50,7 +46,7 @@ theorem CommLaws.hasCard_functionsOn (law : G.CommLaws) {I : Type v} (T : EqTest
       ((hasNumbering_iff (withinEquivalence eqEquivalence _)).mpr (And.intro
         ((hasCard_subtype_iff eqEquivalence).mpr (hP.congr (fun i => (same i).symm)))
         (Exists.intro (fun a b => T.same a.val b.val) (fun a b => T.same_iff a.val b.val)))).congr
-        (fun a b => Iff.intro (subtype_eq a b) (congrArg Subtype.val))
+        (fun a b => Iff.intro (subtype_ext a b) (congrArg Subtype.val))
     have onTest : HasCard (G.functionsOn (fun i => Eq (t i) .true)).eqv (Nat.pow n s) :=
       HasCard.of_bijection (law.pointwise _).equivalence (law.functionsOn _).equivalence
         (HasCard.functions law.equivalence number hA)

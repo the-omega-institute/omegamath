@@ -68,3 +68,8 @@ theorem eq_binomial_of_pascal {c : Nat → Nat → Nat}
         (congrArg (Nat.add (binomial n k)) (ih k.succ)))) k) n k
 
 end Omega.Nat
+
+namespace Nat
+export _root_.Omega.Nat (binomial binomial_zero_right binomial_succ_succ binomial_eq_zero_of_lt
+  binomial_self eq_binomial_of_pascal)
+end Nat

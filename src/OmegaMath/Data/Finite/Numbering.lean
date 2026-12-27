@@ -55,7 +55,8 @@ theorem HasNumbering.subtype (hE : Equivalence E) {n : Nat} (h : HasNumbering E 
       (.inr (fun e => Bool.ne_false_of_eq_true e rfl)) (.inl rfl) (T a))
   ⟨k, le, h.within hE count⟩
 
-private theorem subtype_ext {P : A → Prop} : (a b : Subtype P) → Eq a.val b.val → Eq a b
+/-- Two elements of a subtype with the same value are equal. -/
+theorem subtype_ext {P : A → Prop} : (a b : Subtype P) → Eq a.val b.val → Eq a b
   | ⟨x, p⟩, ⟨_, _⟩, e => Eq.rec (motive := fun y _ => ∀ q : P y,
       Eq (Subtype.mk x p) (Subtype.mk y q)) (fun _ => rfl) e _
 

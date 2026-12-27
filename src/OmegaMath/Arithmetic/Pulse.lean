@@ -47,10 +47,4 @@ theorem pulse_periodic (amount : Int) {d e : Nat} (h : Arithmetic.Dvd d e) :
       ((congrArg (fun m : Nat => m.mod d) ((Nat.succ_add n e).symm.trans
         (congrArg n.succ.add hk))).trans (Nat.add_mul_mod_self_left n.succ d k)))
 
-/-- Divisibility can be decided. -/
-theorem dvd_or_not (d n : Nat) : Or (Arithmetic.Dvd d n) (Not (Arithmetic.Dvd d n)) :=
-  (@Decidable.em _ (Nat.decEq (n.mod d) Nat.zero)).elim
-    (fun h => Or.inl (Nat.dvd_iff_mod_eq_zero.mpr h))
-    (fun h => Or.inr (fun no => h (Nat.dvd_iff_mod_eq_zero.mp no)))
-
 end Omega.Arithmetic

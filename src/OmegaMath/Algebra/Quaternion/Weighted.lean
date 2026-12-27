@@ -78,13 +78,7 @@ def norm (x : WeightedQuat A) : A := inner r a b x x
 
 /-! ### Certificates -/
 
-open Polynomial (Expr Variables)
-
-private def exprOps : CommRingOps Expr (fun _ _ => True) where
-  constant := fun flag => Bool.rec Expr.zero Expr.one flag
-  add := Expr.add
-  mul := Expr.mul
-  neg := Expr.neg
+open Polynomial (Expr Variables exprRing)
 
 private def coordinates (x : WeightedQuat A) (rest : Variables A) : Variables A :=
   .cons x.re (.cons x.im₁ (.cons x.im₂ (.cons x.im₃ rest)))
@@ -102,8 +96,8 @@ theorem mul_assoc (x y z : WeightedQuat A) :
     (Variables.nil r)))))
   let p := Polynomial.e0
   let q := Polynomial.e1
-  let l := mul exprOps p q (mul exprOps p q (symbol 2) (symbol 6)) (symbol 10)
-  let s := mul exprOps p q (symbol 2) (mul exprOps p q (symbol 6) (symbol 10))
+  let l := mul exprRing p q (mul exprRing p q (symbol 2) (symbol 6)) (symbol 10)
+  let s := mul exprRing p q (symbol 2) (mul exprRing p q (symbol 6) (symbol 10))
   And.intro (Polynomial.prove r law vars l.re s.re rfl)
     (And.intro (Polynomial.prove r law vars l.im₁ s.im₁ rfl)
       (And.intro (Polynomial.prove r law vars l.im₂ s.im₂ rfl)
@@ -112,7 +106,7 @@ theorem mul_assoc (x y z : WeightedQuat A) :
 /-- The unit quaternion is neutral on the left. -/
 theorem one_mul (x : WeightedQuat A) : Same r (mul r a b (one r) x) x :=
   let vars := Variables.cons a (.cons b (coordinates x (Variables.nil r)))
-  let l := mul exprOps Polynomial.e0 Polynomial.e1 (one exprOps) (symbol 2)
+  let l := mul exprRing Polynomial.e0 Polynomial.e1 (one exprRing) (symbol 2)
   let s := symbol 2
   And.intro (Polynomial.prove r law vars l.re s.re rfl)
     (And.intro (Polynomial.prove r law vars l.im₁ s.im₁ rfl)
@@ -123,9 +117,9 @@ theorem one_mul (x : WeightedQuat A) : Same r (mul r a b (one r) x) x :=
 theorem conj_mul (x : WeightedQuat A) :
     Same r (mul r a b (conj r x) x) ⟨norm r a b x, r.zero, r.zero, r.zero⟩ :=
   let vars := Variables.cons a (.cons b (coordinates x (Variables.nil r)))
-  let l := mul exprOps Polynomial.e0 Polynomial.e1 (conj exprOps (symbol 2)) (symbol 2)
+  let l := mul exprRing Polynomial.e0 Polynomial.e1 (conj exprRing (symbol 2)) (symbol 2)
   And.intro (Polynomial.prove r law vars l.re
-      (norm exprOps Polynomial.e0 Polynomial.e1 (symbol 2)) rfl)
+      (norm exprRing Polynomial.e0 Polynomial.e1 (symbol 2)) rfl)
     (And.intro (Polynomial.prove r law vars l.im₁ .zero rfl)
       (And.intro (Polynomial.prove r law vars l.im₂ .zero rfl)
         (Polynomial.prove r law vars l.im₃ .zero rfl)))
@@ -140,9 +134,9 @@ theorem inner_mul_left (g x y : WeightedQuat A) :
   let p := Polynomial.e0
   let q := Polynomial.e1
   Polynomial.prove r law vars
-    (inner exprOps p q (mul exprOps p q (symbol 2) (symbol 6))
-      (mul exprOps p q (symbol 2) (symbol 10)))
-    (.mul (norm exprOps p q (symbol 2)) (inner exprOps p q (symbol 6) (symbol 10))) rfl
+    (inner exprRing p q (mul exprRing p q (symbol 2) (symbol 6))
+      (mul exprRing p q (symbol 2) (symbol 10)))
+    (.mul (norm exprRing p q (symbol 2)) (inner exprRing p q (symbol 6) (symbol 10))) rfl
 
 /-- Multiplying both arguments on the right by `g` multiplies the inner product by the norm of
 `g`. -/
@@ -154,9 +148,9 @@ theorem inner_mul_right (g x y : WeightedQuat A) :
   let p := Polynomial.e0
   let q := Polynomial.e1
   Polynomial.prove r law vars
-    (inner exprOps p q (mul exprOps p q (symbol 6) (symbol 2))
-      (mul exprOps p q (symbol 10) (symbol 2)))
-    (.mul (norm exprOps p q (symbol 2)) (inner exprOps p q (symbol 6) (symbol 10))) rfl
+    (inner exprRing p q (mul exprRing p q (symbol 6) (symbol 2))
+      (mul exprRing p q (symbol 10) (symbol 2)))
+    (.mul (norm exprRing p q (symbol 2)) (inner exprRing p q (symbol 6) (symbol 10))) rfl
 
 /-- The norm of a product is the product of the norms. -/
 theorem norm_mul (x y : WeightedQuat A) :
@@ -168,29 +162,29 @@ theorem inner_comm (x y : WeightedQuat A) : r.eqv (inner r a b x y) (inner r a b
   let vars := Variables.cons a (.cons b (coordinates x (coordinates y (Variables.nil r))))
   let p := Polynomial.e0
   let q := Polynomial.e1
-  Polynomial.prove r law vars (inner exprOps p q (symbol 2) (symbol 6))
-    (inner exprOps p q (symbol 6) (symbol 2)) rfl
+  Polynomial.prove r law vars (inner exprRing p q (symbol 2) (symbol 6))
+    (inner exprRing p q (symbol 6) (symbol 2)) rfl
 
 /-- A quaternion and its conjugate have the same norm. -/
 theorem norm_conj (x : WeightedQuat A) : r.eqv (norm r a b (conj r x)) (norm r a b x) :=
   let vars := Variables.cons a (.cons b (coordinates x (Variables.nil r)))
   let p := Polynomial.e0
   let q := Polynomial.e1
-  Polynomial.prove r law vars (norm exprOps p q (conj exprOps (symbol 2)))
-    (norm exprOps p q (symbol 2)) rfl
+  Polynomial.prove r law vars (norm exprRing p q (conj exprRing (symbol 2)))
+    (norm exprRing p q (symbol 2)) rfl
 
 /-- A quaternion and its negative have the same norm. -/
 theorem norm_neg (x : WeightedQuat A) : r.eqv (norm r a b (neg r x)) (norm r a b x) :=
   let vars := Variables.cons a (.cons b (coordinates x (Variables.nil r)))
   let p := Polynomial.e0
   let q := Polynomial.e1
-  Polynomial.prove r law vars (norm exprOps p q (neg exprOps (symbol 2)))
-    (norm exprOps p q (symbol 2)) rfl
+  Polynomial.prove r law vars (norm exprRing p q (neg exprRing (symbol 2)))
+    (norm exprRing p q (symbol 2)) rfl
 
 /-- The unit quaternion has norm one. -/
 theorem norm_one : r.eqv (norm r a b (one r)) r.one :=
   let vars := Variables.cons a (.cons b (Variables.nil r))
-  Polynomial.prove r law vars (norm exprOps Polynomial.e0 Polynomial.e1 (one exprOps)) .one rfl
+  Polynomial.prove r law vars (norm exprRing Polynomial.e0 Polynomial.e1 (one exprRing)) .one rfl
 
 /-- The norm of a sum with a multiple: `N(x + s y) = N(x) + 2 s ⟨x, y⟩ + s² N(y)`. -/
 theorem norm_add_scale (s : A) (x y : WeightedQuat A) :
@@ -203,10 +197,10 @@ theorem norm_add_scale (s : A) (x y : WeightedQuat A) :
   let q := Polynomial.e1
   let t := Polynomial.e2
   Polynomial.prove r law vars
-    (norm exprOps p q (add exprOps (symbol 3) (scale exprOps t (symbol 7))))
-    (.add (.add (norm exprOps p q (symbol 3))
-        (.mul Expr.two (.mul t (inner exprOps p q (symbol 3) (symbol 7)))))
-      (.mul (.mul t t) (norm exprOps p q (symbol 7)))) rfl
+    (norm exprRing p q (add exprRing (symbol 3) (scale exprRing t (symbol 7))))
+    (.add (.add (norm exprRing p q (symbol 3))
+        (.mul Expr.two (.mul t (inner exprRing p q (symbol 3) (symbol 7)))))
+      (.mul (.mul t t) (norm exprRing p q (symbol 7)))) rfl
 
 /-- The inner product is additive and homogeneous in its first argument. -/
 theorem inner_add_scale_left (s : A) (x y z : WeightedQuat A) :
@@ -218,9 +212,9 @@ theorem inner_add_scale_left (s : A) (x y z : WeightedQuat A) :
   let q := Polynomial.e1
   let t := Polynomial.e2
   Polynomial.prove r law vars
-    (inner exprOps p q (add exprOps (symbol 3) (scale exprOps t (symbol 7))) (symbol 11))
-    (.add (inner exprOps p q (symbol 3) (symbol 11))
-      (.mul t (inner exprOps p q (symbol 7) (symbol 11)))) rfl
+    (inner exprRing p q (add exprRing (symbol 3) (scale exprRing t (symbol 7))) (symbol 11))
+    (.add (inner exprRing p q (symbol 3) (symbol 11))
+      (.mul t (inner exprRing p q (symbol 7) (symbol 11)))) rfl
 
 /-! ### Comparison -/
 
