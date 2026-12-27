@@ -55,12 +55,16 @@ theorem HasNumbering.subtype (hE : Equivalence E) {n : Nat} (h : HasNumbering E 
       (.inr (fun e => Bool.ne_false_of_eq_true e rfl)) (.inl rfl) (T a))
   ⟨k, le, h.within hE count⟩
 
+private theorem subtype_ext {P : A → Prop} : (a b : Subtype P) → Eq a.val b.val → Eq a b
+  | ⟨x, p⟩, ⟨_, _⟩, e => Eq.rec (motive := fun y _ => ∀ q : P y,
+      Eq (Subtype.mk x p) (Subtype.mk y q)) (fun _ => rfl) e _
+
 /-- The same with equality on the type and on the subtype. -/
 theorem HasNumbering.subtype_eq {n : Nat} (h : HasNumbering (Eq (α := A)) n) (T : A → Bool) :
     Exists fun k => And (Nat.le k n)
       (HasNumbering (Eq (α := Subtype (fun a => Eq (T a) .true))) k) :=
   let ⟨k, le, number⟩ := HasNumbering.subtype eqEquivalence h (T := T) (fun _ _ e => congrArg T e)
-  ⟨k, le, number.congr (fun _ _ => ⟨Subtype.ext, congrArg Subtype.val⟩)⟩
+  ⟨k, le, number.congr (fun _ _ => ⟨subtype_ext _ _, congrArg Subtype.val⟩)⟩
 
 /-! ### Counts read off from a test -/
 
