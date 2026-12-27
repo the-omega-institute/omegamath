@@ -6,9 +6,11 @@ module
 prelude
 import all OmegaInit.Prelude
 public import OmegaMath.Algebra.Determinant.Basic
+public import OmegaMath.Algebra.QuadraticExt.Operations
 public import OmegaMath.Geometry.BargmannGram.Identities
 public import OmegaMath.Geometry.Cayley3D.Matrix
-public import OmegaMath.Matrix.LagrangeSchur.Gram
+public import OmegaMath.Harmonic.ChebyshevHecke.S5
+public import OmegaMath.Matrix.LagrangeSchur.ComplexGram
 public import OmegaMath.Matrix.Mat2
 
 /-!
@@ -141,5 +143,53 @@ theorem det_eq_gramNumerator (a b c p q s : Int) :
             (.cons (.cons (v 5) (.cons (v 4) (.cons (v 2) .nil))) .nil)))))
     (((((v 0).mul (v 1)).mul (v 2)).add (Expr.two.mul (((v 3).mul (v 4)).mul (v 5)))).sub
       ((((v 3).square.mul (v 2)).add ((v 4).square.mul (v 0))).add ((v 5).square.mul (v 1)))) rfl
+
+/-- The Gram determinant of a list of complex pairs is the determinant of general size of the
+Hermitian matrix of the sums of products. The complex number has the listed real part and the
+imaginary part zero. -/
+theorem det_eq_complexGramDet (law : r.Laws)
+    (l : LagrangeSchur.Sequence (LagrangeSchur.ComplexGram.ComplexPair r)) :
+    let u := LagrangeSchur.ComplexGram.sumU2 r l
+    let v := LagrangeSchur.ComplexGram.sumV2 r l
+    let p := LagrangeSchur.ComplexGram.sumRe r l
+    let q := LagrangeSchur.ComplexGram.sumIm r l
+    let z := fun a b : A => (QuadPoly.pair a b : QuadPoly A r.zero (r.neg r.one))
+    let d := det (QuadPoly.ring r) 2 (ofRows (z r.zero r.zero)
+      (.cons (.cons (z u r.zero) (.cons (z p q) .nil))
+        (.cons (.cons (z p (r.neg q)) (.cons (z v r.zero) .nil)) .nil)))
+    And (r.eqv d.scalar (LagrangeSchur.ComplexGram.gramDet r l)) (r.eqv d.linear r.zero) :=
+  let u := LagrangeSchur.ComplexGram.sumU2 r l
+  let v := LagrangeSchur.ComplexGram.sumV2 r l
+  let p := LagrangeSchur.ComplexGram.sumRe r l
+  let q := LagrangeSchur.ComplexGram.sumIm r l
+  let vars : Variables A := .cons u (.cons v (.cons p (.cons q (.nil r))))
+  let x := fun i : Nat => Expr.var i
+  let z := fun a b : Expr => (QuadPoly.pair a b : QuadPoly Expr .zero (.neg .one))
+  let d := det (QuadPoly.ring exprRing) 2 (ofRows (z .zero .zero)
+    (.cons (.cons (z (x 0) .zero) (.cons (z (x 2) (x 3)) .nil))
+      (.cons (.cons (z (x 2) (x 3).neg) (.cons (z (x 1) .zero) .nil)) .nil)))
+  ⟨Polynomial.prove r law vars d.scalar
+      (((x 0).mul (x 1)).sub ((x 2).square.add (x 3).square)) rfl,
+    Polynomial.prove r law vars d.linear .zero rfl⟩
+
+/-- The determinant of a matrix of size two with Gaussian integer entries is the determinant of
+general size, compared by real and imaginary parts. -/
+theorem det_eq_definingMatrix_determinant (m : Chebyshev.S5.DefiningMatrix) :
+    let z := fun a : Chebyshev.S5.Gaussian =>
+      (QuadPoly.pair a.re a.im : QuadPoly Int Int.zero Int.one.neg)
+    let d := det (QuadPoly.ring intRing) 2 (ofRows (QuadPoly.pair Int.zero Int.zero)
+      (.cons (.cons (z m.a) (.cons (z m.b) .nil)) (.cons (.cons (z m.c) (.cons
+        (z m.d) .nil)) .nil)))
+    And (Eq d.scalar m.determinant.re) (Eq d.linear m.determinant.im) :=
+  let x := fun i : Nat => Expr.var i
+  let vars : Variables Int := .cons m.a.re (.cons m.a.im (.cons m.b.re (.cons m.b.im
+    (.cons m.c.re (.cons m.c.im (.cons m.d.re (.cons m.d.im (.nil intRing))))))))
+  let z := fun i : Nat => (QuadPoly.pair (x i) (x i.succ) : QuadPoly Expr .zero (.neg .one))
+  let d := det (QuadPoly.ring exprRing) 2 (ofRows (QuadPoly.pair .zero .zero)
+    (.cons (.cons (z 0) (.cons (z 2) .nil)) (.cons (.cons (z 4) (.cons (z 6) .nil)) .nil)))
+  let re := fun i j : Nat => ((x i).mul (x j)).sub ((x i.succ).mul (x j.succ))
+  let im := fun i j : Nat => ((x i).mul (x j.succ)).add ((x i.succ).mul (x j))
+  ⟨Polynomial.prove intRing intRingLaws vars d.scalar ((re 0 6).sub (re 2 4)) rfl,
+    Polynomial.prove intRing intRingLaws vars d.linear ((im 0 6).sub (im 2 4)) rfl⟩
 
 end Omega.Determinant
