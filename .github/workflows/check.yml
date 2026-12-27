@@ -1,6 +1,14 @@
 name: Omega checks
 
-on: [push, pull_request, workflow_dispatch]
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      restore_release:
+        description: Verify a published cache by tag, bypassing Actions cache and requiring a release hit
+        type: string
+        required: false
 
 permissions:
   contents: read
@@ -21,6 +29,7 @@ jobs:
         shell: bash
     env:
       CARGO_TARGET_DIR: ${{ github.workspace }}/tools/ci/target
+      CARGO_INCREMENTAL: '0'
       RUSTUP_TOOLCHAIN: '1.100.1'
       LEAN_NUM_THREADS: '1'
     steps:
@@ -40,6 +49,42 @@ jobs:
         id: delta
         if: github.event_name != 'push' || github.ref_type == 'branch'
         run: tools/ci/target/debug/omega-ci delta "$RUNNER_TEMP/omega-changed-paths"
+
+      - name: Identify compatible Omega compiler outputs
+        if: steps.delta.outputs.lean == 'true'
+        id: build_inputs
+        run: tools/ci/target/debug/omega-ci build-key
+
+      - name: Restore the Omega CI archive
+        if: steps.build_inputs.outputs.key != '' && inputs.restore_release == ''
+        id: build_cache
+        continue-on-error: true
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/omegamath-ci-linux-x86_64.zip
+          key: omega-ci-${{ steps.build_inputs.outputs.key }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            omega-ci-${{ steps.build_inputs.outputs.key }}-${{ github.sha }}-
+            omega-ci-${{ steps.build_inputs.outputs.key }}-
+
+      - name: Verify cached builds or recover from the previous compatible release
+        if: steps.build_inputs.outputs.key != ''
+        id: restored
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OMEGA_BUILD_KEY: ${{ steps.build_inputs.outputs.key }}
+          OMEGA_RESTORE_RELEASE: ${{ inputs.restore_release }}
+        run: |
+          mv tools/ci/target "$RUNNER_TEMP/omega-driver"
+          "$RUNNER_TEMP/omega-driver/debug/omega-ci" restore-build
+
+      - name: Reuse the bootstrap build on a cold start
+        if: steps.restored.outputs.source == 'cold'
+        run: mv "$RUNNER_TEMP/omega-driver" tools/ci/target
+
+      - name: Check restored Cargo outputs against the checkout
+        if: steps.restored.outputs.source == 'Actions' || steps.restored.outputs.source == 'Release'
+        run: cargo build --locked --manifest-path tools/ci/Cargo.toml
 
       - name: Test the CI range and audit transport
         if: steps.delta.outputs.ci-tests == 'true'
@@ -146,3 +191,32 @@ jobs:
           overwrite: true
           if-no-files-found: error
           retention-days: 14
+
+      - name: Package the checked Omega compiler outputs
+        id: snapshot
+        if: >-
+          steps.full.outcome == 'success' && inputs.restore_release == '' &&
+          github.repository == 'the-omega-institute/omegamath' &&
+          github.ref == 'refs/heads/dev' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+        env:
+          OMEGA_FULL_OUTCOME: ${{ steps.full.outcome }}
+          OMEGA_BUILD_KEY: ${{ steps.build_inputs.outputs.key }}
+        run: tools/ci/target/debug/omega-ci stage-build
+
+      - name: Stage Omega CI build for release
+        if: steps.snapshot.outputs.artifact != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ steps.snapshot.outputs.artifact }}
+          path: ${{ runner.temp }}/omegamath-ci-linux-x86_64.zip
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Save the verified Omega CI build
+        if: steps.snapshot.outputs.artifact != '' && steps.build_cache.outputs.cache-primary-key != ''
+        continue-on-error: true
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/omegamath-ci-linux-x86_64.zip
+          key: ${{ steps.build_cache.outputs.cache-primary-key }}

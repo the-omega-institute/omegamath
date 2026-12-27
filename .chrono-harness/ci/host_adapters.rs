@@ -5,17 +5,10 @@ use vstd::prelude::verus;
 #[cfg(verus_keep_ghost)]
 use vstd::prelude::*;
 
+mod setup_sequence;
+pub use self::setup_sequence::setup_sequence;
 verus! {
-/// A mise setup installs tools first and refreshes the rules only when selected.
-pub fn setup_sequence(commands: &[String], instructions: bool) -> (accepted: bool)
-    ensures accepted == (commands.len() == (if instructions { 2usize } else { 1usize })
-        && commands@[0]@ == "sh .chrono-harness/install-tools.sh"@
-        && (!instructions || commands@[1]@ == "mise exec -- chrono-instructions sync-rules --host-root ."@)),
-{
-    if commands.len() != (if instructions { 2usize } else { 1usize }) { return false; }
-    commands[0] == "sh .chrono-harness/install-tools.sh".to_string() && (!instructions
-        || commands[1] == "mise exec -- chrono-instructions sync-rules --host-root .".to_string())
-}
+
 
 pub fn mise_manifest() -> (s: &'static str) {
     include_str!("../../.config/mise/conf.d/chrono-harness.toml")
@@ -65,13 +58,18 @@ pub fn installed_auto_merge_workflow() -> (source: &'static str) {
     include_str!("../../.github/workflows/dependabot-auto-merge.yml")
 }
 
-pub fn deployed_ci_bootstrap() -> (source: &'static str) {
-    include_str!("bootstrap.sh")
+pub fn deployed_ci_bootstrap() -> (&'static str, &'static str, &'static str) {
+    (
+        include_str!("bootstrap.sh"),
+        include_str!("launch-hosted.sh"),
+        include_str!("../installer/fetch.sh"),
+    )
 }
 
 pub fn deployed_installation_check() -> (source: &'static str) {
     include_str!("../check-installation.sh")
 }
+
 
 pub fn deployed_tool_installer() -> (source: &'static str) {
     include_str!("../install-tools.sh")
@@ -82,19 +80,19 @@ pub fn deployed_launchers() -> (sources: [&'static str; 3]) {
 }
 
 pub fn launchers_match(host: &String, fetch: &String, forward: &String) -> (accepted: bool)
-    ensures accepted == (host@ == "2218b7541384426038c9dbaa6d5760025cc62624a9bee9f4c3576ebf2aedcffd"@
+    ensures accepted == (host@ == "d2c805e2210547fc11aabdfa458292867ff2fdeae59185841576fbfcd25a4c76"@
         && fetch@ == "85a1ffdd09d1ee4bc069af0311ea6e4821f1993f27b92cc41ff9f0b3b6cec100"@
         && forward@ == "7f812349eb1017d2122230d2daf3592fc5952efee881ffc42585d876687a97ee"@),
 {
-    *host == "2218b7541384426038c9dbaa6d5760025cc62624a9bee9f4c3576ebf2aedcffd".to_string()
+    *host == "d2c805e2210547fc11aabdfa458292867ff2fdeae59185841576fbfcd25a4c76".to_string()
         && *fetch == "85a1ffdd09d1ee4bc069af0311ea6e4821f1993f27b92cc41ff9f0b3b6cec100".to_string()
         && *forward == "7f812349eb1017d2122230d2daf3592fc5952efee881ffc42585d876687a97ee".to_string()
 }
 
-pub fn installer_digest_matches(digest: &String) -> (accepted: bool)
-    ensures accepted == (digest@ == "b9fe500e4a89de0b824c63f6f48425fb753e50cdb8dadcf66ce4dc22461b6568"@),
+pub fn installer_digest_matches(digest: &str) -> (accepted: bool)
+    ensures accepted == (digest@ == "bc433828336f0da0ff464ab0f80612d239ebd94a53e5d220189e692f36125ed4"@),
 {
-    *digest == "b9fe500e4a89de0b824c63f6f48425fb753e50cdb8dadcf66ce4dc22461b6568".to_string()
+    digest == "bc433828336f0da0ff464ab0f80612d239ebd94a53e5d220189e692f36125ed4"
 }
 
 }
@@ -136,7 +134,7 @@ mod native {
         } else {
             (
                 "hash",
-                format!(r#"read_toml(path=vars.chrono_selection)["{command}"][{index}]"#),
+                format!(r#"data["{command}"][{index}]"#),
                 "checksum",
             )
         };
@@ -157,12 +155,17 @@ mod native {
         let end = "{% endif %}";
         let otherwise = "{% else %}";
         let inner = format!("{assign}{check}{yes}{otherwise}{no}{end}");
+        let read = concat!(
+            "{% set data = read_toml(path=vars.chrono_receipt) %}",
+            "{% set digest = vars.chrono_receipt | hash_file(len=64) %}",
+            r#"{% if digest != vars.chrono_snapshot %}{{ throw(message="Installed selection changed while reading") }}{% endif %}"#
+        );
         if is_version {
-            let file = "{% if vars.chrono_selection is exists %}{% set data = read_toml(path=vars.chrono_selection) %}{% endif %}";
+            let file = format!("{{% if vars.chrono_selection %}}{read}{{% endif %}}");
             let has = format!(r#"{{% if data is defined and "{command}" in data %}}"#);
             format!("{file}{has}{inner}{end}{fallback}")
         } else {
-            when_selected("SELECTED", &inner, &fallback)
+            when_selected("SELECTED", &format!("{read}{inner}"), &fallback)
         }
     }
 
@@ -170,8 +173,29 @@ mod native {
     fn installed_assets_use_the_verified_platforms() {
         let document: toml::Value = toml::from_str(installed_config()).unwrap();
         assert_eq!(
-            document["vars"]["chrono_selection"].as_str(),
+            document["vars"]["chrono_receipt"].as_str(),
             Some("{{ config_root }}/.chrono-harness/state/tool-selection/versions.toml")
+        );
+        assert_eq!(
+            document["vars"]["chrono_request"].as_str(),
+            Some("{{ config_root }}/.chrono-harness/installer/request.json")
+        );
+        assert_eq!(
+            document["vars"]["chrono_selection"].as_str(),
+            Some("{% if vars.chrono_snapshot %}{{ vars.chrono_receipt }}{% endif %}")
+        );
+        assert_eq!(
+            document["vars"]["chrono_snapshot"].as_str(),
+            Some(concat!(
+                "{% if vars.chrono_receipt is exists %}",
+                "{% set snapshot = vars.chrono_receipt | hash_file(len=64) %}",
+                "{% set receipt = read_toml(path=vars.chrono_receipt) %}",
+                r#"{% if "_chrono_pins_sha256" in receipt and "_chrono_request_sha256" in receipt %}"#,
+                "{% set pins = read_file(path=vars.chrono_pins) | hash(len=64) %}",
+                "{% set request = read_file(path=vars.chrono_request) | hash(len=64) %}",
+                r#"{% if receipt["_chrono_pins_sha256"] == pins and receipt["_chrono_request_sha256"] == request %}"#,
+                "{{ snapshot }}{% endif %}{% endif %}{% endif %}"
+            ))
         );
         assert_eq!(
             document["vars"]["chrono_pins"].as_str(),

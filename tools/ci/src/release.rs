@@ -12,11 +12,38 @@ pub fn asset_identity(tag: bool, source: bool, preview: bool, digests: bool,
     tag && source && preview && digests && draft == expected_draft
 }
 
-pub fn allowed_dispatch(promoting: bool, dev: bool, candidate_ref: bool, same_source: bool)
+pub fn allowed_dispatch(promoting: bool, dev: bool, main: bool, same_source: bool)
     -> (ok: bool)
-    ensures ok == (if promoting { candidate_ref && same_source } else { dev }),
+    ensures ok == (if promoting { main && same_source } else { dev }),
 {
-    if promoting { candidate_ref && same_source } else { dev }
+    if promoting { main && same_source } else { dev }
+}
+
+pub fn allowed_tag(promoting: bool, stable_tag: bool, rc_tag: bool, test_tag: bool, candidate_rc: bool)
+    -> (ok: bool)
+    ensures ok == (if promoting { stable_tag && candidate_rc } else { rc_tag || test_tag }),
+{
+    if promoting { stable_tag && candidate_rc } else { rc_tag || test_tag }
+}
+
+pub fn admitted_run(repository: bool, exact_attempt: bool, dev_source: bool,
+                    event: bool, successful: bool) -> (ok: bool)
+    ensures ok == (repository && exact_attempt && dev_source && event && successful),
+{
+    repository && exact_attempt && dev_source && event && successful
+}
+
+pub fn complete_release(count: usize, lake: bool, cache: bool, manifest: bool) -> (ok: bool)
+    ensures ok == (count == 3 && lake && cache && manifest),
+{
+    count == 3 && lake && cache && manifest
+}
+
+pub fn eligible_artifact(first: bool, live: bool, digest: &[u8]) -> (ok: bool)
+    ensures ok == (first && live && digest.len() == 64
+        && forall|i: int| 0 <= i < 64 ==> crate::policy::hex_digit(#[trigger] digest@[i])),
+{
+    first && live && crate::policy::hex(digest, 64)
 }
 
 }
@@ -44,7 +71,7 @@ struct Input<'a> {
 #[cfg(not(verus_keep_ghost))]
 type Assets = BTreeMap<String, String>;
 
-// verus-boundary 3e86a77442ccb9ea74e0139f3b2b4ccbec3ecf5d7581e8b35c875e76b13fe152 Reads dispatch inputs, the source commit and pinned Lake metadata through Git.
+// verus-boundary 4c2b89542fec2958c3c6e65f799d4ee0ee90e321d0415c6b351e3214d0d8ec3c Reads dispatch inputs, the source commit and pinned Lake metadata through Git.
 #[cfg(not(verus_keep_ghost))]
 fn inputs<'a>(runner: &mut Run<'_>, env: &'a Env) -> Result<Input<'a>> {
     let tag = required(env, "RELEASE_TAG")?;
@@ -66,10 +93,10 @@ fn inputs<'a>(runner: &mut Run<'_>, env: &'a Env) -> Result<Input<'a>> {
         allowed_dispatch(
             !candidate.is_empty(),
             reference == "refs/heads/dev",
-            reference == format!("refs/tags/{candidate}"),
+            reference == "refs/heads/main",
             head == source
         ),
-        "Dispatch the RC from dev or promote from the selected RC tag at the verified source."
+        "Dispatch candidate releases from dev and stable releases from main at the verified source."
     );
     if source != head {
         capture(
@@ -95,17 +122,20 @@ fn inputs<'a>(runner: &mut Run<'_>, env: &'a Env) -> Result<Input<'a>> {
         "Expected a base version in lakefile.toml"
     );
     let stable = format!("v{version}");
-    let preview = |s: &str| {
-        s.strip_prefix(&format!("{stable}-rc.")).is_some_and(|n| {
-            !n.is_empty() && !n.starts_with('0') && n.bytes().all(|c| c.is_ascii_digit())
-        })
+    let preview = |s: &str, kind: &str| {
+        s.strip_prefix(&format!("{stable}-{kind}."))
+            .is_some_and(|n| {
+                !n.is_empty() && !n.starts_with('0') && n.bytes().all(|c| c.is_ascii_digit())
+            })
     };
     ensure!(
-        if candidate.is_empty() {
-            preview(tag)
-        } else {
-            tag == stable && preview(candidate)
-        },
+        allowed_tag(
+            !candidate.is_empty(),
+            tag == stable,
+            preview(tag, "rc"),
+            preview(tag, "test"),
+            preview(candidate, "rc")
+        ),
         "Invalid release tag or candidate for {version}"
     );
     let toolchain = capture(
@@ -124,9 +154,9 @@ fn inputs<'a>(runner: &mut Run<'_>, env: &'a Env) -> Result<Input<'a>> {
     })
 }
 
-// verus-boundary c94ea53fa8d719a0d199399fd0e716786444dfa8a88e63759b9b70d72dc809ed Runs gh api and decodes its JSON response.
+// verus-boundary 71d02c69bb96b3c84e655c3cac64d932d59e0137905700e29c2149f10269b594 Runs gh api and decodes its JSON response.
 #[cfg(not(verus_keep_ghost))]
-fn api(run: &mut Run<'_>, path: &str, args: &[&str]) -> Result<Value> {
+pub(super) fn api(run: &mut Run<'_>, path: &str, args: &[&str]) -> Result<Value> {
     let raw = checked(
         run,
         Command::new("gh")
@@ -144,26 +174,28 @@ fn success(value: &Value) -> bool {
     value["status"] == "completed" && value["conclusion"] == "success"
 }
 
-// verus-boundary 23607e0bdf9f4e57769152d2655ec71c4df905ad49ab33ef80158834e6c6c2a7 Fetches independent run and job pages and checks the parsed attempt against the dispatch.
+// verus-boundary a99017e8db4f8e5e46ff18ef50d1240c2316880f6755be1997444d97f928b2b2 Fetches independent run and job pages and checks the parsed attempt against the dispatch.
 #[cfg(not(verus_keep_ghost))]
-pub fn gate(runner: &mut Run<'_>, env: &Env) -> Result<()> {
-    let Input {
-        run,
-        attempt,
-        source,
-        ..
-    } = inputs(runner, env)?;
+pub(super) fn check_run(
+    runner: &mut Run<'_>,
+    run: u64,
+    attempt: u64,
+    source: &str,
+) -> Result<String> {
     let path = format!("actions/runs/{run}/attempts/{attempt}");
     let result = api(runner, &path, &[])?;
     let event = result["event"].as_str().context("missing event")?;
     ensure!(
-        result["id"] == run
-            && result["run_attempt"] == attempt
-            && result["path"] == ".github/workflows/check.yml"
-            && result["head_branch"] == "dev"
-            && result["head_sha"] == source
-            && success(&result)
-            && matches!(event, "push" | "workflow_dispatch"),
+        admitted_run(
+            result["repository"]["full_name"] == REPO
+                && result["head_repository"]["full_name"] == REPO,
+            result["id"] == run && result["run_attempt"] == attempt,
+            result["path"] == ".github/workflows/check.yml"
+                && result["head_branch"] == "dev"
+                && result["head_sha"] == source,
+            matches!(event, "push" | "workflow_dispatch"),
+            success(&result),
+        ),
         "Independent CI attempt mismatch"
     );
     let pages = api(
@@ -183,29 +215,72 @@ pub fn gate(runner: &mut Run<'_>, env: &Env) -> Result<()> {
         );
     }
     let job = jobs.first().context("missing full Omega job")?;
-    let steps: Vec<_> = job["steps"]
-        .as_array()
-        .context("missing job steps")?
-        .iter()
-        .filter(|s| s["name"] == "Run full Omega check")
-        .collect();
-    ensure!(
-        policy::job_accepted(
-            jobs.len(),
-            job["run_id"] == run && job["run_attempt"] == attempt && job["head_sha"] == source,
-            success(job),
-            steps.len(),
-            steps.first().is_some_and(|s| success(s))
-        ),
-        "Run full Omega check must succeed in run {run}, attempt {attempt}"
+    let steps = job["steps"].as_array().context("missing job steps")?;
+    for required in ["Run full Omega check", "Stage Omega CI build for release"] {
+        let matched: Vec<_> = steps.iter().filter(|s| s["name"] == required).collect();
+        ensure!(
+            policy::job_accepted(
+                jobs.len(),
+                job["run_id"] == run && job["run_attempt"] == attempt && job["head_sha"] == source,
+                success(job),
+                matched.len(),
+                matched.first().is_some_and(|s| success(s))
+            ),
+            "{required} must succeed in run {run}, attempt {attempt}"
+        );
+    }
+    Ok(event.to_owned())
+}
+
+// verus-boundary addf73231018bbc112814081f13ca1bdb7ae178e676ff7890e4772a21a38aeb6 Reads the run's paginated artifact list and decodes the attempt and ZIP digest from the unique staged name.
+#[cfg(not(verus_keep_ghost))]
+pub(super) fn cache_artifact(runner: &mut Run<'_>, run: u64, attempt: u64) -> Result<String> {
+    let pages = api(
+        runner,
+        &format!("actions/runs/{run}/artifacts?per_page=100"),
+        &["--paginate", "--slurp"],
+    )?;
+    let prefix = format!("{}{attempt}-", snapshot::ARTIFACT_PREFIX);
+    let mut found = None;
+    for page in pages.as_array().context("missing artifact pages")? {
+        for item in page["artifacts"].as_array().context("missing artifacts")? {
+            let name = item["name"].as_str().context("missing artifact name")?;
+            if let Some(hash) = name.strip_prefix(&prefix) {
+                ensure!(
+                    eligible_artifact(found.is_none(), item["expired"] == false, hash.as_bytes()),
+                    "duplicate, expired or invalid CI build artifact for attempt {attempt}"
+                );
+                found = Some(name.to_owned());
+            }
+        }
+    }
+    found.context("missing CI build artifact")
+}
+
+// verus-boundary 3365e4631f8c6461307e9cf42b037d69050fb22a6fc6042f6773eac37948bb83 Verifies the selected CI run and passes the exact RC artifact name to the download action.
+#[cfg(not(verus_keep_ghost))]
+pub fn gate(runner: &mut Run<'_>, env: &Env) -> Result<()> {
+    let Input {
+        run,
+        attempt,
+        source,
+        candidate,
+        ..
+    } = inputs(runner, env)?;
+    check_run(runner, run, attempt, source)?;
+    if candidate.is_empty() {
+        let name = cache_artifact(runner, run, attempt)?;
+        append(env, "GITHUB_OUTPUT", &format!("cache={name}"))?;
+    }
+    println!(
+        "Verified full Omega check and staging step in run {run}, attempt {attempt}, source {source}."
     );
-    println!("Verified full Omega check in run {run}, attempt {attempt}, source {source}.");
     Ok(())
 }
 
-// verus-boundary 20a51c0877a8b9425e633ab12c39a555f9a2d48d17a3046dc1d841a7836eb56e Resolves git refs and annotated tags through the GitHub API.
+// verus-boundary 6c862a19f3abcd9bf0509b25ee804233bf670da7f70eb54f42a3613f0955e3f5 Resolves git refs and annotated tags through the GitHub API.
 #[cfg(not(verus_keep_ghost))]
-fn tag_commit(run: &mut Run<'_>, tag: &str) -> Result<Option<String>> {
+pub(super) fn tag_commit(run: &mut Run<'_>, tag: &str) -> Result<Option<String>> {
     let refs = api(run, &format!("git/matching-refs/tags/{tag}"), &[])?;
     let Some(item) = refs
         .as_array()
@@ -231,9 +306,9 @@ fn tag_commit(run: &mut Run<'_>, tag: &str) -> Result<Option<String>> {
     }
 }
 
-// verus-boundary a9c3b2597ee54357b55fb501091105a0e8b6a9bc002663c082e9317278ae0529 Streams a regular file into the release SHA-256 digest.
+// verus-boundary 8d507e67a254c49043fdca8dbcac73564d4926c73abd80e4d47cc6b8705174c8 Streams a regular file into the release SHA-256 digest.
 #[cfg(not(verus_keep_ghost))]
-fn digest(path: &Path) -> Result<String> {
+pub(super) fn digest(path: &Path) -> Result<String> {
     ensure!(
         path.symlink_metadata()?.is_file(),
         "expected a regular file"
@@ -289,16 +364,21 @@ fn verify(
     Ok(())
 }
 
-// verus-boundary d3106dd02d61ef75c5b136087dbd94c7fe9df253abe02e51e295dd6c892ac1b8 Reads or downloads the archive and serializes or verifies its pinned manifest.
+// verus-boundary f9b814e6b485425441052ff89198877fd0d52a16c7546369729b04df50ae7f25 Reads or downloads the archive and serializes or verifies its pinned manifest.
 #[cfg(not(verus_keep_ghost))]
-fn prepare(run: &mut Run<'_>, dir: &Path, input: &Input<'_>) -> Result<Assets> {
+fn prepare(run: &mut Run<'_>, env: &Env, dir: &Path, input: &Input<'_>) -> Result<Assets> {
     let candidate = input.candidate;
     let published = if !candidate.is_empty() {
         let rc = api(run, &format!("releases/tags/{candidate}"), &[])?;
         let files = assets(&rc)?;
         ensure!(
-            files.len() == 2 && files.contains_key(MANIFEST) && files.contains_key(ARCHIVE),
-            "expected Linux arm64 archive and manifest"
+            complete_release(
+                files.len(),
+                files.contains_key(ARCHIVE),
+                files.contains_key(snapshot::ARCHIVE),
+                files.contains_key(MANIFEST)
+            ),
+            "expected Linux arm64 Lake archive, x86_64 CI cache and manifest"
         );
         verify(run, &rc, candidate, input.source, &files, true, false)?;
         fs::create_dir(dir)?;
@@ -315,13 +395,31 @@ fn prepare(run: &mut Run<'_>, dir: &Path, input: &Input<'_>) -> Result<Assets> {
     for entry in fs::read_dir(dir)? {
         let file = entry?.file_name();
         ensure!(
-            file == ARCHIVE || file == MANIFEST,
-            "Expected Linux arm64 archive and manifest only"
+            file == ARCHIVE || file == snapshot::ARCHIVE || file == MANIFEST,
+            "unexpected release file {file:?}"
         );
     }
     let hash = digest(&dir.join(ARCHIVE))?;
+    let cache = dir.join(snapshot::ARCHIVE);
+    let cache_hash = digest(&cache).context("missing or unreadable CI cache")?;
+    if published.is_none() {
+        let expected = format!(
+            "{}{}-{}",
+            snapshot::ARTIFACT_PREFIX,
+            input.attempt,
+            cache_hash
+                .strip_prefix("sha256:")
+                .context("invalid CI digest")?
+        );
+        ensure!(
+            required(env, "CI_ARTIFACT")? == expected,
+            "CI cache differs from the gated artifact"
+        );
+    }
+    let key = snapshot::verify_origin(&cache, input.source, input.run, input.attempt)?;
     let manifest = json!({"repository":REPO,"source":input.source,"toolchain":input.toolchain,
-        "ci_run":input.run,"ci_attempt":input.attempt,"assets":{(ARCHIVE):hash}});
+        "ci_run":input.run,"ci_attempt":input.attempt,"ci_cache_key":key,
+        "assets":{(ARCHIVE):hash,(snapshot::ARCHIVE):cache_hash}});
     let path = dir.join(MANIFEST);
     if published.is_none() {
         if let Ok(file) = path.symlink_metadata() {
@@ -329,7 +427,11 @@ fn prepare(run: &mut Run<'_>, dir: &Path, input: &Input<'_>) -> Result<Assets> {
         }
         fs::write(&path, serde_json::to_string_pretty(&manifest)? + "\n")?;
     }
-    let files = Assets::from([(ARCHIVE.into(), hash), (MANIFEST.into(), digest(&path)?)]);
+    let files = Assets::from([
+        (ARCHIVE.into(), hash),
+        (snapshot::ARCHIVE.into(), cache_hash),
+        (MANIFEST.into(), digest(&path)?),
+    ]);
     if let Some(expected) = published {
         ensure!(
             files == expected,
@@ -343,7 +445,7 @@ fn prepare(run: &mut Run<'_>, dir: &Path, input: &Input<'_>) -> Result<Assets> {
     Ok(files)
 }
 
-// verus-boundary e851e5b3be27466a046165ee4016cd061b9687279f408289e122c8612daf605f Creates or resumes a GitHub draft and reads the tag and assets back after publication.
+// verus-boundary c782a8801b675efc61b918ceeb8dd39dfa8cc97a20f7bd94f30f9552534bf35c Creates or resumes a GitHub draft and reads the tag and assets back after publication.
 #[cfg(not(verus_keep_ghost))]
 pub fn publish(runner: &mut Run<'_>, env: &Env, dir: &Path) -> Result<()> {
     let input = inputs(runner, env)?;
@@ -362,7 +464,7 @@ pub fn publish(runner: &mut Run<'_>, env: &Env, dir: &Path) -> Result<()> {
             .is_none_or(|s| s == source),
         "{tag} already points to another commit"
     );
-    let files = prepare(runner, dir, &input)?;
+    let files = prepare(runner, env, dir, &input)?;
     let pages = api(runner, "releases?per_page=100", &["--paginate", "--slurp"])?;
     let mut releases = vec![];
     for page in pages.as_array().context("missing release pages")? {
