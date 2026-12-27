@@ -88,6 +88,65 @@ theorem exists_unit_differences_iff (law : r.Laws) (base : I) (c d : A)
         (((e.sub (x.mul (y.sub z))).add (e.sub (x.mul (z.sub (.var 3))))).sub
           (e.sub (x.mul (y.sub (.var 3))))) e rfl))
 
+/-- Let `a` and `b` be the real and the imaginary part of an array, and let `c` be a unit. The real
+part is one everywhere and `W j k + W k l - W j l = 1` holds in both parts exactly when there is a
+family `s` with `W j k = 1 - i c (s j - s k)`. For real numbers and `c` the reciprocal of a positive
+number this describes the entrywise reciprocals of the Cauchy matrices of real families. -/
+theorem exists_family_iff_of_parts (law : r.Laws) (base : I) (c d : A)
+    (unit : r.eqv (r.mul c d) r.one) (a b : I → I → A) :
+    Iff (And (∀ j k, r.eqv (a j k) r.one)
+        (∀ j k l, And (r.eqv (r.sub (r.add (a j k) (a k l)) (a j l)) r.one)
+          (r.eqv (r.sub (r.add (b j k) (b k l)) (b j l)) r.zero)))
+      (Exists (fun s : I → A => ∀ j k, And (r.eqv (a j k) r.one)
+        (r.eqv (b j k) (r.neg (r.mul c (r.sub (s j) (s k))))))) :=
+  let x : Expr := .var 0
+  let y : Expr := .var 1
+  let z : Expr := .var 2
+  let e : Expr := .one
+  Iff.intro
+    (fun h => ⟨fun j => r.neg (r.mul d (b j base)), fun j k => ⟨h.left j k,
+      law.trans (Polynomial.prove r law (.cons (b j k) (.cons (b k base) (.cons (b j base)
+          (.nil r)))) x (((x.add y).sub z).add (e.mul (z.sub y))) rfl)
+        (law.trans (law.add_congr (h.right j k base).right (law.mul_congr (law.symm unit)
+            (law.refl _)))
+          (Polynomial.prove r law (.cons c (.cons d (.cons (b j base) (.cons (b k base)
+            (.nil r))))) (Expr.zero.add ((x.mul y).mul (z.sub (.var 3))))
+              (x.mul ((y.mul z).neg.sub (y.mul (.var 3)).neg)).neg rfl))⟩⟩)
+    (fun ⟨s, h⟩ => ⟨fun j k => (h j k).left, fun j k l =>
+      ⟨law.trans (law.sub_congr (law.add_congr (h j k).left (h k l).left) (h j l).left)
+          (Polynomial.prove r law (.nil r) ((e.add e).sub e) e rfl),
+        law.trans (law.sub_congr (law.add_congr (h j k).right (h k l).right) (h j l).right)
+          (Polynomial.prove r law (.cons c (.cons (s j) (.cons (s k) (.cons (s l) (.nil r)))))
+            (((x.mul (y.sub z)).neg.add (x.mul (z.sub (.var 3))).neg).sub
+              (x.mul (y.sub (.var 3))).neg) .zero rfl)⟩⟩)
+
+/-- The condition on the real part cannot be dropped. The integers `1 - 2 (j - k)` are never zero
+and satisfy `W j k + W k l - W j l = 1`, but they are not all one. -/
+theorem real_part_condition_needed :
+    let w : Nat → Nat → Int := fun j k =>
+      Int.one.sub ((Int.ofNat 2).mul ((Int.ofNat j).sub (.ofNat k)))
+    And (∀ j k, Not (Eq (w j k) Int.zero))
+      (And (∀ j k l, Eq (((w j k).add (w k l)).sub (w j l)) Int.one)
+        (Not (∀ j k, Eq (w j k) Int.one))) :=
+  let x : Expr := .var 0
+  let y : Expr := .var 1
+  let z : Expr := .var 2
+  let e : Expr := .one
+  let two : Expr := e.add e
+  ⟨fun j k h =>
+    let t := (Int.ofNat j).sub (.ofNat k)
+    have double : Eq ((Int.ofNat 2).mul t) Int.one := (Int.sub_eq_zero.mp h).symm
+    Int.casesOn (motive := fun t => Eq ((Int.ofNat 2).mul t) Int.one → False) t
+      (fun n g => Nat.casesOn (motive := fun n => Eq (Nat.mul 2 n) 1 → False) n
+        (fun g => Nat.succ_ne_zero 0 g.symm)
+        (fun n g => Nat.succ_ne_zero (Nat.mul 2 n) (Nat.succ.inj g)) (Int.ofNat_inj.mp g))
+      (fun _ g => Int.noConfusion g) double,
+    fun j k l => Polynomial.prove intRing intRingLaws (.cons (.ofNat j) (.cons (.ofNat k)
+      (.cons (.ofNat l) (.nil intRing))))
+      (((e.sub (two.mul (x.sub y))).add (e.sub (two.mul (y.sub z)))).sub
+        (e.sub (two.mul (x.sub z)))) e rfl,
+    fun h => Int.noConfusion (h 1 0)⟩
+
 /-- The differences `1`, `1` and `3` on the three pairs of three indices come from no family of
 integers, although each of them alone does. -/
 theorem no_family_with_differences_one_one_three (s : Nat → Int) :

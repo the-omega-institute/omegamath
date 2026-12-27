@@ -180,29 +180,46 @@ private theorem listSum_indices (m : Nat → Nat → Int) (n a j : Nat) :
       (sumFrom intRing n a (fun i => .ofNat (m i j).natAbs))) (fun _ => rfl)
     (fun _ ih a => congrArg (Int.ofNat (m a j).natAbs).add (ih a.succ)) n a
 
-private theorem det_bounds (n : Nat) (m e : Nat → Nat → Int) :
-    let P := productFrom intRing n 0 (columnSum n m)
-    let P' := productFrom intRing n 0 (fun j => (columnSum n m j).add (columnSum n e j))
+/-- Let `s j` and `t j` be upper bounds for the column sums of the absolute values of `m` and `e`.
+Then the determinant of `m` is at most the product of all `s j` in absolute value, and adding `e` to
+`m` changes it by at most the product of all `s j + t j` minus the product of all `s j`. -/
+theorem det_perturbation_of_le (n : Nat) (m e : Nat → Nat → Int) (s t : Nat → Int)
+    (hs : ∀ j, (columnSum n m j).le (s j)) (ht : ∀ j, (columnSum n e j).le (t j)) :
+    let P := productFrom intRing n 0 s
+    let P' := productFrom intRing n 0 (fun j => (s j).add (t j))
     And (Bounded (det intRing n m) P) (Bounded ((det intRing n (fun i j => (m i j).add (e i j))).sub
       (det intRing n m)) (P'.sub P)) :=
   let l := rowsFrom n 0 (fun i => i)
   let new := fun i j => (m i j).add (e i j)
-  have main := minor_bounds m e (columnSum n m) (columnSum n e) n 0 l
-    (fun j => Int.le_of_eq (listSum_indices m n 0 j))
-    (fun j => Int.le_of_eq (listSum_indices e n 0 j))
+  have main := minor_bounds m e s t n 0 l
+    (fun j => Int.le_trans (Int.le_of_eq (listSum_indices m n 0 j)) (hs j))
+    (fun j => Int.le_trans (Int.le_of_eq (listSum_indices e n 0 j)) (ht j))
   let goal := fun (k k' : List (Nat → Int)) =>
-    And (Bounded (minor intRing n 0 k) (productFrom intRing n 0 (columnSum n m)))
+    And (Bounded (minor intRing n 0 k) (productFrom intRing n 0 s))
       (Bounded ((minor intRing n 0 k').sub (minor intRing n 0 k))
-        ((productFrom intRing n 0 (fun j => (columnSum n m j).add (columnSum n e j))).sub
-          (productFrom intRing n 0 (columnSum n m))))
+        ((productFrom intRing n 0 (fun j => (s j).add (t j))).sub (productFrom intRing n 0 s)))
   Eq.subst (motive := fun k => goal k (rowsFrom n 0 new)) (each_rowsFrom m n 0 (fun i => i))
     (Eq.subst (motive := goal (each m l)) (each_rowsFrom new n 0 (fun i => i)) main)
+
+/-- If the determinant of `m` exceeds the bound for its change in absolute value, then the
+determinant of `m+e` is not zero. -/
+theorem det_ne_zero_of_perturbation (n : Nat) (m e : Nat → Nat → Int) (s t : Nat → Int)
+    (hs : ∀ j, (columnSum n m j).le (s j)) (ht : ∀ j, (columnSum n e j).le (t j))
+    (large : Not (Bounded (det intRing n m)
+      ((productFrom intRing n 0 (fun j => (s j).add (t j))).sub (productFrom intRing n 0 s)))) :
+    Not (Eq (det intRing n (fun i j => (m i j).add (e i j))) Int.zero) := fun zero =>
+  let d := det intRing n m
+  large (bounded_eq (bounded_neg (det_perturbation_of_le n m e s t hs ht).right)
+    ((congrArg (fun a : Int => (a.sub d).neg) zero).trans
+      (Expr.certify (values (.cons d .nil)) ((Expr.const Int.zero).sub (v 0)).neg (v 0) rfl)) rfl)
 
 /-- The absolute value of an integer determinant is at most the product of its column sums of
 absolute values. -/
 theorem det_le_columnSums (n : Nat) (m : Nat → Nat → Int) :
     Bounded (det intRing n m) (productFrom intRing n 0 (columnSum n m)) :=
-  (det_bounds n m (fun _ _ => Int.zero)).left
+  (det_perturbation_of_le n m (fun _ _ => Int.zero) (columnSum n m) (columnSum n
+    (fun _ _ => Int.zero))
+    (fun _ => Int.le_refl _) (fun _ => Int.le_refl _)).left
 
 /-- If `s j` and `t j` are the column sums of the absolute values of `m` and `e`, then adding `e` to
 `m` changes the determinant by at most the product of all `s j + t j` minus the product of all
@@ -211,6 +228,7 @@ theorem det_perturbation (n : Nat) (m e : Nat → Nat → Int) :
     Bounded ((det intRing n (fun i j => (m i j).add (e i j))).sub (det intRing n m))
       ((productFrom intRing n 0 (fun j => (columnSum n m j).add (columnSum n e j))).sub
         (productFrom intRing n 0 (columnSum n m))) :=
-  (det_bounds n m e).right
+  (det_perturbation_of_le n m e (columnSum n m) (columnSum n e) (fun _ => Int.le_refl _)
+    (fun _ => Int.le_refl _)).right
 
 end Omega.Determinant
