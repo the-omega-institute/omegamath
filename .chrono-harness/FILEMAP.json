@@ -11726,6 +11726,22 @@
       }
     },
     {
+      "path": "src/OmegaMath/Algebra/Ring/AxisAffine/Entailment.lean",
+      "owner": "omega",
+      "surface": "product",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "test-execution",
+          "to": "test:omega-audit"
+        }
+      ],
+      "verification": {
+        "role": "data",
+        "roots": []
+      }
+    },
+    {
       "path": "src/OmegaMath/Algebra/Ring/AxisAffine/Flats.lean",
       "owner": "omega",
       "surface": "product",
@@ -11823,6 +11839,22 @@
     },
     {
       "path": "src/OmegaMath/Algebra/Ring/AxisAffine/WordCount.lean",
+      "owner": "omega",
+      "surface": "product",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "test-execution",
+          "to": "test:omega-audit"
+        }
+      ],
+      "verification": {
+        "role": "data",
+        "roots": []
+      }
+    },
+    {
+      "path": "src/OmegaMath/Algebra/Ring/AxisAffine/WordEntailment.lean",
       "owner": "omega",
       "surface": "product",
       "cost": "unmeasured",

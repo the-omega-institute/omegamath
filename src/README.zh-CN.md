@@ -106,8 +106,8 @@ OmegaMath
 │   ├── RatioFeatureKernel, ReciprocalPowerMoments, ReciprocalPowerNonzero
 │   ├── Ring
 │   │   ├── AxisAffine
-│   │   │   ├── Basic, ClosedWord, Commute, Count, Flats, KeptAxes, Maximal, Regular, Through
-│   │   │   └── Witnesses, WordCount
+│   │   │   ├── Basic, ClosedWord, Commute, Count, Entailment, Flats, KeptAxes, Maximal, Regular
+│   │   │   └── Through, Witnesses, WordCount, WordEntailment
 │   │   └── Basic, Division, Idempotent
 │   ├── RootLists
 │   ├── Semiring
