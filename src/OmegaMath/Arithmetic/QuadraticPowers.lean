@@ -6,7 +6,7 @@ module
 prelude
 import all OmegaInit.Data.Nat.Basic
 import all OmegaInit.Prelude
-public import OmegaMath.Arithmetic.ContinuedFraction.Convergents
+public import OmegaMath.Arithmetic.ContinuedFraction.Convergent
 public import OmegaMath.Arithmetic.Euclidean.Division
 public import OmegaMath.Data.Ratio
 
