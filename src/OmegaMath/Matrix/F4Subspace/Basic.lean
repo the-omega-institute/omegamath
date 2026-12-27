@@ -6,6 +6,7 @@ module
 prelude
 
 public import OmegaMath.Algebra.SmallField.F4
+public import OmegaMath.Combinatorics.Cochain.Bits
 
 /-!
 Omega original.
@@ -48,25 +49,17 @@ def pair (a v : V3) : F4 := ((a.x.mul v.x).add (a.y.mul v.y)).add (a.z.mul v.z)
 /-- The Boolean equality test. -/
 def beq (u v : V3) : Bool := (F4.beq u.x v.x).and ((F4.beq u.y v.y).and (F4.beq u.z v.z))
 
-/-- A Boolean conjunction is true exactly when both factors are. -/
-theorem and_eq_true_iff (a b : Bool) :
-    Iff (Eq (a.and b) .true) (And (Eq a .true) (Eq b .true)) :=
-  Iff.intro
-    (Bool.rec (motive := fun a => Eq (a.and b) .true → And (Eq a .true) (Eq b .true))
-      (fun h => False.elim (Bool.ne_false_of_eq_true h rfl)) (fun h => And.intro rfl h) a)
-    (fun h => Eq.map₂ Bool.and h.left h.right)
-
 /-- The Boolean test decides equality of vectors. -/
 theorem beq_eq_true_iff (u v : V3) : Iff (Eq (beq u v) .true) (Eq u v) :=
   Iff.intro
     (fun h =>
-      have h₁ := (and_eq_true_iff _ _).mp h
-      have h₂ := (and_eq_true_iff _ _).mp h₁.right
+      have h₁ := (BinaryCochain.and_eq_true_iff _ _).mp h
+      have h₂ := (BinaryCochain.and_eq_true_iff _ _).mp h₁.right
       ext ((F4.beq_eq_true_iff _ _).mp h₁.left) ((F4.beq_eq_true_iff _ _).mp h₂.left)
         ((F4.beq_eq_true_iff _ _).mp h₂.right))
-    (fun h => (and_eq_true_iff _ _).mpr (And.intro
+    (fun h => (BinaryCochain.and_eq_true_iff _ _).mpr (And.intro
       ((F4.beq_eq_true_iff _ _).mpr (congrArg x h))
-      ((and_eq_true_iff _ _).mpr (And.intro
+      ((BinaryCochain.and_eq_true_iff _ _).mpr (And.intro
         ((F4.beq_eq_true_iff _ _).mpr (congrArg y h))
         ((F4.beq_eq_true_iff _ _).mpr (congrArg z h))))))
 
@@ -290,13 +283,13 @@ theorem ext {X Y : M3} (h₁ : Eq X.row₁ Y.row₁) (h₂ : Eq X.row₂ Y.row�
 theorem beq_eq_true_iff (X Y : M3) : Iff (Eq (beq X Y) .true) (Eq X Y) :=
   Iff.intro
     (fun h =>
-      have h₁ := (V3.and_eq_true_iff _ _).mp h
-      have h₂ := (V3.and_eq_true_iff _ _).mp h₁.right
+      have h₁ := (BinaryCochain.and_eq_true_iff _ _).mp h
+      have h₂ := (BinaryCochain.and_eq_true_iff _ _).mp h₁.right
       ext ((V3.beq_eq_true_iff _ _).mp h₁.left) ((V3.beq_eq_true_iff _ _).mp h₂.left)
         ((V3.beq_eq_true_iff _ _).mp h₂.right))
-    (fun h => (V3.and_eq_true_iff _ _).mpr (And.intro
+    (fun h => (BinaryCochain.and_eq_true_iff _ _).mpr (And.intro
       ((V3.beq_eq_true_iff _ _).mpr (congrArg row₁ h))
-      ((V3.and_eq_true_iff _ _).mpr (And.intro
+      ((BinaryCochain.and_eq_true_iff _ _).mpr (And.intro
         ((V3.beq_eq_true_iff _ _).mpr (congrArg row₂ h))
         ((V3.beq_eq_true_iff _ _).mpr (congrArg row₃ h))))))
 

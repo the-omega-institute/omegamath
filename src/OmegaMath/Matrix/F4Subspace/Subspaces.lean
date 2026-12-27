@@ -15,9 +15,14 @@ space over the field with four elements, and two fixed words in composition and 
 that compute the intersection and the sum of every two of these subspaces.
 
 The projections are zero, one, the twenty-one trace projections onto lines and their
-complements onto planes. The result concerns linear subspaces, that is, subspaces through the
-origin, with these chosen projections. The negation is `1 - X` on projections and is prescribed
-separately on the other matrices, where it changes nothing.
+complements onto planes.
+
+For two chosen projections one application of a word gives a projection onto the right subspace,
+the intersection or the sum, but not always the projection chosen for that subspace, so the
+words are not operations on the chosen projections and must not be nested without choosing
+again; the result concerns linear subspaces only, that is, subspaces through the origin, and the
+negation is `1 - X` on projections and `X` on every other matrix, and it commutes with
+conjugation by invertible matrices.
 -/
 
 noncomputable section
@@ -88,7 +93,7 @@ private theorem code_ofCode {n : Nat} (h : Nat.lt n 44) : Eq (ofCode n).code n :
         ∀ n, Nat.lt n k → Eq (ofCode n).code n)
       (fun _ n hn => False.elim (Nat.not_lt_zero n hn))
       (fun k ih test n hn =>
-        have parts := (V3.and_eq_true_iff _ _).mp test
+        have parts := (BinaryCochain.and_eq_true_iff _ _).mp test
         Or.elim (Nat.lt_or_ge n k) (ih parts.left n) (fun ge =>
           have same : Eq n k := Nat.le_antisymm (Nat.le_of_succ_le_succ hn) ge
           Eq.subst (motive := fun t => Eq (ofCode t).code t) same.symm

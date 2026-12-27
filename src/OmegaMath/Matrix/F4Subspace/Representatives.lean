@@ -46,8 +46,8 @@ def all (f : Line → Bool) : Bool :=
 
 /-- A property that passes the test holds for every line. -/
 theorem of_all {f : Line → Bool} (h : Eq (all f) .true) (l : Line) : Eq (f l) .true :=
-  have h₁ := (V3.and_eq_true_iff _ _).mp h
-  have h₂ := (V3.and_eq_true_iff _ _).mp h₁.right
+  have h₁ := (BinaryCochain.and_eq_true_iff _ _).mp h
+  have h₂ := (BinaryCochain.and_eq_true_iff _ _).mp h₁.right
   Line.rec (motive := fun l => Eq (f l) .true)
     (fun y => (F4.all_eq_true_iff _).mp ((F4.all_eq_true_iff _).mp h₁.left y))
     ((F4.all_eq_true_iff _).mp h₂.left) h₂.right l
@@ -88,16 +88,18 @@ private theorem implies {a b : Bool} (h : Eq (a.not.or b) .true) (ha : Eq a .tru
   Bool.rec (motive := fun a => Eq (a.not.or b) .true → Eq a .true → Eq b .true)
     (fun _ e => False.elim (Bool.ne_false_of_eq_true e rfl)) (fun h _ => h) a h ha
 
-private theorem or_eq_true {a b : Bool} (h : Eq (a.or b) .true) :
+/-- One of two Boolean values is true when their disjunction is. -/
+theorem or_eq_true {a b : Bool} (h : Eq (a.or b) .true) :
     Or (Eq a .true) (Eq b .true) :=
   Bool.rec (motive := fun a => Eq (a.or b) .true → Or (Eq a .true) (Eq b .true))
     Or.inr (fun _ => Or.inl rfl) a h
 
 /-- The test whether a Boolean property holds for all vectors. -/
-private def allVectors (f : V3 → Bool) : Bool :=
+def allVectors (f : V3 → Bool) : Bool :=
   F4.all (fun x => F4.all (fun y => F4.all (fun z => f ⟨x, y, z⟩)))
 
-private theorem of_allVectors {f : V3 → Bool} (h : Eq (allVectors f) .true) (v : V3) :
+/-- A property that passes the test holds for every vector. -/
+theorem of_allVectors {f : V3 → Bool} (h : Eq (allVectors f) .true) (v : V3) :
     Eq (f v) .true :=
   (F4.all_eq_true_iff _).mp ((F4.all_eq_true_iff _).mp ((F4.all_eq_true_iff _).mp h v.x) v.y) v.z
 

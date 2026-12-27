@@ -72,9 +72,9 @@ theorem exists_common_zero {a b : V3} (ha : Not (Eq a .zero)) (hb : Not (Eq b .z
     (ha'.trans ((congrArg (fun l => V3.smul c (traceRow (Line.direction l))) e).trans
       ((congrArg (V3.smul c) back).trans (V3.smul_smul _ _ _))))))
   have check := (completes_of_ne l m).elim (fun e => False.elim (ne e)) id
-  have parts := (V3.and_eq_true_iff _ _).mp check
-  have zeros := (V3.and_eq_true_iff _ _).mp parts.left
-  have rest := (V3.and_eq_true_iff _ _).mp parts.right
+  have parts := (BinaryCochain.and_eq_true_iff _ _).mp check
+  have zeros := (BinaryCochain.and_eq_true_iff _ _).mp parts.left
+  have rest := (BinaryCochain.and_eq_true_iff _ _).mp parts.right
   let v := cross a' b'
   let t := traceRow v
   have av : Eq (a'.pair v) .zero := (F4.beq_eq_true_iff _ _).mp zeros.left
