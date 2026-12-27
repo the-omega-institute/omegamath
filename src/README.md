@@ -105,7 +105,7 @@ OmegaMath
 │   │   ├── AxisAffine
 │   │   │   ├── Basic, ClosedWord, Commute, Count, Flats, KeptAxes, Maximal, Regular, Through
 │   │   │   └── Witnesses, WordCount
-│   │   └── Basic, Idempotent
+│   │   └── Basic, Division, Idempotent
 │   ├── RootLists
 │   ├── Semiring
 │   │   ├── Basic, ChainRule, DividedPower, Examples, Hasse, Jet, Jet2, OrderTwo
@@ -153,6 +153,7 @@ OmegaMath
 │       ├── Bound, Enclosure, Example, Interval, Jet, Monotone, Quotient, SecondDifference
 │       └── Sharpness, Stream, StrictlyMonotone
 ├── Combinatorics
+│   ├── ClosedWalks
 │   ├── Cochain
 │   │   ├── Annulus, Bits, CrossPolytope, CrossPolytopeRepair, Octahedron, OctahedronRepair
 │   │   └── Quadripartite, Tripartite, TripartiteGroup
@@ -182,7 +183,8 @@ OmegaMath
 │   ├── Enumeration
 │   │   └── Constructions, Count
 │   ├── Finite
-│   │   └── Classes, Count, Functions, Group, Index, Numbering, Product, Search, Types
+│   │   ├── Classes, Count, Functions, Group, Index, Numbering, Orbit, Product, Search, Tested
+│   │   └── Types
 │   ├── FiniteRatio
 │   │   └── Dyadic, MinMax, Monotone, NatDiv, Order, Power
 │   ├── FixedWord, ImprovingEdge
@@ -200,8 +202,10 @@ OmegaMath
 │   ├── Cayley3D
 │   │   ├── Adjoint, AdjointMatrix, Composition, Denominator, Matrix, MatrixPolynomial, Recurrence
 │   │   └── RotationQuaternion, RotationRay
-│   ├── DualChartCayley, LieTriple, RationalSpread, SphericalLaws, SphericalSpread, TreeDistances
-│   └── TwoAnchors
+│   ├── DualChartCayley
+│   ├── FiniteGeometry
+│   │   └── Count, Orthocomplement, Pairing, Plane, Point, SelfOrthogonal, Subspace
+│   └── LieTriple, RationalSpread, SphericalLaws, SphericalSpread, TreeDistances, TwoAnchors
 ├── Harmonic
 │   ├── AllDegreeHaar
 │   │   └── Characters, Coefficients, Integration, MomentTable
