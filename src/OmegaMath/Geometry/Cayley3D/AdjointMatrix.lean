@@ -24,6 +24,7 @@ namespace Omega
 
 namespace Mat3
 
+/-- Two successive scales of a matrix multiply. -/
 theorem scale_mul (a : Mat3) (k l : Int) : Eq (scale k (scale l a)) (scale (k.mul l) a) :=
   ext (Vec3.scale_mul a.row1 k l) (Vec3.scale_mul a.row2 k l) (Vec3.scale_mul a.row3 k l)
 
@@ -166,6 +167,7 @@ theorem adjointMatrix_conj (p : Quaternion) :
 
 set_option allowUnsafeReducibility true in
 attribute [local semireducible] Omega.Nat.add Omega.Nat.mul Omega.Int.subNatNat in
+/-- The numerators of the rotation matrices multiply like the quaternions. -/
 theorem adjointMatrixNum_mul (p q : Quaternion) :
     Eq (adjointMatrixNum (p.mul q)) ((adjointMatrixNum p).mul (adjointMatrixNum q)) :=
   let P := Coordinates.variables Nat.zero
