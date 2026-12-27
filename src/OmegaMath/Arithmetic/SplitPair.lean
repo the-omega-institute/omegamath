@@ -25,11 +25,11 @@ namespace Omega.SplitPair
 open Geometry.BargmannGram.Polynomial (Expr)
 open NonnegativityCertificate
 
-/-- The roots `1-h`, `3` of the first polynomial. -/
-def first (h : Int) : List Int := .cons (Int.one.sub h) (.cons (.ofNat 3) .nil)
+/-- The roots `1-h`, `3` of the first polynomial for `h = m/n`, multiplied by `n`. -/
+def first (m n : Int) : List Int := .cons (n.sub m) (.cons ((Int.ofNat 3).mul n) .nil)
 
-/-- The roots `1+h`, `5` of the second polynomial. -/
-def second (h : Int) : List Int := .cons (Int.one.add h) (.cons (.ofNat 5) .nil)
+/-- The roots `1+h`, `5` of the second polynomial for `h = m/n`, multiplied by `n`. -/
+def second (m n : Int) : List Int := .cons (n.add m) (.cons ((Int.ofNat 5).mul n) .nil)
 
 /-- The `k`-th power of an integer. -/
 def power (k : Nat) (a : Int) : Int := Nat.rec Int.one (fun _ x => x.mul a) k
@@ -43,53 +43,69 @@ private def one : Expr := .const Int.one
 private def pow (k : Nat) (e : Expr) : Expr :=
   Nat.rec (motive := fun _ => Expr) one (fun _ x => x.mul e) k
 
-/-- The product of all root differences is `-4h(4+h)(2-h)`. -/
-theorem crossProduct_eq (h : Int) :
-    Eq (RootLists.crossProduct intRing (first h) (second h))
-      ((((Int.ofNat 4).mul h).mul ((Int.ofNat 4).add h)).mul ((Int.ofNat 2).sub h)).neg :=
+/-- The product of all root differences is `-4h(4+h)(2-h)`. For `h = m/n` both sides are multiplied
+by `n^4`. -/
+theorem crossProduct_eq (m n : Int) :
+    Eq (RootLists.crossProduct intRing (first m n) (second m n))
+      ((((Int.ofNat 4).mul (m.mul n)).mul (((Int.ofNat 4).mul n).add m)).mul
+        (((Int.ofNat 2).mul n).sub m)).neg :=
   let x : Expr := .var 0
+  let y : Expr := .var 1
   let k := fun n : Nat => Expr.const (.ofNat n)
-  Expr.certify (values (.cons h .nil))
-    ((((one.sub x).sub (one.add x)).mul (((one.sub x).sub (k 5)).mul one)).mul
-      ((((k 3).sub (one.add x)).mul (((k 3).sub (k 5)).mul one)).mul one))
-    ((((k 4).mul x).mul ((k 4).add x)).mul ((k 2).sub x)).neg rfl
+  let a := y.sub x
+  let b := y.add x
+  Expr.certify (values (.cons m (.cons n .nil)))
+    (((a.sub b).mul ((a.sub ((k 5).mul y)).mul one)).mul
+      (((((k 3).mul y).sub b).mul ((((k 3).mul y).sub ((k 5).mul y)).mul one)).mul one))
+    ((((k 4).mul (x.mul y)).mul (((k 4).mul y).add x)).mul (((k 2).mul y).sub x)).neg rfl
 
-/-- The first two power sums of the two lists are `4-h`, `10-2h+h^2`, `6+h` and `26+2h+h^2`. -/
-theorem separate_powerSums (h : Int) :
-    And (Eq (powerSum 1 (first h)) ((Int.ofNat 4).sub h))
-      (And (Eq (powerSum 2 (first h))
-          (((Int.ofNat 10).sub ((Int.ofNat 2).mul h)).add (h.mul h)))
-        (And (Eq (powerSum 1 (second h)) ((Int.ofNat 6).add h))
-          (Eq (powerSum 2 (second h))
-            (((Int.ofNat 26).add ((Int.ofNat 2).mul h)).add (h.mul h))))) :=
+/-- The first two power sums of the two lists are `4-h`, `10-2h+h^2`, `6+h` and `26+2h+h^2`. For
+`h = m/n` the power sum of order `k` is multiplied by `n^k`. -/
+theorem separate_powerSums (m n : Int) :
+    let square := fun c : Nat => (Int.ofNat c).mul (n.mul n)
+    let mixed := (Int.ofNat 2).mul (m.mul n)
+    And (Eq (powerSum 1 (first m n)) (((Int.ofNat 4).mul n).sub m))
+      (And (Eq (powerSum 2 (first m n)) (((square 10).sub mixed).add (m.mul m)))
+        (And (Eq (powerSum 1 (second m n)) (((Int.ofNat 6).mul n).add m))
+          (Eq (powerSum 2 (second m n)) (((square 26).add mixed).add (m.mul m))))) :=
   let x : Expr := .var 0
-  let env := values (.cons h .nil)
+  let y : Expr := .var 1
+  let env := values (.cons m (.cons n .nil))
   let k := fun n : Nat => Expr.const (.ofNat n)
   let sum := fun (j : Nat) (a b : Expr) => (pow j a).add ((pow j b).add (.const Int.zero))
-  ⟨Expr.certify env (sum 1 (one.sub x) (k 3)) ((k 4).sub x) rfl,
-    Expr.certify env (sum 2 (one.sub x) (k 3)) (((k 10).sub ((k 2).mul x)).add (x.mul x)) rfl,
-    Expr.certify env (sum 1 (one.add x) (k 5)) ((k 6).add x) rfl,
-    Expr.certify env (sum 2 (one.add x) (k 5)) (((k 26).add ((k 2).mul x)).add (x.mul x)) rfl⟩
+  let mixed := (k 2).mul (x.mul y)
+  let square := fun c : Nat => (k c).mul (y.mul y)
+  ⟨Expr.certify env (sum 1 (y.sub x) ((k 3).mul y)) (((k 4).mul y).sub x) rfl,
+    Expr.certify env (sum 2 (y.sub x) ((k 3).mul y)) (((square 10).sub mixed).add (x.mul x)) rfl,
+    Expr.certify env (sum 1 (y.add x) ((k 5).mul y)) (((k 6).mul y).add x) rfl,
+    Expr.certify env (sum 2 (y.add x) ((k 5).mul y)) (((square 26).add mixed).add (x.mul x)) rfl⟩
 
 /-- The first four power sums of all four roots are `10`, `36+2h^2`, `154+6h^2` and
-`708+12h^2+2h^4`, so they contain no term of first order. -/
-theorem joint_powerSums (h : Int) :
-    let l := (first h).append (second h)
-    let s := h.mul h
-    And (Eq (powerSum 1 l) (.ofNat 10))
-      (And (Eq (powerSum 2 l) ((Int.ofNat 36).add ((Int.ofNat 2).mul s)))
-        (And (Eq (powerSum 3 l) ((Int.ofNat 154).add ((Int.ofNat 6).mul s)))
-          (Eq (powerSum 4 l)
-            (((Int.ofNat 708).add ((Int.ofNat 12).mul s)).add ((Int.ofNat 2).mul (s.mul s)))))) :=
+`708+12h^2+2h^4`, so they contain no term of first order. For `h = m/n` the power sum of order `k`
+is multiplied by `n^k`. -/
+theorem joint_powerSums (m n : Int) :
+    let l := (first m n).append (second m n)
+    let s := m.mul m
+    let t := n.mul n
+    And (Eq (powerSum 1 l) ((Int.ofNat 10).mul n))
+      (And (Eq (powerSum 2 l) (((Int.ofNat 36).mul t).add ((Int.ofNat 2).mul s)))
+        (And (Eq (powerSum 3 l) (n.mul (((Int.ofNat 154).mul t).add ((Int.ofNat 6).mul s))))
+          (Eq (powerSum 4 l) ((((Int.ofNat 708).mul (t.mul t)).add ((Int.ofNat 12).mul
+            (s.mul t))).add
+            ((Int.ofNat 2).mul (s.mul s)))))) :=
   let x : Expr := .var 0
-  let env := values (.cons h .nil)
+  let y : Expr := .var 1
+  let env := values (.cons m (.cons n .nil))
   let k := fun n : Nat => Expr.const (.ofNat n)
   let s := x.mul x
-  let sum := fun j : Nat => (pow j (one.sub x)).add ((pow j (k 3)).add ((pow j (one.add x)).add
-    ((pow j (k 5)).add (.const Int.zero))))
-  ⟨Expr.certify env (sum 1) (k 10) rfl, Expr.certify env (sum 2) ((k 36).add ((k 2).mul s)) rfl,
-    Expr.certify env (sum 3) ((k 154).add ((k 6).mul s)) rfl,
-    Expr.certify env (sum 4) (((k 708).add ((k 12).mul s)).add ((k 2).mul (s.mul s))) rfl⟩
+  let t := y.mul y
+  let sum := fun j : Nat => (pow j (y.sub x)).add ((pow j ((k 3).mul y)).add
+    ((pow j (y.add x)).add ((pow j ((k 5).mul y)).add (.const Int.zero))))
+  ⟨Expr.certify env (sum 1) ((k 10).mul y) rfl,
+    Expr.certify env (sum 2) (((k 36).mul t).add ((k 2).mul s)) rfl,
+    Expr.certify env (sum 3) (y.mul (((k 154).mul t).add ((k 6).mul s))) rfl,
+    Expr.certify env (sum 4) ((((k 708).mul (t.mul t)).add ((k 12).mul (s.mul t))).add
+      ((k 2).mul (s.mul s))) rfl⟩
 
 private theorem split_eq (c : Nat) (m n : Int) :
     Eq ((((Int.ofNat c).mul m)).add (n.sub ((Int.ofNat c).mul m))) n :=
