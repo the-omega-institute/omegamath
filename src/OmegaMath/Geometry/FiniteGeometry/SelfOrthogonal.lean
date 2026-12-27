@@ -36,18 +36,8 @@ variable {A : Type u} {relation : A → A → Prop} {R : RingOps A relation} {d 
 /-- A subspace has a nonzero vector, or it lies in every subspace. -/
 theorem nonzero_or_least (law : R.Laws) (hK : HasNumbering R.eqv q) (U : Subspace R d) :
     Or (Exists fun v => And (U.Has v) (Not (VecEq R v (zero R)))) (∀ W, Le U W) :=
-  match HasCount.exists_or_forall (vecEquivalence law) (hasCard_vectors law hK d)
-      (Q := fun v => And (U.Has v) (Not (VecEq R v (zero R))))
-      (S := fun v => U.Has v → VecEq R v (zero R))
-      (fun _ _ e h u => (vecEquivalence law).trans ((vecEquivalence law).symm e)
-        (h (has_congr ((vecEquivalence law).symm e) u)))
-      (fun v _ => match U.has_or_not v, vecEq_or_not law hK v (zero R) with
-        | .inr n, _ => .inr (fun h => False.elim (n h))
-        | _, .inl z => .inr (fun _ => z)
-        | .inl h, .inr n => .inl ⟨h, n⟩) with
-  | .inl ⟨v, _, h⟩ => .inl ⟨v, h⟩
-  | .inr all => .inr (fun W v h =>
-      has_congr ((vecEquivalence law).symm (all v True.intro h)) W.has_zero)
+  (nonzero_or_zero law hK U).elim .inl (fun only => .inr (fun W v h =>
+    has_congr ((vecEquivalence law).symm (only v h)) W.has_zero))
 
 /-- An order isomorphism of the subspaces sends the span of a vector into the span of a vector. -/
 theorem exists_image_span (law : R.Laws) (div : R.IsDivision) (hK : HasNumbering R.eqv q)
@@ -128,7 +118,8 @@ theorem orthogonal_congr (law : R.Laws) {f : Subspace R d → Subspace R d}
     {x x' y y' : Vec A d} (hx : VecEq R x x') (hy : VecEq R y y') (h : Orthogonal f x y) :
     Orthogonal f x' y' :=
   let ⟨L, hL, m⟩ := h
-  ⟨L, fun v => Iff.trans (hL v) ⟨fun ⟨a, e⟩ => ⟨a, fun i => law.trans (e i) (law.mul_left a (hy i))⟩,
+  ⟨L, fun v => Iff.trans (hL v)
+    ⟨fun ⟨a, e⟩ => ⟨a, fun i => law.trans (e i) (law.mul_left a (hy i))⟩,
     fun ⟨a, e⟩ => ⟨a, fun i => law.trans (e i) (law.mul_left a (law.symm (hy i)))⟩⟩, has_congr hx m⟩
 
 /-- **The number of self-orthogonal vectors is divisible by every prime factor of `|K|`.** Let

@@ -59,6 +59,22 @@ theorem exists_coordinate (law : R.Laws) (hK : HasNumbering R.eqv q) {w : Vec A 
   | .inl ⟨i, _, n⟩ => ⟨i, n⟩
   | .inr all => False.elim (nonzero (fun i => all i True.intro))
 
+/-- A subspace has a nonzero vector, or zero is its only vector. -/
+theorem nonzero_or_zero (law : R.Laws) (hK : HasNumbering R.eqv q) (U : Subspace R d) :
+    Or (Exists fun v => And (U.Has v) (Not (VecEq R v (zero R))))
+      (∀ v, U.Has v → VecEq R v (zero R)) :=
+  have hV := vecEquivalence (d := d) law
+  match HasCount.exists_or_forall hV (hasCard_vectors law hK d)
+      (Q := fun v => And (U.Has v) (Not (VecEq R v (zero R))))
+      (S := fun v => U.Has v → VecEq R v (zero R))
+      (fun _ _ e h u => hV.trans (hV.symm e) (h (Subspace.has_congr (hV.symm e) u)))
+      (fun v _ => match U.has_or_not v, vecEq_or_not law hK v (zero R) with
+        | .inr n, _ => .inr (fun h => False.elim (n h))
+        | _, .inl z => .inr (fun _ => z)
+        | .inl h, .inr n => .inl ⟨h, n⟩) with
+  | .inl ⟨v, _, h⟩ => .inl ⟨v, h⟩
+  | .inr all => .inr (fun v => all v True.intro)
+
 /-- Different scalars give different multiples of a nonzero vector. -/
 theorem smul_injective (law : R.Laws) (div : R.IsDivision) (hK : HasNumbering R.eqv q)
     {w : Vec A d} (nonzero : Not (VecEq R w (zero R))) {a b : A}

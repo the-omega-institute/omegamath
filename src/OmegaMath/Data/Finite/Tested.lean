@@ -76,8 +76,8 @@ theorem all_index : (n : Nat) → {Q : X → FiniteIndex n → Prop} →
       (fun _ => ⟨fun h => all_succ h.left h.right, fun h => ⟨h .zero, fun i => h i.succ⟩⟩)
 
 /-- Holding at some element of a numbered type is tested if it is tested at each element. -/
-theorem exists_of_numbering (hE : Equivalence E) {n : Nat} (hA : HasNumbering E n) {Q : X → A → Prop}
-    (respects : ∀ x, Respects E (Q x)) (h : ∀ a, Tested (fun x => Q x a)) :
+theorem exists_of_numbering (hE : Equivalence E) {n : Nat} (hA : HasNumbering E n)
+    {Q : X → A → Prop} (respects : ∀ x, Respects E (Q x)) (h : ∀ a, Tested (fun x => Q x a)) :
     Tested (fun x => Exists (Q x)) :=
   let ⟨enter, back, _, be, _⟩ := hA
   (not (all_index n (fun i => not (h (back i))))).congr (fun x =>

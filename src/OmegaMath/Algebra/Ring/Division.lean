@@ -28,6 +28,11 @@ def IsDivision (R : RingOps A relation) : Prop :=
   And (Not (R.eqv R.one R.zero))
     (∀ a, Not (R.eqv a R.zero) → Exists fun b => R.eqv (R.mul b a) R.one)
 
+/-- Multiplying by a left inverse undoes a multiplication from the left. -/
+theorem Laws.inverse_mul_cancel (law : R.Laws) {a b : A} (h : R.eqv (R.mul b a) R.one) (x : A) :
+    R.eqv (R.mul b (R.mul a x)) x :=
+  law.trans (law.symm (law.mul_assoc b a x)) (law.trans (law.mul_right h x) (law.one_mul x))
+
 namespace IsDivision
 
 variable (law : R.Laws) (div : R.IsDivision)
@@ -57,6 +62,12 @@ theorem cancel_right {a b c : A} (h : Not (R.eqv c R.zero))
 theorem eq_zero_of_mul {a c : A} (h : Not (R.eqv c R.zero)) (e : R.eqv (R.mul a c) R.zero) :
     R.eqv a R.zero :=
   cancel_right law div h (law.trans e (law.symm (law.zero_mul c)))
+
+/-- A product with a nonzero left factor is zero only if its right factor is zero. -/
+theorem right_eq_zero_of_mul {a c : A} (h : Not (R.eqv a R.zero))
+    (e : R.eqv (R.mul a c) R.zero) : R.eqv c R.zero :=
+  let ⟨b, hb⟩ := div.right a h
+  law.symm_trans (law.inverse_mul_cancel hb c) (law.trans (law.mul_left b e) (law.mul_zero b))
 
 end IsDivision
 

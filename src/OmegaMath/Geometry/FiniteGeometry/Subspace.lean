@@ -6,7 +6,7 @@ module
 prelude
 
 public import OmegaMath.Algebra.Ring.Division
-public import OmegaMath.Data.Finite.Search
+public import OmegaMath.Data.Finite.Tested
 
 /-!
 Omega original.
