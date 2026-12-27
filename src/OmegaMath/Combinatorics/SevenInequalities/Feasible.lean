@@ -22,7 +22,7 @@ noncomputable section
 namespace Omega.SevenInequalities
 
 open Geometry.BargmannGram.Polynomial (Expr)
-open LinearCertificate
+open NonnegativityCertificate
 
 /-- Some admissible vector has first coordinate `a` and excess `x`. -/
 def Feasible (a x : Int) : Prop := Occurs a x (fun _ => True)

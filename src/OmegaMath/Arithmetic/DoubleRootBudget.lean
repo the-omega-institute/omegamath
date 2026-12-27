@@ -7,7 +7,7 @@ prelude
 import all OmegaInit.Prelude
 public import OmegaMath.Data.FiniteRatio.Order
 public import OmegaMath.Algebra.QuadraticExt.Polynomial
-public import OmegaMath.Arithmetic.LinearCertificate
+public import OmegaMath.Arithmetic.NonnegativityCertificate
 
 /-!
 Omega original.
@@ -57,7 +57,7 @@ theorem budget_does_not_separate (b : FiniteRatio) (positive : FiniteRatio.Lt .z
   | ⟨.negSucc n, d⟩, h =>
     have below : (Int.zero.mul (IntRatio.denominator d)).le (.negSucc n) :=
       Eq.subst (motive := (Int.zero.mul (IntRatio.denominator d)).le) (Int.mul_one _) h.left
-    False.elim (Int.not_nonneg_negSucc _ ((LinearCertificate.zero_le_iff _).mp
+    False.elim (Int.not_nonneg_negSucc _ ((NonnegativityCertificate.zero_le_iff _).mp
       (Eq.subst (motive := fun t : Int => t.le (.negSucc n)) (Int.zero_mul _) below)))
   | ⟨.ofNat (.succ n), d⟩, _ =>
     have small : Nat.le ((Nat.mul 1 1).mul d.succ)

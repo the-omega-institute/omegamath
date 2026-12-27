@@ -7,7 +7,7 @@ prelude
 import all OmegaInit.Prelude
 public import OmegaInit.Data.List.Lemmas
 public import OmegaMath.Algebra.BigOperators.RangeRing
-public import OmegaMath.Arithmetic.LinearCertificate
+public import OmegaMath.Arithmetic.NonnegativityCertificate
 
 /-!
 Omega original.
@@ -31,7 +31,7 @@ def dot (row vector : Nat → Int) (n : Nat) : Int :=
 /-- The product splits into the first position and the remaining ones. -/
 theorem dot_succ (r z : Nat → Int) (n : Nat) :
     Eq (dot r z n.succ) (((r 0).mul (z 0)).add (dot (fun i => r i.succ) (fun i => z i.succ) n)) :=
-  let env := fun (n : Nat) (rest : Int) => LinearCertificate.values
+  let env := fun (n : Nat) (rest : Int) => NonnegativityCertificate.values
     (.cons ((r 0).mul (z 0)) (.cons rest (.cons ((r n.succ).mul (z n.succ)) .nil)))
   Nat.rec (motive := fun n => Eq (dot r z n.succ)
       (((r 0).mul (z 0)).add (dot (fun i => r i.succ) (fun i => z i.succ) n)))
@@ -53,7 +53,7 @@ theorem dot_scale (r z : Nat → Int) (a : Int) (n : Nat) :
   Nat.rec (motive := fun n => Eq (dot r (fun i => a.mul (z i)) n) (a.mul (dot r z n)))
     (Int.mul_zero a).symm
     (fun n ih => (congrArg (fun t : Int => t.add ((r n).mul (a.mul (z n)))) ih).trans
-      (Expr.certify (LinearCertificate.values (.cons a (.cons (dot r z n) (.cons (r n)
+      (Expr.certify (NonnegativityCertificate.values (.cons a (.cons (dot r z n) (.cons (r n)
           (.cons (z n) .nil))))) (((x 0).mul (x 1)).add ((x 2).mul ((x 0).mul (x 3))))
         ((x 0).mul ((x 1).add ((x 2).mul (x 3)))) rfl)) n
 
@@ -68,10 +68,11 @@ theorem dot_eliminate (p r z : Nat → Int) (n : Nat) :
   let x := Expr.var
   Nat.rec (motive := fun n => Eq (dot (eliminate p r) z n)
       (((p 0).mul (dot (fun i => r i.succ) z n)).sub ((r 0).mul (dot (fun i => p i.succ) z n))))
-    (Expr.certify (LinearCertificate.values (.cons (p 0) (.cons (r 0) .nil))) (.const Int.zero)
+    (Expr.certify (NonnegativityCertificate.values (.cons (p 0) (.cons (r 0) .nil)))
+      (.const Int.zero)
       (((x 0).mul (.const Int.zero)).sub ((x 1).mul (.const Int.zero))) rfl)
     (fun n ih => (congrArg (fun t : Int => t.add ((eliminate p r n).mul (z n))) ih).trans
-      (Expr.certify (LinearCertificate.values (.cons (p 0) (.cons (r 0)
+      (Expr.certify (NonnegativityCertificate.values (.cons (p 0) (.cons (r 0)
           (.cons (dot (fun i => r i.succ) z n) (.cons (dot (fun i => p i.succ) z n)
             (.cons (r n.succ) (.cons (p n.succ) (.cons (z n) .nil))))))))
         ((((x 0).mul (x 2)).sub ((x 1).mul (x 3))).add
@@ -142,7 +143,7 @@ theorem exists_nonzero_solution (n : Nat) : ∀ rows : List (Nat → Int), rows.
             (dot_succ r z n).trans (congrArg ((r 0).mul q.neg).add
               (dot_scale (fun i => r i.succ) w (p 0) n))
           let x := Expr.var
-          let env := fun r : Nat → Int => LinearCertificate.values (.cons (p 0) (.cons (r 0)
+          let env := fun r : Nat → Int => NonnegativityCertificate.values (.cons (p 0) (.cons (r 0)
             (.cons (dot (fun i => r i.succ) w n) (.cons q .nil))))
           ⟨z, ⟨i.succ, Nat.succ_le_succ below, Int.mul_ne_zero ne nonzero⟩, fun r h =>
             (covers r h).elim

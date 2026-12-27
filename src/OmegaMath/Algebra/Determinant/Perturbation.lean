@@ -23,13 +23,13 @@ noncomputable section
 namespace Omega.Determinant
 
 open Geometry.BargmannGram.Polynomial (Expr)
-open LinearCertificate (values)
+open NonnegativityCertificate (values)
 open NewtonErrorBounds (Bounded bounded_add bounded_mul)
 
 private def v (i : Nat) : Expr := .var i
 
 private theorem bound_nonneg {a b : Int} (h : Bounded a b) : Int.NonNeg b :=
-  LinearCertificate.nonneg (values (.cons a (.cons b .nil))) (v 1)
+  NonnegativityCertificate.nonneg (values (.cons a (.cons b .nil))) (v 1)
     (.close 1 0 (.cons 1 (.cons 1 .nil)))
     (.cons ((v 1).sub (v 0)) (.cons ((v 1).sub (v 0).neg) .nil)) rfl ⟨h.left, h.right, True.intro⟩
 
@@ -51,7 +51,8 @@ private def listSum (m : I → Nat → Int) (l : List I) (j : Nat) : Int :=
 
 private theorem listSum_tail (m : I → Nat → Int) (i : I) (l : List I) (j : Nat) :
     (listSum m l j).le (listSum m (.cons i l) j) :=
-  LinearCertificate.nonneg (values (.cons (.ofNat (m i j).natAbs) (.cons (listSum m l j) .nil)))
+  NonnegativityCertificate.nonneg (values (.cons (.ofNat (m i j).natAbs) (.cons
+    (listSum m l j) .nil)))
     (((v 0).add (v 1)).sub (v 1)) (.close 0 0 (.cons 1 .nil)) (.cons (v 0) .nil) rfl
     ⟨.mk _, True.intro⟩
 
@@ -60,7 +61,7 @@ private def Below (m : I → Nat → Int) (l : List I) (s : Nat → Int) : Prop 
 
 private theorem below_cons (m : I → Nat → Int) (i : I) (l k : List I)
     (h : Below m k (listSum m l)) : Below m (.cons i k) (listSum m (.cons i l)) :=
-  fun j => LinearCertificate.nonneg (values (.cons (.ofNat (m i j).natAbs)
+  fun j => NonnegativityCertificate.nonneg (values (.cons (.ofNat (m i j).natAbs)
       (.cons (listSum m k j) (.cons (listSum m l j) .nil))))
     (((v 0).add (v 2)).sub ((v 0).add (v 1))) (.close 0 0 (.cons 1 .nil))
     (.cons ((v 2).sub (v 1)) .nil) rfl ⟨h j, True.intro⟩
@@ -152,11 +153,11 @@ private theorem minor_bounds (m e : I → Nat → Int) (s t : Nat → Int) (n c 
       have gap := bound_nonneg rest.right
       let env := values (.cons a (.cons b (.cons (s c) (.cons (t c) (.cons K (.cons K' .nil))))))
       let dK := (v 5).sub (v 4)
-      have first : (a.mul K).le ((s c).mul K) := LinearCertificate.nonneg env
+      have first : (a.mul K).le ((s c).mul K) := NonnegativityCertificate.nonneg env
         (((v 2).mul (v 4)).sub ((v 0).mul (v 4))) (.close 0 0 (.cons 1 .nil))
         (.cons (((v 2).sub (v 0)).mul (v 4)) .nil) rfl ⟨Int.nonneg_mul (hs c) hK, True.intro⟩
       have second : (((a.add b).mul K').sub (a.mul K)).le
-          ((((s c).add (t c)).mul K').sub ((s c).mul K)) := LinearCertificate.nonneg env
+          ((((s c).add (t c)).mul K').sub ((s c).mul K)) := NonnegativityCertificate.nonneg env
         (((((v 2).add (v 3)).mul (v 5)).sub ((v 2).mul (v 4))).sub
           ((((v 0).add (v 1)).mul (v 5)).sub ((v 0).mul (v 4))))
         (.close 0 0 (.cons 1 (.cons 1 (.cons 1 .nil))))

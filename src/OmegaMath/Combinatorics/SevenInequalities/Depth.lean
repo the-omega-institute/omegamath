@@ -21,7 +21,7 @@ noncomputable section
 namespace Omega.SevenInequalities
 
 open Geometry.BargmannGram.Polynomial (Expr)
-open LinearCertificate
+open NonnegativityCertificate
 
 /-- The excess `3(b+c)+4d+5e` of a vector, its order without the first coordinate. -/
 def Vec5.excess (v : Vec5) : Int :=

@@ -5,7 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 prelude
 import all OmegaInit.Prelude
-public import OmegaMath.Arithmetic.LinearCertificate
+public import OmegaMath.Arithmetic.NonnegativityCertificate
 public import OmegaMath.Algebra.RootLists
 
 /-!
@@ -23,7 +23,7 @@ noncomputable section
 namespace Omega.SplitPair
 
 open Geometry.BargmannGram.Polynomial (Expr)
-open LinearCertificate
+open NonnegativityCertificate
 
 /-- The roots `1-h`, `3` of the first polynomial. -/
 def first (h : Int) : List Int := .cons (Int.one.sub h) (.cons (.ofNat 3) .nil)

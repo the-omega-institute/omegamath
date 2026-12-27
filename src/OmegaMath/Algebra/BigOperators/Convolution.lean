@@ -5,7 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 prelude
 import all OmegaInit.Prelude
-public import OmegaMath.Arithmetic.LinearCertificate
+public import OmegaMath.Arithmetic.NonnegativityCertificate
 
 /-!
 Omega original.
@@ -22,7 +22,7 @@ noncomputable section
 namespace Omega.Convolution
 
 open Geometry.BargmannGram.Polynomial (Expr)
-open LinearCertificate (values)
+open NonnegativityCertificate (values)
 
 /-- The sequence without its first term. -/
 def shift (f : Nat → Int) (k : Nat) : Int := f k.succ

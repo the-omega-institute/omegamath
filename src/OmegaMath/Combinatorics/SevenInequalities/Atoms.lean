@@ -23,7 +23,7 @@ noncomputable section
 namespace Omega.SevenInequalities
 
 open Geometry.BargmannGram.Polynomial (Expr)
-open LinearCertificate
+open NonnegativityCertificate
 
 /-- Names of the thirteen vectors: five coordinate vectors and eight signed vectors, where a
 final `b` marks the exchange of the second and third coordinates. -/

@@ -5,7 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 prelude
 import all OmegaInit.Prelude
-public import OmegaMath.Arithmetic.LinearCertificate
+public import OmegaMath.Arithmetic.NonnegativityCertificate
 
 /-!
 Omega original.
@@ -38,7 +38,7 @@ theorem coordinate_eq (s : I → Int) (p q i : I) : Eq (coordinate s p q i)
     ((Int.ofNat 2).mul (((s q).sub (s p)).mul ((s i).sub (s p)))) :=
   let x := Expr.var
   let d := fun a b : Expr => (a.sub b).mul (a.sub b)
-  Expr.certify (LinearCertificate.values (.cons (s p) (.cons (s q) (.cons (s i) .nil))))
+  Expr.certify (NonnegativityCertificate.values (.cons (s p) (.cons (s q) (.cons (s i) .nil))))
     (((d (x 0) (x 2)).add (d (x 0) (x 1))).sub (d (x 1) (x 2)))
     ((Expr.const (.ofNat 2)).mul (((x 1).sub (x 0)).mul ((x 2).sub (x 0)))) rfl
 
@@ -51,7 +51,7 @@ theorem distance_eq (s : I → Int) (p q i j : I) :
   let x := Expr.var
   let d := fun a b : Expr => (a.sub b).mul (a.sub b)
   let t := fun a : Expr => ((d (x 0) a).add (d (x 0) (x 1))).sub (d (x 1) a)
-  Expr.certify (LinearCertificate.values (.cons (s p) (.cons (s q) (.cons (s i)
+  Expr.certify (NonnegativityCertificate.values (.cons (s p) (.cons (s q) (.cons (s i)
       (.cons (s j) .nil)))))
     ((Expr.const (.ofNat 4)).mul ((d (x 0) (x 1)).mul (d (x 2) (x 3))))
     (((t (x 2)).sub (t (x 3))).mul ((t (x 2)).sub (t (x 3)))) rfl
@@ -64,8 +64,9 @@ theorem shift_or_reflection (s t : I → Int) (p q : I) (anchors : Not (Eq (s p)
     (second : ∀ i, Eq (distance s q i) (distance t q i)) :
     Exists (fun c : Int => Or (∀ i, Eq (t i) (c.add (s i))) (∀ i, Eq (t i) (c.sub (s i)))) :=
   let x := Expr.var
-  let env := LinearCertificate.values (.cons (s p) (.cons (s q) (.cons (t p) (.cons (t q) .nil))))
-  let values := fun i => LinearCertificate.values
+  let env := NonnegativityCertificate.values (.cons (s p) (.cons (s q) (.cons (t p) (.cons
+    (t q) .nil))))
+  let values := fun i => NonnegativityCertificate.values
     (.cons (s p) (.cons (s q) (.cons (t p) (.cons (t q) (.cons (s i) (.cons (t i) .nil))))))
   let b := (s q).sub (s p)
   have nonzero : Not (Eq b Int.zero) := fun h => anchors (Int.sub_eq_zero.mp h).symm

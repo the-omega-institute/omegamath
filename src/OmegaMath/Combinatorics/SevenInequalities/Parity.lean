@@ -21,7 +21,7 @@ noncomputable section
 namespace Omega.SevenInequalities
 
 open Geometry.BargmannGram.Polynomial (Expr)
-open LinearCertificate
+open NonnegativityCertificate
 
 /-- The first eight rows of the table are the cyclic ones. -/
 def Cyclic (i : Index) : Prop :=

@@ -5,7 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 prelude
 import all OmegaInit.Prelude
-public import OmegaMath.Arithmetic.LinearCertificate
+public import OmegaMath.Arithmetic.NonnegativityCertificate
 
 /-!
 Omega original.
@@ -22,7 +22,7 @@ noncomputable section
 namespace Omega.CubicAmbiguity
 
 open Geometry.BargmannGram.Polynomial (Expr)
-open LinearCertificate
+open NonnegativityCertificate
 
 /-- The five coefficients `0, 1, 2, 3, -1`. -/
 def simple (i : Nat) : Int :=

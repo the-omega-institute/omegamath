@@ -79,7 +79,7 @@ private theorem distance_fold (a b : Int) (m : Bool) :
   let d := (two.sub (x 0)).sub (two.sub (x 1))
   Bool.rec (motive := fun m => Eq (((fold m a).sub (fold m b)).mul ((fold m a).sub (fold m b)))
       ((a.sub b).mul (a.sub b))) rfl
-    (Expr.certify (LinearCertificate.values (.cons a (.cons b .nil))) (d.mul d)
+    (Expr.certify (NonnegativityCertificate.values (.cons a (.cons b .nil))) (d.mul d)
       (((x 0).sub (x 1)).mul ((x 0).sub (x 1))) rfl) m
 
 private theorem place_injective (centre : Bool) (i j : Nat)

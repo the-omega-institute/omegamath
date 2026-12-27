@@ -23,7 +23,7 @@ noncomputable section
 namespace Omega.ThreeLetterTranslations
 
 open Geometry.BargmannGram.Polynomial (Expr)
-open LinearCertificate (values)
+open NonnegativityCertificate (values)
 open Determinant (det expand minor each rowsFrom each_rowsFrom)
 
 /-! ### The matrices -/

@@ -22,7 +22,7 @@ noncomputable section
 namespace Omega.SevenInequalities
 
 open Geometry.BargmannGram.Polynomial (Expr)
-open LinearCertificate
+open NonnegativityCertificate
 
 /-- The order `a+3b+3c+4d+5e` of a vector, the first row of the table. -/
 def Vec5.order (v : Vec5) : Int := (row .i1).dot v

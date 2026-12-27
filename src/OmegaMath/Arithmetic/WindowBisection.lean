@@ -7,7 +7,7 @@ prelude
 import all OmegaInit.Prelude
 public import OmegaMath.Data.FiniteRatio.Order
 public import OmegaMath.Algebra.BigOperators.Range
-public import OmegaMath.Arithmetic.LinearCertificate
+public import OmegaMath.Arithmetic.NonnegativityCertificate
 
 /-!
 Omega original.
@@ -25,9 +25,9 @@ noncomputable section
 namespace Omega.WindowBisection
 
 open Geometry.BargmannGram.Polynomial (Expr)
-open LinearCertificate
+open NonnegativityCertificate
 
-/-! ### Sums of termsative ratios -/
+/-! ### Sums of nonnegative ratios -/
 
 /-- The sum of the first `n` ratios of a sequence. -/
 def total (f : Nat → FiniteRatio) (n : Nat) : FiniteRatio :=
@@ -48,7 +48,7 @@ private theorem total_nonneg (f : Nat → FiniteRatio) (terms : ∀ i, FiniteRat
   Nat.rec (motive := fun n => FiniteRatio.Le .zero (total f n)) (FiniteRatio.le_refl _)
     (fun n ih => FiniteRatio.le_trans ih (le_add_of_nonneg _ _ (terms n))) n
 
-/-- A bound below one term is a bound below the sum of termsative terms. -/
+/-- A bound below one term is a bound below the sum of nonnegative terms. -/
 theorem le_total_of_le (f : Nat → FiniteRatio) (terms : ∀ i, FiniteRatio.Le .zero (f i))
     (t : FiniteRatio) (n i : Nat) (hi : Nat.lt i n)
     (h : FiniteRatio.Le t (f i)) : FiniteRatio.Le t (total f n) :=
@@ -59,7 +59,7 @@ theorem le_total_of_le (f : Nat → FiniteRatio) (terms : ∀ i, FiniteRatio.Le 
         (le_add_of_nonneg_left _ _ (total_nonneg f terms n)))
       (fun lt => FiniteRatio.le_trans (ih lt) (le_add_of_nonneg _ _ (terms n)))) n hi
 
-/-- Two different terms at least `t` give a sum of termsative terms at least `t + t`. -/
+/-- Two different terms at least `t` give a sum of nonnegative terms at least `t + t`. -/
 theorem two_le_total (f : Nat → FiniteRatio) (terms : ∀ i, FiniteRatio.Le .zero (f i))
     (t : FiniteRatio) (n i j : Nat) (hij : Nat.lt i j) (hj : Nat.lt j n)
     (hi : FiniteRatio.Le t (f i)) (h : FiniteRatio.Le t (f j)) :
@@ -226,21 +226,21 @@ def certify (accept : Nat → Nat → Bool) (levels : Nat) : Nat → Nat → Boo
       .true (accept d k)) levels
 
 /-- The result of the procedure is always decided. If it is true, every position in the starting
-window lies in an accepted window inside the allowed levels. If it is false, some window at the
-last level was not accepted. -/
+window lies in an accepted window whose level is at least `d` and at most `d+levels`. If it is
+false, some window at the last level was not accepted. -/
 theorem certify_cases (w : Int) (accept : Nat → Nat → Bool) (levels d k : Nat) :
     And (Eq (certify accept levels d k) Bool.true → ∀ y, InWindow w d k y →
-        Exists (fun d' => Exists (fun k' => And (Eq (accept d' k') Bool.true)
-          (InWindow w d' k' y))))
+        Exists (fun d' => Exists (fun k' => And (And (Nat.le d d') (Nat.le d' (d.add levels)))
+          (And (Eq (accept d' k') Bool.true) (InWindow w d' k' y)))))
       (Eq (certify accept levels d k) Bool.false →
         Exists (fun k' => Eq (accept (d.add levels) k') Bool.false)) :=
   Nat.rec (motive := fun levels => ∀ d k,
       And (Eq (certify accept levels d k) Bool.true → ∀ y, InWindow w d k y →
-          Exists (fun d' => Exists (fun k' =>
-            And (Eq (accept d' k') Bool.true) (InWindow w d' k' y))))
+          Exists (fun d' => Exists (fun k' => And (And (Nat.le d d') (Nat.le d' (d.add levels)))
+            (And (Eq (accept d' k') Bool.true) (InWindow w d' k' y)))))
         (Eq (certify accept levels d k) Bool.false →
           Exists (fun k' => Eq (accept (d.add levels) k') Bool.false)))
-    (fun d k => ⟨fun h _ g => ⟨d, k, h, g⟩, fun h => ⟨k, h⟩⟩)
+    (fun d k => ⟨fun h _ g => ⟨d, k, ⟨Nat.le_refl d, Nat.le_refl d⟩, h, g⟩, fun h => ⟨k, h⟩⟩)
     (fun levels ih d k =>
       let first := certify accept levels d.succ (Nat.mul 2 k)
       let second := certify accept levels d.succ (Nat.mul 2 k).succ
@@ -250,6 +250,12 @@ theorem certify_cases (w : Int) (accept : Nat → Nat → Bool) (levels d k : Na
       have back : ∀ {k'}, Eq (accept (d.succ.add levels) k') Bool.false →
           Eq (accept (d.add levels.succ) k') Bool.false := fun {k'} h =>
         Eq.subst (motive := fun t => Eq (accept t k') Bool.false) (Nat.succ_add d levels) h
+      let Found := fun (a b : Nat) (y : Int) => Exists (fun d' => Exists (fun k' =>
+        And (And (Nat.le a d') (Nat.le d' b)) (And (Eq (accept d' k') Bool.true)
+          (InWindow w d' k' y))))
+      have deeper : ∀ {y}, Found d.succ (d.succ.add levels) y → Found d (d.add levels.succ) y :=
+        fun ⟨d', k', range, found⟩ => ⟨d', k', ⟨Nat.le_trans (Nat.le_succ d) range.left,
+          Eq.subst (motive := Nat.le d') (Nat.succ_add d levels) range.right⟩, found⟩
       have unfold : ∀ n d k, Eq (certify accept n.succ d k) (value (accept d k)
           (certify accept n d.succ (Nat.mul 2 k)) (certify accept n d.succ (Nat.mul 2 k).succ)) :=
         fun _ _ _ => rfl
@@ -263,9 +269,10 @@ theorem certify_cases (w : Int) (accept : Nat → Nat → Bool) (levels d k : Na
               (fun e => Bool.noConfusion e) (fun e => Or.inr ⟨rfl, e⟩) b)
             (fun _ => Or.inl rfl) a
         (split (accept d k) first second ((unfold levels d k).symm.trans h)).elim
-          (fun a => ⟨d, k, a, inside⟩)
-          (fun both => (inWindow_half w d k y inside).elim (left.left both.left y)
-            (right.left both.right y)),
+          (fun a => ⟨d, k, ⟨Nat.le_refl d, Nat.le_add_right d levels.succ⟩, a, inside⟩)
+          (fun both => (inWindow_half w d k y inside).elim
+            (fun g => deeper (left.left both.left y g))
+            (fun g => deeper (right.left both.right y g))),
       fun h =>
         have split : ∀ a b c : Bool, Eq (value a b c) Bool.false →
             Or (Eq b Bool.false) (Eq c Bool.false) := fun a b c =>
@@ -290,7 +297,7 @@ theorem no_repetition_of_certify (w : Int) (positive : Not (Eq w Int.zero)) (y :
     (hi : Nat.lt i n) (hj : Nat.lt j n) (inside : InWindow w 0 0 (y i)) (same : Eq (y i) (y j)) :
     Eq i j :=
   match (certify_cases w accept levels 0 0).left success (y i) inside with
-  | ⟨d, k, h, g⟩ => atMostOne_of_report w positive y n d k (report d k) (error d k) (bound d k)
+  | ⟨d, k, _, h, g⟩ => atMostOne_of_report w positive y n d k (report d k) (error d k) (bound d k)
       (small d k h) i j hi hj g (Eq.subst (motive := InWindow w d k) same g)
 
 end Omega.WindowBisection

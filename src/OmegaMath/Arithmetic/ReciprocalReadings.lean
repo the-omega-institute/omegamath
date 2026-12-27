@@ -5,7 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 prelude
 import all OmegaInit.Prelude
-public import OmegaMath.Arithmetic.LinearCertificate
+public import OmegaMath.Arithmetic.NonnegativityCertificate
 
 /-!
 Omega original.
@@ -34,7 +34,7 @@ theorem isQuotient_unique {w k x y x' y' : Int} (h : IsQuotient w k x y)
   have gx : Eq (k.mul y') x' := Int.sub_eq_zero.mp g.right
   have norm : ∀ u u' : Int, Eq (k.mul u) u' → Eq (((k.mul k).add Int.one).mul u)
       ((k.mul u').add u) := fun u _ e =>
-    (Expr.certify (LinearCertificate.values (.cons k (.cons u .nil)))
+    (Expr.certify (NonnegativityCertificate.values (.cons k (.cons u .nil)))
       (((((v 0).mul (v 0)).add (.const Int.one))).mul (v 1))
       (((v 0).mul ((v 0).mul (v 1))).add (v 1)) rfl).trans
         (congrArg (fun t : Int => (k.mul t).add u) e)

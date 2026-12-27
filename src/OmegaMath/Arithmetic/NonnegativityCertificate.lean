@@ -19,7 +19,7 @@ noncomputable section
 
 @[expose] public section
 
-namespace Omega.LinearCertificate
+namespace Omega.NonnegativityCertificate
 
 open Geometry.BargmannGram.Polynomial (Terms Expr)
 
@@ -348,4 +348,4 @@ theorem values_nonneg (l : List Int)
     (fun _ _ ih h i => Nat.casesOn (motive := fun i => Int.NonNeg (values (.cons _ _) i)) i h.left
       (ih h.right)) l h
 
-end Omega.LinearCertificate
+end Omega.NonnegativityCertificate

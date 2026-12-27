@@ -24,7 +24,7 @@ namespace Omega.NewtonErrorBounds
 
 open Convolution
 open Geometry.BargmannGram.Polynomial (Expr)
-open LinearCertificate (values nonneg)
+open NonnegativityCertificate (values nonneg)
 
 /-- The integer `x` has absolute value at most `b`. -/
 def Bounded (x b : Int) : Prop := And (x.le b) (x.neg.le b)

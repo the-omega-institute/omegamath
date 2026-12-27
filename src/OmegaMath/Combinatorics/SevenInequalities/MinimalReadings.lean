@@ -22,7 +22,7 @@ noncomputable section
 namespace Omega.SevenInequalities
 
 open Geometry.BargmannGram.Polynomial (Expr)
-open LinearCertificate
+open NonnegativityCertificate
 
 /-- The readings with the given rows tell apart any two admissible vectors. -/
 def Separates (rows : List Vec5) : Prop :=

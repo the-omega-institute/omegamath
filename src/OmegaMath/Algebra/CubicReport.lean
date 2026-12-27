@@ -28,7 +28,7 @@ namespace Omega.CubicReport
 
 open Convolution NewtonErrorBounds
 open Geometry.BargmannGram.Polynomial (Expr)
-open LinearCertificate (values nonneg)
+open NonnegativityCertificate (values nonneg)
 
 /-- The factor `M` with `16 M = 1392512 t`. -/
 def factor (t : Int) : Int := (Int.ofNat 87032).mul t
@@ -275,7 +275,7 @@ theorem certificate_passes (t : Int) (positive : Int.lt Int.zero t) (q h B m : N
     have hM : Int.lt Int.zero (factor t) := Int.mul_pos (Int.ofNat_lt.mpr
       (Nat.succ_le_succ (Nat.zero_le _))) positive
     Int.mul_pos (Int.mul_pos hM hM) hM
-  have cubeNonneg : Int.zero.le (cubed (factor t)) := (LinearCertificate.zero_le_iff _).mpr
+  have cubeNonneg : Int.zero.le (cubed (factor t)) := (NonnegativityCertificate.zero_le_iff _).mpr
     (Int.nonneg_mul (Int.nonneg_mul hM hM) hM)
   let value := fun n : Nat => evaluate h ((Int.ofNat n).mul (factor t)) 3
   let bound := fun n : Nat => evaluate (coefficientBound B m) ((Int.ofNat n).mul (factor t)) 3
