@@ -36,10 +36,19 @@ def combine (weights : List Nat) (hypotheses : List Expr) : Expr :=
         (fun k _ => ((Expr.const (Int.ofNat k.succ)).mul h).add (next rest)) w) hs)
     weights) hypotheses
 
-/-- The first `count` decimal digits of a number as weights, starting with the units digit. -/
+/-- The `count` decimal digits of a number below `10 ^ count` as weights, starting with the units
+digit. Each digit is found by subtracting a power of ten at most nine times, so that no quotient has
+to be computed when a certificate is evaluated. -/
 def digits (count number : Nat) : List Nat :=
-  Nat.rec (motive := fun _ => Nat → List Nat) (fun _ => .nil)
-    (fun _ next n => .cons (Nat.mod n 10) (next (Nat.div n 10))) count number
+  Nat.rec (motive := fun _ => Nat → List Nat → List Nat) (fun _ found => found)
+    (fun place next n found =>
+      Nat.rec (motive := fun _ => Nat → Nat → List Nat)
+        (fun rest digit => next rest (.cons digit found))
+        (fun _ again rest digit => Bool.rec (next rest (.cons digit found))
+          (again (Nat.sub rest (Nat.pow 10 place)) digit.succ)
+          (Nat.ble (Nat.pow 10 place) rest))
+        9 n Nat.zero)
+    count number .nil
 
 /-- The normalized expression is the empty sum. -/
 def isZero (e : Expr) : Bool :=
