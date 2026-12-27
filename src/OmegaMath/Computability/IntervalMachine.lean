@@ -135,7 +135,7 @@ theorem shrinks_of_modulus {I : Nat → RatioInterval} {μ : FiniteRatio → Nat
   fun ε hε => Exists.intro (μ ε) (h ε hε)
 
 /-- Widths of at most `1 / 2^k` at every index `k` tend to zero. -/
-theorem shrinks_of_halfPower {I : Nat → RatioInterval}
+theorem shrinks_of_dyadicRate {I : Nat → RatioInterval}
     (h : RatioInterval.Sequence.DyadicRate I) : Shrinks I :=
   shrinks_of_modulus (RatioInterval.Sequence.modulus_of_dyadicRate h)
 
@@ -260,7 +260,7 @@ theorem rational_limit {I : Nat → RatioInterval} (nested : RatioInterval.Seque
     Exists (fun r => And (∀ k, Nat.le n k → RatioInterval.Same (I k) (RatioInterval.point r))
       (And (∀ k, And (Le (I k).lower r) (Le r (I k).upper))
         (∀ x, (∀ k, And (Le (I k).lower x) (Le x (I k).upper)) → Equivalent x r))) :=
-  ((generatedBy_and_shrinks_iff nested n).mp (And.intro h (shrinks_of_halfPower width))).elim
+  ((generatedBy_and_shrinks_iff nested n).mp (And.intro h (shrinks_of_dyadicRate width))).elim
     (fun r hr => Exists.intro r (And.intro hr (And.intro
       (fun k =>
         have inside := nested k (n.add k) (Nat.le_add_left k n)
@@ -286,12 +286,12 @@ theorem one_state (r : FiniteRatio) :
 
 /-- The intervals `[0, 1/2^k]` have the rational limit `0`, but no machine with finitely many
 states generates them. -/
-theorem not_generatedBy_halfPower (n : Nat) :
+theorem not_generatedBy_shrinking (n : Nat) :
     Not (GeneratedBy RatioInterval.Sequence.shrinking n) :=
   let I := RatioInterval.Sequence.shrinking
   have nested : RatioInterval.Sequence.Nested I :=
     RatioInterval.Sequence.isDyadic_shrinking.nested
-  have shrinks : Shrinks I := shrinks_of_halfPower RatioInterval.Sequence.isDyadic_shrinking.rate
+  have shrinks : Shrinks I := shrinks_of_dyadicRate RatioInterval.Sequence.isDyadic_shrinking.rate
   Nat.rec (motive := fun n => Not (GeneratedBy I n)) (not_generatedBy_zero I)
     (fun n _ h => ((generatedBy_and_shrinks_iff nested n).mp (And.intro h shrinks)).elim
       (fun _ hr =>

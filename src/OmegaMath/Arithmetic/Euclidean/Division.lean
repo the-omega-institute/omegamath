@@ -219,4 +219,35 @@ theorem dvd_iff_remainder_zero (n d : Nat) (hd : Nat.lt Nat.zero d) :
     (fun e => Exists.intro (divMod n d).quotient
       (spec.left.trans ((congrArg (Nat.add (d.mul (divMod n d).quotient)) e).trans (Nat.add_zero _))))
 
+/-- Adding a multiple of the divisor leaves the remainder unchanged. -/
+theorem divMod_remainder_add_mul (x k m : Nat) (hm : Nat.lt Nat.zero m) :
+    Eq (divMod (x.add (m.mul k)) m).remainder (divMod x m).remainder :=
+  let s := divMod x m
+  let y := x.add (m.mul k)
+  have split : Eq y ((m.mul (s.quotient.add k)).add s.remainder) :=
+    (congrArg (fun t : Nat => t.add (m.mul k)) (divMod_spec x m hm).left).trans
+      ((Nat.add_right_comm (m.mul s.quotient) s.remainder (m.mul k)).trans
+        (congrArg (fun t : Nat => t.add s.remainder) (Nat.mul_add m s.quotient k).symm))
+  divMod_remainder_unique ((divMod_spec y m hm).left.symm.trans split)
+    (divMod_spec y m hm).right (divMod_spec x m hm).right
+
+/-- A number below the divisor is its own remainder. -/
+theorem divMod_remainder_of_lt {x m : Nat} (hx : Nat.lt x m) : Eq (divMod x m).remainder x :=
+  have hm : Nat.lt Nat.zero m := lt_of_le_of_lt (Nat.zero_le x) hx
+  divMod_remainder_unique (d := m) (q' := Nat.zero)
+    ((divMod_spec x m hm).left.symm.trans (Nat.zero_add x).symm) (divMod_spec x m hm).right hx
+
+/-- Divisibility can be decided. -/
+theorem dvd_or_not (d n : Nat) : Or (Dvd d n) (Not (Dvd d n)) :=
+  let same (a b : Nat) : Or (Eq a b) (Not (Eq a b)) :=
+    natEq_cases a b (fun _ => Or (Eq a b) (Not (Eq a b))) Or.inl Or.inr
+  (same d Nat.zero).elim
+    (fun e => Eq.subst (motive := fun d => Or (Dvd d n) (Not (Dvd d n))) e.symm
+      ((same n Nat.zero).elim (fun h => Or.inl (Exists.intro Nat.zero h))
+        (fun h => Or.inr (fun no => no.elim (fun k hk => h (hk.trans (Nat.zero_mul k)))))))
+    (fun h =>
+      let test := dvd_iff_remainder_zero n d (pos_of_ne_zero h)
+      (same (divMod n d).remainder Nat.zero).elim (fun e => Or.inl (test.mpr e))
+        (fun no => Or.inr (fun g => no (test.mp g))))
+
 end Omega.Arithmetic

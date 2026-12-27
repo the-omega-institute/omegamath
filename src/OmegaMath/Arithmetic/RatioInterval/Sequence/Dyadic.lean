@@ -424,18 +424,24 @@ theorem isDyadic_inv {I : Nat → RatioInterval} (hI : IsDyadic I) {N t : Nat}
 distance of the endpoints from zero when both have the same sign. -/
 def gapLevel (I : RatioInterval) : Nat := Nat.max I.lower.denPred I.upper.denPred
 
+/-- An interval that avoids zero lies at distance at least `2^-t` on one side of zero, for the
+exponent `t` read off its denominators. -/
+theorem far_of_avoidsZero {I : RatioInterval} (h : RatioInterval.AvoidsZero I) :
+    Or (Le (dyadic (gapLevel I)) I.lower) (Le I.upper (dyadic (gapLevel I)).neg) :=
+  h.elim
+    (fun p => Or.inl (FiniteRatio.le_trans
+      (FiniteRatio.dyadic_le_iff.mpr (Nat.le_max_left _ _)) (FiniteRatio.dyadic_le_of_pos p.left)))
+    (fun n => Or.inr (FiniteRatio.le_congr (FiniteRatio.neg_neg _) (equivalent_refl _)
+      (FiniteRatio.neg_le_neg (FiniteRatio.le_trans
+        (FiniteRatio.dyadic_le_iff.mpr (Nat.le_max_right _ _))
+        (FiniteRatio.dyadic_le_of_pos (FiniteRatio.neg_pos_of_neg n.right))))))
+
 /-- A sequence at the dyadic rate with one level `N` that avoids zero has an inverse at levels
 computed from that interval. -/
 theorem isDyadic_inv_gapLevel {I : Nat → RatioInterval} (hI : IsDyadic I) {N : Nat}
     (h : RatioInterval.AvoidsZero (I N)) :
     And (AvoidsZero (inv (sample (inverseLevel N (gapLevel (I N))) I)))
       (IsDyadic (inv (sample (inverseLevel N (gapLevel (I N))) I))) :=
-  isDyadic_inv hI (h.elim
-    (fun p => Or.inl (FiniteRatio.le_trans
-      (FiniteRatio.dyadic_le_iff.mpr (Nat.le_max_left _ _)) (FiniteRatio.dyadic_le_of_pos p.left)))
-    (fun n => Or.inr (FiniteRatio.le_congr (FiniteRatio.neg_neg _) (equivalent_refl _)
-      (FiniteRatio.neg_le_neg (FiniteRatio.le_trans
-        (FiniteRatio.dyadic_le_iff.mpr (Nat.le_max_right _ _))
-        (FiniteRatio.dyadic_le_of_pos (FiniteRatio.neg_pos_of_neg n.right)))))))
+  isDyadic_inv hI (far_of_avoidsZero h)
 
 end Omega.RatioInterval.Sequence

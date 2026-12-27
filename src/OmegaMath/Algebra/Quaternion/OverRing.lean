@@ -91,13 +91,9 @@ def Pure (a : RingQuaternion A) : Prop := r.eqv a.w r.zero
 
 open Polynomial
 
-/-- Polynomial expressions with their formal operations. They let one formula serve both as a
-statement about quaternions and as its certificate. -/
-def exprRing : CommRingOps Expr Eq where
-  constant := fun b => Bool.rec Expr.zero Expr.one b
-  add := Expr.add
-  mul := Expr.mul
-  neg := Expr.neg
+/-- Another name for the ring operations on polynomial expressions. They let one formula serve both
+as a statement about quaternions and as its certificate. -/
+abbrev exprRing : CommRingOps Expr Eq := Polynomial.exprRing
 
 /-- The quaternion whose coordinates are four consecutive variables. -/
 def variables (n : Nat) : RingQuaternion Expr :=
