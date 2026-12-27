@@ -170,9 +170,8 @@ end
 /-! ### Orbits of a map of prime order -/
 
 /-- The first `n` points `a`, `s a`, `s (s a)`, … of an orbit. -/
-private def orbit (s : A → A) : Nat → A → List A
-  | .zero, _ => .nil
-  | .succ n, a => .cons a (orbit s n (s a))
+private def orbit {A : Type u} (s : A → A) (n : Nat) : A → List A :=
+  Nat.rec (motive := fun _ => A → List A) (fun _ => .nil) (fun _ rest a => .cons a (rest (s a))) n
 
 private theorem length_orbit (s : A → A) : (n : Nat) → (a : A) → Eq (orbit s n a).length n
   | .zero, _ => rfl
