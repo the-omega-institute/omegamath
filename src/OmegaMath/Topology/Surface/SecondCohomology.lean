@@ -25,23 +25,23 @@ variable {E : Type u} {F : Type v} (M : Multigraph E F) (sign : E → Bool)
 variable {A : Type w} {relation : A → A → Prop} (G : GroupOps A relation)
 
 /-- The face `q` is the representative of an orientable class without faces of `S`. -/
-def OrientableClass (S : F → Bool) (q : F) : Prop :=
+def OrientableClass (S : F → Prop) (q : F) : Prop :=
   And (Eq (M.representative q) q) (And (M.Avoids S q) (M.Orientable sign q))
 
 /-- The face `q` is the representative of a non-orientable class without faces of `S`. -/
-def NonorientableClass (S : F → Bool) (q : F) : Prop :=
+def NonorientableClass (S : F → Prop) (q : F) : Prop :=
   And (Eq (M.representative q) q) (And (M.Avoids S q) (Not (M.Orientable sign q)))
 
 /-- The face functions modulo those that agree off `S` with a signed curl. Since every function
 supported on `S` is among the latter, this is the group of functions on the faces outside `S`
 modulo the signed curls read there. -/
-def secondCohomology (S : F → Bool) :
+def secondCohomology (S : F → Prop) :
     GroupOps (F → A) (fun v w => M.IsCurlOff sign G S ((G.pointwise F).sub v w)) :=
   (G.pointwise F).quotient (M.IsCurlOff sign G S)
 
 /-- One copy of the coefficients for each orientable class without removed faces, and one copy of
 the coefficients modulo doubles for each non-orientable one. -/
-def classValues (S : F → Bool) :
+def classValues (S : F → Prop) :
     GroupOps (Prod (F → A) (F → A)) (fun a b =>
       And (∀ q, M.OrientableClass sign S q → relation (a.fst q) (b.fst q))
         (∀ q, M.NonorientableClass sign S q → G.IsDouble (G.sub (a.snd q) (b.snd q)))) :=
@@ -63,21 +63,21 @@ variable {G} (law : G.CommLaws)
 include law
 
 /-- The face functions that agree off `S` with a signed curl form a subgroup. -/
-theorem isCurlOff_isSubgroup_pointwise (S : F → Bool) :
+theorem isCurlOff_isSubgroup_pointwise (S : F → Prop) :
     (G.pointwise F).IsSubgroup (M.IsCurlOff sign G S) :=
   And.intro (fun _ _ h => (M.isCurlOff_isSubgroup sign law S).left _ _ (fun f _ => h f))
     (M.isCurlOff_isSubgroup sign law S).right
 
 /-- Second cohomology satisfies the laws of a commutative group. -/
-theorem secondCohomology_laws (S : F → Bool) : (M.secondCohomology sign G S).CommLaws :=
+theorem secondCohomology_laws (S : F → Prop) : (M.secondCohomology sign G S).CommLaws :=
   (law.pointwise F).quotient _ (M.isCurlOff_isSubgroup_pointwise sign law S)
 
 /-- The values on classes satisfy the laws of a commutative group. -/
-theorem classValues_laws (S : F → Bool) : (M.classValues sign G S).CommLaws :=
+theorem classValues_laws (S : F → Prop) : (M.classValues sign G S).CommLaws :=
   (law.functionsOn _).prod ((law.quotient _ law.isDouble_isSubgroup).functionsOn _)
 
 /-- Taking the sums over all classes is a homomorphism. -/
-theorem totals_isHom (faces : Enumeration F) (S : F → Bool) (ε : F → F → Bool) :
+theorem totals_isHom (faces : Enumeration F) (S : F → Prop) (ε : F → F → Bool) :
     (G.pointwise F).IsHom (M.classValues sign G S) (M.totals G faces ε) :=
   have oriented (q : F) : (G.pointwise F).IsHom G
       (fun v => M.classSum G faces q (fun f => G.signed (ε q f) (v f))) :=
@@ -97,7 +97,8 @@ theorem totals_isHom (faces : Enumeration F) (S : F → Bool) (ε : F → F → 
 /-- A face function agrees off `S` with a signed curl exactly when its oriented sums vanish on
 the orientable classes without removed faces and its sums are doubles on the non-orientable
 ones. -/
-theorem isCurlOff_iff_totals (faces : Enumeration F) (S : F → Bool) {ε : F → F → Bool}
+theorem isCurlOff_iff_totals (faces : Enumeration F) (S : F → Prop) (cases : M.MeetsOrAvoids S)
+    {ε : F → F → Bool}
     (orients : ∀ q, M.OrientableClass sign S q → M.Orients sign q (ε q)) (v : F → A) :
     Iff (M.IsCurlOff sign G S v)
       ((M.classValues sign G S).eqv (M.totals G faces ε v) (M.classValues sign G S).zero) :=
@@ -109,7 +110,7 @@ theorem isCurlOff_iff_totals (faces : Enumeration F) (S : F → Bool) {ε : F �
       (fun q hq => (M.totals_of_isCurlOff sign law faces S h hq.right.left).right (ε q)
         (orients q hq))
       (fun _ hq => (half _).mp (M.totals_of_isCurlOff sign law faces S h hq.right.left).left))
-    (fun h => M.isCurlOff_of_totals sign law faces S v (fun q root avoids =>
+    (fun h => M.isCurlOff_of_totals sign law faces S cases v (fun q root avoids =>
       (M.orientable_or_not sign q).elim
         (fun o =>
           have hq : M.OrientableClass sign S q := And.intro root (And.intro avoids o)
@@ -155,7 +156,7 @@ theorem classSum_spread (faces : Enumeration F) (ε : F → F → Bool) (a : Pro
     (law.sum_same faces M.test q (fun f => G.signed (s f) (value f)))
 
 /-- The face function spread from prescribed values has these values as its sums. -/
-theorem totals_spread (faces : Enumeration F) (S : F → Bool) (ε : F → F → Bool)
+theorem totals_spread (faces : Enumeration F) (S : F → Prop) (ε : F → F → Bool)
     (a : Prod (F → A) (F → A)) :
     (M.classValues sign G S).eqv (M.totals G faces ε (M.spread sign G ε a)) a :=
   And.intro
@@ -174,34 +175,49 @@ theorem totals_spread (faces : Enumeration F) (S : F → Bool) (ε : F → F →
 /-- Second cohomology with the faces in `S` removed, for every commutative coefficient group and
 every choice of orientations `ε`: the class of a face function is given by its oriented sums over
 the orientable classes without removed faces and by its sums modulo doubles over the
-non-orientable ones, and all values occur. The set `S` is given by a Boolean test, which restricts
-the statement to sets with decidable membership. -/
-theorem second_cohomology (faces : Enumeration F) (S : F → Bool) (ε : F → F → Bool)
-    (orients : ∀ q, M.OrientableClass sign S q → M.Orients sign q (ε q)) :
+non-orientable ones, and all values occur. Every linked class is assumed to contain a face of `S`
+or to avoid `S`, which restricts the statement to such sets. Some hypothesis on `S` is needed: for
+arbitrary sets the statement would make every proposition false or not false. -/
+theorem second_cohomology (faces : Enumeration F) (S : F → Prop) (cases : M.MeetsOrAvoids S)
+    (ε : F → F → Bool) (orients : ∀ q, M.OrientableClass sign S q → M.Orients sign q (ε q)) :
     (M.secondCohomology sign G S).IsIso (M.classValues sign G S) (M.totals G faces ε)
       (M.spread sign G ε) :=
   (law.pointwise F).quotient_isIso (M.classValues_laws sign law S)
-    (M.totals_isHom sign law faces S ε) (M.isCurlOff_iff_totals sign law faces S orients)
+    (M.totals_isHom sign law faces S ε) (M.isCurlOff_iff_totals sign law faces S cases orients)
     (M.totals_spread sign law faces S ε)
+
+/-- Second cohomology when a Boolean test decides which faces are removed. The test is one way to
+know that every class contains a removed face or avoids them; a connected surface with a named
+removed face needs no test. -/
+theorem second_cohomology_of_test (faces : Enumeration F) (S : F → Bool) (ε : F → F → Bool)
+    (orients : ∀ q, M.OrientableClass sign (fun f => Eq (S f) .true) q →
+      M.Orients sign q (ε q)) :
+    (M.secondCohomology sign G (fun f => Eq (S f) .true)).IsIso
+      (M.classValues sign G (fun f => Eq (S f) .true)) (M.totals G faces ε)
+      (M.spread sign G ε) :=
+  M.second_cohomology sign law faces _ (M.meetsOrAvoids_of_test faces S) ε orients
 
 /-- Orientations exist: the relative signs computed on the double cover serve for every class, so
 second cohomology is always computed by its sums over the classes. -/
-theorem second_cohomology_relativeSign (faces : Enumeration F) (S : F → Bool) :
+theorem second_cohomology_relativeSign (faces : Enumeration F) (S : F → Prop)
+    (cases : M.MeetsOrAvoids S) :
     (M.secondCohomology sign G S).IsIso (M.classValues sign G S)
       (M.totals G faces (M.relativeSign sign)) (M.spread sign G (M.relativeSign sign)) :=
-  M.second_cohomology sign law faces S (M.relativeSign sign)
+  M.second_cohomology sign law faces S cases (M.relativeSign sign)
     (fun _ h => Orientable.orients M sign h.right.right)
 
 /-- Second cohomology read on the faces outside `S`: restriction is an isomorphism onto the
-functions on these faces modulo the restricted signed curls. -/
+functions on these faces modulo the restricted signed curls. The inverse extends a function by zero,
+which uses the test. -/
 theorem secondCohomology_restrict_isIso (S : F → Bool) :
-    (M.secondCohomology sign G S).IsIso
+    (M.secondCohomology sign G (fun f => Eq (S f) .true)).IsIso
       ((G.pointwise (Subtype (fun f => Eq (S f).not .true))).quotient (fun v =>
         Exists (fun c : E → A => ∀ f, G.eqv (M.signedCurl G sign c f.val) (v f))))
       (fun v f => v f.val) (G.extend (fun f => (S f).not)) :=
-  have outside {f : F} (h : Eq (S f) .false) : Eq (S f).not .true := congrArg Bool.not h
-  have inside {f : F} (h : Eq (S f).not .true) : Eq (S f) .false :=
-    Bool.eq_false_of_ne_true (fun t => Bool.ne_false_of_eq_true h (congrArg Bool.not t))
+  have outside {f : F} (h : Not (Eq (S f) .true)) : Eq (S f).not .true :=
+    congrArg Bool.not (Bool.eq_false_of_ne_true h)
+  have inside {f : F} (h : Eq (S f).not .true) : Not (Eq (S f) .true) :=
+    fun t => Bool.ne_false_of_eq_true h (congrArg Bool.not t)
   And.intro
     (And.intro
       (fun _ _ h => h.elim (fun c e => Exists.intro c (fun f => e f.val (inside f.property))))

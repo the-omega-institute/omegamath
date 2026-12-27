@@ -14,7 +14,8 @@ Omega original.
 
 The octahedron with coefficients in the two-element group is the bipyramid over the cycle with
 four elements: the curl, the gradient and the face-removal condition of binary edge labellings are
-those of the bipyramid. The general theorems then give the range of the binary curl.
+those of the bipyramid. The range of the binary curl is `curl_iff_parity`, in the module on repairs
+of the octahedron. Two examples show that sets of removed faces need some hypothesis.
 -/
 
 noncomputable section
@@ -187,48 +188,11 @@ theorem closedOff_onBipyramid_iff (x y z : Bool) (f : Edge Bool Bool Bool) :
       (h a b c (fun pair => off (Exists.intro a (Exists.intro b (Exists.intro c
         (And.intro pair rfl))))))))
 
-private theorem sum_faces (v : Prod Bool (Prod Bool Bool) → Bool) :
-    Eq (bits.sum (Multigraph.bipyramidFaces equator).list v)
-      (parity3 (fun a b c => v (octahedronFace a b c))) :=
-  have four (p q r s y : Bool) : Eq (xor p (xor q (xor r (xor s y))))
-      (xor (xor (xor p s) (xor q r)) y) :=
-    identity6 (fun p q r s y _ => xor p (xor q (xor r (xor s y))))
-      (fun p q r s y _ => xor (xor (xor p s) (xor q r)) y) rfl p q r s y .false
-  have half (c y : Bool) : Eq
-      (xor (v ⟨c, ⟨.false, .false⟩⟩) (xor (v ⟨c, ⟨.false, .true⟩⟩)
-        (xor (v ⟨c, ⟨.true, .false⟩⟩) (xor (v ⟨c, ⟨.true, .true⟩⟩) y))))
-      (xor (parity2 (fun a b => v (octahedronFace a b c))) y) := four _ _ _ _ y
-  (half .false _).trans ((congrArg (xor _) ((half .true .false).trans
-      (identity1 (fun p => xor p .false) (fun p => p) rfl _))).trans
-    (parity2_xor (fun a b => v (octahedronFace a b .false))
-      (fun a b => v (octahedronFace a b .true))).symm)
-
-/-- A binary face labelling of the octahedron is the curl of an edge labelling exactly when its
-eight values have even parity. -/
-theorem exists_curl_iff_parity (F : Bool → Bool → Bool → Bool) :
-    Iff (Exists (fun f : Edge Bool Bool Bool => ∀ a b c, Eq (d1 f a b c) (F a b c)))
-      (Eq (parity3 F) .false) :=
-  let v (k : Prod Bool (Prod Bool Bool)) : Bool := F (xor k.snd.snd k.snd.fst) k.snd.fst k.fst
-  have value (a b c : Bool) : Eq (v (octahedronFace a b c)) (F a b c) :=
-    congrArg (fun a => F a b c) (xor_twice a b)
-  have total := (sum_faces v).trans (parity3_congr value)
-  have range := (Multigraph.bipyramid_exact equator bits_laws).right.right v
-  Iff.intro
-    (fun h => h.elim (fun f e => total.symm.trans (range.mp (Exists.intro f.onBipyramid
-      (octahedronFace_cover _ (fun a b c =>
-        (curl_onBipyramid f a b c).trans ((e a b c).trans (value a b c).symm)))))))
-    (fun h => (range.mpr (total.trans h)).elim (fun c e =>
-      Exists.intro (Edge.ofBipyramid c) (fun x y z =>
-        (curl_onBipyramid (Edge.ofBipyramid c) x y z).symm.trans
-          ((((Multigraph.bipyramid equator).curl_isHom bits_laws).congr
-            (onBipyramid_ofBipyramid c) (octahedronFace x y z)).trans
-            ((e (octahedronFace x y z)).trans (value x y z))))))
-
-/-- The Boolean test in the statement about removed faces cannot be dropped. Already on the
-octahedron, if for every set `S` of faces and every face in it arbitrary curls could be prescribed
+/-- The statement about removed faces needs some hypothesis on the set of removed faces. Already on
+the octahedron, if for every set `S` of faces and every face in it arbitrary curls could be prescribed
 at the other faces of `S` by an edge function that is closed off `S`, then every proposition would
 be false or not false. -/
-theorem prescribed_curls_need_test
+theorem prescribed_curls_need_hypothesis
     (h : ∀ (S : Prod Bool (Prod Bool Bool) → Prop) (f₀ : Prod Bool (Prod Bool Bool)), S f₀ →
       ∀ w : Prod Bool (Prod Bool Bool) → Bool, Exists (fun c =>
         And ((Multigraph.bipyramid equator).ClosedOff bits S c)
@@ -246,10 +210,10 @@ theorem prescribed_curls_need_test
       (fun one => Or.inr (fun hn => Bool.ne_false_of_eq_true one
         (e.left second (fun hs => hs.elim apart hn)))))
 
-/-- The Boolean test in the statement about second cohomology cannot be dropped either. Already on
-the sphere with two faces, if every face function were a curl off `S` as soon as it is impossible
+/-- The statement about second cohomology needs some hypothesis on the set of removed faces. Already
+on the sphere with two faces, if every face function were a curl off `S` as soon as it is impossible
 that no face lies in `S`, then every proposition would be false or not false. -/
-theorem curl_off_needs_test
+theorem curl_off_needs_hypothesis
     (h : ∀ S : Prod Bool (Fin Nat.zero.succ) → Prop, Not (∀ f, Not (S f)) →
       ∀ v : Prod Bool (Fin Nat.zero.succ) → Bool, Exists (fun c => ∀ f, Not (S f) →
         Eq ((Multigraph.bipyramid (Cycle.fin Nat.zero)).curl bits c f) (v f))) (p : Prop) :

@@ -81,6 +81,27 @@ def balancedGroup (faces : Enumeration F) (S : F → Prop) :
     GroupOps (Subtype (M.Balanced G faces S)) (fun v w => ∀ f, relation (v.val f) (w.val f)) :=
   (G.pointwise F).subgroup (M.Balanced G faces S) (M.balanced_isSubgroup law faces S)
 
+/-- The edge functions whose curl vanishes off `S` satisfy the laws of a commutative group. -/
+theorem closedOffGroup_laws (S : F → Prop) : (M.closedOffGroup law S).CommLaws :=
+  (law.pointwise E).subgroup _ (M.closedOff_isSubgroup law S)
+
+/-- The balanced face functions satisfy the laws of a commutative group. -/
+theorem balancedGroup_laws (faces : Enumeration F) (S : F → Prop) :
+    (M.balancedGroup law faces S).CommLaws :=
+  (law.pointwise F).subgroup _ (M.balanced_isSubgroup law faces S)
+
+/-- The closed edge functions form a subgroup. -/
+theorem closed_isSubgroup : (G.pointwise E).IsSubgroup (M.Closed G) :=
+  (law.pointwise E).preimage (law.pointwise F) (M.curl_isHom law)
+    (law.pointwise F).zero_isSubgroup
+
+/-- The edge functions whose curl vanishes off `S`, modulo closed ones, satisfy the laws of a
+commutative group. -/
+theorem closedOffModClosed_laws (S : F → Prop) :
+    ((M.closedOffGroup law S).quotient (fun c => M.Closed G c.val)).CommLaws :=
+  (M.closedOffGroup_laws law S).quotient _
+    ((law.pointwise E).comap_subgroup (M.closedOff_isSubgroup law S) (M.closed_isSubgroup law))
+
 /-- The curl of an edge function that is closed off `S`, as a balanced face function. -/
 def curlOnClosedOff (faces : Enumeration F) (S : F → Prop) (c : Subtype (M.ClosedOff G S)) :
     Subtype (M.Balanced G faces S) :=
@@ -163,8 +184,9 @@ def removedLift (faces : Enumeration F) (conn : ∀ f g, M.Linked f g) (S : F �
 
 /-- On a connected surface choose one removed face `f₀`. Modulo closed edge functions, the edge
 functions whose curl vanishes off `S` are one copy of the coefficients for each further removed
-face: reading the curl on `S` without `f₀` is an isomorphism. The set `S` is given by a Boolean
-test, which restricts the statement to sets with decidable membership. -/
+face: reading the curl on `S` without `f₀` is an isomorphism. A Boolean test decides which
+faces lie in `S`, which restricts the statement to such sets. Some hypothesis on `S` is needed: for
+arbitrary sets the statement would make every proposition false or not false. -/
 theorem removed_faces_equiv (faces : Enumeration F) (conn : ∀ f g, M.Linked f g) (S : F → Bool)
     (f₀ : F) (removed : Eq (S f₀) .true) :
     ((M.closedOffGroup law (fun f => Eq (S f) .true)).quotient (fun c => M.Closed G c.val)).IsIso

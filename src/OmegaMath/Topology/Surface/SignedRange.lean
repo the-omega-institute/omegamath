@@ -26,30 +26,39 @@ variable {E : Type u} {F : Type v} (M : Multigraph E F) (sign : E → Bool)
 variable {A : Type w} {relation : A → A → Prop} (G : GroupOps A relation)
 
 /-- The class of `q` contains no face of `S`. -/
-def Avoids (S : F → Bool) (q : F) : Prop := ∀ f, M.Linked q f → Eq (S f) .false
+def Avoids (S : F → Prop) (q : F) : Prop := ∀ f, M.Linked q f → Not (S f)
+
+/-- Every linked class contains a face of `S` or avoids `S`. -/
+def MeetsOrAvoids (S : F → Prop) : Prop :=
+  ∀ q, Or (Exists (fun f => And (M.Linked q f) (S f))) (M.Avoids S q)
 
 /-- Off the faces of `S` the face function agrees with some signed curl. -/
-def IsCurlOff (S : F → Bool) (v : F → A) : Prop :=
-  Exists (fun c : E → A => ∀ f, Eq (S f) .false → G.eqv (M.signedCurl G sign c f) (v f))
+def IsCurlOff (S : F → Prop) (v : F → A) : Prop :=
+  Exists (fun c : E → A => ∀ f, Not (S f) → G.eqv (M.signedCurl G sign c f) (v f))
 
-/-- A linked class contains a face of `S` or avoids `S`. -/
-theorem avoids_or_meets (faces : Enumeration F) (S : F → Bool) (q : F) :
-    Or (Exists (fun f => And (M.Linked q f) (Eq (S f) .true))) (M.Avoids S q) :=
+/-- When a Boolean test decides which faces lie in `S`, every linked class contains a face of `S`
+or avoids `S`. -/
+theorem meetsOrAvoids_of_test (faces : Enumeration F) (S : F → Bool) :
+    M.MeetsOrAvoids (fun f => Eq (S f) .true) := fun q =>
   (faces.search (fun f => Bool.and (M.linkedTest q f) (S f))).elim
     (fun found => Or.inl (found.elim (fun f t =>
       have both := (BinaryCochain.and_eq_true_iff _ _).mp t
       Exists.intro f (And.intro ((M.linkedTest_iff q f).mp both.left) both.right))))
-    (fun none => Or.inr (fun f link => Bool.eq_false_of_ne_true (fun t =>
-      Bool.ne_false_of_eq_true
-        ((BinaryCochain.and_eq_true_iff _ _).mpr
-          (And.intro ((M.linkedTest_iff q f).mpr link) t)) (none f))))
+    (fun none => Or.inr (fun f link t => Bool.ne_false_of_eq_true
+      ((BinaryCochain.and_eq_true_iff _ _).mpr
+        (And.intro ((M.linkedTest_iff q f).mpr link) t)) (none f)))
+
+/-- On a connected surface with a named face in `S`, every linked class contains a face of `S`. -/
+theorem meetsOrAvoids_of_connected {S : F → Prop} (conn : ∀ f g, M.Linked f g) {f₀ : F}
+    (removed : S f₀) : M.MeetsOrAvoids S :=
+  fun q => Or.inl (Exists.intro f₀ (And.intro (conn q f₀) removed))
 
 variable {G} (law : G.CommLaws)
 include law
 
 /-- Off the faces of `S`, the signed curls form a subgroup. -/
-theorem isCurlOff_isSubgroup (S : F → Bool) :
-    (G.functionsOn (fun f => Eq (S f) .false)).IsSubgroup (M.IsCurlOff sign G S) :=
+theorem isCurlOff_isSubgroup (S : F → Prop) :
+    (G.functionsOn (fun f => Not (S f))).IsSubgroup (M.IsCurlOff sign G S) :=
   (law.pointwise E).range_isSubgroup (law.functionsOn _)
     (And.intro (fun _ _ h f _ => (M.signedCurl_isHom law sign).congr h f)
       (fun c d f _ => (M.signedCurl_isHom law sign).map_add c d f))
@@ -98,7 +107,7 @@ theorem classSum_signedCurl (faces : Enumeration F) (q : F) (ε : F → Bool) (c
 
 /-- If a face function is a signed curl off `S`, then on every class without removed faces its sum
 is a double, and its sum after any orientation is zero. -/
-theorem totals_of_isCurlOff (faces : Enumeration F) (S : F → Bool) {v : F → A}
+theorem totals_of_isCurlOff (faces : Enumeration F) (S : F → Prop) {v : F → A}
     (h : M.IsCurlOff sign G S v) {q : F} (avoids : M.Avoids S q) :
     And (G.IsDouble (M.classSum G faces q v))
       (∀ ε, M.Orients sign q ε →
@@ -120,13 +129,14 @@ theorem totals_of_isCurlOff (faces : Enumeration F) (S : F → Bool) {v : F → 
 
 /-- A face function is a signed curl off `S` as soon as every representative of a class without
 removed faces has sum zero for some orientation, or has no orientation and an even sum. -/
-theorem isCurlOff_of_totals (faces : Enumeration F) (S : F → Bool) (v : F → A)
+theorem isCurlOff_of_totals (faces : Enumeration F) (S : F → Prop) (cases : M.MeetsOrAvoids S)
+    (v : F → A)
     (h : ∀ q, Eq (M.representative q) q → M.Avoids S q →
       Or (Exists (fun ε => And (M.Orients sign q ε)
           (G.eqv (M.classSum G faces q (fun f => G.signed (ε f) (v f))) G.zero)))
         (And (Not (M.Orientable sign q)) (G.IsDouble (M.classSum G faces q v)))) :
     M.IsCurlOff sign G S v :=
-  let H := G.functionsOn (fun f => Eq (S f) .false)
+  let H := G.functionsOn (fun f => Not (S f))
   have curls : H.IsSubgroup (M.IsCurlOff sign G S) := M.isCurlOff_isSubgroup sign law S
   let r (f : F) : Bool := M.relativeSign sign f (M.representative f)
   let y (f : F) : A := G.signed (r f) (v f)
@@ -143,13 +153,13 @@ theorem isCurlOff_of_totals (faces : Enumeration F) (S : F → Bool) (v : F → 
       (fun c e => Exists.intro c (fun k _ => e k))
   have atRepresentative (g : F) (root : Eq (M.representative g) g) :
       M.IsCurlOff sign G S (G.single M.test g (total g)) :=
-    (M.avoids_or_meets faces S g).elim
+    (cases g).elim
       (fun meets => meets.elim (fun _ hf => (M.exists_cover sign hf.left).elim (fun _ link =>
         (M.exists_signed_transport sign law (total g) link).elim (fun c e =>
           Exists.intro c (fun k out => law.trans (e k)
             (law.trans (law.sub_congr (law.refl _) (law.of_eq (congrArg (fun b => G.pick b _)
-              (M.test.of_ne (fun same => Bool.ne_false_of_eq_true
-                (Eq.subst (motive := fun f => Eq (S f) .true) same hf.right) out)))))
+              (M.test.of_ne (fun same => out
+                (Eq.subst (motive := S) same hf.right))))))
               (law.sub_zero _)))))))
       (fun avoids => (h g root avoids).elim
         (fun oriented => oriented.elim (fun ε hε =>
@@ -208,13 +218,14 @@ theorem isCurlOff_of_totals (faces : Enumeration F) (S : F → Bool) (v : F → 
 
 /-- Prescribed values off `S` are signed curls exactly when every class without removed faces has
 an even sum, and sum zero after any orientation. Classes with a removed face impose nothing. -/
-theorem isCurlOff_iff (faces : Enumeration F) (S : F → Bool) (v : F → A) :
+theorem isCurlOff_iff (faces : Enumeration F) (S : F → Prop) (cases : M.MeetsOrAvoids S)
+    (v : F → A) :
     Iff (M.IsCurlOff sign G S v)
       (∀ q, M.Avoids S q → And (G.IsDouble (M.classSum G faces q v))
         (∀ ε, M.Orients sign q ε →
           G.eqv (M.classSum G faces q (fun f => G.signed (ε f) (v f))) G.zero)) :=
   Iff.intro (fun h _ avoids => M.totals_of_isCurlOff sign law faces S h avoids)
-    (fun h => M.isCurlOff_of_totals sign law faces S v (fun q _ avoids =>
+    (fun h => M.isCurlOff_of_totals sign law faces S cases v (fun q _ avoids =>
       (M.orientable_or_not sign q).elim
         (fun o => o.elim (fun ε hε =>
           Or.inl (Exists.intro ε (And.intro hε ((h q avoids).right ε hε)))))

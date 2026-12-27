@@ -154,12 +154,21 @@ theorem reduced_congr {c d : E → A} (h : N.IsGradient G ((G.pointwise E).sub c
     (law.symm ((N.reduced_isHom law).map_sub (law.pointwise E) (law.pointwise E) c d e))
     ((law.sub_eq_zero_iff _ _).mpr ((N.isGradient_iff_potential law _).mp h e)))
 
+/-- The group of the gradients. -/
+def gradientGroup :
+    GroupOps (Subtype (N.IsGradient G)) (fun c d => ∀ e, relation (c.val e) (d.val e)) :=
+  (G.pointwise E).subgroup (N.IsGradient G) (N.isGradient_isSubgroup law)
+
+/-- The gradients satisfy the laws of a commutative group. -/
+theorem gradientGroup_laws : (N.gradientGroup law).CommLaws :=
+  (law.pointwise E).subgroup _ (N.isGradient_isSubgroup law)
+
 /-- Vertex functions split: a vertex function is determined by its gradient together with its
 values at the representatives of the linked classes, and all such data occur. This is an explicit
 isomorphism for every commutative coefficient group. -/
 theorem vertex_functions_split :
     (G.pointwise V).IsIso
-      (((G.pointwise E).subgroup (N.IsGradient G) (N.isGradient_isSubgroup law)).prod
+      ((N.gradientGroup law).prod
         (G.functionsOn (fun v => Eq (N.representative v) v)))
       (fun g => ⟨⟨N.gradient G g, Exists.intro g (fun _ => law.refl _)⟩, g⟩)
       (fun a v => G.add (N.potential G a.fst.val v) (a.snd (N.representative v))) :=
@@ -188,6 +197,60 @@ theorem vertex_functions_split :
               (law.of_eq (congrArg a.snd root)))
             (law.zero_add _)))))
 
+/-- An edge function together with the gradient of its potential. -/
+def splitOff {Z : (E → A) → Prop} (c : Subtype Z) :
+    Prod (Subtype Z) (Subtype (N.IsGradient G)) :=
+  ⟨c, ⟨N.gradient G (N.potential G c.val), Exists.intro _ (fun _ => law.refl _)⟩⟩
+
+/-- The reduced edge function plus a gradient, inside a group that contains all gradients. -/
+def joinGradient {Z : (E → A) → Prop} (sub : (G.pointwise E).IsSubgroup Z)
+    (gradients : ∀ g, Z (N.gradient G g)) (b : Prod (Subtype Z) (Subtype (N.IsGradient G))) :
+    Subtype Z :=
+  ⟨(G.pointwise E).add (N.reduced G b.fst.val) b.snd.val,
+    sub.right.right.left _ _
+      (sub.right.right.left _ _ b.fst.property
+        (sub.right.right.right _ (gradients (N.potential G b.fst.val))))
+      (b.snd.property.elim (fun g h => sub.left _ _ (fun e => law.symm (h e)) (gradients g)))⟩
+
+/-- Let `Z` be a group of edge functions that contains all gradients. An element of `Z` is the same
+as its class modulo gradients together with a gradient. This is an explicit isomorphism for every
+commutative coefficient group. -/
+theorem subgroup_gradient_split {Z : (E → A) → Prop} (sub : (G.pointwise E).IsSubgroup Z)
+    (gradients : ∀ g, Z (N.gradient G g)) :
+    let H := (G.pointwise E).subgroup Z sub
+    H.IsIso ((H.quotient (fun c => N.IsGradient G c.val)).prod (N.gradientGroup law))
+      (N.splitOff law) (N.joinGradient law sub gradients) :=
+  have edges := law.pointwise E
+  have exact := N.isGradient_isSubgroup law
+  have projection := (N.potential_isHom law).comp edges (N.gradient_isHom law)
+  And.intro
+    (And.intro
+      (fun _ _ h => And.intro (edges.quotient_of_eqv exact h) (fun e => projection.congr h e))
+      (fun _ _ h e => law.add_congr (N.reduced_congr law h.left e) (h.right e)))
+    (And.intro
+      (fun _ _ => And.intro (edges.quotient_of_eqv exact (edges.refl _))
+        (fun e => projection.map_add _ _ e))
+      (And.intro (fun _ _ => law.sub_add_cancel _ _)
+        (fun b =>
+          have zero (d : E) :
+              G.eqv (N.gradient G (N.potential G (N.reduced G b.fst.val)) d) G.zero :=
+            law.trans (projection.map_sub edges edges b.fst.val
+                (N.gradient G (N.potential G b.fst.val)) d)
+              ((law.sub_eq_zero_iff _ _).mpr ((N.isGradient_iff_potential law _).mp
+                (Exists.intro _ (fun _ => law.refl _)) d))
+          And.intro
+            (exact.left ((G.pointwise E).sub b.snd.val
+                (N.gradient G (N.potential G b.fst.val))) _
+              (fun _ => law.symm (law.trans (law.sub_congr (law.trans (law.add_assoc _ _ _)
+                (law.add_comm _ _)) (law.refl _)) (law.trans (law.add_sub_cancel _ _)
+                  (law.add_comm _ _))))
+              (exact.right.right.left _ _ b.snd.property (exact.right.right.right _
+                (Exists.intro _ (fun _ => law.refl _)))))
+            (fun e => law.trans (projection.map_add (N.reduced G b.fst.val) b.snd.val e)
+              (law.trans (law.add_congr (zero e)
+                (law.symm ((N.isGradient_iff_potential law _).mp b.snd.property e)))
+                (law.zero_add _))))))
+
 /-- Let `Z` be a group of edge functions that contains all gradients. A class of `Z` modulo
 gradients together with a vertex function is the same as an element of `Z` together with one value
 on each linked class of vertices. This is an explicit isomorphism for every commutative
@@ -203,56 +266,19 @@ theorem quotient_gradient_split {Z : (E → A) → Prop} (sub : (G.pointwise E).
         a.snd⟩)
       (fun b => ⟨b.fst, fun v => G.add (N.potential G b.fst.val v)
         (b.snd (N.representative v))⟩) :=
-  have edges := law.pointwise E
-  have grad := N.gradient_isHom law
-  have pot := N.potential_isHom law
-  have exact := N.isGradient_isSubgroup law
-  And.intro
-    (And.intro
-      (fun _ _ h => And.intro
-        (fun e => law.add_congr (N.reduced_congr law h.left e) (grad.congr h.right e))
-        (fun v _ => h.right v))
-      (fun _ _ h => And.intro
-        (edges.quotient_of_eqv exact h.left)
-        (fun v => law.add_congr (pot.congr h.left v) (h.right _ (N.representative_idem v)))))
-    (And.intro
-      (fun a b => And.intro
-        (fun e => law.trans
-          (law.add_congr ((N.reduced_isHom law).map_add a.fst.val b.fst.val e)
-            (grad.map_add a.snd b.snd e)) (law.add_interchange _ _ _ _))
-        (fun _ _ => law.refl _))
-      (And.intro
-        (fun a => And.intro
-          (exact.left (N.gradient G ((G.pointwise V).sub a.snd (N.potential G a.fst.val))) _
-            (fun e => law.trans (grad.map_sub (law.pointwise V) edges _ _ e)
-              (law.symm (law.trans (law.sub_congr (law.trans (law.add_assoc _ _ _)
-                (law.add_comm _ _)) (law.refl _)) (law.trans (law.add_sub_cancel _ _)
-                  (law.add_comm _ _)))))
-            (Exists.intro _ (fun _ => law.refl _)))
-          (fun v => law.trans
-            (law.add_congr
-              (law.trans (pot.map_add _ _ v) (law.add_congr
-                (law.trans (pot.map_sub edges (law.pointwise V) _ _ v)
-                  (law.trans (law.sub_congr (law.refl _)
-                    (law.trans (N.potential_gradient law _ v)
-                      (law.trans (law.sub_congr (law.refl _)
-                        (N.potential_representative law a.fst.val v)) (law.sub_zero _))))
-                    (law.sub_self _)))
-                (N.potential_gradient law a.snd v))) (law.refl _))
-            (law.trans (law.add_congr (law.zero_add _) (law.refl _)) (law.sub_add_cancel _ _))))
-        (fun b => And.intro
-          (fun e => law.trans
-            (law.add_congr (law.refl _)
-              (law.trans (grad.map_add (N.potential G b.fst.val)
-                  (fun v => b.snd (N.representative v)) e)
-                (law.trans (law.add_congr (law.refl _) ((law.sub_eq_zero_iff _ _).mpr
-                  (law.of_eq (congrArg b.snd (N.representative_edge e).symm)))) (law.add_zero _))))
-            (law.sub_add_cancel _ _))
-          (fun v root => law.trans
-            (law.add_congr
-              (Eq.subst (motive := fun r => G.eqv (N.potential G b.fst.val r) G.zero) root
-                (N.potential_representative law b.fst.val v))
-              (law.of_eq (congrArg b.snd root)))
-            (law.zero_add _)))))
+  let H := (G.pointwise E).subgroup Z sub
+  have lawH : H.CommLaws := (law.pointwise E).subgroup Z sub
+  have quotient := lawH.quotient (fun c => N.IsGradient G c.val)
+    ((law.pointwise E).comap_subgroup sub (N.isGradient_isSubgroup law))
+  have values := law.functionsOn (fun v => Eq (N.representative v) v)
+  GroupOps.CommLaws.isIso_of_inverse_eqv (quotient.prod (law.pointwise V))
+    (lawH.isIso_exchange quotient (N.gradientGroup_laws law) values (law.pointwise V)
+      (N.subgroup_gradient_split law sub gradients) (N.vertex_functions_split law))
+    (fun b => And.intro (quotient.refl b.fst) (fun v => law.add_congr
+      (law.trans (N.potential_gradient law (N.potential G b.fst.val) v)
+        (law.trans (law.sub_congr (law.refl _)
+          (N.potential_representative law b.fst.val v)) (law.sub_zero _)))
+      (law.refl _)))
+    (lawH.prod values)
 
 end Omega.Multigraph

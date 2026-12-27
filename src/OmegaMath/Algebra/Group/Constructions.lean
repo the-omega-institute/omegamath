@@ -193,6 +193,12 @@ theorem preimage {B : Type v} {other : B → B → Prop} {H : GroupOps B other} 
         (fun a p => h.left _ _ (law'.symm (hom.map_neg law law' a))
           (h.right.right.right _ p))))
 
+/-- A subgroup restricted to the elements of another subgroup is a subgroup there. -/
+theorem comap_subgroup {P Q : A → Prop} (h : G.IsSubgroup P) (g : G.IsSubgroup Q) :
+    (G.subgroup P h).IsSubgroup (fun a => Q a.val) :=
+  (law.subgroup P h).preimage law (f := fun a => a.val)
+    (And.intro (fun _ _ r => r) (fun _ _ => law.refl _)) g
+
 /-- The values of a homomorphism form a subgroup. -/
 theorem range_isSubgroup {B : Type v} {other : B → B → Prop} {H : GroupOps B other}
     (law' : H.CommLaws) {f : A → B} (hom : G.IsHom H f) :
@@ -237,6 +243,64 @@ theorem quotient_isIso {B : Type v} {other : B → B → Prop} {H : GroupOps B o
       (fun x y r => compare (g x) (g y)
         (law'.trans (sect x) (law'.trans r (law'.symm (sect y))))))
     (And.intro hom.right (And.intro (fun a => compare (g (f a)) a (sect (f a))) sect))
+
+/-- The inverse of an isomorphism may be replaced by any map with related values. -/
+theorem isIso_of_inverse_eqv {B : Type v} {other : B → B → Prop} {H : GroupOps B other}
+    {f : A → B} {g g' : B → A} (h : G.IsIso H f g) (same : ∀ b, G.eqv (g b) (g' b))
+    (law' : H.CommLaws) : G.IsIso H f g' :=
+  And.intro
+    (And.intro h.left.left (fun a b r =>
+      law.trans (law.symm (same a)) (law.trans (h.left.right a b r) (same b))))
+    (And.intro h.right.left
+      (And.intro (fun a => law.trans (law.symm (same (f a))) (h.right.right.left a))
+        (fun b => law'.trans (law'.symm (h.left.left _ _ (same b))) (h.right.right.right b))))
+
+/-- If a group is a product of `H` and `K`, and another is a product of `K` and `L`, then `H` with
+the second group is the first group with `L`. -/
+theorem isIso_exchange {B : Type v} {eqB : B → B → Prop} {H : GroupOps B eqB}
+    {C : Type w} {eqC : C → C → Prop} {K : GroupOps C eqC}
+    {D : Type x} {eqD : D → D → Prop} {L : GroupOps D eqD}
+    {T : Type y} {eqT : T → T → Prop} {J : GroupOps T eqT}
+    (lawH : H.CommLaws) (lawK : K.CommLaws) (lawL : L.CommLaws) (lawJ : J.CommLaws)
+    {f : A → Prod B C} {g : Prod B C → A} (first : G.IsIso (H.prod K) f g)
+    {f' : T → Prod C D} {g' : Prod C D → T} (second : J.IsIso (K.prod L) f' g') :
+    (H.prod J).IsIso (G.prod L)
+      (fun a => ⟨g ⟨a.fst, (f' a.snd).fst⟩, (f' a.snd).snd⟩)
+      (fun b => ⟨(f b.fst).fst, g' ⟨(f b.fst).snd, b.snd⟩⟩) :=
+  have additive (a b : Prod B C) :
+      G.eqv (g ((H.prod K).add a b)) (G.add (g a) (g b)) :=
+    law.trans (first.left.right _ _ ((lawH.prod lawK).symm ((lawH.prod lawK).trans
+      (first.right.left (g a) (g b)) ((lawH.prod lawK).add_congr
+        (first.right.right.right a) (first.right.right.right b)))))
+      (first.right.right.left _)
+  And.intro
+    (And.intro
+      (fun a b h =>
+        have moved := second.left.left a.snd b.snd h.right
+        And.intro (first.left.right _ _ (And.intro h.left moved.left)) moved.right)
+      (fun a b h =>
+        have moved := first.left.left a.fst b.fst h.left
+        And.intro moved.left (second.left.right _ _ (And.intro moved.right h.right))))
+    (And.intro
+      (fun a b =>
+        have moved := second.right.left a.snd b.snd
+        And.intro
+          (law.trans (first.left.right _
+              ((H.prod K).add ⟨a.fst, (f' a.snd).fst⟩ ⟨b.fst, (f' b.snd).fst⟩)
+              (And.intro (lawH.refl _) moved.left))
+            (additive ⟨a.fst, (f' a.snd).fst⟩ ⟨b.fst, (f' b.snd).fst⟩))
+          moved.right)
+      (And.intro
+        (fun a =>
+          have back := first.right.right.right ⟨a.fst, (f' a.snd).fst⟩
+          And.intro back.left (lawJ.trans
+            (second.left.right _ _ (And.intro back.right (lawL.refl _)))
+            (second.right.right.left a.snd)))
+        (fun b =>
+          have back := second.right.right.right ⟨(f b.fst).snd, b.snd⟩
+          And.intro (law.trans
+            (first.left.right _ (f b.fst) (And.intro (lawH.refl _) back.left))
+            (first.right.right.left b.fst)) back.right)))
 
 /-- On an index that passes the test, the extension has the given value. -/
 theorem extend_eqv {I : Type v} (T : I → Bool) (w : Subtype (fun i => Eq (T i) .true) → A)

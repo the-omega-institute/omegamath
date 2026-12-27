@@ -210,10 +210,20 @@ theorem bipyramid_exact :
     (And.intro (bipyramid_closed_iff C law)
       (mem_range_curl_iff_sum (bipyramid C) law (bipyramidFaces C) (bipyramid_linked C)))
 
+/-- On the bipyramid, the edge functions whose curl vanishes off `S`, modulo gradients, satisfy the
+laws of a commutative group. -/
+theorem bipyramid_closedOffModGradients_laws (S : Prod Bool I → Prop) :
+    (((bipyramid C).closedOffGroup law S).quotient
+      (fun c => (bipyramidEdges C).IsGradient G c.val)).CommLaws :=
+  ((bipyramid C).closedOffGroup_laws law S).quotient _
+    ((law.pointwise _).comap_subgroup ((bipyramid C).closedOff_isSubgroup law S)
+      ((bipyramidEdges C).isGradient_isSubgroup law))
+
 /-- Remove a set `S` of faces from the bipyramid, and let `f₀` be one of them. First cohomology
 is one copy of the coefficients for each further removed face, read off by the curl, for every
-commutative coefficient group. The set `S` is given by a Boolean test, which restricts the
-statement to sets with decidable membership. -/
+commutative coefficient group. A Boolean test decides which faces lie in `S`, which
+restricts the statement to such sets. Some hypothesis on `S` is needed: for arbitrary sets the
+statement would make every proposition false or not false. -/
 theorem bipyramid_removed_faces (S : Prod Bool I → Bool) (f₀ : Prod Bool I)
     (removed : Eq (S f₀) .true) :
     (((bipyramid C).closedOffGroup law (fun f => Eq (S f) .true)).quotient
