@@ -5,6 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 prelude
 
+public import OmegaMath.Algebra.SmallField.F2
 public import OmegaMath.Combinatorics.Cochain.Bits
 public import OmegaMath.Combinatorics.Cochain.TripartiteGroup
 
@@ -118,6 +119,16 @@ def bitGroup : AddGroup Bool :=
 /-- The bits satisfy the group laws. -/
 theorem bitGroup_laws : bitGroup.Laws :=
   And.intro xor_assoc (And.intro xor_false_left xor_self)
+
+/-- The bits with exclusive or are the additive group of the field with two elements: reading the
+Boolean value carries addition to addition, and rebuilding the element undoes it on both sides. -/
+theorem bitGroup_equiv_F2 :
+    And (∀ a b : F2, Eq (a.add b).toBool (bitGroup.add a.toBool b.toBool))
+      (And (∀ a : F2, Eq (F2.ofBool a.toBool) a) (∀ b : Bool, Eq (F2.ofBool b).toBool b)) :=
+  And.intro
+    (F2.rec (motive := fun a => ∀ b, Eq (F2.add a b).toBool (bitGroup.add a.toBool b.toBool))
+      (F2.rec rfl rfl) (F2.rec rfl rfl))
+    (And.intro F2.ofBool_toBool F2.toBool_ofBool)
 
 /-- A binary edge labelling as an edge labelling with values in the two-element group. -/
 def Edge.toGroup (f : Edge A B C) : GroupCochain.Edge Bool A B C := ⟨f.ab, f.ac, f.bc⟩

@@ -73,74 +73,97 @@ OmegaMath
 │   │   └── Basic, CoarseGraining, Instances, Reflection, TwoPointForm
 │   ├── Jet2
 │   │   └── Instances
+│   ├── Monoid
+│   │   └── Basic, ExactOrder
 │   ├── QuadraticExt
-│   │   ├── Basic, Fibonacci, Operations, Ring, SpecialValues, Spinor
+│   │   ├── Basic, Fibonacci, FieldCriterion, FieldInstances, Operations, Ring, SpecialValues, Spinor
 │   │   └── Polynomial
 │   │       └── Monomials
 │   ├── Quaternion
-│   │   └── Polynomial, Shell
+│   │   ├── HopfKernel, Polynomial, Shell
+│   │   └── OverRing
+│   │       └── Step
 │   └── SmallField
 │       └── F2, F4, F4Bits
 ├── Arithmetic
 │   ├── ContinuedFraction
-│   │   └── Convergents, MatrixProduct, Pell, Tangent
+│   │   └── Convergents, Expansion, MatrixProduct, Pell, Tangent
 │   ├── DepthBudget
 │   ├── Euclidean
-│   │   └── Coprime, Division, EuclidLemma, GCD, Prime, Reduced
-│   ├── LimbExpansion, PowerCongruence
+│   │   ├── Coprime, Division, EuclidLemma, GCD, NonsquareObstruction, Prime, Reduced
+│   │   └── SquareGap
+│   ├── LimbExpansion
+│   ├── Machin
+│   │   └── AlternatingSum, Enclosure
+│   ├── Monotone, PowerCongruence, QuadraticPowers
 │   └── RatioInterval
-│       ├── Basic, Corner, Hull, Inverse, Margin, Product, Range, Sum, Width
+│       ├── Basic, Corner, Hull, Inverse, Margin, Nonnegative, Product, Range, Sum, Width
 │       └── Sequence
-│           └── Basic, Bounds, Inverse, Moduli
+│           └── Basic, Bounds, Dyadic, Inverse, Moduli, Overlap, Pell, QuadraticPowers, Shifts
 ├── Calculus
+│   ├── ArcMicrostep
 │   ├── DFiniteCompose
 │   ├── DFiniteJet
 │   │   └── Basic, Cayley, Coefficients, Identities
 │   ├── Jet2
 │   │   └── Basic, Fidelity, Operations, Ring, Scalar, Secant
+│   ├── MidpointChain
 │   └── MidpointDrift
+│       └── Kernels
 ├── Combinatorics
-│   └── Cochain
-│       ├── Annulus, Bits, CrossPolytope, CrossPolytopeRepair, Octahedron, OctahedronRepair
-│       └── Quadripartite, Tripartite, TripartiteGroup
+│   ├── Cochain
+│   │   ├── Annulus, Bits, CrossPolytope, CrossPolytopeRepair, Octahedron, OctahedronRepair
+│   │   └── Quadripartite, Tripartite, TripartiteGroup
+│   └── FiniteHeap
+│       └── Basic, Minimal, RankFive, SignedKernels, SixPoints, SymmetricThree
 ├── Computability
-│   ├── ArchiveClockPairBudget, ArchiveClockRecovery
+│   ├── ArchiveClockPairBudget, ArchiveClockRecovery, FiniteOrbit
 │   ├── Fractran
 │   │   └── Division
-│   └── QuaternionFractran
+│   ├── IntervalMachine
+│   └── QuaternionFractran, QuaternionStack, ReversibleRouting
 ├── Data
 │   ├── FiniteRatio
-│   │   └── MinMax, Order
+│   │   └── Dyadic, MinMax, Monotone, NatDiv, Order
 │   ├── Int
 │   │   └── Units
-│   └── IntRatio, Nat, Ratio
+│   ├── IntRatio
+│   │   └── CommonDenominator
+│   └── Nat, Pigeonhole, Ratio
 ├── Geometry
 │   ├── BargmannGram
-│   │   └── Coordinates, Determinant, Fractions, Identities, Monomial, Polynomial, Scaling
+│   │   ├── Coordinates, Determinant, Fractions, Identities, Monomial, Polynomial, RankOneTrace
+│   │   └── Scaling, SquareLaw
 │   ├── Cayley3D
-│   │   └── Adjoint, Matrix, Recurrence
-│   └── DualChartCayley, LieTriple, SphericalLaws
+│   │   ├── Adjoint, AdjointMatrix, Composition, Denominator, Matrix, MatrixPolynomial
+│   │   └── Recurrence, RotationQuaternion, RotationRay
+│   └── DualChartCayley, LieTriple, RationalSpread, SphericalLaws, SphericalSpread
 ├── Harmonic
 │   ├── AllDegreeHaar
 │   │   └── Characters, Coefficients, Integration, MomentTable
 │   ├── ChebyshevHecke
-│   │   └── Character, Orbitals, Recurrence, S5, SpinShells, Traces
+│   │   ├── Character, OddFactors, Orbitals, QuaternionReflection, Recurrence, S5, SpinShells
+│   │   └── Traces
 │   ├── HurwitzFreeGroup
-│   │   └── Adjoint, ReducedDifference, Residue, Split5
+│   │   └── Adjoint, ReducedDifference, Residue, RotationDenominator, Split5, SplitRing
 │   └── PiFreeHaar
-│       └── Hecke, Moments
+│       └── Functional, Hecke, Moments, Step
 ├── Matrix
+│   ├── FactorRank, GramDeterminant
 │   ├── LagrangeSchur
-│   │   └── Diagonal, Gram, Order, Schur, Sequence, Vector
-│   └── Mat2
-│       └── Hurwitz
+│   │   └── CauchyEquality, Criterion, Diagonal, Gram, Order, Schur, Sequence, Vector
+│   ├── LandauIdentity
+│   ├── Mat2
+│   │   └── Hurwitz
+│   └── RangeMatrix, RationalKernelRank
 ├── Projective
 │   ├── Basic
 │   └── Circle
 │       └── Identity
 ├── Ternion
 │   └── Heap
-│       └── Core, Fidelity, Spinor
+│       ├── Canonical, CayleyLiftSurjective, Core, Fidelity, KernelRank, RationalHomogeneity, Spinor
+│       └── SpinorHomogeneity, UnitRepresentative
 ├── Topology
 │   └── SimplicialCoboundary
 └── Witnesses
