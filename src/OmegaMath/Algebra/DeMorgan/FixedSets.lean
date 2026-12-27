@@ -93,7 +93,8 @@ theorem HasShape.exists_fixed (hs : HasShape k s) (inv : ∀ x, Eq (s (s x)) x)
 test and a Boolean order of any two different points, and let a function pick a true entry in
 every row of a Boolean table on `X` that has no row false everywhere. An order-reversing involution
 of the Boolean subsets of `X` fixes some subset if and only if it sends no singleton to its
-complement. With choice and excluded middle every type satisfies the hypotheses. -/
+complement. Finite types with a Boolean equality test satisfy the hypotheses; for other types they
+have to be supplied, and with choice and excluded middle every type satisfies them. -/
 theorem exists_fixed_iff_of_selects {test less : X → X → Bool} (ht : IsTest (Eq (α := X)) test)
     (tournament : IsTournament less) (select : Selects X X) (anti : Antitone k)
     (inv : Involutive k) : Iff (Exists fun S => SameSet (k S) S) (NoSingletonToCompl k) :=
@@ -104,9 +105,9 @@ theorem exists_fixed_iff_of_selects {test less : X → X → Bool} (ht : IsTest 
 
 /-- **Fixed subsets of a finite type.** Let `X` be finite with a Boolean equality test. An
 order-reversing involution of the Boolean subsets of `X` fixes some subset if and only if it sends
-no singleton to its complement. The restriction to Boolean subsets of a finite type is needed: on
-the propositional subsets of an inhabited type an order-reversing involution exists only if
-excluded middle holds. -/
+no singleton to its complement. Subsets are Boolean because an order-reversing involution on the
+propositional subsets of an inhabited type exists only if excluded middle holds. The proof uses
+finiteness to select and order points; finiteness is not claimed to be necessary. -/
 theorem exists_fixed_iff {n : Nat} (hX : HasNumbering (Eq (α := X)) n) (anti : Antitone k)
     (inv : Involutive k) : Iff (Exists fun S => SameSet (k S) S) (NoSingletonToCompl k) :=
   let ⟨card, _, ht⟩ := (hasNumbering_iff eqEquivalence).mp hX

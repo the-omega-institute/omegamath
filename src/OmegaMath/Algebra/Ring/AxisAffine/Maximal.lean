@@ -171,7 +171,8 @@ Take a nonempty family of axes on which coordinates can be chosen at once. Sendi
 the idempotent maps that fix it is a bijection from the points onto the located maximal families
 of commuting idempotent maps if and only if the idempotent elements are central. A family is
 located when it is decided which idempotent elements occur in it as multipliers. With excluded
-middle every family is located, and with choice every set of axes qualifies. -/
+middle every family is located. Finitely many axes with a Boolean equality test allow the choice of
+coordinates; for other sets of axes the choice is a hypothesis, which holds if choice does. -/
 theorem maximal_commuting_bijOn_iff_of_located (axis : Nonempty ι) (choice : AxisChoice ι A)
     {m : Nat} (idem : HasCount R.eqv R.IsIdempotent m) :
     Iff (And (∀ c : ι → A, And (MaximalCommuting R (Fixing R c)) (Located R (Fixing R c)))
@@ -236,9 +237,9 @@ theorem exists_boolean_fixing {n : Nat} (axes : HasNumbering (Eq (α := ι)) n) 
 /-- **Points and maximal commuting families over a finite ring.** Let the ring and the nonempty set
 of axes be finite with Boolean equality tests. Sending a point to the idempotent maps that fix
 it is a bijection from the points onto the maximal Boolean families of commuting idempotent maps
-if and only if the idempotent elements are central. Finiteness and Boolean membership restrict
-the statement: for families given by arbitrary predicates it would decide, for every proposition,
-whether its negation holds. -/
+if and only if the idempotent elements are central. Families are Boolean because for families given
+by arbitrary predicates the statement would decide, for every proposition, whether its negation
+holds. The proof uses finiteness to search the maps; finiteness is not claimed to be necessary. -/
 theorem maximal_commuting_bijOn_iff {n m : Nat} (axes : HasNumbering (Eq (α := ι)) n)
     (axis : Nonempty ι) (hK : HasNumbering R.eqv m) :
     Iff (And (∀ c : ι → A, Exists fun C : AxisAffine ι A → Bool =>

@@ -48,10 +48,6 @@ def Involutive (k : (X → Bool) → X → Bool) : Prop := ∀ S, SameSet (k (k 
 def HasShape (k : (X → Bool) → X → Bool) (s : X → X) : Prop :=
   ∀ S, SameSet (k S) (compl (fun x => S (s x)))
 
-private theorem true_of_not_false {b : Bool} (h : Eq (Bool.not b) .true) : Eq b .false :=
-  Bool.rec (motive := fun b => Eq (Bool.not b) .true → Eq b .false) (fun _ => rfl)
-    (fun h => h.symm) b h
-
 private theorem clash {b : Bool} {C : Prop} (t : Eq b .true) (f : Eq b .false) : C :=
   False.elim (Bool.ne_false_of_eq_true t f)
 
@@ -150,7 +146,8 @@ Boolean equality test, and let a function pick a true entry in every row of a Bo
 that has no row false everywhere. An operator on the Boolean subsets of `X` reverses inclusion and
 is an involution if and only if it sends every subset to the complement of its preimage under an
 involution of `X`; the formula then determines the map at every point. Finite types satisfy both
-hypotheses. With choice and excluded middle every type does, and Boolean subsets are all subsets. -/
+hypotheses. For other types they have to be supplied; with choice and excluded middle every type
+satisfies them, and Boolean subsets are all subsets. -/
 theorem antitone_involutive_iff_of_selects {test : X → X → Bool}
     (ht : IsTest (Eq (α := X)) test) (select : Selects X X) (k : (X → Bool) → X → Bool) :
     Iff (And (Antitone k) (Involutive k))
@@ -164,9 +161,9 @@ theorem antitone_involutive_iff_of_selects {test : X → X → Bool}
 /-- **The shape of an order-reversing involution of a finite power set.** Let `X` be finite with a
 Boolean equality test. An operator on the Boolean subsets of `X` reverses inclusion and is an
 involution if and only if it sends every subset to the complement of its preimage under an
-involution of `X`; the formula then determines the map at every point. The restriction to Boolean
-subsets of a finite type is needed: for propositional subsets of a one-point type the statement is
-equivalent to excluded middle. -/
+involution of `X`; the formula then determines the map at every point. Subsets are Boolean because
+for propositional subsets of a one-point type the statement is equivalent to excluded middle. The
+proof uses finiteness to select points; finiteness is not claimed to be necessary. -/
 theorem antitone_involutive_iff {n : Nat} (hX : HasNumbering (Eq (α := X)) n)
     (k : (X → Bool) → X → Bool) :
     Iff (And (Antitone k) (Involutive k))
