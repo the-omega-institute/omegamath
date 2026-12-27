@@ -189,9 +189,9 @@ theorem closedOff_onBipyramid_iff (x y z : Bool) (f : Edge Bool Bool Bool) :
         (And.intro pair rfl))))))))
 
 /-- The statement about removed faces needs some hypothesis on the set of removed faces. Already on
-the octahedron, if for every set `S` of faces and every face in it arbitrary curls could be prescribed
-at the other faces of `S` by an edge function that is closed off `S`, then every proposition would
-be false or not false. -/
+the octahedron, if for every set `S` of faces and every face in it arbitrary curls could be
+prescribed at the other faces of `S` by an edge function that is closed off `S`, then every
+proposition would be false or not false. -/
 theorem prescribed_curls_need_hypothesis
     (h : ∀ (S : Prod Bool (Prod Bool Bool) → Prop) (f₀ : Prod Bool (Prod Bool Bool)), S f₀ →
       ∀ w : Prod Bool (Prod Bool Bool) → Bool, Exists (fun c =>
