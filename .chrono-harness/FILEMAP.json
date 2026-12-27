@@ -725,6 +725,22 @@
       }
     },
     {
+      "path": ".github/workflows/rc-archive.yml",
+      "owner": "host",
+      "surface": "product",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "test-execution",
+          "to": "test:ci-tests"
+        }
+      ],
+      "verification": {
+        "role": "data",
+        "roots": []
+      }
+    },
+    {
       "path": ".github/workflows/release.yml",
       "owner": "host",
       "surface": "product",
