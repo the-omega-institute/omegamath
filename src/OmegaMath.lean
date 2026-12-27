@@ -39,6 +39,7 @@ public import OmegaMath.Algebra.Ring.AxisAffine.KeptAxes
 public import OmegaMath.Algebra.Ring.AxisAffine.Maximal
 public import OmegaMath.Algebra.Ring.AxisAffine.Witnesses
 public import OmegaMath.Algebra.Ring.AxisAffine.WordCount
+public import OmegaMath.Algebra.Ring.AxisAffine.WordEntailment
 public import OmegaMath.Algebra.Semiring.Examples
 public import OmegaMath.Algebra.SmallField.Field
 public import OmegaMath.Algebra.ThreeTraces
