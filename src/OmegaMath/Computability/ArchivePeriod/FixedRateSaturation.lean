@@ -249,6 +249,12 @@ theorem fixed_rate_clock_gap_saturates (p q : Nat) (hp : Nat.lt Nat.zero p)
 
 /-! ### Periods divisible by the denominator -/
 
+private theorem blocks_pos {p q d : Nat} (hp : Nat.lt Nat.zero p) (pDiv : Arithmetic.Dvd d p)
+    (qDiv : Arithmetic.Dvd d q) : Nat.lt Nat.zero ((Nat.gcd p q).div d) :=
+  Nat.pos_of_ne_zero (fun none => Nat.ne_of_gt (Nat.gcd_pos_of_pos_left q hp)
+    ((Nat.div_mul_cancel (Nat.dvd_gcd pDiv qDiv)).symm.trans
+      ((congrArg (fun n : Nat => n.mul d) none).trans (Nat.zero_mul d))))
+
 /-- **Bounds for the exact gap.** Let `d` divide both periods. For the mean `(d + extra) / d`
 the exact gap is at least the smaller of `extra` and the bound of the observations, and it never
 exceeds this bound. So `extra` at least this bound is sufficient for equality;
@@ -278,7 +284,7 @@ theorem fixed_rate_clock_gap_saturates_at_fractional_threshold
       let edge := RateLimitedEdge p q hp hq observed slack slack
       have alone := same_bound hp hq observed h
       have blocks : Nat.lt Nat.zero ((Nat.gcd p q).div d) :=
-        Nat.div_pos (Nat.le_of_dvd (Nat.gcd_pos_of_pos_left q hp) (Nat.dvd_gcd pDiv qDiv)) hd
+        blocks_pos hp pDiv qDiv
       have lower : ∀ n, WeightedWalk edge start n finish → Nat.le (Nat.min extra bound) n :=
         fun _ path =>
           (fixed_rate_walk_lower hp hq hd pDiv qDiv observed extra tick alone.right path).elim
@@ -367,7 +373,7 @@ theorem fixed_rate_clock_gap_threshold_exact
       (fixed_rate_walk_lower hp hq hd pDiv qDiv observed extra tick alone.right path).elim
         (fun h => h) (Nat.le_trans enough)
     have positive : Nat.lt Nat.zero blocks :=
-      Nat.div_pos (Nat.le_of_dvd (Nat.gcd_pos_of_pos_left q hp) (Nat.dvd_gcd pDiv qDiv)) hd
+      blocks_pos hp pDiv qDiv
     have found : Exists (fun t => And (P t) (∀ e, Nat.lt e t → Not (P e))) :=
       (least_or_none decide bound.succ).elim
         (fun none => False.elim (none bound (Nat.lt_succ_self bound)
