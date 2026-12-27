@@ -6,6 +6,14 @@ Pin the OmegaMath source by its full Git commit and the Lake archive by its SHA-
 
 Starting with v0.2.1, each release contains one Lake archive, `omegamath-aarch64-unknown-linux-gnu.tar.gz`. Linux arm64 CI builds it offline with the pinned Lean toolchain. It contains the compiled Lean modules, generated C and the native Linux `omegaBackendPlan` executable. Linux arm64 and macOS arm64 consumers use the same archive. Mathlib is used for the independent comparison in `checks/mathlib`. [OmegaMath releases](https://github.com/the-omega-institute/omegamath/releases)
 
+The release workflow also publishes `omegamath-ci-linux-x86_64.zip` for OmegaMath CI. When the Actions cache is unavailable, CI can reuse a compatible ZIP from an earlier release. The manifest records its compatibility key as `ci_cache_key` and stores both file digests under `assets`, indexed by filename. Downstream Lake users need only the arm64 archive and its digest.
+
+## CI build recovery
+
+`check.yml` builds the driver from the checkout and selects the checks first. Jobs that need Lean try the same commit and then the most recent Actions cache with the same compatibility key. The driver checks the successful full run on this repository's `dev`, its attempt and the SHA-256 in the artifact name. On a miss or failed validation it reads published manifests, including RCs, newest first. It checks the compatible release's tag commit, asset digests and producer identity in the ZIP. Look for `CI build restored from Actions`, `CI build restored from Release` or `Cold CI build` in the log. Missing or invalid inputs allow a cold build.
+
+The key covers platform, toolchains, build settings, dependency locks, Rust sources and Lean module paths. Lake checks edited Lean files by content. Deleting or renaming a module changes the key. The ZIP covers `.lake/build`, `checks/mathlib/.lake/build` and the shared `tools/ci/target`. It excludes `omega-checks` reports, third-party package directories and temporary projections. Each ZIP must be under 2 GiB and expand to at most 8 GiB and 250,000 files. Failed extraction discards the staging directory. A disk error installing the validated directories stops the job before a partial build can be used. The offline package build still starts clean. Current audits and Verus checks run independently.
+
 ## Downstream installation
 
 Set the Git revision in the downstream Lake configuration to the release manifest’s `source` field. Use the same Lean toolchain. Run `lake update` when changing the pin and commit the downstream lock file.
@@ -57,7 +65,11 @@ Use the 64 hexadecimal digest characters after `sha256:` in the manifest. On Lin
 
 Use the base version from `lakefile.toml`. The preview tag is `vVERSION-rc.N`, where `N` is a positive integer, and the stable tag is `vVERSION`. Use a new RC number for each candidate.
 
-Dispatch `release.yml` after the `Run full Omega check` step succeeds in `check.yml` on the exact landed `dev` commit. A successful `dev` push run can supply this result. If the push ran scoped checks, dispatch `check.yml` on `dev` for the same commit and wait for completion. Supply the full source SHA and the successful full check run and attempt numbers. The gate runs from the dispatched workflow revision. An RC uses the version and toolchain from the supplied source even when dev advances after its full check. The workflow verifies the source, run and attempt, then checks out that source and builds the archive on `ubuntu-24.04-arm`. This runner builds in a clean workspace with networking disabled and checks that the root manifest has no packages. It unpacks the archive into a fresh downstream workspace, imports every compiled module, and runs the unpacked planner.
+Dispatch `release.yml` once both `Run full Omega check` and `Stage Omega CI build for release` succeed in the same `check.yml` job on the exact landed `dev` commit. A successful `dev` push run can supply this result. If the push ran scoped checks or the staged ZIP expired, dispatch `check.yml` on `dev` for the same source and wait for completion. Supply the full source SHA and the successful run and attempt numbers. The gate requires one unexpired artifact named `omega-ci-build-ATTEMPT-SHA256`, where the digest covers the ZIP inside the Actions artifact. A missing or ambiguous artifact stops the RC before the native build.
+
+The gate runs from the dispatched workflow revision. An RC uses the version and toolchain from the supplied source even when dev advances after its full check. The workflow checks out that source and builds the Lake archive on `ubuntu-24.04-arm`. This runner builds in a clean workspace with networking disabled and checks that the root manifest has no packages. It unpacks the archive into a fresh downstream workspace, imports every compiled module, and runs the unpacked planner.
+
+The publisher downloads the selected ZIP from the checked run with `actions: read`. Before creating a draft, it verifies the ZIP's SHA-256, source, run and attempt without running the cached binaries. Both the ZIP and the Lake archive are staged in Actions for seven days from their respective uploads.
 
 ~~~bash
 gh workflow run release.yml --repo the-omega-institute/omegamath --ref dev \
@@ -74,6 +86,6 @@ gh workflow run release.yml --repo the-omega-institute/omegamath --ref "$RC" \
   -f ci_run="$CI_RUN" -f ci_attempt="$CI_ATTEMPT"
 ~~~
 
-The stable job downloads and verifies the RC assets, including the manifest, and publishes the same bytes. Both publication paths upload to a draft, verify GitHub’s asset digests and read back the published tag commit and assets. A retry can resume a matching draft. For an RC publish-job retry, the original Actions artifacts are available for seven days. Existing published tags and assets are verified against the intended release bytes.
+The stable job verifies the original check and downloads all three files from the RC, so the staged Actions artifacts may already have expired. It verifies and publishes the same bytes. Both publication paths upload to a draft, verify GitHub’s asset digests and read back the published tag commit and assets. A retry can resume a matching draft. Existing published tags and assets are verified against the intended release bytes.
 
 [OmegaMath home](../README.md) · [Release files and responsibilities](../.chrono-harness/release-files.md)

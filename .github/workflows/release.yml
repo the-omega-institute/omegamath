@@ -38,6 +38,8 @@ env:
 jobs:
   gate:
     runs-on: ubuntu-24.04
+    outputs:
+      cache: ${{ steps.verify.outputs.cache }}
     permissions:
       actions: read
       contents: read
@@ -49,6 +51,7 @@ jobs:
       - name: Install the pinned Rust toolchain
         run: rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal --no-self-update
       - name: Verify the independent CI attempt
+        id: verify
         env:
           GH_TOKEN: ${{ github.token }}
         run: cargo run --locked --manifest-path tools/ci/Cargo.toml -- gate
@@ -89,6 +92,7 @@ jobs:
            (inputs.candidate != '' && needs.build.result == 'skipped')) }}
     runs-on: ubuntu-24.04
     permissions:
+      actions: read
       contents: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -97,6 +101,14 @@ jobs:
           persist-credentials: false
       - name: Install the pinned Rust toolchain
         run: rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal --no-self-update
+      - name: Download the verified CI build
+        if: inputs.candidate == '' && needs.gate.outputs.cache != ''
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ needs.gate.outputs.cache }}
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.ci_run }}
+          path: ${{ runner.temp }}/release
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         if: inputs.candidate == ''
         with:
@@ -105,4 +117,5 @@ jobs:
       - name: Publish and verify the GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
+          CI_ARTIFACT: ${{ needs.gate.outputs.cache }}
         run: cargo run --locked --manifest-path tools/ci/Cargo.toml -- publish "$RUNNER_TEMP/release"

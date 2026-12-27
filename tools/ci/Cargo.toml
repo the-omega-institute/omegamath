@@ -15,3 +15,10 @@ zip = { version = "9.4.1", default-features = false, features = ["deflate-flate2
 
 [lints.rust]
 unexpected_cfgs = { level = "warn", check-cfg = ['cfg(verus_keep_ghost)'] }
+
+# The CI driver streams the full compiler archive in the dev profile.
+[profile.dev.package.zlib-rs]
+opt-level = 3
+
+[profile.dev.package.sha2]
+opt-level = 3

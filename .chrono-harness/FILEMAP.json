@@ -23323,6 +23323,27 @@
       }
     },
     {
+      "path": "tools/ci/src/snapshot.rs",
+      "owner": "ci",
+      "surface": "product",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "test-execution",
+          "to": "test:ci-tests"
+        }
+      ],
+      "verification": {
+        "role": "program",
+        "roots": [
+          {
+            "path": "tools/ci/src/main.rs",
+            "operation": "verify.ci"
+          }
+        ]
+      }
+    },
+    {
       "path": "tools/ci/src/tests.rs",
       "owner": "ci-tests",
       "surface": "test",

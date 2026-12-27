@@ -129,7 +129,7 @@ pub(super) fn scope(
     Ok((Some(base), changed))
 }
 
-// verus-boundary 6d05ec16d5d6e9328cdf5e344be566aaf9a2446c2e92f90f7778d151587c861b Reads Git tree membership and decodes changed path records for policy selection.
+// verus-boundary 1443f19b29a7424cf8bce73338c712750608172682b1cef54fe4b6014975a757 Reads Git tree membership and decodes changed path records for policy selection.
 #[cfg(not(verus_keep_ghost))]
 pub(super) fn select(run: &mut Run<'_>, base: Option<&str>, changed: &[u8]) -> Result<Selection> {
     let mut ci = false;
@@ -152,6 +152,7 @@ pub(super) fn select(run: &mut Run<'_>, base: Option<&str>, changed: &[u8]) -> R
                 | "tools/ci/src/delta.rs"
                 | "tools/ci/src/main.rs"
                 | "tools/ci/src/policy.rs"
+                | "tools/ci/src/snapshot.rs"
                 | "tools/ci/src/workflow.rs"
                 | "tools/ci/Cargo.toml"
                 | "tools/ci/Cargo.lock"

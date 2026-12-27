@@ -202,6 +202,7 @@ fn ci_selection_covers_public_comparison_and_non_lean_paths() {
         ("", "0000"),
         (".github/workflows/check.yml", "1111"),
         ("tools/ci/src/delta.rs", "1111"),
+        ("tools/ci/src/snapshot.rs", "1111"),
     ] {
         let mut git = |cmd: &mut Command, _: &[u8]| {
             assert_ne!(expected, "1111");
@@ -311,29 +312,48 @@ fn admission_requires_the_exact_completed_full_job() {
     for event in ["push", "workflow_dispatch", "pull_request"] {
         for change in [
             "valid",
+            "stable",
             "wrong SHA",
+            "wrong repository",
+            "fork",
             "other job",
             "PR job",
             "wrong attempt",
             "skipped",
             "duplicate job",
             "duplicate step",
+            "missing cache",
+            "skipped cache",
+            "duplicate cache",
             "wrong branch",
         ] {
-            let mut env = release_env(false);
-            env.insert("GITHUB_SHA".into(), HEAD.into());
-            let mut run = json!({"id":45,"run_attempt":2,"path":".github/workflows/check.yml","head_branch":"dev","head_sha":SHA,"status":"completed","conclusion":"success","event":event});
+            let stable = change == "stable";
+            let mut env = release_env(stable);
+            if !stable {
+                env.insert("GITHUB_SHA".into(), HEAD.into());
+            }
+            let temp = tempfile::tempdir().unwrap();
+            let output = temp.path().join("output");
+            env.insert("GITHUB_OUTPUT".into(), output.display().to_string());
+            let artifact = format!("omega-ci-build-2-{}", "c".repeat(64));
+            let mut run = json!({"id":45,"run_attempt":2,"path":".github/workflows/check.yml","head_branch":"dev","head_sha":SHA,"status":"completed","conclusion":"success","event":event,"repository":{"full_name":REPO},"head_repository":{"full_name":REPO}});
             let step =
                 json!({"name":"Run full Omega check","status":"completed","conclusion":"success"});
-            let mut job = json!({"name":format!("Omega check ({event})"),"run_id":45,"run_attempt":2,"head_sha":SHA,"status":"completed","conclusion":"success","steps":[step]});
+            let cache = json!({"name":"Stage Omega CI build for release","status":"completed","conclusion":"success"});
+            let mut job = json!({"name":format!("Omega check ({event})"),"run_id":45,"run_attempt":2,"head_sha":SHA,"status":"completed","conclusion":"success","steps":[step,cache]});
             match change {
                 "wrong SHA" => run["head_sha"] = json!(HEAD),
+                "wrong repository" => run["repository"]["full_name"] = json!("another/repo"),
+                "fork" => run["head_repository"]["full_name"] = json!("another/fork"),
                 "wrong branch" => run["head_branch"] = json!("feature"),
                 "other job" => job["head_sha"] = json!(HEAD),
                 "PR job" => job["name"] = json!("check"),
                 "wrong attempt" => job["run_attempt"] = json!(3),
                 "skipped" => job["steps"][0]["conclusion"] = json!("skipped"),
-                "duplicate step" => job["steps"] = json!([step, step]),
+                "duplicate step" => job["steps"] = json!([step, step, cache]),
+                "missing cache" => job["steps"] = json!([step]),
+                "skipped cache" => job["steps"][1]["conclusion"] = json!("skipped"),
+                "duplicate cache" => job["steps"] = json!([step, cache, cache]),
                 _ => (),
             }
             let jobs = if change == "duplicate job" {
@@ -343,15 +363,23 @@ fn admission_requires_the_exact_completed_full_job() {
             };
             let mut fetched = false;
             let result = release::gate(
-                &mut |cmd, _| {
+                &mut |cmd, stdin| {
+                    assert!(stdin.is_empty());
                     let a = args(cmd);
                     if a[0] == "git" {
                         fetched |= a[1] == "fetch";
-                        return Ok(git(&a, HEAD));
+                        return Ok(git(&a, &env["GITHUB_SHA"]));
                     }
                     let path = format!("repos/{REPO}/actions/runs/45/attempts/2");
                     if a[2] == path {
                         return Ok(ok(run.to_string()));
+                    }
+                    if a[2] == format!("repos/{REPO}/actions/runs/45/artifacts?per_page=100") {
+                        assert_eq!(change, "valid");
+                        assert_eq!(&a[3..], ["--paginate", "--slurp"]);
+                        return Ok(ok(
+                            json!([{"artifacts":[{"name":artifact,"expired":false}]}]).to_string(),
+                        ));
                     }
                     assert_eq!(
                         a,
@@ -367,13 +395,59 @@ fn admission_requires_the_exact_completed_full_job() {
                 },
                 &env,
             );
-            assert!(fetched);
+            assert_eq!(fetched, !stable);
+            if result.is_ok() && !stable {
+                assert_eq!(
+                    fs::read_to_string(&output).unwrap(),
+                    format!("cache={artifact}\n")
+                );
+            } else {
+                assert!(!output.exists());
+            }
             assert_eq!(
                 result.is_ok(),
-                event != "pull_request" && change == "valid",
+                event != "pull_request" && (change == "valid" || stable),
                 "{event} {change} {result:?}"
             );
         }
+    }
+}
+
+#[test]
+fn ci_artifact_selects_one_live_digest_from_the_requested_attempt() {
+    let valid = format!("omega-ci-build-2-{}", "a".repeat(64));
+    let other = format!("omega-ci-build-20-{}", "b".repeat(64));
+    let row = json!({"name":valid,"expired":false});
+    for (matches, expected) in [
+        (json!([row]), true),
+        (json!([]), false),
+        (json!([row, row]), false),
+        (json!([{"name":valid,"expired":true}]), false),
+        (
+            json!([{"name":"omega-ci-build-2-bad","expired":false}]),
+            false,
+        ),
+    ] {
+        let pages = json!([{"artifacts":[{"name":other,"expired":false}]},{"artifacts":matches}]);
+        let result = release::cache_artifact(
+            &mut |cmd, stdin| {
+                assert!(stdin.is_empty());
+                assert_eq!(
+                    args(cmd),
+                    [
+                        "gh",
+                        "api",
+                        &format!("repos/{REPO}/actions/runs/45/artifacts?per_page=100"),
+                        "--paginate",
+                        "--slurp"
+                    ]
+                );
+                Ok(ok(pages.to_string()))
+            },
+            45,
+            2,
+        );
+        assert_eq!(result.ok().as_ref(), expected.then_some(&valid));
     }
 }
 
@@ -412,7 +486,7 @@ fn release_refs(tag: &str) -> Value {
 
 #[cfg(test)]
 fn remote_release(dir: &Path, tag: &str, draft: bool) -> Value {
-    let files = [ARCHIVE, MANIFEST].map(|name| {
+    let files = [ARCHIVE, MANIFEST, snapshot::ARCHIVE].map(|name| {
         let data = fs::read(dir.join(name)).unwrap();
         json!({"name":name,"digest":format!("sha256:{:x}",Sha256::digest(&data))})
     });
@@ -425,6 +499,9 @@ fn complete_draft_retry_and_immutable_promotion() {
     let dir = tmp.path().join("rc");
     fs::create_dir(&dir).unwrap();
     fs::write(dir.join(ARCHIVE), b"linux archive").unwrap();
+    let cache = dir.join(snapshot::ARCHIVE);
+    snapshot::fixture(&cache, SHA, 45, 2).unwrap();
+    let digest = format!("{:x}", Sha256::digest(fs::read(&cache).unwrap()));
     for scenario in [
         "new",
         "resume",
@@ -432,10 +509,18 @@ fn complete_draft_retry_and_immutable_promotion() {
         "published",
         "stable",
         "corrupt",
+        "corrupt cache",
+        "missing cache",
         "wrong attempt",
     ] {
-        let stable = matches!(scenario, "stable" | "corrupt" | "wrong attempt");
+        let stable = matches!(
+            scenario,
+            "stable" | "corrupt" | "corrupt cache" | "missing cache" | "wrong attempt"
+        );
         let mut env = release_env(stable);
+        if !stable {
+            env.insert("CI_ARTIFACT".into(), format!("omega-ci-build-2-{digest}"));
+        }
         if scenario == "wrong attempt" {
             env.insert("CI_ATTEMPT".into(), "3".into());
         }
@@ -468,7 +553,8 @@ fn complete_draft_retry_and_immutable_promotion() {
                                 target.to_str().unwrap()
                             ]
                         );
-                        for name in [ARCHIVE, MANIFEST] {
+                        assert_ne!(scenario, "missing cache");
+                        for name in [ARCHIVE, MANIFEST, snapshot::ARCHIVE] {
                             fs::copy(dir.join(name), target.join(name))?;
                         }
                         if scenario == "corrupt" {
@@ -477,7 +563,10 @@ fn complete_draft_retry_and_immutable_promotion() {
                     } else {
                         assert_eq!(a[2], "upload");
                         assert_eq!(&a[3], tag);
-                        assert_eq!(a.len(), if scenario == "resume" { 7 } else { 8 });
+                        assert_eq!(a.len(), if scenario == "resume" { 7 } else { 9 });
+                        assert!(
+                            a[6..].contains(&target.join(snapshot::ARCHIVE).display().to_string())
+                        );
                         uploaded = true;
                     }
                     return Ok(ok(""));
@@ -495,7 +584,15 @@ fn complete_draft_retry_and_immutable_promotion() {
                     p if p == format!("git/tags/{BASE}") => {
                         json!({"object":{"type":"commit","sha":SHA}})
                     }
-                    p if p == format!("releases/tags/{RC}") => remote_release(&dir, RC, false),
+                    p if p == format!("releases/tags/{RC}") => {
+                        let mut r = remote_release(&dir, RC, false);
+                        if scenario == "missing cache" {
+                            r["assets"].as_array_mut().unwrap().pop();
+                        } else if scenario == "corrupt cache" {
+                            r["assets"][2]["digest"] = json!(format!("sha256:{}", "0".repeat(64)));
+                        }
+                        r
+                    }
                     "releases?per_page=100" => {
                         assert_eq!(&a[3..], ["--paginate", "--slurp"]);
                         if scenario == "published" {
@@ -523,7 +620,7 @@ fn complete_draft_retry_and_immutable_promotion() {
                     "releases/17" => {
                         let mut r = remote_release(&target, tag, !patched);
                         if scenario == "changed draft" {
-                            r["assets"][0]["digest"] = json!("different");
+                            r["assets"][2]["digest"] = json!("different");
                         }
                         r
                     }
@@ -540,8 +637,20 @@ fn complete_draft_retry_and_immutable_promotion() {
             "{scenario} {result:?}"
         );
         assert_eq!(patched, matches!(scenario, "new" | "resume" | "stable"));
-        if scenario == "stable" {
-            for name in [ARCHIVE, MANIFEST] {
+        if scenario == "new" {
+            let manifest: Value =
+                serde_json::from_slice(&fs::read(dir.join(MANIFEST)).unwrap()).unwrap();
+            assert_eq!(manifest["ci_cache_key"], "d".repeat(64));
+            assert_eq!(
+                manifest["assets"][snapshot::ARCHIVE],
+                format!("sha256:{digest}")
+            );
+            assert_eq!(
+                manifest["assets"][ARCHIVE],
+                format!("sha256:{:x}", Sha256::digest(b"linux archive"))
+            );
+        } else if scenario == "stable" {
+            for name in [ARCHIVE, MANIFEST, snapshot::ARCHIVE] {
                 assert_eq!(
                     fs::read(target.join(name)).unwrap(),
                     fs::read(dir.join(name)).unwrap()
@@ -552,16 +661,21 @@ fn complete_draft_retry_and_immutable_promotion() {
 }
 
 #[test]
-fn only_linux_arm64_archive_allowed() {
-    for names in [
-        vec![],
-        vec!["macos.tar.gz"],
-        vec![ARCHIVE, "macos.tar.gz"],
-        vec!["linux-x86_64.tar.gz"],
-    ] {
+fn release_requires_a_separate_ci_cache_and_no_extra_archives() {
+    for defect in ["missing Lake", "missing cache", "extra archive"] {
         let tmp = tempfile::tempdir().unwrap();
-        for name in names {
-            fs::write(tmp.path().join(name), "archive").unwrap();
+        let mut env = release_env(false);
+        if defect != "missing Lake" {
+            fs::write(tmp.path().join(ARCHIVE), "archive").unwrap();
+        }
+        if defect != "missing cache" {
+            let cache = tmp.path().join(snapshot::ARCHIVE);
+            snapshot::fixture(&cache, SHA, 45, 2).unwrap();
+            let hash = Sha256::digest(fs::read(cache).unwrap());
+            env.insert("CI_ARTIFACT".into(), format!("omega-ci-build-2-{hash:x}"));
+        }
+        if defect == "extra archive" {
+            fs::write(tmp.path().join("macos.tar.gz"), "archive").unwrap();
         }
         assert!(
             release::publish(
@@ -574,11 +688,47 @@ fn only_linux_arm64_archive_allowed() {
                         Ok(ok("[]"))
                     }
                 },
-                &release_env(false),
+                &env,
                 tmp.path()
             )
             .is_err()
         );
+    }
+}
+
+#[test]
+fn rc_rejects_a_cache_from_a_different_source_run_attempt_or_digest_before_staging() {
+    for (source, run, attempt, tamper) in [
+        (HEAD, 45, 2, false),
+        (SHA, 46, 2, false),
+        (SHA, 45, 1, false),
+        (SHA, 45, 2, true),
+    ] {
+        let tmp = tempfile::tempdir().unwrap();
+        fs::write(tmp.path().join(ARCHIVE), b"arm").unwrap();
+        let file = tmp.path().join(snapshot::ARCHIVE);
+        snapshot::fixture(&file, source, run, attempt).unwrap();
+        let digest = if tamper {
+            "0".repeat(64)
+        } else {
+            format!("{:x}", Sha256::digest(fs::read(file).unwrap()))
+        };
+        let mut env = release_env(false);
+        env.insert("CI_ARTIFACT".into(), format!("omega-ci-build-2-{digest}"));
+        let result = release::publish(
+            &mut |cmd, _| {
+                let a = args(cmd);
+                if a[0] == "git" {
+                    return Ok(git(&a, SHA));
+                }
+                assert!(a[2].contains("matching-refs"));
+                Ok(ok("[]"))
+            },
+            &env,
+            tmp.path(),
+        );
+        assert!(result.is_err(), "{source} {run} {attempt} {tamper}");
+        assert!(!tmp.path().join(MANIFEST).exists());
     }
 }
 
@@ -1182,4 +1332,413 @@ fn offline_runs_as_original_user_and_propagates_sandbox_failure() {
         &call[call.len() - 3..],
         ["offline-smoke", "--public", "/temp"]
     );
+}
+
+#[cfg(test)]
+fn snapshot_env(dir: &Path) -> Env {
+    let mut env = cache_env(dir);
+    env.extend(vars(&[
+        ("GITHUB_REF", "refs/heads/dev"),
+        ("OMEGA_FULL_OUTCOME", "success"),
+        ("OMEGA_BUILD_KEY", &"d".repeat(64)),
+        ("RUNNER_TEMP", dir.to_str().unwrap()),
+        ("RUNNER_OS", "Linux"),
+        ("RUNNER_ARCH", "X64"),
+        ("RUSTUP_TOOLCHAIN", "1.100.1"),
+    ]));
+    env
+}
+
+#[test]
+fn build_key_keeps_lean_edits_and_invalidates_changed_inputs() -> Result<()> {
+    let tmp = tempfile::tempdir()?;
+    let env = snapshot_env(tmp.path());
+    let key = |path: &str, blob: &str, arch: &str| -> Result<String> {
+        let mut env = env.clone();
+        env.insert("RUNNER_ARCH".into(), arch.into());
+        fs::write(&env["GITHUB_OUTPUT"], "")?;
+        snapshot::build_key(
+            &mut |cmd, input| {
+                assert!(input.is_empty());
+                assert_eq!(
+                    args(cmd),
+                    [
+                        "git",
+                        "ls-tree",
+                        "-rz",
+                        "HEAD",
+                        "--",
+                        "lean-toolchain",
+                        "lakefile.toml",
+                        "lake-manifest.json",
+                        "src",
+                        "strict",
+                        "checks/mathlib",
+                        "tools/ci",
+                        "tools/audit",
+                        "tools/initport"
+                    ]
+                );
+                Ok(ok(format!("100644 blob {blob}\t{path}\0")))
+            },
+            &env,
+        )?;
+        Ok(fs::read_to_string(&env["GITHUB_OUTPUT"])?)
+    };
+    let lean = key("src/A.lean", SHA, "X64")?;
+    assert_eq!(lean, key("src/A.lean", HEAD, "X64")?);
+    assert_ne!(lean, key("src/B.lean", SHA, "X64")?);
+    assert_ne!(lean, key("src/A.lean", SHA, "ARM64")?);
+    for path in [
+        "tools/audit/src/main.rs",
+        "tools/ci/Cargo.lock",
+        "lean-toolchain",
+        "checks/mathlib/lake-manifest.json",
+        "src/seed.c",
+    ] {
+        assert_ne!(key(path, SHA, "X64")?, key(path, HEAD, "X64")?);
+    }
+    assert!(snapshot::build_key(&mut |_, _| Ok(failure()), &env).is_err());
+    Ok(())
+}
+
+#[cfg(test)]
+fn snapshot_actions(a: &[String], name: &str) -> Output {
+    let route = format!("repos/{REPO}/actions/runs/1");
+    assert_eq!(&a[..2], ["gh", "api"]);
+    let response = match a[2].strip_prefix(&route).unwrap() {
+        "/attempts/2" => {
+            json!({"repository":{"full_name":REPO},"head_repository":{"full_name":REPO},
+            "id":1,"run_attempt":2,"path":".github/workflows/check.yml","head_branch":"dev",
+            "head_sha":SHA,"status":"completed","conclusion":"success","event":"push"})
+        }
+        "/attempts/2/jobs?per_page=100" => json!([{"jobs":[{"name":"Omega check (push)",
+            "head_sha":SHA,"run_id":1,"run_attempt":2,"status":"completed","conclusion":"success",
+            "steps":[{"name":"Run full Omega check","status":"completed","conclusion":"success"},
+                {"name":"Stage Omega CI build for release","status":"completed","conclusion":"success"}]}]}]),
+        "/artifacts?per_page=100" => json!([{"artifacts":[{"name":name,"expired":false}]}]),
+        _ => panic!("unexpected API {a:?}"),
+    };
+    ok(response.to_string())
+}
+
+#[test]
+fn only_full_dev_stages_and_actions_restores_compiler_outputs() -> Result<()> {
+    use std::os::unix::fs::PermissionsExt;
+    let tmp = tempfile::tempdir()?;
+    let root = tmp.path().join("producer");
+    let env = snapshot_env(tmp.path());
+    let zip = tmp.path().join(snapshot::ARCHIVE);
+    let files = [
+        ".lake/build/omega-strict/lib/lean/A.olean",
+        "checks/mathlib/.lake/build/bin/omegaAudit",
+        "tools/ci/target/debug/omega-ci",
+        ".lake/build/omega-checks/official-axioms.json",
+        "checks/mathlib/.lake/packages/Mathlib/file",
+        ".git/config",
+    ];
+    for name in files {
+        let path = root.join(name);
+        fs::create_dir_all(path.parent().unwrap())?;
+        fs::write(&path, name)?;
+    }
+    fs::set_permissions(root.join(files[1]), fs::Permissions::from_mode(0o755))?;
+    for (field, value) in [
+        ("GITHUB_EVENT_NAME", "pull_request"),
+        ("GITHUB_REF", "refs/heads/feature"),
+        ("OMEGA_FULL_OUTCOME", "skipped"),
+        ("OMEGA_FULL_OUTCOME", "failure"),
+        ("GITHUB_REPOSITORY", "another/fork"),
+    ] {
+        let mut rejected = env.clone();
+        rejected.insert(field.into(), value.into());
+        assert!(snapshot::pack(&root, &zip, &rejected).is_err());
+        assert!(!zip.exists());
+    }
+    snapshot::pack(&root, &zip, &env)?;
+    let output = fs::read_to_string(&env["GITHUB_OUTPUT"])?;
+    let artifact = output.trim().strip_prefix("artifact=").unwrap();
+    assert_eq!(
+        artifact,
+        format!("omega-ci-build-2-{:x}", Sha256::digest(fs::read(&zip)?))
+    );
+    let dest = tempfile::tempdir()?;
+    snapshot::restore(
+        &mut |cmd, input| {
+            assert!(input.is_empty());
+            Ok(snapshot_actions(&args(cmd), artifact))
+        },
+        &env,
+        dest.path(),
+    )?;
+    assert!(fs::read_to_string(&env["GITHUB_OUTPUT"])?.ends_with("source=Actions\n"));
+    for name in &files[..3] {
+        assert_eq!(fs::read_to_string(dest.path().join(name))?, *name);
+    }
+    for name in &files[3..] {
+        assert!(!dest.path().join(name).exists())
+    }
+    assert_eq!(
+        dest.path().join(files[1]).metadata()?.permissions().mode() & 0o777,
+        0o755
+    );
+    Ok(())
+}
+
+#[test]
+fn release_fallback_is_pinned_and_rejects_inconsistent_or_missing_assets() -> Result<()> {
+    for scenario in [
+        "missing cache",
+        "corrupt cache",
+        "digest mismatch",
+        "no release",
+        "wrong key",
+        "wrong tag",
+        "wrong attempt",
+        "timeout",
+        "damaged asset",
+        "broken manifest",
+    ] {
+        let tmp = tempfile::tempdir()?;
+        let dest = tempfile::tempdir()?;
+        let env = snapshot_env(tmp.path());
+        let file = tmp.path().join("release.zip");
+        snapshot::fixture(&file, SHA, 1, 2)?;
+        let bytes = fs::read(&file)?;
+        let asset = |id: u64, name: &str, data: &[u8]| json!({"id":id,"name":name,"size":data.len(),"digest":format!("sha256:{:x}",Sha256::digest(data))});
+        let cache = asset(22, snapshot::ARCHIVE, &bytes);
+        let manifest = json!({"repository":REPO,"source":SHA,"ci_run":1,
+            "ci_attempt":if scenario=="wrong attempt" {3} else {2},
+            "ci_cache_key":if scenario=="wrong key" {"a".repeat(64)} else {"d".repeat(64)},
+            "assets":{(snapshot::ARCHIVE):cache["digest"]}});
+        let wrong = json!({"ci_cache_key":"b".repeat(64)}).to_string();
+        let data = manifest.to_string();
+        let old = json!({"tag_name":RC,"draft":false,"published_at":"2026-10-10T00:00:00Z",
+                       "assets":[cache,asset(11,MANIFEST,data.as_bytes())]});
+        let incompatible = json!({"tag_name":"v1","draft":false,"published_at":"2026-11-10T00:00:00Z",
+                                "assets":[cache,asset(33,MANIFEST,wrong.as_bytes())]});
+        let draft = json!({"tag_name":"v2","draft":true,"published_at":"2026-12-10T00:00:00Z",
+                         "assets":[cache,asset(44,MANIFEST,data.as_bytes())]});
+        let local = tmp.path().join(snapshot::ARCHIVE);
+        if scenario == "corrupt cache" {
+            fs::write(&local, "not a zip")?;
+        }
+        if scenario == "digest mismatch" {
+            fs::copy(&file, &local)?;
+        }
+        let mut requests = vec![];
+        snapshot::restore(
+            &mut |cmd, stdin| {
+                let a = args(cmd);
+                if a[0] == "curl" {
+                    assert_eq!(stdin, b"Authorization: Bearer test-credential\n");
+                    assert_eq!(
+                        &a[..7],
+                        [
+                            "curl",
+                            "-q",
+                            "-fsSL",
+                            "--proto",
+                            "=https",
+                            "--max-time",
+                            "180"
+                        ]
+                    );
+                    assert_eq!(
+                        &a[9..14],
+                        ["-H", "Accept: application/octet-stream", "-H", "@-", "-o"]
+                    );
+                    let id = a[15]
+                        .strip_prefix(&format!(
+                            "https://api.github.com/repos/{REPO}/releases/assets/"
+                        ))
+                        .unwrap();
+                    requests.push(id.to_string());
+                    let mut body = match id {
+                        "11" => data.as_bytes(),
+                        "22" => &bytes,
+                        "33" => wrong.as_bytes(),
+                        _ => panic!(),
+                    }
+                    .to_vec();
+                    assert_eq!(a[8], body.len().to_string());
+                    if (id == "22" && scenario == "damaged asset")
+                        || (id == "11" && scenario == "broken manifest")
+                    {
+                        body[0] ^= 1;
+                    }
+                    if scenario == "timeout" {
+                        return Ok(failure());
+                    }
+                    fs::write(&a[14], body)?;
+                    return Ok(ok(""));
+                }
+                assert!(stdin.is_empty());
+                if a[2].contains("/actions/") {
+                    return Ok(snapshot_actions(
+                        &a,
+                        &format!("omega-ci-build-2-{}", "f".repeat(64)),
+                    ));
+                }
+                if a[2].ends_with("releases?per_page=100") {
+                    assert_eq!(&a[3..], ["--paginate", "--slurp"]);
+                    return Ok(ok(if scenario == "no release" {
+                        json!([[]])
+                    } else {
+                        json!([[old, draft], [incompatible]])
+                    }
+                    .to_string()));
+                }
+                assert_eq!(a[2], format!("repos/{REPO}/git/matching-refs/tags/{RC}"));
+                Ok(ok(
+                    json!([{"ref":format!("refs/tags/{RC}"),"object":{"type":"commit",
+                "sha":if scenario=="wrong tag"{HEAD}else{SHA}}}])
+                    .to_string(),
+                ))
+            },
+            &env,
+            dest.path(),
+        )?;
+        let hit = matches!(
+            scenario,
+            "missing cache" | "corrupt cache" | "digest mismatch"
+        );
+        let source = if hit { "Release" } else { "cold" };
+        assert_eq!(
+            fs::read_to_string(&env["GITHUB_OUTPUT"])?,
+            format!("source={source}\n"),
+            "{scenario}"
+        );
+        if hit {
+            assert_eq!(requests, ["33", "11", "22"]);
+            assert_eq!(
+                fs::read(dest.path().join(".lake/build/output"))?,
+                b"compiled"
+            );
+        } else {
+            assert!(fs::read_dir(dest.path())?.next().is_none(), "{scenario}");
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn rejected_entries_never_leave_partial_compiler_outputs() -> Result<()> {
+    use zip::write::SimpleFileOptions;
+    for extra in [
+        "../outside",
+        ".lake/build/../../escaped",
+        ".git/config",
+        ".lake/build/omega-checks/official-axioms.json",
+        "/.lake/build/x",
+        "tools/ci/target/link",
+        "missing root",
+    ] {
+        let tmp = tempfile::tempdir()?;
+        let dest = tempfile::tempdir()?;
+        let env = snapshot_env(tmp.path());
+        let file = tmp.path().join(snapshot::ARCHIVE);
+        let mut zip = zip::ZipWriter::new(fs::File::create(&file)?);
+        zip.set_comment(
+            json!({"schema":"omega-ci-build/linux-x86_64/v1","repository":REPO,
+            "source":SHA,"run":1,"attempt":2,"key":"d".repeat(64)})
+            .to_string(),
+        )?;
+        let options = SimpleFileOptions::default();
+        for name in [
+            ".lake/build/test.olean",
+            "tools/ci/target/debug/ci",
+            "checks/mathlib/.lake/build/other.olean",
+            extra,
+        ] {
+            if extra == "missing root" && name.starts_with("checks/") {
+                break;
+            }
+            if name.ends_with("/link") {
+                zip.add_symlink(name, "/outside", options)?;
+            } else {
+                zip.start_file(name, options)?;
+                zip.write_all(b"attempted write")?;
+            }
+        }
+        zip.finish()?;
+        let name = format!("omega-ci-build-2-{:x}", Sha256::digest(fs::read(&file)?));
+        let mut releases = false;
+        snapshot::restore(
+            &mut |cmd, _| {
+                let a = args(cmd);
+                if a[2].contains("/releases?") {
+                    releases = true;
+                    return Ok(ok("[[]]"));
+                }
+                Ok(snapshot_actions(&a, &name))
+            },
+            &env,
+            dest.path(),
+        )?;
+        assert!(releases, "{extra}");
+        assert_eq!(fs::read_to_string(&env["GITHUB_OUTPUT"])?, "source=cold\n");
+        assert!(fs::read_dir(dest.path())?.next().is_none(), "{extra}");
+    }
+    assert!(snapshot::entry_allowed(
+        true,
+        true,
+        true,
+        false,
+        u64::MAX,
+        0,
+        u64::MAX
+    ));
+    assert!(!snapshot::entry_allowed(
+        true,
+        true,
+        true,
+        false,
+        u64::MAX,
+        1,
+        u64::MAX
+    ));
+    assert!(!snapshot::writable_output(true, 10, 10, 0, 1, 1));
+    Ok(())
+}
+
+#[test]
+#[ignore = "measure local archive I/O with synthetic compiler output and mocked Actions"]
+fn build_archive_cost() -> Result<()> {
+    let tmp = tempfile::tempdir()?;
+    let root = tmp.path().join("outputs");
+    let env = snapshot_env(tmp.path());
+    let zip = tmp.path().join(snapshot::ARCHIVE);
+    let bytes: Vec<_> = (0..2048u32)
+        .flat_map(|n| Sha256::digest(n.to_le_bytes()))
+        .collect();
+    let dirs = [
+        ".lake/build/lib/lean",
+        "checks/mathlib/.lake/build/lib/lean",
+        "tools/ci/target/debug/deps",
+    ];
+    for dir in dirs {
+        fs::create_dir_all(root.join(dir))?;
+        for i in 0..128 {
+            fs::write(root.join(dir).join(i.to_string()), &bytes)?;
+        }
+    }
+    for _ in 0..3 {
+        let dest = tempfile::tempdir()?;
+        fs::write(&env["GITHUB_OUTPUT"], "")?;
+        snapshot::pack(&root, &zip, &env)?;
+        let output = fs::read_to_string(&env["GITHUB_OUTPUT"])?;
+        let name = output.trim().strip_prefix("artifact=").unwrap();
+        snapshot::restore(
+            &mut |cmd, _| Ok(snapshot_actions(&args(cmd), name)),
+            &env,
+            dest.path(),
+        )?;
+        for dir in dirs {
+            for i in 0..128 {
+                assert_eq!(fs::read(dest.path().join(dir).join(i.to_string()))?, bytes);
+            }
+        }
+    }
+    Ok(())
 }

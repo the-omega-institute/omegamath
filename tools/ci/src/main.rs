@@ -20,6 +20,7 @@ mod cache;
 mod delta;
 mod policy;
 mod release;
+mod snapshot;
 #[cfg(any(test, verus_keep_ghost))]
 mod tests;
 mod workflow;
@@ -106,12 +107,19 @@ fn show(run: &mut Run<'_>, cmd: &mut Command) -> Result<()> {
     Ok(())
 }
 
-// verus-boundary 0dda49e95ee1b9f3de37aaa3af062530169a11865d2cc1849612449265be3e36 Parses the CI command line and dispatches the selected external operation.
+// verus-boundary 006d28c35976c36a5b35607a1f23f4c288eb01af32d55e5852e832272bdd3cc5 Parses the CI command line and dispatches the selected external operation.
 #[cfg(not(verus_keep_ghost))]
 fn dispatch(run: &mut Run<'_>, env: &Env, args: &[&str]) -> Result<()> {
     match args {
         ["delta", path] => delta::write(run, env, Path::new(path)),
         ["restore"] => cache::restore(run, env),
+        ["build-key"] => snapshot::build_key(run, env),
+        ["restore-build"] => snapshot::restore(run, env, Path::new(".")),
+        ["stage-build"] => snapshot::pack(
+            Path::new("."),
+            &Path::new(required(env, "RUNNER_TEMP")?).join(snapshot::ARCHIVE),
+            env,
+        ),
         ["prepare-upload"] => cache::prepare(env),
         ["gate"] => release::gate(run, env),
         ["publish", dir] => release::publish(run, env, Path::new(dir)),
@@ -126,7 +134,7 @@ fn dispatch(run: &mut Run<'_>, env: &Env, args: &[&str]) -> Result<()> {
         ["diagnostics"] => workflow::diagnostics(run, env),
         ["verify-inputs"] => workflow::verify_inputs(run),
         _ => bail!(
-            "usage: omega-ci delta PATH | restore | prepare-upload | gate | publish DIR | install-lean | build (--public | DIR) | scope | reserve-disk | mathlib-cache | diagnostics | verify-inputs"
+            "usage: omega-ci delta PATH | build-key | restore-build | stage-build | restore | prepare-upload | gate | publish DIR | install-lean | build (--public | DIR) | scope | reserve-disk | mathlib-cache | diagnostics | verify-inputs"
         ),
     }
 }

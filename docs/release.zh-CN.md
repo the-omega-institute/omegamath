@@ -6,6 +6,14 @@
 
 从 v0.2.1 开始，每次发布只提供一份 Lake 归档 `omegamath-aarch64-unknown-linux-gnu.tar.gz`。Linux arm64 CI 使用固定的 Lean 工具链离线构建。归档包含编译后的 Lean 模块、生成的 C 源码和 Linux 原生可执行程序 `omegaBackendPlan`。Linux arm64 和 macOS arm64 用户共用这份归档。独立的 `checks/mathlib` 工作区使用 Mathlib 核对接口。[查看 OmegaMath 发布版本](https://github.com/the-omega-institute/omegamath/releases)
 
+发布工作流还为 OmegaMath CI 提供 `omegamath-ci-linux-x86_64.zip`。Actions 缓存不可用时，CI 可以复用先前版本中兼容的 ZIP。清单的 `ci_cache_key` 记录兼容性标识，`assets` 按文件名分别记录两个文件的摘要。下游 Lake 用户只需 arm64 归档及其摘要。
+
+## CI 如何恢复编译产物
+
+`check.yml` 先用当前源码编译驱动并选择检查范围。需要 Lean 的作业先查同一提交，再查相同兼容键下最近的 Actions 缓存。驱动核对本仓 `dev` 的成功全量检查、尝试号及产物名中的 SHA-256。未命中或核对失败时，驱动按发布时间从新到旧读取非草稿版本（包括 RC）的清单，校验相容版本的标签提交、资产摘要和 ZIP 中的来源。日志会显示 `CI build restored from Actions`、`CI build restored from Release` 或 `Cold CI build`。无可用产物时照常编译。
+
+兼容键包含平台、工具链、构建配置、依赖锁、Rust 代码和 Lean 模块路径。Lake 依据内容重新判断修改过的 Lean 文件。删除和改名会使键变化。ZIP 包含 `.lake/build`、`checks/mathlib/.lake/build` 和共享的 `tools/ci/target`，不含 `omega-checks` 报告、第三方依赖目录和临时投影。归档须小于 2 GiB，解包上限为 8 GiB、250,000 个文件。隔离解包失败时放弃该副本，安装阶段的磁盘错误会阻止检查使用部分产物。离线用户包仍从干净目录构建。当前审计和 Verus 检查独立执行。
+
 ## 下游安装
 
 将下游 Lake 配置中的 Git 版本设为发布清单的 `source` 字段值，使用相同的 Lean 工具链。切换固定版本时运行 `lake update`，并提交下游的依赖锁文件。
@@ -57,9 +65,11 @@ lake --no-cache build @omegamath/omegaBackendPlan
 
 基础版本取自 `lakefile.toml`。候选版标签为 `vVERSION-rc.N`，其中 `N` 是正整数。每个候选版使用新编号。正式版标签为 `vVERSION`。
 
-确认目标提交已合入 `dev`，且该提交的 `check.yml` 中的 `Run full Omega check` 步骤成功，再触发 `release.yml`。可以使用成功的 `dev` 推送运行。如果推送时只检查了受影响的范围，请在 `dev` 上为同一提交手动触发 `check.yml` 并等待完成。提供完整的源码提交哈希、成功的完整检查运行 ID 和尝试编号。
+确认目标提交已合入 `dev`，且该提交的 `check.yml` 同一作业中 `Run full Omega check` 和 `Stage Omega CI build for release` 两个步骤均成功，再触发 `release.yml`。可以使用成功的 `dev` 推送运行。如果推送时只检查了受影响的范围，或暂存的 ZIP 已过期，请在 `dev` 上为相同源码手动触发 `check.yml` 并等待完成。提供完整的源码提交哈希、成功的运行 ID 和尝试编号。发布门控要求该次尝试有且仅有一份未过期的 `omega-ci-build-ATTEMPT-SHA256` 产物，其中的摘要对应 Actions 产物内的 ZIP 文件。缺失或重复时，候选版流程在原生构建前停止。
 
 发布检查使用触发时指定的工作流版本。即使完整检查后 `dev` 已前移，候选版仍取指定源码中的版本和工具链。工作流核对源码、运行和尝试编号，再检出该源码，在 `ubuntu-24.04-arm` 上构建归档。运行器在干净的工作区中断网构建，确认根依赖锁没有外部包。它将归档解压到新的下游工作区，导入每个编译好的模块并运行解压出的规划器。
+
+发布作业使用 `actions: read` 权限，从已核对的运行下载选定的 ZIP。创建草稿前，先核对 ZIP 的 SHA-256、源码提交、运行 ID 和尝试编号，全程不执行缓存内的程序。ZIP 和 Lake 归档在 Actions 中各自从上传时起暂存七天。
 
 ~~~bash
 gh workflow run release.yml --repo the-omega-institute/omegamath --ref dev \
@@ -76,6 +86,6 @@ gh workflow run release.yml --repo the-omega-institute/omegamath --ref "$RC" \
   -f ci_run="$CI_RUN" -f ci_attempt="$CI_ATTEMPT"
 ~~~
 
-正式发布作业下载并校验候选版的全部产物，包括清单，按原字节发布。两种发布流程都先上传到草稿，核对 GitHub 的产物摘要，再读回已发布的标签所指提交和产物。重试时可以继续使用匹配的草稿。候选版发布作业可在七天内重用原始 Actions 产物。对于已经发布的标签和产物，工作流会核对其是否与预期发布内容一致。
+正式发布作业核对原始检查，从候选版下载全部三个文件，校验后按原字节发布。此时暂存的 Actions 产物可以已经过期。两种发布流程都先上传到草稿，核对 GitHub 的产物摘要，再读回已发布的标签所指提交和产物。重试时可以继续使用匹配的草稿。对于已经发布的标签和产物，工作流会核对其是否与预期发布内容一致。
 
 [OmegaMath 首页](../README.zh-CN.md) · [发布文件与职责](../.chrono-harness/release-files.zh-CN.md)
