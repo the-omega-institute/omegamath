@@ -7,6 +7,7 @@ prelude
 import all OmegaInit.Data.Int.Basic
 import all OmegaInit.Prelude
 
+public import OmegaMath.Arithmetic.ContinuedFraction.Convergent
 public import OmegaMath.Arithmetic.Euclidean.Division
 public import OmegaMath.Data.Nat.Fib.Basic
 public import OmegaInit.Data.Int
@@ -23,11 +24,6 @@ noncomputable section
 @[expose] public section
 
 namespace Omega.Arithmetic.ContinuedFraction
-
-/-- A numerator and denominator in the continuant recurrence. -/
-structure Convergent where
-  numerator : Nat
-  denominator : Nat
 
 /-- The current continuant and its immediate predecessor. -/
 structure ConvergentPair where
