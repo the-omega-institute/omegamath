@@ -10451,6 +10451,22 @@
       }
     },
     {
+      "path": "src/OmegaMath/Algebra/ClosedWord/Static.lean",
+      "owner": "omega",
+      "surface": "product",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "test-execution",
+          "to": "test:omega-audit"
+        }
+      ],
+      "verification": {
+        "role": "data",
+        "roots": []
+      }
+    },
+    {
       "path": "src/OmegaMath/Algebra/ClosedWord/Symplectic.lean",
       "owner": "omega",
       "surface": "product",
@@ -14595,6 +14611,22 @@
       }
     },
     {
+      "path": "src/OmegaMath/Combinatorics/CycleDuality.lean",
+      "owner": "omega",
+      "surface": "product",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "test-execution",
+          "to": "test:omega-audit"
+        }
+      ],
+      "verification": {
+        "role": "data",
+        "roots": []
+      }
+    },
+    {
       "path": "src/OmegaMath/Combinatorics/FiniteHeap/Basic.lean",
       "owner": "omega",
       "surface": "product",
@@ -14851,6 +14883,22 @@
       }
     },
     {
+      "path": "src/OmegaMath/Combinatorics/NotAllEqual.lean",
+      "owner": "omega",
+      "surface": "product",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "test-execution",
+          "to": "test:omega-audit"
+        }
+      ],
+      "verification": {
+        "role": "data",
+        "roots": []
+      }
+    },
+    {
       "path": "src/OmegaMath/Combinatorics/PrefixMirror.lean",
       "owner": "omega",
       "surface": "product",
@@ -15076,6 +15124,22 @@
     },
     {
       "path": "src/OmegaMath/Combinatorics/StarForming/CellScore.lean",
+      "owner": "omega",
+      "surface": "product",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "test-execution",
+          "to": "test:omega-audit"
+        }
+      ],
+      "verification": {
+        "role": "data",
+        "roots": []
+      }
+    },
+    {
+      "path": "src/OmegaMath/Combinatorics/TripleIncidence.lean",
       "owner": "omega",
       "surface": "product",
       "cost": "unmeasured",

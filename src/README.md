@@ -74,7 +74,7 @@ OmegaMath
 │   ├── CayleyMomentLowWeights, CayleyMomentWeights
 │   ├── ClosedWord
 │   │   ├── Absorption, Axis, Basic, Clock, ClockCount, ClockOrbit, ClockPair
-│   │   └── Code, Complement, Coordinates, Difference, Symplectic
+│   │   └── Code, Complement, Coordinates, Difference, Static, Symplectic
 │   ├── CubicReport
 │   ├── DeMorgan
 │   │   └── FixedSets, Propositional, Shape
@@ -176,18 +176,19 @@ OmegaMath
 │   ├── Cochain
 │   │   ├── Annulus, Bits, CrossPolytope, CrossPolytopeRepair, Octahedron, OctahedronRepair
 │   │   └── Quadripartite, Tripartite, TripartiteGroup
+│   ├── CycleDuality
 │   ├── FiniteHeap
 │   │   └── Basic, Minimal, RankFive, SignedKernels, SixPoints, SymmetricThree
 │   ├── GroupBoundary*
 │   ├── HeapAgreement
 │   │   └── Attainment, Basic, Bounds, Digits, Necessity, Tower
-│   ├── ListSlots*, MarkedSuffix*, Multigraph, PrefixMirror, PrimitiveFactorization*
+│   ├── ListSlots*, MarkedSuffix*, Multigraph, NotAllEqual, PrefixMirror, PrimitiveFactorization*
 │   ├── SevenInequalities
 │   │   └── Atoms, Basic, Depth, Feasible, IntegralInverse, LowOrder, MinimalReadings, Parity
 │   ├── SignedMultigraph, SquareMultiplicity
 │   ├── StarForming
 │   │   └── Boundary*, CellScore*
-│   └── WeightedDigits, WordRefinement*
+│   └── TripleIncidence, WeightedDigits, WordRefinement*
 ├── Computability
 │   ├── ArchiveClock, ArchiveClockAdjacentPeriods*, ArchiveClockApproximation
 │   ├── ArchiveClockBidirectional*, ArchiveClockCommonOrigin*, ArchiveClockDelayedSharpness*
