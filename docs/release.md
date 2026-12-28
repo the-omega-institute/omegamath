@@ -16,16 +16,38 @@ The key covers platform, toolchains, build settings, dependency locks, Rust sour
 
 ## Downstream installation
 
-Set the Git revision in the downstream Lake configuration to the release manifest’s `source` field. Use the same Lean toolchain. Run `lake update` when changing the pin and commit the downstream lock file.
+In an empty directory, put the release manifest’s `toolchain` value in `lean-toolchain` and save the following as `lakefile.toml`. Replace the placeholder with the full `source` commit. For an existing project, add just the `[[require]]` block and use the same toolchain.
 
 ~~~toml
+name = "consumer"
+
 [[require]]
 name = "omegamath"
 git = "https://github.com/the-omega-institute/omegamath"
 rev = "FULL_OMEGAMATH_SOURCE_SHA"
 ~~~
 
-Lake uses the source checkout by default. To use the published build, install the archive for the selected tag into a fresh package build directory and verify its SHA-256 against the downstream pin.
+Run `lake update` on first use and whenever you change the pin. Commit the resulting `lake-manifest.json`. Save the [home page proof](../README.md#build-and-import) as `Consumer.lean`, including `prelude` and the single import. Append these lines to check both sides at `a = 2` and `k = 3`. Each should print `36`.
+
+~~~lean
+#reduce ((2 : Omega.Nat).mul 3).mul ((2 : Omega.Nat).mul 3)
+#reduce ((2 : Omega.Nat).mul 2).mul ((3 : Omega.Nat).mul 3)
+~~~
+
+### Build from source
+
+The minimal project has no default target. Build the imported module explicitly, then check the consumer in its own Lean process.
+
+~~~sh
+lake --no-cache build +OmegaMath.Data.Nat
+lake env lean Consumer.lean
+~~~
+
+For a file that imports `OmegaMath`, build `+OmegaMath`. For an official-only topic such as `OmegaMath.Data.BitWord`, build and import that module separately.
+
+### Install the archive
+
+To reuse the release archive, skip the source build above. Start with a fresh package build directory and verify the archive for the selected tag against your pinned SHA-256.
 
 ~~~bash
 set -euo pipefail
@@ -48,7 +70,8 @@ printf '%s  %s\n' "$OMEGAMATH_ARCHIVE_SHA256" "$download/$archive" | shasum -a 2
 build="$pkg/.lake/build"
 test ! -e "$build"
 mkdir -p "$build"
-case "$(uname -s)-$(uname -m)" in
+platform="$(uname -s)-$(uname -m)"
+case "$platform" in
   Linux-aarch64) tar -xzf "$download/$archive" -C "$build" ;;
   Darwin-arm64) tar -xzf "$download/$archive" -C "$build" --exclude '*.c.o*' ./lib/lean ./ir ;;
   *) echo "Expected Linux arm64 or macOS arm64" >&2; exit 1 ;;
@@ -56,10 +79,16 @@ esac
 
 lake --no-cache --no-build build \
   @omegamath/OmegaInit @omegamath/OmegaMathlib @omegamath/OmegaMath @omegamath/OmegaBuild
-lake --no-cache build @omegamath/omegaBackendPlan
+if [ "$platform" = Linux-aarch64 ]; then
+  lake --no-cache --no-build build @omegamath/omegaBackendPlan
+else
+  lake --no-cache build @omegamath/omegaBackendPlan
+fi
+lake env lean Consumer.lean
+"$build/bin/omegaBackendPlan" "$(lake env printenv LEAN_PATH)" OmegaMath.Data.Nat
 ~~~
 
-Use the 64 hexadecimal digest characters after `sha256:` in the manifest. On Linux arm64, Lake reuses the packed executable. On macOS arm64, it compiles the planner’s native objects from the packed C and links a local executable. Both platforms can import the packed Lean modules.
+Use the 64 hexadecimal digest characters after `sha256:` in the manifest. On Linux arm64, Lake reuses the packed executable. On macOS arm64, it compiles the planner’s native objects from the packed C and links a local executable. After the two `36` results, the planner should print `{"declarations":[],"mathlibOnly":{}}`. This reports no official-only restriction for the requested module. The strict kernel replay is a [separate check](../src/README.md).
 
 ## Publication
 
