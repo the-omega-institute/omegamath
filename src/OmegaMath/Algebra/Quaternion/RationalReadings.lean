@@ -11,9 +11,9 @@ public import OmegaMath.Algebra.Quaternion.RationalKernel
 /-!
 Omega original.
 
-Three readings of the rational quaternion kernel. For every `t` and `d` with `0 ≤ t` and
-`d² ≤ 1 - t` explicit weights and points give the readings `t`, `(1 + d) / 2` and
-`(1 - d) / 2`, and no other pair `t`, `d` occurs.
+For `0 ≤ t` and `d² ≤ 1 - t` we construct positive weights and norm-one rational quaternions
+with kernel readings `t`, `(1 + d) / 2` and `(1 - d) / 2`. Conversely, `bounds_of_readings`
+recovers both inequalities from these readings when both weights are positive.
 -/
 
 noncomputable section

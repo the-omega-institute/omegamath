@@ -11,9 +11,9 @@ public import OmegaMath.Arithmetic.RatioInterval.Range
 /-!
 Omega original.
 
-The enclosures of the errors of Taylor polynomials cannot be narrowed for real steps: on an interval
-with two different endpoints, an interval that serves all pairs `x`, `x + h` with `h ≠ 0` contains
-every value of the derivative that defines the enclosure.
+On a rational interval with distinct endpoints, the order-`n` Taylor error lies in `h ^ n J`
+for every pair of rational points `x`, `x + h` with `h ≠ 0` exactly when `J` contains the
+order-`n` divided-power derivative at every rational point of the interval.
 -/
 
 noncomputable section

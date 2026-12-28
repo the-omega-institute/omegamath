@@ -12,11 +12,11 @@ public import OmegaMath.Data.Finite.Search
 /-!
 Omega original.
 
-Maximal families of pairwise commuting idempotent axiswise affine maps. The idempotent maps that
-fix a point form such a family, and every such family arises from exactly one point, precisely
-when the idempotent elements of the ring are central. A family is a predicate on maps; the
-correspondence needs that one can decide which idempotent multipliers occur in the family, and
-without this it would settle, for every proposition, whether its negation holds.
+For numbered finite rings and numbered nonempty finite sets of axes, points correspond to
+maximal Boolean families of commuting idempotent maps via their fixed points exactly when
+all idempotent elements are central. The version for predicates uses coordinate choice, finitely
+many idempotent elements and a decision on which multipliers occur on each axis. Extending the
+correspondence to arbitrary predicates would imply weak excluded middle even for a finite field.
 -/
 
 noncomputable section
