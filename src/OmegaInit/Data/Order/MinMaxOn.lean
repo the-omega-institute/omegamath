@@ -1,0 +1,9 @@
+module
+public import Init.Data.Order.MinMaxOn
+public import OmegaInit.Data.Order.Opposite
+
+/-! Namespace aliases to the pinned public interface. -/
+public section
+namespace Omega
+export _root_ (apply_maxOn apply_maxOn_le_iff apply_minOn_le_left apply_minOn_le_right instAssociativeMaxOnOfIsLinearPreorder instAssociativeMinOnOfIsLinearPreorder le_apply_minOn_iff left_le_apply_maxOn maxOn maxOn.congr_simp maxOn_assoc maxOn_eq_if maxOn_eq_ite maxOn_eq_left maxOn_eq_max maxOn_eq_minOn maxOn_eq_or maxOn_eq_right maxOn_eq_right_of_lt maxOn_id maxOn_self max_apply max_apply_eq_max minOn minOn.congr_simp minOn_assoc minOn_eq_if minOn_eq_ite minOn_eq_left minOn_eq_min minOn_eq_or minOn_eq_right minOn_eq_right_of_lt minOn_id minOn_self min_apply min_apply_eq_min right_le_apply_maxOn)
+end Omega

@@ -1,0 +1,12 @@
+module
+public import Init.Data.List.Nat.InsertIdx
+public import OmegaInit.GetElem
+
+/-! Namespace aliases to the pinned public interface. -/
+public section
+namespace Omega
+export _root_ (List.insertIdx.eq_1)
+end Omega
+namespace Omega.List
+export _root_.List (eraseIdx_insertIdx_self getElem?_insertIdx getElem?_insertIdx_of_gt getElem?_insertIdx_of_lt getElem?_insertIdx_self getElem_insertIdx getElem_insertIdx_of_gt getElem_insertIdx_of_lt getElem_insertIdx_self insertIdx_comm insertIdx_eraseIdx insertIdx_eraseIdx_of_ge insertIdx_eraseIdx_of_le insertIdx_length_self insertIdx_of_length_lt insertIdx_succ_cons insertIdx_succ_nil insertIdx_zero length_insertIdx length_insertIdx_le_succ length_insertIdx_of_le_length length_insertIdx_of_length_lt length_le_length_insertIdx mem_insertIdx)
+end Omega.List
