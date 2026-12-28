@@ -19,11 +19,13 @@ sweep per phase suffices, even with zero edges. The counted-walk criterion then 
 for the first excess by the observation bound itself.
 -/
 
-noncomputable section
 @[expose] public section
 
 namespace Omega.Computability.ArchivePeriod
 open Omega
+
+-- Compile natural recursion using the equality already proved by Init.
+attribute [local csimp] Nat.rec_eq_recCompiled
 
 section Relaxation
 variable {V : Type} (same : ∀ a b : V, Decidable (Eq a b))
@@ -215,8 +217,10 @@ private theorem labels_exact (vertices : List V) (cover : ∀ v, List.Mem v vert
 
 end Relaxation
 
+-- Unfold Pigeonhole.below here so compilation uses the local recursion rule.
 private def family {V : Type} (n : Nat) (s t : Nat → V) (w : Nat → Nat) : List (Arc V) :=
-  List.map (fun k => Prod.mk (s k) (Prod.mk (t k) (w k))) (Pigeonhole.below n)
+  List.map (fun k => Prod.mk (s k) (Prod.mk (t k) (w k)))
+    (Nat.rec (motive := fun _ => List Nat) List.nil (fun k rest => List.cons k rest) n)
 
 private theorem family_iff {V : Type} {n : Nat} {s t : Nat → V} {w : Nat → Nat}
     {x y : V} {z : Nat} :
@@ -302,8 +306,13 @@ private theorem steps_listed (slack : Nat → Nat) :
               (fun step => List.mem_append_right _ (List.mem_append.mpr
                 (step.elim (fun l => .inl (family_iff.mpr l)) (fun r => .inr (family_iff.mpr r))))))))
 
+private theorem phaseCount (p q : Nat) : Eq (allPhases p q).length (p.add q) :=
+  List.length_append.trans (Eq.map₂ Nat.add
+    ((List.length_map Sum.inl).trans (FiniteOrbit.length_finAll p))
+    ((List.length_map Sum.inr).trans (FiniteOrbit.length_finAll q)))
+
 private def distance (arcs : List (Arc (Phase p q))) (tick : Nat) : Option Nat :=
-  labels samePhase arcs (rightAt p q hq tick) (allPhases p q).length (leftAt p q hp tick)
+  labels samePhase arcs (rightAt p q hq tick) (p.add q) (leftAt p q hp tick)
 
 /-- The least cost from right to left at a prescribed mean numerator d + extra. -/
 @[no_expose] def fixedRateDistance (d extra tick : Nat) : Option Nat :=
@@ -329,7 +338,9 @@ theorem fixedRateDistance_exact (d extra tick : Nat) :
             (fixedRateSlack d (d.add extra))) best.right.right.left
           best.right.right.right
         Exists.intro (dist (leftAt p q hp tick))
-          (And.intro exact
+          (And.intro ((congrArg (fun n => labels samePhase (withSteps hp hq observed
+            (fixedRateSlack d (d.add extra))) (rightAt p q hq tick) n (leftAt p q hp tick))
+            (phaseCount p q).symm).trans exact)
             (And.intro best.right.right.left best.right.right.right))))
 
 private def first (test : Nat → Nat) (bound n : Nat) : Nat :=
@@ -391,6 +402,8 @@ theorem observationRationalThreshold_exact
     h.elim fun threshold spec =>
       have found := labels_exact samePhase (allPhases p q) mem_allPhases
         (observations_listed hp hq observed) spec.left spec.right.left
+      have found := (congrArg (fun n => labels samePhase (observations hp hq observed)
+        (rightAt p q hq tick) n (leftAt p q hp tick)) (phaseCount p q).symm).trans found
       have positive : Nat.lt Nat.zero ((Nat.gcd p q).div d) :=
         Nat.pos_of_ne_zero (fun none => Nat.ne_of_gt (Nat.gcd_pos_of_pos_left q hp)
           ((Nat.div_mul_cancel (Nat.dvd_gcd pDiv qDiv)).symm.trans
