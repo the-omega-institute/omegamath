@@ -178,20 +178,20 @@ private theorem affine_tail_dot (D E t s : Int) :
   let e := Quaternion.Polynomial.Expr.var 1
   let x := Quaternion.Polynomial.Expr.var 2
   let y := Quaternion.Polynomial.Expr.var 3
-  let one := Quaternion.Polynomial.Expr.one
-  let three := one.double.add one
-  let four := one.double.double
+  let unitExpr := Quaternion.Polynomial.Expr.one
+  let three := unitExpr.double.add unitExpr
+  let four := unitExpr.double.double
   let six := three.double
-  let twentyOne := (four.double.double.add four).add one
+  let twentyOne := (four.double.double.add four).add unitExpr
   let thirtyNine := ((four.double.double.double.add four).add three)
   let first := ((d.mul four).add (x.mul six)).mul ((e.mul four).add (y.mul six))
   let second := ((d.mul twentyOne.neg).add (x.mul three)).mul
     ((e.mul twentyOne.neg).add (y.mul three))
-  let third := ((d.mul thirtyNine).add (x.mul one)).mul
-    ((e.mul thirtyNine).add (y.mul one))
+  let third := ((d.mul thirtyNine).add (x.mul unitExpr)).mul
+    ((e.mul thirtyNine).add (y.mul unitExpr))
   let uu := four.sq.add (twentyOne.neg.sq.add thirtyNine.sq)
-  let vv := six.sq.add (three.sq.add one.sq)
-  let uv := (four.mul six).add ((twentyOne.neg.mul three).add (thirtyNine.mul one))
+  let vv := six.sq.add (three.sq.add unitExpr.sq)
+  let uv := (four.mul six).add ((twentyOne.neg.mul three).add (thirtyNine.mul unitExpr))
   have expand := (first.add (second.add third)).sound
     ((uu.mul (d.mul e)).add
       ((uv.mul ((d.mul y).add (x.mul e))).add (vv.mul (x.mul y))))
@@ -390,11 +390,11 @@ private theorem projective_numerator (r z : Int) :
       ((((Int.ofNat 21).mul r).add (Int.two.mul (Int.square z))).mul Int.two) :=
   let R := Quaternion.Polynomial.Expr.var 0
   let Z := Quaternion.Polynomial.Expr.var 1
-  let one := Quaternion.Polynomial.Expr.one
-  let two := one.double
+  let unitExpr := Quaternion.Polynomial.Expr.one
+  let two := unitExpr.double
   let four := two.double
-  let twentyOne := (four.double.double.add four).add one
-  let fortyThree := twentyOne.double.add one
+  let twentyOne := (four.double.double.add four).add unitExpr
+  let fortyThree := twentyOne.double.add unitExpr
   ((fortyThree.mul R).add ((four.mul Z.sq).sub R)).sound
     (((twentyOne.mul R).add (two.mul Z.sq)).mul two) (.cons r (.cons z .nil)) rfl
 

@@ -69,7 +69,8 @@ OmegaMath
 │   │   └── Range, RangeBilinear, RangeProduct, RangeRing
 │   ├── CayleyMomentLowWeights, CayleyMomentWeights
 │   ├── ClosedWord
-│   │   └── Absorption, Axis, Basic, Code, Complement
+│   │   ├── Absorption, Axis, Basic, Clock, ClockCount, ClockOrbit, ClockPair
+│   │   └── Code, Complement, Coordinates, Difference, Symplectic
 │   ├── CubicReport
 │   ├── DeMorgan
 │   │   └── FixedSets, Propositional, Shape
