@@ -491,7 +491,7 @@ impl Native<'_> {
     fn seed_file(&self, owner: &str) -> PathBuf {
         module(&self.stage.join("seed-native"), owner, "c")
     }
-    // verus-boundary 2620898e07ba4f7b17c7597e05601decc21bcdb4ec4be9bcc56600a694f4efcf Invoke literal and macro emitters and combine the resulting native objects
+    // verus-boundary 541f8783669d0d9522a1572043aefeee7c8df7f4eaf8a946b7f9f437a08ca473 Invoke literal and macro emitters and combine the resulting native objects
     fn generate(&mut self) -> Result<Vec<PathBuf>> {
         let stage = self.stage;
 
@@ -506,16 +506,27 @@ impl Native<'_> {
                 continue;
             }
             let c = stage.join(format!("{stem}.c"));
+            let seeded = self.seeds.contains(owner);
+            let supplement =
+                literal_supplement(owner, seeded).then(|| stage.join(format!("{stem}-mixed.c")));
             helper(false, "LiteralNative")
                 .env("LEAN_ABORT_ON_PANIC", "1")
                 .arg(&self.lib)
                 .arg(&c)
                 .arg(owner)
+                .args(&supplement)
                 .run()?;
             if c.is_file() {
+                if let Some(path) = supplement {
+                    ensure!(
+                        path.is_file(),
+                        "missing mixed string adapter: {}",
+                        path.display()
+                    );
+                }
                 object(&c, &self.native.join(format!("{stem}.o")))?;
                 string_sources.push(c);
-                if !self.seeds.contains(owner) {
+                if !seeded {
                     self.modes.insert(owner.into(), "mixed=");
                 }
             }
@@ -1377,6 +1388,14 @@ pub fn state_client(dependencies: bool, interface: bool) -> (selected: bool)
     dependencies && interface
 }
 
+/// Without a Bootstrap seed, GeneratedNative supplies the string word exports
+/// in the mixed object. The standalone adapter still needs its own exports.
+pub fn literal_supplement(owner: &str, seeded: bool) -> (needed: bool)
+    ensures needed == (owner@ == "OmegaInit.Data.String.Bootstrap"@ && !seeded),
+{
+    owner == "OmegaInit.Data.String.Bootstrap" && !seeded
+}
+
 /// A standalone translation compiles directly. Mixed links include the
 /// seed exactly for owners that have original native code.
 pub fn mixed_inputs(mixed: bool, seeded: bool) -> (include_seed: Option<bool>)
@@ -1401,6 +1420,107 @@ pub fn matching_observation(status_equal: bool, output_equal: bool, success: boo
 {
     status_equal && output_equal && (success || abort && shared && may_abort)
 }
+}
+
+#[cfg(test)]
+#[test]
+fn string_bootstrap_selects_a_supplement_only_without_the_seed_owner() -> Result<()> {
+    const BOOT: &str = "OmegaInit.Data.String.Bootstrap";
+    for (owner, stem, seeded, needs_part) in [
+        (BOOT, "string-bootstrap", false, true),
+        (BOOT, "string-bootstrap", true, false),
+        ("OmegaInit.Data.String.Defs", "string-defs", false, false),
+    ] {
+        let tmp = tempfile::tempdir()?;
+        let stage = tmp.path();
+        let adapter = stage.join(format!("{stem}.c"));
+        let part = stage.join(format!("{stem}-mixed.c"));
+        let key = owner.replace('.', "_");
+        let init = format!("LEAN_EXPORT lean_object* runtime_initialize_{key}(uint8_t builtin) {{");
+        // Seed the mock's output files. Only the standalone runtime owns this
+        // export in a seeded build. In an unseeded mix GeneratedNative owns it.
+        fs::write(&adapter, format!("{init}\nomega_word_String_Internal_drop"))?;
+        if needs_part {
+            fs::write(&part, &init)?;
+        }
+        let mut runtime = Native {
+            stage,
+            lib: stage.join("lib"),
+            native: stage.join("native"),
+            inv: &Inventory::new(),
+            graph: &Graph::new(),
+            selected: Set::from([owner.into()]),
+            seeds: if seeded {
+                Set::from([owner.into()])
+            } else {
+                Set::new()
+            },
+            modes: if seeded {
+                Map::from([(owner.into(), "mixed=")])
+            } else {
+                Map::new()
+            },
+            adapters: Map::new(),
+            objects: Map::new(),
+        };
+        crate::tests::response(0, "");
+        crate::tests::response(0, "");
+        assert_eq!(runtime.generate()?, [adapter.clone()]);
+        let calls = crate::tests::CALLS.take();
+        assert_eq!(calls.len(), 2);
+        assert_eq!(
+            &calls[0][..5],
+            [
+                "lake",
+                "env",
+                "lean",
+                "--run",
+                "src/OmegaChecks/InitPort/LiteralNative.lean"
+            ]
+        );
+        assert_eq!(Path::new(&calls[0][5]), runtime.lib);
+        assert_eq!(Path::new(&calls[0][6]), adapter);
+        assert_eq!(calls[0][7], owner);
+        assert_eq!(calls[0].len(), if needs_part { 9 } else { 8 });
+        if needs_part {
+            assert_eq!(Path::new(&calls[0][8]), part);
+        }
+        assert_eq!(calls[1][0], "leanc");
+        assert!(calls[1].iter().any(|s| Path::new(s) == adapter));
+        assert_eq!(runtime.modes[owner], "mixed=");
+        if needs_part {
+            let src = module(&stage.join("generated-native"), owner, "c");
+            fs::create_dir_all(src.parent().unwrap())?;
+            fs::write(&src, format!("{init}\nomega_word_String_Internal_drop"))?;
+            runtime.adapters.insert(
+                key,
+                (adapter.clone(), runtime.native.join(format!("{stem}.o"))),
+            );
+            let dir = stage.join("mixed-native").join(owner);
+            fs::create_dir_all(&dir)?;
+            fs::write(dir.join("combined.o"), "mixed")?;
+            for _ in 0..4 {
+                crate::tests::response(0, "");
+            }
+            runtime.compile_owner(&src)?;
+            let calls = crate::tests::CALLS.take();
+            assert_eq!(calls.len(), 4);
+            assert!(calls[0].iter().any(|s| Path::new(s) == part));
+            assert!(calls[1].iter().any(|s| Path::new(s) == src));
+            assert_eq!(&calls[3][..3], ["ld", "-r", "-o"]);
+            assert!(!calls.iter().flatten().any(|s| Path::new(s) == adapter));
+            fs::remove_file(&part)?;
+            crate::tests::response(0, "");
+            let err = runtime.generate().unwrap_err();
+            assert!(err.to_string().contains("string-bootstrap-mixed.c"));
+            assert_eq!(crate::tests::CALLS.take().len(), 1);
+            crate::tests::response(1, "");
+            let err = runtime.generate().unwrap_err();
+            assert!(err.to_string().contains("diagnostic"));
+            assert_eq!(crate::tests::CALLS.take().len(), 1);
+        }
+    }
+    Ok(())
 }
 
 #[cfg(test)]

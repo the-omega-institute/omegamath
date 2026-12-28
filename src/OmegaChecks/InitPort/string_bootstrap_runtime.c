@@ -113,6 +113,7 @@ LEAN_EXPORT lean_obj_res omega_string_internal_next(b_lean_obj_arg text, b_lean_
     return result;
 }
 
+#ifndef OMEGA_GENERATED_STRING_BOOTSTRAP
 extern uint8_t lean_string_any(lean_object *, lean_object *);
 
 LEAN_EXPORT uint8_t omega_word_String_Internal_any(lean_obj_arg a0, lean_obj_arg a1) {
@@ -363,3 +364,4 @@ LEAN_EXPORT lean_obj_res omega_word_Substring_Raw_Internal_toString(lean_obj_arg
   lean_dec(native_string);
   return r;
 }
+#endif
