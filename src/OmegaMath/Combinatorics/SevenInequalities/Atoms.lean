@@ -110,7 +110,7 @@ private def vr (i : Nat) : Expr := .var i
 /-- The expressions behind the decomposition, over the five coordinates and the eight clamped
 values: the five intermediate quantities and then the thirteen coefficients. -/
 private structure Plan where
-  clamps : List Alternative
+  clamps : List NonnegativityCertificate.Alternative
   bounds : List Expr
   stages : List Expr
   coefficient : Atom → Expr
