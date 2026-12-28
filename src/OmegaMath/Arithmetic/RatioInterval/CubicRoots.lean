@@ -362,6 +362,38 @@ section
 variable {t e d : FiniteRatio} {I J K : RatioInterval} (h : Triple t e d I J K)
 include h
 
+/-- Every rational zero lies in one of the three closed intervals. In each of the four
+complementary regions it would complete a forbidden sequence of signs +, −, +, −. -/
+theorem Triple.mem_of_root {x : FiniteRatio} (root : Equivalent (value t e d x) zero) :
+    Or (Mem x I) (Or (Mem x J) (Mem x K)) :=
+  have pos := FiniteRatio.ge_of_equivalent root
+  have neg := FiniteRatio.le_of_equivalent root
+  have jl := nonneg_of_neg h.fallsSecond.left
+  have ju := nonpos_of_neg h.fallsSecond.right
+  have ij := FiniteRatio.lt_of_lt_of_le h.apartFirst h.orderedSecond
+  have jk := FiniteRatio.lt_of_le_of_lt h.orderedSecond h.apartSecond
+  have lower : Le I.lower x := FiniteRatio.le_stable (fun a =>
+    no_four_signs (FiniteRatio.lt_iff_not_le.mpr a)
+      (FiniteRatio.lt_of_le_of_lt h.orderedFirst h.apartFirst) jk
+      pos h.risesFirst.left jl h.risesThird.left)
+  have upper : Le x K.upper := FiniteRatio.le_stable (fun a =>
+    no_four_signs ij (FiniteRatio.lt_of_lt_of_le h.apartSecond h.orderedThird)
+      (FiniteRatio.lt_iff_not_le.mpr a) h.risesFirst.right ju h.risesThird.right neg)
+  (FiniteRatio.lt_or_le I.upper x).elim
+    (fun afterI =>
+      have fromJ : Le J.lower x := FiniteRatio.le_stable (fun a =>
+        no_four_signs afterI (FiniteRatio.lt_iff_not_le.mpr a) jk
+          h.risesFirst.right neg jl h.risesThird.left)
+      Or.inr ((FiniteRatio.lt_or_le J.upper x).elim
+        (fun afterJ =>
+          have fromK : Le K.lower x := FiniteRatio.le_stable (fun a =>
+            no_four_signs ij afterJ (FiniteRatio.lt_iff_not_le.mpr a)
+              h.risesFirst.right ju pos h.risesThird.left)
+          Or.inr ((mem_iff_of_ordered h.orderedThird).mpr (And.intro fromK upper)))
+        (fun beforeJ => Or.inl ((mem_iff_of_ordered h.orderedSecond).mpr
+          (And.intro fromJ beforeJ)))))
+    (fun beforeI => Or.inl ((mem_iff_of_ordered h.orderedFirst).mpr (And.intro lower beforeI)))
+
 private theorem Triple.order {x y z : FiniteRatio} (hx : Mem x I) (hy : Mem y J) (hz : Mem z K) :
     And (Lt x y) (Lt y z) :=
   have mx := (mem_iff_of_ordered h.orderedFirst).mp hx

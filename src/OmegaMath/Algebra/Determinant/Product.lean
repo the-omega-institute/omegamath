@@ -337,6 +337,32 @@ theorem det_weighted_gram (law : r.Laws) (n : Nat) (b b' : Nat → Nat → A) (w
   law.trans (det_mul r law n (fun i j => r.mul (b i j) (w j)) (fun j k => b' k j))
     (law.mul_congr weighted (law.refl _))
 
+/-- A nonzero minor of order equal to the number of points. Select the rows of `b` and `b'`
+independently, or use `b' = b` for a principal Gram minor. The second determinant is that of
+the transpose. With rank defined by the greatest order of a nonzero minor, this certificate
+and `det_weighted_gram_of_few` give rank `n`. They do not select rows of a rectangular array. -/
+theorem det_weighted_gram_ne_zero (law : r.Laws)
+    (no_zero_divisors : ∀ a b, r.eqv (r.mul a b) r.zero → Or (r.eqv a r.zero) (r.eqv b r.zero))
+    (one_ne_zero : Not (r.eqv r.one r.zero)) (n : Nat) (b b' : Nat → Nat → A) (w : Nat → A)
+    (weights : ∀ j, Nat.lt j n → Not (r.eqv (w j) r.zero))
+    (left : Not (r.eqv (det r n b) r.zero))
+    (right : Not (r.eqv (det r n (fun j k => b' k j)) r.zero)) :
+    Not (r.eqv (det r n (fun i k =>
+      sumFrom r n 0 (fun j => r.mul (r.mul (b i j) (w j)) (b' k j)))) r.zero) :=
+  have mul : ∀ {a b}, Not (r.eqv a r.zero) → Not (r.eqv b r.zero) →
+      Not (r.eqv (r.mul a b) r.zero) :=
+    fun {a b} ha hb h => (no_zero_divisors a b h).elim ha hb
+  have prod : ∀ m a, Eq (a.add m) n → Not (r.eqv (productFrom r m a w) r.zero) := fun m =>
+    Nat.rec (motive := fun m => ∀ a, Eq (a.add m) n →
+        Not (r.eqv (productFrom r m a w) r.zero))
+      (fun _ _ => one_ne_zero)
+      (fun m ih a e =>
+        have below : Nat.lt a n := Eq.subst (motive := fun k => Nat.le a.succ k) e
+          (Nat.succ_le_succ (Nat.le_add_right a m))
+        mul (weights a below) (ih a.succ ((Nat.succ_add a m).trans e))) m
+  fun h => mul (mul (prod n 0 (Nat.zero_add n)) left) right
+    (law.trans (law.symm (det_weighted_gram r law n b b' w)) h)
+
 private theorem sumFrom_zero (law : r.Laws) (n a : Nat) (f : Nat → A)
     (zero : ∀ i, Nat.le a i → r.eqv (f i) r.zero) : r.eqv (sumFrom r n a f) r.zero :=
   Nat.rec (motive := fun n => ∀ a, (∀ i, Nat.le a i → r.eqv (f i) r.zero) →

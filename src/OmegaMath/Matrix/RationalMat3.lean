@@ -11,8 +11,10 @@ Omega original.
 
 Three by three matrices of exact ratios with their characteristic polynomial, and enclosures of
 three eigenvalues from supplied isolating intervals. The matrix need not be symmetric: the supplied
-intervals already say that the characteristic polynomial changes sign three times. This forces
-three different eigenvalues, so matrices with a repeated eigenvalue are not covered.
+intervals already prescribe three sign changes with strict gaps. No search for isolating data,
+repeated-root case or construction of a real spectrum is provided. Interval evaluation containing
+zero is an enclosure. Separately, every rational zero belongs to one of the three intervals at
+every choice of bisection levels.
 -/
 
 noncomputable section
@@ -135,6 +137,16 @@ theorem zero_mem_characteristic {A : RationalMat3} {I J K : RatioInterval}
       (And (RatioInterval.Mem zero (χ (A.fallingEigenvalue J j)))
         (RatioInterval.Mem zero (χ (A.risingEigenvalue K k)))) :=
   (h.bisect i j k).zero_mem
+
+/-- Every rational solution of `det (x 1 - A) = 0` lies in one of the three bisections.
+Taking all levels zero gives the original intervals. The equation uses ratio equivalence. -/
+theorem mem_of_det_shifted_eq_zero {A : RationalMat3} {I J K : RatioInterval}
+    (h : A.Isolates I J K) {x : FiniteRatio} (root : Equivalent (A.shifted x).det zero)
+    (i j k : Nat) :
+    Or (RatioInterval.Mem x (A.risingEigenvalue I i))
+      (Or (RatioInterval.Mem x (A.fallingEigenvalue J j))
+        (RatioInterval.Mem x (A.risingEigenvalue K k))) :=
+  (h.bisect i j k).mem_of_root (equivalent_trans (equivalent_symm (A.det_shifted x)) root)
 
 /-- If the supplied intervals are at most `2^s` wide, the three bisections read from level `s` on
 are ordered, nested and at most `2^-k` wide at level `k`. -/
