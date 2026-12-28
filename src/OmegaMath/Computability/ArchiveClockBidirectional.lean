@@ -3,6 +3,9 @@ Copyright (c) 2026 The Omega Institute. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
+public import OmegaMath.Computability.ArchivePeriod.Threshold
+import all OmegaMath.Computability.ArchiveClockObservedPhaseGraph
+import all OmegaMath.Computability.ArchiveClockFractionalMean
 public import OmegaMath.Computability.ArchiveClockGapGrowth
 public import OmegaMath.Computability.ArchiveClockObservationThreshold
 import all OmegaMath.Computability.ArchiveClockFixedRate
@@ -164,5 +167,43 @@ theorem observationRationalThreshold_both_exact (p q : Nat) (hp : 0 < p) (hq : 0
   · rintro ⟨left, right, least⟩
     exact ⟨left, weightedRateLimited_swap p q hp hq obs _ _ right,
       fun w path => least w (weightedRateLimited_swap q p hq hp obs _ _ path)⟩
+
+private theorem strict_walk_iff {V : Type} {edge : V → V → Nat → Prop}
+    {a b : V} {n : Nat} : ArchivePeriod.WeightedWalk edge a n b ↔ WeightedWalk edge a n b := by
+  constructor
+  · intro path
+    induction path with
+    | nil => exact .nil
+    | snoc _ link ih => exact .snoc ih link
+  · intro path
+    induction path with
+    | nil => exact .nil
+    | snoc _ link ih => exact .snoc ih link
+
+/-- The finite relaxation and the scaled distance table return the same pair. Compare
+their least costs at a common sufficient excess, then compare the two first excesses. -/
+theorem observationRationalThreshold_eq_strict (p q : Nat) (hp : 0 < p) (hq : 0 < q)
+    (d : Nat) (hd : 0 < d) (pd : d ∣ p) (qd : d ∣ q) (obs : Nat → Nat) (tick : Nat) :
+    observationRationalThreshold p q hp hq d obs tick =
+      ArchivePeriod.observationRationalThreshold p q hp hq d obs tick := by
+  obtain ⟨u,s,left,hs⟩ := observationRationalThreshold_exact p q hp hq d hd pd qd obs tick
+  obtain ⟨v,t,right,_,_,_,ht⟩ :=
+    ArchivePeriod.observationRationalThreshold_exact p q hp hq d hd pd qd obs tick
+  let a := rightAt p q hq tick
+  let b := leftAt p q hp tick
+  let edge (e : Nat) := RateLimitedEdge p q hp hq obs
+    (fixedRateSlack d (d + e)) (fixedRateSlack d (d + e))
+  have other (e : Nat) : t ≤ e ↔ WeightedWalk (edge e) a v b ∧
+      ∀ n, WeightedWalk (edge e) a n b → v ≤ n := by
+    refine (ht e).1.trans ⟨?_, ?_⟩
+    · exact fun h => ⟨strict_walk_iff.mp h.1, fun n path => h.2 n (strict_walk_iff.mpr path)⟩
+    · exact fun h => ⟨strict_walk_iff.mpr h.1, fun n path => h.2 n (strict_walk_iff.mp path)⟩
+  have l := (hs _).mp (Nat.le_max_left s t)
+  have r := (other _).mp (Nat.le_max_right s t)
+  have same : u = v := Nat.le_antisymm (l.2 _ r.1) (r.2 _ l.1)
+  subst v
+  have equal := Nat.le_antisymm ((hs t).mpr ((other t).mp (Nat.le_refl _)))
+    ((other s).mpr ((hs s).mp (Nat.le_refl _)))
+  rw [left, right, equal]
 
 end Omega.Computability.ArchiveTables.ArchivePhaseGraph

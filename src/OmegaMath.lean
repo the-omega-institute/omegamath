@@ -104,9 +104,11 @@ public import OmegaMath.Computability.ArchiveClock
 public import OmegaMath.Computability.ArchiveClockMixedActions
 public import OmegaMath.Computability.ArchiveClockPairBudget
 public import OmegaMath.Computability.ArchiveClockSignedTables
+public import OmegaMath.Computability.ArchivePeriod.BidirectionalThreshold
 public import OmegaMath.Computability.ArchivePeriod.GcdSaturation
 public import OmegaMath.Computability.ArchivePeriod.MatchingWords
 public import OmegaMath.Computability.ArchivePeriod.PrintedClocks
+public import OmegaMath.Computability.ArchivePeriod.Threshold
 public import OmegaMath.Computability.ArchivePeriod.TwoThree
 public import OmegaMath.Computability.Fractran
 public import OmegaMath.Computability.IntervalMachine.Quadratic
