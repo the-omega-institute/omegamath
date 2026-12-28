@@ -62,6 +62,7 @@ thread_local! {
     pub(super) static CALLS: RefCell<Vec<Vec<String>>> = const { RefCell::new(Vec::new()) };
     static INPUTS: RefCell<Vec<(Option<PathBuf>, Option<String>)>> = const { RefCell::new(Vec::new()) };
     static RESULTS: RefCell<std::collections::VecDeque<Result<Output>>> = const { RefCell::new(std::collections::VecDeque::new()) };
+    static LEAN_INVENTORY: RefCell<Option<Value>> = const { RefCell::new(None) };
 }
 
 #[cfg(test)]
@@ -72,6 +73,17 @@ pub fn mock(call: &Call) -> Result<Output> {
             .get_args()
             .map(|a| a.to_string_lossy().to_string()),
     );
+    if args
+        .get(6)
+        .is_some_and(|s| s == "src/OmegaChecks/InitPort/../InitInventory.lean")
+    {
+        assert_eq!(
+            &args[..6],
+            ["lake", "-d", "checks/mathlib", "env", "lean", "--run"]
+        );
+        let inventory = LEAN_INVENTORY.take().expect("unexpected inventory request");
+        fs::write(&args[8], serde_json::to_vec(&inventory)?)?;
+    }
     CALLS.with_borrow_mut(|c| c.push(args));
     let lean_path = call
         .command
@@ -183,6 +195,37 @@ fn duplicate_names_are_distinct_physical_sites() {
     CALLS.with_borrow(|calls| assert!(calls.is_empty()));
 }
 #[test]
+fn reduction_without_a_strict_declaration_cannot_claim_an_original_type() {
+    let d = data(vec![row(
+        "Init.Core",
+        "eqProof",
+        json!({"impliesAxiom":"propext","reductionWitness":"proof"}),
+    )]);
+    let checked = check(&d).unwrap();
+    assert_eq!(checked.reductions, 1);
+    assert_eq!(checked.totals["callableAtOriginalType"], 0);
+    assert_eq!(checked.totals["certifiedExceptions"], 1);
+    for (field, claim) in [
+        ("originalTypeChecked", json!(true)),
+        ("originalTypeChecked", Value::Null),
+        (
+            "originalTypeGap",
+            json!("missing type dependencies: Omega.Eq"),
+        ),
+    ] {
+        // The summary still correctly reports zero matched sites and zero original types.
+        let mut bad = d.clone();
+        bad["declarations"][0][field] = claim;
+        match check(&bad) {
+            Ok(accepted) => panic!(
+                "accepted {field} on an absent strict site: {}",
+                accepted.totals
+            ),
+            Err(err) => assert!(err.to_string().contains("Init.Core/eqProof"), "{err}"),
+        }
+    }
+}
+#[test]
 fn reject_duplicate_truncated_and_empty_inventory() {
     let r = row("Init.A", "found", json!({"matchingNameAndModule":true}));
     assert!(check(&data(vec![])).is_err());
@@ -197,6 +240,67 @@ fn reject_duplicate_truncated_and_empty_inventory() {
         bad["summary"][k] = json!(2);
         assert!(check(&bad).is_err());
     }
+}
+#[test]
+fn published_unresolved_sites_match_the_gate_even_after_the_first_three_examples() -> Result<()> {
+    for complete in [false, true] {
+        let tmp = tempfile::tempdir()?;
+        let product = tmp.path();
+        fs::write(product.join("inventory.jsonl"), "")?;
+        fs::write(product.join("interface-rejections.jsonl"), "")?;
+        let mut rows = vec![
+            row("Init.A", "t", json!({"matchingNameAndModule":true})),
+            row(
+                "Init.B",
+                "t",
+                json!({"impliesAxiom":"propext","reductionWitness":"proof"}),
+            ),
+            row("Init.C", "ax", json!({"kind":"axiom"})),
+        ];
+        let mut expected = Vec::new();
+        if !complete {
+            for owner in ["Init.C", "Init.D", "Init.E", "Init.F"] {
+                rows.push(row(owner, "t", json!({})));
+                expected.push((owner, "t"));
+            }
+        }
+        let mut source = data(rows);
+        source["unresolvedSites"] = json!([["Init.A", "stale"]]);
+        LEAN_INVENTORY.set(Some(source));
+        // Build and inventory, four Lean certificate commands, then replay if eligible.
+        for _ in 0..if complete { 9 } else { 6 } {
+            response(0, "");
+        }
+        let result = report::report(product, true);
+        if complete {
+            result?;
+        } else {
+            let err = result.unwrap_err().to_string();
+            assert!(err.contains("4 unresolved"), "{err}");
+            assert!(
+                err.contains("Init.C/t") && !err.contains("Init.F/t"),
+                "{err}"
+            );
+        }
+        let published = read_json(&product.join("init-inventory.json"))?;
+        assert_eq!(published["unresolvedSites"], json!(expected));
+        assert_eq!(
+            published["summary"]["coverage"]["unresolved"],
+            expected.len()
+        );
+        assert_eq!(published["summary"]["coverage"]["certifiedExceptions"], 1);
+        let gaps = fs::read_to_string(product.join("init-gaps.tsv"))?;
+        assert!(gaps.contains("Init.B\tt\t"));
+        for (owner, name) in expected {
+            assert!(gaps.contains(&format!("{owner}\t{name}\t")));
+        }
+        CALLS.with_borrow_mut(|calls| {
+            assert_eq!(calls.len(), if complete { 9 } else { 6 });
+            assert_eq!(Path::new(&calls[1][7]), product.join("lib"));
+            calls.clear();
+        });
+    }
+    Ok(())
 }
 #[test]
 fn completion_replays_exact_roots_and_rejects_failed_audit() {

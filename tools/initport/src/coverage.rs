@@ -1240,7 +1240,7 @@ pub struct Checked {
     pub totals: Value,
 }
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary ca49d73adab4ab29758b7123bc87f85ae22faf1975b95f6f7f3a164063bb01fb Join compiler JSON records to certificates and compute totals using classify and validate_counts
+// verus-boundary ceb644649438c97c2ed0f3cb11551ceb8d1cc7e0d3194ec5e027c14470d8499f Join compiler JSON records to certificates and compute totals using classify and validate_counts
 pub fn check(data: &Value) -> Result<Checked> {
     let modules = data["modules"]
         .as_array()
@@ -1274,6 +1274,17 @@ pub fn check(data: &Value) -> Result<Checked> {
         }
         let axiom = r["kind"] == "axiom";
         let original = r["originalTypeChecked"] == true;
+        ensure!(
+            checked_match(
+                port,
+                v5,
+                original,
+                r["originalTypeGap"].is_null(),
+                r["originalTypeChecked"] == false,
+                !string(r, "originalTypeGap").is_empty(),
+            ),
+            "inconsistent original type check for {o}/{n}"
+        );
         let alternate = [
             "importAllOriginalTypeChecked",
             "finBoundProofReplacementChecked",
@@ -1290,17 +1301,6 @@ pub fn check(data: &Value) -> Result<Checked> {
         if port {
             matched += 1;
             if v5 {
-                ensure!(
-                    checked_match(
-                        port,
-                        v5,
-                        original,
-                        r["originalTypeGap"].is_null(),
-                        r["originalTypeChecked"] == false,
-                        enabled(r, "originalTypeGap")
-                    ),
-                    "inconsistent original type check for {o}/{n}"
-                );
                 originals += usize::from(original);
             }
         }
@@ -1418,11 +1418,24 @@ pub fn runtime_compatible(port: bool, axiom: bool, reduction: bool, conflict: bo
     !port || !axiom && !reduction && (!conflict || observed) && correct_owner
 }
 
+/// InitInventory checks a prototype only for a declaration found at this site.
+/// A reduction for an absent declaration never establishes a callable type.
 pub fn checked_match(matched: bool, v5: bool, original: bool, gap_missing: bool,
     not_checked: bool, gap_nonempty: bool) -> (ok: bool)
-    ensures ok == (!matched || !v5 || (original && gap_missing) || (not_checked && gap_nonempty)),
+    ensures
+        ok ==> (original ==> matched),
+        ok && v5 && !matched ==> not_checked && gap_missing,
+        ok == (if !matched {
+            !original && (!v5 || not_checked && gap_missing)
+        } else {
+            !v5 || original && gap_missing || not_checked && gap_nonempty
+        }),
 {
-    !matched || !v5 || original && gap_missing || not_checked && gap_nonempty
+    if !matched {
+        !original && (!v5 || not_checked && gap_missing)
+    } else {
+        !v5 || original && gap_missing || not_checked && gap_nonempty
+    }
 }
 
 pub fn safe_alternative(safe: bool, strict_safe: bool,

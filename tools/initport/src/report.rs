@@ -371,7 +371,7 @@ pub fn reports(
 }
 
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary f0502bfc661181e30e7e2dbd724abdd0cdceae067ecdb0b0e676e9b394a8d69c Refresh Lean certificates and publish checked inventory and TSV files
+// verus-boundary 0544bd7da06bce92e6e7cfdd4e4487bd3db81df92afa070fd1eb3d5ffe313b33 Refresh Lean certificates and publish checked inventory and TSV files
 pub fn report(product: &Path, require_complete: bool) -> Result<()> {
     let temp = tempfile::tempdir_in(product)?;
     let stage = temp.path();
@@ -431,6 +431,9 @@ pub fn report(product: &Path, require_complete: bool) -> Result<()> {
     data["certifiedPatternSelectorConsequences"] = json!(patterns);
     let checked = check(&data)?;
     data["summary"]["coverage"] = checked.totals.clone();
+    // The gap table also contains certified exceptions and alternative types.
+    // Export the exact module/name pairs used by verify, including on failure.
+    data["unresolvedSites"] = json!(checked.unresolved);
     reports(
         stage,
         data["declarations"].as_array().unwrap(),
