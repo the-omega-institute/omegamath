@@ -181,7 +181,7 @@ OmegaMath
 │   ├── GroupBoundary*
 │   ├── HeapAgreement
 │   │   └── Attainment, Basic, Bounds, Digits, Necessity, Tower
-│   ├── ListSlots*, MarkedSuffix*, Multigraph, PrefixMirror, PrimitiveFactorization*
+│   ├── ListSlots, MarkedSuffix*, Multigraph, PrefixMirror, PrimitiveFactorization*
 │   ├── SevenInequalities
 │   │   └── Atoms, Basic, Depth, Feasible, IntegralInverse, LowOrder, MinimalReadings, Parity
 │   ├── SignedMultigraph, SquareMultiplicity

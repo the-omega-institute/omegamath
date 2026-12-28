@@ -89,6 +89,7 @@ public import OmegaMath.Combinatorics.Cochain.CrossPolytopeRepair
 public import OmegaMath.Combinatorics.FiniteHeap.Minimal
 public import OmegaMath.Combinatorics.FiniteHeap.SignedKernels
 public import OmegaMath.Combinatorics.HeapAgreement.Attainment
+public import OmegaMath.Combinatorics.ListSlots
 public import OmegaMath.Combinatorics.PrefixMirror
 public import OmegaMath.Combinatorics.SevenInequalities.Feasible
 public import OmegaMath.Combinatorics.SevenInequalities.MinimalReadings
