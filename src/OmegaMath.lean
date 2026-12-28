@@ -10,6 +10,12 @@ public import OmegaMathlib
 public import OmegaMath.Algebra.BigOperators.Range
 public import OmegaMath.Algebra.BigOperators.RangeRing
 public import OmegaMath.Algebra.ClosedWord.Complement
+public import OmegaMath.Algebra.ClosedWord.Clock
+public import OmegaMath.Algebra.ClosedWord.ClockPair
+public import OmegaMath.Algebra.ClosedWord.ClockCount
+public import OmegaMath.Algebra.ClosedWord.ClockOrbit
+public import OmegaMath.Algebra.ClosedWord.Difference
+public import OmegaMath.Algebra.ClosedWord.Symplectic
 public import OmegaMath.Algebra.CubicReport
 public import OmegaMath.Algebra.DeMorgan.FixedSets
 public import OmegaMath.Algebra.DeMorgan.Propositional
