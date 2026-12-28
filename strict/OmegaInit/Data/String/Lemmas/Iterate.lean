@@ -108,7 +108,11 @@ port_finite_proof String.toList_revPositions
 port_proof String.Model.map_get_revPositionsFrom_of_splits by_constructive_rules keeping_private_names with_pinned_visibility
 port_proof String.Model.map_get_revPositionsFrom_endPos by_constructive_rules keeping_private_names with_pinned_visibility
 -- The exported slice ForIn instance unfolds to the same traversal in the official kernel.
-port_alternative_proof String.Slice.forIn_eq_forIn_chars from OmegaChecks.InitPort.Alternatives.StringTransforms with_equivalent_type
+namespace Omega
+public theorem String.Slice.forIn_eq_forIn_chars {β : Type u} {m : Type u → Type v} [Monad m]
+    {s : String.Slice} {b : β} {f : Char → β → m (ForInStep β)} :
+    Eq (ForIn.forIn s b f) (ForIn.forIn s.chars b f) := rfl
+end Omega
 port_alternative_proof String.Slice.mem_toList_copy_iff_exists_get from OmegaChecks.InitPort.Alternatives.StringPattern.Models by_constructive_rules keeping_private_names
 port_proof String.Pos.Splits.mem_toList_left_iff by_constructive_rules keeping_private_names with_pinned_visibility
 port_proof String.Pos.Splits.mem_toList_right_iff by_constructive_rules keeping_private_names with_pinned_visibility
