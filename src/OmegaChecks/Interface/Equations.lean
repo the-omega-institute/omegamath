@@ -1,11 +1,29 @@
 module
 
+import all Init.System.IO
+import all Init.Control.EState
 import Init.Data.List.SplitOn.Basic
+public import OmegaChecks.InitCompiler.HostedLexDefault
+public import OmegaChecks.InitCompiler.TerminationSyntax
+public import OmegaChecks.InitCompiler.SubarraySyntax
+public import OmegaChecks.InitCompiler.BinderSyntax
+public import OmegaChecks.InitCompiler.ExplicitBinderSyntax
+public import OmegaChecks.InitCompiler.ExtraTacticSyntax
+public import OmegaChecks.InitCompiler.OperatorSyntax
+public import OmegaChecks.InitCompiler.ListLiteralSyntax
+public import OmegaChecks.InitCompiler.ArrayPermSyntax
+public import OmegaChecks.InitCompiler.PolymorphicRangeSyntax
+public import OmegaChecks.InitCompiler.RangeSyntax
+public import OmegaChecks.InitCompiler.SimprocSyntax
+public import OmegaChecks.InitCompiler.HostedBitVec
+public import OmegaChecks.InitCompiler.HostedInterpolation
 public import OmegaChecks.Interface.Equations.List
 public import OmegaChecks.Interface.Equations.Logic
 public import OmegaChecks.InitPort.ReferenceSwap
 public import OmegaChecks.InitPort.ReferenceSpecialization
 public import OmegaChecks.InitPort.LawfulLoop
+public import OmegaChecks.InitInventory.FiniteSliceTypes
+public import OmegaChecks.InitInventory.FiniteStringFolds
 public import OmegaChecks.InitPort.PatternMatch
 public import OmegaChecks.InitPort.LogicalHandle
 public import OmegaChecks.InitPort.StateToken
@@ -27,6 +45,36 @@ public import Mathlib.Data.Nat.Prime.Defs
 /-! Pointwise equations for strict arithmetic algorithms interpreted over official types. -/
 
 namespace OmegaChecks.Interface.Equations
+
+/-- Polling classifies all three runtime task states and preserves the returned world. -/
+public theorem IO.hasFinished {α : Type u} (task : Task α) :
+    ST.bind (IO.getTaskState task)
+      (fun s => ST.pure (s.casesOn (motive := fun _ => Bool) false false true)) =
+      _root_.IO.hasFinished task := by
+  have branches : (fun s : IO.TaskState => s.casesOn (motive := fun _ => Bool) false false true) =
+      (fun s : IO.TaskState => s matches .finished) := by
+    funext s
+    cases s <;> rfl
+  simp only [show ∀ s : IO.TaskState, s.casesOn (motive := fun _ => Bool) false false true =
+    (s matches .finished) from congrFun branches]
+  rfl
+
+/-- The first action saves state, and only its error branch restores it for the fallback. -/
+public theorem EStateM.orElse' {ε σ α δ : Type u} [b : EStateM.Backtrackable δ σ]
+    (x₁ x₂ : EStateM ε σ α) (useFirstEx : Bool) :
+    (fun s => EStateM.Result.casesOn (x₁ s) EStateM.Result.ok fun e₁ s₁ =>
+      EStateM.Result.casesOn (x₂ (b.restore s₁ (b.save s))) EStateM.Result.ok fun e₂ s₂ =>
+        EStateM.Result.error (Bool.casesOn useFirstEx e₂ e₁) s₂) =
+      _root_.EStateM.orElse' x₁ x₂ useFirstEx := by
+  funext s
+  unfold _root_.EStateM.orElse'
+  cases h₁ : x₁ s with
+  | ok => rfl
+  | error e₁ s₁ =>
+    dsimp only
+    cases h₂ : x₂ (b.restore s₁ (b.save s)) with
+    | ok => rfl
+    | error => cases useFirstEx <;> rfl
 
 open Lean.Grind Lean.Grind.CommRing in
 public theorem Lean.Grind.CommRing.Expr.denoteSAsRing {α : Type u} [Lean.Grind.Semiring α]

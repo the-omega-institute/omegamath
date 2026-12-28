@@ -1,0 +1,27 @@
+/-
+Copyright (c) 2025 Lean FRO, LLC. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Kim Morrison
+-/
+module
+
+prelude
+public import OmegaInit.Data.Dyadic.Basic
+import OmegaInit.Data.Int.Order
+import OmegaInit.Data.Nat.Bitwise.Lemmas
+import OmegaInit.Data.Rat.Lemmas
+
+port_definition Dyadic.invAtPrec._sparseCasesOn_1 with_native_code with_pinned_visibility
+port_definition Dyadic.invAtPrec.match_1 with_native_code keeping_private_names with_pinned_visibility
+port_definition Dyadic.divAtPrec with_native_code keeping_private_names with_pinned_visibility
+port_alternative_proof Dyadic.divAtPrec_mul_le from OmegaChecks.InitPort.Alternatives.Rational by_constructive_rules keeping_private_names
+port_definition Dyadic.invAtPrec with_native_code keeping_private_names with_pinned_visibility
+port_alternative_proof Dyadic.divAtPrec_sub_mul_lt_mul_invAtPrec from OmegaChecks.InitPort.Alternatives.Rational by_constructive_rules keeping_private_names
+port_alternative_proof Dyadic.eq_toDyadic_of_precision_le from OmegaChecks.InitPort.Alternatives.Rational by_constructive_rules keeping_private_names
+port_alternative_proof Dyadic.eq_divAtPrec from OmegaChecks.InitPort.Alternatives.Rational by_constructive_rules keeping_private_names
+port_proof Dyadic.invAtPrec_eq_divAtPrec_one by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Dyadic.eq_invAtPrec by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Dyadic.invAtPrec_mul_le_one by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof Dyadic.lt_divAtPrec_add_inc_mul from OmegaChecks.InitPort.Alternatives.Rational by_constructive_rules keeping_private_names
+port_alternative_proof Dyadic.mul_invAtPrec_lt_divAtPrec_add from OmegaChecks.InitPort.Alternatives.Rational by_constructive_rules keeping_private_names
+port_proof Dyadic.one_lt_invAtPrec_add_inc_mul by_constructive_rules keeping_private_names with_pinned_visibility

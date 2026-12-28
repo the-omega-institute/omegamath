@@ -1,0 +1,284 @@
+/-
+Copyright (c) 2022 Mario Carneiro. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Mario Carneiro, Markus Himmel
+-/
+module
+
+prelude
+public import OmegaInit.Data.Nat.Lcm
+public import OmegaInit.Data.Int.DivMod.Basic
+import OmegaInit.Data.Int.DivMod.Lemmas
+import OmegaInit.Data.Int.Pow
+import OmegaInit.Data.Nat.Dvd
+import OmegaInit.Data.Int.DivMod.Bootstrap
+import OmegaInit.Data.Int.Lemmas
+import OmegaInit.Data.Int.Order
+import OmegaInit.PropLemmas
+import OmegaInit.Omega
+import OmegaInit.Data.List.Basic
+
+port_private_declaration Int.coe_lcm_dvd_iff.match_1_1 keeping_private_names
+port_private_declaration Int.dvdProdDvdOfDvdProd._proof_1 keeping_private_names
+port_private_declaration Int.dvd_coe_gcd_iff.match_1_1 keeping_private_names
+port_definition Int.gcd with_native_code by_constructive_casts with_pinned_visibility
+port_private_declaration Int.gcd_ediv_gcd_ediv_gcd.match_1_1 keeping_private_names
+port_private_declaration Int.gcd_eq_iff.match_1_1 keeping_private_names
+port_private_declaration Int.gcd_le_left._proof_1_1 using
+  fun pos denied => denied (Omega.Int.eq_natAbs_of_nonneg (Omega.Int.le_of_lt pos))
+port_private_declaration Int.gcd_le_left._proof_1_2 using Omega.Int.ne_of_gt
+port_private_declaration Int.gcd_le_right._proof_1_1 using
+  fun pos denied => denied (Omega.Int.eq_natAbs_of_nonneg (Omega.Int.le_of_lt pos))
+port_private_declaration Int.gcd_le_right._proof_1_2 using Omega.Int.ne_of_gt
+port_private_declaration Int.gcd_sub_mul_right_right._simp_1_1 keeping_private_names
+port_definition Int.lcm with_native_code by_constructive_casts with_pinned_visibility
+port_private_declaration Int.lcm_eq_iff.match_1_1 keeping_private_names
+port_private_declaration Int.lcm_eq_one_iff.match_1_1 keeping_private_names
+port_alternative_proof Int.pow_dvd_pow_iff from OmegaChecks.InitPort.Alternatives.Integer.Division
+port_proof Int.coe_lcm_dvd by_constructive_casts
+port_private_declaration Int.dvdProdDvdOfDvdProd._proof_2 keeping_private_names
+port_private_declaration Int.dvdProdDvdOfDvdProd._proof_3 keeping_private_names
+port_private_declaration Int.dvdProdDvdOfDvdProd._proof_5 using
+  fun {k m n} h => Omega.Int.neg_dvd.mpr (Omega.Int.dvdProdDvdOfDvdProd._proof_2 h)
+port_proof Int.dvd_coe_gcd by_constructive_casts
+port_proof Int.dvd_gcd_mul_gcd_iff_dvd_mul by_constructive_casts
+port_proof Int.dvd_gcd_mul_iff_dvd_mul by_constructive_casts
+port_proof Int.dvd_mul_gcd_iff_dvd_mul by_constructive_casts
+port_proof Int.eq_zero_of_gcd_eq_zero_left by_constructive_casts
+port_proof Int.eq_zero_of_gcd_eq_zero_right by_constructive_casts
+port_private_declaration Int.eq_zero_of_lcm_eq_zero._proof_1_1 using
+  fun h nonzero neither => nonzero (fun hm => neither (Omega.Or.inl hm))
+    (fun hn => neither (Omega.Or.inr hn)) h
+port_proof Int.gcd_assoc by_constructive_casts
+port_proof Int.gcd_comm by_constructive_casts
+port_proof Int.gcd_dvd_gcd_mul_left_left by_constructive_casts
+port_proof Int.gcd_dvd_gcd_mul_left_right by_constructive_casts
+port_proof Int.gcd_dvd_gcd_mul_right_left by_constructive_casts
+port_proof Int.gcd_dvd_gcd_mul_right_right by_constructive_casts
+port_proof Int.gcd_dvd_gcd_of_dvd_left by_constructive_casts
+port_proof Int.gcd_dvd_gcd_of_dvd_right by_constructive_casts
+port_proof Int.gcd_dvd_natAbs_left by_constructive_casts
+port_proof Int.gcd_dvd_natAbs_right by_constructive_casts
+port_proof Int.gcd_dvd_right by_constructive_casts
+port_proof Int.gcd_eq_natAbs_gcd_natAbs by_constructive_casts
+port_proof Int.gcd_eq_natAbs_left_iff_dvd by_constructive_casts
+port_proof Int.gcd_eq_natAbs_right_iff_dvd by_constructive_casts
+port_proof Int.gcd_eq_zero_iff by_constructive_casts
+port_proof Int.gcd_gcd_self_left_left by_constructive_casts
+port_proof Int.gcd_gcd_self_left_right by_constructive_casts
+port_proof Int.gcd_gcd_self_right_left by_constructive_casts
+port_proof Int.gcd_gcd_self_right_right by_constructive_casts
+port_proof Int.gcd_le_natAbs_left by_constructive_casts
+port_proof Int.gcd_le_natAbs_mul by_constructive_casts
+port_proof Int.gcd_le_natAbs_right by_constructive_casts
+port_proof Int.gcd_left_comm by_constructive_casts
+port_proof Int.gcd_mul_lcm by_constructive_casts
+port_proof Int.gcd_mul_left by_constructive_casts
+port_proof Int.gcd_mul_left_dvd_mul_gcd by_constructive_casts
+port_proof Int.gcd_mul_left_left by_constructive_casts
+port_proof Int.gcd_mul_left_left_of_gcd_eq_one by_constructive_casts
+port_proof Int.gcd_mul_left_right by_constructive_casts
+port_proof Int.gcd_mul_left_right_of_gcd_eq_one by_constructive_casts
+port_proof Int.gcd_mul_right by_constructive_casts
+port_proof Int.gcd_mul_right_dvd_mul_gcd by_constructive_casts
+port_proof Int.gcd_mul_right_left by_constructive_casts
+port_proof Int.gcd_mul_right_left_of_gcd_eq_one by_constructive_casts
+port_proof Int.gcd_mul_right_right by_constructive_casts
+port_proof Int.gcd_mul_right_right_of_gcd_eq_one by_constructive_casts
+port_proof Int.gcd_natCast_natCast by_constructive_casts
+port_proof Int.gcd_neg by_constructive_casts
+port_proof Int.gcd_one by_constructive_casts
+port_proof Int.gcd_pos_iff by_constructive_casts
+port_proof Int.gcd_pos_of_ne_zero_left by_constructive_casts
+port_proof Int.gcd_pos_of_ne_zero_right by_constructive_casts
+port_proof Int.gcd_pow_left_of_gcd_eq_one by_constructive_casts
+port_proof Int.gcd_right_eq_iff by_constructive_casts
+port_proof Int.gcd_self by_constructive_casts
+port_proof Int.gcd_zero by_constructive_casts
+port_proof Int.lcm_assoc by_constructive_casts
+port_proof Int.lcm_comm by_constructive_casts
+port_proof Int.lcm_dvd_lcm_mul_left_left by_constructive_casts
+port_proof Int.lcm_dvd_lcm_mul_left_right by_constructive_casts
+port_proof Int.lcm_dvd_lcm_mul_right_left by_constructive_casts
+port_proof Int.lcm_dvd_lcm_mul_right_right by_constructive_casts
+port_proof Int.lcm_dvd_lcm_of_dvd_left by_constructive_casts
+port_proof Int.lcm_dvd_lcm_of_dvd_right by_constructive_casts
+port_proof Int.lcm_dvd_mul_self_left_iff_dvd_mul by_constructive_casts
+port_proof Int.lcm_eq_mul_div by_constructive_casts
+port_proof Int.lcm_eq_mul_iff by_constructive_casts
+port_proof Int.lcm_eq_natAbs_lcm_natAbs by_constructive_casts
+port_proof Int.lcm_eq_natAbs_left_iff_dvd by_constructive_casts
+port_proof Int.lcm_eq_natAbs_right_iff_dvd by_constructive_casts
+port_proof Int.lcm_lcm_self_left_left by_constructive_casts
+port_proof Int.lcm_lcm_self_left_right by_constructive_casts
+port_proof Int.lcm_lcm_self_right_left by_constructive_casts
+port_proof Int.lcm_lcm_self_right_right by_constructive_casts
+port_proof Int.lcm_le_natAbs_mul by_constructive_casts
+port_proof Int.lcm_mul_gcd by_constructive_casts
+port_proof Int.lcm_mul_left by_constructive_casts
+port_proof Int.lcm_mul_left_left by_constructive_casts
+port_proof Int.lcm_mul_left_left_eq_mul_of_lcm_eq_mul by_constructive_casts
+port_proof Int.lcm_mul_left_right by_constructive_casts
+port_proof Int.lcm_mul_left_right_eq_mul_of_lcm_eq_mul by_constructive_casts
+port_proof Int.lcm_mul_right by_constructive_casts
+port_proof Int.lcm_mul_right_dvd_mul_lcm by_constructive_casts
+port_proof Int.lcm_mul_right_left by_constructive_casts
+port_proof Int.lcm_mul_right_left_eq_mul_of_lcm_eq_mul by_constructive_casts
+port_proof Int.lcm_mul_right_right by_constructive_casts
+port_proof Int.lcm_mul_right_right_eq_mul_of_lcm_eq_mul by_constructive_casts
+port_proof Int.lcm_natCast_natCast by_constructive_casts
+port_proof Int.lcm_ne_zero by_constructive_casts
+port_proof Int.lcm_neg by_constructive_casts
+port_proof Int.lcm_one by_constructive_casts
+port_proof Int.lcm_self by_constructive_casts
+port_proof Int.lcm_zero by_constructive_casts
+port_proof Int.natAbs_div_gcd_pos_of_ne_zero_left by_constructive_casts
+port_proof Int.natAbs_div_gcd_pos_of_ne_zero_right by_constructive_casts
+port_proof Int.natAbs_dvd_lcm_left by_constructive_casts
+port_proof Int.natAbs_dvd_lcm_right by_constructive_casts
+port_proof Int.natAbs_le_lcm_left by_constructive_casts
+port_proof Int.natAbs_le_lcm_right by_constructive_casts
+port_proof Int.neg_gcd by_constructive_casts
+port_proof Int.neg_lcm by_constructive_casts
+port_proof Int.one_gcd by_constructive_casts
+port_proof Int.one_lcm by_constructive_casts
+port_proof Int.pow_gcd_pow by_constructive_casts
+port_proof Int.pow_lcm_pow by_constructive_casts
+port_proof Int.zero_gcd by_constructive_casts
+port_proof Int.zero_lcm by_constructive_casts
+port_proof Int.dvd_lcm_left by_constructive_casts
+port_proof Int.dvd_lcm_right by_constructive_casts
+port_proof Int.gcd_dvd_left by_constructive_casts
+port_proof Int.gcd_eq_left_iff_dvd by_constructive_casts
+port_proof Int.lcm_eq_left_iff_dvd by_constructive_casts
+port_private_declaration Int.dvdProdDvdOfDvdProd._proof_4 using
+  fun {k m n} h hk =>
+    let d := Omega.Nat.dvdProdDvdOfDvdProd (Omega.Int.dvdProdDvdOfDvdProd._proof_1 h)
+    (Omega.Int.eq_natAbs_of_nonneg hk).trans (Omega.congrArg Omega.Int.ofNat d.property)
+port_private_declaration Int.dvdProdDvdOfDvdProd._proof_6 using
+  fun {k m n} h hk =>
+    let d := Omega.Nat.dvdProdDvdOfDvdProd (Omega.Int.dvdProdDvdOfDvdProd._proof_1 h)
+    (Omega.Int.eq_neg_natAbs_of_nonpos (Omega.Int.le_of_not_le hk)).trans
+      ((Omega.congrArg (fun x => Omega.Int.neg (Omega.Int.ofNat x)) d.property).trans
+        (Omega.Int.neg_mul (Omega.Int.ofNat d.val.fst.val) (Omega.Int.ofNat d.val.snd.val)).symm)
+port_proof Int.dvd_gcd by_constructive_casts
+port_alternative_proof Int.ediv_gcd_ne_zero_of_ne_zero_right from OmegaChecks.InitPort.Alternatives.Integer.Division
+port_alternative_proof Int.eq_zero_of_lcm_eq_zero from OmegaChecks.InitPort.Alternatives.Integer
+port_proof Int.gcd_add_mul_right_right by_constructive_casts
+port_proof Int.gcd_dvd_natAbs_mul by_constructive_casts
+port_proof Int.gcd_ediv by_constructive_casts
+port_proof Int.gcd_eq_natAbs_left by_constructive_casts
+port_proof Int.gcd_eq_natAbs_right by_constructive_casts
+port_alternative_proof Int.gcd_le_left from OmegaChecks.InitPort.Alternatives.Integer
+port_alternative_proof Int.gcd_le_right from OmegaChecks.InitPort.Alternatives.Integer
+port_proof Int.gcd_left_eq_iff by_constructive_casts
+port_alternative_proof Int.gcd_ne_zero_left from OmegaChecks.InitPort.Alternatives.Integer.Division
+port_alternative_proof Int.gcd_ne_zero_right from OmegaChecks.InitPort.Alternatives.Integer.Division
+port_proof Int.gcd_one_left by_constructive_casts
+port_proof Int.gcd_one_right by_constructive_casts
+port_proof Int.gcd_pow_right_of_gcd_eq_one by_constructive_casts
+port_proof Int.gcd_zero_left by_constructive_casts
+port_proof Int.gcd_zero_right by_constructive_casts
+port_proof Int.lcm_dvd by_constructive_casts
+port_proof Int.lcm_dvd_mul_self_right_iff_dvd_mul by_constructive_casts
+port_proof Int.lcm_dvd_natAbs_mul by_constructive_casts
+port_proof Int.lcm_ediv by_constructive_casts
+port_proof Int.lcm_eq_natAbs_left by_constructive_casts
+port_proof Int.lcm_eq_natAbs_right by_constructive_casts
+port_proof Int.lcm_mul_left_dvd_mul_lcm by_constructive_casts
+port_proof Int.lcm_one_left by_constructive_casts
+port_proof Int.lcm_one_right by_constructive_casts
+port_proof Int.lcm_pos by_constructive_casts
+port_proof Int.lcm_zero_left by_constructive_casts
+port_proof Int.lcm_zero_right by_constructive_casts
+port_proof Int.le_lcm_left by_constructive_casts
+port_proof Int.le_lcm_right by_constructive_casts
+port_proof Int.gcd_dvd_mul by_constructive_casts
+port_proof Int.lcm_dvd_mul by_constructive_casts
+port_proof Int.coe_lcm_dvd_iff by_constructive_casts
+port_proof Int.dvd_coe_gcd_iff by_constructive_casts
+port_alternative_proof Int.ediv_gcd_ne_zero_of_ne_zero_left from OmegaChecks.InitPort.Alternatives.Integer.Division
+port_proof Int.gcd_eq_left by_constructive_casts
+port_proof Int.gcd_eq_right_iff_dvd by_constructive_casts
+port_proof Int.lcm_eq_left by_constructive_casts
+port_proof Int.lcm_eq_right_iff_dvd by_constructive_casts
+port_definition Int.dvdProdDvdOfDvdProd with_native_code keeping_private_names with_pinned_visibility
+port_proof Int.ediv_gcd_ne_zero_if_ne_zero_right by_constructive_casts
+port_proof Int.gcd_add_mul_left_right by_constructive_casts
+port_proof Int.gcd_add_mul_right_left by_constructive_casts
+port_proof Int.gcd_add_self_right by_constructive_casts
+port_proof Int.gcd_ediv_gcd_ediv_gcd_of_ne_zero_left by_constructive_casts
+port_proof Int.gcd_ediv_gcd_ediv_gcd_of_ne_zero_right by_constructive_casts
+port_proof Int.gcd_eq_iff by_constructive_casts
+port_proof Int.gcd_mul_right_add_right by_constructive_casts
+port_proof Int.lcm_eq_iff by_constructive_casts
+port_proof Int.lcm_eq_one_iff by_constructive_casts
+port_proof Int.lcm_eq_zero_iff by_constructive_casts
+port_proof Int.pow_gcd_pow_of_gcd_eq_one by_constructive_casts
+port_proof Int.gcd_eq_one_iff by_constructive_casts
+port_proof Int.lcm_pos_iff by_constructive_casts
+port_proof Int.dvd_gcd_iff by_constructive_casts
+port_proof Int.gcd_eq_right by_constructive_casts
+port_proof Int.lcm_dvd_iff by_constructive_casts
+port_proof Int.lcm_eq_right by_constructive_casts
+port_proof Int.dvd_mul by_constructive_casts
+port_proof Int.gcd_add_mul_left_left by_constructive_casts
+port_proof Int.gcd_add_right_right_of_dvd by_constructive_casts
+port_proof Int.gcd_add_self_left by_constructive_casts
+port_proof Int.gcd_ediv_gcd_ediv_gcd by_constructive_casts
+port_proof Int.gcd_mul_left_add_right by_constructive_casts
+port_proof Int.gcd_mul_right_add_left by_constructive_casts
+port_proof Int.gcd_self_add_right by_constructive_casts
+port_proof Int.gcd_add_left_right_of_dvd by_constructive_casts
+port_proof Int.gcd_add_right_left_of_dvd by_constructive_casts
+port_proof Int.gcd_mul_left_add_left by_constructive_casts
+port_proof Int.gcd_self_add_left by_constructive_casts
+port_proof Int.gcd_sub_mul_right_right by_constructive_casts
+port_proof Int.gcd_add_left_left_of_dvd by_constructive_casts
+port_proof Int.gcd_mul_left_sub_right by_constructive_casts
+port_proof Int.gcd_mul_right_sub_right by_constructive_casts
+port_proof Int.gcd_sub_mul_left_right by_constructive_casts
+port_proof Int.gcd_sub_mul_right_left by_constructive_casts
+port_proof Int.gcd_sub_self_right by_constructive_casts
+port_proof Int.gcd_mul_left_sub_left by_constructive_casts
+port_proof Int.gcd_mul_right_sub_left by_constructive_casts
+port_proof Int.gcd_self_sub_right by_constructive_casts
+port_proof Int.gcd_sub_left_right_of_dvd by_constructive_casts
+port_proof Int.gcd_sub_mul_left_left by_constructive_casts
+port_proof Int.gcd_sub_right_right_of_dvd by_constructive_casts
+port_proof Int.gcd_sub_self_left by_constructive_casts
+port_proof Int.gcd_self_sub_left by_constructive_casts
+port_proof Int.gcd_sub_left_left_of_dvd by_constructive_casts
+port_proof Int.gcd_sub_right_left_of_dvd by_constructive_casts
+
+port_deprecation Int.ediv_gcd_ne_zero_if_ne_zero_right
+
+port_norm_cast_elim Omega.Int.gcd_natCast_natCast
+port_norm_cast_elim Omega.Int.lcm_natCast_natCast
+
+attribute [simp] Omega.Int.one_gcd Omega.Int.gcd_one Omega.Int.zero_gcd Omega.Int.gcd_zero
+  Omega.Int.gcd_self Omega.Int.neg_gcd Omega.Int.gcd_neg Omega.Int.gcd_natCast_natCast
+  Omega.Int.gcd_mul_left_left Omega.Int.gcd_mul_left_right Omega.Int.gcd_mul_right_left
+  Omega.Int.gcd_mul_right_right Omega.Int.gcd_gcd_self_right_left Omega.Int.gcd_gcd_self_right_right
+  Omega.Int.gcd_gcd_self_left_right Omega.Int.gcd_gcd_self_left_left Omega.Int.gcd_add_mul_right_right
+  Omega.Int.gcd_add_mul_left_right Omega.Int.gcd_mul_right_add_right Omega.Int.gcd_mul_left_add_right
+  Omega.Int.gcd_add_mul_right_left Omega.Int.gcd_add_mul_left_left Omega.Int.gcd_mul_right_add_left
+  Omega.Int.gcd_mul_left_add_left Omega.Int.gcd_add_self_right Omega.Int.gcd_self_add_right
+  Omega.Int.gcd_add_self_left Omega.Int.gcd_self_add_left Omega.Int.gcd_add_left_left_of_dvd
+  Omega.Int.gcd_add_right_left_of_dvd Omega.Int.gcd_add_left_right_of_dvd
+  Omega.Int.gcd_add_right_right_of_dvd Omega.Int.gcd_sub_mul_right_right Omega.Int.gcd_sub_mul_left_right
+  Omega.Int.gcd_mul_right_sub_right Omega.Int.gcd_mul_left_sub_right Omega.Int.gcd_sub_mul_right_left
+  Omega.Int.gcd_sub_mul_left_left Omega.Int.gcd_mul_right_sub_left Omega.Int.gcd_mul_left_sub_left
+  Omega.Int.gcd_sub_self_right Omega.Int.gcd_self_sub_right Omega.Int.gcd_sub_self_left
+  Omega.Int.gcd_self_sub_left Omega.Int.gcd_sub_left_left_of_dvd Omega.Int.gcd_sub_right_left_of_dvd
+  Omega.Int.gcd_sub_left_right_of_dvd Omega.Int.gcd_sub_right_right_of_dvd Omega.Int.gcd_mul_lcm
+  Omega.Int.lcm_mul_gcd Omega.Int.one_lcm Omega.Int.lcm_one Omega.Int.zero_lcm Omega.Int.lcm_zero
+  Omega.Int.lcm_self Omega.Int.neg_lcm Omega.Int.lcm_neg Omega.Int.lcm_natCast_natCast
+  Omega.Int.lcm_mul_left_left Omega.Int.lcm_mul_left_right Omega.Int.lcm_mul_right_left
+  Omega.Int.lcm_mul_right_right Omega.Int.lcm_lcm_self_right_left Omega.Int.lcm_lcm_self_right_right
+  Omega.Int.lcm_lcm_self_left_right Omega.Int.lcm_lcm_self_left_left
+
+/- The pinned simplifier preprocesses these theorems into equalities of propositions:
+Int.gcd_eq_zero_iff, Int.gcd_pos_iff, Int.lcm_dvd_natAbs_mul, Int.gcd_dvd_natAbs_mul,
+Int.lcm_dvd_mul, Int.gcd_dvd_mul, Int.lcm_eq_zero_iff, Int.lcm_pos_iff, Int.lcm_eq_one_iff.
+Their generated rewrite proofs use propext. The original theorems are available directly. -/

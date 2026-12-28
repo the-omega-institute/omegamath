@@ -2,8 +2,8 @@
 
 extern lean_obj_res omega_type_name_round_trip(lean_obj_arg);
 extern lean_obj_res omega_type_name_nested(lean_obj_arg);
-extern lean_obj_res l_Omega_TypeName_mk(lean_obj_arg, b_lean_obj_arg);
-extern lean_obj_res l___private_OmegaInit_Dynamic_0__Omega_TypeName_typeNameImpl(lean_obj_arg, b_lean_obj_arg);
+extern lean_obj_res OMEGA_TYPE_NAME_MK(lean_obj_arg, b_lean_obj_arg);
+extern lean_obj_res OMEGA_TYPE_NAME_READ(lean_obj_arg, b_lean_obj_arg);
 extern lean_obj_res runtime_initialize_TypeNameConsumer(uint8_t builtin);
 
 int main(void) {
@@ -17,8 +17,8 @@ int main(void) {
         lean_object *result = omega_type_name_round_trip(name);
         if (result != name) return 2;
         lean_dec(result);
-        lean_object *instance = l_Omega_TypeName_mk(lean_box(0), name);
-        result = l___private_OmegaInit_Dynamic_0__Omega_TypeName_typeNameImpl(lean_box(0), instance);
+        lean_object *instance = OMEGA_TYPE_NAME_MK(lean_box(0), name);
+        result = OMEGA_TYPE_NAME_READ(lean_box(0), instance);
         if (result != name) return 3;
         lean_dec(result);
         lean_dec(instance);

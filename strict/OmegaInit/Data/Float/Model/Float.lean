@@ -1,0 +1,111 @@
+/-
+Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Julia M. Himmel
+-/
+module
+
+prelude
+public import OmegaInit.Data.Float.Model.Format.Valid
+public import OmegaInit.Data.Float.Model.Unpacked.Pack.Lemmas
+public import OmegaInit.Data.Float.Model.Unpacked.Operations
+public import OmegaInit.Data.Order.Factories
+import OmegaInit.SizeOf
+
+port_native_records Float.Model
+private theorem validPacked (f : Omega.Float.Model.UnpackedFloat) :
+    Omega.Float.Model.Format.binary64.Valid (Omega.Float.Model.UnpackedFloat.pack Omega.Float.Model.Format.binary64 f) :=
+  @Omega.Float.Model.UnpackedFloat.valid_pack Omega.Float.Model.Format.binary64 f
+
+port_proof Float.Model.pack._proof_1 using validPacked
+port_definition Float.Model.ctorIdx keeping_private_names with_pinned_visibility
+port_definition Float.Model.unpack with_native_code keeping_private_names with_pinned_visibility
+port_definition Float.Model.pack with_native_code keeping_private_names with_pinned_visibility
+port_definition Float.Model.toUInt8 with_native_code keeping_private_names with_pinned_visibility
+port_definition Float.Model.toUInt64 with_native_code keeping_private_names with_pinned_visibility
+port_definition Float.Model.isInf with_native_code keeping_private_names with_pinned_visibility
+port_definition Float.Model.compare with_native_code keeping_private_names with_pinned_visibility
+port_definition Float.Model.toISize with_native_code keeping_private_names with_pinned_visibility
+port_definition Float.Model.isNaN with_native_code keeping_private_names with_pinned_visibility
+port_definition Float.Model.le with_native_code keeping_private_names with_pinned_visibility
+port_definition Float.Model.beq with_native_code keeping_private_names with_pinned_visibility
+port_definition Float.Model.lt with_native_code keeping_private_names with_pinned_visibility
+port_definition Float.Model.toUInt16 with_native_code keeping_private_names with_pinned_visibility
+port_definition Float.Model.toInt16 with_native_code keeping_private_names with_pinned_visibility
+port_definition Float.Model.toUInt32 with_native_code keeping_private_names with_pinned_visibility
+port_definition Float.Model.toInt64 with_native_code keeping_private_names with_pinned_visibility
+port_definition Float.Model.isFinite with_native_code keeping_private_names with_pinned_visibility
+port_definition Float.Model.toUSize with_native_code keeping_private_names with_pinned_visibility
+port_definition Float.Model.toInt32 with_native_code keeping_private_names with_pinned_visibility
+port_definition Float.Model.toInt8 with_native_code keeping_private_names with_pinned_visibility
+port_definition Float.Model._sizeOf_1 keeping_private_names with_pinned_visibility
+port_definition Float.Model.ofInt with_native_code keeping_private_names with_pinned_visibility
+port_definition Float.Model.ofUInt32 with_native_code keeping_private_names with_pinned_visibility
+port_definition Float.Model.ofUInt64 with_native_code keeping_private_names with_pinned_visibility
+port_definition Float.Model.fma with_native_code keeping_private_names with_pinned_visibility
+port_definition Float.Model.ofInt8 with_native_code keeping_private_names with_pinned_visibility
+port_definition Float.Model.ofUSize with_native_code keeping_private_names with_pinned_visibility
+port_definition Float.Model.ofNat with_native_code keeping_private_names with_pinned_visibility
+port_definition Float.Model.inf with_native_code keeping_private_names with_pinned_visibility
+port_definition Float.Model.ofUInt8 with_native_code keeping_private_names with_pinned_visibility
+port_definition Float.Model.ofInt64 with_native_code keeping_private_names with_pinned_visibility
+port_definition Float.Model.abs with_native_code keeping_private_names with_pinned_visibility
+port_definition Float.Model.sub with_native_code keeping_private_names with_pinned_visibility
+port_definition Float.Model.ofInt16 with_native_code keeping_private_names with_pinned_visibility
+port_definition Float.Model.ofScientific with_native_code keeping_private_names with_pinned_visibility
+port_definition Float.Model.ofInt32 with_native_code keeping_private_names with_pinned_visibility
+port_definition Float.Model.ofBits with_native_code keeping_private_names with_pinned_visibility
+port_definition Float.Model.sqrt with_native_code keeping_private_names with_pinned_visibility
+port_definition Float.Model.ofUInt16 with_native_code keeping_private_names with_pinned_visibility
+port_definition Float.Model.mul with_native_code keeping_private_names with_pinned_visibility
+port_definition Float.Model.div with_native_code keeping_private_names with_pinned_visibility
+port_definition Float.Model.nan with_native_code keeping_private_names with_pinned_visibility
+port_definition Float.Model.neg with_native_code keeping_private_names with_pinned_visibility
+port_definition Float.Model.add with_native_code keeping_private_names with_pinned_visibility
+port_definition Float.Model.ofISize with_native_code keeping_private_names with_pinned_visibility
+port_definition Float.Model.instLE with_native_code keeping_private_names with_pinned_visibility
+port_definition Float.Model.instBEq with_native_code keeping_private_names with_pinned_visibility
+port_definition Float.Model.instLT with_native_code keeping_private_names with_pinned_visibility
+port_definition Float.Model._sizeOf_inst keeping_private_names with_pinned_visibility
+port_definition Float.Model.noConfusionType keeping_private_names with_pinned_visibility
+port_definition Float.instDecidableEqModel.decEq.match_1 with_native_code keeping_private_names with_pinned_visibility
+port_definition Float.Model.instInhabited with_native_code keeping_private_names with_pinned_visibility
+port_definition Float.Model.instSub with_native_code keeping_private_names with_pinned_visibility
+port_definition Float.Model.instMul with_native_code keeping_private_names with_pinned_visibility
+port_definition Float.Model.instDiv with_native_code keeping_private_names with_pinned_visibility
+port_definition Float.Model.instNeg with_native_code keeping_private_names with_pinned_visibility
+port_definition Float.Model.instAdd with_native_code keeping_private_names with_pinned_visibility
+port_definition Float.Model.instDecidableLE with_native_code keeping_private_names with_pinned_visibility
+port_definition Float.Model.instDecidableLT with_native_code keeping_private_names with_pinned_visibility
+port_definition Float.Model.noConfusion keeping_private_names with_pinned_visibility
+port_definition Float.Model.instMin with_native_code keeping_private_names with_pinned_visibility
+port_definition Float.Model.instMax with_native_code keeping_private_names with_pinned_visibility
+port_definition Float.Model.mk.noConfusion keeping_private_names with_pinned_visibility
+
+port_proof Float.instDecidableEqModel.decEq._proof_1 by_constructive_casts
+port_proof Float.instDecidableEqModel.decEq._proof_3 by_constructive_casts
+port_proof Float.instDecidableEqModel.decEq._proof_2 by_constructive_casts
+port_proof Float.Model.mk.inj by_constructive_casts
+port_proof Float.Model.mk.sizeOf_spec by_constructive_casts
+
+port_definition Float.instDecidableEqModel.decEq with_native_code keeping_private_names with_pinned_visibility
+port_definition Float.instDecidableEqModel with_native_code keeping_private_names with_pinned_visibility
+
+attribute [instance] Omega.Float.instDecidableEqModel
+attribute [instance] Omega.Float.Model.instAdd
+attribute [instance] Omega.Float.Model.instSub
+attribute [instance] Omega.Float.Model.instMul
+attribute [instance] Omega.Float.Model.instDiv
+attribute [instance] Omega.Float.Model.instNeg
+attribute [instance] Omega.Float.Model.instLE
+attribute [instance] Omega.Float.Model.instDecidableLE
+attribute [instance] Omega.Float.Model.instLT
+attribute [instance] Omega.Float.Model.instDecidableLT
+attribute [instance] Omega.Float.Model.instBEq
+attribute [instance] Omega.Float.Model.instMin
+attribute [instance] Omega.Float.Model.instMax
+attribute [instance] Omega.Float.Model.instInhabited
+
+/- Open: Float.Model.mk.injEq equates equality of packed models with
+equality of their bits as propositions. The pinned proof uses propext,
+and mk.inj recovers equality of the bit fields. -/

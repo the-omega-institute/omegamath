@@ -10,6 +10,9 @@ import all Init.Data.Iterators.Consumers.Total
 public import Init.Data.String.Lemmas.Iterate
 public import Init.Data.String.Lemmas.Pattern.Find.Char
 public import Init.Data.String.Lemmas.Pattern.Find.Pred
+public import OmegaChecks.InitPort.Alternatives.NameText
+import all OmegaChecks.InitPort.Alternatives.NameText
+import all Init.Data.ToString.Name
 import all Init.Data.String.Search
 import all Init.Data.String.Slice
 import all Init.Data.String.Pattern.Basic
@@ -25,6 +28,11 @@ import all Init.Data.String.Pattern.String
 /-! Pointwise agreement of finite slice operations with the official iterator operations. -/
 
 namespace OmegaChecks.Interface.Equations
+
+public theorem Lean.Name.escapePart (s : String) (force : Bool) :
+    OmegaChecks.InitPort.Alternatives.Lean.Name.escapePart s force = _root_.Lean.Name.escapePart s force := by
+  unfold OmegaChecks.InitPort.Alternatives.Lean.Name.escapePart _root_.Lean.Name.escapePart
+  rfl
 
 public theorem String.utf8EncodeCharFast (c : Char) :
     OmegaChecks.InitPort.Alternatives.String.utf8EncodeCharFast c = _root_.String.utf8EncodeCharFast c :=

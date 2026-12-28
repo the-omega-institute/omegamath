@@ -1,6 +1,7 @@
 module
 import all Init.Data.Vector.Basic
 import Init.Data.Vector.Lemmas
+import Init.Data.Vector.DecidableEq
 import Init.Data.Array.Attach
 
 /-! Reconstruct nested vectors from their arrays and the size of each member. -/
@@ -202,5 +203,188 @@ public theorem Array.flatten_eq_push_iff : type_of% @_root_.Array.flatten_eq_pus
 public theorem Array.push_eq_flatten_iff : type_of% @_root_.Array.push_eq_flatten_iff := by
   intros
   exact Eq.comm.trans _root_.Array.flatten_eq_push_iff
+
+public theorem List.getElem_append_left : type_of% @_root_.List.getElem_append_left := by
+  intro α i as bs hi h
+  induction as generalizing i with
+  | nil => exact False.elim (Nat.not_lt_zero _ hi)
+  | cons a as ih =>
+    cases i with
+    | zero => rfl
+    | succ i => exact ih (h := Nat.lt_of_succ_lt_succ h) (Nat.lt_of_succ_lt_succ hi)
+
+public theorem List.getElem_append_right : type_of% @_root_.List.getElem_append_right := by
+  intro α as bs i le hi
+  induction as generalizing i with
+  | nil => rfl
+  | cons x xs ih =>
+    cases i with
+    | zero => exact False.elim (Nat.not_succ_le_zero _ le)
+    | succ i =>
+      exact (ih (hi := Nat.lt_of_succ_lt_succ hi) (Nat.le_of_succ_le_succ le)).trans
+        (getElem_congr_idx (Nat.succ_sub_succ i xs.length).symm)
+
+private theorem foldedData (f : α → Array β) (xs : List α) (acc : Array β) :
+    (xs.foldl (fun ys x => ys ++ f x) acc).toList = acc.toList ++ xs.flatMap (fun x => (f x).toList) := by
+  induction xs generalizing acc with
+  | nil => exact (List.append_nil _).symm
+  | cons x xs ih =>
+    exact (ih (acc ++ f x)).trans
+      ((congrArg (· ++ xs.flatMap (fun x => (f x).toList)) _root_.Array.toList_append).trans
+        (List.append_assoc ..))
+
+private theorem rowLength (f : α → Vector β w) (xs : List α) :
+    (xs.flatMap (fun x => (f x).toList)).length = xs.length * w := by
+  induction xs with
+  | nil => exact (Nat.zero_mul _).symm
+  | cons a as ih =>
+    change ((f a).toList ++ as.flatMap _).length = as.length.succ * w
+    have width : (f a).toList.length = w := (f a).size_toArray
+    exact List.length_append.trans ((congrArg (· + _) width).trans
+      ((congrArg (w + ·) ih).trans ((Nat.add_comm ..).trans (Nat.succ_mul ..).symm)))
+
+private theorem dataAt (f : α → Vector β w) (xs : List α) (i : Nat)
+    (hi : i < xs.length * w) :
+    (xs.flatMap (fun x => (f x).toList))[i]'((rowLength f xs).symm ▸ hi) =
+      getElem (f (getElem xs (i / w) ((Nat.div_lt_iff_lt_mul (Nat.pos_of_lt_mul_left hi)).2 hi)))
+        (i % w) (Nat.mod_lt _ (Nat.pos_of_lt_mul_left hi)) := by
+  induction xs generalizing i with
+  | nil => exact False.elim (Nat.not_lt_zero _ ((Nat.zero_mul w) ▸ hi))
+  | cons a as ih =>
+    have width : (f a).toList.length = w := (f a).size_toArray
+    have row := (Nat.div_lt_iff_lt_mul (Nat.pos_of_lt_mul_left hi)).2 hi
+    by_cases small : i < w
+    · have inner : i < (f a).toList.length := width.symm ▸ small
+      exact (_root_.List.getElem_append_left inner).trans (by
+        apply getElem_congr _ (Nat.mod_eq_of_lt small).symm
+        apply congrArg (fun x => (f x).toList)
+        exact (getElem_congr_idx (c := a :: as) (w := row) (Nat.div_eq_of_lt small)).symm)
+    · have le := Nat.le_of_not_gt small
+      have drop : i - w < as.length * w := by
+        apply Nat.sub_lt_left_of_lt_add le
+        exact ((Nat.succ_mul as.length w).trans (Nat.add_comm ..)) ▸ hi
+      have quot : i / w = (i - w) / w + 1 :=
+        (congrArg (· / w) (Nat.sub_add_cancel le).symm).trans (Nat.add_div_right _ (Nat.pos_of_lt_mul_left hi))
+      have rem := Nat.mod_eq_sub_mod le
+      have front : (f a).toList.length ≤ i := width.symm ▸ le
+      refine (_root_.List.getElem_append_right front).trans ?_
+      refine (getElem_congr_idx (congrArg (i - ·) width)).trans ?_
+      refine (ih (i - w) drop).trans (getElem_congr (congrArg f ?_) rem.symm _)
+      exact (getElem_congr_idx (c := a :: as) (w := row) quot).symm
+
+
+private theorem flatMapData (f : α → Vector β w) (xs : Vector α n) :
+    (xs.flatMap f).toList = xs.toList.flatMap (fun x => (f x).toList) := by
+  change (xs.toArray.foldl (fun ys a => ys ++ (f a).toArray) #[]).toList = _
+  exact (congrArg _root_.Array.toList (_root_.Array.foldl_toList ..).symm).trans
+    (foldedData (fun a => (f a).toArray) xs.toList #[])
+
+private theorem flattenData (xs : Vector (Vector α w) n) :
+    xs.flatten.toList = xs.toList.flatMap (fun x => x.toList) := by
+  change ((xs.toArray.map _root_.Vector.toArray).foldl (· ++ ·) #[]).toList = _
+  rw [← _root_.Array.foldl_toList, _root_.Array.toList_map, List.foldl_map]
+  exact foldedData (fun a => a.toArray) xs.toList #[]
+
+public theorem Vector.getElem_flatMap : type_of% @_root_.Vector.getElem_flatMap := by
+  intro α n β m xs f i hi
+  rcases xs with ⟨⟨as⟩, rfl⟩
+  exact (getElem_congr_coll (flatMapData f (Vector.mk ⟨as⟩ rfl))).trans (dataAt f as i hi)
+
+public theorem Vector.getElem_flatten : type_of% @_root_.Vector.getElem_flatten := by
+  intro β m n xs i hi
+  rcases xs with ⟨⟨as⟩, rfl⟩
+  exact (getElem_congr_coll (flattenData (Vector.mk ⟨as⟩ rfl))).trans (dataAt id as i hi)
+
+public theorem Vector.getElem?_flatten : type_of% @_root_.Vector.getElem?_flatten := by
+  intro β m n xs i
+  change (if h : i < n * m then some (getElem xs.flatten i h) else none) = _
+  split <;> rename_i h
+  · exact congrArg some (_root_.Vector.getElem_flatten h)
+  · rfl
+
+public theorem Vector.getElem?_flatMap : type_of% @_root_.Vector.getElem?_flatMap := by
+  intro α n β m xs f i
+  change (if h : i < n * m then some (getElem (xs.flatMap f) i h) else none) = _
+  split <;> rename_i h
+  · exact congrArg some (_root_.Vector.getElem_flatMap h)
+  · rfl
+
+private theorem relatedPrefix {α : Type u} (xs ys : Array α) (sz : xs.size = ys.size)
+    (r : α → α → Bool) (i : Nat) (hi : i ≤ xs.size) :
+    _root_.Array.isEqvAux xs ys sz r i hi = true ↔ ∀ j (hj : j < i),
+      r (xs[j]'(Nat.lt_of_lt_of_le hj hi)) (ys[j]'(sz ▸ Nat.lt_of_lt_of_le hj hi)) = true := by
+  induction i with
+  | zero => exact ⟨fun _ j hj => False.elim (Nat.not_lt_zero j hj), fun _ => rfl⟩
+  | succ i ih =>
+    change (_ && _root_.Array.isEqvAux xs ys sz r i _) = true ↔ _
+    refine Bool.and_eq_true_iff.trans ⟨?_, ?_⟩
+    · rintro ⟨last, prev⟩ j hj
+      cases Nat.eq_or_lt_of_le (Nat.le_of_lt_succ hj) with
+      | inl e => cases e; exact last
+      | inr smaller => exact (ih _).mp prev j smaller
+    · intro all
+      exact ⟨all i (Nat.lt_succ_self i), (ih _).mpr (fun j hj => all j (Nat.lt_succ_of_lt hj))⟩
+
+public theorem Array.isEqv_iff_rel : type_of% @_root_.Array.isEqv_iff_rel := by
+  intro α xs ys r
+  unfold _root_.Array.isEqv
+  split
+  next same =>
+    exact (relatedPrefix xs ys same r xs.size (Nat.le_refl _)).trans
+      ⟨fun all => ⟨same, all⟩, fun ⟨_, all⟩ => all⟩
+  next different => exact ⟨(fun h => nomatch h), fun ⟨same, _⟩ => (different same).elim⟩
+
+public theorem Vector.isEqv_iff_rel : type_of% @_root_.Vector.isEqv_iff_rel := by
+  intro α n xs ys r
+  obtain ⟨xs, rfl⟩ := xs
+  obtain ⟨ys, sz⟩ := ys
+  exact relatedPrefix xs ys sz.symm r xs.size (Nat.le_refl _)
+
+public theorem Vector.isEqv_eq_decide : type_of% @_root_.Vector.isEqv_eq_decide := by
+  intro α n xs ys r
+  exact Bool.eq_iff_iff.mpr (_root_.Vector.isEqv_iff_rel.trans ⟨decide_eq_true, of_decide_eq_true⟩)
+
+public theorem Vector.mk_isEqv_mk : type_of% @_root_.Vector.mk_isEqv_mk := by
+  intro α n r xs ys hx hy
+  cases hx
+  symm
+  exact dite_eq_left hy.symm
+
+public theorem Vector.isEqv_toArray : type_of% @_root_.Vector.isEqv_toArray := by
+  intro α n r beq xs ys
+  obtain ⟨xs, rfl⟩ := xs
+  obtain ⟨ys, sz⟩ := ys
+  exact dite_eq_left sz.symm
+
+public theorem Vector.toArray_beq_toArray : type_of% @_root_.Vector.toArray_beq_toArray := by
+  intro α n beq xs ys
+  obtain ⟨xs, rfl⟩ := xs
+  obtain ⟨ys, sz⟩ := ys
+  exact dite_eq_left sz.symm
+
+private theorem vectorsEqual {α : Type u} {n : Nat} (xs ys : Vector α n)
+    (elements : ∀ i (h : i < n), xs[i] = ys[i]) : xs = ys := by
+  obtain ⟨xs, rfl⟩ := xs
+  obtain ⟨ys, sz⟩ := ys
+  exact _root_.Vector.toArray_inj.mp (_root_.Array.ext sz.symm fun i hi _ => elements i hi)
+
+public theorem Vector.eq_of_isEqv : type_of% @_root_.Vector.eq_of_isEqv := by
+  intro α n eq xs ys h
+  exact vectorsEqual xs ys fun i hi => of_decide_eq_true (_root_.Vector.isEqv_iff_rel.mp h i hi)
+
+public theorem Vector.isEqv_self_beq : type_of% @_root_.Vector.isEqv_self_beq := by
+  intro α n beq refl xs
+  exact _root_.Vector.isEqv_iff_rel.mpr (fun _ _ => refl.rfl)
+
+public theorem Vector.isEqv_self : type_of% @_root_.Vector.isEqv_self := by
+  intro α n eq xs
+  exact _root_.Vector.isEqv_iff_rel.mpr (fun _ _ => decide_eq_true rfl)
+
+public theorem Vector.instLawfulBEq : type_of% @_root_.Vector.instLawfulBEq := by
+  intro α n beq lawful
+  exact {
+    rfl := fun {xs} => @_root_.Vector.isEqv_self_beq α n beq (@LawfulBEq.toReflBEq α beq lawful) xs
+    eq_of_beq := fun {xs ys} h => vectorsEqual xs ys (fun i hi =>
+      lawful.eq_of_beq (_root_.Vector.isEqv_iff_rel.mp h i hi)) }
 
 end OmegaChecks.InitPort.Alternatives

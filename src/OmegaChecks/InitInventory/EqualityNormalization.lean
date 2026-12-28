@@ -1,12 +1,13 @@
 module
 public import Lean
+import all Init.SimpLemmas
 
 /-! Zero-axiom reductions of pinned Boolean, numeric and constructor equality rules. -/
 
 public section
 open Lean
 namespace OmegaChecks.InitBoundaries
-universe u
+universe u v w
 
 namespace OptionalIndex
 
@@ -46,6 +47,21 @@ theorem decidablePropExtOfIsSome (read : type_of% (@isSome_getElem?.{0,0,0})) :
   | isTrue hp => exact (decide_eq_true (eqv.mp hp)).symm
   | isFalse hp => exact (decide_eq_false (fun hq => hp (eqv.mpr hq))).symm
 
+/-- Lawful lookup reflects a decidable domain, so decidable propositional
+extensionality suffices to recover the pinned equality. -/
+theorem isSomeOfDecidablePropExt (ext : DecidablePropExt) :
+    type_of% (@isSome_getElem?.{u,v,w}) := by
+  intro cont idx elem dom ge lawful c i d
+  apply ext
+  rw [getElem?_def]
+  cases d with
+  | isTrue h => exact ⟨fun _ => h, fun _ => rfl⟩
+  | isFalse h => exact ⟨fun eq => Bool.noConfusion eq, fun hp => (h hp).elim⟩
+
+theorem isSomeIffDecidablePropExt :
+    (type_of% (@isSome_getElem?.{0,0,0})) ↔ DecidablePropExt :=
+  ⟨decidablePropExtOfIsSome, isSomeOfDecidablePropExt⟩
+
 end OptionalIndex
 
 namespace BooleanReflection
@@ -68,6 +84,17 @@ theorem mirrorOfNotFalse (rule : type_of% @Bool.not_eq_false') : Mirror :=
 theorem mirrorOfBEq (rule : type_of% @Bool.beq_to_eq) : Mirror :=
   ⟨(rule false false).symm, (rule true false).symm⟩
 
+/-- The two Boolean proposition equalities suffice for all rows of each pinned rule. -/
+theorem mirrorIffNotTrue : Mirror ↔ (type_of% @Bool.not_eq_true') :=
+  ⟨fun h b => by cases b <;> first | exact h.1.symm | exact h.2.symm, mirrorOfNotTrue⟩
+
+theorem mirrorIffNotFalse : Mirror ↔ (type_of% @Bool.not_eq_false') :=
+  ⟨fun h b => by cases b <;> first | exact h.1 | exact h.2, mirrorOfNotFalse⟩
+
+theorem mirrorIffBEq : Mirror ↔ (type_of% @Bool.beq_to_eq) :=
+  ⟨fun h a b => by cases a <;> cases b <;> first | rfl | exact h.1.symm | exact h.2.symm,
+    mirrorOfBEq⟩
+
 private theorem matched {b : Bool} (h : b = true) : ((b = true) = True) ↔ TrueBit := by
   cases h
   exact Iff.rfl
@@ -85,7 +112,7 @@ theorem extractSingleBit {out source : Bool} (read : out = true) (original : sou
   cases original
   exact law
 
-example : (type_of% @BitVec.getElem_of_getLsbD_eq_true) ↔ TrueBit := by
+theorem successfulBitIff : (type_of% @BitVec.getElem_of_getLsbD_eq_true) ↔ TrueBit := by
   constructor
   · intro rule
     exact successfulBitRead rfl (@rule 1 1#1 0 rfl)
@@ -98,6 +125,37 @@ example (rule : type_of% @BitVec.getElem_extractLsb'_eq_decide_getElem) : Single
     rfl
   · rfl
   · exact @rule 1 0 1 1#1 0 (by decide)
+
+/-- A bounded existential leaves a false bit false, and admits a true bit at every valid index. -/
+def BoundedBitReflection : Prop :=
+  (∀ i w : Nat, (false = true) = (∃ _ : i < w, false = true)) ∧
+  (∀ i w : Nat, i < w → (true = true) = (∃ _ : i < w, true = true))
+
+private theorem boundedBitAt (law : type_of% @BitVec.getElem_extractLsb'_eq_decide_getElem)
+    (x : BitVec w) (i : Nat) :
+    (x.getLsbD i = true) = (∃ _ : i < w, x.getLsbD i = true) := by
+  have first := @law w i 1 x 0 (Nat.zero_lt_succ 0)
+  rw [BitVec.getElem_extractLsb'] at first
+  exact first
+
+theorem extractIffBoundedBitReflection : (type_of% @BitVec.getElem_extractLsb'_eq_decide_getElem) ↔ BoundedBitReflection := by
+  constructor
+  · intro law
+    constructor
+    · intro i w
+      have zero := boundedBitAt law (0#w) i
+      rw [BitVec.getLsbD_zero] at zero
+      exact zero
+    · intro i w hi
+      have one := boundedBitAt law (BitVec.allOnes w) i
+      rw [BitVec.getLsbD_allOnes, decide_eq_true hi] at one
+      exact one
+  · rintro ⟨zero, one⟩ w start len x i hi
+    rw [BitVec.getElem_extractLsb']
+    change (x.getLsbD (start + i) = true) = (∃ _ : start + i < w, x.getLsbD (start + i) = true)
+    cases bit : x.getLsbD (start + i) with
+    | false => exact zero _ _
+    | true => exact one _ _ (BitVec.lt_of_getLsbD bit)
 
 private theorem mismatched {b : Bool} (h : ¬ b = true) : ((b = true) = False) ↔ FalseBit := by
   cases b with
@@ -237,6 +295,22 @@ theorem ofBooleanDecision (rule : type_of% @Lean.Sym.Bool.eq_eq_true) : TrueBit 
 theorem ofNegativeDecision (rule : type_of% @Lean.Sym.Bool.eq_eq_false) : FalseBit :=
   rule false true rfl
 
+/-- The two equal pairs exhaust successful Boolean equality tests. -/
+theorem positiveBooleanIff : (type_of% @Lean.Sym.Bool.eq_eq_true) ↔ TrueBit ∧ FalseEqualsFalse := by
+  constructor
+  · intro rule
+    exact ⟨rule true true rfl, rule false false rfl⟩
+  · rintro ⟨tt, ff⟩ a b h
+    cases a <;> cases b <;> first | exact ff | exact tt | cases h
+
+/-- Both orientations of the unequal pair occur among the failed tests. -/
+theorem negativeBooleanIff : (type_of% @Lean.Sym.Bool.eq_eq_false) ↔ FalseBit ∧ TrueEqualsFalse := by
+  constructor
+  · intro rule
+    exact ⟨rule false true rfl, rule true false rfl⟩
+  · rintro ⟨ft, tf⟩ a b h
+    cases a <;> cases b <;> first | exact ft | exact tf | cases h
+
 theorem swappedOfFalseLeft (rule : type_of% @Bool.false_eq) : Swapped := (rule true).symm
 
 theorem swappedOfTrueLeft (rule : type_of% @Bool.true_eq) : Swapped := rule false
@@ -255,6 +329,10 @@ run_cmd
     let some (_, lhs, rhs) := closed.value.eq? | throwError "{name} must be an equality"
     if Kernel.isDefEqGuarded env {} lhs rhs then
       throwError "the closed propositions in {name} must be definitionally distinct"
+
+def bitReadEquivalences : List (Name × Name × Name) := [
+  (``BitVec.getElem_of_getLsbD_eq_true, ``TrueBit, ``successfulBitIff),
+  (``BitVec.getElem_extractLsb'_eq_decide_getElem, ``BoundedBitReflection, ``extractIffBoundedBitReflection)]
 
 def witnesses : List (Name × (Name × Name)) := [
   (``eq_self, ``TrueBit, ``ofEqSelf),
@@ -288,6 +366,275 @@ def witnesses : List (Name × (Name × Name)) := [
   (``decide_eq_true_eq, ``OptionalIndex.DecidablePropExt, ``decidablePropExtOfReflection)]
 
 end BooleanReflection
+
+namespace StringComparison
+
+/-- Reflect either the positive or the negative answer for a decidable relation. -/
+def Reflection {α : Type} (r : α → α → Prop) [DecidableRel r] (answer : Bool) : Prop :=
+  ∀ a b, decide (r a b) = answer → r a b = (if answer then True else False)
+
+private theorem readback {α β : Type} (r : β → β → Prop) [DecidableRel r]
+    (decode : α → β) (encode : β → α) (roundtrip : ∀ xs, decode (encode xs) = xs)
+    (answer : Bool) : Reflection (fun a b => r (decode a) (decode b)) answer ↔ Reflection r answer := by
+  constructor
+  · intro onSource xs ys obs
+    have test : decide (r (decode (encode xs)) (decode (encode ys))) = answer := by
+      rwa [roundtrip, roundtrip]
+    have rule := onSource (encode xs) (encode ys) test
+    change r (decode (encode xs)) (decode (encode ys)) = _ at rule
+    rwa [roundtrip, roundtrip] at rule
+  · intro onList a b obs
+    exact onList (decode a) (decode b) obs
+
+/-- The strict comparison of strings uses the lexicographic order on their characters. -/
+def StrictTrue := Reflection (fun a b : List Char => a < b) true
+def StrictFalse := Reflection (fun a b : List Char => a < b) false
+
+/-- Non-strict string comparison negates the strict comparison in the opposite direction. -/
+def NonStrictTrue := Reflection (fun a b : List Char => ¬ b < a) true
+def NonStrictFalse := Reflection (fun a b : List Char => ¬ b < a) false
+
+theorem ltTrue : (type_of% @Lean.Sym.String.lt_eq_true) ↔ StrictTrue :=
+  readback (fun a b : List Char => a < b) String.toList String.ofList
+    (fun _ => String.toList_ofList) true
+
+theorem ltFalse : (type_of% @Lean.Sym.String.lt_eq_false) ↔ StrictFalse :=
+  readback (fun a b : List Char => a < b) String.toList String.ofList
+    (fun _ => String.toList_ofList) false
+
+theorem leTrue : (type_of% @Lean.Sym.String.le_eq_true) ↔ NonStrictTrue :=
+  readback (fun a b : List Char => ¬ b < a) String.toList String.ofList
+    (fun _ => String.toList_ofList) true
+
+theorem leFalse : (type_of% @Lean.Sym.String.le_eq_false) ↔ NonStrictFalse :=
+  readback (fun a b : List Char => ¬ b < a) String.toList String.ofList
+    (fun _ => String.toList_ofList) false
+
+def equivalences : List (Name × Name × Name) := [
+  (``Lean.Sym.String.lt_eq_true, ``StrictTrue, ``ltTrue),
+  (``Lean.Sym.String.lt_eq_false, ``StrictFalse, ``ltFalse),
+  (``Lean.Sym.String.le_eq_true, ``NonStrictTrue, ``leTrue),
+  (``Lean.Sym.String.le_eq_false, ``NonStrictFalse, ``leFalse)]
+
+end StringComparison
+
+namespace SymbolicComparison
+
+
+/-- The relation has the same proposition on equivalent observations and identifies
+one successful observation with True and one unsuccessful observation with False. -/
+def Boundary {ι : Type u} (r : ι → Prop) (pos neg : ι) : Prop :=
+  (∀ i j, (r i ↔ r j) → r i = r j) ∧ r pos = True ∧ r neg = False
+
+private def Pos {ι : Type u} (r : ι → Prop) [DecidablePred r] : Prop :=
+  ∀ i, decide (r i) = true → r i = True
+
+private def Neg {ι : Type u} (r : ι → Prop) [DecidablePred r] : Prop :=
+  ∀ i, decide (r i) = false → r i = False
+
+private theorem boundaryIff {ι : Type u} (r : ι → Prop) [DecidablePred r] (pos neg : ι)
+    (hp : r pos) (hn : ¬r neg) : Pos r ∧ Neg r ↔ Boundary r pos neg := by
+  constructor
+  · rintro ⟨yes, no⟩
+    refine ⟨?_, yes pos (decide_eq_true hp), no neg (decide_eq_false hn)⟩
+    intro i j eqv
+    cases d : decide (r i) with
+    | false => exact (no i d).trans (no j (decide_eq_false (fun h => of_decide_eq_false d (eqv.mpr h)))).symm
+    | true => exact (yes i d).trans (yes j (decide_eq_true (eqv.mp (of_decide_eq_true d)))).symm
+  · rintro ⟨cohere, yes, no⟩
+    constructor
+    · intro i h
+      exact (cohere i pos ⟨fun _ => hp, fun _ => of_decide_eq_true h⟩).trans yes
+    · intro i h
+      exact (cohere i neg ⟨fun hi => (of_decide_eq_false h hi).elim, fun hn' => (hn hn').elim⟩).trans no
+
+theorem binary {α : Type u} (r : α → α → Prop) [DecidableRel r] (x y z w : α)
+    (hp : r x y) (hn : ¬r z w) :
+    ((∀ a b, decide (r a b) = true → r a b = True) ∧
+     (∀ a b, decide (r a b) = false → r a b = False)) ↔
+    Boundary (fun t : α × α => r t.1 t.2) (x,y) (z,w) := by
+  apply Iff.trans _ (boundaryIff (fun t : α × α => r t.1 t.2) (x,y) (z,w) hp hn)
+  exact ⟨fun ⟨yes, no⟩ => ⟨fun (a,b) => yes a b, fun (a,b) => no a b⟩,
+         fun ⟨yes, no⟩ => ⟨fun a b => yes (a,b), fun a b => no (a,b)⟩⟩
+
+/-- Observations at distinct widths can be compared whenever both have the same truth value. -/
+theorem indexed {α : Nat → Type u} (r : {n : Nat} → α n → α n → Prop)
+    [d : ∀ n, DecidableRel (@r n)] (x y z w : α 2) (hp : r x y) (hn : ¬r z w) :
+    ((∀ {n} (a b : α n), decide (r a b) = true → r a b = True) ∧
+     (∀ {n} (a b : α n), decide (r a b) = false → r a b = False)) ↔
+    Boundary (fun t : (Σ n, α n × α n) => r t.2.1 t.2.2) ⟨2,x,y⟩ ⟨2,z,w⟩ := by
+  let obs := fun t : (Σ n, α n × α n) => r t.2.1 t.2.2
+  letI : DecidablePred obs := fun t => d t.1 t.2.1 t.2.2
+  apply Iff.trans _ (boundaryIff obs _ _ hp hn)
+  constructor
+  · rintro ⟨yes,no⟩
+    exact ⟨fun ⟨_,a,b⟩ => yes a b, fun ⟨_,a,b⟩ => no a b⟩
+  · rintro ⟨yes,no⟩
+    exact ⟨fun {n} a b => yes ⟨n,a,b⟩, fun {n} a b => no ⟨n,a,b⟩⟩
+
+/-- For equality, the whole positive rule reduces further to its diagonal by equality elimination. -/
+def Diagonal (α : Type u) : Prop := ∀ a : α, (a = a) = True
+
+theorem eqTrueIffDiagonal (α : Type u) [DecidableEq α] :
+    (∀ a b : α, decide (a = b) = true → (a = b) = True) ↔ Diagonal α := by
+  constructor
+  · exact fun rule a => rule a a (decide_eq_true rfl)
+  · intro diagonal a b h
+    cases of_decide_eq_true h
+    exact diagonal a
+
+abbrev ratZero : Rat := ⟨0, 1, by decide, rfl⟩
+
+abbrev ratOne : Rat := ⟨1, 1, by decide, rfl⟩
+
+abbrev finZero : Fin 2 := ⟨0, by decide⟩
+
+abbrev finOne : Fin 2 := ⟨1, by decide⟩
+
+local macro "compare_type " rule:ident yes:ident no:ident carrier:term:arg rel:term:arg
+    pos₁:term:arg pos₂:term:arg neg₁:term:arg neg₂:term:arg : command =>
+  `(theorem $rule : (type_of% @$yes) ∧ (type_of% @$no) ↔
+      Boundary (fun t : $carrier × $carrier => ($rel) t.1 t.2) ($pos₁,$pos₂) ($neg₁,$neg₂) :=
+    binary ($rel) $pos₁ $pos₂ $neg₁ $neg₂ (by decide) (by decide))
+
+local macro "compare_width " rule:ident yes:ident no:ident carrier:term:arg rel:term:arg
+    pos₁:term:arg pos₂:term:arg neg₁:term:arg neg₂:term:arg : command =>
+  `(theorem $rule : (type_of% @$yes) ∧ (type_of% @$no) ↔
+      Boundary (fun t : (Σ n, $carrier n × $carrier n) => ($rel) t.2.1 t.2.2)
+        ⟨2, $pos₁, $pos₂⟩ ⟨2, $neg₁, $neg₂⟩ :=
+    indexed (α := $carrier) (fun {n} (a b : $carrier n) => ($rel) a b)
+      $pos₁ $pos₂ $neg₁ $neg₂ (by decide) (by decide))
+
+compare_type natLt Lean.Sym.Nat.lt_eq_true Lean.Sym.Nat.lt_eq_false Nat (· < ·) 0 1 1 0
+compare_type intLt Lean.Sym.Int.lt_eq_true Lean.Sym.Int.lt_eq_false Int (· < ·) 0 1 1 0
+compare_type ratLt Lean.Sym.Rat.lt_eq_true Lean.Sym.Rat.lt_eq_false Rat (· < ·) ratZero ratOne ratOne ratZero
+compare_type int8Lt Lean.Sym.Int8.lt_eq_true Lean.Sym.Int8.lt_eq_false Int8 (· < ·) 0 1 1 0
+compare_type int16Lt Lean.Sym.Int16.lt_eq_true Lean.Sym.Int16.lt_eq_false Int16 (· < ·) 0 1 1 0
+compare_type int32Lt Lean.Sym.Int32.lt_eq_true Lean.Sym.Int32.lt_eq_false Int32 (· < ·) 0 1 1 0
+compare_type int64Lt Lean.Sym.Int64.lt_eq_true Lean.Sym.Int64.lt_eq_false Int64 (· < ·) 0 1 1 0
+compare_type uInt8Lt Lean.Sym.UInt8.lt_eq_true Lean.Sym.UInt8.lt_eq_false UInt8 (· < ·) 0 1 1 0
+compare_type uInt16Lt Lean.Sym.UInt16.lt_eq_true Lean.Sym.UInt16.lt_eq_false UInt16 (· < ·) 0 1 1 0
+compare_type uInt32Lt Lean.Sym.UInt32.lt_eq_true Lean.Sym.UInt32.lt_eq_false UInt32 (· < ·) 0 1 1 0
+compare_type uInt64Lt Lean.Sym.UInt64.lt_eq_true Lean.Sym.UInt64.lt_eq_false UInt64 (· < ·) 0 1 1 0
+compare_width finLt Lean.Sym.Fin.lt_eq_true Lean.Sym.Fin.lt_eq_false Fin (· < ·) finZero finOne finOne finZero
+compare_width bitVecLt Lean.Sym.BitVec.lt_eq_true Lean.Sym.BitVec.lt_eq_false BitVec (· < ·) 0 1 1 0
+compare_type charLt Lean.Sym.Char.lt_eq_true Lean.Sym.Char.lt_eq_false Char (· < ·) 'a' 'b' 'b' 'a'
+compare_type natLe Lean.Sym.Nat.le_eq_true Lean.Sym.Nat.le_eq_false Nat (· ≤ ·) 0 1 1 0
+compare_type intLe Lean.Sym.Int.le_eq_true Lean.Sym.Int.le_eq_false Int (· ≤ ·) 0 1 1 0
+compare_type ratLe Lean.Sym.Rat.le_eq_true Lean.Sym.Rat.le_eq_false Rat (· ≤ ·) ratZero ratOne ratOne ratZero
+compare_type int8Le Lean.Sym.Int8.le_eq_true Lean.Sym.Int8.le_eq_false Int8 (· ≤ ·) 0 1 1 0
+compare_type int16Le Lean.Sym.Int16.le_eq_true Lean.Sym.Int16.le_eq_false Int16 (· ≤ ·) 0 1 1 0
+compare_type int32Le Lean.Sym.Int32.le_eq_true Lean.Sym.Int32.le_eq_false Int32 (· ≤ ·) 0 1 1 0
+compare_type int64Le Lean.Sym.Int64.le_eq_true Lean.Sym.Int64.le_eq_false Int64 (· ≤ ·) 0 1 1 0
+compare_type uInt8Le Lean.Sym.UInt8.le_eq_true Lean.Sym.UInt8.le_eq_false UInt8 (· ≤ ·) 0 1 1 0
+compare_type uInt16Le Lean.Sym.UInt16.le_eq_true Lean.Sym.UInt16.le_eq_false UInt16 (· ≤ ·) 0 1 1 0
+compare_type uInt32Le Lean.Sym.UInt32.le_eq_true Lean.Sym.UInt32.le_eq_false UInt32 (· ≤ ·) 0 1 1 0
+compare_type uInt64Le Lean.Sym.UInt64.le_eq_true Lean.Sym.UInt64.le_eq_false UInt64 (· ≤ ·) 0 1 1 0
+compare_width finLe Lean.Sym.Fin.le_eq_true Lean.Sym.Fin.le_eq_false Fin (· ≤ ·) finZero finOne finOne finZero
+compare_width bitVecLe Lean.Sym.BitVec.le_eq_true Lean.Sym.BitVec.le_eq_false BitVec (· ≤ ·) 0 1 1 0
+compare_type charLe Lean.Sym.Char.le_eq_true Lean.Sym.Char.le_eq_false Char (· ≤ ·) 'a' 'b' 'b' 'a'
+compare_type boolEq Lean.Sym.Bool.eq_eq_true Lean.Sym.Bool.eq_eq_false Bool (· = ·) false false false true
+compare_type natEq Lean.Sym.Nat.eq_eq_true Lean.Sym.Nat.eq_eq_false Nat (· = ·) 0 0 0 1
+compare_type intEq Lean.Sym.Int.eq_eq_true Lean.Sym.Int.eq_eq_false Int (· = ·) 0 0 0 1
+compare_type ratEq Lean.Sym.Rat.eq_eq_true Lean.Sym.Rat.eq_eq_false Rat (· = ·) ratZero ratZero ratZero ratOne
+compare_type int8Eq Lean.Sym.Int8.eq_eq_true Lean.Sym.Int8.eq_eq_false Int8 (· = ·) 0 0 0 1
+compare_type int16Eq Lean.Sym.Int16.eq_eq_true Lean.Sym.Int16.eq_eq_false Int16 (· = ·) 0 0 0 1
+compare_type int32Eq Lean.Sym.Int32.eq_eq_true Lean.Sym.Int32.eq_eq_false Int32 (· = ·) 0 0 0 1
+compare_type int64Eq Lean.Sym.Int64.eq_eq_true Lean.Sym.Int64.eq_eq_false Int64 (· = ·) 0 0 0 1
+compare_type uInt8Eq Lean.Sym.UInt8.eq_eq_true Lean.Sym.UInt8.eq_eq_false UInt8 (· = ·) 0 0 0 1
+compare_type uInt16Eq Lean.Sym.UInt16.eq_eq_true Lean.Sym.UInt16.eq_eq_false UInt16 (· = ·) 0 0 0 1
+compare_type uInt32Eq Lean.Sym.UInt32.eq_eq_true Lean.Sym.UInt32.eq_eq_false UInt32 (· = ·) 0 0 0 1
+compare_type uInt64Eq Lean.Sym.UInt64.eq_eq_true Lean.Sym.UInt64.eq_eq_false UInt64 (· = ·) 0 0 0 1
+compare_width finEq Lean.Sym.Fin.eq_eq_true Lean.Sym.Fin.eq_eq_false Fin (· = ·) finZero finZero finZero finOne
+compare_width bitVecEq Lean.Sym.BitVec.eq_eq_true Lean.Sym.BitVec.eq_eq_false BitVec (· = ·) 0 0 0 1
+theorem stringEq (x y : String) (h : x ≠ y) :
+    (type_of% @Lean.Sym.String.eq_eq_true) ∧ (type_of% @Lean.Sym.String.eq_eq_false) ↔
+      Boundary (fun t : String × String => t.1 = t.2) (x,x) (x,y) :=
+  binary (· = ·) x x x y rfl h
+compare_type charEq Lean.Sym.Char.eq_eq_true Lean.Sym.Char.eq_eq_false Char (· = ·) 'a' 'a' 'a' 'b'
+
+
+/-- Abstract the decision procedure. Specializing this type at the pinned
+decision yields the two original divisibility rules, in their original order. -/
+abbrev DecisionRules {α : Type u} (r : α → α → Prop) (d : DecidableRel r) :=
+  (∀ a b, @decide (r a b) (d a b) = true → r a b = True) ∧
+  (∀ a b, @decide (r a b) (d a b) = false → r a b = False)
+
+theorem natDvd (d : DecidableRel fun a b : Nat => a ∣ b) :
+    DecisionRules (fun a b : Nat => a ∣ b) d ↔
+    Boundary (fun t : Nat × Nat => t.1 ∣ t.2) (1,0) (0,1) :=
+  @binary Nat (fun a b => a ∣ b) d 1 0 0 1 ⟨0, rfl⟩ (fun ⟨_, h⟩ => Nat.noConfusion (h.trans (Nat.zero_mul _)))
+
+theorem intDvd (d : DecidableRel fun a b : Int => a ∣ b) :
+    DecisionRules (fun a b : Int => a ∣ b) d ↔
+    Boundary (fun t : Int × Int => t.1 ∣ t.2) (1,0) (0,1) :=
+  @binary Int (fun a b => a ∣ b) d 1 0 0 1 ⟨0, rfl⟩ (by
+    rintro ⟨k, h⟩
+    have zero : (0 : Int) * k = 0 := by
+      cases k with
+      | ofNat n => exact congrArg Int.ofNat (Nat.zero_mul n)
+      | negSucc n => exact congrArg Int.negOfNat (Nat.zero_mul (n + 1))
+    exact Int.one_ne_zero (h.trans zero))
+
+example : ((type_of% @Lean.Sym.Nat.dvd_eq_true) ∧ (type_of% @Lean.Sym.Nat.dvd_eq_false)) =
+    DecisionRules (fun a b : Nat => a ∣ b) inferInstance := rfl
+example : ((type_of% @Lean.Sym.Int.dvd_eq_true) ∧ (type_of% @Lean.Sym.Int.dvd_eq_false)) =
+    DecisionRules (fun a b : Int => a ∣ b) inferInstance := rfl
+
+theorem orTrueIff : (type_of% @Lean.Sym.or_eq_true_left) ↔ (type_of% @true_or) := by
+  constructor
+  · exact fun rule b => rule True b rfl
+  · intro base a b h
+    cases h
+    exact base b
+
+theorem orFalseIff : (type_of% @Lean.Sym.or_eq_right) ↔ (type_of% @false_or) := by
+  constructor
+  · exact fun rule b => rule False b rfl
+  · intro base a b h
+    cases h
+    exact base b
+
+theorem andFalseIff : (type_of% @Lean.Sym.and_eq_false_left) ↔ (type_of% @false_and) := by
+  constructor
+  · exact fun rule b => rule False b rfl
+  · intro base a b h
+    cases h
+    exact base b
+
+theorem andTrueIff : (type_of% @Lean.Sym.and_eq_left) ↔ (type_of% @true_and) := by
+  constructor
+  · exact fun rule b => rule True b rfl
+  · intro base a b h
+    cases h
+    exact base b
+
+theorem notFalseIff : (type_of% @Lean.Sym.not_false_eq) ↔ (type_of% @not_false_eq_true) := Iff.rfl
+theorem notTrueIff : (type_of% @Lean.Sym.not_true_eq) ↔ (type_of% @not_true_eq_false) := Iff.rfl
+
+theorem neSelfIff (positive : type_of% @eq_self.{u}) :
+    (type_of% @Lean.Sym.ne_self.{u}) ↔ (type_of% @not_true_eq_false) := by
+  constructor
+  · intro rule
+    let a := PUnit.unit.{u}
+    exact (congrArg Not (positive a)).symm.trans (rule a)
+  · exact fun zero {α} a => (congrArg Not (positive a)).trans zero
+
+/-- Original-type equivalences and their proof roots for empty-kernel replay. -/
+def witnesses : List Name := [
+  ``natLt, ``intLt, ``ratLt, ``int8Lt, ``int16Lt,
+  ``int32Lt, ``int64Lt, ``uInt8Lt, ``uInt16Lt, ``uInt32Lt,
+  ``uInt64Lt, ``finLt, ``bitVecLt, ``charLt, ``natLe,
+  ``intLe, ``ratLe, ``int8Le, ``int16Le, ``int32Le,
+  ``int64Le, ``uInt8Le, ``uInt16Le, ``uInt32Le, ``uInt64Le,
+  ``finLe, ``bitVecLe, ``charLe, ``boolEq, ``natEq,
+  ``intEq, ``ratEq, ``int8Eq, ``int16Eq, ``int32Eq,
+  ``int64Eq, ``uInt8Eq, ``uInt16Eq, ``uInt32Eq, ``uInt64Eq,
+  ``finEq, ``bitVecEq, ``stringEq, ``charEq, ``eqTrueIffDiagonal,
+  ``natDvd, ``intDvd, ``orTrueIff, ``orFalseIff, ``andFalseIff,
+  ``andTrueIff, ``notFalseIff, ``notTrueIff, ``neSelfIff]
+
+end SymbolicComparison
 
 namespace NaturalComparison
 
@@ -421,6 +768,14 @@ theorem prefixEqualityOfCons (inject : type_of% @List.cons.injEq.{u}) : PrefixEq
       exact (inject a (as ++ xs) b (bs ++ ys)).trans
         (congrArg (fun r : Prop => a = b ∧ r) (ih bs xs ys (Nat.succ.inj eq)))
 
+/-- Adding one is the successor case, so the family of cancellations gives the pinned rule. -/
+theorem successorIffAddCancel : (type_of% @Nat.succ.injEq) ↔ AddCancel :=
+  ⟨addCancelOfSucc, fun cancel a b => cancel 1 a b⟩
+
+/-- Prefixes of length one recover exactly the two-field constructor comparison. -/
+theorem consIffPrefixEquality : (type_of% @List.cons.injEq.{u}) ↔ PrefixEquality.{u} :=
+  ⟨prefixEqualityOfCons, fun prefixes {_} x xs y ys => prefixes [x] [y] xs ys rfl⟩
+
 end ConstructorNormalization
 
 namespace ContainerEquality
@@ -462,17 +817,13 @@ theorem rightIff : (type_of% @List.append_cancel_right_eq.{u}) ↔ CommonLast.{u
       rw [← snocAppend xs a s, ← snocAppend ys a s]
       exact (ih (xs ++ [a]) (ys ++ [a])).trans (rule a xs ys)
 
-private theorem bitEq {b c : Bool} (h : (b = true) ↔ (c = true)) : b = c := by
-  cases b <;> cases c
-  · rfl
-  · cases h.mpr rfl
-  · cases h.mp rfl
-  · rfl
+private theorem bitEq {b c value : Bool} (h : (b = value) ↔ (c = value)) : b = c := by
+  cases value <;> cases b <;> cases c <;> first | rfl | cases h.mpr rfl | cases h.mp rfl
 
-private theorem coherent {b c : Bool} {p q : Prop} (hb : (b = true) = p)
-    (hc : (c = true) = q) (h : p ↔ q) : p = q := by
+private theorem coherent {b c value : Bool} {p q : Prop} (hb : (b = value) = p)
+    (hc : (c = value) = q) (h : p ↔ q) : p = q := by
   have eq := bitEq ((Iff.of_eq hb).trans (h.trans (Iff.of_eq hc.symm)))
-  exact hb.symm.trans ((congrArg (fun t : Bool => t = true) eq).trans hc)
+  exact hb.symm.trans ((congrArg (fun t : Bool => t = value) eq).trans hc)
 
 /-- Logically equivalent list equalities have equal proposition types across element types. -/
 def ListEquality : Prop := ∀ {α β : Type u} [BEq α] [LawfulBEq α] [BEq β] [LawfulBEq β]
@@ -554,6 +905,67 @@ theorem ofVector (rule : VectorRule.{u}) : VectorEquality.{u} := by
 
 example : (type_of% @Vector.isEqv_eq.{u}) = VectorRule.{u} := rfl
 
+private theorem vectorComparisonIff {α : Type u} {n : Nat} [BEq α] [LawfulBEq α]
+    (xs ys : Vector α n) : vectorComparison xs ys = true ↔ xs = ys := by
+  rcases xs with ⟨xs, rfl⟩
+  rcases ys with ⟨ys, size⟩
+  let r (a b : α) := a == b
+  have checkedPrefix (i : Nat) (hi : i ≤ xs.size) :
+      Array.isEqvAux xs ys size.symm r i hi = true ↔ ∀ j (hj : j < i),
+        (xs[j]'(Nat.lt_of_lt_of_le hj hi)) = (ys[j]'(size.symm ▸ Nat.lt_of_lt_of_le hj hi)) := by
+    induction i with
+    | zero => exact ⟨fun _ j hj => False.elim (Nat.not_lt_zero j hj), fun _ => rfl⟩
+    | succ i ih =>
+      have both (a b : Bool) : (a && b) = true ↔ a = true ∧ b = true := by
+        cases a with
+        | false => exact ⟨(fun h => nomatch h), (fun ⟨h, _⟩ => nomatch h)⟩
+        | true => exact ⟨fun h => ⟨rfl, h⟩, And.right⟩
+      refine (both _ _).trans ⟨?_, ?_⟩
+      · rintro ⟨last, prev⟩ j hj
+        rcases Nat.eq_or_lt_of_le (Nat.le_of_lt_succ hj) with eq | lt
+        · cases eq; exact eq_of_beq last
+        · exact (ih _).mp prev j lt
+      · intro agree
+        exact ⟨beq_iff_eq.mpr (agree i (Nat.lt_succ_self i)),
+          (ih _).mpr (fun j hj => agree j (Nat.lt_succ_of_lt hj))⟩
+  refine (checkedPrefix xs.size (Nat.le_refl _)).trans ⟨?_, ?_⟩
+  · intro agree
+    have same := Array.ext size.symm (fun j h _ => agree j h)
+    cases same
+    rfl
+  · intro h
+    have same := congrArg Vector.toArray h
+    change xs = ys at same
+    cases same
+    intro _ _
+    rfl
+
+/-- Coherence across lawful element types and the true and false tests on singleton vectors. -/
+def VectorComparisonNormalization : Prop :=
+  VectorEquality.{u} ∧
+    (true = true) = ((#v[none] : Vector (Option PUnit.{u+1}) 1) = #v[none]) ∧
+    (false = true) = ((#v[none] : Vector (Option PUnit.{u+1}) 1) = #v[some .unit])
+
+theorem vectorComparisonNormalizationIff : VectorRule.{u} ↔ VectorComparisonNormalization.{u} := by
+  constructor
+  · intro rule
+    exact ⟨ofVector rule, @rule (Option PUnit.{u+1}) 1 _ _ #v[none] #v[none],
+      @rule (Option PUnit.{u+1}) 1 _ _ #v[none] #v[some .unit]⟩
+  · rintro ⟨normalize, pos, neg⟩ α n _ _ xs ys
+    have iff := vectorComparisonIff xs ys
+    cases tested : vectorComparison xs ys with
+    | true =>
+      have same := iff.mp tested
+      exact pos.trans (normalize (#v[none] : Vector (Option PUnit.{u+1}) 1) #v[none] xs ys ⟨fun _ => same, fun _ => rfl⟩)
+    | false =>
+      have apart : xs ≠ ys := fun h => Bool.noConfusion (tested.symm.trans (iff.mpr h))
+      exact neg.trans (normalize (#v[none] : Vector (Option PUnit.{u+1}) 1) #v[some .unit] xs ys
+        ⟨(fun h => nomatch h), fun h => (apart h).elim⟩)
+
+run_cmd
+  unless (← collectAxioms ``vectorComparisonNormalizationIff).isEmpty do
+    throwError "the vector comparison equivalence depends on axioms"
+
 /-- Equivalent nonmembership propositions have equal types across lists. -/
 def ListAbsence : Prop := ∀ {α β : Type u} [BEq α] [LawfulBEq α] [BEq β] [LawfulBEq β]
     (a : α) (xs : List α) (b : β) (ys : List β), (a ∉ xs ↔ b ∉ ys) → (a ∉ xs) = (b ∉ ys)
@@ -583,10 +995,153 @@ def witnesses : List (Name × Name × Name) := [
   (``List.append_cancel_right_eq, ``CommonLast, ``rightIff),
   (``List.isEqv_eq, ``ListComparisonNormalization, ``listComparisonNormalizationIff),
   (``Array.isEqv_eq, ``ArrayEquality, ``ofArray),
-  (``Vector.isEqv_eq, ``VectorEquality, ``ofVector),
+  (``Vector.isEqv_eq, ``VectorComparisonNormalization, ``vectorComparisonNormalizationIff),
   (``List.isNone_idxOf?, ``ListAbsence, ``ofListSearch),
   (``Array.isNone_idxOf?, ``ArrayAbsence, ``ofArraySearch)]
 
 end ContainerEquality
+
+namespace IntegerComparison
+
+/-- Equivalent instances of the integer relation have equal proposition types. -/
+def Coherence (rel : Int → Int → Prop) : Prop :=
+  ∀ a b c d : Int, (rel a b ↔ rel c d) → rel a b = rel c d
+
+private theorem ofReflection {bit : Int → Int → Bool} {value : Bool} {rel : Int → Int → Prop}
+    (reflect : ∀ a b, (bit a b = value) = rel a b) : Coherence rel :=
+  fun a b c d h => ContainerEquality.coherent (reflect a b) (reflect c d) h
+
+abbrev Equality := Coherence (· = ·)
+abbrev Inequality := Coherence (· ≠ ·)
+abbrev LessEqual := Coherence (· ≤ ·)
+abbrev Less := Coherence (· < ·)
+abbrev NotLessEqual := Coherence (fun a b => ¬ a ≤ b)
+abbrev NotLess := Coherence (fun a b => ¬ a < b)
+
+theorem ofEq (rule : type_of% @Int.beq'_eq) : Equality := ofReflection rule
+theorem ofNe (rule : type_of% @Int.beq'_ne) : Inequality := ofReflection rule
+theorem ofLE (rule : type_of% @Int.ble'_eq_true) : LessEqual := ofReflection rule
+theorem ofLT (rule : type_of% @Int.blt'_eq_true) : Less := ofReflection rule
+theorem ofNotLE (rule : type_of% @Int.ble'_eq_false) : NotLessEqual := ofReflection rule
+theorem ofNotLT (rule : type_of% @Int.blt'_eq_false) : NotLess := ofReflection rule
+
+def witnesses : List (Name × Name × Name) := [
+  (``Int.beq'_eq, ``Equality, ``ofEq), (``Int.beq'_ne, ``Inequality, ``ofNe),
+  (``Int.ble'_eq_true, ``LessEqual, ``ofLE), (``Int.blt'_eq_true, ``Less, ``ofLT),
+  (``Int.ble'_eq_false, ``NotLessEqual, ``ofNotLE), (``Int.blt'_eq_false, ``NotLess, ``ofNotLT)]
+
+run_cmd
+  for (_, _, name) in witnesses do
+    unless (← collectAxioms name).isEmpty do throwError "integer comparison witness {name} uses axioms"
+
+end IntegerComparison
+
+namespace ArrowNormalization
+
+theorem trueArrowIff : (type_of% @Lean.true_arrow) ↔ (type_of% @true_implies) := ⟨id, id⟩
+
+theorem trueCongrLeftIff : (type_of% @Lean.true_arrow_congr_left) ↔ (type_of% @true_implies) := by
+  constructor
+  · exact fun rule q => rule True q rfl
+  · intro rule p q hp
+    cases hp
+    exact rule q
+
+theorem trueCongrRightIff : (type_of% @Lean.true_arrow_congr_right) ↔ (type_of% @true_implies) := by
+  constructor
+  · exact fun rule q => rule q q rfl
+  · exact fun rule q _ hq => (rule q).trans hq
+
+theorem trueCongrIff : (type_of% @Lean.true_arrow_congr) ↔ (type_of% @true_implies) := by
+  constructor
+  · exact fun rule q => rule True q q rfl rfl
+  · intro rule p q q' hp hq
+    cases hp
+    exact (rule q).trans hq
+
+theorem falseArrowIff : (type_of% @Lean.false_arrow) ↔ (type_of% @false_implies) := ⟨id, id⟩
+
+theorem falseCongrIff : (type_of% @Lean.false_arrow_congr) ↔ (type_of% @false_implies) := by
+  constructor
+  · exact fun rule q => rule False q rfl
+  · intro rule p q hp
+    cases hp
+    exact rule q
+
+theorem arrowTrueIff : (type_of% @Lean.arrow_true.{u}) ↔ (type_of% @implies_true.{u}) := ⟨id, id⟩
+
+theorem arrowTrueCongrIff : (type_of% @Lean.arrow_true_congr.{u}) ↔ (type_of% @implies_true.{u}) := by
+  constructor
+  · exact fun rule α => rule α True rfl
+  · intro rule α p hp
+    cases hp
+    exact rule α
+
+/-- With an empty domain, even pointwise equality between arbitrary fibers is vacuous. -/
+def EmptyDomainCongruence : Prop :=
+  ∀ (q : False → Prop), (∀ h, q h) = (¬ False)
+
+theorem forallFalseIff : (type_of% @forall_false) ↔ EmptyDomainCongruence ∧ (type_of% @not_false_eq_true) := by
+  constructor
+  · intro rule
+    exact ⟨fun q => (rule q).trans (rule (fun _ => False)).symm, rule (fun _ => False)⟩
+  · exact fun ⟨collapse, base⟩ q => (collapse q).trans base
+
+theorem propDomainIff : (type_of% @forall_prop_domain_congr) ↔ (type_of% @forall_congr.{0}) := by
+  constructor
+  · intro rule α p q h
+    exact @rule α α p q rfl h
+  · intro rule p₁ p₂ q₁ q₂ h₁ h₂
+    cases h₁
+    exact rule h₂
+
+theorem propFiberIff : (type_of% @pi_congr.{u,0}) ↔ (type_of% @forall_congr.{u}) := by
+  constructor <;> intro rule _ _ _ h <;> exact rule h
+
+theorem dependentOfPropDomain (rule : type_of% @forall_prop_domain_congr) :
+    type_of% @implies_dep_congr_ctx := by
+  intro p₁ p₂ q₁ h₁ q₂ h₂
+  exact @rule p₁ p₂ (fun _ => q₁) q₂ h₁ h₂
+
+theorem contextualOfDependent (rule : type_of% @implies_dep_congr_ctx) :
+    type_of% @implies_congr_ctx := by
+  intro p₁ p₂ q₁ q₂ h₁ h₂
+  exact @rule p₁ p₂ q₁ h₁ (fun _ => q₂) h₂
+
+theorem emptyOfDependent (rule : type_of% @implies_dep_congr_ctx) : EmptyDomainCongruence :=
+  fun q => (@rule False False False rfl q (fun h => h.elim)).symm
+
+/-- An inhabitant supplies a fiber equality; proof irrelevance makes its index
+definitionally equal to every other proof of the antecedent. -/
+theorem dependentOfInhabited {p₁ p₂ q₁ : Prop} {q₂ : p₂ → Prop} (h₁ : p₁ = p₂)
+    (h₂ : ∀ h, q₁ = q₂ h) (hp : p₂) : (p₁ → q₁) = ((h : p₂) → q₂ h) := by
+  cases h₁
+  exact congrArg (fun q => p₁ → q) (h₂ hp)
+
+/-- All constant families over False have the same universally quantified proposition. -/
+def EmptyArrowCongruence : Prop := ∀ p : Prop, (False → p) = (¬ False)
+
+theorem emptyOfContextual (rule : type_of% @implies_congr_ctx) : EmptyArrowCongruence :=
+  fun p => @rule False False p False rfl (fun h => h.elim)
+
+theorem falseImpliesIff : (type_of% @false_implies) ↔ EmptyArrowCongruence ∧ (type_of% @not_false_eq_true) := by
+  constructor
+  · intro rule
+    exact ⟨fun p => (rule p).trans (rule False).symm, rule False⟩
+  · exact fun ⟨collapse, base⟩ p => (collapse p).trans base
+
+def witnesses : List (Name × Name × Name) := [
+  (``Lean.true_arrow, ``true_implies, ``trueArrowIff),
+  (``Lean.true_arrow_congr_left, ``true_implies, ``trueCongrLeftIff),
+  (``Lean.true_arrow_congr_right, ``true_implies, ``trueCongrRightIff),
+  (``Lean.true_arrow_congr, ``true_implies, ``trueCongrIff),
+  (``Lean.false_arrow, ``false_implies, ``falseArrowIff),
+  (``Lean.false_arrow_congr, ``false_implies, ``falseCongrIff),
+  (``Lean.arrow_true, ``implies_true, ``arrowTrueIff),
+  (``Lean.arrow_true_congr, ``implies_true, ``arrowTrueCongrIff),
+  (``implies_dep_congr_ctx, ``EmptyDomainCongruence, ``emptyOfDependent),
+  (``implies_congr_ctx, ``EmptyArrowCongruence, ``emptyOfContextual)]
+
+end ArrowNormalization
 
 end OmegaChecks.InitBoundaries

@@ -33,15 +33,24 @@ end
 
 open Lean Meta
 
+/-- The owner and private import view are fixed. Reuse the expanded rule only
+while resolving modules through the same search path. -/
+private initialize cachedRule : IO.Ref (Option (System.SearchPath × ConstantInfo)) ← IO.mkRef none
+
 /-- Keep the constructive proof closed when it is copied into the empty kernel. -/
 public def loadRule : IO ConstantInfo := do
+  let path ← searchPathRef.get
+  if let some (previous, rule) ← cachedRule.get then
+    if previous == path then return rule
   let owner := `OmegaChecks.InitCompiler.Recursion
   let env ← importModules #[{module := owner}] {} (level := .private)
   let some (.thmInfo ci) := env.find? (owner ++ `fixPointwise) | throw <| IO.userError "missing fixed point proof"
   let expand := fun n => isPrivateName n && env.getModuleIdxFor? n == env.getModuleIdx? owner
   let expandTerm (e : Expr) := (Meta.deltaExpand e expand (allowOpaque := true)).toIO'
     {fileName := "<fixed point proof>", fileMap := default} {env}
-  return .thmInfo {ci with value := ← expandTerm ci.value, type := ← expandTerm ci.type}
+  let rule := ConstantInfo.thmInfo {ci with value := ← expandTerm ci.value, type := ← expandTerm ci.type}
+  cachedRule.set (some (path, rule))
+  return rule
 
 private partial def solveBranch (g : MVarId) (agree : FVarId) (depth : Nat) : MetaM Unit := g.withContext do
   if (← observing? g.refl).isSome then return

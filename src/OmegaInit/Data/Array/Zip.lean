@@ -1,0 +1,13 @@
+module
+public import Init.Data.Array.Zip
+public import OmegaInit.Control.Lawful
+public import OmegaInit.Data.Function
+
+/-! Namespace aliases to the pinned public interface. -/
+public section
+namespace Omega
+export _root_ (Array.getElem?_zipWith.match_1 Array.getElem?_zipWithAll.match_1)
+end Omega
+namespace Omega.Array
+export _root_.Array (extract_zipWith getElem?_zipWith getElem?_zipWith' getElem?_zipWithAll getElem?_zipWith_eq_some getElem?_zip_eq_some getElem_zip lt_size_left_of_zip lt_size_left_of_zipWith lt_size_right_of_zip lt_size_right_of_zipWith map_fst_zip map_prod_left_eq_zip map_prod_right_eq_zip map_snd_zip map_uncurry_zip_eq_zipWith map_zipWith map_zipWithAll map_zip_eq_zipWith of_mem_zip reverse_zipWith take_zipWith unzip_eq_map unzip_replicate unzip_zip unzip_zip_left unzip_zip_right zipWithAll_map zipWithAll_map_left zipWithAll_map_right zipWithAll_replicate zipWithM_eq_mapM_id_zipWith zipWith_append zipWith_comm zipWith_comm_of_comm zipWith_eq_append_iff zipWith_eq_empty_iff zipWith_eq_zipWith_take_min zipWith_foldl_eq_zip_foldl zipWith_foldr_eq_zip_foldr zipWith_map zipWith_map_left zipWith_map_right zipWith_replicate zipWith_self zip_append zip_eq_append_iff zip_eq_empty_iff zip_eq_zipWith zip_eq_zip_take_min zip_map zip_map' zip_map_left zip_map_right zip_of_prod zip_replicate zip_unzip)
+end Omega.Array

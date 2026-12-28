@@ -290,6 +290,31 @@ theorem weakEqualityOfLexTotal (law : type_of% @List.not_lex_total.{u}) : WeakEq
   · exact Or.inl fun eq => denied ((Subtype.ext eq : x = y) ▸ List.Lex.cons (a := x) List.Lex.nil)
   · exact Or.inr fun ne => denied (List.Lex.rel ⟨endpointsForward a b, fun g => ne (eqOfReverse g)⟩)
 
+/-- Weak equality cases suffice to lift the given comparison to two lists. When the heads
+are double-negated equal, irreflexivity rules out both strict head comparisons. -/
+theorem lexTotalAt {α : Type u} (weak : ∀ a b : α, a ≠ b ∨ ¬¬a = b)
+    {r : α → α → Prop} (compare : ∀ a b, ¬ r a b ∨ ¬ r b a) (xs ys : List α) :
+    ¬ List.Lex r xs ys ∨ ¬ List.Lex r ys xs := by
+  have irrefl (a : α) : ¬ r a a := (compare a a).elim id id
+  induction xs generalizing ys with
+  | nil => exact Or.inr List.not_lex_nil
+  | cons a xs ih =>
+    cases ys with
+    | nil => exact Or.inl List.not_lex_nil
+    | cons b ys =>
+      rcases weak a b with ne | nn
+      · exact (compare a b).imp
+          (fun no h => (List.cons_lex_cons_iff.mp h).elim no (fun tail => ne tail.1))
+          (fun no h => (List.cons_lex_cons_iff.mp h).elim no (fun tail => ne tail.1.symm))
+      · have ab : ¬ r a b := fun h => nn fun eq => irrefl a (eq ▸ h)
+        have ba : ¬ r b a := fun h => nn fun eq => irrefl a (eq ▸ h)
+        exact (ih ys).imp
+          (fun no h => (List.cons_lex_cons_iff.mp h).elim ab (fun tail => no tail.2))
+          (fun no h => (List.cons_lex_cons_iff.mp h).elim ba (fun tail => no tail.2))
+
+theorem lexTotalIffWeakEquality : (type_of% @List.not_lex_total.{u}) ↔ WeakEqualityCases.{u} :=
+  ⟨weakEqualityOfLexTotal, fun weak {_} {_} => lexTotalAt weak⟩
+
 private theorem optionLinear {T : Type u} [LE T] [o : IsLinearOrder T] : IsLinearOrder (Option T) where
   le_refl v := by cases v with | none => trivial | some t => exact o.le_refl t
   le_trans v w z vw wz := by
@@ -377,17 +402,6 @@ theorem excludedMiddleOfNegationTotal
     (total : type_of% (@Std.total_of_not_rel_swap_imp_rel.{1})) (p : Prop) : p ∨ ¬p :=
   ((@total Unit (fun _ _ => p ∨ ¬p) (fun {_ _} denied => (notNotEM p denied).elim)).total () ()).elim id id
 
-theorem excludedMiddleOfLawfulLT
-    (order : type_of% (@Std.LawfulOrderLT.of_lt.{0})) (p : Prop) : p ∨ ¬p := by
-  apply excludedMiddleFromDNE _ p
-  intro q nn
-  letI : LT Bool := ⟨fun a b => a = false ∧ b = true ∧ q⟩
-  letI : Std.Asymm (α := Bool) (· < ·) :=
-    ⟨fun _ _ h r => Bool.noConfusion (r.1.symm.trans h.2.1)⟩
-  have law := (@order Bool _ _).lt_iff false true
-  exact (law.mpr ⟨fun h => Bool.noConfusion h.1,
-    fun denied => nn fun hq => denied ⟨rfl,rfl,hq⟩⟩).2.2
-
 /-- Opposite comparisons of distinct Boolean values test a proposition and its negation. -/
 private def signed (p : Prop) (a b : Bool) : Prop :=
   Bool.rec (motive := fun _ => Prop)
@@ -421,15 +435,82 @@ theorem weakMiddleOfTotalNot (total : type_of% (@Std.Asymm.total_not.{1})) (p : 
     ¬p ∨ ¬¬p :=
   (@total Bool (signed p) (signedAsymm p)).total false true
 
-theorem weakMiddleOfLinearPreorder (order : type_of% (@Std.IsLinearPreorder.of_lt.{0})) (p : Prop) :
-    ¬p ∨ ¬¬p := by
-  letI : LT Bool := ⟨signed p⟩
-  exact ((@order Bool _ (signedAsymm p) (signedNegTrans p)).le_total false true).symm
+section
+open Std
 
-theorem weakMiddleOfLinearOrder (order : type_of% (@Std.IsLinearOrder.of_lt.{0})) (p : Prop) :
-    ¬p ∨ ¬¬p := by
-  letI : LT Bool := ⟨signed p⟩
-  exact ((@order Bool _ (signedAsymm p) (signedNegTrans p) (signedTri p)).le_total false true).symm
+private theorem lawfulLTOfMiddle (em : type_of% @Classical.em) :
+    type_of% @LawfulOrderLT.of_lt.{u} := by
+  intro α lt asymm
+  letI := LE.ofLT α
+  constructor
+  intro a b
+  change a < b ↔ (¬ b < a) ∧ ¬¬ a < b
+  exact ⟨fun ab => ⟨asymm.asymm a b ab, fun n => n ab⟩,
+    fun h => (em (a < b)).elim id (fun n => (h.2 n).elim)⟩
+
+private theorem preorderOfWeakMiddle (wm : ∀ p : Prop, ¬p ∨ ¬¬p) :
+    type_of% @IsLinearPreorder.of_lt.{u} := by
+  intro α lt asymm trans
+  letI := LE.ofLT α
+  exact {
+    le_refl a := fun h => asymm.asymm a a h h
+    le_trans _ _ _ ab bc := trans.trans bc ab
+    le_total a b := (wm (a < b)).elim Or.inr (fun nn => Or.inl fun ba => nn (asymm.asymm b a ba))
+  }
+
+private theorem orderOfWeakMiddle (wm : ∀ p : Prop, ¬p ∨ ¬¬p) :
+    type_of% @IsLinearOrder.of_lt.{u} := by
+  intro α lt asymm trans tri
+  letI := LE.ofLT α
+  letI : IsLinearPreorder α := @preorderOfWeakMiddle wm α lt asymm trans
+  exact {le_antisymm a b ab ba := tri.trichotomous a b ba ab}
+
+private abbrev liftedSigned (p : Prop) (a b : ULift.{u} Bool) := signed p a.down b.down
+
+private theorem liftedAsymm (p : Prop) : Asymm (liftedSigned.{u} p) :=
+  ⟨fun a b => (signedAsymm p).asymm a.down b.down⟩
+
+@[instance_reducible] private def liftedTrans (p : Prop) :
+    Trans (¬ liftedSigned.{u} p · ·) (¬ liftedSigned.{u} p · ·) (¬ liftedSigned.{u} p · ·) :=
+  ⟨fun ab bc => (signedNegTrans p).trans ab bc⟩
+
+private theorem liftedTri (p : Prop) : Trichotomous (liftedSigned.{u} p) :=
+  ⟨fun a b ab ba => congrArg ULift.up ((signedTri p).trichotomous a.down b.down ab ba)⟩
+
+theorem linearPreorderOfLTIff : (type_of% @IsLinearPreorder.of_lt.{u}) ↔ (∀ p : Prop, ¬p ∨ ¬¬p) := by
+  refine ⟨?_, @preorderOfWeakMiddle⟩
+  intro law p
+  letI : LT (ULift.{u} Bool) := ⟨liftedSigned p⟩
+  exact ((@law _ _ (liftedAsymm p) (liftedTrans p)).le_total ⟨false⟩ ⟨true⟩).symm
+
+theorem linearOrderOfLTIff : (type_of% @IsLinearOrder.of_lt.{u}) ↔ (∀ p : Prop, ¬p ∨ ¬¬p) := by
+  refine ⟨?_, @orderOfWeakMiddle⟩
+  intro law p
+  letI : LT (ULift.{u} Bool) := ⟨liftedSigned p⟩
+  exact ((@law _ _ (liftedAsymm p) (liftedTrans p) (liftedTri p)).le_total ⟨false⟩ ⟨true⟩).symm
+
+theorem lawfulOrderLTOfLTIff : (type_of% @LawfulOrderLT.of_lt.{u}) ↔ (type_of% @Classical.em) := by
+  refine ⟨?_, lawfulLTOfMiddle⟩
+  intro law p
+  apply excludedMiddleFromDNE _ p
+  intro q nn
+  letI : LT (ULift.{u} Bool) := ⟨fun a b => a.down = false ∧ b.down = true ∧ q⟩
+  letI : Asymm (α := ULift.{u} Bool) (· < ·) :=
+    ⟨fun _ _ h r => Bool.noConfusion (r.1.symm.trans h.2.1)⟩
+  have eq := (@law (ULift.{u} Bool) _ _).lt_iff ⟨false⟩ ⟨true⟩
+  exact (eq.mpr ⟨fun h => Bool.noConfusion h.1, fun denied => nn fun hq => denied ⟨rfl,rfl,hq⟩⟩).2.2
+
+theorem excludedMiddleOfLawfulLT
+    (order : type_of% @Std.LawfulOrderLT.of_lt.{0}) : type_of% @Classical.em :=
+  lawfulOrderLTOfLTIff.mp @order
+
+theorem weakMiddleOfLinearPreorder (order : type_of% @Std.IsLinearPreorder.of_lt.{0}) (p : Prop) :
+    ¬p ∨ ¬¬p := linearPreorderOfLTIff.mp @order p
+
+theorem weakMiddleOfLinearOrder (order : type_of% @Std.IsLinearOrder.of_lt.{0}) (p : Prop) :
+    ¬p ∨ ¬¬p := linearOrderOfLTIff.mp @order p
+
+end
 
 /-- Singleton lexicographic comparisons distinguish a proposition from its negation. -/
 private theorem weakMiddleOfSingletons (p : Prop) (total :
@@ -461,6 +542,17 @@ theorem weakMiddleOfVectorTotalInstance (total : type_of% @Vector.instTotalLeOfA
   letI := signedAsymm p
   apply weakMiddleOfSingletons p
   exact total.total (Vector.mk #[false] rfl) (Vector.mk #[true] rfl)
+
+/-- Weak excluded middle supplies both the weak head-equality cases and the
+comparison of opposite strict edges. -/
+theorem listTotalOfWeakMiddle (weak : ∀ p : Prop, ¬p ∨ ¬¬p) : type_of% @List.le_total.{u} := by
+  intro α lt asymm xs ys
+  exact lexTotalAt (fun a b => weak (a = b))
+    (r := (· < · : α → α → Prop))
+    (fun a b => (weak (a < b)).imp_right fun nn ba => nn (asymm.asymm b a ba)) ys xs
+
+theorem listTotalIffWeakMiddle : (type_of% @List.le_total.{0}) ↔ (∀ p : Prop, ¬p ∨ ¬¬p) :=
+  ⟨weakMiddleOfListTotal, listTotalOfWeakMiddle⟩
 
 private theorem singletonLe (p : Prop) (nn : ¬¬p) :
     letI : LT Bool := ⟨signed p⟩
@@ -611,25 +703,73 @@ private theorem bound (a b c : Option Prop) :
 
 private def strict (a b : Option Prop) := compare a b ∧ ¬compare b a
 
-theorem weakMiddleOfLTMax (law : type_of% @Std.lt_max_iff.{0}) (p : Prop) : ¬p ∨ ¬¬p := by
-  letI : LE (Option Prop) := ⟨compare⟩
-  letI : LT (Option Prop) := ⟨strict⟩
-  letI : Max (Option Prop) := ⟨joint⟩
-  letI : Std.Total (α := Option Prop) (· ≤ ·) := ⟨total⟩
-  letI : Std.LawfulOrderSup (Option Prop) := ⟨bound⟩
-  letI : Std.LawfulOrderLT (Option Prop) := ⟨fun _ _ => Iff.rfl⟩
-  exact ((law (a := none) (b := some p) (c := some (¬p))).mp
+theorem weakMiddleOfLTMax (law : type_of% @Std.lt_max_iff.{u}) (p : Prop) : ¬p ∨ ¬¬p := by
+  letI : LE (ULift.{u} (Option Prop)) := ⟨fun a b => compare a.down b.down⟩
+  letI : LT (ULift.{u} (Option Prop)) := ⟨fun a b => strict a.down b.down⟩
+  letI : Max (ULift.{u} (Option Prop)) := ⟨fun a b => ⟨joint a.down b.down⟩⟩
+  letI : Std.Total (α := ULift.{u} (Option Prop)) (· ≤ ·) := ⟨fun a b => total a.down b.down⟩
+  letI : Std.LawfulOrderSup (ULift.{u} (Option Prop)) := ⟨fun a b c => bound a.down b.down c.down⟩
+  letI : Std.LawfulOrderLT (ULift.{u} (Option Prop)) := ⟨fun _ _ => Iff.rfl⟩
+  exact ((law (α := ULift.{u} (Option Prop)) (a := ⟨none⟩) (b := ⟨some p⟩) (c := ⟨some (¬p)⟩)).mp
     ⟨trivial, fun h => h.2 h.1⟩).imp And.right And.right
 
-theorem weakMiddleOfMinLT (law : type_of% @Std.min_lt_iff.{0}) (p : Prop) : ¬p ∨ ¬¬p := by
-  letI : LE (Option Prop) := ⟨fun a b => compare b a⟩
-  letI : LT (Option Prop) := ⟨fun a b => strict b a⟩
-  letI : Min (Option Prop) := ⟨joint⟩
-  letI : Std.Total (α := Option Prop) (· ≤ ·) := ⟨fun a b => total b a⟩
-  letI : Std.LawfulOrderInf (Option Prop) := ⟨fun a b c => bound b c a⟩
-  letI : Std.LawfulOrderLT (Option Prop) := ⟨fun _ _ => Iff.rfl⟩
-  exact ((law (a := some p) (b := some (¬p)) (c := none)).mp
+theorem weakMiddleOfMinLT (law : type_of% @Std.min_lt_iff.{u}) (p : Prop) : ¬p ∨ ¬¬p := by
+  letI : LE (ULift.{u} (Option Prop)) := ⟨fun a b => compare b.down a.down⟩
+  letI : LT (ULift.{u} (Option Prop)) := ⟨fun a b => strict b.down a.down⟩
+  letI : Min (ULift.{u} (Option Prop)) := ⟨fun a b => ⟨joint a.down b.down⟩⟩
+  letI : Std.Total (α := ULift.{u} (Option Prop)) (· ≤ ·) := ⟨fun a b => total b.down a.down⟩
+  letI : Std.LawfulOrderInf (ULift.{u} (Option Prop)) := ⟨fun a b c => bound b.down c.down a.down⟩
+  letI : Std.LawfulOrderLT (ULift.{u} (Option Prop)) := ⟨fun _ _ => Iff.rfl⟩
+  exact ((law (α := ULift.{u} (Option Prop)) (a := ⟨some p⟩) (b := ⟨some (¬p)⟩) (c := ⟨none⟩)).mp
     ⟨trivial, fun h => h.2 h.1⟩).imp And.right And.right
+
+open Std
+
+private theorem strictIffReverseFails {α : Type u} [LT α] [LE α] [Total (α := α) (· ≤ ·)]
+    [LawfulOrderLT α] (a b : α) : a < b ↔ ¬ b ≤ a := by
+  constructor
+  · intro lt
+    exact ((LawfulOrderLT.lt_iff a b).mp lt).2
+  · intro reverse
+    exact (LawfulOrderLT.lt_iff a b).mpr ⟨(Total.total a b).resolve_right reverse, reverse⟩
+
+theorem ltMaxOfWeakMiddle (weak : ∀ p : Prop, ¬p ∨ ¬¬p) : type_of% @Std.lt_max_iff.{u} := by
+  intro α _ _ _ _ _ _ a b c
+  constructor
+  · intro lt
+    have no := (strictIffReverseFails a (max b c)).mp lt
+    exact ((ClassicalConsequences.deMorganOfWeakMiddle weak).mp (fun h => no ((LawfulOrderSup.max_le_iff b c a).mpr h))).imp
+      (strictIffReverseFails a b).mpr (strictIffReverseFails a c).mpr
+  · intro one
+    apply (strictIffReverseFails a _).mpr
+    intro le
+    obtain ⟨left,right⟩ := (LawfulOrderSup.max_le_iff b c a).mp le
+    exact one.elim (fun h => (strictIffReverseFails a b).mp h left)
+      (fun h => (strictIffReverseFails a c).mp h right)
+
+theorem minLTOfWeakMiddle (weak : ∀ p : Prop, ¬p ∨ ¬¬p) : type_of% @Std.min_lt_iff.{u} := by
+  intro α _ _ _ _ _ _ a b c
+  constructor
+  · intro lt
+    have no := (strictIffReverseFails (min a b) c).mp lt
+    exact ((ClassicalConsequences.deMorganOfWeakMiddle weak).mp (fun h => no ((LawfulOrderInf.le_min_iff c a b).mpr h))).imp
+      (strictIffReverseFails a c).mpr (strictIffReverseFails b c).mpr
+  · intro one
+    apply (strictIffReverseFails _ c).mpr
+    intro le
+    obtain ⟨left,right⟩ := (LawfulOrderInf.le_min_iff c a b).mp le
+    exact one.elim (fun h => (strictIffReverseFails a c).mp h left)
+      (fun h => (strictIffReverseFails b c).mp h right)
+
+/-- In a total comparison the strict test is failure of the reverse comparison.
+The supremum law combines these reverse comparisons using conjunction. -/
+theorem ltMaxIffWeakMiddle :
+    (type_of% @Std.lt_max_iff.{u}) ↔ (∀ p : Prop, ¬p ∨ ¬¬p) :=
+  ⟨weakMiddleOfLTMax, ltMaxOfWeakMiddle⟩
+
+theorem minLTIffWeakMiddle :
+    (type_of% @Std.min_lt_iff.{u}) ↔ (∀ p : Prop, ¬p ∨ ¬¬p) :=
+  ⟨weakMiddleOfMinLT, minLTOfWeakMiddle⟩
 
 end PredicateBounds
 

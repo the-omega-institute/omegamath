@@ -651,3 +651,291 @@ pub fn validate_schedule(remaining: usize, ready: usize) -> (acyclic_step: bool)
     remaining == 0 || ready > 0
 }
 }
+
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary 29dcd6847f1d28fd15790d750916fea4578db37bffc04bcde23ead2de5dca5bd Resolve the live inventory and run Lean clients with a single generated search path.
+pub fn clients(
+    stage: &Path,
+    view: &Path,
+    consumers: &Path,
+    inv: &Inventory,
+    hosted: bool,
+    default_seed: bool,
+) -> Result<()> {
+    let lean = |client: &str| {
+        let mut cmd = Call::new("lean");
+        cmd.env("LEAN_PATH", view);
+        if !client.is_empty() {
+            cmd.arg(consumers.join(format!("{client}.lean")));
+        }
+        cmd
+    };
+    let exists = |owner: &str| module(view, owner, "olean").is_file();
+    if has(
+        inv,
+        "Init.Data.BitVec.Basic",
+        "BitVec.unexpandBitVecOfNat BitVec.unexpandBitVecOfNatLt",
+    ) {
+        let output = lean("BitVecLiterals").checked()?;
+        let ty = if hosted { "Omega.BitVec" } else { "BitVec" };
+        ensure!(
+            output
+                .lines()
+                .eq([format!("7#3 : {ty} 3"), format!("0#'⋯ : {ty} 1")]),
+            "unexpected BitVecLiterals display in {}: {output}",
+            view.display()
+        );
+    }
+    if has(
+        inv,
+        "Init.Data.Array.Perm",
+        "Array.Perm Array.Perm.refl Array.Perm.symm Array.instTransPerm Array.«term_~_»",
+    ) {
+        let output = lean("ArrayPermutation").checked()?;
+        ensure!(
+            output.lines().eq(["xs ~ ys : Prop", "xs.Perm ys : Prop"]),
+            "unexpected ArrayPermutation display in {}: {output}",
+            view.display()
+        );
+        let rejected=lean("").arg("--stdin").input("module\nprelude\nimport OmegaInit.Data.Array.Perm\nexample {α : Type u} (xs : Omega.Array α) : xs ~ xs := Omega.Array.Perm.refl xs\n").output()?;
+        let diagnostic =
+            String::from_utf8_lossy(&[rejected.stdout, rejected.stderr].concat()).into_owned();
+        ensure!(
+            scope_rejected(
+                rejected.status.code().is_some_and(|s| s != 0),
+                diagnostic.contains("error: expected token"),
+                diagnostic.contains("error: unexpected token '~'")
+            ),
+            "array permutation notation must require its scope: {diagnostic}"
+        );
+    }
+    if !hosted
+        && has(
+            inv,
+            "Init.Core",
+            "Quotient.mk decidable_of_decidable_of_iff",
+        )
+    {
+        lean("")
+            .arg(Path::new(STRICT).join("StrictQuotientFibers.lean"))
+            .run()?;
+    }
+    if take_client(
+        hosted,
+        has(inv, "Init.Data.Iterators.Combinators.Take", "Std.Iter.take"),
+        has(
+            inv,
+            "Init.Data.Iterators.Combinators.Monadic.Take",
+            "Std.Iterators.Types.Take.instIterator",
+        ),
+    ) {
+        let source = consumers.join("IteratorTakeConsumer.lean");
+        lean("")
+            .arg("-c")
+            .arg(stage.join("iterator-take-client.c"))
+            .arg(&source)
+            .run()?;
+        lean("").arg("--stdin").input(fs::read_to_string(&source)? +
+            "\nexample : sumPrefix 0 5 = 0 := rfl\nexample : sumPrefix 2 5 = 7 := rfl\nexample : sumPrefix 6 3 = 3 := rfl\n").run()?;
+    }
+    if hosted && exists("OmegaInit.Prelude") {
+        let a = "174224571863520493293247799005065324265545";
+        let b = (1u128 << 66) + 3;
+        let q = (1u128 << 71) - 96;
+        lean("").arg("--stdin").input(format!("module\npublic import OmegaInit.Prelude\npublic example : Omega.Nat.div 12 0 = 0 := rfl\npublic example : Omega.Nat.div {a} {b} = {q} := rfl\n")).run()?;
+    }
+    for (client, selected) in [
+        (
+            "Meta",
+            !hosted
+                && has(
+                    inv,
+                    "Init.Meta",
+                    "Lean.Parser.Tactic.simpAutoUnfold Lean.Parser.Tactic.simpAllAutoUnfold Lean.Parser.Tactic.dsimpAutoUnfold",
+                ),
+        ),
+        (
+            "ExtraTactics",
+            has(
+                inv,
+                "Init.TacticsExtra",
+                "Lean.Parser.Tactic.tacticIterate____ Lean.Parser.Tactic.tacticRw_mod_cast___",
+            ),
+        ),
+        (
+            "ListNotation",
+            has(inv, "Init.Data.List.Notation", "«term[_]» «term%[_|_]»")
+                && has(inv, "Init.NotationExtra", "tacticFunext___")
+                && has(inv, "Init.Data.List.Basic", "List.isEmpty"),
+        ),
+        (
+            "IndexAndControl",
+            has(
+                inv,
+                "Init.GetElem",
+                "«term__[_]» «term__[_]'_» «term__[_]_?» «term__[_]_!»",
+            ) && has(
+                inv,
+                "Init.Control.Basic",
+                "«term_<&>_» «term_<||>_» «term_<&&>_» «term_>=>_» «term_<=<_» «term_=<<_» andM orM",
+            ) && has(inv, "Init.Data.Fin.Basic", "Fin.val_lt_of_le"),
+        ),
+        (
+            "PolymorphicRangeSyntax",
+            has(
+                inv,
+                "Init.Data.Range.Polymorphic.PRange",
+                "Std.«term*...*» Std.«term_...=_» Std.«term_<...<_»",
+            ),
+        ),
+        (
+            "SubarraySyntax",
+            has(
+                inv,
+                "Init.Data.Array.Subarray",
+                "Array.toSubarray Array.«term__[_:_]» Array.«term__[_:]» Array.«term__[:_]»",
+            ),
+        ),
+        (
+            "LegacyRange",
+            has(
+                inv,
+                "Init.Data.Range.Basic",
+                "Std.Legacy.Range Std.Legacy.Range.«term[:_]» Std.Legacy.Range.«term[_:_]» Std.Legacy.Range.«term[:_:_]» Std.Legacy.Range.«term[_:_:_]»",
+            ),
+        ),
+        (
+            "ListIntProd",
+            has(
+                inv,
+                "Init.Data.List.Int.Prod",
+                "List.prod_replicate_int List.prod_append_int List.prod_reverse_int",
+            ),
+        ),
+        (
+            "WordRings",
+            has(
+                inv,
+                "Init.GrindInstances.Ring.BitVec",
+                "Lean.Grind.instCommRingBitVec",
+            ) && has(
+                inv,
+                "Init.GrindInstances.Ring.SInt",
+                "Lean.Grind.instCommRingISize",
+            ) && has(
+                inv,
+                "Init.GrindInstances.Ring.UInt",
+                "Lean.Grind.instCommRingUSize",
+            ),
+        ),
+        (
+            "GrindRingDefaults",
+            has(
+                inv,
+                "Init.Grind.Ring.Basic",
+                "Lean.Grind.CommSemiring Lean.Grind.Ring",
+            ) && has(inv, "Init.Data.Nat.Basic", "Nat.mul_comm Nat.mul_add"),
+        ),
+        (
+            "NatBitwiseConsumer",
+            has(
+                inv,
+                "Init.Data.Nat.Bitwise.Lemmas",
+                "Nat.bitwise_div_two_pow Nat.bitwise_mod_two_pow Nat.bitwise_mul_two_pow Nat.shiftLeft_bitwise_distrib Nat.shiftRight_bitwise_distrib",
+            ),
+        ),
+        (
+            "ListLexConsumer",
+            has(inv, "Init.Data.List.Basic", "List.lex") && exists("OmegaInit.Data.List.Lex"),
+        ),
+        (
+            "StringCharTraversal",
+            has(
+                inv,
+                "Init.Data.String.Lemmas.Iterate",
+                "String.Slice.forIn_eq_forIn_chars String.forIn_eq_forIn_chars",
+            ),
+        ),
+        (
+            "StringPatternMatchers",
+            has(
+                inv,
+                "Init.Data.String.Slice",
+                "String.Slice.Pos.skip? String.Slice.Pos.revSkip?",
+            ) && has(
+                inv,
+                "Init.Data.String.Pattern.Char",
+                "String.Slice.Pattern.Char.instForwardPatternChar String.Slice.Pattern.Char.instBackwardPatternChar",
+            ) && has(
+                inv,
+                "Init.Data.String.Pattern.String",
+                "String.Slice.Pattern.ForwardSliceSearcher.instForwardPattern_1 String.Slice.Pattern.BackwardSliceSearcher.instBackwardPattern_1",
+            ),
+        ),
+        (
+            "StringSearchTraversal",
+            has(
+                inv,
+                "Init.Data.String.Lemmas.Pattern.Char",
+                "String.Slice.find?_char_eq_find?_beq String.Slice.revFind?_char_eq_revFind?_beq",
+            ),
+        ),
+        (
+            "OrderFactoriesConsumer",
+            has(
+                inv,
+                "Init.Data.Order.Factories",
+                "Std.IsPreorder.of_le Std.IsPartialOrder.of_le Std.IsLinearPreorder.of_le Std.IsLinearOrder.of_le Std.LawfulOrderMin.of_le_min_iff Std.LawfulOrderMin.of_min_le Std.LawfulOrderMax.of_max_le_iff Std.LawfulOrderMax.of_le_max LE.ofLT",
+            ),
+        ),
+        (
+            "NatLcmSimpConsumer",
+            hosted
+                && has(
+                    inv,
+                    "Init.Data.Nat.Lcm",
+                    "Nat.lcm_zero_right Nat.gcd_mul_lcm",
+                ),
+        ),
+        (
+            "NatSqrtDefEqConsumer",
+            hosted && has(inv, "Init.Data.Nat.Sqrt.Lemmas", "Nat.sqrt.eq_1"),
+        ),
+        (
+            "ListMembership",
+            hosted
+                && has(
+                    inv,
+                    "Init.Data.List.Basic",
+                    "List.elem List.contains List.insert",
+                ),
+        ),
+        (
+            "GrindExt",
+            hosted && default_seed && exists("OmegaInit.Grind.Ext"),
+        ),
+        (
+            "ListCountTactics",
+            hosted && default_seed && exists("OmegaInit.Data.List.Nat.Count"),
+        ),
+    ] {
+        if selected {
+            lean(client).env("LEAN_ABORT_ON_PANIC", "1").run()?;
+        }
+    }
+    Ok(())
+}
+
+verus! {
+pub fn take_client(hosted: bool, take: bool, iterator: bool) -> (selected: bool)
+    ensures selected == (hosted && take && iterator),
+{
+    hosted && take && iterator
+}
+
+pub fn scope_rejected(failed: bool, expected_token: bool, unexpected_tilde: bool) -> (ok: bool)
+    ensures ok == (failed && (expected_token || unexpected_tilde)),
+{
+    failed && (expected_token || unexpected_tilde)
+}
+}

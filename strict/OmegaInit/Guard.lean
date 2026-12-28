@@ -1,0 +1,35 @@
+/-
+Copyright (c) 2021 Mario Carneiro. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Mario Carneiro
+-/
+module
+
+prelude
+public import OmegaInit.Conv
+
+port_definition Lean.Parser.colonR with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.colonD with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.colonS with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.colonA with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.colon with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.colonEqR with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.colonEqD with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.colonEqS with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.colonEqA with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.colonEq with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.equalR with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.equalD with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.equalS with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.equalA with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.equal with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Tactic.guardExpr with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Tactic.guardExprConv with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Tactic.guardTarget with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Tactic.guardTargetConv with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Tactic.guardHyp with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Tactic.guardHypConv with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Command.guardExprCmd with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Command.guardCmd with_meta_code keeping_private_names with_pinned_visibility
+
+port_guard_syntax

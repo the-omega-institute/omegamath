@@ -1,22 +1,10 @@
 module
 public import Lean
-public import OmegaChecks.InitCompiler.RootNames
+public import OmegaChecks.InitCompiler.Translation
 
 open Lean
 
 namespace InitKernelPort
-
-/-- Preserve the private name's lexical prefix even when a later module emits
-an equation for a declaration originally defined in a different module. -/
-public def portName (n : Name) : Name :=
-  if OmegaChecks.InitCompiler.RootNames.usesRoot n then n
-  else if let some user := privateToUserName? n then
-    if let some lexical := privatePrefix? n then
-      if (`_private.Init).isPrefixOf lexical && isPrivatePrefix lexical then
-        lexical.replacePrefix `_private.Init `_private.OmegaInit ++ (`Omega ++ user)
-      else `Omega ++ n
-    else `Omega ++ n
-  else `Omega ++ n
 
 /-- Recover the pinned name, including private declarations in their lexical owner. -/
 public def originalName (n : Name) : Name := Id.run do
@@ -26,19 +14,26 @@ public def originalName (n : Name) : Name := Id.run do
         return lexical.replacePrefix `_private.OmegaInit `_private.Init ++ user.replacePrefix `Omega .anonymous
   return n.replacePrefix `Omega .anonymous
 
-/-- Replace recursively inside projection subjects, preserving binder syntax and universe levels. -/
-public partial def translate (rename : Name → Name) (e : Expr) : Expr :=
-  e.replace fun
-    | .const n ls => some (.const (rename n) ls)
-    | .proj owner field target => some (.proj (rename owner) field (translate rename target))
-    | .lit (.strVal s) => some (OmegaChecks.InitCompiler.RootNames.stringTerm s)
-    | _ => none
-
 /-- Matcher indices and smart-unfolding annotations describe a particular definition body. -/
 public def exactDefinition (source : Environment) (target : Kernel.Environment) (name : Name) : Bool := Id.run do
   let some (.defnInfo original) := source.find? name | return false
   let some (.defnInfo installed) := target.find? (portName name) | return false
   return installed.levelParams == original.levelParams && installed.safety == original.safety &&
     installed.type.equal (translate portName original.type) && installed.value.equal (translate portName original.value)
+
+/-- Serialize argument kinds for the congruence theorems emitted at this physical
+definition site. Lean's extension exporter needs an environment containing their names. -/
+public def congruenceEntries (source strict : Environment) (idx : ModuleIdx) (owner : Name)
+    (available : NameSet) (level : OLeanLevel) : IO (Array (Name × Array EnvExtensionEntry)) := do
+  let congr := Meta.congrKindsExt
+  let mut env := strict.setMainModule owner
+  for (name, kinds) in congr.getModuleEntries source idx (level := level) do
+    let target := portName name
+    if available.contains target then
+      env := congr.addEntry (asyncDecl := target) env (target, kinds)
+  let some ext := (← persistentEnvExtensionsRef.get).find? (·.name == congr.name)
+    | throw <| IO.userError "congruence argument extension unavailable"
+  let entries := (ext.exportEntriesFn env (ext.getState env)).get level
+  return if entries.isEmpty then #[] else #[(ext.name, entries)]
 
 end InitKernelPort

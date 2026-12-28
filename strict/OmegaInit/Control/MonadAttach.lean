@@ -5,3 +5,11 @@ public import OmegaInit.Core
 port_native_records MonadAttach
 port_definition MonadAttach.pbind with_native_code
 port_definition MonadAttach.trivial with_native_code
+
+port_definition MonadAttach.ctorIdx with_native_code
+port_definition MonadAttach.noConfusionType with_native_code
+port_definition MonadAttach.noConfusion with_native_code
+port_definition MonadAttach.mk.noConfusion with_native_code
+
+port_native_records WeaklyLawfulMonadAttach, LawfulMonadAttach
+attribute [instance] Omega.LawfulMonadAttach.toWeaklyLawfulMonadAttach

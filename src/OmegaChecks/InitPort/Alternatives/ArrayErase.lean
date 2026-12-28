@@ -239,7 +239,7 @@ public theorem Array.eraseIdxIfInBounds_eq : type_of% @_root_.Array.eraseIdxIfIn
 public theorem Array.eraseIdx_ne_empty_iff : type_of% @_root_.Array.eraseIdx_ne_empty_iff := by
   intro α xs i h
   rw [← Array.size_pos_iff, Array.size_eraseIdx]
-  omega
+  exact Nat.sub_pos_iff_lt
 
 public theorem Array.size_eq_countP_add_countP : type_of% @_root_.Array.size_eq_countP_add_countP := by
   intro α p xs
@@ -291,6 +291,21 @@ public theorem Array.flatten_filter_ne_empty : type_of% @_root_.Array.flatten_fi
       | nil => exact decide_eq_false (fun h => h rfl)
       | cons x xs => exact decide_eq_true (fun e => List.cons_ne_nil x xs (congrArg Array.toList e))
   exact (congrArg Array.flatten same).trans Array.flatten_filter_not_isEmpty
+
+public theorem Array.eq_push_of_size_ne_zero : type_of% @_root_.Array.eq_push_of_size_ne_zero := by
+  intro α xs h
+  obtain ⟨values⟩ := xs
+  rcases List.eq_nil_or_concat values with e | ⟨init, last, e⟩
+  · cases e
+    exact (h rfl).elim
+  · cases e
+    exact ⟨⟨init⟩, last, rfl⟩
+
+public theorem Array.getElem_of_append._proof_1 :
+    ∀ {α : Type u} {a : α} {ys zs : Array α}, ys.size < (ys.push a ++ zs).size := by
+  intro α a ys zs
+  rw [Array.size_append, Array.size_push]
+  exact Nat.lt_of_lt_of_le (Nat.lt_succ_self _) (Nat.le_add_right _ _)
 
 public theorem Array.flatten_eq_push_iff : type_of% @_root_.Array.flatten_eq_push_iff := by
   intro α xss ys y

@@ -1,13 +1,7 @@
-#include <lean/lean.h>
+#include "strict_state.h"
 #include "est_out_elim.h"
 extern uint8_t lean_st_ref_ptr_eq(b_lean_obj_arg, b_lean_obj_arg);
 
-static lean_obj_res state_result(lean_obj_arg value, lean_obj_arg world) {
-    lean_obj_res result = lean_alloc_ctor(0, 2, 0);
-    lean_ctor_set(result, 0, value);
-    lean_ctor_set(result, 1, world);
-    return result;
-}
 
 LEAN_EXPORT lean_obj_res omega_st_mk_ref(lean_obj_arg value, lean_obj_arg world) {
     return state_result(lean_st_mk_ref(value), world);

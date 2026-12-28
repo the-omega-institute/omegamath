@@ -5,6 +5,7 @@ Author: Leonardo de Moura
 -/
 module
 prelude
+public import OmegaInit.Control.Lawful
 public import OmegaInit.Control.Basic
 public import OmegaInit.Data.List.Basic
 public import OmegaInit.Data.Nat.Bitwise.Basic
@@ -98,3 +99,13 @@ attribute [instance] Omega.List.instForIn'InferInstanceMembershipOfMonad Omega.L
 /- Open: the pinned proof of List.findM?_eq_findSomeM? uses bind_map_left and
 function extensionality. Even on [()] its statement equates the reader that branches directly on the Boolean
 with the reader that first tags the result with Option. -/
+
+public theorem Omega.List.forIn'.loop._proof_1 {α : Type u} (as : Omega.List α) (a : α) (as' : Omega.List α)
+    (h : Omega.Exists (fun bs => Omega.Eq (Omega.List.append bs (Omega.List.cons a as')) as)) :
+    Omega.Exists (fun bs => Omega.Eq (Omega.List.append bs as') as) :=
+  Omega.Exists.elim h (fun bs e => Omega.Exists.intro
+    (Omega.List.append bs (Omega.List.cons a Omega.List.nil)) (Omega.List.forIn'._proof_2 as a as' bs e))
+
+port_alternative_proof List.findSomeM?_pure from OmegaChecks.InitPort.Alternatives.List by_constructive_rules keeping_private_names
+port_proof List.findSome?_eq_findSomeM? by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof List.findSome?.eq_2 by_constructive_rules keeping_private_names with_pinned_visibility

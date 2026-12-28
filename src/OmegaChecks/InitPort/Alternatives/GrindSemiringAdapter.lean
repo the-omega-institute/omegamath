@@ -19,6 +19,35 @@ group are checked in `OmegaChecks.InitBoundaries.RingEnvelopeExact`.
 open Lean.Grind Lean.Grind.CommRing
 namespace OmegaChecks.InitPort.Alternatives
 
+public theorem Lean.Grind.CommRing.Poly.insert_Nonneg :
+    type_of% @_root_.Lean.Grind.CommRing.Poly.insert_Nonneg := by
+  intro k m p hk hp
+  fun_cases Poly.insert
+  · exact hp
+  · exact Poly.addConst_NonnegCoeffs hk hp
+  · fun_induction Poly.insert.go
+    · exact .add _ _ _ hk hp
+    · cases hp; assumption
+    · cases hp
+      exact .add _ _ _ (Int.add_nonneg hk (by assumption)) (by assumption)
+    · exact .add _ _ _ hk hp
+    · cases hp
+      exact .add _ _ _ (by assumption) (by apply_assumption; assumption)
+
+public theorem Lean.Grind.CommRing.Poly.num_zero_NonnegCoeffs : (Poly.num 0).NonnegCoeffs :=
+  Poly.NonnegCoeffs.num 0 (Int.le_refl 0)
+
+attribute [local instance] Semiring.natCast in
+public theorem Lean.Grind.CommRing.denoteSInt_eq {α : Type u} [Semiring α] (k : Int) :
+    denoteSInt (α := α) k = k.toNat := by
+  cases k with
+  | ofNat n => exact Semiring.ofNat_eq_natCast n
+  | negSucc n =>
+    have h : Int.negSucc n < 0 := Int.negSucc_lt_zero n
+    unfold denoteSInt
+    rw [decide_eq_true h]
+    exact Semiring.ofNat_eq_natCast 0
+
 /-- Every result of the semiring interpreter already lies in the image of the embedding. -/
 @[expose] public def Lean.Grind.CommRing.Expr.denoteSAsRing {α : Type u} [Semiring α] (ctx : Context α)
     (e : Expr) : Ring.OfSemiring.Q α :=
@@ -81,6 +110,19 @@ public theorem Lean.Grind.Ring.OfSemiring.toQ_lt {α : Type u} [Semiring α] [LE
     LawfulOrderLT.lt_iff]
 
 end
+
+public theorem Lean.Grind.Ring.OfSemiring.r_sym :
+    type_of% @_root_.Lean.Grind.Ring.OfSemiring.r_sym := by
+  intro α inst a
+  cases a with
+  | mk a b =>
+    intro other
+    cases other with
+    | mk c d =>
+      intro h
+      obtain ⟨k, eq⟩ := h
+      exact ⟨k, (congrArg (· + k) (Semiring.add_comm c b)).trans
+        (eq.symm.trans (congrArg (· + k) (Semiring.add_comm a d)))⟩
 
 open _root_.Lean.Grind.Ring.OfSemiring in
 @[instance_reducible] public def Lean.Grind.CommRing.OfCommSemiring.instIntCastQ :
@@ -166,5 +208,41 @@ public theorem Lean.Grind.Ring.OfSemiring.toQ_mul {α : Type u} [Semiring α] (a
     toQ (a * b) = Q.mk (a * b + (0 : α) * 0, a * 0 + 0 * b) := by
   rw [Semiring.zero_mul, Semiring.mul_zero, Semiring.zero_mul, Semiring.add_zero, Semiring.add_zero]
   rfl
+
+section
+open _root_.Lean.Grind.Ring.OfSemiring
+attribute [local instance] Semiring.natCast
+
+set_option backward.proofsInPublic true
+
+/-- Multiplication by a known zero sends every representative to the zero class.
+Its specialized quotient lift only needs this constant-value coherence. -/
+public theorem Lean.Grind.Ring.OfSemiring.mul_zero {α : Type u} [Semiring α] (a : Q α) :
+    let branch : α × α → Q α := fun p => Prod.casesOn p (fun a b => Q.mk (a * ((0 : Nat) : α) + b * 0, a * 0 + b * ((0 : Nat) : α)))
+    let zeroAt (p : α × α) : branch p = natCast 0 := by
+      obtain ⟨a, b⟩ := p
+      dsimp only [branch, natCast]
+      rw [Semiring.natCast_zero, Semiring.mul_zero, Semiring.mul_zero, Semiring.add_zero]
+    Quot.lift branch (fun a b (_ : r α a b) => (zeroAt a).trans (zeroAt b).symm) a = natCast 0 := by
+  induction a using Quot.ind with
+  | _ p =>
+    obtain ⟨a, b⟩ := p
+    dsimp only [natCast]
+    rw [Semiring.natCast_zero, Semiring.mul_zero, Semiring.mul_zero, Semiring.add_zero]
+
+public theorem Lean.Grind.Ring.OfSemiring.zero_mul {α : Type u} [Semiring α] (a : Q α) :
+    let branch : α × α → Q α := fun p => Prod.casesOn p (fun a b => Q.mk (((0 : Nat) : α) * a + 0 * b, ((0 : Nat) : α) * b + 0 * a))
+    let zeroAt (p : α × α) : branch p = natCast 0 := by
+      obtain ⟨a, b⟩ := p
+      dsimp only [branch, natCast]
+      rw [Semiring.natCast_zero, Semiring.zero_mul, Semiring.zero_mul, Semiring.add_zero]
+    Quot.lift branch (fun a b (_ : r α a b) => (zeroAt a).trans (zeroAt b).symm) a = natCast 0 := by
+  induction a using Quot.ind with
+  | _ p =>
+    obtain ⟨a, b⟩ := p
+    dsimp only [natCast]
+    rw [Semiring.natCast_zero, Semiring.zero_mul, Semiring.zero_mul, Semiring.add_zero]
+
+end
 
 end OmegaChecks.InitPort.Alternatives

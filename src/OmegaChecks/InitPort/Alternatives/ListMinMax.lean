@@ -397,6 +397,10 @@ public theorem List.maxIdxOn?.congr_simp : type_of% @_root_.List.maxIdxOn?.congr
     (@Std.OppositeOrderInstances.instDecidableLEOpposite _ le d₂)
     f f rfl xs xs rfl
 
+public theorem List.minOn?_eq_ite : type_of% @_root_.List.minOn?_eq_ite := by
+  intro β α _ _ _ f xs
+  cases xs <;> rfl
+
 public theorem List.minOn?_append : type_of% @_root_.List.minOn?_append := by
   intro β α _ _ _ xs ys f
   cases xs with

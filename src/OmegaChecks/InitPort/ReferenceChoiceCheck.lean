@@ -2,8 +2,12 @@ module
 meta import OmegaChecks.InitPort.StrictReplay
 import OmegaChecks.InitPort.StrictReplay
 meta import OmegaChecks.InitPort.Translation
+meta import OmegaChecks.InitInventory.ReferenceReadErasure
+meta import OmegaChecks.InitInventory.ReferenceRoundTrip
+import all OmegaChecks.InitInventory.ReferenceRoundTrip
 meta import OmegaChecks.InitInventory.ReferenceSelection
 import OmegaChecks.InitPort.Translation
+import all OmegaChecks.InitInventory.ReferenceReadErasure
 import all OmegaChecks.InitInventory.ReferenceSelection
 
 open Lean InitKernelPort OmegaChecks.InitBoundaries
@@ -11,7 +15,9 @@ open Lean InitKernelPort OmegaChecks.InitBoundaries
 /-- Reuse each official read specialization but return a selector using the actual strict allocation. -/
 public def main (args : List String) : IO Unit := do
   let lib :: evidence :: output :: owners := args | throw <| IO.userError "expected strict library, strict proof module, output, and owners"
-  let official ← importModules #[{module := `OmegaChecks.InitInventory.ReferenceSelection, importAll := true},
+  let official ← importModules #[{module := `OmegaChecks.InitInventory.ReferenceReadErasure, importAll := true},
+    {module := `OmegaChecks.InitInventory.ReferenceSelection, importAll := true},
+    {module := `OmegaChecks.InitInventory.ReferenceRoundTrip, importAll := true},
     {module := `Init.Internal.Order.MonadTail, importAll := true}] {} (level := .private)
   let owners := owners.toArray.map String.toName
   searchPathRef.set [evidence, lib]
@@ -32,6 +38,7 @@ public def main (args : List String) : IO Unit := do
   unless [`Omega.Void.mk, `Omega.ST.Prim.mkRef].all (fun n => env.getModuleIdxFor? n == env.getModuleIdx? `OmegaInit.System.ST) do
     throw <| IO.userError "strict constructors must belong to OmegaInit.System.ST"
   let mut checked : Array (String × String × String) := #[]
+  let mut logicalFallbacks := #[]
   for (owner, name, witness) in ReferenceSelection.witnesses do
     if name == `IO.Promise.result! then continue
     unless owners.contains (owner.replacePrefix `Init `OmegaInit) do continue
@@ -65,6 +72,19 @@ public def main (args : List String) : IO Unit := do
       safety := .safe
       hints := .opaque }
     let .ok next := kernelEnv.addDeclCore 0 1000 decl none | throw <| IO.userError s!"invalid strict selection from {name}"
+    -- For these unsafe operations the native call and the closed logical body have
+    -- different obligations. Check both directions for the latter at the exact type.
+    let fallback? := match name with
+      | `ST.Prim.Ref.take => some `OmegaStrictReference.logicalPrimTake
+      | `ST.Ref.take => some `OmegaStrictReference.logicalTake
+      | `ST.Prim.Ref.modifyGetUnsafe => some `OmegaStrictReference.logicalModifyGetUnsafe
+      | _ => none
+    if let some fallback := fallback? then
+      let some candidate := env.find? fallback | throw <| IO.userError s!"missing logical fallback for {name}"
+      unless ci.isUnsafe && !candidate.isUnsafe && candidate.levelParams.isEmpty &&
+          Kernel.isDefEqGuarded env {} candidate.type (.forallE `choice target type .default) do
+        throw <| IO.userError s!"logical fallback has a different type for {name}"
+      logicalFallbacks := logicalFallbacks.push fallback
     kernelEnv := next
     checked := checked.push (owner.toString, name.toString, n.toString)
   for (owner, name) in [(`Init.System.Promise, `IO.Promise.result!),
@@ -83,6 +103,30 @@ public def main (args : List String) : IO Unit := do
         Kernel.isDefEqGuarded env {} target output do
       throw <| IO.userError s!"incorrect strict state selection from {name}"
     checked := checked.push (owner.toString, name.toString, n.toString)
-  let _ ← OmegaChecks.InitPort.replayStrict kernelEnv (checked.map fun (_, _, witness) => witness.toName)
+  let mut roots := (checked.map fun (_, _, witness) => witness.toName) ++ logicalFallbacks
+  for (name, observer, valueProof) in ReferenceReadErasure.witnesses do
+    unless checked.any (fun (_, n, _) => n.toName == name) do continue
+    let some ci := official.find? name | throw <| IO.userError s!"missing original {name}"
+    let some observerInfo := official.find? observer | throw <| IO.userError s!"missing reference observer {observer}"
+    let .forallE _ input _ _ := observerInfo.type | throw <| IO.userError s!"missing candidate argument at {observer}"
+    unless Kernel.isDefEqGuarded official {} input ci.type do
+      throw <| IO.userError s!"reference observer has a different input from {name}"
+    kernelEnv ← OmegaChecks.InitPort.restoreEvidence official kernelEnv valueProof
+    roots := roots.push (portName valueProof)
+  let mut roundTrips := 0
+  if owners.contains `OmegaInit.System.ST then
+    for (name, refuter) in [(``ST.Prim.Ref.take, ``ReferenceRoundTrip.primTake),
+        (``ST.Ref.take, ``ReferenceRoundTrip.take),
+        (``ST.Prim.Ref.modifyGetUnsafe, ``ReferenceRoundTrip.primModifyGetUnsafe)] do
+      let some source := official.find? name | throw <| IO.userError s!"missing official {name}"
+      let some proof := official.find? refuter | throw <| IO.userError s!"missing allocation law {refuter}"
+      let .forallE _ _ (.forallE _ input _ _) _ := proof.type
+        | throw <| IO.userError s!"unexpected allocation law at {refuter}"
+      unless source.isUnsafe && Kernel.isDefEqGuarded official {} input source.type do
+        throw <| IO.userError s!"allocation law has a different reader type for {name}"
+      kernelEnv ← OmegaChecks.InitPort.restoreEvidence official kernelEnv refuter
+      roots := roots.push (portName refuter)
+      roundTrips := roundTrips + 1
+  let count ← OmegaChecks.InitPort.replayStrict kernelEnv roots
   IO.FS.writeFile output (toJson (checked.map fun (owner, name, proof) => #[owner, name, proof])).compress
-  IO.println s!"Replayed {checked.size} strict reference and state interfaces implying explicit selection on Type with zero axioms."
+  IO.println s!"Replayed {checked.size} strict selection witnesses with {logicalFallbacks.size} converse logical fallbacks and {roots.size - checked.size - logicalFallbacks.size - roundTrips} singleton observations and {roundTrips} refutations of allocation round trips over {count} declarations with zero axioms."

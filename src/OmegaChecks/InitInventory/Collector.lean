@@ -87,9 +87,10 @@ private theorem length_hits {f : Nat → Bool} (sticky : ∀ i, f i = true → f
     | false =>
       rw [e] at l
       change len k = (len (k+1)).succ at l
-      have eq : n - (k+1) = fuel := by omega
+      have eq : n - (k+1) = fuel := (Nat.sub_succ n k).trans (congrArg Nat.pred h)
       have out := ih (k+1) eq
-      exact (congrArg f (by omega : k + len k = k + 1 + len (k + 1))).trans out
+      have advance : k + len k = k + 1 + len (k+1) := l ▸ (Nat.succ_add k _).symm
+      exact (congrArg f advance).trans out
 
 /-- The stream has signalled at or before the given index. -/
 def seen (f : Nat → Bool) : Nat → Bool
@@ -318,7 +319,7 @@ theorem signalAtSearchOutputLength
   change g (len 0) = true
   simpa only [Nat.zero_add] using length_hits sticky hit len unroll 0
 
-private def limitedOmniscienceFromLength
+def limitedOmniscienceFromLength
     (measure : ∀ {α β : Type} [Iterator α Id β], Iter (α := α) β → Nat)
     (correct : ∀ {α β : Type} [Iterator α Id β] [Finite α Id] (it : Iter (α := α) β),
       measure it = it.toList.length) (f : Nat → Bool) : Decidable (∃ n, f n = true) := by
@@ -343,19 +344,30 @@ def limitedOmniscienceFromCollector (collect : type_of% (@Std.Iter.toList.{0}))
   limitedOmniscienceFromLength (fun it => (collect it).length)
     (fun it => congrArg List.length (correct it)) f
 
-/-- A universal default loop can count outputs before the first signal. It suffices that its
-identity-monad specialization agrees with the official loop on finite iterators. -/
-def limitedOmniscienceFromDefaultLoop (loop : type_of% (@Std.IteratorLoop.defaultImplementation.{0,0,0,0}))
-    (correct : ∀ {α β : Type} [inst : Iterator α Id β] [Finite α Id],
-      @loop β α Id Id _ inst = @IteratorLoop.defaultImplementation β α Id Id _ inst)
+/-- The constructor field of the pinned law characterizes the loop only on well-founded
+calls. Its finite identity-monad instances already characterize the output count. -/
+def limitedOmniscienceFromLawfulLoop (loop : type_of% (@Std.IteratorLoop.defaultImplementation.{0,0,0,0}))
+    (laws : ∀ {α β : Type} [inst : Iterator α Id β] [Finite α Id],
+      letI := @loop β α Id Id _ inst
+      LawfulIteratorLoop α Id Id)
     (f : Nat → Bool) : Decidable (∃ n, f n = true) := by
   apply limitedOmniscienceFromLength (f := f) (fun {α β} [inst : Iterator α Id β] it =>
     letI := @loop β α Id Id _ inst
     it.length)
   intro α β inst finite it
-  rw [correct]
-  letI : IteratorLoop α Id Id := .defaultImplementation
+  letI := @loop β α Id Id _ inst
+  letI := @laws α β inst finite
   exact Iter.length_toList_eq_length.symm
+
+/-- Agreement of whole identity-monad loop instances on finite iterators supplies the law. -/
+def limitedOmniscienceFromDefaultLoop (loop : type_of% (@Std.IteratorLoop.defaultImplementation.{0,0,0,0}))
+    (correct : ∀ {α β : Type} [inst : Iterator α Id β] [Finite α Id],
+      @loop β α Id Id _ inst = @IteratorLoop.defaultImplementation β α Id Id _ inst)
+    (f : Nat → Bool) : Decidable (∃ n, f n = true) := by
+  apply limitedOmniscienceFromLawfulLoop @loop (f := f)
+  intro α β inst finite
+  rw [correct]
+  exact @Std.instLawfulIteratorLoopDefaultImplementation β α Id Id _ _ inst finite
 
 /-- A default loop body that agrees on finite identity iterators can count all outputs
 before the first signal. -/
@@ -481,7 +493,7 @@ def limitedOmniscienceFromStringArray (collect : type_of% @Std.Iter.toStringArra
   intro α β inst fin fmt it
   rw [correct, Iter.toStringArray, Iter.toStringList, Iter.toList_toArray]
 
-private theorem markerLength (xs : List β) :
+theorem markerLength (xs : List β) :
     (String.join (xs.map (fun _ => String.singleton 'x'))).toList.length = xs.length := by
   rw [String.toList_join]
   induction xs with
@@ -501,14 +513,7 @@ def limitedOmniscienceFromStringJoin (join : type_of% @Std.Iter.joinString)
   rw [correct]
   exact markerLength _
 
-def limitedOmniscienceFromStringIntercalate (join : type_of% @Std.Iter.intercalateString)
-    (correct : ∀ {α β : Type} [Iterator α Id β] [Finite α Id] [ToString β]
-      (s : String.Slice) (it : Iter (α := α) β), join s it = s.copy.intercalate (it.toList.map toString))
-    (f : Nat → Bool) : Decidable (∃ n, f n = true) := by
-  apply limitedOmniscienceFromStringJoin (fun it => join "".toSlice it) _ f
-  intro α β inst fin fmt it
-  rw [correct, String.copy_toSlice]
-  generalize it.toList.map toString = xs
+theorem emptyIntercalate_eq_join (xs : List String) : "".intercalate xs = String.join xs := by
   induction xs with
   | nil => exact String.intercalate_nil.trans String.join_nil.symm
   | cons x xs ih =>
@@ -516,6 +521,15 @@ def limitedOmniscienceFromStringIntercalate (join : type_of% @Std.Iter.intercala
     cases xs with
     | nil => rw [String.intercalate_singleton, String.intercalate_nil, String.append_empty]
     | cons y ys => rw [String.intercalate_cons_cons, String.append_empty]
+
+def limitedOmniscienceFromStringIntercalate (join : type_of% @Std.Iter.intercalateString)
+    (correct : ∀ {α β : Type} [Iterator α Id β] [Finite α Id] [ToString β]
+      (s : String.Slice) (it : Iter (α := α) β), join s it = s.copy.intercalate (it.toList.map toString))
+    (f : Nat → Bool) : Decidable (∃ n, f n = true) := by
+  apply limitedOmniscienceFromStringJoin (fun it => join "".toSlice it) _ f
+  intro α β inst fin fmt it
+  rw [correct, String.copy_toSlice]
+  exact emptyIntercalate_eq_join _
 
 private def indexStep (f : Nat → Bool) (it : IterM (α := Option Nat) Id Nat) :
     IterStep (IterM (α := Option Nat) Id Nat) Nat :=
@@ -525,7 +539,9 @@ private def indexStep (f : Nat → Bool) (it : IterM (α := Option Nat) Id Nat) 
 
 @[instance_reducible] private def indexIterator (f : Nat → Bool) : Iterator (Option Nat) Id Nat where
   IsPlausibleStep it s := s = indexStep f it
-  step it := pure (.deflate ⟨indexStep f it, rfl⟩)
+  step it :=
+    let value : {s // s = indexStep f it} := ⟨indexStep f it, rfl⟩
+    pure (cast (congrFun (Std.Internal.idOpaque (α := Type)).property.symm _) value)
 
 private theorem indexFinite {f : Nat → Bool} (sticky : ∀ i, f i = true → f (i+1) = true)
     {n : Nat} (hit : f n = true) :
@@ -555,57 +571,79 @@ private theorem indexFinite {f : Nat → Bool} (sticky : ∀ i, f i = true → f
       change n - (k + 1) + 1 < n - k + 1
       omega
 
-private theorem firstIndexHit {f : Nat → Bool} (sticky : ∀ i, f i = true → f (i+1) = true)
-    {n : Nat} (hit : f n = true) (k : Nat) :
-    letI := indexIterator f
-    ∃ j, (⟨some k⟩ : Iter (α := Option Nat) Nat).atIdxSlow? 0 = some j ∧ f j = true := by
+/-- The state contains the position of the next bounded simulation to inspect. -/
+def lookupSignalAt (lookup : type_of% (@Std.Iter.atIdxSlow?.{0})) (f : Nat → Bool) (k : Nat) : Option Nat :=
+  letI := indexIterator f
+  lookup 0 (⟨some k⟩ : Iter (α := Option Nat) Nat)
+
+/-- Read index zero from the iterator that skips until the signal becomes true. -/
+def firstSignalIndex (lookup : type_of% (@Std.Iter.atIdxSlow?.{0})) (f : Nat → Bool) : Nat :=
+  (lookupSignalAt @lookup f 0).getD 0
+
+/-- Once a sticky signal has a hit, the search iterator is finite. The lookup then
+returns its current position on a hit and otherwise continues at the successor. -/
+def LookupZeroSteps (lookup : type_of% (@Std.Iter.atIdxSlow?.{0})) : Prop :=
+  ∀ (f : Nat → Bool), (∀ i, f i = true → f (i+1) = true) → (∃ n, f n = true) →
+    ∀ k, lookupSignalAt @lookup f k = if f k then some k else lookupSignalAt @lookup f (k+1)
+
+theorem firstSignalIndex_hits_of_steps (lookup : type_of% (@Std.Iter.atIdxSlow?.{0}))
+    (steps : LookupZeroSteps @lookup) (f : Nat → Bool) (sticky : ∀ i, f i = true → f (i+1) = true)
+    {n : Nat} (hit : f n = true) : f (firstSignalIndex @lookup f) = true := by
+  have unroll := steps f sticky ⟨n, hit⟩
+  have reaches (fuel k : Nat) (enough : n ≤ k + fuel) :
+      f ((lookupSignalAt @lookup f k).getD 0) = true := by
+    induction fuel generalizing k with
+    | zero =>
+      have yes := signal_after sticky hit (Nat.add_zero k ▸ enough)
+      rw [unroll, yes]
+      exact yes
+    | succ fuel ih =>
+      cases atK : f k with
+      | true => rw [unroll, atK]; exact atK
+      | false => rw [unroll, atK]; exact ih (k+1) (Nat.succ_add k fuel ▸ enough)
+  exact reaches n 0 ((Nat.zero_add n).symm ▸ Nat.le_refl n)
+
+theorem lookupZeroStepsOfFiniteAgreement (lookup : type_of% (@Std.Iter.atIdxSlow?.{0}))
+    (correct : ∀ {α β : Type} [Iterator α Id β] [Finite α Id] (it : Iter (α := α) β),
+      lookup 0 it = it.atIdxSlow? 0) : LookupZeroSteps @lookup := by
+  intro f sticky occurs k
+  obtain ⟨n, hit⟩ := occurs
   letI := indexIterator f
   letI := indexFinite sticky hit
-  have unroll (k : Nat) :
-      (⟨some k⟩ : Iter (α := Option Nat) Nat).atIdxSlow? 0 =
-        if f k then some k else (⟨some (k+1)⟩ : Iter (α := Option Nat) Nat).atIdxSlow? 0 := by
-    rw [Iter.atIdxSlow?_eq_match]
-    have eq := congrArg (fun q => (IterM.Step.toPure (it := (⟨some k⟩ : Iter (α := Option Nat) Nat).toIterM) q).val)
+  unfold lookupSignalAt
+  rw [correct _, correct (⟨some (k+1)⟩ : Iter (α := Option Nat) Nat)]
+  rw [Iter.atIdxSlow?_eq_match]
+  have eq := congrArg (fun q => (IterM.Step.toPure (it := (⟨some k⟩ : Iter (α := Option Nat) Nat).toIterM) q).val)
       (Shrink.inflate_deflate (x := (⟨indexStep f ⟨some k⟩, rfl⟩ : (⟨some k⟩ : IterM (α := Option Nat) Id Nat).Step)))
-    change (⟨some k⟩ : Iter (α := Option Nat) Nat).step.val = _ at eq
-    rw [eq]
-    cases e : f k <;> simp [IterM.Step.toPure, indexStep, e, IterStep.mapIterator, IterM.toIter]
-  generalize heq : n - k = fuel
-  induction fuel generalizing k with
-  | zero =>
-    have yes := signal_after sticky hit (Nat.le_of_sub_eq_zero heq)
-    exact ⟨k, by rw [unroll, yes]; rfl, yes⟩
-  | succ fuel ih =>
-    cases e : f k with
-    | true => exact ⟨k, by rw [unroll, e]; rfl, e⟩
-    | false =>
-      obtain ⟨j, hj, h⟩ := ih (k+1) (by omega)
-      exact ⟨j, by rw [unroll, e]; exact hj, h⟩
+  change (⟨some k⟩ : Iter (α := Option Nat) Nat).step.val = _ at eq
+  rw [eq]
+  cases e : f k <;> simp [IterM.Step.toPure, indexStep, e, IterStep.mapIterator, IterM.toIter]
+
+theorem firstSignalIndex_hits (lookup : type_of% (@Std.Iter.atIdxSlow?.{0}))
+    (correct : ∀ {α β : Type} [Iterator α Id β] [Finite α Id] (it : Iter (α := α) β),
+      lookup 0 it = it.atIdxSlow? 0) (f : Nat → Bool) (sticky : ∀ i, f i = true → f (i+1) = true)
+    {n : Nat} (hit : f n = true) : f (firstSignalIndex @lookup f) = true :=
+  firstSignalIndex_hits_of_steps @lookup (lookupZeroStepsOfFiniteAgreement @lookup correct) f sticky hit
+
+/-- The finite-step equation alone decides whether an arbitrary Boolean stream has a hit. -/
+def limitedOmniscienceFromLookupSteps (lookup : type_of% (@Std.Iter.atIdxSlow?.{0}))
+    (steps : LookupZeroSteps @lookup) (f : Nat → Bool) : Decidable (∃ i, f i = true) := by
+  cases sign : seen f (firstSignalIndex @lookup (seen f)) with
+  | true => exact isTrue (hit_of_seen f _ sign)
+  | false =>
+    exact isFalse fun ⟨i, hi⟩ => Bool.noConfusion (sign.symm.trans
+      (firstSignalIndex_hits_of_steps @lookup steps _ (seenSticky f) (seen_of_hit f i hi)))
+
+run_cmd
+  unless (← collectAxioms ``limitedOmniscienceFromLookupSteps).isEmpty do
+    throwError "the finite-step lookup reduction depends on axioms"
 
 /-- The unrestricted lookup accepts iterators that skip before their first output.
 For a stream with a signal its first output can be the location of that signal. -/
 def limitedOmniscienceFromLookup (lookup : type_of% (@Std.Iter.atIdxSlow?.{0}))
     (correct : ∀ {α β : Type} [Iterator α Id β] [Finite α Id] (i : Nat) (it : Iter (α := α) β),
-      lookup i it = it.atIdxSlow? i) (f : Nat → Bool) : Decidable (∃ i, f i = true) := by
-  letI := indexIterator (seen f)
-  let it : Iter (α := Option Nat) Nat := ⟨some 0⟩
-  cases h : lookup 0 it with
-  | none =>
-    refine isFalse fun ⟨k, hk⟩ => ?_
-    have yes := seen_of_hit f k hk
-    letI := indexFinite (seenSticky f) yes
-    obtain ⟨j, hj, _⟩ := firstIndexHit (seenSticky f) yes 0
-    cases h.symm.trans ((correct 0 it).trans hj)
-  | some j =>
-    cases e : seen f j with
-    | true => exact isTrue (hit_of_seen f j e)
-    | false =>
-      refine isFalse fun ⟨k, hk⟩ => ?_
-      have yes := seen_of_hit f k hk
-      letI := indexFinite (seenSticky f) yes
-      obtain ⟨j', hj, sign⟩ := firstIndexHit (seenSticky f) yes 0
-      cases Option.some.inj (h.symm.trans ((correct 0 it).trans hj))
-      exact Bool.noConfusion (e.symm.trans sign)
+      lookup i it = it.atIdxSlow? i) (f : Nat → Bool) : Decidable (∃ i, f i = true) :=
+  limitedOmniscienceFromLookupSteps @lookup (lookupZeroStepsOfFiniteAgreement @lookup (correct 0)) f
 
 /-- The empty array accumulator suffices to recover the unrestricted array collector. -/
 def limitedOmniscienceFromArrayAccumulator (go : type_of% @IterM.toArray.go.{0,0})
@@ -903,6 +941,165 @@ run_cmd
       throwError "stream decision from terminating results must be axiom-free"
 
 end WhileSearch
+
+/-- A counter available on every stream decides occurrence if its step equation holds
+on sticky streams with a hit. Its value on all-false streams is unrestricted. -/
+def decideFromSearchLengthSteps (len : (Nat → Bool) → Nat → Nat)
+    (step : ∀ g : Nat → Bool, (∀ i, g i = true → g (i+1) = true) → (∃ n, g n = true) →
+      ∀ k, len g k = (match g k with | true => 0 | false => (len g (k+1)).succ))
+    (f : Nat → Bool) : Decidable (∃ n, f n = true) := by
+  apply WhileSearch.decideFromStoppingIndex (fun g => len g 0) _ f
+  rintro g sticky ⟨n, hit⟩
+  simpa only [Nat.zero_add] using length_hits sticky hit (len g) (step g sticky ⟨n, hit⟩) 0
+
+run_cmd
+  unless (← collectAxioms ``decideFromSearchLengthSteps).isEmpty do
+    throwError "the decision from stream length equations must be axiom-free"
+
+/-- Only the output length on finite identity-monad iterators is constrained. -/
+private def LengthStep
+    (measure : ∀ [Iterator Nat Id Unit], IterM (α := Nat) Id Unit → Nat) : Prop :=
+  ∀ [Iterator Nat Id Unit] [Finite Nat Id] (it : IterM (α := Nat) Id Unit),
+    measure it = match it.step.run.inflate.val with
+      | .yield it' _ => (measure it').succ
+      | .skip it' => measure it'
+      | .done => 0
+
+private def decideFromLengthStep
+    (measure : ∀ [Iterator Nat Id Unit], IterM (α := Nat) Id Unit → Nat)
+    (step : LengthStep (@measure)) (f : Nat → Bool) : Decidable (∃ n, f n = true) := by
+  let len (g : Nat → Bool) (k : Nat) := @measure (searchIterator g) ⟨k⟩
+  apply decideFromSearchLengthSteps len _ f
+  rintro g sticky ⟨n, hit⟩ k
+  letI := searchIterator g
+  letI := searchFinite sticky hit
+  have eq := step (⟨k⟩ : IterM (α := Nat) Id Unit)
+  have actual : (⟨k⟩ : IterM (α := Nat) Id Unit).step.run.inflate.val = next g ⟨k⟩ :=
+    congrArg Subtype.val Shrink.inflate_deflate
+  rw [actual] at eq
+  cases flag : g k <;> simpa only [len, next, flag] using eq
+
+/-- An unrestricted list collector satisfying the pinned one-step law on finite
+identity-monad inputs decides Boolean stream occurrence. -/
+def limitedOmniscienceFromMonadicListStep (collect : type_of% @IterM.toList.{0,0})
+    (step : ∀ [Iterator Nat Id Unit] [Finite Nat Id] (it : IterM (α := Nat) Id Unit),
+      collect it = (do
+        match (← it.step).inflate.val with
+        | .yield it' out => return out :: (← collect it')
+        | .skip it' => collect it'
+        | .done => return [])) (f : Nat → Bool) : Decidable (∃ n, f n = true) := by
+  apply decideFromLengthStep (fun it => (collect it).run.length) _ f
+  intro inst finite it
+  have eq := congrArg List.length (step it)
+  dsimp only [Id.run, bind, pure, Id.instMonad] at eq ⊢
+  cases h : it.step.inflate.val <;> simpa only [h, List.length_cons, List.length_nil] using eq
+
+/-- The forward array step increases size by one at a yield and returns zero at done. -/
+def limitedOmniscienceFromMonadicArrayStep (collect : type_of% @IterM.toArray.{0,0})
+    (step : ∀ [Iterator Nat Id Unit] [Finite Nat Id] (it : IterM (α := Nat) Id Unit),
+      collect it = (do
+        match (← it.step).inflate.val with
+        | .yield it' out => return #[out] ++ (← collect it')
+        | .skip it' => collect it'
+        | .done => return #[])) (f : Nat → Bool) : Decidable (∃ n, f n = true) := by
+  apply decideFromLengthStep (fun it => (collect it).run.size) _ f
+  intro inst finite it
+  have eq := congrArg Array.size (step it)
+  dsimp only [Id.run, bind, pure, Id.instMonad] at eq ⊢
+  cases h : it.step.inflate.val <;>
+    simpa only [h, Array.size_append, List.size_toArray, List.length_cons, List.length_nil,
+      Nat.zero_add, Nat.one_add] using eq
+
+/-- The reverse list step appends the yielded singleton and gives the same decision. -/
+def limitedOmniscienceFromMonadicReverseStep (collect : type_of% @IterM.toListRev.{0,0})
+    (step : ∀ [Iterator Nat Id Unit] [Finite Nat Id] (it : IterM (α := Nat) Id Unit),
+      collect it = (do
+        match (← it.step).inflate.val with
+        | .yield it' out => return (← collect it') ++ [out]
+        | .skip it' => collect it'
+        | .done => return [])) (f : Nat → Bool) : Decidable (∃ n, f n = true) := by
+  apply decideFromLengthStep (fun it => (collect it).run.length) _ f
+  intro inst finite it
+  have eq := congrArg List.length (step it)
+  dsimp only [Id.run, bind, pure, Id.instMonad] at eq ⊢
+  cases h : it.step.inflate.val <;>
+    simpa only [h, List.length_append, List.length_cons, List.length_nil] using eq
+
+/-- The pinned laws supply the required equations on the search state and output types. -/
+private example := limitedOmniscienceFromMonadicListStep (@IterM.toList)
+  (fun it => (IterM.toList_eq_match_step (it := it)).trans (by
+    dsimp only [bind, pure, Id.instMonad]
+    cases it.step.inflate.val <;> rfl))
+private example := limitedOmniscienceFromMonadicArrayStep (@IterM.toArray)
+  (fun it => (IterM.toArray_eq_match_step (it := it)).trans (by
+    dsimp only [bind, pure, Id.instMonad]
+    cases it.step.inflate.val <;> rfl))
+private example := limitedOmniscienceFromMonadicReverseStep (@IterM.toListRev)
+  (fun it => (IterM.toListRev_eq_match_step (it := it)).trans (by
+    dsimp only [bind, pure, Id.instMonad]
+    cases it.step.inflate.val <;> rfl))
+
+private def decideFromPureLengthStep
+    (measure : ∀ [Iterator Nat Id Unit], Iter (α := Nat) Unit → Nat)
+    (step : ∀ [Iterator Nat Id Unit] [Finite Nat Id] (it : Iter (α := Nat) Unit),
+      measure it = match it.step.val with
+        | .yield it' _ => (measure it').succ
+        | .skip it' => measure it'
+        | .done => 0)
+    (f : Nat → Bool) : Decidable (∃ n, f n = true) := by
+  let len (g : Nat → Bool) (k : Nat) := @measure (searchIterator g) (search k)
+  apply decideFromSearchLengthSteps len _ f
+  rintro g sticky ⟨n, hit⟩ k
+  letI := searchIterator g
+  letI := searchFinite sticky hit
+  have eq := step (search k)
+  rw [searchStep g k] at eq
+  cases flag : g k <;> simpa only [len, flag] using eq
+
+/-- The pure list step equation measures the number of yields before the first signal. -/
+def limitedOmniscienceFromListStep (collect : type_of% @Iter.toList.{0})
+    (step : ∀ [Iterator Nat Id Unit] [Finite Nat Id] (it : Iter (α := Nat) Unit),
+      collect it = match it.step.val with
+        | .yield it' out => out :: collect it'
+        | .skip it' => collect it'
+        | .done => []) (f : Nat → Bool) : Decidable (∃ n, f n = true) := by
+  apply decideFromPureLengthStep (fun it => (collect it).length) _ f
+  intro inst finite it
+  have eq := congrArg List.length (step it)
+  cases h : it.step.val <;> simpa only [h, List.length_cons, List.length_nil] using eq
+
+/-- Prepending the yielded singleton makes array size a search counter. -/
+def limitedOmniscienceFromArrayStep (collect : type_of% @Iter.toArray.{0})
+    (step : ∀ [Iterator Nat Id Unit] [Finite Nat Id] (it : Iter (α := Nat) Unit),
+      collect it = match it.step.val with
+        | .yield it' out => #[out] ++ collect it'
+        | .skip it' => collect it'
+        | .done => #[]) (f : Nat → Bool) : Decidable (∃ n, f n = true) := by
+  apply decideFromPureLengthStep (fun it => (collect it).size) _ f
+  intro inst finite it
+  have eq := congrArg Array.size (step it)
+  cases h : it.step.val <;> simpa only [h, Array.size_append, List.size_toArray,
+    List.length_cons, List.length_nil, Nat.zero_add, Nat.one_add] using eq
+
+/-- Appending the yielded singleton makes the reverse collector's length a search counter. -/
+def limitedOmniscienceFromReverseStep (collect : type_of% @Iter.toListRev.{0})
+    (step : ∀ [Iterator Nat Id Unit] [Finite Nat Id] (it : Iter (α := Nat) Unit),
+      collect it = match it.step.val with
+        | .yield it' out => collect it' ++ [out]
+        | .skip it' => collect it'
+        | .done => []) (f : Nat → Bool) : Decidable (∃ n, f n = true) := by
+  apply decideFromPureLengthStep (fun it => (collect it).length) _ f
+  intro inst finite it
+  have eq := congrArg List.length (step it)
+  cases h : it.step.val <;> simpa only [h, List.length_append, List.length_cons,
+    List.length_nil] using eq
+
+private example := limitedOmniscienceFromListStep (@Iter.toList)
+  (fun it => (Iter.toList_eq_match_step (it := it)).trans (by cases it.step.val <;> rfl))
+private example := limitedOmniscienceFromArrayStep (@Iter.toArray)
+  (fun it => (Iter.toArray_eq_match_step (it := it)).trans (by cases it.step.val <;> rfl))
+private example := limitedOmniscienceFromReverseStep (@Iter.toListRev)
+  (fun it => (Iter.toListRev_eq_match_step (it := it)).trans (by cases it.step.val <;> rfl))
 
 end Collector
 

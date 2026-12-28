@@ -1,0 +1,12 @@
+module
+public import Init.Data.Vector.Attach
+public import OmegaInit.Data.Vector.Lemmas
+
+/-! Namespace aliases to the pinned public interface. -/
+public section
+namespace Omega
+export _root_ (Vector.attach.eq_1 Vector.attachWith.congr_simp Vector.attachWith.eq_1 Vector.attachWith_map.match_1 Vector.attach_push.match_1 Vector.pmap.congr_simp Vector.pmap.eq_1 Vector.reverse_attach.match_1)
+end Omega
+namespace Omega.Vector
+export _root_.Vector (all_subtype any_subtype attach attachWith attachWith_append attachWith_congr attachWith_empty attachWith_map attachWith_map_subtype_val attachWith_map_val attachWith_mk attachWith_push attachWith_reverse attach_append attach_congr attach_empty attach_map attach_map_subtype_val attach_map_val attach_mk attach_push attach_reverse back?_attach back?_attachWith back?_pmap countP_attach countP_attachWith countP_pmap count_attach count_attachWith find?_subtype findSome?_subtype foldl_attach foldl_pmap foldl_subtype foldr_attach foldr_pmap foldr_subtype getElem?_attach getElem?_attachWith getElem?_pmap getElem?_unattach getElem_attach getElem_attachWith getElem_pmap getElem_unattach map_attachWith map_attachWith_eq_pmap map_attach_eq_pmap map_pmap map_subtype mem_attach mem_attachWith mem_pmap mem_pmap_of_mem mem_unattach mk_congr pmap pmapImpl pmap_append pmap_append' pmap_attach pmap_attachWith pmap_congr_left pmap_empty pmap_eq_attachWith pmap_eq_map pmap_eq_map_attach pmap_eq_pmapImpl pmap_eq_self pmap_map pmap_mk pmap_pmap pmap_push pmap_reverse reverse_attach reverse_attachWith reverse_pmap toArray_attach toArray_attachWith toArray_pmap toArray_unattach toList_attach toList_attachWith toList_pmap toList_unattach unattach unattach_append unattach_attach unattach_attachWith unattach_empty unattach_flatten unattach_mk unattach_push unattach_replicate unattach_reverse)
+end Omega.Vector

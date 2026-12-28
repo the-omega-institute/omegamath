@@ -14,6 +14,25 @@ instances unfold, but the comparisons in `mk_le_mk`, `toQ_le` and `toQ_lt` reach
 open Lean.Grind Lean.Grind.Linarith
 namespace OmegaChecks.InitPort.Alternatives
 
+public theorem bne_iff_ne : type_of% @_root_.bne_iff_ne := by
+  intro α b l x y
+  constructor
+  · intro neq eq
+    cases eq
+    change (!(x == x)) = true at neq
+    rw [@ReflBEq.rfl α b l.toReflBEq x] at neq
+    exact Bool.noConfusion neq
+  · intro ne
+    change (!(x == y)) = true
+    rw [beq_eq_false_iff_ne.mpr ne]
+    rfl
+
+public theorem decide_not : type_of% @_root_.decide_not := by
+  intro p d neg
+  cases d with
+  | isTrue yes => exact @decide_eq_false (¬p) neg (fun np => np yes)
+  | isFalse no => exact @decide_eq_true (¬p) neg no
+
 section
 open Std
 

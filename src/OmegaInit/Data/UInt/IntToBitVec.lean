@@ -1,0 +1,28 @@
+module
+public import Init.Data.UInt.IntToBitVec
+public import OmegaInit.Data.UInt.Bitwise
+public import OmegaInit.Data.UInt.Lemmas
+
+/-! Namespace aliases to the pinned public interface. -/
+public section
+namespace Omega
+export _root_ (BitVec.ofNatLT.congr_simp USize.toBitVec32.congr_simp USize.toBitVec64.congr_simp)
+end Omega
+namespace Omega.Bool
+export _root_.Bool (toBitVec32_toUSize toBitVec64_toUSize)
+end Omega.Bool
+namespace Omega.UInt16
+export _root_.UInt16 (toBitVec32_toUSize toBitVec64_toUSize)
+end Omega.UInt16
+namespace Omega.UInt32
+export _root_.UInt32 (toBitVec32_toUSize toBitVec64_toUSize)
+end Omega.UInt32
+namespace Omega.UInt64
+export _root_.UInt64 (toBitVec32_toUSize toBitVec64_toUSize)
+end Omega.UInt64
+namespace Omega.UInt8
+export _root_.UInt8 (toBitVec32_toUSize toBitVec64_toUSize)
+end Omega.UInt8
+namespace Omega.USize
+export _root_.USize (eq_iff_toBitVec32_eq eq_iff_toBitVec64_eq le_iff_toBitVec32_le le_iff_toBitVec64_le lt_iff_toBitVec32_lt lt_iff_toBitVec64_lt ne_iff_toBitVec32_ne ne_iff_toBitVec64_ne toBitVec32_add toBitVec32_and toBitVec32_div toBitVec32_eq_toBitVec toBitVec32_max toBitVec32_min toBitVec32_mod toBitVec32_mul toBitVec32_neg toBitVec32_not toBitVec32_ofBitVec toBitVec32_ofFin toBitVec32_ofNat toBitVec32_ofNatLT toBitVec32_or toBitVec32_pow toBitVec32_shiftLeft toBitVec32_shiftRight toBitVec32_sub toBitVec32_toUInt16 toBitVec32_toUInt32 toBitVec32_toUInt64 toBitVec32_toUInt8 toBitVec32_xor toBitVec64_add toBitVec64_and toBitVec64_div toBitVec64_eq_toBitVec toBitVec64_max toBitVec64_min toBitVec64_mod toBitVec64_mul toBitVec64_neg toBitVec64_not toBitVec64_ofBitVec toBitVec64_ofFin toBitVec64_ofNat toBitVec64_ofNatLT toBitVec64_or toBitVec64_pow toBitVec64_shiftLeft toBitVec64_shiftRight toBitVec64_sub toBitVec64_toUInt16 toBitVec64_toUInt32 toBitVec64_toUInt64 toBitVec64_toUInt8 toBitVec64_xor)
+end Omega.USize

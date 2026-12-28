@@ -1,0 +1,159 @@
+/-
+Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Markus Himmel
+-/
+module
+
+prelude
+import all OmegaInit.Control.Id
+import all OmegaInit.Data.Iterators.Basic
+import all OmegaInit.Data.Iterators.Consumers.Monadic.Total
+import all OmegaInit.Data.Iterators.Consumers.Total
+import all OmegaInit.Data.Iterators.Consumers.Monadic.Collect
+import all OmegaInit.Data.Iterators.Consumers.Loop
+import all OmegaInit.Data.Iterators.Combinators.FilterMap
+import all OmegaInit.Data.List.Lemmas
+import all OmegaInit.Data.String.Termination
+import all OmegaInit.Data.Iterators.Combinators.Monadic.FilterMap
+import all OmegaInit.Data.Iterators.Consumers.Monadic.Loop
+import all OmegaInit.Data.Iterators.Lemmas.Consumers.Collect
+public import OmegaInit.Data.String.Iterate
+public import OmegaInit.Data.Iterators.Consumers.Collect
+public import OmegaInit.Data.String.Lemmas.Splits
+import all OmegaInit.Data.String.Iterate
+import OmegaInit.ByCases
+import OmegaInit.Data.Iterators.Lemmas.Combinators.FilterMap
+import OmegaInit.Data.String.Lemmas.Basic
+import OmegaInit.Data.Iterators.Lemmas.Consumers.Loop
+public import OmegaInit.Data.String.Lemmas.Order
+import OmegaInit.Data.String.OrderInstances
+import OmegaInit.Data.Subtype.Basic
+
+set_option doc.verso true
+
+port_private_declaration String.Slice.Model.positionsFrom._proof_1 by_constructive_rules keeping_private_names
+port_private_declaration String.Slice.Model.positionsFrom._proof_2 by_constructive_rules keeping_private_names
+port_definition String.Slice.Model.positionsFrom with_native_code keeping_private_names with_pinned_visibility
+port_private_declaration String.Slice.Model.positionsFrom.eq_def by_constructive_rules keeping_private_names
+port_private_declaration String.Slice.Model.positionsFrom.eq_1 by_constructive_rules keeping_private_names
+port_proof String.Slice.Model.positionsFrom_endPos by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.Slice.Model.positionsFrom_eq_cons by_constructive_rules keeping_private_names with_pinned_visibility
+-- String and String.Slice have finite character and position iterators. Their toList_chars,
+-- toList_positions, toList_positionsFrom and three reverse laws use Std.Iter.Total.toList
+-- in the strict signatures. Its projection converts to Std.Iter.toList on each pinned iterator.
+port_finite_proof String.Slice.toList_positionsFrom from OmegaChecks.InitPort.Alternatives.StringTransforms
+port_finite_proof String.Slice.toList_positions
+port_proof String.Slice.Model.map_get_positionsFrom_of_splits by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.Slice.Model.map_get_positionsFrom_startPos by_constructive_rules keeping_private_names with_pinned_visibility
+port_finite_proof String.Slice.toList_chars
+port_private_finite_proof String.Slice.foldl.eq_1
+port_finite_proof String.Slice.foldl_eq_foldl_toList
+port_finite_proof String.foldl_eq_foldl_toList
+port_private_declaration String.Slice.Model.revPositionsFrom._proof_1 by_constructive_rules keeping_private_names
+port_private_declaration String.Slice.Model.revPositionsFrom._proof_2 by_constructive_rules keeping_private_names
+port_private_declaration String.Slice.Model.revPositionsFrom._proof_3 from OmegaChecks.InitPort.Alternatives.StringTransforms
+port_definition String.Slice.Model.revPositionsFrom with_native_code keeping_private_names with_pinned_visibility
+port_proof String.Slice.Model.revPositionsFrom_eq_cons._proof_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration String.Slice.Model.revPositionsFrom._proof_4 by_constructive_rules keeping_private_names
+port_private_declaration String.Slice.Model.revPositionsFrom.eq_def by_constructive_rules keeping_private_names
+port_private_declaration String.Slice.Model.revPositionsFrom.eq_1 by_constructive_rules keeping_private_names
+port_proof String.Slice.Model.revPositionsFrom_eq_cons by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.Slice.Model.revPositionsFrom_startPos by_constructive_rules keeping_private_names with_pinned_visibility
+port_finite_proof String.Slice.toList_revPositionsFrom from OmegaChecks.InitPort.Alternatives.StringTransforms
+port_finite_proof String.Slice.toList_revPositions
+port_proof String.Slice.Model.map_get_revPositionsFrom_of_splits by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.Slice.Model.map_get_revPositionsFrom_endPos by_constructive_rules keeping_private_names with_pinned_visibility
+port_finite_proof String.Slice.toList_revChars
+port_private_finite_proof String.Slice.foldr.eq_1
+port_finite_proof String.Slice.foldr_eq_foldr_toList
+port_finite_proof String.foldr_eq_foldr_toList
+-- The public Map._finiteIteratorLoop uses the finiteness of this character iterator.
+-- Erasing that witness recovers the pinned Map.instIteratorLoop at the same call.
+port_finite_proof String.forIn_eq_forIn_chars from OmegaChecks.InitPort.Alternatives.StringTransforms
+port_private_declaration String.Model.positionsFrom._proof_1 by_constructive_rules keeping_private_names
+port_private_declaration String.Model.positionsFrom._proof_2 by_constructive_rules keeping_private_names
+port_definition String.Model.positionsFrom with_native_code keeping_private_names with_pinned_visibility
+port_private_declaration String.Model.positionsFrom.eq_def by_constructive_rules keeping_private_names
+port_private_declaration String.Model.positionsFrom.eq_1 by_constructive_rules keeping_private_names
+port_proof String.Model.positionsFrom_endPos by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.Model.positionsFrom_eq_cons by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof String.Model.map_get_positionsFrom_of_splits from OmegaChecks.InitPort.Alternatives.StringTransforms by_constructive_rules keeping_private_names
+port_proof String.Model.map_get_positionsFrom_startPos by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof String.Model.mem_positionsFrom from OmegaChecks.InitPort.Alternatives.StringTransforms by_constructive_rules keeping_private_names
+port_alternative_proof String.Model.mem_positionsFrom_startPos from OmegaChecks.InitPort.Alternatives.StringTransforms by_constructive_rules keeping_private_names
+port_alternative_proof String.mem_toList_iff_exists_get from OmegaChecks.InitPort.Alternatives.StringTransforms by_constructive_rules keeping_private_names
+port_finite_proof String.toList_chars
+port_proof String.Model.positionsFrom_eq_map._proof_2 by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration String.Model.positionsFrom_eq_map._simp_1_2 by_constructive_rules keeping_private_names
+port_proof String.Model.positionsFrom_eq_map by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof String.Slice.Model.mem_positionsFrom from OmegaChecks.InitPort.Alternatives.StringTransforms by_constructive_rules keeping_private_names
+port_finite_proof String.toList_positionsFrom
+port_finite_proof String.toList_positions
+port_finite_proof String.toList_revChars
+port_private_declaration String.Model.revPositionsFrom._proof_1 by_constructive_rules keeping_private_names
+port_private_declaration String.Model.revPositionsFrom._proof_2 by_constructive_rules keeping_private_names
+port_private_declaration String.Model.revPositionsFrom._proof_3 from OmegaChecks.InitPort.Alternatives.StringTransforms
+port_definition String.Model.revPositionsFrom with_native_code keeping_private_names with_pinned_visibility
+port_proof String.Model.revPositionsFrom_eq_cons._proof_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration String.Model.revPositionsFrom._proof_4 by_constructive_rules keeping_private_names
+port_private_declaration String.Model.revPositionsFrom.eq_def by_constructive_rules keeping_private_names
+port_private_declaration String.Model.revPositionsFrom.eq_1 by_constructive_rules keeping_private_names
+port_proof String.Model.revPositionsFrom_eq_cons by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.Model.revPositionsFrom_startPos by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration String.Model.revPositionsFrom_eq_map._simp_1_2 by_constructive_rules keeping_private_names
+port_proof String.Model.revPositionsFrom_eq_map by_constructive_rules keeping_private_names with_pinned_visibility
+port_finite_proof String.toList_revPositionsFrom
+port_finite_proof String.toList_revPositions
+port_proof String.Model.map_get_revPositionsFrom_of_splits by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.Model.map_get_revPositionsFrom_endPos by_constructive_rules keeping_private_names with_pinned_visibility
+-- The exported slice ForIn instance unfolds to the same traversal in the official kernel.
+namespace Omega
+public theorem String.Slice.forIn_eq_forIn_chars {β : Type u} {m : Type u → Type v} [Monad m]
+    {s : String.Slice} {b : β} {f : Char → β → m (ForInStep β)} :
+    Eq (ForIn.forIn s b f) (ForIn.forIn s.chars b f) := rfl
+end Omega
+port_alternative_proof String.Slice.mem_toList_copy_iff_exists_get from OmegaChecks.InitPort.Alternatives.StringPattern.Models by_constructive_rules keeping_private_names
+port_proof String.Pos.Splits.mem_toList_left_iff by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.Pos.Splits.mem_toList_right_iff by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof String.Slice.Model.mem_positionsFrom_startPos from OmegaChecks.InitPort.Alternatives.StringTransforms by_constructive_rules keeping_private_names
+port_proof String.Slice.chars.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.Slice.revChars.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.Slice.Pos.Splits.mem_toList_left_iff by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.Slice.Pos.Splits.mem_toList_right_iff by_constructive_rules keeping_private_names with_pinned_visibility
+
+port_private_finite_proof String.Internal.ofToSliceWithProof.eq_1
+port_private_finite_proof String.Slice.positions.eq_1
+port_private_finite_proof String.Slice.positionsFrom.eq_1
+port_private_finite_proof String.Slice.revPositions.eq_1
+port_private_finite_proof String.Slice.revPositionsFrom.eq_1
+port_private_finite_proof String.chars.eq_1
+port_private_finite_proof String.foldl.eq_1
+port_private_finite_proof String.foldr.eq_1
+port_private_finite_proof String.positions.eq_1
+port_private_finite_proof String.positionsFrom.eq_1
+port_private_finite_proof String.revChars.eq_1
+port_private_finite_proof String.revPositions.eq_1
+port_private_finite_proof String.revPositionsFrom.eq_1
+
+
+
+port_direct_simp_rules
+port_defeq_tags
+attribute [cbv_eval] Omega.String.Slice.toList_positionsFrom Omega.String.Slice.toList_chars
+  Omega.String.Slice.toList_revChars Omega.String.Slice.foldl_eq_foldl_toList
+  Omega.String.toList_positions Omega.String.toList_chars Omega.String.toList_revChars
+
+/- String.Slice.forIn_eq_forIn_toList and String.forIn_eq_forIn_toList are open
+for arbitrary lawful monads. The traversal runs the callback once per character.
+Replacing the instance itself with list traversal would change its behavior on
+an arbitrary Monad. With pure x = (x, 0) and bind charging one per call, a
+one-character string charges two while list traversal charges one.
+The constructive induction uses continuation congruence only for effects returned
+by the callback. OmegaChecks.InitBoundaries.StringTraversal.pureSteps verifies
+both laws for pure callbacks in any lawful monad. The arbitrary effectful
+callback case remains open.
+
+String.Slice.Model.mem_positionsFrom._simp_1 and String.Model.mem_positionsFrom._simp_1
+are generated simp proofs of propositional equality. Their pinned implementations
+use propext. Both original membership equivalences are available above. -/

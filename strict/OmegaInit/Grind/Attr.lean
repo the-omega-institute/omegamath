@@ -1,0 +1,48 @@
+/-
+Copyright (c) 2025 Amazon.com, Inc. or its affiliates. All Rights Reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Leonardo de Moura
+-/
+module
+
+prelude
+public import OmegaInit.Tactics
+
+port_definition Lean.Parser.Attr.grindMod with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Attr.grind! with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Attr.lia with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Attr.grindHomPred with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Attr.grindGen with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Attr.grindDef with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Attr.lia!? with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Grind.genPattern with_native_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Attr.grind? with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Attr.grindNorm with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Attr.grind_mod.quot with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Category.grind_mod with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Attr.grindSym with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Attr.grind with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Grind.genHEqPattern with_native_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Attr.grindCasesEager with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Attr.lia! with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Attr.grindUsr with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Attr.grindIntro with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Attr.grindHom with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Attr.grindEqBoth with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Attr.grindBwd with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Attr.grindEq with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Attr.grindExt with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Attr.grindRL with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Attr.grindCases with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Attr.grindUnfold with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Attr.grindLR with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Attr.grindFwd with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Attr.grindFunCC with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Attr.lia? with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.resetGrindAttrs with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Attr.grindEqBwd with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Attr.grindEqRhs with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Attr.grindInj with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Attr.grind!? with_meta_code keeping_private_names with_pinned_visibility
+
+port_grind_grammar

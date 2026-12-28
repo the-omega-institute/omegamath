@@ -1,0 +1,36 @@
+/-
+Copyright (c) 2026 Lean FRO, LLC. All Rights Reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Leonardo de Moura
+-/
+module
+prelude
+public import OmegaInit.Tactics
+port_definition Lean.Parser.Category.sym_discharger with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Category.sym_simp_field with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Category.sym_simproc with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Command.registerSymSimp with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Command.symSimpFieldMaxDischargeDepth with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Command.symSimpFieldMaxSteps with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Command.symSimpFieldPost with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Command.symSimpFieldPre with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Command.sym_simp_field.quot with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Sym.Simp.andThen with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Sym.Simp.arrowTelescope with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Sym.Simp.control with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Sym.Simp.dischGrind with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Sym.Simp.dischNone with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Sym.Simp.dischParen with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Sym.Simp.dischSelf with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Sym.Simp.ground with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Sym.Simp.none with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Sym.Simp.orElse with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Sym.Simp.rewriteInline with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Sym.Simp.rewriteSet with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Sym.Simp.self with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Sym.Simp.simprocParen with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Sym.Simp.sym_discharger.quot with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Sym.Simp.sym_simproc.quot with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Sym.Simp.telescope with_meta_code keeping_private_names with_pinned_visibility
+
+port_sym_syntax

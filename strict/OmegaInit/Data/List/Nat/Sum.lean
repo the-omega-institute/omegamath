@@ -1,0 +1,39 @@
+/-
+Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Kim Morrison, Sebastian Graf, Paul Reichert
+-/
+module
+
+prelude
+public import OmegaInit.Core
+public import OmegaInit.Data.List.Basic
+public import OmegaInit.Data.Nat.Basic
+public import OmegaInit.Data.Zero
+import OmegaInit.Data.List.Lemmas
+import OmegaInit.Data.List.MinMax
+import OmegaInit.Data.Nat.Div.Lemmas
+import OmegaInit.Data.Nat.Lemmas
+import OmegaInit.Data.Nat.MinMax
+import OmegaInit.Data.Option.Lemmas
+import OmegaInit.Omega
+
+port_private_declaration List.min_mul_length_le_sum_nat._proof_1_2 by_constructive_rules keeping_private_names
+port_proof List.min_mul_length_le_sum_nat by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof List.mul_length_le_sum_of_min?_eq_some_nat by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof List.le_sum_div_length_of_min?_eq_some_nat from OmegaChecks.InitPort.Alternatives.NumericBounds by_constructive_rules keeping_private_names
+port_alternative_proof List.min_le_sum_div_length_nat from OmegaChecks.InitPort.Alternatives.NumericBounds by_constructive_rules keeping_private_names
+port_proof List.sum_append_nat by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration List.sum_le_max_mul_length_nat._proof_1_2 by_constructive_rules keeping_private_names
+port_proof List.sum_le_max_mul_length_nat by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof List.sum_div_length_le_max_nat from OmegaChecks.InitPort.Alternatives.NumericBounds by_constructive_rules keeping_private_names
+port_proof List.sum_le_max_mul_length_of_max?_eq_some_nat by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof List.sum_div_length_le_max_of_max?_eq_some_nat from OmegaChecks.InitPort.Alternatives.NumericBounds by_constructive_rules keeping_private_names
+port_alternative_proof List.sum_eq_foldl_nat from OmegaChecks.InitPort.Alternatives.ListNat by_constructive_rules keeping_private_names
+port_alternative_proof List.sum_eq_zero_iff_forall_eq_nat from OmegaChecks.InitPort.Alternatives.ListNat by_constructive_rules keeping_private_names
+port_private_declaration List.sum_pos_iff_exists_pos_nat._proof_1_1 using
+  fun x xs h => h (@Omega.Nat.add_pos_iff_pos_or_pos x (Omega.List.sum xs))
+port_proof List.sum_pos_iff_exists_pos_nat by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof List.sum_replicate_nat by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof List.sum_reverse_nat by_constructive_rules keeping_private_names with_pinned_visibility
+port_direct_simp_rules

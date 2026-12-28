@@ -1,0 +1,31 @@
+/-
+Copyright (c) 2025 Robin Arnez. All Rights Reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Robin Arnez
+-/
+module
+
+prelude
+public import OmegaInit.Grind.Ring.OfScientific
+public import OmegaInit.Data.Rat.Lemmas
+import OmegaInit.Data.Int.DivMod.Lemmas
+import OmegaInit.Data.Int.Lemmas
+
+port_proof Lean.Grind.instFieldRat._proof_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.instFieldRat._proof_2 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.instFieldRat._proof_3 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.instFieldRat._proof_4 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.instFieldRat._proof_5 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.instFieldRat._proof_6 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.instFieldRat._proof_7 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.instFieldRat._proof_8 by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Lean.Grind.instFieldRat with_native_code keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.instIsCharPRatOfNatNat by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.instLawfulOfScientificRat by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration Lean.Grind.instNoNatZeroDivisorsRat._simp_1 by_constructive_rules keeping_private_names
+port_proof Lean.Grind.instNoNatZeroDivisorsRat by_constructive_rules keeping_private_names with_pinned_visibility
+
+attribute [instance] Omega.Lean.Grind.instFieldRat
+attribute [instance] Omega.Lean.Grind.instIsCharPRatOfNatNat
+attribute [instance] Omega.Lean.Grind.instNoNatZeroDivisorsRat
+attribute [instance] Omega.Lean.Grind.instLawfulOfScientificRat

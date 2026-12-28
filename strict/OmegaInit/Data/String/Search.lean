@@ -1,0 +1,49 @@
+/-
+Copyright (c) 2025 Lean FRO, LLC. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Markus Himmel
+-/
+module
+
+prelude
+public import OmegaInit.Data.String.Slice
+import OmegaInit.Data.Iterators.Consumers.Collect  -- shake: keep (used in verso)
+
+set_option doc.verso true
+
+/-!
+# String operations based on slice operations
+
+This file contains {name}`Omega.String` operations that are implemented by passing to
+{name}`Omega.String.Slice`.
+-/
+
+port_definition String.contains with_native_code keeping_private_names with_pinned_visibility
+port_definition String.any with_native_code keeping_private_names with_pinned_visibility
+port_definition String.back with_native_code keeping_private_names with_pinned_visibility
+port_definition String.back? with_native_code keeping_private_names with_pinned_visibility
+port_definition String.find with_native_code keeping_private_names with_pinned_visibility
+port_definition String.find? with_native_code keeping_private_names with_pinned_visibility
+port_definition String.front with_native_code keeping_private_names with_pinned_visibility
+port_definition String.front? with_native_code keeping_private_names with_pinned_visibility
+port_definition String.isInt with_native_code keeping_private_names with_pinned_visibility
+port_definition String.isNat with_native_code keeping_private_names with_pinned_visibility
+port_definition String.lines with_native_code keeping_private_names with_pinned_visibility
+port_definition String.replace with_native_code keeping_private_names with_pinned_visibility
+port_definition String.revFind? with_native_code keeping_private_names with_pinned_visibility
+port_definition String.split with_native_code keeping_private_names with_pinned_visibility
+port_definition String.splitInclusive with_native_code keeping_private_names with_pinned_visibility
+port_definition String.toInt! with_native_code keeping_private_names with_pinned_visibility
+port_definition String.toInt? with_native_code keeping_private_names with_pinned_visibility
+port_definition String.toNat! with_native_code keeping_private_names with_pinned_visibility
+port_definition String.toNat? with_native_code keeping_private_names with_pinned_visibility
+port_alternative_definition String.Internal.anyImpl from OmegaChecks.InitPort.Alternatives.StringSearch
+port_alternative_definition String.Internal.containsImpl from OmegaChecks.InitPort.Alternatives.StringSearch
+port_definition String.Internal.frontImpl with_native_code keeping_private_names with_pinned_visibility
+port_alternative_definition String.Internal.posOfImpl from OmegaChecks.InitPort.Alternatives.StringSearch
+port_definition String.Slice.Pos.find with_native_code keeping_private_names with_pinned_visibility
+port_definition String.Pos.find with_native_code keeping_private_names with_pinned_visibility
+port_definition String.Slice.Pos.find? with_native_code keeping_private_names with_pinned_visibility
+port_definition String.Pos.find? with_native_code keeping_private_names with_pinned_visibility
+port_definition String.Slice.Pos.revFind? with_native_code keeping_private_names with_pinned_visibility
+port_definition String.Pos.revFind? with_native_code keeping_private_names with_pinned_visibility

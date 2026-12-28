@@ -1,0 +1,10 @@
+module
+public import Init.Data.Range.Polymorphic.Stream
+public import OmegaInit.Data.Range.Polymorphic.Iterators
+public import OmegaInit.Data.Stream
+
+/-! Namespace aliases to the pinned public interface. -/
+public section
+namespace Omega.Std.PRange
+export _root_.Std.PRange (instToStreamRccIterIteratorOfUpwardEnumerable instToStreamRciIterIteratorOfUpwardEnumerable instToStreamRcoIterIteratorOfUpwardEnumerable instToStreamRicIterIteratorOfUpwardEnumerableOfLeast? instToStreamRiiIterIteratorOfUpwardEnumerableOfLeast? instToStreamRioIterIteratorOfUpwardEnumerableOfLeast? instToStreamRocIterIteratorOfUpwardEnumerable instToStreamRoiIterIteratorOfUpwardEnumerableOfLeast? instToStreamRooIterIteratorOfUpwardEnumerable)
+end Omega.Std.PRange

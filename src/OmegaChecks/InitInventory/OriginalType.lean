@@ -2,8 +2,11 @@ module
 public import Lean
 import OmegaChecks.InitPort.Translation
 import OmegaChecks.InitPort.LawfulLoop
+import OmegaChecks.InitPort.PatternMatch
 import OmegaChecks.InitCompiler.FiniteCollectors
 import OmegaChecks.InitInventory.EnvelopePublicTypes
+import OmegaChecks.InitInventory.FiniteSliceTypes
+import OmegaChecks.InitInventory.FiniteStringFolds
 
 open Lean
 namespace OmegaChecks.InitInventory
@@ -70,6 +73,29 @@ private def checkedEnvelopePowZero (visible strict : Environment) (owner : Name)
   let translated := InitKernelPort.translate InitKernelPort.portName reduced
   guard ((Kernel.check strict {} translated).isOk && Kernel.isDefEqGuarded strict {} translated target))
 
+/-- The Boolean projection discards the proof used by the classical decision transfer. -/
+private def checkedDecisionProjection (visible strict : Environment) (owner : Name)
+    (source : ConstantInfo) (pinned target : Expr) (missing : Array Name) : Bool :=
+  owner == `Init.Classical && source.name == `Classical.decide_not && source.isTheorem &&
+  visible.getModuleIdxFor? source.name == visible.getModuleIdx? owner &&
+  missing == #[InitKernelPort.portName `Classical.decidable_of_decidable_not] && Id.run do
+    let common := InitKernelPort.translate InitKernelPort.originalName target
+    let lifted := InitKernelPort.translate InitKernelPort.portName common
+    return (Kernel.check visible {} common).isOk && Kernel.isDefEqGuarded visible {} pinned common &&
+      (Kernel.check strict {} lifted).isOk && Kernel.isDefEqGuarded strict {} lifted target
+
+/-- String slices traverse their character iterator through the exported ForIn instance.
+Use the instance projection for the second traversal and compare the complete public law. -/
+private def checkedSliceForIn (visible strict : Environment) (owner : Name) (src : ConstantInfo)
+    (pinned target : Expr) (missing : Array Name) : Bool := Id.run do
+  unless owner == `Init.Data.String.Lemmas.Iterate && src.name == `String.Slice.forIn_eq_forIn_chars &&
+      src.isTheorem && missing == #[InitKernelPort.portName `Std.Iterators.Types.Map.instIteratorLoop] &&
+      visible.getModuleIdxFor? src.name == visible.getModuleIdx? owner do return false
+  let common := InitKernelPort.translate InitKernelPort.originalName target
+  let lifted := InitKernelPort.translate InitKernelPort.portName common
+  return (Kernel.check visible {} common).isOk && Kernel.isDefEqGuarded visible {} pinned common &&
+    (Kernel.check strict {} lifted).isOk && Kernel.isDefEqGuarded strict {} lifted target
+
 /-- The order of functions uses the pointwise relation. Its antisymmetry proof is
 absent from the strict library. A theorem projecting just the relation can still
 have a common public type. Reduce only subterms involving the missing instances,
@@ -98,6 +124,77 @@ private def checkedOrderFields (visible strict : Environment) (owner : Name)
   return !usesMissing reduced && (Kernel.check visible {} pinned).isOk &&
     (Kernel.check visible {} reduced).isOk && Kernel.isDefEqGuarded visible {} pinned reduced &&
     (Kernel.check strict {} translated).isOk && Kernel.isDefEqGuarded strict {} translated target
+
+/-- The lawfulness field supplies termination even for an iterator with infinite paths.
+Check the entire record interface with a transparent reference to the pinned default loop. -/
+private def lawfulRecordType? (official visible strict : Environment) (owner : Name)
+    (source : ConstantInfo) (pinned target : Expr) : IO (Option Expr) := do
+  let helper := OmegaChecks.InitPort.LawfulLoop.publicForIn
+  unless owner == OmegaChecks.InitPort.LawfulLoop.owner &&
+      source.name.getPrefix == ``Std.LawfulIteratorLoop &&
+      (visible.find? source.name).any (fun ci => ci.type.equal source.type) &&
+      visible.getModuleIdxFor? source.name == visible.getModuleIdx? owner &&
+      strict.getModuleIdxFor? (InitKernelPort.portName helper) == strict.getModuleIdx? (owner.replacePrefix `Init `OmegaInit) do
+    return none
+  let reference ← OmegaChecks.InitPort.LawfulLoop.withReference visible helper
+  let elaborator ← OmegaChecks.InitPort.LawfulLoop.withReference official helper
+  let rewrite := Lean.Meta.transform pinned (pre := fun term => do
+    let some call ← OmegaChecks.InitPort.LawfulLoop.projectDefault? term helper | return .continue
+    return .done (← instantiateMVars call))
+  let .ok common ← (rewrite.run' |>.toIO' {fileName := "<public lawfulness field>", fileMap := default}
+      {env := elaborator}).toBaseIO | return none
+  let translated := InitKernelPort.translate InitKernelPort.portName common
+  unless common.getUsedConstants.contains helper && !common.hasMVar &&
+      (Kernel.check visible {} pinned).isOk && (Kernel.check reference {} common).isOk &&
+      Kernel.isDefEqGuarded reference {} common pinned && (Kernel.check strict {} translated).isOk &&
+      Kernel.isDefEqGuarded strict {} translated target do return none
+  return some translated
+
+/-- Elaborate the termination witness at each actual use of a pinned loop.
+Dropping just that witness must recover the original statement literally. -/
+public def finiteInstanceType? (official visible strict : Environment) (owner : Name)
+    (source : ConstantInfo) (pinned target : Expr) (missing : Array Name) : IO (Option Expr) := do
+  let #[absent] := missing | return none
+  if absent == InitKernelPort.portName ``Std.IteratorLoop.defaultImplementation then
+    if let some mapped ← lawfulRecordType? official visible strict owner source pinned target then return some mapped
+  let some rule := OmegaChecks.InitPort.LawfulLoop.publicOperations.find? (fun rule =>
+      InitKernelPort.portName rule.trigger == absent) | return none
+  let some instanceInfo := visible.find? rule.trigger | return none
+  let some helperOwner := strict.getModuleIdx? (rule.owner.replacePrefix `Init `OmegaInit) | return none
+  let arity := instanceInfo.type.getForallArity
+  let original := rule.trigger
+  let helper := rule.helper
+  let direct := helper == OmegaChecks.InitPort.LawfulLoop.publicForIn
+  let proofAlias := (source matches .defnInfo _) && (Kernel.check visible {} pinned).toOption.any Expr.isProp
+  unless (source.isTheorem || proofAlias) &&
+      (visible.find? source.name).any (fun ci => ci.type.equal source.type) &&
+      visible.getModuleIdxFor? source.name == visible.getModuleIdx? owner &&
+      strict.getModuleIdxFor? (InitKernelPort.portName helper) == some helperOwner &&
+      (Kernel.check visible {} pinned).isOk do return none
+  let rewrite := Lean.Meta.transform pinned (pre := fun call => do
+    unless call.isAppOfArity original arity do return .continue
+    if direct then
+      let some specialized ← OmegaChecks.InitPort.LawfulLoop.forInWithWitness? call helper | return .continue
+      return .done (← instantiateMVars specialized)
+    let loop ← Lean.Meta.inferType call
+    unless loop.isAppOfArity ``Std.IteratorLoop 5 do return .continue
+    let args := loop.getAppArgs
+    let finite ← Lean.Meta.mkAppOptM ``Std.Iterators.Finite #[args[0]!, args[1]!, args[2]!, args[3]!]
+    let some witness ← Lean.Meta.synthInstance? finite | return .continue
+    let specialized := mkAppN (mkConst helper call.getAppFn.constLevels!) call.getAppArgs
+    return .done (mkApp specialized (← instantiateMVars witness)))
+  let .ok mapped ← (rewrite.run' |>.toIO' {fileName := "<finite loop>", fileMap := default} {env := official}).toBaseIO
+    | return none
+  unless mapped.getUsedConstants.contains helper && !mapped.hasMVar do return none
+  let restored := mapped.replace fun e => do
+    guard (e.isAppOfArity helper (arity + 1))
+    let args := e.getAppArgs
+    let operands := if direct then args.extract 0 9 ++ args.extract 10 args.size else args.pop
+    return mkAppN (mkConst original e.getAppFn.constLevels!) operands
+  let translated := InitKernelPort.translate InitKernelPort.portName mapped
+  unless restored.equal pinned && (Kernel.check strict {} translated).isOk &&
+      Kernel.isDefEqGuarded strict {} translated target do return none
+  return some translated
 
 private inductive FiniteConsumerType where
   | notApplicable
@@ -137,9 +234,8 @@ private def checkFiniteConsumer (official visible strict : Environment) (owner :
   return .gap (s!"missing type dependencies: {names missing}. The upstream public interface hides the body of " ++
     s!"{names hiddenSlices}. {sourceResult} {strictResult}")
 
-/-- Check the public well-founded consumer used in string folding and search against
-the complete pinned and strict propositions. -/
-private def finiteStringLoopGap? (visible strict : Environment) (owner : Name)
+/-- Check a public well-founded loop spelling against the complete pinned and strict propositions. -/
+private def finiteLoopGap? (visible strict : Environment) (owner : Name)
     (source : ConstantInfo) (pinned target : Expr) (missing : Array Name) : Option String := do
   let original := missing.map InitKernelPort.originalName
   let search := original == #[`String.Slice.Pattern.ToForwardSearcher.DefaultForwardSearcher.instIteratorLoopIdSearchStep] ||
@@ -148,8 +244,17 @@ private def finiteStringLoopGap? (visible strict : Environment) (owner : Name)
     (`Std.Iter.joinString_eq, `Std.Iter.joinString),
     (`Std.Iter.intercalateString_eq, `Std.Iter.intercalateString)].any fun (theoremName, operation) =>
       source.name == theoremName && original.size == 2 && original.contains operation && original.contains `Std.Iter.toList
-  guard (search || fold)
-  guard (source.isTheorem && visible.getModuleIdxFor? source.name == visible.getModuleIdx? owner &&
+  let mapped := original == #[`Std.Iterators.Types.Map.instIteratorLoop] && (match owner with
+    | `Init.Data.String.Lemmas.Iterate =>
+      [`String.forIn_eq_forIn_chars, `String.Slice.forIn_eq_forIn_chars].contains source.name
+    | `Init.Data.Iterators.Lemmas.Combinators.FilterMap =>
+      [`Std.Iter.all_map, `Std.Iter.any_map, `Std.Iter.count_map, `Std.Iter.fold_map,
+       `Std.Iter.length_map].contains source.name
+    | _ => false)
+  guard (search || fold || mapped)
+  let proofAlias := mapped && source.name == `Std.Iter.count_map &&
+    (source matches .defnInfo _) && (Kernel.check visible {} pinned).toOption.any Expr.isProp
+  guard ((source.isTheorem || proofAlias) && visible.getModuleIdxFor? source.name == visible.getModuleIdx? owner &&
     (visible.find? source.name).any (fun ci => ci.type.equal source.type))
   let helper := OmegaChecks.InitPort.LawfulLoop.helper
   let recovered := InitKernelPort.translate InitKernelPort.originalName target
@@ -163,10 +268,61 @@ private def finiteStringLoopGap? (visible strict : Environment) (owner : Name)
     !Kernel.isDefEqGuarded visible {} published pinned)
   let absent := String.intercalate ", " (missing.toList.map Name.toString)
   let conclusion := if search then "The pinned public signature retains the default string search loop and fails this conversion."
+    else if mapped then "The pinned map iterator loop and its finite-loop spelling fail conversion in the upstream kernel."
     else "The pinned public string fold and its finite-loop spelling fail conversion in the upstream kernel."
   guard (!fold || !published.getUsedConstants.any isPrivateName)
   return s!"missing type dependencies: {absent}. The full type using Std.IterM.DefaultConsumers.forIn'.wf " ++
     "checks in both public environments and converts to the strict signature. " ++ conclusion
+
+/-- Spell each public matcher call using the forward or backward pattern instance resolved under its binders. -/
+public def patternSkipType? (official : Environment) (pinned : Expr) (model : Name) :
+    IO (Option (Name × Name × Expr)) := do
+  let (operation, patternClass, lawClass) ← match model with
+    | `String.Slice.Pattern.Model.matchAt? => pure (`String.Slice.Pos.skip?, `String.Slice.Pattern.ForwardPattern,
+      `String.Slice.Pattern.Model.LawfulForwardPatternModel)
+    | `String.Slice.Pattern.Model.revMatchAt? => pure (`String.Slice.Pos.revSkip?, `String.Slice.Pattern.BackwardPattern,
+      `String.Slice.Pattern.Model.LawfulBackwardPatternModel)
+    | _ => return none
+  let specialize := Meta.transform pinned (pre := fun e => do
+    unless e.isAppOfArity model 5 do return .continue
+    let #[carrier, pat, modelInst, slice, pos] := e.getAppArgs | return .continue
+    let inst ← Meta.synthInstance (mkApp2 (mkConst patternClass) carrier pat)
+    -- A second language can use the same pattern and executable matcher. The law
+    -- must identify that operation with this occurrence’s specific language.
+    let _ ← Meta.synthInstance (mkApp4 (mkConst lawClass) carrier pat inst modelInst)
+    return .done (mkAppN (mkConst operation) #[carrier, slice, pos, pat, inst]))
+  let result ← (specialize.run' |>.toIO' {fileName := "<pattern skip>", fileMap := default}
+    {env := official}).toBaseIO
+  return result.toOption.map fun concrete => (operation, patternClass, concrete)
+
+/-- Resolve the language, operation and law under the original binders. Unfold the reference
+in the standard kernel and its executable implementation in the strict public kernel. -/
+public def lawfulMatcherType? (official visible strict templates : Environment) (owner : Name)
+    (source : ConstantInfo) (pinned target : Expr) (missing : Array Name) : IO (Option Expr) := do
+  let #[absent] := missing | return none
+  let some rule := OmegaChecks.InitPort.PatternMatch.lawfulMatchers.find? (fun rule =>
+    InitKernelPort.portName rule.original == absent) | return none
+  let some (.defnInfo impl) := templates.find? rule.implementation | return none
+  unless source.isTheorem && (visible.find? source.name).any (fun entry => entry.type.equal source.type) &&
+      visible.getModuleIdxFor? source.name == visible.getModuleIdx? owner do return none
+  let elaborator ← OmegaChecks.InitPort.PatternMatch.addReferences official templates [rule]
+  let reference ← OmegaChecks.InitPort.PatternMatch.addReferences visible templates [rule]
+  let rewrite := Meta.transform pinned (pre := fun call => do
+    unless call.isAppOfArity rule.original 5 do return .continue
+    let some specialized ← OmegaChecks.InitPort.PatternMatch.specialize? rule call | return .continue
+    return .done (← instantiateMVars specialized))
+  let .ok mapped ← (rewrite.run' |>.toIO' {fileName := "<lawful matcher>", fileMap := default}
+      {env := elaborator}).toBaseIO | return none
+  let concrete := mapped.replace fun e => do
+    let .const n levels := e | none
+    guard (n == rule.helper)
+    return impl.value.instantiateLevelParams impl.levelParams levels
+  let translated := InitKernelPort.translate InitKernelPort.portName concrete
+  unless mapped.getUsedConstants.contains rule.helper && !mapped.hasMVar &&
+      (Kernel.check visible {} pinned).isOk && (Kernel.check reference {} mapped).isOk &&
+      Kernel.isDefEqGuarded reference {} mapped pinned && (Kernel.check strict {} translated).isOk &&
+      Kernel.isDefEqGuarded strict {} translated target do return none
+  return some translated
 
 /-- Compare the concrete forward or backward skip call with the model call wherever it
 occurs in the full signature. The character and predicate instances and the pattern
@@ -177,21 +333,11 @@ private def patternSkipGap? (official visible strict : Environment) (owner : Nam
       `Init.Data.String.Lemmas.Pattern.TakeDrop.Basic].contains owner do return none
   let #[absent] := missing | return none
   let model := InitKernelPort.originalName absent
-  let (operation, patternClass) ← match model with
-    | `String.Slice.Pattern.Model.matchAt? => pure (`String.Slice.Pos.skip?, `String.Slice.Pattern.ForwardPattern)
-    | `String.Slice.Pattern.Model.revMatchAt? => pure (`String.Slice.Pos.revSkip?, `String.Slice.Pattern.BackwardPattern)
-    | _ => return none
   let some publicModel := visible.find? model | return none
   unless source.isTheorem && visible.getModuleIdxFor? source.name == visible.getModuleIdx? owner &&
       (visible.find? source.name).any (fun entry => entry.type.equal source.type) &&
       (publicModel.value? (allowOpaque := true)).isNone do return none
-  let specialize := Meta.transform pinned (pre := fun e => do
-    unless e.isAppOfArity model 5 do return .continue
-    let #[carrier, pat, _, slice, pos] := e.getAppArgs | return .continue
-    let inst ← Meta.synthInstance (mkApp2 (mkConst patternClass) carrier pat)
-    return .done (mkAppN (mkConst operation) #[carrier, slice, pos, pat, inst]))
-  let .ok concrete ← (specialize.run' |>.toIO' {fileName := "<pattern skip>", fileMap := default}
-    {env := official}).toBaseIO | return none
+  let some (operation, patternClass, concrete) ← patternSkipType? official pinned model | return none
   let translated := InitKernelPort.translate InitKernelPort.portName concrete
   unless !concrete.hasMVar && !concrete.getUsedConstants.contains model &&
       (Kernel.check visible {} pinned).isOk && (Kernel.check visible {} concrete).isOk &&
@@ -213,16 +359,22 @@ public def originalTypeGap? (official visible strict : Environment) (owner : Nam
   let missing := (expected.getUsedConstants.filter (fun n => !strict.contains n)).qsort Name.lt
   unless missing.isEmpty do
     let gap := "missing type dependencies: " ++ String.intercalate ", " (missing.toList.map Name.toString)
-    if checkedFinBound official strict owner source.name pinned target.type ||
+    if checkedDecisionProjection visible strict owner source pinned target.type missing ||
+        checkedSliceForIn visible strict owner source pinned target.type missing ||
+        checkedFinBound official strict owner source.name pinned target.type ||
         checkedEnvelopePowZero visible strict owner source pinned target.type ||
         checkedOrderFields visible strict owner source pinned target.type missing ||
         EnvelopePublicTypes.checked visible strict owner source pinned target.type then
       return some (gap ++ ". A definitionally equal reformulation checks in the public kernels.")
+    if (← finiteInstanceType? official visible strict owner source pinned target.type missing).isSome ||
+        (← FiniteSliceTypes.specializedType? official visible strict owner source pinned target.type missing).isSome ||
+        (FiniteStringFolds.specializedType? visible strict owner source pinned target.type missing).isSome then
+      return some (gap ++ ". The finite-iterator reformulation checks in both public kernels.")
     match ← checkFiniteConsumer official visible strict owner source pinned target.type missing with
     | .checked => return some (gap ++ ". The finite-iterator reformulation checks in both public kernels.")
     | .gap reason => return some reason
     | .notApplicable => pure ()
-    if let some gap := finiteStringLoopGap? visible strict owner source pinned target.type missing then
+    if let some gap := finiteLoopGap? visible strict owner source pinned target.type missing then
       return some gap
     if let some gap ← patternSkipGap? official visible strict owner source pinned target.type missing then
       return some gap

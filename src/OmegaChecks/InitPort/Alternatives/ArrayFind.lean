@@ -362,8 +362,9 @@ private theorem accumulatedSize {as : List α} {bs : Array α} :
     change (as.toArrayAux (bs.push a)).size = (as.length + 1) + bs.size
     rw [ih, Array.size_push, Nat.succ_add, Nat.add_succ]
 
-public theorem List.size_toArrayAux {as : List α} {bs : Array α} :
-    (as.toArrayAux bs).size = as.length + bs.size := accumulatedSize
+public theorem List.size_toArrayAux : type_of% @_root_.List.size_toArrayAux := by
+  intro α as bs
+  exact accumulatedSize.trans (Nat.add_comm as.length bs.size)
 
 public theorem List.of_toArrayAux_eq_toArrayAux :
     type_of% (private_decl% @_root_.List.of_toArrayAux_eq_toArrayAux) := by

@@ -2,6 +2,7 @@ module
 
 public import Init.Data.Int.DivMod.Lemmas
 public import Init.Data.Int.Gcd
+public import Init.Data.Int.Pow
 
 namespace OmegaChecks.InitPort.Alternatives
 
@@ -336,5 +337,18 @@ public theorem Int.pow_dvd_pow_iff : type_of% @_root_.Int.pow_dvd_pow_iff := by
   apply Int.natAbs_dvd_natAbs.symm.trans
   rw [Int.natAbs_pow, Int.natAbs_pow]
   exact (Nat.pow_dvd_pow_iff nz).trans Int.natAbs_dvd_natAbs
+
+public theorem Int.ediv_pow {a b : Int} {n : Nat} (hab : b ∣ a) :
+    (a / b) ^ n = a ^ n / b ^ n := by
+  obtain ⟨c, rfl⟩ := hab
+  if h : b = 0 then
+    subst b
+    rw [Int.zero_mul, Int.ediv_zero]
+    cases n with
+    | zero => rfl
+    | succ n =>
+      rw [Int.zero_pow (Nat.succ_ne_zero n), Int.ediv_zero]
+  else
+    rw [Int.mul_ediv_cancel_left c h, Int.mul_pow, Int.mul_ediv_cancel_left (c ^ n) (Int.pow_ne_zero h)]
 
 end OmegaChecks.InitPort.Alternatives

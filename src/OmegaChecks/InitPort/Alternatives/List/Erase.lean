@@ -300,5 +300,34 @@ public theorem perm_insert_swap : type_of% @_root_.List.perm_insert_swap := by
           insert_of_not_mem (fun h => (mem_cons.mp h).elim (Ne.symm ne) hy)]
         exact .swap _ _ _
 
+public theorem le_length_eraseP : type_of% @_root_.List.le_length_eraseP := by
+  intro α p l
+  rw [_root_.List.length_eraseP]
+  split
+  · exact Nat.le_refl _
+  · exact Nat.sub_le _ _
+
+public theorem le_length_erase : type_of% @_root_.List.le_length_erase := by
+  intro α _ _ a l
+  rw [_root_.List.length_erase]
+  split
+  · exact Nat.le_refl _
+  · exact Nat.sub_le _ _
+
+public theorem erase_of_not_mem : type_of% @_root_.List.erase_of_not_mem := by
+  intro α _ _ a xs
+  induction xs with
+  | nil => intro _; rfl
+  | cons b xs ih =>
+    intro outside
+    have tail : a ∉ xs := fun h => outside (List.Mem.tail b h)
+    have miss : ¬ (b == a) = true := fun h => outside (eq_of_beq h ▸ List.Mem.head xs)
+    exact (_root_.List.erase_cons_tail miss).trans (congrArg (b :: ·) (ih tail))
+
+public def erase_of_not_mem._f : type_of% @_root_.List.erase_of_not_mem._f := by
+  intros
+  apply erase_of_not_mem
+  assumption
+
 end List
 end OmegaChecks.InitPort.Alternatives

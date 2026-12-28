@@ -6,6 +6,7 @@ import all Init.Data.Order.Lemmas
 import all Init.Grind.Ordered.Order
 import all Init.Data.Order.LemmasExtra
 import Lean.Replay
+meta import OmegaChecks.InitInventory.DeclarationEvidence
 import all Lean.Util.CollectAxioms
 public import OmegaChecks.InitInventory.AbstractOrder
 public import OmegaChecks.InitInventory.RangeSize
@@ -111,8 +112,84 @@ private theorem officialOrd (p : Prop) :
   change (if p then if p then Ordering.eq else .lt else .gt) = .eq ↔ p
   by_cases h : p <;> simp [h]
 
+/-- The Bool input is fixed. Only the proposition inside the order relation varies. -/
+@[noinline] def minResult (make : type_of% @Classical.Order.instMin.{0}) (p : Prop) : Bool :=
+  (@make Bool (testOrder p)).min true false
+
+@[noinline] def maxResult (make : type_of% @Classical.Order.instMax.{0}) (p : Prop) : Bool :=
+  (@make Bool (testOrder p)).max true false
+
+@[noinline] def equalityResult (make : type_of% @Classical.Order.instBEq.{0}) (p : Prop) : Bool :=
+  (@make Bool (testOrder p)).beq true false
+
+@[noinline] def orderingResult (make : type_of% @Classical.Order.instOrd.{0}) (p : Prop) : Ordering :=
+  (@make Bool (testOrder p)).compare true false
+
+@[noinline] def totalOrderingResult (make : type_of% @Classical.Order.instOrd.{0}) (p : Prop) : Ordering :=
+  (@make Bool (totalTestOrder p)).compare true false
+
+private theorem differentResults {α : Type} {observe : Prop → α} {accept : α → Prop}
+    (reflects : ∀ p, accept (observe p) ↔ p) : observe True ≠ observe False :=
+  fun eq => (reflects False).mp (eq ▸ (reflects True).mpr True.intro)
+
+theorem pinnedMinResults :
+    minResult (@Classical.Order.instMin) True ≠ minResult (@Classical.Order.instMin) False :=
+  differentResults (observe := minResult _) (accept := (· = true)) officialMin
+
+theorem pinnedMaxResults :
+    maxResult (@Classical.Order.instMax) True ≠ maxResult (@Classical.Order.instMax) False :=
+  differentResults (observe := maxResult _) (accept := (· = true)) officialMax
+
+theorem pinnedEqualityResults :
+    equalityResult (@Classical.Order.instBEq) True ≠ equalityResult (@Classical.Order.instBEq) False :=
+  differentResults (observe := equalityResult _) (accept := (· = true)) officialBEq
+
+theorem pinnedOrderingResults :
+    orderingResult (@Classical.Order.instOrd) True ≠ orderingResult (@Classical.Order.instOrd) False :=
+  differentResults (observe := orderingResult _) (accept := (· = Ordering.eq)) officialOrd
+
+/-- The public lawful equality field forces the two results apart for every proposed operation. -/
+theorem lawfulEqualityResults (make : type_of% @Classical.Order.instBEq.{0}) (law : BEqLaw (@make)) :
+    equalityResult (@make) True ≠ equalityResult (@make) False :=
+  differentResults (observe := equalityResult (@make)) (accept := (· = true)) fun p =>
+    ((@law Bool (testOrder p)).beq_iff_le_and_ge true false).trans ⟨And.left, fun h => ⟨h, h⟩⟩
+
+/-- Both test relations here are total. The forward comparison alone distinguishes the two cases. -/
+theorem lawfulOrderingResults (isLE : Ordering → Bool) (make : type_of% @Classical.Order.instOrd.{0})
+    (law : OrdLELaw isLE (@make)) :
+    totalOrderingResult (@make) True ≠ totalOrderingResult (@make) False :=
+  differentResults (observe := totalOrderingResult (@make)) (accept := fun o => isLE o = true)
+    fun p => @law Bool (totalTestOrder p) (totalTestOrder_total p) true false
+
+-- Each bare factory signature admits a computable inhabitant that ignores the order.
+-- The separation witnesses apply only after fixing the observations or supplying the lawful instance.
+example : type_of% @Classical.Order.instMin.{u} := fun {_} _ => ⟨fun x _ => x⟩
+example : type_of% @Classical.Order.instMax.{u} := fun {_} _ => ⟨fun x _ => x⟩
+example : type_of% @Classical.Order.instBEq.{u} := fun {_} _ => ⟨fun _ _ => false⟩
+example : type_of% @Classical.Order.instOrd.{u} := fun {_} _ => ⟨fun _ _ => Ordering.eq⟩
+
+example : ¬ BEqLaw (fun {_} _ => ⟨fun _ _ => false⟩) :=
+  fun law => lawfulEqualityResults _ law rfl
+example : ¬ OrdLELaw Ordering.isLE (fun {_} _ => ⟨fun _ _ => Ordering.eq⟩) :=
+  fun law => lawfulOrderingResults Ordering.isLE _ law rfl
+
+/- Every compiled result function passes only the constructor to its worker. The argument
+holding the test proposition is erased, for both constant and total relations. -/
 run_cmd
-  for name in [``fromMin, ``fromMax, ``fromBEq, ``fromOrd, ``fromLawfulBEq, ``fromLawfulOrd] do
+  let env ← getEnv
+  for name in [``Classical.Order.instMin, ``Classical.Order.instMax, ``Classical.Order.instBEq,
+      ``Classical.Order.instOrd, ``Classical.Order.instLawfulOrderBEq, ``Classical.Order.instLawfulOrderOrd] do
+    let some idx := env.getModuleIdxFor? name | throwError "missing official declaration {name}"
+    if (OmegaChecks.InitInventory.nativeSignatures env idx).contains name || (IR.findEnvDecl env name).isSome then
+      throwError "the official order site {name} has an executable interface"
+  for n in [``minResult, ``maxResult, ``equalityResult, ``orderingResult, ``totalOrderingResult] do
+    let some (.fdecl _ #[make, relation] .uint8
+      (.vdecl tag .uint8 (.fap worker #[.var supplied]) (.ret (.var result))) _) := IR.findEnvDecl env n
+      | throwError "unexpected compiled order client {n}"
+    unless relation.ty == .erased && supplied == make.x && result == tag && worker == n.str "_redArg" do
+      throwError "order client {n} retains a runtime argument other than its constructor"
+  for name in [``fromMin, ``fromMax, ``fromBEq, ``fromOrd, ``fromLawfulBEq, ``fromLawfulOrd,
+      ``lawfulEqualityResults, ``lawfulOrderingResults] do
     unless (← collectAxioms name).isEmpty do throwError "order observation uses axioms: {name}"
 
 end ClassicalOrderDecisions
@@ -903,6 +980,91 @@ def uniqueChoiceOfFunCSup (select : ∀ {ι : Type} {β : ι → Sort u} [∀ x,
     FunctionChainSup ι β c) : UniqueChoice.{u} :=
   fun {α} _ inh => @select Unit (fun _ => α) (fun _ => singletonCCPO α inh)
     (fun _ => False) (fun _ _ denied => denied.elim) ()
+
+/-- The fixed-point equation for the public search function. -/
+abbrev SearchEquation (search : type_of% @Example.find) :=
+  ∀ {f : Nat → Bool}, search f = Example.findF f (search f)
+
+example : SearchEquation Example.find = (type_of% @Example.find_eq) := rfl
+
+private theorem boundedSearchHit (search : type_of% @Example.find) (law : SearchEquation search)
+    {f : Nat → Bool} (k n : Nat) (hit : f (n + k) = true) :
+    ∃ m, search f n = some m ∧ f m = true := by
+  have step (i : Nat) : search f i = (if f i then some i else search f (i + 1)) :=
+    congrFun (law (f := f)) i
+  induction k generalizing n with
+  | zero => exact ⟨n, (step n).trans (ite_eq_left hit), hit⟩
+  | succ k ih =>
+    cases here : f n with
+    | true => exact ⟨n, (step n).trans (ite_eq_left here), here⟩
+    | false =>
+      have later : f ((n + 1) + k) = true := (Nat.succ_add n k).symm ▸ hit
+      obtain ⟨m, found, good⟩ := ih (n + 1) later
+      have no : ¬ f n = true := fun h => Bool.noConfusion (here.symm.trans h)
+      exact ⟨m, (step n).trans ((ite_eq_right no).trans found), good⟩
+
+/-- On every stream with a hit, the fixed-point equation locates a hit in finitely
+many unfoldings, starting from zero. The fallback index is used only for a missing result. -/
+theorem signalAtSearchResult (search : type_of% @Example.find) (law : SearchEquation search)
+    (f : Nat → Bool) : f ((search f 0).getD 0) = true ↔ ∃ n, f n = true := by
+  refine ⟨fun hit => ⟨_, hit⟩, ?_⟩
+  rintro ⟨n, hit⟩
+  obtain ⟨m, found, good⟩ := boundedSearchHit search law n 0 ((Nat.zero_add n).symm ▸ hit)
+  exact found.symm ▸ good
+
+/-- Evaluating the stream at the returned index decides whether it ever signals. -/
+def limitedOmniscienceOfSearchEquation (search : type_of% @Example.find) (law : SearchEquation search)
+    (f : Nat → Bool) : Decidable (∃ n, f n = true) :=
+  if hit : f ((search f 0).getD 0) = true then .isTrue ⟨_, hit⟩
+  else .isFalse fun existsHit => hit ((signalAtSearchResult search law f).mpr existsHit)
+
+/-- The original statement about every returned search index. -/
+abbrev SearchSpec (search : type_of% @Example.find) :=
+  ∀ {f : Nat → Bool} (n m), search f n = some m → n ≤ m ∧ f m = true
+
+example : SearchSpec Example.find = (type_of% @Example.find_spec) := rfl
+
+/-- The returned index cannot precede the start of the search. -/
+abbrev SearchLowerBound (search : type_of% @Example.find) :=
+  ∀ {f : Nat → Bool} (n m), search f n = some m → n ≤ m
+
+/-- Under the fixed-point equation, the lower bound forces validity at the returned index.
+Otherwise the same result propagates to the next position and violates its lower bound. -/
+theorem searchSpecIffLowerBound (search : type_of% @Example.find) (law : SearchEquation search) :
+    SearchSpec search ↔ SearchLowerBound search := by
+  refine ⟨fun spec {_} n m found => (spec n m found).1, ?_⟩
+  intro lower f n m found
+  have le := lower n m found
+  refine ⟨le, ?_⟩
+  have distance : ∃ k, m = n + k := by
+    clear found
+    induction le with
+    | refl => exact ⟨0, rfl⟩
+    | step _ ih =>
+      obtain ⟨k, rfl⟩ := ih
+      exact ⟨k + 1, rfl⟩
+  obtain ⟨k, rfl⟩ := distance
+  have step (i : Nat) : search f i = (if f i then some i else search f (i + 1)) :=
+    congrFun (law (f := f)) i
+  clear le
+  induction k generalizing n with
+  | zero =>
+    cases flag : f n with
+    | true => exact rfl
+    | false =>
+      have miss : ¬ f n = true := fun hit => Bool.noConfusion (flag.symm.trans hit)
+      have next := ((step n).trans (ite_eq_right miss)).symm.trans found
+      exact False.elim (Nat.not_succ_le_self n (lower (n + 1) n next))
+  | succ k ih =>
+    cases flag : f n with
+    | true =>
+      have eq := Option.some.inj (((step n).trans (ite_eq_left flag)).symm.trans found)
+      exact eq ▸ flag
+    | false =>
+      have miss : ¬ f n = true := fun hit => Bool.noConfusion (flag.symm.trans hit)
+      have next := ((step n).trans (ite_eq_right miss)).symm.trans found
+      have same : (n + 1) + k = n + (k + 1) := Nat.succ_add n k
+      exact (congrArg f same).symm.trans (ih (n + 1) (next.trans (congrArg some same).symm))
 
 def limitedOmniscienceOfSearch (search : type_of% @Example.find)
     (step : ∀ f n, search f n = if f n then some n else search f (n+1))

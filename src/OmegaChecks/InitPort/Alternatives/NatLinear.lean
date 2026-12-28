@@ -8,6 +8,84 @@ open Nat.Internal.Linear
 
 namespace OmegaChecks.InitPort.Alternatives
 
+public theorem Nat.Internal.Linear.Poly.denote_insert :
+    type_of% @_root_.Nat.Internal.Linear.Poly.denote_insert := by
+  intro ctx k v p
+  induction p with
+  | nil => exact (Nat.add_zero _).trans (Nat.zero_add _).symm
+  | cons a p ih =>
+    obtain ⟨j, w⟩ := a
+    rw [Poly.insert]
+    cases lt : Nat.blt v w
+    · cases eq : Nat.beq v w
+      · change j * w.denote ctx + (Poly.insert k v p).denote ctx = (j * w.denote ctx + Poly.denote ctx p) + k * v.denote ctx
+        rw [ih, Nat.add_assoc]
+      · have same := Nat.eq_of_beq_eq_true eq
+        subst w
+        change (k+j) * v.denote ctx + Poly.denote ctx p = (j * v.denote ctx + Poly.denote ctx p) + k * v.denote ctx
+        rw [Nat.add_mul, Nat.add_assoc, Nat.add_comm (k * _)]
+    · exact Nat.add_comm ..
+
+public theorem Nat.Internal.Linear.Poly.denote_norm_go :
+    type_of% @_root_.Nat.Internal.Linear.Poly.denote_norm_go := by
+  intro ctx p
+  induction p with
+  | nil => exact fun r => (Nat.zero_add _).symm
+  | cons a p ih =>
+    obtain ⟨k, v⟩ := a
+    intro r
+    rw [Poly.norm.go, ih, Nat.Internal.Linear.Poly.denote_insert, _root_.Nat.Internal.Linear.Poly.denote_cons]
+    simp only [Nat.add_assoc, Nat.add_comm, Nat.add_left_comm]
+
+public theorem Nat.Internal.Linear.Poly.denote_sort :
+    type_of% @_root_.Nat.Internal.Linear.Poly.denote_sort := by
+  intro ctx p
+  exact (Nat.Internal.Linear.Poly.denote_norm_go ctx p []).trans (Nat.add_zero _)
+
+public theorem Nat.Internal.Linear.Expr.eq_of_toNormPoly :
+    type_of% @_root_.Nat.Internal.Linear.Expr.eq_of_toNormPoly := by
+  intro ctx a b same
+  have equality := congrArg (Poly.denote ctx) same
+  simpa only [Expr.toNormPoly, Nat.Internal.Linear.Poly.denote_sort, Expr.denote_toPoly] using equality
+
+public theorem Nat.Internal.Linear.Poly.of_isNonZero :
+    type_of% @_root_.Nat.Internal.Linear.Poly.of_isNonZero := by
+  intro ctx p
+  induction p with
+  | nil => exact fun h => Bool.noConfusion h
+  | cons a p ih =>
+    obtain ⟨k, v⟩ := a
+    intro h
+    rw [Poly.isNonZero] at h
+    rw [_root_.Nat.Internal.Linear.Poly.denote_cons]
+    cases same : v == fixedVar
+    · rw [same] at h
+      exact Nat.le_trans (ih h) (Nat.le_add_left ..)
+    · rw [same] at h
+      have unit : Var.denote ctx v = 1 :=
+        congrArg (Bool.rec (motive := fun _ => Nat) (ctx.get v) 1) same
+      rw [unit, Nat.mul_one]
+      exact Nat.le_trans (of_decide_eq_true h) (Nat.le_add_right ..)
+
+public theorem Nat.Internal.Linear.Poly.denote_append : type_of% @_root_.Nat.Internal.Linear.Poly.denote_append := by
+  intro ctx p q
+  induction p with
+  | nil => exact (Nat.zero_add _).symm
+  | cons a p ih =>
+    obtain ⟨k, v⟩ := a
+    rw [List.cons_append, _root_.Nat.Internal.Linear.Poly.denote_cons,
+      _root_.Nat.Internal.Linear.Poly.denote_cons, ih, Nat.add_assoc]
+
+public theorem Nat.Internal.Linear.Poly.denote_reverse : type_of% @_root_.Nat.Internal.Linear.Poly.denote_reverse := by
+  intro ctx p
+  induction p with
+  | nil => rfl
+  | cons a p ih =>
+    obtain ⟨k, v⟩ := a
+    rw [List.reverse_cons, Nat.Internal.Linear.Poly.denote_append, ih,
+      _root_.Nat.Internal.Linear.Poly.denote_cons, _root_.Nat.Internal.Linear.Poly.denote_cons]
+    simp only [_root_.Nat.Internal.Linear.Poly.denote, Nat.zero_add, Nat.add_zero, Nat.add_comm]
+
 private theorem cancelBalance (ctx : Context) (fuel : Nat) (a b l r : Poly) :
     (Poly.cancelAux fuel a b l r).1.denote ctx + (r.denote ctx + b.denote ctx) =
       (Poly.cancelAux fuel a b l r).2.denote ctx + (l.denote ctx + a.denote ctx) := by

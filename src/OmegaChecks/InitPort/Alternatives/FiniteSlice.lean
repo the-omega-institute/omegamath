@@ -16,6 +16,57 @@ open Std Std.Iterators
 
 namespace OmegaChecks.InitPort.Alternatives
 
+public theorem Subarray.toList_eq : type_of% @_root_.Subarray.toList_eq := by
+  intro α xs
+  rw [_root_.Array.toList_extract]
+  have h : (_root_.Std.Slice.Internal.iter xs).toList =
+      (xs.array.toList.take xs.stop).drop xs.start := private_decl% _root_.Subarray.Internal.toList_iter
+  exact h.trans _root_.List.drop_take
+
+public theorem List.toList_mkSlice_rci : type_of% @_root_.List.toList_mkSlice_rci := by
+  intro α xs lo
+  exact _root_.ListSlice.toList_eq
+
+public theorem List.toList_mkSlice_rco : type_of% @_root_.List.toList_mkSlice_rco := by
+  intro α xs lo hi
+  rw [_root_.List.drop_take]
+  change (xs.toSlice lo hi).toList = _
+  unfold _root_.List.toSlice
+  split
+  · exact _root_.ListSlice.toList_eq
+  · rename_i h
+    rw [Nat.sub_eq_zero_of_le (Nat.le_of_not_gt h)]
+    exact _root_.ListSlice.toList_eq
+
+public theorem Std.IterM.toList_toArray : type_of% @_root_.Std.IterM.toList_toArray := by
+  intros
+  rfl
+
+public theorem Std.Iter.toList_toArray : type_of% @_root_.Std.Iter.toList_toArray := by
+  intros
+  rfl
+
+public theorem List.drop_eq_drop_min : type_of% @_root_.List.drop_eq_drop_min := by
+  intro α xs i
+  by_cases h : i ≤ xs.length
+  · rw [Nat.min_eq_left h]
+  · have t := Nat.le_of_lt (Nat.lt_of_not_ge h)
+    rw [Nat.min_eq_right t, _root_.List.drop_eq_nil_of_le t, _root_.List.drop_length]
+
+public theorem List.drop_eq_drop_iff : type_of% @_root_.List.drop_eq_drop_iff := by
+  intro α xs i j
+  constructor
+  · intro eq
+    have lengths := congrArg _root_.List.length eq
+    rw [_root_.List.length_drop, _root_.List.length_drop] at lengths
+    have first := Nat.sub_add_min_cancel xs.length i
+    have second := Nat.sub_add_min_cancel xs.length j
+    rw [lengths] at first
+    simpa only [Nat.min_comm] using Nat.add_left_cancel (first.trans second.symm)
+  · intro eq
+    exact (List.drop_eq_drop_min (l := xs) (i := i)).trans
+      ((congrArg (fun k => xs.drop k) eq).trans (List.drop_eq_drop_min (l := xs) (i := j)).symm)
+
 public theorem List.toList_iter : type_of% @_root_.List.toList_iter := by
   intro α xs
   induction xs with
