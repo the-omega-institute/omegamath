@@ -93,6 +93,12 @@ public theorem instMonadTailOption._proof_1 {α β : Type u} {a : Option α} {f 
 @[expose] public def admissible {α : Sort u} [CCPO α] (P : α → Prop) : Prop :=
   ∀ (c : α → Prop), chain c → (∀ x, c x → P x) → ∀ s, is_sup c s → P s
 
+public theorem monotone_ite : type_of% @_root_.Lean.Order.monotone_ite := by
+  intro α β _ _ c d k₁ k₂ h₁ h₂
+  cases d with
+  | isTrue _ => exact h₁
+  | isFalse _ => exact h₂
+
 public theorem admissible_const_true {α : Sort u} [CCPO α] : admissible (fun (_ : α) => True) :=
   fun _ _ _ _ _ => trivial
 
@@ -284,6 +290,20 @@ public theorem List.monotone_anyM {γ : Type u} [PartialOrder γ] {m : Type → 
     [Monad m] [∀ α, PartialOrder (m α)] [MonoBind m] {α : Type} (f : γ → α → m Bool) (xs : List α)
     (hmono : ∀ x y, x ⊑ y → (fun g k : α → m Bool => ∀ x, g x ⊑ k x) (f x) (f y)) :
     monotone (fun x => OmegaChecks.InitPort.Alternatives.List.anyM (f x) xs) := by
+  intro x y xy
+  induction xs with
+  | nil => exact PartialOrder.rel_refl
+  | cons a xs ih =>
+    apply bindSteps (hmono x y xy a)
+    intro result
+    cases result with
+    | false => exact ih
+    | true => exact PartialOrder.rel_refl
+
+public theorem List.monotone_findM? {γ : Type u} [PartialOrder γ] {m : Type → Type v}
+    [Monad m] [∀ α, PartialOrder (m α)] [MonoBind m] {α : Type} (f : γ → α → m Bool) (xs : List α)
+    (hmono : ∀ x y, x ⊑ y → (fun g k : α → m Bool => ∀ x, g x ⊑ k x) (f x) (f y)) :
+    monotone (fun x => OmegaChecks.InitPort.Alternatives.List.findM? (f x) xs) := by
   intro x y xy
   induction xs with
   | nil => exact PartialOrder.rel_refl

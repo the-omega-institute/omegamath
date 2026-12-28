@@ -684,8 +684,10 @@ public theorem String.Pos.ofSlice_ne_endPos : type_of% @_root_.String.Pos.ofSlic
   intro s start stop ordered p ne
   have inner : p.offset.byteIdx < (s.slice start stop ordered).utf8ByteSize := (String.Slice.Pos.lt_endPos_iff p).mpr ne
   rw [String.utf8ByteSize_slice] at inner
-  exact (String.Pos.lt_endPos_iff _).mp
-    (Nat.lt_of_lt_of_le (Nat.lt_sub_iff_add_lt'.mp inner) stop.isValid.le_utf8ByteSize)
+  apply (String.Pos.lt_endPos_iff _).mp
+  change (_root_.String.Pos.ofSlice p).offset.byteIdx < s.utf8ByteSize
+  rw [_root_.String.Pos.offset_ofSlice, _root_.String.Pos.Raw.byteIdx_offsetBy]
+  exact Nat.lt_of_lt_of_le (Nat.lt_sub_iff_add_lt'.mp inner) stop.isValid.le_utf8ByteSize
 
 public theorem String.Pos.ne_endPos_of_slice_ne_endPos : type_of% @_root_.String.Pos.ne_endPos_of_slice_ne_endPos := by
   intro s p start stop lower upper ne atEnd
@@ -915,5 +917,83 @@ public theorem String.Slice.RevSplitIterator.finitenessRelation._proof_2 :
     obtain ⟨state⟩ := it
     obtain ⟨state'⟩ := it'
     cases state <;> cases state' <;> first | exact valid | exact True.intro | exact False.elim valid
+
+public theorem String.Slice.Pos.sliceFrom_lt_sliceFrom_iff :
+    type_of% @_root_.String.Slice.Pos.sliceFrom_lt_sliceFrom_iff := by
+  intro s p q r hq hr
+  exact _root_.Nat.sub_lt_sub_iff_right (a := q.offset.byteIdx) (b := r.offset.byteIdx)
+    (c := p.offset.byteIdx) hq
+
+public theorem String.Slice.Pos.sliceFrom_le_sliceFrom_iff :
+    type_of% @_root_.String.Slice.Pos.sliceFrom_le_sliceFrom_iff := by
+  intro s p q r hq hr
+  change q.offset.byteIdx - p.offset.byteIdx ≤ r.offset.byteIdx - p.offset.byteIdx ↔
+    q.offset.byteIdx ≤ r.offset.byteIdx
+  constructor
+  · intro h
+    have lifted := _root_.Nat.add_le_add_right h p.offset.byteIdx
+    simpa only [_root_.Nat.sub_add_cancel (show p.offset.byteIdx ≤ q.offset.byteIdx from hq),
+      _root_.Nat.sub_add_cancel (show p.offset.byteIdx ≤ r.offset.byteIdx from hr)] using lifted
+  · exact fun h => _root_.Nat.sub_le_sub_right h _
+
+public theorem String.Slice.Pos.slice_le_slice_iff :
+    type_of% @_root_.String.Slice.Pos.slice_le_slice_iff := by
+  intro s start stop q r hq hr hq' hr'
+  exact String.Slice.Pos.sliceFrom_le_sliceFrom_iff (p₀ := start) (q := q) (r := r) (h₁ := hq) (h₂ := hr)
+
+public theorem String.Slice.Pos.slice_lt_slice_iff :
+    type_of% @_root_.String.Slice.Pos.slice_lt_slice_iff := by
+  intro s start stop q r hq hr hq' hr'
+  exact String.Slice.Pos.sliceFrom_lt_sliceFrom_iff (p₀ := start) (q := q) (r := r) (h₁ := hq) (h₂ := hr)
+
+public theorem String.Slice.Pos.le_sliceTo_iff :
+    type_of% @_root_.String.Slice.Pos.le_sliceTo_iff := by
+  intro s stop p q h
+  exact Iff.rfl
+
+public theorem String.Pos.slice_le_slice_iff :
+    type_of% @_root_.String.Pos.slice_le_slice_iff := by
+  intro s start stop q r hq hr hq' hr'
+  exact String.Slice.Pos.sliceFrom_le_sliceFrom_iff (p₀ := start.toSlice) (q := q.toSlice) (r := r.toSlice) (h₁ := hq) (h₂ := hr)
+
+public theorem String.Pos.sliceFrom_le_sliceFrom_iff :
+    type_of% @_root_.String.Pos.sliceFrom_le_sliceFrom_iff := by
+  intro s start q r hq hr
+  exact String.Slice.Pos.sliceFrom_le_sliceFrom_iff
+    (p₀ := start.toSlice) (q := q.toSlice) (r := r.toSlice) (h₁ := hq) (h₂ := hr)
+
+public theorem String.Pos.slice_lt_slice_iff :
+    type_of% @_root_.String.Pos.slice_lt_slice_iff := by
+  intro s start stop q r hq hr hq' hr'
+  exact String.Slice.Pos.sliceFrom_lt_sliceFrom_iff (p₀ := start.toSlice) (q := q.toSlice) (r := r.toSlice) (h₁ := hq) (h₂ := hr)
+
+public theorem String.Pos.sliceFrom_lt_sliceFrom_iff :
+    type_of% @_root_.String.Pos.sliceFrom_lt_sliceFrom_iff := by
+  intro s start q r hq hr
+  exact String.Slice.Pos.sliceFrom_lt_sliceFrom_iff
+    (p₀ := start.toSlice) (q := q.toSlice) (r := r.toSlice) (h₁ := hq) (h₂ := hr)
+
+public theorem String.Pos.le_sliceTo_iff :
+    type_of% @_root_.String.Pos.le_sliceTo_iff := by
+  intro s stop p q h
+  exact Iff.rfl
+
+public theorem String.Slice.Pos.le_iff_remainingBytes_le :
+    type_of% @_root_.String.Slice.Pos.le_iff_remainingBytes_le := by
+  intro s p q
+  rw [_root_.String.Slice.Pos.remainingBytes_eq, _root_.String.Slice.Pos.remainingBytes_eq]
+  exact (_root_.Nat.sub_le_sub_iff_left (m := q.offset.byteIdx) p.isValidForSlice.le_utf8ByteSize).symm
+
+public theorem String.Slice.Pos.remainingBytes_inj :
+    type_of% @_root_.String.Slice.Pos.remainingBytes_inj := by
+  intro s p q
+  constructor
+  · intro eq
+    apply _root_.String.Slice.Pos.ext
+    apply _root_.String.Pos.Raw.ext
+    apply Nat.le_antisymm
+    · exact (String.Slice.Pos.le_iff_remainingBytes_le p q).mpr (Nat.le_of_eq eq.symm)
+    · exact (String.Slice.Pos.le_iff_remainingBytes_le q p).mpr (Nat.le_of_eq eq)
+  · exact congrArg _
 
 end OmegaChecks.InitPort.Alternatives

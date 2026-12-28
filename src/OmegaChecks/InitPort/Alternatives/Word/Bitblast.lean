@@ -386,4 +386,14 @@ public theorem BitVec.msb_smod : type_of% @_root_.BitVec.msb_smod := by
         rw [_root_.BitVec.msb_eq_toInt, BitVec.toInt_smod]
         exact decide_eq_false (Int.not_lt.mpr (Int.fmod_nonneg_of_pos _ (show 0 < y.toInt by omega)))
 
+public theorem BitVec.msb_sub : type_of% @_root_.BitVec.msb_sub := by
+  intro w x y
+  rw [_root_.BitVec.sub_eq_add_neg, _root_.BitVec.neg_eq_not_add, _root_.BitVec.msb_add, Nat.sub_zero]
+
+public theorem BitVec.slt_eq_not_carry : type_of% @_root_.BitVec.slt_eq_not_carry := by
+  intro w x y
+  rw [_root_.BitVec.slt_eq_ult, _root_.BitVec.ult_eq_not_carry]
+  change (!(x.msb == y.msb)).xor (!_) = _
+  cases (x.msb == y.msb) <;> cases (_root_.BitVec.carry w x (~~~y) true) <;> rfl
+
 end OmegaChecks.InitPort.Alternatives

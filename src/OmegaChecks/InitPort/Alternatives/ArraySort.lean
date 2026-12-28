@@ -35,6 +35,15 @@ private theorem pushAppend (acc : Array α) (a : α) (xs : List α) :
     (acc.push a).toList ++ xs = acc.toList ++ (a :: xs) :=
   (congrArg (· ++ xs) _root_.Array.toList_push).trans (List.append_assoc ..)
 
+public theorem List.foldl_push_eq_append' : type_of% @_root_.List.foldl_push_eq_append' := by
+  intro α xs acc
+  apply _root_.Array.ext'
+  induction xs generalizing acc with
+  | nil => exact (_root_.Array.toList_append.trans (_root_.List.append_nil _)).symm
+  | cons x xs ih =>
+    exact (ih (acc := acc.push x)).trans
+      (_root_.Array.toList_append.trans ((pushAppend acc x xs).trans _root_.Array.toList_append.symm))
+
 private theorem collectTail (xs : Subarray α) (acc : Array α) :
     (xs.foldl (fun out y => out.push y) acc).toList = acc.toList ++ xs.toList := by
   rw [← _root_.Subarray.foldl_toList, List.foldl_push_eq_append', _root_.Array.toList_append]
@@ -67,6 +76,21 @@ public theorem Subarray.toList_mergeSort : type_of% @_root_.Subarray.toList_merg
   · rename_i s h
     rw [_root_.List.mergeSort_eq_merge_mkSlice, _root_.Subarray.length_toList, ite_eq_right h]
     exact _root_.Subarray.toList_toArray
+
+public theorem Subarray.mergeSort_eq_mergeSort_toArray :
+    type_of% @_root_.Subarray.mergeSort_eq_mergeSort_toArray := by
+  intro α xs le
+  apply _root_.Array.ext'
+  rw [_root_.Subarray.toList_mergeSort, _root_.Array.toList_mergeSort, _root_.Subarray.toList_toArray]
+
+public theorem Subarray.mergeSort_toArray : type_of% @_root_.Subarray.mergeSort_toArray := by
+  intros
+  exact _root_.Subarray.mergeSort_eq_mergeSort_toArray.symm
+
+public theorem Array.mergeSort_of_pairwise : type_of% @_root_.Array.mergeSort_of_pairwise := by
+  intro α le xs h
+  apply _root_.Array.ext'
+  exact _root_.Array.toList_mergeSort.trans (_root_.List.mergeSort_of_pairwise h)
 
 public theorem Array.mergeSort_zipIdx : type_of% @_root_.Array.mergeSort_zipIdx := by
   intro α le xs

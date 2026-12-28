@@ -1,0 +1,26 @@
+/-
+Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Julia M. Himmel
+-/
+module
+
+prelude
+public import OmegaInit.Data.Float.Model.Unpacked.Round
+public import OmegaInit.Data.SInt.Basic
+
+port_definition Float.Model.UnpackedFloat.roundToInt.match_1 with_native_code keeping_private_names with_pinned_visibility
+port_definition Float.Model.UnpackedFloat.roundToInt.match_3 with_native_code keeping_private_names with_pinned_visibility
+port_definition Float.Model.UnpackedFloat.toInt.match_1 with_native_code keeping_private_names with_pinned_visibility
+port_definition Float.Model.UnpackedFloat.roundToInt with_native_code keeping_private_names with_pinned_visibility
+port_definition Float.Model.UnpackedFloat.toInt with_native_code keeping_private_names with_pinned_visibility
+port_definition Float.Model.UnpackedFloat.toUInt32 with_native_code keeping_private_names with_pinned_visibility
+port_definition Float.Model.UnpackedFloat.toInt32 with_native_code keeping_private_names with_pinned_visibility
+port_definition Float.Model.UnpackedFloat.toUInt8 with_native_code keeping_private_names with_pinned_visibility
+port_definition Float.Model.UnpackedFloat.toUInt64 with_native_code keeping_private_names with_pinned_visibility
+port_definition Float.Model.UnpackedFloat.toUInt16 with_native_code keeping_private_names with_pinned_visibility
+port_definition Float.Model.UnpackedFloat.toUSize with_native_code keeping_private_names with_pinned_visibility
+port_definition Float.Model.UnpackedFloat.toInt16 with_native_code keeping_private_names with_pinned_visibility
+port_definition Float.Model.UnpackedFloat.toInt64 with_native_code keeping_private_names with_pinned_visibility
+port_definition Float.Model.UnpackedFloat.toISize with_native_code keeping_private_names with_pinned_visibility
+port_definition Float.Model.UnpackedFloat.toInt8 with_native_code keeping_private_names with_pinned_visibility

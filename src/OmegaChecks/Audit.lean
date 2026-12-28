@@ -28,13 +28,25 @@ private def checkUpstreamNames (strict publicStrict : Environment) : IO Unit := 
   let sysroot ← findSysroot
   let lib ← getLibDir sysroot
   let physical ← OmegaChecks.InitCompiler.naturalNames
-  let mut bindings := #[]
+  initSearchPath sysroot [lib]
   let mut owners ← OmegaChecks.ModuleSurface.officialModules strict lib
+  let targets := (owners.filter (·.getRoot == `Mathlib)).map fun name => s!"@mathlib/+{name}:olean"
+  unless owners.isEmpty do
+    let support := #["+OmegaChecks.Interface.Equations", "+OmegaChecks.InitCompiler.ProofRules"]
+    let build ← OmegaChecks.ModuleSurface.referenceLake (#["build"] ++ support ++ targets)
+    let proc ← IO.Process.spawn build
+    unless (← proc.wait) == 0 do throw <| IO.userError s!"failed to build upstream interfaces {owners}"
+    let reference ← IO.Process.output (← OmegaChecks.ModuleSurface.referenceLake #["env", "printenv", "LEAN_PATH"])
+    unless reference.exitCode == 0 do
+      throw <| IO.userError s!"failed to locate upstream artifacts: {reference.stderr}"
+    searchPathRef.set (lib :: System.SearchPath.parse reference.stdout.trimAscii.toString)
+  let syntaxSupport ← OmegaChecks.InitCompiler.AutoParam.checkedNames strict
+  let mut bindings := #[]
   for (name, _) in strict.constants.toList do
     let some idx := strict.getModuleIdxFor? name | continue
     let owner := strict.header.moduleNames[idx]!
     if !isStrict owner || isPrivateName name || name.isInternal then continue
-    if OmegaChecks.InitPort.NativeQuot.isSupport owner name then continue
+    if syntaxSupport.contains name || OmegaChecks.InitPort.NativeQuot.isSupport owner name then continue
     unless name.getRoot == `Omega || OmegaChecks.InitCompiler.RootNames.isPrimitive owner name ||
         (owner == `OmegaInit.Prelude && physical.contains name) do
       throw <| IO.userError s!"public name outside Omega: {name} in {owner}"
@@ -47,14 +59,6 @@ private def checkUpstreamNames (strict publicStrict : Environment) : IO Unit := 
     initSearchPath sysroot [lib]
     discard <| OmegaChecks.ModuleSurface.check publicStrict (some strict)
     return
-  let targets := (owners.filter (·.getRoot == `Mathlib)).map fun name => s!"@mathlib/+{name}:olean"
-  let build ← OmegaChecks.ModuleSurface.referenceLake (#["build", "+OmegaChecks.Interface.Equations"] ++ targets)
-  let proc ← IO.Process.spawn build
-  unless (← proc.wait) == 0 do throw <| IO.userError s!"failed to build upstream interfaces {owners}"
-  let reference ← IO.Process.output (← OmegaChecks.ModuleSurface.referenceLake #["env", "printenv", "LEAN_PATH"])
-  unless reference.exitCode == 0 do
-    throw <| IO.userError s!"failed to locate upstream artifacts: {reference.stderr}"
-  searchPathRef.set (lib :: System.SearchPath.parse reference.stdout.trimAscii.toString)
   owners := owners.push `OmegaChecks.Interface.Equations
   let reference ← importModules (owners.map fun moduleName => {module := moduleName}) {}
   for owner in reference.allImportedModuleNames do
@@ -70,7 +74,16 @@ private def checkUpstreamNames (strict publicStrict : Environment) : IO Unit := 
         throw <| IO.userError s!"the active official declaration {counterpart} differs from the entry stored in {owner}"
       throw <| IO.userError s!"official owner of {counterpart} is {actual}, expected {owner}"
   let reexports ← OmegaChecks.ModuleSurface.check publicStrict (some strict)
-  OmegaChecks.Interface.check strict publicStrict reference (bindings ++ reexports)
+  let support := OmegaChecks.InitPort.LawfulLoop.publicOperations.toArray.filterMap fun rule =>
+    let name := InitKernelPort.portName rule.helper
+    if strict.contains name then some (name, rule.owner) else none
+  let slices := OmegaChecks.InitInventory.FiniteSliceTypes.agreements.filterMap fun (h, _, _) =>
+    let n := InitKernelPort.portName h
+    if strict.contains n then some (n, OmegaChecks.InitInventory.FiniteSliceTypes.owner) else none
+  let folds := OmegaChecks.InitInventory.FiniteStringFolds.agreements.filterMap fun (h, _, _) =>
+    let n := InitKernelPort.portName h
+    if strict.contains n then some (n, OmegaChecks.InitInventory.FiniteStringFolds.ownerFor h) else none
+  OmegaChecks.Interface.check strict publicStrict reference (bindings ++ reexports ++ support ++ slices ++ folds)
   IO.println s!"Upstream names and owning modules matched for {bindings.size} declarations in {owners}."
 
 private def replayStrict (env : Environment) : IO Unit := do

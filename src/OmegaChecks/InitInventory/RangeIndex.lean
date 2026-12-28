@@ -29,6 +29,37 @@ private theorem normalized {p : Prop} [Decidable p] {b : Bool} (correct : b = tr
   cases eq
   exact Iff.rfl
 
+/-- The uniform weak comparison on range indices has exactly the pinned type of
+`Nat.ble_eq`, up to the Boolean implementation and the implicit indices. -/
+theorem leReflectionIffBle : LEReflection ↔ (type_of% @Nat.ble_eq) :=
+  ⟨fun r {a b} => (normalized (p := a ≤ b) (b := Nat.ble a b)
+      ⟨Nat.le_of_ble_eq_true, Nat.ble_eq_true_of_le⟩).mpr (r a b),
+   fun h a b => (normalized (p := a ≤ b) (b := Nat.ble a b)
+      ⟨Nat.le_of_ble_eq_true, Nat.ble_eq_true_of_le⟩).mp (@h a b)⟩
+
+/-- The strict comparison reduces in both directions to the full pinned `Nat.blt_eq`. -/
+theorem ltReflectionIffBlt : LTReflection ↔ (type_of% @Nat.blt_eq) :=
+  ⟨fun r {a b} => (normalized (p := a < b) (b := Nat.blt a b)
+      ⟨Nat.le_of_ble_eq_true, Nat.ble_eq_true_of_le⟩).mpr (r a b),
+   fun h a b => (normalized (p := a < b) (b := Nat.blt a b)
+      ⟨Nat.le_of_ble_eq_true, Nat.ble_eq_true_of_le⟩).mp (@h a b)⟩
+
+/-- Open-open misses restrict the right endpoint of the comparison to successors.
+The remaining zero column gives exactly the difference from the full weak law. -/
+theorem bleIffPositiveAndZero : (type_of% @Nat.ble_eq) ↔
+    LEPositiveRight ∧ (∀ i, (Nat.ble i 0 = true) = (i ≤ 0)) := by
+  constructor
+  · intro h
+    exact ⟨fun a b => leReflectionIffBle.mpr h a (b + 1), fun i => @h i 0⟩
+  · intro ⟨positive, zero⟩
+    apply leReflectionIffBle.mp
+    intro a b
+    cases b with
+    | zero =>
+      exact (normalized (p := a ≤ 0) (b := Nat.ble a 0)
+        ⟨Nat.le_of_ble_eq_true, Nat.ble_eq_true_of_le⟩).mp (zero a)
+    | succ b => exact positive a b
+
 private theorem hit {α : Type} {answer : Option α} {x : α} {p : Prop} [Decidable p]
     (lookup : answer = if p then some x else none) :
     ((answer.isSome = true) = p) ↔ ((decide p = true) = p) := by

@@ -5,7 +5,8 @@ Authors: Leonardo de Moura, Mario Carneiro
 -/
 module
 prelude
-public import OmegaInit.Prelude
+public import OmegaInit.Notation
+import OmegaInit.Tactics
 
 port_native_records SizeOf
 namespace Omega
@@ -89,6 +90,10 @@ port_definition UInt64._sizeOf_1
 port_definition UInt64._sizeOf_inst
 port_proof UInt64.ofBitVec.sizeOf_spec by_reflexivity
 
+port_definition USize._sizeOf_1
+port_definition USize._sizeOf_inst
+port_proof USize.ofBitVec.sizeOf_spec by_reflexivity
+
 port_definition Char._sizeOf_1
 port_definition Char._sizeOf_inst
 port_proof Char.mk.sizeOf_spec by_reflexivity
@@ -99,7 +104,10 @@ port_definition String.Pos.Raw._sizeOf_inst
 port_proof String.Pos.Raw.mk.sizeOf_spec by_reflexivity
 
 port_definition Option._sizeOf_1
-port_definition Option._sizeOf_inst
+port_structural_code Option._sizeOf_1 on_arg 3 using
+  fun {α} inst x => Omega.Option.casesOn (motive := fun _ => Nat) x (Nat.succ Nat.zero)
+    (fun a => Nat.add (Nat.succ Nat.zero) (@Omega.SizeOf.sizeOf α inst a))
+port_definition Option._sizeOf_inst with_native_code
 port_proof Option.none.sizeOf_spec by_reflexivity
 port_proof Option.some.sizeOf_spec by_reflexivity
 
@@ -143,12 +151,30 @@ attribute [instance] Omega.UInt8._sizeOf_inst
 attribute [instance] Omega.UInt16._sizeOf_inst
 attribute [instance] Omega.UInt32._sizeOf_inst
 attribute [instance] Omega.UInt64._sizeOf_inst
+attribute [instance] Omega.USize._sizeOf_inst
 attribute [instance] Omega.Char._sizeOf_inst
 attribute [instance] Omega.Option._sizeOf_inst
 attribute [instance] Omega.List._sizeOf_inst
 attribute [instance] Omega.Array._sizeOf_inst
 attribute [instance] Omega.ByteArray._sizeOf_inst
+port_definition String._sizeOf_1 keeping_private_names with_pinned_visibility
+port_definition String._sizeOf_inst keeping_private_names with_pinned_visibility
+
+attribute [instance] Omega.String._sizeOf_inst
 attribute [instance] Omega.String.Pos.Raw._sizeOf_inst
+
+port_definition Lean.Name.sizeOf.match_1 keeping_private_names with_pinned_visibility
+port_definition Lean.Name.sizeOf._f keeping_private_names with_pinned_visibility
+port_definition Lean.Name.sizeOf keeping_private_names with_pinned_visibility
+port_definition Lean.instSizeOfName keeping_private_names with_pinned_visibility
+port_definition Substring.Raw._sizeOf_1 keeping_private_names with_pinned_visibility
+port_definition Substring.Raw._sizeOf_inst keeping_private_names with_pinned_visibility
+port_definition Lean.SourceInfo._sizeOf_1 keeping_private_names with_pinned_visibility
+port_definition Lean.SourceInfo._sizeOf_inst keeping_private_names with_pinned_visibility
+port_definition Lean.Syntax._sizeOf_1 keeping_private_names with_pinned_visibility
+port_definition Lean.Syntax._sizeOf_inst keeping_private_names with_pinned_visibility
+
+attribute [instance] Omega.Substring.Raw._sizeOf_inst
 attribute [instance] Omega.Except._sizeOf_inst
 attribute [instance] Omega.EStateM.Result._sizeOf_inst
 
@@ -181,3 +207,126 @@ end PUnit.unit
 namespace Unit
 export _root_.Omega.Unit (sizeOf)
 end Unit
+
+port_proof String.ofByteArray.congr_simp by_constructive_rules keeping_private_names with_pinned_visibility
+attribute [instance] Omega.Lean.instSizeOfName
+attribute [instance] Omega.Lean.SourceInfo._sizeOf_inst
+attribute [instance] Omega.Lean.Syntax._sizeOf_inst
+
+port_definition Lean.Macro.Context._sizeOf_1 keeping_private_names with_pinned_visibility
+port_definition Lean.Macro.Context._sizeOf_inst keeping_private_names with_pinned_visibility
+port_proof Lean.Macro.Context.mk.sizeOf_spec by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Lean.Macro.Exception._sizeOf_1 keeping_private_names with_pinned_visibility
+port_definition Lean.Macro.Exception._sizeOf_inst keeping_private_names with_pinned_visibility
+port_proof Lean.Macro.Exception.error.sizeOf_spec by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Macro.Exception.unsupportedSyntax.sizeOf_spec by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Lean.Macro.Methods._sizeOf_1 keeping_private_names with_pinned_visibility
+port_definition Lean.Macro.Methods._sizeOf_inst keeping_private_names with_pinned_visibility
+port_proof Lean.Macro.Methods.mk.sizeOf_spec by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Lean.MacroScopesView._sizeOf_1 keeping_private_names with_pinned_visibility
+port_definition Lean.MacroScopesView._sizeOf_inst keeping_private_names with_pinned_visibility
+port_proof Lean.MacroScopesView.mk.sizeOf_spec by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Name.anonymous.sizeOf_spec by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Name.num.sizeOf_spec by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Name.str.sizeOf_spec by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Lean.ParserDescr._sizeOf_1 keeping_private_names with_pinned_visibility
+port_definition Lean.ParserDescr._sizeOf_inst keeping_private_names with_pinned_visibility
+port_proof Lean.ParserDescr.binary.sizeOf_spec by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.ParserDescr.cat.sizeOf_spec by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.ParserDescr.const.sizeOf_spec by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.ParserDescr.node.sizeOf_spec by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.ParserDescr.nodeWithAntiquot.sizeOf_spec by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.ParserDescr.nonReservedSymbol.sizeOf_spec by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.ParserDescr.parser.sizeOf_spec by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.ParserDescr.sepBy.sizeOf_spec by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.ParserDescr.sepBy1.sizeOf_spec by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.ParserDescr.symbol.sizeOf_spec by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.ParserDescr.trailingNode.sizeOf_spec by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.ParserDescr.unary.sizeOf_spec by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.ParserDescr.unicodeSymbol.sizeOf_spec by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.SourceInfo.none.sizeOf_spec by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.SourceInfo.original.sizeOf_spec by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.SourceInfo.synthetic.sizeOf_spec by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Lean.Syntax.SepArray._sizeOf_1 keeping_private_names with_pinned_visibility
+port_definition Lean.Syntax.SepArray._sizeOf_inst keeping_private_names with_pinned_visibility
+port_proof Lean.Syntax.SepArray.mk.sizeOf_spec by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Lean.Syntax.TSepArray._sizeOf_1 keeping_private_names with_pinned_visibility
+port_definition Lean.Syntax.TSepArray._sizeOf_inst keeping_private_names with_pinned_visibility
+port_proof Lean.Syntax.TSepArray.mk.sizeOf_spec by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Syntax.atom.sizeOf_spec by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Syntax.ident.sizeOf_spec by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Syntax.missing.sizeOf_spec by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Lean.Syntax._sizeOf_2 keeping_private_names with_pinned_visibility
+port_definition Lean.Syntax._sizeOf_3 keeping_private_names with_pinned_visibility
+port_proof Lean.Syntax._sizeOf_3_eq by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Syntax._sizeOf_2_eq by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Syntax.node.sizeOf_spec by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Lean.TSyntax._sizeOf_1 keeping_private_names with_pinned_visibility
+port_definition Lean.TSyntax._sizeOf_inst keeping_private_names with_pinned_visibility
+port_proof Lean.TSyntax.mk.sizeOf_spec by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.ofByteArray.sizeOf_spec by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Substring.Raw.mk.sizeOf_spec by_constructive_rules keeping_private_names with_pinned_visibility
+
+port_direct_simp_rules
+
+port_defeq_tags
+
+port_grind_pattern PUnit.unit.sizeOf_spec
+port_grind_pattern Prod.mk.sizeOf_spec
+port_grind_pattern PProd.mk.sizeOf_spec
+port_grind_pattern MProd.mk.sizeOf_spec
+port_grind_pattern Bool.false.sizeOf_spec
+port_grind_pattern Bool.true.sizeOf_spec
+port_grind_pattern Subtype.mk.sizeOf_spec
+port_grind_pattern PLift.up.sizeOf_spec
+port_grind_pattern ULift.up.sizeOf_spec
+port_grind_pattern Decidable.intro.sizeOf_spec
+port_grind_pattern Fin.mk.sizeOf_spec
+port_grind_pattern BitVec.ofFin.sizeOf_spec
+port_grind_pattern UInt8.ofBitVec.sizeOf_spec
+port_grind_pattern UInt16.ofBitVec.sizeOf_spec
+port_grind_pattern UInt32.ofBitVec.sizeOf_spec
+port_grind_pattern UInt64.ofBitVec.sizeOf_spec
+port_grind_pattern USize.ofBitVec.sizeOf_spec
+port_grind_pattern Char.mk.sizeOf_spec
+port_grind_pattern Option.none.sizeOf_spec
+port_grind_pattern Option.some.sizeOf_spec
+port_grind_pattern List.nil.sizeOf_spec
+port_grind_pattern List.cons.sizeOf_spec
+port_grind_pattern Array.mk.sizeOf_spec
+port_grind_pattern ByteArray.mk.sizeOf_spec
+port_grind_pattern String.ofByteArray.sizeOf_spec
+port_grind_pattern String.Pos.Raw.mk.sizeOf_spec
+port_grind_pattern Substring.Raw.mk.sizeOf_spec
+port_grind_pattern Except.error.sizeOf_spec
+port_grind_pattern Except.ok.sizeOf_spec
+port_grind_pattern EStateM.Result.ok.sizeOf_spec
+port_grind_pattern EStateM.Result.error.sizeOf_spec
+port_grind_pattern Lean.SourceInfo.original.sizeOf_spec
+port_grind_pattern Lean.SourceInfo.synthetic.sizeOf_spec
+port_grind_pattern Lean.SourceInfo.none.sizeOf_spec
+port_grind_pattern Lean.Syntax.missing.sizeOf_spec
+port_grind_pattern Lean.Syntax.node.sizeOf_spec
+port_grind_pattern Lean.Syntax.atom.sizeOf_spec
+port_grind_pattern Lean.Syntax.ident.sizeOf_spec
+port_grind_pattern Lean.TSyntax.mk.sizeOf_spec
+port_grind_pattern Lean.Syntax.SepArray.mk.sizeOf_spec
+port_grind_pattern Lean.Syntax.TSepArray.mk.sizeOf_spec
+port_grind_pattern Lean.ParserDescr.const.sizeOf_spec
+port_grind_pattern Lean.ParserDescr.unary.sizeOf_spec
+port_grind_pattern Lean.ParserDescr.binary.sizeOf_spec
+port_grind_pattern Lean.ParserDescr.node.sizeOf_spec
+port_grind_pattern Lean.ParserDescr.trailingNode.sizeOf_spec
+port_grind_pattern Lean.ParserDescr.symbol.sizeOf_spec
+port_grind_pattern Lean.ParserDescr.nonReservedSymbol.sizeOf_spec
+port_grind_pattern Lean.ParserDescr.cat.sizeOf_spec
+port_grind_pattern Lean.ParserDescr.parser.sizeOf_spec
+port_grind_pattern Lean.ParserDescr.nodeWithAntiquot.sizeOf_spec
+port_grind_pattern Lean.ParserDescr.sepBy.sizeOf_spec
+port_grind_pattern Lean.ParserDescr.sepBy1.sizeOf_spec
+port_grind_pattern Lean.ParserDescr.unicodeSymbol.sizeOf_spec
+port_grind_pattern Lean.MacroScopesView.mk.sizeOf_spec
+port_grind_pattern Lean.Macro.Context.mk.sizeOf_spec
+port_grind_pattern Lean.Macro.Exception.error.sizeOf_spec
+port_grind_pattern Lean.Macro.Exception.unsupportedSyntax.sizeOf_spec
+port_grind_pattern Lean.Macro.Methods.mk.sizeOf_spec

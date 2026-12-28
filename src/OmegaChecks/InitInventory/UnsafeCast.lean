@@ -6,6 +6,29 @@ import OmegaChecks.InitInventory.StateFactory
 open Lean
 namespace OmegaChecks.InitInventory.UnsafeCast
 
+/-- Any safe inhabitant of the official cast signature at universe zero gives a closed proof of False. -/
+public def refuteSafeCast (official strict : Environment) : IO Name := do
+  let some ci := official.find? `unsafeCast | throw <| IO.userError "missing pinned unsafeCast"
+  unless ci.levelParams.length == 2 && ci.isUnsafe &&
+      official.getModuleIdxFor? ci.name == official.getModuleIdx? `Init.Prelude do
+    throw <| IO.userError "unexpected cast signature owner or universe arity"
+  let rename := InitKernelPort.portName
+  let signature := InitKernelPort.translate rename (ci.type.instantiateLevelParams ci.levelParams [0, 0])
+  let bottom := mkConst (rename `False)
+  let app := mkApp3 (.bvar 0) (mkConst (rename `True)) bottom (mkConst (rename `True.intro))
+  let name := `OmegaChecks.InitBoundaries.noSafeCastAtProp
+  let decl := Declaration.thmDecl {
+    name
+    levelParams := []
+    type := .forallE `candidate signature bottom .default
+    value := .lam `candidate signature app .default
+    all := [name]
+  }
+  let .ok checked := strict.toKernelEnv.addDeclCore 0 1000 decl none
+    | throw <| IO.userError "the pinned cast signature did not yield False"
+  discard <| OmegaChecks.InitPort.replayStrict checked #[name]
+  return name
+
 /-- Inspect the pinned weak-head reduction on its closed True-to-False input. Abstracting
 its equality operand yields a safe contradiction from precisely the demanded equality. -/
 public def reductionAxiom (env : Environment) : IO Name := do

@@ -1,0 +1,43 @@
+/-
+Copyright (c) 2026 Lean FRO. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Paul Reichert
+-/
+module
+
+prelude
+import all OmegaInit.Data.Slice.Operations
+import all OmegaInit.Data.Slice.Array.Iterator
+import all OmegaInit.Data.Iterators.Consumers.Collect
+import all OmegaInit.Data.Array.Subarray.Split
+import all OmegaInit.WF
+public import OmegaInit.Data.Array.Subarray.Split
+public import OmegaInit.Data.Slice.Array
+import OmegaInit.Data.Iterators.Consumers.Collect
+import OmegaInit.Data.Nat.Lemmas
+import OmegaInit.Omega
+
+port_definition Subarray.mergeSort._auto_1 with_meta_code with_pinned_visibility
+port_private_declaration Array.MergeSort.Internal.merge._auto_1 by_constructive_rules keeping_private_names
+port_private_declaration Array.MergeSort.Internal.merge._proof_3 by_constructive_rules keeping_private_names
+port_private_declaration Array.MergeSort.Internal.merge._proof_1 by_constructive_rules keeping_private_names
+port_private_declaration Array.MergeSort.Internal.merge.go._unary._proof_1 by_constructive_rules keeping_private_names
+port_private_declaration Array.MergeSort.Internal.merge.go._unary._proof_2 by_constructive_rules keeping_private_names
+port_private_declaration Array.MergeSort.Internal.merge._proof_2 by_constructive_rules keeping_private_names
+port_private_declaration Array.MergeSort.Internal.merge.go._unary._proof_3 by_constructive_rules keeping_private_names
+port_private_declaration Array.MergeSort.Internal.merge.go._unary._proof_4 by_constructive_rules keeping_private_names
+port_private_declaration Array.MergeSort.Internal.merge.go._unary by_constructive_rules keeping_private_names
+port_private_declaration Array.MergeSort.Internal.merge.go by_constructive_rules keeping_private_names
+port_private_declaration Array.MergeSort.Internal.merge by_constructive_rules keeping_private_names
+port_private_declaration Subarray.mergeSort._unary._proof_1 by_constructive_rules keeping_private_names
+port_private_declaration Subarray.mergeSort._unary._proof_2 by_constructive_rules keeping_private_names
+port_finite_definition Subarray.mergeSort._unary
+attribute [irreducible] Omega.Subarray.mergeSort._unary
+port_definition Subarray.mergeSort with_native_code keeping_private_names with_pinned_visibility
+port_definition Array.mergeSort._auto_1 with_meta_code with_pinned_visibility
+port_definition Array.mergeSort with_native_code keeping_private_names with_pinned_visibility
+
+port_private_finite_proof Subarray.mergeSort._unary.eq_def by_pointwise_recursion
+port_private_declaration Array.MergeSort.Internal.merge.go._unary._proof_5 by_constructive_rules keeping_private_names
+port_private_declaration Array.MergeSort.Internal.merge.go._unary._proof_6 by_constructive_rules keeping_private_names
+port_private_declaration Array.MergeSort.Internal.merge.go._unary.eq_def by_pointwise_recursion keeping_private_names

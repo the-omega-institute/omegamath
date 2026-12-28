@@ -58,6 +58,10 @@ meta import OmegaChecks.InitInventory.StrictRingOrder
 public import OmegaChecks.InitInventory.EnvelopeOrder
 import all OmegaChecks.InitInventory.EnvelopeOrder
 meta import OmegaChecks.InitInventory.EnvelopeOrder
+public import OmegaChecks.InitInventory.OptionFunctions
+import all OmegaChecks.InitInventory.OptionFunctions
+public import OmegaChecks.InitInventory.BoundedDecisions
+import all OmegaChecks.InitInventory.BoundedDecisions
 public import OmegaChecks.InitInventory.SumFunctions
 import all OmegaChecks.InitInventory.SumFunctions
 meta import OmegaChecks.InitInventory.SumFunctions
@@ -67,6 +71,8 @@ meta import OmegaChecks.InitInventory.Extensionality
 public import OmegaChecks.InitInventory.EqualityNormalization
 import all OmegaChecks.InitInventory.EqualityNormalization
 meta import OmegaChecks.InitInventory.EqualityNormalization
+public import OmegaChecks.InitInventory.GrindNormRules
+import all OmegaChecks.InitInventory.GrindNormRules
 public import OmegaChecks.InitInventory.Logic
 import all OmegaChecks.InitInventory.Logic
 meta import OmegaChecks.InitInventory.Logic
@@ -142,7 +148,10 @@ private def replayWitnesses (env : Environment) : IO Unit := do
   let official ← importModules #[{module := `Lean}] {} (level := .private)
   let roots := (reductions.map fun (_, _, _, witness) => witness) ++
     [``MeasuredRecursion.goCongrOfRespectsCalls, ``MeasuredRecursion.fixEqOfRespectsCalls] ++
-    ClassicalConsequences.witnesses.map Prod.snd ++ [``ClassicalConsequences.ofTypeDecidableEq] ++
+    ClassicalConsequences.witnesses.map Prod.snd ++
+    [``ClassicalConsequences.ofTypeDecidableEq, ``ClassicalConsequences.oppositeEqualityTags,
+     ``ClassicalConsequences.oppositeDecisionTags, ``ClassicalConsequences.noErasedInhabitedDecision,
+     ``ClassicalDecisionEquations.reflectionIffDoubleNegation] ++
     [``MacroReferences.noQueryRoundTrip, ``MacroReferences.noRoundTrip] ++
     [``DynamicRoundTrip.noRoundTrip, ``FactoryCarriers.noCarrierEmbedding, ``FactoryCarriers.noGetCast] ++
     [``PropositionalChoice.ofChoice, ``PropositionalChoice.ofSkolem, ``PropositionalChoice.ofProducts,
@@ -155,13 +164,17 @@ private def replayWitnesses (env : Environment) : IO Unit := do
     NaturalComparison.equivalences.map (fun row => row.2.2) ++
     NaturalCastComparison.equivalences.map (fun row => row.2.2) ++
     BooleanReflection.witnesses.map (fun row => row.2.2) ++
-    [``BooleanReflection.successfulBitRead, ``BooleanReflection.extractSingleBit] ++
+    [``BooleanReflection.successfulBitRead, ``BooleanReflection.extractSingleBit,
+     ``BooleanReflection.mirrorIffNotTrue, ``BooleanReflection.mirrorIffNotFalse,
+     ``BooleanReflection.mirrorIffBEq, ``proofHEqIffInhabitedPropExt,
+     ``conjunctionRulesIffPropext] ++
     [``GrindNormalization.normalizePositive, ``GrindNormalization.normalizeNegative,
       ``GrindNormalization.normalizePositiveLeft, ``GrindNormalization.normalizePositiveRight,
       ``GrindNormalization.completeIff, ``GrindNormalization.propextOfLookaheadAndNegative,
-      ``GrindNormalization.crossedCongruences] ++
+      ``GrindNormalization.normRulesIff, ``GrindNormalization.crossedCongruences] ++
     [``BooleanReflection.trueComparisons, ``BooleanReflection.falseComparisons,
-      ``BooleanReflection.ratLETrueIff, ``BooleanReflection.ratLEFalseIff] ++
+      ``BooleanReflection.ratLETrueIff, ``BooleanReflection.ratLEFalseIff,
+      ``BooleanReflection.positiveBooleanIff, ``BooleanReflection.negativeBooleanIff] ++
     InternalOrder.decisionChains.map Prod.snd ++ InternalOrder.tailDecisionChains.map Prod.snd ++
     OrderTags.equivalences.map (fun row => row.2.2) ++ [``OrderTags.propextFromOrderRules] ++
     [``RangeSize.emOfClosed, ``RangeSize.emOfOpen, ``RangeSize.closedOfEM, ``RangeSize.openOfEM] ++
@@ -169,8 +182,10 @@ private def replayWitnesses (env : Environment) : IO Unit := do
     IntegerCancellation.witnesses.map (fun row => row.2.2) ++
     WeakRingOrder.witnesses.map (fun row => row.2.2) ++
     [``MonadicTraversal.IndexedMap.singleton, ``MonadicTraversal.IndexedMap.fromList, ``MonadicTraversal.IndexedMap.fromArray] ++
+    [``MonadicTraversal.SingletonAll.ofListNegation] ++
     [``MonadicTraversal.SingletonSearch.boolOfSingleton, ``MonadicTraversal.SingletonSearch.optionOfSingleton] ++
-    MonadicCollectionEquations.comparisons.map (fun row => row.2.2) ++
+    MonadicCollectionEquations.directComparisons.map (fun row => row.2.2) ++
+    [``MonadicCollectionEquations.reverseDirections, ``MonadicCollectionEquations.reverseBound] ++
     [``PublicAlgorithmEquations.ofLength, ``PublicAlgorithmEquations.ofClassifier,
      ``PublicAlgorithmEquations.ofReplicate, ``PublicAlgorithmEquations.ofMap,
      ``PublicAlgorithmEquations.ofAppend, ``PublicAlgorithmEquations.ofByteCopy] ++
@@ -178,7 +193,8 @@ private def replayWitnesses (env : Environment) : IO Unit := do
     [``funextFromFunextIff, ``PostconditionIdentity.rightIdentity, ``PostconditionIdentity.leftIdentity, ``PostconditionIdentity.ofMonad] ++
     [``IteratorStepLift.funextOfMap, ``IteratorStepLift.funextOfMapM,
      ``IteratorStepLift.funextOfFilter, ``IteratorStepLift.funextOfFilterM,
-     ``IteratorStepLift.funextOfFlatMapM, ``IteratorStepLift.funextOfFlatMapAfterM] ++
+     ``IteratorStepLift.funextOfFlatMapM, ``IteratorStepLift.funextOfFlatMapAfterM,
+     ``IteratorStepLift.pureFlatMapAfterIffInitialReplay] ++
     [``IteratorLoopLift.funextOfForIn, ``IteratorLoopLift.funextOfForIn', ``IteratorLoopLift.funextOfFold] ++
     [``PostconditionIdentity.pureImage, ``PostconditionIdentity.imageBind, ``PostconditionIdentity.associatedPredicates] ++
     [``ErasedSelection.ofLeft, ``ErasedSelection.ofRight, ``ErasedSelection.outOfSelection,
@@ -186,22 +202,35 @@ private def replayWitnesses (env : Environment) : IO Unit := do
      ``ErasedSelection.outInjIffConstructors, ``ErasedSelection.outInjIffLaw,
      ``ErasedSelection.selectionOfSubsingletonChoice, ``ErasedSelection.subsingletonChoiceOfOut,
      ``ErasedSelection.lawsOfSelection, ``ErasedSelection.decideFalseOfBoolOut,
+     ``ErasedSelection.singletonValue_eq, ``ErasedSelection.distinctSingletonResults,
+     ``ErasedSelection.decideMemberOfInjection, ``ErasedSelection.differentConstructorImages,
      ``ErasedSelection.boolOutOfDecideFalse, ``ErasedSelection.recoverBoolOfDecideFalse] ++
+    [``GrindNormalization.deMorganIffWeakEM, ``GrindNormalization.equalTruthIffEM,
+     ``GrindNormalization.unequalTruthIffEM, ``GrindNormalization.failedForallIffEM,
+     ``GrindNormalization.failedForallTypeIffEM] ++
     [``ChoiceOperands.fromChoice, ``ExistentialConjunction.ofRule] ++
     [``SubsingletonState.ofState, ``SubsingletonState.iffState] ++
     [``QuotientFibers.unaryOfLift, ``QuotientFibers.unaryOfSetoidLift,
       ``QuotientFibers.binaryOfUnaries, ``QuotientFibers.unaryIffBinary,
       ``QuotientFibers.liftFromProp, ``QuotientFibers.liftToProp,
       ``QuotientFibers.unaryOfSelection, ``QuotientFibers.setoidLiftOfSelection_mk] ++
+    [``OptionFunctions.mapIdIffRecursorIdentity, ``OptionFunctions.mapIdFunIff, ``OptionFunctions.mapIdLambdaIff,
+     ``OptionFunctions.branchExtIff, ``OptionFunctions.twoPointExt,
+     ``OptionFunctions.guardEquivalence, ``OptionFunctions.guardNaturalityIff,
+     ``BoundedDecisions.decisionsIffTests, ``BoundedDecisions.allIff,
+     ``BoundedDecisions.existsIff, ``BoundedDecisions.depExistsIff] ++
     SumFunctions.consequences.map (fun row => row.2.2) ++
-    [``SumFunctions.etaIffBranches, ``SumFunctions.etaOfComposition, ``SumFunctions.compositionOfEta,
+    [``sumForallIffElim, ``SumFunctions.etaIffBranches, ``SumFunctions.etaOfComposition, ``SumFunctions.compositionOfEta,
       ``SumFunctions.identityOfEta, ``SumFunctions.constantsOfComposition, ``SumFunctions.swapIffIdentity] ++
     TransformerLaws.OptionIteration.directConsequences.map (fun row => row.2.2) ++
     TransformerLaws.OptionIteration.constructions ++
+    [``PureLift.ofLift, ``PureLift.liftOf, ``PureLift.iffLift] ++
     [``TransformerLaws.MapAfterBind.funextFromMapBind, ``TransformerLaws.MapAfterBind.funextFromStateRunSeq,
      ``TransformerLaws.MapAfterBind.funextFromExceptLiftBind, ``TransformerLaws.MapAfterBind.funextFromExceptLift,
      ``TransformerLaws.MapAfterBind.funextFromScanlCons] ++
     TransformerLaws.ReturnImage.equivalences.map (fun row => row.2.2) ++
+    [``TransformerLaws.ReturnImage.mapOfPureFunction, ``TransformerLaws.ReturnImage.mapConstant,
+     ``TransformerLaws.ReturnImage.canReturnOfPureFunction, ``TransformerLaws.ReturnImage.canReturnUnit] ++
     [``TransformerLaws.FiniteFold.funextOfMoveUnit, ``TransformerLaws.FiniteFold.funextOfRepeatUnit] ++
     [``EnvelopeOrder.propextFromRingLift, ``EnvelopeOrder.propextFromModuleLift,
       ``EnvelopeOrder.ringDiagonal, ``EnvelopeOrder.moduleDiagonal,
@@ -216,18 +245,29 @@ private def replayWitnesses (env : Environment) : IO Unit := do
     [``HeterogeneousQuotient.hrecOn, ``HeterogeneousQuotient.hrecOnSetoid,
      ``HeterogeneousQuotient.soundOfPairCoherence, ``HeterogeneousQuotient.setoidSoundOfPairCoherence,
      ``HeterogeneousQuotient.firstOfCoherence, ``QuotientDecision.ofSound,
+     ``QuotientDecision.exactOfClassMap, ``QuotientDecision.exactOfTruthReflection,
+     ``QuotientDecision.truthReflectionOfExact,
      ``QuotientDecision.exactOfDecidable, ``QuotientDecision.decisionsOnRepresentatives,
      ``QuotientDecision.soundFromAgreement, ``QuotientDecision.funextOfPositiveDecision] ++
-    [``ClassicalOrderDecisions.fromLawfulBEq, ``ClassicalOrderDecisions.fromLawfulOrd] ++
+    [``ClassicalOrderDecisions.fromLawfulBEq, ``ClassicalOrderDecisions.fromLawfulOrd,
+      ``ClassicalOrderDecisions.lawfulEqualityResults, ``ClassicalOrderDecisions.lawfulOrderingResults] ++
+    ArrowNormalization.witnesses.map (fun row => row.2.2) ++
+    [``ArrowNormalization.forallFalseIff, ``ArrowNormalization.falseImpliesIff,
+     ``ArrowNormalization.propDomainIff, ``ArrowNormalization.propFiberIff,
+     ``ArrowNormalization.dependentOfPropDomain, ``ArrowNormalization.contextualOfDependent,
+     ``ArrowNormalization.dependentOfInhabited, ``iteIffLeftIffPropext, ``iteIffRightIffPropext,
+     ``leftIffIteIffPropext, ``rightIffIteIffPropext] ++
+    SymbolicComparison.witnesses ++
     ContainerEquality.witnesses.map (fun row => row.2.2) ++
-    [``ConstructorNormalization.propextOfDecision, ``ConstructorNormalization.addCancelOfSucc,
+    [``ConstructorNormalization.propextOfDecision, ``ConstructorNormalization.successorIffAddCancel,
+     ``ConstructorNormalization.consIffPrefixEquality, ``ConstructorNormalization.addCancelOfSucc,
      ``ConstructorNormalization.prefixEqualityOfCons] ++
     [``EmbeddingRange.ofExists, ``EmbeddingRange.ofLeftInverse, ``EmbeddingRange.existsIff, ``EmbeddingRange.leftInverseIff,
       ``LexicographicOrder.ofListNotLE, ``LexicographicOrder.ofArrayNotLE, ``LexicographicOrder.ofVectorNotLE,
       ``FiniteMembership.firstListMemberIffEqualityCases, ``FiniteMembership.runDecompositionIffEqualityCases,
       ``FiniteMembership.runInductionIffEqualityCases, ``FiniteMembership.ofRunDecomposition, ``FiniteMembership.ofRunInduction,
-      ``FiniteMembership.ofListMember, ``FiniteMembership.ofArrayMember,
-      ``FiniteMembership.ofFirstListMember, ``FiniteMembership.ofFirstArrayMember,
+      ``FiniteMembership.listMemberIffEqualityCases, ``FiniteMembership.arrayMemberIffEqualityCases,
+      ``FiniteMembership.ofFirstListMember, ``FiniteMembership.firstArrayMemberIffEqualityCases,
       ``FiniteMembership.ofVectorMember, ``FiniteMembership.ofFirstVectorMember,
       ``choiceFromOptionPresence, ``VectorExistence.emOfVectorSucc, ``VectorExistence.nonemptyDeciderIffExcludedMiddle,
       ``dneFromClosedRange, ``dneFromOpenRange, ``excludedMiddleFromDNE, ``excludedMiddleOfNotLT,
@@ -236,6 +276,7 @@ private def replayWitnesses (env : Environment) : IO Unit := do
       ``AbstractOrder.excludedMiddleOfTrichotomy, ``AbstractOrder.excludedMiddleOfLTTrichotomy,
       ``AbstractOrder.excludedMiddleOfTrichotomousTotal, ``AbstractOrder.excludedMiddleOfNegationTotal,
       ``InternalOrder.familyChoiceOfSTBottom, ``InternalOrder.familyChoiceOfStateBottom, ``InternalOrder.limitedOmniscienceOfSearch,
+      ``InternalOrder.limitedOmniscienceOfSearchEquation, ``InternalOrder.searchSpecIffLowerBound,
       ``InternalOrder.funextOfCompletePointwiseOrder, ``InternalOrder.funextOfChainCompletePointwiseOrder,
       ``InternalOrder.funextOfReaderOrder, ``InternalOrder.funextOfStateOrder,
       ``InternalOrder.funextOfPointwiseOrder, ``InternalOrder.propextOfImplicationOrder,
@@ -258,13 +299,14 @@ private def replayWitnesses (env : Environment) : IO Unit := do
       ``AbstractOrder.stableEqualityOfMaxEqOr, ``AbstractOrder.stableEqualityOfOrderMin,
       ``AbstractOrder.stableEqualityOfOrderMax, ``AbstractOrder.stableEqualityOfTrichotomousLT,
       ``AbstractOrder.weakMiddleOfTotalNotLT,
-      ``AbstractOrder.stableEqualityOfHeadLE, ``AbstractOrder.weakEqualityOfLexTotal,
+      ``AbstractOrder.stableEqualityOfHeadLE, ``AbstractOrder.lexTotalIffWeakEquality,
+      ``AbstractOrder.listTotalIffWeakMiddle,
       ``AbstractOrder.equalityCasesOfVectorComparison, ``AbstractOrder.excludedMiddleOfListOrderLT,
       ``AbstractOrder.excludedMiddleOfVectorOrderLT,
       ``AbstractOrder.excludedMiddleOfListLeIffLTOrEq, ``AbstractOrder.excludedMiddleOfArrayLeIffLTOrEq,
       ``AbstractOrder.excludedMiddleOfVectorLeIffLTOrEq,
       ``AbstractOrder.excludedMiddleOfLawfulLT, ``AbstractOrder.weakMiddleOfTotalNot,
-      ``AbstractOrder.PredicateBounds.weakMiddleOfLTMax, ``AbstractOrder.PredicateBounds.weakMiddleOfMinLT,
+      ``AbstractOrder.PredicateBounds.ltMaxIffWeakMiddle, ``AbstractOrder.PredicateBounds.minLTIffWeakMiddle,
       ``AbstractOrder.weakMiddleOfLinearPreorder, ``AbstractOrder.weakMiddleOfLinearOrder,
       ``inhabitedPropExtOfProofHEq, ``inhabitedPropExtOfEqTrue,
       ``inhabitedPropExtOfDecision, ``refutedPropExtOfDecision, ``inhabitedPropExtOfEqTrueRule,
@@ -276,6 +318,7 @@ private def replayWitnesses (env : Environment) : IO Unit := do
       ``NaturalCancellation.polyLe,
       ``OptionalIndex.decidablePropExtOfIsSome, ``TwoWorlds.countermodel, ``ForkFrame.countermodel,
       ``ForkFrame.equalityCountermodel, ``ForkFrame.membershipCountermodel,
+      ``ForkFrame.firstOccurrenceCountermodel, ``ForkFrame.lexPersists, ``ForkFrame.lexTotalCountermodel,
       ``ClassicalConsequences.weakMiddleOfDeMorgan, ``ClassicalConsequences.deMorganOfWeakMiddle] ++ ClassicalDecisionEquations.rules.map Prod.snd
   discard <| replayBoundaryDependencies official env roots
 

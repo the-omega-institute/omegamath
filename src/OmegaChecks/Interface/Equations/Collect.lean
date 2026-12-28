@@ -1,4 +1,5 @@
 module
+import OmegaChecks.InitInventory.TakeFiniteness
 public import OmegaChecks.Interface.Equations.RangeLoop
 import all Init.Data.Iterators.Consumers.Access
 
@@ -49,29 +50,8 @@ public theorem Std.IterM.Total.toListRev {α : Type u} {m : Type u → Type v} {
 public theorem Std.Iterators.Types.Take.Rel {α β : Type w} (m : Type w → Type v)
     [Monad m] [Iterator α m β] [Productive α m] (a b : IterM (α := Take α m) m β) :
     OmegaChecks.InitPort.Alternatives.Std.Iterators.Types.Take.Rel m a b = _root_.Std.Iterators.Types.Take.Rel m a b := by
-  apply propext
-  unfold OmegaChecks.InitPort.Alternatives.Std.Iterators.Types.Take.Rel _root_.Std.Iterators.Types.Take.Rel
-  split
-  next hf =>
-    rw [InvImage, Prod.lex_def]
-    constructor
-    · rintro (hlt | ⟨heq, hp | ⟨_, hfin⟩⟩)
-      · exact Or.inl hlt
-      · exact Or.inr ⟨heq, .of_productive hp⟩
-      · exact Or.inr ⟨heq, hfin⟩
-    · rintro (hlt | ⟨heq, hfin⟩)
-      · exact Or.inl hlt
-      · exact Or.inr ⟨heq, Or.inr ⟨hf, hfin⟩⟩
-  next hnf =>
-    rw [InvImage, Prod.lex_def]
-    constructor
-    · rintro (hlt | ⟨heq, hp | ⟨hf, _⟩⟩)
-      · exact Or.inl hlt
-      · exact Or.inr ⟨heq, hp⟩
-      · exact False.elim (hnf hf)
-    · rintro (hlt | ⟨heq, hp⟩)
-      · exact Or.inl hlt
-      · exact Or.inr ⟨heq, Or.inl hp⟩
+  classical
+  exact propext (OmegaChecks.InitBoundaries.TakeFiniteness.relationBranch a b)
 
 public theorem instSliceSizeListSliceData (α : Type u) :
     @OmegaChecks.InitPort.Alternatives.instSliceSizeListSliceData α = @_root_.instSliceSizeListSliceData α := by

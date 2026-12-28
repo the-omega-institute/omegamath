@@ -1,11 +1,29 @@
 module
 public import OmegaChecks.InitPort.Alternatives.Integer.Division
 public import Init.Data.Int.Pow
+import all Init.Data.Int.Pow
+import all Init.Data.Int.LemmasAux
 public import Init.Data.Int.Cooper
+import all Init.Data.Int.Cooper
 import all Init.Data.Dyadic.Basic
 import all Init.Data.Int.Linear
 
 namespace OmegaChecks.InitPort.Alternatives
+
+public theorem Int.pow_lt_pow_of_lt._proof_1_1 : type_of% (private_decl% @_root_.Int.pow_lt_pow_of_lt._proof_1_1) := by
+  intro a _ _ ha hn
+  exact hn (Int.le_of_lt (Int.lt_trans (by decide : (0 : Int) < 1) ha))
+public theorem Int.pow_lt_pow_of_lt._proof_1_3 : type_of% (private_decl% @_root_.Int.pow_lt_pow_of_lt._proof_1_3) := by
+  intro a _ _ ha hbc step hn
+  apply hn (step ?_ hbc)
+  cases a with
+  | ofNat a => exact Int.ofNat_lt.mp ha
+  | negSucc n => exact (Int.not_lt.mpr (Int.le_trans (Int.le_of_lt (Int.negSucc_lt_zero n)) (by decide : (0 : Int) ≤ 1)) ha).elim
+public theorem Int.toNat_eq_zero : type_of% @_root_.Int.toNat_eq_zero := by
+  intro a
+  cases a with
+  | ofNat n => exact Int.natCast_le_zero.symm
+  | negSucc n => exact ⟨fun _ => Int.le_of_lt (Int.negSucc_lt_zero n), fun _ => rfl⟩
 
 public theorem Int.lt_asymm : type_of% @_root_.Int.lt_asymm :=
   fun h => Int.not_lt.mpr (Int.le_of_lt h)
@@ -117,6 +135,22 @@ public theorem Int.ediv_eq_tdiv : type_of% @_root_.Int.ediv_eq_tdiv := by
 public theorem Int.instLawfulBEq : type_of% @_root_.Int.instLawfulBEq where
   rfl := decide_eq_true rfl
   eq_of_beq h := of_decide_eq_true h
+
+public theorem Int.emod_eq_emod_iff_emod_sub_eq_zero :
+    type_of% @_root_.Int.emod_eq_emod_iff_emod_sub_eq_zero := by
+  intro m n k
+  constructor
+  · intro h
+    rw [_root_.Int.sub_emod, h, _root_.Int.sub_self, _root_.Int.zero_emod]
+  · intro h
+    calc
+      m % n = (m - k + k) % n := congrArg (fun z : Int => z % n) (_root_.Int.sub_add_cancel ..).symm
+      _ = ((m - k) % n + k % n) % n := _root_.Int.add_emod ..
+      _ = k % n := by rw [h, _root_.Int.zero_add, _root_.Int.emod_emod]
+
+public theorem Int.pow_zero : type_of% @_root_.Int.pow_zero := by
+  intro m
+  cases m <;> rfl
 
 public theorem Int.pow_succ : type_of% @_root_.Int.pow_succ := by
   intro m n
@@ -650,29 +684,263 @@ public theorem Int.ofNat_add_negSucc_of_lt : type_of% @_root_.Int.ofNat_add_negS
   rw [Int.ofNat_sub (Nat.le_of_lt_succ h)]
   omega
 
+public theorem Int.le_of_mul_le_mul_left : type_of% @_root_.Int.le_of_mul_le_mul_left := by
+  intro a b c h pos
+  exact Int.not_lt.mp fun less => Int.not_le.mpr (Int.mul_lt_mul_of_pos_left less pos) h
+
+public theorem Int.ediv_pos_of_pos_of_dvd : type_of% @_root_.Int.ediv_pos_of_pos_of_dvd := by
+  intro a b pos nonneg divides
+  apply Int.not_le.mp
+  intro nonpos
+  have h := Int.mul_nonpos_of_nonneg_of_nonpos nonneg nonpos
+  rw [Int.mul_ediv_cancel' divides] at h
+  exact Int.not_le.mpr pos h
+
+public theorem Int.Cooper.resolve_left_eq : type_of% @_root_.Int.Cooper.resolve_left_eq := by
+  intro a c d p x lower
+  unfold _root_.Int.Cooper.resolve_left _root_.Int.Cooper.resolve_left' _root_.Int.add_of_le
+  rw [Int.natCast_emod, Int.toNat_of_nonneg (Int.sub_nonneg_of_le lower)]
+
+open _root_.Int.Cooper in
+public theorem Int.cooper_resolution_dvd_left : type_of% @_root_.Int.cooper_resolution_dvd_left := by
+  intro a b c d s p q ha hb hd
+  constructor
+  · intro h
+    exact h.elim fun x hx => ⟨resolve_left a c d p x, le_zero_resolve_left a c d p x hx.1,
+      resolve_left_lt_lcm a c d p x ha hd hx.1, resolve_left_ineq a c d p x ha hb hx.1 hx.2.1,
+      resolve_left_dvd₁ a c d p x hx.1, resolve_left_dvd₂ a c d p x hx.1 hx.2.2⟩
+  · intro h
+    exact h.elim fun k hk => ⟨resolve_left_inv a p k, le_mul_resolve_left_inv a p k hk.1 hk.2.2.2.1,
+      mul_resolve_left_inv_le a p k ha hk.2.2.1 hk.2.2.2.1,
+      resolve_left_inv_dvd a c d p k ha hk.2.2.2.1 hk.2.2.2.2⟩
+
 public theorem Int.cooper_resolution_dvd_right : type_of% @_root_.Int.cooper_resolution_dvd_right := by
   intro a b c d s p q ha hb hd
   have left := _root_.Int.cooper_resolution_dvd_left (a := b) (b := a) (c := -c) (p := -q) (q := -p) (s := s) hb ha hd
+  have reflect (x y z : Int) : x + -y ≤ -z ↔ x + z ≤ y :=
+    ⟨fun h => Int.add_le_of_le_sub_right (Int.le_add_of_sub_left_le h),
+     fun h => Int.sub_left_le_of_le_add (Int.le_sub_right_of_add_le h)⟩
   constructor
-  · rintro ⟨x, lower, upper, divides⟩
+  · intro h
+    apply h.elim
+    intro x hx
     have witness : ∃ y, -q ≤ b*y ∧ a*y ≤ -p ∧ d ∣ -c*y+s := by
       refine ⟨-x, ?_, ?_, ?_⟩
-      · rw [Int.mul_neg]; exact Int.neg_le_neg upper
-      · rw [Int.mul_neg]; exact Int.neg_le_neg lower
-      · rw [Int.neg_mul_neg]; exact divides
-    obtain ⟨k, nonneg, bound, interval, divisor, residue⟩ := left.mp witness
+      · rw [Int.mul_neg]; exact Int.neg_le_neg hx.2.1
+      · rw [Int.mul_neg]; exact Int.neg_le_neg hx.1
+      · rw [Int.neg_mul_neg]; exact hx.2.2
+    apply (left.mp witness).elim
+    intro k hk
+    have bound := hk.2.1
+    have interval := hk.2.2.1
+    have residue := hk.2.2.2.2
     rw [Int.gcd_neg] at bound
     rw [Int.mul_neg, Int.mul_neg] at interval
     rw [Int.neg_mul_neg] at residue
-    exact ⟨k, nonneg, bound, by omega, divisor, residue⟩
-  · rintro ⟨k, nonneg, bound, interval, divisor, residue⟩
+    exact ⟨k, hk.1, bound, (reflect ..).mp interval, hk.2.2.2.1, residue⟩
+  · intro h
+    apply h.elim
+    intro k hk
+    have bound := hk.2.1
     rw [← @Int.gcd_neg (b*d) c] at bound
-    have reflected : a*k+a*(-q) ≤ b*(-p) := by rw [Int.mul_neg, Int.mul_neg]; omega
-    have reflectedResidue : b*d ∣ -c*k+(-c)*(-q)+b*s := by rw [Int.neg_mul_neg]; exact residue
-    obtain ⟨y, lo, hi, divides⟩ := left.mpr ⟨k, nonneg, bound, reflected, divisor, reflectedResidue⟩
+    have reflected : a*k+a*(-q) ≤ b*(-p) := by
+      rw [Int.mul_neg, Int.mul_neg]; exact (reflect ..).mpr hk.2.2.1
+    have reflectedResidue : b*d ∣ -c*k+(-c)*(-q)+b*s := by rw [Int.neg_mul_neg]; exact hk.2.2.2.2
+    apply (left.mpr ⟨k, hk.1, bound, reflected, hk.2.2.2.1, reflectedResidue⟩).elim
+    intro y hy
     refine ⟨-y, ?_, ?_, ?_⟩
-    · rw [Int.mul_neg]; omega
-    · rw [Int.mul_neg]; omega
-    · rw [Int.mul_neg, ← Int.neg_mul]; exact divides
+    · rw [Int.mul_neg]; exact Int.neg_neg p ▸ Int.neg_le_neg hy.2.1
+    · rw [Int.mul_neg]; exact Int.neg_neg q ▸ Int.neg_le_neg hy.1
+    · rw [Int.mul_neg, ← Int.neg_mul]; exact hy.2.2
+
+public theorem Int.gcd_le_left {a : Int} (b : Int) (ha : 0 < a) : (a.gcd b : Int) ≤ a :=
+  Int.le_trans (Int.ofNat_le.mpr (Int.gcd_le_natAbs_left b (Int.ne_of_gt ha)))
+    (Int.le_of_eq (Int.eq_natAbs_of_nonneg (Int.le_of_lt ha)).symm)
+
+public theorem Int.gcd_le_right {b : Int} (a : Int) (hb : 0 < b) : (a.gcd b : Int) ≤ b :=
+  Int.le_trans (Int.ofNat_le.mpr (Int.gcd_le_natAbs_right a (Int.ne_of_gt hb)))
+    (Int.le_of_eq (Int.eq_natAbs_of_nonneg (Int.le_of_lt hb)).symm)
+
+public theorem Int.eq_zero_of_lcm_eq_zero {m n : Int} (h : m.lcm n = 0) : m = 0 ∨ n = 0 :=
+  if hm : m = 0 then Or.inl hm
+  else if hn : n = 0 then Or.inr hn
+  else False.elim (Int.lcm_ne_zero hm hn h)
+
+public theorem Int.le_mul_iff_le_left : type_of% @_root_.Int.le_mul_iff_le_left := by
+  intro x y z hz
+  exact ((_root_.Int.ediv_le_iff_le_mul hz).trans
+    (_root_.Int.sub_one_lt_iff.trans (_root_.Int.add_le_add_iff_right z))).symm
+
+public theorem Int.natCast_dvd_natCast : type_of% @_root_.Int.natCast_dvd_natCast :=
+  @_root_.Int.ofNat_dvd
+
+public theorem Int.neg_nonpos_iff : type_of% @_root_.Int.neg_nonpos_iff :=
+  fun _ => ⟨_root_.Int.nonneg_of_neg_nonpos, _root_.Int.neg_nonpos_of_nonneg⟩
+
+public theorem Int.toNat_le : type_of% @_root_.Int.toNat_le := by
+  intro m n
+  cases m with
+  | ofNat k => exact _root_.Int.ofNat_le.symm
+  | negSucc k => exact ⟨fun _ => _root_.Int.le_trans (_root_.Int.le_of_lt (_root_.Int.negSucc_lt_zero k))
+      (_root_.Int.natCast_nonneg n), fun _ => Nat.zero_le n⟩
+
+public theorem Int.toNat_lt' : type_of% @_root_.Int.toNat_lt' := by
+  intro m n hn
+  cases m with
+  | ofNat k => exact _root_.Int.ofNat_lt.symm
+  | negSucc k => exact ⟨fun _ => _root_.Int.lt_of_lt_of_le (_root_.Int.negSucc_lt_zero k)
+      (_root_.Int.natCast_nonneg n), fun _ => hn⟩
+
+public theorem Int.lt_toNat : type_of% @_root_.Int.lt_toNat := by
+  intro m n
+  cases n with
+  | ofNat k => exact _root_.Int.ofNat_lt.symm
+  | negSucc k =>
+    exact ⟨fun h => (Nat.not_lt_zero _ h).elim, fun h =>
+      (_root_.Int.not_lt_of_ge (_root_.Int.le_trans (_root_.Int.le_of_lt (_root_.Int.negSucc_lt_zero k))
+        (_root_.Int.natCast_nonneg m)) h).elim⟩
+
+public theorem Int.pos_iff_toNat_pos : type_of% @_root_.Int.pos_iff_toNat_pos :=
+  fun {n} => (Int.lt_toNat (m := 0) (n := n)).symm
+
+public theorem Int.toNat_le_toNat : type_of% @_root_.Int.toNat_le_toNat :=
+  fun {a b} h => Int.toNat_le.mpr (_root_.Int.le_trans h (_root_.Int.self_le_toNat b))
+
+public theorem Int.lt_of_toNat_lt : type_of% @_root_.Int.lt_of_toNat_lt :=
+  fun {a b} h => _root_.Int.lt_of_le_of_lt (_root_.Int.self_le_toNat a) (Int.lt_toNat.mp h)
+
+public theorem Int.toNat_lt_toNat : type_of% @_root_.Int.toNat_lt_toNat := by
+  intro n m pos
+  exact ⟨Int.lt_of_toNat_lt, fun lt => (Int.toNat_lt' (Int.pos_iff_toNat_pos.mp pos)).mpr
+    (_root_.Int.lt_of_lt_of_le lt (_root_.Int.self_le_toNat m))⟩
+
+public theorem Int.toNat_sub_of_le : type_of% @_root_.Int.toNat_sub_of_le :=
+  fun h => _root_.Int.toNat_of_nonneg (_root_.Int.sub_nonneg_of_le h)
+
+public theorem Int.natCast_toNat_eq_self : type_of% @_root_.Int.natCast_toNat_eq_self :=
+  fun {a} => ⟨fun e => e ▸ _root_.Int.natCast_nonneg a.toNat, _root_.Int.toNat_of_nonneg⟩
+
+public theorem Int.eq_natCast_toNat : type_of% @_root_.Int.eq_natCast_toNat :=
+  fun {_} => ⟨fun e => Int.natCast_toNat_eq_self.mp e.symm, fun h => (Int.natCast_toNat_eq_self.mpr h).symm⟩
+
+public theorem Int.toNat_sub_max_self : type_of% @_root_.Int.toNat_sub_max_self :=
+  fun a => _root_.Int.toNat_of_nonpos (_root_.Int.sub_nonpos_of_le (_root_.Int.le_max_left a 0))
+
+public theorem Int.toNat_sub_self_max : type_of% @_root_.Int.toNat_sub_self_max :=
+  fun a => _root_.Int.toNat_of_nonpos (_root_.Int.sub_nonpos_of_le (_root_.Int.le_max_right 0 a))
+
+public theorem Int.min_assoc : type_of% @_root_.Int.min_assoc := by
+  intro a b c
+  apply _root_.Int.le_antisymm
+  · apply _root_.Int.le_min.mpr
+    exact ⟨_root_.Int.le_trans (_root_.Int.min_le_left ..) (_root_.Int.min_le_left ..),
+      _root_.Int.le_min.mpr ⟨_root_.Int.le_trans (_root_.Int.min_le_left ..) (_root_.Int.min_le_right ..),
+        _root_.Int.min_le_right ..⟩⟩
+  · apply _root_.Int.le_min.mpr
+    exact ⟨_root_.Int.le_min.mpr ⟨_root_.Int.min_le_left ..,
+      _root_.Int.le_trans (_root_.Int.min_le_right ..) (_root_.Int.min_le_left ..)⟩,
+      _root_.Int.le_trans (_root_.Int.min_le_right ..) (_root_.Int.min_le_right ..)⟩
+
+public theorem Int.max_assoc : type_of% @_root_.Int.max_assoc := by
+  intro a b c
+  apply _root_.Int.le_antisymm
+  · apply _root_.Int.max_le.mpr
+    exact ⟨_root_.Int.max_le.mpr ⟨_root_.Int.le_max_left ..,
+      _root_.Int.le_trans (_root_.Int.le_max_left ..) (_root_.Int.le_max_right ..)⟩,
+      _root_.Int.le_trans (_root_.Int.le_max_right ..) (_root_.Int.le_max_right ..)⟩
+  · apply _root_.Int.max_le.mpr
+    exact ⟨_root_.Int.le_trans (_root_.Int.le_max_left ..) (_root_.Int.le_max_left ..),
+      _root_.Int.max_le.mpr ⟨_root_.Int.le_trans (_root_.Int.le_max_right ..) (_root_.Int.le_max_left ..),
+        _root_.Int.le_max_right ..⟩⟩
+
+public theorem Int.neg_lt_self_iff : type_of% @_root_.Int.neg_lt_self_iff := by
+  intro n
+  constructor
+  · intro h
+    apply _root_.Int.lt_of_not_ge
+    intro nonpos
+    exact (_root_.Int.not_lt_of_ge (_root_.Int.le_trans nonpos (_root_.Int.neg_nonneg_of_nonpos nonpos))) h
+  · intro h
+    exact _root_.Int.lt_of_le_of_lt (_root_.Int.neg_nonpos_of_nonneg (_root_.Int.le_of_lt h)) h
+
+public theorem Int.mul_le_mul_of_natAbs_le : type_of% @_root_.Int.mul_le_mul_of_natAbs_le := by
+  intro x y s t hx hy
+  apply _root_.Int.le_trans (_root_.Int.le_natAbs (a := x * y))
+  apply _root_.Int.ofNat_le.mpr
+  rw [_root_.Int.natAbs_mul]
+  exact Nat.mul_le_mul hx hy
+
+private theorem natAbs_le_of_bounds {x : Int} {n : Nat} (lo : -(n : Int) ≤ x) (hi : x < n) :
+    x.natAbs ≤ n := by
+  apply _root_.Int.ofNat_le.mp
+  rcases _root_.Int.le_total 0 x with h | h
+  · rw [_root_.Int.natAbs_of_nonneg h]
+    exact _root_.Int.le_of_lt hi
+  · rw [_root_.Int.ofNat_natAbs_of_nonpos h]
+    simpa only [_root_.Int.neg_neg] using _root_.Int.neg_le_neg lo
+
+public theorem Int.neg_mul_le_mul : type_of% @_root_.Int.neg_mul_le_mul := by
+  intro x y s t lx ux ly uy
+  have hx := natAbs_le_of_bounds lx ux
+  have hy := natAbs_le_of_bounds ly uy
+  have h : -(x * y) ≤ (s : Int) * t := by
+    rw [_root_.Int.neg_mul_eq_neg_mul]
+    apply Int.mul_le_mul_of_natAbs_le (y := y) (s := s)
+    · rw [_root_.Int.natAbs_neg]
+      exact hx
+    · exact hy
+  simpa only [_root_.Int.neg_neg] using _root_.Int.neg_le_neg h
+
+private theorem max_mono_right_int (a : Int) {b c : Int} (h : b ≤ c) :
+    max a b ≤ max a c :=
+  _root_.Int.max_le.mpr ⟨_root_.Int.le_max_left .., _root_.Int.le_trans h (_root_.Int.le_max_right ..)⟩
+
+private theorem min_mono_right_int (a : Int) {b c : Int} (h : b ≤ c) :
+    min a b ≤ min a c :=
+  _root_.Int.le_min.mpr ⟨_root_.Int.min_le_left .., _root_.Int.le_trans (_root_.Int.min_le_right ..) h⟩
+
+public theorem Int.max_min_distrib_left : type_of% @_root_.Int.max_min_distrib_left := by
+  intro a b c
+  rcases _root_.Int.le_total b c with h | h
+  · rw [_root_.Int.min_eq_left h, _root_.Int.min_eq_left (max_mono_right_int a h)]
+  · rw [_root_.Int.min_eq_right h, _root_.Int.min_eq_right (max_mono_right_int a h)]
+
+public theorem Int.min_max_distrib_left : type_of% @_root_.Int.min_max_distrib_left := by
+  intro a b c
+  rcases _root_.Int.le_total b c with h | h
+  · rw [_root_.Int.max_eq_right h, _root_.Int.max_eq_right (min_mono_right_int a h)]
+  · rw [_root_.Int.max_eq_left h, _root_.Int.max_eq_left (min_mono_right_int a h)]
+
+public theorem Int.max_min_distrib_right : type_of% @_root_.Int.max_min_distrib_right := by
+  intro a b c
+  rw [_root_.Int.max_comm (min a b), Int.max_min_distrib_left, _root_.Int.max_comm c a, _root_.Int.max_comm c b]
+
+public theorem Int.min_max_distrib_right : type_of% @_root_.Int.min_max_distrib_right := by
+  intro a b c
+  rw [_root_.Int.min_comm (max a b), Int.min_max_distrib_left, _root_.Int.min_comm c a, _root_.Int.min_comm c b]
+
+public theorem Int.sub_min_sub_right : type_of% @_root_.Int.sub_min_sub_right := by
+  intro a b c
+  rcases _root_.Int.le_total a b with h | h
+  · rw [_root_.Int.min_eq_left h, _root_.Int.min_eq_left (_root_.Int.sub_le_sub_right h c)]
+  · rw [_root_.Int.min_eq_right h, _root_.Int.min_eq_right (_root_.Int.sub_le_sub_right h c)]
+
+public theorem Int.sub_max_sub_right : type_of% @_root_.Int.sub_max_sub_right := by
+  intro a b c
+  rcases _root_.Int.le_total a b with h | h
+  · rw [_root_.Int.max_eq_right h, _root_.Int.max_eq_right (_root_.Int.sub_le_sub_right h c)]
+  · rw [_root_.Int.max_eq_left h, _root_.Int.max_eq_left (_root_.Int.sub_le_sub_right h c)]
+
+public theorem Int.sub_min_sub_left : type_of% @_root_.Int.sub_min_sub_left := by
+  intro a b c
+  rcases _root_.Int.le_total b c with h | h
+  · rw [_root_.Int.max_eq_right h, _root_.Int.min_eq_right (_root_.Int.sub_le_sub_left h a)]
+  · rw [_root_.Int.max_eq_left h, _root_.Int.min_eq_left (_root_.Int.sub_le_sub_left h a)]
+
+public theorem Int.sub_max_sub_left : type_of% @_root_.Int.sub_max_sub_left := by
+  intro a b c
+  rcases _root_.Int.le_total b c with h | h
+  · rw [_root_.Int.min_eq_left h, _root_.Int.max_eq_left (_root_.Int.sub_le_sub_left h a)]
+  · rw [_root_.Int.min_eq_right h, _root_.Int.max_eq_right (_root_.Int.sub_le_sub_left h a)]
 
 end OmegaChecks.InitPort.Alternatives

@@ -3,11 +3,13 @@ public import Lean
 import all Init.Data.List.Scan.Basic
 import all Init.Data.Option.Instances
 public import Init.Control.Lawful.MonadLift.Instances
+import all Init.Control.StateRef
 public import Init.Data.Option.Monadic
 import Lean.Replay
 import all Lean.Util.CollectAxioms
 public import OmegaChecks.InitInventory.Extensionality
 public import OmegaChecks.InitInventory.ReturnImage
+public import OmegaChecks.InitInventory.TransformerControl
 
 public section
 
@@ -72,23 +74,23 @@ private theorem lawful {ε : Type u} (reset : ε → ε) (fixed : ∀ e, reset e
     bind_assoc := by intro _ _ _ x f g; cases x <;> first | rfl | exact congrArg Except.error (fixed _)
   }
 
-private def Graph {T : Type u} (f : T → T) := (x : T) × {y : T // f x = y}
-private def resetGraph {T : Type u} (f : T → T) (p : Graph f) : Graph f := ⟨p.1, f p.1, rfl⟩
-private theorem resetGraph_eq {T : Type u} (f : T → T) (p : Graph f) : resetGraph f p = p := by
+private def Graph {S T : Type u} (f : S → T) := (x : S) × {y : T // f x = y}
+private def resetGraph {S T : Type u} (f : S → T) (p : Graph f) : Graph f := ⟨p.1, f p.1, rfl⟩
+private theorem resetGraph_eq {S T : Type u} (f : S → T) (p : Graph f) : resetGraph f p = p := by
   rcases p with ⟨x,y,hy⟩
   cases hy
   rfl
 
-private abbrev ErrorM {T : Type u} (f : T → T) (α : Type u) := Except (Graph f) α
+private abbrev ErrorM {S T : Type u} (f : S → T) (α : Type u) := Except (Graph f) α
 
-private theorem readerIdentity {T : Type u} {f g : T → T} (agree : ∀ x, f x = g x)
-    (identityLaw : letI := exceptionMonad (resetGraph f); LawfulFunctor (ReaderT T (ErrorM f))) :
+private theorem readerIdentity {S T : Type u} {f g : S → T} (agree : ∀ x, f x = g x)
+    (identityLaw : letI := exceptionMonad (resetGraph f); LawfulFunctor (ReaderT S (ErrorM f))) :
     f = g := by
   letI := exceptionMonad (resetGraph f)
-  letI : LawfulFunctor (ReaderT T (ErrorM f)) := identityLaw
-  let input : ReaderT T (ErrorM f) PUnit := fun t => .error ⟨t, g t, agree t⟩
-  let output (a : ReaderT T (ErrorM f) PUnit) (t : T) :=
-    match a t with | .error s => s.2.val | .ok _ => t
+  letI : LawfulFunctor (ReaderT S (ErrorM f)) := identityLaw
+  let input : ReaderT S (ErrorM f) PUnit := fun t => .error ⟨t, g t, agree t⟩
+  let output (a : ReaderT S (ErrorM f) PUnit) (t : S) :=
+    match a t with | .error s => s.2.val | .ok _ => g t
   exact congrArg output (id_map input)
 
 private theorem viaFunctor (law : type_of% @ReaderT.instLawfulFunctor.{u,u})
@@ -119,6 +121,41 @@ private theorem viaState (law : type_of% @StateT.instLawfulMonad.{u,u})
     match a t with | .error s => s.2.val | .ok _ => t
   exact congrArg output (id_map input)
 
+/-- Function extensionality for readers whose domain is a primitive reference. -/
+def RefArrowExt : Prop := ∀ {ω σ A : Type} {f g : ST.Ref ω σ → A}, (∀ r, f r = g r) → f = g
+
+private theorem refLaw (ext : RefArrowExt) : type_of% @instLawfulMonadStateRefT' := by
+  intro m ω σ _ _
+  change LawfulMonad (ReaderT (ST.Ref ω σ) m)
+  exact {
+    id_map := fun x => ext fun r => id_map (x r)
+    map_const := by
+      intro A B
+      exact congrArg (fun op (a : A) (x : ReaderT (ST.Ref ω σ) m B) s => op a (x s)) (LawfulFunctor.map_const (f := m))
+    comp_map := fun g h x => ext fun r => comp_map g h (x r)
+    seqLeft_eq := fun x y => ext fun r => seqLeft_eq (x r) (y r)
+    seqRight_eq := fun x y => ext fun r => seqRight_eq (x r) (y r)
+    pure_seq := fun f x => ext fun r => pure_seq f (x r)
+    map_pure := fun f x => ext fun _ => map_pure f x
+    seq_pure := fun f x => ext fun r => seq_pure (f r) x
+    seq_assoc := fun x f g => ext fun r => seq_assoc (x r) (f r) (g r)
+    bind_pure_comp := fun f x => ext fun r => bind_pure_comp f (x r)
+    bind_map := fun f x => ext fun r => bind_map (f r) (x r)
+    pure_bind := fun x f => ext fun r => pure_bind x (fun a => f a r)
+    bind_assoc := fun x f g => ext fun r => bind_assoc (x r) (fun a => f a r) (fun b => g b r)
+  }
+theorem stateRefIff : (type_of% @instLawfulMonadStateRefT') ↔ RefArrowExt := by
+  refine ⟨?_, refLaw⟩
+  intro law ω σ A f g agree
+  letI := exceptionMonad (resetGraph f)
+  letI : LawfulMonad (ErrorM f) := lawful (resetGraph f) (resetGraph_eq f)
+  exact readerIdentity agree
+    ((law (ω := ω) (σ := σ) (m := ErrorM f)).toLawfulApplicative.toLawfulFunctor)
+
+open Lean in
+run_cmd do
+  unless (← collectAxioms ``stateRefIff).isEmpty do throwError "state reference extensionality uses axioms"
+
 public theorem fromReaderTFunctor
     (law : type_of% @ReaderT.instLawfulFunctor.{max 1 u v, max 1 u v}) : type_of% @funext.{u,v} :=
   funextFromEndomorphisms (viaFunctor law)
@@ -135,11 +172,11 @@ public theorem fromStateTMonad
     (law : type_of% @StateT.instLawfulMonad.{max 1 u v, max 1 u v}) : type_of% @funext.{u,v} :=
   funextFromEndomorphisms (viaState law)
 
-@[instance_reducible] private def attached {T : Type u} (f : T → T) : MonadAttach (ErrorM f) where
+@[instance_reducible] private def attached {S T : Type u} (f : S → T) : MonadAttach (ErrorM f) where
   CanReturn {_} x a := match x with | .ok b => b = a | .error _ => False
   attach x := match x with | .ok b => .ok ⟨b, rfl⟩ | .error e => .error e
 
-private theorem attachedLaw {T : Type u} (f : T → T) :
+private theorem attachedLaw {S T : Type u} (f : S → T) :
     letI := exceptionMonad (resetGraph f); letI := attached f; LawfulMonadAttach (ErrorM f) := by
   letI := exceptionMonad (resetGraph f)
   letI := attached f
@@ -155,16 +192,53 @@ private theorem attachedLaw {T : Type u} (f : T → T) :
       | error e => exact False.elim h
       | ok b => exact h ▸ b.property
   }
-private theorem ReaderTAttach {T : Type u} {f g : T → T} (agree : ∀ x, f x = g x)
+private theorem ReaderTAttach {S T : Type u} {f g : S → T} (agree : ∀ x, f x = g x)
     (law : letI := exceptionMonad (resetGraph f); letI := attached f;
-      WeaklyLawfulMonadAttach (ReaderT T (ErrorM f))) : f = g := by
+      WeaklyLawfulMonadAttach (ReaderT S (ErrorM f))) : f = g := by
   letI := exceptionMonad (resetGraph f)
   letI := attached f
-  letI : WeaklyLawfulMonadAttach (ReaderT T (ErrorM f)) := law
-  let input : ReaderT T (ErrorM f) PUnit := fun t => .error ⟨t, g t, agree t⟩
-  let output (a : ReaderT T (ErrorM f) PUnit) (t : T) :=
-    match a t with | .error e => e.2.val | .ok _ => t
+  letI : WeaklyLawfulMonadAttach (ReaderT S (ErrorM f)) := law
+  let input : ReaderT S (ErrorM f) PUnit := fun t => .error ⟨t, g t, agree t⟩
+  let output (a : ReaderT S (ErrorM f) PUnit) (t : S) :=
+    match a t with | .error e => e.2.val | .ok _ => g t
   exact congrArg output (WeaklyLawfulMonadAttach.map_attach (x := input))
+
+/-- The weak state-reference attachment rewrites whole functions on reference inputs. -/
+theorem refExtOfWeakAttach (law : type_of% @instWeaklyLawfulMonadAttachStateRefT'OfLawfulMonad) : RefArrowExt := by
+  intro ω σ A f g agree
+  letI := exceptionMonad (resetGraph f)
+  letI : LawfulMonad (ErrorM f) := lawful (resetGraph f) (resetGraph_eq f)
+  letI := attached f
+  letI : LawfulMonadAttach (ErrorM f) := attachedLaw f
+  exact ReaderTAttach agree (law (ω := ω) (σ := σ) (m := ErrorM f))
+
+theorem refExtOfStrongAttach (law : type_of% @instLawfulMonadAttachStateRefT'OfLawfulMonad) : RefArrowExt := by
+  intro ω σ A f g agree
+  letI := exceptionMonad (resetGraph f)
+  letI : LawfulMonad (ErrorM f) := lawful (resetGraph f) (resetGraph_eq f)
+  letI := attached f
+  letI : LawfulMonadAttach (ErrorM f) := attachedLaw f
+  exact ReaderTAttach agree (law (ω := ω) (σ := σ) (m := ErrorM f)).toWeaklyLawfulMonadAttach
+
+private theorem weakRefAttach (ext : RefArrowExt) : type_of% @instWeaklyLawfulMonadAttachStateRefT'OfLawfulMonad := by
+  intro m ω σ _ _ _ _
+  change WeaklyLawfulMonadAttach (ReaderT (ST.Ref ω σ) m)
+  constructor
+  intro α x
+  apply ext
+  intro r
+  simp only [Functor.map, MonadAttach.attach, Functor.map_map, WeaklyLawfulMonadAttach.map_attach, MonadAttach.CanReturn]
+  rfl
+
+theorem weakRefAttachIff : (type_of% @instWeaklyLawfulMonadAttachStateRefT'OfLawfulMonad) ↔ RefArrowExt :=
+  ⟨refExtOfWeakAttach, weakRefAttach⟩
+
+theorem strongRefAttachIff : (type_of% @instLawfulMonadAttachStateRefT'OfLawfulMonad) ↔ RefArrowExt := by
+  refine ⟨refExtOfStrongAttach, ?_⟩
+  intro ext m ω σ _ _ _ _
+  refine { toWeaklyLawfulMonadAttach := weakRefAttach ext, canReturn_map_imp := ?_ }
+  rintro α P x a ⟨r, h⟩
+  exact LawfulMonadAttach.canReturn_map_imp h
 
 public theorem fromReaderTWeakAttach (law : type_of% @instWeaklyLawfulMonadAttachReaderTOfLawfulMonad.{max 1 u v, max 1 u v}) :
     type_of% @funext.{u,v} := by
@@ -219,7 +293,7 @@ public theorem fromStateTAttach (law : type_of% @instLawfulMonadAttachStateTOfLa
 
 open Lean in
 run_cmd
-  for n in [``fromReaderTWeakAttach, ``fromReaderTAttach, ``fromStateTWeakAttach, ``fromStateTAttach,
+  for n in [``weakRefAttachIff, ``strongRefAttachIff, ``fromReaderTWeakAttach, ``fromReaderTAttach, ``fromStateTWeakAttach, ``fromStateTAttach,
       ``fromReaderTFunctor, ``fromReaderTApplicative, ``fromReaderTMonad, ``fromStateTMonad] do
     unless (← collectAxioms n).isEmpty do throwError "transformer law witness {n} uses axioms"
 
@@ -437,14 +511,107 @@ theorem readerStep (rule : SomeRule.{u,u,u}) : ReaderStep.{u} := by
   exact @rule (fun γ => σ → γ) (PUnit.{u+1}) β _ _ .unit b (fun _ _ => steps)
 
 
+theorem elimMapOfBindMapLeft (rule : type_of% @bind_map_left.{u,v}) : type_of% @Option.elimM_map.{u,v} := by
+  intro m α β γ mon laws x f y z
+  exact rule f x (fun opt => opt.elim y z)
+
+theorem bindMapLeftOfElimMap (rule : type_of% @Option.elimM_map.{u,v}) : type_of% @bind_map_left.{u,v} := by
+  intro m α β γ mon laws f x g
+  let y := x >>= fun a => g (f a)
+  have left := rule (f <$> x) some y g
+  have right := rule x (some ∘ f) y g
+  exact left.symm.trans ((congrArg (fun t => Option.elimM t y g) (LawfulFunctor.comp_map f some x).symm).trans right)
+
+
+/-- Execute an action whose every result is wrapped in a yield tag. -/
+def yieldAction {m : Type u → Type v} [Monad m] {β : Type u} (x : m β) : m β :=
+  (ForInStep.yield <$> x) >>= fun r => match r with | .done b | .yield b => pure b
+
+def YieldIdentity : Prop := ∀ {m : Type u → Type v} [Monad m] [LawfulMonad m]
+  {β : Type u}, β → ∀ x : m β, yieldAction x = x
+
+theorem ofYield (law : type_of% @Option.forIn_yield_eq_elim.{u,v,w}) : YieldIdentity.{u,v} := by
+  intro m mon laws β b x
+  have p := law (some (PUnit.unit : PUnit.{w+1})) (fun _ _ => x) (fun _ _ b => b) b
+  exact p.trans (id_map _)
+
+theorem yieldOfIdentity (law : YieldIdentity.{u,v}) :
+    type_of% @Option.forIn'_yield_eq_pelim.{u,v,w} := by
+  intro m α β γ _ _ o f g b
+  cases o with
+  | none => rfl
+  | some a =>
+    let y := f a rfl b
+    let h := g a rfl b
+    have compose := (LawfulFunctor.comp_map h ForInStep.yield y)
+    exact (congrArg (fun z : m (ForInStep β) => z >>= fun r =>
+      match r with | .done v | .yield v => pure v) compose).trans (law b (h <$> y))
+
+theorem ofDependentYield (law : type_of% @Option.forIn'_yield_eq_pelim.{u,v,w}) : YieldIdentity.{u,v} := by
+  intro m mon laws β b x
+  exact (law (some (PUnit.unit : PUnit.{w+1})) (fun _ _ _ => x) (fun _ _ _ v => v) b).trans (id_map _)
+
+theorem plainYieldOfIdentity (law : YieldIdentity.{u,v}) : type_of% @Option.forIn_yield_eq_elim.{u,v,w} := by
+  intro m α β γ _ _ o f g b
+  cases o with
+  | none => rfl
+  | some a => exact yieldOfIdentity law (some a) (fun x _ => f x) (fun x _ => g x) b
+
+private def finish {m : Type u → Type v} [Monad m] {β : Type u} (x : m (ForInStep β)) : m β :=
+  x >>= fun r => match r with | .done b | .yield b => pure b
+
+/-- Repeating the yield step on the result of an existing loop. -/
+def StableAfterFinish : Prop := ∀ {m : Type u → Type v} [Monad m] [LawfulMonad m]
+  {β : Type u}, β → ∀ x : m (ForInStep β), yieldAction (finish x) = finish x
+
+private theorem pureYield {m : Type u → Type v} [Monad m] [LawfulMonad m]
+    {β : Type u} (b : β) : yieldAction (pure (f := m) b) = pure b := by
+  unfold yieldAction
+  rw [map_pure, pure_bind]
+
+abbrev DependentJoin : Prop := ∀ {m : Type u → Type v} {β : Type u} {α : Type w}
+    [Monad m] [LawfulMonad m] (b : β) (o : Option (Option α))
+    (f : (a : α) → a ∈ o.join → β → m (ForInStep β)),
+    forIn' o.join b f = forIn' o b (fun inner member b => ForInStep.yield <$>
+      forIn' inner b (fun a ha b' => f a (by cases o <;> cases member <;> exact ha) b'))
+
+example : DependentJoin.{u,v,w} = (type_of% @Option.forIn'_join.{u,v,w}) := rfl
+
+theorem stabilityOfDependentJoin (law : DependentJoin.{u,v,w}) : StableAfterFinish.{u,v} := by
+  intro m mon laws β b x
+  exact (law b (some (some (PUnit.unit : PUnit.{w+1}))) (fun _ _ _ => x)).symm
+
+theorem dependentJoinOfStable (law : StableAfterFinish.{u,v}) : DependentJoin.{u,v,w} := by
+  intro m β α _ _ b o f
+  cases o with
+  | none => rfl
+  | some nested =>
+    cases nested with
+    | none => exact (pureYield b).symm
+    | some a => exact (law b (f a rfl b)).symm
+
+theorem ofPlainJoin (law : type_of% @Option.forIn_join.{u,v,w}) : StableAfterFinish.{u,v} := by
+  intro m mon laws β b x
+  exact (law (init := b) (some (some (PUnit.unit : PUnit.{w+1}))) (fun _ _ => x)).symm
+
+theorem plainJoinOfStable (law : StableAfterFinish.{u,v}) : type_of% @Option.forIn_join.{u,v,w} := by
+  intro m α β b _ _ o f
+  exact dependentJoinOfStable law b o fun a _ => f a
+
 def directConsequences : List (Name × Name × Name) := [
+  (``Option.forIn_yield_eq_elim, ``YieldIdentity, ``ofYield),
+  (``Option.forIn'_yield_eq_pelim, ``YieldIdentity, ``ofDependentYield),
+  (``Option.forIn_join, ``StableAfterFinish, ``ofPlainJoin),
+  (``Option.forIn'_join, ``StableAfterFinish, ``stabilityOfDependentJoin),
+  (``Option.elimM_map, ``bind_map_left, ``bindMapLeftOfElimMap),
   (``Option.forIn_some, ``ReaderStep, ``readerStep),
   (``Option.forIn'_some, ``SomeRule, ``ofDependentSome),
   (``Option.forIn_eq_elim, ``SomeRule, ``ofElim),
   (``Option.forIn'_eq_pelim, ``SomeRule, ``ofDependentElim)]
 
 def constructions : List Name :=
-  [``someOfFusion, ``dependentSome, ``dependentElim, ``elimRule, ``dependentYield, ``yieldRule, ``dependentJoin, ``joinRule]
+  [``yieldOfIdentity, ``plainYieldOfIdentity, ``dependentJoinOfStable, ``plainJoinOfStable,
+   ``elimMapOfBindMapLeft, ``someOfFusion, ``dependentSome, ``dependentElim, ``elimRule, ``dependentYield, ``yieldRule, ``dependentJoin, ``joinRule]
 
 end OptionIteration
 
@@ -978,5 +1145,40 @@ run_cmd
     unless (← collectAxioms ``decideFromBranch).isEmpty do throwError "the attachment reduction depends on axioms"
 
 end AttachDecision
+
+namespace PureLift
+
+/-- Pointwise equality determines a polymorphic pure operation on any carrier with bind. -/
+abbrev OperationExtensionality := ∀ (n : Type u → Type v) [Bind n] (f g : {α : Type u} → α → n α),
+    (∀ {α : Type u} (x : α), f x = g x) → @f = @g
+
+@[instance_reducible] private def withPure {n : Type u → Type v} [b : Bind n] (f : {α : Type u} → α → n α) : Monad n where
+  pure := f
+  bind := b.bind
+
+/-- Identity lift between two monads with the same bind compares their pure operations. -/
+theorem ofLift (rule : type_of% @instMonadLiftTOfMonadLift_instMonadLiftTOfPure.{u,v,v}) :
+    OperationExtensionality.{u,v} := by
+  intro n b f g point
+  let left : Monad n := withPure @f
+  let right : Monad n := withPure @g
+  let lift : MonadLift n n := ⟨fun x => x⟩
+  let inherited : @LawfulMonadLift n n left right lift :=
+    @LawfulMonadLift.mk n n left right lift (fun x => point x) (fun x k => rfl)
+  have e := @rule n n left right lift inherited
+  exact congrArg (fun i : MonadLiftT Id n => @i.monadLift) e
+
+/-- Equality of the pure operations gives equality of the one-field lift dictionaries. -/
+theorem liftOf (ext : OperationExtensionality.{u,w}) :
+    type_of% @instMonadLiftTOfMonadLift_instMonadLiftTOfPure.{u,v,w} := by
+  intro m n mm nn l law
+  apply congrArg (@MonadLiftT.mk Id n)
+  exact @ext n nn.toBind (fun {_} x => l.monadLift (pure (f := m) x)) (fun {_} x => pure (f := n) x)
+    (fun x => law.monadLift_pure x)
+
+theorem iffLift : (type_of% @instMonadLiftTOfMonadLift_instMonadLiftTOfPure.{u,v,v}) ↔ OperationExtensionality.{u,v} :=
+  ⟨ofLift, liftOf⟩
+
+end PureLift
 
 end OmegaChecks.InitBoundaries

@@ -219,6 +219,41 @@ theorem propextFromLeftIffIte (h : type_of% (@left_iff_ite_iff)) : type_of% (@pr
 theorem propextFromRightIffIte (h : type_of% (@right_iff_ite_iff)) : type_of% (@propext) :=
   fun {a b} eqv => (@h True (.isTrue trivial) b a).mp eqv trivial
 
+/-- The four pinned rules recover proposition extensionality on the branch where the
+conditional selects the other proposition. Conversely, that principle and case analysis
+on the supplied decision suffice for every branch. -/
+theorem iteIffLeftIffPropext : (type_of% @ite_iff_left_iff) ↔ (type_of% @propext) := by
+  constructor
+  · exact fun rule => @propextFromIteIffLeft rule
+  · intro ext p decision x y
+    cases decision with
+    | isTrue hp => exact ⟨fun _ hn => (hn hp).elim, fun _ => Iff.rfl⟩
+    | isFalse hn => exact ⟨fun eqv _ => ext eqv, fun h => Iff.of_eq (h hn)⟩
+
+theorem iteIffRightIffPropext : (type_of% @ite_iff_right_iff) ↔ (type_of% @propext) := by
+  constructor
+  · exact fun rule => @propextFromIteIffRight rule
+  · intro ext p decision x y
+    cases decision with
+    | isTrue hp => exact ⟨fun eqv _ => ext eqv, fun h => Iff.of_eq (h hp)⟩
+    | isFalse hn => exact ⟨fun _ hp => (hn hp).elim, fun _ => Iff.rfl⟩
+
+theorem leftIffIteIffPropext : (type_of% @left_iff_ite_iff) ↔ (type_of% @propext) := by
+  constructor
+  · exact fun rule => @propextFromLeftIffIte rule
+  · intro ext p decision x y
+    cases decision with
+    | isTrue hp => exact ⟨fun _ hn => (hn hp).elim, fun _ => Iff.rfl⟩
+    | isFalse hn => exact ⟨fun eqv _ => ext eqv, fun h => Iff.of_eq (h hn)⟩
+
+theorem rightIffIteIffPropext : (type_of% @right_iff_ite_iff) ↔ (type_of% @propext) := by
+  constructor
+  · exact fun rule => @propextFromRightIffIte rule
+  · intro ext p decision x y
+    cases decision with
+    | isTrue hp => exact ⟨fun eqv _ => ext eqv, fun h => Iff.of_eq (h hp)⟩
+    | isFalse hn => exact ⟨fun _ hp => (hn hp).elim, fun _ => Iff.rfl⟩
+
 theorem propextFromGrindIffEq (h : type_of% (@Lean.Grind.iff_eq)) : type_of% (@propext) :=
   fun {a b} eqv => (h a b).mp eqv
 
@@ -374,6 +409,43 @@ end GrindQuantifiers
 
 namespace ClassicalDecisionEquations
 
+/-- Reflecting the flipped Boolean tag back into the original proposition supplies
+exactly double-negation elimination. -/
+theorem reflectionIffDoubleNegation :
+    ((p : Prop) → (h : Decidable (¬p)) → (!@decide (¬p) h).Reflects p) ↔
+      (∀ p : Prop, ¬¬p → p) := by
+  constructor
+  · intro reflect p nn
+    exact reflect p (.isFalse nn)
+  · intro dne p h
+    cases h with
+    | isTrue np => exact np
+    | isFalse nn => exact dne p nn
+
+/-- Inspect the proof argument still supplied to the public Boolean recursor on neutral inputs. -/
+private def checkPublicReflection (name : Name) : MetaM Unit := do
+  let ci ← getConstInfo name
+  Meta.forallTelescope ci.type fun xs equation => do
+    let some (_, _, right) := equation.eq? | throwError "expected an equation in {name}"
+    let env ← getEnv
+    let ctx ← getLCtx
+    let .ok recursor := Kernel.whnf env ctx right | throwError "cannot reduce {name}"
+    unless xs.size == 5 && recursor.isAppOfArity ``Bool.rec 5 do
+      throwError "changed public conditional recursor in {name}"
+    let p := if name == ``Classical.ite_not then xs[1]! else xs[0]!
+    let negativeTag := mkApp2 (mkConst ``Decidable.decide) (mkApp (mkConst ``Not) p) xs[2]!
+    let bit := mkApp (mkConst ``Bool.not) negativeTag
+    let reflection := mkApp2 (mkConst ``Bool.Reflects) bit p
+    let actual ← ofExceptKernelException (Kernel.check env ctx recursor.appArg!)
+    unless Kernel.isDefEqGuarded env ctx recursor.appFn!.appArg! bit &&
+        Kernel.isDefEqGuarded env ctx actual reflection do
+      throwError "the public conditional ceased to require reflection of the flipped tag"
+
+run_cmd
+  let env ← importModules #[{module := `Init.Classical}] {} (level := .exported)
+  for name in [``Classical.ite_not, ``Classical.dite_not] do
+    (checkPublicReflection name).run' |>.toIO' {fileName := "<public conditional>", fileMap := default} {env}
+
 abbrev Transfer := type_of% @Classical.decidable_of_decidable_not
 theorem decideNot (transfer : Transfer) (p : Prop) [hn : Decidable (¬p)] :
     @decide (¬p) hn = !(@decide p (@transfer p hn)) := by
@@ -427,13 +499,19 @@ def DiscontinuousZeroTest : Prop :=
     (∀ f, test f = true ↔ f = fun _ => false) ∧
     ¬ ∃ bound : Nat, ∀ f, (∀ i, i < bound → f i = false) → test f = test (fun _ => false)
 
+def streamIsZero (select : type_of% @Classical.typeDecidableEq.{1}) (f : Nat → Bool) : Bool :=
+  @decide _ (select (Nat → Bool) f (fun _ => false))
+
+theorem streamIsZero_iff (select : type_of% @Classical.typeDecidableEq.{1}) (f : Nat → Bool) :
+    streamIsZero select f = true ↔ f = fun _ => false := by
+  letI := select (Nat → Bool) f (fun _ => false)
+  exact ⟨of_decide_eq_true, decide_eq_true⟩
+
 theorem ofTypeDecidableEq (classify : type_of% @Classical.typeDecidableEq.{1}) :
     DiscontinuousZeroTest := by
   let zero : Nat → Bool := fun _ => false
-  let test (f : Nat → Bool) := @decide (f = zero) (classify (Nat → Bool) f zero)
-  have correct (f : Nat → Bool) : test f = true ↔ f = zero := by
-    letI := classify (Nat → Bool) f zero
-    exact ⟨of_decide_eq_true, decide_eq_true⟩
+  let test := streamIsZero classify
+  have correct (f : Nat → Bool) : test f = true ↔ f = zero := streamIsZero_iff classify f
   refine ⟨test, correct, ?_⟩
   intro ⟨bound, same⟩
   let spike (i : Nat) := decide (i = bound)
@@ -441,6 +519,37 @@ theorem ofTypeDecidableEq (classify : type_of% @Classical.typeDecidableEq.{1}) :
     decide_eq_false (Nat.ne_of_lt hi)
   have eq := (correct spike).mp ((same spike off).trans ((correct zero).mpr rfl))
   exact Bool.noConfusion ((decide_eq_true (rfl : bound = bound)).symm.trans (congrFun eq bound))
+
+/-- Test the proposed polymorphic equality decision at two propositions. -/
+@[noinline] def equalityOfProps (classify : type_of% @Classical.typeDecidableEq.{1})
+    (p q : Prop) : Bool :=
+  @decide (p = q) (classify Prop p q)
+
+theorem oppositeEqualityTags (classify : type_of% @Classical.typeDecidableEq.{1}) :
+    equalityOfProps classify True True ≠ equalityOfProps classify True False := by
+  unfold equalityOfProps
+  letI := classify Prop True True
+  letI := classify Prop True False
+  rw [decide_eq_true (rfl : True = True), decide_eq_false (fun h : True = False => h.mp True.intro)]
+  exact Bool.noConfusion
+
+/- The public client drops both propositions and its worker passes three erased operands. -/
+run_cmd
+  let env ← getEnv
+  let client := ``equalityOfProps
+  let worker := client ++ `_redArg
+  let some (.fdecl _ #[select, p, q] .uint8
+    (.vdecl bit .uint8 (.fap target #[.var arg]) (.ret (.var result))) _) := IR.findEnvDecl env client
+    | throwError "unexpected proposition equality client {client}"
+  unless select.ty == .object && p.ty == .erased && q.ty == .erased &&
+      target == worker && arg == select.x && bit == result do
+    throwError "unexpected erased operands in {client}"
+  let some (.fdecl _ #[select] .uint8
+    (.vdecl tag .tagged (.ap f #[.erased, .erased, .erased])
+      (.vdecl bit .uint8 (.unbox arg) (.ret (.var result)))) _) := IR.findEnvDecl env worker
+    | throwError "unexpected proposition equality worker {worker}"
+  unless select.ty == .object && select.x == f && tag == arg && bit == result do
+    throwError "unexpected equality tag data flow in {worker}"
 
 /-- De Morgan's law on a proposition and its negation yields weak excluded middle. -/
 theorem weakMiddleOfDeMorgan (law : type_of% @Classical.not_and_iff_not_or_not) (p : Prop) :
@@ -474,8 +583,69 @@ private theorem ofDecision {p : Prop} : Decidable p → p ∨ ¬p
 theorem ofPropDecidable (dec : type_of% @Classical.propDecidable) : type_of% @Classical.em :=
   fun p => ofDecision (dec p)
 
+@[noinline] def decisionAtTrue (select : type_of% @Classical.propDecidable) : Bool :=
+  @decide True (select True)
+
+@[noinline] def decisionAtFalse (select : type_of% @Classical.propDecidable) : Bool :=
+  @decide False (select False)
+
+theorem oppositeDecisionTags (select : type_of% @Classical.propDecidable) :
+    decisionAtTrue select ≠ decisionAtFalse select := by
+  unfold decisionAtTrue decisionAtFalse
+  letI := select True
+  letI := select False
+  rw [decide_eq_true True.intro, decide_eq_false (fun h : False => h)]
+  exact Bool.noConfusion
+
+/- Both compiled clients pass the same erased argument to the selector and return its tag. -/
+run_cmd
+  for name in [``decisionAtTrue, ``decisionAtFalse] do
+    let some (.fdecl _ #[select] .uint8
+      (.vdecl tag .tagged (.ap f #[.erased])
+        (.vdecl bit .uint8 (.unbox arg) (.ret (.var result)))) _) := IR.findEnvDecl (← getEnv) name
+      | throwError "unexpected compiled decision client {name}"
+    unless select.ty == .object && select.x == f && tag == arg && bit == result do
+      throwError "unexpected decision tag data flow in {name}"
+
 theorem ofInhabitedDecision (dec : type_of% @Classical.decidableInhabited) : type_of% @Classical.em :=
   fun p => ofDecision (dec p).default
+
+/-- Decide occurrence on an arbitrary Boolean stream using the default decision. -/
+@[noinline] def inhabitedDecisionBit (make : type_of% @Classical.decidableInhabited) (s : Nat → Bool) : Bool :=
+  @decide (∃ n, s n = true) (make _).default
+
+theorem inhabitedDecisionBit_iff (make : type_of% @Classical.decidableInhabited) (s : Nat → Bool) :
+    inhabitedDecisionBit make s = true ↔ ∃ n, s n = true := by
+  letI := (make (∃ n, s n = true)).default
+  exact ⟨of_decide_eq_true, decide_eq_true⟩
+
+/-- Constant-false and constant-true streams force opposite results for any implementation. -/
+theorem noErasedInhabitedDecision (make : type_of% @Classical.decidableInhabited) :
+    ¬ ∃ native : Unit → Bool, ∀ s, native () = inhabitedDecisionBit make s := by
+  rintro ⟨native, same⟩
+  have appears := (inhabitedDecisionBit_iff make (fun _ => true)).mpr ⟨0, rfl⟩
+  have absent := (inhabitedDecisionBit_iff make (fun _ => false)).mp
+    ((same (fun _ => false)).symm.trans ((same (fun _ => true)).trans appears))
+  obtain ⟨_, bad⟩ := absent
+  exact Bool.noConfusion bad
+
+/- The pinned native client has a live stream argument. Its worker receives only the
+classifier, applies it to an erased proposition and returns the resulting decision tag. -/
+run_cmd
+  let env ← getEnv
+  let client := ``inhabitedDecisionBit
+  let worker := client ++ `_redArg
+  let some (.fdecl _ #[make, stream] .uint8
+    (.vdecl bit .uint8 (.fap called #[.var arg]) (.ret (.var result))) _) := IR.findEnvDecl env client
+    | throwError "unexpected stream decision client {client}"
+  unless make.ty == .object && stream.ty == .object && arg == make.x && called == worker && bit == result do
+    throwError "unexpected stream data flow in {client}"
+  let some (.fdecl _ #[make] .uint8
+    (.vdecl tag .tagged (.ap f #[.erased])
+      (.vdecl bit .uint8 (.unbox arg) (.ret (.var result)))) _) := IR.findEnvDecl env worker
+    | throwError "unexpected stream decision worker {worker}"
+  unless make.ty == .object && make.x == f && tag == arg && bit == result do
+    throwError "unexpected decision tag data flow in {worker}"
 
 theorem ofNonemptyDecision (dec : type_of% @Classical.instNonemptyDecidable) : type_of% @Classical.em :=
   fun p => (dec p).elim ofDecision
@@ -738,11 +908,120 @@ theorem inhabitedPropExtOfProofHEq (proofHEq : type_of% @proof_irrel_heq) :
     InhabitedPropExt :=
   fun _ hp => type_eq_of_heq (proofHEq hp True.intro)
 
+/-- Transport along equality of the inhabited types leaves two proofs of the same proposition. -/
+theorem proofHEqIffInhabitedPropExt : (type_of% @proof_irrel_heq) ↔ InhabitedPropExt := by
+  refine ⟨inhabitedPropExtOfProofHEq, ?_⟩
+  intro normalize p q hp hq
+  have eq := (normalize p hp).trans (normalize q hq).symm
+  cases eq
+  exact HEq.rfl
+
 theorem inhabitedPropExtOfEqTrue (eqTrue : type_of% @eq_true_eq_id) :
     InhabitedPropExt :=
   fun p hp => ((congrFun eqTrue p).mpr hp).symm
 
+/-- Full propositional extensionality is equivalent to these four pinned rules together.
+The intermediate conjunction uses the forward implication on its right and the reverse
+implication on its left. -/
+theorem conjunctionRulesIffPropext :
+    ((type_of% @eq_true) ∧ (type_of% @and_self) ∧
+      (type_of% @and_congr_left_eq) ∧ (type_of% @and_congr_right_eq)) ↔
+    (type_of% @propext) := by
+  constructor
+  · rintro ⟨positive, diagonal, left, right⟩ p q h
+    have same (hp : p) (hq : q) : p = q := (positive hp).trans (positive hq).symm
+    calc
+      p = (p ∧ p) := (diagonal p).symm
+      _ = (p ∧ q) := right fun hp => same hp (h.mp hp)
+      _ = (q ∧ q) := left fun hq => same (h.mpr hq) hq
+      _ = q := diagonal q
+  · intro ext
+    refine ⟨fun hp => ext ⟨fun _ => True.intro, fun _ => hp⟩,
+      fun p => ext ⟨And.left, fun hp => ⟨hp, hp⟩⟩, ?_, ?_⟩
+    · intro a b c h
+      exact ext ⟨fun e => ⟨(h e.2).mp e.1, e.2⟩, fun e => ⟨(h e.2).mpr e.1, e.2⟩⟩
+    · intro a b c h
+      exact ext ⟨fun e => ⟨e.1, (h e.1).mp e.2⟩, fun e => ⟨e.1, (h e.1).mpr e.2⟩⟩
+
 namespace GrindNormalization
+
+/-- The negative conjunction propagator is equivalent to weak excluded middle
+when a refuted conjunction may be identified with False. -/
+theorem deMorganIffWeakEM (negative : RefutedPropExt) :
+    (type_of% @Lean.Grind.or_of_and_eq_false) ↔ (∀ p : Prop, ¬p ∨ ¬¬p) := by
+  constructor
+  · intro rule p
+    exact @rule p (¬p) (negative _ (fun h => h.2 h.1))
+  · intro weak p q zero
+    cases weak p with
+    | inl np => exact .inl np
+    | inr nn => exact .inr (fun hq => nn (fun hp => zero.mp ⟨hp, hq⟩))
+
+/-- Testing a reflexive proposition equality yields excluded middle for that proposition. -/
+theorem equalTruthIffEM (positive : InhabitedPropExt) :
+    (type_of% @Lean.Grind.of_eq_eq_true) ↔ (type_of% @Classical.em) := by
+  constructor
+  · intro rule p
+    exact (@rule p p (positive _ rfl)).elim (fun h => .inl h.1) (fun h => .inr h.1)
+  · intro em p q same
+    have eq := same.mpr True.intro
+    cases eq
+    exact (em p).elim (fun hp => .inl ⟨hp, hp⟩) (fun np => .inr ⟨np, np⟩)
+
+/-- Distinguishing a proposition from its negation suffices for the forward
+implication. The converse identifies two inhabited or two refuted propositions. -/
+theorem unequalTruthIffEM (positive : InhabitedPropExt) (negative : RefutedPropExt) :
+    (type_of% @Lean.Grind.of_eq_eq_false) ↔ (type_of% @Classical.em) := by
+  constructor
+  · intro rule p
+    have different : p ≠ ¬p := fun e =>
+      let np : ¬p := fun hp => e.mp hp hp
+      np (e.mpr np)
+    exact (@rule p (¬p) (negative _ different)).elim (fun h => .inl h.1) (fun h => .inr h.1)
+  · intro em p q apart
+    cases em p with
+    | inl hp =>
+      cases em q with
+      | inl hq => exact False.elim (apart.mp ((positive _ hp).trans (positive _ hq).symm))
+      | inr nq => exact .inl ⟨hp, nq⟩
+    | inr np =>
+      cases em q with
+      | inl hq => exact .inr ⟨np, hq⟩
+      | inr nq => exact False.elim (apart.mp ((negative _ np).trans (negative _ nq).symm))
+
+private theorem failedForallOfEM (em : type_of% @Classical.em) :
+    type_of% @Lean.Grind.of_forall_eq_false.{u} := by
+  intro α pred eq
+  cases em (∃ a, ¬pred a) with
+  | inl found => exact found
+  | inr no =>
+    apply False.elim
+    apply eq.mp
+    intro a
+    exact (em (pred a)).elim id (fun np => False.elim (no ⟨a, np⟩))
+
+/-- At universe zero, taking the domain to be proofs of `p` and the predicate
+to be False recovers double-negation elimination. -/
+theorem failedForallIffEM (negative : RefutedPropExt) :
+    (type_of% @Lean.Grind.of_forall_eq_false.{0}) ↔ (type_of% @Classical.em) := by
+  refine ⟨?_, failedForallOfEM⟩
+  intro rule
+  apply excludedMiddleFromDNE
+  intro p nn
+  obtain ⟨hp, _⟩ := rule p (fun _ => False) (negative _ nn)
+  exact hp
+
+/-- Lifting the proposition gives the same test for every data universe. -/
+theorem failedForallTypeIffEM (negative : RefutedPropExt) :
+    (type_of% @Lean.Grind.of_forall_eq_false.{u+1}) ↔ (type_of% @Classical.em) := by
+  refine ⟨?_, failedForallOfEM⟩
+  intro rule
+  apply excludedMiddleFromDNE
+  intro p nn
+  let A := PULift.{u+1} p
+  have none : ¬ (∀ _ : A, False) := fun universal => nn (fun hp => universal ⟨hp⟩)
+  obtain ⟨w, _⟩ := rule A (fun _ => False) (negative _ none)
+  exact w.down
 
 theorem normalizePositive (rule : type_of% @Lean.Grind.eq_true_eq) : InhabitedPropExt :=
   fun p hp => (rule p).mpr hp
@@ -791,6 +1070,22 @@ theorem crossedCongruences :
     exact rule rfl rfl
   · intro rule α a₁ b₁ a₂ b₂ h₁ h₂
     exact rule (heq_of_eq h₁) (heq_of_eq h₂)
+
+/-- Equality, as propositions, of the two orientations of a homogeneous equation. -/
+def EqualitySymmetry := ∀ {α : Sort u} (a b : α), (a = b) = (b = a)
+
+theorem crossedIffSymmetry : (type_of% @Lean.Grind.eq_congr'.{u}) ↔ EqualitySymmetry.{u} := by
+  constructor
+  · intro rule α a b
+    exact @rule α a b b a rfl rfl
+  · intro flip α a b c d ad bc
+    cases ad
+    cases bc
+    exact flip a b
+
+theorem heterogeneousCrossedIffSymmetry :
+    (type_of% @Lean.Grind.heq_congr'.{u}) ↔ EqualitySymmetry.{u} :=
+  crossedCongruences.symm.trans crossedIffSymmetry
 
 /-- Equality of the two closed, oppositely oriented Boolean equality propositions. -/
 abbrev FlippedBooleanEquality : Prop := (false = true) = (true = false)

@@ -1,0 +1,81 @@
+/-
+Copyright (c) 2024 Lean FRO, LLC. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Kim Morrison
+-/
+module
+
+prelude
+import all OmegaInit.Data.Vector.Basic
+import all OmegaInit.Data.Array.Lex.Basic
+import OmegaInit.Data.Range.Polymorphic.Lemmas
+public import OmegaInit.Data.Array.Lex.Basic
+public import OmegaInit.Data.BEq
+public import OmegaInit.Data.Vector.Basic
+import OmegaInit.Data.Array.Lex.Lemmas
+import OmegaInit.Data.Vector.Lemmas
+import OmegaInit.Data.List.Lex
+
+port_proof Vector.append_left_le by_constructive_casts
+port_proof Vector.append_left_lt by_constructive_casts
+port_proof Vector.empty_le by_constructive_casts
+port_proof Vector.le_of_lt by_constructive_casts
+port_proof Vector.le_refl by_constructive_casts
+port_proof Vector.le_toArray by_constructive_casts
+port_proof Vector.le_toList by_constructive_casts
+port_alternative_proof Vector.le_trans from OmegaChecks.InitPort.Alternatives.ArrayLex
+port_private_declaration Vector.lex_eq_true_iff_exists._proof_1 keeping_private_names
+port_proof Vector.lt_asymm by_constructive_casts
+port_proof Vector.lt_irrefl by_constructive_casts
+port_proof Vector.lt_toArray by_constructive_casts
+port_proof Vector.lt_toList by_constructive_casts
+port_proof Vector.lt_trans by_constructive_casts
+port_proof Vector.map_le by_constructive_casts
+port_proof Vector.map_lt by_constructive_casts
+port_proof Vector.mk_le_mk by_constructive_casts
+port_proof Vector.mk_lex_mk by_reflexivity
+port_proof Vector.mk_lt_mk by_constructive_casts
+port_proof Vector.not_lt by_constructive_casts
+port_proof Vector.not_lt_empty by_constructive_casts
+port_proof Vector.not_lt_iff_ge by_constructive_casts
+port_proof Vector.instAsymmLt by_constructive_casts
+port_proof Vector.instReflLeOfIrreflLt by_constructive_casts
+port_definition Vector.instTransLeOfLawfulOrderLTOfIsLinearOrder with_native_code by_constructive_casts with_pinned_visibility
+port_definition Vector.instTransLt with_native_code by_constructive_casts with_pinned_visibility
+port_proof Vector.lex_empty by_constructive_casts
+port_proof Vector.lex_eq_true_iff_exists._proof_2 by_constructive_casts
+port_proof Vector.lex_toArray by_reflexivity
+port_proof Vector.lex_toList by_constructive_casts
+port_proof Vector.ltIrrefl by_constructive_casts
+port_proof Vector.mk_le_mk._simp_1 by_reflexivity
+port_proof Vector.mk_lt_mk._simp_1 by_reflexivity
+port_proof Vector.singleton_lex_singleton by_constructive_casts
+port_proof Vector.le_empty by_constructive_casts
+port_proof Vector.lex_eq_false_iff_exists by_constructive_casts
+port_alternative_proof Vector.lex_eq_false_iff_ge from OmegaChecks.InitPort.Alternatives.ArrayLex
+port_proof Vector.lex_eq_true_iff_exists by_constructive_casts
+port_alternative_proof Vector.lex_eq_true_iff_lt from OmegaChecks.InitPort.Alternatives.ArrayLex
+port_proof Vector.lt_iff_exists by_constructive_casts
+port_proof Vector.instDecidableLEOfDecidableEqOfDecidableLT._proof_1 by_constructive_casts
+port_proof Vector.instDecidableLTOfDecidableEq._proof_1 by_constructive_casts
+port_definition Vector.instDecidableLEOfDecidableEqOfDecidableLT with_native_code by_constructive_casts with_pinned_visibility
+port_definition Vector.instDecidableLTOfDecidableEq with_native_code by_constructive_casts with_pinned_visibility
+
+attribute [instance] Omega.Vector.ltIrrefl Omega.Vector.instReflLeOfIrreflLt
+  Omega.Vector.instTransLt Omega.Vector.instTransLeOfLawfulOrderLTOfIsLinearOrder Omega.Vector.instAsymmLt
+  Omega.Vector.instDecidableLTOfDecidableEq Omega.Vector.instDecidableLEOfDecidableEqOfDecidableLT
+
+port_deprecation Vector.not_lt_iff_ge
+
+/- Open at the original types. The witnesses in OmegaChecks.InitBoundaries.AbstractOrder
+and OmegaChecks.InitBoundaries.LexicographicOrder give the following consequences.
+
+* Vector.instIsLinearOrderOfLawfulOrderLT and Vector.le_antisymm give double-negation elimination
+  for arbitrary equalities (stableEqualityOfVectorOrder, stableEqualityOfVectorAntisymm).
+* Vector.instTotalLeOfAsymmLt and Vector.le_total give weak excluded middle
+  (weakMiddleOfVectorTotalInstance, weakMiddleOfVectorTotal).
+* Vector.instLawfulOrderLTOfAsymmLt, Vector.le_iff_exists and Vector.le_iff_lt_or_eq give excluded
+  middle (excludedMiddleOfVectorOrderLT, excludedMiddleOfVectorLeExists, excludedMiddleOfVectorLeIffLTOrEq).
+* Vector.lt_of_le_of_lt gives equality or inequality for arbitrary elements (equalityCasesOfVectorComparison).
+* Vector.not_le and its deprecated spelling Vector.not_le_iff_gt give excluded middle (LexicographicOrder.ofVectorNotLE).
+-/

@@ -1,0 +1,136 @@
+/-
+Copyright (c) 2016 Microsoft Corporation. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Author: Leonardo de Moura, Mario Carneiro
+-/
+module
+
+prelude
+public import OmegaInit.Data.String.Slice
+import OmegaInit.Data.Option.BasicAux
+
+/-!
+# The `Substring` type
+
+This file contains API for `Substring` type, which is a legacy API that will be replaced by the
+safer variant `String.Slice`.
+-/
+
+
+port_definition Substring with_native_code keeping_private_names with_pinned_visibility
+port_private_declaration Substring.Raw.get.match_1 by_constructive_rules keeping_private_names
+port_definition Substring.Raw.atEnd with_native_code keeping_private_names with_pinned_visibility
+port_definition Substring.atEnd with_native_code keeping_private_names with_pinned_visibility
+port_private_declaration Substring.Raw.toString.match_1 by_constructive_rules keeping_private_names
+port_definition Substring.Raw.repair with_native_code keeping_private_names with_pinned_visibility
+port_definition Substring.Raw.beq with_native_code keeping_private_names with_pinned_visibility
+port_definition Substring.beq with_native_code keeping_private_names with_pinned_visibility
+port_definition Substring.bsize with_native_code keeping_private_names with_pinned_visibility
+port_definition Substring.Raw.isEmpty with_native_code keeping_private_names with_pinned_visibility
+port_definition Substring.isEmpty with_native_code keeping_private_names with_pinned_visibility
+port_definition Substring.Raw.next with_native_code keeping_private_names with_pinned_visibility
+port_definition Substring.next with_native_code keeping_private_names with_pinned_visibility
+port_definition Substring.Raw.prev with_native_code keeping_private_names with_pinned_visibility
+port_definition Substring.prev with_native_code keeping_private_names with_pinned_visibility
+port_definition Substring.Raw.toString with_native_code keeping_private_names with_pinned_visibility
+port_definition Substring.toString with_native_code keeping_private_names with_pinned_visibility
+port_private_declaration Substring.Raw.toSlice?._proof_1 by_constructive_rules keeping_private_names
+port_private_declaration Substring.Raw.toSlice?._proof_2 by_constructive_rules keeping_private_names
+port_private_declaration Substring.Raw.toSlice?._proof_3 by_constructive_rules keeping_private_names
+port_definition Substring.Raw.toSlice? with_native_code keeping_private_names with_pinned_visibility
+port_definition Substring.Raw.all with_native_code keeping_private_names with_pinned_visibility
+port_alternative_definition Substring.Raw.any from OmegaChecks.InitPort.Alternatives.StringSearch
+port_private_declaration Substring.Raw.commonPrefix.loop._unary._proof_1 by_constructive_rules keeping_private_names
+port_private_declaration Substring.Raw.commonPrefix.loop._unary._proof_2 by_constructive_rules keeping_private_names
+port_private_declaration Substring.Raw.commonPrefix.loop._unary by_constructive_rules keeping_private_names
+port_private_declaration Substring.Raw.commonPrefix.loop by_constructive_rules keeping_private_names
+port_definition Substring.Raw.commonPrefix with_native_code keeping_private_names with_pinned_visibility
+port_private_declaration Substring.Raw.commonSuffix.loop._unary._proof_1 by_constructive_rules keeping_private_names
+port_private_declaration Substring.Raw.commonSuffix.loop._unary._proof_2 by_constructive_rules keeping_private_names
+port_private_declaration Substring.Raw.commonSuffix.loop._unary by_constructive_rules keeping_private_names
+port_private_declaration Substring.Raw.commonSuffix.loop by_constructive_rules keeping_private_names
+port_definition Substring.Raw.commonSuffix with_native_code keeping_private_names with_pinned_visibility
+port_definition Substring.Raw.contains with_native_code keeping_private_names with_pinned_visibility
+port_private_declaration Substring.Raw.nextn.match_1 by_constructive_rules keeping_private_names
+port_definition Substring.Raw.nextn._f with_native_code keeping_private_names with_pinned_visibility
+port_definition Substring.Raw.nextn keeping_private_names with_pinned_visibility
+port_structural_code Substring.Raw.nextn on_arg 2 using
+  fun s n p => Nat.casesOn (motive := fun _ => Omega.String.Pos.Raw) n p
+    (fun k => Omega.Substring.Raw.nextn s k (Omega.Substring.Raw.next s p))
+port_private_declaration Substring.Raw.drop.match_1 by_constructive_rules keeping_private_names
+port_definition Substring.Raw.drop with_native_code keeping_private_names with_pinned_visibility
+port_definition Substring.Raw.dropPrefix? with_native_code keeping_private_names with_pinned_visibility
+port_definition Substring.Raw.prevn._f with_native_code keeping_private_names with_pinned_visibility
+port_definition Substring.Raw.prevn keeping_private_names with_pinned_visibility
+port_structural_code Substring.Raw.prevn on_arg 2 using
+  fun s n p => Nat.casesOn (motive := fun _ => Omega.String.Pos.Raw) n p
+    (fun k => Omega.Substring.Raw.prevn s k (Omega.Substring.Raw.prev s p))
+port_definition Substring.Raw.dropRight with_native_code keeping_private_names with_pinned_visibility
+port_private_declaration Substring.Raw.takeRightWhileAux._proof_1 by_constructive_rules keeping_private_names
+port_private_declaration Substring.Raw.takeRightWhileAux._proof_2 by_constructive_rules keeping_private_names
+port_definition Substring.Raw.takeRightWhileAux with_native_code keeping_private_names with_pinned_visibility
+port_private_declaration Substring.Raw.takeWhile.match_1 by_constructive_rules keeping_private_names
+port_definition Substring.Raw.dropRightWhile with_native_code keeping_private_names with_pinned_visibility
+port_definition Substring.Raw.dropSuffix? with_native_code keeping_private_names with_pinned_visibility
+port_private_declaration Substring.Raw.takeWhileAux._proof_1 by_constructive_rules keeping_private_names
+port_private_declaration Substring.Raw.takeWhileAux._proof_2 by_constructive_rules keeping_private_names
+port_definition Substring.Raw.takeWhileAux with_native_code keeping_private_names with_pinned_visibility
+port_definition Substring.Raw.dropWhile with_native_code keeping_private_names with_pinned_visibility
+port_private_declaration Substring.Raw.extract.match_1 by_constructive_rules keeping_private_names
+port_definition Substring.Raw.extract with_native_code keeping_private_names with_pinned_visibility
+port_definition Substring.Raw.foldl with_native_code keeping_private_names with_pinned_visibility
+port_definition Substring.Raw.foldr with_native_code keeping_private_names with_pinned_visibility
+port_definition Substring.Raw.get with_native_code keeping_private_names with_pinned_visibility
+port_definition Substring.Raw.front with_native_code keeping_private_names with_pinned_visibility
+port_definition Substring.Raw.hasBeq with_native_code keeping_private_names with_pinned_visibility
+port_private_declaration Substring.Raw.isNat.match_1 by_constructive_rules keeping_private_names
+port_definition Substring.Raw.isNat with_native_code keeping_private_names with_pinned_visibility
+port_proof Substring.Raw.lt_next by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.pos.congr_simp by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Substring.Raw.ofSlice with_native_code keeping_private_names with_pinned_visibility
+port_alternative_definition Substring.Raw.posOf from OmegaChecks.InitPort.Alternatives.StringSearch
+port_proof Substring.Raw.prev_zero by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration Substring.Raw.prevn.eq_1 by_reflexivity exposing_proof
+port_private_declaration Substring.Raw.prevn.eq_2 by_reflexivity exposing_proof
+
+namespace Omega.Substring.Raw
+
+public theorem prevn_zero (s : Omega.Substring.Raw) (n : Nat) :
+    Eq (prevn s n (Omega.String.Pos.Raw.mk 0)) (Omega.String.Pos.Raw.mk 0) :=
+  Nat.rec (motive := fun k => Eq (prevn s k (Omega.String.Pos.Raw.mk 0)) (Omega.String.Pos.Raw.mk 0))
+    (prevn.eq_1 s (Omega.String.Pos.Raw.mk 0)) (fun k ih => Eq.trans (prevn.eq_2 s (Omega.String.Pos.Raw.mk 0) k)
+      (Eq.trans (congrArg (prevn s k) (prev_zero s)) ih)) n
+
+end Omega.Substring.Raw
+port_definition Substring.Raw.sameAs with_native_code keeping_private_names with_pinned_visibility
+port_private_declaration Substring.Raw.splitOn.loop._unary._proof_1 by_constructive_rules keeping_private_names
+port_private_declaration Substring.Raw.splitOn.loop._unary._proof_2 by_constructive_rules keeping_private_names
+port_private_declaration Substring.Raw.splitOn.loop._unary._proof_3 by_constructive_rules keeping_private_names
+port_private_declaration Substring.Raw.splitOn.loop._unary._proof_4 by_constructive_rules keeping_private_names
+port_private_declaration Substring.Raw.splitOn.loop._unary by_constructive_rules keeping_private_names
+port_private_declaration Substring.Raw.splitOn.loop by_constructive_rules keeping_private_names
+port_definition Substring.Raw.splitOn with_native_code keeping_private_names with_pinned_visibility
+port_definition Substring.Raw.take with_native_code keeping_private_names with_pinned_visibility
+port_definition Substring.Raw.takeRight with_native_code keeping_private_names with_pinned_visibility
+port_definition Substring.Raw.takeRightWhile with_native_code keeping_private_names with_pinned_visibility
+port_definition Substring.Raw.takeWhile with_native_code keeping_private_names with_pinned_visibility
+port_definition Substring.Raw.toNat? with_native_code keeping_private_names with_pinned_visibility
+port_definition Substring.Raw.trim with_native_code keeping_private_names with_pinned_visibility
+port_definition Substring.Raw.trimLeft with_native_code keeping_private_names with_pinned_visibility
+port_definition Substring.Raw.trimRight with_native_code keeping_private_names with_pinned_visibility
+port_definition Substring.Raw.Internal.allImpl with_native_code keeping_private_names with_pinned_visibility
+port_definition Substring.Raw.Internal.beqImpl with_native_code keeping_private_names with_pinned_visibility
+port_definition Substring.Raw.Internal.dropImpl with_native_code keeping_private_names with_pinned_visibility
+port_definition Substring.Raw.Internal.extractImpl with_native_code keeping_private_names with_pinned_visibility
+port_definition Substring.Raw.Internal.frontImpl with_native_code keeping_private_names with_pinned_visibility
+port_definition Substring.Raw.Internal.getImpl with_native_code keeping_private_names with_pinned_visibility
+port_definition Substring.Raw.Internal.isEmptyImpl with_native_code keeping_private_names with_pinned_visibility
+port_definition Substring.Raw.Internal.prevImpl with_native_code keeping_private_names with_pinned_visibility
+port_definition Substring.Raw.Internal.takeWhileImpl with_native_code keeping_private_names with_pinned_visibility
+port_definition Substring.Raw.Internal.toStringImpl with_native_code keeping_private_names with_pinned_visibility
+
+port_private_declaration Substring.Raw.next.eq_1 by_reflexivity exposing_proof
+port_private_declaration Substring.Raw.prev.eq_1 by_reflexivity exposing_proof
+attribute [instance] Omega.Substring.Raw.hasBeq
+port_direct_simp_rules
+port_defeq_tags

@@ -1,11 +1,37 @@
 module
 
 public import Lean
+import OmegaChecks.InitPort.Translation
 
 /-! Check a recursive equation at every constructor of a structural argument. -/
 
 open Lean
 namespace OmegaChecks.InitCompiler
+
+/-- A pinned partial definition has a safe opaque face and a separate compiler-only recursion.
+Keep its original fallback in the kernel and translate the executable code on the strict types. -/
+public def pinnedPartialCode? (source : Environment) (ci : ConstantInfo) : Option DefinitionVal := do
+  let .opaqueInfo dst := ci | none
+  let sourceName := InitKernelPort.originalName dst.name
+  guard (sourceName.getRoot != `Omega && InitKernelPort.portName sourceName == dst.name &&
+    !isExtern source sourceName && (Compiler.getImplementedBy? source sourceName).isNone)
+  let some (.opaqueInfo src) := source.find? sourceName | none
+  let recName := Compiler.mkUnsafeRecName src.name
+  let some (.defnInfo d) := source.find? recName | none
+  let translate := InitKernelPort.translate InitKernelPort.portName
+  guard (source.getModuleIdxFor? recName == source.getModuleIdxFor? sourceName &&
+    !src.isUnsafe && !dst.isUnsafe && d.safety == DefinitionSafety.partial && d.all == [recName] &&
+    src.levelParams == dst.levelParams && d.levelParams == dst.levelParams &&
+    translate src.type == dst.type && translate d.type == dst.type && translate src.value == dst.value)
+  let name := Compiler.mkUnsafeRecName dst.name
+  -- The bound used to update the last syntax child has a direct proof at the same type.
+  let body := d.value.replace fun e => do
+    guard (e.isAppOfArity `of_eq_true 2)
+    let proof := e.appArg!
+    guard (proof.isAppOfArity `Nat.lt_add_one._simp_1 1)
+    return mkApp (mkConst `Nat.lt_add_one) proof.appArg!
+  let value := (translate body).replace fun e => if e.isConstOf name then some (.const dst.name e.constLevels!) else none
+  return {d with name, all := [name], type := dst.type, value, safety := .safe}
 
 private def forallConstructors (type : Expr) (check : Expr → MetaM Bool) : MetaM Bool := do
   let type ← Meta.whnf type
@@ -17,6 +43,17 @@ private def forallConstructors (type : Expr) (check : Expr → MetaM Bool) : Met
     unless ← Meta.forallTelescope (← Meta.inferType ctor) (fun fields _ => check (mkAppN ctor fields)) do
       return false
   return true
+
+/-- Check the equation in a branch whose input would be strictly below zero. -/
+private def equalBelowZero (actual expected index bound : Expr) : MetaM Bool := do
+  let type ← Meta.inferType actual
+  let level ← Meta.getLevel type
+  let goal := mkApp3 (mkConst `Eq [level]) type actual expected
+  let impossible := mkApp2 (mkConst `Omega.Nat.not_succ_le_zero) index bound
+  let proof := mkApp2 (mkConst `Omega.False.elim [.zero]) goal impossible
+  let env ← getEnv
+  let ctx ← getLCtx
+  return (Kernel.check env ctx proof).toOption.any (Kernel.isDefEqGuarded env ctx goal)
 
 /-- A bounded index has one constructor. Its natural field is either zero or a successor.
 For an empty bound, the proof field itself supplies a kernel-checked contradiction. -/
@@ -36,12 +73,8 @@ private def checkFinEquations (fn body : Expr) (args : Array Expr) (index : Expr
       let expected := mkAppN body full
       let ctx ← getLCtx
       if Kernel.isDefEqGuarded env ctx actual expected then return true
-      let t ← Meta.inferType actual
-      let u ← Meta.getLevel t
-      let goal := mkApp3 (mkConst `Eq [u]) t actual expected
-      let impossible := mkApp2 (mkConst `Omega.Nat.not_succ_le_zero) val h
-      let derivation := mkApp2 (mkConst `Omega.False.elim [.zero]) goal impossible
-      return (Kernel.check env ctx derivation).toOption.any (Kernel.isDefEqGuarded env ctx goal)
+      equalBelowZero actual expected val h
+
 
 /-- Compare the official one-step equation with the strict function at each constructor.
 Specializing the structural argument before the remaining binders preserves dependent indices. -/
@@ -65,7 +98,10 @@ public def checkConstructorEquations (name : Name) (levelParams : List Name) (ty
         let compare := fun (xs : Array Expr) => do
           return Kernel.isDefEqGuarded (← getEnv) (← getLCtx) (mkAppN fn xs) (mkAppN body xs)
         Meta.forallTelescope remaining fun suffix _ => do
-          if ← compare (args ++ suffix) then return true
+          let full := args ++ suffix
+          if ← compare full then return true
+          if let #[index, bound] := suffix then
+            if ← equalBelowZero (mkAppN fn full) (mkAppN body full) index bound then return true
           if let #[index] := suffix then
             if ← checkFinEquations fn body args index then return true
           if remaining.isForall then
@@ -112,5 +148,16 @@ public def directRecursorEquation (d : DefinitionVal) : MetaM Expr :=
     let body ← Meta.mkLambdaFVars params cases
     OmegaChecks.InitCompiler.checkConstructorEquations d.name d.levelParams d.type body (params.size - 1)
     return body
+
+/-- Use the strict unfolding theorem to recover the executable right-hand side of a fixpoint. -/
+public def fixpointBody (strict : Environment) (d : DefinitionVal) (equation : Name) : MetaM Expr :=
+  Meta.forallTelescope d.type fun args _ => do
+    let levels := d.levelParams.map Level.param
+    let proof := mkAppN (mkConst equation levels) args
+    let .ok eq := Kernel.check strict (← getLCtx) proof | throwError "invalid fixpoint equation"
+    let some (_, lhs, rhs) := eq.eq? | throwError "expected a fixpoint equation"
+    unless Kernel.isDefEqGuarded strict (← getLCtx) lhs (mkAppN (mkConst d.name levels) args) do
+      throwError "unexpected left-hand side of {equation}"
+    Meta.mkLambdaFVars args rhs
 
 end OmegaChecks.InitCompiler

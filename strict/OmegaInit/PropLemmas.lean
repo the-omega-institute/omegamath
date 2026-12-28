@@ -5,6 +5,7 @@ Authors: Leonardo de Moura, Jeremy Avigad, Floris van Doorn, Mario Carneiro
 -/
 module
 prelude
+import OmegaInit.SimpLemmas
 public import OmegaInit.Core
 
 /-! Constructive proofs of the propositional and quantifier laws from Lean Init. -/
@@ -570,7 +571,7 @@ port_definition exists_prop_decidable.match_3 by_constructive_casts
 port_definition exists_prop_decidable.match_5 by_constructive_casts
 port_proof forall_prop_decidable._proof_1 by_constructive_casts
 port_definition forall_prop_decidable by_constructive_casts
-attribute [instance] Omega.forall_prop_decidable
+attribute [local instance] Omega.forall_prop_decidable
 port_proof Decidable.by_contra by_constructive_casts
 port_proof Decidable.of_not_imp by_constructive_casts
 port_proof Decidable.not_imp_iff_and_not by_constructive_casts
@@ -581,3 +582,243 @@ public section
 namespace Decidable
 export _root_.Omega.Decidable (by_contra of_not_imp not_imp_iff_and_not not_and_iff_not_or_not not_imp_not)
 end Decidable
+
+/- The official conclusions of ite_iff_left_iff and left_iff_ite_iff give
+propositional equality when the guard is False. The conclusions of ite_iff_right_iff
+and right_iff_ite_iff do so when it is True. Each specialization takes an arbitrary
+equivalence to equality. Conversely, case analysis on the supplied decision
+constructs every branch from propext. OmegaChecks.InitBoundaries proves the four
+equivalences in iteIffLeftIffPropext, leftIffIteIffPropext,
+iteIffRightIffPropext and rightIffIteIffPropext. -/
+
+namespace Omega
+public theorem ite_eq_right_iff {α : Sort u} {p : Prop} [Decidable p] {x y : α} :
+    Iff (Eq (ite p x y) y) (p → Eq x y) :=
+  Iff.intro (fun h hp => (if_pos hp).symm.trans h)
+    (fun h => (Decidable.em p).elim (fun hp => (if_pos hp).trans (h hp))
+      (fun hn => if_neg hn))
+end Omega
+
+namespace Omega
+
+private theorem impIffNotOr {a b : Prop} [d : Decidable a] : Iff (a → b) (Or (Not a) b) :=
+  Iff.intro (fun h => (Decidable.em a).elim (fun ha => Or.inr (h ha)) Or.inl)
+    (fun either ha => either.elim (fun hn => False.elim (hn ha)) (fun hb => hb))
+
+end Omega
+
+port_proof Decidable.imp_iff_not_or using Omega.impIffNotOr
+
+port_proof Decidable.not_not by_constructive_rules with_pinned_visibility
+
+port_proof Decidable.not_iff_not by_constructive_rules keeping_private_names with_pinned_visibility
+
+namespace Decidable
+export _root_.Omega.Decidable (imp_iff_not_or not_not not_iff_not)
+end Decidable
+
+namespace Omega
+
+public theorem decide_eq_true_iff {p : Prop} [Decidable p] : Iff (Eq (Decidable.decide p) Bool.true) p :=
+  Iff.intro of_decide_eq_true decide_eq_true
+
+end Omega
+
+port_proof decide_eq_decide by_constructive_rules keeping_private_names with_pinned_visibility
+
+namespace Omega
+
+public theorem ite_eq_left_iff {α : Sort u} {p : Prop} [Decidable p] {x y : α} :
+    Iff (Eq (ite p x y) x) (Not p → Eq y x) :=
+  Iff.intro (fun h hn => (ite_eq_right hn).symm.trans h)
+    (fun h => (Decidable.em p).elim (fun hp => ite_eq_left hp)
+      (fun hn => (ite_eq_right hn).trans (h hn)))
+
+end Omega
+
+namespace Omega
+
+public theorem dite_not {p : Prop} {α : Sort u} [hn : Decidable (Not p)] [h : Decidable p]
+    (x : Not p → α) (y : Not (Not p) → α) :
+    Eq (dite (Not p) x y) (dite p (fun hp => y (fun np => np hp)) x) :=
+  (Decidable.em p).elim
+    (fun hp => (dite_eq_right (t := x) (e := y) (fun np => np hp)).trans
+      (dite_eq_left (t := fun h => y (fun np => np h)) (e := x) hp).symm)
+    (fun np => (dite_eq_left (t := x) (e := y) np).trans
+      (dite_eq_right (t := fun h => y (fun np => np h)) (e := x) np).symm)
+
+public theorem dite_eq_left_iff {α : Sort u} {p : Prop} [Decidable p] {x : α}
+    {y : Not p → α} : Iff (Eq (dite p (fun _ => x) y) x) (∀ h : Not p, Eq (y h) x) :=
+  Iff.intro (fun eq hn => (dite_eq_right (t := fun _ => x) (e := y) hn).symm.trans eq)
+    (fun eq => (Decidable.em p).elim (fun hp => dite_eq_left hp)
+      (fun hn => (dite_eq_right hn).trans (eq hn)))
+
+end Omega
+
+port_proof Decidable.not_or_of_imp by_constructive_rules keeping_private_names with_pinned_visibility
+
+namespace Decidable
+export _root_.Omega.Decidable (not_or_of_imp)
+end Decidable
+
+/- Open original interfaces in Init.PropLemmas.
+
+and_congr_left_eq and and_congr_right_eq identify conjunctions when the other
+conjunct implies equality of the varying propositions. The strict and_congr_left
+and and_congr_right give the corresponding equivalences. Together with and_self
+and eq_true, the two original equality rules are equivalent to propext by
+OmegaChecks.InitBoundaries.conjunctionRulesIffPropext.
+
+proof_irrel_heq and eq_true_eq_id each identify any inhabited proposition with
+True. For proof_irrel_heq, equality of the types of heterogeneously equal proofs
+gives that identity. Conversely, identifying both inhabited types with True gives
+the full proof_irrel_heq rule by transport. eq_true_eq_id additionally equates
+two functions from Prop to Prop. The original types remain open. -/
+
+port_proof ite_not by_constructive_rules keeping_private_names with_pinned_visibility
+
+port_alternative_proof Bool.dite_false_right_eq_true from OmegaChecks.InitPort.Alternatives.Logic by_constructive_rules keeping_private_names
+
+namespace Bool
+export _root_.Omega.Bool (dite_false_right_eq_true)
+end Bool
+
+port_proof Decidable.or_iff_not_imp_left by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition exists_prop_decidable.match_1 with_native_code keeping_private_names with_pinned_visibility
+port_proof exists_prop_decidable._proof_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition exists_prop_decidable with_native_code keeping_private_names with_pinned_visibility
+
+namespace Decidable
+export _root_.Omega.Decidable (or_iff_not_imp_left)
+end Decidable
+
+port_proof Bool.dite_else_false by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Decidable.imp_iff_right_iff by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Decidable.imp_iff_left_iff by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Bool.dite_false_right_eq_false by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Bool.dite_else_false_eq_false by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Bool.dite_true_right_eq_true by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Bool.dite_else_true by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof Bool.dite_true_right_eq_false from OmegaChecks.InitPort.Alternatives.Logic by_constructive_rules keeping_private_names
+port_proof Bool.dite_else_true_eq_false by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof Bool.dite_false_left_eq_false from OmegaChecks.InitPort.Alternatives.Logic by_constructive_rules keeping_private_names
+port_alternative_proof Bool.dite_false_left_eq_true from OmegaChecks.InitPort.Alternatives.Logic by_constructive_rules keeping_private_names
+port_proof Bool.dite_then_false by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Bool.dite_then_false_eq_false by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof Bool.dite_true_left_eq_true from OmegaChecks.InitPort.Alternatives.Logic by_constructive_rules keeping_private_names
+port_proof Bool.dite_then_true by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof Bool.dite_true_left_eq_false from OmegaChecks.InitPort.Alternatives.Logic by_constructive_rules keeping_private_names
+port_proof Bool.dite_then_true_eq_false by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Bool.ite_false_right_eq_true by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Bool.ite_else_false by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof Bool.ite_false_right_eq_false from OmegaChecks.InitPort.Alternatives.Logic by_constructive_rules keeping_private_names
+port_proof Bool.ite_else_false_eq_false by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof Bool.ite_true_right_eq_true from OmegaChecks.InitPort.Alternatives.Logic by_constructive_rules keeping_private_names
+port_proof Bool.ite_else_true by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Bool.ite_true_right_eq_false by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Bool.ite_else_true_eq_false by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Bool.ite_false_left_eq_false by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof Bool.ite_false_left_eq_true from OmegaChecks.InitPort.Alternatives.Logic by_constructive_rules keeping_private_names
+port_proof Bool.ite_then_false by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Bool.ite_then_false_eq_false by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Bool.ite_true_left_eq_true by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Bool.ite_then_true by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof Bool.ite_true_left_eq_false from OmegaChecks.InitPort.Alternatives.Logic by_constructive_rules keeping_private_names
+port_proof Bool.ite_then_true_eq_false by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Decidable.and_iff_not_not_or_not by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Decidable.and_or_imp by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Decidable.iff_congr_left by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Decidable.iff_congr_right by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Decidable.iff_iff_and_or_not_and_not by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Decidable.iff_iff_not_or_and_or_not by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Decidable.not_imp_symm by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Decidable.not_imp_comm by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Decidable.iff_not_comm by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Decidable.imp_iff_or_not by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof Decidable.imp_or from OmegaChecks.InitPort.Alternatives.Logic by_constructive_rules keeping_private_names
+port_alternative_proof Decidable.imp_or' from OmegaChecks.InitPort.Alternatives.Logic by_constructive_rules keeping_private_names
+port_proof Decidable.not_and_iff_not_or_not' by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration Decidable.not_and_not_right.match_1_1 by_constructive_rules keeping_private_names
+port_proof Decidable.not_and_not_right by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Decidable.not_exists_not by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Decidable.not_forall by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Decidable.not_iff_comm by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Decidable.not_forall_not by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Decidable.not_iff by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof Decidable.not_imp_self from OmegaChecks.InitPort.Alternatives.Logic by_constructive_rules keeping_private_names
+port_alternative_proof Decidable.not_or_self from OmegaChecks.InitPort.Alternatives.Logic by_constructive_rules keeping_private_names
+port_proof Decidable.or_iff_not_imp_right by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Decidable.or_congr_left' by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Decidable.or_congr_right' by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Decidable.or_iff_not_not_and_not by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Decidable.or_not_self keeping_private_names with_pinned_visibility
+port_proof Decidable.peirce by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Decidable.predToBool with_native_code keeping_private_names with_pinned_visibility
+port_definition Or.by_cases with_native_code keeping_private_names with_pinned_visibility
+port_definition Or.by_cases' with_native_code keeping_private_names with_pinned_visibility
+port_definition decidable_of_bool.match_1 keeping_private_names with_pinned_visibility
+port_proof decidable_of_bool._proof_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition decidable_of_bool with_native_code keeping_private_names with_pinned_visibility
+port_proof decide_implies by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof decide_ite by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof dite_false_right by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof dite_else_false by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof dite_true_right by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof dite_else_true by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof dite_eq_right_iff by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof dite_false_left from OmegaChecks.InitPort.Alternatives.Logic by_constructive_rules keeping_private_names
+port_alternative_proof dite_iff_left_iff from OmegaChecks.InitPort.Alternatives.Logic by_constructive_rules keeping_private_names
+port_proof dite_iff_right_iff by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof dite_then_false by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof dite_true_left from OmegaChecks.InitPort.Alternatives.Logic by_constructive_rules keeping_private_names
+port_proof dite_then_true by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof ite_false_left from OmegaChecks.InitPort.Alternatives.Logic by_constructive_rules keeping_private_names
+port_proof if_false_left by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof ite_false_right by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof if_false_right by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof ite_true_left from OmegaChecks.InitPort.Alternatives.Logic by_constructive_rules keeping_private_names
+port_proof if_true_left by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof ite_true_right by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof if_true_right by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition instDecidablePredComp._aux_1 with_native_code keeping_private_names with_pinned_visibility
+port_definition instDecidablePredComp with_native_code keeping_private_names with_pinned_visibility
+port_proof ite_decide_not_self_left by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof ite_decide_not_self_right by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof ite_decide_self_left by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof ite_decide_self_right by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof ite_else_decide_not_self by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof ite_else_decide_self by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof ite_not_self_right by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof ite_else_not_self by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof ite_self_right by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof ite_else_self by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof ite_eq_ite by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof ite_iff_ite by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof ite_not_self_left from OmegaChecks.InitPort.Alternatives.Logic by_constructive_rules keeping_private_names
+port_alternative_proof ite_self_left from OmegaChecks.InitPort.Alternatives.Logic by_constructive_rules keeping_private_names
+port_proof ite_then_decide_not_self by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof ite_then_decide_self by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof ite_then_not_self by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof ite_then_self by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof left_eq_dite_iff from OmegaChecks.InitPort.Alternatives.Logic by_constructive_rules keeping_private_names
+port_alternative_proof left_eq_ite_iff from OmegaChecks.InitPort.Alternatives.Logic by_constructive_rules keeping_private_names
+port_alternative_proof left_iff_dite_iff from OmegaChecks.InitPort.Alternatives.Logic by_constructive_rules keeping_private_names
+port_proof ne_of_mem_of_not_mem by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof ne_of_mem_of_not_mem' by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof right_eq_dite_iff by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof right_eq_ite_iff by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof right_iff_dite_iff by_constructive_rules keeping_private_names with_pinned_visibility
+
+namespace Bool
+export _root_.Omega.Bool (dite_else_false dite_else_false_eq_false dite_else_true dite_else_true_eq_false dite_false_left_eq_false dite_false_left_eq_true dite_false_right_eq_false dite_then_false dite_then_false_eq_false dite_then_true dite_then_true_eq_false dite_true_left_eq_false dite_true_left_eq_true dite_true_right_eq_false dite_true_right_eq_true ite_else_false ite_else_false_eq_false ite_else_true ite_else_true_eq_false ite_false_left_eq_false ite_false_left_eq_true ite_false_right_eq_false ite_false_right_eq_true ite_then_false ite_then_false_eq_false ite_then_true ite_then_true_eq_false ite_true_left_eq_false ite_true_left_eq_true ite_true_right_eq_false ite_true_right_eq_true)
+end Bool
+
+namespace Decidable
+export _root_.Omega.Decidable (and_iff_not_not_or_not and_or_imp iff_congr_left iff_congr_right iff_iff_and_or_not_and_not iff_iff_not_or_and_or_not iff_not_comm imp_iff_left_iff imp_iff_or_not imp_iff_right_iff imp_or imp_or' not_and_iff_not_or_not' not_and_not_right not_exists_not not_forall not_forall_not not_iff not_iff_comm not_imp_comm not_imp_self not_imp_symm not_or_self or_congr_left' or_congr_right' or_iff_not_imp_right or_iff_not_not_and_not or_not_self peirce predToBool)
+end Decidable
+
+attribute [instance] Omega.exists_prop_decidable Omega.forall_prop_decidable Omega.Decidable.predToBool Omega.instDecidablePredComp
+
+port_direct_simp_rules
+
+port_defeq_tags

@@ -252,6 +252,14 @@ public theorem forIn'_congr [Monad m] [LawfulMonad m] {as bs : Option α} (w : a
   | none => rfl
   | some a => exact congrArg (fun x => x >>= _) (h a rfl b)
 
+public theorem forIn'_map : type_of% @_root_.Option.forIn'_map := by
+  intro m α β γ init _ _ o g f
+  cases o <;> rfl
+
+public theorem forIn_map : type_of% @_root_.Option.forIn_map := by
+  intro m α β γ init _ _ o g f
+  cases o <;> rfl
+
 public theorem forIn'_pure_yield_eq_pelim : type_of% @_root_.Option.forIn'_pure_yield_eq_pelim := by
   intro m α β _ _ o f b
   cases o with
@@ -291,20 +299,66 @@ public theorem toArray_bind : type_of% @_root_.Option.toArray_bind := by
   intro α β o f
   cases o with
   | none => rfl
-  | some x => exact (_root_.Array.flatMap_singleton (f := Option.toArray ∘ f)).symm
+  | some x =>
+    change (f x).toArray = #[] ++ (f x).toArray
+    cases f x <;> rfl
 
 public theorem toArray_join : type_of% @_root_.Option.toArray_join := by
   intro α o
   exact toArray_bind (o := o) (f := id)
 
+public theorem toArray_min : type_of% @_root_.Option.toArray_min := by
+  intro α _ o other
+  cases o <;> cases other <;> rfl'
+
+public theorem forIn'_toArray : type_of% @_root_.Option.forIn'_toArray := by
+  intro m α β _ o b f
+  cases o <;> rfl'
+
+public theorem forIn_toArray : type_of% @_root_.Option.forIn_toArray := by
+  intro m α β _ o b f
+  cases o <;> rfl'
+
+public theorem foldlM_toArray : type_of% @_root_.Option.foldlM_toArray := by
+  intro m β α _ _ o a f
+  cases o with
+  | none => rfl
+  | some b => exact bind_pure (f a b)
+
+public theorem foldl_toArray : type_of% @_root_.Option.foldl_toArray := by
+  intro β α o a f
+  cases o <;> rfl
+
+public theorem foldr_toArray : type_of% @_root_.Option.foldr_toArray := by
+  intro β α o a f
+  cases o <;> rfl
+
+public theorem toArray_filter : type_of% @_root_.Option.toArray_filter := by
+  intro α o p
+  cases o with
+  | none => rfl
+  | some a =>
+    change (if p a then some a else none).toArray = (if p a then #[a] else #[])
+    cases p a <;> rfl
+
 public theorem foldrM_toArray : type_of% @_root_.Option.foldrM_toArray := by
   intro m β α _ _ o a f
   cases o with
-  | none => exact Array.foldrM_empty
+  | none => rfl
   | some b =>
     change (#[].push b).foldrM f a = f b a
     change (f b a >>= pure) = _
     exact bind_pure _
+
+public theorem pairwise_toList : type_of% @_root_.Option.pairwise_toList := by
+  intro α P o
+  cases o with
+  | none => exact .nil
+  | some a => exact .cons (fun _ h => nomatch h) .nil
+
+public theorem toList_min : type_of% @_root_.Option.toList_min := by
+  intro α inst o other
+  cases o <;> cases other <;> rfl
 
 public theorem foldrM_toList : type_of% @_root_.Option.foldrM_toList := by
   intro m β α _ _ o a f
@@ -313,6 +367,51 @@ public theorem foldrM_toList : type_of% @_root_.Option.foldrM_toList := by
   | some b =>
     change (f b a >>= pure) = f b a
     exact bind_pure _
+
+public theorem isSome_iff_ne_none : type_of% @_root_.Option.isSome_iff_ne_none := by
+  intro α o
+  cases o with
+  | none => exact ⟨fun h => (nomatch h), fun h => (h rfl).elim⟩
+  | some a => exact ⟨fun _ h => (nomatch h), fun _ => rfl⟩
+
+public theorem ne_none_iff_isSome : type_of% @_root_.Option.ne_none_iff_isSome := by
+  intro α o
+  exact isSome_iff_ne_none.symm
+
+public theorem not_isSome_iff_eq_none : type_of% @_root_.Option.not_isSome_iff_eq_none := by
+  intro α o
+  cases o with
+  | none => exact ⟨fun _ => rfl, fun _ h => nomatch h⟩
+  | some a => exact ⟨fun h => (h rfl).elim, fun h => nomatch h⟩
+
+public theorem isSome_eq_isSome : type_of% @_root_.Option.isSome_eq_isSome := by
+  intro α x β y
+  cases x <;> cases y
+  · exact ⟨fun _ => ⟨fun _ => rfl, fun _ => rfl⟩, fun _ => rfl⟩
+  · exact ⟨fun h => (nomatch h), fun h => nomatch h.mp rfl⟩
+  · exact ⟨fun h => (nomatch h), fun h => nomatch h.mpr rfl⟩
+  · exact ⟨fun _ => ⟨fun h => (nomatch h), fun h => nomatch h⟩, fun _ => rfl⟩
+
+public theorem min_le_left : type_of% @_root_.Option.min_le_left := by
+  intro α _ _ h a b
+  cases a <;> cases b <;> first | exact True.intro | exact h _ _
+
+public theorem min_le_right : type_of% @_root_.Option.min_le_right := by
+  intro α _ _ h a b
+  cases a <;> cases b <;> first | exact True.intro | exact h _ _
+
+public theorem left_le_max : type_of% @_root_.Option.left_le_max := by
+  intro α _ _ refl h a b
+  cases a <;> cases b <;> first | exact True.intro | exact refl _ | exact h _ _
+
+public theorem right_le_max : type_of% @_root_.Option.right_le_max := by
+  intro α _ _ refl h a b
+  cases a <;> cases b <;> first | exact True.intro | exact refl _ | exact h _ _
+
+public theorem merge_le : type_of% @_root_.Option.merge_le := by
+  intro α _ f a b c h ha hb
+  cases a <;> cases b <;> cases c <;>
+    first | exact True.intro | exact ha | exact hb | exact h _ _ _ ha hb | exact False.elim ha
 
 end Option
 end OmegaChecks.InitPort.Alternatives

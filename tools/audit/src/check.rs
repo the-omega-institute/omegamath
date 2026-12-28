@@ -9,6 +9,15 @@ pub fn run_full(full: bool, incremental: bool, has_scope: bool, changed: bool) -
 {
     full || incremental || (!has_scope && !changed)
 }
+
+pub fn generated_view(standalone: bool, imports_omega_init: bool, uses_host: bool) -> (view: Option<bool>)
+    ensures
+        (view is None) == (!standalone || !imports_omega_init),
+        (view == Some(true)) == (standalone && imports_omega_init && uses_host),
+        (view == Some(false)) == (standalone && imports_omega_init && !uses_host),
+{
+    if standalone && imports_omega_init { Some(uses_host) } else { None }
+}
 }
 
 #[cfg(not(verus_keep_ghost))]
@@ -216,7 +225,7 @@ impl ContextData {
         Ok(Self { env, graph })
     }
 
-    // verus-boundary 8723fc12a5495a927c81738a4bce6d21b910f5b23fc7f3f859940ebf2afa02c1 Build strict and official targets and invoke omegaAudit on the observed closure.
+    // verus-boundary 5ed43e704df8eff82c0e2f7b03af93bbc43351d7564d094c0e4be150cbc7973a Build strict and official targets and invoke omegaAudit on the observed closure.
     pub fn library(&self, names: &[String]) -> Result<()> {
         let g = &self.graph;
         for n in names {
@@ -227,6 +236,48 @@ impl ContextData {
             );
         }
         let mut selected: Set = names.iter().cloned().collect();
+        let mut generated = Map::new();
+        for n in &selected {
+            let imports = &g[n];
+            if let Some(hosted) = generated_view(
+                n.starts_with("OmegaChecks.InitPort.consumers."),
+                imports.iter().any(|d| root(d) == "OmegaInit"),
+                imports.iter().any(|d| matches!(root(d), "Init" | "Lean")),
+            ) {
+                generated.insert(n.clone(), hosted);
+            }
+        }
+        if !generated.is_empty() {
+            let temp = tempfile::tempdir()?;
+            let port = temp.path().join("port");
+            let roots = generated
+                .keys()
+                .flat_map(|n| &g[n])
+                .filter(|d| root(d) == "OmegaInit")
+                .map(|d| d[5..].to_owned())
+                .collect();
+            probes::generate(&port, roots)?;
+            for (name, hosted) in generated {
+                let view = port.join(if hosted { "hosted" } else { "lib" });
+                for dep in g[&name].iter().filter(|d| root(d) == "OmegaInit") {
+                    ensure!(
+                        at(&view, dep, "olean").is_file(),
+                        "{name}: missing {dep} in {}",
+                        view.display()
+                    );
+                }
+                let mut env = self.env.clone();
+                env.insert("LEAN_PATH".into(), text(view));
+                run(
+                    &argv![&env["LEAN"], at(&path("src"), &name, "lean")],
+                    Some(&env),
+                )?;
+                selected.remove(&name);
+            }
+            if selected.is_empty() {
+                return Ok(());
+            }
+        }
         let support: Set = selected
             .iter()
             .filter(|n| root(n) == "OmegaBuild")

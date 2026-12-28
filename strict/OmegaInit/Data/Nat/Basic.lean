@@ -547,7 +547,12 @@ export _root_.Omega.Nat («repeat»)
 export _root_.Omega.Nat (add_assoc add_comm add_le_add add_le_add_iff_left add_le_add_iff_right add_le_add_left add_le_add_right add_left_cancel add_left_comm add_mul add_one add_one_inj add_one_le_add_one_iff add_one_le_iff add_one_le_of_lt add_one_lt_add_one_iff add_one_mul add_one_ne_add_one_iff add_one_ne_zero add_one_sub_one add_right_cancel add_right_comm add_sub_add_left add_sub_add_right add_sub_cancel add_sub_cancel_left add_sub_of_le add_sub_self_left add_succ and_forall_add_one beq_refl eq_zero_of_add_eq_zero eq_zero_of_add_eq_zero_left eq_zero_or_eq_succ_pred le_add_left le_add_left_of_le le_add_right le_add_right_of_le le_of_add_le_add_left le_of_add_le_add_right le_of_add_left_le le_of_add_right_le le_of_lt_add_one le_step le_sub_of_add_le le_total le_zero left_distrib lt_add_one_iff lt_add_one_of_le lt_add_one_of_lt lt_of_add_one_le lt_of_not_ge lt_succ lt_succ_iff lt_succ_of_lt mul_add mul_add_one mul_assoc mul_comm mul_le_mul mul_le_mul_left mul_le_mul_right mul_left_comm mul_lt_mul_of_pos_left mul_lt_mul_of_pos_right mul_one mul_pow mul_succ mul_two mul_zero not_add_one_le_zero not_le not_le_of_lt one_lt_two one_mul or_exists_add_one pow_add_one pow_le_pow_right pow_one pow_succ pow_zero pred_lt pred_succ pred_zero right_distrib sub_add_cancel sub_add_eq sub_le_of_le_add sub_self sub_self_add sub_sub sub_succ sub_succ_lt_self sub_zero succ_add succ_eq_add_one succ_inj succ_le_succ_iff succ_lt_succ succ_lt_succ_iff succ_mul succ_ne_succ_iff succ_ne_zero succ_pred_eq_of_ne_zero succ_sub_succ two_mul two_pos two_pow_pos zero_add zero_lt_one zero_lt_sub_of_lt zero_lt_two zero_mul zero_ne_add_one zero_sub zero_sub_one)
 end Nat
 
-port_definition Nat.recAux
+port_alternative_definition Nat.recCompiled from OmegaChecks.InitPort.Alternatives.NatFold with_recursor_code
+port_proof Nat.rec_eq_recCompiled by_reflexivity
+section
+attribute [local csimp] Omega.Nat.rec_eq_recCompiled
+port_definition Nat.recAux with_native_code
+end
 port_proof Nat.ge_of_not_lt
 port_proof Nat.not_le_of_gt
 port_proof Nat.not_lt_of_ge
@@ -556,7 +561,7 @@ port_proof Nat.le_of_not_gt
 
 public section
 namespace Nat
-export _root_.Omega.Nat (casesAuxOn ge_of_not_lt instMax le_of_not_gt max max_def min min_def not_le_of_gt not_lt_of_ge recAux)
+export _root_.Omega.Nat (casesAuxOn ge_of_not_lt instMax le_of_not_gt max max_def min min_def not_le_of_gt not_lt_of_ge recAux recCompiled rec_eq_recCompiled)
 end Nat
 
 port_proof Nat.succ_le_of_lt
@@ -565,7 +570,19 @@ port_proof Nat.add_lt_add_left
 port_proof Nat.add_lt_add_right
 port_proof Nat.eq_zero_or_pos
 port_proof Nat.instNeZeroSucc
-attribute [instance] Omega.Nat.instNeZeroSucc Omega.Nat.instMax
+port_alternative_proof Nat.instLawfulBEq from OmegaChecks.InitPort.Alternatives.NatOrder
+port_proof Nat.instAssociativeHAdd by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Nat.instLawfulIdentityHAddOfNat by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Nat.instCommutativeHAdd by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Nat.instAssociativeHMul
+port_proof Nat.instCommutativeHMul
+port_proof Nat.instLawfulIdentityHMulOfNat
+port_definition Nat.instTransLe with_native_code keeping_private_names with_pinned_visibility
+port_definition Nat.instTransLtLe with_native_code keeping_private_names with_pinned_visibility
+port_definition Nat.instTransLeLt with_native_code keeping_private_names with_pinned_visibility
+attribute [local instance] Omega.Nat.instLawfulBEq Omega.Nat.instLawfulIdentityHAddOfNat
+  Omega.Nat.instCommutativeHAdd Omega.Nat.instAssociativeHAdd Omega.Nat.instCommutativeHMul
+  Omega.Nat.instLawfulIdentityHMulOfNat Omega.Nat.instAssociativeHMul Omega.Nat.instTransLe Omega.Nat.instTransLtLe Omega.Nat.instTransLeLt Omega.Nat.instNeZeroSucc
 port_proof Nat.le_of_succ_le
 port_proof Nat.le_of_lt
 port_proof Nat.ne_of_lt
@@ -610,12 +627,13 @@ port_proof Nat.le_of_mul_le_mul_left
 port_proof Nat.eq_of_mul_eq_mul_left
 port_private_declaration Nat.sub_eq_iff_eq_add.match_1_1
 port_proof Nat.sub_eq_iff_eq_add
+port_proof Nat.sub_eq_iff_eq_add' by_constructive_rules keeping_private_names with_pinned_visibility
 port_proof Nat.le_of_not_le
 port_proof Nat.mul_sub
 
 public section
 namespace Nat
-export _root_.Omega.Nat (eq_of_mul_eq_mul_left le_of_eq le_of_mul_le_mul_left le_of_not_le mul_sub mul_sub_left_distrib sub_eq_iff_eq_add)
+export _root_.Omega.Nat (eq_of_mul_eq_mul_left le_of_eq le_of_mul_le_mul_left le_of_not_le mul_sub mul_sub_left_distrib sub_eq_iff_eq_add sub_eq_iff_eq_add')
 end Nat
 
 port_proof Nat.succ_ne_self
@@ -673,6 +691,7 @@ port_proof Nat.lt_of_sub_ne_zero by_constructive_casts
 port_proof Nat.lt_of_sub_pos by_constructive_casts
 port_proof Nat.lt_of_sub_eq_succ by_constructive_casts
 port_proof Nat.ne_zero_of_lt by_constructive_casts
+port_proof Nat.sub_ne_zero_iff_lt by_constructive_casts
 port_proof Nat.sub_one_lt by_constructive_casts
 port_proof Nat.sub_one_lt_of_lt by_constructive_casts
 port_private_declaration Nat.le_of_sub_eq_zero.match_1_1
@@ -688,7 +707,7 @@ export _root_.Omega.Nat (add_le_of_le_sub add_lt_of_lt_sub add_sub_assoc eq_add_
   le_add_of_sub_le le_antisymm_iff le_iff_lt_or_eq le_of_mul_le_mul_right le_of_sub_eq_zero
   lt_add_of_pos_left lt_add_of_pos_right lt_of_sub_eq_succ lt_of_sub_ne_zero lt_of_sub_pos
   lt_or_eq_of_le lt_sub_of_add_lt lt_succ_iff_lt_or_eq ne_zero_of_lt pow_le_pow_left pred_lt_of_lt
-  sub_eq_of_eq_add sub_one_lt sub_one_lt_of_lt zero_lt_of_lt)
+  sub_eq_of_eq_add sub_ne_zero_iff_lt sub_one_lt sub_one_lt_of_lt zero_lt_of_lt)
 end Nat
 
 port_proof Nat.lt_one_iff by_constructive_casts
@@ -715,3 +734,378 @@ port_proof Nat.add_lt_add by_constructive_casts
 namespace Nat
 export _root_.Omega.Nat (add_lt_add)
 end Nat
+
+port_proof Nat.lt_or_gt_of_ne by_constructive_casts
+port_proof Nat.ne_iff_lt_or_gt by_constructive_casts
+
+port_proof Nat.eq_zero_of_not_pos by_constructive_casts
+
+namespace Nat
+export _root_.Omega.Nat (eq_zero_of_not_pos lt_or_gt_of_ne ne_iff_lt_or_gt)
+end Nat
+
+namespace Nat
+export _root_.Omega.Nat (instLawfulBEq)
+end Nat
+
+port_proof Nat.lt_of_lt_of_eq
+namespace Nat
+export _root_.Omega.Nat (lt_of_lt_of_eq)
+end Nat
+
+port_definition Nat.one_pos
+namespace Nat
+export _root_.Omega.Nat (one_pos)
+end Nat
+
+port_private_declaration Nat.sub_lt_sub_left.match_1_1
+port_proof Nat.sub_lt_sub_left._f by_constructive_casts
+port_proof Nat.sub_lt_sub_left by_constructive_casts
+
+public section
+namespace Nat
+export _root_.Omega.Nat (sub_lt_sub_left)
+end Nat
+
+port_definition Nat.blt with_native_code with_pinned_visibility
+
+public section
+namespace Nat
+export _root_.Omega.Nat (blt)
+end Nat
+
+port_proof Nat.beq.eq_1 by_reflexivity
+port_proof Nat.beq.eq_2 by_reflexivity
+port_proof Nat.beq.eq_3 by_reflexivity
+port_proof Nat.beq.eq_4 by_reflexivity
+port_proof Nat.beq.eq_def by_constructive_casts
+
+namespace Omega.Nat.beq
+export _root_.Nat.beq (eq_1 eq_2 eq_3 eq_4 eq_def)
+end Omega.Nat.beq
+
+/- The open Nat.beq_eq, Nat.beq_eq_true_eq, Nat.not_beq_eq_true_eq and Nat.ble_eq
+compare proposition types. Their Boolean tests are unchanged when both arguments
+are successors. Each original type is equivalent to its two boundary rows and
+cancellation of a common successor in the proposition, as checked below.
+Nat.blt_eq is exactly the restriction of Nat.ble_eq to positive left arguments. -/
+namespace Omega.Nat
+
+private abbrev Reflects (test : Nat → Nat → Bool) (rel : Nat → Nat → Prop) :=
+  ∀ a b, Eq (Eq (test a b) Bool.true) (rel a b)
+
+private abbrev Boundary (test : Nat → Nat → Bool) (rel : Nat → Nat → Prop) :=
+  And (∀ b, Eq (Eq (test zero b) Bool.true) (rel zero b))
+      (∀ a, Eq (Eq (test (succ a) zero) Bool.true) (rel (succ a) zero))
+
+private abbrev Cancel (rel : Nat → Nat → Prop) :=
+  ∀ a b, Eq (rel (succ a) (succ b)) (rel a b)
+
+private theorem reflectionBySuccessors (test : Nat → Nat → Bool) (rel : Nat → Nat → Prop)
+    (step : ∀ a b, Eq (test (succ a) (succ b)) (test a b)) :
+    Iff (Reflects test rel) (And (Boundary test rel) (Cancel rel)) :=
+  Iff.intro
+    (fun law => ⟨⟨law zero, fun a => law (succ a) zero⟩,
+      fun a b => (law (succ a) (succ b)).symm.trans
+        ((congrArg (fun bit => Eq bit Bool.true) (step a b)).trans (law a b))⟩)
+    (fun parts a => Nat.rec (motive := fun m =>
+      ∀ n, Eq (Eq (test m n) Bool.true) (rel m n)) parts.left.left
+      (fun m ih n => Nat.casesOn (motive := fun k =>
+        Eq (Eq (test (succ m) k) Bool.true) (rel (succ m) k)) n
+        (parts.left.right m)
+        (fun k => (congrArg (fun bit => Eq bit Bool.true) (step m k)).trans
+          ((ih k).trans (parts.right m k).symm))) a)
+
+private theorem equalityReflection :
+    Iff (∀ {a b : Nat}, Eq (Eq (Nat.beq a b) Bool.true) (Eq a b))
+      (And (Boundary Nat.beq Eq) (Cancel (@Eq Nat))) :=
+  let equivalence := reflectionBySuccessors Nat.beq Eq (fun _ _ => rfl)
+  Iff.intro (fun rule => equivalence.mp (fun a b => @rule a b))
+    (fun rows {a b} => equivalence.mpr rows a b)
+
+private theorem instanceEqualityReflection :
+    Iff (∀ a b : Nat, Eq (Eq (BEq.beq a b) Bool.true) (Eq a b))
+      (And (Boundary Nat.beq Eq) (Cancel (@Eq Nat))) :=
+  reflectionBySuccessors Nat.beq Eq (fun _ _ => rfl)
+
+private theorem inequalityReflection :
+    Iff (∀ a b : Nat, Eq (Eq (Bool.not (BEq.beq a b)) Bool.true) (Not (Eq a b)))
+      (And (Boundary (fun a b => Bool.not (Nat.beq a b)) (fun a b => Not (Eq a b)))
+        (Cancel (fun a b => Not (Eq a b)))) :=
+  reflectionBySuccessors _ _ (fun _ _ => rfl)
+
+private theorem orderReflection :
+    Iff (∀ {a b : Nat}, Eq (Eq (Nat.ble a b) Bool.true) (Nat.le a b))
+      (And (Boundary Nat.ble Nat.le) (Cancel Nat.le)) :=
+  let equivalence := reflectionBySuccessors Nat.ble Nat.le (fun _ _ => rfl)
+  Iff.intro (fun rule => equivalence.mp (fun a b => @rule a b))
+    (fun rows {a b} => equivalence.mpr rows a b)
+
+private theorem strictRows :
+    Iff (Reflects Nat.ble Nat.le)
+      (And (∀ {a b : Nat}, Eq (Eq (Nat.blt a b) Bool.true) (Nat.lt a b))
+        (∀ b, Eq (Eq (Nat.ble zero b) Bool.true) (Nat.le zero b))) :=
+  Iff.intro (fun rule => ⟨fun {a b} => rule (succ a) b, rule zero⟩)
+    (fun h a => Nat.casesOn (motive := fun a =>
+      ∀ b, Eq (Eq (Nat.ble a b) Bool.true) (Nat.le a b)) a h.right
+      (fun k b => @h.left k b))
+
+/- Reversing the two arguments gives Nat.not_ge_eq from Nat.not_le_eq, and
+Nat.not_gt_eq from Nat.not_lt_eq. Together the latter two comparison directions
+recover successor cancellation for ≤. Conversely their zero row and that
+cancellation extend the strict-negative comparison to all nonstrict inputs. -/
+private abbrev NotLE := ∀ a b : Nat, Eq (Not (Nat.le a b)) (Nat.le (succ b) a)
+private abbrev NotLT := ∀ a b : Nat, Eq (Not (Nat.lt a b)) (Nat.le b a)
+
+private abbrev NotGE := ∀ a b : Nat, Eq (Not (Nat.le b a)) (Nat.le (succ a) b)
+private abbrev NotGT := ∀ a b : Nat, Eq (Not (Nat.lt b a)) (Nat.le a b)
+
+private theorem negativeRows :
+    Iff (And (And NotLE NotGE) (And NotLT NotGT))
+      (And NotLT (And (∀ b, Eq (Not (Nat.le zero b)) (Nat.le (succ b) zero)) (Cancel Nat.le))) :=
+  Iff.intro
+    (fun h => ⟨h.right.left, h.left.left zero,
+      fun a b => (h.left.left (succ b) a).symm.trans (h.right.left b a)⟩)
+    (fun h =>
+      let le : NotLE := fun a => Nat.casesOn (motive := fun a =>
+        ∀ b, Eq (Not (Nat.le a b)) (Nat.le (succ b) a)) a h.right.left
+        (fun k b => (h.left k b).trans (h.right.right b k).symm)
+      ⟨⟨le, fun a b => le b a⟩, ⟨h.left, fun a b => h.left b a⟩⟩)
+
+end Omega.Nat
+
+namespace Omega.Nat
+private theorem predBound {a b : Nat} : Nat.lt a b → Nat.le a (Nat.sub b 1) :=
+  Nat.casesOn (motive := fun b => Nat.lt a b → Nat.le a (Nat.sub b 1)) b
+    (fun h => False.elim (Nat.not_lt_zero _ h)) (fun _ h => Nat.le_of_succ_le_succ h)
+private theorem reflectedBound {a b : Nat} (h : Nat.lt a b) : Nat.lt (Nat.sub (Nat.sub b 1) a) b :=
+  Nat.lt_of_le_of_lt (Nat.sub_le _ _) (Nat.sub_one_lt_of_lt h)
+end Omega.Nat
+port_proof Nat.le_sub_one_of_lt using Omega.Nat.predBound
+port_proof Nat.sub_one_sub_lt_of_lt using Omega.Nat.reflectedBound
+
+namespace Nat
+export _root_.Omega.Nat (le_sub_one_of_lt sub_one_sub_lt_of_lt)
+end Nat
+
+port_proof Nat.sub_mul by_constructive_rules
+
+namespace Nat
+export _root_.Omega.Nat (sub_mul)
+end Nat
+
+namespace Nat
+export _root_.Omega.Nat (instAssociativeHAdd instAssociativeHMul instCommutativeHAdd instCommutativeHMul
+  instLawfulIdentityHAddOfNat instLawfulIdentityHMulOfNat instTransLtLe)
+end Nat
+
+port_proof Nat.lt_of_add_right_lt by_constructive_casts
+port_proof Nat.lt_of_add_left_lt by_constructive_casts
+port_proof Nat.eq_of_lt_succ_of_not_lt by_constructive_casts
+
+namespace Nat
+export _root_.Omega.Nat (lt_of_add_right_lt lt_of_add_left_lt eq_of_lt_succ_of_not_lt)
+end Nat
+
+port_private_declaration Nat.sub_one_add_one_eq_of_pos.match_1_1 keeping_private_names
+port_proof Nat.sub_one_add_one_eq_of_pos by_constructive_rules keeping_private_names with_pinned_visibility
+
+namespace Nat
+export _root_.Omega.Nat (instTransLeLt sub_one_add_one_eq_of_pos)
+end Nat
+
+port_proof Nat.gt_of_not_le by_constructive_rules keeping_private_names with_pinned_visibility
+
+namespace Nat
+export _root_.Omega.Nat (gt_of_not_le)
+end Nat
+
+port_definition Nat.le_or_le with_native_code keeping_private_names with_pinned_visibility
+
+namespace Nat
+export _root_.Omega.Nat (le_or_le)
+end Nat
+
+port_proof Nat.lt_asymm by_constructive_rules keeping_private_names with_pinned_visibility
+
+namespace Nat
+export _root_.Omega.Nat (lt_asymm)
+end Nat
+
+public theorem Omega.Nat.ne_add_one (n : Omega.Nat) : Omega.Ne n (Omega.Nat.add n (.succ .zero)) :=
+  Omega.Nat.ne_of_lt (Omega.Nat.lt_succ_self n)
+port_proof Nat.sub_one_eq_self by_constructive_rules keeping_private_names with_pinned_visibility
+
+namespace Nat
+export _root_.Omega.Nat (ne_add_one sub_one_eq_self)
+end Nat
+
+port_proof Nat.le_of_not_ge by_constructive_rules keeping_private_names with_pinned_visibility
+
+namespace Nat
+export _root_.Omega.Nat (le_of_not_ge)
+end Nat
+
+port_private_declaration Nat.lt_pred_iff.match_1_1 by_constructive_rules keeping_private_names
+port_private_declaration Nat.lt_pred_iff.match_1_3 by_constructive_rules keeping_private_names
+port_private_declaration Nat.lt_pred_iff.match_1_5 by_constructive_rules keeping_private_names
+port_proof Nat.lt_pred_iff by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration Nat.le_pred_iff_lt.match_1_1 by_constructive_rules keeping_private_names
+port_proof Nat.le_pred_iff_lt by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Nat.le_pred_of_lt by_constructive_rules keeping_private_names with_pinned_visibility
+
+port_proof Nat.ne_zero_iff_zero_lt by_constructive_rules keeping_private_names with_pinned_visibility
+
+namespace Nat
+export _root_.Omega.Nat (instTransLe le_pred_iff_lt le_pred_of_lt lt_pred_iff)
+export _root_.Omega.Nat (ne_zero_iff_zero_lt)
+end Nat
+
+port_proof Nat.instAntisymmLe by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Nat.lt_add_right by_constructive_rules keeping_private_names with_pinned_visibility
+
+namespace Nat
+export _root_.Omega.Nat (instAntisymmLe lt_add_right)
+end Nat
+
+port_proof Nat.mul_le_mul_right_iff by_constructive_rules keeping_private_names with_pinned_visibility
+
+namespace Nat
+export _root_.Omega.Nat (mul_le_mul_right_iff)
+end Nat
+
+port_proof Nat.one_ne_zero by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration Nat.exists_eq_succ_of_ne_zero.match_1_1 by_constructive_rules keeping_private_names
+port_proof Nat.exists_eq_succ_of_ne_zero by_constructive_rules keeping_private_names with_pinned_visibility
+
+namespace Nat
+export _root_.Omega.Nat (exists_eq_succ_of_ne_zero one_ne_zero)
+end Nat
+
+port_proof Nat.instTrichotomousLt by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Nat.Nat.instAntisymmNotLt by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Nat.add_eq by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration Nat.add_one_add_one_ne_one.match_1_1 by_constructive_rules keeping_private_names
+port_proof Nat.add_one_add_one_ne_one by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Nat.add_one_ne by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Nat.add_one_ne_self by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Nat.add_one_pos by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Nat.add_sub_self_right by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Nat.ctor_eq_zero by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Nat.default_eq_zero by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Nat.eq_iff_le_and_ge by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Nat.eq_or_lt_of_not_lt by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Nat.eq_self_sub_one by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration Nat.eq_zero_or_eq_sub_one_add_one.match_1_1 by_constructive_rules keeping_private_names
+port_proof Nat.eq_zero_or_eq_sub_one_add_one by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration Nat.exists_eq_add_one_of_ne_zero.match_1_1 by_constructive_rules keeping_private_names
+port_proof Nat.exists_eq_add_one_of_ne_zero by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Nat.instNeZeroHPow by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Nat.instNeZeroHPowOfNat by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Nat.instTransLt with_native_code keeping_private_names with_pinned_visibility
+port_proof Nat.le_eq by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Nat.le_lt_asymm by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration Nat.le_of_sub_le_sub_right.match_1_1 by_constructive_rules keeping_private_names
+port_definition Nat.le_of_sub_le_sub_right._f with_native_code keeping_private_names with_pinned_visibility
+port_proof Nat.le_of_sub_le_sub_right by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Nat.le_or_eq_of_le_succ by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Nat.le_or_eq_of_le_add_one by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Nat.le_or_ge with_native_code keeping_private_names with_pinned_visibility
+port_proof Nat.lt_of_le_sub_one by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Nat.le_sub_one_iff_lt by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration Nat.pred_le_iff.match_1_1 by_constructive_rules keeping_private_names
+port_proof Nat.pred_le_iff by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Nat.le_succ_of_pred_le by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Nat.lt.base by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Nat.lt_add_left by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Nat.lt_add_one_iff_lt_or_eq by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Nat.lt_eq by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration Nat.lt_iff_le_and_not_ge.match_1_1 by_constructive_rules keeping_private_names
+port_proof Nat.lt_iff_le_and_not_ge by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Nat.lt_iff_le_not_le with_native_code keeping_private_names with_pinned_visibility
+port_proof Nat.lt_le_asymm by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Nat.lt_of_le_pred by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Nat.lt_of_sub_eq_sub_one by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Nat.lt_or_gt with_native_code keeping_private_names with_pinned_visibility
+port_proof Nat.lt_or_lt_of_ne by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration Nat.lt_pred_iff_succ_lt.match_1_1 by_constructive_rules keeping_private_names
+port_private_declaration Nat.lt_pred_iff_succ_lt.match_1_3 by_constructive_rules keeping_private_names
+port_private_declaration Nat.lt_pred_iff_succ_lt.match_1_5 by_constructive_rules keeping_private_names
+port_proof Nat.lt_pred_iff_succ_lt by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Nat.lt_pred_of_succ_lt by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Nat.mul_eq by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Nat.mul_le_mul_left_iff by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Nat.mul_pred by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Nat.sub_one_mul by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Nat.mul_sub_one by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Nat.not_lt_of_gt with_native_code keeping_private_names with_pinned_visibility
+port_definition Nat.not_lt_of_lt with_native_code keeping_private_names with_pinned_visibility
+port_proof Nat.pred_eq_sub_one by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration Nat.pred_inj.match_1_1 by_constructive_rules keeping_private_names
+port_proof Nat.pred_inj by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration Nat.pred_le_iff_le_succ.match_1_1 by_constructive_rules keeping_private_names
+port_proof Nat.pred_le_iff_le_succ by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Nat.pred_le_of_le_succ by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration Nat.pred_lt_pred.match_1_1 by_constructive_rules keeping_private_names
+port_proof Nat.pred_lt_pred by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration Nat.pred_lt_self.match_1_1 by_constructive_rules keeping_private_names
+port_proof Nat.pred_lt_self by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration Nat.pred_ne_self.match_1_1 by_constructive_rules keeping_private_names
+port_proof Nat.pred_ne_self by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration Nat.repeatTR.loop._f keeping_private_names
+port_structural_code private Nat.repeatTR.loop on_arg 3 keeping_private_names
+port_definition Nat.repeatTR with_native_code keeping_private_names with_pinned_visibility
+/- Open: Nat.repeat_eq_repeatTR equates the two polymorphic functions. The pinned
+proof lifts pointwise equality through four applications of function extensionality. -/
+port_proof Nat.sub.elim by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Nat.sub_eq by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Nat.sub_le_add_right_sub by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Nat.sub_le_sub_iff_right by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Nat.sub_le_succ_sub by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Nat.sub_lt_of_lt by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration Nat.sub_lt_sub_right.match_1_1 by_constructive_rules keeping_private_names
+port_definition Nat.sub_lt_sub_right._f with_native_code keeping_private_names with_pinned_visibility
+port_proof Nat.sub_lt_sub_right by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Nat.sub_one_add_one by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration Nat.sub_one_cancel.match_1_1 by_constructive_rules keeping_private_names
+port_proof Nat.sub_one_cancel by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration Nat.sub_one_ne_self.match_1_1 by_constructive_rules keeping_private_names
+port_proof Nat.sub_one_ne_self by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Nat.succ_lt_of_lt_pred by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Nat.succ_pred by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration Nat.succ_succ_ne_one.match_1_1 by_constructive_rules keeping_private_names
+port_proof Nat.succ_succ_ne_one by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Nat.zero_eq by_constructive_rules keeping_private_names with_pinned_visibility
+
+attribute [instance] Omega.Nat.instLawfulBEq
+attribute [instance] Omega.Nat.instLawfulIdentityHAddOfNat
+attribute [instance] Omega.Nat.instCommutativeHAdd
+attribute [instance] Omega.Nat.instAssociativeHAdd
+attribute [instance] Omega.Nat.instCommutativeHMul
+attribute [instance] Omega.Nat.instLawfulIdentityHMulOfNat
+attribute [instance] Omega.Nat.instAssociativeHMul
+attribute [instance] Omega.Nat.instTransLt
+attribute [instance] Omega.Nat.instTransLe
+attribute [instance] Omega.Nat.instTransLtLe
+attribute [instance] Omega.Nat.instTransLeLt
+attribute [instance] Omega.Nat.instAntisymmLe
+attribute [instance] Omega.Nat.instTrichotomousLt
+attribute [instance] Omega.Nat.instNeZeroSucc
+attribute [instance] Omega.Nat.instNeZeroHPow
+attribute [instance] Omega.Nat.instNeZeroHPowOfNat
+attribute [instance] Omega.Nat.instMax
+
+port_direct_simp_rules
+
+port_defeq_tags
+
+port_grind_pattern Nat.min_def
+port_grind_pattern Nat.max_def
+
+namespace Nat
+export _root_.Omega.Nat (add_eq add_one_add_one_ne_one add_one_ne add_one_ne_self add_one_pos add_sub_self_right ctor_eq_zero default_eq_zero eq_iff_le_and_ge eq_or_lt_of_not_lt eq_self_sub_one eq_zero_or_eq_sub_one_add_one exists_eq_add_one_of_ne_zero instNeZeroHPow instNeZeroHPowOfNat instTransLt instTrichotomousLt le_eq le_lt_asymm le_of_sub_le_sub_right le_or_eq_of_le_add_one le_or_eq_of_le_succ le_or_ge le_sub_one_iff_lt le_succ_of_pred_le lt_add_left lt_add_one_iff_lt_or_eq lt_eq lt_iff_le_and_not_ge lt_iff_le_not_le lt_le_asymm lt_of_le_pred lt_of_le_sub_one lt_of_sub_eq_sub_one lt_or_gt lt_or_lt_of_ne lt_pred_iff_succ_lt lt_pred_of_succ_lt mul_eq mul_le_mul_left_iff mul_pred mul_sub_one not_lt_of_gt not_lt_of_lt pred_eq_sub_one pred_inj pred_le_iff pred_le_iff_le_succ pred_le_of_le_succ pred_lt_pred pred_lt_self pred_ne_self repeatTR sub_eq sub_le_add_right_sub sub_le_sub_iff_right sub_le_succ_sub sub_lt_of_lt sub_lt_sub_right sub_one_add_one sub_one_cancel sub_one_mul sub_one_ne_self succ_lt_of_lt_pred succ_pred succ_succ_ne_one zero_eq)
+end Nat
+
+namespace Nat.sub
+export _root_.Omega.Nat.sub (elim)
+end Nat.sub

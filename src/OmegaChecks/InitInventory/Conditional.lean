@@ -1,12 +1,16 @@
 module
 
+public import OmegaChecks.InitInventory.FilterMapLoops
 public import OmegaChecks.InitInventory.Reductions
 public import OmegaChecks.InitInventory.TakeFiniteness
-public import OmegaChecks.InitInventory.SliceCollection
+public import OmegaChecks.InitInventory.SliceDefaultLength
 public import OmegaChecks.InitInventory.OpenRangeLoop
 public import OmegaChecks.InitInventory.RangeLoopLift
+public import OmegaChecks.InitInventory.RangeCongruence
+public import OmegaChecks.InitInventory.OrderedFieldModel
 public import OmegaChecks.InitInventory.FieldNormalization
 public import OmegaChecks.InitInventory.StringPatterns
+public import OmegaChecks.InitInventory.SplitPositive
 public import OmegaChecks.InitInventory.StringSearchLoops
 public import OmegaChecks.InitInventory.StringSplitLoops
 
@@ -15,6 +19,23 @@ namespace OmegaChecks.InitInventory
 
 /-- The conclusion uses the indicated semantic agreement in addition to the public type. -/
 public def conditionalConsequence? (owner name : Name) : Option (String × Name × String) := do
+  if owner == `Init.PropLemmas && [``and_congr_left_eq, ``and_congr_right_eq].contains name then
+    let other := if name == ``and_congr_left_eq then "and_congr_right_eq" else "and_congr_left_eq"
+    return ("propext", ``OmegaChecks.InitBoundaries.conjunctionRulesIffPropext,
+      s!"The original types of eq_true, and_self and {other} are also realized")
+  if owner == `Init.Data.Iterators.Lemmas.Consumers.Monadic.Loop &&
+      name == ``Std.IterM.DefaultConsumers.forIn'_eq_forIn' then
+    return ("funext", ``OmegaChecks.InitBoundaries.IteratorLoopLift.DefaultCongruence.fromWellFounded,
+      "The default loop agrees with its well-founded implementation on the termination witness in the pinned law")
+  if owner == `Init.Data.Iterators.Lemmas.Combinators.Monadic.FilterMap then
+    if let some witness := OmegaChecks.InitBoundaries.Collector.FilterMapEquations.bitWitness? name then
+      return ("A total test of the output of every halting program", witness,
+        "The original equation holds at the unrestricted candidate loop. Its Boolean test on the single output " ++
+        "of a bounded simulation distinguishes zero from all other returns at any fixed input")
+    if let some witness := OmegaChecks.InitBoundaries.Collector.FilterMapEquations.counterWitness? name then
+      return ("A total observation that counts every finite iterator", witness,
+        "The original equation holds for the replacement unrestricted iterator-loop instance. " ++
+        "Its identity-monad counting run locates a hit on a terminating search and gives limited omniscience through decideFromCount")
   if owner == `Init.Data.Erased && [``Erased.out, ``Erased.out_mk].contains name then
     return ((``OmegaChecks.InitBoundaries.ErasedSelection.SingletonSelection).toString,
       ``OmegaChecks.InitBoundaries.ErasedSelection.ofLeft,
@@ -44,6 +65,13 @@ public def conditionalConsequence? (owner name : Name) : Option (String × Name 
     return ((``OmegaChecks.InitBoundaries.TakeFiniteness.RelationDecision).toString,
       ``OmegaChecks.InitBoundaries.TakeFiniteness.decideRelation,
       "The finiteness decision on the right of the original equation is equivalent to deciding well-foundedness of all binary relations on Type u")
+  if owner == `Init.Data.Iterators.Consumers.Monadic.Loop &&
+      [``Std.LawfulIteratorLoop.mk, ``Std.LawfulIteratorLoop.lawful, ``Std.LawfulIteratorLoop.rec,
+       ``Std.LawfulIteratorLoop.recOn, ``Std.LawfulIteratorLoop.casesOn,
+       ``Std.instLawfulIteratorLoopDefaultImplementation].contains name then
+    return ("∀ f : Nat → Bool, Decidable (∃ n, f n = true)",
+      ``OmegaChecks.InitBoundaries.Collector.limitedOmniscienceFromLawfulLoop,
+      "The unrestricted default-loop operand in the pinned type satisfies the pinned LawfulIteratorLoop field on finite identity-monad iterators")
   if owner == `Init.Data.Range.Polymorphic.RangeIterator && [``Std.Rxc.Iterator.instLawfulIteratorLoop,
       ``Std.Rxo.Iterator.instLawfulIteratorLoop, ``Std.Rxi.Iterator.instLawfulIteratorLoop].contains name then
     return ((``funext).toString, ``OmegaChecks.InitBoundaries.RangeLoopLift.funextFromTwoSteps,
@@ -61,7 +89,7 @@ public def conditionalConsequence? (owner name : Name) : Option (String × Name 
       ``Std.Slice.LawfulSliceSize.recOn, ``Std.Slice.LawfulSliceSize.casesOn].contains name then
     return ("∀ f : Nat → Bool, Decidable (∃ n, f n = true)",
       ``OmegaChecks.InitBoundaries.Collector.limitedOmniscienceFromSliceSizeLoop,
-      "The unrestricted default loop in the field must count every finite slice. For the length observation alone streamDecisionIffSliceLength gives the equivalence using completed traversals")
+      "The unrestricted default loop in the field must count every finite slice. For the length observation alone streamDecisionIffSliceLength gives the equivalence using completed traversals. MixedSlice.lawfulSizeAtCompletedState identifies the opaque fallback on a completed input when another state loops")
   if owner == `Init.Data.BitVec.Lemmas then
     if name == ``BitVec.getElem_of_getLsbD_eq_true then
       return ("(true = true) = True", ``OmegaChecks.InitBoundaries.BooleanReflection.successfulBitRead,
@@ -80,10 +108,10 @@ public def conditionalConsequence? (owner name : Name) : Option (String × Name 
   if owner == `Init.Data.Order.Lemmas || owner == `Init.Data.Order.LemmasExtra then
     if name == ``Classical.Order.instLawfulOrderBEq then
       return ("∀ P : Prop, Decidable P", ``OmegaChecks.InitBoundaries.ClassicalOrderDecisions.fromLawfulBEq,
-        "The translated equality constructor and its public lawful instance use the same BEq operation")
+        "The candidate BEq operation with its pinned lawful field must give distinct equalityResult outputs for True and False. The compiled client erases the proposition and calls the same worker")
     if name == ``Classical.Order.instLawfulOrderOrd then
       return ("∀ P : Prop, Decidable P", ``OmegaChecks.InitBoundaries.ClassicalOrderDecisions.fromLawfulOrd,
-        "The translated comparison constructor and the isLE_compare field of its public lawful instance use the same Ord operation")
+        "The candidate Ord operation with its pinned isLE_compare field must give distinct totalOrderingResult outputs on two total relations. The compiled client erases the proposition and calls the same worker")
     let observation := match owner, name with
       | `Init.Data.Order.Lemmas, ``Classical.Order.instBEq =>
         some (``OmegaChecks.InitBoundaries.ClassicalOrderDecisions.fromBEq, "beq true false is true")
@@ -96,7 +124,7 @@ public def conditionalConsequence? (owner name : Name) : Option (String × Name 
       | _, _ => none
     if let some (proof, result) := observation then
       return ("∀ P : Prop, Decidable P", proof,
-        s!"When x ≤ y on Bool is the constant proposition P, {result} exactly when P holds")
+        s!"When x ≤ y on Bool is the constant proposition P, {result} exactly when P holds. The pinned results differ at True and False, and the compiled client erases P before calling the candidate")
   if owner == `Init.Internal.Order.Basic then
     if name == ``Lean.Order.admissible_or then
       return ("∀ P : Prop, ¬P ∨ ¬¬P", ``OmegaChecks.InitBoundaries.InternalOrder.weakExcludedMiddleOfOr,
@@ -108,11 +136,54 @@ public def conditionalConsequence? (owner name : Name) : Option (String × Name 
     if let some witness := flat then
       return ("∀ P : Prop, P ∨ ¬P", witness,
         "Unfold strict admissibility at the pinned flat partial order, quantifying over every chain supremum without requiring a choice of supremum")
+  if owner == `Init.Grind.Lemmas then
+    let positive := "Every inhabited proposition can be identified with True"
+    let negative := "Every refuted proposition can be identified with False"
+    let entry := match name with
+      | ``Lean.Grind.or_of_and_eq_false =>
+        some ("∀ p : Prop, ¬p ∨ ¬¬p", ``OmegaChecks.InitBoundaries.GrindNormalization.deMorganIffWeakEM, negative)
+      | ``Lean.Grind.of_eq_eq_true =>
+        some ("Classical.em", ``OmegaChecks.InitBoundaries.GrindNormalization.equalTruthIffEM, positive)
+      | ``Lean.Grind.of_eq_eq_false =>
+        some ("Classical.em", ``OmegaChecks.InitBoundaries.GrindNormalization.unequalTruthIffEM, positive ++ ". " ++ negative)
+      | ``Lean.Grind.of_forall_eq_false =>
+        some ("Classical.em", ``OmegaChecks.InitBoundaries.GrindNormalization.failedForallIffEM, negative)
+      | _ => none
+    if let some result := entry then return result
   if owner == `Init.Grind.Ring.CommSolver && name == ``Lean.Grind.CommRing.inv_split then
     return ("∀ P : Prop, ¬¬ P → P", ``OmegaChecks.InitBoundaries.FieldNormalization.eliminateDoubleNegationFromFieldZero,
       "The conditional in the original statement uses a zero decision for every field element. The residue field construction uses propext and Quot.sound")
+  if [`Init.Grind.Ordered.Field, `Init.Grind.Ordered.Ring, `Init.Grind.Ordered.Linarith,
+      `Init.Grind.Ring.CommSolver].contains owner then
+    let entry := match owner, name with
+      | `Init.Grind.Ordered.Field, ``Lean.Grind.Field.IsOrdered.inv_nonneg_iff => some ``OmegaChecks.InitBoundaries.OrderedFieldModel.inverseNonnegative
+      | `Init.Grind.Ordered.Field, ``Lean.Grind.Field.IsOrdered.inv_nonpos_iff => some ``OmegaChecks.InitBoundaries.OrderedFieldModel.inverseNonpositive
+      | `Init.Grind.Ordered.Field, ``Lean.Grind.Field.IsOrdered.mul_le_mul_iff_of_pos_left => some ``OmegaChecks.InitBoundaries.OrderedFieldModel.multiplyPositiveLeft
+      | `Init.Grind.Ordered.Field, ``Lean.Grind.Field.IsOrdered.mul_le_mul_iff_of_pos_right => some ``OmegaChecks.InitBoundaries.OrderedFieldModel.multiplyPositiveRight
+      | `Init.Grind.Ordered.Field, ``Lean.Grind.Field.IsOrdered.mul_le_mul_iff_of_neg_left => some ``OmegaChecks.InitBoundaries.OrderedFieldModel.multiplyNegativeLeft
+      | `Init.Grind.Ordered.Field, ``Lean.Grind.Field.IsOrdered.mul_le_mul_iff_of_neg_right => some ``OmegaChecks.InitBoundaries.OrderedFieldModel.multiplyNegativeRight
+      | `Init.Grind.Ordered.Field, ``Lean.Grind.Field.IsOrdered.le_mul_inv_iff_mul_le => some ``OmegaChecks.InitBoundaries.OrderedFieldModel.dividePositive
+      | `Init.Grind.Ordered.Field, ``Lean.Grind.Field.IsOrdered.le_mul_inv_iff_le_mul_of_neg => some ``OmegaChecks.InitBoundaries.OrderedFieldModel.divideNegative
+      | `Init.Grind.Ordered.Field, ``Lean.Grind.Field.IsOrdered.mul_inv_le_iff_mul_le_of_neg => some ``OmegaChecks.InitBoundaries.OrderedFieldModel.divideNegativeRight
+      | `Init.Grind.Ordered.Ring, ``Lean.Grind.OrderedRing.mul_le_mul_of_nonneg_left => some ``OmegaChecks.InitBoundaries.OrderedFieldModel.ringNonnegativeLeft
+      | `Init.Grind.Ordered.Ring, ``Lean.Grind.OrderedRing.mul_le_mul_of_nonneg_right => some ``OmegaChecks.InitBoundaries.OrderedFieldModel.ringNonnegativeRight
+      | `Init.Grind.Ordered.Ring, ``Lean.Grind.OrderedRing.mul_le_mul_of_nonpos_left => some ``OmegaChecks.InitBoundaries.OrderedFieldModel.ringNonpositiveLeft
+      | `Init.Grind.Ordered.Ring, ``Lean.Grind.OrderedRing.mul_le_mul_of_nonpos_right => some ``OmegaChecks.InitBoundaries.OrderedFieldModel.ringNonpositiveRight
+      | `Init.Grind.Ordered.Ring, ``Lean.Grind.OrderedRing.mul_nonneg_of_nonpos_of_nonpos => some ``OmegaChecks.InitBoundaries.OrderedFieldModel.ringNegativeProduct
+      | `Init.Grind.Ordered.Ring, ``Lean.Grind.OrderedRing.mul_nonpos_of_nonneg_of_nonpos => some ``OmegaChecks.InitBoundaries.OrderedFieldModel.ringMixedRight
+      | `Init.Grind.Ordered.Ring, ``Lean.Grind.OrderedRing.mul_nonpos_of_nonpos_of_nonneg => some ``OmegaChecks.InitBoundaries.OrderedFieldModel.ringMixedLeft
+      | `Init.Grind.Ordered.Ring, ``Lean.Grind.OrderedRing.mul_nonneg => some ``OmegaChecks.InitBoundaries.OrderedFieldModel.ringNonnegativeProduct
+      | `Init.Grind.Ordered.Ring, ``Lean.Grind.OrderedRing.mul_nonneg_iff => some ``OmegaChecks.InitBoundaries.OrderedFieldModel.ringProductSigns
+      | `Init.Grind.Ordered.Ring, ``Lean.Grind.OrderedRing.sq_nonneg => some ``OmegaChecks.InitBoundaries.OrderedFieldModel.ringSquare
+      | `Init.Grind.Ordered.Linarith, ``Lean.Grind.Linarith.not_lt_norm => some ``OmegaChecks.InitBoundaries.OrderedFieldModel.moduleCone
+      | `Init.Grind.Ring.CommSolver, ``Lean.Grind.CommRing.not_lt_norm => some ``OmegaChecks.InitBoundaries.OrderedFieldModel.ringCone
+      | _, _ => none
+    if let some witness := entry then
+      return ("∀ P : Prop, ¬¬ P → P", witness,
+        "The quotient construction takes propext and quotient soundness as parameters. The comparison fails at the root of the two-world rational polynomial model")
   if owner == `Init.Grind.Ring.Field || owner == `Init.Grind.FieldNormNum then
     let quotient := "The field construction uses propext and Quot.sound"
+    let rational := quotient ++ ". Numeric zero splits suffice for inversion and follow from a supplied characteristic. Each target equality holds under double negation"
     let entry := match name with
       | ``Lean.Grind.Field.inv_mul => some (``OmegaChecks.InitBoundaries.FieldNormalization.inverseProduct, quotient)
       | ``Lean.Grind.Field.inv_neg => some (``OmegaChecks.InitBoundaries.FieldNormalization.inverseNegative, quotient)
@@ -120,10 +191,10 @@ public def conditionalConsequence? (owner name : Name) : Option (String × Name 
       | ``Lean.Grind.Field.of_pow_eq_zero => some (``OmegaChecks.InitBoundaries.FieldNormalization.powerZero, quotient)
       | ``Lean.Grind.Field.div_div_left => some (``OmegaChecks.InitBoundaries.FieldNormalization.divideLeft, quotient)
       | ``Lean.Grind.Field.div_div_right => some (``OmegaChecks.InitBoundaries.FieldNormalization.divideRight, quotient)
-      | `Lean.Grind.Field.NormNum.ofRat_inv => some (``OmegaChecks.InitBoundaries.FieldNormalization.inverse, quotient)
-      | `Lean.Grind.Field.NormNum.inv_eq => some (``OmegaChecks.InitBoundaries.FieldNormalization.verifyInv, quotient)
-      | `Lean.Grind.Field.NormNum.ofRat_div' => some (``OmegaChecks.InitBoundaries.FieldNormalization.divide, quotient ++ " and the rational division computes 1 / (3/2) = 2/3")
-      | `Lean.Grind.Field.NormNum.ofRat_zpow' => some (``OmegaChecks.InitBoundaries.FieldNormalization.power, quotient ++ " and the rational integer power computes (2/3)^(-1) = 3/2")
+      | `Lean.Grind.Field.NormNum.ofRat_inv => some (``OmegaChecks.InitBoundaries.FieldNormalization.inverse, rational)
+      | `Lean.Grind.Field.NormNum.inv_eq => some (``OmegaChecks.InitBoundaries.FieldNormalization.verifyInv, rational)
+      | `Lean.Grind.Field.NormNum.ofRat_div' => some (``OmegaChecks.InitBoundaries.FieldNormalization.divide, rational ++ ". The rational division must compute 1 / (3/2) = 2/3")
+      | `Lean.Grind.Field.NormNum.ofRat_zpow' => some (``OmegaChecks.InitBoundaries.FieldNormalization.power, rational ++ ". The rational integer power must compute (2/3)^(-1) = 3/2")
       | _ => none
     if let some (witness, assumptions) := entry then
       return ("∀ P : Prop, ¬¬ P → P", witness, assumptions)
@@ -143,6 +214,10 @@ public def conditionalConsequence? (owner name : Name) : Option (String × Name 
     return ((``OmegaChecks.InitBoundaries.MonadicTraversal.SingletonSearch.PredicateFusion).toString,
       ``OmegaChecks.InitBoundaries.MonadicTraversal.SingletonSearch.predicateOfList,
       "On the singleton Unit list the Boolean reader branches directly in findM? and through an Option in findSomeM?")
+  if owner == `Init.Data.Array.Lemmas && [``Array.allM_toList, ``List.allM_toArray, ``List.allM_toArray'].contains name then
+    return ((``OmegaChecks.InitBoundaries.MonadicTraversal.SingletonAll.ReaderEquality).toString,
+      ``OmegaChecks.InitBoundaries.MonadicTraversal.SingletonAll.onReader,
+      "On the singleton Unit input the list branches on the predicate while the array negates its anyM search for failure")
   if owner == `Init.Data.List.ToArray || owner == `Init.Data.Array.Lemmas then
     let entry := match owner, name with
       | `Init.Data.List.ToArray, ``List.findM?_toArray
@@ -157,23 +232,6 @@ public def conditionalConsequence? (owner name : Name) : Option (String × Name 
     if let some (target, witness) := entry then
       return (target.toString, witness,
         "On the singleton Unit input the array traverses one ForInStep and the list branches directly on the predicate result")
-  if owner == `Init.Data.Array.Monadic && [``Array.foldlM_subtype, ``Array.foldrM_subtype].contains name then
-    let witness := if name == ``Array.foldlM_subtype then ``OmegaChecks.InitBoundaries.MonadicTraversal.fromListFoldl
-      else ``OmegaChecks.InitBoundaries.MonadicTraversal.fromListFoldr
-    return ((``funext).toString, witness,
-      "A full array fold agrees with the underlying list fold, and unattach preserves the size and projects that list")
-  if owner == `Init.Data.List.Monadic && name == ``List.forIn'_loop_congr then
-    return ((``funext).toString, ``OmegaChecks.InitBoundaries.ArrayLoopCongruence.listForInCongr,
-      "The whole-list traversal starts its auxiliary loop on the full input with the empty prefix")
-  if owner == `Init.Data.Fin.Fold then
-    let witness ← match name with
-      | ``Fin.foldlM_succ_last | ``Fin.foldrM_succ =>
-        some ``OmegaChecks.InitBoundaries.TransformerLaws.FiniteFold.funextOfMoveUnit
-      | ``Fin.foldlM_add | ``Fin.foldrM_add =>
-        some ``OmegaChecks.InitBoundaries.TransformerLaws.FiniteFold.funextOfRepeatUnit
-      | _ => none
-    return ((``funext).toString, witness,
-      "The zero-step fold is pure and the one-step fold binds its callback to pure, as in the pinned zero and successor equations")
   if owner == `Init.Grind.Ring.Envelope || owner == `Init.Grind.Module.Envelope then
     if name == ``Lean.Grind.Ring.OfSemiring.instLEQOfOrderedAdd ||
         name == ``Lean.Grind.IntModule.OfNatModule.instLEQOfOrderedAdd then
@@ -195,7 +253,7 @@ public def conditionalConsequence? (owner name : Name) : Option (String × Name 
       "On the Boolean additive monoid, the proposed structure computes the official negation on (true,false), addition of the swapped and original representatives, and zero")
   if owner == `Init.ShareCommon && name == ``ShareCommon.StateFactory.get then
     return ("False", ``OmegaChecks.InitBoundaries.FactoryCarriers.noGetCast,
-      "The pinned reader casts its lifted small factory type to the lifted type of all implementations")
+      "The pinned private reader body casts its lifted small factory type to the lifted type of all implementations")
   if owner == `Init.ShareCommon && [``ShareCommon.StateFactory.mk, ``ShareCommon.StateFactory.mkImpl].contains name then
     return ("False", ``OmegaChecks.InitBoundaries.FactoryCarriers.noCarrierEmbedding,
       "Packing and decoding each constant-map builder jointly preserve an injection from its supplied map carrier into its decoded Map type")
@@ -261,7 +319,7 @@ public def conditionalConsequence? (owner name : Name) : Option (String × Name 
     if name == ``ShareCommon.Object.ptrHash then
       return ("False", ``OmegaChecks.InitBoundaries.PointerObservations.objectPointerHash,
         "Pointer hashes distinguish two simultaneously live NonScalar objects with the same Nat field")
-  if owner == `Init.Classical && (OmegaChecks.InitBoundaries.ClassicalDecisionEquations.rules.lookup name).isSome then
+  if owner == `Init.Classical && [``Classical.dite_not, ``Classical.ite_not].contains name then
     return ((``Classical.em).toString, ``OmegaChecks.InitBoundaries.ClassicalConsequences.ofDecidableNot,
       "The right-hand side supplies a decision for p from a decision for its negation at every proposition")
   if owner == `Init.While && [``Lean.Loop.forIn, ``Lean.instForInLoopUnitOfMonad].contains name then
@@ -300,10 +358,14 @@ public def conditionalConsequence? (owner name : Name) : Option (String × Name 
       return ("OmegaChecks.InitBoundaries.InternalOrder.UniqueChoice",
         ``OmegaChecks.InitBoundaries.InternalOrder.uniqueChoiceOfChainSup,
         "The pinned supremum constructor keeps the chain selector as its result index, including the empty chain on every inhabited subsingleton")
-    if name == ``Lean.Order.Example.find then
+    if name == ``Lean.Order.Example.find_spec then
+      return ((``OmegaChecks.InitBoundaries.InternalOrder.SearchLowerBound).toString,
+        ``OmegaChecks.InitBoundaries.InternalOrder.searchSpecIffLowerBound,
+        "For a search satisfying the pinned find_eq equation, find_spec is equivalent to the lower bound on returned indices")
+    if name == ``Lean.Order.Example.find || name == ``Lean.Order.Example.find_eq then
       return ("∀ f : Nat → Bool, Decidable (∃ n, f n = true)",
-        ``OmegaChecks.InitBoundaries.InternalOrder.limitedOmniscienceOfSearch,
-        "The search follows find_eq and every returned index satisfies the predicate as in find_spec")
+        ``OmegaChecks.InitBoundaries.InternalOrder.limitedOmniscienceOfSearchEquation,
+        "The replacement search satisfies the pinned fixed-point equation find_eq")
     if name == ``Lean.Order.instCompleteLatticePi then
       return ((``funext).toString, ``OmegaChecks.InitBoundaries.InternalOrder.funextOfCompletePointwiseOrder,
         "Pointwise comparison of functions implies comparison in the proposed complete lattice")
@@ -353,20 +415,38 @@ public def conditionalConsequence? (owner name : Name) : Option (String × Name 
   if owner == `Init.Data.String.Lemmas.Pattern.Basic then
     if name == ``String.Slice.Pattern.Model.matchAt? then
       return ("∀ P : Prop, Decidable P", `OmegaChecks.InitInventory.StringPatterns.decidableOfForwardResult,
-        "The matcher returns some b at a iff IsLongestMatchAt pat a b (matchAt?_eq_some_iff)")
+        "The matcher returns some b at a iff IsLongestMatchAt pat a b (matchAt?_eq_some_iff). The compiled decision client erases the model proposition and needs opposite tags")
     if name == ``String.Slice.Pattern.Model.revMatchAt? then
       return ("∀ P : Prop, Decidable P", `OmegaChecks.InitInventory.StringPatterns.decidableOfBackwardResult,
-        "The matcher returns some a at b iff IsLongestRevMatchAt pat a b (revMatchAt?_eq_some_iff)")
+        "The matcher returns some a at b iff IsLongestRevMatchAt pat a b (revMatchAt?_eq_some_iff). The compiled decision client erases the model proposition and needs opposite tags")
     if name == ``String.Slice.Pattern.Model.matchAt?_cast || name == ``String.Slice.Pattern.Model.lt_of_matchAt?_eq_some then
       return ("∀ P : Prop, Decidable P", ``OmegaChecks.InitInventory.StringPatterns.decidableOfStrictForwardResult,
         "The matchAt? operand returns some b at a iff IsLongestMatchAt pat a b for every strict model")
     if name == ``String.Slice.Pattern.Model.revMatchAt?_cast || name == ``String.Slice.Pattern.Model.lt_of_revMatchAt?_eq_some then
       return ("∀ P : Prop, Decidable P", ``OmegaChecks.InitInventory.StringPatterns.decidableOfStrictBackwardResult,
         "The revMatchAt? operand returns some a at b iff IsLongestRevMatchAt pat a b for every strict model")
-  if owner == `Init.Data.String.Lemmas.Pattern.Split.Basic && name == ``String.Slice.Pattern.Model.split then
-    return ("OmegaChecks.InitInventory.StringPatterns.WeakExcludedMiddle",
-      `OmegaChecks.InitInventory.StringPatterns.weakExcludedMiddleOfOfficialSplit,
-      "Pointwise agreement with Model.split (split_endPos, split_eq_of_isLongestMatchAt, split_eq_of_not_matchesAt)")
+  if owner == `Init.Data.String.Lemmas.Pattern.Split.Basic &&
+      [``String.Slice.Pattern.Model.split, ``String.Slice.Pattern.Model.split_eq_of_isLongestMatchAt].contains name then
+    return ((``OmegaChecks.InitInventory.StringPatterns.WeakExcludedMiddle).toString,
+      ``OmegaChecks.InitInventory.SplitPositive.weakEMOfPositive,
+      "A splitter of the original type satisfies the positive match equation. On aa one two-character match adds one segment and two single-character matches add two segments to the same endpoint result")
+  let collectorStep := match owner, name with
+    | `Init.Data.Iterators.Lemmas.Consumers.Collect, ``Std.Iter.toList_eq_match_step =>
+      some ``OmegaChecks.InitBoundaries.Collector.limitedOmniscienceFromListStep
+    | `Init.Data.Iterators.Lemmas.Consumers.Collect, ``Std.Iter.toArray_eq_match_step =>
+      some ``OmegaChecks.InitBoundaries.Collector.limitedOmniscienceFromArrayStep
+    | `Init.Data.Iterators.Lemmas.Consumers.Collect, ``Std.Iter.toListRev_eq_match_step =>
+      some ``OmegaChecks.InitBoundaries.Collector.limitedOmniscienceFromReverseStep
+    | `Init.Data.Iterators.Lemmas.Consumers.Monadic.Collect, ``Std.IterM.toList_eq_match_step =>
+      some ``OmegaChecks.InitBoundaries.Collector.limitedOmniscienceFromMonadicListStep
+    | `Init.Data.Iterators.Lemmas.Consumers.Monadic.Collect, ``Std.IterM.toArray_eq_match_step =>
+      some ``OmegaChecks.InitBoundaries.Collector.limitedOmniscienceFromMonadicArrayStep
+    | `Init.Data.Iterators.Lemmas.Consumers.Monadic.Collect, ``Std.IterM.toListRev_eq_match_step =>
+      some ``OmegaChecks.InitBoundaries.Collector.limitedOmniscienceFromMonadicReverseStep
+    | _, _ => none
+  if let some witness := collectorStep then
+    return ("∀ f : Nat → Bool, Decidable (∃ n, f n = true)", witness,
+      "A collector of the original unrestricted type satisfies this step equation on finite identity-monad iterators with Nat state and Unit output")
   let (witness, behavior) ← match owner, name with
     | `Init.Data.Iterators.Consumers.Monadic.Collect, ``Std.IterM.toArray.go =>
       some (``OmegaChecks.InitBoundaries.Collector.limitedOmniscienceFromArrayAccumulator,

@@ -3,6 +3,7 @@ prelude
 public import OmegaInit.Data.Fin.Basic
 public import OmegaInit.Data.Fin.MinMax
 public import OmegaInit.Data.Fin.Log2
+import OmegaInit.Data.Nat.Log2
 import all Init.Data.Fin.Log2
 import all Init.Data.Nat.Log2
 

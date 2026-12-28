@@ -1,5 +1,7 @@
 import Lean
 import Lean.Replay
+import OmegaChecks.Interface
+import OmegaChecks.InitCompiler.AutoParam
 import OmegaChecks.InitCompiler.Proofs
 import OmegaChecks.InitCompiler.Recursion
 import OmegaChecks.InitCompiler.FiniteCollectors
@@ -7,6 +9,7 @@ import OmegaChecks.InitPort.Alternatives
 import OmegaChecks.InitPort.Arithmetic
 import OmegaChecks.InitPort.LogicalHandle
 import OmegaChecks.InitPort.ReferenceSpecialization
+import OmegaChecks.InitInventory.FiniteSliceTypes
 import OmegaChecks.InitPort.TypeName
 import OmegaChecks.InitPort.Translation
 import OmegaChecks.InitPort.NativeQuot
@@ -24,6 +27,8 @@ namespace InitKernelPort
 def moduleOf (env : Environment) (n : Name) : Option Name := do
   if let some rule := OmegaChecks.InitPort.LawfulLoop.rules.find? (·.helper == n) then return rule.owner
   if let some rule := OmegaChecks.InitPort.PatternMatch.rules.find? (·.helper == n) then return rule.owner
+  if OmegaChecks.InitInventory.FiniteSliceTypes.agreements.any (·.1 == n) then
+    return OmegaChecks.InitInventory.FiniteSliceTypes.owner
   let i ← env.getModuleIdxFor? n
   return env.header.moduleNames[i]!
 
@@ -39,9 +44,17 @@ private def usedConstants (e : Expr) : NameSet := Id.run do
       deps := (deps.insert `List.cons).insert `Char.ofNat
   return deps
 
-def translateDecl (info : ConstantInfo) (type body : Expr) : Except String Declaration := do
+def translateDecl (info : ConstantInfo) (type body : Expr)
+    (available : Name → Bool := fun _ => false) : Except String Declaration := do
   let rename := portName
-  let val (v : ConstantVal) := { v with name := rename v.name, type := translate rename type }
+  let translated := translate rename type
+  -- The elaborator reads the root autoParam and the tactic supplied by the strict seed.
+  let signature := if OmegaChecks.InitCompiler.AutoParam.hasDefaults info.name then
+    let annotated := OmegaChecks.InitCompiler.AutoParam.annotate info.name translated
+    let originalNames := translated.getUsedConstantsAsSet
+    if annotated.getUsedConstants.all (fun n => originalNames.contains n || available n) then annotated else translated
+    else translated
+  let val (v : ConstantVal) := {v with name := rename v.name, type := signature}
   if (info.isUnsafe && !OmegaChecks.InitPort.UnsafeRuntime.isOriginal info false) || info.isPartial then throw "unsafe/partial"
   if invalidExpr type || invalidExpr body then throw "open term or unsupported string literal"
   let body := translate rename body
@@ -69,6 +82,7 @@ structure Context where
   maxHeartbeats : Nat
   excluded : NameMap String
   publicNames : NameSet
+  publicSource : Environment
   literalProofs : NameMap ConstantInfo
   alternatives : NameMap ConstantInfo
   proofRules : NameMap ConstantInfo
@@ -433,6 +447,64 @@ private def keepImplementationSafety (n : Name) (decl : Declaration) : Declarati
       .defnDecl {d with safety := .unsafe} else decl
   | _ => decl
 
+/-- Two independent official modules can generate the same theorem. Compare the
+pinned entries at both sites before reusing a proof from the other seed module. -/
+private def verifiedSeedOwner (c : Context) (official seeded : ConstantInfo) (owner : Name) : Bool := Id.run do
+  let some strictOwner := moduleOf c.base seeded.name | return false
+  let expected := owner.replacePrefix `Init `OmegaInit
+  if strictOwner == expected then return true
+  unless strictOwner.getRoot == `OmegaInit && official.isTheorem && seeded.isTheorem do
+    return false
+  let site := strictOwner.replacePrefix `OmegaInit `Init
+  return OmegaChecks.Interface.declaredIn c.source official.name owner &&
+    OmegaChecks.Interface.declaredIn c.source official.name site &&
+    OmegaChecks.Interface.declaredIn c.base seeded.name strictOwner &&
+    seeded.levelParams == official.levelParams &&
+    seeded.type.equal (translate portName official.type)
+
+/-- A seed may already contain the total reference for an unsafe implementation.
+Check its relationship to the pinned executable before using it as a dependency. -/
+private def checkedSeedImplementation (c : Context) (official seeded : ConstantInfo) : IO Bool := do
+  let .defnInfo native := official | return false
+  let .defnInfo impl := seeded | return false
+  unless impl.safety == .unsafe && native.safety == .unsafe && impl.levelParams == native.levelParams &&
+      impl.type.equal (translate portName native.type) do return false
+  let body := translate originalName impl.value
+  let n := native.name
+  if n == OmegaChecks.InitPort.PointerHash.name then
+    return OmegaChecks.InitPort.PointerHash.isOriginal official false &&
+      OmegaChecks.InitPort.PointerHash.isOriginal seeded true &&
+      OmegaChecks.InitPort.PointerHash.checkABI c.source false && OmegaChecks.InitPort.PointerHash.checkABI c.base true
+  if OmegaChecks.InitPort.PointerComparison.names.contains n then
+    return OmegaChecks.InitPort.PointerComparison.isOriginal official false &&
+      OmegaChecks.InitPort.PointerComparison.isOriginal seeded true &&
+      OmegaChecks.InitPort.PointerComparison.hasBorrowedABI c.source n false &&
+      OmegaChecks.InitPort.PointerComparison.hasBorrowedABI c.base n true
+  if n == OmegaChecks.InitPort.LogicalHandle.factoryGet then
+    let visible ← importModules #[{module := `OmegaInit.ShareCommon}] {} (level := .exported)
+    OmegaChecks.InitPort.LogicalHandle.checkFactoryGet c.base visible c.referenceTemplates official seeded
+      (translate originalName)
+  else if OmegaChecks.InitPort.TypeName.unsafeConversion n then
+    unless OmegaChecks.InitPort.TypeName.isUnsafeConversion official false &&
+        OmegaChecks.InitPort.TypeName.isUnsafeConversion seeded true do return false
+    let visible ← importModules #[{module := `OmegaInit.Dynamic}] {} (level := .exported)
+    OmegaChecks.InitPort.TypeName.check c.base visible c.referenceTemplates n body
+  else if OmegaChecks.InitPort.DynamicValue.isAlias seeded true then
+    let some api := OmegaChecks.InitPort.DynamicValue.operation? n | return false
+    OmegaChecks.InitPort.LogicalHandle.checkOpaqueImplementation `Init.Dynamic api c.source native body
+  else
+    unless OmegaChecks.InitPort.UnsafeImplementation.isImplementation seeded do return false
+    if OmegaChecks.InitPort.SyntaxArray.supported n then
+      OmegaChecks.InitPort.SyntaxArray.check c.referenceTemplates native body
+    else if n == OmegaChecks.InitPort.ReferenceModify.implementation then
+      OmegaChecks.InitPort.ReferenceModify.checkImplementation c.source native body
+    else if n == `Lean.Macro.getMethodsImp then
+      OmegaChecks.InitPort.LogicalHandle.checkOpaqueImplementation `Init.Prelude `Lean.Macro.getMethods c.source native body
+    else if let some api := OmegaChecks.InitPort.LogicalHandle.implementation? n then
+      OmegaChecks.InitPort.LogicalHandle.checkImplementation api c.source native body
+    else return false
+  return true
+
 partial def visit (n : Name) : M Bool := do
   let c ← read
   if let some result := (← get).results[n]? then
@@ -445,8 +517,20 @@ partial def visit (n : Name) : M Bool := do
   if OmegaChecks.InitPort.ArraySafety.names.contains n && !OmegaChecks.InitPort.ArraySafety.isOriginal ci false then
     return ← record n (.blocked "unexpected pinned array declaration")
   if let some i := c.base.find? dest then
-    if i.isAxiom || i.isUnsafe || i.isPartial || (i matches .quotInfo _) ||
-        moduleOf c.base dest != some (owner.replacePrefix `Init `OmegaInit) then
+    -- Seed loading replays bounded array bodies as safe before restoring their pinned unsafe interface.
+    let checkedArray := OmegaChecks.InitPort.ArraySafety.isOriginal i true &&
+      OmegaChecks.InitPort.ArraySafety.isOriginal ci false &&
+      i.levelParams == ci.levelParams && i.type.equal (translate portName ci.type)
+    let checkedObserver := ci.isUnsafe && i.isUnsafe &&
+      OmegaChecks.InitPort.UnsafeRuntime.isOriginal ci false && OmegaChecks.InitPort.UnsafeRuntime.isOriginal i true &&
+      i.levelParams == ci.levelParams && i.type.equal (translate portName ci.type) &&
+      (OmegaChecks.InitPort.UnsafeRuntime.observerSymbol? c.source owner n false).any fun symbol =>
+        OmegaChecks.InitPort.UnsafeRuntime.observerSymbol? c.base owner n true == some symbol
+    let checkedWrite := OmegaChecks.InitPort.ReferencePut.isOriginal ci false &&
+      OmegaChecks.InitPort.ReferencePut.isOriginal i true
+    let checkedUnsafe := checkedArray || checkedObserver || checkedWrite || (← checkedSeedImplementation c ci i)
+    if i.isAxiom || (i.isUnsafe && !checkedUnsafe) ||
+        i.isPartial || (i matches .quotInfo _) || !verifiedSeedOwner c ci i owner then
       return ← record n (.blocked "unverified seed name or wrong seed owner")
     return ← record n .existing
   if let some generated := (← get).env.find? dest then
@@ -478,6 +562,21 @@ partial def visit (n : Name) : M Bool := do
   let allocator := OmegaChecks.InitPort.LogicalHandle.implementation? n
   let dynamicOp := OmegaChecks.InitPort.DynamicValue.operation? n |>.filter (· != n)
   let atomicUpdate := n == OmegaChecks.InitPort.ReferenceModify.implementation
+  if n == `ShareCommon.StateFactory.get then
+    let api := OmegaChecks.InitPort.LogicalHandle.shareFactory
+    let .defnInfo getter := ci | throw <| IO.userError "missing pinned factory reader"
+    let some handle := c.handles.find? api.pointed | throw <| IO.userError "missing factory handle"
+    let some body := handle.reader | throw <| IO.userError "missing strict factory reader"
+    unless getter.safety == .unsafe && getter.value.isAppOfArity `unsafeCast 2 &&
+        (c.publicSource.find? n).any (fun v => v.value?.isNone) do
+      throw <| IO.userError "unexpected body or visibility of pinned factory reader"
+    unless ← visit api.pointed do return ← record n (.blocked "missing factory handle" (some api.pointed))
+    for dep in usedConstants ci.type ++ usedConstants body do
+      unless dep == handle.package.name || (← visit dep) do return ← record n (.blocked "missing factory reader dependency" (some dep))
+    let .ok decl := translateDecl ci ci.type body | return ← record n (.blocked "invalid factory reader")
+    let .ok env ← checkWithRetry (← get).env decl c.maxHeartbeats | return ← record n (.blocked "kernel rejected factory reader")
+    modify fun state => {state with env}
+    return ← record n .added
   let readsMethods := n == `Lean.Macro.getMethodsImp
   if mapRef.isSome || n == `Array.modifyMUnsafe || allocator.isSome || dynamicOp.isSome || atomicUpdate || readsMethods then
     let .defnInfo native := ci | return ← record n (.blocked "missing native implementation")
@@ -623,9 +722,7 @@ partial def visit (n : Name) : M Bool := do
   modify fun s => {s with visiting := s.visiting.insert n}
   -- A dependent type can contain a proof emitted by simp. Keep its official
   -- conversion class and let the target kernel check the replacement.
-  -- The finite list collector and the original named loop coexist in the subarray fold.
-  let keepLoop := if n == `Subarray.foldl_toList then some `instIteratorLoopSubarrayIteratorIdOfMonad else none
-  let specialized ← OmegaChecks.InitCompiler.finiteCollectors c.source ci.type (keepLoop := keepLoop)
+  let specialized ← OmegaChecks.InitCompiler.finiteStatement c.source ci
   let compact ← OmegaChecks.InitCompiler.namedLogicalProjections c.source (compactNonzeroBounds c.source n specialized)
   let mut type := if !compact.equal ci.type && Kernel.isDefEqGuarded c.source {} ci.type compact then compact else ci.type
   for dep in usedConstants type do
@@ -658,6 +755,27 @@ partial def visit (n : Name) : M Bool := do
       if (Kernel.check current {} original).isOk &&
           Kernel.isDefEqGuarded current {} original (translate portName type) then
         type := ci.type
+  -- Keep finite slice calls in exported theorem types when the terminating iterator
+  -- is hidden at the official definition site. Its body remains a private import.
+  if ci.isTheorem && OmegaChecks.InitInventory.FiniteSliceTypes.usesCollector ci.type &&
+      !type.equal ci.type && !Kernel.isDefEqGuarded c.publicSource {} ci.type type then
+    let named ← OmegaChecks.InitInventory.FiniteSliceTypes.specialize c.source ci.type
+    if !named.equal ci.type && (Kernel.check c.source {} named).isOk &&
+        Kernel.isDefEqGuarded c.source {} named ci.type && (← (usedConstants named).toList.allM visit) then
+      let strict := Environment.ofKernelEnv (← get).env
+      let lifted := translate portName named
+      if (Kernel.check strict {} lifted).isOk && Kernel.isDefEqGuarded strict {} lifted (translate portName type) then
+        type := named
+  -- The public ForIn instance for string slices unfolds to traversal of its characters.
+  -- Check its declared spelling before exporting a type that mentions a private loop.
+  if n == `String.Slice.forIn_eq_forIn_chars then
+    if let some candidate := OmegaChecks.InitPort.alternativeType? c.alternatives ci then
+      let visible := c.publicSource
+      let strict := Environment.ofKernelEnv (← get).env
+      let ported := translate portName candidate
+      if (Kernel.check visible {} candidate).isOk && Kernel.isDefEqGuarded visible {} ci.type candidate &&
+          (Kernel.check strict {} ported).isOk && Kernel.isDefEqGuarded strict {} ported (translate portName type) then
+        type := candidate
   let some body := ci.value? (allowOpaque := true) | return ← record n (.blocked "no kernel body")
   let checkValue (value : Expr) (budget : Nat) : M Outcome := do
     let value ← OmegaChecks.InitCompiler.finiteCollectors c.source value (withinImplementation := true)
@@ -665,7 +783,7 @@ partial def visit (n : Name) : M Bool := do
     for dep in usedConstants value do
       if dep == n && OmegaChecks.InitPort.PointerList.isOriginal ci false then continue
       if !(← visit dep) then return .blocked "unavailable dependency" (some dep)
-    let .ok decl := translateDecl ci type value | return .blocked "open term"
+    let .ok decl := translateDecl ci type value c.base.contains | return .blocked "open term"
     let check := if budget == c.maxHeartbeats then checkWithRetry else checkDecl
     match ← check (← get).env decl budget with
     | .error ex =>
@@ -684,6 +802,22 @@ partial def visit (n : Name) : M Bool := do
   -- A binary comparison certificate for a Unicode or machine-word bound may
   -- exhaust the ordinary budget while the kernel checks its numeral conversions.
   let comparisonBudget := 400 * c.maxHeartbeats
+  if n == `String.Slice.RevByteIterator.instForInCharOfMonad then
+    -- Keep the named finite loop in the instance body. Its reference unfolds to
+    -- the original default loop and its strict implementation uses the finiteness proof.
+    let finite ← OmegaChecks.InitCompiler.finiteCollectors c.source body
+    unless finite.getUsedConstants.contains OmegaChecks.InitPort.LawfulLoop.helper &&
+        Kernel.isDefEqGuarded c.source {} finite body do
+      throw <| IO.userError s!"cannot specialize the public character traversal at {n}"
+    return ← record n (← attempt finite)
+  if n == `Std.Rxc.Iterator.instIteratorLoop.loop then
+    -- The bounded fix has the public equation's right-hand side and its
+    -- pinned reference unfolds to the original unrestricted fix at this range.
+    let finite ← OmegaChecks.InitCompiler.finiteCollectors c.source body (withinImplementation := true)
+    unless finite.getUsedConstants.contains OmegaChecks.InitPort.RangeFix.helper &&
+        Kernel.isDefEqGuarded c.source {} finite body do
+      throw <| IO.userError s!"cannot specialize the bounded range loop at {n}"
+    return ← record n (← attempt finite)
   if let some alt := OmegaChecks.InitPort.alternativeBody? c.alternatives ci then
     let result ← attempt alt
     if result matches .added then return ← record n .added
@@ -784,41 +918,45 @@ def writeMonolithic (base : Environment) (final : Kernel.Environment)
 
 def run (strictPath artifacts : System.FilePath) (outPath : String) (exclude : System.FilePath) (modules : List Name) : IO Unit := do
   let recursionRule ← OmegaChecks.InitCompiler.Recursion.loadRule
-  let referenceTemplates ← importModules #[{module := `OmegaChecks.InitPort.BufferReference, importAll := true},
+  -- All implementation templates refer to the same pinned Lean environment.
+  let templates ← importModules #[
+    {module := `OmegaChecks.InitPort.Alternatives}, {module := `OmegaChecks.InitPort.PatternMatch},
+    {module := `OmegaChecks.InitPort.SyntaxArray, importAll := true},
+    {module := `OmegaChecks.InitPort.LogicalHandle}, {module := `OmegaChecks.InitPort.TypeName},
+    {module := `OmegaChecks.InitInventory.FiniteSliceTypes}, {module := `OmegaChecks.InitPort.LawfulLoop},
+    {module := `OmegaChecks.InitPort.BufferReference, importAll := true},
     {module := `OmegaChecks.InitPort.StateRunner, importAll := true},
     {module := `OmegaChecks.InitPort.ReferenceModify, importAll := true},
     {module := `OmegaChecks.InitPort.CancelFlag, importAll := true},
     {module := `OmegaChecks.InitPort.RandomState, importAll := true}] {} (level := .private)
-  let handleEnv ← importModules #[{module := `OmegaChecks.InitPort.LogicalHandle}] {} (level := .private)
   let mut handles : NameMap OmegaChecks.InitPort.LogicalHandle.Templates := {}
   for api in OmegaChecks.InitPort.LogicalHandle.apis do
-    handles := handles.insert api.pointed (← OmegaChecks.InitPort.LogicalHandle.templates api handleEnv)
-  let typeNameTemplates ← OmegaChecks.InitPort.TypeName.templates (← importModules #[{module := `OmegaChecks.InitPort.TypeName}] {} (level := .private))
-  let loopTemplates ← importModules #[{module := `OmegaChecks.InitPort.LawfulLoop}] {} (level := .private)
-  let mut alternatives ← OmegaChecks.InitPort.loadAlternatives
-  let inlineLoop := fun n => (loopTemplates.getModuleIdxFor? n).any fun idx =>
-    loopTemplates.header.moduleNames[idx]! ∈ [`OmegaChecks.InitPort.LawfulLoop,
+    handles := handles.insert api.pointed (← OmegaChecks.InitPort.LogicalHandle.templates api templates)
+  let typeNameTemplates ← OmegaChecks.InitPort.TypeName.templates templates
+  let mut alternatives ← OmegaChecks.InitPort.alternativesIn templates
+  let inlineLoop := fun n => (templates.getModuleIdxFor? n).any fun idx =>
+    templates.header.moduleNames[idx]! ∈ [`OmegaChecks.InitPort.LawfulLoop,
       `OmegaChecks.InitPort.RangeFix, `OmegaChecks.InitPort.Alternatives.RangeLoop]
   for rule in OmegaChecks.InitPort.LawfulLoop.rules do
-    let some (.defnInfo impl) := loopTemplates.find? rule.implementation | throw <| IO.userError s!"missing {rule.implementation}"
+    let some (.defnInfo impl) := templates.find? rule.implementation | throw <| IO.userError s!"missing {rule.implementation}"
     let body ← (Meta.deltaExpand impl.value inlineLoop (allowOpaque := true)).toIO'
-      {fileName := "<well-founded iterator>", fileMap := default} {env := loopTemplates}
+      {fileName := "<well-founded iterator>", fileMap := default} {env := templates}
     alternatives := alternatives.insert rule.helper (.defnInfo {impl with value := body})
-  let patternTemplates ← importModules #[{module := `OmegaChecks.InitPort.PatternMatch}] {} (level := .private)
-  let isSplitLocal := fun n => patternTemplates.getModuleIdxFor? n == patternTemplates.getModuleIdx? `OmegaChecks.InitPort.CharacterSplit
+  let isPatternLocal := fun n => (templates.getModuleIdxFor? n).any fun idx =>
+    templates.header.moduleNames[idx]! ∈ [`OmegaChecks.InitPort.CharacterSplit,
+      `OmegaChecks.InitInventory.StringPatterns]
   for rule in OmegaChecks.InitPort.PatternMatch.rules do
-    let some (.defnInfo impl) := patternTemplates.find? rule.implementation | throw <| IO.userError s!"missing {rule.implementation}"
-    let body ← (Meta.deltaExpand impl.value isSplitLocal (allowOpaque := true)).toIO'
-      {fileName := "<character split>", fileMap := default} {env := patternTemplates}
+    let some (.defnInfo impl) := templates.find? rule.implementation | throw <| IO.userError s!"missing {rule.implementation}"
+    let body ← (Meta.deltaExpand impl.value isPatternLocal (allowOpaque := true)).toIO'
+      {fileName := "<pattern implementation>", fileMap := default} {env := templates}
     alternatives := alternatives.insert rule.helper (.defnInfo {impl with value := body})
-  let some (.thmInfo splitStep) := patternTemplates.find? ``OmegaChecks.InitPort.CharacterSplit.splitStep
+  let some (.thmInfo splitStep) := templates.find? ``OmegaChecks.InitPort.CharacterSplit.splitStep
     | throw <| IO.userError "missing character split equation"
-  let stepBody ← (Meta.deltaExpand splitStep.value isSplitLocal (allowOpaque := true)).toIO'
-    {fileName := "<character split equation>", fileMap := default} {env := patternTemplates}
+  let stepBody ← (Meta.deltaExpand splitStep.value isPatternLocal (allowOpaque := true)).toIO'
+    {fileName := "<character split equation>", fileMap := default} {env := templates}
   alternatives := alternatives.insert ``String.Slice.Pattern.Model.split_bool_eq_internal
     (.thmInfo {splitStep with value := stepBody})
-  let imageProofs ← importModules #[{module := `OmegaChecks.InitPort.Alternatives.GrindRing}] {} (level := .private)
-  let some (.thmInfo cases) := imageProofs.find? ``OmegaChecks.InitPort.SemiringImage.denoteCases
+  let some (.thmInfo cases) := templates.find? ``OmegaChecks.InitPort.SemiringImage.denoteCases
     | throw <| IO.userError "missing semiring interpreter cases"
   let casesBody := cases.value.replace fun e => do
     let .const name levels := e | none
@@ -826,17 +964,7 @@ def run (strictPath artifacts : System.FilePath) (outPath : String) (exclude : S
     return .const (name.replacePrefix `OmegaChecks.InitPort.Alternatives .anonymous) levels
   alternatives := alternatives.insert `Lean.Grind.CommRing.Expr.denoteSAsRing.eq_def
     (.thmInfo {cases with value := casesBody})
-  let ruleModule := `OmegaChecks.InitCompiler.ProofRules
-  let ruleEnv ← importModules #[{module := ruleModule}] {} (level := .private)
-  let mut proofRules := {}
-  for name in #[`notLtDecidable, `notLtOrDecidable, `iteCongr, `diteCongr, `forallDomain, `decideCongr, `natBEq, `intBEq, `intBNe, `intBLt, `intBLe,
-                `polyBEq, `ringPowerBEq, `ringMonBEq, `ringPolyBEq] do
-    let some info := ruleEnv.find? (ruleModule ++ name) | throw <| IO.userError s!"missing proof rule {name}"
-    let .thmInfo th := info | throw <| IO.userError s!"expected a theorem for {name}"
-    let localRule := fun n => ruleEnv.getModuleIdxFor? n == ruleEnv.getModuleIdx? ruleModule
-    let body ← (Meta.deltaExpand th.value localRule (allowOpaque := true)).toIO'
-      {fileName := "<constructive transport>", fileMap := default} {env := ruleEnv}
-    proofRules := proofRules.insert name (.thmInfo {th with value := body})
+  let proofRules ← OmegaChecks.InitCompiler.loadConstructiveRules
   let lib ← getLibDir (← findSysroot)
   searchPathRef.set [lib]
   let allMods ← if modules.isEmpty then modulesIn lib else pure modules.toArray
@@ -847,13 +975,14 @@ def run (strictPath artifacts : System.FilePath) (outPath : String) (exclude : S
     unless OmegaChecks.InitPort.EffectRun.isOriginal (.defnInfo runner) false do
       throw <| IO.userError "unexpected pinned unsafeBaseIO"
     alternatives := alternatives.insert runner.name (.defnInfo {runner with value := OmegaChecks.InitPort.EffectRun.withInitialWorld runner.value})
-  let source ← OmegaChecks.InitPort.LawfulLoop.addReferences source loopTemplates
-  let source ← OmegaChecks.InitPort.PatternMatch.addReferences source patternTemplates
+  let source ← OmegaChecks.InitInventory.FiniteSliceTypes.addReferences source templates
+  let source ← OmegaChecks.InitPort.LawfulLoop.addReferences source templates
+  let source ← OmegaChecks.InitPort.PatternMatch.addReferences source templates
   let mut referenceModels := {}
   for (consumer, owner) in [(`IO.FS.Stream.ofBuffer, `Init.System.IO), (`StateRefT'.run, `Init.Control.StateRef),
       (`ST.Prim.Ref.modify, `Init.System.ST), (`IO.stdGenRef, `Init.Data.Random)] do
     if source.contains consumer then
-      referenceModels := referenceModels.insert owner (← OmegaChecks.InitPort.ReferenceSpecialization.models source referenceTemplates owner)
+      referenceModels := referenceModels.insert owner (← OmegaChecks.InitPort.ReferenceSpecialization.models source templates owner)
   let vis ← importModules imports {} (level := .exported)
   let mut publicNames : NameSet := {}
   for d in vis.header.moduleData do
@@ -868,9 +997,13 @@ def run (strictPath artifacts : System.FilePath) (outPath : String) (exclude : S
   let base ← importModules seedModules {}
   OmegaChecks.InitPort.NativeQuot.checkSupport base
   for (_, ci) in base.constants.toList do
-    if ci.isAxiom || ci.isUnsafe || ci.isPartial then
+    if ci.isAxiom || ci.isPartial ||
+        (ci.isUnsafe && !OmegaChecks.InitPort.UnsafeRuntime.isOriginal ci true) then
       throw <| IO.userError s!"invalid strict seed {ci.name}"
-  let initial ← (← mkEmptyEnvironment).toKernelEnv.replay base.constants.map₁
+  let initial ← OmegaChecks.InitPort.UnsafeRuntime.replay base.constants.map₁
+  for (_, ci) in base.constants.toList do
+    unless initial.find? ci.name == some ci do
+      throw <| IO.userError s!"incomplete strict seed replay for {ci.name}"
   let output ← IO.FS.Handle.mk outPath .write
   let config ← IO.ofExcept <| Json.parse (← IO.FS.readFile exclude)
   let exclusions : Array (String × String) ← IO.ofExcept <| do
@@ -882,7 +1015,7 @@ def run (strictPath artifacts : System.FilePath) (outPath : String) (exclude : S
   let excluded := exclusions.foldl (init := ({} : NameMap String)) fun acc (n, r) => acc.insert n.toName r
   let maxHeartbeats := (← IO.getEnv "OMEGA_PORT_HEARTBEATS").bind String.toNat? |>.getD 5000
   let literalProofs ← loadLiteralProofs strictPath
-  let ctx := {source,base,publicNames,excluded,output,maxHeartbeats,literalProofs,alternatives,proofRules,referenceTemplates,referenceModels,handles,typeNameTemplates,recursionRule : Context}
+  let ctx := {source,base,publicNames,publicSource := vis,excluded,output,maxHeartbeats,literalProofs,alternatives,proofRules,referenceTemplates := templates,referenceModels,handles,typeNameTemplates,recursionRule : Context}
   let action : M Unit := do
     for owner in source.header.moduleNames, data in source.header.moduleData do
       if owner.getRoot == `Init then

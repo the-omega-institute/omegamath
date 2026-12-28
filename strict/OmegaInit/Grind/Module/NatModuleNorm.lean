@@ -1,0 +1,100 @@
+/-
+Copyright (c) 2025 Amazon.com, Inc. or its affiliates. All Rights Reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Leonardo de Moura
+-/
+module
+prelude
+public import OmegaInit.Grind.Ordered.Linarith
+import OmegaInit.Data.Option.Basic
+import OmegaInit.Data.AC
+import OmegaInit.Data.Int.DivMod.Lemmas
+import OmegaInit.Data.Int.LemmasAux
+import OmegaInit.Omega
+
+port_definition Lean.Grind.Linarith.Expr.denoteN.match_1 with_native_code keeping_private_names with_pinned_visibility
+port_definition Lean.Grind.Linarith.Expr.toPolyN._f with_native_code keeping_private_names with_pinned_visibility
+port_definition Lean.Grind.Linarith.Expr.toPolyN keeping_private_names with_pinned_visibility
+port_structural_code Lean.Grind.Linarith.Expr.toPolyN on_arg 1 keeping_private_names
+port_definition Lean.Grind.Linarith.eq_normN_cert with_native_code keeping_private_names with_pinned_visibility
+port_definition Lean.Grind.Linarith.Expr.denoteN._f with_native_code keeping_private_names with_pinned_visibility
+port_definition Lean.Grind.Linarith.Expr.denoteN keeping_private_names with_pinned_visibility
+port_structural_code Lean.Grind.Linarith.Expr.denoteN on_arg 4 keeping_private_names
+port_inductive Lean.Grind.Linarith.Poly.NonnegCoeffs
+port_private_declaration Lean.Grind.Linarith.Poly.combine_Nonneg._proof_1_1 by_constructive_rules keeping_private_names
+port_proof Lean.Grind.Linarith.Poly.combine_Nonneg by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.Linarith.Poly.mul'_Nonneg by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.Linarith.Poly.mul_Nonneg by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration Lean.Grind.Linarith.Expr.denoteN.match_1.splitter keeping_private_names
+port_proof Lean.Grind.Linarith.Expr.toPolyN.eq_def by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.Linarith.Expr.denoteN.match_1.congr_eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.Linarith.Expr.denoteN.match_1.congr_eq_2 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.Linarith.Expr.denoteN.match_1.congr_eq_3 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.Linarith.Expr.denoteN.match_1.congr_eq_4 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.Linarith.Expr.denoteN.match_1.congr_eq_5 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.Linarith.Expr.denoteN.match_1.congr_eq_6 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.Linarith.Expr.denoteN.match_1.congr_eq_7 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.Linarith.Expr.toPolyN.induct_unfolding by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.Linarith.Expr.toPolyN_Nonneg by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Lean.Grind.Linarith.Poly.denoteN.match_1 with_native_code keeping_private_names with_pinned_visibility
+port_definition Lean.Grind.Linarith.Poly.denoteN._f with_native_code keeping_private_names with_pinned_visibility
+port_definition Lean.Grind.Linarith.Poly.denoteN keeping_private_names with_pinned_visibility
+port_structural_code Lean.Grind.Linarith.Poly.denoteN on_arg 4 keeping_private_names
+port_alternative_proof Lean.Grind.Linarith.Poly.denoteN_add from OmegaChecks.InitPort.Alternatives.GrindNatModule by_constructive_rules keeping_private_names
+port_alternative_proof Lean.Grind.Linarith.Poly.denoteN_combine from OmegaChecks.InitPort.Alternatives.GrindNatModule by_constructive_rules keeping_private_names
+port_alternative_proof Lean.Grind.Linarith.Poly.denoteN_mul' from OmegaChecks.InitPort.Alternatives.GrindNatModule by_constructive_rules keeping_private_names
+port_alternative_proof Lean.Grind.Linarith.Poly.denoteN_mul from OmegaChecks.InitPort.Alternatives.GrindNatModule by_constructive_rules keeping_private_names
+port_proof Lean.Grind.Linarith.Poly.denoteN_nil by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof Lean.Grind.Linarith.Expr.denoteN_toPolyN from OmegaChecks.InitPort.Alternatives.GrindNatModule by_constructive_rules keeping_private_names
+port_alternative_proof Lean.Grind.Linarith.eq_normN from OmegaChecks.InitPort.Alternatives.GrindNatModule by_constructive_rules keeping_private_names
+port_proof Lean.Grind.Linarith.instAssociativeHAdd_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.Linarith.instCommutativeHAdd_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration Lean.Grind.Linarith.Poly.denote.match_1.splitter keeping_private_names
+port_proof Lean.Grind.Linarith.Poly.append.induct_unfolding by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.Linarith.Poly.append_Nonneg by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof Lean.Grind.Linarith.Poly.denoteN_append from OmegaChecks.InitPort.Alternatives.GrindNatModule by_constructive_rules keeping_private_names
+port_alternative_proof Lean.Grind.Linarith.Poly.denoteN_insert from OmegaChecks.InitPort.Alternatives.GrindNatModule by_constructive_rules keeping_private_names
+port_proof Lean.Grind.Linarith.eq_normN_cert.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.Linarith.Expr.denoteN.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.Linarith.Expr.denoteN.eq_2 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.Linarith.Expr.denoteN.eq_3 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.Linarith.Expr.denoteN.eq_4 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.Linarith.Expr.denoteN.eq_5 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.Linarith.Expr.denoteN.eq_6 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.Linarith.Expr.denoteN.eq_7 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.Linarith.Expr.denoteN.eq_def by_constructive_rules keeping_private_names with_pinned_visibility
+port_inductive Lean.Grind.Linarith.Poly.NonnegCoeffs.below
+port_proof Lean.Grind.Linarith.Poly.NonnegCoeffs.brecOn by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.Linarith.Poly.denoteN.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.Linarith.Poly.denoteN.eq_2 by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration Lean.Grind.Linarith.Poly.denoteN.match_1.splitter keeping_private_names
+port_proof Lean.Grind.Linarith.Poly.denoteN.eq_def by_constructive_rules keeping_private_names with_pinned_visibility
+
+port_private_declaration Lean.Grind.Linarith.Poly.denote.match_1.eq_1 by_constructive_rules keeping_private_names
+port_private_declaration Lean.Grind.Linarith.Expr.denoteN.match_1.eq_1 by_constructive_rules keeping_private_names
+port_private_declaration Lean.Grind.Linarith.Expr.denoteN.match_1.eq_2 by_constructive_rules keeping_private_names
+port_private_declaration Lean.Grind.Linarith.Poly.denoteN.match_1.eq_1 by_constructive_rules keeping_private_names
+port_definition Lean.Grind.Linarith.Expr.toPolyN._sunfold keeping_private_names with_pinned_visibility
+port_private_declaration Lean.Grind.Linarith.Poly.denoteN.match_1.eq_2 by_constructive_rules keeping_private_names
+port_private_declaration Lean.Grind.Linarith.Expr.denoteN.match_1.eq_6 by_constructive_rules keeping_private_names
+port_private_declaration Lean.Grind.Linarith.Expr.denoteN.match_1.eq_4 by_constructive_rules keeping_private_names
+port_private_declaration Lean.Grind.Linarith.Poly.denoteN_insert._proof_1_1 by_constructive_rules keeping_private_names
+port_private_declaration Lean.Grind.Linarith.Expr.denoteN.match_1.eq_7 by_constructive_rules keeping_private_names
+-- Lean.Grind.Linarith.Poly.mul_Nonneg._simp_1_1 equates a proposition with True via eq_true and propext.
+port_private_declaration Lean.Grind.Linarith.Poly.denote.match_1.eq_2 by_constructive_rules keeping_private_names
+port_private_declaration Lean.Grind.Linarith.Poly.denoteN_add._proof_1_4 by_constructive_rules keeping_private_names
+port_private_declaration Lean.Grind.Linarith.Expr.denoteN.match_1.eq_3 by_constructive_rules keeping_private_names
+port_definition Lean.Grind.Linarith.Poly.denoteN._sunfold keeping_private_names with_pinned_visibility
+port_private_declaration Lean.Grind.Linarith.Expr.denoteN.match_1.eq_5 by_constructive_rules keeping_private_names
+port_private_declaration Lean.Grind.Linarith.Poly.denoteN_combine._proof_1_1 by_constructive_rules keeping_private_names
+port_definition Lean.Grind.Linarith.Expr.denoteN._sunfold keeping_private_names with_pinned_visibility
+
+/- The pinned compiler emits these partial workers for native evaluation. The strict
+entry points use the checked structural or pointwise equations above.
+Lean.Grind.Linarith.Expr.denoteN._unsafe_rec
+Lean.Grind.Linarith.Poly.denoteN._unsafe_rec
+Lean.Grind.Linarith.Expr.toPolyN._unsafe_rec
+-/
+
+port_equation_metadata Lean.Grind.Linarith.Expr.denoteN.match_1
+port_equation_metadata Lean.Grind.Linarith.Poly.denoteN.match_1

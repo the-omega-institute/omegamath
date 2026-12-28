@@ -10,7 +10,11 @@ coherence implies function extensionality (`funextFromAddRespect`, `funextFromMu
 The pinned `eq_6` uses quotient power, whose successor branch multiplies. The pinned
 `eq_def` includes all three operations. The following reductions exhibit arbitrary
 quotient inputs to the pinned recursive step. The public computation equations apply
-to expression denotations. The standalone ring instance is unavailable. -/
+to expression denotations. At the natural semiring, keep one expression open and fix the other at zero for
+addition, at one for multiplication, or take exponent one. The combined equation
+specializes to the addition branch. Each pinned right side exposes a primitive quotient
+lift whose coherence identifies the classes of (1, 1) and (0, 0). The representative
+interpretation separates these two pairs by their first coordinates. -/
 open Lean.Grind Lean.Grind.CommRing
 namespace OmegaChecks.InitPort.SemiringImage
 

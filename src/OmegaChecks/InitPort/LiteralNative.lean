@@ -19,13 +19,6 @@ private def positionOps : List (Name × String × String × IR.IRType × IR.IRTy
   cursor `atEnd "omega_string_at_end" "lean_string_utf8_at_end" .uint8 .uint8 ++
   [(`String.Pos.Raw.isValid, "omega_string_valid_pos", "lean_string_is_valid_pos", .uint8, .uint8)]
 
-private structure TextOp where
-  name : Name
-  symbol : String
-  pinned : String
-  args : Array (IR.IRType × Bool)
-  result : IR.IRType
-
 private def textOps (owner : Name) : List TextOp :=
   let appendArgs := #[(IR.IRType.object, false), (.object, true)]
   match owner with
@@ -35,7 +28,7 @@ private def textOps (owner : Name) : List TextOp :=
     ⟨`String.Internal.append, "omega_string_append", "lean_string_append", appendArgs, .object⟩,
     ⟨`String.Internal.extract, "omega_string_extract", "lean_string_utf8_extract",
       #[(.object, true), (.tobject, true), (.tobject, true)], .object⟩,
-    ⟨`String.mk, "omega_string_of_list", "lean_string_mk", #[(.tobject, false)], .object⟩]
+    ⟨`String.mk, "omega_string_of_list", "lean_string_mk", #[(.tobject, false)], .object⟩] ++ formatStringOps
   | `OmegaInit.Data.String.Defs => [
     ⟨`String.append, "omega_string_append", "lean_string_append", appendArgs, .object⟩,
     ⟨`String.toUTF8, "omega_string_utf8", "lean_string_to_utf8", #[(.object, true)], .object⟩,
@@ -82,9 +75,10 @@ public unsafe def main (args : List String) : IO Unit := do
   else [(`Omega.String.toList, "omega_string_to_list"), (`Omega.String.data, "omega_string_data"),
         (`Omega.String.decidableLT, "omega_string_dec_lt"), (`Omega.ByteArray.validateUTF8, "omega_bytes_valid_utf8")] ++
        positionOps.map fun (n, symbol, _, _, _) => (`Omega ++ n, symbol)
-  let names := names.filter fun (n, _) => (env.find? n).any (· matches .defnInfo _ | .opaqueInfo _ | .ctorInfo _) &&
-    (getSigCore? env impureSigExt n).isNone
-  if names.isEmpty then return
+  let available := names.filter fun (n, _) => (env.find? n).any (· matches .defnInfo _ | .opaqueInfo _ | .ctorInfo _)
+  if available.isEmpty then return
+  -- Seed signatures still call the same C runtime when no new wrappers are needed.
+  let names := available.filter fun (n, _) => (getSigCore? env impureSigExt n).isNone
   for n in [`Nat, `Omega.Inhabited, `Omega.List, `Omega.Fin, `Omega.BitVec, `Omega.UInt8, `Omega.UInt32, `Omega.UInt64, `Decidable, `Bool, `Omega.String.Pos.Raw,
             `Omega.Char, `Omega.Array, `Omega.ByteArray, `Omega.String] do
     if !env.contains n then continue
@@ -111,7 +105,7 @@ public unsafe def main (args : List String) : IO Unit := do
       (← compileDeclsRef.get) #[n] {}
   for (n, symbol) in names do
     if let some op := extra.find? (fun op => n == `Omega ++ op.name) then
-      verify compiled n (op.args.map fun (_, borrow) => (.tobject, borrow)) .tobject symbol
+      verify compiled n (op.args.map fun (_, borrow) => (.tobject, borrow)) op.strictResult symbol
     else if n == `Omega.String.ofByteArray then
       verify official `String.ofByteArray #[(.object, false), (.erased, false)] .object "lean_string_from_utf8_unchecked"
       verify compiled n #[(.tobject, false), (.erased, false)] .tobject symbol
@@ -128,7 +122,7 @@ public unsafe def main (args : List String) : IO Unit := do
     else
       let borrow := n == `Omega.String.utf8ByteSize || n == `Omega.String.hash
       verify compiled n #[(.tobject, borrow)] .tobject symbol
-  writeCode lib owner compiled (codeExtensions ++ #[privateConstKindsExt.name])
+  unless names.isEmpty do writeCode lib owner compiled (codeExtensions ++ #[privateConstKindsExt.name])
   let source : String := match owner with
     | `OmegaInit.Prelude => "literal_runtime.c"
     | `OmegaInit.Data.String.Bootstrap => "string_bootstrap_runtime.c"
