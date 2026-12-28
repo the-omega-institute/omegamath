@@ -735,6 +735,30 @@
       }
     },
     {
+      "path": ".github/workflows/issue-249.yml",
+      "owner": "host",
+      "surface": "product",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "runtime-input",
+          "to": "file:checks/issue-249/Home.lean"
+        },
+        {
+          "kind": "runtime-input",
+          "to": "file:checks/issue-249/Umbrella.lean"
+        },
+        {
+          "kind": "runtime-input",
+          "to": "file:checks/issue-249/lakefile.toml"
+        }
+      ],
+      "verification": {
+        "role": "data",
+        "roots": []
+      }
+    },
+    {
       "path": ".github/workflows/issue-roadmap.yml",
       "owner": "host",
       "surface": "product",
@@ -851,6 +875,39 @@
       "path": "README.zh-CN.md",
       "owner": "host",
       "surface": "documentation",
+      "cost": "unmeasured",
+      "edges": [],
+      "verification": {
+        "role": "data",
+        "roots": []
+      }
+    },
+    {
+      "path": "checks/issue-249/Home.lean",
+      "owner": "host",
+      "surface": "product",
+      "cost": "unmeasured",
+      "edges": [],
+      "verification": {
+        "role": "data",
+        "roots": []
+      }
+    },
+    {
+      "path": "checks/issue-249/Umbrella.lean",
+      "owner": "host",
+      "surface": "product",
+      "cost": "unmeasured",
+      "edges": [],
+      "verification": {
+        "role": "data",
+        "roots": []
+      }
+    },
+    {
+      "path": "checks/issue-249/lakefile.toml",
+      "owner": "host",
+      "surface": "product",
       "cost": "unmeasured",
       "edges": [],
       "verification": {

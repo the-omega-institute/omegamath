@@ -1,0 +1,112 @@
+name: OmegaMath v0.6.0 standalone ARM consumers
+
+on:
+  push:
+    branches: [integration/227-native-249]
+
+permissions:
+  contents: read
+
+jobs:
+  archive:
+    if: github.event.deleted != true
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-24.04-arm
+            platform: Linux-aarch64
+          - runner: macos-15
+            platform: Darwin-arm64
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /lean-toolchain
+            /lake-manifest.json
+            /lakefile.toml
+            /checks/issue-249/
+      - uses: leanprover/lean-action@ba3fdfe5c4476c925da13bf11a005ddb47e47aee
+        with:
+          auto-config: 'false'
+          use-github-cache: 'false'
+          use-mathlib-cache: 'false'
+      - name: Install the pinned archive and run both consumers and the native planner
+        shell: sh
+        env:
+          PLATFORM: ${{ matrix.platform }}
+          OMEGAMATH_SOURCE: 758e260a3da2d90f69f1bc6e34011d2efef89aff
+          OMEGAMATH_ARCHIVE_SHA256: 13f985a2b6c8e141cd11f022758030631738d99d65c2e1c144a493bdc892db9c
+        run: |
+          set -eu
+          unset LEAN_PATH LEAN_SRC_PATH
+          uname -sm
+          test "$(uname -s)-$(uname -m)" = "$PLATFORM"
+          consumer=$(mktemp -d "$RUNNER_TEMP/consumer.XXXXXX")
+          cp lean-toolchain checks/issue-249/Home.lean checks/issue-249/Umbrella.lean \
+            checks/issue-249/lakefile.toml "$consumer/"
+          cd "$consumer"
+          test "$(cat lean-toolchain)" = leanprover/lean4:v4.35.0
+          lean --version
+          lake --no-cache update
+          pkg=.lake/packages/omegamath
+          git -C "$pkg" rev-parse HEAD
+          test "$(git -C "$pkg" rev-parse HEAD)" = "$OMEGAMATH_SOURCE"
+          cmp lean-toolchain "$pkg/lean-toolchain"
+          cat lake-manifest.json "$pkg/lake-manifest.json"
+          jq -e --arg sha "$OMEGAMATH_SOURCE" '
+            (.packages | length == 1) and
+            (.packages[0] | .name == "omegamath" and .type == "git" and .rev == $sha)
+          ' lake-manifest.json
+          jq -e '.packages == []' "$pkg/lake-manifest.json"
+
+          archive=omegamath-aarch64-unknown-linux-gnu.tar.gz
+          url=https://github.com/the-omega-institute/omegamath/releases/download/v0.6.0
+          curl -fsSL "$url/$archive" -o "$archive"
+          shasum -a 256 "$archive" > received.sha256
+          cat received.sha256
+          printf '%s  %s\n' "$OMEGAMATH_ARCHIVE_SHA256" "$archive" | cmp - received.sha256
+          build="$pkg/.lake/build"
+          planner="$build/bin/omegaBackendPlan"
+          test ! -e "$build"
+          mkdir -p "$build"
+          case "$PLATFORM" in
+            Linux-aarch64)
+              tar -xzf "$archive" -C "$build"
+              test -x "$planner" ;;
+            Darwin-arm64)
+              tar -xzf "$archive" -C "$build" --exclude '*.c.o*' ./lib/lean ./ir
+              test ! -e "$planner"
+              find "$build/ir" -name '*.c.o*' -print > imported-objects.txt
+              test ! -s imported-objects.txt ;;
+            *) exit 1 ;;
+          esac
+
+          touch after-unpack
+          lake --no-cache --no-build build \
+            @omegamath/OmegaInit @omegamath/OmegaMathlib @omegamath/OmegaMath @omegamath/OmegaBuild
+          if [ "$PLATFORM" = Linux-aarch64 ]; then
+            lake --no-cache --no-build build @omegamath/omegaBackendPlan
+          else
+            lake --no-cache build @omegamath/omegaBackendPlan
+          fi
+          file "$planner"
+          find "$build/lib/lean" -name '*.olean' -newer after-unpack -print > rewritten.txt
+          cat rewritten.txt
+          test ! -s rewritten.txt
+          echo 'No Lean modules rebuilt after extraction.'
+
+          path=$(lake env printenv LEAN_PATH)
+          printf 'LEAN_PATH=%s\n' "$path"
+          cat Home.lean
+          lake env lean Home.lean
+          cat Umbrella.lean
+          lake env lean Umbrella.lean
+          "$planner" "$path" OmegaMath.Data.Nat > plan.json
+          cat plan.json
+          jq -e '. == {"declarations":[],"mathlibOnly":{}}' plan.json
