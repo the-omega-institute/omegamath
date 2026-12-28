@@ -1,4 +1,5 @@
 module
+public import Init.Data.Ord.Array
 
 public import OmegaChecks.InitPort.WordFold
 public import OmegaChecks.InitPort.WordForIn
@@ -14,12 +15,15 @@ import all OmegaChecks.InitPort.Alternatives.ArrayFind
 public import OmegaChecks.InitPort.ArrayModify
 public import Init.Data.Vector.Lex
 public import Init.Data.Vector.Attach
-public import OmegaChecks.InitPort.Alternatives.ByteArray
-import all OmegaChecks.InitPort.Alternatives.ByteArray
 
 /-! Pointwise correspondence between the strict list-backed array operations and pinned Init. -/
 
 namespace OmegaChecks.Interface.Equations
+
+public theorem Array.compareLex {α : Type u} (cmp : α → α → Ordering) (a₁ a₂ : Array α) :
+    List.compareLex cmp a₁.toList a₂.toList = _root_.Array.compareLex cmp a₁ a₂ :=
+  _root_.Array.compareLex_eq_compareLex_toList.symm
+
 
 public theorem Array.findSomeRevM? {α : Type u} {β : Type v} {m : Type v → Type w}
     [Monad m] (f : α → m (Option β)) (xs : Array α) :
@@ -40,10 +44,6 @@ public theorem Array.findSomeRevM? {α : Type u} {β : Type v} {m : Type v → T
       | none => exact ih _
       | some => rfl
   exact eq _ _
-
-public theorem ByteArray.fastAppend (a b : ByteArray) :
-    OmegaChecks.InitPort.Alternatives.ByteArray.fastAppend a b = a.fastAppend b :=
-  _root_.ByteArray.fastAppend_eq.symm
 
 public theorem List.pmapImpl {α : Type u} {β : Type v} {P : α → Prop}
     (f : ∀ a, P a → β) (xs : List α) (h : ∀ a ∈ xs, P a) :
@@ -80,7 +80,7 @@ public theorem Array.lex {α : Type u} [BEq α] (xs ys : Array α) (lt : α → 
     xs.toList.lex ys.toList lt = xs.lex ys lt := _root_.Array.lex_toList
 
 public theorem Vector.lex {α : Type u} {n : Nat} [BEq α] (xs ys : Vector α n) (lt : α → α → Bool) :
-    xs.toArray.lex ys.toArray lt = xs.lex ys lt := _root_.Vector.lex_toArray
+    xs.toArray.toList.lex ys.toArray.toList lt = xs.lex ys lt := _root_.Vector.lex_toList
 
 public theorem Array.append {α : Type u} (as bs : Array α) :
     _root_.Array.mk (List.append as.toList bs.toList) = _root_.Array.append as bs :=

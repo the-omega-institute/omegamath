@@ -5,16 +5,26 @@ Authors: Dany Fabian, Sebastian Ullrich
 -/
 module
 prelude
+import OmegaInit.Data.Char.Basic
 public import OmegaInit.Core
+public import OmegaInit.Data.Int.Basic
 public import OmegaInit.Data.Nat.Bitwise.Basic
 import all OmegaInit.Data.Nat.Bitwise.Basic
 import all OmegaInit.Prelude
+import OmegaInit.SizeOf
 
 noncomputable section
 
 @[expose] public section
 
 port_inductive Ordering
+port_definition Ordering._sizeOf_1 keeping_private_names with_pinned_visibility
+port_definition Ordering._sizeOf_inst keeping_private_names with_pinned_visibility
+port_native_records Ord
+
+namespace Omega
+export Ord (compare)
+end Omega
 
 port_definition Ordering.ctorIdx
 port_definition Ordering.then._sparseCasesOn_1
@@ -23,6 +33,8 @@ port_definition Ordering.isLE._sparseCasesOn_1
 port_definition Ordering.isLE.match_1
 port_definition Ordering.isLT._sparseCasesOn_1
 port_definition Ordering.isLT.match_1
+port_definition Ordering.swap.match_1 with_native_code
+port_definition Ordering.swap with_native_code with_pinned_visibility
 port_definition Ordering.then
 port_definition Ordering.isEq
 port_definition Ordering.isNe
@@ -34,8 +46,6 @@ port_definition Ordering.isGE
 namespace Omega
 
 namespace Ordering
-
-def swap : Ordering → Ordering := Ordering.rec gt «eq» lt
 
 def then' (a b : Ordering) : Ordering := Ordering.rec a b a a
 
@@ -437,10 +447,177 @@ theorem compareLex_eq_eq {α : Sort u} {cmp₁ cmp₂ : α → α → Ordering} 
       (And (Eq (cmp₁ a b) Ordering.eq) (Eq (cmp₂ a b) Ordering.eq)) :=
   Ordering.then_eq_eq
 
-attribute [irreducible] Ordering.then Ordering.isEq Ordering.isNe Ordering.isLE Ordering.isLT Ordering.isGT Ordering.isGE
+attribute [irreducible] Ordering.then Ordering.isEq Ordering.isNe Ordering.isLT Ordering.isGT
 
 end Omega
 
 port_proof compareLex.eq_1 by_reflexivity
 port_proof Ordering.then.eq_1 by_reflexivity
 port_proof Ordering.then'.eq_1 by_reflexivity
+
+port_definition Ord.opposite with_native_code
+
+port_definition Ordering.ofNat with_native_code
+port_proof Ordering.ofNat_ctorIdx
+port_proof instDecidableEqOrdering._proof_1
+port_proof instDecidableEqOrdering._proof_2
+port_definition instDecidableEqOrdering with_native_code
+attribute [local instance] Omega.instDecidableEqOrdering
+
+port_definition compareOfLessAndEq with_native_code
+attribute [inline] Omega.compareOfLessAndEq
+port_definition instOrdNat with_native_code
+port_definition instOrdInt with_native_code
+attribute [local instance] Omega.instOrdNat Omega.instOrdInt
+port_definition instOrdFin with_native_code keeping_private_names with_pinned_visibility
+attribute [local instance] Omega.instOrdFin
+port_definition instOrdChar with_native_code keeping_private_names with_pinned_visibility
+attribute [local instance] Omega.instOrdChar
+port_definition instOrdBitVec with_native_code with_pinned_visibility
+attribute [local instance] Omega.instOrdBitVec
+
+port_definition List.compareLex._sparseCasesOn_1
+port_definition List.compareLex.match_1
+port_definition List.compareLex._f
+port_definition List.compareLex
+port_structural_code List.compareLex on_arg 3 using
+  fun {α} cmp xs ys => Omega.List.casesOn (motive := fun _ => Omega.Ordering) xs
+    (Omega.List.casesOn (motive := fun _ => Omega.Ordering) ys Omega.Ordering.eq (fun _ _ => Omega.Ordering.lt))
+    (fun x xt => Omega.List.casesOn (motive := fun _ => Omega.Ordering) ys Omega.Ordering.gt
+      (fun y yt => Omega.Ordering.casesOn (motive := fun _ => Omega.Ordering) (cmp x y)
+        Omega.Ordering.lt (Omega.List.compareLex cmp xt yt) Omega.Ordering.gt))
+port_definition List.instOrd with_native_code with_pinned_visibility
+attribute [local instance] Omega.List.instOrd
+port_proof List.compare_eq_compareLex by_reflexivity
+port_proof List.compareLex_nil_nil by_reflexivity
+port_proof List.compareLex_nil_cons by_reflexivity
+port_proof List.compareLex_cons_nil by_reflexivity
+
+port_proof List.compareLex.eq_4 by_reflexivity
+port_alternative_proof List.compareLex_cons_cons from OmegaChecks.InitPort.Alternatives.Compare
+port_alternative_proof List.isLE_compareLex_nil_left from OmegaChecks.InitPort.Alternatives.Compare
+
+port_proof compareOfLessAndEq_eq_swap_of_lt_iff_not_gt_and_ne by_constructive_casts
+port_alternative_proof lt_iff_not_gt_and_ne_of_antisymm_of_total_of_not_le from OmegaChecks.InitPort.Alternatives.Compare
+port_alternative_proof compareOfLessAndEq_eq_eq from OmegaChecks.InitPort.Alternatives.Compare
+
+port_alternative_proof isLE_compareOfLessAndEq from OmegaChecks.InitPort.Alternatives.Compare
+port_proof compareOfLessAndEq_eq_swap by_constructive_rules with_pinned_visibility
+port_proof isGE_compareOfLessAndEq by_constructive_rules with_pinned_visibility
+
+port_definition Ordering.noConfusionType with_native_code keeping_private_names with_pinned_visibility
+
+port_definition Ordering.noConfusion with_native_code keeping_private_names with_pinned_visibility
+
+port_proof List.compareLex.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration List.compareLex.match_1.splitter._sparseCasesOn_2 by_constructive_rules keeping_private_names
+port_proof List.compareLex._sparseCasesOn_1.else_eq by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration List.compareLex.match_1.eq_2 by_constructive_rules keeping_private_names
+port_private_declaration List.compareLex.match_1.eq_3 by_constructive_rules keeping_private_names
+port_private_declaration List.compareLex.match_1.splitter by_constructive_rules keeping_private_names
+port_proof List.compareLex.eq_def by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof List.compareLex.eq_2 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof List.compareLex.eq_3 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof List.compareLex_nil_left_eq_eq by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof List.compareLex_nil_right_eq_eq by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof List.compare_cons_cons by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof List.compare_cons_nil by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof List.compare_nil_cons by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof List.compare_nil_left_eq_eq by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof List.compare_nil_nil by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof List.compare_nil_right_eq_eq by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof List.isGE_compareLex_nil_left by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof List.isGE_compareLex_nil_right by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof List.isGE_compare_nil_left by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof List.isGE_compare_nil_right by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof List.isLE_compareLex_nil_right by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof List.isLE_compare_nil_left by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof List.isLE_compare_nil_right by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Ord.ctorIdx with_native_code keeping_private_names with_pinned_visibility
+port_private_declaration Ord.ext.match_1 by_constructive_rules keeping_private_names
+port_proof Ord.ext by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Ord.ext_iff by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition compareOn with_native_code keeping_private_names with_pinned_visibility
+port_definition lexOrd with_native_code keeping_private_names with_pinned_visibility
+port_definition Ord.lex with_native_code keeping_private_names with_pinned_visibility
+port_definition Ord.lex' with_native_code keeping_private_names with_pinned_visibility
+port_definition Ord.noConfusionType with_native_code keeping_private_names with_pinned_visibility
+port_definition Ord.noConfusion with_native_code keeping_private_names with_pinned_visibility
+port_definition Ord.mk.noConfusion with_native_code keeping_private_names with_pinned_visibility
+port_definition Ord.on with_native_code keeping_private_names with_pinned_visibility
+port_definition beqOfOrd with_native_code keeping_private_names with_pinned_visibility
+port_definition Ord.toBEq with_native_code keeping_private_names with_pinned_visibility
+port_definition leOfOrd with_native_code keeping_private_names with_pinned_visibility
+port_definition Ord.toLE with_native_code keeping_private_names with_pinned_visibility
+port_definition ltOfOrd with_native_code keeping_private_names with_pinned_visibility
+port_definition Ord.toLT with_native_code keeping_private_names with_pinned_visibility
+port_definition Ordering.ctorElimType with_native_code keeping_private_names with_pinned_visibility
+port_definition Ordering.ctorElim with_native_code keeping_private_names with_pinned_visibility
+port_definition Ordering.eq.elim with_native_code keeping_private_names with_pinned_visibility
+port_proof Ordering.eq.sizeOf_spec by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Ordering.eq_beq_gt by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Ordering.eq_beq_lt by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Ordering.gt.elim with_native_code keeping_private_names with_pinned_visibility
+port_proof Ordering.gt.sizeOf_spec by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Ordering.gt_beq_eq by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Ordering.gt_beq_lt by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Ordering.instAssociativeThen by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Ordering.instDecidableExistsOfDecidablePred._proof_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Ordering.instDecidableExistsOfDecidablePred with_native_code keeping_private_names with_pinned_visibility
+port_proof Ordering.instDecidableForallOfDecidablePred._proof_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Ordering.instDecidableForallOfDecidablePred with_native_code keeping_private_names with_pinned_visibility
+port_proof Ordering.instIdempotentOpThen by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Ordering.instLawfulIdentityThenEq by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Ordering.isEq_eq_beq_eq by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Ordering.isGE_eq_not_beq_lt by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Ordering.isGT_eq_beq_gt by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Ordering.isLE_eq_not_beq_gt by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Ordering.isLT_eq_beq_lt by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Ordering.isNe_eq_not_beq_eq by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Ordering.lt.elim with_native_code keeping_private_names with_pinned_visibility
+port_proof Ordering.lt.sizeOf_spec by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Ordering.lt_beq_eq by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Ordering.lt_beq_gt by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof Ordering.then.eq_2 from OmegaChecks.InitPort.Alternatives.Compare by_constructive_rules keeping_private_names
+port_definition compareOfLessAndBEq with_native_code keeping_private_names with_pinned_visibility
+port_proof compareOfLessAndEq.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof compareOfLessAndEq_eq_lt by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof compareOfLessAndEq_eq_gt_of_lt_iff_not_gt_and_ne by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof compareOfLessAndEq_eq_gt by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition instDecidableRelLe with_native_code keeping_private_names with_pinned_visibility
+port_definition instInhabitedOrdering.default with_native_code keeping_private_names with_pinned_visibility
+port_definition instInhabitedOrdering with_native_code keeping_private_names with_pinned_visibility
+port_definition instOrdBool._sparseCasesOn_2 with_native_code keeping_private_names with_pinned_visibility
+port_definition instOrdBool._sparseCasesOn_1 with_native_code keeping_private_names with_pinned_visibility
+port_definition instOrdBool.match_1 with_native_code keeping_private_names with_pinned_visibility
+port_definition instOrdBool with_native_code keeping_private_names with_pinned_visibility
+port_definition instOrdOption.match_1 with_native_code keeping_private_names with_pinned_visibility
+port_definition instOrdOption with_native_code keeping_private_names with_pinned_visibility
+port_definition instOrdOrdering with_native_code keeping_private_names with_pinned_visibility
+
+attribute [instance] Omega.Ordering._sizeOf_inst
+attribute [instance] Omega.instInhabitedOrdering
+attribute [instance] Omega.instDecidableEqOrdering
+attribute [instance] Omega.Ordering.instDecidableForallOfDecidablePred
+attribute [instance] Omega.Ordering.instDecidableExistsOfDecidablePred
+attribute [instance] Omega.Ordering.instAssociativeThen
+attribute [instance] Omega.Ordering.instIdempotentOpThen
+attribute [instance] Omega.Ordering.instLawfulIdentityThenEq
+attribute [instance] Omega.instOrdNat
+attribute [instance] Omega.instOrdInt
+attribute [instance] Omega.instOrdBool
+attribute [instance] Omega.instOrdFin
+attribute [instance] Omega.instOrdChar
+attribute [instance] Omega.instOrdBitVec
+attribute [instance] Omega.instOrdOption
+attribute [instance] Omega.instOrdOrdering
+attribute [instance] Omega.List.instOrd
+attribute [instance] Omega.instDecidableRelLe
+
+port_direct_simp_rules
+
+port_defeq_tags
+
+port_grind_pattern Ordering.lt.sizeOf_spec
+port_grind_pattern Ordering.eq.sizeOf_spec
+port_grind_pattern Ordering.gt.sizeOf_spec

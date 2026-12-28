@@ -60,6 +60,7 @@ use std::process::{ExitStatus, Output};
 #[cfg(test)]
 thread_local! {
     static CALLS: RefCell<Vec<Vec<String>>> = const { RefCell::new(Vec::new()) };
+    static INPUTS: RefCell<Vec<(Option<PathBuf>, Option<String>)>> = const { RefCell::new(Vec::new()) };
     static RESULTS: RefCell<std::collections::VecDeque<Result<Output>>> = const { RefCell::new(std::collections::VecDeque::new()) };
 }
 
@@ -72,6 +73,12 @@ pub fn mock(call: &Call) -> Result<Output> {
             .map(|a| a.to_string_lossy().to_string()),
     );
     CALLS.with_borrow_mut(|c| c.push(args));
+    let lean_path = call
+        .command
+        .get_envs()
+        .find(|(k, _)| *k == "LEAN_PATH")
+        .and_then(|(_, v)| v.map(PathBuf::from));
+    INPUTS.with_borrow_mut(|c| c.push((lean_path, call.stdin.clone())));
     RESULTS.with_borrow_mut(|r| r.pop_front().expect("unexpected external command"))
 }
 #[cfg(test)]
@@ -1024,7 +1031,8 @@ fn tsv_preserves_declaration_identity_dependency_paths_and_conflicts() -> Result
         row(
             "Init.B",
             "f",
-            json!({"publicReductionBoundary":["wrapper","inner"],"officialReductionMechanism":"kernel"}),
+            json!({"publicReductionBoundary":["wrapper","inner"],"officialReductionMechanism":"kernel",
+                "publicLiftCoherencePath":"Omega.liftWitness","strictPatternSelectorConsequence":["selector.a"]}),
         ),
         row("Init.A", "f", json!({})),
         row("Init.B", "other", json!({})),
@@ -1052,8 +1060,24 @@ fn tsv_preserves_declaration_identity_dependency_paths_and_conflicts() -> Result
     );
     assert!(gaps.contains("other -> missing\tdependency missing from candidate inventory"));
     assert!(gaps.contains("dependency cycle through recursive"));
+    let header: Vec<_> = gaps.lines().next().unwrap().split('\t').collect();
+    let fields: Vec<_> = gaps
+        .lines()
+        .find(|l| l.starts_with("Init.B\tf\t"))
+        .unwrap()
+        .split('\t')
+        .collect();
+    for (key, expected) in [
+        ("publicLiftCoherencePath", "Omega.liftWitness"),
+        ("strictPatternSelectorConsequence", r#""[""selector.a""]""#),
+    ] {
+        assert_eq!(
+            fields[header.iter().position(|s| *s == key).unwrap()],
+            expected
+        );
+    }
     for line in gaps.lines() {
-        assert_eq!(line.split('\t').count(), 50);
+        assert_eq!(line.split('\t').count(), 58);
     }
     assert!(
         fs::read_to_string(tmp.path().join("init-public-reductions.tsv"))?
@@ -1103,5 +1127,422 @@ fn report_workload() -> Result<()> {
             elapsed.as_micros()
         );
     }
+    Ok(())
+}
+
+#[test]
+fn conditional_selector_requires_the_live_proof_but_leaves_the_prototype_open() {
+    let model = "String.Slice.Pattern.Model.matchAt?";
+    let target = "OmegaChecks.InitInventory.StringPatterns.WeakExcludedMiddle";
+    let proof = "Omega.OmegaChecks.InitInventory.StringPatterns.weakExcludedMiddleOfForwardFailure";
+    let evidence = json!([model, target, proof]);
+    let r = row(
+        "Init.Data.String.Lemmas.Pattern.Basic",
+        &format!("{model}_eq_none_iff"),
+        json!({"logicalConsequence":target,"strictPatternSelectorConsequence": evidence}),
+    );
+    let v = certified(r, "PatternSelectorConsequences", evidence);
+    assert_cert(&v, "PatternSelectorConsequences", 1);
+    let mut bad = v;
+    bad["declarations"][0]["logicalConsequence"] = json!("Classical.em");
+    assert!(check(&bad).is_err());
+}
+
+#[test]
+fn take_decision_is_not_an_unconditional_reduction() {
+    let decision = "Classical.propDecidable";
+    let target = "OmegaChecks.InitBoundaries.TakeFiniteness.RelationDecision";
+    let proof = "OmegaChecks.InitBoundaries.TakeFiniteness.decideRelation";
+    let r = row(
+        "Init.Data.Iterators.Combinators.Monadic.Take",
+        "Std.Iterators.Types.Take.Rel.eq_1",
+        json!({"formationArgument":decision,"logicalConsequence":target,"logicalConsequenceWitness":proof,"requiredBehavior":"decide finiteness"}),
+    );
+    let mut v = certified(r, "FormationArguments", json!([decision, target, proof]));
+    assert_cert(&v, "FormationArguments", 1);
+    let weaker = json!("OmegaChecks.InitBoundaries.TakeFiniteness.oppositeFiniteTags");
+    v["certifiedFormationArguments"][0][4] = weaker.clone();
+    v["declarations"][0]["logicalConsequenceWitness"] = weaker;
+    assert!(check(&v).is_err());
+}
+
+#[test]
+fn finite_search_notes_do_not_hide_the_checked_reformulation() {
+    let r = row(
+        "Init.Data.Iterators.Consumers.Access",
+        "Std.Iter.atIdxSlow?",
+        json!({"matchingNameAndModule":true,"originalTypeChecked":false,"finiteConsumerTypeChecked":true,
+        "originalTypeGap":"missing type dependencies: Omega.Std.Iter.atIdxSlow?. The finite-iterator reformulation checks in both public kernels. With the default search loop supplied as an argument, the complete statement is well-typed"}),
+    );
+    assert_cert(
+        &certified(r, "FiniteConsumerTypes", json!([])),
+        "FiniteConsumerTypes",
+        0,
+    );
+}
+
+#[test]
+fn public_lifts_bind_the_correct_operator_kind_and_model() {
+    let ring = "Init.Grind.Ring.Envelope";
+    let cancellation =
+        "OmegaChecks.InitBoundaries.RepresentativeQuotient.refuteEnvelopeCancellation";
+    let projection = "OmegaChecks.InitBoundaries.EnvelopeProjection.refuteProjection";
+    for (name, kind, model) in [
+        ("Lean.Grind.Ring.OfSemiring.add", "definition", cancellation),
+        (
+            "Lean.Grind.Ring.OfSemiring.add_comm",
+            "theorem",
+            cancellation,
+        ),
+        (
+            "Lean.Grind.CommRing.OfCommSemiring.instSubQ",
+            "definition",
+            projection,
+        ),
+    ] {
+        let r = row(
+            ring,
+            name,
+            json!({"kind":kind,"publicQuotientLift":"Quot.lift",
+            "pinnedLiftCoherenceRefuter":model,"representativeRefuter":model}),
+        );
+        let d = certified(r, "RepresentativeRefutations", json!([name, model]));
+        assert_cert(&d, "RepresentativeRefutations", 0);
+        assert_eq!(check(&d).unwrap().totals["certifiedExceptions"], 1);
+        for (field, value) in [
+            (
+                "kind",
+                json!(if kind == "theorem" {
+                    "definition"
+                } else {
+                    "theorem"
+                }),
+            ),
+            ("unsafe", json!(true)),
+            ("publicQuotientLift", json!("Quot.ind")),
+            ("pinnedLiftCoherenceRefuter", Value::Null),
+        ] {
+            let mut bad = d.clone();
+            bad["declarations"][0][field] = value;
+            assert!(check(&bad).is_err(), "{name} {field}");
+        }
+    }
+    let r = row(
+        "Init.Core",
+        "Quotient.pliftOn",
+        json!({"kind":"definition","publicLiftCoherencePath":"Quotient.sound"}),
+    );
+    let mut d = certified(r, "PublicLiftPaths", json!(["Quotient.sound"]));
+    assert_cert(&d, "PublicLiftPaths", 0);
+    d["declarations"][0]["publicLiftCoherencePath"] = json!("Quot.sound");
+    d["certifiedPublicLiftPaths"][0][2] = json!("Quot.sound");
+    assert!(check(&d).is_err());
+}
+
+#[test]
+fn native_factory_and_safe_cast_require_their_own_premises() {
+    let factory = row(
+        "Init.ShareCommon",
+        "ShareCommon.StateFactory.get",
+        json!({"kind":"definition",
+        "unsafe":true,"kernelReductionAxiom":"lcProof","logicalConsequence":"False",
+        "logicalConsequenceWitness":"OmegaChecks.InitBoundaries.FactoryCarriers.noGetCast",
+        "matchingNameAndModule":true,"checkedFactoryRead":true,"strictNativeSignature":true,"strictUnsafe":true}),
+    );
+    let d = data(vec![factory]);
+    assert_eq!(check(&d).unwrap().totals["callableAtOriginalType"], 1);
+    for key in [
+        "checkedFactoryRead",
+        "strictNativeSignature",
+        "strictUnsafe",
+        "originalTypeChecked",
+    ] {
+        let mut bad = d.clone();
+        bad["declarations"][0][key] = json!(false);
+        assert!(check(&bad).is_err());
+    }
+    let mut d = data(vec![row(
+        "Init.Prelude",
+        "unsafeCast",
+        json!({"kind":"definition","unsafe":true,
+        "impliesAxiom":"sorryAx","reductionWitness":"sorryAxFromUnsafeCast","kernelReductionAxiom":"lcProof",
+        "safeCastRefuter":"OmegaChecks.InitBoundaries.noSafeCastAtProp"}),
+    )]);
+    assert_eq!(check(&d).unwrap().reductions, 1);
+    d["declarations"][0]["safeCastRefuter"] = json!("wrong");
+    assert!(check(&d).is_err());
+}
+
+#[test]
+fn flat_order_empty_read_and_semiring_refutation_are_exceptions() {
+    let proof = "OmegaChecks.InitBoundaries.RepresentativeQuotient.refuteEnvelopeCancellation";
+    let cases = [
+        (
+            "FlatOrderIndices",
+            row(
+                "Init.Internal.Order.MonadTail",
+                "Lean.Order.instMonadTailExcept",
+                json!({"kind":"definition","publicFlatOrderIndexImplies":"Classical.choice"}),
+            ),
+            json!(["Classical.choice"]),
+        ),
+        (
+            "EmptyReadMajors",
+            row(
+                "Init.Data.ByteArray.Basic",
+                "ByteArray.forInUnsafe.loop",
+                json!({"kind":"definition",
+            "unsafe":true,"kernelReductionAxiom":"lcProof","logicalConsequence":"False","publicEmptyReadMajor":"False",
+            "logicalConsequenceWitness":"OmegaChecks.InitBoundaries.ByteArrayReads.noForInBound"}),
+            ),
+            json!(["False"]),
+        ),
+        (
+            "SemiringEquations",
+            row(
+                "Init.Grind.Ring.CommSemiringAdapter",
+                "Lean.Grind.CommRing.Expr.denoteSAsRing.eq_6",
+                json!({"matchingNameAndModule":true,"originalTypeChecked":false,"semiringEquationRefuter":proof,
+            "originalTypeGap":"missing type dependencies: Omega.Lean.Grind.Ring.OfSemiring.ofSemiring"}),
+            ),
+            json!(["OmegaChecks.InitPort.SemiringImage.powImage", proof]),
+        ),
+    ];
+    for (key, r, fields) in cases {
+        let d = certified(r, key, fields);
+        assert_cert(&d, key, 0);
+        let totals = check(&d).unwrap().totals;
+        assert_eq!(totals["callableAtOriginalType"], 0);
+        assert_eq!(totals["certifiedExceptions"], 1);
+    }
+}
+
+#[test]
+fn exact_boolean_projection_does_not_admit_neighboring_conditionals() {
+    let gap = "missing type dependencies: Omega.Classical.decidable_of_decidable_not. A definitionally equal reformulation checks in the public kernels.";
+    for (name, valid) in [
+        ("Classical.decide_not", true),
+        ("Classical.ite_not", false),
+        ("Classical.dite_not", false),
+    ] {
+        let r = row(
+            "Init.Classical",
+            name,
+            json!({"matchingNameAndModule":true,"originalTypeChecked":false,
+            "originalTypeGap":gap,"publicProjectionTypeChecked":true}),
+        );
+        let mut d = certified(r, "ProjectionTypes", json!([]));
+        assert_eq!(check(&d).is_ok(), valid);
+        d["declarations"][0]["originalTypeGap"] =
+            json!(gap.replace("decidable_of_decidable_not", "propDecidable"));
+        assert!(check(&d).is_err());
+    }
+    assert!(!consumers::strict_consequence(
+        true, true, true, false, false
+    ));
+    assert!(!consumers::strict_consequence(
+        true, false, true, true, false
+    ));
+    assert!(consumers::strict_consequence(true, false, true, true, true));
+}
+
+#[test]
+fn generated_displays_and_iterator_use_exact_interfaces() -> Result<()> {
+    let mut inv = build::Inventory::new();
+    for (owner, names) in [
+        (
+            "Init.Data.Array.Perm",
+            "Array.Perm Array.Perm.refl Array.Perm.symm Array.instTransPerm Array.«term_~_»",
+        ),
+        (
+            "Init.Data.BitVec.Basic",
+            "BitVec.unexpandBitVecOfNat BitVec.unexpandBitVecOfNatLt",
+        ),
+        ("Init.Data.Iterators.Combinators.Take", "Std.Iter.take"),
+        (
+            "Init.Data.Iterators.Combinators.Monadic.Take",
+            "Std.Iterators.Types.Take.instIterator",
+        ),
+        (
+            "Init.Data.String.Lemmas.Iterate",
+            "String.Slice.forIn_eq_forIn_chars String.forIn_eq_forIn_chars",
+        ),
+    ] {
+        for name in names.split_whitespace() {
+            inv.insert(
+                (owner.into(), name.into()),
+                ("existing".into(), String::new()),
+            );
+        }
+    }
+    let tmp = tempfile::tempdir()?;
+    fs::write(
+        tmp.path().join("IteratorTakeConsumer.lean"),
+        "module\npublic import OmegaInit.Control.Id\n",
+    )?;
+    for hosted in [false, true] {
+        let ty = if hosted { "Omega.BitVec" } else { "BitVec" };
+        response(0, &format!("7#3 : {ty} 3\n0#'⋯ : {ty} 1\n"));
+        response(0, "xs ~ ys : Prop\nxs.Perm ys : Prop\n");
+        response(1, "error: expected token");
+        if hosted {
+            response(0, "");
+            response(0, "");
+        }
+        response(0, "");
+        build::clients(tmp.path(), tmp.path(), tmp.path(), &inv, hosted, false)?;
+        INPUTS.with_borrow_mut(|inputs| {
+            assert!(
+                inputs
+                    .iter()
+                    .all(|(path, _)| path.as_deref() == Some(tmp.path()))
+            );
+            let negative = inputs[2].1.as_ref().unwrap();
+            assert!(negative.contains("xs ~ xs") && !negative.contains("open scoped"));
+            if hosted {
+                let prefix = inputs[4].1.as_ref().unwrap();
+                assert!(prefix.starts_with("module\npublic import OmegaInit.Control.Id\n"));
+                for example in ["0 5 = 0", "2 5 = 7", "6 3 = 3"] {
+                    assert!(prefix.contains(&format!("sumPrefix {example} := rfl")));
+                }
+            }
+            inputs.clear();
+        });
+        CALLS.with_borrow_mut(|calls| {
+            assert!(calls[0][1].ends_with("BitVecLiterals.lean"));
+            assert!(calls[1][1].ends_with("ArrayPermutation.lean"));
+            assert_eq!(calls[2][1], "--stdin");
+            assert_eq!(
+                calls
+                    .iter()
+                    .any(|c| c.last().unwrap().ends_with("IteratorTakeConsumer.lean")),
+                hosted
+            );
+            assert!(calls.last().unwrap()[1].ends_with("StringCharTraversal.lean"));
+            calls.clear();
+        });
+    }
+    response(0, "7#3 : Nat\n");
+    assert!(build::clients(tmp.path(), tmp.path(), tmp.path(), &inv, false, false).is_err());
+    response(0, "7#3 : BitVec 3\n0#'⋯ : BitVec 1\n");
+    response(0, "xs ~ ys : Prop\nxs.Perm ys : Prop\n");
+    response(0, "");
+    assert!(build::clients(tmp.path(), tmp.path(), tmp.path(), &inv, false, false).is_err());
+    assert!(!build::take_client(true, true, false));
+    let sym = "lp_omegamath___private_OmegaInit_Dynamic_0__Omega_TypeName_typeNameImpl";
+    let source = format!("LEAN_EXPORT lean_obj_res {sym}(lean_obj_arg x) {{");
+    assert_eq!(
+        native::native_entry(
+            &source,
+            "__private_OmegaInit_Dynamic_0__Omega_TypeName_typeNameImpl"
+        )?,
+        sym
+    );
+    assert!(native::native_entry(&source, "Omega_TypeName_mk").is_err());
+    Ok(())
+}
+
+#[test]
+fn native_selection_requires_bridge_and_object_after_successful_children() -> Result<()> {
+    let graph = omega_audit::Graph::from([("OmegaInit.Dynamic".into(), Set::new())]);
+    let inv = ["TypeName.mk", "TypeName.typeName"]
+        .map(|name| {
+            (
+                ("Init.Dynamic".into(), name.into()),
+                ("existing".into(), String::new()),
+            )
+        })
+        .into();
+    for with_source in [false, true] {
+        let tmp = tempfile::tempdir()?;
+        if with_source {
+            fs::write(tmp.path().join("type-name.c"), "/* generated adapter */")?;
+            response(0, "");
+        }
+        response(0, "");
+        let err = native::compile(tmp.path(), tmp.path(), &graph, &[], &inv)
+            .unwrap_err()
+            .to_string();
+        assert!(
+            err.contains("Init.Dynamic") && err.contains("TypeName"),
+            "{err}"
+        );
+        assert!(
+            err.contains(if with_source {
+                "type-name.o"
+            } else {
+                "type-name.c"
+            }),
+            "{err}"
+        );
+        CALLS.with_borrow_mut(|calls| {
+            assert_eq!(calls.len(), if with_source { 2 } else { 1 });
+            assert!(calls[0].iter().any(|s| s.ends_with("TypeNameNative.lean")));
+            if with_source {
+                assert_eq!(calls[1][0], "leanc");
+            }
+            calls.clear();
+        });
+    }
+    Ok(())
+}
+
+#[test]
+fn strict_producer_cannot_omit_pattern_rows_or_turn_supplied_orders_into_facts() -> Result<()> {
+    let tmp = tempfile::tempdir()?;
+    let lib = tmp.path().join("lib");
+    fs::create_dir(&lib)?;
+    fs::write(lib.join("OmegaInit.olean"), "")?;
+    let owner = "Init.Internal.Order.Basic";
+    let name = "Lean.Order.instMonoBindReaderT";
+    let order = "Lean.Order.instPartialOrderReaderT";
+    let proof = "Omega.OmegaChecks.InitBoundaries.TransformerBindOrder.suppliedReader";
+    let inv = build::Inventory::new();
+    for (expected, values) in [
+        (true, json!([owner, name, "funext", proof, order])),
+        (false, json!([owner, name, "funext", proof])),
+        (
+            false,
+            json!([
+                owner,
+                name,
+                "funext",
+                proof,
+                "Lean.Order.instPartialOrderStateT"
+            ]),
+        ),
+        (false, json!([owner, name, "funext", "other", order])),
+    ] {
+        let mut rows = [row(
+            owner,
+            name,
+            json!({"logicalConsequence":"funext",
+        "logicalConsequenceWitness":"OmegaChecks.InitBoundaries.TransformerBindOrder.pinnedReader"}),
+        )];
+        write_json(
+            &tmp.path().join("strict-function-extensionality.json"),
+            json!([values]),
+        )?;
+        response(0, "");
+        let result = consumers::strict(&lib, tmp.path(), &inv, &mut rows);
+        assert_eq!(result.is_ok(), expected);
+        if expected {
+            assert_eq!(
+                rows[0]["strictOrderParameterizedConsequence"]["parameter"],
+                order
+            );
+            assert!(rows[0]["strictLogicalConsequence"].is_null());
+        }
+    }
+    let module = module(&lib, "OmegaInit.Data.String.Lemmas.Pattern.Basic", "olean");
+    fs::create_dir_all(module.parent().unwrap())?;
+    fs::write(module, "")?;
+    write_json(
+        &tmp.path().join("StringLongestCheck.json"),
+        json!({"selectors":[],"statements":[]}),
+    )?;
+    response(0, "");
+    response(0, "");
+    assert!(consumers::strict(&lib, tmp.path(), &inv, &mut []).is_err());
     Ok(())
 }

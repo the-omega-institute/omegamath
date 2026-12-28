@@ -307,22 +307,27 @@
     [
       "OmegaMathlib.Logic.Function.Defs",
       "notation \"$$$\" => True",
-      "parser"
+      "no elaboration correspondence for public parser"
     ],
     [
       "OmegaInit.Core",
       "notation \"$$$\" => True",
-      "parser"
+      "no elaboration correspondence for public parser"
     ],
     [
       "OmegaInit.Core",
       "public instance Omega.extraNat : Inhabited Nat := ⟨Nat.zero⟩",
-      "instance"
+      "no elaboration correspondence for public instance"
+    ],
+    [
+      "OmegaMathlib.Logic.Function.Defs",
+      "@[deprecated \"use True.intro\" (since := \"1\")] public theorem Omega.oldIntro : True := True.intro",
+      "no elaboration correspondence for public environment extension"
     ],
     [
       "OmegaInit.Core",
       "@[deprecated \"use True.intro\" (since := \"1\")] public theorem Omega.oldIntro : True := True.intro",
-      "environment extension"
+      "deprecations differ in OmegaInit.Core"
     ]
   ],
   "pred": "module\nprelude\n@[expose] public section\nset_option genCtorIdx false\ninductive Nat where\n  | zero\n  | succ (n : Nat)\n@[no_expose] noncomputable def Nat.pred : Nat → Nat := Nat.rec Nat.zero (fun n _ => n)\nnamespace Omega\nexport _root_ (Nat)\nend Omega\nnamespace Omega.Nat\nexport _root_.Nat (zero succ rec pred)\nend Omega.Nat\n",

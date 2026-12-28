@@ -137,7 +137,7 @@ pub fn enabled(row: &Value, k: &str) -> bool {
     }
 }
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary fdc59b28f17084c4e1c372bfa1610ec981e965be779041ac9063d9ffa3b81925 Interpret Lean type-gap diagnostics for required_candidate
+// verus-boundary 398bc4b5c8edaaab6ac847c72caa4ff05b8b813e4cfd201d313bad97df232ffe Interpret Lean type-gap diagnostics for required_candidate
 pub fn candidate(row: &Value, category: &str) -> bool {
     let gap = string(row, "originalTypeGap");
     let owner = string(row, "module");
@@ -145,7 +145,11 @@ pub fn candidate(row: &Value, category: &str) -> bool {
         "projection" => {
             row["kind"] == "theorem"
                 && gap.ends_with(DETAIL)
-                && (matches!(owner, RING | IMAGE)
+                && (projection_site(
+                    owner,
+                    string(row, "name"),
+                    gap.strip_suffix(DETAIL).unwrap_or_default(),
+                ) || matches!(owner, RING | IMAGE)
                     || owner == ORDER
                         && gap
                             .split(". ")
@@ -158,7 +162,14 @@ pub fn candidate(row: &Value, category: &str) -> bool {
                 && (slice(owner) && gap.contains("The upstream public interface hides")
                     || owner == MODULE && gap.contains("Public reduction of the pinned statement"))
         }
-        _ => gap.ends_with(". The finite-iterator reformulation checks in both public kernels."),
+        "finite" => gap.split_once(". ").is_some_and(|(_, note)| {
+            note.starts_with("The finite-iterator reformulation checks in both public kernels.")
+        }),
+        "pattern" => {
+            row["kind"] == "theorem"
+                && gap.contains("The exported upstream model has no visible body.")
+        }
+        _ => false,
     };
     required_candidate(
         row["matchingNameAndModule"] == true,
@@ -167,11 +178,12 @@ pub fn candidate(row: &Value, category: &str) -> bool {
     )
 }
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary 29b2448b6b2e0bbab09a20279550c4cd3b382ec514491311151d7cf3d6bb5803 Match pinned Lean slice module identifiers from inventory text
+// verus-boundary 6b0fdae280f4f96d6b732c9a97341f486eb406ffd5f2a0d2096fbe17ffd3823c Match pinned Lean slice module identifiers from inventory text
 fn slice(owner: &str) -> bool {
     matches!(
         owner,
-        "Init.Data.Slice.Array.Lemmas"
+        "Init.Data.Array.Sort.Lemmas"
+            | "Init.Data.Slice.Array.Lemmas"
             | "Init.Data.Slice.List.Lemmas"
             | "Init.Data.Slice.InternalLemmas"
             | "Init.Data.Slice.Lemmas"
@@ -199,11 +211,7 @@ pub const COUNTS: [(&str, &str); 6] = [
     ("ModuleBodyTypes", "moduleBodyTypesChecked"),
 ];
 #[cfg(not(verus_keep_ghost))]
-pub const CHECKS: [&str; 18] = [
-    "ChoiceEndpoints",
-    "FormationArguments",
-    "TransportPaths",
-    "RepresentativeRefutations",
+pub const LIVE_CHECKS: [&str; 14] = [
     "ImportAllOriginalTypes",
     "OrderTypeDependencies",
     "ChoiceTypeDependencies",
@@ -220,12 +228,13 @@ pub const CHECKS: [&str; 18] = [
     "ModuleBodyTypes",
 ];
 #[cfg(not(verus_keep_ghost))]
-pub const ANNOTATIONS: [&str; 15] = [
+pub const ANNOTATIONS: [&str; 16] = [
     "importAllOriginalTypeChecked",
     "originalTypeOrderDependencies",
     "originalTypeChoiceDependency",
     "originalTypeEnvelopeInstance",
     "semiringImageEquation",
+    "semiringEquationRefuter",
     "specifiedChoiceOperand",
     "specifiedChoiceObservation",
     "quotientOrderFormation",
@@ -289,10 +298,22 @@ fn validate_order(owner: &str, name: &str, args: &[&str]) -> Result<()> {
 }
 
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary 4d1fe83ff1d89bed5f180b9c6173021b23aeef40f2f3564e30c8c7ec465ecad6 Validate the pinned schema and witness strings of 18 compiler certificate streams
+// verus-boundary bd12ec1a16d05ebd6a385199daaf98c0c6dc9f51d14409556b29ea697c4c5159 Validate the pinned schema and witness strings of 18 compiler certificate streams
 pub fn annotations(data: &Value) -> Result<Map<Site, Value>> {
     let mut result: Map<Site, Value> = Map::new();
-    for kind in CHECKS {
+    for kind in [
+        "ChoiceEndpoints",
+        "FormationArguments",
+        "TransportPaths",
+        "RepresentativeRefutations",
+        "PublicLiftPaths",
+        "EmptyReadMajors",
+        "FlatOrderIndices",
+        "PatternSelectorConsequences",
+    ]
+    .into_iter()
+    .chain(LIVE_CHECKS)
+    {
         let key = format!("certified{kind}");
         let Some(rows) = data.get(&key) else { continue };
         for raw in rows.as_array().context("expected list of certificates")? {
@@ -320,6 +341,36 @@ pub fn annotations(data: &Value) -> Result<Map<Site, Value>> {
                 ("ChoiceEndpoints", [a, b]) => mark("endpoint", json!([a, b]))?,
                 ("FormationArguments", [a, b, c]) => mark("formation", json!([a, b, c]))?,
                 ("TransportPaths", [a]) => mark("transport", json!(a))?,
+                ("PublicLiftPaths", [path]) => mark("publicLiftCoherencePath", json!(path))?,
+                ("EmptyReadMajors", [target]) => mark("publicEmptyReadMajor", json!(target))?,
+                ("FlatOrderIndices", [target]) => {
+                    mark("publicFlatOrderIndexImplies", json!(target))?
+                }
+                ("PatternSelectorConsequences", [selector, target, proof]) => {
+                    let direction = match *selector {
+                        "String.Slice.Pattern.Model.matchAt?" => "Forward",
+                        "String.Slice.Pattern.Model.revMatchAt?" => "Backward",
+                        _ => bail!("unknown pattern selector for {owner}/{name}"),
+                    };
+                    let success = name == format!("{selector}_eq_some_iff");
+                    let prefix = "OmegaChecks.InitInventory.StringPatterns.";
+                    let expected = if success {
+                        format!("Omega.{prefix}excludedMiddleOf{direction}Result")
+                    } else {
+                        format!("Omega.{prefix}weakExcludedMiddleOf{direction}Failure")
+                    };
+                    ensure!(
+                        pattern_certificate(
+                            owner,
+                            success,
+                            name == format!("{selector}_eq_none_iff"),
+                            target,
+                            *proof == expected
+                        ),
+                        "invalid pattern selector consequence for {owner}/{name}"
+                    );
+                    mark("strictPatternSelectorConsequence", json!(values))?;
+                }
                 ("RepresentativeRefutations", [a, b]) => mark("refutation", json!([a, b]))?,
                 ("ImportAllOriginalTypes", [a, b]) => {
                     ensure!([*a, *b] == TOKENS, "wrong Promise tokens");
@@ -391,7 +442,7 @@ pub fn annotations(data: &Value) -> Result<Map<Site, Value>> {
                         json!(instance),
                     )?;
                 }
-                ("SemiringEquations", [proof]) => {
+                ("SemiringEquations", [proof, rest @ ..]) => {
                     let expected =
                         match name.strip_prefix("Lean.Grind.CommRing.Expr.denoteSAsRing.") {
                             Some("eq_4") => "addImage",
@@ -405,7 +456,12 @@ pub fn annotations(data: &Value) -> Result<Map<Site, Value>> {
                             && *proof == format!("OmegaChecks.InitPort.SemiringImage.{expected}"),
                         "invalid semiring computation certificate"
                     );
-                    mark("semiringImageEquation", json!(proof))?;
+                    mark("semiring", json!(true))?;
+                    match rest {
+                        [] => mark("semiringImageEquation", json!(proof))?,
+                        [REFUTER] => mark("semiringEquationRefuter", json!(REFUTER))?,
+                        _ => bail!("invalid semiring computation refutation"),
+                    }
                 }
                 ("SpecifiedChoice", [operand, law, witness]) => {
                     let expected = match (owner, name) {
@@ -510,7 +566,11 @@ pub fn annotations(data: &Value) -> Result<Map<Site, Value>> {
                         (slice(owner) || owner == MODULE)
                             && (matches!(*mode, "ordinary" | "all")
                                 || *mode == "with-collect"
-                                    && owner == "Init.Data.Slice.Array.Lemmas"),
+                                    && matches!(
+                                        owner,
+                                        "Init.Data.Slice.Array.Lemmas"
+                                            | "Init.Data.Array.Sort.Lemmas"
+                                    )),
                         "invalid module-body conversion certificate"
                     );
                     mark("moduleBodyStrictImport", json!(mode))?;
@@ -535,7 +595,7 @@ pub fn annotations(data: &Value) -> Result<Map<Site, Value>> {
     Ok(result)
 }
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary 11787286b0cbf72205e15db0bb10b33b05818647a69d41cac82fa689072ec7b6 Read Lean type, safety and witness fields for runtime_compatible
+// verus-boundary a2bae90ff5e7ce29cbf0632561ec453cd84df399a71ce093cdbf91e8e30fdafb Read Lean type, safety and witness fields for runtime_compatible
 fn validate_boundary(r: &Value, e: &Value, o: &str, n: &str, port: bool) -> Result<()> {
     let kind = string(r, "kind");
     let axiom = kind == "axiom";
@@ -551,6 +611,13 @@ fn validate_boundary(r: &Value, e: &Value, o: &str, n: &str, port: bool) -> Resu
     let consequence = string(r, "logicalConsequence");
     let proof = string(r, "logicalConsequenceWitness");
     let path = string(r, "transportPathType");
+    let pattern = &e["strictPatternSelectorConsequence"];
+    ensure!(
+        r["strictPatternSelectorConsequence"] == *pattern
+            && (pattern.is_null()
+                || kind == "theorem" && safe && r["logicalConsequence"] == pattern[1]),
+        "inconsistent strict pattern selector consequence"
+    );
     ensure!(witness == !target.is_empty(), "incomplete axiom reduction");
     ensure!(
         strict == enabled(r, "strictImpliesAxiom")
@@ -578,15 +645,91 @@ fn validate_boundary(r: &Value, e: &Value, o: &str, n: &str, port: bool) -> Resu
         ),
         _ => None,
     };
+    let factory = port && o == "Init.ShareCommon" && n == "ShareCommon.StateFactory.get";
     if let Some(valid) = kernel {
         ensure!(
-            valid && r["kernelReductionAxiom"] == "lcProof" && !port && !axiom && unsafe_site,
+            valid
+                && r["kernelReductionAxiom"] == "lcProof"
+                && (!port || factory)
+                && !axiom
+                && unsafe_site,
             "invalid pinned reduction boundary"
         );
     } else {
         ensure!(
             !enabled(r, "kernelReductionAxiom"),
             "unexpected kernel reduction axiom"
+        );
+    }
+    ensure!(
+        r.get("checkedFactoryRead")
+            .map_or(Some(false), Value::as_bool)
+            == Some(factory)
+            && (!factory
+                || valid_factory(
+                    kind,
+                    r["strictUnsafe"] == true,
+                    r["strictNativeSignature"] == true,
+                    r["originalTypeChecked"] == true,
+                    r["partial"] == false,
+                    r["strictPartial"] == false
+                )),
+        "uncertified native factory reader"
+    );
+    ensure!(
+        r["safeCastRefuter"].is_null()
+            || o == "Init.Prelude"
+                && n == "unsafeCast"
+                && kind == "definition"
+                && r["partial"] == false
+                && r["safeCastRefuter"] == "OmegaChecks.InitBoundaries.noSafeCastAtProp",
+        "invalid safe cast refutation"
+    );
+    ensure!(
+        r["publicEmptyReadMajor"] == e["publicEmptyReadMajor"]
+            && (e["publicEmptyReadMajor"].is_null()
+                || e["publicEmptyReadMajor"] == "False"
+                    && o == "Init.Data.ByteArray.Basic"
+                    && matches!(
+                        n,
+                        "ByteArray.forInUnsafe.loop" | "ByteArray.foldlMUnsafe.fold"
+                    )
+                    && kind == "definition"
+                    && r["partial"] == false
+                    && !strict
+                    && !port),
+        "uncertified empty-read major premise"
+    );
+    ensure!(
+        r["publicFlatOrderIndexImplies"] == e["publicFlatOrderIndexImplies"],
+        "uncertified public flat order index"
+    );
+    if !e["publicFlatOrderIndexImplies"].is_null() {
+        let expected = match (o, n) {
+            (ORDER, "Lean.Order.instMonoBindEST" | "Lean.Order.instMonoBindEIO") => "theorem",
+            (ORDER, "Lean.Order.instCCPOESTOfNonempty" | "Lean.Order.instCCPOEIOOfNonempty")
+            | (
+                "Init.Internal.Order.MonadTail",
+                "Lean.Order.instCCPOSTOfNonempty"
+                | "Lean.Order.instMonadTailId"
+                | "Lean.Order.instMonadTailExcept"
+                | "Lean.Order.instMonadTailST"
+                | "Lean.Order.instMonadTailBaseIO"
+                | "Lean.Order.instMonadTailESTOfNonempty"
+                | "Lean.Order.instMonadTailEIOOfNonempty",
+            ) => "definition",
+            _ => bail!("unknown flat order index"),
+        };
+        ensure!(
+            e["publicFlatOrderIndexImplies"] == "Classical.choice"
+                && kind == expected
+                && safe
+                && !port
+                && !witness
+                && !strict
+                && r["originalTypeChecked"] == false
+                && r["originalTypeGap"].is_null(),
+            "invalid flat order index"
         );
     }
     let plain = !port && !witness && !strict && !runtime;
@@ -630,6 +773,10 @@ fn validate_boundary(r: &Value, e: &Value, o: &str, n: &str, port: bool) -> Resu
             "inconsistent statement formation argument"
         );
         let valid = match (o, n) {
+            (
+                "Init.Data.Iterators.Combinators.Monadic.Take",
+                "Std.Iterators.Types.Take.Rel.eq_1",
+            ) => take_decision(argument, consequence, proof),
             ("Init.Core", "Quot.liftIndepPr1") => {
                 argument == "Quot.indepCoherent" && consequence == "Quot.sound"
             }
@@ -668,6 +815,26 @@ fn validate_boundary(r: &Value, e: &Value, o: &str, n: &str, port: bool) -> Resu
         ensure!(valid, "incorrect formation argument");
     }
     ensure!(
+        r["publicLiftCoherencePath"] == e["publicLiftCoherencePath"],
+        "uncertified public lift coherence"
+    );
+    if !e["publicLiftCoherencePath"].is_null() {
+        let (carrier, operation) = n.split_once('.').context("invalid public lift")?;
+        ensure!(
+            o == "Init.Core"
+                && matches!(carrier, "Quot" | "Quotient")
+                && (matches!(operation, "pliftOn" | "recOnSubsingleton")
+                    || n == "Quotient.recOnSubsingleton₂")
+                && e["publicLiftCoherencePath"] == format!("{carrier}.sound")
+                && kind == "definition"
+                && safe
+                && plain
+                && !endpoint
+                && argument.is_empty(),
+            "invalid public lift coherence"
+        );
+    }
+    ensure!(
         r["transportPathType"] == e["transport"],
         "uncertified transport path"
     );
@@ -686,11 +853,64 @@ fn validate_boundary(r: &Value, e: &Value, o: &str, n: &str, port: bool) -> Resu
         );
     }
     let refuter = string(r, "representativeRefuter");
+    let public_lift = !r["publicQuotientLift"].is_null();
+    if public_lift {
+        let projection = matches!(
+            n,
+            "Lean.Grind.CommRing.OfCommSemiring.instNegQ"
+                | "Lean.Grind.CommRing.OfCommSemiring.instSubQ"
+        );
+        let op = n.strip_prefix(RING_PREFIX);
+        let operation = matches!(
+            op,
+            Some(".add" | ".sub" | ".mul" | ".neg" | ".npow" | ".nsmul" | ".zsmul")
+        );
+        let equation = matches!(
+            op,
+            Some(
+                ".add_assoc"
+                    | ".add_comm"
+                    | ".add_zero"
+                    | ".intCast_neg"
+                    | ".left_distrib"
+                    | ".mul_assoc"
+                    | ".mul_one"
+                    | ".neg_zsmul"
+                    | ".one_mul"
+                    | ".pow_succ"
+                    | ".right_distrib"
+                    | ".sub_eq_add_neg"
+                    | ".zsmul.eq_1"
+            )
+        ) || n == "Lean.Grind.CommRing.OfCommSemiring.mul_comm";
+        ensure!(
+            public_quotient_lift(
+                o,
+                kind,
+                projection,
+                operation,
+                equation,
+                refuter,
+                r["pinnedLiftCoherenceRefuter"] == refuter,
+                r["publicQuotientLift"] == "Quot.lift"
+            ) && path.is_empty(),
+            "invalid public quotient lift"
+        );
+    }
     ensure!(
         refuter.is_empty() == !enabled(e, "refutation"),
         "uncertified representative quotient counterexample"
     );
-    if !refuter.is_empty() {
+    if public_lift {
+        ensure!(
+            e["refutation"] == json!([n, refuter])
+                && safe
+                && plain
+                && !endpoint
+                && argument.is_empty(),
+            "inconsistent public quotient lift refutation"
+        );
+    } else if !refuter.is_empty() {
         let target = if path.is_empty() { n } else { path };
         let (lemma, expected) = match (o, target) {
             ("Init.Core", "Quotient.sound") => (
@@ -820,7 +1040,7 @@ fn validate_boundary(r: &Value, e: &Value, o: &str, n: &str, port: bool) -> Resu
     Ok(())
 }
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary d769d26e6436d6769a3b266f0e9ba63b900f6d0324f47d1f35a472407eba32de Match raw compiler signatures and evidence names for safe_alternative
+// verus-boundary f801ebc0598a186d17d2061cbd518317e653673204134206176420bdc25d9470 Match raw compiler signatures and evidence names for safe_alternative
 fn validate_type(r: &Value, e: &Value, o: &str, n: &str, port: bool) -> Result<()> {
     for key in ANNOTATIONS {
         let ok = if key.ends_with("Checked") {
@@ -903,6 +1123,7 @@ fn validate_type(r: &Value, e: &Value, o: &str, n: &str, port: bool) -> Result<(
     }
     for (field, target) in [
         ("semiringImageEquation", RING_INSTANCE),
+        ("semiringEquationRefuter", RING_INSTANCE),
         (
             "originalTypeEnvelopeOrderInstance",
             string(e, "originalTypeEnvelopeOrderInstance"),
@@ -1019,7 +1240,7 @@ pub struct Checked {
     pub totals: Value,
 }
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary 10f17134453e7c3c8566600ca9d5e78cc323edcb434a05e82b442455ab618573 Join compiler JSON records to certificates and compute totals using classify and validate_counts
+// verus-boundary ca49d73adab4ab29758b7123bc87f85ae22faf1975b95f6f7f3a164063bb01fb Join compiler JSON records to certificates and compute totals using classify and validate_counts
 pub fn check(data: &Value) -> Result<Checked> {
     let modules = data["modules"]
         .as_array()
@@ -1085,6 +1306,7 @@ pub fn check(data: &Value) -> Result<Checked> {
         }
         let exception = if port {
             alternate
+                || enabled(&e, "semiringEquationRefuter")
                 || enabled(&e, "originalTypeChoiceDependency")
                 || enabled(&e, "originalTypeEnvelopeInstance")
                 || enabled(&e, "originalTypeEnvelopeOrderInstance")
@@ -1093,7 +1315,9 @@ pub fn check(data: &Value) -> Result<Checked> {
                 "specifiedChoiceOperand",
                 "originalTypeChoiceDependency",
                 "endpoint",
-                "formation",
+                "publicFlatOrderIndexImplies",
+                "publicEmptyReadMajor",
+                "publicLiftCoherencePath",
                 "refutation",
                 "quotientOrderFormation",
                 "quotientRingFormation",
@@ -1102,12 +1326,13 @@ pub fn check(data: &Value) -> Result<Checked> {
             .iter()
             .any(|k| enabled(&e, k))
                 || e["transport"] == "Quot.sound"
+                || formation_exception(o, n, enabled(&e, "formation"))
         };
         match policy::classify(
             port,
             axiom,
             enabled(r, "reductionWitness") || enabled(r, "strictSelectionWitness"),
-            enabled(r, "unsafe"),
+            enabled(r, "unsafe") && !enabled(r, "safeCastRefuter"),
             exception,
             v5,
             original,
@@ -1211,5 +1436,71 @@ pub fn certified_order(name_allowed: bool, expected_witnesses: bool) -> (ok: boo
     ensures ok == (name_allowed && expected_witnesses),
 {
     name_allowed && expected_witnesses
+}
+}
+
+verus! {
+pub fn projection_site(owner: &str, name: &str, gap: &str) -> (selected: bool)
+    ensures selected == ((owner@ == "Init.Classical"@ && name@ == "Classical.decide_not"@ &&
+        gap@ == "missing type dependencies: Omega.Classical.decidable_of_decidable_not"@)
+        || (owner@ == "Init.Data.String.Lemmas.Iterate"@ && name@ == "String.Slice.forIn_eq_forIn_chars"@)),
+{
+    (owner == "Init.Classical" && name == "Classical.decide_not" &&
+        gap == "missing type dependencies: Omega.Classical.decidable_of_decidable_not")
+        || (owner == "Init.Data.String.Lemmas.Iterate" && name == "String.Slice.forIn_eq_forIn_chars")
+}
+
+pub fn pattern_certificate(owner: &str, success: bool, failure: bool,
+    target: &str, proof_matches: bool) -> (ok: bool)
+    ensures ok == (owner@ == "Init.Data.String.Lemmas.Pattern.Basic"@ && proof_matches &&
+        ((success && !failure && target@ == "Classical.em"@) ||
+        (!success && failure && target@ == "OmegaChecks.InitInventory.StringPatterns.WeakExcludedMiddle"@))),
+{
+    owner == "Init.Data.String.Lemmas.Pattern.Basic" && proof_matches &&
+        ((success && !failure && target == "Classical.em") ||
+        (!success && failure && target == "OmegaChecks.InitInventory.StringPatterns.WeakExcludedMiddle"))
+}
+
+pub fn take_decision(argument: &str, target: &str, witness: &str) -> (valid: bool)
+    ensures valid == (argument@ == "Classical.propDecidable"@ &&
+        target@ == "OmegaChecks.InitBoundaries.TakeFiniteness.RelationDecision"@ &&
+        witness@ == "OmegaChecks.InitBoundaries.TakeFiniteness.decideRelation"@),
+{
+    argument == "Classical.propDecidable" &&
+        target == "OmegaChecks.InitBoundaries.TakeFiniteness.RelationDecision" &&
+        witness == "OmegaChecks.InitBoundaries.TakeFiniteness.decideRelation"
+}
+
+// Deciding whether Take is finite concerns a premise, not the existence of a closed term.
+pub fn formation_exception(owner: &str, name: &str, certified: bool) -> (settled: bool)
+    ensures settled == (certified && !(owner@ == "Init.Data.Iterators.Combinators.Monadic.Take"@
+        && name@ == "Std.Iterators.Types.Take.Rel.eq_1"@)),
+{
+    certified && !(owner == "Init.Data.Iterators.Combinators.Monadic.Take"
+        && name == "Std.Iterators.Types.Take.Rel.eq_1")
+}
+
+pub fn valid_factory(kind: &str, strict_unsafe: bool, native: bool, original: bool,
+    total: bool, strict_total: bool) -> (valid: bool)
+    ensures valid == (kind@ == "definition"@ && strict_unsafe && native && original && total && strict_total),
+{
+    kind == "definition" && strict_unsafe && native && original && total && strict_total
+}
+
+pub fn public_quotient_lift(owner: &str, kind: &str, projection: bool, operation: bool,
+    equation: bool, refuter: &str, pinned: bool, lift: bool) -> (ok: bool)
+    ensures ok == (owner@ == "Init.Grind.Ring.Envelope"@ && pinned && lift &&
+        ((projection && kind@ == "definition"@ &&
+            refuter@ == "OmegaChecks.InitBoundaries.EnvelopeProjection.refuteProjection"@) ||
+        (!projection && ((operation && kind@ == "definition"@) || (equation && kind@ == "theorem"@)) &&
+            refuter@ == "OmegaChecks.InitBoundaries.RepresentativeQuotient.refuteEnvelopeCancellation"@))),
+{
+    owner == "Init.Grind.Ring.Envelope" && pinned && lift &&
+        if projection {
+            kind == "definition" && refuter == "OmegaChecks.InitBoundaries.EnvelopeProjection.refuteProjection"
+        } else {
+            ((operation && kind == "definition") || (equation && kind == "theorem")) &&
+                refuter == "OmegaChecks.InitBoundaries.RepresentativeQuotient.refuteEnvelopeCancellation"
+        }
 }
 }

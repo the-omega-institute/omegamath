@@ -62,9 +62,21 @@ public unsafe def writeCode (lib : System.FilePath) (mod : Name) (compiled : Env
   let paths := #[path, path.addExtension "server", path.addExtension "private"]
   let levels := #[OLeanLevel.exported, .server, .private]
   let old ← readModuleDataParts paths
+  let data := old.map (·.1)
+  let fullNames := NameSet.ofList data[2]!.constNames.toList
+  let publicNames := NameSet.ofList data[0]!.constNames.toList
+  -- Full imports already index private kernel declarations. Ordinary imports also
+  -- use the full IR for macros and must retain genuine native extern bindings.
+  let preservePrivate (before after : ModuleData) := Id.run do
+    let existing := NameSet.ofList before.extraConstNames.toList
+    let extras := after.extraConstNames.filter fun n =>
+      !isPrivateName n || !fullNames.contains n || publicNames.contains n ||
+        existing.contains n || isExtern compiled n
+    return {after with extraConstNames := extras}
   let mut parts := #[]
   for (previous, _) in old, file in paths, level in levels do
-    parts := parts.push (file, ← merge previous (← mkModuleData compiled level) selected computable)
+    let updated ← merge previous (← mkModuleData compiled level) selected computable
+    parts := parts.push (file, if level == .private then updated else preservePrivate previous updated)
   saveModuleDataParts mod parts
   let ir := path.withExtension "ir"
   let sig := ir.addExtension "sig"
@@ -72,7 +84,8 @@ public unsafe def writeCode (lib : System.FilePath) (mod : Name) (compiled : Env
   let news := #[← mkModuleData compiled .exported, Lean.mkIRData compiled]
   let mut irParts := #[]
   for (previous, _) in old, file in #[sig, ir], fresh in news do
-    irParts := irParts.push (file, ← merge previous fresh selected computable)
+    let updated ← merge previous fresh selected computable
+    irParts := irParts.push (file, preservePrivate previous updated)
   saveModuleDataParts (mod ++ `ir) irParts
 
 public def compile (env : Environment) (work : CoreM Unit) : IO Environment := do
@@ -88,6 +101,29 @@ public def compileLayouts (env : Environment) (name : Name) : IO Environment := 
     if name == `Omega.String then OmegaChecks.InitCompiler.prepareStringLayout
     (← compileDeclsRef.get) #[name] {}
     if name == `Omega.String then OmegaChecks.InitCompiler.finishStringLayout
+
+public structure TextOp where
+  name : Name
+  symbol : String
+  pinned : String
+  args : Array (IR.IRType × Bool)
+  result : IR.IRType
+
+public def TextOp.strictResult (op : TextOp) : IR.IRType :=
+  if op.result == .uint8 then .uint8 else .tobject
+
+/-- The pinned string primitives used by the strict pretty printer. -/
+public def formatStringOps : List TextOp := [
+    ⟨`String.Internal.contains, "omega_string_contains", "lean_string_contains", #[(.object, false), (.uint32, false)], .uint8⟩,
+    ⟨`String.Internal.pushn, "omega_string_pushn", "lean_string_pushn",
+      #[(.object, false), (.uint32, false), (.tobject, false)], .object⟩,
+    ⟨`String.Internal.posOf, "omega_string_pos_of", "lean_string_posof", #[(.object, false), (.uint32, false)], .tobject⟩,
+    ⟨`String.Internal.offsetOfPos, "omega_string_offset_of_pos", "lean_string_offsetofpos",
+      #[(.object, false), (.tobject, false)], .tobject⟩,
+    ⟨`String.Internal.atEnd, "omega_string_at_end", "lean_string_utf8_at_end",
+      #[(.object, true), (.tobject, true)], .uint8⟩,
+    ⟨`String.Internal.next, "omega_string_internal_next", "lean_string_utf8_next",
+      #[(.object, true), (.tobject, true)], .tobject⟩]
 
 public def verify (env : Environment) (n : Name) (args : Array (IR.IRType × Bool))
     (ret : IR.IRType) (symbol : String) : IO Unit := do
@@ -174,5 +210,26 @@ public def emitBridge (compiled : Environment) (owner : Name) (runtime : Option 
     | some file => pure <| c ++ "\n" ++ (← IO.FS.readFile file)
     | none => pure c
   IO.FS.writeFile output source
+
+public def seededBridgeArgs (args : List String) :
+    IO (System.FilePath × System.FilePath × Option (System.FilePath × System.FilePath)) := do
+  match args with
+  | [lib, output] => return (lib, output, none)
+  | [lib, output, seed, supplement] => return (lib, output, some (seed, supplement))
+  | _ => throw <| IO.userError "expected strict library, C output, and optionally a seed library and mixed C output"
+
+/-- Emit a standalone bridge and the additional entries needed alongside a source seed. -/
+public def emitSeededBridge (compiled : Environment) (owner : Name) (runtime : Option System.FilePath)
+    (output : System.FilePath) (mixed : Option (System.FilePath × System.FilePath))
+    (imports : Array Import := #[]) : IO Unit := do
+  emitBridge compiled owner runtime output imports
+  if let some (seed, destination) := mixed then
+    searchPathRef.set [seed]
+    let source ← importModules #[{module := owner, importAll := true}] {}
+    -- The seed and the adapter can compile the same root with different boxed helpers.
+    let supplement := impureExt.modifyState compiled fun decls =>
+      decls.foldl (init := decls) fun kept name _ =>
+        if (IR.findEnvDecl source name).isSome then kept.erase name else kept
+    emitBridge supplement owner runtime destination imports
 
 end OmegaChecks.InitPort.NativeState

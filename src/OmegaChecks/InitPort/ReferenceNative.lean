@@ -36,7 +36,8 @@ private def operations := #[`Omega.ST.pure, `Omega.ST.bind, `Omega.EST.pure, `Om
 
 private def referenceWrappers := #[`Omega.ST.Prim.Ref.modifyUnsafe, `Omega.ST.mkRef, `Omega.ST.Ref.put, `Omega.ST.Ref.swap, `Omega.ST.Ref.set, `Omega.ST.Ref.modify, `Omega.ST.Ref.ptrEq]
 
-public unsafe def install (lib output : System.FilePath) (interpreter : Bool) : IO Unit := do
+public unsafe def install (lib output : System.FilePath) (interpreter : Bool)
+    (mixed : Option (System.FilePath × System.FilePath)) : IO Unit := do
   let original ← importModules #[{module := `Init.System.ST}] {}
   verify original `Void.mk #[(.erased, false), (.tobject, false)] .void "lean_void_mk"
   verify original `ST.Prim.mkRef #[(.erased, false), (.erased, false), (.tobject, false), (.void, false)]
@@ -132,11 +133,12 @@ public unsafe def install (lib output : System.FilePath) (interpreter : Bool) : 
       let some idx := publicEnv.getModuleIdx? owner | throw <| IO.userError s!"missing {owner}"
       unless (impureSigExt.getModuleEntries publicEnv idx).any (·.name == modifyUnsafe) do
         throw <| IO.userError s!"missing exported native signature for {modifyUnsafe}"
-    emitBridge compiled owner "src/OmegaChecks/InitPort/reference_runtime.c" output
+    emitSeededBridge compiled owner "src/OmegaChecks/InitPort/reference_runtime.c" output mixed
 
 end ReferenceNative
 
 public unsafe def main (args : List String) : IO Unit := do
   let (interpreter, args) := if args.head? == some "--interpreter" then (true, args.drop 1) else (false, args)
-  let [lib, output] := args | throw <| IO.userError "expected strict library and native C output"
-  ReferenceNative.install lib output interpreter
+  let (lib, output, mixed) ← seededBridgeArgs args
+  if interpreter && mixed.isSome then throw <| IO.userError "mixed native output requires compiled code"
+  ReferenceNative.install lib output interpreter mixed

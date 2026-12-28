@@ -156,6 +156,90 @@ public def certifyTransportPath (official : Environment) (source : ConstantInfo)
     discard <| ofExceptKernelException (Kernel.check clean {} pathType)
     unless Kernel.isDefEqGuarded clean {} soundType pathType do throwError "incomplete path type"
 
+/-- Project the index of a packed dependent result. -/
+private theorem packIndex {α : Sort u} {motive : α → Sort v} {x y : PSigma motive}
+    (same : x = y) : x.1 = y.1 := congrArg PSigma.fst same
+
+private theorem emptyOptionUnique : Subsingleton (Option Empty) where
+  allEq x y := by
+    cases x with
+    | none => cases y with
+              | none => rfl
+              | some z => exact z.elim
+    | some z => exact z.elim
+
+private def rawLiftSample {α : Sort u} {r : α → α → Prop} (q : Quot r) : Bool :=
+  q.pliftOn (fun _ _ => false) (fun _ _ _ _ _ => rfl)
+private def rawSubsingletonSample {α : Sort u} {r : α → α → Prop} (q : Quot r) : Option Empty :=
+  q.recOnSubsingleton (motive := fun _ => Option Empty) (h := fun _ => emptyOptionUnique) (fun _ => none)
+private def setoidLiftSample {α : Sort u} {s : Setoid α} (q : Quotient s) : Bool :=
+  q.pliftOn (fun _ _ => false) (fun _ _ _ _ _ => rfl)
+private def setoidSubsingletonSample {α : Sort u} {s : Setoid α} (q : Quotient s) : Option Empty :=
+  q.recOnSubsingleton (motive := fun _ => Option Empty) (h := fun _ => emptyOptionUnique) (fun _ => none)
+private def binarySubsingletonSample {α : Sort u} {s : Setoid α} (q : Quotient s) : Option Empty :=
+  Quotient.recOnSubsingleton₂ (motive := fun _ _ => Option Empty) (s := fun _ _ => emptyOptionUnique) q q (fun _ _ => none)
+
+public def publicPackedSample? (owner name : Lean.Name) : Option Lean.Name := do
+  guard (owner == `Init.Core)
+  [(``Quot.pliftOn, ``rawLiftSample), (``Quot.recOnSubsingleton, ``rawSubsingletonSample),
+    (``Quotient.pliftOn, ``setoidLiftSample), (``Quotient.recOnSubsingleton, ``setoidSubsingletonSample),
+    (``Quotient.recOnSubsingleton₂, ``binarySubsingletonSample)].lookup name
+
+open Lean Meta in
+/-- Check the primitive lift beneath the payload projection in the public neutral reduction.
+Projecting its required pair coherence gives the complete quotient soundness law. -/
+public def certifyPackedReduction (visible official witnesses : Environment)
+    (source : ConstantInfo) (sample : Name) : IO Name := do
+  let some exposed := visible.find? source.name | throw <| IO.userError "missing public quotient eliminator"
+  unless visible.getModuleIdxFor? source.name == visible.getModuleIdx? `Init.Core &&
+      exposed.isDefinition && exposed.type.equal source.type &&
+      publicPackedSample? `Init.Core source.name == some sample do
+    throw <| IO.userError s!"wrong public quotient eliminator {source.name}"
+  let sound := if source.name.getPrefix == `Quot then ``Quot.sound else ``Quotient.sound
+  let some law := official.find? sound | throw <| IO.userError s!"missing {sound}"
+  let some exampleDecl := witnesses.find? sample | throw <| IO.userError s!"missing sample for {source.name}"
+  let clean ← replayBoundaryDependencies official witnesses [``packIndex]
+  let some lemma := clean.find? ``packIndex | throw <| IO.userError "missing axiom-free pair projection"
+  let test : MetaM Unit := do
+    let u := Level.param `u
+    let value := exampleDecl.instantiateValueLevelParams! [u]
+    let owner := witnesses.getModuleIdxFor? sample
+    let value ← deltaExpand value (fun n => isPrivateName n && witnesses.getModuleIdxFor? n == owner) (allowOpaque := true)
+    let soundType := law.type.instantiateLevelParams law.levelParams [u]
+    forallTelescope soundType fun params goal => do
+      let #[α, rel, a, b, hab] := params | throwError "unexpected soundness parameters"
+      let some (quot, _, _) := goal.eq? | throwError "expected quotient equality"
+      withLocalDeclD `q quot fun q => do
+        let call := value.beta #[α,rel,q]
+        let ctx ← getLCtx
+        unless call.getAppFn.isConstOf source.name do throwError "wrong sample application"
+        let result ← ofExceptKernelException (Kernel.check visible ctx call)
+        let nf ← ofExceptKernelException (Kernel.whnf visible ctx call)
+        unless nf.getAppFn.isConstOf ``Eq.rec && nf.getAppNumArgs ≥ 6 && nf.getAppArgs[4]! == q do
+          throwError "expected transport to the neutral quotient input"
+        let payload := nf.getAppArgs[3]!
+        unless payload.isAppOfArity ``PSigma.snd 3 do throwError "missing packed payload"
+        let packed := payload.appArg!
+        unless packed.isAppOfArity ``Quot.lift 6 && packed.appArg! == q &&
+            nf.getAppArgs[1]!.isAppOfArity ``PSigma.fst 3 && nf.getAppArgs[1]!.appArg!.equal packed do
+          throwError "the public transport does not index its primitive quotient lift"
+        let branch := if source.name.getString! == "pliftOn" then mkConst ``Bool.false else
+          mkApp (mkConst ``Option.none [.zero]) (mkConst ``Empty)
+        let branchType ← ofExceptKernelException (Kernel.check visible ctx branch)
+        unless Kernel.isDefEqGuarded visible ctx result branchType do throwError "wrong sample result type"
+        if Kernel.isDefEqGuarded visible ctx call branch then throwError "the open reduction discarded its lift"
+        let partialLift := packed.appFn!.appFn!
+        let binder ← ofExceptKernelException (Kernel.check visible ctx partialLift)
+        let .forallE _ required _ _ ← ofExceptKernelException (Kernel.whnf visible ctx binder)
+          | throwError "missing primitive coherence binder"
+        withLocalDeclD `coherent required fun coherent => do
+          let path ← mkAppM lemma.name #[mkApp3 coherent a b hab]
+          let inferred ← ofExceptKernelException (Kernel.check witnesses (← getLCtx) path)
+          unless Kernel.isDefEqGuarded witnesses (← getLCtx) inferred goal do
+            throwError "pair coherence did not imply the complete soundness conclusion"
+  test.run'.toIO' {fileName := "<public dependent quotient reduction>", fileMap := default} {env := witnesses}
+  return sound
+
 end OmegaChecks.InitBoundaries.HeterogeneousQuotient
 
 namespace OmegaChecks.InitBoundaries.QuotientFibers
@@ -264,6 +348,36 @@ public theorem exactOfDecidable {α : Sort u} {s : Setoid α} [d : ∀ a b, Deci
   change decide (s.r a a) = decide (s.r a b) at h'
   exact of_decide_eq_true (h'.symm.trans (decide_eq_true (s.iseqv.refl a)))
 
+/-- A relation represented by equality of observations reflects class equality at the
+original carrier universe, including when equality of the observations has no decider. -/
+public theorem exactOfClassMap {α : Sort u} {β : Sort v} {s : Setoid α} (observe : α → β)
+    (invariant : ∀ {x y}, s.r x y → observe x = observe y) {a b : α}
+    (reflect : observe a = observe b → s.r a b) (h : Quotient.mk s a = Quotient.mk s b) : s.r a b :=
+  reflect (congrArg (Quotient.lift observe (fun _ _ rel => invariant rel)) h)
+
+/-- The quotient of propositions by logical equivalence. -/
+public def iffSetoid : Setoid Prop := ⟨Iff, ⟨fun _ => Iff.rfl, Iff.symm, Iff.trans⟩⟩
+
+/-- It suffices to recognize the class of True in one fixed small quotient, given
+soundness only for that quotient. The argument applies at every carrier universe. -/
+public theorem exactOfTruthReflection
+    (sound : ∀ {p q : Prop}, (p ↔ q) → Quotient.mk iffSetoid p = Quotient.mk iffSetoid q)
+    (reflect : ∀ p : Prop, Quotient.mk iffSetoid True = Quotient.mk iffSetoid p → p) :
+    type_of% @Quotient.exact.{u} := by
+  intro α s a b h
+  apply exactOfClassMap (fun x => Quotient.mk iffSetoid (s.r a x)) _ _ h
+  · intro x y xy
+    exact sound ⟨fun ax => s.iseqv.trans ax xy, fun ay => s.iseqv.trans ay (s.iseqv.symm xy)⟩
+  · intro eq
+    have start : Quotient.mk iffSetoid True = Quotient.mk iffSetoid (s.r a a) :=
+      sound ⟨fun _ => s.iseqv.refl a, fun _ => True.intro⟩
+    exact reflect _ (start.trans eq)
+
+/-- At universe one, recognizing True is also necessary. -/
+public theorem truthReflectionOfExact (exactClasses : type_of% @Quotient.exact.{1})
+    (p : Prop) (h : Quotient.mk iffSetoid True = Quotient.mk iffSetoid p) : p :=
+  (@exactClasses Prop iffSetoid True p h).mp True.intro
+
 /-- Restricted soundness suffices to realize the full decision interface. -/
 public def ofSound (sound : DecidableRelationSound.{u}) : type_of% @Quotient.decidableEq.{u} := by
   intro α s d x y
@@ -348,6 +462,13 @@ public theorem induction_mk {α : Sort u} {r : α → α → Prop} {p : carrier 
 public theorem lift_mk {α : Sort u} {r : α → α → Prop} {β : Sort v}
     (f : α → β) (h : ∀ a b, r a b → f a = f b) (a : α) : lift f h (point r a) = f a := rfl
 
+/-- Equality of two representative points eliminates to reflexivity of their setoid. -/
+public theorem exactOnRepresentatives {α : Sort u} {s : Setoid α} {a b : α}
+    (h : point s.r a = point s.r b) : s.r a b := by
+  change a = b at h
+  cases h
+  exact s.iseqv.refl a
+
 public theorem refuteSound
     (law : ∀ {α : Type} {s : Setoid α} {a b : α}, s.r a b → a = b) : False :=
   Bool.noConfusion (@law Bool (Setoid.trivial Bool) false true trivial)
@@ -392,6 +513,20 @@ private def interpret (official : Environment) (type : Expr) : Expr :=
     let (_, target) ← primitives.find? (·.1 == n)
     return mkConst target levels
 
+-- Compare both polymorphic types before specializing the carrier or the setoid.
+run_cmd
+  let env ← getEnv
+  let source ← getConstInfo ``Quotient.exact
+  let proof ← getConstInfo ``exactOnRepresentatives
+  let officialType := source.type.instantiateLevelParams source.levelParams (proof.levelParams.map Level.param)
+  let representativeType := interpret env officialType
+  unless Kernel.isDefEqGuarded env {} representativeType proof.type do
+    throwError "unexpected representative interpretation of Quotient.exact"
+  if Kernel.isDefEqGuarded env {} officialType proof.type then
+    throwError "the native quotient unexpectedly reduces to its representative type"
+  unless (← collectAxioms ``exactOnRepresentatives).isEmpty do
+    throwError "quotient exactness on representatives uses axioms"
+
 /-- Normalize the interpreted eliminator at a symbolic representative. Compare its branch
 and argument separately, since weak head reduction does not reduce arguments. -/
 private def checkComputation (env : Environment) (elim : ConstantInfo) : Meta.MetaM Unit := do
@@ -423,7 +558,8 @@ public def refuter? (owner name : Name) : Option Name := do
 /-- Check the interpreted primitive signatures and the Bool counterexample against
 the physical statement of the selected declaration. Replay every term of this
 argument in an environment that does not contain the quotient primitives. -/
-public def certify (official witnesses : Environment) (source : ConstantInfo) (refuter : Name) : IO Unit := do
+public def certify (official witnesses : Environment) (source : ConstantInfo) (refuter : Name)
+    (publicRingEnv? : Option Environment := none) : IO Unit := do
   let some proof := witnesses.find? refuter | throw <| IO.userError s!"missing {refuter}"
   let decision := source.name == ``Quotient.decidableEq
   let envelope := refuter == ``refuteEnvelopeCancellation
@@ -432,7 +568,7 @@ public def certify (official witnesses : Environment) (source : ConstantInfo) (r
     throw <| IO.userError s!"unexpected signature at {source.name}"
   let type := interpret official (source.type.instantiateLevelParams source.levelParams [.one])
   let expected ← if envelope then
-    EnvelopeCancellation.counterexample official witnesses source ``point
+    EnvelopeCancellation.counterexample official witnesses source ``point publicRingEnv?
   else if decision then do
     let some observation := witnesses.find? ``QuotientDecision.officialPositive
       | throw <| IO.userError "missing equality decision observation"
@@ -465,5 +601,13 @@ public def certify (official witnesses : Environment) (source : ConstantInfo) (r
     throw <| IO.userError s!"ill-formed counterexample for {source.name}"
   unless Kernel.isDefEqGuarded clean {} proof.type expected do
     throw <| IO.userError s!"counterexample has the wrong domain for {source.name}"
+
+/-- Check the primitive lift forced by public reduction on a neutral input and replay the
+representative-model refutation of its coherence. -/
+public def certifyPublicRingLift (visible official witnesses : Environment) (source : ConstantInfo) : IO Unit := do
+  unless EnvelopeCancellation.hasPublicRingLift `Init.Grind.Ring.Envelope source.name ||
+      EnvelopeCancellation.hasPublicRingLiftEquality `Init.Grind.Ring.Envelope source.name do
+    throw <| IO.userError s!"unexpected public ring operation {source.name}"
+  certify official witnesses source ``refuteEnvelopeCancellation (some visible)
 
 end OmegaChecks.InitBoundaries.RepresentativeQuotient

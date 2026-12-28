@@ -29,13 +29,14 @@ public theorem Lean.Grind.Field.inv_eq_zero_iff : type_of% @_root_.Lean.Grind.Fi
   constructor
   · intro h
     have e := congrArg Inv.inv h
-    rwa [Field.inv_inv, Field.inv_zero] at e
+    rwa [_root_.Lean.Grind.Field.inv_inv, Field.inv_zero] at e
   · rintro rfl
     exact Field.inv_zero
 
 public theorem Lean.Grind.Field.zero_eq_inv_iff : type_of% @_root_.Lean.Grind.Field.zero_eq_inv_iff := by
   intro α _ a
-  exact ⟨fun h => (Field.inv_eq_zero_iff.mp h.symm).symm, fun h => (Field.inv_eq_zero_iff.mpr h.symm).symm⟩
+  exact ⟨fun h => (_root_.Lean.Grind.Field.inv_eq_zero_iff.mp h.symm).symm,
+    fun h => (_root_.Lean.Grind.Field.inv_eq_zero_iff.mpr h.symm).symm⟩
 
 section
 attribute [local instance] Semiring.natCast Ring.intCast
@@ -107,16 +108,34 @@ public theorem Lean.Grind.OrderedRing.nonneg_intCast_of_nonneg :
 public theorem Lean.Grind.OrderedRing.neg_intCast_of_neg :
     type_of% @_root_.Lean.Grind.OrderedRing.neg_intCast_of_neg := by
   intro α _ _ _ _ _ _ x h
-  have pos := OrderedRing.pos_intCast_of_pos (R := α) (-x) (Int.neg_pos_of_neg h)
+  have pos := _root_.Lean.Grind.OrderedRing.pos_intCast_of_pos (R := α) (-x) (Int.neg_pos_of_neg h)
   rw [Ring.intCast_neg] at pos
   exact OrderedAdd.neg_pos_iff.mp pos
 
 public theorem Lean.Grind.OrderedRing.nonpos_intCast_of_nonpos :
     type_of% @_root_.Lean.Grind.OrderedRing.nonpos_intCast_of_nonpos := by
   intro α _ _ _ _ _ _ x h
-  have pos := OrderedRing.nonneg_intCast_of_nonneg (R := α) (-x) (Int.neg_nonneg_of_nonpos h)
+  have pos := _root_.Lean.Grind.OrderedRing.nonneg_intCast_of_nonneg (R := α) (-x) (Int.neg_nonneg_of_nonpos h)
   rw [Ring.intCast_neg] at pos
   exact OrderedAdd.neg_nonneg_iff.mp pos
+
+public theorem Lean.Grind.OrderedRing.le_of_intCast_le_intCast :
+    type_of% @_root_.Lean.Grind.OrderedRing.le_of_intCast_le_intCast := by
+  intro α ring le lt law pre ord a b h
+  apply Int.le_of_not_gt
+  intro gt
+  have sign := _root_.Lean.Grind.OrderedRing.neg_intCast_of_neg (R := α) (b - a) (Int.sub_neg_of_lt gt)
+  rw [Ring.intCast_sub] at sign
+  exact Preorder.not_ge_of_lt sign (OrderedAdd.sub_nonneg_iff.mpr h)
+
+public theorem Lean.Grind.OrderedRing.lt_of_intCast_lt_intCast :
+    type_of% @_root_.Lean.Grind.OrderedRing.lt_of_intCast_lt_intCast := by
+  intro α ring le lt law pre ord a b h
+  apply Int.lt_of_not_ge
+  intro ge
+  have sign := _root_.Lean.Grind.OrderedRing.nonpos_intCast_of_nonpos (R := α) (b - a) (Int.sub_nonpos_of_le ge)
+  rw [Ring.intCast_sub] at sign
+  exact Preorder.not_ge_of_lt (OrderedAdd.sub_pos_iff.mpr h) sign
 
 end
 
@@ -150,28 +169,29 @@ public theorem Lean.Grind.OrderedRing.sq_pos : type_of% @_root_.Lean.Grind.Order
     exact OrderedRing.mul_pos_of_neg_of_neg neg neg
 
 
-private theorem congruentNumerals {α : Type u} [Ring α] (p : Nat)
-    (criterion : ∀ t : Nat, OfNat.ofNat (α := α) t = 0 ↔ t % p = 0)
-    {x y : Nat} (le : y ≤ x) : OfNat.ofNat (α := α) x = OfNat.ofNat y ↔ x % p = y % p := by
-  have sub := (private_decl% _root_.Lean.Grind.IsCharP.mk'_aux) p le
-  have ofSub := (Ring.ofNat_sub (α := α) le).symm
-  exact AddCommGroup.sub_eq_zero_iff.symm.trans <|
-    (Iff.of_eq (congrArg (fun t : α => t = 0) ofSub)).trans <|
-    (criterion (x-y)).trans (sub.trans Nat.mod_eq_mod_iff.symm)
-
 set_option linter.defProp false in
 @[instance_reducible] public def Lean.Grind.IsCharP.mk' : type_of% @_root_.Lean.Grind.IsCharP.mk' := by
   intro p α ring criterion
+  have congruentNumerals {x y : Nat} (le : y ≤ x) :
+      OfNat.ofNat (α := α) x = OfNat.ofNat y ↔ x % p = y % p := by
+    have sub := (Ring.ofNat_sub (α := α) le).symm
+    have castMod : (x-y) % p = 0 ↔ (Int.ofNat x - Int.ofNat y) % Int.ofNat p = 0 := by
+      have diff : Int.ofNat (x-y) = Int.ofNat x - Int.ofNat y := Int.ofNat_sub le
+      exact Int.ofNat_eq_zero.symm.trans (Iff.of_eq (congrArg (fun z : Int => z % Int.ofNat p = 0) diff))
+    exact AddCommGroup.sub_eq_zero_iff.symm.trans <|
+      (Iff.of_eq (congrArg (fun t : α => t = 0) sub)).trans <|
+        (criterion (x-y)).trans (castMod.trans (_root_.Int.emod_eq_emod_iff_emod_sub_eq_zero.symm.trans Int.ofNat_inj))
+
   constructor
   intro x y
   cases Nat.le_total y x with
-  | inl le => exact congruentNumerals p criterion le
+  | inl le => exact congruentNumerals le
   | inr le =>
-    have h := congruentNumerals p criterion le
+    have h := congruentNumerals le
     exact ⟨fun e => (h.mp e.symm).symm, fun e => (h.mpr e.symm).symm⟩
 
 set_option linter.defProp false in
-@[instance_reducible] public def Lean.Grind.OrderedRing.instIsCharPOfNatNatOfLawfulOrderLT :
+public theorem Lean.Grind.OrderedRing.instIsCharPOfNatNatOfLawfulOrderLT :
     type_of% @_root_.Lean.Grind.OrderedRing.instIsCharPOfNatNatOfLawfulOrderLT := by
   intro α ring le lt law pre ord
   constructor
@@ -204,10 +224,10 @@ public theorem Lean.Grind.OrderedRing.mul_pos_iff : type_of% @_root_.Lean.Grind.
     | inl pa =>
       cases strictSign nb with
       | inl pb => exact .inl ⟨pa,pb⟩
-      | inr nb => exact False.elim (notNeg (OrderedRing.mul_neg_of_pos_of_neg pa nb))
+      | inr nb => exact False.elim (notNeg (_root_.Lean.Grind.OrderedRing.mul_neg_of_pos_of_neg pa nb))
     | inr na =>
       cases strictSign nb with
-      | inl pb => exact False.elim (notNeg (OrderedRing.mul_neg_of_neg_of_pos na pb))
+      | inl pb => exact False.elim (notNeg (_root_.Lean.Grind.OrderedRing.mul_neg_of_neg_of_pos na pb))
       | inr nb => exact .inr ⟨na,nb⟩
   · rintro (⟨pa,pb⟩ | ⟨na,nb⟩)
     · exact OrderedRing.mul_pos pa pb
@@ -232,13 +252,13 @@ public theorem Lean.Grind.Field.zpow_add_one : type_of% @_root_.Lean.Grind.Field
     rw [Field.zpow_neg, Field.zpow_natCast]
     have inv (j : Nat) : ((a ^ j)⁻¹ : α) = a⁻¹ ^ j := by
       apply Eq.symm
-      apply Field.eq_inv_of_mul_eq_one
+      apply _root_.Lean.Grind.Field.eq_inv_of_mul_eq_one
       exact (CommSemiring.mul_comm ..).trans (natPowerUnit a nz j)
     rw [inv, inv, Semiring.pow_succ, Semiring.mul_assoc, Field.inv_mul_cancel nz, Semiring.mul_one]
 
 public theorem Lean.Grind.Field.zpow_sub_one : type_of% @_root_.Lean.Grind.Field.zpow_sub_one := by
   intro α _ a nz n
-  have e := congrArg (fun t : α => t * a⁻¹) (Field.zpow_add_one nz (n-1))
+  have e := congrArg (fun t : α => t * a⁻¹) (_root_.Lean.Grind.Field.zpow_add_one nz (n-1))
   rw [Int.sub_add_cancel, Semiring.mul_assoc, Field.mul_inv_cancel nz, Semiring.mul_one] at e
   exact e.symm
 
@@ -267,7 +287,7 @@ public theorem Lean.Grind.Field.IsOrdered.inv_neg_iff :
   · exact forward
   · intro neg
     apply forward
-    rwa [Field.inv_inv]
+    rwa [_root_.Lean.Grind.Field.inv_inv]
 
 set_option linter.defProp false in
 @[instance_reducible] public def Lean.Grind.instIsCharPIntOfNatNat :

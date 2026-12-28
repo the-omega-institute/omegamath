@@ -12,6 +12,11 @@ public import OmegaInit.Core
 port_definition Function.curry with_native_code
 port_definition Function.uncurry with_native_code
 
+port_proof Function.curry_uncurry by_reflexivity
+port_proof Function.uncurry_curry by_reflexivity
+port_proof Function.uncurry_apply_pair by_reflexivity
+port_proof Function.curry_apply by_reflexivity
+
 namespace Omega.Function
 
 /-- Equal outputs of an injective function have equal inputs. -/
@@ -89,3 +94,12 @@ end Omega.Function
 
 port_proof Function.LeftInverse.eq_1 by_reflexivity
 port_proof Function.RightInverse.eq_1 by_reflexivity
+
+/- Function.LeftInverse.id and Function.RightInverse.id each imply dependent
+function extensionality. See funextFromLeftInverseId and funextFromRightInverseId
+in OmegaChecks.InitInventory.Extensionality.
+
+Function.Injective.exists_leftInverse and Function.Injective.leftInverse each
+give excluded middle by retracting the inclusion of {b : Bool // b = false ∨ p}
+into Bool. See EmbeddingRange.ofExists and EmbeddingRange.ofLeftInverse in
+OmegaChecks.InitInventory.Logic. -/

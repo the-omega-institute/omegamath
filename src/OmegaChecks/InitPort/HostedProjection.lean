@@ -2,6 +2,7 @@ import Lean
 import Lean.Replay
 import OmegaChecks.Interface
 import OmegaChecks.InitPort.HostedBitwise
+import OmegaChecks.InitCompiler.AutoParam
 
 /-! Share pinned physical roots with an ordinary Lean importer. -/
 
@@ -10,6 +11,12 @@ open Lean
 namespace OmegaChecks.HostedProjection
 
 private def parts (path : System.FilePath) := #[path, path.addExtension "server", path.addExtension "private"]
+
+private def frontends (names : Array Name) : Array Name :=
+  if names.contains `OmegaInit.Tactics then OmegaChecks.InitCompiler.AutoParam.hostedModules else #[]
+
+private def frontendParts (p : System.FilePath) :=
+  parts p ++ #[p.withExtension "ir", (p.withExtension "ir").addExtension "sig"]
 
 private def sameImplementation (ported pinned : ConstantInfo) : Bool := Id.run do
   unless ported.name == pinned.name && ported.levelParams == pinned.levelParams &&
@@ -63,10 +70,17 @@ private def relocate (moved : NameSet) (ci : ConstantInfo) : ConstantInfo := Id.
   | .recInfo v => return .recInfo {v with toConstantVal := base v.toConstantVal, rules := v.rules.map fun r => {r with rhs := term r.rhs}}
   | .quotInfo v => return .quotInfo {v with toConstantVal := base v.toConstantVal}
 
-private def digitProofName (n : Name) : Bool :=
-  [`Omega.Nat.bitwise.eq_def, `Omega.Nat.one_and_eq_mod_two, `Omega.Nat.testBit_bitwise,
-    `Omega.Nat.bitwise_lt_two_pow, `Omega.Nat.and_lt_two_pow].contains
-    ((privateToUserName? n).getD n)
+private def needsDigitTransport (ci : ConstantInfo) : Bool :=
+  let n := ci.name
+  -- The source library proves this bound on the isolated digit recursion. The
+  -- generated Init proof uses public testBit lemmas already valid in the hosted view.
+  if n == `Omega.Nat.and_le_left then
+    let stepsBound := mkPrivateNameCore `OmegaInit.Data.Nat.Bitwise.Lemmas `Omega.Nat.steps_and_le
+    (ci.value? (allowOpaque := true)).any fun value => value.getUsedConstantsAsSet.contains stepsBound
+  else
+    [`Omega.Nat.bitwise.eq_def, `Omega.Nat.one_and_eq_mod_two, `Omega.Nat.testBit_bitwise,
+     `Omega.Nat.bitwise_lt_two_pow, `Omega.Nat.and_lt_two_pow].contains
+      ((privateToUserName? n).getD n)
 
 /-- Transport first-order occurrences of the digit computation one at a time. The original
 proof uses the isolated division and remainder. Each substitution is an equality of naturals. -/
@@ -125,9 +139,56 @@ private def checkDigitComputation (source kernel : Environment) (moved : NameSet
   unless Kernel.isDefEqGuarded kernel {} inferred expected do
     throw <| IO.userError "hosted bitwise differs from the isolated digit computation"
 
-private def hostedConstant (env : Environment) (moved : NameSet) (certificate : Expr)
+private def standaloneSyntax (env : Environment) (name : Name) : Bool :=
+  env.getModuleIdxFor? name == env.getModuleIdx? `OmegaInit.Tactics &&
+    (OmegaChecks.InitCompiler.AutoParam.helperPrefix.isPrefixOf name ||
+      OmegaChecks.InitCompiler.AutoParam.carrierName name ||
+      OmegaChecks.InitCompiler.AutoParam.frontendRoots.contains name)
+
+/-- Move a proof about the isolated subtraction algorithm across its equation with native division. -/
+private def transportDivision (env : Environment) (moved : NameSet) (certificate : Expr)
+    (th : TheoremVal) : IO Expr := do
+  let some (.defnInfo d) := env.find? `Nat.div | throw <| IO.userError "missing isolated Nat.div"
+  let work : MetaM Expr := Meta.forallTelescope th.type fun xs target => do
+    let some call := target.find? (·.isAppOfArity `Nat.div 2) | throwError "missing quotient in {th.name}"
+    let args := call.getAppArgs
+    let before := renameTerm moved (mkAppN d.value args)
+    let after := renameTerm moved call
+    let motive ← Meta.withLocalDeclD `q (mkConst `Nat) fun q =>
+      Meta.mkLambdaFVars #[q] (renameTerm moved (target.replace fun e => if e == call then some q else none))
+    -- The zero branches of mod_add_div use the strict quotient's reduction.
+    let expanded ← Meta.deltaExpand th.value (fun n => [`Omega.Nat.zero_div, `Omega.Nat.div_zero].contains n)
+      (allowOpaque := true)
+    let proof := expanded.replace fun e => if e.isConstOf `Nat.div then some d.value else none
+    let result := mkAppN (renameTerm moved proof) xs
+    let equality := mkApp2 certificate (renameTerm moved args[0]!) (renameTerm moved args[1]!)
+    Meta.mkLambdaFVars xs (mkAppN (mkConst `Eq.subst [.succ .zero]) #[mkConst `Nat, motive, before, after, equality, result])
+  work.run'.toIO' {fileName := "<hosted division substitution>", fileMap := default} {env}
+
+private def hostedConstant (env : Environment) (moved : NameSet) (certificate division : Expr)
     (ci : ConstantInfo) : IO ConstantInfo := do
   let changed := relocate moved ci
+  if ci.name == `Nat.div && moved.contains ci.name then
+    let some (.defnInfo d) := env.find? ci.name | throw <| IO.userError "missing isolated Nat.div"
+    let .defnInfo out := relocate moved (.defnInfo d) | unreachable!
+    return .defnInfo {out with value := mkConst `Nat.div}
+  if moved.contains `Nat.div && [`Omega.Nat.le_div_iff_mul_le, `Omega.Nat.div_zero,
+      `Omega.Nat.zero_div, `Omega.Nat.mod_add_div].contains ci.name then
+    if let .thmInfo th := ci then
+      if let .thmInfo out := changed then
+        return .thmInfo {out with value := ← transportDivision env moved division th}
+  let original := ci.name.replacePrefix `Omega .anonymous
+  if ci.name.getRoot == `Omega && OmegaChecks.InitCompiler.AutoParam.hasDefaults original then
+    let type := OmegaChecks.InitCompiler.AutoParam.annotate original changed.type
+    unless (type.find? fun e => e.isAppOfArity `autoParam 2 &&
+        (e.appArg!.constName?).any OmegaChecks.InitCompiler.AutoParam.tactics.contains).isSome do
+      throw <| IO.userError s!"unexpected strict defaults in {ci.name}"
+    match changed with
+    | .defnInfo d => return .defnInfo {d with type}
+    | .thmInfo t => return .thmInfo {t with type}
+    | .axiomInfo a => return .axiomInfo {a with type}
+    | .ctorInfo c => return .ctorInfo {c with type}
+    | _ => throw <| IO.userError s!"unexpected default annotation on {ci.name}"
   unless moved.contains `Nat.xor do return changed
   if ci.name == `Omega.Nat.bitwise then
     if let some (.defnInfo impl) := env.find? ci.name then
@@ -139,13 +200,29 @@ private def hostedConstant (env : Environment) (moved : NameSet) (certificate : 
   if ci.name == `Nat.xor then
     if let some (.defnInfo impl) := env.find? ci.name then
       return relocate moved (.defnInfo impl)
-  if digitProofName ci.name then
+  if needsDigitTransport ci then
     if let .thmInfo th := ci then
       if let .thmInfo out := changed then
         return .thmInfo {out with value := ← transportDigits env moved certificate th}
   return changed
 
-private def project (source output : System.FilePath) (env pinned : Environment) (moved : NameSet) (certificate : Expr) (owner : Name) : IO Unit := do
+/-- Reindex imported simp rules when a physical arithmetic declaration moves in the hosted view. -/
+private def relocateSimp (moved : NameSet) (entry : Meta.SimpEntry) : Meta.SimpEntry := Id.run do
+  let rename := fun n => if moved.contains n then `Omega ++ n else n
+  match entry with
+  | .toUnfold n => return .toUnfold (rename n)
+  | .toUnfoldThms n thms => return .toUnfoldThms (rename n) (thms.map rename)
+  | .thm r =>
+    let origin := match r.origin with
+      | .decl n post inv => .decl (rename n) post inv
+      | other => other
+    let keys := r.keys.map fun
+      | .const n a => .const (rename n) a
+      | .proj n i a => .proj (rename n) i a
+      | key => key
+    return .thm {r with origin, keys, proof := renameTerm moved r.proof}
+
+private def project (source output : System.FilePath) (env pinned : Environment) (moved : NameSet) (certificate division : Expr) (owner : Name) : IO Unit := do
   let raw := modToFilePath source owner "olean"
   let path := modToFilePath output owner "olean"
   let strict := (← readModuleDataParts (parts raw)).map Prod.fst
@@ -153,19 +230,53 @@ private def project (source output : System.FilePath) (env pinned : Environment)
   let idx := (env.getModuleIdx? owner).get!
   let mut shared : NameSet := {}
   for ci in strict[2]!.constants do
+    if standaloneSyntax env ci.name then
+      shared := shared.insert ci.name
+      continue
     unless owner.getRoot == `OmegaInit && physicalRoot ci.name && !moved.contains ci.name do continue
     if let some target := pinned.find? ci.name then
       unless sameImplementation ci target || sameEnumEliminator env pinned ci target do throw <| IO.userError s!"incompatible physical root {owner}/{ci.name}"
       shared := shared.insert ci.name
   let affected := strict[2]!.constants.any fun ci =>
     moved.contains ci.name || ci.getUsedConstantsAsSet.toArray.any moved.contains ||
-    (moved.contains `Nat.xor && (ci.name == `Omega.Nat.bitwise || digitProofName ci.name))
-  if shared.isEmpty && !affected then return
+    (moved.contains `Nat.xor && (ci.name == `Omega.Nat.bitwise || needsDigitTransport ci))
+  let hasDefaults := strict[2]!.constNames.any fun n =>
+    n.getRoot == `Omega && OmegaChecks.InitCompiler.AutoParam.hasDefaults (n.replacePrefix `Omega .anonymous)
+  let simp := Meta.simpExtension.ext
+  let hasSimp := !(simp.getModuleEntries env idx (level := .private)).isEmpty
+  let terminationSyntax := #[`OmegaInit.WFTactics, `OmegaInit.Data.Array.Mem].contains owner
+  let syntaxModule := if owner == `OmegaInit.Grind.Annotated then some `Init.Grind.Annotated
+    else if terminationSyntax then some `OmegaChecks.InitCompiler.TerminationSyntax
+    else if owner == `OmegaInit.Data.Array.Subarray then some `OmegaChecks.InitCompiler.SubarraySyntax
+    else if #[`OmegaInit.Grind.Propagator, `OmegaInit.Grind.Lint, `OmegaInit.Grind.Attr, `OmegaInit.Grind.Interactive, `OmegaInit.Grind.Tactics, `OmegaInit.Sym.Simp.SimprocDSL, `OmegaInit.Sym.DSimp.DSimprocDSL, `OmegaInit.Internal.Order.Tactic].contains owner then some (owner.replacePrefix `OmegaInit `Init)
+    else if #[`OmegaInit.Simproc, `OmegaInit.CbvSimproc].contains owner then some `OmegaChecks.InitCompiler.SimprocSyntax
+    else if owner == `OmegaInit.MacroTrace then some `OmegaChecks.InitCompiler.HostedInterpolation
+    else if owner == `OmegaInit.Try then some `Init.Try
+    else if owner == `OmegaInit.Guard then some `Init.Guard
+    else if owner == `OmegaInit.Meta then some `Init.Meta
+    else if #[`OmegaInit.GetElem, `OmegaInit.Control.Basic].contains owner then some `OmegaChecks.InitCompiler.OperatorSyntax
+    else if owner == `OmegaInit.Data.List.Notation then some `OmegaChecks.InitCompiler.ListLiteralSyntax
+    else if owner == `OmegaInit.BinderPredicates then some `OmegaChecks.InitCompiler.BinderSyntax
+    else if owner == `OmegaInit.NotationExtra then some `OmegaChecks.InitCompiler.ExplicitBinderSyntax
+    else if owner == `OmegaInit.TacticsExtra then some `OmegaChecks.InitCompiler.ExtraTacticSyntax
+    else if #[`OmegaInit.Data.Array.Perm, `OmegaInit.Data.Vector.Perm].contains owner then
+      some `OmegaChecks.InitCompiler.ArrayPermSyntax
+    else if owner == `OmegaInit.Data.Range.Polymorphic.PRange then some `OmegaChecks.InitCompiler.PolymorphicRangeSyntax
+    else if owner == `OmegaInit.Data.Range.Basic then some `OmegaChecks.InitCompiler.RangeSyntax else none
+  let syntaxModule := syntaxModule.filter fun _ => !(Parser.parserExtension.ext.getModuleEntries env idx).isEmpty
+  let hasRangeMacro := OmegaChecks.InitCompiler.AutoParam.polymorphicRangeMacros.any (·.1 == owner) &&
+    !(Elab.macroAttribute.ext.ext.getModuleEntries env idx).isEmpty
+  let syntaxModule := if hasRangeMacro then some `OmegaChecks.InitCompiler.RangeSyntax else syntaxModule
+  let hasBitVecNotation := owner == `OmegaInit.Data.BitVec.Basic &&
+    !(Parser.parserExtension.ext.getModuleEntries env idx).isEmpty
+  let hasInterpolation := #[`OmegaInit.Data.ToString.Macro, `OmegaInit.Data.Format.Macro].contains owner &&
+    !(Parser.parserExtension.ext.getModuleEntries env idx).isEmpty
+  if shared.isEmpty && !affected && !hasDefaults && !hasSimp && !hasBitVecNotation && !hasInterpolation && syntaxModule.isNone then return
   IO.FS.createDirAll path.parent.get!
   let mut outputParts := #[]
   for data in strict, file in parts path, level in #[OLeanLevel.exported,.server,.private] do
     let remaining := data.constants.filter fun ci => !shared.contains ci.name
-    let constants ← remaining.mapM (hostedConstant env moved certificate)
+    let constants ← remaining.mapM (hostedConstant env moved certificate division)
     let mut metadata := (← mkEmptyEnvironment).setMainModule owner
     for (aliasName, target) in aliasExtension.getModuleEntries env idx (level := level) do
       let target := if moved.contains target then `Omega ++ target else target
@@ -175,14 +286,39 @@ private def project (source output : System.FilePath) (env pinned : Environment)
       metadata := addProtected metadata (renamed n)
     for (n, status) in reducibilityCoreExt.getModuleEntries env idx (level := level) do
       -- A hosted modulo uses its checked recurrence in place of the kernel's literal reduction.
-      let expose := (moved.contains `Nat.xor && [`Nat.xor, `Omega.Nat.bitwise].contains n) ||
+      let expose := (moved.contains `Nat.div && n == `Nat.div) ||
+        (moved.contains `Nat.xor && [`Nat.xor, `Omega.Nat.bitwise].contains n) ||
         (moved.contains `Nat.mod && n == `Omega.Nat.modCore)
       let status := if expose then .semireducible else status
       metadata := reducibilityCoreExt.addEntry (asyncDecl := renamed n) metadata (renamed n, status)
     let native := Compiler.implementedByAttr.ext
     for (decl, impl) in native.getModuleEntries env idx (level := level) do
       metadata := native.addEntry (asyncDecl := decl) metadata (decl, impl)
-    let replaced := #[aliasExtension.name, protectedExt.name, reducibilityCoreExt.name, native.name]
+    for entry in simp.getModuleEntries env idx (level := level) do
+      let entry := match entry with
+        | .global e => .global (relocateSimp moved e)
+        | .scoped ns e => .scoped ns (relocateSimp moved e)
+      metadata := simp.addEntry metadata entry
+    let replaced := #[aliasExtension.name, protectedExt.name, reducibilityCoreExt.name, native.name, simp.name]
+    -- The host has already imported the pinned global parser. Re-registering it builds
+    -- two identical parse trees. Only the strict namespace's scoped parser is additional.
+    let replaced ← if #[`OmegaInit.Grind.Annotated, `OmegaInit.Grind.Propagator, `OmegaInit.Grind.Lint, `OmegaInit.Grind.Attr, `OmegaInit.Grind.Tactics, `OmegaInit.Sym.Simp.SimprocDSL, `OmegaInit.Sym.DSimp.DSimprocDSL, `OmegaInit.Simproc, `OmegaInit.CbvSimproc, `OmegaInit.MacroTrace, `OmegaInit.Try, `OmegaInit.Guard, `OmegaInit.Meta, `OmegaInit.Tactics, `OmegaInit.Data.List.Notation, `OmegaInit.GetElem, `OmegaInit.Control.Basic, `OmegaInit.Data.Range.Polymorphic.PRange].contains owner || hasInterpolation || terminationSyntax then
+      pure (replaced.push Parser.parserExtension.ext.name)
+    else if hasBitVecNotation || owner == `OmegaInit.Grind.Interactive then do
+      let ext := Parser.parserExtension
+      for entry in ext.ext.getModuleEntries env idx (level := level) do
+        let .scoped ns stored := entry | continue
+        let active : Parser.ParserExtension.Entry ← match stored with
+          | .token value => pure (.token value)
+          | .parser cat decl prio => do
+            let (leading, p) ← (Parser.mkParserOfConstant (ext.getState pinned).categories decl)
+              {env := pinned, opts := {}}
+            pure (.parser cat decl leading p prio)
+          | _ => throw <| IO.userError "unexpected scoped bitvector parser metadata"
+        metadata := ext.addScopedEntry metadata ns active
+      pure (replaced.push ext.ext.name)
+    else pure replaced
+    let replaced := if #[`OmegaInit.Grind.Tactics, `OmegaInit.Grind.Propagator, `OmegaInit.Grind.Interactive, `OmegaInit.Simproc, `OmegaInit.CbvSimproc, `OmegaInit.MacroTrace, `OmegaInit.Try, `OmegaInit.Meta].contains owner then replaced.push Elab.macroAttribute.ext.ext.name else replaced
     let mut redirects := #[]
     for n in data.constNames do
       if moved.contains n && (env.find? n).any (· matches .defnInfo _) then
@@ -194,6 +330,14 @@ private def project (source output : System.FilePath) (env pinned : Environment)
     let entries := data.entries.filter (fun e => !replaced.contains e.1) ++
       dataMeta.entries.filter (fun e => replaced.contains e.1 && !e.2.isEmpty)
     let imports := if shared.isEmpty && redirects.isEmpty then data.imports else data.imports.push {module := original}
+    let imports := if hasBitVecNotation then
+      imports.push {module := `OmegaChecks.InitCompiler.HostedBitVec, isMeta := true}
+    else imports
+    let imports := if hasInterpolation then imports.push {module := `OmegaChecks.InitCompiler.HostedInterpolation, isMeta := true} else imports
+    let imports := if hasDefaults then
+      imports.push {module := `OmegaChecks.InitCompiler.HostedLexDefault, isMeta := true}
+    else imports
+    let imports := if let some module := syntaxModule then imports.push {module, isMeta := true} else imports
     let result := { data with
       constants
       constNames := constants.map (·.name)
@@ -209,9 +353,22 @@ def write (source output : System.FilePath) (names : Array Name)
     throw <| IO.userError "expected isolated mathematical library modules"
   if let some paths := referencePath? then searchPathRef.set paths else initSearchPath (← findSysroot)
   let certificates ← importModules #[{module := `OmegaChecks.InitPort.HostedBitwise}] {} (level := .private)
-  searchPathRef.set [← getLibDir (← findSysroot)]
+  let references ← searchPathRef.get
   let upstream := names.filter (·.getRoot == `OmegaInit)
-  let pinned ← importModules (upstream.map fun n => {module := n.replacePrefix `OmegaInit `Init, importAll := true}) {} (level := .private)
+  let imports := upstream.map fun n => {module := n.replacePrefix `OmegaInit `Init, importAll := true : Import}
+  let toolchain ← getLibDir (← findSysroot)
+  searchPathRef.set (toolchain :: references)
+  let pinnedImports := imports ++ (frontends names).map fun m => {module := m, importAll := true}
+  -- The scoped grind and bitvector descriptors are rebuilt using the pinned grammar.
+  -- Their referenced syntax categories are installed by parser environment extensions.
+  unsafe enableInitializersExecution
+  let pinned ← importModules pinnedImports {} (level := .private) (loadExts := true)
+  for mod in frontends names do
+    let src ← findOLean mod
+    let dst := modToFilePath output mod "olean"
+    IO.FS.createDirAll dst.parent.get!
+    for part in frontendParts src, dest in frontendParts dst do
+      IO.FS.writeBinFile dest (← IO.FS.readBinFile part)
   searchPathRef.set [source]
   let env ← importModules (names.map fun n => {module := n, importAll := true}) {} (level := .private)
   let mut moved : NameSet := {}
@@ -228,16 +385,29 @@ def write (source output : System.FilePath) (names : Array Name)
     certificates.getModuleIdx? mod == certificates.getModuleIdxFor? n
   let certificate ← (Meta.deltaExpand same.value localProof (allowOpaque := true)).toIO'
     {fileName := "<hosted bitwise certificate>", fileMap := default} {env := certificates}
+  let some (.thmInfo divEq) := certificates.find? `OmegaChecks.InitPort.HostedBitwise.sameDiv
+    | throw <| IO.userError "missing division equation"
+  let axioms ← (collectAxioms divEq.name : CoreM _).toIO'
+    {fileName := "<hosted division>", fileMap := default} {env := certificates}
+  unless axioms.isEmpty do throw <| IO.userError s!"hosted division certificate depends on {axioms}"
+  let division ← (Meta.deltaExpand divEq.value localProof (allowOpaque := true)).toIO'
+    {fileName := "<hosted division>", fileMap := default} {env := certificates}
   let certificate := mkApp2 certificate (renameTerm moved (mkConst `Nat.mod)) (mkConst `Omega.Nat.mod_def)
   let operations := moved
   for (n, ci) in env.constants.toList do
     if ci.isTheorem && operations.toArray.any (·.isPrefixOf n) then moved := moved.insert n
   let mut terms := {}
   for (n,ci) in env.constants.toList do
-    if moved.contains n || !pinned.contains n then
-      let changed ← hostedConstant env moved certificate ci
+    if !standaloneSyntax env n && (moved.contains n || !pinned.contains n) then
+      let changed ← hostedConstant env moved certificate division ci
       terms := terms.insert changed.name changed
   let checked ← pinned.toKernelEnv.replay terms
+  let kernel := Environment.ofKernelEnv checked
+  for (n, ci) in env.constants.toList do
+    if n.getRoot == `Omega && OmegaChecks.InitCompiler.AutoParam.hasDefaults (n.replacePrefix `Omega .anonymous) then
+      let some hosted := kernel.find? n | throw <| IO.userError s!"missing hosted {n}"
+      unless Kernel.isDefEqGuarded kernel {} hosted.type (renameTerm moved ci.type) do
+        throw <| IO.userError s!"hosted {n} differs from its isolated type"
   if moved.contains `Nat.xor then
     checkDigitComputation env (Environment.ofKernelEnv checked) moved certificate
   -- Each physical proof occurrence has a body, including duplicated public equations.
@@ -246,19 +416,23 @@ def write (source output : System.FilePath) (names : Array Name)
       if let .thmInfo t := ci then
         let name := if moved.contains t.name then `Omega ++ t.name else t.name
         let some canonical := terms[name]? | continue
-        let some body := (← hostedConstant env moved certificate ci).value? (allowOpaque := true) | unreachable!
+        let some body := (← hostedConstant env moved certificate division ci).value? (allowOpaque := true) | unreachable!
         if (canonical.value? (allowOpaque := true)).any (·.equal body) then continue
         let kernel := Environment.ofKernelEnv checked
         let .ok type := Kernel.check kernel {} body | throw <| IO.userError s!"invalid hosted proof {name}"
         unless Kernel.isDefEqGuarded kernel {} type (renameTerm moved t.type) do
           throw <| IO.userError s!"hosted proof type mismatch for {name}"
-  for name in names do project source output env pinned moved certificate name
+  for name in names do project source output env pinned moved certificate division name
 
 
 /-- Compare imported foundation bytes with the kernel-replayed projection of the isolated library. -/
 def verify (source view : System.FilePath) (names : Array Name) (referencePath : System.SearchPath) : IO Unit :=
   IO.FS.withTempDir fun tmp => do
     write source tmp names (some referencePath)
+    for frontend in frontends names do
+      for file in frontendParts (modToFilePath "." frontend "olean") do
+        unless (← IO.FS.readBinFile (tmp / file)) == (← IO.FS.readBinFile (view / file)) do
+          throw <| IO.userError s!"hosted frontend differs from the checked implementation for {file}"
     for owner in names do
       let rel := modToFilePath "." owner "olean"
       for file in parts rel do

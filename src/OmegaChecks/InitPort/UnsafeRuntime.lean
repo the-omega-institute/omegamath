@@ -8,6 +8,8 @@ public import OmegaChecks.InitPort.PointerComparison
 public import OmegaChecks.InitPort.TypeName
 public import OmegaChecks.InitPort.UnsafeImplementation
 public import OmegaChecks.InitPort.DynamicValue
+import OmegaChecks.InitPort.LogicalHandle
+import OmegaChecks.InitPort.UnsafeUse
 import Lean.Compiler.BorrowedAnnotation
 
 open Lean
@@ -84,13 +86,21 @@ private def originalOpaque (ci : ConstantInfo) (strict : Bool) : Bool :=
   isExclusive ci strict || isAddress ci strict || isShareCommonObject ci strict
 
 public def isOriginal (ci : ConstantInfo) (strict : Bool) : Bool :=
-  ArraySafety.isOriginal ci strict || (strict && UnsafeImplementation.isImplementation ci) || DynamicValue.isAlias ci strict || TypeName.isUnsafeConversion ci strict || Persistent.isOriginal ci strict || originalOpaque ci strict || PointerComparison.isOriginal ci strict || ReferencePut.isOriginal ci strict || EffectRun.isOriginal ci strict
+  LogicalHandle.isFactoryGet ci strict || ArraySafety.isOriginal ci strict || (strict && UnsafeImplementation.isImplementation ci) || DynamicValue.isAlias ci strict || TypeName.isUnsafeConversion ci strict || Persistent.isOriginal ci strict || originalOpaque ci strict || PointerComparison.isOriginal ci strict || ReferencePut.isOriginal ci strict || EffectRun.isOriginal ci strict
 
 /-- Replay the checked library before installing each pinned opaque at its original unsafe boundary. -/
 public def replay (constants : Std.HashMap Name ConstantInfo) : IO Kernel.Environment := do
   let mut base ← DynamicValue.replay (← TypeName.replay (← Persistent.replay constants) constants) constants
   base ← ArraySafety.replay base constants
   base ← UnsafeImplementation.replay base constants
+  if let some ci := constants[InitKernelPort.portName LogicalHandle.factoryGet]? then
+    let .defnInfo d := ci | throw <| IO.userError "expected unsafe factory getter"
+    unless LogicalHandle.isFactoryGet ci true &&
+        (base.addDeclCore 0 1000 (.defnDecl {d with safety := .safe}) none).isOk do
+      throw <| IO.userError "invalid constructive factory reader"
+    let .ok next := base.addDeclCore 0 1000 (.defnDecl d) none | throw <| IO.userError "invalid unsafe factory reader"
+    checkUnsafeUse next ci
+    base := next
   let mut checked := base
   for upstream in [`ptrAddrUnsafe, `isExclusiveUnsafe, `ShareCommon.Object.eq, `ShareCommon.Object.hash] do
     let some ci := constants[InitKernelPort.portName upstream]? | continue

@@ -1,6 +1,7 @@
 import OmegaChecks.InitPort.SemiringImage
 import OmegaChecks.InitPort.StrictReplay
 import OmegaChecks.Interface
+import OmegaChecks.InitInventory.Quotient
 
 open Lean Meta InitKernelPort OmegaChecks.InitPort
 
@@ -35,6 +36,11 @@ def main (args : List String) : IO Unit := do
   let visible ← importModules #[{module := origin}] {} (level := .exported)
   let evidence ← importModules #[{module := `OmegaChecks.InitPort.SemiringImage, importAll := true}] {}
   let some combined := evidence.find? ``SemiringImage.constructorCasesEq | throw <| IO.userError "missing cases equation"
+  let natOwner := `Init.GrindInstances.Ring.Nat
+  let visibleNat ← importModules #[{module := origin}, {module := natOwner}] {} (level := .exported)
+  let official ← importModules #[{module := origin, importAll := true}, {module := natOwner, importAll := true}] {}
+  let model ← importModules #[{module := `OmegaChecks.InitInventory.Quotient, importAll := true},
+    {module := `OmegaChecks.InitInventory.EnvelopeCancellation, importAll := true}] {}
   let referencePath ← searchPathRef.get
   searchPathRef.set [lib]
   let strict ← importModules #[{module := targetOwner}] {} (level := .exported)
@@ -87,5 +93,9 @@ def main (args : List String) : IO Unit := do
     roots := roots.push dst.name
     if common then
       certificates := certificates.push #[origin.toString, name.toString, image.toString]
+    else
+      let refuter := ``OmegaChecks.InitBoundaries.RepresentativeQuotient.refuteEnvelopeCancellation
+      OmegaChecks.InitBoundaries.RepresentativeQuotient.certify official model src refuter (some visibleNat)
+      certificates := certificates.push #[origin.toString, name.toString, image.toString, refuter.toString]
   let _ ← replayStrict full.toKernelEnv roots
   for c in certificates do IO.println (toJson c).compress

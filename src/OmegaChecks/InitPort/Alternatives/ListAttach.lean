@@ -12,12 +12,16 @@ public theorem List.attach_congr : type_of% @_root_.List.attach_congr := by
   · intros
     rw [_root_.List.getElem_map]
 
+private theorem mapAttached (xs : _root_.List α) (p q : α → Prop)
+    (hp : ∀ a ∈ xs, p a) (hq : ∀ a ∈ xs, q a) (cast : ∀ a, q a → p a) :
+    xs.attachWith p hp = (xs.attachWith q hq).map (fun a => ⟨a.val, cast a.val a.property⟩) := by
+  induction xs with
+  | nil => rfl
+  | cons a xs ih => exact congrArg (_root_.List.cons _) (ih _ _)
+
 public theorem List.attachWith_eq_map_attach : type_of% @_root_.List.attachWith_eq_map_attach := by
-  intros
-  apply _root_.List.ext_getElem
-  · rw [_root_.List.length_map, _root_.List.length_attachWith, _root_.List.length_attach]
-  · intros
-    rw [_root_.List.getElem_map, _root_.List.getElem_attach, _root_.List.getElem_attachWith]
+  intro α xs p hp
+  exact mapAttached xs p (· ∈ xs) hp (fun _ h => h) hp
 
 public theorem List.map_attachWith : type_of% @_root_.List.map_attachWith := by
   intros
@@ -47,7 +51,7 @@ public theorem List.pmap_attach {α : Type u} {β : Type v} {l : _root_.List α}
     rw [_root_.List.getElem_pmap, _root_.List.getElem_pmap]
     exact depValue f (_root_.List.getElem_attach _)
 
-public theorem List.pmap_attachWith {α : Type u} {β : Type v} {q : α → Prop} {l : _root_.List α}
+public theorem List.pmap_attachWith {α : Type u} {q : α → Prop} {β : Type v} {l : _root_.List α}
     {p : {x // q x} → Prop} {f : ∀ a, p a → β} (H₁ : ∀ a ∈ l, q a) (H₂ : ∀ a ∈ l.attachWith q H₁, p a) :
     (l.attachWith q H₁).pmap f H₂ = l.pmap (P := fun a => ∃ h : q a, p ⟨a, h⟩)
       (fun a h => f ⟨a, h.1⟩ h.2) (fun a h => ⟨H₁ a h, H₂ _ ((List.mem_attachWith H₁ _).mpr h)⟩) := by
@@ -237,5 +241,23 @@ public theorem List.attach_filter : type_of% @_root_.List.attach_filter := by
     rfl
   · rw [dite_eq_right h, ite_eq_right h]
     rfl
+
+public theorem List.head_attach : type_of% @_root_.List.head_attach := by
+  intro α xs present
+  cases xs with
+  | nil => exact (present rfl).elim
+  | cons x xs => rfl
+
+public theorem List.head_pmap : type_of% @_root_.List.head_pmap := by
+  intro α β p f xs all present
+  cases xs with
+  | nil => exact (present rfl).elim
+  | cons x xs => rfl
+
+public theorem List.head_attachWith : type_of% @_root_.List.head_attachWith := by
+  intro α p xs all present
+  cases xs with
+  | nil => exact (present rfl).elim
+  | cons x xs => rfl
 
 end OmegaChecks.InitPort.Alternatives

@@ -1,5 +1,9 @@
 module
 prelude
+import OmegaInit.Data.Nat.Lemmas
+import OmegaInit.Data.Order.Lemmas
+import OmegaInit.Data.Nat.Order
+public import OmegaInit.Data.Nat.Dvd
 public import OmegaInit.Core
 public import OmegaInit.Data.Nat.Div.Basic
 import OmegaInit.Data.Nat.Basic
@@ -55,4 +59,81 @@ end Omega.Nat
 public section
 namespace Nat
 export _root_.Omega.Nat (succ_div_of_mod_eq_zero succ_div_of_mod_ne_zero)
+end Nat
+
+namespace Omega.Nat
+
+private theorem remainderParts (a z : Nat) :
+    Eq (Nat.add (Nat.mod a z) (Nat.mul (Nat.div a z) z)) a :=
+  (congrArg (Nat.add (Nat.mod a z)) (Nat.mul_comm (Nat.div a z) z)).trans (Nat.mod_add_div a z)
+
+private theorem equalRemainders {x y z : Nat} :
+    Iff (Eq (Nat.mod x z) (Nat.mod y z))
+      (Exists fun m => Exists fun n => Eq (Nat.add x (Nat.mul m z)) (Nat.add y (Nat.mul n z))) :=
+  Iff.intro (fun same =>
+    let a := Nat.mul (Nat.div x z) z
+    let b := Nat.mul (Nat.div y z) z
+    Exists.intro (Nat.div y z) (Exists.intro (Nat.div x z)
+      ((congrArg (fun t => Nat.add t b) (remainderParts x z).symm).trans
+        ((Nat.add_right_comm (Nat.mod x z) a b).trans
+          ((congrArg (fun t => Nat.add (Nat.add t b) a) same).trans
+            (congrArg (fun t => Nat.add t a) (remainderParts y z)))))))
+    (fun witnesses => witnesses.elim fun m inner => inner.elim fun n h =>
+      (Nat.add_mul_mod_self_right x m z).symm.trans
+        ((congrArg (fun t => Nat.mod t z) h).trans (Nat.add_mul_mod_self_right y n z)))
+
+end Omega.Nat
+
+port_proof Nat.mod_eq_mod_iff using Omega.Nat.equalRemainders
+
+namespace Nat
+export _root_.Omega.Nat (mod_eq_mod_iff)
+end Nat
+
+port_proof Nat.div_pos by_constructive_rules keeping_private_names with_pinned_visibility
+
+namespace Nat
+export _root_.Omega.Nat (div_pos)
+end Nat
+
+port_private_declaration Nat.base_induction._proof_1_1 using
+  fun _ h _ neg => neg (Omega.Nat.lt_trans Omega.Nat.zero_lt_one h)
+port_private_declaration Nat.base_induction._proof_1_2 using
+  fun _ h _ le _ neg => neg (Omega.Nat.lt_of_lt_of_le (Omega.Nat.lt_trans Omega.Nat.zero_lt_one h) le)
+port_proof Nat.base_induction by_constructive_rules keeping_private_names with_pinned_visibility
+
+namespace Nat
+export _root_.Omega.Nat (base_induction)
+end Nat
+
+private theorem dividedBelow {a b c : Nat} (h : Nat.lt a c) : Nat.lt (Nat.div a b) c :=
+  Omega.Nat.lt_of_le_of_lt (Omega.Nat.div_le_self a b) h
+
+port_proof Nat.div_lt_of_lt using dividedBelow
+port_proof Nat.div_mod_eq_div by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Nat.div_mod_eq_mod_div_mod by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Nat.mod_mod_eq_mod_of_lt_right by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Nat.mod_mod_eq_mod_mod_mod by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Nat.mod_mod_eq_mod_mod_of_dvd by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Nat.mod_mod_of_dvd' by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Nat.mod_mod_eq_mod_mod_mod_of_dvd by_constructive_rules keeping_private_names with_pinned_visibility
+
+namespace Nat
+export _root_.Omega.Nat (div_lt_of_lt div_mod_eq_div div_mod_eq_mod_div_mod mod_mod_eq_mod_of_lt_right
+  mod_mod_eq_mod_mod_mod mod_mod_eq_mod_mod_of_dvd mod_mod_of_dvd' mod_mod_eq_mod_mod_mod_of_dvd)
+end Nat
+
+port_proof Nat.div_add_div_le_add_div by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Nat.div_le_div_left by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Nat.div_add_le_right by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Nat.div_le_div by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Nat.ext_div_mod by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration Nat.ext_div_mod_iff.match_1_1 by_constructive_rules keeping_private_names
+port_proof Nat.ext_div_mod_iff by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof Nat.succ_div_of_not_dvd from OmegaChecks.InitPort.Alternatives.NatOrder by_constructive_rules keeping_private_names
+port_alternative_proof Nat.succ_div_of_dvd from OmegaChecks.InitPort.Alternatives.NatOrder by_constructive_rules keeping_private_names
+port_alternative_proof Nat.succ_div from OmegaChecks.InitPort.Alternatives.NatOrder by_constructive_rules keeping_private_names
+
+namespace Nat
+export _root_.Omega.Nat (div_add_div_le_add_div div_add_le_right div_le_div div_le_div_left ext_div_mod ext_div_mod_iff succ_div succ_div_of_dvd succ_div_of_not_dvd)
 end Nat

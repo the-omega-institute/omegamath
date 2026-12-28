@@ -42,10 +42,26 @@ public theorem Nat.Internal.SOM.Poly.add_denote.go :
             | true =>
               simp only [Bool.cond_false, Bool.cond_true, denoteCons, ih, Nat.add_eq, Nat.mul_eq]
               have z : k+l = 0 := eq_of_beq zero
-              obtain ⟨rfl,rfl⟩ := Nat.add_eq_zero_iff.mp z
+              obtain ⟨rfl,rfl⟩ := Nat.eq_zero_of_add_eq_zero z
               rw [Nat.zero_mul, Nat.zero_add, Nat.zero_add]
             | false =>
               simp only [Bool.cond_false, denoteCons, ih, Nat.add_eq, Nat.mul_eq, Nat.add_mul, Nat.add_assoc]
               rw [Nat.add_left_comm (l * _) (Poly.denote ctx p)]
+
+public theorem Nat.Internal.SOM.Poly.denote_insertSorted :
+    type_of% @_root_.Nat.Internal.SOM.Poly.denote_insertSorted := by
+  intro ctx k m p
+  induction p with
+  | nil => exact (Nat.add_zero _).trans (Nat.zero_add _).symm
+  | cons head p ih =>
+    obtain ⟨l, n⟩ := head
+    rw [Poly.insertSorted]
+    cases decide (m < n) with
+    | true =>
+      exact Nat.add_comm (k * m.denote ctx) (Poly.denote ctx ((l, n) :: p))
+    | false =>
+      change l * n.denote ctx + (Poly.insertSorted k m p).denote ctx = _
+      rw [ih]
+      exact (Nat.add_assoc ..).symm
 
 end OmegaChecks.InitPort.Alternatives

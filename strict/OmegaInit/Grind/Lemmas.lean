@@ -88,3 +88,26 @@ end Omega.Lean.Grind
 
 port_proof Lean.Grind.decide_eq_true using Omega.Lean.Grind.decideTrue
 port_proof Lean.Grind.decide_eq_false using Omega.Lean.Grind.decideFalse
+
+/- Lean.Grind.eq_congr' and Lean.Grind.heq_congr' are each equivalent at every
+universe to the equality of the propositions (a = b) and (b = a) for all a and b.
+Their Iff is constructive (Eq.comm). The original proposition equalities remain open.
+See GrindNormalization.crossedIffSymmetry and heterogeneousCrossedIffSymmetry. -/
+
+/- The original statements of Lean.Grind.or_of_and_eq_false, Lean.Grind.of_eq_eq_true,
+Lean.Grind.of_eq_eq_false and Lean.Grind.of_forall_eq_false remain open. With the
+corresponding truth-value equalities for inhabited or refuted propositions, the
+first is equivalent to weak excluded middle and the other three to excluded middle.
+The constructive equivalences are in OmegaChecks.InitInventory.Logic. -/
+
+port_proof Lean.Grind.Nat.and_congr by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.Nat.or_congr by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.Nat.shiftLeft_congr by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.Nat.shiftRight_congr by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.Nat.xor_congr by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.beq_eq_false_of_diseq by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.beq_eq_true_of_eq by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.dite_cond_eq_false' by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.dite_cond_eq_true' by_constructive_rules keeping_private_names with_pinned_visibility
+
+port_defeq_tags

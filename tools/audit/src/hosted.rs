@@ -9,6 +9,12 @@ pub fn include_source(known_root: bool, is_file: bool, known_prefix: bool) -> (i
 {
     known_root || (is_file && known_prefix)
 }
+
+pub fn merge_subtree(source_dir: bool, target_dir: bool, linked: bool) -> (merge: bool)
+    ensures merge == (source_dir && target_dir && !linked),
+{
+    source_dir && target_dir && !linked
+}
 }
 
 #[cfg(not(verus_keep_ghost))]
@@ -82,19 +88,34 @@ pub fn foundation_files(source: &Path) -> Result<Vec<PathBuf>> {
 }
 
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary 1fb1cf553624d751a57e9ed6d9b961133501999fe735fcd5bb974b887dee8401 Link sibling libraries into a projection without overwriting existing paths.
+// verus-boundary 83065b6249788792f13ed037d8ff479fe5f9d1235f3140172fc4b5e57ef3f325 Link sibling libraries into a projection without overwriting existing paths.
 pub fn link_other_roots(source: &Path, target: &Path) -> Result<()> {
     if source.is_dir() {
         for item in fs::read_dir(source)? {
             let entry = item?;
             let name = entry.file_name();
             if !foundation(&name.to_string_lossy()) {
-                let link = diff_paths(entry.path(), target).context("non-relative link")?;
-                match symlink(link, target.join(name)) {
-                    Err(e) if e.kind() != io::ErrorKind::AlreadyExists => return Err(e.into()),
-                    _ => {}
-                }
+                link_missing(&entry.path(), &target.join(name))?;
             }
+        }
+    }
+    Ok(())
+}
+
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary 2678efab5a9b4774fb6c15ea2ae3ec0fa552ee8169aab9d4c182ce35026eb6e7 Merge missing compiler files without following projected directory links.
+fn link_missing(source: &Path, target: &Path) -> Result<()> {
+    if merge_subtree(source.is_dir(), target.is_dir(), target.is_symlink()) {
+        for item in fs::read_dir(source)? {
+            let entry = item?;
+            link_missing(&entry.path(), &target.join(entry.file_name()))?;
+        }
+    } else {
+        let link = diff_paths(source, target.parent().context("missing parent")?)
+            .context("non-relative link")?;
+        match symlink(link, target) {
+            Err(e) if e.kind() != io::ErrorKind::AlreadyExists => return Err(e.into()),
+            _ => {}
         }
     }
     Ok(())
@@ -153,7 +174,7 @@ pub fn project(source: &Path, target: &Path, parts: &[PathBuf], snapshot: bool) 
 }
 
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary 145bbb864ac1a21f709e0157786c440098df823eb0ea3c492d41b17afbeff816 Hash projector sources and exact Lean library artifacts.
+// verus-boundary 672524d784dea3ced230f4fea4d24949268d1ec727dbf53b0f9b22bb37232d7b Hash projector sources and exact Lean library artifacts.
 pub fn fingerprint(source: &Path, parts: &[PathBuf]) -> Result<String> {
     let mut hash = Sha256::new();
     for f in [
@@ -161,6 +182,21 @@ pub fn fingerprint(source: &Path, parts: &[PathBuf]) -> Result<String> {
         "lean-toolchain",
         "src/OmegaChecks/InitPort/HostedProjection.lean",
         "src/OmegaChecks/InitPort/HostedBitwise.lean",
+        "src/OmegaChecks/InitCompiler/HostedLexDefault.lean",
+        "src/OmegaChecks/InitCompiler/TerminationSyntax.lean",
+        "src/OmegaChecks/InitCompiler/BinderSyntax.lean",
+        "src/OmegaChecks/InitCompiler/ExplicitBinderSyntax.lean",
+        "src/OmegaChecks/InitCompiler/ExtraTacticSyntax.lean",
+        "src/OmegaChecks/InitCompiler/ListLiteralSyntax.lean",
+        "src/OmegaChecks/InitCompiler/OperatorSyntax.lean",
+        "src/OmegaChecks/InitCompiler/ArrayPermSyntax.lean",
+        "src/OmegaChecks/InitCompiler/SubarraySyntax.lean",
+        "src/OmegaChecks/InitCompiler/RangeSyntax.lean",
+        "src/OmegaChecks/InitCompiler/PolymorphicRangeSyntax.lean",
+        "src/OmegaChecks/InitCompiler/SimprocSyntax.lean",
+        "src/OmegaChecks/InitCompiler/HostedBitVec.lean",
+        "src/OmegaChecks/InitCompiler/HostedInterpolation.lean",
+        "src/OmegaChecks/InitCompiler/AutoParam.lean",
         "src/OmegaChecks/InitCompiler/CompilerMarkers.lean",
         "src/OmegaChecks/Interface.lean",
         "src/OmegaChecks/Interface/Equations.lean",

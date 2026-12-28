@@ -40,4 +40,10 @@ public theorem Subarray.foldl_toList {γ : Type v} {init : γ} {α : Type u} {s 
   let it := (_root_.Std.Slice.Internal.iter s).toIterM
   exact (finiteFold f it init it.IsPlausibleIndirectOutput (fun _ h => h)).symm
 
+/- Open at the original monadic types: Subarray.foldlM_toList, Subarray.forIn_toList,
+Subarray.forIn_eq_forIn_toList and Subarray.forIn_toArray. The last three
+reduce to Subarray.forIn_toList through Array.forIn_toList and equality of the
+two lists of elements, as proved by subarrayArrayIffList and subarrayReverseIffList.
+The finiteFold induction above evaluates the identity monad. For an arbitrary
+lawful monad its recursive call sits in the continuation passed to bind. -/
 end OmegaChecks.InitPort.Alternatives

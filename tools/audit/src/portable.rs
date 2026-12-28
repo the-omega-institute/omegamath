@@ -15,6 +15,19 @@ pub fn compatible_measurement(known: bool, identical: bool) -> (accept: bool)
 {
     !known || identical
 }
+
+pub fn import_header(meta: bool) -> (header: &'static str)
+    ensures meta ==> header@ == "public meta import "@,
+            !meta ==> header@ == "public import "@,
+{
+    if meta { "public meta import " } else { "public import " }
+}
+
+pub fn word_order_import(owner: &str) -> (private: bool)
+    ensures private == (owner@ == "OmegaInit.Data.UInt.Package"@ || owner@ == "OmegaInit.Data.SInt.Package"@),
+{
+    owner == "OmegaInit.Data.UInt.Package" || owner == "OmegaInit.Data.SInt.Package"
+}
 }
 
 #[cfg(not(verus_keep_ghost))]
@@ -82,15 +95,20 @@ pub fn reference_packages() -> Result<BTreeSet<PathBuf>> {
 #[cfg(not(verus_keep_ghost))]
 #[derive(Deserialize)]
 struct Exports {
-    imports: Vec<(String, Names)>,
+    imports: Vec<(String, Vec<(String, bool)>)>,
     names: Vec<[String; 4]>,
     seals: Vec<(String, String)>,
 }
 #[cfg(not(verus_keep_ghost))]
 type Facades = Map<String, (String, String)>;
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary 9b7cf506fd963ece78221f319e31207ae418c6c63f926950fe39ccc4bf30718e Run the compiled export enumerator and serialize normal and sealed Lean interfaces.
-fn facades(lean: &str, strict: &Path, basis: &[String], search: &str) -> Result<Facades> {
+// verus-boundary 98b2bfb72322998292175254ae639fd771ffa40106530293d7dcb9a76c2bfa00 Run the compiled export enumerator and serialize normal and sealed Lean interfaces.
+pub(crate) fn facades(
+    lean: &str,
+    strict: &Path,
+    basis: &[String],
+    search: &str,
+) -> Result<Facades> {
     let env = clean();
     run(
         &mathlib(&argv!["build", "+OmegaChecks.Portable.Exports"]),
@@ -125,32 +143,90 @@ fn facades(lean: &str, strict: &Path, basis: &[String], search: &str) -> Result<
     }
     let mut result = Facades::new();
     for name in basis {
-        let mut deps: Set = imports
+        let mut deps: BTreeSet<_> = imports
             .get(name)
             .with_context(|| format!("missing exports for {name}"))?
             .iter()
             .cloned()
             .collect();
+        let upstream = name.strip_prefix("Omega").context("not a foundation")?;
         if name != "OmegaMathlib" {
-            deps.insert(
-                name.strip_prefix("Omega")
-                    .context("not a foundation")?
-                    .to_owned(),
-            );
+            deps.insert((upstream.to_owned(), false));
+        }
+        let finite = match name.as_str() {
+            "OmegaInit.Data.Slice.Operations" => Some((
+                "OmegaBuild.Finite.Slice",
+                "Omega.Std.Slice",
+                "_finiteToArray _finiteToList _finiteToListRev",
+            )),
+            "OmegaInit.Data.String.Iter.Basic" => Some((
+                "OmegaBuild.Finite.String",
+                "Omega.Std.Iter",
+                "_finiteToStringArray _finiteToStringList",
+            )),
+            "OmegaInit.Data.String.Iter.Intercalate" => Some((
+                "OmegaBuild.Finite.String",
+                "Omega.Std.Iter",
+                "_finiteIntercalateString _finiteJoinString",
+            )),
+            _ => None,
+        };
+        if let Some((source, ..)) = finite {
+            deps.insert((source.to_owned(), false));
         }
         let mut body = String::from("module\n");
-        for d in deps {
-            body.push_str(&format!("public import {d}\n"));
+        for (d, meta) in deps {
+            body.push_str(&format!("{}{d}\n", import_header(meta)));
+        }
+        if word_order_import(name) {
+            body.push_str(&format!("import all {upstream}\n"));
+        } else if name == "OmegaInit.Data.Format.Syntax" {
+            body.push_str("import OmegaInit.Data.ToString.Name\nimport OmegaInit.Data.Format.Instances\nimport OmegaInit.Data.Format.Macro\n");
         }
         body.push_str(
             "\n/-! Namespace aliases to the pinned public interface. -/\npublic section\n",
         );
+        let mut scoped = match name.as_str() {
+            "OmegaInit.Grind.Interactive" => Some((
+                "Omega.Lean.Parser.Tactic.Grind",
+                "attribute [scoped grind_parser] _root_.Lean.Parser.Tactic.Grind.withAnnotateState\n",
+            )),
+            "OmegaInit.Internal.Order.Tactic" => Some((
+                "Omega.Lean.Order",
+                "attribute [scoped tactic_parser] _root_.Lean.Order.monotonicity\n",
+            )),
+            _ => None,
+        };
         for ((ns, original), mut leaves) in aliases.remove(name).unwrap_or_default() {
             leaves.sort();
             body.push_str(&format!(
-                "namespace {ns}\nexport {original} ({})\nend {ns}\n",
+                "namespace {ns}\nexport {original} ({})\n",
                 leaves.join(" ")
             ));
+            if scoped.is_some_and(|(owner, _)| owner == ns) {
+                body.push_str(scoped.take().unwrap().1);
+            }
+            body.push_str(&format!("end {ns}\n"));
+        }
+        ensure!(scoped.is_none(), "missing parser namespace for {name}");
+        if matches!(
+            name.as_str(),
+            "OmegaInit.Data.Array.Perm" | "OmegaInit.Data.Vector.Perm"
+        ) {
+            let ns = name.split('.').nth(2).unwrap();
+            body.push_str(&format!("\nnamespace Omega.{ns}\n\
+                attribute [scoped term_parser] _root_.{ns}.«term_~_»\n\
+                attribute [scoped macro {ns}.«term_~_»] _root_.{ns}.«_aux_Init_Data_{ns}_Perm___macroRules_{ns}_term_~__1»\n\
+                attribute [scoped app_unexpander _root_.{ns}.Perm] _root_.{ns}._aux_Init_Data_{ns}_Perm___unexpand_{ns}_Perm_1\n\
+                end Omega.{ns}\n"));
+        }
+        if let Some((source, ns, names)) = finite {
+            body.push_str(&format!(
+                "\nnamespace {ns}\nexport {source} ({names})\nend {ns}\n"
+            ));
+        }
+        if name == "OmegaInit.Data.BitVec.Basic" {
+            body.push_str("namespace Omega.BitVec\nattribute [scoped term_parser] _root_.BitVec.«term__#'__»\nend Omega.BitVec\n");
         }
         let mut common = body.clone();
         if let Some(mut hidden) = seals.remove(name) {
@@ -343,7 +419,7 @@ impl Stage<'_> {
         )?))
     }
 
-    // verus-boundary 2ff2d9940c7a90d08f46d3028ee6a4f9b5e9e98e352a164a0089ed237cc8f96d Copy the hosted projection and recheck compiler inputs around the Lake build.
+    // verus-boundary 78485fe041d31f2b65c2db794582160dbd7c189279c8857ac5883028968ff3f0 Copy the hosted projection and recheck compiler inputs around the Lake build.
     fn compile(
         &mut self,
         strict: bool,
@@ -357,15 +433,18 @@ impl Stage<'_> {
         if let Some((view, _)) = hosted {
             fs::create_dir(&local)?;
             for (src, stamp) in &self.snapshots[view] {
-                let dest = local.join(src.strip_prefix(view)?);
-                fs::create_dir_all(dest.parent().unwrap())?;
-                fs::copy(src, &dest)?;
-                let copy = source_fingerprint(&dest)?;
-                ensure!(
-                    copy.digest == stamp.digest,
-                    "Lake's copy differs from staged projection"
-                );
-                inputs.insert(dest, copy);
+                for base in [local.as_path(), target] {
+                    let dest = base.join(src.strip_prefix(view)?);
+                    fs::create_dir_all(dest.parent().unwrap())?;
+                    fs::copy(src, &dest)?;
+                    let copy = source_fingerprint(&dest)?;
+                    ensure!(
+                        copy.digest == stamp.digest,
+                        "copy differs from staged projection: {}",
+                        dest.display()
+                    );
+                    inputs.insert(dest, copy);
+                }
             }
         }
         let (cmd, library) = lake::layout(
@@ -382,13 +461,11 @@ impl Stage<'_> {
         for (file, fp) in inputs {
             ensure!(
                 source_fingerprint(&file)? == fp,
-                "hosted projection changed during Lake compilation"
+                "hosted projection changed during Lake compilation: {}",
+                file.display()
             );
         }
-        Ok(match hosted {
-            None => staged,
-            Some((view, _)) => format!("{}:{staged}", view.display()),
-        })
+        Ok(staged)
     }
 }
 
@@ -565,7 +642,7 @@ impl Comparison<'_> {
 }
 
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary a58897b2a72e044eb0ce99d735716a9a729d406e74a58e736947fd60426eeeb4 Coordinate immutable Lake snapshots, compile each requested backend and publish selected outputs.
+// verus-boundary d83d93923a1fc7bac90b22afa4b0edfa3c568f9fe8ad5e691e52c0dc36bd21aa Coordinate immutable Lake snapshots, compile each requested backend and publish selected outputs.
 pub fn check(
     only: &[String],
     backend: Backend,
@@ -600,7 +677,7 @@ pub fn check(
         selected.join(" ")
     );
     let all_basis: Set = graph.keys().filter(|n| basis(n)).cloned().collect();
-    let (official_basis, _) = import_graph(lean, scope::OFFICIAL)?;
+    let (official_basis, facade_graph) = import_graph(lean, scope::OFFICIAL)?;
     ensure!(
         all_basis.iter().eq(official_basis.keys()),
         "standard and strict module trees differ"
@@ -641,12 +718,10 @@ pub fn check(
             .filter(|n| seen.insert(n.clone())),
     );
     let mut strict_sources = subset(&sources, &compiled)?;
-    let mut official_sources = strict_sources.clone();
-    for (n, p) in &mut official_sources {
-        if basis(n) {
-            *p = official_basis[n].clone();
-        }
-    }
+    let mut official_graph = graph.clone();
+    official_graph.extend(facade_graph);
+    let mut official_inputs = sources.clone();
+    official_inputs.extend(official_basis.clone());
     let mut certificates = vec![];
     if backend == Backend::Both {
         let mut required = args![CERT];
@@ -654,8 +729,14 @@ pub fn check(
             required.push("OmegaChecks.InitPort.HostedBitwise".into());
         }
         certificates = closure(&graph, &required)?;
-        official_sources.extend(subset(&sources, &certificates)?);
     }
+    let official_sources = subset(
+        &official_inputs,
+        &closure(
+            &official_graph,
+            &[compiled.as_slice(), &certificates].concat(),
+        )?,
+    )?;
     let mut tracked: BTreeSet<_> = official_sources.values().cloned().collect();
     tracked.extend(scope::RULES.map(path));
     tracked.extend(files(&path("tools/audit/src"))?);
@@ -742,7 +823,7 @@ pub fn check(
                     path(AUDIT),
                     "--hosted-consumer",
                     &strict,
-                    &projection,
+                    dir.join("witnesses"),
                     search
                 ];
             }
@@ -836,7 +917,9 @@ pub fn check(
     }
     if let Some(dest) = destination {
         if !only.is_empty() && backend == Backend::Both {
-            let keep: Set = modules.into_iter().chain(certificates).collect();
+            let keep: Set = closure(&official_graph, &[modules, certificates].concat())?
+                .into_iter()
+                .collect();
             for n in official_sources.keys().filter(|n| !keep.contains(*n)) {
                 for ext in ["olean", "olean.server", "olean.private", "ir", "ir.sig"] {
                     let p = at(&official, n, ext);

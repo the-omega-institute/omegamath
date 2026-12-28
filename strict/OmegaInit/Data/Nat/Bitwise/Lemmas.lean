@@ -1,12 +1,19 @@
 module
 prelude
 public import OmegaInit.Core
+public import OmegaInit.Tactics
+public import OmegaInit.Data.NeZero
 public import OmegaInit.Data.Nat.Bitwise.Basic
 import all OmegaInit.Data.Nat.Bitwise.Basic
 import OmegaInit.Data.Nat.Basic
 import OmegaInit.Data.Nat.Lemmas
 import OmegaInit.Data.Nat.Log2
 import OmegaInit.Data.Nat.Div.Basic
+import OmegaInit.Data.Nat.Dvd
+import OmegaInit.Data.Nat.Mod
+import OmegaInit.SimpLemmas
+import OmegaInit.Data.Bool
+import OmegaInit.WF
 import all OmegaInit.Prelude
 
 noncomputable section
@@ -201,6 +208,39 @@ private def pack (r : Nat) (b : Bool) : Nat :=
 
 private def digit (b : Bool) : Nat := Bool.casesOn (motive := fun _ => Nat) b zero (succ zero)
 
+private theorem pack_as_sum (r : Nat) (b : Bool) : Eq (pack r b) (Nat.add (Nat.add r r) (digit b)) :=
+  Bool.casesOn (motive := fun b => Eq (pack r b) (Nat.add (Nat.add r r) (digit b))) b Omega.rfl Omega.rfl
+
+private theorem and_digit_le (a b : Bool) : Nat.le (digit (Bool.and a b)) (digit a) :=
+  Bool.casesOn (motive := fun a => Nat.le (digit (Bool.and a b)) (digit a)) a (zero_le zero)
+    (Bool.casesOn (motive := fun b => Nat.le (digit (Bool.and Bool.true b)) (succ zero)) b
+      (zero_le _) (Nat.le_refl _))
+
+private theorem steps_and_le (fuel : Nat) : ∀ x y, Nat.le (steps Bool.and fuel x y) x :=
+  Nat.rec (motive := fun fuel => ∀ x y, Nat.le (steps Bool.and fuel x y) x)
+    (fun x _ => zero_le x)
+    (fun fuel ih x y => Nat.casesOn (motive := fun x => Nat.le (steps Bool.and (succ fuel) x y) x) x
+      (zero_le zero)
+      (fun i => Nat.casesOn (motive := fun y => Nat.le (steps Bool.and (succ fuel) (succ i) y) (succ i)) y
+        (zero_le _)
+        (fun j =>
+          let x := succ i
+          let y := succ j
+          let q := Nat.div x 2
+          let r := steps Bool.and fuel q (Nat.div y 2)
+          let a := Nat.beq (Nat.mod x 2) 1
+          let b := Nat.beq (Nat.mod y 2) 1
+          have hr := ih q (Nat.div y 2)
+          have low : Nat.le (digit (Bool.and a b)) (Nat.mod x 2) :=
+            Eq.subst (motive := Nat.le (digit (Bool.and a b)))
+              (bool_of_binary _ (Nat.mod_lt x Nat.zero_lt_two)) (and_digit_le a b)
+          have upper : Eq (Nat.add (Nat.add q q) (Nat.mod x 2)) x :=
+            (congrArg (fun t => Nat.add t (Nat.mod x 2)) (Nat.two_mul q).symm).trans (div_add_mod x 2)
+          Eq.subst (motive := fun v => Nat.le v x) (pack_as_sum r (Bool.and a b)).symm
+            (Eq.subst (motive := Nat.le _) upper (Nat.add_le_add (Nat.add_le_add hr hr) low))))) fuel
+
+theorem and_le_left {n m : Nat} : Nat.le (Nat.land n m) n := steps_and_le (succ n) n m
+
 private theorem packed_bounds (r : Nat) (b : Bool) :
     And (Nat.le (Nat.mul r (succ (succ zero))) (pack r b))
       (Nat.lt (pack r b) (Nat.mul (succ r) (succ (succ zero)))) :=
@@ -295,7 +335,7 @@ end Omega.Nat
 
 public section
 namespace Nat
-export _root_.Omega.Nat (and_lt_two_pow bitwise_lt_two_pow exists_ge_and_testBit_of_ge_two_pow exists_testBit_of_ne_zero ge_two_pow_of_testBit lt_pow_two_of_testBit one_and_eq_mod_two or_lt_two_pow testBit_add_one testBit_and testBit_bitwise testBit_div_two testBit_lt_two_pow testBit_of_two_pow_le_and_two_pow_add_one_gt testBit_or testBit_succ zero_testBit)
+export _root_.Omega.Nat (and_le_left and_lt_two_pow bitwise_lt_two_pow exists_ge_and_testBit_of_ge_two_pow exists_testBit_of_ne_zero ge_two_pow_of_testBit lt_pow_two_of_testBit one_and_eq_mod_two or_lt_two_pow testBit_add_one testBit_and testBit_bitwise testBit_div_two testBit_lt_two_pow testBit_of_two_pow_le_and_two_pow_add_one_gt testBit_or testBit_succ zero_testBit)
 end Nat
 
 namespace Omega.Nat
@@ -331,4 +371,377 @@ port_proof Nat.testBit_two_pow_of_ne using Omega.Nat.offBit
 
 namespace Nat
 export _root_.Omega.Nat (testBit_log2 testBit_two_pow_of_ne)
+end Nat
+
+port_proof Nat.xor_lt_two_pow
+
+namespace Nat
+export _root_.Omega.Nat (xor_lt_two_pow)
+end Nat
+
+namespace Omega.Nat
+attribute [local semireducible] Nat.bitwise
+theorem zero_and (x : Nat) : Eq (Nat.land zero x) zero := Omega.rfl
+theorem and_zero (x : Nat) : Eq (Nat.land x zero) zero :=
+  Nat.casesOn (motive := fun n => Eq (Nat.land n zero) zero) x Omega.rfl (fun _ => Omega.rfl)
+end Omega.Nat
+
+port_proof Nat.testBit_add by_constructive_casts
+port_proof Nat.testBit_div_two_pow by_constructive_casts
+port_proof Nat.testBit_one_zero by_constructive_casts
+port_proof Nat.testBit_shiftRight by_constructive_casts
+port_alternative_proof Nat.mod_two_pow_shiftLeft_mod_two_pow from OmegaChecks.InitPort.Alternatives.StringPattern.Encoding
+port_proof Nat.le_shiftLeft by_constructive_casts
+port_proof Nat.lt_of_shiftLeft_lt by_constructive_casts
+port_proof Nat.shiftLeft_eq_zero_iff by_constructive_casts
+port_proof Nat.shiftLeft_pos_iff by_constructive_casts
+port_proof Nat.testBit.eq_1 by_constructive_casts
+port_alternative_definition Nat.div2Induction from OmegaChecks.InitPort.Alternatives.NatBits
+port_proof Nat.testBit_zero using Omega.Nat.bit_as_parity
+port_alternative_proof Nat.testBit_eq_decide_div_mod_eq from OmegaChecks.InitPort.Alternatives.NatBits
+port_alternative_proof Nat.exists_testBit_ne_of_ne from OmegaChecks.InitPort.Alternatives.NatBits
+port_alternative_proof Nat.eq_of_testBit_eq from OmegaChecks.InitPort.Alternatives.NatBits
+
+port_proof Nat.eq_iff_testBit_eq by_constructive_casts
+port_proof Nat.and_self by_constructive_casts
+port_proof Nat.and_comm by_constructive_casts
+port_alternative_proof Nat.zero_or from OmegaChecks.InitPort.Alternatives.NatBits
+port_alternative_proof Nat.or_zero from OmegaChecks.InitPort.Alternatives.NatBits
+port_proof Nat.or_comm by_constructive_casts
+port_proof Nat.and_or_distrib_left by_constructive_casts
+port_proof Nat.and_or_distrib_right by_constructive_casts
+port_proof Nat.or_and_distrib_left by_constructive_casts
+port_proof Nat.or_and_distrib_right by_constructive_casts
+port_proof Nat.or_eq_zero_iff by_constructive_casts
+port_proof Nat.or_pos_iff by_constructive_casts
+port_proof Nat.instCommutativeHAnd by_constructive_casts
+port_proof Nat.instCommutativeHOr by_constructive_casts
+port_proof Nat.instIdempotentOpHAnd by_constructive_casts
+
+namespace Omega.Nat
+attribute [local semireducible] _root_.Nat.xor
+private theorem xor_bits (x y i : Nat) :
+    Eq (testBit (Nat.xor x y) i) (Bool.xor (testBit x i) (testBit y i)) :=
+  let op := @Omega.bne Bool (@Omega.instBEqOfDecidableEq Bool Omega.instDecidableEqBool)
+  let same : ∀ a b : Bool, Eq (op a b) (Bool.xor a b) := fun a =>
+    Bool.casesOn (motive := fun a => ∀ b, Eq (op a b) (Bool.xor a b)) a
+      (fun b => Bool.casesOn (motive := fun b => Eq (op Bool.false b) (Bool.xor Bool.false b)) b Omega.rfl Omega.rfl)
+      (fun b => Bool.casesOn (motive := fun b => Eq (op Bool.true b) (Bool.xor Bool.true b)) b Omega.rfl Omega.rfl)
+  (testBit_bitwise (f := op) Omega.rfl x y i).trans (same (testBit x i) (testBit y i))
+end Omega.Nat
+port_proof Nat.testBit_xor using Omega.Nat.xor_bits
+
+port_proof Nat.zero_xor by_constructive_casts
+port_proof Nat.xor_zero by_constructive_casts
+port_proof Nat.xor_comm by_constructive_casts
+port_proof Nat.xor_assoc by_constructive_casts
+port_proof Nat.and_xor_distrib_right by_constructive_casts
+port_proof Nat.and_xor_distrib_left by_constructive_casts
+port_proof Nat.instCommutativeHXor by_constructive_casts
+port_proof Nat.instAssociativeHXor by_constructive_casts
+
+namespace Nat
+export _root_.Omega.Nat (
+  and_comm and_or_distrib_left and_or_distrib_right and_self and_xor_distrib_left
+  and_xor_distrib_right and_zero div2Induction eq_iff_testBit_eq eq_of_testBit_eq
+  exists_testBit_ne_of_ne instAssociativeHXor instCommutativeHAnd instCommutativeHOr
+  instCommutativeHXor instIdempotentOpHAnd le_shiftLeft lt_of_shiftLeft_lt
+  mod_two_pow_shiftLeft_mod_two_pow or_and_distrib_left or_and_distrib_right or_comm or_eq_zero_iff
+  or_pos_iff or_zero shiftLeft_eq_zero_iff shiftLeft_pos_iff testBit_add testBit_div_two_pow
+  testBit_eq_decide_div_mod_eq testBit_one_zero testBit_shiftRight testBit_xor testBit_zero xor_assoc
+  xor_comm xor_zero zero_and zero_or zero_xor)
+end Nat
+
+port_alternative_proof Nat.mod_two_eq_one_iff_testBit_zero from OmegaChecks.InitPort.Alternatives.NatBits
+port_alternative_proof Nat.mod_two_eq_zero_iff_testBit_zero from OmegaChecks.InitPort.Alternatives.NatBits
+port_proof Nat.testBit_two_pow_add_gt by_constructive_casts
+port_alternative_proof Nat.not_decide_mod_two_eq_one from OmegaChecks.InitPort.Alternatives.NatBits
+port_alternative_proof Nat.testBit_two_pow_sub_one from OmegaChecks.InitPort.Alternatives.StringPattern.Encoding
+port_proof Nat.and_mod_two_eq_one by_constructive_casts
+port_alternative_proof Nat.or_mod_two_eq_one from OmegaChecks.InitPort.Alternatives.NatBits
+
+namespace Nat
+export _root_.Omega.Nat (
+  and_mod_two_eq_one mod_two_eq_one_iff_testBit_zero mod_two_eq_zero_iff_testBit_zero
+  not_decide_mod_two_eq_one or_mod_two_eq_one testBit_two_pow_add_gt testBit_two_pow_sub_one)
+end Nat
+
+port_alternative_proof Nat.testBit_mod_two_pow from OmegaChecks.InitPort.Alternatives.StringPattern.Encoding
+port_proof Nat.mod_two_pos_mod_two_eq_one by_constructive_casts
+port_proof Nat.and_assoc by_constructive_casts
+port_proof Nat.and_two_pow_sub_one_eq_mod by_constructive_casts
+port_proof Nat.and_two_pow_sub_one_of_lt_two_pow by_constructive_casts
+port_proof Nat.or_self by_constructive_casts
+port_proof Nat.or_assoc by_constructive_casts
+port_proof Nat.decide_shiftRight_mod_two_eq_one by_constructive_casts
+port_proof Nat.instAssociativeHAnd by_constructive_casts
+port_proof Nat.instAssociativeHOr by_constructive_casts
+port_proof Nat.instIdempotentOpHOr by_constructive_casts
+port_alternative_proof Nat.and_one_is_mod from OmegaChecks.InitPort.Alternatives.NatBits
+
+namespace Omega.Nat
+
+private theorem powerSelf {n : Nat} :
+    Eq (testBit (Nat.pow 2 n) n) Bool.true :=
+  Eq.subst (motive := fun i => Eq (testBit (Nat.pow 2 n) i) Bool.true) (Nat.log2_two_pow (n := n))
+    (Nat.testBit_log2 (Nat.ne_of_gt (Nat.two_pow_pos n)))
+
+private theorem powerBit {n m : Nat} : Eq (testBit (Nat.pow 2 n) m) (@Decidable.decide (Eq n m) (instDecidableEqNat n m)) :=
+  Decidable.byCases (dec := instDecidableEqNat n m)
+    (fun e => (Eq.subst (motive := fun i => Eq (testBit (Nat.pow 2 n) i) Bool.true) e powerSelf).trans
+      (decide_eq_true e).symm)
+    (fun h => (testBit_two_pow_of_ne h).trans (decide_eq_false h).symm)
+
+private theorem oneBit {i : Nat} : Iff (Eq (testBit 1 i) Bool.true) (Eq i 0) :=
+  Nat.casesOn (motive := fun i => Iff (Eq (testBit 1 i) Bool.true) (Eq i 0)) i
+    (Iff.intro (fun _ => Omega.rfl) (fun _ => testBit_one_zero))
+    (fun j => Iff.intro
+      (fun bit => False.elim (Bool.false_ne_true ((zero_testBit j).symm.trans ((testBit_succ 1 j).symm.trans bit))))
+      (fun impossible => False.elim (Nat.succ_ne_zero j impossible)))
+
+end Omega.Nat
+port_proof Nat.testBit_two_pow_self using Omega.Nat.powerSelf
+port_proof Nat.testBit_two_pow using Omega.Nat.powerBit
+port_proof Nat.testBit_one_eq_true_iff_self_eq_zero using Omega.Nat.oneBit
+
+namespace Nat
+export _root_.Omega.Nat (
+  and_assoc and_one_is_mod and_two_pow_sub_one_eq_mod and_two_pow_sub_one_of_lt_two_pow
+  decide_shiftRight_mod_two_eq_one instAssociativeHAnd instAssociativeHOr instIdempotentOpHOr
+  mod_two_pos_mod_two_eq_one or_assoc or_self testBit_mod_two_pow
+  testBit_one_eq_true_iff_self_eq_zero testBit_two_pow testBit_two_pow_self)
+end Nat
+
+namespace Omega.Nat
+
+private theorem xorSelf (x : Nat) : Eq (Nat.xor x x) 0 :=
+  eq_of_testBit_eq fun i =>
+    (xor_bits x x i).trans ((Bool.xor_self _).trans (zero_testBit i).symm)
+
+private theorem andBound {n m : Nat} : Nat.le (Nat.land n m) m :=
+  Eq.subst (motive := fun k => Nat.le k m) (Nat.and_comm m n) (and_le_left (n := m) (m := n))
+
+private theorem boolBit (b : Bool) (i : Nat) :
+    Eq (testBit (Bool.toNat b) i) (Bool.and (@Decidable.decide (Eq i 0) (instDecidableEqNat i 0)) b) :=
+  Bool.casesOn (motive := fun b => Eq (testBit (Bool.toNat b) i)
+    (Bool.and (@Decidable.decide (Eq i 0) (instDecidableEqNat i 0)) b)) b
+    ((zero_testBit i).trans (Bool.and_false _).symm)
+    (Nat.casesOn (motive := fun j => Eq (testBit 1 j)
+      (Bool.and (@Decidable.decide (Eq j 0) (instDecidableEqNat j 0)) Bool.true)) i
+      testBit_one_zero (fun j => (testBit_succ 1 j).trans (zero_testBit j)))
+
+private theorem parityAsNat (x i : Nat) :
+    Eq (Bool.toNat (testBit x i)) (Nat.mod (Nat.div x (Nat.pow 2 i)) 2) :=
+  let rem := Nat.mod (Nat.div x (Nat.pow 2 i)) 2
+  let bitEq := testBit_eq_decide_div_mod_eq (x := x) (i := i)
+  Or.elim (mod_two_eq_zero_or_one (Nat.div x (Nat.pow 2 i)))
+    (fun hz => (congrArg Bool.toNat (bitEq.trans (decide_eq_false (fun (one : Eq rem 1) => Nat.zero_ne_one (hz.symm.trans one))))).trans hz.symm)
+    (fun ho => (congrArg Bool.toNat (bitEq.trans (decide_eq_true ho))).trans ho.symm)
+
+end Omega.Nat
+port_proof Nat.xor_self using Omega.Nat.xorSelf
+port_proof Nat.and_le_right using Omega.Nat.andBound
+port_proof Nat.testBit_bool_toNat using Omega.Nat.boolBit
+port_proof Nat.toNat_testBit using Omega.Nat.parityAsNat
+
+namespace Nat
+export _root_.Omega.Nat (and_le_right testBit_bool_toNat toNat_testBit xor_self)
+end Nat
+
+namespace Omega.Nat
+
+private def bitsInclude (x y : Nat) : Prop :=
+  ∀ i, Eq (testBit x i) Bool.true → Eq (testBit y i) Bool.true
+
+private theorem lowBitLe {x y : Nat} (h : bitsInclude x y) : Nat.le (Nat.mod x 2) (Nat.mod y 2) :=
+  Or.elim (mod_two_eq_zero_or_one x)
+    (fun z => Eq.subst (motive := fun k => Nat.le k (Nat.mod y 2)) z.symm (Nat.zero_le _))
+    (fun o =>
+      let p := (mod_two_eq_one_iff_testBit_zero).mpr (h 0 ((mod_two_eq_one_iff_testBit_zero).mp o))
+      Nat.le_of_eq (o.trans p.symm))
+
+private theorem bitsOrder {n m : Nat} (h : bitsInclude n m) : Nat.le n m :=
+  div2Induction (motive := fun x => ∀ y, bitsInclude x y → Nat.le x y) n (fun x ih =>
+    Nat.casesOn (motive := fun k => (Nat.lt 0 k → ∀ y, bitsInclude (Nat.div k 2) y → Nat.le (Nat.div k 2) y)
+      → ∀ y, bitsInclude k y → Nat.le k y) x
+      (fun _ y _ => Nat.zero_le y)
+      (fun k rec y bits =>
+        let x := Nat.succ k
+        let q := rec (Nat.zero_lt_succ k) (Nat.div y 2) (fun i bit =>
+          (testBit_succ y i).symm.trans (bits (Nat.succ i) ((testBit_succ x i).trans bit)))
+        let total := add_le_add (Nat.mul_le_mul_left 2 q) (lowBitLe bits)
+        Eq.subst (motive := fun b => Nat.le x b) (div_add_mod y 2)
+          (Eq.subst (motive := fun a => Nat.le a _) (div_add_mod x 2) total)) ih) m h
+
+end Omega.Nat
+port_proof Nat.le_of_testBit using Omega.Nat.bitsOrder
+port_alternative_proof Nat.left_le_or from OmegaChecks.InitPort.Alternatives.NatBits
+port_alternative_proof Nat.right_le_or from OmegaChecks.InitPort.Alternatives.NatBits
+
+namespace Nat
+export _root_.Omega.Nat (le_of_testBit left_le_or right_le_or)
+end Nat
+
+namespace Omega.Nat
+
+private theorem bothArgs (f : Bool → Bool → Bool) {a b c d : Bool}
+    (left : Eq a c) (right : Eq b d) : Eq (f a b) (f c d) :=
+  (congrArg (fun z => f z b) left).trans (congrArg (f c) right)
+
+private theorem binaryDiv (op : Nat → Nat → Nat) (f : Bool → Bool → Bool)
+    (bits : ∀ x y i, Eq (testBit (op x y) i) (f (testBit x i) (testBit y i)))
+    {a b n : Nat} : Eq (Nat.div (op a b) (Nat.pow 2 n)) (op (Nat.div a (Nat.pow 2 n)) (Nat.div b (Nat.pow 2 n))) :=
+  eq_of_testBit_eq fun i =>
+    (testBit_div_two_pow (n := n) (op a b) i).trans ((bits a b (Nat.add i n)).trans
+      ((bothArgs f (testBit_div_two_pow (n := n) a i).symm (testBit_div_two_pow (n := n) b i).symm).trans
+        (bits _ _ i).symm))
+
+private theorem maskFunction (f : Bool → Bool → Bool) (ff : Eq (f Bool.false Bool.false) Bool.false)
+    (mask a b : Bool) : Eq (Bool.and mask (f a b)) (f (Bool.and mask a) (Bool.and mask b)) :=
+  Bool.casesOn (motive := fun m => Eq (Bool.and m (f a b)) (f (Bool.and m a) (Bool.and m b)))
+    mask ff.symm Omega.rfl
+
+private theorem binaryMod (op : Nat → Nat → Nat) (f : Bool → Bool → Bool)
+    (bits : ∀ x y i, Eq (testBit (op x y) i) (f (testBit x i) (testBit y i)))
+    (ff : Eq (f Bool.false Bool.false) Bool.false) {a b n : Nat} :
+    Eq (Nat.mod (op a b) (Nat.pow 2 n)) (op (Nat.mod a (Nat.pow 2 n)) (Nat.mod b (Nat.pow 2 n))) :=
+  eq_of_testBit_eq fun i =>
+    let mask := @Decidable.decide (Nat.lt i n) (Nat.decLt i n)
+    (testBit_mod_two_pow (op a b) n i).trans ((congrArg (Bool.and mask) (bits a b i)).trans
+      ((maskFunction f ff mask (testBit a i) (testBit b i)).trans
+        ((bothArgs f (testBit_mod_two_pow a n i).symm (testBit_mod_two_pow b n i).symm).trans
+          (bits _ _ i).symm)))
+
+private theorem andDiv {a b n : Nat} :
+    Eq (Nat.div (Nat.land a b) (Nat.pow 2 n)) (Nat.land (Nat.div a (Nat.pow 2 n)) (Nat.div b (Nat.pow 2 n))) :=
+  @binaryDiv Nat.land Bool.and testBit_and a b n
+private theorem orDiv {a b n : Nat} :
+    Eq (Nat.div (Nat.lor a b) (Nat.pow 2 n)) (Nat.lor (Nat.div a (Nat.pow 2 n)) (Nat.div b (Nat.pow 2 n))) :=
+  @binaryDiv Nat.lor Bool.or testBit_or a b n
+private theorem xorDiv {a b n : Nat} :
+    Eq (Nat.div (Nat.xor a b) (Nat.pow 2 n)) (Nat.xor (Nat.div a (Nat.pow 2 n)) (Nat.div b (Nat.pow 2 n))) :=
+  @binaryDiv Nat.xor Bool.xor xor_bits a b n
+private theorem andMod {a b n : Nat} :
+    Eq (Nat.mod (Nat.land a b) (Nat.pow 2 n)) (Nat.land (Nat.mod a (Nat.pow 2 n)) (Nat.mod b (Nat.pow 2 n))) :=
+  @binaryMod Nat.land Bool.and testBit_and Omega.rfl a b n
+private theorem orMod {a b n : Nat} :
+    Eq (Nat.mod (Nat.lor a b) (Nat.pow 2 n)) (Nat.lor (Nat.mod a (Nat.pow 2 n)) (Nat.mod b (Nat.pow 2 n))) :=
+  @binaryMod Nat.lor Bool.or testBit_or Omega.rfl a b n
+private theorem xorMod {a b n : Nat} :
+    Eq (Nat.mod (Nat.xor a b) (Nat.pow 2 n)) (Nat.xor (Nat.mod a (Nat.pow 2 n)) (Nat.mod b (Nat.pow 2 n))) :=
+  @binaryMod Nat.xor Bool.xor xor_bits Omega.rfl a b n
+
+end Omega.Nat
+port_proof Nat.and_div_two_pow using Omega.Nat.andDiv
+port_proof Nat.or_div_two_pow using Omega.Nat.orDiv
+port_proof Nat.xor_div_two_pow using Omega.Nat.xorDiv
+port_proof Nat.and_mod_two_pow using Omega.Nat.andMod
+port_proof Nat.or_mod_two_pow using Omega.Nat.orMod
+port_proof Nat.xor_mod_two_pow using Omega.Nat.xorMod
+port_proof Nat.and_div_two by_constructive_casts
+port_proof Nat.or_div_two by_constructive_casts
+port_proof Nat.xor_div_two by_constructive_casts
+
+namespace Nat
+export _root_.Omega.Nat (
+  and_div_two and_div_two_pow and_mod_two_pow or_div_two or_div_two_pow or_mod_two_pow
+  xor_div_two xor_div_two_pow xor_mod_two_pow)
+end Nat
+
+port_alternative_proof Nat.testBit_two_pow_mul_add from OmegaChecks.InitPort.Alternatives.NatBits
+namespace Nat
+export _root_.Omega.Nat (testBit_two_pow_mul_add)
+end Nat
+
+port_alternative_proof Nat.two_pow_add_eq_or_of_lt from OmegaChecks.InitPort.Alternatives.UTF8
+port_proof Nat.or_two_pow_eq_add_of_lt by_constructive_casts
+port_alternative_proof Nat.shiftLeft_or_distrib from OmegaChecks.InitPort.Alternatives.StringPattern.Encoding
+port_proof Nat.shiftLeft_add_eq_or_of_lt by_constructive_casts
+namespace Nat
+export _root_.Omega.Nat (
+  or_two_pow_eq_add_of_lt shiftLeft_add_eq_or_of_lt shiftLeft_or_distrib two_pow_add_eq_or_of_lt)
+end Nat
+
+port_proof Nat.instLawfulCommIdentityHOrOfNat by_constructive_casts
+port_proof Nat.instLawfulCommIdentityHXorOfNat by_constructive_casts
+port_proof Nat.instNeZeroHShiftLeft by_constructive_casts
+
+attribute [instance] Omega.Nat.instAssociativeHAnd Omega.Nat.instCommutativeHAnd Omega.Nat.instIdempotentOpHAnd
+  Omega.Nat.instAssociativeHOr Omega.Nat.instCommutativeHOr Omega.Nat.instIdempotentOpHOr
+  Omega.Nat.instLawfulCommIdentityHOrOfNat Omega.Nat.instAssociativeHXor Omega.Nat.instCommutativeHXor
+  Omega.Nat.instLawfulCommIdentityHXorOfNat Omega.Nat.instNeZeroHShiftLeft
+
+namespace Nat
+export _root_.Omega.Nat (instLawfulCommIdentityHOrOfNat instLawfulCommIdentityHXorOfNat instNeZeroHShiftLeft)
+end Nat
+
+port_alternative_proof Nat.testBit_two_pow_mul from OmegaChecks.InitPort.Alternatives.NatBits
+port_alternative_proof Nat.two_pow_sub_one_mod_two from OmegaChecks.InitPort.Alternatives.NatBits
+port_alternative_proof Nat.xor_mod_two_eq_one from OmegaChecks.InitPort.Alternatives.NatBits
+port_alternative_proof Nat.shiftRight_and_distrib from OmegaChecks.InitPort.Alternatives.NatBits
+port_alternative_proof Nat.shiftRight_or_distrib from OmegaChecks.InitPort.Alternatives.NatBits
+port_alternative_proof Nat.shiftRight_xor_distrib from OmegaChecks.InitPort.Alternatives.NatBits
+namespace Nat
+export _root_.Omega.Nat (
+  shiftRight_and_distrib shiftRight_or_distrib shiftRight_xor_distrib testBit_two_pow_mul two_pow_sub_one_mod_two xor_mod_two_eq_one)
+end Nat
+
+port_proof Nat.testBit_mul_two_pow by_constructive_casts
+port_alternative_proof Nat.testBit_shiftLeft from OmegaChecks.InitPort.Alternatives.NatBits
+port_alternative_proof Nat.shiftLeft_mod_two_eq_one from OmegaChecks.InitPort.Alternatives.NatBits
+port_alternative_proof Nat.shiftLeft_and_distrib from OmegaChecks.InitPort.Alternatives.NatBits
+port_alternative_proof Nat.shiftLeft_xor_distrib from OmegaChecks.InitPort.Alternatives.NatBits
+namespace Nat
+export _root_.Omega.Nat (
+  testBit_mul_two_pow shiftLeft_and_distrib shiftLeft_mod_two_eq_one shiftLeft_xor_distrib testBit_shiftLeft)
+end Nat
+
+port_alternative_proof Nat.testBit_two_pow_add_eq from OmegaChecks.InitPort.Alternatives.NatBits
+port_alternative_proof Nat.testBit_mul_two_pow_add_eq from OmegaChecks.InitPort.Alternatives.NatBits
+
+namespace Nat
+export _root_.Omega.Nat (testBit_mul_two_pow_add_eq testBit_two_pow_add_eq)
+end Nat
+
+port_alternative_proof Nat.testBit_two_pow_sub_succ from OmegaChecks.InitPort.Alternatives.NatBits
+
+namespace Nat
+export _root_.Omega.Nat (testBit_two_pow_sub_succ)
+end Nat
+
+namespace Omega.Nat
+
+private theorem maskedBits {f : Bool → Bool → Bool} {x y n : Nat}
+    (ff : Eq (f Bool.false Bool.false) Bool.false) :
+    Eq (Nat.mod (Nat.bitwise f x y) (Nat.pow 2 n))
+      (Nat.bitwise f (Nat.mod x (Nat.pow 2 n)) (Nat.mod y (Nat.pow 2 n))) :=
+  binaryMod (Nat.bitwise f) f (testBit_bitwise ff) ff
+
+private theorem scaledBits {f : Bool → Bool → Bool} {x y n : Nat}
+    (ff : Eq (f Bool.false Bool.false) Bool.false) :
+    Eq (Nat.mul (Nat.bitwise f x y) (Nat.pow 2 n))
+      (Nat.bitwise f (Nat.mul x (Nat.pow 2 n)) (Nat.mul y (Nat.pow 2 n))) :=
+  eq_of_testBit_eq fun i =>
+    let mask := @Decidable.decide (Nat.le n i) (Nat.decLe n i)
+    (testBit_mul_two_pow _ i n).trans ((congrArg (Bool.and mask) (testBit_bitwise ff x y (Nat.sub i n))).trans
+      ((maskFunction f ff mask _ _).trans
+        ((bothArgs f (testBit_mul_two_pow x i n).symm (testBit_mul_two_pow y i n).symm).trans
+          (testBit_bitwise ff _ _ i).symm)))
+
+end Omega.Nat
+
+port_definition Nat.bitwise_div_two_pow._auto_9
+port_proof Nat.bitwise_div_two_pow by_constructive_casts
+port_definition Nat.bitwise_mod_two_pow._auto_9
+port_proof Nat.bitwise_mod_two_pow using Omega.Nat.maskedBits
+port_definition Nat.bitwise_mul_two_pow._auto_9
+port_proof Nat.bitwise_mul_two_pow using Omega.Nat.scaledBits
+port_definition Nat.shiftLeft_bitwise_distrib._auto_5
+port_proof Nat.shiftLeft_bitwise_distrib by_constructive_casts
+port_definition Nat.shiftRight_bitwise_distrib._auto_5
+port_proof Nat.shiftRight_bitwise_distrib by_constructive_casts
+
+namespace Nat
+export _root_.Omega.Nat (bitwise_div_two_pow bitwise_mod_two_pow bitwise_mul_two_pow
+  shiftLeft_bitwise_distrib shiftRight_bitwise_distrib)
 end Nat

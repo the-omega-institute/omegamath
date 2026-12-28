@@ -246,29 +246,31 @@ port_prop_record Std.Rxo.IsAlwaysFinite
 
 port_prop_record Std.Rxi.IsAlwaysFinite
 
-port_definition Std.«term*...*» with_native_code
+port_definition Std.«term*...*» with_meta_code keeping_private_names with_pinned_visibility
 
-port_definition Std.«term*...<_» with_native_code
+port_definition Std.«term*...<_» with_meta_code keeping_private_names with_pinned_visibility
 
-port_definition Std.«term*...=_» with_native_code
+port_definition Std.«term*...=_» with_meta_code keeping_private_names with_pinned_visibility
 
-port_definition Std.«term*..._» with_native_code
+port_definition Std.«term*..._» with_meta_code keeping_private_names with_pinned_visibility
 
-port_definition Std.«term_...*» with_native_code
+port_definition Std.«term_...*» with_meta_code keeping_private_names with_pinned_visibility
 
-port_definition Std.«term_...<_» with_native_code
+port_definition Std.«term_...<_» with_meta_code keeping_private_names with_pinned_visibility
 
-port_definition Std.«term_...=_» with_native_code
+port_definition Std.«term_...=_» with_meta_code keeping_private_names with_pinned_visibility
 
-port_definition Std.«term_..._» with_native_code
+port_definition Std.«term_..._» with_meta_code keeping_private_names with_pinned_visibility
 
-port_definition Std.«term_<...*» with_native_code
+port_definition Std.«term_<...*» with_meta_code keeping_private_names with_pinned_visibility
 
-port_definition Std.«term_<...<_» with_native_code
+port_definition Std.«term_<...<_» with_meta_code keeping_private_names with_pinned_visibility
 
-port_definition Std.«term_<...=_» with_native_code
+port_definition Std.«term_<...=_» with_meta_code keeping_private_names with_pinned_visibility
 
-port_definition Std.«term_<..._» with_native_code
+port_definition Std.«term_<..._» with_meta_code keeping_private_names with_pinned_visibility
+
+port_polymorphic_range_syntax
 
 /- The original proposition equalities Std.Rcc.mk.injEq, Std.Rco.mk.injEq,
 Std.Rci.mk.injEq, Std.Roc.mk.injEq, Std.Roo.mk.injEq, Std.Roi.mk.injEq,

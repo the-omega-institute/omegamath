@@ -5,7 +5,9 @@ use build::{Inventory, inventory, pairs};
 #[cfg(not(verus_keep_ghost))]
 use consumers::certificates;
 #[cfg(not(verus_keep_ghost))]
-use coverage::{ANNOTATIONS, CHECKS, COUNTS, Checked, annotations, check, enabled, site, string};
+use coverage::{
+    ANNOTATIONS, COUNTS, Checked, LIVE_CHECKS, annotations, check, enabled, site, string,
+};
 
 #[cfg(not(verus_keep_ghost))]
 const FIELDS: &[&str] = &[
@@ -37,10 +39,14 @@ const FIELDS: &[&str] = &[
     "strictConstructorIff",
     "formationArgument",
     "transportPathType",
+    "publicLiftCoherencePath",
     "pinnedLiftCoherenceRefuter",
+    "publicQuotientLift",
     "strictLogicalConsequence",
     "strictLogicalConsequenceWitness",
     "strictEquivalenceWitness",
+    "strictPatternSelectorConsequence",
+    "strictOrderParameterizedConsequence",
     "representativeRefuter",
     "refinedQuotientConsequence",
     "originalTypeGap",
@@ -59,10 +65,14 @@ const FIELDS: &[&str] = &[
     "specifiedChoiceOperand",
     "specifiedChoiceObservation",
     "semiringImageEquation",
+    "semiringEquationRefuter",
+    "publicFlatOrderIndexImplies",
+    "publicEmptyReadMajor",
+    "safeCastRefuter",
 ];
 
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary 7ae5fe72272df400433eb998e340ff398c36b663d221d7599d51dd6cc78ceb05 Recompute live compiler certificates and run exact-root replay on the product
+// verus-boundary a6d0d491d57bc0d7cbe15b89c0266d7e1ce59b12a8ced5c3dc78610026d6404f Recompute live compiler certificates and run exact-root replay on the product
 pub fn verify(data: &Value, product: &Path, checked: &Checked) -> Result<()> {
     let rows = data["declarations"]
         .as_array()
@@ -82,6 +92,7 @@ pub fn verify(data: &Value, product: &Path, checked: &Checked) -> Result<()> {
                 "originalTypeChoiceDependency",
                 "originalTypeEnvelopeInstance",
                 "semiringImageEquation",
+                "semiringEquationRefuter",
                 "originalTypeEnvelopeOrderInstance",
                 "finBoundProofReplacementChecked",
                 "pointwiseOrderTypeChecked",
@@ -144,7 +155,7 @@ pub fn verify(data: &Value, product: &Path, checked: &Checked) -> Result<()> {
             sites.len()
         );
     }
-    for kind in &CHECKS[4..] {
+    for kind in &LIVE_CHECKS {
         let key = format!("certified{kind}");
         if enabled(data, &key) {
             ensure!(
@@ -204,7 +215,7 @@ fn record(writer: &mut impl std::io::Write, row: &[String]) -> Result<()> {
 }
 
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary e2992b015edaca6e57d9d3fa8a14f5f62670341311db1be2be89add3dc828c5e Resolve compiler inventory references and write gap and reduction TSV files
+// verus-boundary e5777314a9e6d3c674ce771f4e9030f0bd677d10a522c5b4d519c8dc4d139696 Resolve compiler inventory references and write gap and reduction TSV files
 pub fn reports(
     stage: &Path,
     rows: &[Value],
@@ -309,6 +320,12 @@ pub fn reports(
         if r["matchingNameAndModule"] == true {
             reason = string(r, "originalTypeGap").into();
         }
+        if enabled(r, "safeCastRefuter") {
+            reason = format!(
+                "Any safe inhabitant of the pinned signature at universe zero maps True.intro to False. Strict kernel witness: {}",
+                string(r, "safeCastRefuter")
+            );
+        }
         let mut values = Vec::new();
         for &k in FIELDS {
             let text = match k {
@@ -333,6 +350,11 @@ pub fn reports(
                         .join(", ")
                 ),
                 "unsafe" | "partial" => r[k].to_string(),
+                "strictPatternSelectorConsequence" | "strictOrderParameterizedConsequence"
+                    if enabled(r, k) =>
+                {
+                    r[k].to_string()
+                }
                 _ => match &r[k] {
                     Value::Bool(true) => "true".into(),
                     Value::String(s) => s.clone(),
@@ -349,7 +371,7 @@ pub fn reports(
 }
 
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary 7a5aef5f3ddae1beebf96a0c6b22f4f1a5c5361af3d74d8ecbdc00599e2b6341 Refresh Lean certificates and publish checked inventory and TSV files
+// verus-boundary f0502bfc661181e30e7e2dbd724abdd0cdceae067ecdb0b0e676e9b394a8d69c Refresh Lean certificates and publish checked inventory and TSV files
 pub fn report(product: &Path, require_complete: bool) -> Result<()> {
     let temp = tempfile::tempdir_in(product)?;
     let stage = temp.path();
@@ -360,6 +382,12 @@ pub fn report(product: &Path, require_complete: bool) -> Result<()> {
             "build",
             "+OmegaChecks.InitInventory",
             "+OmegaChecks.InitInventory.LinearEnvelopeOrder",
+            "+OmegaChecks.InitInventory.ReferenceReadErasure",
+            "+OmegaChecks.InitInventory.StringTraversal",
+            "+OmegaChecks.InitPort.EnvelopeNaturalPremises",
+            "+OmegaChecks.InitPort.PatternMatch",
+            "+OmegaChecks.Interface",
+            "+OmegaChecks.Interface.Equations",
             "+OmegaChecks.InitPort.Translation",
             "+OmegaChecks.InitPort.StrictReplay",
             "+OmegaChecks.InitPort.PublicTypeClient",
@@ -373,7 +401,7 @@ pub fn report(product: &Path, require_complete: bool) -> Result<()> {
         .run()?;
     let mut data = read_json(&path)?;
     let attempts = inventory(product)?;
-    for kind in &CHECKS[4..] {
+    for kind in &LIVE_CHECKS {
         let checked = certificates(
             product,
             data["declarations"]
@@ -399,7 +427,8 @@ pub fn report(product: &Path, require_complete: bool) -> Result<()> {
             }
         }
     }
-    consumers::strict(&lib, stage, &attempts, rows)?;
+    let patterns = consumers::strict(&lib, stage, &attempts, rows)?;
+    data["certifiedPatternSelectorConsequences"] = json!(patterns);
     let checked = check(&data)?;
     data["summary"]["coverage"] = checked.totals.clone();
     reports(

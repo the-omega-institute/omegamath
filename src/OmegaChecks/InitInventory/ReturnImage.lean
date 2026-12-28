@@ -90,6 +90,40 @@ theorem liftRule : (type_of% @LawfulMonadAttach.canReturn_liftM_imp'.{u,v,w}) �
   · intro images m n α _ _ _ _ _ _ _ _ _ _ x a h
     exact liftIff.mpr (images m n) x a h
 
+section
+omit [MonadAttach m] [LawfulMonadAttach m] [MonadAttach n] [LawfulMonadAttach n]
+
+/-- Agreement of the two pure functions at the target type suffices to lift every map into it. -/
+theorem mapOfPureFunction {α β : Type u}
+    (hp : (fun b : β => liftM (pure b : m β)) = (pure : β → n β))
+    (f : α → β) (x : m α) : liftM (n := n) (f <$> x) = f <$> liftM (n := n) x := by
+  rw [← bind_pure_comp, ← bind_pure_comp, liftM_bind]
+  exact congrArg (fun g : β → n β => liftM (n := n) x >>= fun a => g (f a)) hp
+
+/-- Every lawful lift preserves a constant map at every output type. -/
+theorem mapConstant {α β : Type u} (b : β) (x : m α) :
+    liftM (n := n) ((fun _ : α => b) <$> x) = (fun _ : α => b) <$> liftM (n := n) x := by
+  rw [← bind_pure_comp, ← bind_pure_comp, liftM_bind]
+  exact congrArg (fun y : n β => liftM (n := n) x >>= fun _ => y)
+    (monadLift_pure (m := m) (n := n) b)
+
+end
+
+theorem canReturnOfPureFunction {α : Type u}
+    (hp : (fun a : α => liftM (pure a : m α)) = (pure : α → n α))
+    {x : m α} {a : α} (h : MonadAttach.CanReturn (liftM (n := n) x) a) : MonadAttach.CanReturn x a := by
+  let lifted := mapOfPureFunction hp Subtype.val (MonadAttach.attach x)
+  rw [WeaklyLawfulMonadAttach.map_attach] at lifted
+  rw [lifted] at h
+  exact LawfulMonadAttach.canReturn_map_imp h
+
+/-- At unit the lift reflects possible returns for every pair of lawful attached monads. -/
+theorem canReturnUnit
+    {x : m PUnit} {a : PUnit}
+    (h : MonadAttach.CanReturn (liftM (n := n) x) a) : MonadAttach.CanReturn x a :=
+  canReturnOfPureFunction
+    (congrArg (fun (z : n PUnit) (_ : PUnit) => z) (monadLift_pure (m := m) (n := n) PUnit.unit)) h
+
 def equivalences : List (Name × Name × Name) := [
   (``LawfulMonadAttach.canReturn_bind_imp', ``PreservesBindImages, ``bindRule),
   (``LawfulMonadAttach.canReturn_liftM_imp', ``PreservesLiftImages, ``liftRule)]

@@ -11,8 +11,8 @@ extern lean_obj_res omega_smoke_task_get(lean_obj_arg, lean_obj_arg);
 extern lean_obj_res omega_smoke_task_pattern(lean_obj_arg, lean_obj_arg);
 extern lean_obj_res omega_smoke_task_pure(lean_obj_arg, lean_obj_arg);
 /* The same lifted entries are used when Lean passes these operations as closures. */
-extern lean_obj_res l_Omega_IO_Promise_result_x3f___boxed(lean_obj_arg, lean_obj_arg);
-extern lean_obj_res l_Omega_IO_Promise_resultD___boxed(lean_obj_arg, lean_obj_arg, lean_obj_arg);
+extern lean_obj_res OMEGA_PROMISE_RESULT(lean_obj_arg, lean_obj_arg);
+extern lean_obj_res OMEGA_PROMISE_DEFAULT(lean_obj_arg, lean_obj_arg, lean_obj_arg);
 extern lean_obj_res l_omegaRawTaskRead(lean_obj_arg, lean_obj_arg);
 extern lean_obj_res runtime_initialize_PromiseConsumer(uint8_t builtin);
 
@@ -48,17 +48,40 @@ static void expect(lean_object *result, size_t value) {
     if (lean_obj_tag(result) != 1 || lean_unbox(lean_ctor_get(result, 0)) != value) exit(4);
     lean_dec(result);
 }
+/* Signal after a worker starts, then suspend on the independent producer's promise. */
+static lean_obj_res read_on_worker(lean_obj_arg ready, lean_obj_arg task, lean_obj_arg unit) {
+    (void)unit;
+    resolve(ready, 1);
+    lean_dec(ready);
+    return omega_smoke_task_get(lean_box(0), task);
+}
+
+static void check_worker(void) {
+    lean_object *source = allocate(), *ready = allocate();
+    lean_object *started = pending_result(ready);
+    lean_object *reader = lean_alloc_closure((void *)read_on_worker, 3, 2);
+    lean_closure_set(reader, 0, ready);
+    lean_closure_set(reader, 1, pending_result(source));
+    lean_object *worker = lean_task_spawn(reader, lean_box(0));
+    expect(omega_smoke_task_get(lean_box(0), started), 1);
+    check_resolved(source, 0);
+    resolve(source, 89);
+    resolve(source, 97);
+    expect(omega_smoke_task_get(lean_box(0), worker), 89);
+    lean_dec(source);
+}
 int main(void) {
     lean_object *initialized = runtime_initialize_PromiseConsumer(1);
     if (lean_io_result_is_error(initialized)) return 1;
     lean_dec(initialized);
     lean_io_mark_end_initialization();
-    lean_init_task_manager();
+    lean_init_task_manager_using(2);
+    check_worker();
     lean_object *p = allocate(), *q = allocate();
     if (p == q) exit(5);
     lean_object *a = pending_result(p), *b = pending_result(q);
     lean_inc(q);
-    lean_object *boxed = l_Omega_IO_Promise_result_x3f___boxed(lean_box(0), q);
+    lean_object *boxed = OMEGA_PROMISE_RESULT(lean_box(0), q);
     lean_inc(p);
     lean_object *success = omega_smoke_default(lean_box(0), p, lean_box(99));
     check_resolved(p, 0);
@@ -80,7 +103,7 @@ int main(void) {
     lean_object *drop = allocate();
     lean_object *t = pending_result(drop);
     lean_inc(drop);
-    lean_object *defaulted = l_Omega_IO_Promise_resultD___boxed(lean_box(0), drop, lean_mk_string("fallback"));
+    lean_object *defaulted = OMEGA_PROMISE_DEFAULT(lean_box(0), drop, lean_mk_string("fallback"));
     lean_dec(drop);
     lean_object *none = omega_smoke_task_pattern(lean_box(0), t);
     if (none != lean_box(0)) exit(6);
@@ -90,6 +113,6 @@ int main(void) {
     lean_dec(expected);
     lean_dec(fallback);
     lean_finalize_task_manager();
-    puts("promise creation, independent resolution, task projection, pattern matching, cancellation and fallback passed");
+    puts("promise creation, independent resolution, task projection, pattern matching, worker wake-up, drop and fallback passed");
     return 0;
 }

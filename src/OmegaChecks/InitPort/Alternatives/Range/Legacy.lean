@@ -29,8 +29,30 @@ public theorem Std.Legacy.Range.size_eq {i : Nat} (r : Range) (hi : i < r.stop) 
 
 private theorem rangeStopped (r : Range) (i : Nat) (h : ¬i < r.stop) :
     (r.stop - i + r.step - 1) / r.step = 0 := by
-  rw [Nat.div_eq_zero_iff_lt r.step_pos, Nat.sub_eq_zero_of_le (Nat.le_of_not_gt h), Nat.zero_add]
-  exact Nat.sub_lt r.step_pos Nat.zero_lt_one
+  rw [Nat.sub_eq_zero_of_le (Nat.le_of_not_gt h), Nat.zero_add]
+  exact Nat.div_eq_of_lt (Nat.sub_lt r.step_pos Nat.zero_lt_one)
+
+public theorem Std.Legacy.Range.mem_of_mem_range'_aux :
+    type_of% (private_decl% @_root_.Std.Legacy.Range.mem_of_mem_range'_aux) := by
+  intro i r a hs hl mem
+  generalize rem : (r.stop - i + r.step - 1) / r.step = n at mem
+  induction n generalizing i with
+  | zero => exact (List.not_mem_nil mem).elim
+  | succ n ih =>
+    by_cases h : i < r.stop
+    · have tailLen := Nat.succ.inj ((Std.Legacy.Range.size_eq r h).symm.trans rem)
+      rw [List.range'_succ, List.mem_cons] at mem
+      rcases mem with rfl | tail
+      · exact ⟨hl, h, hs⟩
+      · exact ih (by rwa [Nat.add_comm i, Nat.add_sub_assoc hl, Nat.add_mod_left])
+          (Nat.le_trans hl (Nat.le_add_right i r.step)) tailLen tail
+    · exact (Nat.noConfusion ((rangeStopped r i h).symm.trans rem))
+
+public theorem Std.Legacy.Range.mem_of_mem_range' :
+    type_of% @_root_.Std.Legacy.Range.mem_of_mem_range' := by
+  intro x r h
+  exact Std.Legacy.Range.mem_of_mem_range'_aux
+    ((congrArg (· % r.step) (Nat.sub_self r.start)).trans (Nat.zero_mod _)) (Nat.le_refl _) h
 
 private theorem forMRange [Monad m] (r : Range) (f : Nat → m PUnit) (i : Nat) :
     Range.forM.loop r f i = forM (List.range' i ((r.stop - i + r.step - 1) / r.step) r.step) f := by
@@ -178,6 +200,18 @@ private theorem forInRange [Monad m] (r : Range) (f : (i : Nat) → i ∈ r → 
       change [] = rest at entries
       subst rest
       apply dependentElse h
+
+public theorem Std.Legacy.Range.forM_loop_eq_forM_range'._unary :
+    type_of% (private_decl% @_root_.Std.Legacy.Range.forM_loop_eq_forM_range'._unary) := by
+  intro m _ r f i
+  exact forMRange r f i
+
+public theorem Std.Legacy.Range.forIn'_loop_eq_forIn'_range'._unary :
+    type_of% (private_decl% @_root_.Std.Legacy.Range.forIn'_loop_eq_forIn'_range'._unary) := by
+  intro m β _ r f p
+  obtain ⟨b, i, hs, hl⟩ := p
+  exact congrFun (forInRange r f _ (fun _ h => _root_.Std.Legacy.Range.mem_of_mem_range'_aux hs hl h)
+    i hs hl _ ⟨[], rfl⟩ rfl) b
 
 public theorem Std.Legacy.Range.forIn'_eq_forIn'_range' :
     type_of% @_root_.Std.Legacy.Range.forIn'_eq_forIn'_range' := by

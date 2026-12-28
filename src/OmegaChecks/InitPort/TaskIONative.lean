@@ -78,7 +78,7 @@ private def checkLayouts (env : Environment) (names : Array Name) : IO Unit := d
   let #[.object 0 _, .object 1 _] := cons.fieldInfo | throw <| IO.userError "incorrect task list field order"
 
 public unsafe def main (args : List String) : IO Unit := do
-  let [lib, output] := args | throw <| IO.userError "expected strict library and native C output"
+  let (lib, output, mixed) ← seededBridgeArgs args
   let original ← importModules #[{module := `Init.System.IO}] {}
   let entries := entries ++ exceptionEntries
   for (n, sym) in entries do
@@ -126,4 +126,4 @@ public unsafe def main (args : List String) : IO Unit := do
   for (n, suffix) in entries do
     if names.contains (`Omega ++ n) then verify compiled (`Omega ++ n) (inputs n true) .object ("omega_io_" ++ suffix)
   writeCode lib owner compiled codeExtensions
-  emitBridge compiled owner "src/OmegaChecks/InitPort/task_io_runtime.c" output
+  emitSeededBridge compiled owner "src/OmegaChecks/InitPort/task_io_runtime.c" output mixed
