@@ -68,12 +68,18 @@ private def relax (arc : Arc V) (d : Labels V) : Labels V :=
   (relaxTable same arc ⟨.none, fun _ => d⟩).get
 
 -- Process the tail first so each arc sees exactly the labels from its successors.
-private def sweepTable (d : Labels V) : List (Arc V) → Table V
-  | .nil => ⟨.none, fun _ => d⟩
-  | .cons a rest => relaxTable same a (sweepTable d rest)
+private def sweepTable (d : Labels V) (arcs : List (Arc V)) : Table V :=
+  arcs.reverse.foldl (fun t a => relaxTable same a t) ⟨.none, fun _ => d⟩
 
 private def sweep (arcs : List (Arc V)) (d : Labels V) : Labels V :=
   (sweepTable same d arcs).get
+
+private theorem sweep_cons (a : Arc V) (rest : List (Arc V)) (d : Labels V) :
+    Eq (sweep same (.cons a rest) d) (relax same a (sweep same rest d)) :=
+  let step := fun t a => relaxTable same a t
+  let base : Table V := ⟨.none, fun _ => d⟩
+  congrArg Table.get ((congrArg (List.foldl step base)
+    (List.reverse_cons (a := a) (as := rest))).trans List.foldl_append)
 
 private def initial (start : V) : Labels V :=
   fun v => @ite _ (Eq v start) (same v start) (.some 0) .none
@@ -115,8 +121,9 @@ private theorem labels_valid {arcs : List (Arc V)}
   have step : ∀ d, Valid edge start d → Valid edge start (sweep same arcs d) := fun d ok =>
     List.rec (motive := fun xs : List (Arc V) => (∀ a, List.Mem a xs → edge a.fst a.snd.fst a.snd.snd) →
         Valid edge start (sweep same xs d)) (fun _ => ok)
-      (fun a rest ih h => relax_valid same (ih (fun b hb => h b (List.Mem.tail a hb)))
-        (h a (List.Mem.head rest))) arcs sound
+      (fun a rest ih h => Eq.subst (motive := Valid edge start) (sweep_cons same a rest d).symm
+        (relax_valid same (ih (fun b hb => h b (List.Mem.tail a hb)))
+          (h a (List.Mem.head rest)))) arcs sound
   Nat.rec (motive := fun i => Valid edge start (labels same arcs start i)) base
     (fun _ ih => step _ ih) steps
 
@@ -132,7 +139,8 @@ private theorem relax_keep (a : Arc V) (d : Labels V) (v : V) (n : Nat) (h : Wit
 private theorem sweep_keep (arcs : List (Arc V)) (d : Labels V) {v : V} {n : Nat}
     (h : Within (d v) n) : Within (sweep same arcs d v) n :=
   List.rec (motive := fun xs => Within (sweep same xs d v) n) h
-    (fun a rest ih => relax_keep same a (sweep same rest d) v n ih) arcs
+    (fun a rest ih => Eq.subst (motive := fun f => Within (f v) n)
+      (sweep_cons same a rest d).symm (relax_keep same a (sweep same rest d) v n ih)) arcs
 
 private theorem sweep_step {arcs : List (Arc V)} (d : Labels V) {x y : V} {n w : Nat}
     (member : List.Mem (Prod.mk x (Prod.mk y w)) arcs) (h : Within (d x) n) :
@@ -144,9 +152,14 @@ private theorem sweep_step {arcs : List (Arc V)} (d : Labels V) {x y : V} {n w :
         Option.rec (motive := fun o => Within o n →
             Within (Option.map (fun a : Nat => a.add w) o) (n.add w))
           False.elim (fun _ le => Nat.add_le_add_right le w) (prev x) (sweep_keep same rest d h)
-      Eq.subst (motive := fun o => Within o (n.add w)) (show Eq (relax same ⟨x,y,w⟩ prev y) (best (prev y) (Option.map (fun a : Nat => a.add w) (prev x))) from dite_eq_left (Eq.refl y)).symm
+      have atY : Eq (relax same ⟨x,y,w⟩ prev y)
+          (best (prev y) (Option.map (fun a : Nat => a.add w) (prev x))) :=
+        dite_eq_left (Eq.refl y)
+      Eq.subst (motive := fun o => Within o (n.add w))
+        (((congrArg (fun f => f y) (sweep_cons same ⟨x,y,w⟩ rest d)).trans atY).symm)
         (((best_cases (prev y) _).right _).right offer))
-    (fun a {rest} _ ih => relax_keep same a (sweep same rest d) y (n.add w) ih) member
+    (fun a {rest} _ ih => Eq.subst (motive := fun f => Within (f y) (n.add w))
+      (sweep_cons same a rest d).symm (relax_keep same a (sweep same rest d) y (n.add w) ih)) member
 
 include same in
 private theorem member_cases (v : V) (xs : List V) :
@@ -219,13 +232,23 @@ private theorem labels_exact (vertices : List V) (cover : ∀ v, List.Mem v vert
 
 end Relaxation
 
-private def ticks : Nat → List Nat
-  | .zero => .nil
-  | .succ k => .cons k (ticks k)
+-- Both the observation window and the threshold search need the current index.
+private def indexed {α : Type} (step : Nat → α → α) (init : α) (n : Nat) : α :=
+  (Nat.repeat (fun s : Prod Nat α => Prod.mk s.fst.succ (step s.fst s.snd)) n ⟨0, init⟩).snd
+
+private theorem indexed_succ {α : Type} (step : Nat → α → α) (init : α) (k : Nat) :
+    Eq (indexed step init k.succ) (step k (indexed step init k)) :=
+  let state := fun n => Nat.repeat
+    (fun s : Prod Nat α => Prod.mk s.fst.succ (step s.fst s.snd)) n ⟨0, init⟩
+  have position : Eq (state k).fst k :=
+    Nat.rec (motive := fun i => Eq (state i).fst i) rfl (fun _ ih => congrArg Nat.succ ih) k
+  congrArg (fun i => step i (state k).snd) position
+
+private def ticks (n : Nat) : List Nat := indexed List.cons .nil n
 
 private theorem ticks_eq (n : Nat) : Eq (ticks n) (Pigeonhole.below n) :=
   Nat.rec (motive := fun i => Eq (ticks i) (Pigeonhole.below i)) rfl
-    (fun k ih => congrArg (List.cons k) ih) n
+    (fun k ih => (indexed_succ List.cons .nil k).trans (congrArg (List.cons k) ih)) n
 
 private theorem mem_ticks {k n : Nat} : Iff (List.Mem k (ticks n)) (Nat.lt k n) :=
   Eq.subst (motive := fun xs => Iff (List.Mem k xs) (Nat.lt k n)) (ticks_eq n).symm
@@ -355,9 +378,8 @@ theorem fixedRateDistance_exact (d extra tick : Nat) :
             (phaseCount p q).symm).trans exact)
             (And.intro best.right.right.left best.right.right.right))))
 
-private def first (test : Nat → Nat) (bound : Nat) : Nat → Nat
-  | .zero => 0
-  | .succ k => @ite _ (Nat.le bound (test k)) (Nat.decLe _ _) (first test bound k) k.succ
+private def first (test : Nat → Nat) (bound : Nat) : Nat → Nat :=
+  indexed (fun k prior => @ite _ (Nat.le bound (test k)) (Nat.decLe _ _) prior k.succ) 0
 
 private theorem first_eq {test : Nat → Nat} {bound threshold : Nat}
     (spec : ∀ k, Iff (Nat.le threshold k) (Nat.le bound (test k)))
@@ -365,16 +387,16 @@ private theorem first_eq {test : Nat → Nat} {bound threshold : Nat}
   have aux : ∀ n, Eq (first test bound n) (Nat.min threshold n) :=
     Nat.rec (motive := fun n => Eq (first test bound n) (Nat.min threshold n))
       (Nat.min_zero threshold).symm
-      (fun k ih => (Nat.lt_or_ge k threshold).elim
+      (fun k ih => (indexed_succ
+        (fun i prior => @ite _ (Nat.le bound (test i)) (Nat.decLe _ _) prior i.succ) 0 k).trans
+        ((Nat.lt_or_ge k threshold).elim
         (fun small =>
-          (show Eq (first test bound k.succ) k.succ from
-            ite_eq_right (fun yes => Nat.not_le_of_lt small ((spec k).mpr yes))).trans
+          (ite_eq_right (fun yes => Nat.not_le_of_lt small ((spec k).mpr yes))).trans
             (Nat.min_eq_right small).symm)
         (fun le =>
-          (show Eq (first test bound k.succ) (first test bound k) from
-            ite_eq_left ((spec k).mp le)).trans
+          (ite_eq_left ((spec k).mp le)).trans
             (ih.trans ((Nat.min_eq_left le).trans
-              (Nat.min_eq_left (Nat.le.step le)).symm))))
+              (Nat.min_eq_left (Nat.le.step le)).symm)))))
   (aux bound).trans (Nat.min_eq_left h)
 
 /-- Return the least observation cost and the first excess numerator attaining it.
