@@ -11,10 +11,10 @@ public import OmegaMath.Data.Finite.Functions
 /-!
 Omega original.
 
-The number of idempotent axiswise affine maps over a finite ring. If zero and one are the only
-idempotent scalars, a map that keeps `r` of `n` axes is a choice of these axes and of a value on
-every other axis; the total is then `(1 + k) ^ n` for a ring with `k` elements, and this value of
-the total characterizes the nontrivial rings with only these two idempotents.
+Over a nontrivial ring of size `k` whose only idempotents are zero and one, an idempotent map
+that keeps `r` of `n` numbered axes is a choice of these axes and a value on every other axis.
+The total `(1 + k) ^ n` characterizes such rings when `n ≥ 1`. With no axes every ring gives
+one class of maps under coordinatewise comparison.
 -/
 
 noncomputable section

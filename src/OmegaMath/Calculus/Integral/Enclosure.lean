@@ -12,9 +12,9 @@ public import OmegaMath.Arithmetic.RatioInterval.Sequence.Overlap
 /-!
 Omega original.
 
-The enclosures of the integral of a monotone interval map are nested, because cutting the pieces
-further makes every term smaller. Their width is the length of the interval times the largest width
-of a value on a piece, and with a rate they form a stream of intervals of width at most `2 ^ -k`.
+For `a ≤ b` with `[a, b]` in the domain of a monotone interval map, the integral enclosures
+are nested. If the values on the pieces have width at most `w`, the enclosure has width at most
+`(b - a) w`. A modulus for the map lets us sample levels of width at most `2 ^ -k`.
 -/
 
 noncomputable section

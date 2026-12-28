@@ -12,9 +12,9 @@ public import OmegaMath.Algebra.RatioFeatureKernel
 /-!
 Omega original.
 
-The kernel `(1 + ⟨x, y⟩) / 2` on the group of rational weighted quaternions of norm one: it is
-symmetric, invariant under translations on both sides, between zero and one, equal to one only on
-the diagonal, positive semidefinite, and the group is not commutative.
+For positive rational weights `a` and `b`, the norm-one quaternion group is noncommutative.
+The kernel `(1 + ⟨x, y⟩) / 2` is symmetric, bi-invariant and positive semidefinite. It takes
+values in `[0, 1]` and equals one exactly when the two points agree coordinatewise.
 -/
 
 noncomputable section

@@ -14,9 +14,10 @@ public import OmegaMath.Arithmetic.RatioInterval.Sequence.Overlap
 /-!
 Omega original.
 
-Machines that emit intervals of exact ratios, with sums, products, negatives and inverses built on
-their states. The machines whose intervals are ordered, nested and at most `2^-k` wide at step `k`
-are closed under these operations, and the operations respect overlap at every step.
+Machines emitting ordered, nested rational intervals of width at most `2^-k` at step `k`
+are closed under sums and negation. Products use shifts chosen from magnitude bounds.
+Inversion requires a gap of at least `2^-t` on one side of zero at step `n`. It reads step
+`k + max n (2 t)` of the input. These operations preserve overlap.
 -/
 
 noncomputable section

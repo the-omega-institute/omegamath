@@ -5,7 +5,6 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 prelude
 
-public import OmegaInit.Data.List.Lemmas
 public import OmegaInit.Data.Nat.Lemmas
 public import OmegaInit.Data.Nat.Div.Basic
 
@@ -395,56 +394,6 @@ theorem sum_same (m : Nat) : ∀ x : FixedWord m, Eq (sum m (fun y => bitValue (
               (bitValue (Bool.and s (Bool.not (bitXor a Bool.true))))) (bitValue s))
           (Bool.rec rfl rfl) (Bool.rec rfl rfl)
       (sum_congr m (fun y => bits (same (low x) y) (top x))).trans (ih (low x))) m
-
-/-! ### Lists in most significant bit first order -/
-
-/-- Keep the entire width, including any leading zeros. -/
-def ofList (bits : List Bool) : FixedWord bits.length :=
-  List.rec (motive := fun bs => FixedWord bs.length) empty (fun b _ x => cons b x) bits
-
-/-- Read the most significant bit first. -/
-def toList {m : Nat} : FixedWord m → List Bool :=
-  Nat.rec (motive := fun n => FixedWord n → List Bool) (fun _ => .nil)
-    (fun _ rest x => .cons (top x) (rest (low x))) m
-
-theorem length_toList {m : Nat} (x : FixedWord m) : Eq (toList x).length m :=
-  Nat.rec (motive := fun n => ∀ x : FixedWord n, Eq (toList x).length n)
-    (fun _ => rfl) (fun _ ih y => congrArg Nat.succ (ih (low y))) m x
-
-theorem toList_ofList (bits : List Bool) : Eq (toList (ofList bits)) bits :=
-  List.rec (motive := fun bs => Eq (toList (ofList bs)) bs)
-    rfl (fun b _ ih => congrArg (List.cons b) ih) bits
-
-theorem value_ofList_toList {m : Nat} (x : FixedWord m) :
-    Eq (value (ofList (toList x))) (value x) :=
-  Nat.rec (motive := fun n => ∀ y : FixedWord n, Eq (value (ofList (toList y))) (value y))
-    (fun _ => rfl) (fun _ ih y =>
-      (congrArg (fun n => n.add ((Nat.pow 2 (toList (low y)).length).mul (bitValue (top y))))
-        (ih (low y))).trans (congrArg (fun n => (value (low y)).add
-          ((Nat.pow 2 n).mul (bitValue (top y)))) (length_toList (low y)))) m x
-
-/-- A list encodes a unique word when its width is fixed. -/
-theorem ofList_toList {m : Nat} (x : FixedWord m) :
-    Eq (Eq.rec (motive := fun n _ => FixedWord n) (ofList (toList x)) (length_toList x)) x :=
-  have cast : ∀ {n k : Nat} (w : FixedWord n) (e : Eq n k),
-      Eq (value (Eq.rec (motive := fun i _ => FixedWord i) w e)) (value w) :=
-    fun {_ _} w e => Eq.rec (motive := fun _ h =>
-      Eq (value (Eq.rec (motive := fun i _ => FixedWord i) w h)) (value w)) rfl e
-  value_injective ((cast _ (length_toList x)).trans (value_ofList_toList x))
-
-theorem list_injective {u v : List Bool} (width : Eq u.length v.length)
-    (same : Eq (value (ofList u)) (value (ofList v))) : Eq u v :=
-  have aux : ∀ {m n : Nat} (x : FixedWord m) (y : FixedWord n), Eq m n →
-      Eq (value x) (value y) → Eq (toList x) (toList y) :=
-    fun {_ _} x y e => Eq.rec (motive := fun k _ => ∀ w : FixedWord k,
-      Eq (value x) (value w) → Eq (toList x) (toList w))
-      (fun _ h => congrArg toList (value_injective h)) e y
-  (toList_ofList u).symm.trans ((aux _ _ width same).trans (toList_ofList v))
-
-theorem list_surjective {m n : Nat} (fits : Nat.lt n (Nat.pow 2 m)) :
-    Exists (fun bits : List Bool => And (Eq bits.length m) (Eq (value (ofList bits)) n)) :=
-  (value_surjective n fits).elim fun x h =>
-    ⟨toList x, length_toList x, (value_ofList_toList x).trans h⟩
 
 end FixedWord
 end Omega

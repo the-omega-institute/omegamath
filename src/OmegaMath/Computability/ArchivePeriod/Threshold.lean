@@ -24,9 +24,6 @@ for the first excess by the observation bound itself.
 namespace Omega.Computability.ArchivePeriod
 open Omega
 
--- Compile natural recursion using the equality already proved by Init.
-attribute [local csimp] Nat.rec_eq_recCompiled
-
 section Relaxation
 variable {V : Type} (same : ∀ a b : V, Decidable (Eq a b))
 
@@ -70,15 +67,20 @@ private def relaxTable (arc : Arc V) (t : Table V) : Table V :=
 private def relax (arc : Arc V) (d : Labels V) : Labels V :=
   (relaxTable same arc ⟨.none, fun _ => d⟩).get
 
+-- Process the tail first so each arc sees exactly the labels from its successors.
+private def sweepTable (d : Labels V) : List (Arc V) → Table V
+  | .nil => ⟨.none, fun _ => d⟩
+  | .cons a rest => relaxTable same a (sweepTable d rest)
+
 private def sweep (arcs : List (Arc V)) (d : Labels V) : Labels V :=
-  (List.foldr (relaxTable same) ⟨.none, fun _ => d⟩ arcs).get
+  (sweepTable same d arcs).get
 
 private def initial (start : V) : Labels V :=
   fun v => @ite _ (Eq v start) (same v start) (.some 0) .none
 
 private def labels (arcs : List (Arc V)) (start : V) (steps : Nat) : Labels V :=
-  (Nat.rec (motive := fun _ => Table V) ⟨.none, fun _ => initial same start⟩
-    (fun _ t => List.foldr (relaxTable same) ⟨.none, fun _ => t.get⟩ arcs) steps).get
+  (Nat.repeat (fun t : Table V => sweepTable same t.get arcs) steps
+    ⟨.none, fun _ => initial same start⟩).get
 
 variable {edge : V → V → Nat → Prop} {start : V}
 
@@ -217,10 +219,20 @@ private theorem labels_exact (vertices : List V) (cover : ∀ v, List.Mem v vert
 
 end Relaxation
 
--- Unfold Pigeonhole.below here so compilation uses the local recursion rule.
+private def ticks : Nat → List Nat
+  | .zero => .nil
+  | .succ k => .cons k (ticks k)
+
+private theorem ticks_eq (n : Nat) : Eq (ticks n) (Pigeonhole.below n) :=
+  Nat.rec (motive := fun i => Eq (ticks i) (Pigeonhole.below i)) rfl
+    (fun k ih => congrArg (List.cons k) ih) n
+
+private theorem mem_ticks {k n : Nat} : Iff (List.Mem k (ticks n)) (Nat.lt k n) :=
+  Eq.subst (motive := fun xs => Iff (List.Mem k xs) (Nat.lt k n)) (ticks_eq n).symm
+    Pigeonhole.mem_below
+
 private def family {V : Type} (n : Nat) (s t : Nat → V) (w : Nat → Nat) : List (Arc V) :=
-  List.map (fun k => Prod.mk (s k) (Prod.mk (t k) (w k)))
-    (Nat.rec (motive := fun _ => List Nat) List.nil (fun k rest => List.cons k rest) n)
+  List.map (fun k => Prod.mk (s k) (Prod.mk (t k) (w k))) (ticks n)
 
 private theorem family_iff {V : Type} {n : Nat} {s t : Nat → V} {w : Nat → Nat}
     {x y : V} {z : Nat} :
@@ -229,9 +241,9 @@ private theorem family_iff {V : Type} {n : Nat} {s t : Nat → V} {w : Nat → N
         (And (Eq x (s k)) (And (Eq y (t k)) (Eq z (w k)))))) :=
   Iff.intro
     (fun h => (List.mem_map.mp h).elim fun k e =>
-      ⟨k, Pigeonhole.mem_below.mp e.left, congrArg Prod.fst e.right.symm,
+      ⟨k, mem_ticks.mp e.left, congrArg Prod.fst e.right.symm,
         congrArg (fun a => a.snd.fst) e.right.symm, congrArg (fun a => a.snd.snd) e.right.symm⟩)
-    (fun h => h.elim fun k e => List.mem_map.mpr ⟨k, Pigeonhole.mem_below.mpr e.left,
+    (fun h => h.elim fun k e => List.mem_map.mpr ⟨k, mem_ticks.mpr e.left,
       (Eq.map₂ Prod.mk e.right.left (Eq.map₂ Prod.mk e.right.right.left e.right.right.right)).symm⟩)
 
 section Phases
@@ -343,9 +355,9 @@ theorem fixedRateDistance_exact (d extra tick : Nat) :
             (phaseCount p q).symm).trans exact)
             (And.intro best.right.right.left best.right.right.right))))
 
-private def first (test : Nat → Nat) (bound n : Nat) : Nat :=
-  Nat.rec (motive := fun _ => Nat) 0
-    (fun k prior => @ite _ (Nat.le bound (test k)) (Nat.decLe _ _) prior k.succ) n
+private def first (test : Nat → Nat) (bound : Nat) : Nat → Nat
+  | .zero => 0
+  | .succ k => @ite _ (Nat.le bound (test k)) (Nat.decLe _ _) (first test bound k) k.succ
 
 private theorem first_eq {test : Nat → Nat} {bound threshold : Nat}
     (spec : ∀ k, Iff (Nat.le threshold k) (Nat.le bound (test k)))

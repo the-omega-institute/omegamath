@@ -10,7 +10,6 @@ module
 prelude
 
 public import Init
-public import OmegaMath.Data.FixedWord
 import OmegaBuild.Commands
 
 compile_only_with_mathlib
@@ -31,25 +30,29 @@ def bv : List Bool → Nat
   | [] => 0
   | b :: w => (if b then 2 ^ w.length else 0) + bv w
 
-/-- The strict fixed-width word keeps the head as the highest bit. -/
-theorem bv_eq_value (w : List Bool) : bv w = FixedWord.value (FixedWord.ofList w) := by
-  induction w with
-  | nil => rfl
-  | cons b w ih =>
-    rw [bv, ih]
-    change _ = FixedWord.value (FixedWord.ofList w) +
-      (2 ^ w.length) * FixedWord.bitValue b
-    cases b
-    · exact Nat.zero_add _
-    · change 2 ^ w.length + _ = _ + 2 ^ w.length * 1
-      rw [Nat.mul_one, Nat.add_comm]
-
 theorem bv_lt (w : List Bool) : bv w < 2 ^ w.length := by
-  rw [bv_eq_value]
-  exact FixedWord.value_lt _
+  induction w with
+  | nil => simp [bv]
+  | cons b w ih =>
+    simp only [bv, List.length_cons, Nat.pow_succ]
+    split <;> omega
 
-theorem bv_inj {w w' : List Bool} (h : w.length = w'.length) (e : bv w = bv w') : w = w' :=
-  FixedWord.list_injective h ((bv_eq_value w).symm.trans (e.trans (bv_eq_value w')))
+theorem bv_inj {w w' : List Bool} (h : w.length = w'.length) (e : bv w = bv w') : w = w' := by
+  induction w generalizing w' with
+  | nil => exact (List.length_eq_zero_iff.1 h.symm).symm
+  | cons b w ih =>
+    rcases w' with _ | ⟨b', w'⟩
+    · simp at h
+    · have hl : w.length = w'.length := by simpa using h
+      have h1 := bv_lt w
+      have h2 := bv_lt w'
+      simp only [bv, hl] at e
+      rw [hl] at h1
+      have hb : b = b' := by
+        cases b <;> cases b' <;> simp at e ⊢ <;> omega
+      subst hb
+      have : bv w = bv w' := by omega
+      rw [ih hl this]
 
 /-- The word of L bits of a number. -/
 def bin : Nat → Nat → List Bool
@@ -79,11 +82,6 @@ theorem bv_bin {L n : Nat} (h : n < 2 ^ L) : bv (bin L n) = n := by
 
 theorem bin_bv (w : List Bool) : bin w.length (bv w) = w :=
   bv_inj (length_bin _ _) (bv_bin (bv_lt w))
-
-/-- Encoding the value at the original width recovers all bits, including leading zeros. -/
-theorem bin_value {m : Nat} (x : FixedWord m) : bin m (FixedWord.value x) = FixedWord.toList x := by
-  refine bv_inj ((length_bin ..).trans (FixedWord.length_toList x).symm) ?_
-  rw [bv_bin (FixedWord.value_lt x), bv_eq_value, FixedWord.value_ofList_toList]
 
 theorem bv_append (u v : List Bool) : bv (u ++ v) = bv u * 2 ^ v.length + bv v := by
   induction u with

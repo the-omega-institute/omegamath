@@ -12,9 +12,9 @@ public import OmegaMath.Algebra.Quaternion.RationalReadings
 /-!
 Omega original.
 
-Readings on a rational quaternion group compared with the five-point form of transported readings.
-The bound `d² ≤ 1 - t` of the group implies the three-case bound of the form, and the pair
-`t = 3/5`, `d = 13/20` satisfies only the latter.
+Rational quaternion kernel readings with positive weights give five-point transported readings.
+The pair `t = 3/5`, `d = 13/20` admits transported readings but violates the necessary bound
+`d² ≤ 1 - t` for positive weights.
 -/
 
 noncomputable section
