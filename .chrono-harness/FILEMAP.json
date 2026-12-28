@@ -10728,6 +10728,22 @@
       }
     },
     {
+      "path": "src/OmegaInit/Data/List/Count.lean",
+      "owner": "omega",
+      "surface": "product",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "test-execution",
+          "to": "test:omega-audit"
+        }
+      ],
+      "verification": {
+        "role": "data",
+        "roots": []
+      }
+    },
+    {
       "path": "src/OmegaInit/Data/List/Erase.lean",
       "owner": "omega",
       "surface": "product",
@@ -10777,6 +10793,22 @@
     },
     {
       "path": "src/OmegaInit/Data/List/Monadic.lean",
+      "owner": "omega",
+      "surface": "product",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "test-execution",
+          "to": "test:omega-audit"
+        }
+      ],
+      "verification": {
+        "role": "data",
+        "roots": []
+      }
+    },
+    {
+      "path": "src/OmegaInit/Data/List/Notation.lean",
       "owner": "omega",
       "surface": "product",
       "cost": "unmeasured",
@@ -11832,6 +11864,22 @@
       }
     },
     {
+      "path": "src/OmegaInit/Notation.lean",
+      "owner": "omega",
+      "surface": "product",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "test-execution",
+          "to": "test:omega-audit"
+        }
+      ],
+      "verification": {
+        "role": "data",
+        "roots": []
+      }
+    },
+    {
       "path": "src/OmegaInit/Omega/Logic.lean",
       "owner": "omega",
       "surface": "product",
@@ -11913,6 +11961,22 @@
     },
     {
       "path": "src/OmegaInit/System/IO.lean",
+      "owner": "omega",
+      "surface": "product",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "test-execution",
+          "to": "test:omega-audit"
+        }
+      ],
+      "verification": {
+        "role": "data",
+        "roots": []
+      }
+    },
+    {
+      "path": "src/OmegaInit/Tactics.lean",
       "owner": "omega",
       "surface": "product",
       "cost": "unmeasured",
