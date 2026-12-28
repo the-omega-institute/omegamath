@@ -16,16 +16,38 @@
 
 ## 下游安装
 
-将下游 Lake 配置中的 Git 版本设为发布清单的 `source` 字段值，使用相同的 Lean 工具链。切换固定版本时运行 `lake update`，并提交下游的依赖锁文件。
+在空目录中，将发布清单的 `toolchain` 字段值写入 `lean-toolchain`，把下面的配置保存为 `lakefile.toml`，用 `source` 中的完整提交哈希替换占位符。已有项目只需追加 `[[require]]` 段，并使用相同的工具链。
 
 ~~~toml
+name = "consumer"
+
 [[require]]
 name = "omegamath"
 git = "https://github.com/the-omega-institute/omegamath"
 rev = "FULL_OMEGAMATH_SOURCE_SHA"
 ~~~
 
-Lake 默认使用检出的源码。要复用已发布的构建产物，请下载所选标签对应的归档，按下游固定的 SHA-256 核对内容，再安装到全新的包构建目录中。
+首次安装和更换版本时，运行 `lake update` 并提交生成的 `lake-manifest.json`。把[首页证明](../README.zh-CN.md#构建和导入)保存为 `Consumer.lean`，保留 `prelude` 和唯一的导入。追加下面两行，核对 `a = 2`、`k = 3` 时等式两边都输出 `36`。
+
+~~~lean
+#reduce ((2 : Omega.Nat).mul 3).mul ((2 : Omega.Nat).mul 3)
+#reduce ((2 : Omega.Nat).mul 2).mul ((3 : Omega.Nat).mul 3)
+~~~
+
+### 从源码构建
+
+这个最小工程没有默认构建目标。先指定要导入的模块，再单独编译消费文件。
+
+~~~sh
+lake --no-cache build +OmegaMath.Data.Nat
+lake env lean Consumer.lean
+~~~
+
+导入总入口 `OmegaMath` 时，构建目标用 `+OmegaMath`。像 `OmegaMath.Data.BitWord` 这样仅支持官方后端的专题，需要单独构建并导入该模块。
+
+### 安装归档
+
+要复用发布归档，请跳过上面的源码构建。使用全新的包构建目录，按下游固定的 SHA-256 核对所选标签的归档。
 
 ~~~bash
 set -euo pipefail
@@ -48,7 +70,8 @@ printf '%s  %s\n' "$OMEGAMATH_ARCHIVE_SHA256" "$download/$archive" | shasum -a 2
 build="$pkg/.lake/build"
 test ! -e "$build"
 mkdir -p "$build"
-case "$(uname -s)-$(uname -m)" in
+platform="$(uname -s)-$(uname -m)"
+case "$platform" in
   Linux-aarch64) tar -xzf "$download/$archive" -C "$build" ;;
   Darwin-arm64) tar -xzf "$download/$archive" -C "$build" --exclude '*.c.o*' ./lib/lean ./ir ;;
   *) echo "Expected Linux arm64 or macOS arm64" >&2; exit 1 ;;
@@ -56,10 +79,16 @@ esac
 
 lake --no-cache --no-build build \
   @omegamath/OmegaInit @omegamath/OmegaMathlib @omegamath/OmegaMath @omegamath/OmegaBuild
-lake --no-cache build @omegamath/omegaBackendPlan
+if [ "$platform" = Linux-aarch64 ]; then
+  lake --no-cache --no-build build @omegamath/omegaBackendPlan
+else
+  lake --no-cache build @omegamath/omegaBackendPlan
+fi
+lake env lean Consumer.lean
+"$build/bin/omegaBackendPlan" "$(lake env printenv LEAN_PATH)" OmegaMath.Data.Nat
 ~~~
 
-摘要取清单中 `sha256:` 后面的 64 个十六进制字符。在 Linux arm64 上，Lake 复用归档内的可执行程序。在 macOS arm64 上，Lake 使用归档中的 C 源码编译规划器的原生目标文件，链接成本机可执行程序。两个平台都可以直接导入归档中的 Lean 模块。
+摘要取清单中 `sha256:` 后面的 64 个十六进制字符。在 Linux arm64 上，Lake 复用归档内的可执行程序。在 macOS arm64 上，Lake 使用归档中的 C 源码编译规划器的原生目标文件，链接成本机可执行程序。两行 `36` 之后，规划器应输出 `{"declarations":[],"mathlibOnly":{}}`，表示所查模块没有仅限官方后端的标记。[严格内核重放](../src/README.zh-CN.md)另行核验。
 
 ## 发布流程
 
