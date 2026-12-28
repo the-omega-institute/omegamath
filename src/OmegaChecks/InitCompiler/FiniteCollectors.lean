@@ -133,6 +133,8 @@ public def finiteCollectors (env : Environment) (input : Expr) (withinImplementa
 /-- Preserve public loop and mapping names in the specialized statement consumed by clients. -/
 public def finiteStatement (env : Environment) (ci : ConstantInfo) : IO Expr := do
   let keepLoop := if ci.name == `Subarray.foldl_toList then some `instIteratorLoopSubarrayIteratorIdOfMonad else none
-  finiteCollectors env ci.type (keepLoop := keepLoop) (publicMap := ci.name == `String.forIn_eq_forIn_chars)
+  let publicMap := [`String.forIn_eq_forIn_chars, `Std.Iter.length_map, `Std.Iter.all_map,
+    `Std.Iter.any_map, `Std.Iter.fold_map].contains ci.name
+  finiteCollectors env ci.type (keepLoop := keepLoop) (publicMap := publicMap)
 
 end OmegaChecks.InitCompiler
