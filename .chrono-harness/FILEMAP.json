@@ -8003,6 +8003,22 @@
       }
     },
     {
+      "path": "src/OmegaChecks/Portable/RationalMat3.lean",
+      "owner": "omega-audit",
+      "surface": "product",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "test-execution",
+          "to": "test:omega-audit"
+        }
+      ],
+      "verification": {
+        "role": "data",
+        "roots": []
+      }
+    },
+    {
       "path": "src/OmegaChecks/Portable/RationalSpinorCauchyClearing.lean",
       "owner": "omega-audit",
       "surface": "product",
@@ -8036,6 +8052,22 @@
     },
     {
       "path": "src/OmegaChecks/Portable/RationalSpinorTransport.lean",
+      "owner": "omega-audit",
+      "surface": "product",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "test-execution",
+          "to": "test:omega-audit"
+        }
+      ],
+      "verification": {
+        "role": "data",
+        "roots": []
+      }
+    },
+    {
+      "path": "src/OmegaChecks/Portable/WeightedGram.lean",
       "owner": "omega-audit",
       "surface": "product",
       "cost": "unmeasured",
