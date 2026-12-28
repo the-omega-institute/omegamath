@@ -1,0 +1,55 @@
+/-
+Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Paul Reichert
+-/
+module
+prelude
+public import OmegaInit.Data.Order.Opposite
+import OmegaInit.Data.Order.Lemmas
+
+port_definition minOn with_native_code with_pinned_visibility
+port_definition maxOn with_native_code with_pinned_visibility
+port_proof minOn_id by_constructive_casts
+port_proof maxOn_id by_constructive_casts
+port_proof minOn_eq_left by_constructive_casts
+port_proof minOn_eq_right by_constructive_casts
+port_alternative_proof minOn_eq_or from OmegaChecks.InitPort.Alternatives.OrderMinMaxOn
+port_proof minOn_self by_constructive_casts
+port_alternative_proof minOn_eq_right_of_lt from OmegaChecks.InitPort.Alternatives.OrderMinMaxOn
+port_proof apply_minOn_le_left by_constructive_casts
+port_proof apply_minOn_le_right by_constructive_casts
+port_proof le_apply_minOn_iff by_constructive_casts
+port_alternative_proof minOn_assoc from OmegaChecks.InitPort.Alternatives.OrderMinMaxOn
+port_proof instAssociativeMinOnOfIsLinearPreorder by_constructive_casts
+port_proof min_apply by_constructive_casts
+port_proof minOn_eq_ite by_constructive_casts
+port_proof minOn_eq_if by_constructive_casts
+port_alternative_proof minOn_eq_min from OmegaChecks.InitPort.Alternatives.OrderMinMaxOn
+port_proof min_apply_eq_min by_constructive_casts
+port_proof maxOn_eq_minOn by_constructive_casts
+port_proof maxOn_eq_or by_constructive_casts
+port_proof maxOn_self by_constructive_casts
+port_proof maxOn_eq_left by_constructive_casts
+port_proof maxOn_eq_right by_constructive_casts
+port_proof maxOn_eq_right_of_lt by_constructive_casts
+port_proof left_le_apply_maxOn by_constructive_casts
+port_proof right_le_apply_maxOn by_constructive_casts
+port_alternative_proof apply_maxOn_le_iff from OmegaChecks.InitPort.Alternatives.OrderMinMaxOn
+port_proof maxOn_assoc by_constructive_casts
+port_proof instAssociativeMaxOnOfIsLinearPreorder by_constructive_casts
+port_proof max_apply by_constructive_casts
+port_proof apply_maxOn by_constructive_casts
+port_alternative_proof maxOn_eq_ite from OmegaChecks.InitPort.Alternatives.OrderMinMaxOn
+port_proof maxOn_eq_if by_constructive_casts
+port_alternative_proof maxOn_eq_max from OmegaChecks.InitPort.Alternatives.OrderMinMaxOn
+port_proof max_apply_eq_max by_constructive_casts
+port_alternative_proof maxOn.congr_simp from OmegaChecks.InitPort.Alternatives.ListMinMax exposing_proof
+port_alternative_proof minOn.congr_simp from OmegaChecks.InitPort.Alternatives.ListMinMax exposing_proof
+port_congr_kinds maxOn.congr_simp
+port_congr_kinds minOn.congr_simp
+
+attribute [instance] Omega.instAssociativeMinOnOfIsLinearPreorder Omega.instAssociativeMaxOnOfIsLinearPreorder
+attribute [simp] Omega.minOn_self Omega.maxOn_self
+port_deprecation minOn_eq_if
+port_deprecation maxOn_eq_if

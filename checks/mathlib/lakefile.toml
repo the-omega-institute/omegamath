@@ -42,11 +42,48 @@ srcDir = "../../src"
 [[lean_lib]]
 name = "OmegaChecks.InitCompiler"
 srcDir = "../../src"
+roots = [
+  "OmegaChecks.InitCompiler",
+  "OmegaChecks.InitCompiler.FiniteCollectors",
+  "OmegaChecks.InitInventory.FiniteSliceTypes",
+  "OmegaChecks.InitPort.LawfulLoop",
+  "OmegaChecks.InitPort.PatternMatch",
+  "OmegaChecks.InitPort.Alternatives.RangeLoop",
+  "OmegaChecks.InitPort.CertifiedFunction",
+  "OmegaChecks.InitPort.CharacterSplit",
+  "OmegaChecks.InitPort.RangeFix",
+  "OmegaChecks.InitPort.SearcherSplit",
+  "OmegaChecks.InitPort.SemiringImage",
+  "OmegaChecks.InitPort.SingletonSelection",
+  "OmegaChecks.InitPort.TypeName",
+  "OmegaChecks.InitPort.LogicalHandle",
+  "OmegaChecks.InitInventory.StateFactory",
+  "OmegaChecks.InitInventory.StringPatternMatchers",
+  "OmegaChecks.InitInventory.StringPatterns",
+  "OmegaChecks.InitInventory.Replay",
+  "OmegaChecks.InitPort.ReferenceModify",
+  "OmegaChecks.InitPort.RandomState",
+  "OmegaChecks.InitPort.CancelFlag",
+  "OmegaChecks.InitPort.StateRunner",
+  "OmegaChecks.InitPort.EffectRun",
+  "OmegaChecks.InitPort.ReferencePut",
+  "OmegaChecks.InitPort.Persistent",
+  "OmegaChecks.InitPort.IONative",
+  "OmegaChecks.InitPort.PathIO",
+  "OmegaChecks.InitPort.NativeState",
+  "OmegaChecks.InitPort.DynamicValue",
+  "OmegaChecks.InitPort.ArraySafety",
+  "OmegaChecks.InitPort.Alternatives.SyntaxArray",
+  "OmegaChecks.InitPort.SyntaxArray",
+  "OmegaChecks.InitPort.UnsafeImplementation",
+  "OmegaChecks.InitPort.UnsafeUse",
+  "OmegaChecks.InitPort.Translation",
+]
 
 [[lean_lib]]
 name = "OmegaBuild"
 srcDir = "../../src"
-roots = ["OmegaBuild.Commands"]
+roots = ["OmegaBuild.Commands", "OmegaBuild.Finite.Slice", "OmegaBuild.Finite.String"]
 
 [[lean_exe]]
 name = "omegaBackendPlan"
@@ -56,4 +93,5 @@ srcDir = "../../src"
 [[lean_exe]]
 name = "omegaAudit"
 root = "OmegaChecks.Audit"
+supportInterpreter = true
 srcDir = "../../src"

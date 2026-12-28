@@ -1,0 +1,60 @@
+/-
+Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Paul Reichert
+-/
+module
+prelude
+public import OmegaInit.Data.Order.ClassesExtra
+public import OmegaInit.Data.Order.Classes
+import OmegaInit.Data.Order.FactoriesExtra
+import OmegaInit.Data.Order.Lemmas
+
+port_definition LE.opposite with_native_code
+port_proof LE.opposite_def
+port_proof LE.le_opposite_iff
+port_definition LT.opposite with_native_code
+port_proof LT.opposite_def
+port_proof LT.lt_opposite_iff
+port_definition Min.oppositeMax with_native_code
+port_proof Min.oppositeMax_def
+port_proof Min.max_oppositeMax
+port_definition Max.oppositeMin with_native_code
+port_proof Max.oppositeMin_def
+port_proof Max.min_oppositeMin
+port_definition Std.OppositeOrderInstances.instDecidableLEOpposite with_native_code
+port_definition Std.OppositeOrderInstances.instDecidableLTOpposite with_native_code
+port_proof Std.OppositeOrderInstances.instLEReflOpposite
+port_proof Std.OppositeOrderInstances.instLESymmOpposite
+port_proof Std.OppositeOrderInstances.instLEAntisymmOpposite
+port_proof Std.OppositeOrderInstances.instLEAsymmOpposite
+port_proof Std.OppositeOrderInstances.instLETransOpposite._proof_1
+port_definition Std.OppositeOrderInstances.instLETransOpposite with_native_code
+port_proof Std.OppositeOrderInstances.instLETotalOpposite
+port_proof Std.OppositeOrderInstances.instLEIrreflOpposite
+port_proof Std.OppositeOrderInstances.instIsPreorderOpposite
+port_proof Std.OppositeOrderInstances.instIsPartialOrderOpposite
+port_proof Std.OppositeOrderInstances.instIsLinearPreorderOpposite
+port_proof Std.OppositeOrderInstances.instIsLinearOrderOpposite
+port_proof Std.OppositeOrderInstances.instLawfulOrderOrdOpposite by_constructive_casts
+port_proof Std.OppositeOrderInstances.instLawfulOrderLTOpposite
+port_alternative_proof Std.OppositeOrderInstances.instLawfulOrderBEqOpposite from OmegaChecks.InitPort.Alternatives.Order
+port_proof Std.OppositeOrderInstances.instLawfulOrderInfOpposite
+port_proof Std.OppositeOrderInstances.instLawfulOrderMinOpposite
+port_proof Std.OppositeOrderInstances.instLawfulOrderSupOpposite
+port_proof Std.OppositeOrderInstances.instLawfulOrderMaxOpposite
+port_proof Std.OppositeOrderInstances.instLawfulOrderLeftLeaningMinOpposite
+port_proof Std.OppositeOrderInstances.instLawfulOrderLeftLeaningMaxOpposite
+
+namespace Omega.Std.OppositeOrderInstances
+
+attribute [scoped instance 100] instDecidableLEOpposite instDecidableLTOpposite
+  instLEReflOpposite instLESymmOpposite instLEAntisymmOpposite instLEAsymmOpposite
+  instLETransOpposite instLETotalOpposite instLEIrreflOpposite instIsPreorderOpposite
+  instIsPartialOrderOpposite instIsLinearPreorderOpposite instIsLinearOrderOpposite
+  instLawfulOrderOrdOpposite instLawfulOrderLTOpposite instLawfulOrderBEqOpposite
+  instLawfulOrderInfOpposite instLawfulOrderMinOpposite instLawfulOrderSupOpposite
+  instLawfulOrderMaxOpposite instLawfulOrderLeftLeaningMinOpposite
+  instLawfulOrderLeftLeaningMaxOpposite
+
+end Omega.Std.OppositeOrderInstances

@@ -1,9 +1,17 @@
 module
 public import Init.Core
+import Init.Data.Nat.Bitwise.Lemmas
 import all Init.Data.Int.Linear
 import all Init.Grind.Ring.CommSolver
 
 namespace OmegaChecks.InitCompiler.ProofRules
+
+/-- A sparse matcher can compute a literal constructor bit using public arithmetic equations. -/
+public theorem constructorBit (mask position : Nat) (value : Bool)
+    (h : (Nat.mod (Nat.div mask (Nat.pow 2 position)) 2).beq 1 = value) :
+    (Nat.land 1 (Nat.shiftRight mask position)).beq 1 = value :=
+  (congrArg (fun n => Nat.beq n 1) ((Nat.one_and_eq_mod_two _).trans
+    (congrArg (fun n => Nat.mod n 2) (Nat.shiftRight_eq_div_pow mask position)))).trans h
 
 /-- A decision on the reverse comparison suffices at a call to the total-order law. -/
 public theorem notLtDecidable {α : Type u} [LT α] [LE α] [Std.Total (α := α) (· ≤ ·)]

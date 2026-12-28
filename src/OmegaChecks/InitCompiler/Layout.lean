@@ -1,5 +1,6 @@
 module
 public import Lean
+import OmegaChecks.InitCompiler.FloatArray
 import all Lean.Compiler.LCNF.ToImpureType
 import all Lean.Compiler.LCNF.MonoTypes
 
@@ -38,7 +39,9 @@ public def compilerLayouts (types ctors : Array Name) : CoreM Unit := do
         let env := impureTrivialStructureInfoExt.insert env `Omega.ByteArray none
         impureTypeExt.insert env `Omega.ByteArray ImpureType.tobject
     if types == #[`Omega.String] then prepareStringLayout
+    if types == #[`Omega.FloatArray] then InitPort.FloatArrayNative.prepareLayout
     compileInductives types
+    if types == #[`Omega.FloatArray] then InitPort.FloatArrayNative.finishLayout
     if types == #[`Omega.String] then finishStringLayout
     if types == #[`Omega.ByteArray] then
       let name := `Omega.ByteArray.mk

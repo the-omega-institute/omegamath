@@ -2,6 +2,7 @@ module
 public import Init.Control.Lawful.Instances
 public import Init.Control.Lawful.MonadLift.Lemmas
 public import Init.Data.Iterators.Internal.LawfulMonadLiftFunction
+public import Init.Control.Lawful.MonadAttach.Instances
 public import Init.Control.Lawful.MonadAttach.Lemmas
 public import Init.Control.StateCps
 public import Init.Control.ExceptCps
@@ -10,14 +11,51 @@ public import Init.Control.ExceptCps
 
 namespace OmegaChecks.InitPort.Alternatives
 
-public theorem seqRight_eq_bind : type_of% @_root_.seqRight_eq_bind := by
+private theorem seqRightBind : type_of% @_root_.seqRight_eq_bind := by
   intro m α β _ _ x y
   rw [seqRight_eq, seq_eq_bind_map, map_eq_pure_bind, bind_assoc]
   exact congrArg (fun z : m β => x >>= fun _ => z) ((pure_bind _ _).trans (id_map y))
 
+public theorem seqRight_eq_bind : type_of% @_root_.seqRight_eq_bind := @seqRightBind
+
 public theorem monadLift_seqRight : type_of% @_root_.monadLift_seqRight := by
   intros
-  rw [seqRight_eq_bind, seqRight_eq_bind, monadLift_bind]
+  rw [seqRightBind, seqRightBind, monadLift_bind]
+
+public theorem Std.Internal.instLawfulMonadLiftFunctionId :
+    type_of% @_root_.Std.Internal.instLawfulMonadLiftFunctionId := by
+  intro m _
+  exact ⟨fun _ => rfl, fun _ _ => rfl⟩
+
+public theorem Std.Internal.LawfulMonadLiftFunction.idToMonad :
+    type_of% @_root_.Std.Internal.LawfulMonadLiftFunction.idToMonad := by
+  intro m _ _
+  constructor
+  · intro α a
+    rfl
+  · intro α β x f
+    exact (pure_bind (m := m) x.run (fun t => (pure (f t).run : m β))).symm
+
+public theorem Std.Internal.LawfulMonadLiftBindFunction.id :
+    type_of% @_root_.Std.Internal.LawfulMonadLiftBindFunction.id := by
+  intro m _ _
+  exact ⟨fun _ _ => rfl, fun _ _ _ => rfl⟩
+
+public theorem Std.Internal.instLawfulMonadLiftBindFunctionBindMonadLiftOfLawfulMonadLiftTOfLawfulMonad :
+    type_of% @_root_.Std.Internal.instLawfulMonadLiftBindFunctionBindMonadLiftOfLawfulMonadLiftTOfLawfulMonad := by
+  intro m _ n _ _ _ _
+  constructor
+  · intro γ δ f a
+    change monadLift (pure a : m γ) >>= f = f a
+    rw [monadLift_pure, pure_bind]
+  · intro β γ δ f x g
+    change monadLift (x >>= g) >>= f = (monadLift x : n β) >>= fun b => (monadLift (g b) : n γ) >>= f
+    rw [monadLift_bind, bind_assoc]
+
+public theorem Std.Internal.instLawfulMonadLiftBindFunctionFlipForallBindOfLawfulMonad :
+    type_of% @_root_.Std.Internal.instLawfulMonadLiftBindFunctionFlipForallBindOfLawfulMonad := by
+  intro m _ _
+  exact ⟨fun f a => pure_bind .., fun f x g => bind_assoc ..⟩
 
 public theorem Std.Internal.instLawfulMonadLiftFunctionOfLawfulMonadLiftBindFunctionBindOfLawfulMonad :
     type_of% @_root_.Std.Internal.instLawfulMonadLiftFunctionOfLawfulMonadLiftBindFunctionBindOfLawfulMonad := by
@@ -39,7 +77,7 @@ public theorem Std.Internal.instLawfulMonadLiftFunctionOfLawfulMonadLiftBindFunc
 public theorem Std.Internal.LawfulMonadLiftFunction.lift_seqRight :
     type_of% @_root_.Std.Internal.LawfulMonadLiftFunction.lift_seqRight := by
   intros
-  rw [seqRight_eq_bind, seqRight_eq_bind]
+  rw [seqRightBind, seqRightBind]
   exact _root_.Std.Internal.LawfulMonadLiftFunction.lift_bind ..
 
 public theorem instLawfulMonadOption : LawfulMonad Option where
@@ -129,5 +167,28 @@ public theorem LawfulMonadAttach.canReturn_map_imp' : type_of% @_root_.LawfulMon
     _ = f <$> (Subtype.val <$> MonadAttach.attach x) := comp_map Subtype.val f _
     _ = f <$> x := congrArg (f <$> ·) WeaklyLawfulMonadAttach.map_attach
   exact LawfulMonadAttach.canReturn_map_imp (P := P) (same.symm ▸ h)
+
+public theorem instLawfulMonadAttachExcept : type_of% @_root_.instLawfulMonadAttachExcept := by
+  intro ε
+  refine { toWeaklyLawfulMonadAttach := inferInstance, canReturn_map_imp := ?_ }
+  intro α P x a h
+  cases x with
+  | error e => cases h
+  | ok b =>
+    cases b with
+    | mk v hv =>
+      change Except.ok v = Except.ok a at h
+      have eq : v = a := congrArg (fun z : Except ε α => match z with
+        | .error _ => v
+        | .ok w => w) h
+      exact eq ▸ hv
+
+public theorem instWeaklyLawfulMonadAttachOfLawfulMonad :
+    type_of% @_root_.instWeaklyLawfulMonadAttachOfLawfulMonad := by
+  intro m _ _
+  letI : MonadAttach m := MonadAttach.trivial
+  refine { map_attach := ?_ }
+  intro α x
+  exact (comp_map ..).symm.trans (id_map x)
 
 end OmegaChecks.InitPort.Alternatives

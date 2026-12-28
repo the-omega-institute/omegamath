@@ -12,7 +12,7 @@ open Lean Compiler.LCNF OmegaChecks.InitPort.NativeState
 
 /-- Compile the transformer setter and the private state read used by its runners. -/
 public unsafe def main (args : List String) : IO Unit := do
-  let [lib, output] := args | throw <| IO.userError "expected strict library and C output"
+  let (lib, output, mixed) ← seededBridgeArgs args
   let original ← importModules #[{module := `Init.System.ST}] {}
   searchPathRef.set [lib]
   let owner := `OmegaInit.Control.StateRef
@@ -42,4 +42,4 @@ public unsafe def main (args : List String) : IO Unit := do
     unless pair.ctorInfo.cidx == 0 && pair.ctorInfo.size == 2 && pair.ctorInfo.usize == 0 && pair.ctorInfo.ssize == 0 do
       throw <| IO.userError "incorrect strict ST.Out layout"
   writeCode lib owner compiled (codeExtensions ++ #[Lean.privateConstKindsExt.name])
-  emitBridge compiled owner none output
+  emitSeededBridge compiled owner none output mixed

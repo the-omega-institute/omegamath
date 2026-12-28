@@ -4,7 +4,19 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 prelude
+import OmegaInit.Coe
+import OmegaInit.SimpLemmas
+public import OmegaInit.Data.Int.Basic
 public import OmegaInit.Core
+
+/- Open at their pinned types. `Bool.false_eq_true` asserts `(false = true) = False`,
+and `Bool.true_eq_false` asserts `(true = false) = False`. Constructor discrimination
+proves both negations. The pinned statements ask for equalities of propositions.
+
+`Bool.eq_false_imp_eq_true_iff` and `Bool.eq_true_imp_eq_false_iff` each identify
+an equivalence between two implications with the proposition `True` for every pair
+of Booleans. Case analysis proves each equivalence constructively.
+All four pinned proofs use `propext`. -/
 
 noncomputable section
 
@@ -716,3 +728,159 @@ public section
 namespace Bool
 export _root_.Omega.Bool (and_comm and_eq_false_iff and_eq_false_imp and_eq_left_iff_imp and_eq_right_iff_imp and_eq_true_iff and_left_comm and_not_eq_right_iff_and and_not_self and_or_distrib_left and_or_distrib_right and_or_inj_left and_or_inj_left_iff and_or_inj_right and_or_inj_right_iff and_right_comm and_self_left and_self_right and_xor_distrib_left and_xor_distrib_right apply_cond beq_not_self beq_self_left beq_self_right bne_assoc bne_false bne_left_inj bne_not bne_not_self bne_right_inj bne_self_left bne_self_right bne_true coe_false_iff_false coe_false_iff_true coe_iff_coe coe_true_iff_false cond_else_not_self cond_else_self cond_false cond_false_left cond_false_right cond_neg cond_not cond_not_self_left cond_not_self_right cond_pos cond_self cond_self_left cond_self_right cond_then_not_self cond_then_self cond_true cond_true_left cond_true_right eq_and_not_self eq_and_self eq_false_and_eq_true_self eq_false_iff eq_false_imp_eq_true eq_false_of_le_false eq_false_or_eq_true eq_false_or_eq_true_self eq_iff_iff eq_not eq_not_of_ne eq_not_self eq_not_self_and eq_not_self_or eq_or_not_self eq_or_self eq_self_and eq_self_or eq_true_and_eq_false_self eq_true_imp_eq_false eq_true_of_true_le eq_true_or_eq_false_self exists_bool exists_bool' false_beq false_bne false_le false_ne_true false_xor forall_bool forall_bool' le_antisymm le_of_eq le_of_lt le_of_lt_or_eq le_refl le_total le_trans le_true lt_asymm lt_iff_le_not_le lt_irrefl lt_of_le_of_lt lt_of_le_of_ne lt_of_lt_of_le lt_trans ne_false_iff ne_of_lt not_and not_and_eq_left_iff_and not_and_self not_beq_self not_bne not_bne_not not_bne_self not_eq not_eq_self not_inj not_inj_iff not_or not_or_eq_left_iff_and not_or_self not_xor not_xor_not not_xor_self or_and_distrib_left or_and_distrib_right or_comm or_eq_false_iff or_eq_left_iff_imp or_eq_right_iff_imp or_eq_true_iff or_left_comm or_not_eq_right_iff_and or_not_self or_right_comm or_self_left or_self_right true_beq true_bne true_xor xor xor_assoc xor_comm xor_false xor_left_comm xor_left_inj xor_not xor_not_self xor_right_comm xor_right_inj xor_self xor_true)
 end Bool
+
+port_alternative_proof Bool.beq_eq_decide_eq from OmegaChecks.InitPort.Alternatives.NatBits
+
+namespace Bool
+export _root_.Omega.Bool (beq_eq_decide_eq)
+end Bool
+
+port_definition Bool.toNat with_native_code
+
+namespace Bool
+export _root_.Omega.Bool (toNat)
+end Bool
+
+port_proof Bool.cond_eq_ite by_finite_cases
+
+public section
+namespace Bool
+export _root_.Omega.Bool (cond_eq_ite)
+end Bool
+
+port_definition Bool.instDecidableForallOfDecidablePred.match_3 with_native_code keeping_private_names with_pinned_visibility
+port_equation_metadata Bool.instDecidableForallOfDecidablePred.match_3
+port_definition Bool.instDecidableForallOfDecidablePred.match_1 with_native_code keeping_private_names with_pinned_visibility
+port_equation_metadata Bool.instDecidableForallOfDecidablePred.match_1
+port_proof Bool.instDecidableForallOfDecidablePred._proof_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Bool.instDecidableForallOfDecidablePred with_native_code keeping_private_names with_pinned_visibility
+attribute [local instance] Omega.Bool.instDecidableForallOfDecidablePred
+
+namespace Bool
+export _root_.Omega.Bool (instDecidableForallOfDecidablePred)
+end Bool
+
+port_proof true_eq_decide_iff by_constructive_rules keeping_private_names with_pinned_visibility
+
+port_alternative_proof Bool.decide_and from OmegaChecks.InitPort.Alternatives.NatBits
+
+namespace Bool
+export _root_.Omega.Bool (decide_and)
+end Bool
+
+port_proof Bool.decide_eq_true by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof Bool.decide_or from OmegaChecks.InitPort.Alternatives.NatBits by_constructive_rules keeping_private_names
+port_proof Bool.decide_eq_false by_constructive_rules keeping_private_names with_pinned_visibility
+
+namespace Bool
+export _root_.Omega.Bool (decide_eq_false decide_eq_true decide_or)
+end Bool
+
+port_proof Bool.ite_true_left by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof false_eq_decide_iff from OmegaChecks.InitPort.Alternatives.NatBits by_constructive_rules keeping_private_names
+port_proof Bool.ite_false_left by_constructive_rules keeping_private_names with_pinned_visibility
+
+namespace Bool
+export _root_.Omega.Bool (ite_true_left ite_false_left)
+end Bool
+
+port_definition Bool.and' with_native_code keeping_private_names with_pinned_visibility
+port_proof Bool.and_eq_decide by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof Bool.beq_comm from OmegaChecks.InitPort.Alternatives.NatBits by_constructive_rules keeping_private_names
+port_proof Bool.cond_decide by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Bool.cond_eq_if by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Bool.cond_eq_ite_iff by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Bool.cond_prop by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Bool.decide_beq_decide by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Bool.decide_coe by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Bool.decide_false_eq by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Bool.decide_iff_dist by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Bool.decide_true_eq by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Bool.default_bool by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Bool.if_false_left by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Bool.ite_false_right by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Bool.if_false_right by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Bool.if_true_left by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Bool.ite_true_right by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Bool.if_true_right by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Bool.instAssociativeBne by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Bool.instCommutativeAnd by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Bool.instCommutativeOr by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Bool.instDecidableExistsOfDecidablePred.match_3 with_native_code keeping_private_names with_pinned_visibility
+port_definition Bool.instDecidableExistsOfDecidablePred.match_1 with_native_code keeping_private_names with_pinned_visibility
+port_proof Bool.instDecidableExistsOfDecidablePred._proof_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Bool.instDecidableExistsOfDecidablePred with_native_code keeping_private_names with_pinned_visibility
+port_definition Bool.instLT with_native_code keeping_private_names with_pinned_visibility
+port_definition Bool.instDecidableLt with_native_code keeping_private_names with_pinned_visibility
+port_definition Bool.instLE with_native_code keeping_private_names with_pinned_visibility
+port_proof Bool.instLawfulIdentityBneFalse by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Bool.instMax with_native_code keeping_private_names with_pinned_visibility
+port_definition Bool.instMin with_native_code keeping_private_names with_pinned_visibility
+port_proof Bool.ite_eq_cond_iff by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Bool.ite_eq_false by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Bool.ite_eq_false_distrib by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Bool.ite_eq_false_right by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Bool.ite_eq_true_distrib by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Bool.ite_eq_true_else_eq_false by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Bool.max_eq_or by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Bool.min_eq_and by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Bool.not' with_native_code keeping_private_names with_pinned_visibility
+port_alternative_proof Bool.not_ite_eq_false_eq_false from OmegaChecks.InitPort.Alternatives.NatBits by_constructive_rules keeping_private_names
+port_alternative_proof Bool.not_ite_eq_false_eq_true from OmegaChecks.InitPort.Alternatives.NatBits by_constructive_rules keeping_private_names
+port_alternative_proof Bool.not_ite_eq_true_eq_false from OmegaChecks.InitPort.Alternatives.NatBits by_constructive_rules keeping_private_names
+port_proof Bool.not_ite_eq_true_eq_true by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Bool.or' with_native_code keeping_private_names with_pinned_visibility
+port_proof Bool.or_eq_decide by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Bool.rec_eq by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Bool.toNat_false by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Bool.toNat_le by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Bool.toNat_lt by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Bool.toNat_true by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Bool.«term_^^_» with_native_code keeping_private_names with_pinned_visibility
+port_proof Subtype.beq_iff by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition boolPredToPred with_native_code keeping_private_names with_pinned_visibility
+port_definition boolRelToRel with_native_code keeping_private_names with_pinned_visibility
+
+attribute [instance] Omega.Bool.instDecidableForallOfDecidablePred
+attribute [instance] Omega.Bool.instDecidableExistsOfDecidablePred
+attribute [instance] Omega.Bool.instLE
+attribute [instance] Omega.Bool.instLT
+attribute [instance] Omega.Bool.instDecidableLt
+attribute [instance] Omega.Bool.instMax
+attribute [instance] Omega.Bool.instMin
+attribute [instance] Omega.Bool.instCommutativeAnd
+attribute [instance] Omega.Bool.instCommutativeOr
+attribute [instance] Omega.Bool.instLawfulIdentityBneFalse
+attribute [instance] Omega.Bool.instAssociativeBne
+
+port_alternative_proof Bool.toNat_eq_zero from OmegaChecks.InitPort.Alternatives.Word.Index by_constructive_rules
+port_alternative_proof Bool.toNat_eq_one from OmegaChecks.InitPort.Alternatives.Word.Index by_constructive_rules
+port_definition Bool.toInt with_native_code keeping_private_names with_pinned_visibility
+port_proof Bool.toInt_false by_reflexivity with_pinned_visibility
+port_proof Bool.toInt_true by_reflexivity with_pinned_visibility
+
+namespace Bool
+export _root_.Omega.Bool (toNat_eq_zero toNat_eq_one toInt toInt_false toInt_true)
+end Bool
+
+port_direct_simp_rules
+
+port_defeq_tags
+
+
+namespace Bool
+export _root_.Omega.Bool (and' and_eq_decide beq_comm cond_decide cond_eq_if cond_eq_ite_iff)
+export _root_.Omega.Bool (cond_prop decide_beq_decide decide_coe decide_false_eq decide_iff_dist decide_true_eq)
+export _root_.Omega.Bool (default_bool if_false_left if_false_right if_true_left if_true_right instAssociativeBne)
+export _root_.Omega.Bool (instCommutativeAnd instCommutativeOr instDecidableExistsOfDecidablePred instDecidableLt instLE instLT)
+export _root_.Omega.Bool (instLawfulIdentityBneFalse instMax instMin ite_eq_cond_iff ite_eq_false ite_eq_false_distrib)
+export _root_.Omega.Bool (ite_eq_false_right ite_eq_true_distrib ite_eq_true_else_eq_false ite_false_right ite_true_right max_eq_or)
+export _root_.Omega.Bool (min_eq_and not' not_ite_eq_false_eq_false not_ite_eq_false_eq_true not_ite_eq_true_eq_false not_ite_eq_true_eq_true)
+export _root_.Omega.Bool (or' or_eq_decide rec_eq «term_^^_» toNat_false toNat_le)
+export _root_.Omega.Bool (toNat_lt toNat_true)
+end Bool
+
+port_grind_pattern Bool.toNat_false
+port_grind_pattern Bool.toNat_true
+port_grind_pattern Bool.toInt_false
+port_grind_pattern Bool.toInt_true

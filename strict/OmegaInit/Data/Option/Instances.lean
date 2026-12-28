@@ -52,5 +52,20 @@ end Omega.Option
 port_proof Option.isNone_iff_eq_none using Omega.Option.isNoneIffEqNoneImpl
 port_proof Option.eq_of_eq_some
 
+port_definition Option.decidableForallMem.match_1
+port_definition Option.decidableForallMem.match_3 with_native_code
+port_proof Option.decidableForallMem._proof_1
+port_proof Option.decidableForallMem._proof_2
+port_proof Option.decidableForallMem._proof_3
+port_definition Option.decidableForallMem with_native_code
+
+port_definition Option.decidableExistsMem.match_1
+port_definition Option.decidableExistsMem.match_3
+port_proof Option.decidableExistsMem._proof_1
+port_proof Option.decidableExistsMem._proof_2
+port_proof Option.decidableExistsMem._proof_3
+port_definition Option.decidableExistsMem with_native_code
+
 attribute [instance] Omega.Option.instMembership Omega.Option.instDecidableMemOfDecidableEq
+  Omega.Option.decidableForallMem Omega.Option.decidableExistsMem
   Omega.Option.instForMOfMonad Omega.Option.instForIn'InferInstanceMembershipOfMonad

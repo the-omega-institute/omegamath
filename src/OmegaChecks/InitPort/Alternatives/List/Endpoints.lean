@@ -234,4 +234,209 @@ public theorem List.head!_eq_getElem! : type_of% @_root_.List.head!_eq_getElem! 
   | nil => exact _root_.List.getElem!_nil.symm
   | cons a as => exact _root_.List.getElem!_cons_zero.symm
 
+public theorem List.ne_nil_of_tail_ne_nil : type_of% @_root_.List.ne_nil_of_tail_ne_nil := by
+  intro α xs h e
+  cases e
+  exact h rfl
+
+public theorem List.head_eq_getElem : type_of% @_root_.List.head_eq_getElem := by
+  intro α xs h
+  cases xs with
+  | nil => exact (h rfl).elim
+  | cons => rfl
+
+public theorem List.head_map : type_of% @_root_.List.head_map := by
+  intro α β f xs h
+  cases xs with
+  | nil => exact (h rfl).elim
+  | cons => rfl
+
+public theorem List.head_dropLast._proof_1 : type_of% @_root_.List.head_dropLast._proof_1 := by
+  intro α xs h e
+  cases e
+  exact h rfl
+
+public theorem List.head_replace._proof_1 : type_of% @_root_.List.head_replace._proof_1 := by
+  intro α _ xs a b h e
+  cases e
+  exact h rfl
+
+public theorem List.getElem_of_append._proof_1 : type_of% @_root_.List.getElem_of_append._proof_1 := by
+  intro α xs a ys
+  rw [_root_.List.length_append]
+  exact Nat.lt_add_of_pos_right (Nat.zero_lt_succ _)
+
+private theorem dropLastReplicate {α : Type u} (a : α) (n : Nat) :
+    (List.replicate n a).dropLast = List.replicate (n - 1) a := by
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    cases n with
+    | zero => rfl
+    | succ n => exact congrArg (List.cons a) ih
+
+@[expose] public def List.dropLast_replicate._f : type_of% @_root_.List.dropLast_replicate._f := by
+  intro α a n _
+  exact dropLastReplicate a n
+
+private theorem flattenNonempty {α : Type u} (xs : List (List α)) :
+    (xs.filter fun x => !x.isEmpty).flatten = xs.flatten := by
+  induction xs with
+  | nil => rfl
+  | cons x xs ih =>
+    cases x with
+    | nil => exact ih
+    | cons a rest => exact congrArg (fun tail => (a :: rest) ++ tail) ih
+
+@[expose] public def List.flatten_filter_not_isEmpty._f : type_of% @_root_.List.flatten_filter_not_isEmpty._f := by
+  intro α xs _
+  exact flattenNonempty xs
+
+private theorem lastConcat {α : Type u} (a : α) (xs : List α) (h : xs ++ [a] ≠ []) :
+    (xs ++ [a]).getLast h = a := by
+  induction xs with
+  | nil => rfl
+  | cons x xs ih =>
+    cases xs with
+    | nil => rfl
+    | cons b bs => exact ih (fun eq => nomatch eq)
+
+@[expose] public def List.getLast_concat._f : type_of% @_root_.List.getLast_concat._f := by
+  intro α a xs _
+  exact lastConcat a xs _
+
+private theorem lengthOfBEq {α : Type u} [BEq α] (xs ys : List α) (h : (xs == ys) = true) :
+    xs.length = ys.length := by
+  induction xs generalizing ys with
+  | nil =>
+    cases ys with
+    | nil => rfl
+    | cons => exact nomatch h
+  | cons x xs ih =>
+    cases ys with
+    | nil => exact nomatch h
+    | cons y ys => exact congrArg Nat.succ (ih ys (Bool.and_eq_true_iff.mp h).2)
+
+@[expose] public def List.length_eq_of_beq._f : type_of% @_root_.List.length_eq_of_beq._f := by
+  intro α _ xs _ ys h
+  exact lengthOfBEq xs ys h
+
+public theorem List.mem_reverseAux : type_of% @_root_.List.mem_reverseAux := by
+  intros
+  rw [_root_.List.reverseAux_eq]
+  exact _root_.List.mem_append.trans ⟨fun h => h.imp _root_.List.mem_reverse.mp id,
+    fun h => h.imp _root_.List.mem_reverse.mpr id⟩
+
+public theorem List.tailD_map : type_of% @_root_.List.tailD_map := by
+  intro α β f l l'
+  cases l <;> rfl
+
+public theorem List.mem_partition : type_of% @_root_.List.mem_partition := by
+  intro α l a p
+  rw [_root_.List.partition_eq_filter_filter]
+  constructor
+  · intro ha
+    cases h : p a with
+    | false => exact .inr (_root_.List.mem_filter.mpr ⟨ha, by simp only [Function.comp_apply, h, Bool.not_false]⟩)
+    | true => exact .inl (_root_.List.mem_filter.mpr ⟨ha, h⟩)
+  · intro h
+    exact h.elim (fun x => (_root_.List.mem_filter.mp x).1) (fun x => (_root_.List.mem_filter.mp x).1)
+
+public theorem List.filterMap_replicate_of_isSome : type_of% @_root_.List.filterMap_replicate_of_isSome := by
+  intros
+  apply _root_.List.filterMap_replicate_of_some
+  exact (Option.some_get _).symm
+
+
+public theorem List.cons_removeAll : type_of% @_root_.List.cons_removeAll := by
+  intro α _ x xs ys
+  unfold _root_.List.removeAll
+  rw [_root_.List.filter_cons]
+  change (if (!ys.elem x) = true then _ else _) = (if ys.elem x = false then _ else _)
+  cases ys.elem x <;> rfl
+
+
+public theorem List.contains_replicate : type_of% @_root_.List.contains_replicate := by
+  intro α _ n a b
+  induction n with
+  | zero => cases a == b <;> rfl
+  | succ n ih =>
+    change (List.replicate (n+1) b).elem a = _
+    change (List.replicate n b).elem a = _ at ih
+    rw [_root_.List.replicate_succ, _root_.List.elem_cons, ih]
+    cases a == b <;> rfl
+
+public theorem List.filter_removeAll_filter : type_of% @_root_.List.filter_removeAll_filter := by
+  intro α _ _ p xs ys
+  unfold _root_.List.removeAll
+  apply _root_.List.filter_congr
+  intro x hx
+  have hit := (_root_.List.mem_filter.mp hx).2
+  apply congrArg Bool.not
+  apply Bool.eq_iff_iff.mpr
+  constructor
+  · intro found
+    exact _root_.List.contains_iff_mem.mpr (_root_.List.mem_filter.mp (_root_.List.contains_iff_mem.mp found)).1
+  · intro found
+    exact _root_.List.contains_iff_mem.mpr (_root_.List.mem_filter.mpr ⟨_root_.List.contains_iff_mem.mp found, hit⟩)
+
+public theorem List.foldr.eq_def : type_of% @_root_.List.foldr.eq_def := by
+  intro α β f z xs
+  cases xs <;> rfl
+
+public theorem List.flatten.eq_def : type_of% @_root_.List.flatten.eq_def := by
+  intro α xs
+  cases xs <;> rfl
+
+public theorem List.filterMap.eq_def : type_of% @_root_.List.filterMap.eq_def := by
+  intro α β f xs
+  cases xs <;> rfl
+
+public theorem List.getLast.eq_1 : type_of% @_root_.List.getLast.eq_1 := by
+  intros
+  rfl
+
+public theorem List.getLast.eq_def : type_of% @_root_.List.getLast.eq_def := by
+  intro α xs
+  cases xs with
+  | nil => intro h; exact (h rfl).elim
+  | cons a xs => cases xs <;> intro h <;> rfl
+
+public theorem List.append.eq_def : type_of% @_root_.List.append.eq_def := by
+  intro α xs ys
+  cases xs <;> rfl
+
+public theorem List.concat.eq_def : type_of% @_root_.List.concat.eq_def := by
+  intro α xs a
+  cases xs <;> rfl
+
+public theorem List.length.eq_def : type_of% @_root_.List.length.eq_def := by
+  intro α xs
+  cases xs <;> rfl
+
+public theorem List.lengthTRAux.eq_def : type_of% @_root_.List.lengthTRAux.eq_def := by
+  intro α xs n
+  cases xs <;> rfl
+
+public theorem List.map.eq_def : type_of% @_root_.List.map.eq_def := by
+  intro α β f xs
+  cases xs <;> rfl
+
+public theorem List.le_antisymm : type_of% @_root_.List.le_antisymm := by
+  intro α _ tr xs
+  induction xs with
+  | nil =>
+    intro ys _ h₂
+    cases ys with
+    | nil => rfl
+    | cons a as => exact (h₂ (.nil ..)).elim
+  | cons a xs ih =>
+    intro ys h₁ h₂
+    cases ys with
+    | nil => exact (h₁ (.nil ..)).elim
+    | cons b ys =>
+      have same : a = b := tr.trichotomous _ _ (fun ab => h₂ (.rel ab)) (fun ba => h₁ (.rel ba))
+      cases same
+      exact congrArg (a :: ·) (ih (fun lt => h₁ (.cons lt)) (fun lt => h₂ (.cons lt)))
+
 end OmegaChecks.InitPort.Alternatives

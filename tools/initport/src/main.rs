@@ -135,7 +135,7 @@ fn staged(output: &Path, generate: impl FnOnce(&Path, &Path) -> Result<()>) -> R
 }
 
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary bde8fd8fa7503547337a3e8f5b9dc1fa811e855bbb76dd52ae942d7929099609 Parse command-line options, validate filesystem inputs and coordinate publication
+// verus-boundary be02e2615c7d45b271fcc172268c7cf65bb461fb5100ec8182b0db5a59b5cf00 Parse command-line options, validate filesystem inputs and coordinate publication
 fn main() -> Result<()> {
     match Cli::parse().operation {
         Operation::Report {
@@ -176,13 +176,20 @@ fn main() -> Result<()> {
                     .all(|n| n == "Init" || n.starts_with("Init.")),
                 "module roots must belong to Init"
             );
-            let installed = seed.as_deref().unwrap_or(Path::new(DEFAULT_SEED));
-            ensure!(
-                installed.join("OmegaInit.olean.private").is_file(),
-                "compiled strict OmegaInit seed missing at {}",
-                installed.display()
-            );
             staged(&output, |stage, product| {
+                if seed.is_none() {
+                    lake(true)
+                        .arg("-f")
+                        .arg(omega_audit::isolated()?)
+                        .args(["build", "OmegaInit"])
+                        .run()?;
+                }
+                let installed = seed.as_deref().unwrap_or(Path::new(DEFAULT_SEED));
+                ensure!(
+                    installed.join("OmegaInit.olean.private").is_file(),
+                    "compiled strict OmegaInit seed missing at {}",
+                    installed.display()
+                );
                 build::snapshot_seed(
                     installed,
                     stage,
@@ -199,6 +206,15 @@ fn main() -> Result<()> {
                     reported = true;
                 }
                 let mut hosted = false;
+                let inventory = build::inventory(product)?;
+                build::clients(
+                    stage,
+                    &product.join("lib"),
+                    &here("consumers"),
+                    &inventory,
+                    false,
+                    seed.is_none(),
+                )?;
                 if !isolated_only {
                     build::hosted(
                         product,
@@ -208,6 +224,14 @@ fn main() -> Result<()> {
                             format!("Omega{}", roots[0])
                         },
                         exclude_empty,
+                    )?;
+                    build::clients(
+                        stage,
+                        &product.join("hosted"),
+                        &here("consumers"),
+                        &inventory,
+                        true,
+                        seed.is_none(),
                     )?;
                     hosted = true;
                 }

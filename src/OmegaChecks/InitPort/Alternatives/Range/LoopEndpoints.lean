@@ -63,4 +63,9 @@ public theorem Std.Rio.forIn'_eq_forIn'_rco {α : Type u} {r : Rio α} [LE α] [
   change run Least?.least? = run (some UpwardEnumerable.least)
   exact congrArg run UpwardEnumerable.least?_eq_some
 
+-- Open endpoint equations: Std.Ric.forIn'_eq_ite_roc, Std.Ric.forIn'_eq_if_roc,
+-- Std.Rio.forIn'_eq_ite_roo and Std.Rio.forIn'_eq_if_roo. After the first
+-- callback, IteratorLoop.finiteForIn' binds its result to (fun s => pure ⟨s, trivial⟩).
+-- Identifying the two continuations for an arbitrary lawful monad is still open.
+
 end OmegaChecks.InitPort.Alternatives

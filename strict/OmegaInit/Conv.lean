@@ -1,0 +1,88 @@
+/-
+Copyright (c) 2021 Microsoft Corporation. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Leonardo de Moura
+
+Notation for operators defined at Prelude.lean
+-/
+module
+
+prelude
+public meta import OmegaInit.Tactics
+public meta import OmegaInit.Notation
+public meta import OmegaInit.Prelude
+import OmegaInit.Meta.Defs
+
+port_definition Lean.Parser.Category.conv with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Tactic.Conv.convSeqBracketed with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Tactic.Conv.convSeq1Indented with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Tactic.Conv.convSeq with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Tactic.Conv.allGoals with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Tactic.Conv.anyGoals with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Tactic.Conv.argArg with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Tactic.Conv.arg with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Tactic.Conv.case with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Tactic.Conv.case' with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Tactic.Conv.cbv with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Tactic.Conv.change with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Tactic.Conv.clear with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Tactic.Conv.congr with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Tactic.Conv.occsWildcard with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Tactic.Conv.occsIndexed with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Tactic.Conv.occs with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Tactic.Conv.conv with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Tactic.Conv.convApply_ with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Tactic.Conv.convArgs with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Tactic.Conv.convConvSeq with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Tactic.Conv.convDone with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Tactic.Conv.convErw__ with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Tactic.Conv.convIntro___ with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Tactic.Conv.convLeft with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Tactic.Conv.«convNext__=>_» with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Tactic.Conv.convRepeat_ with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Tactic.Conv.convRfl with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Tactic.Conv.convRight with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Tactic.Conv.convRw__ with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Tactic.Conv.convTactic with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Tactic.Conv.convTrace_state with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Tactic.Conv.convTry_ with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Tactic.Conv.«conv_<;>_» with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Tactic.Conv.«conv·_» with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Tactic.Conv.delta with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Tactic.Conv.dsimp with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Tactic.Conv.dsimpTrace with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Tactic.Conv.enterPattern with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Tactic.Conv.enterArg with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Tactic.Conv.enter with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Tactic.Conv.ext with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Tactic.Conv.extractLets with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Tactic.Conv.failIfSuccess with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Tactic.Conv.first with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Tactic.Conv.focus with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Tactic.Conv.fun with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Tactic.Conv.letToHave with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Tactic.Conv.lhs with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Tactic.Conv.liftLets with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Tactic.Conv.nestedConv with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Tactic.Conv.nestedTactic with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Tactic.Conv.nestedTacticCore with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Tactic.Conv.normCast with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Tactic.Conv.paren with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Tactic.Conv.pattern with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Tactic.Conv.reduce with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Tactic.Conv.rewrite with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Tactic.Conv.rhs with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Tactic.Conv.simp with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Tactic.Conv.simpMatch with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Tactic.Conv.simpTrace with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Tactic.Conv.skip with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Tactic.Conv.unfold with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Tactic.Conv.whnf with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Tactic.Conv.withAnnotateState with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Tactic.Conv.zeta with_meta_code keeping_private_names with_pinned_visibility
+port_definition Lean.Parser.Tactic.Conv.conv.quot with_meta_code keeping_private_names with_pinned_visibility
+
+port_conv_syntax
+
+/- The pinned erw macro reaches propext through configuration rewriting.
+Lean.Parser.Tactic.Conv._aux_Init_Conv___macroRules_Lean_Parser_Tactic_Conv_convErw___1 -/

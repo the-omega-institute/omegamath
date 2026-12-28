@@ -1,0 +1,252 @@
+/-
+Copyright (c) 2025 Lean FRO, LLC. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Paul Reichert
+-/
+module
+prelude
+import OmegaInit.PropLemmas
+import OmegaInit.Data.Option.Lemmas
+public import OmegaInit.Data.Range.Polymorphic.PRange
+public import OmegaInit.Data.Iterators.Consumers.Monadic.Access
+public import OmegaInit.Data.Iterators.Consumers.Monadic.Loop
+
+port_native_records Std.Rxc.Iterator
+port_native_records Std.Rxo.Iterator
+port_native_records Std.Rxi.Iterator
+
+attribute [unbox] Omega.Std.Rxc.Iterator Omega.Std.Rxo.Iterator Omega.Std.Rxi.Iterator
+
+/- Std.Rxc.Iterator.instIteratorLoop.loop.eq_1
+Std.Rxi.Iterator.instIteratorLoop.loop.eq_1
+Std.Rxo.Iterator.instIteratorLoop.loop.eq_1
+The equation contains the unrestricted WellFounded.extrinsicFix₃ before applying any termination
+premise. The operator supplies Classical.choice. The finite Rxc implementation exports its unfolding equation
+using the bounded fix. The pinned equation still requires the unrestricted fix. -/
+
+/- The following loops remain open with their pinned behavior.
+Std.Rxi.Iterator.instIteratorLoop
+Std.Rxi.Iterator.instIteratorLoop.loop
+Std.Rxo.Iterator.instIteratorLoop.loop
+On the identity monad, agreement with the official search on finite signal-bearing ranges
+decides whether any element of a Boolean stream is true. The reductions are in
+OmegaChecks.InitBoundaries.Collector.limitedOmniscienceFromUnboundedRange,
+limitedOmniscienceFromUnboundedRangeLoop and limitedOmniscienceFromOpenRangeLoop.
+
+Std.Rxi.Iterator.instIteratorLoop.loop.congr_simp
+Std.Rxo.Iterator.instIteratorLoop.loop.congr_simp
+Each pinned congruence rule refers to its corresponding loop helper.
+
+Std.Rxc.Iterator.instLawfulIteratorLoop
+Std.Rxo.Iterator.instLawfulIteratorLoop
+Std.Rxi.Iterator.instLawfulIteratorLoop
+For the official loops and monad lifts, each law implies equality of the two-step reader
+computations in OmegaChecks.InitBoundaries.RangeLoopLift. The theorem funextFromTwoSteps
+derives function extensionality from that equality for all test inputs. -/
+
+/- Open constructor proposition equalities at their pinned types.
+Std.Rxc.Iterator.mk.injEq, Std.Rxi.Iterator.mk.injEq, Std.Rxo.Iterator.mk.injEq.
+The strict .inj declarations have the pinned types. Both implications of each listed equality are
+checked by hasStrictConstructorIff. -/
+
+port_proof InvImage.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Nat.lt_wfRel.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.Iter.step.eq_1 by_constructive_rules exposing_proof keeping_private_names with_pinned_visibility
+port_proof Std.IterM.step.eq_1 by_constructive_rules exposing_proof keeping_private_names with_pinned_visibility
+port_proof Std.Iter.toIterM.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.IterM.DefaultConsumers.forIn'.wf.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.IterM.IsPlausibleSkipSuccessorOf.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.IterM.Step.toPure.eq_1 by_constructive_rules exposing_proof keeping_private_names with_pinned_visibility
+port_proof Std.IteratorLoop.rel.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration Std.Rxc.Iterator.Monadic.step.match_1 by_constructive_rules keeping_private_names
+port_definition Std.Rxc.Iterator.Monadic.step with_native_code keeping_private_names with_pinned_visibility
+port_proof Std.Rxc.instIteratorIteratorIdOfUpwardEnumerableOfDecidableLE._proof_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Std.Rxc.instIteratorIteratorIdOfUpwardEnumerableOfDecidableLE with_native_code keeping_private_names with_pinned_visibility
+port_proof Std.Rxc.Iterator.Monadic.isPlausibleStep_iff by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.Rxc.Iterator.Monadic.step_eq_step by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Std.Rxc.Iterator.ctorIdx with_native_code keeping_private_names with_pinned_visibility
+port_definition Std.Rxc.Iterator.instIteratorAccess.match_1 with_native_code keeping_private_names with_pinned_visibility
+port_definition Std.Rxc.Iterator.instIteratorLoop.loop.match_1 with_native_code keeping_private_names with_pinned_visibility
+port_definition Std.Rxc.Iterator.instIteratorLoop.loop.match_3 with_native_code keeping_private_names with_pinned_visibility
+port_definition Std.Rxc.Iterator.instIteratorLoop.match_1 with_native_code keeping_private_names with_pinned_visibility
+port_proof Std.Rxc.Iterator.instLawfulDeterministicIterator by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Std.Rxc.Iterator.noConfusionType with_native_code keeping_private_names with_pinned_visibility
+port_definition Std.Rxc.Iterator.noConfusion with_native_code keeping_private_names with_pinned_visibility
+port_definition Std.Rxc.Iterator.mk.noConfusion with_native_code keeping_private_names with_pinned_visibility
+port_proof Std.Rxc.Iterator.mk.inj by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Std.Rxc.Iterator._sizeOf_1 keeping_private_names with_pinned_visibility
+port_structural_code Std.Rxc.Iterator._sizeOf_1 on_arg 3 using
+  fun {α} inst x => Omega.Std.Rxc.Iterator.casesOn (motive := fun _ => Nat) x
+    (fun next upperBound =>
+      Nat.add (Nat.add (Nat.succ Nat.zero) (@Omega.Option._sizeOf_1 α inst next))
+        (@Omega.SizeOf.sizeOf α inst upperBound))
+port_definition Std.Rxc.Iterator._sizeOf_inst with_native_code keeping_private_names with_pinned_visibility
+port_proof Std.Rxc.Iterator.mk.sizeOf_spec by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Std.Rxc.Iterator.step with_native_code keeping_private_names with_pinned_visibility
+port_proof Std.Rxc.instIteratorIteratorIdOfUpwardEnumerableOfDecidableLE.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Std.Rxi.Iterator.Monadic.step with_native_code keeping_private_names with_pinned_visibility
+port_proof Std.Rxi.instIteratorIteratorIdOfUpwardEnumerable._proof_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Std.Rxi.instIteratorIteratorIdOfUpwardEnumerable with_native_code keeping_private_names with_pinned_visibility
+port_proof Std.Rxi.Iterator.Monadic.isPlausibleStep_iff by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof Std.Rxi.Iterator.Monadic.isPlausibleOutput_iff from OmegaChecks.InitPort.Alternatives.Range.Finite by_constructive_rules keeping_private_names
+port_proof Std.Rxi.Iterator.Monadic.step_eq_step by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Std.Rxi.Iterator.ctorIdx with_native_code keeping_private_names with_pinned_visibility
+port_definition Std.Rxi.Iterator.instIteratorLoop.match_1 with_native_code keeping_private_names with_pinned_visibility
+port_proof Std.Rxi.Iterator.instLawfulDeterministicIterator by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof Std.Rxi.Iterator.isPlausibleOutput_iff from OmegaChecks.InitPort.Alternatives.Range.Finite by_constructive_rules keeping_private_names
+port_alternative_proof Std.Rxi.Iterator.isPlausibleOutput_next from OmegaChecks.InitPort.Alternatives.Range.Finite by_constructive_rules keeping_private_names
+port_definition Std.Rxi.Iterator.noConfusionType with_native_code keeping_private_names with_pinned_visibility
+port_definition Std.Rxi.Iterator.noConfusion with_native_code keeping_private_names with_pinned_visibility
+port_definition Std.Rxi.Iterator.mk.noConfusion with_native_code keeping_private_names with_pinned_visibility
+port_proof Std.Rxi.Iterator.mk.inj by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Std.Rxi.Iterator._sizeOf_1 keeping_private_names with_pinned_visibility
+port_structural_code Std.Rxi.Iterator._sizeOf_1 on_arg 3 using
+  fun {α} inst x => Omega.Std.Rxi.Iterator.casesOn (motive := fun _ => Nat) x
+    (fun next => Nat.add (Nat.succ Nat.zero) (@Omega.Option._sizeOf_1 α inst next))
+port_definition Std.Rxi.Iterator._sizeOf_inst with_native_code keeping_private_names with_pinned_visibility
+port_proof Std.Rxi.Iterator.mk.sizeOf_spec by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Std.Rxi.Iterator.step with_native_code keeping_private_names with_pinned_visibility
+port_private_declaration Std.Rxc.Iterator.Monadic.step.match_1.splitter by_constructive_rules keeping_private_names
+port_proof Std.Rxi.Iterator.step_eq_monadicStep by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.Rxi.instIteratorIteratorIdOfUpwardEnumerable.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Std.Rxo.Iterator.Monadic.step with_native_code keeping_private_names with_pinned_visibility
+port_proof Std.Rxo.instIteratorIteratorIdOfUpwardEnumerableOfDecidableLT._proof_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Std.Rxo.instIteratorIteratorIdOfUpwardEnumerableOfDecidableLT with_native_code keeping_private_names with_pinned_visibility
+port_proof Std.Rxo.Iterator.Monadic.isPlausibleStep_iff by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.Rxo.Iterator.Monadic.step_eq_step by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Std.Rxo.Iterator.ctorIdx with_native_code keeping_private_names with_pinned_visibility
+port_definition Std.Rxo.Iterator.instIteratorLoop.match_1 with_native_code keeping_private_names with_pinned_visibility
+port_proof Std.Rxo.Iterator.instLawfulDeterministicIterator by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Std.Rxo.Iterator.noConfusionType with_native_code keeping_private_names with_pinned_visibility
+port_definition Std.Rxo.Iterator.noConfusion with_native_code keeping_private_names with_pinned_visibility
+port_definition Std.Rxo.Iterator.mk.noConfusion with_native_code keeping_private_names with_pinned_visibility
+port_proof Std.Rxo.Iterator.mk.inj by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Std.Rxo.Iterator._sizeOf_1 keeping_private_names with_pinned_visibility
+port_structural_code Std.Rxo.Iterator._sizeOf_1 on_arg 3 using
+  fun {α} inst x => Omega.Std.Rxo.Iterator.casesOn (motive := fun _ => Nat) x
+    (fun next upperBound =>
+      Nat.add (Nat.add (Nat.succ Nat.zero) (@Omega.Option._sizeOf_1 α inst next))
+        (@Omega.SizeOf.sizeOf α inst upperBound))
+port_definition Std.Rxo.Iterator._sizeOf_inst with_native_code keeping_private_names with_pinned_visibility
+port_proof Std.Rxo.Iterator.mk.sizeOf_spec by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Std.Rxo.Iterator.step with_native_code keeping_private_names with_pinned_visibility
+port_proof Std.Rxo.instIteratorIteratorIdOfUpwardEnumerableOfDecidableLT.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+
+
+attribute [local instance] Omega.Std.Rxc.Iterator._sizeOf_inst
+attribute [local instance] Omega.Std.Rxc.instIteratorIteratorIdOfUpwardEnumerableOfDecidableLE
+attribute [local instance] Omega.Std.Rxc.Iterator.instLawfulDeterministicIterator
+
+attribute [local instance] Omega.Std.Rxo.Iterator._sizeOf_inst
+attribute [local instance] Omega.Std.Rxo.instIteratorIteratorIdOfUpwardEnumerableOfDecidableLT
+attribute [local instance] Omega.Std.Rxo.Iterator.instLawfulDeterministicIterator
+
+attribute [local instance] Omega.Std.Rxi.Iterator._sizeOf_inst
+attribute [local instance] Omega.Std.Rxi.instIteratorIteratorIdOfUpwardEnumerable
+attribute [local instance] Omega.Std.Rxi.Iterator.instLawfulDeterministicIterator
+
+port_proof Std.Rxc.Iterator.Monadic.isPlausibleSuccessorOf_iff by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.Rxc.Iterator.Monadic.isPlausibleOutput_iff by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof Std.Rxc.Iterator.Monadic.isPlausibleIndirectOutput_iff from OmegaChecks.InitPort.Alternatives.Range.Finite by_constructive_rules keeping_private_names
+port_proof Std.Rxc.Iterator.Monadic.isPlausibleOutput_next by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration Std.Rxc.Iterator.instFinitenessRelation._proof_1 keeping_private_names from OmegaChecks.InitPort.Alternatives.Range.Finite
+port_private_declaration Std.Rxc.Iterator.instFinitenessRelation._proof_2 by_constructive_rules keeping_private_names
+port_private_declaration Std.Rxc.Iterator.instFinitenessRelation by_constructive_rules keeping_private_names
+port_proof Std.Rxc.Iterator.instFinite by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration Std.Rxc.Iterator.instIteratorAccess.match_1.splitter by_constructive_rules keeping_private_names
+port_proof Std.Rxc.Iterator.instIteratorAccess._proof_7 by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Std.Rxc.Iterator.instIteratorAccess with_native_code keeping_private_names with_pinned_visibility
+port_proof Std.Rxc.Iterator.instIteratorLoop._proof_7 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.Rxc.Iterator.instIteratorLoop._proof_9 by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_definition Std.Rxc.Iterator.instIteratorLoop.loop from OmegaChecks.InitPort.Alternatives.RangeLoop keeping_private_names
+port_proof Std.Rxc.Iterator.instIteratorLoop._proof_8 by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Std.Rxc.Iterator.instIteratorLoop with_native_code keeping_private_names with_pinned_visibility
+port_alternative_proof Std.Rxc.Iterator.instIteratorLoop.loop.congr_simp from OmegaChecks.InitPort.Alternatives.RangeLoop by_constructive_rules keeping_private_names
+port_alternative_proof Std.Rxc.Iterator.isPlausibleIndirectOutput_iff from OmegaChecks.InitPort.Alternatives.Range.Finite by_constructive_rules keeping_private_names
+port_proof Std.Rxc.Iterator.isPlausibleOutput_iff by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.Rxc.Iterator.isPlausibleOutput_next by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration Std.Rxc.Iterator.isPlausibleStep_iff._simp_1_1 by_reflexivity keeping_private_names
+port_alternative_proof Std.Rxc.Iterator.step_eq_monadicStep from OmegaChecks.InitPort.Alternatives.Range.Finite by_constructive_rules keeping_private_names
+port_proof Std.Rxc.Iterator.isPlausibleStep_iff by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.Rxc.Iterator.isPlausibleSuccessorOf_iff by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.Rxc.Iterator.isSome_next_of_isPlausibleIndirectOutput by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.Rxc.Iterator.step_eq_step by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof Std.Rxi.Iterator.Monadic.isPlausibleSuccessorOf_iff from OmegaChecks.InitPort.Alternatives.Range.Finite by_constructive_rules keeping_private_names
+port_alternative_proof Std.Rxi.Iterator.Monadic.isPlausibleIndirectOutput_iff from OmegaChecks.InitPort.Alternatives.Range.Finite by_constructive_rules keeping_private_names
+port_proof Std.Rxi.Iterator.Monadic.isPlausibleOutput_next by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration Std.Rxi.Iterator.instFinitenessRelation._proof_2 by_constructive_rules keeping_private_names
+port_private_declaration Std.Rxi.Iterator.instFinitenessRelation._proof_1 keeping_private_names from OmegaChecks.InitPort.Alternatives.Range.Finite
+port_private_declaration Std.Rxi.Iterator.instFinitenessRelation by_constructive_rules keeping_private_names
+port_proof Std.Rxi.Iterator.instFinite by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.Rxi.Iterator.instIteratorAccess._proof_2 by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Std.Rxi.Iterator.instIteratorAccess with_native_code keeping_private_names with_pinned_visibility
+port_alternative_proof Std.Rxi.Iterator.isPlausibleIndirectOutput_iff from OmegaChecks.InitPort.Alternatives.Range.Finite by_constructive_rules keeping_private_names
+port_private_declaration Std.Rxi.Iterator.isPlausibleStep_iff._simp_1_1 by_reflexivity keeping_private_names
+port_proof Std.Rxi.Iterator.isPlausibleStep_iff by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.Rxi.Iterator.isPlausibleSuccessorOf_iff by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.Rxi.Iterator.isSome_next_of_isPlausibleIndirectOutput by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.Rxi.Iterator.step_eq_step by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.Rxo.Iterator.Monadic.isPlausibleOutput_iff by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.Rxo.Iterator.Monadic.isPlausibleSuccessorOf_iff by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof Std.Rxo.Iterator.Monadic.isPlausibleIndirectOutput_iff from OmegaChecks.InitPort.Alternatives.Range.Finite by_constructive_rules keeping_private_names
+port_proof Std.Rxo.Iterator.Monadic.isPlausibleOutput_next by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration Std.Rxo.Iterator.instFinitenessRelation._proof_2 by_constructive_rules keeping_private_names
+port_private_declaration Std.Rxo.Iterator.instFinitenessRelation._proof_1 keeping_private_names from OmegaChecks.InitPort.Alternatives.Range.Finite
+port_private_declaration Std.Rxo.Iterator.instFinitenessRelation by_constructive_rules keeping_private_names
+port_proof Std.Rxo.Iterator.instFinite by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.Rxo.Iterator.instIteratorAccess._proof_2 by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Std.Rxo.Iterator.instIteratorAccess with_native_code keeping_private_names with_pinned_visibility
+port_alternative_definition Std.Rxo.Iterator.instIteratorLoop from OmegaChecks.InitPort.Alternatives.RangeLoop keeping_private_names
+port_alternative_proof Std.Rxo.Iterator.isPlausibleIndirectOutput_iff from OmegaChecks.InitPort.Alternatives.Range.Finite by_constructive_rules keeping_private_names
+port_proof Std.Rxo.Iterator.isPlausibleOutput_iff by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.Rxo.Iterator.isPlausibleOutput_next by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof Std.Rxo.Iterator.step_eq_monadicStep from OmegaChecks.InitPort.Alternatives.Range.Finite by_constructive_rules keeping_private_names
+port_private_declaration Std.Rxo.Iterator.isPlausibleStep_iff._simp_1_1 by_reflexivity keeping_private_names
+port_proof Std.Rxo.Iterator.isPlausibleStep_iff by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.Rxo.Iterator.isPlausibleSuccessorOf_iff by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.Rxo.Iterator.isSome_next_of_isPlausibleIndirectOutput by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.Rxo.Iterator.step_eq_step by_constructive_rules keeping_private_names with_pinned_visibility
+
+port_private_declaration Std.Rxc.Iterator.instProductivenessRelation._proof_1 by_constructive_rules keeping_private_names
+port_private_declaration Std.Rxc.Iterator.instProductivenessRelation._proof_2 by_constructive_rules keeping_private_names
+port_private_declaration Std.Rxc.Iterator.instProductivenessRelation by_constructive_rules keeping_private_names
+port_proof Std.Rxc.Iterator.instProductive by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration Std.Rxo.Iterator.instProductivenessRelation._proof_1 by_constructive_rules keeping_private_names
+port_private_declaration Std.Rxo.Iterator.instProductivenessRelation._proof_2 by_constructive_rules keeping_private_names
+port_private_declaration Std.Rxo.Iterator.instProductivenessRelation by_constructive_rules keeping_private_names
+port_proof Std.Rxo.Iterator.instProductive by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration Std.Rxi.Iterator.instProductivenessRelation._proof_2 by_constructive_rules keeping_private_names
+port_private_declaration Std.Rxi.Iterator.instProductivenessRelation._proof_1 by_constructive_rules keeping_private_names
+port_private_declaration Std.Rxi.Iterator.instProductivenessRelation by_constructive_rules keeping_private_names
+port_proof Std.Rxi.Iterator.instProductive by_constructive_rules keeping_private_names with_pinned_visibility
+
+attribute [instance] Omega.Std.Rxc.Iterator._sizeOf_inst
+attribute [instance] Omega.Std.Rxc.instIteratorIteratorIdOfUpwardEnumerableOfDecidableLE
+attribute [instance] Omega.Std.Rxc.Iterator.instFinite
+attribute [instance] Omega.Std.Rxc.Iterator.instProductive
+attribute [instance] Omega.Std.Rxc.Iterator.instIteratorAccess
+attribute [instance] Omega.Std.Rxc.Iterator.instLawfulDeterministicIterator
+attribute [instance] Omega.Std.Rxc.Iterator.instIteratorLoop
+attribute [instance] Omega.Std.Rxo.Iterator._sizeOf_inst
+attribute [instance] Omega.Std.Rxo.instIteratorIteratorIdOfUpwardEnumerableOfDecidableLT
+attribute [instance] Omega.Std.Rxo.Iterator.instFinite
+attribute [instance] Omega.Std.Rxo.Iterator.instProductive
+attribute [instance] Omega.Std.Rxo.Iterator.instIteratorAccess
+attribute [instance] Omega.Std.Rxo.Iterator.instLawfulDeterministicIterator
+attribute [instance] Omega.Std.Rxo.Iterator.instIteratorLoop
+attribute [instance] Omega.Std.Rxi.Iterator._sizeOf_inst
+attribute [instance] Omega.Std.Rxi.instIteratorIteratorIdOfUpwardEnumerable
+attribute [instance] Omega.Std.Rxi.Iterator.instFinite
+attribute [instance] Omega.Std.Rxi.Iterator.instProductive
+attribute [instance] Omega.Std.Rxi.Iterator.instIteratorAccess
+attribute [instance] Omega.Std.Rxi.Iterator.instLawfulDeterministicIterator
+
+port_direct_simp_rules
+
+port_defeq_tags
+
+port_grind_pattern Std.Rxc.Iterator.mk.sizeOf_spec
+port_grind_pattern Std.Rxo.Iterator.mk.sizeOf_spec
+port_grind_pattern Std.Rxi.Iterator.mk.sizeOf_spec
+
+port_congr_kinds Std.Rxc.Iterator.instIteratorLoop.loop.congr_simp

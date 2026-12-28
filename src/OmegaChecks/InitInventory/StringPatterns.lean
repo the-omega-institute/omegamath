@@ -1,4 +1,7 @@
 module
+import Lean
+import OmegaChecks.InitInventory.Replay
+meta import OmegaChecks.InitInventory.Replay
 public import Init.Data.String.Lemmas.Pattern.Basic
 public import Init.Data.String.Lemmas.Pattern.Split.Basic
 import all Init.Data.String.Basic
@@ -277,10 +280,10 @@ public def decidableOfStrictBackwardResult
         Nat.not_lt_zero _ before⟩
     cases result.symm.trans (correct.mpr hit)
 
-/-- On a one-character slice, an arbitrary strict model can encode an undecided proposition.
-The three split equations distinguish a successful match from a completely rejected slice. -/
-public theorem weakExcludedMiddleOfSplit
-    (split : type_of% @String.Slice.Pattern.Model.split)
+set_option linter.unusedVariables false in
+/-- The end, match and miss equations of the pinned operation on strict pattern models. -/
+public abbrev SplitEquationConsequence (result : Sort u) :=
+    ∀ (split : type_of% @String.Slice.Pattern.Model.split)
     (atEnd : ∀ {ρ : Type} {pat : ρ} [PatternModel pat] [StrictPatternModel pat]
       {s : String.Slice} {first : s.Pos}, split pat first s.endPos (String.Slice.Pos.le_endPos _) =
         [s.subslice first s.endPos (String.Slice.Pos.le_endPos _)])
@@ -290,9 +293,12 @@ public theorem weakExcludedMiddleOfSplit
     (onMiss : ∀ {ρ : Type} {pat : ρ} [PatternModel pat] [StrictPatternModel pat]
       {s : String.Slice} {first start : s.Pos} (stop : s.Pos) (hle : start ≤ stop) {hfirst}
       (_ : ∀ p, start ≤ p → p < stop → ¬ MatchesAt pat p),
-        split pat first start hfirst = split pat first stop (Nat.le_trans hfirst hle)) :
-    WeakExcludedMiddle := by
-  intro P
+        split pat first start hfirst = split pat first stop (Nat.le_trans hfirst hle)), result
+
+/-- The length of the split on a one-character slice decides whether the encoded proposition
+is false. In the accepting model it must be two and in the rejecting model it must be one. -/
+@[instance_reducible] public def decidableNegOfSplit : SplitEquationConsequence ((P : Prop) → Decidable (¬ P)) := by
+  intro split atEnd onMatch onMiss P
   letI : PatternModel () := nonemptyWhen P
   letI : StrictPatternModel () := ⟨fun h => h.1 rfl⟩
   let parts := split () sample.startPos sample.startPos (Nat.le_refl _)
@@ -309,8 +315,11 @@ public theorem weakExcludedMiddleOfSplit
       exact no hit.isLongestMatch_sliceFrom.isMatch.matches_copy.2
     exact congrArg List.length ((onMiss sample.endPos (String.Slice.Pos.startPos_le _) (fun q _ _ => miss q)).trans atEnd)
   by_cases two : parts.length = 2
-  · exact Or.inr fun no => (by decide : (1 : Nat) ≠ 2) ((resultOnMiss no).symm.trans two)
-  · exact Or.inl fun yes => two (resultOnMatch yes)
+  · exact isFalse fun no => (by decide : (1 : Nat) ≠ 2) ((resultOnMiss no).symm.trans two)
+  · exact isTrue fun yes => two (resultOnMatch yes)
+
+public theorem weakExcludedMiddleOfSplit : SplitEquationConsequence WeakExcludedMiddle :=
+  fun split atEnd onMatch onMiss p => @Decidable.em (¬p) (decidableNegOfSplit split atEnd onMatch onMiss p)
 
 public theorem weakExcludedMiddleOfOfficialSplit
     (split : type_of% @String.Slice.Pattern.Model.split)
@@ -323,5 +332,44 @@ public theorem weakExcludedMiddleOfOfficialSplit
   · intros; exact (agreement ..).trans ((split_eq_of_isLongestMatchAt ‹_›).trans
       (congrArg (List.cons _) (agreement ..).symm))
   · intros; exact (agreement ..).trans ((split_eq_of_not_matchesAt _ ‹_› ‹_›).trans (agreement ..).symm)
+
+private theorem oppositeTags {p q : Prop} (a : Decidable p) (b : Decidable q) (hp : p) (nq : ¬ q) :
+    @decide p a ≠ @decide q b := by
+  rw [decide_eq_true hp, decide_eq_false nq]
+  exact Bool.noConfusion
+
+/- On a one-character string, the models accepting or rejecting all inputs require opposite
+decision tags. The strict variants similarly accept or reject all nonempty inputs. Lean erases
+the proposition selecting the language. A pure
+executable matcher at this ABI cannot satisfy even the failure-only specification. For the splitter,
+the three pinned equations already distinguish the models by the number of pieces.
+The original noncomputable declarations remain open. -/
+open Lean Meta Elab.Command in
+run_cmd
+  let env ← getEnv
+  let official ← importModules #[{module := `Init}] {} (level := .private)
+  discard <| OmegaChecks.InitBoundaries.replayBoundaryDependencies official env [``oppositeTags]
+  for (name, negated) in [(``decidableOfForwardResult, false), (``decidableOfBackwardResult, false),
+      (``decidableOfStrictForwardResult, false), (``decidableOfStrictBackwardResult, false),
+      (``decidableNegOfForwardFailure, true), (``decidableNegOfBackwardFailure, true),
+      (``decidableNegOfSplit, true)] do
+    let some (.fdecl _ params .uint8
+      (.vdecl tag .uint8 (.fap helper #[.var input]) (.ret (.var result))) _) := IR.findEnvDecl env name
+      | throwError "unexpected compiled pattern decision {name}"
+    unless params.size >= 3 && params[0]!.ty == .object && params[1:].all (·.ty == .erased) &&
+        input == params[0]!.x && helper == name ++ `_redArg && tag == result do
+      throwError "the pattern decision {name} depends on additional runtime input"
+    liftCoreM <| MetaM.run' do
+      let ci ← getConstInfo name
+      forallTelescopeReducing ci.type fun xs _ => do
+        unless xs.size == params.size do throwError "unexpected arguments of {name}"
+        let decideAt := mkAppN (mkConst name) xs.pop
+        let yes := mkConst ``True.intro
+        let no := mkConst ``not_false
+        let (p, q, hp, nq) ← if negated then
+          pure (mkConst ``False, mkConst ``True, no, ← mkAppM ``not_not_intro #[yes])
+        else pure (mkConst ``True, mkConst ``False, yes, no)
+        let proof ← mkAppM ``oppositeTags #[mkApp decideAt p, mkApp decideAt q, hp, nq]
+        discard <| ofExceptKernelException (Kernel.check env (← getLCtx) proof)
 
 end OmegaChecks.InitInventory.StringPatterns

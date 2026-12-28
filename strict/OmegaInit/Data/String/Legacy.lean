@@ -1,0 +1,22 @@
+/-
+Copyright (c) 2016 Microsoft Corporation. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Author: Leonardo de Moura, Mario Carneiro
+-/
+module
+
+prelude
+public import OmegaInit.Data.String.Basic
+port_private_declaration String.splitAux._unary._proof_2 by_constructive_rules keeping_private_names
+port_private_declaration String.splitAux._unary._proof_1 by_constructive_rules keeping_private_names
+port_private_declaration String.splitAux._unary._proof_3 by_constructive_rules keeping_private_names
+port_definition String.splitAux._unary with_native_code keeping_private_names with_pinned_visibility
+port_definition String.splitAux with_native_code keeping_private_names with_pinned_visibility
+port_private_declaration String.splitOnAux._unary._proof_1 by_constructive_rules keeping_private_names
+port_private_declaration String.splitOnAux._unary._proof_2 by_constructive_rules keeping_private_names
+port_private_declaration String.splitOnAux._unary._proof_4 by_constructive_rules keeping_private_names
+port_private_declaration String.splitOnAux._unary._proof_3 by_constructive_rules keeping_private_names
+port_definition String.splitOnAux._unary with_native_code keeping_private_names with_pinned_visibility
+port_definition String.splitOnAux with_native_code keeping_private_names with_pinned_visibility
+port_definition String.splitOn with_native_code keeping_private_names with_pinned_visibility
+port_definition String.splitToList with_native_code keeping_private_names with_pinned_visibility

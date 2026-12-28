@@ -4,8 +4,87 @@ public import Init.Data.SInt.Lemmas
 
 namespace OmegaChecks.InitPort.Alternatives
 
-public def BitVec.flattenListFast : type_of% @_root_.BitVec.flattenListFast :=
-  @_root_.BitVec.flattenList
+private theorem signedBounds {w : Nat} (x : BitVec w) :
+    -(2 ^ w : Int) ≤ 2 * x.toInt ∧ 2 * x.toInt < (2 ^ w : Int) := by
+  let a : Int := x.toNat
+  let p : Int := (2 ^ w : Nat)
+  have lt : a < p := Int.ofNat_lt.mpr x.isLt
+  have na : 0 ≤ a := Int.natCast_nonneg _
+  have np : 0 < p := Int.lt_of_le_of_lt na lt
+  change -p ≤ 2 * x.toInt ∧ 2 * x.toInt < p
+  unfold BitVec.toInt
+  split
+  next h =>
+    exact ⟨Int.le_trans (Int.neg_nonpos_of_nonneg (Int.le_of_lt np)) (Int.mul_nonneg (by decide) na),
+      Int.ofNat_lt.mpr h⟩
+  next h =>
+    have s : p ≤ 2 * a := Int.ofNat_le.mpr (Nat.le_of_not_gt h)
+    have small : 2 * (a - p) ≤ 0 :=
+      Int.mul_nonpos_of_nonneg_of_nonpos (by decide) (Int.sub_nonpos_of_le (Int.le_of_lt lt))
+    have diff : 2 * (a - p) = 2 * a - (p + p) :=
+      (Int.mul_sub ..).trans (congrArg (fun v => 2 * a - v) (Int.two_mul p))
+    have lower := Int.sub_le_sub_right s (p + p)
+    rw [← Int.sub_sub p p p, Int.sub_self, Int.zero_sub, ← diff] at lower
+    exact ⟨lower, Int.lt_of_le_of_lt small np⟩
+
+public theorem BitVec.le_two_mul_toInt {w : Nat} {x : BitVec w} : -(2 ^ w : Int) ≤ 2 * x.toInt :=
+  (signedBounds x).1
+
+public theorem BitVec.two_mul_toInt_lt {w : Nat} {x : BitVec w} : 2 * x.toInt < (2 ^ w : Int) :=
+  (signedBounds x).2
+
+public theorem Int.bmod_eq_of_le_mul_two {x : Int} {y : Nat} (hle : -(y : Int) ≤ x * 2) (hlt : x * 2 < y) :
+    x.bmod y = x := by
+  unfold Int.bmod
+  by_cases hx : 0 ≤ x
+  · have xx : x ≤ x * 2 := by
+      rw [Int.mul_comm, Int.two_mul]
+      exact Int.le_add_of_nonneg_right hx
+    have hr := Int.emod_eq_of_lt hx (Int.lt_of_le_of_lt xx hlt)
+    have small : x + 1 ≤ ((y : Int) + 1) / 2 := by
+      apply Int.le_ediv_of_mul_le (by decide)
+      calc
+        (x + 1) * 2 = (x * 2 + 1) + 1 := by rw [Int.add_mul, Int.one_mul, Int.add_assoc]; rfl
+        _ ≤ y + 1 := Int.add_le_add_right (Int.add_one_le_of_lt hlt) 1
+    rw [hr, ite_eq_left (show x < ((y : Int) + 1) / 2 from small)]
+  · have neg := Int.lt_of_not_ge hx
+    have xx : x * 2 ≤ x := by
+      rw [Int.mul_comm, Int.two_mul]
+      have smaller := Int.add_le_add_left (Int.le_of_lt neg) x
+      rwa [Int.add_zero] at smaller
+    have hpos := Int.add_le_add_right (Int.le_trans hle xx) (y : Int)
+    rw [Int.add_left_neg] at hpos
+    have hlt' : x + y < y := by
+      have ha := Int.add_lt_add_right neg (y : Int)
+      rwa [Int.zero_add] at ha
+    have hr : x % y = x + y := (Int.add_emod_right x (y : Int)).symm.trans (Int.emod_eq_of_lt hpos hlt')
+    have below := Int.add_le_add_right hle ((y : Int) * 2)
+    have simplify : -(y : Int) + y * 2 = y := by rw [Int.mul_comm (y : Int) 2, Int.two_mul, Int.neg_add_cancel_left]
+    rw [simplify, ← Int.add_mul] at below
+    have large : ((y : Int) + 1) / 2 ≤ x + y := by
+      apply Int.le_of_lt_add_one
+      apply Int.ediv_lt_of_lt_mul (by decide)
+      rw [Int.add_mul, Int.one_mul]
+      exact Int.add_lt_add_of_le_of_lt below (by decide)
+    rw [hr, ite_eq_right (Int.not_lt.mpr large), Int.add_sub_cancel]
+
+public theorem BitVec.toInt_sshiftRight {w : Nat} {x : BitVec w} {n : Nat} :
+    (x.sshiftRight n).toInt = x.toInt >>> n := by
+  change (BitVec.ofInt w (x.toInt >>> n)).toInt = _
+  rw [_root_.BitVec.toInt_ofInt]
+  apply Int.bmod_eq_of_le_mul_two
+  · rw [Int.mul_comm]
+    by_cases h : 0 ≤ x.toInt
+    · exact Int.le_trans (Int.neg_nonpos_of_nonneg (Int.natCast_nonneg _))
+        (Int.mul_nonneg (by decide) (Int.le_shiftRight_of_nonneg h))
+    · exact Int.le_trans (BitVec.le_two_mul_toInt (x := x))
+        (Int.mul_le_mul_of_nonneg_left (Int.le_shiftRight_of_nonpos (Int.le_of_lt (Int.lt_of_not_ge h))) (by decide))
+  · rw [Int.mul_comm]
+    by_cases h : 0 ≤ x.toInt
+    · exact Int.lt_of_le_of_lt (Int.mul_le_mul_of_nonneg_left (Int.shiftRight_le_of_nonneg h) (by decide))
+        (BitVec.two_mul_toInt_lt (x := x))
+    · exact Int.lt_of_le_of_lt (Int.mul_nonpos_of_nonneg_of_nonpos (by decide)
+        (Int.shiftRight_le_of_nonpos (Int.le_of_lt (Int.lt_of_not_ge h)))) (Int.ofNat_lt.mpr (Nat.two_pow_pos _))
 
 public theorem Nat.one_mod_two_pow_eq_one : type_of% @_root_.Nat.one_mod_two_pow_eq_one := by
   intro n

@@ -110,10 +110,69 @@ private def pair (a b : Nat) :=
 
 private def natPair := mkApp2 (mkConst ``Prod [0, 0]) (mkConst ``Nat) (mkConst ``Nat)
 
-private def arithmeticRelation : Pair → Pair → Prop
+@[expose] public def arithmeticRelation : Pair → Pair → Prop
   | (a,b), (c,d) => ∃ k : Nat, a + d + k = b + c + k
 
 private theorem arithmeticRelated : arithmeticRelation base mid := ⟨0, rfl⟩
+
+namespace Concrete
+
+/-- A representative presentation for the natural-pair envelope. Only (1,2) is renamed. -/
+@[expose] public def normalize (p : Pair) : Pair := if p = mid then base else p
+
+private theorem baseFixed : normalize base = base := rfl
+
+public theorem idempotent (p : Pair) : normalize (normalize p) = normalize p := by
+  by_cases h : p = mid
+  · cases h
+    exact baseFixed
+  · change normalize (if p = mid then base else p) = (if p = mid then base else p)
+    rw [ite_eq_right h]
+    exact ite_eq_right h
+
+public abbrev Carrier := {p : Pair // normalize p = p}
+
+@[expose] public def point (p : Pair) : Carrier := ⟨normalize p, idempotent p⟩
+
+/-- A branch respecting the full arithmetic relation descends to normalized representatives. -/
+@[expose] public def lift {β : Sort u} (f : Pair → β)
+    (_ : ∀ a b, arithmeticRelation a b → f a = f b) (q : Carrier) : β := f q.1
+
+public theorem lift_mk {β : Sort u} (f : Pair → β)
+    (h : ∀ a b, arithmeticRelation a b → f a = f b) (p : Pair) : lift f h (point p) = f p := by
+  change f (normalize p) = f p
+  by_cases hp : p = mid
+  · cases hp
+    exact h base mid arithmeticRelated
+  · exact congrArg f (ite_eq_right hp)
+
+public theorem induction {P : Carrier → Prop} (step : ∀ p, P (point p)) (q : Carrier) : P q :=
+  (Subtype.ext q.property : point q.val = q) ▸ step q.val
+
+public theorem ind_mk {P : Carrier → Prop} (step : ∀ p, P (point p)) (p : Pair) :
+    induction step (point p) = step p := rfl
+
+/-- The two inputs coincide by computation. Their proposed observable outputs disagree. -/
+public theorem incompatible (f : Carrier → Carrier)
+    (first : observe (f (point base)).val = false)
+    (second : observe (f (point mid)).val = true) : False :=
+  Bool.noConfusion (first.symm.trans second)
+
+-- A judgmental beta rule at both inputs would identify these applications of a variable branch.
+run_cmd
+  let env ← getEnv
+  let raw ← getConstInfo ``lift_mk
+  Elab.Command.liftTermElabM <| Meta.forallTelescope raw.type fun xs _ => do
+    let #[_, branch, _, _] := xs | throwError "unexpected type of concrete lift rule"
+    let ctx ← getLCtx
+    let a := mkConst ``base
+    let b := mkConst ``mid
+    unless Kernel.isDefEqGuarded env ctx (mkApp (mkConst ``point) a) (mkApp (mkConst ``point) b) do
+      throwError "the normalized inputs must coincide by computation"
+    if Kernel.isDefEqGuarded env ctx (mkApp branch a) (mkApp branch b) then
+      throwError "the two open branch applications must be definitionally distinct"
+
+end Concrete
 
 /-- Check the two concrete calls against the pinned type and reductions. The refined quotient
 collapses exactly the two designated pairs in this test under the ambient soundness premise. -/
@@ -147,7 +206,8 @@ public def certify (official witnesses : Environment) (owner : Name) (source : C
     throw <| IO.userError "unexpected relation on the pair envelope"
   let mk := mkApp2 (mkConst ``Quot.mk [1]) natPair relation
   let clean ← replayBoundaryDependencies official witnesses
-    (``incompatible :: ``arithmeticRelated :: ``lift_beta :: ``ind_beta :: interpretations.map Prod.snd)
+    (``incompatible :: ``Concrete.incompatible :: ``Concrete.lift_mk :: ``Concrete.ind_mk ::
+      ``arithmeticRelated :: ``lift_beta :: ``ind_beta :: interpretations.map Prod.snd)
   checkRules official clean interpretations
   let relationModel := mkConst ``arithmeticRelation
   let modelPoint := mkApp2 (mkConst ``point [1]) natPair relationModel
@@ -175,7 +235,9 @@ public def certify (official witnesses : Environment) (owner : Name) (source : C
       let some n := v.rawNatLit? | throw <| IO.userError "expected a natural coordinate"
       return n
     let checked := pair (← natValue coords.appFn!.appArg!) (← natValue coords.appArg!)
+    let normalized := mkApp (mkConst ``Concrete.normalize) checked
     unless Kernel.isDefEqGuarded official {} payload checked &&
+        Kernel.isDefEqGuarded clean {} (mkApp (mkConst ``observe) normalized) (mkConst expected) &&
         Kernel.isDefEqGuarded clean {} (mkApp observation (mkApp modelPoint checked)) (mkConst expected) do
       throw <| IO.userError s!"wrong observation at {arg} for {source.name}"
   let some law := clean.find? ``incompatible | throw <| IO.userError "missing refined counterexample"

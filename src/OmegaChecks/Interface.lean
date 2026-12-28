@@ -1,9 +1,12 @@
-import Lean
+import OmegaChecks.DeclarationSite
 import OmegaChecks.InitCompiler.RootNames
+import OmegaChecks.InitCompiler.AutoParam
 import OmegaChecks.FieldMethods
 import OmegaChecks.InitPort.NativeQuot
 import OmegaChecks.InitPort.LawfulLoop
 import OmegaChecks.InitPort.PatternMatch
+import OmegaChecks.InitInventory.FiniteSliceTypes
+import OmegaChecks.InitInventory.FiniteStringFolds
 import OmegaChecks.InitPort.WordFold
 import OmegaChecks.InitPort.WordForIn
 import OmegaChecks.InitPort.ReferenceSwap
@@ -31,6 +34,9 @@ private def official (strict : Environment) (n : Name) : Name := Id.run do
     return rule.reference
   if let some rule := OmegaChecks.InitPort.PatternMatch.rules.find? (fun r => InitKernelPort.portName r.helper == n) then
     return rule.reference
+  if let some (_, reference, _) := (OmegaChecks.InitInventory.FiniteSliceTypes.agreements ++
+      OmegaChecks.InitInventory.FiniteStringFolds.agreements).find?
+      (fun r => InitKernelPort.portName r.1 == n) then return reference
   if let some user := privateToUserName? n then
     if let some idx := strict.getModuleIdxFor? n then
       if strict.header.moduleNames[idx]!.getRoot == `OmegaInit && user.getRoot == `Omega then
@@ -110,24 +116,6 @@ private def ownerOf (env : Environment) (name : Name) : IO Name := do
   let some owner := env.getModuleIdxFor? name | throw <| IO.userError s!"missing owner for {name}"
   return env.header.modules[owner]!.module
 
-/-- Independent official modules can emit the same name. The importer's owner
-index and its active term can come from different copies. Read the stored entry. -/
-def declaredIn (env : Environment) (name owner : Name) : Bool := Id.run do
-  let some expected := env.getModuleIdx? owner | return false
-  let some info := env.find? name | return false
-  let some entry := env.header.moduleData[expected]!.constants.find? (·.name == name) | return false
-  if let .thmInfo a := entry then
-    let .thmInfo b := info | return false
-    -- Structural equality includes binder names and annotations. The kernel identifies
-    -- proofs of the same proposition, including distinct compiler-generated proofs.
-    return a.levelParams == b.levelParams && a.type.equal b.type
-  unless entry == info && entry.type.equal info.type do return false
-  if let .recInfo a := entry then
-    let .recInfo b := info | return false
-    return (a.rules.zip b.rules).all fun (x, y) => x.rhs.equal y.rhs
-  return (entry.value? (allowOpaque := true)).map ExprStructEq.mk ==
-    (info.value? (allowOpaque := true)).map ExprStructEq.mk
-
 /-- Kernel conversion ignores elaborator binder visibility and named-argument labels. -/
 private partial def compatibleBinders (env : Environment) (ctx : LocalContext) (depth : Nat)
     (src dst : Expr) : Bool := Id.run do
@@ -183,6 +171,13 @@ def checkInstalledEquation (strict reference : Environment) (name : Name) : IO U
 private def compare (reference : Environment) (rename : Name → Name) (src dst : ConstantInfo)
     (foundation : Option (Environment × Environment) := none) :
     IO (Array Name) := do
+  let src ← if let some (strict, _) := foundation then do
+    if src.name == `Omega ++ dst.name && OmegaChecks.InitCompiler.AutoParam.hasDefaults dst.name then
+      let type := dst.type.instantiateLevelParams dst.levelParams (src.levelParams.map Level.param)
+      OmegaChecks.InitCompiler.AutoParam.originalInterface strict reference src
+        (InitKernelPort.translate InitKernelPort.portName type)
+    else pure src
+  else pure src
   let liftTerm := fun (e : Expr) =>
     translate rename (e.instantiateLevelParams src.levelParams (dst.levelParams.map Level.param))
   unless src.numLevelParams == dst.numLevelParams &&
@@ -222,6 +217,9 @@ private def compare (reference : Environment) (rename : Name → Name) (src dst 
       throw <| IO.userError s!"official declaration is not a proof for {src.name}"
   | .defnInfo x, .defnInfo y =>
     if let some (strict, publicStrict) := foundation then
+      if y.name == OmegaChecks.InitPort.LogicalHandle.factoryGet then
+        OmegaChecks.InitPort.LogicalHandle.checkFactoryGet strict publicStrict reference dst src liftTerm
+        return deps ++ x.value.getUsedConstants
       if OmegaChecks.InitPort.DynamicValue.isAlias (.defnInfo x) true then
         let some publicName := OmegaChecks.InitPort.DynamicValue.operation? y.name | throw <| IO.userError "unexpected dynamic operation"
         OmegaChecks.InitPort.LogicalHandle.checkOpaqueImplementation `Init.Dynamic publicName reference y (liftTerm x.value)
@@ -380,8 +378,13 @@ where
         if hidden && getReducibilityStatusCore strict src.name != .irreducible then
           -- A physical kernel primitive retains the pinned legacy body and its original
           -- transparency. Compare the literal terms before admitting that behavior.
-          unless src.name == dst.name && src.type.equal dst.type &&
-              original.any (·.equal value) &&
+          let primitive := src.name == dst.name && src.type.equal dst.type && original.any (·.equal value)
+          -- Legacy clients can reduce these sealed definitions to the verbatim renamed upstream body.
+          let type := translate rename (src.type.instantiateLevelParams src.levelParams (dst.levelParams.map Level.param))
+          let exactLegacyBody := [`Min.leftLeaningOfLE, `Max.leftLeaningOfLE, `Lean.Syntax.setArgs,
+            `Lean.Syntax.setArg].contains dst.name &&
+            src.name == `Omega ++ dst.name && type.equal dst.type && original.any (·.equal body)
+          unless (primitive || exactLegacyBody) &&
               getReducibilityStatusCore strict src.name == getReducibilityStatusCore reference dst.name do
             throw <| IO.userError s!"legacy importer can unfold the hidden implementation of {src.name}"
 
@@ -424,7 +427,19 @@ def checkSites (strict publicStrict reference : Environment) (bindings : Array (
         OmegaChecks.InitPort.checkCertifiedFunction strict reference (translate (official strict)) owner name rule.reference rule.agreement
       else if let some rule := OmegaChecks.InitPort.PatternMatch.rules.find? (fun r =>
           owner == r.owner && InitKernelPort.portName r.helper == name) then
-        OmegaChecks.InitPort.checkCertifiedFunction strict reference (translate (official strict)) owner name rule.reference rule.agreement
+        -- Nested certified matchers execute their checked implementations. Each dependency
+        -- is queued below and separately checked against its own reference agreement.
+        let implementation := fun dep =>
+          match OmegaChecks.InitPort.PatternMatch.rules.find? (fun r => InitKernelPort.portName r.helper == dep) with
+          | some nested => nested.implementation
+          | none => official strict dep
+        OmegaChecks.InitPort.checkCertifiedFunction strict reference (translate implementation) owner name rule.reference rule.agreement
+      else if let some (_, ref, agreement) := OmegaChecks.InitInventory.FiniteStringFolds.agreements.find?
+          (fun r => owner == OmegaChecks.InitInventory.FiniteStringFolds.ownerFor r.1 && InitKernelPort.portName r.1 == name) then
+        OmegaChecks.InitPort.checkCertifiedFunction strict reference (translate (official strict)) owner name ref agreement
+      else if let some (_, ref, agreement) := OmegaChecks.InitInventory.FiniteSliceTypes.agreements.find?
+          (fun r => owner == OmegaChecks.InitInventory.FiniteSliceTypes.owner && InitKernelPort.portName r.1 == name) then
+        OmegaChecks.InitPort.checkCertifiedFunction strict reference (translate (official strict)) owner name ref agreement
       else do
         let dst := official strict name
         unless declaredIn reference dst owner do

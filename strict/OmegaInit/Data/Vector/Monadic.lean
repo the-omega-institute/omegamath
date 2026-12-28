@@ -1,0 +1,59 @@
+/-
+Copyright (c) 2025 Lean FRO, LLC. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Kim Morrison
+-/
+module
+
+prelude
+import all OmegaInit.Data.Vector.Basic
+public import OmegaInit.Data.Vector.Attach
+import OmegaInit.Data.Array.Monadic
+
+port_proof Vector.forIn'_map by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof Vector.mapM_map from OmegaChecks.InitPort.Alternatives.MonadicLists by_constructive_rules keeping_private_names
+port_definition Vector.foldlM_attachWith.match_1 with_native_code keeping_private_names with_pinned_visibility
+port_alternative_proof Vector.mapM_pure from OmegaChecks.InitPort.Alternatives.MonadicLists by_constructive_rules keeping_private_names
+port_proof Vector.forM_append by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof Vector.foldlM_map from OmegaChecks.InitPort.Alternatives.Vector by_constructive_rules keeping_private_names
+port_alternative_proof Vector.foldlM_attachWith from OmegaChecks.InitPort.Alternatives.Vector by_constructive_rules keeping_private_names
+port_definition Vector.forIn'_eq_foldlM.match_1 with_native_code keeping_private_names with_pinned_visibility
+port_proof Vector.forIn'_pure_yield_eq_foldl by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof Vector.idRun_forIn'_yield_eq_foldl from OmegaChecks.InitPort.Alternatives.Vector by_constructive_rules keeping_private_names
+port_proof Vector.mapM_congr by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof Vector.foldrM_map from OmegaChecks.InitPort.Alternatives.Vector by_constructive_rules keeping_private_names
+port_proof Vector.forIn_pure_yield_eq_foldl by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof Vector.idRun_forIn_yield_eq_foldl from OmegaChecks.InitPort.Alternatives.Vector by_constructive_rules keeping_private_names
+port_private_declaration Vector.mapM.go.eq_def by_constructive_rules keeping_private_names
+port_proof Vector.mapM_mk_empty by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Vector.forM_map by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Vector.forIn_map by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Vector.anyM_pure by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Vector.findM?_pure by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Vector.forM_congr by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof Vector.foldrM_attachWith from OmegaChecks.InitPort.Alternatives.Vector by_constructive_rules keeping_private_names
+port_proof Vector.findSomeM?_pure by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Vector.allM_pure by_constructive_rules keeping_private_names with_pinned_visibility
+port_grind_pattern Vector.mapM_map
+port_grind_pattern Vector.forM_append
+port_grind_pattern Vector.forM_map
+port_grind_pattern Vector.forIn'_map
+port_grind_pattern Vector.forIn_map
+port_direct_simp_rules
+
+/- Vector.map_toArray_inj implies that equality of continuation computations
+after projection to arrays reflects equality of their vector observers.
+VectorProjection.arrayTestsOfOriginal proves this at its stated universes.
+Vector.mapM_append remains open for arbitrary lawful monads. The pinned proof
+uses map_toArray_inj and the effectful array append law.
+
+Vector.forIn'_congr implies dependent function extensionality. The instance on
+#v[false, true] reads a value and then applies either of two pointwise-equal
+functions to it. ArrayLoopCongruence.vectorForInCongr proves the implication.
+
+Vector.forIn_eq_foldlM and Vector.forIn_yield_eq_foldlM are each equivalent
+to their Array counterpart at all three universes. ArrayLoopCongruence.foldProjection
+and yieldProjection prove these in OmegaChecks.InitInventory.Traversal.
+Vector.forIn'_eq_foldlM and Vector.forIn'_yield_eq_foldlM additionally carry
+the vector membership proof through attach. Their pinned proofs use the
+corresponding open Array fold laws. -/

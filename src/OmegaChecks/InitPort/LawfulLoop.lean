@@ -1,6 +1,15 @@
 module
+public import OmegaChecks.InitCompiler.LoopProjection
 public import OmegaChecks.InitPort.RangeFix
 public import Init.Data.Iterators.Consumers.Monadic.Loop
+public import Init.Data.Iterators.Combinators.Monadic.FilterMap
+public import Init.Data.Iterators.Combinators.Monadic.Attach
+public import Init.Data.Iterators.Combinators.Monadic.ULift
+public import Init.Data.String.Pattern.Basic
+import all Init.Data.Iterators.Combinators.Monadic.Attach
+import all Init.Data.Iterators.Combinators.Monadic.ULift
+import all Init.Data.String.Pattern.Basic
+import all Init.Data.Iterators.Combinators.Monadic.FilterMap
 import all Init.Data.Iterators.Consumers.Monadic.Loop
 import all Init.WFExtrinsicFix
 
@@ -47,8 +56,139 @@ public theorem agreement.{w,w',x,x'} : @reference.{w,w',x,x'} = @implementation.
   funext m α β iter n monad lift γ Pl wf it init P hp f
   exact agreeOn Pl wf f
 
-public def owner := `Init.Data.Iterators.Consumers.Monadic.Loop
-public def helper := mkPrivateNameCore owner `Std.IterM.DefaultConsumers.forInWithWF
+/-- The ordinary iterator instance on a mapped state, specialized to a finite carrier. -/
+@[expose, instance_reducible] public def finiteMapReference.{w,w',w'',x,x'}
+    {α β γ : Type w} {m : Type w → Type w'} {n : Type w → Type w''}
+    {o : Type x → Type x'} [Monad n] [Monad o] [Iterator α m β]
+    {lift : ⦃δ : Type w⦄ → m δ → n δ} {f : β → PostconditionT n γ}
+    [Finite (Types.Map α m n lift f) n] : IteratorLoop (Types.Map α m n lift f) n o :=
+  Types.Map.instIteratorLoop
+
+@[expose, instance_reducible] public def finiteMapImplementation.{w,w',w'',x,x'} :
+    type_of% @finiteMapReference.{w,w',w'',x,x'} :=
+  fun {_ _ _ _ _ _} _ _ _ {_ _} _ => {
+    forIn := fun liftStep acc p it init =>
+      implementation liftStep acc p IteratorLoop.wellFounded_of_finite it init _ (fun _ h => h) }
+
+public theorem finiteMapAgreement.{w,w',w'',x,x'} :
+    @finiteMapReference.{w,w',w'',x,x'} = @finiteMapImplementation.{w,w',w'',x,x'} := by
+  unfold finiteMapImplementation
+  rw [← agreement]
+  rfl
+
+@[expose, instance_reducible] public def filterMapReference.{w,w',w'',x,x'}
+    {α β γ : Type w} {m : Type w → Type w'} {n : Type w → Type w''}
+    {o : Type x → Type x'} [Monad n] [Monad o] [Iterator α m β]
+    {lift : ⦃δ : Type w⦄ → m δ → n δ} {f : β → PostconditionT n (Option γ)}
+    [Finite (Types.FilterMap α m n lift f) n] : IteratorLoop (Types.FilterMap α m n lift f) n o :=
+  Types.FilterMap.instIteratorLoop
+
+@[expose, instance_reducible] public def attachReference.{w,w',x,x'}
+    {α β : Type w} {m : Type w → Type w'} [Monad m] {n : Type x → Type x'} [Monad n]
+    {P : β → Prop} [Iterator α m β] [Finite (Types.Attach α m P) m] :
+    IteratorLoop (Types.Attach α m P) m n :=
+  Types.Attach.instIteratorLoop
+
+@[expose, instance_reducible] public def liftReference.{v,u,v',u',x,x'}
+    {α : Type u} {m : Type u → Type u'} {n : Type (max u v) → Type v'} {β : Type u}
+    {lift : ⦃γ : Type u⦄ → m γ → ULiftT.{v,u,v'} n γ} {o : Type x → Type x'}
+    [Monad n] [Monad o] [Iterator α m β] [Finite (Types.ULiftIterator α m n β lift) n] :
+    IteratorLoop (Types.ULiftIterator α m n β lift) n o :=
+  Types.ULiftIterator.instIteratorLoop
+
+@[expose, instance_reducible] public def filterMapImplementation.{w,w',w'',x,x'} :
+    type_of% @filterMapReference.{w,w',w'',x,x'} :=
+  fun {_ _ _ _ _ _} _ _ _ {_ _} _ => {
+    forIn := fun liftStep acc p it init =>
+      implementation liftStep acc p IteratorLoop.wellFounded_of_finite it init _ (fun _ h => h) }
+
+public theorem filterMapAgreement.{w,w',w'',x,x'} :
+    @filterMapReference.{w,w',w'',x,x'} = @filterMapImplementation.{w,w',w'',x,x'} := by
+  unfold filterMapImplementation
+  rw [← agreement]
+  rfl
+
+@[expose, instance_reducible] public def attachImplementation.{w,w',x,x'} :
+    type_of% @attachReference.{w,w',x,x'} :=
+  fun {_ _ _} _ {_} _ {_} _ _ => {
+    forIn := fun liftStep acc p it init =>
+      implementation liftStep acc p IteratorLoop.wellFounded_of_finite it init _ (fun _ h => h) }
+
+public theorem attachAgreement.{w,w',x,x'} :
+    @attachReference.{w,w',x,x'} = @attachImplementation.{w,w',x,x'} := by
+  unfold attachImplementation
+  rw [← agreement]
+  rfl
+
+@[expose, instance_reducible] public def liftImplementation.{v,u,v',u',x,x'} :
+    type_of% @liftReference.{v,u,v',u',x,x'} :=
+  fun {_ _ _ _ _ _} _ _ _ _ => {
+    forIn := fun liftStep acc p it init =>
+      implementation liftStep acc p IteratorLoop.wellFounded_of_finite it init _ (fun _ h => h) }
+
+public theorem liftAgreement.{v,u,v',u',x,x'} :
+    @liftReference.{v,u,v',u',x,x'} = @liftImplementation.{v,u,v',u',x,x'} := by
+  unfold liftImplementation
+  rw [← agreement]
+  rfl
+
+/-- The pinned default traversal at a call whose iterator is finite. -/
+@[expose, instance_reducible] public def finiteDefaultReference.{w,w',x,x'}
+    {β α : Type w} {m : Type w → Type w'} {n : Type x → Type x'}
+    [Monad n] [Iterator α m β] [Finite α m] : IteratorLoop α m n :=
+  IteratorLoop.defaultImplementation
+
+@[expose, instance_reducible] public def finiteDefaultImplementation.{w,w',x,x'} :
+    type_of% @finiteDefaultReference.{w,w',x,x'} :=
+  fun {_ _ _ _} _ _ _ => {
+    forIn := fun liftStep acc p it init =>
+      implementation liftStep acc p IteratorLoop.wellFounded_of_finite it init _ (fun _ h => h) }
+
+public theorem finiteDefaultAgreement.{w,w',x,x'} :
+    @finiteDefaultReference.{w,w',x,x'} = @finiteDefaultImplementation.{w,w',x,x'} := by
+  unfold finiteDefaultImplementation
+  rw [← agreement]
+  rfl
+
+open String.Slice.Pattern
+
+@[expose, instance_reducible] public def forwardSearchReference.{u} {ρ : Type} (pat : ρ)
+    {s : String.Slice} [ForwardPattern pat] [Finite (ToForwardSearcher.DefaultForwardSearcher pat s) Id] :
+    IteratorLoop (ToForwardSearcher.DefaultForwardSearcher pat s) Id Id.{u} :=
+  ToForwardSearcher.DefaultForwardSearcher.instIteratorLoopIdSearchStep pat
+
+@[expose, instance_reducible] public def forwardSearchImplementation.{u} :
+    type_of% @forwardSearchReference.{u} :=
+  fun {_} _ {_} _ _ => {
+    forIn := fun liftStep acc p it init =>
+      implementation liftStep acc p IteratorLoop.wellFounded_of_finite it init _ (fun _ h => h) }
+
+public theorem forwardSearchAgreement.{u} :
+    @forwardSearchReference.{u} = @forwardSearchImplementation.{u} := by
+  unfold forwardSearchImplementation
+  rw [← agreement]
+  rfl
+
+@[expose, instance_reducible] public def backwardSearchReference.{u} {ρ : Type} (pat : ρ)
+    {s : String.Slice} [BackwardPattern pat] [Finite (ToBackwardSearcher.DefaultBackwardSearcher pat s) Id] :
+    IteratorLoop (ToBackwardSearcher.DefaultBackwardSearcher pat s) Id Id.{u} :=
+  ToBackwardSearcher.DefaultBackwardSearcher.instIteratorLoopIdSearchStep pat
+
+@[expose, instance_reducible] public def backwardSearchImplementation.{u} :
+    type_of% @backwardSearchReference.{u} :=
+  fun {_} _ {_} _ _ => {
+    forIn := fun liftStep acc p it init =>
+      implementation liftStep acc p IteratorLoop.wellFounded_of_finite it init _ (fun _ h => h) }
+
+public theorem backwardSearchAgreement.{u} :
+    @backwardSearchReference.{u} = @backwardSearchImplementation.{u} := by
+  unfold backwardSearchImplementation
+  rw [← agreement]
+  rfl
+
+public def finiteMapOwner := `Init.Data.Iterators.Combinators.Monadic.FilterMap
+public def finiteMapHelper := `Std.Iterators.Types.Map._finiteIteratorLoop
+
 public structure Rule where
   owner : Name
   helper : Name
@@ -57,55 +197,48 @@ public structure Rule where
   implementation : Name
   agreement : Name
 
-public def rules : List Rule := [
+public def finiteInstances : List Rule := [
+  ⟨finiteMapOwner, finiteMapHelper, ``Types.Map.instIteratorLoop, ``finiteMapReference,
+    ``finiteMapImplementation, ``finiteMapAgreement⟩,
+  ⟨`Init.Data.Iterators.Combinators.Monadic.FilterMap, `Std.Iterators.Types.FilterMap._finiteIteratorLoop,
+    ``Types.FilterMap.instIteratorLoop, ``filterMapReference, ``filterMapImplementation, ``filterMapAgreement⟩,
+  ⟨`Init.Data.Iterators.Combinators.Monadic.Attach, `Std.Iterators.Types.Attach._finiteIteratorLoop,
+    ``Types.Attach.instIteratorLoop, ``attachReference, ``attachImplementation, ``attachAgreement⟩,
+  ⟨`Init.Data.Iterators.Combinators.Monadic.ULift, `Std.Iterators.Types.ULiftIterator._finiteIteratorLoop,
+    ``Types.ULiftIterator.instIteratorLoop, ``liftReference, ``liftImplementation, ``liftAgreement⟩,
+  ⟨`Init.Data.String.Pattern.Basic, `String.Slice.Pattern.ToForwardSearcher.DefaultForwardSearcher._finiteIteratorLoop,
+    ``ToForwardSearcher.DefaultForwardSearcher.instIteratorLoopIdSearchStep,
+    ``forwardSearchReference, ``forwardSearchImplementation, ``forwardSearchAgreement⟩,
+  ⟨`Init.Data.String.Pattern.Basic, `String.Slice.Pattern.ToBackwardSearcher.DefaultBackwardSearcher._finiteIteratorLoop,
+    ``ToBackwardSearcher.DefaultBackwardSearcher.instIteratorLoopIdSearchStep,
+    ``backwardSearchReference, ``backwardSearchImplementation, ``backwardSearchAgreement⟩]
+
+/-- Keep the named loop when its particular iterator supplies the termination witness. -/
+public def finiteInstanceCall? (call : Expr) (rule : Rule) : MetaM (Option Expr) := do
+  unless call.getAppFn.isConstOf rule.trigger && (← getEnv).contains rule.helper do return none
+  let loop ← Meta.inferType call
+  unless loop.isAppOfArity ``IteratorLoop 5 do return none
+  let args := loop.getAppArgs
+  let finite ← Meta.mkAppOptM ``Finite #[args[0]!, args[1]!, args[2]!, args[3]!]
+  let some witness ← Meta.synthInstance? finite | return none
+  return some (mkApp (mkAppN (.const rule.helper call.getAppFn.constLevels!) call.getAppArgs)
+    (← instantiateMVars witness))
+
+/-- The default operation is selected explicitly in the pinned type of the lawfulness instance. -/
+public def finiteOperations : List Rule := finiteInstances ++ [
+  ⟨owner, `Std.IteratorLoop._finiteDefaultImplementation, ``IteratorLoop.defaultImplementation,
+    ``finiteDefaultReference, ``finiteDefaultImplementation, ``finiteDefaultAgreement⟩]
+
+public def publicForInRule : Rule :=
+  ⟨owner, publicForIn, ``IterM.DefaultConsumers.forIn', ``reference, ``implementation, ``agreement⟩
+
+/-- Operations available to ordinary clients of the same defining module. -/
+public def publicOperations : List Rule := publicForInRule :: finiteOperations
+
+public def rules : List Rule := publicOperations ++ [
   ⟨owner, helper, ``IteratorLoop.defaultImplementation, ``reference, ``implementation, ``agreement⟩,
   ⟨RangeFix.owner, RangeFix.helper, ``Rxc.Iterator.instIteratorLoop.loop, ``RangeFix.reference,
     ``RangeFix.implementation, ``RangeFix.agreement⟩]
-
-private def project (α m β iter n monad lift γ pl wf it init f : Expr) : MetaM Expr := do
-  let predicate ← Meta.mkAppOptM ``IterM.IsPlausibleIndirectOutput #[α, β, m, iter, it]
-  let witness ← Meta.mkAppOptM ``IteratorLoop.defaultImplementation._proof_1 #[β, α, m, iter, it]
-  Meta.mkAppOptM helper #[m, α, β, iter, n, monad, lift, γ, pl, wf, it, init, predicate, witness, f]
-
-private def termination? (α m β iter γ pl : Expr) : MetaM (Option Expr) := do
-  let expected ← Meta.mkAppOptM ``IteratorLoop.WellFounded #[α, m, β, iter, γ, pl]
-  if let some wf ← (← getLCtx).getFVars.findSomeM? (fun var => do
-    let t ← Meta.inferType var
-    return if t.getAppFn.isConstOf ``IteratorLoop.WellFounded && (← Meta.isDefEq t expected) then some var else none) then
-    return some wf
-  let constraint ← Meta.mkAppOptM ``Finite #[α, m, β, iter]
-  let some fin ← Meta.synthInstance? constraint | return none
-  return some (← Meta.mkAppOptM ``IteratorLoop.wellFounded_of_finite #[m, α, β, γ, iter, fin, pl])
-
-/-- A finite iterator supplies termination for every callback, so the entire default
-instance is represented by its checked well-founded projection. -/
-public def specializeFiniteDefault? (sub : Expr) : MetaM (Option Expr) := do
-  unless sub.getAppFn.isConstOf ``IteratorLoop.defaultImplementation do return none
-  let #[β, α, m, n, monad, iter] := sub.getAppArgs | return none
-  let constraint ← Meta.mkAppOptM ``Finite #[α, m, β, iter]
-  let some fin ← Meta.synthInstance? constraint | return none
-  let constructor := mkAppN (mkConst ``IteratorLoop.mk sub.getAppFn.constLevels!) #[α, m, β, iter, n]
-  let .forallE _ field _ _ ← Meta.whnf (← Meta.inferType constructor) | return none
-  Meta.forallBoundedTelescope field (some 6) fun xs _ => do
-    let #[lift, γ, pl, it, init, f] := xs | return none
-    let wf ← Meta.mkAppOptM ``IteratorLoop.wellFounded_of_finite #[m, α, β, γ, iter, fin, pl]
-    let call ← project α m β iter n monad lift γ pl wf it init f
-    return some (mkApp constructor (← Meta.mkLambdaFVars xs call))
-
-/-- The source alias unfolds to the original projection. Only calls carrying the exact local
-termination witness can be expressed through it. -/
-public def specialize? (sub : Expr) : MetaM (Option Expr) := do
-  if sub.getAppFn.isConstOf ``IteratorLoop.defaultImplementation then return ← specializeFiniteDefault? sub
-  if sub.getAppFn.isConstOf ``IterM.DefaultConsumers.forIn' then
-    let #[m, α, β, iter, n, monad, lift, γ, pl, it, init, p, hp, f] := sub.getAppArgs | return none
-    let some wf ← termination? α m β iter γ pl | return none
-    return some (← Meta.mkAppOptM helper #[m, α, β, iter, n, monad, lift, γ, pl, wf, it, init, p, hp, f])
-  unless sub.getAppFn.isConstOf ``IteratorLoop.forIn do return none
-  let #[α, m, β, iter, n, loop, lift, γ, pl, it, init, f] := sub.getAppArgs | return none
-  unless loop.getAppFn.isConstOf ``IteratorLoop.defaultImplementation do return none
-  let #[_, _, _, _, monad, _] := loop.getAppArgs | return none
-  let some wf ← termination? α m β iter γ pl | return none
-  return some (← project α m β iter n monad lift γ pl wf it init f)
 
 /-- The reference environment uses transparent aliases of the pinned operations. -/
 public def addReferences (source templates : Environment) : IO Environment := do

@@ -7,12 +7,16 @@ import all Init.Data.Array.Basic
 import Init.Data.Array.Monadic
 import all Init.Data.Nat.Bitwise.Basic
 import all Init.Data.List.Control
-import Init.Data.List.ToArray
+import all Init.Data.List.ToArray
 import Init.Data.Array.Lemmas
+import Init.Data.Vector.Lemmas
 import all Init.Data.Array.MapIdx
 import all Init.Data.List.MapIdx
 import all Init.Data.Iterators.Consumers.Monadic.Loop
 import all Init.Prelude
+import all Init.Data.List.Monadic
+import Init.Data.Option.Monadic
+public import OmegaChecks.InitPort.StrictReplay
 public import OmegaChecks.InitInventory.Extensionality
 
 public section
@@ -81,14 +85,21 @@ run_cmd
   for n in [``fromListFoldl, ``fromListFoldr] do
     unless (← collectAxioms n).isEmpty do throwError "monadic traversal witness {n} uses axioms"
 
-example (rule : type_of% @Array.foldlM_subtype.{u,u,0}) : type_of% @List.foldlM_subtype.{u,u,0} := by
+/-- A full array left fold on marked inputs recovers the list fold rule. -/
+public theorem fromArrayFoldl (rule : type_of% @Array.foldlM_subtype.{max 1 u v,max 1 u v,0}) :
+    type_of% @funext.{u,v} := by
+  apply fromListFoldl
   intro m α β mon p xs f g x agree
   have eq := @rule m α β xs.length mon p xs.toArray f g x agree rfl
   change xs.toArray.foldlM f x = xs.toArray.unattach.foldlM g x 0 xs.toArray.size at eq
   rw [← Array.foldlM_toList (xs := xs.toArray)] at eq
   rw [← Array.size_unattach (xs := xs.toArray), ← Array.foldlM_toList, Array.toList_unattach] at eq
   exact eq
-example (rule : type_of% @Array.foldrM_subtype.{u,u,0}) : type_of% @List.foldrM_subtype.{u,u,0} := by
+
+/-- A full array right fold on marked inputs recovers the list fold rule. -/
+public theorem fromArrayFoldr (rule : type_of% @Array.foldrM_subtype.{max 1 u v,max 1 u v,0}) :
+    type_of% @funext.{u,v} := by
+  apply fromListFoldr
   intro m α β mon laws p xs f g x agree
   have eq := @rule m α β xs.length mon laws p xs.toArray f g x agree rfl
   change xs.toArray.foldrM f x = xs.toArray.unattach.foldrM g x xs.toArray.size 0 at eq
@@ -138,6 +149,67 @@ example (rule : type_of% @Array.toList_mapFinIdxM.{u,v,0}) : PairConversion.{u,v
   exact (arrayAfterList _).symm.trans (congrArg (List.toArray <$> ·) eq)
 
 end IndexedMap
+
+namespace SingletonAll
+
+private def direct {m : Type → Type} [Monad m] (test : m Bool) : m Bool := do
+  match ← test with
+  | true => pure true
+  | false => pure false
+
+private def negatedAny {m : Type → Type} [Monad m] (test : m Bool) : m Bool := do
+  let failed : m Bool := do return !(← test)
+  let anyFailed : m Bool := do if (← failed) then pure true else pure false
+  return !(← anyFailed)
+
+/-- The two one-element tests with an arbitrary effectful Boolean predicate. -/
+def Singleton := ∀ {m : Type → Type} [Monad m] [LawfulMonad m] (test : m Bool),
+  direct test = negatedAny test
+
+private abbrev readBool : ReaderM Bool Bool := read
+
+/-- The list branches on the input. The array searches for a failed predicate
+and negates the result. -/
+def ReaderEquality : Prop := direct readBool = negatedAny readBool
+
+private theorem pointwise (b : Bool) : direct readBool b = negatedAny readBool b := by cases b <;> rfl
+
+theorem onReader (h : Singleton) : ReaderEquality := @h (ReaderM Bool) _ (lawful Bool) readBool
+
+/-- Negating the Boolean reader before and after its constructor split. -/
+def ListReaderEquality : Prop :=
+  direct readBool = ((! ·) <$> direct ((! ·) <$> readBool) : ReaderM Bool Bool)
+
+private theorem listPointwise (b : Bool) :
+    direct readBool b = !direct ((! ·) <$> readBool) b := by cases b <;> rfl
+
+theorem ofListNegation (rule : type_of% @List.allM_eq_not_anyM_not.{0,0}) : ListReaderEquality := by
+  letI := lawful Bool
+  with_unfolding_all exact rule (m := ReaderM Bool) (p := fun _ : Unit => readBool) (as := [()])
+
+example (rule : type_of% @Array.allM_toList.{0,0}) : Singleton := by
+  intro m mon law test
+  with_unfolding_all exact rule (as := #[()]) (p := fun _ => test)
+
+example (rule : type_of% @List.allM_toArray.{0,0}) : Singleton := by
+  intro m mon law test
+  with_unfolding_all exact (rule (l := [()]) (p := fun _ => test)).symm
+
+example (rule : type_of% @List.allM_toArray'.{0,0}) : Singleton := by
+  intro m mon law test
+  with_unfolding_all exact (rule (l := [()]) (p := fun _ => test) rfl).symm
+
+run_cmd
+  let env ← getEnv
+  for name in [``ReaderEquality, ``ListReaderEquality] do
+    let some (.defnInfo law) := env.find? name | throwError "missing reader equation {name}"
+    let some (_, left, right) := law.value.eq? | throwError "expected a reader equation"
+    if Kernel.isDefEqGuarded env {} left right then
+      throwError "the two singleton allM readers in {name} are definitionally equal"
+  for name in [``pointwise, ``onReader, ``listPointwise, ``ofListNegation] do
+    unless (← collectAxioms name).isEmpty do throwError "singleton allM witness {name} uses axioms"
+
+end SingletonAll
 
 namespace SingletonSearch
 
@@ -249,6 +321,46 @@ run_cmd
 
 end SingletonSearch
 
+namespace VectorSearch
+
+/-- Every array has a vector of its own size with that array as its projection. -/
+private theorem acrossSizes {α : Type u} (P : Array α → Prop) :
+    (∀ {n} (v : Vector α n), P v.toArray) ↔ ∀ a, P a :=
+  ⟨fun h a => h a.toVector, fun h {_} v => h v.toArray⟩
+
+abbrev ArrayAll := type_of% @Array.allM_toList.{u,v}
+abbrev ArrayFind := type_of% @Array.findM?_toList.{0}
+abbrev ArrayFindSome := type_of% @Array.findSomeM?_toList.{u,v,w}
+
+/-- The vector predicate search has the same universe restrictions as the array law. -/
+theorem allIff : (type_of% @Vector.allM_toList.{u,v}) ↔ ArrayAll.{u,v} := by
+  constructor
+  · intro h m α mon laws p xs
+    exact (acrossSizes (fun a : Array α => a.toList.allM p = a.allM p)).mp (fun v => h (xs := v)) xs
+  · intro h m α n mon laws p xs
+    exact h (as := xs.toArray)
+
+/-- The Boolean-valued vector search restricts the array law to `Type → Type`. -/
+theorem findIff : (type_of% @Vector.findM?_toList) ↔ ArrayFind := by
+  constructor
+  · intro h m α mon laws p xs
+    exact (acrossSizes (fun a : Array α => a.toList.findM? p = a.findM? p)).mp (fun v => h (xs := v)) xs
+  · intro h m α n mon laws p xs
+    exact h (xs := xs.toArray)
+
+theorem findSomeIff : (type_of% @Vector.findSomeM?_toList.{u,v,w}) ↔ ArrayFindSome.{u,v,w} := by
+  constructor
+  · intro h m α β mon laws f xs
+    exact (acrossSizes (fun a : Array α => a.toList.findSomeM? f = a.findSomeM? f)).mp (fun v => h (xs := v)) xs
+  · intro h m α β n mon laws f xs
+    exact h (xs := xs.toArray)
+
+run_cmd
+  unless (← collectAxioms ``acrossSizes).isEmpty do
+    throwError "the vector projection equivalence depends on axioms"
+
+end VectorSearch
+
 namespace ReverseSearch
 
 abbrev PredicateList := type_of% @List.findM?_eq_findSomeM?.{w}
@@ -311,6 +423,72 @@ abbrev BoolForwardOfBackward := ReverseBoolList.{w} → ForwardBoolList.{w}
 
 theorem boolOfArray (reverse : type_of% @Array.findRevM?_eq_findM?_reverse.{w}) :
     BoolForwardOfBackward.{w} := fun backward => (boolIff backward).mp reverse
+
+namespace RetainedResult
+
+/-- The bounded strict traversal reconstructs a successful option from its payload. -/
+def rebuild {α : Type u} {β : Type v} {m : Type v → Type w} [Monad m]
+    (f : α → m (Option β)) (xs : Array α) : (i : Nat) → i ≤ xs.size → m (Option β) :=
+  Nat.rec (motive := fun i => i ≤ xs.size → _) (fun _ => pure none)
+    (fun i prev hi => f xs[i] >>= fun r => Option.casesOn r (prev (Nat.le_of_lt hi)) (fun b => pure (some b)))
+
+def search {α : Type u} {β : Type v} {m : Type v → Type w} [Monad m]
+    (f : α → m (Option β)) (xs : Array α) : m (Option β) :=
+  rebuild f xs xs.size (Nat.le_refl _)
+
+/-- Returning a successful input or rebuilding it agrees inside an arbitrary bind. -/
+def Branches (m : Type v → Type w) [Monad m] :=
+  ∀ {β : Type v} (act rest : m (Option β)),
+    (act >>= fun r => Option.casesOn r rest (fun b => pure (some b))) =
+    (act >>= fun r => Option.casesOn r rest (fun _ => pure r))
+
+theorem sufficient {α : Type u} {β : Type v} {m : Type v → Type w} [Monad m] (branches : Branches m)
+    (f : α → m (Option β)) (as : Array α) :
+    search f as = (private_decl% @Array.findSomeRevM?.find) f as as.size (Nat.le_refl _) := by
+  have loop (i : Nat) (h : i ≤ as.size) : rebuild f as i h = Array.findSomeRevM?.find f as i h := by
+    induction i with
+    | zero => rfl
+    | succ i ih =>
+      rw [Array.findSomeRevM?.find.eq_2]
+      unfold Array.findSomeRevM?.find.match_1
+      exact (branches _ _).trans (congrArg
+        (fun rest => f as[i] >>= fun r => Option.casesOn r rest (fun _ => pure r))
+        (ih (Nat.le_of_lt h)))
+  exact loop _ _
+
+/-- The original loop equation and the published list comparison already impose
+this law on a singleton with an arbitrary action. -/
+theorem necessary (loop : type_of% (private_decl% @Array.findSomeRevM?.eq_1.{u,v,w}))
+    {β : Type v} {m : Type v → Type w} [Monad m] [LawfulMonad m] (action : m (Option β)) :
+    (action >>= fun r => Option.casesOn r (pure none) (fun b => pure (some b))) =
+    (action >>= fun r => Option.casesOn r (pure none) (fun _ => pure r)) := by
+  let f := fun (_ : PUnit.{u+1}) => action
+  have onList : List.findSomeM? f [PUnit.unit].reverse =
+      (action >>= fun r => Option.casesOn r (pure none) (fun b => pure (some b))) := by
+    rw [List.reverse_singleton, List.findSomeM?_cons, List.findSomeM?_nil]
+    unfold List.findSomeM?_cons.match_1
+    rfl
+  refine onList.symm.trans ((List.findSomeRevM?_toArray f [PUnit.unit]).symm.trans ((loop f #[PUnit.unit]).trans ?_))
+  change Array.findSomeRevM?.find f #[PUnit.unit] 1 _ = _
+  rw [Array.findSomeRevM?.find.eq_2, Array.findSomeRevM?.find.eq_1]
+  unfold Array.findSomeRevM?.find.match_1
+  rfl
+
+open InitKernelPort OmegaChecks.InitPort
+
+def replay (source strictEnv : Environment) : IO Unit := do
+  let roots := #[``sufficient, ``necessary]
+  let mut kernel := strictEnv.toKernelEnv
+  for root in roots do kernel ← restoreEvidence source kernel root
+  let actual := portName `Array.findSomeRevM?
+  let model := portName ``search
+  let some operation := kernel.find? actual | throw <| IO.userError s!"missing {actual}"
+  let levels := operation.levelParams.map Level.param
+  unless Kernel.isDefEqGuarded (Environment.ofKernelEnv kernel) {} (.const actual levels) (.const model levels) do
+    throw <| IO.userError s!"bounded search does not convert to {actual}"
+  discard <| replayStrict kernel (roots.map portName)
+
+end RetainedResult
 
 end ReverseSearch
 
@@ -541,6 +719,63 @@ private theorem fromVecForIn (combine : VectorCongruence.{u,u}) {T : Type u}
 public theorem forInCongr (combine : ArrayCongruence.{max 1 u v,max 1 u v}) :
     type_of% @funext.{u,v} := funextFromEndomorphisms (fromForIn combine)
 
+/-- Ignoring the membership proof specializes the array loop to ordinary iteration. -/
+abbrev FoldRule {m : Type u → Type v} {α : Type w} {β : Type u}
+    [Monad m] (xs : Array α) (f : α → β → m (ForInStep β)) (b : β) : Prop :=
+  arrayLoop xs b (fun a _ => f a) = ForInStep.value <$> xs.foldlM (fun s a =>
+    match s with | .yield b => f a b | .done b => pure (.done b)) (.yield b)
+
+abbrev YieldRule {m : Type u → Type v} {α : Type w} {β γ : Type u} [Monad m] (xs : Array α)
+    (f : α → β → m γ) (g : α → β → γ → β) (b : β) : Prop :=
+  arrayLoop xs b (fun a _ s => (fun c => .yield (g a s c)) <$> f a s) =
+    xs.foldlM (fun s a => g a s <$> f a s) b
+
+abbrev VectorFoldRule := ∀ {m : Type u → Type v} {α : Type w} {n : Nat} {β : Type u} [Monad m]
+    [LawfulMonad m] {xs : Vector α n} (f : α → β → m (ForInStep β)) (b : β), FoldRule xs.toArray f b
+
+abbrev ArrayFoldRule := ∀ {m : Type u → Type v} {α : Type w} {β : Type u} [Monad m]
+    [LawfulMonad m] {xs : Array α} (f : α → β → m (ForInStep β)) (b : β), FoldRule xs f b
+
+abbrev VectorYieldRule := ∀ {m : Type u → Type v} {α : Type w} {n : Nat} {β γ : Type u} [Monad m]
+    [LawfulMonad m] {xs : Vector α n} (f : α → β → m γ) (g : α → β → γ → β) (b : β), YieldRule xs.toArray f g b
+
+abbrev ArrayYieldRule := ∀ {m : Type u → Type v} {α : Type w} {β γ : Type u} [Monad m]
+    [LawfulMonad m] {xs : Array α} (f : α → β → m γ) (g : α → β → γ → β) (b : β), YieldRule xs f g b
+
+example : (type_of% @Vector.forIn_eq_foldlM.{u,v,w}) = VectorFoldRule.{u,v,w} := by
+  unfold VectorFoldRule FoldRule
+  rw [arrayLoop_eq]
+  rfl
+
+example : (type_of% @Array.forIn_eq_foldlM.{u,v,w}) = ArrayFoldRule.{u,v,w} := by
+  unfold ArrayFoldRule FoldRule
+  rw [arrayLoop_eq]
+  rfl
+
+example : (type_of% @Vector.forIn_yield_eq_foldlM.{u,v,w}) = VectorYieldRule.{u,v,w} := by
+  unfold VectorYieldRule YieldRule
+  rw [arrayLoop_eq]
+  rfl
+
+example : (type_of% @Array.forIn_yield_eq_foldlM.{u,v,w}) = ArrayYieldRule.{u,v,w} := by
+  unfold ArrayYieldRule YieldRule
+  rw [arrayLoop_eq]
+  rfl
+
+/-- Every array has a vector of its own size with that array as projection. -/
+theorem foldProjection : VectorFoldRule.{u,v,w} ↔ ArrayFoldRule.{u,v,w} :=
+  ⟨fun h {_ _ _ _ _ xs} f b => h (xs := xs.toVector) f b,
+    fun h {_ _ _ _ _ _ xs} f b => h (xs := xs.toArray) f b⟩
+
+theorem yieldProjection : VectorYieldRule.{u,v,w} ↔ ArrayYieldRule.{u,v,w} :=
+  ⟨fun h {_ _ _ _ _ _ xs} f g b => h (xs := xs.toVector) f g b,
+    fun h {_ _ _ _ _ _ _ xs} f g b => h (xs := xs.toArray) f g b⟩
+
+run_cmd
+  for name in [``foldProjection, ``yieldProjection] do
+    unless (← collectAxioms name).isEmpty do
+      throwError "vector fold projection {name} depends on axioms"
+
 private theorem appendHead (before : List α) (a : α) (after : List α) :
     (before ++ [a]) ++ after = before ++ a :: after := by
   induction before with
@@ -593,7 +828,10 @@ public theorem foldlCongr (combine : type_of% @Array.foldlM_congr.{max 1 u v,0,m
 public theorem foldrCongr (combine : type_of% @Array.foldrM_congr.{0,max 1 u v,max 1 u v}) :
     type_of% @funext.{u,v} := funextFromEndomorphisms (fromRight combine)
 
-example (rule : type_of% @List.forIn'_loop_congr.{u,u,0}) : ListCongruence.{u,u} := by
+/-- Start the auxiliary loop on the whole list with an empty prefix. -/
+public theorem fromListForInLoop (rule : type_of% @List.forIn'_loop_congr.{max 1 u v,max 1 u v,0}) :
+    type_of% @funext.{u,v} := by
+  apply listForInCongr
   intro m α β mon as bs w b b' hb f g agree
   subst bs
   subst b'
@@ -774,6 +1012,44 @@ theorem filterMBound : (type_of% @List.filterM_toArray'.{v}) ↔
     cases bound
     exact law
 
+/-- Transport across the array/list isomorphism for any array traversal. The
+official reverse filter supplies the operation when the law is specialized. -/
+abbrev ReverseTraversal :=
+  {m : Type → Type v} → {α : Type} → [Monad m] →
+    (α → m Bool) → Array α → Nat → Nat → m (Array α)
+
+theorem reverseDirections (run : ReverseTraversal.{v}) :
+    (∀ {m : Type → Type v} {α} [Monad m] [LawfulMonad m] {xs : Array α} {p : α → m Bool},
+      Array.toList <$> run p xs xs.size 0 = xs.toList.filterRevM p) ↔
+    (∀ {m : Type → Type v} {α} [Monad m] [LawfulMonad m] {l : List α} {p : α → m Bool},
+      run p l.toArray l.length 0 = List.toArray <$> l.filterRevM p) := by
+  constructor
+  · intro law m α inst lm l p
+    exact (mapToArrayIff _ _).mpr (law (xs := l.toArray) (p := p))
+  · intro law m α inst lm xs p
+    cases xs with
+    | mk l => exact (mapToArrayIff _ _).mp (law (l := l) (p := p))
+
+theorem reverseBound (run : ReverseTraversal.{v}) :
+    (∀ {m : Type → Type v} {α start} [Monad m] [LawfulMonad m] {l : List α} {p : α → m Bool},
+      start = l.length → run p l.toArray start 0 = List.toArray <$> l.filterRevM p) ↔
+    (∀ {m : Type → Type v} {α} [Monad m] [LawfulMonad m] {l : List α} {p : α → m Bool},
+      run p l.toArray l.length 0 = List.toArray <$> l.filterRevM p) := by
+  constructor
+  · intro law m α inst lm l p
+    exact law rfl
+  · intro law m α limit inst lm l p bound
+    cases bound
+    exact law
+
+theorem filterRevM : (type_of% @Array.toList_filterRevM.{v}) ↔
+    (type_of% @List.filterRevM_toArray.{v}) :=
+  reverseDirections (fun p xs start stop => xs.filterRevM p start stop)
+
+theorem filterRevMBound : (type_of% @List.filterRevM_toArray'.{v}) ↔
+    (type_of% @List.filterRevM_toArray.{v}) :=
+  reverseBound (fun p xs start stop => xs.filterRevM p start stop)
+
 theorem filterMapM : (type_of% @Array.toList_filterMapM.{u,v,w}) ↔
     (type_of% @List.filterMapM_toArray.{u,v,w}) := by
   constructor
@@ -801,7 +1077,7 @@ theorem flatMapM : (type_of% @Array.toList_flatMapM.{u,v,w}) ↔
     cases xs with
     | mk l => exact (mapToArrayIff _ _).mp (law (l := l) (f := f))
 
-def comparisons : List (Name × Name × Name) := [
+def directComparisons : List (Name × Name × Name) := [
   (``Array.toList_filterM, ``List.filterM_toArray, ``filterM),
   (``List.filterM_toArray', ``List.filterM_toArray, ``filterMBound),
   (``Array.toList_filterMapM, ``List.filterMapM_toArray, ``filterMapM),
@@ -809,6 +1085,98 @@ def comparisons : List (Name × Name × Name) := [
   (``Array.toList_flatMapM, ``List.flatMapM_toArray, ``flatMapM)
 ]
 
+def comparisons := directComparisons ++ [
+  (``Array.toList_filterRevM, ``List.filterRevM_toArray, ``filterRevM),
+  (``List.filterRevM_toArray', ``List.filterRevM_toArray, ``filterRevMBound)]
+
 end MonadicCollectionEquations
+
+namespace ListFoldIteration
+
+/-- Attaching membership proofs to the list supplies the evidence expected by the callback. -/
+private theorem attachLoop {m : Type u → Type v} [Monad m] [LawfulMonad m] {α : Type w} {β : Type u}
+    (l : List α) (init : β) (f : (a : α) → a ∈ l → β → m (ForInStep β)) :
+    forIn' l init f = forIn l.attach init (fun a b => f a.1 a.2 b) := by
+  have transport (z : List α) (e : z = l) :
+      forIn' z init (fun a h b => f a (e ▸ h) b) = forIn' l init f := by
+    cases e
+    rfl
+  let h := List.attach_map_subtype_val l
+  exact (transport _ h).symm.trans (List.forIn'_map
+    Subtype.val (fun a ha b => f a (h ▸ ha) b))
+
+private theorem foldBranches {m : Type u → Type v} [Monad m] {α : Type w} {β : Type u}
+    {P : α → Prop} (l : List {a // P a}) (k : (a : α) → P a → β → m β) :
+    (fun b => l.foldlM (fun s p => match p with | ⟨a,h⟩ => k a h s) b) =
+      fun b => l.foldlM (fun s p => k p.1 p.2 s) b := by
+  induction l with
+  | nil => rfl
+  | cons p ps ih =>
+    obtain ⟨a,h⟩ := p
+    exact congrArg (fun tail b => k a h b >>= tail) ih
+
+theorem plainOfMembership (law : type_of% @List.forIn'_eq_foldlM.{u,v,w}) :
+    type_of% @List.forIn_eq_foldlM.{u,v,w} := by
+  intro m α β mon lawful l f init
+  refine (law (fun a _ => f a) init).trans (congrArg _ ?_)
+  let k (s : ForInStep β) (a : α) : m (ForInStep β) :=
+    match s with | .yield b => f a b | .done b => pure (.done b)
+  refine (congrFun (foldBranches l.attach (fun a _ b => k b a)) _).trans ?_
+  exact (List.foldlM_map (f := Subtype.val) (g := k)).symm.trans
+    (congrArg (fun xs => xs.foldlM k (.yield init)) (List.attach_map_subtype_val l))
+
+theorem membershipOfPlain (law : type_of% @List.forIn_eq_foldlM.{u,v,w}) :
+    type_of% @List.forIn'_eq_foldlM.{u,v,w} := by
+  intro m α β mon lawful l f init
+  let k (a : α) (h : a ∈ l) (s : ForInStep β) : m (ForInStep β) :=
+    match s with | .yield b => f a h b | .done b => pure (.done b)
+  refine (attachLoop l init f).trans ((law (l := l.attach) (fun a => f a.1 a.2) init).trans ?_)
+  exact congrArg (Functor.map ForInStep.value) (congrFun (foldBranches l.attach k) _).symm
+
+theorem yieldPlainOfMembership (law : type_of% @List.forIn'_yield_eq_foldlM.{u,v,w}) :
+    type_of% @List.forIn_yield_eq_foldlM.{u,v,w} := by
+  intro m α β γ mon lawful l f g init
+  let k (s : β) (a : α) := g a s <$> f a s
+  refine (law (fun a _ => f a) (fun a _ => g a) init).trans ?_
+  refine (congrFun (foldBranches l.attach (fun a _ b => k b a)) _).trans ?_
+  exact (List.foldlM_map (f := Subtype.val) (g := k)).symm.trans
+    (congrArg (fun xs => xs.foldlM k init) (List.attach_map_subtype_val l))
+
+theorem yieldMembershipOfPlain (law : type_of% @List.forIn_yield_eq_foldlM.{u,v,w}) :
+    type_of% @List.forIn'_yield_eq_foldlM.{u,v,w} := by
+  intro m α β γ mon lawful l f g init
+  let k (a : α) (h : a ∈ l) (b : β) := g a h b <$> f a h b
+  refine (attachLoop l init _).trans ((law (l := l.attach)
+    (fun a => f a.1 a.2) (fun a => g a.1 a.2) init).trans ?_)
+  exact (congrFun (foldBranches l.attach k) _).symm
+
+/-- On a singleton, the pinned list fold executes the same action as the option loop. -/
+theorem optionSome (law : type_of% @List.forIn_eq_foldlM.{u,v,w}) :
+    type_of% @Option.forIn_some.{u,v,w} := by
+  intro m α β mon lawful a b f
+  have h := law (l := [a]) f b
+  change _ = ForInStep.value <$> (f a b >>= pure) at h
+  rw [bind_pure] at h
+  exact h.trans (bind_pure_comp _ _).symm
+
+theorem optionYield (law : type_of% @List.forIn_yield_eq_foldlM.{u,v,w}) :
+    type_of% @Option.forIn_yield_eq_elim.{u,v,w} := by
+  intro m α β γ mon lawful o f g init
+  cases o with
+  | none => rfl
+  | some a =>
+    have h := law (l := [a]) f g init
+    exact h.trans (bind_pure _)
+
+open InitKernelPort OmegaChecks.InitPort
+
+def replay (source strictEnv : Environment) : IO Unit := do
+  let roots := #[``plainOfMembership, ``membershipOfPlain, ``yieldPlainOfMembership, ``yieldMembershipOfPlain,
+    ``optionSome, ``optionYield]
+  let mut kernel := strictEnv.toKernelEnv
+  for root in roots do kernel ← restoreEvidence source kernel root
+  discard <| replayStrict kernel (roots.map portName)
+
+end ListFoldIteration
 
 end OmegaChecks.InitBoundaries

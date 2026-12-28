@@ -66,9 +66,25 @@ private def compileRawRead (env : Environment) (output : System.FilePath) : IO U
   let c ← (Compiler.LCNF.emitC moduleName).toIO' {fileName := "<raw task consumer>", fileMap := default} {env := compiled}
   IO.FS.writeFile output c
 
+private def compileFunctions (env : Environment) (owner : Name) (names : Array Name) :
+    IO Environment := do
+  let context ← localEnv env owner names
+  compile context do
+    for (official, suffix) in operations do
+      let n := `Omega ++ official
+      if names.contains n then
+        modifyEnv fun e => externAttr.ext.addEntry (asyncDecl := n) e (n, ⟨[.standard `all ("omega_task_" ++ suffix)]⟩)
+        (← compileDeclsRef.get) #[n] {}
+    for n in priorities do
+      if names.contains n then
+        modifyEnv fun e => Lean.privateConstKindsExt.insert e n .defn
+        (← compileDeclsRef.get) #[n] {}
+
 /-- Preserve the task runtime representation recognized by Lean's projection compiler. -/
 public unsafe def main (args : List String) : IO Unit := do
-  let [lib, raw, output] := args | throw <| IO.userError "expected strict library, raw consumer and native C outputs"
+  let lib :: raw :: output :: extra := args
+    | throw <| IO.userError "expected strict library, raw consumer and native C outputs"
+  unless extra.isEmpty || extra.length == 2 do throw <| IO.userError "expected a seed library and mixed C output"
   let original ← importModules #[{module := `Init.Core}] {}
   checkTask original
   for (n, suffix) in operations do verify original n (operationArgs n) .object ("lean_task_" ++ suffix)
@@ -98,19 +114,23 @@ public unsafe def main (args : List String) : IO Unit := do
   let localNames := (methods ++ priorities).filter env.contains
   if localNames.isEmpty then return
   checkOperands env
-  let context ← localEnv env owner localNames
-  let functions ← compile context do
-    for (official, suffix) in operations do
-      let n := `Omega ++ official
-      if localNames.contains n then
-        modifyEnv fun e => externAttr.ext.addEntry (asyncDecl := n) e (n, ⟨[.standard `all ("omega_task_" ++ suffix)]⟩)
-        (← compileDeclsRef.get) #[n] {}
-    for n in priorities do
-      if localNames.contains n then
-        modifyEnv fun e => Lean.privateConstKindsExt.insert e n .defn
-        (← compileDeclsRef.get) #[n] {}
+  let functions ← compileFunctions env owner localNames
   for (n, suffix) in operations do
     if localNames.contains (`Omega ++ n) then
       verify functions (`Omega ++ n) (operationArgs n) .object ("omega_task_" ++ suffix)
   writeCode lib owner functions (codeExtensions ++ #[Lean.privateConstKindsExt.name])
   emitBridge functions owner "src/OmegaChecks/InitPort/task_runtime.c" output
+  if let [seed, mixed] := extra then
+    searchPathRef.set [seed]
+    let source ← importModules #[{module := owner}] {}
+    let mut missing := #[]
+    for (n, suffix) in operations do
+      let target := `Omega ++ n
+      if !localNames.contains target then continue
+      if (IR.findEnvDecl source target).isSome then
+        verify source target (operationArgs n) .object ("omega_task_" ++ suffix)
+      else missing := missing.push target
+    for n in priorities do
+      if localNames.contains n && (IR.findEnvDecl source n).isNone then missing := missing.push n
+    let supplement ← compileFunctions env owner missing
+    emitBridge supplement owner "src/OmegaChecks/InitPort/task_runtime.c" mixed

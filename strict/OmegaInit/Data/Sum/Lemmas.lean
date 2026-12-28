@@ -89,3 +89,18 @@ public theorem elim_eq_iff {α : Type u} {γ : Sort v} {β : Type w}
       (congrArg (fun f => Sum.elim u' f) h.right))
 
 end Omega.Sum
+
+/- Open at the pinned types. Sum.forall_sum quantifies over dependent functions.
+Sum.elim_comp_inl_inr asserts that an ordinary function equals the eliminator
+on its two restrictions. At a result universe containing their dependent graphs,
+the two laws are equivalent by OmegaChecks.InitBoundaries.sumForallIffElim.
+
+Sum.comp_elim and Sum.elim_inl_inr together imply this ordinary eliminator law.
+Sum.comp_elim implies Sum.elim_comp_map, which implies Sum.map_comp_map at
+the universe instances in SumFunctions.elimMapOfComposition and mapCompositionOfElimMap.
+Sum.map_id_id and Sum.elim_inl_inr have definitionally equal types. With
+Sum.comp_elim, the double swap law Sum.swap_swap_eq is equivalent to that identity.
+
+Sum.elim_const_const and Sum.elim_lam_const_lam_const also have definitionally
+equal types. Composition with a constant function gives both laws. Sum.map_map,
+Sum.elim_map and Sum.swap_swap provide the respective equations on individual inputs. -/

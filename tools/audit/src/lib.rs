@@ -36,7 +36,7 @@ pub use check::entry;
 #[cfg(not(verus_keep_ghost))]
 pub use hosted::{Fingerprint, link_other_roots, make_view, source_fingerprint};
 #[cfg(not(verus_keep_ghost))]
-pub use lake::library_mathlib_only;
+pub use lake::{isolated, library_mathlib_only};
 #[cfg(not(verus_keep_ghost))]
 use sha2::{Digest, Sha256};
 #[cfg(not(verus_keep_ghost))]

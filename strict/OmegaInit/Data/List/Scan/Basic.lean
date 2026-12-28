@@ -8,7 +8,11 @@ prelude
 public import OmegaInit.Data.List.Basic
 public import OmegaInit.Control.Id
 
-port_structural_code private List.scanAuxM.go on_arg 6
+port_private_declaration List.scanAuxM.go.match_1 keeping_private_names with_native_code
+port_private_declaration List.scanAuxM.go._f keeping_private_names with_native_code
+port_structural_code private List.scanAuxM.go on_arg 6 keeping_private_names
+port_private_declaration List.scanAuxM.go._sunfold keeping_private_names with_native_code
+port_private_declaration List.scanAuxM keeping_private_names with_native_code
 
 namespace Omega.List
 
@@ -22,3 +26,6 @@ end Omega.List
 
 port_definition List.scanl with_native_code
 port_definition List.scanr with_native_code
+
+/- The private compiler entry List.scanAuxM.go._unsafe_rec is partial.
+List.scanAuxM.go implements the same recursion structurally. -/

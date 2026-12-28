@@ -702,3 +702,171 @@ fn check_library_builds_official_programs_without_a_strict_probe() -> Result<()>
     assert!(ctx.library(&argv!["OmegaBuild.Typo"]).is_err());
     Ok(())
 }
+
+#[test]
+fn projected_frontend_keeps_unrelated_compiler_artifacts() -> Result<()> {
+    let temp = tempfile::tempdir()?;
+    let source = temp.path().join("strict");
+    let target = temp.path().join("hosted");
+    let frontend = "OmegaChecks/InitCompiler/HostedLexDefault.olean";
+    let other = "OmegaChecks/InitCompiler/Other.olean";
+    for dir in [&source, &target] {
+        fs::create_dir_all(dir.join("OmegaChecks/InitCompiler"))?;
+    }
+    fs::write(source.join(frontend), "strict")?;
+    fs::write(target.join(frontend), "hosted")?;
+    fs::write(source.join(other), "other")?;
+    link_other_roots(&source, &target)?;
+    assert_eq!(bytes(target.join(frontend))?, b"hosted");
+    assert_eq!(bytes(target.join(other))?, b"other");
+    Ok(())
+}
+
+#[test]
+fn facade_preserves_meta_imports_and_scoped_notation() -> Result<()> {
+    let modules = argv![
+        "OmegaInit.Data.Array.Perm",
+        "OmegaInit.Data.BitVec.Basic",
+        "OmegaInit.Data.String.Iter.Basic",
+        "OmegaInit.Data.SInt.Package"
+    ];
+    let exports = json!({"imports":modules.iter().map(|name|json!([name,[["OmegaInit.Core",true],["OmegaInit.Core",false]]])).collect::<Vec<_>>(),
+        "names":[],"seals":[]});
+    mock(Box::new(move |cmd, input| {
+        assert_eq!(cmd.get_program(), "lake");
+        assert_eq!(input, None);
+        Ok(output_record(0, exports.to_string(), ""))
+    }));
+    let generated = portable::facades("lean", Path::new("strict"), &modules, "standard")?;
+    let array = &generated[&modules[0]].0;
+    assert!(array.contains("public import OmegaInit.Core\npublic meta import OmegaInit.Core\n"));
+    assert!(array.contains("attribute [scoped macro Array.«term_~_»]"));
+    assert!(
+        generated[&modules[1]]
+            .0
+            .contains("[scoped term_parser] _root_.BitVec.")
+    );
+    assert!(
+        generated[&modules[2]]
+            .0
+            .contains("export OmegaBuild.Finite.String (_finiteToStringArray _finiteToStringList)")
+    );
+    assert!(
+        generated[&modules[3]]
+            .0
+            .contains("import all Init.Data.SInt.Package")
+    );
+    Ok(())
+}
+
+#[test]
+fn standalone_clients_default_to_their_own_import_view_and_keep_other_targets() -> Result<()> {
+    let strict = "OmegaChecks.InitPort.consumers.BitVecLiterals";
+    let hosted = "OmegaChecks.InitPort.consumers.IteratorTakeConsumer";
+    let ctx = check::ContextData {
+        env: Environment::from([
+            ("LEAN".into(), "lean".into()),
+            ("LEAN_PATH".into(), "stale".into()),
+        ]),
+        graph: graph(&[
+            (strict, &["OmegaInit.Data.BitVec.Basic"]),
+            (
+                hosted,
+                &[
+                    "Init",
+                    "OmegaInit.Data.Iterators.Combinators.Take",
+                    "OmegaInit.Control.Id",
+                ],
+            ),
+            ("OmegaBuild.Plan", &[]),
+        ]),
+    };
+    let calls = std::rc::Rc::new(std::cell::Cell::new(0));
+    let seen = calls.clone();
+    mock(Box::new(move |cmd, stdin| {
+        assert_eq!(stdin, None);
+        let args = cmd.get_args().map(text).collect::<Vec<_>>();
+        let n = seen.get();
+        seen.set(n + 1);
+        match n {
+            0 => {
+                assert_eq!(cmd.get_program(), "cargo");
+                assert_eq!(
+                    &args[..6],
+                    [
+                        "run",
+                        "--locked",
+                        "--manifest-path",
+                        "tools/initport/Cargo.toml",
+                        "--",
+                        "build"
+                    ]
+                );
+                assert_eq!(
+                    &args[7..],
+                    [
+                        "Init.Control.Id",
+                        "Init.Data.BitVec.Basic",
+                        "Init.Data.Iterators.Combinators.Take"
+                    ]
+                );
+                for owner in &args[7..] {
+                    let view = if owner.contains("BitVec") {
+                        "lib"
+                    } else {
+                        "hosted"
+                    };
+                    let file = at(
+                        &Path::new(&args[6]).join(view),
+                        &format!("Omega{owner}"),
+                        "olean",
+                    );
+                    fs::create_dir_all(file.parent().unwrap())?;
+                    fs::write(file, "module")?;
+                }
+            }
+            1 | 2 => {
+                assert_eq!(cmd.get_program(), "lean");
+                let env = cmd
+                    .get_envs()
+                    .find(|(k, _)| *k == "LEAN_PATH")
+                    .unwrap()
+                    .1
+                    .unwrap();
+                let (client, view) = if n == 1 {
+                    (strict, "lib")
+                } else {
+                    (hosted, "hosted")
+                };
+                assert!(Path::new(env).ends_with(view));
+                assert_eq!(args, argv![at(&path("src"), client, "lean")]);
+            }
+            3 => {
+                assert_eq!(cmd.get_program(), "lake");
+                assert_eq!(args, argv!["build", "+OmegaBuild.Plan"]);
+            }
+            _ => panic!("unexpected call {cmd:?}"),
+        }
+        Ok(output_record(0, "", ""))
+    }));
+    ctx.library(&argv![strict, hosted, "OmegaBuild.Plan"])?;
+    assert_eq!(calls.get(), 4);
+    mock(Box::new(|_, _| Ok(output_record(0, "", ""))));
+    assert!(
+        ctx.library(&argv![strict])
+            .unwrap_err()
+            .to_string()
+            .contains("missing OmegaInit.Data.BitVec.Basic")
+    );
+    mock(Box::new(|_, _| {
+        Ok(output_record(7 << 8, "", "failed generation"))
+    }));
+    let failure = ctx.library(&argv![hosted]).unwrap_err();
+    assert_eq!(failure.downcast_ref::<Failure>().unwrap().0, 7);
+    assert!(failure.to_string().contains("failed generation"));
+    mock(Box::new(|_, _| {
+        Err(std::io::Error::from(std::io::ErrorKind::TimedOut).into())
+    }));
+    assert!(format!("{:#}", ctx.library(&argv![hosted]).unwrap_err()).contains("timed out"));
+    Ok(())
+}

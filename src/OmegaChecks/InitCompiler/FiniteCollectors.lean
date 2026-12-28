@@ -53,10 +53,13 @@ private def specializeCollector (e : Expr) : MetaM (Option Expr) := do
   return none
 
 public def finiteCollectors (env : Environment) (input : Expr) (withinImplementation := false)
-    (keepLoop : Option Name := none) : IO Expr := do
+    (keepLoop : Option Name := none) (publicMap := false) : IO Expr := do
   let used := input.getUsedConstants
   let aliases := used.foldl (init := ({} : NameSet)) fun ns n =>
     if isDefaultLoopAlias env n then ns.insert n else ns
+  let namedLoops := InitPort.LawfulLoop.finiteInstances.filter fun rule =>
+    used.contains rule.trigger && (rule.owner == `Init.Data.String.Pattern.Basic ||
+      (publicMap && rule.helper == InitPort.LawfulLoop.finiteMapHelper))
   let hasLoop := env.contains InitPort.LawfulLoop.helper &&
     (!aliases.isEmpty || used.contains ``Std.IteratorLoop.defaultImplementation ||
       used.contains ``Std.IterM.DefaultConsumers.forIn')
@@ -64,8 +67,10 @@ public def finiteCollectors (env : Environment) (input : Expr) (withinImplementa
   let hasSemiringImage := used.contains ``Grind.CommRing.Expr.denoteSAsRing
   let patterns := InitPort.PatternMatch.rules.filter fun rule => used.contains rule.trigger && env.contains rule.helper
   let hasStringFold := used.any stringFolds.contains
-  unless hasLoop || hasRange || hasStringFold || !patterns.isEmpty || used.any (fun n => (consumerArity? n).isSome) do return input
+  unless !namedLoops.isEmpty || hasLoop || hasRange || hasStringFold || !patterns.isEmpty || used.any (fun n => (consumerArity? n).isSome) do return input
   let rewrite : MetaM Expr := Meta.transform input (pre := fun sub => do
+    for rule in namedLoops do
+      if let some finite ← InitPort.LawfulLoop.finiteInstanceCall? sub rule then return .done finite
     if hasSemiringImage then
       if let some value ← InitPort.PatternMatch.semiringNumeral? sub then return .done value
     if hasRange then
@@ -124,5 +129,12 @@ public def finiteCollectors (env : Environment) (input : Expr) (withinImplementa
   unless withinImplementation || ((Kernel.check env {} result).isOk &&
       Kernel.isDefEqGuarded env {} input result) do return input
   return result
+
+/-- Preserve public loop and mapping names in the specialized statement consumed by clients. -/
+public def finiteStatement (env : Environment) (ci : ConstantInfo) : IO Expr := do
+  let keepLoop := if ci.name == `Subarray.foldl_toList then some `instIteratorLoopSubarrayIteratorIdOfMonad else none
+  let publicMap := [`String.forIn_eq_forIn_chars, `Std.Iter.length_map, `Std.Iter.all_map,
+    `Std.Iter.any_map, `Std.Iter.fold_map].contains ci.name
+  finiteCollectors env ci.type (keepLoop := keepLoop) (publicMap := publicMap)
 
 end OmegaChecks.InitCompiler

@@ -4,8 +4,10 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 prelude
+import OmegaInit.PropLemmas
 import all OmegaInit.Prelude
 public import OmegaInit.Data.Int.Basic
+import OmegaInit.Data.Bool
 import all OmegaInit.Data.Int.Basic
 
 @[expose] public section
@@ -489,3 +491,133 @@ private theorem negativeNatural {a b : Nat} :
 end Omega.Int
 
 port_proof Int.neg_ofNat_eq_negSucc_iff using Omega.Int.negativeNatural
+
+/- Open Int.beq'_eq and Int.beq'_ne. Each Boolean reflection rule identifies the
+proposition types of equivalent instances of integer equality or inequality.
+IntegerComparison.ofEq and ofNe check the consequences in the inventory. -/
+
+port_proof Int.add_sub_add_right by_constructive_casts
+
+port_proof Int.ofNat_eq_zero
+port_proof Int.add_neg_eq_sub by_reflexivity
+
+port_proof Int.add_neg_one by_reflexivity
+port_proof Int.add_sub_assoc
+
+port_proof Int.instCommutativeHAdd
+port_proof Int.instLawfulIdentityHAddOfNat
+port_proof Int.instAssociativeHAdd
+
+port_proof Int.instAssociativeHMul
+port_proof Int.instCommutativeHMul
+port_proof Int.instLawfulIdentityHMulOfNat
+
+port_alternative_proof Int.beq'_eq_beq from OmegaChecks.InitPort.Alternatives.Integer
+
+port_private_declaration Int.neg_eq_neg_one_mul.match_1_1
+port_proof Int.neg_eq_neg_one_mul by_constructive_casts
+port_proof Int.sub_neg by_constructive_casts
+port_proof Int.sub_eq_zero_of_eq by_constructive_casts
+
+port_proof Int.natCast_succ by_constructive_rules
+
+port_proof Int.toNat_sub by_constructive_rules
+
+port_proof Int.two_mul by_constructive_rules keeping_private_names with_pinned_visibility
+
+port_proof Int.mul_neg_one by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.cast_ofNat_Int by_constructive_rules keeping_private_names with_pinned_visibility
+
+attribute [defeq] Omega.Int.ofNat_add_ofNat
+attribute [defeq] Omega.Int.add_neg_one
+attribute [defeq] Omega.Int.natCast_add
+attribute [defeq] Omega.Int.negSucc_mul_ofNat
+attribute [defeq] Omega.Int.ofNat_mul_negSucc
+attribute [defeq] Omega.Int.negSucc_add_ofNat
+attribute [defeq] Omega.Int.neg_negSucc
+attribute [defeq] Omega.Int.cast_ofNat_Int
+attribute [defeq] Omega.Int.sub_eq_add_neg
+attribute [defeq] Omega.Int.neg_zero
+attribute [defeq] Omega.Int.neg_ofNat_succ
+attribute [defeq] Omega.Int.natCast_mul
+attribute [defeq] Omega.Int.natCast_one
+attribute [defeq] Omega.Int.natCast_succ
+attribute [defeq] Omega.Int.subNatNat.eq_1
+attribute [defeq] Omega.Int.ofNat_mul_ofNat
+attribute [defeq] Omega.Int.negSucc_mul_negSucc
+attribute [defeq] Omega.Ne.eq_1
+attribute [defeq] Omega.Int.negSucc_eq
+attribute [defeq] Omega.Int.natCast_zero
+attribute [defeq] Omega.Int.ofNat_add_negSucc
+attribute [defeq] Omega.Int.natCast_add_one
+attribute [defeq] Omega.Int.negSucc_add_negSucc
+attribute [defeq] Omega.Int.add_neg_eq_sub
+
+port_proof Int.neg_eq_zero by_constructive_rules keeping_private_names with_pinned_visibility
+
+port_proof Int.neg_one_mul by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.negSucc_sub_one by_reflexivity with_pinned_visibility
+attribute [defeq] Omega.Int.negSucc_sub_one
+
+port_proof Int.eq_neg_of_eq_neg by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.eq_neg_comm by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.sub_eq_iff_eq_add by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.mul_ne_zero_iff by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.neg_ne_zero by_constructive_rules keeping_private_names with_pinned_visibility
+
+port_proof Int.add_neg_cancel_left by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.neg_mul_eq_neg_mul by_constructive_rules keeping_private_names with_pinned_visibility
+
+port_proof Int.add_def by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.add_left_inj by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.add_right_inj by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.add_sub_add_left by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.beq'.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.neg_add_cancel_right by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.eq_of_sub_eq_zero by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.eq_one_of_mul_eq_self_left by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.eq_one_of_mul_eq_self_right by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.instNeZeroHMul by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.mul_def by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.mul_eq_mul_left_iff by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.mul_eq_mul_right_iff by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.negOfNat_add by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.negOfNat_eq by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.negOfNat_eq_subNatNat_zero by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.neg_eq_comm by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.neg_ofNat_eq_negSucc_add_one_iff by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.negSucc_add_one_eq_neg_ofNat_iff by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.negSucc_eq_neg_ofNat_iff by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.neg_mul_comm by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.neg_ofNat_zero by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.ofNat_ne_zero by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.subNatNat_of_sub_eq_succ by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.subNatNat_of_lt by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.subNatNat_sub by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.sub_eq_iff_eq_add' by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.sub_left_inj by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.sub_right_inj by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration Int.toNat_of_nonpos.match_1_1 by_constructive_rules keeping_private_names
+port_proof Int.toNat_of_nonpos by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration Int.zero_ne_negSucc.match_1_1 by_constructive_rules keeping_private_names
+port_proof Int.zero_ne_negSucc by_constructive_rules keeping_private_names with_pinned_visibility
+
+port_proof Int.subNatNat_of_sub_eq_zero by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.subNatNat_of_le by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.subNat_eq_zero_iff by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.negSucc_mul_subNatNat by_constructive_rules keeping_private_names with_pinned_visibility
+
+port_direct_simp_rules
+
+attribute [defeq] Omega.Int.neg_ofNat_zero
+attribute [defeq] Omega.Int.mul_def
+attribute [defeq] Omega.Int.add_def
+attribute [defeq] Omega.Int.negOfNat_eq
+attribute [backward_defeq] Omega.Int.beq'.eq_1
+attribute [instance] Omega.Int.instCommutativeHAdd
+attribute [instance] Omega.Int.instLawfulIdentityHAddOfNat
+attribute [instance] Omega.Int.instAssociativeHAdd
+attribute [instance] Omega.Int.instCommutativeHMul
+attribute [instance] Omega.Int.instAssociativeHMul
+attribute [instance] Omega.Int.instLawfulIdentityHMulOfNat
+attribute [instance] Omega.Int.instNeZeroHMul
