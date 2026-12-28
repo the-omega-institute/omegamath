@@ -584,26 +584,29 @@ impl Native<'_> {
         }
         Ok(())
     }
-    // verus-boundary 4a738185607e6920a19ebd63cd7169911c503848860813ca95696f8ae832d094 Combine seed and generated C objects with matching initializers
+    // verus-boundary 2934e64d3790af6a8c1ad062d4606f07f8b995734903657b0b706203a4d3e960 Combine seed and generated C objects with matching initializers
     fn compile_owner(&self, source: &Path) -> Result<(String, PathBuf)> {
         let relative = source.strip_prefix(self.stage.join("generated-native"))?;
         let owner = relative
             .with_extension("")
             .to_string_lossy()
             .replace('/', ".");
-        let mut obj = self
+        // A mixed module needs its import closure. The public adapter at
+        // native/<stem>.o was linked and run on its own by state().
+        let obj = self
             .native
             .join("generated")
             .join(relative)
             .with_extension("o");
-        if self.modes.get(&owner) == Some(&"mixed=") {
+        if let Some(include_seed) = mixed_inputs(
+            self.modes.get(&owner) == Some(&"mixed="),
+            self.seeds.contains(&owner),
+        ) {
             let mut parts = Vec::new();
-            if self.seeds.contains(&owner) {
+            if include_seed {
                 parts.push(self.seed_file(&owner));
             }
-            if let Some((adapter, target)) = suffix(source)?.and_then(|key| self.adapters.get(&key))
-            {
-                obj = target.clone();
+            if let Some((adapter, _)) = suffix(source)?.and_then(|key| self.adapters.get(&key)) {
                 let mixed = adapter.with_file_name(format!(
                     "{}-mixed.c",
                     adapter.file_stem().unwrap().to_string_lossy()
@@ -1374,6 +1377,17 @@ pub fn state_client(dependencies: bool, interface: bool) -> (selected: bool)
     dependencies && interface
 }
 
+/// A standalone translation compiles directly. Mixed links include the
+/// seed exactly for owners that have original native code.
+pub fn mixed_inputs(mixed: bool, seeded: bool) -> (include_seed: Option<bool>)
+    ensures
+        (include_seed is None) == !mixed,
+        (include_seed == Some(true)) == (mixed && seeded),
+        (include_seed == Some(false)) == (mixed && !seeded),
+{
+    if mixed { Some(seeded) } else { None }
+}
+
 pub fn check_native(enabled: bool, selected: bool, closure_present: bool,
     missing_seed: bool) -> (ok: bool)
     ensures ok == (enabled && selected && closure_present && !missing_seed),
@@ -1387,4 +1401,85 @@ pub fn matching_observation(status_equal: bool, output_equal: bool, success: boo
 {
     status_equal && output_equal && (success || abort && shared && may_abort)
 }
+}
+
+#[cfg(test)]
+#[test]
+fn mixed_owner_does_not_replace_the_checked_standalone_adapter() -> Result<()> {
+    let tmp = tempfile::tempdir()?;
+    let stage = tmp.path();
+    for (owner, key, stem) in [
+        (
+            "OmegaInit.System.ST",
+            "omegamath_OmegaInit_System_ST",
+            "reference",
+        ),
+        ("OmegaInit.Core", "omegamath_OmegaInit_Core", "task"),
+    ] {
+        let obj = stage.join("native").join(format!("{stem}.o"));
+        let adapter = stage.join(format!("{stem}.c"));
+        let supplement = stage.join(format!("{stem}-mixed.c"));
+        let src = module(&stage.join("generated-native"), owner, "c");
+        let seed = module(&stage.join("seed-native"), owner, "c");
+        let fixture =
+            format!("LEAN_EXPORT lean_object* runtime_initialize_{key}(uint8_t builtin) {{");
+        for f in [&adapter, &supplement, &src, &seed] {
+            fs::create_dir_all(f.parent().unwrap())?;
+            fs::write(f, &fixture)?;
+        }
+        fs::create_dir_all(obj.parent().unwrap())?;
+        fs::write(&obj, "checked standalone ABI")?;
+        let mut runtime = Native {
+            stage,
+            lib: stage.join("lib"),
+            native: stage.join("native"),
+            inv: &Inventory::new(),
+            graph: &Graph::new(),
+            selected: Set::from([owner.into()]),
+            seeds: Set::from([owner.into()]),
+            modes: Map::from([(owner.into(), "mixed=")]),
+            adapters: Map::from([(key.into(), (adapter, obj.clone()))]),
+            objects: Map::new(),
+        };
+        // The command boundary is mocked. Only the production rename publishes this file.
+        let link_dir = stage.join("mixed-native").join(owner);
+        fs::create_dir_all(&link_dir)?;
+        fs::write(link_dir.join("combined.o"), "requires dependency closure")?;
+        for _ in 0..5 {
+            crate::tests::response(0, "");
+        }
+        let (name, generated) = runtime.compile_owner(&src)?;
+        crate::tests::CALLS.with_borrow_mut(|calls| {
+            assert_eq!(calls.len(), 5);
+            for (call, path) in
+                calls
+                    .iter()
+                    .zip([&seed, &supplement, &src, &link_dir.join("init.c")])
+            {
+                assert_eq!(call[0], "leanc");
+                assert!(call.iter().any(|arg| Path::new(arg) == path));
+            }
+            assert_eq!(&calls[4][..3], ["ld", "-r", "-o"]);
+            assert_eq!(Path::new(&calls[4][3]), link_dir.join("combined.o"));
+            calls.clear();
+        });
+        assert_eq!(
+            fs::read_to_string(&obj)?,
+            "checked standalone ABI",
+            "{owner}"
+        );
+        assert_eq!(
+            generated,
+            module(&stage.join("native/generated"), owner, "o")
+        );
+        assert_eq!(
+            fs::read_to_string(&generated)?,
+            "requires dependency closure"
+        );
+        runtime.objects.insert(name, generated.clone());
+        assert_eq!(runtime.inputs(&runtime.selected)?, [generated]);
+        runtime.objects.clear();
+        assert_eq!(runtime.inputs(&runtime.selected)?, [obj]);
+    }
+    Ok(())
 }

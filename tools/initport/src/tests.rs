@@ -59,7 +59,7 @@ use std::process::{ExitStatus, Output};
 
 #[cfg(test)]
 thread_local! {
-    static CALLS: RefCell<Vec<Vec<String>>> = const { RefCell::new(Vec::new()) };
+    pub(super) static CALLS: RefCell<Vec<Vec<String>>> = const { RefCell::new(Vec::new()) };
     static INPUTS: RefCell<Vec<(Option<PathBuf>, Option<String>)>> = const { RefCell::new(Vec::new()) };
     static RESULTS: RefCell<std::collections::VecDeque<Result<Output>>> = const { RefCell::new(std::collections::VecDeque::new()) };
 }
@@ -82,7 +82,7 @@ pub fn mock(call: &Call) -> Result<Output> {
     RESULTS.with_borrow_mut(|r| r.pop_front().expect("unexpected external command"))
 }
 #[cfg(test)]
-fn response(exit: i32, stdout: &str) {
+pub(super) fn response(exit: i32, stdout: &str) {
     RESULTS.with_borrow_mut(|r| {
         r.push_back(Ok(Output {
             status: ExitStatus::from_raw(exit << 8),
