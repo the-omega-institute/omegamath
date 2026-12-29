@@ -155,8 +155,14 @@ jobs:
         if: steps.delta.outputs.lean == 'true'
         run: cargo build --locked --manifest-path tools/audit/Cargo.toml
 
+      - name: Fetch the remaining locked crates for the shared cache
+        if: env.CACHE_WRITER == 'true' && steps.delta.outputs.cache-check == 'true' && steps.delta.outputs.lean != 'true' && steps.cargo.outputs.cache-hit != 'true'
+        run: |
+          cargo fetch --locked --target x86_64-unknown-linux-gnu --manifest-path tools/audit/Cargo.toml
+          cargo fetch --locked --target x86_64-unknown-linux-gnu --manifest-path tools/initport/Cargo.toml
+
       - name: Save locked Cargo dependencies
-        if: env.CACHE_WRITER == 'true' && steps.delta.outputs.lean == 'true' && steps.cargo.outputs.cache-hit != 'true'
+        if: env.CACHE_WRITER == 'true' && (steps.delta.outputs.lean == 'true' || steps.delta.outputs.cache-check == 'true') && steps.cargo.outputs.cache-hit != 'true'
         continue-on-error: true
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -189,6 +195,7 @@ jobs:
           key: omega-mathlib-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('checks/mathlib/lean-toolchain', 'checks/mathlib/lakefile.toml', 'checks/mathlib/lake-manifest.json') }}
 
       - name: Verify or fetch the complete pinned Mathlib comparison cache
+        id: comparison
         if: steps.omega.outputs.needs-build == 'true' || steps.delta.outputs.cache-check == 'true'
         env:
           OMEGA_MATHLIB_RESTORED: ${{ steps.mathlib.outputs.cache-hit }}
@@ -217,11 +224,15 @@ jobs:
         run: tools/ci/target/debug/omega-audit check --scope "$RUNNER_TEMP/omega-scope.json"
 
       - name: Verify the pinned build inputs
+        id: pinned
         if: steps.omega.outcome == 'success' || steps.delta.outputs.public == 'true' || steps.delta.outputs.cache-check == 'true'
         run: tools/ci/target/debug/omega-ci verify-inputs
 
       - name: Save verified comparison dependencies
-        if: env.CACHE_WRITER == 'true' && steps.full.outcome == 'success' && steps.mathlib.outputs.cache-hit != 'true'
+        if: >-
+          env.CACHE_WRITER == 'true' && steps.comparison.outcome == 'success' &&
+          steps.pinned.outcome == 'success' && steps.mathlib.outcome == 'success' &&
+          steps.mathlib.outputs.cache-hit != 'true'
         continue-on-error: true
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
