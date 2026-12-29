@@ -314,26 +314,41 @@
   "extensions": [
     [
       "OmegaMathlib.Logic.Function.Defs",
+      [
+        "Lean"
+      ],
       "notation \"$$$\" => True",
       "no elaboration correspondence for public parser"
     ],
     [
       "OmegaInit.Core",
+      [
+        "Lean"
+      ],
       "notation \"$$$\" => True",
       "no elaboration correspondence for public parser"
     ],
     [
       "OmegaInit.Core",
+      [
+        "Init.Prelude"
+      ],
       "public instance Omega.extraNat : Inhabited Nat := ⟨Nat.zero⟩",
       "no elaboration correspondence for public instance"
     ],
     [
       "OmegaMathlib.Logic.Function.Defs",
+      [
+        "Lean"
+      ],
       "@[deprecated \"use True.intro\" (since := \"1\")] public theorem Omega.oldIntro : True := True.intro",
       "no elaboration correspondence for public environment extension"
     ],
     [
       "OmegaInit.Core",
+      [
+        "Init.Notation"
+      ],
       "@[deprecated \"use True.intro\" (since := \"1\")] public theorem Omega.oldIntro : True := True.intro",
       "deprecations differ in OmegaInit.Core"
     ]

@@ -37,7 +37,7 @@ pub(crate) struct Fixtures {
     registration: String,
     syntax: String,
     classes: Vec<(String, bool)>,
-    extensions: Vec<(String, String, String)>,
+    extensions: Vec<(String, Names, String, String)>,
     pred: String,
     names: Vec<(String, String, Option<String>)>,
     prime: String,
@@ -385,7 +385,7 @@ fn admission(ctx: &ContextData, official: &Environment, data: &Fixtures) -> Resu
 }
 
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary 94abc1c62d9ec89fb7c057c4c38af77bd60086e808ede2512ec45f93d6a3730b Compile class metadata, alias and parser probes in temporary Lean environments.
+// verus-boundary 1231f51649a2f3921d334c9c5672249fadf7df2daa1e9ed0d50ab2e441a2c00b Compile class metadata, alias and parser probes in temporary Lean environments.
 fn surface(env: &Environment, official: &Environment, data: &Fixtures) -> Result<()> {
     defeq_sites(official)?;
     for lake in [
@@ -487,12 +487,13 @@ fn surface(env: &Environment, official: &Environment, data: &Fixtures) -> Result
             },
         )?;
     }
-    for (name, body, diagnostic) in &data.extensions {
+    for (name, imports, body, diagnostic) in &data.extensions {
+        let imports = imports.join("\npublic import ");
         compile(
             env,
             dir,
             name,
-            &format!("module\nprelude\npublic import Lean\n{body}\n"),
+            &format!("module\nprelude\npublic import {imports}\n{body}\n"),
         )?;
         expect(
             &argv![&env["LEAN"], "--run", &probe, dir, name],
