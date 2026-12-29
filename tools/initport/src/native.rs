@@ -135,14 +135,14 @@ impl Native<'_> {
             .env("LEAN_PATH", &self.lib)
             .run()
     }
-    // verus-boundary f7af5658eb1db8e10e97f0b37740fa232db616582589ac8f0b064f71046d0013 Read source and check compiler rejection diagnostics for unsafe declarations
+    // verus-boundary e41f8b6120ba489736f25d97f1e71781e043f76aa7b75fa4169b3ee5fbce7f62 Read source and check compiler rejection diagnostics for unsafe declarations
     fn reject_safe(&self, tool: &str, unsafe_names: &str) -> Result<()> {
         let source = fs::read_to_string(Path::new(STRICT).join(format!("{tool}Consumer.lean")))?
             .replace("public unsafe def", "public def");
         let result = cmd!("lean", "--stdin")
             .env("LEAN_PATH", &self.lib)
             .input(source)
-            .output()?;
+            .rejection()?;
         let text = format!(
             "{}{}",
             String::from_utf8_lossy(&result.stdout),
@@ -150,8 +150,7 @@ impl Native<'_> {
         );
         for name in unsafe_names.split_whitespace() {
             ensure!(
-                !result.status.success()
-                    && text.contains(&format!("uses unsafe declaration 'Omega.{name}'")),
+                text.contains(&format!("uses unsafe declaration 'Omega.{name}'")),
                 "safe client did not reject Omega.{name}: {text}"
             );
         }
