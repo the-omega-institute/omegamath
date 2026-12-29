@@ -1125,6 +1125,66 @@ fn mathlib_and_pinned_inputs_fail_closed() {
 }
 
 #[test]
+fn restored_mathlib_is_probed_before_the_exact_facet_check() {
+    let env = vars(&[
+        ("OMEGA_MATHLIB_RESTORED", "true"),
+        ("GITHUB_WORKSPACE", "/workspace"),
+        ("RUNNER_TEMP", "/temp"),
+    ]);
+    for code in [0, 3, 1, 124, -1] {
+        let mut calls = vec![];
+        let result = workflow::mathlib(
+            &mut |cmd, input| {
+                assert!(input.is_empty());
+                calls.push(args(cmd));
+                if calls.len() == 1 {
+                    assert_eq!(cmd.get_current_dir(), Some(Path::new("checks/mathlib")));
+                    let mut out = ok("");
+                    out.status = ExitStatus::from_raw(if code < 0 { 9 } else { code << 8 });
+                    return Ok(out);
+                }
+                Ok(ok(""))
+            },
+            &env,
+        );
+        assert_eq!(
+            calls[0],
+            [
+                "timeout",
+                "300",
+                "lake",
+                "build",
+                "--no-cache",
+                "--no-build",
+                "Mathlib"
+            ]
+        );
+        if code == 0 || code == 3 {
+            result.unwrap();
+            let facet = [
+                "lake",
+                "--no-cache",
+                "--no-build",
+                "build",
+                "@mathlib/+Mathlib:olean",
+            ];
+            if code == 0 {
+                assert_eq!(calls[1], facet);
+                assert_eq!(calls.len(), 3);
+            } else {
+                assert_eq!(calls[1], ["lake", "exe", "cache", "get"]);
+                assert_eq!(calls[2], facet);
+                assert_eq!(calls[3], ["lake", "exe", "cache", "clean!"]);
+                assert_eq!(calls.len(), 5);
+            }
+        } else {
+            assert!(result.is_err());
+            assert_eq!(calls.len(), 1);
+        }
+    }
+}
+
+#[test]
 fn install_verifies_versions_and_leaves_path_untouched_on_failure() {
     let tmp = tempfile::tempdir().unwrap();
     let root = tmp.path().to_str().unwrap();
@@ -1136,11 +1196,16 @@ fn install_verifies_versions_and_leaves_path_untouched_on_failure() {
     ]);
     let pin = tmp.path().join("lean-toolchain");
     fs::write(&pin, "leanprover/lean4:v4.35.0\n").unwrap();
-    for fail_at in [1, 6, 7] {
+    for fail_at in [1, 2, 7, 8] {
         let mut calls = vec![];
         let result = build::install(
-            &mut |cmd, _| {
+            &mut |cmd, input| {
                 let a = args(cmd);
+                if a[0] == "sha256sum" {
+                    assert_eq!(cmd.get_current_dir(), Some(tmp.path()));
+                    assert_eq!(a, ["sha256sum", "--check", "-"]);
+                    assert_eq!(input, b"620db834935d0da55ac9cda207b2e370e8034061cbb0228af5eb6c14b02f0c0c  elan.tar.gz\n");
+                }
                 calls.push(a);
                 Ok(if calls.len() == fail_at {
                     failure()
@@ -1153,21 +1218,22 @@ fn install_verifies_versions_and_leaves_path_untouched_on_failure() {
         );
         assert_eq!(&calls[0][..2], ["curl", "-fsSL"]);
         assert!(calls[0][2].contains("elan/releases/download/v4.2.0/"));
-        if fail_at <= 6 {
+        if fail_at <= 7 {
             assert!(result.is_err());
+            assert_eq!(calls.len(), fail_at);
             assert!(!Path::new(&env["GITHUB_PATH"]).exists());
         } else {
             result.unwrap();
             assert_eq!(
-                &calls[3][1..],
+                &calls[4][1..],
                 ["toolchain", "install", "leanprover/lean4:v4.35.0"]
             );
             assert_eq!(
-                calls[4],
+                calls[5],
                 [format!("{root}/.elan/bin/lean"), "--version".into()]
             );
             assert_eq!(
-                calls[5],
+                calls[6],
                 [format!("{root}/.elan/bin/lake"), "--version".into()]
             );
             assert_eq!(
