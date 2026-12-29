@@ -147,7 +147,7 @@ theorem sub_le_of_le_add {a b c : Nat} (h : Nat.le a (Nat.add c b)) : Nat.le (Na
     b) a h
 
 theorem succ_eq_add_one (n : Nat) :
-    Eq (succ n) (Nat.add n zero.succ) :=
+    Eq (succ n) (HAdd.hAdd n 1) :=
   Omega.rfl
 
 theorem add_one_ne_zero (n : Nat) :

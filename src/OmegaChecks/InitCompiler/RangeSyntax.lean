@@ -51,7 +51,7 @@ public meta def expandBetweenStep : Macro := fun stx =>
 
 public meta def expandIndexBound : Macro := fun _ => do
   let helper := callee "Omega.Membership.get_elem_helper" `Omega.Membership.get_elem_helper
-  `(tactic| (apply $helper; assumption; rfl))
+  `(tactic| (apply $helper; assumption; exact $refl))
 
 private meta def rangeName (name : Name) :=
   if Name.isPrefixOf `Vector.size name || Name.isPrefixOf `Array name || Name.isPrefixOf `Std name then `Omega ++ name

@@ -18,7 +18,8 @@ public theorem dsimpAuto (n : Nat) : Eq (predecessor (Nat.succ n)) n := by
   dsimp!
 
 public theorem simpAllAuto (n : Nat) (h : Eq n Nat.zero) : Eq (identity n) Nat.zero := by
+  generalize Nat.zero = m at h ⊢
   simp_all! [identity]
-  exact Eq.refl Nat.zero
+  exact Eq.refl m
 
 end MetaConsumers

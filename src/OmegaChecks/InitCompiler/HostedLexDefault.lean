@@ -62,7 +62,7 @@ private def oneMulField (x : Bool := by exact fun a => _root_.Eq.trans (mul_comm
 private def mulZeroField (x : Bool := by exact fun a => _root_.Eq.trans (mul_comm a _) (zero_mul a)) := x
 private def rightDistribField (x : Bool := by
     exact fun a b c => _root_.Eq.trans (mul_comm _ c) (_root_.Eq.trans (left_distrib c a b)
-      (_root_.Omega.congr (_root_.Omega.congrArg _root_.HAdd.hAdd (mul_comm c a)) (mul_comm c b)))) := x
+      (_root_.congr (_root_.congrArg _root_.HAdd.hAdd (mul_comm c a)) (mul_comm c b)))) := x
 
 public meta def ringUnary : Lean.Syntax := reflexiveField._auto_1
 public meta def ringBinary : Lean.Syntax := reflexivePair._auto_1
