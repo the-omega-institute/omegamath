@@ -182,11 +182,11 @@ theorem eigenvectors_of_diagonal (A : RationalMat2) (hb : Equivalent A.b zero)
 
 /-- The interval from `max a d` to `max a d + |b|`. -/
 def symmetricUpper (A : RationalMat2) : RatioInterval :=
-  ⟨max A.a A.d, (max A.a A.d).add A.b.abs⟩
+  ⟨FiniteRatio.max A.a A.d, (FiniteRatio.max A.a A.d).add A.b.abs⟩
 
 /-- The interval from `min a d - |b|` to `min a d`. -/
 def symmetricLower (A : RationalMat2) : RatioInterval :=
-  ⟨(min A.a A.d).sub A.b.abs, min A.a A.d⟩
+  ⟨(FiniteRatio.min A.a A.d).sub A.b.abs, FiniteRatio.min A.a A.d⟩
 
 /-- The bisection of the characteristic polynomial from `[max a d, max a d + |b|]`. -/
 def upperEigenvalue (A : RationalMat2) : Nat → RatioInterval :=
@@ -197,8 +197,8 @@ def lowerEigenvalue (A : RationalMat2) : Nat → RatioInterval :=
   RatioInterval.Sequence.bisect (fun x => (value A.characteristic x).neg) A.symmetricLower
 
 private theorem max_min (a d : FiniteRatio) :
-    Or (And (Equivalent a (max a d)) (Equivalent d (min a d)))
-      (And (Equivalent d (max a d)) (Equivalent a (min a d))) :=
+    Or (And (Equivalent a (FiniteRatio.max a d)) (Equivalent d (FiniteRatio.min a d)))
+      (And (Equivalent d (FiniteRatio.max a d)) (Equivalent a (FiniteRatio.min a d))) :=
   (FiniteRatio.le_total a d).elim
     (fun h => Or.inr (And.intro
       (FiniteRatio.le_antisymm (FiniteRatio.le_max_right a d)
@@ -225,7 +225,8 @@ include h
 `(x - max a d) (x - min a d) - |b|²`. -/
 theorem characteristic_symmetric (x : FiniteRatio) :
     Equivalent (value A.characteristic x)
-      (((x.sub (max A.a A.d)).mul (x.sub (min A.a A.d))).sub (A.b.abs.mul A.b.abs)) :=
+      (((x.sub (FiniteRatio.max A.a A.d)).mul (x.sub (FiniteRatio.min A.a A.d))).sub
+        (A.b.abs.mul A.b.abs)) :=
   have off : Equivalent (A.b.neg.mul A.c.neg) (A.b.abs.mul A.b.abs) :=
     equivalent_trans (prove rationalRing rationalRingLaws (vars A.b A.c zero zero)
         (.mul (.neg e0) (.neg e1)) (.mul e0 e1) rfl)
@@ -235,7 +236,7 @@ theorem characteristic_symmetric (x : FiniteRatio) :
   have shift : ∀ {y z : FiniteRatio}, Equivalent y z → Equivalent (x.sub y) (x.sub z) :=
     fun e => FiniteRatio.add_congr (equivalent_refl x) (FiniteRatio.neg_congr e)
   have diagonal : Equivalent ((x.sub A.a).mul (x.sub A.d))
-      ((x.sub (max A.a A.d)).mul (x.sub (min A.a A.d))) :=
+      ((x.sub (FiniteRatio.max A.a A.d)).mul (x.sub (FiniteRatio.min A.a A.d))) :=
     (max_min A.a A.d).elim
       (fun g => FiniteRatio.mul_congr (shift g.left) (shift g.right))
       (fun g => equivalent_trans (FiniteRatio.mul_comm _ _)
@@ -245,13 +246,13 @@ theorem characteristic_symmetric (x : FiniteRatio) :
 
 omit h in
 private theorem spread_nonneg (A : RationalMat2) :
-    Le zero ((max A.a A.d).sub (min A.a A.d)) :=
+    Le zero ((FiniteRatio.max A.a A.d).sub (FiniteRatio.min A.a A.d)) :=
   FiniteRatio.sub_nonneg_iff.mpr (FiniteRatio.min_le_max A.a A.d)
 
 /-- For a symmetric matrix the two starting intervals enclose the two eigenvalues. -/
 theorem symmetric_pair : Pair A.trace A.det A.symmetricLower A.symmetricUpper :=
-  let m := max A.a A.d
-  let n := min A.a A.d
+  let m := FiniteRatio.max A.a A.d
+  let n := FiniteRatio.min A.a A.d
   let β := A.b.abs
   have hβ : Le zero β := FiniteRatio.abs_nonneg A.b
   have r := spread_nonneg A
@@ -337,11 +338,12 @@ theorem isDyadic_eigenvalues {s : Nat} (hs : Le A.b.abs (twoPow s)) :
     (RatioInterval.Sequence.isDyadic_bisect _ p.orderedUpper (FiniteRatio.le_congr
       (equivalent_symm (FiniteRatio.add_sub_cancel_left _ _)) z hs))
 
-private theorem midpoint_gap (small : Lt ((max A.a A.d).sub (min A.a A.d)) A.b.abs) :
+private theorem midpoint_gap
+    (small : Lt ((FiniteRatio.max A.a A.d).sub (FiniteRatio.min A.a A.d)) A.b.abs) :
     And (Eq (A.upperEigenvalue Nat.one).lower A.symmetricUpper.midpoint)
       (Eq (A.lowerEigenvalue Nat.one).upper A.symmetricLower.midpoint) :=
-  let m := max A.a A.d
-  let n := min A.a A.d
+  let m := FiniteRatio.max A.a A.d
+  let n := FiniteRatio.min A.a A.d
   let β := A.b.abs
   let c : FiniteRatio := ⟨Int.one, Nat.zero.succ⟩
   let η := β.half
@@ -393,10 +395,10 @@ private theorem midpoint_gap (small : Lt ((max A.a A.d).sub (min A.a A.d)) A.b.a
 /-- For a symmetric matrix the two bisections are, at all levels from one on, at least
 `max |a - d| |b|` apart. The two levels may differ. -/
 theorem symmetric_gap {k m : Nat} (hk : Nat.le Nat.one k) (hm : Nat.le Nat.one m) :
-    Le (max (A.a.sub A.d).abs A.b.abs)
+    Le (FiniteRatio.max (A.a.sub A.d).abs A.b.abs)
       ((A.upperEigenvalue m).lower.sub (A.lowerEigenvalue k).upper) :=
-  let M := max A.a A.d
-  let n := min A.a A.d
+  let M := FiniteRatio.max A.a A.d
+  let n := FiniteRatio.min A.a A.d
   let β := A.b.abs
   let r := M.sub n
   have p := A.symmetric_pair h
@@ -406,9 +408,9 @@ theorem symmetric_gap {k m : Nat} (hk : Nat.le Nat.one k) (hm : Nat.le Nat.one m
         (FiniteRatio.neg_le_neg (FiniteRatio.le_max_right A.a A.d))))
     (FiniteRatio.add_le_add (FiniteRatio.le_max_left A.a A.d)
       (FiniteRatio.neg_le_neg (FiniteRatio.min_le_right A.a A.d))))
-  have finish : ∀ {s u : FiniteRatio}, Le (max (A.a.sub A.d).abs β) (u.sub s) →
+  have finish : ∀ {s u : FiniteRatio}, Le (FiniteRatio.max (A.a.sub A.d).abs β) (u.sub s) →
       Le u (A.upperEigenvalue m).lower → Le (A.lowerEigenvalue k).upper s →
-      Le (max (A.a.sub A.d).abs β)
+      Le (FiniteRatio.max (A.a.sub A.d).abs β)
         ((A.upperEigenvalue m).lower.sub (A.lowerEigenvalue k).upper) := fun g l l' =>
     FiniteRatio.le_trans g (FiniteRatio.add_le_add l (FiniteRatio.neg_le_neg l'))
   (FiniteRatio.lt_or_le r β).elim
@@ -424,7 +426,7 @@ theorem symmetric_gap {k m : Nat} (hk : Nat.le Nat.one k) (hm : Nat.le Nat.one m
           (FiniteRatio.add_congr (FiniteRatio.add_congr (FiniteRatio.half_add_half M)
             (FiniteRatio.neg_congr (FiniteRatio.half_add_half n))) (FiniteRatio.half_add_half β))
       have hr := spread_nonneg A
-      have enough : Le (max (A.a.sub A.d).abs β) (r.add β) := FiniteRatio.max_le
+      have enough : Le (FiniteRatio.max (A.a.sub A.d).abs β) (r.add β) := FiniteRatio.max_le
         (FiniteRatio.le_trans spread (FiniteRatio.le_congr (rationalRingLaws.add_zero r)
           (equivalent_refl _) (FiniteRatio.add_le_add_left (FiniteRatio.abs_nonneg A.b) r)))
         (FiniteRatio.le_congr (rationalRingLaws.zero_add β) (equivalent_refl _)
@@ -446,7 +448,7 @@ theorem symmetric_separated_iff :
       Lt (A.lowerEigenvalue k).upper (A.upperEigenvalue m).lower) :=
   Iff.intro
     (fun ne _ _ hk hm =>
-      let G := max (A.a.sub A.d).abs A.b.abs
+      let G := FiniteRatio.max (A.a.sub A.d).abs A.b.abs
       have pos : Lt zero G := (FiniteRatio.lt_or_le zero G).elim (fun l => l) (fun l =>
         have vanish : ∀ {x : FiniteRatio}, Le x.abs G → Equivalent x zero := fun {x} g =>
           have bound := FiniteRatio.le_trans g l

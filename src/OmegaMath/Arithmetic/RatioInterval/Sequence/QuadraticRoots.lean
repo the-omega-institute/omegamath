@@ -90,7 +90,7 @@ theorem Pair.separated {g : FiniteRatio} (sq : Le (g.mul g) (discriminant t d))
 end
 
 /-- The least of `1` and the discriminant. Its square is at most the discriminant. -/
-def rootGap (t d : FiniteRatio) : FiniteRatio := min one (discriminant t d)
+def rootGap (t d : FiniteRatio) : FiniteRatio := FiniteRatio.min one (discriminant t d)
 
 private theorem rootGap_square {t d : FiniteRatio} (h : Le zero (discriminant t d)) :
     Le ((rootGap t d).mul (rootGap t d)) (discriminant t d) :=
@@ -277,7 +277,7 @@ Zero slope at `t/2` is allowed. -/
 theorem overlap_above {t d : FiniteRatio} {I J : RatioInterval} (oI : Ordered I) (oJ : Ordered J)
     (aI : Le t (I.lower.add I.lower)) (aJ : Le t (J.lower.add J.lower))
     (hI : SignChange (value t d) I) (hJ : SignChange (value t d) J) : Overlap I J :=
-  let K : RatioInterval := ⟨min I.lower J.lower, max I.upper J.upper⟩
+  let K : RatioInterval := ⟨FiniteRatio.min I.lower J.lower, FiniteRatio.max I.upper J.upper⟩
   have iI : Inside I K :=
     And.intro (FiniteRatio.min_le_left _ _) (FiniteRatio.le_max_left _ _)
   have iJ : Inside J K :=

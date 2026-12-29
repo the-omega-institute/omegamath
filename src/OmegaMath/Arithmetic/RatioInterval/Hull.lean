@@ -109,7 +109,7 @@ theorem common_point {I J : RatioInterval} (h : Overlap I J) :
     Exists (fun x => And (Mem x I) (Mem x J)) :=
   (FiniteRatio.le_total I.lower I.upper).elim
     (fun hI => (FiniteRatio.le_total J.lower J.upper).elim
-      (fun hJ => Exists.intro (max I.lower J.lower) (And.intro
+      (fun hJ => Exists.intro (FiniteRatio.max I.lower J.lower) (And.intro
         (mem_iff.mpr (Or.inl (And.intro (FiniteRatio.le_max_left _ _)
           (FiniteRatio.max_le hI h.right))))
         (mem_iff.mpr (Or.inl (And.intro (FiniteRatio.le_max_right _ _)

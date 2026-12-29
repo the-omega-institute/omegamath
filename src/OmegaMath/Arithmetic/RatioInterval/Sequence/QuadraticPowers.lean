@@ -36,7 +36,8 @@ def fraction (D a b k : Nat) : FiniteRatio :=
 
 /-- The interval between the fractions at `k` and `k + 1`. -/
 def interval (D a b : Nat) : Nat → RatioInterval := fun k =>
-  ⟨min (fraction D a b k) (fraction D a b k.succ), max (fraction D a b k) (fraction D a b k.succ)⟩
+  ⟨FiniteRatio.min (fraction D a b k) (fraction D a b k.succ),
+    FiniteRatio.max (fraction D a b k) (fraction D a b k.succ)⟩
 
 private theorem pow_pos {c : Nat} (hc : Nat.lt Nat.zero c) (k : Nat) :
     Nat.lt Nat.zero (c.pow k) := (FiniteRatio.natDiv_pow Nat.one hc k).left

@@ -206,7 +206,8 @@ theorem abs_width_le (I : RatioInterval) :
 `m I * w J`, `m J * w I` and `m I * w J + m J * w I - w I * w J`. -/
 theorem width_mul (I J : RatioInterval) :
     Equivalent (width (mul I J))
-      (max (max ((magnitude I).mul (width J).abs) ((magnitude J).mul (width I).abs))
+      (FiniteRatio.max
+        (FiniteRatio.max ((magnitude I).mul (width J).abs) ((magnitude J).mul (width I).abs))
         ((((magnitude I).mul (width J).abs).add ((magnitude J).mul (width I).abs)).sub
           ((width I).abs.mul (width J).abs))) :=
   let R := rationalRingLaws
@@ -217,7 +218,7 @@ theorem width_mul (I J : RatioInterval) :
   let A := a.mul v
   let B := b.mul u
   let T := (A.add B).sub (u.mul v)
-  let M := max (max A B) T
+  let M := FiniteRatio.max (FiniteRatio.max A B) T
   have hA : Le zero A := FiniteRatio.mul_nonneg (magnitude_nonneg I) (FiniteRatio.abs_nonneg _)
   have hB : Le zero B := FiniteRatio.mul_nonneg (magnitude_nonneg J) (FiniteRatio.abs_nonneg _)
   have hu : Le zero u := FiniteRatio.abs_nonneg _
