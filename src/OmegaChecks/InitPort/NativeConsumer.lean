@@ -2,12 +2,13 @@ import Lean
 
 open Lean
 
-private def roots : Array Name :=
-  #[`OmegaInit.Data.Function, `OmegaInit.Data.Nat.Basic,
-    `OmegaInit.Data.Option.Basic, `OmegaInit.Control.Id]
-
-private def imports :=
-  "module\nprelude\n" ++ String.join (roots.toList.map fun root => s!"public import {root}\n")
+private def imports := "module
+prelude
+public import OmegaInit.Data.Function
+public import OmegaInit.Data.Nat.Basic
+public import OmegaInit.Data.Option.Basic
+public import OmegaInit.Control.Id
+"
 
 private def consumer := imports ++ "
 public def firstValue (x y : Omega.Bool) : Omega.Bool :=
@@ -233,13 +234,17 @@ unsafe def main (args : List String) : IO Unit := do
     -- Initialize just the consumer's imports. Its own functions still run from packaged IR.
     IO.FS.writeFile (dir / "PairImports.lean") imports
     discard <| IO.Process.run {
-      cmd := "lean", args := #["-c", "PairImports.c", "PairImports.lean"]
+      cmd := "lean", args := #["-c", "PairImports.c", "-o", "PairImports.olean", "PairImports.lean"]
       cwd := dir, env := compilerEnv }
+    -- A generated object already contains its module's native adapter.
+    let (header, _) ← readModuleData (dir / "PairImports.olean")
     searchPathRef.set [lib]
-    let imported ← importModules (roots.map fun name => {module := name}) {}
-    -- Generated module objects already include their runtime adapters.
-    let native := lib / ".." / "native" / "generated"
-    let objects := imported.header.moduleNames.map fun name => modToFilePath native name "o"
+    let objects ← withImportModules header.imports {} fun env =>
+      env.allImportedModuleNames.mapM fun owner => do
+        let obj := modToFilePath (lib / ".." / "native" / "generated") owner "o"
+        unless ← obj.pathExists do
+          throw <| IO.userError s!"missing native object for {owner}: {obj}"
+        return obj
     let plugin := dir / "PairImports.so"
     discard <| IO.Process.run {
       cmd := "leanc", cwd := dir
