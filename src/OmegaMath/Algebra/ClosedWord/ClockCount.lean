@@ -95,7 +95,8 @@ theorem hasCount_clock : HasCount Eq IsClock 512 := count_axes AxisMap.hasCount_
 
 /-- Multiplier and shift are independent points. -/
 theorem hasCard : HasCard (Eq (α := Word)) 4096 :=
-  HasCount.image eqEquivalence (HasCard.prod eqEquivalence eqEquivalence Point.hasCard Point.hasCard)
+  HasCount.image eqEquivalence
+    (HasCard.prod eqEquivalence eqEquivalence Point.hasCard Point.hasCard)
     (fun p => mk p.fst p.snd) (fun _ _ => True.intro)
     (fun _ _ _ _ e => Eq.map₂ mk e.left e.right)
     (fun _ _ _ _ e => ⟨congrArg mult e, congrArg shift e⟩)
