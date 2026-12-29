@@ -2,13 +2,12 @@ import Lean
 
 open Lean
 
-private def imports := "module
-prelude
-public import OmegaInit.Data.Function
-public import OmegaInit.Data.Nat.Basic
-public import OmegaInit.Data.Option.Basic
-public import OmegaInit.Control.Id
-"
+private def roots : Array Name :=
+  #[`OmegaInit.Data.Function, `OmegaInit.Data.Nat.Basic,
+    `OmegaInit.Data.Option.Basic, `OmegaInit.Control.Id]
+
+private def imports :=
+  "module\nprelude\n" ++ String.join (roots.toList.map fun root => s!"public import {root}\n")
 
 private def consumer := imports ++ "
 public def firstValue (x y : Omega.Bool) : Omega.Bool :=
@@ -236,7 +235,11 @@ unsafe def main (args : List String) : IO Unit := do
     discard <| IO.Process.run {
       cmd := "lean", args := #["-c", "PairImports.c", "PairImports.lean"]
       cwd := dir, env := compilerEnv }
-    let objects := (← (lib / ".." / "native").walkDir).filter (·.extension == some "o")
+    searchPathRef.set [lib]
+    let imported ← importModules (roots.map fun name => {module := name}) {}
+    -- Generated module objects already include their runtime adapters.
+    let native := lib / ".." / "native" / "generated"
+    let objects := imported.header.moduleNames.map fun name => modToFilePath native name "o"
     let plugin := dir / "PairImports.so"
     discard <| IO.Process.run {
       cmd := "leanc", cwd := dir
