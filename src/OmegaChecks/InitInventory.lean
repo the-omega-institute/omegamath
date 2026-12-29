@@ -780,7 +780,7 @@ private def inventory (lib strictDir : System.FilePath) (visible strict full wit
   let mut nativeByModule := #[]
   let mut allNative := #[]
   if let some file := gaps then
-    file.putStrLn "module\tdeclaration\tkind\tunsafe\tpartial\tupstreamAxioms\timpliesAxiom\treductionWitness\tlogicalConsequence\tlogicalConsequenceWitness\trequiredBehavior\tabstractedDependency\truntimeConflictWitness\tequationOperand\toperandImpliesAxiom\toperandReductionWitness\tunchangedTypeAxioms\tunsafePackedObservation\tspecializedEndpointType\tunconditionalLogicalConsequence\tunconditionalLogicalConsequenceWitness\tstrictConstructorIff\tformationArgument\ttransportPathType\tpublicLiftCoherencePath\tpinnedLiftCoherenceRefuter\trepresentativeRefuter\trefinedQuotientConsequence\tpublicFlatOrderIndexImplies\tpublicEmptyReadMajor\toriginalTypeGap"
+    file.putStrLn "module\tdeclaration\tkind\tunsafe\tpartial\tupstreamAxioms\timpliesAxiom\treductionWitness\tlogicalConsequence\tlogicalConsequenceWitness\trequiredBehavior\tabstractedDependency\truntimeConflictWitness\tequationOperand\toperandImpliesAxiom\toperandReductionWitness\tunchangedTypeAxioms\tunsafePackedObservation\tspecializedEndpointType\tunconditionalLogicalConsequence\tunconditionalLogicalConsequenceWitness\tstrictConstructorIff\tformationArgument\ttransportPathType\tpublicLiftCoherencePath\tpinnedLiftCoherenceRefuter\trepresentativeRefuter\trefinedQuotientConsequence\tpublicFlatOrderIndexImplies\tpublicEmptyReadMajor\toriginalTypeGap\treductionRequiredBehavior"
   for owner in modules do
     let some idx := visible.getModuleIdx? owner | throwError "missing official module {owner}"
     let publicNames := visible.header.moduleData[idx]!.constNames.filter publicName
@@ -941,6 +941,8 @@ private def inventory (lib strictDir : System.FilePath) (visible strict full wit
         some "Observed different native results on equal nested lists packed as NonScalar by unsafeCast"
       else none
       let boundary := boundaries[(owner, name)]?
+      let reductionBehavior := boundary.bind fun (_, witness) =>
+        OmegaChecks.InitBoundaries.loopReductionBehavior? witness
       let selector := if boundary.isSome && OmegaChecks.InitBoundaries.OptionSelector.usesSelector owner name then
         some (``Option.choice).toString else none
       if boundary.isSome then certifiedSites := certifiedSites + 1
@@ -1040,7 +1042,8 @@ private def inventory (lib strictDir : System.FilePath) (visible strict full wit
             (additional.map Prod.fst).getD "", (additional.map (·.2.toString)).getD "", if constructorIff then "true" else "",
             formationArgument.getD "", transportPath.getD "", (publicLiftPath.map Name.toString).getD "", liftOperand.getD "", (refuter.map Name.toString).getD "",
             if refinedModel then "The pinned operations in the refined interpretation imply Not (type of Quot.sound.{1})" else "",
-            if flatOrderChoice then "Classical.choice" else "", if emptyRead then "False" else "", typeGap.getD ""]
+            if flatOrderChoice then "Classical.choice" else "", if emptyRead then "False" else "", typeGap.getD "",
+            reductionBehavior.getD ""]
       if info.isAxiom then
         directAxioms := directAxioms + 1
         axiomUnique := axiomUnique.insert name
@@ -1060,6 +1063,9 @@ private def inventory (lib strictDir : System.FilePath) (visible strict full wit
         ("impliesAxiom", toJson (boundary.map (·.1.toString))),
         ("reductionWitness", toJson (boundary.map (·.2.toString))),
         ("strictModule", toJson (strictOwner.map Name.toString))]
+      let row := if let some premise := reductionBehavior then
+        row.setObjVal! "reductionRequiredBehavior" (toJson premise)
+      else row
       let row ← if officialSigs.contains name && info.hasValue (allowOpaque := true) then do
         let hasSig := matched && strictSigs.contains strictName
         moduleNative := moduleNative.push ⟨matched, hasSig⟩

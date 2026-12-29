@@ -1209,7 +1209,8 @@ fn tsv_preserves_declaration_identity_dependency_paths_and_conflicts() -> Result
             "Init.B",
             "f",
             json!({"publicReductionBoundary":["wrapper","inner"],"officialReductionMechanism":"kernel",
-                "publicLiftCoherencePath":"Omega.liftWitness","strictPatternSelectorConsequence":["selector.a"]}),
+                "publicLiftCoherencePath":"Omega.liftWitness","strictPatternSelectorConsequence":["selector.a"],
+                "requiredBehavior":"identity-monad result","reductionRequiredBehavior":"parity fixed point"}),
         ),
         row("Init.A", "f", json!({})),
         row("Init.B", "other", json!({})),
@@ -1247,6 +1248,8 @@ fn tsv_preserves_declaration_identity_dependency_paths_and_conflicts() -> Result
     for (key, expected) in [
         ("publicLiftCoherencePath", "Omega.liftWitness"),
         ("strictPatternSelectorConsequence", r#""[""selector.a""]""#),
+        ("requiredBehavior", "identity-monad result"),
+        ("reductionRequiredBehavior", "parity fixed point"),
     ] {
         assert_eq!(
             fields[header.iter().position(|s| *s == key).unwrap()],
@@ -1254,8 +1257,10 @@ fn tsv_preserves_declaration_identity_dependency_paths_and_conflicts() -> Result
         );
     }
     for line in gaps.lines() {
-        assert_eq!(line.split('\t').count(), 58);
+        assert_eq!(line.split('\t').count(), 59);
     }
+    let unrelated = gaps.lines().find(|line| line.starts_with("Init.A\tf\t")).unwrap();
+    assert!(unrelated.ends_with('\t'));
     assert!(
         fs::read_to_string(tmp.path().join("init-public-reductions.tsv"))?
             .contains("Init.B\tf\tinner\twrapper -> inner\tkernel")
