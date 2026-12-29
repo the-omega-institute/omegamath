@@ -165,8 +165,58 @@ private def transportDivision (env : Environment) (moved : NameSet) (certificate
     Meta.mkLambdaFVars xs (mkAppN (mkConst `Eq.subst [.succ .zero]) #[mkConst `Nat, motive, before, after, equality, result])
   work.run'.toIO' {fileName := "<hosted division substitution>", fileMap := default} {env}
 
+/-- In the hosted kernel Nat.mod no longer has literal reduction, but the
+quotient in mod_def computes through the hosted division wrapper. Use the
+strict equation only when the kernel confirms the exact closed remainder. -/
+private def closedRemainder? (env : Environment) (r b : Expr) : Option Expr := do
+  let #[m, k] ← if r.isAppOfArity `Nat.mod 2 then some r.getAppArgs else do
+    guard (r.isAppOfArity `Omega.HMod.hMod 6)
+    let #[a, b, c, inst, m, k] := r.getAppArgs | none
+    guard (a.isConstOf `Nat && b == a && c == a &&
+      inst == mkApp2 (mkConst `Omega.instHMod [.zero]) a (mkConst `Omega.Nat.instMod))
+    pure #[m, k]
+    | none
+  for arg in #[m, k] do
+    let n ← arg.getAppArgs[1]?.bind Expr.rawNatLit?
+    guard (arg == mkNatLit n)
+  let proof := mkApp2 (mkConst `Omega.Nat.mod_def) m k
+  let .ok ty := Kernel.check env {} proof | none
+  guard (Kernel.isDefEqGuarded env {} ty (mkApp3 (mkConst `Eq [.succ .zero]) (mkConst `Nat) r b))
+  return proof
+
+private def transportRemainder? (env : Environment) (e : Expr) : Option Expr := do
+  if e.isAppOfArity `Nat.eq_of_beq_eq_true 3 then
+    let #[r, z, h] := e.getAppArgs | none
+    guard (r.isAppOfArity `Nat.mod 2 && z.isConstOf `Nat.zero && h.isAppOfArity `Omega.eagerReduce 2)
+    let proof ← closedRemainder? env r z
+    guard (Kernel.check env {} e).isOk
+    return proof
+  -- In a congruence the final remainder may have been reduced implicitly.
+  -- Supply that last equality instead of reducing it during type checking.
+  guard (e.isAppOfArity `congrArg 6)
+  let #[α, β, a, b, f, step] := e.getAppArgs | none
+  guard (α.isConstOf `Nat && step.isAppOfArity `Eq.trans 6)
+  let #[ty, x, _, r, _, _] := step.getAppArgs | none
+  guard (ty == α && x == a && r.isAppOfArity `Omega.HMod.hMod 6)
+  let n ← b.getAppArgs[1]?.bind Expr.rawNatLit?
+  guard (b == mkNatLit n)
+  let eq ← closedRemainder? env r b
+  let proof := mkApp6 (mkConst `Eq.trans [.succ .zero]) α a r b step eq
+  return mkApp6 e.getAppFn α β a b f proof
+
 private def hostedConstant (env : Environment) (moved : NameSet) (certificate division : Expr)
     (ci : ConstantInfo) : IO ConstantInfo := do
+  -- Overloaded remainders refer to Nat.mod through the instance, so transport
+  -- these before relocate's fast path for terms with no direct reference.
+  let ci := match ci with
+    | .thmInfo th =>
+      if moved.contains `Nat.mod && moved.contains `Nat.div then
+        let used := th.value.getUsedConstantsAsSet
+        if used.contains `Omega.eagerReduce || used.contains `Omega.HMod.hMod then
+          .thmInfo {th with value := th.value.replace (transportRemainder? env)}
+        else ci
+      else ci
+    | _ => ci
   let changed := relocate moved ci
   if ci.name == `Nat.div && moved.contains ci.name then
     let some (.defnInfo d) := env.find? ci.name | throw <| IO.userError "missing isolated Nat.div"
