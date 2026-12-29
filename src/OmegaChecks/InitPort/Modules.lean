@@ -476,6 +476,7 @@ unsafe def main (args : List String) : IO Unit := do
         e.1 != Meta.Match.Extension.extension.name && e.1 != Meta.congrKindsExt.name)) ++ replacement ++ instances ++ structures ++ congruences ++ tags
       let mut entries := entries
       if owner == `OmegaInit.Notation || owner == `OmegaInit.Core ||
+          owner == `OmegaInit.System.IO || owner == `OmegaInit.Internal.Order.Basic ||
           OmegaChecks.InitCompiler.RootNames.pinnedGrammarModule owner ||
           OmegaChecks.InitCompiler.RootNames.rangeGrammarModule owner then
         let mut marked := (← mkEmptyEnvironment).setMainModule owner
