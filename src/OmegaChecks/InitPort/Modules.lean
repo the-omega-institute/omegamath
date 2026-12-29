@@ -96,7 +96,7 @@ private def directSimpEntries (source seed : Environment) (idx : ModuleIdx) (own
         if let .decl n post inv := rule.origin then
           seedKeys := seedKeys.insert (n, post, inv) rule.keys
   for entry in simp.getModuleEntries source idx (level := level) do
-    if owner == `OmegaInit.Data.Range.Basic then
+    if owner == `OmegaInit.Data.Range.Basic || owner == `OmegaInit.Data.Array.Basic then
       match entry with
       | .global (.toUnfold n) =>
         if available.contains (renamed n) then env := simp.addEntry env (.global (.toUnfold (renamed n)))
