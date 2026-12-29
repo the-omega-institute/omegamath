@@ -212,8 +212,9 @@ OmegaMath
 │   ├── ArchiveClockToggleExtrema*, ArchiveClockTransientActions*, ArchiveClockUniformRadius
 │   ├── ArchiveClockWeightedWalk, ArchiveClockWitness
 │   ├── ArchivePeriod
+│   │   ├── BidirectionalThreshold
 │   │   ├── CountedWalks, FixedRate, FixedRateSaturation, GcdSaturation, GreatestGap, MatchingWords
-│   │   └── ObservedPhases, OneAction, PrintedClocks, ShortestWalk, TwoCycles, TwoThree
+│   │   └── ObservedPhases, OneAction, PrintedClocks, ShortestWalk, Threshold, TwoCycles, TwoThree
 │   ├── FiniteOrbit
 │   ├── Fractran
 │   │   └── Division
