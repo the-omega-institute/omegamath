@@ -146,6 +146,7 @@ def losses (x : Board) :=
   (((misses x).add (misses (columns x))).add (misses (plus x))).add (misses (minus x))
 
 set_option maxHeartbeats 2000000 in
+-- Both inequalities are reduced on all 512 colourings.
 /-- Check both counts on all nine independent bits. -/
 theorem lineBounds (x : Board) : And (Nat.le (mixed x) 10) (Nat.le 2 (losses x)) :=
   let test := fun y => Bool.and (Nat.ble (mixed y) 10) (Nat.ble 2 (losses y))
@@ -199,6 +200,7 @@ private theorem table {w : Board → Nat} {line : Board → Triple} {u v : Nat}
   fun a => Nat.eq_of_beq_eq_true (row h a)
 
 set_option maxHeartbeats 5000000 in
+-- One reduction checks eight words on each of the twelve ordered lines.
 /-- Each of the twelve lines sees each constant word 21 times and each mixed word 35 times. -/
 theorem balancedHistogram :
     And (Eq (census witness) 252)
@@ -220,6 +222,7 @@ def Deletion (g h k : Board → Board) : Prop :=
     (And (ClassHistogram w h 0 7) (ClassHistogram w k 0 7)))
 
 set_option maxHeartbeats 15000000 in
+-- Each of the four deletions checks eight words on nine lines over 512 colourings.
 /-- Delete any one of the four parallel classes. Each mixed word occurs seven times
 on each retained line among the 42 assignments. -/
 theorem deletionHistogram :

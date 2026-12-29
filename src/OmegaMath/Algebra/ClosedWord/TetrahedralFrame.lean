@@ -401,8 +401,8 @@ def polynomial (f : AxisMap) : Quartic :=
     (Bool.rec ⟨z, negEight, z, four⟩ ⟨negFour, z, Gaussian.ofInt (.ofNat 8), four⟩ unshifted)
     (F4.beq f.mult .zero)
 
-/-- Exhaustive reduction of the sixteen finite affine cases is intentionally explicit. -/
 set_option maxHeartbeats 2000000 in
+-- Reduce four signed sums of principal minors for each of the sixteen matrices.
 /-- Coefficient-wise characteristic polynomial certificate for all sixteen substitutions. -/
 theorem literalSpectrum (f : AxisMap) :
     Eq (characteristic (twiceChoi f)) (polynomial f) :=
