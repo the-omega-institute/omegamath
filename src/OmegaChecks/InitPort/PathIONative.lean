@@ -9,6 +9,7 @@ import OmegaChecks.InitPort.NativeState
 meta import OmegaChecks.InitPort.NativeState
 
 import OmegaChecks.InitPort.PathIO
+meta import OmegaChecks.InitPort.PathIO
 
 open Lean Compiler.LCNF OmegaChecks.InitPort.NativeState OmegaChecks.InitPort.PathIO
 
