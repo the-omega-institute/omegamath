@@ -16163,6 +16163,22 @@
       }
     },
     {
+      "path": "src/OmegaMath/Computability/ArchivePeriod/BidirectionalThreshold.lean",
+      "owner": "omega",
+      "surface": "product",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "test-execution",
+          "to": "test:omega-audit"
+        }
+      ],
+      "verification": {
+        "role": "data",
+        "roots": []
+      }
+    },
+    {
       "path": "src/OmegaMath/Computability/ArchivePeriod/CountedWalks.lean",
       "owner": "omega",
       "surface": "product",
@@ -16308,6 +16324,22 @@
     },
     {
       "path": "src/OmegaMath/Computability/ArchivePeriod/ShortestWalk.lean",
+      "owner": "omega",
+      "surface": "product",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "test-execution",
+          "to": "test:omega-audit"
+        }
+      ],
+      "verification": {
+        "role": "data",
+        "roots": []
+      }
+    },
+    {
+      "path": "src/OmegaMath/Computability/ArchivePeriod/Threshold.lean",
       "owner": "omega",
       "surface": "product",
       "cost": "unmeasured",
