@@ -41,10 +41,10 @@ port_private_declaration String.Slice.PosIterator.finitenessRelation._proof_2 by
 port_private_declaration String.Slice.PosIterator.finitenessRelation by_constructive_rules keeping_private_names
 port_proof String.Slice.PosIterator.instFiniteSubtypePosNeEndPos by_constructive_rules keeping_private_names with_pinned_visibility
 port_alternative_definition String.Slice.PosIterator.instIteratorLoopSubtypePosNeEndPosOfMonad from OmegaChecks.InitPort.Alternatives.StringTransforms
-attribute [instance] Omega.String.Slice.PosIterator.instIteratorSubtypePosNeEndPosOfPure
-attribute [instance] Omega.String.Slice.PosIterator.instFiniteSubtypePosNeEndPos
 
 namespace Omega
+attribute [local instance] String.Slice.PosIterator.instIteratorSubtypePosNeEndPosOfPure
+  String.Slice.PosIterator.instFiniteSubtypePosNeEndPos in
 /-- Traverse a string slice through its finite character iterator. -/
 @[expose, instance_reducible] public def String.Slice.RevByteIterator.instForInCharOfMonad
     {m : Type u → Type v} [Monad m] : ForIn m String.Slice Char where
@@ -149,6 +149,8 @@ port_definition String.Slice.RevPosIterator._sizeOf_inst keeping_private_names w
 port_proof String.Slice.RevPosIterator.mk.sizeOf_spec by_constructive_rules keeping_private_names with_pinned_visibility
 attribute [instance] Omega.String.Slice.PosIterator._sizeOf_inst
 attribute [instance] Omega.String.Slice.instInhabitedPosIterator
+attribute [instance] Omega.String.Slice.PosIterator.instIteratorSubtypePosNeEndPosOfPure
+attribute [instance] Omega.String.Slice.PosIterator.instFiniteSubtypePosNeEndPos
 attribute [instance] Omega.String.Slice.PosIterator.instIteratorLoopSubtypePosNeEndPosOfMonad
 attribute [instance] Omega.String.Slice.RevPosIterator._sizeOf_inst
 attribute [instance] Omega.String.Slice.instInhabitedRevPosIterator
