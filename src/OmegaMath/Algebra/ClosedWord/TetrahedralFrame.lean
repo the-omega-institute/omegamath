@@ -218,7 +218,8 @@ theorem attainment (p q : Nat) :
   ⟨fun h => (congrArg (Nat.mul 3) ((cost_of_le h).trans (Nat.two_mul q).symm)).trans
       (Nat.mul_assoc 3 2 q).symm,
     fun h => congrArg (Nat.mul 3) ((Eq.map₂ Nat.add (Nat.add_comm q a)
-      ((Int.natAbs_neg _).symm.trans (congrArg Int.natAbs (Int.neg_sub (.ofNat q) (.ofNat a))))).trans
+      ((Int.natAbs_neg _).symm.trans
+        (congrArg Int.natAbs (Int.neg_sub (.ofNat q) (.ofNat a))))).trans
         ((cost_of_le h).trans (Nat.add_mul 3 3 p).symm))⟩
 
 /-- The octahedral constraint implies the squared minor threshold. -/
@@ -400,6 +401,7 @@ def polynomial (f : AxisMap) : Quartic :=
     (Bool.rec ⟨z, negEight, z, four⟩ ⟨negFour, z, Gaussian.ofInt (.ofNat 8), four⟩ unshifted)
     (F4.beq f.mult .zero)
 
+/-- Exhaustive reduction of the sixteen finite affine cases is intentionally explicit. -/
 set_option maxHeartbeats 2000000 in
 /-- Coefficient-wise characteristic polynomial certificate for all sixteen substitutions. -/
 theorem literalSpectrum (f : AxisMap) :
