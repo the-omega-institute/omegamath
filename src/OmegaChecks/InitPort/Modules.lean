@@ -235,6 +235,11 @@ private def structureEntries (source port : Environment) (idx : ModuleIdx) (owne
       unless data.isEmpty do entries := entries.push (ext.name, data)
   return entries
 
+private def renameKey : Meta.DiscrTree.Key → Meta.DiscrTree.Key
+  | .const n arity => .const (renamed n) arity
+  | .proj n field arity => .proj (renamed n) field arity
+  | key => key
+
 /-- Replay the official candidate order, including scoped instances and priority ties.
 Only publish entries whose implementation is available at this definition site. -/
 private def instanceEntries (source seed : Environment) (idx : ModuleIdx) (available : NameSet)
@@ -251,15 +256,13 @@ private def instanceEntries (source seed : Environment) (idx : ModuleIdx) (avail
     let .const decl us := v.val | throw <| IO.userError s!"invalid instance {n}"
     unless decl == n do throw <| IO.userError s!"inconsistent instance name {n}"
     let keys := v.keys.flatMap fun k => match k with
-      | .const name arity => #[.const (renamed name) arity]
-      | .proj name i arity => #[.proj (renamed name) i arity]
       | .lit (.strVal value) => Id.run do
         let mut path := #[.const (renamed `String.ofList) 1]
         for c in value.toList do
           path := path ++ #[.const (renamed `List.cons) 3, .const (renamed `Char) 0,
             .const (renamed `Char.ofNat) 1, .lit (.natVal c.toNat)]
         return path ++ #[.const (renamed `List.nil) 1, .const (renamed `Char) 0]
-      | k => #[k]
+      | k => #[renameKey k]
     let translated := {v with val := .const port us, keys, globalName? := some port}
     env := match scope with
       | some ns => ext.addScopedEntry env (renamed ns) translated
@@ -456,7 +459,8 @@ unsafe def main (args : List String) : IO Unit := do
           else cs := cs.push new
       cs := cs.qsort fun a b => a.name.quickCmp b.name == .lt
       let level : OLeanLevel := match i with | 0 => .exported | 1 => .server | _ => .private
-      let mut available := NameSet.ofList (cs.toList.map (·.name))
+      let declared := NameSet.ofList (cs.toList.map (·.name))
+      let mut available := declared
       if let some old := monolith.getModuleIdx? owner then
         for e in Meta.instanceExtension.ext.getModuleEntries monolith old (level := level) do
           let v := match e with | .global v | .scoped _ v => v
@@ -486,6 +490,17 @@ unsafe def main (args : List String) : IO Unit := do
         let tags ← mkModuleData marked .private
         entries := entries.filter (fun e => e.1 != metaExt.name) ++
           tags.entries.filter (fun e => e.1 == metaExt.name && !e.2.isEmpty)
+      -- The seed only registers monotonicity proofs it already contains. Rebuild in
+      -- pinned order from declarations at this level, before imported instance names.
+      if owner == `OmegaInit.Internal.Order.Basic then
+        let ext := Meta.Monotonicity.monotoneExt.ext
+        let mut rules ← mkEmptyEnvironment
+        for entry in ext.getModuleEntries source idx (level := level) do
+          let .global (n, keys) := entry | throw <| IO.userError "expected a global monotonicity theorem"
+          let name := renamed n
+          if declared.contains name then rules := ext.addEntry rules (.global (name, keys.map renameKey))
+        let data ← mkModuleData rules .private
+        entries := entries.filter (·.1 != ext.name) ++ data.entries.filter (·.1 == ext.name)
       if OmegaChecks.InitCompiler.RootNames.defeqTagModule owner then
         let mut replaced := #[defeqAttr.ext.name, backwardDefeqAttr.ext.name]
         if owner == `OmegaInit.BinderNameHint then replaced := replaced.push Meta.simpExtension.ext.name
