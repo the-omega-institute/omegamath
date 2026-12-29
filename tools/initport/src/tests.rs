@@ -108,6 +108,49 @@ pub(super) fn response(exit: i32, stdout: &str) {
     });
 }
 
+#[test]
+fn command_failure_reports_argv_and_status_without_environment() {
+    let dir = tempfile::tempdir().unwrap();
+    let log = dir.path().join("audit.txt");
+    let mut call = Call::new("omegaAudit");
+    call.arg("--exact-roots");
+    call.command
+        .env_clear()
+        .env("DIAGNOSTIC_FIXTURE", "synthetic-private-value");
+
+    response(7, "compiler output\n");
+    let error = call.log(&log).unwrap_err().to_string();
+    assert!(error.contains("omegaAudit"), "missing program");
+    assert!(error.contains("--exact-roots"), "missing argument");
+    assert!(error.contains("exit status: 7"), "missing exit code");
+    assert!(
+        !error.contains("DIAGNOSTIC_FIXTURE"),
+        "logged environment key"
+    );
+    assert!(
+        !error.contains("synthetic-private-value"),
+        "logged environment value"
+    );
+    assert_eq!(
+        fs::read_to_string(&log).unwrap(),
+        "compiler output\ndiagnostic"
+    );
+
+    response(8, "compiler output\n");
+    let error = call.checked().unwrap_err().to_string();
+    assert!(error.contains("compiler output"), "missing stdout");
+    assert!(error.contains("diagnostic"), "missing stderr");
+    assert!(error.contains("exit status: 8"), "missing exit code");
+    assert!(
+        !error.contains("DIAGNOSTIC_FIXTURE"),
+        "logged environment key"
+    );
+    assert!(
+        !error.contains("synthetic-private-value"),
+        "logged environment value"
+    );
+}
+
 #[cfg(test)]
 fn row(owner: &str, name: &str, extra: Value) -> Value {
     let matched = extra["matchingNameAndModule"] == true;

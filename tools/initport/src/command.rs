@@ -57,14 +57,16 @@ impl Call {
     }
 
     #[cfg(not(test))]
-    // verus-boundary 4334d4677c2c4efe869aaaf56af3d66f90edca3fcc554c9457482f3f5da29d79 Spawn, drain pipes, enforce timeout, kill and reap children
+    // verus-boundary 644fe0adc50efea79d8c1843fd069912100a14b63dc4f6ee6c1df4e083963f0c Spawn, drain pipes, enforce timeout, kill and reap children
     pub fn output(&mut self) -> Result<Output> {
         let c = &mut self.command;
         c.stdout(Stdio::piped()).stderr(Stdio::piped());
         if self.stdin.is_some() {
             c.stdin(Stdio::piped());
         }
-        let mut child = c.spawn().with_context(|| format!("{c:?}"))?;
+        let mut child = c
+            .spawn()
+            .with_context(|| format!("running {:?} {:?}", c.get_program(), c.get_args()))?;
         // Drain output concurrently with writes. A verbose failure must never
         // block either side of the pipe while the other waits for EOF.
         std::thread::scope(|s| {
@@ -89,7 +91,11 @@ impl Call {
                         let _ = child.kill();
                         child.wait()?;
                         failed?;
-                        bail!("command timed out after {limit}s: {c:?}");
+                        bail!(
+                            "command timed out after {limit}s: {:?} {:?}",
+                            c.get_program(),
+                            c.get_args()
+                        );
                     }
                 };
                 Output {
@@ -115,15 +121,16 @@ impl Call {
         crate::tests::mock(self)
     }
 
-    // verus-boundary f71258758fa0c1706e30fdc574228b74faf0524246bef5ec84ab2becf69d0538 Decode subprocess output and propagate exit status and diagnostics
+    // verus-boundary 7475028915fb0ffafabe023e6bfa7f60dd4df54795095ca5e33dd04ec1cb9e8a Decode subprocess output and propagate exit status and diagnostics
     pub fn checked(&mut self) -> Result<String> {
         let output = self.output()?;
         let text = String::from_utf8_lossy(&output.stdout);
         let err = String::from_utf8_lossy(&output.stderr);
         ensure!(
             output.status.success(),
-            "{:?} failed ({}):\n{text}{err}",
-            self.command,
+            "{:?} {:?} failed ({}):\n{text}{err}",
+            self.command.get_program(),
+            self.command.get_args(),
             output.status
         );
         eprint!("{err}");
@@ -134,7 +141,7 @@ impl Call {
         print!("{}", self.checked()?);
         Ok(())
     }
-    // verus-boundary b4cdad15947a2c5e9c0574e1b0a7b16c159b86b524bfeb73ec181602858cb590 Write child output to audit files and relay failure status
+    // verus-boundary f331d9b26f04ff9aa0b944f5095c0e477cb1850a66b179f95eb1f71d6fc94d9b Write child output to audit files and relay failure status
     pub fn log(&mut self, path: &Path) -> Result<()> {
         let output = self.output()?;
         let log = [output.stdout, output.stderr].concat();
@@ -142,8 +149,9 @@ impl Call {
         print!("{}", String::from_utf8_lossy(&log));
         ensure!(
             output.status.success(),
-            "{:?}: {}",
-            self.command,
+            "{:?} {:?}: {}",
+            self.command.get_program(),
+            self.command.get_args(),
             output.status
         );
         Ok(())
