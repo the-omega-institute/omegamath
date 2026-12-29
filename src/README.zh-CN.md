@@ -70,7 +70,8 @@ OmegaMath
 │   ├── CayleyMomentLowWeights, CayleyMomentWeights
 │   ├── ClosedWord
 │   │   ├── Absorption, Axis, Basic, Clock, ClockCount, ClockOrbit, ClockPair
-│   │   └── Code, Complement, Coordinates, Difference, Static, Symplectic
+│   │   ├── Code, Complement, Coordinates, Difference, Factorization
+│   │   └── Static, Symplectic, TetrahedralFrame
 │   ├── CubicReport
 │   ├── DeMorgan
 │   │   └── FixedSets, Propositional, Shape
@@ -175,6 +176,7 @@ OmegaMath
 │   ├── CycleDuality
 │   ├── FiniteHeap
 │   │   └── Basic, Minimal, RankFive, SignedKernels, SixPoints, SymmetricThree
+│   ├── FinitePlaneParity
 │   ├── GroupBoundary*
 │   ├── HeapAgreement
 │   │   └── Attainment, Basic, Bounds, Digits, Necessity, Tower

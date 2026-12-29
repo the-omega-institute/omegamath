@@ -16,8 +16,10 @@ public import OmegaMath.Algebra.ClosedWord.ClockPair
 public import OmegaMath.Algebra.ClosedWord.Complement
 public import OmegaMath.Algebra.ClosedWord.Coordinates
 public import OmegaMath.Algebra.ClosedWord.Difference
+public import OmegaMath.Algebra.ClosedWord.Factorization
 public import OmegaMath.Algebra.ClosedWord.Static
 public import OmegaMath.Algebra.ClosedWord.Symplectic
+public import OmegaMath.Algebra.ClosedWord.TetrahedralFrame
 public import OmegaMath.Algebra.CubicReport
 public import OmegaMath.Algebra.DeMorgan.FixedSets
 public import OmegaMath.Algebra.DeMorgan.Propositional
@@ -90,6 +92,7 @@ public import OmegaMath.Combinatorics.Cochain.CrossPolytopeRepair
 public import OmegaMath.Combinatorics.CycleDuality
 public import OmegaMath.Combinatorics.FiniteHeap.Minimal
 public import OmegaMath.Combinatorics.FiniteHeap.SignedKernels
+public import OmegaMath.Combinatorics.FinitePlaneParity
 public import OmegaMath.Combinatorics.HeapAgreement.Attainment
 public import OmegaMath.Combinatorics.ListSlots
 public import OmegaMath.Combinatorics.NotAllEqual
