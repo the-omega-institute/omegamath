@@ -47,6 +47,7 @@ public def main (args : List String) : IO Unit := do
       if alias.getRoot == `Omega then some alias else none
     let counterpart := owner.replacePrefix owner.getRoot (if owner.getRoot == `OmegaInit then `Init else `Mathlib)
     let names := if owner.getRoot == `OmegaInit then initNames else reference
+    let namespaceEnv := if owner.getRoot == `OmegaInit then parserEnv else reference
     let ownScopes := (reference.getModuleIdx? counterpart).map (Lean.namespacesExt.getModuleEntries reference)
       |>.getD #[]
     let mut opened : NameSet := {}
@@ -67,7 +68,7 @@ public def main (args : List String) : IO Unit := do
         seals := seals.push (owner.toString, upstream.toString)
       -- Generated lemmas such as id.eq_1 can have a declaration as prefix
       -- without that prefix being an exportable namespace in its owning module.
-      if (names.find? original).any (fun info => !info.isInductive) || !reference.isNamespace original then
+      if (names.find? original).any (fun info => !info.isInductive) || !namespaceEnv.isNamespace original then
         generated := generated.push upstream
       else
         opened := opened.insert original
