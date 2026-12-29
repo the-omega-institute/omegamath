@@ -480,6 +480,13 @@ private def checkedSeedImplementation (c : Context) (official seeded : ConstantI
       OmegaChecks.InitPort.PointerComparison.isOriginal seeded true &&
       OmegaChecks.InitPort.PointerComparison.hasBorrowedABI c.source n false &&
       OmegaChecks.InitPort.PointerComparison.hasBorrowedABI c.base n true
+  -- Seed replay has already checked the marker, the initial world and the runner bodies.
+  if n == OmegaChecks.InitPort.Persistent.upstream then
+    return OmegaChecks.InitPort.Persistent.isOriginal official false &&
+      OmegaChecks.InitPort.Persistent.isOriginal seeded true
+  if OmegaChecks.InitPort.EffectRun.names.contains n then
+    return OmegaChecks.InitPort.EffectRun.isOriginal official false &&
+      OmegaChecks.InitPort.EffectRun.isOriginal seeded true
   if n == OmegaChecks.InitPort.LogicalHandle.factoryGet then
     let visible ← importModules #[{module := `OmegaInit.ShareCommon}] {} (level := .exported)
     OmegaChecks.InitPort.LogicalHandle.checkFactoryGet c.base visible c.referenceTemplates official seeded
