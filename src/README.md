@@ -73,9 +73,11 @@ OmegaMath
 │   │   └── Range, RangeBilinear, RangeProduct, RangeRing
 │   ├── CayleyMomentLowWeights, CayleyMomentWeights
 │   ├── ClosedWord
-│   │   ├── Absorption, Axis, Basic, Clock, ClockCount, ClockOrbit, ClockPair
+│   │   ├── Absorption, Axis, Basic, BipartiteProjection, Clock, ClockCount, ClockOrbit, ClockPair
 │   │   ├── Code, Complement, Coordinates, Difference, Factorization
-│   │   └── Static, Symplectic, TetrahedralFrame
+│   │   ├── Feedback
+│   │   │   └── Blocks, Depth, Gates, Pairs, Reconstruction, Symmetry, Tables, Vertices
+│   │   └── StabilizerSubadditivity, Static, Symplectic, TetrahedralFrame
 │   ├── CubicReport
 │   ├── DeMorgan
 │   │   └── FixedSets, Propositional, Shape
@@ -177,7 +179,7 @@ OmegaMath
 │   ├── Cochain
 │   │   ├── Annulus, Bits, CrossPolytope, CrossPolytopeRepair, Octahedron, OctahedronRepair
 │   │   └── Quadripartite, Tripartite, TripartiteGroup
-│   ├── CycleDuality
+│   ├── CycleDuality, FerromagneticDuality
 │   ├── FiniteHeap
 │   │   └── Basic, Minimal, RankFive, SignedKernels, SixPoints, SymmetricThree
 │   ├── FinitePlaneParity
