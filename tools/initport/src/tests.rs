@@ -156,12 +156,12 @@ fn assert_cert(data: &Value, key: &str, missing: usize) {
         json!([["Init.Fake", "elsewhere"]]),
     ] {
         bad[&key] = changed;
-        assert!(check(&bad).is_err(), "accepted invalid {key} certificate");
+        assert!(check(&bad).is_err(), "accepted invalid coverage evidence");
     }
     for i in 0..cert.as_array().unwrap().len() {
         bad[&key] = data[&key].clone();
         bad[&key][0][i] = json!("other");
-        assert!(check(&bad).is_err(), "accepted changed {key} field {i}");
+        assert!(check(&bad).is_err(), "accepted a modified evidence field");
     }
 }
 #[cfg(test)]
