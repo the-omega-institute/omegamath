@@ -18,7 +18,7 @@ use super::*;
 #[cfg(not(verus_keep_ghost))]
 use std::os::unix::fs::PermissionsExt;
 
-// verus-boundary 55b97697e16ceddf8bd9780aaaa81881e8fe2625ccb382c80c3f2049337db937 Runs elan installation and version probes before writing the runner path.
+// verus-boundary 5cbed5483a64ea0ec830cd4df1b6c5a6b7c04bf46df5f442c782cf3fbb73bc2c Verifies the pinned elan download before extraction and runs the toolchain probes.
 #[cfg(not(verus_keep_ghost))]
 pub fn install(run: &mut Run<'_>, env: &Env, pin: &Path) -> Result<()> {
     let bin = Path::new(required(env, "HOME")?).join(".elan/bin");
@@ -29,7 +29,23 @@ pub fn install(run: &mut Run<'_>, env: &Env, pin: &Path) -> Result<()> {
     {
         let tmp = Path::new(required(env, "RUNNER_TEMP")?);
         let archive = tmp.join("elan.tar.gz");
-        show(run,Command::new("curl").args(["-fsSL","https://github.com/leanprover/elan/releases/download/v4.2.0/elan-x86_64-unknown-linux-gnu.tar.gz","-o"]).arg(&archive))?;
+        show(
+            run,
+            Command::new("curl")
+                .args([
+                    "-fsSL",
+                    "https://github.com/leanprover/elan/releases/download/v4.2.0/elan-x86_64-unknown-linux-gnu.tar.gz",
+                    "-o",
+                ])
+                .arg(&archive),
+        )?;
+        checked(
+            run,
+            Command::new("sha256sum")
+                .current_dir(tmp)
+                .args(["--check", "-"]),
+            b"620db834935d0da55ac9cda207b2e370e8034061cbb0228af5eb6c14b02f0c0c  elan.tar.gz\n",
+        )?;
         show(
             run,
             Command::new("tar")
