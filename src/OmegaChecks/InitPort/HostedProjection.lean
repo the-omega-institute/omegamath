@@ -89,7 +89,7 @@ private def transportDigits (env : Environment) (moved : NameSet) (certificate :
   let some (.defnInfo bitwise) := env.find? `Omega.Nat.bitwise
     | throw <| IO.userError "missing isolated bitwise"
   let slow := renameTerm moved bitwise.value
-  let expandAnd (e : Expr) := Meta.deltaExpand e (· == `Omega.Nat.land) (allowOpaque := true)
+  let expandAnd (e : Expr) := Meta.deltaExpand e (· == `Nat.land) (allowOpaque := true)
   let work : MetaM Expr := Meta.forallTelescope th.type fun xs target => do
     let target ← Meta.zetaReduce (← expandAnd target)
     let target := renameTerm moved target
@@ -372,7 +372,7 @@ def write (source output : System.FilePath) (names : Array Name)
   searchPathRef.set [source]
   let env ← importModules (names.map fun n => {module := n, importAll := true}) {} (level := .private)
   let mut moved : NameSet := {}
-  for n in #[`Nat.div, `Nat.mod, `Nat.gcd, `Nat.xor] do
+  for n in #[`Nat.div, `Nat.mod, `Nat.gcd, `Nat.land, `Nat.xor] do
     if let some raw := env.find? n then
       let some host := pinned.find? n | throw <| IO.userError s!"missing official {n}"
       unless sameImplementation raw host do

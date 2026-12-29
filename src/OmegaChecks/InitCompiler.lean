@@ -1574,32 +1574,14 @@ private def installRuntimeExtern (src : Environment) (name : Name) : CoreM Unit 
 
 @[command_parser, builtin_command_parser] def portDefinition := leading_parser
   "port_definition " >> ident >> optional (" with_native_code" <|> " with_meta_code" <|> " with_erased_proof_code") >>
-    optional (" by_constructive_casts" <|> " keeping_private_names") >> optional " with_pinned_visibility" >>
-    optional (" using_constructor_bit " >> ident)
+    optional (" by_constructive_casts" <|> " keeping_private_names") >> optional " with_pinned_visibility"
 
 @[builtin_command_elab portDefinition] def elabPortDefinition : CommandElab := fun stx => do
   let (src, .defnInfo defn) ← officialDeclaration stx[1] | throwError "expected a safe definition"
   liftCoreM <| withExporting do
     let syntaxEdit := [`Lean.Syntax.setArg, `Lean.Syntax.setArgs].contains defn.name
     let keepPrivate := !stx[3].isNone && stx[3][0].getAtomVal == "keeping_private_names"
-    let value ← if !stx[5].isNone then
-        unless isSparseCasesOn src defn.name && stx[2].isNone && stx[3].isNone && !stx[4].isNone do
-          throwError "expected a sparse matcher with only pinned visibility"
-        let witness := stx[5][1].getId
-        unless (← withoutExporting getEnv).contains witness do
-          throwError "missing constructor bit proof {witness}"
-        -- Preserve the pinned matcher and replace only the reflexive proof of a closed mask.
-        -- The kernel checks the supplied proof against the unchanged comparison below.
-        let raw ← ofExcept (translateProofTerm src defn.value)
-        let checked := raw.replace fun e => do
-          guard (e.isAppOfArity `Nat.ne_of_beq_eq_false 3 && e.appArg!.isAppOf `Eq.refl)
-          let mask := e.getAppArgs[0]!
-          guard (mask.isAppOfArity `Omega.Nat.land 2 && mask.appArg!.isAppOfArity `Omega.Nat.shiftRight 2)
-          guard (mask.appArg!.getAppArgs.all (fun a => a matches .lit (.natVal _)))
-          return mkApp e.appFn! (mkConst witness)
-        unless checked != raw do throwError "no closed constructor bit to prove"
-        pure checked
-      else if syntaxEdit || keepPrivate then pure (InitKernelPort.translate InitKernelPort.portName defn.value)
+    let value ← if syntaxEdit || keepPrivate then pure (InitKernelPort.translate InitKernelPort.portName defn.value)
       else if isSparseCasesOn src defn.name && (← withoutExporting getEnv).contains `Omega.Nat.one_and_eq_mod_two then
         sparseMatcherBody src defn.value
       else if stx[3].isNone then ofExcept (translateProofTerm src defn.value)

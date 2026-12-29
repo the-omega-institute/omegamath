@@ -45,6 +45,11 @@ public theorem Nat.bitwise (f : Bool → Bool → Bool) (n m : Nat) :
     bitwiseSteps f n.succ n m = _root_.Nat.bitwise f n m :=
   steps_eq f _ n m (Nat.lt_succ_self n)
 
+public theorem Nat.land (a b : Nat) :
+    _root_.Nat.bitwise and a b = _root_.Nat.land a b := by
+  unfold _root_.Nat.land
+  rfl
+
 public theorem Nat.xor (a b : Nat) :
     _root_.Nat.bitwise (@bne Bool (@instBEqOfDecidableEq Bool instDecidableEqBool)) a b = _root_.Nat.xor a b := by
   unfold _root_.Nat.xor

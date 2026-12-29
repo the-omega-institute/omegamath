@@ -43,7 +43,7 @@ end Nat
 port_definition Nat.shiftLeft.match_1
 
 namespace Omega.Nat
-export _root_.Nat (xor)
+export _root_.Nat (land xor)
 
 @[extern "lean_nat_shiftr", implicit_reducible] def shiftRight : @& Nat → @& Nat → Nat := fun x n =>
   Nat.brecOn (motive := fun _ => Nat → Nat) n (fun i below num =>
@@ -53,14 +53,11 @@ export _root_.Nat (xor)
 @[implicit_reducible] def testBit (m n : Nat) : Bool :=
   Bool.not (Nat.beq (Nat.land (succ zero) (Nat.shiftRight m n)) zero)
 
-attribute [local semireducible] bitwise in
-theorem _consMask : Eq (Nat.beq (Nat.land 1 (shiftRight 2 0)) 1) Bool.false := Eq.refl Bool.false
-
 end Omega.Nat
 
 public section
 namespace Nat
-export _root_.Omega.Nat (bitwise land lor shiftRight testBit)
+export _root_.Omega.Nat (bitwise lor shiftRight testBit)
 end Nat
 
 port_definition Nat.hasNotBit

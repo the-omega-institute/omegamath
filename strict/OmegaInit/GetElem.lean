@@ -44,7 +44,7 @@ port_private_declaration List.getElem_mem.match_1_1
 port_definition List.getElem_mem._f by_constructive_casts
 port_proof List.getElem_mem by_constructive_casts
 
-port_definition List.get?Internal._sparseCasesOn_1 with_pinned_visibility using_constructor_bit Omega.Nat._consMask
+port_definition List.get?Internal._sparseCasesOn_1 with_pinned_visibility
 port_definition List.get?Internal.match_1 with_pinned_visibility
 port_definition List.get?Internal._f with_pinned_visibility
 port_definition List.get?Internal with_pinned_visibility

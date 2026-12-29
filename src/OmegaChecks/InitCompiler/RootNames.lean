@@ -87,7 +87,7 @@ public def natPrimitives := #[
 public def rewriteCasts := #[`Eq.mp, `Eq.mpr]
 private def primitiveName (name : Name) :=
   rewriteCasts.contains name ||
-  [`Nat.div, `Nat.mod, `Nat.gcd, `Nat.xor, `binderNameHint].contains name || taskPrimitives.contains name || thunkPrimitives.contains name ||
+  [`Nat.div, `Nat.mod, `Nat.gcd, `Nat.land, `Nat.xor, `binderNameHint].contains name || taskPrimitives.contains name || thunkPrimitives.contains name ||
     coercionPrimitives.contains name || scientificPrimitives.contains name || binderAnnotations.contains name || natPrimitives.contains name || enumPrimitives.contains name
 
 /-- The resolver looks up generated theorem names under their physical parent before consulting aliases. -/
@@ -340,7 +340,7 @@ public def quotientInterface (ci : ConstantInfo) : DefinitionVal :=
 public def isPrimitive (owner name : Name) : Bool :=
   (owner == `OmegaInit.BinderNameHint && name == `binderNameHint) ||
   (owner == `OmegaInit.Data.Nat.Gcd && name == `Nat.gcd) ||
-  (owner == `OmegaInit.Data.Nat.Bitwise.Basic && name == `Nat.xor) ||
+  (owner == `OmegaInit.Data.Nat.Bitwise.Basic && (name == `Nat.land || name == `Nat.xor)) ||
   (owner.getRoot == `OmegaInit && reservedEquation name) ||
   (owner == `OmegaInit.Coe && coercionPrimitives.contains name) ||
   (owner == `OmegaInit.Data.OfScientific.Basic && scientificPrimitives.contains name) ||
