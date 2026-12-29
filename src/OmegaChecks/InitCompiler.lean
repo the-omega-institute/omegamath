@@ -1163,6 +1163,7 @@ private def finiteSource (owner : Name) : IO Environment := do
   let some (.defnInfo d) := src.find? name | throwError "missing pinned definition {name}"
   unless d.safety == .safe do throwError "expected a total definition"
   let body ← finiteCollectors src d.value (withinImplementation := true)
+    (publicMap := name == `String.Slice.RevByteIterator.instForInCharOfMonad)
   let signature ← finiteCollectors src d.type
   unless body != d.value || signature != d.type do throwError "expected a finite iterator specialization in {name}"
   let target := InitKernelPort.portName name
