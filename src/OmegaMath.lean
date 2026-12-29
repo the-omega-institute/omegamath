@@ -9,6 +9,7 @@ public import OmegaInit
 public import OmegaMathlib
 public import OmegaMath.Algebra.BigOperators.Range
 public import OmegaMath.Algebra.BigOperators.RangeRing
+public import OmegaMath.Algebra.ClosedWord.BipartiteProjection
 public import OmegaMath.Algebra.ClosedWord.Clock
 public import OmegaMath.Algebra.ClosedWord.ClockCount
 public import OmegaMath.Algebra.ClosedWord.ClockOrbit
@@ -17,6 +18,15 @@ public import OmegaMath.Algebra.ClosedWord.Complement
 public import OmegaMath.Algebra.ClosedWord.Coordinates
 public import OmegaMath.Algebra.ClosedWord.Difference
 public import OmegaMath.Algebra.ClosedWord.Factorization
+public import OmegaMath.Algebra.ClosedWord.Feedback.Blocks
+public import OmegaMath.Algebra.ClosedWord.Feedback.Depth
+public import OmegaMath.Algebra.ClosedWord.Feedback.Gates
+public import OmegaMath.Algebra.ClosedWord.Feedback.Pairs
+public import OmegaMath.Algebra.ClosedWord.Feedback.Reconstruction
+public import OmegaMath.Algebra.ClosedWord.Feedback.Symmetry
+public import OmegaMath.Algebra.ClosedWord.Feedback.Tables
+public import OmegaMath.Algebra.ClosedWord.Feedback.Vertices
+public import OmegaMath.Algebra.ClosedWord.StabilizerSubadditivity
 public import OmegaMath.Algebra.ClosedWord.Static
 public import OmegaMath.Algebra.ClosedWord.Symplectic
 public import OmegaMath.Algebra.ClosedWord.TetrahedralFrame
@@ -90,6 +100,7 @@ public import OmegaMath.Calculus.PolynomialError.Sharpness
 public import OmegaMath.CategoryTheory.Naturality
 public import OmegaMath.Combinatorics.Cochain.CrossPolytopeRepair
 public import OmegaMath.Combinatorics.CycleDuality
+public import OmegaMath.Combinatorics.FerromagneticDuality
 public import OmegaMath.Combinatorics.FiniteHeap.Minimal
 public import OmegaMath.Combinatorics.FiniteHeap.SignedKernels
 public import OmegaMath.Combinatorics.FinitePlaneParity

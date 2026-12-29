@@ -70,7 +70,8 @@ def cons {A : Type} (a : A) (x : Fin n → A) (i : Fin n.succ) : A :=
   Nat.casesOn (motive := fun j => Nat.lt j n.succ → A) i.val (fun _ => a)
     (fun j h => x ⟨j, Nat.lt_of_succ_lt_succ h⟩) i.isLt
 
-private theorem allFin {p : Fin n.succ → Prop} (first : p (hd n))
+/-- Split a finite universal quantifier into its head and tail. -/
+theorem allFin {p : Fin n.succ → Prop} (first : p (hd n))
     (rest : ∀ i : Fin n, p i.succ) (i : Fin n.succ) : p i :=
   Nat.casesOn (motive := fun j => ∀ h : Nat.lt j n.succ, p ⟨j, h⟩) i.val
     (fun _ => first) (fun j h => rest ⟨j, Nat.lt_of_succ_lt_succ h⟩) i.isLt
@@ -98,7 +99,8 @@ def choices (m : Nat) : (ClauseChoice m → Int) → Int :=
   Nat.rec (motive := fun j => (ClauseChoice j → Int) → Int) (fun f => f Fin.elim0)
     (fun _ s f => four (fun a => s (fun x => f (cons a x)))) m
 
-private theorem spins_congr (f g : Spin n → Int) (h : ∀ x, Eq (f x) (g x)) :
+/-- Pointwise congruence for sums over spins. -/
+theorem spins_congr (f g : Spin n → Int) (h : ∀ x, Eq (f x) (g x)) :
     Eq (spins n f) (spins n g) :=
   Nat.rec (motive := fun n => ∀ f g : Spin n → Int, (∀ x, Eq (f x) (g x)) →
       Eq (spins n f) (spins n g))
@@ -115,7 +117,8 @@ private theorem spins_add (f g : Spin n → Int) :
         (ih (fun x => f (cons .one x)) (fun x => g (cons .one x)))).trans
         (Int.add_add_add_comm _ _ _ _)) n f g
 
-private theorem spins_mul (c : Int) (f : Spin n → Int) :
+/-- Pull a constant out of a spin sum. -/
+theorem spins_mul (c : Int) (f : Spin n → Int) :
     Eq (spins n (fun x => c.mul (f x))) (c.mul (spins n f)) :=
   Nat.rec (motive := fun n => ∀ f : Spin n → Int,
       Eq (spins n (fun x => c.mul (f x))) (c.mul (spins n f)))
@@ -123,16 +126,19 @@ private theorem spins_mul (c : Int) (f : Spin n → Int) :
       (Eq.map₂ Int.add (ih (fun x => f (cons .zero x)))
         (ih (fun x => f (cons .one x)))).trans (Int.mul_add _ _ _).symm) n f
 
-private theorem four_congr (f g : Pick → Int) (h : ∀ j, Eq (f j) (g j)) : Eq (four f) (four g) :=
+/-- Congruence for a single clause sum. -/
+theorem four_congr (f g : Pick → Int) (h : ∀ j, Eq (f j) (g j)) : Eq (four f) (four g) :=
   Eq.map₂ Int.add (Eq.map₂ Int.add (Eq.map₂ Int.add (h .none) (h (.some .first)))
     (h (.some .second))) (h (.some .third))
 
-private theorem four_mul (c : Int) (f : Pick → Int) :
+/-- Pull a constant out of a single clause sum. -/
+theorem four_mul (c : Int) (f : Pick → Int) :
     Eq (four (fun j => c.mul (f j))) (c.mul (four f)) :=
   (Eq.map₂ Int.add ((Eq.map₂ Int.add (Int.mul_add _ _ _).symm rfl).trans
     (Int.mul_add _ _ _).symm) rfl).trans (Int.mul_add _ _ _).symm
 
-private theorem choices_congr (f g : ClauseChoice m → Int) (h : ∀ x, Eq (f x) (g x)) :
+/-- Pointwise congruence for sums over choices. -/
+theorem choices_congr (f g : ClauseChoice m → Int) (h : ∀ x, Eq (f x) (g x)) :
     Eq (choices m f) (choices m g) :=
   Nat.rec (motive := fun m => ∀ f g : ClauseChoice m → Int, (∀ C, Eq (f C) (g C)) →
       Eq (choices m f) (choices m g))
@@ -141,7 +147,8 @@ private theorem choices_congr (f g : ClauseChoice m → Int) (h : ∀ x, Eq (f x
         (fun j => choices m (fun C => g (cons j C))) (fun j => ih _ _ (fun C => h (cons j C))))
     m f g h
 
-private theorem choices_mul (c : Int) (f : ClauseChoice m → Int) :
+/-- Pull a constant out of a choice sum. -/
+theorem choices_mul (c : Int) (f : ClauseChoice m → Int) :
     Eq (choices m (fun C => c.mul (f C))) (c.mul (choices m f)) :=
   Nat.rec (motive := fun m => ∀ f : ClauseChoice m → Int,
       Eq (choices m (fun C => c.mul (f C))) (c.mul (choices m f)))
@@ -150,7 +157,8 @@ private theorem choices_mul (c : Int) (f : ClauseChoice m → Int) :
       (four_congr _ (fun j => c.mul (g j)) (fun j => ih (fun C => f (cons j C)))).trans
         (four_mul c g)) m f
 
-private theorem interchange (f : Spin n → ClauseChoice m → Int) :
+/-- Exchange spin and choice summation. -/
+theorem interchange (f : Spin n → ClauseChoice m → Int) :
     Eq (spins n (fun x => choices m (f x))) (choices m (fun C => spins n (fun x => f x C))) :=
   Nat.rec (motive := fun m => ∀ f : Spin n → ClauseChoice m → Int,
       Eq (spins n (fun x => choices m (f x))) (choices m (fun C => spins n (fun x => f x C))))
@@ -172,7 +180,8 @@ def even (n : Nat) : Spin n → Bool :=
   Nat.rec (motive := fun j => Spin j → Bool) (fun _ => .true)
     (fun j d a => Bool.and (F2.beq (a (hd j)) .zero) (d (tail a))) n
 
-private theorem allEven (a : Spin n) : Iff (Eq (even n a) .true) (∀ i, Eq (a i) .zero) :=
+/-- Even parity at each index is equivalent to the zero vector. -/
+theorem allEven (a : Spin n) : Iff (Eq (even n a) .true) (∀ i, Eq (a i) .zero) :=
   Nat.rec (motive := fun n => ∀ a : Spin n, Iff (Eq (even n a) .true) (∀ i, Eq (a i) .zero))
     (fun _ => ⟨fun _ i => Fin.elim0 i, fun _ => rfl⟩)
     (fun n ih a => Bool.and_eq_true_iff.trans
@@ -204,11 +213,13 @@ theorem walsh (a : Spin n) :
           ((spins_mul _ g).trans (congrArg (sign ((a (hd n)).mul b)).mul (ih (tail a))))
       (Eq.map₂ Int.add (step .zero) (step .one)).trans (orthogonal _ _ _)) n a
 
-private theorem dot_zero (x : Spin n) : Eq (dot n (fun _ => .zero) x) .zero :=
+/-- The zero mask pairs trivially with every spin. -/
+theorem dot_zero (x : Spin n) : Eq (dot n (fun _ => .zero) x) .zero :=
   Nat.rec (motive := fun n => ∀ x : Spin n, Eq (dot n (fun _ => .zero) x) .zero)
     (fun _ => rfl) (fun _ ih x => ih (tail x)) n x
 
-private theorem dot_delta (i : Fin n) (x : Spin n) : Eq (dot n (delta i) x) (x i) :=
+/-- A unit mask reads one spin. -/
+theorem dot_delta (i : Fin n) (x : Spin n) : Eq (dot n (delta i) x) (x i) :=
   Nat.rec (motive := fun n => ∀ (i : Fin n) (x : Spin n), Eq (dot n (delta i) x) (x i))
     (fun i => Fin.elim0 i) (fun n ih =>
       allFin (p := fun i => ∀ x : Spin n.succ, Eq (dot n.succ (delta i) x) (x i))
@@ -218,7 +229,8 @@ private theorem dot_delta (i : Fin n) (x : Spin n) : Eq (dot n (delta i) x) (x i
 /-- Add parity vectors pointwise. -/
 def join (a b : Spin n) : Spin n := fun i => (a i).add (b i)
 
-private theorem dot_join (a b x : Spin n) :
+/-- Binary dot product distributes over addition of masks. -/
+theorem dot_join (a b x : Spin n) :
     Eq (dot n (join a b) x) ((dot n a x).add (dot n b x)) :=
   Nat.rec (motive := fun n => ∀ a b x : Spin n,
       Eq (dot n (join a b) x) ((dot n a x).add (dot n b x)))
@@ -270,7 +282,8 @@ def count (m : Nat) : ClauseChoice m → Nat :=
   Nat.rec (motive := fun j => ClauseChoice j → Nat) (fun _ => 0)
     (fun j f C => Option.rec (f (tail C)) (fun _ => (f (tail C)).succ) (C (hd j))) m
 
-private theorem count_le (C : ClauseChoice m) : Nat.le (count m C) m :=
+/-- The number of selected pairs is bounded by the clause count. -/
+theorem count_le (C : ClauseChoice m) : Nat.le (count m C) m :=
   Nat.rec (motive := fun m => ∀ C : ClauseChoice m, Nat.le (count m C) m)
     (fun _ => Nat.le_refl _) (fun m ih C =>
       let k := count m (tail C)
