@@ -1063,9 +1063,6 @@ private def inventory (lib strictDir : System.FilePath) (visible strict full wit
         ("impliesAxiom", toJson (boundary.map (·.1.toString))),
         ("reductionWitness", toJson (boundary.map (·.2.toString))),
         ("strictModule", toJson (strictOwner.map Name.toString))]
-      let row := if let some premise := reductionBehavior then
-        row.setObjVal! "reductionRequiredBehavior" (toJson premise)
-      else row
       let row ← if officialSigs.contains name && info.hasValue (allowOpaque := true) then do
         let hasSig := matched && strictSigs.contains strictName
         moduleNative := moduleNative.push ⟨matched, hasSig⟩
@@ -1113,11 +1110,14 @@ private def inventory (lib strictDir : System.FilePath) (visible strict full wit
         | some (target, witness) => row.mergeObj <| Json.mkObj [
             ("unconditionalLogicalConsequence", toJson target), ("unconditionalLogicalConsequenceWitness", toJson witness.toString)]
         | none => row
-      rows := rows.push <| match consequence with
+      let reported := match consequence with
         | some (target, witness) => row.mergeObj <| Json.mkObj [
             ("logicalConsequence", toJson target), ("logicalConsequenceWitness", toJson witness.toString),
             ("requiredBehavior", toJson behavior)]
         | none => row
+      rows := rows.push <| match reductionBehavior with
+        | some premise => reported.setObjVal! "reductionRequiredBehavior" (toJson premise)
+        | none => reported
     allNative := allNative ++ moduleNative
     nativeByModule := nativeByModule.push (owner.toString, nativeSummary moduleNative)
   unless certifiedSites == boundaries.size do throwError "missing registered public definition site"
