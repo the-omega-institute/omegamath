@@ -1305,6 +1305,15 @@ private def installRuntimeExtern (src : Environment) (name : Name) : CoreM Unit 
     | `String.ofByteArray => some ("lean_string_from_utf8_unchecked", "omega_string_of_bytes", #[(.object, false), (.erased, false)], .object)
     | `String.ofList => some ("lean_string_mk", "omega_string_of_list", #[(.tobject, false)], .object)
     | `String.push => some ("lean_string_push", "omega_string_push", #[(.object, false), (.uint32, false)], .object)
+    | `String.markLinear => some ("lean_string_mark_linear", "omega_string_mark", #[(.object, false)], .object)
+    | `String.propagateMark => some ("lean_string_propagate_mark", "omega_string_propagate",
+        #[(.object, true), (.object, false)], .object)
+    | `ByteArray.markLinear => some ("lean_sarray_mark_linear", "omega_word_ByteArray_markLinear",
+        #[(.object, false)], .object)
+    | `ByteArray.propagateMark => some ("lean_sarray_propagate_mark", "omega_word_ByteArray_propagateMark",
+        #[(.object, true), (.object, false)], .object)
+    | `ByteArray.set! => some ("lean_byte_array_set", "omega_word_ByteArray_set_x21",
+        #[(.object, false), (.tobject, true), (.uint8, false)], .object)
     | `ByteArray.copySlice => some ("lean_byte_array_copy_slice", "omega_word_ByteArray_copySlice",
         #[(.object, true), (.tobject, false), (.object, false), (.tobject, false), (.tobject, false), (.uint8, false)], .object)
     | `ByteArray.get! => some ("lean_byte_array_get", "omega_word_ByteArray_get_x21", #[(.object, true), (.tobject, true)], .uint8)

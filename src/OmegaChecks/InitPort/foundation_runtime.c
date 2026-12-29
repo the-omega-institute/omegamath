@@ -1,5 +1,6 @@
 #include "literal_runtime.c"
 #include "string_bootstrap_runtime.c"
+#include "string_defs_runtime.c"
 #include "strict_array_set.h"
 #include "strict_float_array.h"
 #include "float_bits.h"
@@ -71,6 +72,26 @@ LEAN_EXPORT lean_obj_res omega_word_ByteArray_copySlice(b_lean_obj_arg src, lean
     if (alias) lean_dec_ref(alias);
     lean_object *result = omega_bytes_finish_update(dest, original, copied);
     lean_dec_ref(copied);
+    return result;
+}
+
+LEAN_EXPORT lean_obj_res omega_word_ByteArray_markLinear(lean_obj_arg bytes) {
+    return omega_bytes_mark(bytes);
+}
+
+LEAN_EXPORT lean_obj_res omega_word_ByteArray_propagateMark(b_lean_obj_arg source, lean_obj_arg bytes) {
+    return lean_ctor_get_uint8(source, 3 * sizeof(void *)) ? omega_bytes_mark(bytes) : bytes;
+}
+
+LEAN_EXPORT lean_obj_res omega_word_ByteArray_set_x21(lean_obj_arg bytes, b_lean_obj_arg index, lean_obj_arg value) {
+    lean_object *alias;
+    lean_object *target = omega_bytes_native_owner(bytes, &alias);
+    uintptr_t original = (uintptr_t)target;
+    lean_object *updated = lean_byte_array_set(target, index, lean_uint8_of_nat(value));
+    lean_dec(value);
+    lean_obj_res result = omega_bytes_finish_update(bytes, original, updated);
+    if (alias) lean_dec_ref(alias);
+    lean_dec_ref(updated);
     return result;
 }
 

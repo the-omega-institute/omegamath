@@ -534,16 +534,22 @@ private unsafe def install (source publicSource : Environment) (lib out : System
             `Omega.System.Platform.getIsLinux, `Omega.System.Platform.getIsEmscripten, `Omega.System.Platform.getTarget,
             `Omega.System.Platform.Internal.getHardwareConcurrency]
         | `OmegaInit.Util => #[`Omega.ptrAddrUnsafe]
+        | `OmegaInit.Meta.Defs =>
+          (#[`Omega.Lean.version.getMajor, `Omega.Lean.version.getMinor, `Omega.Lean.version.getPatch].map
+            (mkPrivateNameCore owner)) ++
+          #[`Omega.Lean.getGithash, `Omega.Lean.version.getIsRelease, `Omega.Lean.version.getSpecialDesc,
+            `Omega.Lean.Internal.isStage0, `Omega.Lean.Internal.hasLLVMBackend]
         | `OmegaInit.Data.Nat.PowMod => #[`Omega.Nat.powMod]
         | `OmegaInit.ShareCommon => #[`Omega.ShareCommon.shareCommon']
         | `OmegaInit.Dynamic => OmegaChecks.InitPort.DynamicValue.operations.toArray.map fun op =>
             InitKernelPort.portName (OmegaChecks.InitPort.DynamicValue.implementation op)
         | `OmegaInit.Data.Array.Set => #[`Omega.Array.set, `Omega.Array.set!]
-        | `OmegaInit.Data.Array.Basic => #[`Omega.Array.swap]
+        | `OmegaInit.Data.Array.Basic => #[`Omega.Array.swap, `Omega.Array.ugetBorrowed]
         | `OmegaInit.Data.Array.BasicAux => #[`Omega.Array.mapMonoM, `Omega.Array.mapMono]
         | `OmegaInit.Data.FloatArray.Basic => OmegaChecks.InitPort.FloatArrayNative.operations.toArray.map (`Omega ++ ·)
         | `OmegaInit.Data.Float.Float => #[`Omega.Float.toString]
-        | `OmegaInit.Data.ByteArray.Basic => #[`Omega.ByteArray.copySlice, `Omega.ByteArray.get!]
+        | `OmegaInit.Data.ByteArray.Basic => #[`Omega.ByteArray.copySlice, `Omega.ByteArray.get!,
+            `Omega.ByteArray.markLinear, `Omega.ByteArray.propagateMark, `Omega.ByteArray.set!]
         | _ => #[]
       for n in sourcePrimitives do
         if oldNative.contains n && isExtern env n then

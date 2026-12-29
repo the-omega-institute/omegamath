@@ -48,7 +48,7 @@ pub const MATHLIB: &str = "checks/mathlib";
 pub const AUDIT: &str = "checks/mathlib/.lake/build/bin/omegaAudit";
 
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary af85d5976010304da326e19c31ff9f0cc254a401f9d5f1d95794f9a5b445ef73 Hash toolchain headers and build the foundation runtime object using leanc.
+// verus-boundary 9d6bf3c950fd3f6c9a6127a10476c563dfb9571b7c91d2f0ff9116865a8dbac9 Hash toolchain headers and build the foundation runtime object using leanc.
 fn seed() -> Result<PathBuf> {
     let source = path("src/OmegaChecks/InitPort/foundation_runtime.c");
     let prefix = PathBuf::from(output(&argv!["lean", "--print-prefix"], None, None)?.trim());
@@ -58,6 +58,7 @@ fn seed() -> Result<PathBuf> {
         "foundation_runtime.c",
         "literal_runtime.c",
         "string_bootstrap_runtime.c",
+        "string_defs_runtime.c",
         "task_runtime.c",
         "promise_runtime.c",
         "reference_runtime.c",
