@@ -10483,6 +10483,22 @@
       }
     },
     {
+      "path": "src/OmegaMath/Algebra/ClosedWord/Factorization.lean",
+      "owner": "omega",
+      "surface": "product",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "test-execution",
+          "to": "test:omega-audit"
+        }
+      ],
+      "verification": {
+        "role": "data",
+        "roots": []
+      }
+    },
+    {
       "path": "src/OmegaMath/Algebra/ClosedWord/Static.lean",
       "owner": "omega",
       "surface": "product",
@@ -10500,6 +10516,22 @@
     },
     {
       "path": "src/OmegaMath/Algebra/ClosedWord/Symplectic.lean",
+      "owner": "omega",
+      "surface": "product",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "test-execution",
+          "to": "test:omega-audit"
+        }
+      ],
+      "verification": {
+        "role": "data",
+        "roots": []
+      }
+    },
+    {
+      "path": "src/OmegaMath/Algebra/ClosedWord/TetrahedralFrame.lean",
       "owner": "omega",
       "surface": "product",
       "cost": "unmeasured",
@@ -14740,6 +14772,22 @@
     },
     {
       "path": "src/OmegaMath/Combinatorics/FiniteHeap/SymmetricThree.lean",
+      "owner": "omega",
+      "surface": "product",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "test-execution",
+          "to": "test:omega-audit"
+        }
+      ],
+      "verification": {
+        "role": "data",
+        "roots": []
+      }
+    },
+    {
+      "path": "src/OmegaMath/Combinatorics/FinitePlaneParity.lean",
       "owner": "omega",
       "surface": "product",
       "cost": "unmeasured",
