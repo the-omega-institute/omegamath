@@ -229,6 +229,14 @@
       "protected modifier mismatch for Omega.Nat.zero_lt_one"
     ],
     [
+      "OmegaInit.Data.Nat.Basic",
+      [
+        "OmegaInit.Prelude"
+      ],
+      "import all OmegaInit.Prelude\n@[defeq, simp] public theorem Omega.Nat.mul_zero (n : Nat) : Eq (Omega.HMul.hMul n (0 : Nat)) (0 : Nat) := Eq.refl Nat.zero",
+      "protected modifier mismatch for Omega.Nat.mul_zero"
+    ],
+    [
       "OmegaInit.Core",
       [
         "OmegaInit.Prelude"

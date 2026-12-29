@@ -272,6 +272,17 @@ private def relocateSimp (moved : NameSet) (entry : Meta.SimpEntry) : Meta.SimpE
       | key => key
     return .thm {r with origin, keys, proof := renameTerm moved r.proof}
 
+/-- A private IR import through Grind.Util can precede the pinned category used by
+the scoped grind parser. Visit the existing public dependency first. -/
+private def parserImports (owner : Name) (imports : Array Import) : Array Import := Id.run do
+  if owner != `OmegaInit.Data.List.Basic then return imports
+  let some util := imports.findIdx? (fun i => i.module == `OmegaInit.Grind.Util && !i.isExported)
+    | return imports
+  let some tactics := imports.findIdx? (fun i => i.module == `OmegaInit.Grind.Tactics && i.isExported)
+    | return imports
+  if tactics ≤ util then return imports
+  return (imports.eraseIdx! tactics).insertIdx! util imports[tactics]!
+
 private def project (source output : System.FilePath) (env pinned : Environment) (moved : NameSet) (certificate division : Expr) (owner : Name) : IO Unit := do
   let raw := modToFilePath source owner "olean"
   let path := modToFilePath output owner "olean"
@@ -298,7 +309,7 @@ private def project (source output : System.FilePath) (env pinned : Environment)
   let syntaxModule := if owner == `OmegaInit.Grind.Annotated then some `Init.Grind.Annotated
     else if terminationSyntax then some `OmegaChecks.InitCompiler.TerminationSyntax
     else if owner == `OmegaInit.Data.Array.Subarray then some `OmegaChecks.InitCompiler.SubarraySyntax
-    else if #[`OmegaInit.Grind.Propagator, `OmegaInit.Grind.Lint, `OmegaInit.Grind.Attr, `OmegaInit.Grind.Interactive, `OmegaInit.Grind.Tactics, `OmegaInit.Sym.Simp.SimprocDSL, `OmegaInit.Sym.DSimp.DSimprocDSL, `OmegaInit.Internal.Order.Tactic].contains owner then some (owner.replacePrefix `OmegaInit `Init)
+    else if #[`OmegaInit.RCases, `OmegaInit.Grind.Propagator, `OmegaInit.Grind.Lint, `OmegaInit.Grind.Attr, `OmegaInit.Grind.Interactive, `OmegaInit.Grind.Tactics, `OmegaInit.Sym.Simp.SimprocDSL, `OmegaInit.Sym.DSimp.DSimprocDSL, `OmegaInit.Internal.Order.Tactic].contains owner then some (owner.replacePrefix `OmegaInit `Init)
     else if #[`OmegaInit.Simproc, `OmegaInit.CbvSimproc].contains owner then some `OmegaChecks.InitCompiler.SimprocSyntax
     else if owner == `OmegaInit.MacroTrace then some `OmegaChecks.InitCompiler.HostedInterpolation
     else if owner == `OmegaInit.Try then some `Init.Try
@@ -352,7 +363,7 @@ private def project (source output : System.FilePath) (env pinned : Environment)
     let replaced := #[aliasExtension.name, protectedExt.name, reducibilityCoreExt.name, native.name, simp.name]
     -- The host has already imported the pinned global parser. Re-registering it builds
     -- two identical parse trees. Only the strict namespace's scoped parser is additional.
-    let replaced ← if #[`OmegaInit.Grind.Annotated, `OmegaInit.Grind.Propagator, `OmegaInit.Grind.Lint, `OmegaInit.Grind.Attr, `OmegaInit.Grind.Tactics, `OmegaInit.Sym.Simp.SimprocDSL, `OmegaInit.Sym.DSimp.DSimprocDSL, `OmegaInit.Simproc, `OmegaInit.CbvSimproc, `OmegaInit.MacroTrace, `OmegaInit.Try, `OmegaInit.Guard, `OmegaInit.Meta, `OmegaInit.Tactics, `OmegaInit.Data.List.Notation, `OmegaInit.GetElem, `OmegaInit.Control.Basic, `OmegaInit.Data.Range.Polymorphic.PRange].contains owner || hasInterpolation || terminationSyntax then
+    let replaced ← if #[`OmegaInit.RCases, `OmegaInit.Grind.Annotated, `OmegaInit.Grind.Propagator, `OmegaInit.Grind.Lint, `OmegaInit.Grind.Attr, `OmegaInit.Grind.Tactics, `OmegaInit.Sym.Simp.SimprocDSL, `OmegaInit.Sym.DSimp.DSimprocDSL, `OmegaInit.Simproc, `OmegaInit.CbvSimproc, `OmegaInit.MacroTrace, `OmegaInit.Try, `OmegaInit.Guard, `OmegaInit.Meta, `OmegaInit.Tactics, `OmegaInit.Data.List.Notation, `OmegaInit.GetElem, `OmegaInit.Control.Basic, `OmegaInit.Data.Range.Polymorphic.PRange].contains owner || hasInterpolation || terminationSyntax then
       pure (replaced.push Parser.parserExtension.ext.name)
     else if hasBitVecNotation || owner == `OmegaInit.Grind.Interactive then do
       let ext := Parser.parserExtension
@@ -392,7 +403,7 @@ private def project (source output : System.FilePath) (env pinned : Environment)
       constants
       constNames := constants.map (·.name)
       entries
-      imports
+      imports := parserImports owner imports
       extraConstNames := data.extraConstNames.filter (!shared.contains ·) }
     outputParts := outputParts.push (file, result)
   saveModuleDataParts owner outputParts
