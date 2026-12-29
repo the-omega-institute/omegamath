@@ -1937,7 +1937,13 @@ private def checkSimp (strict reference : Environment) (owner : Name) (idx : Mod
       else if directRules then source.filter fun
       | .global (.thm r) => InitKernelPort.hasPortedSimpProof r (fun n => strict.getModuleIdxFor? n == some idx)
       | .global (.toUnfold n) =>
-        owner == `OmegaInit.Data.Array.Basic && strict.contains (InitKernelPort.portName n)
+        let port := InitKernelPort.portName n
+        if owner == `OmegaInit.Core then
+          strict.getModuleIdxFor? port == some idx &&
+            ((strict.setExporting true).find? port).any fun
+              | .defnInfo d => (d.hints matches .abbrev)
+              | _ => false
+        else owner == `OmegaInit.Data.Array.Basic && strict.contains port
       | .global (.toUnfoldThms n equations) =>
         owner == `OmegaInit.Data.Array.Basic && strict.contains (InitKernelPort.portName n) &&
           equations.all (fun e => strict.contains (InitKernelPort.portName e))
@@ -1946,6 +1952,13 @@ private def checkSimp (strict reference : Environment) (owner : Name) (idx : Mod
         OmegaChecks.InitCompiler.RootNames.binderHintSimpEntries reference officialIdx .exported (fun n =>
           strict.getModuleIdxFor? n == some idx)
       else source
+    if owner == `OmegaInit.Core then
+      for entry in entries do
+        if let .global (.toUnfold n) := entry then
+          unless expected.any (fun e => match e with
+            | .global (.toUnfold m) => n == InitKernelPort.portName m
+            | _ => false) do
+            throw <| IO.userError s!"unmatched public simp unfolding for {n} in {owner}"
     unless entries.size == expected.size do throw <| IO.userError s!"simp theorem count differs in {owner}"
     for (entry, pinnedEntry) in entries.zip expected do
       match entry, pinnedEntry with
