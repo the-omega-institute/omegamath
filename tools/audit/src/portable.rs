@@ -642,7 +642,7 @@ impl Comparison<'_> {
 }
 
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary d83d93923a1fc7bac90b22afa4b0edfa3c568f9fe8ad5e691e52c0dc36bd21aa Coordinate immutable Lake snapshots, compile each requested backend and publish selected outputs.
+// verus-boundary 9e6a45e2cb5132a73b502e61765e79c818d203cee73d10aab4b0774baaa632f6 Coordinate immutable Lake snapshots, compile each requested backend and publish selected outputs.
 pub fn check(
     only: &[String],
     backend: Backend,
@@ -848,7 +848,7 @@ pub fn check(
         if !common.is_empty() {
             let mut inputs = subset(
                 &official_sources,
-                &[common.clone(), certificates.clone()].concat(),
+                &closure(&official_graph, &[common.as_slice(), &certificates].concat())?,
             )?;
             for (name, (normal, sealed)) in facades(lean, &strict, &common_basis, &official_path)? {
                 ensure!(
