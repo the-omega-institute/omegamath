@@ -50,21 +50,23 @@ private theorem slopes : HasCount Eq (fun a : F4 => Or (Eq a .two) (Eq a .three)
   (single .two).union (single .three) (fun _ _ h k e =>
     Bool.ne_false_of_eq_true (congrArg F4.low (h.symm.trans (e.trans k))) rfl)
 
+/-- The nonzero field elements parameterize the reversible slopes. -/
+theorem hasCount_nonzero : HasCount Eq (fun a : F4 => Not (Eq a .zero)) 3 :=
+  ((single .one).union slopes (fun _ _ h k e =>
+    have high : Eq (F4.high .one) .true :=
+      (congrArg F4.high (h.symm.trans e)).trans
+        (Or.elim k (fun q => congrArg F4.high q) (fun q => congrArg F4.high q))
+    Bool.ne_false_of_eq_true high rfl)).congr (fun a =>
+      Iff.intro (Or.rec (fun e z => F4.zero_ne_one (z.symm.trans e))
+        (fun k => IsClock.reversible (f := ⟨a, .zero⟩) k))
+        (F4.rec (motive := fun a => Not (Eq a .zero) →
+          Or (Eq a .one) (Or (Eq a .two) (Eq a .three)))
+          (fun h => False.elim (h rfl)) (fun _ => Or.inl rfl)
+          (fun _ => Or.inr (Or.inl rfl)) (fun _ => Or.inr (Or.inr rfl)) a))
+
 /-- Three nonzero multipliers and four shifts. -/
 theorem hasCount_reversible : HasCount Eq IsReversible 12 :=
-  have nz : HasCount Eq (fun a : F4 => Not (Eq a .zero)) 3 :=
-    ((single .one).union slopes (fun _ _ h k e =>
-      have high : Eq (F4.high .one) .true :=
-        (congrArg F4.high (h.symm.trans e)).trans
-          (Or.elim k (fun q => congrArg F4.high q) (fun q => congrArg F4.high q))
-      Bool.ne_false_of_eq_true high rfl)).congr (fun a =>
-        Iff.intro (Or.rec (fun e z => F4.zero_ne_one (z.symm.trans e))
-          (fun k => IsClock.reversible (f := ⟨a, .zero⟩) k))
-          (F4.rec (motive := fun a => Not (Eq a .zero) →
-            Or (Eq a .one) (Or (Eq a .two) (Eq a .three)))
-            (fun h => False.elim (h rfl)) (fun _ => Or.inl rfl)
-            (fun _ => Or.inr (Or.inl rfl)) (fun _ => Or.inr (Or.inr rfl)) a))
-  count_by_slope nz
+  count_by_slope hasCount_nonzero
 
 /-- Two clock multipliers and four shifts. -/
 theorem hasCount_clock : HasCount Eq IsClock 8 := count_by_slope slopes
