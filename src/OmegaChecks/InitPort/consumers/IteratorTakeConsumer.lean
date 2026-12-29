@@ -20,3 +20,15 @@ private def takeSum (fuel : Nat)
 
 public def sumPrefix (limit start : Nat) : Nat :=
   takeSum (limit + 1) (Omega.Std.IterM.take limit (⟨start⟩ : Omega.Std.IterM (α := Nat) Omega.Id Nat))
+
+example : sumPrefix 0 5 = 0 ∧ sumPrefix 2 5 = 7 ∧ sumPrefix 6 3 = 3 := by
+  refine ⟨?_, ?_, ?_⟩
+  all_goals
+    dsimp +instances [sumPrefix, takeSum, Omega.Std.IterM.step, Omega.Std.IterM.take,
+      Omega.Std.Iterators.Types.Take.instIterator, Omega.Std.Iterator.step, Omega.Pure.pure,
+      Omega.Bind.bind, Omega.Std.PlausibleIterStep.done, Omega.Std.PlausibleIterStep.yield,
+      Omega.Std.Iterators.Types.Take.instIterator.match_1]
+    repeat
+      rw [Omega.Std.Shrink.inflate_deflate]
+      try dsimp +instances only [Omega.HSub.hSub, Omega.Sub.sub]
+      try dsimp

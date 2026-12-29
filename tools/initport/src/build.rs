@@ -653,7 +653,7 @@ pub fn validate_schedule(remaining: usize, ready: usize) -> (acyclic_step: bool)
 }
 
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary 29dcd6847f1d28fd15790d750916fea4578db37bffc04bcde23ead2de5dca5bd Resolve the live inventory and run Lean clients with a single generated search path.
+// verus-boundary ecbd31eb1f73ae7cb5fc060409b7fc23ed39f2ca6b80b857199a5c5404209179 Resolve the live inventory and run Lean clients with a single generated search path.
 pub fn clients(
     stage: &Path,
     view: &Path,
@@ -729,14 +729,11 @@ pub fn clients(
             "Std.Iterators.Types.Take.instIterator",
         ),
     ) {
-        let source = consumers.join("IteratorTakeConsumer.lean");
         lean("")
             .arg("-c")
             .arg(stage.join("iterator-take-client.c"))
-            .arg(&source)
+            .arg(consumers.join("IteratorTakeConsumer.lean"))
             .run()?;
-        lean("").arg("--stdin").input(fs::read_to_string(&source)? +
-            "\nexample : sumPrefix 0 5 = 0 := rfl\nexample : sumPrefix 2 5 = 7 := rfl\nexample : sumPrefix 6 3 = 3 := rfl\n").run()?;
     }
     if hosted && exists("OmegaInit.Prelude") {
         let a = "174224571863520493293247799005065324265545";

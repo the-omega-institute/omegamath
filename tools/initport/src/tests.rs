@@ -1480,17 +1480,12 @@ fn generated_displays_and_iterator_use_exact_interfaces() -> Result<()> {
         }
     }
     let tmp = tempfile::tempdir()?;
-    fs::write(
-        tmp.path().join("IteratorTakeConsumer.lean"),
-        "module\npublic import OmegaInit.Control.Id\n",
-    )?;
     for hosted in [false, true] {
         let ty = if hosted { "Omega.BitVec" } else { "BitVec" };
         response(0, &format!("7#3 : {ty} 3\n0#'⋯ : {ty} 1\n"));
         response(0, "xs ~ ys : Prop\nxs.Perm ys : Prop\n");
         response(1, "error: expected token");
         if hosted {
-            response(0, "");
             response(0, "");
         }
         response(0, "");
@@ -1503,29 +1498,37 @@ fn generated_displays_and_iterator_use_exact_interfaces() -> Result<()> {
             );
             let negative = inputs[2].1.as_ref().unwrap();
             assert!(negative.contains("xs ~ xs") && !negative.contains("open scoped"));
-            if hosted {
-                let prefix = inputs[4].1.as_ref().unwrap();
-                assert!(prefix.starts_with("module\npublic import OmegaInit.Control.Id\n"));
-                for example in ["0 5 = 0", "2 5 = 7", "6 3 = 3"] {
-                    assert!(prefix.contains(&format!("sumPrefix {example} := rfl")));
-                }
-            }
+            assert!(inputs[3..].iter().all(|(_, input)| input.is_none()));
             inputs.clear();
         });
         CALLS.with_borrow_mut(|calls| {
             assert!(calls[0][1].ends_with("BitVecLiterals.lean"));
             assert!(calls[1][1].ends_with("ArrayPermutation.lean"));
             assert_eq!(calls[2][1], "--stdin");
-            assert_eq!(
-                calls
-                    .iter()
-                    .any(|c| c.last().unwrap().ends_with("IteratorTakeConsumer.lean")),
-                hosted
-            );
+            assert_eq!(calls.len(), if hosted { 5 } else { 4 });
+            if hosted {
+                assert_eq!(calls[3][..2], ["lean", "-c"]);
+                assert_eq!(
+                    Path::new(&calls[3][2]),
+                    tmp.path().join("iterator-take-client.c")
+                );
+                assert_eq!(
+                    Path::new(&calls[3][3]),
+                    tmp.path().join("IteratorTakeConsumer.lean")
+                );
+            }
             assert!(calls.last().unwrap()[1].ends_with("StringCharTraversal.lean"));
             calls.clear();
         });
     }
+    response(0, "7#3 : Omega.BitVec 3\n0#'⋯ : Omega.BitVec 1\n");
+    response(0, "xs ~ ys : Prop\nxs.Perm ys : Prop\n");
+    response(1, "error: expected token");
+    response(1, "IteratorTakeConsumer.lean: unsolved goals\n⊢ 7 = 8");
+    let failure =
+        build::clients(tmp.path(), tmp.path(), tmp.path(), &inv, true, false).unwrap_err();
+    assert!(failure.to_string().contains("⊢ 7 = 8"), "{failure}");
+    CALLS.with_borrow(|calls| assert_eq!(calls.len(), 4));
     response(0, "7#3 : Nat\n");
     assert!(build::clients(tmp.path(), tmp.path(), tmp.path(), &inv, false, false).is_err());
     response(0, "7#3 : BitVec 3\n0#'⋯ : BitVec 1\n");
