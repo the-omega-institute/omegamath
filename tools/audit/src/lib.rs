@@ -22,7 +22,7 @@ mod process;
 #[cfg(not(verus_keep_ghost))]
 use process::*;
 #[cfg(not(verus_keep_ghost))]
-pub use process::{Failure, audit_environment};
+pub use process::{Failure, audit_environment, print_env0};
 mod cache;
 mod check;
 mod hosted;

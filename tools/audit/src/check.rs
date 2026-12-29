@@ -44,6 +44,8 @@ pub(crate) struct Cli {
 #[cfg(not(verus_keep_ghost))]
 #[derive(Subcommand)]
 enum Mode {
+    #[command(hide = true)]
+    PrintEnv0,
     /// Execute verification or resolve its affected targets.
     Check(Check),
     /// Compile consumers against the strict or pinned reference foundations.
@@ -96,9 +98,10 @@ struct Check {
 }
 
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary 406f6dec6b5c3881fb94ec891d59580d5f0067199950a742e829e20f3aed557c Parse CLI and process environment and dispatch the selected filesystem or Lake operation.
+// verus-boundary edccc88f2207b64e4494f7cb4bdcea8f6b8059d0caec78ddc906fc3b4a0d6a9c Parse CLI and process environment and dispatch the selected filesystem or Lake operation.
 pub fn entry() -> Result<u8> {
     match Cli::parse().mode {
+        Mode::PrintEnv0 => print_env0()?,
         Mode::Check(args) => check(args)?,
         Mode::Portable {
             regenerate_facades,

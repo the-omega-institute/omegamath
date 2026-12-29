@@ -81,6 +81,8 @@ struct Cli {
 #[cfg(not(verus_keep_ghost))]
 #[derive(Subcommand)]
 enum Operation {
+    #[command(hide = true)]
+    PrintEnv0,
     /// Generate the selected Init roots or all installed Init modules.
     Build {
         output: PathBuf,
@@ -135,9 +137,10 @@ fn staged(output: &Path, generate: impl FnOnce(&Path, &Path) -> Result<()>) -> R
 }
 
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary be02e2615c7d45b271fcc172268c7cf65bb461fb5100ec8182b0db5a59b5cf00 Parse command-line options, validate filesystem inputs and coordinate publication
+// verus-boundary d97562401b47d0a42fca3ee3de31679264a85b31dca0e6b16e11595cd1f481e3 Parse command-line options, validate filesystem inputs and coordinate publication
 fn main() -> Result<()> {
     match Cli::parse().operation {
+        Operation::PrintEnv0 => omega_audit::print_env0(),
         Operation::Report {
             product,
             require_complete,

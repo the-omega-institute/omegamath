@@ -68,8 +68,12 @@ def checkoutRoot : IO System.FilePath := do
 /-- Run the locked driver even when Lake invoked us from another workspace. -/
 def auditDriver (args : Array String) : IO UInt32 := do
   let manifest := (← checkoutRoot) / "tools/audit/Cargo.toml"
-  let proc ← IO.Process.spawn {cmd := "cargo", args :=
-    #["run", "--quiet", "--locked", "--manifest-path", manifest.toString, "--"] ++ args}
+  -- Lake adds Lean's LLVM to the macOS library path. Cargo must use Rust's LLVM.
+  let proc ← IO.Process.spawn {
+    cmd := "cargo"
+    args := #["run", "--quiet", "--locked", "--manifest-path", manifest.toString, "--"] ++ args
+    env := if System.Platform.isOSX then #[("DYLD_LIBRARY_PATH", none)] else #[]
+  }
   proc.wait
 
 /-- Run a reference workspace command with its own search path. -/

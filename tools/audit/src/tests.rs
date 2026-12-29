@@ -635,15 +635,21 @@ fn planner_restricts_only_marker_reachable_targets() -> Result<()> {
                 ""
             }
             2 => {
-                assert_eq!(args[2..], ["env", "printenv", "-0"]);
-                "LEAN_PATH=/official\0LEAN=lean\0"
+                assert_eq!(
+                    args[2..],
+                    argv!["env", std::env::current_exe()?, "print-env0"]
+                );
+                "LEAN_PATH=/official=one\nline two\0LEAN=lean\0"
             }
             3 => {
                 assert_eq!(args[2..], ["build", "omegaBackendPlan"]);
                 ""
             }
             4 => {
-                assert_eq!(args, ["/official", "OmegaMath.Marked", "OmegaMath"]);
+                assert_eq!(
+                    args,
+                    ["/official=one\nline two", "OmegaMath.Marked", "OmegaMath"]
+                );
                 r#"{"mathlibOnly":{"OmegaMath":["OmegaMath","OmegaMath.Marked"],"OmegaMath.Marked":["OmegaMath.Marked"]},"declarations":[]}"#
             }
             _ => panic!("unexpected step {step}"),
