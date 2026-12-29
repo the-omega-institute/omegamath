@@ -1133,6 +1133,7 @@ fn public_rejections_require_every_original_diagnostic() -> Result<()> {
     consumers::public(Path::new("lib"), Path::new("tmp"), &names, "Changed", None)?;
     for (code, msg) in [
         (0, ""),
+        (0, r#"{"severity":"error","data":"Type mismatch\n@abc"}"#),
         (1, ""),
         (
             1,
@@ -1146,6 +1147,35 @@ fn public_rejections_require_every_original_diagnostic() -> Result<()> {
         );
     }
     Ok(())
+}
+#[test]
+fn interrupted_type_check_is_not_a_rejection() {
+    response(0, "");
+    response(1, r#"{"severity":"error","data":"Type mismatch\n@abc"}"#);
+    response(0, "");
+    RESULTS.with_borrow_mut(|results| {
+        results.push_back(Ok(Output {
+            status: ExitStatus::from_raw(9),
+            stdout: br#"{"severity":"error","data":"Type mismatch\n@Omega.abc"}"#.to_vec(),
+            stderr: b"interrupted".to_vec(),
+        }));
+    });
+    let err = consumers::public(
+        Path::new("lib"),
+        Path::new("tmp"),
+        &Set::from(["abc".into()]),
+        "Changed",
+        None,
+    )
+    .unwrap_err()
+    .to_string();
+    assert!(
+        err.contains("StrictChanged.lean")
+            && err.contains("signal")
+            && err.contains("@Omega.abc")
+            && err.contains("interrupted"),
+        "{err}"
+    );
 }
 #[test]
 fn mock_timeout_and_nonzero_result_preserve_context() {

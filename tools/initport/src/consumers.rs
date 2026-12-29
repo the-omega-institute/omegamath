@@ -18,7 +18,7 @@ fn errors(output: &std::process::Output) -> Result<Vec<Value>> {
         .collect())
 }
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary 4547b427acd4e1230bd1d237e0b4d4a0a896c5e9d3fe15d38587701c3816777a Compile generated positive and negative Lean clients and check diagnostic positions
+// verus-boundary e01300c9072a812a000560c3ab920bb7e7b39abfff48ade859214f20230ff71d Compile generated positive and negative Lean clients and check diagnostic positions
 pub fn public(
     lib: &Path,
     dir: &Path,
@@ -39,7 +39,7 @@ pub fn public(
         let negative = lean()
             .arg("--json")
             .arg(dir.join(format!("{variant}{changed}.lean")))
-            .output()?;
+            .rejection()?;
         let diagnostics = errors(&negative)?;
         let mut found = Set::new();
         for e in &diagnostics {
@@ -68,12 +68,7 @@ pub fn public(
             })
             .collect::<Set<_>>();
         ensure!(
-            accept_failure(
-                !negative.status.success(),
-                expected == found,
-                diagnostics.len(),
-                names.len()
-            ),
+            complete_diagnostics(expected == found, diagnostics.len(), names.len()),
             "{variant} did not reject every changed statement"
         );
         if mode.is_some()
@@ -88,7 +83,7 @@ pub fn public(
             } else {
                 dir.join(format!("{variant}Ordinary.lean"))
             };
-            let negative = lean().arg("--json").arg(&client).output()?;
+            let negative = lean().arg("--json").arg(&client).rejection()?;
             let sections = fs::read_to_string(client)?
                 .lines()
                 .enumerate()
@@ -102,8 +97,7 @@ pub fn public(
                 rejected.insert(sections.partition_point(|i| *i <= line));
             }
             ensure!(
-                accept_failure(
-                    !negative.status.success(),
+                complete_diagnostics(
                     rejected == (1..=names.len()).collect(),
                     sections.len(),
                     names.len()
@@ -302,7 +296,7 @@ fn check_batch(
 }
 
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary b6669f6d5e84987cce513a407c497e44a59f24ab7f80085097c313b943a30c89 Compile list and array Fin search assertions and reject their negative variants
+// verus-boundary 8fb1411a360c248ffa1b0e47acccfddd3824c08c8ceed413ebe6565b8fcfe80e Compile list and array Fin search assertions and reject their negative variants
 fn fin(product: &Path, lib: &Path) -> Result<Vec<Vec<String>>> {
     let checked = lines(&helper(true, "FinBoundCheck").arg(lib).checked()?)?;
     let temp = tempfile::tempdir_in(product)?;
@@ -338,11 +332,11 @@ fn fin(product: &Path, lib: &Path) -> Result<Vec<Vec<String>>> {
                 Ok(c)
             };
             submit(&endpoint)?.run()?;
-            let bad = submit("Option.none")?.output()?;
+            let bad = submit("Option.none")?.rejection()?;
             let message =
                 String::from_utf8_lossy(&[bad.stdout, bad.stderr].concat()).to_lowercase();
             ensure!(
-                !bad.status.success() && message.contains("type mismatch"),
+                message.contains("type mismatch"),
                 "expected changed index result to fail for {name}"
             );
         }
@@ -782,9 +776,9 @@ pub fn strict_consequence(theorem: bool, primary: bool, premise: bool, direct: b
     theorem && ((primary && !premise) || (direct && witness))
 }
 
-pub fn accept_failure(failed: bool, all_rejected: bool, checked: usize, expected: usize) -> (ok: bool)
-    ensures ok == (failed && all_rejected && checked == expected),
+pub fn complete_diagnostics(all_rejected: bool, checked: usize, expected: usize) -> (ok: bool)
+    ensures ok == (all_rejected && checked == expected),
 {
-    failed && all_rejected && checked == expected
+    all_rejected && checked == expected
 }
 }

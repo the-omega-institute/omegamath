@@ -225,8 +225,8 @@
       [
         "OmegaInit.Prelude"
       ],
-      "import all OmegaInit.Prelude\npublic theorem Omega.Nat.mul_zero (n : Nat) : Eq (Nat.mul n Nat.zero) Nat.zero := Eq.refl Nat.zero",
-      "protected modifier mismatch for Omega.Nat.mul_zero"
+      "import all OmegaInit.Prelude\npublic theorem Omega.Nat.zero_lt_one : Omega.Nat.lt Nat.zero (Nat.succ Nat.zero) := Omega.Nat.succ_le_succ (Omega.Nat.zero_le Nat.zero)\npublic section\nnamespace Nat\nexport _root_.Omega.Nat (zero_lt_one)\nend Nat",
+      "protected modifier mismatch for Omega.Nat.zero_lt_one"
     ],
     [
       "OmegaInit.Core",

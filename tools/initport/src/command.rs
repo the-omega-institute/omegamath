@@ -121,6 +121,21 @@ impl Call {
         crate::tests::mock(self)
     }
 
+    // verus-boundary cafddcc1c62c09d09138a812bf7aa85f8cf09b16557b7c236969b84e41c89d13 Preserve the compiler status and both streams when a negative client fails to finish
+    pub fn rejection(&mut self) -> Result<Output> {
+        let output = self.output()?;
+        ensure!(
+            rejection_exit(output.status.code()),
+            "expected rejection from {:?} {:?}, got {}:\n{}{}",
+            self.command.get_program(),
+            self.command.get_args(),
+            output.status,
+            String::from_utf8_lossy(&output.stdout),
+            String::from_utf8_lossy(&output.stderr)
+        );
+        Ok(output)
+    }
+
     // verus-boundary 7475028915fb0ffafabe023e6bfa7f60dd4df54795095ca5e33dd04ec1cb9e8a Decode subprocess output and propagate exit status and diagnostics
     pub fn checked(&mut self) -> Result<String> {
         let output = self.output()?;
@@ -183,6 +198,13 @@ use vstd::prelude::verus;
 use vstd::prelude::*;
 
 verus! {
+/// A signal can interrupt Lean after it has already printed the expected error.
+pub fn rejection_exit(code: Option<i32>) -> (ok: bool)
+    ensures ok == match code { Some(c) => c != 0, None => false },
+{
+    match code { Some(c) => c != 0, None => false }
+}
+
 /// A failed child owns the diagnostic even if its stdin pipe also closed.
 pub fn propagate_write_error(success: bool, write_failed: bool) -> (propagate: bool)
     ensures propagate == (success && write_failed),

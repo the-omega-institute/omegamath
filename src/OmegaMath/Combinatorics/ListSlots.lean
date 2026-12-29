@@ -77,8 +77,8 @@ theorem partition_fillSlots (marked : α → Bool) (mask : List Bool)
     (core free : List α)
     (hc : Eq core.length (mask.countP id))
     (hf : Eq free.length (mask.countP Bool.not))
-    (hcore : ∀ x, List.Mem x core → Eq (marked x) Bool.true)
-    (hfree : ∀ x, List.Mem x free → Eq (marked x) Bool.false) :
+    (hcore : ∀ x, Membership.mem core x → Eq (marked x) Bool.true)
+    (hfree : ∀ x, Membership.mem free x → Eq (marked x) Bool.false) :
     let xs := fillSlots mask core free
     And (Eq (xs.map marked) mask) (And (Eq (xs.filter marked) core)
       (Eq (xs.filter (fun a => Bool.not (marked a))) free)) :=
