@@ -1,8 +1,32 @@
 import Lean
 import OmegaChecks.Interface
+import OmegaChecks.InitPort.Translation
 import OmegaChecks.ModuleSurface
 
 open Lean
+
+/-- Check only new declarations that were actually registered in their defining module.
+Use the same import levels as the surface audit after Modules has sealed the public bodies. -/
+private def rejectedEquations (strict : Environment) (candidates : Array Name) : IO (NameMap String) := do
+  let basis := strict.allImportedModuleNames.filter OmegaChecks.ModuleSurface.isBasis
+  let server := OmegaChecks.ModuleSurface.withImportedAliases
+    (← importModules (basis.map fun n => {module := n}) {} (level := .server))
+  let generated := NameSet.ofList candidates.toList
+  let mut seen : NameSet := {}
+  let mut rejected := {}
+  for owner in basis do
+    unless OmegaChecks.InitCompiler.RootNames.defeqTagModule owner do continue
+    let some idx := server.getModuleIdx? owner | throw <| IO.userError s!"missing {owner}"
+    for tag in #[defeqAttr, backwardDefeqAttr] do
+      for n in tag.ext.getModuleEntries server idx do
+        unless generated.contains n && !seen.contains n && (strict.find? n).any (·.isTheorem) &&
+            strict.getModuleIdxFor? n == strict.getModuleIdx? owner do continue
+        seen := seen.insert n
+        try
+          OmegaChecks.ModuleSurface.checkReflexiveTheorem (if isPrivateName n then strict else server) n
+        catch err =>
+          rejected := rejected.insert n s!"{owner}: {tag.ext.name}: {err}"
+  return rejected
 
 /-- Bisect a rejected group. A successful check certifies all its roots in one pass. -/
 partial def rejectedRoots (strict visible standard : Environment) (rows : Array (Name × Name))
@@ -35,6 +59,7 @@ def main (args : List String) : IO Unit := do
   searchPathRef.set strictPath
   let imports := roots.toArray.map (fun n => {module := n.toName : Import})
   let strict ← importModules imports {} (level := .private)
+  let rejected ← rejectedEquations strict candidates
   let visible ← importModules imports {} (level := .exported)
   let owners ← OmegaChecks.ModuleSurface.officialModules strict lib
   let mut official := owners.map fun n => {module := n : Import}
@@ -72,6 +97,10 @@ def main (args : List String) : IO Unit := do
         log.putStrLn (toJson #[n.toString, s!"distinct official declarations under the same name in {owner} and other modules"]).compress
   let mut rows := #[]
   for n in candidates do
+    if let some reason := rejected.find? n then
+      let original := InitKernelPort.originalName n
+      unless conflicts.contains original do log.putStrLn (toJson #[original.toString, reason]).compress
+      continue
     if isPrivateName n || n.isInternal then continue
     if conflicts.contains (n.replacePrefix `Omega .anonymous) then continue
     let some idx := strict.getModuleIdxFor? n | throw <| IO.userError s!"no owner for {n}"

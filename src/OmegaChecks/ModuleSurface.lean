@@ -1404,7 +1404,7 @@ private def checkClasses (strict reference : Environment) (owner : Name) (idx : 
         strictClasses.get? name != officialClasses.get? upstream then
       throw <| IO.userError s!"public class registration mismatch for {name} in {owner}"
 
-private def checkReflexiveTheorem (strict : Environment) (name : Name) : IO Unit := do
+def checkReflexiveTheorem (strict : Environment) (name : Name) : IO Unit := do
   let some info := strict.find? name | throw <| IO.userError s!"missing theorem {name}"
   let proof : MetaM Expr := Meta.forallTelescope info.type fun xs conclusion => do
     let reduced ← Meta.withTransparency .all (Meta.whnf conclusion)
