@@ -43,7 +43,7 @@ end Nat
 port_definition Nat.shiftLeft.match_1
 
 namespace Omega.Nat
-export _root_.Nat (xor)
+export _root_.Nat (land xor)
 
 @[extern "lean_nat_shiftr", implicit_reducible] def shiftRight : @& Nat → @& Nat → Nat := fun x n =>
   Nat.brecOn (motive := fun _ => Nat → Nat) n (fun i below num =>
@@ -57,7 +57,7 @@ end Omega.Nat
 
 public section
 namespace Nat
-export _root_.Omega.Nat (bitwise land lor shiftRight testBit)
+export _root_.Omega.Nat (bitwise lor shiftRight testBit)
 end Nat
 
 port_definition Nat.hasNotBit

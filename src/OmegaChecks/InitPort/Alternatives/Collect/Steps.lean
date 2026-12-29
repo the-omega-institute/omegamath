@@ -20,7 +20,12 @@ namespace OmegaChecks.InitPort.Alternatives
 also allows yielding steps to contribute to the decrease. The pinned Take.Rel.eq_1
 selects its branch with a finiteness decision. Even on productive natural-number
 iterators, its Boolean tag on bounded program simulations decides halting
-(Collector.not_computable_take_finiteness_bit). -/
+(Collector.not_computable_take_finiteness_bit). The no-edge and self-loop clients
+in TakeFiniteness.oppositeFiniteTags require opposite tags. Both compile to the
+same call with the selector as their only runtime argument. The equation itself
+is a proposition and is definitionally reflexive in the official public kernel.
+With a supplied decision, TakeFiniteness.relationBranch identifies its two
+branches pointwise with the strict relation. -/
 public def Std.Iterators.Types.Take.Rel {α β : Type w} (m : Type w → Type v)
     [Monad m] [Iterator α m β] [Productive α m] (a b : IterM (α := Take α m) m β) : Prop :=
   a.internalState.countdown < b.internalState.countdown ∨
@@ -100,15 +105,15 @@ public theorem Std.Iter.step_filterMapWithPostcondition : type_of% @_root_.Std.I
 
 public theorem Std.Iter.step_filterMapM : type_of% @_root_.Std.Iter.step_filterMapM := by
   intro α β inst it m n γ f mon att law lift
-  letI : MonadLift Id n := ⟨pure⟩
-  refine (_root_.Std.IterM.step_filterMapM (it := it.toIterM) (f := f)).trans ?_
-  dsimp only [Iter.step, liftM, monadLift, Id.run]
+  dsimp only [Iter.filterMapM, IterM.filterMapM, IterM.filterMapWithPostcondition,
+    IterM.InternalCombinators.filterMap, FilterMap.instIterator, Iter.step, IterM.step, Iterator.step,
+    Iter.toIterM, monadLift, liftM, Id.run, PostconditionT.attachLift]
   rw [pure_bind]
-  generalize it.toIterM.step.inflate = q
+  generalize Shrink.inflate (Iterator.step { internalState := it.internalState : IterM (α := α) Id β}) = q
   cases q using PlausibleIterStep.casesOn <;> try rfl
   dsimp only [IterM.Step.toPure, IterStep.mapIterator]
   congr 1
-  unfold _root_.Std.IterM.step_filterMapM.match_1 _root_.Std.Iter.step_filterMapM.match_1
+  unfold FilterMap.instIterator.match_1 _root_.Std.Iter.step_filterMapM.match_1
   rfl
 
 public theorem Std.Iter.step_map : type_of% @_root_.Std.Iter.step_map := by
@@ -144,7 +149,16 @@ public theorem Std.Iter.step_filterMap : type_of% @_root_.Std.Iter.step_filterMa
     | dsimp only [IterM.Step.toPure, IterStep.mapIterator]
       split <;> rename_i hx <;> cases hf.symm.trans hx <;> rfl
 
-public theorem Std.Iter.val_step_filter : type_of% @_root_.Std.Iter.val_step_filter := by
+public theorem Std.Iter.step_filter._proof_1 : type_of% @_root_.Std.Iter.step_filter._proof_1 := by
+  intro β f out yes
+  dsimp only [_root_.Std.Iterators.PostconditionT.pure, Pure.pure]
+  rw [ite_eq_left yes]
+public theorem Std.Iter.step_filter._proof_2 : type_of% @_root_.Std.Iter.step_filter._proof_2 := by
+  intro β f out no
+  dsimp only [_root_.Std.Iterators.PostconditionT.pure, Pure.pure]
+  rw [ite_eq_right no]
+
+public def Std.Iter.val_step_filter : type_of% @_root_.Std.Iter.val_step_filter := by
   intro α β _ it f
   change (it.filterMap (fun b => if f b then some b else none)).step.val = _
   rw [_root_.Std.Iter.val_step_filterMap]
@@ -153,7 +167,7 @@ public theorem Std.Iter.val_step_filter : type_of% @_root_.Std.Iter.val_step_fil
   | skip _ => rfl
   | done => rfl
 
-public theorem Std.Iter.step_filter : type_of% @_root_.Std.Iter.step_filter := by
+public def Std.Iter.step_filter : type_of% @_root_.Std.Iter.step_filter := by
   intro α β _ it f
   apply Subtype.ext
   rw [_root_.Std.Iter.val_step_filter]
@@ -190,5 +204,41 @@ public theorem Std.IteratorLoop.wellFounded_of_productive.{w, v, x} :
     · exact Bool.noConfusion (hp hy)
     · exact hs
   · exact InvImage.wf _ Productive.wf
+
+public theorem Std.Iter.IsPlausibleStep.isPlausibleSuccessor_of_skip : type_of% @_root_.Std.Iter.IsPlausibleStep.isPlausibleSuccessor_of_skip := by
+  intro α β inst it' it h
+  exact Std.IterM.isPlausibleSuccessorOf_of_skip h
+
+public theorem Std.Iter.IsPlausibleStep.isPlausibleSuccessor_of_yield : type_of% @_root_.Std.Iter.IsPlausibleStep.isPlausibleSuccessor_of_yield := by
+  intro α β inst it' it out h
+  exact Std.IterM.isPlausibleSuccessorOf_of_yield h
+
+public theorem Std.IterM.TerminationMeasures.Finite.Rel.of_productive : type_of% @_root_.Std.IterM.TerminationMeasures.Finite.Rel.of_productive := by
+  intro α m β inst a b
+  let conv (x : IterM.TerminationMeasures.Productive α m) : IterM.TerminationMeasures.Finite α m := ⟨x.it⟩
+  have lift {x y : IterM.TerminationMeasures.Productive α m} (h : IterM.TerminationMeasures.Productive.Rel x y) :
+      IterM.TerminationMeasures.Finite.Rel (conv x) (conv y) := by
+    induction h with
+    | single edge => exact .single ⟨_, rfl, edge⟩
+    | tail _ edge ih => exact .tail ih ⟨_, rfl, edge⟩
+  exact lift
+public theorem Std.Iter.isPlausibleSuccessorOf_iff_exists : type_of% @_root_.Std.Iter.isPlausibleSuccessorOf_iff_exists := by
+  intro α β inst it' it
+  have succMap {A B : Type _} (f : A → B) (s : IterStep A β) :
+      (s.mapIterator f).successor = s.successor.map f := by cases s <;> rfl
+  have cancel (s : IterStep (IterM (α := α) Id β) β) :
+      (s.mapIterator IterM.toIter).mapIterator Iter.toIterM = s := by cases s <;> rfl
+  constructor
+  · rintro ⟨s, hs, hp⟩
+    refine ⟨s.mapIterator IterM.toIter, (succMap _ _).trans (congrArg (Option.map IterM.toIter) hs), ?_⟩
+    change it.toIterM.IsPlausibleStep _
+    exact (cancel s).symm ▸ hp
+  · rintro ⟨s, hs, hp⟩
+    exact ⟨s.mapIterator Iter.toIterM, (succMap _ _).trans (congrArg (Option.map Iter.toIterM) hs), hp⟩
+
+public theorem Std.IterM.DefaultConsumers.forIn'.wf._unary._proof_1 :
+    type_of% @_root_.Std.IterM.DefaultConsumers.forIn'.wf._unary._proof_1 := by
+  intro m α β iter γ Pl wf P
+  exact InvImage.wf _ (IteratorLoop.WithWF.instWellFoundedRelation α m Pl wf).wf
 
 end OmegaChecks.InitPort.Alternatives

@@ -234,9 +234,17 @@ unsafe def main (args : List String) : IO Unit := do
     -- Initialize just the consumer's imports. Its own functions still run from packaged IR.
     IO.FS.writeFile (dir / "PairImports.lean") imports
     discard <| IO.Process.run {
-      cmd := "lean", args := #["-c", "PairImports.c", "PairImports.lean"]
+      cmd := "lean", args := #["-c", "PairImports.c", "-o", "PairImports.olean", "PairImports.lean"]
       cwd := dir, env := compilerEnv }
-    let objects := (← (lib / ".." / "native").walkDir).filter (·.extension == some "o")
+    -- A generated object already contains its module's native adapter.
+    let (header, _) ← readModuleData (dir / "PairImports.olean")
+    searchPathRef.set [lib]
+    let objects ← withImportModules header.imports {} fun env =>
+      env.allImportedModuleNames.mapM fun owner => do
+        let obj := modToFilePath (lib / ".." / "native" / "generated") owner "o"
+        unless ← obj.pathExists do
+          throw <| IO.userError s!"missing native object for {owner}: {obj}"
+        return obj
     let plugin := dir / "PairImports.so"
     discard <| IO.Process.run {
       cmd := "leanc", cwd := dir

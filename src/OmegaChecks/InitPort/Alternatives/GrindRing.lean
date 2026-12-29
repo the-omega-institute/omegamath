@@ -3,14 +3,121 @@ public import OmegaChecks.InitPort.Alternatives.GrindSemiringAdapter
 import all Init.Grind.Ring.CommSemiringAdapter
 import all Init.Grind.Ring.CommSolver
 import all Init.Grind.Ring.Envelope
+import all Init.GrindInstances.Ring.Fin
 
 /-! Constructive proofs for the polynomial normalizer and its ring certificates. -/
 
 open Lean.Grind Lean.Grind.CommRing
 namespace OmegaChecks.InitPort.Alternatives
 
+public theorem Lean.Grind.Ring.intCast_eq_ofNat_of_nonneg :
+    type_of% @_root_.Lean.Grind.Ring.intCast_eq_ofNat_of_nonneg := by
+  intro α ring x h
+  cases x with
+  | ofNat n => exact Ring.intCast_ofNat n
+  | negSucc n => exact False.elim (Bool.noConfusion h)
+
+public theorem Lean.Grind.Ring.intCast_eq_ofNat_of_nonpos :
+    type_of% @_root_.Lean.Grind.Ring.intCast_eq_ofNat_of_nonpos := by
+  intro α ring x h
+  cases x with
+  | ofNat n =>
+    cases n with
+    | zero => exact (Ring.intCast_ofNat 0).trans (_root_.Lean.Grind.AddCommGroup.neg_zero).symm
+    | succ n => exact False.elim (Bool.noConfusion h)
+  | negSucc n => exact (Ring.intCast_neg ((n+1 : Nat) : Int)).trans (congrArg Neg.neg (Ring.intCast_ofNat (n+1)))
+
+public theorem Lean.Grind.Ring.neg_mul :
+    type_of% @_root_.Lean.Grind.Ring.neg_mul := by
+  intro α ring a b
+  apply (_root_.Lean.Grind.AddCommGroup.add_left_inj (a * b)).mp
+  exact (Semiring.right_distrib (-a) a b).symm.trans
+    ((congrArg (fun x : α => x * b) (Ring.neg_add_cancel a)).trans
+      ((Semiring.zero_mul b).trans (Ring.neg_add_cancel (a*b)).symm))
+
+public theorem Lean.Grind.Ring.mul_neg :
+    type_of% @_root_.Lean.Grind.Ring.mul_neg := by
+  intro α ring a b
+  apply (_root_.Lean.Grind.AddCommGroup.add_left_inj (a * b)).mp
+  exact (Semiring.left_distrib a (-b) b).symm.trans
+    ((congrArg (fun x : α => a * x) (Ring.neg_add_cancel b)).trans
+      ((Semiring.mul_zero a).trans (Ring.neg_add_cancel (a*b)).symm))
+
+public theorem Lean.Grind.Ring.neg_eq_neg_one_mul :
+    type_of% @_root_.Lean.Grind.Ring.neg_eq_neg_one_mul := by
+  intro α ring a
+  exact ((congrArg Neg.neg (Semiring.one_mul a)).symm.trans (_root_.Lean.Grind.Ring.neg_mul 1 a).symm)
+
+public theorem Lean.Grind.Ring.neg_eq_mul_neg_one :
+    type_of% @_root_.Lean.Grind.Ring.neg_eq_mul_neg_one := by
+  intro α ring a
+  exact ((congrArg Neg.neg (Semiring.mul_one a)).symm.trans (_root_.Lean.Grind.Ring.mul_neg a 1).symm)
+
+section
+attribute [local instance] Semiring.natCast Ring.intCast
+
+public theorem Lean.Grind.Ring.intCast_nat_sub :
+    type_of% @_root_.Lean.Grind.Ring.intCast_nat_sub := by
+  intro α ring x y h
+  apply (_root_.Lean.Grind.AddCommGroup.add_left_inj (y : α)).mp
+  exact (congrArg (fun z : α => z + (y : α)) (Ring.intCast_natCast (x-y))).trans
+    ((Semiring.natCast_add (x-y) y).symm.trans
+      ((congrArg (fun n : Nat => (n : α)) (Nat.sub_add_cancel h)).trans
+        _root_.Lean.Grind.AddCommGroup.sub_add_cancel.symm))
+
+public theorem Lean.Grind.Ring.intCast_add :
+    type_of% @_root_.Lean.Grind.Ring.intCast_add := by
+  intro α ring x y
+  have sumSub (m i : Nat) : ((m + i : Nat) : α) - (m : α) = (i : α) :=
+    (congrArg (fun a : α => a - (m : α)) ((Semiring.natCast_add m i).trans (Semiring.add_comm ..))).trans
+      _root_.Lean.Grind.AddCommGroup.add_sub_cancel
+  have subCast (m n : Nat) : Int.cast (Int.subNatNat m n) = (m : α) - (n : α) := by
+    apply Int.subNatNat_elim m n (fun m n z => Int.cast z = (m : α) - (n : α))
+    · intro i m
+      exact (Ring.intCast_natCast i).trans (sumSub m i).symm
+    · intro i m
+      change (Int.cast (-((i+1 : Nat) : Int)) : α) = (m : α) - ((m + i + 1 : Nat) : α)
+      rw [Nat.add_assoc, Ring.intCast_neg, Ring.intCast_natCast]
+      exact (congrArg Neg.neg (sumSub m (i+1)).symm).trans (_root_.Lean.Grind.AddCommGroup.neg_sub ..)
+  have mixed (m n : Nat) :
+      (Int.cast (Int.ofNat m + Int.negSucc n) : α) = Int.cast (Int.ofNat m) + Int.cast (Int.negSucc n) := by
+    change Int.cast (Int.subNatNat m (n+1)) = Int.cast (↑m) + Int.cast (-((n+1 : Nat) : Int))
+    rw [Ring.intCast_natCast, Ring.intCast_neg, Ring.intCast_natCast]
+    exact (subCast m (n+1)).trans (Ring.sub_eq_add_neg ..)
+  cases x with
+  | ofNat m =>
+    cases y with
+    | ofNat n =>
+      exact (Ring.intCast_nat_add (α := α) (x := m) (y := n)).trans
+        (congr (congrArg HAdd.hAdd (Ring.intCast_natCast m).symm) (Ring.intCast_natCast n).symm)
+    | negSucc n => exact mixed m n
+  | negSucc m =>
+    cases y with
+    | ofNat n =>
+      exact (congrArg (fun z : Int => (Int.cast z : α)) (Int.add_comm ..)).trans
+        ((mixed n m).trans (Semiring.add_comm ..))
+    | negSucc n =>
+      change (Int.cast (-((m+1 : Nat) : Int) + -((n+1 : Nat) : Int)) : α) =
+        Int.cast (-((m+1 : Nat) : Int)) + Int.cast (-((n+1 : Nat) : Int))
+      rw [← Int.neg_add, Ring.intCast_neg, Ring.intCast_nat_add, _root_.Lean.Grind.AddCommGroup.neg_add,
+        Ring.intCast_neg, Ring.intCast_neg, Ring.intCast_natCast, Ring.intCast_natCast]
+
+public theorem Lean.Grind.Ring.neg_ofNat_sub :
+    type_of% @_root_.Lean.Grind.Ring.neg_ofNat_sub := by
+  intro α ring x y h
+  exact (congrArg Neg.neg (_root_.Lean.Grind.Ring.ofNat_sub h)).trans (_root_.Lean.Grind.AddCommGroup.neg_sub ..)
+
+end
+
 private theorem smallerTail (p : Power) (m : Mon) : sizeOf m < sizeOf (Mon.mult p m) :=
   Nat.lt_add_of_pos_left (Nat.lt_of_lt_of_le Nat.zero_lt_one (Nat.le_add_right 1 (sizeOf p)))
+
+public theorem Lean.Grind.CommRing.Mon.revlexWF._unary.eq_def :
+    type_of% @_root_.Lean.Grind.CommRing.Mon.revlexWF._unary.eq_def := by
+  rintro ⟨a, b⟩
+  conv => lhs; delta _root_.Lean.Grind.CommRing.Mon.revlexWF._unary
+  rw [WellFounded.fix_eq]
+  cases a <;> cases b <;> rfl
 
 public theorem Lean.Grind.CommRing.Mon.revlexWF._unary._proof_2 :
     type_of% @_root_.Lean.Grind.CommRing.Mon.revlexWF._unary._proof_2 := by
@@ -57,6 +164,37 @@ private theorem matchingPowers {p q : Power} {m n : Mon} {o : Ordering} (x : (p.
   cases hk
   exact congrArg (Mon.mult _) (ih order)
 
+public theorem Lean.Grind.CommRing.eq_of_powerRevlex :
+    type_of% @_root_.Lean.Grind.CommRing.eq_of_powerRevlex := by
+  intro x y eq
+  unfold powerRevlex at eq
+  apply Nat.le_antisymm <;> apply Nat.ge_of_not_lt
+  · intro hy
+    have h : y.blt x = true := Nat.ble_eq_true_of_le hy
+    rw [Bool.cond_pos h] at eq
+    cases hx : x.blt y with
+    | false => rw [Bool.cond_neg hx] at eq; cases eq
+    | true => rw [Bool.cond_pos hx] at eq; cases eq
+  · intro hx
+    have h : x.blt y = true := Nat.ble_eq_true_of_le hx
+    rw [Bool.cond_pos h] at eq
+    cases eq
+
+open AddCommMonoid NatModule Semiring CommSemiring in
+public theorem Lean.Grind.CommRing.Mon.denote_mul : type_of% @_root_.Lean.Grind.CommRing.Mon.denote_mul := by
+  intro α _ ctx m n
+  unfold Mon.mul
+  generalize hugeFuel = fuel
+  fun_induction Mon.mul.go <;> simp [Mon.denote, Mon.denote_concat, one_mul,
+    mul_assoc, mul_left_comm, CommSemiring.mul_comm, *]
+  next h₁ h₂ _ =>
+    have eqOfBlt {a b : Nat} (hab : a.blt b = false) (hba : b.blt a = false) : a = b :=
+      @_root_.Lean.Grind.CommRing.eq_of_powerRevlex a b (by
+        unfold powerRevlex
+        rw [Bool.cond_neg hab, Bool.cond_neg hba])
+    have same := eqOfBlt h₁ h₂
+    simp [Power.denote_eq, pow_add, same]
+
 public theorem Lean.Grind.CommRing.Mon.eq_of_revlexWF : type_of% @_root_.Lean.Grind.CommRing.Mon.eq_of_revlexWF := by
   intro a b
   apply Mon.revlexWF.induct_unfolding (fun m n o => o = .eq → m = n) _ _ _ _ _ _ a b
@@ -91,7 +229,7 @@ public theorem Lean.Grind.IsCharP.intCast_emod : type_of% @_root_.Lean.Grind.IsC
   intro p α ring char x
   have hz : (Int.cast (R := α) (p : Int)) = 0 := (Ring.intCast_natCast ..).trans ((IsCharP.natCast_eq_zero_iff p _).mpr (Nat.mod_self _))
   have h := congrArg (Int.cast (R := α)) (Int.emod_add_mul_ediv x p)
-  rwa [Ring.intCast_add, Ring.intCast_mul, hz, Semiring.zero_mul, Semiring.add_zero] at h
+  rwa [_root_.Lean.Grind.Ring.intCast_add, Ring.intCast_mul, hz, Semiring.zero_mul, Semiring.add_zero] at h
 
 public theorem Lean.Grind.IsCharP.intCast_eq_zero_iff : type_of% @_root_.Lean.Grind.IsCharP.intCast_eq_zero_iff := by
   intro p α ring char x
@@ -174,8 +312,7 @@ attribute [local instance] Ring.intCast
 public theorem Lean.Grind.CommRing.Poly.denote_insertC :
     type_of% @_root_.Lean.Grind.CommRing.Poly.denote_insertC := by
   intro α c ring char ctx k m p
-  rw [Poly.insertC.eq_def]
-  dsimp only
+  rw [Poly.insertC.eq_1]
   cases h : (k % (c : Int) == 0) with
   | false =>
     change (Poly.insertC.go m c (k % c) p).denote ctx = _
@@ -208,8 +345,7 @@ private theorem multiplyTerms {α : Type u} [Ring α] (c : Nat) [IsCharP α c]
 public theorem Lean.Grind.CommRing.Poly.denote_mulConstC :
     type_of% @_root_.Lean.Grind.CommRing.Poly.denote_mulConstC := by
   intro α c ring char ctx k p
-  rw [Poly.mulConstC.eq_def]
-  dsimp only
+  rw [Poly.mulConstC.eq_1]
   cases zero : (k % (c : Int) == 0) with
   | true =>
     change Int.cast (R := α) 0 = _
@@ -651,13 +787,13 @@ public theorem Lean.Grind.no_int_zero_divisors :
   | ofNat n =>
     change (↑n : Int) • a = 0 at zero
     rw [IntModule.zsmul_natCast_eq_nsmul] at zero
-    exact NoNatZeroDivisors.eq_zero_of_mul_eq_zero (fun eq => nonzero (congrArg Int.ofNat eq)) zero
+    exact _root_.Lean.Grind.NoNatZeroDivisors.eq_zero_of_mul_eq_zero (fun eq => nonzero (congrArg Int.ofNat eq)) zero
   | negSucc n =>
     change -(↑(n+1) : Int) • a = 0 at zero
     rw [IntModule.neg_zsmul] at zero
     have h := congrArg Neg.neg zero
     rw [AddCommGroup.neg_neg, AddCommGroup.neg_zero, IntModule.zsmul_natCast_eq_nsmul] at h
-    exact NoNatZeroDivisors.eq_zero_of_mul_eq_zero (Nat.succ_ne_zero n) h
+    exact _root_.Lean.Grind.NoNatZeroDivisors.eq_zero_of_mul_eq_zero (Nat.succ_ne_zero n) h
 
 public theorem Lean.Grind.OrderedAdd.zsmul_nonpos :
     type_of% @_root_.Lean.Grind.OrderedAdd.zsmul_nonpos := by
@@ -894,5 +1030,18 @@ public theorem Lean.Grind.OrderedAdd.zsmul_neg_iff :
   have pos := OrderedAdd.zsmul_pos_iff k (OrderedAdd.neg_pos_iff.mpr h)
   rw [IntModule.zsmul_neg] at pos
   exact OrderedAdd.neg_pos_iff.symm.trans pos
+
+open _root_.Fin.NatCast _root_.Fin.IntCast in
+public theorem Lean.Grind.Fin.intCast_neg : type_of% @_root_.Lean.Grind.Fin.intCast_neg := by
+  intro n _ i
+  cases i with
+  | ofNat k =>
+    cases k with
+    | zero =>
+      apply _root_.Fin.ext
+      change 0 % n = (n - 0 % n) % n
+      rw [Nat.zero_mod, Nat.sub_zero, Nat.mod_self]
+    | succ k => rfl
+  | negSucc k => exact (_root_.Lean.Grind.Fin.neg_neg (_root_.Fin.ofNat n (k+1))).symm
 
 end OmegaChecks.InitPort.Alternatives

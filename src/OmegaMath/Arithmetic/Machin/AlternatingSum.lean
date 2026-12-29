@@ -36,11 +36,11 @@ def partialSum (t : Nat → FiniteRatio) (M : Nat) : FiniteRatio :=
 
 /-- The smaller of the sums of `M` and of `M + 1` terms. -/
 def lowerSum (t : Nat → FiniteRatio) (M : Nat) : FiniteRatio :=
-  min (partialSum t M) (partialSum t M.succ)
+  FiniteRatio.min (partialSum t M) (partialSum t M.succ)
 
 /-- The larger of the sums of `M` and of `M + 1` terms. -/
 def upperSum (t : Nat → FiniteRatio) (M : Nat) : FiniteRatio :=
-  max (partialSum t M) (partialSum t M.succ)
+  FiniteRatio.max (partialSum t M) (partialSum t M.succ)
 
 /-- The interval with endpoints `p · lowerSum s M - q · upperSum t M` and
 `p · upperSum s M - q · lowerSum t M`. -/

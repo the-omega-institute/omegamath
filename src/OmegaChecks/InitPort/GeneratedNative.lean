@@ -1,8 +1,11 @@
 module
 import all Lean.Environment
+import all Lean.Compiler.MetaAttr
 import all Lean.Structure
 import OmegaChecks.InitCompiler.Layout
 meta import OmegaChecks.InitCompiler.Layout
+import OmegaChecks.InitCompiler.NaturalBootstrap
+meta import OmegaChecks.InitCompiler.NaturalBootstrap
 import OmegaChecks.InitCompiler.StructuralEquations
 meta import OmegaChecks.InitCompiler.StructuralEquations
 import all Lean.OriginalConstKind
@@ -28,25 +31,6 @@ meta import OmegaChecks.InitPort.UnsafeRuntime
 open Lean Compiler LCNF OmegaChecks.InitPort.NativeState
 
 namespace GeneratedNative
-
-/-- A pinned partial definition has a safe opaque face and a separate compiler-only recursion.
-Keep its original fallback in the kernel and translate the executable code on the strict types. -/
-private def pinnedPartialCode? (source : Environment) (ci : ConstantInfo) : Option DefinitionVal := do
-  let .opaqueInfo dst := ci | none
-  let sourceName := InitKernelPort.originalName dst.name
-  guard (sourceName.getRoot != `Omega && InitKernelPort.portName sourceName == dst.name &&
-    !isExtern source sourceName && (Compiler.getImplementedBy? source sourceName).isNone)
-  let some (.opaqueInfo src) := source.find? sourceName | none
-  let recName := Compiler.mkUnsafeRecName src.name
-  let some (.defnInfo d) := source.find? recName | none
-  let translate := InitKernelPort.translate InitKernelPort.portName
-  guard (source.getModuleIdxFor? recName == source.getModuleIdxFor? sourceName &&
-    !src.isUnsafe && !dst.isUnsafe && d.safety == DefinitionSafety.partial && d.all == [recName] &&
-    src.levelParams == dst.levelParams && d.levelParams == dst.levelParams &&
-    translate src.type == dst.type && translate d.type == dst.type && translate src.value == dst.value)
-  let name := Compiler.mkUnsafeRecName dst.name
-  let value := (translate d.value).replace fun e => if e.isConstOf name then some (.const dst.name e.constLevels!) else none
-  return {d with name, all := [name], type := dst.type, value, safety := .safe}
 
 private def pinnedRecursion? (source : Environment) (strictName : Name) : Option DefinitionVal := do
   let recName := Compiler.mkUnsafeRecName (InitKernelPort.originalName strictName)
@@ -134,14 +118,7 @@ unfolding directly from the axiom-free strict fixpoint equation. -/
 private def compileFix (source strict : Environment) (n eqName : Name) : CoreM Unit := do
   let some (.defnInfo d) := strict.find? n | throwError "missing fixpoint {n}"
   let some (.thmInfo _) := strict.find? eqName | return
-  let levels := d.levelParams.map Level.param
-  let body ← withEnv strict <| Meta.MetaM.run' <| Meta.forallTelescope d.type fun args _ => do
-    let proof := mkAppN (mkConst eqName levels) args
-    let .ok eq := Kernel.check strict (← getLCtx) proof | throwError "invalid fixpoint equation"
-    let some (_, lhs, rhs) := eq.eq? | throwError "expected a fixpoint equation"
-    unless Kernel.isDefEqGuarded strict (← getLCtx) lhs (mkAppN (mkConst n levels) args) do
-      throwError "unexpected left-hand side of {eqName}"
-    Meta.mkLambdaFVars args rhs
+  let body ← withEnv strict <| Meta.MetaM.run' <| OmegaChecks.InitCompiler.fixpointBody strict d eqName
   let name := Compiler.mkUnsafeRecName n
   compileEquation source n {d with name, all := [name], value := body, safety := .safe}
 
@@ -407,6 +384,7 @@ private def emitOwner (env : Environment) (owner : Name) (imports : Array Import
   let kernel := env.toKernelEnv
   let cenv := Environment.ofKernelEnv {kernel with header.imports := imports, header.isModule := true}
   let cenv := (externAttr.ext.setState cenv (externAttr.ext.getState env)).setModulePackage env.getModulePackage?
+  let cenv := (metaExt.getState env).foldl markMeta cenv
   IO.FS.createDirAll out.parent.get!
   IO.FS.writeFile out (← (emitC owner).toIO' ctx {env := cenv})
 
@@ -420,6 +398,9 @@ private unsafe def install (source publicSource : Environment) (lib out : System
   let part := parts[2]!
   let oldNative := NameSet.ofList ((impureSigExt.getModuleEntries env idx).map (·.name)).toList
   let onlyLayouts := onlyLayouts || (!mixed && !oldNative.isEmpty)
+  let frontend := if owner == `OmegaInit.Tactics then
+    NameSet.ofList (declMetaExt.getModuleEntries env idx (level := .private)).toList else {}
+  let mut physical := #[]
   let mut groups := #[]
   let mut locals := #[]
   let mut candidates := #[]
@@ -432,6 +413,14 @@ private unsafe def install (source publicSource : Environment) (lib out : System
   let floatArray := owner == `OmegaInit.Data.FloatArray.Basic && !unaryNat &&
     (OmegaChecks.InitPort.FloatArrayNative.boxed env || (monoTypeExt.find? env `Omega.FloatArray).isNone)
   for ci in part.constants do
+    if !onlyLayouts && !oldNative.contains ci.name && owner == `OmegaInit.Prelude &&
+        [`Eq.ndrec, `Nat.pred].contains ci.name then
+      let some (.defnInfo original) := source.find? ci.name | throw <| IO.userError s!"missing physical {ci.name}"
+      unless ci.levelParams == original.levelParams && ci.type.equal original.type &&
+          (ci.value?).any (·.equal original.value) && (getSigCore? source impureSigExt ci.name).isSome do
+        throw <| IO.userError s!"incorrect physical runtime declaration {ci.name}"
+      physical := physical.push ci.name
+      continue
     if !onlyLayouts && !unaryNat && !oldNative.contains ci.name &&
         (!ci.isUnsafe || OmegaChecks.InitPort.UnsafeRuntime.isOriginal ci true) && !ci.isPartial &&
         OmegaChecks.InitPort.WordNative.supported source owner (InitKernelPort.originalName ci.name) floatArray then
@@ -453,7 +442,7 @@ private unsafe def install (source publicSource : Environment) (lib out : System
         locals := locals ++ family
     | .opaqueInfo dst =>
       if !onlyLayouts && !oldNative.contains ci.name then
-        if let some d := pinnedPartialCode? source ci then
+        if let some d := OmegaChecks.InitCompiler.pinnedPartialCode? source ci then
           candidates := candidates.push ci.name
           partialCode := partialCode.insert ci.name d
         else
@@ -466,9 +455,16 @@ private unsafe def install (source publicSource : Environment) (lib out : System
                 candidates := candidates.push ci.name
     | .defnInfo d =>
       if onlyLayouts || oldNative.contains d.name || ci.isPartial then continue
+      -- The interpreter owns this pinned frontend IR. Recompiling the copied
+      -- kernel term would overwrite it and export the same symbol as libInit.
+      if frontend.contains d.name && (IR.findEnvDecl env d.name).isSome then continue
       if ci.isUnsafe && !OmegaChecks.InitPort.UnsafeImplementation.isImplementation ci && !OmegaChecks.InitPort.ArraySafety.isOriginal ci true &&
           !OmegaChecks.InitPort.EffectRun.isOriginal ci true && !OmegaChecks.InitPort.PointerComparison.isOriginal ci true then continue
       let upstream := InitKernelPort.originalName d.name
+      -- An IR entry also registers the declaration's owner on ordinary server imports.
+      -- Respect the pinned compiler's inlining of private field projections and eliminators.
+      if isPrivateName d.name && (isNoConfusion env d.name || (env.getProjectionFnInfo? d.name).isSome) &&
+          (IR.findEnvDecl source upstream).isNone then continue
       if unaryNat && largeWordSizes.contains upstream then continue
       if (isExtern source upstream || (getImplementedBy? source upstream).isSome) && !arrayDefinition upstream then continue
       candidates := candidates.push d.name
@@ -484,6 +480,8 @@ private unsafe def install (source publicSource : Environment) (lib out : System
       let some info := getStructureInfo? env n | throw <| IO.userError "missing thunk structure fields"
       context := structureExt.addEntry context info
     let upstream := InitKernelPort.originalName n
+    if isMarkedMeta source upstream || isMarkedMeta env n then
+      context := markMeta context n
     let macroMatchers := [`Lean.expandMacros.match_1, `Lean.Syntax.setTailInfo.match_1, `Lean.Syntax.structEq._sparseCasesOn_2]
     if owner == `OmegaInit.Meta.Defs && (privateToUserName? upstream).any macroMatchers.contains then
       if let some (.defnInfo original) := source.find? upstream then
@@ -499,7 +497,12 @@ private unsafe def install (source publicSource : Environment) (lib out : System
     if let some proj := env.getProjectionFnInfo? n then
       context := addProjectionFnInfo context n proj.ctorName proj.numParams proj.i proj.fromClass
   let ctx : Core.Context := {fileName := "<generated native Init>", fileMap := default, options := Elab.async.set {} false}
-  let (_, st) ← (compileOwner source partialCode groups words order).toIO ctx {env := context}
+  let compile : CoreM Unit := do
+    if !physical.isEmpty then
+      let some upstream := source.getModuleIdx? `Init.Prelude | throwError "missing physical runtime owner"
+      OmegaChecks.InitCompiler.installPhysicalCode source upstream physical
+    compileOwner source partialCode groups words order
+  let (_, st) ← compile.toIO ctx {env := context}
   if onlyLayouts then
     writeCode lib owner st.env layouts
   else
@@ -519,9 +522,43 @@ private unsafe def install (source publicSource : Environment) (lib out : System
       let [before, after] := parts | throw <| IO.userError s!"missing runtime initializer {init}"
       IO.FS.writeFile file <| before ++ s!"extern lean_obj_res {upstreamInit}(uint8_t);\n" ++ decl ++
         s!"\nlean_obj_res upstream = {upstreamInit}(builtin);\nif (lean_io_result_is_error(upstream)) return upstream;\nlean_dec_ref(upstream);\n" ++ after
-    unless words.isEmpty do
-      IO.FS.withFile file .append fun h => do
-        for n in words do h.putStr (← OmegaChecks.InitPort.WordNative.wrapper source st.env n)
+    IO.FS.withFile file .append fun h => do
+      for n in words do h.putStr (← OmegaChecks.InitPort.WordNative.wrapper source st.env n)
+      -- Seed C calls these symbols from the external foundation runtime. The standalone
+      -- product supplies each wrapper in its owning native object.
+      let sourcePrimitives := match owner with
+        | `OmegaInit.Prelude => #[`Omega.mixHash, `Omega.Lean.Syntax.getHeadInfo?, `Omega.Lean.Syntax.getTailPos?,
+            `Omega.Lean.TSyntaxArray.mk, `Omega.Lean.TSyntaxArray.raw,
+            `Omega.Lean.TSyntaxArray.mkImpl, `Omega.Lean.TSyntaxArray.rawImpl]
+        | `OmegaInit.System.Platform => #[`Omega.System.Platform.getIsWindows, `Omega.System.Platform.getIsOSX,
+            `Omega.System.Platform.getIsLinux, `Omega.System.Platform.getIsEmscripten, `Omega.System.Platform.getTarget,
+            `Omega.System.Platform.Internal.getHardwareConcurrency]
+        | `OmegaInit.Util => #[`Omega.ptrAddrUnsafe]
+        | `OmegaInit.Meta.Defs =>
+          (#[`Omega.Lean.version.getMajor, `Omega.Lean.version.getMinor, `Omega.Lean.version.getPatch].map
+            (mkPrivateNameCore owner)) ++
+          #[`Omega.Lean.getGithash, `Omega.Lean.version.getIsRelease, `Omega.Lean.version.getSpecialDesc,
+            `Omega.Lean.Internal.isStage0, `Omega.Lean.Internal.hasLLVMBackend]
+        | `OmegaInit.Data.Nat.PowMod => #[`Omega.Nat.powMod]
+        | `OmegaInit.ShareCommon => #[`Omega.ShareCommon.shareCommon']
+        | `OmegaInit.Dynamic => OmegaChecks.InitPort.DynamicValue.operations.toArray.map fun op =>
+            InitKernelPort.portName (OmegaChecks.InitPort.DynamicValue.implementation op)
+        | `OmegaInit.Data.Array.Set => #[`Omega.Array.set, `Omega.Array.set!]
+        | `OmegaInit.Data.Array.Basic => #[`Omega.Array.swap, `Omega.Array.ugetBorrowed]
+        | `OmegaInit.Data.Array.BasicAux => #[`Omega.Array.mapMonoM, `Omega.Array.mapMono]
+        | `OmegaInit.Data.FloatArray.Basic => OmegaChecks.InitPort.FloatArrayNative.operations.toArray.map (`Omega ++ ·)
+        | `OmegaInit.Data.Float.Float => #[`Omega.Float.toString]
+        | `OmegaInit.Data.ByteArray.Basic => #[`Omega.ByteArray.copySlice, `Omega.ByteArray.get!,
+            `Omega.ByteArray.markLinear, `Omega.ByteArray.propagateMark, `Omega.ByteArray.set!]
+        | _ => #[]
+      for n in sourcePrimitives do
+        if oldNative.contains n && isExtern env n then
+          h.putStr (← OmegaChecks.InitPort.WordNative.wrapper source env n)
+      -- The platform-width symbol is used during initialization.
+      let width := `Omega.System.Platform.getNumBits
+      if owner == `OmegaInit.Prelude && oldNative.contains width then
+        if let some (.extern _ _ _ ⟨[.standard `all "omega_word_System_Platform_getNumBits"]⟩) := IR.findEnvDecl env width then
+          h.putStr (← OmegaChecks.InitPort.WordNative.wrapper source env width)
     let computable := NameSet.ofList <| part.constants.toList.filterMap fun ci =>
       if !ci.isUnsafe && !ci.isPartial && isNoncomputable env ci.name &&
           (IR.findEnvDecl st.env ci.name).isSome && (getSigCore? st.env impureSigExt ci.name).isSome then

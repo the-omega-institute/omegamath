@@ -1,0 +1,689 @@
+/-
+Copyright (c) 2025 Amazon.com, Inc. or its affiliates. All Rights Reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Leonardo de Moura
+-/
+module
+prelude
+public import OmegaInit.Data.Int.Basic
+public import OmegaInit.Data.RArray
+import OmegaInit.Data.Int.Lemmas
+import OmegaInit.Data.Option.Basic
+import OmegaInit.Data.Int.Order
+public import OmegaInit.Data.Int.Gcd
+import all OmegaInit.Data.Int.Gcd
+public import OmegaInit.Data.Bool
+import OmegaInit.Data.Int.LemmasAux
+import all OmegaInit.Data.Nat.Bitwise.Basic
+public import OmegaInit.Data.Int.DivMod.Basic
+
+port_definition Int.Internal.Linear.Var
+port_definition Int.Internal.Linear.Context
+port_definition Int.Internal.Linear.Var.denote with_native_code
+port_inductive Int.Internal.Linear.Expr
+port_inductive Int.Internal.Linear.Poly
+port_constructor_eliminators Int.Internal.Linear.Expr, Int.Internal.Linear.Poly
+
+port_definition Int.Internal.Linear.hugeFuel with_native_code
+port_definition Int.Internal.Linear.Poly.beq'
+open Omega.Int.Internal.Linear in
+port_structural_code Int.Internal.Linear.Poly.beq' on_arg 1 using
+  fun p q => Poly.casesOn (motive := fun _ => Bool) p
+    (fun k => Poly.casesOn (motive := fun _ => Bool) q (fun j => Omega.Int.beq' k j) (fun _ _ _ => Bool.false))
+    (fun k x tail => Poly.casesOn (motive := fun _ => Bool) q (fun _ => Bool.false)
+      (fun j y rest => Bool.and (Omega.Int.beq' k j) (Bool.and (Nat.beq x y) (Poly.beq' tail rest))))
+port_definition Int.Internal.Linear.Poly.denote'.go
+port_definition Int.Internal.Linear.Poly.denote'
+port_definition Int.Internal.Linear.Poly.addConst_k
+port_proof Int.Internal.Linear.sub_fold by_reflexivity
+port_proof Int.Internal.Linear.neg_fold by_reflexivity
+
+port_definition Int.Internal.Linear.Expr.below
+port_definition Int.Internal.Linear.Expr.brecOn.go
+port_definition Int.Internal.Linear.Expr.brecOn
+port_definition Int.Internal.Linear.Expr.denote.match_1
+port_definition Int.Internal.Linear.Expr.denote._f
+port_definition Int.Internal.Linear.Expr.denote
+port_structural_code Int.Internal.Linear.Expr.denote on_arg 2
+port_definition Int.Internal.Linear.Poly.below
+port_definition Int.Internal.Linear.Poly.brecOn.go
+port_definition Int.Internal.Linear.Poly.brecOn
+port_definition Int.Internal.Linear.Poly.denote.match_1
+port_definition Int.Internal.Linear.Poly.denote._f
+port_definition Int.Internal.Linear.Poly.denote
+port_structural_code Int.Internal.Linear.Poly.denote on_arg 2
+port_definition Int.Internal.Linear.Poly.addConst._f
+port_definition Int.Internal.Linear.Poly.addConst
+port_structural_code Int.Internal.Linear.Poly.addConst on_arg 1
+port_definition Int.Internal.Linear.Poly.getConst._f
+port_definition Int.Internal.Linear.Poly.getConst
+port_structural_code Int.Internal.Linear.Poly.getConst on_arg 1
+port_definition Int.Internal.Linear.Poly.coeff.match_1
+port_definition Int.Internal.Linear.Poly.coeff._f
+port_definition Int.Internal.Linear.Poly.coeff
+port_structural_code Int.Internal.Linear.Poly.coeff on_arg 1
+port_definition Int.Internal.Linear.Poly.coeff_k
+port_definition Int.Internal.Linear.Poly.mul_k
+port_definition Int.Internal.Linear.Poly.isUnsatEq_k
+port_definition Int.Internal.Linear.Poly.isUnsatDiseq_k
+port_definition Int.Internal.Linear.Poly.append._f
+port_definition Int.Internal.Linear.Poly.append
+port_structural_code Int.Internal.Linear.Poly.append on_arg 1
+port_definition Int.Internal.Linear.Poly.mul'._f
+port_definition Int.Internal.Linear.Poly.mul'
+port_structural_code Int.Internal.Linear.Poly.mul' on_arg 1
+port_definition Int.Internal.Linear.Poly.mul with_native_code
+port_definition Int.Internal.Linear.Expr.toPoly'.go.match_1
+port_definition Int.Internal.Linear.Expr.toPoly'.go._f
+port_definition Int.Internal.Linear.Expr.toPoly'.go
+port_structural_code Int.Internal.Linear.Expr.toPoly'.go on_arg 1
+port_definition Int.Internal.Linear.Expr.toPoly' with_native_code
+port_definition Int.Internal.Linear.Expr.noConfusionType
+port_definition Int.Internal.Linear.Expr.noConfusion
+port_definition Int.Internal.Linear.Expr.add.noConfusion
+port_proof Int.Internal.Linear.Expr.add.inj
+port_definition Int.Internal.Linear.Expr.sub.noConfusion
+port_proof Int.Internal.Linear.Expr.sub.inj
+port_definition Int.Internal.Linear.Expr.num.noConfusion
+port_proof Int.Internal.Linear.Expr.num.inj
+port_definition Int.Internal.Linear.Expr.var.noConfusion
+port_proof Int.Internal.Linear.Expr.var.inj
+port_definition Int.Internal.Linear.Expr.neg.noConfusion
+port_proof Int.Internal.Linear.Expr.neg.inj
+port_definition Int.Internal.Linear.Expr.mulL.noConfusion
+port_proof Int.Internal.Linear.Expr.mulL.inj
+port_definition Int.Internal.Linear.Expr.mulR.noConfusion
+port_proof Int.Internal.Linear.Expr.mulR.inj
+port_definition Int.Internal.Linear.Poly.noConfusionType
+port_definition Int.Internal.Linear.Poly.noConfusion
+port_definition Int.Internal.Linear.Poly.num.noConfusion
+port_proof Int.Internal.Linear.Poly.num.inj
+port_definition Int.Internal.Linear.Poly.add.noConfusion
+port_proof Int.Internal.Linear.Poly.add.inj
+
+port_definition Int.Internal.Linear.Poly.insert._f
+port_definition Int.Internal.Linear.Poly.insert
+port_structural_code Int.Internal.Linear.Poly.insert on_arg 3
+port_definition Int.Internal.Linear.Poly.norm._f
+port_definition Int.Internal.Linear.Poly.norm
+port_structural_code Int.Internal.Linear.Poly.norm on_arg 1
+port_definition Int.Internal.Linear.Poly.combine'.match_1
+port_definition Int.Internal.Linear.Poly.combine'.match_3
+port_definition Int.Internal.Linear.Poly.combine'._f
+port_definition Int.Internal.Linear.Poly.combine'
+port_structural_code Int.Internal.Linear.Poly.combine' on_arg 1
+port_definition Int.Internal.Linear.Poly.combine with_native_code
+port_definition Int.Internal.Linear.Expr.norm with_native_code
+port_definition Int.Internal.Linear.norm_eq_cert with_native_code
+port_definition Int.Internal.Linear.norm_eq_var_cert with_native_code
+port_definition Int.Internal.Linear.norm_eq_var_const_cert with_native_code
+port_definition Int.Internal.Linear.instBEqPoly.beq._sparseCasesOn_1
+port_definition Int.Internal.Linear.Poly.isUnsatEq.match_1 with_native_code
+port_definition Int.Internal.Linear.Poly.isUnsatEq with_native_code
+port_definition Int.Internal.Linear.Poly.isValidEq with_native_code
+port_definition Int.Internal.Linear.Poly.isUnsatLe with_native_code
+port_definition Int.Internal.Linear.Poly.isValidLe with_native_code
+
+port_definition Int.Internal.Linear.cdiv with_native_code
+port_definition Int.Internal.Linear.cmod with_native_code
+port_definition Int.Internal.Linear.Poly.div._f
+port_definition Int.Internal.Linear.Poly.div
+port_structural_code Int.Internal.Linear.Poly.div on_arg 2
+port_definition Int.Internal.Linear.Poly.divCoeffs._f
+port_definition Int.Internal.Linear.Poly.divCoeffs
+port_structural_code Int.Internal.Linear.Poly.divCoeffs on_arg 2
+port_definition Int.Internal.Linear.Poly.divAll._f
+port_definition Int.Internal.Linear.Poly.divAll
+port_structural_code Int.Internal.Linear.Poly.divAll on_arg 2
+port_definition Int.Internal.Linear.norm_le_coeff_tight_cert with_native_code
+port_definition Int.Internal.Linear.unsatEqDivCoeffCert with_native_code
+
+port_alternative_proof Int.Internal.Linear.Poly.denote'_go_eq_denote from OmegaChecks.InitPort.Alternatives.Integer
+port_alternative_proof Int.Internal.Linear.Poly.denote'_eq_denote from OmegaChecks.InitPort.Alternatives.Integer
+port_alternative_proof Int.Internal.Linear.Poly.mul_k_eq_mul from OmegaChecks.InitPort.Alternatives.Integer
+port_proof Int.Internal.Linear.Poly.denote_addConst by_constructive_casts
+port_proof Int.Internal.Linear.Poly.brecOn.eq by_constructive_casts
+port_proof Int.Internal.Linear.Poly.denote.match_1.congr_eq_1 by_constructive_casts
+port_proof Int.Internal.Linear.Poly.denote.match_1.congr_eq_2 by_constructive_casts
+port_proof Int.Internal.Linear.Poly.insert.eq_def by_constructive_casts
+port_proof Int.Internal.Linear.Poly.insert.induct_unfolding by_constructive_casts
+port_proof Int.Internal.Linear.Poly.denote_insert by_constructive_casts
+port_proof Int.Internal.Linear.Poly.denote_norm by_constructive_casts
+port_proof Int.Internal.Linear.Poly.denote_append by_constructive_casts
+port_proof Int.Internal.Linear.Expr.toPoly'.go.induct by_constructive_casts
+port_proof Int.Internal.Linear.Expr.denote_toPoly'_go by_constructive_casts
+port_proof Int.Internal.Linear.Expr.denote_norm by_constructive_casts
+
+/- Open original types in the pinned module.
+
+Int.not_le_eq, Int.not_ge_eq, Int.not_lt_eq, Int.not_gt_eq identify negated
+integer comparisons with the opposite strict or nonstrict comparison.
+IntegerCancellation in OmegaChecks.InitInventory.OrderedAlgebra proves that
+each law is equivalent to the same pair of identities for Int.NonNeg at
+ofNat n and negSucc n. The proof uses the integer sign of the difference,
+and shifts by one to interconvert the weak and strict comparisons.
+
+The following constructor laws identify two proposition types. Their implication
+forms (inj) above have constructive proofs. The pinned injEq proofs use propext.
+Int.Internal.Linear.Expr.num.injEq Int.Internal.Linear.Expr.var.injEq
+Int.Internal.Linear.Expr.add.injEq Int.Internal.Linear.Expr.sub.injEq
+Int.Internal.Linear.Expr.neg.injEq Int.Internal.Linear.Expr.mulL.injEq
+Int.Internal.Linear.Expr.mulR.injEq Int.Internal.Linear.Poly.num.injEq
+Int.Internal.Linear.Poly.add.injEq
+
+The pinned reflection rules below use propext. IntegerCancellation records
+necessary identities between propositions for each original type. Its eqNormIff
+and eqVarIff prove that norm_eq and norm_eq_var are each equivalent to the single
+law (a = b) = (a - b = 0) for all integers. Its leNormIff gives the corresponding
+law (a ≤ b) = (a - b ≤ 0) for norm_le. The four true/false certificates
+eq_eq_true, eq_eq_false, le_eq_true and le_eq_false are each equivalent to
+identifying all true, respectively false, integer comparisons of their own
+kind with True or False. The reverse implications use certificate soundness
+on arbitrary expressions, and literal comparisons give the forward implications.
+Int.Internal.Linear.norm_eq_var_const also has the full equality-difference
+condition for arbitrary integer literals, proved by IntegerCancellation.eqVarConstIff.
+Int.Internal.Linear.Poly.beq'_eq is equivalent to the two equality types
+for identical and distinct polynomials given by IntegerCancellation.PolynomialEqualityForms.
+IntegerCancellation.polynomialEqualityIff proves both directions.
+Int.Internal.Linear.norm_eq_coeff and Int.Internal.Linear.norm_le_coeff each
+reduce in both directions to the integer comparison with zero after dividing
+the difference of the inputs by an arbitrary exact positive factor.
+IntegerCancellation.scaledEqualityIff and scaledOrderIff prove the equivalences.
+
+Int.Internal.Linear.norm_dvd_gcd is equivalent to the proposition identity
+(g * a ∣ g * b) = (a ∣ b) for every nonzero integer g. For
+Int.Internal.Linear.dvd_eq_false the equivalent condition is
+(a ∣ b) = False whenever a does not divide b. IntegerCancellation.dvdGcdIff
+and noDvdIff give both directions.
+
+Int.Internal.Linear.norm_le_coeff_tight is equivalent to
+(a ≤ b) = (cdiv (a - b) k ≤ 0) for every positive integer k, including
+non-exact quotients. IntegerCancellation.tightOrderIff proves both directions.
+
+The same NegativeEquality condition is necessary and sufficient for
+Int.Internal.Linear.eq_eq_false_of_divCoeff. IntegerCancellation.divCoeffFalseIff
+chooses a divisor strictly greater than the absolute difference of the literals.
+Int.Internal.Linear.eq_eq_false Int.Internal.Linear.eq_eq_true
+Int.Internal.Linear.le_eq_false Int.Internal.Linear.le_eq_true
+-/
+
+port_proof Int.gcd.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+
+port_definition Int.Internal.Linear.Expr._sizeOf_1 keeping_private_names with_pinned_visibility
+port_definition Int.Internal.Linear.Expr._sizeOf_inst keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.Expr.add.sizeOf_spec by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.Expr.brecOn.eq by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.Expr.denote.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.Expr.denote.eq_2 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.Expr.denote.eq_3 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.Expr.denote.eq_4 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.Expr.denote.eq_5 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.Expr.denote.eq_6 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.Expr.denote.eq_7 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.Expr.mulL.sizeOf_spec by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.Expr.mulR.sizeOf_spec by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.Expr.neg.sizeOf_spec by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.Expr.norm.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.Expr.num.sizeOf_spec by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.Expr.sub.sizeOf_spec by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.Expr.toPoly'.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.Expr.toPoly'.go.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.Expr.toPoly'.go.eq_2 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.Expr.toPoly'.go.eq_3 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.Expr.toPoly'.go.eq_4 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.Expr.toPoly'.go.eq_5 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.Expr.toPoly'.go.eq_6 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.Expr.toPoly'.go.eq_7 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.Expr.var.sizeOf_spec by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Int.Internal.Linear.OrOver._f with_native_code keeping_private_names with_pinned_visibility
+port_definition Int.Internal.Linear.OrOver with_native_code keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.OrOver.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.OrOver.eq_2 by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Int.Internal.Linear.OrOver_cases_type._f with_native_code keeping_private_names with_pinned_visibility
+port_definition Int.Internal.Linear.OrOver_cases_type with_native_code keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.OrOver_cases_type.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.OrOver_cases_type.eq_2 by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Int.Internal.Linear.Poly._sizeOf_1 keeping_private_names with_pinned_visibility
+port_definition Int.Internal.Linear.Poly._sizeOf_inst keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.Poly.add.sizeOf_spec by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.Poly.addConst.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.Poly.addConst.eq_2 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.Poly.addConst_k.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.Poly.append.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.Poly.append.eq_2 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.Poly.beq'.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Int.Internal.Linear.Poly.casesOnAdd with_native_code keeping_private_names with_pinned_visibility
+port_definition Int.Internal.Linear.Poly.casesOnNum with_native_code keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.Poly.coeff.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.Poly.coeff.eq_2 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.Poly.coeff_k.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.Poly.combine'.match_1.congr_eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.Poly.combine'.match_1.congr_eq_2 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.Poly.combine'.match_1.congr_eq_3 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.Poly.combine'.match_1.congr_eq_4 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.Poly.combine'.match_3.congr_eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.Poly.combine'.match_3.congr_eq_2 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.Poly.combine.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Int.Internal.Linear.Poly.combine_mul_k' keeping_private_names with_pinned_visibility
+port_definition Int.Internal.Linear.Poly.combine_mul_k keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.Poly.combine_mul_k'.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.Poly.denote'.go.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.Poly.denote.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.Poly.denote.eq_2 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.Poly.div.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.Poly.div.eq_2 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.Poly.divAll.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.Poly.divAll.eq_2 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.Poly.divCoeffs.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.Poly.divCoeffs.eq_2 by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Int.Internal.Linear.Poly.gcdCoeffs.match_1 with_native_code keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.Poly.getConst.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.Poly.getConst.eq_2 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.Poly.insert.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.Poly.insert.eq_2 by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Int.Internal.Linear.Poly.isUnsatDiseq.match_1 with_native_code keeping_private_names with_pinned_visibility
+port_definition Int.Internal.Linear.Poly.isUnsatDiseq with_native_code keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.Poly.isUnsatDiseq_k.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.Poly.isUnsatEq.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.Poly.isUnsatEq_k.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.Poly.isUnsatLe.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.Poly.isValidEq.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.Poly.isValidLe.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Int.Internal.Linear.instBEqPoly.beq._sparseCasesOn_2 with_native_code keeping_private_names with_pinned_visibility
+port_definition Int.Internal.Linear.Poly.leadCoeff.match_1 with_native_code keeping_private_names with_pinned_visibility
+port_definition Int.Internal.Linear.Poly.leadCoeff with_native_code keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.Poly.leadCoeff.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.Poly.mul'.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.Poly.mul'.eq_2 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.Poly.mul.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.Poly.mul_k.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.Poly.norm.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.Poly.norm.eq_2 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.Poly.num.sizeOf_spec by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Int.Internal.Linear.Poly.tail with_native_code keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.Poly.tail.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Int.Internal.Linear.abs with_native_code keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.abs.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.cdiv.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.cmod.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Int.Internal.Linear.cooper_dvd_left_split with_native_code keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.cooper_dvd_left_split.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Int.Internal.Linear.cooper_dvd_left_split_dvd1_cert keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.cooper_dvd_left_split_dvd1_cert.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Int.Internal.Linear.cooper_dvd_left_split_dvd2_cert keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.cooper_dvd_left_split_dvd2_cert.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Int.Internal.Linear.cooper_dvd_left_split_ineq_cert keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.cooper_dvd_left_split_ineq_cert.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Int.Internal.Linear.cooper_dvd_right_split with_native_code keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.cooper_dvd_right_split.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Int.Internal.Linear.cooper_dvd_right_split_dvd1_cert keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.cooper_dvd_right_split_dvd1_cert.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Int.Internal.Linear.cooper_dvd_right_split_dvd2_cert keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.cooper_dvd_right_split_dvd2_cert.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Int.Internal.Linear.cooper_dvd_right_split_ineq_cert keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.cooper_dvd_right_split_ineq_cert.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Int.Internal.Linear.cooper_left_cert with_native_code keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.cooper_left_cert.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Int.Internal.Linear.cooper_left_split with_native_code keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.cooper_left_split.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Int.Internal.Linear.cooper_left_split_dvd_cert keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.cooper_left_split_dvd_cert.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Int.Internal.Linear.cooper_left_split_ineq_cert keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.cooper_left_split_ineq_cert.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Int.Internal.Linear.cooper_right_cert with_native_code keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.cooper_right_cert.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Int.Internal.Linear.cooper_right_split with_native_code keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.cooper_right_split.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Int.Internal.Linear.cooper_right_split_dvd_cert keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.cooper_right_split_dvd_cert.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Int.Internal.Linear.cooper_right_split_ineq_cert keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.cooper_right_split_ineq_cert.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Int.Internal.Linear.cooper_unsat_cert with_native_code keeping_private_names with_pinned_visibility
+port_definition Int.Internal.Linear.diseq_eq_subst_cert keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.diseq_eq_subst_cert.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Int.Internal.Linear.diseq_split_cert keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.diseq_split_cert.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Int.Internal.Linear.dvd_coeff_cert keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.dvd_coeff_cert.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Int.Internal.Linear.dvd_le_tight_cert keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.dvd_le_tight_cert.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Int.Internal.Linear.dvd_neg_le_tight_cert keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.dvd_neg_le_tight_cert.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Int.Internal.Linear.dvd_of_eq_cert keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.dvd_of_eq_cert.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Int.Internal.Linear.dvd_solve_combine_cert keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.dvd_solve_combine_cert.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Int.Internal.Linear.dvd_solve_elim_cert.match_1 with_native_code keeping_private_names with_pinned_visibility
+port_definition Int.Internal.Linear.emod_le_cert with_native_code keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.emod_le_cert.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Int.Internal.Linear.eq_coeff_cert keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.eq_coeff_cert.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Int.Internal.Linear.eq_def'_cert with_native_code keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.eq_def'_cert.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Int.Internal.Linear.eq_def'_norm_cert with_native_code keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.eq_def'_norm_cert.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Int.Internal.Linear.eq_def_cert with_native_code keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.eq_def_cert.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Int.Internal.Linear.eq_def_struct_cert with_native_code keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.eq_def_struct_cert.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Int.Internal.Linear.eq_def_struct_norm_cert with_native_code keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.eq_def_struct_norm_cert.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Int.Internal.Linear.eq_dvd_subst_cert keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.eq_dvd_subst_cert.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Int.Internal.Linear.eq_eq_subst'_cert keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.eq_eq_subst'_cert.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Int.Internal.Linear.eq_eq_subst_cert keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.eq_eq_subst_cert.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Int.Internal.Linear.eq_le_subst_nonneg_cert keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.eq_le_subst_nonneg_cert.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Int.Internal.Linear.eq_le_subst_nonpos_cert keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.eq_le_subst_nonpos_cert.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Int.Internal.Linear.eq_of_core_cert keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.eq_of_core_cert.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Int.Internal.Linear.eq_of_le_ge_cert keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.eq_of_le_ge_cert.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Int.Internal.Linear.eq_unsat_coeff_cert with_native_code keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.eq_unsat_coeff_cert.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Int.Internal.Linear.instBEqExpr.beq._sparseCasesOn_1 with_native_code keeping_private_names with_pinned_visibility
+port_definition Int.Internal.Linear.instBEqExpr.beq._sparseCasesOn_7 with_native_code keeping_private_names with_pinned_visibility
+port_definition Int.Internal.Linear.instBEqExpr.beq._sparseCasesOn_3 with_native_code keeping_private_names with_pinned_visibility
+port_definition Int.Internal.Linear.instBEqExpr.beq._sparseCasesOn_6 with_native_code keeping_private_names with_pinned_visibility
+port_definition Int.Internal.Linear.instBEqExpr.beq._sparseCasesOn_4 with_native_code keeping_private_names with_pinned_visibility
+port_definition Int.Internal.Linear.instBEqExpr.beq._sparseCasesOn_5 with_native_code keeping_private_names with_pinned_visibility
+port_definition Int.Internal.Linear.instBEqExpr.beq._sparseCasesOn_2 with_native_code keeping_private_names with_pinned_visibility
+port_definition Int.Internal.Linear.instBEqExpr.beq.match_1 with_native_code keeping_private_names with_pinned_visibility
+port_definition Int.Internal.Linear.instBEqExpr.beq._f with_native_code keeping_private_names with_pinned_visibility
+port_definition Int.Internal.Linear.instBEqExpr.beq keeping_private_names with_pinned_visibility
+port_structural_code Int.Internal.Linear.instBEqExpr.beq on_arg 1 keeping_private_names
+port_definition Int.Internal.Linear.instBEqExpr with_native_code keeping_private_names with_pinned_visibility
+port_definition Int.Internal.Linear.instBEqPoly.beq.match_1 with_native_code keeping_private_names with_pinned_visibility
+port_definition Int.Internal.Linear.instBEqPoly.beq._f with_native_code keeping_private_names with_pinned_visibility
+port_definition Int.Internal.Linear.instBEqPoly.beq keeping_private_names with_pinned_visibility
+port_structural_code Int.Internal.Linear.instBEqPoly.beq on_arg 1 keeping_private_names
+port_definition Int.Internal.Linear.instBEqPoly with_native_code keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.instBEqPoly.beq.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.instBEqPoly.beq.eq_2 by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Int.Internal.Linear.instInhabitedExpr.default with_native_code keeping_private_names with_pinned_visibility
+port_definition Int.Internal.Linear.instInhabitedExpr with_native_code keeping_private_names with_pinned_visibility
+port_definition Int.Internal.Linear.le_coeff_cert with_native_code keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.le_coeff_cert.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Int.Internal.Linear.le_combine_cert keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.le_combine_cert.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Int.Internal.Linear.le_combine_coeff_cert keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.le_combine_coeff_cert.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Int.Internal.Linear.le_neg_cert keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.le_neg_cert.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Int.Internal.Linear.le_of_le_cert.match_1 with_native_code keeping_private_names with_pinned_visibility
+port_definition Int.Internal.Linear.le_of_le_cert._f with_native_code keeping_private_names with_pinned_visibility
+port_definition Int.Internal.Linear.le_of_le_cert keeping_private_names with_pinned_visibility
+port_structural_code Int.Internal.Linear.le_of_le_cert on_arg 1 keeping_private_names
+port_proof Int.Internal.Linear.le_of_le_cert.match_1.congr_eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.le_of_le_cert.match_1.congr_eq_2 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.le_of_le_cert.match_1.congr_eq_3 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.le_of_le_cert.match_1.congr_eq_4 by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Int.Internal.Linear.le_of_le_diseq_cert keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.le_of_le_diseq_cert.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof Int.Internal.Linear.le_unsat from OmegaChecks.InitPort.Alternatives.GrindLinear by_constructive_rules keeping_private_names
+port_definition Int.Internal.Linear.norm_dvd_gcd_cert keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.norm_dvd_gcd_cert.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.norm_eq_cert.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Int.Internal.Linear.norm_eq_coeff_cert keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.norm_eq_coeff_cert.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.norm_eq_var_cert.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.norm_eq_var_const_cert.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.norm_le_coeff_tight_cert.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Int.Internal.Linear.not_le_norm_expr_cert keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.not_le_norm_expr_cert.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Int.Internal.Linear.not_le_of_le_cert._f with_native_code keeping_private_names with_pinned_visibility
+port_definition Int.Internal.Linear.not_le_of_le_cert keeping_private_names with_pinned_visibility
+port_structural_code Int.Internal.Linear.not_le_of_le_cert on_arg 1 keeping_private_names
+port_definition Int.Internal.Linear.of_var_eq_cert with_native_code keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.of_var_eq_cert.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Int.Internal.Linear.of_var_eq_mul_cert with_native_code keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.of_var_eq_mul_cert.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Int.Internal.Linear.of_var_eq_var_cert with_native_code keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.of_var_eq_var_cert.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.orOver_one by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.unsatEqDivCoeffCert.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Int.Internal.Linear.var_eq_cert keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.var_eq_cert.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+
+
+port_private_declaration Int.Internal.Linear.Poly.isUnsatEq.match_1.splitter._sparseCasesOn_2 by_constructive_rules keeping_private_names
+port_proof Int.Internal.Linear.instBEqPoly.beq._sparseCasesOn_1.else_eq by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration Int.Internal.Linear.Poly.isUnsatEq.match_1.eq_2 by_constructive_rules keeping_private_names
+port_private_declaration Int.Internal.Linear.Poly.isUnsatEq.match_1.splitter by_constructive_rules keeping_private_names
+port_proof Int.Internal.Linear.eq_unsat by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.diseq_norm by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Int.Internal.Linear.dvd_solve_elim_cert keeping_private_names with_pinned_visibility
+port_private_declaration Int.Internal.Linear.Poly.denote_combine_mul_k._simp_1_3 by_constructive_rules keeping_private_names
+port_private_declaration Int.Internal.Linear.Poly.denote_combine_mul_k._simp_1_2 by_constructive_rules keeping_private_names
+port_proof Int.Internal.Linear.Poly.denote_mul by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration Int.Internal.Linear.instBEqPoly.beq.match_1.splitter._sparseCasesOn_3 by_constructive_rules keeping_private_names
+port_private_declaration Int.Internal.Linear.instBEqPoly.beq.match_1.splitter._sparseCasesOn_5 by_constructive_rules keeping_private_names
+port_private_declaration Int.Internal.Linear.instBEqPoly.beq.match_1.splitter by_constructive_rules keeping_private_names
+port_private_declaration Int.Internal.Linear.le_of_le_cert.match_1.splitter by_constructive_rules keeping_private_names
+port_proof Int.Internal.Linear.not_le_of_le_cert.eq_def by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.not_le_of_le_cert.induct_unfolding by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.instBEqPoly.beq_spec_2 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.instBEqPoly.beq_spec_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.instBEqPoly.beq._sparseCasesOn_2.else_eq by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration Int.Internal.Linear.instBEqPoly.beq.match_1.eq_3 by_constructive_rules keeping_private_names
+port_proof Int.Internal.Linear.instBEqPoly.beq.eq_def by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.instBEqPoly.beq.eq_3 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.instBEqPoly.beq_spec_3 by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration Int.Internal.Linear.mul_eq_zero_iff by_constructive_rules keeping_private_names
+port_proof Int.Internal.Linear.norm_eq_coeff' by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration Int.Internal.Linear.gcd by_constructive_rules keeping_private_names
+port_private_declaration Int.Internal.Linear.gcd_dvd_right by_constructive_rules keeping_private_names
+port_private_declaration Int.Internal.Linear.Poly.leadCoeff.match_1.splitter._sparseCasesOn_2 by_constructive_rules keeping_private_names
+port_private_declaration Int.Internal.Linear.Poly.leadCoeff.match_1.eq_2 by_constructive_rules keeping_private_names
+port_proof Int.Internal.Linear.Poly.leadCoeff.eq_2 by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration Int.Internal.Linear.Poly.denote.match_1.splitter by_constructive_rules keeping_private_names
+port_proof Int.Internal.Linear.Poly.addConst.eq_def by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.Poly.addConst.induct_unfolding by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.Poly.addConst_k_eq_addConst by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.not_le_norm_expr by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration Int.Internal.Linear.not_dvd_of_not_mod_zero by_constructive_rules keeping_private_names
+port_definition Int.Internal.Linear.Poly.gcdCoeffs._f keeping_private_names with_pinned_visibility
+port_private_declaration Int.Internal.Linear.gcd_dvd_left by_constructive_rules keeping_private_names
+port_private_declaration Int.Internal.Linear.gcd_dvd_step by_constructive_rules keeping_private_names
+port_private_declaration Int.Internal.Linear.one_emod_eq_one by_constructive_rules keeping_private_names
+port_proof Int.Internal.Linear.Poly.norm.eq_def by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration Int.Internal.Linear.lcm_neg_left by_constructive_rules keeping_private_names
+port_private_declaration Int.Internal.Linear.Poly.combine'.match_3.splitter by_constructive_rules keeping_private_names
+port_proof Int.Internal.Linear.Poly.combine'.eq_def by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration Int.Internal.Linear.Poly.combine'.match_1.splitter by_constructive_rules keeping_private_names
+port_proof Int.Internal.Linear.Poly.combine'.induct_unfolding by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration Int.Internal.Linear.Poly.denote_combine'._simp_1_2 by_constructive_rules keeping_private_names
+port_proof Int.Internal.Linear.Poly.denote_combine' by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.Poly.denote_combine by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration Int.Internal.Linear.gcd_zero by_constructive_rules keeping_private_names
+port_private_declaration Int.Internal.Linear.lcm_neg_right by_constructive_rules keeping_private_names
+port_private_declaration Int.Internal.Linear.ofNat_toNat by_constructive_rules keeping_private_names
+port_private_declaration Int.Internal.Linear.cooper_dvd_left_core.match_1_1 by_constructive_rules keeping_private_names
+port_private_declaration Int.Internal.Linear.orOver_of_p by_constructive_rules keeping_private_names
+port_private_declaration Int.Internal.Linear.orOver_of_exists.match_1_1 by_constructive_rules keeping_private_names
+port_private_declaration Int.Internal.Linear.orOver_of_exists by_constructive_rules keeping_private_names
+port_private_declaration Int.Internal.Linear.ofNat_lt by_constructive_rules keeping_private_names
+port_private_declaration Int.Internal.Linear.lcm_one by_constructive_rules keeping_private_names
+port_proof Int.Internal.Linear.Poly.isValidLe.eq_2 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.Poly.mul_minus_one_getConst_eq by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.cdiv_add_cmod by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration Int.Internal.Linear.div_mul_cancel_of_mod_zero by_constructive_rules keeping_private_names
+port_proof Int.Internal.Linear.Poly.denote_div_eq_of_divCoeffs by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.Poly.divAll.eq_def by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.cooper_right_split_dvd by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.le_norm by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration Int.Internal.Linear.dvd_le_tight'.match_1_1 by_constructive_rules keeping_private_names
+port_proof Int.Internal.Linear.cooper_dvd_right_split_dvd1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration Int.Internal.Linear.contra by_constructive_rules keeping_private_names
+port_proof Int.Internal.Linear.Poly.denote'_add by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration Int.Internal.Linear.denote'_mul_combine_mul_addConst_eq by_constructive_rules keeping_private_names
+port_private_declaration Int.Internal.Linear.denote'_addConst_eq by_constructive_rules keeping_private_names
+port_definition Int.Internal.Linear.cooper_dvd_left_cert keeping_private_names with_pinned_visibility
+port_private_declaration Int.Internal.Linear.mul_dvd_mul_eq by_constructive_rules keeping_private_names
+port_proof Int.Internal.Linear.Expr.eq_of_norm_eq by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.of_not_dvd by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.dvd_coeff by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.cmod_nonpos by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.cmod_gt_of_pos by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration Int.Internal.Linear.mul_add_cmod_le_iff by_constructive_rules keeping_private_names
+port_private_declaration Int.Internal.Linear.eq_of_norm_eq_of_divCoeffs by_constructive_rules keeping_private_names
+port_private_declaration Int.Internal.Linear.cooper_dvd_right_core.match_1_1 by_constructive_rules keeping_private_names
+port_private_declaration Int.Internal.Linear.cast_toNat by_constructive_rules keeping_private_names
+port_alternative_proof Int.Internal.Linear.Poly.coeff_k_eq_coeff from OmegaChecks.InitPort.Alternatives.GrindLinear by_constructive_rules
+port_private_declaration Int.Internal.Linear.mul_le_zero_iff by_constructive_rules keeping_private_names
+port_private_declaration Int.Internal.Linear.norm_le_coeff' by_constructive_rules keeping_private_names
+port_definition Int.Internal.Linear.dvd_elim_cert keeping_private_names with_pinned_visibility
+port_private_declaration Int.Internal.Linear.dvd_gcd_of_dvd by_constructive_rules keeping_private_names
+port_proof Int.Internal.Linear.dvd_elim by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.dvd_solve_elim_cert.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.diseq_split by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.diseq_split_resolve by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration Int.Internal.Linear.eq_dvd_subst'.match_1_1 by_constructive_rules keeping_private_names
+port_private_declaration Int.Internal.Linear.eq_dvd_subst' by_constructive_rules keeping_private_names
+port_alternative_proof Int.Internal.Linear.cmod_eq_zero_iff_emod_eq_zero from OmegaChecks.InitPort.Alternatives.GrindLinear by_constructive_rules
+port_alternative_proof Int.Internal.Linear.cdiv_eq_div_of_divides from OmegaChecks.InitPort.Alternatives.GrindLinear by_constructive_rules
+port_private_declaration Int.Internal.Linear.cooper_unsat'.match_1_1 by_constructive_rules keeping_private_names
+port_private_declaration Int.Internal.Linear.cdiv_le by_constructive_rules keeping_private_names
+port_private_declaration Int.Internal.Linear.cooper_unsat'_helper by_constructive_rules keeping_private_names
+port_private_declaration Int.Internal.Linear.ex_of_dvd.match_1_1 by_constructive_rules keeping_private_names
+port_private_declaration Int.Internal.Linear.ex_of_dvd by_constructive_rules keeping_private_names
+port_private_declaration Int.Internal.Linear.cooper_unsat' by_constructive_rules keeping_private_names
+port_proof Int.Internal.Linear.dvd_norm by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.div_eq by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.diseq_norm_poly by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.OrOver_cases_type.eq_def by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.le_norm_poly by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.le_of_le_cert.eq_def by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof Int.Internal.Linear.norm_le from OmegaChecks.InitPort.Alternatives.GrindLinear by_constructive_rules
+port_proof Int.Internal.Linear.mul_eq_kk by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.eq_of_le_ge by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.mod_eq by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.cooper_dvd_left_split_dvd1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration Int.Internal.Linear.dvd_solve_elim_cert.match_1.splitter._sparseCasesOn_2 by_constructive_rules keeping_private_names
+port_private_declaration Int.Internal.Linear.dvd_solve_elim_cert.match_1.eq_2 by_constructive_rules keeping_private_names
+port_private_declaration Int.Internal.Linear.Expr.denote.match_1.splitter by_constructive_rules keeping_private_names
+port_proof Int.Internal.Linear.Expr.denote.eq_def by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.lcm.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration Int.Internal.Linear.Poly.coeff.match_1.splitter by_constructive_rules keeping_private_names
+port_proof Int.Internal.Linear.Poly.coeff.eq_def by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.eq_def' by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.eq_norm_poly by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.mul_eq_zero_right by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.OrOver.eq_def by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.ediv_emod by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration Int.Internal.Linear.Poly.gcdCoeffs.match_1.splitter by_constructive_rules keeping_private_names
+port_proof Int.Internal.Linear.Poly.getConst.eq_def by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.mul_eq_zero_left by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.le_of_le_cert.induct_unfolding by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.instBEqPoly.beq_spec by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.le_neg by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.Poly.mul'.eq_def by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.of_var_eq_mul by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.Poly.isUnsatEq.eq_2 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.of_var_eq by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.emod_nonneg by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof Int.Internal.Linear.eq_norm_expr from OmegaChecks.InitPort.Alternatives.GrindLinear by_constructive_rules
+port_private_declaration Int.Internal.Linear.Expr.toPoly'.go.match_1.splitter by_constructive_rules keeping_private_names
+port_alternative_proof Int.Internal.Linear.le_norm_expr from OmegaChecks.InitPort.Alternatives.GrindLinear by_constructive_rules
+port_private_declaration Int.Internal.Linear.dvd_le_tight' by_constructive_rules keeping_private_names
+port_alternative_proof Int.Internal.Linear.Poly.denote_div_eq_of_divAll from OmegaChecks.InitPort.Alternatives.GrindLinear by_constructive_rules
+port_proof Int.Internal.Linear.eq_def_norm by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration Int.Internal.Linear.dvd_solve_elim_cert.match_1.splitter by_constructive_rules keeping_private_names
+port_proof Int.Internal.Linear.div_eq' by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.eq_coeff by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.diseq_neg by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.Expr.toPoly'.go.eq_def by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.le_coeff by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.mod_eq' by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.mul_eq_kxk by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.eq_one_mul by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.Poly.denote.eq_def by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.cooper_left_split_dvd by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Int.Internal.Linear.cooper_dvd_right_cert keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.eq_def'_norm by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration Int.Internal.Linear.abs_dvd by_constructive_rules keeping_private_names
+port_proof Int.Internal.Linear.dvd_solve_elim_cert.eq_2 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.eq_def_struct_norm by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.Poly.divCoeffs.eq_def by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration Int.Internal.Linear.eq_neg_addConst_add by_constructive_rules keeping_private_names
+port_proof Int.Internal.Linear.dvd_neg_le_tight by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.Poly.isValidEq.eq_2 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.eq_norm by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration Int.Internal.Linear.eq_add_coeff_insert by_constructive_rules keeping_private_names
+port_proof Int.Internal.Linear.cooper_dvd_left_cert.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.eq_def_struct by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.Poly.div.eq_def by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration Int.Internal.Linear.dvd_of_eq' by_constructive_rules keeping_private_names
+port_proof Int.Internal.Linear.dvd_of_eq by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.dvd_norm_poly by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration Int.Internal.Linear.eq_of_zero_dvd.match_1_1 by_constructive_rules keeping_private_names
+port_proof Int.Internal.Linear.orOver_resolve by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.orOver_cases by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof Int.Internal.Linear.le_of_le_diseq from OmegaChecks.InitPort.Alternatives.GrindLinear by_constructive_rules
+port_proof Int.Internal.Linear.dvd_le_tight by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.eq_of_zero_dvd by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.Poly.isUnsatLe.eq_2 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.Poly.append.eq_def by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.cooper_dvd_right_cert.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.pow_eq by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.eq_def by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.emod_le by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.diseq_coeff by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.mul_eq_kkx by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.cooper_unsat by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.dvd_elim_cert.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.Poly.tail.eq_2 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.of_var_eq_var by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.diseq_unsat by_constructive_rules keeping_private_names with_pinned_visibility
+
+port_alternative_proof Int.Internal.Linear.norm_dvd from OmegaChecks.InitPort.Alternatives.GrindLinear by_constructive_rules
+
+port_definition Int.Internal.Linear.Poly.gcdCoeffs keeping_private_names with_pinned_visibility
+port_structural_code Int.Internal.Linear.Poly.gcdCoeffs on_arg 1 keeping_private_names
+
+port_proof Int.Internal.Linear.Poly.gcd_dvd_const by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Int.Internal.Linear.Poly.isUnsatDvd with_native_code keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.Poly.gcdCoeffs.eq_2 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.Poly.isUnsatDvd.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.Poly.gcdCoeffs.eq_def by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof Int.Internal.Linear.dvd_unsat from OmegaChecks.InitPort.Alternatives.GrindLinear by_constructive_rules
+port_proof Int.Internal.Linear.Poly.gcdCoeffs.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+
+
+port_proof Int.Internal.Linear.instReflBEqPoly by_constructive_rules keeping_private_names with_pinned_visibility
+
+attribute [instance] Omega.Int.Internal.Linear.instInhabitedExpr
+attribute [instance] Omega.Int.Internal.Linear.instBEqExpr
+attribute [instance] Omega.Int.Internal.Linear.instBEqPoly
+attribute [instance] Omega.Int.Internal.Linear.instReflBEqPoly
+
+port_alternative_proof Int.Internal.Linear.eq_unsat_coeff from OmegaChecks.InitPort.Alternatives.GrindLinear by_constructive_rules keeping_private_names
+port_private_declaration Int.Internal.Linear.le_of_le'._proof_1_2 by_constructive_rules keeping_private_names
+port_private_declaration Int.Internal.Linear.le_of_le'._proof_1_3 by_constructive_rules keeping_private_names
+port_proof Int.Internal.Linear.le_of_le' by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.le_of_le by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.natCast_sub by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.not_eq_norm_expr by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration Int.Internal.Linear.not_le_of_le'._proof_1_2 by_constructive_rules keeping_private_names
+port_private_declaration Int.Internal.Linear.not_le_of_le'._proof_1_4 by_constructive_rules keeping_private_names
+port_private_declaration Int.Internal.Linear.not_le_of_le'._proof_1_3 by_constructive_rules keeping_private_names
+port_proof Int.Internal.Linear.not_le_of_le' by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.not_le_of_le by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.var_eq by_constructive_rules keeping_private_names with_pinned_visibility
+
+port_direct_simp_rules
+
+port_defeq_tags
+
+port_grind_pattern Int.Internal.Linear.Expr.num.sizeOf_spec
+port_grind_pattern Int.Internal.Linear.Expr.var.sizeOf_spec
+port_grind_pattern Int.Internal.Linear.Expr.add.sizeOf_spec
+port_grind_pattern Int.Internal.Linear.Expr.sub.sizeOf_spec
+port_grind_pattern Int.Internal.Linear.Expr.neg.sizeOf_spec
+port_grind_pattern Int.Internal.Linear.Expr.mulL.sizeOf_spec
+port_grind_pattern Int.Internal.Linear.Expr.mulR.sizeOf_spec
+port_grind_pattern Int.Internal.Linear.Poly.num.sizeOf_spec
+port_grind_pattern Int.Internal.Linear.Poly.add.sizeOf_spec

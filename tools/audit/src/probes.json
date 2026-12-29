@@ -225,7 +225,15 @@
       [
         "OmegaInit.Prelude"
       ],
-      "import all OmegaInit.Prelude\npublic theorem Omega.Nat.mul_zero (n : Nat) : Eq (Nat.mul n Nat.zero) Nat.zero := Eq.refl Nat.zero",
+      "import all OmegaInit.Prelude\npublic theorem Omega.Nat.zero_lt_one : Omega.Nat.lt Nat.zero (Nat.succ Nat.zero) := Omega.Nat.succ_le_succ (Omega.Nat.zero_le Nat.zero)\npublic section\nnamespace Nat\nexport _root_.Omega.Nat (zero_lt_one)\nend Nat",
+      "protected modifier mismatch for Omega.Nat.zero_lt_one"
+    ],
+    [
+      "OmegaInit.Data.Nat.Basic",
+      [
+        "OmegaInit.Prelude"
+      ],
+      "import all OmegaInit.Prelude\n@[defeq, simp] public theorem Omega.Nat.mul_zero (n : Nat) : Eq (Omega.HMul.hMul n (0 : Nat)) (0 : Nat) := Eq.refl Nat.zero",
       "protected modifier mismatch for Omega.Nat.mul_zero"
     ],
     [
@@ -306,23 +314,43 @@
   "extensions": [
     [
       "OmegaMathlib.Logic.Function.Defs",
+      [
+        "Lean"
+      ],
       "notation \"$$$\" => True",
-      "parser"
+      "no elaboration correspondence for public parser"
     ],
     [
       "OmegaInit.Core",
+      [
+        "Lean"
+      ],
       "notation \"$$$\" => True",
-      "parser"
+      "no elaboration correspondence for public parser"
     ],
     [
       "OmegaInit.Core",
+      [
+        "Init.Prelude"
+      ],
       "public instance Omega.extraNat : Inhabited Nat := ⟨Nat.zero⟩",
-      "instance"
+      "no elaboration correspondence for public instance"
+    ],
+    [
+      "OmegaMathlib.Logic.Function.Defs",
+      [
+        "Lean"
+      ],
+      "@[deprecated \"use True.intro\" (since := \"1\")] public theorem Omega.oldIntro : True := True.intro",
+      "no elaboration correspondence for public environment extension"
     ],
     [
       "OmegaInit.Core",
+      [
+        "Init.Notation"
+      ],
       "@[deprecated \"use True.intro\" (since := \"1\")] public theorem Omega.oldIntro : True := True.intro",
-      "environment extension"
+      "deprecations differ in OmegaInit.Core"
     ]
   ],
   "pred": "module\nprelude\n@[expose] public section\nset_option genCtorIdx false\ninductive Nat where\n  | zero\n  | succ (n : Nat)\n@[no_expose] noncomputable def Nat.pred : Nat → Nat := Nat.rec Nat.zero (fun n _ => n)\nnamespace Omega\nexport _root_ (Nat)\nend Omega\nnamespace Omega.Nat\nexport _root_.Nat (zero succ rec pred)\nend Omega.Nat\n",

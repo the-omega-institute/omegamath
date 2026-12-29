@@ -34,7 +34,7 @@ theorem derivativeAt_eq_zero_of_constant (p : List FiniteRatio) {x y : FiniteRat
     (c : ∀ z, Le x z → Le z y → Equivalent (value p z) (value p x)) :
     Equivalent (derivativeAt Nat.zero.succ p x) zero :=
   let w := y.sub x
-  let X := max x.abs y.abs
+  let X := FiniteRatio.max x.abs y.abs
   let M := derivativeAt Nat.zero.succ.succ (absolute p) X
   let D := derivativeAt Nat.zero.succ p x
   have hw : Lt zero w := FiniteRatio.sub_pos_iff.mpr l

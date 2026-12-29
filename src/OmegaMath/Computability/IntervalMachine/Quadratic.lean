@@ -36,8 +36,8 @@ def nextFraction (D a b : Nat) (x : Convergent) : Convergent :=
 /-- The interval between a fraction and the next one. -/
 def betweenFractions (D a b : Nat) (x : Convergent) : RatioInterval :=
   let y := nextFraction D a b x
-  ⟨min (natDiv x.numerator x.denominator) (natDiv y.numerator y.denominator),
-    max (natDiv x.numerator x.denominator) (natDiv y.numerator y.denominator)⟩
+  ⟨FiniteRatio.min (natDiv x.numerator x.denominator) (natDiv y.numerator y.denominator),
+    FiniteRatio.max (natDiv x.numerator x.denominator) (natDiv y.numerator y.denominator)⟩
 
 /-- The machine with the start `x` that emits the interval between the present fraction and the
 next one and hands over the next one. -/
@@ -212,20 +212,22 @@ private theorem le_add_dyadic_iff {p q r s k : Nat} (hq : Nat.lt Nat.zero q)
 /-- The interval between `x` and `y` has width at most `e > 0` exactly when neither exceeds the
 other by more than `e`. -/
 private theorem width_between_iff {x y e : FiniteRatio} (he : Lt zero e) :
-    Iff (Le (RatioInterval.width ⟨min x y, max x y⟩).abs e)
+    Iff (Le (RatioInterval.width ⟨FiniteRatio.min x y, FiniteRatio.max x y⟩).abs e)
       (And (Le x (y.add e)) (Le y (x.add e))) :=
   have pad : ∀ z : FiniteRatio, Le z (z.add e) := fun z => (FiniteRatio.lt_add_of_pos he z).left
   Iff.intro
     (fun h =>
-      have small : Le (max x y) ((min x y).add e) := FiniteRatio.sub_le_iff_le_add.mp
-        (FiniteRatio.le_trans (FiniteRatio.le_abs_self _) h)
+      have small : Le (FiniteRatio.max x y) ((FiniteRatio.min x y).add e) :=
+        FiniteRatio.sub_le_iff_le_add.mp
+          (FiniteRatio.le_trans (FiniteRatio.le_abs_self _) h)
       And.intro
         (FiniteRatio.le_trans (FiniteRatio.le_max_left x y) (FiniteRatio.le_trans small
           (FiniteRatio.add_le_add (FiniteRatio.min_le_right x y) (FiniteRatio.le_refl e))))
         (FiniteRatio.le_trans (FiniteRatio.le_max_right x y) (FiniteRatio.le_trans small
           (FiniteRatio.add_le_add (FiniteRatio.min_le_left x y) (FiniteRatio.le_refl e)))))
     (fun h =>
-      have low : ∀ z, Le z (x.add e) → Le z (y.add e) → Le z ((min x y).add e) := fun z a b =>
+      have low : ∀ z, Le z (x.add e) → Le z (y.add e) →
+          Le z ((FiniteRatio.min x y).add e) := fun z a b =>
         (FiniteRatio.min_cases x y).elim
           (fun g => Eq.subst (motive := fun m : FiniteRatio => Le z (m.add e)) g.left.symm a)
           (fun g => Eq.subst (motive := fun m : FiniteRatio => Le z (m.add e)) g.left.symm b)
@@ -302,7 +304,8 @@ private theorem inside_next {x : Convergent} (hx : Nat.lt Nat.zero x.denominator
   have hu : Eq z.denominator (y.numerator.add y.denominator) := next_den y
   have ht : Eq z.numerator (z.denominator.add y.denominator) :=
     (next_num y).trans (congrArg (fun n : Nat => n.add y.denominator) hu.symm)
-  have between : And (Le (min (val x) (val y)) (val z)) (Le (val z) (max (val x) (val y))) :=
+  have between : And (Le (FiniteRatio.min (val x) (val y)) (val z))
+      (Le (val z) (FiniteRatio.max (val x) (val y))) :=
     (FiniteRatio.lt_or_le (val y) (val x)).elim
       (fun l =>
         have m := mediant_down hs hr hu ht ((natDiv_le_iff hy hx).mp l.left)

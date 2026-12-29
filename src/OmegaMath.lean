@@ -105,6 +105,7 @@ public import OmegaMath.Combinatorics.FiniteHeap.Minimal
 public import OmegaMath.Combinatorics.FiniteHeap.SignedKernels
 public import OmegaMath.Combinatorics.FinitePlaneParity
 public import OmegaMath.Combinatorics.HeapAgreement.Attainment
+public import OmegaMath.Combinatorics.ListSlots
 public import OmegaMath.Combinatorics.NotAllEqual
 public import OmegaMath.Combinatorics.PrefixMirror
 public import OmegaMath.Combinatorics.SevenInequalities.Feasible

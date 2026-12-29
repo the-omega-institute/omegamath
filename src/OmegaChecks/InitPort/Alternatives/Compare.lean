@@ -162,9 +162,8 @@ public theorem Array.compareLex.go_succ : type_of% (private_decl% @_root_.Array.
       consArrayAt x xs i _ (Nat.lt_of_not_ge hx), consArrayAt y ys i _ (Nat.lt_of_not_ge hy)]
     rw [hcmp] <;> assumption
 
-public theorem List.compareLex_eq_compareLex_toArray : type_of% @_root_.List.compareLex_eq_compareLex_toArray := by
-  intro α cmp xs ys
-  unfold _root_.Array.compareLex
+private theorem compareWithIndexLoop {α : Type u} (cmp : α → α → Ordering) (xs ys : List α) :
+    _root_.List.compareLex cmp xs ys = _root_.Array.compareLex.go cmp xs.toArray ys.toArray 0 := by
   have emptyBound : ([] : List α).toArray.size ≤ 0 := Nat.le_refl 0
   induction xs generalizing ys with
   | nil =>
@@ -189,6 +188,14 @@ public theorem List.compareLex_eq_compareLex_toArray : type_of% @_root_.List.com
       cases cmp x y with
       | lt | gt => rfl
       | eq => exact (ih (ys := ys)).trans (private_decl% _root_.Array.compareLex.go_succ).symm
+
+public theorem List.compareLex_eq_compareLex_toArray : type_of% @_root_.List.compareLex_eq_compareLex_toArray := by
+  intro α cmp xs ys
+  exact compareWithIndexLoop cmp xs ys
+
+public theorem Array.compareLex.eq_1 : type_of% (private_decl% @_root_.Array.compareLex.eq_1) := by
+  intro α cmp xs ys
+  exact (_root_.Array.compareLex_eq_compareLex_toList (cmp := cmp)).trans (compareWithIndexLoop cmp xs.toList ys.toList)
 
 public theorem isLE_compareOfLessAndEq : type_of% @_root_.isLE_compareOfLessAndEq := by
   intro α lt le decLt decLe decEq antisymm notLE total x y
@@ -236,7 +243,7 @@ public theorem Array.isEqv_eq_decide : type_of% @_root_.Array.isEqv_eq_decide :=
 
 public theorem Array.beq_eq_decide : type_of% @_root_.Array.beq_eq_decide := by
   intros
-  exact Array.isEqv_eq_decide _ _ _
+  exact _root_.Array.isEqv_eq_decide _ _ _
 
 public theorem Array.instLawfulBEqCmpCompareLex : type_of% @_root_.Array.instLawfulBEqCmpCompareLex := by
   intro α cmp beq lawful
@@ -244,5 +251,37 @@ public theorem Array.instLawfulBEqCmpCompareLex : type_of% @_root_.Array.instLaw
   intro xs ys
   rw [_root_.Array.compareLex_eq_compareLex_toList, ← Array.beq_toList]
   exact Std.LawfulBEqCmp.compare_eq_iff_beq (cmp := List.compareLex cmp)
+
+public theorem List.compareLex_cons_cons : type_of% @_root_.List.compareLex_cons_cons := by
+  intro α cmp x y xs ys
+  rw [_root_.List.compareLex.eq_4]
+  cases e : cmp x y <;> rfl
+
+public theorem List.isLE_compareLex_nil_left : type_of% @_root_.List.isLE_compareLex_nil_left := by
+  intro α cmp xs
+  cases xs <;> rfl
+
+public theorem List.instLawfulEqCmpCompareLex : type_of% @_root_.List.instLawfulEqCmpCompareLex := by
+  intro α cmp lawful
+  constructor
+  intro xs ys h
+  induction xs generalizing ys with
+  | nil => cases ys with
+    | nil => rfl
+    | cons y ys => exact nomatch h
+  | cons x xs ih => cases ys with
+    | nil => exact nomatch h
+    | cons y ys =>
+      have both := Ordering.then_eq_eq.mp ((_root_.List.compareLex_cons_cons.symm.trans h))
+      exact (congrArg (fun a => a :: xs) (lawful.eq_of_compare both.1)).trans (congrArg (y :: ·) (ih both.2))
+
+public theorem Array.beq_toList : type_of% @_root_.Array.beq_toList := by
+  intro α beq xs ys
+  exact (_root_.List.beq_eq_decide ..).trans (_root_.Array.beq_eq_decide ..).symm
+
+public theorem Std.OrientedCmp.not_isLE_of_lt : type_of% @_root_.Std.OrientedCmp.not_isLE_of_lt := by
+  intro α cmp law a b
+  rw [law.eq_swap (a := a) (b := b)]
+  cases cmp b a <;> decide
 
 end OmegaChecks.InitPort.Alternatives

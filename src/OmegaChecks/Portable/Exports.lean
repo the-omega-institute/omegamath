@@ -1,6 +1,8 @@
 module
 import Lean
 import all Lean.Namespace
+meta import OmegaChecks.InitCompiler.AutoParam
+import OmegaChecks.InitCompiler.AutoParam
 meta import OmegaChecks.InitCompiler.RootNames
 import OmegaChecks.InitCompiler.RootNames
 meta import OmegaChecks.InitPort.NativeQuot
@@ -14,25 +16,38 @@ public def main (args : List String) : IO Unit := do
   searchPathRef.set (System.SearchPath.parse path)
   let env ← importModules (modules.toArray.map fun module => {module := module.toName}) {} (level := .exported)
   let selected := modules.toArray.map String.toName
+  let frontend ← if env.contains OmegaChecks.InitCompiler.AutoParam.tactic then
+    some <$> importModules #[{module := `OmegaInit.Tactics, importAll := true}] {} (level := .private)
+  else pure none
   searchPathRef.set (System.SearchPath.parse referencePath)
+  let syntaxSupport ← frontend.elim (pure ({} : NameSet)) OmegaChecks.InitCompiler.AutoParam.checkedNames
   let counterparts := selected.filterMap fun name =>
     if name == `OmegaMathlib then none else
       some ({module := name.replacePrefix name.getRoot (if name.getRoot == `OmegaInit then `Init else `Mathlib)} : Import)
   unsafe enableInitializersExecution
   let reference ← importModules counterparts {} (loadExts := true)
+  -- A later Init module can use a namespace prefix as a declaration, as for
+  -- Substring.Raw. The same Init facade must be produced for partial builds.
+  let initNames ← importModules #[{module := `Init}] {}
+  -- A facade is parsed with the implicit Init import as well as its explicit imports.
+  unsafe enableInitializersExecution
+  let parserEnv ← importModules #[{module := `Init}] {} (loadExts := true)
   let tokens := Parser.getTokenTable reference
-  let identifier := fun (n : Name) => n.toStringWithToken (isToken := fun s => (tokens.find? s).isSome)
+  let defaultTokens := Parser.getTokenTable parserEnv
+  let identifier := fun (n : Name) => n.toStringWithToken (isToken := fun s => (tokens.find? s).isSome || (defaultTokens.find? s).isSome)
   let mut publicImports := #[]
   let mut rows := #[]
   let mut seals := #[]
   for owner in env.header.moduleNames, data in env.header.moduleData do
     unless selected.contains owner do continue
     publicImports := publicImports.push (owner.toString,
-      (data.imports.filter (·.isExported)).map (·.module.toString))
+      (data.imports.filter (·.isExported)).map (fun i => (i.module.toString, i.isMeta)))
     let some idx := env.getModuleIdx? owner | throw <| IO.userError s!"missing module {owner}"
     let aliases := (aliasExtension.getModuleEntries env idx).filterMap fun (alias, _) =>
       if alias.getRoot == `Omega then some alias else none
     let counterpart := owner.replacePrefix owner.getRoot (if owner.getRoot == `OmegaInit then `Init else `Mathlib)
+    let names := if owner.getRoot == `OmegaInit then initNames else reference
+    let namespaceEnv := if owner.getRoot == `OmegaInit then parserEnv else reference
     let ownScopes := (reference.getModuleIdx? counterpart).map (Lean.namespacesExt.getModuleEntries reference)
       |>.getD #[]
     let mut opened : NameSet := {}
@@ -42,7 +57,7 @@ public def main (args : List String) : IO Unit := do
       if name.getRoot != `Omega then
         -- Kernel and compiler primitives keep their literal names. The Omega aliases of
         -- public primitives are enumerated separately from the same module's export table.
-        if OmegaChecks.InitCompiler.RootNames.isPrimitive owner name ||
+        if syntaxSupport.contains name || OmegaChecks.InitCompiler.RootNames.isPrimitive owner name ||
             OmegaChecks.InitPort.NativeQuot.isSupport owner name then continue
         throw <| IO.userError s!"unexpected public interface name {name} in {owner}"
       let .str parent leaf := name | throw <| IO.userError s!"unnamed export in {owner}"
@@ -53,7 +68,7 @@ public def main (args : List String) : IO Unit := do
         seals := seals.push (owner.toString, upstream.toString)
       -- Generated lemmas such as id.eq_1 can have a declaration as prefix
       -- without that prefix being an exportable namespace in its owning module.
-      if (reference.find? original).any (fun info => !info.isInductive) || !reference.isNamespace original then
+      if (names.find? original).any (fun info => !info.isInductive) || !namespaceEnv.isNamespace original then
         generated := generated.push upstream
       else
         opened := opened.insert original
@@ -63,7 +78,7 @@ public def main (args : List String) : IO Unit := do
     -- Preserve fresh upstream namespaces even when all their exported members are matchers.
     for upstream in generated do
       let mut scope := upstream.getPrefix
-      while !scope.isAnonymous && (!ownScopes.contains scope || reference.contains scope) do
+      while !scope.isAnonymous && (!ownScopes.contains scope || names.contains scope) do
         scope := scope.getPrefix
       if scope.isAnonymous || opened.toList.any (scope.isPrefixOf ·) then
         rows := rows.push #[owner.toString, "Omega", "_root_", identifier upstream]

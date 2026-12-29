@@ -154,11 +154,29 @@ pub(crate) fn mathlib(args: &[String]) -> Names {
     a.extend_from_slice(args);
     a
 }
+// macOS strips DYLD_LIBRARY_PATH when Lake launches /usr/bin/env.
+// Let the calling binary write Lake's environment without a system utility.
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary 65f33986cc28f995418180ea9eb4b2db1eae72c972e767be982fde4ac85e3eff Read NUL-delimited Lake environment variables and require its Lean paths.
+// verus-boundary 4cbafd9d2e7e8dbeaa89883f6067eabdbe99e13493e6a7b842a4e05c1e449a1c Write the inherited OS environment as raw NUL-delimited records.
+pub fn print_env0() -> Result<()> {
+    use std::io::Write;
+    use std::os::unix::ffi::OsStrExt;
+    let mut out = std::io::stdout().lock();
+    for (key, value) in std::env::vars_os() {
+        out.write_all(key.as_bytes())?;
+        out.write_all(b"=")?;
+        out.write_all(value.as_bytes())?;
+        out.write_all(b"\0")?;
+    }
+    out.flush()?;
+    Ok(())
+}
+
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary 116ef750558b8d560cd21b1b5c807d571694bdaa74007a2edb83c5578d6f2f68 Read NUL-delimited Lake environment variables and require its Lean paths.
 pub(crate) fn environment(lake: &[String]) -> Result<Environment> {
     let raw = output(
-        &[lake, &argv!["env", "printenv", "-0"]].concat(),
+        &[lake, &argv!["env", std::env::current_exe()?, "print-env0"]].concat(),
         Some(&clean()),
         None,
     )?;

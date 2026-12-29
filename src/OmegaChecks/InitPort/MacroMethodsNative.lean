@@ -7,6 +7,8 @@ import OmegaChecks.InitPort.NativeState
 import OmegaChecks.InitPort.Translation
 meta import OmegaChecks.InitPort.Translation
 meta import OmegaChecks.InitPort.NativeState
+import OmegaChecks.InitPort.MacroNative
+meta import OmegaChecks.InitPort.MacroNative
 
 open Lean Compiler.LCNF OmegaChecks.InitPort
 
@@ -79,36 +81,57 @@ public unsafe def main (args : List String) : IO Unit := do
     context := setDeclTransparent context (if ext.name == baseExt.name then .base else .mono) `unsafeCast
   let some castSig := getSigCore? source impureSigExt `unsafeCast | throw <| IO.userError "missing the compiler cast signature"
   context := impureSigExt.addEntry context castSig
-  let compiled ← NativeState.compile context do
-    for target in targets do
-      modifyEnv fun e => setDeclPublic (privateConstKindsExt.insert e target .defn) target
-      (← compileDeclsRef.get) #[target] {}
+  -- Check the pinned implementation even when a seed extern already owns its public ABI.
+  let compileChecked (targets : Array Name) : IO Environment := do
+    let compiled ← NativeState.compile context do
+      for target in targets do
+        modifyEnv fun e => setDeclPublic (privateConstKindsExt.insert e target .defn) target
+        (← compileDeclsRef.get) #[target] {}
+    for (name, impl, _) in operations do
+      let target := rename name
+      unless targets.contains target do continue
+      let some (.fdecl _ a r b i) := IR.findEnvDecl source impl | throw <| IO.userError s!"missing official code {impl}"
+      let some (.fdecl _ a' r' b' i') := IR.findEnvDecl compiled target | throw <| IO.userError s!"missing code {target}"
+      let sameABI := a.map (fun p => (p.ty, p.borrow)) == a'.map (fun p => (p.ty, p.borrow)) && r == r'
+      let expected := if impl == `Lean.Macro.mkMethodsImp then
+        match a, b, a', b' with
+        | #[p], .inc x 1 _ false (.ret (.var y)), #[q], .inc u 1 _ false (.ret (.var v)) =>
+          x == p.x && y == x && u == q.x && v == u
+        | _, _, _, _ => false
+      else
+        let observe (args : Array IR.Param) (body : IR.FnBody) (resultName : Name) := Id.run do
+          let #[ctx, state] := args | return false
+          let .vdecl field .tobject (.proj 0 fromCtx) (.inc kept 1 true false
+            (.vdecl out .object (.ctor ctor #[.var value, .var finalState]) (.ret (.var returned)))) := body | return false
+          return ctx.x == fromCtx && field == kept && field == value && state.x == finalState && out == returned &&
+            ctor.name == resultName && ctor.cidx == 0 && ctor.size == 2 && ctor.usize == 0 && ctor.ssize == 0
+        observe a b `EStateM.Result.ok && observe a' b' (rename `EStateM.Result.ok)
+      unless sameABI && i.sorryDep?.isNone && i'.sorryDep?.isNone && expected do
+        throw <| IO.userError s!"incorrect compiled calling convention or table operation {target}"
+    let compiled := baseExt.modifyState compiled (·.erase `unsafeCast)
+    let compiled := monoExt.modifyState compiled (·.erase `unsafeCast)
+    let compiled := impureSigExt.modifyState compiled (·.erase `unsafeCast)
+    return compiled
+  let mut adapters := ""
+  let mut external := #[]
+  let mut localTargets := #[]
   for (name, impl, _) in operations do
     let target := rename name
     unless targets.contains target do continue
-    let some (.fdecl _ a r b i) := IR.findEnvDecl source impl | throw <| IO.userError s!"missing official code {impl}"
-    let some (.fdecl _ a' r' b' i') := IR.findEnvDecl compiled target | throw <| IO.userError s!"missing code {target}"
-    let sameABI := a.map (fun p => (p.ty, p.borrow)) == a'.map (fun p => (p.ty, p.borrow)) && r == r'
-    let expected := if impl == `Lean.Macro.mkMethodsImp then
-      match a, b, a', b' with
-      | #[p], .inc x 1 _ false (.ret (.var y)), #[q], .inc u 1 _ false (.ret (.var v)) =>
-        x == p.x && y == x && u == q.x && v == u
-      | _, _, _, _ => false
+    if name != impl && isExtern strict target then
+      adapters := adapters ++ (← MacroNative.wrapper source strict target (name.mangle "omega_word_"))
+      external := external.push target
     else
-      let observe (args : Array IR.Param) (body : IR.FnBody) (resultName : Name) := Id.run do
-        let #[ctx, state] := args | return false
-        let .vdecl field .tobject (.proj 0 fromCtx) (.inc kept 1 true false
-          (.vdecl out .object (.ctor ctor #[.var value, .var finalState]) (.ret (.var returned)))) := body | return false
-        return ctx.x == fromCtx && field == kept && field == value && state.x == finalState && out == returned &&
-          ctor.name == resultName && ctor.cidx == 0 && ctor.size == 2 && ctor.usize == 0 && ctor.ssize == 0
-      observe a b `EStateM.Result.ok && observe a' b' (rename `EStateM.Result.ok)
-    unless sameABI && i.sorryDep?.isNone && i'.sorryDep?.isNone && expected do
-      throw <| IO.userError s!"incorrect compiled calling convention or table operation {target}"
-  let compiled := baseExt.modifyState compiled (·.erase `unsafeCast)
-  let compiled := monoExt.modifyState compiled (·.erase `unsafeCast)
-  let compiled := impureSigExt.modifyState compiled (·.erase `unsafeCast)
-  NativeState.writeCode lib owner compiled (NativeState.codeExtensions ++ #[privateConstKindsExt.name])
+      localTargets := localTargets.push target
+  -- The seed owns its boxed entries. Publishing borrowed implementations over these
+  -- externs would make callers reuse an argument consumed by the seed wrapper.
+  unless external.isEmpty do discard <| compileChecked external
+  let compiled ← compileChecked localTargets
+  unless localTargets.isEmpty do
+    NativeState.writeCode lib owner compiled (NativeState.codeExtensions ++ #[privateConstKindsExt.name])
   NativeState.emitBridge compiled owner none output
+  unless adapters.isEmpty do
+    IO.FS.withFile output .append fun h => h.putStr adapters
 
 end MacroMethodsNative
 

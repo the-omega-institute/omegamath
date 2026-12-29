@@ -2,6 +2,7 @@ module
 
 public import Lean
 import OmegaChecks.InitCompiler.RootNames
+import OmegaChecks.InitCompiler.Translation
 import OmegaChecks.InitCompiler.ProofRules
 import OmegaChecks.InitCompiler.Equivalence
 import OmegaChecks.InitCompiler.NatProofs
@@ -11,20 +12,44 @@ import OmegaChecks.InitCompiler.NatProofs
 open Lean
 namespace OmegaChecks.InitCompiler
 
-private initialize cachedOwner : IO.Ref (Option (Name × Environment)) ← IO.mkRef none
+private initialize importedViews : IO.Ref (List ((Array Import × OLeanLevel) × Environment)) ←
+  IO.mkRef []
 
-/-- The Lean frontend repeatedly elaborates declarations in the same source module. -/
-public def officialEnvironment (owner : Name) : IO Environment := do
-  if let some (cached, env) ← cachedOwner.get then
-    if cached == owner then return env
-  let env ← importModules #[{module := owner}] {}
-  cachedOwner.set (some (owner, env))
+/-- Share each pinned import view across the commands elaborated in one Lean frontend. -/
+public def pinnedEnvironment (imports : Array Import) (level := OLeanLevel.private) : IO Environment := do
+  let key := (imports, level)
+  if let some env := (← importedViews.get).lookup key then return env
+  let env ← importModules imports {} (level := level)
+  importedViews.modify ((key, env) :: ·)
   return env
+
+public def officialEnvironment (owner : Name) : IO Environment :=
+  pinnedEnvironment #[{module := owner}]
+
+/-- Expand the local implementation of the transport rules once for each elaboration process. -/
+private initialize cachedRules : IO.Ref (Option (NameMap ConstantInfo)) ← IO.mkRef none
+
+public def loadConstructiveRules : IO (NameMap ConstantInfo) := do
+  if let some rules ← cachedRules.get then return rules
+  let ruleModule := `OmegaChecks.InitCompiler.ProofRules
+  let ruleEnv ← pinnedEnvironment #[{module := ruleModule}]
+  let mut proofRules := {}
+  for name in #[`notLtDecidable, `notLtOrDecidable, `iteCongr, `diteCongr, `forallDomain, `decideCongr, `natBEq, `intBEq, `intBNe, `intBLt, `intBLe,
+                `polyBEq, `ringPowerBEq, `ringMonBEq, `ringPolyBEq] do
+    let some info := ruleEnv.find? (ruleModule ++ name) | throw <| IO.userError s!"missing proof rule {name}"
+    let .thmInfo th := info | throw <| IO.userError s!"expected a theorem for {name}"
+    let localRule := fun n => ruleEnv.getModuleIdxFor? n == ruleEnv.getModuleIdx? ruleModule
+    let body ← (Meta.deltaExpand th.value localRule (allowOpaque := true)).toIO'
+      {fileName := "<constructive transport>", fileMap := default} {env := ruleEnv}
+    proofRules := proofRules.insert name (.thmInfo {th with value := body})
+  cachedRules.set (some proofRules)
+  return proofRules
 
 private abbrev Helpers := Std.HashMap Name (List Name × Expr)
 
 /-- Preserve sharing while expanding the private implementation of an official proof. -/
-private partial def translateTerm (env : Environment) (visiting : NameSet) (term : Expr) :
+private partial def translateTerm (env : Environment) (visiting : NameSet) (term : Expr)
+    (existing : Option Environment := none) :
     StateT Helpers (Except String) Expr := do
   for n in term.getUsedConstants do
     unless isPrivateName n do continue
@@ -34,8 +59,36 @@ private partial def translateTerm (env : Environment) (visiting : NameSet) (term
     let some idx := env.getModuleIdxFor? n | throw s!"private helper {n} has no official owner"
     unless env.header.moduleNames[idx]!.getRoot == `Init do throw s!"private helper outside Init: {n}"
     if info.isUnsafe || info.isPartial then throw s!"inadmissible private helper {n}"
+    if let some target := existing then
+      let renamed := InitKernelPort.portName n
+      if let .inductInfo sourceType := info then
+        if let some (.inductInfo targetType) := target.find? renamed then
+          let levels := sourceType.levelParams.map Level.param
+          let expected := InitKernelPort.translate InitKernelPort.portName sourceType.type
+          if sourceType.ctors.map InitKernelPort.portName == targetType.ctors &&
+              sourceType.numParams == targetType.numParams && sourceType.numIndices == targetType.numIndices &&
+              sourceType.levelParams.length == targetType.levelParams.length &&
+              Kernel.isDefEqGuarded target {} expected (targetType.type.instantiateLevelParams targetType.levelParams levels) then
+            modify (·.insert n (sourceType.levelParams, mkConst renamed levels))
+            continue
+      if let .ctorInfo ctor := info then
+        if let some (.ctorInfo strictCtor) := target.find? renamed then
+          let levels := ctor.levelParams.map Level.param
+          let expected ← translateTerm env (visiting.insert n) ctor.type existing
+          if strictCtor.induct == InitKernelPort.portName ctor.induct && strictCtor.cidx == ctor.cidx &&
+              strictCtor.levelParams.length == levels.length &&
+              Kernel.isDefEqGuarded target {} expected (strictCtor.type.instantiateLevelParams strictCtor.levelParams levels) then
+            modify (·.insert n (ctor.levelParams, mkConst renamed levels))
+            continue
+      if let some (.thmInfo proof) := target.find? renamed then
+        if info.isTheorem && proof.levelParams.length == info.levelParams.length then
+          let levels := info.levelParams.map Level.param
+          let expected ← translateTerm env (visiting.insert n) info.type existing
+          if Kernel.isDefEqGuarded target {} expected (proof.type.instantiateLevelParams proof.levelParams levels) then
+            modify (·.insert n (info.levelParams, mkConst renamed levels))
+            continue
     let some value := info.value? (allowOpaque := true) | throw s!"no kernel term for private helper {n}"
-    let value ← translateTerm env (visiting.insert n) value
+    let value ← translateTerm env (visiting.insert n) value existing
     modify (·.insert n (info.levelParams, value))
   let helpers ← get
   let rec go (e : Expr) : Expr :=
@@ -43,13 +96,13 @@ private partial def translateTerm (env : Environment) (visiting : NameSet) (term
       | .const n us =>
         if let some (params, body) := helpers[n]? then some (body.instantiateLevelParams params us)
         else some (.const (if RootNames.usesRoot n then n else `Omega ++ n) us)
-      | .proj n i x => some (.proj (if RootNames.usesRoot n then n else `Omega ++ n) i (go x))
+      | .proj n i x => some (.proj (InitKernelPort.portName n) i (go x))
       | .lit (.strVal s) => some (RootNames.stringTerm s)
       | _ => none
   return go term
 
-public def translateProofTerm (env : Environment) (term : Expr) : Except String Expr :=
-  (translateTerm env {} term).run' {}
+public def translateProofTerm (env : Environment) (term : Expr) (existing : Option Environment := none) : Except String Expr :=
+  (translateTerm env {} term existing).run' {}
 
 /-- A private proof may be referenced at its official site once a theorem of exactly
 the translated type has been checked there. Other private terms expand as usual. -/
@@ -172,6 +225,12 @@ private partial def transport? (source : Environment) (back : Bool) (p q eq inpu
     let through := fun p q h input => (transport? source back p q h input (fuel / 2)).getD
       (castProof back p q h input)
     return if back then through a b h (through b c k input) else through b c k (through a b h input)
+  | `Nat.dvd_eq_true_of_mod_eq_zero, #[m, n, h] =>
+    if !back then return mkConst `True.intro
+    let remainder := mkApp2 (mkConst `Nat.mod) n m
+    let zero := mkConst `Nat.zero
+    let equality := mkApp3 (mkConst `Nat.eq_of_beq_eq_true) remainder zero h
+    return mkApp3 (mkConst `Nat.dvd_of_mod_eq_zero) m n equality
   | `eq_true, #[_, h] => return if back then h else mkConst `True.intro
   | `eq_false, #[a, h] | `eq_false', #[a, h] =>
     return if back then mkApp2 (mkConst `False.elim [.zero]) a input else h.beta #[input]
@@ -582,5 +641,22 @@ where
         if remaining.isEmpty then return ← instantiateMVars hole
       catch _ => pure ()
     Meta.mkDecideProof goal
+
+/-- Remove proposition casts from a pinned body while preserving its definition in the
+official kernel. The strict kernel checks the translated term again at its original type. -/
+public def translateConstructiveBody (source : Environment) (value : Expr)
+    (rules : NameMap ConstantInfo := {}) (existing : Option Environment := none) : IO Expr := do
+  let candidate := constructiveCasts source value rules (useEquivalences := true)
+  let candidate ← decidableProof source candidate rules
+  unless (Kernel.check source {} candidate).isOk && Kernel.isDefEqGuarded source {} value candidate do
+    throw <| IO.userError "constructive replacement does not convert to the pinned body"
+  let expanded ← IO.ofExcept (translateProofTerm source candidate existing)
+  if let some destination := existing then
+    -- A private definition can already have a checked constructive implementation
+    -- even when unfolding its pinned body reintroduces an unavailable proof.
+    if expanded.getUsedConstants.any (fun n => !destination.contains n) then
+      let named := InitKernelPort.translate InitKernelPort.portName candidate
+      if (Kernel.check destination {} named).isOk then return named
+  return expanded
 
 end OmegaChecks.InitCompiler

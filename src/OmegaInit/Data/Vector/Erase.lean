@@ -1,0 +1,10 @@
+module
+public import Init.Data.Vector.Erase
+public import OmegaInit.BinderPredicates
+public import OmegaInit.Data.Vector.Basic
+
+/-! Namespace aliases to the pinned public interface. -/
+public section
+namespace Omega.Vector
+export _root_.Vector (eraseIdx_append eraseIdx_append_of_length_le eraseIdx_append_of_lt_size eraseIdx_cast eraseIdx_eq_take_drop_succ eraseIdx_replicate eraseIdx_set eraseIdx_set_eq eraseIdx_set_gt eraseIdx_set_lt getElem?_eraseIdx getElem?_eraseIdx_of_ge getElem?_eraseIdx_of_lt getElem_eraseIdx getElem_eraseIdx_of_ge getElem_eraseIdx_of_lt mem_eraseIdx_iff_getElem mem_eraseIdx_iff_getElem? mem_of_mem_eraseIdx set_eraseIdx set_eraseIdx_gt set_eraseIdx_le set_getElem_succ_eraseIdx_succ)
+end Omega.Vector

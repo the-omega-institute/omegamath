@@ -19,13 +19,6 @@ private def positionOps : List (Name × String × String × IR.IRType × IR.IRTy
   cursor `atEnd "omega_string_at_end" "lean_string_utf8_at_end" .uint8 .uint8 ++
   [(`String.Pos.Raw.isValid, "omega_string_valid_pos", "lean_string_is_valid_pos", .uint8, .uint8)]
 
-private structure TextOp where
-  name : Name
-  symbol : String
-  pinned : String
-  args : Array (IR.IRType × Bool)
-  result : IR.IRType
-
 private def textOps (owner : Name) : List TextOp :=
   let appendArgs := #[(IR.IRType.object, false), (.object, true)]
   match owner with
@@ -35,7 +28,7 @@ private def textOps (owner : Name) : List TextOp :=
     ⟨`String.Internal.append, "omega_string_append", "lean_string_append", appendArgs, .object⟩,
     ⟨`String.Internal.extract, "omega_string_extract", "lean_string_utf8_extract",
       #[(.object, true), (.tobject, true), (.tobject, true)], .object⟩,
-    ⟨`String.mk, "omega_string_of_list", "lean_string_mk", #[(.tobject, false)], .object⟩]
+    ⟨`String.mk, "omega_string_of_list", "lean_string_mk", #[(.tobject, false)], .object⟩] ++ formatStringOps
   | `OmegaInit.Data.String.Defs => [
     ⟨`String.append, "omega_string_append", "lean_string_append", appendArgs, .object⟩,
     ⟨`String.toUTF8, "omega_string_utf8", "lean_string_to_utf8", #[(.object, true)], .object⟩,
@@ -45,8 +38,16 @@ private def textOps (owner : Name) : List TextOp :=
   | _ => []
 
 public unsafe def main (args : List String) : IO Unit := do
-  let [lib, out, ownerArg] := args | throw <| IO.userError "expected strict library, native output and module"
+  let lib :: out :: ownerArg :: rest := args
+    | throw <| IO.userError "expected strict library, native output and module"
   let owner := ownerArg.toName
+  let mixed ← match rest with
+    | [] => pure none
+    | [file] =>
+      unless owner == `OmegaInit.Data.String.Bootstrap && file != out do
+        throw <| IO.userError "expected a separate mixed output for String.Bootstrap"
+      pure (some file)
+    | _ => throw <| IO.userError "expected at most one mixed output"
   let extra := textOps owner
   unless owner == `OmegaInit.Prelude || owner == `OmegaInit.Data.String.Basic || !extra.isEmpty do
     throw <| IO.userError s!"unsupported string owner {owner}"
@@ -82,9 +83,14 @@ public unsafe def main (args : List String) : IO Unit := do
   else [(`Omega.String.toList, "omega_string_to_list"), (`Omega.String.data, "omega_string_data"),
         (`Omega.String.decidableLT, "omega_string_dec_lt"), (`Omega.ByteArray.validateUTF8, "omega_bytes_valid_utf8")] ++
        positionOps.map fun (n, symbol, _, _, _) => (`Omega ++ n, symbol)
-  let names := names.filter fun (n, _) => (env.find? n).any (· matches .defnInfo _ | .opaqueInfo _ | .ctorInfo _) &&
-    (getSigCore? env impureSigExt n).isNone
-  if names.isEmpty then return
+  let available := names.filter fun (n, _) => (env.find? n).any (· matches .defnInfo _ | .opaqueInfo _ | .ctorInfo _)
+  if available.isEmpty then return
+  if mixed.isSome then
+    let some idx := env.getModuleIdx? owner | throw <| IO.userError s!"missing string owner {owner}"
+    unless (impureSigExt.getModuleEntries env idx).isEmpty do
+      throw <| IO.userError s!"cannot omit string wrappers for an existing native owner {owner}"
+  -- Seed signatures still call the same C runtime when no new wrappers are needed.
+  let names := available.filter fun (n, _) => (getSigCore? env impureSigExt n).isNone
   for n in [`Nat, `Omega.Inhabited, `Omega.List, `Omega.Fin, `Omega.BitVec, `Omega.UInt8, `Omega.UInt32, `Omega.UInt64, `Decidable, `Bool, `Omega.String.Pos.Raw,
             `Omega.Char, `Omega.Array, `Omega.ByteArray, `Omega.String] do
     if !env.contains n then continue
@@ -111,7 +117,7 @@ public unsafe def main (args : List String) : IO Unit := do
       (← compileDeclsRef.get) #[n] {}
   for (n, symbol) in names do
     if let some op := extra.find? (fun op => n == `Omega ++ op.name) then
-      verify compiled n (op.args.map fun (_, borrow) => (.tobject, borrow)) .tobject symbol
+      verify compiled n (op.args.map fun (_, borrow) => (.tobject, borrow)) op.strictResult symbol
     else if n == `Omega.String.ofByteArray then
       verify official `String.ofByteArray #[(.object, false), (.erased, false)] .object "lean_string_from_utf8_unchecked"
       verify compiled n #[(.tobject, false), (.erased, false)] .tobject symbol
@@ -128,10 +134,14 @@ public unsafe def main (args : List String) : IO Unit := do
     else
       let borrow := n == `Omega.String.utf8ByteSize || n == `Omega.String.hash
       verify compiled n #[(.tobject, borrow)] .tobject symbol
-  writeCode lib owner compiled (codeExtensions ++ #[privateConstKindsExt.name])
+  unless names.isEmpty do writeCode lib owner compiled (codeExtensions ++ #[privateConstKindsExt.name])
   let source : String := match owner with
     | `OmegaInit.Prelude => "literal_runtime.c"
     | `OmegaInit.Data.String.Bootstrap => "string_bootstrap_runtime.c"
     | `OmegaInit.Data.String.Defs => "string_defs_runtime.c"
     | _ => "string_list_runtime.c"
   emitBridge compiled owner (some (System.FilePath.mk "src/OmegaChecks/InitPort" / System.FilePath.mk source)) out
+  -- Without a seed GeneratedNative compiles the word operations in the owning module.
+  -- The independently linked adapter still needs its complete runtime.
+  if let some file := mixed then
+    IO.FS.writeFile file ("#define OMEGA_GENERATED_STRING_BOOTSTRAP\n" ++ (← IO.FS.readFile out))

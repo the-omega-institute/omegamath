@@ -1,10 +1,15 @@
 module
+import Init.Data.String.Lemmas.Pattern.Char
 import OmegaChecks.InitPort.StrictReplay
 import OmegaChecks.InitPort.PublicTypeClient
+import OmegaChecks.InitPort.PatternMatch
+import OmegaChecks.InitInventory.OriginalType
+meta import OmegaChecks.InitPort.PatternMatch
 meta import OmegaChecks.InitPort.StrictReplay
+meta import OmegaChecks.InitInventory.OriginalType
 meta import OmegaChecks.InitPort.PublicTypeClient
 
-open Lean Meta InitKernelPort OmegaChecks.InitPort
+open Lean Meta InitKernelPort OmegaChecks.InitPort OmegaChecks.InitInventory
 
 private def changedResult : Expr → Expr
   | .forallE n type body bi => .forallE n type (changedResult body) bi
@@ -54,6 +59,57 @@ private def checkExtractedRange (visible strict : Environment) (src dst : Consta
         !Kernel.isDefEqGuarded env {} actual shortened do
       throw <| IO.userError s!"the extracted range differs at {src.name}"
 
+private def writeSliceTransport (path : System.FilePath) (owner : Name)
+    (src : ConstantInfo) (common : Expr) (universes : List Name) : IO Unit := do
+  let proof ← match src.name with
+    | `Std.Slice.foldl_toArray => pure "transport_fold h Array Std.Slice.Internal.toArray_eq_toArray_iter"
+    | `Std.Slice.foldl_toList => pure "transport_fold h List Std.Slice.Internal.toList_eq_toList_iter"
+    -- The bound for each indexed access depends on the collection. SubarrayIndex transports it.
+    | `Subarray.getElem_toList | `Subarray.getElem_eq_getElem_toList => return
+    | _ =>
+      unless [`Init.Data.Slice.List.Lemmas, `Init.Data.Slice.Array.Lemmas,
+          `Init.Data.Array.Sort.Lemmas].contains owner do return
+      pure "transport_slice h"
+  let handle ← IO.FS.Handle.mk (path / "SliceTransportCases") .append
+  handle.putStr (PublicTypeClient.transport common src.name universes proof)
+
+/-- Check the common matcher signature before generating the two public transport directions. -/
+private def writePatternTransport (path : System.FilePath) (official visible strict : Environment)
+    (src dst : ConstantInfo) (pinned lawful : Expr) : IO Unit := do
+  let #[absent] := (translate portName pinned).getUsedConstants.filter (!strict.contains ·)
+    | throw <| IO.userError s!"expected one missing pattern model at {src.name}"
+  let some (_, _, concrete) ← OmegaChecks.InitInventory.patternSkipType? official pinned (originalName absent)
+    | throw <| IO.userError s!"cannot resolve the matcher of {src.name}"
+  let translated := translate portName concrete
+  unless (Kernel.check visible {} concrete).isOk && !converts visible concrete pinned &&
+      converts strict translated dst.type do
+    throw <| IO.userError s!"unexpected matcher signature for {src.name}"
+  unless converts strict lawful translated do
+    throw <| IO.userError s!"lawful operation differs from its public skip call for {src.name}"
+  let transport ← IO.FS.Handle.mk (path / "Official.lean") .append
+  transport.putStr (PublicTypeClient.client pinned src.name dst.levelParams)
+  transport.putStr (PublicTypeClient.transport concrete src.name dst.levelParams "transport_matcher h")
+  for (file, ty, name) in [("OfficialChanged.lean", changedResult pinned, src.name),
+      ("Strict.lean", translated, dst.name), ("StrictChanged.lean", changedResult translated, dst.name),
+      ("StrictPinned.lean", translate portName pinned, dst.name)] do
+    let handle ← IO.FS.Handle.mk (path / file) .append
+    handle.putStr (PublicTypeClient.client ty name dst.levelParams)
+
+private noncomputable def explicitForwardModel (model : String.Slice.Pattern.Model.PatternModel 'a')
+    (s : String.Slice) (p : s.Pos) := @String.Slice.Pattern.Model.matchAt? _ 'a' model s p
+
+private noncomputable def explicitBackwardModel (model : String.Slice.Pattern.Model.PatternModel 'a')
+    (s : String.Slice) (p : s.Pos) := @String.Slice.Pattern.Model.revMatchAt? _ 'a' model s p
+
+-- A character has a skip operation independently of the language selected at this call.
+run_cmd do
+  let env ← getEnv
+  for (sample, selector) in [(``explicitForwardModel, `String.Slice.Pattern.Model.matchAt?),
+      (``explicitBackwardModel, `String.Slice.Pattern.Model.revMatchAt?)] do
+    let some ci := env.find? sample | throwError "missing matcher control {sample}"
+    if (← OmegaChecks.InitInventory.patternSkipType? env ci.value! selector).isSome then
+      throwError "matched an arbitrary language to the default skip operation at {sample}"
+
 public unsafe def main (args : List String) : IO Unit := do
   let [lib, dir] := args | throw <| IO.userError "expected the strict library and client directory"
   initSearchPath (← findSysroot)
@@ -63,11 +119,15 @@ public unsafe def main (args : List String) : IO Unit := do
     let strictOwner := owner.replacePrefix `Init `OmegaInit
     searchPathRef.set officialPath
     let visible ← importModules #[{module := owner}] {} (level := .exported)
-    let expanded ← importModules #[{module := owner, importAll := true}] {}
+    let matcherTemplates ← importModules #[{module := `OmegaChecks.InitPort.PatternMatch}] {}
+    let patternDir := entry.path / "PatternTransport"
+    let patternNames ← if ← patternDir.isDir then IO.FS.lines (patternDir / "sites.txt") else pure #[]
+    unless patternNames.isEmpty do enableInitializersExecution
+    let expanded ← importModules #[{module := owner, importAll := true}] {} (loadExts := !patternNames.isEmpty)
     searchPathRef.set [lib]
     let strict ← importModules #[{module := strictOwner}] {} (level := .exported)
     let collectOwner := `OmegaInit.Data.Iterators.Consumers.Collect
-    let withCollect ← if owner == `Init.Data.Slice.Array.Lemmas then
+    let withCollect ← if [`Init.Data.Slice.Array.Lemmas, `Init.Data.Array.Sort.Lemmas].contains owner then
       importModules #[{module := strictOwner}, {module := collectOwner}] {} (level := .exported)
       else pure strict
     let full ← importModules #[{module := strictOwner, importAll := true}] {}
@@ -81,7 +141,24 @@ public unsafe def main (args : List String) : IO Unit := do
           full.getModuleIdxFor? dst.name == full.getModuleIdx? strictOwner &&
           src.numLevelParams == dst.numLevelParams do continue
       let pinned := src.type.instantiateLevelParams src.levelParams (dst.levelParams.map Level.param)
+      if patternNames.contains line then
+        let missing := (translate portName pinned).getUsedConstants.filter (!strict.contains ·)
+        let some rule := PatternMatch.lawfulMatchers.find? (fun r => missing == #[portName r.original])
+          | throw <| IO.userError s!"expected a sealed matcher at {name}"
+        let helper := portName rule.helper
+        let some transported ← lawfulMatcherType? expanded visible strict matcherTemplates owner src pinned dst.type missing
+          | throw <| IO.userError s!"invalid lawful model in the public matcher signature for {name}"
+        if (Kernel.check strict {} (translate portName pinned)).isOk then
+          throw <| IO.userError s!"the strict kernel formed the literal sealed model signature for {name}"
+        unless roots.contains helper do
+          discard <| checkCertifiedFunction full matcherTemplates (translate originalName) rule.owner
+            helper rule.reference rule.agreement
+          roots := roots.push helper
+        writePatternTransport patternDir expanded visible strict src dst pinned transported
+        roots := roots.push dst.name
+        continue
       let common := translate originalName dst.type
+      writeSliceTransport entry.path owner src common dst.levelParams
       let lifted := translate portName common
       unless (visible.find? name).any (fun s => s.type.equal src.type) &&
           (strict.find? dst.name).any (fun s => s.type.equal dst.type) &&
@@ -108,6 +185,8 @@ public unsafe def main (args : List String) : IO Unit := do
           if suffix == "Ordinary" && singleImport then continue
           let access := if suffix == "Ordinary" || singleImport then s!"import {mod}"
             else if isStrict && ordinaryWithCollect then s!"import {mod}\nimport {collectOwner}"
+            else if !isStrict && owner == `Init.Data.Array.Sort.Lemmas then
+              s!"import all {mod}\nimport all Init.Data.Slice.Operations"
             else s!"import all {mod}"
           if !(← file.pathExists) then
             IO.FS.writeFile file s!"module\nprelude\n{access}\nset_option autoImplicit false\nset_option linter.unusedVariables false\n"

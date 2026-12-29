@@ -21,6 +21,12 @@ pub fn skip_allowed(known: bool, starts_at_owner: bool, is_basis: bool) -> (allo
 {
     known && starts_at_owner && !is_basis
 }
+
+pub fn retain_plugin_path(macos: bool, outer_library: bool) -> (keep: bool)
+    ensures keep == !(macos && outer_library),
+{
+    !macos || !outer_library
+}
 }
 
 #[cfg(not(verus_keep_ghost))]
@@ -42,27 +48,53 @@ pub const MATHLIB: &str = "checks/mathlib";
 pub const AUDIT: &str = "checks/mathlib/.lake/build/bin/omegaAudit";
 
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary b96ab4ee96511330d3bdc30ae445af16358a5e971ad8ec0d6cd451b4e004821a Hash toolchain headers and build the byte-array object using leanc.
+// verus-boundary 9d6bf3c950fd3f6c9a6127a10476c563dfb9571b7c91d2f0ff9116865a8dbac9 Hash toolchain headers and build the foundation runtime object using leanc.
 fn seed() -> Result<PathBuf> {
-    let source = path("src/OmegaChecks/InitPort/byte_seed.c");
+    let source = path("src/OmegaChecks/InitPort/foundation_runtime.c");
     let prefix = PathBuf::from(output(&argv!["lean", "--print-prefix"], None, None)?.trim());
     let mut hash = Sha256::new();
     hash.update(text(&prefix));
-    for p in [
-        &source,
-        &source.with_file_name("strict_byte_array.h"),
-        &source.with_file_name("strict_nat.h"),
-        &prefix.join("include/lean/lean.h"),
-        &path("lean-toolchain"),
+    for name in [
+        "foundation_runtime.c",
+        "literal_runtime.c",
+        "string_bootstrap_runtime.c",
+        "string_defs_runtime.c",
+        "task_runtime.c",
+        "promise_runtime.c",
+        "reference_runtime.c",
+        "random_runtime.h",
+        "share_common_runtime.c",
+        "share_common_word.h",
+        "task_io_runtime.c",
+        "base_io_runtime.c",
+        "path_io_runtime.c",
+        "path_io_errors.h",
+        "stream_io.h",
+        "profile_io.h",
+        "est_out_elim.h",
+        "strict_state.h",
+        "byte_seed.c",
+        "strict_string.h",
+        "strict_byte_array.h",
+        "strict_float_array.h",
+        "float_bits.h",
+        "strict_nat.h",
+        "strict_array_set.h",
+        "syntax_position.h",
+        "strict_name.h",
+        "array_map_runtime.h",
+        "sep_array.h",
     ] {
-        hash.update(bytes(p)?);
+        hash.update(bytes(source.with_file_name(name))?);
     }
+    hash.update(bytes(prefix.join("include/lean/lean.h"))?);
+    hash.update(bytes(path("lean-toolchain"))?);
     let dir = path(BUILD).join("native");
     fs::create_dir_all(&dir)?;
-    let object = dir.join(format!("byte_seed-{:x}.o", hash.finalize()));
+    let object = dir.join(format!("foundation-runtime-{:x}.o", hash.finalize()));
     if !object.is_file() {
         let temp = tempfile::tempdir_in(dir)?;
-        let staged = temp.path().join("byte_seed.o");
+        let staged = temp.path().join("foundation-runtime.o");
         run(
             &argv![
                 "leanc",
@@ -334,12 +366,24 @@ pub fn build(graph: &Graph, names: &[String]) -> Result<()> {
 }
 
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary 0cb6f6c98ea036abb3d30520b8d485773d551553d9e6882e15648b861bd2807e Invoke Lake and propagate normal or signalled exit status.
+// verus-boundary 31fc6c740c32b098c9d5639a2a2cd9d4d0bb4087824e2bc44590c52bd8d887ce Invoke Lake and propagate normal or signalled exit status.
 fn profile(file: &Path, args: &[String]) -> Result<()> {
     let mut command = mathlib(&argv!["-f", file, "build"]);
     command.extend_from_slice(args);
     println!("Running {}", command.join(" "));
-    run(&command, None)
+    let mut env = std::env::vars().collect::<Environment>();
+    if let Some(paths) = env.get_mut("DYLD_LIBRARY_PATH") {
+        let outer = path(".lake/build/lib");
+        let outer = outer.canonicalize().unwrap_or(outer);
+        let retained = std::env::split_paths(paths).filter(|p| {
+            retain_plugin_path(
+                cfg!(target_os = "macos"),
+                p.canonicalize().as_ref().unwrap_or(p) == &outer,
+            )
+        });
+        *paths = text(std::env::join_paths(retained)?);
+    }
+    run(&command, Some(&env))
 }
 
 #[cfg(not(verus_keep_ghost))]

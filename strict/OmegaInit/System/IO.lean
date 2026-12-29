@@ -5,6 +5,14 @@ Authors: Luke Nelson, Jared Roesch, Leonardo de Moura, Sebastian Ullrich, Mac Ma
 -/
 module
 prelude
+public import OmegaInit.Data.Ord.Basic
+import OmegaInit.Data.UInt.Basic
+import OmegaInit.Data.List.MapIdx
+import OmegaInit.Data.Nat.Bitwise.Lemmas
+public import OmegaInit.System.FilePath
+public import OmegaInit.System.IOError
+public import OmegaInit.System.ST
+import all OmegaInit.System.ST
 
 noncomputable section
 
@@ -36,3 +44,448 @@ inductive IO.TaskState where
   | finished
 
 end Omega
+
+namespace Omega
+public opaque IO.RealWorld.nonemptyType : NonemptyType.{0} :=
+  Omega.instInhabitedNonemptyType.default
+end Omega
+
+port_definition IO.RealWorld with_native_code
+port_proof IO.RealWorld.instNonempty
+attribute [local instance] Omega.IO.RealWorld.instNonempty
+port_definition BaseIO with_native_code
+port_definition instMonadBaseIO._aux_1 with_native_code
+port_definition instMonadBaseIO._aux_3 with_native_code
+port_definition instMonadBaseIO._aux_5 with_native_code
+port_definition instMonadBaseIO._aux_7 with_native_code
+port_definition instMonadBaseIO._aux_9 with_native_code
+port_definition instMonadBaseIO._aux_11 with_native_code
+port_definition instMonadBaseIO._aux_13 with_native_code
+port_definition instMonadBaseIO with_native_code
+attribute [local instance] Omega.instMonadBaseIO
+
+port_definition EIO with_native_code with_pinned_visibility
+port_definition BaseIO.toEIO with_native_code with_pinned_visibility
+port_definition instMonadLiftBaseIOEIO with_native_code with_pinned_visibility
+attribute [local instance] Omega.instMonadLiftBaseIOEIO
+port_definition EIO.toBaseIO with_native_code with_pinned_visibility
+port_definition instMonadEIO._aux_1 with_native_code with_pinned_visibility
+port_definition instMonadEIO._aux_3 with_native_code with_pinned_visibility
+port_definition instMonadEIO._aux_5 with_native_code with_pinned_visibility
+port_definition instMonadEIO._aux_7 with_native_code with_pinned_visibility
+port_definition instMonadEIO._aux_9 with_native_code with_pinned_visibility
+port_definition instMonadEIO._aux_11 with_native_code with_pinned_visibility
+port_definition instMonadEIO._aux_13 with_native_code with_pinned_visibility
+port_definition instMonadEIO with_native_code with_pinned_visibility
+attribute [local instance] Omega.instMonadEIO
+port_definition instMonadExceptOfEIO._aux_1 with_native_code with_pinned_visibility
+port_definition instMonadExceptOfEIO._aux_3 with_native_code with_pinned_visibility
+port_definition instMonadExceptOfEIO with_native_code with_pinned_visibility
+attribute [local instance] Omega.instMonadExceptOfEIO
+port_definition EIO.throw with_native_code with_pinned_visibility
+port_definition EIO.tryCatch with_native_code with_pinned_visibility
+port_definition IO with_native_code with_pinned_visibility
+attribute [always_inline, inline] Omega.BaseIO.toEIO Omega.EIO.toBaseIO
+
+port_definition IO.instInhabitedTaskState.default with_native_code
+port_definition IO.instInhabitedTaskState with_native_code
+attribute [local instance] Omega.IO.instInhabitedTaskState
+namespace Omega.IO
+@[extern "omega_io_get_task_state"]
+public opaque getTaskState {α : Type u} : (@& Task α) → BaseIO TaskState :=
+  fun _ => ST.pure TaskState.waiting
+end Omega.IO
+namespace Omega.IO
+@[irreducible, inline] public def hasFinished (task : Task α) : BaseIO Bool :=
+  ST.bind (getTaskState task) (fun s => ST.pure (s.casesOn Bool.false Bool.false Bool.true))
+end Omega.IO
+
+port_task_primitive BaseIO.asTask
+port_task_primitive BaseIO.mapTask
+port_task_primitive BaseIO.bindTask
+port_task_primitive IO.wait
+port_definition IO.waitAny._auto_1 with_meta_code keeping_private_names with_pinned_visibility
+port_task_primitive IO.waitAny
+port_task_primitive IO.checkCanceled
+port_task_primitive IO.cancel
+port_definition BaseIO.chainTask with_native_code with_pinned_visibility
+port_definition IO.Ref with_native_code
+port_definition IO.instMonadLiftSTRealWorldBaseIO.match_1 with_native_code
+port_definition IO.instMonadLiftSTRealWorldBaseIO with_native_code
+attribute [local instance] Omega.IO.instMonadLiftSTRealWorldBaseIO
+port_definition IO.mkRef with_native_code with_pinned_visibility
+
+/- Open constructor proposition equalities at their pinned types.
+IO.AccessRight.mk.injEq, IO.FileRight.mk.injEq, IO.FS.DirEntry.mk.injEq, IO.FS.Metadata.mk.injEq,
+IO.FS.Stream.mk.injEq, IO.FS.SystemTime.mk.injEq, IO.Process.Output.mk.injEq,
+IO.Process.SpawnArgs.mk.injEq, IO.Process.StdioConfig.mk.injEq, IO.FS.Stream.Buffer.mk.injEq.
+The strict .inj declarations have the pinned types. Both implications of each listed equality are
+checked by hasStrictConstructorIff. -/
+
+port_definition BaseIO.map with_native_code keeping_private_names with_pinned_visibility
+port_definition BaseIO.toIO with_native_code keeping_private_names with_pinned_visibility
+port_private_declaration EIO.toBaseIO.match_1 by_constructive_rules keeping_private_names
+port_definition EIO.adapt with_native_code keeping_private_names with_pinned_visibility
+port_definition EIO.adaptExcept with_native_code keeping_private_names with_pinned_visibility
+port_definition EIO.catchExceptions with_native_code keeping_private_names with_pinned_visibility
+port_definition EIO.mapTask with_native_code keeping_private_names with_pinned_visibility
+port_definition EIO.chainTask with_native_code keeping_private_names with_pinned_visibility
+port_definition EIO.map with_native_code keeping_private_names with_pinned_visibility
+port_private_declaration EIO.ofExcept.match_1 by_constructive_rules keeping_private_names
+port_definition EIO.ofExcept with_native_code keeping_private_names with_pinned_visibility
+port_definition EIO.toIO with_native_code keeping_private_names with_pinned_visibility
+port_definition EIO.toIO' with_native_code keeping_private_names with_pinned_visibility
+port_definition IO.FS.FileType._sizeOf_1 keeping_private_names with_pinned_visibility
+port_definition IO.FS.FileType._sizeOf_inst keeping_private_names with_pinned_visibility
+port_proof IO.FS.FileType.dir.sizeOf_spec by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof IO.FS.FileType.file.sizeOf_spec by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof IO.FS.FileType.other.sizeOf_spec by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof IO.FS.FileType.symlink.sizeOf_spec by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition IO.FS.Mode._sizeOf_1 keeping_private_names with_pinned_visibility
+port_definition IO.FS.Mode._sizeOf_inst keeping_private_names with_pinned_visibility
+port_proof IO.FS.Mode.append.sizeOf_spec by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof IO.FS.Mode.read.sizeOf_spec by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof IO.FS.Mode.readWrite.sizeOf_spec by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof IO.FS.Mode.write.sizeOf_spec by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof IO.FS.Mode.writeNew.sizeOf_spec by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition IO.FS.instBEqFileType.beq with_native_code keeping_private_names with_pinned_visibility
+port_definition IO.FS.instBEqFileType with_native_code keeping_private_names with_pinned_visibility
+port_private_declaration IO.FS.instReprFileType.repr.match_1 by_constructive_rules keeping_private_names
+port_definition IO.FS.instReprFileType.repr with_native_code keeping_private_names with_pinned_visibility
+port_definition IO.FS.instReprFileType with_native_code keeping_private_names with_pinned_visibility
+port_definition IO.Process.Stdio._sizeOf_1 keeping_private_names with_pinned_visibility
+port_definition IO.Process.Stdio._sizeOf_inst keeping_private_names with_pinned_visibility
+port_proof IO.Process.Stdio.inherit.sizeOf_spec by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof IO.Process.Stdio.null.sizeOf_spec by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof IO.Process.Stdio.piped.sizeOf_spec by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition IO.Process.Stdio.toHandleType.match_1 keeping_private_names with_pinned_visibility
+port_definition IO.TaskState._sizeOf_1 keeping_private_names with_pinned_visibility
+port_definition IO.TaskState._sizeOf_inst keeping_private_names with_pinned_visibility
+port_proof IO.TaskState.finished.sizeOf_spec by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition IO.TaskState.ofNat with_native_code keeping_private_names with_pinned_visibility
+port_proof IO.TaskState.ofNat_ctorIdx by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof IO.TaskState.running.sizeOf_spec by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration IO.instReprTaskState.repr.match_1 by_constructive_rules keeping_private_names
+port_definition IO.TaskState.toString with_native_code keeping_private_names with_pinned_visibility
+port_proof IO.TaskState.waiting.sizeOf_spec by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition IO.chainTask with_native_code keeping_private_names with_pinned_visibility
+port_proof IO.instDecidableEqTaskState._proof_2 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof IO.instDecidableEqTaskState._proof_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition IO.instDecidableEqTaskState with_native_code keeping_private_names with_pinned_visibility
+port_definition IO.instReprTaskState.repr with_native_code keeping_private_names with_pinned_visibility
+port_definition IO.instReprTaskState with_native_code keeping_private_names with_pinned_visibility
+port_definition IO.instToStringTaskState with_native_code keeping_private_names with_pinned_visibility
+port_definition IO.lazyPure with_native_code keeping_private_names with_pinned_visibility
+port_definition IO.mapTask with_native_code keeping_private_names with_pinned_visibility
+port_definition IO.toEIO with_native_code keeping_private_names with_pinned_visibility
+port_effect_runner Runtime.forget
+port_effect_runner Runtime.hold
+port_effect_runner Runtime.markMultiThreaded
+port_effect_runner Runtime.markPersistent
+port_definition instInhabitedEIO._aux_1 with_native_code keeping_private_names with_pinned_visibility
+port_definition instInhabitedEIO with_native_code keeping_private_names with_pinned_visibility
+port_definition instMonadAttachBaseIO._aux_1 keeping_private_names with_pinned_visibility
+port_definition instMonadAttachBaseIO._aux_3 with_native_code keeping_private_names with_pinned_visibility
+port_definition instMonadAttachBaseIO with_native_code keeping_private_names with_pinned_visibility
+port_definition instMonadAttachEIO._aux_1 keeping_private_names with_pinned_visibility
+port_definition instMonadAttachEIO._aux_3 with_native_code keeping_private_names with_pinned_visibility
+port_definition instMonadAttachEIO with_native_code keeping_private_names with_pinned_visibility
+port_definition instMonadFinallyBaseIO._aux_1 with_native_code keeping_private_names with_pinned_visibility
+port_definition instMonadFinallyBaseIO with_native_code keeping_private_names with_pinned_visibility
+port_definition instMonadFinallyEIO._aux_1 with_native_code keeping_private_names with_pinned_visibility
+port_definition instMonadFinallyEIO with_native_code keeping_private_names with_pinned_visibility
+port_definition instOrElseEIO with_native_code keeping_private_names with_pinned_visibility
+port_definition termPrintln!__ with_meta_code keeping_private_names with_pinned_visibility
+port_private_declaration BaseIO.toEIO.match_1 by_constructive_rules keeping_private_names
+port_effect_runner unsafeBaseIO
+port_effect_runner unsafeEIO
+port_effect_runner unsafeIO
+
+attribute [local instance] Omega.IO.RealWorld.instNonempty
+attribute [local instance] Omega.instMonadBaseIO
+attribute [local instance] Omega.instMonadFinallyBaseIO
+attribute [local instance] Omega.instMonadAttachBaseIO
+attribute [local instance] Omega.instMonadLiftBaseIOEIO
+attribute [local instance] Omega.instMonadEIO
+attribute [local instance] Omega.instMonadFinallyEIO
+attribute [local instance] Omega.instMonadAttachEIO
+attribute [local instance] Omega.instMonadExceptOfEIO
+attribute [local instance] Omega.instOrElseEIO
+attribute [local instance] Omega.instInhabitedEIO
+attribute [local instance] Omega.IO.TaskState._sizeOf_inst
+attribute [local instance] Omega.IO.instInhabitedTaskState
+attribute [local instance] Omega.IO.instReprTaskState
+attribute [local instance] Omega.IO.instDecidableEqTaskState
+attribute [local instance] Omega.IO.instToStringTaskState
+attribute [local instance] Omega.IO.FS.Mode._sizeOf_inst
+attribute [local instance] Omega.IO.FS.FileType._sizeOf_inst
+attribute [local instance] Omega.IO.FS.instReprFileType
+attribute [local instance] Omega.IO.FS.instBEqFileType
+attribute [local instance] Omega.IO.Process.Stdio._sizeOf_inst
+attribute [local instance] Omega.IO.instMonadLiftSTRealWorldBaseIO
+
+
+
+port_private_declaration IO.ofExcept.match_1 by_constructive_rules keeping_private_names
+port_definition IO.ofExcept with_native_code keeping_private_names with_pinned_visibility
+
+port_native_records IO.AccessRight, IO.FileRight, IO.FS.DirEntry, IO.FS.SystemTime, IO.FS.Metadata
+port_native_records IO.Process.Output, IO.Process.StdioConfig, IO.Process.SpawnArgs
+port_native_records IO.FS.Stream, IO.FS.Stream.Buffer
+
+port_definition IO.AccessRight.ctorIdx keeping_private_names with_pinned_visibility
+port_definition IO.AccessRight.flags with_native_code keeping_private_names with_pinned_visibility
+port_definition IO.AccessRight.noConfusionType keeping_private_names with_pinned_visibility
+port_definition IO.AccessRight.noConfusion keeping_private_names with_pinned_visibility
+port_definition IO.AccessRight.mk.noConfusion keeping_private_names with_pinned_visibility
+port_proof IO.AccessRight.mk.inj by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition IO.AccessRight._sizeOf_1 keeping_private_names with_pinned_visibility
+port_definition IO.AccessRight._sizeOf_inst keeping_private_names with_pinned_visibility
+port_proof IO.AccessRight.mk.sizeOf_spec by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition IO.FS.DirEntry.ctorIdx keeping_private_names with_pinned_visibility
+port_definition IO.FS.DirEntry.noConfusionType keeping_private_names with_pinned_visibility
+port_definition IO.FS.DirEntry.noConfusion keeping_private_names with_pinned_visibility
+port_definition IO.FS.DirEntry.mk.noConfusion keeping_private_names with_pinned_visibility
+port_proof IO.FS.DirEntry.mk.inj by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition IO.FS.DirEntry._sizeOf_1 keeping_private_names with_pinned_visibility
+port_definition IO.FS.DirEntry._sizeOf_inst keeping_private_names with_pinned_visibility
+port_proof IO.FS.DirEntry.mk.sizeOf_spec by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition IO.FS.DirEntry.path with_native_code keeping_private_names with_pinned_visibility
+port_definition IO.FS.Metadata.ctorIdx keeping_private_names with_pinned_visibility
+port_definition IO.FS.Metadata.noConfusionType keeping_private_names with_pinned_visibility
+port_definition IO.FS.Metadata.noConfusion keeping_private_names with_pinned_visibility
+port_definition IO.FS.Metadata.mk.noConfusion keeping_private_names with_pinned_visibility
+port_proof IO.FS.Metadata.mk.inj by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition IO.FS.SystemTime._sizeOf_1 keeping_private_names with_pinned_visibility
+port_definition IO.FS.SystemTime._sizeOf_inst keeping_private_names with_pinned_visibility
+port_definition IO.FS.Metadata._sizeOf_1 keeping_private_names with_pinned_visibility
+port_definition IO.FS.Metadata._sizeOf_inst keeping_private_names with_pinned_visibility
+port_proof IO.FS.Metadata.mk.sizeOf_spec by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition IO.FS.Stream.Buffer.ctorIdx keeping_private_names with_pinned_visibility
+port_definition IO.FS.Stream.Buffer.noConfusionType keeping_private_names with_pinned_visibility
+port_definition IO.FS.Stream.Buffer.noConfusion keeping_private_names with_pinned_visibility
+port_definition IO.FS.Stream.Buffer.mk.noConfusion keeping_private_names with_pinned_visibility
+port_proof IO.FS.Stream.Buffer.mk.inj by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition IO.FS.Stream.Buffer._sizeOf_1 keeping_private_names with_pinned_visibility
+port_definition IO.FS.Stream.Buffer._sizeOf_inst keeping_private_names with_pinned_visibility
+port_proof IO.FS.Stream.Buffer.mk.sizeOf_spec by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition IO.FS.Stream.ctorIdx keeping_private_names with_pinned_visibility
+port_definition IO.FS.Stream.noConfusionType keeping_private_names with_pinned_visibility
+port_definition IO.FS.Stream.noConfusion keeping_private_names with_pinned_visibility
+port_definition IO.FS.Stream.mk.noConfusion keeping_private_names with_pinned_visibility
+port_proof IO.FS.Stream.mk.inj by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition IO.FS.Stream._sizeOf_1 keeping_private_names with_pinned_visibility
+port_definition IO.FS.Stream._sizeOf_inst keeping_private_names with_pinned_visibility
+port_proof IO.FS.Stream.mk.sizeOf_spec by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition IO.FS.Stream.putStrLn with_native_code keeping_private_names with_pinned_visibility
+port_definition IO.FS.SystemTime.ctorIdx keeping_private_names with_pinned_visibility
+port_definition IO.FS.SystemTime.noConfusionType keeping_private_names with_pinned_visibility
+port_definition IO.FS.SystemTime.noConfusion keeping_private_names with_pinned_visibility
+port_definition IO.FS.SystemTime.mk.noConfusion keeping_private_names with_pinned_visibility
+port_proof IO.FS.SystemTime.mk.inj by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof IO.FS.SystemTime.mk.sizeOf_spec by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration IO.FS.instBEqSystemTime.beq.match_1 by_constructive_rules keeping_private_names
+port_definition IO.FS.instBEqSystemTime.beq with_native_code keeping_private_names with_pinned_visibility
+port_definition IO.FS.instBEqSystemTime with_native_code keeping_private_names with_pinned_visibility
+port_definition IO.FS.instInhabitedStream.default with_native_code keeping_private_names with_pinned_visibility
+port_definition IO.FS.instInhabitedStream with_native_code keeping_private_names with_pinned_visibility
+port_definition IO.FS.instInhabitedSystemTime.default with_native_code keeping_private_names with_pinned_visibility
+port_definition IO.FS.instInhabitedSystemTime with_native_code keeping_private_names with_pinned_visibility
+port_definition IO.FS.instReprDirEntry.repr with_native_code keeping_private_names with_pinned_visibility
+port_definition IO.FS.instReprDirEntry with_native_code keeping_private_names with_pinned_visibility
+port_definition IO.FileRight.ctorIdx keeping_private_names with_pinned_visibility
+port_definition IO.FileRight.flags with_native_code keeping_private_names with_pinned_visibility
+port_definition IO.FileRight.noConfusionType keeping_private_names with_pinned_visibility
+port_definition IO.FileRight.noConfusion keeping_private_names with_pinned_visibility
+port_definition IO.FileRight.mk.noConfusion keeping_private_names with_pinned_visibility
+port_proof IO.FileRight.mk.inj by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition IO.FileRight._sizeOf_1 keeping_private_names with_pinned_visibility
+port_definition IO.FileRight._sizeOf_inst keeping_private_names with_pinned_visibility
+port_proof IO.FileRight.mk.sizeOf_spec by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition IO.Process.Output.ctorIdx keeping_private_names with_pinned_visibility
+port_definition IO.Process.Output.noConfusionType keeping_private_names with_pinned_visibility
+port_definition IO.Process.Output.noConfusion keeping_private_names with_pinned_visibility
+port_definition IO.Process.Output.mk.noConfusion keeping_private_names with_pinned_visibility
+port_proof IO.Process.Output.mk.inj by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition IO.Process.Output._sizeOf_1 keeping_private_names with_pinned_visibility
+port_definition IO.Process.Output._sizeOf_inst keeping_private_names with_pinned_visibility
+port_proof IO.Process.Output.mk.sizeOf_spec by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition IO.Process.SpawnArgs.ctorIdx keeping_private_names with_pinned_visibility
+port_definition IO.Process.SpawnArgs.noConfusionType keeping_private_names with_pinned_visibility
+port_definition IO.Process.SpawnArgs.noConfusion keeping_private_names with_pinned_visibility
+port_definition IO.Process.SpawnArgs.mk.noConfusion keeping_private_names with_pinned_visibility
+port_proof IO.Process.SpawnArgs.mk.inj by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition IO.Process.StdioConfig._sizeOf_1 keeping_private_names with_pinned_visibility
+port_definition IO.Process.StdioConfig._sizeOf_inst keeping_private_names with_pinned_visibility
+port_definition IO.Process.SpawnArgs._sizeOf_1 keeping_private_names with_pinned_visibility
+port_definition IO.Process.SpawnArgs._sizeOf_inst keeping_private_names with_pinned_visibility
+port_proof IO.Process.SpawnArgs.mk.sizeOf_spec by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition IO.Process.StdioConfig.ctorIdx keeping_private_names with_pinned_visibility
+port_definition IO.Process.StdioConfig.noConfusionType keeping_private_names with_pinned_visibility
+port_definition IO.Process.StdioConfig.noConfusion keeping_private_names with_pinned_visibility
+port_definition IO.Process.StdioConfig.mk.noConfusion keeping_private_names with_pinned_visibility
+port_proof IO.Process.StdioConfig.mk.inj by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof IO.Process.StdioConfig.mk.sizeOf_spec by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition IO.instOrdTaskState.ord with_native_code keeping_private_names with_pinned_visibility
+port_definition IO.instOrdTaskState with_native_code keeping_private_names with_pinned_visibility
+port_definition IO.instLETaskState with_native_code keeping_private_names with_pinned_visibility
+port_definition IO.instLTTaskState with_native_code keeping_private_names with_pinned_visibility
+port_definition IO.instMaxTaskState with_native_code keeping_private_names with_pinned_visibility
+port_definition IO.instMinTaskState with_native_code keeping_private_names with_pinned_visibility
+
+namespace Omega.IO.FS
+public opaque Handle : Type := Unit
+end Omega.IO.FS
+
+port_definition IO.Process.Stdio.toHandleType keeping_private_names with_pinned_visibility
+namespace Omega.IO.Process
+public structure Child (cfg : StdioConfig) where private mk ::
+  stdin : cfg.stdin.toHandleType
+  stdout : cfg.stdout.toHandleType
+  stderr : cfg.stderr.toHandleType
+set_option allowUnsafeReducibility true in
+attribute [irreducible] Child.casesOn Child.recOn Child.noConfusionType Child.noConfusion
+end Omega.IO.Process
+
+attribute [instance] Omega.IO.RealWorld.instNonempty
+attribute [instance] Omega.instMonadBaseIO
+attribute [instance] Omega.instMonadFinallyBaseIO
+attribute [instance] Omega.instMonadAttachBaseIO
+attribute [instance] Omega.instMonadLiftBaseIOEIO
+attribute [instance] Omega.instMonadEIO
+attribute [instance] Omega.instMonadFinallyEIO
+attribute [instance] Omega.instMonadAttachEIO
+attribute [instance] Omega.instMonadExceptOfEIO
+attribute [instance] Omega.instOrElseEIO
+attribute [instance] Omega.instInhabitedEIO
+attribute [instance] Omega.IO.TaskState._sizeOf_inst
+attribute [instance] Omega.IO.instInhabitedTaskState
+attribute [instance] Omega.IO.instReprTaskState
+attribute [instance] Omega.IO.instDecidableEqTaskState
+attribute [instance] Omega.IO.instOrdTaskState
+attribute [instance] Omega.IO.instLTTaskState
+attribute [instance] Omega.IO.instLETaskState
+attribute [instance] Omega.IO.instMinTaskState
+attribute [instance] Omega.IO.instMaxTaskState
+attribute [instance] Omega.IO.instToStringTaskState
+attribute [instance] Omega.IO.FS.Mode._sizeOf_inst
+attribute [instance] Omega.IO.FS.Stream._sizeOf_inst
+attribute [instance] Omega.IO.FS.instInhabitedStream
+attribute [instance] Omega.IO.FS.DirEntry._sizeOf_inst
+attribute [instance] Omega.IO.FS.instReprDirEntry
+attribute [instance] Omega.IO.FS.FileType._sizeOf_inst
+attribute [instance] Omega.IO.FS.instReprFileType
+attribute [instance] Omega.IO.FS.instBEqFileType
+attribute [instance] Omega.IO.FS.SystemTime._sizeOf_inst
+attribute [instance] Omega.IO.FS.instBEqSystemTime
+attribute [instance] Omega.IO.FS.instInhabitedSystemTime
+attribute [instance] Omega.IO.FS.Metadata._sizeOf_inst
+attribute [instance] Omega.IO.Process.Stdio._sizeOf_inst
+attribute [instance] Omega.IO.Process.StdioConfig._sizeOf_inst
+attribute [instance] Omega.IO.Process.SpawnArgs._sizeOf_inst
+attribute [instance] Omega.IO.Process.Output._sizeOf_inst
+attribute [instance] Omega.IO.AccessRight._sizeOf_inst
+attribute [instance] Omega.IO.FileRight._sizeOf_inst
+attribute [instance] Omega.IO.instMonadLiftSTRealWorldBaseIO
+attribute [instance] Omega.IO.FS.Stream.Buffer._sizeOf_inst
+
+port_direct_simp_rules
+
+port_grind_pattern IO.TaskState.waiting.sizeOf_spec
+port_grind_pattern IO.TaskState.running.sizeOf_spec
+port_grind_pattern IO.TaskState.finished.sizeOf_spec
+port_grind_pattern IO.FS.Mode.read.sizeOf_spec
+port_grind_pattern IO.FS.Mode.write.sizeOf_spec
+port_grind_pattern IO.FS.Mode.writeNew.sizeOf_spec
+port_grind_pattern IO.FS.Mode.readWrite.sizeOf_spec
+port_grind_pattern IO.FS.Mode.append.sizeOf_spec
+port_grind_pattern IO.FS.Stream.mk.sizeOf_spec
+port_grind_pattern IO.FS.DirEntry.mk.sizeOf_spec
+port_grind_pattern IO.FS.FileType.dir.sizeOf_spec
+port_grind_pattern IO.FS.FileType.file.sizeOf_spec
+port_grind_pattern IO.FS.FileType.symlink.sizeOf_spec
+port_grind_pattern IO.FS.FileType.other.sizeOf_spec
+port_grind_pattern IO.FS.SystemTime.mk.sizeOf_spec
+port_grind_pattern IO.FS.Metadata.mk.sizeOf_spec
+port_grind_pattern IO.Process.Stdio.piped.sizeOf_spec
+port_grind_pattern IO.Process.Stdio.inherit.sizeOf_spec
+port_grind_pattern IO.Process.Stdio.null.sizeOf_spec
+port_grind_pattern IO.Process.StdioConfig.mk.sizeOf_spec
+port_grind_pattern IO.Process.SpawnArgs.mk.sizeOf_spec
+port_grind_pattern IO.Process.Output.mk.sizeOf_spec
+port_grind_pattern IO.AccessRight.mk.sizeOf_spec
+port_grind_pattern IO.FileRight.mk.sizeOf_spec
+port_grind_pattern IO.FS.Stream.Buffer.mk.sizeOf_spec
+
+port_private_declaration BaseIO.mapTasks._sparseCasesOn_1 by_sparse_cases keeping_private_names
+port_private_declaration BaseIO.mapTasks.match_1 keeping_private_names
+port_private_declaration BaseIO.mapTasks.go._f keeping_private_names
+port_structural_code private BaseIO.mapTasks.go on_arg 6 keeping_private_names
+port_definition BaseIO.mapTasks with_native_code keeping_private_names with_pinned_visibility
+port_definition EIO.asTask with_native_code keeping_private_names with_pinned_visibility
+port_definition EIO.bindTask with_native_code keeping_private_names with_pinned_visibility
+port_definition EIO.mapTasks with_native_code keeping_private_names with_pinned_visibility
+port_definition IO.asTask with_native_code keeping_private_names with_pinned_visibility
+port_definition IO.bindTask with_native_code keeping_private_names with_pinned_visibility
+port_definition IO.mapTasks with_native_code keeping_private_names with_pinned_visibility
+port_private_declaration IO.waitAny'.match_1 keeping_private_names
+port_definition IO.waitAny'._auto_1 with_meta_code keeping_private_names with_pinned_visibility
+port_private_declaration IO.waitAny'._proof_1 by_constructive_rules keeping_private_names
+port_definition IO.waitAny' with_native_code keeping_private_names with_pinned_visibility
+
+port_base_io_primitive IO.initializing
+port_base_io_primitive IO.getNumHeartbeats
+port_base_io_primitive IO.setNumHeartbeats
+port_base_io_primitive IO.monoMsNow
+port_base_io_primitive IO.monoNanosNow
+port_base_io_primitive IO.Process.getPID
+port_base_io_primitive IO.getTID
+port_base_io_primitive IO.sleep
+port_base_io_primitive timeit
+port_base_io_primitive allocprof
+port_definition IO.addHeartbeats with_native_code keeping_private_names with_pinned_visibility
+
+port_path_io_primitive System.FilePath.metadata
+port_path_io_primitive System.FilePath.symlinkMetadata
+port_path_io_primitive IO.setStdin
+port_path_io_primitive IO.setStdout
+port_path_io_primitive IO.setStderr
+port_path_io_primitive IO.getStdin
+port_path_io_primitive IO.getStdout
+port_path_io_primitive IO.getStderr
+port_path_io_primitive IO.Process.spawn
+port_path_io_primitive IO.Process.Child.wait
+port_path_io_primitive IO.Process.Child.tryWait
+port_path_io_primitive IO.Process.Child.kill
+port_path_io_primitive IO.Process.Child.takeStdin
+port_path_io_primitive IO.Process.Child.pid
+port_path_io_primitive IO.Process.exit
+port_path_io_primitive IO.Process.forceExit
+port_path_io_primitive IO.getRandomBytes
+port_path_io_primitive IO.Prim.setAccessRights
+port_path_io_primitive IO.getEnv
+port_path_io_primitive IO.FS.createDir
+port_path_io_primitive IO.FS.removeDir
+port_path_io_primitive IO.FS.removeFile
+port_path_io_primitive IO.FS.rename
+port_path_io_primitive IO.FS.hardLink
+port_path_io_primitive IO.FS.realPath
+port_path_io_primitive IO.FS.createTempFile
+port_path_io_primitive IO.FS.createTempDir
+port_path_io_primitive IO.appPath
+port_path_io_primitive IO.currentDir
+port_path_io_primitive IO.Process.getCurrentDir
+port_path_io_primitive IO.Process.setCurrentDir
+port_path_io_primitive System.FilePath.readDir
+port_path_io_primitive IO.FS.Handle.mk
+port_path_io_primitive IO.FS.Handle.lock
+port_path_io_primitive IO.FS.Handle.tryLock
+port_path_io_primitive IO.FS.Handle.unlock
+port_path_io_primitive IO.FS.Handle.isTty
+port_path_io_primitive IO.FS.Handle.flush
+port_path_io_primitive IO.FS.Handle.rewind
+port_path_io_primitive IO.FS.Handle.truncate
+port_path_io_primitive IO.FS.Handle.read
+port_path_io_primitive IO.FS.Handle.write
+port_path_io_primitive IO.FS.Handle.getLine
+port_path_io_primitive IO.FS.Handle.putStr

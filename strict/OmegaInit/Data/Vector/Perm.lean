@@ -1,0 +1,45 @@
+/-
+Copyright (c) 2024 Lean FRO. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Kim Morrison
+-/
+module
+
+prelude
+import all OmegaInit.Data.Array.Basic
+public import OmegaInit.Data.Array.Perm
+import all OmegaInit.Data.Vector.Basic
+public import OmegaInit.Data.Vector.Basic
+import OmegaInit.Data.List.Nat.Perm
+import OmegaInit.Data.Vector.Lemmas
+
+port_native_records Vector.Perm
+port_proof Vector.perm_iff_toArray_perm by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Vector.perm_mk by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Vector.Perm.refl by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Vector.Perm.rfl by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Vector.Perm.symm by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Vector.perm_comm by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Vector.perm_iff_toList_perm by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Vector.Perm.of_eq by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Vector.swap_perm by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration Vector.toArray_perm_iff.match_1_1 by_constructive_rules keeping_private_names
+port_proof Vector.toArray_perm_iff by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Vector.Perm.trans by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Vector.Perm.append by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Vector.swap.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Vector.Perm.extract by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Vector.Perm.of_toList_perm by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Vector.Perm.push_comm by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Vector.instTransPerm with_native_code keeping_private_names with_pinned_visibility
+port_proof Vector.Perm.toList by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Vector.Perm.mem_iff by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Vector.«term_~_» with_meta_code keeping_private_names with_pinned_visibility
+port_alternative_proof Vector.Perm.push from OmegaChecks.InitPort.Alternatives.ArrayAppend by_constructive_rules keeping_private_names
+port_private_declaration Vector.perm_toArray_iff.match_1_1 by_constructive_rules keeping_private_names
+port_proof Vector.perm_toArray_iff by_constructive_rules keeping_private_names with_pinned_visibility
+port_vector_perm_syntax
+attribute [instance] Omega.Vector.instTransPerm
+attribute [refl] Omega.Vector.Perm.refl
+port_direct_simp_rules
+port_defeq_tags

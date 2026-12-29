@@ -20,6 +20,32 @@ import all OmegaChecks.InitPort.Alternatives.StringPattern.Models
 
 /-! Forward and reverse string and slice searchers. -/
 
+namespace OmegaChecks.InitPort.Alternatives.String.Slice.Pattern.CharPred
+
+public theorem instStrictForwardPatternForallCharBool :
+    type_of% @_root_.String.Slice.Pattern.CharPred.instStrictForwardPatternForallCharBool := by
+  intro p
+  constructor
+  intro s h q found
+  change (if p (s.startPos.get _) then some (s.startPos.next _) else none) = some q at found
+  split at found
+  · cases Option.some.inj found
+    exact _root_.String.Slice.Pos.next_ne
+  · cases found
+
+public theorem instStrictBackwardPatternForallCharBool :
+    type_of% @_root_.String.Slice.Pattern.CharPred.instStrictBackwardPatternForallCharBool := by
+  intro p
+  constructor
+  intro s h q found
+  change (if p ((s.endPos.prev _).get _) then some (s.endPos.prev _) else none) = some q at found
+  split at found
+  · cases Option.some.inj found
+    exact _root_.String.Slice.Pos.prev_ne_endPos
+  · cases found
+
+end OmegaChecks.InitPort.Alternatives.String.Slice.Pattern.CharPred
+
 namespace OmegaChecks.InitPort.Alternatives.String.Slice.Pattern.ForwardSliceSearcher
 
 public theorem finitenessRelation._proof_2 :

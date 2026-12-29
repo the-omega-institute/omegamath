@@ -8,13 +8,19 @@ import OmegaChecks.InitPort.PatternMatch
 meta import OmegaChecks.InitPort.PatternMatch
 import OmegaChecks.InitPort.LogicalHandle
 meta import OmegaChecks.InitPort.LogicalHandle
+import OmegaChecks.InitCompiler.GrindHom
+meta import OmegaChecks.InitCompiler.GrindHom
+import OmegaChecks.InitCompiler.GrindPatterns
+meta import OmegaChecks.InitCompiler.GrindPatterns
 import OmegaChecks.InitCompiler.RootNames
 meta import OmegaChecks.InitCompiler.RootNames
 import OmegaChecks.InitPort.TypeName
 meta import OmegaChecks.InitPort.TypeName
 import OmegaChecks.InitPort.NativeState
 meta import OmegaChecks.InitPort.NativeState
+import all Lean.Compiler.MetaAttr
 import all Lean.Structure
+import all Lean.Meta.MethodSpecs
 
 public section
 open Lean
@@ -54,6 +60,91 @@ def mergeImports (a b : Array Import) : Array Import := Id.run do
   for i in b do
     if !(out.contains i) then out := out.push i
   return out
+
+private def rewriteAttributeEntries (source : Environment) (idx : ModuleIdx) (owner : Name)
+    (available : NameSet) (level : OLeanLevel) : IO (Array (Name × Array EnvExtensionEntry)) := do
+  let mut env := (← mkEmptyEnvironment).setMainModule owner
+  for tag in #[defeqAttr, backwardDefeqAttr] do
+    for n in tag.ext.getModuleEntries source idx (level := level) do
+      let name := renamed n
+      if available.contains name then env := tag.ext.addEntry (asyncDecl := name) env name
+  let ext := methodSpecsSimpExtension
+  for entry in ext.ext.getModuleEntries source idx (level := level) do
+    let .global (.thm rule) := entry | throw <| IO.userError "expected a pinned global method specification rule"
+    let .decl n post inv := rule.origin | throw <| IO.userError "expected a named method specification rule"
+    let name := renamed n
+    if available.contains name then
+      env := ext.addEntry env (.thm (InitKernelPort.translateSimpRule rule name post inv))
+  let simp := if owner == `OmegaInit.BinderNameHint then Meta.simpExtension else ext
+  if owner == `OmegaInit.BinderNameHint then
+    -- The rewriter recognizes both declarations by their literal names.
+    for entry in OmegaChecks.InitCompiler.RootNames.binderHintSimpEntries source idx level available.contains do
+      env := simp.ext.addEntry env entry
+  let data ← mkModuleData env .private
+  return data.entries.filter fun e =>
+    #[simp.ext.name, defeqAttr.ext.name, backwardDefeqAttr.ext.name].contains e.1
+
+/-- Rebuild the direct simp table after the generator adds declarations to a strict module. -/
+private def directSimpEntries (source seed : Environment) (idx : ModuleIdx) (owner : Name)
+    (available : NameSet) (level : OLeanLevel) : IO (Array (Name × Array EnvExtensionEntry)) := do
+  let simp := Meta.simpExtension.ext
+  let mut env := (← mkEmptyEnvironment).setMainModule owner
+  let mut seedKeys : Std.HashMap (Name × Bool × Bool) (Array Meta.SimpTheoremKey) := {}
+  if let some old := seed.getModuleIdx? owner then
+    for entry in simp.getModuleEntries seed old (level := level) do
+      if let .global (.thm rule) := entry then
+        if let .decl n post inv := rule.origin then
+          seedKeys := seedKeys.insert (n, post, inv) rule.keys
+  for entry in simp.getModuleEntries source idx (level := level) do
+    if owner == `OmegaInit.Data.Range.Basic || owner == `OmegaInit.Data.Array.Basic then
+      match entry with
+      | .global (.toUnfold n) =>
+        if available.contains (renamed n) then env := simp.addEntry env (.global (.toUnfold (renamed n)))
+      | .global (.toUnfoldThms n eqs) =>
+        let eqs := eqs.map renamed
+        if available.contains (renamed n) && eqs.all available.contains then
+          env := simp.addEntry env (.global (.toUnfoldThms (renamed n) eqs))
+      | _ => pure ()
+    let .global (.thm rule) := entry | continue
+    let .decl original post inv := rule.origin | continue
+    let name := renamed original
+    unless InitKernelPort.hasPortedSimpProof rule available.contains do continue
+    let port := InitKernelPort.translateSimpRule rule name post inv
+    -- Existing proofs can index a terminating specialization of the upstream collector.
+    -- Use its compiled keys and preserve the official order alongside new rules.
+    let keys := (seedKeys[(name, post, inv)]?).getD port.keys
+    env := simp.addEntry env (.global (.thm {port with keys}))
+  let data ← mkModuleData env .private
+  return data.entries.filter fun e => e.1 == simp.name
+
+/-- A generated theorem can make a pinned E-matching rule available after the seed is built.
+Restore the published rules in their original order at each visibility level. -/
+private def grindEntries (source seed : Environment) (idx : ModuleIdx) (owner : Name)
+    (available : NameSet) (level : OLeanLevel) : IO (Array (Name × Array EnvExtensionEntry)) := do
+  let ext := Meta.Grind.grindExt.ext
+  -- A module may register an imported theorem or constructor at its own site.
+  -- Its seed records which of these imported declarations were available here.
+  let mut registered := available
+  if let some old := seed.getModuleIdx? owner then
+    for entry in ext.getModuleEntries seed old (level := level) do
+      match entry with
+      | .global (.ematch rule) =>
+        if let some n := rule.proof.constName? then registered := registered.insert n
+      | .global (.ext n) => registered := registered.insert n
+      | _ => pure ()
+  let mut env := (← mkEmptyEnvironment).setMainModule owner
+  for entry in ext.getModuleEntries source idx (level := level) do
+    match entry with
+    | .global (.ematch rule) =>
+      let some n := rule.proof.constName? | throw <| IO.userError s!"unnamed grind rule in {owner}"
+      if registered.contains (renamed n) then
+        let translated ← IO.ofExcept (OmegaChecks.InitCompiler.GrindPatterns.translate rule)
+        env := ext.addEntry env (.global (.ematch translated))
+    | .global (.ext n) =>
+      if registered.contains (renamed n) then env := ext.addEntry env (.global (.ext (renamed n)))
+    | _ => throw <| IO.userError s!"unexpected grind rule in {owner}"
+  let data ← mkModuleData env .private
+  return data.entries.filter fun e => e.1 == ext.name
 
 /-- Copy the elaborator's declaration tags from the same visibility level as the constants. -/
 private def elaboratorEntries (source visible seed : Environment) (idx : ModuleIdx) (owner : Name)
@@ -96,6 +187,7 @@ private def elaboratorEntries (source visible seed : Environment) (idx : ModuleI
   let mut inherited : NameSet := {}
   if let some old := seed.getModuleIdx? owner then
     for entry in matchers.getModuleEntries seed old (level := level) do
+      unless available.contains entry.name do continue
       inherited := inherited.insert entry.name
       env := Meta.Match.Extension.addMatcherInfo env entry.name entry.info
   -- MatcherInfo exports the same entries to ordinary and server imports.
@@ -143,9 +235,14 @@ private def structureEntries (source port : Environment) (idx : ModuleIdx) (owne
       unless data.isEmpty do entries := entries.push (ext.name, data)
   return entries
 
+private def renameKey : Meta.DiscrTree.Key → Meta.DiscrTree.Key
+  | .const n arity => .const (renamed n) arity
+  | .proj n field arity => .proj (renamed n) field arity
+  | key => key
+
 /-- Replay the official candidate order, including scoped instances and priority ties.
 Only publish entries whose implementation is available at this definition site. -/
-private def instanceEntries (source : Environment) (idx : ModuleIdx) (available : NameSet)
+private def instanceEntries (source seed : Environment) (idx : ModuleIdx) (available : NameSet)
     (owner : Name) (level : OLeanLevel) : IO (Array (Name × Array EnvExtensionEntry)) := do
   let mut env := (← mkEmptyEnvironment).setMainModule owner
   let ext := Meta.instanceExtension
@@ -158,14 +255,27 @@ private def instanceEntries (source : Environment) (idx : ModuleIdx) (available 
     unless available.contains port do continue
     let .const decl us := v.val | throw <| IO.userError s!"invalid instance {n}"
     unless decl == n do throw <| IO.userError s!"inconsistent instance name {n}"
-    let keys := v.keys.map fun k => match k with
-      | .const name arity => .const (renamed name) arity
-      | .proj name i arity => .proj (renamed name) i arity
-      | k => k
+    let keys := v.keys.flatMap fun k => match k with
+      | .lit (.strVal value) => Id.run do
+        let mut path := #[.const (renamed `String.ofList) 1]
+        for c in value.toList do
+          path := path ++ #[.const (renamed `List.cons) 3, .const (renamed `Char) 0,
+            .const (renamed `Char.ofNat) 1, .lit (.natVal c.toNat)]
+        return path ++ #[.const (renamed `List.nil) 1, .const (renamed `Char) 0]
+      | k => #[renameKey k]
     let translated := {v with val := .const port us, keys, globalName? := some port}
     env := match scope with
       | some ns => ext.addScopedEntry env (renamed ns) translated
       | none => ext.addEntry env translated
+  -- Copy the finite loop instances that the strict owner exports at this level.
+  let finite := OmegaChecks.InitPort.LawfulLoop.finiteInstances.filterMap fun rule =>
+    if owner == rule.owner.replacePrefix `Init `OmegaInit then some (renamed rule.helper) else none
+  if !finite.isEmpty then
+    if let some seedIdx := seed.getModuleIdx? owner then
+      for entry in ext.ext.getModuleEntries seed seedIdx (level := level) do
+        if let .global v := entry then
+          if v.globalName?.any (fun n => finite.contains n && available.contains n) then
+            env := ext.addEntry env v
   let defaults := Meta.defaultInstanceExtension
   for entry in defaults.getModuleEntries source idx (level := level) do
     if available.contains (renamed entry.instanceName) then
@@ -178,18 +288,17 @@ private def instanceEntries (source : Environment) (idx : ModuleIdx) (available 
 /-- Definitions with pointwise computation equations checked by the interface audit. -/
 private def sealedImplementation (n : Name) : Bool :=
   [`Fin.natAdd, `Option.isNone, `Array.modifyMUnsafe, `Lean.Grind.CommRing.Expr.denoteSAsRing,
-    `Quot.hrecOn, `ByteArray.fastAppend, `String.utf8EncodeCharFast, `Char.succ?, `Std.Iter.Total.atIdxSlow?, `Std.IterM.Total.toArray, `Std.IterM.Total.toListRev, `Std.Iterators.Types.Take.Rel,
+    `Quot.hrecOn, `String.utf8EncodeCharFast, `Char.succ?, `Std.Iter.Total.atIdxSlow?, `Std.IterM.Total.toArray, `Std.IterM.Total.toListRev, `Std.Iterators.Types.Take.Rel,
     `instSliceSizeListSliceData, `List.instAppendListSlice,
     `List.instToStringListSlice, `instIteratorLoopSubarrayIteratorIdOfMonad,
     `Std.Iterators.Types.ListIterator.instIteratorLoop,
     `String.Slice.ByteIterator.instIteratorLoopUInt8OfMonad,
     `String.Slice.Pattern.ForwardSliceSearcher.instIteratorLoopIdSearchStep,
     `String.Slice.PosIterator.instIteratorLoopSubtypePosNeEndPosOfMonad,
-    `Std.Rxc.Iterator.instIteratorLoop.loop, `Std.Rxo.Iterator.instIteratorLoop,
+    `Std.Rxo.Iterator.instIteratorLoop,
     `List.appendTR, `List.lengthTR, `List.mapTR, `List.filterTR, `List.filterMapTR, `List.replicateTR, `List.leftpadTR, `List.range'TR, `List.intersperseTR,
     `Array.instDecidableEq, `Lean.RArray.getImpl,
     `String.Slice.RevByteIterator.instIteratorLoopUInt8OfMonad,
-    `String.Slice.RevByteIterator.instForInCharOfMonad,
     `String.Slice.RevPosIterator.instIteratorLoopSubtypePosNeEndPosOfMonad].contains n
 
 /-- Inline a later proof dependency locally, so module cycles do not discard checked
@@ -272,6 +381,18 @@ unsafe def main (args : List String) : IO Unit := do
     let mut mappedImports := retained.map fun i =>
       { i with module := i.module.replacePrefix `Init `OmegaInit }
     let baseImports := mergeImports orig[2]!.imports mappedImports
+    let mut provided := NameSet.ofList (baseImports.toList.map (·.module))
+    if owner == `OmegaInit.Grind.Norm then
+      -- This module preserves the pinned direct imports. The proof bodies can
+      -- use declarations in their transitive closure without another import.
+      let mut pending := baseImports.map (·.module)
+      while let some name := pending.back? do
+        pending := pending.pop
+        if let some old := monolith.getModuleIdx? name then
+          for dependency in monolith.header.moduleData[old]!.imports do
+            unless provided.contains dependency.module do
+              provided := provided.insert dependency.module
+              pending := pending.push dependency.module
     let officialImports := source.header.moduleData[idx]!.imports.map fun i =>
       (i.module.replacePrefix `Init `OmegaInit).toString
     edgeInfo.putStrLn (toJson #[owner.toString, "", (toJson (baseImports.map (·.module.toString))).compress,
@@ -289,7 +410,7 @@ unsafe def main (args : List String) : IO Unit := do
       let deps := (declarationDependencies ci).toArray
       for dep in deps do
         if let some target := dependencyOwner dep then
-          if target != owner && !(baseImports.any (·.module == target)) then
+          if target != owner && !provided.contains target then
             if !edges.contains target then edges := edges.push target
             if !(mappedImports.any (·.module == target)) then
               mappedImports := mappedImports.push {module := target, isExported := false}
@@ -317,9 +438,18 @@ unsafe def main (args : List String) : IO Unit := do
     let withMetadata ← mkModuleData metadata
     let selected := #[classExtension.name, protectedExt.name, reducibilityCoreExt.name]
     let replacement := withMetadata.entries.filter (fun e => selected.contains e.1 && !e.2.isEmpty)
+    -- A terminating loop or matcher may already come from the seed. Its public
+    -- clients need the same definition for conversion regardless of its origin.
+    let seedHelpers := orig[2]!.constants.filter fun ci =>
+      exposedHelpers.any fun (n, home) => home == official && renamed n == ci.name
+    -- The public meta table can name private workers whose declarations live only in .olean.private.
+    let ownerNames := group.foldl (init := NameSet.ofList orig[2]!.constNames.toList)
+      fun names (_, ci) => names.insert ci.name
     for i in [:3] do
       let previous := orig[i]!
       let mut cs := previous.constants
+      for helper in seedHelpers do
+        unless cs.any (·.name == helper.name) do cs := cs.push helper
       for (n,new) in group do
         if i == 2 || exposedHelpers.any (·.1 == n) then cs := cs.push new
         else if let some exposed := publiclyDeclared.find? n then
@@ -329,21 +459,71 @@ unsafe def main (args : List String) : IO Unit := do
           else cs := cs.push new
       cs := cs.qsort fun a b => a.name.quickCmp b.name == .lt
       let level : OLeanLevel := match i with | 0 => .exported | 1 => .server | _ => .private
-      let mut available := NameSet.ofList (cs.toList.map (·.name))
+      let declared := NameSet.ofList (cs.toList.map (·.name))
+      let mut available := declared
       if let some old := monolith.getModuleIdx? owner then
         for e in Meta.instanceExtension.ext.getModuleEntries monolith old (level := level) do
           let v := match e with | .global v | .scoped _ v => v
           if let some n := v.globalName? then available := available.insert n
-      let instances ← instanceEntries source idx available owner level
+      -- Lean exports the same instance tables to ordinary and server clients.
+      -- Using the private import here also exposes rules for hidden implementations.
+      let instanceSource := if level == .private then source else surface
+      let instances ← instanceEntries instanceSource monolith (instanceSource.getModuleIdx? official).get! available owner level
       let structures ← structureEntries source monolith idx owner available level
+      let congruences ← InitKernelPort.congruenceEntries source monolith idx owner available level
       let tags ← elaboratorEntries source surface monolith idx owner available level
       let entries := (previous.entries.filter (fun e =>
         !selected.contains e.1 && e.1 != Meta.instanceExtension.ext.name && e.1 != Meta.defaultInstanceExtension.name &&
         e.1 != structureExt.name && e.1 != projectionFnInfoExt.name &&
         e.1 != matchPatternAttr.ext.name && e.1 != Elab.Term.elabAsElim.ext.name &&
         e.1 != Meta.coeDeclAttr.ext.name && e.1 != Meta.coeExt.ext.name && e.1 != neverExtractAttr.ext.name && e.1 != auxRecExt.name && e.1 != aliasExtension.name &&
-        e.1 != Meta.Match.Extension.extension.name)) ++ replacement ++ instances ++ structures ++ tags
+        e.1 != Meta.Match.Extension.extension.name && e.1 != Meta.congrKindsExt.name)) ++ replacement ++ instances ++ structures ++ congruences ++ tags
       let mut entries := entries
+      if owner == `OmegaInit.Notation || owner == `OmegaInit.Core ||
+          owner == `OmegaInit.System.IO || owner == `OmegaInit.Internal.Order.Basic ||
+          OmegaChecks.InitCompiler.RootNames.pinnedGrammarModule owner ||
+          OmegaChecks.InitCompiler.RootNames.rangeGrammarModule owner then
+        let mut marked := (← mkEmptyEnvironment).setMainModule owner
+        for name in metaExt.getModuleEntries source idx (level := level) do
+          let target := renamed name
+          if ownerNames.contains target then marked := markMeta marked target
+        let tags ← mkModuleData marked .private
+        entries := entries.filter (fun e => e.1 != metaExt.name) ++
+          tags.entries.filter (fun e => e.1 == metaExt.name && !e.2.isEmpty)
+      -- The seed only registers monotonicity proofs it already contains. Rebuild in
+      -- pinned order from declarations at this level, before imported instance names.
+      if owner == `OmegaInit.Internal.Order.Basic then
+        let ext := Meta.Monotonicity.monotoneExt.ext
+        let mut rules ← mkEmptyEnvironment
+        for entry in ext.getModuleEntries source idx (level := level) do
+          let .global (n, keys) := entry | throw <| IO.userError "expected a global monotonicity theorem"
+          let name := renamed n
+          if declared.contains name then rules := ext.addEntry rules (.global (name, keys.map renameKey))
+        let data ← mkModuleData rules .private
+        entries := entries.filter (·.1 != ext.name) ++ data.entries.filter (·.1 == ext.name)
+      if OmegaChecks.InitCompiler.RootNames.defeqTagModule owner then
+        let mut replaced := #[defeqAttr.ext.name, backwardDefeqAttr.ext.name]
+        if owner == `OmegaInit.BinderNameHint then replaced := replaced.push Meta.simpExtension.ext.name
+        if owner == `OmegaInit.MethodSpecsSimp then replaced := replaced.push methodSpecsSimpExtension.ext.name
+        let attributes ← rewriteAttributeEntries source idx owner available level
+        entries := entries.filter (fun e => !replaced.contains e.1) ++ attributes.filter (fun e => replaced.contains e.1)
+      if OmegaChecks.InitCompiler.RootNames.directSimpModule owner then
+        entries := entries.filter (fun e => e.1 != Meta.simpExtension.ext.name) ++
+          (← directSimpEntries source monolith idx owner available level)
+      if #[`OmegaInit.Data.Fin.Lemmas, `OmegaInit.Data.Option.Lemmas, `OmegaInit.Data.BitVec.Lemmas,
+          `OmegaInit.Data.Array.Lemmas, `OmegaInit.Data.List.Lemmas, `OmegaInit.Data.List.Sublist,
+          `OmegaInit.Data.Array.Attach, `OmegaInit.Data.ByteArray.Basic, `OmegaInit.Data.ByteArray.Lemmas,
+          `OmegaInit.Data.List.Erase, `OmegaInit.Data.List.Nat.TakeDrop, `OmegaInit.Data.List.Perm,
+          `OmegaInit.Data.Option.Attach, `OmegaInit.Data.String.Slice].contains owner then
+        entries := entries.filter (fun e => e.1 != Meta.Grind.grindExt.ext.name) ++
+          (← grindEntries source monolith idx owner available level)
+      if OmegaChecks.InitCompiler.GrindHom.isModule owner then
+        let action := OmegaChecks.InitCompiler.GrindHom.install monolith source idx level
+        let initial := (← mkEmptyEnvironment).setMainModule owner
+        let (_, state) ← action.toIO {fileName := "<generated grind module>", fileMap := default} {env := initial}
+        let restored ← mkModuleData state.env .private
+        let isHom := OmegaChecks.InitCompiler.GrindHom.extension
+        entries := entries.filter (fun e => !isHom e.1) ++ restored.entries.filter (fun e => isHom e.1)
       if let some compiled := nameCode then
         let generated ← OmegaChecks.InitPort.TypeName.publicCompilerEntries compiled
         for (key, extra) in generated do

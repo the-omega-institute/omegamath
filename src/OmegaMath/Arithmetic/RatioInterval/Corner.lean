@@ -57,10 +57,12 @@ theorem mul_lower_le_corners (I J : RatioInterval) :
     And (And (Le (mul I J).lower (I.lower.mul J.lower)) (Le (mul I J).lower (I.lower.mul J.upper)))
       (And (Le (mul I J).lower (I.upper.mul J.lower))
         (Le (mul I J).lower (I.upper.mul J.upper))) :=
-  have left := FiniteRatio.min_le_left (min (I.lower.mul J.lower) (I.lower.mul J.upper))
-    (min (I.upper.mul J.lower) (I.upper.mul J.upper))
-  have right := FiniteRatio.min_le_right (min (I.lower.mul J.lower) (I.lower.mul J.upper))
-    (min (I.upper.mul J.lower) (I.upper.mul J.upper))
+  have left := FiniteRatio.min_le_left
+    (FiniteRatio.min (I.lower.mul J.lower) (I.lower.mul J.upper))
+    (FiniteRatio.min (I.upper.mul J.lower) (I.upper.mul J.upper))
+  have right := FiniteRatio.min_le_right
+    (FiniteRatio.min (I.lower.mul J.lower) (I.lower.mul J.upper))
+    (FiniteRatio.min (I.upper.mul J.lower) (I.upper.mul J.upper))
   And.intro
     (And.intro (FiniteRatio.le_trans left (FiniteRatio.min_le_left _ _))
       (FiniteRatio.le_trans left (FiniteRatio.min_le_right _ _)))
@@ -72,10 +74,12 @@ theorem corners_le_mul_upper (I J : RatioInterval) :
     And (And (Le (I.lower.mul J.lower) (mul I J).upper) (Le (I.lower.mul J.upper) (mul I J).upper))
       (And (Le (I.upper.mul J.lower) (mul I J).upper)
         (Le (I.upper.mul J.upper) (mul I J).upper)) :=
-  have left := FiniteRatio.le_max_left (max (I.lower.mul J.lower) (I.lower.mul J.upper))
-    (max (I.upper.mul J.lower) (I.upper.mul J.upper))
-  have right := FiniteRatio.le_max_right (max (I.lower.mul J.lower) (I.lower.mul J.upper))
-    (max (I.upper.mul J.lower) (I.upper.mul J.upper))
+  have left := FiniteRatio.le_max_left
+    (FiniteRatio.max (I.lower.mul J.lower) (I.lower.mul J.upper))
+    (FiniteRatio.max (I.upper.mul J.lower) (I.upper.mul J.upper))
+  have right := FiniteRatio.le_max_right
+    (FiniteRatio.max (I.lower.mul J.lower) (I.lower.mul J.upper))
+    (FiniteRatio.max (I.upper.mul J.lower) (I.upper.mul J.upper))
   And.intro
     (And.intro (FiniteRatio.le_trans (FiniteRatio.le_max_left _ _) left)
       (FiniteRatio.le_trans (FiniteRatio.le_max_right _ _) left))

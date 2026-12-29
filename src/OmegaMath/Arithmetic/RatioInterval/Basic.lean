@@ -41,10 +41,10 @@ def neg (I : RatioInterval) : RatioInterval := ⟨I.upper.neg, I.lower.neg⟩
 
 /-- The product: from the least to the greatest of the four endpoint products. -/
 def mul (I J : RatioInterval) : RatioInterval :=
-  ⟨min (min (I.lower.mul J.lower) (I.lower.mul J.upper))
-      (min (I.upper.mul J.lower) (I.upper.mul J.upper)),
-    max (max (I.lower.mul J.lower) (I.lower.mul J.upper))
-      (max (I.upper.mul J.lower) (I.upper.mul J.upper))⟩
+  ⟨FiniteRatio.min (FiniteRatio.min (I.lower.mul J.lower) (I.lower.mul J.upper))
+      (FiniteRatio.min (I.upper.mul J.lower) (I.upper.mul J.upper)),
+    FiniteRatio.max (FiniteRatio.max (I.lower.mul J.lower) (I.lower.mul J.upper))
+      (FiniteRatio.max (I.upper.mul J.lower) (I.upper.mul J.upper))⟩
 
 /-- The inverted interval: the reciprocal of the upper endpoint, then of the lower one. -/
 def inv (I : RatioInterval) : RatioInterval := ⟨I.upper.inv, I.lower.inv⟩
@@ -53,7 +53,7 @@ def inv (I : RatioInterval) : RatioInterval := ⟨I.upper.inv, I.lower.inv⟩
 def width (I : RatioInterval) : FiniteRatio := I.upper.sub I.lower
 
 /-- The larger absolute value of the two endpoints. -/
-def magnitude (I : RatioInterval) : FiniteRatio := max I.lower.abs I.upper.abs
+def magnitude (I : RatioInterval) : FiniteRatio := FiniteRatio.max I.lower.abs I.upper.abs
 
 /-- Both pairs of endpoints agree as ratios. -/
 def Same (I J : RatioInterval) : Prop :=
@@ -73,7 +73,7 @@ def Inside (I J : RatioInterval) : Prop :=
 
 /-- `x` lies between the two endpoints, whichever of them is the smaller. -/
 def Mem (x : FiniteRatio) (I : RatioInterval) : Prop :=
-  And (Le (min I.lower I.upper) x) (Le x (max I.lower I.upper))
+  And (Le (FiniteRatio.min I.lower I.upper) x) (Le x (FiniteRatio.max I.lower I.upper))
 
 /-- Both endpoints are positive or both are negative. -/
 def AvoidsZero (I : RatioInterval) : Prop :=

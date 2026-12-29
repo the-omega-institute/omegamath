@@ -12,6 +12,42 @@ private theorem decide_ge_bit (i n : Nat) : decide (n ≤ i) = !decide (i < n) :
     rw [decide_eq_true (Nat.le_of_not_gt h), decide_eq_false h]
     rfl
 
+public theorem Bool.toNat_eq_zero : type_of% @_root_.Bool.toNat_eq_zero := by
+  intro b
+  cases b with
+  | false => exact Iff.intro (fun _ => rfl) (fun _ => rfl)
+  | true => exact Iff.intro (fun h => Nat.noConfusion h) (fun h => Bool.noConfusion h)
+
+public theorem Bool.toNat_eq_one : type_of% @_root_.Bool.toNat_eq_one := by
+  intro b
+  cases b with
+  | false => exact Iff.intro (fun h => Nat.noConfusion h) (fun h => Bool.noConfusion h)
+  | true => exact Iff.intro (fun _ => rfl) (fun _ => rfl)
+
+public theorem BitVec.shiftLeft_xor_distrib : type_of% @_root_.BitVec.shiftLeft_xor_distrib := by
+  intro w x y n
+  apply _root_.BitVec.toNat_inj.mp
+  rw [_root_.BitVec.toNat_shiftLeft, _root_.BitVec.toNat_xor, _root_.BitVec.toNat_xor,
+    _root_.BitVec.toNat_shiftLeft, _root_.BitVec.toNat_shiftLeft, Nat.shiftLeft_xor_distrib, Nat.xor_mod_two_pow]
+
+public theorem BitVec.lt_one_iff : type_of% @_root_.BitVec.lt_one_iff := by
+  intro w x hw
+  constructor
+  · intro h
+    apply _root_.BitVec.toNat_inj.mp
+    have hn := _root_.BitVec.lt_def.mp h
+    rw [_root_.BitVec.toNat_one hw] at hn
+    exact (Nat.lt_one_iff.mp hn).trans _root_.BitVec.toNat_zero.symm
+  · intro h
+    apply _root_.BitVec.lt_def.mpr
+    rw [h, _root_.BitVec.toNat_zero, _root_.BitVec.toNat_one hw]
+    exact Nat.zero_lt_one
+
+public theorem BitVec.msb_xor : type_of% @_root_.BitVec.msb_xor := by
+  intro w x y
+  rw [_root_.BitVec.msb_eq_getLsbD_last, _root_.BitVec.getLsbD_xor,
+    _root_.BitVec.msb_eq_getLsbD_last x, _root_.BitVec.msb_eq_getLsbD_last y]
+
 public theorem BitVec.getLsbD_shiftLeft : type_of% @_root_.BitVec.getLsbD_shiftLeft := by
   intro m i x n
   rw [← _root_.BitVec.testBit_toNat, _root_.BitVec.toNat_shiftLeft, Nat.testBit_mod_two_pow,

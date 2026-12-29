@@ -1,0 +1,552 @@
+/-
+Copyright (c) 2025 Lean FRO, LLC. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Paul Reichert
+-/
+module
+
+prelude
+import OmegaInit.Data.Iterators.Lemmas.Consumers.Collect
+import all OmegaInit.Data.Iterators.Consumers.Collect
+import all OmegaInit.Data.Iterators.Consumers.Monadic.Collect
+import all OmegaInit.Data.Range.Polymorphic.Basic
+import all OmegaInit.Data.Range.Polymorphic.RangeIterator
+public import OmegaInit.Data.Range.Polymorphic.Iterators
+import all OmegaInit.Data.Range.Polymorphic.Iterators
+import all OmegaInit.Data.Iterators.Consumers.Loop
+import OmegaInit.Data.Array.Monadic
+public import OmegaInit.Data.List.Control
+public import OmegaInit.Data.Order.Lemmas
+import OmegaInit.Data.Array.Bootstrap
+import OmegaInit.Data.Iterators.Lemmas.Basic
+import OmegaInit.Data.Iterators.Lemmas.Consumers.Loop
+import OmegaInit.Data.List.Pairwise
+import OmegaInit.Data.Nat.Internal.Linear
+import OmegaInit.Omega
+import all OmegaInit.Data.Option.Lemmas
+import OmegaInit.PropLemmas
+
+port_proof Std.PRange.UpwardEnumerable.exists_of_succ_le by_constructive_casts
+port_proof Std.PRange.UpwardEnumerable.exists_of_succ_lt by_constructive_casts
+
+port_proof Std.Ric.mem_of_mem_rcc
+port_proof Std.Ric.mem_of_mem_roc
+port_proof Std.Rio.mem_of_mem_rco
+port_proof Std.Rio.mem_of_mem_roo
+
+/- The following traversal laws are open at their pinned types. For each list and
+array pair, RangeCongruence proves that the forward law implies the reverse law.
+It also proves the converse for Rcc, Rco, Rci, Roc, Roo, Ric, Rio and Rii. Roc
+recovers decidable strict comparison from decidable weak comparison. Rii uses
+the strict relation of the enumeration itself. For Roi, splitting on the first
+successor reduces each forward law to the corresponding Rci law. There is
+no comparison premise on this reduction. The Roi reverse law implies the
+forward law on every element type with
+decidable equality: membership in the finite successor list decides strict
+comparison. A uniform decision for all finite upward enumerations would
+supply decidable equality for every type, by testing the endpoints of a
+two-point chain at each label. The unrestricted converse remains open.
+
+For all nine forIn'_congr laws, specializing the complete signature to one
+universe is equivalent to function extensionality for endomorphisms on every
+type in that universe. The specialization at max 1 u v entails dependent
+function extensionality at arbitrary u and v. The strict kernel checks both
+directions using two successive outputs of the finite range instance.
+
+The original proof of each open law reaches the dependency shown here.
+Std.Rcc.forIn'_congr    _private.Init.Data.Range.Polymorphic.Lemmas.0.Std.Rcc.forIn'_congr._simp_1_1
+Std.Rcc.forIn'_eq_forIn'_toArray    Array.forIn'_congr
+Std.Rcc.forIn'_eq_forIn'_toList    Std.Rxc.Iterator.instLawfulIteratorLoop
+Std.Rcc.forIn'_eq_if    Std.Rcc.forIn'_eq_ite
+Std.Rcc.forIn'_eq_ite    bind_congr
+Std.Rcc.forIn'_toArray_eq_forIn'    eq_self
+Std.Rcc.forIn'_toList_eq_forIn'    Std.Rcc.forIn'_eq_forIn'_toList
+Std.Rci.forIn'_congr    _private.Init.Data.Range.Polymorphic.Lemmas.0.Std.Rci.forIn'_congr._simp_1_1
+Std.Rci.forIn'_eq_forIn'_toArray    Std.Iter.forIn'_eq_forIn'_toArray
+Std.Rci.forIn'_eq_forIn'_toList    List.forIn'_congr
+Std.Rci.forIn'_eq_match    bind_congr
+Std.Rci.forIn'_toArray_eq_forIn'    Std.Rci.forIn'_eq_forIn'_toArray
+Std.Rci.forIn'_toList_eq_forIn'    eq_self
+Std.Rco.forIn'_congr    _private.Init.Data.Range.Polymorphic.Lemmas.0.Std.Rco.forIn'_congr._simp_1_1
+Std.Rco.forIn'_eq_forIn'_toArray    Std.Iter.forIn'_eq_forIn'_toArray
+Std.Rco.forIn'_eq_forIn'_toList    List.forIn'_congr
+Std.Rco.forIn'_eq_if    Std.Rco.forIn'_eq_ite
+Std.Rco.forIn'_eq_ite    bind_congr
+Std.Rco.forIn'_toArray_eq_forIn'    eq_self
+Std.Rco.forIn'_toList_eq_forIn'    Std.Rco.forIn'_eq_forIn'_toList
+Std.Ric.forIn'_congr    _private.Init.Data.Range.Polymorphic.Lemmas.0.Std.Ric.forIn'_congr._simp_1_1
+Std.Ric.forIn'_eq_forIn'_toArray    Std.Iter.forIn'_eq_forIn'_toArray
+Std.Ric.forIn'_eq_forIn'_toList    Std.Rxc.Iterator.instLawfulIteratorLoop
+Std.Ric.forIn'_eq_if_roc    Std.Ric.forIn'_eq_ite_roc
+Std.Ric.forIn'_eq_ite_roc    Std.Rcc.forIn'_eq_ite
+Std.Ric.forIn'_toArray_eq_forIn'    Std.Ric.forIn'_eq_forIn'_toArray
+Std.Ric.forIn'_toList_eq_forIn'    Std.Ric.forIn'_eq_forIn'_toList
+Std.Rii.forIn'_congr    _private.Init.Data.Range.Polymorphic.Lemmas.0.Std.Rii.forIn'_congr._simp_1_1
+Std.Rii.forIn'_eq_forIn'_toArray    Std.Iter.forIn'_eq_forIn'_toArray
+Std.Rii.forIn'_eq_forIn'_toList    _private.Init.Data.Range.Polymorphic.Lemmas.0.Std.Rii.Internal.forIn'_eq_forIn'_iter
+Std.Rii.forIn'_eq_match_roi    bind_congr
+Std.Rii.forIn'_toArray_eq_forIn'    Std.Rii.forIn'_eq_forIn'_toArray
+Std.Rii.forIn'_toList_eq_forIn'    Std.Rii.forIn'_eq_forIn'_toList
+Std.Rio.forIn'_congr    _private.Init.Data.Range.Polymorphic.Lemmas.0.Std.Rio.forIn'_congr._simp_1_1
+Std.Rio.forIn'_eq_forIn'_toArray    Std.Iter.forIn'_eq_forIn'_toArray
+Std.Rio.forIn'_eq_forIn'_toList    List.forIn'_congr
+Std.Rio.forIn'_eq_if_roo    Std.Rio.forIn'_eq_ite_roo
+Std.Rio.forIn'_eq_ite_roo    Std.Rio.forIn'_eq_forIn'_toList
+Std.Rio.forIn'_toArray_eq_forIn'    eq_self
+Std.Rio.forIn'_toList_eq_forIn'    Std.Rio.forIn'_eq_forIn'_toList
+Std.Roc.forIn'_congr    _private.Init.Data.Range.Polymorphic.Lemmas.0.Std.Roc.forIn'_congr._simp_1_1
+Std.Roc.forIn'_eq_forIn'_toArray    Std.Iter.forIn'_eq_forIn'_toArray
+Std.Roc.forIn'_eq_forIn'_toList    Std.Rxc.Iterator.instLawfulIteratorLoop
+Std.Roc.forIn'_eq_match    bind_congr
+Std.Roc.forIn'_toArray_eq_forIn'    Std.Roc.forIn'_eq_forIn'_toArray
+Std.Roc.forIn'_toList_eq_forIn'    Std.Roc.forIn'_eq_forIn'_toList
+Std.Roi.forIn'_congr    _private.Init.Data.Range.Polymorphic.Lemmas.0.Std.Roi.forIn'_congr._simp_1_1
+Std.Roi.forIn'_eq_forIn'_toArray    Std.Iter.forIn'_eq_forIn'_toArray
+Std.Roi.forIn'_eq_forIn'_toList    List.forIn'_congr
+Std.Roi.forIn'_eq_match    _private.Init.Data.Range.Polymorphic.Lemmas.0.Std.Roi.Internal.forIn'_eq_forIn'_iter
+Std.Roi.forIn'_toArray_eq_forIn'    Std.Roi.forIn'_eq_forIn'_toArray
+Std.Roi.forIn'_toList_eq_forIn'    eq_self
+Std.Roo.forIn'_congr    _private.Init.Data.Range.Polymorphic.Lemmas.0.Std.Roo.forIn'_congr._simp_1_1
+Std.Roo.forIn'_eq_forIn'_toArray    Std.Iter.forIn'_eq_forIn'_toArray
+Std.Roo.forIn'_eq_forIn'_toList    List.forIn'_congr
+Std.Roo.forIn'_eq_match    bind_congr
+Std.Roo.forIn'_toArray_eq_forIn'    Std.Roo.forIn'_eq_forIn'_toArray
+Std.Roo.forIn'_toList_eq_forIn'    eq_self
+-/
+
+port_proof Std.PRange.UpwardEnumerable.least.congr_simp by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Std.Rcc.forIn'_eq_ite.match_1 with_native_code keeping_private_names with_pinned_visibility
+port_proof Std.Rcc.mem_succ_succ_iff by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.Rcc.size.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.Rcc.succ_mem_succ_succ_iff by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.Rci.mem_succ_iff by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.Rci.size.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Std.Rxc.Iterator.toList_eq_match.match_1 with_native_code keeping_private_names with_pinned_visibility
+port_alternative_proof Std.Rci.size_eq_match_rci from OmegaChecks.InitPort.Alternatives.Range.ListSize by_constructive_rules keeping_private_names
+port_proof Std.Rci.succ_mem_succ_succ_iff by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.Rco.mem_succ_succ_iff by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.Rco.size.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.Rco.succ_mem_succ_succ_iff by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.Ric.mem_iff_mem_rcc by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.Ric.size.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.Ric.succ_mem_succ_iff by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.Rii.mem_iff_mem_rci by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.Rii.size.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.Rio.mem_iff_mem_rco by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.Rio.mem_succ_iff by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.Rio.size.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.Rio.succ_mem_succ_iff by_constructive_rules keeping_private_names with_pinned_visibility
+port_definition Std.Roc.forIn'_eq_match.match_1 with_native_code keeping_private_names with_pinned_visibility
+port_proof Std.Roc.mem_of_mem_of_le by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.Roc.mem_succ_succ_iff by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.Roc.size.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.Roc.succ_mem_succ_succ_iff by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.Roi.mem_of_mem_of_le by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.Roi.mem_succ_iff by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.Roi.size.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.Roi.succ_mem_succ_succ_iff by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.Roo.mem_of_mem_of_le by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.Roo.mem_succ_succ_iff by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.Roo.size.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.Roo.succ_mem_succ_succ_iff by_constructive_rules keeping_private_names with_pinned_visibility
+
+
+port_proof Std.Rcc.isEmpty_iff_forall_not_mem by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof Std.Rcc.size_eq_ite_rcc from OmegaChecks.InitPort.Alternatives.Range.ListSize by_constructive_rules keeping_private_names
+port_proof Std.Rcc.size_eq_if_rcc by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration Std.Roc.size.match_1.splitter by_constructive_rules keeping_private_names
+port_proof Std.Roc.size_eq_match_rcc by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof Std.Rcc.size_eq_ite_roc from OmegaChecks.InitPort.Alternatives.Range.ListSize by_constructive_rules keeping_private_names
+port_proof Std.Rcc.size_eq_if_roc by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof Std.Rci.isEmpty_iff_forall_not_mem from OmegaChecks.InitPort.Alternatives.Range.ListLookup by_constructive_rules keeping_private_names
+port_proof Std.Roi.size_eq_match_rci by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof Std.Rci.size_eq_size_roi from OmegaChecks.InitPort.Alternatives.Range.ListSize by_constructive_rules keeping_private_names
+port_proof Std.Rco.isEmpty_iff_forall_not_mem by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof Std.Rco.size_eq_ite_rcc from OmegaChecks.InitPort.Alternatives.Range.ListSize by_constructive_rules keeping_private_names
+port_proof Std.Rco.size_eq_if_rcc by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.Roo.size_eq_match_rcc by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof Std.Rco.size_eq_ite_roo from OmegaChecks.InitPort.Alternatives.Range.ListSize by_constructive_rules keeping_private_names
+port_proof Std.Rco.size_eq_if_roo by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof Std.Ric.isEmpty_iff_forall_not_mem from OmegaChecks.InitPort.Alternatives.Range.ListLookup by_constructive_rules keeping_private_names
+port_private_declaration Std.Ric.mem_succ_iff.match_1_1 by_constructive_rules keeping_private_names
+port_proof Std.Ric.mem_succ_iff by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.Ric.size_eq_match_rcc by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof Std.Ric.size_eq_match_roc from OmegaChecks.InitPort.Alternatives.Range.ListSize by_constructive_rules keeping_private_names
+port_proof Std.Rii.isEmpty_iff by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof Std.Rii.isEmpty_iff_forall_not_mem from OmegaChecks.InitPort.Alternatives.Range.ListLookup by_constructive_rules keeping_private_names
+port_proof Std.Rii.size_eq_match_rci by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof Std.Rii.size_eq_match_roi from OmegaChecks.InitPort.Alternatives.Range.ListSize by_constructive_rules keeping_private_names
+port_proof Std.Rio.isEmpty_iff_forall_not_mem by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.Rio.size_eq_match_rcc by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof Std.Rio.size_eq_match_roc from OmegaChecks.InitPort.Alternatives.Range.ListSize by_constructive_rules keeping_private_names
+port_alternative_proof Std.Roc.size_eq_match_roc from OmegaChecks.InitPort.Alternatives.Range.ListSize by_constructive_rules keeping_private_names
+port_proof Std.Roi.isEmpty_iff_forall_not_mem by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof Std.Roi.size_eq_match_roi from OmegaChecks.InitPort.Alternatives.Range.ListSize by_constructive_rules keeping_private_names
+port_proof Std.Roo.isEmpty_iff_forall_not_mem by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof Std.Roo.size_eq_match_roc from OmegaChecks.InitPort.Alternatives.Range.ListSize by_constructive_rules keeping_private_names
+
+
+
+port_alternative_proof Std.Roc.toList_eq_match_rcc from OmegaChecks.InitPort.Alternatives.Collect by_constructive_rules keeping_private_names
+port_alternative_proof Std.Rcc.toList_eq_ite_roc from OmegaChecks.InitPort.Alternatives.Collect by_constructive_rules keeping_private_names
+port_alternative_proof Std.Rcc.getElem?_toList_eq from OmegaChecks.InitPort.Alternatives.Range.ListSize by_constructive_rules keeping_private_names
+port_alternative_proof Std.Rcc.isSome_succMany?_of_lt_length_toList from OmegaChecks.InitPort.Alternatives.Range.ListLookup by_constructive_rules keeping_private_names
+port_proof Std.Rcc.getElem_toList_eq by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.Rcc.eq_succMany?_of_toList_eq_append_cons._proof_2 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.Rcc.eq_succMany?_of_toList_eq_append_cons by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof Std.Rcc.length_toList from OmegaChecks.InitPort.Alternatives.Range.ListSize by_constructive_rules keeping_private_names
+port_proof Std.Rcc.mem_of_mem_roc by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof Std.Rcc.mem_toList_iff_mem from OmegaChecks.InitPort.Alternatives.Range.ListMembership by_constructive_rules keeping_private_names
+port_private_finite_proof Std.Rcc.Internal.toList_eq_toList_iter
+port_private_finite_proof Std.Rcc.Internal.toArray_eq_toArray_iter
+port_finite_proof Std.Rcc.toList_toArray with_pinned_visibility
+port_alternative_proof Std.Rcc.mem_toArray_iff_mem from OmegaChecks.InitPort.Alternatives.Range.ListMembership by_constructive_rules keeping_private_names
+port_proof Std.Rcc.toArray.congr_simp by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_finite_proof Std.Roc.Internal.toArray_eq_toArray_iter
+port_private_finite_proof Std.Roc.Internal.toList_eq_toList_iter
+port_finite_proof Std.Roc.toList_toArray with_pinned_visibility
+port_alternative_proof Std.Rcc.toArray_eq_ite_roc from OmegaChecks.InitPort.Alternatives.Range.ListSize by_constructive_rules keeping_private_names
+port_proof Std.Rcc.toArray_eq_if_roc by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.Rcc.toList.congr_simp by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.Rcc.toList_eq_if_roc by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof Std.Rcc.toList_eq_nil_iff from OmegaChecks.InitPort.Alternatives.Range.ListLookup by_constructive_rules keeping_private_names
+port_alternative_proof Std.Roo.toList_eq_match_rco from OmegaChecks.InitPort.Alternatives.Collect by_constructive_rules keeping_private_names
+port_alternative_proof Std.Rco.toList_eq_ite_roo from OmegaChecks.InitPort.Alternatives.Collect by_constructive_rules keeping_private_names
+port_alternative_proof Std.Rco.getElem?_toList_eq from OmegaChecks.InitPort.Alternatives.Range.ListSize by_constructive_rules keeping_private_names
+port_alternative_proof Std.Rcc.toList_eq_toList_rco from OmegaChecks.InitPort.Alternatives.Range.ListSize by_constructive_rules keeping_private_names
+port_proof Std.Rci.eq_succMany?_of_toList_eq_append_cons._proof_2 by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_finite_proof Std.Rci.Internal.toList_eq_toList_iter
+port_finite_proof Std.Rxi.Iterator.toList_eq_match from OmegaChecks.InitPort.Alternatives.Range.ListLookup with_pinned_visibility
+port_finite_proof Std.Rci.toList_eq_toList_roi with_pinned_visibility
+port_finite_proof Std.Roi.toList_eq_match_rci from OmegaChecks.InitPort.Alternatives.Range.ListLookup with_pinned_visibility
+port_alternative_proof Std.Rci.getElem?_toList_eq from OmegaChecks.InitPort.Alternatives.Range.ListLookup by_constructive_rules keeping_private_names
+port_alternative_proof Std.Rci.isSome_succMany?_of_lt_length_toList from OmegaChecks.InitPort.Alternatives.Range.ListLookup by_constructive_rules keeping_private_names
+port_proof Std.Rci.getElem_toList_eq by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.Rci.eq_succMany?_of_toList_eq_append_cons by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof Std.Rci.length_toList from OmegaChecks.InitPort.Alternatives.Range.ListLookup by_constructive_rules keeping_private_names
+port_proof Std.Rci.mem_of_mem_roi by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_finite_proof Std.Rci.Internal.toArray_eq_toArray_iter
+port_finite_proof Std.Rci.toList_toArray with_pinned_visibility
+port_alternative_proof Std.Rci.mem_toList_iff_mem from OmegaChecks.InitPort.Alternatives.Range.ListMembership by_constructive_rules keeping_private_names
+port_alternative_proof Std.Rci.mem_toArray_iff_mem from OmegaChecks.InitPort.Alternatives.Range.ListMembership by_constructive_rules keeping_private_names
+port_proof Std.Rci.toArray.congr_simp by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.Rci.toList.congr_simp by_constructive_rules keeping_private_names with_pinned_visibility
+port_finite_proof Std.Rci.toList_ne_nil with_pinned_visibility
+port_alternative_proof Std.Rco.isSome_succMany?_of_lt_length_toList from OmegaChecks.InitPort.Alternatives.Range.ListLookup by_constructive_rules keeping_private_names
+port_proof Std.Rco.getElem_toList_eq by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.Rco.eq_succMany?_of_toList_eq_append_cons._proof_2 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.Rco.eq_succMany?_of_toList_eq_append_cons by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof Std.Rco.length_toList from OmegaChecks.InitPort.Alternatives.Range.ListSize by_constructive_rules keeping_private_names
+port_proof Std.Rco.mem_of_mem_roo by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof Std.Rco.mem_toList_iff_mem from OmegaChecks.InitPort.Alternatives.Range.ListMembership by_constructive_rules keeping_private_names
+port_private_finite_proof Std.Rco.Internal.toArray_eq_toArray_iter
+port_private_finite_proof Std.Rco.Internal.toList_eq_toList_iter
+port_finite_proof Std.Rco.toList_toArray with_pinned_visibility
+port_alternative_proof Std.Rco.mem_toArray_iff_mem from OmegaChecks.InitPort.Alternatives.Range.ListMembership by_constructive_rules keeping_private_names
+port_proof Std.Rco.toArray.congr_simp by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_finite_proof Std.Roo.Internal.toList_eq_toList_iter
+port_private_finite_proof Std.Roo.Internal.toArray_eq_toArray_iter
+port_finite_proof Std.Roo.toList_toArray with_pinned_visibility
+port_alternative_proof Std.Rco.toArray_eq_ite_roo from OmegaChecks.InitPort.Alternatives.Range.ListSize by_constructive_rules keeping_private_names
+port_proof Std.Rco.toArray_eq_if_roo by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.Rco.toList.congr_simp by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof Std.Rco.toList_eq_ite_rco from OmegaChecks.InitPort.Alternatives.Range.ListMembership by_constructive_rules keeping_private_names
+port_proof Std.Rco.toList_eq_if_rco by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.Rco.toList_eq_if_roo by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof Std.Rco.toList_eq_nil_iff from OmegaChecks.InitPort.Alternatives.Range.ListLookup by_constructive_rules keeping_private_names
+port_alternative_proof Std.Ric.toList_eq_match_rcc from OmegaChecks.InitPort.Alternatives.Collect by_constructive_rules keeping_private_names
+port_proof Std.Ric.toList_eq_toList_rcc by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.Ric.getElem?_toList_eq by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof Std.Ric.isSome_succMany?_of_lt_length_toList from OmegaChecks.InitPort.Alternatives.Range.ListLookup by_constructive_rules keeping_private_names
+port_proof Std.Ric.getElem_toList_eq by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.Ric.eq_succMany?_of_toList_eq_append_cons._proof_2 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.Ric.eq_succMany?_of_toList_eq_append_cons by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof Std.Ric.forIn'_eq_forIn'_rcc from OmegaChecks.InitPort.Alternatives.Range.LoopEndpoints by_constructive_rules keeping_private_names
+port_private_declaration Std.Rxc.Iterator.toList_eq_match.match_1.splitter by_constructive_rules keeping_private_names
+port_proof Std.Ric.length_toList by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof Std.Ric.mem_toList_iff_mem from OmegaChecks.InitPort.Alternatives.Range.ListMembership by_constructive_rules keeping_private_names
+port_private_finite_proof Std.Ric.Internal.toArray_eq_toArray_iter
+port_private_finite_proof Std.Ric.Internal.toList_eq_toList_iter
+port_finite_proof Std.Ric.toList_toArray with_pinned_visibility
+port_alternative_proof Std.Ric.mem_toArray_iff_mem from OmegaChecks.InitPort.Alternatives.Range.ListMembership by_constructive_rules keeping_private_names
+port_proof Std.Ric.toArray.congr_simp by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof Std.Ric.toList_ne_nil from OmegaChecks.InitPort.Alternatives.Range.ListMembership by_constructive_rules keeping_private_names
+port_alternative_proof Std.Ric.toArray_ne_empty from OmegaChecks.InitPort.Alternatives.Range.ListMembership by_constructive_rules keeping_private_names
+port_proof Std.Ric.toList.congr_simp by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.Ric.toList_eq_ite_roc by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.Ric.toList_eq_if_roc by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.Rii.eq_succMany?_of_toList_eq_append_cons._proof_2 by_constructive_rules keeping_private_names with_pinned_visibility
+port_finite_proof Std.Rii.toList_eq_match_rci from OmegaChecks.InitPort.Alternatives.Range.ListLookup with_pinned_visibility
+port_proof Std.Rii.getElem?_toList_eq by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof Std.Rii.isSome_succMany?_of_lt_length_toList from OmegaChecks.InitPort.Alternatives.Range.ListLookup by_constructive_rules keeping_private_names
+port_proof Std.Rii.getElem_toList_eq by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.Rii.eq_succMany?_of_toList_eq_append_cons by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof Std.Rii.forIn'_eq_match_rci from OmegaChecks.InitPort.Alternatives.Range.LoopEndpoints by_constructive_rules keeping_private_names
+port_alternative_proof Std.Rii.length_toList from OmegaChecks.InitPort.Alternatives.Range.ListLookup by_constructive_rules keeping_private_names
+port_private_finite_proof Std.Rii.Internal.toArray_eq_toArray_iter
+port_private_finite_proof Std.Rii.Internal.toList_eq_toList_iter
+port_finite_proof Std.Rii.toList_toArray with_pinned_visibility
+port_alternative_proof Std.Rii.mem_toList from OmegaChecks.InitPort.Alternatives.Range.ListMembership by_constructive_rules keeping_private_names
+port_alternative_proof Std.Rii.mem_toArray from OmegaChecks.InitPort.Alternatives.Range.ListMembership by_constructive_rules keeping_private_names
+port_proof Std.Rii.toArray.congr_simp by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.Rii.toList.congr_simp by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof Std.Rii.toList_eq_match_roi from OmegaChecks.InitPort.Alternatives.Range.ListMembership by_constructive_rules keeping_private_names
+port_alternative_proof Std.Rii.toList_eq_nil_iff from OmegaChecks.InitPort.Alternatives.Range.ListMembership by_constructive_rules keeping_private_names
+port_alternative_proof Std.Rio.toList_eq_match_rco from OmegaChecks.InitPort.Alternatives.Collect by_constructive_rules keeping_private_names
+port_proof Std.Rio.toList_eq_toList_rco by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.Rio.getElem?_toList_eq by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof Std.Rio.isSome_succMany?_of_lt_length_toList from OmegaChecks.InitPort.Alternatives.Range.ListLookup by_constructive_rules keeping_private_names
+port_proof Std.Rio.getElem_toList_eq by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.Rio.eq_succMany?_of_toList_eq_append_cons._proof_2 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.Rio.eq_succMany?_of_toList_eq_append_cons by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof Std.Rio.forIn'_eq_forIn'_rco from OmegaChecks.InitPort.Alternatives.Range.LoopEndpoints by_constructive_rules keeping_private_names
+port_proof Std.Rio.length_toList by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof Std.Rio.mem_toList_iff_mem from OmegaChecks.InitPort.Alternatives.Range.ListMembership by_constructive_rules keeping_private_names
+port_private_finite_proof Std.Rio.Internal.toArray_eq_toArray_iter
+port_private_finite_proof Std.Rio.Internal.toList_eq_toList_iter
+port_finite_proof Std.Rio.toList_toArray with_pinned_visibility
+port_alternative_proof Std.Rio.mem_toArray_iff_mem from OmegaChecks.InitPort.Alternatives.Range.ListMembership by_constructive_rules keeping_private_names
+port_proof Std.Rio.toArray.congr_simp by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof Std.Rio.toArray_eq_match_rco from OmegaChecks.InitPort.Alternatives.Range.ListSize by_constructive_rules keeping_private_names
+port_proof Std.Rio.toList.congr_simp by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.Rio.toList_eq_ite_roo by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.Rio.toList_eq_if_roo by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.Rio.toList_eq_nil_iff by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof Std.toList_roc_eq_toList_rcc_of_isSome_succ? from OmegaChecks.InitPort.Alternatives.Range.ListLookup by_constructive_rules keeping_private_names
+port_alternative_proof Std.Roc.toList_eq_match from OmegaChecks.InitPort.Alternatives.Range.ListLookup by_constructive_rules keeping_private_names
+port_private_declaration Std.Roc.getElem?_toList_eq.match_1_1 by_constructive_rules keeping_private_names
+port_proof Std.Roc.getElem?_toList_eq by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof Std.Roc.isSome_succMany?_of_lt_length_toList from OmegaChecks.InitPort.Alternatives.Range.ListLookup by_constructive_rules keeping_private_names
+port_proof Std.Roc.getElem_toList_eq by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.Roc.eq_succMany?_of_toList_eq_append_cons._proof_2 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.Roc.eq_succMany?_of_toList_eq_append_cons by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.Roc.length_toList by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof Std.Roc.mem_toList_iff_mem from OmegaChecks.InitPort.Alternatives.Range.ListMembership by_constructive_rules keeping_private_names
+port_alternative_proof Std.Roc.mem_toArray_iff_mem from OmegaChecks.InitPort.Alternatives.Range.ListMembership by_constructive_rules keeping_private_names
+port_proof Std.Roc.toArray.congr_simp by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof Std.Roc.toArray_eq_match from OmegaChecks.InitPort.Alternatives.Range.ListMembership by_constructive_rules keeping_private_names
+port_alternative_proof Std.Roc.toArray_eq_match_rcc from OmegaChecks.InitPort.Alternatives.Range.ListSize by_constructive_rules keeping_private_names
+port_proof Std.Roc.toList.congr_simp by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof Std.Roc.toList_eq_nil_iff from OmegaChecks.InitPort.Alternatives.Range.ListLookup by_constructive_rules keeping_private_names
+port_alternative_proof Std.Roc.toList_eq_toList_roo from OmegaChecks.InitPort.Alternatives.Range.ListSize by_constructive_rules keeping_private_names
+port_proof Std.Roi.eq_succMany?_of_toList_eq_append_cons._proof_2 by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof Std.Roi.getElem?_toList_eq from OmegaChecks.InitPort.Alternatives.Range.ListLookup by_constructive_rules keeping_private_names
+port_alternative_proof Std.Roi.isSome_succMany?_of_lt_length_toList from OmegaChecks.InitPort.Alternatives.Range.ListLookup by_constructive_rules keeping_private_names
+port_proof Std.Roi.getElem_toList_eq by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.Roi.eq_succMany?_of_toList_eq_append_cons by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof Std.Roi.length_toList from OmegaChecks.InitPort.Alternatives.Range.ListLookup by_constructive_rules keeping_private_names
+port_alternative_proof Std.Roi.mem_toList_iff_mem from OmegaChecks.InitPort.Alternatives.Range.ListMembership by_constructive_rules keeping_private_names
+port_private_finite_proof Std.Roi.Internal.toArray_eq_toArray_iter
+port_private_finite_proof Std.Roi.Internal.toList_eq_toList_iter
+port_finite_proof Std.Roi.toList_toArray with_pinned_visibility
+port_alternative_proof Std.Roi.mem_toArray_iff_mem from OmegaChecks.InitPort.Alternatives.Range.ListMembership by_constructive_rules keeping_private_names
+port_proof Std.Roi.toArray.congr_simp by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.Roi.toList.congr_simp by_constructive_rules keeping_private_names with_pinned_visibility
+port_finite_proof Std.Roi.toList_eq_match with_pinned_visibility
+port_finite_proof Std.Roi.toList_eq_nil_iff with_pinned_visibility
+port_alternative_proof Std.Roo.toList_eq_match from OmegaChecks.InitPort.Alternatives.Range.ListLookup by_constructive_rules keeping_private_names
+port_private_declaration Std.Roo.getElem?_toList_eq.match_1_1 by_constructive_rules keeping_private_names
+port_alternative_proof Std.toList_roo_eq_toList_rco_of_isSome_succ? from OmegaChecks.InitPort.Alternatives.Range.ListLookup by_constructive_rules keeping_private_names
+port_proof Std.Roo.getElem?_toList_eq by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof Std.Roo.isSome_succMany?_of_lt_length_toList from OmegaChecks.InitPort.Alternatives.Range.ListLookup by_constructive_rules keeping_private_names
+port_proof Std.Roo.getElem_toList_eq by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.Roo.eq_succMany?_of_toList_eq_append_cons._proof_2 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.Roo.eq_succMany?_of_toList_eq_append_cons by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.Roo.length_toList by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof Std.Roo.mem_toList_iff_mem from OmegaChecks.InitPort.Alternatives.Range.ListMembership by_constructive_rules keeping_private_names
+port_alternative_proof Std.Roo.mem_toArray_iff_mem from OmegaChecks.InitPort.Alternatives.Range.ListMembership by_constructive_rules keeping_private_names
+port_proof Std.Roo.toArray.congr_simp by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof Std.Roo.toArray_eq_match_rco from OmegaChecks.InitPort.Alternatives.Range.ListSize by_constructive_rules keeping_private_names
+port_proof Std.Roo.toList.congr_simp by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof Std.Roo.toList_eq_nil_iff from OmegaChecks.InitPort.Alternatives.Range.ListLookup by_constructive_rules keeping_private_names
+port_alternative_proof Std.toList_roi_eq_toList_rci_of_isSome_succ? from OmegaChecks.InitPort.Alternatives.Range.ListLookup by_constructive_rules keeping_private_names
+
+
+
+port_finite_proof Std.Rcc.toArray_toList with_pinned_visibility
+port_finite_proof Std.Rcc.getElem?_toArray_eq with_pinned_visibility
+port_finite_proof Std.Rcc.isSome_succMany?_of_lt_size_toArray from OmegaChecks.InitPort.Alternatives.Range.ListLookup with_pinned_visibility
+port_finite_proof Std.Rcc.eq_succMany?_of_toArray_eq_append_append._proof_2 with_pinned_visibility
+port_finite_proof Std.Rcc.getElem_toArray_eq with_pinned_visibility
+port_finite_proof Std.Rcc.eq_succMany?_of_toArray_eq_append_append from OmegaChecks.InitPort.Alternatives.Range.ListSize with_pinned_visibility
+port_private_finite_proof Std.Rcc.size_toArray._simp_1_1
+port_finite_proof Std.Rcc.size_toArray with_pinned_visibility
+port_finite_proof Std.Rcc.toArray_eq_empty_iff from OmegaChecks.InitPort.Alternatives.Range.ListLookup with_pinned_visibility
+port_finite_proof Std.Rci.toArray_toList with_pinned_visibility
+port_finite_proof Std.Rci.getElem?_toArray_eq with_pinned_visibility
+port_finite_proof Std.Rci.isSome_succMany?_of_lt_size_toArray from OmegaChecks.InitPort.Alternatives.Range.ListLookup with_pinned_visibility
+port_finite_proof Std.Rci.getElem_toArray_eq with_pinned_visibility
+port_finite_proof Std.Rci.eq_succMany?_of_toArray_eq_append_append._proof_2 with_pinned_visibility
+port_finite_proof Std.Rci.eq_succMany?_of_toArray_eq_append_append from OmegaChecks.InitPort.Alternatives.Range.ListSize with_pinned_visibility
+port_private_finite_proof Std.Rci.size_toArray._simp_1_1
+port_finite_proof Std.Rci.size_toArray with_pinned_visibility
+port_finite_proof Std.Rxi.Iterator.toArray_eq_match with_pinned_visibility
+port_finite_proof Std.Rci.toArray_eq_toArray_roi with_pinned_visibility
+port_private_finite_proof Std.Rci.toArray_ne_nil._simp_1_1
+port_finite_proof Std.Rci.toArray_ne_nil with_pinned_visibility
+port_finite_proof Std.Rco.toArray_toList with_pinned_visibility
+port_finite_proof Std.Rco.getElem?_toArray_eq with_pinned_visibility
+port_finite_proof Std.Rco.isSome_succMany?_of_lt_size_toArray from OmegaChecks.InitPort.Alternatives.Range.ListLookup with_pinned_visibility
+port_finite_proof Std.Rco.getElem_toArray_eq with_pinned_visibility
+port_finite_proof Std.Rco.eq_succMany?_of_toArray_eq_append_append._proof_2 with_pinned_visibility
+port_finite_proof Std.Rco.eq_succMany?_of_toArray_eq_append_append from OmegaChecks.InitPort.Alternatives.Range.ListSize with_pinned_visibility
+port_private_finite_proof Std.Rco.size_toArray._simp_1_1
+port_finite_proof Std.Rco.size_toArray with_pinned_visibility
+port_finite_proof Std.Rco.toArray_eq_empty_iff from OmegaChecks.InitPort.Alternatives.Range.ListLookup with_pinned_visibility
+port_finite_proof Std.Rxo.Iterator.toList_eq_match from OmegaChecks.InitPort.Alternatives.Range.ListLookup with_pinned_visibility
+port_finite_proof Std.Rxo.Iterator.toArray_eq_match with_pinned_visibility
+port_finite_proof Std.Rco.toArray_eq_ite_rco with_pinned_visibility
+port_finite_proof Std.Rco.toArray_eq_if_rco with_pinned_visibility
+port_finite_proof Std.Ric.eq_succMany?_of_toArray_eq_append_append._proof_2 with_pinned_visibility
+port_finite_proof Std.Ric.toArray_toList with_pinned_visibility
+port_finite_proof Std.Ric.getElem?_toArray_eq with_pinned_visibility
+port_finite_proof Std.Ric.isSome_succMany?_of_lt_size_toArray from OmegaChecks.InitPort.Alternatives.Range.ListLookup with_pinned_visibility
+port_finite_proof Std.Ric.getElem_toArray_eq with_pinned_visibility
+port_finite_proof Std.Ric.eq_succMany?_of_toArray_eq_append_append from OmegaChecks.InitPort.Alternatives.Range.ListSize with_pinned_visibility
+port_private_finite_proof Std.Ric.size_toArray._simp_1_1
+port_finite_proof Std.Ric.size_toArray with_pinned_visibility
+port_private_finite_proof Std.Ric.toArray_eq_toArray_rcc._simp_1_1
+port_finite_proof Std.Ric.toArray_eq_toArray_rcc with_pinned_visibility
+port_finite_proof Std.Ric.toArray_eq_ite_roc with_pinned_visibility
+port_finite_proof Std.Ric.toArray_eq_if_roc with_pinned_visibility
+port_finite_proof Std.Rii.toArray_toList with_pinned_visibility
+port_finite_proof Std.Rii.getElem?_toArray_eq with_pinned_visibility
+port_finite_proof Std.Rii.isSome_succMany?_of_lt_size_toArray from OmegaChecks.InitPort.Alternatives.Range.ListLookup with_pinned_visibility
+port_finite_proof Std.Rii.eq_succMany?_of_toArray_eq_append_append._proof_2 with_pinned_visibility
+port_finite_proof Std.Rii.getElem_toArray_eq with_pinned_visibility
+port_finite_proof Std.Rii.eq_succMany?_of_toArray_eq_append_append from OmegaChecks.InitPort.Alternatives.Range.ListSize with_pinned_visibility
+port_private_finite_proof Std.Rii.size_toArray._simp_1_1
+port_finite_proof Std.Rii.size_toArray with_pinned_visibility
+port_finite_proof Std.Rii.toArray_eq_empty_iff from OmegaChecks.InitPort.Alternatives.Range.ListMembership with_pinned_visibility
+port_private_finite_proof Std.Rii.toArray_eq_match_rci._simp_1_1
+port_finite_proof Std.Rii.toArray_eq_match_rci with_pinned_visibility
+port_finite_proof Std.Rii.toArray_eq_match_roi from OmegaChecks.InitPort.Alternatives.Range.ListMembership with_pinned_visibility
+port_finite_proof Std.Rio.toArray_toList with_pinned_visibility
+port_finite_proof Std.Rio.getElem?_toArray_eq with_pinned_visibility
+port_finite_proof Std.Rio.isSome_succMany?_of_lt_size_toArray from OmegaChecks.InitPort.Alternatives.Range.ListLookup with_pinned_visibility
+port_finite_proof Std.Rio.getElem_toArray_eq with_pinned_visibility
+port_finite_proof Std.Rio.eq_succMany?_of_toArray_eq_append_append._proof_2 with_pinned_visibility
+port_finite_proof Std.Rio.eq_succMany?_of_toArray_eq_append_append from OmegaChecks.InitPort.Alternatives.Range.ListSize with_pinned_visibility
+port_private_finite_proof Std.Rio.size_toArray._simp_1_1
+port_finite_proof Std.Rio.size_toArray with_pinned_visibility
+port_private_finite_proof Std.Rio.toArray_eq_toArray_rco._simp_1_1
+port_finite_proof Std.Rio.toArray_eq_toArray_rco with_pinned_visibility
+port_finite_proof Std.Rio.toArray_eq_ite_roo with_pinned_visibility
+port_finite_proof Std.Rio.toArray_eq_if_roo with_pinned_visibility
+port_finite_proof Std.Rio.toArray_eq_nil_iff with_pinned_visibility
+port_finite_proof Std.Roc.eq_succMany?_of_toArray_eq_append_append._proof_2 with_pinned_visibility
+port_finite_proof Std.Roc.toArray_toList with_pinned_visibility
+port_finite_proof Std.Roc.getElem?_toArray_eq with_pinned_visibility
+port_finite_proof Std.Roc.isSome_succMany?_of_lt_size_toArray from OmegaChecks.InitPort.Alternatives.Range.ListLookup with_pinned_visibility
+port_finite_proof Std.Roc.getElem_toArray_eq with_pinned_visibility
+port_finite_proof Std.Roc.eq_succMany?_of_toArray_eq_append_append from OmegaChecks.InitPort.Alternatives.Range.ListSize with_pinned_visibility
+port_private_finite_proof Std.Roc.size_toArray._simp_1_1
+port_finite_proof Std.Roc.size_toArray with_pinned_visibility
+port_finite_proof Std.Roc.toArray_eq_empty_iff from OmegaChecks.InitPort.Alternatives.Range.ListLookup with_pinned_visibility
+port_finite_proof Std.Roi.toArray_toList with_pinned_visibility
+port_finite_proof Std.Roi.getElem?_toArray_eq with_pinned_visibility
+port_finite_proof Std.Roi.isSome_succMany?_of_lt_size_toArray from OmegaChecks.InitPort.Alternatives.Range.ListLookup with_pinned_visibility
+port_finite_proof Std.Roi.getElem_toArray_eq with_pinned_visibility
+port_finite_proof Std.Roi.eq_succMany?_of_toArray_eq_append_append._proof_2 with_pinned_visibility
+port_finite_proof Std.Roi.eq_succMany?_of_toArray_eq_append_append from OmegaChecks.InitPort.Alternatives.Range.ListSize with_pinned_visibility
+port_private_finite_proof Std.Roi.size_toArray._simp_1_1
+port_finite_proof Std.Roi.size_toArray with_pinned_visibility
+port_private_finite_proof Std.Roi.toArray_eq_empty_iff._simp_1_1
+port_finite_proof Std.Roi.toArray_eq_empty_iff with_pinned_visibility
+port_finite_proof Std.Roi.toArray_eq_match with_pinned_visibility
+port_finite_proof Std.Roi.toArray_eq_match_rci with_pinned_visibility
+port_finite_proof Std.Roo.toArray_toList with_pinned_visibility
+port_finite_proof Std.Roo.getElem?_toArray_eq with_pinned_visibility
+port_finite_proof Std.Roo.isSome_succMany?_of_lt_size_toArray from OmegaChecks.InitPort.Alternatives.Range.ListLookup with_pinned_visibility
+port_finite_proof Std.Roo.getElem_toArray_eq with_pinned_visibility
+port_finite_proof Std.Roo.eq_succMany?_of_toArray_eq_append_append._proof_2 with_pinned_visibility
+port_finite_proof Std.Roo.eq_succMany?_of_toArray_eq_append_append from OmegaChecks.InitPort.Alternatives.Range.ListSize with_pinned_visibility
+port_private_finite_proof Std.Roo.size_toArray._simp_1_1
+port_finite_proof Std.Roo.size_toArray with_pinned_visibility
+port_finite_proof Std.Roo.toArray_eq_empty_iff from OmegaChecks.InitPort.Alternatives.Range.ListLookup with_pinned_visibility
+port_finite_proof Std.Roo.toArray_eq_match with_pinned_visibility
+
+
+
+port_finite_proof Std.Rxc.Iterator.toList_eq_match from OmegaChecks.InitPort.Alternatives.Range.ListLookup with_pinned_visibility
+port_finite_proof Std.Rxc.Iterator.pairwise_toList_upwardEnumerableLt from OmegaChecks.InitPort.Alternatives.Range.ListMembership with_pinned_visibility
+port_finite_proof Std.Rcc.pairwise_toList_upwardEnumerableLt with_pinned_visibility
+port_private_declaration Std.eq_of_pairwise_lt_of_mem_iff_mem keeping_private_names from OmegaChecks.InitPort.Alternatives.Range.ListMembership
+port_alternative_proof Std.Rcc.toList_succ_succ_eq_map from OmegaChecks.InitPort.Alternatives.Range.ListMembership by_constructive_rules keeping_private_names
+port_proof Std.Rcc.ClosedOpen.toList_succ_succ_eq_map by_constructive_rules keeping_private_names with_pinned_visibility
+port_finite_proof Std.Rxc.Iterator.nodup_toList with_pinned_visibility
+port_finite_proof Std.Rcc.nodup_toList with_pinned_visibility
+port_proof Std.Rcc.pairwise_toList_le by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.Rcc.pairwise_toList_lt by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.Rcc.pairwise_toList_ne by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration Std.Rcc.toArray_succ_succ_eq_map._simp_1_1 by_constructive_rules keeping_private_names
+port_proof Std.Rcc.toArray_succ_succ_eq_map by_constructive_rules keeping_private_names with_pinned_visibility
+port_finite_proof Std.Rxi.Iterator.pairwise_toList_upwardEnumerableLt from OmegaChecks.InitPort.Alternatives.Range.ListMembership with_pinned_visibility
+port_finite_proof Std.Rxi.Iterator.nodup_toList with_pinned_visibility
+port_finite_proof Std.Rci.nodup_toList with_pinned_visibility
+port_finite_proof Std.Rci.pairwise_toList_upwardEnumerableLt with_pinned_visibility
+port_proof Std.Rci.pairwise_toList_le by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.Rci.pairwise_toList_lt by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.Rci.pairwise_toList_ne by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration Std.Rci.toArray_succ_succ_eq_map._simp_1_1 by_constructive_rules keeping_private_names
+port_alternative_proof Std.Rci.toList_succ_succ_eq_map from OmegaChecks.InitPort.Alternatives.Range.ListMembership by_constructive_rules keeping_private_names
+port_proof Std.Rci.toArray_succ_succ_eq_map by_constructive_rules keeping_private_names with_pinned_visibility
+port_finite_proof Std.Rxo.Iterator.pairwise_toList_upwardEnumerableLt from OmegaChecks.InitPort.Alternatives.Range.ListMembership with_pinned_visibility
+port_finite_proof Std.Rxo.Iterator.nodup_toList with_pinned_visibility
+port_finite_proof Std.Rco.nodup_toList with_pinned_visibility
+port_finite_proof Std.Rco.pairwise_toList_upwardEnumerableLt with_pinned_visibility
+port_proof Std.Rco.pairwise_toList_le by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.Rco.pairwise_toList_lt by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.Rco.pairwise_toList_ne by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration Std.Rco.toArray_succ_succ_eq_map._simp_1_1 by_constructive_rules keeping_private_names
+port_alternative_proof Std.Rco.toList_succ_succ_eq_map from OmegaChecks.InitPort.Alternatives.Range.ListMembership by_constructive_rules keeping_private_names
+port_proof Std.Rco.toArray_succ_succ_eq_map by_constructive_rules keeping_private_names with_pinned_visibility
+port_finite_proof Std.Ric.nodup_toList with_pinned_visibility
+port_proof Std.Ric.pairwise_toList_upwardEnumerableLt by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.Ric.pairwise_toList_le by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.Ric.pairwise_toList_lt by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.Ric.pairwise_toList_ne by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof Std.Ric.toList_succ_eq_map from OmegaChecks.InitPort.Alternatives.Range.ListMembership by_constructive_rules keeping_private_names
+port_private_declaration Std.Ric.toArray_succ_eq_map._simp_1_1 by_constructive_rules keeping_private_names
+port_proof Std.Ric.toArray_succ_eq_map by_constructive_rules keeping_private_names with_pinned_visibility
+port_finite_proof Std.Rii.nodup_toList with_pinned_visibility
+port_proof Std.Rii.pairwise_toList_upwardEnumerableLt by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.Rii.pairwise_toList_le by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.Rii.pairwise_toList_lt by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.Rii.pairwise_toList_ne by_constructive_rules keeping_private_names with_pinned_visibility
+port_finite_proof Std.Rio.nodup_toList with_pinned_visibility
+port_finite_proof Std.Roo.pairwise_toList_upwardEnumerableLt with_pinned_visibility
+port_proof Std.Rio.pairwise_toList_upwardEnumerableLt by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.Rio.pairwise_toList_le by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.Rio.pairwise_toList_lt by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.Rio.pairwise_toList_ne by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof Std.Rio.toList_succ_eq_map from OmegaChecks.InitPort.Alternatives.Range.ListMembership by_constructive_rules keeping_private_names
+port_private_declaration Std.Rio.toArray_succ_eq_map._simp_1_1 by_constructive_rules keeping_private_names
+port_proof Std.Rio.toArray_succ_eq_map by_constructive_rules keeping_private_names with_pinned_visibility
+port_finite_proof Std.Roc.nodup_toList with_pinned_visibility
+port_finite_proof Std.Roc.pairwise_toList_upwardEnumerableLt with_pinned_visibility
+port_proof Std.Roc.pairwise_toList_le by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.Roc.pairwise_toList_lt by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.Roc.pairwise_toList_ne by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof Std.Roc.toList_succ_succ_eq_map from OmegaChecks.InitPort.Alternatives.Range.ListMembership by_constructive_rules keeping_private_names
+port_private_declaration Std.Roc.toArray_succ_succ_eq_map._simp_1_1 by_constructive_rules keeping_private_names
+port_proof Std.Roc.toArray_succ_succ_eq_map by_constructive_rules keeping_private_names with_pinned_visibility
+port_finite_proof Std.Roi.nodup_toList with_pinned_visibility
+port_finite_proof Std.Roi.pairwise_toList_upwardEnumerableLt with_pinned_visibility
+port_proof Std.Roi.pairwise_toList_le by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.Roi.pairwise_toList_lt by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.Roi.pairwise_toList_ne by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration Std.Roi.toArray_succ_succ_eq_map._simp_1_1 by_constructive_rules keeping_private_names
+port_alternative_proof Std.Roi.toList_succ_succ_eq_map from OmegaChecks.InitPort.Alternatives.Range.ListMembership by_constructive_rules keeping_private_names
+port_proof Std.Roi.toArray_succ_succ_eq_map by_constructive_rules keeping_private_names with_pinned_visibility
+port_finite_proof Std.Roo.nodup_toList with_pinned_visibility
+port_proof Std.Roo.pairwise_toList_le by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.Roo.pairwise_toList_lt by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Std.Roo.pairwise_toList_ne by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof Std.Roo.toList_succ_succ_eq_map from OmegaChecks.InitPort.Alternatives.Range.ListMembership by_constructive_rules keeping_private_names
+port_private_declaration Std.Roo.toArray_succ_succ_eq_map._simp_1_1 by_constructive_rules keeping_private_names
+port_proof Std.Roo.toArray_succ_succ_eq_map by_constructive_rules keeping_private_names with_pinned_visibility
+
+port_direct_simp_rules
+
+port_defeq_tags

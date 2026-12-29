@@ -37,7 +37,7 @@ pub(crate) struct Fixtures {
     registration: String,
     syntax: String,
     classes: Vec<(String, bool)>,
-    extensions: Vec<(String, String, String)>,
+    extensions: Vec<(String, Names, String, String)>,
     pred: String,
     names: Vec<(String, String, Option<String>)>,
     prime: String,
@@ -180,18 +180,33 @@ pub fn fibonacci() -> Result<()> {
 }
 
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary 3b8e99139bf94fd36f6cd4a85d620b58e4760de5c960c563f31d1c9f4b0c0488 Elaborate public API and representation probes in both Lean file formats.
+// verus-boundary 136081082beeb10a95d142eb36f64422d3d184d279c04fe30f0253a23c022082 Elaborate public API and representation probes in both Lean file formats.
 fn representation(data: &Fixtures) -> Result<()> {
-    run(
-        &argv!["lake", "build", "+OmegaMathlib.Data.Nat.Fib.Basic"],
-        None,
-    )?;
+    for mut profile in [
+        args!["lake"],
+        mathlib(&[]),
+        mathlib(&argv!["-f", lake::isolated()?]),
+    ] {
+        profile.extend(args![
+            "build",
+            "+OmegaMathlib.Data.Nat.Fib.Basic",
+            "+OmegaInit.Data.Range.Polymorphic.GetElemTactic"
+        ]);
+        run(&profile, None)?;
+    }
     for lake in [
         args!["lake"],
         mathlib(&[]),
         mathlib(&argv!["-f", lake::strict()?]),
     ] {
         let env = environment(&lake)?;
+        run(
+            &argv![
+                &env["LEAN"],
+                path("checks/mathlib/fixtures/range-index/Check.lean")
+            ],
+            Some(&env),
+        )?;
         for header in ["", "module\n"] {
             for (goal, term, error) in &data.examples {
                 check(
@@ -370,8 +385,9 @@ fn admission(ctx: &ContextData, official: &Environment, data: &Fixtures) -> Resu
 }
 
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary 7a5c1a29937f2ac48cffb6c6f5c2a977e782a26d6679aa4832817f9d7235aab1 Compile class metadata, alias and parser probes in temporary Lean environments.
+// verus-boundary 1231f51649a2f3921d334c9c5672249fadf7df2daa1e9ed0d50ab2e441a2c00b Compile class metadata, alias and parser probes in temporary Lean environments.
 fn surface(env: &Environment, official: &Environment, data: &Fixtures) -> Result<()> {
+    defeq_sites(official)?;
     for lake in [
         args!["lake"],
         mathlib(&[]),
@@ -471,26 +487,132 @@ fn surface(env: &Environment, official: &Environment, data: &Fixtures) -> Result
             },
         )?;
     }
-    for (name, body, kind) in &data.extensions {
+    for (name, imports, body, diagnostic) in &data.extensions {
+        let imports = imports.join("\npublic import ");
         compile(
             env,
             dir,
             name,
-            &format!("module\nprelude\npublic import Lean\n{body}\n"),
+            &format!("module\nprelude\npublic import {imports}\n{body}\n"),
         )?;
         expect(
             &argv![&env["LEAN"], "--run", &probe, dir, name],
             env,
             None,
             false,
-            &format!("no elaboration correspondence for public {kind}"),
+            diagnostic,
         )?;
     }
     Ok(())
 }
 
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary 63f9234e4a9e272868b90bcbba764b9febaabddeee4b6ae5757a1f9daac9b987 Run the InitPort builder and compile its strict and hosted clients.
+// verus-boundary b4fd7aa252adec15e79e61b0b9ec45c93feb627b84f49e0dc8ec0db24becfc6a Compile duplicated Lean theorem sites and submit each pair to the declaration-site checker.
+pub(crate) fn defeq_sites(env: &Environment) -> Result<()> {
+    let temp = tempfile::tempdir()?;
+    let dir = temp.path();
+    let prefix = output(&argv![&env["LEAN"], "--print-prefix"], Some(env), None)?;
+    let pinned = Path::new(prefix.trim()).join("lib/lean");
+    fs::create_dir(dir.join("Init"))?;
+    for item in fs::read_dir(&pinned)? {
+        let item = item?;
+        if item.file_name().to_string_lossy().starts_with("Init.") {
+            symlink(item.path(), dir.join(item.file_name()))?;
+        }
+    }
+    for item in fs::read_dir(pinned.join("Init"))? {
+        let item = item?;
+        symlink(item.path(), dir.join("Init").join(item.file_name()))?;
+    }
+    let site = |strict: bool,
+                owner: &str,
+                shared: bool,
+                moved: bool,
+                changed: bool,
+                exposed: bool| {
+        let (family, ns) = if strict {
+            ("OmegaInit", "Omega.")
+        } else {
+            ("Init", "")
+        };
+        let binder = if changed { "y" } else { "x" };
+        let mut src = String::from("module\nprelude\npublic import Init.Prelude\n");
+        let name = format!("{ns}defeqSiteShared");
+        if exposed {
+            src.push_str(&format!("meta import Lean\nprivate theorem {name}Body (x : Nat) : Eq x x := Eq.refl _\n\
+                run_cmd Lean.Elab.Command.liftCoreM do\n  let .thmInfo t ← Lean.getConstInfo ``{name}Body | throwError \"missing theorem\"\n  \
+                Lean.withExporting <| Lean.addDecl (.thmDecl {{t with name := `{name}, all := [`{name}]}}) (forceExpose := true)\n"));
+        } else {
+            src.push_str(&format!(
+                "public theorem {name} ({binder} : Nat) : Eq {binder} {binder} := Eq.refl _\n"
+            ));
+        }
+        src.push_str(&format!(
+            "public theorem {ns}defeqSiteMoved : Eq Nat.zero Nat.zero := Eq.refl _\n"
+        ));
+        if owner == "A" {
+            src.push_str(&format!("public theorem {ns}defeqSiteWrapped (x : Nat) : (fun n : Nat => Eq n n) x := Eq.refl _\nattribute [defeq] {ns}defeqSiteWrapped\n"));
+        }
+        if shared {
+            src.push_str(&format!("attribute [defeq] {name}\n"));
+        }
+        if moved {
+            src.push_str(&format!("attribute [defeq] {ns}defeqSiteMoved\n"));
+        }
+        compile(env, dir, &format!("{family}.DefEqSite{owner}"), &src)
+    };
+    site(false, "A", true, true, false, true)?;
+    site(false, "B", true, false, false, false)?;
+    for (exposed, moved_a, shared_b, moved_b, changed, reason) in [
+        (true, true, true, false, false, ""),
+        (true, true, true, false, true, "incompatible theorem at"),
+        (false, true, true, false, false, ""),
+        (
+            false,
+            true,
+            false,
+            false,
+            false,
+            "tags differ in OmegaInit.DefEqSiteB",
+        ),
+        (
+            false,
+            true,
+            true,
+            true,
+            false,
+            "tags differ in OmegaInit.DefEqSiteB",
+        ),
+        (
+            false,
+            false,
+            true,
+            true,
+            false,
+            "tags differ in OmegaInit.DefEqSiteA",
+        ),
+        (false, true, true, false, true, "incompatible theorem at"),
+    ] {
+        site(true, "A", true, moved_a, false, exposed)?;
+        site(true, "B", shared_b, moved_b, changed, false)?;
+        expect(
+            &argv![
+                &env["LEAN"],
+                "--run",
+                path("checks/mathlib/fixtures/defeq-sites/Check.lean"),
+                dir
+            ],
+            env,
+            None,
+            reason.is_empty(),
+            reason,
+        )?;
+    }
+    Ok(())
+}
+
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary 5258e646ea926495e8d617c8b73cf7568534bdab00597496c61fb69f899e73d5 Run the InitPort builder and compile its strict and hosted clients.
 pub fn generated(env: &Environment) -> Result<()> {
     let data = fixtures()?;
     let temp = tempfile::tempdir()?;
@@ -501,6 +623,8 @@ pub fn generated(env: &Environment) -> Result<()> {
         "Init.Data.Function",
         "Init.Data.List.Impl",
         "Init.Data.List.TakeDrop",
+        "Init.Data.Array.Extract",
+        "Init.System.IOError",
         "Init.Data.Nat.Coprime"
     ]
     .into_iter()
@@ -511,18 +635,16 @@ pub fn generated(env: &Environment) -> Result<()> {
             .filter(|n| root(n) == "OmegaInit")
             .map(|n| n[5..].to_owned()),
     );
-    let mut cmd = args![
-        "cargo",
-        "run",
-        "--locked",
-        "--manifest-path",
-        "tools/initport/Cargo.toml",
-        "--",
-        "build",
-        &port
-    ];
-    cmd.extend(roots);
-    run(&cmd, None)?;
+    generate(&port, roots)?;
+    run(
+        &argv![
+            &env["LEAN"],
+            "--run",
+            path("checks/mathlib/fixtures/defeq-sites/ListTakeDrop.lean"),
+            port.join("lib")
+        ],
+        Some(env),
+    )?;
     let mut profile = env.clone();
     profile.insert("LEAN_PATH".into(), text(port.join("hosted")));
     check(&profile, &data.hosted, None)?;
@@ -604,6 +726,23 @@ pub fn generated(env: &Environment) -> Result<()> {
         check(&profile, &format!("{}{source}", data.strict_import), None)?;
     }
     Ok(())
+}
+
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary dd55437b21f90c679520a363dda9c0af893e8d2be8bb77400c06009874f19b23 Invoke the current InitPort builder for a sorted set of official roots.
+pub fn generate(port: &Path, roots: Set) -> Result<()> {
+    let mut cmd = args![
+        "cargo",
+        "run",
+        "--locked",
+        "--manifest-path",
+        "tools/initport/Cargo.toml",
+        "--",
+        "build",
+        port
+    ];
+    cmd.extend(roots);
+    run(&cmd, None)
 }
 #[cfg(not(verus_keep_ghost))]
 // verus-boundary 2b23bdf0f21a771c922fbcd1e404020de6f9c7bcc585577a879fbeae544e9592 Guard clean source edits and compare resulting artifact modification times.

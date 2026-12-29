@@ -449,12 +449,6 @@ public theorem List.MergeSort.Internal.mergeSortTR₂.eq_1 :
   rw [← _root_.List.MergeSort.Internal.mergeSort_eq_mergeSortTR₂]
   exact ((private_decl% @_root_.List.MergeSort.Internal.mergeSortTR₂_run_eq_mergeSort) (le := le) ⟨xs, rfl⟩).symm
 
-public theorem BitVec.flattenListFast.eq_1 :
-    type_of% (private_decl% @_root_.BitVec.flattenListFast.eq_1) := by
-  intro n xs
-  rw [← _root_.BitVec.flattenList_eq_flattenListFast, _root_.BitVec.flattenList.toNatAux_eq,
-    _root_.BitVec.ofNat_toNat, _root_.BitVec.setWidth_eq]
-
 public theorem Array.pmapImpl.eq_1 :
     type_of% (private_decl% @_root_.Array.pmapImpl.eq_1) := by
   intro α β P f xs H
@@ -463,14 +457,10 @@ public theorem Array.pmapImpl.eq_1 :
   intros
   rfl
 
-public theorem Vector.pmapImpl.eq_1 :
-    type_of% (private_decl% @_root_.Vector.pmapImpl.eq_1) := by
-  intro α β n P f xs H
-  rw [← _root_.Vector.pmap_eq_pmapImpl, _root_.Vector.map_attachWith_eq_pmap]
-  apply _root_.Vector.pmap_congr_left
-  intros
-  rfl
-
+/- Vector.pmapImpl.eq_1 carries backward_defeq in Init.Data.Vector.Attach.
+The strict Vector.pmapImpl implements Vector.pmap. Its pointwise equation
+certifies compilation in OmegaInit.Data.Vector.Attach, but cannot supply the
+reflexivity required by the upstream registration. -/
 
 public theorem Array.eraseIdxIfInBounds.eq_1 :
     type_of% (private_decl% @_root_.Array.eraseIdxIfInBounds.eq_1) := by

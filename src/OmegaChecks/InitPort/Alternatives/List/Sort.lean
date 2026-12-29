@@ -7,6 +7,40 @@ import all Init.Data.List.Sort.Basic
 /-! Length, membership and stability of the comparison used by merge sort. -/
 namespace OmegaChecks.InitPort.Alternatives
 
+public theorem List.eq_nil_iff_forall_not_mem : type_of% @_root_.List.eq_nil_iff_forall_not_mem := by
+  intro α xs
+  constructor
+  · rintro rfl a h
+    exact _root_.List.not_mem_nil h
+  · intro absent
+    cases xs with
+    | nil => rfl
+    | cons a xs => exact False.elim (absent a (_root_.List.Mem.head xs))
+
+public theorem List.Perm.eq_of_pairwise : type_of% @_root_.List.Perm.eq_of_pairwise := by
+  intro α le xs
+  induction xs with
+  | nil =>
+    intro ys _ _ _ perm
+    exact perm.nil_eq
+  | cons a xs ih =>
+    intro ys antisym sorted₁ sorted₂ perm
+    cases ys with
+    | nil => exact perm.eq_nil
+    | cons b ys =>
+      have ma := _root_.List.mem_cons.mp (perm.subset (_root_.List.Mem.head _))
+      have mb := _root_.List.mem_cons.mp (perm.symm.subset (_root_.List.Mem.head _))
+      have same : a = b := by
+        rcases ma with e | ma
+        · exact e
+        rcases mb with e | mb
+        · exact e.symm
+        exact antisym a b (.head _) (.head _) (_root_.List.rel_of_pairwise_cons sorted₁ mb)
+          (_root_.List.rel_of_pairwise_cons sorted₂ ma)
+      cases same
+      exact congrArg (a :: ·) (ih (fun x y hx hy => antisym x y (.tail a hx) (.tail a hy))
+        sorted₁.tail sorted₂.tail (perm.cons_inv))
+
 public theorem List.length_merge : type_of% @_root_.List.length_merge := by
   intros
   exact (_root_.List.merge_perm_append _).length_eq.trans _root_.List.length_append
@@ -28,6 +62,39 @@ private theorem zipIdxSpec {α : Type u} {le : α → α → Bool} {a b : α × 
       exact ⟨fun _ => ⟨ab, fun h => (ba h).elim⟩, fun _ => rfl⟩
   · rw [ite_eq_right ab]
     exact ⟨(fun h => nomatch h), fun h => (ab h.1).elim⟩
+
+public theorem List.merge_stable : type_of% @_root_.List.merge_stable := by
+  intro α le xs
+  induction xs with
+  | nil => intro ys _; rw [_root_.List.nil_merge, _root_.List.map_nil, _root_.List.nil_merge]
+  | cons a xs ih =>
+    intro ys
+    induction ys with
+    | nil => intro _; rw [_root_.List.merge_right, _root_.List.map_nil, _root_.List.merge_right]
+    | cons b ys jh =>
+      intro ordered
+      have ab := ordered a b (.head _) (.head _)
+      by_cases h : le a.1 b.1
+      · have hz := zipIdxSpec.mpr ⟨h, fun _ => ab⟩
+        rw [_root_.List.cons_merge_cons_pos _ _ _ hz, _root_.List.map_cons, _root_.List.map_cons,
+          _root_.List.map_cons, _root_.List.cons_merge_cons_pos _ _ _ h]
+        exact congrArg (a.1 :: ·) (ih _ (fun x y hx hy => ordered x y (.tail a hx) hy))
+      · have hz := fun t => h (zipIdxSpec.mp t).1
+        rw [_root_.List.cons_merge_cons_neg _ _ _ hz, _root_.List.map_cons, _root_.List.map_cons,
+          _root_.List.map_cons, _root_.List.cons_merge_cons_neg _ _ _ h]
+        exact congrArg (b.1 :: ·) (jh (fun x y hx hy => ordered x y hx (.tail b hy)))
+
+public theorem List.merge_of_le : type_of% @_root_.List.merge_of_le := by
+  intro α le xs
+  induction xs with
+  | nil => intro ys _; exact _root_.List.nil_merge ..
+  | cons a xs ih =>
+    intro ys h
+    cases ys with
+    | nil => exact (_root_.List.merge_right ..).trans (_root_.List.append_nil _).symm
+    | cons b ys =>
+      rw [_root_.List.cons_merge_cons_pos _ _ _ (h a b (.head _) (.head _))]
+      exact congrArg (a :: ·) (ih (fun x y hx hy => h x y (.tail a hx) hy))
 
 public theorem List.zipIdxLE_trans : type_of% @_root_.List.zipIdxLE_trans := by
   intro α le trans a b c hab hbc

@@ -1,10 +1,13 @@
 module
 public import Init.Data.Range.Polymorphic.Nat
 public import OmegaInit.Data.Nat.Basic
-public import OmegaInit.Data.Range.Polymorphic.UpwardEnumerable
+public import OmegaInit.Data.Range.Polymorphic.Instances
 
 /-! Namespace aliases to the pinned public interface. -/
 public section
+namespace Omega.Std
+export _root_.Std (instHasRcoIntersectionNat instHasRcoIntersectionNat_1 instHasRcoIntersectionNat_2 instHasRcoIntersectionNat_3 instHasRcoIntersectionNat_4 instHasRcoIntersectionNat_5 instHasRcoIntersectionNat_6 instHasRcoIntersectionNat_7 instLawfulRcoIntersectionNat instLawfulRcoIntersectionNat_1 instLawfulRcoIntersectionNat_2 instLawfulRcoIntersectionNat_3 instLawfulRcoIntersectionNat_4 instLawfulRcoIntersectionNat_5 instLawfulRcoIntersectionNat_6 instLawfulRcoIntersectionNat_7)
+end Omega.Std
 namespace Omega.Std.PRange
-export _root_.Std.PRange (instInfinitelyUpwardEnumerableNat instLawfulUpwardEnumerableNat instUpwardEnumerableNat)
+export _root_.Std.PRange (instHasSizeNat instHasSizeNat_1 instInfinitelyUpwardEnumerableNat instIsAlwaysFiniteNat instIsAlwaysFiniteNat_1 instLawfulHasSizeNat instLawfulHasSizeNat_1 instLawfulUpwardEnumerableLENat instLawfulUpwardEnumerableLTNat instLawfulUpwardEnumerableLeast?Nat instLawfulUpwardEnumerableNat instLeast?Nat instLinearlyUpwardEnumerableNat instUpwardEnumerableNat)
 end Omega.Std.PRange

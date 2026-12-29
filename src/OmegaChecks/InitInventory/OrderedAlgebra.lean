@@ -1,6 +1,8 @@
 module
 public import Lean
 import Lean.Replay
+import all OmegaChecks.InitCompiler.ProofRules
+import all OmegaChecks.InitPort.Alternatives.GrindRing
 import all Lean.Util.CollectAxioms
 public import OmegaChecks.InitInventory.Logic
 
@@ -540,6 +542,55 @@ def AddOneEq := ∀ a b : Int, (a + 1 = b + 1) = (a = b)
 def AddOneLE := ∀ a b : Int, (a + 1 ≤ b + 1) = (a ≤ b)
 private abbrev difference : Poly := .add (-1) 1 (.add 1 0 (.num 0))
 
+/-- Subtracting the right argument from both sides preserves the equality proposition. -/
+def EqualityDifference := ∀ a b : Int, (a = b) = (a - b = 0)
+
+/-- Subtracting the right argument from both sides preserves the order proposition. -/
+def OrderDifference := ∀ a b : Int, (a ≤ b) = (a - b ≤ 0)
+
+/-- Inline the checked comparison proof so that empty-kernel replay needs only pinned Init. -/
+private theorem reflectedComparison : type_of% @OmegaChecks.InitCompiler.ProofRules.polyBEq := by
+  run_tac
+    let .thmInfo proof ← getConstInfo ``OmegaChecks.InitCompiler.ProofRules.polyBEq
+      | throwError "missing polynomial comparison proof"
+    let env ← getEnv
+    let owner := env.getModuleIdxFor? proof.name
+    let body ← Meta.deltaExpand proof.value (fun n => env.getModuleIdxFor? n == owner) (allowOpaque := true)
+    (← Elab.Tactic.getMainGoal).assign body
+
+private theorem certified (c : Context) (a b : Int.Internal.Linear.Expr) (p : Poly) (h : norm_eq_cert a b p) :
+    p.denote' c = a.denote c - b.denote c := by
+  have same := (reflectedComparison p (a.sub b).norm).mp h
+  rw [same, Poly.denote'_eq_denote, Expr.denote_norm]
+  rfl
+
+theorem eqNormIff : (type_of% @norm_eq) ↔ EqualityDifference := by
+  constructor
+  · intro normalize a b
+    have value := certified (pairCtx a b) (.var 0) (.var 1) difference rfl
+    exact (normalize (pairCtx a b) (.var 0) (.var 1) difference rfl).trans (congrArg (· = 0) value)
+  · intro law c a b p h
+    exact (law _ _).trans (congrArg (· = 0) (certified c a b p h).symm)
+
+theorem leNormIff : (type_of% @norm_le) ↔ OrderDifference := by
+  constructor
+  · intro normalize a b
+    have value := certified (pairCtx a b) (.var 0) (.var 1) difference rfl
+    exact (normalize (pairCtx a b) (.var 0) (.var 1) difference rfl).trans (congrArg (· ≤ 0) value)
+  · intro law c a b p h
+    exact (law _ _).trans (congrArg (· ≤ 0) (certified c a b p h).symm)
+
+theorem eqVarIff : (type_of% @norm_eq_var) ↔ EqualityDifference := by
+  constructor
+  · intro normalize a b
+    exact (normalize (pairCtx b a) (.sub (.var 1) (.var 0)) (.num 0) 1 0 rfl).symm
+  · intro law c l r x y h
+    have same := (reflectedComparison _ _).mp h
+    have value := congrArg (Poly.denote c) same
+    rw [Expr.denote_norm] at value
+    change l.denote c - r.denote c = 1 * x.denote c + ((-1) * y.denote c + 0) at value
+    rw [Int.one_mul, Int.neg_one_mul, Int.add_zero] at value
+    exact (law _ _).trans ((congrArg (· = 0) value).trans (law _ _).symm)
 
 theorem eqVar (rule : type_of% @norm_eq_var) : AddOneEq := by
   intro a b
@@ -624,6 +675,117 @@ theorem ofValidLE : (type_of% @le_eq_true) → ReflexiveLE :=
 theorem ofUnsatLE : (type_of% @le_eq_false) → SuccessorLEFalse :=
   successorLEOfTest Poly.isUnsatLe rfl
 
+private theorem numeralTerms (k a z : Int) :
+    Expr.toPoly'.go k (.num a) (.num z) = .num (k * a + z) := by
+  letI : BEq Int := @instBEqOfDecidableEq Int Int.instDecidableEq
+  unfold Expr.toPoly'.go
+  cases test : a == 0 with
+  | true =>
+    have h : a = 0 := @LawfulBEq.eq_of_beq Int _ Int.instLawfulBEq _ _ test
+    subst a
+    rw [Int.mul_zero, Int.zero_add]
+    rfl
+  | false => rfl
+
+private theorem literalDifference (a b : Int) :
+    (Expr.sub (.num a) (.num b)).norm = .num (a - b) := by
+  change (Expr.toPoly'.go 1 (.num a) (Expr.toPoly'.go (-1) (.num b) (.num 0))).norm = _
+  rw [numeralTerms, numeralTerms, Int.one_mul, Int.neg_one_mul, Int.add_zero]
+  rfl
+
+theorem eqVarConstIff : (type_of% @norm_eq_var_const) ↔ EqualityDifference := by
+  constructor
+  · intro rule a b
+    apply Eq.symm
+    apply rule (.leaf a) (.sub (.var 0) (.num b)) (.num 0) 0 b
+    apply (reflectedComparison _ _).mpr
+    change (Expr.toPoly'.go 1 (.var 0) (Expr.toPoly'.go (-1) (.num b) (.num 0))).norm = _
+    rw [numeralTerms, Int.neg_one_mul, Int.add_zero]
+    rfl
+  · intro law c l r x k cert
+    have same := (reflectedComparison _ _).mp cert
+    have value := congrArg (Poly.denote c) same
+    rw [Expr.denote_norm] at value
+    change l.denote c - r.denote c = 1 * x.denote c + -k at value
+    rw [Int.one_mul] at value
+    exact (law _ _).trans ((congrArg (· = 0) value).trans (law _ _).symm)
+
+def NegativeEquality := ∀ a b : Int, a ≠ b → (a = b) = False
+def PositiveOrder := ∀ a b : Int, a ≤ b → (a ≤ b) = True
+def NegativeOrder := ∀ a b : Int, ¬ a ≤ b → (a ≤ b) = False
+
+private theorem normalizedAt (c : Context) (l r : Int.Internal.Linear.Expr) {z : Int} (hp : (l.sub r).norm = .num z) :
+    l.denote c - r.denote c = z :=
+  (Expr.denote_norm c (l.sub r)).symm.trans (congrArg (Poly.denote c) hp)
+
+theorem posEqIff : (type_of% @eq_eq_true) ↔ ReflexiveEq := by
+  constructor
+  · exact ofValidEq
+  · intro law c l r cert
+    cases hp : (l.sub r).norm with
+    | num z =>
+      rw [hp] at cert
+      have h : z = 0 := beq_iff_eq.mp cert
+      have eq := Int.sub_eq_zero.mp ((normalizedAt c l r hp).trans h)
+      exact (congrArg (fun x : Int => l.denote c = x) eq.symm).trans (law _)
+    | add k x p => rw [hp] at cert; exact nomatch cert
+
+theorem negEqIff : (type_of% @eq_eq_false) ↔ NegativeEquality := by
+  constructor
+  · intro rule a b ne
+    apply rule (.leaf 0) (.num a) (.num b)
+    rw [literalDifference]
+    change (!(a - b).beq' 0) = true
+    cases test : (a - b).beq' 0 with
+    | false => rfl
+    | true =>
+      have same := (reflectedComparison (.num (a - b)) (.num 0)).mp test
+      exact False.elim (ne (Int.sub_eq_zero.mp (Poly.num.inj same)))
+  · intro law c l r cert
+    apply law
+    cases hp : (l.sub r).norm with
+    | num z =>
+      rw [hp] at cert
+      change (!(z.beq' 0)) = true at cert
+      have ne : z ≠ 0 := fun same => by
+        have hit : z.beq' 0 = true :=
+          (reflectedComparison (.num z) (.num 0)).mpr (congrArg Poly.num same)
+        rw [hit] at cert
+        exact Bool.noConfusion cert
+      exact fun eq => ne ((normalizedAt c l r hp).symm.trans (Int.sub_eq_zero.mpr eq))
+    | add k x p => rw [hp] at cert; exact nomatch cert
+
+theorem posLeIff : (type_of% @le_eq_true) ↔ PositiveOrder := by
+  constructor
+  · intro rule a b le
+    apply rule (.leaf 0) (.num a) (.num b)
+    rw [literalDifference]
+    exact decide_eq_true (Int.sub_nonpos_of_le le)
+  · intro law c l r cert
+    apply law
+    cases hp : (l.sub r).norm with
+    | num z =>
+      rw [hp] at cert
+      apply Int.le_of_sub_nonpos
+      rw [normalizedAt c l r hp]
+      exact of_decide_eq_true cert
+    | add k x p => rw [hp] at cert; exact nomatch cert
+
+theorem negLeIff : (type_of% @le_eq_false) ↔ NegativeOrder := by
+  constructor
+  · intro rule a b neg
+    apply rule (.leaf 0) (.num a) (.num b)
+    rw [literalDifference]
+    exact decide_eq_true (Int.sub_pos_of_lt (Int.not_le.mp neg))
+  · intro law c l r cert
+    apply law
+    cases hp : (l.sub r).norm with
+    | num z =>
+      rw [hp] at cert
+      have positive : 0 < z := of_decide_eq_true cert
+      exact fun le => (Int.not_le_of_gt positive) ((normalizedAt c l r hp) ▸ (Int.sub_nonpos_of_le le))
+    | add k x p => rw [hp] at cert; exact nomatch cert
+
 /-- Tightening an odd bound divides by two and rounds its constant upward. -/
 def OddBound := ∀ a : Int, (2 * a + 1 ≤ 0) = (a + 1 ≤ 0)
 
@@ -635,7 +797,302 @@ def LiteralReflection := ∀ a b : Int, (a.beq' b = true) = (Poly.num a = Poly.n
 theorem literalReflection (rule : type_of% @Poly.beq'_eq) : LiteralReflection :=
   fun a b => rule (.num a) (.num b)
 
+/-- Equal and unequal polynomial pairs have the two canonical Boolean equality types. -/
+def PolynomialEqualityForms :=
+  (∀ p : Poly, (p = p) = (true = true)) ∧
+  (∀ p q : Poly, p ≠ q → (p = q) = (false = true))
+
+theorem polynomialEqualityIff : (type_of% @Poly.beq'_eq) ↔ PolynomialEqualityForms := by
+  constructor
+  · intro rule
+    constructor
+    · intro p
+      have yes := (reflectedComparison p p).mpr rfl
+      exact (rule p p).symm.trans (congrArg (· = true) yes)
+    · intro p q ne
+      cases test : p.beq' q with
+      | false => exact (rule p q).symm.trans (congrArg (· = true) test)
+      | true => exact (ne ((reflectedComparison p q).mp test)).elim
+  · intro forms p q
+    cases test : p.beq' q with
+    | false =>
+      apply (forms.2 p q _).symm
+      exact fun eq => Bool.noConfusion (test.symm.trans ((reflectedComparison p q).mpr eq))
+    | true =>
+      have eq := (reflectedComparison p q).mp test
+      cases eq
+      exact (forms.1 p).symm
+
+/-- Positive scaling preserves the identity of these proposition types as well as their truth. -/
+def DoubledOrder := ∀ x : Int, (2 * x ≤ 0) = (x ≤ 0)
+def DoubledEquality := ∀ x : Int, (2 * x = 0) = (x = 0)
+
+theorem doubledOrder (rule : type_of% @norm_le_coeff) : DoubledOrder :=
+  fun x => rule (.leaf x) (.mulL 2 (.var 0)) (.num 0) (.add 1 0 (.num 0)) 2 rfl
+
+theorem doubledOrderTight (rule : type_of% @norm_le_coeff_tight) : DoubledOrder :=
+  fun x => rule (.leaf x) (.mulL 2 (.var 0)) (.num 0) (.add 1 0 (.num 0)) 2 rfl
+
+theorem doubledEquality (rule : type_of% @norm_eq_coeff) : DoubledEquality :=
+  fun x => rule (.leaf x) (.mulL 2 (.var 0)) (.num 0) (.add 1 0 (.num 0)) 2 rfl
+
+/-- Complementing a nonnegative sign yields the proposition for the matching negative successor. -/
+def NegativeSuccessorSign := ∀ n : Nat, (¬ Int.NonNeg (.ofNat n)) = Int.NonNeg (.negSucc n)
+def NaturalSign := ∀ n : Nat, (¬ Int.NonNeg (.negSucc n)) = Int.NonNeg (.ofNat n)
+
+theorem signOfNotLE (rule : type_of% @Int.not_le_eq) : NegativeSuccessorSign :=
+  fun n => rule 0 (.ofNat n)
+
+theorem signOfNotGE (rule : type_of% @Int.not_ge_eq) : NegativeSuccessorSign :=
+  signOfNotLE fun a b => rule b a
+
+theorem signOfNotLT (rule : type_of% @Int.not_lt_eq) : NaturalSign :=
+  fun n => rule (.ofNat n) 0
+
+theorem signOfNotGT (rule : type_of% @Int.not_gt_eq) : NaturalSign :=
+  signOfNotLT fun a b => rule b a
+
+theorem reverseNonStrict : (type_of% @Int.not_ge_eq) ↔ (type_of% @Int.not_le_eq) :=
+  ⟨fun rule a b => rule b a, fun rule a b => rule b a⟩
+
+theorem reverseStrict : (type_of% @Int.not_gt_eq) ↔ (type_of% @Int.not_lt_eq) :=
+  ⟨fun rule a b => rule b a, fun rule a b => rule b a⟩
+
+def ComplementedSigns := NegativeSuccessorSign ∧ NaturalSign
+
+theorem notStrictIffNotWeak : (type_of% @Int.not_lt_eq) ↔ (type_of% @Int.not_le_eq) := by
+  constructor
+  · intro rule a b
+    have eq := rule (a - 1) b
+    change (¬ a - 1 + 1 ≤ b) = Int.NonNeg (a - 1 - b) at eq
+    change (¬ a ≤ b) = Int.NonNeg (a - (b + 1))
+    rw [Int.sub_add_cancel, Int.sub_sub, Int.add_comm 1 b] at eq
+    exact eq
+  · intro rule a b
+    have eq := rule (a + 1) b
+    change (¬ (a + 1) ≤ b) = Int.NonNeg ((a + 1) - (b + 1)) at eq
+    rw [Int.add_sub_add_right] at eq
+    exact eq
+
+private theorem signsOfWeak (rule : type_of% @Int.not_le_eq) : ComplementedSigns :=
+  ⟨signOfNotLE rule, signOfNotLT (notStrictIffNotWeak.mpr rule)⟩
+
+private theorem complement (signs : ComplementedSigns) (d : Int) :
+    (¬ Int.NonNeg d) = Int.NonNeg (-(d + 1)) := by
+  cases d with
+  | ofNat n => exact signs.1 n
+  | negSucc n =>
+    have h : -(Int.negSucc n + 1) = (n : Int) := by
+      rw [Int.negSucc_eq, Int.neg_add, Int.neg_neg, Int.add_neg_cancel_right]
+    exact (signs.2 n).trans (congrArg Int.NonNeg h).symm
+
+theorem notLEIff : (type_of% @Int.not_le_eq) ↔ ComplementedSigns := by
+  refine ⟨signsOfWeak, ?_⟩
+  intro signs a b
+  change (¬ Int.NonNeg (b - a)) = Int.NonNeg (a - (b + 1))
+  have shape : -((b - a) + 1) = a - (b + 1) := by
+    rw [Int.neg_add, Int.neg_sub, Int.sub_eq_add_neg, Int.sub_eq_add_neg, Int.neg_add, Int.add_assoc]
+  exact (complement signs _).trans (congrArg Int.NonNeg shape)
+
+theorem notGEIff : (type_of% @Int.not_ge_eq) ↔ ComplementedSigns := reverseNonStrict.trans notLEIff
+theorem notLTIff : (type_of% @Int.not_lt_eq) ↔ ComplementedSigns := notStrictIffNotWeak.trans notLEIff
+theorem notGTIff : (type_of% @Int.not_gt_eq) ↔ ComplementedSigns := reverseStrict.trans notLTIff
+
+private theorem positiveMultiplier (k : Int) : Int.blt' 0 k = true ↔ 0 < k := by
+  cases k with
+  | ofNat n =>
+    change Nat.blt 0 n = true ↔ _
+    cases n with
+    | zero => exact ⟨fun h => Bool.noConfusion h, fun neg => (Int.lt_irrefl _ neg).elim⟩
+    | succ n => exact ⟨fun _ => Int.natCast_pos.mpr (Nat.zero_lt_succ n), fun _ => rfl⟩
+  | negSucc n =>
+    exact ⟨fun h => Bool.noConfusion h,
+      fun pos => (Int.not_lt_of_ge (Int.le_of_lt (Int.negSucc_lt_zero _)) pos).elim⟩
+
+/-- The rounded inequality test compares the ceiling of the difference with zero. -/
+def CeilingOrder := ∀ a b k : Int, 0 < k → (a ≤ b) = (cdiv (a - b) k ≤ 0)
+
+private theorem ceilingWithRemainder (x k r : Int) (positive : 0 < k) :
+    cdiv (x * k + cmod r k) k = x := by
+  have nz := Int.ne_of_gt positive
+  unfold cdiv cmod
+  rw [Int.neg_add, ← Int.neg_mul, Int.neg_neg, Int.mul_add_ediv_right _ _ nz,
+    Int.ediv_eq_zero_of_lt (Int.emod_nonneg _ nz) (Int.emod_lt_of_pos _ positive),
+    Int.add_zero, Int.neg_neg]
+
+theorem tightOrderIff : (type_of% @norm_le_coeff_tight) ↔ CeilingOrder := by
+  constructor
+  · intro rule a b k positive
+    apply rule (.leaf 0) (.num a) (.num b) (.num (cdiv (a - b) k)) k
+    unfold norm_le_coeff_tight_cert
+    rw [literalDifference]
+    exact Bool.and_eq_true_iff.mpr ⟨(positiveMultiplier k).mpr positive,
+      Bool.and_eq_true_iff.mpr ⟨rfl, (reflectedComparison _ _).mpr rfl⟩⟩
+  · intro law ctx lhs rhs p k cert
+    obtain ⟨test, divisible, comparison⟩ := (Bool.and_eq_true_iff.mp cert).imp_right Bool.and_eq_true_iff.mp
+    have positive := (positiveMultiplier _).mp test
+    have same := (reflectedComparison _ _).mp comparison
+    have value := Poly.denote_div_eq_of_divCoeffs ctx (lhs.sub rhs).norm k divisible
+    rw [← same, Expr.denote_norm] at value
+    have rounded := ceilingWithRemainder (p.denote ctx) k (lhs.sub rhs).norm.getConst positive
+    rw [value, ← Poly.denote'_eq_denote] at rounded
+    exact (law _ _ _ positive).trans (congrArg (· ≤ 0) rounded)
+
+theorem divCoeffFalseIff : (type_of% @eq_eq_false_of_divCoeff) ↔ NegativeEquality := by
+  constructor
+  · intro rule a b different
+    let d := a - b
+    let k : Int := (d.natAbs + 1 : Nat)
+    have positive : 0 < k := Int.natCast_pos.mpr (Nat.zero_lt_succ _)
+    have small : d.natAbs < k.natAbs := Nat.lt_succ_self _
+    have nonzero : d ≠ 0 := fun h => different (Int.sub_eq_zero.mp h)
+    have nondvd : ¬ k ∣ -d := fun divides => nonzero
+      (Int.eq_zero_of_dvd_of_natAbs_lt_natAbs (Int.dvd_neg.mp divides) small)
+    have remainder := (Int.emod_pos_of_not_dvd nondvd).resolve_left (Int.ne_of_gt positive)
+    apply rule (.leaf 0) (.num a) (.num b) k
+    unfold unsatEqDivCoeffCert
+    rw [literalDifference]
+    apply Bool.and_eq_true_iff.mpr
+    refine ⟨rfl, Bool.and_eq_true_iff.mpr ⟨(positiveMultiplier k).mpr positive, ?_⟩⟩
+    exact decide_eq_true (Int.neg_neg_of_pos remainder)
+  · intro law ctx lhs rhs k cert
+    apply law
+    intro equality
+    obtain ⟨divisible, test, reduced⟩ := (Bool.and_eq_true_iff.mp cert).imp_right Bool.and_eq_true_iff.mp
+    have positive := (positiveMultiplier _).mp test
+    let p := (lhs.sub rhs).norm
+    have negative : cmod p.getConst k < 0 := of_decide_eq_true reduced
+    have value := Poly.denote_div_eq_of_divCoeffs ctx p k divisible
+    change (Poly.div k p).denote ctx * k + cmod p.getConst k = _ at value
+    have zero : p.denote ctx = 0 :=
+      (Expr.denote_norm ctx (lhs.sub rhs)).trans (Int.sub_eq_zero.mpr equality)
+    rw [zero] at value
+    have product := Int.neg_eq_of_add_eq_zero ((Int.add_comm _ _).trans value)
+    have divides : k ∣ -cmod p.getConst k := ⟨(p.div k).denote ctx, product.trans (Int.mul_comm _ _)⟩
+    have low := Int.le_of_dvd (Int.neg_pos_of_neg negative) divides
+    have high := Int.neg_lt_neg (cmod_gt_of_pos p.getConst positive)
+    rw [Int.neg_neg] at high
+    exact (Int.not_le_of_gt high) low
+
+private theorem scaledNumber (k x : Int) (nz : k ≠ 0) :
+    (Poly.num x).mul_k k = .num (k * x) := by
+  unfold Poly.mul_k
+  cases h : k.beq' 0 with
+  | false => rfl
+  | true =>
+    have zero := (reflectedComparison (.num k) (.num 0)).mp h
+    exact (nz (Poly.num.inj zero)).elim
+
+private theorem scaledLiteral (a b x k : Int) (pos : 0 < k) (diff : a - b = k * x) :
+    norm_eq_coeff_cert (.num a) (.num b) (.num x) k := by
+  unfold norm_eq_coeff_cert
+  rw [literalDifference, diff, scaledNumber k x (Int.ne_of_gt pos),
+    (reflectedComparison _ _).mpr rfl, (positiveMultiplier k).mpr pos]
+  rfl
+
+private theorem valueOfScaledCertificate (c : Context) (l r : Int.Internal.Linear.Expr) (p : Poly) (k : Int)
+    (cert : norm_eq_coeff_cert l r p k) :
+    0 < k ∧ l.denote c - r.denote c = k * p.denote' c := by
+  obtain ⟨test, pos⟩ := Bool.and_eq_true_iff.mp cert
+  have same := (reflectedComparison _ _).mp test
+  have equality := congrArg (Poly.denote c) same
+  rw [Expr.denote_norm, Poly.mul_k_eq_mul, Poly.denote_mul, ← Poly.denote'_eq_denote] at equality
+  exact ⟨(positiveMultiplier k).mp pos, equality⟩
+
+def ScaledEquality := ∀ a b x k : Int, 0 < k → a - b = k * x → (a = b) = (x = 0)
+def ScaledOrder := ∀ a b x k : Int, 0 < k → a - b = k * x → (a ≤ b) = (x ≤ 0)
+theorem scaledEqualityIff : (type_of% @norm_eq_coeff) ↔ ScaledEquality := by
+  constructor
+  · intro rule a b x k pos diff
+    exact rule (.leaf 0) (.num a) (.num b) (.num x) k (scaledLiteral _ _ _ _ pos diff)
+  · intro law c l r p k cert
+    obtain ⟨pos, diff⟩ := valueOfScaledCertificate c l r p k cert
+    exact law _ _ _ _ pos diff
+theorem scaledOrderIff : (type_of% @norm_le_coeff) ↔ ScaledOrder := by
+  constructor
+  · intro rule a b x k pos diff
+    exact rule (.leaf 0) (.num a) (.num b) (.num x) k (scaledLiteral _ _ _ _ pos diff)
+  · intro law c l r p k cert
+    obtain ⟨pos, diff⟩ := valueOfScaledCertificate c l r p k cert
+    exact law _ _ _ _ pos diff
+
+private theorem literalNorm (b : Int) : (Expr.num b).norm = .num b := by
+  change (Expr.toPoly'.go 1 (.num b) (.num 0)).norm = _
+  rw [numeralTerms, Int.one_mul, Int.add_zero]
+  rfl
+
+def RefutedDivisibility := ∀ a b : Int, ¬ a ∣ b → (a ∣ b) = False
+
+theorem noDvdIff : (type_of% @dvd_eq_false) ↔ RefutedDivisibility := by
+  constructor
+  · letI : BEq Int := @instBEqOfDecidableEq Int Int.instDecidableEq
+    intro rule a b no
+    apply rule (.leaf 0) a (.num b)
+    rw [literalNorm]
+    change (b % a != 0) = true
+    exact bne_iff_ne.mpr fun h => no (Int.dvd_of_emod_eq_zero h)
+  · intro law c k e cert
+    apply law
+    have value : e.norm.denote' c = e.denote c := (Poly.denote'_eq_denote ..).trans (Expr.denote_norm c e)
+    exact fun yes => dvd_unsat c k e.norm cert (value ▸ yes)
+
+def DivisibilityCancellation := ∀ a b k : Int, k ≠ 0 → (k * a ∣ k * b) = (a ∣ b)
+
+theorem dvdGcdIff : (type_of% @norm_dvd_gcd) ↔ DivisibilityCancellation := by
+  constructor
+  · letI : BEq Int := @instBEqOfDecidableEq Int Int.instDecidableEq
+    intro rule a b k nz
+    apply rule (.leaf 0) _ (.num (k * b)) a (.num b) k
+    unfold norm_dvd_gcd_cert dvd_coeff_cert
+    rw [literalNorm, scaledNumber k b nz]
+    exact Bool.and_eq_true_iff.mpr ⟨bne_iff_ne.mpr nz, Bool.and_eq_true_iff.mpr
+      ⟨(reflectedComparison (.num (k * a)) _).mpr rfl, (reflectedComparison _ _).mpr rfl⟩⟩
+  · letI : BEq Int := @instBEqOfDecidableEq Int Int.instDecidableEq
+    intro law c k₁ e k₂ p g cert
+    obtain ⟨nz, both⟩ := Bool.and_eq_true_iff.mp cert
+    obtain ⟨factors, poly⟩ := Bool.and_eq_true_iff.mp both
+    have left := Poly.num.inj ((reflectedComparison (.num k₁) (.num (g * k₂))).mp factors)
+    have values := congrArg (Poly.denote c) ((reflectedComparison _ _).mp poly)
+    rw [Expr.denote_norm, Poly.mul_k_eq_mul, Poly.denote_mul, ← Poly.denote'_eq_denote] at values
+    calc
+      (k₁ ∣ e.denote c) = (g * k₂ ∣ g * p.denote' c) := by rw [left, values]
+      _ = _ := law _ _ _ (bne_iff_ne.mp nz)
+
+def equivalences := [(``norm_eq, ``EqualityDifference, ``eqNormIff),
+  (``norm_eq_var, ``EqualityDifference, ``eqVarIff),
+  (``norm_eq_var_const, ``EqualityDifference, ``eqVarConstIff), (``norm_le, ``OrderDifference, ``leNormIff),
+  (``eq_eq_true, ``ReflexiveEq, ``posEqIff), (``eq_eq_false, ``NegativeEquality, ``negEqIff),
+  (``le_eq_true, ``PositiveOrder, ``posLeIff), (``le_eq_false, ``NegativeOrder, ``negLeIff),
+  (``dvd_eq_false, ``RefutedDivisibility, ``noDvdIff), (``norm_dvd_gcd, ``DivisibilityCancellation, ``dvdGcdIff),
+  (``norm_le_coeff_tight, ``CeilingOrder, ``tightOrderIff),
+  (``eq_eq_false_of_divCoeff, ``NegativeEquality, ``divCoeffFalseIff),
+  (``Poly.beq'_eq, ``PolynomialEqualityForms, ``polynomialEqualityIff),
+  (``norm_eq_coeff, ``ScaledEquality, ``scaledEqualityIff), (``norm_le_coeff, ``ScaledOrder, ``scaledOrderIff),
+  (``Int.not_le_eq, ``ComplementedSigns, ``notLEIff), (``Int.not_lt_eq, ``ComplementedSigns, ``notLTIff),
+  (``Int.not_ge_eq, ``ComplementedSigns, ``notGEIff), (``Int.not_gt_eq, ``ComplementedSigns, ``notGTIff)]
+
+open Lean in
+run_cmd
+  let env ← getEnv
+  for name in [``doubledOrder, ``doubledOrderTight, ``doubledEquality,
+      ``signOfNotLE, ``signOfNotGE, ``signOfNotLT, ``signOfNotGT, ``reverseNonStrict, ``reverseStrict] do
+    unless (← collectAxioms name).isEmpty do throwError "integer reduction {name} uses axioms"
+  for law in [``DoubledOrder, ``DoubledEquality, ``NegativeSuccessorSign, ``NaturalSign] do
+    let some (.defnInfo info) := env.find? law | throwError "missing integer reflection {law}"
+    let arg := if law == ``DoubledOrder || law == ``DoubledEquality then
+      mkApp (mkConst ``Int.ofNat) (mkNatLit 1) else mkNatLit 0
+    let some (_, lhs, rhs) := (info.value.bindingBody!.instantiate1 arg).eq?
+      | throwError "expected equality of propositions in {law}"
+    if Kernel.isDefEqGuarded env {} lhs rhs then
+      throwError "the specialized integer reflection {law} is now definitional"
+
 def witnesses : List (Name × Name × Name) := [
+  (``Int.not_le_eq, ``NegativeSuccessorSign, ``signOfNotLE),
+  (``Int.not_ge_eq, ``NegativeSuccessorSign, ``signOfNotGE),
+  (``Int.not_lt_eq, ``NaturalSign, ``signOfNotLT),
+  (``Int.not_gt_eq, ``NaturalSign, ``signOfNotGT),
+  (``norm_eq_coeff, ``DoubledEquality, ``doubledEquality),
+  (``norm_le_coeff, ``DoubledOrder, ``doubledOrder),
   (``norm_eq_var_const, ``AddOneEqOne, ``addOneEqOne),
   (``norm_le_coeff_tight, ``OddBound, ``oddBound),
   (``Poly.beq'_eq, ``LiteralReflection, ``literalReflection),
@@ -658,5 +1115,158 @@ def linearCertificates : List (Name × Name × Name × Name) := [
   (``eq_eq_true, ``ReflexiveEq, ``ofValidEq, ``reflexiveEqOfTest),
   (``le_eq_true, ``ReflexiveLE, ``ofValidLE, ``reflexiveLEOfTest),
   (``le_eq_false, ``SuccessorLEFalse, ``ofUnsatLE, ``successorLEOfTest)]
+
+namespace RingEquality
+
+open Lean.Grind Lean.Grind.CommRing
+
+/-- Equality propositions on equal and unequal values have fixed Boolean forms. -/
+def EqualityForms (α : Type) : Prop :=
+  (∀ a : α, (a = a) = (true = true)) ∧
+  (∀ a b : α, a ≠ b → (a = b) = (false = true))
+
+private theorem comparisonIff {α : Type} (test : α → α → Bool)
+    (reflect : ∀ a b, test a b = true ↔ a = b) :
+    (∀ a b, (test a b = true) = (a = b)) ↔ EqualityForms α := by
+  constructor
+  · intro rule
+    constructor
+    · intro a
+      exact (rule a a).symm.trans (congrArg (· = true) ((reflect a a).mpr rfl))
+    · intro a b ne
+      cases hit : test a b with
+      | false => exact (rule a b).symm.trans (congrArg (· = true) hit)
+      | true => exact (ne ((reflect a b).mp hit)).elim
+  · intro forms a b
+    cases hit : test a b with
+    | false =>
+      exact (forms.2 a b (fun h => Bool.noConfusion (hit.symm.trans ((reflect a b).mpr h)))).symm
+    | true =>
+      cases (reflect a b).mp hit
+      exact (forms.1 a).symm
+
+private theorem bothTrue (a b : Bool) :
+    (a && b) = true ↔ a = true ∧ b = true := by
+  cases a <;> cases b <;> constructor <;> intro h <;>
+    first | exact ⟨rfl, rfl⟩ | exact rfl | exact nomatch h | exact nomatch h.1 | exact nomatch h.2
+
+private theorem natRefl (a : Nat) : a.beq a = true := by
+  induction a with
+  | zero => rfl
+  | succ a ih => exact ih
+
+private theorem powerReflect (p q : Power) : p.beq' q = true ↔ p = q := by
+  cases p with
+  | mk x k =>
+    cases q with
+    | mk y l =>
+      constructor
+      · intro h
+        obtain ⟨hx, hk⟩ := (bothTrue _ _).mp h
+        cases Nat.eq_of_beq_eq_true hx
+        cases Nat.eq_of_beq_eq_true hk
+        rfl
+      · intro h
+        cases h
+        exact (bothTrue _ _).mpr ⟨natRefl _, natRefl _⟩
+
+private theorem monReflect (m n : Mon) : m.beq' n = true ↔ m = n := by
+  induction m generalizing n with
+  | unit => cases n <;> constructor <;> intro h <;> first | rfl | exact nomatch h
+  | mult p m ih =>
+    cases n with
+    | unit => constructor <;> intro h <;> exact nomatch h
+    | mult q n =>
+      constructor
+      · intro h
+        obtain ⟨hp, hm⟩ := (bothTrue _ _).mp h
+        cases (powerReflect p q).mp hp
+        cases (ih n).mp hm
+        rfl
+      · intro h
+        cases h
+        exact (bothTrue _ _).mpr ⟨(powerReflect ..).mpr rfl, (ih _).mpr rfl⟩
+
+private theorem intReflect (a b : Int) : a.beq' b = true ↔ a = b := by
+  cases a <;> cases b <;> constructor <;> intro h <;>
+    first | cases Nat.eq_of_beq_eq_true h; rfl | cases h; exact natRefl _ | exact nomatch h
+
+private theorem polyReflect (p q : Poly) : p.beq' q = true ↔ p = q := by
+  induction p generalizing q with
+  | num a =>
+    cases q with
+    | num b => exact ⟨fun h => congrArg Poly.num ((intReflect a b).mp h),
+        fun h => (intReflect a b).mpr (Poly.num.inj h)⟩
+    | add => constructor <;> intro h <;> exact nomatch h
+  | add a m p ih =>
+    cases q with
+    | num => constructor <;> intro h <;> exact nomatch h
+    | add b n q =>
+      constructor
+      · intro h
+        obtain ⟨ha, rest⟩ := (bothTrue _ _).mp h
+        obtain ⟨hm, hp⟩ := (bothTrue _ _).mp rest
+        cases (intReflect a b).mp ha
+        cases (monReflect m n).mp hm
+        cases (ih q).mp hp
+        rfl
+      · intro h
+        cases h
+        exact (bothTrue _ _).mpr ⟨(intReflect ..).mpr rfl,
+          (bothTrue _ _).mpr ⟨(monReflect ..).mpr rfl, (ih _).mpr rfl⟩⟩
+
+abbrev PowerEquality := EqualityForms Power
+abbrev MonomialEquality := EqualityForms Mon
+abbrev PolynomialEquality := EqualityForms Poly
+
+theorem powerComparisonIff : (type_of% @Power.beq'_eq) ↔ PowerEquality :=
+  comparisonIff _ powerReflect
+
+theorem monomialComparisonIff : (type_of% @Mon.beq'_eq) ↔ MonomialEquality :=
+  comparisonIff _ monReflect
+
+theorem polynomialComparisonIff : (type_of% @Poly.beq'_eq) ↔ PolynomialEquality :=
+  comparisonIff _ polyReflect
+
+
+/-- Identifying equality propositions before and after subtracting the right side. -/
+abbrev Difference {α : Type u} [Ring α] : Prop :=
+  ∀ a b : α, (a = b) = (a - b = 0)
+
+/-- The pinned two-variable context sends the comparison to its difference against zero. -/
+private theorem specialize {α : Type u} [Ring α] (a b : α)
+    (rule : (Expr.denote (.branch 1 (.leaf a) (.leaf b)) (.var 0) =
+             Expr.denote (.branch 1 (.leaf a) (.leaf b)) (.var 1)) =
+            (Expr.denote (.branch 1 (.leaf a) (.leaf b)) (.sub (.var 0) (.var 1)) =
+             Expr.denote (.branch 1 (.leaf a) (.leaf b)) (.num 0))) :
+    (a = b) = (a - b = 0) := rule
+
+theorem commutative : (type_of% @eq_norm_expr.{u}) ↔
+    (∀ {α : Type u} [CommRing α], Difference (α := α)) := by
+  constructor
+  · intro rule α _ a b
+    exact specialize a b (rule (.branch 1 (.leaf a) (.leaf b)) (.var 0) (.var 1)
+      (.sub (.var 0) (.var 1)) (.num 0) rfl)
+  · intro dif α _ ctx l r s t cert
+    have poly := OmegaChecks.InitPort.Alternatives.polyEqOfBeq
+      (p := (l.sub r).toPoly_k) (q := (s.sub t).toPoly_k) cert
+    have same := congrArg (Poly.denote ctx) poly
+    rw [Expr.toPoly_k_eq_toPoly, Expr.toPoly_k_eq_toPoly, Expr.denote_toPoly, Expr.denote_toPoly] at same
+    exact (dif _ _).trans ((congrArg (fun d : α => d = 0) same).trans (dif _ _).symm)
+
+theorem noncommutative : (type_of% @eq_norm_expr_nc.{u}) ↔
+    (∀ {α : Type u} [Ring α], Difference (α := α)) := by
+  constructor
+  · intro rule α _ a b
+    exact specialize a b (rule (.branch 1 (.leaf a) (.leaf b)) (.var 0) (.var 1)
+      (.sub (.var 0) (.var 1)) (.num 0) rfl)
+  · intro dif α _ ctx l r s t cert
+    have poly := OmegaChecks.InitPort.Alternatives.polyEqOfBeq
+      (p := (l.sub r).toPoly_nc) (q := (s.sub t).toPoly_nc) cert
+    have same := congrArg (Poly.denote ctx) poly
+    rw [Expr.denote_toPoly_nc, Expr.denote_toPoly_nc] at same
+    exact (dif _ _).trans ((congrArg (fun d : α => d = 0) same).trans (dif _ _).symm)
+
+end RingEquality
 
 end OmegaChecks.InitBoundaries

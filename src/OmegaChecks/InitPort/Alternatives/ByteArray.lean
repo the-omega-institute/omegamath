@@ -6,7 +6,9 @@ import all Init.Data.ByteArray.Lemmas
 
 namespace OmegaChecks.InitPort.Alternatives
 
-private theorem copyAtEnd (a b : ByteArray) : b.copySlice 0 a a.size b.size false = a.append b := by
+/-- The pinned copy computes append on each pair of inputs. The full function equality
+`ByteArray.append_eq_fastAppend` has the separate `ByteCopyChunks` obligation. -/
+public theorem ByteArray.fastAppend_eq {a b : ByteArray} : a.fastAppend b = a ++ b := by
   apply _root_.ByteArray.ext
   apply Array.ext'
   change (((a.data.extract 0 a.data.size ++ b.data.extract 0 (0 + b.data.size)) ++
@@ -14,17 +16,6 @@ private theorem copyAtEnd (a b : ByteArray) : b.copySlice 0 a a.size b.size fals
       a.data.toList ++ b.data.toList)
   rw [Nat.zero_add, Array.extract_size, Array.extract_size,
     Array.extract_empty_of_size_le_start (Nat.le_add_right ..), Array.append_empty, Array.toList_append]
-
-public def ByteArray.fastAppend : type_of% @_root_.ByteArray.fastAppend :=
-  @_root_.ByteArray.append
-
-public theorem ByteArray.fastAppend_eq_copySlice {a b : ByteArray} :
-    ByteArray.fastAppend a b = b.copySlice 0 a a.size b.size false :=
-  (copyAtEnd a b).symm
-
-public theorem _root_.OmegaChecks.InitPort.AlternativeEquations.ByteArray.fastAppend.eq_1 (a b : ByteArray) :
-    ByteArray.fastAppend a b = b.copySlice 0 a a.size b.size false :=
-  (copyAtEnd a b).symm
 
 private theorem atFuel {α : Sort u} {C : α → Sort v} (measure : α → Nat)
     (step : (x : α) → ((y : α) → InvImage (· < ·) measure y x → C y) → C x)

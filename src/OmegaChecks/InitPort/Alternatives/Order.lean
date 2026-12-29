@@ -15,6 +15,9 @@ public theorem Std.OppositeOrderInstances.instLawfulOrderBEqOpposite :
   exact (@_root_.Std.LawfulOrderBEq.beq_iff_le_and_ge α beq le law a b).trans and_comm
 
 
+public theorem Std.instReflOfTotal : type_of% @_root_.Std.instReflOfTotal :=
+  fun {_} _ total => ⟨fun a => (total.total a a).elim id id⟩
+
 public theorem Std.lt_of_le_of_ne : type_of% @_root_.Std.lt_of_le_of_ne := by
   intro α le lt antisymm lawful a b forward different
   exact Std.lt_iff_le_and_not_ge.mpr

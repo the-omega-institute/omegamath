@@ -349,13 +349,13 @@ public theorem Std.Iter.atIdxSlow?.induct_unfolding {α β : Type u} [Iterator �
         it.step = ⟨IterStep.yield it' out, property⟩ → motive 0 it (some out))
     (yield_succ : ∀ (it it' : Iter (α := α) β) (out : β) (property : it.IsPlausibleStep (IterStep.yield it' out)),
         it.step = ⟨IterStep.yield it' out, property⟩ →
-        ∀ (k : Nat), motive k it' (Std.Iter.Total.atIdxSlow? k it'.ensureTermination) → motive k.succ it (Std.Iter.Total.atIdxSlow? k it'.ensureTermination))
+        ∀ (k : Nat), motive k it' (Std.Iter.Total.atIdxSlow? k ⟨it'⟩) → motive k.succ it (Std.Iter.Total.atIdxSlow? k ⟨it'⟩))
     (skip_case : ∀ (n : Nat) (it it' : Iter β) (property : it.IsPlausibleStep (IterStep.skip it')),
         it.step = ⟨IterStep.skip it', property⟩ →
-        motive n it' (Std.Iter.Total.atIdxSlow? n it'.ensureTermination) → motive n it (Std.Iter.Total.atIdxSlow? n it'.ensureTermination))
+        motive n it' (Std.Iter.Total.atIdxSlow? n ⟨it'⟩) → motive n it (Std.Iter.Total.atIdxSlow? n ⟨it'⟩))
     (done_case : ∀ (n : Nat) (it : Iter β) (property : it.IsPlausibleStep IterStep.done),
         it.step = ⟨IterStep.done, property⟩ → motive n it none)
-    (n : Nat) (it : Iter β) : motive n it (Std.Iter.Total.atIdxSlow? n it.ensureTermination) := by
+    (n : Nat) (it : Iter β) : motive n it (Std.Iter.Total.atIdxSlow? n ⟨it⟩) := by
   refine (indexWF (α := α) (β := β)).induction (C := fun p =>
     motive p.2 p.1 (Std.Iter.Total.atIdxSlow? p.2 p.1.ensureTermination)) ⟨it, n⟩ ?_
   rintro ⟨i, k⟩ ih

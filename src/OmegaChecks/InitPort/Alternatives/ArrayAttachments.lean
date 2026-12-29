@@ -20,6 +20,40 @@ public theorem Array.pmap_eq_pmapImpl : @_root_.Array.pmap = @Array.pmapImpl := 
 
 public theorem Vector.pmap_eq_pmapImpl : @_root_.Vector.pmap = @Vector.pmapImpl := rfl
 
+public theorem List.attach_toArray._proof_1 : type_of% @_root_.List.attach_toArray._proof_1 := by
+  intro α xs a ha
+  exact _root_.Array.Mem.mk ha
+
+public theorem Array.toList_attach._proof_1 : type_of% @_root_.Array.toList_attach._proof_1 := by
+  intro α xs a ha
+  exact _root_.Array.Mem.mk ha
+
+public theorem List.unattach_attachWith : type_of% @_root_.List.unattach_attachWith := by
+  intro α p xs h
+  induction xs with
+  | nil => rfl
+  | cons a xs ih => exact congrArg (_root_.List.cons a) ih
+
+public theorem List.length_attachWith : type_of% @_root_.List.length_attachWith := by
+  intro α p xs h
+  induction xs with
+  | nil => rfl
+  | cons a xs ih => exact congrArg Nat.succ ih
+
+public theorem Array.unattach_attach : type_of% @_root_.Array.unattach_attach := by
+  intro α xs
+  apply _root_.Array.ext'
+  rw [_root_.Array.toList_unattach, _root_.Array.toList_attach]
+  exact List.unattach_attachWith
+
+public theorem Array.size_attachWith : type_of% @_root_.Array.size_attachWith := by
+  intro α p xs h
+  exact List.length_attachWith
+
+public theorem Array.size_unattach : type_of% @_root_.Array.size_unattach := by
+  intros
+  exact _root_.Array.size_map
+
 public theorem Array.attach_congr : type_of% @_root_.Array.attach_congr := by
   intro α xs ys h
   subst ys
@@ -109,6 +143,33 @@ public theorem Array.attach_filter : type_of% @_root_.Array.attach_filter := by
   apply filterMapValues
   intro ⟨a, ha⟩
   by_cases h : p a <;> simp only [Function.comp_def, Option.guard, h, Bool.false_eq_true, ite_false, ite_true, dite_true, dite_false, Option.map_some, Option.map_none]
+
+public theorem List.sizeOf_lt_of_mem : type_of% @_root_.List.sizeOf_lt_of_mem := by
+  intro α inst a xs h
+  induction h with
+  | head xs =>
+    exact Nat.lt_of_lt_of_le (Nat.lt_of_lt_of_eq (Nat.lt_succ_self _) (Nat.add_comm _ 1))
+      (Nat.le_add_right _ _)
+  | tail b h ih =>
+    exact Nat.lt_trans ih (Nat.lt_add_of_pos_left
+      (Nat.lt_of_lt_of_eq (Nat.zero_lt_succ _) (Nat.add_comm (sizeOf b) 1)))
+
+@[expose] public def List.sizeOf_get._f : type_of% @_root_.List.sizeOf_get._f := by
+  intro α inst xs table i
+  match xs, i with
+  | a :: xs, ⟨0, _⟩ =>
+    exact Nat.lt_of_lt_of_le (Nat.lt_of_lt_of_eq (Nat.lt_succ_self _) (Nat.add_comm _ 1))
+      (Nat.le_add_right _ _)
+  | a :: xs, ⟨i+1, h⟩ =>
+    exact Nat.lt_trans (table.1 ⟨i, Nat.le_of_succ_le_succ h⟩)
+      (Nat.lt_add_of_pos_left (Nat.lt_of_lt_of_eq (Nat.zero_lt_succ _) (Nat.add_comm (sizeOf a) 1)))
+
+public theorem Array.sizeOf_lt_of_mem : type_of% @_root_.Array.sizeOf_lt_of_mem := by
+  intro α inst a xs h
+  cases xs with
+  | mk xs =>
+    exact Nat.lt_trans (_root_.List.sizeOf_lt_of_mem h.val)
+      (Nat.lt_of_lt_of_eq (Nat.lt_succ_self _) (Nat.one_add _).symm)
 
 public theorem Array.sizeOf_get : type_of% @_root_.Array.sizeOf_get := by
   intro α inst xs i h

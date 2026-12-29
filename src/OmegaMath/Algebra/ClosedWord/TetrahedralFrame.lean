@@ -199,7 +199,7 @@ theorem stabilizerCriterion (p q : Nat) :
     let ⟨a, e⟩ := h
     have sum : Eq (a.add (Nat.mul 3 p)) q := Int.ofNat_inj.mp
       ((congrArg (fun x => Int.add x (.ofNat (Nat.mul 3 p))) e.symm).trans
-        (Int.sub_add_cancel _ _))
+        (Int.sub_add_cancel (Int.ofNat q) (Int.ofNat (Nat.mul 3 p))))
     Nat.le_trans (Nat.le_add_left _ _) (Nat.le_of_eq sum),
     fun h => ⟨_, (Int.ofNat_sub h).symm⟩⟩
 

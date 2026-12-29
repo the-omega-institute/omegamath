@@ -5,6 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 prelude
 public import OmegaInit.Core
+public import OmegaInit.Data.NeZero
 import OmegaInit.Data.Nat.Basic
 public import OmegaInit.WF
 import all OmegaInit.Prelude
@@ -362,3 +363,32 @@ namespace Nat
 export _root_.Omega.Nat (add_mod_left div_eq_of_eq_mul_right div_le_of_le_mul mul_div_left
   mul_div_mul_left mul_div_right)
 end Nat
+
+port_proof Nat.mul_add_mod_self_left by_constructive_casts
+
+namespace Nat
+export _root_.Omega.Nat (mul_add_mod_self_left)
+end Nat
+
+port_proof Nat.add_div_left by_constructive_casts
+namespace Nat
+export _root_.Omega.Nat (add_div_left)
+end Nat
+
+port_definition Nat.divExact with_native_code keeping_private_names with_pinned_visibility
+namespace Nat
+export _root_.Omega.Nat (divExact)
+end Nat
+
+port_proof Nat.mod_lt_of_lt by_constructive_rules keeping_private_names with_pinned_visibility
+
+namespace Nat
+export _root_.Omega.Nat (mod_lt_of_lt)
+end Nat
+
+port_proof dite.congr_simp by_constructive_rules keeping_private_names with_pinned_visibility
+
+public section
+namespace Omega.dite
+export _root_.dite (congr_simp)
+end Omega.dite

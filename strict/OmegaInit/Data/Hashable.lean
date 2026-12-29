@@ -1,0 +1,53 @@
+/-
+Copyright (c) 2016 Microsoft Corporation. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Leonardo de Moura
+-/
+module
+
+prelude
+public import OmegaInit.Data.Array.Basic
+public import OmegaInit.Data.UInt.Basic
+
+port_definition instHashableNat with_native_code keeping_private_names with_pinned_visibility
+port_definition instHashableProd.match_1 with_native_code with_pinned_visibility
+port_definition instHashableProd with_native_code keeping_private_names with_pinned_visibility
+port_definition instHashableBool.match_1 with_native_code with_pinned_visibility
+port_definition instHashableBool with_native_code keeping_private_names with_pinned_visibility
+port_definition instHashablePEmpty.match_1 with_native_code with_pinned_visibility
+port_definition instHashablePEmpty with_native_code keeping_private_names with_pinned_visibility
+port_definition instHashablePUnit with_native_code keeping_private_names with_pinned_visibility
+port_definition instHashableOption.match_1 with_native_code with_pinned_visibility
+port_definition instHashableOption with_native_code keeping_private_names with_pinned_visibility
+port_definition instHashableList with_native_code keeping_private_names with_pinned_visibility
+port_definition instHashableArray with_native_code keeping_private_names with_pinned_visibility
+port_definition instHashableUInt8 with_native_code keeping_private_names with_pinned_visibility
+port_definition instHashableUInt16 with_native_code keeping_private_names with_pinned_visibility
+port_definition instHashableUInt32 with_native_code keeping_private_names with_pinned_visibility
+port_definition instHashableUInt64 with_native_code keeping_private_names with_pinned_visibility
+port_definition instHashableUSize with_native_code keeping_private_names with_pinned_visibility
+port_definition instHashableFin with_native_code keeping_private_names with_pinned_visibility
+port_definition instHashableChar with_native_code keeping_private_names with_pinned_visibility
+port_definition instHashableInt.match_1 with_native_code with_pinned_visibility
+port_definition instHashableInt with_native_code keeping_private_names with_pinned_visibility
+port_definition instHashable with_native_code keeping_private_names with_pinned_visibility
+port_definition hash64 with_native_code with_pinned_visibility
+port_equation_metadata hash64
+
+attribute [instance] Omega.instHashableNat
+attribute [instance] Omega.instHashableProd
+attribute [instance] Omega.instHashableBool
+attribute [instance] Omega.instHashablePEmpty
+attribute [instance] Omega.instHashablePUnit
+attribute [instance] Omega.instHashableOption
+attribute [instance] Omega.instHashableList
+attribute [instance] Omega.instHashableArray
+attribute [instance] Omega.instHashableUInt8
+attribute [instance] Omega.instHashableUInt16
+attribute [instance] Omega.instHashableUInt32
+attribute [instance] Omega.instHashableUInt64
+attribute [instance] Omega.instHashableUSize
+attribute [instance] Omega.instHashableFin
+attribute [instance] Omega.instHashableChar
+attribute [instance] Omega.instHashableInt
+attribute [instance] Omega.instHashable

@@ -1,7 +1,22 @@
 module
 public import Lean
 import OmegaChecks.InitPort.Translation
+import OmegaChecks.InitPort.StrictReplay
+meta import OmegaChecks.InitPort.StrictReplay
+import OmegaChecks.InitInventory.ULiftMonad
+import OmegaChecks.InitInventory.EStateAttachment
+meta import OmegaChecks.InitInventory.EStateAttachment
+import OmegaChecks.InitInventory.ExceptTAttachment
+meta import OmegaChecks.InitInventory.ExceptTAttachment
+import OmegaChecks.InitInventory.NatSimproc
+meta import OmegaChecks.InitInventory.NatSimproc
+import OmegaChecks.InitInventory.TransformerOrder
+meta import OmegaChecks.InitInventory.TransformerOrder
+import OmegaChecks.InitInventory.OptionTAttachment
+meta import OmegaChecks.InitInventory.OptionTAttachment
 import OmegaChecks.InitInventory.EnvelopeCancellation
+import OmegaChecks.InitInventory.FlatOrderChoice
+meta import OmegaChecks.InitInventory.FlatOrderChoice
 import OmegaChecks.InitInventory.ModuleEnvelopeExact
 import OmegaChecks.InitInventory.PublicReduction
 meta import OmegaChecks.InitInventory.PublicReduction
@@ -13,6 +28,8 @@ meta import OmegaChecks.InitInventory.OriginalType
 import OmegaChecks.InitInventory.ConstructorIff
 meta import OmegaChecks.InitInventory.ConstructorIff
 meta import OmegaChecks.InitCompiler.RootNames
+import OmegaChecks.InitPort.LogicalHandle
+meta import OmegaChecks.InitPort.LogicalHandle
 import OmegaChecks.InitPort.UnsafeRuntime
 meta import OmegaChecks.InitPort.UnsafeRuntime
 import OmegaChecks.InitPort.EffectRun
@@ -20,13 +37,23 @@ meta import OmegaChecks.InitPort.EffectRun
 import OmegaChecks.InitInventory.DeclarationEvidence
 meta import OmegaChecks.InitInventory.DeclarationEvidence
 import OmegaChecks.InitInventory.Conditional
+import OmegaChecks.InitInventory.OrderedFieldModel
+meta import OmegaChecks.InitInventory.OrderedFieldModel
+import OmegaChecks.InitInventory.WeakRingComparison
+meta import OmegaChecks.InitInventory.WeakRingComparison
 meta import OmegaChecks.InitInventory.Conditional
+import OmegaChecks.InitInventory.TakeFiniteness
+meta import OmegaChecks.InitInventory.TakeFiniteness
 import OmegaChecks.InitInventory.FieldNormalization
 meta import OmegaChecks.InitInventory.FieldNormalization
 meta import OmegaChecks.InitInventory.ChoiceOperands
 import OmegaChecks.InitInventory.Quotient
+import OmegaChecks.InitInventory.EnvelopeProjection
+meta import OmegaChecks.InitInventory.EnvelopeProjection
 import OmegaChecks.InitInventory.RefinedQuotient
 meta import OmegaChecks.InitInventory.RefinedQuotient
+meta import OmegaChecks.InitInventory.NatOffsetReflection
+import OmegaChecks.InitInventory.NatOffsetReflection
 meta import OmegaChecks.InitInventory.OrderedAlgebra
 meta import OmegaChecks.InitInventory.Order
 meta import OmegaChecks.InitInventory.Logic
@@ -36,6 +63,10 @@ import all Lean.Util.CollectAxioms
 import all Lean.Environment
 meta import OmegaChecks.InitInventory.FinAddition
 public import OmegaChecks.InitInventory.FinAddition
+public import OmegaChecks.InitInventory.TransformerBindOrder
+public import OmegaChecks.InitInventory.FiniteFold
+meta import OmegaChecks.InitInventory.FiniteSequence
+public import OmegaChecks.InitInventory.FiniteSequence
 meta import OmegaChecks.InitInventory.RangeIndex
 public import OmegaChecks.InitInventory.ConstraintReflection
 public import OmegaChecks.InitInventory.RangeIndex
@@ -44,7 +75,12 @@ public import OmegaChecks.InitInventory.TransformerLaws
 meta import OmegaChecks.InitInventory.VectorProjection
 public import OmegaChecks.InitInventory.VectorProjection
 public import OmegaChecks.InitInventory.Traversal
+meta import OmegaChecks.InitInventory.Traversal
 public import OmegaChecks.InitInventory.MonadicZip
+public import OmegaChecks.InitInventory.Scan
+meta import OmegaChecks.InitInventory.Scan
+public import OmegaChecks.InitInventory.MonadLift
+meta import OmegaChecks.InitInventory.MonadLift
 meta import OmegaChecks.InitInventory.MonadicZip
 public import OmegaChecks.InitInventory.Collector
 public import OmegaChecks.InitInventory.StringPatternMatchers
@@ -71,13 +107,63 @@ private def installedModules (dir : System.FilePath) (root : Name) : IO (Array N
 /-- Additional logical consequences with separate proof terms. These do not discharge a
 missing official interface in the completeness check. -/
 private def logicalConsequence? (owner name : Name) : Option (Name × Name) := do
+  if owner == `Init.Control.Lawful.MonadAttach.Instances then
+    match name with
+    | ``instWeaklyLawfulMonadAttachStateRefT'OfLawfulMonad =>
+      return (``OmegaChecks.InitBoundaries.TransformerLaws.RefArrowExt, ``OmegaChecks.InitBoundaries.TransformerLaws.refExtOfWeakAttach)
+    | ``instLawfulMonadAttachStateRefT'OfLawfulMonad =>
+      return (``OmegaChecks.InitBoundaries.TransformerLaws.RefArrowExt, ``OmegaChecks.InitBoundaries.TransformerLaws.refExtOfStrongAttach)
+    | _ => pure ()
+  if owner == `Init.Data.Option.Attach then
+    if name == ``OptionT.instWeaklyLawfulMonadAttachOfLawfulMonad then
+      return (``OmegaChecks.InitBoundaries.OptionTAttachment.ReaderIdentity,
+        ``OmegaChecks.InitBoundaries.OptionTAttachment.weakReader)
+    if name == ``OptionT.instLawfulMonadAttachOfLawfulMonad then
+      return (``OmegaChecks.InitBoundaries.OptionTAttachment.ReaderIdentity,
+        ``OmegaChecks.InitBoundaries.OptionTAttachment.strongReader)
+  if owner == `Init.Data.Range.Polymorphic.Lemmas then
+    if let some witness := OmegaChecks.InitBoundaries.RangeCongruence.extensionalityWitness? name then
+      return (``funext, witness)
+  if owner == `Init.Internal.Order.Basic then
+    match name with
+    | ``Lean.Order.instMonoBindReaderT => return (``funext, ``OmegaChecks.InitBoundaries.TransformerBindOrder.pinnedReader)
+    | ``Lean.Order.instMonoBindStateT => return (``funext, ``OmegaChecks.InitBoundaries.TransformerBindOrder.pinnedState)
+    | ``Lean.Order.instMonoBindStateRefT' => return (``OmegaChecks.InitBoundaries.TransformerLaws.RefArrowExt,
+        ``OmegaChecks.InitBoundaries.TransformerBindOrder.pinnedStateRef)
+    | _ => pure ()
+  if owner == `Init.Data.Fin.Fold then
+    let witness ← match name with
+      | ``Fin.foldlM_succ_last => some ``OmegaChecks.InitBoundaries.TransformerLaws.FiniteFold.Pinned.leftSuccessor
+      | ``Fin.foldrM_succ => some ``OmegaChecks.InitBoundaries.TransformerLaws.FiniteFold.Pinned.rightSuccessor
+      | ``Fin.foldlM_add => some ``OmegaChecks.InitBoundaries.TransformerLaws.FiniteFold.Pinned.leftAddition
+      | ``Fin.foldrM_add => some ``OmegaChecks.InitBoundaries.TransformerLaws.FiniteFold.Pinned.rightAddition
+      | _ => none
+    return (``funext, witness)
+  if owner == `Init.Data.Iterators.Combinators.Monadic.ULift && name == ``Std.Iterators.instLawfulMonadULiftT then
+    return (``OmegaChecks.InitBoundaries.ULiftMonad.AllSequencing, ``OmegaChecks.InitBoundaries.ULiftMonad.sequencingOfInstance)
+  if owner == `Init.SimpLemmas then
+    if let some entry := OmegaChecks.InitBoundaries.ArrowNormalization.witnesses.lookup name then
+      return entry
   if let some entry := OmegaChecks.InitBoundaries.ContainerEquality.witnesses.lookup name then
     return entry
   if let some entry := OmegaChecks.InitBoundaries.MonadicZip.consequence? owner name then
     return entry
+  if owner == `Init.Data.Vector.Lemmas then
+    if name == ``Vector.allM_toList then
+      return (``OmegaChecks.InitBoundaries.MonadicTraversal.VectorSearch.ArrayAll,
+        ``OmegaChecks.InitBoundaries.MonadicTraversal.VectorSearch.allIff)
+    if name == ``Vector.findM?_toList then
+      return (``OmegaChecks.InitBoundaries.MonadicTraversal.VectorSearch.ArrayFind,
+        ``OmegaChecks.InitBoundaries.MonadicTraversal.VectorSearch.findIff)
+    if name == ``Vector.findSomeM?_toList then
+      return (``OmegaChecks.InitBoundaries.MonadicTraversal.VectorSearch.ArrayFindSome,
+        ``OmegaChecks.InitBoundaries.MonadicTraversal.VectorSearch.findSomeIff)
   if owner == `Init.Data.Array.Monadic then
     if let some result := OmegaChecks.InitBoundaries.MonadicCollectionEquations.comparisons.lookup name then
       return result
+  if owner == `Init.Data.List.Monadic && name == ``List.allM_eq_not_anyM_not then
+    return (``OmegaChecks.InitBoundaries.MonadicTraversal.SingletonAll.ListReaderEquality,
+      ``OmegaChecks.InitBoundaries.MonadicTraversal.SingletonAll.ofListNegation)
   if owner == `Init.Data.List.ToArray && name == ``List.findRevM?_toArray then
     return (``OmegaChecks.InitBoundaries.MonadicTraversal.ReverseSearch.PredicateList,
       ``OmegaChecks.InitBoundaries.MonadicTraversal.ReverseSearch.predicateIff)
@@ -166,6 +252,8 @@ private def logicalConsequence? (owner name : Name) : Option (Name × Name) := d
     | `Init.Classical, ``Classical.skolem => return (result, ``OmegaChecks.InitBoundaries.PropositionalChoice.ofSkolem)
     | `Init.Prelude, ``Pi.instNonempty => return (result, ``OmegaChecks.InitBoundaries.PropositionalChoice.ofProducts)
     | _, _ => pure ()
+  if owner == `Init.Grind.Offset then
+    if let some result := OmegaChecks.InitBoundaries.NatOffsetReflection.equivalences.lookup name then return result
   if let some result := OmegaChecks.InitBoundaries.WeakRingOrder.stabilityEquivalences.lookup name then
     return result
   if owner == `Init.Control.Lawful.MonadAttach.Lemmas then
@@ -177,19 +265,31 @@ private def logicalConsequence? (owner name : Name) : Option (Name × Name) := d
   if owner == `Init.Data.Fin.Lemmas && name == ``Fin.natAdd_zero then
     return (``OmegaChecks.InitBoundaries.FinAddition.BoundedZeroAddition,
       ``OmegaChecks.InitBoundaries.FinAddition.equivalence)
+  if owner == `Init.Data.BitVec.Lemmas then
+    if let some result := OmegaChecks.InitBoundaries.BooleanReflection.bitReadEquivalences.lookup name then return result
   if owner == `Init.Data.Vector.Count then
     if let some result := OmegaChecks.InitBoundaries.VectorCount.equivalences.lookup name then return result
+  if [`Init.Data.Array.OfFn, `Init.Data.List.FinRange, `Init.Data.List.OfFn, `Init.Data.Vector.OfFn].contains owner then
+    if let some entry := OmegaChecks.InitBoundaries.FiniteSequence.equivalences.lookup name then return entry
   if owner == `Init.Data.Range.Polymorphic.NatLemmas || owner == `Init.Data.Range.Polymorphic.IntLemmas then
     if let some result := OmegaChecks.InitBoundaries.RangeIndex.equivalences.lookup name then return result
   if owner == `Init.System.ST || owner == `Init.Control.StateRef || owner == `Init.System.Promise then
     if let some (_, _, witness) := OmegaChecks.InitBoundaries.ReferenceSelection.witnesses.find?
         (fun entry => entry.1 == owner && entry.2.1 == name) then
       return (``OmegaChecks.InitBoundaries.ReferenceSelection.Selection, witness)
+  if owner == `Init.Data.Int.Lemmas || owner == `Init.Data.Int.LemmasAux then
+    if let some result := OmegaChecks.InitBoundaries.IntegerComparison.witnesses.lookup name then
+      return result
   if owner == `Init.Data.Int.OfNat then
     if let some result := OmegaChecks.InitBoundaries.NaturalCastComparison.equivalences.lookup name then
       return result
   if owner == `Init.Sym.Lemmas then
+    if let some result := OmegaChecks.InitBoundaries.StringComparison.equivalences.lookup name then
+      return result
     if let some result := OmegaChecks.InitBoundaries.NaturalComparison.equivalences.lookup name then
+      return result
+  if owner == `Init.Data.Int.Linear then
+    if let some result := OmegaChecks.InitBoundaries.IntegerCancellation.equivalences.lookup name then
       return result
   if owner == `Init.Data.Nat.Internal.Linear || owner == `Init.Data.Int.Linear then
     if let some (_, target, proof, _) := OmegaChecks.InitBoundaries.linearCertificates.find?
@@ -200,16 +300,22 @@ private def logicalConsequence? (owner name : Name) : Option (Name × Name) := d
         (fun row => row.1 == name) then
       return (target, witness)
   match owner, name with
+  | `Init.Grind.Ring.CommSolver, ``Lean.Grind.CommRing.Power.beq'_eq =>
+    return (``OmegaChecks.InitBoundaries.RingEquality.PowerEquality, ``OmegaChecks.InitBoundaries.RingEquality.powerComparisonIff)
+  | `Init.Grind.Ring.CommSolver, ``Lean.Grind.CommRing.Mon.beq'_eq =>
+    return (``OmegaChecks.InitBoundaries.RingEquality.MonomialEquality, ``OmegaChecks.InitBoundaries.RingEquality.monomialComparisonIff)
+  | `Init.Grind.Ring.CommSolver, ``Lean.Grind.CommRing.Poly.beq'_eq =>
+    return (``OmegaChecks.InitBoundaries.RingEquality.PolynomialEquality, ``OmegaChecks.InitBoundaries.RingEquality.polynomialComparisonIff)
   | `Init.Data.Range.Polymorphic.Basic, ``Std.Rxc.size_pos_iff_le =>
     return (``Classical.em, ``OmegaChecks.InitBoundaries.RangeSize.emOfClosed)
   | `Init.Data.Range.Polymorphic.Basic, ``Std.Rxo.size_pos_iff_lt =>
     return (``Classical.em, ``OmegaChecks.InitBoundaries.RangeSize.emOfOpen)
   | `Init.Data.Vector.Lemmas, ``Vector.eq_or_ne_mem_of_mem =>
     return (``OmegaChecks.InitBoundaries.FiniteMembership.EqualityCases,
-      ``OmegaChecks.InitBoundaries.FiniteMembership.ofVectorMember)
+      ``OmegaChecks.InitBoundaries.FiniteMembership.vectorMemberIffEqualityCases)
   | `Init.Data.Vector.Lemmas, ``Vector.eq_push_append_of_mem =>
     return (``OmegaChecks.InitBoundaries.FiniteMembership.EqualityCases,
-      ``OmegaChecks.InitBoundaries.FiniteMembership.ofFirstVectorMember)
+      ``OmegaChecks.InitBoundaries.FiniteMembership.firstVectorMemberIffEqualityCases)
   | `Init.Data.List.Lemmas, ``List.eq_replicate_or_eq_replicate_append_cons =>
     return (``OmegaChecks.InitBoundaries.FiniteMembership.EqualityCases,
       ``OmegaChecks.InitBoundaries.FiniteMembership.runDecompositionIffEqualityCases)
@@ -218,16 +324,16 @@ private def logicalConsequence? (owner name : Name) : Option (Name × Name) := d
       ``OmegaChecks.InitBoundaries.FiniteMembership.runInductionIffEqualityCases)
   | `Init.Data.List.Lemmas, ``List.eq_or_ne_mem_of_mem =>
     return (``OmegaChecks.InitBoundaries.FiniteMembership.EqualityCases,
-      ``OmegaChecks.InitBoundaries.FiniteMembership.ofListMember)
+      ``OmegaChecks.InitBoundaries.FiniteMembership.listMemberIffEqualityCases)
   | `Init.Data.Array.Lemmas, ``Array.eq_or_ne_mem_of_mem =>
     return (``OmegaChecks.InitBoundaries.FiniteMembership.EqualityCases,
-      ``OmegaChecks.InitBoundaries.FiniteMembership.ofArrayMember)
+      ``OmegaChecks.InitBoundaries.FiniteMembership.arrayMemberIffEqualityCases)
   | `Init.Data.List.Lemmas, ``List.eq_append_cons_of_mem =>
     return (``OmegaChecks.InitBoundaries.FiniteMembership.EqualityCases,
       ``OmegaChecks.InitBoundaries.FiniteMembership.firstListMemberIffEqualityCases)
   | `Init.Data.Array.Lemmas, ``Array.eq_push_append_of_mem =>
     return (``OmegaChecks.InitBoundaries.FiniteMembership.EqualityCases,
-      ``OmegaChecks.InitBoundaries.FiniteMembership.ofFirstArrayMember)
+      ``OmegaChecks.InitBoundaries.FiniteMembership.firstArrayMemberIffEqualityCases)
   | `Init.Internal.Order.Basic, ``Lean.Order.inf =>
     return (``OmegaChecks.InitBoundaries.InternalOrder.UniqueChoice,
       ``OmegaChecks.InitBoundaries.InternalOrder.uniqueChoiceOfSup)
@@ -280,6 +386,8 @@ private def logicalConsequence? (owner name : Name) : Option (Name × Name) := d
     return (``funext, ``OmegaChecks.InitBoundaries.TransformerLaws.fromStateTWeakAttach)
   | `Init.Control.Lawful.MonadAttach.Instances, ``instLawfulMonadAttachStateTOfLawfulMonad =>
     return (``funext, ``OmegaChecks.InitBoundaries.TransformerLaws.fromStateTAttach)
+  | `Init.Control.Lawful.MonadLift.Lemmas, ``instMonadLiftTOfMonadLift_instMonadLiftTOfPure =>
+    return (``OmegaChecks.InitBoundaries.PureLift.OperationExtensionality, ``OmegaChecks.InitBoundaries.PureLift.ofLift)
   | `Init.Control.Lawful.MonadLift.Instances, ``ExceptT.lift_bind =>
     return (``funext, ``OmegaChecks.InitBoundaries.TransformerLaws.MapAfterBind.funextFromExceptLiftBind)
   | `Init.Control.Lawful.MonadLift.Instances, ``ExceptT.instLawfulMonadLift =>
@@ -292,6 +400,12 @@ private def logicalConsequence? (owner name : Name) : Option (Name × Name) := d
     return (``funext, ``OmegaChecks.InitBoundaries.TransformerLaws.fromStateSeqLeft)
   | `Init.Control.Lawful.Instances, ``StateT.seqRight_eq =>
     return (``funext, ``OmegaChecks.InitBoundaries.TransformerLaws.fromStateSeqRight)
+  | `Init.Data.List.Scan.Lemmas, ``List.scanrM_concat =>
+    return (``OmegaChecks.InitBoundaries.Scan.InitialEffect, ``OmegaChecks.InitBoundaries.Scan.ofConcat)
+  | `Init.Data.List.Scan.Lemmas, ``List.scanrM_reverse =>
+    return (``List.scanrM_eq_scanlM_reverse, ``OmegaChecks.InitBoundaries.Scan.conversionOfReverse)
+  | `Init.Data.List.Scan.Lemmas, ``List.scanrM_eq_scanlM_reverse =>
+    return (``List.scanrM_reverse, ``OmegaChecks.InitBoundaries.Scan.reverseOfConversion)
   | `Init.Data.List.Scan.Lemmas, ``List.scanlM_cons =>
     return (``funext, ``OmegaChecks.InitBoundaries.TransformerLaws.MapAfterBind.funextFromScanlCons)
   | `Init.Control.Lawful.Basic, ``map_bind =>
@@ -326,6 +440,12 @@ private def logicalConsequence? (owner name : Name) : Option (Name × Name) := d
   | `Init.Control.Lawful.Instances, ``StateT.ext_iff => return (``funext, ``OmegaChecks.InitBoundaries.funextFromStateExtIff)
   | `Init.Data.Function, ``Function.LeftInverse.id => return (``funext, ``OmegaChecks.InitBoundaries.funextFromLeftInverseId)
   | `Init.Data.Function, ``Function.RightInverse.id => return (``funext, ``OmegaChecks.InitBoundaries.funextFromRightInverseId)
+  | `Init.Data.Array.Monadic, ``Array.foldlM_subtype =>
+    return (``funext, ``OmegaChecks.InitBoundaries.MonadicTraversal.fromArrayFoldl)
+  | `Init.Data.Array.Monadic, ``Array.foldrM_subtype =>
+    return (``funext, ``OmegaChecks.InitBoundaries.MonadicTraversal.fromArrayFoldr)
+  | `Init.Data.List.Monadic, ``List.forIn'_loop_congr =>
+    return (``funext, ``OmegaChecks.InitBoundaries.ArrayLoopCongruence.fromListForInLoop)
   | `Init.Data.List.Monadic, ``List.foldlM_subtype =>
     return (``funext, ``OmegaChecks.InitBoundaries.MonadicTraversal.fromListFoldl)
   | `Init.Data.List.Monadic, ``List.foldrM_subtype =>
@@ -334,6 +454,12 @@ private def logicalConsequence? (owner name : Name) : Option (Name × Name) := d
     return (``funext, ``OmegaChecks.InitBoundaries.ArrayLoopCongruence.listForInCongr)
   | `Init.Data.Array.Monadic, ``Array.forIn'_congr =>
     return (``funext, ``OmegaChecks.InitBoundaries.ArrayLoopCongruence.forInCongr)
+  | `Init.Data.Vector.Monadic, ``Vector.forIn_eq_foldlM =>
+    return (``OmegaChecks.InitBoundaries.ArrayLoopCongruence.ArrayFoldRule,
+      ``OmegaChecks.InitBoundaries.ArrayLoopCongruence.foldProjection)
+  | `Init.Data.Vector.Monadic, ``Vector.forIn_yield_eq_foldlM =>
+    return (``OmegaChecks.InitBoundaries.ArrayLoopCongruence.ArrayYieldRule,
+      ``OmegaChecks.InitBoundaries.ArrayLoopCongruence.yieldProjection)
   | `Init.Data.Vector.Monadic, ``Vector.forIn'_congr =>
     return (``funext, ``OmegaChecks.InitBoundaries.ArrayLoopCongruence.vectorForInCongr)
   | `Init.Data.Array.Lemmas, ``Array.foldlM_congr =>
@@ -388,11 +514,11 @@ private def logicalConsequence? (owner name : Name) : Option (Name × Name) := d
     return (``OmegaChecks.InitBoundaries.GrindNormalization.FlippedBooleanEquality,
       ``OmegaChecks.InitBoundaries.GrindNormalization.booleanFlipOfNormalization)
   | `Init.Grind.Lemmas, ``Lean.Grind.eq_congr' =>
-    return (``OmegaChecks.InitBoundaries.GrindNormalization.FlippedBooleanEquality,
-      ``OmegaChecks.InitBoundaries.GrindNormalization.booleanFlipOfCrossed)
+    return (``OmegaChecks.InitBoundaries.GrindNormalization.EqualitySymmetry,
+      ``OmegaChecks.InitBoundaries.GrindNormalization.crossedIffSymmetry)
   | `Init.Grind.Lemmas, ``Lean.Grind.heq_congr' =>
-    return (``OmegaChecks.InitBoundaries.GrindNormalization.FlippedBooleanEquality,
-      ``OmegaChecks.InitBoundaries.GrindNormalization.booleanFlipOfHeterogeneousCrossed)
+    return (``OmegaChecks.InitBoundaries.GrindNormalization.EqualitySymmetry,
+      ``OmegaChecks.InitBoundaries.GrindNormalization.heterogeneousCrossedIffSymmetry)
   | `Init.Grind.Lemmas, ``Lean.Grind.of_decide_eq_true | `Init.SimpLemmas, ``eq_true_of_decide =>
     return (``OmegaChecks.InitBoundaries.InhabitedPropExt, ``OmegaChecks.InitBoundaries.inhabitedPropExtOfDecision)
   | `Init.Grind.Lemmas, ``Lean.Grind.of_decide_eq_false | `Init.SimpLemmas, ``eq_false_of_decide =>
@@ -637,7 +763,10 @@ private def inventory (lib strictDir : System.FilePath) (visible strict full wit
         names := names.insert n
   let mut certifiedEndpoints : Array (Array String) := #[]
   let mut certifiedFormationArguments : Array (Array String) := #[]
+  let mut certifiedPublicLiftPaths : Array (Array String) := #[]
   let mut certifiedTransportPaths : Array (Array String) := #[]
+  let mut certifiedEmptyReadMajors : Array (Array String) := #[]
+  let mut certifiedFlatOrderIndices : Array (Array String) := #[]
   let mut certifiedRepresentativeRefutations : Array (Array String) := #[]
   let mut certifiedSites := 0
   let mut matchedUnique : NameSet := {}
@@ -651,7 +780,7 @@ private def inventory (lib strictDir : System.FilePath) (visible strict full wit
   let mut nativeByModule := #[]
   let mut allNative := #[]
   if let some file := gaps then
-    file.putStrLn "module\tdeclaration\tkind\tunsafe\tpartial\tupstreamAxioms\timpliesAxiom\treductionWitness\tlogicalConsequence\tlogicalConsequenceWitness\trequiredBehavior\tabstractedDependency\truntimeConflictWitness\tequationOperand\toperandImpliesAxiom\toperandReductionWitness\tunchangedTypeAxioms\tunsafePackedObservation\tspecializedEndpointType\tunconditionalLogicalConsequence\tunconditionalLogicalConsequenceWitness\tstrictConstructorIff\tformationArgument\ttransportPathType\tpinnedLiftCoherenceRefuter\trepresentativeRefuter\trefinedQuotientConsequence\toriginalTypeGap"
+    file.putStrLn "module\tdeclaration\tkind\tunsafe\tpartial\tupstreamAxioms\timpliesAxiom\treductionWitness\tlogicalConsequence\tlogicalConsequenceWitness\trequiredBehavior\tabstractedDependency\truntimeConflictWitness\tequationOperand\toperandImpliesAxiom\toperandReductionWitness\tunchangedTypeAxioms\tunsafePackedObservation\tspecializedEndpointType\tunconditionalLogicalConsequence\tunconditionalLogicalConsequenceWitness\tstrictConstructorIff\tformationArgument\ttransportPathType\tpublicLiftCoherencePath\tpinnedLiftCoherenceRefuter\trepresentativeRefuter\trefinedQuotientConsequence\tpublicFlatOrderIndexImplies\tpublicEmptyReadMajor\toriginalTypeGap"
   for owner in modules do
     let some idx := visible.getModuleIdx? owner | throwError "missing official module {owner}"
     let publicNames := visible.header.moduleData[idx]!.constNames.filter publicName
@@ -686,6 +815,9 @@ private def inventory (lib strictDir : System.FilePath) (visible strict full wit
       let some (_, axioms) := localAxioms.binSearch (name, #[]) (fun a b => Name.quickLt a.1 b.1)
         | throwError "missing official axiom closure for {owner}/{name}"
       let typeAxioms ← checkedTypeAxioms official info axioms
+      let safeCastRefuter ← if owner == `Init.Prelude && name == `unsafeCast then
+        some <$> OmegaChecks.InitInventory.UnsafeCast.refuteSafeCast official strict
+      else pure none
       let kernelReductionAxiom ← if owner == `Init.Prelude && name == `unsafeCast then
         some <$> OmegaChecks.InitInventory.UnsafeCast.reductionAxiom official
       else if owner == `Init.ShareCommon && name == `ShareCommon.StateFactory.get then
@@ -693,6 +825,12 @@ private def inventory (lib strictDir : System.FilePath) (visible strict full wit
       else if owner == `Init.Data.ByteArray.Basic && [`ByteArray.forInUnsafe.loop, `ByteArray.foldlMUnsafe.fold].contains name then
         some <$> (OmegaChecks.InitBoundaries.ByteArrayReads.readAxiom witnesses info).run'
       else pure none
+      let emptyRead := owner == `Init.Data.ByteArray.Basic &&
+        [`ByteArray.forInUnsafe.loop, `ByteArray.foldlMUnsafe.fold].contains name
+      if emptyRead then
+        let certify := OmegaChecks.InitBoundaries.ByteArrayReads.certifyEmptyMajor visible full witnesses info
+        (Meta.MetaM.run' certify).toIO' {fileName := "<public empty byte read>", fileMap := default} {env := witnesses}
+        certifiedEmptyReadMajors := certifiedEmptyReadMajors.push #[owner.toString, name.toString, "False"]
       let constructorIff := OmegaChecks.InitInventory.hasStrictConstructorIff official full info
       let operand := OmegaChecks.InitBoundaries.ChoiceOperands.operand? owner info
       let endpointType : Option String ← match operand with
@@ -719,10 +857,33 @@ private def inventory (lib strictDir : System.FilePath) (visible strict full wit
         certifiedTransportPaths := certifiedTransportPaths.push #[owner.toString, name.toString, path.toString]
         pure (some path.toString)
       else pure none
-      let liftOperand ← if OmegaChecks.InitBoundaries.EnvelopeCancellation.liftOperation? owner name == some name then do
-        let proof := ``OmegaChecks.InitBoundaries.RepresentativeQuotient.refuteEnvelopeCancellation
-        OmegaChecks.InitBoundaries.RepresentativeQuotient.certify official witnesses info proof
-        pure (some proof.toString)
+      let strictName := if OmegaChecks.InitCompiler.RootNames.isPrimitive expected name then name else `Omega ++ name
+      let publicInfo := publicStrict.find? strictName
+      let matched := publicInfo.isSome
+      let projection := !matched && OmegaChecks.InitBoundaries.EnvelopeProjection.supports owner name
+      let publicLiftPath ← if let some sample := OmegaChecks.InitBoundaries.HeterogeneousQuotient.publicPackedSample? owner name then do
+        let path ← OmegaChecks.InitBoundaries.HeterogeneousQuotient.certifyPackedReduction visible official witnesses info sample
+        if path == ``Quotient.sound then
+          let some sound := official.find? path | throwError "missing setoid quotient soundness"
+          OmegaChecks.InitBoundaries.RepresentativeQuotient.certify official witnesses sound
+            ``OmegaChecks.InitBoundaries.RepresentativeQuotient.refuteSound
+        certifiedPublicLiftPaths := certifiedPublicLiftPaths.push #[owner.toString, name.toString, path.toString]
+        pure (some path)
+      else pure none
+      let directLift := OmegaChecks.InitBoundaries.EnvelopeCancellation.liftOperation? owner name == some name
+      let publicRingLift := projection || OmegaChecks.InitBoundaries.EnvelopeCancellation.hasPublicRingLift owner name ||
+        OmegaChecks.InitBoundaries.EnvelopeCancellation.hasPublicRingLiftEquality owner name
+      let liftOperand ← if directLift || publicRingLift then do
+        if projection then
+          OmegaChecks.InitBoundaries.EnvelopeProjection.certifyDeclaration official visible witnesses owner info
+          pure (some (``OmegaChecks.InitBoundaries.EnvelopeProjection.refuteProjection).toString)
+        else
+          let proof := ``OmegaChecks.InitBoundaries.RepresentativeQuotient.refuteEnvelopeCancellation
+          if publicRingLift then
+            OmegaChecks.InitBoundaries.RepresentativeQuotient.certifyPublicRingLift visible official witnesses info
+          else
+            OmegaChecks.InitBoundaries.RepresentativeQuotient.certify official witnesses info proof
+          pure (some proof.toString)
       else pure none
       if owner == `Init.Core && name == ``Quot.pliftOn then
         OmegaChecks.InitBoundaries.TwoStepQuotient.certify official witnesses
@@ -730,11 +891,14 @@ private def inventory (lib strictDir : System.FilePath) (visible strict full wit
       if refinedModel then
         OmegaChecks.InitBoundaries.RefinedQuotient.certify official witnesses owner info
       let refutedStatement := if transportPath == some "Quotient.sound" then ``Quotient.sound else name
-      let refuter := OmegaChecks.InitBoundaries.RepresentativeQuotient.refuter? owner refutedStatement
+      let refuter := if projection then some ``OmegaChecks.InitBoundaries.EnvelopeProjection.refuteProjection
+        else if publicRingLift then some ``OmegaChecks.InitBoundaries.RepresentativeQuotient.refuteEnvelopeCancellation
+        else OmegaChecks.InitBoundaries.RepresentativeQuotient.refuter? owner refutedStatement
       if let some proof := refuter then
         let some statement := localDecls.find? refutedStatement
           | throwError "missing definition site for {refutedStatement}"
-        OmegaChecks.InitBoundaries.RepresentativeQuotient.certify official witnesses statement proof
+        unless publicRingLift do
+          OmegaChecks.InitBoundaries.RepresentativeQuotient.certify official witnesses statement proof
         certifiedRepresentativeRefutations := certifiedRepresentativeRefutations.push
           #[owner.toString, name.toString, refutedStatement.toString, proof.toString]
       let formationArgument ← if owner == `Init.Core && name == ``Quot.liftIndepPr1 then do
@@ -744,6 +908,13 @@ private def inventory (lib strictDir : System.FilePath) (visible strict full wit
           (``Quot.indepCoherent).toString, (``Quot.sound).toString,
           (``OmegaChecks.InitBoundaries.HeterogeneousQuotient.soundOfLiftArgument).toString]
         pure (some (``Quot.indepCoherent).toString)
+      else if owner == `Init.Data.Iterators.Combinators.Monadic.Take && name == `Std.Iterators.Types.Take.Rel.eq_1 then do
+        let certify := OmegaChecks.InitBoundaries.TakeFiniteness.certifyFormation visible info
+        (Meta.MetaM.run' certify).toIO' {fileName := "<Take finiteness decision>", fileMap := default} {env := witnesses}
+        certifiedFormationArguments := certifiedFormationArguments.push #[owner.toString, name.toString,
+          (``Classical.propDecidable).toString, (``OmegaChecks.InitBoundaries.TakeFiniteness.RelationDecision).toString,
+          (``OmegaChecks.InitBoundaries.TakeFiniteness.decideRelation).toString]
+        pure (some (``Classical.propDecidable).toString)
       else if owner == `Init.Internal.Order.While && name == `Lean.Loop.forIn.eq_1 then do
         let certify := OmegaChecks.InitBoundaries.ChoiceOperands.checkLoopEndpoint visible info
         (Meta.MetaM.run' certify).toIO' {fileName := "<public loop endpoint>", fileMap := default} {env := visible}
@@ -773,15 +944,24 @@ private def inventory (lib strictDir : System.FilePath) (visible strict full wit
       let selector := if boundary.isSome && OmegaChecks.InitBoundaries.OptionSelector.usesSelector owner name then
         some (``Option.choice).toString else none
       if boundary.isSome then certifiedSites := certifiedSites + 1
-      let strictName := if OmegaChecks.InitCompiler.RootNames.isPrimitive expected name then name else `Omega ++ name
-      let publicInfo := publicStrict.find? strictName
-      let matched := publicInfo.isSome
       let strictInfo ← if matched then do
         let some dst := strictLocal.find? strictName | throwError "missing strict implementation {expected}/{strictName}"
         pure (some dst)
       else pure none
       let observer := (owner == `Init.Util && [`isExclusiveUnsafe, `ptrAddrUnsafe].contains name) ||
         (owner == `Init.ShareCommon && [`ShareCommon.Object.eq, `ShareCommon.Object.hash].contains name)
+      let factoryGet := matched && owner == `Init.ShareCommon && name == OmegaChecks.InitPort.LogicalHandle.factoryGet
+      if factoryGet then
+        let some dst := strictInfo | throwError "missing factory getter"
+        unless (visible.find? name).any (fun ci => ci.isUnsafe && ci.value?.isNone) &&
+            officialSigs.contains name && strictSigs.contains strictName do
+          throwError "missing public or native factory read signature"
+        OmegaChecks.InitPort.LogicalHandle.checkFactoryGet full strict witnesses info dst
+          (InitKernelPort.translate InitKernelPort.originalName)
+        let some (.extern _ #[p] .object ⟨[.standard `all symbol]⟩) := IR.findEnvDecl full strictName
+          | throwError "missing native factory getter"
+        unless p.ty == .tobject && p.borrow && symbol == name.mangle "l_" do
+          throwError "incorrect borrow, result, or symbol for factory getter"
       let checkedUnsafeRuntime ← if matched && observer then do
         let some dst := full.find? strictName | throwError "missing private observation {strictName}"
         let some symbol := OmegaChecks.InitPort.UnsafeRuntime.observerSymbol? official owner name false
@@ -824,6 +1004,17 @@ private def inventory (lib strictDir : System.FilePath) (visible strict full wit
             OmegaChecks.InitPort.EffectRun.isOriginal dst true do
           throwError "invalid public, private or native effect runner {strictName}"
         if name == `unsafeBaseIO then OmegaChecks.InitPort.EffectRun.checkWorld full.toKernelEnv
+      let flatOrderChoice := !matched && OmegaChecks.InitBoundaries.FlatOrderChoice.supports owner name
+      if flatOrderChoice then
+        let certify := OmegaChecks.InitBoundaries.FlatOrderChoice.certify visible official witnesses owner info
+        let state? ← (Meta.MetaM.run' certify).toIO' {fileName := "<public flat order index>", fileMap := default} {env := witnesses}
+        if let some (decoder, region) := state? then
+          discard <| OmegaChecks.InitBoundaries.FlatOrderChoice.replayState witnesses full.toKernelEnv decoder region
+        else if name == ``Order.instMonadTailExcept then
+          let decoder := ``OmegaChecks.InitBoundaries.FlatOrderChoice.fromExcept
+          let kernel ← OmegaChecks.InitPort.restoreEvidence witnesses full.toKernelEnv decoder
+          discard <| OmegaChecks.InitPort.replayStrict kernel #[InitKernelPort.portName decoder]
+        certifiedFlatOrderIndices := certifiedFlatOrderIndices.push #[owner.toString, name.toString, "Classical.choice"]
       let strictOwner := if matched then some expected else none
       let typeGap ← match publicInfo with
         | some dst => OmegaChecks.InitInventory.originalTypeGap? official visible strict owner info dst witnesses
@@ -847,9 +1038,9 @@ private def inventory (lib strictDir : System.FilePath) (visible strict full wit
             (operand.map fun _ => (``Classical.choice).toString).getD "", (operand.map (·.witness.toString)).getD "",
             String.intercalate "," (typeAxioms.toList.map Name.toString), packedObservation.getD "", endpointType.getD "",
             (additional.map Prod.fst).getD "", (additional.map (·.2.toString)).getD "", if constructorIff then "true" else "",
-            formationArgument.getD "", transportPath.getD "", liftOperand.getD "", (refuter.map Name.toString).getD "",
+            formationArgument.getD "", transportPath.getD "", (publicLiftPath.map Name.toString).getD "", liftOperand.getD "", (refuter.map Name.toString).getD "",
             if refinedModel then "The pinned operations in the refined interpretation imply Not (type of Quot.sound.{1})" else "",
-            typeGap.getD ""]
+            if flatOrderChoice then "Classical.choice" else "", if emptyRead then "False" else "", typeGap.getD ""]
       if info.isAxiom then
         directAxioms := directAxioms + 1
         axiomUnique := axiomUnique.insert name
@@ -876,8 +1067,10 @@ private def inventory (lib strictDir : System.FilePath) (visible strict full wit
       else pure row
       let row := if refinedModel then row.setObjVal! "refinedQuotientConsequence"
         (toJson "The pinned operations in the refined interpretation imply Not (type of Quot.sound.{1})") else row
+      let row := if publicRingLift then row.setObjVal! "publicQuotientLift" (toJson "Quot.lift") else row
       let row := if let some proof := liftOperand then row.setObjVal! "pinnedLiftCoherenceRefuter" (toJson proof) else row
       let row := if let some proof := refuter then row.setObjVal! "representativeRefuter" (toJson proof.toString) else row
+      let row := if let some path := publicLiftPath then row.setObjVal! "publicLiftCoherencePath" (toJson path.toString) else row
       let row := if let some path := transportPath then row.setObjVal! "transportPathType" (toJson path) else row
       let row := if let some argument := formationArgument then row.setObjVal! "formationArgument" (toJson argument) else row
       let row := if constructorIff then row.setObjVal! "strictConstructorIff" (toJson true) else row
@@ -892,6 +1085,11 @@ private def inventory (lib strictDir : System.FilePath) (visible strict full wit
         | none => row
       let row := if let some target := endpointType then row.setObjVal! "specializedEndpointType" (toJson target) else row
       let row := if addressCallback then row.setObjVal! "checkedAddressCallback" (toJson true) else row
+      let row := if factoryGet then row.setObjVal! "checkedFactoryRead" (toJson true) else row
+      let row := if emptyRead then row.setObjVal! "publicEmptyReadMajor" (toJson "False") else row
+      let row := if flatOrderChoice then row.setObjVal! "publicFlatOrderIndexImplies" (toJson "Classical.choice") else row
+      let row := if let some refuter := safeCastRefuter then
+        row.setObjVal! "safeCastRefuter" (toJson refuter.toString) else row
       let row := if let some ax := kernelReductionAxiom then row.setObjVal! "kernelReductionAxiom" (toJson ax.toString) else row
       let row := if pointerHash then row.setObjVal! "checkedPointerHash" (toJson true) else row
       let row := if pointerComparison then row.setObjVal! "checkedPointerComparison" (toJson true) else row
@@ -926,7 +1124,9 @@ private def inventory (lib strictDir : System.FilePath) (visible strict full wit
   return Json.mkObj [("schemaVersion", toJson 6), ("uniqueNames", unique), ("leanVersion", toJson Lean.versionString), ("leanCommit", toJson Lean.githash),
     ("nativeByModule", Json.mkObj nativeByModule.toList), ("certifiedChoiceEndpoints", toJson certifiedEndpoints),
     ("certifiedRepresentativeRefutations", toJson certifiedRepresentativeRefutations),
+    ("certifiedFlatOrderIndices", toJson certifiedFlatOrderIndices), ("certifiedEmptyReadMajors", toJson certifiedEmptyReadMajors),
     ("certifiedFormationArguments", toJson certifiedFormationArguments), ("certifiedTransportPaths", toJson certifiedTransportPaths),
+    ("certifiedPublicLiftPaths", toJson certifiedPublicLiftPaths),
     ("modules", toJson (modules.map Name.toString)), ("summary", summary), ("declarations", .arr rows)]
 
 def main (args : List String) : IO Unit := do
@@ -940,10 +1140,25 @@ def main (args : List String) : IO Unit := do
   let sysroot ← findSysroot
   initSearchPath sysroot
   let witnesses ← importModules #[
+    {module := `OmegaChecks.InitInventory.OptionTAttachment, importAll := true},
     {module := `OmegaChecks.InitInventory.ChoiceOperands}, {module := `OmegaChecks.InitInventory.Quotient},
     {module := `OmegaChecks.InitInventory.RefinedQuotient}, {module := `OmegaChecks.InitInventory.StateFactory},
-    {module := `OmegaChecks.InitInventory.ByteArrayReads}, {module := `OmegaChecks.InitInventory.EnvelopeOrder},
-    {module := `OmegaChecks.InitInventory.FieldNormalization}] {} (level := .private)
+    {module := `OmegaChecks.InitInventory.FlatOrderChoice, importAll := true},
+    {module := `OmegaChecks.InitPort.LogicalHandle, importAll := true},
+    {module := `OmegaChecks.InitInventory.ByteArrayReads, importAll := true}, {module := `OmegaChecks.InitInventory.EnvelopeOrder},
+    {module := `OmegaChecks.InitInventory.EnvelopeProjection},
+    {module := `OmegaChecks.InitInventory.WeakRingComparison}, {module := `OmegaChecks.InitInventory.Scan},
+    {module := `OmegaChecks.InitInventory.MonadLift}, {module := `OmegaChecks.InitInventory.Traversal},
+    {module := `OmegaChecks.InitInventory.IteratorLoopLift, importAll := true},
+    {module := `OmegaChecks.InitInventory.IteratorMapStep, importAll := true},
+    {module := `OmegaChecks.InitInventory.EqualityNormalization, importAll := true},
+    {module := `OmegaChecks.InitInventory.OrderedFieldModel},
+    {module := `OmegaChecks.InitInventory.ULiftMonad}, {module := `OmegaChecks.InitInventory.EStateAttachment, importAll := true},
+    {module := `OmegaChecks.InitInventory.ExceptTAttachment, importAll := true},
+    {module := `OmegaChecks.InitInventory.NatSimproc, importAll := true},
+    {module := `OmegaChecks.InitInventory.TransformerOrder, importAll := true},
+    {module := `OmegaChecks.InitInventory.FieldNormalization},
+    {module := `OmegaChecks.InitInventory.TakeFiniteness}] {} (level := .private)
   let lib ← getLibDir sysroot
   searchPathRef.set [lib]
   let modules ← installedModules lib `Init
@@ -960,8 +1175,46 @@ def main (args : List String) : IO Unit := do
   let strictImports := basis.map fun mod => {module := mod : Import}
   let strict ← importModules strictImports {} (level := .exported)
   let full ← importModules strictImports {} (level := .private)
+  if basis.contains `OmegaInit.ShareCommon then
+    let observation := ``OmegaChecks.InitBoundaries.FactoryCarriers.smallObservableFactory
+    let kernel ← OmegaChecks.InitPort.restoreEvidence witnesses full.toKernelEnv observation
+    let roundtrip := ``OmegaChecks.InitPort.FactoryModel.read_write
+    let kernel ← OmegaChecks.InitPort.restoreEvidence witnesses kernel roundtrip
+    discard <| OmegaChecks.InitPort.replayStrict kernel #[InitKernelPort.portName observation, InitKernelPort.portName roundtrip]
+  if basis.contains `OmegaInit || basis.contains `OmegaInit.Data.Iterators.Lemmas.Consumers.Monadic.Loop then
+    let roots := #[``OmegaChecks.InitBoundaries.IteratorLoopLift.DefaultCongruence.fromWellFounded,
+      ``OmegaChecks.InitBoundaries.IteratorLoopLift.UnrestrictedLoop.congruence,
+      ``OmegaChecks.InitBoundaries.IteratorLoopLift.UnrestrictedLoop.instanceEquation]
+    let mut kernel := full.toKernelEnv
+    for root in roots do kernel ← OmegaChecks.InitPort.restoreEvidence witnesses kernel root
+    discard <| OmegaChecks.InitPort.replayStrict kernel (roots.map InitKernelPort.portName)
+  if basis.contains `OmegaInit.Data.Iterators.Internal.LawfulMonadLiftFunction then
+    OmegaChecks.InitBoundaries.MonadLift.replay witnesses full
+  if basis.contains `OmegaInit.Control.Lawful.MonadAttach.Instances then
+    OmegaChecks.InitBoundaries.EStateAttachment.replay witnesses full
+    if basis.contains `OmegaInit.Data.Option.Attach then
+      OmegaChecks.InitBoundaries.ExceptTAttachment.replay witnesses full
+  if basis.contains `OmegaInit.Data.Nat.Simproc then
+    OmegaChecks.InitBoundaries.NatSimproc.replay witnesses full
+  if basis.contains `OmegaInit.Internal.Order.MonadTail then
+    OmegaChecks.InitBoundaries.TransformerOrder.replay witnesses full
+  if basis.contains `OmegaInit.Data.List.ToArray then
+    OmegaChecks.InitBoundaries.MonadicTraversal.ReverseSearch.RetainedResult.replay witnesses full
+  if basis.contains `OmegaInit.Data.List.Monadic && basis.contains `OmegaInit.Data.Option.Monadic then
+    OmegaChecks.InitBoundaries.ListFoldIteration.replay witnesses full
+  if basis.contains `OmegaInit.Sym.Lemmas && basis.contains `OmegaInit.Data.String.Basic then
+    let roots := OmegaChecks.InitBoundaries.StringComparison.equivalences.map (fun row => row.2.2)
+    let mut kernel := full.toKernelEnv
+    for root in roots do kernel ← OmegaChecks.InitPort.restoreEvidence witnesses kernel root
+    discard <| OmegaChecks.InitPort.replayStrict kernel (roots.toArray.map InitKernelPort.portName)
+  if basis.contains `OmegaInit.Data.List.Scan.Lemmas then
+    OmegaChecks.InitBoundaries.Scan.replay witnesses full
   if basis.contains `OmegaInit then
+    OmegaChecks.InitBoundaries.IteratorStepLift.replayPureFlatMap witnesses full
+    OmegaChecks.InitBoundaries.OptionTAttachment.replay witnesses full
     OmegaChecks.InitBoundaries.FieldNormalization.FiniteStages.replay witnesses full
+    OmegaChecks.InitBoundaries.WeakRingComparison.replay witnesses full
+    OmegaChecks.InitBoundaries.OrderedFieldModel.replay witnesses full
   for owner in strict.allImportedModuleNames do
     unless owner.getRoot == `OmegaInit do
       throw <| IO.userError s!"expected a strict OmegaInit build, found import {owner}"
