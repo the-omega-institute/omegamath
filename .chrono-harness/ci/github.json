@@ -37,7 +37,8 @@
       "schema": "chrono-github-downloads/v1",
       "namespace": "omega-files",
       "environment": {
-        "CARGO_HOME": ".chrono-harness/files-check-cargo"
+        "CARGO_HOME": ".chrono-harness/files-check-cargo",
+        "RUSTUP_HOME": ".chrono-harness/files-check-rustup"
       },
       "entries": {
         "mise-http": {
@@ -56,6 +57,29 @@
             ".config/mise/conf.d/selected-chrono-harness.toml",
             ".chrono-harness/config-linux-x86_64.json",
             ".chrono-harness/ci/check.json"
+          ],
+          "consumers": [
+            "check"
+          ],
+          "save_job": "check"
+        },
+        "rust-archives": {
+          "owner": "host-installation",
+          "need": "Reuse the pinned Rust compiler, standard library and Cargo release archives",
+          "output_use": "Recheck cached official bytes with host-bootstrap and supply the validated archives to Rustup for installation",
+          "paths": [
+            ".chrono-harness/cache/f0a81f7ea2e3238e85fadb3b9f5bc03111ed368697a04dd350567f6ed836d638",
+            ".chrono-harness/cache/27c6ff8ce7d6a968dc98c74e0c214a92a1e7b61d7c2b027189040bc649a4bdc1",
+            ".chrono-harness/cache/e8e8f0a79da23a7526aea34f2da59e96ea8f51e4ef5e5a3831f71f41e63a495e"
+          ],
+          "compatibility_files": [
+            ".chrono-harness/ci/bootstrap.sh",
+            ".chrono-harness/ci/launch-hosted.sh"
+          ],
+          "source_files": [
+            ".chrono-harness/ci/rust-1.100.1-cargo.sha256",
+            ".chrono-harness/ci/rust-1.100.1-rust-std.sha256",
+            ".chrono-harness/ci/rust-1.100.1-rustc.sha256"
           ],
           "consumers": [
             "check"

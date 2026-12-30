@@ -476,6 +476,26 @@
       "kind": "file",
       "path": ".github/workflows/file-checks.yml",
       "presence": "present"
+    },
+    "rustup-home": {
+      "kind": "environment",
+      "name": "RUSTUP_HOME",
+      "presence": "present"
+    },
+    "rust-component-rust-1.100.1-cargo.sha256": {
+      "kind": "file",
+      "path": ".chrono-harness/ci/rust-1.100.1-cargo.sha256",
+      "presence": "present"
+    },
+    "rust-component-rust-1.100.1-rust-std.sha256": {
+      "kind": "file",
+      "path": ".chrono-harness/ci/rust-1.100.1-rust-std.sha256",
+      "presence": "present"
+    },
+    "rust-component-rust-1.100.1-rustc.sha256": {
+      "kind": "file",
+      "path": ".chrono-harness/ci/rust-1.100.1-rustc.sha256",
+      "presence": "present"
     }
   },
   "artifacts": {
@@ -549,7 +569,11 @@
         "workspace",
         "ci-lock",
         "ci-manifest",
-        "bootstrap-entry"
+        "bootstrap-entry",
+        "rustup-home",
+        "rust-component-rust-1.100.1-cargo.sha256",
+        "rust-component-rust-1.100.1-rust-std.sha256",
+        "rust-component-rust-1.100.1-rustc.sha256"
       ],
       "source_inputs": [
         "source.tools.ci.src.build.rs",
@@ -562,8 +586,9 @@
         "source.tools.ci.src.tests.rs",
         "source.tools.ci.src.workflow.rs"
       ],
-      "restore": "exact",
-      "verify_contents": true
+      "restore": "compatible",
+      "verify_contents": true,
+      "refresh_sources": true
     },
     "audit": {
       "owner": "audit",
@@ -600,7 +625,11 @@
         "audit-operation",
         "workspace",
         "audit-lock",
-        "audit-manifest"
+        "audit-manifest",
+        "rustup-home",
+        "rust-component-rust-1.100.1-cargo.sha256",
+        "rust-component-rust-1.100.1-rust-std.sha256",
+        "rust-component-rust-1.100.1-rustc.sha256"
       ],
       "source_inputs": [
         "source.tools.audit.src.cache.rs",
@@ -617,8 +646,9 @@
         "source.tools.audit.src.scope.rs",
         "source.tools.audit.src.tests.rs"
       ],
-      "restore": "exact",
-      "verify_contents": true
+      "restore": "compatible",
+      "verify_contents": true,
+      "refresh_sources": true
     },
     "initport": {
       "owner": "initport",
@@ -656,7 +686,11 @@
         "workspace",
         "initport-lock",
         "initport-manifest",
-        "audit-manifest"
+        "audit-manifest",
+        "rustup-home",
+        "rust-component-rust-1.100.1-cargo.sha256",
+        "rust-component-rust-1.100.1-rust-std.sha256",
+        "rust-component-rust-1.100.1-rustc.sha256"
       ],
       "source_inputs": [
         "source.tools.audit.src.cache.rs",
@@ -681,8 +715,9 @@
         "source.tools.initport.src.report.rs",
         "source.tools.initport.src.tests.rs"
       ],
-      "restore": "exact",
-      "verify_contents": true
+      "restore": "compatible",
+      "verify_contents": true,
+      "refresh_sources": true
     },
     "host-native": {
       "owner": "host-installation",
@@ -719,7 +754,11 @@
         "host-native-operation",
         "workspace",
         "host-native-lock",
-        "host-native-manifest"
+        "host-native-manifest",
+        "rustup-home",
+        "rust-component-rust-1.100.1-cargo.sha256",
+        "rust-component-rust-1.100.1-rust-std.sha256",
+        "rust-component-rust-1.100.1-rustc.sha256"
       ],
       "source_inputs": [
         "source.chrono-harness.check-installation.sh",
@@ -735,8 +774,9 @@
         "source.github.workflows.dependabot-auto-merge.yml",
         "source.github.workflows.file-checks.yml"
       ],
-      "restore": "exact",
-      "verify_contents": true
+      "restore": "compatible",
+      "verify_contents": true,
+      "refresh_sources": true
     },
     "elan": {
       "owner": "host-installation",

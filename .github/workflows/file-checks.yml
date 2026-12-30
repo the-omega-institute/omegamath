@@ -11,6 +11,7 @@ jobs:
     timeout-minutes: 125
     env:
       CARGO_HOME: "${{ github.workspace }}/.chrono-harness/files-check-cargo"
+      RUSTUP_HOME: "${{ github.workspace }}/.chrono-harness/files-check-rustup"
     steps:
       - name: Check out exact candidate
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -29,6 +30,19 @@ jobs:
             .chrono-harness/files-check-mise/downloads-cas/pins/
           restore-keys: |
             chrono-download-v1-omega-files-mise-http-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.chrono-harness/ci/launch-hosted.sh') }}-
+          fail-on-cache-miss: false
+      - name: Restore download cache rust-archives
+        id: chrono_download_1
+        continue-on-error: true
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          key: "chrono-download-v1-omega-files-rust-archives-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.chrono-harness/ci/bootstrap.sh', '.chrono-harness/ci/launch-hosted.sh') }}-${{ hashFiles('.chrono-harness/ci/rust-1.100.1-cargo.sha256', '.chrono-harness/ci/rust-1.100.1-rust-std.sha256', '.chrono-harness/ci/rust-1.100.1-rustc.sha256') }}"
+          path: |
+            .chrono-harness/cache/f0a81f7ea2e3238e85fadb3b9f5bc03111ed368697a04dd350567f6ed836d638
+            .chrono-harness/cache/27c6ff8ce7d6a968dc98c74e0c214a92a1e7b61d7c2b027189040bc649a4bdc1
+            .chrono-harness/cache/e8e8f0a79da23a7526aea34f2da59e96ea8f51e4ef5e5a3831f71f41e63a495e
+          restore-keys: |
+            chrono-download-v1-omega-files-rust-archives-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.chrono-harness/ci/bootstrap.sh', '.chrono-harness/ci/launch-hosted.sh') }}-
           fail-on-cache-miss: false
       - name: Prepare registered caches
         id: chrono_cache_plan
@@ -175,8 +189,16 @@ jobs:
           path: ".chrono-harness/state/collection/"
           if-no-files-found: error
           include-hidden-files: true
+      - name: Confirm protected download cache writer
+        id: chrono_download_writer
+        if: ${{ github.event_name == 'push' && github.ref_protected == true && github.repository_id == '1475396720' && github.ref == 'refs/heads/dev' && success() }}
+        shell: bash
+        run: |
+          if [ "$GITHUB_REF" = 'refs/heads/dev' ]; then
+            printf 'allowed=true\n' >> "$GITHUB_OUTPUT"
+          fi
       - name: Save download cache mise-http
-        if: ${{ github.event_name == 'push' && always() && !cancelled() && steps.chrono_download_0.outcome == 'success' && steps.chrono_download_0.outputs.cache-hit != 'true' }}
+        if: ${{ github.event_name == 'push' && github.ref_protected == true && github.repository_id == '1475396720' && github.ref == 'refs/heads/dev' && steps.chrono_download_writer.outputs.allowed == 'true' && success() && !cancelled() && steps.chrono_download_0.outcome == 'success' && steps.chrono_download_0.outputs.cache-hit != 'true' }}
         continue-on-error: true
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
@@ -184,3 +206,13 @@ jobs:
           path: |
             .chrono-harness/files-check-mise/downloads-cas/blobs/
             .chrono-harness/files-check-mise/downloads-cas/pins/
+      - name: Save download cache rust-archives
+        if: ${{ github.event_name == 'push' && github.ref_protected == true && github.repository_id == '1475396720' && github.ref == 'refs/heads/dev' && steps.chrono_download_writer.outputs.allowed == 'true' && success() && !cancelled() && steps.chrono_download_1.outcome == 'success' && steps.chrono_download_1.outputs.cache-hit != 'true' }}
+        continue-on-error: true
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          key: "chrono-download-v1-omega-files-rust-archives-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.chrono-harness/ci/bootstrap.sh', '.chrono-harness/ci/launch-hosted.sh') }}-${{ hashFiles('.chrono-harness/ci/rust-1.100.1-cargo.sha256', '.chrono-harness/ci/rust-1.100.1-rust-std.sha256', '.chrono-harness/ci/rust-1.100.1-rustc.sha256') }}"
+          path: |
+            .chrono-harness/cache/f0a81f7ea2e3238e85fadb3b9f5bc03111ed368697a04dd350567f6ed836d638
+            .chrono-harness/cache/27c6ff8ce7d6a968dc98c74e0c214a92a1e7b61d7c2b027189040bc649a4bdc1
+            .chrono-harness/cache/e8e8f0a79da23a7526aea34f2da59e96ea8f51e4ef5e5a3831f71f41e63a495e
