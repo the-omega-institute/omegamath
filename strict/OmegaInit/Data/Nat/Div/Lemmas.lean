@@ -109,7 +109,18 @@ end Nat
 private theorem dividedBelow {a b c : Nat} (h : Nat.lt a c) : Nat.lt (Nat.div a b) c :=
   Omega.Nat.lt_of_le_of_lt (Omega.Nat.div_le_self a b) h
 
+private theorem divisionUpperBound {k x y : Nat} (h : Nat.lt 0 k) :
+    Iff (Nat.le (Nat.div x k) y)
+      (Nat.le x (Nat.sub (Nat.add (Nat.mul y k) k) 1)) :=
+  have productBound : Iff (Nat.lt (Nat.div x k) (Nat.succ y))
+      (Nat.lt x (Nat.add (Nat.mul y k) k)) :=
+    Eq.subst (motive := fun t => Iff (Nat.lt (Nat.div x k) (Nat.succ y)) (Nat.lt x t))
+      (Omega.Nat.succ_mul y k) (Omega.Nat.div_lt_iff_lt_mul h)
+  Omega.Nat.lt_succ_iff.symm.trans
+    (productBound.trans (Omega.Nat.le_sub_one_iff_lt (Omega.Nat.add_pos_right (Nat.mul y k) h)).symm)
+
 port_proof Nat.div_lt_of_lt using dividedBelow
+port_proof Nat.div_le_iff_le_mul using divisionUpperBound
 port_proof Nat.div_mod_eq_div by_constructive_rules keeping_private_names with_pinned_visibility
 port_proof Nat.div_mod_eq_mod_div_mod by_constructive_rules keeping_private_names with_pinned_visibility
 port_proof Nat.mod_mod_eq_mod_of_lt_right by_constructive_rules keeping_private_names with_pinned_visibility
@@ -119,7 +130,7 @@ port_proof Nat.mod_mod_of_dvd' by_constructive_rules keeping_private_names with_
 port_proof Nat.mod_mod_eq_mod_mod_mod_of_dvd by_constructive_rules keeping_private_names with_pinned_visibility
 
 namespace Nat
-export _root_.Omega.Nat (div_lt_of_lt div_mod_eq_div div_mod_eq_mod_div_mod mod_mod_eq_mod_of_lt_right
+export _root_.Omega.Nat (div_le_iff_le_mul div_lt_of_lt div_mod_eq_div div_mod_eq_mod_div_mod mod_mod_eq_mod_of_lt_right
   mod_mod_eq_mod_mod_mod mod_mod_eq_mod_mod_of_dvd mod_mod_of_dvd' mod_mod_eq_mod_mod_mod_of_dvd)
 end Nat
 
