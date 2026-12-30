@@ -23,6 +23,24 @@ private def checkLayers (env : Environment) : IO Unit := do
         unless allowed.contains dep.module.getRoot do
           throw <| IO.userError s!"forbidden strict import: {owner} imports {dep.module}"
 
+private def restoreMathlibComparison (modules : Array Name) (targets : Array String) : IO Unit := do
+  try
+    let probe ← OmegaChecks.ModuleSurface.referenceLake
+      (#["--no-cache", "--no-build", "build"] ++ targets)
+    let status ← (← IO.Process.spawn probe).wait
+    if status == 3 then
+      IO.FS.withTempDir fun cache => do
+        let get ← OmegaChecks.ModuleSurface.referenceLake
+          (#["exe", "cache", "get"] ++ modules.map Name.toString)
+        let status ← (← IO.Process.spawn { get with
+          env := get.env.push ("MATHLIB_CACHE_DIR", some cache.toString) }).wait
+        if status != 0 then
+          IO.eprintln s!"Mathlib comparison cache exited {status}. Lake will build any missing interfaces."
+    else if status != 0 then
+      IO.eprintln s!"Mathlib comparison cache probe exited {status}. Continuing with the ordinary Lake build."
+  catch e =>
+    IO.eprintln s!"Mathlib comparison cache unavailable: {e}. Continuing with the ordinary Lake build."
+
 /-- Compare public names and defining modules in a separate upstream environment. -/
 private def checkUpstreamNames (strict publicStrict : Environment) : IO Unit := do
   let sysroot ← findSysroot
@@ -30,8 +48,11 @@ private def checkUpstreamNames (strict publicStrict : Environment) : IO Unit := 
   let physical ← OmegaChecks.InitCompiler.naturalNames
   initSearchPath sysroot [lib]
   let mut owners ← OmegaChecks.ModuleSurface.officialModules strict lib
-  let targets := (owners.filter (·.getRoot == `Mathlib)).map fun name => s!"@mathlib/+{name}:olean"
+  let mathlib := owners.filter (·.getRoot == `Mathlib)
+  let targets := mathlib.map fun name => s!"@mathlib/+{name}:olean"
   unless owners.isEmpty do
+    if !mathlib.isEmpty && (← IO.getEnv "OMEGA_RESTORE_MATHLIB_COMPARISON") == some "1" then
+      restoreMathlibComparison mathlib targets
     let support := #["+OmegaChecks.Interface.Equations", "+OmegaChecks.InitCompiler.ProofRules"]
     let build ← OmegaChecks.ModuleSurface.referenceLake (#["build"] ++ support ++ targets)
     let proc ← IO.Process.spawn build
@@ -179,7 +200,9 @@ private def reportOfficialAxioms (strict official : Environment) (modules : Arra
 
 private def testLibrary (selected : List String) : IO Unit := do
   let args := #["check", "--library"] ++ selected.toArray
-  unless (← OmegaChecks.ModuleSurface.auditDriver args) == 0 do
+  let restore := (← IO.getEnv "CHRONO_CHECK_SOURCE") == some "ci"
+  let env := #[("OMEGA_RESTORE_MATHLIB_COMPARISON", if restore then some "1" else none)]
+  unless (← OmegaChecks.ModuleSurface.auditDriver args env) == 0 do
     throw <| IO.userError "Omega library test failed"
 
 def main (args : List String) : IO Unit := do

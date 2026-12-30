@@ -629,6 +629,10 @@
         "inputs": [
           "tool:lake",
           "tool:lean",
+          "tool:git",
+          "tool:curl",
+          "environment:CHRONO_CHECK_SOURCE",
+          "environment:TMPDIR",
           "environment:PATH",
           "environment:HOME",
           "environment:LEAN_NUM_THREADS",
@@ -643,6 +647,14 @@
     ]
   },
   "tools": [
+    {
+      "id": "curl",
+      "program": "curl",
+      "resolution": "PATH-once",
+      "version_argv": [
+        "--version"
+      ]
+    },
     {
       "id": "git",
       "program": "git",

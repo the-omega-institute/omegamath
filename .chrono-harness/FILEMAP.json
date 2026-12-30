@@ -44241,6 +44241,26 @@
           },
           {
             "kind": "runtime-input",
+            "from": "tool:git",
+            "to": "project:omega-audit"
+          },
+          {
+            "kind": "runtime-input",
+            "from": "tool:curl",
+            "to": "project:omega-audit"
+          },
+          {
+            "kind": "runtime-input",
+            "from": "environment:CHRONO_CHECK_SOURCE",
+            "to": "project:omega-audit"
+          },
+          {
+            "kind": "runtime-input",
+            "from": "environment:TMPDIR",
+            "to": "project:omega-audit"
+          },
+          {
+            "kind": "runtime-input",
             "from": "environment:PATH",
             "to": "project:omega-audit"
           },
@@ -45117,6 +45137,26 @@
           {
             "kind": "runtime-input",
             "from": "tool:lean",
+            "to": "project:omega-audit"
+          },
+          {
+            "kind": "runtime-input",
+            "from": "tool:git",
+            "to": "project:omega-audit"
+          },
+          {
+            "kind": "runtime-input",
+            "from": "tool:curl",
+            "to": "project:omega-audit"
+          },
+          {
+            "kind": "runtime-input",
+            "from": "environment:CHRONO_CHECK_SOURCE",
+            "to": "project:omega-audit"
+          },
+          {
+            "kind": "runtime-input",
+            "from": "environment:TMPDIR",
             "to": "project:omega-audit"
           },
           {

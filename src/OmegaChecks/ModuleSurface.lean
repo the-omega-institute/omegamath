@@ -66,13 +66,13 @@ def checkoutRoot : IO System.FilePath := do
   throw <| IO.userError s!"could not locate OmegaChecks from {app} or {cwd}"
 
 /-- Run the locked driver even when Lake invoked us from another workspace. -/
-def auditDriver (args : Array String) : IO UInt32 := do
+def auditDriver (args : Array String) (env : Array (String × Option String) := #[]) : IO UInt32 := do
   let manifest := (← checkoutRoot) / "tools/audit/Cargo.toml"
   -- Lake adds Lean's LLVM to the macOS library path. Cargo must use Rust's LLVM.
   let proc ← IO.Process.spawn {
     cmd := "cargo"
     args := #["run", "--quiet", "--locked", "--manifest-path", manifest.toString, "--"] ++ args
-    env := if System.Platform.isOSX then #[("DYLD_LIBRARY_PATH", none)] else #[]
+    env := if System.Platform.isOSX then env.push ("DYLD_LIBRARY_PATH", none) else env
   }
   proc.wait
 
