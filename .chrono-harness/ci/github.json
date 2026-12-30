@@ -16,7 +16,7 @@
   "bootstrap": [
     "sh",
     "-ec",
-    "sh .chrono-harness/ci/bootstrap.sh && exec cargo +1.100.1 run --locked --manifest-path tools/ci/Cargo.toml -- install-lean"
+    "MISE_CACHE_DIR=\"$PWD/.chrono-harness/files-check-mise\" MISE_DOWNLOAD_CACHE=true sh .chrono-harness/ci/bootstrap.sh && exec cargo +1.100.1 run --locked --manifest-path tools/ci/Cargo.toml -- install-lean"
   ],
   "runner": ".chrono-harness/bin/chrono-harness",
   "generator": ".chrono-harness/bin/chrono-ci",
@@ -27,5 +27,42 @@
   "checkout_action": "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
   "upload_artifact_action": "actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9",
   "include_hidden_files": true,
-  "workflow_call_only": true
+  "workflow_call_only": true,
+  "persistent_cache": {
+    "schema": "chrono-github-cache/v1",
+    "restore_action": "actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9",
+    "save_action": "actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9",
+    "save_on_push_only": true,
+    "downloads": {
+      "schema": "chrono-github-downloads/v1",
+      "namespace": "omega-files",
+      "artifact_registry": ".chrono-harness/config-linux-x86_64.json",
+      "environment": {},
+      "entries": {
+        "mise-http": {
+          "owner": "host-installation",
+          "need": "Reuse pinned Verus and Chrono HTTP release downloads during hosted setup",
+          "output_use": "Supply cached archive bytes to the usual mise HTTP backend, which rechecks the release pins before installing",
+          "paths": [
+            ".chrono-harness/files-check-mise/downloads-cas/blobs/",
+            ".chrono-harness/files-check-mise/downloads-cas/pins/"
+          ],
+          "compatibility_files": [
+            ".chrono-harness/ci/launch-hosted.sh"
+          ],
+          "source_files": [
+            ".config/mise/conf.d/chrono-harness.toml",
+            ".config/mise/conf.d/selected-chrono-harness.toml",
+            ".chrono-harness/config-linux-x86_64.json",
+            ".chrono-harness/ci/check.json"
+          ],
+          "consumers": [
+            "check"
+          ],
+          "save_job": "check"
+        }
+      }
+    },
+    "jobs": {}
+  }
 }
