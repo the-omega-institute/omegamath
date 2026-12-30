@@ -272,16 +272,19 @@ private def relocateSimp (moved : NameSet) (entry : Meta.SimpEntry) : Meta.SimpE
       | key => key
     return .thm {r with origin, keys, proof := renameTerm moved r.proof}
 
-/-- A private IR import through Grind.Util can precede the pinned category used by
-the scoped grind parser. Visit the existing public dependency first. -/
+/-- Visit the public syntax dependency before a private path loads only its IR.
+Otherwise the imported macro table can refer to an unavailable declaration. -/
 private def parserImports (owner : Name) (imports : Array Import) : Array Import := Id.run do
-  if owner != `OmegaInit.Data.List.Basic then return imports
-  let some util := imports.findIdx? (fun i => i.module == `OmegaInit.Grind.Util && !i.isExported)
+  let (syntaxOwner, earlier) ← match owner with
+    | `OmegaInit => pure (`OmegaInit.TacticsExtra, `OmegaInit.Data)
+    | `OmegaInit.Data.List.Basic => pure (`OmegaInit.Grind.Tactics, `OmegaInit.Grind.Util)
+    | _ => return imports
+  let some before := imports.findIdx? (fun i => i.module == earlier && (owner == `OmegaInit || !i.isExported))
     | return imports
-  let some tactics := imports.findIdx? (fun i => i.module == `OmegaInit.Grind.Tactics && i.isExported)
+  let some syntaxIndex := imports.findIdx? (fun i => i.module == syntaxOwner && i.isExported)
     | return imports
-  if tactics ≤ util then return imports
-  return (imports.eraseIdx! tactics).insertIdx! util imports[tactics]!
+  if syntaxIndex ≤ before then return imports
+  return (imports.eraseIdx! syntaxIndex).insertIdx! before imports[syntaxIndex]!
 
 private def project (source output : System.FilePath) (env pinned : Environment) (moved : NameSet) (certificate division : Expr) (owner : Name) : IO Unit := do
   let raw := modToFilePath source owner "olean"
@@ -332,7 +335,9 @@ private def project (source output : System.FilePath) (env pinned : Environment)
     !(Parser.parserExtension.ext.getModuleEntries env idx).isEmpty
   let hasInterpolation := #[`OmegaInit.Data.ToString.Macro, `OmegaInit.Data.Format.Macro].contains owner &&
     !(Parser.parserExtension.ext.getModuleEntries env idx).isEmpty
-  if shared.isEmpty && !affected && !hasDefaults && !hasSimp && !hasBitVecNotation && !hasInterpolation && syntaxModule.isNone then return
+  let reorder := parserImports owner strict[2]!.imports != strict[2]!.imports
+  if shared.isEmpty && !affected && !hasDefaults && !hasSimp && !hasBitVecNotation &&
+      !hasInterpolation && syntaxModule.isNone && !reorder then return
   IO.FS.createDirAll path.parent.get!
   let mut outputParts := #[]
   for data in strict, file in parts path, level in #[OLeanLevel.exported,.server,.private] do

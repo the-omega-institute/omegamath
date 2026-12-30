@@ -537,7 +537,7 @@ pub fn downstream(basis: &Path, product: &Path, jobs: usize, log: &str) -> Resul
 }
 
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary 16347eb90fdac321164b95e4d6bdfdaf23a55f674fad6cb1ab9bbed835defb04 Project hosted files and compile downstream Lean clients
+// verus-boundary 8ac62ba33a38f9a8071fd2325c9fc17b4b673baefff87e577f6e25b4e9ed88d7 Project hosted files and compile downstream Lean clients
 pub fn hosted(product: &Path, consumer: String, exclude_empty: bool) -> Result<()> {
     let lib = product.join("lib");
     let view = product.join("hosted");
@@ -555,6 +555,17 @@ pub fn hosted(product: &Path, consumer: String, exclude_empty: bool) -> Result<(
         .input(probe)
         .env("LEAN_PATH", &view)
         .run()?;
+    if consumer == "OmegaMath" {
+        for root in ["OmegaInit", "OmegaMath"] {
+            let source = format!(
+                "module\nimport {root}\nexample (p : Prop) [Decidable p] : p ∨ ¬p := by\n  if h : p then exact Or.inl h else exact Or.inr h\n"
+            );
+            cmd!("lean", "--stdin")
+                .input(source)
+                .env("LEAN_PATH", &view)
+                .run()?;
+        }
+    }
     let exists = |module: &str| view.join(format!("OmegaInit/{module}.olean")).is_file();
     for (client, run) in [
         ("Quotient", true),
