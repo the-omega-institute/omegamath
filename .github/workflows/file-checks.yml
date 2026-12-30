@@ -23,15 +23,15 @@ jobs:
         with:
           key: "chrono-download-v1-omega-files-mise-http-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.chrono-harness/ci/launch-hosted.sh') }}-${{ hashFiles('.config/mise/conf.d/chrono-harness.toml', '.config/mise/conf.d/selected-chrono-harness.toml', '.chrono-harness/config-linux-x86_64.json', '.chrono-harness/ci/check.json') }}"
           path: |
-            .chrono-harness/cache/files-check-mise/downloads-cas/blobs/
-            .chrono-harness/cache/files-check-mise/downloads-cas/pins/
+            .chrono-harness/files-check-mise/downloads-cas/blobs/
+            .chrono-harness/files-check-mise/downloads-cas/pins/
           restore-keys: |
             chrono-download-v1-omega-files-mise-http-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.chrono-harness/ci/launch-hosted.sh') }}-
           fail-on-cache-miss: false
       - name: Bootstrap registered tools
         shell: bash
         run: |
-          'sh' '-ec' 'MISE_CACHE_DIR="$PWD/.chrono-harness/cache/files-check-mise" MISE_DOWNLOAD_CACHE=true sh .chrono-harness/ci/bootstrap.sh && exec cargo +1.100.1 run --locked --manifest-path tools/ci/Cargo.toml -- install-lean'
+          'sh' '-ec' 'MISE_CACHE_DIR="$PWD/.chrono-harness/files-check-mise" MISE_DOWNLOAD_CACHE=true sh .chrono-harness/ci/bootstrap.sh && exec cargo +1.100.1 run --locked --manifest-path tools/ci/Cargo.toml -- install-lean'
       - name: Canonical harness check
         shell: bash
         env:
@@ -54,5 +54,5 @@ jobs:
         with:
           key: "chrono-download-v1-omega-files-mise-http-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.chrono-harness/ci/launch-hosted.sh') }}-${{ hashFiles('.config/mise/conf.d/chrono-harness.toml', '.config/mise/conf.d/selected-chrono-harness.toml', '.chrono-harness/config-linux-x86_64.json', '.chrono-harness/ci/check.json') }}"
           path: |
-            .chrono-harness/cache/files-check-mise/downloads-cas/blobs/
-            .chrono-harness/cache/files-check-mise/downloads-cas/pins/
+            .chrono-harness/files-check-mise/downloads-cas/blobs/
+            .chrono-harness/files-check-mise/downloads-cas/pins/

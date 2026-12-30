@@ -16,7 +16,7 @@
   "bootstrap": [
     "sh",
     "-ec",
-    "MISE_CACHE_DIR=\"$PWD/.chrono-harness/cache/files-check-mise\" MISE_DOWNLOAD_CACHE=true sh .chrono-harness/ci/bootstrap.sh && exec cargo +1.100.1 run --locked --manifest-path tools/ci/Cargo.toml -- install-lean"
+    "MISE_CACHE_DIR=\"$PWD/.chrono-harness/files-check-mise\" MISE_DOWNLOAD_CACHE=true sh .chrono-harness/ci/bootstrap.sh && exec cargo +1.100.1 run --locked --manifest-path tools/ci/Cargo.toml -- install-lean"
   ],
   "runner": ".chrono-harness/bin/chrono-harness",
   "generator": ".chrono-harness/bin/chrono-ci",
@@ -44,8 +44,8 @@
           "need": "Reuse pinned Verus and Chrono HTTP release downloads during hosted setup",
           "output_use": "Supply cached archive bytes to the usual mise HTTP backend, which rechecks the release pins before installing",
           "paths": [
-            ".chrono-harness/cache/files-check-mise/downloads-cas/blobs/",
-            ".chrono-harness/cache/files-check-mise/downloads-cas/pins/"
+            ".chrono-harness/files-check-mise/downloads-cas/blobs/",
+            ".chrono-harness/files-check-mise/downloads-cas/pins/"
           ],
           "compatibility_files": [
             ".chrono-harness/ci/launch-hosted.sh"
