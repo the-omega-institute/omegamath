@@ -279,6 +279,12 @@ fn ci_selection_covers_public_comparison_and_non_lean_paths() {
         ("checks/mathlib/README.md", "00000"),
         ("", "00000"),
         (".github/workflows/check.yml", "00111"),
+        (".github/actions/compiler-tools/action.yml", "00011"),
+        (".github/workflows/cache-release-publish.yml", "00011"),
+        (".github/workflows/ci-compiler-release-writer.yml", "00011"),
+        (".github/workflows/ci-lean-generation-compile.yml", "00011"),
+        (".github/workflows/ci-lean-module-publication.yml", "00011"),
+        (".github/workflows/ci-lean-module-verify.yml", "00011"),
         ("tools/ci/Cargo.lock", "00111"),
         ("tools/ci/src/delta.rs", "00010"),
         ("tools/ci/src/snapshot.rs", "00011"),
@@ -353,6 +359,78 @@ fn delta_and_workflow_scope_write_github_output() {
         .unwrap();
         assert_eq!(fs::read_to_string(&env["GITHUB_OUTPUT"]).unwrap(), expected);
     }
+}
+
+#[test]
+fn shared_compiler_reader_uses_the_affected_public_roots_and_checks_lake() -> Result<()> {
+    let tmp = tempfile::tempdir()?;
+    let root = tmp.path();
+    let tag = format!("lean-modules-{BASE}");
+    let env = vars(&[
+        ("PUBLISHER", "publisher"),
+        ("RUNNER_TEMP", root.to_str().unwrap()),
+        ("OMEGA_ROOT_RESTORE", "true"),
+        ("OMEGA_ROOT_SCOPE", "delta"),
+    ]);
+    fs::write(
+        root.join("omega-cache-targets"),
+        "OmegaMath.A\nOmegaChecks.Audit\n",
+    )?;
+    let keys =
+        json!({"roots":["OmegaInit", "OmegaMath.A"], "targets":{"OmegaInit":{},"OmegaMath.A":{}}});
+    for (status, succeeds, count) in [(2, true, 2), (1, false, 2), (0, true, 4)] {
+        let mut calls = 0;
+        let result = workflow::restore_compiler(
+            &mut |command, input| {
+                assert!(input.is_empty());
+                assert_eq!(command.get_current_dir(), Some(root));
+                let a = args(command);
+                if a[0] == "publisher" {
+                    let envs = command
+                        .get_envs()
+                        .collect::<std::collections::BTreeMap<_, _>>();
+                    assert_eq!(
+                        envs[std::ffi::OsStr::new("ACTIONS_CACHE_MODE")],
+                        Some(std::ffi::OsStr::new("read"))
+                    );
+                    assert_eq!(
+                        envs[std::ffi::OsStr::new("STRATALINT_CACHE_WRITES")],
+                        Some(std::ffi::OsStr::new("false"))
+                    );
+                    assert_eq!(
+                        envs[std::ffi::OsStr::new("LEAN_MODULE_ACTIONS_CACHE")],
+                        Some(std::ffi::OsStr::new("1"))
+                    );
+                }
+                calls += 1;
+                match a.iter().map(String::as_str).collect::<Vec<_>>().as_slice() {
+                    ["publisher", "compiler-source-keys"] => Ok(ok(keys.to_string())),
+                    ["publisher", "read-published-index", "compiler"] => Ok(Output {
+                        status: ExitStatus::from_raw(status << 8),
+                        ..ok(json!({"version":tag}).to_string())
+                    }),
+                    ["publisher", "restore-published-compiler", version, targets] => {
+                        assert_eq!(*version, tag);
+                        assert_eq!(fs::read_to_string(targets)?, "OmegaMath.A\n");
+                        Ok(ok(json!({"version":tag,"restored":["OmegaMath.A"],"seeded":[],"conflicts":[]}).to_string()))
+                    }
+                    [
+                        "lake",
+                        "--no-cache",
+                        "--no-build",
+                        "build",
+                        "+OmegaMath.A:olean",
+                    ] => Ok(ok("")),
+                    _ => panic!("unexpected command: {a:?}"),
+                }
+            },
+            &env,
+            root,
+        );
+        assert_eq!(result.is_ok(), succeeds);
+        assert_eq!(calls, count);
+    }
+    Ok(())
 }
 
 #[cfg(test)]

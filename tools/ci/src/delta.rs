@@ -178,7 +178,7 @@ pub(super) fn scope(
     Ok((Some(base), changed))
 }
 
-// verus-boundary d3a37ac882e04116b2651c53664ac054739a4adb6abd57c349ff14d6f958b351 Reads Git tree membership and decodes changed path records for policy selection.
+// verus-boundary 624e7254b4f9e9e1d36f524e6361fe4ce433b9da0000bd860d9be24eef3a1ab7 Reads Git tree membership and decodes changed path records for policy selection.
 #[cfg(not(verus_keep_ghost))]
 pub(super) fn select(run: &mut Run<'_>, base: Option<&str>, changed: &[u8]) -> Result<Selection> {
     let mut cache_check = false;
@@ -205,6 +205,12 @@ pub(super) fn select(run: &mut Run<'_>, base: Option<&str>, changed: &[u8]) -> R
         cache_check |= matches!(
             path,
             ".github/workflows/check.yml"
+                | ".github/actions/compiler-tools/action.yml"
+                | ".github/workflows/cache-release-publish.yml"
+                | ".github/workflows/ci-compiler-release-writer.yml"
+                | ".github/workflows/ci-lean-generation-compile.yml"
+                | ".github/workflows/ci-lean-module-publication.yml"
+                | ".github/workflows/ci-lean-module-verify.yml"
                 | "tools/ci/src/main.rs"
                 | "tools/ci/src/snapshot.rs"
                 | "tools/ci/src/workflow.rs"

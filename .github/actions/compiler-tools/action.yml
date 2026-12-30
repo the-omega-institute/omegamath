@@ -1,0 +1,292 @@
+name: Prepare Omega compiler cache tools
+description: Build the dev-bound lean-build-cache tools and optionally prepare the pinned Omega Lean toolchain
+
+inputs:
+  workspace:
+    description: OmegaMath checkout path relative to GITHUB_WORKSPACE
+    default: '.'
+  source:
+    description: Expected 40-character OmegaMath checkout commit, or empty for tool preparation without a pinned source
+    default: ''
+  coordinator:
+    description: Build compiler-release-coordinator adjacent to the publisher
+    default: 'false'
+  prepare-lean:
+    description: Restore and install OmegaMath's pinned Lean toolchain with omega-ci
+    default: 'false'
+  cache-writes:
+    description: Allow the protected dev job to save prepared toolchains and compiler tools
+    default: 'false'
+
+outputs:
+  publisher:
+    description: Absolute path to trureturing-compiler-publication
+    value: ${{ steps.binaries.outputs.publisher }}
+  publisher-sha256:
+    description: SHA-256 of the publisher built on this runner
+    value: ${{ steps.binaries.outputs.publisher-sha256 }}
+  coordinator:
+    description: Absolute path to the coordinator when requested
+    value: ${{ steps.binaries.outputs.coordinator }}
+  coordinator-sha256:
+    description: SHA-256 of the coordinator when requested
+    value: ${{ steps.binaries.outputs.coordinator-sha256 }}
+
+runs:
+  using: composite
+  steps:
+    - name: Verify the workspace and requested source
+      id: inputs
+      shell: sh
+      env:
+        WORKSPACE: ${{ inputs.workspace }}
+        SOURCE: ${{ inputs.source }}
+        COORDINATOR: ${{ inputs.coordinator }}
+        PREPARE_LEAN: ${{ inputs.prepare-lean }}
+        PLATFORM: ${{ runner.os }}-${{ runner.arch }}
+      run: |
+        set -eu
+        fail() { printf '%s\n' "$*" >&2; exit 1; }
+
+        test "$PLATFORM" = Linux-X64 || fail 'Omega compiler tools require the Linux X64 runner.'
+        case "$COORDINATOR" in true|false) ;; *) fail 'coordinator must be true or false.' ;; esac
+        case "$PREPARE_LEAN" in true|false) ;; *) fail 'prepare-lean must be true or false.' ;; esac
+        case "$WORKSPACE" in
+          .) ;;
+          ''|/*|*[!a-zA-Z0-9_./-]*|*/|*//*)
+            fail 'workspace must be a relative checkout path.' ;;
+        esac
+        case "/$WORKSPACE/" in
+          /./) ;;
+          */../*|*/./*) fail 'workspace must identify a checkout within GITHUB_WORKSPACE.' ;;
+        esac
+        if [ -n "$SOURCE" ]; then
+          case "$SOURCE" in *[!0-9a-f]*) fail 'source must be a full lowercase Git commit.' ;; esac
+          test "${#SOURCE}" -eq 40 || fail 'source must be a full lowercase Git commit.'
+        fi
+        if [ -n "$SOURCE" ] || [ "$PREPARE_LEAN" = true ]; then
+          root=$(cd "$GITHUB_WORKSPACE" && pwd -P)
+          checkout=$(cd "$root/$WORKSPACE" && pwd -P)
+          case "$checkout" in "$root"|"$root/"*) ;; *) fail 'workspace resolves outside GITHUB_WORKSPACE.' ;; esac
+          test "$(git -C "$checkout" rev-parse --show-toplevel)" = "$checkout" ||
+            fail 'workspace must be the OmegaMath Git root.'
+          actual=$(git -C "$checkout" rev-parse --verify HEAD)
+          if [ -n "$SOURCE" ] && [ "$actual" != "$SOURCE" ]; then
+            fail "Expected OmegaMath source $SOURCE, checked out $actual."
+          fi
+          git -C "$checkout" diff --no-ext-diff --quiet HEAD -- lean-toolchain lakefile.toml lake-manifest.json             tools/ci/Cargo.toml tools/ci/Cargo.lock || fail 'OmegaMath build inputs differ from the checkout commit.'
+          test "$(cat "$checkout/lean-toolchain")" = leanprover/lean4:v4.35.0 ||
+            fail 'Unexpected OmegaMath Lean pin.'
+          test -s "$checkout/lakefile.toml" || fail 'Missing OmegaMath Lake configuration.'
+          jq -e '.name == "omegamath" and .packages == []' "$checkout/lake-manifest.json" >/dev/null ||
+            fail 'Expected the OmegaMath root with its empty package lock.'
+          printf 'workspace=%s\n' "$checkout" >> "$GITHUB_OUTPUT"
+          if [ "$WORKSPACE" = . ]; then
+            toolchain_file=lean-toolchain
+          else
+            toolchain_file=$WORKSPACE/lean-toolchain
+          fi
+          printf 'toolchain-file=%s\n' "$toolchain_file" >> "$GITHUB_OUTPUT"
+          printf 'OmegaMath source %s\n' "$actual"
+        fi
+
+    # The fixed checkout and locked build are the gln preparation path.
+    - name: Check out the pinned compiler cache tools
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      with:
+        repository: the-omega-institute/lean-build-cache
+        ref: 78ba0277bc57634677888f55fb248a328ddc3459
+        path: .lake/omega-compiler-tools
+        persist-credentials: false
+
+    - name: Verify compiler cache source and locks
+      id: tool-source
+      shell: sh
+      working-directory: .lake/omega-compiler-tools
+      run: |
+        set -eu
+        ref=78ba0277bc57634677888f55fb248a328ddc3459
+        test "$(git rev-parse --verify HEAD)" = "$ref"
+        git diff --no-ext-diff --exit-code HEAD -- .
+        test -z "$(git ls-files --others --exclude-standard)"
+        printf '%s\n' '0c17f670ef8a27b537bb0fd50a8743c2d21a39be65132732cb37d94315824c59  compiler-cache/Cargo.lock' |
+          sha256sum -c -
+        printf 'lean-build-cache source %s\n' "$ref"
+        printf 'commit=%s\n' "$ref" >> "$GITHUB_OUTPUT"
+        digest=$(sha256sum compiler-cache/Cargo.lock)
+        printf 'lock-sha256=%s\n' "${digest%% *}" >> "$GITHUB_OUTPUT"
+
+    - name: Restore the Rust 1.95.0 toolchain
+      if: github.event.inputs.restore_release == ''
+      id: compiler-rust
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+      with:
+        path: |
+          ~/.rustup/toolchains/1.95.0-x86_64-unknown-linux-gnu
+          ~/.rustup/update-hashes/1.95.0-x86_64-unknown-linux-gnu
+        key: omega-rust-${{ runner.os }}-${{ runner.arch }}-1.95.0-minimal
+
+    - name: Install the Rust 1.95.0 toolchain
+      shell: sh
+      run: rustup toolchain install 1.95.0 --profile minimal --no-self-update
+
+    - name: Restore locked compiler cache crates
+      if: github.event.inputs.restore_release == ''
+      id: compiler-crates
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+      with:
+        path: ~/.cargo/registry/cache
+        key: omega-compiler-crates-${{ runner.os }}-${{ runner.arch }}-${{ steps.tool-source.outputs.lock-sha256 }}
+        restore-keys: |
+          omega-compiler-crates-${{ runner.os }}-${{ runner.arch }}-
+          omega-crates-${{ runner.os }}-${{ runner.arch }}-
+
+    - name: Restore the locked compiler tool release target
+      if: github.event.inputs.restore_release == ''
+      id: compiler-target
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+      with:
+        path: ${{ runner.temp }}/omega-compiler-tools/release
+        key: omega-compiler-target-v1-ubuntu-24.04-${{ runner.os }}-${{ runner.arch }}-rust-1.95.0-${{ steps.tool-source.outputs.commit }}-${{ steps.tool-source.outputs.lock-sha256 }}-coordinator-${{ inputs.coordinator }}-scope-dev
+
+    - name: Build the bound compiler cache tools from source
+      shell: sh
+      working-directory: .lake/omega-compiler-tools
+      env:
+        LEAN_CACHE_REPOSITORY: the-omega-institute/omegamath
+        LEAN_CACHE_BRANCH: dev
+        CARGO_INCREMENTAL: '0'
+        COORDINATOR: ${{ inputs.coordinator }}
+      run: |
+        set -eu
+        compiler=$(rustc +1.95.0 --version)
+        cargo_version=$(cargo +1.95.0 --version)
+        case "$compiler" in 'rustc 1.95.0 '*) ;; *) exit 1 ;; esac
+        case "$cargo_version" in 'cargo 1.95.0 '*) ;; *) exit 1 ;; esac
+        printf '%s\n' "$compiler" "$cargo_version"
+        set -- --bin trureturing-compiler-publication
+        if [ "$COORDINATOR" = true ]; then
+          set -- "$@" --bin compiler-release-coordinator
+        fi
+        cargo +1.95.0 build --release --locked --target-dir "$RUNNER_TEMP/omega-compiler-tools" \
+          --manifest-path compiler-cache/Cargo.toml "$@"
+
+    - name: Save the Rust 1.95.0 toolchain on dev
+      if: >-
+        inputs.cache-writes == 'true' && github.event.inputs.restore_release == '' &&
+        github.repository == 'the-omega-institute/omegamath' && github.ref == 'refs/heads/dev' &&
+        github.ref_protected && (github.event_name == 'push' || github.event_name == 'workflow_dispatch' || github.event_name == 'schedule') &&
+        steps.compiler-rust.outcome == 'success' && steps.compiler-rust.outputs.cache-hit != 'true'
+      continue-on-error: true
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+      with:
+        path: |
+          ~/.rustup/toolchains/1.95.0-x86_64-unknown-linux-gnu
+          ~/.rustup/update-hashes/1.95.0-x86_64-unknown-linux-gnu
+        key: ${{ steps.compiler-rust.outputs.cache-primary-key }}
+
+    - name: Save the locked compiler cache crates on dev
+      if: >-
+        inputs.cache-writes == 'true' && github.event.inputs.restore_release == '' &&
+        github.repository == 'the-omega-institute/omegamath' && github.ref == 'refs/heads/dev' &&
+        github.ref_protected && (github.event_name == 'push' || github.event_name == 'workflow_dispatch' || github.event_name == 'schedule') &&
+        steps.compiler-crates.outcome == 'success' && steps.compiler-crates.outputs.cache-hit != 'true'
+      continue-on-error: true
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+      with:
+        path: ~/.cargo/registry/cache
+        key: ${{ steps.compiler-crates.outputs.cache-primary-key }}
+
+    - name: Restore Omega's Rust 1.100.1 toolchain
+      id: host-rust
+      if: inputs.prepare-lean == 'true' && github.event.inputs.restore_release == ''
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+      with:
+        path: |
+          ~/.rustup/toolchains/1.100.1-x86_64-unknown-linux-gnu
+          ~/.rustup/update-hashes/1.100.1-x86_64-unknown-linux-gnu
+        key: omega-rust-${{ runner.os }}-${{ runner.arch }}-1.100.1-minimal
+
+    - name: Restore Omega's pinned elan and Lean
+      id: host-elan
+      if: inputs.prepare-lean == 'true' && github.event.inputs.restore_release == ''
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+      with:
+        path: ~/.elan
+        key: omega-elan-${{ runner.os }}-${{ runner.arch }}-4.2.0-${{ hashFiles(steps.inputs.outputs.toolchain-file) }}
+
+    - name: Prepare Omega's pinned Lean with omega-ci
+      if: inputs.prepare-lean == 'true'
+      shell: sh
+      working-directory: ${{ steps.inputs.outputs.workspace }}
+      env:
+        CARGO_INCREMENTAL: '0'
+      run: |
+        set -eu
+        rustup toolchain install 1.100.1 --profile minimal --no-self-update
+        rustc +1.100.1 --version
+        cargo +1.100.1 build --locked --target-dir "$RUNNER_TEMP/omega-compiler-tools-host" \
+          --manifest-path tools/ci/Cargo.toml
+        "$RUNNER_TEMP/omega-compiler-tools-host/debug/omega-ci" install-lean
+        test "$("$HOME/.elan/bin/elan" run leanprover/lean4:v4.35.0 lean --githash)" = \
+          eb6cafb7290e8bd5f2937522d8d804f58f02bafc
+
+    - name: Save the Omega Rust toolchain on dev
+      if: >-
+        inputs.cache-writes == 'true' && inputs.prepare-lean == 'true' && github.event.inputs.restore_release == '' &&
+        github.repository == 'the-omega-institute/omegamath' && github.ref == 'refs/heads/dev' &&
+        github.ref_protected && (github.event_name == 'push' || github.event_name == 'workflow_dispatch' || github.event_name == 'schedule') &&
+        steps.host-rust.outcome == 'success' && steps.host-rust.outputs.cache-hit != 'true'
+      continue-on-error: true
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+      with:
+        path: |
+          ~/.rustup/toolchains/1.100.1-x86_64-unknown-linux-gnu
+          ~/.rustup/update-hashes/1.100.1-x86_64-unknown-linux-gnu
+        key: ${{ steps.host-rust.outputs.cache-primary-key }}
+
+    - name: Save the Omega elan and Lean toolchain on dev
+      if: >-
+        inputs.cache-writes == 'true' && inputs.prepare-lean == 'true' && github.event.inputs.restore_release == '' &&
+        github.repository == 'the-omega-institute/omegamath' && github.ref == 'refs/heads/dev' &&
+        github.ref_protected && (github.event_name == 'push' || github.event_name == 'workflow_dispatch' || github.event_name == 'schedule') &&
+        steps.host-elan.outcome == 'success' && steps.host-elan.outputs.cache-hit != 'true'
+      continue-on-error: true
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+      with:
+        path: ~/.elan
+        key: ${{ steps.host-elan.outputs.cache-primary-key }}
+
+    - name: Export the publisher and record the actual tool digests
+      id: binaries
+      shell: sh
+      env:
+        COORDINATOR: ${{ inputs.coordinator }}
+      run: |
+        set -eu
+        binaries="$RUNNER_TEMP/omega-compiler-tools/release"
+        publisher="$binaries/trureturing-compiler-publication"
+        test -x "$publisher"
+        digest=$(sha256sum "$publisher")
+        printf '%s\n' "$digest"
+        if [ "$COORDINATOR" = true ]; then
+          coordinator="$binaries/compiler-release-coordinator"
+          test -x "$coordinator"
+          coordinator_digest=$(sha256sum "$coordinator")
+          printf '%s\n' "$coordinator_digest"
+          printf 'coordinator=%s\ncoordinator-sha256=%s\n' "$coordinator" "${coordinator_digest%% *}" >> "$GITHUB_OUTPUT"
+        fi
+        printf 'publisher=%s\npublisher-sha256=%s\n' "$publisher" "${digest%% *}" >> "$GITHUB_OUTPUT"
+        printf 'PUBLISHER=%s\n' "$publisher" >> "$GITHUB_ENV"
+
+    - name: Save the checked compiler tool release target on dev
+      if: >-
+        inputs.cache-writes == 'true' && github.event.inputs.restore_release == '' &&
+        github.repository == 'the-omega-institute/omegamath' && github.ref == 'refs/heads/dev' &&
+        github.ref_protected && (github.event_name == 'push' || github.event_name == 'workflow_dispatch' || github.event_name == 'schedule') &&
+        steps.compiler-target.outcome == 'success' && steps.compiler-target.outputs.cache-hit != 'true'
+      continue-on-error: true
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+      with:
+        path: ${{ runner.temp }}/omega-compiler-tools/release
+        key: ${{ steps.compiler-target.outputs.cache-primary-key }}

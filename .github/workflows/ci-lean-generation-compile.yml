@@ -1,0 +1,191 @@
+name: Build Lean module shards
+run-name: Compiler release ${{ inputs.parent_run }}/${{ inputs.parent_attempt }}/${{ inputs.batch }} ${{ inputs.phase }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      parent_run:
+        description: Active protected compiler publication run
+        required: true
+        type: string
+      parent_attempt:
+        description: Active attempt of the parent run
+        required: true
+        type: string
+      source:
+        description: Protected dev commit pinned by the parent
+        required: true
+        type: string
+      batch:
+        description: Dispatch sequence number within the parent attempt
+        required: true
+        type: string
+      phase:
+        description: Compiler units, final shards, or a group of runner assignments
+        required: true
+        type: choice
+        options: [units, shards, matrix]
+      assignment:
+        description: JSON array of compiler units, shard lanes, or matrix jobs
+        required: true
+        type: string
+      receipts:
+        description: Compressed prerequisite addresses verified by the parent
+        required: false
+        type: string
+      receipt_digest:
+        description: Exact Actions cache address for oversized prerequisite receipts
+        required: false
+        type: string
+      bundle:
+        description: Compressed matrix assignments or their exact Actions cache address
+        required: false
+        type: string
+
+permissions: {}
+defaults:
+  run:
+    shell: sh
+jobs:
+  build:
+    name: ${{ inputs.phase == 'matrix' && format('compiler batch {0}', matrix.batch) || format('build ({0})', matrix.lane) }}
+    if: >-
+      github.repository == 'the-omega-institute/omegamath' &&
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/dev' && github.ref_protected &&
+       github.workflow_ref == format('{0}/.github/workflows/ci-lean-generation-compile.yml@refs/heads/dev', github.repository) &&
+       github.actor == 'github-actions[bot]' && github.triggering_actor == 'github-actions[bot]' && github.run_attempt == 1)
+    permissions:
+      contents: write
+      actions: read
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(inputs.phase == 'matrix' && format('{{"include":{0}}}', inputs.assignment) || '{"lane":[0]}') }}
+    timeout-minutes: 360
+    runs-on: ubuntu-24.04
+    env:
+      CACHE_COMMIT: 78ba0277bc57634677888f55fb248a328ddc3459
+      LEAN_CACHE_ACTION_PATH: ${{ github.workspace }}/cache-action
+      INPUT_KIND: compiler
+      FULL_BUILD: '1'
+      STRATALINT_ACCEPT_COLD_BUILD: '1'
+      STRATALINT_BUILD_TIMEOUT_SECONDS: '21600'
+      STRATALINT_LEAN_CACHE_RELEASE_TIMEOUT_SECONDS: '21600'
+      COMPILER_PARENT_RUN: ${{ inputs.parent_run }}
+      COMPILER_PARENT_ATTEMPT: ${{ inputs.parent_attempt }}
+      COMPILER_SOURCE: ${{ inputs.source }}
+      COMPILER_BATCH: ${{ matrix.batch || inputs.batch }}
+      COMPILER_BATCH_PHASE: ${{ matrix.phase || inputs.phase }}
+      COMPILER_PHASE: ${{ inputs.phase }}
+      COMPILER_ASSIGNMENT: ${{ inputs.assignment }}
+      COMPILER_RECEIPTS: ${{ inputs.receipts }}
+      COMPILER_RECEIPT_DIGEST: ${{ inputs.receipt_digest }}
+    steps:
+      - name: Install the pinned publisher verifier
+        run: |
+          mkdir -p "$RUNNER_TEMP/compiler-publisher"
+          p="$RUNNER_TEMP/compiler-publisher/chrono-ci"
+          curl -fsSL https://github.com/chrono-harness/chrono-harness-ci/releases/download/v0.2.0/chrono-ci-linux-x86_64 -o "$p"
+          printf '%s  %s\n' 2b7feb4dd1107ba31705ad21baeea6d4cea32c1ce1803702230addb1b2b0f761 "$p" | sha256sum -c -
+          chmod 0555 "$p"
+      - name: Verify the dispatching compiler publisher
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CHRONO_PUBLISHER_POLICY: >-
+            {"workflow": ".github/workflows/cache-release-publish.yml", "default_branch": "dev", "automatic_events": ["push", "schedule"], "manual_actor": ${{ vars.LEAN_CACHE_MANUAL_ACTOR != '' && toJSON(vars.LEAN_CACHE_MANUAL_ACTOR) || 'null' }}}
+        run: |
+          exec "$RUNNER_TEMP/compiler-publisher/chrono-ci" verify-active-publisher \
+            "$COMPILER_PARENT_RUN" "$COMPILER_PARENT_ATTEMPT" "$COMPILER_SOURCE" "$COMPILER_BATCH"
+      - name: Download the parent pin and attempt plan
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.parent_run }}
+          pattern: '{generation-pin-${{ inputs.parent_run }},compiler-resume-plan-${{ inputs.parent_attempt }}}'
+          path: ${{ runner.temp }}/compiler-parent
+          digest-mismatch: error
+      - name: Check the pinned source and assigned work
+        id: assignment
+        run: |
+          set -eu
+          parent="$RUNNER_TEMP/compiler-parent"
+          test "$(cat "$parent/generation-pin-$COMPILER_PARENT_RUN/source")" = "$COMPILER_SOURCE"
+          mv "$parent/compiler-resume-plan-$COMPILER_PARENT_ATTEMPT/module-plan.json" "$RUNNER_TEMP/module-plan.json"
+          jq -e --arg source "$COMPILER_SOURCE" --arg phase "$COMPILER_PHASE" --arg batch_phase "$COMPILER_BATCH_PHASE" --argjson job "$COMPILER_BATCH" --argjson batch "$COMPILER_ASSIGNMENT" '
+            . as $p | .source == $source and .kind == "compiler" and .compiler_dag.coherent == true and
+            .version == "lean-modules-\($source)" and .mathlib == "no-packages" and
+            ($batch | type == "array" and length > 0 and length == (unique | length)) and
+            (if $phase == "units" then all($batch[]; type == "string" and ($p.compiler_dag.units[.] != null))
+             elif $phase == "shards" then all($batch[]; type == "number" and floor == . and . >= 0 and . < ($p.lanes | length))
+             elif $phase == "matrix" then ($batch | length <= 256 and
+               (map(.batch) | length == (unique | length)) and
+               any(.[]; .batch == $job and .phase == $batch_phase) and
+               all(.[]; (.phase == "units" or .phase == "shards") and (.batch | type == "number" and floor == . and . > 0)))
+             else false end)' "$RUNNER_TEMP/module-plan.json"
+          # Coherent shard lanes restore exact receipts and use Lean to verify Lake hashes.
+          jq -r --arg phase "$COMPILER_BATCH_PHASE" '
+            "assemble_only=\($phase == "shards" and .compiler_dag.coherent == true)"
+          ' "$RUNNER_TEMP/module-plan.json" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ inputs.source }}
+          path: omegamath
+          persist-credentials: false
+      - name: Check out tool preparation from the protected workflow revision
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.workflow_sha }}
+          path: workflow-tools
+          filter: blob:none
+          sparse-checkout: /.github/actions/compiler-tools/
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - uses: ./workflow-tools/.github/actions/compiler-tools
+        with:
+          workspace: omegamath
+          source: ${{ inputs.source }}
+          coordinator: 'false'
+          prepare-lean: 'true'
+          cache-writes: 'true'
+      - name: Install the shard asset stager
+        if: steps.assignment.outputs.assemble_only == 'true'
+        run: |
+          p="$RUNNER_TEMP/chrono-host-release"
+          curl -fsSL https://github.com/chrono-harness/chrono-harness-host-release/releases/download/v0.2.3/chrono-host-release-linux-x86_64 -o "$p"
+          printf '%s  %s\n' 45232ab08d436592491785951244db3574dfe4e1b8e240eae15c778f6a3b9c50 "$p" | sha256sum -c -
+          chmod 0555 "$p"
+          printf 'TRURETURING_COMPILER_SHARD_STAGER=%s\n' "$p" >> "$GITHUB_ENV"
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: actions/cache
+          ref: 3edfce9056124e459a23f683a21433670d47daca
+          path: cache-action
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Supply the Actions runtime to the pinned cache SDK
+        uses: crazy-max/ghaction-github-runtime@878d8b7a6623bf7103d29f99dc61bf060c1253a5
+      - name: Confirm the parent attempt before writing checkpoints
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CHRONO_PUBLISHER_POLICY: >-
+            {"workflow": ".github/workflows/cache-release-publish.yml", "default_branch": "dev", "automatic_events": ["push", "schedule"], "manual_actor": ${{ vars.LEAN_CACHE_MANUAL_ACTOR != '' && toJSON(vars.LEAN_CACHE_MANUAL_ACTOR) || 'null' }}}
+        run: |
+          exec "$RUNNER_TEMP/compiler-publisher/chrono-ci" verify-active-publisher \
+            "$COMPILER_PARENT_RUN" "$COMPILER_PARENT_ATTEMPT" "$COMPILER_SOURCE" "$COMPILER_BATCH"
+      - name: Complete the parent compiler assignment
+        working-directory: omegamath
+        env:
+          COMPILER_BUNDLE: ${{ inputs.bundle }}
+          GH_TOKEN: ${{ github.token }}
+          STRATALINT_CACHE_WRITES: 'true'
+          LEAN_NUM_THREADS: ${{ vars.LEAN_NUM_THREADS || '1' }}
+        run: |
+          mkdir -p .lake
+          time "$PUBLISHER" compiler-assigned
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: compiler-result-${{ inputs.parent_attempt }}-${{ matrix.batch || inputs.batch }}
+          path: ${{ runner.temp }}/compiler-result/result.json
+          if-no-files-found: error
