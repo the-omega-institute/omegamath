@@ -488,6 +488,8 @@ fn stage_checks_trace_and_source_ownership() -> Result<()> {
     use std::os::unix::fs::symlink;
     for fault in [
         "none",
+        "cached",
+        "cached wrong trace",
         "substitution",
         "shadow",
         "wrong owner",
@@ -532,7 +534,18 @@ fn stage_checks_trace_and_source_ownership() -> Result<()> {
             sources.insert("Client".into(), link);
         }
         let packages = BTreeSet::from([package.clone()]);
-        let env = Environment::from([("PATH".into(), "/bin".into())]);
+        let env = Environment::from([
+            ("PATH".into(), "/bin".into()),
+            ("LAKE_CACHE_KEY".into(), "fixture-key".into()),
+            (
+                "LAKE_CACHE_ARTIFACT_ENDPOINT".into(),
+                "fixture-endpoint".into(),
+            ),
+            ("LAKE_CACHE_DIR".into(), "fixture-system-store".into()),
+            ("CURL".into(), "fixture-curl".into()),
+        ]);
+        let cached = matches!(fault, "cached" | "cached wrong trace");
+        let cache = dir.join("fixture-local-store");
         let mut stage = portable::Stage {
             lean: "lean",
             packages: &packages,
@@ -554,12 +567,33 @@ fn stage_checks_trace_and_source_ownership() -> Result<()> {
             package.display(),
             syslib.display()
         );
+        let expected_cache = text(&cache);
         mock(Box::new(move |cmd, input| {
-            assert_eq!(cmd.get_envs().count(), 1);
-            let args = cmd
+            let env = cmd
+                .get_envs()
+                .map(|(name, value)| (name.to_str().unwrap(), value.unwrap().to_str().unwrap()))
+                .collect::<Map<_, _>>();
+            let mut args = cmd
                 .get_args()
                 .map(|n| n.to_str().unwrap())
                 .collect::<Vec<_>>();
+            if cached && args.contains(&"query") {
+                assert_eq!(
+                    args.drain(..2).collect::<Vec<_>>(),
+                    ["--no-cache", "--rehash"]
+                );
+                assert_eq!(env["LAKE_CACHE_DIR"], expected_cache);
+                assert_eq!(env["LAKE_CONFIG"], "/dev/null");
+                assert_eq!(env["LAKE_ARTIFACT_CACHE"], "false");
+                assert_eq!(env["LAKE_RESTORE_ARTIFACTS"], "false");
+                assert_eq!(env["CURL"], "/usr/bin/false");
+                assert!(!env.contains_key("LAKE_CACHE_KEY"));
+                assert!(!env.contains_key("LAKE_CACHE_ARTIFACT_ENDPOINT"));
+            } else {
+                assert_eq!(env.len(), 5);
+                assert_eq!(env["LAKE_CACHE_DIR"], "fixture-system-store");
+                assert_eq!(env["CURL"], "fixture-curl");
+            }
             let stdout = match (cmd.get_program().to_str().unwrap(), args.as_slice()) {
                 ("lake", ["env", "printenv", "LEAN_PATH"]) => search.clone(),
                 ("lean", ["--print-libdir"]) => system.clone(),
@@ -587,7 +621,7 @@ fn stage_checks_trace_and_source_ownership() -> Result<()> {
                     if fault == "substitution" {
                         fs::write(files[0], "substitution")?;
                     }
-                    if fault == "wrong trace" {
+                    if matches!(fault, "wrong trace" | "cached wrong trace") {
                         "bad".into()
                     } else {
                         "a1\nb2\na1\nb2\n".into()
@@ -597,18 +631,74 @@ fn stage_checks_trace_and_source_ownership() -> Result<()> {
             };
             Ok(output_record(0, stdout, ""))
         }));
-        let result = stage.stage(&argv!["lake"], &libs, &sources, &target);
-        if fault == "none" {
+        let result = stage.stage(
+            &argv!["lake"],
+            &libs,
+            &sources,
+            &target,
+            cached.then_some(&cache),
+        );
+        if matches!(fault, "none" | "cached") {
             assert_eq!(result?, expected);
             assert_eq!(stage.snapshots[&target], portable::snapshot(&target)?);
             assert_eq!(
                 fs::read_to_string(target.join("OmegaInit/Prelude.olean"))?,
                 "OmegaInit.Prelude"
             );
+        } else if fault == "cached wrong trace" {
+            assert!(
+                result
+                    .unwrap_err()
+                    .to_string()
+                    .contains("artifact differs from its Lake trace")
+            );
+            assert!(stage.snapshots.is_empty());
         } else {
             assert!(result.is_err(), "unexpected success for {fault}")
         };
     }
+    Ok(())
+}
+
+#[test]
+fn hosted_basis_covers_frontend_and_private_bytes_after_relocation() -> Result<()> {
+    let temp = tempfile::tempdir()?;
+    let a = temp.path().join("first");
+    let b = temp.path().join("second");
+    for view in [&a, &b] {
+        fs::create_dir(view)?;
+        for file in [
+            "Foundation.olean",
+            "Foundation.olean.private",
+            "Frontend.ir.sig",
+        ] {
+            fs::write(view.join(file), file)?;
+        }
+    }
+    let key = |view: &Path| portable::hosted_basis("strict", view, &portable::snapshot(view)?);
+    let first = key(&a)?;
+    assert_eq!(first, key(&b)?);
+    for file in ["Foundation.olean.private", "Frontend.ir.sig"] {
+        fs::write(b.join(file), "changed")?;
+        assert_ne!(first, key(&b)?);
+        fs::write(b.join(file), file)?;
+        assert_eq!(first, key(&b)?);
+    }
+    Ok(())
+}
+
+#[test]
+fn oversized_hosted_store_is_discarded() -> Result<()> {
+    let temp = tempfile::tempdir()?;
+    let store = temp.path().join("store");
+    fs::create_dir(&store)?;
+    let entry = fs::File::create(store.join("artifact"))?;
+    entry.set_len(128 << 20)?;
+    portable::limit_hosted_cache(&store)?;
+    assert!(store.is_dir());
+    entry.set_len((128 << 20) + 1)?;
+    portable::limit_hosted_cache(&store)?;
+    assert!(!store.exists());
     Ok(())
 }
 

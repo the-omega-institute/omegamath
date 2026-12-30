@@ -891,6 +891,24 @@
       "owner": "initport",
       "kind": "build-output",
       "tracked": false
+    },
+    {
+      "path": ".chrono-harness/files-check-mise/",
+      "owner": "host-installation",
+      "kind": "download-cache",
+      "tracked": false
+    },
+    {
+      "path": ".chrono-harness/files-check-mise/downloads-cas/blobs/",
+      "owner": "host-installation",
+      "kind": "download-cache",
+      "tracked": false
+    },
+    {
+      "path": ".chrono-harness/files-check-mise/downloads-cas/pins/",
+      "owner": "host-installation",
+      "kind": "download-cache",
+      "tracked": false
     }
   ]
 }
