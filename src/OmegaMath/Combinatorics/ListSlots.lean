@@ -31,13 +31,10 @@ universe u
 variable {α : Type u}
 
 /-- Consume one entry from the indicated ordered list at each slot. -/
-def fillSlots (mask : List Bool) : List α → List α → List α :=
-  List.foldr (fun bit (later : List α → List α → List α) core free =>
-    Bool.casesOn (motive := fun _ => List α) bit
-      (List.casesOn (motive := fun _ => List α) free .nil
-        (fun x xs => .cons x (later core xs)))
-      (List.casesOn (motive := fun _ => List α) core .nil
-        (fun x xs => .cons x (later xs free)))) (fun _ _ => .nil) mask
+def fillSlots : List Bool → List α → List α → List α
+  | true :: mask, x :: core, free => x :: fillSlots mask core free
+  | false :: mask, core, x :: free => x :: fillSlots mask core free
+  | _, _, _ => []
 
 private theorem split_cons (p : α → Bool) (x : α) (xs : List α) :
     let yes := xs.filter p
