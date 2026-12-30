@@ -150,6 +150,7 @@ public import OmegaMath.Geometry.DualChartCayley
 public import OmegaMath.Geometry.FiniteGeometry.Orthocomplement
 public import OmegaMath.Geometry.LieTriple
 public import OmegaMath.Geometry.OctantEdgeSum
+public import OmegaMath.Geometry.Qubit
 public import OmegaMath.Geometry.RationalSpread
 public import OmegaMath.Geometry.SphericalLaws
 public import OmegaMath.Geometry.SphericalSpread
