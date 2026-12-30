@@ -10,6 +10,12 @@ pub fn stage_allowed(owned: bool, shadowed: bool, linked: bool, traced: bool) ->
     owned && !shadowed && !linked && traced
 }
 
+pub fn hosted_cache_fits(index: usize, bytes: u64) -> (ok: bool)
+    ensures ok == (index < 8192 && bytes <= 134217728),
+{
+    index < 8192 && bytes <= 134217728
+}
+
 pub fn compatible_measurement(known: bool, identical: bool) -> (accept: bool)
     ensures accept == (!known || identical),
 {
@@ -62,6 +68,50 @@ pub fn snapshot(dir: &Path) -> Result<Snapshot> {
         .into_iter()
         .map(|p| Ok((p.clone(), source_fingerprint(&p)?)))
         .collect()
+}
+
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary bb8568042f76a820d01fc5960bfc8b2f5f6f72de70b20780ce71872c2b4b7a0b Hash the named projected inputs using the captured file bytes.
+pub(crate) fn hosted_basis(strict_key: &str, view: &Path, projection: &Snapshot) -> Result<String> {
+    let mut hash = Sha256::new();
+    hash.update(b"omega-portable-hosted-v1\0");
+    hash.update(strict_key.as_bytes());
+    hash.update([0]);
+    for (file, stamp) in projection {
+        hash.update(file.strip_prefix(view)?.as_os_str().as_encoded_bytes());
+        hash.update([0]);
+        hash.update(stamp.digest);
+    }
+    Ok(format!("{:x}", hash.finalize()))
+}
+
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary 12ba98795297c1465a6a7ddbff8dbce93e225f13f0e36e967430f307ef57ad45 Discard the optional Hosted cache when it exceeds its ZIP allocation.
+pub(crate) fn limit_hosted_cache(cache: &Path) -> Result<()> {
+    let mut size = 0u64;
+    for (index, file) in files(cache)?.into_iter().enumerate() {
+        size = size.saturating_add(file.metadata()?.len());
+        if !hosted_cache_fits(index, size) {
+            fs::remove_dir_all(cache)?;
+            eprintln!("Portable Hosted cache exceeded its ZIP allocation and was discarded");
+            break;
+        }
+    }
+    Ok(())
+}
+
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary 96945d9ba6e5022f9a08433e69fa4c8c78f393aca1a83bb0f8d808b1962d9a4f Configure a private local store for the Hosted Lake query.
+fn hosted_query_environment(environment: &Environment, cache: &Path) -> Environment {
+    let mut env = environment.clone();
+    env.retain(|name, _| !name.starts_with("LAKE_CACHE_") && !name.starts_with("RESERVOIR_API_"));
+    env.insert("LAKE_CACHE_DIR".into(), text(cache));
+    env.insert("LAKE_CONFIG".into(), "/dev/null".into());
+    env.insert("LAKE_ARTIFACT_CACHE".into(), "false".into());
+    env.insert("LAKE_RESTORE_ARTIFACTS".into(), "false".into());
+    // Lake's per-artifact fetch can invoke CURL even with --no-cache.
+    env.insert("CURL".into(), "/usr/bin/false".into());
+    env
 }
 #[cfg(not(verus_keep_ghost))]
 // verus-boundary 06acb8ccc5b2f45fa2ff5e2f3ccc61070fabb08ad1a42e76742158aafa40db7f Re-read staged inputs after the backend command and detect replacements.
@@ -295,13 +345,14 @@ pub struct Stage<'a> {
 }
 #[cfg(not(verus_keep_ghost))]
 impl Stage<'_> {
-    // verus-boundary 496d18f960b1ee29fd5e68a17d729c0480767b290066f4b795993cbba0d1c3ef Query Lake facets, stage trace parts and check their hashes using Lean.
+    // verus-boundary 303bff70a2e74c7c7fbcae69ba13061376ed025b75ba4c6bb2efbcf1988b0c73 Query Lake facets, stage trace parts and check their hashes using Lean.
     pub fn stage(
         &mut self,
         lake: &[String],
         libraries: &Sources,
         sources: &Sources,
         target: &Path,
+        cache: Option<&Path>,
     ) -> Result<String> {
         let env = Some(self.environment);
         let search = output(
@@ -323,6 +374,10 @@ impl Stage<'_> {
             "unexpected Lake import path: {paths:?}"
         );
         let mut query = lake.to_vec();
+        let query_env = cache.map(|cache| {
+            query.extend(argv!["--no-cache", "--rehash"]);
+            hosted_query_environment(self.environment, cache)
+        });
         query.push("query".into());
         for n in sources.keys() {
             query.extend([format!("+{n}:lean"), format!("+{n}:olean")]);
@@ -330,7 +385,7 @@ impl Stage<'_> {
         let response = if sources.is_empty() {
             String::new()
         } else {
-            output(&query, env, None)?
+            output(&query, query_env.as_ref().or(env), None)?
         };
         let mut queried = response.lines().map(path);
         let mut hashes = vec![];
@@ -419,7 +474,7 @@ impl Stage<'_> {
         )?))
     }
 
-    // verus-boundary 78485fe041d31f2b65c2db794582160dbd7c189279c8857ac5883028968ff3f0 Copy the hosted projection and recheck compiler inputs around the Lake build.
+    // verus-boundary d0ce56ea02d02cd5270f45ccc2f768e7839dfe9981d3714def7732aa171288cb Copy the hosted projection and recheck compiler inputs around the Lake build.
     fn compile(
         &mut self,
         strict: bool,
@@ -430,9 +485,34 @@ impl Stage<'_> {
     ) -> Result<String> {
         let local = target.parent().unwrap().join("hosted-lake");
         let mut inputs = Snapshot::new();
-        if let Some((view, _)) = hosted {
+        let mut basis = None;
+        let cache = if hosted.is_some()
+            && self
+                .environment
+                .get("GITHUB_ACTIONS")
+                .is_some_and(|v| v == "true")
+            && self
+                .environment
+                .get("RUNNER_OS")
+                .is_some_and(|v| v == "Linux")
+            && self
+                .environment
+                .get("RUNNER_ARCH")
+                .is_some_and(|v| v == "X64")
+        {
+            let dir = path(".lake/build/omega-portable-hosted-cache");
+            fs::create_dir_all(&dir)?;
+            ensure!(!dir.is_symlink(), "linked Portable Hosted cache");
+            limit_hosted_cache(&dir)?;
+            Some(dir)
+        } else {
+            None
+        };
+        if let Some((view, key)) = hosted {
+            let projection = &self.snapshots[view];
+            basis = Some(hosted_basis(key, view, projection)?);
             fs::create_dir(&local)?;
-            for (src, stamp) in &self.snapshots[view] {
+            for (src, stamp) in projection {
                 for base in [local.as_path(), target] {
                     let dest = base.join(src.strip_prefix(view)?);
                     fs::create_dir_all(dest.parent().unwrap())?;
@@ -450,13 +530,16 @@ impl Stage<'_> {
         let (cmd, library) = lake::layout(
             strict,
             common,
-            hosted.map(|(_, key)| (local.as_path(), key)),
+            basis
+                .as_deref()
+                .map(|key| (local.as_path(), key, cache.is_some())),
         )?;
         let staged = self.stage(
             &cmd,
             &Sources::from([("".into(), library)]),
             sources,
             target,
+            cache.as_deref(),
         )?;
         for (file, fp) in inputs {
             ensure!(
@@ -464,6 +547,9 @@ impl Stage<'_> {
                 "hosted projection changed during Lake compilation: {}",
                 file.display()
             );
+        }
+        if let Some(cache) = cache {
+            limit_hosted_cache(&cache)?;
         }
         Ok(staged)
     }
