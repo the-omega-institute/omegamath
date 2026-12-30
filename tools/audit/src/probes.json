@@ -135,6 +135,17 @@
   ],
   "named": "example : Omega.Eq (Omega.Nat.fib Omega.Nat.zero) Omega.Nat.zero := Omega.Nat.fib_zero\n",
   "visibility": "module\nprelude\nimport OmegaInit.Data.Nat.Basic\nopen Omega.Nat\n",
+  "parser_clients": [
+    ["module\nprelude\nimport OmegaInit.Grind.Annotated\n#check @Lean.Parser.Command.grindAnnotated\n#check @Omega.Lean.Parser.Command.grindAnnotated\ngrind_annotated \"2026-12-30\"\n", null],
+    ["module\nprelude\nimport OmegaInit.Grind.Annotated\ngrind_annotated 2026\n", "expected string literal"],
+    ["module\nprelude\nimport OmegaInit.Grind.Annotated\n#check Omega.autoParam\n", "unknown identifier `Omega.autoParam`"],
+    ["module\nprelude\nimport OmegaInit.Grind.Annotated\n#check Omega.Lean.Parser.Tactic.ImpossibleConfig\n", "unknown identifier `Omega.Lean.Parser.Tactic.ImpossibleConfig`"],
+    ["module\nprelude\nimport OmegaInit.Internal.Order.Tactic\n#check @Lean.Order.monotonicity\n#check @Omega.Lean.Order.monotonicity\nopen scoped Omega.Lean.Order\nexample (n : Nat) : Eq n n := by\n  monotonicity\n", null],
+    ["module\nprelude\nimport OmegaInit.Internal.Order.Tactic\nexample (n : Nat) : Eq n n := by\n  monotonicity\n", "unknown tactic"],
+    ["module\nprelude\nimport OmegaInit.Internal.Order.Tactic\nopen scoped Lean.Order\nexample (n : Nat) : Eq n n := by\n  monotonicity\n", "unknown tactic"],
+    ["module\nprelude\nimport OmegaInit.Internal.Order.Tactic\n#check Omega.autoParam\n", "unknown identifier `Omega.autoParam`"],
+    ["module\nprelude\nimport OmegaInit.Internal.Order.Tactic\n#check Omega.Lean.Parser.Tactic.ImpossibleConfig\n", "unknown identifier `Omega.Lean.Parser.Tactic.ImpossibleConfig`"]
+  ],
   "surface": [
     [
       "OmegaMathlib.EmptyModuleProbe",

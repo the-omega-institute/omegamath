@@ -1156,6 +1156,9 @@ private def checkElaboration (env full : Environment) (reference? : Option Envir
         let pinned := (metaExt.getModuleEntries ref src).map InitKernelPort.portName
         let some home := full.getModuleIdx? owner | throw <| IO.userError s!"missing private owner {owner}"
         let expected := pinned.filter fun n => full.getModuleIdxFor? n == some home
+        let parserRoots := (metaExt.getModuleEntries ref src).filter
+          (fun n => InitCompiler.AutoParam.parserModule n == some owner)
+        let expected := expected ++ parserRoots
         let actual := metaExt.getModuleEntries env idx
         unless expected.qsort Name.quickLt == actual.qsort Name.quickLt do
           throw <| IO.userError s!"incorrect pinned meta registrations for {owner}: missing {expected.filter (!actual.contains ·)}, extra {actual.filter (!expected.contains ·)}"
