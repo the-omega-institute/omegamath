@@ -2,6 +2,8 @@ module
 import all Lean.Environment
 import all Lean.Compiler.MetaAttr
 import all Lean.Structure
+import OmegaChecks.InitCompiler.AutoParam
+meta import OmegaChecks.InitCompiler.AutoParam
 import OmegaChecks.InitCompiler.Layout
 meta import OmegaChecks.InitCompiler.Layout
 import OmegaChecks.InitCompiler.NaturalBootstrap
@@ -398,7 +400,7 @@ private unsafe def install (source publicSource : Environment) (lib out : System
   let part := parts[2]!
   let oldNative := NameSet.ofList ((impureSigExt.getModuleEntries env idx).map (·.name)).toList
   let onlyLayouts := onlyLayouts || (!mixed && !oldNative.isEmpty)
-  let frontend := if owner == `OmegaInit.Tactics then
+  let frontend := if OmegaChecks.InitCompiler.AutoParam.frontendOwners.contains owner then
     NameSet.ofList (declMetaExt.getModuleEntries env idx (level := .private)).toList else {}
   let mut physical := #[]
   let mut groups := #[]

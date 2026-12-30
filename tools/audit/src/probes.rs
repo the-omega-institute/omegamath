@@ -33,6 +33,7 @@ pub(crate) struct Fixtures {
     examples: Vec<(String, String, Option<String>)>,
     named: String,
     visibility: String,
+    parser_clients: Vec<(String, Option<String>)>,
     surface: Vec<(String, Names, String, Option<String>)>,
     registration: String,
     syntax: String,
@@ -385,8 +386,11 @@ fn admission(ctx: &ContextData, official: &Environment, data: &Fixtures) -> Resu
 }
 
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary 1231f51649a2f3921d334c9c5672249fadf7df2daa1e9ed0d50ab2e441a2c00b Compile class metadata, alias and parser probes in temporary Lean environments.
+// verus-boundary 393e76c90f683d38d39dcb559ee412994344a020d0c3961bfe84335d1074f426 Compile class metadata, alias and parser probes in temporary Lean environments.
 fn surface(env: &Environment, official: &Environment, data: &Fixtures) -> Result<()> {
+    for (source, error) in &data.parser_clients {
+        check(env, source, error.as_deref())?;
+    }
     defeq_sites(official)?;
     for lake in [
         args!["lake"],

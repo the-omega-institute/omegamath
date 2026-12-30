@@ -1,6 +1,6 @@
 module
 public import Init.Grind.Annotated
-public import OmegaInit.Notation
+public meta import OmegaInit.Notation
 
 /-! Namespace aliases to the pinned public interface. -/
 public section
