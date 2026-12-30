@@ -18,12 +18,22 @@ inputs:
     description: Allow the protected dev job to save prepared toolchains and compiler tools
     default: 'false'
 
+  parent-run:
+    description: Verified dispatch parent run, empty for original build path
+    default: ''
+  parent-attempt:
+    description: Verified dispatch parent attempt
+    default: ''
+  parent-workflow:
+    description: Fixed parent workflow revision from its artifact records
+    default: ''
+
 outputs:
   publisher:
     description: Absolute path to trureturing-compiler-publication
     value: ${{ steps.binaries.outputs.publisher }}
   publisher-sha256:
-    description: SHA-256 of the publisher built on this runner
+    description: SHA-256 of the selected publisher
     value: ${{ steps.binaries.outputs.publisher-sha256 }}
   coordinator:
     description: Absolute path to the coordinator when requested
@@ -31,6 +41,13 @@ outputs:
   coordinator-sha256:
     description: SHA-256 of the coordinator when requested
     value: ${{ steps.binaries.outputs.coordinator-sha256 }}
+
+  tool-source:
+    description: Verified source used for the cold build
+    value: ${{ steps.tool-source.outputs.commit }}
+  tool-lock-sha256:
+    description: Verified source Cargo lock used for the cold build
+    value: ${{ steps.tool-source.outputs.lock-sha256 }}
 
 runs:
   using: composite
@@ -90,8 +107,25 @@ runs:
           printf 'OmegaMath source %s\n' "$actual"
         fi
 
+    - name: Install authenticated tools from the verified parent attempt
+      id: parent-tools
+      if: >-
+        inputs.parent-run != '' && github.event.inputs.restore_release == '' &&
+        github.repository == 'the-omega-institute/omegamath' && github.ref_protected &&
+        github.event_name == 'workflow_dispatch' &&
+        github.workflow_ref == format('{0}/.github/workflows/ci-lean-generation-compile.yml@refs/heads/dev', github.repository)
+      shell: sh
+      env:
+        PARENT_RUN: ${{ inputs.parent-run }}
+        PARENT_ATTEMPT: ${{ inputs.parent-attempt }}
+        PARENT_SOURCE: ${{ inputs.source }}
+        PARENT_WORKFLOW: ${{ inputs.parent-workflow }}
+      run: |
+        sh "$GITHUB_ACTION_PATH/attempt-tools.sh" install "$PARENT_RUN" "$PARENT_ATTEMPT" "$PARENT_SOURCE" "$PARENT_WORKFLOW"
+
     # The fixed checkout and locked build are the gln preparation path.
     - name: Check out the pinned compiler cache tools
+      if: steps.parent-tools.outputs.ready != 'true'
       uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       with:
         repository: the-omega-institute/lean-build-cache
@@ -100,6 +134,7 @@ runs:
         persist-credentials: false
 
     - name: Verify compiler cache source and locks
+      if: steps.parent-tools.outputs.ready != 'true'
       id: tool-source
       shell: sh
       working-directory: .lake/omega-compiler-tools
@@ -117,7 +152,7 @@ runs:
         printf 'lock-sha256=%s\n' "${digest%% *}" >> "$GITHUB_OUTPUT"
 
     - name: Restore the Rust 1.95.0 toolchain
-      if: github.event.inputs.restore_release == ''
+      if: steps.parent-tools.outputs.ready != 'true' && github.event.inputs.restore_release == ''
       id: compiler-rust
       uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
       with:
@@ -127,11 +162,12 @@ runs:
         key: omega-rust-${{ runner.os }}-${{ runner.arch }}-1.95.0-minimal
 
     - name: Install the Rust 1.95.0 toolchain
+      if: steps.parent-tools.outputs.ready != 'true'
       shell: sh
       run: rustup toolchain install 1.95.0 --profile minimal --no-self-update
 
     - name: Restore locked compiler cache crates
-      if: github.event.inputs.restore_release == ''
+      if: steps.parent-tools.outputs.ready != 'true' && github.event.inputs.restore_release == ''
       id: compiler-crates
       uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
       with:
@@ -142,7 +178,7 @@ runs:
           omega-crates-${{ runner.os }}-${{ runner.arch }}-
 
     - name: Restore the locked compiler tool release target
-      if: github.event.inputs.restore_release == ''
+      if: steps.parent-tools.outputs.ready != 'true' && github.event.inputs.restore_release == ''
       id: compiler-target
       uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
       with:
@@ -150,6 +186,7 @@ runs:
         key: omega-compiler-target-v1-ubuntu-24.04-${{ runner.os }}-${{ runner.arch }}-rust-1.95.0-${{ steps.tool-source.outputs.commit }}-${{ steps.tool-source.outputs.lock-sha256 }}-coordinator-${{ inputs.coordinator }}-scope-dev
 
     - name: Build the bound compiler cache tools from source
+      if: steps.parent-tools.outputs.ready != 'true'
       shell: sh
       working-directory: .lake/omega-compiler-tools
       env:
