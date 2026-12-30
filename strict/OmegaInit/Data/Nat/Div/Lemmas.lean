@@ -110,11 +110,11 @@ private theorem dividedBelow {a b c : Nat} (h : Nat.lt a c) : Nat.lt (Nat.div a 
   Omega.Nat.lt_of_le_of_lt (Omega.Nat.div_le_self a b) h
 
 private theorem divisionUpperBound {k x y : Nat} (h : Nat.lt 0 k) :
-    Iff (Nat.le (Nat.div x k) y)
+    Omega.Iff (Nat.le (Nat.div x k) y)
       (Nat.le x (Nat.sub (Nat.add (Nat.mul y k) k) 1)) :=
-  have productBound : Iff (Nat.lt (Nat.div x k) (Nat.succ y))
+  have productBound : Omega.Iff (Nat.lt (Nat.div x k) (Nat.succ y))
       (Nat.lt x (Nat.add (Nat.mul y k) k)) :=
-    Eq.subst (motive := fun t => Iff (Nat.lt (Nat.div x k) (Nat.succ y)) (Nat.lt x t))
+    Eq.subst (motive := fun t => Omega.Iff (Nat.lt (Nat.div x k) (Nat.succ y)) (Nat.lt x t))
       (Omega.Nat.succ_mul y k) (Omega.Nat.div_lt_iff_lt_mul h)
   Omega.Nat.lt_succ_iff.symm.trans
     (productBound.trans (Omega.Nat.le_sub_one_iff_lt (Omega.Nat.add_pos_right (Nat.mul y k) h)).symm)
