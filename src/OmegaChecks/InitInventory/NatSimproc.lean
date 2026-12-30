@@ -1,8 +1,11 @@
 module
 public import Init.Data.Nat.Simproc
 public import OmegaChecks.InitPort.StrictReplay
+public import OmegaChecks.InitInventory.EqualityNormalization
 import all OmegaChecks.InitInventory.EqualityNormalization
+public import OmegaChecks.InitInventory.OrderedAlgebra
 import all OmegaChecks.InitInventory.OrderedAlgebra
+public import OmegaChecks.InitInventory.NatOffsetReflection
 import all OmegaChecks.InitInventory.NatOffsetReflection
 
 /-! Boolean forms and proposition equality boundaries for pinned natural-number offset rewrites. -/
