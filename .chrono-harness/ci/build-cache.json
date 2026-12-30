@@ -547,6 +547,26 @@
         "MISE_TRUSTED_CONFIG_PATHS"
       ],
       "result": "file-path"
+    },
+    "source.chrono-harness.ci.omega-library-check.sh": {
+      "kind": "file",
+      "path": ".chrono-harness/ci/omega-library-check.sh",
+      "presence": "present"
+    },
+    "source.chrono-harness.ci.omega-library-check-test.sh": {
+      "kind": "file",
+      "path": ".chrono-harness/ci/omega-library-check-test.sh",
+      "presence": "present"
+    },
+    "source.chrono-harness.ci.attempt-tools-test.sh": {
+      "kind": "file",
+      "path": ".chrono-harness/ci/attempt-tools-test.sh",
+      "presence": "present"
+    },
+    "source.github.actions.compiler-tools.attempt-tools.sh": {
+      "kind": "file",
+      "path": ".github/actions/compiler-tools/attempt-tools.sh",
+      "presence": "present"
     }
   },
   "artifacts": {
@@ -809,15 +829,19 @@
       ],
       "source_inputs": [
         "source.chrono-harness.check-installation.sh",
+        "source.chrono-harness.ci.attempt-tools-test.sh",
         "source.chrono-harness.ci.bootstrap.sh",
         "source.chrono-harness.ci.exec.sh",
         "source.chrono-harness.ci.host_adapters.rs",
         "source.chrono-harness.ci.launch-hosted.sh",
+        "source.chrono-harness.ci.omega-library-check-test.sh",
+        "source.chrono-harness.ci.omega-library-check.sh",
         "source.chrono-harness.ci.setup_sequence.rs",
         "source.chrono-harness.install-tools.sh",
         "source.chrono-harness.installer.fetch.sh",
         "source.config.mise.conf.d.chrono-harness.toml",
         "source.config.mise.conf.d.selected-chrono-harness.toml",
+        "source.github.actions.compiler-tools.attempt-tools.sh",
         "source.github.workflows.dependabot-auto-merge.yml",
         "source.github.workflows.file-checks.yml"
       ],
