@@ -32,6 +32,8 @@ Choose the import path for your environment.
 - **Ordinary Lean file.** Write `import OmegaInit.Prelude` and run `LEAN_PATH=.lake/init-port/hosted lean Example.lean`. The `hosted/` tree reuses the official root declarations while retaining the computational definitions of `Omega.Nat.div`, `Omega.Nat.mod` and `Omega.Nat.gcd`. Each native call has an individually checked equality certificate covering all inputs. The generator rechecks transitive dependencies and repeated proofs across modules in the host kernel.
 - **Repository seed build.** Use `mise exec -- cargo run --locked --manifest-path tools/audit/Cargo.toml -- strict-lake env lean Example.lean` for ordinary imports.
 
+In `hosted/`, write client statements using the ported types and type classes in the `Omega` namespace. For example, `Omega.Fin.val_lt_last` applies to `Omega.Fin` and proves the comparison expressed by `Omega.Nat.lt`. The map-iterator instance equality in `OmegaInit.Data.Iterators.Combinators.Monadic.FilterMap` uses `Omega.Monad` and `Omega.Std.Iterators.PostconditionT`. The corresponding public aliases in the root Lake package use the official Lean types.
+
 ## Select the build scope and inspect the output
 
 After the output directory, pass one or more official module names. Omit them to scan every `Init` module in the pinned toolchain, including those that need separate imports. For a full build, run `mise exec -- cargo run --locked --manifest-path tools/initport/Cargo.toml -- build .lake/init-port-all`.
