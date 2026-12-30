@@ -832,7 +832,7 @@ private def inventory (lib strictDir : System.FilePath) (visible strict full wit
   let mut nativeByModule := #[]
   let mut allNative := #[]
   if let some file := gaps then
-    file.putStrLn "module\tdeclaration\tkind\tunsafe\tpartial\tupstreamAxioms\timpliesAxiom\treductionWitness\tlogicalConsequence\tlogicalConsequenceWitness\trequiredBehavior\tabstractedDependency\truntimeConflictWitness\tequationOperand\toperandImpliesAxiom\toperandReductionWitness\tunchangedTypeAxioms\tunsafePackedObservation\tspecializedEndpointType\tunconditionalLogicalConsequence\tunconditionalLogicalConsequenceWitness\tstrictConstructorIff\tformationArgument\ttransportPathType\tpublicLiftCoherencePath\tpinnedLiftCoherenceRefuter\trepresentativeRefuter\trefinedQuotientConsequence\tpublicFlatOrderIndexImplies\tpublicEmptyReadMajor\toriginalTypeGap"
+    file.putStrLn "module\tdeclaration\tkind\tunsafe\tpartial\tupstreamAxioms\timpliesAxiom\treductionWitness\tlogicalConsequence\tlogicalConsequenceWitness\trequiredBehavior\tabstractedDependency\truntimeConflictWitness\tequationOperand\toperandImpliesAxiom\toperandReductionWitness\tunchangedTypeAxioms\tunsafePackedObservation\tspecializedEndpointType\tunconditionalLogicalConsequence\tunconditionalLogicalConsequenceWitness\tstrictConstructorIff\tformationArgument\ttransportPathType\tpublicLiftCoherencePath\tpinnedLiftCoherenceRefuter\trepresentativeRefuter\trefinedQuotientConsequence\tpublicFlatOrderIndexImplies\tpublicEmptyReadMajor\toriginalTypeGap\treductionRequiredBehavior"
   for owner in modules do
     let some idx := visible.getModuleIdx? owner | throwError "missing official module {owner}"
     let publicNames := visible.header.moduleData[idx]!.constNames.filter publicName
@@ -1000,6 +1000,8 @@ private def inventory (lib strictDir : System.FilePath) (visible strict full wit
         some "Observed different native results on equal nested lists packed as NonScalar by unsafeCast"
       else none
       let boundary := boundaries[(owner, name)]?
+      let reductionBehavior := boundary.bind fun (_, witness) =>
+        OmegaChecks.InitBoundaries.loopReductionBehavior? witness
       let selector := if boundary.isSome && OmegaChecks.InitBoundaries.OptionSelector.usesSelector owner name then
         some (``Option.choice).toString else none
       if boundary.isSome then certifiedSites := certifiedSites + 1
@@ -1099,7 +1101,8 @@ private def inventory (lib strictDir : System.FilePath) (visible strict full wit
             (additional.map Prod.fst).getD "", (additional.map (·.2.toString)).getD "", if constructorIff then "true" else "",
             formationArgument.getD "", transportPath.getD "", (publicLiftPath.map Name.toString).getD "", liftOperand.getD "", (refuter.map Name.toString).getD "",
             if refinedModel then "The pinned operations in the refined interpretation imply Not (type of Quot.sound.{1})" else "",
-            if flatOrderChoice then "Classical.choice" else "", if emptyRead then "False" else "", typeGap.getD ""]
+            if flatOrderChoice then "Classical.choice" else "", if emptyRead then "False" else "", typeGap.getD "",
+            reductionBehavior.getD ""]
       if info.isAxiom then
         directAxioms := directAxioms + 1
         axiomUnique := axiomUnique.insert name
@@ -1166,11 +1169,14 @@ private def inventory (lib strictDir : System.FilePath) (visible strict full wit
         | some (target, witness) => row.mergeObj <| Json.mkObj [
             ("unconditionalLogicalConsequence", toJson target), ("unconditionalLogicalConsequenceWitness", toJson witness.toString)]
         | none => row
-      rows := rows.push <| match consequence with
+      let reported := match consequence with
         | some (target, witness) => row.mergeObj <| Json.mkObj [
             ("logicalConsequence", toJson target), ("logicalConsequenceWitness", toJson witness.toString),
             ("requiredBehavior", toJson behavior)]
         | none => row
+      rows := rows.push <| match reductionBehavior with
+        | some premise => reported.setObjVal! "reductionRequiredBehavior" (toJson premise)
+        | none => reported
     allNative := allNative ++ moduleNative
     nativeByModule := nativeByModule.push (owner.toString, nativeSummary moduleNative)
   unless certifiedSites == boundaries.size do throwError "missing registered public definition site"

@@ -69,6 +69,7 @@ const FIELDS: &[&str] = &[
     "publicFlatOrderIndexImplies",
     "publicEmptyReadMajor",
     "safeCastRefuter",
+    "reductionRequiredBehavior",
 ];
 
 #[cfg(not(verus_keep_ghost))]
