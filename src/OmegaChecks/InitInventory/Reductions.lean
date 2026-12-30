@@ -142,12 +142,19 @@ def reductions : List (Name × Name × Name × Name) := [
   (OptionSelector.laws.map fun (owner, name, witness) => (owner, name, ``Classical.choice, witness)) ++
   (InternalOrder.implicationOrders.map fun (name, witness) => (`Init.Internal.Order.Basic, name, ``propext, witness))
 
+/-- The fixed-point premise of the two loop reductions to choice. -/
+public def loopReductionBehavior? (witness : Name) : Option String :=
+  if [``WhileChoice.choiceFromLoop, ``WhileChoice.choiceFromInstance].contains witness then
+    some "For every nonempty exception type, the loop result equals its parity flip on the pinned always-yielding action"
+  else none
+
 /-- Recheck the transitive kernel terms of each witness with all forbidden declarations absent.
 Include complete inductive families so that replay can regenerate their primitive rules. -/
 private def replayWitnesses (env : Environment) : IO Unit := do
   let official ← importModules #[{module := `Lean}] {} (level := .private)
   let roots := (reductions.map fun (_, _, _, witness) => witness) ++
-    [``MeasuredRecursion.goCongrOfRespectsCalls, ``MeasuredRecursion.fixEqOfRespectsCalls] ++
+    [``MeasuredRecursion.ofFuelCongruence, ``MeasuredRecursion.ofFixEquation,
+     ``MeasuredRecursion.goCongrOfRespectsCalls, ``MeasuredRecursion.fixEqOfRespectsCalls] ++
     ClassicalConsequences.witnesses.map Prod.snd ++
     [``ClassicalConsequences.ofTypeDecidableEq, ``ClassicalConsequences.oppositeEqualityTags,
      ``ClassicalConsequences.oppositeDecisionTags, ``ClassicalConsequences.noErasedInhabitedDecision,
