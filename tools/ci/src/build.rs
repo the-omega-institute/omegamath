@@ -18,7 +18,7 @@ use super::*;
 #[cfg(not(verus_keep_ghost))]
 use std::os::unix::fs::PermissionsExt;
 
-// verus-boundary 5cbed5483a64ea0ec830cd4df1b6c5a6b7c04bf46df5f442c782cf3fbb73bc2c Verifies the pinned elan download before extraction and runs the toolchain probes.
+// verus-boundary 38cdede9bf784aad48aff06bb07397aca42548b114a5fe94212691d07b6c2d79 Verifies the pinned elan download before extraction and runs the toolchain probes.
 #[cfg(not(verus_keep_ghost))]
 pub fn install(run: &mut Run<'_>, env: &Env, pin: &Path) -> Result<()> {
     let bin = Path::new(required(env, "HOME")?).join(".elan/bin");
@@ -67,15 +67,13 @@ pub fn install(run: &mut Run<'_>, env: &Env, pin: &Path) -> Result<()> {
     }
     let tools = fs::read_to_string(pin)?;
     let path = format!("{}:{}", bin.display(), required(env, "PATH")?);
-    for (tool, args) in [
-        ("elan", &["toolchain", "install", tools.trim()][..]),
-        ("lean", &["--version"]),
-        ("lake", &["--version"]),
+    let elan = bin.join("elan");
+    let toolchain = tools.trim();
+    for args in [
+        &["run", "--install", toolchain, "lean", "--version"][..],
+        &["run", toolchain, "lake", "--version"],
     ] {
-        show(
-            run,
-            Command::new(bin.join(tool)).env("PATH", &path).args(args),
-        )?;
+        show(run, Command::new(&elan).env("PATH", &path).args(args))?;
     }
     append(env, "GITHUB_PATH", &bin.to_string_lossy())
 }

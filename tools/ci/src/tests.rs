@@ -1269,8 +1269,23 @@ fn restored_mathlib_is_probed_before_the_exact_facet_check() {
 
 #[test]
 fn install_verifies_versions_and_leaves_path_untouched_on_failure() {
+    for restored in [false, true] {
+        check_install(restored);
+    }
+}
+
+#[cfg(test)]
+fn check_install(restored: bool) {
     let tmp = tempfile::tempdir().unwrap();
     let root = tmp.path().to_str().unwrap();
+    let bin = tmp.path().join(".elan/bin");
+    let elan = bin.join("elan");
+    if restored {
+        use std::os::unix::fs::PermissionsExt;
+        fs::create_dir_all(&bin).unwrap();
+        fs::write(&elan, "").unwrap();
+        fs::set_permissions(&elan, fs::Permissions::from_mode(0o755)).unwrap();
+    }
     let env = vars(&[
         ("HOME", root),
         ("RUNNER_TEMP", root),
@@ -1278,8 +1293,10 @@ fn install_verifies_versions_and_leaves_path_untouched_on_failure() {
         ("GITHUB_PATH", &format!("{root}/out")),
     ]);
     let pin = tmp.path().join("lean-toolchain");
-    fs::write(&pin, "leanprover/lean4:v4.35.0\n").unwrap();
-    for fail_at in [1, 2, 7, 8] {
+    let toolchain = "leanprover/lean4:v4.35.0";
+    fs::write(&pin, format!("{toolchain}\n")).unwrap();
+    let setup = if restored { 0 } else { 4 };
+    for fail_at in 1..=setup + 3 {
         let mut calls = vec![];
         let result = build::install(
             &mut |cmd, input| {
@@ -1299,26 +1316,31 @@ fn install_verifies_versions_and_leaves_path_untouched_on_failure() {
             &env,
             &pin,
         );
-        assert_eq!(&calls[0][..2], ["curl", "-fsSL"]);
-        assert!(calls[0][2].contains("elan/releases/download/v4.2.0/"));
-        if fail_at <= 7 {
+        if !restored {
+            assert_eq!(&calls[0][..2], ["curl", "-fsSL"]);
+            assert!(calls[0][2].contains("elan/releases/download/v4.2.0/"));
+        }
+        if calls.len() > setup {
+            assert_eq!(calls[setup][0], elan.to_str().unwrap());
+            assert_eq!(
+                &calls[setup][1..],
+                ["run", "--install", toolchain, "lean", "--version"]
+            );
+        }
+        if calls.len() > setup + 1 {
+            assert_eq!(calls[setup + 1][0], elan.to_str().unwrap());
+            assert_eq!(
+                &calls[setup + 1][1..],
+                ["run", toolchain, "lake", "--version"]
+            );
+        }
+        if fail_at <= setup + 2 {
             assert!(result.is_err());
             assert_eq!(calls.len(), fail_at);
             assert!(!Path::new(&env["GITHUB_PATH"]).exists());
         } else {
             result.unwrap();
-            assert_eq!(
-                &calls[4][1..],
-                ["toolchain", "install", "leanprover/lean4:v4.35.0"]
-            );
-            assert_eq!(
-                calls[5],
-                [format!("{root}/.elan/bin/lean"), "--version".into()]
-            );
-            assert_eq!(
-                calls[6],
-                [format!("{root}/.elan/bin/lake"), "--version".into()]
-            );
+            assert_eq!(calls.len(), setup + 2);
             assert_eq!(
                 fs::read_to_string(&env["GITHUB_PATH"]).unwrap(),
                 format!("{root}/.elan/bin\n")
