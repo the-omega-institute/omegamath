@@ -296,7 +296,7 @@ fn ci_selection_covers_public_comparison_and_non_lean_paths() {
             );
             Ok(ok("present"))
         };
-        let s = delta::select(&mut git, Some(BASE), path.as_bytes()).unwrap();
+        let s = delta::select(&mut git, Some(BASE), path.as_bytes(), false).unwrap();
         assert_eq!(
             [s.full, s.lean, s.public, s.ci_tests, s.cache_check].map(u8::from),
             expected.bytes().map(|b| b - b'0').collect::<Vec<_>>()[..],
@@ -309,13 +309,13 @@ fn ci_selection_covers_public_comparison_and_non_lean_paths() {
         );
     }
     for base in [None, Some(BASE)] {
-        let s = delta::select(&mut |_, _| Ok(ok("")), base, b"").unwrap();
+        let s = delta::select(&mut |_, _| Ok(ok("")), base, b"", false).unwrap();
         assert!(s.full && s.lean && s.public && s.ci_tests);
     }
 }
 
 #[test]
-fn version_changes_keep_the_public_check_and_scope_the_audit_on_work_branches() {
+fn package_version_changes_keep_the_public_check_and_scope_the_audit() {
     let tmp = tempfile::tempdir().unwrap();
     let event_file = tmp.path().join("event.json");
     let outputs = tmp.path().join("output");
@@ -357,7 +357,15 @@ fn version_changes_keep_the_public_check_and_scope_the_audit_on_work_branches() 
             &version,
             true,
             "lakefile.toml\0",
-            "lakefile.toml\0",
+            "",
+        ),
+        (
+            "push",
+            "refs/heads/dev",
+            &version,
+            true,
+            renamed.as_str(),
+            RENAMED,
         ),
         (
             "push",
@@ -365,7 +373,7 @@ fn version_changes_keep_the_public_check_and_scope_the_audit_on_work_branches() 
             &version,
             true,
             "lakefile.toml\0",
-            "lakefile.toml\0",
+            "",
         ),
         (
             "push",
@@ -376,8 +384,8 @@ fn version_changes_keep_the_public_check_and_scope_the_audit_on_work_branches() 
             "lakefile.toml\0",
         ),
         (
-            "pull_request",
-            "refs/pull/308/merge",
+            "push",
+            "refs/heads/main",
             &other_option,
             true,
             renamed.as_str(),
@@ -471,12 +479,15 @@ fn version_changes_keep_the_public_check_and_scope_the_audit_on_work_branches() 
             expected.as_bytes(),
             "{reference}"
         );
+        let lean = !expected.is_empty();
         assert_eq!(
             fs::read_to_string(&outputs).unwrap(),
-            "full=false\nlean=true\npublic=true\nci-tests=false\ncache-check=false\naudit-tests=true\ninitport-tests=true\n"
+            format!("full=false\nlean={lean}\npublic=true\nci-tests=false\ncache-check=false\naudit-tests={lean}\ninitport-tests={lean}\n"),
         );
-        let premerge = event == "pull_request" || reference == "refs/heads/feature/version";
-        assert_eq!(endpoint_reads, if premerge { 2 } else { 0 });
+        assert_eq!(
+            endpoint_reads,
+            if reference.starts_with("refs/tags/") { 0 } else { 2 }
+        );
     }
 }
 

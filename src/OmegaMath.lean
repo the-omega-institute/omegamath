@@ -26,6 +26,8 @@ public import OmegaMath.Algebra.ClosedWord.Feedback.Reconstruction
 public import OmegaMath.Algebra.ClosedWord.Feedback.Symmetry
 public import OmegaMath.Algebra.ClosedWord.Feedback.Tables
 public import OmegaMath.Algebra.ClosedWord.Feedback.Vertices
+public import OmegaMath.Algebra.ClosedWord.ProjectionQuotient
+public import OmegaMath.Algebra.ClosedWord.ResetAlgebra
 public import OmegaMath.Algebra.ClosedWord.StabilizerSubadditivity
 public import OmegaMath.Algebra.ClosedWord.Static
 public import OmegaMath.Algebra.ClosedWord.Symplectic
@@ -113,6 +115,7 @@ public import OmegaMath.Combinatorics.SevenInequalities.MinimalReadings
 public import OmegaMath.Combinatorics.SevenInequalities.Parity
 public import OmegaMath.Combinatorics.SquareMultiplicity
 public import OmegaMath.Combinatorics.StarForming
+public import OmegaMath.Combinatorics.TernaryTensorBridge
 public import OmegaMath.Combinatorics.TripleIncidence
 public import OmegaMath.Combinatorics.WeightedDigits
 public import OmegaMath.Computability.ArchiveClock

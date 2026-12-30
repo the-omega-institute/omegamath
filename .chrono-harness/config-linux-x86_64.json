@@ -617,6 +617,10 @@
         "id": "lean-audit",
         "consumer": "project:omega-audit",
         "inputs": [
+          "tool:sh",
+          "tool:git",
+          "tool:curl",
+          "environment:CHRONO_CHECK_SOURCE",
           "tool:lake",
           "tool:lean",
           "environment:PATH",
@@ -634,6 +638,14 @@
     ]
   },
   "tools": [
+    {
+      "id": "curl",
+      "program": "curl",
+      "resolution": "PATH-once",
+      "version_argv": [
+        "--version"
+      ]
+    },
     {
       "id": "git",
       "program": "git",
