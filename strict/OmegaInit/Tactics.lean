@@ -7,6 +7,7 @@ module
 prelude
 public import OmegaInit.Prelude
 public meta import OmegaInit.Notation
+import all OmegaInit.Notation
 public meta import OmegaInit.Prelude
 
 port_definition autoParam

@@ -33,6 +33,7 @@ pub(crate) struct Fixtures {
     examples: Vec<(String, String, Option<String>)>,
     named: String,
     visibility: String,
+    parser_clients: Vec<(String, Option<String>)>,
     surface: Vec<(String, Names, String, Option<String>)>,
     registration: String,
     syntax: String,
@@ -385,8 +386,18 @@ fn admission(ctx: &ContextData, official: &Environment, data: &Fixtures) -> Resu
 }
 
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary 1231f51649a2f3921d334c9c5672249fadf7df2daa1e9ed0d50ab2e441a2c00b Compile class metadata, alias and parser probes in temporary Lean environments.
+// verus-boundary 7b9dc7bcf1fa1b82def1257798806c4bcf8c1a50f8ea94a5c060a7a06037fc12 Check standalone parser clients against a strict library.
+fn parser_clients(env: &Environment, data: &Fixtures) -> Result<()> {
+    for (source, error) in &data.parser_clients {
+        check(env, source, error.as_deref())?;
+    }
+    Ok(())
+}
+
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary e9f096d4577c34c1d65267895e549d56f3115c30aa4bc77b60904642da01ed5e Compile class metadata, alias and parser probes in temporary Lean environments.
 fn surface(env: &Environment, official: &Environment, data: &Fixtures) -> Result<()> {
+    parser_clients(env, data)?;
     defeq_sites(official)?;
     for lake in [
         args!["lake"],
@@ -612,7 +623,7 @@ pub(crate) fn defeq_sites(env: &Environment) -> Result<()> {
 }
 
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary 5258e646ea926495e8d617c8b73cf7568534bdab00597496c61fb69f899e73d5 Run the InitPort builder and compile its strict and hosted clients.
+// verus-boundary 25d7e9031e40bf7010fa5b7fd8c18a9c17b46e9c4f5fec4e4746417f50629bba Run the InitPort builder and compile its strict and hosted clients.
 pub fn generated(env: &Environment) -> Result<()> {
     let data = fixtures()?;
     let temp = tempfile::tempdir()?;
@@ -625,7 +636,9 @@ pub fn generated(env: &Environment) -> Result<()> {
         "Init.Data.List.TakeDrop",
         "Init.Data.Array.Extract",
         "Init.System.IOError",
-        "Init.Data.Nat.Coprime"
+        "Init.Data.Nat.Coprime",
+        "Init.Grind.Annotated",
+        "Init.Internal.Order.Tactic"
     ]
     .into_iter()
     .collect();
@@ -698,6 +711,7 @@ pub fn generated(env: &Environment) -> Result<()> {
         None,
     )?;
     profile.insert("LEAN_PATH".into(), text(port.join("lib")));
+    parser_clients(&profile, &data)?;
     for source in [&data.quotient, &data.addition, &data.reverse] {
         check(&profile, source, None)?;
     }
