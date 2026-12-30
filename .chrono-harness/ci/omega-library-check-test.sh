@@ -9,7 +9,7 @@ work=$(cd "$work" && pwd -P)
 # The actual adapter sees only this Lake executable.
 cat > "$work/bin/lake" <<'MOCK'
 #!/bin/sh
-printf '%s|%s|%s|' "$(pwd -P)" "${LEAN_PATH-unset}" "${LEAN_SRC_PATH-unset}" >> "$calls"
+printf '%s|%s|%s|%s|' "$(pwd -P)" "${LEAN_PATH-unset}" "${LEAN_SRC_PATH-unset}" "${CARGO_TARGET_DIR-unset}" >> "$calls"
 printf '%s ' "$@" >> "$calls"
 printf '\n' >> "$calls"
 case "$1" in
@@ -21,14 +21,14 @@ esac
 MOCK
 chmod +x "$work/bin/lake"
 cd "$work"
-export PATH="$work/bin:$PATH" LEAN_PATH=outer-lean LEAN_SRC_PATH=outer-src
+export PATH="$work/bin:$PATH" LEAN_PATH=outer-lean LEAN_SRC_PATH=outer-src CARGO_TARGET_DIR=outer-cargo
 export calls="$work/calls" probe_exit=0 get_exit=0 test_exit=0
 
 set -- Mathlib.Data.Nat.Choose.Basic Mathlib.Order.RelClasses \
     Mathlib.Data.Nat.Fib.Basic Mathlib.Data.Nat.Prime.Defs \
     Mathlib.Logic.Function.Basic Mathlib.Logic.Function.Defs
-test_call="$work|outer-lean|outer-src|test -- OmegaInit OmegaMathlib OmegaMath "
-reference="$work/checks/mathlib|unset|unset|"
+test_call="$work|outer-lean|outer-src|$work/tools/audit/target|test -- OmegaInit OmegaMathlib OmegaMath "
+reference="$work/checks/mathlib|unset|unset|outer-cargo|"
 probe_call="${reference}--no-cache --no-build build"
 for module do probe_call="$probe_call @mathlib/+$module:olean"; done
 probe_call="$probe_call "
