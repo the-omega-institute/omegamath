@@ -1,4 +1,4 @@
-name: OmegaMath v0.6.0 standalone ARM consumers
+name: OmegaMath v0.7.0-rc.1 standalone ARM consumers
 
 on:
   push:
@@ -36,12 +36,12 @@ jobs:
           auto-config: 'false'
           use-github-cache: 'false'
           use-mathlib-cache: 'false'
-      - name: Install the pinned archive and run both consumers and the native planner
+      - name: Install the pinned archive and run five consumers and the native planner
         shell: sh
         env:
           PLATFORM: ${{ matrix.platform }}
-          OMEGAMATH_SOURCE: 758e260a3da2d90f69f1bc6e34011d2efef89aff
-          OMEGAMATH_ARCHIVE_SHA256: 13f985a2b6c8e141cd11f022758030631738d99d65c2e1c144a493bdc892db9c
+          OMEGAMATH_SOURCE: cf0313e477798e634f23ad4e76c94fd3972bc9c5
+          OMEGAMATH_ARCHIVE_SHA256: 637a1c111300937f780c634c8d52276264ebe84b3dfb83c968e9b5899bab276e
         run: |
           set -eu
           unset LEAN_PATH LEAN_SRC_PATH
@@ -49,6 +49,8 @@ jobs:
           test "$(uname -s)-$(uname -m)" = "$PLATFORM"
           consumer=$(mktemp -d "$RUNNER_TEMP/consumer.XXXXXX")
           cp lean-toolchain checks/issue-249/Home.lean checks/issue-249/Umbrella.lean \
+            checks/issue-249/ListSlots-A.lean checks/issue-249/ListSlots-B.lean \
+            checks/issue-249/ListSlots-NamedMask.lean \
             checks/issue-249/lakefile.toml "$consumer/"
           cd "$consumer"
           test "$(cat lean-toolchain)" = leanprover/lean4:v4.35.0
@@ -66,7 +68,7 @@ jobs:
           jq -e '.packages == []' "$pkg/lake-manifest.json"
 
           archive=omegamath-aarch64-unknown-linux-gnu.tar.gz
-          url=https://github.com/the-omega-institute/omegamath/releases/download/v0.6.0
+          url=https://github.com/the-omega-institute/omegamath/releases/download/v0.7.0-rc.1
           curl -fsSL "$url/$archive" -o "$archive"
           shasum -a 256 "$archive" > received.sha256
           cat received.sha256
@@ -103,10 +105,33 @@ jobs:
 
           path=$(lake env printenv LEAN_PATH)
           printf 'LEAN_PATH=%s\n' "$path"
-          cat Home.lean
-          lake env lean Home.lean
-          cat Umbrella.lean
-          lake env lean Umbrella.lean
-          "$planner" "$path" OmegaMath.Data.Nat > plan.json
+          first=0
+          for client in Home.lean Umbrella.lean ListSlots-A.lean ListSlots-B.lean ListSlots-NamedMask.lean; do
+            printf 'Running %s\n' "$client"
+            cat "$client"
+            rc=0
+            case "$client" in
+              Home.lean|Umbrella.lean) lake env lean "$client" || rc=$? ;;
+              ListSlots-*) lake env lean -j1 --stdin < "$client" || rc=$? ;;
+            esac
+            printf '%s exit=%s\n' "$client" "$rc"
+            if [ "$first" -eq 0 ]; then first=$rc; fi
+          done
+
+          rc=0
+          "$planner" "$path" OmegaMath.Data.Nat > plan.json || rc=$?
+          printf 'omegaBackendPlan exit=%s\n' "$rc"
           cat plan.json
-          jq -e '. == {"declarations":[],"mathlibOnly":{}}' plan.json
+          if [ "$rc" -eq 0 ]; then
+            jq -e '. == {"declarations":[],"mathlibOnly":{}}' plan.json || rc=$?
+            printf 'plan.json comparison exit=%s\n' "$rc"
+          fi
+          if [ "$first" -eq 0 ]; then first=$rc; fi
+
+          find "$build/lib/lean" -name '*.olean' -newer after-unpack -print > rewritten-final.txt
+          cat rewritten-final.txt
+          rc=0
+          test ! -s rewritten-final.txt || rc=$?
+          printf 'Final zero-rebuild check exit=%s\n' "$rc"
+          if [ "$first" -eq 0 ]; then first=$rc; fi
+          exit "$first"

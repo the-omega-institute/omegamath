@@ -746,6 +746,18 @@
         },
         {
           "kind": "runtime-input",
+          "to": "file:checks/issue-249/ListSlots-A.lean"
+        },
+        {
+          "kind": "runtime-input",
+          "to": "file:checks/issue-249/ListSlots-B.lean"
+        },
+        {
+          "kind": "runtime-input",
+          "to": "file:checks/issue-249/ListSlots-NamedMask.lean"
+        },
+        {
+          "kind": "runtime-input",
           "to": "file:checks/issue-249/Umbrella.lean"
         },
         {
@@ -884,6 +896,39 @@
     },
     {
       "path": "checks/issue-249/Home.lean",
+      "owner": "host",
+      "surface": "product",
+      "cost": "unmeasured",
+      "edges": [],
+      "verification": {
+        "role": "data",
+        "roots": []
+      }
+    },
+    {
+      "path": "checks/issue-249/ListSlots-A.lean",
+      "owner": "host",
+      "surface": "product",
+      "cost": "unmeasured",
+      "edges": [],
+      "verification": {
+        "role": "data",
+        "roots": []
+      }
+    },
+    {
+      "path": "checks/issue-249/ListSlots-B.lean",
+      "owner": "host",
+      "surface": "product",
+      "cost": "unmeasured",
+      "edges": [],
+      "verification": {
+        "role": "data",
+        "roots": []
+      }
+    },
+    {
+      "path": "checks/issue-249/ListSlots-NamedMask.lean",
       "owner": "host",
       "surface": "product",
       "cost": "unmeasured",

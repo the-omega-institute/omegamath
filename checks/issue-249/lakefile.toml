@@ -3,4 +3,4 @@ name = "consumer"
 [[require]]
 name = "omegamath"
 git = "https://github.com/the-omega-institute/omegamath"
-rev = "758e260a3da2d90f69f1bc6e34011d2efef89aff"
+rev = "cf0313e477798e634f23ad4e76c94fd3972bc9c5"
