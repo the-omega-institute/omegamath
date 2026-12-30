@@ -42,7 +42,7 @@ public def Internal.fillSlotsImpl (mask : List Bool) : List α → List α → L
 
 /-- Consume one entry from the indicated ordered list at each slot. -/
 @[implemented_by Internal.fillSlotsImpl]
-noncomputable def fillSlots : List Bool → List α → List α → List α
+noncomputable def fillSlots : (mask : List Bool) → List α → List α → List α
   | .cons .true mask, .cons x core, free => .cons x (fillSlots mask core free)
   | .cons .false mask, core, .cons x free => .cons x (fillSlots mask core free)
   | _, _, _ => .nil
