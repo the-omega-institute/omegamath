@@ -44,14 +44,16 @@
       "actions": {
         "audit": {
           "operation": "test.omega-library",
-          "tool": "lake",
+          "tool": "sh",
           "argv": [
-            "lake",
-            "test",
-            "--",
-            "OmegaInit",
-            "OmegaMathlib",
-            "OmegaMath"
+            "sh",
+            ".chrono-harness/ci/omega-library-check.sh",
+            "Mathlib.Data.Nat.Choose.Basic",
+            "Mathlib.Order.RelClasses",
+            "Mathlib.Data.Nat.Fib.Basic",
+            "Mathlib.Data.Nat.Prime.Defs",
+            "Mathlib.Logic.Function.Basic",
+            "Mathlib.Logic.Function.Defs"
           ]
         }
       }
@@ -338,6 +340,14 @@
           "argv": [
             "rust-contracts",
             ".chrono-harness/config.json"
+          ]
+        },
+        "comparison-cache": {
+          "operation": "test.comparison-cache",
+          "tool": "sh",
+          "argv": [
+            "sh",
+            ".chrono-harness/ci/omega-library-check-test.sh"
           ]
         },
         "native": {

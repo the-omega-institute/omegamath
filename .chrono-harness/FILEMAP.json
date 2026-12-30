@@ -232,6 +232,52 @@
       }
     },
     {
+      "path": ".chrono-harness/ci/omega-library-check.sh",
+      "owner": "omega-audit",
+      "surface": "test",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "test-execution",
+          "to": "test:omega-audit"
+        },
+        {
+          "kind": "test-execution",
+          "to": "test:host-installation"
+        }
+      ],
+      "verification": {
+        "role": "program",
+        "roots": [
+          {
+            "path": ".chrono-harness/ci/omega-library-check-test.sh",
+            "operation": "test.comparison-cache"
+          }
+        ]
+      }
+    },
+    {
+      "path": ".chrono-harness/ci/omega-library-check-test.sh",
+      "owner": "host-installation",
+      "surface": "test",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "test-execution",
+          "to": "test:host-installation"
+        }
+      ],
+      "verification": {
+        "role": "program",
+        "roots": [
+          {
+            "path": ".chrono-harness/ci/omega-library-check-test.sh",
+            "operation": "test.comparison-cache"
+          }
+        ]
+      }
+    },
+    {
       "path": ".chrono-harness/ci/launch-hosted.sh",
       "owner": "host",
       "surface": "product",
@@ -43330,6 +43376,7 @@
     "test:host-installation": {
       "operations": [
         "verify.host-installation",
+        "test.comparison-cache",
         "validate.rust-contracts",
         "verify.host-adapters",
         "test.host-adapters"
@@ -44236,6 +44283,26 @@
           },
           {
             "kind": "runtime-input",
+            "from": "tool:sh",
+            "to": "project:omega-audit"
+          },
+          {
+            "kind": "runtime-input",
+            "from": "tool:git",
+            "to": "project:omega-audit"
+          },
+          {
+            "kind": "runtime-input",
+            "from": "tool:curl",
+            "to": "project:omega-audit"
+          },
+          {
+            "kind": "runtime-input",
+            "from": "environment:CHRONO_CHECK_SOURCE",
+            "to": "project:omega-audit"
+          },
+          {
+            "kind": "runtime-input",
             "from": "tool:lean",
             "to": "project:omega-audit"
           },
@@ -45112,6 +45179,26 @@
           {
             "kind": "runtime-input",
             "from": "tool:lake",
+            "to": "project:omega-audit"
+          },
+          {
+            "kind": "runtime-input",
+            "from": "tool:sh",
+            "to": "project:omega-audit"
+          },
+          {
+            "kind": "runtime-input",
+            "from": "tool:git",
+            "to": "project:omega-audit"
+          },
+          {
+            "kind": "runtime-input",
+            "from": "tool:curl",
+            "to": "project:omega-audit"
+          },
+          {
+            "kind": "runtime-input",
+            "from": "environment:CHRONO_CHECK_SOURCE",
             "to": "project:omega-audit"
           },
           {
