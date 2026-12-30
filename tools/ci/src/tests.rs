@@ -1668,6 +1668,128 @@ fn only_full_dev_stages_and_actions_restores_compiler_outputs() -> Result<()> {
 }
 
 #[test]
+fn actions_restores_only_lake_outputs_when_cargo_sources_change() -> Result<()> {
+    let tmp = tempfile::tempdir()?;
+    let mut env = snapshot_env(tmp.path());
+    let zip = tmp.path().join(snapshot::ARCHIVE);
+    let key = |env: &Env, lean_mode: &str, cargo_blob: &str| -> Result<String> {
+        fs::write(&env["GITHUB_OUTPUT"], "")?;
+        snapshot::build_key(
+            &mut |cmd, _| {
+                assert_eq!(args(cmd)[3], "HEAD");
+                Ok(ok(format!(
+                    "{lean_mode} blob {SHA}\tlean-toolchain\0\
+                     100644 blob {cargo_blob}\ttools/initport/src/build.rs\0"
+                )))
+            },
+            env,
+        )?;
+        let output = fs::read_to_string(&env["GITHUB_OUTPUT"])?;
+        Ok(output
+            .lines()
+            .next()
+            .unwrap()
+            .strip_prefix("key=")
+            .unwrap()
+            .to_owned())
+    };
+    let old_key = key(&env, "100644", SHA)?;
+    let current_key = key(&env, "100644", HEAD)?;
+    assert_ne!(old_key, current_key);
+    env.insert("OMEGA_FIND_LEGACY".into(), "true".into());
+    fs::write(&env["GITHUB_OUTPUT"], "")?;
+    let legacy = format!("omega-ci-{old_key}-{SHA}-1-2");
+    snapshot::build_key(
+        &mut |cmd, _| {
+            let a = args(cmd);
+            if a[0] == "gh" {
+                assert!(a[2].contains("actions/caches?ref=refs%2Fheads%2Fdev"));
+                assert_eq!(&a[3..], ["--paginate", "--slurp"]);
+                return Ok(ok(json!([{"actions_caches":[
+                    {"key":"omega-ci-v2-irrelevant"},
+                    {"key":format!("omega-ci-{current_key}-{SHA}-1-1")},
+                    {"key":legacy}
+                ]}])
+                .to_string()));
+            }
+            let cargo_blob = match a[3].as_str() {
+                "HEAD" => HEAD,
+                SHA => SHA,
+                _ => panic!("unexpected build input: {a:?}"),
+            };
+            Ok(ok(format!(
+                "100644 blob {SHA}\tlean-toolchain\0\
+                 100644 blob {cargo_blob}\ttools/initport/src/build.rs\0"
+            )))
+        },
+        &env,
+    )?;
+    let output = fs::read_to_string(&env["GITHUB_OUTPUT"])?;
+    assert!(output.ends_with(&format!("legacy-key={legacy}\n")));
+    env.remove("OMEGA_FIND_LEGACY");
+    env.insert("OMEGA_BUILD_KEY".into(), old_key);
+    let root = tmp.path().join("producer");
+    for name in [
+        ".lake/build/lib/lean/A.olean",
+        "checks/mathlib/.lake/build/bin/omegaAudit",
+        "tools/ci/target/debug/omega-ci",
+    ] {
+        let file = root.join(name);
+        fs::create_dir_all(file.parent().unwrap())?;
+        fs::write(&file, name)?;
+    }
+    fs::write(&env["GITHUB_OUTPUT"], "")?;
+    snapshot::pack(&root, &zip, &env)?;
+    let output = fs::read_to_string(&env["GITHUB_OUTPUT"])?;
+    let artifact = output.trim().strip_prefix("artifact=").unwrap();
+
+    for (lean_mode, hit) in [("100644", true), ("100755", false)] {
+        let candidate = key(&env, lean_mode, HEAD)?;
+        assert_eq!(candidate == current_key, hit);
+        env.insert("OMEGA_BUILD_KEY".into(), candidate);
+        let dest = tempfile::tempdir()?;
+        snapshot::restore(
+            &mut |cmd, input| {
+                assert!(input.is_empty());
+                let a = args(cmd);
+                if a[0] == "git" {
+                    let (mode, cargo_blob) = match a[3].as_str() {
+                        SHA => ("100644", SHA),
+                        "HEAD" => (lean_mode, HEAD),
+                        _ => panic!("unexpected build input: {a:?}"),
+                    };
+                    return Ok(ok(format!(
+                        "{mode} blob {SHA}\tlean-toolchain\0\
+                         100644 blob {cargo_blob}\ttools/initport/src/build.rs\0"
+                    )));
+                }
+                if a[2].contains("/releases?") {
+                    return Ok(ok("[[]]"));
+                }
+                Ok(snapshot_actions(&a, artifact))
+            },
+            &env,
+            dest.path(),
+        )?;
+        let result = fs::read_to_string(&env["GITHUB_OUTPUT"])?;
+        let source = if hit { "ActionsLean" } else { "cold" };
+        assert!(result.ends_with(&format!("source={source}\n")));
+        assert_eq!(
+            dest.path().join(".lake/build/lib/lean/A.olean").is_file(),
+            hit
+        );
+        assert_eq!(
+            dest.path()
+                .join("checks/mathlib/.lake/build/bin/omegaAudit")
+                .is_file(),
+            hit
+        );
+        assert!(!dest.path().join("tools/ci/target").exists());
+    }
+    Ok(())
+}
+
+#[test]
 fn release_fallback_is_pinned_and_rejects_inconsistent_or_missing_assets() -> Result<()> {
     for scenario in [
         "missing cache",
