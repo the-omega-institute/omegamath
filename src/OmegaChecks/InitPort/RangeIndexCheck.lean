@@ -56,7 +56,9 @@ public def main (args : List String) : IO Unit := do
     (``Lean.Omega.Constraint.combine_sat, ``ConstraintReflection.AndReflection,
     ``ConstraintReflection.equivalence) :: (BooleanReflection.bitReadEquivalences ++ FiniteSequence.equivalences ++
       MonadicCollectionEquations.comparisons ++
-      RangeIndex.equivalences ++ TransformerLaws.ReturnImage.equivalences ++ IntegerCancellation.equivalences ++
+      RangeIndex.basicComparisons ++ NaturalBasic.equivalences ++
+      NaturalBasic.pinnedEquivalences ++ RangeIndex.equivalences ++
+      TransformerLaws.ReturnImage.equivalences ++ IntegerCancellation.equivalences ++
       WeakRingOrder.stabilityEquivalences ++ NatOffsetReflection.equivalences ++ VectorCount.equivalences)
   let entries := laws.filter fun (name, _, _) =>
     owners.any fun owner => source.getModuleIdxFor? name == source.getModuleIdx? owner
@@ -75,7 +77,8 @@ public def main (args : List String) : IO Unit := do
     let levels := proof.levelParams.map Level.param
     let original := src.type.instantiateLevelParams src.levelParams levels
     -- A comparison between two unported laws uses the second law's proposition.
-    let rhs ← if MonadicCollectionEquations.comparisons.lookup name == some (condition, witness) then do
+    let rhs ← if (MonadicCollectionEquations.comparisons ++ NaturalBasic.pinnedEquivalences).lookup name ==
+        some (condition, witness) then do
       let some target := source.find? condition | throw <| IO.userError s!"missing pinned law {condition}"
       unless target.isTheorem && target.levelParams.length == levels.length &&
           source.getModuleIdxFor? condition == some ownerIdx do

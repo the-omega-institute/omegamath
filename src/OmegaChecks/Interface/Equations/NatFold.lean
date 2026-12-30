@@ -5,6 +5,7 @@ public import OmegaChecks.InitPort.Alternatives.Fin
 import all OmegaChecks.InitPort.Alternatives.Fin
 import all OmegaChecks.InitPort.Alternatives.NatFold
 import all Init.Data.Nat.Basic
+import OmegaChecks.InitInventory.EqualityNormalization
 
 namespace OmegaChecks.Interface.Equations
 
@@ -28,7 +29,7 @@ public theorem Nat.recCompiled {motive : Nat → Sort u} (zero : motive 0)
 
 public theorem Nat.repeatTR {α : Type u} (f : α → α) (n : Nat) (x : α) :
     OmegaChecks.InitPort.Alternatives.Nat.repeatTR f n x = _root_.Nat.repeatTR f n x :=
-  congrArg (fun k => @k α f n x) _root_.Nat.repeat_eq_repeatTR
+  OmegaChecks.InitBoundaries.NaturalBasic.repeatPointwise f n x
 
 public theorem Nat.fold {α : Type u} (n : Nat) (f : (i : Nat) → i < n → α → α) (x : α) :
     _root_.Nat.foldTR n f x = _root_.Nat.fold n f x :=

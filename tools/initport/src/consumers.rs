@@ -450,7 +450,7 @@ pub fn certificates(product: &Path, rows: &[Value], kind: &str) -> Result<Vec<Ve
 }
 
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary c173b6fd093178d2c52d479c7b7a2b14002b9fd5fa1b40f0add1d9063c8d3c5d Run strict Lean clients and import their proof witnesses
+// verus-boundary 6c3402b33ec865d6ad56c64222f5693b4028100f2f33fb53a42268126715b749 Run strict Lean clients and import their proof witnesses
 pub fn strict(
     lib: &Path,
     stage: &Path,
@@ -514,6 +514,7 @@ pub fn strict(
         }
     }
     let range = [
+        "Init.Data.Nat.Basic",
         "Init.Data.Range.Polymorphic.NatLemmas",
         "Init.Data.Range.Polymorphic.IntLemmas",
         "Init.Omega.Constraint",
