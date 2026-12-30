@@ -1,4 +1,22 @@
 #!/bin/sh
+if [ "$#" -lt 2 ]; then
+    printf '%s\n' 'Expected the registered base and candidate.' >&2
+    exit 2
+fi
+base=$1
+candidate=$2
+shift 2
+
+if scope=$(CARGO_TARGET_DIR="$PWD/tools/ci/target" cargo run --quiet --locked \
+    --manifest-path tools/ci/Cargo.toml -- library-scope "$base" "$candidate"); then
+    if [ "$scope" = package-version-only ]; then
+        printf '%s\n' 'Only the package version changed; no affected strict library checks.'
+        exit 0
+    fi
+else
+    printf '%s\n' 'Cannot establish version-only scope; checking the registered library roots.' >&2
+fi
+
 probe_comparison() {
     module_count=$#
     for module do

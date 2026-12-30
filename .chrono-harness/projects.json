@@ -48,6 +48,8 @@
           "argv": [
             "sh",
             ".chrono-harness/ci/omega-library-check.sh",
+            "{base}",
+            "{candidate}",
             "Mathlib.Data.Nat.Choose.Basic",
             "Mathlib.Order.RelClasses",
             "Mathlib.Data.Nat.Fib.Basic",
