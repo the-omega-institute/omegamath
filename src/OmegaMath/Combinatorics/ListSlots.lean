@@ -22,7 +22,6 @@ set_option autoImplicit false
 set_option relaxedAutoImplicit false
 
 noncomputable section
-@[expose] public section
 
 namespace Omega.ListSlots
 open Omega
@@ -30,8 +29,8 @@ open Omega
 universe u
 variable {α : Type u}
 
--- The list fold executes without a partial recursive worker.
-private def fillSlotsImpl (mask : List Bool) : List α → List α → List α :=
+-- The compiler uses this implementation from importing modules.
+public def Internal.fillSlotsImpl (mask : List Bool) : List α → List α → List α :=
   List.foldr (fun bit (later : List α → List α → List α) core free =>
     Bool.casesOn (motive := fun _ => List α) bit
       (List.casesOn (motive := fun _ => List α) free .nil
@@ -39,8 +38,10 @@ private def fillSlotsImpl (mask : List Bool) : List α → List α → List α :
       (List.casesOn (motive := fun _ => List α) core .nil
         (fun x xs => .cons x (later xs free)))) (fun _ _ => .nil) mask
 
+@[expose] public section
+
 /-- Consume one entry from the indicated ordered list at each slot. -/
-@[implemented_by fillSlotsImpl]
+@[implemented_by Internal.fillSlotsImpl]
 noncomputable def fillSlots : List Bool → List α → List α → List α
   | .cons .true mask, .cons x core, free => .cons x (fillSlots mask core free)
   | .cons .false mask, core, .cons x free => .cons x (fillSlots mask core free)
@@ -48,9 +49,9 @@ noncomputable def fillSlots : List Bool → List α → List α → List α
 
 -- The two definitions also agree when a requested list runs out or has unused entries.
 private theorem fillSlots_eq_impl (mask : List Bool) (core free : List α) :
-    Eq (fillSlots mask core free) (fillSlotsImpl mask core free) :=
+    Eq (fillSlots mask core free) (Internal.fillSlotsImpl mask core free) :=
   let agree := fun (m : List Bool) (c f : List α) =>
-    Eq (fillSlots m c f) (fillSlotsImpl m c f)
+    Eq (fillSlots m c f) (Internal.fillSlotsImpl m c f)
   let law := fun m => ∀ c f, agree m c f
   List.rec (motive := law) (fun _ _ => rfl)
     (fun bit ms ih => Bool.rec (motive := fun b => law (.cons b ms))
@@ -178,5 +179,7 @@ theorem partition_weight (marked : α → Bool) (weight : α → Nat) (xs : List
 theorem marked_slot_count (marked : α → Bool) (xs : List α) :
     Eq ((xs.map marked).countP id) (xs.filter marked).length :=
   List.countP_map.trans List.countP_eq_length_filter
+
+end
 
 end Omega.ListSlots
