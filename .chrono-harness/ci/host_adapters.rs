@@ -79,6 +79,18 @@ pub fn deployed_launchers() -> (sources: [&'static str; 3]) {
     [include_str!("launch-hosted.sh"), include_str!("../installer/fetch.sh"), include_str!("exec.sh")]
 }
 
+pub fn comparison_scripts() -> (sources: [&'static str; 2]) {
+    [include_str!("omega-library-check.sh"), include_str!("omega-library-check-test.sh")]
+}
+
+pub fn comparison_scripts_match(adapter: &str, mock: &str) -> (accepted: bool)
+    ensures accepted == (adapter@ == "b8703f2e9055533a47c90648ca8654e11d513d7ca83c85d98bb437cb3b8d6254"@
+        && mock@ == "4ef66f39b4ae4e8aa3d1a8351e397f951082a8818ecef87a1d366619838c1047"@),
+{
+    adapter == "b8703f2e9055533a47c90648ca8654e11d513d7ca83c85d98bb437cb3b8d6254"
+        && mock == "4ef66f39b4ae4e8aa3d1a8351e397f951082a8818ecef87a1d366619838c1047"
+}
+
 pub fn launchers_match(host: &String, fetch: &String, forward: &String) -> (accepted: bool)
     ensures accepted == (host@ == "d2c805e2210547fc11aabdfa458292867ff2fdeae59185841576fbfcd25a4c76"@
         && fetch@ == "85a1ffdd09d1ee4bc069af0311ea6e4821f1993f27b92cc41ff9f0b3b6cec100"@
@@ -107,6 +119,14 @@ mod native {
         let [host, fetch, forward] = deployed_launchers().map(|s| format!("{:x}", Sha256::digest(s.as_bytes())));
         assert!(launchers_match(&host, &fetch, &forward));
         assert!(!launchers_match(&host, &forward, &fetch));
+    }
+
+    #[test]
+    fn comparison_adapter_and_its_mock_match_the_registered_inputs() {
+        use sha2::{Digest, Sha256};
+        let [adapter, mock] = comparison_scripts().map(|s| format!("{:x}", Sha256::digest(s.as_bytes())));
+        assert!(comparison_scripts_match(&adapter, &mock));
+        assert!(!comparison_scripts_match(&mock, &adapter));
     }
 
     #[test]
