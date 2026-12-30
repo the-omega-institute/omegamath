@@ -48,6 +48,23 @@ jobs:
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
+      - &restore_x64_rust
+        name: Restore the pinned x64 Rust toolchain
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        continue-on-error: true
+        with:
+          path: |
+            ~/.rustup/toolchains/${{ env.RUSTUP_TOOLCHAIN }}-x86_64-unknown-linux-gnu
+            ~/.rustup/update-hashes/${{ env.RUSTUP_TOOLCHAIN }}-x86_64-unknown-linux-gnu
+          key: omega-rust-${{ runner.os }}-${{ runner.arch }}-${{ env.RUSTUP_TOOLCHAIN }}-minimal
+      - &restore_crates
+        name: Restore locked Cargo downloads
+        id: cargo_cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        continue-on-error: true
+        with:
+          path: ~/.cargo/registry/cache
+          key: omega-crates-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('tools/ci/Cargo.lock', 'tools/audit/Cargo.lock', 'tools/initport/Cargo.lock') }}
       - name: Install the pinned Rust toolchain
         run: rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal --no-self-update
       - name: Verify the independent CI attempt
@@ -60,6 +77,8 @@ jobs:
     if: inputs.candidate == ''
     needs: gate
     runs-on: ubuntu-24.04-arm
+    env:
+      RELEASE_CACHE_WRITER: ${{ github.repository == 'the-omega-institute/omegamath' && github.ref == 'refs/heads/dev' && github.ref_protected }}
     permissions:
       contents: read
     steps:
@@ -67,13 +86,27 @@ jobs:
         with:
           ref: ${{ inputs.source }}
           persist-credentials: false
+      - name: Restore the pinned ARM64 Rust toolchain
+        id: rust_cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        continue-on-error: true
+        with:
+          path: |
+            ~/.rustup/toolchains/${{ env.RUSTUP_TOOLCHAIN }}-aarch64-unknown-linux-gnu
+            ~/.rustup/update-hashes/${{ env.RUSTUP_TOOLCHAIN }}-aarch64-unknown-linux-gnu
+          key: omega-rust-${{ runner.os }}-${{ runner.arch }}-${{ env.RUSTUP_TOOLCHAIN }}-minimal
+      - *restore_crates
       - name: Install the pinned Rust toolchain
         run: rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal --no-self-update
-      - uses: leanprover/lean-action@ba3fdfe5c4476c925da13bf11a005ddb47e47aee # v1
+      - name: Restore the pinned ARM64 elan and Lean toolchain
+        id: elan_cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        continue-on-error: true
         with:
-          auto-config: 'false'
-          use-github-cache: 'false'
-          use-mathlib-cache: 'false'
+          path: ~/.elan
+          key: omega-elan-${{ runner.os }}-${{ runner.arch }}-4.2.0-${{ hashFiles('lean-toolchain') }}
+      - name: Prepare the pinned ARM64 Lean toolchain
+        run: cargo run --locked --manifest-path tools/ci/Cargo.toml -- install-lean
       - name: Build, pack and verify the Lake archive offline
         run: cargo run --locked --manifest-path tools/ci/Cargo.toml -- build "$RUNNER_TEMP/release"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -83,6 +116,35 @@ jobs:
           if-no-files-found: error
           compression-level: 0
           retention-days: 7
+      - name: Save the ARM64 Rust toolchain on protected dev
+        if: >-
+          env.RELEASE_CACHE_WRITER == 'true' &&
+          steps.rust_cache.outcome == 'success' && steps.rust_cache.outputs.cache-hit != 'true'
+        continue-on-error: true
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.rustup/toolchains/${{ env.RUSTUP_TOOLCHAIN }}-aarch64-unknown-linux-gnu
+            ~/.rustup/update-hashes/${{ env.RUSTUP_TOOLCHAIN }}-aarch64-unknown-linux-gnu
+          key: ${{ steps.rust_cache.outputs.cache-primary-key }}
+      - name: Save the locked ARM64 Cargo downloads on protected dev
+        if: >-
+          env.RELEASE_CACHE_WRITER == 'true' &&
+          steps.cargo_cache.outcome == 'success' && steps.cargo_cache.outputs.cache-hit != 'true'
+        continue-on-error: true
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cargo/registry/cache
+          key: ${{ steps.cargo_cache.outputs.cache-primary-key }}
+      - name: Save the ARM64 elan and Lean toolchain on protected dev
+        if: >-
+          env.RELEASE_CACHE_WRITER == 'true' &&
+          steps.elan_cache.outcome == 'success' && steps.elan_cache.outputs.cache-hit != 'true'
+        continue-on-error: true
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.elan
+          key: ${{ steps.elan_cache.outputs.cache-primary-key }}
 
   publish:
     needs: [gate, build]
@@ -99,6 +161,8 @@ jobs:
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
+      - *restore_x64_rust
+      - *restore_crates
       - name: Install the pinned Rust toolchain
         run: rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal --no-self-update
       - name: Download the verified CI build

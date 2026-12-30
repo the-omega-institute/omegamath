@@ -110,6 +110,8 @@ Dispatch `release.yml` once both `Run full Omega check` and `Stage Omega CI buil
 
 The gate runs from the dispatched workflow revision. An RC uses the version and toolchain from the supplied source even when dev advances after its full check. The workflow checks out that source and builds the Lake archive on `ubuntu-24.04-arm`. This runner builds in a clean workspace with networking disabled and checks that the root manifest has no packages. It unpacks the archive into a fresh downstream workspace, imports every compiled module, and runs the unpacked planner.
 
+The release jobs reuse platform-specific pinned Rust and Cargo downloads. The ARM64 build also restores the pinned elan and Lean installation, then verifies the versions using the same installer as CI. The product build and downstream import still run in their clean workspaces.
+
 The publisher downloads the selected ZIP from the checked run with `actions: read`. Before creating a draft, it verifies the ZIP's SHA-256, source, run and attempt without running the cached binaries. Both the ZIP and the Lake archive are staged in Actions for seven days from their respective uploads.
 
 ~~~bash
