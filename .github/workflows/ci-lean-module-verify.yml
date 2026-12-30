@@ -1,0 +1,140 @@
+name: Verify exact root Lean module recovery
+
+on:
+  workflow_call:
+    inputs:
+      source:
+        description: The source commit addressed by the module Release
+        required: true
+        type: string
+      staged:
+        description: Verify the staged compiler index before promotion
+        type: boolean
+        default: false
+    outputs:
+      candidate_sha256:
+        description: Digest of the staged index after exact restore and Lake verification of all root modules
+        value: ${{ jobs.recover.outputs.candidate_sha256 }}
+
+permissions: {}
+
+defaults:
+  run:
+    shell: sh
+
+env:
+  STRATALINT_CACHE_WRITES: 'false'
+  STRATALINT_LEAN_CACHE_RELEASE_TIMEOUT_SECONDS: '7200'
+  LEAN_MODULE_ACTIONS_CACHE: '0'
+  ACTIONS_CACHE_MODE: none
+
+jobs:
+  recover:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      candidate_sha256: ${{ steps.check.outputs.candidate_sha256 }}
+    steps:
+      - name: Check the source address
+        env:
+          SOURCE: ${{ inputs.source }}
+        run: |
+          set -eu
+          test "${#SOURCE}" -eq 40
+          case "$SOURCE" in *[!0-9a-f]*) exit 1 ;; esac
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ inputs.source }}
+          path: omegamath
+          persist-credentials: false
+      - name: Check out tool preparation from the protected workflow revision
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.workflow_sha }}
+          path: workflow-tools
+          filter: blob:none
+          sparse-checkout: /.github/actions/compiler-tools/
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - uses: ./workflow-tools/.github/actions/compiler-tools
+        with:
+          workspace: omegamath
+          source: ${{ inputs.source }}
+          prepare-lean: 'true'
+
+      - name: Select all targets of the pinned root package graph
+        working-directory: omegamath
+        env:
+          SOURCE: ${{ inputs.source }}
+        run: |
+          set -eu
+          test "$(git rev-parse HEAD)" = "$SOURCE"
+          test ! -e .lake
+          test ! -L .lake
+          jq -e '.name == "omegamath" and .packages == []' lake-manifest.json
+          graph="$RUNNER_TEMP/compiler-source-keys.json"
+          "$PUBLISHER" compiler-source-keys > "$graph"
+          jq -e '
+            (.targets | keys) as $targets |
+            ($targets | length) > 0 and
+            ($targets == (.graph | keys)) and
+            ((.roots | length) > 0) and
+            (((.roots + .release_roots) - $targets) | length == 0) and
+            ($targets | all(test("^[A-Za-z_][A-Za-z0-9_]*(\\.[A-Za-z_][A-Za-z0-9_]*)*$")))
+          ' "$graph"
+          jq -r '.targets | keys[]' "$graph" > "$RUNNER_TEMP/verification-compilers"
+          wc -l -c "$RUNNER_TEMP/verification-compilers"
+
+      - name: Restore the exact Release index and complete compiler graph
+        id: restore
+        working-directory: omegamath
+        env:
+          GH_TOKEN: ${{ github.token }}
+          STAGED: ${{ inputs.staged }}
+          SHARD_RELEASE_TAG: ${{ format('lean-modules-{0}', inputs.source) }}
+        run: |
+          set -eu
+          targets="$RUNNER_TEMP/verification-compilers"
+          restored="$RUNNER_TEMP/exact-restore.json"
+          code=0
+          "$PUBLISHER" module-shard-recovery restore compiler "$STAGED" "$SHARD_RELEASE_TAG" \
+            targets-file "$targets" > "$restored" || code=$?
+          cat "$restored"
+          test "$code" = 0 || exit "$code"
+          jq -e --slurpfile graph "$RUNNER_TEMP/compiler-source-keys.json" \
+            --arg source "${SHARD_RELEASE_TAG#lean-modules-}" '
+            ($graph[0].targets | length) as $count |
+            .source == $source and .requested == $count and
+            .restored == $count and .compiler_restored == $count
+          ' "$restored"
+
+      - name: Check every restored Lake module without compiling
+        id: check
+        working-directory: omegamath
+        env:
+          STAGED: ${{ inputs.staged }}
+          CANDIDATE_SHA256: ${{ steps.restore.outputs.candidate_sha256 }}
+        run: |
+          set -eu
+          graph="$RUNNER_TEMP/compiler-source-keys.json"
+          paths="$RUNNER_TEMP/verification-oleans"
+          jq -r '.targets | keys[] | ".lake/build/lib/lean/" + gsub("\\."; "/") + ".olean"' "$graph" > "$paths"
+          while IFS= read -r path; do
+            if [ ! -s "$path" ]; then
+              printf 'Missing restored module %s\n' "$path" >&2
+              exit 1
+            fi
+          done < "$paths"
+          args="$RUNNER_TEMP/verification-lake-args"
+          jq -r '.targets | keys[] | "+" + . + ":olean"' "$graph" > "$args"
+          xargs -s 65536 lake --no-cache --no-build build < "$args"
+          if [ "$STAGED" = true ]; then
+            test "${#CANDIDATE_SHA256}" -eq 64
+            case "$CANDIDATE_SHA256" in *[!0-9a-f]*) exit 1 ;; esac
+            printf 'candidate_sha256=%s\n' "$CANDIDATE_SHA256" >> "$GITHUB_OUTPUT"
+            printf 'verified_candidate_index_sha256=%s\n' "$CANDIDATE_SHA256"
+          fi

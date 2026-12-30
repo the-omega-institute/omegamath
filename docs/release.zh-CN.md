@@ -16,6 +16,10 @@ PR 的 Omega 检查以受验合成提交的第一父提交为基线。已有分�
 
 在 `checks/mathlib` 解析固定依赖后，驱动通过 [lean-build-cache](https://github.com/the-omega-institute/lean-build-cache) 让 Lake 检查 `Mathlib` 是否需要重编。命中时跳过下载，缺项时执行 `lake exe cache get`。两条路径都要求 `lake --no-cache --no-build build @mathlib/+Mathlib:olean` 成功后才进行对照。探测失败或超时会终止作业。
 
+CI 归档不可用时，根工作区通过共享工具读取已晋升的 `lean-modules-<source>` 索引。按当前模块编译键和受影响目标选择分片，从 Actions 缓存或经核对的 Release 恢复，并通过 Lake 禁补编检查已恢复模块。未命中时继续所需编译。比较工作区、严格变体和原生产品仍使用其各自的兼容归档及构建输入，待共享发布支持同一提交的不同工作区地址后迁移。
+
+受保护的 `dev` 缓存发布工作流沿用 gln 的编译计划器、分片 worker 和协调器。在 `cache-release` 部署环境登记固定源和运行尝试，暂存候选索引，独立精确恢复验收后晋升，并记录本次发布结果。工具链和发布工具的锁定 Cargo 编译均使用按平台区分的缓存。下文产品发行仍采用独立全量检查与离线产品验收。
+
 `check.yml` 先用当前源码编译驱动并选择检查范围。需要 Lean 的作业依次查同一提交、相同完整兼容键和相同 Lake 编译键。对旧版缓存，驱动查询 `dev` 上现有的键，按各自不可变的生产者提交计算 Lake 编译键，只尝试确切相容的归档键。驱动核对本仓 `dev` 的成功全量检查、尝试号及产物名中的 SHA-256。完整键不同时，从固定来源与候选的 Git 树重新计算兼容键。CI、InitPort 的 Rust 驱动或审计探针变化，且其余编译输入一致时，只解包两套 Lake 构建目录，使用本次编译的 Cargo 驱动。未命中或核对失败时，驱动按发布时间从新到旧读取非草稿版本（包括 RC）的清单，校验完整键相容版本的标签提交、资产摘要和 ZIP 中的来源。日志会显示 `CI build restored from Actions`、`CI build restored from Release` 或 `Cold CI build`。无可用产物时照常编译。
 
 兼容键包含平台、工具链、构建配置、依赖锁、Rust 代码和 Lean 模块路径。Lake 依据内容重新判断修改过的 Lean 文件。删除和改名会使键变化。ZIP 包含 `.lake/build`、`checks/mathlib/.lake/build` 和共享的 `tools/ci/target`，不含 `omega-checks` 报告、第三方依赖目录和临时投影。归档须小于 2 GiB，解包上限为 8 GiB、250,000 个文件。隔离解包失败时放弃该副本，安装阶段的磁盘错误会阻止检查使用部分产物。离线用户包仍从干净目录构建。当前审计和 Verus 检查独立执行。

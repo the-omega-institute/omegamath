@@ -28,6 +28,17 @@ pub fn fetch_mathlib(status: u8) -> (fetch: Option<bool>)
     }
 }
 
+pub fn compiler_index_available(status: i32) -> (available: Option<bool>)
+    ensures available == (if status == 0 { Some(true) }
+                          else if status == 2 { Some(false) } else { None }),
+{
+    match status {
+        0 => Some(true),
+        2 => Some(false),
+        _ => None,
+    }
+}
+
 }
 
 #[cfg(not(verus_keep_ghost))]
@@ -182,6 +193,170 @@ pub fn mathlib(run: &mut Run<'_>, env: &Env) -> Result<()> {
             required(env, "RUNNER_TEMP")?,
         ]),
     )
+}
+
+// verus-boundary 0706cc554b08bd47c5492420f2fc28e0c01a2dc4f019740a496e676e94ef8c45 Runs the pinned compiler reader with read-only credentials and records the restored module names.
+#[cfg(not(verus_keep_ghost))]
+pub fn restore_compiler(run: &mut Run<'_>, env: &Env, root: &Path) -> Result<()> {
+    let reader = required(env, "PUBLISHER")?;
+    let command = |args: &[&str]| {
+        let mut command = Command::new(reader);
+        command
+            .current_dir(root)
+            .args(args)
+            .env("LEAN_MODULE_ACTIONS_CACHE", "1")
+            .env("STRATALINT_CACHE_WRITES", "false")
+            .env("ACTIONS_CACHE_MODE", "read")
+            .env_remove("LEAN_PATH")
+            .env_remove("LEAN_SRC_PATH")
+            .stdout(Stdio::piped());
+        command
+    };
+    let restore = required(env, "OMEGA_ROOT_RESTORE")? == "true";
+    let keys: Value =
+        serde_json::from_slice(&checked(run, &mut command(&["compiler-source-keys"]), b"")?)?;
+    let roots: std::collections::BTreeSet<String> = serde_json::from_value(keys["roots"].clone())?;
+    ensure!(
+        !roots.is_empty()
+            && roots
+                .iter()
+                .all(|name| !name.is_empty() && !name.chars().any(char::is_whitespace)),
+        "invalid root compiler targets"
+    );
+    println!(
+        "Omega root compiler graph: {} roots, {} targets",
+        roots.len(),
+        keys["targets"]
+            .as_object()
+            .context("missing compiler keys")?
+            .len()
+    );
+    let temp = Path::new(required(env, "RUNNER_TEMP")?);
+    let roots = if restore && required(env, "OMEGA_ROOT_SCOPE")? == "delta" {
+        let requested = fs::read_to_string(temp.join("omega-cache-targets"))?;
+        roots
+            .into_iter()
+            .filter(|name| requested.lines().any(|line| line == name))
+            .collect()
+    } else {
+        roots
+    };
+    if roots.is_empty() {
+        println!("No affected published root compiler targets");
+        return Ok(());
+    }
+    let response = run(&mut command(&["read-published-index", "compiler"]), b"")?;
+    let available =
+        compiler_index_available(response.status.code().unwrap_or(-1)).with_context(|| {
+            format!(
+                "Cannot read the published compiler index ({}): {}",
+                response.status,
+                String::from_utf8_lossy(&response.stderr)
+            )
+        })?;
+    if !available {
+        println!("No published Omega root compiler index");
+        return Ok(());
+    }
+    let index: Value = serde_json::from_slice(&response.stdout)?;
+    let version = index["version"]
+        .as_str()
+        .context("missing compiler version")?;
+    let source = version
+        .strip_prefix("lean-modules-")
+        .context("invalid compiler tag")?;
+    ensure!(
+        policy::hex(source.as_bytes(), 40),
+        "invalid compiler source"
+    );
+    if !restore {
+        println!("Omega published root compiler index: {version}");
+        return Ok(());
+    }
+    ensure!(
+        !root.join(".lake/build").try_exists()?,
+        "root compiler restoration requires an empty build directory"
+    );
+    let targets = temp.join("omega-root-cache-targets");
+    fs::write(
+        &targets,
+        roots
+            .iter()
+            .map(|name| format!("{name}\n"))
+            .collect::<String>(),
+    )?;
+    let response = run(
+        command(&["restore-published-compiler", version]).arg(targets),
+        b"",
+    )?;
+    match compiler_index_available(response.status.code().unwrap_or(-1)) {
+        Some(false) => {
+            println!("Published root compiler index is no longer available");
+            ensure!(
+                !root.join(".lake/build").try_exists()?,
+                "missing index left compiler outputs"
+            );
+            return Ok(());
+        }
+        Some(true) => (),
+        None => bail!(
+            "Root compiler restore failed ({}): {}",
+            response.status,
+            String::from_utf8_lossy(&response.stderr)
+        ),
+    }
+    let report: Value = serde_json::from_slice(&response.stdout)?;
+    ensure!(
+        report["version"] == version,
+        "compiler restore returned another version"
+    );
+    for field in ["restored", "seeded", "conflicts"] {
+        ensure!(
+            report[field]
+                .as_array()
+                .is_some_and(|list| list.iter().all(Value::is_string)),
+            "invalid compiler restore result: {field}"
+        );
+    }
+    println!("Omega root compiler restore: {report}");
+    ensure!(
+        report["conflicts"].as_array().unwrap().is_empty(),
+        "compiler restore has conflicts"
+    );
+    ensure!(
+        report["seeded"].as_array().unwrap().is_empty(),
+        "unexpected Lake seed without seed option"
+    );
+    let restored = report["restored"].as_array().unwrap();
+    if !restored.is_empty() {
+        let output = run(
+            Command::new("lake")
+                .current_dir(root)
+                .args(["--no-cache", "--no-build", "build"])
+                .args(
+                    restored
+                        .iter()
+                        .map(|name| format!("+{}:olean", name.as_str().unwrap())),
+                )
+                .env_remove("LEAN_PATH")
+                .env_remove("LEAN_SRC_PATH")
+                .stdout(Stdio::inherit()),
+            b"",
+        )?;
+        match output.status.code() {
+            Some(0) => println!("Lake accepted {} restored root modules", restored.len()),
+            Some(3) => println!(
+                "Lake requires further compilation after restoring {} root modules",
+                restored.len()
+            ),
+            _ => bail!(
+                "Lake could not verify restored root modules ({}): {}",
+                output.status,
+                String::from_utf8_lossy(&output.stderr)
+            ),
+        }
+    }
+    Ok(())
 }
 
 // verus-boundary df6222091090305ff35d985e127aaff2e068226c8be6b9e4a33e1915e6987872 Reads memory events and streams system diagnostics after audit failure.

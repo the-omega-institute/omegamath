@@ -654,6 +654,46 @@
       }
     },
     {
+      "path": ".github/actions/compiler-tools/action.yml",
+      "owner": "host",
+      "surface": "membership",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "runtime-input",
+          "to": "file:.github/workflows/check.yml"
+        },
+        {
+          "kind": "runtime-input",
+          "to": "file:.github/workflows/ci-compiler-release-writer.yml"
+        },
+        {
+          "kind": "runtime-input",
+          "to": "file:.github/workflows/ci-lean-generation-compile.yml"
+        },
+        {
+          "kind": "runtime-input",
+          "to": "file:.github/workflows/ci-lean-module-publication.yml"
+        },
+        {
+          "kind": "runtime-input",
+          "to": "file:.github/workflows/ci-lean-module-verify.yml"
+        },
+        {
+          "kind": "test-execution",
+          "to": "test:host-installation"
+        },
+        {
+          "kind": "test-execution",
+          "to": "test:ci-tests"
+        }
+      ],
+      "verification": {
+        "role": "data",
+        "roots": []
+      }
+    },
+    {
       "path": ".github/dependabot.yml",
       "owner": "host",
       "surface": "product",
@@ -665,11 +705,127 @@
       }
     },
     {
+      "path": ".github/workflows/cache-release-publish.yml",
+      "owner": "host",
+      "surface": "membership",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "test-execution",
+          "to": "test:host-installation"
+        },
+        {
+          "kind": "test-execution",
+          "to": "test:ci-tests"
+        }
+      ],
+      "verification": {
+        "role": "data",
+        "roots": []
+      }
+    },
+    {
       "path": ".github/workflows/check.yml",
       "owner": "host",
       "surface": "membership",
       "cost": "unmeasured",
       "edges": [
+        {
+          "kind": "test-execution",
+          "to": "test:host-installation"
+        },
+        {
+          "kind": "test-execution",
+          "to": "test:ci-tests"
+        }
+      ],
+      "verification": {
+        "role": "data",
+        "roots": []
+      }
+    },
+    {
+      "path": ".github/workflows/ci-compiler-release-writer.yml",
+      "owner": "host",
+      "surface": "membership",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "runtime-input",
+          "to": "file:.github/workflows/cache-release-publish.yml"
+        },
+        {
+          "kind": "test-execution",
+          "to": "test:host-installation"
+        },
+        {
+          "kind": "test-execution",
+          "to": "test:ci-tests"
+        }
+      ],
+      "verification": {
+        "role": "data",
+        "roots": []
+      }
+    },
+    {
+      "path": ".github/workflows/ci-lean-generation-compile.yml",
+      "owner": "host",
+      "surface": "membership",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "runtime-input",
+          "to": "file:.github/workflows/ci-compiler-release-writer.yml"
+        },
+        {
+          "kind": "test-execution",
+          "to": "test:host-installation"
+        },
+        {
+          "kind": "test-execution",
+          "to": "test:ci-tests"
+        }
+      ],
+      "verification": {
+        "role": "data",
+        "roots": []
+      }
+    },
+    {
+      "path": ".github/workflows/ci-lean-module-publication.yml",
+      "owner": "host",
+      "surface": "membership",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "runtime-input",
+          "to": "file:.github/workflows/ci-compiler-release-writer.yml"
+        },
+        {
+          "kind": "test-execution",
+          "to": "test:host-installation"
+        },
+        {
+          "kind": "test-execution",
+          "to": "test:ci-tests"
+        }
+      ],
+      "verification": {
+        "role": "data",
+        "roots": []
+      }
+    },
+    {
+      "path": ".github/workflows/ci-lean-module-verify.yml",
+      "owner": "host",
+      "surface": "membership",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "runtime-input",
+          "to": "file:.github/workflows/ci-lean-module-publication.yml"
+        },
         {
           "kind": "test-execution",
           "to": "test:host-installation"
