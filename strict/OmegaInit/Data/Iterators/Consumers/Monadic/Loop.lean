@@ -8,6 +8,7 @@ prelude
 import OmegaInit.Data.Nat.Bitwise.Lemmas
 public import OmegaInit.Control.Basic
 public import OmegaInit.Data.Iterators.Basic
+public import OmegaInit.Data.Iterators.Consumers.Monadic.Total
 public import OmegaInit.Data.Iterators.Internal.LawfulMonadLiftFunction
 public import OmegaInit.WFExtrinsicFix
 
@@ -26,6 +27,9 @@ port_definition Std.IteratorLoop.finiteForIn' with_native_code
 port_definition Std.IterM.instForIn' with_native_code
 port_definition Std.IterM.instForInOfIteratorLoop with_native_code
 attribute [instance] Omega.Std.IterM.instForInOfIteratorLoop
+port_definition Std.IterM.Total.instForIn' with_native_code with_pinned_visibility
+port_definition Std.instForInTotalOfIteratorLoopOfMonadLiftTOfMonadOfFinite with_native_code with_pinned_visibility
+attribute [instance] Omega.Std.instForInTotalOfIteratorLoopOfMonadLiftTOfMonadOfFinite
 port_definition Std.IterM.fold with_native_code
 port_definition Std.IterM.length with_native_code
 port_private_declaration Std.IterM.isEmpty._proof_1

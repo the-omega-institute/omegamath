@@ -24,6 +24,9 @@ private theorem isEqvArrayOfList {α : Type u} {r : α → α → Bool} [BEq α]
 end Omega.List
 
 port_proof List.isEqv_toArray using Omega.List.isEqvArrayOfList
+port_proof Array.isEqv_toList by_constructive_rules keeping_private_names with_pinned_visibility
+attribute [simp] Omega.Array.isEqv_toList
+port_grind_pattern Array.isEqv_toList
 
 port_proof Array.instDecidableEq._proof_1 by_constructive_rules keeping_private_names with_pinned_visibility
 port_definition Array.instDecidableEq.match_1 with_native_code keeping_private_names with_pinned_visibility

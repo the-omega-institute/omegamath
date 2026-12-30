@@ -17,6 +17,9 @@ end Omega.Std.IterM.InternalCombinators
 namespace Omega.Std.Iterators.Types
 export _root_.Std.Iterators.Types (FilterMap Map)
 end Omega.Std.Iterators.Types
+namespace Omega.Std.Iterators.Types.Map
+export _root_.Std.Iterators.Types.Map (instIterator_eq_filterMapInstIterator)
+end Omega.Std.Iterators.Types.Map
 namespace Omega.Std.Iterators.Types.FilterMap
 export _root_.Std.Iterators.Types.FilterMap (PlausibleStep casesOn inner instFinite instIterator mk rec recOn)
 end Omega.Std.Iterators.Types.FilterMap

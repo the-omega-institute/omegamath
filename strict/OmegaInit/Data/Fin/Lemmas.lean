@@ -381,6 +381,23 @@ port_proof Fin.zero_add by_constructive_rules keeping_private_names with_pinned_
 port_proof Fin.zero_mul by_constructive_rules keeping_private_names with_pinned_visibility
 port_proof Fin.zero_ne_one by_constructive_rules keeping_private_names with_pinned_visibility
 
+private theorem finSubsingletonIff {n : Nat} :
+    Omega.Iff (Omega.Subsingleton (Omega.Fin n)) (Nat.le n 1) :=
+  Omega.Iff.intro
+    (fun h => Omega.Nat.le_of_not_gt fun lt =>
+      Omega.Nat.zero_ne_one
+        (congrArg (fun i : Omega.Fin n => i.val)
+          (@Omega.Subsingleton.elim (Omega.Fin n) h
+            ⟨0, Omega.Nat.lt_trans Omega.Nat.zero_lt_one lt⟩ ⟨1, lt⟩)))
+    (fun h => Omega.Subsingleton.intro fun a b =>
+      Omega.Fin.ext ((Omega.Nat.lt_one_iff.mp (Omega.Nat.lt_of_lt_of_le a.isLt h)).trans
+        (Omega.Nat.lt_one_iff.mp (Omega.Nat.lt_of_lt_of_le b.isLt h)).symm))
+
+port_proof Fin.subsingleton_iff_le_one using finSubsingletonIff
+port_proof Fin.subsingleton_zero by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Fin.subsingleton_one by_constructive_rules keeping_private_names with_pinned_visibility
+attribute [instance] Omega.Fin.subsingleton_zero Omega.Fin.subsingleton_one
+
 attribute [instance] Omega.Fin.instCommutativeHMul
 attribute [instance] Omega.Fin.instAssociativeHMul
 attribute [instance] Omega.Fin.instNatPow
@@ -391,6 +408,27 @@ attribute [instance] Omega.Fin.instNatPow
 port_proof Fin.lt_or_lt_of_ne by_constructive_rules keeping_private_names with_pinned_visibility
 
 port_proof cast.congr_simp by_constructive_rules exposing_proof keeping_private_names with_pinned_visibility
+
+private theorem finNegVal {n : Nat} [Omega.NeZero n] (x : Omega.Fin n) :
+    Eq (Omega.Neg.neg x).val (Omega.ite (Eq x 0) 0 (Nat.sub n x.val)) :=
+  (Omega.Fin.val_neg' x).trans (Omega.Decidable.byCases (p := Eq x 0)
+    (fun h =>
+      (congrArg (fun v => Nat.mod (Nat.sub n v) n) (Omega.Fin.val_eq_zero_iff.mpr h)).trans
+        ((congrArg (fun v => Nat.mod v n) (Omega.Nat.sub_zero n)).trans
+          ((Omega.Nat.mod_self n).trans (Omega.ite_eq_left h).symm)))
+    (fun h =>
+      (Omega.Nat.mod_eq_of_lt (Omega.Nat.sub_lt (Omega.Nat.pos_of_ne_zero (Omega.NeZero.ne n))
+        (Omega.Nat.pos_of_ne_zero (Omega.Fin.val_ne_zero_iff.mpr h)))).trans
+          (Omega.ite_eq_right h).symm))
+
+port_proof Fin.val_neg using finNegVal
+port_proof Fin.sub_eq_add_neg by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Fin.val_lt_last by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Fin.mul_one by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Fin.one_mul by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Fin.fin_one_eq_zero by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Fin.forall_fin_one by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Fin.exists_fin_one by_constructive_rules keeping_private_names with_pinned_visibility
 
 port_direct_simp_rules
 
@@ -427,6 +465,7 @@ port_grind_pattern Fin.cases_succ
 port_grind_pattern Fin.cases_succ'
 port_grind_pattern Fin.addCases_left
 port_grind_pattern Fin.addCases_right
+port_grind_pattern Fin.val_neg
 
 port_ext Omega.Fin.ext
 

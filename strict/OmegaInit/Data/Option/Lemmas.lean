@@ -11,6 +11,8 @@ import OmegaInit.Data.Bool
 public import OmegaInit.Core
 public import OmegaInit.Data.Option.Instances
 import all OmegaInit.Data.Option.Basic
+public import OmegaInit.Data.Option.BasicAux
+import OmegaInit.Data.BEq
 import OmegaInit.PropLemmas
 import OmegaInit.SimpLemmas
 
@@ -573,6 +575,19 @@ port_proof Option.merge.eq_2 by_constructive_rules keeping_private_names with_pi
 port_proof Option.merge.eq_3 by_constructive_rules keeping_private_names with_pinned_visibility
 port_proof Option.merge.eq_4 by_constructive_rules keeping_private_names with_pinned_visibility
 
+port_proof Option.pfilter_guard._proof_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Option.get!_eq_getD by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Option.get!_inj by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Option.get!_join by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Option.get!_none by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Option.get!_or by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Option.get!_some by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Option.get_eq_get! by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Option.lawfulBEq_iff by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Option.pfilter_eq_filter by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Option.pfilter_guard by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Option.some_get! by_constructive_rules keeping_private_names with_pinned_visibility
+
 port_defeq_tags
 
 attribute [instance] Omega.Option.commutative_merge
@@ -590,6 +605,8 @@ port_direct_simp_rules
 port_grind_pattern Option.default_eq_none
 port_grind_pattern Option.mem_some
 port_grind_pattern Option.not_mem_none
+port_grind_pattern Option.get!_none
+port_grind_pattern Option.get!_some
 port_grind_pattern Option.not_isSome
 port_grind_pattern Option.not_isNone
 port_grind_pattern Option.pure_apply
@@ -630,6 +647,7 @@ port_grind_pattern Option.isNone_join
 port_grind_pattern Option.isSome_join
 port_grind_pattern Option.get_join
 port_grind_pattern Option.getD_join
+port_grind_pattern Option.get!_join
 port_grind_pattern Option.isSome_guard
 port_grind_pattern Option.isNone_guard
 port_grind_pattern Option.get_guard
@@ -662,6 +680,7 @@ port_grind_pattern Option.or_assoc
 port_grind_pattern Option.or_self
 port_grind_pattern Option.map_or
 port_grind_pattern Option.getD_or
+port_grind_pattern Option.get!_or
 port_grind_pattern Option.filter_or_filter
 port_grind_pattern Option.orElse_apply
 port_grind_pattern Option.orElse_eq_or
