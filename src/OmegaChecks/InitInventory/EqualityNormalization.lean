@@ -1,6 +1,7 @@
 module
 public import Lean
 import all Init.SimpLemmas
+import all Init.Data.Nat.Basic
 
 /-! Zero-axiom reductions of pinned Boolean, numeric and constructor equality rules. -/
 
@@ -687,6 +688,108 @@ def equivalences : List (Name × Name × Name) := [
   (``Lean.Sym.BitVec.le_eq_false, ``Lean.Sym.Nat.le_eq_false, ``bitVecLEFalse)]
 
 end NaturalComparison
+
+namespace NaturalBasic
+
+private theorem repeatCommute {α : Type u} (f : α → α) (n : Nat) (x : α) :
+    Nat.repeat f n (f x) = f (Nat.repeat f n x) :=
+  Nat.rec (motive := fun k => Nat.repeat f k (f x) = f (Nat.repeat f k x))
+    rfl (fun _ ih => congrArg f ih) n
+
+theorem repeatPointwise {α : Type u} (f : α → α) (n : Nat) (x : α) :
+    Nat.repeat f n x = Nat.repeatTR f n x :=
+  Nat.rec (motive := fun k => ∀ a, Nat.repeat f k a = Nat.repeatTR f k a)
+    (fun _ => rfl) (fun k ih a => (repeatCommute f k a).symm.trans (ih (f a))) n x
+
+private def RepeatExt {α : Sort u} {β : α → Sort v} (f g : (x : α) → β x) : Prop :=
+  (∀ x, f x = g x) → f = g
+
+/-- Extensionality for the two repeat implementations at their four application levels.
+The innermost pointwise agreement has a constructive proof above. -/
+def RepeatExtensionality : Prop :=
+  (∀ (α : Type u) (f : α → α) (n : Nat), RepeatExt (@Nat.repeat α f n) (@Nat.repeatTR α f n)) ∧
+  (∀ (α : Type u) (f : α → α), RepeatExt (@Nat.repeat α f) (@Nat.repeatTR α f)) ∧
+  (∀ (α : Type u), RepeatExt (@Nat.repeat α) (@Nat.repeatTR α)) ∧
+  RepeatExt (@Nat.repeat.{u}) (@Nat.repeatTR.{u})
+
+theorem repeatIff : (type_of% @Nat.repeat_eq_repeatTR.{u}) ↔ RepeatExtensionality.{u} :=
+  ⟨fun law => ⟨fun α f n _ => congrArg (fun k => @k α f n) law,
+    fun α f _ => congrArg (fun k => @k α f) law,
+    fun α _ => congrArg (fun k => @k α) law, fun _ => law⟩,
+   fun ext => ext.2.2.2 (fun α => ext.2.2.1 α
+     (fun f => ext.2.1 α f (fun n => ext.1 α f n (repeatPointwise f n))))⟩
+
+def Boundary (test : Nat → Nat → Bool) (rel : Nat → Nat → Prop) : Prop :=
+  (∀ b, (test 0 b = true) = rel 0 b) ∧
+  (∀ a : Nat, (test a.succ 0 = true) = rel a.succ 0)
+
+def Cancel (rel : Nat → Nat → Prop) : Prop :=
+  ∀ a b : Nat, rel a.succ b.succ = rel a b
+
+private theorem reflectionBySuccessors (test : Nat → Nat → Bool) (rel : Nat → Nat → Prop)
+    (step : ∀ a b, test a.succ b.succ = test a b) :
+    (∀ a b, (test a b = true) = rel a b) ↔ (Boundary test rel ∧ Cancel rel) := by
+  constructor
+  · intro law
+    exact ⟨⟨law 0, fun a => law a.succ 0⟩, fun a b =>
+      (law a.succ b.succ).symm.trans
+        ((congrArg (fun bit => bit = true) (step a b)).trans (law a b))⟩
+  · intro ⟨rows, cancel⟩ a
+    induction a with
+    | zero => exact rows.1
+    | succ a ih =>
+      intro b
+      cases b with
+      | zero => exact rows.2 a
+      | succ b =>
+        exact (congrArg (fun bit => bit = true) (step a b)).trans
+          ((ih b).trans (cancel a b).symm)
+
+/-- The two zero boundary rows and successor cancellation of the equality proposition. -/
+def EqualityRows : Prop := Boundary Nat.beq Eq ∧ Cancel (@Eq Nat)
+
+/-- The corresponding boundary and cancellation of the negated equality proposition. -/
+def InequalityRows : Prop :=
+  Boundary (fun a b => !(Nat.beq a b)) (fun a b => a ≠ b) ∧
+    Cancel (fun a b => a ≠ b)
+
+theorem beqIff : (type_of% @Nat.beq_eq) ↔ EqualityRows :=
+  let proof := reflectionBySuccessors Nat.beq Eq (fun _ _ => rfl)
+  ⟨fun law => proof.mp (fun a b => @law a b),
+   fun rows => fun {a b} => proof.mpr rows a b⟩
+
+theorem beqTrueIff : (type_of% @Nat.beq_eq_true_eq) ↔ EqualityRows :=
+  reflectionBySuccessors Nat.beq Eq (fun _ _ => rfl)
+
+theorem notBeqTrueIff : (type_of% @Nat.not_beq_eq_true_eq) ↔ InequalityRows :=
+  reflectionBySuccessors _ _ (fun _ _ => rfl)
+
+theorem notLEIffGE : (type_of% @Nat.not_le_eq) ↔ (type_of% @Nat.not_ge_eq) :=
+  ⟨fun law a b => law b a, fun law a b => law b a⟩
+
+theorem notGEIffLE : (type_of% @Nat.not_ge_eq) ↔ (type_of% @Nat.not_le_eq) :=
+  notLEIffGE.symm
+
+theorem notLTIffGT : (type_of% @Nat.not_lt_eq) ↔ (type_of% @Nat.not_gt_eq) :=
+  ⟨fun law a b => law b a, fun law a b => law b a⟩
+
+theorem notGTIffLT : (type_of% @Nat.not_gt_eq) ↔ (type_of% @Nat.not_lt_eq) :=
+  notLTIffGT.symm
+
+def equivalences : List (Name × Name × Name) := [
+  (``Nat.repeat_eq_repeatTR, ``RepeatExtensionality, ``repeatIff),
+  (``Nat.beq_eq, ``EqualityRows, ``beqIff),
+  (``Nat.beq_eq_true_eq, ``EqualityRows, ``beqTrueIff),
+  (``Nat.not_beq_eq_true_eq, ``InequalityRows, ``notBeqTrueIff)]
+
+/-- Swapping arguments relates each pair of pinned negated comparisons. -/
+def pinnedEquivalences : List (Name × Name × Name) := [
+  (``Nat.not_le_eq, ``Nat.not_ge_eq, ``notLEIffGE),
+  (``Nat.not_ge_eq, ``Nat.not_le_eq, ``notGEIffLE),
+  (``Nat.not_lt_eq, ``Nat.not_gt_eq, ``notLTIffGT),
+  (``Nat.not_gt_eq, ``Nat.not_lt_eq, ``notGTIffLT)]
+
+end NaturalBasic
 
 namespace NaturalCastComparison
 

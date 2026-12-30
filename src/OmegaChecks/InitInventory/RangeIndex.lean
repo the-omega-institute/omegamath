@@ -44,6 +44,16 @@ theorem ltReflectionIffBlt : LTReflection ↔ (type_of% @Nat.blt_eq) :=
    fun h a b => (normalized (p := a < b) (b := Nat.blt a b)
       ⟨Nat.le_of_ble_eq_true, Nat.ble_eq_true_of_le⟩).mp (@h a b)⟩
 
+theorem bleIffReflection : (type_of% @Nat.ble_eq) ↔ LEReflection :=
+  leReflectionIffBle.symm
+
+theorem bltIffReflection : (type_of% @Nat.blt_eq) ↔ LTReflection :=
+  ltReflectionIffBlt.symm
+
+def basicComparisons : List (Lean.Name × Lean.Name × Lean.Name) := [
+  (``Nat.ble_eq, ``LEReflection, ``bleIffReflection),
+  (``Nat.blt_eq, ``LTReflection, ``bltIffReflection)]
+
 /-- Open-open misses restrict the right endpoint of the comparison to successors.
 The remaining zero column gives exactly the difference from the full weak law. -/
 theorem bleIffPositiveAndZero : (type_of% @Nat.ble_eq) ↔

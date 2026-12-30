@@ -107,6 +107,11 @@ private def installedModules (dir : System.FilePath) (root : Name) : IO (Array N
 /-- Additional logical consequences with separate proof terms. These do not discharge a
 missing official interface in the completeness check. -/
 private def logicalConsequence? (owner name : Name) : Option (Name × Name) := do
+  if owner == `Init.Data.Nat.Basic then
+    if let some result := (OmegaChecks.InitBoundaries.RangeIndex.basicComparisons ++
+        OmegaChecks.InitBoundaries.NaturalBasic.equivalences ++
+        OmegaChecks.InitBoundaries.NaturalBasic.pinnedEquivalences).lookup name then
+      return result
   if owner == `Init.Control.Lawful.MonadAttach.Instances then
     match name with
     | ``instWeaklyLawfulMonadAttachStateRefT'OfLawfulMonad =>
