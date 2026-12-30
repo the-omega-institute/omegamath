@@ -5,6 +5,42 @@ use vstd::prelude::*;
 
 verus! {
 
+const X64_ELAN: (&str, &str) = (
+    "x86_64-unknown-linux-gnu",
+    "620db834935d0da55ac9cda207b2e370e8034061cbb0228af5eb6c14b02f0c0c",
+);
+const ARM64_ELAN: (&str, &str) = (
+    "aarch64-unknown-linux-gnu",
+    "4f088beed941e0c3591e712a62f42a45dce07feea76b5040cce5652f9a6ae54f",
+);
+
+fn elan_asset(os: &str, arch: &str) -> (asset: Option<(&'static str, &'static str)>)
+    ensures asset == (
+        if os@ != "Linux"@ { None }
+        else if arch@ == "X64"@ { Some(X64_ELAN) }
+        else if arch@ == "ARM64"@ { Some(ARM64_ELAN) }
+        else { None }
+    ),
+{
+    if os != "Linux" {
+        None
+    } else if arch == "X64" {
+        Some(X64_ELAN)
+    } else if arch == "ARM64" {
+        Some(ARM64_ELAN)
+    } else {
+        None
+    }
+}
+
+fn reported_version(output: &[u8], prefix: &[u8], delimiter: u8) -> (valid: bool)
+    ensures valid == (vstd::std_specs::slice::spec_slice_starts_with(output, prefix)
+        && (output.len() == prefix.len() || output@[prefix.len() as int] == delimiter)),
+{
+    output.starts_with(prefix) && (output.len() == prefix.len() || output[prefix.len()] == delimiter)
+}
+
+
 pub fn package_count(consumer: bool, count: usize, local: bool) -> (ok: bool)
     ensures ok == (if consumer { count == 1 && local } else { count == 0 }),
 {
@@ -18,25 +54,47 @@ use super::*;
 #[cfg(not(verus_keep_ghost))]
 use std::os::unix::fs::PermissionsExt;
 
-// verus-boundary 38cdede9bf784aad48aff06bb07397aca42548b114a5fe94212691d07b6c2d79 Verifies the pinned elan download before extraction and runs the toolchain probes.
+// verus-boundary 268575a205fc16a4d51d47717408c81d76d9c5ba5c7201a4d1e5cda38d47abfa Probes the cached toolchain or installs the verified archive before publishing its executable path.
 #[cfg(not(verus_keep_ghost))]
 pub fn install(run: &mut Run<'_>, env: &Env, pin: &Path) -> Result<()> {
+    let os = required(env, "RUNNER_OS")?;
+    let arch = required(env, "RUNNER_ARCH")?;
+    let (target, digest) =
+        elan_asset(os, arch).with_context(|| format!("Unsupported elan runner {os}/{arch}"))?;
+    let tools = fs::read_to_string(pin)?;
+    let toolchain = tools.trim();
+    let version = toolchain
+        .strip_prefix("leanprover/lean4:v")
+        .filter(|version| !version.is_empty())
+        .context("Expected a pinned official Lean release")?;
+    let lean_prefix = format!("Lean (version {version},");
     let bin = Path::new(required(env, "HOME")?).join(".elan/bin");
-    if !bin
-        .join("elan")
+    let elan = bin.join("elan");
+    let path = format!("{}:{}", bin.display(), required(env, "PATH")?);
+    let pinned = |run: &mut Run<'_>| -> Result<bool> {
+        let output = checked(
+            run,
+            Command::new(&elan).env("PATH", &path).arg("--version"),
+            b"",
+        )?;
+        let output = std::str::from_utf8(&output)?.trim();
+        println!("{output}");
+        Ok(reported_version(output.as_bytes(), b"elan 4.2.0", b' '))
+    };
+    if !elan
         .metadata()
         .is_ok_and(|m| m.permissions().mode() & 0o111 != 0)
+        || !pinned(run)?
     {
         let tmp = Path::new(required(env, "RUNNER_TEMP")?);
         let archive = tmp.join("elan.tar.gz");
+        let url = format!(
+            "https://github.com/leanprover/elan/releases/download/v4.2.0/elan-{target}.tar.gz"
+        );
         show(
             run,
             Command::new("curl")
-                .args([
-                    "-fsSL",
-                    "https://github.com/leanprover/elan/releases/download/v4.2.0/elan-x86_64-unknown-linux-gnu.tar.gz",
-                    "-o",
-                ])
+                .args(["-fsSL", &url, "-o"])
                 .arg(&archive),
         )?;
         checked(
@@ -44,7 +102,7 @@ pub fn install(run: &mut Run<'_>, env: &Env, pin: &Path) -> Result<()> {
             Command::new("sha256sum")
                 .current_dir(tmp)
                 .args(["--check", "-"]),
-            b"620db834935d0da55ac9cda207b2e370e8034061cbb0228af5eb6c14b02f0c0c  elan.tar.gz\n",
+            format!("{digest}  elan.tar.gz\n").as_bytes(),
         )?;
         show(
             run,
@@ -64,17 +122,31 @@ pub fn install(run: &mut Run<'_>, env: &Env, pin: &Path) -> Result<()> {
                 "--no-modify-path",
             ]),
         )?;
+        ensure!(pinned(run)?, "Expected elan 4.2.0 after installation");
     }
-    let tools = fs::read_to_string(pin)?;
-    let path = format!("{}:{}", bin.display(), required(env, "PATH")?);
-    let elan = bin.join("elan");
-    let toolchain = tools.trim();
-    for args in [
-        &["run", "--install", toolchain, "lean", "--version"][..],
-        &["run", toolchain, "lake", "--version"],
-    ] {
-        show(run, Command::new(&elan).env("PATH", &path).args(args))?;
-    }
+    let output = checked(
+        run,
+        Command::new(&elan).env("PATH", &path).args([
+            "run",
+            "--install",
+            toolchain,
+            "lean",
+            "--version",
+        ]),
+        b"",
+    )?;
+    let output = std::str::from_utf8(&output)?.trim();
+    ensure!(
+        reported_version(output.as_bytes(), lean_prefix.as_bytes(), b' '),
+        "Expected Lean {version}, got {output:?}"
+    );
+    println!("{output}");
+    show(
+        run,
+        Command::new(&elan)
+            .env("PATH", &path)
+            .args(["run", toolchain, "lake", "--version"]),
+    )?;
     append(env, "GITHUB_PATH", &bin.to_string_lossy())
 }
 

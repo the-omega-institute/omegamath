@@ -1347,18 +1347,31 @@ fn restored_mathlib_is_probed_before_the_exact_facet_check() {
 
 #[test]
 fn install_verifies_versions_and_leaves_path_untouched_on_failure() {
-    for restored in [false, true] {
-        check_install(restored);
+    for (arch, target, digest) in [
+        (
+            "X64",
+            "x86_64-unknown-linux-gnu",
+            "620db834935d0da55ac9cda207b2e370e8034061cbb0228af5eb6c14b02f0c0c",
+        ),
+        (
+            "ARM64",
+            "aarch64-unknown-linux-gnu",
+            "4f088beed941e0c3591e712a62f42a45dce07feea76b5040cce5652f9a6ae54f",
+        ),
+    ] {
+        for cached in [None, Some("elan 4.2.0"), Some("elan 4.2.01")] {
+            check_install(arch, target, digest, cached);
+        }
     }
 }
 
 #[cfg(test)]
-fn check_install(restored: bool) {
+fn check_install(arch: &str, target: &str, digest: &str, cached: Option<&str>) {
     let tmp = tempfile::tempdir().unwrap();
     let root = tmp.path().to_str().unwrap();
     let bin = tmp.path().join(".elan/bin");
     let elan = bin.join("elan");
-    if restored {
+    if cached.is_some() {
         use std::os::unix::fs::PermissionsExt;
         fs::create_dir_all(&bin).unwrap();
         fs::write(&elan, "").unwrap();
@@ -1366,6 +1379,8 @@ fn check_install(restored: bool) {
     }
     let env = vars(&[
         ("HOME", root),
+        ("RUNNER_OS", "Linux"),
+        ("RUNNER_ARCH", arch),
         ("RUNNER_TEMP", root),
         ("PATH", "bin"),
         ("GITHUB_PATH", &format!("{root}/out")),
@@ -1373,57 +1388,117 @@ fn check_install(restored: bool) {
     let pin = tmp.path().join("lean-toolchain");
     let toolchain = "leanprover/lean4:v4.35.0";
     fs::write(&pin, format!("{toolchain}\n")).unwrap();
-    let setup = if restored { 0 } else { 4 };
-    for fail_at in 1..=setup + 3 {
-        let mut calls = vec![];
+
+    let elan = elan.to_str().unwrap();
+    let url =
+        format!("https://github.com/leanprover/elan/releases/download/v4.2.0/elan-{target}.tar.gz");
+    let archive = format!("{root}/elan.tar.gz");
+    let installer = format!("{root}/elan-init");
+    let mut expected = vec![];
+    if let Some(version) = cached {
+        expected.push((vec![elan, "--version"], version));
+    }
+    let reinstall = cached != Some("elan 4.2.0");
+    if reinstall {
+        expected.extend([
+            (vec!["curl", "-fsSL", &url, "-o", &archive], ""),
+            (vec!["sha256sum", "--check", "-"], ""),
+            (vec!["tar", "-xzf", &archive, "-C", root, "elan-init"], ""),
+            (
+                vec![
+                    &installer,
+                    "-y",
+                    "--default-toolchain",
+                    "none",
+                    "--no-modify-path",
+                ],
+                "",
+            ),
+            (vec![elan, "--version"], "elan 4.2.0 (mock)\n"),
+        ]);
+    }
+    let lean_probe = expected.len() + 1;
+    expected.extend([
+        (
+            vec![elan, "run", "--install", toolchain, "lean", "--version"],
+            "Lean (version 4.35.0, mock, Release)\n",
+        ),
+        (
+            vec![elan, "run", toolchain, "lake", "--version"],
+            "Lake (mock)\n",
+        ),
+    ]);
+    let mut cases: Vec<_> = (0..=expected.len()).map(|step| (step, None)).collect();
+    if reinstall {
+        cases.push((lean_probe - 1, Some("elan 4.2.01")));
+    }
+    cases.push((lean_probe, Some("Lean (version 4.35.01, mock, Release)")));
+    let checksums = format!("{digest}  elan.tar.gz\n");
+    let elan_path = format!("{}/.elan/bin:bin", root);
+    for (fail_at, wrong_version) in cases {
+        let mut calls = 0;
         let result = build::install(
             &mut |cmd, input| {
-                let a = args(cmd);
-                if a[0] == "sha256sum" {
+                let (command, stdout) = &expected[calls];
+                assert_eq!(&args(cmd), command);
+                if command[0] == "sha256sum" {
                     assert_eq!(cmd.get_current_dir(), Some(tmp.path()));
-                    assert_eq!(a, ["sha256sum", "--check", "-"]);
-                    assert_eq!(input, b"620db834935d0da55ac9cda207b2e370e8034061cbb0228af5eb6c14b02f0c0c  elan.tar.gz\n");
-                }
-                calls.push(a);
-                Ok(if calls.len() == fail_at {
-                    failure()
+                    assert_eq!(input, checksums.as_bytes());
                 } else {
-                    ok("")
+                    assert!(input.is_empty());
+                }
+                if command[0] == elan {
+                    assert!(cmd.get_envs().any(|(key, value)| key == "PATH"
+                        && value.is_some_and(|value| value == elan_path.as_str())));
+                }
+                calls += 1;
+                Ok(if calls == fail_at {
+                    wrong_version.map_or_else(failure, ok)
+                } else {
+                    ok(stdout)
                 })
             },
             &env,
             &pin,
         );
-        if !restored {
-            assert_eq!(&calls[0][..2], ["curl", "-fsSL"]);
-            assert!(calls[0][2].contains("elan/releases/download/v4.2.0/"));
-        }
-        if calls.len() > setup {
-            assert_eq!(calls[setup][0], elan.to_str().unwrap());
-            assert_eq!(
-                &calls[setup][1..],
-                ["run", "--install", toolchain, "lean", "--version"]
-            );
-        }
-        if calls.len() > setup + 1 {
-            assert_eq!(calls[setup + 1][0], elan.to_str().unwrap());
-            assert_eq!(
-                &calls[setup + 1][1..],
-                ["run", toolchain, "lake", "--version"]
-            );
-        }
-        if fail_at <= setup + 2 {
-            assert!(result.is_err());
-            assert_eq!(calls.len(), fail_at);
-            assert!(!Path::new(&env["GITHUB_PATH"]).exists());
-        } else {
+        if fail_at == 0 {
             result.unwrap();
-            assert_eq!(calls.len(), setup + 2);
+            assert_eq!(calls, expected.len());
             assert_eq!(
                 fs::read_to_string(&env["GITHUB_PATH"]).unwrap(),
-                format!("{root}/.elan/bin\n")
+                format!("{bin_path}\n", bin_path = bin.display())
             );
+            fs::remove_file(&env["GITHUB_PATH"]).unwrap();
+        } else {
+            assert!(result.is_err(), "{arch}/{cached:?}, step {fail_at}");
+            assert_eq!(calls, fail_at);
+            assert!(!Path::new(&env["GITHUB_PATH"]).exists());
         }
+    }
+}
+
+#[test]
+fn install_rejects_missing_or_unsupported_runner_before_commands() {
+    for (os, arch, diagnostic) in [
+        ("Linux", None, "Missing RUNNER_ARCH"),
+        ("Linux", Some("X86"), "Unsupported elan runner Linux/X86"),
+        (
+            "macOS",
+            Some("ARM64"),
+            "Unsupported elan runner macOS/ARM64",
+        ),
+    ] {
+        let mut env = vars(&[("RUNNER_OS", os)]);
+        if let Some(arch) = arch {
+            env.insert("RUNNER_ARCH".into(), arch.into());
+        }
+        let error = build::install(
+            &mut |_, _| panic!("invalid runner reached a command"),
+            &env,
+            Path::new("not-read"),
+        )
+        .unwrap_err();
+        assert_eq!(error.to_string(), diagnostic);
     }
 }
 
