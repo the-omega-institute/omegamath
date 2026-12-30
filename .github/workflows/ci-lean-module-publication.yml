@@ -7,6 +7,10 @@ on:
         description: Full source commit pinned by the protected compiler writer
         required: true
         type: string
+      plan_artifact_id:
+        description: Artifact ID from the parent plan upload, required when staging
+        type: string
+        default: ''
       already_published:
         description: The publisher pin found a promoted index for this source
         required: true
@@ -36,6 +40,7 @@ jobs:
       - name: Check the parent writer and pinned inputs
         env:
           SOURCE: ${{ inputs.source }}
+          PLAN_ARTIFACT_ID: ${{ inputs.plan_artifact_id }}
         run: |
           set -eu
           test "$GITHUB_REPOSITORY" = the-omega-institute/omegamath
@@ -44,6 +49,7 @@ jobs:
           test "$GITHUB_WORKFLOW_REF" = "$GITHUB_REPOSITORY/.github/workflows/cache-release-publish.yml@refs/heads/dev"
           test "${#SOURCE}" -eq 40
           case "$SOURCE" in *[!0-9a-f]*) exit 1 ;; esac
+          case "$PLAN_ARTIFACT_ID" in ''|0*|*[!0-9]*) exit 1 ;; esac
 
       - &source-checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -80,7 +86,7 @@ jobs:
         uses: crazy-max/ghaction-github-runtime@878d8b7a6623bf7103d29f99dc61bf060c1253a5
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
-          name: module-plan-${{ github.run_id }}
+          artifact-ids: ${{ inputs.plan_artifact_id }}
           path: ${{ runner.temp }}
           digest-mismatch: error
 
