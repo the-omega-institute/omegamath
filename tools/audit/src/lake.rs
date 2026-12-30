@@ -246,21 +246,23 @@ fn hosted_config(mut config: Value, key: &str) -> Result<PathBuf> {
 }
 
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary 8dfe3f9f608431291dc9272ec32c7a666974cf226b2e004e5e72a65e00b07dbf Resolve the overlay, Lake command line and artifact directory for a backend.
+// verus-boundary 8fe3950a564a2d4f4cd1c4c2e5b462f40fd21d16d5e81a7fe5bf41497affd02c Resolve the overlay, Lake command line and artifact directory for a backend.
 pub fn layout(
     is_strict: bool,
     common: bool,
-    hosted: Option<(&Path, &str)>,
+    hosted: Option<(&Path, &str, bool)>,
 ) -> Result<(Names, PathBuf)> {
-    let (file, lib) = if let Some((view, key)) = hosted {
+    let (file, lib) = if let Some((view, key, cache)) = hosted {
         let mut config = overlay(
             Some(&path("strict")),
             &view.parent().unwrap().join("witness-build"),
         )?;
-        config
-            .as_table_mut()
-            .unwrap()
-            .insert("leanLibDir".into(), text(view).into());
+        let package = config.as_table_mut().unwrap();
+        package.insert("leanLibDir".into(), text(view).into());
+        if cache {
+            package.insert("enableArtifactCache".into(), true.into());
+            package.insert("restoreAllArtifacts".into(), true.into());
+        }
         (hosted_config(config, key)?, view.to_path_buf())
     } else if common {
         let build = path(".lake/build/omega-common");
