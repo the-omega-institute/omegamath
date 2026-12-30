@@ -6,6 +6,7 @@ publish = false
 
 [dependencies]
 anyhow = "1"
+lean-build-cache = { git = "https://github.com/the-omega-institute/lean-build-cache.git", rev = "c723b53ec6b1babffce0000c0be5efc283d840f2" }
 serde_json = "1"
 sha2 = "0.10"
 tempfile = "3"

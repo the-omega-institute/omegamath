@@ -17,6 +17,17 @@ pub fn sufficient_kib(free: u64) -> (ok: bool)
     free >= 13 * 1024 * 1024
 }
 
+pub fn fetch_mathlib(status: u8) -> (fetch: Option<bool>)
+    ensures fetch == (if status == 0 { Some(false) }
+                      else if status == 3 { Some(true) } else { None }),
+{
+    match status {
+        0 => Some(false),
+        3 => Some(true),
+        _ => None,
+    }
+}
+
 }
 
 #[cfg(not(verus_keep_ghost))]
@@ -103,25 +114,65 @@ pub fn reserve(run: &mut Run<'_>, env: &Env) -> Result<()> {
     Ok(())
 }
 
-// verus-boundary 79150c2e9fae9309f3839d5eab0e1e28c1047147c485b8c8d5e79877dd4f5f6a Runs Lake cache commands and reports workspace space with df.
+#[cfg(not(verus_keep_ghost))]
+struct ComparisonLake<'a, 'b>(&'a mut Run<'b>);
+
+#[cfg(not(verus_keep_ghost))]
+impl lean_build_cache::Lake for ComparisonLake<'_, '_> {
+    // verus-boundary e25226fdcb2e29c3700298cb4bd410a312dda0326406f0b641db19c4e3358312 Runs the shared Lake request in the comparison workspace with its deadline.
+    fn run(&mut self, request: lean_build_cache::Request<'_>) -> lean_build_cache::Observation {
+        use lean_build_cache::Observation;
+        let mut command = Command::new("timeout");
+        command
+            .arg(request.timeout_secs.to_string())
+            .arg(request.program)
+            .args(request.args)
+            .current_dir("checks/mathlib")
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped());
+        match (self.0)(&mut command, b"") {
+            Ok(out) if out.status.code() == Some(124) => Observation::Timeout,
+            Ok(out) => {
+                Observation::Exited(out.status.code().map(i64::from), out.stdout, out.stderr)
+            }
+            Err(err) => Observation::Io(err.to_string().into_bytes()),
+        }
+    }
+}
+
+// verus-boundary 1e36b5e42aeb998e088d32911c0ee5bfe8f2ee948437eada181060e2d0bfb917 Inspects restored Mathlib targets, fetches missing outputs and verifies the exact comparison facet.
 #[cfg(not(verus_keep_ghost))]
 pub fn mathlib(run: &mut Run<'_>, env: &Env) -> Result<()> {
-    for args in [
-        &["exe", "cache", "get"][..],
-        &[
+    let fetch = if env
+        .get("OMEGA_MATHLIB_RESTORED")
+        .is_some_and(|s| s == "true")
+    {
+        let report = lean_build_cache::probe("Mathlib", &mut ComparisonLake(run));
+        report.write_to(std::io::stdout(), std::io::stderr())?;
+        let status = report.status().1;
+        fetch_mathlib(status).with_context(|| format!("Mathlib cache probe failed ({status})"))?
+    } else {
+        true
+    };
+    let lake = |args: &[&str]| {
+        let mut cmd = Command::new("lake");
+        cmd.current_dir("checks/mathlib").args(args);
+        cmd
+    };
+    if fetch {
+        show(run, &mut lake(&["exe", "cache", "get"]))?;
+    }
+    show(
+        run,
+        &mut lake(&[
             "--no-cache",
             "--no-build",
             "build",
             "@mathlib/+Mathlib:olean",
-        ],
-        &["exe", "cache", "clean!"],
-    ] {
-        show(
-            run,
-            Command::new("lake")
-                .current_dir("checks/mathlib")
-                .args(args),
-        )?;
+        ]),
+    )?;
+    if fetch {
+        show(run, &mut lake(&["exe", "cache", "clean!"]))?;
     }
     show(
         run,

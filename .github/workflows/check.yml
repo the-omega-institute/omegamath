@@ -32,6 +32,7 @@ jobs:
       CARGO_INCREMENTAL: '0'
       RUSTUP_TOOLCHAIN: '1.100.1'
       LEAN_NUM_THREADS: '1'
+      CACHE_WRITER: ${{ github.repository == 'the-omega-institute/omegamath' && github.ref == 'refs/heads/dev' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && inputs.restore_release == '' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -39,8 +40,36 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
+      - name: Restore the pinned Rust toolchain
+        id: rust
+        if: inputs.restore_release == ''
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.rustup/toolchains/${{ env.RUSTUP_TOOLCHAIN }}-x86_64-unknown-linux-gnu
+            ~/.rustup/update-hashes/${{ env.RUSTUP_TOOLCHAIN }}-x86_64-unknown-linux-gnu
+          key: omega-rust-${{ runner.os }}-${{ runner.arch }}-${{ env.RUSTUP_TOOLCHAIN }}-minimal
+
       - name: Install the pinned Rust toolchain
         run: rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal --no-self-update
+
+      - name: Save the installed Rust toolchain
+        if: env.CACHE_WRITER == 'true' && steps.rust.outputs.cache-hit != 'true'
+        continue-on-error: true
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.rustup/toolchains/${{ env.RUSTUP_TOOLCHAIN }}-x86_64-unknown-linux-gnu
+            ~/.rustup/update-hashes/${{ env.RUSTUP_TOOLCHAIN }}-x86_64-unknown-linux-gnu
+          key: ${{ steps.rust.outputs.cache-primary-key }}
+
+      - name: Restore locked Cargo dependencies
+        id: cargo
+        if: inputs.restore_release == ''
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cargo/registry/cache
+          key: omega-crates-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('tools/ci/Cargo.lock', 'tools/audit/Cargo.lock', 'tools/initport/Cargo.lock') }}
 
       - name: Build the CI driver
         run: cargo build --locked --manifest-path tools/ci/Cargo.toml
@@ -92,8 +121,7 @@ jobs:
 
       - name: Restore the pinned Lean toolchain
         id: elan
-        if: steps.delta.outputs.lean == 'true' || steps.delta.outputs.public == 'true'
-        continue-on-error: true
+        if: inputs.restore_release == '' && (steps.delta.outputs.lean == 'true' || steps.delta.outputs.public == 'true')
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.elan
@@ -104,7 +132,7 @@ jobs:
         run: tools/ci/target/debug/omega-ci install-lean
 
       - name: Save the installed Lean toolchain
-        if: steps.elan.outcome == 'success' && steps.elan.outputs.cache-hit != 'true' && github.event_name == 'push' && github.ref_protected
+        if: env.CACHE_WRITER == 'true' && steps.elan.outcome == 'success' && steps.elan.outputs.cache-hit != 'true'
         continue-on-error: true
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -122,6 +150,14 @@ jobs:
           cargo test --locked --manifest-path tools/initport/Cargo.toml
           cargo build --locked --manifest-path tools/audit/Cargo.toml
 
+      - name: Save locked Cargo dependencies
+        if: env.CACHE_WRITER == 'true' && steps.delta.outputs.lean == 'true' && steps.cargo.outputs.cache-hit != 'true'
+        continue-on-error: true
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cargo/registry/cache
+          key: ${{ steps.cargo.outputs.cache-primary-key }}
+
       - name: Select affected Omega checks
         id: omega
         if: steps.delta.outputs.lean == 'true'
@@ -134,9 +170,23 @@ jobs:
         if: steps.omega.outputs.needs-build == 'true'
         run: tools/ci/target/debug/omega-ci reserve-disk
 
-      - name: Restore the complete pinned Mathlib comparison cache
+      - name: Resolve the locked comparison packages
+        if: steps.omega.outputs.needs-build == 'true' && inputs.restore_release == ''
+        working-directory: checks/mathlib
+        run: lake env lean --version
+
+      - name: Restore compiled comparison dependencies
+        id: mathlib
+        if: steps.omega.outputs.needs-build == 'true' && inputs.restore_release == ''
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: checks/mathlib/.lake/packages/*/.lake/build
+          key: omega-mathlib-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('checks/mathlib/lean-toolchain', 'checks/mathlib/lakefile.toml', 'checks/mathlib/lake-manifest.json') }}
+
+      - name: Verify or fetch the complete pinned Mathlib comparison cache
         if: steps.omega.outputs.needs-build == 'true'
         env:
+          OMEGA_MATHLIB_RESTORED: ${{ steps.mathlib.outputs.cache-hit }}
           MATHLIB_CACHE_DIR: ${{ runner.temp }}/omega-mathlib-cache
         run: tools/ci/target/debug/omega-ci mathlib-cache
 
@@ -164,6 +214,14 @@ jobs:
       - name: Verify the pinned build inputs
         if: steps.omega.outcome == 'success' || steps.delta.outputs.public == 'true'
         run: tools/ci/target/debug/omega-ci verify-inputs
+
+      - name: Save verified comparison dependencies
+        if: env.CACHE_WRITER == 'true' && steps.full.outcome == 'success' && steps.mathlib.outputs.cache-hit != 'true'
+        continue-on-error: true
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: checks/mathlib/.lake/packages/*/.lake/build
+          key: ${{ steps.mathlib.outputs.cache-primary-key }}
 
       - name: Publish official declaration axiom dependencies
         if: steps.omega.outputs.report-file != ''
