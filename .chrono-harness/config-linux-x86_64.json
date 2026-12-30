@@ -893,6 +893,12 @@
       "tracked": false
     },
     {
+      "path": ".chrono-harness/cache/files-check-mise/",
+      "owner": "host-installation",
+      "kind": "download-cache",
+      "tracked": false
+    },
+    {
       "path": ".chrono-harness/cache/files-check-mise/downloads-cas/blobs/",
       "owner": "host-installation",
       "kind": "download-cache",
