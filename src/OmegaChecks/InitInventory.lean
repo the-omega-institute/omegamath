@@ -795,6 +795,9 @@ private def inventory (lib strictDir : System.FilePath) (visible strict full wit
   let official ← getEnv
   let skipWitnesses ← replaySkipAgreements official witnesses full
   let reductions := OmegaChecks.InitInventory.reductionPaths visible strict full
+  let natOffsetWitnesses ← if (full.getModuleIdx? `OmegaInit.Data.Nat.Simproc).isSome then
+    OmegaChecks.InitBoundaries.NatSimproc.PropositionOffsets.replayEquivalences official witnesses full
+    else pure {}
   let boundaries : Std.HashMap (Name × Name) (Name × Name) := OmegaChecks.InitBoundaries.reductions.foldl
     (init := {}) fun acc (owner, name, target, witness) => acc.insert (owner, name) (target, witness)
   let mut names : NameSet := {}
@@ -978,7 +981,9 @@ private def inventory (lib strictDir : System.FilePath) (visible strict full wit
           op.name.toString, (``Classical.choice).toString, op.witness.toString]
         pure (some op.name.toString)
       else pure none
-      let direct := (logicalConsequence? owner name).map (fun (target, witness) => (target.toString, witness))
+      let natOffset := if owner == `Init.Data.Nat.Simproc then natOffsetWitnesses.find? name else none
+      let direct := ((logicalConsequence? owner name) <|> natOffset).map
+        (fun (target, witness) => (target.toString, witness))
       let consequence := conditional.map (fun (target, witness, _) => (target, witness)) <|> direct
       let behavior := conditional.map (fun (_, _, premise) => premise)
       let additional := if conditional.isSome then direct else none
