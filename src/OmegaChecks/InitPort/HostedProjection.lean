@@ -140,7 +140,10 @@ private def checkDigitComputation (source kernel : Environment) (moved : NameSet
     throw <| IO.userError "hosted bitwise differs from the isolated digit computation"
 
 private def standaloneSyntax (env : Environment) (name : Name) : Bool :=
-  env.getModuleIdxFor? name == env.getModuleIdx? `OmegaInit.Tactics &&
+  let module := (env.getModuleIdxFor? name).map fun i => env.header.moduleNames[i]!
+  if let some owner := OmegaChecks.InitCompiler.AutoParam.parserModule name then
+    module == some owner
+  else (module == some `OmegaInit.Tactics || module == some `OmegaInit.Notation) &&
     (OmegaChecks.InitCompiler.AutoParam.helperPrefix.isPrefixOf name ||
       OmegaChecks.InitCompiler.AutoParam.carrierName name ||
       OmegaChecks.InitCompiler.AutoParam.frontendRoots.contains name)

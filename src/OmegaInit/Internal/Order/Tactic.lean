@@ -1,6 +1,6 @@
 module
 public import Init.Internal.Order.Tactic
-public import OmegaInit.Notation
+public meta import OmegaInit.Notation
 
 /-! Namespace aliases to the pinned public interface. -/
 public section

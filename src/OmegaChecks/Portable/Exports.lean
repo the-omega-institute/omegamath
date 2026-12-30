@@ -16,11 +16,10 @@ public def main (args : List String) : IO Unit := do
   searchPathRef.set (System.SearchPath.parse path)
   let env ← importModules (modules.toArray.map fun module => {module := module.toName}) {} (level := .exported)
   let selected := modules.toArray.map String.toName
-  let frontend ← if env.contains OmegaChecks.InitCompiler.AutoParam.tactic then
-    some <$> importModules #[{module := `OmegaInit.Tactics, importAll := true}] {} (level := .private)
-  else pure none
+  let frontendOwners := env.allImportedModuleNames.filter OmegaChecks.InitCompiler.AutoParam.frontendOwners.contains
+  let frontend ← importModules (frontendOwners.map fun module => {module, importAll := true}) {} (level := .private)
   searchPathRef.set (System.SearchPath.parse referencePath)
-  let syntaxSupport ← frontend.elim (pure ({} : NameSet)) OmegaChecks.InitCompiler.AutoParam.checkedNames
+  let syntaxSupport ← OmegaChecks.InitCompiler.AutoParam.checkedNames frontend
   let counterparts := selected.filterMap fun name =>
     if name == `OmegaMathlib then none else
       some ({module := name.replacePrefix name.getRoot (if name.getRoot == `OmegaInit then `Init else `Mathlib)} : Import)

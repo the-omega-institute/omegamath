@@ -165,6 +165,7 @@ private def installPinnedGrammar (src : Environment) (idx : ModuleIdx) (owner : 
   unless (← getMainModule) == `OmegaInit.Notation do throwError "expected OmegaInit.Notation"
   let src ← officialEnvironment `Init.Notation
   liftCoreM <| withExporting do
+    AutoParam.installStandalone
     for n in #[`Lean.Parser.Category, `Lean.Parser.Category.mk, `Lean.Parser.Category.ctorIdx] do
       let target := InitKernelPort.portName n
       unless isMarkedMeta src n && (← getEnv).contains target do throwError "expected pinned meta declaration {n}"
@@ -209,6 +210,8 @@ parser, while its term macros refer to the strict relations. -/
   let src ← officialEnvironment owner
   let some idx := src.getModuleIdx? owner | throwError "missing pinned grammar module"
   liftCoreM do
+    if AutoParam.standaloneParserOwners.contains (← getMainModule) then
+      withExporting AutoParam.installStandalone
     installPinnedGrammar src idx owner
     if owner == `Init.Grind.Propagator then
       addFrontendMacro AutoParam.grindPropagatorMacro.1 AutoParam.grindPropagatorMacro.2
