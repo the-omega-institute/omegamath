@@ -250,8 +250,8 @@
         "role": "program",
         "roots": [
           {
-            "path": ".chrono-harness/ci/omega-library-check-test.sh",
-            "operation": "test.comparison-cache"
+            "path": ".chrono-harness/ci/host_adapters.rs",
+            "operation": "verify.host-adapters"
           }
         ]
       }
@@ -271,8 +271,8 @@
         "role": "program",
         "roots": [
           {
-            "path": ".chrono-harness/ci/omega-library-check-test.sh",
-            "operation": "test.comparison-cache"
+            "path": ".chrono-harness/ci/host_adapters.rs",
+            "operation": "verify.host-adapters"
           }
         ]
       }
