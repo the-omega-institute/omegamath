@@ -197,7 +197,7 @@ jobs:
           ref: 3edfce9056124e459a23f683a21433670d47daca
           path: cache-action
           persist-credentials: false
-      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: '24'
           package-manager-cache: false
@@ -273,7 +273,7 @@ jobs:
           ref: 3edfce9056124e459a23f683a21433670d47daca
           path: cache-action
           persist-credentials: false
-      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: '24'
           package-manager-cache: false
@@ -349,7 +349,7 @@ jobs:
           ref: 3edfce9056124e459a23f683a21433670d47daca
           path: cache-action
           persist-credentials: false
-      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: '24'
           package-manager-cache: false
