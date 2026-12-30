@@ -14,6 +14,8 @@ import OmegaChecks.InitCompiler.GrindPatterns
 meta import OmegaChecks.InitCompiler.GrindPatterns
 import OmegaChecks.InitCompiler.RootNames
 meta import OmegaChecks.InitCompiler.RootNames
+import OmegaChecks.InitCompiler.AutoParam
+meta import OmegaChecks.InitCompiler.AutoParam
 import OmegaChecks.InitPort.TypeName
 meta import OmegaChecks.InitPort.TypeName
 import OmegaChecks.InitPort.NativeState
@@ -487,6 +489,10 @@ unsafe def main (args : List String) : IO Unit := do
         for name in metaExt.getModuleEntries source idx (level := level) do
           let target := renamed name
           if ownerNames.contains target then marked := markMeta marked target
+          -- Standalone syntax also needs the original parser in its seed owner.
+          if OmegaChecks.InitCompiler.AutoParam.parserModule name == some owner &&
+              ownerNames.contains name then
+            marked := markMeta marked name
         let tags ← mkModuleData marked .private
         entries := entries.filter (fun e => e.1 != metaExt.name) ++
           tags.entries.filter (fun e => e.1 == metaExt.name && !e.2.isEmpty)
