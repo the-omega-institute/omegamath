@@ -77,6 +77,7 @@ OmegaMath
 │   │   ├── Code, Complement, Coordinates, Difference, Factorization
 │   │   ├── Feedback
 │   │   │   └── Blocks, Depth, Gates, Pairs, Reconstruction, Symmetry, Tables, Vertices
+│   │   ├── ProjectionQuotient, ResetAlgebra
 │   │   └── StabilizerSubadditivity, Static, Symplectic, TetrahedralFrame
 │   ├── CubicReport
 │   ├── DeMorgan
@@ -192,7 +193,7 @@ OmegaMath
 │   ├── SignedMultigraph, SquareMultiplicity
 │   ├── StarForming
 │   │   └── Boundary*, CellScore*
-│   └── TripleIncidence, WeightedDigits, WordRefinement*
+│   └── TernaryTensorBridge, TripleIncidence, WeightedDigits, WordRefinement*
 ├── Computability
 │   ├── ArchiveClock, ArchiveClockAdjacentPeriods*, ArchiveClockApproximation
 │   ├── ArchiveClockBidirectional*, ArchiveClockCommonOrigin*, ArchiveClockDelayedSharpness*

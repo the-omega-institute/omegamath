@@ -21162,6 +21162,38 @@
       }
     },
     {
+      "path": "src/OmegaMath/Algebra/ClosedWord/ProjectionQuotient.lean",
+      "owner": "omega",
+      "surface": "product",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "test-execution",
+          "to": "test:omega-audit"
+        }
+      ],
+      "verification": {
+        "role": "data",
+        "roots": []
+      }
+    },
+    {
+      "path": "src/OmegaMath/Algebra/ClosedWord/ResetAlgebra.lean",
+      "owner": "omega",
+      "surface": "product",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "test-execution",
+          "to": "test:omega-audit"
+        }
+      ],
+      "verification": {
+        "role": "data",
+        "roots": []
+      }
+    },
+    {
       "path": "src/OmegaMath/Algebra/ClosedWord/StabilizerSubadditivity.lean",
       "owner": "omega",
       "surface": "product",
@@ -25899,6 +25931,22 @@
     },
     {
       "path": "src/OmegaMath/Combinatorics/StarForming/CellScore.lean",
+      "owner": "omega",
+      "surface": "product",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "test-execution",
+          "to": "test:omega-audit"
+        }
+      ],
+      "verification": {
+        "role": "data",
+        "roots": []
+      }
+    },
+    {
+      "path": "src/OmegaMath/Combinatorics/TernaryTensorBridge.lean",
       "owner": "omega",
       "surface": "product",
       "cost": "unmeasured",
