@@ -5,8 +5,8 @@ Authors: Kim Morrison
 -/
 module
 prelude
-public import OmegaInit.Notation
-meta import OmegaInit.Tactics
+public meta import OmegaInit.Notation
+import all OmegaInit.Notation
 
 port_definition Lean.Parser.Command.grindAnnotated with_meta_code keeping_private_names with_pinned_visibility
 
