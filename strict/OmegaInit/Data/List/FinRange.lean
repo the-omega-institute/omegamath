@@ -22,7 +22,7 @@ private theorem rangeSucc {n : Nat} :
   (ofFn_succ (f := fun i : Fin n.succ => i)).trans
     (congrArg (List.cons 0) (map_ofFn (g := Fin.succ) (f := fun i : Fin n => i)).symm)
 
-private theorem rangeMember {n : Nat} (x : Fin n) : x ∈ finRange n :=
+private theorem rangeMember {n : Nat} (x : Fin n) : Membership.mem (finRange n) x :=
   (mem_ofFn (f := fun i : Fin n => i)).mpr ⟨x, rfl⟩
 
 private theorem enumerateCast (n j : Nat) (h : Nat.le j n) (acc : List (Fin n)) (suffix : List (Fin n.succ)) :
