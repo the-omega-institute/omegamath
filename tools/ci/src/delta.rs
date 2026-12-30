@@ -265,7 +265,7 @@ pub(super) fn select(run: &mut Run<'_>, base: Option<&str>, changed: &[u8]) -> R
     ))
 }
 
-// verus-boundary d7f5b4e0edfd6df65742733163d8dce0e7a22da085277faa437a362f9d22d5bb Parses the event file and emits the changed path file and GitHub outputs.
+// verus-boundary b4fe3e1ea79476241f68ceed16ad282be1bc7a2ba73ef2e17c3fccb061faae05 Parses the event file and emits the changed path file and GitHub outputs.
 #[cfg(not(verus_keep_ghost))]
 pub fn write(run: &mut Run<'_>, env: &Env, path: &Path) -> Result<()> {
     let payload: Value = serde_json::from_slice(&fs::read(required(env, "GITHUB_EVENT_PATH")?)?)?;
@@ -282,9 +282,6 @@ pub fn write(run: &mut Run<'_>, env: &Env, path: &Path) -> Result<()> {
         "Omega CI candidate {candidate}, base {}",
         base.as_deref().unwrap_or("initial")
     );
-    if let Some(base) = base {
-        append(env, "GITHUB_OUTPUT", &format!("base={base}"))?;
-    }
     for (name, flag) in [
         ("full", selected.full),
         ("lean", selected.lean),

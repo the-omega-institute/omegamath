@@ -439,21 +439,63 @@ fn keys(run: &mut Run<'_>, env: &Env, source: &str) -> Result<(String, String)> 
     ))
 }
 
-// verus-boundary 10646f6a100032155161d765a711ffc92893c798ce20c9c4dc4dd97b9ee1a0fe Publishes the full compiler archive key for the existing cache and release contract.
+// verus-boundary 18f469a6a92694defb071dac4879f090582ae2b418b5d9498c7e1ca580fe2132 Reads the existing dev cache keys and recomputes their fixed producer inputs before choosing a legacy key.
+#[cfg(not(verus_keep_ghost))]
+fn legacy_key(run: &mut Run<'_>, env: &Env, compiler: &str) -> Result<Option<String>> {
+    let pages = release::api(
+        run,
+        "actions/caches?ref=refs%2Fheads%2Fdev&key=omega-ci-&sort=created_at&direction=desc&per_page=100",
+        &["--paginate", "--slurp"],
+    )?;
+    for page in pages.as_array().context("missing cache pages")? {
+        for cache in page["actions_caches"]
+            .as_array()
+            .context("missing cache list")?
+        {
+            let Some(key) = cache["key"].as_str() else {
+                continue;
+            };
+            let Some(suffix) = key.strip_prefix("omega-ci-") else {
+                continue;
+            };
+            let parts: Vec<_> = suffix.split('-').collect();
+            let [full, source, run_id, attempt] = parts.as_slice() else {
+                continue;
+            };
+            if !accepts_origin(
+                true,
+                policy::hex(source.as_bytes(), 40),
+                run_id.parse().unwrap_or(0),
+                attempt.parse().unwrap_or(0),
+                policy::hex(full.as_bytes(), 64),
+            ) {
+                continue;
+            }
+            let Ok((source_key, source_compiler)) = keys(run, env, source) else {
+                continue;
+            };
+            if source_key == *full && source_compiler == compiler {
+                return Ok(Some(key.to_owned()));
+            }
+        }
+    }
+    Ok(None)
+}
+
+// verus-boundary c008859110c06bec0bd6d8140819828f98832fdc452c19f4a31c3577617a6635 Publishes the compiler archive keys and optional compatible legacy cache identity.
 #[cfg(not(verus_keep_ghost))]
 pub(super) fn build_key(run: &mut Run<'_>, env: &Env) -> Result<()> {
     let (key, compiler) = keys(run, env, "HEAD")?;
     append(env, "GITHUB_OUTPUT", &format!("key={key}"))?;
     append(env, "GITHUB_OUTPUT", &format!("compiler={compiler}"))?;
-    if let Some(base) = env.get("OMEGA_BUILD_BASE").filter(|base| !base.is_empty()) {
-        ensure!(policy::hex(base.as_bytes(), 40), "invalid build baseline");
-        let (base_key, base_compiler) = keys(run, env, base)?;
-        if base_key != key && base_compiler == compiler {
-            append(
-                env,
-                "GITHUB_OUTPUT",
-                &format!("base-prefix=omega-ci-{base_key}-"),
-            )?;
+    if env
+        .get("OMEGA_FIND_LEGACY")
+        .is_some_and(|value| value == "true")
+    {
+        match legacy_key(run, env, &compiler) {
+            Ok(Some(legacy)) => append(env, "GITHUB_OUTPUT", &format!("legacy-key={legacy}"))?,
+            Ok(None) => (),
+            Err(error) => eprintln!("Cannot discover compatible legacy cache: {error:#}"),
         }
     }
     Ok(())

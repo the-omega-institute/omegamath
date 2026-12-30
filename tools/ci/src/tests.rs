@@ -1696,11 +1696,22 @@ fn actions_restores_only_lake_outputs_when_cargo_sources_change() -> Result<()> 
     let old_key = key(&env, "100644", SHA)?;
     let current_key = key(&env, "100644", HEAD)?;
     assert_ne!(old_key, current_key);
-    env.insert("OMEGA_BUILD_BASE".into(), SHA.into());
+    env.insert("OMEGA_FIND_LEGACY".into(), "true".into());
     fs::write(&env["GITHUB_OUTPUT"], "")?;
+    let legacy = format!("omega-ci-{old_key}-{SHA}-1-2");
     snapshot::build_key(
         &mut |cmd, _| {
             let a = args(cmd);
+            if a[0] == "gh" {
+                assert!(a[2].contains("actions/caches?ref=refs%2Fheads%2Fdev"));
+                assert_eq!(&a[3..], ["--paginate", "--slurp"]);
+                return Ok(ok(json!([{"actions_caches":[
+                    {"key":"omega-ci-v2-irrelevant"},
+                    {"key":format!("omega-ci-{current_key}-{SHA}-1-1")},
+                    {"key":legacy}
+                ]}])
+                .to_string()));
+            }
             let cargo_blob = match a[3].as_str() {
                 "HEAD" => HEAD,
                 SHA => SHA,
@@ -1714,8 +1725,8 @@ fn actions_restores_only_lake_outputs_when_cargo_sources_change() -> Result<()> 
         &env,
     )?;
     let output = fs::read_to_string(&env["GITHUB_OUTPUT"])?;
-    assert!(output.ends_with(&format!("base-prefix=omega-ci-{old_key}-\n")));
-    env.remove("OMEGA_BUILD_BASE");
+    assert!(output.ends_with(&format!("legacy-key={legacy}\n")));
+    env.remove("OMEGA_FIND_LEGACY");
     env.insert("OMEGA_BUILD_KEY".into(), old_key);
     let root = tmp.path().join("producer");
     for name in [

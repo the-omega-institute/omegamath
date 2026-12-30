@@ -83,7 +83,8 @@ jobs:
         if: steps.delta.outputs.lean == 'true' || steps.delta.outputs.cache-check == 'true'
         id: build_inputs
         env:
-          OMEGA_BUILD_BASE: ${{ steps.delta.outputs.base }}
+          GH_TOKEN: ${{ github.token }}
+          OMEGA_FIND_LEGACY: ${{ inputs.restore_release == '' }}
         run: tools/ci/target/debug/omega-ci build-key
 
       - name: Restore the Omega CI archive
@@ -100,7 +101,7 @@ jobs:
             omega-ci-${{ steps.build_inputs.outputs.key }}-${{ github.sha }}-
             omega-ci-${{ steps.build_inputs.outputs.key }}-
             omega-ci-v2-${{ steps.build_inputs.outputs.compiler }}-
-            ${{ steps.build_inputs.outputs.base-prefix }}
+            ${{ steps.build_inputs.outputs.legacy-key }}
 
       - name: Verify cached builds or recover from the previous compatible release
         if: steps.build_inputs.outputs.key != ''
