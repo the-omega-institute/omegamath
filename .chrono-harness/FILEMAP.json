@@ -60,6 +60,10 @@
         {
           "kind": "test-execution",
           "to": "test:host-installation"
+        },
+        {
+          "kind": "compile-input",
+          "to": "test:host-installation"
         }
       ],
       "verification": {
@@ -81,6 +85,10 @@
         {
           "kind": "test-execution",
           "to": "test:host-installation"
+        },
+        {
+          "kind": "compile-input",
+          "to": "test:host-installation"
         }
       ],
       "verification": {
@@ -96,6 +104,10 @@
       "edges": [
         {
           "kind": "test-execution",
+          "to": "test:host-installation"
+        },
+        {
+          "kind": "compile-input",
           "to": "test:host-installation"
         }
       ],
@@ -113,6 +125,10 @@
         {
           "kind": "test-execution",
           "to": "test:host-installation"
+        },
+        {
+          "kind": "compile-input",
+          "to": "test:host-installation"
         }
       ],
       "verification": {
@@ -123,6 +139,38 @@
             "operation": "verify.host-adapters"
           }
         ]
+      }
+    },
+    {
+      "path": ".chrono-harness/ci/build-cache.json",
+      "owner": "host",
+      "surface": "judge-policy",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "test-execution",
+          "to": "test:host-installation"
+        }
+      ],
+      "verification": {
+        "role": "data",
+        "roots": []
+      }
+    },
+    {
+      "path": ".chrono-harness/ci/cache-bootstrap.json",
+      "owner": "host",
+      "surface": "judge-policy",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "test-execution",
+          "to": "test:host-installation"
+        }
+      ],
+      "verification": {
+        "role": "data",
+        "roots": []
       }
     },
     {
@@ -166,6 +214,10 @@
         {
           "kind": "test-execution",
           "to": "test:initport-tests"
+        },
+        {
+          "kind": "compile-input",
+          "to": "test:host-installation"
         }
       ],
       "verification": {
@@ -202,6 +254,10 @@
       "edges": [
         {
           "kind": "test-execution",
+          "to": "test:host-installation"
+        },
+        {
+          "kind": "compile-input",
           "to": "test:host-installation"
         }
       ],
@@ -240,6 +296,10 @@
         {
           "kind": "test-execution",
           "to": "test:host-installation"
+        },
+        {
+          "kind": "compile-input",
+          "to": "test:host-installation"
         }
       ],
       "verification": {
@@ -260,6 +320,10 @@
       "edges": [
         {
           "kind": "test-execution",
+          "to": "test:host-installation"
+        },
+        {
+          "kind": "compile-input",
           "to": "test:host-installation"
         }
       ],
@@ -346,6 +410,10 @@
         {
           "kind": "test-execution",
           "to": "test:host-installation"
+        },
+        {
+          "kind": "compile-input",
+          "to": "test:host-installation"
         }
       ],
       "verification": {
@@ -366,6 +434,10 @@
       "edges": [
         {
           "kind": "test-execution",
+          "to": "test:host-installation"
+        },
+        {
+          "kind": "compile-input",
           "to": "test:host-installation"
         }
       ],
@@ -482,6 +554,22 @@
       }
     },
     {
+      "path": ".chrono-harness/retention.json",
+      "owner": "host",
+      "surface": "judge-policy",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "test-execution",
+          "to": "test:host-installation"
+        }
+      ],
+      "verification": {
+        "role": "data",
+        "roots": []
+      }
+    },
+    {
       "path": ".chrono-harness/rules.json",
       "owner": "host",
       "surface": "instruction-policy",
@@ -565,6 +653,10 @@
         {
           "kind": "test-execution",
           "to": "test:host-installation"
+        },
+        {
+          "kind": "compile-input",
+          "to": "test:host-installation"
         }
       ],
       "verification": {
@@ -585,6 +677,10 @@
       "edges": [
         {
           "kind": "test-execution",
+          "to": "test:host-installation"
+        },
+        {
+          "kind": "compile-input",
           "to": "test:host-installation"
         }
       ],
@@ -849,6 +945,10 @@
         {
           "kind": "test-execution",
           "to": "test:host-installation"
+        },
+        {
+          "kind": "compile-input",
+          "to": "test:host-installation"
         }
       ],
       "verification": {
@@ -878,6 +978,10 @@
         {
           "kind": "test-execution",
           "to": "test:omega-audit"
+        },
+        {
+          "kind": "compile-input",
+          "to": "test:host-installation"
         }
       ],
       "verification": {
@@ -42492,6 +42596,10 @@
         {
           "kind": "test-execution",
           "to": "test:initport-tests"
+        },
+        {
+          "kind": "compile-input",
+          "to": "test:audit-tests"
         }
       ],
       "verification": {
@@ -42512,6 +42620,14 @@
         {
           "kind": "test-execution",
           "to": "test:initport-tests"
+        },
+        {
+          "kind": "compile-input",
+          "to": "test:audit-tests"
+        },
+        {
+          "kind": "compile-input",
+          "to": "test:initport-tests"
         }
       ],
       "verification": {
@@ -42531,6 +42647,14 @@
         },
         {
           "kind": "test-execution",
+          "to": "test:initport-tests"
+        },
+        {
+          "kind": "compile-input",
+          "to": "test:audit-tests"
+        },
+        {
+          "kind": "compile-input",
           "to": "test:initport-tests"
         }
       ],
@@ -42557,6 +42681,14 @@
         {
           "kind": "test-execution",
           "to": "test:initport-tests"
+        },
+        {
+          "kind": "compile-input",
+          "to": "test:audit-tests"
+        },
+        {
+          "kind": "compile-input",
+          "to": "test:initport-tests"
         }
       ],
       "verification": {
@@ -42581,6 +42713,14 @@
         },
         {
           "kind": "test-execution",
+          "to": "test:initport-tests"
+        },
+        {
+          "kind": "compile-input",
+          "to": "test:audit-tests"
+        },
+        {
+          "kind": "compile-input",
           "to": "test:initport-tests"
         }
       ],
@@ -42607,6 +42747,14 @@
         {
           "kind": "test-execution",
           "to": "test:initport-tests"
+        },
+        {
+          "kind": "compile-input",
+          "to": "test:audit-tests"
+        },
+        {
+          "kind": "compile-input",
+          "to": "test:initport-tests"
         }
       ],
       "verification": {
@@ -42631,6 +42779,14 @@
         },
         {
           "kind": "test-execution",
+          "to": "test:initport-tests"
+        },
+        {
+          "kind": "compile-input",
+          "to": "test:audit-tests"
+        },
+        {
+          "kind": "compile-input",
           "to": "test:initport-tests"
         }
       ],
@@ -42657,6 +42813,10 @@
         {
           "kind": "test-execution",
           "to": "test:initport-tests"
+        },
+        {
+          "kind": "compile-input",
+          "to": "test:audit-tests"
         }
       ],
       "verification": {
@@ -42681,6 +42841,14 @@
         },
         {
           "kind": "test-execution",
+          "to": "test:initport-tests"
+        },
+        {
+          "kind": "compile-input",
+          "to": "test:audit-tests"
+        },
+        {
+          "kind": "compile-input",
           "to": "test:initport-tests"
         }
       ],
@@ -42707,6 +42875,14 @@
         {
           "kind": "test-execution",
           "to": "test:initport-tests"
+        },
+        {
+          "kind": "compile-input",
+          "to": "test:audit-tests"
+        },
+        {
+          "kind": "compile-input",
+          "to": "test:initport-tests"
         }
       ],
       "verification": {
@@ -42732,6 +42908,14 @@
         {
           "kind": "test-execution",
           "to": "test:initport-tests"
+        },
+        {
+          "kind": "compile-input",
+          "to": "test:audit-tests"
+        },
+        {
+          "kind": "compile-input",
+          "to": "test:initport-tests"
         }
       ],
       "verification": {
@@ -42751,6 +42935,14 @@
         },
         {
           "kind": "test-execution",
+          "to": "test:initport-tests"
+        },
+        {
+          "kind": "compile-input",
+          "to": "test:audit-tests"
+        },
+        {
+          "kind": "compile-input",
           "to": "test:initport-tests"
         }
       ],
@@ -42777,6 +42969,14 @@
         {
           "kind": "test-execution",
           "to": "test:initport-tests"
+        },
+        {
+          "kind": "compile-input",
+          "to": "test:audit-tests"
+        },
+        {
+          "kind": "compile-input",
+          "to": "test:initport-tests"
         }
       ],
       "verification": {
@@ -42802,6 +43002,14 @@
         {
           "kind": "test-execution",
           "to": "test:initport-tests"
+        },
+        {
+          "kind": "compile-input",
+          "to": "test:audit-tests"
+        },
+        {
+          "kind": "compile-input",
+          "to": "test:initport-tests"
         }
       ],
       "verification": {
@@ -42822,6 +43030,10 @@
       "edges": [
         {
           "kind": "test-execution",
+          "to": "test:audit-tests"
+        },
+        {
+          "kind": "compile-input",
           "to": "test:audit-tests"
         }
       ],
@@ -42844,6 +43056,10 @@
         {
           "kind": "test-execution",
           "to": "test:ci-tests"
+        },
+        {
+          "kind": "compile-input",
+          "to": "test:ci-tests"
         }
       ],
       "verification": {
@@ -42860,6 +43076,10 @@
         {
           "kind": "test-execution",
           "to": "test:ci-tests"
+        },
+        {
+          "kind": "compile-input",
+          "to": "test:ci-tests"
         }
       ],
       "verification": {
@@ -42875,6 +43095,10 @@
       "edges": [
         {
           "kind": "test-execution",
+          "to": "test:ci-tests"
+        },
+        {
+          "kind": "compile-input",
           "to": "test:ci-tests"
         }
       ],
@@ -42897,6 +43121,10 @@
         {
           "kind": "test-execution",
           "to": "test:ci-tests"
+        },
+        {
+          "kind": "compile-input",
+          "to": "test:ci-tests"
         }
       ],
       "verification": {
@@ -42917,6 +43145,10 @@
       "edges": [
         {
           "kind": "test-execution",
+          "to": "test:ci-tests"
+        },
+        {
+          "kind": "compile-input",
           "to": "test:ci-tests"
         }
       ],
@@ -42939,6 +43171,10 @@
         {
           "kind": "test-execution",
           "to": "test:ci-tests"
+        },
+        {
+          "kind": "compile-input",
+          "to": "test:ci-tests"
         }
       ],
       "verification": {
@@ -42959,6 +43195,10 @@
       "edges": [
         {
           "kind": "test-execution",
+          "to": "test:ci-tests"
+        },
+        {
+          "kind": "compile-input",
           "to": "test:ci-tests"
         }
       ],
@@ -42981,6 +43221,10 @@
         {
           "kind": "test-execution",
           "to": "test:ci-tests"
+        },
+        {
+          "kind": "compile-input",
+          "to": "test:ci-tests"
         }
       ],
       "verification": {
@@ -43001,6 +43245,10 @@
       "edges": [
         {
           "kind": "test-execution",
+          "to": "test:ci-tests"
+        },
+        {
+          "kind": "compile-input",
           "to": "test:ci-tests"
         }
       ],
@@ -43023,6 +43271,10 @@
         {
           "kind": "test-execution",
           "to": "test:ci-tests"
+        },
+        {
+          "kind": "compile-input",
+          "to": "test:ci-tests"
         }
       ],
       "verification": {
@@ -43043,6 +43295,10 @@
       "edges": [
         {
           "kind": "test-execution",
+          "to": "test:ci-tests"
+        },
+        {
+          "kind": "compile-input",
           "to": "test:ci-tests"
         }
       ],
@@ -43065,6 +43321,10 @@
         {
           "kind": "test-execution",
           "to": "test:initport-tests"
+        },
+        {
+          "kind": "compile-input",
+          "to": "test:initport-tests"
         }
       ],
       "verification": {
@@ -43080,6 +43340,10 @@
       "edges": [
         {
           "kind": "test-execution",
+          "to": "test:initport-tests"
+        },
+        {
+          "kind": "compile-input",
           "to": "test:initport-tests"
         }
       ],
@@ -43097,6 +43361,10 @@
         {
           "kind": "test-execution",
           "to": "test:initport-tests"
+        },
+        {
+          "kind": "compile-input",
+          "to": "test:initport-tests"
         }
       ],
       "verification": {
@@ -43112,6 +43380,10 @@
       "edges": [
         {
           "kind": "test-execution",
+          "to": "test:initport-tests"
+        },
+        {
+          "kind": "compile-input",
           "to": "test:initport-tests"
         }
       ],
@@ -43134,6 +43406,10 @@
         {
           "kind": "test-execution",
           "to": "test:initport-tests"
+        },
+        {
+          "kind": "compile-input",
+          "to": "test:initport-tests"
         }
       ],
       "verification": {
@@ -43154,6 +43430,10 @@
       "edges": [
         {
           "kind": "test-execution",
+          "to": "test:initport-tests"
+        },
+        {
+          "kind": "compile-input",
           "to": "test:initport-tests"
         }
       ],
@@ -43176,6 +43456,10 @@
         {
           "kind": "test-execution",
           "to": "test:initport-tests"
+        },
+        {
+          "kind": "compile-input",
+          "to": "test:initport-tests"
         }
       ],
       "verification": {
@@ -43196,6 +43480,10 @@
       "edges": [
         {
           "kind": "test-execution",
+          "to": "test:initport-tests"
+        },
+        {
+          "kind": "compile-input",
           "to": "test:initport-tests"
         }
       ],
@@ -43218,6 +43506,10 @@
         {
           "kind": "test-execution",
           "to": "test:initport-tests"
+        },
+        {
+          "kind": "compile-input",
+          "to": "test:initport-tests"
         }
       ],
       "verification": {
@@ -43238,6 +43530,10 @@
       "edges": [
         {
           "kind": "test-execution",
+          "to": "test:initport-tests"
+        },
+        {
+          "kind": "compile-input",
           "to": "test:initport-tests"
         }
       ],
@@ -43260,6 +43556,10 @@
         {
           "kind": "test-execution",
           "to": "test:initport-tests"
+        },
+        {
+          "kind": "compile-input",
+          "to": "test:initport-tests"
         }
       ],
       "verification": {
@@ -43280,6 +43580,10 @@
       "edges": [
         {
           "kind": "test-execution",
+          "to": "test:initport-tests"
+        },
+        {
+          "kind": "compile-input",
           "to": "test:initport-tests"
         }
       ],

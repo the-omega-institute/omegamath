@@ -54,7 +54,7 @@ use super::*;
 #[cfg(not(verus_keep_ghost))]
 use std::os::unix::fs::PermissionsExt;
 
-// verus-boundary 268575a205fc16a4d51d47717408c81d76d9c5ba5c7201a4d1e5cda38d47abfa Probes the cached toolchain or installs the verified archive before publishing its executable path.
+// verus-boundary 1c2fb24115277e07ed02135f8b4d415e56c9dbbf6990d62f640fc3dc9b6aee63 Probes the cached toolchain or installs the verified archive before publishing its executable path.
 #[cfg(not(verus_keep_ghost))]
 pub fn install(run: &mut Run<'_>, env: &Env, pin: &Path) -> Result<()> {
     let os = required(env, "RUNNER_OS")?;
@@ -68,13 +68,20 @@ pub fn install(run: &mut Run<'_>, env: &Env, pin: &Path) -> Result<()> {
         .filter(|version| !version.is_empty())
         .context("Expected a pinned official Lean release")?;
     let lean_prefix = format!("Lean (version {version},");
-    let bin = Path::new(required(env, "HOME")?).join(".elan/bin");
+    let home = match env.get("ELAN_HOME") {
+        Some(path) => Path::new(path).to_path_buf(),
+        None => Path::new(required(env, "HOME")?).join(".elan"),
+    };
+    let bin = home.join("bin");
     let elan = bin.join("elan");
     let path = format!("{}:{}", bin.display(), required(env, "PATH")?);
     let pinned = |run: &mut Run<'_>| -> Result<bool> {
         let output = checked(
             run,
-            Command::new(&elan).env("PATH", &path).arg("--version"),
+            Command::new(&elan)
+                .env("ELAN_HOME", &home)
+                .env("PATH", &path)
+                .arg("--version"),
             b"",
         )?;
         let output = std::str::from_utf8(&output)?.trim();
@@ -115,24 +122,18 @@ pub fn install(run: &mut Run<'_>, env: &Env, pin: &Path) -> Result<()> {
         )?;
         show(
             run,
-            Command::new(tmp.join("elan-init")).args([
-                "-y",
-                "--default-toolchain",
-                "none",
-                "--no-modify-path",
-            ]),
+            Command::new(tmp.join("elan-init"))
+                .env("ELAN_HOME", &home)
+                .args(["-y", "--default-toolchain", "none", "--no-modify-path"]),
         )?;
         ensure!(pinned(run)?, "Expected elan 4.2.0 after installation");
     }
     let output = checked(
         run,
-        Command::new(&elan).env("PATH", &path).args([
-            "run",
-            "--install",
-            toolchain,
-            "lean",
-            "--version",
-        ]),
+        Command::new(&elan)
+            .env("ELAN_HOME", &home)
+            .env("PATH", &path)
+            .args(["run", "--install", toolchain, "lean", "--version"]),
         b"",
     )?;
     let output = std::str::from_utf8(&output)?.trim();
@@ -144,6 +145,7 @@ pub fn install(run: &mut Run<'_>, env: &Env, pin: &Path) -> Result<()> {
     show(
         run,
         Command::new(&elan)
+            .env("ELAN_HOME", &home)
             .env("PATH", &path)
             .args(["run", toolchain, "lake", "--version"]),
     )?;

@@ -16,7 +16,7 @@
   "bootstrap": [
     "sh",
     "-ec",
-    "MISE_CACHE_DIR=\"$PWD/.chrono-harness/files-check-mise\" MISE_DOWNLOAD_CACHE=true sh .chrono-harness/ci/bootstrap.sh && exec cargo +1.100.1 run --locked --manifest-path tools/ci/Cargo.toml -- install-lean"
+    "export ELAN_HOME=\"$PWD/.chrono-harness/files-check-elan\"; cargo +1.100.1 run --locked --manifest-path tools/ci/Cargo.toml -- install-lean; printf \"%s\\n\" \"ELAN_HOME=$ELAN_HOME\" >> \"$GITHUB_ENV\""
   ],
   "runner": ".chrono-harness/bin/chrono-harness",
   "generator": ".chrono-harness/bin/chrono-ci",
@@ -36,8 +36,9 @@
     "downloads": {
       "schema": "chrono-github-downloads/v1",
       "namespace": "omega-files",
-      "artifact_registry": ".chrono-harness/config-linux-x86_64.json",
-      "environment": {},
+      "environment": {
+        "CARGO_HOME": ".chrono-harness/files-check-cargo"
+      },
       "entries": {
         "mise-http": {
           "owner": "host-installation",
@@ -63,6 +64,43 @@
         }
       }
     },
-    "jobs": {}
+    "jobs": {
+      "check": {
+        "need": "Reuse verified compiler and toolchain outputs during the registered Omega file check",
+        "output_use": "Supply matching Cargo build directories and the Lean toolchain to bootstrap and canonical checking",
+        "prepare": [
+          "sh",
+          "-ec",
+          "MISE_CACHE_DIR=\"$PWD/.chrono-harness/files-check-mise\" MISE_DOWNLOAD_CACHE=true sh .chrono-harness/ci/bootstrap.sh"
+        ],
+        "consumer": "files",
+        "caches": [
+          "audit",
+          "ci",
+          "host-native",
+          "initport",
+          "elan",
+          "cargo-downloads"
+        ],
+        "save_caches": [
+          "audit",
+          "ci",
+          "host-native",
+          "initport",
+          "elan",
+          "cargo-downloads"
+        ],
+        "save_after_bootstrap": [
+          "ci",
+          "elan"
+        ]
+      }
+    },
+    "program": ".chrono-harness/bin/chrono-cache",
+    "config": ".chrono-harness/ci/build-cache.json",
+    "protected_save": {
+      "repository_id": 1475396720,
+      "branch": "dev"
+    }
   }
 }
