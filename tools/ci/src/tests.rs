@@ -315,6 +315,172 @@ fn ci_selection_covers_public_comparison_and_non_lean_paths() {
 }
 
 #[test]
+fn version_changes_keep_the_public_check_and_scope_the_audit_on_work_branches() {
+    let tmp = tempfile::tempdir().unwrap();
+    let event_file = tmp.path().join("event.json");
+    let outputs = tmp.path().join("output");
+    let changes = tmp.path().join("changes");
+    let original = "name = \"omegamath\"\nversion = \"0.6.0\"\ndefaultTargets = [\"OmegaMath\"]\n";
+    let version = original.replace("0.6.0", "0.7.0");
+    let other_option = version.replace("OmegaMath", "OmegaInit");
+    let escaped_version = version.replace("0.7.0", "\\x30.7.0");
+    let invalid_version = version.replace("0.7.0", "0.7");
+    let renamed = format!("lakefile.toml\0{RENAMED}");
+    let cases = [
+        (
+            "pull_request",
+            "refs/pull/308/merge",
+            &version,
+            true,
+            "lakefile.toml\0",
+            "",
+        ),
+        (
+            "pull_request",
+            "refs/pull/308/merge",
+            &version,
+            true,
+            renamed.as_str(),
+            RENAMED,
+        ),
+        (
+            "push",
+            "refs/heads/feature/version",
+            &version,
+            true,
+            "lakefile.toml\0",
+            "",
+        ),
+        (
+            "push",
+            "refs/heads/dev",
+            &version,
+            true,
+            "lakefile.toml\0",
+            "lakefile.toml\0",
+        ),
+        (
+            "push",
+            "refs/heads/main",
+            &version,
+            true,
+            "lakefile.toml\0",
+            "lakefile.toml\0",
+        ),
+        (
+            "push",
+            "refs/tags/v0.7.0",
+            &version,
+            true,
+            "lakefile.toml\0",
+            "lakefile.toml\0",
+        ),
+        (
+            "pull_request",
+            "refs/pull/308/merge",
+            &other_option,
+            true,
+            renamed.as_str(),
+            renamed.as_str(),
+        ),
+        (
+            "pull_request",
+            "refs/pull/308/merge",
+            &escaped_version,
+            true,
+            "lakefile.toml\0",
+            "lakefile.toml\0",
+        ),
+        (
+            "pull_request",
+            "refs/pull/308/merge",
+            &invalid_version,
+            true,
+            "lakefile.toml\0",
+            "lakefile.toml\0",
+        ),
+        (
+            "pull_request",
+            "refs/pull/308/merge",
+            &version,
+            false,
+            "lakefile.toml\0",
+            "lakefile.toml\0",
+        ),
+    ];
+    for (event, reference, new_config, regular, input_paths, expected) in cases {
+        fs::write(
+            &event_file,
+            json!({"pull_request":{"head":{"sha":HEAD}},"before":BASE,"after":SHA,"ref":reference})
+                .to_string(),
+        )
+        .unwrap();
+        fs::write(&outputs, "").unwrap();
+        let env = vars(&[
+            ("GITHUB_EVENT_PATH", event_file.to_str().unwrap()),
+            ("GITHUB_OUTPUT", outputs.to_str().unwrap()),
+            ("GITHUB_SHA", SHA),
+            ("GITHUB_EVENT_NAME", event),
+        ]);
+        let mut endpoint_reads = 0;
+        let mut git = |cmd: &mut Command, _: &[u8]| {
+            let call = args(cmd);
+            let argv: Vec<_> = call.iter().map(String::as_str).collect();
+            Ok(match argv.as_slice() {
+                ["git", "rev-parse", "--verify", "HEAD"] => ok(SHA),
+                ["git", "rev-list", "--parents", "-n", "1", SHA] => {
+                    ok(format!("{SHA} {BASE} {HEAD}"))
+                }
+                ["git", "cat-file", "-e", _] => ok(""),
+                [
+                    "git",
+                    "diff",
+                    "--no-renames",
+                    "--name-only",
+                    "-z",
+                    BASE,
+                    SHA,
+                    "--",
+                ] => ok(input_paths),
+                ["git", "ls-tree", BASE, "--", "tools/audit/src/main.rs"] => ok("present"),
+                ["git", "ls-tree", "-z", rev, "--", "lakefile.toml"] => {
+                    assert!(matches!(*rev, BASE | SHA));
+                    endpoint_reads += 1;
+                    let mode = if *rev == SHA && !regular {
+                        "120000"
+                    } else {
+                        "100644"
+                    };
+                    ok(format!("{mode} blob {HEAD}\tlakefile.toml\0"))
+                }
+                ["git", "show", spec] => {
+                    let (rev, path) = spec.split_once(':').unwrap();
+                    assert_eq!(path, "lakefile.toml");
+                    match rev {
+                        BASE => ok(original),
+                        SHA if regular => ok(new_config),
+                        _ => panic!("unrecognized blob {spec}"),
+                    }
+                }
+                _ => panic!("unexpected git call {argv:?}"),
+            })
+        };
+        delta::write(&mut git, &env, &changes).unwrap();
+        assert_eq!(
+            fs::read(&changes).unwrap(),
+            expected.as_bytes(),
+            "{reference}"
+        );
+        assert_eq!(
+            fs::read_to_string(&outputs).unwrap(),
+            "full=false\nlean=true\npublic=true\nci-tests=false\ncache-check=false\naudit-tests=true\ninitport-tests=true\n"
+        );
+        let premerge = event == "pull_request" || reference == "refs/heads/feature/version";
+        assert_eq!(endpoint_reads, if premerge { 2 } else { 0 });
+    }
+}
+
+#[test]
 fn delta_and_workflow_scope_write_github_output() {
     let tmp = tempfile::tempdir().unwrap();
     let path = tmp.path().to_str().unwrap();

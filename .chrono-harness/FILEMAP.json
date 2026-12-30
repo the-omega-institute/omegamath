@@ -7000,12 +7000,7 @@
       "owner": "omega-audit",
       "surface": "documentation",
       "cost": "unmeasured",
-      "edges": [
-        {
-          "kind": "test-execution",
-          "to": "test:omega-audit"
-        }
-      ],
+      "edges": [],
       "verification": {
         "role": "data",
         "roots": []
@@ -7016,12 +7011,7 @@
       "owner": "omega-audit",
       "surface": "documentation",
       "cost": "unmeasured",
-      "edges": [
-        {
-          "kind": "test-execution",
-          "to": "test:omega-audit"
-        }
-      ],
+      "edges": [],
       "verification": {
         "role": "data",
         "roots": []

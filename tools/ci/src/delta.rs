@@ -39,6 +39,12 @@ pub fn merge_valid(count: usize, candidate: bool, head: bool) -> (valid: bool)
     count == 2 && candidate && head
 }
 
+pub fn can_scope_version(pr: bool, push: bool, work_branch: bool) -> (ok: bool)
+    ensures ok == (pr || (push && work_branch)),
+{
+    pr || (push && work_branch)
+}
+
 }
 
 #[cfg(not(verus_keep_ghost))]
@@ -271,19 +277,99 @@ pub(super) fn select(run: &mut Run<'_>, base: Option<&str>, changed: &[u8]) -> R
     ))
 }
 
-// verus-boundary b4fe3e1ea79476241f68ceed16ad282be1bc7a2ba73ef2e17c3fccb061faae05 Parses the event file and emits the changed path file and GitHub outputs.
+// verus-boundary 3f215fe8dd85a8dcfdebb7172e9122179f8c9c98f4a5a32ec9f8022cda19aff8 Parses the fixed Lake configuration and identifies its canonical top-level version line.
+#[cfg(not(verus_keep_ghost))]
+fn version_line(config: &str) -> Option<String> {
+    let table = toml::from_str::<toml::Table>(config).ok()?;
+    let version = table.get("version")?.as_str()?;
+    let parts: Vec<_> = version.split('.').collect();
+    if parts.len() != 3
+        || !parts.iter().all(|part| {
+            !part.is_empty()
+                && part.bytes().all(|b| b.is_ascii_digit())
+                && (part.len() == 1 || !part.starts_with('0'))
+        })
+    {
+        return None;
+    }
+    Some(format!("version = \"{version}\"\n"))
+}
+
+// verus-boundary 26935c2a8424e444473c810b6a8c6434ec29dda808ca41cd3b0758a7d4afc76e Reads the non-executable Lake configuration blob from each immutable Git endpoint.
+#[cfg(not(verus_keep_ghost))]
+fn root_config(run: &mut Run<'_>, commit: &str) -> Result<Option<String>> {
+    let entry = checked(
+        run,
+        Command::new("git").args(["ls-tree", "-z", commit, "--", "lakefile.toml"]),
+        b"",
+    )?;
+    if !entry.starts_with(b"100644 blob ") || !entry.ends_with(b"\tlakefile.toml\0") {
+        return Ok(None);
+    }
+    let config = checked(
+        run,
+        Command::new("git").args(["show", &format!("{commit}:lakefile.toml")]),
+        b"",
+    )?;
+    Ok(String::from_utf8(config).ok())
+}
+
+// verus-boundary ed6688a78a6710934c41b31012ddcfce2005e1e760f1232533d88e823e023546 Compares the Git endpoint bytes and filters only a verified version update from the audit scope.
+#[cfg(not(verus_keep_ghost))]
+fn audit_paths(run: &mut Run<'_>, base: &str, candidate: &str, changed: &[u8]) -> Result<Vec<u8>> {
+    let paths = changed.split_inclusive(|&byte| byte == 0);
+    if !paths.clone().any(|path| path == b"lakefile.toml\0") {
+        return Ok(changed.to_vec());
+    }
+    let Some(before) = root_config(run, base)? else {
+        return Ok(changed.to_vec());
+    };
+    let Some(after) = root_config(run, candidate)? else {
+        return Ok(changed.to_vec());
+    };
+    let (Some(old), Some(new)) = (version_line(&before), version_line(&after)) else {
+        return Ok(changed.to_vec());
+    };
+    let only_version = old != new
+        && before.match_indices(&old).any(|(offset, _)| {
+            (offset == 0 || before.as_bytes()[offset - 1] == b'\n')
+                && after
+                    .strip_prefix(&before[..offset])
+                    .and_then(|rest| rest.strip_prefix(&new))
+                    == Some(&before[offset + old.len()..])
+        });
+    if only_version {
+        println!(
+            "Root package version changed; retaining public package checks and scoping the audit to other changes."
+        );
+        return Ok(paths
+            .filter(|&path| path != b"lakefile.toml\0")
+            .flatten()
+            .copied()
+            .collect());
+    }
+    Ok(changed.to_vec())
+}
+
+// verus-boundary 4a6a185f1f1ae991c00b424566e46840a42d8cd8b7ab55fbb07aad77ce5e1291 Parses the event file and emits the changed path file and GitHub outputs.
 #[cfg(not(verus_keep_ghost))]
 pub fn write(run: &mut Run<'_>, env: &Env, path: &Path) -> Result<()> {
     let payload: Value = serde_json::from_slice(&fs::read(required(env, "GITHUB_EVENT_PATH")?)?)?;
     let candidate = required(env, "GITHUB_SHA")?;
-    let (base, changed) = scope(
-        run,
-        required(env, "GITHUB_EVENT_NAME")?,
-        &payload,
-        candidate,
-    )?;
+    let event = required(env, "GITHUB_EVENT_NAME")?;
+    let (base, changed) = scope(run, event, &payload, candidate)?;
     let selected = select(run, base.as_deref(), &changed)?;
-    fs::write(path, changed)?;
+    let work_branch = payload["ref"]
+        .as_str()
+        .and_then(|r| r.strip_prefix("refs/heads/"))
+        .is_some_and(|b| !matches!(b, "" | "dev" | "main"));
+    let scoped = match base.as_deref() {
+        Some(base) if can_scope_version(event == "pull_request", event == "push", work_branch) => {
+            audit_paths(run, base, candidate, &changed)?
+        }
+        _ => changed,
+    };
+    fs::write(path, scoped)?;
     println!(
         "Omega CI candidate {candidate}, base {}",
         base.as_deref().unwrap_or("initial")
