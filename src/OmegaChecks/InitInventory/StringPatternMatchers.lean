@@ -1,6 +1,7 @@
 module
 public import OmegaChecks.InitInventory.StringPatterns
 public import Init.Data.String.Lemmas.Pattern.TakeDrop.Basic
+import all OmegaChecks.InitInventory.StringPatterns
 
 /-! Decidability of the pattern language is equivalent to having a lawful forward
 or backward matcher. A query on a complete input tests whether the whole string
@@ -112,6 +113,98 @@ public theorem backwardFailureIff :
   · rintro ⟨d⟩
     exact ⟨fun pat _ _ b => @failureResult _ b (RevMatchesAt pat b) (d _),
       fun {ρ pat _ s b} => @failureResult_eq_none _ b (RevMatchesAt pat b) (d _)⟩
+
+private theorem stableMatch {α : Type} [DecidableEq α] {x y : α} {p : Prop} (e : x = y ↔ p) :
+    x = y ↔ ¬¬ p :=
+  ⟨fun h no => no (e.mp h), fun nn =>
+    if h : x = y then h else False.elim (nn (fun yes => h (e.mpr yes)))⟩
+
+/-- Agreement for every lawful forward matcher has exactly the strength of a
+decision procedure for negated propositions. The selector takes no matcher. -/
+public theorem forwardSkipIff :
+    (∃ find : type_of% @matchAt?, ∀ {ρ : Type} {pat : ρ} [PatternModel pat]
+      [ForwardPattern pat] [LawfulForwardPatternModel pat] {s : String.Slice} {a : s.Pos},
+      a.skip? pat = find pat a) ↔
+      Nonempty ((P : Prop) → Decidable (¬ P)) := by
+  constructor
+  · rintro ⟨find, agree⟩
+    refine ⟨fun P => ?_⟩
+    let s := "a".toSlice
+    letI : PatternModel () := ⟨fun _ => P⟩
+    cases result : find () s.startPos with
+    | none =>
+      apply isTrue
+      intro hp
+      letI : DecidablePred (PatternModel.Matches ()) := fun _ => isTrue hp
+      letI := forwardPattern ()
+      letI := forwardLaw ()
+      have hit : IsLongestMatchAt () s.startPos s.endPos :=
+        isLongestMatchAt_startPos_iff.mpr ⟨⟨hp⟩, fun _ lt => (String.Slice.Pos.not_endPos_lt lt).elim⟩
+      have yes : s.startPos.skip? () = some s.endPos := Pos.skip?_eq_some_iff.mpr hit
+      have no : s.startPos.skip? () = none := (@agree Unit () _ _ _ s s.startPos).trans result
+      cases yes.symm.trans no
+    | some q =>
+      apply isFalse
+      intro hn
+      letI : DecidablePred (PatternModel.Matches ()) := fun _ => isFalse hn
+      letI := forwardPattern ()
+      letI := forwardLaw ()
+      have yes : s.startPos.skip? () = some q := (@agree Unit () _ _ _ s s.startPos).trans result
+      exact hn (Pos.skip?_eq_some_iff.mp yes).isLongestMatch_sliceFrom.isMatch.matches_copy
+  · rintro ⟨decideNeg⟩
+    refine ⟨(fun {_} pat _ {s} a =>
+      selectPosition (s := s) (fun q => ¬¬ IsLongestMatchAt pat a q)
+        (fun q => decideNeg (¬ IsLongestMatchAt pat a q))), ?_⟩
+    intro ρ pat model matcher lawful s a
+    let p := fun q : s.Pos => ¬¬ IsLongestMatchAt pat a q
+    have test (q : s.Pos) : a.skip? pat = some q ↔ p q := stableMatch Pos.skip?_eq_some_iff
+    have unique : ∀ {a b}, p a → p b → a = b := fun {a b} ha hb =>
+      Option.some.inj (((test a).mpr ha).symm.trans ((test b).mpr hb))
+    exact Option.ext fun q => (test q).trans
+      (selectPosition_spec p (fun r => decideNeg (¬ IsLongestMatchAt pat a r)) unique q).symm
+
+/-- The reverse agreement has the same strength with the pinned reverse selector. -/
+public theorem backwardSkipIff :
+    (∃ find : type_of% @revMatchAt?, ∀ {ρ : Type} {pat : ρ} [PatternModel pat]
+      [BackwardPattern pat] [LawfulBackwardPatternModel pat] {s : String.Slice} {b : s.Pos},
+      b.revSkip? pat = find pat b) ↔
+      Nonempty ((P : Prop) → Decidable (¬ P)) := by
+  constructor
+  · rintro ⟨find, agree⟩
+    refine ⟨fun P => ?_⟩
+    let s := "a".toSlice
+    letI : PatternModel () := ⟨fun _ => P⟩
+    cases result : find () s.endPos with
+    | none =>
+      apply isTrue
+      intro hp
+      letI : DecidablePred (PatternModel.Matches ()) := fun _ => isTrue hp
+      letI := backwardPattern ()
+      letI := backwardLaw ()
+      have hit : IsLongestRevMatchAt () s.startPos s.endPos :=
+        isLongestRevMatchAt_endPos_iff.mpr ⟨⟨hp⟩, fun _ lt => (String.Slice.Pos.not_lt_startPos lt).elim⟩
+      have yes : s.endPos.revSkip? () = some s.startPos := Pos.revSkip?_eq_some_iff.mpr hit
+      have no : s.endPos.revSkip? () = none := (@agree Unit () _ _ _ s s.endPos).trans result
+      cases yes.symm.trans no
+    | some q =>
+      apply isFalse
+      intro hn
+      letI : DecidablePred (PatternModel.Matches ()) := fun _ => isFalse hn
+      letI := backwardPattern ()
+      letI := backwardLaw ()
+      have yes : s.endPos.revSkip? () = some q := (@agree Unit () _ _ _ s s.endPos).trans result
+      exact hn (Pos.revSkip?_eq_some_iff.mp yes).isLongestRevMatch_sliceTo.isRevMatch.matches_copy
+  · rintro ⟨decideNeg⟩
+    refine ⟨(fun {_} pat _ {s} b =>
+      selectPosition (s := s) (fun q => ¬¬ IsLongestRevMatchAt pat q b)
+        (fun q => decideNeg (¬ IsLongestRevMatchAt pat q b))), ?_⟩
+    intro ρ pat model matcher lawful s b
+    let p := fun q : s.Pos => ¬¬ IsLongestRevMatchAt pat q b
+    have test (q : s.Pos) : b.revSkip? pat = some q ↔ p q := stableMatch Pos.revSkip?_eq_some_iff
+    have unique : ∀ {a b}, p a → p b → a = b := fun {a b} ha hb =>
+      Option.some.inj (((test a).mpr ha).symm.trans ((test b).mpr hb))
+    exact Option.ext fun q => (test q).trans
+      (selectPosition_spec p (fun r => decideNeg (¬ IsLongestRevMatchAt pat r b)) unique q).symm
 
 public theorem forwardLongestIff :
     (type_of% @IsMatch.exists_isLongestMatch) ↔ (∀ P : Prop, P ∨ ¬ P) := by
