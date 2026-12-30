@@ -41,6 +41,7 @@ port_definition Std.Iterators.Types.FilterMap.instIterator with_native_code with
 port_definition Std.Iterators.Types.Map.instIterator._aux_1 with_native_code with_pinned_visibility
 port_definition Std.Iterators.Types.Map.instIterator._aux_3 with_native_code with_pinned_visibility
 port_definition Std.Iterators.Types.Map.instIterator with_native_code with_pinned_visibility
+port_proof Std.Iterators.Types.Map.instIterator_eq_filterMapInstIterator by_reflexivity with_pinned_visibility
 
 port_private_declaration Std.Iterators.Types.FilterMap.instFinitenessRelation._proof_1 by_constructive_rules keeping_private_names
 port_private_declaration Std.Iterators.Types.FilterMap.instFinitenessRelation._proof_2 by_constructive_rules keeping_private_names

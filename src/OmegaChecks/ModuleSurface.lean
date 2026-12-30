@@ -190,6 +190,7 @@ private def hasPinnedGrindPatterns (owner : Name) : Bool :=
     `OmegaInit.System.IOError,
     `OmegaInit.Data.List.Sublist,
     `OmegaInit.Data.Array.Basic, `OmegaInit.Data.Array.Lemmas,
+    `OmegaInit.Data.Array.DecidableEq,
     `OmegaInit.Data.Int.Basic,
     `OmegaInit.Data.List.Basic,
     `OmegaInit.Data.Bool,

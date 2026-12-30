@@ -923,8 +923,7 @@ port_definition List.unzipTR.match_1 with_native_code keeping_private_names with
 port_definition List.unzipTR with_native_code keeping_private_names with_pinned_visibility
 port_proof List.unzip_cons by_constructive_rules keeping_private_names with_pinned_visibility
 port_proof List.unzipTR.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
-/- Open: List.unzip_eq_unzipTR equates the two complete functions. The pinned
-proof uses funext, and a constructive proof for the pinned definitions is pending. -/
+port_proof List.unzip_eq_unzipTR by_reflexivity with_pinned_visibility
 port_proof List.unzip_nil by_constructive_rules keeping_private_names with_pinned_visibility
 port_proof List.zipIdx_nil by_constructive_rules keeping_private_names with_pinned_visibility
 port_proof List.zipWith.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
