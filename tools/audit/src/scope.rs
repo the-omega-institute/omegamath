@@ -42,6 +42,14 @@ pub fn hosted(host: bool, has_omega: bool, mixed_only: bool, foundation: bool) -
     host && (!mixed_only || has_omega) && !foundation
 }
 
+pub fn initport_guide(path: &str) -> (is_guide: bool)
+    ensures is_guide == (path@ == "src/OmegaChecks/InitPort/README.md"@
+        || path@ == "src/OmegaChecks/InitPort/README.zh-CN.md"@),
+{
+    path == "src/OmegaChecks/InitPort/README.md"
+        || path == "src/OmegaChecks/InitPort/README.zh-CN.md"
+}
+
 pub fn report_kind(shared: bool, ports: bool, consumers: bool) -> (kind: u8)
     ensures (kind == 2) == shared,
             (kind == 1) == (!shared && (ports || consumers)),
@@ -428,7 +436,7 @@ pub fn plan(
 }
 
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary f56ab2f151688dc0f3f43354d584f4ca4eb51ca85a7b5e097f9a37f474246df9 Read the NUL-delimited CI change manifest and obtain the three import graphs.
+// verus-boundary e5788590b93fd0b9c51fd4efb77e2af9979d38506bc46880d5b89113cb4101b6 Read the NUL-delimited CI change manifest and obtain the three import graphs.
 pub fn discover(changed: &Path) -> Result<Scope> {
     let raw = fs::read_to_string(changed)?;
     ensure!(
@@ -439,6 +447,9 @@ pub fn discover(changed: &Path) -> Result<Scope> {
     let (mut names, mut missing, mut shared) = (Set::new(), Set::new(), Set::new());
     let mut product = false;
     for file in raw.split_terminator('\0') {
+        if initport_guide(file) {
+            continue;
+        }
         if let Some(name) = module_path(file) {
             if !path(file).is_file() {
                 missing.insert(name.clone());

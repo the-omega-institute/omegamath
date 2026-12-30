@@ -172,8 +172,74 @@ fn scope_of_removed_shared_and_unrelated_files() -> Result<()> {
         fs::write(&manifest, content)?;
         assert!(discover(&manifest)?.cache_targets().is_empty());
     }
+    fs::write(
+        &manifest,
+        "src/OmegaChecks/InitPort/README.md\0src/OmegaChecks/InitPort/README.zh-CN.md\0",
+    )?;
+    assert!(discover(&manifest)?.cache_targets().is_empty());
     fs::write(&manifest, "src/OmegaMath/Foo.lean")?;
     assert!(discover(&manifest).is_err());
+    Ok(())
+}
+
+#[test]
+fn initport_guides_do_not_promote_an_affected_check() -> Result<()> {
+    mock(Box::new(|command, input| {
+        let args = command.get_args().collect::<Vec<_>>();
+        match command.get_program().to_str() {
+            Some("git") => {
+                assert_eq!(
+                    &args[..5],
+                    ["ls-files", "-co", "--exclude-standard", "-z", "--"]
+                );
+                assert!(input.is_none());
+                let files = if args[5] == "strict/OmegaInit.lean" {
+                    "src/OmegaMath.lean\0"
+                } else {
+                    assert!(
+                        args[5] == "src/OmegaInit.lean" || args[5] == "src/OmegaMathlib.lean"
+                    );
+                    ""
+                };
+                Ok(output_record(0, files, ""))
+            }
+            Some("lean") => {
+                assert_eq!(args, ["--deps-json", "--stdin"]);
+                let source = format!("{}\n", path("src/OmegaMath.lean").display());
+                assert_eq!(input, Some(source.as_str()));
+                Ok(output_record(
+                    0,
+                    json!({"imports":[{"errors":[],"result":{"imports":[]}}]}).to_string(),
+                    "",
+                ))
+            }
+            _ => panic!("unexpected scope command: {command:?}"),
+        }
+    }));
+    let temp = tempfile::tempdir()?;
+    let manifest = temp.path().join("changed-paths");
+    let guides = [
+        "src/OmegaChecks/InitPort/README.md",
+        "src/OmegaChecks/InitPort/README.zh-CN.md",
+    ];
+    let runtime = "src/OmegaChecks/InitPort/consumers/arrayset_consumer.c";
+    for shared in [None, Some(runtime)] {
+        let mut files = vec!["src/OmegaMath.lean"];
+        files.extend(guides);
+        files.extend(shared);
+        fs::write(&manifest, format!("{}\0", files.join("\0")))?;
+        let scope = discover(&manifest)?;
+        assert_eq!(scope.shared, shared.into_iter().collect::<Vec<_>>());
+        assert_eq!(scope.library, ["OmegaMath"]);
+        assert_eq!(scope.consumers, ["OmegaMath"]);
+        assert!(scope.importer_affected());
+        let report = if shared.is_some() {
+            ".lake/build/omega-checks/official-axioms.json"
+        } else {
+            ".lake/build/omega-checks/selected-official-axioms.json"
+        };
+        assert_eq!(scope.report(), Some(report));
+    }
     Ok(())
 }
 
