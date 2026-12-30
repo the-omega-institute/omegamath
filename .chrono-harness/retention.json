@@ -2,14 +2,21 @@
   "schema": "chrono-output-retention/v2",
   "max_lifetime_seconds": 86400,
   "producers": {
-    "cache-fixture": [
-      ".chrono-harness/state/cache-test-failures/"
-    ],
     "cache-probe-attempt": [
       ".chrono-harness/state/cache-probes/"
     ],
     "cache-plan": [
       ".chrono-harness/state/cache/"
+    ],
+    "lifecycle-original": [
+      ".chrono-harness/state/worktrees/",
+      ".chrono-harness/state/automatic-cleanup-v2/"
+    ],
+    "lifecycle-state-original": [
+      ".chrono-harness/state/automatic-cleanup-v2/"
+    ],
+    "check-original": [
+      ".chrono-harness/state/"
     ]
   },
   "keep_seconds": 0,
