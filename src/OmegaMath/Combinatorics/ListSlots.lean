@@ -22,7 +22,6 @@ set_option autoImplicit false
 set_option relaxedAutoImplicit false
 
 noncomputable section
-@[expose] public section
 
 namespace Omega.ListSlots
 open Omega
@@ -30,14 +29,38 @@ open Omega
 universe u
 variable {α : Type u}
 
-/-- Consume one entry from the indicated ordered list at each slot. -/
-def fillSlots (mask : List Bool) : List α → List α → List α :=
+-- The compiler uses this implementation from importing modules.
+public def Internal.fillSlotsImpl (mask : List Bool) : List α → List α → List α :=
   List.foldr (fun bit (later : List α → List α → List α) core free =>
     Bool.casesOn (motive := fun _ => List α) bit
       (List.casesOn (motive := fun _ => List α) free .nil
         (fun x xs => .cons x (later core xs)))
       (List.casesOn (motive := fun _ => List α) core .nil
         (fun x xs => .cons x (later xs free)))) (fun _ _ => .nil) mask
+
+@[expose] public section
+
+set_option backward.match.sparseCases false in
+/-- Consume one entry from the indicated ordered list at each slot. -/
+@[implemented_by Internal.fillSlotsImpl]
+noncomputable def fillSlots : (mask : List Bool) → List α → List α → List α
+  | .cons .true mask, .cons x core, free => .cons x (fillSlots mask core free)
+  | .cons .false mask, core, .cons x free => .cons x (fillSlots mask core free)
+  | _, _, _ => .nil
+
+-- The two definitions also agree when a requested list runs out or has unused entries.
+private theorem fillSlots_eq_impl (mask : List Bool) (core free : List α) :
+    Eq (fillSlots mask core free) (Internal.fillSlotsImpl mask core free) :=
+  let agree := fun (m : List Bool) (c f : List α) =>
+    Eq (fillSlots m c f) (Internal.fillSlotsImpl m c f)
+  let law := fun m => ∀ c f, agree m c f
+  List.rec (motive := law) (fun _ _ => rfl)
+    (fun bit ms ih => Bool.rec (motive := fun b => law (.cons b ms))
+      (fun c f => List.casesOn (motive := fun l => agree (.cons .false ms) c l)
+        f rfl (fun x xs => congrArg (List.cons x) (ih c xs)))
+      (fun c f => List.casesOn (motive := fun l => agree (.cons .true ms) l f)
+        c rfl (fun x xs => congrArg (List.cons x) (ih xs f)))
+      bit) mask core free
 
 private theorem split_cons (p : α → Bool) (x : α) (xs : List α) :
     let yes := xs.filter p
@@ -157,5 +180,7 @@ theorem partition_weight (marked : α → Bool) (weight : α → Nat) (xs : List
 theorem marked_slot_count (marked : α → Bool) (xs : List α) :
     Eq ((xs.map marked).countP id) (xs.filter marked).length :=
   List.countP_map.trans List.countP_eq_length_filter
+
+end
 
 end Omega.ListSlots
