@@ -7,8 +7,8 @@ Authors: Joachim Breitner
 module
 
 prelude
-public import OmegaInit.Notation
-meta import OmegaInit.Tactics
+public meta import OmegaInit.Notation
+import all OmegaInit.Notation
 
 port_definition Lean.Order.monotonicity with_meta_code keeping_private_names with_pinned_visibility
 

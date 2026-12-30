@@ -747,9 +747,53 @@ private def logicalConsequence? (owner name : Name) : Option (Name × Name) := d
     | _, _ => none
   return (``Classical.em, witness)
 
+open String.Slice.Pattern String.Slice.Pattern.Model
+  OmegaChecks.InitInventory.StringPatterns Lean InitKernelPort OmegaChecks.InitPort in
+/-- Bind the two reported consequences to the complete pinned laws, abstracting
+just the missing selector. Emit a witness only after strict empty-kernel replay. -/
+private def replaySkipAgreements (official source strict : Environment) : IO (NameMap Name) := do
+  let owner := `Init.Data.String.Lemmas.Pattern.TakeDrop.Basic
+  unless (strict.getModuleIdx? `OmegaInit.Data.String.Lemmas.Pattern.TakeDrop.Basic).isSome &&
+      (strict.getModuleIdx? `OmegaInit.Data.String.Lemmas.Iterate).isSome do
+    return {}
+  let selectorOwner := `Init.Data.String.Lemmas.Pattern.Basic
+  let witnessOwner := `OmegaChecks.InitInventory.StringPatternMatchers
+  let decision := mkApp (mkConst ``Nonempty [.succ .zero]) <|
+    .forallE `P (.sort .zero) (mkApp (mkConst ``Decidable) (mkApp (mkConst ``Not) (.bvar 0))) .default
+  let mut witnesses : NameMap Name := {}
+  for (selector, name, witness) in [
+      (``matchAt?, ``Pos.skip?_eq_matchAt?, ``forwardSkipIff),
+      (``revMatchAt?, ``Pos.revSkip?_eq_revMatchAt?, ``backwardSkipIff)] do
+    let some (.defnInfo op) := official.find? selector | throw <| IO.userError s!"missing selector {selector}"
+    let some (.thmInfo law) := official.find? name | throw <| IO.userError s!"missing skip law {name}"
+    let some (.thmInfo proof) := source.find? witness | throw <| IO.userError s!"missing witness {witness}"
+    unless op.levelParams.isEmpty && law.levelParams.isEmpty && proof.levelParams.isEmpty &&
+        official.getModuleIdxFor? selector == official.getModuleIdx? selectorOwner &&
+        official.getModuleIdxFor? name == official.getModuleIdx? owner &&
+        source.getModuleIdxFor? witness == source.getModuleIdx? witnessOwner do
+      throw <| IO.userError s!"unexpected skip agreement owner or universe for {name}"
+    let find := Expr.fvar ⟨`patternSelector⟩
+    let predicate := law.type.replace fun term => if term.isConstOf selector then some find else none
+    let agreement := mkApp2 (mkConst ``Exists [.succ (.succ .zero)]) op.type
+      (.lam `find op.type (predicate.abstract #[find]) .default)
+    let expected := mkApp2 (mkConst ``Iff) agreement decision
+    unless !predicate.equal law.type && (Kernel.check source {} expected).isOk &&
+        Kernel.isDefEqGuarded source {} proof.type expected do
+      throw <| IO.userError s!"incorrect original skip agreement for {name}"
+    let kernel ← restoreEvidence source strict.toKernelEnv witness
+    let root := portName witness
+    let some (.thmInfo translated) := kernel.find? root | throw <| IO.userError s!"missing strict proof {root}"
+    unless Kernel.isDefEqGuarded (Environment.ofKernelEnv kernel) {} translated.type (translate portName expected) do
+      throw <| IO.userError s!"incorrect strict skip agreement for {name}"
+    let count ← replayStrict kernel #[root]
+    IO.println s!"Replayed {owner}/{name} with {selector} abstracted: {count} declarations, zero axioms."
+    witnesses := witnesses.insert name witness
+  return witnesses
+
 private def inventory (lib strictDir : System.FilePath) (visible strict full witnesses : Environment) (modules : Array Name)
     (gaps : Option IO.FS.Handle) (observedRuntime observedPacked : List String) : CoreM Json := do
   let official ← getEnv
+  let skipWitnesses ← replaySkipAgreements official witnesses full
   let reductions := OmegaChecks.InitInventory.reductionPaths visible strict full
   let natOffsetWitnesses ← if (full.getModuleIdx? `OmegaInit.Data.Nat.Simproc).isSome then
     OmegaChecks.InitBoundaries.NatSimproc.PropositionOffsets.replayEquivalences official witnesses full
@@ -848,8 +892,13 @@ private def inventory (lib strictDir : System.FilePath) (visible strict full wit
         if let some op := operand then
           certifiedEndpoints := certifiedEndpoints.push #[owner.toString, name.toString, op.name.toString, op.witness.toString]
       let fixFormation := operand.filter (OmegaChecks.InitBoundaries.ChoiceOperands.isFixFormation owner info)
+      let skipConsequence := if owner == `Init.Data.String.Lemmas.Pattern.TakeDrop.Basic then
+        (skipWitnesses.find? name).map fun witness =>
+          ("Nonempty ((P : Prop) → Decidable (¬ P))", witness,
+            "A selector of the original type agrees with the pinned skip operation for every lawful matcher")
+        else none
       let conditional := fixFormation.map (fun op => ((``Classical.choice).toString, op.witness,
-        "The pinned type forms the complete unrestricted fixed-point operator before using the termination premise")) <|>
+        "The pinned type forms the complete unrestricted fixed-point operator before using the termination premise")) <|> skipConsequence <|>
         OmegaChecks.InitInventory.conditionalConsequence? owner name
       let transportPath ← if owner == `Init.Core && [``Quot.rec, ``Quot.recOn, ``Quotient.rec, ``Quotient.recOn].contains name then do
         let setoid := name.getPrefix == ``Quotient
@@ -1161,6 +1210,7 @@ def main (args : List String) : IO Unit := do
     {module := `OmegaChecks.InitInventory.ULiftMonad}, {module := `OmegaChecks.InitInventory.EStateAttachment, importAll := true},
     {module := `OmegaChecks.InitInventory.ExceptTAttachment, importAll := true},
     {module := `OmegaChecks.InitInventory.NatSimproc, importAll := true},
+    {module := `OmegaChecks.InitInventory.StringPatternMatchers, importAll := true},
     {module := `OmegaChecks.InitInventory.TransformerOrder, importAll := true},
     {module := `OmegaChecks.InitInventory.FieldNormalization},
     {module := `OmegaChecks.InitInventory.TakeFiniteness}] {} (level := .private)
