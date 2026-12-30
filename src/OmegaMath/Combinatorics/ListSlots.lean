@@ -40,6 +40,7 @@ public def Internal.fillSlotsImpl (mask : List Bool) : List α → List α → L
 
 @[expose] public section
 
+set_option backward.match.sparseCases false in
 /-- Consume one entry from the indicated ordered list at each slot. -/
 @[implemented_by Internal.fillSlotsImpl]
 noncomputable def fillSlots : (mask : List Bool) → List α → List α → List α
