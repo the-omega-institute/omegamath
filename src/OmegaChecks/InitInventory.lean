@@ -84,6 +84,7 @@ meta import OmegaChecks.InitInventory.MonadLift
 meta import OmegaChecks.InitInventory.MonadicZip
 public import OmegaChecks.InitInventory.Collector
 public import OmegaChecks.InitInventory.StringPatternMatchers
+meta import OmegaChecks.InitInventory.StringPatternMatchers
 public import OmegaChecks.InitInventory.StringSearchLoops
 
 public section
@@ -750,6 +751,7 @@ private def logicalConsequence? (owner name : Name) : Option (Name × Name) := d
 private def inventory (lib strictDir : System.FilePath) (visible strict full witnesses : Environment) (modules : Array Name)
     (gaps : Option IO.FS.Handle) (observedRuntime observedPacked : List String) : CoreM Json := do
   let official ← getEnv
+  let skipWitnesses ← OmegaChecks.InitInventory.StringPatterns.replaySkipAgreements official witnesses full
   let reductions := OmegaChecks.InitInventory.reductionPaths visible strict full
   let boundaries : Std.HashMap (Name × Name) (Name × Name) := OmegaChecks.InitBoundaries.reductions.foldl
     (init := {}) fun acc (owner, name, target, witness) => acc.insert (owner, name) (target, witness)
@@ -845,8 +847,13 @@ private def inventory (lib strictDir : System.FilePath) (visible strict full wit
         if let some op := operand then
           certifiedEndpoints := certifiedEndpoints.push #[owner.toString, name.toString, op.name.toString, op.witness.toString]
       let fixFormation := operand.filter (OmegaChecks.InitBoundaries.ChoiceOperands.isFixFormation owner info)
+      let skipConsequence := if owner == `Init.Data.String.Lemmas.Pattern.TakeDrop.Basic then
+        (skipWitnesses.find? name).map fun witness =>
+          ("Nonempty ((P : Prop) → Decidable (¬ P))", witness,
+            "A selector of the original type agrees with the pinned skip operation for every lawful matcher")
+        else none
       let conditional := fixFormation.map (fun op => ((``Classical.choice).toString, op.witness,
-        "The pinned type forms the complete unrestricted fixed-point operator before using the termination premise")) <|>
+        "The pinned type forms the complete unrestricted fixed-point operator before using the termination premise")) <|> skipConsequence <|>
         OmegaChecks.InitInventory.conditionalConsequence? owner name
       let transportPath ← if owner == `Init.Core && [``Quot.rec, ``Quot.recOn, ``Quotient.rec, ``Quotient.recOn].contains name then do
         let setoid := name.getPrefix == ``Quotient
@@ -1156,6 +1163,7 @@ def main (args : List String) : IO Unit := do
     {module := `OmegaChecks.InitInventory.ULiftMonad}, {module := `OmegaChecks.InitInventory.EStateAttachment, importAll := true},
     {module := `OmegaChecks.InitInventory.ExceptTAttachment, importAll := true},
     {module := `OmegaChecks.InitInventory.NatSimproc, importAll := true},
+    {module := `OmegaChecks.InitInventory.StringPatternMatchers, importAll := true},
     {module := `OmegaChecks.InitInventory.TransformerOrder, importAll := true},
     {module := `OmegaChecks.InitInventory.FieldNormalization},
     {module := `OmegaChecks.InitInventory.TakeFiniteness}] {} (level := .private)
