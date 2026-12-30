@@ -23,7 +23,8 @@
       "tools/ci/target/",
       "tools/audit/target/",
       "tools/initport/target/",
-      ".chrono-harness/ci/target/"
+      ".chrono-harness/ci/target/",
+      ".chrono-harness/cache/files-check-mise/"
     ],
     "required_inputs": [
       ".chrono-harness/ci/check.json",
