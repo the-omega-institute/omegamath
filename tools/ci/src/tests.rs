@@ -1274,6 +1274,7 @@ fn install_verifies_versions_and_leaves_path_untouched_on_failure() {
     }
 }
 
+#[cfg(test)]
 fn check_install(restored: bool) {
     let tmp = tempfile::tempdir().unwrap();
     let root = tmp.path().to_str().unwrap();
