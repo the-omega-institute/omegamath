@@ -82,6 +82,9 @@ jobs:
       - name: Identify compatible Omega compiler outputs
         if: steps.delta.outputs.lean == 'true' || steps.delta.outputs.cache-check == 'true'
         id: build_inputs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OMEGA_FIND_LEGACY: ${{ inputs.restore_release == '' }}
         run: tools/ci/target/debug/omega-ci build-key
 
       - name: Restore the Omega CI archive
@@ -91,10 +94,14 @@ jobs:
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}/omegamath-ci-linux-x86_64.zip
-          key: omega-ci-${{ steps.build_inputs.outputs.key }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          key: omega-ci-v2-${{ steps.build_inputs.outputs.compiler }}-${{ steps.build_inputs.outputs.key }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
+            omega-ci-v2-${{ steps.build_inputs.outputs.compiler }}-${{ steps.build_inputs.outputs.key }}-${{ github.sha }}-
+            omega-ci-v2-${{ steps.build_inputs.outputs.compiler }}-${{ steps.build_inputs.outputs.key }}-
             omega-ci-${{ steps.build_inputs.outputs.key }}-${{ github.sha }}-
             omega-ci-${{ steps.build_inputs.outputs.key }}-
+            omega-ci-v2-${{ steps.build_inputs.outputs.compiler }}-
+            ${{ steps.build_inputs.outputs.legacy-key }}
 
       - name: Verify cached builds or recover from the previous compatible release
         if: steps.build_inputs.outputs.key != ''
@@ -107,8 +114,8 @@ jobs:
           mv tools/ci/target "$RUNNER_TEMP/omega-driver"
           "$RUNNER_TEMP/omega-driver/debug/omega-ci" restore-build
 
-      - name: Reuse the bootstrap build on a cold start
-        if: steps.restored.outputs.source == 'cold'
+      - name: Reuse the bootstrap driver when Cargo outputs are unavailable
+        if: steps.restored.outputs.source == 'cold' || steps.restored.outputs.source == 'ActionsLean'
         run: mv "$RUNNER_TEMP/omega-driver" tools/ci/target
 
       - name: Check restored Cargo outputs against the checkout
