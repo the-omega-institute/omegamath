@@ -36,11 +36,9 @@ jobs:
         continue-on-error: true
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
-          key: "chrono-download-v1-omega-files-rust-archives-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.chrono-harness/ci/bootstrap.sh', '.chrono-harness/ci/launch-hosted.sh') }}-${{ hashFiles('.chrono-harness/ci/rust-1.100.1-cargo.sha256', '.chrono-harness/ci/rust-1.100.1-rust-std.sha256', '.chrono-harness/ci/rust-1.100.1-rustc.sha256') }}"
+          key: "chrono-download-v1-omega-files-rust-archives-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.chrono-harness/ci/bootstrap.sh', '.chrono-harness/ci/launch-hosted.sh') }}-${{ hashFiles('.config/mise/conf.d/chrono-harness.toml') }}"
           path: |
-            .chrono-harness/cache/f0a81f7ea2e3238e85fadb3b9f5bc03111ed368697a04dd350567f6ed836d638
-            .chrono-harness/cache/27c6ff8ce7d6a968dc98c74e0c214a92a1e7b61d7c2b027189040bc649a4bdc1
-            .chrono-harness/cache/e8e8f0a79da23a7526aea34f2da59e96ea8f51e4ef5e5a3831f71f41e63a495e
+            .chrono-harness/cache/rustup/
           restore-keys: |
             chrono-download-v1-omega-files-rust-archives-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.chrono-harness/ci/bootstrap.sh', '.chrono-harness/ci/launch-hosted.sh') }}-
           fail-on-cache-miss: false
@@ -115,7 +113,7 @@ jobs:
         id: chrono_cache_bootstrap
         shell: bash
         run: |
-          'sh' '-ec' 'export ELAN_HOME="$PWD/.chrono-harness/files-check-elan"; cargo +1.100.1 run --locked --manifest-path tools/ci/Cargo.toml -- install-lean; printf "%s\n" "ELAN_HOME=$ELAN_HOME" >> "$GITHUB_ENV"'
+          'sh' '-ec' 'export ELAN_HOME="$PWD/.chrono-harness/files-check-elan"; mise exec -- cargo run --locked --manifest-path tools/ci/Cargo.toml -- install-lean; printf "%s\n" "ELAN_HOME=$ELAN_HOME" >> "$GITHUB_ENV"'
       - name: Canonical harness check
         id: chrono_cache_work
         shell: bash
@@ -211,8 +209,6 @@ jobs:
         continue-on-error: true
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
-          key: "chrono-download-v1-omega-files-rust-archives-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.chrono-harness/ci/bootstrap.sh', '.chrono-harness/ci/launch-hosted.sh') }}-${{ hashFiles('.chrono-harness/ci/rust-1.100.1-cargo.sha256', '.chrono-harness/ci/rust-1.100.1-rust-std.sha256', '.chrono-harness/ci/rust-1.100.1-rustc.sha256') }}"
+          key: "chrono-download-v1-omega-files-rust-archives-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.chrono-harness/ci/bootstrap.sh', '.chrono-harness/ci/launch-hosted.sh') }}-${{ hashFiles('.config/mise/conf.d/chrono-harness.toml') }}"
           path: |
-            .chrono-harness/cache/f0a81f7ea2e3238e85fadb3b9f5bc03111ed368697a04dd350567f6ed836d638
-            .chrono-harness/cache/27c6ff8ce7d6a968dc98c74e0c214a92a1e7b61d7c2b027189040bc649a4bdc1
-            .chrono-harness/cache/e8e8f0a79da23a7526aea34f2da59e96ea8f51e4ef5e5a3831f71f41e63a495e
+            .chrono-harness/cache/rustup/

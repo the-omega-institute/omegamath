@@ -16,7 +16,7 @@
   "bootstrap": [
     "sh",
     "-ec",
-    "export ELAN_HOME=\"$PWD/.chrono-harness/files-check-elan\"; cargo +1.100.1 run --locked --manifest-path tools/ci/Cargo.toml -- install-lean; printf \"%s\\n\" \"ELAN_HOME=$ELAN_HOME\" >> \"$GITHUB_ENV\""
+    "export ELAN_HOME=\"$PWD/.chrono-harness/files-check-elan\"; mise exec -- cargo run --locked --manifest-path tools/ci/Cargo.toml -- install-lean; printf \"%s\\n\" \"ELAN_HOME=$ELAN_HOME\" >> \"$GITHUB_ENV\""
   ],
   "runner": ".chrono-harness/bin/chrono-harness",
   "generator": ".chrono-harness/bin/chrono-ci",
@@ -66,20 +66,16 @@
         "rust-archives": {
           "owner": "host-installation",
           "need": "Reuse the pinned Rust compiler, standard library and Cargo release archives",
-          "output_use": "Recheck cached official bytes with host-bootstrap and supply the validated archives to Rustup for installation",
+          "output_use": "Reuse official Rustup archives validated against the selected toolchain manifest before normal installation",
           "paths": [
-            ".chrono-harness/cache/f0a81f7ea2e3238e85fadb3b9f5bc03111ed368697a04dd350567f6ed836d638",
-            ".chrono-harness/cache/27c6ff8ce7d6a968dc98c74e0c214a92a1e7b61d7c2b027189040bc649a4bdc1",
-            ".chrono-harness/cache/e8e8f0a79da23a7526aea34f2da59e96ea8f51e4ef5e5a3831f71f41e63a495e"
+            ".chrono-harness/cache/rustup/"
           ],
           "compatibility_files": [
             ".chrono-harness/ci/bootstrap.sh",
             ".chrono-harness/ci/launch-hosted.sh"
           ],
           "source_files": [
-            ".chrono-harness/ci/rust-1.100.1-cargo.sha256",
-            ".chrono-harness/ci/rust-1.100.1-rust-std.sha256",
-            ".chrono-harness/ci/rust-1.100.1-rustc.sha256"
+            ".config/mise/conf.d/chrono-harness.toml"
           ],
           "consumers": [
             "check"

@@ -23,11 +23,12 @@
     "rustc": {
       "kind": "command",
       "command": {
-        "program": "rustup",
+        "program": "mise",
         "args": [
+          "exec",
+          "--",
+          "rustup",
           "which",
-          "--toolchain",
-          "1.100.1",
           "rustc"
         ],
         "env": {},
@@ -37,18 +38,24 @@
       "inherit": [
         "PATH",
         "HOME",
-        "RUSTUP_HOME"
+        "RUSTUP_HOME",
+        "CARGO_HOME",
+        "MISE_DATA_DIR",
+        "MISE_STATE_DIR",
+        "MISE_CONFIG_DIR",
+        "MISE_TRUSTED_CONFIG_PATHS"
       ],
       "result": "file-path"
     },
     "cargo": {
       "kind": "command",
       "command": {
-        "program": "rustup",
+        "program": "mise",
         "args": [
+          "exec",
+          "--",
+          "rustup",
           "which",
-          "--toolchain",
-          "1.100.1",
           "cargo"
         ],
         "env": {},
@@ -58,7 +65,12 @@
       "inherit": [
         "PATH",
         "HOME",
-        "RUSTUP_HOME"
+        "RUSTUP_HOME",
+        "CARGO_HOME",
+        "MISE_DATA_DIR",
+        "MISE_STATE_DIR",
+        "MISE_CONFIG_DIR",
+        "MISE_TRUSTED_CONFIG_PATHS"
       ],
       "result": "file-path"
     },
@@ -482,20 +494,59 @@
       "name": "RUSTUP_HOME",
       "presence": "present"
     },
-    "rust-component-rust-1.100.1-cargo.sha256": {
-      "kind": "file",
-      "path": ".chrono-harness/ci/rust-1.100.1-cargo.sha256",
-      "presence": "present"
+    "rustup-channel-manifest": {
+      "kind": "command",
+      "command": {
+        "program": "mise",
+        "args": [
+          "exec",
+          "--",
+          "sh",
+          "-ec",
+          "printf \"%s\\n\" \"$(rustc --print sysroot)/lib/rustlib/multirust-channel-manifest.toml\""
+        ],
+        "env": {},
+        "timeout_seconds": 30,
+        "output_limit_bytes": 16384
+      },
+      "inherit": [
+        "PATH",
+        "HOME",
+        "RUSTUP_HOME",
+        "CARGO_HOME",
+        "MISE_DATA_DIR",
+        "MISE_STATE_DIR",
+        "MISE_CONFIG_DIR",
+        "MISE_TRUSTED_CONFIG_PATHS"
+      ],
+      "result": "file-path"
     },
-    "rust-component-rust-1.100.1-rust-std.sha256": {
-      "kind": "file",
-      "path": ".chrono-harness/ci/rust-1.100.1-rust-std.sha256",
-      "presence": "present"
-    },
-    "rust-component-rust-1.100.1-rustc.sha256": {
-      "kind": "file",
-      "path": ".chrono-harness/ci/rust-1.100.1-rustc.sha256",
-      "presence": "present"
+    "rustup-installed-components": {
+      "kind": "command",
+      "command": {
+        "program": "mise",
+        "args": [
+          "exec",
+          "--",
+          "sh",
+          "-ec",
+          "printf \"%s\\n\" \"$(rustc --print sysroot)/lib/rustlib/multirust-config.toml\""
+        ],
+        "env": {},
+        "timeout_seconds": 30,
+        "output_limit_bytes": 16384
+      },
+      "inherit": [
+        "PATH",
+        "HOME",
+        "RUSTUP_HOME",
+        "CARGO_HOME",
+        "MISE_DATA_DIR",
+        "MISE_STATE_DIR",
+        "MISE_CONFIG_DIR",
+        "MISE_TRUSTED_CONFIG_PATHS"
+      ],
+      "result": "file-path"
     }
   },
   "artifacts": {
@@ -571,9 +622,8 @@
         "ci-manifest",
         "bootstrap-entry",
         "rustup-home",
-        "rust-component-rust-1.100.1-cargo.sha256",
-        "rust-component-rust-1.100.1-rust-std.sha256",
-        "rust-component-rust-1.100.1-rustc.sha256"
+        "rustup-channel-manifest",
+        "rustup-installed-components"
       ],
       "source_inputs": [
         "source.tools.ci.src.build.rs",
@@ -627,9 +677,8 @@
         "audit-lock",
         "audit-manifest",
         "rustup-home",
-        "rust-component-rust-1.100.1-cargo.sha256",
-        "rust-component-rust-1.100.1-rust-std.sha256",
-        "rust-component-rust-1.100.1-rustc.sha256"
+        "rustup-channel-manifest",
+        "rustup-installed-components"
       ],
       "source_inputs": [
         "source.tools.audit.src.cache.rs",
@@ -688,9 +737,8 @@
         "initport-manifest",
         "audit-manifest",
         "rustup-home",
-        "rust-component-rust-1.100.1-cargo.sha256",
-        "rust-component-rust-1.100.1-rust-std.sha256",
-        "rust-component-rust-1.100.1-rustc.sha256"
+        "rustup-channel-manifest",
+        "rustup-installed-components"
       ],
       "source_inputs": [
         "source.tools.audit.src.cache.rs",
@@ -756,9 +804,8 @@
         "host-native-lock",
         "host-native-manifest",
         "rustup-home",
-        "rust-component-rust-1.100.1-cargo.sha256",
-        "rust-component-rust-1.100.1-rust-std.sha256",
-        "rust-component-rust-1.100.1-rustc.sha256"
+        "rustup-channel-manifest",
+        "rustup-installed-components"
       ],
       "source_inputs": [
         "source.chrono-harness.check-installation.sh",
