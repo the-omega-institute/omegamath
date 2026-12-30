@@ -360,6 +360,14 @@
             "--manifest-path",
             ".chrono-harness/ci/Cargo.toml"
           ]
+        },
+        "compiler-attempt-tools": {
+          "operation": "test.compiler-attempt-tools",
+          "tool": "sh",
+          "argv": [
+            "sh",
+            ".chrono-harness/ci/attempt-tools-test.sh"
+          ]
         }
       }
     }

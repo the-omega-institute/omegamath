@@ -101,6 +101,21 @@ pub fn launchers_match(host: &String, fetch: &String, forward: &String) -> (acce
         && *forward == "7f812349eb1017d2122230d2daf3592fc5952efee881ffc42585d876687a97ee".to_string()
 }
 
+pub fn compiler_attempt_scripts() -> (sources: [&'static str; 2]) {
+    [
+        include_str!("../../.github/actions/compiler-tools/attempt-tools.sh"),
+        include_str!("attempt-tools-test.sh"),
+    ]
+}
+
+pub fn compiler_attempt_scripts_match(helper: &str, mock: &str) -> (accepted: bool)
+    ensures accepted == (helper@ == "677390ac9e9904fb9ca267a682a0c04d17c519360d649204426a42665e86e8bd"@
+        && mock@ == "f90a95570159ac6c6e93e84bde26d60c041ba8f56ac61f68a4cde01caa12e9a6"@),
+{
+    helper == "677390ac9e9904fb9ca267a682a0c04d17c519360d649204426a42665e86e8bd"
+        && mock == "f90a95570159ac6c6e93e84bde26d60c041ba8f56ac61f68a4cde01caa12e9a6"
+}
+
 pub fn installer_digest_matches(digest: &str) -> (accepted: bool)
     ensures accepted == (digest@ == "bc433828336f0da0ff464ab0f80612d239ebd94a53e5d220189e692f36125ed4"@),
 {
@@ -112,6 +127,15 @@ pub fn installer_digest_matches(digest: &str) -> (accepted: bool)
 #[cfg(not(verus_keep_ghost))]
 mod native {
     use super::*;
+
+    #[test]
+    fn compiler_attempt_scripts_match_the_registered_inputs() {
+        use sha2::{Digest, Sha256};
+        let [helper, mock] = compiler_attempt_scripts()
+            .map(|s| format!("{:x}", Sha256::digest(s.as_bytes())));
+        assert!(compiler_attempt_scripts_match(&helper, &mock));
+        assert!(!compiler_attempt_scripts_match(&mock, &helper));
+    }
 
     #[test]
     fn launchers_match_the_pinned_bootstrap_and_argument_forwarder() {
