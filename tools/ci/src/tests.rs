@@ -492,6 +492,39 @@ fn package_version_changes_keep_the_public_check_and_scope_the_audit() {
 }
 
 #[test]
+fn library_scope_reuses_version_comparison_on_fixed_clean_endpoints() {
+    for (changed, clean, new, expected) in [
+        ("lakefile.toml\0", "", "0.7.0", "package-version-only"),
+        ("lakefile.toml\0", " M lakefile.toml", "0.7.0", "library"),
+        ("lakefile.toml\0", "", "0.6.0", "library"),
+        ("lakefile.toml\0src/OmegaMath.lean\0", "", "0.7.0", "library"),
+    ] {
+        let mut git = |cmd: &mut Command, _: &[u8]| {
+            let call = args(cmd);
+            let argv: Vec<_> = call.iter().map(String::as_str).collect();
+            Ok(match argv.as_slice() {
+                ["git", "rev-parse", "--verify", "HEAD"] => ok(SHA),
+                ["git", "status", "--porcelain=v1", "--untracked-files=normal"] => ok(clean),
+                ["git", "diff", "--no-renames", "--name-only", "-z", BASE, SHA, "--"] => ok(changed),
+                ["git", "ls-tree", "-z", rev, "--", "lakefile.toml"] if matches!(*rev, BASE | SHA) => {
+                    ok(format!("100644 blob {HEAD}\tlakefile.toml\0"))
+                }
+                ["git", "show", spec] if *spec == format!("{BASE}:lakefile.toml") => {
+                    ok("name = \"omegamath\"\nversion = \"0.6.0\"\n")
+                }
+                ["git", "show", spec] if *spec == format!("{SHA}:lakefile.toml") => {
+                    ok(format!("name = \"omegamath\"\nversion = \"{new}\"\n"))
+                }
+                _ => panic!("unexpected git call {argv:?}"),
+            })
+        };
+        assert_eq!(delta::library_scope(&mut git, BASE, SHA).unwrap(), expected);
+    }
+    assert_eq!(delta::library_scope(&mut |_, _| panic!(), "", SHA).unwrap(), "library");
+    assert!(delta::library_scope(&mut |_, _| panic!(), "invalid", SHA).is_err());
+}
+
+#[test]
 fn delta_and_workflow_scope_write_github_output() {
     let tmp = tempfile::tempdir().unwrap();
     let path = tmp.path().to_str().unwrap();
