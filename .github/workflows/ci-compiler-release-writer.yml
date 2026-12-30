@@ -1,0 +1,454 @@
+name: Publish compiler module shards
+
+on:
+  workflow_call:
+    outputs:
+      skipped_unpinned:
+        description: The protected pin job skipped this run before choosing a source
+        value: ${{ jobs.pin.outputs.skipped_unpinned }}
+    inputs:
+      shard_mib:
+        required: true
+        type: number
+
+defaults:
+  run:
+    shell: sh
+env:
+  INPUT_KIND: compiler
+  LEAN_CACHE_ACTION_PATH: ${{ github.workspace }}/cache-action
+  STRATALINT_LEAN_CACHE_RELEASE_TIMEOUT_SECONDS: '21600'
+
+jobs:
+  pin:
+    if: >-
+      github.repository == 'the-omega-institute/omegamath' &&
+      github.workflow_ref == format('{0}/.github/workflows/cache-release-publish.yml@refs/heads/dev', github.repository) &&
+      github.ref == 'refs/heads/dev' && github.ref_protected &&
+      (github.event_name == 'push' || github.event_name == 'schedule' ||
+       (github.event_name == 'workflow_dispatch' && vars.LEAN_CACHE_MANUAL_ACTOR != '' && github.actor == vars.LEAN_CACHE_MANUAL_ACTOR && github.triggering_actor == vars.LEAN_CACHE_MANUAL_ACTOR))
+    runs-on: ubuntu-24.04
+    concurrency:
+      group: release-deployment-${{ github.run_id }}-${{ github.run_attempt }}
+      cancel-in-progress: false
+      queue: max
+    permissions:
+      contents: read
+      actions: read
+      deployments: write
+    outputs:
+      source: ${{ steps.pin.outputs.source }}
+      deployment_attempt: ${{ steps.deployment.outputs.deployment_attempt }}
+      already_published: ${{ steps.pin.outputs.already_published }}
+      skipped_unpinned: ${{ steps.pin.outputs.skipped_unpinned }}
+      superseded: ${{ steps.pin.outputs.superseded }}
+    steps:
+      - name: Check out tool preparation from the protected workflow revision
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.workflow_sha }}
+          path: workflow-tools
+          filter: blob:none
+          sparse-checkout: /.github/actions/compiler-tools/
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - uses: ./workflow-tools/.github/actions/compiler-tools
+      - id: pin
+        env:
+          GH_TOKEN: ${{ github.token }}
+          COMPILER_RESUME_SOURCE: ${{ vars.COMPILER_RESUME_SOURCE }}
+        run: '"$PUBLISHER" pin-compiler'
+      - name: Record superseded compiler workflow
+        if: steps.pin.outputs.skipped_unpinned == 'true'
+        run: echo 'Protected dev advanced before this publication chose a source.'
+      - if: steps.pin.outputs.upload == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: generation-pin-${{ github.run_id }}
+          path: ${{ runner.temp }}/pin/source
+          if-no-files-found: error
+      - name: Start the deployment for the pinned source
+        id: deployment
+        if: steps.pin.outputs.source != '' && steps.pin.outputs.superseded != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_SOURCE: ${{ steps.pin.outputs.source }}
+          RESULT: in_progress
+        run: &record-deployment |
+          set -eu
+          api="repos/$GITHUB_REPOSITORY/deployments"
+          log="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT"
+          test "$GITHUB_REPOSITORY" = the-omega-institute/omegamath
+          test "$GITHUB_REF" = refs/heads/dev
+          test "$GITHUB_REF_PROTECTED" = true
+          test "$GITHUB_WORKFLOW_REF" = "$GITHUB_REPOSITORY/.github/workflows/cache-release-publish.yml@refs/heads/dev"
+          test "${#RELEASE_SOURCE}" = 40
+          case "$RELEASE_SOURCE" in *[!0-9a-f]*) exit 1 ;; esac
+          case "${STARTED_ATTEMPT:-}" in
+            '') ;;
+            0*|*[!0-9]*) exit 1 ;;
+            *) test "$STARTED_ATTEMPT" -le "$GITHUB_RUN_ATTEMPT" ;;
+          esac
+          if [ "$RESULT" = in_progress ]; then
+            echo "deployment_attempt=$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
+          fi
+          payload=$(jq -cn --argjson run "$GITHUB_RUN_ID" --argjson attempt "$GITHUB_RUN_ATTEMPT" \
+            '{workflow_run_id:$run, run_attempt:$attempt}')
+          # Failed-job reruns may reuse the pin job from an earlier attempt.
+          gh api --paginate --slurp "$api?environment=cache-release&task=deploy&per_page=100" > "$RUNNER_TEMP/deployments.json"
+          id=$(jq -er --argjson key "$payload" --arg source "$RELEASE_SOURCE" '
+            [ .[][] | select(.payload.workflow_run_id? == $key.workflow_run_id and
+              .creator.login == "github-actions[bot]" and
+              .description == "Cache Release Publish (writer v2)") ] as $history
+            | if any($history[]; .sha != $source) then error("conflicting deployment source")
+              elif ($history | group_by(.payload.run_attempt) | any(length > 1))
+                then error("duplicate deployment attempt")
+              else [$history[] | select(.payload == $key)] end
+            | if length == 0 then "new" else .[0].id end' "$RUNNER_TEMP/deployments.json")
+          if [ "$id" = new ]; then
+            # Once allocation was attempted, only rediscover it. Never replay a lost POST.
+            test "${STARTED_ATTEMPT:-}" != "$GITHUB_RUN_ATTEMPT"
+            # This deployment records the compiler writer. The check workflows run separately.
+            jq -n --arg source "$RELEASE_SOURCE" --argjson payload "$payload" \
+              '{ref:$source,environment:"cache-release",auto_merge:false,required_contexts:[],
+                description:"Cache Release Publish (writer v2)",payload:$payload}' > "$RUNNER_TEMP/create.json"
+            gh api "$api" --input "$RUNNER_TEMP/create.json" > "$RUNNER_TEMP/created.json"
+            id=$(jq -er --arg source "$RELEASE_SOURCE" --argjson key "$payload" '
+              select(.sha==$source and .environment=="cache-release" and .payload==$key)
+              | .id' "$RUNNER_TEMP/created.json")
+          fi
+          printf '%s\n' "$id" | grep -Eq '^[1-9][0-9]*$'
+          statuses="$api/$id/statuses"
+          gh api "$statuses?per_page=1" > "$RUNNER_TEMP/deployment-latest.json"
+          latest=$(jq -er '.[0].state // "new"' "$RUNNER_TEMP/deployment-latest.json")
+          case "$RESULT" in
+            in_progress) state=in_progress; description="Cache Release Publish in progress" ;;
+            success|failure) state=$RESULT; description="Cache Release Publish finished ($RESULT)" ;;
+            cancelled) state=error; description="Cache Release Publish finished (cancelled)" ;;
+            *) exit 1 ;;
+          esac
+          echo "cache-release $id ($RELEASE_SOURCE) $latest -> $state $log"
+          case "$latest:$state" in
+            "$state:$state")
+              jq -e --arg log "$log" '.[0].log_url == $log' "$RUNNER_TEMP/deployment-latest.json"
+              exit 0 ;;
+            success:in_progress|failure:in_progress|error:in_progress)
+              jq -e --arg log "$log" '.[0].log_url == $log' "$RUNNER_TEMP/deployment-latest.json"
+              exit 0 ;;
+            success:*|failure:*|error:*|inactive:*)
+              printf 'Conflicting terminal deployment state %s for attempt %s\n' "$latest" "$GITHUB_RUN_ATTEMPT" >&2
+              exit 1 ;;
+          esac
+          gh api "$statuses" -f state="$state" -f description="$description" -f log_url="$log" -F auto_inactive=false \
+            > "$RUNNER_TEMP/status.json"
+          status_id=$(jq -er --arg state "$state" --arg log "$log" '
+            select(.state == $state and .log_url == $log) | .id
+          ' "$RUNNER_TEMP/status.json")
+          gh api "$statuses?per_page=1" > "$RUNNER_TEMP/deployment-latest.json"
+          jq -e --argjson id "$status_id" --arg state "$state" --arg log "$log" '
+            .[0] | .id == $id and .state == $state and .log_url == $log
+          ' "$RUNNER_TEMP/deployment-latest.json"
+
+  plan:
+    needs: pin
+    if: >-
+      !cancelled() &&
+      needs.pin.result == 'success' && needs.pin.outputs.source != '' &&
+      needs.pin.outputs.superseded != 'true' && needs.pin.outputs.already_published != 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    permissions:
+      contents: write
+      actions: read
+    outputs:
+      source: ${{ needs.pin.outputs.source }}
+      has_work: ${{ steps.staged.outputs.staged_complete == 'true' && 'false' || steps.plan.outputs.has_work }}
+      plan_artifact_id: ${{ steps.upload_plan.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ needs.pin.outputs.source }}
+          path: omegamath
+          persist-credentials: false
+      - name: Check out tool preparation from the protected workflow revision
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.workflow_sha }}
+          path: workflow-tools
+          filter: blob:none
+          sparse-checkout: /.github/actions/compiler-tools/
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - uses: ./workflow-tools/.github/actions/compiler-tools
+        with:
+          workspace: omegamath
+          source: ${{ needs.pin.outputs.source }}
+          prepare-lean: 'true'
+          cache-writes: 'true'
+      - name: Open the pinned compiler Release before computing the plan
+        working-directory: omegamath
+        env:
+          GH_TOKEN: ${{ github.token }}
+          STRATALINT_CACHE_WRITES: 'true'
+        run: '"$PUBLISHER" open-release-catalog --repository "$PWD"'
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: actions/cache
+          ref: 3edfce9056124e459a23f683a21433670d47daca
+          path: cache-action
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Supply the Actions runtime to the pinned cache SDK
+        uses: crazy-max/ghaction-github-runtime@878d8b7a6623bf7103d29f99dc61bf060c1253a5
+      - name: Load the source-pinned compiler plan or plan the checkout
+        id: plan
+        working-directory: omegamath
+        env:
+          GH_TOKEN: ${{ github.token }}
+          STRATALINT_CACHE_WRITES: 'true'
+          LEAN_MODULE_ACTIONS_CACHE: '1'
+          SHARD_MIB: ${{ inputs.shard_mib }}
+          LEAN_COMPILER_WORKERS: ${{ vars.LEAN_COMPILER_WORKERS }}
+        run: |
+          set -eu
+          git rev-parse HEAD
+          time "$PUBLISHER" module-plan
+          jq -e --arg source "$(git rev-parse HEAD)" '
+            .kind == "compiler" and .compiler_dag.coherent == true and
+            .source == $source and .version == ("lean-modules-" + $source) and
+            .mathlib == "no-packages"
+          ' "$RUNNER_TEMP/module-plan.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        id: upload_plan
+        with:
+          name: module-plan-${{ github.run_id }}
+          path: ${{ runner.temp }}/module-plan.json
+          if-no-files-found: error
+          overwrite: true
+      - name: Check the staged compiler index against the saved plan
+        if: steps.plan.outputs.has_work == 'true'
+        id: staged
+        working-directory: omegamath
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: '"$PUBLISHER" check-staged-compiler --repository "$PWD" --plan "$RUNNER_TEMP/module-plan.json"'
+
+  prepare:
+    needs: plan
+    if: >-
+      github.run_attempt == 1 && needs.plan.outputs.has_work == 'true' &&
+      needs.plan.outputs.plan_artifact_id != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ needs.plan.outputs.source }}
+          path: omegamath
+          persist-credentials: false
+      - name: Check out tool preparation from the protected workflow revision
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.workflow_sha }}
+          path: workflow-tools
+          filter: blob:none
+          sparse-checkout: /.github/actions/compiler-tools/
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - uses: ./workflow-tools/.github/actions/compiler-tools
+        with:
+          workspace: omegamath
+          source: ${{ needs.plan.outputs.source }}
+          coordinator: 'true'
+          cache-writes: 'true'
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: actions/cache
+          ref: 3edfce9056124e459a23f683a21433670d47daca
+          path: cache-action
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Supply the Actions runtime to the pinned cache SDK
+        uses: crazy-max/ghaction-github-runtime@878d8b7a6623bf7103d29f99dc61bf060c1253a5
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          artifact-ids: ${{ needs.plan.outputs.plan_artifact_id }}
+          path: ${{ runner.temp }}
+          digest-mismatch: error
+      - name: Select unfinished compiler work
+        working-directory: omegamath
+        env:
+          GH_TOKEN: ${{ github.token }}
+          STRATALINT_CACHE_WRITES: 'true'
+        run: '"$PUBLISHER" compiler-coordinate-prepare'
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: compiler-resume-plan-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/compiler-resume/module-plan.json
+            ${{ runner.temp }}/compiler-resume/compiler-producer/
+          if-no-files-found: error
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: compiler-pending-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/compiler-resume/pending.json
+          if-no-files-found: error
+
+  coordinate:
+    needs: [plan, prepare]
+    if: >-
+      !cancelled() && needs.plan.result == 'success' &&
+      needs.plan.outputs.has_work == 'true' && needs.plan.outputs.plan_artifact_id != '' &&
+      (needs.prepare.result == 'success' || (github.run_attempt > 1 && needs.prepare.result == 'skipped'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    permissions:
+      contents: write
+      actions: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ needs.plan.outputs.source }}
+          path: omegamath
+          persist-credentials: false
+      - name: Check out tool preparation from the protected workflow revision
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.workflow_sha }}
+          path: workflow-tools
+          filter: blob:none
+          sparse-checkout: /.github/actions/compiler-tools/
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - uses: ./workflow-tools/.github/actions/compiler-tools
+        with:
+          workspace: omegamath
+          source: ${{ needs.plan.outputs.source }}
+          coordinator: 'true'
+          cache-writes: 'true'
+      - name: Install the pinned dispatch classifier
+        run: |
+          set -eu
+          p="${PUBLISHER%/*}/chrono-ci"
+          test -x "${PUBLISHER%/*}/compiler-release-coordinator"
+          curl -fsSL https://github.com/chrono-harness/chrono-harness-ci/releases/download/v0.2.0/chrono-ci-linux-x86_64 -o "$p"
+          printf '%s  %s\n' 2b7feb4dd1107ba31705ad21baeea6d4cea32c1ce1803702230addb1b2b0f761 "$p" | sha256sum -c -
+          chmod 0555 "$p"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: actions/cache
+          ref: 3edfce9056124e459a23f683a21433670d47daca
+          path: cache-action
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Supply the Actions runtime to the pinned cache SDK
+        uses: crazy-max/ghaction-github-runtime@878d8b7a6623bf7103d29f99dc61bf060c1253a5
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        if: github.run_attempt == 1
+        with:
+          name: compiler-resume-plan-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/compiler-resume
+          digest-mismatch: error
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        if: github.run_attempt == 1
+        with:
+          name: compiler-pending-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/compiler-resume
+          digest-mismatch: error
+      # Failed-job reruns inherit the plan, while completed shards and unit receipts may have advanced.
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        if: github.run_attempt > 1
+        with:
+          artifact-ids: ${{ needs.plan.outputs.plan_artifact_id }}
+          path: ${{ runner.temp }}
+          digest-mismatch: error
+      - name: Recheck the assembled compiler release on retry
+        if: github.run_attempt > 1
+        id: staged
+        working-directory: omegamath
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: '"$PUBLISHER" check-staged-compiler --repository "$PWD" --plan "$RUNNER_TEMP/module-plan.json"'
+      - name: Refresh unfinished compiler work on retry
+        if: github.run_attempt > 1 && steps.staged.outputs.staged_complete != 'true'
+        working-directory: omegamath
+        env:
+          GH_TOKEN: ${{ github.token }}
+          STRATALINT_CACHE_WRITES: 'true'
+        run: '"$PUBLISHER" compiler-coordinate-prepare'
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: github.run_attempt > 1 && steps.staged.outputs.staged_complete != 'true'
+        with:
+          name: compiler-resume-plan-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/compiler-resume/module-plan.json
+            ${{ runner.temp }}/compiler-resume/compiler-producer/
+          if-no-files-found: error
+      - name: Dispatch ready compiler batches
+        if: steps.staged.outputs.staged_complete != 'true'
+        working-directory: omegamath
+        env:
+          GH_TOKEN: ${{ github.token }}
+          STRATALINT_CACHE_WRITES: 'true'
+          COMPILER_DISPATCH_MATRICES: 'true'
+          COMPILER_MAX_ACTIVE: ${{ vars.COMPILER_MAX_ACTIVE }}
+          COMPILER_UNITS_PER_BATCH: ${{ vars.COMPILER_UNITS_PER_BATCH }}
+          COMPILER_SHARDS_PER_BATCH: ${{ vars.COMPILER_SHARDS_PER_BATCH }}
+        run: '"$PUBLISHER" compiler-coordinate'
+
+  finish:
+    needs: [pin, plan, coordinate]
+    if: >-
+      !cancelled() && needs.pin.result == 'success' && needs.pin.outputs.source != '' && needs.pin.outputs.superseded != 'true' &&
+      (needs.pin.outputs.already_published == 'true' ||
+       (needs.plan.result == 'success' && needs.plan.outputs.plan_artifact_id != '' &&
+        (needs.coordinate.result == 'success' ||
+        (needs.plan.outputs.has_work == 'false' && needs.coordinate.result == 'skipped'))))
+    permissions:
+      contents: write
+      actions: read
+    uses: ./.github/workflows/ci-lean-module-publication.yml
+    with:
+      source: ${{ needs.pin.outputs.source }}
+      already_published: ${{ needs.pin.outputs.already_published == 'true' }}
+      plan_artifact_id: ${{ needs.plan.outputs.plan_artifact_id }}
+
+  deployment:
+    needs: [pin, plan, prepare, coordinate, finish]
+    if: >-
+      always() && github.repository == 'the-omega-institute/omegamath' &&
+      needs.pin.outputs.source != '' && needs.pin.outputs.superseded != 'true'
+    runs-on: ubuntu-24.04
+    concurrency:
+      group: release-deployment-${{ github.run_id }}-${{ github.run_attempt }}
+      cancel-in-progress: false
+      queue: max
+    permissions:
+      deployments: write
+    steps:
+      - name: Finish the deployment for this attempt
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_SOURCE: ${{ needs.pin.outputs.source }}
+          STARTED_ATTEMPT: ${{ needs.pin.outputs.deployment_attempt }}
+          RESULT: >-
+            ${{ (needs.pin.result == 'cancelled' || needs.plan.result == 'cancelled' ||
+                 needs.prepare.result == 'cancelled' || needs.coordinate.result == 'cancelled' ||
+                 needs.finish.result == 'cancelled') && 'cancelled' ||
+                (needs.pin.result == 'success' && needs.finish.result == 'success' &&
+                 (needs.plan.result == 'success' || needs.plan.result == 'skipped') &&
+                 (needs.prepare.result == 'success' || needs.prepare.result == 'skipped') &&
+                 (needs.coordinate.result == 'success' || needs.coordinate.result == 'skipped')) && 'success' || 'failure' }}
+        run: *record-deployment

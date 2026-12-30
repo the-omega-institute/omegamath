@@ -32,7 +32,7 @@ jobs:
       CARGO_INCREMENTAL: '0'
       RUSTUP_TOOLCHAIN: '1.100.1'
       LEAN_NUM_THREADS: '1'
-      CACHE_WRITER: ${{ github.repository == 'the-omega-institute/omegamath' && github.ref == 'refs/heads/dev' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && inputs.restore_release == '' }}
+      CACHE_WRITER: ${{ github.repository == 'the-omega-institute/omegamath' && github.ref == 'refs/heads/dev' && github.ref_protected && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && inputs.restore_release == '' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -82,6 +82,9 @@ jobs:
       - name: Identify compatible Omega compiler outputs
         if: steps.delta.outputs.lean == 'true' || steps.delta.outputs.cache-check == 'true'
         id: build_inputs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OMEGA_FIND_LEGACY: ${{ inputs.restore_release == '' }}
         run: tools/ci/target/debug/omega-ci build-key
 
       - name: Restore the Omega CI archive
@@ -91,10 +94,14 @@ jobs:
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}/omegamath-ci-linux-x86_64.zip
-          key: omega-ci-${{ steps.build_inputs.outputs.key }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          key: omega-ci-v2-${{ steps.build_inputs.outputs.compiler }}-${{ steps.build_inputs.outputs.key }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
+            omega-ci-v2-${{ steps.build_inputs.outputs.compiler }}-${{ steps.build_inputs.outputs.key }}-${{ github.sha }}-
+            omega-ci-v2-${{ steps.build_inputs.outputs.compiler }}-${{ steps.build_inputs.outputs.key }}-
             omega-ci-${{ steps.build_inputs.outputs.key }}-${{ github.sha }}-
             omega-ci-${{ steps.build_inputs.outputs.key }}-
+            omega-ci-v2-${{ steps.build_inputs.outputs.compiler }}-
+            ${{ steps.build_inputs.outputs.legacy-key }}
 
       - name: Verify cached builds or recover from the previous compatible release
         if: steps.build_inputs.outputs.key != ''
@@ -107,8 +114,8 @@ jobs:
           mv tools/ci/target "$RUNNER_TEMP/omega-driver"
           "$RUNNER_TEMP/omega-driver/debug/omega-ci" restore-build
 
-      - name: Reuse the bootstrap build on a cold start
-        if: steps.restored.outputs.source == 'cold'
+      - name: Reuse the bootstrap driver when Cargo outputs are unavailable
+        if: steps.restored.outputs.source == 'cold' || steps.restored.outputs.source == 'ActionsLean'
         run: mv "$RUNNER_TEMP/omega-driver" tools/ci/target
 
       - name: Check restored Cargo outputs against the checkout
@@ -176,6 +183,42 @@ jobs:
           FULL: ${{ steps.delta.outputs.full }}
           OMEGA_AUDIT: ${{ github.workspace }}/tools/ci/target/debug/omega-audit
         run: tools/ci/target/debug/omega-ci scope
+
+      - name: Prepare the shared root compiler cache reader
+        id: compiler_reader
+        if: >-
+          inputs.restore_release == '' &&
+          (steps.delta.outputs.cache-check == 'true' ||
+          (steps.omega.outputs.needs-build == 'true' && steps.restored.outputs.source == 'cold'))
+        uses: ./.github/actions/compiler-tools
+        with:
+          source: ${{ github.sha }}
+          cache-writes: ${{ env.CACHE_WRITER }}
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        if: steps.compiler_reader.outcome == 'success'
+        with:
+          repository: actions/cache
+          ref: 3edfce9056124e459a23f683a21433670d47daca
+          path: cache-action
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        if: steps.compiler_reader.outcome == 'success'
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Supply the Actions runtime to the pinned cache SDK
+        if: steps.compiler_reader.outcome == 'success'
+        uses: crazy-max/ghaction-github-runtime@878d8b7a6623bf7103d29f99dc61bf060c1253a5
+
+      - name: Check or restore published root compiler shards
+        if: steps.compiler_reader.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          LEAN_CACHE_ACTION_PATH: ${{ github.workspace }}/cache-action
+          OMEGA_ROOT_RESTORE: ${{ steps.omega.outputs.needs-build == 'true' && steps.restored.outputs.source == 'cold' }}
+          OMEGA_ROOT_SCOPE: ${{ steps.omega.outputs.mode }}
+        run: tools/ci/target/debug/omega-ci restore-compiler
 
       - name: Reserve runner disk for the Mathlib comparison
         if: steps.omega.outputs.needs-build == 'true' || steps.delta.outputs.cache-check == 'true'

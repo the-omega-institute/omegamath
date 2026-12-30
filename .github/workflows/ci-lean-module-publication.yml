@@ -1,0 +1,155 @@
+name: Publish root Lean module shards
+
+on:
+  workflow_call:
+    inputs:
+      source:
+        description: Full source commit pinned by the protected compiler writer
+        required: true
+        type: string
+      plan_artifact_id:
+        description: Artifact ID from the parent plan upload, required when staging
+        type: string
+        default: ''
+      already_published:
+        description: The publisher pin found a promoted index for this source
+        required: true
+        type: boolean
+
+permissions: {}
+
+defaults:
+  run:
+    shell: sh
+
+env:
+  INPUT_KIND: compiler
+  STRATALINT_LEAN_CACHE_RELEASE_TIMEOUT_SECONDS: '21600'
+
+jobs:
+  stage:
+    if: '!inputs.already_published'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    permissions:
+      contents: write
+      actions: read
+    outputs:
+      candidate_sha256: ${{ steps.stage.outputs.index_sha256 }}
+    steps:
+      - name: Check the parent writer and pinned inputs
+        env:
+          SOURCE: ${{ inputs.source }}
+          PLAN_ARTIFACT_ID: ${{ inputs.plan_artifact_id }}
+        run: |
+          set -eu
+          test "$GITHUB_REPOSITORY" = the-omega-institute/omegamath
+          test "$GITHUB_REF" = refs/heads/dev
+          test "$GITHUB_REF_PROTECTED" = true
+          test "$GITHUB_WORKFLOW_REF" = "$GITHUB_REPOSITORY/.github/workflows/cache-release-publish.yml@refs/heads/dev"
+          test "${#SOURCE}" -eq 40
+          case "$SOURCE" in *[!0-9a-f]*) exit 1 ;; esac
+          case "$PLAN_ARTIFACT_ID" in ''|0*|*[!0-9]*) exit 1 ;; esac
+
+      - &source-checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ inputs.source }}
+          path: omegamath
+          persist-credentials: false
+      - &workflow-tools
+        name: Check out tool preparation from the protected workflow revision
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.workflow_sha }}
+          path: workflow-tools
+          filter: blob:none
+          sparse-checkout: /.github/actions/compiler-tools/
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - &build-publisher
+        uses: ./workflow-tools/.github/actions/compiler-tools
+        with:
+          workspace: omegamath
+          source: ${{ inputs.source }}
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: actions/cache
+          ref: 3edfce9056124e459a23f683a21433670d47daca
+          path: cache-action
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Supply the Actions runtime to the pinned cache SDK
+        uses: crazy-max/ghaction-github-runtime@878d8b7a6623bf7103d29f99dc61bf060c1253a5
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          artifact-ids: ${{ inputs.plan_artifact_id }}
+          path: ${{ runner.temp }}
+          digest-mismatch: error
+
+      - name: Stage and read back the candidate index
+        id: stage
+        working-directory: omegamath
+        env:
+          SOURCE: ${{ inputs.source }}
+          LEAN_CACHE_ACTION_PATH: ${{ github.workspace }}/cache-action
+          GH_TOKEN: ${{ github.token }}
+          STRATALINT_CACHE_WRITES: 'true'
+        run: |
+          set -eu
+          test "$(git rev-parse HEAD)" = "$SOURCE"
+          jq -e --arg source "$SOURCE" '
+            .kind == "compiler" and .source == $source and
+            .version == ("lean-modules-" + $source) and .mathlib == "no-packages"
+          ' "$RUNNER_TEMP/module-plan.json"
+          "$PUBLISHER" module-stage
+          sum=$(sha256sum "$RUNNER_TEMP/module-index.json")
+          digest=${sum%% *}
+          printf 'index_sha256=%s\n' "$digest" >> "$GITHUB_OUTPUT"
+          printf 'candidate_index_sha256=%s\n' "$digest"
+
+  verify:
+    needs: stage
+    if: >-
+      !cancelled() && (needs.stage.result == 'success' ||
+      (inputs.already_published && needs.stage.result == 'skipped'))
+    permissions:
+      contents: read
+      actions: read
+    uses: ./.github/workflows/ci-lean-module-verify.yml
+    with:
+      source: ${{ inputs.source }}
+      staged: ${{ !inputs.already_published }}
+
+  promote:
+    needs: [stage, verify]
+    if: >-
+      !cancelled() && !inputs.already_published &&
+      needs.stage.result == 'success' && needs.verify.result == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - *source-checkout
+      - *workflow-tools
+      - *build-publisher
+      - name: Promote the independently verified candidate
+        working-directory: omegamath
+        env:
+          GH_TOKEN: ${{ github.token }}
+          STRATALINT_CACHE_WRITES: 'true'
+          INPUT_VERSION: ${{ format('lean-modules-{0}', inputs.source) }}
+          LEAN_COMPILER_VERIFIED_INDEX_SHA256: ${{ needs.verify.outputs.candidate_sha256 }}
+          STAGED_INDEX_SHA256: ${{ needs.stage.outputs.candidate_sha256 }}
+        run: |
+          set -eu
+          test "${#LEAN_COMPILER_VERIFIED_INDEX_SHA256}" -eq 64
+          case "$LEAN_COMPILER_VERIFIED_INDEX_SHA256" in *[!0-9a-f]*) exit 1 ;; esac
+          test "$LEAN_COMPILER_VERIFIED_INDEX_SHA256" = "$STAGED_INDEX_SHA256"
+          printf 'verified_candidate_index_sha256=%s\n' "$LEAN_COMPILER_VERIFIED_INDEX_SHA256"
+          "$PUBLISHER" module-promote

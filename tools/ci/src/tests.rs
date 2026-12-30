@@ -279,6 +279,12 @@ fn ci_selection_covers_public_comparison_and_non_lean_paths() {
         ("checks/mathlib/README.md", "00000"),
         ("", "00000"),
         (".github/workflows/check.yml", "00111"),
+        (".github/actions/compiler-tools/action.yml", "00011"),
+        (".github/workflows/cache-release-publish.yml", "00011"),
+        (".github/workflows/ci-compiler-release-writer.yml", "00011"),
+        (".github/workflows/ci-lean-generation-compile.yml", "00011"),
+        (".github/workflows/ci-lean-module-publication.yml", "00011"),
+        (".github/workflows/ci-lean-module-verify.yml", "00011"),
         ("tools/ci/Cargo.lock", "00111"),
         ("tools/ci/src/delta.rs", "00010"),
         ("tools/ci/src/snapshot.rs", "00011"),
@@ -353,6 +359,78 @@ fn delta_and_workflow_scope_write_github_output() {
         .unwrap();
         assert_eq!(fs::read_to_string(&env["GITHUB_OUTPUT"]).unwrap(), expected);
     }
+}
+
+#[test]
+fn shared_compiler_reader_uses_the_affected_public_roots_and_checks_lake() -> Result<()> {
+    let tmp = tempfile::tempdir()?;
+    let root = tmp.path();
+    let tag = format!("lean-modules-{BASE}");
+    let env = vars(&[
+        ("PUBLISHER", "publisher"),
+        ("RUNNER_TEMP", root.to_str().unwrap()),
+        ("OMEGA_ROOT_RESTORE", "true"),
+        ("OMEGA_ROOT_SCOPE", "delta"),
+    ]);
+    fs::write(
+        root.join("omega-cache-targets"),
+        "OmegaMath.A\nOmegaChecks.Audit\n",
+    )?;
+    let keys =
+        json!({"roots":["OmegaInit", "OmegaMath.A"], "targets":{"OmegaInit":{},"OmegaMath.A":{}}});
+    for (status, succeeds, count) in [(2, true, 2), (1, false, 2), (0, true, 4)] {
+        let mut calls = 0;
+        let result = workflow::restore_compiler(
+            &mut |command, input| {
+                assert!(input.is_empty());
+                assert_eq!(command.get_current_dir(), Some(root));
+                let a = args(command);
+                if a[0] == "publisher" {
+                    let envs = command
+                        .get_envs()
+                        .collect::<std::collections::BTreeMap<_, _>>();
+                    assert_eq!(
+                        envs[std::ffi::OsStr::new("ACTIONS_CACHE_MODE")],
+                        Some(std::ffi::OsStr::new("read"))
+                    );
+                    assert_eq!(
+                        envs[std::ffi::OsStr::new("STRATALINT_CACHE_WRITES")],
+                        Some(std::ffi::OsStr::new("false"))
+                    );
+                    assert_eq!(
+                        envs[std::ffi::OsStr::new("LEAN_MODULE_ACTIONS_CACHE")],
+                        Some(std::ffi::OsStr::new("1"))
+                    );
+                }
+                calls += 1;
+                match a.iter().map(String::as_str).collect::<Vec<_>>().as_slice() {
+                    ["publisher", "compiler-source-keys"] => Ok(ok(keys.to_string())),
+                    ["publisher", "read-published-index", "compiler"] => Ok(Output {
+                        status: ExitStatus::from_raw(status << 8),
+                        ..ok(json!({"version":tag}).to_string())
+                    }),
+                    ["publisher", "restore-published-compiler", version, targets] => {
+                        assert_eq!(*version, tag);
+                        assert_eq!(fs::read_to_string(targets)?, "OmegaMath.A\n");
+                        Ok(ok(json!({"version":tag,"restored":["OmegaMath.A"],"seeded":[],"conflicts":[]}).to_string()))
+                    }
+                    [
+                        "lake",
+                        "--no-cache",
+                        "--no-build",
+                        "build",
+                        "+OmegaMath.A:olean",
+                    ] => Ok(ok("")),
+                    _ => panic!("unexpected command: {a:?}"),
+                }
+            },
+            &env,
+            root,
+        );
+        assert_eq!(result.is_ok(), succeeds);
+        assert_eq!(calls, count);
+    }
+    Ok(())
 }
 
 #[cfg(test)]
@@ -1269,18 +1347,31 @@ fn restored_mathlib_is_probed_before_the_exact_facet_check() {
 
 #[test]
 fn install_verifies_versions_and_leaves_path_untouched_on_failure() {
-    for restored in [false, true] {
-        check_install(restored);
+    for (arch, target, digest) in [
+        (
+            "X64",
+            "x86_64-unknown-linux-gnu",
+            "620db834935d0da55ac9cda207b2e370e8034061cbb0228af5eb6c14b02f0c0c",
+        ),
+        (
+            "ARM64",
+            "aarch64-unknown-linux-gnu",
+            "4f088beed941e0c3591e712a62f42a45dce07feea76b5040cce5652f9a6ae54f",
+        ),
+    ] {
+        for cached in [None, Some("elan 4.2.0"), Some("elan 4.2.01")] {
+            check_install(arch, target, digest, cached);
+        }
     }
 }
 
 #[cfg(test)]
-fn check_install(restored: bool) {
+fn check_install(arch: &str, target: &str, digest: &str, cached: Option<&str>) {
     let tmp = tempfile::tempdir().unwrap();
     let root = tmp.path().to_str().unwrap();
     let bin = tmp.path().join(".elan/bin");
     let elan = bin.join("elan");
-    if restored {
+    if cached.is_some() {
         use std::os::unix::fs::PermissionsExt;
         fs::create_dir_all(&bin).unwrap();
         fs::write(&elan, "").unwrap();
@@ -1288,6 +1379,8 @@ fn check_install(restored: bool) {
     }
     let env = vars(&[
         ("HOME", root),
+        ("RUNNER_OS", "Linux"),
+        ("RUNNER_ARCH", arch),
         ("RUNNER_TEMP", root),
         ("PATH", "bin"),
         ("GITHUB_PATH", &format!("{root}/out")),
@@ -1295,57 +1388,117 @@ fn check_install(restored: bool) {
     let pin = tmp.path().join("lean-toolchain");
     let toolchain = "leanprover/lean4:v4.35.0";
     fs::write(&pin, format!("{toolchain}\n")).unwrap();
-    let setup = if restored { 0 } else { 4 };
-    for fail_at in 1..=setup + 3 {
-        let mut calls = vec![];
+
+    let elan = elan.to_str().unwrap();
+    let url =
+        format!("https://github.com/leanprover/elan/releases/download/v4.2.0/elan-{target}.tar.gz");
+    let archive = format!("{root}/elan.tar.gz");
+    let installer = format!("{root}/elan-init");
+    let mut expected = vec![];
+    if let Some(version) = cached {
+        expected.push((vec![elan, "--version"], version));
+    }
+    let reinstall = cached != Some("elan 4.2.0");
+    if reinstall {
+        expected.extend([
+            (vec!["curl", "-fsSL", &url, "-o", &archive], ""),
+            (vec!["sha256sum", "--check", "-"], ""),
+            (vec!["tar", "-xzf", &archive, "-C", root, "elan-init"], ""),
+            (
+                vec![
+                    &installer,
+                    "-y",
+                    "--default-toolchain",
+                    "none",
+                    "--no-modify-path",
+                ],
+                "",
+            ),
+            (vec![elan, "--version"], "elan 4.2.0 (mock)\n"),
+        ]);
+    }
+    let lean_probe = expected.len() + 1;
+    expected.extend([
+        (
+            vec![elan, "run", "--install", toolchain, "lean", "--version"],
+            "Lean (version 4.35.0, mock, Release)\n",
+        ),
+        (
+            vec![elan, "run", toolchain, "lake", "--version"],
+            "Lake (mock)\n",
+        ),
+    ]);
+    let mut cases: Vec<_> = (0..=expected.len()).map(|step| (step, None)).collect();
+    if reinstall {
+        cases.push((lean_probe - 1, Some("elan 4.2.01")));
+    }
+    cases.push((lean_probe, Some("Lean (version 4.35.01, mock, Release)")));
+    let checksums = format!("{digest}  elan.tar.gz\n");
+    let elan_path = format!("{}/.elan/bin:bin", root);
+    for (fail_at, wrong_version) in cases {
+        let mut calls = 0;
         let result = build::install(
             &mut |cmd, input| {
-                let a = args(cmd);
-                if a[0] == "sha256sum" {
+                let (command, stdout) = &expected[calls];
+                assert_eq!(&args(cmd), command);
+                if command[0] == "sha256sum" {
                     assert_eq!(cmd.get_current_dir(), Some(tmp.path()));
-                    assert_eq!(a, ["sha256sum", "--check", "-"]);
-                    assert_eq!(input, b"620db834935d0da55ac9cda207b2e370e8034061cbb0228af5eb6c14b02f0c0c  elan.tar.gz\n");
-                }
-                calls.push(a);
-                Ok(if calls.len() == fail_at {
-                    failure()
+                    assert_eq!(input, checksums.as_bytes());
                 } else {
-                    ok("")
+                    assert!(input.is_empty());
+                }
+                if command[0] == elan {
+                    assert!(cmd.get_envs().any(|(key, value)| key == "PATH"
+                        && value.is_some_and(|value| value == elan_path.as_str())));
+                }
+                calls += 1;
+                Ok(if calls == fail_at {
+                    wrong_version.map_or_else(failure, ok)
+                } else {
+                    ok(stdout)
                 })
             },
             &env,
             &pin,
         );
-        if !restored {
-            assert_eq!(&calls[0][..2], ["curl", "-fsSL"]);
-            assert!(calls[0][2].contains("elan/releases/download/v4.2.0/"));
-        }
-        if calls.len() > setup {
-            assert_eq!(calls[setup][0], elan.to_str().unwrap());
-            assert_eq!(
-                &calls[setup][1..],
-                ["run", "--install", toolchain, "lean", "--version"]
-            );
-        }
-        if calls.len() > setup + 1 {
-            assert_eq!(calls[setup + 1][0], elan.to_str().unwrap());
-            assert_eq!(
-                &calls[setup + 1][1..],
-                ["run", toolchain, "lake", "--version"]
-            );
-        }
-        if fail_at <= setup + 2 {
-            assert!(result.is_err());
-            assert_eq!(calls.len(), fail_at);
-            assert!(!Path::new(&env["GITHUB_PATH"]).exists());
-        } else {
+        if fail_at == 0 {
             result.unwrap();
-            assert_eq!(calls.len(), setup + 2);
+            assert_eq!(calls, expected.len());
             assert_eq!(
                 fs::read_to_string(&env["GITHUB_PATH"]).unwrap(),
-                format!("{root}/.elan/bin\n")
+                format!("{bin_path}\n", bin_path = bin.display())
             );
+            fs::remove_file(&env["GITHUB_PATH"]).unwrap();
+        } else {
+            assert!(result.is_err(), "{arch}/{cached:?}, step {fail_at}");
+            assert_eq!(calls, fail_at);
+            assert!(!Path::new(&env["GITHUB_PATH"]).exists());
         }
+    }
+}
+
+#[test]
+fn install_rejects_missing_or_unsupported_runner_before_commands() {
+    for (os, arch, diagnostic) in [
+        ("Linux", None, "Missing RUNNER_ARCH"),
+        ("Linux", Some("X86"), "Unsupported elan runner Linux/X86"),
+        (
+            "macOS",
+            Some("ARM64"),
+            "Unsupported elan runner macOS/ARM64",
+        ),
+    ] {
+        let mut env = vars(&[("RUNNER_OS", os)]);
+        if let Some(arch) = arch {
+            env.insert("RUNNER_ARCH".into(), arch.into());
+        }
+        let error = build::install(
+            &mut |_, _| panic!("invalid runner reached a command"),
+            &env,
+            Path::new("not-read"),
+        )
+        .unwrap_err();
+        assert_eq!(error.to_string(), diagnostic);
     }
 }
 
@@ -1664,6 +1817,128 @@ fn only_full_dev_stages_and_actions_restores_compiler_outputs() -> Result<()> {
         dest.path().join(files[1]).metadata()?.permissions().mode() & 0o777,
         0o755
     );
+    Ok(())
+}
+
+#[test]
+fn actions_restores_only_lake_outputs_when_cargo_sources_change() -> Result<()> {
+    let tmp = tempfile::tempdir()?;
+    let mut env = snapshot_env(tmp.path());
+    let zip = tmp.path().join(snapshot::ARCHIVE);
+    let key = |env: &Env, lean_mode: &str, cargo_blob: &str| -> Result<String> {
+        fs::write(&env["GITHUB_OUTPUT"], "")?;
+        snapshot::build_key(
+            &mut |cmd, _| {
+                assert_eq!(args(cmd)[3], "HEAD");
+                Ok(ok(format!(
+                    "{lean_mode} blob {SHA}\tlean-toolchain\0\
+                     100644 blob {cargo_blob}\ttools/initport/src/build.rs\0"
+                )))
+            },
+            env,
+        )?;
+        let output = fs::read_to_string(&env["GITHUB_OUTPUT"])?;
+        Ok(output
+            .lines()
+            .next()
+            .unwrap()
+            .strip_prefix("key=")
+            .unwrap()
+            .to_owned())
+    };
+    let old_key = key(&env, "100644", SHA)?;
+    let current_key = key(&env, "100644", HEAD)?;
+    assert_ne!(old_key, current_key);
+    env.insert("OMEGA_FIND_LEGACY".into(), "true".into());
+    fs::write(&env["GITHUB_OUTPUT"], "")?;
+    let legacy = format!("omega-ci-{old_key}-{SHA}-1-2");
+    snapshot::build_key(
+        &mut |cmd, _| {
+            let a = args(cmd);
+            if a[0] == "gh" {
+                assert!(a[2].contains("actions/caches?ref=refs%2Fheads%2Fdev"));
+                assert_eq!(&a[3..], ["--paginate", "--slurp"]);
+                return Ok(ok(json!([{"actions_caches":[
+                    {"key":"omega-ci-v2-irrelevant"},
+                    {"key":format!("omega-ci-{current_key}-{SHA}-1-1")},
+                    {"key":legacy}
+                ]}])
+                .to_string()));
+            }
+            let cargo_blob = match a[3].as_str() {
+                "HEAD" => HEAD,
+                SHA => SHA,
+                _ => panic!("unexpected build input: {a:?}"),
+            };
+            Ok(ok(format!(
+                "100644 blob {SHA}\tlean-toolchain\0\
+                 100644 blob {cargo_blob}\ttools/initport/src/build.rs\0"
+            )))
+        },
+        &env,
+    )?;
+    let output = fs::read_to_string(&env["GITHUB_OUTPUT"])?;
+    assert!(output.ends_with(&format!("legacy-key={legacy}\n")));
+    env.remove("OMEGA_FIND_LEGACY");
+    env.insert("OMEGA_BUILD_KEY".into(), old_key);
+    let root = tmp.path().join("producer");
+    for name in [
+        ".lake/build/lib/lean/A.olean",
+        "checks/mathlib/.lake/build/bin/omegaAudit",
+        "tools/ci/target/debug/omega-ci",
+    ] {
+        let file = root.join(name);
+        fs::create_dir_all(file.parent().unwrap())?;
+        fs::write(&file, name)?;
+    }
+    fs::write(&env["GITHUB_OUTPUT"], "")?;
+    snapshot::pack(&root, &zip, &env)?;
+    let output = fs::read_to_string(&env["GITHUB_OUTPUT"])?;
+    let artifact = output.trim().strip_prefix("artifact=").unwrap();
+
+    for (lean_mode, hit) in [("100644", true), ("100755", false)] {
+        let candidate = key(&env, lean_mode, HEAD)?;
+        assert_eq!(candidate == current_key, hit);
+        env.insert("OMEGA_BUILD_KEY".into(), candidate);
+        let dest = tempfile::tempdir()?;
+        snapshot::restore(
+            &mut |cmd, input| {
+                assert!(input.is_empty());
+                let a = args(cmd);
+                if a[0] == "git" {
+                    let (mode, cargo_blob) = match a[3].as_str() {
+                        SHA => ("100644", SHA),
+                        "HEAD" => (lean_mode, HEAD),
+                        _ => panic!("unexpected build input: {a:?}"),
+                    };
+                    return Ok(ok(format!(
+                        "{mode} blob {SHA}\tlean-toolchain\0\
+                         100644 blob {cargo_blob}\ttools/initport/src/build.rs\0"
+                    )));
+                }
+                if a[2].contains("/releases?") {
+                    return Ok(ok("[[]]"));
+                }
+                Ok(snapshot_actions(&a, artifact))
+            },
+            &env,
+            dest.path(),
+        )?;
+        let result = fs::read_to_string(&env["GITHUB_OUTPUT"])?;
+        let source = if hit { "ActionsLean" } else { "cold" };
+        assert!(result.ends_with(&format!("source={source}\n")));
+        assert_eq!(
+            dest.path().join(".lake/build/lib/lean/A.olean").is_file(),
+            hit
+        );
+        assert_eq!(
+            dest.path()
+                .join("checks/mathlib/.lake/build/bin/omegaAudit")
+                .is_file(),
+            hit
+        );
+        assert!(!dest.path().join("tools/ci/target").exists());
+    }
     Ok(())
 }
 

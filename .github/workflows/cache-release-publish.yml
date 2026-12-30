@@ -1,0 +1,58 @@
+name: Cache Release Publish
+
+on:
+  push:
+    branches: [dev]
+  schedule:
+    - cron: '0 */6 * * *'
+  workflow_dispatch:
+    inputs:
+      shard_mib:
+        description: Compressed capacity per module shard in MiB
+        type: number
+        default: 256
+
+permissions: {}
+
+concurrency:
+  group: >-
+    ${{ github.repository == 'the-omega-institute/omegamath' &&
+    github.ref == 'refs/heads/dev' && github.ref_protected &&
+    (github.event_name == 'push' || github.event_name == 'schedule' ||
+     (github.event_name == 'workflow_dispatch' && vars.LEAN_CACHE_MANUAL_ACTOR != '' &&
+      github.actor == vars.LEAN_CACHE_MANUAL_ACTOR && github.triggering_actor == vars.LEAN_CACHE_MANUAL_ACTOR)) &&
+    (github.run_attempt == 1 && 'lean-cache-generation-intake-v1' ||
+     format('lean-cache-retry-{0}-{1}', github.run_id, github.run_attempt)) ||
+    format('lean-cache-skipped-{0}', github.run_id) }}
+  cancel-in-progress: false
+  queue: single
+
+jobs:
+  publish:
+    # The compiler cache has its own exact recovery and promotion checks.
+    if: >-
+      github.repository == 'the-omega-institute/omegamath' &&
+      github.ref == 'refs/heads/dev' && github.ref_protected &&
+      (github.event_name == 'push' || github.event_name == 'schedule' ||
+       (github.event_name == 'workflow_dispatch' && vars.LEAN_CACHE_MANUAL_ACTOR != '' &&
+        github.actor == vars.LEAN_CACHE_MANUAL_ACTOR && github.triggering_actor == vars.LEAN_CACHE_MANUAL_ACTOR))
+    concurrency:
+      group: lean-cache-generation-publisher-v1
+      cancel-in-progress: false
+      queue: max
+    permissions:
+      contents: write
+      actions: write
+      deployments: write
+    uses: ./.github/workflows/ci-compiler-release-writer.yml
+    with:
+      shard_mib: ${{ fromJSON(format('{0}', inputs.shard_mib || vars.LEAN_MODULE_SHARD_MIB || '256')) }}
+
+  pin:
+    needs: publish
+    if: needs.publish.outputs.skipped_unpinned == 'true'
+    permissions: {}
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Record superseded compiler workflow
+        run: echo 'Protected dev advanced before this publication chose a source.'

@@ -107,7 +107,7 @@ fn show(run: &mut Run<'_>, cmd: &mut Command) -> Result<()> {
     Ok(())
 }
 
-// verus-boundary 006d28c35976c36a5b35607a1f23f4c288eb01af32d55e5852e832272bdd3cc5 Parses the CI command line and dispatches the selected external operation.
+// verus-boundary ea1ea4d8a9ee81a0081499a32d3ec84b0240bf62b5fa711d190cad5738c68dc0 Parses the CI command line and dispatches the selected external operation.
 #[cfg(not(verus_keep_ghost))]
 fn dispatch(run: &mut Run<'_>, env: &Env, args: &[&str]) -> Result<()> {
     match args {
@@ -131,10 +131,11 @@ fn dispatch(run: &mut Run<'_>, env: &Env, args: &[&str]) -> Result<()> {
         ["scope"] => workflow::scope(run, env),
         ["reserve-disk"] => workflow::reserve(run, env),
         ["mathlib-cache"] => workflow::mathlib(run, env),
+        ["restore-compiler"] => workflow::restore_compiler(run, env, Path::new(".")),
         ["diagnostics"] => workflow::diagnostics(run, env),
         ["verify-inputs"] => workflow::verify_inputs(run),
         _ => bail!(
-            "usage: omega-ci delta PATH | build-key | restore-build | stage-build | restore | prepare-upload | gate | publish DIR | install-lean | build (--public | DIR) | scope | reserve-disk | mathlib-cache | diagnostics | verify-inputs"
+            "usage: omega-ci delta PATH | build-key | restore-build | stage-build | restore | prepare-upload | gate | publish DIR | install-lean | build (--public | DIR) | scope | reserve-disk | mathlib-cache | restore-compiler | diagnostics | verify-inputs"
         ),
     }
 }
