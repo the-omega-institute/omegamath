@@ -155,6 +155,76 @@ fn push_uses_before_and_after_fetching_unreachable_oid_only() {
     }
 }
 #[test]
+fn first_push_selects_the_unique_dev_merge_base_for_work_branches() {
+    for (reference, answer, expected) in [
+        (
+            "refs/heads/integration/checks",
+            ok(format!("{BASE}\n")),
+            Some(BASE),
+        ),
+        (
+            "refs/heads/feature/checks",
+            ok(format!("{BASE}\n{HEAD}\n")),
+            None,
+        ),
+        (
+            "refs/heads/feature/checks",
+            Output {
+                status: ExitStatus::from_raw(1 << 8),
+                ..ok("")
+            },
+            None,
+        ),
+        ("refs/heads/dev", ok(""), None),
+        ("refs/heads/main", ok(""), None),
+    ] {
+        let mut calls = vec![];
+        let result = delta::scope(
+            &mut |cmd, _| {
+                calls.push(args(cmd));
+                Ok(match calls.last().unwrap()[1].as_str() {
+                    "rev-parse" => ok(SHA),
+                    "show-ref" => ok(""),
+                    "merge-base" => answer.clone(),
+                    "diff" => ok(RENAMED),
+                    _ => panic!(),
+                })
+            },
+            "push",
+            &json!({"before":"0".repeat(40),"after":SHA,"ref":reference,"created":true}),
+            SHA,
+        )
+        .unwrap();
+        assert_eq!(result.0.as_deref(), expected);
+        if matches!(reference, "refs/heads/dev" | "refs/heads/main") {
+            assert_eq!(calls.len(), 1);
+        } else {
+            assert_eq!(
+                calls[1],
+                [
+                    "git",
+                    "show-ref",
+                    "--verify",
+                    "--quiet",
+                    "refs/remotes/origin/dev"
+                ]
+            );
+            assert_eq!(
+                calls[2],
+                ["git", "merge-base", "--all", "refs/remotes/origin/dev", SHA]
+            );
+            assert_eq!(calls.len(), if expected.is_some() { 4 } else { 3 });
+        }
+        if expected.is_some() {
+            assert_eq!(&calls[3][5..], [BASE, SHA, "--"]);
+            assert_eq!(result.1, RENAMED.as_bytes());
+        } else {
+            assert!(result.1.is_empty());
+        }
+    }
+}
+
+#[test]
 fn range_validates_sha_and_checkout_before_diff() {
     let mut git = |cmd: &mut Command, _: &[u8]| {
         assert_eq!(args(cmd), ["git", "rev-parse", "--verify", "HEAD"]);
@@ -184,28 +254,36 @@ fn range_validates_sha_and_checkout_before_diff() {
 #[test]
 fn ci_selection_covers_public_comparison_and_non_lean_paths() {
     for (path, expected) in [
-        (RENAMED, "0110"),
-        ("strict/OmegaInit/Prelude.lean", "0100"),
-        ("tools/initport/src/main.rs", "1100"),
-        ("tools/audit/src/policy.rs", "1100"),
-        ("lake-manifest.json", "0110"),
-        ("checks/mathlib/lakefile.toml", "1100"),
-        ("checks/mathlib/lean-toolchain", "1100"),
-        ("checks/mathlib/src/OmegaMathlib.lean", "1100"),
-        ("checks/mathlib/lake-manifest.json", "1100"),
-        ("tools/ci/src/cache.rs", "0001"),
-        ("tools/ci/src/release.rs", "0001"),
-        ("tools/ci/src/build.rs", "0011"),
-        (".github/workflows/release.yml", "0011"),
-        ("README.md", "0000"),
-        ("checks/mathlib/README.md", "0000"),
-        ("", "0000"),
-        (".github/workflows/check.yml", "1111"),
-        ("tools/ci/src/delta.rs", "1111"),
-        ("tools/ci/src/snapshot.rs", "1111"),
+        (RENAMED, "01100"),
+        ("strict/OmegaInit/Prelude.lean", "01000"),
+        ("tools/initport/src/main.rs", "11000"),
+        ("tools/audit/src/policy.rs", "11000"),
+        ("tools/audit/src/tests.rs", "00000"),
+        ("tools/initport/src/tests.rs", "00000"),
+        ("lake-manifest.json", "01100"),
+        ("checks/mathlib/lakefile.toml", "11000"),
+        ("checks/mathlib/lean-toolchain", "11000"),
+        ("checks/mathlib/src/OmegaMathlib.lean", "01000"),
+        (
+            "checks/mathlib/src/OmegaMathlib/Data/Nat/Fib/Basic.lean",
+            "01000",
+        ),
+        ("checks/mathlib/ProductCorrespondence.lean", "01000"),
+        ("checks/mathlib/fixtures/defeq-sites/Check.lean", "11000"),
+        ("checks/mathlib/lake-manifest.json", "11000"),
+        ("tools/ci/src/cache.rs", "00010"),
+        ("tools/ci/src/release.rs", "00010"),
+        ("tools/ci/src/build.rs", "00111"),
+        (".github/workflows/release.yml", "00110"),
+        ("README.md", "00000"),
+        ("checks/mathlib/README.md", "00000"),
+        ("", "00000"),
+        (".github/workflows/check.yml", "00111"),
+        ("tools/ci/Cargo.lock", "00111"),
+        ("tools/ci/src/delta.rs", "00010"),
+        ("tools/ci/src/snapshot.rs", "00011"),
     ] {
         let mut git = |cmd: &mut Command, _: &[u8]| {
-            assert_ne!(expected, "1111");
             assert_eq!(
                 args(cmd),
                 ["git", "ls-tree", BASE, "--", "tools/audit/src/main.rs"]
@@ -214,9 +292,14 @@ fn ci_selection_covers_public_comparison_and_non_lean_paths() {
         };
         let s = delta::select(&mut git, Some(BASE), path.as_bytes()).unwrap();
         assert_eq!(
-            [s.full, s.lean, s.public, s.ci_tests].map(u8::from),
+            [s.full, s.lean, s.public, s.ci_tests, s.cache_check].map(u8::from),
             expected.bytes().map(|b| b - b'0').collect::<Vec<_>>()[..],
             "{path}"
+        );
+        assert_eq!(s.audit_tests, s.lean || path == "tools/audit/src/tests.rs");
+        assert_eq!(
+            s.initport_tests,
+            s.lean || path == "tools/initport/src/tests.rs"
         );
     }
     for base in [None, Some(BASE)] {
@@ -248,7 +331,7 @@ fn delta_and_workflow_scope_write_github_output() {
     workflow::scope(&mut |_, _| panic!(), &env).unwrap();
     assert_eq!(
         fs::read_to_string(&env["GITHUB_OUTPUT"]).unwrap(),
-        "full=true\nlean=true\npublic=true\nci-tests=true\nreport-file=.lake/build/omega-checks/official-axioms.json\nmode=full\nneeds-build=true\n"
+        "full=true\nlean=true\npublic=true\nci-tests=true\ncache-check=false\naudit-tests=true\ninitport-tests=true\nreport-file=.lake/build/omega-checks/official-axioms.json\nmode=full\nneeds-build=true\n"
     );
     env.insert("FULL".into(), "false".into());
     for (shared, targets, expected) in [
@@ -1125,6 +1208,66 @@ fn mathlib_and_pinned_inputs_fail_closed() {
 }
 
 #[test]
+fn restored_mathlib_is_probed_before_the_exact_facet_check() {
+    let env = vars(&[
+        ("OMEGA_MATHLIB_RESTORED", "true"),
+        ("GITHUB_WORKSPACE", "/workspace"),
+        ("RUNNER_TEMP", "/temp"),
+    ]);
+    for code in [0, 3, 1, 124, -1] {
+        let mut calls = vec![];
+        let result = workflow::mathlib(
+            &mut |cmd, input| {
+                assert!(input.is_empty());
+                calls.push(args(cmd));
+                if calls.len() == 1 {
+                    assert_eq!(cmd.get_current_dir(), Some(Path::new("checks/mathlib")));
+                    let mut out = ok("");
+                    out.status = ExitStatus::from_raw(if code < 0 { 9 } else { code << 8 });
+                    return Ok(out);
+                }
+                Ok(ok(""))
+            },
+            &env,
+        );
+        assert_eq!(
+            calls[0],
+            [
+                "timeout",
+                "300",
+                "lake",
+                "build",
+                "--no-cache",
+                "--no-build",
+                "Mathlib"
+            ]
+        );
+        if code == 0 || code == 3 {
+            result.unwrap();
+            let facet = [
+                "lake",
+                "--no-cache",
+                "--no-build",
+                "build",
+                "@mathlib/+Mathlib:olean",
+            ];
+            if code == 0 {
+                assert_eq!(calls[1], facet);
+                assert_eq!(calls.len(), 3);
+            } else {
+                assert_eq!(calls[1], ["lake", "exe", "cache", "get"]);
+                assert_eq!(calls[2], facet);
+                assert_eq!(calls[3], ["lake", "exe", "cache", "clean!"]);
+                assert_eq!(calls.len(), 5);
+            }
+        } else {
+            assert!(result.is_err());
+            assert_eq!(calls.len(), 1);
+        }
+    }
+}
+
+#[test]
 fn install_verifies_versions_and_leaves_path_untouched_on_failure() {
     let tmp = tempfile::tempdir().unwrap();
     let root = tmp.path().to_str().unwrap();
@@ -1136,11 +1279,16 @@ fn install_verifies_versions_and_leaves_path_untouched_on_failure() {
     ]);
     let pin = tmp.path().join("lean-toolchain");
     fs::write(&pin, "leanprover/lean4:v4.35.0\n").unwrap();
-    for fail_at in [1, 6, 7] {
+    for fail_at in [1, 2, 7, 8] {
         let mut calls = vec![];
         let result = build::install(
-            &mut |cmd, _| {
+            &mut |cmd, input| {
                 let a = args(cmd);
+                if a[0] == "sha256sum" {
+                    assert_eq!(cmd.get_current_dir(), Some(tmp.path()));
+                    assert_eq!(a, ["sha256sum", "--check", "-"]);
+                    assert_eq!(input, b"620db834935d0da55ac9cda207b2e370e8034061cbb0228af5eb6c14b02f0c0c  elan.tar.gz\n");
+                }
                 calls.push(a);
                 Ok(if calls.len() == fail_at {
                     failure()
@@ -1153,21 +1301,22 @@ fn install_verifies_versions_and_leaves_path_untouched_on_failure() {
         );
         assert_eq!(&calls[0][..2], ["curl", "-fsSL"]);
         assert!(calls[0][2].contains("elan/releases/download/v4.2.0/"));
-        if fail_at <= 6 {
+        if fail_at <= 7 {
             assert!(result.is_err());
+            assert_eq!(calls.len(), fail_at);
             assert!(!Path::new(&env["GITHUB_PATH"]).exists());
         } else {
             result.unwrap();
             assert_eq!(
-                &calls[3][1..],
+                &calls[4][1..],
                 ["toolchain", "install", "leanprover/lean4:v4.35.0"]
             );
             assert_eq!(
-                calls[4],
+                calls[5],
                 [format!("{root}/.elan/bin/lean"), "--version".into()]
             );
             assert_eq!(
-                calls[5],
+                calls[6],
                 [format!("{root}/.elan/bin/lake"), "--version".into()]
             );
             assert_eq!(
