@@ -10,19 +10,27 @@ pub struct Selection {
     pub lean: bool,
     pub public: bool,
     pub ci_tests: bool,
+    pub cache_check: bool,
+    pub audit_tests: bool,
+    pub initport_tests: bool,
 }
 
-pub fn selection(initial: bool, ci: bool, comparison: bool, lean: bool,
-              public: bool, tests: bool) -> (s: Selection)
+pub fn selection(initial: bool, cache_check: bool, comparison: bool, lean: bool,
+              public: bool, tests: bool, audit_tests: bool, initport_tests: bool) -> (s: Selection)
     ensures
-        s.full == (initial || ci || comparison),
+        s.full == (initial || comparison),
         s.lean == (s.full || lean),
-        s.public == (initial || ci || public),
-        s.ci_tests == (initial || ci || tests),
+        s.public == (initial || public),
+        s.ci_tests == (initial || cache_check || tests),
+        s.cache_check == cache_check,
+        s.audit_tests == (s.lean || audit_tests),
+        s.initport_tests == (s.lean || initport_tests),
 {
-    let full = initial || ci || comparison;
-    Selection { full, lean: full || lean, public: initial || ci || public,
-                ci_tests: initial || ci || tests }
+    let full = initial || comparison;
+    let lean = full || lean;
+    Selection { full, lean, public: initial || public,
+                ci_tests: initial || cache_check || tests, cache_check,
+                audit_tests: lean || audit_tests, initport_tests: lean || initport_tests }
 }
 
 pub fn merge_valid(count: usize, candidate: bool, head: bool) -> (valid: bool)
@@ -46,7 +54,7 @@ fn oid(value: &str) -> Result<&str> {
     Ok(value)
 }
 
-// verus-boundary 30c3f4a86a8a47336d644168133bacdaf83c30b840907562627a3ba78ec96dea Runs Git on the checkout and event endpoints, retaining the raw NUL-delimited diff.
+// verus-boundary 21af48fa21db5e5fd4bc2193ee7a6e95c6a186466dcf37e460e2ebedd5499124 Runs Git on the checkout and event endpoints, retaining the raw NUL-delimited diff.
 #[cfg(not(verus_keep_ghost))]
 pub(super) fn scope(
     run: &mut Run<'_>,
@@ -84,28 +92,69 @@ pub(super) fn scope(
             );
             let base = oid(payload["before"].as_str().context("missing push before")?)?;
             if base == "0".repeat(40) {
-                return Ok((None, vec![]));
-            }
-            if !run(
-                Command::new("git").args(["cat-file", "-e", &format!("{base}^{{commit}}")]),
-                b"",
-            )?
-            .status
-            .success()
-            {
-                capture(
-                    run,
-                    "git",
-                    &[
-                        "fetch",
-                        "--no-tags",
-                        "--no-write-fetch-head",
-                        "origin",
-                        base,
-                    ],
+                let branch = payload["ref"]
+                    .as_str()
+                    .and_then(|r| r.strip_prefix("refs/heads/"));
+                if payload["created"] != true
+                    || !branch.is_some_and(|b| !matches!(b, "" | "dev" | "main"))
+                {
+                    return Ok((None, vec![]));
+                }
+                // Use the locally fetched dev history for a newly created work branch.
+                let reference = "refs/remotes/origin/dev";
+                let tip = run(
+                    Command::new("git").args(["show-ref", "--verify", "--quiet", reference]),
+                    b"",
                 )?;
+                if tip.status.code() == Some(1) {
+                    return Ok((None, vec![]));
+                }
+                ensure!(
+                    tip.status.success(),
+                    "cannot resolve the branch creation baseline"
+                );
+                let common = run(
+                    Command::new("git")
+                        .args(["merge-base", "--all", reference, candidate])
+                        .stdout(Stdio::piped()),
+                    b"",
+                )?;
+                if common.status.code() == Some(1) {
+                    return Ok((None, vec![]));
+                }
+                ensure!(
+                    common.status.success(),
+                    "cannot find the branch creation merge base"
+                );
+                let bases = std::str::from_utf8(&common.stdout)?
+                    .lines()
+                    .collect::<Vec<_>>();
+                let [base] = bases.as_slice() else {
+                    return Ok((None, vec![]));
+                };
+                oid(base)?.to_owned()
+            } else {
+                if !run(
+                    Command::new("git").args(["cat-file", "-e", &format!("{base}^{{commit}}")]),
+                    b"",
+                )?
+                .status
+                .success()
+                {
+                    capture(
+                        run,
+                        "git",
+                        &[
+                            "fetch",
+                            "--no-tags",
+                            "--no-write-fetch-head",
+                            "origin",
+                            base,
+                        ],
+                    )?;
+                }
+                base.into()
             }
-            base.into()
         }
         _ => bail!("unsupported check event {event:?}"),
     };
@@ -129,14 +178,16 @@ pub(super) fn scope(
     Ok((Some(base), changed))
 }
 
-// verus-boundary 1443f19b29a7424cf8bce73338c712750608172682b1cef54fe4b6014975a757 Reads Git tree membership and decodes changed path records for policy selection.
+// verus-boundary d3a37ac882e04116b2651c53664ac054739a4adb6abd57c349ff14d6f958b351 Reads Git tree membership and decodes changed path records for policy selection.
 #[cfg(not(verus_keep_ghost))]
 pub(super) fn select(run: &mut Run<'_>, base: Option<&str>, changed: &[u8]) -> Result<Selection> {
-    let mut ci = false;
+    let mut cache_check = false;
     let mut comparison = false;
     let mut lean = false;
     let mut public = false;
     let mut tests = false;
+    let mut audit_tests = false;
+    let mut initport_tests = false;
     for path in std::str::from_utf8(changed)?.split_terminator('\0') {
         let shared = matches!(
             path,
@@ -144,28 +195,45 @@ pub(super) fn select(run: &mut Run<'_>, base: Option<&str>, changed: &[u8]) -> R
         );
         let release = matches!(
             path,
-            ".github/workflows/release.yml" | "tools/ci/src/build.rs"
+            ".github/workflows/check.yml"
+                | ".github/workflows/release.yml"
+                | "tools/ci/src/build.rs"
+                | "tools/ci/src/main.rs"
+                | "tools/ci/Cargo.toml"
+                | "tools/ci/Cargo.lock"
         );
-        ci |= matches!(
+        cache_check |= matches!(
             path,
             ".github/workflows/check.yml"
-                | "tools/ci/src/delta.rs"
                 | "tools/ci/src/main.rs"
-                | "tools/ci/src/policy.rs"
                 | "tools/ci/src/snapshot.rs"
                 | "tools/ci/src/workflow.rs"
+                | "tools/ci/src/build.rs"
                 | "tools/ci/Cargo.toml"
                 | "tools/ci/Cargo.lock"
         );
         tests |= release || path.starts_with("tools/ci/");
-        comparison |= path.strip_prefix("checks/mathlib/").is_some_and(|p| {
-            p.ends_with(".lean")
-                || matches!(p, "lean-toolchain" | "lake-manifest.json" | "lakefile.toml")
-        });
+        audit_tests |= path == "tools/audit/src/tests.rs";
+        initport_tests |= path == "tools/initport/src/tests.rs";
+        let scoped = path == "checks/mathlib/ProductCorrespondence.lean"
+            || path == "checks/mathlib/src/OmegaMathlib.lean"
+            || (path.starts_with("checks/mathlib/src/OmegaMathlib/") && path.ends_with(".lean"));
+        comparison |= !scoped
+            && path.strip_prefix("checks/mathlib/").is_some_and(|p| {
+                p.ends_with(".lean")
+                    || matches!(p, "lean-toolchain" | "lake-manifest.json" | "lakefile.toml")
+            });
         lean |= shared
+            || scoped
             || (path.ends_with(".lean")
                 && (path.starts_with("strict/") || path.starts_with("src/")));
-        comparison |= path.starts_with("tools/audit/") || path.starts_with("tools/initport/");
+        comparison |= (path.starts_with("tools/audit/") || path.starts_with("tools/initport/"))
+            && !matches!(
+                path,
+                "tools/audit/src/tests.rs"
+                    | "tools/initport/src/tests.rs"
+                    | "tools/initport/README.md"
+            );
         public |= shared
             || release
             || (path.ends_with(".lean")
@@ -177,7 +245,7 @@ pub(super) fn select(run: &mut Run<'_>, base: Option<&str>, changed: &[u8]) -> R
                 ));
     }
     let initial = match base {
-        Some(base) if !ci => capture(
+        Some(base) => capture(
             run,
             "git",
             &["ls-tree", base, "--", "tools/audit/src/main.rs"],
@@ -185,10 +253,19 @@ pub(super) fn select(run: &mut Run<'_>, base: Option<&str>, changed: &[u8]) -> R
         .is_empty(),
         _ => true,
     };
-    Ok(selection(initial, ci, comparison, lean, public, tests))
+    Ok(selection(
+        initial,
+        cache_check,
+        comparison,
+        lean,
+        public,
+        tests,
+        audit_tests,
+        initport_tests,
+    ))
 }
 
-// verus-boundary 8f5c523c5f36b8eb6da0613011ca27793fa603a4178a69d7ce11338715ceabd9 Parses the event file and emits the changed path file and GitHub outputs.
+// verus-boundary b4fe3e1ea79476241f68ceed16ad282be1bc7a2ba73ef2e17c3fccb061faae05 Parses the event file and emits the changed path file and GitHub outputs.
 #[cfg(not(verus_keep_ghost))]
 pub fn write(run: &mut Run<'_>, env: &Env, path: &Path) -> Result<()> {
     let payload: Value = serde_json::from_slice(&fs::read(required(env, "GITHUB_EVENT_PATH")?)?)?;
@@ -210,6 +287,9 @@ pub fn write(run: &mut Run<'_>, env: &Env, path: &Path) -> Result<()> {
         ("lean", selected.lean),
         ("public", selected.public),
         ("ci-tests", selected.ci_tests),
+        ("cache-check", selected.cache_check),
+        ("audit-tests", selected.audit_tests),
+        ("initport-tests", selected.initport_tests),
     ] {
         println!("{name}={flag}");
         append(env, "GITHUB_OUTPUT", &format!("{name}={flag}"))?;

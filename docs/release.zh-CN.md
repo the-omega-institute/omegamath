@@ -10,6 +10,8 @@
 
 ## CI 如何恢复编译产物
 
+PR 的 Omega 检查以受验合成提交的第一父提交为基线。已有分支的推送比较事件里的前后提交。首次推送工作分支时，若能在已获取的 `dev` 历史中确定唯一共同祖先，就用它作基线。单独修改对照模块或产品见证时，由审计器确定受影响的范围。缓存和 CI 驱动改动检查受影响的恢复与安装入口。发候选版仍需要独立的完整检查，可在 `dev` 上手动触发。
+
 日常运行时，`check.yml` 分别恢复固定版本的 Rust 和 Lean 工具链、Cargo 下载包及 Mathlib 依赖的编译产物。缓存键包含运行平台和对应的工具链版本或锁文件。只有本仓 `dev` 的推送和在 `dev` 上手动触发的运行可以写入这些缓存。作业仍会安装指定工具链，并用 `cargo --locked` 编译驱动。指定发布标签时跳过所有 Actions 缓存读写。
 
 在 `checks/mathlib` 解析固定依赖后，驱动通过 [lean-build-cache](https://github.com/the-omega-institute/lean-build-cache) 让 Lake 检查 `Mathlib` 是否需要重编。命中时跳过下载，缺项时执行 `lake exe cache get`。两条路径都要求 `lake --no-cache --no-build build @mathlib/+Mathlib:olean` 成功后才进行对照。探测失败或超时会终止作业。

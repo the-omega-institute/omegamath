@@ -10,6 +10,8 @@ The release workflow also publishes `omegamath-ci-linux-x86_64.zip` for OmegaMat
 
 ## CI build recovery
 
+On pull requests, Omega checks the change from the first parent of the tested merge commit. On branch pushes it compares the event's before and after commits. A new work branch uses its unique common ancestor with the fetched `dev` history when available. Changes to an individual comparison module or the product witness go through the audit planner. Cache and CI driver changes check the resolver and installation paths they affect. A release candidate still needs an independent full check. Use a manual run on `dev` to produce one.
+
 For ordinary runs, `check.yml` restores the pinned Rust and Lean toolchains, Cargo crate downloads and the compiled Mathlib dependencies separately. The keys include the runner platform and the corresponding toolchain version or lock files. Only this repository's `dev` pushes and manual runs on `dev` populate these caches. The job still installs the requested toolchains and builds the driver with `cargo --locked`. A tagged recovery skips all Actions cache reads and writes.
 
 After resolving the pinned packages in `checks/mathlib`, the driver uses [lean-build-cache](https://github.com/the-omega-institute/lean-build-cache) to ask Lake whether `Mathlib` is current. A hit skips the download. A miss runs `lake exe cache get`. In both cases the driver requires `lake --no-cache --no-build build @mathlib/+Mathlib:olean` to succeed before the comparison. A failed or timed-out probe stops the job.

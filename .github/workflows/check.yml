@@ -80,7 +80,7 @@ jobs:
         run: tools/ci/target/debug/omega-ci delta "$RUNNER_TEMP/omega-changed-paths"
 
       - name: Identify compatible Omega compiler outputs
-        if: steps.delta.outputs.lean == 'true'
+        if: steps.delta.outputs.lean == 'true' || steps.delta.outputs.cache-check == 'true'
         id: build_inputs
         run: tools/ci/target/debug/omega-ci build-key
 
@@ -121,14 +121,14 @@ jobs:
 
       - name: Restore the pinned Lean toolchain
         id: elan
-        if: inputs.restore_release == '' && (steps.delta.outputs.lean == 'true' || steps.delta.outputs.public == 'true')
+        if: inputs.restore_release == '' && (steps.delta.outputs.lean == 'true' || steps.delta.outputs.public == 'true' || steps.delta.outputs.cache-check == 'true')
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.elan
           key: omega-elan-${{ runner.os }}-${{ runner.arch }}-4.2.0-${{ hashFiles('lean-toolchain') }}
 
       - name: Install the pinned Lean toolchain
-        if: steps.delta.outputs.lean == 'true' || steps.delta.outputs.public == 'true'
+        if: steps.delta.outputs.lean == 'true' || steps.delta.outputs.public == 'true' || steps.delta.outputs.cache-check == 'true'
         run: tools/ci/target/debug/omega-ci install-lean
 
       - name: Save the installed Lean toolchain
@@ -144,14 +144,25 @@ jobs:
         run: tools/ci/target/debug/omega-ci build --public
 
       - name: Test Omega scope, backend selection, and audit cache
+        if: steps.delta.outputs.audit-tests == 'true'
+        run: cargo test --locked --manifest-path tools/audit/Cargo.toml
+
+      - name: Test Init generation and reporting
+        if: steps.delta.outputs.initport-tests == 'true'
+        run: cargo test --locked --manifest-path tools/initport/Cargo.toml
+
+      - name: Build the Omega audit driver
         if: steps.delta.outputs.lean == 'true'
+        run: cargo build --locked --manifest-path tools/audit/Cargo.toml
+
+      - name: Fetch the remaining locked crates for the shared cache
+        if: env.CACHE_WRITER == 'true' && steps.delta.outputs.cache-check == 'true' && steps.delta.outputs.lean != 'true' && steps.cargo.outputs.cache-hit != 'true'
         run: |
-          cargo test --locked --manifest-path tools/audit/Cargo.toml
-          cargo test --locked --manifest-path tools/initport/Cargo.toml
-          cargo build --locked --manifest-path tools/audit/Cargo.toml
+          cargo fetch --locked --target x86_64-unknown-linux-gnu --manifest-path tools/audit/Cargo.toml
+          cargo fetch --locked --target x86_64-unknown-linux-gnu --manifest-path tools/initport/Cargo.toml
 
       - name: Save locked Cargo dependencies
-        if: env.CACHE_WRITER == 'true' && steps.delta.outputs.lean == 'true' && steps.cargo.outputs.cache-hit != 'true'
+        if: env.CACHE_WRITER == 'true' && (steps.delta.outputs.lean == 'true' || steps.delta.outputs.cache-check == 'true') && steps.cargo.outputs.cache-hit != 'true'
         continue-on-error: true
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -167,24 +178,25 @@ jobs:
         run: tools/ci/target/debug/omega-ci scope
 
       - name: Reserve runner disk for the Mathlib comparison
-        if: steps.omega.outputs.needs-build == 'true'
+        if: steps.omega.outputs.needs-build == 'true' || steps.delta.outputs.cache-check == 'true'
         run: tools/ci/target/debug/omega-ci reserve-disk
 
       - name: Resolve the locked comparison packages
-        if: steps.omega.outputs.needs-build == 'true' && inputs.restore_release == ''
+        if: inputs.restore_release == '' && (steps.omega.outputs.needs-build == 'true' || steps.delta.outputs.cache-check == 'true')
         working-directory: checks/mathlib
         run: lake env lean --version
 
       - name: Restore compiled comparison dependencies
         id: mathlib
-        if: steps.omega.outputs.needs-build == 'true' && inputs.restore_release == ''
+        if: inputs.restore_release == '' && (steps.omega.outputs.needs-build == 'true' || steps.delta.outputs.cache-check == 'true')
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: checks/mathlib/.lake/packages/*/.lake/build
           key: omega-mathlib-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('checks/mathlib/lean-toolchain', 'checks/mathlib/lakefile.toml', 'checks/mathlib/lake-manifest.json') }}
 
       - name: Verify or fetch the complete pinned Mathlib comparison cache
-        if: steps.omega.outputs.needs-build == 'true'
+        id: comparison
+        if: steps.omega.outputs.needs-build == 'true' || steps.delta.outputs.cache-check == 'true'
         env:
           OMEGA_MATHLIB_RESTORED: ${{ steps.mathlib.outputs.cache-hit }}
           MATHLIB_CACHE_DIR: ${{ runner.temp }}/omega-mathlib-cache
@@ -212,11 +224,15 @@ jobs:
         run: tools/ci/target/debug/omega-audit check --scope "$RUNNER_TEMP/omega-scope.json"
 
       - name: Verify the pinned build inputs
-        if: steps.omega.outcome == 'success' || steps.delta.outputs.public == 'true'
+        id: pinned
+        if: steps.omega.outcome == 'success' || steps.delta.outputs.public == 'true' || steps.delta.outputs.cache-check == 'true'
         run: tools/ci/target/debug/omega-ci verify-inputs
 
       - name: Save verified comparison dependencies
-        if: env.CACHE_WRITER == 'true' && steps.full.outcome == 'success' && steps.mathlib.outputs.cache-hit != 'true'
+        if: >-
+          env.CACHE_WRITER == 'true' && steps.comparison.outcome == 'success' &&
+          steps.pinned.outcome == 'success' && steps.mathlib.outcome == 'success' &&
+          steps.mathlib.outputs.cache-hit != 'true'
         continue-on-error: true
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
