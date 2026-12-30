@@ -351,7 +351,7 @@ fn audit_paths(run: &mut Run<'_>, base: &str, candidate: &str, changed: &[u8]) -
     Ok(changed.to_vec())
 }
 
-// verus-boundary ed01f74ce5b98e27b4c6840f0a43646ad652e900f0cd7c0f11abe80616f4d3be Parses the event file and emits the changed path file and GitHub outputs.
+// verus-boundary 4a6a185f1f1ae991c00b424566e46840a42d8cd8b7ab55fbb07aad77ce5e1291 Parses the event file and emits the changed path file and GitHub outputs.
 #[cfg(not(verus_keep_ghost))]
 pub fn write(run: &mut Run<'_>, env: &Env, path: &Path) -> Result<()> {
     let payload: Value = serde_json::from_slice(&fs::read(required(env, "GITHUB_EVENT_PATH")?)?)?;
@@ -363,12 +363,11 @@ pub fn write(run: &mut Run<'_>, env: &Env, path: &Path) -> Result<()> {
         .as_str()
         .and_then(|r| r.strip_prefix("refs/heads/"))
         .is_some_and(|b| !matches!(b, "" | "dev" | "main"));
-    let scoped = if let Some(base) = base.as_deref()
-        && can_scope_version(event == "pull_request", event == "push", work_branch)
-    {
-        audit_paths(run, base, candidate, &changed)?
-    } else {
-        changed
+    let scoped = match base.as_deref() {
+        Some(base) if can_scope_version(event == "pull_request", event == "push", work_branch) => {
+            audit_paths(run, base, candidate, &changed)?
+        }
+        _ => changed,
     };
     fs::write(path, scoped)?;
     println!(
