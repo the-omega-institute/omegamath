@@ -1,7 +1,6 @@
 module
 public import OmegaChecks.InitInventory.StringPatterns
 public import Init.Data.String.Lemmas.Pattern.TakeDrop.Basic
-public import OmegaChecks.InitPort.StrictReplay
 import all OmegaChecks.InitInventory.StringPatterns
 
 /-! Decidability of the pattern language is equivalent to having a lawful forward
@@ -206,48 +205,6 @@ public theorem backwardSkipIff :
       Option.some.inj (((test a).mpr ha).symm.trans ((test b).mpr hb))
     exact Option.ext fun q => (test q).trans
       (selectPosition_spec p (fun r => decideNeg (¬ IsLongestRevMatchAt pat r b)) unique q).symm
-
-open Lean InitKernelPort OmegaChecks.InitPort in
-/-- Bind the two reported consequences to the complete pinned laws, abstracting
-just the missing selector. Emit a witness only after strict empty-kernel replay. -/
-public def replaySkipAgreements (official source strict : Environment) : IO (NameMap Name) := do
-  let owner := `Init.Data.String.Lemmas.Pattern.TakeDrop.Basic
-  unless (strict.getModuleIdx? `OmegaInit.Data.String.Lemmas.Pattern.TakeDrop.Basic).isSome &&
-      (strict.getModuleIdx? `OmegaInit.Data.String.Lemmas.Iterate).isSome do
-    return {}
-  let selectorOwner := `Init.Data.String.Lemmas.Pattern.Basic
-  let witnessOwner := `OmegaChecks.InitInventory.StringPatternMatchers
-  let decision := mkApp (mkConst ``Nonempty [.succ .zero]) <|
-    .forallE `P (.sort .zero) (mkApp (mkConst ``Decidable) (mkApp (mkConst ``Not) (.bvar 0))) .default
-  let mut witnesses : NameMap Name := {}
-  for (selector, name, witness) in [
-      (``matchAt?, ``Pos.skip?_eq_matchAt?, ``forwardSkipIff),
-      (``revMatchAt?, ``Pos.revSkip?_eq_revMatchAt?, ``backwardSkipIff)] do
-    let some (.defnInfo op) := official.find? selector | throw <| IO.userError s!"missing selector {selector}"
-    let some (.thmInfo law) := official.find? name | throw <| IO.userError s!"missing skip law {name}"
-    let some (.thmInfo proof) := source.find? witness | throw <| IO.userError s!"missing witness {witness}"
-    unless op.levelParams.isEmpty && law.levelParams.isEmpty && proof.levelParams.isEmpty &&
-        official.getModuleIdxFor? selector == official.getModuleIdx? selectorOwner &&
-        official.getModuleIdxFor? name == official.getModuleIdx? owner &&
-        source.getModuleIdxFor? witness == source.getModuleIdx? witnessOwner do
-      throw <| IO.userError s!"unexpected skip agreement owner or universe for {name}"
-    let find := Expr.fvar ⟨`patternSelector⟩
-    let predicate := law.type.replace fun term => if term.isConstOf selector then some find else none
-    let agreement := mkApp2 (mkConst ``Exists [.succ (.succ .zero)]) op.type
-      (.lam `find op.type (predicate.abstract #[find]) .default)
-    let expected := mkApp2 (mkConst ``Iff) agreement decision
-    unless !predicate.equal law.type && (Kernel.check source {} expected).isOk &&
-        Kernel.isDefEqGuarded source {} proof.type expected do
-      throw <| IO.userError s!"incorrect original skip agreement for {name}"
-    let kernel ← restoreEvidence source strict.toKernelEnv witness
-    let root := portName witness
-    let some (.thmInfo translated) := kernel.find? root | throw <| IO.userError s!"missing strict proof {root}"
-    unless Kernel.isDefEqGuarded (Environment.ofKernelEnv kernel) {} translated.type (translate portName expected) do
-      throw <| IO.userError s!"incorrect strict skip agreement for {name}"
-    let count ← replayStrict kernel #[root]
-    IO.println s!"Replayed {owner}/{name} with {selector} abstracted: {count} declarations, zero axioms."
-    witnesses := witnesses.insert name witness
-  return witnesses
 
 public theorem forwardLongestIff :
     (type_of% @IsMatch.exists_isLongestMatch) ↔ (∀ P : Prop, P ∨ ¬ P) := by
