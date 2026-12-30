@@ -39,10 +39,10 @@ pub fn merge_valid(count: usize, candidate: bool, head: bool) -> (valid: bool)
     count == 2 && candidate && head
 }
 
-pub fn can_scope_version(pr: bool, push: bool, work_branch: bool) -> (ok: bool)
-    ensures ok == (pr || (push && work_branch)),
+pub fn can_scope_version(pr: bool, push: bool, branch: bool) -> (ok: bool)
+    ensures ok == (pr || (push && branch)),
 {
-    pr || (push && work_branch)
+    pr || (push && branch)
 }
 
 }
@@ -184,13 +184,18 @@ pub(super) fn scope(
     Ok((Some(base), changed))
 }
 
-// verus-boundary 624e7254b4f9e9e1d36f524e6361fe4ce433b9da0000bd860d9be24eef3a1ab7 Reads Git tree membership and decodes changed path records for policy selection.
+// verus-boundary e355204930a5a7c69bd14c2cfb2b9919e4ee2fecd20013e41b1982a9b0f233d9 Reads Git tree membership and decodes changed path records for policy selection.
 #[cfg(not(verus_keep_ghost))]
-pub(super) fn select(run: &mut Run<'_>, base: Option<&str>, changed: &[u8]) -> Result<Selection> {
+pub(super) fn select(
+    run: &mut Run<'_>,
+    base: Option<&str>,
+    changed: &[u8],
+    version_changed: bool,
+) -> Result<Selection> {
     let mut cache_check = false;
     let mut comparison = false;
     let mut lean = false;
-    let mut public = false;
+    let mut public = version_changed;
     let mut tests = false;
     let mut audit_tests = false;
     let mut initport_tests = false;
@@ -351,24 +356,24 @@ fn audit_paths(run: &mut Run<'_>, base: &str, candidate: &str, changed: &[u8]) -
     Ok(changed.to_vec())
 }
 
-// verus-boundary 4a6a185f1f1ae991c00b424566e46840a42d8cd8b7ab55fbb07aad77ce5e1291 Parses the event file and emits the changed path file and GitHub outputs.
+// verus-boundary 1bda4c34cea9fa91df239740f9f8df413cb42dc61b5866cbd186c005972ab780 Parses the event file and emits the changed path file and GitHub outputs.
 #[cfg(not(verus_keep_ghost))]
 pub fn write(run: &mut Run<'_>, env: &Env, path: &Path) -> Result<()> {
     let payload: Value = serde_json::from_slice(&fs::read(required(env, "GITHUB_EVENT_PATH")?)?)?;
     let candidate = required(env, "GITHUB_SHA")?;
     let event = required(env, "GITHUB_EVENT_NAME")?;
     let (base, changed) = scope(run, event, &payload, candidate)?;
-    let selected = select(run, base.as_deref(), &changed)?;
-    let work_branch = payload["ref"]
+    let branch = payload["ref"]
         .as_str()
         .and_then(|r| r.strip_prefix("refs/heads/"))
-        .is_some_and(|b| !matches!(b, "" | "dev" | "main"));
+        .is_some_and(|b| !b.is_empty());
     let scoped = match base.as_deref() {
-        Some(base) if can_scope_version(event == "pull_request", event == "push", work_branch) => {
+        Some(base) if can_scope_version(event == "pull_request", event == "push", branch) => {
             audit_paths(run, base, candidate, &changed)?
         }
-        _ => changed,
+        _ => changed.clone(),
     };
+    let selected = select(run, base.as_deref(), &scoped, scoped != changed)?;
     fs::write(path, scoped)?;
     println!(
         "Omega CI candidate {candidate}, base {}",
