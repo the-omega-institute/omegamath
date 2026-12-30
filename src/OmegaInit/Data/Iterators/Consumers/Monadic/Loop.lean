@@ -17,12 +17,12 @@ end Omega.Std
 namespace Omega.Std.IterM
 export _root_.Std.IterM (all allM any anyM drain find? findM? findSome? findSomeM? first? fold foldM instForIn' instForInOfIteratorLoop instForMOfIteratorLoop isEmpty length)
 end Omega.Std.IterM
-namespace Omega.Std.IterM.Total
-export _root_.Std.IterM.Total (instForIn')
-end Omega.Std.IterM.Total
 namespace Omega.Std.IterM.DefaultConsumers
 export _root_.Std.IterM.DefaultConsumers (forIn'.match_1 forIn'.match_3 forIn'.wf forIn'.wf.eq_def)
 end Omega.Std.IterM.DefaultConsumers
+namespace Omega.Std.IterM.Total
+export _root_.Std.IterM.Total (instForIn')
+end Omega.Std.IterM.Total
 namespace Omega.Std.IteratorLoop
 export _root_.Std.IteratorLoop (WellFounded WithWF casesOn finiteForIn' forIn mk rec recOn rel wellFounded_of_finite wellFounded_of_productive)
 end Omega.Std.IteratorLoop
