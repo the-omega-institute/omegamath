@@ -444,7 +444,7 @@ jobs:
           RELEASE_SOURCE: ${{ needs.pin.outputs.source }}
           STARTED_ATTEMPT: ${{ needs.pin.outputs.deployment_attempt }}
           RESULT: >-
-            ${{ (cancelled() || needs.pin.result == 'cancelled' || needs.plan.result == 'cancelled' ||
+            ${{ (needs.pin.result == 'cancelled' || needs.plan.result == 'cancelled' ||
                  needs.prepare.result == 'cancelled' || needs.coordinate.result == 'cancelled' ||
                  needs.finish.result == 'cancelled') && 'cancelled' ||
                 (needs.pin.result == 'success' && needs.finish.result == 'success' &&
