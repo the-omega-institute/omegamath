@@ -78,7 +78,7 @@ example (a : α) (b : β) : Omega.Eq (Prod.fst (Prod.mk a b)) a := Omega.rfl
 `init-inventory.json` 的 `summary` 按模块与名字的组合计数，`uniqueNames` 按名字去重。
 公开声明只要有定义体（包括 `opaque` 声明的定义体）和官方原生签名，就计入 `officialSignatures`。`unsafe` 和 `partial` 标记不影响计数。对每个计入的声明，`strictNativeSignature` 记录严格库的对应模块中是否有匹配的声明及其 LCNF 签名。完整性检查另行核对每个已匹配声明的 `unsafe` 和 `partial` 标记是否与官方一致。`nativeByModule` 和 `summary.native` 分别按模块和全库汇总官方签名数、已匹配声明数和严格库签名数。实际运行结果由编译后的消费用例验证。
 全量构建也编译可单独导入的 OmegaMath 和 OmegaMathlib 源文件，一同审计它们的传递依赖。
-缺口表的 `firstDependencyPath` 和 `reason` 记录本次移植实际遇到的阻塞。只有 `impliesAxiom` 非空的行另有内核证明，从该官方接口可推出所列公理。`logicalConsequence` 与 `logicalConsequenceWitness` 给出官方环境中已验证的其他逻辑后果及其证明。对任意字符串匹配谓词，正向与反向最长匹配的存在性各自推出排中律。报告分别核对严格见证的输入与官方完整类型的翻译，再在空内核中重放证明闭包。对应两行的 `strictLogicalConsequence` 和 `strictLogicalConsequenceWitness` 保存结论和严格见证。`requiredBehavior` 非空时，对应的逻辑后果还需要满足该项行为前提。对 `Init.While` 的两个循环入口，`reductionRequiredBehavior` 记录公理归约见证 `reductionWitness` 所需的固定点条件。两行的 `requiredBehavior` 记录另外的恒等 monad 行为。
+缺口表的 `firstDependencyPath` 和 `reason` 记录本次移植实际遇到的阻塞。只有 `impliesAxiom` 非空的行另有内核证明，从该官方接口可推出所列公理。`logicalConsequence` 与 `logicalConsequenceWitness` 给出官方环境中已验证的其他逻辑后果及其证明。对任意字符串匹配谓词，正向与反向最长匹配的存在性各自推出排中律。报告分别核对严格见证的输入与官方完整类型的翻译，再在空内核中重放证明闭包。对应两行的 `strictLogicalConsequence` 和 `strictLogicalConsequenceWitness` 保存结论和严格见证。`requiredBehavior` 非空时，证明还需要候选实现满足该项行为前提。
 
 对自然数区间转换为列表和数组的 `isSome`、`isNone` 下标规则，`strictEquivalenceWitness` 给出原定理与自然数比较条件的双向证明。条件要求将布尔判定与算术命题写成命题相等，例如对任意 `a b` 有 `(decide (a ≤ b) = true) = (a ≤ b)`。两端都开放的区间在查找失败时只需右侧为正的比较。报告将完整等价证明连同严格库的区间实现一起从空内核重放。[区间下标等价证明](../InitInventory/RangeIndex.lean)
 
