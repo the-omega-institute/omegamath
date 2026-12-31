@@ -2067,6 +2067,12 @@ attribute [instance] Omega.instLawfulOrderLTInt64
 attribute [instance] Omega.ISize.instIsLinearOrder
 attribute [instance] Omega.instLawfulOrderLTISize
 
+port_proof Int8.not_lt by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int16.not_lt by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int32.not_lt by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int64.not_lt by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof ISize.not_lt by_constructive_rules keeping_private_names with_pinned_visibility
+
 port_direct_simp_rules
 
 port_defeq_tags

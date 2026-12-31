@@ -339,6 +339,13 @@ attribute [instance] Omega.List.instDecidableIsPrefixOfDecidableEq
 attribute [instance] Omega.List.instDecidableIsSuffixOfDecidableEq
 attribute [instance] Omega.List.instDecidableIsInfixOfDecidableEq
 
+port_proof List.takeWhile_prefix by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof List.dropWhile_suffix by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof List.takeWhile_sublist by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof List.dropWhile_sublist by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof List.takeWhile_subset by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof List.dropWhile_subset by_constructive_rules keeping_private_names with_pinned_visibility
+
 port_direct_simp_rules
 
 port_defeq_tags
@@ -448,3 +455,9 @@ port_grind_pattern List.IsSuffix.filterMap
 port_grind_pattern List.IsInfix.filterMap
 port_grind_pattern List.isPrefixOf_iff_prefix
 port_grind_pattern List.isSuffixOf_iff_suffix
+port_grind_pattern List.takeWhile_prefix
+port_grind_pattern List.dropWhile_suffix
+port_grind_pattern List.takeWhile_sublist
+port_grind_pattern List.dropWhile_sublist
+port_grind_pattern List.takeWhile_subset
+port_grind_pattern List.dropWhile_subset

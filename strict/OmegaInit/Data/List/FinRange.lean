@@ -5,6 +5,7 @@ Authors: François G. Dorais
 -/
 module
 prelude
+public import OmegaInit.Data.List.Control
 public import OmegaInit.Data.List.OfFn
 import OmegaInit.Data.List.Lemmas
 import OmegaInit.GetElem
@@ -49,3 +50,6 @@ port_proof List.length_finRange by_constructive_casts
 port_proof List.getElem_finRange by_constructive_casts
 port_alternative_proof List.finRange_reverse from OmegaChecks.InitPort.Alternatives.ListFinRange
 port_proof List.mem_finRange using Omega.List.rangeMember
+
+port_alternative_proof Fin.foldlM_eq_foldlM_finRange from OmegaChecks.InitPort.Alternatives.ListFinRange
+port_grind_pattern Fin.foldlM_eq_foldlM_finRange
