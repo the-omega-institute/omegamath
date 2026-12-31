@@ -11,10 +11,10 @@ namespace Omega.Nat.Internal
 export _root_.Nat.Internal (elimOffset)
 end Omega.Nat.Internal
 namespace Omega.Nat.Internal.Linear
-export _root_.Nat.Internal.Linear (Context Expr ExprCnstr Poly PolyCnstr Var fixedVar hugeFuel instBEqExpr instBEqPolyCnstr instInhabitedExpr monomialToExpr)
+export _root_.Nat.Internal.Linear (Context Expr ExprCnstr Poly PolyCnstr Var fixedVar hugeFuel instBEqExpr instBEqPolyCnstr instInhabitedExpr instLawfulBEqPolyCnstr instReflBEqPolyCnstr monomialToExpr)
 end Omega.Nat.Internal.Linear
 namespace Omega.Nat.Internal.Linear.Expr
-export _root_.Nat.Internal.Linear.Expr (add below brecOn casesOn ctorElim ctorElimType ctorIdx denote denote_toPoly denote_toPoly_go eq_of_toNormPoly inc mulL mulR noConfusion noConfusionType num rec recOn toNormPoly toPoly var)
+export _root_.Nat.Internal.Linear.Expr (add below brecOn casesOn ctorElim ctorElimType ctorIdx denote denote_toPoly denote_toPoly_go eq_of_toNormPoly eq_of_toNormPoly_eq inc mulL mulR noConfusion noConfusionType num rec recOn toNormPoly toPoly var)
 end Omega.Nat.Internal.Linear.Expr
 namespace Omega.Nat.Internal.Linear.ExprCnstr
 export _root_.Nat.Internal.Linear.ExprCnstr (casesOn ctorIdx denote denote_toPoly eq lhs mk noConfusion noConfusionType rec recOn rhs toNormPoly toPoly toPoly_norm_eq)

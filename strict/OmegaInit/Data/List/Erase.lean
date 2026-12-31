@@ -166,6 +166,13 @@ port_proof List.head_erase_mem by_constructive_rules keeping_private_names with_
 port_proof List.le_length_eraseIdx by_constructive_rules keeping_private_names with_pinned_visibility
 port_proof List.mem_erase_of_ne by_constructive_rules keeping_private_names with_pinned_visibility
 
+port_proof List.Pairwise.eraseP by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof List.Nodup.eraseP by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof List.Pairwise.erase by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof List.Nodup.erase by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof List.Pairwise.eraseIdx by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof List.Nodup.eraseIdx by_constructive_rules keeping_private_names with_pinned_visibility
+
 port_direct_simp_rules
 
 port_defeq_tags
@@ -184,6 +191,8 @@ port_grind_pattern List.eraseP_filter
 port_grind_pattern List.eraseP_append
 port_grind_pattern List.eraseP_replicate
 port_grind_pattern List.IsPrefix.eraseP
+port_grind_pattern List.Pairwise.eraseP
+port_grind_pattern List.Nodup.eraseP
 port_grind_pattern List.eraseP_comm
 port_grind_pattern List.head_eraseP_mem
 port_grind_pattern List.getLast_eraseP_mem
@@ -197,11 +206,15 @@ port_grind_pattern List.erase_filter
 port_grind_pattern List.erase_append
 port_grind_pattern List.erase_replicate
 port_grind_pattern List.erase_comm
+port_grind_pattern List.Pairwise.erase
 port_grind_pattern List.Nodup.not_mem_erase
+port_grind_pattern List.Nodup.erase
 port_grind_pattern List.length_eraseIdx
 port_grind_pattern List.eraseIdx_zero
 port_grind_pattern List.eraseIdx_eq_take_drop_succ
 port_grind_pattern List.eraseIdx_sublist
 port_grind_pattern List.eraseIdx_append
 port_grind_pattern List.eraseIdx_replicate
+port_grind_pattern List.Pairwise.eraseIdx
+port_grind_pattern List.Nodup.eraseIdx
 port_grind_pattern List.IsPrefix.eraseIdx

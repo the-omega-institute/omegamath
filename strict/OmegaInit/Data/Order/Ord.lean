@@ -10,6 +10,7 @@ public import OmegaInit.Data.Array.Basic
 import OmegaInit.Data.Array.DecidableEq
 import OmegaInit.Data.List.Lemmas
 import OmegaInit.Data.Bool
+import OmegaInit.Data.Int.Order
 import all OmegaInit.Data.Option.Lemmas
 public import OmegaInit.Data.BEq
 
@@ -89,6 +90,8 @@ port_proof Nat.instTransOrd by_constructive_rules keeping_private_names with_pin
 port_proof Std.OrientedOrd.eq_swap by_constructive_rules keeping_private_names with_pinned_visibility
 port_proof Fin.instOrientedOrd by_constructive_rules keeping_private_names with_pinned_visibility
 port_proof Nat.instLawfulEqOrd by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.instTransOrd by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.instLawfulEqOrd by_constructive_rules keeping_private_names with_pinned_visibility
 port_proof Fin.instLawfulEqOrd by_constructive_rules keeping_private_names with_pinned_visibility
 port_proof Fin.instTransOrd by_constructive_rules keeping_private_names with_pinned_visibility
 port_private_declaration List.instLawfulBEqOrd._proof_1 by_constructive_rules keeping_private_names
@@ -192,6 +195,8 @@ attribute [instance] Omega.Bool.instTransOrd
 attribute [instance] Omega.Bool.instLawfulEqOrd
 attribute [instance] Omega.Nat.instTransOrd
 attribute [instance] Omega.Nat.instLawfulEqOrd
+attribute [instance] Omega.Int.instTransOrd
+attribute [instance] Omega.Int.instLawfulEqOrd
 attribute [instance] Omega.Fin.instOrientedOrd
 attribute [instance] Omega.Fin.instTransOrd
 attribute [instance] Omega.Fin.instLawfulEqOrd

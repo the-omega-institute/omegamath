@@ -10,6 +10,8 @@ import OmegaInit.Data.Bool
 import OmegaInit.PropLemmas
 import all OmegaInit.Data.Nat.Bitwise.Basic
 import OmegaInit.Data.List.Basic
+import OmegaInit.Data.Prod
+import OmegaInit.LawfulBEqTactics
 
 port_definition Nat.Internal.Linear.Var
 port_definition Nat.Internal.Linear.Context
@@ -290,6 +292,12 @@ attribute [backward_defeq] Omega.Nat.Internal.Linear.instBEqPolyCnstr.beq.eq_1
 attribute [instance] Omega.Nat.Internal.Linear.instInhabitedExpr
 attribute [instance] Omega.Nat.Internal.Linear.instBEqExpr
 attribute [instance] Omega.Nat.Internal.Linear.instBEqPolyCnstr
+port_proof Nat.Internal.Linear.Expr.eq_of_toNormPoly_eq by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Nat.Internal.Linear.instReflBEqPolyCnstr by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Nat.Internal.Linear.instLawfulBEqPolyCnstr by_constructive_rules keeping_private_names with_pinned_visibility
+attribute [instance] Omega.Nat.Internal.Linear.instReflBEqPolyCnstr
+attribute [instance] Omega.Nat.Internal.Linear.instLawfulBEqPolyCnstr
+
 port_grind_pattern Nat.Internal.Linear.Expr.num.sizeOf_spec
 port_grind_pattern Nat.Internal.Linear.Expr.var.sizeOf_spec
 port_grind_pattern Nat.Internal.Linear.Expr.add.sizeOf_spec
