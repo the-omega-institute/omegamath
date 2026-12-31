@@ -118,7 +118,8 @@
       "PATH",
       "RUSTUP_HOME",
       "RUSTUP_TOOLCHAIN",
-      "TMPDIR"
+      "TMPDIR",
+      "ELAN_HOME"
     ],
     "values": {
       "LEAN_NUM_THREADS": "1",
@@ -619,7 +620,8 @@
           "tool:lean",
           "environment:PATH",
           "environment:HOME",
-          "environment:LEAN_NUM_THREADS"
+          "environment:LEAN_NUM_THREADS",
+          "environment:ELAN_HOME"
         ],
         "kind": "runtime-input"
       },
@@ -640,7 +642,8 @@
           "tool:rustc",
           "environment:CARGO_HOME",
           "environment:RUSTUP_HOME",
-          "environment:RUSTUP_TOOLCHAIN"
+          "environment:RUSTUP_TOOLCHAIN",
+          "environment:ELAN_HOME"
         ],
         "kind": "runtime-input"
       }

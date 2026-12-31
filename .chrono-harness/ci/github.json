@@ -14,9 +14,16 @@
   "branch_creation_base_ref": "refs/heads/dev",
   "timeout_minutes": 125,
   "bootstrap": [
-    "sh",
-    "-ec",
-    "MISE_CACHE_DIR=\"$PWD/.chrono-harness/files-check-mise\" MISE_DOWNLOAD_CACHE=true sh .chrono-harness/ci/bootstrap.sh && exec cargo +1.100.1 run --locked --manifest-path tools/ci/Cargo.toml -- install-lean"
+    "mise",
+    "exec",
+    "--",
+    "cargo",
+    "run",
+    "--locked",
+    "--manifest-path",
+    "tools/ci/Cargo.toml",
+    "--",
+    "install-lean"
   ],
   "runner": ".chrono-harness/bin/chrono-harness",
   "generator": ".chrono-harness/bin/chrono-ci",
@@ -36,8 +43,10 @@
     "downloads": {
       "schema": "chrono-github-downloads/v1",
       "namespace": "omega-files",
-      "artifact_registry": ".chrono-harness/config-linux-x86_64.json",
-      "environment": {},
+      "environment": {
+        "CARGO_HOME": ".chrono-harness/files-check-cargo",
+        "RUSTUP_HOME": ".chrono-harness/files-check-rustup"
+      },
       "entries": {
         "mise-http": {
           "owner": "host-installation",
@@ -60,9 +69,65 @@
             "check"
           ],
           "save_job": "check"
+        },
+        "rust-archives": {
+          "owner": "host-installation",
+          "need": "Reuse the pinned Rust compiler, standard library and Cargo release archives",
+          "output_use": "Reuse official Rustup archives validated against the selected toolchain manifest before normal installation",
+          "paths": [
+            ".chrono-harness/cache/rustup/"
+          ],
+          "compatibility_files": [
+            ".chrono-harness/ci/bootstrap.sh",
+            ".chrono-harness/ci/launch-hosted.sh"
+          ],
+          "source_files": [
+            ".config/mise/conf.d/chrono-harness.toml"
+          ],
+          "consumers": [
+            "check"
+          ],
+          "save_job": "check"
         }
       }
     },
-    "jobs": {}
+    "jobs": {
+      "check": {
+        "need": "Reuse verified compiler and toolchain outputs during the registered Omega file check",
+        "output_use": "Supply matching Cargo build directories and the Lean toolchain to bootstrap and canonical checking",
+        "prepare": [
+          "sh",
+          "-ec",
+          "MISE_CACHE_DIR=\"$PWD/.chrono-harness/files-check-mise\" MISE_DOWNLOAD_CACHE=true sh .chrono-harness/ci/bootstrap.sh; elan_home=\"$PWD/.chrono-harness/files-check-elan\"; printf \"ELAN_HOME=%s\\n\" \"$elan_home\" >> \"$GITHUB_ENV\"; printf \"%s\\n\" \"$elan_home/bin\" >> \"$GITHUB_PATH\""
+        ],
+        "consumer": "files",
+        "caches": [
+          "audit",
+          "ci",
+          "host-native",
+          "initport",
+          "elan",
+          "cargo-downloads"
+        ],
+        "save_caches": [
+          "audit",
+          "ci",
+          "host-native",
+          "initport",
+          "elan",
+          "cargo-downloads"
+        ],
+        "save_after_bootstrap": [
+          "ci",
+          "elan"
+        ]
+      }
+    },
+    "program": ".chrono-harness/bin/chrono-cache",
+    "config": ".chrono-harness/ci/build-cache.json",
+    "protected_save": {
+      "repository_id": 1475396720,
+      "branch": "dev"
+    }
   }
 }

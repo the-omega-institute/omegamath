@@ -92,11 +92,11 @@ pub fn comparison_scripts_match(adapter: &str, mock: &str) -> (accepted: bool)
 }
 
 pub fn launchers_match(host: &String, fetch: &String, forward: &String) -> (accepted: bool)
-    ensures accepted == (host@ == "d2c805e2210547fc11aabdfa458292867ff2fdeae59185841576fbfcd25a4c76"@
+    ensures accepted == (host@ == "d6a411e66ac3809237122fc1019e12fd7b0786afb50159cd95f82cb8123d01ef"@
         && fetch@ == "85a1ffdd09d1ee4bc069af0311ea6e4821f1993f27b92cc41ff9f0b3b6cec100"@
         && forward@ == "7f812349eb1017d2122230d2daf3592fc5952efee881ffc42585d876687a97ee"@),
 {
-    *host == "d2c805e2210547fc11aabdfa458292867ff2fdeae59185841576fbfcd25a4c76".to_string()
+    *host == "d6a411e66ac3809237122fc1019e12fd7b0786afb50159cd95f82cb8123d01ef".to_string()
         && *fetch == "85a1ffdd09d1ee4bc069af0311ea6e4821f1993f27b92cc41ff9f0b3b6cec100".to_string()
         && *forward == "7f812349eb1017d2122230d2daf3592fc5952efee881ffc42585d876687a97ee".to_string()
 }

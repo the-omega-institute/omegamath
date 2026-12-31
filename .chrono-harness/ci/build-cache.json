@@ -1,0 +1,941 @@
+{
+  "schema": "chrono-cache/v2",
+  "namespace": "omega-files-build",
+  "artifact_registry": ".chrono-harness/config-linux-x86_64.json",
+  "require_primary_checkout": true,
+  "recover_failed_restores": true,
+  "recover_unconfirmed_restores": true,
+  "inputs": {
+    "platform": {
+      "kind": "command",
+      "command": {
+        "program": "/usr/bin/uname",
+        "args": [
+          "-smr"
+        ],
+        "env": {},
+        "timeout_seconds": 30,
+        "output_limit_bytes": 16384
+      },
+      "inherit": [],
+      "result": "stdout"
+    },
+    "rustc": {
+      "kind": "command",
+      "command": {
+        "program": "mise",
+        "args": [
+          "exec",
+          "--",
+          "rustup",
+          "which",
+          "rustc"
+        ],
+        "env": {},
+        "timeout_seconds": 30,
+        "output_limit_bytes": 16384
+      },
+      "inherit": [
+        "PATH",
+        "HOME",
+        "RUSTUP_HOME",
+        "CARGO_HOME",
+        "MISE_DATA_DIR",
+        "MISE_STATE_DIR",
+        "MISE_CONFIG_DIR",
+        "MISE_TRUSTED_CONFIG_PATHS"
+      ],
+      "result": "file-path"
+    },
+    "cargo": {
+      "kind": "command",
+      "command": {
+        "program": "mise",
+        "args": [
+          "exec",
+          "--",
+          "rustup",
+          "which",
+          "cargo"
+        ],
+        "env": {},
+        "timeout_seconds": 30,
+        "output_limit_bytes": 16384
+      },
+      "inherit": [
+        "PATH",
+        "HOME",
+        "RUSTUP_HOME",
+        "CARGO_HOME",
+        "MISE_DATA_DIR",
+        "MISE_STATE_DIR",
+        "MISE_CONFIG_DIR",
+        "MISE_TRUSTED_CONFIG_PATHS"
+      ],
+      "result": "file-path"
+    },
+    "cc": {
+      "kind": "command",
+      "command": {
+        "program": "/usr/bin/readlink",
+        "args": [
+          "-f",
+          "/usr/bin/cc"
+        ],
+        "env": {},
+        "timeout_seconds": 30,
+        "output_limit_bytes": 16384
+      },
+      "inherit": [],
+      "result": "file-path"
+    },
+    "ld": {
+      "kind": "command",
+      "command": {
+        "program": "/usr/bin/readlink",
+        "args": [
+          "-f",
+          "/usr/bin/ld"
+        ],
+        "env": {},
+        "timeout_seconds": 30,
+        "output_limit_bytes": 16384
+      },
+      "inherit": [],
+      "result": "file-path"
+    },
+    "build-image": {
+      "kind": "environment",
+      "name": "ImageOS",
+      "presence": "present"
+    },
+    "build-version": {
+      "kind": "environment",
+      "name": "ImageVersion",
+      "presence": "present"
+    },
+    "unset-cargo-config": {
+      "kind": "file",
+      "path": ".cargo/config",
+      "presence": "absent"
+    },
+    "unset-cargo-config-toml": {
+      "kind": "file",
+      "path": ".cargo/config.toml",
+      "presence": "absent"
+    },
+    "CARGO_INCREMENTAL": {
+      "kind": "environment",
+      "name": "CARGO_INCREMENTAL",
+      "presence": "absent"
+    },
+    "CARGO_TARGET_DIR": {
+      "kind": "environment",
+      "name": "CARGO_TARGET_DIR",
+      "presence": "absent"
+    },
+    "CARGO_BUILD_TARGET": {
+      "kind": "environment",
+      "name": "CARGO_BUILD_TARGET",
+      "presence": "absent"
+    },
+    "RUSTFLAGS": {
+      "kind": "environment",
+      "name": "RUSTFLAGS",
+      "presence": "absent"
+    },
+    "CARGO_ENCODED_RUSTFLAGS": {
+      "kind": "environment",
+      "name": "CARGO_ENCODED_RUSTFLAGS",
+      "presence": "absent"
+    },
+    "RUSTC_WRAPPER": {
+      "kind": "environment",
+      "name": "RUSTC_WRAPPER",
+      "presence": "absent"
+    },
+    "RUSTC_WORKSPACE_WRAPPER": {
+      "kind": "environment",
+      "name": "RUSTC_WORKSPACE_WRAPPER",
+      "presence": "absent"
+    },
+    "RUSTC": {
+      "kind": "environment",
+      "name": "RUSTC",
+      "presence": "absent"
+    },
+    "CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_LINKER": {
+      "kind": "environment",
+      "name": "CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_LINKER",
+      "presence": "absent"
+    },
+    "lean-toolchain": {
+      "kind": "file",
+      "path": "lean-toolchain",
+      "presence": "present"
+    },
+    "elan-installer": {
+      "kind": "file",
+      "path": "tools/ci/src/build.rs",
+      "presence": "present"
+    },
+    "cargo-home": {
+      "kind": "environment",
+      "name": "CARGO_HOME",
+      "presence": "present"
+    },
+    "unset-cargo-home-config": {
+      "kind": "file",
+      "path": ".chrono-harness/files-check-cargo/config",
+      "presence": "absent"
+    },
+    "unset-cargo-home-config-toml": {
+      "kind": "file",
+      "path": ".chrono-harness/files-check-cargo/config.toml",
+      "presence": "absent"
+    },
+    "check-operation": {
+      "kind": "json-value",
+      "path": ".chrono-harness/config-linux-x86_64.json",
+      "pointer": "/canonical_check/argv"
+    },
+    "ci-operation": {
+      "kind": "json-value",
+      "path": ".chrono-harness/projects.json",
+      "pointer": "/projects/2/actions/build/argv"
+    },
+    "audit-operation": {
+      "kind": "json-value",
+      "path": ".chrono-harness/projects.json",
+      "pointer": "/projects/4/actions/build/argv"
+    },
+    "initport-operation": {
+      "kind": "json-value",
+      "path": ".chrono-harness/projects.json",
+      "pointer": "/projects/6/actions/build/argv"
+    },
+    "host-native-operation": {
+      "kind": "json-value",
+      "path": ".chrono-harness/projects.json",
+      "pointer": "/scripts/1/actions/native/argv"
+    },
+    "ci-lock": {
+      "kind": "file",
+      "path": "tools/ci/Cargo.lock",
+      "presence": "present"
+    },
+    "audit-lock": {
+      "kind": "file",
+      "path": "tools/audit/Cargo.lock",
+      "presence": "present"
+    },
+    "initport-lock": {
+      "kind": "file",
+      "path": "tools/initport/Cargo.lock",
+      "presence": "present"
+    },
+    "host-native-lock": {
+      "kind": "file",
+      "path": ".chrono-harness/ci/Cargo.lock",
+      "presence": "present"
+    },
+    "workspace": {
+      "kind": "environment",
+      "name": "GITHUB_WORKSPACE",
+      "presence": "present"
+    },
+    "ci-manifest": {
+      "kind": "file",
+      "path": "tools/ci/Cargo.toml",
+      "presence": "present"
+    },
+    "audit-manifest": {
+      "kind": "file",
+      "path": "tools/audit/Cargo.toml",
+      "presence": "present"
+    },
+    "initport-manifest": {
+      "kind": "file",
+      "path": "tools/initport/Cargo.toml",
+      "presence": "present"
+    },
+    "host-native-manifest": {
+      "kind": "file",
+      "path": ".chrono-harness/ci/Cargo.toml",
+      "presence": "present"
+    },
+    "bootstrap-entry": {
+      "kind": "json-value",
+      "path": ".chrono-harness/ci/github.json",
+      "pointer": "/bootstrap"
+    },
+    "source.tools.ci.src.build.rs": {
+      "kind": "file",
+      "path": "tools/ci/src/build.rs",
+      "presence": "present"
+    },
+    "source.tools.ci.src.cache.rs": {
+      "kind": "file",
+      "path": "tools/ci/src/cache.rs",
+      "presence": "present"
+    },
+    "source.tools.ci.src.delta.rs": {
+      "kind": "file",
+      "path": "tools/ci/src/delta.rs",
+      "presence": "present"
+    },
+    "source.tools.ci.src.main.rs": {
+      "kind": "file",
+      "path": "tools/ci/src/main.rs",
+      "presence": "present"
+    },
+    "source.tools.ci.src.policy.rs": {
+      "kind": "file",
+      "path": "tools/ci/src/policy.rs",
+      "presence": "present"
+    },
+    "source.tools.ci.src.release.rs": {
+      "kind": "file",
+      "path": "tools/ci/src/release.rs",
+      "presence": "present"
+    },
+    "source.tools.ci.src.snapshot.rs": {
+      "kind": "file",
+      "path": "tools/ci/src/snapshot.rs",
+      "presence": "present"
+    },
+    "source.tools.ci.src.tests.rs": {
+      "kind": "file",
+      "path": "tools/ci/src/tests.rs",
+      "presence": "present"
+    },
+    "source.tools.ci.src.workflow.rs": {
+      "kind": "file",
+      "path": "tools/ci/src/workflow.rs",
+      "presence": "present"
+    },
+    "source.tools.audit.src.cache.rs": {
+      "kind": "file",
+      "path": "tools/audit/src/cache.rs",
+      "presence": "present"
+    },
+    "source.tools.audit.src.check.rs": {
+      "kind": "file",
+      "path": "tools/audit/src/check.rs",
+      "presence": "present"
+    },
+    "source.tools.audit.src.hosted.rs": {
+      "kind": "file",
+      "path": "tools/audit/src/hosted.rs",
+      "presence": "present"
+    },
+    "source.tools.audit.src.lake.rs": {
+      "kind": "file",
+      "path": "tools/audit/src/lake.rs",
+      "presence": "present"
+    },
+    "source.tools.audit.src.lib.rs": {
+      "kind": "file",
+      "path": "tools/audit/src/lib.rs",
+      "presence": "present"
+    },
+    "source.tools.audit.src.main.rs": {
+      "kind": "file",
+      "path": "tools/audit/src/main.rs",
+      "presence": "present"
+    },
+    "source.tools.audit.src.policy.rs": {
+      "kind": "file",
+      "path": "tools/audit/src/policy.rs",
+      "presence": "present"
+    },
+    "source.tools.audit.src.portable.rs": {
+      "kind": "file",
+      "path": "tools/audit/src/portable.rs",
+      "presence": "present"
+    },
+    "source.tools.audit.src.probes.json": {
+      "kind": "file",
+      "path": "tools/audit/src/probes.json",
+      "presence": "present"
+    },
+    "source.tools.audit.src.probes.rs": {
+      "kind": "file",
+      "path": "tools/audit/src/probes.rs",
+      "presence": "present"
+    },
+    "source.tools.audit.src.process.rs": {
+      "kind": "file",
+      "path": "tools/audit/src/process.rs",
+      "presence": "present"
+    },
+    "source.tools.audit.src.scope.rs": {
+      "kind": "file",
+      "path": "tools/audit/src/scope.rs",
+      "presence": "present"
+    },
+    "source.tools.audit.src.tests.rs": {
+      "kind": "file",
+      "path": "tools/audit/src/tests.rs",
+      "presence": "present"
+    },
+    "source.tools.initport.src.Consumer.lean": {
+      "kind": "file",
+      "path": "tools/initport/src/Consumer.lean",
+      "presence": "present"
+    },
+    "source.tools.initport.src.build.rs": {
+      "kind": "file",
+      "path": "tools/initport/src/build.rs",
+      "presence": "present"
+    },
+    "source.tools.initport.src.command.rs": {
+      "kind": "file",
+      "path": "tools/initport/src/command.rs",
+      "presence": "present"
+    },
+    "source.tools.initport.src.consumers.rs": {
+      "kind": "file",
+      "path": "tools/initport/src/consumers.rs",
+      "presence": "present"
+    },
+    "source.tools.initport.src.coverage.rs": {
+      "kind": "file",
+      "path": "tools/initport/src/coverage.rs",
+      "presence": "present"
+    },
+    "source.tools.initport.src.main.rs": {
+      "kind": "file",
+      "path": "tools/initport/src/main.rs",
+      "presence": "present"
+    },
+    "source.tools.initport.src.native.rs": {
+      "kind": "file",
+      "path": "tools/initport/src/native.rs",
+      "presence": "present"
+    },
+    "source.tools.initport.src.policy.rs": {
+      "kind": "file",
+      "path": "tools/initport/src/policy.rs",
+      "presence": "present"
+    },
+    "source.tools.initport.src.report.rs": {
+      "kind": "file",
+      "path": "tools/initport/src/report.rs",
+      "presence": "present"
+    },
+    "source.tools.initport.src.tests.rs": {
+      "kind": "file",
+      "path": "tools/initport/src/tests.rs",
+      "presence": "present"
+    },
+    "source.chrono-harness.check-installation.sh": {
+      "kind": "file",
+      "path": ".chrono-harness/check-installation.sh",
+      "presence": "present"
+    },
+    "source.chrono-harness.ci.bootstrap.sh": {
+      "kind": "file",
+      "path": ".chrono-harness/ci/bootstrap.sh",
+      "presence": "present"
+    },
+    "source.chrono-harness.ci.exec.sh": {
+      "kind": "file",
+      "path": ".chrono-harness/ci/exec.sh",
+      "presence": "present"
+    },
+    "source.chrono-harness.ci.host_adapters.rs": {
+      "kind": "file",
+      "path": ".chrono-harness/ci/host_adapters.rs",
+      "presence": "present"
+    },
+    "source.chrono-harness.ci.launch-hosted.sh": {
+      "kind": "file",
+      "path": ".chrono-harness/ci/launch-hosted.sh",
+      "presence": "present"
+    },
+    "source.chrono-harness.ci.setup_sequence.rs": {
+      "kind": "file",
+      "path": ".chrono-harness/ci/setup_sequence.rs",
+      "presence": "present"
+    },
+    "source.chrono-harness.install-tools.sh": {
+      "kind": "file",
+      "path": ".chrono-harness/install-tools.sh",
+      "presence": "present"
+    },
+    "source.chrono-harness.installer.fetch.sh": {
+      "kind": "file",
+      "path": ".chrono-harness/installer/fetch.sh",
+      "presence": "present"
+    },
+    "source.config.mise.conf.d.chrono-harness.toml": {
+      "kind": "file",
+      "path": ".config/mise/conf.d/chrono-harness.toml",
+      "presence": "present"
+    },
+    "source.config.mise.conf.d.selected-chrono-harness.toml": {
+      "kind": "file",
+      "path": ".config/mise/conf.d/selected-chrono-harness.toml",
+      "presence": "present"
+    },
+    "source.github.workflows.dependabot-auto-merge.yml": {
+      "kind": "file",
+      "path": ".github/workflows/dependabot-auto-merge.yml",
+      "presence": "present"
+    },
+    "source.github.workflows.file-checks.yml": {
+      "kind": "file",
+      "path": ".github/workflows/file-checks.yml",
+      "presence": "present"
+    },
+    "rustup-home": {
+      "kind": "environment",
+      "name": "RUSTUP_HOME",
+      "presence": "present"
+    },
+    "elan-home": {
+      "kind": "environment",
+      "name": "ELAN_HOME",
+      "presence": "present"
+    },
+    "rustup-channel-manifest": {
+      "kind": "command",
+      "command": {
+        "program": "mise",
+        "args": [
+          "exec",
+          "--",
+          "sh",
+          "-ec",
+          "printf \"%s\\n\" \"$(rustc --print sysroot)/lib/rustlib/multirust-channel-manifest.toml\""
+        ],
+        "env": {},
+        "timeout_seconds": 30,
+        "output_limit_bytes": 16384
+      },
+      "inherit": [
+        "PATH",
+        "HOME",
+        "RUSTUP_HOME",
+        "CARGO_HOME",
+        "MISE_DATA_DIR",
+        "MISE_STATE_DIR",
+        "MISE_CONFIG_DIR",
+        "MISE_TRUSTED_CONFIG_PATHS"
+      ],
+      "result": "file-path"
+    },
+    "rustup-installed-components": {
+      "kind": "command",
+      "command": {
+        "program": "mise",
+        "args": [
+          "exec",
+          "--",
+          "sh",
+          "-ec",
+          "printf \"%s\\n\" \"$(rustc --print sysroot)/lib/rustlib/multirust-config.toml\""
+        ],
+        "env": {},
+        "timeout_seconds": 30,
+        "output_limit_bytes": 16384
+      },
+      "inherit": [
+        "PATH",
+        "HOME",
+        "RUSTUP_HOME",
+        "CARGO_HOME",
+        "MISE_DATA_DIR",
+        "MISE_STATE_DIR",
+        "MISE_CONFIG_DIR",
+        "MISE_TRUSTED_CONFIG_PATHS"
+      ],
+      "result": "file-path"
+    },
+    "source.chrono-harness.ci.omega-library-check.sh": {
+      "kind": "file",
+      "path": ".chrono-harness/ci/omega-library-check.sh",
+      "presence": "present"
+    },
+    "source.chrono-harness.ci.omega-library-check-test.sh": {
+      "kind": "file",
+      "path": ".chrono-harness/ci/omega-library-check-test.sh",
+      "presence": "present"
+    },
+    "source.chrono-harness.ci.attempt-tools-test.sh": {
+      "kind": "file",
+      "path": ".chrono-harness/ci/attempt-tools-test.sh",
+      "presence": "present"
+    },
+    "source.github.actions.compiler-tools.attempt-tools.sh": {
+      "kind": "file",
+      "path": ".github/actions/compiler-tools/attempt-tools.sh",
+      "presence": "present"
+    }
+  },
+  "artifacts": {
+    "ci": {
+      "owner": "ci",
+      "path": "tools/ci/target/"
+    },
+    "audit": {
+      "owner": "audit",
+      "path": "tools/audit/target/"
+    },
+    "initport": {
+      "owner": "initport",
+      "path": "tools/initport/target/"
+    },
+    "host-native": {
+      "owner": "host-installation",
+      "path": ".chrono-harness/ci/target/"
+    },
+    "elan": {
+      "owner": "host-installation",
+      "path": ".chrono-harness/files-check-elan/"
+    },
+    "cargo-packages": {
+      "owner": "host-installation",
+      "path": ".chrono-harness/files-check-cargo/registry/cache/"
+    },
+    "cargo-index": {
+      "owner": "host-installation",
+      "path": ".chrono-harness/files-check-cargo/registry/index/"
+    },
+    "cargo-git": {
+      "owner": "host-installation",
+      "path": ".chrono-harness/files-check-cargo/git/db/"
+    }
+  },
+  "caches": {
+    "ci": {
+      "owner": "ci",
+      "producer": "build.ci",
+      "consumers": [
+        "files"
+      ],
+      "artifacts": [
+        "ci"
+      ],
+      "compatibility_inputs": [
+        "platform",
+        "rustc",
+        "cargo",
+        "cc",
+        "ld",
+        "build-image",
+        "build-version",
+        "unset-cargo-config",
+        "unset-cargo-config-toml",
+        "CARGO_INCREMENTAL",
+        "CARGO_TARGET_DIR",
+        "CARGO_BUILD_TARGET",
+        "RUSTFLAGS",
+        "CARGO_ENCODED_RUSTFLAGS",
+        "RUSTC_WRAPPER",
+        "RUSTC_WORKSPACE_WRAPPER",
+        "RUSTC",
+        "CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_LINKER",
+        "cargo-home",
+        "unset-cargo-home-config",
+        "unset-cargo-home-config-toml",
+        "check-operation",
+        "ci-operation",
+        "workspace",
+        "ci-lock",
+        "ci-manifest",
+        "bootstrap-entry",
+        "rustup-home",
+        "rustup-channel-manifest",
+        "rustup-installed-components"
+      ],
+      "source_inputs": [
+        "source.tools.ci.src.build.rs",
+        "source.tools.ci.src.cache.rs",
+        "source.tools.ci.src.delta.rs",
+        "source.tools.ci.src.main.rs",
+        "source.tools.ci.src.policy.rs",
+        "source.tools.ci.src.release.rs",
+        "source.tools.ci.src.snapshot.rs",
+        "source.tools.ci.src.tests.rs",
+        "source.tools.ci.src.workflow.rs"
+      ],
+      "restore": "compatible",
+      "verify_contents": true,
+      "refresh_sources": true
+    },
+    "audit": {
+      "owner": "audit",
+      "producer": "build.audit",
+      "consumers": [
+        "files"
+      ],
+      "artifacts": [
+        "audit"
+      ],
+      "compatibility_inputs": [
+        "platform",
+        "rustc",
+        "cargo",
+        "cc",
+        "ld",
+        "build-image",
+        "build-version",
+        "unset-cargo-config",
+        "unset-cargo-config-toml",
+        "CARGO_INCREMENTAL",
+        "CARGO_TARGET_DIR",
+        "CARGO_BUILD_TARGET",
+        "RUSTFLAGS",
+        "CARGO_ENCODED_RUSTFLAGS",
+        "RUSTC_WRAPPER",
+        "RUSTC_WORKSPACE_WRAPPER",
+        "RUSTC",
+        "CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_LINKER",
+        "cargo-home",
+        "unset-cargo-home-config",
+        "unset-cargo-home-config-toml",
+        "check-operation",
+        "audit-operation",
+        "workspace",
+        "audit-lock",
+        "audit-manifest",
+        "rustup-home",
+        "rustup-channel-manifest",
+        "rustup-installed-components"
+      ],
+      "source_inputs": [
+        "source.tools.audit.src.cache.rs",
+        "source.tools.audit.src.check.rs",
+        "source.tools.audit.src.hosted.rs",
+        "source.tools.audit.src.lake.rs",
+        "source.tools.audit.src.lib.rs",
+        "source.tools.audit.src.main.rs",
+        "source.tools.audit.src.policy.rs",
+        "source.tools.audit.src.portable.rs",
+        "source.tools.audit.src.probes.json",
+        "source.tools.audit.src.probes.rs",
+        "source.tools.audit.src.process.rs",
+        "source.tools.audit.src.scope.rs",
+        "source.tools.audit.src.tests.rs"
+      ],
+      "restore": "compatible",
+      "verify_contents": true,
+      "refresh_sources": true
+    },
+    "initport": {
+      "owner": "initport",
+      "producer": "build.initport",
+      "consumers": [
+        "files"
+      ],
+      "artifacts": [
+        "initport"
+      ],
+      "compatibility_inputs": [
+        "platform",
+        "rustc",
+        "cargo",
+        "cc",
+        "ld",
+        "build-image",
+        "build-version",
+        "unset-cargo-config",
+        "unset-cargo-config-toml",
+        "CARGO_INCREMENTAL",
+        "CARGO_TARGET_DIR",
+        "CARGO_BUILD_TARGET",
+        "RUSTFLAGS",
+        "CARGO_ENCODED_RUSTFLAGS",
+        "RUSTC_WRAPPER",
+        "RUSTC_WORKSPACE_WRAPPER",
+        "RUSTC",
+        "CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_LINKER",
+        "cargo-home",
+        "unset-cargo-home-config",
+        "unset-cargo-home-config-toml",
+        "check-operation",
+        "initport-operation",
+        "workspace",
+        "initport-lock",
+        "initport-manifest",
+        "audit-manifest",
+        "rustup-home",
+        "rustup-channel-manifest",
+        "rustup-installed-components"
+      ],
+      "source_inputs": [
+        "source.tools.audit.src.cache.rs",
+        "source.tools.audit.src.check.rs",
+        "source.tools.audit.src.hosted.rs",
+        "source.tools.audit.src.lake.rs",
+        "source.tools.audit.src.lib.rs",
+        "source.tools.audit.src.policy.rs",
+        "source.tools.audit.src.portable.rs",
+        "source.tools.audit.src.probes.json",
+        "source.tools.audit.src.probes.rs",
+        "source.tools.audit.src.process.rs",
+        "source.tools.audit.src.scope.rs",
+        "source.tools.initport.src.Consumer.lean",
+        "source.tools.initport.src.build.rs",
+        "source.tools.initport.src.command.rs",
+        "source.tools.initport.src.consumers.rs",
+        "source.tools.initport.src.coverage.rs",
+        "source.tools.initport.src.main.rs",
+        "source.tools.initport.src.native.rs",
+        "source.tools.initport.src.policy.rs",
+        "source.tools.initport.src.report.rs",
+        "source.tools.initport.src.tests.rs"
+      ],
+      "restore": "compatible",
+      "verify_contents": true,
+      "refresh_sources": true
+    },
+    "host-native": {
+      "owner": "host-installation",
+      "producer": "test.host-adapters",
+      "consumers": [
+        "files"
+      ],
+      "artifacts": [
+        "host-native"
+      ],
+      "compatibility_inputs": [
+        "platform",
+        "rustc",
+        "cargo",
+        "cc",
+        "ld",
+        "build-image",
+        "build-version",
+        "unset-cargo-config",
+        "unset-cargo-config-toml",
+        "CARGO_INCREMENTAL",
+        "CARGO_TARGET_DIR",
+        "CARGO_BUILD_TARGET",
+        "RUSTFLAGS",
+        "CARGO_ENCODED_RUSTFLAGS",
+        "RUSTC_WRAPPER",
+        "RUSTC_WORKSPACE_WRAPPER",
+        "RUSTC",
+        "CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_LINKER",
+        "cargo-home",
+        "unset-cargo-home-config",
+        "unset-cargo-home-config-toml",
+        "check-operation",
+        "host-native-operation",
+        "workspace",
+        "host-native-lock",
+        "host-native-manifest",
+        "rustup-home",
+        "rustup-channel-manifest",
+        "rustup-installed-components"
+      ],
+      "source_inputs": [
+        "source.chrono-harness.check-installation.sh",
+        "source.chrono-harness.ci.attempt-tools-test.sh",
+        "source.chrono-harness.ci.bootstrap.sh",
+        "source.chrono-harness.ci.exec.sh",
+        "source.chrono-harness.ci.host_adapters.rs",
+        "source.chrono-harness.ci.launch-hosted.sh",
+        "source.chrono-harness.ci.omega-library-check-test.sh",
+        "source.chrono-harness.ci.omega-library-check.sh",
+        "source.chrono-harness.ci.setup_sequence.rs",
+        "source.chrono-harness.install-tools.sh",
+        "source.chrono-harness.installer.fetch.sh",
+        "source.config.mise.conf.d.chrono-harness.toml",
+        "source.config.mise.conf.d.selected-chrono-harness.toml",
+        "source.github.actions.compiler-tools.attempt-tools.sh",
+        "source.github.workflows.dependabot-auto-merge.yml",
+        "source.github.workflows.file-checks.yml"
+      ],
+      "restore": "compatible",
+      "verify_contents": true,
+      "refresh_sources": true
+    },
+    "elan": {
+      "owner": "host-installation",
+      "producer": "install.lean",
+      "consumers": [
+        "files"
+      ],
+      "artifacts": [
+        "elan"
+      ],
+      "compatibility_inputs": [
+        "platform",
+        "build-image",
+        "build-version",
+        "lean-toolchain",
+        "workspace",
+        "elan-home"
+      ],
+      "source_inputs": [
+        "elan-installer",
+        "bootstrap-entry",
+        "ci-lock",
+        "ci-manifest"
+      ],
+      "restore": "exact",
+      "verify_contents": true
+    },
+    "cargo-downloads": {
+      "owner": "host-installation",
+      "producer": "validate.delta",
+      "consumers": [
+        "files"
+      ],
+      "artifacts": [
+        "cargo-packages",
+        "cargo-index",
+        "cargo-git"
+      ],
+      "compatibility_inputs": [
+        "platform",
+        "cargo",
+        "cargo-home",
+        "unset-cargo-home-config",
+        "unset-cargo-home-config-toml",
+        "unset-cargo-config",
+        "unset-cargo-config-toml"
+      ],
+      "source_inputs": [
+        "ci-lock",
+        "audit-lock",
+        "initport-lock",
+        "host-native-lock"
+      ],
+      "restore": "exact",
+      "verify_contents": true
+    }
+  },
+  "consumer_operations": {
+    "files": [
+      {
+        "registry": ".chrono-harness/projects.json",
+        "pointer": "/projects/2/actions/build/operation"
+      },
+      {
+        "registry": ".chrono-harness/projects.json",
+        "pointer": "/projects/4/actions/build/operation"
+      },
+      {
+        "registry": ".chrono-harness/projects.json",
+        "pointer": "/projects/6/actions/build/operation"
+      },
+      {
+        "registry": ".chrono-harness/projects.json",
+        "pointer": "/scripts/1/actions/native/operation"
+      },
+      {
+        "registry": ".chrono-harness/config-linux-x86_64.json",
+        "pointer": "/canonical_check/operation"
+      },
+      {
+        "registry": ".chrono-harness/ci/cache-bootstrap.json",
+        "pointer": "/operation"
+      }
+    ]
+  }
+}

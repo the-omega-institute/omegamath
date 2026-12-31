@@ -118,7 +118,8 @@
       "PATH",
       "RUSTUP_HOME",
       "RUSTUP_TOOLCHAIN",
-      "TMPDIR"
+      "TMPDIR",
+      "ELAN_HOME"
     ],
     "values": {
       "LEAN_NUM_THREADS": "1",
@@ -607,7 +608,8 @@
           "tool:lean",
           "environment:PATH",
           "environment:HOME",
-          "environment:LEAN_NUM_THREADS"
+          "environment:LEAN_NUM_THREADS",
+          "environment:ELAN_HOME"
         ],
         "kind": "runtime-input"
       },
@@ -628,7 +630,8 @@
           "tool:rustc",
           "environment:CARGO_HOME",
           "environment:RUSTUP_HOME",
-          "environment:RUSTUP_TOOLCHAIN"
+          "environment:RUSTUP_TOOLCHAIN",
+          "environment:ELAN_HOME"
         ],
         "kind": "runtime-input"
       }
@@ -822,6 +825,14 @@
       "version_argv": [
         "--version"
       ]
+    },
+    {
+      "id": "chrono-cache",
+      "program": ".chrono-harness/bin/chrono-cache",
+      "resolution": "PATH-once",
+      "version_argv": [
+        "--version"
+      ]
     }
   ],
   "semantic_fields": [],
@@ -918,6 +929,54 @@
     },
     {
       "path": ".chrono-harness/files-check-mise/downloads-cas/pins/",
+      "owner": "host-installation",
+      "kind": "download-cache",
+      "tracked": false
+    },
+    {
+      "path": ".chrono-harness/files-check-elan/",
+      "owner": "host-installation",
+      "kind": "build-output",
+      "tracked": false
+    },
+    {
+      "path": ".chrono-harness/files-check-cargo/",
+      "owner": "host-installation",
+      "kind": "download-cache",
+      "tracked": false
+    },
+    {
+      "path": ".chrono-harness/files-check-cargo/registry/cache/",
+      "owner": "host-installation",
+      "kind": "download-cache",
+      "tracked": false
+    },
+    {
+      "path": ".chrono-harness/files-check-cargo/registry/index/",
+      "owner": "host-installation",
+      "kind": "download-cache",
+      "tracked": false
+    },
+    {
+      "path": ".chrono-harness/files-check-cargo/git/db/",
+      "owner": "host-installation",
+      "kind": "download-cache",
+      "tracked": false
+    },
+    {
+      "path": ".chrono-harness/files-check-rustup/",
+      "owner": "host-installation",
+      "kind": "build-output",
+      "tracked": false
+    },
+    {
+      "path": ".chrono-harness/cache/",
+      "owner": "host-installation",
+      "kind": "download-cache",
+      "tracked": false
+    },
+    {
+      "path": ".chrono-harness/cache/rustup/",
       "owner": "host-installation",
       "kind": "download-cache",
       "tracked": false

@@ -9,6 +9,9 @@ jobs:
     if: ${{ github.event.deleted != true }}
     runs-on: "ubuntu-24.04"
     timeout-minutes: 125
+    env:
+      CARGO_HOME: "${{ github.workspace }}/.chrono-harness/files-check-cargo"
+      RUSTUP_HOME: "${{ github.workspace }}/.chrono-harness/files-check-rustup"
     steps:
       - name: Check out exact candidate
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -28,17 +31,158 @@ jobs:
           restore-keys: |
             chrono-download-v1-omega-files-mise-http-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.chrono-harness/ci/launch-hosted.sh') }}-
           fail-on-cache-miss: false
-      - name: Bootstrap registered tools
+      - name: Restore download cache rust-archives
+        id: chrono_download_1
+        continue-on-error: true
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          key: "chrono-download-v1-omega-files-rust-archives-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.chrono-harness/ci/bootstrap.sh', '.chrono-harness/ci/launch-hosted.sh') }}-${{ hashFiles('.config/mise/conf.d/chrono-harness.toml') }}"
+          path: |
+            .chrono-harness/cache/rustup/
+          restore-keys: |
+            chrono-download-v1-omega-files-rust-archives-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.chrono-harness/ci/bootstrap.sh', '.chrono-harness/ci/launch-hosted.sh') }}-
+          fail-on-cache-miss: false
+      - name: Prepare registered caches
+        id: chrono_cache_prepare
         shell: bash
         run: |
-          'sh' '-ec' 'MISE_CACHE_DIR="$PWD/.chrono-harness/files-check-mise" MISE_DOWNLOAD_CACHE=true sh .chrono-harness/ci/bootstrap.sh && exec cargo +1.100.1 run --locked --manifest-path tools/ci/Cargo.toml -- install-lean'
+          'sh' '-ec' 'MISE_CACHE_DIR="$PWD/.chrono-harness/files-check-mise" MISE_DOWNLOAD_CACHE=true sh .chrono-harness/ci/bootstrap.sh; elan_home="$PWD/.chrono-harness/files-check-elan"; printf "ELAN_HOME=%s\n" "$elan_home" >> "$GITHUB_ENV"; printf "%s\n" "$elan_home/bin" >> "$GITHUB_PATH"'
+      - name: Plan registered caches
+        id: chrono_cache_plan
+        shell: bash
+        run: |
+          '.chrono-harness/bin/chrono-cache' plan --host-root . --config '.chrono-harness/ci/build-cache.json' --consumer 'files' --plan-output '.chrono-harness/state/cache/files/plan.json' --github-output "$GITHUB_OUTPUT"
+      - name: Restore registered cache audit
+        id: cache_0_restore
+        continue-on-error: true
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          key: ${{ steps.chrono_cache_plan.outputs.cache_0_key }}
+          path: ${{ steps.chrono_cache_plan.outputs.cache_0_paths }}
+          restore-keys: ${{ steps.chrono_cache_plan.outputs.cache_0_restore }}
+          fail-on-cache-miss: false
+      - name: Restore registered cache cargo-downloads
+        id: cache_1_restore
+        continue-on-error: true
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          key: ${{ steps.chrono_cache_plan.outputs.cache_1_key }}
+          path: ${{ steps.chrono_cache_plan.outputs.cache_1_paths }}
+          restore-keys: ${{ steps.chrono_cache_plan.outputs.cache_1_restore }}
+          fail-on-cache-miss: false
+      - name: Restore registered cache ci
+        id: cache_2_restore
+        continue-on-error: true
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          key: ${{ steps.chrono_cache_plan.outputs.cache_2_key }}
+          path: ${{ steps.chrono_cache_plan.outputs.cache_2_paths }}
+          restore-keys: ${{ steps.chrono_cache_plan.outputs.cache_2_restore }}
+          fail-on-cache-miss: false
+      - name: Restore registered cache elan
+        id: cache_3_restore
+        continue-on-error: true
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          key: ${{ steps.chrono_cache_plan.outputs.cache_3_key }}
+          path: ${{ steps.chrono_cache_plan.outputs.cache_3_paths }}
+          restore-keys: ${{ steps.chrono_cache_plan.outputs.cache_3_restore }}
+          fail-on-cache-miss: false
+      - name: Restore registered cache host-native
+        id: cache_4_restore
+        continue-on-error: true
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          key: ${{ steps.chrono_cache_plan.outputs.cache_4_key }}
+          path: ${{ steps.chrono_cache_plan.outputs.cache_4_paths }}
+          restore-keys: ${{ steps.chrono_cache_plan.outputs.cache_4_restore }}
+          fail-on-cache-miss: false
+      - name: Restore registered cache initport
+        id: cache_5_restore
+        continue-on-error: true
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          key: ${{ steps.chrono_cache_plan.outputs.cache_5_key }}
+          path: ${{ steps.chrono_cache_plan.outputs.cache_5_paths }}
+          restore-keys: ${{ steps.chrono_cache_plan.outputs.cache_5_restore }}
+          fail-on-cache-miss: false
+      - name: Recover failed cache restores
+        if: ${{ steps.chrono_cache_plan.outputs.cache_recovery == 'discard-failed-host-restores' }}
+        shell: bash
+        env:
+          CHRONO_CACHE_RESTORE_STEPS: ${{ toJSON(steps) }}
+        run: |
+          '.chrono-harness/bin/chrono-cache' recover --host-root . --config '.chrono-harness/ci/build-cache.json' --plan '.chrono-harness/state/cache/files/plan.json' --steps-env CHRONO_CACHE_RESTORE_STEPS
+      - name: Bootstrap registered tools
+        id: chrono_cache_bootstrap
+        shell: bash
+        run: |
+          'mise' 'exec' '--' 'cargo' 'run' '--locked' '--manifest-path' 'tools/ci/Cargo.toml' '--' 'install-lean'
       - name: Canonical harness check
+        id: chrono_cache_work
         shell: bash
         env:
           CHRONO_CHECK_SOURCE: ci
           CHRONO_WORKFLOW_REVISION: ${{ github.workflow_sha }}
         run: |
           '.chrono-harness/bin/chrono-harness' 'check'
+      - name: Seal producer cache contents
+        id: chrono_cache_seal
+        if: ${{ github.event_name == 'push' && github.ref_protected == true && github.repository_id == '1475396720' && github.ref == 'refs/heads/dev' && always() && !cancelled() && steps.chrono_cache_plan.outputs.cache_content_verification == 'producer-manifest/v1' }}
+        shell: bash
+        env:
+          CHRONO_CACHE_PRODUCER_STEPS: ${{ toJSON(steps) }}
+        run: |
+          if [ "$GITHUB_REF" != 'refs/heads/dev' ]; then exit 0; fi
+          '.chrono-harness/bin/chrono-cache' seal --host-root . --config '.chrono-harness/ci/build-cache.json' --plan '.chrono-harness/state/cache/files/plan.json' --steps-env CHRONO_CACHE_PRODUCER_STEPS --work 'chrono_cache_work' --bootstrap chrono_cache_bootstrap --save-after-bootstrap '["ci","elan"]' --save-caches '["audit","ci","host-native","initport","elan","cargo-downloads"]' --github-output "$GITHUB_OUTPUT"
+      - name: Save registered cache audit
+        id: cache_0_save
+        if: ${{ github.event_name == 'push' && github.ref_protected == true && github.repository_id == '1475396720' && github.ref == 'refs/heads/dev' && always() && !cancelled() && steps.chrono_cache_plan.outcome == 'success' && steps.chrono_cache_work.outcome == 'success' && steps.cache_0_restore.outputs.cache-matched-key != steps.chrono_cache_plan.outputs.cache_0_key && steps.chrono_cache_seal.outcome == 'success' && steps.chrono_cache_seal.outputs.cache_0_sealed == 'true' }}
+        continue-on-error: true
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          key: ${{ steps.chrono_cache_plan.outputs.cache_0_key }}
+          path: ${{ steps.chrono_cache_plan.outputs.cache_0_paths }}
+      - name: Save registered cache cargo-downloads
+        id: cache_1_save
+        if: ${{ github.event_name == 'push' && github.ref_protected == true && github.repository_id == '1475396720' && github.ref == 'refs/heads/dev' && always() && !cancelled() && steps.chrono_cache_plan.outcome == 'success' && steps.chrono_cache_work.outcome == 'success' && steps.cache_1_restore.outputs.cache-matched-key != steps.chrono_cache_plan.outputs.cache_1_key && steps.chrono_cache_seal.outcome == 'success' && steps.chrono_cache_seal.outputs.cache_1_sealed == 'true' }}
+        continue-on-error: true
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          key: ${{ steps.chrono_cache_plan.outputs.cache_1_key }}
+          path: ${{ steps.chrono_cache_plan.outputs.cache_1_paths }}
+      - name: Save registered cache ci
+        id: cache_2_save
+        if: ${{ github.event_name == 'push' && github.ref_protected == true && github.repository_id == '1475396720' && github.ref == 'refs/heads/dev' && always() && !cancelled() && steps.chrono_cache_plan.outcome == 'success' && steps.chrono_cache_bootstrap.outcome == 'success' && steps.cache_2_restore.outputs.cache-matched-key != steps.chrono_cache_plan.outputs.cache_2_key && steps.chrono_cache_seal.outcome == 'success' && steps.chrono_cache_seal.outputs.cache_2_sealed == 'true' }}
+        continue-on-error: true
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          key: ${{ steps.chrono_cache_plan.outputs.cache_2_key }}
+          path: ${{ steps.chrono_cache_plan.outputs.cache_2_paths }}
+      - name: Save registered cache elan
+        id: cache_3_save
+        if: ${{ github.event_name == 'push' && github.ref_protected == true && github.repository_id == '1475396720' && github.ref == 'refs/heads/dev' && always() && !cancelled() && steps.chrono_cache_plan.outcome == 'success' && steps.chrono_cache_bootstrap.outcome == 'success' && steps.cache_3_restore.outputs.cache-matched-key != steps.chrono_cache_plan.outputs.cache_3_key && steps.chrono_cache_seal.outcome == 'success' && steps.chrono_cache_seal.outputs.cache_3_sealed == 'true' }}
+        continue-on-error: true
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          key: ${{ steps.chrono_cache_plan.outputs.cache_3_key }}
+          path: ${{ steps.chrono_cache_plan.outputs.cache_3_paths }}
+      - name: Save registered cache host-native
+        id: cache_4_save
+        if: ${{ github.event_name == 'push' && github.ref_protected == true && github.repository_id == '1475396720' && github.ref == 'refs/heads/dev' && always() && !cancelled() && steps.chrono_cache_plan.outcome == 'success' && steps.chrono_cache_work.outcome == 'success' && steps.cache_4_restore.outputs.cache-matched-key != steps.chrono_cache_plan.outputs.cache_4_key && steps.chrono_cache_seal.outcome == 'success' && steps.chrono_cache_seal.outputs.cache_4_sealed == 'true' }}
+        continue-on-error: true
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          key: ${{ steps.chrono_cache_plan.outputs.cache_4_key }}
+          path: ${{ steps.chrono_cache_plan.outputs.cache_4_paths }}
+      - name: Save registered cache initport
+        id: cache_5_save
+        if: ${{ github.event_name == 'push' && github.ref_protected == true && github.repository_id == '1475396720' && github.ref == 'refs/heads/dev' && always() && !cancelled() && steps.chrono_cache_plan.outcome == 'success' && steps.chrono_cache_work.outcome == 'success' && steps.cache_5_restore.outputs.cache-matched-key != steps.chrono_cache_plan.outputs.cache_5_key && steps.chrono_cache_seal.outcome == 'success' && steps.chrono_cache_seal.outputs.cache_5_sealed == 'true' }}
+        continue-on-error: true
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          key: ${{ steps.chrono_cache_plan.outputs.cache_5_key }}
+          path: ${{ steps.chrono_cache_plan.outputs.cache_5_paths }}
       - name: Preserve actual check evidence
         if: ${{ always() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
@@ -47,8 +191,16 @@ jobs:
           path: ".chrono-harness/state/collection/"
           if-no-files-found: error
           include-hidden-files: true
+      - name: Confirm protected download cache writer
+        id: chrono_download_writer
+        if: ${{ github.event_name == 'push' && github.ref_protected == true && github.repository_id == '1475396720' && github.ref == 'refs/heads/dev' && success() }}
+        shell: bash
+        run: |
+          if [ "$GITHUB_REF" = 'refs/heads/dev' ]; then
+            printf 'allowed=true\n' >> "$GITHUB_OUTPUT"
+          fi
       - name: Save download cache mise-http
-        if: ${{ github.event_name == 'push' && always() && !cancelled() && steps.chrono_download_0.outcome == 'success' && steps.chrono_download_0.outputs.cache-hit != 'true' }}
+        if: ${{ github.event_name == 'push' && github.ref_protected == true && github.repository_id == '1475396720' && github.ref == 'refs/heads/dev' && steps.chrono_download_writer.outputs.allowed == 'true' && success() && !cancelled() && steps.chrono_download_0.outcome == 'success' && steps.chrono_download_0.outputs.cache-hit != 'true' }}
         continue-on-error: true
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
@@ -56,3 +208,11 @@ jobs:
           path: |
             .chrono-harness/files-check-mise/downloads-cas/blobs/
             .chrono-harness/files-check-mise/downloads-cas/pins/
+      - name: Save download cache rust-archives
+        if: ${{ github.event_name == 'push' && github.ref_protected == true && github.repository_id == '1475396720' && github.ref == 'refs/heads/dev' && steps.chrono_download_writer.outputs.allowed == 'true' && success() && !cancelled() && steps.chrono_download_1.outcome == 'success' && steps.chrono_download_1.outputs.cache-hit != 'true' }}
+        continue-on-error: true
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          key: "chrono-download-v1-omega-files-rust-archives-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.chrono-harness/ci/bootstrap.sh', '.chrono-harness/ci/launch-hosted.sh') }}-${{ hashFiles('.config/mise/conf.d/chrono-harness.toml') }}"
+          path: |
+            .chrono-harness/cache/rustup/

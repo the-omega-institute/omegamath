@@ -3,3 +3,7 @@
 /state/
 /ci/target/
 /files-check-mise/
+/files-check-elan/
+/files-check-cargo/
+/cache/
+/files-check-rustup/

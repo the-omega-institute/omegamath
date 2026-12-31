@@ -1643,16 +1643,21 @@ fn install_verifies_versions_and_leaves_path_untouched_on_failure() {
         ),
     ] {
         for cached in [None, Some("elan 4.2.0"), Some("elan 4.2.01")] {
-            check_install(arch, target, digest, cached);
+            for relocated in [false, true] {
+                check_install(arch, target, digest, cached, relocated);
+            }
         }
     }
 }
 
 #[cfg(test)]
-fn check_install(arch: &str, target: &str, digest: &str, cached: Option<&str>) {
+fn check_install(arch: &str, target: &str, digest: &str, cached: Option<&str>, relocated: bool) {
     let tmp = tempfile::tempdir().unwrap();
     let root = tmp.path().to_str().unwrap();
-    let bin = tmp.path().join(".elan/bin");
+    let elan_home = tmp
+        .path()
+        .join(if relocated { "elan-cache" } else { ".elan" });
+    let bin = elan_home.join("bin");
     let elan = bin.join("elan");
     if cached.is_some() {
         use std::os::unix::fs::PermissionsExt;
@@ -1660,7 +1665,7 @@ fn check_install(arch: &str, target: &str, digest: &str, cached: Option<&str>) {
         fs::write(&elan, "").unwrap();
         fs::set_permissions(&elan, fs::Permissions::from_mode(0o755)).unwrap();
     }
-    let env = vars(&[
+    let mut env = vars(&[
         ("HOME", root),
         ("RUNNER_OS", "Linux"),
         ("RUNNER_ARCH", arch),
@@ -1668,6 +1673,9 @@ fn check_install(arch: &str, target: &str, digest: &str, cached: Option<&str>) {
         ("PATH", "bin"),
         ("GITHUB_PATH", &format!("{root}/out")),
     ]);
+    if relocated {
+        env.insert("ELAN_HOME".into(), elan_home.to_str().unwrap().into());
+    }
     let pin = tmp.path().join("lean-toolchain");
     let toolchain = "leanprover/lean4:v4.35.0";
     fs::write(&pin, format!("{toolchain}\n")).unwrap();
@@ -1717,7 +1725,7 @@ fn check_install(arch: &str, target: &str, digest: &str, cached: Option<&str>) {
     }
     cases.push((lean_probe, Some("Lean (version 4.35.01, mock, Release)")));
     let checksums = format!("{digest}  elan.tar.gz\n");
-    let elan_path = format!("{}/.elan/bin:bin", root);
+    let elan_path = format!("{}:bin", bin.display());
     for (fail_at, wrong_version) in cases {
         let mut calls = 0;
         let result = build::install(
@@ -1733,6 +1741,10 @@ fn check_install(arch: &str, target: &str, digest: &str, cached: Option<&str>) {
                 if command[0] == elan {
                     assert!(cmd.get_envs().any(|(key, value)| key == "PATH"
                         && value.is_some_and(|value| value == elan_path.as_str())));
+                }
+                if command[0] == elan || command[0] == installer {
+                    assert!(cmd.get_envs().any(|(key, value)| key == "ELAN_HOME"
+                        && value.is_some_and(|value| value == elan_home.as_os_str())));
                 }
                 calls += 1;
                 Ok(if calls == fail_at {

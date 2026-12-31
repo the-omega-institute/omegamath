@@ -1,0 +1,7 @@
+{
+  "operation": "install.lean",
+  "source": {
+    "registry": ".chrono-harness/ci/github.json",
+    "pointer": "/bootstrap"
+  }
+}
