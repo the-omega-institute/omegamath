@@ -75,6 +75,15 @@ jobs:
           key: omega-crates-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('tools/ci/Cargo.lock', 'tools/audit/Cargo.lock', 'tools/initport/Cargo.lock') }}
 
       - name: Build the CI driver
+        if: inputs.restore_release == ''
+        uses: ./.github/actions/build-ci-driver
+
+      - name: Leave Cargo outputs ready for the legacy archive
+        if: inputs.restore_release == ''
+        run: rm -f -- tools/ci/target/.chrono-cache-content-v1.json
+
+      - name: Build the CI driver for release-only verification
+        if: inputs.restore_release != ''
         run: cargo build --locked --manifest-path tools/ci/Cargo.toml
 
       - name: Verify the candidate and select its changed paths
