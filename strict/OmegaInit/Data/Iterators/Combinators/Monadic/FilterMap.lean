@@ -18,6 +18,10 @@ arbitrary Boolean sequence is true. The reductions are `limitedOmniscienceFromMa
 and `limitedOmniscienceFromFilterMapLoop` in `OmegaChecks.InitBoundaries.Collector`. -/
 
 port_native_records Std.Iterators.Types.FilterMap
+port_definition Std.Iterators.Types.FilterMap.noConfusionType with_pinned_visibility
+port_definition Std.Iterators.Types.FilterMap.noConfusion with_pinned_visibility
+port_definition Std.Iterators.Types.FilterMap.mk.noConfusion with_pinned_visibility
+port_proof Std.Iterators.Types.FilterMap.mk.inj
 port_definition Std.Iterators.Types.Map with_native_code with_pinned_visibility
 port_definition Std.IterM.InternalCombinators.filterMap with_native_code with_pinned_visibility
 port_definition Std.IterM.InternalCombinators.map with_native_code with_pinned_visibility
