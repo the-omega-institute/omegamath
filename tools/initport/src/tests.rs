@@ -1115,7 +1115,7 @@ fn isolated_generation_cleans_up_failures_and_protects_existing_output() -> Resu
     staged(&target, |_, product| {
         Ok(fs::write(product.join("good"), "verified")?)
     })?;
-    assert!(staged(&target, |_, _| panic!("overwrote existing output")).is_err());
+    assert!(staged::<()>(&target, |_, _| panic!("overwrote existing output")).is_err());
     assert_eq!(fs::read_to_string(target.join("good"))?, "verified");
     Ok(())
 }
