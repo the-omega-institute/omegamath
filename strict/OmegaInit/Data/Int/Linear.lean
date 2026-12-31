@@ -16,6 +16,8 @@ public import OmegaInit.Data.Bool
 import OmegaInit.Data.Int.LemmasAux
 import all OmegaInit.Data.Nat.Bitwise.Basic
 public import OmegaInit.Data.Int.DivMod.Basic
+import OmegaInit.Data.AC
+import OmegaInit.LawfulBEqTactics
 
 port_definition Int.Internal.Linear.Var
 port_definition Int.Internal.Linear.Context
@@ -659,6 +661,32 @@ attribute [instance] Omega.Int.Internal.Linear.instInhabitedExpr
 attribute [instance] Omega.Int.Internal.Linear.instBEqExpr
 attribute [instance] Omega.Int.Internal.Linear.instBEqPoly
 attribute [instance] Omega.Int.Internal.Linear.instReflBEqPoly
+
+port_proof Int.Internal.Linear.Poly.denote_combine_mul_k by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.instLawfulBEqPoly by_constructive_rules keeping_private_names with_pinned_visibility
+attribute [instance] Omega.Int.Internal.Linear.instLawfulBEqPoly
+
+port_private_declaration Int.Internal.Linear.dvd_solve_combine' by_constructive_rules keeping_private_names
+port_private_declaration Int.Internal.Linear.dvd_solve_elim' by_constructive_rules keeping_private_names
+
+port_proof Int.Internal.Linear.cooper_dvd_left_split_dvd2 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.cooper_dvd_left_split_ineq by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.cooper_dvd_right_split_dvd2 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.cooper_dvd_right_split_ineq by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.cooper_left_split_ineq by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.cooper_right_split_ineq by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.diseq_of_core by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.dvd_norm_expr by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.dvd_solve_combine by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.dvd_solve_elim by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.eq_diseq_subst by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.eq_dvd_subst by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.eq_eq_subst' by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.eq_le_subst_nonneg by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.eq_le_subst_nonpos by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.eq_of_core by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.le_combine by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Int.Internal.Linear.le_combine_coeff by_constructive_rules keeping_private_names with_pinned_visibility
 
 port_alternative_proof Int.Internal.Linear.eq_unsat_coeff from OmegaChecks.InitPort.Alternatives.GrindLinear by_constructive_rules keeping_private_names
 port_private_declaration Int.Internal.Linear.le_of_le'._proof_1_2 by_constructive_rules keeping_private_names
