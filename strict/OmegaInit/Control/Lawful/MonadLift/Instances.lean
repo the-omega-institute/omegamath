@@ -29,8 +29,8 @@ port_proof Except.pure.eq_1 by_reflexivity
 attribute [instance] Omega.instLawfulMonadLiftTOfLawfulMonadLift
 attribute [instance] Omega.instLawfulMonadLiftT
 attribute [instance] Omega.ReaderT.instLawfulMonadLift
-attribute [instance] Omega.StateRefT'.instLawfulMonadLift
 attribute [instance] Omega.ExceptT.instLawfulMonadLiftExcept
+attribute [instance] Omega.StateRefT'.instLawfulMonadLift
 attribute [instance] Omega.Id.instLawfulMonadLiftTOfLawfulMonad
 
 /- The inventory checks the following implications from the original types or their operands.
