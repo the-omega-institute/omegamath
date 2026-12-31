@@ -189,6 +189,7 @@ private def hasPinnedGrindPatterns (owner : Name) : Bool :=
     `OmegaInit.Core,
     `OmegaInit.System.IOError,
     `OmegaInit.Data.List.Sublist,
+    `OmegaInit.Data.List.FinRange,
     `OmegaInit.Data.Array.Basic, `OmegaInit.Data.Array.Lemmas,
     `OmegaInit.Data.Array.DecidableEq,
     `OmegaInit.Data.Int.Basic,
@@ -209,7 +210,7 @@ private def hasPinnedGrindPatterns (owner : Name) : Bool :=
     `OmegaInit.Data.List.TakeDrop, `OmegaInit.Data.List.Scan.Lemmas, `OmegaInit.Data.List.ToArray, `OmegaInit.Data.Array.Bootstrap,
     `OmegaInit.Data.List.Erase,
     `OmegaInit.Data.Array.Attach,
-    `OmegaInit.Data.Option.Attach,
+    `OmegaInit.Data.List.Control, `OmegaInit.Data.Option.Attach,
     `OmegaInit.Data.String.Termination,
     `OmegaInit.Data.Vector.Basic,
     `OmegaInit.Data.Vector.Lemmas,
@@ -238,6 +239,7 @@ private def finitePatternSplit (owner : Name) : Bool :=
 private def hasPinnedDeprecations (owner : Name) : Bool :=
   hasPartialLexicographicOrder owner ||
     #[`OmegaInit.Data.Iterators.Lemmas.Combinators.Attach, `OmegaInit.Data.Iterators.Lemmas.Combinators.ULift,
+      `OmegaInit.Data.Nat.Div.Basic,
       `OmegaInit.Data.Iterators.Lemmas.Consumers.Loop, `OmegaInit.Data.Nat.ToString, `OmegaInit.Core, `OmegaInit.Data.Char.Lemmas, `OmegaInit.Data.List.Pairwise, `OmegaInit.Data.Int.Gcd, `OmegaInit.Data.Int.ToString, `OmegaInit.Data.Order.MinMaxOn, `OmegaInit.Data.Order.LemmasExtra, `OmegaInit.Data.List.SplitOn.Basic, `OmegaInit.Data.List.SplitOn.Lemmas,
       `OmegaInit.Data.String.Iterator, `OmegaInit.Data.String.Lemmas.Slice,
       `OmegaInit.Data.Iterators.Consumers.Monadic.Partial, `OmegaInit.Data.Stream, `OmegaInit.Omega.IntList].contains owner
@@ -245,6 +247,9 @@ private def hasPinnedDeprecations (owner : Name) : Bool :=
 private def listProducerLemmas (owner : Name) : Bool :=
   owner == `OmegaInit.Data.Iterators.Lemmas.Producers.List ||
     owner == `OmegaInit.Data.Iterators.Lemmas.Producers.Monadic.List
+
+private def hasPinnedFunIndInfo (owner : Name) : Bool :=
+  #[`OmegaInit.Data.ByteArray.Bootstrap, `OmegaInit.Data.Float.Model.Unpacked.Pack.Lemmas].contains owner
 
 /-- The opaque .olean payload can be decoded only by its registered extension. Unknown
 extension kinds therefore require a correspondence before a port can expose them. -/
@@ -1184,7 +1189,7 @@ private def checkElaboration (env full : Environment) (reference? : Option Envir
     if (OmegaChecks.InitCompiler.RootNames.defeqTagModule owner || owner == `OmegaInit.Data.FloatArray.Basic) &&
         #[defeqAttr.ext.name, backwardDefeqAttr.ext.name].contains ext then
       continue
-    if owner == `OmegaInit.Data.ByteArray.Bootstrap && ext == Meta.funIndInfoExt.name then
+    if hasPinnedFunIndInfo owner && ext == Meta.funIndInfoExt.name then
       continue
     if owner == `OmegaInit.Data.Nat.ToString && ext == Meta.Grind.normExt.ext.name then continue
     if hasPinnedGrindPatterns owner &&
@@ -1814,7 +1819,7 @@ private def checkGrindPatterns (strict pinned : Environment) (owner : Name) (idx
       `OmegaInit.Data.List.TakeDrop, `OmegaInit.Data.List.Scan.Lemmas, `OmegaInit.Data.List.ToArray, `OmegaInit.Data.Array.Bootstrap,
       `OmegaInit.Data.List.Erase,
       `OmegaInit.Data.Array.Attach,
-      `OmegaInit.Data.Option.Attach,
+      `OmegaInit.Data.List.Control, `OmegaInit.Data.Option.Attach,
     `OmegaInit.Data.String.Defs,
     `OmegaInit.Data.String.Basic,
     `OmegaInit.Data.String.Slice,
@@ -2159,13 +2164,17 @@ def check (strict : Environment) (full? : Option Environment := none) : IO (Arra
           unless installed.qsort Name.quickLt == (expected.map InitKernelPort.portName).qsort Name.quickLt do
             throw <| IO.userError s!"{port} {tag.ext.name} registration differs"
           for theoremName in installed do checkReflexiveTheorem strict theoremName
-      if port == `OmegaInit.Data.ByteArray.Bootstrap then
+      if hasPinnedFunIndInfo port then
         let some officialIdx := reference.getModuleIdx? official | throw <| IO.userError s!"missing {official}"
         let expected := Meta.funIndInfoExt.getModuleEntries reference officialIdx
         let actual := Meta.funIndInfoExt.getModuleEntries strict idx
         unless actual.size == expected.size do throw <| IO.userError s!"functional induction count differs in {port}"
         for (key, b) in expected do
-          let some a := Meta.funIndInfoExt.find? strict (InitKernelPort.portName key)
+          let target := InitKernelPort.portName key
+          if port == `OmegaInit.Data.Float.Model.Unpacked.Pack.Lemmas &&
+              !(actual.any (·.1 == target)) then
+            throw <| IO.userError s!"missing owner-local functional induction for {key}"
+          let some a := Meta.funIndInfoExt.find? strict target
             | throw <| IO.userError s!"missing functional induction for {key}"
           unless a.funName == InitKernelPort.portName b.funName && a.funIndName == InitKernelPort.portName b.funIndName &&
               a.levelMask == b.levelMask && a.params == b.params do
