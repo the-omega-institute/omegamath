@@ -9,7 +9,7 @@ public import OmegaInit.WFExtrinsicFix
 /-! Namespace aliases to the pinned public interface. -/
 public section
 namespace Omega
-export _root_ (Std.IteratorLoop.WithWF.mk.inj Std.IteratorLoop.WithWF.mk.noConfusion Std.IteratorLoop.wellFounded_of_productive.match_1)
+export _root_ (Std.IteratorLoop.WellFounded.eq_1 Std.IteratorLoop.WithWF.mk.inj Std.IteratorLoop.WithWF.mk.noConfusion Std.IteratorLoop.wellFounded_of_productive.match_1)
 end Omega
 namespace Omega.Std
 export _root_.Std (IteratorLoop LawfulIteratorLoop instForInTotalOfIteratorLoopOfMonadLiftTOfMonadOfFinite instLawfulIteratorLoopDefaultImplementation)

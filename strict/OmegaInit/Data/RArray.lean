@@ -67,3 +67,7 @@ Both pinned proofs use propext. -/
 
 port_definition Lean.RArray._sizeOf_1 keeping_private_names with_pinned_visibility
 port_definition Lean.RArray._sizeOf_inst keeping_private_names with_pinned_visibility
+
+port_proof Lean.RArray.leaf.sizeOf_spec by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.RArray.branch.sizeOf_spec by_constructive_rules keeping_private_names with_pinned_visibility
+port_direct_simp_rules
