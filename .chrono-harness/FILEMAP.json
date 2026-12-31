@@ -269,6 +269,46 @@
       }
     },
     {
+      "path": ".chrono-harness/ci/ordinary-cargo-action.json",
+      "owner": "host",
+      "surface": "judge-policy",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "runtime-input",
+          "to": "file:.github/actions/build-ci-driver/action.yml"
+        },
+        {
+          "kind": "test-execution",
+          "to": "test:host-installation"
+        }
+      ],
+      "verification": {
+        "role": "data",
+        "roots": []
+      }
+    },
+    {
+      "path": ".chrono-harness/ci/ordinary-cargo-cache.json",
+      "owner": "host",
+      "surface": "judge-policy",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "runtime-input",
+          "to": "file:.chrono-harness/ci/ordinary-cargo-action.json"
+        },
+        {
+          "kind": "test-execution",
+          "to": "test:host-installation"
+        }
+      ],
+      "verification": {
+        "role": "data",
+        "roots": []
+      }
+    },
+    {
       "path": ".chrono-harness/ci/installation-checks.json",
       "owner": "host",
       "surface": "product",
@@ -763,6 +803,26 @@
       "surface": "product",
       "cost": "unmeasured",
       "edges": [],
+      "verification": {
+        "role": "data",
+        "roots": []
+      }
+    },
+    {
+      "path": ".github/actions/build-ci-driver/action.yml",
+      "owner": "host",
+      "surface": "membership",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "runtime-input",
+          "to": "file:.github/workflows/check.yml"
+        },
+        {
+          "kind": "test-execution",
+          "to": "test:host-installation"
+        }
+      ],
       "verification": {
         "role": "data",
         "roots": []

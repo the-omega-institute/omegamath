@@ -1,0 +1,354 @@
+{
+  "schema": "chrono-cache/v2",
+  "namespace": "omega-ordinary-driver",
+  "artifact_registry": ".chrono-harness/config-linux-x86_64.json",
+  "require_primary_checkout": true,
+  "recover_failed_restores": true,
+  "recover_unconfirmed_restores": true,
+  "inputs": {
+    "platform": {
+      "kind": "command",
+      "command": {
+        "program": "/usr/bin/uname",
+        "args": [
+          "-smr"
+        ],
+        "env": {},
+        "timeout_seconds": 30,
+        "output_limit_bytes": 16384
+      },
+      "inherit": [],
+      "result": "stdout"
+    },
+    "rustc": {
+      "kind": "command",
+      "command": {
+        "program": "rustup",
+        "args": [
+          "which",
+          "rustc"
+        ],
+        "env": {},
+        "timeout_seconds": 30,
+        "output_limit_bytes": 16384
+      },
+      "inherit": [
+        "PATH",
+        "HOME",
+        "RUSTUP_HOME",
+        "CARGO_HOME",
+        "RUSTUP_TOOLCHAIN"
+      ],
+      "result": "file-path"
+    },
+    "cargo": {
+      "kind": "command",
+      "command": {
+        "program": "rustup",
+        "args": [
+          "which",
+          "cargo"
+        ],
+        "env": {},
+        "timeout_seconds": 30,
+        "output_limit_bytes": 16384
+      },
+      "inherit": [
+        "PATH",
+        "HOME",
+        "RUSTUP_HOME",
+        "CARGO_HOME",
+        "RUSTUP_TOOLCHAIN"
+      ],
+      "result": "file-path"
+    },
+    "cc": {
+      "kind": "command",
+      "command": {
+        "program": "/usr/bin/readlink",
+        "args": [
+          "-f",
+          "/usr/bin/cc"
+        ],
+        "env": {},
+        "timeout_seconds": 30,
+        "output_limit_bytes": 16384
+      },
+      "inherit": [],
+      "result": "file-path"
+    },
+    "ld": {
+      "kind": "command",
+      "command": {
+        "program": "/usr/bin/readlink",
+        "args": [
+          "-f",
+          "/usr/bin/ld"
+        ],
+        "env": {},
+        "timeout_seconds": 30,
+        "output_limit_bytes": 16384
+      },
+      "inherit": [],
+      "result": "file-path"
+    },
+    "build-image": {
+      "kind": "environment",
+      "name": "ImageOS",
+      "presence": "present"
+    },
+    "build-version": {
+      "kind": "environment",
+      "name": "ImageVersion",
+      "presence": "present"
+    },
+    "unset-cargo-config": {
+      "kind": "file",
+      "path": ".cargo/config",
+      "presence": "absent"
+    },
+    "unset-cargo-config-toml": {
+      "kind": "file",
+      "path": ".cargo/config.toml",
+      "presence": "absent"
+    },
+    "CARGO_INCREMENTAL": {
+      "kind": "environment",
+      "name": "CARGO_INCREMENTAL",
+      "presence": "present"
+    },
+    "CARGO_TARGET_DIR": {
+      "kind": "environment",
+      "name": "CARGO_TARGET_DIR",
+      "presence": "present"
+    },
+    "CARGO_BUILD_TARGET": {
+      "kind": "environment",
+      "name": "CARGO_BUILD_TARGET",
+      "presence": "absent"
+    },
+    "RUSTFLAGS": {
+      "kind": "environment",
+      "name": "RUSTFLAGS",
+      "presence": "absent"
+    },
+    "CARGO_ENCODED_RUSTFLAGS": {
+      "kind": "environment",
+      "name": "CARGO_ENCODED_RUSTFLAGS",
+      "presence": "absent"
+    },
+    "RUSTC_WRAPPER": {
+      "kind": "environment",
+      "name": "RUSTC_WRAPPER",
+      "presence": "absent"
+    },
+    "RUSTC_WORKSPACE_WRAPPER": {
+      "kind": "environment",
+      "name": "RUSTC_WORKSPACE_WRAPPER",
+      "presence": "absent"
+    },
+    "RUSTC": {
+      "kind": "environment",
+      "name": "RUSTC",
+      "presence": "absent"
+    },
+    "CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_LINKER": {
+      "kind": "environment",
+      "name": "CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_LINKER",
+      "presence": "absent"
+    },
+    "cargo-home": {
+      "kind": "command",
+      "command": {
+        "program": "/bin/sh",
+        "args": [
+          "-ec",
+          "cargo_home=${CARGO_HOME:-$HOME/.cargo}\nprintf \"%s\\n\" \"$cargo_home\"\nfor f in \"$cargo_home/config\" \"$cargo_home/config.toml\"; do\n  if [ -e \"$f\" ]; then shasum -a 256 \"$f\"; fi\ndone"
+        ],
+        "env": {},
+        "timeout_seconds": 30,
+        "output_limit_bytes": 16384
+      },
+      "inherit": [
+        "PATH",
+        "HOME",
+        "CARGO_HOME"
+      ],
+      "result": "stdout"
+    },
+    "ci-operation": {
+      "kind": "json-value",
+      "path": ".chrono-harness/projects.json",
+      "pointer": "/projects/2/actions/build/argv"
+    },
+    "ci-lock": {
+      "kind": "file",
+      "path": "tools/ci/Cargo.lock",
+      "presence": "present"
+    },
+    "workspace": {
+      "kind": "environment",
+      "name": "GITHUB_WORKSPACE",
+      "presence": "present"
+    },
+    "ci-manifest": {
+      "kind": "file",
+      "path": "tools/ci/Cargo.toml",
+      "presence": "present"
+    },
+    "source.tools.ci.src.build.rs": {
+      "kind": "file",
+      "path": "tools/ci/src/build.rs",
+      "presence": "present"
+    },
+    "source.tools.ci.src.cache.rs": {
+      "kind": "file",
+      "path": "tools/ci/src/cache.rs",
+      "presence": "present"
+    },
+    "source.tools.ci.src.delta.rs": {
+      "kind": "file",
+      "path": "tools/ci/src/delta.rs",
+      "presence": "present"
+    },
+    "source.tools.ci.src.main.rs": {
+      "kind": "file",
+      "path": "tools/ci/src/main.rs",
+      "presence": "present"
+    },
+    "source.tools.ci.src.policy.rs": {
+      "kind": "file",
+      "path": "tools/ci/src/policy.rs",
+      "presence": "present"
+    },
+    "source.tools.ci.src.release.rs": {
+      "kind": "file",
+      "path": "tools/ci/src/release.rs",
+      "presence": "present"
+    },
+    "source.tools.ci.src.snapshot.rs": {
+      "kind": "file",
+      "path": "tools/ci/src/snapshot.rs",
+      "presence": "present"
+    },
+    "source.tools.ci.src.workflow.rs": {
+      "kind": "file",
+      "path": "tools/ci/src/workflow.rs",
+      "presence": "present"
+    },
+    "rustup-toolchain": {
+      "kind": "environment",
+      "name": "RUSTUP_TOOLCHAIN",
+      "presence": "present"
+    },
+    "rustup-channel-manifest": {
+      "kind": "command",
+      "command": {
+        "program": "/bin/sh",
+        "args": [
+          "-ec",
+          "printf \"%s\\n\" \"$(rustc --print sysroot)/lib/rustlib/multirust-channel-manifest.toml\""
+        ],
+        "env": {},
+        "timeout_seconds": 30,
+        "output_limit_bytes": 16384
+      },
+      "inherit": [
+        "PATH",
+        "HOME",
+        "RUSTUP_HOME",
+        "CARGO_HOME",
+        "RUSTUP_TOOLCHAIN"
+      ],
+      "result": "file-path"
+    },
+    "rustup-installed-components": {
+      "kind": "command",
+      "command": {
+        "program": "/bin/sh",
+        "args": [
+          "-ec",
+          "printf \"%s\\n\" \"$(rustc --print sysroot)/lib/rustlib/multirust-config.toml\""
+        ],
+        "env": {},
+        "timeout_seconds": 30,
+        "output_limit_bytes": 16384
+      },
+      "inherit": [
+        "PATH",
+        "HOME",
+        "RUSTUP_HOME",
+        "CARGO_HOME",
+        "RUSTUP_TOOLCHAIN"
+      ],
+      "result": "file-path"
+    }
+  },
+  "artifacts": {
+    "ci": {
+      "owner": "ci",
+      "path": "tools/ci/target/"
+    }
+  },
+  "caches": {
+    "ci": {
+      "owner": "ci",
+      "producer": "build.ci",
+      "consumers": [
+        "ordinary-check"
+      ],
+      "artifacts": [
+        "ci"
+      ],
+      "compatibility_inputs": [
+        "platform",
+        "rustc",
+        "cargo",
+        "cc",
+        "ld",
+        "build-image",
+        "build-version",
+        "unset-cargo-config",
+        "unset-cargo-config-toml",
+        "CARGO_INCREMENTAL",
+        "CARGO_TARGET_DIR",
+        "CARGO_BUILD_TARGET",
+        "RUSTFLAGS",
+        "CARGO_ENCODED_RUSTFLAGS",
+        "RUSTC_WRAPPER",
+        "RUSTC_WORKSPACE_WRAPPER",
+        "RUSTC",
+        "CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_LINKER",
+        "cargo-home",
+        "ci-operation",
+        "workspace",
+        "ci-lock",
+        "ci-manifest",
+        "rustup-toolchain",
+        "rustup-channel-manifest",
+        "rustup-installed-components"
+      ],
+      "source_inputs": [
+        "source.tools.ci.src.build.rs",
+        "source.tools.ci.src.cache.rs",
+        "source.tools.ci.src.delta.rs",
+        "source.tools.ci.src.main.rs",
+        "source.tools.ci.src.policy.rs",
+        "source.tools.ci.src.release.rs",
+        "source.tools.ci.src.snapshot.rs",
+        "source.tools.ci.src.workflow.rs"
+      ],
+      "restore": "compatible",
+      "verify_contents": true,
+      "refresh_sources": true
+    }
+  },
+  "consumer_operations": {
+    "ordinary-check": [
+      {
+        "registry": ".chrono-harness/projects.json",
+        "pointer": "/projects/2/actions/build/operation"
+      }
+    ]
+  }
+}

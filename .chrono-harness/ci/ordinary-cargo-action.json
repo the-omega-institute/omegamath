@@ -1,0 +1,30 @@
+{
+  "schema": "chrono-github-cache-actions/v1",
+  "jobs": {
+    "build-ci-driver": {
+      "action_path": ".github/actions/build-ci-driver/action.yml",
+      "command": ["cargo", "build", "--locked", "--manifest-path", "tools/ci/Cargo.toml"]
+    }
+  },
+  "persistent_cache": {
+    "schema": "chrono-github-cache/v1",
+    "program": ".chrono-harness/bin/chrono-cache",
+    "config": ".chrono-harness/ci/ordinary-cargo-cache.json",
+    "restore_action": "actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9",
+    "save_action": "actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9",
+    "save_on_push_only": true,
+    "protected_save": {
+      "repository_id": 1475396720,
+      "branch": "dev"
+    },
+    "jobs": {
+      "build-ci-driver": {
+        "need": "Reuse verified Cargo dependencies and driver outputs before DELTA selection",
+        "output_use": "Build the Omega CI driver using the locked source and validate its Cargo freshness",
+        "consumer": "ordinary-check",
+        "prepare": ["test", "-x", ".chrono-harness/bin/chrono-cache"],
+        "caches": ["ci"]
+      }
+    }
+  }
+}

@@ -1,0 +1,54 @@
+# chrono-ci: owned native cache action/v1
+name: "build-ci-driver"
+description: "Build the Omega CI driver using the locked source and validate its Cargo freshness"
+runs:
+  using: composite
+  steps:
+      - name: Prepare registered caches
+        id: chrono_cache_prepare
+        shell: bash
+        run: |
+          'test' '-x' '.chrono-harness/bin/chrono-cache'
+      - name: Plan registered caches
+        id: chrono_cache_plan
+        shell: bash
+        run: |
+          '.chrono-harness/bin/chrono-cache' plan --host-root . --config '.chrono-harness/ci/ordinary-cargo-cache.json' --consumer 'ordinary-check' --plan-output '.chrono-harness/state/cache/ordinary-check/plan.json' --github-output "$GITHUB_OUTPUT"
+      - name: Restore registered cache ci
+        id: cache_0_restore
+        continue-on-error: true
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          key: ${{ steps.chrono_cache_plan.outputs.cache_0_key }}
+          path: ${{ steps.chrono_cache_plan.outputs.cache_0_paths }}
+          restore-keys: ${{ steps.chrono_cache_plan.outputs.cache_0_restore }}
+          fail-on-cache-miss: false
+      - name: Recover failed cache restores
+        if: ${{ steps.chrono_cache_plan.outputs.cache_recovery == 'discard-failed-host-restores' }}
+        shell: bash
+        env:
+          CHRONO_CACHE_RESTORE_STEPS: ${{ toJSON(steps) }}
+        run: |
+          '.chrono-harness/bin/chrono-cache' recover --host-root . --config '.chrono-harness/ci/ordinary-cargo-cache.json' --plan '.chrono-harness/state/cache/ordinary-check/plan.json' --steps-env CHRONO_CACHE_RESTORE_STEPS
+      - name: Run registered native command
+        id: chrono_cache_work
+        shell: bash
+        run: |
+          'cargo' 'build' '--locked' '--manifest-path' 'tools/ci/Cargo.toml'
+      - name: Seal producer cache contents
+        id: chrono_cache_seal
+        if: ${{ github.event_name == 'push' && github.ref_protected == true && github.repository_id == '1475396720' && github.ref == 'refs/heads/dev' && always() && !cancelled() && steps.chrono_cache_plan.outputs.cache_content_verification == 'producer-manifest/v1' }}
+        shell: bash
+        env:
+          CHRONO_CACHE_PRODUCER_STEPS: ${{ toJSON(steps) }}
+        run: |
+          if [ "$GITHUB_REF" != 'refs/heads/dev' ]; then exit 0; fi
+          '.chrono-harness/bin/chrono-cache' seal --host-root . --config '.chrono-harness/ci/ordinary-cargo-cache.json' --plan '.chrono-harness/state/cache/ordinary-check/plan.json' --steps-env CHRONO_CACHE_PRODUCER_STEPS --work 'chrono_cache_work' --github-output "$GITHUB_OUTPUT"
+      - name: Save registered cache ci
+        id: cache_0_save
+        if: ${{ github.event_name == 'push' && github.ref_protected == true && github.repository_id == '1475396720' && github.ref == 'refs/heads/dev' && always() && !cancelled() && steps.chrono_cache_plan.outcome == 'success' && steps.chrono_cache_work.outcome == 'success' && steps.cache_0_restore.outputs.cache-matched-key != steps.chrono_cache_plan.outputs.cache_0_key && steps.chrono_cache_seal.outcome == 'success' && steps.chrono_cache_seal.outputs.cache_0_sealed == 'true' }}
+        continue-on-error: true
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          key: ${{ steps.chrono_cache_plan.outputs.cache_0_key }}
+          path: ${{ steps.chrono_cache_plan.outputs.cache_0_paths }}
