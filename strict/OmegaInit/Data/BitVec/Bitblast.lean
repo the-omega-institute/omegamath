@@ -560,6 +560,69 @@ port_proof BitVec.umulOverflow_eq by_constructive_rules keeping_private_names wi
 port_proof BitVec.ushiftRight'_or_of_and_eq_zero by_constructive_rules keeping_private_names with_pinned_visibility
 port_proof BitVec.zero_append_add_append_zero by_constructive_rules keeping_private_names with_pinned_visibility
 
+port_proof BitVec.shiftLeftRec_eq by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof BitVec.shiftLeft_eq_shiftLeftRec by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof BitVec.ushiftRightRec_eq by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof BitVec.shiftRight_eq_ushiftRightRec by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof BitVec.sshiftRight'_or_of_and_eq_zero by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof BitVec.sshiftRightRec_eq by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof BitVec.sshiftRight_eq_sshiftRightRec by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof BitVec.resRec_of_clz_le from OmegaChecks.InitPort.Alternatives.Word.BitblastOverflow by_constructive_rules keeping_private_names
+port_alternative_proof BitVec.fastUmulOverflow from OmegaChecks.InitPort.Alternatives.Word.BitblastOverflow by_constructive_rules keeping_private_names
+
+private theorem udivIntMinOfMsbFalse {w : Nat} {x : Omega.BitVec w}
+    (h : Eq x.msb Bool.false) : Eq (Omega.HDiv.hDiv x (Omega.BitVec.intMin w)) (Omega.BitVec.ofNat w 0) := by
+  cases w with
+  | zero => exact Omega.BitVec.of_length_zero
+  | succ w =>
+    apply Omega.BitVec.udiv_eq_zero_iff_eq_zero_or_lt.mpr
+    apply Omega.Or.inr
+    apply Omega.BitVec.lt_def.mpr
+    rw [Omega.BitVec.toNat_intMin_of_pos (Nat.zero_lt_succ w)]
+    exact Omega.BitVec.toNat_lt_of_msb_false h
+
+port_proof BitVec.udiv_intMin_of_msb_false using udivIntMinOfMsbFalse
+
+private theorem intMinUdivEqIntMinIff {w : Nat} (x : Omega.BitVec w) :
+    Omega.Iff (Eq (Omega.HDiv.hDiv (Omega.BitVec.intMin w) x) (Omega.BitVec.intMin w))
+      (Eq x (Omega.BitVec.ofNat w 1)) := by
+  cases w with
+  | zero =>
+    exact Omega.Iff.intro
+      (fun _ => (Omega.BitVec.of_length_zero (x := x)).trans Omega.BitVec.of_length_zero.symm)
+      (fun _ => Omega.BitVec.of_length_zero.trans Omega.BitVec.of_length_zero.symm)
+  | succ w =>
+    refine Omega.Iff.intro ?forward ?backward
+    case forward =>
+      intro h
+      have bit := congrArg Omega.BitVec.msb h
+      rw [Omega.BitVec.msb_udiv, Omega.BitVec.msb_intMin] at bit
+      have pos := Omega.decide_eq_true (Nat.zero_lt_succ w)
+      rw [pos, Omega.Bool.true_and] at bit
+      exact Omega.beq_iff_eq.mp bit
+    case backward =>
+      intro h
+      rw [h, Omega.BitVec.udiv_one]
+
+port_proof BitVec.intMin_udiv_eq_intMin_iff using intMinUdivEqIntMinIff
+port_alternative_proof BitVec.sdiv_ne_intMin_of_ne_intMin from OmegaChecks.InitPort.Alternatives.Word.Bitblast by_constructive_rules keeping_private_names
+port_alternative_proof BitVec.msb_sdiv_eq_decide from OmegaChecks.InitPort.Alternatives.Word.BitblastOverflow by_constructive_rules keeping_private_names
+
+port_alternative_proof BitVec.setWidth_setWidth_succ_eq_setWidth_setWidth_add_twoPow from OmegaChecks.InitPort.Alternatives.Word.Bitblast by_constructive_rules keeping_private_names
+port_alternative_proof BitVec.mulRec_eq_mul_signExtend_setWidth from OmegaChecks.InitPort.Alternatives.Word.Bitblast by_constructive_rules keeping_private_names
+port_alternative_proof BitVec.getLsbD_mul from OmegaChecks.InitPort.Alternatives.Word.Bitblast by_constructive_rules keeping_private_names
+port_proof BitVec.mul_eq_mulRec by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof BitVec.getElem_mul from OmegaChecks.InitPort.Alternatives.Word.Bitblast by_constructive_rules keeping_private_names
+port_alternative_proof BitVec.getMsbD_mul from OmegaChecks.InitPort.Alternatives.Word.Bitblast by_constructive_rules keeping_private_names
+
+port_proof BitVec.uaddOverflow_eq by_constructive_rules keeping_private_names with_pinned_visibility
+port_finite_proof BitVec.saddOverflow_eq from OmegaChecks.InitPort.Alternatives.Word.BitblastOverflow with_pinned_visibility
+port_proof BitVec.smulOverflow_eq by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_finite_proof BitVec.sdivOverflow_eq._proof_1_1
+port_private_finite_proof BitVec.sdivOverflow_eq._proof_1_3
+port_private_finite_proof BitVec.sdivOverflow_eq._proof_1_5
+port_proof BitVec.sdivOverflow_eq by_constructive_rules keeping_private_names with_pinned_visibility
+
 port_direct_simp_rules
 
 port_defeq_tags

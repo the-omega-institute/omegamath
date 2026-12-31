@@ -12,6 +12,9 @@ public import OmegaInit.Data.List.Basic
 import OmegaInit.Data.List.Lemmas
 import OmegaInit.Data.Option.Lemmas
 import OmegaInit.Data.Order.Lemmas
+import OmegaInit.Data.List.Pairwise
+import OmegaInit.Data.List.Sublist
+import OmegaInit.Data.Subtype.Basic
 import OmegaInit.PropLemmas
 
 port_proof List.min?_eq_some_min by_constructive_rules
@@ -129,6 +132,17 @@ port_proof List.min_cons_cons_nil by_constructive_rules keeping_private_names wi
 port_alternative_proof List.min_eq_iff from OmegaChecks.InitPort.Alternatives.SequenceExtrema by_constructive_rules keeping_private_names
 port_proof List.min_mem by_constructive_rules keeping_private_names with_pinned_visibility
 port_alternative_proof List.min_replicate from OmegaChecks.InitPort.Alternatives.SequenceExtrema by_constructive_rules keeping_private_names
+
+port_proof List.max?_eq_head? by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof List.min?_eq_head? by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof List.max_eq_head by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof List.min_eq_head by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration List.max?_attach by_constructive_rules keeping_private_names
+port_private_declaration List.min?_attach by_constructive_rules keeping_private_names
+port_proof List.max?_eq_max?_attach by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof List.min?_eq_min?_attach by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof List.max?_eq_some_iff_subtype by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof List.min?_eq_some_iff_subtype by_constructive_rules keeping_private_names with_pinned_visibility
 
 port_direct_simp_rules
 

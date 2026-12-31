@@ -18,6 +18,9 @@ end Omega.Bool
 namespace Omega.Fin
 export _root_.Fin (instLawfulEqOrd instOrientedOrd instTransOrd)
 end Omega.Fin
+namespace Omega.Int
+export _root_.Int (instLawfulEqOrd instTransOrd)
+end Omega.Int
 namespace Omega.List
 export _root_.List (instLawfulBEqCmpCompareLex instLawfulBEqOrd instLawfulEqCmpCompareLex instLawfulEqOrd instOrientedCmpCompareLex instOrientedOrd instReflCmpCompareLex instReflOrd instTransCmpCompareLex instTransOrd)
 end Omega.List
