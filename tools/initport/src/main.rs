@@ -18,6 +18,7 @@ mod command;
 #[cfg(not(verus_keep_ghost))]
 use command::{Call, helper, lake};
 mod build;
+mod cache;
 mod consumers;
 mod coverage;
 mod native;
@@ -97,6 +98,38 @@ enum Operation {
         require_complete: bool,
         #[arg(short = 'j', default_value = "4")]
         jobs: std::num::NonZeroUsize,
+        /// Stage the verified scoped Lean view with this lean-build-cache publisher.
+        #[arg(long, requires = "stage_generated")]
+        cache_publisher: Option<PathBuf>,
+        /// Write an exact compiled view for later restoration by a trusted reader.
+        #[arg(long, requires = "cache_publisher", conflicts_with_all = ["seed", "require_complete"])]
+        stage_generated: Option<PathBuf>,
+    },
+    /// Restore a verified scoped Lean consumer view using the prepared strict seed.
+    RestoreGenerated {
+        output: PathBuf,
+        #[arg(required = true)]
+        modules: Vec<String>,
+        #[arg(long)]
+        publisher: PathBuf,
+        #[arg(long)]
+        bundle: PathBuf,
+        #[arg(long)]
+        trusted_receipt_sha256: String,
+        #[arg(long)]
+        isolated_only: bool,
+        #[arg(long)]
+        exclude: Vec<String>,
+    },
+    #[command(hide = true)]
+    ValidateGenerated {
+        #[arg(long = "root", required = true)]
+        modules: Vec<String>,
+        #[arg(long)]
+        isolated_only: bool,
+        #[arg(long)]
+        exclude: Vec<String>,
+        product: PathBuf,
     },
     /// Regenerate the inventory and public type evidence of a generated product.
     Report {
@@ -137,10 +170,20 @@ fn staged(output: &Path, generate: impl FnOnce(&Path, &Path) -> Result<()>) -> R
 }
 
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary d97562401b47d0a42fca3ee3de31679264a85b31dca0e6b16e11595cd1f481e3 Parse command-line options, validate filesystem inputs and coordinate publication
+// verus-boundary c9234fa9ceb02676361272530031c11318080147257782094979939167f4fd54 Parse command-line options, validate filesystem inputs and coordinate publication
 fn main() -> Result<()> {
     match Cli::parse().operation {
         Operation::PrintEnv0 => omega_audit::print_env0(),
+        Operation::RestoreGenerated {
+            output, modules, publisher, bundle, trusted_receipt_sha256, isolated_only, exclude,
+        } => cache::restore(
+            &publisher, &bundle, &trusted_receipt_sha256, &output,
+            &cache::Scope { roots: &modules, exclude: &exclude, isolated: isolated_only },
+        ),
+        Operation::ValidateGenerated { modules, isolated_only, exclude, product } =>
+            cache::validate(&product, &cache::Scope {
+                roots: &modules, exclude: &exclude, isolated: isolated_only,
+            }),
         Operation::Report {
             product,
             require_complete,
@@ -167,6 +210,8 @@ fn main() -> Result<()> {
             exclude,
             require_complete,
             jobs,
+            cache_publisher,
+            stage_generated,
         } => {
             let full = modules.is_empty();
             ensure!(
@@ -179,6 +224,10 @@ fn main() -> Result<()> {
                     .all(|n| n == "Init" || n.starts_with("Init.")),
                 "module roots must belong to Init"
             );
+            let requested_cache = cache_publisher.as_deref().zip(stage_generated.as_deref());
+            if requested_cache.is_some() {
+                (cache::Scope { roots: &modules, exclude: &exclude, isolated: isolated_only }).check()?;
+            }
             staged(&output, |stage, product| {
                 if seed.is_none() {
                     lake(true)
@@ -199,6 +248,12 @@ fn main() -> Result<()> {
                     seed.is_none().then(|| Path::new("strict")),
                     Path::new(DEFAULT_SEED),
                 )?;
+                let identity = requested_cache
+                    .map(|_| cache::identity(
+                        &cache::Scope { roots: &modules, exclude: &exclude, isolated: isolated_only },
+                        stage,
+                    ))
+                    .transpose()?;
                 let roots = if full { build::all_modules()? } else { modules };
                 let exclude_empty = exclude.is_empty();
                 build::generate(stage, product, &roots, exclude)?;
@@ -208,40 +263,21 @@ fn main() -> Result<()> {
                     build::downstream(product, product, jobs.get(), "omegamath-audit.txt")?;
                     reported = true;
                 }
-                let mut hosted = false;
-                let inventory = build::inventory(product)?;
-                build::clients(
+                let hosted = build::check_views(
                     stage,
-                    &product.join("lib"),
-                    &here("consumers"),
-                    &inventory,
-                    false,
+                    product,
+                    &if full { "OmegaMath".to_string() } else { format!("Omega{}", roots[0]) },
+                    isolated_only,
+                    exclude_empty,
                     seed.is_none(),
                 )?;
-                if !isolated_only {
-                    build::hosted(
-                        product,
-                        if full {
-                            "OmegaMath".to_string()
-                        } else {
-                            format!("Omega{}", roots[0])
-                        },
-                        exclude_empty,
-                    )?;
-                    build::clients(
-                        stage,
-                        &product.join("hosted"),
-                        &here("consumers"),
-                        &inventory,
-                        true,
-                        seed.is_none(),
-                    )?;
-                    hosted = true;
-                }
                 ensure!(
                     publish(full, reported, isolated_only, hosted),
                     "incomplete product"
                 );
+                if let Some(((publisher, bundle), identity)) = requested_cache.zip(identity) {
+                    cache::stage(publisher, bundle, stage, product, &identity)?;
+                }
                 Ok(())
             })
         }

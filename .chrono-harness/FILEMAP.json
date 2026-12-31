@@ -43471,6 +43471,27 @@
       }
     },
     {
+      "path": "tools/initport/src/cache.rs",
+      "owner": "initport",
+      "surface": "product",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "test-execution",
+          "to": "test:initport-tests"
+        }
+      ],
+      "verification": {
+        "role": "program",
+        "roots": [
+          {
+            "path": "tools/initport/src/main.rs",
+            "operation": "verify.initport"
+          }
+        ]
+      }
+    },
+    {
       "path": "tools/initport/src/command.rs",
       "owner": "initport",
       "surface": "product",
