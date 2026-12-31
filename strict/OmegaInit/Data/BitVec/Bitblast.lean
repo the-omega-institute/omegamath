@@ -8,6 +8,7 @@ prelude
 public import OmegaInit.Data.BitVec.Lemmas
 public import OmegaInit.Data.BitVec.Folds
 import all OmegaInit.Data.BitVec.Lemmas
+import OmegaInit.Data.BitVec.Decidable
 
 port_alternative_proof BitVec.toInt_eq_neg_toNat_neg_of_msb_true from OmegaChecks.InitPort.Alternatives.Word.BitVec by_constructive_rules
 port_alternative_proof BitVec.toInt_sdiv from OmegaChecks.InitPort.Alternatives.Word.BitVec by_constructive_rules
@@ -374,6 +375,23 @@ port_alternative_proof BitVec.getElem_sdiv from OmegaChecks.InitPort.Alternative
 port_proof BitVec.mulRec.eq_def by_constructive_rules keeping_private_names with_pinned_visibility
 port_private_declaration BitVec.addRecAux_extractAndExtend_eq_cpopNatRec._simp_1_2 by_constructive_rules keeping_private_names
 port_private_declaration BitVec.ssubOverflow_eq._simp_1_2 by_constructive_rules keeping_private_names
+
+open Omega in
+port_private_declaration BitVec.ssubOverflow_eq._proof_1_4 using
+  fun _ _ _ below above notEquivalent =>
+    notEquivalent ⟨
+      fun overflow => overflow.elim
+        (fun high =>
+          let h := above.mp high
+          Or.inl ⟨⟨h.left, h.right.left⟩, h.right.right⟩)
+        (fun low =>
+          let h := below.mp low
+          Or.inr ⟨⟨h.left, h.right.left⟩, h.right.right⟩),
+      fun signs => signs.elim
+        (fun high => Or.inl (above.mpr ⟨high.left.left, high.left.right, high.right⟩))
+        (fun low => Or.inr (below.mpr ⟨low.left.left, low.left.right, low.right⟩))⟩
+port_proof BitVec.ssubOverflow_eq by_constructive_rules keeping_private_names with_pinned_visibility
+
 port_proof BitVec.not_add_eq_not_neg by_constructive_rules keeping_private_names with_pinned_visibility
 port_proof BitVec.not_sub_eq_not_add by_constructive_rules keeping_private_names with_pinned_visibility
 port_alternative_proof BitVec.getLsbD_sdiv from OmegaChecks.InitPort.Alternatives.Word.Bitblast by_constructive_rules
@@ -622,6 +640,9 @@ port_private_finite_proof BitVec.sdivOverflow_eq._proof_1_1
 port_private_finite_proof BitVec.sdivOverflow_eq._proof_1_3
 port_private_finite_proof BitVec.sdivOverflow_eq._proof_1_5
 port_proof BitVec.sdivOverflow_eq by_constructive_rules keeping_private_names with_pinned_visibility
+
+port_proof BitVec.sdiv_intMin by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof BitVec.neg_sdiv_neg by_constructive_rules keeping_private_names with_pinned_visibility
 
 port_direct_simp_rules
 
