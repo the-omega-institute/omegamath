@@ -301,15 +301,15 @@ private def mod3 : CommRingOps Residue Eq where
 private theorem table : mod3.Laws :=
   CommRingOps.Laws.intro (fun _ => rfl) Eq.symm Eq.trans (Eq.map₂ mod3.add) (Eq.map₂ mod3.mul)
     (congrArg mod3.neg)
-    (by intro a b; cases a <;> cases b <;> rfl)
-    (by intro a b c; cases a <;> cases b <;> cases c <;> rfl)
-    (by intro a; cases a <;> rfl)
-    (by intro a; cases a <;> rfl)
-    (by intro a b; cases a <;> cases b <;> rfl)
-    (by intro a b c; cases a <;> cases b <;> cases c <;> rfl)
-    (by intro a; cases a <;> rfl)
-    (by intro a; cases a <;> rfl)
-    (by intro a b c; cases a <;> cases b <;> cases c <;> rfl)
+    (by intro a b; cases a <;> cases b <;> exact Omega.rfl)
+    (by intro a b c; cases a <;> cases b <;> cases c <;> exact Omega.rfl)
+    (by intro a; cases a <;> exact Omega.rfl)
+    (by intro a; cases a <;> exact Omega.rfl)
+    (by intro a b; cases a <;> cases b <;> exact Omega.rfl)
+    (by intro a b c; cases a <;> cases b <;> cases c <;> exact Omega.rfl)
+    (by intro a; cases a <;> exact Omega.rfl)
+    (by intro a; cases a <;> exact Omega.rfl)
+    (by intro a b c; cases a <;> cases b <;> cases c <;> exact Omega.rfl)
 
 private def digit : Nat → Residue :=
   Nat.rec (motive := fun _ => Residue) .zero (fun _ a => mod3.add a .pos)
@@ -347,7 +347,7 @@ private theorem reduce_sub (m n : Nat) :
     (fun i ih j => Nat.rec (motive := P i.succ) (base i.succ)
       (fun k _ =>
         have cancel : ∀ a b, Eq (mod3.sub a b) (mod3.sub (mod3.add a .pos) (mod3.add b .pos)) :=
-          by intro a b; cases a <;> cases b <;> rfl
+          by intro a b; cases a <;> cases b <;> exact Omega.rfl
         (congrArg reduce (Eq.map₂ pack (Nat.succ_sub_succ_eq_sub i k)
           (Nat.succ_sub_succ_eq_sub k i))).trans ((ih k).trans (cancel _ _))) j) m n
 
@@ -396,7 +396,7 @@ private theorem reduce_mirror (a : Basis Nat.zero.succ.succ) :
   let P := fun i j k : Bool =>
     let b := cons i (cons j (n := Nat.zero) k)
     Eq (reduce (mirror intRing b)) (mirror mod3 b)
-  have all : ∀ i j k, P i j k := by intro i j k; cases i <;> cases j <;> cases k <;> rfl
+  have all : ∀ i j k, P i j k := by intro i j k; cases i <;> cases j <;> cases k <;> exact Omega.rfl
   all (head a) (head (tail a)) (tail (tail a))
 
 theorem int_entangled :
