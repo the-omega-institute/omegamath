@@ -1,3 +1,4 @@
+// Compatible Cargo source-change measurement fixture.
 #[cfg(not(verus_keep_ghost))]
 use vstd::prelude::verus;
 #[cfg(verus_keep_ghost)]
