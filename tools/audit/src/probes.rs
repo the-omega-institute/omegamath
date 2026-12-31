@@ -743,21 +743,141 @@ pub fn generated(env: &Environment) -> Result<()> {
 }
 
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary dd55437b21f90c679520a363dda9c0af893e8d2be8bb77400c06009874f19b23 Invoke the current InitPort builder for a sorted set of official roots.
+// verus-boundary 0e7ee157fde26fe68d4229407cecf95c72e29e2988f500e78df0a9726f68585d Invoke the current InitPort builder for a sorted set of official roots.
 pub fn generate(port: &Path, roots: Set) -> Result<()> {
-    let mut cmd = args![
-        "cargo",
-        "run",
-        "--locked",
-        "--manifest-path",
-        "tools/initport/Cargo.toml",
-        "--",
-        "build",
-        port
-    ];
+    let mut cmd = initport();
+    cmd.extend(args!["build", port]);
     cmd.extend(roots);
     run(&cmd, None)
 }
+
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary f2dedff59742f7ddb95f25cf3dab268b5cdee549a47b443e7121739007771d87 Invoke the registered InitPort Cargo binary with its locked dependencies.
+fn initport() -> Names {
+    args!["cargo", "run", "--locked", "--manifest-path", "tools/initport/Cargo.toml", "--"]
+}
+
+#[cfg(not(verus_keep_ghost))]
+#[derive(serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+struct GeneratedProduct {
+    bundle: PathBuf,
+    source: String,
+    receipt_sha256: String,
+}
+
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary 03ed6ead29268e86be23b95ddc266a6089f79a3c174075d09188590561858355 Resolve an authorized product for the independently keyed scoped Lean view and invoke its protected admission.
+fn restore_scoped(
+    reader: &Path, publisher: &Path, port: &Path, roots: &Set,
+) -> Result<bool> {
+    let scratch = tempfile::tempdir_in(port.parent().context("missing generated product parent")?)?;
+    let mut request = initport();
+    request.push("generated-request".into());
+    request.extend(roots.iter().cloned());
+    let requested: serde_json::Value = serde_json::from_str(&output(&request, None, None)?)?;
+    let key = requested["input_sha256"].as_str().context("missing generated input digest")?;
+    let fetch = argv![reader, "fetch-compiler-product", "initport", key, scratch.path()];
+    let Some(product) = serde_json::from_str::<Option<GeneratedProduct>>(&output(&fetch, None, None)?)? else {
+        return Ok(false);
+    };
+    let mut restore = initport();
+    restore.extend(args![
+        "restore-generated", port, "--publisher", publisher, "--bundle", &product.bundle,
+        "--producer-source", &product.source, "--trusted-receipt-sha256", &product.receipt_sha256
+    ]);
+    restore.extend(roots.iter().cloned());
+    run(&restore, None)?;
+    Ok(true)
+}
+
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary 4333a6654af3559a980a62b784f13704c87024b6f47cbd6d8e6d91d1b5200368 Attempt verified reuse on the scoped ordinary consumer and always preserve the normal Build miss path.
+pub fn generate_scoped(port: &Path, roots: Set) -> Result<()> {
+    let Some(publisher) = std::env::var_os("OMEGA_COMPILER_PRODUCT_PUBLISHER").map(PathBuf::from) else {
+        return generate(port, roots);
+    };
+    if let Some(reader) = std::env::var_os("OMEGA_COMPILER_PRODUCT_READER").map(PathBuf::from) {
+        match restore_scoped(&reader, &publisher, port, &roots) {
+            Ok(true) => return Ok(()),
+            Ok(false) => eprintln!("InitPort: no admitted product for the current scoped inputs"),
+            Err(error) => eprintln!("InitPort cache restore unavailable: {error:#}"),
+        }
+    }
+    let Some(spool) = std::env::var_os("OMEGA_COMPILER_PRODUCT_SPOOL").map(PathBuf::from) else {
+        return generate(port, roots);
+    };
+    if let Err(error) = fs::create_dir_all(&spool) {
+        eprintln!("InitPort cache spool unavailable: {error}");
+        return generate(port, roots);
+    }
+    let mut build = initport();
+    build.extend(args![
+        "build", port, "--cache-publisher", publisher, "--stage-generated", spool.join("initport")
+    ]);
+    build.extend(roots);
+    run(&build, None)
+}
+
+#[cfg(test)]
+#[test]
+fn scoped_generated_lookup_replays_only_the_authorized_product() -> Result<()> {
+    use std::os::unix::process::ExitStatusExt;
+    use std::process::{ExitStatus, Output};
+
+    let directory = tempfile::tempdir()?;
+    let port = directory.path().join("port");
+    let roots = Set::from(["Init.Prelude".to_owned()]);
+    for hit in [false, true] {
+        let mut steps = 0;
+        process::MOCK.with(|mock| {
+            mock.replace(Some(Box::new(move |command, input| -> Result<Output> {
+                assert!(input.is_none());
+                let args: Vec<_> = command.get_args().map(|value| value.to_string_lossy()).collect();
+                let result = match steps {
+                    0 => {
+                        assert_eq!(command.get_program(), "cargo");
+                        assert_eq!(&args[5..], ["generated-request", "Init.Prelude"]);
+                        r#"{"input_sha256":"effective-key"}"#
+                    }
+                    1 => {
+                        assert_eq!(command.get_program(), "/approved-reader");
+                        assert_eq!(&args[..3], ["fetch-compiler-product", "initport", "effective-key"]);
+                        if hit {
+                            r#"{"bundle":"/authorized/bundle","source":"producer-sha","receipt_sha256":"trusted-digest"}"#
+                        } else {
+                            "null"
+                        }
+                    }
+                    2 if hit => {
+                        assert_eq!(command.get_program(), "cargo");
+                        assert_eq!(args[5], "restore-generated");
+                        assert_eq!(&args[7..], [
+                            "--publisher", "/approved-publisher", "--bundle", "/authorized/bundle",
+                            "--producer-source", "producer-sha", "--trusted-receipt-sha256", "trusted-digest",
+                            "Init.Prelude",
+                        ]);
+                        ""
+                    }
+                    _ => panic!("unexpected InitPort cache operation"),
+                };
+                steps += 1;
+                Ok(Output {
+                    status: ExitStatus::from_raw(0),
+                    stdout: result.as_bytes().to_vec(),
+                    stderr: Vec::new(),
+                })
+            })));
+        });
+        assert_eq!(
+            restore_scoped(Path::new("/approved-reader"), Path::new("/approved-publisher"), &port, &roots)?,
+            hit
+        );
+        process::MOCK.with(|mock| { mock.replace(None); });
+    }
+    Ok(())
+}
+
 #[cfg(not(verus_keep_ghost))]
 // verus-boundary 2b23bdf0f21a771c922fbcd1e404020de6f9c7bcc585577a879fbeae544e9592 Guard clean source edits and compare resulting artifact modification times.
 pub fn incremental(ctx: &ContextData) -> Result<()> {

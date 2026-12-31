@@ -116,10 +116,18 @@ enum Operation {
         bundle: PathBuf,
         #[arg(long)]
         trusted_receipt_sha256: String,
+        /// Source of the authorized producer supplied by the publication reader.
+        #[arg(long)]
+        producer_source: Option<String>,
         #[arg(long)]
         isolated_only: bool,
         #[arg(long)]
         exclude: Vec<String>,
+    },
+    #[command(hide = true)]
+    GeneratedRequest {
+        #[arg(required = true)]
+        modules: Vec<String>,
     },
     #[command(hide = true)]
     ValidateGenerated {
@@ -147,8 +155,8 @@ enum Operation {
 }
 
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary 63e7ad19dba307f85a82a6dc652e8c8efe7323b896dc49a6730319289118c06b Create private staging directories and publish checked output by filesystem rename
-fn staged(output: &Path, generate: impl FnOnce(&Path, &Path) -> Result<()>) -> Result<()> {
+// verus-boundary 8ee40c039c74684086f994d2f6a8baf27d0e588d9650189039a8ede5f80cd29f Create private staging directories and publish checked output by filesystem rename
+fn staged<T>(output: &Path, generate: impl FnOnce(&Path, &Path) -> Result<T>) -> Result<T> {
     let target = std::path::absolute(output)?;
     ensure!(
         !target.try_exists()?,
@@ -160,24 +168,35 @@ fn staged(output: &Path, generate: impl FnOnce(&Path, &Path) -> Result<()>) -> R
     let temp = Builder::new().prefix(".init-port-").tempdir_in(parent)?;
     let product = temp.path().join("product");
     fs::create_dir(&product)?;
-    generate(temp.path(), &product)?;
+    let result = generate(temp.path(), &product)?;
     ensure!(
         !target.try_exists()?,
         "output directory appeared during generation"
     );
     fs::rename(&product, &target)?;
-    Ok(())
+    Ok(result)
 }
 
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary c9234fa9ceb02676361272530031c11318080147257782094979939167f4fd54 Parse command-line options, validate filesystem inputs and coordinate publication
+// verus-boundary bce883f6cba75240105b24590faff56915919755205f37aa7ea0e16d39a79239 Select the registered strict Lake configuration and request its foundation library.
+fn strict_seed() -> Result<Call> {
+    let mut build = lake(true);
+    build.arg("-f").arg(omega_audit::isolated()?).args(["build", "OmegaInit"]);
+    Ok(build)
+}
+
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary e2dda7e8aace44b076b3876009cc6e6b6b7598c4aabf11d3050d2d0da31eec22 Parse command-line options, validate filesystem inputs and coordinate publication
 fn main() -> Result<()> {
     match Cli::parse().operation {
         Operation::PrintEnv0 => omega_audit::print_env0(),
+        Operation::GeneratedRequest { modules } => cache::request(&cache::Scope {
+            roots: &modules, exclude: &[], isolated: false,
+        }),
         Operation::RestoreGenerated {
-            output, modules, publisher, bundle, trusted_receipt_sha256, isolated_only, exclude,
+            output, modules, publisher, bundle, trusted_receipt_sha256, producer_source, isolated_only, exclude,
         } => cache::restore(
-            &publisher, &bundle, &trusted_receipt_sha256, &output,
+            &publisher, &bundle, &trusted_receipt_sha256, producer_source.as_deref(), &output,
             &cache::Scope { roots: &modules, exclude: &exclude, isolated: isolated_only },
         ),
         Operation::ValidateGenerated { modules, isolated_only, exclude, product } =>
@@ -228,13 +247,9 @@ fn main() -> Result<()> {
             if requested_cache.is_some() {
                 (cache::Scope { roots: &modules, exclude: &exclude, isolated: isolated_only }).check()?;
             }
-            staged(&output, |stage, product| {
+            let identity = staged(&output, |stage, product| {
                 if seed.is_none() {
-                    lake(true)
-                        .arg("-f")
-                        .arg(omega_audit::isolated()?)
-                        .args(["build", "OmegaInit"])
-                        .run()?;
+                    strict_seed()?.run()?;
                 }
                 let installed = seed.as_deref().unwrap_or(Path::new(DEFAULT_SEED));
                 ensure!(
@@ -248,12 +263,12 @@ fn main() -> Result<()> {
                     seed.is_none().then(|| Path::new("strict")),
                     Path::new(DEFAULT_SEED),
                 )?;
-                let identity = requested_cache
-                    .map(|_| cache::identity(
+                let identity = requested_cache.and_then(|_| {
+                    cache::identity(
                         &cache::Scope { roots: &modules, exclude: &exclude, isolated: isolated_only },
                         stage,
-                    ))
-                    .transpose()?;
+                    ).map_err(|error| eprintln!("InitPort cache identity unavailable: {error:#}")).ok()
+                });
                 let roots = if full { build::all_modules()? } else { modules };
                 let exclude_empty = exclude.is_empty();
                 build::generate(stage, product, &roots, exclude)?;
@@ -275,11 +290,20 @@ fn main() -> Result<()> {
                     publish(full, reported, isolated_only, hosted),
                     "incomplete product"
                 );
-                if let Some(((publisher, bundle), identity)) = requested_cache.zip(identity) {
-                    cache::stage(publisher, bundle, stage, product, &identity)?;
+                Ok(identity)
+            })?;
+            if let Some(((publisher, bundle), identity)) = requested_cache.zip(identity) {
+                let publish_bundle = || -> Result<()> {
+                    let output = std::path::absolute(&output)?;
+                    let parent = output.parent().context("missing generated output parent")?;
+                    let scratch = Builder::new().prefix(".init-cache-copy-").tempdir_in(parent)?;
+                    cache::stage(publisher, bundle, scratch.path(), &output, &identity)
+                };
+                if let Err(error) = publish_bundle() {
+                    eprintln!("InitPort product built; cache stage unavailable: {error:#}");
                 }
-                Ok(())
-            })
+            }
+            Ok(())
         }
     }
 }

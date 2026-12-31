@@ -17,7 +17,26 @@ fn receipt_matches(schema: bool, source: bool, input: bool) -> bool {
 }
 
 #[cfg(not(verus_keep_ghost))]
-const SCHEMA: &str = "omega-initport-lean/v1";
+const SCHEMA: &str = "omega-initport-lean/v2";
+#[cfg(not(verus_keep_ghost))]
+const DECLARED_INPUTS: &[&str] = &[
+    "lean-toolchain",
+    "lakefile.toml",
+    "lake-manifest.json",
+    "checks/mathlib/lean-toolchain",
+    "checks/mathlib/lakefile.toml",
+    "checks/mathlib/lake-manifest.json",
+    "tools/audit/Cargo.toml",
+    "tools/audit/Cargo.lock",
+    "tools/audit/src",
+    "tools/initport/Cargo.toml",
+    "tools/initport/Cargo.lock",
+    "tools/initport/src",
+    "src/OmegaChecks",
+    "strict/OmegaChecks/InitPort",
+    "strict/OmegaInit",
+    "strict/OmegaInit.lean",
+];
 #[cfg(not(verus_keep_ghost))]
 const METADATA: [&str; 3] = [
     "interface-rejections.jsonl",
@@ -108,12 +127,13 @@ fn regular_files(root: &Path) -> Result<Vec<PathBuf>> {
 }
 
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary d15d21238a3ac011f2f5adb524d8adb807741400198d4deb0612426253581874 Frame scoped selection and hash the exact selected strict seed and native seed bytes.
+// verus-boundary 5c9e7a6f7854eba7ce7593a488c3a0a45d61cb1c435d76930b2647634e74b22c Frame scoped selection and hash the exact selected strict seed and native seed bytes.
 fn input_digest(
     scope: &Scope<'_>,
     stage: &Path,
     lean: &str,
     heartbeats: Option<&str>,
+    tracked: &str,
 ) -> Result<String> {
     let heartbeats = match heartbeats {
         Some(value) if !value.is_empty() && value.bytes().all(|byte| byte.is_ascii_digit()) => {
@@ -134,6 +154,7 @@ fn input_digest(
         scope.isolated,
         lean,
         heartbeats,
+        tracked,
     ]))?);
     for name in ["seed", "seed-native"] {
         let directory = stage.join(name);
@@ -155,11 +176,27 @@ fn input_digest(
 }
 
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary 73574e0f306d8901f91b5c8d798f27f8f9f2c1857b7806d464f10e2645308508 Obtain the same source and effective scoped input from either a producer or a reader.
+// verus-boundary 16c956ef17007968025dc66325e6d754b06ba409e40151f4c546425f95334396 Obtain the same source and effective scoped input from either a producer or a reader.
 pub fn identity(scope: &Scope<'_>, stage: &Path) -> Result<Identity> {
     scope.check()?;
     let source = source()?;
     let lean = cmd!("lean", "--version").checked()?;
+    let tracked = cmd!(
+        "git",
+        "-c",
+        "core.quotePath=true",
+        "ls-tree",
+        "--full-tree",
+        "-r",
+        &source,
+        "--"
+    )
+    .args(DECLARED_INPUTS.iter().copied())
+    .checked()?;
+    ensure!(
+        !tracked.is_empty(),
+        "missing declared generated product inputs"
+    );
     let heartbeats = std::env::var_os("OMEGA_PORT_HEARTBEATS");
     let heartbeats = heartbeats
         .as_deref()
@@ -167,7 +204,7 @@ pub fn identity(scope: &Scope<'_>, stage: &Path) -> Result<Identity> {
         .transpose()?;
     Ok(Identity {
         source,
-        input_sha256: input_digest(scope, stage, lean.trim(), heartbeats)?,
+        input_sha256: input_digest(scope, stage, lean.trim(), heartbeats, &tracked)?,
     })
 }
 
@@ -269,11 +306,12 @@ fn reader_request(bundle: &Path, digest: &str, key: &Identity) -> Result<Value> 
 }
 
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary 61a0717a0cc33d98e0ee68bdeb578ef80eb9ef1158b9747874e6f79ac14fda9d Invoke the cache transport with the locally recomputed request and current binary as private consumer.
+// verus-boundary 189ce8e27a963cd8341b1c2f5688f69019260116ce0e9a7ef96feb65650c5cdd Invoke the cache transport with the locally recomputed request and current binary as private consumer.
 pub fn restore(
     publisher: &Path,
     bundle: &Path,
     digest: &str,
+    producer_source: Option<&str>,
     output: &Path,
     scope: &Scope<'_>,
 ) -> Result<()> {
@@ -294,7 +332,10 @@ pub fn restore(
         "compiled strict OmegaInit seed missing"
     );
     build::snapshot_seed(seed, stage.path(), Some(Path::new("strict")), seed)?;
-    let key = identity(scope, stage.path())?;
+    let mut key = identity(scope, stage.path())?;
+    if let Some(producer_source) = producer_source {
+        key.source = producer_source.to_owned();
+    }
     let request = stage.path().join("generated-product-request.json");
     write_json(&request, reader_request(bundle, digest, &key)?)?;
     let mut invocation = cmd!(
@@ -318,6 +359,22 @@ pub fn restore(
         invocation.arg(format!("--root={root}"));
     }
     invocation.run()
+}
+
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary 8a8d513d6bac705934432986c527188911a6ca68929889fd0346499d28546ae7 Emit the scoped product's independently observed digest to the ordinary audit consumer.
+pub fn request(scope: &Scope<'_>) -> Result<()> {
+    scope.check()?;
+    eprint!("{}", strict_seed()?.checked()?);
+    let scratch = tempfile::tempdir_in(".lake")?;
+    let seed = Path::new(DEFAULT_SEED);
+    build::snapshot_seed(seed, scratch.path(), Some(Path::new("strict")), seed)?;
+    let key = identity(scope, scratch.path())?;
+    println!(
+        "{}",
+        json!({"source": key.source, "input_sha256": key.input_sha256})
+    );
+    Ok(())
 }
 
 #[cfg(not(verus_keep_ghost))]
@@ -388,10 +445,20 @@ mod tests {
         fs::create_dir(&seed)?;
         let part = seed.join("OmegaInit.olean.private");
         fs::write(&part, "seed-a")?;
-        let key = input_digest(&scope, stage.path(), "Lean 4.35", None)?;
+        let key = input_digest(&scope, stage.path(), "Lean 4.35", None, "tracked-a")?;
+        assert_ne!(
+            key,
+            input_digest(&scope, stage.path(), "Lean 4.35", None, "tracked-b")?
+        );
         assert_eq!(
             key,
-            input_digest(&scope, stage.path(), "Lean 4.35", Some("005000"))?
+            input_digest(
+                &scope,
+                stage.path(),
+                "Lean 4.35",
+                Some("005000"),
+                "tracked-a"
+            )?
         );
         let reverse: Vec<_> = roots.iter().rev().cloned().collect();
         let reordered = Scope {
@@ -400,14 +467,17 @@ mod tests {
         };
         assert_ne!(
             key,
-            input_digest(&reordered, stage.path(), "Lean 4.35", None)?
+            input_digest(&reordered, stage.path(), "Lean 4.35", None, "tracked-a")?
         );
         assert_ne!(
             key,
-            input_digest(&scope, stage.path(), "Lean 4.35", Some("9000"))?
+            input_digest(&scope, stage.path(), "Lean 4.35", Some("9000"), "tracked-a")?
         );
         fs::write(&part, "seed-b")?;
-        assert_ne!(key, input_digest(&scope, stage.path(), "Lean 4.35", None)?);
+        assert_ne!(
+            key,
+            input_digest(&scope, stage.path(), "Lean 4.35", None, "tracked-a")?
+        );
         Ok(())
     }
 

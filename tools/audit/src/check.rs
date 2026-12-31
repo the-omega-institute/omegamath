@@ -291,7 +291,7 @@ impl ContextData {
         Ok(Self { env, graph })
     }
 
-    // verus-boundary 5ed43e704df8eff82c0e2f7b03af93bbc43351d7564d094c0e4be150cbc7973a Build strict and official targets and invoke omegaAudit on the observed closure.
+    // verus-boundary db5436a96ac3f948a5c29b5b6d21b15ee14c71308daecea7747a496a6bd870a0 Build strict and official targets and invoke omegaAudit on the observed closure.
     pub fn library(&self, names: &[String]) -> Result<()> {
         let g = &self.graph;
         for n in names {
@@ -322,7 +322,7 @@ impl ContextData {
                 .filter(|d| root(d) == "OmegaInit")
                 .map(|d| d[5..].to_owned())
                 .collect();
-            probes::generate(&port, roots)?;
+            probes::generate_scoped(&port, roots)?;
             for (name, hosted) in generated {
                 let view = port.join(if hosted { "hosted" } else { "lib" });
                 for dep in g[&name].iter().filter(|d| root(d) == "OmegaInit") {
