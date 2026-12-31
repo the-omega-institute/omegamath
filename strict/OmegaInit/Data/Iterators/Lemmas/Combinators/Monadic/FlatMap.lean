@@ -66,7 +66,16 @@ port_private_declaration Std.IterM.toArray_eq_match_step.match_1.eq_3 by_reflexi
 port_private_declaration Std.IterM.toArray_eq_match_step.match_1.splitter by_constructive_rules keeping_private_names exposing_definition
 port_private_declaration Std.IterM.step_flattenAfter using (by
   intro α α₂ β m monad outer inner it₁ it₂
-  cases it₂ <;> exact Omega.Eq.refl _)
+  cases it₂ <;>
+    (delta Omega.Std.IterM.step Omega.Std.IterM.flattenAfter Omega.Std.Iterator.step
+       Omega.Std.Iterators.Types.Flatten.instIterator
+       Omega.Std.Iterators.Types.Flatten.instIterator.match_5
+       Omega.Std.Iterators.Types.Flatten.instIterator.match_1
+       Omega.Std.Iterators.Types.Flatten.instIterator.match_3
+       Omega.Std.IterM.step_flattenAfter.match_5
+       Omega.Std.IterM.step_flattenAfter.match_1
+       Omega.Std.IterM.step_flattenAfter.match_3
+     exact Omega.Eq.refl _))
 
 port_private_finite_proof Std.IterM.toArray_flattenAfter._simp_1_1
 port_private_finite_proof Std.IterM.toArray_flattenAfter._simp_1_3
