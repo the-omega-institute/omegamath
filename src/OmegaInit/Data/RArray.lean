@@ -5,7 +5,7 @@ public import OmegaInit.GetElem
 /-! Namespace aliases to the pinned public interface. -/
 public section
 namespace Omega
-export _root_ (Lean.RArray.branch.elim Lean.RArray.branch.inj Lean.RArray.branch.noConfusion Lean.RArray.brecOn.eq Lean.RArray.brecOn.go Lean.RArray.getImpl.eq_1 Lean.RArray.getImpl.eq_def Lean.RArray.getImpl.match_1 Lean.RArray.leaf.elim Lean.RArray.leaf.inj Lean.RArray.leaf.noConfusion)
+export _root_ (Lean.RArray.branch.elim Lean.RArray.branch.inj Lean.RArray.branch.noConfusion Lean.RArray.brecOn.go Lean.RArray.getImpl.eq_1 Lean.RArray.getImpl.match_1 Lean.RArray.leaf.elim Lean.RArray.leaf.inj Lean.RArray.leaf.noConfusion)
 end Omega
 namespace Omega.Lean
 export _root_.Lean (RArray)

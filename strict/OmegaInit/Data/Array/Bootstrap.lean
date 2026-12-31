@@ -29,9 +29,7 @@ port_proof Array.toList_empty by_reflexivity
 
 port_proof Array.append_eq_append
 port_proof Array.foldlM.loop.eq_def
-port_alternative_proof Array.foldlM_toList.aux from OmegaChecks.InitPort.Alternatives.Array
-port_proof Array.foldlM_toList by_constructive_rules keeping_private_names with_pinned_visibility
-port_proof Array.foldl_toList by_constructive_rules keeping_private_names with_pinned_visibility
+port_alternative_proof Array.foldl_toList from OmegaChecks.InitPort.Alternatives.Array
 port_alternative_proof Array.toList_append from OmegaChecks.InitPort.Alternatives.Array
 
 namespace Omega.Array
@@ -50,7 +48,7 @@ public theorem append_assoc {α : Type u} {xs ys zs : Array α} :
 
 end Omega.Array
 
-port_alternative_proof Array.foldrM_eq_reverse_foldlM_toList.aux from OmegaChecks.InitPort.Alternatives.Array
+port_alternative_proof Array.foldlM_toList from OmegaChecks.InitPort.Alternatives.Array
 port_alternative_proof Array.foldrM_eq_reverse_foldlM_toList from OmegaChecks.InitPort.Alternatives.Array
 
 port_alternative_proof Array.foldrM_toList from OmegaChecks.InitPort.Alternatives.Array
@@ -101,6 +99,8 @@ port_grind_pattern Array.empty_append
 port_grind_pattern Array.append_assoc
 port_grind_pattern Array.toList_appendList
 
-/- The pinned compiler helpers Array.foldlM_toList.aux._unary and
-Array.foldrM_eq_reverse_foldlM_toList.aux._f require function extensionality and
-a proposition-equality rewrite, respectively. -/
+/- The pinned proofs of Array.foldlM_toList.aux and Array.foldlM_toList.aux._unary
+use function extensionality for the indexed fold. Array.foldrM_eq_reverse_foldlM_toList.aux
+and Array.foldrM_eq_reverse_foldlM_toList.aux._f retain a proposition-equality
+rewrite in the recursive branch. The generated
+Array.foldrM_eq_reverse_foldlM_toList._simp_1_6 depends on that auxiliary. -/
