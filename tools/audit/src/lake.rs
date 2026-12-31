@@ -272,22 +272,9 @@ fn hosted_config(mut config: Value, key: &str) -> Result<PathBuf> {
 }
 
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary 40e54a82db38e536b855d0dc47f34675591650137a009b58ea6ea42893e3bcf8 Write the pinned comparison overlay at the path consumed by the audit and the compiler cache.
+// verus-boundary e65ab85cf666ee9b39b3a65e581701c6d7a63f722707a0a1b443abb8482b5027 Write the pinned comparison overlay at the path consumed by the audit and the compiler cache.
 fn reference() -> Result<PathBuf> {
-    reference_at(&path(MATHLIB).join(".lake/build"), None)
-}
-
-#[cfg(not(verus_keep_ghost))]
-// verus-boundary db551ba0147a8babfc38cd3524b9d66f1668cd4b402d9baea52ac99eb829429e Generate the same comparison overlay with the caller-selected private build directory when replaying.
-pub(crate) fn reference_at(build: &Path, file: Option<&Path>) -> Result<PathBuf> {
-    let overlay = overlay(None, build)?;
-    match file {
-        None => save("reference", &overlay),
-        Some(file) => {
-            write_atomic(file, toml::to_string(&overlay)?.as_bytes())?;
-            Ok(file.to_owned())
-        }
-    }
+    save("reference", &overlay(None, &path(MATHLIB).join(".lake/build"))?)
 }
 
 #[cfg(not(verus_keep_ghost))]

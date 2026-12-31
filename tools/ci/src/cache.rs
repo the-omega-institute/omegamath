@@ -35,6 +35,7 @@ pub fn fits(used: u64, size: u64, max_item: u64, total: u64) -> (ok: bool)
 const COMPARISON_UPLOAD: &str = "Upload the Omega comparison compiler cache";
 const STRICT_UPLOAD: &str = "Upload the Omega strict compiler cache";
 const INITPORT_UPLOAD: &str = "Upload the Omega InitPort compiler cache";
+const COMMON_UPLOAD: &str = "Upload the Omega Portable Common compiler cache";
 
 #[derive(Clone, Copy)]
 pub struct RootFacet {
@@ -69,11 +70,13 @@ fn product_upload(profile: &str) -> (upload: Option<&'static str>)
         upload == (if profile@ == "comparison"@ { Some(COMPARISON_UPLOAD) }
             else if profile@ == "strict"@ { Some(STRICT_UPLOAD) }
             else if profile@ == "initport"@ { Some(INITPORT_UPLOAD) }
+            else if profile@ == "portable-common"@ { Some(COMMON_UPLOAD) }
             else { None }),
 {
     if profile == "comparison" { Some(COMPARISON_UPLOAD) }
     else if profile == "strict" { Some(STRICT_UPLOAD) }
     else if profile == "initport" { Some(INITPORT_UPLOAD) }
+    else if profile == "portable-common" { Some(COMMON_UPLOAD) }
     else { None }
 }
 
