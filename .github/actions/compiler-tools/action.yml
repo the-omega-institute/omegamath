@@ -9,7 +9,7 @@ inputs:
     description: Expected 40-character OmegaMath checkout commit, or empty for tool preparation without a pinned source
     default: ''
   coordinator:
-    description: Build compiler-release-coordinator adjacent to the publisher
+    description: Supply compiler-release-coordinator adjacent to the publisher
     default: 'false'
   prepare-lean:
     description: Restore and install OmegaMath's pinned Lean toolchain with omega-ci
@@ -46,11 +46,11 @@ outputs:
     value: ${{ steps.binaries.outputs.coordinator-sha256 }}
 
   tool-source:
-    description: Verified source used for the cold build
-    value: ${{ steps.tool-source.outputs.commit }}
+    description: Verified source of the chosen compiler tools
+    value: ${{ steps.published-tools.outputs.commit || steps.tool-source.outputs.commit }}
   tool-lock-sha256:
-    description: Verified source Cargo lock used for the cold build
-    value: ${{ steps.tool-source.outputs.lock-sha256 }}
+    description: Verified Cargo lock for the chosen compiler tools
+    value: ${{ steps.published-tools.outputs.lock-sha256 || steps.tool-source.outputs.lock-sha256 }}
 
 runs:
   using: composite
@@ -65,6 +65,7 @@ runs:
         PREPARE_LEAN: ${{ inputs.prepare-lean }}
         ARTIFACT_PRODUCTS: ${{ inputs.artifact-products }}
         PARENT_RUN: ${{ inputs.parent-run }}
+        RESTORE_RELEASE: ${{ github.event.inputs.restore_release }}
         PLATFORM: ${{ runner.os }}-${{ runner.arch }}
       run: |
         set -eu
@@ -79,8 +80,8 @@ runs:
             tool_dir=omega-compiler-tools
             ;;
           true)
-            test -z "$PARENT_RUN" && test "$COORDINATOR" = false ||
-              fail 'Artifact products use the standalone publisher.'
+            test -z "$PARENT_RUN" && test -z "$RESTORE_RELEASE" ||
+              fail 'Published compiler tools require a fresh online compiler job.'
             tool_ref=e7f7a881337eaa44e3161342cfdbaa7fc2defdbb
             tool_dir=omega-compiler-artifacts
             ;;
@@ -144,6 +145,7 @@ runs:
         sh "$GITHUB_ACTION_PATH/attempt-tools.sh" install "$PARENT_RUN" "$PARENT_ATTEMPT" "$PARENT_SOURCE" "$PARENT_WORKFLOW"
 
     - name: Install the qualified published OmegaMath compiler tools
+      id: published-tools
       if: inputs.artifact-products == 'true'
       shell: sh
       env:
@@ -171,13 +173,18 @@ runs:
         fetch_asset candidate.sh "$(jq -er .installer_sha256 versions.json)"
         fetch_asset "$plan" "$(jq -er .plan_sha256 selected.json)"
         fetch_asset "$archive" "$(jq -er .archive_sha256 selected.json)"
-        jq -e --arg source "$TOOL_REF" '.source == $source' "$plan" >/dev/null
+        lock=$(jq -er --arg source "$TOOL_REF" '
+          select(.source == $source and .binding.repository == "the-omega-institute/omegamath" and
+                 .binding.branch == "dev" and .compiler_key_format == "include-package-version") |
+          .lockfiles["compiler-cache/Cargo.lock"] | select(test("^[0-9a-f]{64}$"))
+        ' "$plan")
         jq -er '.tools | to_entries[] | .value + "  " + .key' selected.json > trusted.sha256
         mkdir assets
         unzip -q "$archive" -d assets
         sh candidate.sh install assets trusted.sha256 "$TOOL_TARGET/release" "$plan"
         cd "$TOOL_TARGET/release"
         sha256sum -c installed.sha256
+        printf 'commit=%s\nlock-sha256=%s\n' "$TOOL_REF" "$lock" >> "$GITHUB_OUTPUT"
 
     # The fixed checkout and locked build are the gln preparation path.
     - name: Check out the pinned compiler cache tools
