@@ -109,3 +109,23 @@ public theorem Omega.List.forIn'.loop._proof_1 {α : Type u} (as : Omega.List α
 port_alternative_proof List.findSomeM?_pure from OmegaChecks.InitPort.Alternatives.List by_constructive_rules keeping_private_names
 port_proof List.findSome?_eq_findSomeM? by_constructive_rules keeping_private_names with_pinned_visibility
 port_proof List.findSome?.eq_2 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof List.findSome?.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof List.foldlM.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof List.foldlM.eq_2 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof List.idRun_findSomeM? by_constructive_rules keeping_private_names with_pinned_visibility
+
+port_defeq_tags
+port_direct_simp_rules
+
+port_grind_pattern List.foldlM_nil
+port_grind_pattern List.foldlM_cons
+port_grind_pattern List.foldrM_nil
+port_grind_pattern List.findSomeM?_nil
+port_grind_pattern List.findSomeM?_cons
+port_grind_pattern List.idRun_findSomeM?
+port_grind_pattern List.forIn'_eq_forIn'
+port_grind_pattern List.forIn'_nil
+port_grind_pattern List.forIn_nil
+port_grind_pattern List.forM_eq_forM
+port_grind_pattern List.forM_nil
+port_grind_pattern List.forM_cons

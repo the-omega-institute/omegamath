@@ -517,7 +517,8 @@ unsafe def main (args : List String) : IO Unit := do
         entries := entries.filter (fun e => e.1 != Meta.simpExtension.ext.name) ++
           (← directSimpEntries source monolith idx owner available level)
       if #[`OmegaInit.Data.Fin.Lemmas, `OmegaInit.Data.Option.Lemmas, `OmegaInit.Data.BitVec.Lemmas,
-          `OmegaInit.Data.Array.Lemmas, `OmegaInit.Data.List.Lemmas, `OmegaInit.Data.List.Sublist,
+          `OmegaInit.Data.Array.Lemmas, `OmegaInit.Data.List.Control, `OmegaInit.Data.List.FinRange,
+          `OmegaInit.Data.List.Lemmas, `OmegaInit.Data.List.Sublist,
           `OmegaInit.Data.Array.Attach, `OmegaInit.Data.ByteArray.Basic, `OmegaInit.Data.ByteArray.Lemmas,
           `OmegaInit.Data.List.Erase, `OmegaInit.Data.List.Nat.TakeDrop, `OmegaInit.Data.List.Perm,
           `OmegaInit.Data.Option.Attach, `OmegaInit.Data.String.Slice].contains owner then

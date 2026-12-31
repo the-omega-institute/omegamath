@@ -15,15 +15,15 @@ namespace Omega.Nat
 
 attribute [local semireducible] Nat.div Nat.modCore
 
-theorem mod_zero (a : Nat) : Eq (Nat.mod a zero) a :=
+theorem mod_zero (a : Nat) : Eq (Omega.HMod.hMod a (0 : Nat)) a :=
   Nat.rec (motive := fun k => Eq (Nat.mod k zero) k) Omega.rfl (fun _ _ => Omega.rfl) a
 
 theorem mod_one (x : Nat) : Eq (Nat.mod x (succ zero)) zero :=
   Nat.le_antisymm (Nat.le_of_succ_le_succ (Nat.mod_lt x (Nat.le_refl (succ zero)))) (Nat.zero_le _)
 
-protected theorem div_zero (n : Nat) : Eq (Nat.div n zero) zero := Omega.rfl
+protected theorem div_zero (n : Nat) : Eq (Omega.HDiv.hDiv n (0 : Nat)) (0 : Nat) := Omega.rfl
 
-protected theorem zero_div (b : Nat) : Eq (Nat.div zero b) zero :=
+protected theorem zero_div (b : Nat) : Eq (Omega.HDiv.hDiv (0 : Nat) b) (0 : Nat) :=
   Nat.casesOn (motive := fun d => Eq (Nat.div zero d) zero) b Omega.rfl (fun _ => Omega.rfl)
 
 /-- The fuel counter used by division with a positive divisor. -/
@@ -164,7 +164,7 @@ theorem mod_add_div (m k : Nat) : Eq (Nat.add (Nat.mod m k) (Nat.mul k (Nat.div 
         (succ_mod_remainder x d)).trans
         (division_decomposition d (succ (succ x)) (succ x) (Nat.le_refl (succ (succ x))))))
 
-protected theorem div_one (n : Nat) : Eq (Nat.div n (succ zero)) n :=
+protected theorem div_one (n : Nat) : Eq (Omega.HDiv.hDiv n (1 : Nat)) n :=
   let q := Nat.div n (succ zero)
   ((Nat.zero_add q).symm.trans (congrArg (Nat.add zero) (Nat.one_mul q).symm)).trans
     ((congrArg (fun x => Nat.add x (Nat.mul (succ zero) q)) (mod_one n).symm).trans (mod_add_div n (succ zero)))
@@ -216,8 +216,8 @@ protected theorem modCore_eq_mod (n m : Nat) : Eq (Nat.modCore n m) (Nat.mod n m
     (mod_zero n).symm (fun d =>
       modCoreGo_correct (succ d) (Nat.succ_le_succ (Nat.zero_le d)) (succ n) n (Nat.le_refl (succ n)))
 
-theorem mod_eq_ite (x y : Nat) : Eq (Nat.mod x y)
-    (Omega.ite (And (LT.lt zero y) (LE.le y x)) (Nat.mod (Nat.sub x y) y) x) :=
+theorem mod_eq_ite (x y : Nat) : Eq (Omega.HMod.hMod x y)
+    (Omega.ite (And (LT.lt (0 : Nat) y) (LE.le y x)) (Omega.HMod.hMod (Omega.HSub.hSub x y) y) x) :=
   Nat.casesOn (motive := fun y => Eq (Nat.mod x y)
       (Omega.ite (And (LT.lt zero y) (LE.le y x)) (Nat.mod (Nat.sub x y) y) x)) y
     ((mod_zero x).trans (ite_eq_right (fun h => not_succ_le_zero zero h.left)).symm)
@@ -237,8 +237,9 @@ protected theorem modCore_eq (x y : Nat) : Eq (Nat.modCore x y)
     (congrArg (fun r => Omega.ite (And (LT.lt zero y) (LE.le y x)) r x)
       (Nat.modCore_eq_mod (Nat.sub x y) y).symm))
 
-theorem div_eq_ite (x y : Nat) : Eq (Nat.div x y)
-    (Omega.ite (And (LT.lt zero y) (LE.le y x)) (succ (Nat.div (Nat.sub x y) y)) zero) :=
+theorem div_eq_ite (x y : Nat) : Eq (Omega.HDiv.hDiv x y)
+    (Omega.ite (And (LT.lt (0 : Nat) y) (LE.le y x))
+      (HAdd.hAdd (Omega.HDiv.hDiv (Omega.HSub.hSub x y) y) (1 : Nat)) (0 : Nat)) :=
   Nat.casesOn (motive := fun y => Eq (Nat.div x y)
       (Omega.ite (And (LT.lt zero y) (LE.le y x)) (succ (Nat.div (Nat.sub x y) y)) zero)) y
     ((Nat.div_zero x).trans (ite_eq_right (fun h => not_succ_le_zero zero h.left)).symm)
@@ -376,8 +377,9 @@ export _root_.Omega.Nat (add_div_left)
 end Nat
 
 port_definition Nat.divExact with_native_code keeping_private_names with_pinned_visibility
+port_proof Nat.divExact_eq_div by_reflexivity with_pinned_visibility
 namespace Nat
-export _root_.Omega.Nat (divExact)
+export _root_.Omega.Nat (divExact divExact_eq_div)
 end Nat
 
 port_proof Nat.mod_lt_of_lt by_constructive_rules keeping_private_names with_pinned_visibility
@@ -392,3 +394,27 @@ public section
 namespace Omega.dite
 export _root_.dite (congr_simp)
 end Omega.dite
+
+port_proof Nat.div.go.congr_simp by_constructive_rules exposing_proof keeping_private_names with_pinned_visibility
+port_proof Nat.div.go.eq_1 by_constructive_rules exposing_proof keeping_private_names with_pinned_visibility
+port_proof Nat.div_eq by_constructive_rules keeping_private_names with_pinned_visibility
+port_deprecation Nat.div_eq
+port_proof Nat.div_eq_of_eq_mul_left by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Nat.mod.eq_1 by_constructive_rules exposing_proof keeping_private_names with_pinned_visibility
+port_proof Nat.modCore.go.congr_simp by_constructive_rules exposing_proof keeping_private_names with_pinned_visibility
+port_proof Nat.modCore.go.eq_1 by_constructive_rules exposing_proof keeping_private_names with_pinned_visibility
+port_proof Nat.mod_eq by_constructive_rules keeping_private_names with_pinned_visibility
+port_deprecation Nat.mod_eq
+port_proof Nat.mul_add_mod_self_right by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Nat.mul_div_mul_right by_constructive_rules keeping_private_names with_pinned_visibility
+
+public section
+namespace Nat
+export _root_.Omega.Nat (div_eq div_eq_of_eq_mul_left mod_eq mul_add_mod_self_right mul_div_mul_right)
+end Nat
+namespace Omega.Nat.mod
+export _root_.Nat.mod (eq_1)
+end Omega.Nat.mod
+
+port_defeq_tags
+port_direct_simp_rules
