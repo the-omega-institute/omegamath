@@ -64,6 +64,10 @@ port_private_declaration Std.IterM.toArray_eq_match_step.match_1.eq_1 by_reflexi
 port_private_declaration Std.IterM.toArray_eq_match_step.match_1.eq_2 by_reflexivity exposing_proof
 port_private_declaration Std.IterM.toArray_eq_match_step.match_1.eq_3 by_reflexivity exposing_proof
 port_private_declaration Std.IterM.toArray_eq_match_step.match_1.splitter by_constructive_rules keeping_private_names exposing_definition
+port_private_declaration Std.IterM.step_flattenAfter using (by
+  intro α α₂ β m monad outer inner it₁ it₂
+  cases it₂ <;> exact Omega.Eq.refl _)
+
 port_private_finite_proof Std.IterM.toArray_flattenAfter._simp_1_1
 port_private_finite_proof Std.IterM.toArray_flattenAfter._simp_1_3
 port_private_finite_proof Std.IterM.toArray_flattenAfter._simp_1_4
@@ -87,10 +91,8 @@ Std.IterM.toArray_flatMapAfter
 Std.IterM.toArray_flatMap
 -/
 
-/- The private flatten step proof uses bind_congr for an arbitrary lawful monad.
-The list collector needs its monadic match-step theorem. The array collector uses
+/- The list collector needs its monadic match-step theorem. The array collector uses
 the list collector, and its last simp proof uses the monadic toList_map theorem.
-Std.IterM.step_flattenAfter
 Std.IterM.toList_flattenAfter
 Std.IterM.toArray_flattenAfter
 Std.IterM.toArray_flattenAfter._simp_1_5
