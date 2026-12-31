@@ -20,9 +20,26 @@ case "$1" in
 esac
 MOCK
 chmod +x "$work/bin/lake"
+cat > "$work/bin/cargo" <<'MOCK'
+#!/bin/sh
+set -eu
+test "$#" -eq 9
+test "$CARGO_TARGET_DIR" = "$PWD/tools/ci/target"
+test "$1" = run && test "$2" = --quiet && test "$3" = --locked
+test "$4" = --manifest-path && test "$5" = tools/ci/Cargo.toml
+test "$6" = -- && test "$7" = library-scope
+test "$8" = "$base" && test "$9" = "$candidate"
+printf '%s\n' invoked >> "$scope_calls"
+printf '%s\n' "$scope_kind"
+exit "$scope_exit"
+MOCK
+chmod +x "$work/bin/cargo"
 cd "$work"
 export PATH="$work/bin:$PATH" LEAN_PATH=outer-lean LEAN_SRC_PATH=outer-src CARGO_TARGET_DIR=outer-cargo
 export calls="$work/calls" probe_exit=0 get_exit=0 test_exit=0
+export base=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+export candidate=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+export scope_calls="$work/scope-calls" scope_kind=library scope_exit=0
 
 set -- Mathlib.Data.Nat.Choose.Basic Mathlib.Order.RelClasses \
     Mathlib.Data.Nat.Fib.Basic Mathlib.Data.Nat.Prime.Defs \
@@ -38,9 +55,11 @@ run_case() {
     expected_status=$1
     shift
     : > "$calls"
+    : > "$scope_calls"
     status=0
-    sh "$entry" "$@" > out 2> err || status=$?
+    sh "$entry" "$base" "$candidate" "$@" > out 2> err || status=$?
     test "$status" -eq "$expected_status"
+    test "$(cat "$scope_calls")" = invoked
     cmp expected "$calls"
 }
 
@@ -73,4 +92,16 @@ test ! -s err
 
 printf '%s\n' "$test_call" > expected
 run_case 42
-printf '%s\n' 'Comparison cache adapter: seven cases passed.'
+
+export scope_kind=package-version-only
+: > expected
+run_case 0 "$@"
+grep -F 'Only the package version changed' out
+test ! -s err
+
+export scope_exit=17 scope_kind=package-version-only test_exit=0
+printf '%s\n' "$probe_call" "$test_call" > expected
+run_case 0 "$@"
+test -s err
+
+printf '%s\n' 'Comparison cache adapter: nine cases passed.'

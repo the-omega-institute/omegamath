@@ -43040,6 +43040,10 @@
         {
           "kind": "test-execution",
           "to": "test:ci-tests"
+        },
+        {
+          "kind": "runtime-input",
+          "to": "file:.chrono-harness/ci/omega-library-check.sh"
         }
       ],
       "verification": {
@@ -43056,6 +43060,10 @@
         {
           "kind": "test-execution",
           "to": "test:ci-tests"
+        },
+        {
+          "kind": "runtime-input",
+          "to": "file:.chrono-harness/ci/omega-library-check.sh"
         }
       ],
       "verification": {
@@ -43114,6 +43122,10 @@
         {
           "kind": "test-execution",
           "to": "test:ci-tests"
+        },
+        {
+          "kind": "runtime-input",
+          "to": "file:.chrono-harness/ci/omega-library-check.sh"
         }
       ],
       "verification": {
@@ -43135,6 +43147,10 @@
         {
           "kind": "test-execution",
           "to": "test:ci-tests"
+        },
+        {
+          "kind": "runtime-input",
+          "to": "file:.chrono-harness/ci/omega-library-check.sh"
         }
       ],
       "verification": {
@@ -43156,6 +43172,10 @@
         {
           "kind": "test-execution",
           "to": "test:ci-tests"
+        },
+        {
+          "kind": "runtime-input",
+          "to": "file:.chrono-harness/ci/omega-library-check.sh"
         }
       ],
       "verification": {

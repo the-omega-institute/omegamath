@@ -84,11 +84,11 @@ pub fn comparison_scripts() -> (sources: [&'static str; 2]) {
 }
 
 pub fn comparison_scripts_match(adapter: &str, mock: &str) -> (accepted: bool)
-    ensures accepted == (adapter@ == "b8703f2e9055533a47c90648ca8654e11d513d7ca83c85d98bb437cb3b8d6254"@
-        && mock@ == "4ef66f39b4ae4e8aa3d1a8351e397f951082a8818ecef87a1d366619838c1047"@),
+    ensures accepted == (adapter@ == "198f4df4a9965a76b751ac1a308c7b2c0d07b878370f0f7e982f60e681e3ff21"@
+        && mock@ == "46f40c8a6f78fa17e5357224498ee2df95665732cf99da02b51a42cdbc22281d"@),
 {
-    adapter == "b8703f2e9055533a47c90648ca8654e11d513d7ca83c85d98bb437cb3b8d6254"
-        && mock == "4ef66f39b4ae4e8aa3d1a8351e397f951082a8818ecef87a1d366619838c1047"
+    adapter == "198f4df4a9965a76b751ac1a308c7b2c0d07b878370f0f7e982f60e681e3ff21"
+        && mock == "46f40c8a6f78fa17e5357224498ee2df95665732cf99da02b51a42cdbc22281d"
 }
 
 pub fn launchers_match(host: &String, fetch: &String, forward: &String) -> (accepted: bool)
