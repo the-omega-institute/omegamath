@@ -377,6 +377,10 @@
       "cost": "unmeasured",
       "edges": [
         {
+          "kind": "runtime-input",
+          "to": "file:.github/actions/build-ci-driver/action.yml"
+        },
+        {
           "kind": "test-execution",
           "to": "test:host-installation"
         }
@@ -503,6 +507,10 @@
       "surface": "product",
       "cost": "unmeasured",
       "edges": [
+        {
+          "kind": "runtime-input",
+          "to": "file:.chrono-harness/ci/launch-hosted.sh"
+        },
         {
           "kind": "test-execution",
           "to": "test:host-installation"
@@ -718,6 +726,10 @@
       "cost": "unmeasured",
       "edges": [
         {
+          "kind": "runtime-input",
+          "to": "file:.github/actions/build-ci-driver/action.yml"
+        },
+        {
           "kind": "test-execution",
           "to": "test:host-installation"
         }
@@ -738,6 +750,10 @@
       "surface": "product",
       "cost": "unmeasured",
       "edges": [
+        {
+          "kind": "runtime-input",
+          "to": "file:.github/actions/build-ci-driver/action.yml"
+        },
         {
           "kind": "test-execution",
           "to": "test:host-installation"

@@ -74,17 +74,6 @@ jobs:
           path: ~/.cargo/registry/cache
           key: omega-crates-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('tools/ci/Cargo.lock', 'tools/audit/Cargo.lock', 'tools/initport/Cargo.lock') }}
 
-      - name: Install the pinned Cargo cache planner
-        id: cargo_planner
-        if: inputs.restore_release == ''
-        uses: chrono-harness/chrono-harness-cache@77c9d08f10956e78b50cdab4f24eb5fa49510aa5
-
-      - name: Place the verified Cargo cache planner
-        if: inputs.restore_release == ''
-        env:
-          CACHE_EXECUTABLE: ${{ steps.cargo_planner.outputs.executable }}
-        run: install -D -m 0755 -- "$CACHE_EXECUTABLE" .chrono-harness/bin/chrono-cache
-
       - name: Build the CI driver
         if: inputs.restore_release == ''
         uses: ./.github/actions/build-ci-driver

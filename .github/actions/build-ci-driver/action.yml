@@ -8,7 +8,7 @@ runs:
         id: chrono_cache_prepare
         shell: bash
         run: |
-          'test' '-x' '.chrono-harness/bin/chrono-cache'
+          'sh' '.chrono-harness/ci/launch-hosted.sh' 'ci-install-tools-v1' 'chrono-harness' 'chrono-cache'
       - name: Plan registered caches
         id: chrono_cache_plan
         shell: bash

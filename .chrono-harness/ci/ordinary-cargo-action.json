@@ -22,7 +22,13 @@
         "need": "Reuse verified Cargo dependencies and driver outputs before DELTA selection",
         "output_use": "Build the Omega CI driver using the locked source and validate its Cargo freshness",
         "consumer": "ordinary-check",
-        "prepare": ["test", "-x", ".chrono-harness/bin/chrono-cache"],
+        "prepare": [
+          "sh",
+          ".chrono-harness/ci/launch-hosted.sh",
+          "ci-install-tools-v1",
+          "chrono-harness",
+          "chrono-cache"
+        ],
         "caches": ["ci"]
       }
     }
