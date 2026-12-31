@@ -716,6 +716,124 @@ fn shared_compiler_reader_uses_the_affected_public_roots_and_checks_lake() -> Re
     Ok(())
 }
 
+#[test]
+fn selected_file_build_reads_the_release_without_actions_or_credentials() -> Result<()> {
+    let tmp = tempfile::tempdir()?;
+    let root = tmp.path();
+    let tag = format!("lean-modules-{BASE}");
+    let env = vars(&[
+        ("PUBLISHER", "publisher"),
+        ("RUNNER_TEMP", root.to_str().unwrap()),
+        ("OMEGA_ROOT_RESTORE", "true"),
+        ("OMEGA_ROOT_SCOPE", "full"),
+        ("OMEGA_COMPILER_RELEASE_ONLY", "true"),
+    ]);
+    let keys = json!({"roots":["OmegaInit.Prelude"], "targets":{"OmegaInit.Prelude":{}}});
+    for (index_status, restore_status, version_ok, succeeds, count) in [
+        (1 << 8, 0, true, false, 2),
+        (2 << 8, 0, true, true, 2),
+        (0, 2 << 8, true, true, 3),
+        (0, 15, true, false, 3),
+        (0, 0, false, false, 3),
+        (0, 0, true, true, 4),
+    ] {
+        let mut calls = 0;
+        let result = workflow::restore_compiler(
+            &mut |command, input| {
+                assert!(input.is_empty());
+                assert_eq!(command.get_current_dir(), Some(root));
+                calls += 1;
+                if command.get_program() == "publisher" {
+                    let vars: BTreeMap<_, _> = command.get_envs().collect();
+                    assert_eq!(vars[std::ffi::OsStr::new("ACTIONS_CACHE_MODE")], Some("none".as_ref()));
+                    assert_eq!(vars[std::ffi::OsStr::new("LEAN_MODULE_ACTIONS_CACHE")], Some("0".as_ref()));
+                    assert_eq!(vars[std::ffi::OsStr::new("STRATALINT_CACHE_WRITES")], Some("false".as_ref()));
+                    assert_eq!(vars[std::ffi::OsStr::new("GH_TOKEN")], None);
+                    assert_eq!(vars[std::ffi::OsStr::new("GITHUB_TOKEN")], None);
+                }
+                match args(command).iter().map(String::as_str).collect::<Vec<_>>().as_slice() {
+                    ["publisher", "compiler-source-keys"] => Ok(ok(keys.to_string())),
+                    ["publisher", "read-published-index", "compiler"] => Ok(Output {
+                        status: ExitStatus::from_raw(index_status),
+                        ..ok(json!({"version":tag}).to_string())
+                    }),
+                    ["publisher", "restore-published-compiler", version, targets] => {
+                        assert_eq!(*version, tag);
+                        assert_eq!(fs::read_to_string(targets)?, "OmegaInit.Prelude\n");
+                        let reported = if version_ok { &tag } else { HEAD };
+                        Ok(Output {
+                            status: ExitStatus::from_raw(restore_status),
+                            ..ok(json!({"version":reported,"restored":["OmegaInit.Prelude"],"seeded":[],"conflicts":[]}).to_string())
+                        })
+                    }
+                    ["lake", "--no-cache", "--no-build", "build", "+OmegaInit.Prelude:olean"] => Ok(ok("")),
+                    other => panic!("unexpected command: {other:?}"),
+                }
+            },
+            &env,
+            root,
+        );
+        assert_eq!(result.is_ok(), succeeds);
+        assert_eq!(calls, count);
+    }
+    Ok(())
+}
+
+#[test]
+fn files_preparation_installs_the_fixed_reader_without_mutating_the_job_cache() -> Result<()> {
+    let tmp = tempfile::tempdir()?;
+    let root = tmp.path();
+    let state = root.join(".chrono-harness/state");
+    fs::create_dir_all(&state)?;
+    let mut command_count = 0;
+    let mut scratch = None;
+    workflow::restore_files_compiler(
+        &mut |cmd, stdin| {
+            assert!(stdin.is_empty());
+            command_count += 1;
+            let a = args(cmd);
+            match a.as_slice() {
+                [cmd_name, install, crate_name, git, repository, rev, commit, locked, bin, reader, install_root, path]
+                    if cmd_name == "cargo" =>
+                {
+                    assert_eq!(install, "install");
+                    assert_eq!(crate_name, "trureturing-compiler-cache");
+                    assert_eq!(git, "--git");
+                    assert_eq!(repository, "https://github.com/the-omega-institute/lean-build-cache.git");
+                    assert_eq!((rev.as_str(), commit.as_str()), ("--rev", BASE));
+                    assert_eq!((locked.as_str(), bin.as_str()), ("--locked", "--bin"));
+                    assert_eq!(reader, "trureturing-compiler-publication");
+                    assert_eq!(install_root, "--root");
+                    let path = Path::new(path);
+                    assert_eq!(path.parent(), Some(state.as_path()));
+                    let vars: BTreeMap<_, _> = cmd.get_envs().collect();
+                    assert_eq!(vars[std::ffi::OsStr::new("CARGO_HOME")], Some(path.join("cargo").as_os_str()));
+                    assert_eq!(vars[std::ffi::OsStr::new("LEAN_CACHE_REPOSITORY")], Some(REPO.as_ref()));
+                    assert_eq!(vars[std::ffi::OsStr::new("LEAN_CACHE_BRANCH")], Some("dev".as_ref()));
+                    scratch = Some(path.to_owned());
+                    Ok(ok(""))
+                }
+                [_, keys] if keys == "compiler-source-keys" => {
+                    assert_eq!(cmd.get_program(), scratch.as_ref().unwrap().join("bin/trureturing-compiler-publication"));
+                    Ok(ok(r#"{"roots":["OmegaInit.Prelude"],"targets":{"OmegaInit.Prelude":{}}}"#))
+                }
+                [_, command, kind] if command == "read-published-index" && kind == "compiler" => {
+                    Ok(Output {status: ExitStatus::from_raw(2 << 8), ..ok("")})
+                }
+                other => panic!("unexpected command: {other:?}"),
+            }
+        },
+        root,
+        BASE,
+    )?;
+    assert_eq!(command_count, 3);
+    assert!(!scratch.unwrap().exists());
+    assert!(!root.join(".lake/build").exists());
+    let reject = &mut |_: &mut Command, _: &[u8]| panic!("invalid pin ran a command");
+    assert!(workflow::restore_files_compiler(reject, root, "main").is_err());
+    Ok(())
+}
+
 #[cfg(test)]
 fn release_env(stable: bool) -> Env {
     let mut env = vars(&[

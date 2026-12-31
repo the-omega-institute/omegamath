@@ -240,6 +240,10 @@
         {
           "kind": "test-execution",
           "to": "test:host-installation"
+        },
+        {
+          "kind": "runtime-input",
+          "to": "file:tools/ci/src/workflow.rs"
         }
       ],
       "verification": {

@@ -13,6 +13,16 @@
   ],
   "branch_creation_base_ref": "refs/heads/dev",
   "timeout_minutes": 125,
+  "selected_preparation": {
+    "test": "test:omega-audit",
+    "argv": [
+      ".chrono-harness/ci/exec.sh",
+      "tools/ci/target/debug/omega-ci",
+      "restore-files-compiler",
+      "78ba0277bc57634677888f55fb248a328ddc3459"
+    ],
+    "timeout_seconds": 600
+  },
   "bootstrap": [
     "mise",
     "exec",
