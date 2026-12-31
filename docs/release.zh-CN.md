@@ -12,7 +12,9 @@
 
 PR 的 Omega 检查以受验合成提交的第一父提交为基线。向 `dev`、`main` 或其他受保护分支推送时，比较事件里的前后提交。首次推送受保护工作分支时，若能在已获取的 `dev` 历史中确定唯一共同祖先，就用它作基线。普通非保护工作分支在创建 PR 后自动执行 Omega 检查。单独修改对照模块或产品见证时，由审计器确定受影响的范围。缓存和 CI 驱动改动检查受影响的恢复与安装入口。发候选版仍需要独立的完整检查，可在 `dev` 上手动触发。
 
-日常运行时，`check.yml` 分别恢复固定版本的 Rust 和 Lean 工具链、Cargo 下载包及 Mathlib 依赖的编译产物。缓存键包含运行平台和对应的工具链版本或锁文件。只有本仓 `dev` 的推送和在 `dev` 上手动触发的运行可以写入这些缓存。作业仍会安装指定工具链，并用 `cargo --locked` 编译驱动。指定发布标签时跳过所有 Actions 缓存读写。
+日常运行时，`check.yml` 分别恢复固定版本的 Rust 和 Lean 工具链、Cargo 下载包及 Mathlib 依赖的编译产物。缓存键包含运行平台和对应的工具链版本或锁文件。只有本仓 `dev` 的推送和在 `dev` 上手动触发的运行可以写入这些工具链和依赖缓存。作业选择检查范围之前，按[登记的缓存输入](../.chrono-harness/ci/ordinary-cargo-cache.json)恢复经验证的 Cargo 驱动编译产物，并继续执行锁定构建、检查源码时效。只有受保护 `dev` 推送中实际成功的驱动构建可以保存该产物。指定发布标签时跳过所有 Actions 缓存读写。
+
+文件检查从现有 mise 配方读取 Rust 版本。宿主安装器保留 Rustup 的官方下载归档，由 Rustup 安装时校验组件。[文件检查缓存配置](../.chrono-harness/ci/build-cache.json)按精确键恢复 Cargo 下载包和 Lean 安装目录，按兼容键恢复 Rust 编译产物并检查源码时效。仅受保护 `dev` 推送中实际生成且经验证的产物可以保存。适用检查及其原始结果仍由 FILEMAP 与登记的判官确定。
 
 在 `checks/mathlib` 解析固定依赖后，驱动通过 [lean-build-cache](https://github.com/the-omega-institute/lean-build-cache) 让 Lake 检查 `Mathlib` 是否需要重编。命中时跳过下载，缺项时执行 `lake exe cache get`。两条路径都要求 `lake --no-cache --no-build build @mathlib/+Mathlib:olean` 成功后才进行对照。探测失败或超时会终止作业。
 
