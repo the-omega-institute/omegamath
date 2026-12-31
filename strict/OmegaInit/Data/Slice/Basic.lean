@@ -12,7 +12,6 @@ port_native_records Std.Slice
 port_definition Std.Slice.noConfusionType
 port_definition Std.Slice.noConfusion
 port_definition Std.Slice.mk.noConfusion
-port_proof Std.Slice.mk.inj
 port_definition Std.Slice.ctorIdx with_native_code
 port_definition Std.Slice._sizeOf_1 with_pinned_visibility
 port_definition Std.Slice._sizeOf_inst with_pinned_visibility
