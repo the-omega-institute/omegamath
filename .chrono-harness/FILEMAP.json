@@ -10378,6 +10378,22 @@
       }
     },
     {
+      "path": "src/OmegaChecks/Portable/VelocityAndMass.lean",
+      "owner": "omega-audit",
+      "surface": "product",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "test-execution",
+          "to": "test:omega-audit"
+        }
+      ],
+      "verification": {
+        "role": "data",
+        "roots": []
+      }
+    },
+    {
       "path": "src/OmegaChecks/Portable/WeightedGram.lean",
       "owner": "omega-audit",
       "surface": "product",
@@ -28762,6 +28778,22 @@
       }
     },
     {
+      "path": "src/OmegaMath/Geometry/ElectroweakMassForm.lean",
+      "owner": "omega",
+      "surface": "product",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "test-execution",
+          "to": "test:omega-audit"
+        }
+      ],
+      "verification": {
+        "role": "data",
+        "roots": []
+      }
+    },
+    {
       "path": "src/OmegaMath/Geometry/FiniteGeometry/Count.lean",
       "owner": "omega",
       "surface": "product",
@@ -29035,6 +29067,22 @@
     },
     {
       "path": "src/OmegaMath/Geometry/TwoAnchors.lean",
+      "owner": "omega",
+      "surface": "product",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "test-execution",
+          "to": "test:omega-audit"
+        }
+      ],
+      "verification": {
+        "role": "data",
+        "roots": []
+      }
+    },
+    {
+      "path": "src/OmegaMath/Geometry/VelocitySpace.lean",
       "owner": "omega",
       "surface": "product",
       "cost": "unmeasured",
