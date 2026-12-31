@@ -138,6 +138,31 @@ port_definition ByteArray.uset._auto_1 with_native_code keeping_private_names wi
 port_definition ByteArray.uset with_native_code keeping_private_names with_pinned_visibility
 port_proof ByteArray.usize.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
 
+port_native_records ByteArray.Iterator
+port_definition ByteArray.mkIterator with_native_code with_pinned_visibility
+port_definition ByteArray.iter with_native_code with_pinned_visibility
+port_definition ByteArray.Iterator.remainingBytes.match_1 with_pinned_visibility
+port_definition ByteArray.Iterator.remainingBytes with_native_code with_pinned_visibility
+port_definition ByteArray.Iterator.forward.match_1 with_pinned_visibility
+port_definition ByteArray.Iterator.forward with_native_code with_pinned_visibility
+
+port_definition ByteArray.Iterator.hasNext with_native_code with_pinned_visibility
+port_equation_metadata ByteArray.Iterator.hasNext
+port_proof ByteArray.Iterator.hasNext.eq_1 by_reflexivity with_pinned_visibility
+port_definition ByteArray.Iterator.curr'.match_1 with_native_code with_pinned_visibility
+port_equation_metadata ByteArray.Iterator.curr'.match_1
+
+private theorem iteratorCurrInBounds (arr : Omega.ByteArray) (i : Nat)
+    (h : _root_.Eq (Omega.ByteArray.Iterator.hasNext (Omega.ByteArray.Iterator.mk arr i)) _root_.Bool.true) :
+    @Omega.LT.lt Nat Omega.instLTNat i (Omega.ByteArray.size arr) :=
+  @Omega.of_decide_eq_true _ (Omega.Nat.decLt i (Omega.ByteArray.size arr)) h
+
+port_proof ByteArray.Iterator.curr'._proof_5 using iteratorCurrInBounds
+port_definition ByteArray.Iterator.curr' with_native_code with_pinned_visibility
+port_equation_metadata ByteArray.Iterator.curr'
+port_definition ByteArray.Iterator.next' with_native_code with_pinned_visibility
+port_equation_metadata ByteArray.Iterator.next'
+
 attribute [instance] Omega.ByteArray.instBEq
 attribute [instance] Omega.ByteArray.instDecidableEq
 attribute [instance] Omega.ByteArray.instInhabited
