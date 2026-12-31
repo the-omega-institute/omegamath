@@ -140,7 +140,7 @@ pub fn entry() -> Result<u8> {
 }
 
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary e7446c77bfd0f06f5b6ef65976d4b0384a5bad6bfa3a85553f7a63c88d854369 Read CI inputs and publish scope, cache roots and Actions outputs or run affected Lake builds.
+// verus-boundary b9a37e8a42179c726486177694679e605eff8ec0c46f24f08d21478c57c1f224 Read CI inputs and publish scope, cache roots and Actions outputs or run affected Lake builds.
 fn check(args: Check) -> Result<()> {
     if let Some(file) = args.write_scope {
         let scope = scope::discover(&args.changed.unwrap())?;
@@ -195,7 +195,14 @@ fn check(args: Check) -> Result<()> {
             scope.library.join(" ")
         );
         if !scope.library.is_empty() {
-            run(&argv!["lake", "build", "omegaAudit"], None)?;
+            let cache = std::env::var("OMEGA_ROOT_NATIVE_CACHE").ok().map(|dir| {
+                let mut env: Environment = std::env::vars().collect();
+                env.insert("LAKE_CACHE_DIR".into(), dir);
+                env.insert("LAKE_ARTIFACT_CACHE".into(), "true".into());
+                env.insert("LAKE_RESTORE_ARTIFACTS".into(), "true".into());
+                env
+            });
+            run(&argv!["lake", "build", "omegaAudit"], cache.as_ref())?;
             ContextData::load()?.library(&scope.library)?;
         }
         if scope.importer_affected() {

@@ -264,6 +264,25 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: tools/ci/target/debug/omega-ci restore
 
+      - name: Prepare the shared native cache reader
+        id: native_tools
+        if: inputs.restore_release == '' && steps.omega.outputs.root-auditor == 'true'
+        continue-on-error: true
+        uses: ./.github/actions/compiler-tools
+        with:
+          source: ${{ github.sha }}
+          artifact-products: true
+          cache-writes: ${{ env.CACHE_WRITER }}
+
+      - name: Restore the Omega root auditor cache
+        id: native_auditor
+        if: steps.native_tools.outcome == 'success'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OMEGA_NATIVE_PUBLISHER: ${{ steps.native_tools.outputs.publisher }}
+        run: tools/ci/target/debug/omega-ci restore-native
+
       - name: Run full Omega check
         id: full
         if: steps.omega.outputs.mode == 'full'
@@ -272,6 +291,16 @@ jobs:
       - name: Record runner diagnostics after a failed full audit
         if: failure() && steps.full.outcome == 'failure'
         run: tools/ci/target/debug/omega-ci diagnostics
+
+      - name: Stage the Omega root auditor cache
+        id: native_stage
+        if: >-
+          env.CACHE_WRITER == 'true' && github.event_name == 'push' &&
+          steps.native_tools.outcome == 'success' && steps.native_auditor.outputs.hit != 'true'
+        continue-on-error: true
+        env:
+          OMEGA_NATIVE_PUBLISHER: ${{ steps.native_tools.outputs.publisher }}
+        run: tools/ci/target/debug/omega-ci stage-native
 
       - name: Run affected Omega checks
         id: affected
@@ -317,6 +346,20 @@ jobs:
         with:
           name: omega-audit-results-v1
           path: ${{ steps.audit_results.outputs.path }}
+          overwrite: true
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload the Omega root auditor cache
+        if: >-
+          steps.native_stage.outcome == 'success' && steps.native_stage.outputs.path != '' &&
+          steps.affected.outcome == 'success' && steps.pinned.outcome == 'success'
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ steps.native_stage.outputs.name }}
+          path: ${{ steps.native_stage.outputs.path }}
+          compression-level: 0
           overwrite: true
           if-no-files-found: error
           retention-days: 14

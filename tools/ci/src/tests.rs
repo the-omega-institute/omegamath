@@ -559,17 +559,18 @@ fn delta_and_workflow_scope_write_github_output() {
         "full=true\nlean=true\npublic=true\nci-tests=true\ncache-check=false\naudit-tests=true\ninitport-tests=true\nreport-file=.lake/build/omega-checks/official-axioms.json\nmode=full\nneeds-build=true\n"
     );
     env.insert("FULL".into(), "false".into());
-    for (shared, targets, expected) in [
-        (json!([]), "", "mode=delta\n"),
-        (json!([]), "x", "mode=delta\nneeds-build=true\n"),
-        (json!(["x"]), "x", "mode=full\nneeds-build=true\n"),
+    for (shared, library, targets, expected) in [
+        (json!([]), json!([]), "", "mode=delta\n"),
+        (json!([]), json!([]), "x", "mode=delta\nneeds-build=true\n"),
+        (json!([]), json!(["OmegaMath"]), "x", "root-auditor=true\nmode=delta\nneeds-build=true\n"),
+        (json!(["x"]), json!(["OmegaMath"]), "x", "mode=full\nneeds-build=true\n"),
     ] {
         fs::write(&env["GITHUB_OUTPUT"], "").unwrap();
         workflow::scope(
             &mut |cmd, _| {
                 let a = args(cmd);
                 assert_eq!(&a[..3], ["audit", "check", "--changed"]);
-                fs::write(&a[5], json!({"shared":shared}).to_string())?;
+                fs::write(&a[5], json!({"shared":shared, "library":library}).to_string())?;
                 fs::write(&a[7], targets)?;
                 Ok(ok(""))
             },
@@ -1256,6 +1257,101 @@ fn cache_env(tmp: &Path) -> Env {
         ("GITHUB_SHA", SHA),
         ("GITHUB_OUTPUT", tmp.join("output").to_str().unwrap()),
     ])
+}
+
+#[test]
+fn native_cache_uses_exact_protected_facet_and_only_adopts_verified_replay() {
+    let tool = "/pinned/trureturing-compiler-publication";
+    let module = "OmegaChecks.Audit";
+    let producer = json!({"repository_id":42,"branch":"dev","run_id":1,"attempt":2,"sha":format!("{:040x}", 1)});
+    let receipt = json!({"request":{"files":["artifact-facets.json","outputs.jsonl"]}});
+    for (change, replay, expected) in [
+        ("", true, true),
+        ("", false, false),
+        ("PR", true, false),
+        ("bad digest", true, false),
+        ("stale", true, false),
+        ("extra", true, false),
+        ("wrong platform", true, false),
+    ] {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        let files = ["lakefile.toml", "lake-manifest.json", "lean-toolchain"];
+        for file in files {
+            fs::write(root.join(file), file).unwrap();
+        }
+        let module_key = "4".repeat(64);
+        let graph = json!({"targets":{module:{"key":module_key}}});
+        let key = format!("{:x}", Sha256::digest(serde_json::to_vec(&json!({
+            "facet":"omegaAudit:exe", "module":module_key,
+            "descriptors":files.map(|file| format!("{:x}", Sha256::digest(file))),
+            "platform":["Linux", "X64", "ubuntu24", "20261231.1"],
+        })).unwrap()));
+        let name = format!("omega-root-auditor-v1-{key}");
+        let mut service = Service::default();
+        let mut rows = vec![("receipt.json", b"" as &[u8]), ("payload.tar.gz", b"payload")];
+        let receipt_bytes = serde_json::to_vec(&receipt).unwrap();
+        rows[0].1 = &receipt_bytes;
+        if change == "extra" {
+            rows.push(("../extra", b"x"));
+        }
+        service.batch("dev", &rows, change);
+        service.artifacts[0]["name"] = json!(name);
+        let jobs = &mut service.replies.get_mut("actions/runs/1/attempts/2/jobs?per_page=100").unwrap();
+        let mut job: Value = serde_json::from_slice(jobs).unwrap();
+        job["jobs"][0]["steps"][0]["name"] = json!("Upload the Omega root auditor cache");
+        **jobs = serde_json::to_vec(&job).unwrap();
+        let mut env = cache_env(root);
+        env.extend(vars(&[
+            ("OMEGA_NATIVE_PUBLISHER", tool), ("RUNNER_OS", "Linux"), ("RUNNER_ARCH", "X64"),
+            ("ImageOS", "ubuntu24"),
+            ("ImageVersion", if change == "wrong platform" { "20261231.2" } else { "20261231.1" }),
+            ("RUNNER_TEMP", root.to_str().unwrap()),
+            ("GITHUB_ENV", root.join("environment").to_str().unwrap()),
+        ]));
+        let (mut downloads, mut checked_bundle) = (0, 0);
+        cache::restore_native(
+            &mut |cmd, stdin| {
+                let a = args(cmd);
+                match a[0].as_str() {
+                    "curl" => {
+                        assert_eq!(stdin, b"Authorization: Bearer test-credential\n");
+                        let path = a.last().unwrap().strip_prefix(&format!("https://api.github.com/repos/{REPO}/")).unwrap();
+                        if path.starts_with("actions/artifacts?name=") {
+                            return Ok(ok(json!({"artifacts":service.artifacts}).to_string()));
+                        }
+                        downloads += usize::from(path.ends_with("/zip"));
+                        Ok(service.replies.get(path).map_or_else(failure, ok))
+                    }
+                    program if program == tool && a[1] == "compiler-source-keys" => {
+                        assert_eq!(a[2], module);
+                        Ok(ok(graph.to_string()))
+                    }
+                    "cp" => {
+                        assert_eq!(&a[1..6], ["-R", "lakefile.toml", "lake-manifest.json", "lean-toolchain", "src"]);
+                        Ok(ok(""))
+                    }
+                    program if program == tool && a[1] == "restore-generated-product" => {
+                        checked_bundle += 1;
+                        assert_eq!(a[4], format!("{:x}", Sha256::digest(&receipt_bytes)));
+                        assert_eq!(serde_json::from_slice::<Value>(&fs::read(&a[2])?)?,
+                                   json!({"source":producer["sha"],"input_sha256":key,"files":receipt["request"]["files"]}));
+                        assert_eq!(fs::read(Path::new(&a[3]).join("payload.tar.gz"))?, b"payload");
+                        assert_eq!(a[6], "--");
+                        assert_eq!(&a[8..10], ["accept-native", tool]);
+                        Ok(if replay { ok("") } else { failure() })
+                    }
+                    _ => panic!("unexpected native cache subprocess {a:?}"),
+                }
+            },
+            &env,
+            root,
+        ).unwrap();
+        assert_eq!(root.join("environment").exists(), expected, "{change} {replay}");
+        assert_eq!(root.join("output").exists(), expected, "{change} {replay}");
+        assert_eq!(checked_bundle, usize::from(change.is_empty()), "{change}");
+        assert_eq!(downloads, usize::from(!matches!(change,"PR"|"wrong platform")), "{change}");
+    }
 }
 
 #[test]
