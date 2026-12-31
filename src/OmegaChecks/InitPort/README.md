@@ -73,8 +73,10 @@ exact library and replays its isolated and Hosted consumers before publication.
 Use `--producer-source` with the full commit from the same authorized
 publication record when reusing an exact product across revisions.
 The restored view contains the Lean interfaces and the inventory needed to
-consume them. Use the full Build and Report operations for native linking and
-fresh reports.
+consume them. The `--native-replay` mode selects a separate compiler ABI
+and input key. It retains the native objects and runs the real link and
+execution consumer before publishing the view. Use the full Build and
+Report operations for fresh reports.
 
 ## Native runtime interfaces
 

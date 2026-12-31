@@ -104,6 +104,9 @@ enum Operation {
         /// Write an exact compiled view for later restoration by a trusted reader.
         #[arg(long, requires = "cache_publisher", conflicts_with_all = ["seed", "require_complete"])]
         stage_generated: Option<PathBuf>,
+        /// Include the native objects and verify them with the registered native consumer.
+        #[arg(long, requires = "stage_generated")]
+        native_replay: bool,
     },
     /// Restore a verified scoped Lean consumer view using the prepared strict seed.
     RestoreGenerated {
@@ -120,6 +123,8 @@ enum Operation {
         #[arg(long)]
         producer_source: Option<String>,
         #[arg(long)]
+        native_replay: bool,
+        #[arg(long)]
         isolated_only: bool,
         #[arg(long)]
         exclude: Vec<String>,
@@ -128,6 +133,8 @@ enum Operation {
     GeneratedRequest {
         #[arg(required = true)]
         modules: Vec<String>,
+        #[arg(long)]
+        native_replay: bool,
     },
     #[command(hide = true)]
     ValidateGenerated {
@@ -137,6 +144,8 @@ enum Operation {
         isolated_only: bool,
         #[arg(long)]
         exclude: Vec<String>,
+        #[arg(long)]
+        native_replay: bool,
         product: PathBuf,
     },
     /// Regenerate the inventory and public type evidence of a generated product.
@@ -186,22 +195,23 @@ fn strict_seed() -> Result<Call> {
 }
 
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary e2dda7e8aace44b076b3876009cc6e6b6b7598c4aabf11d3050d2d0da31eec22 Parse command-line options, validate filesystem inputs and coordinate publication
+// verus-boundary fc98eff16c009d6a0074ff59ac51adee8c25115d9b7042ba2c17eb963e29686d Parse command-line options, validate filesystem inputs and coordinate publication
 fn main() -> Result<()> {
     match Cli::parse().operation {
         Operation::PrintEnv0 => omega_audit::print_env0(),
-        Operation::GeneratedRequest { modules } => cache::request(&cache::Scope {
-            roots: &modules, exclude: &[], isolated: false,
+        Operation::GeneratedRequest { modules, native_replay } => cache::request(&cache::Scope {
+            roots: &modules, exclude: &[], isolated: false, native_replay,
         }),
         Operation::RestoreGenerated {
             output, modules, publisher, bundle, trusted_receipt_sha256, producer_source, isolated_only, exclude,
+            native_replay,
         } => cache::restore(
             &publisher, &bundle, &trusted_receipt_sha256, producer_source.as_deref(), &output,
-            &cache::Scope { roots: &modules, exclude: &exclude, isolated: isolated_only },
+            &cache::Scope { roots: &modules, exclude: &exclude, isolated: isolated_only, native_replay },
         ),
-        Operation::ValidateGenerated { modules, isolated_only, exclude, product } =>
+        Operation::ValidateGenerated { modules, isolated_only, exclude, native_replay, product } =>
             cache::validate(&product, &cache::Scope {
-                roots: &modules, exclude: &exclude, isolated: isolated_only,
+                roots: &modules, exclude: &exclude, isolated: isolated_only, native_replay,
             }),
         Operation::Report {
             product,
@@ -231,6 +241,7 @@ fn main() -> Result<()> {
             jobs,
             cache_publisher,
             stage_generated,
+            native_replay,
         } => {
             let full = modules.is_empty();
             ensure!(
@@ -245,7 +256,7 @@ fn main() -> Result<()> {
             );
             let requested_cache = cache_publisher.as_deref().zip(stage_generated.as_deref());
             if requested_cache.is_some() {
-                (cache::Scope { roots: &modules, exclude: &exclude, isolated: isolated_only }).check()?;
+                (cache::Scope { roots: &modules, exclude: &exclude, isolated: isolated_only, native_replay }).check()?;
             }
             let identity = staged(&output, |stage, product| {
                 if seed.is_none() {
@@ -265,7 +276,7 @@ fn main() -> Result<()> {
                 )?;
                 let identity = requested_cache.and_then(|_| {
                     cache::identity(
-                        &cache::Scope { roots: &modules, exclude: &exclude, isolated: isolated_only },
+                        &cache::Scope { roots: &modules, exclude: &exclude, isolated: isolated_only, native_replay },
                         stage,
                     ).map_err(|error| eprintln!("InitPort cache identity unavailable: {error:#}")).ok()
                 });

@@ -623,7 +623,7 @@ pub(crate) fn defeq_sites(env: &Environment) -> Result<()> {
 }
 
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary 25d7e9031e40bf7010fa5b7fd8c18a9c17b46e9c4f5fec4e4746417f50629bba Run the InitPort builder and compile its strict and hosted clients.
+// verus-boundary 8aea26060d2cfdc8b8eb5bc669f3cf979068b14e5136bb830ae065d676aecf5d Run the InitPort builder and compile its strict and hosted clients.
 pub fn generated(env: &Environment) -> Result<()> {
     let data = fixtures()?;
     let temp = tempfile::tempdir()?;
@@ -648,7 +648,7 @@ pub fn generated(env: &Environment) -> Result<()> {
             .filter(|n| root(n) == "OmegaInit")
             .map(|n| n[5..].to_owned()),
     );
-    generate(&port, roots)?;
+    generate_configured(&port, roots, true)?;
     run(
         &argv![
             &env["LEAN"],
@@ -767,13 +767,16 @@ struct GeneratedProduct {
 }
 
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary 03ed6ead29268e86be23b95ddc266a6089f79a3c174075d09188590561858355 Resolve an authorized product for the independently keyed scoped Lean view and invoke its protected admission.
+// verus-boundary 78dbbbe946feab011f1035920fff154cfdc09b939dbab3b4f09710c91c129007 Resolve an authorized product for the independently keyed scoped Lean view and invoke its protected admission.
 fn restore_scoped(
-    reader: &Path, publisher: &Path, port: &Path, roots: &Set,
+    reader: &Path, publisher: &Path, port: &Path, roots: &Set, native_replay: bool,
 ) -> Result<bool> {
     let scratch = tempfile::tempdir_in(port.parent().context("missing generated product parent")?)?;
     let mut request = initport();
     request.push("generated-request".into());
+    if native_replay {
+        request.push("--native-replay".into());
+    }
     request.extend(roots.iter().cloned());
     let requested: serde_json::Value = serde_json::from_str(&output(&request, None, None)?)?;
     let key = requested["input_sha256"].as_str().context("missing generated input digest")?;
@@ -786,6 +789,9 @@ fn restore_scoped(
         "restore-generated", port, "--publisher", publisher, "--bundle", &product.bundle,
         "--producer-source", &product.source, "--trusted-receipt-sha256", &product.receipt_sha256
     ]);
+    if native_replay {
+        restore.push("--native-replay".into());
+    }
     restore.extend(roots.iter().cloned());
     run(&restore, None)?;
     Ok(true)
@@ -798,26 +804,33 @@ fn cache_path(value: Option<std::ffi::OsString>) -> Option<PathBuf> {
 }
 
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary 5f2d0bbf6c9213537af43b90f79dc3e3939ae89a2b5d23e95188c396a691938e Resolve the configured compiler product tools. Only use the reader when its scoped credential exists.
+// verus-boundary e92e81edfe16876c31c8456f2c22b25923760a7728e5203ac6c84125c42c303b Resolve the configured compiler product tools. Only use the reader when its scoped credential exists.
 pub fn generate_scoped(port: &Path, roots: Set) -> Result<()> {
+    generate_configured(port, roots, false)
+}
+
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary 0dd9f78414c4f6a46389a3611a218926a1567411600555d1289630c376aff440 Resolve the configured cache tool paths and run the selected audit consumer profile.
+fn generate_configured(port: &Path, roots: Set, native_replay: bool) -> Result<()> {
     let publisher = cache_path(std::env::var_os("OMEGA_COMPILER_PRODUCT_PUBLISHER"));
     let reader = std::env::var_os("OMEGA_COMPILER_PRODUCT_TOKEN")
         .filter(|token| !token.is_empty())
         .and_then(|_| cache_path(std::env::var_os("OMEGA_COMPILER_PRODUCT_READER")));
     let spool = cache_path(std::env::var_os("OMEGA_COMPILER_PRODUCT_SPOOL"));
-    generate_cached(port, roots, publisher.as_deref(), reader.as_deref(), spool.as_deref())
+    generate_cached(port, roots, publisher.as_deref(), reader.as_deref(), spool.as_deref(), native_replay)
 }
 
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary 2bbe0ffe47734b3ad0802deb058dd4f0e38a7a5a12be326437f71296dc0ab1ba Attempt verified scoped reuse and leave ordinary Build available when optional lookup or staging cannot proceed.
+// verus-boundary 5b1f85fd6aabf0357a735e5373b7888482f5f8e90085b608637a70845adca60c Attempt verified scoped reuse and leave ordinary Build available when optional lookup or staging cannot proceed.
 fn generate_cached(
     port: &Path, roots: Set, publisher: Option<&Path>, reader: Option<&Path>, spool: Option<&Path>,
+    native_replay: bool,
 ) -> Result<()> {
     let Some(publisher) = publisher else {
         return generate(port, roots);
     };
     if let Some(reader) = reader {
-        match restore_scoped(reader, publisher, port, &roots) {
+        match restore_scoped(reader, publisher, port, &roots, native_replay) {
             Ok(true) => return Ok(()),
             Ok(false) => eprintln!("InitPort: no admitted product for the current scoped inputs"),
             Err(error) => eprintln!("InitPort cache restore unavailable: {error:#}"),
@@ -843,6 +856,9 @@ fn generate_cached(
     build.extend(args![
         "build", port, "--cache-publisher", publisher, "--stage-generated", bundle
     ]);
+    if native_replay {
+        build.push("--native-replay".into());
+    }
     build.extend(roots);
     run(&build, None)
 }
@@ -881,7 +897,7 @@ fn disabled_or_busy_generated_cache_runs_the_original_build() -> Result<()> {
         (publisher, disabled.as_deref()),
         (publisher, Some(spool.as_path())),
     ] {
-        generate_cached(&port, Set::from(["Init.Prelude".into()]), publisher, None, spool)?;
+        generate_cached(&port, Set::from(["Init.Prelude".into()]), publisher, None, spool, false)?;
     }
     process::MOCK.with(|mock| { mock.replace(None); });
     assert_eq!(calls.get(), 3);
@@ -898,7 +914,7 @@ fn scoped_generated_lookup_replays_only_the_authorized_product() -> Result<()> {
     let directory = tempfile::tempdir()?;
     let port = directory.path().join("port");
     let roots = Set::from(["Init.Prelude".to_owned()]);
-    for hit in [false, true] {
+    for (hit, native_replay) in [(false, false), (true, false), (true, true)] {
         let mut steps = 0;
         process::MOCK.with(|mock| {
             mock.replace(Some(Box::new(move |command, input| -> Result<Output> {
@@ -907,7 +923,12 @@ fn scoped_generated_lookup_replays_only_the_authorized_product() -> Result<()> {
                 let result = match steps {
                     0 => {
                         assert_eq!(command.get_program(), "cargo");
-                        assert_eq!(&args[5..], ["generated-request", "Init.Prelude"]);
+                        let mut expected = vec!["generated-request"];
+                        if native_replay {
+                            expected.push("--native-replay");
+                        }
+                        expected.push("Init.Prelude");
+                        assert_eq!(&args[5..], expected);
                         r#"{"input_sha256":"effective-key"}"#
                     }
                     1 => {
@@ -922,11 +943,15 @@ fn scoped_generated_lookup_replays_only_the_authorized_product() -> Result<()> {
                     2 if hit => {
                         assert_eq!(command.get_program(), "cargo");
                         assert_eq!(args[5], "restore-generated");
-                        assert_eq!(&args[7..], [
+                        let mut expected = vec![
                             "--publisher", "/approved-publisher", "--bundle", "/authorized/bundle",
                             "--producer-source", "producer-sha", "--trusted-receipt-sha256", "trusted-digest",
-                            "Init.Prelude",
-                        ]);
+                        ];
+                        if native_replay {
+                            expected.push("--native-replay");
+                        }
+                        expected.push("Init.Prelude");
+                        assert_eq!(&args[7..], expected);
                         ""
                     }
                     _ => panic!("unexpected InitPort cache operation"),
@@ -940,7 +965,8 @@ fn scoped_generated_lookup_replays_only_the_authorized_product() -> Result<()> {
             })));
         });
         assert_eq!(
-            restore_scoped(Path::new("/approved-reader"), Path::new("/approved-publisher"), &port, &roots)?,
+            restore_scoped(Path::new("/approved-reader"), Path::new("/approved-publisher"),
+                &port, &roots, native_replay)?,
             hit
         );
         process::MOCK.with(|mock| { mock.replace(None); });

@@ -49,12 +49,14 @@ pub struct Scope<'a> {
     pub roots: &'a [String],
     pub exclude: &'a [String],
     pub isolated: bool,
+    pub native_replay: bool,
 }
 
 #[cfg(not(verus_keep_ghost))]
 pub struct Identity {
     source: String,
     input_sha256: String,
+    native_replay: bool,
 }
 
 #[cfg(not(verus_keep_ghost))]
@@ -127,13 +129,14 @@ fn regular_files(root: &Path) -> Result<Vec<PathBuf>> {
 }
 
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary 5c9e7a6f7854eba7ce7593a488c3a0a45d61cb1c435d76930b2647634e74b22c Frame scoped selection and hash the exact selected strict seed and native seed bytes.
+// verus-boundary 3904880386eff74a3846c06c93e9dd1c01f42fcf70ae54f722be3a76fb487e9f Frame scoped selection and hash the exact selected strict seed and native seed bytes.
 fn input_digest(
     scope: &Scope<'_>,
     stage: &Path,
     lean: &str,
     heartbeats: Option<&str>,
     tracked: &str,
+    native_abi: Option<&str>,
 ) -> Result<String> {
     let heartbeats = match heartbeats {
         Some(value) if !value.is_empty() && value.bytes().all(|byte| byte.is_ascii_digit()) => {
@@ -155,6 +158,8 @@ fn input_digest(
         lean,
         heartbeats,
         tracked,
+        scope.native_replay,
+        native_abi,
     ]))?);
     for name in ["seed", "seed-native"] {
         let directory = stage.join(name);
@@ -176,11 +181,27 @@ fn input_digest(
 }
 
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary 16c956ef17007968025dc66325e6d754b06ba409e40151f4c546425f95334396 Obtain the same source and effective scoped input from either a producer or a reader.
+// verus-boundary b1a38696560aa1c72546a9c20a8f0c31d1b1b7f491dcbd536ecf759f3407959e Obtain the same source and effective scoped input from either a producer or a reader.
 pub fn identity(scope: &Scope<'_>, stage: &Path) -> Result<Identity> {
     scope.check()?;
     let source = source()?;
     let lean = cmd!("lean", "--version").checked()?;
+    let native_abi = if scope.native_replay {
+        ensure!(
+            std::env::var_os("LEAN_CC").is_none(),
+            "native generated cache requires the pinned Lean compiler driver"
+        );
+        let description = cmd!("leanc", "--version").checked()?;
+        Some(
+            description
+                .lines()
+                .filter(|line| !line.starts_with("InstalledDir:"))
+                .collect::<Vec<_>>()
+                .join("\n"),
+        )
+    } else {
+        None
+    };
     let tracked = cmd!(
         "git",
         "-c",
@@ -204,12 +225,20 @@ pub fn identity(scope: &Scope<'_>, stage: &Path) -> Result<Identity> {
         .transpose()?;
     Ok(Identity {
         source,
-        input_sha256: input_digest(scope, stage, lean.trim(), heartbeats, &tracked)?,
+        input_sha256: input_digest(
+            scope,
+            stage,
+            lean.trim(),
+            heartbeats,
+            &tracked,
+            native_abi.as_deref(),
+        )?,
+        native_replay: scope.native_replay,
     })
 }
 
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary f8db9b735533e2d4bb167d53f95091d44bcac0ff7581f0faba1185b2ff5181d8 Select files for the scoped Lean consumer and forward its exact request to the existing publisher.
+// verus-boundary a877bdd0756769754cce6dda97e6b2b5b6c8560a0dada7c85f2211ece7b73ac4 Select files for the scoped Lean consumer and forward its exact request to the existing publisher.
 pub fn stage(
     publisher: &Path,
     bundle: &Path,
@@ -225,6 +254,17 @@ pub fn stage(
     fs::create_dir(&transfer)?;
     let mut files = regular_files(&product.join("lib"))?;
     ensure!(!files.is_empty(), "generated Lean library is empty");
+    if key.native_replay {
+        validate_native(product)?;
+        let native = regular_files(&product.join("native"))?;
+        ensure!(
+            native
+                .iter()
+                .all(|path| path.extension().is_some_and(|ext| ext == "o")),
+            "unexpected non-object native product member"
+        );
+        files.extend(native);
+    }
     files.extend(METADATA.iter().map(|name| product.join(name)));
     let mut members = Vec::with_capacity(files.len());
     for path in files {
@@ -260,7 +300,7 @@ pub fn stage(
 }
 
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary afd862ade4f640d9d049233508315b81f3e8ad782eae11ffdafcdf66bd0af620 Read the authenticated member list while keeping local source and effective-input identity authoritative.
+// verus-boundary 5cd379c259f1bad78a78efada2c19d8b3626b67940194150411af2291e7213a6 Read the authenticated member list while keeping local source and effective-input identity authoritative.
 fn reader_request(bundle: &Path, digest: &str, key: &Identity) -> Result<Value> {
     const MAX_RECEIPT: u64 = 128 * 1024 * 1024;
     let path = bundle.join("receipt.json");
@@ -297,16 +337,27 @@ fn reader_request(bundle: &Path, digest: &str, key: &Identity) -> Result<Value> 
                 .iter()
                 .all(|name| files.iter().any(|path| path == name))
             && files.iter().all(|path| {
-                path.as_str()
-                    .is_some_and(|path| METADATA.contains(&path) || path.starts_with("lib/"))
-            }),
-        "unexpected cached Lean product inventory"
+                path.as_str().is_some_and(|path| {
+                    METADATA.contains(&path)
+                        || path.starts_with("lib/")
+                        || (key.native_replay
+                            && path.starts_with("native/")
+                            && path.ends_with(".o"))
+                })
+            })
+            && (!key.native_replay
+                || files.iter().any(|path| {
+                    path.as_str().is_some_and(|path| {
+                        path.starts_with("native/generated/") && path.ends_with(".o")
+                    })
+                })),
+        "unexpected cached product inventory"
     );
     Ok(json!({"source": key.source, "input_sha256": key.input_sha256, "files": files}))
 }
 
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary 189ce8e27a963cd8341b1c2f5688f69019260116ce0e9a7ef96feb65650c5cdd Invoke the cache transport with the locally recomputed request and current binary as private consumer.
+// verus-boundary bb8b826897253a41762de682315cf4dcf46ff403bf30f6e826414e364faf9440 Invoke the cache transport with the locally recomputed request and current binary as private consumer.
 pub fn restore(
     publisher: &Path,
     bundle: &Path,
@@ -352,6 +403,9 @@ pub fn restore(
     if scope.isolated {
         invocation.arg("--isolated-only");
     }
+    if scope.native_replay {
+        invocation.arg("--native-replay");
+    }
     for exclusion in scope.exclude {
         invocation.arg(format!("--exclude={exclusion}"));
     }
@@ -378,7 +432,19 @@ pub fn request(scope: &Scope<'_>) -> Result<()> {
 }
 
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary 9eb2eac54e2a7859d5a06798caf30faa5fc49a4ce6803a238fabd1d6285ff826 Replay the exact generated library and verify the current isolated and Hosted consumers before publication.
+// verus-boundary 3c42164cff6bcecb47d80123b5c787afafab3c8052b4da4d666463123a3885e7 Compile, link and execute the existing native consumer against the product's verified objects.
+fn validate_native(product: &Path) -> Result<()> {
+    cmd!(
+        "lean",
+        "--run",
+        here("NativeConsumer.lean"),
+        product.join("lib")
+    )
+    .run()
+}
+
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary c7999abcbedd10a997d50c089672618dfd7f99e2ac12522796fcb61fdfeb8f42 Replay the exact generated library and verify the current isolated and Hosted consumers before publication.
 pub fn validate(product: &Path, scope: &Scope<'_>) -> Result<()> {
     scope.check()?;
     let graph = build::graph(product)?;
@@ -425,6 +491,9 @@ pub fn validate(product: &Path, scope: &Scope<'_>) -> Result<()> {
         scope.exclude.is_empty(),
         true,
     )?;
+    if scope.native_replay {
+        validate_native(product)?;
+    }
     Ok(())
 }
 
@@ -440,15 +509,31 @@ mod tests {
             roots: &roots,
             exclude: &[],
             isolated: false,
+            native_replay: false,
         };
         let seed = stage.path().join("seed");
         fs::create_dir(&seed)?;
         let part = seed.join("OmegaInit.olean.private");
         fs::write(&part, "seed-a")?;
-        let key = input_digest(&scope, stage.path(), "Lean 4.35", None, "tracked-a")?;
+        let key = input_digest(&scope, stage.path(), "Lean 4.35", None, "tracked-a", None)?;
+        let native = Scope {
+            native_replay: true,
+            ..scope
+        };
         assert_ne!(
             key,
-            input_digest(&scope, stage.path(), "Lean 4.35", None, "tracked-b")?
+            input_digest(
+                &native,
+                stage.path(),
+                "Lean 4.35",
+                None,
+                "tracked-a",
+                Some("abi-a")
+            )?
+        );
+        assert_ne!(
+            key,
+            input_digest(&scope, stage.path(), "Lean 4.35", None, "tracked-b", None)?
         );
         assert_eq!(
             key,
@@ -457,7 +542,8 @@ mod tests {
                 stage.path(),
                 "Lean 4.35",
                 Some("005000"),
-                "tracked-a"
+                "tracked-a",
+                None,
             )?
         );
         let reverse: Vec<_> = roots.iter().rev().cloned().collect();
@@ -467,16 +553,30 @@ mod tests {
         };
         assert_ne!(
             key,
-            input_digest(&reordered, stage.path(), "Lean 4.35", None, "tracked-a")?
+            input_digest(
+                &reordered,
+                stage.path(),
+                "Lean 4.35",
+                None,
+                "tracked-a",
+                None
+            )?
         );
         assert_ne!(
             key,
-            input_digest(&scope, stage.path(), "Lean 4.35", Some("9000"), "tracked-a")?
+            input_digest(
+                &scope,
+                stage.path(),
+                "Lean 4.35",
+                Some("9000"),
+                "tracked-a",
+                None
+            )?
         );
         fs::write(&part, "seed-b")?;
         assert_ne!(
             key,
-            input_digest(&scope, stage.path(), "Lean 4.35", None, "tracked-a")?
+            input_digest(&scope, stage.path(), "Lean 4.35", None, "tracked-a", None)?
         );
         Ok(())
     }
@@ -487,6 +587,7 @@ mod tests {
         let identity = Identity {
             source: "a".repeat(40),
             input_sha256: "b".repeat(64),
+            native_replay: false,
         };
         let path = bundle.path().join("receipt.json");
         let write = |source: &str, input: &str, member: &str| -> Result<String> {
@@ -510,6 +611,12 @@ mod tests {
         assert!(reader_request(bundle.path(), &changed, &identity).is_err());
         let wrong = write(&identity.source, &identity.input_sha256, "native/runtime.o")?;
         assert!(reader_request(bundle.path(), &wrong, &identity).is_err());
+        let native = Identity {
+            native_replay: true,
+            ..identity
+        };
+        let missing = write(&native.source, &native.input_sha256, "lib/OmegaInit.olean")?;
+        assert!(reader_request(bundle.path(), &missing, &native).is_err());
         Ok(())
     }
 }
