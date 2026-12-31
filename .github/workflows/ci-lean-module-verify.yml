@@ -64,6 +64,7 @@ jobs:
         with:
           workspace: omegamath
           source: ${{ inputs.source }}
+          artifact-products: 'true'
           prepare-lean: 'true'
 
       - name: Select all targets of the pinned root package graph
