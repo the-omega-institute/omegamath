@@ -1260,6 +1260,36 @@ fn cache_env(tmp: &Path) -> Env {
 }
 
 #[test]
+fn a_current_root_planner_skips_the_protected_download() -> Result<()> {
+    let root = tempfile::tempdir()?;
+    let env = vars(&[
+        ("OMEGA_ROOT_NATIVE_PROFILE", "planner"),
+        ("GITHUB_OUTPUT", root.path().join("output").to_str().unwrap()),
+    ]);
+    let binaries = root.path().join(".lake/build/bin");
+    fs::create_dir_all(&binaries)?;
+    fs::write(binaries.join("omegaBackendPlan"), b"from earlier build")?;
+    for (current, expected) in [(true, true), (false, false)] {
+        let mut calls = 0;
+        let result = cache::restore_native(
+            &mut |command, input| {
+                assert!(input.is_empty());
+                assert_eq!(command.get_current_dir(), Some(root.path()));
+                assert_eq!(args(command), ["lake", "--no-cache", "--no-build", "build", "omegaBackendPlan:exe"]);
+                calls += 1;
+                Ok(if current { ok("") } else { failure() })
+            },
+            &env,
+            root.path(),
+        );
+        assert_eq!(result.is_ok(), expected);
+        assert_eq!(calls, 1);
+    }
+    assert_eq!(fs::read_to_string(root.path().join("output"))?, "hit=true\n");
+    Ok(())
+}
+
+#[test]
 fn native_cache_uses_exact_protected_facet_and_only_adopts_verified_replay() {
     let tool = "/pinned/trureturing-compiler-publication";
     let module = "OmegaChecks.Audit";

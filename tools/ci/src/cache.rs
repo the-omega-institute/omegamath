@@ -41,16 +41,19 @@ const COMMON_UPLOAD: &str = "Upload the Omega Portable Common compiler cache";
 pub struct RootFacet {
     name: &'static str,
     module: &'static str,
+    executable: &'static str,
     facet: &'static str,
     upload: &'static str,
 }
 
 const ROOT_AUDITOR: RootFacet = RootFacet {
     name: "auditor", module: "OmegaChecks.Audit", facet: "omegaAudit:exe",
+    executable: "omegaAudit",
     upload: "Upload the Omega root auditor cache",
 };
 const ROOT_PLANNER: RootFacet = RootFacet {
     name: "planner", module: "OmegaBuild.Plan", facet: "omegaBackendPlan:exe",
+    executable: "omegaBackendPlan",
     upload: "Upload the Omega root planner cache",
 };
 
@@ -63,6 +66,12 @@ fn root_facet(name: &str) -> (profile: Option<RootFacet>)
     if name == "auditor" { Some(ROOT_AUDITOR) }
     else if name == "planner" { Some(ROOT_PLANNER) }
     else { None }
+}
+
+fn native_is_current(status: Option<i32>) -> (current: bool)
+    ensures current == (status == Some(0)),
+{
+    status == Some(0)
 }
 
 fn product_upload(profile: &str) -> (upload: Option<&'static str>)
@@ -646,11 +655,37 @@ fn replay_native(
     Ok(())
 }
 
-// verus-boundary 0d893fbb31c4f124b2a311f45a435f00fcb1993c416f6b0bd2c73db37be579c7 Looks up an exact root auditor key in authenticated protected push artifacts and records a hit after Lake replay.
+// verus-boundary 924fd1f7f5bdabaa4b84dcdab8f24b812c9cd7e000a17282f8105e7c53fb5612 Looks up an exact root auditor key in authenticated protected push artifacts and records a hit after Lake replay.
 #[cfg(not(verus_keep_ghost))]
 pub fn restore_native(run: &mut Run<'_>, env: &Env, root: &Path) -> Result<()> {
     let profile = root_facet(required(env, "OMEGA_ROOT_NATIVE_PROFILE")?)
         .context("unknown root native profile")?;
+    if root
+        .join(".lake/build/bin")
+        .join(profile.executable)
+        .is_file()
+    {
+        let observed = run(
+            Command::new("lake")
+                .current_dir(root)
+                .args(["--no-cache", "--no-build", "build", profile.facet])
+                .env_remove("GH_TOKEN")
+                .stdout(Stdio::piped())
+                .stderr(Stdio::piped()),
+            b"",
+        )?;
+        if native_is_current(observed.status.code()) {
+            println!(
+                "Omega root native cache: local {} already current",
+                profile.name
+            );
+            return append(env, "GITHUB_OUTPUT", "hit=true");
+        }
+        eprintln!(
+            "Existing {} needs compiler-cache lookup (Lake {})",
+            profile.name, observed.status
+        );
+    }
     let key = native_key(run, env, root, profile)?;
     let name = format!("omega-root-{}-v1-{key}", profile.name);
     if read_compiler_product(run, env, &name, profile.upload, |run, uploaded| {
