@@ -651,7 +651,7 @@ impl Stage<'_> {
         Ok(result)
     }
 
-    // verus-boundary 949e2f340ba85382e84f90a138c3158e059a8a69fff8589d041e5473d66c16f5 Recover exact facets privately and preserve cold builds and replacement staging on cache rejection.
+    // verus-boundary 2628fcb961932da321ed69d299e38f29dd51b7c45f92453a580c42e334f2f0a7 Recover exact facets privately and preserve cold builds and replacement staging on cache rejection.
     fn compile_cached(
         &mut self, cmd: &Names, library: &Path, product: &PortableProduct<'_>, target: &Path,
     ) -> Result<String> {
@@ -660,6 +660,20 @@ impl Stage<'_> {
         let publisher = configured_path("OMEGA_COMPILER_PRODUCT_PUBLISHER");
         let reader = configured_path("OMEGA_COMPILER_PRODUCT_READER");
         let spool = configured_path("OMEGA_COMPILER_PRODUCT_SPOOL");
+        let libraries = Sources::from([("".into(), library.to_owned())]);
+        if spool.is_none()
+            && publisher.is_some()
+            && reader.is_some()
+            && product.sources.keys().next().is_some_and(|name| at(library, name, "olean").is_file())
+        {
+            let mut current = cmd.clone();
+            current.push("--no-build".into());
+            match self.stage(&current, &libraries, product.sources, target, None) {
+                Ok(result) => return Ok(result),
+                Err(error) if error.downcast_ref::<Failure>().is_some_and(|failure| failure.0 == 3) => (),
+                Err(error) => return Err(error),
+            }
+        }
         let name = product.name;
         let mut request = None;
         if let Some(publisher) = publisher.filter(|_| reader.is_some() || spool.is_some()) {
@@ -683,7 +697,7 @@ impl Stage<'_> {
                 Err(error) => eprintln!("{name} compiler cache unavailable: {error:#}"),
             }
         }
-        let result = self.stage(cmd, &Sources::from([("".into(), library.to_owned())]), product.sources, target, None)?;
+        let result = self.stage(cmd, &libraries, product.sources, target, None)?;
         if let (Some(publisher), Some(spool), Some(key)) = (publisher, spool, request) {
             if let Err(error) = stage_portable_product(publisher, &spool.join(name), &key, product) {
                 eprintln!("{name} compiler cache staging failed: {error:#}");
