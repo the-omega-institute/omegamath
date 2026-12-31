@@ -64,6 +64,30 @@ enum Mode {
         #[arg(allow_hyphen_values = true, trailing_var_arg = true)]
         args: Vec<String>,
     },
+    /// Stage or restore explicit compiler facets for the pinned comparison profile.
+    ComparisonCache {
+        operation: CacheFacetOperation,
+        #[arg(long)]
+        publisher: PathBuf,
+        #[arg(long)]
+        scratch: Option<PathBuf>,
+        #[arg(long)]
+        bundle: Option<PathBuf>,
+        #[arg(long)]
+        key: Option<String>,
+        #[arg(required = true)]
+        facets: Vec<String>,
+    },
+    /// Accept a verified comparison artifact inside an isolated generated-product replay.
+    #[command(hide = true)]
+    AcceptComparisonCache {
+        publisher: PathBuf,
+        config: PathBuf,
+        scratch: PathBuf,
+        #[arg(long, required = true, action = clap::ArgAction::Append)]
+        facet: Vec<String>,
+        bundle: PathBuf,
+    },
     /// Read or record the exact audit result requested by the Lean driver.
     Cache {
         operation: Operation,
@@ -76,6 +100,14 @@ enum Mode {
 enum Operation {
     Lookup,
     Store,
+}
+
+#[cfg(not(verus_keep_ghost))]
+#[derive(ValueEnum, Clone, Copy)]
+enum CacheFacetOperation {
+    Request,
+    Stage,
+    Restore,
 }
 
 #[cfg(not(verus_keep_ghost))]
@@ -98,7 +130,7 @@ struct Check {
 }
 
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary edccc88f2207b64e4494f7cb4bdcea8f6b8059d0caec78ddc906fc3b4a0d6a9c Parse CLI and process environment and dispatch the selected filesystem or Lake operation.
+// verus-boundary ac11c0361630bd130e6af5020678cd913a537f5316a994b9c3e3d1c69105ca32 Parse CLI inputs and route to the selected audit, filesystem or Lake operation.
 pub fn entry() -> Result<u8> {
     match Cli::parse().mode {
         Mode::PrintEnv0 => print_env0()?,
@@ -121,6 +153,24 @@ pub fn entry() -> Result<u8> {
             }
         }
         Mode::StrictLake { args } => lake::strict_lake(args)?,
+        Mode::ComparisonCache { operation, publisher, scratch, bundle, key, facets } => {
+            let mode = match operation {
+                CacheFacetOperation::Request => {
+                    ensure!(scratch.is_none() && bundle.is_none() && key.is_none(), "unexpected comparison request option");
+                    println!("{}", lake::comparison_request(&publisher, &facets)?);
+                    return Ok(0);
+                }
+                CacheFacetOperation::Stage => "stage",
+                CacheFacetOperation::Restore => "restore",
+            };
+            lake::comparison_cache(mode, &publisher,
+                scratch.as_deref().context("missing comparison scratch path")?,
+                bundle.as_deref().context("missing comparison bundle path")?,
+                &facets,
+                key.as_deref().context("missing comparison cache key")?)?;
+        }
+        Mode::AcceptComparisonCache { publisher, config, scratch, facet, bundle } =>
+            lake::comparison_facets("restore", &publisher, &config, &scratch, &bundle, &facet)?,
         Mode::Cache {
             operation,
             manifest,

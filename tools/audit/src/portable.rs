@@ -474,7 +474,7 @@ impl Stage<'_> {
         )?))
     }
 
-    // verus-boundary d0ce56ea02d02cd5270f45ccc2f768e7839dfe9981d3714def7732aa171288cb Copy the hosted projection and recheck compiler inputs around the Lake build.
+    // verus-boundary 6feb71206fbe01cea58787d8f0ece4e844be0ae59186dbaa43f326644e096f16 Build or recover the selected Lake profile and preserve hosted projection checks.
     fn compile(
         &mut self,
         strict: bool,
@@ -534,6 +534,9 @@ impl Stage<'_> {
                 .as_deref()
                 .map(|key| (local.as_path(), key, cache.is_some())),
         )?;
+        if !strict && !common && hosted.is_none() && !sources.is_empty() {
+            return self.compile_reference(&cmd, &library, sources, target);
+        }
         let staged = self.stage(
             &cmd,
             &Sources::from([("".into(), library)]),
@@ -553,6 +556,108 @@ impl Stage<'_> {
         }
         Ok(staged)
     }
+
+    // verus-boundary 0dc055b3888286262da7081d4b66668b0cbab18c7d8238e4ee80751b39f5b29e Recover the exact official comparison facets in a private build and otherwise run the configured Lake reference normally.
+    fn compile_reference(
+        &mut self, cmd: &Names, library: &Path, sources: &Sources, target: &Path,
+    ) -> Result<String> {
+        let publisher = self.environment.get("OMEGA_COMPILER_PRODUCT_PUBLISHER").map(Path::new);
+        let reader = self.environment.get("OMEGA_COMPILER_PRODUCT_READER").map(Path::new);
+        let configured = publisher.zip(reader);
+        let facets = sources.keys().map(|name| format!("+{name}:olean")).collect();
+        let mut request = None;
+        if let Some((publisher, reader)) = configured {
+            let result = reference_cache_inputs(
+                publisher, reader, target.parent().context("missing Portable work directory")?, &facets,
+            );
+            match result {
+                Ok((key, Some((config, build)))) => {
+                    let mut command = mathlib(&argv!["-f", config]);
+                    command.push("--no-build".into());
+                    let result = self.stage(
+                        &command, &Sources::from([("".into(), build.join("lib/lean"))]),
+                        sources, target, None,
+                    )?;
+                    eprintln!("comparison compiler cache accepted {key}");
+                    return Ok(result);
+                }
+                Ok((key, None)) => request = Some(key),
+                Err(error) => eprintln!("comparison compiler cache unavailable: {error:#}"),
+            }
+        }
+        let result = self.stage(cmd, &Sources::from([("".into(), library.to_owned())]), sources, target, None)?;
+        let spool = self.environment.get("OMEGA_COMPILER_PRODUCT_SPOOL").map(Path::new);
+        if let (Some(publisher), Some(spool), Some(key)) = (publisher, spool, request) {
+            if let Err(error) = stage_reference_product(publisher, spool, &key, &facets) {
+                eprintln!("comparison compiler cache staging failed: {error:#}");
+            }
+        }
+        Ok(result)
+    }
+}
+
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary 07ac70ae2de0b6d8e5856b79ca16f7bf1066c4ec5ddb534b6915bf1ca58039e9 Verify the producer receipt and replay the candidate comparison artifacts by invoking the existing facet consumer.
+fn reference_cache_inputs(
+    publisher: &Path, reader: &Path, work: &Path, facets: &Names,
+) -> Result<(String, Option<(PathBuf, PathBuf)>)> {
+    ensure!(reader.is_absolute(), "comparison cache requires an absolute reader");
+    let key = lake::comparison_request(publisher, facets)?["key"].as_str().unwrap().to_owned();
+    let args = argv![reader, "fetch-compiler-product", "comparison", &key, work];
+    let response: Value = serde_json::from_str(&output(&args, Some(&clean()), None)?)?;
+    if response.is_null() {
+        return Ok((key, None));
+    }
+    let replay = tempfile::tempdir_in(work)?;
+    let dir = replay.path();
+    let bundle = Path::new(response["bundle"].as_str().context("missing comparison bundle")?);
+    let receipt = json::<Value>(bundle.join("receipt.json"))?;
+    let request = dir.join("request.json");
+    fs::write(&request, serde_json::to_vec(&serde_json::json!({
+        "source": response["source"],
+        "input_sha256": key,
+        "files": receipt["request"]["files"],
+    }))?)?;
+    let build = dir.join("build");
+    let config = lake::reference_at(&build, Some(&dir.join("lakefile.toml")))?;
+    let digest = response["receipt_sha256"].as_str().context("missing comparison receipt hash")?;
+    let lake_cache = dir.join("lake-cache");
+    let consumer = std::env::current_exe()?;
+    let mut args = args![
+        publisher, "restore-generated-product", request, bundle, digest, dir.join("verified"),
+        "--", consumer, "accept-comparison-cache", publisher, &config, lake_cache
+    ];
+    for facet in facets {
+        args.push(format!("--facet={facet}"));
+    }
+    let mut environment = clean();
+    environment.remove("GH_TOKEN");
+    environment.remove("OMEGA_COMPILER_PRODUCT_TOKEN");
+    run(&args, Some(&environment))?;
+    let _ = replay.keep();
+    Ok((key, Some((config, build))))
+}
+
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary aa503945692b58fdd4662db82a13740f52aa75c9d56983b7052abadafb92176e Stage a verified comparison product in the protected writer spool using the shared generated-product publisher.
+fn stage_reference_product(publisher: &Path, spool: &Path, key: &str, facets: &Names) -> Result<()> {
+    ensure!(spool.is_absolute(), "comparison cache requires an absolute writer spool");
+    fs::create_dir_all(spool)?;
+    let work = tempfile::tempdir_in(spool)?;
+    let stage = work.path().join("facets");
+    lake::comparison_cache("stage", publisher, &work.path().join("lake-cache"), &stage, facets, key)?;
+    let files = fs::read_dir(&stage)?
+        .map(|entry| Ok(entry?.file_name().into_string().map_err(|_| anyhow::anyhow!("non-UTF8 comparison artifact"))?))
+        .collect::<Result<Set>>()?;
+    let source = output(&argv!["git", "rev-parse", "--verify", "HEAD"], Some(&clean()), None)?;
+    let request = work.path().join("request.json");
+    fs::write(&request, serde_json::to_vec(&serde_json::json!({
+        "source": source.trim(),
+        "input_sha256": key,
+        "files": files,
+    }))?)?;
+    let args = argv![publisher, "stage-generated-product", request, stage, spool.join("comparison")];
+    run(&args, Some(&clean()))
 }
 
 #[cfg(not(verus_keep_ghost))]

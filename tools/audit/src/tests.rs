@@ -248,6 +248,82 @@ fn mock(action: process::Mock) {
 }
 
 #[test]
+fn comparison_cache_binds_the_reference_inputs_and_propagates_a_miss() -> Result<()> {
+    let publisher = Path::new("/pinned/publisher");
+    let facets = names(&["+OmegaInit.Prelude:olean", "+OmegaBuild.Commands:olean"]);
+    let keys = json!({
+        "environment": ["leanprover/lean4:v4.35.0", ["pinned/linux-x64"], ""],
+        "targets": {
+            "OmegaInit.Prelude": {"key": "a".repeat(64)},
+            "OmegaBuild.Commands": {"key": "b".repeat(64)},
+        },
+    }).to_string();
+    let calls = std::rc::Rc::new(std::cell::Cell::new(0));
+    let seen = calls.clone();
+    mock(Box::new(move |command, stdin| {
+        seen.set(seen.get() + 1);
+        assert!(stdin.is_none());
+        assert_eq!(command.get_program(), publisher);
+        assert_eq!(command.get_current_dir(), Some(path(lake::MATHLIB).as_path()));
+        let args = command.get_args().map(|arg| arg.to_str().unwrap()).collect::<Vec<_>>();
+        if args[0] == "compiler-source-keys" {
+            assert_eq!(args[1..], ["OmegaInit.Prelude", "OmegaBuild.Commands"]);
+            Ok(output_record(0, keys.as_bytes(), ""))
+        } else {
+            assert_eq!(args[0..2], ["compiler-artifact-facets", "--file"]);
+            assert_eq!(Path::new(args[2]), path(".lake/omega-reference.toml"));
+            assert_eq!(args[3..], [
+                "restore", "omegamath", "/scratch", "/bundle",
+                "+OmegaInit.Prelude:olean", "+OmegaBuild.Commands:olean"
+            ]);
+            Ok(output_record(3 << 8, "", "no verified replay"))
+        }
+    }));
+    let req = lake::comparison_request(publisher, &facets)?;
+    assert_eq!(req["inputs"]["workspace"], "comparison");
+    assert_eq!(req["inputs"]["configuration"]["buildDir"], "checks/mathlib/.lake/build");
+    assert_eq!(req["inputs"]["configuration"]["lean_lib"][0]["srcDir"], "src");
+    assert_eq!(req["inputs"]["targets"], json!([
+        ["+OmegaInit.Prelude:olean", "a".repeat(64)],
+        ["+OmegaBuild.Commands:olean", "b".repeat(64)],
+    ]));
+    assert!(lake::comparison_request(publisher, &names(&["OmegaInit.Prelude"])).is_err());
+    assert!(lake::comparison_cache("restore", publisher, Path::new("/scratch"), Path::new("/bundle"), &facets, "stale").is_err());
+    assert_eq!(calls.get(), 2);
+    let err = lake::comparison_cache("restore", publisher, Path::new("/scratch"), Path::new("/bundle"), &facets, req["key"].as_str().unwrap()).unwrap_err();
+    assert_eq!(err.downcast_ref::<Failure>().unwrap().0, 3);
+    assert_eq!(calls.get(), 4);
+    Ok(())
+}
+
+#[test]
+fn comparison_key_normalizes_only_checkout_owned_directories() -> Result<()> {
+    let root = tempfile::tempdir()?;
+    let descriptor = |name: &str, extra: Option<&str>| -> Result<toml::Value> {
+        let checkout = root.path().join(name);
+        fs::create_dir(&checkout)?;
+        let file = checkout.join("lakefile.toml");
+        let mut config = json!({
+            "name":"test",
+            "buildDir":checkout.join("checks/mathlib/.lake/build"),
+            "moreLeanArgs":[extra.unwrap_or("-Dweak.fixture=true")],
+            "lean_lib":[{"name":"A","srcDir":checkout.join("src")}],
+            "lean_exe":[{"name":"probe","srcDir":checkout.join("src")}],
+        });
+        if name == "external" {
+            config["lean_lib"][0]["srcDir"] = json!(root.path().join("external-path"));
+        }
+        fs::write(&file, toml::to_string(&config)?)?;
+        lake::reference_input(&file, &checkout)
+    };
+    let left = descriptor("left", None)?;
+    assert_eq!(left, descriptor("right", None)?);
+    assert_ne!(left, descriptor("changed", Some("-Dweak.fixture=false"))?);
+    assert!(descriptor("external", None).is_err());
+    Ok(())
+}
+
+#[test]
 fn selector_rejects_bad_chains_and_unsupported_roots() {
     let modules = names(&["OmegaMath.Root", "OmegaInit.Prelude"]);
     assert!(
