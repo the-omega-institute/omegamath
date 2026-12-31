@@ -557,36 +557,40 @@ impl Stage<'_> {
         Ok(staged)
     }
 
-    // verus-boundary 0dc055b3888286262da7081d4b66668b0cbab18c7d8238e4ee80751b39f5b29e Recover the exact official comparison facets in a private build and otherwise run the configured Lake reference normally.
+    // verus-boundary 9f526d1e984cd64b95dedf0666d424a2c21e6cd27403270bcfe317dd3cc0cb9e Recover the exact comparison facets privately and preserve cold builds and replacement staging on cache rejection.
     fn compile_reference(
         &mut self, cmd: &Names, library: &Path, sources: &Sources, target: &Path,
     ) -> Result<String> {
-        let publisher = self.environment.get("OMEGA_COMPILER_PRODUCT_PUBLISHER").map(Path::new);
-        let reader = self.environment.get("OMEGA_COMPILER_PRODUCT_READER").map(Path::new);
-        let configured = publisher.zip(reader);
+        let configured_path = |name| self.environment.get(name)
+            .filter(|value| !value.is_empty()).map(Path::new);
+        let publisher = configured_path("OMEGA_COMPILER_PRODUCT_PUBLISHER");
+        let reader = configured_path("OMEGA_COMPILER_PRODUCT_READER");
+        let spool = configured_path("OMEGA_COMPILER_PRODUCT_SPOOL");
         let facets = sources.keys().map(|name| format!("+{name}:olean")).collect();
         let mut request = None;
-        if let Some((publisher, reader)) = configured {
-            let result = reference_cache_inputs(
-                publisher, reader, target.parent().context("missing Portable work directory")?, &facets,
-            );
-            match result {
-                Ok((key, Some((config, build)))) => {
-                    let mut command = mathlib(&argv!["-f", config]);
-                    command.push("--no-build".into());
-                    let result = self.stage(
-                        &command, &Sources::from([("".into(), build.join("lib/lean"))]),
-                        sources, target, None,
-                    )?;
-                    eprintln!("comparison compiler cache accepted {key}");
-                    return Ok(result);
+        if let Some(publisher) = publisher.filter(|_| reader.is_some() || spool.is_some()) {
+            match lake::comparison_request(publisher, &facets) {
+                Ok(value) => {
+                    let key = value["key"].as_str().context("missing comparison cache key")?.to_owned();
+                    if let Some(reader) = reader {
+                        match self.restore_reference(publisher, reader, &key, &facets, sources, target) {
+                            Ok(Some(result)) => {
+                                eprintln!("comparison compiler cache accepted {key}");
+                                return Ok(result);
+                            }
+                            Ok(None) => (),
+                            Err(error) => {
+                                ensure!(!target.try_exists()?, "cannot quarantine rejected comparison artifacts: {error:#}");
+                                eprintln!("comparison compiler cache unavailable: {error:#}");
+                            }
+                        }
+                    }
+                    request = Some(key);
                 }
-                Ok((key, None)) => request = Some(key),
                 Err(error) => eprintln!("comparison compiler cache unavailable: {error:#}"),
             }
         }
         let result = self.stage(cmd, &Sources::from([("".into(), library.to_owned())]), sources, target, None)?;
-        let spool = self.environment.get("OMEGA_COMPILER_PRODUCT_SPOOL").map(Path::new);
         if let (Some(publisher), Some(spool), Some(key)) = (publisher, spool, request) {
             if let Err(error) = stage_reference_product(publisher, spool, &key, &facets) {
                 eprintln!("comparison compiler cache staging failed: {error:#}");
@@ -594,19 +598,48 @@ impl Stage<'_> {
         }
         Ok(result)
     }
+
+    // verus-boundary 0d8f8c0303667069b0c8f7499a8e79fe7e34508188b70a03f963b10b8382d7d8 Run the independent trace checks on a private replay and quarantine partial output if they fail.
+    fn restore_reference(
+        &mut self, publisher: &Path, reader: &Path, key: &str, facets: &Names,
+        sources: &Sources, target: &Path,
+    ) -> Result<Option<String>> {
+        if target.try_exists()? {
+            return Ok(None);
+        }
+        let work = target.parent().context("missing Portable work directory")?;
+        let Some((config, build)) = reference_cache_inputs(publisher, reader, key, work, facets)? else {
+            return Ok(None);
+        };
+        let mut command = mathlib(&argv!["-f", config]);
+        command.push("--no-build".into());
+        match self.stage(
+            &command, &Sources::from([("".into(), build.join("lib/lean"))]),
+            sources, target, None,
+        ) {
+            Ok(result) => Ok(Some(result)),
+            Err(error) => {
+                self.snapshots.remove(target);
+                if target.try_exists()? {
+                    let quarantine = tempfile::tempdir_in(work)?;
+                    fs::rename(target, quarantine.path().join("comparison"))?;
+                }
+                Err(error)
+            }
+        }
+    }
 }
 
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary 07ac70ae2de0b6d8e5856b79ca16f7bf1066c4ec5ddb534b6915bf1ca58039e9 Verify the producer receipt and replay the candidate comparison artifacts by invoking the existing facet consumer.
+// verus-boundary 16bd50dc37740779f50f503771db7c8e0db25cc6bd8d89543c26481847be2bc0 Verify the producer receipt at the current cache key and replay its comparison artifacts privately.
 fn reference_cache_inputs(
-    publisher: &Path, reader: &Path, work: &Path, facets: &Names,
-) -> Result<(String, Option<(PathBuf, PathBuf)>)> {
+    publisher: &Path, reader: &Path, key: &str, work: &Path, facets: &Names,
+) -> Result<Option<(PathBuf, PathBuf)>> {
     ensure!(reader.is_absolute(), "comparison cache requires an absolute reader");
-    let key = lake::comparison_request(publisher, facets)?["key"].as_str().unwrap().to_owned();
-    let args = argv![reader, "fetch-compiler-product", "comparison", &key, work];
+    let args = argv![reader, "fetch-compiler-product", "comparison", key, work];
     let response: Value = serde_json::from_str(&output(&args, Some(&clean()), None)?)?;
     if response.is_null() {
-        return Ok((key, None));
+        return Ok(None);
     }
     let replay = tempfile::tempdir_in(work)?;
     let dir = replay.path();
@@ -635,7 +668,7 @@ fn reference_cache_inputs(
     environment.remove("OMEGA_COMPILER_PRODUCT_TOKEN");
     run(&args, Some(&environment))?;
     let _ = replay.keep();
-    Ok((key, Some((config, build))))
+    Ok(Some((config, build)))
 }
 
 #[cfg(not(verus_keep_ghost))]
