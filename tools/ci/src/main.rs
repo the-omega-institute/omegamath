@@ -118,7 +118,7 @@ fn show(run: &mut Run<'_>, cmd: &mut Command) -> Result<()> {
     Ok(())
 }
 
-// verus-boundary b98c3d1c07b0d94116cd8bdde133ed4b46eb638703c943630d0c6344f7482b77 Parses the CI command line and dispatches the selected external operation.
+// verus-boundary 30d5894ca59b749a6093d7ca3dc8e0e73af31c2d3a274cc81733d72bbecb028f Parses the CI command line and dispatches the selected external operation.
 #[cfg(not(verus_keep_ghost))]
 fn dispatch(run: &mut Run<'_>, env: &Env, args: &[&str]) -> Result<()> {
     match args {
@@ -156,10 +156,13 @@ fn dispatch(run: &mut Run<'_>, env: &Env, args: &[&str]) -> Result<()> {
         ["reserve-disk"] => workflow::reserve(run, env),
         ["mathlib-cache"] => workflow::mathlib(run, env),
         ["restore-compiler"] => workflow::restore_compiler(run, env, Path::new(".")),
+        ["restore-files-compiler", source] => {
+            workflow::restore_files_compiler(run, Path::new("."), source)
+        }
         ["diagnostics"] => workflow::diagnostics(run, env),
         ["verify-inputs"] => workflow::verify_inputs(run),
         _ => bail!(
-            "usage: omega-ci delta PATH | library-scope BASE CANDIDATE | build-key | restore-build | stage-build | restore | prepare-upload | gate | publish DIR | install-lean | build (--public | DIR) | scope | reserve-disk | mathlib-cache | restore-compiler | restore-native | stage-native | fetch-compiler-product PROFILE KEY PARENT | prepare-compiler-product PROFILE KEY BUNDLE | diagnostics | verify-inputs"
+            "usage: omega-ci delta PATH | library-scope BASE CANDIDATE | build-key | restore-build | stage-build | restore | prepare-upload | gate | publish DIR | install-lean | build (--public | DIR) | scope | reserve-disk | mathlib-cache | restore-compiler | restore-files-compiler SOURCE | restore-native | stage-native | fetch-compiler-product PROFILE KEY PARENT | prepare-compiler-product PROFILE KEY BUNDLE | diagnostics | verify-inputs"
         ),
     }
 }

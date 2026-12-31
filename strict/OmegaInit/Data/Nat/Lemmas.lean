@@ -299,7 +299,7 @@ namespace Omega.Nat
 protected theorem div_le_div_right {a b c : Nat} (h : Nat.le a b) :
     Nat.le (Nat.div a c) (Nat.div b c) :=
   Nat.rec (motive := fun k => Nat.le (Nat.div a k) (Nat.div b k))
-    ((Nat.div_zero a).symm ▸ (Nat.div_zero b).symm ▸ Nat.le_refl 0)
+    (Nat.le_of_eq ((Nat.div_zero a).trans (Nat.div_zero b).symm))
     (fun k _ => (le_div_iff_mul_le (Nat.zero_lt_succ k)).2 (Nat.le_trans (div_mul_le_self ..) h)) c
 end Omega.Nat
 port_proof Nat.div_le_iff_le_mul_add_pred by_constructive_casts
@@ -362,7 +362,8 @@ namespace Omega.Nat
 theorem mul_div_le_mul_div_assoc (a b c : Nat) :
     Nat.le (Nat.mul a (Nat.div b c)) (Nat.div (Nat.mul a b) c) :=
   Nat.rec (motive := fun k => Nat.le (Nat.mul a (Nat.div b k)) (Nat.div (Nat.mul a b) k))
-    ((Nat.div_zero b).symm ▸ (Nat.div_zero (Nat.mul a b)).symm ▸ Nat.le_refl 0)
+    (Nat.le_of_eq ((congrArg (Nat.mul a) (Nat.div_zero b)).trans
+      ((Nat.mul_zero a).trans (Nat.div_zero (Nat.mul a b)).symm)))
     (fun k _ => (le_div_iff_mul_le (Nat.zero_lt_succ k)).2
       ((Nat.mul_assoc a (Nat.div b (succ k)) (succ k)).symm ▸
         Nat.mul_le_mul_left a (div_mul_le_self ..))) c

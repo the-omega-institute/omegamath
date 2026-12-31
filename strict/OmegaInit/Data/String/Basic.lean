@@ -799,6 +799,49 @@ attribute [instance] Omega.String.decLE
 attribute [instance] Omega.String.instDecidableIsValid
 attribute [instance] Omega.String.instDecidableIsValidForSlice
 
+port_alternative_proof ByteArray.utf8Decode?_utf8Encode_singleton_append from OmegaChecks.InitPort.Alternatives.UTF8.Decode by_constructive_rules keeping_private_names
+port_proof List.isPrefix_of_utf8Encode_append_eq_utf8Encode by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.Pos.Raw.IsValid.exists by_constructive_rules keeping_private_names with_pinned_visibility
+
+port_private_declaration String.Pos.Raw.isValid_ofList._simp_1_1 by_constructive_rules keeping_private_names
+port_proof String.Pos.Raw.isValid_ofList by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.Pos.Raw.isValid_iff_exists_take_toList by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration String.Pos.Raw.isValid_append._proof_1_2 by_constructive_rules keeping_private_names
+port_private_declaration String.Pos.Raw.isValid_append._proof_1_3 by_constructive_rules keeping_private_names
+port_private_declaration String.Pos.Raw.isValid_append._proof_1_4 by_constructive_rules keeping_private_names
+port_proof String.Pos.Raw.isValid_append by_constructive_rules keeping_private_names with_pinned_visibility
+
+namespace Omega.String.Pos.Raw
+
+public theorem isValid_push {s : Omega.String} {c : Omega.Char} {p : Pos.Raw} :
+    Omega.Iff (p.IsValid (s.push c))
+      (Omega.Or (p.IsValid s) (Eq p (Omega.HAdd.hAdd s.rawEndPos c))) :=
+  ⟨fun h =>
+    let appended := Eq.mpr (congrArg (fun t => p.IsValid t) (@Omega.String.append_singleton s c)) h
+    (isValid_append.mp appended).elim Omega.Or.inl fun h =>
+      let le : Omega.Nat.le s.utf8ByteSize p.byteIdx := h.1
+      (isValid_singleton.mp h.2).elim
+        (fun hZero =>
+          have offsetZero : Eq (Omega.Nat.sub p.byteIdx s.utf8ByteSize) 0 :=
+            congrArg byteIdx hZero
+          have atEnd : Eq p s.rawEndPos :=
+            Omega.String.Pos.Raw.ext ((Omega.Nat.sub_add_cancel le).symm.trans
+              (congrArg (fun n => Omega.Nat.add n s.utf8ByteSize) offsetZero |>.trans
+                (Omega.Nat.zero_add s.utf8ByteSize)))
+          Omega.Or.inl (Eq.mpr (congrArg (fun pos => pos.IsValid s) atEnd) isValid_rawEndPos))
+        (fun hChar =>
+          Omega.Or.inr (Omega.String.Pos.Raw.ext ((Omega.Nat.add_sub_cancel' le).symm.trans
+            (congrArg (Omega.Nat.add s.utf8ByteSize) hChar)))),
+    fun h => h.elim
+      (fun left =>
+        Eq.mp (congrArg (fun t => p.IsValid t) (@Omega.String.append_singleton s c))
+          (left.append_right (Omega.String.singleton c)))
+      (fun endpoint =>
+        Eq.mpr (congrArg (fun pos => pos.IsValid (s.push c))
+          (endpoint.trans Omega.String.rawEndPos_push.symm)) isValid_rawEndPos)⟩
+
+end Omega.String.Pos.Raw
+
 port_direct_simp_rules
 
 port_defeq_tags

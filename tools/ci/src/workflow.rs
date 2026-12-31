@@ -39,6 +39,28 @@ pub fn compiler_index_available(status: i32) -> (available: Option<bool>)
     }
 }
 
+pub fn compiler_cache_mode(release_only: bool) -> (mode: (&'static str, &'static str))
+    ensures mode.0@ == (if release_only { "none"@ } else { "read"@ }),
+            mode.1@ == (if release_only { "0"@ } else { "1"@ }),
+{
+    if release_only { ("none", "0") } else { ("read", "1") }
+}
+
+pub fn compiler_install_available(status: Option<i32>) -> (available: Option<bool>)
+    ensures available == if status is Some { Some(status->Some_0 == 0) } else { None },
+{
+    match status {
+        Some(code) => Some(code == 0),
+        None => None,
+    }
+}
+
+pub fn compiler_index_miss(release_only: bool, status: Option<i32>) -> (optional: bool)
+    ensures optional == (status == Some(2) || (release_only && status == Some(1))),
+{
+    status == Some(2) || (release_only && status == Some(1))
+}
+
 }
 
 #[cfg(not(verus_keep_ghost))]
@@ -203,21 +225,35 @@ pub fn mathlib(run: &mut Run<'_>, env: &Env) -> Result<()> {
     )
 }
 
-// verus-boundary 0706cc554b08bd47c5492420f2fc28e0c01a2dc4f019740a496e676e94ef8c45 Runs the pinned compiler reader with read-only credentials and records the restored module names.
+// verus-boundary d6d2edb52c4934bafb325a7f78584c47d462b6a6d87d1774d47c7e126a0a20d1 Runs the pinned compiler reader with read-only credentials and records the restored module names.
 #[cfg(not(verus_keep_ghost))]
 pub fn restore_compiler(run: &mut Run<'_>, env: &Env, root: &Path) -> Result<()> {
     let reader = required(env, "PUBLISHER")?;
+    let release_only = env
+        .get("OMEGA_COMPILER_RELEASE_ONLY")
+        .is_some_and(|value| value == "true");
+    let (actions, modules) = compiler_cache_mode(release_only);
+    let temp = Path::new(required(env, "RUNNER_TEMP")?);
     let command = |args: &[&str]| {
         let mut command = Command::new(reader);
         command
             .current_dir(root)
             .args(args)
-            .env("LEAN_MODULE_ACTIONS_CACHE", "1")
+            .env("LEAN_MODULE_ACTIONS_CACHE", modules)
             .env("STRATALINT_CACHE_WRITES", "false")
-            .env("ACTIONS_CACHE_MODE", "read")
+            .env("ACTIONS_CACHE_MODE", actions)
             .env_remove("LEAN_PATH")
             .env_remove("LEAN_SRC_PATH")
             .stdout(Stdio::piped());
+        if release_only {
+            command
+                .env("GH_CONFIG_DIR", temp)
+                .env("XDG_STATE_HOME", temp)
+                .env_remove("GH_TOKEN")
+                .env_remove("GITHUB_TOKEN")
+                .env_remove("GH_ENTERPRISE_TOKEN")
+                .env_remove("GITHUB_ENTERPRISE_TOKEN");
+        }
         command
     };
     let restore = required(env, "OMEGA_ROOT_RESTORE")? == "true";
@@ -239,7 +275,6 @@ pub fn restore_compiler(run: &mut Run<'_>, env: &Env, root: &Path) -> Result<()>
             .context("missing compiler keys")?
             .len()
     );
-    let temp = Path::new(required(env, "RUNNER_TEMP")?);
     let roots = if restore && required(env, "OMEGA_ROOT_SCOPE")? == "delta" {
         let requested = fs::read_to_string(temp.join("omega-cache-targets"))?;
         roots
@@ -254,18 +289,17 @@ pub fn restore_compiler(run: &mut Run<'_>, env: &Env, root: &Path) -> Result<()>
         return Ok(());
     }
     let response = run(&mut command(&["read-published-index", "compiler"]), b"")?;
-    let available =
-        compiler_index_available(response.status.code().unwrap_or(-1)).with_context(|| {
-            format!(
-                "Cannot read the published compiler index ({}): {}",
-                response.status,
-                String::from_utf8_lossy(&response.stderr)
-            )
-        })?;
-    if !available {
-        println!("No published Omega root compiler index");
+    if compiler_index_miss(release_only, response.status.code()) {
+        println!("No usable published Omega root compiler index ({})", response.status);
+        std::io::stderr().write_all(&response.stderr)?;
         return Ok(());
     }
+    ensure!(
+        response.status.success(),
+        "Cannot read the published compiler index ({}): {}",
+        response.status,
+        String::from_utf8_lossy(&response.stderr)
+    );
     let index: Value = serde_json::from_slice(&response.stdout)?;
     let version = index["version"]
         .as_str()
@@ -365,6 +399,76 @@ pub fn restore_compiler(run: &mut Run<'_>, env: &Env, root: &Path) -> Result<()>
         }
     }
     Ok(())
+}
+
+// verus-boundary 27fb70ec493556ab308cab0f7a19dca6b278b20e3e8a69ab0caac8048c9bdc65 Installs the fixed compiler reader from source into private scratch and invokes the read-only Release and Lake boundary.
+#[cfg(not(verus_keep_ghost))]
+pub fn restore_files_compiler(run: &mut Run<'_>, root: &Path, source: &str) -> Result<()> {
+    oid(source)?;
+    ensure!(
+        !root.join(".lake/build").try_exists()?,
+        "root compiler restoration requires an empty build directory"
+    );
+    let state = root.join(".chrono-harness/state").canonicalize()?;
+    let temp = tempfile::Builder::new()
+        .prefix("files-compiler-")
+        .tempdir_in(state)?;
+    let work = temp.path();
+    let program = "trureturing-compiler-publication";
+    let install = run(
+        Command::new("cargo")
+            .args([
+                "install",
+                "trureturing-compiler-cache",
+                "--git",
+                "https://github.com/the-omega-institute/lean-build-cache.git",
+                "--rev",
+                source,
+                "--locked",
+                "--bin",
+                program,
+                "--root",
+            ])
+            .arg(work)
+            .env("CARGO_HOME", work.join("cargo"))
+            .env("CARGO_TARGET_DIR", work.join("target"))
+            .env("CARGO_INCREMENTAL", "0")
+            .env("LEAN_CACHE_REPOSITORY", release::REPO)
+            .env("LEAN_CACHE_BRANCH", "dev")
+            .stdout(Stdio::inherit()),
+        b"",
+    )?;
+    match compiler_install_available(install.status.code()) {
+        Some(true) => {}
+        Some(false) => {
+            eprintln!(
+                "Root compiler reader install ended with {}. Continuing with the registered build.",
+                install.status
+            );
+            std::io::stderr().write_all(&install.stderr)?;
+            return Ok(());
+        }
+        None => bail!(
+            "Root compiler reader install interrupted ({}): {}",
+            install.status,
+            String::from_utf8_lossy(&install.stderr)
+        ),
+    }
+    let reader = work.join("bin").join(program);
+    let config = Env::from([
+        (
+            "PUBLISHER".into(),
+            reader.to_str().context("invalid compiler reader path")?.into(),
+        ),
+        (
+            "RUNNER_TEMP".into(),
+            work.to_str().context("invalid compiler reader scratch path")?.into(),
+        ),
+        ("OMEGA_ROOT_RESTORE".into(), "true".into()),
+        ("OMEGA_ROOT_SCOPE".into(), "full".into()),
+        ("OMEGA_COMPILER_RELEASE_ONLY".into(), "true".into()),
+    ]);
+    restore_compiler(run, &config, root)
 }
 
 // verus-boundary df6222091090305ff35d985e127aaff2e068226c8be6b9e4a33e1915e6987872 Reads memory events and streams system diagnostics after audit failure.

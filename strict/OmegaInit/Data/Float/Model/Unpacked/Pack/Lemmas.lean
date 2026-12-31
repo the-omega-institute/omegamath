@@ -12,11 +12,18 @@ import OmegaInit.Data.Nat.Lemmas
 import OmegaInit.Data.Nat.Bitwise.Lemmas
 import OmegaInit.Data.Nat.Div.Basic
 
-/- Congruence equations for the pack matcher. -/
+/- The unfolding cases principle uses the pack equation and matcher congruences. -/
+port_proof Float.Model.UnpackedFloat.pack.eq_def by_constructive_rules keeping_private_names with_pinned_visibility
+attribute [backward_defeq] Omega.Float.Model.UnpackedFloat.pack.eq_def
 port_proof Float.Model.UnpackedFloat.pack.match_1.congr_eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
 port_proof Float.Model.UnpackedFloat.pack.match_1.congr_eq_2 by_constructive_rules keeping_private_names with_pinned_visibility
 port_proof Float.Model.UnpackedFloat.pack.match_1.congr_eq_3 by_constructive_rules keeping_private_names with_pinned_visibility
 port_proof Float.Model.UnpackedFloat.pack.match_1.congr_eq_4 by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration Float.Model.UnpackedFloat.pack.match_1.splitter by_constructive_rules keeping_private_names exposing_definition with_native_code
+attribute [inline]
+  Omega.Float.Model.UnpackedFloat.pack.match_1.splitter
+port_proof Float.Model.UnpackedFloat.pack.fun_cases_unfolding by_constructive_rules keeping_private_names with_pinned_visibility
+port_equation_metadata Float.Model.UnpackedFloat.pack.fun_cases_unfolding
 
 port_alternative_proof Float.Model.UnpackedFloat.unpackMantissa_packComponents from OmegaChecks.InitPort.Alternatives.FloatPacking
 port_alternative_proof Float.Model.UnpackedFloat.unpackExponent_packComponents from OmegaChecks.InitPort.Alternatives.FloatPacking

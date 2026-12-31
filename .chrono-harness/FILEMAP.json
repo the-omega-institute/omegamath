@@ -240,6 +240,10 @@
         {
           "kind": "test-execution",
           "to": "test:host-installation"
+        },
+        {
+          "kind": "runtime-input",
+          "to": "file:tools/ci/src/workflow.rs"
         }
       ],
       "verification": {
@@ -10202,6 +10206,22 @@
       }
     },
     {
+      "path": "src/OmegaChecks/Portable/CompositeReflection.lean",
+      "owner": "omega-audit",
+      "surface": "product",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "test-execution",
+          "to": "test:omega-audit"
+        }
+      ],
+      "verification": {
+        "role": "data",
+        "roots": []
+      }
+    },
+    {
       "path": "src/OmegaChecks/Portable/Exports.lean",
       "owner": "omega-audit",
       "surface": "product",
@@ -10347,6 +10367,22 @@
     },
     {
       "path": "src/OmegaChecks/Portable/Scientific.lean",
+      "owner": "omega-audit",
+      "surface": "product",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "test-execution",
+          "to": "test:omega-audit"
+        }
+      ],
+      "verification": {
+        "role": "data",
+        "roots": []
+      }
+    },
+    {
+      "path": "src/OmegaChecks/Portable/VelocityAndMass.lean",
       "owner": "omega-audit",
       "surface": "product",
       "cost": "unmeasured",
@@ -25434,6 +25470,22 @@
       }
     },
     {
+      "path": "src/OmegaMath/Combinatorics/AffineBlock.lean",
+      "owner": "omega",
+      "surface": "product",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "test-execution",
+          "to": "test:omega-audit"
+        }
+      ],
+      "verification": {
+        "role": "data",
+        "roots": []
+      }
+    },
+    {
       "path": "src/OmegaMath/Combinatorics/BinaryWords.lean",
       "owner": "omega",
       "surface": "product",
@@ -26171,6 +26223,38 @@
     },
     {
       "path": "src/OmegaMath/Combinatorics/StarForming/CellScore.lean",
+      "owner": "omega",
+      "surface": "product",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "test-execution",
+          "to": "test:omega-audit"
+        }
+      ],
+      "verification": {
+        "role": "data",
+        "roots": []
+      }
+    },
+    {
+      "path": "src/OmegaMath/Combinatorics/TensorAsymptoticCertificates.lean",
+      "owner": "omega",
+      "surface": "product",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "test-execution",
+          "to": "test:omega-audit"
+        }
+      ],
+      "verification": {
+        "role": "data",
+        "roots": []
+      }
+    },
+    {
+      "path": "src/OmegaMath/Combinatorics/TernaryReduction.lean",
       "owner": "omega",
       "surface": "product",
       "cost": "unmeasured",
@@ -28650,6 +28734,22 @@
       }
     },
     {
+      "path": "src/OmegaMath/Geometry/CompositeReflection.lean",
+      "owner": "omega",
+      "surface": "product",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "test-execution",
+          "to": "test:omega-audit"
+        }
+      ],
+      "verification": {
+        "role": "data",
+        "roots": []
+      }
+    },
+    {
       "path": "src/OmegaMath/Geometry/DirectedSphereCover.lean",
       "owner": "omega",
       "surface": "product",
@@ -28667,6 +28767,22 @@
     },
     {
       "path": "src/OmegaMath/Geometry/DualChartCayley.lean",
+      "owner": "omega",
+      "surface": "product",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "test-execution",
+          "to": "test:omega-audit"
+        }
+      ],
+      "verification": {
+        "role": "data",
+        "roots": []
+      }
+    },
+    {
+      "path": "src/OmegaMath/Geometry/ElectroweakMassForm.lean",
       "owner": "omega",
       "surface": "product",
       "cost": "unmeasured",
@@ -28826,6 +28942,38 @@
       }
     },
     {
+      "path": "src/OmegaMath/Geometry/LocalRotations.lean",
+      "owner": "omega",
+      "surface": "product",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "test-execution",
+          "to": "test:omega-audit"
+        }
+      ],
+      "verification": {
+        "role": "data",
+        "roots": []
+      }
+    },
+    {
+      "path": "src/OmegaMath/Geometry/MirrorEntanglement.lean",
+      "owner": "omega",
+      "surface": "product",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "test-execution",
+          "to": "test:omega-audit"
+        }
+      ],
+      "verification": {
+        "role": "data",
+        "roots": []
+      }
+    },
+    {
       "path": "src/OmegaMath/Geometry/OctantEdgeSum.lean",
       "owner": "omega",
       "surface": "product",
@@ -28923,6 +29071,22 @@
     },
     {
       "path": "src/OmegaMath/Geometry/TwoAnchors.lean",
+      "owner": "omega",
+      "surface": "product",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "test-execution",
+          "to": "test:omega-audit"
+        }
+      ],
+      "verification": {
+        "role": "data",
+        "roots": []
+      }
+    },
+    {
+      "path": "src/OmegaMath/Geometry/VelocitySpace.lean",
       "owner": "omega",
       "surface": "product",
       "cost": "unmeasured",

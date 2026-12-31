@@ -176,7 +176,7 @@ OmegaMath
 ├── CategoryTheory
 │   └── Naturality
 ├── Combinatorics
-│   ├── BinaryWords*, BooleanColoringParity, ClosedWalks
+│   ├── AffineBlock, BinaryWords*, BooleanColoringParity, ClosedWalks
 │   ├── Cochain
 │   │   ├── Annulus, Bits, CrossPolytope, CrossPolytopeRepair, Octahedron, OctahedronRepair
 │   │   └── Quadripartite, Tripartite, TripartiteGroup
@@ -193,7 +193,8 @@ OmegaMath
 │   ├── SignedMultigraph, SquareMultiplicity
 │   ├── StarForming
 │   │   └── Boundary*, CellScore*
-│   └── TernaryTensorBridge, TripleIncidence, WeightedDigits, WordRefinement*
+│   ├── TensorAsymptoticCertificates, TernaryReduction, TernaryTensorBridge
+│   └── TripleIncidence, WeightedDigits, WordRefinement*
 ├── Computability
 │   ├── ArchiveClock, ArchiveClockAdjacentPeriods*, ArchiveClockApproximation
 │   ├── ArchiveClockBidirectional*, ArchiveClockCommonOrigin*, ArchiveClockDelayedSharpness*
@@ -259,11 +260,12 @@ OmegaMath
 │   ├── Cayley3D
 │   │   ├── Adjoint, AdjointMatrix, Composition, Denominator, Matrix, MatrixPolynomial, Recurrence
 │   │   └── RotationQuaternion, RotationRay
-│   ├── DirectedSphereCover*, DualChartCayley
+│   ├── CompositeReflection, DirectedSphereCover*, DualChartCayley, ElectroweakMassForm
 │   ├── FiniteGeometry
 │   │   └── Count, Orthocomplement, Pairing, Plane, Point, SelfOrthogonal, Subspace
-│   ├── LatticeShell*, LieTriple, OctantEdgeSum, RationalSpread, SphericalLaws, SphericalSpread
-│   └── TreeDistances, TwoAnchors
+│   ├── LatticeShell*, LieTriple, LocalRotations, MirrorEntanglement, OctantEdgeSum, Qubit
+│   ├── RationalSpread, SphericalLaws, SphericalSpread
+│   └── TreeDistances, TwoAnchors, VelocitySpace
 ├── Harmonic
 │   ├── AllDegreeHaar
 │   │   └── Characters, Coefficients, Integration, MomentTable

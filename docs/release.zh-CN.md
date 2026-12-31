@@ -24,6 +24,8 @@ CI 归档不可用时，根工作区通过共享工具读取已晋升的 `lean-m
 
 Linux x64 CI 还在既有 CI 归档内保留有容量上限的 Portable Hosted 本地 Lake 编译缓存。其编译键包含当前投影输入的所有文件及私有编译分片。命中后继续执行正常的 trace 核对和独立审核。
 
+文件检查选中库测试时，输入准备按缓存发布器固定的源码构建读端。读端无需 GitHub 凭据即可读取公开 Release 分片，Lake 在现有 `lake build` 和 `lake test` 之前复核恢复的模块。升级编译缓存时，应同步更新[读端修订](../.chrono-harness/ci/github.json)和[发布器修订](../.github/actions/compiler-tools/action.yml)。
+
 受保护的 `dev` 缓存发布工作流沿用 gln 的编译计划器、分片 worker 和协调器。在 `cache-release` 部署环境登记固定源和运行尝试，暂存候选索引，独立精确恢复验收后晋升，并记录本次发布结果。工具链和发布工具的锁定 Cargo 编译均使用按平台区分的缓存。下文产品发行仍采用独立全量检查与离线产品验收。
 
 `check.yml` 先用当前源码编译驱动并选择检查范围。需要 Lean 的作业依次查同一提交、相同完整兼容键和相同 Lake 编译键。对旧版缓存，驱动查询 `dev` 上现有的键，按各自不可变的生产者提交计算 Lake 编译键，只尝试确切相容的归档键。驱动核对本仓 `dev` 的成功全量检查、尝试号及产物名中的 SHA-256。完整键不同时，从固定来源与候选的 Git 树重新计算兼容键。CI、InitPort 的 Rust 驱动或审计探针变化，且其余编译输入一致时，只解包两套 Lake 构建目录，使用本次编译的 Cargo 驱动。未命中或核对失败时，驱动按发布时间从新到旧读取非草稿版本（包括 RC）的清单，校验完整键相容版本的标签提交、资产摘要和 ZIP 中的来源。日志会显示 `CI build restored from Actions`、`CI build restored from Release` 或 `Cold CI build`。无可用产物时照常编译。
