@@ -148,11 +148,20 @@ private def standaloneSyntax (env : Environment) (name : Name) : Bool :=
       OmegaChecks.InitCompiler.AutoParam.carrierName name ||
       OmegaChecks.InitCompiler.AutoParam.frontendRoots.contains name)
 
+/-- Expose the strict quotient in a pinned statement using natural-number division notation. -/
+private def overloadedNatQuotient? (e : Expr) : Option Expr := do
+  guard (e.isAppOfArity `Omega.HDiv.hDiv 6)
+  let #[a, b, c, inst, dividend, divisor] := e.getAppArgs | none
+  guard (a.isConstOf `Nat && b == a && c == a &&
+    inst == mkApp2 (mkConst `Omega.instHDiv [.zero]) a (mkConst `Omega.Nat.instDiv))
+  return mkApp2 (mkConst `Nat.div) dividend divisor
+
 /-- Move a proof about the isolated subtraction algorithm across its equation with native division. -/
 private def transportDivision (env : Environment) (moved : NameSet) (certificate : Expr)
     (th : TheoremVal) : IO Expr := do
   let some (.defnInfo d) := env.find? `Nat.div | throw <| IO.userError "missing isolated Nat.div"
   let work : MetaM Expr := Meta.forallTelescope th.type fun xs target => do
+    let target := target.replace overloadedNatQuotient?
     let some call := target.find? (·.isAppOfArity `Nat.div 2) | throwError "missing quotient in {th.name}"
     let args := call.getAppArgs
     let before := renameTerm moved (mkAppN d.value args)
@@ -162,7 +171,8 @@ private def transportDivision (env : Environment) (moved : NameSet) (certificate
     -- The zero branches of mod_add_div use the strict quotient's reduction.
     let expanded ← Meta.deltaExpand th.value (fun n => [`Omega.Nat.zero_div, `Omega.Nat.div_zero].contains n)
       (allowOpaque := true)
-    let proof := expanded.replace fun e => if e.isConstOf `Nat.div then some d.value else none
+    let proof := (expanded.replace overloadedNatQuotient?).replace fun e =>
+      if e.isConstOf `Nat.div then some d.value else none
     let result := mkAppN (renameTerm moved proof) xs
     let equality := mkApp2 certificate (renameTerm moved args[0]!) (renameTerm moved args[1]!)
     Meta.mkLambdaFVars xs (mkAppN (mkConst `Eq.subst [.succ .zero]) #[mkConst `Nat, motive, before, after, equality, result])
