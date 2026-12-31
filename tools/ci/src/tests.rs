@@ -1304,6 +1304,7 @@ fn native_cache_uses_exact_protected_facet_and_only_adopts_verified_replay() {
         let mut env = cache_env(root);
         env.extend(vars(&[
             ("OMEGA_NATIVE_PUBLISHER", tool), ("RUNNER_OS", "Linux"), ("RUNNER_ARCH", "X64"),
+            ("OMEGA_ROOT_NATIVE_PROFILE", "auditor"),
             ("ImageOS", "ubuntu24"),
             ("ImageVersion", if change == "wrong platform" { "20261231.2" } else { "20261231.1" }),
             ("RUNNER_TEMP", root.to_str().unwrap()),
@@ -1338,7 +1339,7 @@ fn native_cache_uses_exact_protected_facet_and_only_adopts_verified_replay() {
                                    json!({"source":producer["sha"],"input_sha256":key,"files":receipt["request"]["files"]}));
                         assert_eq!(fs::read(Path::new(&a[3]).join("payload.tar.gz"))?, b"payload");
                         assert_eq!(a[6], "--");
-                        assert_eq!(&a[8..10], ["accept-native", tool]);
+                        assert_eq!(&a[8..11], ["accept-native", "auditor", tool]);
                         Ok(if replay { ok("") } else { failure() })
                     }
                     _ => panic!("unexpected native cache subprocess {a:?}"),
@@ -1400,6 +1401,74 @@ fn only_fresh_records_from_protected_pushes_are_staged() {
     }
     std::os::unix::fs::symlink(dir.join("restored").join(key(1)), produced.join(key(1))).unwrap();
     assert!(cache::prepare(&cache_env(dir)).is_err());
+}
+
+#[test]
+fn compiler_product_requires_the_protected_source_and_exact_input_before_handoff() {
+    let module_key = "7".repeat(64);
+    let sha = format!("{:040x}", 1);
+    let producer = json!({"repository_id":42,"branch":"dev","run_id":1,"attempt":2,"sha":sha});
+    let mut service = Service::default();
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path();
+    let mut env = cache_env(root);
+    env.insert("GITHUB_SHA".into(), sha.clone());
+    env.remove("GH_TOKEN");
+    env.insert("OMEGA_COMPILER_PRODUCT_TOKEN".into(), "artifact-credential".into());
+    let bundle = root.join("bundle");
+    fs::create_dir(&bundle).unwrap();
+    let receipt = json!({"request":{"files":["outputs.jsonl"], "source":sha, "input_sha256":module_key}});
+    let receipt_bytes = serde_json::to_vec(&receipt).unwrap();
+    fs::write(bundle.join("receipt.json"), &receipt_bytes).unwrap();
+    fs::write(bundle.join("payload.tar.gz"), b"payload").unwrap();
+    env.insert("GITHUB_REF_PROTECTED".into(), "false".into());
+    cache::prepare_product(&env, "comparison", &module_key, &bundle).unwrap();
+    assert!(!bundle.join("producer.json").exists());
+    env.insert("GITHUB_REF_PROTECTED".into(), "true".into());
+    assert!(cache::prepare_product(&env, "comparison", &"8".repeat(64), &bundle).is_err());
+    assert!(cache::prepare_product(&env, "unknown", &module_key, &bundle).is_err());
+    assert!(!bundle.join("producer.json").exists());
+    cache::prepare_product(&env, "comparison", &module_key, &bundle).unwrap();
+    let name = format!("omega-compiler-comparison-v1-{module_key}");
+    assert_eq!(fs::read_to_string(root.join("output")).unwrap(),
+               format!("name={name}\npath={}\n", bundle.display()));
+    assert_eq!(serde_json::from_slice::<Value>(&fs::read(bundle.join("producer.json")).unwrap()).unwrap(), producer);
+    let wrong_receipt = json!({"request":{"files":["outputs.jsonl"], "source":HEAD, "input_sha256":module_key}});
+    let wrong_bytes = serde_json::to_vec(&wrong_receipt).unwrap();
+    service.batch("dev", &[("receipt.json", &wrong_bytes), ("payload.tar.gz", b"wrong")], "");
+    let second_receipt = json!({"request":{"files":["outputs.jsonl"], "source":format!("{:040x}", 2), "input_sha256":module_key}});
+    let second_bytes = serde_json::to_vec(&second_receipt).unwrap();
+    service.batch("dev", &[("receipt.json", &second_bytes), ("payload.tar.gz", b"right")], "");
+    for (i, artifact) in service.artifacts.iter_mut().enumerate() {
+        artifact["name"] = json!(name);
+        let jobs = service.replies.get_mut(&format!("actions/runs/{}/attempts/2/jobs?per_page=100", i+1)).unwrap();
+        let mut job: Value = serde_json::from_slice(jobs).unwrap();
+        job["jobs"][0]["steps"][0]["name"] = json!("Upload the Omega comparison compiler cache");
+        *jobs = serde_json::to_vec(&job).unwrap();
+    }
+    let intake = root.join("private-intake");
+    fs::create_dir(&intake).unwrap();
+    let mut downloads = 0;
+    cache::fetch_product(
+        &mut |command, stdin| {
+            let a = args(command);
+            assert_eq!(stdin, b"Authorization: Bearer artifact-credential\n");
+            let path = a.last().unwrap().strip_prefix(&format!("https://api.github.com/repos/{REPO}/")).unwrap();
+            if path == format!("actions/artifacts?name={name}&per_page=10") {
+                return Ok(ok(json!({"artifacts":service.artifacts}).to_string()));
+            }
+            downloads += usize::from(path.ends_with("/zip"));
+            Ok(service.replies.get(path).map_or_else(failure, ok))
+        },
+        &env,
+        "comparison",
+        &module_key,
+        &intake,
+    ).unwrap();
+    assert_eq!(downloads, 2);
+    let entries = fs::read_dir(intake).unwrap().collect::<std::io::Result<Vec<_>>>().unwrap();
+    assert_eq!(entries.len(), 1);
+    assert_eq!(fs::read(entries[0].path().join("bundle/payload.tar.gz")).unwrap(), b"right");
 }
 
 #[cfg(test)]

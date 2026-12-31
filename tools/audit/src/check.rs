@@ -140,7 +140,7 @@ pub fn entry() -> Result<u8> {
 }
 
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary b9a37e8a42179c726486177694679e605eff8ec0c46f24f08d21478c57c1f224 Read CI inputs and publish scope, cache roots and Actions outputs or run affected Lake builds.
+// verus-boundary 0c8b770e52e894e9c156f9c30588596bc4dc1168e25b5fd97a4da58961e4f7a1 Read CI inputs and publish scope, cache roots and Actions outputs or run affected Lake builds.
 fn check(args: Check) -> Result<()> {
     if let Some(file) = args.write_scope {
         let scope = scope::discover(&args.changed.unwrap())?;
@@ -195,14 +195,7 @@ fn check(args: Check) -> Result<()> {
             scope.library.join(" ")
         );
         if !scope.library.is_empty() {
-            let cache = std::env::var("OMEGA_ROOT_NATIVE_CACHE").ok().map(|dir| {
-                let mut env: Environment = std::env::vars().collect();
-                env.insert("LAKE_CACHE_DIR".into(), dir);
-                env.insert("LAKE_ARTIFACT_CACHE".into(), "true".into());
-                env.insert("LAKE_RESTORE_ARTIFACTS".into(), "true".into());
-                env
-            });
-            run(&argv!["lake", "build", "omegaAudit"], cache.as_ref())?;
+            root_native("omegaAudit")?;
             ContextData::load()?.library(&scope.library)?;
         }
         if scope.importer_affected() {
@@ -219,6 +212,19 @@ fn check(args: Check) -> Result<()> {
         }
     }
     Ok(())
+}
+
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary 320c7259549336ac7b30f4e85edefcf53ac271aa0f159ac58e216934037e7225 Runs the registered root native target with a private cache already accepted by the CI reader.
+fn root_native(target: &str) -> Result<()> {
+    let cache = std::env::var("OMEGA_ROOT_NATIVE_CACHE").ok().map(|dir| {
+        let mut env = process::clean();
+        env.insert("LAKE_CACHE_DIR".into(), dir);
+        env.insert("LAKE_ARTIFACT_CACHE".into(), "true".into());
+        env.insert("LAKE_RESTORE_ARTIFACTS".into(), "true".into());
+        env
+    });
+    run(&argv!["lake", "build", target], cache.as_ref())
 }
 
 #[cfg(not(verus_keep_ghost))]
@@ -413,7 +419,7 @@ fn product() -> Result<()> {
 }
 
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary 98ea093d8aa21eaa48f67b00c9c105e7b8b6519b9ff726f844c4ca443d4c097d Run the backend probes and compare both Lake manifests before and after compilation.
+// verus-boundary b518e0c1598912fa31c632a40f0984bba09ca12a398b75ac48f99aee24a4989e Run the backend probes and compare both Lake manifests before and after compilation.
 fn full(incremental: bool) -> Result<()> {
     let initial = ["lake-manifest.json", "checks/mathlib/lake-manifest.json"]
         .map(|p| Ok((p, bytes(path(p))?)))
@@ -421,7 +427,7 @@ fn full(incremental: bool) -> Result<()> {
         .collect::<Result<Vec<_>>>()?;
     let ctx = ContextData::load()?;
     let fixture = path("checks/mathlib/fixtures/backend-plan");
-    run(&argv!["lake", "build", "omegaBackendPlan"], None)?;
+    root_native("omegaBackendPlan")?;
     let mut env = environment(&argv!["lake"])?;
     let temp = tempfile::tempdir()?;
     run(

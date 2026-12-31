@@ -118,7 +118,7 @@ fn show(run: &mut Run<'_>, cmd: &mut Command) -> Result<()> {
     Ok(())
 }
 
-// verus-boundary 4636d0e1bb9f32e5e9da2d51a2e564ada8884a8c9333587d27b7d93cd4eafec9 Parses the CI command line and dispatches the selected external operation.
+// verus-boundary b98c3d1c07b0d94116cd8bdde133ed4b46eb638703c943630d0c6344f7482b77 Parses the CI command line and dispatches the selected external operation.
 #[cfg(not(verus_keep_ghost))]
 fn dispatch(run: &mut Run<'_>, env: &Env, args: &[&str]) -> Result<()> {
     match args {
@@ -130,7 +130,13 @@ fn dispatch(run: &mut Run<'_>, env: &Env, args: &[&str]) -> Result<()> {
         ["restore"] => cache::restore(run, env),
         ["restore-native"] => cache::restore_native(run, env, Path::new(".")),
         ["stage-native"] => cache::stage_native(run, env, Path::new(".")),
-        ["accept-native", tool, cache, stage] => cache::accept_native(run, tool, cache, stage),
+        ["accept-native", profile, tool, cache, stage] => cache::accept_native(run, profile, tool, cache, stage),
+        ["fetch-compiler-product", profile, key, parent] => {
+            cache::fetch_product(run, env, profile, key, Path::new(parent))
+        }
+        ["prepare-compiler-product", profile, key, bundle] => {
+            cache::prepare_product(env, profile, key, Path::new(bundle))
+        }
         ["build-key"] => snapshot::build_key(run, env),
         ["restore-build"] => snapshot::restore(run, env, Path::new(".")),
         ["stage-build"] => snapshot::pack(
@@ -153,7 +159,7 @@ fn dispatch(run: &mut Run<'_>, env: &Env, args: &[&str]) -> Result<()> {
         ["diagnostics"] => workflow::diagnostics(run, env),
         ["verify-inputs"] => workflow::verify_inputs(run),
         _ => bail!(
-            "usage: omega-ci delta PATH | library-scope BASE CANDIDATE | build-key | restore-build | stage-build | restore | prepare-upload | gate | publish DIR | install-lean | build (--public | DIR) | scope | reserve-disk | mathlib-cache | restore-compiler | restore-native | stage-native | diagnostics | verify-inputs"
+            "usage: omega-ci delta PATH | library-scope BASE CANDIDATE | build-key | restore-build | stage-build | restore | prepare-upload | gate | publish DIR | install-lean | build (--public | DIR) | scope | reserve-disk | mathlib-cache | restore-compiler | restore-native | stage-native | fetch-compiler-product PROFILE KEY PARENT | prepare-compiler-product PROFILE KEY BUNDLE | diagnostics | verify-inputs"
         ),
     }
 }

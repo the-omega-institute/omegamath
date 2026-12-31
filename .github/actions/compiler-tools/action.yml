@@ -81,7 +81,7 @@ runs:
           true)
             test -z "$PARENT_RUN" && test "$COORDINATOR" = false ||
               fail 'Artifact products use the standalone publisher.'
-            tool_ref=f23605a9bc87c64f61c9e4ecf9f71e08f6a8a538
+            tool_ref=107098f4ca997f0e8c8dd628a9d2a327e2ca8b76
             tool_dir=omega-compiler-artifacts
             ;;
           *) fail 'artifact-products must be true or false.' ;;
