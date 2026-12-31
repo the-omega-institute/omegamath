@@ -402,8 +402,12 @@ jobs:
           for profile in comparison strict initport; do
             bundle="$RUNNER_TEMP/omega-compiler-products/$profile"
             [ -s "$bundle/receipt.json" ] || continue
-            key=$(jq -er '.request.input_sha256' "$bundle/receipt.json")
+            if ! key=$(jq -er '.request.input_sha256' "$bundle/receipt.json"); then
+              printf '%s\n' "Invalid compiler receipt for $profile" >&2
+              continue
+            fi
             output="$RUNNER_TEMP/omega-compiler-products/$profile.output"
+            : > "$output"
             if GITHUB_OUTPUT="$output" tools/ci/target/debug/omega-ci prepare-compiler-product "$profile" "$key" "$bundle"; then
               sed "s/^/$profile-/" "$output" >> "$GITHUB_OUTPUT"
             fi
