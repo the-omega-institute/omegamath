@@ -192,6 +192,60 @@ port_proof List.Perm.eraseP by_constructive_rules keeping_private_names with_pin
 port_proof List.isPerm.eq_1 by_reflexivity exposing_proof with_pinned_visibility
 port_proof List.isPerm.eq_2 by_reflexivity exposing_proof with_pinned_visibility
 
+port_private_declaration List.perm_cons_erase.match_1_1 by_constructive_rules keeping_private_names
+
+namespace Omega.List
+
+private theorem permConsErase {α : Type u_1} [inst : BEq α] [LawfulBEq α]
+    {a : α} {l : List α} (h : Membership.mem l a) : Perm l (cons a (Omega.List.erase l a)) :=
+  perm_cons_erase.match_1_1 (fun _ => Perm l (cons a (Omega.List.erase l a))) (exists_erase_eq h)
+    (fun _ _ _ e₁ e₂ => e₂.symm ▸ e₁.symm ▸ perm_middle)
+
+end Omega.List
+
+port_proof List.perm_cons_erase using Omega.List.permConsErase
+
+port_proof List.Perm.erase by_constructive_rules keeping_private_names with_pinned_visibility
+port_private_declaration List.cons_perm_iff_perm_erase.match_1_1 by_constructive_rules keeping_private_names
+
+namespace Omega.List
+
+private theorem consPermIffPermErase {α : Type u_1} [inst : BEq α] [LawfulBEq α]
+    {a : α} {l₁ l₂ : List α} :
+    Iff (Perm (cons a l₁) l₂) (And (Membership.mem l₂ a) (Perm l₁ (Omega.List.erase l₂ a))) :=
+  Iff.intro
+    (fun h =>
+      have m := h.subset mem_cons_self
+      And.intro m (h.trans (perm_cons_erase m)).cons_inv)
+    (fun h =>
+      cons_perm_iff_perm_erase.match_1_1 (fun _ => Perm (cons a l₁) l₂) h
+        (fun m p => (p.cons a).trans (perm_cons_erase m).symm))
+
+end Omega.List
+
+port_proof List.cons_perm_iff_perm_erase using Omega.List.consPermIffPermErase
+
+port_alternative_proof List.perm_iff_count from OmegaChecks.InitPort.Alternatives.List.Erase by_constructive_rules keeping_private_names
+port_proof List.Perm.count by_constructive_rules keeping_private_names with_pinned_visibility
+
+namespace Omega.List
+
+private theorem isPermIff {α : Type u} [BEq α] [LawfulBEq α] {l₁ l₂ : List α} :
+    Iff (Eq (isPerm l₁ l₂) Bool.true) (Perm l₁ l₂) := by
+  induction l₁ generalizing l₂ with
+  | nil =>
+    rw [isPerm.eq_1]
+    exact isEmpty_iff.trans nil_perm.symm
+  | cons a xs ih =>
+    rw [isPerm.eq_2]
+    exact Bool.and_eq_true_iff.trans
+      ((and_congr contains_iff_mem (ih (l₂ := Omega.List.erase l₂ a))).trans
+        cons_perm_iff_perm_erase.symm)
+
+end Omega.List
+
+port_proof List.isPerm_iff using Omega.List.isPermIff
+
 port_direct_simp_rules
 
 port_defeq_tags
@@ -203,6 +257,9 @@ port_grind_pattern List.Perm.filterMap
 port_grind_pattern List.Perm.map
 port_grind_pattern List.Perm.pmap
 port_grind_pattern List.Perm.filter
+port_grind_pattern List.Perm.erase
+port_grind_pattern List.perm_iff_count
+port_grind_pattern List.Perm.count
 port_grind_pattern List.Perm.insert
 port_grind_pattern List.Perm.nodup_iff
 port_grind_pattern List.Perm.sum_nat
