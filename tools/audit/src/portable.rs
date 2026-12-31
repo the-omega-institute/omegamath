@@ -24,13 +24,16 @@ pub fn compatible_measurement(known: bool, identical: bool) -> (accept: bool)
 
 const COMPARISON: &str = "comparison";
 const COMMON_PRODUCT: &str = "portable-common";
+const STRICT_PRODUCT: &str = "portable-strict";
 
 fn product_profile(strict: bool, common: bool, hosted: bool, empty: bool)
     -> (profile: Option<&'static str>)
-    ensures profile == if strict || hosted || empty { None }
+    ensures profile == if hosted || empty { None }
+        else if strict { Some(STRICT_PRODUCT) }
         else if common { Some(COMMON_PRODUCT) } else { Some(COMPARISON) },
 {
-    if strict || hosted || empty { None }
+    if hosted || empty { None }
+    else if strict { Some(STRICT_PRODUCT) }
     else if common { Some(COMMON_PRODUCT) }
     else { Some(COMPARISON) }
 }
@@ -658,7 +661,7 @@ struct PortableProduct<'a> {
 
 #[cfg(not(verus_keep_ghost))]
 impl PortableProduct<'_> {
-    // verus-boundary be530ed2cc3005f57627054b9aca4db262810df0401eba2828e0c4fc67e1fb47 Hash the exact generated Common source bytes, descriptor, pinned comparison packages and Lean identity.
+    // verus-boundary 24719875e5e45d95d0a23ab33e5e2fd9e2b60f533bc3b105e2c690c2357ebb9d Hash the exact generated Common source bytes, descriptor, pinned comparison packages and Lean identity.
     fn key(&self, publisher: &Path) -> Result<String> {
         if self.name == COMPARISON {
             return Ok(lake::comparison_request(publisher, &self.facets)?["key"]
@@ -666,13 +669,43 @@ impl PortableProduct<'_> {
         }
         let args = argv!["lean", "--version"];
         let version = checked(&args, invoke(&path(MATHLIB), &args, Some(&clean()), None, true)?)?;
-        self.common_key(checkout(), version.trim())
+        self.overlay_key(checkout(), version.trim(), publisher)
     }
 
-    // verus-boundary 40ee9455b1244452498927420b0f50255800c7e1732b0de8a095a73d3a97b00b Read the generated Common sources, normalized descriptor and locked dependency inputs at the supplied checkout.
-    fn common_key(&self, root: &Path, lean_version: &str) -> Result<String> {
+    // verus-boundary bea16074ffde20088afb06949092045174d9be122dc84c8a5aa77bdf064899aa Observe the native seed, runner image and configured roots of the implicit Strict compiler plugin.
+    fn strict_inputs(&self, publisher: &Path, descriptor: &mut toml::Value) -> Result<Value> {
+        let libraries = descriptor["lean_lib"].as_array().context("missing Strict libraries")?;
+        let compiler = libraries.iter().find(|library| {
+            library["name"].as_str() == Some("OmegaChecks.InitCompiler")
+        }).context("missing Strict compiler plugin")?;
+        let mut roots: Names = compiler["roots"].clone().try_into()?;
+        roots.push("OmegaChecks.InitPort.Alternatives".into());
+        let mut args = args![publisher, "compiler-source-keys"];
+        args.extend(roots.iter().cloned());
+        let observed: Value = serde_json::from_str(&output(&args, Some(&clean()), None)?)?;
+        let keys = roots.iter().map(|name| {
+            observed["targets"][name]["key"].as_str().context("missing Strict compiler module key")
+        }).collect::<Result<Vec<_>>>()?;
+        let link: Names = descriptor["moreLinkArgs"].clone().try_into()?;
+        let [seed] = link.as_slice() else { bail!("unexpected Strict native link inputs"); };
+        let digest = sha(bytes(seed)?);
+        descriptor["moreLinkArgs"] = toml::Value::try_from([digest])?;
+        Ok(json!({
+            "compiler": keys,
+            "platform": [std::env::consts::OS, std::env::consts::ARCH],
+            "runner_image": [std::env::var("ImageOS").ok(),std::env::var("ImageVersion").ok()],
+        }))
+    }
+
+    // verus-boundary e828dc2473dd5860257e8112b65b75e23ce0b2b5fd615d56b19103ce106484a7 Read the exact configured overlay source bytes and pinned inputs at the supplied checkout.
+    fn overlay_key(&self, root: &Path, lean_version: &str, publisher: &Path) -> Result<String> {
         let root = root.canonicalize()?;
-        let config = lake::reference_input(self.config, &root)?;
+        let mut config = lake::reference_input(self.config, &root)?;
+        let native = if self.name == STRICT_PRODUCT {
+            self.strict_inputs(publisher, &mut config)?
+        } else {
+            Value::Null
+        };
         let inputs = self.sources.iter().map(|(name, file)| {
             let file = file.canonicalize()?;
             Ok((name, text(file.strip_prefix(&root)?), sha(bytes(&file)?)))
@@ -686,6 +719,7 @@ impl PortableProduct<'_> {
             "toolchain_sha256": sha(toolchain),
             "lean_version": lean_version,
             "inputs": inputs,
+            "native": native,
         });
         Ok(sha(serde_json::to_vec(&input)?))
     }
@@ -728,7 +762,7 @@ fn portable_common_cache_key_uses_the_generated_facades_and_locked_inputs() -> R
             sources: &sources,
             facets: vec!["+OmegaInit:olean".into()],
         };
-        keys.push(product.common_key(&root, version)?);
+        keys.push(product.overlay_key(&root, version, Path::new("/unused"))?);
     }
     assert_eq!(keys[0], keys[1]);
     assert!(keys[2..].iter().all(|key| key != &keys[0]));

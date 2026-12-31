@@ -58,6 +58,7 @@ fn transfer_timeout(bytes: u64) -> (seconds: u64)
 {
     if bytes > STANDARD_PRODUCT_BYTES + 5 * PRODUCT_MIB { 50 } else { 15 }
 }
+const PORTABLE_STRICT_UPLOAD: &str = "Upload the Omega Portable Strict compiler cache";
 
 #[derive(Clone, Copy)]
 pub struct RootFacet {
@@ -102,12 +103,14 @@ fn product_upload(profile: &str) -> (upload: Option<&'static str>)
             else if profile@ == "strict"@ { Some(STRICT_UPLOAD) }
             else if profile@ == "initport"@ { Some(INITPORT_UPLOAD) }
             else if profile@ == "portable-common"@ { Some(COMMON_UPLOAD) }
+            else if profile@ == "portable-strict"@ { Some(PORTABLE_STRICT_UPLOAD) }
             else { None }),
 {
     if profile == "comparison" { Some(COMPARISON_UPLOAD) }
     else if profile == "strict" { Some(STRICT_UPLOAD) }
     else if profile == "initport" { Some(INITPORT_UPLOAD) }
     else if profile == "portable-common" { Some(COMMON_UPLOAD) }
+    else if profile == "portable-strict" { Some(PORTABLE_STRICT_UPLOAD) }
     else { None }
 }
 
