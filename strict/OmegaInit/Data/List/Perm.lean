@@ -188,6 +188,10 @@ port_proof List.singleton_perm_singleton by_constructive_rules keeping_private_n
 attribute [instance] Omega.List.instTransPerm
 attribute [instance] Omega.List.isSetoid
 
+port_proof List.Perm.eraseP by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof List.isPerm.eq_1 by_reflexivity exposing_proof with_pinned_visibility
+port_proof List.isPerm.eq_2 by_reflexivity exposing_proof with_pinned_visibility
+
 port_direct_simp_rules
 
 port_defeq_tags
