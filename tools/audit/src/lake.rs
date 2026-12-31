@@ -53,6 +53,12 @@ fn comparison_olean(facet: &str) -> (matches: bool)
         && bytes[start + 4] == b'a'
         && bytes[start + 5] == b'n'
 }
+
+pub fn admit_strict_product(explicit: bool, all_known_modules: bool, reaches_prelude: bool) -> (admitted: bool)
+    ensures admitted == (!explicit && all_known_modules && reaches_prelude),
+{
+    !explicit && all_known_modules && reaches_prelude
+}
 }
 
 #[cfg(not(verus_keep_ghost))]
@@ -493,12 +499,25 @@ pub fn build(graph: &Graph, names: &[String]) -> Result<()> {
 }
 
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary 31fc6c740c32b098c9d5639a2a2cd9d4d0bb4087824e2bc44590c52bd8d887ce Invoke Lake and propagate normal or signalled exit status.
+// verus-boundary 2dc579353c153e313bbbc9caa42179040b725c67147169d4d0677ce9350342de Invoke Lake and propagate normal or signalled exit status.
 fn profile(file: &Path, args: &[String]) -> Result<()> {
-    let mut command = mathlib(&argv!["-f", file, "build"]);
+    profile_with_cache(file, args, None)
+}
+
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary 8e88b9b814df54993aeafb74b215ffec507dead99e7d3b671462bd98fbf73ea3 Invoke the selected Lake build with an optional private artifact store.
+pub(crate) fn profile_with_cache(file: &Path, args: &[String], cache: Option<&Path>) -> Result<()> {
+    let mut command = mathlib(&argv!["-f", file]);
+    if cache.is_some() {
+        command.push("--no-cache".into());
+    }
+    command.push("build".into());
     command.extend_from_slice(args);
     println!("Running {}", command.join(" "));
     let mut env = std::env::vars().collect::<Environment>();
+    if let Some(cache) = cache {
+        strict_cache::cache_environment(&mut env, cache);
+    }
     if let Some(paths) = env.get_mut("DYLD_LIBRARY_PATH") {
         let outer = path(".lake/build/lib");
         let outer = outer.canonicalize().unwrap_or(outer);
@@ -514,7 +533,7 @@ fn profile(file: &Path, args: &[String]) -> Result<()> {
 }
 
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary 81b1c70bdc385ffda6545da887a37e01c0e06555fde455bdfe817e6fc27579f0 Schedule isolated and hosted Lake processes against fingerprinted projections.
+// verus-boundary f92ec54289b819fb649f652ce6973c9384e36cc3d86ba91275f67c2d8aa10843 Schedule isolated and hosted Lake processes against fingerprinted projections.
 fn profiles(
     g: &Graph,
     selections: &Map<String, Set>,
@@ -539,7 +558,12 @@ fn profiles(
         }
     }
     if requested.is_disjoint(&mixed) {
-        return profile(&file, original.unwrap_or(&independent));
+        return strict_cache::profile(
+            g,
+            &file,
+            original.unwrap_or(&independent),
+            original.is_some(),
+        );
     }
     let roots = requested.intersection(&mixed).cloned().collect::<Names>();
     let required = closure(g, &roots)?
@@ -548,11 +572,40 @@ fn profiles(
         .collect();
     independent.extend(terminal(g, &required).iter().map(|n| format!("+{n}")));
     if independent.len() > options.len() {
-        profile(&file, &independent)?
+        strict_cache::profile(g, &file, &independent, original.is_some())?
     }
     let base = path(BUILD).join("lib/lean");
     let key = hosted::fingerprint(&base, &hosted::foundation_files(&base)?)?;
     profile(&hosted_config(config(&strict()?)?, &key)?, &witnesses)
+}
+
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary 6e233226ea4c8ee51500d51e28e1a0ce9e83d8125d3af8d7a8d6b8f2231759aa Resolve the measured exact facet from the actual isolated module closure.
+pub(crate) fn strict_product_targets(
+    graph: &Graph,
+    targets: &[String],
+    explicit: bool,
+) -> Result<Names> {
+    let roots: Names = targets
+        .iter()
+        .filter_map(|target| target.strip_prefix('+'))
+        .filter(|target| graph.contains_key(*target))
+        .map(str::to_owned)
+        .collect();
+    let all_known_modules = roots.len() == targets.len();
+    if !admit_strict_product(explicit, all_known_modules, true) {
+        return Ok(vec![]);
+    }
+    let closure = closure(graph, &roots)?;
+    if admit_strict_product(
+        explicit,
+        all_known_modules,
+        closure.iter().any(|name| name == "OmegaInit.Prelude"),
+    ) {
+        Ok(args!["+OmegaInit.Prelude:olean"])
+    } else {
+        Ok(vec![])
+    }
 }
 
 #[cfg(not(verus_keep_ghost))]

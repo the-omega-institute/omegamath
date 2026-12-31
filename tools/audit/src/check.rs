@@ -46,6 +46,8 @@ pub(crate) struct Cli {
 enum Mode {
     #[command(hide = true)]
     PrintEnv0,
+    #[command(hide = true)]
+    StrictCacheReplay { request: PathBuf, stage: PathBuf },
     /// Execute verification or resolve its affected targets.
     Check(Check),
     /// Compile consumers against the strict or pinned reference foundations.
@@ -130,10 +132,11 @@ struct Check {
 }
 
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary ac11c0361630bd130e6af5020678cd913a537f5316a994b9c3e3d1c69105ca32 Parse CLI inputs and route to the selected audit, filesystem or Lake operation.
+// verus-boundary 5005afd6449b33651520fedbcb8d4ab59e57154d0768444b8dc9aff23ab670ab Parse CLI inputs and route to the selected audit, filesystem or Lake operation.
 pub fn entry() -> Result<u8> {
     match Cli::parse().mode {
         Mode::PrintEnv0 => print_env0()?,
+        Mode::StrictCacheReplay { request, stage } => strict_cache::replay(&request, &stage)?,
         Mode::Check(args) => check(args)?,
         Mode::Portable {
             regenerate_facades,

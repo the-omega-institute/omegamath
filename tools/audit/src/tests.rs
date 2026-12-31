@@ -1042,3 +1042,30 @@ fn standalone_clients_default_to_their_own_import_view_and_keep_other_targets() 
     assert!(format!("{:#}", ctx.library(&argv![hosted]).unwrap_err()).contains("timed out"));
     Ok(())
 }
+
+#[test]
+fn strict_product_only_prepares_the_measured_isolated_facet() -> Result<()> {
+    let graph = graph(&[
+        ("OmegaInit.Prelude", &[]),
+        ("OmegaChecks.Pure", &["OmegaInit.Prelude"]),
+        ("OmegaChecks.Independent", &[]),
+    ]);
+    assert_eq!(
+        lake::strict_product_targets(&graph, &names(&["+OmegaChecks.Pure"]), false)?,
+        names(&["+OmegaInit.Prelude:olean"])
+    );
+    assert!(lake::strict_product_targets(&graph, &names(&["+OmegaChecks.Pure"]), true)?.is_empty());
+    assert!(
+        lake::strict_product_targets(&graph, &names(&["+OmegaChecks.Independent"]), false)?
+            .is_empty()
+    );
+    assert!(
+        lake::strict_product_targets(&graph, &names(&["--no-build", "+OmegaChecks.Pure"]), false)?
+            .is_empty()
+    );
+    assert!(
+        lake::strict_product_targets(&graph, &names(&["+OmegaChecks.Pure:olean"]), false)?
+            .is_empty()
+    );
+    Ok(())
+}

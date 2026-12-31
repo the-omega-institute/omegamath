@@ -43283,6 +43283,31 @@
       }
     },
     {
+      "path": "tools/audit/src/strict_cache.rs",
+      "owner": "audit",
+      "surface": "product",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "test-execution",
+          "to": "test:audit-tests"
+        },
+        {
+          "kind": "test-execution",
+          "to": "test:omega-audit"
+        }
+      ],
+      "verification": {
+        "role": "program",
+        "roots": [
+          {
+            "path": "tools/audit/src/lib.rs",
+            "operation": "verify.audit"
+          }
+        ]
+      }
+    },
+    {
       "path": "tools/audit/src/tests.rs",
       "owner": "audit-tests",
       "surface": "test",
