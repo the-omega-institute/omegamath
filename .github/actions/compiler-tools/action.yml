@@ -18,7 +18,7 @@ inputs:
     description: Allow the protected dev job to save prepared toolchains and compiler tools
     default: 'false'
   artifact-products:
-    description: Prepare the pinned Lake facet and generated-product tool
+    description: Install the published OmegaMath tools with historical module keys and exact compiler products
     default: 'false'
 
   parent-run:
@@ -81,7 +81,7 @@ runs:
           true)
             test -z "$PARENT_RUN" && test "$COORDINATOR" = false ||
               fail 'Artifact products use the standalone publisher.'
-            tool_ref=107098f4ca997f0e8c8dd628a9d2a327e2ca8b76
+            tool_ref=e7f7a881337eaa44e3161342cfdbaa7fc2defdbb
             tool_dir=omega-compiler-artifacts
             ;;
           *) fail 'artifact-products must be true or false.' ;;
@@ -143,9 +143,45 @@ runs:
       run: |
         sh "$GITHUB_ACTION_PATH/attempt-tools.sh" install "$PARENT_RUN" "$PARENT_ATTEMPT" "$PARENT_SOURCE" "$PARENT_WORKFLOW"
 
+    - name: Install the qualified published OmegaMath compiler tools
+      if: inputs.artifact-products == 'true'
+      shell: sh
+      env:
+        TOOL_REF: ${{ steps.inputs.outputs.tool-ref }}
+        TOOL_TARGET: ${{ steps.inputs.outputs.tool-target }}
+      run: |
+        set -eu
+        tag=compiler-tools-v0.3.3
+        bundle=omegamath-dev-include-package-version-linux-x86_64
+        base="https://github.com/the-omega-institute/lean-build-cache/releases/download/$tag"
+        mkdir -p "$TOOL_TARGET"
+        work=$(mktemp -d "$TOOL_TARGET/install.XXXXXXXX")
+        cd "$work"
+        fetch_asset() {
+          env -i PATH=/usr/bin:/bin curl -q --fail --silent --show-error --location \
+            --proto '=https' --output "$1" "$base/$1"
+          printf '%s  %s\n' "$2" "$1" | sha256sum -c -
+        }
+        fetch_asset versions.json a4b2c19a9dff75700245c7d9b819456eb429a1e906be0bff45e6c0b69ab55b14
+        jq -e --arg tag "$tag" --arg bundle "$bundle" \
+          'select(.tag == $tag) | .bundles[$bundle] // error("missing OmegaMath bundle")' \
+          versions.json > selected.json
+        plan=$(jq -er .plan selected.json)
+        archive=$(jq -er .archive selected.json)
+        fetch_asset candidate.sh "$(jq -er .installer_sha256 versions.json)"
+        fetch_asset "$plan" "$(jq -er .plan_sha256 selected.json)"
+        fetch_asset "$archive" "$(jq -er .archive_sha256 selected.json)"
+        jq -e --arg source "$TOOL_REF" '.source == $source' "$plan" >/dev/null
+        jq -er '.tools | to_entries[] | .value + "  " + .key' selected.json > trusted.sha256
+        mkdir assets
+        unzip -q "$archive" -d assets
+        sh candidate.sh install assets trusted.sha256 "$TOOL_TARGET/release" "$plan"
+        cd "$TOOL_TARGET/release"
+        sha256sum -c installed.sha256
+
     # The fixed checkout and locked build are the gln preparation path.
     - name: Check out the pinned compiler cache tools
-      if: steps.parent-tools.outputs.ready != 'true'
+      if: inputs.artifact-products != 'true' && steps.parent-tools.outputs.ready != 'true'
       uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       with:
         repository: the-omega-institute/lean-build-cache
@@ -154,7 +190,7 @@ runs:
         persist-credentials: false
 
     - name: Verify compiler cache source and locks
-      if: steps.parent-tools.outputs.ready != 'true'
+      if: inputs.artifact-products != 'true' && steps.parent-tools.outputs.ready != 'true'
       id: tool-source
       shell: sh
       working-directory: ${{ steps.inputs.outputs.tool-checkout }}
@@ -174,7 +210,7 @@ runs:
         printf 'lock-sha256=%s\n' "${digest%% *}" >> "$GITHUB_OUTPUT"
 
     - name: Restore the Rust 1.95.0 toolchain
-      if: steps.parent-tools.outputs.ready != 'true' && github.event.inputs.restore_release == ''
+      if: inputs.artifact-products != 'true' && steps.parent-tools.outputs.ready != 'true' && github.event.inputs.restore_release == ''
       id: compiler-rust
       uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
       with:
@@ -184,12 +220,12 @@ runs:
         key: omega-rust-${{ runner.os }}-${{ runner.arch }}-1.95.0-minimal
 
     - name: Install the Rust 1.95.0 toolchain
-      if: steps.parent-tools.outputs.ready != 'true'
+      if: inputs.artifact-products != 'true' && steps.parent-tools.outputs.ready != 'true'
       shell: sh
       run: rustup toolchain install 1.95.0 --profile minimal --no-self-update
 
     - name: Restore locked compiler cache crates
-      if: steps.parent-tools.outputs.ready != 'true' && github.event.inputs.restore_release == ''
+      if: inputs.artifact-products != 'true' && steps.parent-tools.outputs.ready != 'true' && github.event.inputs.restore_release == ''
       id: compiler-crates
       uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
       with:
@@ -200,7 +236,7 @@ runs:
           omega-crates-${{ runner.os }}-${{ runner.arch }}-
 
     - name: Restore the locked compiler tool release target
-      if: steps.parent-tools.outputs.ready != 'true' && github.event.inputs.restore_release == ''
+      if: inputs.artifact-products != 'true' && steps.parent-tools.outputs.ready != 'true' && github.event.inputs.restore_release == ''
       id: compiler-target
       uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
       with:
@@ -208,7 +244,7 @@ runs:
         key: omega-compiler-target-v1-ubuntu-24.04-${{ runner.os }}-${{ runner.arch }}-rust-1.95.0-${{ steps.tool-source.outputs.commit }}-${{ steps.tool-source.outputs.lock-sha256 }}-coordinator-${{ inputs.coordinator }}-scope-dev
 
     - name: Build the bound compiler cache tools from source
-      if: steps.parent-tools.outputs.ready != 'true'
+      if: inputs.artifact-products != 'true' && steps.parent-tools.outputs.ready != 'true'
       shell: sh
       working-directory: ${{ steps.inputs.outputs.tool-checkout }}
       env:
@@ -323,7 +359,6 @@ runs:
       env:
         COORDINATOR: ${{ inputs.coordinator }}
         TOOL_TARGET: ${{ steps.inputs.outputs.tool-target }}
-        ARTIFACT_PRODUCTS: ${{ inputs.artifact-products }}
       run: |
         set -eu
         binaries="$TOOL_TARGET/release"
@@ -339,9 +374,7 @@ runs:
           printf 'coordinator=%s\ncoordinator-sha256=%s\n' "$coordinator" "${coordinator_digest%% *}" >> "$GITHUB_OUTPUT"
         fi
         printf 'publisher=%s\npublisher-sha256=%s\n' "$publisher" "${digest%% *}" >> "$GITHUB_OUTPUT"
-        if [ "$ARTIFACT_PRODUCTS" = false ]; then
-          printf 'PUBLISHER=%s\n' "$publisher" >> "$GITHUB_ENV"
-        fi
+        printf 'PUBLISHER=%s\n' "$publisher" >> "$GITHUB_ENV"
 
     - name: Save the checked compiler tool release target on dev
       if: >-

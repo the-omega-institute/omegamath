@@ -196,35 +196,37 @@ jobs:
           OMEGA_AUDIT: ${{ github.workspace }}/tools/ci/target/debug/omega-audit
         run: tools/ci/target/debug/omega-ci scope
 
-      - name: Prepare the shared root compiler cache reader
+      - name: Prepare the shared compiler cache reader
         id: compiler_reader
         if: >-
           inputs.restore_release == '' &&
-          (steps.delta.outputs.cache-check == 'true' ||
-          (steps.omega.outputs.needs-build == 'true' && steps.restored.outputs.source == 'cold'))
+          (steps.delta.outputs.cache-check == 'true' || steps.omega.outputs.needs-build == 'true')
+        continue-on-error: ${{ steps.delta.outputs.cache-check != 'true' && steps.restored.outputs.source != 'cold' }}
         uses: ./.github/actions/compiler-tools
         with:
           source: ${{ github.sha }}
-          cache-writes: ${{ env.CACHE_WRITER }}
+          artifact-products: true
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        if: steps.compiler_reader.outcome == 'success'
+        if: &root_compiler_read >-
+          steps.compiler_reader.outcome == 'success' &&
+          (steps.delta.outputs.cache-check == 'true' || steps.restored.outputs.source == 'cold')
         with:
           repository: actions/cache
           ref: 3edfce9056124e459a23f683a21433670d47daca
           path: cache-action
           persist-credentials: false
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
-        if: steps.compiler_reader.outcome == 'success'
+        if: *root_compiler_read
         with:
           node-version: '24'
           package-manager-cache: false
       - name: Supply the Actions runtime to the pinned cache SDK
-        if: steps.compiler_reader.outcome == 'success'
+        if: *root_compiler_read
         uses: crazy-max/ghaction-github-runtime@878d8b7a6623bf7103d29f99dc61bf060c1253a5
 
       - name: Check or restore published root compiler shards
-        if: steps.compiler_reader.outcome == 'success'
+        if: *root_compiler_read
         env:
           GH_TOKEN: ${{ github.token }}
           LEAN_CACHE_ACTION_PATH: ${{ github.workspace }}/cache-action
@@ -264,25 +266,15 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: tools/ci/target/debug/omega-ci restore
 
-      - name: Prepare the shared native cache reader
-        id: native_tools
-        if: inputs.restore_release == '' && steps.omega.outputs.needs-build == 'true'
-        continue-on-error: true
-        uses: ./.github/actions/compiler-tools
-        with:
-          source: ${{ github.sha }}
-          artifact-products: true
-          cache-writes: ${{ env.CACHE_WRITER }}
-
       - name: Restore the selected Omega root native cache
         id: native_auditor
         if: >-
-          steps.native_tools.outcome == 'success' &&
+          steps.compiler_reader.outcome == 'success' &&
           (steps.omega.outputs.mode == 'full' || steps.omega.outputs.root-auditor == 'true')
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
-          OMEGA_NATIVE_PUBLISHER: ${{ steps.native_tools.outputs.publisher }}
+          OMEGA_NATIVE_PUBLISHER: ${{ steps.compiler_reader.outputs.publisher }}
           OMEGA_ROOT_NATIVE_PROFILE: ${{ steps.omega.outputs.mode == 'full' && 'planner' || 'auditor' }}
         run: tools/ci/target/debug/omega-ci restore-native
 
@@ -290,11 +282,11 @@ jobs:
         id: native_stage
         if: >-
           env.CACHE_WRITER == 'true' && github.event_name == 'push' &&
-          steps.native_tools.outcome == 'success' && steps.native_auditor.outputs.hit != 'true' &&
+          steps.compiler_reader.outcome == 'success' && steps.native_auditor.outputs.hit != 'true' &&
           (steps.omega.outputs.mode == 'full' || steps.omega.outputs.root-auditor == 'true')
         continue-on-error: true
         env:
-          OMEGA_NATIVE_PUBLISHER: ${{ steps.native_tools.outputs.publisher }}
+          OMEGA_NATIVE_PUBLISHER: ${{ steps.compiler_reader.outputs.publisher }}
           OMEGA_ROOT_NATIVE_PROFILE: ${{ steps.omega.outputs.mode == 'full' && 'planner' || 'auditor' }}
         run: tools/ci/target/debug/omega-ci stage-native
 
@@ -302,10 +294,10 @@ jobs:
         id: full
         if: steps.omega.outputs.mode == 'full'
         env: &compiler_product_environment
-          OMEGA_COMPILER_PRODUCT_READER: ${{ steps.native_tools.outcome == 'success' && format('{0}/tools/ci/target/debug/omega-ci', github.workspace) || '' }}
-          OMEGA_COMPILER_PRODUCT_PUBLISHER: ${{ steps.native_tools.outputs.publisher }}
-          OMEGA_COMPILER_PRODUCT_TOKEN: ${{ steps.native_tools.outcome == 'success' && github.token || '' }}
-          OMEGA_COMPILER_PRODUCT_SPOOL: ${{ steps.native_tools.outcome == 'success' && env.CACHE_WRITER == 'true' && github.event_name == 'push' && format('{0}/omega-compiler-products', runner.temp) || '' }}
+          OMEGA_COMPILER_PRODUCT_READER: ${{ steps.compiler_reader.outcome == 'success' && format('{0}/tools/ci/target/debug/omega-ci', github.workspace) || '' }}
+          OMEGA_COMPILER_PRODUCT_PUBLISHER: ${{ steps.compiler_reader.outputs.publisher }}
+          OMEGA_COMPILER_PRODUCT_TOKEN: ${{ steps.compiler_reader.outcome == 'success' && github.token || '' }}
+          OMEGA_COMPILER_PRODUCT_SPOOL: ${{ steps.compiler_reader.outcome == 'success' && env.CACHE_WRITER == 'true' && github.event_name == 'push' && format('{0}/omega-compiler-products', runner.temp) || '' }}
         run: tools/ci/target/debug/omega-audit check --full
 
       - name: Record runner diagnostics after a failed full audit
