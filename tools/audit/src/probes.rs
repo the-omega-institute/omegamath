@@ -792,31 +792,101 @@ fn restore_scoped(
 }
 
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary 4333a6654af3559a980a62b784f13704c87024b6f47cbd6d8e6d91d1b5200368 Attempt verified reuse on the scoped ordinary consumer and always preserve the normal Build miss path.
+// verus-boundary 171d224daaf49c2b4133ab1540b5f168adc40c79ea6b9d1c4166b3252633e15e Treat the empty cache environment value as a disabled option.
+fn cache_path(value: Option<std::ffi::OsString>) -> Option<PathBuf> {
+    value.filter(|value| !value.is_empty()).map(PathBuf::from)
+}
+
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary 5f2d0bbf6c9213537af43b90f79dc3e3939ae89a2b5d23e95188c396a691938e Resolve the configured compiler product tools. Only use the reader when its scoped credential exists.
 pub fn generate_scoped(port: &Path, roots: Set) -> Result<()> {
-    let Some(publisher) = std::env::var_os("OMEGA_COMPILER_PRODUCT_PUBLISHER").map(PathBuf::from) else {
+    let publisher = cache_path(std::env::var_os("OMEGA_COMPILER_PRODUCT_PUBLISHER"));
+    let reader = std::env::var_os("OMEGA_COMPILER_PRODUCT_TOKEN")
+        .filter(|token| !token.is_empty())
+        .and_then(|_| cache_path(std::env::var_os("OMEGA_COMPILER_PRODUCT_READER")));
+    let spool = cache_path(std::env::var_os("OMEGA_COMPILER_PRODUCT_SPOOL"));
+    generate_cached(port, roots, publisher.as_deref(), reader.as_deref(), spool.as_deref())
+}
+
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary 2bbe0ffe47734b3ad0802deb058dd4f0e38a7a5a12be326437f71296dc0ab1ba Attempt verified scoped reuse and leave ordinary Build available when optional lookup or staging cannot proceed.
+fn generate_cached(
+    port: &Path, roots: Set, publisher: Option<&Path>, reader: Option<&Path>, spool: Option<&Path>,
+) -> Result<()> {
+    let Some(publisher) = publisher else {
         return generate(port, roots);
     };
-    if let Some(reader) = std::env::var_os("OMEGA_COMPILER_PRODUCT_READER").map(PathBuf::from) {
-        match restore_scoped(&reader, &publisher, port, &roots) {
+    if let Some(reader) = reader {
+        match restore_scoped(reader, publisher, port, &roots) {
             Ok(true) => return Ok(()),
             Ok(false) => eprintln!("InitPort: no admitted product for the current scoped inputs"),
             Err(error) => eprintln!("InitPort cache restore unavailable: {error:#}"),
         }
     }
-    let Some(spool) = std::env::var_os("OMEGA_COMPILER_PRODUCT_SPOOL").map(PathBuf::from) else {
+    let Some(spool) = spool else {
         return generate(port, roots);
     };
-    if let Err(error) = fs::create_dir_all(&spool) {
+    if let Err(error) = fs::create_dir_all(spool) {
         eprintln!("InitPort cache spool unavailable: {error}");
         return generate(port, roots);
     }
+    let bundle = spool.join("initport");
+    match bundle.try_exists() {
+        Ok(false) => {}
+        Ok(true) => return generate(port, roots),
+        Err(error) => {
+            eprintln!("InitPort cache destination unavailable: {error}");
+            return generate(port, roots);
+        }
+    }
     let mut build = initport();
     build.extend(args![
-        "build", port, "--cache-publisher", publisher, "--stage-generated", spool.join("initport")
+        "build", port, "--cache-publisher", publisher, "--stage-generated", bundle
     ]);
     build.extend(roots);
     run(&build, None)
+}
+
+#[cfg(test)]
+#[test]
+fn disabled_or_busy_generated_cache_runs_the_original_build() -> Result<()> {
+    use std::os::unix::process::ExitStatusExt;
+    use std::process::{ExitStatus, Output};
+
+    let directory = tempfile::tempdir()?;
+    let port = directory.path().join("port");
+    let spool = directory.path().join("spool");
+    let bundle = spool.join("initport");
+    fs::create_dir_all(&bundle)?;
+    let retained = bundle.join("old");
+    fs::write(&retained, b"previous scoped candidate")?;
+    let disabled = cache_path(Some(std::ffi::OsString::new()));
+    assert!(disabled.is_none());
+    let calls = std::rc::Rc::new(std::cell::Cell::new(0));
+    let observed = calls.clone();
+    let expected = text(&port);
+    process::MOCK.with(|mock| {
+        mock.replace(Some(Box::new(move |command, input| -> Result<Output> {
+            assert_eq!(command.get_program(), "cargo");
+            assert!(input.is_none());
+            let args: Vec<_> = command.get_args().map(|value| value.to_string_lossy()).collect();
+            assert_eq!(&args[5..], ["build", expected.as_str(), "Init.Prelude"]);
+            observed.set(observed.get() + 1);
+            Ok(Output { status: ExitStatus::from_raw(0), stdout: Vec::new(), stderr: Vec::new() })
+        })));
+    });
+    let publisher = Some(Path::new("/approved-publisher"));
+    for (publisher, spool) in [
+        (disabled.as_deref(), Some(spool.as_path())),
+        (publisher, disabled.as_deref()),
+        (publisher, Some(spool.as_path())),
+    ] {
+        generate_cached(&port, Set::from(["Init.Prelude".into()]), publisher, None, spool)?;
+    }
+    process::MOCK.with(|mock| { mock.replace(None); });
+    assert_eq!(calls.get(), 3);
+    assert_eq!(fs::read(&retained)?, b"previous scoped candidate");
+    Ok(())
 }
 
 #[cfg(test)]
