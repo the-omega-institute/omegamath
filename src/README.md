@@ -176,7 +176,7 @@ OmegaMath
 ├── CategoryTheory
 │   └── Naturality
 ├── Combinatorics
-│   ├── BinaryWords*, BooleanColoringParity, ClosedWalks
+│   ├── AffineBlock, BinaryWords*, BooleanColoringParity, ClosedWalks
 │   ├── Cochain
 │   │   ├── Annulus, Bits, CrossPolytope, CrossPolytopeRepair, Octahedron, OctahedronRepair
 │   │   └── Quadripartite, Tripartite, TripartiteGroup
@@ -193,7 +193,8 @@ OmegaMath
 │   ├── SignedMultigraph, SquareMultiplicity
 │   ├── StarForming
 │   │   └── Boundary*, CellScore*
-│   └── TernaryTensorBridge, TripleIncidence, WeightedDigits, WordRefinement*
+│   ├── TensorAsymptoticCertificates, TernaryReduction, TernaryTensorBridge
+│   └── TripleIncidence, WeightedDigits, WordRefinement*
 ├── Computability
 │   ├── ArchiveClock, ArchiveClockAdjacentPeriods*, ArchiveClockApproximation
 │   ├── ArchiveClockBidirectional*, ArchiveClockCommonOrigin*, ArchiveClockDelayedSharpness*

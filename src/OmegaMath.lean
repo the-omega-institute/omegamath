@@ -100,6 +100,7 @@ public import OmegaMath.Calculus.PolynomialError.Example
 public import OmegaMath.Calculus.PolynomialError.SecondDifference
 public import OmegaMath.Calculus.PolynomialError.Sharpness
 public import OmegaMath.CategoryTheory.Naturality
+public import OmegaMath.Combinatorics.AffineBlock
 public import OmegaMath.Combinatorics.Cochain.CrossPolytopeRepair
 public import OmegaMath.Combinatorics.CycleDuality
 public import OmegaMath.Combinatorics.FerromagneticDuality
@@ -115,6 +116,8 @@ public import OmegaMath.Combinatorics.SevenInequalities.MinimalReadings
 public import OmegaMath.Combinatorics.SevenInequalities.Parity
 public import OmegaMath.Combinatorics.SquareMultiplicity
 public import OmegaMath.Combinatorics.StarForming
+public import OmegaMath.Combinatorics.TensorAsymptoticCertificates
+public import OmegaMath.Combinatorics.TernaryReduction
 public import OmegaMath.Combinatorics.TernaryTensorBridge
 public import OmegaMath.Combinatorics.TripleIncidence
 public import OmegaMath.Combinatorics.WeightedDigits

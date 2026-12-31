@@ -25434,6 +25434,22 @@
       }
     },
     {
+      "path": "src/OmegaMath/Combinatorics/AffineBlock.lean",
+      "owner": "omega",
+      "surface": "product",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "test-execution",
+          "to": "test:omega-audit"
+        }
+      ],
+      "verification": {
+        "role": "data",
+        "roots": []
+      }
+    },
+    {
       "path": "src/OmegaMath/Combinatorics/BinaryWords.lean",
       "owner": "omega",
       "surface": "product",
@@ -26171,6 +26187,38 @@
     },
     {
       "path": "src/OmegaMath/Combinatorics/StarForming/CellScore.lean",
+      "owner": "omega",
+      "surface": "product",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "test-execution",
+          "to": "test:omega-audit"
+        }
+      ],
+      "verification": {
+        "role": "data",
+        "roots": []
+      }
+    },
+    {
+      "path": "src/OmegaMath/Combinatorics/TensorAsymptoticCertificates.lean",
+      "owner": "omega",
+      "surface": "product",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "test-execution",
+          "to": "test:omega-audit"
+        }
+      ],
+      "verification": {
+        "role": "data",
+        "roots": []
+      }
+    },
+    {
+      "path": "src/OmegaMath/Combinatorics/TernaryReduction.lean",
       "owner": "omega",
       "surface": "product",
       "cost": "unmeasured",
