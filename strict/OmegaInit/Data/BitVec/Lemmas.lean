@@ -1408,6 +1408,43 @@ port_proof BitVec.setWidth_eq_append._proof_2 by_constructive_rules keeping_priv
 port_private_declaration BitVec.twoPow_le_toInt_sub_toInt_iff._proof_1_5 by_constructive_rules keeping_private_names
 port_private_declaration BitVec.twoPow_le_toInt_sub_toInt_iff._proof_1_4 by_constructive_rules keeping_private_names
 port_private_declaration BitVec.twoPow_le_toInt_sub_toInt_iff._proof_1_1 by_constructive_rules keeping_private_names
+
+open Omega in
+private theorem signedSubPowBounds {w : Nat} (x y : BitVec w.succ) :
+    And (LE.le (Neg.neg (Int.pow 2 w.succ)) (Int.sub x.toInt y.toInt))
+      (LT.lt (Int.sub x.toInt y.toInt) (Int.pow 2 w.succ)) :=
+  let p := Int.pow 2 w
+  let double : Eq (Int.add p p) (Int.pow 2 w.succ) :=
+    (Int.two_mul p).symm.trans ((Int.mul_comm 2 p).trans (Int.pow_succ 2 w).symm)
+  let lo : Eq (Int.sub (Neg.neg p) p) (Neg.neg (Int.pow 2 w.succ)) :=
+    Int.sub_eq_add_neg.trans (Int.neg_add.symm.trans (congrArg Neg.neg double))
+  let hi : Eq (Int.sub p (Neg.neg p)) (Int.pow 2 w.succ) :=
+    (Int.sub_neg p p).trans double
+  ⟨Int.le_of_lt (lo ▸ Int.sub_lt_sub_of_le_of_lt (BitVec.le_toInt x) (BitVec.toInt_lt (x := y))),
+    hi ▸ Int.sub_lt_sub_of_lt_of_le (BitVec.toInt_lt (x := x)) (BitVec.le_toInt y)⟩
+
+open Omega in
+private theorem signedSubHalfPow (w : Nat) :
+    And (Eq (Int.ediv (Int.pow 2 w.succ) 2) (Int.pow 2 w))
+      (Eq (Int.ediv (Int.add (Int.pow 2 w.succ) 1) 2) (Int.pow 2 w)) :=
+  let p := Int.pow 2 w
+  let twoNonzero : Ne (2 : Int) 0 := fun h => Nat.noConfusion (congrArg Int.toNat h)
+  let step : Eq (Int.pow 2 w.succ) (Int.mul p 2) := Int.pow_succ 2 w
+  ⟨step.symm ▸ Int.mul_ediv_cancel p twoNonzero,
+    step.symm ▸ (Int.mul_add_ediv_right p 1 twoNonzero).trans (Int.add_zero p)⟩
+
+open Omega in
+port_private_declaration BitVec.twoPow_le_toInt_sub_toInt_iff._proof_1_6 using
+  fun w {x y} _ _ _ _ wrapped sides notAbove =>
+    let bounds := signedSubPowBounds x y
+    let intervals := (wrapped bounds.left bounds.right).mp sides.right.right
+    intervals.elim
+      (fun low => Int.not_lt_of_ge
+        (Int.sub_nonneg_of_le (Int.le_trans (Int.le_of_lt sides.right.left) sides.left)) low.right)
+      (fun high => notAbove (Eq.subst (motive := fun p => LE.le p (Int.sub x.toInt y.toInt)) (signedSubHalfPow w).right high))
+
+port_proof BitVec.twoPow_le_toInt_sub_toInt_iff by_constructive_rules keeping_private_names with_pinned_visibility
+
 port_private_declaration BitVec.toNat_lt_iff_getLsbD_eq_false._proof_1_5 by_constructive_rules keeping_private_names
 port_private_declaration BitVec.toNat_lt_iff_getLsbD_eq_false._proof_1_2 by_constructive_rules keeping_private_names
 port_private_declaration BitVec.le_toNat_iff_getLsbD_eq_true._proof_1_7 by_constructive_rules keeping_private_names
@@ -1508,6 +1545,21 @@ port_private_declaration BitVec.setWidth_setWidth_succ_eq_setWidth_setWidth_or_t
 port_private_declaration BitVec.not_sshiftRight._proof_1_1 by_constructive_rules keeping_private_names
 port_private_declaration BitVec.toInt_sub_toInt_lt_twoPow_iff._proof_1_2 by_constructive_rules keeping_private_names
 port_private_declaration BitVec.toInt_sub_toInt_lt_twoPow_iff._proof_1_3 by_constructive_rules keeping_private_names
+
+port_private_finite_proof BitVec.toInt_sub_toInt_lt_twoPow_iff._proof_1_1
+
+open Omega in
+port_private_declaration BitVec.toInt_sub_toInt_lt_twoPow_iff._proof_1_4 using
+  fun w {x y} _ _ wrapped sides notBelow =>
+    let bounds := signedSubPowBounds x y
+    let lower := Eq.subst (motive := fun p => LE.le (Int.neg p) (Int.sub x.toInt y.toInt))
+      (signedSubHalfPow w).left.symm (Int.not_lt.mp notBelow)
+    let negative := Int.sub_neg_of_lt (Int.lt_of_lt_of_le sides.left sides.right.left)
+    Int.not_lt_of_ge sides.right.right
+      ((wrapped bounds.left bounds.right).mpr (Or.inl ⟨lower, negative⟩))
+
+port_proof BitVec.toInt_sub_toInt_lt_twoPow_iff by_constructive_rules keeping_private_names with_pinned_visibility
+
 port_private_declaration BitVec.cons_append_append._proof_1_3 by_constructive_rules keeping_private_names
 port_private_declaration BitVec.cons_append_append._proof_1_2 by_constructive_rules keeping_private_names
 port_private_declaration BitVec.append_extractLsb'_of_lt._proof_1_1 by_constructive_rules keeping_private_names
