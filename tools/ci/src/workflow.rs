@@ -46,6 +46,21 @@ pub fn compiler_cache_mode(release_only: bool) -> (mode: (&'static str, &'static
     if release_only { ("none", "0") } else { ("read", "1") }
 }
 
+pub fn compiler_install_available(status: Option<i32>) -> (available: Option<bool>)
+    ensures available == if status is Some { Some(status->Some_0 == 0) } else { None },
+{
+    match status {
+        Some(code) => Some(code == 0),
+        None => None,
+    }
+}
+
+pub fn compiler_index_miss(release_only: bool, status: Option<i32>) -> (optional: bool)
+    ensures optional == (status == Some(2) || (release_only && status == Some(1))),
+{
+    status == Some(2) || (release_only && status == Some(1))
+}
+
 }
 
 #[cfg(not(verus_keep_ghost))]
@@ -202,7 +217,7 @@ pub fn mathlib(run: &mut Run<'_>, env: &Env) -> Result<()> {
     )
 }
 
-// verus-boundary 88b36f01b085582ccc8293af7561506cb1b0c07f9708460f9b99943aa7ca8699 Runs the pinned compiler reader with read-only credentials and records the restored module names.
+// verus-boundary d6d2edb52c4934bafb325a7f78584c47d462b6a6d87d1774d47c7e126a0a20d1 Runs the pinned compiler reader with read-only credentials and records the restored module names.
 #[cfg(not(verus_keep_ghost))]
 pub fn restore_compiler(run: &mut Run<'_>, env: &Env, root: &Path) -> Result<()> {
     let reader = required(env, "PUBLISHER")?;
@@ -266,18 +281,17 @@ pub fn restore_compiler(run: &mut Run<'_>, env: &Env, root: &Path) -> Result<()>
         return Ok(());
     }
     let response = run(&mut command(&["read-published-index", "compiler"]), b"")?;
-    let available =
-        compiler_index_available(response.status.code().unwrap_or(-1)).with_context(|| {
-            format!(
-                "Cannot read the published compiler index ({}): {}",
-                response.status,
-                String::from_utf8_lossy(&response.stderr)
-            )
-        })?;
-    if !available {
-        println!("No published Omega root compiler index");
+    if compiler_index_miss(release_only, response.status.code()) {
+        println!("No usable published Omega root compiler index ({})", response.status);
+        std::io::stderr().write_all(&response.stderr)?;
         return Ok(());
     }
+    ensure!(
+        response.status.success(),
+        "Cannot read the published compiler index ({}): {}",
+        response.status,
+        String::from_utf8_lossy(&response.stderr)
+    );
     let index: Value = serde_json::from_slice(&response.stdout)?;
     let version = index["version"]
         .as_str()
@@ -379,7 +393,7 @@ pub fn restore_compiler(run: &mut Run<'_>, env: &Env, root: &Path) -> Result<()>
     Ok(())
 }
 
-// verus-boundary b8f89ffe3a6b233e1acad729df0ed596138a1f5014c55f30199d0b15cc69fa10 Installs the fixed compiler reader from source into private scratch and invokes the read-only Release and Lake boundary.
+// verus-boundary 27fb70ec493556ab308cab0f7a19dca6b278b20e3e8a69ab0caac8048c9bdc65 Installs the fixed compiler reader from source into private scratch and invokes the read-only Release and Lake boundary.
 #[cfg(not(verus_keep_ghost))]
 pub fn restore_files_compiler(run: &mut Run<'_>, root: &Path, source: &str) -> Result<()> {
     oid(source)?;
@@ -393,8 +407,7 @@ pub fn restore_files_compiler(run: &mut Run<'_>, root: &Path, source: &str) -> R
         .tempdir_in(state)?;
     let work = temp.path();
     let program = "trureturing-compiler-publication";
-    show(
-        run,
+    let install = run(
         Command::new("cargo")
             .args([
                 "install",
@@ -413,8 +426,26 @@ pub fn restore_files_compiler(run: &mut Run<'_>, root: &Path, source: &str) -> R
             .env("CARGO_TARGET_DIR", work.join("target"))
             .env("CARGO_INCREMENTAL", "0")
             .env("LEAN_CACHE_REPOSITORY", release::REPO)
-            .env("LEAN_CACHE_BRANCH", "dev"),
+            .env("LEAN_CACHE_BRANCH", "dev")
+            .stdout(Stdio::inherit()),
+        b"",
     )?;
+    match compiler_install_available(install.status.code()) {
+        Some(true) => {}
+        Some(false) => {
+            eprintln!(
+                "Root compiler reader install ended with {}. Continuing with the registered build.",
+                install.status
+            );
+            std::io::stderr().write_all(&install.stderr)?;
+            return Ok(());
+        }
+        None => bail!(
+            "Root compiler reader install interrupted ({}): {}",
+            install.status,
+            String::from_utf8_lossy(&install.stderr)
+        ),
+    }
     let reader = work.join("bin").join(program);
     let config = Env::from([
         (

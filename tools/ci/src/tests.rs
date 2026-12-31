@@ -730,7 +730,8 @@ fn selected_file_build_reads_the_release_without_actions_or_credentials() -> Res
     ]);
     let keys = json!({"roots":["OmegaInit.Prelude"], "targets":{"OmegaInit.Prelude":{}}});
     for (index_status, restore_status, version_ok, succeeds, count) in [
-        (1 << 8, 0, true, false, 2),
+        (1 << 8, 0, true, true, 2),
+        (15, 0, true, false, 2),
         (2 << 8, 0, true, true, 2),
         (0, 2 << 8, true, true, 3),
         (0, 15, true, false, 3),
@@ -831,6 +832,21 @@ fn files_preparation_installs_the_fixed_reader_without_mutating_the_job_cache() 
     assert!(!root.join(".lake/build").exists());
     let reject = &mut |_: &mut Command, _: &[u8]| panic!("invalid pin ran a command");
     assert!(workflow::restore_files_compiler(reject, root, "main").is_err());
+    for (status, can_build) in [(1 << 8, true), (15, false)] {
+        let mut calls = 0;
+        let outcome = workflow::restore_files_compiler(&mut |cmd, _| {
+            calls += 1;
+            assert_eq!(cmd.get_program(), "cargo");
+            Ok(Output {
+                status: ExitStatus::from_raw(status),
+                stderr: b"original source install diagnostic\n".to_vec(),
+                ..ok("")
+            })
+        }, root, BASE);
+        assert_eq!(outcome.is_ok(), can_build);
+        assert_eq!(calls, 1);
+        assert!(!root.join(".lake/build").exists());
+    }
     Ok(())
 }
 
