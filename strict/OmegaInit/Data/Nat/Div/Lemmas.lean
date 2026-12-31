@@ -121,6 +121,19 @@ private theorem divisionUpperBound {k x y : Nat} (h : Nat.lt 0 k) :
 
 port_proof Nat.div_lt_of_lt using dividedBelow
 port_proof Nat.div_le_iff_le_mul using divisionUpperBound
+
+port_private_declaration Nat.le_mul_iff_le_left._proof_1_1 using
+  fun {z x y} pos neg =>
+    have oneLe : Nat.le 1 (Nat.add (Nat.mul y z) z) :=
+      Nat.le_trans (Omega.Nat.one_le_of_lt pos) (Nat.le_add_left z (Nat.mul y z))
+    neg (Omega.Nat.add_le_add_iff_right.symm.trans
+      (Omega.Nat.sub_le_sub_iff_right (n := Nat.add x z) oneLe).symm)
+port_proof Nat.le_mul_iff_le_left by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Nat.le_mul_iff_le_right by_constructive_rules keeping_private_names with_pinned_visibility
+
+namespace Nat
+export _root_.Omega.Nat (le_mul_iff_le_left le_mul_iff_le_right)
+end Nat
 port_proof Nat.div_mod_eq_div by_constructive_rules keeping_private_names with_pinned_visibility
 port_proof Nat.div_mod_eq_mod_div_mod by_constructive_rules keeping_private_names with_pinned_visibility
 port_proof Nat.mod_mod_eq_mod_of_lt_right by_constructive_rules keeping_private_names with_pinned_visibility
@@ -185,6 +198,7 @@ private theorem quotientTimesDivisor {x k : Nat} :
 end Omega.Nat
 
 port_proof Nat.div_mul_self_eq_mod_sub_self using Omega.Nat.quotientTimesDivisor
+port_proof Nat.mul_div_self_eq_mod_sub_self by_constructive_rules keeping_private_names with_pinned_visibility
 
 namespace Omega.Nat
 
@@ -240,8 +254,8 @@ port_proof Nat.lt_div_iff_mul_lt using Omega.Nat.ltQuotientIff
 port_proof Nat.add_div using Omega.Nat.divisionOfSum
 
 namespace Nat
-export _root_.Omega.Nat (add_div div_eq_iff lt_of_div_eq_zero div_eq_zero_iff_lt div_mul_self_eq_mod_sub_self lt_div_mul_self
-  lt_div_iff_mul_lt)
+export _root_.Omega.Nat (add_div div_eq_iff lt_of_div_eq_zero div_eq_zero_iff_lt div_mul_self_eq_mod_sub_self
+  mul_div_self_eq_mod_sub_self lt_div_mul_self lt_div_iff_mul_lt)
 end Nat
 
 namespace Omega.Nat
