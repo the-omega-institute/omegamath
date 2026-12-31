@@ -123,6 +123,52 @@ theorem symmetricPowers :
 /-- An interior point close to the unequal-weight maximum. -/
 def interior : Parameters := ⟨225, 332, 293, 758⟩
 
+private theorem addFractions {a b c : Int} {m n d : Nat}
+    (hm : Ne m 0) (hn : Ne n 0) (hd : Ne d 0)
+    (h : Eq (((a.mul (.ofNat n)).add (b.mul (.ofNat m))).mul (.ofNat d))
+      (c.mul (.ofNat (m.mul n)))) :
+    Eq ((mkRat a m).add (mkRat b n)) (mkRat c d) :=
+  (Rat.mkRat_add_mkRat a b hm hn).trans
+    ((Rat.mkRat_eq_iff (Nat.mul_ne_zero hm hn) hd).mpr h)
+
+private theorem invertFraction (n d : Nat) :
+    Eq (mkRat (.ofNat n) d).inv (mkRat (.ofNat d) n) :=
+  (congrArg Rat.inv (Rat.divInt_ofNat (.ofNat n) d).symm).trans
+    ((Rat.inv_divInt (.ofNat n) (.ofNat d)).trans (Rat.divInt_ofNat (.ofNat d) n))
+
+-- Check each fraction by cross multiplication. Hosted replay then reduces
+-- integer expressions instead of normalizing the nested rational expression.
+private theorem interiorConstraint :
+    Eq interior.constraint (mkRat (.ofNat 90164375) 90164479) := by
+  have sumLeft :
+      Eq ((mkRat (.ofNat 225) 758).add (mkRat (.ofNat 332) 758))
+        (mkRat (.ofNat 557) 758) :=
+    addFractions (Nat.succ_ne_zero _) (Nat.succ_ne_zero _) (Nat.succ_ne_zero _) rfl
+  have sum :
+      Eq (((mkRat (.ofNat 225) 758).add (mkRat (.ofNat 332) 758)).add (mkRat (.ofNat 293) 758))
+        (mkRat (.ofNat 425) 379) :=
+    (congrArg (fun x : Rat => x.add (mkRat (.ofNat 293) 758)) sumLeft).trans
+      (addFractions (Nat.succ_ne_zero _) (Nat.succ_ne_zero _) (Nat.succ_ne_zero _) rfl)
+  have invSumLeft :
+      Eq ((mkRat (.ofNat 758) 225).add (mkRat (.ofNat 758) 332))
+        (mkRat (.ofNat 211103) 37350) :=
+    addFractions (Nat.succ_ne_zero _) (Nat.succ_ne_zero _) (Nat.succ_ne_zero _) rfl
+  have invSum :
+      Eq (((mkRat (.ofNat 758) 225).add (mkRat (.ofNat 758) 332)).add (mkRat (.ofNat 758) 293))
+        (mkRat (.ofNat 90164479) 10943550) :=
+    (congrArg (fun x : Rat => x.add (mkRat (.ofNat 758) 293)) invSumLeft).trans
+      (addFractions (Nat.succ_ne_zero _) (Nat.succ_ne_zero _) (Nat.succ_ne_zero _) rfl)
+  have harmonic :
+      Eq (((mkRat (.ofNat 225) 758).inv.add (mkRat (.ofNat 332) 758).inv).add
+        (mkRat (.ofNat 293) 758).inv).inv (mkRat (.ofNat 10943550) 90164479) :=
+    (congrArg Rat.inv ((Eq.map₂ Rat.add
+      (Eq.map₂ Rat.add (invertFraction 225 758) (invertFraction 332 758))
+      (invertFraction 293 758)).trans invSum)).trans (invertFraction 90164479 10943550)
+  exact (Eq.map₂ Rat.sub sum harmonic).trans
+    ((Rat.sub_eq_add_neg _ _).trans
+      ((congrArg (mkRat (.ofNat 425) 379).add (Rat.neg_mkRat (.ofNat 10943550) 90164479)).trans
+        (addFractions (Nat.succ_ne_zero _) (Nat.succ_ne_zero _) (Nat.succ_ne_zero _) rfl)))
+
 /-- The constraint is strictly below one. -/
 theorem interiorFeasible :
     And interior.Feasible (And (Eq interior.constraint (mkRat (.ofNat 90164375) 90164479))
@@ -131,7 +177,7 @@ theorem interiorFeasible :
           mkRat (.ofNat 557) 758⟩))) :=
   ⟨⟨Nat.le_of_ble_eq_true rfl, Nat.le_of_ble_eq_true rfl, Nat.le_of_ble_eq_true rfl,
      Nat.le_of_ble_eq_true rfl, Nat.le_of_ble_eq_true rfl⟩,
-    evaluate _ _ rfl, Nat.le_of_ble_eq_true rfl, rfl⟩
+    interiorConstraint, Nat.le_of_ble_eq_true rfl, rfl⟩
 
 /-- Five strict comparisons for nested positive powers. At scale q,
 u bounds the first term, v and w the inner terms and t the second term.
