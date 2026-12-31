@@ -149,9 +149,12 @@ public import OmegaMath.Geometry.BargmannGram.Monomial
 public import OmegaMath.Geometry.BargmannGram.Polynomial
 public import OmegaMath.Geometry.Cayley3D
 public import OmegaMath.Geometry.Cayley3D.Composition
+public import OmegaMath.Geometry.CompositeReflection
 public import OmegaMath.Geometry.DualChartCayley
 public import OmegaMath.Geometry.FiniteGeometry.Orthocomplement
 public import OmegaMath.Geometry.LieTriple
+public import OmegaMath.Geometry.LocalRotations
+public import OmegaMath.Geometry.MirrorEntanglement
 public import OmegaMath.Geometry.OctantEdgeSum
 public import OmegaMath.Geometry.Qubit
 public import OmegaMath.Geometry.RationalSpread
