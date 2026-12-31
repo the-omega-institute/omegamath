@@ -161,4 +161,26 @@ theorem cubeThreshold :
           (Nat.lt (Nat.mul 6918 (Nat.pow 100000 3)) (Nat.pow (Nat.add 300000 1605434) 3)))) :=
   ⟨Nat.le_of_ble_eq_true rfl, Nat.le_of_ble_eq_true rfl, rfl, Nat.le_of_ble_eq_true rfl⟩
 
+/-- At scale 10^8 the symmetric input 16.67233345 gives a shifted cube
+strictly between 7613.20 and 7613.21. -/
+theorem symmetricTypeCube :
+    let v := Nat.pow 1967233345 3
+    And (Eq v 7613206882039615745879538625)
+      (And (Nat.lt (Nat.mul 761320 (Nat.pow 10 22)) v)
+        (Nat.lt v (Nat.mul 761321 (Nat.pow 10 22)))) :=
+  ⟨rfl, Nat.le_of_ble_eq_true rfl, Nat.le_of_ble_eq_true rfl⟩
+
+/-- Adjacent grid points bracketing the shifted cube threshold 7615.96. -/
+theorem symmetricTypeCubeThreshold :
+    let bound := Nat.mul 761596 (Nat.pow 10 22)
+    And (Nat.lt (Nat.pow 1967470449 3) bound) (Nat.lt bound (Nat.pow 1967470450 3)) :=
+  ⟨Nat.le_of_ble_eq_true rfl, Nat.le_of_ble_eq_true rfl⟩
+
+/-- The shifted cubes at 16.68684355 and 17.546 clear the lower
+endpoint 7630.0655 and stay below the upper endpoint 8674, respectively. -/
+theorem curvedTypeCubeInterval :
+    And (Nat.lt (Nat.mul 76300655 (Nat.pow 10 20)) (Nat.pow 1968684355 3))
+      (Nat.lt (Nat.pow 20546 3) (Nat.mul 8674 (Nat.pow 10 9))) :=
+  ⟨Nat.le_of_ble_eq_true rfl, Nat.le_of_ble_eq_true rfl⟩
+
 end Omega.TensorAsymptoticCertificates

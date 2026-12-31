@@ -200,6 +200,39 @@ theorem wThree (a b c : F2) :
   F2.rec (F2.rec (F2.rec rfl rfl c) (F2.rec rfl rfl c) b)
     (F2.rec (F2.rec rfl rfl c) (F2.rec rfl rfl c) b) a
 
+/-- In the punctured basis, columns 11 and 01 of the first flattening
+form the identity matrix. Its determinant stays one under base change. -/
+theorem puncturedFirstCutMinor :
+    let t := TernaryTensorBridge.puncture
+    And (Eq (t .zero .one .one) Int.one)
+      (And (Eq (t .zero .zero .one) Int.zero)
+        (And (Eq (t .one .one .one) Int.zero)
+          (And (Eq (t .one .zero .one) Int.one)
+            (Eq (TernaryTensorBridge.minor t .one .one .zero .one) Int.one)))) :=
+  ⟨rfl, rfl, rfl, rfl, TernaryTensorBridge.cutMinors.right.left⟩
+
+/-- Even after any change of scalars preserving zero and one, the first
+flattening cannot be an outer product over a nontrivial commutative ring. -/
+theorem puncturedFirstCutNotSimple {A : Type} (r : CommRingOps A Eq) (law : r.Laws)
+    (ne : Not (Eq r.one r.zero)) (cast : Int → A)
+    (zero : Eq (cast Int.zero) r.zero) (one : Eq (cast Int.one) r.one)
+    (u : F2 → A) (v : F2 → F2 → A) :
+    Not (∀ i j k, Eq (r.mul (u i) (v j k)) (cast (TernaryTensorBridge.puncture i j k))) :=
+  fun h =>
+    let e := puncturedFirstCutMinor
+    have diag := (h .zero .one .one).trans ((congrArg cast e.left).trans one)
+    have off := (h .one .one .one).trans ((congrArg cast e.right.right.left).trans zero)
+    have last := (h .one .zero .one).trans
+      ((congrArg cast e.right.right.right.left).trans one)
+    have vanish : Eq (u .one) r.zero :=
+      (law.mul_one _).symm.trans ((congrArg (r.mul (u .one)) diag.symm).trans
+        ((law.mul_assoc _ _ _).symm.trans
+          ((congrArg (fun t => r.mul t (v .one .one)) (law.mul_comm _ _)).trans
+            ((law.mul_assoc _ _ _).trans
+              ((congrArg (r.mul (u .zero)) off).trans (law.mul_zero _))))))
+    ne (last.symm.trans ((congrArg (fun t => r.mul t (v .zero .one)) vanish).trans
+      (law.zero_mul _)))
+
 /-- The tensor power evaluated on s subsets of the n columns. -/
 def wPower (x : Fin s → Spin n) : Int :=
   fold Int.one Int.mul n fun j => w (fun i => x i j)
