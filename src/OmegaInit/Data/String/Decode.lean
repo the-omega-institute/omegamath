@@ -18,7 +18,7 @@ namespace Omega.Char
 export _root_.Char (utf8Size_eq utf8Size_eq_four_iff utf8Size_eq_one_iff utf8Size_eq_three_iff utf8Size_eq_two_iff utf8Size_le_four utf8Size_pos)
 end Omega.Char
 namespace Omega.List
-export _root_.List (utf8DecodeChar?_utf8Encode_cons utf8DecodeChar_utf8Encode_cons)
+export _root_.List (utf8DecodeChar?_utf8Encode_cons utf8DecodeChar?_utf8Encode_singleton utf8DecodeChar?_utf8Encode_singleton_append utf8DecodeChar_utf8Encode_cons)
 end Omega.List
 namespace Omega.String
 export _root_.String (length_utf8EncodeChar toByteArray_utf8EncodeChar_of_utf8DecodeChar?_eq_some utf8EncodeCharFast utf8EncodeChar_eq_cons_cons utf8EncodeChar_eq_cons_cons_cons utf8EncodeChar_eq_cons_cons_cons_cons utf8EncodeChar_eq_singleton)
