@@ -1,14 +1,30 @@
 #!/bin/sh
 set -eu
 
-# This pair comes from protected Omega CD run 52812401600/1, job 163494976295.
-tool_source=78ba0277bc57634677888f55fb248a328ddc3459
+profile=compiler-tools-v0.3.3
 tool_lock=0c17f670ef8a27b537bb0fd50a8743c2d21a39be65132732cb37d94315824c59
 publisher=trureturing-compiler-publication
 coordinator=compiler-release-coordinator
-publisher_sha=73cfaf4cc0d9a59a0ad20fce5f20e87bcc18898957b7532d0c6a6f2e1533f183
-coordinator_sha=133c50c1c506ab06e2c440fc3acdb9024730d4bf2aac7e2671782b0868673369
 release="$RUNNER_TEMP/omega-compiler-tools/release"
+
+legacy_pair() {
+    # Protected Omega CD run 52812401600/1, job 163494976295.
+    tool_source=78ba0277bc57634677888f55fb248a328ddc3459
+    publisher_sha=73cfaf4cc0d9a59a0ad20fce5f20e87bcc18898957b7532d0c6a6f2e1533f183
+    coordinator_sha=133c50c1c506ab06e2c440fc3acdb9024730d4bf2aac7e2671782b0868673369
+}
+
+published_pair() {
+    # Official omegamath-dev-include-package-version-linux-x86_64 bundle.
+    tool_source=e7f7a881337eaa44e3161342cfdbaa7fc2defdbb
+    publisher_sha=89edec47d0e18cea1d2ebf165529a2b20abd03d1d184c8bc15b792ac8f099ad1
+    coordinator_sha=b7b977932cd7faa0560411c9c2be1aa6280307f11196dd574dca27103f2f3757
+}
+
+fail() {
+    printf '%s\n' "$*" >&2
+    exit 1
+}
 
 # Authenticate the tools against the digests fixed by the protected workflow.
 check_pair() (
@@ -26,6 +42,14 @@ origin() {
         "tool-source=$tool_source" "tool-lock-sha256=$tool_lock" \
         "publisher-sha256=$publisher_sha" "coordinator-sha256=$coordinator_sha"
 }
+
+check_profile() (
+    test -f "$1" && test ! -L "$1" || exit 1
+    {
+        IFS= read -r recorded && test "$recorded" = "$profile" || exit 1
+        if IFS= read -r extra || [ -n "$extra" ]; then exit 1; fi
+    } < "$1"
+)
 
 case "$1" in
     select)
@@ -56,9 +80,21 @@ case "$1" in
             else error("parent pin and plan artifact bindings differ") end' >> "$GITHUB_OUTPUT"
         ;;
     stage)
-        # The composite already verified these source and lock inputs before cargo.
+        # The checkout-built pair remains optional for existing parent attempts.
+        published=false
+        if [ "$#" -eq 5 ]; then
+            published=true
+            published_pair
+            case "$5" in /*/"$publisher") ;; *) fail 'Invalid published compiler tool path.' ;; esac
+            release=${5%/*}
+        else
+            legacy_pair
+        fi
         if [ "$3" != "$tool_source" ] || [ "$4" != "$tool_lock" ] ||
             ! check_pair "$release"; then
+            if [ "$published" = true ]; then
+                fail 'Published compiler tool pair does not match the pinned plan.'
+            fi
             printf '%s\n' 'No pinned compiler tool pair to attach; workers will build from source.'
             exit 0
         fi
@@ -66,15 +102,28 @@ case "$1" in
         mkdir "$tools"
         install -m 0555 "$release/$publisher" "$release/$coordinator" "$tools/"
         origin "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" "$2" "$GITHUB_WORKFLOW_SHA" > "$tools/origin"
+        if [ "$published" = true ]; then
+            printf '%s\n' "$profile" > "$tools/profile"
+        fi
         ;;
     install)
         tools="$RUNNER_TEMP/compiler-parent/compiler-resume-plan-$3/tools"
+        required=false
+        if [ -e "$tools/profile" ] || [ -L "$tools/profile" ]; then
+            check_profile "$tools/profile" || fail 'Unknown parent compiler tool profile.'
+            published_pair
+            required=true
+        else
+            legacy_pair
+        fi
         if [ -f "$tools/origin" ] && [ ! -L "$tools/origin" ] &&
             origin "$2" "$3" "$4" "$5" | cmp -s - "$tools/origin" &&
             check_pair "$tools"; then
             mkdir -p "$release"
             install -m 0555 "$tools/$publisher" "$tools/$coordinator" "$release/"
             printf '%s\n' 'ready=true' >> "$GITHUB_OUTPUT"
+        elif [ "$required" = true ]; then
+            fail 'Published parent compiler tool pair failed its attempt checks.'
         else
             printf '%s\n' 'No authenticated parent compiler tool pair; building from source.'
         fi
