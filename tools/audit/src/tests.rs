@@ -627,6 +627,7 @@ fn stage_checks_trace_and_source_ownership() -> Result<()> {
             packages: &packages,
             environment: &env,
             snapshots: Map::new(),
+            hosted_bundle: None,
         };
         let import = if fault == "extra path" { "extra:" } else { "" };
         let search = format!(

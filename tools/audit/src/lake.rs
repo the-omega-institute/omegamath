@@ -284,9 +284,14 @@ fn reference() -> Result<PathBuf> {
 }
 
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary a7837560081ed5d913d82870149da1d8de8cf9713620130e979edec7da75b73c Normalize only the build and source directories that Omega writes into the resolved comparison descriptor.
+// verus-boundary bed976cc3ca17fe033019b130d75854e8e5979857339357b344fe0670dffff32 Normalize only the build and source directories that Omega writes into the resolved comparison descriptor.
 pub(crate) fn reference_input(file: &Path, root: &Path) -> Result<Value> {
-    let mut input = config(file)?;
+    normalize_overlay(config(file)?, root)
+}
+
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary be38da294c224b23ff49ae057802054782cf6443d687a27b6453f98bc31e5d04 Normalize the shared overlay directories against the owning checkout.
+pub(crate) fn normalize_overlay(mut input: Value, root: &Path) -> Result<Value> {
     let real_root = root.canonicalize()?;
     let relative = |location: &Value| -> Result<Value> {
         let location = location.as_str().context("invalid comparison directory")?;
@@ -357,9 +362,18 @@ pub(crate) fn comparison_cache(
 }
 
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary dc22f8c3475ad003a2b80d74d27b9443ea7b91365e1c4fb97ce8028c7d9a7fcc Pass the comparison configuration, ordered selectors and absolute locations to the pinned facet runner.
+// verus-boundary e3dc806f88748726eb6a6e5c89488af57899a3e1ef064310bcd769007c5c51bd Pass the comparison configuration, ordered selectors and absolute locations to the pinned facet runner.
 pub(crate) fn comparison_facets(
     mode: &str, publisher: &Path, config_file: &Path, scratch: &Path, bundle: &Path, facets: &Names,
+) -> Result<()> {
+    observed_facets(mode, publisher, config_file, scratch, bundle, facets, &clean())
+}
+
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary 15fee2742cb37daa3e2c8a67fefe058f9d99da7f1fff26b10e5565fa0c115be0 Run the pinned facet command with the caller's declared Lake process environment.
+pub(crate) fn observed_facets(
+    mode: &str, publisher: &Path, config_file: &Path, scratch: &Path, bundle: &Path,
+    facets: &Names, environment: &Environment,
 ) -> Result<()> {
     for p in [publisher, config_file, scratch, bundle] {
         ensure!(p.is_absolute(), "comparison cache requires absolute paths");
@@ -372,7 +386,7 @@ pub(crate) fn comparison_facets(
         mode, package, scratch, bundle
     ];
     flags.extend(facets.iter().cloned());
-    let result = invoke(&path(MATHLIB), &flags, Some(&clean()), None, true)?;
+    let result = invoke(&path(MATHLIB), &flags, Some(environment), None, true)?;
     let diagnostics = result.status.success().then(|| String::from_utf8_lossy(&result.stderr).into_owned());
     let output = checked(&flags, result)?;
     eprint!("{output}{}", diagnostics.unwrap_or_default());

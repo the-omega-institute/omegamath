@@ -25,6 +25,13 @@ pub fn compatible_measurement(known: bool, identical: bool) -> (accept: bool)
 const COMPARISON: &str = "comparison";
 const COMMON_PRODUCT: &str = "portable-common";
 const STRICT_PRODUCT: &str = "portable-strict";
+const HOSTED_PRODUCT: &str = "portable-hosted";
+
+fn try_hosted_sibling(status: Option<i32>, available: bool) -> (restore: bool)
+    ensures restore == (status == Some(3) && available),
+{
+    status == Some(3) && available
+}
 
 fn product_profile(strict: bool, common: bool, hosted: bool, empty: bool)
     -> (profile: Option<&'static str>)
@@ -358,6 +365,7 @@ pub struct Stage<'a> {
     pub packages: &'a BTreeSet<PathBuf>,
     pub environment: &'a Environment,
     pub snapshots: Inventory,
+    pub(crate) hosted_bundle: Option<Value>,
 }
 #[cfg(not(verus_keep_ghost))]
 impl Stage<'_> {
@@ -490,7 +498,7 @@ impl Stage<'_> {
         )?))
     }
 
-    // verus-boundary e47ddb55f46d78baefd4eaa33998cd8b2bd3feb0383f3d48b69b870665c333fa Build or recover the selected Lake profile and preserve hosted projection checks.
+    // verus-boundary 3c8dcdb8a758a849b079d9bcb8ece4f88b4f5e9bd189a91e58f222621d1980f6 Build or recover the selected Lake profile and preserve hosted projection checks.
     fn compile(
         &mut self,
         strict: bool,
@@ -556,16 +564,17 @@ impl Stage<'_> {
                 config: Path::new(cmd.last().context("missing generated Lake descriptor")?),
                 sources,
                 facets: sources.keys().map(|name| format!("+{name}:olean")).collect(),
+                projection: None,
             };
             return self.compile_cached(&cmd, &library, &product, target);
         }
-        let staged = self.stage(
-            &cmd,
-            &Sources::from([("".into(), library)]),
-            sources,
-            target,
-            cache.as_deref(),
-        )?;
+        let staged = if let (Some((projection, _)), Some(cache)) = (hosted, cache.as_deref()) {
+            self.compile_hosted(
+                &cmd, &library, sources, target, cache, projection,
+            )?
+        } else {
+            self.stage(&cmd, &Sources::from([("".into(), library)]), sources, target, None)?
+        };
         for (file, fp) in inputs {
             ensure!(
                 source_fingerprint(&file)? == fp,
@@ -579,7 +588,70 @@ impl Stage<'_> {
         Ok(staged)
     }
 
-    // verus-boundary ea11e5c2e3b8b13b37ca5a08ca85d5dc0ad71f485eb74a6784d5bfec1f5e59be Recover exact facets privately and preserve cold builds and replacement staging on cache rejection.
+    // verus-boundary 3da029418fe7da4238cebec32231c83d5c6a6e4d9997450e5cb8d90211ec7dd2 Preserve the current local Hosted hit, optionally recover an authenticated sibling, and check the actual staged trace.
+    fn compile_hosted(
+        &mut self, cmd: &Names, library: &Path, sources: &Sources, target: &Path,
+        cache: &Path, projection: &Path,
+    ) -> Result<String> {
+        let libraries = Sources::from([("".into(), library.to_owned())]);
+        let publisher = self.environment.get("OMEGA_COMPILER_PRODUCT_PUBLISHER")
+            .map(Path::new).filter(|p| p.is_absolute());
+        let spool = self.environment.get("OMEGA_COMPILER_PRODUCT_SPOOL")
+            .map(Path::new).filter(|p| p.is_absolute());
+        let product = PortableProduct {
+            name: HOSTED_PRODUCT,
+            config: Path::new(cmd.last().context("missing Hosted Lake descriptor")?),
+            sources,
+            facets: sources.keys().map(|name| format!("+{name}:olean")).collect(),
+            projection: Some(projection),
+        };
+        let mut restored = None;
+        if let (Some(publisher), Some(bundle)) = (publisher, self.hosted_bundle.take()) {
+            let mut verify = cmd.clone();
+            verify.push("--no-build".into());
+            match self.stage(&verify, &libraries, sources, target, Some(cache)) {
+                Ok(output) => return Ok(output),
+                Err(error) if try_hosted_sibling(error.downcast_ref::<Failure>().map(|f| f.0), true) => (),
+                Err(error) => return Err(error),
+            }
+            let work = target.parent().context("missing Hosted work directory")?;
+            let result = product.key(publisher)
+                .and_then(|key| replay_portable_product(publisher, &key, work, &product, &bundle));
+            match result {
+                Ok(Some(replay)) => {
+                    match self.stage(&verify, &libraries, sources, target, Some(&replay.cache)) {
+                        Ok(output) => {
+                            eprintln!("Portable Hosted compiler cache accepted");
+                            restored = Some(output);
+                        }
+                        Err(error) if try_hosted_sibling(error.downcast_ref::<Failure>().map(|f| f.0), true) => {
+                            eprintln!("Portable Hosted local query requires compilation after replay");
+                        }
+                        Err(error) => return Err(error),
+                    }
+                }
+                Ok(None) => (),
+                Err(error) => eprintln!("Portable Hosted compiler cache unavailable: {error:#}"),
+            }
+        }
+        let result = match restored {
+            Some(output) => output,
+            None => self.stage(cmd, &libraries, sources, target, Some(cache))?,
+        };
+        if let (Some(publisher), Some(spool)) = (publisher, spool) {
+            let bundle = spool.join(COMPARISON).join("hosted");
+            if spool.join(COMPARISON).join("receipt.json").is_file() && !sources.is_empty() {
+                let staged = product.key(publisher)
+                    .and_then(|key| stage_portable_product(publisher, &bundle, &key, &product));
+                if let Err(error) = staged {
+                    eprintln!("Portable Hosted compiler staging failed: {error:#}");
+                }
+            }
+        }
+        Ok(result)
+    }
+
+    // verus-boundary 949e2f340ba85382e84f90a138c3158e059a8a69fff8589d041e5473d66c16f5 Recover exact facets privately and preserve cold builds and replacement staging on cache rejection.
     fn compile_cached(
         &mut self, cmd: &Names, library: &Path, product: &PortableProduct<'_>, target: &Path,
     ) -> Result<String> {
@@ -613,14 +685,14 @@ impl Stage<'_> {
         }
         let result = self.stage(cmd, &Sources::from([("".into(), library.to_owned())]), product.sources, target, None)?;
         if let (Some(publisher), Some(spool), Some(key)) = (publisher, spool, request) {
-            if let Err(error) = stage_portable_product(publisher, spool, &key, product) {
+            if let Err(error) = stage_portable_product(publisher, &spool.join(name), &key, product) {
                 eprintln!("{name} compiler cache staging failed: {error:#}");
             }
         }
         Ok(result)
     }
 
-    // verus-boundary 16ab7cd47d6ab9d1b45a6ffd85269abbb27441725ecbed38ae1199a7c12036be Run the independent trace checks on a private replay and quarantine partial output if they fail.
+    // verus-boundary b85011921615a53c986dc32f9c0d8969144d2796b42ed33db2107c8c0cdbb3a1 Run the independent trace checks on a private replay and quarantine partial output if they fail.
     fn restore_product(
         &mut self, publisher: &Path, reader: &Path, key: &str,
         product: &PortableProduct<'_>, target: &Path,
@@ -629,16 +701,21 @@ impl Stage<'_> {
             return Ok(None);
         }
         let work = target.parent().context("missing Portable work directory")?;
-        let Some((config, build)) = portable_cache_inputs(publisher, reader, key, work, product)? else {
+        let Some(replay) = portable_cache_inputs(publisher, reader, key, work, product)? else {
             return Ok(None);
         };
-        let mut command = mathlib(&argv!["-f", config]);
+        let mut command = mathlib(&argv!["-f", replay.config]);
         command.push("--no-build".into());
         match self.stage(
-            &command, &Sources::from([("".into(), build.join("lib/lean"))]),
+            &command, &Sources::from([("".into(), replay.build.join("lib/lean"))]),
             product.sources, target, None,
         ) {
-            Ok(result) => Ok(Some(result)),
+            Ok(result) => {
+                if product.name == COMPARISON {
+                    self.hosted_bundle = replay.hosted;
+                }
+                Ok(Some(result))
+            }
             Err(error) => {
                 self.snapshots.remove(target);
                 if target.try_exists()? {
@@ -657,6 +734,7 @@ struct PortableProduct<'a> {
     config: &'a Path,
     sources: &'a Sources,
     facets: Names,
+    projection: Option<&'a Path>,
 }
 
 #[cfg(not(verus_keep_ghost))]
@@ -697,10 +775,20 @@ impl PortableProduct<'_> {
         }))
     }
 
-    // verus-boundary e828dc2473dd5860257e8112b65b75e23ce0b2b5fd615d56b19103ce106484a7 Read the exact configured overlay source bytes and pinned inputs at the supplied checkout.
+    // verus-boundary 58a96a8637e312b9c5598891071484fad10d33d207db80ff5bc4c75bf9dbee7d Read the exact configured overlay source bytes and pinned inputs at the supplied checkout.
     fn overlay_key(&self, root: &Path, lean_version: &str, publisher: &Path) -> Result<String> {
         let root = root.canonicalize()?;
-        let mut config = lake::reference_input(self.config, &root)?;
+        let mut config = if self.projection.is_some() {
+            let mut config = lake::config(self.config)?;
+            config["buildDir"] = text(root.join(".lake/portable-hosted-witness")).into();
+            config["leanLibDir"] = "verified-hosted-projection".into();
+            let links: Names = config["moreLinkArgs"].clone().try_into()?;
+            let links = links.iter().map(|file| Ok(sha(bytes(file)?))).collect::<Result<Names>>()?;
+            config["moreLinkArgs"] = toml::Value::try_from(links)?;
+            lake::normalize_overlay(config, &root)?
+        } else {
+            lake::reference_input(self.config, &root)?
+        };
         let native = if self.name == STRICT_PRODUCT {
             self.strict_inputs(publisher, &mut config)?
         } else {
@@ -761,6 +849,7 @@ fn portable_common_cache_key_uses_the_generated_facades_and_locked_inputs() -> R
             config: &file,
             sources: &sources,
             facets: vec!["+OmegaInit:olean".into()],
+            projection: None,
         };
         keys.push(product.overlay_key(&root, version, Path::new("/unused"))?);
     }
@@ -769,21 +858,104 @@ fn portable_common_cache_key_uses_the_generated_facades_and_locked_inputs() -> R
     Ok(())
 }
 
+#[cfg(test)]
+#[test]
+fn hosted_handoff_distinguishes_a_missing_local_facet_from_a_failed_check() {
+    assert!(try_hosted_sibling(Some(3), true));
+    assert!(!try_hosted_sibling(Some(3), false));
+    assert!(!try_hosted_sibling(Some(0), true));
+    assert!(!try_hosted_sibling(Some(2), true));
+    assert!(!try_hosted_sibling(None, true));
+}
+
+#[cfg(test)]
+#[test]
+fn hosted_product_key_binds_projected_imports_and_link_input_across_relocations() -> Result<()> {
+    let temp = tempfile::tempdir()?;
+    let mut keys = Vec::new();
+    for (directory, basis, seed) in [
+        ("writer", "basis-a", "seed-a"),
+        ("reader", "basis-a", "seed-a"),
+        ("changed-basis", "basis-b", "seed-a"),
+        ("changed-native", "basis-a", "seed-b"),
+    ] {
+        let root = temp.path().join(directory);
+        let profile = root.join(MATHLIB);
+        let source_dir = root.join("src");
+        let volatile = temp.path().join(format!("{directory}-volatile"));
+        fs::create_dir_all(&profile)?;
+        fs::create_dir_all(&source_dir)?;
+        fs::create_dir(&volatile)?;
+        let source = source_dir.join("Consumer.lean");
+        let native = volatile.join("strict.o");
+        let descriptor = volatile.join("lakefile.toml");
+        let view = volatile.join("projected");
+        fs::write(&source, "import OmegaInit.Prelude\n")?;
+        fs::write(&native, seed)?;
+        fs::write(profile.join("lean-toolchain"), "leanprover/lean4:v4.35.0")?;
+        fs::write(profile.join("lake-manifest.json"), "locked")?;
+        let config = toml::toml! {
+            buildDir = (text(volatile.join("witness-build")))
+            leanLibDir = (text(&view))
+            moreLinkArgs = [(text(&native))]
+            moreLeanArgs = [(format!("-Dweak.omegaHostedBasis={basis}"))]
+            [[lean_lib]]
+            srcDir = (text(&source_dir))
+            [[lean_exe]]
+            srcDir = (text(&source_dir))
+        };
+        fs::write(&descriptor, toml::to_string(&config)?)?;
+        let sources = Sources::from([("Consumer".into(), source)]);
+        let product = PortableProduct {
+            name: HOSTED_PRODUCT,
+            config: &descriptor,
+            sources: &sources,
+            facets: vec!["+Consumer:olean".into()],
+            projection: Some(&view),
+        };
+        keys.push(product.overlay_key(&root, "Lean 4.35 Linux x64", Path::new("/unused"))?);
+    }
+    assert_eq!(keys[0], keys[1]);
+    assert_ne!(keys[0], keys[2]);
+    assert_ne!(keys[0], keys[3]);
+    Ok(())
+}
+
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary 455ab70c1d0aaa42b8e9949fe839bd6871ffd9b7dba48f0e4570ce717b60c7c1 Verify the producer receipt at the current cache key and replay the selected Portable artifacts privately.
+// verus-boundary 70cabe994123a95949fd78f7f85f82acff6b87b89e194af00e4dd87022e9c8f0 Verify the producer receipt at the current cache key and replay the selected Portable artifacts privately.
 fn portable_cache_inputs(
     publisher: &Path, reader: &Path, key: &str, work: &Path, product: &PortableProduct<'_>,
-) -> Result<Option<(PathBuf, PathBuf)>> {
+) -> Result<Option<PortableReplay>> {
     ensure!(reader.is_absolute(), "Portable cache requires an absolute reader");
     let args = argv![reader, "fetch-compiler-product", product.name, key, work];
     let response: Value = serde_json::from_str(&output(&args, Some(&clean()), None)?)?;
+    replay_portable_product(publisher, key, work, product, &response)
+}
+
+#[cfg(not(verus_keep_ghost))]
+struct PortableReplay {
+    config: PathBuf,
+    build: PathBuf,
+    cache: PathBuf,
+    hosted: Option<Value>,
+}
+
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary 28bc129d5108fe77d5880d90a35fc93223c51ece006a2fdc1beb6761aecb2af4 Replay the pinned compiler product without writing into the live Portable projection.
+fn replay_portable_product(
+    publisher: &Path, key: &str, work: &Path, product: &PortableProduct<'_>, response: &Value,
+) -> Result<Option<PortableReplay>> {
     if response.is_null() {
         return Ok(None);
     }
     let replay = tempfile::tempdir_in(work)?;
     let dir = replay.path();
-    let bundle = Path::new(response["bundle"].as_str().context("missing Portable bundle")?);
+    let bundle = Path::new(response["bundle"].as_str().context("missing Portable bundle")?).canonicalize()?;
+    ensure!(bundle.starts_with(work), "Portable bundle escapes private work directory");
     let receipt = json::<Value>(bundle.join("receipt.json"))?;
+    if receipt["request"]["input_sha256"] != key {
+        return Ok(None);
+    }
     let request = dir.join("request.json");
     fs::write(&request, serde_json::to_vec(&serde_json::json!({
         "source": response["source"],
@@ -793,6 +965,16 @@ fn portable_cache_inputs(
     let build = dir.join("build");
     let mut overlay = lake::config(product.config)?;
     overlay["buildDir"] = text(&build).into();
+    if let Some(projection) = product.projection {
+        let library = dir.join("hosted-lake");
+        fs::create_dir(&library)?;
+        for original in files(projection)? {
+            let output = library.join(original.strip_prefix(projection)?);
+            fs::create_dir_all(output.parent().context("missing Hosted projection parent")?)?;
+            fs::copy(original, output)?;
+        }
+        overlay["leanLibDir"] = text(library).into();
+    }
     let config = dir.join("lakefile.toml");
     fs::write(&config, toml::to_string(&overlay)?)?;
     let digest = response["receipt_sha256"].as_str().context("missing Portable receipt hash")?;
@@ -800,34 +982,44 @@ fn portable_cache_inputs(
     let consumer = std::env::current_exe()?;
     let mut args = args![
         publisher, "restore-generated-product", request, bundle, digest, dir.join("verified"),
-        "--", consumer, "accept-comparison-cache", publisher, &config, lake_cache
+        "--", consumer, "accept-comparison-cache", publisher, &config, &lake_cache
     ];
     for facet in &product.facets {
         args.push(format!("--facet={facet}"));
     }
     let mut environment = clean();
+    if product.projection.is_some() {
+        environment = hosted_query_environment(&environment, &lake_cache);
+    }
     environment.remove("GH_TOKEN");
     environment.remove("OMEGA_COMPILER_PRODUCT_TOKEN");
     let _ = output(&args, Some(&environment), None)?;
     let _ = replay.keep();
-    Ok(Some((config, build)))
+    let sibling = response.get("hosted").filter(|sibling| sibling["source"] == response["source"]);
+    Ok(Some(PortableReplay { config, build, cache: lake_cache, hosted: sibling.cloned() }))
 }
 
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary 3142f850761d86ee7c04a2b84dea48e84d3f69080c942acebe553f47ef25e0a5 Stage the verified Portable facets in the protected writer spool using the shared generated-product publisher.
-fn stage_portable_product(publisher: &Path, spool: &Path, key: &str, product: &PortableProduct<'_>) -> Result<()> {
-    ensure!(spool.is_absolute(), "Portable cache requires an absolute writer spool");
-    let bundle = spool.join(product.name);
+// verus-boundary f62da213d494158b331666791b0956d4329a73f2eb34c2fd8f2f7a1a94b02bd4 Stage the verified Portable facets in the protected writer spool using the shared generated-product publisher.
+fn stage_portable_product(publisher: &Path, bundle: &Path, key: &str, product: &PortableProduct<'_>) -> Result<()> {
+    ensure!(bundle.is_absolute(), "Portable cache requires an absolute writer spool");
     if bundle.try_exists()? {
         return Ok(());
     }
+    let spool = bundle.parent().context("missing Portable writer spool")?;
     fs::create_dir_all(spool)?;
     let work = tempfile::tempdir_in(spool)?;
     let stage = work.path().join("facets");
     ensure!(product.key(publisher)? == key, "Portable compiler inputs changed before staging");
-    lake::comparison_facets(
-        "stage", publisher, product.config, &work.path().join("lake-cache"), &stage, &product.facets,
-    )?;
+    let cache = work.path().join("lake-cache");
+    if product.projection.is_some() {
+        lake::observed_facets(
+            "stage", publisher, product.config, &cache, &stage, &product.facets,
+            &hosted_query_environment(&clean(), &cache),
+        )?;
+    } else {
+        lake::comparison_facets("stage", publisher, product.config, &cache, &stage, &product.facets)?;
+    }
     ensure!(product.key(publisher)? == key, "Portable compiler inputs changed during staging");
     let files = fs::read_dir(&stage)?
         .map(|entry| Ok(entry?.file_name().into_string().map_err(|_| anyhow::anyhow!("non-UTF8 Portable artifact"))?))
@@ -1017,7 +1209,7 @@ impl Comparison<'_> {
 }
 
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary 9e6a45e2cb5132a73b502e61765e79c818d203cee73d10aab4b0774baaa632f6 Coordinate immutable Lake snapshots, compile each requested backend and publish selected outputs.
+// verus-boundary d921c09f1a48c0ddf7d4da095b60a23181680d2f737cf7132f57761dcb52877f Coordinate immutable Lake snapshots, compile each requested backend and publish selected outputs.
 pub fn check(
     only: &[String],
     backend: Backend,
@@ -1151,6 +1343,7 @@ pub fn check(
         packages: &packages,
         environment: &environment,
         snapshots: Map::new(),
+        hosted_bundle: None,
     };
     let official_path = stage.compile(false, false, &official_sources, &official, None)?;
     let mut plan = lake::Plan::default();
