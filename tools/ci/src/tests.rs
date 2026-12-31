@@ -1568,6 +1568,38 @@ fn only_fresh_records_from_protected_pushes_are_staged() {
 }
 
 #[test]
+fn comparison_upload_can_carry_a_hosted_sibling_without_another_download() -> Result<()> {
+    let tmp = tempfile::tempdir()?;
+    let producer = json!({"sha":SHA});
+    let receipt = serde_json::to_vec(&json!({"request":{"source":SHA}}))?;
+    let wrong = serde_json::to_vec(&json!({"request":{"source":HEAD}}))?;
+    for (name, sibling, payload, accepted) in [
+        ("verified", &receipt, b"hosted".as_slice(), true),
+        ("wrong source", &wrong, b"hosted".as_slice(), false),
+        ("symlink", &receipt, b"symlink".as_slice(), false),
+    ] {
+        let raw = archive(&producer, &[
+            ("receipt.json", &receipt),
+            ("payload.tar.gz", b"comparison"),
+            ("hosted/receipt.json", sibling),
+            ("hosted/payload.tar.gz", payload),
+        ]);
+        assert!(cache::extract_product_bundle(&raw, &producer, &tmp.path().join("denied"), false).is_err());
+        let path = tmp.path().join(name);
+        let ((_, root), hosted) = cache::extract_product_bundle(&raw, &producer, &path, true)?;
+        assert_eq!(root["request"]["source"], SHA);
+        assert_eq!(fs::read(path.join("payload.tar.gz"))?, b"comparison");
+        assert_eq!(hosted.is_some(), accepted, "{name}");
+        if let Some(hosted) = hosted {
+            assert_eq!(hosted["source"], SHA);
+            assert_eq!(hosted["receipt_sha256"], format!("{:x}", Sha256::digest(&receipt)));
+            assert_eq!(fs::read(path.join("hosted/payload.tar.gz"))?, b"hosted");
+        }
+    }
+    Ok(())
+}
+
+#[test]
 fn compiler_product_requires_the_protected_source_and_exact_input_before_handoff() {
     let module_key = "7".repeat(64);
     let sha = format!("{:040x}", 1);

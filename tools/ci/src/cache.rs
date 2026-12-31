@@ -32,6 +32,12 @@ pub fn fits(used: u64, size: u64, max_item: u64, total: u64) -> (ok: bool)
     size > 0 && size <= max_item && used <= total && size <= total - used
 }
 
+fn has_hosted_product(comparison: bool, count: usize, directory: bool) -> (hosted: bool)
+    ensures hosted == (comparison && (count == 5 || (count == 6 && directory))),
+{
+    comparison && (count == 5 || (count == 6 && directory))
+}
+
 const COMPARISON_UPLOAD: &str = "Upload the Omega comparison compiler cache";
 const STRICT_UPLOAD: &str = "Upload the Omega strict compiler cache";
 const INITPORT_UPLOAD: &str = "Upload the Omega InitPort compiler cache";
@@ -548,60 +554,113 @@ fn native_key(run: &mut Run<'_>, env: &Env, root: &Path, profile: RootFacet) -> 
     ))
 }
 
-// verus-boundary 73b25d39e3661b04f150bc6308c12de61c34f1fdda6cf15155e63c0ebf6b6cec Decodes the exact protected producer wrapper and copies the selected regular ZIP members into a private bundle path.
+// verus-boundary 15fd3ff65468298ca375f055f4e133050d389b7a373f7323ea1a32235f16c58c Decodes the exact protected producer wrapper and copies the selected regular ZIP members into a private bundle path.
 #[cfg(not(verus_keep_ghost))]
 fn product_bundle(raw: &[u8], expected_producer: &Value, bundle: &Path) -> Result<(String, Value)> {
+    extract_product_bundle(raw, expected_producer, bundle, false).map(|(root, _)| root)
+}
+
+// verus-boundary 799b4506de4f488e5e561f9f55423a4b6d9631e47b21db7fa5dd1ee1a915c5a6 Decodes the fixed compiler ZIP layout and optionally returns the independently addressed Hosted sibling from the same comparison upload.
+#[cfg(not(verus_keep_ghost))]
+pub(super) fn extract_product_bundle(
+    raw: &[u8],
+    expected_producer: &Value,
+    bundle: &Path,
+    comparison: bool,
+) -> Result<((String, Value), Option<Value>)> {
     let mut zip = ZipArchive::new(Cursor::new(raw))?;
+    let directory = zip.by_name("hosted/").is_ok_and(|entry| entry.is_dir());
+    let hosted = has_hosted_product(comparison, zip.len(), directory);
     ensure!(
-        !zip.has_duplicate_names() && zip.len() == 3,
+        !zip.has_duplicate_names() && (zip.len() == 3 || hosted),
         "invalid compiler product ZIP inventory"
     );
-    let mut receipt = None;
     fs::create_dir(bundle)?;
-    for (name, max) in [
-        ("producer.json", 1024),
-        ("receipt.json", 2 * MIB),
-        ("payload.tar.gz", NATIVE_BYTES),
-    ] {
-        let entry = zip.by_name(name)?;
-        let size = entry.size();
-        ensure!(
-            fits(0, size, max, max)
-                && matches!(
-                    entry.unix_mode().unwrap_or_default() & 0o170000,
-                    0 | 0o100000
-                )
-                && matches!(
-                    entry.compression(),
-                    CompressionMethod::Stored | CompressionMethod::Deflated
-                )
-                && !entry.encrypted(),
-            "invalid compiler product member {name}"
-        );
-        let mut data = entry.take(size + 1);
-        if name == "payload.tar.gz" {
-            let copied = std::io::copy(&mut data, &mut fs::File::create_new(bundle.join(name))?)?;
-            ensure!(copied == size, "incomplete compiler product payload");
-        } else {
-            let mut bytes = Vec::new();
-            data.read_to_end(&mut bytes)?;
-            ensure!(
-                bytes.len() as u64 == size,
-                "incomplete compiler product metadata"
-            );
-            let value: Value = serde_json::from_slice(&bytes)?;
-            if name == "producer.json" {
-                ensure!(
-                    &value == expected_producer,
-                    "compiler product producer mismatch"
-                );
-            } else {
-                fs::write(bundle.join(name), &bytes)?;
-                receipt = Some((format!("{:x}", Sha256::digest(bytes)), value));
-            }
-        }
-    }
-    receipt.context("missing compiler product receipt")
+    let body = product_metadata(&mut zip, "producer.json", 1024)?;
+    ensure!(
+        &serde_json::from_slice::<Value>(&body)? == expected_producer,
+        "compiler product producer mismatch"
+    );
+    let root = product_files(&mut zip, bundle, "", NATIVE_BYTES)?;
+    let sibling = if hosted {
+        (|| -> Result<Value> {
+            let location = bundle.join("hosted");
+            fs::create_dir(&location)?;
+            let (digest, receipt) = product_files(&mut zip, &location, "hosted/", 2 * MIB)?;
+            ensure!(receipt["request"]["source"] == expected_producer["sha"],
+                    "Hosted receipt producer mismatch");
+            Ok(json!({"bundle": location, "source": expected_producer["sha"], "receipt_sha256": digest}))
+        })().map(Some).unwrap_or_else(|error| {
+            eprintln!("Ignored Hosted compiler product in verified comparison artifact: {error:#}");
+            None
+        })
+    } else {
+        None
+    };
+    Ok((root, sibling))
+}
+
+// verus-boundary b5283782d016ffbe1ef275cb79cbe901389340fbcdb1ed8c1027340b353f507e Reads one namespaced exact receipt and payload into the caller's private directory.
+#[cfg(not(verus_keep_ghost))]
+fn product_files<R: Read + std::io::Seek>(
+    zip: &mut ZipArchive<R>,
+    bundle: &Path,
+    prefix: &str,
+    max: u64,
+) -> Result<(String, Value)> {
+    let bytes = product_metadata(zip, &format!("{prefix}receipt.json"), 2 * MIB)?;
+    let receipt = serde_json::from_slice(&bytes)?;
+    fs::write(bundle.join("receipt.json"), &bytes)?;
+    let data = product_zip_entry(zip, &format!("{prefix}payload.tar.gz"), max)?;
+    let size = data.size();
+    let copied = std::io::copy(
+        &mut data.take(size + 1),
+        &mut fs::File::create_new(bundle.join("payload.tar.gz"))?,
+    )?;
+    ensure!(copied == size, "incomplete compiler product payload");
+    Ok((format!("{:x}", Sha256::digest(bytes)), receipt))
+}
+
+// verus-boundary 0027078d97f55ff23aa97c402c69e690678bc4c52215a5b2fdfd3d8e6f6877ed Reads a bounded ZIP metadata entry and checks the decoded length.
+#[cfg(not(verus_keep_ghost))]
+fn product_metadata<R: Read + std::io::Seek>(
+    zip: &mut ZipArchive<R>,
+    name: &str,
+    limit: u64,
+) -> Result<Vec<u8>> {
+    let entry = product_zip_entry(zip, name, limit)?;
+    let size = entry.size();
+    let mut data = Vec::new();
+    entry.take(size + 1).read_to_end(&mut data)?;
+    ensure!(
+        data.len() as u64 == size,
+        "incomplete compiler product metadata"
+    );
+    Ok(data)
+}
+
+// verus-boundary 15c6265498ff0793a52cafaf548dc8ba6af0d0dbabd020ce42be3f00336f9136 Observes the ZIP entry metadata and admits a bounded unencrypted regular file.
+#[cfg(not(verus_keep_ghost))]
+fn product_zip_entry<'a, R: Read + std::io::Seek>(
+    zip: &'a mut ZipArchive<R>,
+    name: &str,
+    max: u64,
+) -> Result<zip::read::ZipFile<'a, R>> {
+    let entry = zip.by_name(name)?;
+    ensure!(
+        fits(0, entry.size(), max, max)
+            && matches!(
+                entry.unix_mode().unwrap_or_default() & 0o170000,
+                0 | 0o100000
+            )
+            && matches!(
+                entry.compression(),
+                CompressionMethod::Stored | CompressionMethod::Deflated
+            )
+            && !entry.encrypted(),
+        "invalid compiler product member {name}"
+    );
+    Ok(entry)
 }
 
 // verus-boundary b4965eb4472c4f05271c340fb5ed8be25e85dea75e8047066fdf13b00fcd1775 Creates an empty private Lake workspace and checks the authenticated generated bundle through the shared facet reader.
@@ -777,7 +836,7 @@ fn product_address(profile: &str, key: &str) -> Result<(String, &'static str)> {
     Ok((format!("omega-compiler-{profile}-v1-{key}"), upload))
 }
 
-// verus-boundary 97854a5165067f35e927a9c6622f1e39233e98c8bcbe0c9e067c01aec8015734 Binds an authenticated protected artifact to the shared compiler-product receipt and returns its location to the caller.
+// verus-boundary 081e841e52b9393fb2048db0cb088f40cd50b9081c94e53372c16d95bb183846 Binds an authenticated protected artifact to the shared compiler-product receipt and returns its location to the caller.
 #[cfg(not(verus_keep_ghost))]
 pub fn fetch_product(
     run: &mut Run<'_>,
@@ -791,7 +850,8 @@ pub fn fetch_product(
     read_compiler_product(run, env, &name, upload, |_, (raw, producer)| {
         let scratch = tempfile::tempdir_in(parent)?;
         let bundle = scratch.path().join("bundle");
-        let (digest, receipt) = product_bundle(&raw, &producer, &bundle)?;
+        let ((digest, receipt), hosted) =
+            extract_product_bundle(&raw, &producer, &bundle, profile == "comparison")?;
         ensure!(
             receipt["request"]["input_sha256"] == key
                 && receipt["request"]["source"] == producer["sha"],
@@ -802,6 +862,9 @@ pub fn fetch_product(
             "source": producer["sha"],
             "receipt_sha256": digest,
         });
+        if let Some(hosted) = hosted {
+            result["hosted"] = hosted;
+        }
         let _ = scratch.keep();
         Ok(())
     })?;
