@@ -260,11 +260,12 @@ OmegaMath
 │   ├── Cayley3D
 │   │   ├── Adjoint, AdjointMatrix, Composition, Denominator, Matrix, MatrixPolynomial, Recurrence
 │   │   └── RotationQuaternion, RotationRay
-│   ├── DirectedSphereCover*, DualChartCayley
+│   ├── CompositeReflection, DirectedSphereCover*, DualChartCayley, ElectroweakMassForm
 │   ├── FiniteGeometry
 │   │   └── Count, Orthocomplement, Pairing, Plane, Point, SelfOrthogonal, Subspace
-│   ├── LatticeShell*, LieTriple, OctantEdgeSum, RationalSpread, SphericalLaws, SphericalSpread
-│   └── TreeDistances, TwoAnchors
+│   ├── LatticeShell*, LieTriple, LocalRotations, MirrorEntanglement, OctantEdgeSum, Qubit
+│   ├── RationalSpread, SphericalLaws, SphericalSpread
+│   └── TreeDistances, TwoAnchors, VelocitySpace
 ├── Harmonic
 │   ├── AllDegreeHaar
 │   │   └── Characters, Coefficients, Integration, MomentTable

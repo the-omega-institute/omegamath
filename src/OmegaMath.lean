@@ -154,6 +154,7 @@ public import OmegaMath.Geometry.Cayley3D
 public import OmegaMath.Geometry.Cayley3D.Composition
 public import OmegaMath.Geometry.CompositeReflection
 public import OmegaMath.Geometry.DualChartCayley
+public import OmegaMath.Geometry.ElectroweakMassForm
 public import OmegaMath.Geometry.FiniteGeometry.Orthocomplement
 public import OmegaMath.Geometry.LieTriple
 public import OmegaMath.Geometry.LocalRotations
@@ -164,6 +165,7 @@ public import OmegaMath.Geometry.RationalSpread
 public import OmegaMath.Geometry.SphericalLaws
 public import OmegaMath.Geometry.SphericalSpread
 public import OmegaMath.Geometry.TreeDistances
+public import OmegaMath.Geometry.VelocitySpace
 public import OmegaMath.Harmonic.AllDegreeHaar
 public import OmegaMath.Harmonic.AllDegreeHaar.Characters
 public import OmegaMath.Harmonic.AllDegreeHaar.Coefficients
