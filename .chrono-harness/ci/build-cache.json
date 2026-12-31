@@ -309,6 +309,11 @@
       "path": "tools/ci/src/tests.rs",
       "presence": "present"
     },
+    "source.tools.ci.src.version_scope.rs": {
+      "kind": "file",
+      "path": "tools/ci/src/version_scope.rs",
+      "presence": "present"
+    },
     "source.tools.ci.src.workflow.rs": {
       "kind": "file",
       "path": "tools/ci/src/workflow.rs",
@@ -659,6 +664,7 @@
         "source.tools.ci.src.release.rs",
         "source.tools.ci.src.snapshot.rs",
         "source.tools.ci.src.tests.rs",
+        "source.tools.ci.src.version_scope.rs",
         "source.tools.ci.src.workflow.rs"
       ],
       "restore": "compatible",

@@ -11,6 +11,7 @@ OmegaMath 发布维护者负责这些文件。待 `dev` 上的源码提交通过
 | `.github/workflows/check.yml` | 固定的 GitHub 候选和基线、Lean 工具链、根 Lake 包、`checks/mathlib` 固定版本与对照输入 | 执行选定的公开包检查与对照。完整的 dev 检查成功后，为发布维护者暂存 Linux x86_64 ZIP，并为 CI 写入 Actions 缓存。 | 每次符合条件的尝试暂存一份 ZIP 七天，传输时间未知。 |
 | `tools/ci/src/snapshot.rs` | OmegaMath 和对照工作区的 Lake 编译产物、Cargo 目标目录、平台与工具链输入、源码 SHA 和 CI 尝试编号 | 为 CI 打包可复用的编译产物，为发布作业核对来源。从 Actions 或先前发布中恢复兼容产物，不可用时从头构建。 | 每份 ZIP 小于 2 GiB，托管环境中的打包和恢复时间未知。 |
 | `tools/ci/src/delta.rs` | GitHub 事件载荷、检出提交 SHA 和固定的 Git 比较端点 | 写出变更路径，为 `check.yml` 选择适用的公开包、对照和 CI 脚本检查。对照源码或固定版本的变化会触发完整对照。 | 每个有基线的候选执行一次 Git 差异比较。 |
+| `tools/ci/src/version_scope.rs` | 固定的 Git 比较端点及其根 Lake 配置 | 为 `check.yml` 和登记的库检查共同判断规范的纯版本变更。库检查据此对纯版本更新省去严格库审计。 | 按需执行 Git 差异比较和配置读取。 |
 | `tools/ci/src/tests.rs` | 变更选择器和模拟的 Git 命令及其结果 | 为 `check.yml` 核对检出身份、完整与局部检查的选择、对照和公开包构建输入的变化。 | 本地 Rust 单元测试。 |
 | `.github/workflows/release.yml` | 派发工作流的 SHA、独立核验的源码 SHA、`dev` 上成功的完整 `check.yml` 运行及尝试编号、固定版本的 Actions 和原生 Linux arm64 构建机 | 从 `dev` 派发测试版和候选版（RC），再从指向已验收 RC 提交的 `main` 派发正式版。发布作业读取门控指定的 CI 产物和离线构建的 Lake 归档。 | Lake 归档暂存七天，候选版下载一份 CI 产物。 |
 | `tools/ci/src/build.rs` | 公开源码、根 Lake 配置和依赖锁、按 `lean-toolchain` 安装的 Lean、Linux 网络命名空间或 macOS 沙盒 | 从检出根目录用 `--public` 执行 CI 构建和下游导入，或传入一个新的绝对输出目录以打包并验证原生归档。两种模式均在干净工作区离线运行，失败时返回非零退出码。发布作业使用已验证的 Linux arm64 归档。 | v0.2.0 的 Linux 归档占 40,648,570 字节。 |

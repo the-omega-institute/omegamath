@@ -23,6 +23,7 @@ mod release;
 mod snapshot;
 #[cfg(any(test, verus_keep_ghost))]
 mod tests;
+mod version_scope;
 mod workflow;
 
 #[cfg(not(verus_keep_ghost))]
@@ -67,6 +68,16 @@ fn execute(cmd: &mut Command, input: &[u8]) -> Result<Output> {
     Ok(output)
 }
 
+// verus-boundary bf8153d01e1ba7c4cff793ad258f85ad333f22927485e657fd2fcb2f130abc65 Parses an event commit ID and reports a diagnostic for bytes rejected by hex.
+#[cfg(not(verus_keep_ghost))]
+fn oid(value: &str) -> Result<&str> {
+    ensure!(
+        policy::hex(value.as_bytes(), 40),
+        "expected a full Git commit ID, got {value:?}"
+    );
+    Ok(value)
+}
+
 // verus-boundary c26d4ccf920b2764983623c92d53ddfaad1471b84466fa63095212bf42a624c4 Captures command output and reports failure with process diagnostics.
 #[cfg(not(verus_keep_ghost))]
 fn checked(run: &mut Run<'_>, cmd: &mut Command, stdin: &[u8]) -> Result<Vec<u8>> {
@@ -107,13 +118,13 @@ fn show(run: &mut Run<'_>, cmd: &mut Command) -> Result<()> {
     Ok(())
 }
 
-// verus-boundary 52b919217391b84cc4532cf959760d6f54c73f2ff65a06fa88bc56ee23c378d5 Parses the CI command line and dispatches the selected external operation.
+// verus-boundary a15ac50512ca7fd152f75a3d743a487a04f872e0d7c3bede999775a2291cbc17 Parses the CI command line and dispatches the selected external operation.
 #[cfg(not(verus_keep_ghost))]
 fn dispatch(run: &mut Run<'_>, env: &Env, args: &[&str]) -> Result<()> {
     match args {
         ["delta", path] => delta::write(run, env, Path::new(path)),
         ["library-scope", base, candidate] => {
-            println!("{}", delta::library_scope(run, base, candidate)?);
+            println!("{}", version_scope::library_scope(run, base, candidate)?);
             Ok(())
         }
         ["restore"] => cache::restore(run, env),
