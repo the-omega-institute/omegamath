@@ -43198,10 +43198,6 @@
         {
           "kind": "test-execution",
           "to": "test:ci-tests"
-        },
-        {
-          "kind": "runtime-input",
-          "to": "file:.chrono-harness/ci/omega-library-check.sh"
         }
       ],
       "verification": {
@@ -43315,6 +43311,31 @@
         {
           "kind": "test-execution",
           "to": "test:ci-tests"
+        }
+      ],
+      "verification": {
+        "role": "program",
+        "roots": [
+          {
+            "path": "tools/ci/src/main.rs",
+            "operation": "verify.ci"
+          }
+        ]
+      }
+    },
+    {
+      "path": "tools/ci/src/version_scope.rs",
+      "owner": "ci",
+      "surface": "product",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "test-execution",
+          "to": "test:ci-tests"
+        },
+        {
+          "kind": "runtime-input",
+          "to": "file:.chrono-harness/ci/omega-library-check.sh"
         }
       ],
       "verification": {

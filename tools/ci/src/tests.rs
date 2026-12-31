@@ -527,10 +527,10 @@ fn library_scope_reuses_version_comparison_on_fixed_clean_endpoints() {
                 _ => panic!("unexpected git call {argv:?}"),
             })
         };
-        assert_eq!(delta::library_scope(&mut git, BASE, SHA).unwrap(), expected);
+        assert_eq!(version_scope::library_scope(&mut git, BASE, SHA).unwrap(), expected);
     }
-    assert_eq!(delta::library_scope(&mut |_, _| panic!(), "", SHA).unwrap(), "library");
-    assert!(delta::library_scope(&mut |_, _| panic!(), "invalid", SHA).is_err());
+    assert_eq!(version_scope::library_scope(&mut |_, _| panic!(), "", SHA).unwrap(), "library");
+    assert!(version_scope::library_scope(&mut |_, _| panic!(), "invalid", SHA).is_err());
 }
 
 #[test]
