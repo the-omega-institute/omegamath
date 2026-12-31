@@ -79,6 +79,18 @@ pub fn deployed_launchers() -> (sources: [&'static str; 3]) {
     [include_str!("launch-hosted.sh"), include_str!("../installer/fetch.sh"), include_str!("exec.sh")]
 }
 
+pub fn comparison_scripts() -> (sources: [&'static str; 2]) {
+    [include_str!("omega-library-check.sh"), include_str!("omega-library-check-test.sh")]
+}
+
+pub fn comparison_scripts_match(adapter: &str, mock: &str) -> (accepted: bool)
+    ensures accepted == (adapter@ == "198f4df4a9965a76b751ac1a308c7b2c0d07b878370f0f7e982f60e681e3ff21"@
+        && mock@ == "46f40c8a6f78fa17e5357224498ee2df95665732cf99da02b51a42cdbc22281d"@),
+{
+    adapter == "198f4df4a9965a76b751ac1a308c7b2c0d07b878370f0f7e982f60e681e3ff21"
+        && mock == "46f40c8a6f78fa17e5357224498ee2df95665732cf99da02b51a42cdbc22281d"
+}
+
 pub fn launchers_match(host: &String, fetch: &String, forward: &String) -> (accepted: bool)
     ensures accepted == (host@ == "d2c805e2210547fc11aabdfa458292867ff2fdeae59185841576fbfcd25a4c76"@
         && fetch@ == "85a1ffdd09d1ee4bc069af0311ea6e4821f1993f27b92cc41ff9f0b3b6cec100"@
@@ -87,6 +99,21 @@ pub fn launchers_match(host: &String, fetch: &String, forward: &String) -> (acce
     *host == "d2c805e2210547fc11aabdfa458292867ff2fdeae59185841576fbfcd25a4c76".to_string()
         && *fetch == "85a1ffdd09d1ee4bc069af0311ea6e4821f1993f27b92cc41ff9f0b3b6cec100".to_string()
         && *forward == "7f812349eb1017d2122230d2daf3592fc5952efee881ffc42585d876687a97ee".to_string()
+}
+
+pub fn compiler_attempt_scripts() -> (sources: [&'static str; 2]) {
+    [
+        include_str!("../../.github/actions/compiler-tools/attempt-tools.sh"),
+        include_str!("attempt-tools-test.sh"),
+    ]
+}
+
+pub fn compiler_attempt_scripts_match(helper: &str, mock: &str) -> (accepted: bool)
+    ensures accepted == (helper@ == "677390ac9e9904fb9ca267a682a0c04d17c519360d649204426a42665e86e8bd"@
+        && mock@ == "f90a95570159ac6c6e93e84bde26d60c041ba8f56ac61f68a4cde01caa12e9a6"@),
+{
+    helper == "677390ac9e9904fb9ca267a682a0c04d17c519360d649204426a42665e86e8bd"
+        && mock == "f90a95570159ac6c6e93e84bde26d60c041ba8f56ac61f68a4cde01caa12e9a6"
 }
 
 pub fn installer_digest_matches(digest: &str) -> (accepted: bool)
@@ -102,11 +129,28 @@ mod native {
     use super::*;
 
     #[test]
+    fn compiler_attempt_scripts_match_the_registered_inputs() {
+        use sha2::{Digest, Sha256};
+        let [helper, mock] = compiler_attempt_scripts()
+            .map(|s| format!("{:x}", Sha256::digest(s.as_bytes())));
+        assert!(compiler_attempt_scripts_match(&helper, &mock));
+        assert!(!compiler_attempt_scripts_match(&mock, &helper));
+    }
+
+    #[test]
     fn launchers_match_the_pinned_bootstrap_and_argument_forwarder() {
         use sha2::{Digest, Sha256};
         let [host, fetch, forward] = deployed_launchers().map(|s| format!("{:x}", Sha256::digest(s.as_bytes())));
         assert!(launchers_match(&host, &fetch, &forward));
         assert!(!launchers_match(&host, &forward, &fetch));
+    }
+
+    #[test]
+    fn comparison_adapter_and_its_mock_match_the_registered_inputs() {
+        use sha2::{Digest, Sha256};
+        let [adapter, mock] = comparison_scripts().map(|s| format!("{:x}", Sha256::digest(s.as_bytes())));
+        assert!(comparison_scripts_match(&adapter, &mock));
+        assert!(!comparison_scripts_match(&mock, &adapter));
     }
 
     #[test]

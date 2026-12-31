@@ -44,14 +44,18 @@
       "actions": {
         "audit": {
           "operation": "test.omega-library",
-          "tool": "lake",
+          "tool": "sh",
           "argv": [
-            "lake",
-            "test",
-            "--",
-            "OmegaInit",
-            "OmegaMathlib",
-            "OmegaMath"
+            "sh",
+            ".chrono-harness/ci/omega-library-check.sh",
+            "{base}",
+            "{candidate}",
+            "Mathlib.Data.Nat.Choose.Basic",
+            "Mathlib.Order.RelClasses",
+            "Mathlib.Data.Nat.Fib.Basic",
+            "Mathlib.Data.Nat.Prime.Defs",
+            "Mathlib.Logic.Function.Basic",
+            "Mathlib.Logic.Function.Defs"
           ]
         }
       }
@@ -340,6 +344,14 @@
             ".chrono-harness/config.json"
           ]
         },
+        "comparison-cache": {
+          "operation": "test.comparison-cache",
+          "tool": "sh",
+          "argv": [
+            "sh",
+            ".chrono-harness/ci/omega-library-check-test.sh"
+          ]
+        },
         "native": {
           "operation": "test.host-adapters",
           "tool": "cargo",
@@ -349,6 +361,14 @@
             "--locked",
             "--manifest-path",
             ".chrono-harness/ci/Cargo.toml"
+          ]
+        },
+        "compiler-attempt-tools": {
+          "operation": "test.compiler-attempt-tools",
+          "tool": "sh",
+          "argv": [
+            "sh",
+            ".chrono-harness/ci/attempt-tools-test.sh"
           ]
         }
       }

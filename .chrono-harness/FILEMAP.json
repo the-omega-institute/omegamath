@@ -105,6 +105,27 @@
       }
     },
     {
+      "path": ".chrono-harness/ci/attempt-tools-test.sh",
+      "owner": "host-installation",
+      "surface": "test",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "test-execution",
+          "to": "test:host-installation"
+        }
+      ],
+      "verification": {
+        "role": "program",
+        "roots": [
+          {
+            "path": ".chrono-harness/ci/host_adapters.rs",
+            "operation": "verify.host-adapters"
+          }
+        ]
+      }
+    },
+    {
       "path": ".chrono-harness/ci/bootstrap.sh",
       "owner": "host",
       "surface": "product",
@@ -229,6 +250,52 @@
       "verification": {
         "role": "data",
         "roots": []
+      }
+    },
+    {
+      "path": ".chrono-harness/ci/omega-library-check.sh",
+      "owner": "omega-audit",
+      "surface": "test",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "test-execution",
+          "to": "test:omega-audit"
+        },
+        {
+          "kind": "test-execution",
+          "to": "test:host-installation"
+        }
+      ],
+      "verification": {
+        "role": "program",
+        "roots": [
+          {
+            "path": ".chrono-harness/ci/host_adapters.rs",
+            "operation": "verify.host-adapters"
+          }
+        ]
+      }
+    },
+    {
+      "path": ".chrono-harness/ci/omega-library-check-test.sh",
+      "owner": "host-installation",
+      "surface": "test",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "test-execution",
+          "to": "test:host-installation"
+        }
+      ],
+      "verification": {
+        "role": "program",
+        "roots": [
+          {
+            "path": ".chrono-harness/ci/host_adapters.rs",
+            "operation": "verify.host-adapters"
+          }
+        ]
       }
     },
     {
@@ -691,6 +758,39 @@
       "verification": {
         "role": "data",
         "roots": []
+      }
+    },
+    {
+      "path": ".github/actions/compiler-tools/attempt-tools.sh",
+      "owner": "host",
+      "surface": "product",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "runtime-input",
+          "to": "file:.github/actions/compiler-tools/action.yml"
+        },
+        {
+          "kind": "runtime-input",
+          "to": "file:.github/workflows/ci-compiler-release-writer.yml"
+        },
+        {
+          "kind": "runtime-input",
+          "to": "file:.github/workflows/ci-lean-generation-compile.yml"
+        },
+        {
+          "kind": "test-execution",
+          "to": "test:host-installation"
+        }
+      ],
+      "verification": {
+        "role": "program",
+        "roots": [
+          {
+            "path": ".chrono-harness/ci/host_adapters.rs",
+            "operation": "verify.host-adapters"
+          }
+        ]
       }
     },
     {
@@ -42892,6 +42992,10 @@
         {
           "kind": "test-execution",
           "to": "test:ci-tests"
+        },
+        {
+          "kind": "runtime-input",
+          "to": "file:.chrono-harness/ci/omega-library-check.sh"
         }
       ],
       "verification": {
@@ -42908,6 +43012,10 @@
         {
           "kind": "test-execution",
           "to": "test:ci-tests"
+        },
+        {
+          "kind": "runtime-input",
+          "to": "file:.chrono-harness/ci/omega-library-check.sh"
         }
       ],
       "verification": {
@@ -42966,6 +43074,10 @@
         {
           "kind": "test-execution",
           "to": "test:ci-tests"
+        },
+        {
+          "kind": "runtime-input",
+          "to": "file:.chrono-harness/ci/omega-library-check.sh"
         }
       ],
       "verification": {
@@ -42987,6 +43099,10 @@
         {
           "kind": "test-execution",
           "to": "test:ci-tests"
+        },
+        {
+          "kind": "runtime-input",
+          "to": "file:.chrono-harness/ci/omega-library-check.sh"
         }
       ],
       "verification": {
@@ -43008,6 +43124,10 @@
         {
           "kind": "test-execution",
           "to": "test:ci-tests"
+        },
+        {
+          "kind": "runtime-input",
+          "to": "file:.chrono-harness/ci/omega-library-check.sh"
         }
       ],
       "verification": {
@@ -43378,6 +43498,8 @@
     "test:host-installation": {
       "operations": [
         "verify.host-installation",
+        "test.comparison-cache",
+        "test.compiler-attempt-tools",
         "validate.rust-contracts",
         "verify.host-adapters",
         "test.host-adapters"
@@ -44284,6 +44406,26 @@
           },
           {
             "kind": "runtime-input",
+            "from": "tool:sh",
+            "to": "project:omega-audit"
+          },
+          {
+            "kind": "runtime-input",
+            "from": "tool:git",
+            "to": "project:omega-audit"
+          },
+          {
+            "kind": "runtime-input",
+            "from": "tool:curl",
+            "to": "project:omega-audit"
+          },
+          {
+            "kind": "runtime-input",
+            "from": "environment:CHRONO_CHECK_SOURCE",
+            "to": "project:omega-audit"
+          },
+          {
+            "kind": "runtime-input",
             "from": "tool:lean",
             "to": "project:omega-audit"
           },
@@ -45160,6 +45302,26 @@
           {
             "kind": "runtime-input",
             "from": "tool:lake",
+            "to": "project:omega-audit"
+          },
+          {
+            "kind": "runtime-input",
+            "from": "tool:sh",
+            "to": "project:omega-audit"
+          },
+          {
+            "kind": "runtime-input",
+            "from": "tool:git",
+            "to": "project:omega-audit"
+          },
+          {
+            "kind": "runtime-input",
+            "from": "tool:curl",
+            "to": "project:omega-audit"
+          },
+          {
+            "kind": "runtime-input",
+            "from": "environment:CHRONO_CHECK_SOURCE",
             "to": "project:omega-audit"
           },
           {

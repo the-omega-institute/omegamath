@@ -45,6 +45,12 @@ pub fn can_scope_version(pr: bool, push: bool, branch: bool) -> (ok: bool)
     pr || (push && branch)
 }
 
+pub fn library_version_only(paths: &str, remaining: usize) -> (only: bool)
+    ensures only == (paths@ == "lakefile.toml\0"@ && remaining == 0),
+{
+    paths == "lakefile.toml\0" && remaining == 0
+}
+
 }
 
 #[cfg(not(verus_keep_ghost))]
@@ -319,7 +325,7 @@ fn root_config(run: &mut Run<'_>, commit: &str) -> Result<Option<String>> {
     Ok(String::from_utf8(config).ok())
 }
 
-// verus-boundary ed6688a78a6710934c41b31012ddcfce2005e1e760f1232533d88e823e023546 Compares the Git endpoint bytes and filters only a verified version update from the audit scope.
+// verus-boundary b95f7a030fa5ffec555838dfb96242ca521c1d3af6e542cbc75792b987b53fcf Compares the Git endpoint bytes and filters only a verified version update from the audit scope.
 #[cfg(not(verus_keep_ghost))]
 fn audit_paths(run: &mut Run<'_>, base: &str, candidate: &str, changed: &[u8]) -> Result<Vec<u8>> {
     let paths = changed.split_inclusive(|&byte| byte == 0);
@@ -344,9 +350,6 @@ fn audit_paths(run: &mut Run<'_>, base: &str, candidate: &str, changed: &[u8]) -
                     == Some(&before[offset + old.len()..])
         });
     if only_version {
-        println!(
-            "Root package version changed; retaining public package checks and scoping the audit to other changes."
-        );
         return Ok(paths
             .filter(|&path| path != b"lakefile.toml\0")
             .flatten()
@@ -356,7 +359,43 @@ fn audit_paths(run: &mut Run<'_>, base: &str, candidate: &str, changed: &[u8]) -
     Ok(changed.to_vec())
 }
 
-// verus-boundary 1bda4c34cea9fa91df239740f9f8df413cb42dc61b5866cbd186c005972ab780 Parses the event file and emits the changed path file and GitHub outputs.
+// verus-boundary d50ffdc8903bcc169637ace5c1ef1c609afeeda34f5cef74d7a07f05d24a1dd7 Validates the registered Git endpoints and delegates the version classification to audit_paths.
+#[cfg(not(verus_keep_ghost))]
+pub fn library_scope(run: &mut Run<'_>, base: &str, candidate: &str) -> Result<&'static str> {
+    if base.is_empty() {
+        return Ok("library");
+    }
+    if base == candidate {
+        return Ok("library");
+    }
+    oid(base)?;
+    oid(candidate)?;
+    ensure!(
+        capture(run, "git", &["rev-parse", "--verify", "HEAD"])? == candidate,
+        "library check candidate differs from HEAD"
+    );
+    let clean = capture(
+        run,
+        "git",
+        &["status", "--porcelain=v1", "--untracked-files=normal"],
+    )?;
+    if !clean.is_empty() {
+        return Ok("library");
+    }
+    let changed = checked(
+        run,
+        Command::new("git").args(["diff", "--no-renames", "--name-only", "-z", base, candidate, "--"]),
+        b"",
+    )?;
+    let scoped = audit_paths(run, base, candidate, &changed)?;
+    Ok(if library_version_only(std::str::from_utf8(&changed)?, scoped.len()) {
+        "package-version-only"
+    } else {
+        "library"
+    })
+}
+
+// verus-boundary 7c95def6c977a0d72a954164204b84342560748e40b9e0184ae8d5cbc86258d2 Parses the event file and emits the changed path file and GitHub outputs.
 #[cfg(not(verus_keep_ghost))]
 pub fn write(run: &mut Run<'_>, env: &Env, path: &Path) -> Result<()> {
     let payload: Value = serde_json::from_slice(&fs::read(required(env, "GITHUB_EVENT_PATH")?)?)?;
@@ -373,6 +412,11 @@ pub fn write(run: &mut Run<'_>, env: &Env, path: &Path) -> Result<()> {
         }
         _ => changed.clone(),
     };
+    if scoped != changed {
+        println!(
+            "Root package version changed; retaining public package checks and scoping the audit to other changes."
+        );
+    }
     let selected = select(run, base.as_deref(), &scoped, scoped != changed)?;
     fs::write(path, scoped)?;
     println!(

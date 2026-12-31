@@ -95,12 +95,28 @@ jobs:
         run: |
           exec "$RUNNER_TEMP/compiler-publisher/chrono-ci" verify-active-publisher \
             "$COMPILER_PARENT_RUN" "$COMPILER_PARENT_ATTEMPT" "$COMPILER_SOURCE" "$COMPILER_BATCH"
+      - name: Check out tool preparation from the protected workflow revision
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.workflow_sha }}
+          path: workflow-tools
+          filter: blob:none
+          sparse-checkout: /.github/actions/compiler-tools/
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - name: Select the unique artifacts of the verified parent attempt
+        id: parent-artifacts
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          sh workflow-tools/.github/actions/compiler-tools/attempt-tools.sh select "$COMPILER_PARENT_RUN" "$COMPILER_PARENT_ATTEMPT"
       - name: Download the parent pin and attempt plan
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           github-token: ${{ github.token }}
           run-id: ${{ inputs.parent_run }}
-          pattern: '{generation-pin-${{ inputs.parent_run }},compiler-resume-plan-${{ inputs.parent_attempt }}}'
+          artifact-ids: ${{ steps.parent-artifacts.outputs.ids }}
           path: ${{ runner.temp }}/compiler-parent
           digest-mismatch: error
       - name: Check the pinned source and assigned work
@@ -130,15 +146,6 @@ jobs:
           ref: ${{ inputs.source }}
           path: omegamath
           persist-credentials: false
-      - name: Check out tool preparation from the protected workflow revision
-        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
-        with:
-          ref: ${{ github.workflow_sha }}
-          path: workflow-tools
-          filter: blob:none
-          sparse-checkout: /.github/actions/compiler-tools/
-          sparse-checkout-cone-mode: false
-          persist-credentials: false
       - uses: ./workflow-tools/.github/actions/compiler-tools
         with:
           workspace: omegamath
@@ -146,6 +153,9 @@ jobs:
           coordinator: 'false'
           prepare-lean: 'true'
           cache-writes: 'true'
+          parent-run: ${{ inputs.parent_run }}
+          parent-attempt: ${{ inputs.parent_attempt }}
+          parent-workflow: ${{ steps.parent-artifacts.outputs.workflow-sha }}
       - name: Install the shard asset stager
         if: steps.assignment.outputs.assemble_only == 'true'
         run: |
