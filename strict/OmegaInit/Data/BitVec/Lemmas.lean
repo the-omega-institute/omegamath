@@ -2068,9 +2068,9 @@ port_grind_pattern BitVec.toNat_rotateRight
 port_grind_pattern BitVec.toInt_rotateRight
 port_grind_pattern BitVec.toFin_rotateRight
 port_grind_pattern BitVec.toNat_twoPow
-port_grind_pattern BitVec.toFin_twoPow
 port_grind_pattern BitVec.getLsbD_twoPow
 port_grind_pattern BitVec.toInt_twoPow
+port_grind_pattern BitVec.toFin_twoPow
 port_grind_pattern BitVec.getElem_twoPow
 port_grind_pattern BitVec.shiftLeft_neg
 port_grind_pattern BitVec.replicate_one

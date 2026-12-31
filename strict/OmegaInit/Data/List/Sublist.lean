@@ -440,6 +440,12 @@ port_grind_pattern List.mem_of_mem_take
 port_grind_pattern List.mem_of_mem_drop
 port_grind_pattern List.drop_sublist_drop_left
 port_grind_pattern List.drop_subset_drop_left
+port_grind_pattern List.takeWhile_prefix
+port_grind_pattern List.dropWhile_suffix
+port_grind_pattern List.takeWhile_sublist
+port_grind_pattern List.dropWhile_sublist
+port_grind_pattern List.takeWhile_subset
+port_grind_pattern List.dropWhile_subset
 port_grind_pattern List.dropLast_prefix
 port_grind_pattern List.dropLast_sublist
 port_grind_pattern List.dropLast_subset
@@ -455,9 +461,3 @@ port_grind_pattern List.IsSuffix.filterMap
 port_grind_pattern List.IsInfix.filterMap
 port_grind_pattern List.isPrefixOf_iff_prefix
 port_grind_pattern List.isSuffixOf_iff_suffix
-port_grind_pattern List.takeWhile_prefix
-port_grind_pattern List.dropWhile_suffix
-port_grind_pattern List.takeWhile_sublist
-port_grind_pattern List.dropWhile_sublist
-port_grind_pattern List.takeWhile_subset
-port_grind_pattern List.dropWhile_subset
