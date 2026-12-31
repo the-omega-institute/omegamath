@@ -9,7 +9,7 @@ public import OmegaInit.WFExtrinsicFix
 /-! Namespace aliases to the pinned public interface. -/
 public section
 namespace Omega
-export _root_ (Std.IteratorLoop.WellFounded.eq_1 Std.IteratorLoop.wellFounded_of_productive.match_1)
+export _root_ (Std.IteratorLoop.WellFounded.eq_1 Std.IteratorLoop.WithWF.mk.inj Std.IteratorLoop.WithWF.mk.noConfusion Std.IteratorLoop.wellFounded_of_productive.match_1)
 end Omega
 namespace Omega.Std
 export _root_.Std (IteratorLoop LawfulIteratorLoop instForInTotalOfIteratorLoopOfMonadLiftTOfMonadOfFinite instLawfulIteratorLoopDefaultImplementation)
@@ -27,7 +27,7 @@ namespace Omega.Std.IteratorLoop
 export _root_.Std.IteratorLoop (WellFounded WithWF casesOn finiteForIn' forIn mk rec recOn rel wellFounded_of_finite wellFounded_of_productive)
 end Omega.Std.IteratorLoop
 namespace Omega.Std.IteratorLoop.WithWF
-export _root_.Std.IteratorLoop.WithWF (acc casesOn instWellFoundedRelation it mk rec recOn)
+export _root_.Std.IteratorLoop.WithWF (acc casesOn instWellFoundedRelation it mk noConfusion noConfusionType rec recOn)
 end Omega.Std.IteratorLoop.WithWF
 namespace Omega.Std.LawfulIteratorLoop
 export _root_.Std.LawfulIteratorLoop (casesOn lawful mk rec recOn)

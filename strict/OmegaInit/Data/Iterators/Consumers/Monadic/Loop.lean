@@ -17,6 +17,10 @@ port_definition Std.IteratorLoop.WellFounded
 port_proof Std.IteratorLoop.WellFounded.eq_1 by_reflexivity exposing_proof with_pinned_visibility
 attribute [backward_defeq] Omega.Std.IteratorLoop.WellFounded.eq_1
 port_native_records Std.IteratorLoop, Std.IteratorLoop.WithWF
+port_definition Std.IteratorLoop.WithWF.noConfusionType with_pinned_visibility
+port_definition Std.IteratorLoop.WithWF.noConfusion with_pinned_visibility
+port_definition Std.IteratorLoop.WithWF.mk.noConfusion with_pinned_visibility
+port_proof Std.IteratorLoop.WithWF.mk.inj
 port_proof Std.IteratorLoop.WithWF.instWellFoundedRelation._proof_1
 port_definition Std.IteratorLoop.WithWF.instWellFoundedRelation with_native_code
 attribute [instance] Omega.Std.IteratorLoop.WithWF.instWellFoundedRelation
