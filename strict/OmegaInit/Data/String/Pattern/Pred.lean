@@ -34,7 +34,9 @@ port_alternative_proof String.Slice.Pattern.CharPred.instLawfulForwardPatternFor
 port_definition String.Slice.Pattern.CharPred.Decidable.instToForwardSearcherForallCharPropDefaultForwardSearcherForallBoolDecide with_native_code keeping_private_names with_pinned_visibility
 
 port_alternative_proof String.Slice.Pattern.CharPred.instLawfulBackwardPatternForallCharBool from OmegaChecks.InitPort.Alternatives.StringSlice by_constructive_rules keeping_private_names
+port_proof String.Slice.Pattern.CharPred.Decidable.instStrictForwardPatternForallCharProp by_constructive_rules keeping_private_names with_pinned_visibility
 port_proof String.Slice.Pattern.CharPred.Decidable.instLawfulForwardPatternForallCharProp by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.Slice.Pattern.CharPred.Decidable.instStrictBackwardPatternForallCharProp by_constructive_rules keeping_private_names with_pinned_visibility
 port_proof String.Slice.Pattern.CharPred.Decidable.instLawfulBackwardPatternForallCharProp by_constructive_rules keeping_private_names with_pinned_visibility
 
 attribute [instance, default_instance] Omega.String.Slice.Pattern.CharPred.instForwardPatternForallCharBool
@@ -42,6 +44,7 @@ attribute [instance] Omega.String.Slice.Pattern.CharPred.instStrictForwardPatter
 attribute [instance] Omega.String.Slice.Pattern.CharPred.instLawfulForwardPatternForallCharBool
 attribute [instance, default_instance] Omega.String.Slice.Pattern.CharPred.instToForwardSearcherForallCharBoolDefaultForwardSearcher
 attribute [instance] Omega.String.Slice.Pattern.CharPred.Decidable.instForwardPatternForallCharPropOfDecidablePred
+attribute [instance] Omega.String.Slice.Pattern.CharPred.Decidable.instStrictForwardPatternForallCharProp
 attribute [instance] Omega.String.Slice.Pattern.CharPred.Decidable.instLawfulForwardPatternForallCharProp
 attribute [instance] Omega.String.Slice.Pattern.CharPred.Decidable.instToForwardSearcherForallCharPropDefaultForwardSearcherForallBoolDecide
 attribute [instance, default_instance] Omega.String.Slice.Pattern.CharPred.instBackwardPatternForallCharBool
@@ -49,4 +52,5 @@ attribute [instance] Omega.String.Slice.Pattern.CharPred.instStrictBackwardPatte
 attribute [instance] Omega.String.Slice.Pattern.CharPred.instLawfulBackwardPatternForallCharBool
 attribute [instance, default_instance] Omega.String.Slice.Pattern.CharPred.instToBackwardSearcherForallCharBoolDefaultBackwardSearcher
 attribute [instance] Omega.String.Slice.Pattern.CharPred.Decidable.instBackwardPatternForallCharPropOfDecidablePred
+attribute [instance] Omega.String.Slice.Pattern.CharPred.Decidable.instStrictBackwardPatternForallCharProp
 attribute [instance] Omega.String.Slice.Pattern.CharPred.Decidable.instLawfulBackwardPatternForallCharProp

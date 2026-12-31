@@ -5,6 +5,7 @@ Authors: Leonardo de Moura
 -/
 module
 prelude
+public import OmegaInit.Grind.Ring.Basic
 public import OmegaInit.GetElem
 public import OmegaInit.SimpLemmas
 
@@ -109,5 +110,10 @@ port_proof Lean.Grind.beq_eq_false_of_diseq by_constructive_rules keeping_privat
 port_proof Lean.Grind.beq_eq_true_of_eq by_constructive_rules keeping_private_names with_pinned_visibility
 port_proof Lean.Grind.dite_cond_eq_false' by_constructive_rules keeping_private_names with_pinned_visibility
 port_proof Lean.Grind.dite_cond_eq_true' by_constructive_rules keeping_private_names with_pinned_visibility
+
+port_proof Lean.Grind.Semiring.one_mul_congr by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.Semiring.zero_mul_congr by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.Semiring.mul_one_congr by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.Semiring.mul_zero_congr by_constructive_rules keeping_private_names with_pinned_visibility
 
 port_defeq_tags
