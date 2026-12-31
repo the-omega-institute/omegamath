@@ -169,9 +169,6 @@ port_proof List.Sublist.head_mem by_constructive_rules keeping_private_names wit
 port_proof List.Sublist.map by_constructive_rules keeping_private_names with_pinned_visibility
 port_private_declaration List.Sublist.tail.match_1_1 by_constructive_rules keeping_private_names
 port_proof List.Sublist.tail by_constructive_rules keeping_private_names with_pinned_visibility
-port_private_declaration List.Sublist.drop.match_1_1 by_constructive_rules keeping_private_names
-port_definition List.Sublist.drop._f keeping_private_names with_pinned_visibility
-port_proof List.Sublist.drop by_constructive_rules keeping_private_names with_pinned_visibility
 port_proof List.Sublist.of_cons_cons by_constructive_rules keeping_private_names with_pinned_visibility
 port_alternative_proof List.Sublist.of_sublist_append_left from OmegaChecks.InitPort.Alternatives.ListSublist by_constructive_rules keeping_private_names
 port_private_declaration List.Sublist.reverse.match_1_7 by_constructive_rules keeping_private_names
@@ -395,7 +392,6 @@ port_grind_pattern List.sublist_reverse_iff
 port_grind_pattern List.append_sublist_append_right
 port_grind_pattern List.sublist_replicate_iff
 port_grind_pattern List.isSublist_iff_sublist
-port_grind_pattern List.Sublist.drop
 port_grind_pattern List.prefix_append
 port_grind_pattern List.suffix_append
 port_grind_pattern List.infix_append'
