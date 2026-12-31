@@ -6,7 +6,7 @@ Author: Leonardo de Moura
 module
 prelude
 public import OmegaInit.Data.UInt.BasicAux
-import OmegaInit.Data.List.Basic
+public import OmegaInit.Data.List.Basic
 public import OmegaInit.Control.Id
 public import OmegaInit.Prelude
 public import OmegaInit.Data.Format.Basic
@@ -89,6 +89,24 @@ port_private_declaration Sigma.repr.match_1 by_constructive_rules keeping_privat
 port_definition Sigma.repr with_native_code keeping_private_names with_pinned_visibility
 port_private_declaration Sum.repr.match_1 by_constructive_rules keeping_private_names
 port_definition Sum.repr with_native_code keeping_private_names with_pinned_visibility
+port_native_records ReprTuple
+namespace Omega
+export ReprTuple (reprTuple)
+end Omega
+
+port_definition ReprTuple.ctorIdx with_native_code keeping_private_names with_pinned_visibility
+port_definition ReprTuple.noConfusionType with_native_code keeping_private_names with_pinned_visibility
+port_definition ReprTuple.noConfusion with_native_code keeping_private_names with_pinned_visibility
+port_definition ReprTuple.mk.noConfusion with_native_code keeping_private_names with_pinned_visibility
+
+port_definition instReprTupleOfRepr with_native_code keeping_private_names with_pinned_visibility
+port_private_declaration Prod.reprTuple.match_1 by_constructive_rules keeping_private_names
+port_definition Prod.reprTuple with_native_code keeping_private_names with_pinned_visibility
+port_definition instReprTupleProdOfRepr with_native_code keeping_private_names with_pinned_visibility
+port_private_declaration Prod.repr.match_1 by_constructive_rules keeping_private_names
+port_definition Prod.repr with_native_code keeping_private_names with_pinned_visibility
+port_definition instReprProdOfReprTuple with_native_code keeping_private_names with_pinned_visibility
+
 port_definition instReprAtomBool with_native_code keeping_private_names with_pinned_visibility
 port_definition instReprAtomChar with_native_code keeping_private_names with_pinned_visibility
 port_definition instReprAtomNat with_native_code keeping_private_names with_pinned_visibility
@@ -136,6 +154,9 @@ attribute [instance] Omega.instReprULift
 attribute [instance] Omega.instReprUnit
 attribute [instance] Omega.instReprOption
 attribute [instance] Omega.instReprSum
+attribute [instance] Omega.instReprTupleOfRepr
+attribute [instance] Omega.instReprTupleProdOfRepr
+attribute [instance] Omega.instReprProdOfReprTuple
 attribute [instance] Omega.instReprSigma
 attribute [instance] Omega.instReprSubtype
 attribute [instance] Omega.instReprNat
