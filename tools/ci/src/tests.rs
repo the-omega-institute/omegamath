@@ -326,6 +326,7 @@ fn package_version_changes_keep_the_public_check_and_scope_the_audit() {
     let escaped_version = version.replace("0.7.0", "\\x30.7.0");
     let invalid_version = version.replace("0.7.0", "0.7");
     let renamed = format!("lakefile.toml\0{RENAMED}");
+    let version_and_guide = "lakefile.toml\0src/OmegaChecks/InitPort/README.md\0";
     let cases = [
         (
             "pull_request",
@@ -357,6 +358,14 @@ fn package_version_changes_keep_the_public_check_and_scope_the_audit() {
             &version,
             true,
             "lakefile.toml\0",
+            "",
+        ),
+        (
+            "push",
+            "refs/heads/dev",
+            &version,
+            true,
+            version_and_guide,
             "",
         ),
         (
@@ -569,6 +578,70 @@ fn delta_and_workflow_scope_write_github_output() {
         .unwrap();
         assert_eq!(fs::read_to_string(&env["GITHUB_OUTPUT"]).unwrap(), expected);
     }
+}
+
+#[test]
+fn ordinary_delta_omits_only_initport_guides_from_the_audit_input() -> Result<()> {
+    let tmp = tempfile::tempdir()?;
+    let event = tmp.path().join("event.json");
+    let outputs = tmp.path().join("output");
+    let changes = tmp.path().join("changes");
+    fs::write(
+        &event,
+        json!({"before": BASE, "after": SHA, "ref": "refs/heads/dev"}).to_string(),
+    )?;
+    let env = vars(&[
+        ("GITHUB_EVENT_PATH", event.to_str().unwrap()),
+        ("GITHUB_OUTPUT", outputs.to_str().unwrap()),
+        ("GITHUB_SHA", SHA),
+        ("GITHUB_EVENT_NAME", "push"),
+    ]);
+    let guides = concat!(
+        "src/OmegaChecks/InitPort/README.md\0",
+        "src/OmegaChecks/InitPort/README.zh-CN.md\0",
+    );
+    let shared_runtime = "src/OmegaChecks/InitPort/consumers/arrayset_consumer.c\0";
+    let remaining_shared = format!(
+        "strict/OmegaInit/Prelude.lean\0{shared_runtime}src/OmegaChecks/InitPort/README.md.c\0"
+    );
+    for (paths, expected, lean, public) in [
+        (guides.to_owned(), "", false, false),
+        (format!("{guides}{RENAMED}"), RENAMED, true, true),
+        (
+            format!("{guides}{remaining_shared}"),
+            remaining_shared.as_str(),
+            true,
+            false,
+        ),
+    ] {
+        fs::write(&outputs, "")?;
+        delta::write(
+            &mut |cmd, stdin| {
+                assert!(stdin.is_empty());
+                let argv = args(cmd);
+                let argv: Vec<_> = argv.iter().map(String::as_str).collect();
+                Ok(match argv.as_slice() {
+                    ["git", "rev-parse", "--verify", "HEAD"] => ok(SHA),
+                    ["git", "cat-file", "-e", rev] if *rev == format!("{BASE}^{{commit}}") => {
+                        ok("")
+                    }
+                    ["git", "diff", "--no-renames", "--name-only", "-z", BASE, SHA, "--"] => {
+                        ok(&paths)
+                    }
+                    ["git", "ls-tree", BASE, "--", "tools/audit/src/main.rs"] => ok("present"),
+                    _ => panic!("unexpected Git call: {argv:?}"),
+                })
+            },
+            &env,
+            &changes,
+        )?;
+        assert_eq!(fs::read_to_string(&changes)?, expected);
+        assert_eq!(
+            fs::read_to_string(&outputs)?,
+            format!("full=false\nlean={lean}\npublic={public}\nci-tests=false\ncache-check=false\naudit-tests={lean}\ninitport-tests={lean}\n"),
+        );
+    }
+    Ok(())
 }
 
 #[test]

@@ -51,6 +51,14 @@ pub fn library_version_only(paths: &str, remaining: usize) -> (only: bool)
     paths == "lakefile.toml\0" && remaining == 0
 }
 
+pub fn initport_guide(record: &str) -> (is_guide: bool)
+    ensures is_guide == (record@ == "src/OmegaChecks/InitPort/README.md\0"@
+        || record@ == "src/OmegaChecks/InitPort/README.zh-CN.md\0"@),
+{
+    record == "src/OmegaChecks/InitPort/README.md\0"
+        || record == "src/OmegaChecks/InitPort/README.zh-CN.md\0"
+}
+
 }
 
 #[cfg(not(verus_keep_ghost))]
@@ -395,7 +403,7 @@ pub fn library_scope(run: &mut Run<'_>, base: &str, candidate: &str) -> Result<&
     })
 }
 
-// verus-boundary 7c95def6c977a0d72a954164204b84342560748e40b9e0184ae8d5cbc86258d2 Parses the event file and emits the changed path file and GitHub outputs.
+// verus-boundary 265f62a3d66a0823061a9306931935ecad893fd8746ffcab1d8390a18219a6c6 Parses the event file and emits the changed path file and GitHub outputs.
 #[cfg(not(verus_keep_ghost))]
 pub fn write(run: &mut Run<'_>, env: &Env, path: &Path) -> Result<()> {
     let payload: Value = serde_json::from_slice(&fs::read(required(env, "GITHUB_EVENT_PATH")?)?)?;
@@ -412,13 +420,18 @@ pub fn write(run: &mut Run<'_>, env: &Env, path: &Path) -> Result<()> {
         }
         _ => changed.clone(),
     };
-    if scoped != changed {
+    let version_changed = scoped != changed;
+    if version_changed {
         println!(
             "Root package version changed; retaining public package checks and scoping the audit to other changes."
         );
     }
-    let selected = select(run, base.as_deref(), &scoped, scoped != changed)?;
-    fs::write(path, scoped)?;
+    let selected = select(run, base.as_deref(), &scoped, version_changed)?;
+    let audit_manifest = std::str::from_utf8(&scoped)?
+        .split_inclusive('\0')
+        .filter(|record| !initport_guide(record))
+        .collect::<String>();
+    fs::write(path, audit_manifest)?;
     println!(
         "Omega CI candidate {candidate}, base {}",
         base.as_deref().unwrap_or("initial")
