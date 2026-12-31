@@ -129,6 +129,33 @@ port_proof Lean.Grind.Ring.OfSemiring.intCast_ofNat by_constructive_rules keepin
 port_proof Lean.Grind.Ring.OfSemiring.natCast.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
 port_proof Lean.Grind.Ring.OfSemiring.r.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
 port_alternative_proof Lean.Grind.Ring.OfSemiring.r_sym from OmegaChecks.InitPort.Alternatives.GrindSemiringAdapter by_constructive_rules keeping_private_names
+namespace Omega.Lean.Grind.Ring.OfSemiring
+
+variable {α : Type u} [Semiring α]
+
+public theorem r_trans {a b c : Prod α α} : r α a b → r α b c → r α a c := fun hab hbc =>
+  Exists.elim hab fun k h₁ => Exists.elim hbc fun l h₂ =>
+    let exchange (x y z w : α) :
+        Eq (Add.add (Add.add x y) (Add.add z w)) (Add.add (Add.add x z) (Add.add y w)) :=
+      let swap := (Semiring.add_assoc y z w).symm.trans
+        ((congrArg (fun s => Add.add s w) (Semiring.add_comm y z)).trans (Semiring.add_assoc z y w))
+      (Semiring.add_assoc x y (Add.add z w)).trans
+        ((congrArg (Add.add x) swap).trans (Semiring.add_assoc x z (Add.add y w)).symm)
+    let regroup (x y z w : α) :
+        Eq (Add.add (Add.add (Add.add x y) k) (Add.add (Add.add z w) l))
+           (Add.add (Add.add x w) (Add.add (Add.add y z) (Add.add k l))) :=
+      let middle := (congrArg (Add.add (Add.add x y)) (Semiring.add_comm z w)).trans (exchange x y w z)
+      (exchange (Add.add x y) k (Add.add z w) l).trans
+        ((congrArg (fun s => Add.add s (Add.add k l)) middle).trans
+          (Semiring.add_assoc (Add.add x w) (Add.add y z) (Add.add k l)))
+    let swap := congrArg (fun s => Add.add (Add.add a.fst c.snd) (Add.add s (Add.add k l)))
+      (Semiring.add_comm b.fst b.snd)
+    let left := regroup a.fst b.snd b.fst c.snd
+    let right := regroup a.snd b.fst b.snd c.fst
+    Exists.intro (Add.add (Add.add b.fst b.snd) (Add.add k l))
+      (swap.trans (left.symm.trans ((congr (congrArg Add.add h₁) h₂).trans right)))
+
+end Omega.Lean.Grind.Ring.OfSemiring
 port_proof Lean.Grind.Ring.OfSemiring.toQ.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
 
 port_defeq_tags
