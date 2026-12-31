@@ -240,7 +240,7 @@ port_proof Nat.lt_div_iff_mul_lt using Omega.Nat.ltQuotientIff
 port_proof Nat.add_div using Omega.Nat.divisionOfSum
 
 namespace Nat
-export _root_.Omega.Nat (lt_of_div_eq_zero div_eq_zero_iff_lt div_mul_self_eq_mod_sub_self lt_div_mul_self
+export _root_.Omega.Nat (add_div div_eq_iff lt_of_div_eq_zero div_eq_zero_iff_lt div_mul_self_eq_mod_sub_self lt_div_mul_self
   lt_div_iff_mul_lt)
 end Nat
 
