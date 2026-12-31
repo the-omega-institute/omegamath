@@ -377,6 +377,39 @@ port_proof Fin.val_mk by_constructive_rules keeping_private_names with_pinned_vi
 port_proof Fin.val_ne_zero_iff by_constructive_rules keeping_private_names with_pinned_visibility
 port_proof Fin.val_subNat by_constructive_rules keeping_private_names with_pinned_visibility
 port_proof Fin.val_two by_constructive_rules keeping_private_names with_pinned_visibility
+
+port_alternative_proof Fin.add_one_le_iff from OmegaChecks.InitPort.Alternatives.Fin by_constructive_rules keeping_private_names
+
+namespace Omega.Fin
+
+private theorem finTwoCases {p : Fin 2 → Prop} (zero : p 0) (one : p 1) (i : Fin 2) : p i :=
+  Fin.cases zero (fun j =>
+    Eq.mpr (congrArg (fun k : Fin 1 => p k.succ)
+      (Fin.ext (Nat.lt_one_iff.mp j.isLt) : Eq j 0)) one) i
+
+private theorem forallTwo {p : Fin 2 → Prop} :
+    Omega.Iff (∀ i, p i) (Omega.And (p 0) (p 1)) :=
+  Omega.Iff.intro (fun h => ⟨h 0, h 1⟩) (fun h => finTwoCases h.left h.right)
+
+private theorem existsTwo {p : Fin 2 → Prop} :
+    Omega.Iff (Omega.Exists p) (Omega.Or (p 0) (p 1)) :=
+  Omega.Iff.intro
+    (fun h => h.elim (finTwoCases (p := fun i => p i → Omega.Or (p 0) (p 1)) Omega.Or.inl Omega.Or.inr))
+    (fun h => h.elim (fun h₀ => ⟨0, h₀⟩) (fun h₁ => ⟨1, h₁⟩))
+
+private theorem mulIdentity {n : Nat} [Omega.NeZero n] :
+    Omega.Std.LawfulIdentity (α := Fin n) (fun a b => HMul.hMul a b) (1 : Fin n) := by
+  have right (k : Fin n) : Eq (HMul.hMul k 1) k :=
+    (Fin.mul_ofNat k 1).trans
+      ((congrArg (Fin.ofNat n) (Nat.mul_one k.val)).trans (Fin.ofNat_val_eq_self k))
+  exact { left_id := fun k => (Fin.mul_comm 1 k).trans (right k), right_id := right }
+
+end Omega.Fin
+
+port_proof Fin.forall_fin_two using Omega.Fin.forallTwo
+port_proof Fin.exists_fin_two using Omega.Fin.existsTwo
+port_proof Fin.instLawfulIdentityHMulOfNat using Omega.Fin.mulIdentity
+
 port_proof Fin.zero_add by_constructive_rules keeping_private_names with_pinned_visibility
 port_proof Fin.zero_mul by_constructive_rules keeping_private_names with_pinned_visibility
 port_proof Fin.zero_ne_one by_constructive_rules keeping_private_names with_pinned_visibility
@@ -400,6 +433,7 @@ attribute [instance] Omega.Fin.subsingleton_zero Omega.Fin.subsingleton_one
 
 attribute [instance] Omega.Fin.instCommutativeHMul
 attribute [instance] Omega.Fin.instAssociativeHMul
+attribute [instance] Omega.Fin.instLawfulIdentityHMulOfNat
 attribute [instance] Omega.Fin.instNatPow
 
 

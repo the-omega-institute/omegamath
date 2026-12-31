@@ -1,6 +1,7 @@
 module
 public import Init.Grind.Lemmas
 public import OmegaInit.GetElem
+public import OmegaInit.Grind.Ring.Basic
 public import OmegaInit.SimpLemmas
 
 /-! Namespace aliases to the pinned public interface. -/
@@ -14,3 +15,6 @@ end Omega.Lean.Grind.Bool
 namespace Omega.Lean.Grind.Nat
 export _root_.Lean.Grind.Nat (and_congr or_congr shiftLeft_congr shiftRight_congr xor_congr)
 end Omega.Lean.Grind.Nat
+namespace Omega.Lean.Grind.Semiring
+export _root_.Lean.Grind.Semiring (mul_one_congr mul_zero_congr one_mul_congr zero_mul_congr)
+end Omega.Lean.Grind.Semiring

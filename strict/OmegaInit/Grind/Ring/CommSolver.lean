@@ -16,6 +16,7 @@ public import OmegaInit.Data.Nat.Bitwise.Basic
 public import OmegaInit.Data.RArray
 public import OmegaInit.Grind.Ring.Field
 public import OmegaInit.Grind.Ordered.Ring
+public import OmegaInit.GrindInstances.Ring.Int
 import all OmegaInit.Data.Int.DivMod.Bootstrap
 import all OmegaInit.Data.Int.DivMod.Lemmas
 public import OmegaInit.Data.Int.DivMod.Lemmas
@@ -924,6 +925,7 @@ port_definition Lean.Grind.CommRing.norm_eq_nc_cert keeping_private_names with_p
 port_proof Lean.Grind.CommRing.norm_eq_nc_cert.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
 port_definition Lean.Grind.CommRing.norm_int_cert keeping_private_names with_pinned_visibility
 port_proof Lean.Grind.CommRing.norm_int_cert.eq_1 by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Lean.Grind.CommRing.norm_int by_constructive_rules keeping_private_names with_pinned_visibility
 port_alternative_proof Lean.Grind.CommRing.not_le_norm from OmegaChecks.InitPort.Alternatives.GrindRing by_constructive_rules keeping_private_names
 port_definition Lean.Grind.CommRing.one_eq_zero_unsat_cert keeping_private_names with_pinned_visibility
 port_alternative_proof Lean.Grind.CommRing.one_eq_zero_unsat from OmegaChecks.InitPort.Alternatives.GrindRing by_constructive_rules keeping_private_names

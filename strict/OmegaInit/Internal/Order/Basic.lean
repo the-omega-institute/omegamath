@@ -10,6 +10,7 @@ public import OmegaInit.Control.State
 public import OmegaInit.Control.StateRef
 import all OmegaInit.Control.StateRef
 public import OmegaInit.Core
+public import OmegaInit.Data.Option.Basic
 
 port_native_records Lean.Order.PartialOrder
 port_proof Lean.Order.PartialOrder.rel_of_eq
@@ -219,6 +220,7 @@ port_proof Lean.Order.instPartialOrderOption._proof_5 by_constructive_rules keep
 port_proof Lean.Order.instPartialOrderOption._proof_4 by_constructive_rules keeping_private_names with_pinned_visibility
 port_proof Lean.Order.instPartialOrderOption._proof_3 by_constructive_rules keeping_private_names with_pinned_visibility
 port_definition Lean.Order.instPartialOrderOption with_native_code keeping_private_names with_pinned_visibility
+port_proof Lean.Order.instMonoBindOption by_constructive_rules keeping_private_names with_pinned_visibility
 port_proof Lean.Order.is_meet_pprod by_constructive_rules keeping_private_names with_pinned_visibility
 port_proof Lean.Order.monotone_exceptTRun by_constructive_rules keeping_private_names with_pinned_visibility
 port_alternative_proof Lean.Order.monotone_ite from OmegaChecks.InitPort.Alternatives.InternalOrder by_constructive_rules keeping_private_names
@@ -258,6 +260,7 @@ attribute [instance] Omega.Lean.Order.instCCPOUnit
 attribute [instance] Omega.Lean.Order.instCompleteLatticeUnit
 attribute [instance] Omega.Lean.Order.FlatOrder.instOrder
 attribute [instance] Omega.Lean.Order.instPartialOrderOption
+attribute [instance] Omega.Lean.Order.instMonoBindOption
 attribute [instance] Omega.Lean.Order.instPartialOrderExceptT
 attribute [instance] Omega.Lean.Order.instCCPOExceptT
 attribute [instance] Omega.Lean.Order.instMonoBindExceptT

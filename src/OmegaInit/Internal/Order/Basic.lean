@@ -3,6 +3,7 @@ public import Init.Internal.Order.Basic
 public import OmegaInit.Control.State
 public import OmegaInit.Control.StateRef
 public import OmegaInit.Core
+public import OmegaInit.Data.Option.Basic
 public import OmegaInit.System.IO
 
 /-! Namespace aliases to the pinned public interface. -/
@@ -11,7 +12,7 @@ namespace Omega
 export _root_ (Lean.Order.CCPO.mk.noConfusion Lean.Order.CompleteLattice.mk.noConfusion Lean.Order.FlatOrder.inner Lean.Order.FlatOrder.inner_mk Lean.Order.FlatOrder.instOrder Lean.Order.FlatOrder.mk Lean.Order.FlatOrder.mk_inj Lean.Order.FlatOrder.mk_inner Lean.Order.FlatOrder.rel Lean.Order.PartialOrder.mk.noConfusion)
 end Omega
 namespace Omega.Lean.Order
-export _root_.Lean.Order (CCPO CompleteLattice FlatOrder ImplicationOrder MonoBind PartialOrder ReverseImplicationOrder admissible admissible_and admissible_const_true admissible_pi admissible_pprod_fst admissible_pprod_snd chain chain_apply chain_conj chain_empty empty_chain instCCPOExceptT instCCPOPProd instCCPOProd instCCPOUnit instCompleteLatticePProd instCompleteLatticeProd instCompleteLatticeUnit instMonoBindExceptT instPartialOrderExceptT instPartialOrderOption instPartialOrderPProd instPartialOrderProd instPartialOrderUnit is_meet is_meet_pi is_meet_pprod is_sup is_sup_unique monotone monotone_apply monotone_bind monotone_compose monotone_const monotone_dite monotone_exceptTRun monotone_id monotone_ite monotone_of_monotone_apply monotone_readerTRun monotone_stateRefT'Run monotone_stateTRun «term_⊑_» «term⊥»)
+export _root_.Lean.Order (CCPO CompleteLattice FlatOrder ImplicationOrder MonoBind PartialOrder ReverseImplicationOrder admissible admissible_and admissible_const_true admissible_pi admissible_pprod_fst admissible_pprod_snd chain chain_apply chain_conj chain_empty empty_chain instCCPOExceptT instCCPOPProd instCCPOProd instCCPOUnit instCompleteLatticePProd instCompleteLatticeProd instCompleteLatticeUnit instMonoBindExceptT instMonoBindOption instPartialOrderExceptT instPartialOrderOption instPartialOrderPProd instPartialOrderProd instPartialOrderUnit is_meet is_meet_pi is_meet_pprod is_sup is_sup_unique monotone monotone_apply monotone_bind monotone_compose monotone_const monotone_dite monotone_exceptTRun monotone_id monotone_ite monotone_of_monotone_apply monotone_readerTRun monotone_stateRefT'Run monotone_stateTRun «term_⊑_» «term⊥»)
 end Omega.Lean.Order
 namespace Omega.Lean.Order.CCPO
 export _root_.Lean.Order.CCPO (casesOn ctorIdx has_csup mk noConfusion noConfusionType rec recOn toPartialOrder)

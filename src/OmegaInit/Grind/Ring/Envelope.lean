@@ -12,5 +12,5 @@ namespace Omega.Lean.Grind.CommRing.OfCommSemiring
 export _root_.Lean.Grind.CommRing.OfCommSemiring (instAddQ instAssociativeHAdd instAssociativeHMul instCommutativeHAdd instCommutativeHMul instHPowQNat instIntCastQ instMulQ instNatCastQ instOfNatQ toQUnexpander)
 end Omega.Lean.Grind.CommRing.OfCommSemiring
 namespace Omega.Lean.Grind.Ring.OfSemiring
-export _root_.Lean.Grind.Ring.OfSemiring (Q instAssociativeHAdd instAssociativeHMul instCommutativeHAdd intCast intCast_ofNat natCast r r_rfl r_sym toQ)
+export _root_.Lean.Grind.Ring.OfSemiring (Q instAssociativeHAdd instAssociativeHMul instCommutativeHAdd intCast intCast_ofNat natCast r r_rfl r_sym r_trans toQ)
 end Omega.Lean.Grind.Ring.OfSemiring

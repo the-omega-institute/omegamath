@@ -147,6 +147,9 @@ port_proof String.Slice.Pos.instLinearOrderPackage._proof_8 by_constructive_rule
 port_proof String.Slice.Pos.instLinearOrderPackage._proof_9 by_constructive_rules keeping_private_names with_pinned_visibility
 port_definition String.Slice.Pos.instLinearOrderPackage with_native_code keeping_private_names with_pinned_visibility
 
+port_proof String.Pos.offset_byteIdx_le_utf8ByteSize by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof String.Slice.Pos.offset_byteIdx_le_utf8ByteSize by_constructive_rules keeping_private_names with_pinned_visibility
+
 attribute [instance] Omega.String.Pos.Raw.instTotalLe
 attribute [instance] Omega.String.Pos.Raw.instTransLe
 attribute [instance] Omega.String.Pos.Raw.instAntisymmLe
