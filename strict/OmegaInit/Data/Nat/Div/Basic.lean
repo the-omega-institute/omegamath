@@ -376,10 +376,8 @@ export _root_.Omega.Nat (add_div_left)
 end Nat
 
 port_definition Nat.divExact with_native_code keeping_private_names with_pinned_visibility
-port_proof Nat.divExact_eq_div by_reflexivity with_pinned_visibility
-attribute [simp, defeq] Omega.Nat.divExact_eq_div
 namespace Nat
-export _root_.Omega.Nat (divExact divExact_eq_div)
+export _root_.Omega.Nat (divExact)
 end Nat
 
 port_proof Nat.mod_lt_of_lt by_constructive_rules keeping_private_names with_pinned_visibility
