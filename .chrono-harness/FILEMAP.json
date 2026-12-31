@@ -10266,6 +10266,22 @@
       }
     },
     {
+      "path": "src/OmegaChecks/Portable/Qubit.lean",
+      "owner": "omega-audit",
+      "surface": "product",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "test-execution",
+          "to": "test:omega-audit"
+        }
+      ],
+      "verification": {
+        "role": "data",
+        "roots": []
+      }
+    },
+    {
       "path": "src/OmegaChecks/Portable/RationalMat3.lean",
       "owner": "omega-audit",
       "surface": "product",
@@ -28811,6 +28827,22 @@
     },
     {
       "path": "src/OmegaMath/Geometry/OctantEdgeSum.lean",
+      "owner": "omega",
+      "surface": "product",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "test-execution",
+          "to": "test:omega-audit"
+        }
+      ],
+      "verification": {
+        "role": "data",
+        "roots": []
+      }
+    },
+    {
+      "path": "src/OmegaMath/Geometry/Qubit.lean",
       "owner": "omega",
       "surface": "product",
       "cost": "unmeasured",
