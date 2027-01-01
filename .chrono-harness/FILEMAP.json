@@ -10286,6 +10286,22 @@
       }
     },
     {
+      "path": "src/OmegaChecks/Portable/OctonionComparison.lean",
+      "owner": "omega-audit",
+      "surface": "product",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "test-execution",
+          "to": "test:omega-audit"
+        }
+      ],
+      "verification": {
+        "role": "data",
+        "roots": []
+      }
+    },
+    {
       "path": "src/OmegaChecks/Portable/Qubit.lean",
       "owner": "omega-audit",
       "surface": "product",
@@ -22110,6 +22126,38 @@
       }
     },
     {
+      "path": "src/OmegaMath/Algebra/Octonion/CayleyDickson.lean",
+      "owner": "omega",
+      "surface": "product",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "test-execution",
+          "to": "test:omega-audit"
+        }
+      ],
+      "verification": {
+        "role": "data",
+        "roots": []
+      }
+    },
+    {
+      "path": "src/OmegaMath/Algebra/Octonion/TwoGenerated.lean",
+      "owner": "omega",
+      "surface": "product",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "test-execution",
+          "to": "test:omega-audit"
+        }
+      ],
+      "verification": {
+        "role": "data",
+        "roots": []
+      }
+    },
+    {
       "path": "src/OmegaMath/Algebra/OrderedRing/Basic.lean",
       "owner": "omega",
       "surface": "product",
@@ -28975,6 +29023,38 @@
     },
     {
       "path": "src/OmegaMath/Geometry/OctantEdgeSum.lean",
+      "owner": "omega",
+      "surface": "product",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "test-execution",
+          "to": "test:omega-audit"
+        }
+      ],
+      "verification": {
+        "role": "data",
+        "roots": []
+      }
+    },
+    {
+      "path": "src/OmegaMath/Geometry/OctonionClock.lean",
+      "owner": "omega",
+      "surface": "product",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "test-execution",
+          "to": "test:omega-audit"
+        }
+      ],
+      "verification": {
+        "role": "data",
+        "roots": []
+      }
+    },
+    {
+      "path": "src/OmegaMath/Geometry/OctonionComparison.lean",
       "owner": "omega",
       "surface": "product",
       "cost": "unmeasured",
