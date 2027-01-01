@@ -52,6 +52,99 @@ mod tests {
         assert!(fs::read_dir(work.path())?.next().is_none());
         Ok(())
     }
+
+    #[test]
+    fn stage_creates_the_spool_before_invoking_the_publisher() -> Result<()> {
+        let work = tempfile::tempdir()?;
+        let spool = work.path().join("publish");
+        let seed = work.path().join("foundation.o");
+        let descriptor = work.path().join("descriptor.toml");
+        let publisher = Path::new("/verified/compiler-publication");
+        let source = "0123456789abcdef0123456789abcdef01234567";
+        fs::write(&seed, b"test seed")?;
+        fs::write(
+            &descriptor,
+            toml::to_string(&json!({
+                "moreLinkArgs": [text(&seed)],
+                "lean_lib": [{"name": "OmegaChecks.InitCompiler", "roots": []}]
+            }))?,
+        )?;
+        let graph = Graph::from([
+            ("OmegaInit.Prelude".into(), Set::new()),
+            ("OmegaChecks.InitPort.Alternatives".into(), Set::new()),
+        ]);
+        let bundle = spool.join("strict");
+        let expected_receipt = bundle.join("receipt.json");
+        assert!(!spool.exists());
+        MOCK.with(|mock| {
+            *mock.borrow_mut() = Some(Box::new(move |command, input| {
+                assert!(input.is_none());
+                let args = command.get_args().collect::<Vec<_>>();
+                let stdout = match args.as_slice() {
+                    [version] if command.get_program() == "lean" && *version == "--version" => {
+                        b"Lean 4.35.0\n".to_vec()
+                    }
+                    [operation, head]
+                        if command.get_program() == "git"
+                            && *operation == "rev-parse"
+                            && *head == "HEAD" =>
+                    {
+                        source.as_bytes().to_vec()
+                    }
+                    [operation, flag, _, mode, package, _, target, facet]
+                        if command.get_program() == publisher
+                            && *operation == "compiler-artifact-facets"
+                            && *flag == "--file"
+                            && *mode == "stage"
+                            && *package == "omegamath"
+                            && *facet == "+OmegaInit.Prelude:olean" =>
+                    {
+                        let target = Path::new(target);
+                        fs::create_dir(target)?;
+                        fs::write(target.join("facet"), b"staged facet")?;
+                        vec![]
+                    }
+                    [operation, request, staged, destination]
+                        if command.get_program() == publisher
+                            && *operation == "stage-generated-product" =>
+                    {
+                        let destination = Path::new(destination);
+                        assert_eq!(destination, bundle);
+                        assert!(destination.parent().unwrap().is_dir());
+                        let request: Request = super::super::json(Path::new(request))?;
+                        assert_eq!(request.source, source);
+                        assert_eq!(request.files, ["facet"]);
+                        assert_eq!(fs::read(Path::new(staged).join("facet"))?, b"staged facet");
+                        fs::create_dir(destination)?;
+                        fs::write(destination.join("receipt.json"), b"staged")?;
+                        vec![]
+                    }
+                    _ => panic!("unexpected command {command:?}"),
+                };
+                Ok(Output {
+                    status: ExitStatus::from_raw(0),
+                    stdout,
+                    stderr: vec![],
+                })
+            }));
+        });
+        let targets = vec!["+OmegaInit.Prelude:olean".into()];
+        let result = input_key(&graph, &descriptor, &targets).and_then(|key| {
+            stage(
+                &graph,
+                publisher,
+                &descriptor,
+                work.path(),
+                &spool,
+                &key,
+                &targets,
+            )
+        });
+        MOCK.with(|mock| mock.borrow_mut().take());
+        result?;
+        assert_eq!(fs::read(expected_receipt)?, b"staged");
+        Ok(())
+    }
 }
 
 #[cfg(not(verus_keep_ghost))]
@@ -249,7 +342,7 @@ fn fetch(
 }
 
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary 49dc9ee98f3581ee14d87cdcce7934910f9db84f8c94297becb22383bae883b8 Package the selected facets only after the live Lake build has succeeded.
+// verus-boundary 14ad75b022f6482a34eb42c855484d089a8ccb0060b619cf39a7d2101b48b5ac Create the writer spool and package the facets after the live Lake build has succeeded.
 fn stage(
     graph: &Graph,
     publisher: &Path,
@@ -290,6 +383,7 @@ fn stage(
             files,
         })?,
     )?;
+    fs::create_dir_all(spool).context("create strict compiler product spool")?;
     run(
         &argv![
             publisher,
