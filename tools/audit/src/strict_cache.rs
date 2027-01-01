@@ -10,6 +10,11 @@ use std::sync::OnceLock;
 #[cfg(not(verus_keep_ghost))]
 static FIRST_PROFILE: OnceLock<()> = OnceLock::new();
 
+#[cfg(not(verus_keep_ghost))]
+const PRELUDE_PROFILE: &str = "strict";
+#[cfg(not(verus_keep_ghost))]
+const ISOLATED_PROFILE: &str = "strict-isolated";
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -40,6 +45,7 @@ mod tests {
             }));
         });
         let outcome = fetch(
+            PRELUDE_PROFILE,
             reader,
             publisher,
             Path::new("unused"),
@@ -129,8 +135,9 @@ mod tests {
             }));
         });
         let targets = vec!["+OmegaInit.Prelude:olean".into()];
-        let result = input_key(&graph, &descriptor, &targets).and_then(|key| {
+        let result = input_key(PRELUDE_PROFILE, &graph, &descriptor, &targets).and_then(|key| {
             stage(
+                PRELUDE_PROFILE,
                 &graph,
                 publisher,
                 &descriptor,
@@ -144,6 +151,55 @@ mod tests {
         result?;
         assert_eq!(fs::read(expected_receipt)?, b"staged");
         Ok(())
+    }
+
+    #[test]
+    fn an_isolated_dependency_changes_only_the_isolated_request() -> Result<()> {
+        let work = tempfile::tempdir()?;
+        let seed = work.path().join("native.o");
+        let descriptor = work.path().join("isolated.toml");
+        fs::write(&seed, b"test seed")?;
+        fs::write(&descriptor, toml::to_string(&json!({
+            "moreLinkArgs": [text(&seed)],
+            "lean_lib": [{"name": "OmegaChecks.InitCompiler", "roots": []}]
+        }))?)?;
+        let selected = "OmegaChecks.InitPort.Translation";
+        let dependency = "OmegaChecks.InitPort.ReferenceModify";
+        let graph = Graph::from([
+            ("OmegaInit.Prelude".into(), Set::new()),
+            ("OmegaChecks.InitPort.Alternatives".into(), Set::new()),
+            (selected.into(), Set::new()),
+            (dependency.into(), Set::new()),
+        ]);
+        let mut changed = graph.clone();
+        changed.get_mut(selected).unwrap().insert(dependency.into());
+        MOCK.with(|mock| {
+            *mock.borrow_mut() = Some(Box::new(|command, input| {
+                assert!(input.is_none());
+                assert_eq!(command.get_args().collect::<Vec<_>>(), ["--version"]);
+                let stdout = match command.get_program().to_str().unwrap() {
+                    "lean" => b"Lean 4.35.0\n".to_vec(),
+                    "leanc" => b"clang 21\nTarget: x86_64-unknown-linux-gnu\n".to_vec(),
+                    program => panic!("unexpected command {program}"),
+                };
+                Ok(Output { status: ExitStatus::from_raw(0), stdout, stderr: vec![] })
+            }));
+        });
+        let result = (|| -> Result<()> {
+            let targets = args!["+OmegaInit.Prelude:olean"];
+            assert_eq!(
+                input_key(PRELUDE_PROFILE, &graph, &descriptor, &targets)?,
+                input_key(PRELUDE_PROFILE, &changed, &descriptor, &targets)?,
+            );
+            let targets = args![format!("+{selected}:olean")];
+            assert_ne!(
+                input_key(ISOLATED_PROFILE, &graph, &descriptor, &targets)?,
+                input_key(ISOLATED_PROFILE, &changed, &descriptor, &targets)?,
+            );
+            Ok(())
+        })();
+        MOCK.with(|mock| mock.borrow_mut().take());
+        result
     }
 }
 
@@ -185,8 +241,8 @@ pub(crate) fn cache_environment(env: &mut Environment, cache: &Path) {
 }
 
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary 37fefaa6ad5b89b1e7d958de3f86eb40f22e00f9d59c718bd1374701d562eaa7 Hash the normalized isolated Lake inputs and the configured compiler plugin closure.
-fn input_key(graph: &Graph, descriptor: &Path, targets: &[String]) -> Result<String> {
+// verus-boundary 7108e4ef88045a94a8f83582758b3f29c45ab5463550438d35d53670a2ad7b5d Hash the normalized isolated Lake inputs and the configured compiler plugin closure.
+fn input_key(profile: &str, graph: &Graph, descriptor: &Path, targets: &[String]) -> Result<String> {
     let mut config = lake::config(descriptor)?;
     let libraries = config["lean_lib"]
         .as_array()
@@ -200,6 +256,12 @@ fn input_key(graph: &Graph, descriptor: &Path, targets: &[String]) -> Result<Str
         "OmegaInit.Prelude",
         "OmegaChecks.InitPort.Alternatives"
     ]);
+    if profile == ISOLATED_PROFILE {
+        roots.extend(targets.iter().map(|target| {
+            target.strip_prefix('+').and_then(|name| name.strip_suffix(":olean"))
+                .map(str::to_owned).context("invalid isolated compiler facet")
+        }).collect::<Result<Names>>()?);
+    }
     let mut inputs = Vec::new();
     for name in scope::closure(graph, &roots)? {
         let dir = if matches!(root(&name), "OmegaInit" | "OmegaMathlib") {
@@ -217,14 +279,27 @@ fn input_key(graph: &Graph, descriptor: &Path, targets: &[String]) -> Result<Str
     let seed = sha(bytes(seed)?);
     config["moreLinkArgs"] = toml::Value::try_from([&seed])?;
     let normalized = toml::to_string(&config)?.replace(&format!("{}/", checkout().display()), "");
-    Ok(sha(serde_json::to_vec(&json!({
+    let mut identity = json!({
         "schema": "omega-strict-facets/v1",
         "platform": [std::env::consts::OS, std::env::consts::ARCH],
         "toolchain": sha(bytes(path("lean-toolchain"))?),
         "lean": output(&argv!["lean", "--version"], Some(&clean()), None)?.trim(),
         "manifest": sha(bytes(path("checks/mathlib/lake-manifest.json"))?),
         "descriptor": normalized, "targets": targets, "sources": inputs
-    }))?))
+    });
+    if profile == ISOLATED_PROFILE {
+        ensure!(
+            std::env::var_os("LEAN_CC").is_none(),
+            "isolated compiler product requires the pinned Lean compiler driver"
+        );
+        identity["schema"] = json!("omega-strict-isolated-facets/v1");
+        identity["native"] = json!({
+            "compiler": output(&argv!["leanc", "--version"], Some(&clean()), None)?
+                .lines().filter(|line| !line.starts_with("InstalledDir:")).collect::<Vec<_>>().join("\n"),
+            "runner_image": [std::env::var("ImageOS").ok(), std::env::var("ImageVersion").ok()]
+        });
+    }
+    Ok(sha(serde_json::to_vec(&identity)?))
 }
 
 #[cfg(not(verus_keep_ghost))]
@@ -257,8 +332,9 @@ pub(crate) fn replay(request: &Path, stage: &Path) -> Result<()> {
 }
 
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary d25d495c251ce5ec5de368a928234b0246f94b020a85d18c42159d24afe61f97 Restore protected bytes before exposing the Lake artifact mapping to the live build.
+// verus-boundary 96edcdad13419fdd0d7f2ba01b6a36ee9969af43c66635121c6b4c9f73a6690c Restore protected bytes before exposing the Lake artifact mapping to the live build.
 fn fetch(
+    profile: &str,
     reader: &Path,
     publisher: &Path,
     descriptor: &Path,
@@ -267,7 +343,7 @@ fn fetch(
     targets: &Names,
 ) -> Result<Option<PathBuf>> {
     let raw = output(
-        &argv![reader, "fetch-compiler-product", "strict", key, work],
+        &argv![reader, "fetch-compiler-product", profile, key, work],
         None,
         None,
     )?;
@@ -337,13 +413,18 @@ fn fetch(
         ],
         Some(&clean()),
     )?;
-    println!("Strict compiler product restored from {}", product.source);
+    if profile == PRELUDE_PROFILE {
+        println!("Strict compiler product restored from {}", product.source);
+    } else {
+        println!("Strict isolated compiler product restored from {}", product.source);
+    }
     Ok(Some(cache))
 }
 
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary 14ad75b022f6482a34eb42c855484d089a8ccb0060b619cf39a7d2101b48b5ac Create the writer spool and package the facets after the live Lake build has succeeded.
+// verus-boundary 5bee2a2ba97b3f415fc3c692b884b120ef8a4547cd94fbc403c502f747f79ffe Create the writer spool and package the facets after the live Lake build has succeeded.
 fn stage(
+    profile: &str,
     graph: &Graph,
     publisher: &Path,
     descriptor: &Path,
@@ -365,7 +446,7 @@ fn stage(
         &staged,
     )?;
     ensure!(
-        input_key(graph, descriptor, targets)? == key,
+        input_key(profile, graph, descriptor, targets)? == key,
         "strict compiler inputs changed during preparation"
     );
     let mut files: Names = files(&staged)?
@@ -384,20 +465,22 @@ fn stage(
         })?,
     )?;
     fs::create_dir_all(spool).context("create strict compiler product spool")?;
-    run(
+    output(
         &argv![
             publisher,
             "stage-generated-product",
             request,
             staged,
-            spool.join("strict")
+            spool.join(profile)
         ],
         Some(&clean()),
-    )
+        None,
+    )?;
+    Ok(())
 }
 
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary 70cf5b78fdd2d66f7de7224d5cc1ecbd4257202988385167d2c542ed3e4a67fa Apply a verified private Lake restore and preserve the observed live build status.
+// verus-boundary d5d1d8004650b01dd6967eb6dbb67153f2952221b44a6720dd9956a5569ec24c Apply a verified private Lake restore and preserve the observed live build status.
 pub(crate) fn profile(
     graph: &Graph,
     descriptor: &Path,
@@ -410,42 +493,81 @@ pub(crate) fn profile(
     let Some(publisher) = publisher.filter(|p| p.is_absolute()) else {
         return lake::profile_with_cache(descriptor, args, None);
     };
-    let spool = spool.filter(|p| p.is_absolute() && !p.join("strict").exists());
+    let spool = spool.filter(|p| p.is_absolute());
     let reader = reader.filter(|p| p.is_absolute());
-    let targets = lake::strict_product_targets(graph, args, explicit)?;
-    if targets.is_empty() || (reader.is_none() && spool.is_none()) || FIRST_PROFILE.set(()).is_err()
+    let isolated = lake::strict_isolated_targets(graph, args, explicit);
+    let prelude = lake::strict_product_targets(graph, args, explicit)?;
+    if (isolated.is_empty() && prelude.is_empty())
+        || (reader.is_none() && spool.is_none())
+        || FIRST_PROFILE.set(()).is_err()
     {
         return lake::profile_with_cache(descriptor, args, None);
     }
-    let (work, key) = match tempfile::tempdir_in(path(".lake"))
-        .map_err(anyhow::Error::from)
-        .and_then(|work| Ok((work, input_key(graph, descriptor, &targets)?)))
-    {
-        Ok(preparation) => preparation,
+    let local_library = path(lake::BUILD).join("lib/lean");
+    let local_current = if args.iter().all(|target| at(
+        &local_library, target.trim_start_matches('+'), "olean",
+    ).is_file()) {
+        let current = [args!["--no-cache", "--no-build"], args.to_vec()].concat();
+        lake::profile_with_cache(descriptor, &current, None).is_ok()
+    } else {
+        false
+    };
+    if local_current && spool.is_none() {
+        return Ok(());
+    }
+    let work = match tempfile::tempdir_in(path(".lake")) {
+        Ok(work) => work,
         Err(error) => {
-            eprintln!("Strict compiler product input unavailable: {error:#}");
+            eprintln!("Strict compiler product requires private storage: {error:#}");
+            if local_current {
+                return Ok(());
+            }
             return lake::profile_with_cache(descriptor, args, None);
         }
     };
-    let mut cache = None;
-    if let Some(reader) = reader {
-        match fetch(&reader, &publisher, descriptor, work.path(), &key, &targets) {
-            Ok(restored) => cache = restored,
-            Err(error) => eprintln!("Strict compiler product unavailable: {error:#}"),
+    let mut cached = None;
+    let mut missing = Vec::new();
+    for (profile, targets) in [(ISOLATED_PROFILE, isolated), (PRELUDE_PROFILE, prelude)] {
+        if targets.is_empty() {
+            continue;
+        }
+        let key = match input_key(profile, graph, descriptor, &targets) {
+            Ok(key) => key,
+            Err(error) => {
+                eprintln!("{profile} compiler product input unavailable: {error:#}");
+                continue;
+            }
+        };
+        let local = work.path().join(profile);
+        let fetched = reader.as_ref().filter(|_| !local_current)
+            .map(|reader| {
+                fs::create_dir(&local)?;
+                fetch(profile, reader, &publisher, descriptor, &local, &key, &targets)
+            });
+        match fetched {
+            Some(Ok(Some(cache))) => {
+                cached = Some(cache);
+                break;
+            }
+            Some(Err(error)) => eprintln!("{profile} compiler product unavailable: {error:#}"),
+            _ => (),
+        }
+        if spool.as_ref().is_some_and(|spool| !spool.join(profile).exists()) {
+            missing.push((profile, key, targets));
         }
     }
-    lake::profile_with_cache(descriptor, args, cache.as_deref())?;
-    if let Some(spool) = spool.filter(|_| cache.is_none()) {
-        if let Err(error) = stage(
-            graph,
-            &publisher,
-            descriptor,
-            work.path(),
-            &spool,
-            &key,
-            &targets,
-        ) {
-            eprintln!("Strict compiler product could not be staged: {error:#}");
+    if !local_current {
+        lake::profile_with_cache(descriptor, args, cached.as_deref())?;
+    }
+    if let Some(spool) = spool {
+        for (profile, key, targets) in missing {
+            let staging = tempfile::tempdir_in(work.path());
+            let result = staging.map_err(anyhow::Error::from).and_then(|staging| stage(
+                profile, graph, &publisher, descriptor, staging.path(), &spool, &key, &targets,
+            ));
+            if let Err(error) = result {
+                eprintln!("{profile} compiler product could not be staged: {error:#}");
+            }
         }
     }
     Ok(())
