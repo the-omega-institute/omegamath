@@ -5,6 +5,10 @@ on:
   pull_request:
   workflow_dispatch:
     inputs:
+      benchmark_source:
+        description: The protected dev commit whose root compiler release is already published
+        type: string
+        required: true
       restore_release:
         description: Verify a published cache by tag, bypassing Actions cache and requiring a release hit
         type: string
@@ -23,7 +27,7 @@ jobs:
     name: ${{ github.event_name == 'pull_request' && 'check' || format('Omega check ({0})', github.event_name) }}
     if: >-
       github.event_name == 'workflow_dispatch' &&
-      github.ref == 'refs/heads/integration/352-ci-cold' &&
+      github.ref == 'refs/heads/integration/352-ci-warm' &&
       !github.ref_protected && inputs.restore_release == ''
     runs-on: ubuntu-24.04
     timeout-minutes: 120
@@ -196,10 +200,19 @@ jobs:
           OMEGA_AUDIT: ${{ github.workspace }}/tools/ci/target/debug/omega-audit
         run: tools/ci/target/debug/omega-ci scope
 
+      - name: Verify the paired audit source
+        env:
+          BENCHMARK_SOURCE: ${{ inputs.benchmark_source }}
+        run: |
+          printf '%s\n' "$BENCHMARK_SOURCE" | grep -Eq '^[0-9a-f]{40}$'
+          git merge-base --is-ancestor "$BENCHMARK_SOURCE" refs/remotes/origin/dev
+          git diff --exit-code "$BENCHMARK_SOURCE" HEAD -- . ':(exclude).github/workflows/check.yml'
+          test ! -e .lake/build
+
       - name: Prepare the shared compiler cache reader
         id: compiler_reader
-        if: ${{ false }}
-        continue-on-error: ${{ steps.delta.outputs.cache-check != 'true' && steps.restored.outputs.source != 'cold' }}
+        if: steps.omega.outputs.needs-build == 'true'
+        continue-on-error: false
         uses: ./.github/actions/compiler-tools
         with:
           source: ${{ github.sha }}
@@ -207,8 +220,7 @@ jobs:
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         if: &root_compiler_read >-
-          steps.compiler_reader.outcome == 'success' &&
-          (steps.delta.outputs.cache-check == 'true' || steps.restored.outputs.source == 'cold')
+          steps.compiler_reader.outcome == 'success'
         with:
           repository: actions/cache
           ref: 3edfce9056124e459a23f683a21433670d47daca
@@ -227,10 +239,16 @@ jobs:
         if: *root_compiler_read
         env:
           GH_TOKEN: ${{ github.token }}
+          BENCHMARK_SOURCE: ${{ inputs.benchmark_source }}
           LEAN_CACHE_ACTION_PATH: ${{ github.workspace }}/.lake/cache-action
-          OMEGA_ROOT_RESTORE: ${{ steps.omega.outputs.needs-build == 'true' && steps.restored.outputs.source == 'cold' }}
+          OMEGA_ROOT_RESTORE: ${{ steps.omega.outputs.needs-build == 'true' }}
           OMEGA_ROOT_SCOPE: ${{ steps.omega.outputs.mode }}
-        run: tools/ci/target/debug/omega-ci restore-compiler
+        run: |
+          tools/ci/target/debug/omega-ci restore-compiler | tee "$RUNNER_TEMP/omega-root-warm-restore.log"
+          sed -n 's/^Omega root compiler restore: //p' "$RUNNER_TEMP/omega-root-warm-restore.log" |
+            jq -e --arg version "lean-modules-$BENCHMARK_SOURCE" '
+              .version == $version and (.restored | length) > 0
+            '
 
       - name: Reserve runner disk for the Mathlib comparison
         if: steps.omega.outputs.needs-build == 'true' || steps.delta.outputs.cache-check == 'true'
@@ -310,7 +328,7 @@ jobs:
           OMEGA_ROOT_NATIVE_PROFILE: auditor
         run: tools/ci/target/debug/omega-ci stage-native
 
-      - name: Confirm the isolated cold inputs
+      - name: Confirm the isolated warm inputs
         env:
           MATHLIB_HIT: ${{ steps.mathlib.outputs.cache-hit }}
           MATHLIB_VERIFIED: ${{ steps.comparison.outcome }}
@@ -322,9 +340,9 @@ jobs:
           test "$MATHLIB_HIT" = true
           test "$MATHLIB_VERIFIED" = success
           test ! -e "$RUNNER_TEMP/omegamath-ci-linux-x86_64.zip"
-          test ! -e .lake/build
+          test -d .lake/build/lib/lean
           test ! -e checks/mathlib/.lake/build
-          printf 'Cold Omega checkout, verified Mathlib, source %s\n' "$(git rev-parse HEAD)"
+          printf 'Warm Omega compiler reader, verified Mathlib, source %s\n' "$(git rev-parse HEAD)"
           df -h .
       - name: Run full Omega check
         id: full
