@@ -23,6 +23,12 @@ fn native_ready(exit: Option<i32>) -> (ready: bool)
 {
     exit == Some(0)
 }
+
+fn refresh_planner_dependency(planner: bool, exit: Option<i32>) -> (refresh: bool)
+    ensures refresh == (planner && exit == Some(3)),
+{
+    planner && exit == Some(3)
+}
 }
 
 #[cfg(not(verus_keep_ghost))]
@@ -226,7 +232,7 @@ pub(crate) fn build(planner: bool, environment: Option<&Environment>) -> Result<
 }
 
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary 9474406c1e8fa652b43ef99f6cd18d7c927dee93e71896c39dfd608962b6aa77 Use the actual comparison workspace for the live command and the isolated cache boundary.
+// verus-boundary 202a794025a0b9e9c8b300225b14904b939cbebfb42a819dd80574c1b0d2df4a Use the actual comparison workspace for the live command and the isolated cache boundary.
 fn build_in(
     workspace: &Path,
     planner: bool,
@@ -256,11 +262,34 @@ fn build_in(
         "build",
         facet
     ];
-    if workspace.join(".lake/build/bin").join(executable).is_file()
-        && invoke(workspace, &probe, environment, None, true)
-            .is_ok_and(|output| native_ready(output.status.code()))
-    {
-        return Ok(());
+    if workspace.join(".lake/build/bin").join(executable).is_file() {
+        let probe_status = || {
+            invoke(workspace, &probe, environment, None, true)
+                .ok()
+                .and_then(|output| output.status.code())
+        };
+        let status = probe_status();
+        if native_ready(status) {
+            return Ok(());
+        }
+        // The Portable reference overlay and the default comparison workspace
+        // share buildDir but write different traces for the Commands module.
+        if refresh_planner_dependency(planner, status) {
+            let refresh = argv![
+                "lake",
+                "-d",
+                workspace,
+                "--no-cache",
+                "build",
+                "+OmegaBuild.Commands:olean"
+            ];
+            if invoke(workspace, &refresh, environment, None, true)
+                .is_ok_and(|output| native_ready(output.status.code()))
+                && native_ready(probe_status())
+            {
+                return Ok(());
+            }
+        }
     }
     let prepare = || -> Result<_> {
         let work = tempfile::tempdir_in(workspace.join(".lake"))?;
@@ -356,6 +385,9 @@ fn comparison_native_build_prefers_the_live_target_and_keeps_the_cold_gate() -> 
 
     for (local, fault) in [
         (true, "unused"),
+        (true, "overlay"),
+        (true, "stale"),
+        (true, "probe-failure"),
         (false, "missing"),
         (false, "wrong-workspace"),
         (false, "corrupt"),
@@ -400,9 +432,20 @@ fn comparison_native_build_prefers_the_live_target_and_keeps_the_cold_gate() -> 
                     "lake" => {
                         assert_eq!(cmd.get_current_dir(), Some(observed_workspace.as_path()));
                         assert_eq!(args[1], observed_workspace.to_str().unwrap());
-                        if local || fault == "accepted" {
+                        if args[2..] == ["--no-cache", "build", "+OmegaBuild.Commands:olean"] {
+                            assert!(local);
+                            observed.borrow_mut().push("refresh comparison dependency");
+                            return Ok(Output { status: ExitStatus::from_raw(0), stdout: vec![], stderr: vec![] });
+                        }
+                        if args[2] == "--no-cache" {
+                            assert!(local || fault == "accepted");
                             assert_eq!(args[2..], ["--no-cache", "--no-build", "build", "omegaBackendPlan:exe"]);
                             if local {
+                                if fault == "stale" || (fault == "overlay" && observed.borrow().is_empty()) {
+                                    code = 3;
+                                } else if fault == "probe-failure" {
+                                    code = 1;
+                                }
                                 observed.borrow_mut().push("local check");
                             } else {
                                 let environment = cmd.get_envs().collect::<Vec<_>>();
@@ -414,7 +457,7 @@ fn comparison_native_build_prefers_the_live_target_and_keeps_the_cold_gate() -> 
                             }
                         } else {
                             assert_eq!(args[2..], ["build", "omegaBackendPlan"]);
-                            assert!(!executable.exists());
+                            assert_eq!(executable.exists(), local);
                             fs::write(&executable, "ordinary compiled planner fixture")?;
                             observed.borrow_mut().push("ordinary build");
                         }
@@ -429,7 +472,7 @@ fn comparison_native_build_prefers_the_live_target_and_keeps_the_cold_gate() -> 
                     "/fixture/reader" => {
                         assert_eq!(args[..2], ["fetch-compiler-product", "comparison-planner"]);
                         observed.borrow_mut().push("protected lookup");
-                        if fault == "missing" {
+                        if matches!(fault, "missing" | "stale" | "probe-failure") {
                             "null".into()
                         } else {
                             let bundle = Path::new(args[3]).join("bundle");
@@ -468,6 +511,25 @@ fn comparison_native_build_prefers_the_live_target_and_keeps_the_cold_gate() -> 
         MOCK.with(|mock| mock.borrow_mut().take());
         result?;
         let expected: &[&str] = match (local, fault) {
+            (true, "overlay") => &[
+                "local check",
+                "refresh comparison dependency",
+                "local check",
+            ],
+            (true, "stale") => &[
+                "local check",
+                "refresh comparison dependency",
+                "local check",
+                "comparison identity",
+                "protected lookup",
+                "ordinary build",
+            ],
+            (true, "probe-failure") => &[
+                "local check",
+                "comparison identity",
+                "protected lookup",
+                "ordinary build",
+            ],
             (true, _) => &["local check"],
             (_, "corrupt") => &[
                 "comparison identity",
@@ -487,7 +549,7 @@ fn comparison_native_build_prefers_the_live_target_and_keeps_the_cold_gate() -> 
         let file = workspace.join(".lake/build/bin/omegaBackendPlan");
         assert_eq!(
             bytes(&file)?,
-            if local {
+            if local && matches!(fault, "unused" | "overlay") {
                 &b"local plan fixture"[..]
             } else if fault == "accepted" {
                 &b"restored plan fixture"[..]
