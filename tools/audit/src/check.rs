@@ -310,7 +310,7 @@ impl ContextData {
         Ok(Self { env, graph })
     }
 
-    // verus-boundary db5436a96ac3f948a5c29b5b6d21b15ee14c71308daecea7747a496a6bd870a0 Build strict and official targets and invoke omegaAudit on the observed closure.
+    // verus-boundary a5b097f2f1d6930fd9d565a6c8b2d1beb7003e906290abbb46b81c72931379cf Build strict and official targets and invoke omegaAudit on the observed closure.
     pub fn library(&self, names: &[String]) -> Result<()> {
         let g = &self.graph;
         for n in names {
@@ -414,7 +414,7 @@ impl ContextData {
         }
         let roots = terminal(g, &modules.iter().cloned().collect());
         if !roots.is_empty() {
-            run(&mathlib(&argv!["build", "omegaAudit"]), None)?;
+            comparison_native::build(false, None)?;
             let mut cmd = args![path(AUDIT), "--exact-roots", path(BUILD).join("lib/lean")];
             cmd.extend(roots);
             cmd.push("--".into());

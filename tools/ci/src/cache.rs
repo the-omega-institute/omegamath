@@ -42,6 +42,10 @@ const COMPARISON_UPLOAD: &str = "Upload the Omega comparison compiler cache";
 const STRICT_UPLOAD: &str = "Upload the Omega strict compiler cache";
 const INITPORT_UPLOAD: &str = "Upload the Omega InitPort compiler cache";
 const COMMON_UPLOAD: &str = "Upload the Omega Portable Common compiler cache";
+const COMPARISON_PLANNER_UPLOAD: &str = "Upload the Omega comparison planner cache";
+const COMPARISON_AUDITOR_UPLOAD: &str = "Upload the Omega comparison auditor cache";
+const PORTABLE_STRICT_UPLOAD: &str = "Upload the Omega Portable Strict compiler cache";
+
 const PRODUCT_MIB: u64 = 1024 * 1024;
 const STANDARD_PRODUCT_BYTES: u64 = 128 * PRODUCT_MIB;
 const INITPORT_PRODUCT_BYTES: u64 = 384 * PRODUCT_MIB;
@@ -58,7 +62,6 @@ fn transfer_timeout(bytes: u64) -> (seconds: u64)
 {
     if bytes > STANDARD_PRODUCT_BYTES + 5 * PRODUCT_MIB { 50 } else { 15 }
 }
-const PORTABLE_STRICT_UPLOAD: &str = "Upload the Omega Portable Strict compiler cache";
 
 #[derive(Clone, Copy)]
 pub struct RootFacet {
@@ -107,6 +110,8 @@ fn product_upload(profile: &str) -> (upload: Option<&'static str>)
             else if profile@ == "initport"@ { Some(INITPORT_UPLOAD) }
             else if profile@ == "portable-common"@ { Some(COMMON_UPLOAD) }
             else if profile@ == "portable-strict"@ { Some(PORTABLE_STRICT_UPLOAD) }
+            else if profile@ == "comparison-planner"@ { Some(COMPARISON_PLANNER_UPLOAD) }
+            else if profile@ == "comparison-auditor"@ { Some(COMPARISON_AUDITOR_UPLOAD) }
             else { None }),
 {
     if profile == "comparison" { Some(COMPARISON_UPLOAD) }
@@ -114,6 +119,8 @@ fn product_upload(profile: &str) -> (upload: Option<&'static str>)
     else if profile == "initport" { Some(INITPORT_UPLOAD) }
     else if profile == "portable-common" { Some(COMMON_UPLOAD) }
     else if profile == "portable-strict" { Some(PORTABLE_STRICT_UPLOAD) }
+    else if profile == "comparison-planner" { Some(COMPARISON_PLANNER_UPLOAD) }
+    else if profile == "comparison-auditor" { Some(COMPARISON_AUDITOR_UPLOAD) }
     else { None }
 }
 

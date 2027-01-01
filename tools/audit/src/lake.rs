@@ -436,14 +436,13 @@ pub struct Plan {
 }
 
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary 496a9172384eb574a1d6793b31f106efa0234794d697be290132e201cb197fbc Run the official Lean planner and deserialize its module chains and declarations.
+// verus-boundary 00e540af0f7e987b4167d62b11a2ee217d33ce79ced257d68de825fe90c3d338 Run the official Lean planner and deserialize its module chains and declarations.
 pub fn backend_plan(search: &str, names: &[String], env: Option<&Environment>) -> Result<Plan> {
     if names.is_empty() {
         return Ok(Plan::default());
     }
     let cwd = path(MATHLIB);
-    let build = mathlib(&argv!["build", "omegaBackendPlan"]);
-    checked(&build, invoke(&cwd, &build, env, None, false)?)?;
+    comparison_native::build(true, env)?;
     let mut command = args![cwd.join(".lake/build/bin/omegaBackendPlan"), search];
     command.extend_from_slice(names);
     let raw = checked(&command, invoke(&cwd, &command, env, None, true)?)?;

@@ -25,6 +25,7 @@ use process::*;
 pub use process::{Failure, audit_environment, print_env0};
 mod cache;
 mod check;
+mod comparison_native;
 mod hosted;
 mod lake;
 mod policy;
