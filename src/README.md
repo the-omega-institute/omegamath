@@ -97,6 +97,8 @@ OmegaMath
 │   ├── Monoid
 │   │   └── Basic, ExactOrder
 │   ├── NaturalSignedBinomial, NaturalSignedBinomialMoments
+│   ├── Octonion
+│   │   └── CayleyDickson, TwoGenerated
 │   ├── OrderedRing
 │   │   ├── Basic, Certificate, Field, Instances, IntCast, IntegerGram, QuadraticDiscriminant
 │   │   └── RatioCone, ThreeReadings, TransportedRatio, TransportedReadings
@@ -263,7 +265,8 @@ OmegaMath
 │   ├── CompositeReflection, DirectedSphereCover*, DualChartCayley, ElectroweakMassForm
 │   ├── FiniteGeometry
 │   │   └── Count, Orthocomplement, Pairing, Plane, Point, SelfOrthogonal, Subspace
-│   ├── LatticeShell*, LieTriple, LocalRotations, MirrorEntanglement, OctantEdgeSum, Qubit
+│   ├── LatticeShell*, LieTriple, LocalRotations, MirrorEntanglement, OctantEdgeSum
+│   ├── OctonionClock, OctonionComparison, Qubit
 │   ├── RationalSpread, SphericalLaws, SphericalSpread
 │   └── TreeDistances, TwoAnchors, VelocitySpace
 ├── Harmonic
