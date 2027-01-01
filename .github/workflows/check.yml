@@ -296,7 +296,6 @@ jobs:
           steps.omega.outputs.mode == 'full'
         continue-on-error: true
         env:
-          GH_TOKEN: ${{ github.token }}
           OMEGA_NATIVE_PUBLISHER: ${{ steps.compiler_reader.outputs.publisher }}
           OMEGA_ROOT_NATIVE_PROFILE: planner
         run: tools/ci/target/debug/omega-ci stage-native
