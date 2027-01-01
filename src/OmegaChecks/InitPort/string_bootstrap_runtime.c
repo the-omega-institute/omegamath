@@ -134,6 +134,14 @@ LEAN_EXPORT lean_obj_res omega_word_String_Internal_getUTF8Byte(b_lean_obj_arg a
   return r;
 }
 
+LEAN_EXPORT lean_obj_res omega_word_String_Internal_ugetUTF8Byte(b_lean_obj_arg text, lean_obj_arg index) {
+  lean_object *string = omega_string_to_lean(text);
+  size_t offset = lean_usize_of_nat_mk(index);
+  uint8_t byte = lean_string_uget_byte_fast(string, offset);
+  lean_dec(string);
+  return lean_uint8_to_nat(byte);
+}
+
 LEAN_EXPORT lean_obj_res omega_word_String_Internal_get(b_lean_obj_arg a0, b_lean_obj_arg a1) {
   lean_object *string0 = omega_string_to_lean(a0);
   lean_obj_res r = lean_uint32_to_nat(lean_string_utf8_get(string0, a1));
