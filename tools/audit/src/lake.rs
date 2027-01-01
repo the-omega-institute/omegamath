@@ -1,7 +1,7 @@
 #[cfg(not(verus_keep_ghost))]
 use vstd::prelude::verus;
 #[cfg(verus_keep_ghost)]
-use vstd::prelude::*;
+use vstd::{prelude::*, string::StringSliceAdditionalSpecFns};
 
 verus! {
 pub fn strict_target(is_build: bool, skipped: bool) -> (eligible: bool)
@@ -26,6 +26,38 @@ pub fn retain_plugin_path(macos: bool, outer_library: bool) -> (keep: bool)
     ensures keep == !(macos && outer_library),
 {
     !macos || !outer_library
+}
+
+fn comparison_olean(facet: &str) -> (matches: bool)
+    ensures matches == {
+        let bytes = facet.spec_bytes();
+        bytes.len() > 7
+            && bytes[0] == b'+'
+            && bytes[bytes.len() - 6] == b':'
+            && bytes[bytes.len() - 5] == b'o'
+            && bytes[bytes.len() - 4] == b'l'
+            && bytes[bytes.len() - 3] == b'e'
+            && bytes[bytes.len() - 2] == b'a'
+            && bytes[bytes.len() - 1] == b'n'
+    },
+{
+    let bytes = facet.as_bytes();
+    if bytes.len() <= 7 || bytes[0] != b'+' {
+        return false;
+    }
+    let start = bytes.len() - 6;
+    bytes[start] == b':'
+        && bytes[start + 1] == b'o'
+        && bytes[start + 2] == b'l'
+        && bytes[start + 3] == b'e'
+        && bytes[start + 4] == b'a'
+        && bytes[start + 5] == b'n'
+}
+
+pub fn admit_strict_product(explicit: bool, all_known_modules: bool, reaches_prelude: bool) -> (admitted: bool)
+    ensures admitted == (!explicit && all_known_modules && reaches_prelude),
+{
+    !explicit && all_known_modules && reaches_prelude
 }
 }
 
@@ -246,7 +278,109 @@ fn hosted_config(mut config: Value, key: &str) -> Result<PathBuf> {
 }
 
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary 8fe3950a564a2d4f4cd1c4c2e5b462f40fd21d16d5e81a7fe5bf41497affd02c Resolve the overlay, Lake command line and artifact directory for a backend.
+// verus-boundary e65ab85cf666ee9b39b3a65e581701c6d7a63f722707a0a1b443abb8482b5027 Write the pinned comparison overlay at the path consumed by the audit and the compiler cache.
+fn reference() -> Result<PathBuf> {
+    save("reference", &overlay(None, &path(MATHLIB).join(".lake/build"))?)
+}
+
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary a7837560081ed5d913d82870149da1d8de8cf9713620130e979edec7da75b73c Normalize only the build and source directories that Omega writes into the resolved comparison descriptor.
+pub(crate) fn reference_input(file: &Path, root: &Path) -> Result<Value> {
+    let mut input = config(file)?;
+    let real_root = root.canonicalize()?;
+    let relative = |location: &Value| -> Result<Value> {
+        let location = location.as_str().context("invalid comparison directory")?;
+        let location = Path::new(location);
+        Ok(text(location.strip_prefix(root).or_else(|_| location.strip_prefix(&real_root))?).into())
+    };
+    input["buildDir"] = relative(&input["buildDir"])?;
+    for kind in ["lean_lib", "lean_exe"] {
+        for definition in input[kind].as_array_mut().context("invalid comparison targets")? {
+            definition["srcDir"] = relative(&definition["srcDir"])?;
+        }
+    }
+    Ok(input)
+}
+
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary 7da23933bda3f6ad9d4f6841a8fad137beef6f76a804a5858f50f0ef64a33992 Pair ordered explicit selectors with the publisher's transitive keys and the effective compilation inputs.
+pub(crate) fn comparison_request(publisher: &Path, facets: &Names) -> Result<serde_json::Value> {
+    ensure!(publisher.is_absolute(), "comparison cache requires an absolute publisher");
+    let file = reference()?;
+    let config = reference_input(&file, checkout())?;
+    let mut args = args![publisher, "compiler-source-keys"];
+    let mut modules = Names::new();
+    for facet in facets {
+        ensure!(comparison_olean(facet), "comparison cache requires explicit +Module:olean targets");
+        let module = &facet[1..facet.len() - 6];
+        modules.push(module.to_owned());
+        args.push(module.to_owned());
+    }
+    let data = checked(&args, invoke(&path(MATHLIB), &args, Some(&clean()), None, true)?)?;
+    let data: serde_json::Value = serde_json::from_str(&data)?;
+    let mut targets = Vec::new();
+    for (facet, module) in facets.iter().zip(modules) {
+        let key = data["targets"][module]["key"].as_str().context("missing comparison module key")?;
+        targets.push(serde_json::json!([facet, key]));
+    }
+    let lock = bytes(path(MATHLIB).join("lake-manifest.json"))?;
+    let input = serde_json::json!({
+        "workspace": "comparison",
+        "configuration": config,
+        "manifest_sha256": sha(lock),
+        "environment": data["environment"],
+        "targets": targets,
+    });
+    Ok(serde_json::json!({"key":sha(serde_json::to_vec(&input)?),"inputs":input}))
+}
+
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary 462b1e9283e229ca373a7f0eee10892cf0826d8a36096c74857c80b19658d043 Recheck the effective comparison inputs before and after the verified facet invocation.
+pub(crate) fn comparison_cache(
+    mode: &str,
+    publisher: &Path,
+    scratch: &Path,
+    bundle: &Path,
+    facets: &Names,
+    key: &str,
+) -> Result<()> {
+    ensure!(comparison_request(publisher, facets)?["key"] == key, "comparison cache request no longer matches");
+    comparison_facets(mode, publisher, &reference()?, scratch, bundle, facets)?;
+    ensure!(comparison_request(publisher, facets)?["key"] == key, "comparison cache inputs changed during operation");
+    println!("{}", serde_json::json!({
+        "workspace": "comparison",
+        "operation": mode,
+        "key": key,
+        "verified_facets": facets,
+    }));
+    Ok(())
+}
+
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary dc22f8c3475ad003a2b80d74d27b9443ea7b91365e1c4fb97ce8028c7d9a7fcc Pass the comparison configuration, ordered selectors and absolute locations to the pinned facet runner.
+pub(crate) fn comparison_facets(
+    mode: &str, publisher: &Path, config_file: &Path, scratch: &Path, bundle: &Path, facets: &Names,
+) -> Result<()> {
+    for p in [publisher, config_file, scratch, bundle] {
+        ensure!(p.is_absolute(), "comparison cache requires absolute paths");
+        p.to_str().context("comparison cache path is not UTF-8")?;
+    }
+    let config = config(config_file)?;
+    let package = field(&config, "name")?;
+    let mut flags = args![
+        publisher, "compiler-artifact-facets", "--file", config_file,
+        mode, package, scratch, bundle
+    ];
+    flags.extend(facets.iter().cloned());
+    let result = invoke(&path(MATHLIB), &flags, Some(&clean()), None, true)?;
+    let diagnostics = result.status.success().then(|| String::from_utf8_lossy(&result.stderr).into_owned());
+    let output = checked(&flags, result)?;
+    eprint!("{output}{}", diagnostics.unwrap_or_default());
+    Ok(())
+}
+
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary e3d5aa168791590bf3be7842be3681ab19ae4530c367d5b96177e7590acb9458 Resolve the shared overlay, Lake command line and artifact directory for a backend.
 pub fn layout(
     is_strict: bool,
     common: bool,
@@ -274,10 +408,7 @@ pub fn layout(
         (isolated()?, path(BUILD).join("lib/lean"))
     } else {
         let build = path(MATHLIB).join(".lake/build");
-        (
-            save("reference", &overlay(None, &build)?)?,
-            build.join("lib/lean"),
-        )
+        (reference()?, build.join("lib/lean"))
     };
     Ok((mathlib(&argv!["-f", file]), lib))
 }
@@ -368,12 +499,25 @@ pub fn build(graph: &Graph, names: &[String]) -> Result<()> {
 }
 
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary 31fc6c740c32b098c9d5639a2a2cd9d4d0bb4087824e2bc44590c52bd8d887ce Invoke Lake and propagate normal or signalled exit status.
+// verus-boundary 2dc579353c153e313bbbc9caa42179040b725c67147169d4d0677ce9350342de Invoke Lake and propagate normal or signalled exit status.
 fn profile(file: &Path, args: &[String]) -> Result<()> {
-    let mut command = mathlib(&argv!["-f", file, "build"]);
+    profile_with_cache(file, args, None)
+}
+
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary 8e88b9b814df54993aeafb74b215ffec507dead99e7d3b671462bd98fbf73ea3 Invoke the selected Lake build with an optional private artifact store.
+pub(crate) fn profile_with_cache(file: &Path, args: &[String], cache: Option<&Path>) -> Result<()> {
+    let mut command = mathlib(&argv!["-f", file]);
+    if cache.is_some() {
+        command.push("--no-cache".into());
+    }
+    command.push("build".into());
     command.extend_from_slice(args);
     println!("Running {}", command.join(" "));
     let mut env = std::env::vars().collect::<Environment>();
+    if let Some(cache) = cache {
+        strict_cache::cache_environment(&mut env, cache);
+    }
     if let Some(paths) = env.get_mut("DYLD_LIBRARY_PATH") {
         let outer = path(".lake/build/lib");
         let outer = outer.canonicalize().unwrap_or(outer);
@@ -389,7 +533,7 @@ fn profile(file: &Path, args: &[String]) -> Result<()> {
 }
 
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary 81b1c70bdc385ffda6545da887a37e01c0e06555fde455bdfe817e6fc27579f0 Schedule isolated and hosted Lake processes against fingerprinted projections.
+// verus-boundary f92ec54289b819fb649f652ce6973c9384e36cc3d86ba91275f67c2d8aa10843 Schedule isolated and hosted Lake processes against fingerprinted projections.
 fn profiles(
     g: &Graph,
     selections: &Map<String, Set>,
@@ -414,7 +558,12 @@ fn profiles(
         }
     }
     if requested.is_disjoint(&mixed) {
-        return profile(&file, original.unwrap_or(&independent));
+        return strict_cache::profile(
+            g,
+            &file,
+            original.unwrap_or(&independent),
+            original.is_some(),
+        );
     }
     let roots = requested.intersection(&mixed).cloned().collect::<Names>();
     let required = closure(g, &roots)?
@@ -423,11 +572,40 @@ fn profiles(
         .collect();
     independent.extend(terminal(g, &required).iter().map(|n| format!("+{n}")));
     if independent.len() > options.len() {
-        profile(&file, &independent)?
+        strict_cache::profile(g, &file, &independent, original.is_some())?
     }
     let base = path(BUILD).join("lib/lean");
     let key = hosted::fingerprint(&base, &hosted::foundation_files(&base)?)?;
     profile(&hosted_config(config(&strict()?)?, &key)?, &witnesses)
+}
+
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary 6e233226ea4c8ee51500d51e28e1a0ce9e83d8125d3af8d7a8d6b8f2231759aa Resolve the measured exact facet from the actual isolated module closure.
+pub(crate) fn strict_product_targets(
+    graph: &Graph,
+    targets: &[String],
+    explicit: bool,
+) -> Result<Names> {
+    let roots: Names = targets
+        .iter()
+        .filter_map(|target| target.strip_prefix('+'))
+        .filter(|target| graph.contains_key(*target))
+        .map(str::to_owned)
+        .collect();
+    let all_known_modules = roots.len() == targets.len();
+    if !admit_strict_product(explicit, all_known_modules, true) {
+        return Ok(vec![]);
+    }
+    let closure = closure(graph, &roots)?;
+    if admit_strict_product(
+        explicit,
+        all_known_modules,
+        closure.iter().any(|name| name == "OmegaInit.Prelude"),
+    ) {
+        Ok(args!["+OmegaInit.Prelude:olean"])
+    } else {
+        Ok(vec![])
+    }
 }
 
 #[cfg(not(verus_keep_ghost))]

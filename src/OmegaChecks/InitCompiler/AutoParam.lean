@@ -786,6 +786,10 @@ public def checkedSupport (strict reference : Environment) : IO NameSet := do
     checked := checked.insert name
   return checked
 
+private def indexNativeOperations (entries : Array IR.Decl) : NameMap (Array IR.Decl) :=
+  entries.foldl (init := {}) fun byName decl =>
+    byName.insert decl.name (((byName.find? decl.name).getD #[]).push decl)
+
 private def checkNativeOperation (entries : Array IR.Decl) (name : Name) (code : IR.Decl) : IO Unit := do
   let #[actual] := entries.filter (·.name == name)
     | throw <| IO.userError s!"expected a unique native frontend operation {name}"
@@ -823,15 +827,18 @@ private def checkNativeSyntax (strict reference : Environment) : IO Unit := do
       (metaExt.getModuleEntries strict owner).qsort Name.quickLt ==
         (frontendRoots ++ roots).qsort Name.quickLt do
     throw <| IO.userError s!"incorrect native frontend declaration set: missing {owned.filter (!marked.contains ·)}, extra {marked.filter (!owned.contains ·)}"
+  let exportedByName := indexNativeOperations exported
+  let preludeByName := (strict.getModuleIdx? `OmegaInit.Prelude).map fun idx =>
+    indexNativeOperations (IR.declMapExt.getModuleEntries strict idx)
   for (name, code) in expected do
     if standalone.contains name then continue
     let entries ← if shared.contains name then do
-      let some prelude := strict.getModuleIdx? `OmegaInit.Prelude | throw <| IO.userError "missing strict prelude"
-      unless !(exported.any (·.name == name)) do
+      let some prelude := preludeByName | throw <| IO.userError "missing strict prelude"
+      unless !exportedByName.contains name do
         throw <| IO.userError s!"incorrect owner for native frontend arithmetic {name}"
-      pure (IR.declMapExt.getModuleEntries strict prelude)
-    else pure exported
-    checkNativeOperation entries name code
+      pure prelude
+    else pure exportedByName
+    checkNativeOperation ((entries.find? name).getD #[]) name code
 
 public def checkedNames (strict : Environment) : IO NameSet := do
   if (strict.getModuleIdx? `OmegaInit.Notation).isNone then return {}
