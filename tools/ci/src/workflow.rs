@@ -66,7 +66,7 @@ pub fn compiler_index_miss(release_only: bool, status: Option<i32>) -> (optional
 #[cfg(not(verus_keep_ghost))]
 use super::*;
 
-// verus-boundary 814d51256d43bc50e991a200d223f0c3fdb39645bd0377f04ecfd09ed4c603a1 Reads the audit planner JSON and cache targets and writes GitHub step outputs.
+// verus-boundary d4675e97d72b8d8d5a0e05867159c149db8b33042e186cbc2453cccf835f95f6 Reads the audit planner JSON and cache targets and writes GitHub step outputs.
 #[cfg(not(verus_keep_ghost))]
 pub fn scope(run: &mut Run<'_>, env: &Env) -> Result<()> {
     let output = |line: &str| append(env, "GITHUB_OUTPUT", line);
@@ -94,6 +94,14 @@ pub fn scope(run: &mut Run<'_>, env: &Env) -> Result<()> {
                 .as_array()
                 .context("missing shared inputs")?
                 .is_empty();
+            if !full
+                && !plan["library"]
+                    .as_array()
+                    .context("missing library scope")?
+                    .is_empty()
+            {
+                output("root-auditor=true")?;
+            }
             (full, build_needed(full, fs::metadata(targets)?.len()))
         }
         _ => bail!("invalid FULL"),

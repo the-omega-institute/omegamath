@@ -122,8 +122,8 @@ pub fn reachable(graph: &Graph, roots: &[&str]) -> Set<String> {
 }
 
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary bd087eb50394147348905d8e0aa9bbca9728734e8882f5f7bb3e2d0b55f4bf18 Materialize Lean import layers using BTreeMap and validate_schedule
-fn layers(graph: &Graph) -> Result<Vec<Vec<String>>> {
+// verus-boundary 4ffc4dde1827bc12e19ad19e435dad3fab972b2150e52ca87ac5d1518ce9fdd6 Materialize Lean import layers using BTreeMap and validate_schedule
+pub(crate) fn layers(graph: &Graph) -> Result<Vec<Vec<String>>> {
     let mut remaining = graph.clone();
     for deps in graph.values() {
         for dep in deps {
@@ -248,8 +248,8 @@ pub fn has(inv: &Inventory, owner: &str, names: &str) -> bool {
     })
 }
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary a039eb757a2f4f32d2de5df8868331fec56cac0bc482682e9cea39e17c3afca3 Decode the modules.json adjacency list produced by Modules.lean
-fn graph(product: &Path) -> Result<Graph> {
+// verus-boundary 26b4227b5600f426fb5b5fc48ea977dae75ca8010dcab872f5aa2c970d9fa6f0 Decode the modules.json adjacency list produced by Modules.lean
+pub(crate) fn graph(product: &Path) -> Result<Graph> {
     let rows: Vec<(String, Set<String>)> =
         serde_json::from_value(read_json(&product.join("modules.json"))?)?;
     Ok(rows.into_iter().collect())
@@ -537,8 +537,25 @@ pub fn downstream(basis: &Path, product: &Path, jobs: usize, log: &str) -> Resul
 }
 
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary 8ac62ba33a38f9a8071fd2325c9fc17b4b673baefff87e577f6e25b4e9ed88d7 Project hosted files and compile downstream Lean clients
-pub fn hosted(product: &Path, consumer: String, exclude_empty: bool) -> Result<()> {
+// verus-boundary c710d83cf883f0fbed34aaeb0ac15213afb89cb5758cf65c465a7d3c39397fed Run the same strict and optional Hosted clients for compiled and restored library files.
+pub fn check_views(
+    stage: &Path, product: &Path, root: &str, isolated: bool, exclude_empty: bool,
+    default_seed: bool,
+) -> Result<bool> {
+    let inventory = inventory(product)?;
+    let consumers = here("consumers");
+    clients(stage, &product.join("lib"), &consumers, &inventory, false, default_seed)?;
+    if isolated {
+        return Ok(false);
+    }
+    hosted(product, root, exclude_empty)?;
+    clients(stage, &product.join("hosted"), &consumers, &inventory, true, default_seed)?;
+    Ok(true)
+}
+
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary b8747c98cec5a2cca3151e8e4723f825978f8c95882fe316707f644e994234a1 Project hosted files and compile downstream Lean clients
+pub fn hosted(product: &Path, consumer: &str, exclude_empty: bool) -> Result<()> {
     let lib = product.join("lib");
     let view = product.join("hosted");
     omega_audit::make_view(&lib, &view)?;
@@ -548,7 +565,7 @@ pub fn hosted(product: &Path, consumer: String, exclude_empty: bool) -> Result<(
     if has(&inv, "Init.Data.Nat.Bitwise.Basic", "Nat.xor") {
         probe.push_str("import OmegaInit.Data.Nat.Bitwise.Basic\nexample : Omega.Nat.xor 3 5 = 6 := rfl\nexample : Omega.Nat.xor 170141183460469241176420269455174533121 2722258935367507717151729825193436119053 = 2892400118827976939438684163170029797388 := rfl\n");
     }
-    if matches!(consumer.as_str(), "OmegaMath" | "OmegaInit.Prelude") {
+    if matches!(consumer, "OmegaMath" | "OmegaInit.Prelude") {
         probe.push_str("example {p q : Prop} (h : Omega.And p q) : p := Omega.And.left h\n");
     }
     cmd!("lean", "--stdin")

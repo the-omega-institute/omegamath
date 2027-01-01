@@ -9,6 +9,13 @@ pub fn has_lean_paths(lean: bool, path: bool) -> (valid: bool)
 {
     lean && path
 }
+
+fn product_lookup(program: &str, reader: &str, operation: &str) -> (allowed: bool)
+    ensures allowed == (reader@.len() > 0 && program@ == reader@ &&
+        operation@ == "fetch-compiler-product"@),
+{
+    !reader.is_empty() && program == reader && operation == "fetch-compiler-product"
+}
 }
 
 #[cfg(not(verus_keep_ghost))]
@@ -99,7 +106,7 @@ fn execute(command: &mut Command, input: Option<&str>, _: bool) -> Result<Output
 }
 
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary 2fc5a417ae75723085da9fdfaf4193e2dad4dcfce86a7678b1f224624a714f6b Set process cwd and explicit environment for a command invocation.
+// verus-boundary dc9cfe4c053a669d961ce5e8aacffca8070a70396410e73b34c530a27de157b0 Set process cwd and explicit environment for a command invocation.
 pub(crate) fn invoke(
     cwd: &Path,
     args: &[String],
@@ -111,6 +118,13 @@ pub(crate) fn invoke(
     cmd.current_dir(cwd).args(&args[1..]);
     if let Some(environment) = env {
         cmd.env_clear().envs(environment);
+    }
+    if !product_lookup(
+        &args[0],
+        &std::env::var("OMEGA_COMPILER_PRODUCT_READER").unwrap_or_default(),
+        args.get(1).map(String::as_str).unwrap_or_default(),
+    ) {
+        cmd.env_remove("OMEGA_COMPILER_PRODUCT_TOKEN");
     }
     execute(&mut cmd, input, capture).with_context(|| format!("running {args:?}"))
 }
