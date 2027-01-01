@@ -489,3 +489,4 @@ port_path_io_primitive IO.FS.Handle.read
 port_path_io_primitive IO.FS.Handle.write
 port_path_io_primitive IO.FS.Handle.getLine
 port_path_io_primitive IO.FS.Handle.putStr
+port_definition IO.FS.Handle.putStrLn with_native_code keeping_private_names with_pinned_visibility
