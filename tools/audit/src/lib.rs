@@ -35,7 +35,7 @@ mod strict_cache;
 #[cfg(not(verus_keep_ghost))]
 pub use check::entry;
 #[cfg(not(verus_keep_ghost))]
-pub use hosted::{Fingerprint, link_other_roots, make_view, source_fingerprint};
+pub use hosted::{Fingerprint, link_other_roots, make_view, restore_view, source_fingerprint};
 #[cfg(not(verus_keep_ghost))]
 pub use lake::{isolated, library_mathlib_only};
 #[cfg(not(verus_keep_ghost))]

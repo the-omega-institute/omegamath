@@ -195,7 +195,7 @@ fn strict_seed() -> Result<Call> {
 }
 
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary fc98eff16c009d6a0074ff59ac51adee8c25115d9b7042ba2c17eb963e29686d Parse command-line options, validate filesystem inputs and coordinate publication
+// verus-boundary 5423fc726f5788c7637b14fb05e09fb5478c3af38271437ebd848392cdc63715 Parse command-line options, validate filesystem inputs and coordinate publication
 fn main() -> Result<()> {
     match Cli::parse().operation {
         Operation::PrintEnv0 => omega_audit::print_env0(),
@@ -293,7 +293,7 @@ fn main() -> Result<()> {
                     stage,
                     product,
                     &if full { "OmegaMath".to_string() } else { format!("Omega{}", roots[0]) },
-                    isolated_only,
+                    if isolated_only { build::Views::Isolated } else { build::Views::BuildHosted },
                     exclude_empty,
                     seed.is_none(),
                 )?;

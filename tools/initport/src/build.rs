@@ -1,4 +1,11 @@
 #[cfg(not(verus_keep_ghost))]
+pub enum Views {
+    Isolated,
+    BuildHosted,
+    RestoreHosted,
+}
+
+#[cfg(not(verus_keep_ghost))]
 use super::*;
 #[cfg(not(verus_keep_ghost))]
 use omega_audit::{Graph, audit_environment, source_fingerprint};
@@ -537,32 +544,32 @@ pub fn downstream(basis: &Path, product: &Path, jobs: usize, log: &str) -> Resul
 }
 
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary c710d83cf883f0fbed34aaeb0ac15213afb89cb5758cf65c465a7d3c39397fed Run the same strict and optional Hosted clients for compiled and restored library files.
+// verus-boundary 17d4430759c55aa9090d683cba219f0ad20c64bca96aba017b4b244bd2ca6212 Run the same strict and optional Hosted clients for compiled and restored library files.
 pub fn check_views(
-    stage: &Path, product: &Path, root: &str, isolated: bool, exclude_empty: bool,
+    stage: &Path, product: &Path, root: &str, views: Views, exclude_empty: bool,
     default_seed: bool,
 ) -> Result<bool> {
     let inventory = inventory(product)?;
     let consumers = here("consumers");
-    clients(stage, &product.join("lib"), &consumers, &inventory, false, default_seed)?;
-    if isolated {
-        return Ok(false);
+    let lib = product.join("lib");
+    clients(stage, &lib, &consumers, &inventory, false, default_seed)?;
+    let view = product.join("hosted");
+    match views {
+        Views::Isolated => return Ok(false),
+        Views::BuildHosted => omega_audit::make_view(&lib, &view)?,
+        Views::RestoreHosted => omega_audit::restore_view(&lib, &view)?,
     }
-    hosted(product, root, exclude_empty)?;
-    clients(stage, &product.join("hosted"), &consumers, &inventory, true, default_seed)?;
+    omega_audit::link_other_roots(&lib, &view)?;
+    hosted_clients(&view, &inventory, root, exclude_empty)?;
+    clients(stage, &view, &consumers, &inventory, true, default_seed)?;
     Ok(true)
 }
 
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary b8747c98cec5a2cca3151e8e4723f825978f8c95882fe316707f644e994234a1 Project hosted files and compile downstream Lean clients
-pub fn hosted(product: &Path, consumer: &str, exclude_empty: bool) -> Result<()> {
-    let lib = product.join("lib");
-    let view = product.join("hosted");
-    omega_audit::make_view(&lib, &view)?;
-    omega_audit::link_other_roots(&lib, &view)?;
-    let inv = inventory(product)?;
+// verus-boundary f04590dad0a964a6038650448c1cbd1d21ec0e8df9a89f05c027f778bf6bf832 Run the existing Hosted Lean clients against the prepared projection.
+fn hosted_clients(view: &Path, inv: &Inventory, consumer: &str, exclude_empty: bool) -> Result<()> {
     let mut probe = format!("import {consumer}\n");
-    if has(&inv, "Init.Data.Nat.Bitwise.Basic", "Nat.xor") {
+    if has(inv, "Init.Data.Nat.Bitwise.Basic", "Nat.xor") {
         probe.push_str("import OmegaInit.Data.Nat.Bitwise.Basic\nexample : Omega.Nat.xor 3 5 = 6 := rfl\nexample : Omega.Nat.xor 170141183460469241176420269455174533121 2722258935367507717151729825193436119053 = 2892400118827976939438684163170029797388 := rfl\n");
     }
     if matches!(consumer, "OmegaMath" | "OmegaInit.Prelude") {
@@ -570,7 +577,7 @@ pub fn hosted(product: &Path, consumer: &str, exclude_empty: bool) -> Result<()>
     }
     cmd!("lean", "--stdin")
         .input(probe)
-        .env("LEAN_PATH", &view)
+        .env("LEAN_PATH", view)
         .run()?;
     if consumer == "OmegaMath" {
         for root in ["OmegaInit", "OmegaMath"] {
@@ -579,7 +586,7 @@ pub fn hosted(product: &Path, consumer: &str, exclude_empty: bool) -> Result<()>
             );
             cmd!("lean", "--stdin")
                 .input(source)
-                .env("LEAN_PATH", &view)
+                .env("LEAN_PATH", view)
                 .run()?;
         }
     }
@@ -590,7 +597,7 @@ pub fn hosted(product: &Path, consumer: &str, exclude_empty: bool) -> Result<()>
         (
             "FinBasic",
             has(
-                &inv,
+                inv,
                 "Init.Data.Fin.Basic",
                 "Fin.elim0 Fin.coeToNat Fin.instOfNat",
             ),
@@ -602,7 +609,7 @@ pub fn hosted(product: &Path, consumer: &str, exclude_empty: bool) -> Result<()>
     ] {
         if run {
             cmd!("lean", here(&format!("consumers/{client}Consumer.lean")))
-                .env("LEAN_PATH", &view)
+                .env("LEAN_PATH", view)
                 .run()?;
         }
     }
@@ -621,7 +628,7 @@ pub fn hosted(product: &Path, consumer: &str, exclude_empty: bool) -> Result<()>
             .replace("_root_.", "Omega.");
         cmd!("lean", "--stdin")
             .input(source)
-            .env("LEAN_PATH", &view)
+            .env("LEAN_PATH", view)
             .run()?;
     }
     Ok(())
