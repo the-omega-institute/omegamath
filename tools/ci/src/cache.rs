@@ -50,17 +50,20 @@ pub struct RootFacet {
     executable: &'static str,
     facet: &'static str,
     upload: &'static str,
+    cache_variable: &'static str,
 }
 
 const ROOT_AUDITOR: RootFacet = RootFacet {
     name: "auditor", module: "OmegaChecks.Audit", facet: "omegaAudit:exe",
     executable: "omegaAudit",
     upload: "Upload the Omega root auditor cache",
+    cache_variable: "OMEGA_ROOT_AUDITOR_CACHE",
 };
 const ROOT_PLANNER: RootFacet = RootFacet {
     name: "planner", module: "OmegaBuild.Plan", facet: "omegaBackendPlan:exe",
     executable: "omegaBackendPlan",
     upload: "Upload the Omega root planner cache",
+    cache_variable: "OMEGA_ROOT_PLANNER_CACHE",
 };
 
 fn root_facet(name: &str) -> (profile: Option<RootFacet>)
@@ -663,7 +666,7 @@ fn product_zip_entry<'a, R: Read + std::io::Seek>(
     Ok(entry)
 }
 
-// verus-boundary b4965eb4472c4f05271c340fb5ed8be25e85dea75e8047066fdf13b00fcd1775 Creates an empty private Lake workspace and checks the authenticated generated bundle through the shared facet reader.
+// verus-boundary 3600b4cdb281e96f9b4564754437f1f6c98a53ca4f42880ab4c7ff919358b6c0 Creates an empty private Lake workspace and checks the authenticated generated bundle through the shared facet reader.
 #[cfg(not(verus_keep_ghost))]
 fn replay_native(
     run: &mut Run<'_>,
@@ -708,7 +711,7 @@ fn replay_native(
     append(
         env,
         "GITHUB_ENV",
-        &format!("OMEGA_ROOT_NATIVE_CACHE={}", lake_cache.display()),
+        &format!("{}={}", profile.cache_variable, lake_cache.display()),
     )?;
     let _ = work.keep();
     Ok(())
@@ -917,7 +920,7 @@ pub fn prepare_product(env: &Env, profile: &str, key: &str, bundle: &Path) -> Re
     Ok(())
 }
 
-// verus-boundary a0cbed14df2e12cc5b7eb2f3db937582e890cb1092f7d9380958b873955f6542 Stages the auditor using Lake and prepares the shared exact compiler bundle from a protected producer.
+// verus-boundary 7c7e15e585f1be86fccd5fd28c2a601263817a88dac20decb1b52017b045721d Stages the auditor using Lake and prepares the shared exact compiler bundle from a protected producer.
 #[cfg(not(verus_keep_ghost))]
 pub fn stage_native(run: &mut Run<'_>, env: &Env, root: &Path) -> Result<()> {
     if !upload_allowed(
@@ -987,7 +990,7 @@ pub fn stage_native(run: &mut Run<'_>, env: &Env, root: &Path) -> Result<()> {
     append(
         env,
         "GITHUB_ENV",
-        &format!("OMEGA_ROOT_NATIVE_CACHE={}", lake_cache.display()),
+        &format!("{}={}", profile.cache_variable, lake_cache.display()),
     )?;
     let _ = work.keep();
     Ok(())

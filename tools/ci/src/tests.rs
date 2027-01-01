@@ -1513,6 +1513,11 @@ fn native_cache_uses_exact_protected_facet_and_only_adopts_verified_replay() {
             root,
         ).unwrap();
         assert_eq!(root.join("environment").exists(), expected, "{change} {replay}");
+        if expected {
+            let environment = fs::read_to_string(root.join("environment")).unwrap();
+            let cache = environment.strip_prefix("OMEGA_ROOT_AUDITOR_CACHE=").unwrap();
+            assert!(Path::new(cache.trim_end()).starts_with(root));
+        }
         assert_eq!(root.join("output").exists(), expected, "{change} {replay}");
         assert_eq!(checked_bundle, usize::from(change.is_empty()), "{change}");
         assert_eq!(downloads, usize::from(!matches!(change,"PR"|"wrong platform")), "{change}");

@@ -444,7 +444,7 @@ fn validate_native(product: &Path) -> Result<()> {
 }
 
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary c7999abcbedd10a997d50c089672618dfd7f99e2ac12522796fcb61fdfeb8f42 Replay the exact generated library and verify the current isolated and Hosted consumers before publication.
+// verus-boundary b8cd021e4a2e8d5e94fd04261486e2dd007911e3494515abc6b7db3771cb82cd Replay the exact generated library and verify the current isolated and Hosted consumers before publication.
 pub fn validate(product: &Path, scope: &Scope<'_>) -> Result<()> {
     scope.check()?;
     let graph = build::graph(product)?;
@@ -458,13 +458,7 @@ pub fn validate(product: &Path, scope: &Scope<'_>) -> Result<()> {
             && module(&product.join("lib"), root, "olean").is_file()),
         "restored library does not cover requested Init roots"
     );
-    cmd!(
-        "lake",
-        "build",
-        "omegaAudit",
-        "+OmegaChecks.InitPort.Kernel"
-    )
-    .run()?;
+    command::root_auditor(&["+OmegaChecks.InitPort.Kernel"]).run()?;
     let mut axioms = helper(false, "ExportAxioms");
     axioms
         .arg("--check")

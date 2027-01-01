@@ -43167,6 +43167,10 @@
         {
           "kind": "test-execution",
           "to": "test:initport-tests"
+        },
+        {
+          "kind": "runtime-input",
+          "to": "file:tools/initport/src/command.rs"
         }
       ],
       "verification": {
@@ -43560,6 +43564,10 @@
         {
           "kind": "runtime-input",
           "to": "file:tools/audit/src/check.rs"
+        },
+        {
+          "kind": "runtime-input",
+          "to": "file:tools/initport/src/command.rs"
         }
       ],
       "verification": {

@@ -10,6 +10,19 @@ pub fn run_full(full: bool, incremental: bool, has_scope: bool, changed: bool) -
     full || incremental || (!has_scope && !changed)
 }
 
+fn root_cache_variable(target: &str) -> (variable: Option<&'static str>)
+    ensures variable == if target@ == "omegaAudit"@ { Some("OMEGA_ROOT_AUDITOR_CACHE") }
+        else if target@ == "omegaBackendPlan"@ { Some("OMEGA_ROOT_PLANNER_CACHE") } else { None },
+{
+    if target == "omegaAudit" {
+        Some("OMEGA_ROOT_AUDITOR_CACHE")
+    } else if target == "omegaBackendPlan" {
+        Some("OMEGA_ROOT_PLANNER_CACHE")
+    } else {
+        None
+    }
+}
+
 pub fn generated_view(standalone: bool, imports_omega_init: bool, uses_host: bool) -> (view: Option<bool>)
     ensures
         (view is None) == (!standalone || !imports_omega_init),
@@ -193,7 +206,7 @@ pub fn entry() -> Result<u8> {
 }
 
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary 0c8b770e52e894e9c156f9c30588596bc4dc1168e25b5fd97a4da58961e4f7a1 Read CI inputs and publish scope, cache roots and Actions outputs or run affected Lake builds.
+// verus-boundary 3b555011e641dd67f94030f497d98e486dad7db6910f637fac5e12c258c66c1e Read CI inputs and publish scope, cache roots and Actions outputs or run affected Lake builds.
 fn check(args: Check) -> Result<()> {
     if let Some(file) = args.write_scope {
         let scope = scope::discover(&args.changed.unwrap())?;
@@ -220,7 +233,7 @@ fn check(args: Check) -> Result<()> {
             scope.common.len()
         );
     } else if let Some(names) = args.library {
-        run(&argv!["lake", "build", "omegaAudit"], None)?;
+        root_native("omegaAudit")?;
         ContextData::load()?.library(&names)?;
     } else if run_full(
         args.full,
@@ -268,16 +281,19 @@ fn check(args: Check) -> Result<()> {
 }
 
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary 320c7259549336ac7b30f4e85edefcf53ac271aa0f159ac58e216934037e7225 Runs the registered root native target with a private cache already accepted by the CI reader.
+// verus-boundary 20fd82e844f713a6cec26125c4025f74d73d3143304507b94e922814e15721b9 Bind the selected native target to the private cache already accepted by the CI reader.
+pub fn root_native_environment(target: &str) -> Option<Environment> {
+    let variable = root_cache_variable(target)?;
+    let dir = std::env::var_os(variable).filter(|value| !value.is_empty())?;
+    let mut env = process::clean();
+    strict_cache::cache_environment(&mut env, Path::new(&dir));
+    Some(env)
+}
+
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary 9a00834a5a6cd7b8ee76cd6290b939d6c049c2e26ce4b6c2068b440a32f3687e Build the requested native target in the root workspace with its accepted cache if present.
 fn root_native(target: &str) -> Result<()> {
-    let cache = std::env::var("OMEGA_ROOT_NATIVE_CACHE").ok().map(|dir| {
-        let mut env = process::clean();
-        env.insert("LAKE_CACHE_DIR".into(), dir);
-        env.insert("LAKE_ARTIFACT_CACHE".into(), "true".into());
-        env.insert("LAKE_RESTORE_ARTIFACTS".into(), "true".into());
-        env
-    });
-    run(&argv!["lake", "build", target], cache.as_ref())
+    run(&argv!["lake", "build", target], root_native_environment(target).as_ref())
 }
 
 #[cfg(not(verus_keep_ghost))]

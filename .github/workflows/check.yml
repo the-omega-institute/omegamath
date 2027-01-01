@@ -266,7 +266,17 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: tools/ci/target/debug/omega-ci restore
 
-      - name: Restore the selected Omega root native cache
+      - name: Restore the Omega root planner cache
+        id: native_planner
+        if: steps.compiler_reader.outcome == 'success' && steps.omega.outputs.mode == 'full'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OMEGA_NATIVE_PUBLISHER: ${{ steps.compiler_reader.outputs.publisher }}
+          OMEGA_ROOT_NATIVE_PROFILE: planner
+        run: tools/ci/target/debug/omega-ci restore-native
+
+      - name: Restore the Omega root auditor cache
         id: native_auditor
         if: >-
           steps.compiler_reader.outcome == 'success' &&
@@ -275,11 +285,24 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           OMEGA_NATIVE_PUBLISHER: ${{ steps.compiler_reader.outputs.publisher }}
-          OMEGA_ROOT_NATIVE_PROFILE: ${{ steps.omega.outputs.mode == 'full' && 'planner' || 'auditor' }}
+          OMEGA_ROOT_NATIVE_PROFILE: auditor
         run: tools/ci/target/debug/omega-ci restore-native
 
-      - name: Stage the selected Omega root native cache
-        id: native_stage
+      - name: Stage the Omega root planner cache
+        id: planner_stage
+        if: >-
+          env.CACHE_WRITER == 'true' && github.event_name == 'push' &&
+          steps.compiler_reader.outcome == 'success' && steps.native_planner.outputs.hit != 'true' &&
+          steps.omega.outputs.mode == 'full'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OMEGA_NATIVE_PUBLISHER: ${{ steps.compiler_reader.outputs.publisher }}
+          OMEGA_ROOT_NATIVE_PROFILE: planner
+        run: tools/ci/target/debug/omega-ci stage-native
+
+      - name: Stage the Omega root auditor cache
+        id: auditor_stage
         if: >-
           env.CACHE_WRITER == 'true' && github.event_name == 'push' &&
           steps.compiler_reader.outcome == 'success' && steps.native_auditor.outputs.hit != 'true' &&
@@ -287,7 +310,7 @@ jobs:
         continue-on-error: true
         env:
           OMEGA_NATIVE_PUBLISHER: ${{ steps.compiler_reader.outputs.publisher }}
-          OMEGA_ROOT_NATIVE_PROFILE: ${{ steps.omega.outputs.mode == 'full' && 'planner' || 'auditor' }}
+          OMEGA_ROOT_NATIVE_PROFILE: auditor
         run: tools/ci/target/debug/omega-ci stage-native
 
       - name: Run full Omega check
@@ -355,13 +378,13 @@ jobs:
 
       - name: Upload the Omega root auditor cache
         if: >-
-          steps.native_stage.outcome == 'success' && steps.native_stage.outputs.profile == 'auditor' &&
-          steps.affected.outcome == 'success' && steps.pinned.outcome == 'success'
+          steps.auditor_stage.outcome == 'success' && steps.auditor_stage.outputs.profile == 'auditor' &&
+          (steps.affected.outcome == 'success' || steps.full.outcome == 'success') && steps.pinned.outcome == 'success'
         continue-on-error: true
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: ${{ steps.native_stage.outputs.name }}
-          path: ${{ steps.native_stage.outputs.path }}
+          name: ${{ steps.auditor_stage.outputs.name }}
+          path: ${{ steps.auditor_stage.outputs.path }}
           compression-level: 0
           overwrite: true
           if-no-files-found: error
@@ -369,13 +392,13 @@ jobs:
 
       - name: Upload the Omega root planner cache
         if: >-
-          steps.native_stage.outcome == 'success' && steps.native_stage.outputs.profile == 'planner' &&
+          steps.planner_stage.outcome == 'success' && steps.planner_stage.outputs.profile == 'planner' &&
           steps.full.outcome == 'success' && steps.pinned.outcome == 'success'
         continue-on-error: true
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: ${{ steps.native_stage.outputs.name }}
-          path: ${{ steps.native_stage.outputs.path }}
+          name: ${{ steps.planner_stage.outputs.name }}
+          path: ${{ steps.planner_stage.outputs.path }}
           compression-level: 0
           overwrite: true
           if-no-files-found: error
