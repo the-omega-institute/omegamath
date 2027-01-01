@@ -18,7 +18,9 @@ PR 的 Omega 检查以受验合成提交的第一父提交为基线。向 `dev`�
 
 在 `checks/mathlib` 解析固定依赖后，驱动通过 [lean-build-cache](https://github.com/the-omega-institute/lean-build-cache) 让 Lake 检查 `Mathlib` 是否需要重编。命中时跳过下载，缺项时执行 `lake exe cache get`。两条路径都要求 `lake --no-cache --no-build build @mathlib/+Mathlib:olean` 成功后才进行对照。探测失败或超时会终止作业。
 
-CI 归档不可用时，根工作区通过共享工具读取已晋升的 `lean-modules-<source>` 索引。按当前模块编译键和受影响目标选择分片，从 Actions 缓存或经核对的 Release 恢复，并通过 Lake 禁补编检查已恢复模块。未命中时继续所需编译。比较工作区、严格变体和原生产品仍使用其各自的兼容归档及构建输入，待共享发布支持同一提交的不同工作区地址后迁移。
+CI 归档不可用时，根工作区通过共享工具读取已晋升的 `lean-modules-<source>` 索引。按当前模块编译键和受影响目标选择分片，从 Actions 缓存或经核对的 Release 恢复，并通过 Lake 禁补编检查已恢复模块。未命中时继续所需编译。
+
+普通 Omega 检查也通过 lean-build-cache 复用比较、Portable Common、InitPort 和根原生可执行文件的精确产物。缓存键分别绑定实际 Lake 配置、选定目标及有效的编译或生成输入。读端核对受保护 dev 推送的成功作业、运行尝试、上传步骤和产物摘要，再将精确收据交给共享工具。Lake 禁补编复核选定目标，或由 InitPort 的实际消费者在私有目录核对生成库。缺项或产物被拒时照常构建。受保护写端在正常检查和固定输入核对都成功后上传新产物。
 
 Linux x64 CI 还在既有 CI 归档内保留有容量上限的 Portable Hosted 本地 Lake 编译缓存。其编译键包含当前投影输入的所有文件及私有编译分片。命中后继续执行正常的 trace 核对和独立审核。
 

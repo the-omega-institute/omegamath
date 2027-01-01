@@ -1339,7 +1339,36 @@
       "owner": "host",
       "surface": "product",
       "cost": "unmeasured",
-      "edges": [],
+      "edges": [
+        {
+          "kind": "runtime-input",
+          "to": "file:tools/audit/src/lake.rs"
+        },
+        {
+          "kind": "runtime-input",
+          "to": "file:tools/audit/src/portable.rs"
+        },
+        {
+          "kind": "runtime-input",
+          "to": "file:tools/audit/src/probes.rs"
+        },
+        {
+          "kind": "runtime-input",
+          "to": "file:tools/audit/src/strict_cache.rs"
+        },
+        {
+          "kind": "runtime-input",
+          "to": "file:.github/workflows/check.yml"
+        },
+        {
+          "kind": "runtime-input",
+          "to": "file:tools/audit/src/check.rs"
+        },
+        {
+          "kind": "runtime-input",
+          "to": "file:tools/initport/src/cache.rs"
+        }
+      ],
       "verification": {
         "role": "data",
         "roots": []
@@ -1354,6 +1383,18 @@
         {
           "kind": "test-execution",
           "to": "test:omega-audit"
+        },
+        {
+          "kind": "runtime-input",
+          "to": "file:.github/workflows/check.yml"
+        },
+        {
+          "kind": "runtime-input",
+          "to": "file:tools/audit/src/lake.rs"
+        },
+        {
+          "kind": "runtime-input",
+          "to": "file:tools/initport/src/cache.rs"
         }
       ],
       "verification": {
@@ -1366,7 +1407,20 @@
       "owner": "host",
       "surface": "product",
       "cost": "unmeasured",
-      "edges": [],
+      "edges": [
+        {
+          "kind": "runtime-input",
+          "to": "file:.github/workflows/check.yml"
+        },
+        {
+          "kind": "runtime-input",
+          "to": "file:tools/audit/src/portable.rs"
+        },
+        {
+          "kind": "runtime-input",
+          "to": "file:tools/initport/src/cache.rs"
+        }
+      ],
       "symlink": "../../lean-toolchain",
       "verification": {
         "role": "data",
@@ -1546,6 +1600,14 @@
         {
           "kind": "test-execution",
           "to": "test:omega-audit"
+        },
+        {
+          "kind": "runtime-input",
+          "to": "file:checks/mathlib/lean-toolchain"
+        },
+        {
+          "kind": "runtime-input",
+          "to": "file:tools/audit/src/strict_cache.rs"
         }
       ],
       "verification": {
@@ -43363,6 +43425,31 @@
       }
     },
     {
+      "path": "tools/audit/src/strict_cache.rs",
+      "owner": "audit",
+      "surface": "product",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "test-execution",
+          "to": "test:audit-tests"
+        },
+        {
+          "kind": "test-execution",
+          "to": "test:omega-audit"
+        }
+      ],
+      "verification": {
+        "role": "program",
+        "roots": [
+          {
+            "path": "tools/audit/src/lib.rs",
+            "operation": "verify.audit"
+          }
+        ]
+      }
+    },
+    {
       "path": "tools/audit/src/tests.rs",
       "owner": "audit-tests",
       "surface": "test",
@@ -43453,6 +43540,26 @@
         {
           "kind": "test-execution",
           "to": "test:ci-tests"
+        },
+        {
+          "kind": "runtime-input",
+          "to": "file:.github/workflows/check.yml"
+        },
+        {
+          "kind": "runtime-input",
+          "to": "file:tools/audit/src/portable.rs"
+        },
+        {
+          "kind": "runtime-input",
+          "to": "file:tools/audit/src/probes.rs"
+        },
+        {
+          "kind": "runtime-input",
+          "to": "file:tools/audit/src/strict_cache.rs"
+        },
+        {
+          "kind": "runtime-input",
+          "to": "file:tools/audit/src/check.rs"
         }
       ],
       "verification": {
@@ -43499,6 +43606,26 @@
         {
           "kind": "runtime-input",
           "to": "file:.chrono-harness/ci/omega-library-check.sh"
+        },
+        {
+          "kind": "runtime-input",
+          "to": "file:.github/workflows/check.yml"
+        },
+        {
+          "kind": "runtime-input",
+          "to": "file:tools/audit/src/portable.rs"
+        },
+        {
+          "kind": "runtime-input",
+          "to": "file:tools/audit/src/probes.rs"
+        },
+        {
+          "kind": "runtime-input",
+          "to": "file:tools/audit/src/strict_cache.rs"
+        },
+        {
+          "kind": "runtime-input",
+          "to": "file:tools/audit/src/check.rs"
         }
       ],
       "verification": {
@@ -43695,6 +43822,27 @@
     },
     {
       "path": "tools/initport/src/build.rs",
+      "owner": "initport",
+      "surface": "product",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "test-execution",
+          "to": "test:initport-tests"
+        }
+      ],
+      "verification": {
+        "role": "program",
+        "roots": [
+          {
+            "path": "tools/initport/src/main.rs",
+            "operation": "verify.initport"
+          }
+        ]
+      }
+    },
+    {
+      "path": "tools/initport/src/cache.rs",
       "owner": "initport",
       "surface": "product",
       "cost": "unmeasured",

@@ -1106,7 +1106,7 @@ fn native_symbols_require_one_definition() {
 fn isolated_generation_cleans_up_failures_and_protects_existing_output() -> Result<()> {
     let temp = tempfile::tempdir()?;
     let target = temp.path().join("target");
-    let failure = staged(&target, |_, product| {
+    let failure = staged(&target, |_, product| -> Result<()> {
         fs::write(product.join("draft"), "bad")?;
         bail!("audit failed")
     });
@@ -1115,7 +1115,7 @@ fn isolated_generation_cleans_up_failures_and_protects_existing_output() -> Resu
     staged(&target, |_, product| {
         Ok(fs::write(product.join("good"), "verified")?)
     })?;
-    assert!(staged(&target, |_, _| panic!("overwrote existing output")).is_err());
+    assert!(staged::<()>(&target, |_, _| panic!("overwrote existing output")).is_err());
     assert_eq!(fs::read_to_string(target.join("good"))?, "verified");
     Ok(())
 }

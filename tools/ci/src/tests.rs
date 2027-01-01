@@ -559,17 +559,18 @@ fn delta_and_workflow_scope_write_github_output() {
         "full=true\nlean=true\npublic=true\nci-tests=true\ncache-check=false\naudit-tests=true\ninitport-tests=true\nreport-file=.lake/build/omega-checks/official-axioms.json\nmode=full\nneeds-build=true\n"
     );
     env.insert("FULL".into(), "false".into());
-    for (shared, targets, expected) in [
-        (json!([]), "", "mode=delta\n"),
-        (json!([]), "x", "mode=delta\nneeds-build=true\n"),
-        (json!(["x"]), "x", "mode=full\nneeds-build=true\n"),
+    for (shared, library, targets, expected) in [
+        (json!([]), json!([]), "", "mode=delta\n"),
+        (json!([]), json!([]), "x", "mode=delta\nneeds-build=true\n"),
+        (json!([]), json!(["OmegaMath"]), "x", "root-auditor=true\nmode=delta\nneeds-build=true\n"),
+        (json!(["x"]), json!(["OmegaMath"]), "x", "mode=full\nneeds-build=true\n"),
     ] {
         fs::write(&env["GITHUB_OUTPUT"], "").unwrap();
         workflow::scope(
             &mut |cmd, _| {
                 let a = args(cmd);
                 assert_eq!(&a[..3], ["audit", "check", "--changed"]);
-                fs::write(&a[5], json!({"shared":shared}).to_string())?;
+                fs::write(&a[5], json!({"shared":shared, "library":library}).to_string())?;
                 fs::write(&a[7], targets)?;
                 Ok(ok(""))
             },
@@ -1393,6 +1394,132 @@ fn cache_env(tmp: &Path) -> Env {
 }
 
 #[test]
+fn a_current_root_planner_skips_the_protected_download() -> Result<()> {
+    let root = tempfile::tempdir()?;
+    let env = vars(&[
+        ("OMEGA_ROOT_NATIVE_PROFILE", "planner"),
+        ("GITHUB_OUTPUT", root.path().join("output").to_str().unwrap()),
+    ]);
+    let binaries = root.path().join(".lake/build/bin");
+    fs::create_dir_all(&binaries)?;
+    fs::write(binaries.join("omegaBackendPlan"), b"from earlier build")?;
+    for (current, expected) in [(true, true), (false, false)] {
+        let mut calls = 0;
+        let result = cache::restore_native(
+            &mut |command, input| {
+                assert!(input.is_empty());
+                assert_eq!(command.get_current_dir(), Some(root.path()));
+                assert_eq!(args(command), ["lake", "--no-cache", "--no-build", "build", "omegaBackendPlan:exe"]);
+                calls += 1;
+                Ok(if current { ok("") } else { failure() })
+            },
+            &env,
+            root.path(),
+        );
+        assert_eq!(result.is_ok(), expected);
+        assert_eq!(calls, 1);
+    }
+    assert_eq!(fs::read_to_string(root.path().join("output"))?, "hit=true\n");
+    Ok(())
+}
+
+#[test]
+fn native_cache_uses_exact_protected_facet_and_only_adopts_verified_replay() {
+    let tool = "/pinned/trureturing-compiler-publication";
+    let module = "OmegaChecks.Audit";
+    let producer = json!({"repository_id":42,"branch":"dev","run_id":1,"attempt":2,"sha":format!("{:040x}", 1)});
+    let receipt = json!({"request":{"files":["artifact-facets.json","outputs.jsonl"]}});
+    for (change, replay, expected) in [
+        ("", true, true),
+        ("", false, false),
+        ("PR", true, false),
+        ("bad digest", true, false),
+        ("stale", true, false),
+        ("extra", true, false),
+        ("wrong platform", true, false),
+    ] {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        let files = ["lakefile.toml", "lake-manifest.json", "lean-toolchain"];
+        for file in files {
+            fs::write(root.join(file), file).unwrap();
+        }
+        let module_key = "4".repeat(64);
+        let graph = json!({"targets":{module:{"key":module_key}}});
+        let key = format!("{:x}", Sha256::digest(serde_json::to_vec(&json!({
+            "facet":"omegaAudit:exe", "module":module_key,
+            "descriptors":files.map(|file| format!("{:x}", Sha256::digest(file))),
+            "platform":["Linux", "X64", "ubuntu24", "20261231.1"],
+        })).unwrap()));
+        let name = format!("omega-root-auditor-v1-{key}");
+        let mut service = Service::default();
+        let mut rows = vec![("receipt.json", b"" as &[u8]), ("payload.tar.gz", b"payload")];
+        let receipt_bytes = serde_json::to_vec(&receipt).unwrap();
+        rows[0].1 = &receipt_bytes;
+        if change == "extra" {
+            rows.push(("../extra", b"x"));
+        }
+        service.batch("dev", &rows, change);
+        service.artifacts[0]["name"] = json!(name);
+        let jobs = &mut service.replies.get_mut("actions/runs/1/attempts/2/jobs?per_page=100").unwrap();
+        let mut job: Value = serde_json::from_slice(jobs).unwrap();
+        job["jobs"][0]["steps"][0]["name"] = json!("Upload the Omega root auditor cache");
+        **jobs = serde_json::to_vec(&job).unwrap();
+        let mut env = cache_env(root);
+        env.extend(vars(&[
+            ("OMEGA_NATIVE_PUBLISHER", tool), ("RUNNER_OS", "Linux"), ("RUNNER_ARCH", "X64"),
+            ("OMEGA_ROOT_NATIVE_PROFILE", "auditor"),
+            ("ImageOS", "ubuntu24"),
+            ("ImageVersion", if change == "wrong platform" { "20261231.2" } else { "20261231.1" }),
+            ("RUNNER_TEMP", root.to_str().unwrap()),
+            ("GITHUB_ENV", root.join("environment").to_str().unwrap()),
+        ]));
+        let (mut downloads, mut checked_bundle) = (0, 0);
+        cache::restore_native(
+            &mut |cmd, stdin| {
+                let a = args(cmd);
+                match a[0].as_str() {
+                    "curl" => {
+                        assert_eq!(stdin, b"Authorization: Bearer test-credential\n");
+                        let path = a.last().unwrap().strip_prefix(&format!("https://api.github.com/repos/{REPO}/")).unwrap();
+                        if path.starts_with("actions/artifacts?name=") {
+                            return Ok(ok(json!({"artifacts":service.artifacts}).to_string()));
+                        }
+                        downloads += usize::from(path.ends_with("/zip"));
+                        Ok(service.replies.get(path).map_or_else(failure, ok))
+                    }
+                    program if program == tool && a[1] == "compiler-source-keys" => {
+                        assert_eq!(a[2], module);
+                        Ok(ok(graph.to_string()))
+                    }
+                    "cp" => {
+                        assert_eq!(&a[1..6], ["-R", "lakefile.toml", "lake-manifest.json", "lean-toolchain", "src"]);
+                        Ok(ok(""))
+                    }
+                    program if program == tool && a[1] == "restore-generated-product" => {
+                        checked_bundle += 1;
+                        assert_eq!(a[4], format!("{:x}", Sha256::digest(&receipt_bytes)));
+                        assert_eq!(serde_json::from_slice::<Value>(&fs::read(&a[2])?)?,
+                                   json!({"source":producer["sha"],"input_sha256":key,"files":receipt["request"]["files"]}));
+                        assert_eq!(fs::read(Path::new(&a[3]).join("payload.tar.gz"))?, b"payload");
+                        assert_eq!(a[6], "--");
+                        assert_eq!(&a[8..11], ["accept-native", "auditor", tool]);
+                        Ok(if replay { ok("") } else { failure() })
+                    }
+                    _ => panic!("unexpected native cache subprocess {a:?}"),
+                }
+            },
+            &env,
+            root,
+        ).unwrap();
+        assert_eq!(root.join("environment").exists(), expected, "{change} {replay}");
+        assert_eq!(root.join("output").exists(), expected, "{change} {replay}");
+        assert_eq!(checked_bundle, usize::from(change.is_empty()), "{change}");
+        assert_eq!(downloads, usize::from(!matches!(change,"PR"|"wrong platform")), "{change}");
+    }
+}
+
+#[test]
 fn only_fresh_records_from_protected_pushes_are_staged() {
     let tmp = tempfile::tempdir().unwrap();
     let dir = tmp.path();
@@ -1438,6 +1565,106 @@ fn only_fresh_records_from_protected_pushes_are_staged() {
     }
     std::os::unix::fs::symlink(dir.join("restored").join(key(1)), produced.join(key(1))).unwrap();
     assert!(cache::prepare(&cache_env(dir)).is_err());
+}
+
+#[test]
+fn comparison_upload_can_carry_a_hosted_sibling_without_another_download() -> Result<()> {
+    let tmp = tempfile::tempdir()?;
+    let producer = json!({"sha":SHA});
+    let receipt = serde_json::to_vec(&json!({"request":{"source":SHA}}))?;
+    let wrong = serde_json::to_vec(&json!({"request":{"source":HEAD}}))?;
+    for (name, sibling, payload, accepted) in [
+        ("verified", &receipt, b"hosted".as_slice(), true),
+        ("wrong source", &wrong, b"hosted".as_slice(), false),
+        ("symlink", &receipt, b"symlink".as_slice(), false),
+    ] {
+        let raw = archive(&producer, &[
+            ("receipt.json", &receipt),
+            ("payload.tar.gz", b"comparison"),
+            ("hosted/receipt.json", sibling),
+            ("hosted/payload.tar.gz", payload),
+        ]);
+        assert!(cache::extract_product_bundle(&raw, &producer, &tmp.path().join("denied"), false).is_err());
+        let path = tmp.path().join(name);
+        let ((_, root), hosted) = cache::extract_product_bundle(&raw, &producer, &path, true)?;
+        assert_eq!(root["request"]["source"], SHA);
+        assert_eq!(fs::read(path.join("payload.tar.gz"))?, b"comparison");
+        assert_eq!(hosted.is_some(), accepted, "{name}");
+        if let Some(hosted) = hosted {
+            assert_eq!(hosted["source"], SHA);
+            assert_eq!(hosted["receipt_sha256"], format!("{:x}", Sha256::digest(&receipt)));
+            assert_eq!(fs::read(path.join("hosted/payload.tar.gz"))?, b"hosted");
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn compiler_product_requires_the_protected_source_and_exact_input_before_handoff() {
+    let module_key = "7".repeat(64);
+    let sha = format!("{:040x}", 1);
+    let producer = json!({"repository_id":42,"branch":"dev","run_id":1,"attempt":2,"sha":sha});
+    let mut service = Service::default();
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path();
+    let mut env = cache_env(root);
+    env.insert("GITHUB_SHA".into(), sha.clone());
+    env.remove("GH_TOKEN");
+    env.insert("OMEGA_COMPILER_PRODUCT_TOKEN".into(), "artifact-credential".into());
+    let bundle = root.join("bundle");
+    fs::create_dir(&bundle).unwrap();
+    let receipt = json!({"request":{"files":["outputs.jsonl"], "source":sha, "input_sha256":module_key}});
+    let receipt_bytes = serde_json::to_vec(&receipt).unwrap();
+    fs::write(bundle.join("receipt.json"), &receipt_bytes).unwrap();
+    fs::write(bundle.join("payload.tar.gz"), b"payload").unwrap();
+    env.insert("GITHUB_REF_PROTECTED".into(), "false".into());
+    cache::prepare_product(&env, "comparison", &module_key, &bundle).unwrap();
+    assert!(!bundle.join("producer.json").exists());
+    env.insert("GITHUB_REF_PROTECTED".into(), "true".into());
+    assert!(cache::prepare_product(&env, "comparison", &"8".repeat(64), &bundle).is_err());
+    assert!(cache::prepare_product(&env, "unknown", &module_key, &bundle).is_err());
+    assert!(!bundle.join("producer.json").exists());
+    cache::prepare_product(&env, "comparison", &module_key, &bundle).unwrap();
+    let name = format!("omega-compiler-comparison-v1-{module_key}");
+    assert_eq!(fs::read_to_string(root.join("output")).unwrap(),
+               format!("name={name}\npath={}\n", bundle.display()));
+    assert_eq!(serde_json::from_slice::<Value>(&fs::read(bundle.join("producer.json")).unwrap()).unwrap(), producer);
+    let wrong_receipt = json!({"request":{"files":["outputs.jsonl"], "source":HEAD, "input_sha256":module_key}});
+    let wrong_bytes = serde_json::to_vec(&wrong_receipt).unwrap();
+    service.batch("dev", &[("receipt.json", &wrong_bytes), ("payload.tar.gz", b"wrong")], "");
+    let second_receipt = json!({"request":{"files":["outputs.jsonl"], "source":format!("{:040x}", 2), "input_sha256":module_key}});
+    let second_bytes = serde_json::to_vec(&second_receipt).unwrap();
+    service.batch("dev", &[("receipt.json", &second_bytes), ("payload.tar.gz", b"right")], "");
+    for (i, artifact) in service.artifacts.iter_mut().enumerate() {
+        artifact["name"] = json!(name);
+        let jobs = service.replies.get_mut(&format!("actions/runs/{}/attempts/2/jobs?per_page=100", i+1)).unwrap();
+        let mut job: Value = serde_json::from_slice(jobs).unwrap();
+        job["jobs"][0]["steps"][0]["name"] = json!("Upload the Omega comparison compiler cache");
+        *jobs = serde_json::to_vec(&job).unwrap();
+    }
+    let intake = root.join("private-intake");
+    fs::create_dir(&intake).unwrap();
+    let mut downloads = 0;
+    cache::fetch_product(
+        &mut |command, stdin| {
+            let a = args(command);
+            assert_eq!(stdin, b"Authorization: Bearer artifact-credential\n");
+            let path = a.last().unwrap().strip_prefix(&format!("https://api.github.com/repos/{REPO}/")).unwrap();
+            if path == format!("actions/artifacts?name={name}&per_page=10") {
+                return Ok(ok(json!({"artifacts":service.artifacts}).to_string()));
+            }
+            downloads += usize::from(path.ends_with("/zip"));
+            Ok(service.replies.get(path).map_or_else(failure, ok))
+        },
+        &env,
+        "comparison",
+        &module_key,
+        &intake,
+    ).unwrap();
+    assert_eq!(downloads, 2);
+    let entries = fs::read_dir(intake).unwrap().collect::<std::io::Result<Vec<_>>>().unwrap();
+    assert_eq!(entries.len(), 1);
+    assert_eq!(fs::read(entries[0].path().join("bundle/payload.tar.gz")).unwrap(), b"right");
 }
 
 #[cfg(test)]

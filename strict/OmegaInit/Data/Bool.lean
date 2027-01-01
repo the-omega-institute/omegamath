@@ -789,6 +789,8 @@ port_proof Bool.and_eq_decide by_constructive_rules keeping_private_names with_p
 port_alternative_proof Bool.beq_comm from OmegaChecks.InitPort.Alternatives.NatBits by_constructive_rules keeping_private_names
 port_proof Bool.cond_decide by_constructive_rules keeping_private_names with_pinned_visibility
 port_proof Bool.cond_eq_if by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof Bool.cond_eq_false_distrib by_finite_cases with_pinned_visibility
+port_proof Bool.cond_eq_true_distrib by_finite_cases with_pinned_visibility
 port_proof Bool.cond_eq_ite_iff by_constructive_rules keeping_private_names with_pinned_visibility
 port_proof Bool.cond_prop by_constructive_rules keeping_private_names with_pinned_visibility
 port_proof Bool.decide_beq_decide by_constructive_rules keeping_private_names with_pinned_visibility
@@ -813,6 +815,7 @@ port_definition Bool.instDecidableExistsOfDecidablePred with_native_code keeping
 port_definition Bool.instLT with_native_code keeping_private_names with_pinned_visibility
 port_definition Bool.instDecidableLt with_native_code keeping_private_names with_pinned_visibility
 port_definition Bool.instLE with_native_code keeping_private_names with_pinned_visibility
+port_proof Bool.instLawfulIdentityBeqTrue by_constructive_rules keeping_private_names with_pinned_visibility
 port_proof Bool.instLawfulIdentityBneFalse by_constructive_rules keeping_private_names with_pinned_visibility
 port_definition Bool.instMax with_native_code keeping_private_names with_pinned_visibility
 port_definition Bool.instMin with_native_code keeping_private_names with_pinned_visibility
@@ -850,6 +853,7 @@ attribute [instance] Omega.Bool.instMax
 attribute [instance] Omega.Bool.instMin
 attribute [instance] Omega.Bool.instCommutativeAnd
 attribute [instance] Omega.Bool.instCommutativeOr
+attribute [instance] Omega.Bool.instLawfulIdentityBeqTrue
 attribute [instance] Omega.Bool.instLawfulIdentityBneFalse
 attribute [instance] Omega.Bool.instAssociativeBne
 
@@ -870,6 +874,7 @@ port_defeq_tags
 
 namespace Bool
 export _root_.Omega.Bool (and' and_eq_decide beq_comm cond_decide cond_eq_if cond_eq_ite_iff)
+export _root_.Omega.Bool (cond_eq_false_distrib cond_eq_true_distrib instLawfulIdentityBeqTrue)
 export _root_.Omega.Bool (cond_prop decide_beq_decide decide_coe decide_false_eq decide_iff_dist decide_true_eq)
 export _root_.Omega.Bool (default_bool if_false_left if_false_right if_true_left if_true_right instAssociativeBne)
 export _root_.Omega.Bool (instCommutativeAnd instCommutativeOr instDecidableExistsOfDecidablePred instDecidableLt instLE instLT)

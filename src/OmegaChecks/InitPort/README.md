@@ -49,6 +49,35 @@ The generator publishes the output directory only after the checks succeed.
 
 Use the isolated artifact for kernel type checking, proofs and definitional reduction. The generator copies field order, parent structures and projection metadata for ported structures and registers existing type class instances. An ordinary import supports product construction with `{ fst := a, snd := b }` and field updates with `{ p with snd := b }`. Declaration coverage counts kernel interfaces. Native executables, syntax extensions and the full behavior of instance search still need separate verification.
 
+### Reuse a scoped Lean consumer view
+
+In a clean checkout, the existing `build` command can stage a default-seed
+product for one ordered list of explicit roots. Use the pinned
+`trureturing-compiler-publication` from lean-build-cache.
+
+```sh
+mise exec -- cargo run --locked --manifest-path tools/initport/Cargo.toml -- \
+  build .lake/init-port Init.Prelude --cache-publisher "$PUBLISHER" \
+  --stage-generated .lake/init-port-bundle
+mise exec -- cargo run --locked --manifest-path tools/initport/Cargo.toml -- \
+  restore-generated .lake/restored-port Init.Prelude --publisher "$PUBLISHER" \
+  --bundle .lake/init-port-bundle --trusted-receipt-sha256 "$RECEIPT_SHA256"
+```
+
+The writer prints the receipt digest after validation. Obtain that digest from
+the approved producer's independent publication record. Prepare the current
+strict `OmegaInit` seed as in the first example before restoring. Specify the
+same root order, exclusions and isolated-only setting. The reader recomputes
+the key from the registered source inputs, options, Lean and actual seed bytes, verifies the
+exact library and replays its isolated and Hosted consumers before publication.
+Use `--producer-source` with the full commit from the same authorized
+publication record when reusing an exact product across revisions.
+The restored view contains the Lean interfaces and the inventory needed to
+consume them. The `--native-replay` mode selects a separate compiler ABI
+and input key. It retains the native objects and runs the real link and
+execution consumer before publishing the view. Use the full Build and
+Report operations for fresh reports.
+
 ## Native runtime interfaces
 
 ### Tasks, dynamic values and promises
