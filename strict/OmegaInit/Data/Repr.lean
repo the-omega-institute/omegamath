@@ -78,6 +78,10 @@ port_private_declaration Nat.reprArray by_constructive_rules keeping_private_nam
 port_definition Nat.reprFast with_native_code keeping_private_names with_pinned_visibility
 port_definition Nat.subDigitChar with_native_code keeping_private_names with_pinned_visibility
 port_definition Nat.superDigitChar with_native_code keeping_private_names with_pinned_visibility
+port_private_declaration Nat.toSuperDigitsAux.match_1 keeping_private_names
+port_partial_definition Nat.toSuperDigitsAux
+port_definition Nat.toSuperDigits with_native_code keeping_private_names with_pinned_visibility
+port_definition Nat.toSuperscriptString with_native_code keeping_private_names with_pinned_visibility
 port_definition Repr.ctorIdx with_native_code keeping_private_names with_pinned_visibility
 port_definition Repr.noConfusionType with_native_code keeping_private_names with_pinned_visibility
 port_definition Repr.noConfusion with_native_code keeping_private_names with_pinned_visibility
@@ -192,7 +196,7 @@ export _root_.Omega.Decidable (repr)
 end Decidable
 
 namespace Nat
-export _root_.Omega.Nat (reprFast subDigitChar superDigitChar)
+export _root_.Omega.Nat (reprFast subDigitChar superDigitChar toSuperDigits toSuperDigitsAux toSuperscriptString)
 end Nat
 
 attribute [instance] Omega.instReprSourceInfo
