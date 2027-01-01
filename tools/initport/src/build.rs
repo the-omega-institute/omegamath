@@ -254,8 +254,26 @@ pub(crate) fn graph(product: &Path) -> Result<Graph> {
         serde_json::from_value(read_json(&product.join("modules.json"))?)?;
     Ok(rows.into_iter().collect())
 }
+
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary 583aec1f916648d0beeff55cbf93c4f73a1a480ef4f3cdffdca40ca1c62b92cf Drive Lake, compare emitted rejections and archive kernel audit output
+// verus-boundary c117dfd29dd990de10c80fa1552d30ea29c092412237f9c2c3e888ae7d0140fd Reports the measured duration and actual result of the existing InitPort operation.
+fn measure<T>(phase: &str, operation: impl FnOnce() -> Result<T>) -> Result<T> {
+    use std::io::{self, Write};
+
+    let _ = writeln!(io::stderr(), "InitPort {phase} started");
+    let start = std::time::Instant::now();
+    let result = operation();
+    let status = if result.is_ok() { "completed" } else { "failed" };
+    let _ = writeln!(
+        io::stderr(),
+        "InitPort {phase} {status} in {:.2}s",
+        start.elapsed().as_secs_f64()
+    );
+    result
+}
+
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary 56d2c2e50292e8b72d25ff245094586439ebc611801e332fdd7310bba8e238ad Drive Lake, compare emitted rejections and archive kernel audit output
 pub fn generate(
     stage: &Path,
     product: &Path,
@@ -293,10 +311,9 @@ pub fn generate(
         call.command.envs(&env);
         call
     };
-    helper(false, "Kernel")
-        .arg("--prepare-quot")
-        .arg(&seed)
-        .run()?;
+    measure("quotient seed preparation", || {
+        helper(false, "Kernel").arg("--prepare-quot").arg(&seed).run()
+    })?;
     let order = stage.join("candidate-order.json");
     let edges = stage.join("candidate-edges.jsonl");
     let distribute = || -> Result<Graph> {
@@ -304,25 +321,24 @@ pub fn generate(
         if order.is_file() {
             modules.arg("--order").arg(&order);
         }
-        modules
-            .arg(&transfer)
-            .arg(&seed)
-            .arg(&artifact)
-            .args(roots)
-            .run()?;
+        measure("module distribution", || {
+            modules.arg(&transfer).arg(&seed).arg(&artifact).args(roots).run()
+        })?;
         graph(product)
     };
     loop {
         let exclusions = stage.join("exclusions.json");
         write_json(&exclusions, json!(omitted.iter().collect::<Vec<_>>()))?;
-        helper(false, "Kernel")
-            .arg(&seed)
-            .arg(&transfer)
-            .arg(product.join("inventory.jsonl"))
-            .arg(exclusions)
-            .args(roots)
-            .env("LEAN_ABORT_ON_PANIC", "1")
-            .run()?;
+        measure("kernel translation", || {
+            helper(false, "Kernel")
+                .arg(&seed)
+                .arg(&transfer)
+                .arg(product.join("inventory.jsonl"))
+                .arg(exclusions)
+                .args(roots)
+                .env("LEAN_ABORT_ON_PANIC", "1")
+                .run()
+        })?;
         let mut modules = distribute()?;
         if !order.is_file() && layers(&modules).is_err() {
             write_json(&order, json!(cyclic_declarations(&edges)?.1))?;
@@ -332,13 +348,15 @@ pub fn generate(
             cyclic_declarations(&edges)?.0
         } else {
             let results = stage.join("selection.jsonl");
-            run_reference("Select")
-                .arg(&artifact)
-                .arg(&seed)
-                .arg(&transfer)
-                .arg(&results)
-                .args(modules.keys())
-                .run()?;
+            measure("interface selection", || {
+                run_reference("Select")
+                    .arg(&artifact)
+                    .arg(&seed)
+                    .arg(&transfer)
+                    .arg(&results)
+                    .args(modules.keys())
+                    .run()
+            })?;
             let selected = pairs(&results)?;
             if selected.is_empty() {
                 break;
@@ -362,22 +380,23 @@ pub fn generate(
         }
         rejected.flush()?;
     }
-    run_reference("DuplicateSites").arg(product).run()?;
+    measure("duplicate theorem verification", || {
+        run_reference("DuplicateSites").arg(product).run()
+    })?;
     let graph = graph(product)?;
     let ordered = layers(&graph)?.into_iter().flatten().collect::<Vec<_>>();
-    helper(false, "ExportAxioms")
-        .arg(&artifact)
-        .args(graph.keys())
-        .run()?;
+    measure("axiom dependency verification", || {
+        helper(false, "ExportAxioms").arg(&artifact).args(graph.keys()).run()
+    })?;
     let inv = inventory(product)?;
-    native::compile(stage, product, &graph, &ordered, &inv)?;
+    measure("native build and probes", || {
+        native::compile(stage, product, &graph, &ordered, &inv)
+    })?;
     let mut audit = cmd!(".lake/build/bin/omegaAudit", "--exact-roots", &artifact);
     audit.command.envs(env);
-    audit
-        .args(graph.keys())
-        .arg("--")
-        .args(ordered)
-        .log(&product.join("audit.txt"))?;
+    measure("independent kernel replay", || {
+        audit.args(graph.keys()).arg("--").args(ordered).log(&product.join("audit.txt"))
+    })?;
     let count = |status: &str| inv.values().filter(|(s, _)| s == status).count();
     println!(
         "{} translated declarations; {} source seed declarations",
