@@ -46,6 +46,8 @@ pub(crate) struct Cli {
 enum Mode {
     #[command(hide = true)]
     PrintEnv0,
+    #[command(hide = true)]
+    StrictCacheReplay { request: PathBuf, stage: PathBuf },
     /// Execute verification or resolve its affected targets.
     Check(Check),
     /// Compile consumers against the strict or pinned reference foundations.
@@ -64,6 +66,30 @@ enum Mode {
         #[arg(allow_hyphen_values = true, trailing_var_arg = true)]
         args: Vec<String>,
     },
+    /// Stage or restore explicit compiler facets for the pinned comparison profile.
+    ComparisonCache {
+        operation: CacheFacetOperation,
+        #[arg(long)]
+        publisher: PathBuf,
+        #[arg(long)]
+        scratch: Option<PathBuf>,
+        #[arg(long)]
+        bundle: Option<PathBuf>,
+        #[arg(long)]
+        key: Option<String>,
+        #[arg(required = true)]
+        facets: Vec<String>,
+    },
+    /// Accept a verified comparison artifact inside an isolated generated-product replay.
+    #[command(hide = true)]
+    AcceptComparisonCache {
+        publisher: PathBuf,
+        config: PathBuf,
+        scratch: PathBuf,
+        #[arg(long, required = true, action = clap::ArgAction::Append)]
+        facet: Vec<String>,
+        bundle: PathBuf,
+    },
     /// Read or record the exact audit result requested by the Lean driver.
     Cache {
         operation: Operation,
@@ -76,6 +102,14 @@ enum Mode {
 enum Operation {
     Lookup,
     Store,
+}
+
+#[cfg(not(verus_keep_ghost))]
+#[derive(ValueEnum, Clone, Copy)]
+enum CacheFacetOperation {
+    Request,
+    Stage,
+    Restore,
 }
 
 #[cfg(not(verus_keep_ghost))]
@@ -98,10 +132,11 @@ struct Check {
 }
 
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary edccc88f2207b64e4494f7cb4bdcea8f6b8059d0caec78ddc906fc3b4a0d6a9c Parse CLI and process environment and dispatch the selected filesystem or Lake operation.
+// verus-boundary 5005afd6449b33651520fedbcb8d4ab59e57154d0768444b8dc9aff23ab670ab Parse CLI inputs and route to the selected audit, filesystem or Lake operation.
 pub fn entry() -> Result<u8> {
     match Cli::parse().mode {
         Mode::PrintEnv0 => print_env0()?,
+        Mode::StrictCacheReplay { request, stage } => strict_cache::replay(&request, &stage)?,
         Mode::Check(args) => check(args)?,
         Mode::Portable {
             regenerate_facades,
@@ -121,6 +156,24 @@ pub fn entry() -> Result<u8> {
             }
         }
         Mode::StrictLake { args } => lake::strict_lake(args)?,
+        Mode::ComparisonCache { operation, publisher, scratch, bundle, key, facets } => {
+            let mode = match operation {
+                CacheFacetOperation::Request => {
+                    ensure!(scratch.is_none() && bundle.is_none() && key.is_none(), "unexpected comparison request option");
+                    println!("{}", lake::comparison_request(&publisher, &facets)?);
+                    return Ok(0);
+                }
+                CacheFacetOperation::Stage => "stage",
+                CacheFacetOperation::Restore => "restore",
+            };
+            lake::comparison_cache(mode, &publisher,
+                scratch.as_deref().context("missing comparison scratch path")?,
+                bundle.as_deref().context("missing comparison bundle path")?,
+                &facets,
+                key.as_deref().context("missing comparison cache key")?)?;
+        }
+        Mode::AcceptComparisonCache { publisher, config, scratch, facet, bundle } =>
+            lake::comparison_facets("restore", &publisher, &config, &scratch, &bundle, &facet)?,
         Mode::Cache {
             operation,
             manifest,
@@ -140,7 +193,7 @@ pub fn entry() -> Result<u8> {
 }
 
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary e7446c77bfd0f06f5b6ef65976d4b0384a5bad6bfa3a85553f7a63c88d854369 Read CI inputs and publish scope, cache roots and Actions outputs or run affected Lake builds.
+// verus-boundary 0c8b770e52e894e9c156f9c30588596bc4dc1168e25b5fd97a4da58961e4f7a1 Read CI inputs and publish scope, cache roots and Actions outputs or run affected Lake builds.
 fn check(args: Check) -> Result<()> {
     if let Some(file) = args.write_scope {
         let scope = scope::discover(&args.changed.unwrap())?;
@@ -195,7 +248,7 @@ fn check(args: Check) -> Result<()> {
             scope.library.join(" ")
         );
         if !scope.library.is_empty() {
-            run(&argv!["lake", "build", "omegaAudit"], None)?;
+            root_native("omegaAudit")?;
             ContextData::load()?.library(&scope.library)?;
         }
         if scope.importer_affected() {
@@ -215,6 +268,19 @@ fn check(args: Check) -> Result<()> {
 }
 
 #[cfg(not(verus_keep_ghost))]
+// verus-boundary 320c7259549336ac7b30f4e85edefcf53ac271aa0f159ac58e216934037e7225 Runs the registered root native target with a private cache already accepted by the CI reader.
+fn root_native(target: &str) -> Result<()> {
+    let cache = std::env::var("OMEGA_ROOT_NATIVE_CACHE").ok().map(|dir| {
+        let mut env = process::clean();
+        env.insert("LAKE_CACHE_DIR".into(), dir);
+        env.insert("LAKE_ARTIFACT_CACHE".into(), "true".into());
+        env.insert("LAKE_RESTORE_ARTIFACTS".into(), "true".into());
+        env
+    });
+    run(&argv!["lake", "build", target], cache.as_ref())
+}
+
+#[cfg(not(verus_keep_ghost))]
 pub struct ContextData {
     pub env: Environment,
     pub graph: Graph,
@@ -228,7 +294,7 @@ impl ContextData {
         Ok(Self { env, graph })
     }
 
-    // verus-boundary 5ed43e704df8eff82c0e2f7b03af93bbc43351d7564d094c0e4be150cbc7973a Build strict and official targets and invoke omegaAudit on the observed closure.
+    // verus-boundary db5436a96ac3f948a5c29b5b6d21b15ee14c71308daecea7747a496a6bd870a0 Build strict and official targets and invoke omegaAudit on the observed closure.
     pub fn library(&self, names: &[String]) -> Result<()> {
         let g = &self.graph;
         for n in names {
@@ -259,7 +325,7 @@ impl ContextData {
                 .filter(|d| root(d) == "OmegaInit")
                 .map(|d| d[5..].to_owned())
                 .collect();
-            probes::generate(&port, roots)?;
+            probes::generate_scoped(&port, roots)?;
             for (name, hosted) in generated {
                 let view = port.join(if hosted { "hosted" } else { "lib" });
                 for dep in g[&name].iter().filter(|d| root(d) == "OmegaInit") {
@@ -406,7 +472,7 @@ fn product() -> Result<()> {
 }
 
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary 98ea093d8aa21eaa48f67b00c9c105e7b8b6519b9ff726f844c4ca443d4c097d Run the backend probes and compare both Lake manifests before and after compilation.
+// verus-boundary b518e0c1598912fa31c632a40f0984bba09ca12a398b75ac48f99aee24a4989e Run the backend probes and compare both Lake manifests before and after compilation.
 fn full(incremental: bool) -> Result<()> {
     let initial = ["lake-manifest.json", "checks/mathlib/lake-manifest.json"]
         .map(|p| Ok((p, bytes(path(p))?)))
@@ -414,7 +480,7 @@ fn full(incremental: bool) -> Result<()> {
         .collect::<Result<Vec<_>>>()?;
     let ctx = ContextData::load()?;
     let fixture = path("checks/mathlib/fixtures/backend-plan");
-    run(&argv!["lake", "build", "omegaBackendPlan"], None)?;
+    root_native("omegaBackendPlan")?;
     let mut env = environment(&argv!["lake"])?;
     let temp = tempfile::tempdir()?;
     run(

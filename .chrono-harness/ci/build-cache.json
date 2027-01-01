@@ -379,6 +379,11 @@
       "path": "tools/audit/src/scope.rs",
       "presence": "present"
     },
+    "source.tools.audit.src.strict_cache.rs": {
+      "kind": "file",
+      "path": "tools/audit/src/strict_cache.rs",
+      "presence": "present"
+    },
     "source.tools.audit.src.tests.rs": {
       "kind": "file",
       "path": "tools/audit/src/tests.rs",
@@ -392,6 +397,11 @@
     "source.tools.initport.src.build.rs": {
       "kind": "file",
       "path": "tools/initport/src/build.rs",
+      "presence": "present"
+    },
+    "source.tools.initport.src.cache.rs": {
+      "kind": "file",
+      "path": "tools/initport/src/cache.rs",
       "presence": "present"
     },
     "source.tools.initport.src.command.rs": {
@@ -724,6 +734,7 @@
         "source.tools.audit.src.probes.rs",
         "source.tools.audit.src.process.rs",
         "source.tools.audit.src.scope.rs",
+        "source.tools.audit.src.strict_cache.rs",
         "source.tools.audit.src.tests.rs"
       ],
       "restore": "compatible",
@@ -783,8 +794,10 @@
         "source.tools.audit.src.probes.rs",
         "source.tools.audit.src.process.rs",
         "source.tools.audit.src.scope.rs",
+        "source.tools.audit.src.strict_cache.rs",
         "source.tools.initport.src.Consumer.lean",
         "source.tools.initport.src.build.rs",
+        "source.tools.initport.src.cache.rs",
         "source.tools.initport.src.command.rs",
         "source.tools.initport.src.consumers.rs",
         "source.tools.initport.src.coverage.rs",

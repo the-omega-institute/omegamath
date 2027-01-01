@@ -31,6 +31,7 @@ mod policy;
 mod portable;
 mod probes;
 mod scope;
+mod strict_cache;
 #[cfg(not(verus_keep_ghost))]
 pub use check::entry;
 #[cfg(not(verus_keep_ghost))]

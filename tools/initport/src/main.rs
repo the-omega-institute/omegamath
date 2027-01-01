@@ -18,6 +18,7 @@ mod command;
 #[cfg(not(verus_keep_ghost))]
 use command::{Call, helper, lake};
 mod build;
+mod cache;
 mod consumers;
 mod coverage;
 mod native;
@@ -97,6 +98,55 @@ enum Operation {
         require_complete: bool,
         #[arg(short = 'j', default_value = "4")]
         jobs: std::num::NonZeroUsize,
+        /// Stage the verified scoped Lean view with this lean-build-cache publisher.
+        #[arg(long, requires = "stage_generated")]
+        cache_publisher: Option<PathBuf>,
+        /// Write an exact compiled view for later restoration by a trusted reader.
+        #[arg(long, requires = "cache_publisher", conflicts_with_all = ["seed", "require_complete"])]
+        stage_generated: Option<PathBuf>,
+        /// Include the native objects and verify them with the registered native consumer.
+        #[arg(long, requires = "stage_generated")]
+        native_replay: bool,
+    },
+    /// Restore a verified scoped Lean consumer view using the prepared strict seed.
+    RestoreGenerated {
+        output: PathBuf,
+        #[arg(required = true)]
+        modules: Vec<String>,
+        #[arg(long)]
+        publisher: PathBuf,
+        #[arg(long)]
+        bundle: PathBuf,
+        #[arg(long)]
+        trusted_receipt_sha256: String,
+        /// Source of the authorized producer supplied by the publication reader.
+        #[arg(long)]
+        producer_source: Option<String>,
+        #[arg(long)]
+        native_replay: bool,
+        #[arg(long)]
+        isolated_only: bool,
+        #[arg(long)]
+        exclude: Vec<String>,
+    },
+    #[command(hide = true)]
+    GeneratedRequest {
+        #[arg(required = true)]
+        modules: Vec<String>,
+        #[arg(long)]
+        native_replay: bool,
+    },
+    #[command(hide = true)]
+    ValidateGenerated {
+        #[arg(long = "root", required = true)]
+        modules: Vec<String>,
+        #[arg(long)]
+        isolated_only: bool,
+        #[arg(long)]
+        exclude: Vec<String>,
+        #[arg(long)]
+        native_replay: bool,
+        product: PathBuf,
     },
     /// Regenerate the inventory and public type evidence of a generated product.
     Report {
@@ -114,8 +164,8 @@ enum Operation {
 }
 
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary 63e7ad19dba307f85a82a6dc652e8c8efe7323b896dc49a6730319289118c06b Create private staging directories and publish checked output by filesystem rename
-fn staged(output: &Path, generate: impl FnOnce(&Path, &Path) -> Result<()>) -> Result<()> {
+// verus-boundary 8ee40c039c74684086f994d2f6a8baf27d0e588d9650189039a8ede5f80cd29f Create private staging directories and publish checked output by filesystem rename
+fn staged<T>(output: &Path, generate: impl FnOnce(&Path, &Path) -> Result<T>) -> Result<T> {
     let target = std::path::absolute(output)?;
     ensure!(
         !target.try_exists()?,
@@ -127,20 +177,42 @@ fn staged(output: &Path, generate: impl FnOnce(&Path, &Path) -> Result<()>) -> R
     let temp = Builder::new().prefix(".init-port-").tempdir_in(parent)?;
     let product = temp.path().join("product");
     fs::create_dir(&product)?;
-    generate(temp.path(), &product)?;
+    let result = generate(temp.path(), &product)?;
     ensure!(
         !target.try_exists()?,
         "output directory appeared during generation"
     );
     fs::rename(&product, &target)?;
-    Ok(())
+    Ok(result)
 }
 
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary d97562401b47d0a42fca3ee3de31679264a85b31dca0e6b16e11595cd1f481e3 Parse command-line options, validate filesystem inputs and coordinate publication
+// verus-boundary bce883f6cba75240105b24590faff56915919755205f37aa7ea0e16d39a79239 Select the registered strict Lake configuration and request its foundation library.
+fn strict_seed() -> Result<Call> {
+    let mut build = lake(true);
+    build.arg("-f").arg(omega_audit::isolated()?).args(["build", "OmegaInit"]);
+    Ok(build)
+}
+
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary fc98eff16c009d6a0074ff59ac51adee8c25115d9b7042ba2c17eb963e29686d Parse command-line options, validate filesystem inputs and coordinate publication
 fn main() -> Result<()> {
     match Cli::parse().operation {
         Operation::PrintEnv0 => omega_audit::print_env0(),
+        Operation::GeneratedRequest { modules, native_replay } => cache::request(&cache::Scope {
+            roots: &modules, exclude: &[], isolated: false, native_replay,
+        }),
+        Operation::RestoreGenerated {
+            output, modules, publisher, bundle, trusted_receipt_sha256, producer_source, isolated_only, exclude,
+            native_replay,
+        } => cache::restore(
+            &publisher, &bundle, &trusted_receipt_sha256, producer_source.as_deref(), &output,
+            &cache::Scope { roots: &modules, exclude: &exclude, isolated: isolated_only, native_replay },
+        ),
+        Operation::ValidateGenerated { modules, isolated_only, exclude, native_replay, product } =>
+            cache::validate(&product, &cache::Scope {
+                roots: &modules, exclude: &exclude, isolated: isolated_only, native_replay,
+            }),
         Operation::Report {
             product,
             require_complete,
@@ -167,6 +239,9 @@ fn main() -> Result<()> {
             exclude,
             require_complete,
             jobs,
+            cache_publisher,
+            stage_generated,
+            native_replay,
         } => {
             let full = modules.is_empty();
             ensure!(
@@ -179,13 +254,13 @@ fn main() -> Result<()> {
                     .all(|n| n == "Init" || n.starts_with("Init.")),
                 "module roots must belong to Init"
             );
-            staged(&output, |stage, product| {
+            let requested_cache = cache_publisher.as_deref().zip(stage_generated.as_deref());
+            if requested_cache.is_some() {
+                (cache::Scope { roots: &modules, exclude: &exclude, isolated: isolated_only, native_replay }).check()?;
+            }
+            let identity = staged(&output, |stage, product| {
                 if seed.is_none() {
-                    lake(true)
-                        .arg("-f")
-                        .arg(omega_audit::isolated()?)
-                        .args(["build", "OmegaInit"])
-                        .run()?;
+                    strict_seed()?.run()?;
                 }
                 let installed = seed.as_deref().unwrap_or(Path::new(DEFAULT_SEED));
                 ensure!(
@@ -199,6 +274,12 @@ fn main() -> Result<()> {
                     seed.is_none().then(|| Path::new("strict")),
                     Path::new(DEFAULT_SEED),
                 )?;
+                let identity = requested_cache.and_then(|_| {
+                    cache::identity(
+                        &cache::Scope { roots: &modules, exclude: &exclude, isolated: isolated_only, native_replay },
+                        stage,
+                    ).map_err(|error| eprintln!("InitPort cache identity unavailable: {error:#}")).ok()
+                });
                 let roots = if full { build::all_modules()? } else { modules };
                 let exclude_empty = exclude.is_empty();
                 build::generate(stage, product, &roots, exclude)?;
@@ -208,42 +289,32 @@ fn main() -> Result<()> {
                     build::downstream(product, product, jobs.get(), "omegamath-audit.txt")?;
                     reported = true;
                 }
-                let mut hosted = false;
-                let inventory = build::inventory(product)?;
-                build::clients(
+                let hosted = build::check_views(
                     stage,
-                    &product.join("lib"),
-                    &here("consumers"),
-                    &inventory,
-                    false,
+                    product,
+                    &if full { "OmegaMath".to_string() } else { format!("Omega{}", roots[0]) },
+                    isolated_only,
+                    exclude_empty,
                     seed.is_none(),
                 )?;
-                if !isolated_only {
-                    build::hosted(
-                        product,
-                        if full {
-                            "OmegaMath".to_string()
-                        } else {
-                            format!("Omega{}", roots[0])
-                        },
-                        exclude_empty,
-                    )?;
-                    build::clients(
-                        stage,
-                        &product.join("hosted"),
-                        &here("consumers"),
-                        &inventory,
-                        true,
-                        seed.is_none(),
-                    )?;
-                    hosted = true;
-                }
                 ensure!(
                     publish(full, reported, isolated_only, hosted),
                     "incomplete product"
                 );
-                Ok(())
-            })
+                Ok(identity)
+            })?;
+            if let Some(((publisher, bundle), identity)) = requested_cache.zip(identity) {
+                let publish_bundle = || -> Result<()> {
+                    let output = std::path::absolute(&output)?;
+                    let parent = output.parent().context("missing generated output parent")?;
+                    let scratch = Builder::new().prefix(".init-cache-copy-").tempdir_in(parent)?;
+                    cache::stage(publisher, bundle, scratch.path(), &output, &identity)
+                };
+                if let Err(error) = publish_bundle() {
+                    eprintln!("InitPort product built; cache stage unavailable: {error:#}");
+                }
+            }
+            Ok(())
         }
     }
 }
