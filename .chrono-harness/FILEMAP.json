@@ -24380,6 +24380,22 @@
       }
     },
     {
+      "path": "src/OmegaMath/Arithmetic/Euclidean/RationalSquare.lean",
+      "owner": "omega",
+      "surface": "product",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "test-execution",
+          "to": "test:omega-audit"
+        }
+      ],
+      "verification": {
+        "role": "data",
+        "roots": []
+      }
+    },
+    {
       "path": "src/OmegaMath/Arithmetic/Euclidean/Reduced.lean",
       "owner": "omega",
       "surface": "product",
@@ -24844,7 +24860,39 @@
       }
     },
     {
+      "path": "src/OmegaMath/Arithmetic/RatioInterval/Ball.lean",
+      "owner": "omega",
+      "surface": "product",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "test-execution",
+          "to": "test:omega-audit"
+        }
+      ],
+      "verification": {
+        "role": "data",
+        "roots": []
+      }
+    },
+    {
       "path": "src/OmegaMath/Arithmetic/RatioInterval/Basic.lean",
+      "owner": "omega",
+      "surface": "product",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "test-execution",
+          "to": "test:omega-audit"
+        }
+      ],
+      "verification": {
+        "role": "data",
+        "roots": []
+      }
+    },
+    {
+      "path": "src/OmegaMath/Arithmetic/RatioInterval/Common.lean",
       "owner": "omega",
       "surface": "product",
       "cost": "unmeasured",
@@ -25101,6 +25149,22 @@
     },
     {
       "path": "src/OmegaMath/Arithmetic/RatioInterval/Sequence/Convergent.lean",
+      "owner": "omega",
+      "surface": "product",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "test-execution",
+          "to": "test:omega-audit"
+        }
+      ],
+      "verification": {
+        "role": "data",
+        "roots": []
+      }
+    },
+    {
+      "path": "src/OmegaMath/Arithmetic/RatioInterval/Sequence/Diagonal.lean",
       "owner": "omega",
       "surface": "product",
       "cost": "unmeasured",
@@ -25980,6 +26044,214 @@
       }
     },
     {
+      "path": "src/OmegaMath/Calculus/Functions/Derivative.lean",
+      "owner": "omega",
+      "surface": "product",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "test-execution",
+          "to": "test:omega-audit"
+        }
+      ],
+      "verification": {
+        "role": "data",
+        "roots": []
+      }
+    },
+    {
+      "path": "src/OmegaMath/Calculus/Functions/Exponential/Addition.lean",
+      "owner": "omega",
+      "surface": "product",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "test-execution",
+          "to": "test:omega-audit"
+        }
+      ],
+      "verification": {
+        "role": "data",
+        "roots": []
+      }
+    },
+    {
+      "path": "src/OmegaMath/Calculus/Functions/Exponential/Basic.lean",
+      "owner": "omega",
+      "surface": "product",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "test-execution",
+          "to": "test:omega-audit"
+        }
+      ],
+      "verification": {
+        "role": "data",
+        "roots": []
+      }
+    },
+    {
+      "path": "src/OmegaMath/Calculus/Functions/Exponential/Properties.lean",
+      "owner": "omega",
+      "surface": "product",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "test-execution",
+          "to": "test:omega-audit"
+        }
+      ],
+      "verification": {
+        "role": "data",
+        "roots": []
+      }
+    },
+    {
+      "path": "src/OmegaMath/Calculus/Functions/Exponential/Series.lean",
+      "owner": "omega",
+      "surface": "product",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "test-execution",
+          "to": "test:omega-audit"
+        }
+      ],
+      "verification": {
+        "role": "data",
+        "roots": []
+      }
+    },
+    {
+      "path": "src/OmegaMath/Calculus/Functions/Exponential/Trigonometric.lean",
+      "owner": "omega",
+      "surface": "product",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "test-execution",
+          "to": "test:omega-audit"
+        }
+      ],
+      "verification": {
+        "role": "data",
+        "roots": []
+      }
+    },
+    {
+      "path": "src/OmegaMath/Calculus/Functions/IntervalArguments.lean",
+      "owner": "omega",
+      "surface": "product",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "test-execution",
+          "to": "test:omega-audit"
+        }
+      ],
+      "verification": {
+        "role": "data",
+        "roots": []
+      }
+    },
+    {
+      "path": "src/OmegaMath/Calculus/Functions/PowerSeries.lean",
+      "owner": "omega",
+      "surface": "product",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "test-execution",
+          "to": "test:omega-audit"
+        }
+      ],
+      "verification": {
+        "role": "data",
+        "roots": []
+      }
+    },
+    {
+      "path": "src/OmegaMath/Calculus/Functions/PrimitiveRules.lean",
+      "owner": "omega",
+      "surface": "product",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "test-execution",
+          "to": "test:omega-audit"
+        }
+      ],
+      "verification": {
+        "role": "data",
+        "roots": []
+      }
+    },
+    {
+      "path": "src/OmegaMath/Calculus/Functions/SquareRoot.lean",
+      "owner": "omega",
+      "surface": "product",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "test-execution",
+          "to": "test:omega-audit"
+        }
+      ],
+      "verification": {
+        "role": "data",
+        "roots": []
+      }
+    },
+    {
+      "path": "src/OmegaMath/Calculus/Functions/SquareRootExtension.lean",
+      "owner": "omega",
+      "surface": "product",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "test-execution",
+          "to": "test:omega-audit"
+        }
+      ],
+      "verification": {
+        "role": "data",
+        "roots": []
+      }
+    },
+    {
+      "path": "src/OmegaMath/Calculus/Functions/SquareRootIntegral.lean",
+      "owner": "omega",
+      "surface": "product",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "test-execution",
+          "to": "test:omega-audit"
+        }
+      ],
+      "verification": {
+        "role": "data",
+        "roots": []
+      }
+    },
+    {
+      "path": "src/OmegaMath/Calculus/Functions/UniformLimit.lean",
+      "owner": "omega",
+      "surface": "product",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "test-execution",
+          "to": "test:omega-audit"
+        }
+      ],
+      "verification": {
+        "role": "data",
+        "roots": []
+      }
+    },
+    {
       "path": "src/OmegaMath/Calculus/Integral/Additive.lean",
       "owner": "omega",
       "surface": "product",
@@ -26125,6 +26397,198 @@
     },
     {
       "path": "src/OmegaMath/Calculus/Integral/Reciprocal.lean",
+      "owner": "omega",
+      "surface": "product",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "test-execution",
+          "to": "test:omega-audit"
+        }
+      ],
+      "verification": {
+        "role": "data",
+        "roots": []
+      }
+    },
+    {
+      "path": "src/OmegaMath/Calculus/Integral/Stream/Between.lean",
+      "owner": "omega",
+      "surface": "product",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "test-execution",
+          "to": "test:omega-audit"
+        }
+      ],
+      "verification": {
+        "role": "data",
+        "roots": []
+      }
+    },
+    {
+      "path": "src/OmegaMath/Calculus/Integral/Stream/BetweenLinear.lean",
+      "owner": "omega",
+      "surface": "product",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "test-execution",
+          "to": "test:omega-audit"
+        }
+      ],
+      "verification": {
+        "role": "data",
+        "roots": []
+      }
+    },
+    {
+      "path": "src/OmegaMath/Calculus/Integral/Stream/Clamp.lean",
+      "owner": "omega",
+      "surface": "product",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "test-execution",
+          "to": "test:omega-audit"
+        }
+      ],
+      "verification": {
+        "role": "data",
+        "roots": []
+      }
+    },
+    {
+      "path": "src/OmegaMath/Calculus/Integral/Stream/Enclosure.lean",
+      "owner": "omega",
+      "surface": "product",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "test-execution",
+          "to": "test:omega-audit"
+        }
+      ],
+      "verification": {
+        "role": "data",
+        "roots": []
+      }
+    },
+    {
+      "path": "src/OmegaMath/Calculus/Integral/Stream/Extension.lean",
+      "owner": "omega",
+      "surface": "product",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "test-execution",
+          "to": "test:omega-audit"
+        }
+      ],
+      "verification": {
+        "role": "data",
+        "roots": []
+      }
+    },
+    {
+      "path": "src/OmegaMath/Calculus/Integral/Stream/Indefinite.lean",
+      "owner": "omega",
+      "surface": "product",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "test-execution",
+          "to": "test:omega-audit"
+        }
+      ],
+      "verification": {
+        "role": "data",
+        "roots": []
+      }
+    },
+    {
+      "path": "src/OmegaMath/Calculus/Integral/Stream/Linear.lean",
+      "owner": "omega",
+      "surface": "product",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "test-execution",
+          "to": "test:omega-audit"
+        }
+      ],
+      "verification": {
+        "role": "data",
+        "roots": []
+      }
+    },
+    {
+      "path": "src/OmegaMath/Calculus/Integral/Stream/Operations.lean",
+      "owner": "omega",
+      "surface": "product",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "test-execution",
+          "to": "test:omega-audit"
+        }
+      ],
+      "verification": {
+        "role": "data",
+        "roots": []
+      }
+    },
+    {
+      "path": "src/OmegaMath/Calculus/Integral/Stream/Portion.lean",
+      "owner": "omega",
+      "surface": "product",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "test-execution",
+          "to": "test:omega-audit"
+        }
+      ],
+      "verification": {
+        "role": "data",
+        "roots": []
+      }
+    },
+    {
+      "path": "src/OmegaMath/Calculus/Integral/Stream/Primitive.lean",
+      "owner": "omega",
+      "surface": "product",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "test-execution",
+          "to": "test:omega-audit"
+        }
+      ],
+      "verification": {
+        "role": "data",
+        "roots": []
+      }
+    },
+    {
+      "path": "src/OmegaMath/Calculus/Integral/Stream/Rational.lean",
+      "owner": "omega",
+      "surface": "product",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "test-execution",
+          "to": "test:omega-audit"
+        }
+      ],
+      "verification": {
+        "role": "data",
+        "roots": []
+      }
+    },
+    {
+      "path": "src/OmegaMath/Calculus/Integral/Stream/Value.lean",
       "owner": "omega",
       "surface": "product",
       "cost": "unmeasured",
@@ -28620,7 +29084,71 @@
       }
     },
     {
+      "path": "src/OmegaMath/Computability/IntervalMachine/Diagonal.lean",
+      "owner": "omega",
+      "surface": "product",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "test-execution",
+          "to": "test:omega-audit"
+        }
+      ],
+      "verification": {
+        "role": "data",
+        "roots": []
+      }
+    },
+    {
+      "path": "src/OmegaMath/Computability/IntervalMachine/Effective.lean",
+      "owner": "omega",
+      "surface": "product",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "test-execution",
+          "to": "test:omega-audit"
+        }
+      ],
+      "verification": {
+        "role": "data",
+        "roots": []
+      }
+    },
+    {
+      "path": "src/OmegaMath/Computability/IntervalMachine/EffectiveRoots.lean",
+      "owner": "omega",
+      "surface": "product",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "test-execution",
+          "to": "test:omega-audit"
+        }
+      ],
+      "verification": {
+        "role": "data",
+        "roots": []
+      }
+    },
+    {
       "path": "src/OmegaMath/Computability/IntervalMachine/Quadratic.lean",
+      "owner": "omega",
+      "surface": "product",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "test-execution",
+          "to": "test:omega-audit"
+        }
+      ],
+      "verification": {
+        "role": "data",
+        "roots": []
+      }
+    },
+    {
+      "path": "src/OmegaMath/Computability/IntervalMachine/Roots.lean",
       "owner": "omega",
       "surface": "product",
       "cost": "unmeasured",
@@ -28669,6 +29197,22 @@
     },
     {
       "path": "src/OmegaMath/Computability/Machine/Division.lean",
+      "owner": "omega",
+      "surface": "product",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "test-execution",
+          "to": "test:omega-audit"
+        }
+      ],
+      "verification": {
+        "role": "data",
+        "roots": []
+      }
+    },
+    {
+      "path": "src/OmegaMath/Computability/Machine/Effective.lean",
       "owner": "omega",
       "surface": "product",
       "cost": "unmeasured",
@@ -28733,6 +29277,166 @@
     },
     {
       "path": "src/OmegaMath/Computability/QuaternionStack.lean",
+      "owner": "omega",
+      "surface": "product",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "test-execution",
+          "to": "test:omega-audit"
+        }
+      ],
+      "verification": {
+        "role": "data",
+        "roots": []
+      }
+    },
+    {
+      "path": "src/OmegaMath/Computability/Recursive/Arithmetic.lean",
+      "owner": "omega",
+      "surface": "product",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "test-execution",
+          "to": "test:omega-audit"
+        }
+      ],
+      "verification": {
+        "role": "data",
+        "roots": []
+      }
+    },
+    {
+      "path": "src/OmegaMath/Computability/Recursive/Class.lean",
+      "owner": "omega",
+      "surface": "product",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "test-execution",
+          "to": "test:omega-audit"
+        }
+      ],
+      "verification": {
+        "role": "data",
+        "roots": []
+      }
+    },
+    {
+      "path": "src/OmegaMath/Computability/Recursive/Coding.lean",
+      "owner": "omega",
+      "surface": "product",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "test-execution",
+          "to": "test:omega-audit"
+        }
+      ],
+      "verification": {
+        "role": "data",
+        "roots": []
+      }
+    },
+    {
+      "path": "src/OmegaMath/Computability/Recursive/List.lean",
+      "owner": "omega",
+      "surface": "product",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "test-execution",
+          "to": "test:omega-audit"
+        }
+      ],
+      "verification": {
+        "role": "data",
+        "roots": []
+      }
+    },
+    {
+      "path": "src/OmegaMath/Computability/Recursive/ManyVariables.lean",
+      "owner": "omega",
+      "surface": "product",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "test-execution",
+          "to": "test:omega-audit"
+        }
+      ],
+      "verification": {
+        "role": "data",
+        "roots": []
+      }
+    },
+    {
+      "path": "src/OmegaMath/Computability/Recursive/Pairing.lean",
+      "owner": "omega",
+      "surface": "product",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "test-execution",
+          "to": "test:omega-audit"
+        }
+      ],
+      "verification": {
+        "role": "data",
+        "roots": []
+      }
+    },
+    {
+      "path": "src/OmegaMath/Computability/Recursive/Program.lean",
+      "owner": "omega",
+      "surface": "product",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "test-execution",
+          "to": "test:omega-audit"
+        }
+      ],
+      "verification": {
+        "role": "data",
+        "roots": []
+      }
+    },
+    {
+      "path": "src/OmegaMath/Computability/Recursive/Ratio.lean",
+      "owner": "omega",
+      "surface": "product",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "test-execution",
+          "to": "test:omega-audit"
+        }
+      ],
+      "verification": {
+        "role": "data",
+        "roots": []
+      }
+    },
+    {
+      "path": "src/OmegaMath/Computability/Recursive/Search.lean",
+      "owner": "omega",
+      "surface": "product",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "test-execution",
+          "to": "test:omega-audit"
+        }
+      ],
+      "verification": {
+        "role": "data",
+        "roots": []
+      }
+    },
+    {
+      "path": "src/OmegaMath/Computability/Recursive/Universal.lean",
       "owner": "omega",
       "surface": "product",
       "cost": "unmeasured",
@@ -29085,6 +29789,22 @@
     },
     {
       "path": "src/OmegaMath/Data/FiniteRatio/CeilLog.lean",
+      "owner": "omega",
+      "surface": "product",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "test-execution",
+          "to": "test:omega-audit"
+        }
+      ],
+      "verification": {
+        "role": "data",
+        "roots": []
+      }
+    },
+    {
+      "path": "src/OmegaMath/Data/FiniteRatio/Comparison.lean",
       "owner": "omega",
       "surface": "product",
       "cost": "unmeasured",
