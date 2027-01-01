@@ -222,8 +222,9 @@ private theorem chosen_leave_room (readingSound : ∀ x y, Iff (Eq (eqB x y) Boo
 /-- Let `chosen` list `k` different allowed starts of a system with `n` listed states and at most
     one action, possibly illegal in some states. If some record replays from two allowed starts
     with different costs, then some record of length at most `n - k + 1` does, possibly from two
-    other allowed starts. Equal readings must be the same reading. With `k = 2` and only the two
-    given starts allowed this is the bound `n - 1` for a given pair. -/
+    other allowed starts. The comparison of readings must be equality, and
+    `one_action_start_cutoff_needs_equal_readings` is a counterexample for another comparison. With
+    `k = 2` and only the two given starts allowed this is the bound `n - 1` for a given pair. -/
 theorem one_action_allowed_ambiguity_within_start_cutoff (single : ∀ a b : A, Eq a b)
     (readingSound : ∀ x y, Iff (Eq (eqB x y) Bool.true) (Eq x y)) (starts chosen states : List S)
     (allStates : ∀ x, Exists (fun i => Eq (archiveStartAt states i) (Option.some x)))
@@ -281,7 +282,7 @@ theorem one_action_allowed_ambiguity_within_start_cutoff (single : ∀ a b : A, 
 
 /-- Let `chosen` list `k` different allowed starts of a system with `n` listed states and at most
     one action. An exact decoder exists if and only if one is correct on all records of length at
-    most `n - k + 1`. -/
+    most `n - k + 1`. Here too the comparison of readings must be equality. -/
 theorem one_action_exact_decoder_iff_through_start_cutoff (single : ∀ a b : A, Eq a b)
     (readingSound : ∀ x y, Iff (Eq (eqB x y) Bool.true) (Eq x y)) (starts chosen states : List S)
     (allStates : ∀ x, Exists (fun i => Eq (archiveStartAt states i) (Option.some x)))
@@ -292,9 +293,9 @@ theorem one_action_exact_decoder_iff_through_start_cutoff (single : ∀ a b : A,
     Iff (HasExactArchiveDecoder step cost eqB starts)
       (HasArchiveDecoderThrough step cost eqB starts (states.length.sub chosen.length).succ
         Nat.zero) :=
-  exact_archive_decoder_iff_through step cost eqB starts (fun _ found =>
-    one_action_allowed_ambiguity_within_start_cutoff step cost eqB single readingSound starts
-      chosen states allStates chosenAllowed chosenOnce found)
+  exact_archive_decoder_iff_through step cost eqB starts (fun none _ found =>
+    none (one_action_allowed_ambiguity_within_start_cutoff step cost eqB single readingSound starts
+      chosen states allStates chosenAllowed chosenOnce found))
 
 end Bound
 
@@ -358,18 +359,16 @@ private theorem rest_ne_place {K N : Nat} {a : ArchiveLine K} {x : ArchiveLine N
 
 private theorem forkRests_nodup (K N : Nat) :
     (List.map (Sum.inl (β := ArchiveLine N)) (archiveLinePlaces K)).Nodup :=
-  List.Pairwise.map Sum.inl (fun _ _ differ same => differ (Sum.inl.inj same))
-    (archiveLinePlaces_nodup K)
+  listMap_nodup (fun _ _ same => Sum.inl.inj same) (archiveLinePlaces_nodup K)
 
 private theorem forkStates_nodup (K N : Nat) : (archiveForkStates K N).Nodup :=
-  List.nodup_append.mpr (And.intro (forkRests_nodup K N) (And.intro
-    (List.Pairwise.map Sum.inr (fun _ _ differ same => differ (Sum.inr.inj same))
-      (archiveLinePlaces_nodup N))
-    (fun _ ha _ hb same => (List.mem_map.mp ha).elim fun _ hx => (List.mem_map.mp hb).elim
-      fun _ hy => rest_ne_place (hx.right.trans (same.trans hy.right.symm)))))
+  listAppend_nodup (forkRests_nodup K N)
+    (listMap_nodup (fun _ _ same => Sum.inr.inj same) (archiveLinePlaces_nodup N))
+    (fun _ ha _ hb same => (listMap_mem_iff.mp ha).elim fun _ hx => (listMap_mem_iff.mp hb).elim
+      fun _ hy => rest_ne_place (hx.right.trans (same.trans hy.right.symm)))
 
 private theorem forkStarts_nodup (K N : Nat) : (archiveForkStarts K N).Nodup :=
-  List.nodup_cons.mpr (And.intro (fun again => (List.mem_map.mp again).elim
+  List.nodup_cons.mpr (And.intro (fun again => (listMap_mem_iff.mp again).elim
     fun _ hx => rest_ne_place hx.right) (forkRests_nodup K N))
 
 /-- The fork with `k = K + 2` allowed starts and `n = k + N` states has a shortest ambiguous record
@@ -384,13 +383,13 @@ theorem archive_fork_shortest (K N : Nat) :
       forkLow Nat.zero s :=
     (List.mem_cons.mp ((archiveStartAt_mem_iff s _).mpr h)).elim
       (fun here => Eq.subst (motive := forkLow Nat.zero) here.symm (Nat.le_refl Nat.zero))
-      (fun later => (List.mem_map.mp later).elim fun _ hx =>
+      (fun later => (listMap_mem_iff.mp later).elim fun _ hx =>
         Eq.subst (motive := forkLow Nat.zero) hx.right True.intro)
   And.intro
     (Exists.intro (Sum.inr (archiveLineBottom N)) (Exists.intro (Sum.inl (archiveLineBottom K))
       (And.intro (Exists.intro Nat.zero rfl) (And.intro
         ((archiveStartAt_mem_iff _ _).mp (List.mem_cons.mpr (Or.inr
-          (List.mem_map.mpr (Exists.intro _ (And.intro (archiveLinePlaces_mem _) rfl))))))
+          (listMap_mem_iff.mpr (Exists.intro _ (And.intro (archiveLinePlaces_mem _) rfl))))))
         (forkAmbiguity (archiveLineBottom K) N Nat.zero (Nat.zero_add N))))))
     (noReplayAmbiguityWithin_of_depthCoverage _ _ matchesUnit archiveUnitReading_iff _ N
       (fun D x y => And (forkLow D x) (forkLow D y))
@@ -446,9 +445,9 @@ theorem one_action_attains_start_cutoff (n k : Nat) (two : Nat.le Nat.zero.succ.
           (Sum.casesOn (motive := fun s => Or
               (List.Mem s (List.map Sum.inl (archiveLinePlaces K)))
               (List.Mem s (List.map Sum.inr (archiveLinePlaces N)))) s
-            (fun x => Or.inl (List.mem_map.mpr
+            (fun x => Or.inl (listMap_mem_iff.mpr
               (Exists.intro x (And.intro (archiveLinePlaces_mem x) rfl))))
-            (fun x => Or.inr (List.mem_map.mpr
+            (fun x => Or.inr (listMap_mem_iff.mpr
               (Exists.intro x (And.intro (archiveLinePlaces_mem x) rfl)))))))
         (And.intro ((archiveStartAt_nodup_iff _).mp (forkStates_nodup K N)) (And.intro
           (List.length_append.trans ((Eq.map₂ Nat.add rests ((List.length_map _).trans

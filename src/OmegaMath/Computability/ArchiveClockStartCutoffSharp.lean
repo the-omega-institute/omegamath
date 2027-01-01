@@ -189,20 +189,20 @@ private theorem wingStates_mem {K N : Nat} (s : ArchiveWing K N) :
   List.mem_append.mpr (ArchiveWing.casesOn (motive := fun s => Or
       (List.Mem s (archiveWingStarts K N))
       (List.Mem s (List.map ArchiveWing.line (archiveLinePlaces N)))) s
-    (fun a => Or.inl (List.mem_map.mpr
+    (fun a => Or.inl (listMap_mem_iff.mpr
       (Exists.intro a (And.intro (archiveLinePlaces_mem a) rfl))))
-    (fun x => Or.inr (List.mem_map.mpr
+    (fun x => Or.inr (listMap_mem_iff.mpr
       (Exists.intro x (And.intro (archiveLinePlaces_mem x) rfl)))))
 
 private theorem wingStates_nodup (K N : Nat) : (archiveWingStates K N).Nodup :=
-  List.nodup_append.mpr (And.intro (archiveWingStarts_nodup K N) (And.intro
-    (List.Pairwise.map ArchiveWing.line (fun x _ differ same => differ
-      (congrArg (fun s : ArchiveWing K N => ArchiveWing.casesOn (motive := fun _ => ArchiveLine N) s
-        (fun _ => x) (fun y => y)) same)) (archiveLinePlaces_nodup N))
-    (fun _ hs _ ht same => (List.mem_map.mp hs).elim fun _ ha => (List.mem_map.mp ht).elim
+  listAppend_nodup (archiveWingStarts_nodup K N)
+    (listMap_nodup (fun x _ same => congrArg
+      (fun s : ArchiveWing K N => ArchiveWing.casesOn (motive := fun _ => ArchiveLine N) s
+        (fun _ => x) (fun y => y)) same) (archiveLinePlaces_nodup N))
+    (fun _ hs _ ht same => (listMap_mem_iff.mp hs).elim fun _ ha => (listMap_mem_iff.mp ht).elim
       fun _ hx => Eq.subst (motive := fun s : ArchiveWing K N => ArchiveWing.casesOn
         (motive := fun _ => Prop) s (fun _ => True) (fun _ => False))
-        (ha.right.trans (same.trans hx.right.symm)) True.intro)))
+        (ha.right.trans (same.trans hx.right.symm)) True.intro)
 
 /-- The system for the case that all states are allowed starts: every action keeps the state. -/
 private def archiveStillStep {K : Nat} (x : ArchiveLine K) (_action : ArchiveWingAction) :

@@ -350,18 +350,17 @@ def archiveWingAllowed (K N : Nat) (s : ArchiveWing K N) : Prop :=
 /-- Every wing place is an allowed start. -/
 theorem archiveWing_allowed {K N : Nat} (a : ArchiveLine K) : archiveWingAllowed K N (.wing a) :=
   (archiveStartAt_mem_iff _ _).mp
-    (List.mem_map.mpr (Exists.intro a (And.intro (archiveLinePlaces_mem a) rfl)))
+    (listMap_mem_iff.mpr (Exists.intro a (And.intro (archiveLinePlaces_mem a) rfl)))
 
 /-- The allowed starts are listed without repetition. -/
 theorem archiveWingStarts_nodup (K N : Nat) : (archiveWingStarts K N).Nodup :=
-  List.Pairwise.map ArchiveWing.wing (fun a _ differ same => differ
-      (congrArg (fun s : ArchiveWing K N => ArchiveWing.casesOn (motive := fun _ => ArchiveLine K) s
-        (fun b => b) (fun _ => a)) same))
-    (archiveLinePlaces_nodup K)
+  listMap_nodup (fun a _ same => congrArg
+    (fun s : ArchiveWing K N => ArchiveWing.casesOn (motive := fun _ => ArchiveLine K) s
+      (fun b => b) (fun _ => a)) same) (archiveLinePlaces_nodup K)
 
 private theorem allowedIsWing {K N : Nat} {s : ArchiveWing K N} (h : archiveWingAllowed K N s) :
     Exists (fun a => Eq (ArchiveWing.wing a) s) :=
-  (List.mem_map.mp ((archiveStartAt_mem_iff s _).mpr h)).elim fun a ha =>
+  (listMap_mem_iff.mp ((archiveStartAt_mem_iff s _).mpr h)).elim fun a ha =>
     Exists.intro a ha.right
 
 /-- No record of length at most `km + m(m-1)/2` is ambiguous, for `k = K + 1` wing places and

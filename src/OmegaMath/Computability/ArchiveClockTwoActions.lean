@@ -306,33 +306,31 @@ private theorem ringStates_mem (s : ArchiveRing H) : List.Mem s (archiveRingStat
   List.mem_append.mpr (ArchiveRing.casesOn (motive := fun s => Or
       (List.Mem s (List.map ArchiveRing.lower (archiveLinePlaces H)))
       (List.Mem s (List.cons .centre (List.map ArchiveRing.upper (archiveLinePlaces H))))) s
-    (fun x => Or.inl (List.mem_map.mpr
+    (fun x => Or.inl (listMap_mem_iff.mpr
       (Exists.intro x (And.intro (archiveLinePlaces_mem x) rfl))))
     (Or.inr (List.mem_cons.mpr (Or.inl rfl)))
-    (fun x => Or.inr (List.mem_cons.mpr (Or.inr (List.mem_map.mpr
+    (fun x => Or.inr (List.mem_cons.mpr (Or.inr (listMap_mem_iff.mpr
       (Exists.intro x (And.intro (archiveLinePlaces_mem x) rfl)))))))
 
 private theorem ringStates_nodup (H : Nat) : (archiveRingStates H).Nodup :=
   let kind := fun s : ArchiveRing H =>
     ArchiveRing.casesOn (motive := fun _ => Nat) s (fun _ => Nat.zero) Nat.zero.succ
       (fun _ => Nat.zero.succ.succ)
-  List.nodup_append.mpr (And.intro
-    (List.Pairwise.map ArchiveRing.lower (fun x _ differ same => differ
-      (congrArg (fun s : ArchiveRing H => ArchiveRing.casesOn (motive := fun _ => ArchiveLine H) s
-        (fun y => y) x (fun _ => x)) same)) (archiveLinePlaces_nodup H))
-    (And.intro
-      (List.nodup_cons.mpr (And.intro
-        (fun again => (List.mem_map.mp again).elim fun _ hx => Nat.succ_ne_zero Nat.zero
-          (congrArg Nat.pred (congrArg kind hx.right)))
-        (List.Pairwise.map ArchiveRing.upper (fun x _ differ same => differ
-          (congrArg (fun s : ArchiveRing H => ArchiveRing.casesOn
-            (motive := fun _ => ArchiveLine H) s (fun _ => x) x (fun y => y)) same))
-          (archiveLinePlaces_nodup H))))
-      (fun _ hs _ ht same => (List.mem_map.mp hs).elim fun _ hx => (List.mem_cons.mp ht).elim
-        (fun hc => Nat.succ_ne_zero Nat.zero
-          (congrArg kind (hx.right.trans (same.trans hc))).symm)
-        (fun hu => (List.mem_map.mp hu).elim fun _ hy => Nat.succ_ne_zero Nat.zero.succ
-          (congrArg kind (hx.right.trans (same.trans hy.right.symm))).symm))))
+  listAppend_nodup
+    (listMap_nodup (fun x _ same => congrArg
+      (fun s : ArchiveRing H => ArchiveRing.casesOn (motive := fun _ => ArchiveLine H) s
+        (fun y => y) x (fun _ => x)) same) (archiveLinePlaces_nodup H))
+    (List.nodup_cons.mpr (And.intro
+      (fun again => (listMap_mem_iff.mp again).elim fun _ hx => Nat.succ_ne_zero Nat.zero
+        (congrArg Nat.pred (congrArg kind hx.right)))
+      (listMap_nodup (fun x _ same => congrArg
+        (fun s : ArchiveRing H => ArchiveRing.casesOn (motive := fun _ => ArchiveLine H) s
+          (fun _ => x) x (fun y => y)) same) (archiveLinePlaces_nodup H))))
+    (fun _ hs _ ht same => (listMap_mem_iff.mp hs).elim fun _ hx => (List.mem_cons.mp ht).elim
+      (fun hc => Nat.succ_ne_zero Nat.zero
+        (congrArg kind (hx.right.trans (same.trans hc))).symm)
+      (fun hu => (listMap_mem_iff.mp hu).elim fun _ hy => Nat.succ_ne_zero Nat.zero.succ
+        (congrArg kind (hx.right.trans (same.trans hy.right.symm))).symm))
 
 private theorem moreStates_mem (s : Option (ArchiveRing H)) : List.Mem s
     ((List.map Option.some (archiveRingStates H)).append (List.cons Option.none List.nil)) :=
@@ -340,19 +338,18 @@ private theorem moreStates_mem (s : Option (ArchiveRing H)) : List.Mem s
       (List.Mem s (List.map Option.some (archiveRingStates H)))
       (List.Mem s (List.cons Option.none List.nil))) s
     (Or.inr (List.mem_cons.mpr (Or.inl rfl)))
-    (fun x => Or.inl (List.mem_map.mpr
-              (Exists.intro x (And.intro (ringStates_mem x) rfl)))))
+    (fun x => Or.inl (listMap_mem_iff.mpr
+      (Exists.intro x (And.intro (ringStates_mem x) rfl)))))
 
 private theorem moreStates_nodup (H : Nat) :
     ((List.map Option.some (archiveRingStates H)).append
       (List.cons Option.none List.nil)).Nodup :=
-  List.nodup_append.mpr (And.intro
-    (List.Pairwise.map Option.some (fun x _ differ same =>
-      differ (congrArg (fun o => o.getD x) same)) (ringStates_nodup H))
-    (And.intro (List.nodup_cons.mpr (And.intro List.not_mem_nil List.nodup_nil))
-      (fun _ hs _ ht same => (List.mem_map.mp hs).elim fun x hx => (List.mem_cons.mp ht).elim
-        (fun here => noReplayAtMissingStart x (hx.right.trans (same.trans here)).symm)
-        (fun no => False.elim (List.not_mem_nil no)))))
+  listAppend_nodup
+    (listMap_nodup (fun x _ same => congrArg (fun o => o.getD x) same) (ringStates_nodup H))
+    (List.nodup_cons.mpr (And.intro List.not_mem_nil List.nodup_nil))
+    (fun _ hs _ ht same => (listMap_mem_iff.mp hs).elim fun x hx => (List.mem_cons.mp ht).elim
+      (fun here => noReplayAtMissingStart x (hx.right.trans (same.trans here)).symm)
+      (fun no => False.elim (List.not_mem_nil no)))
 
 private theorem halves {a b : Nat} (h : Eq (a.add a) (b.add b)) : Eq a b :=
   have below {a b : Nat} (h : Eq (a.add a) (b.add b)) : Nat.le a b :=

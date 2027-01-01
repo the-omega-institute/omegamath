@@ -173,8 +173,8 @@ theorem one_action_exact_decoder_iff_through (single : ∀ a b : A, Eq a b) (sta
     (allStates : ∀ x, Exists (fun i => Eq (archiveStartAt states i) (Option.some x))) :
     Iff (HasExactArchiveDecoder step cost eqB starts)
       (HasArchiveDecoderThrough step cost eqB starts states.length.pred Nat.zero) :=
-  exact_archive_decoder_iff_through step cost eqB starts (fun _ found =>
-    one_action_allowed_ambiguity_within step cost eqB single states allStates found)
+  exact_archive_decoder_iff_through step cost eqB starts (fun none _ found =>
+    none (one_action_allowed_ambiguity_within step cost eqB single states allStates found))
 
 /-- For a system with one action and `n` listed states, either an exact decoder exists, or two
     runs from allowed starts have the same record and different costs. In the second case the

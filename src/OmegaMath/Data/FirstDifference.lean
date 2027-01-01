@@ -4,7 +4,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 prelude
-public import OmegaInit.Data.List.Perm
+public import OmegaInit.Data.List.Pairwise
+public import OmegaMath.Data.Pigeonhole
 
 /-! Omega original.
 
@@ -23,6 +24,19 @@ universe u v
 /-- The sequences of `x` and `y` agree below position `d` and differ there. -/
 def FirstDifferenceAt {S : Type u} {V : Type v} (code : S → Nat → V) (d : Nat) (x y : S) : Prop :=
   And (∀ i, Nat.lt i d → Eq (code x i) (code y i)) (Not (Eq (code x d) (code y d)))
+
+/-- A list without repetition is at most as long as a list that contains its entries. -/
+private theorem length_le_of_nodup {S : Type u} {kept l : List S} (once : kept.Nodup)
+    (within : ∀ x, List.Mem x kept → List.Mem x l) : Nat.le kept.length l.length :=
+  have different : Pigeonhole.PairwiseNot Eq kept :=
+    List.rec (motive := fun kept => kept.Nodup → Pigeonhole.PairwiseNot Eq kept)
+      (fun _ => True.intro)
+      (fun _ _ ih once =>
+        let parts := List.nodup_cons.mp once
+        And.intro (fun _ hb same => parts.left (Eq.subst (motive := fun x => List.Mem x _)
+          same.symm hb)) (ih parts.right)) kept once
+  Pigeonhole.length_le_of_pairwiseNot (fun _ _ _ left right => left.trans right.symm) different
+    (fun x hx => Exists.intro x (And.intro (within x hx) rfl))
 
 private theorem dropOne {S : Type u} {V : Type v} (code : S → Nat → V) {kept : List S} {m : Nat}
     (ih : ∀ l : List S, (∀ x, List.Mem x kept → List.Mem x l) →
@@ -93,7 +107,7 @@ theorem length_of_first_differences {S : Type u} {V : Type v} (code : S → Nat 
           (∀ i, Nat.le i d → Eq (code w i) (code y i)) → False)))))) →
       Nat.le (m.add kept.length) l.length)
     (fun _ within _ => Nat.le_trans (Nat.le_of_eq (Nat.zero_add kept.length))
-      (List.Nodup.length_le_of_subset once (fun {x} hx => within x hx)))
+      (length_le_of_nodup once within))
     (fun m ih l within pairs => (pairs m (Nat.le_refl _)).elim fun x hx => hx.elim fun y h =>
       have others := fun d (hd : Nat.lt d m) => pairs d (Nat.le.step hd)
       have first := h.right.right.left

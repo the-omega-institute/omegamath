@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 prelude
+public import OmegaMath.Computability.ArchiveClockListing
 public import OmegaMath.Computability.ArchiveClockRecovery
 import all OmegaMath.Computability.ArchiveClock
 import all OmegaMath.Computability.ArchiveClockApproximation
@@ -287,22 +288,68 @@ theorem exact_archive_decoder_iff_no_ambiguity (starts : List S) :
           (Exists.intro b (And.intro (Nat.le_refl _) (And.intro ha
             (And.intro hb differ))))))))))))))
 
-/-- If an ambiguity, whenever there is one, already occurs within length `h`, a finite test decides
-    exact recovery: an exact decoder exists if and only if one is correct on all records of length
-    at most `h`. -/
+/-- The run from the listed start at a position, on a given record: its cost, or nothing if there is
+    no such start or the record does not fit. -/
+def archiveStartReplay (starts : List S) (record : List (PProd A B)) (i : Nat) : Option Int :=
+  Option.bind (archiveStartAt starts i) (replayArchiveClock step cost eqB record)
+
+private theorem archiveStartReplay_run {starts : List S} {record : List (PProd A B)} {i : Nat}
+    {total : Int} (h : Eq (archiveStartReplay step cost eqB starts record i) (Option.some total)) :
+    Exists (fun x => And (Eq (archiveStartAt starts i) (Option.some x))
+      (Eq (replayArchiveClock step cost eqB record x) (Option.some total))) :=
+  (Option.casesOn (motive := fun o => Eq (archiveStartAt starts i) o →
+      Eq (Option.bind o (replayArchiveClock step cost eqB record)) (Option.some total) →
+      Exists (fun x => And (Eq (archiveStartAt starts i) (Option.some x))
+        (Eq (replayArchiveClock step cost eqB record x) (Option.some total))))
+    (archiveStartAt starts i) (fun _ no => False.elim (noReplayAtMissingStart total no))
+    (fun x hx run => Exists.intro x (And.intro hx run))) rfl h
+
+/-- It is enough to test the decoder that replays the record from every listed start and returns
+    the cost of the last run that fits. Some estimate is without error on all records of length at
+    most `h` if and only if this decoder returns the cost of every run with such a record. -/
+theorem archive_decoder_through_zero_iff_replay (starts : List S) (h : Nat) :
+    Iff (HasArchiveDecoderThrough step cost eqB starts h Nat.zero)
+      (∀ record, Nat.le record.length h → ∀ total,
+        archivePossibleCost step cost eqB starts record total →
+          Eq (recoverFiniteArchive (archiveStartReplay step cost eqB starts) starts.length record)
+            (Option.some total)) :=
+  (archive_decoder_through_zero_iff step cost eqB starts h).trans (Iff.intro
+    (fun none record short total possible => possible.elim fun i hi => hi.elim fun _ hx =>
+      (recoverFiniteArchive_correct_iff
+        (fun _ : Unit => archiveStartReplay step cost eqB starts record) starts.length).mpr
+        (fun _ i j a b _ _ ha hb => (archiveStartReplay_run step cost eqB ha).elim fun x hx =>
+          (archiveStartReplay_run step cost eqB hb).elim fun y hy => (equalCosts_or_not a b).elim
+            (fun same => same)
+            (fun differ => False.elim (none (Exists.intro x (Exists.intro y (And.intro
+              (Exists.intro i hx.left) (And.intro (Exists.intro j hy.left)
+                (Exists.intro record (Exists.intro a (Exists.intro b (And.intro short
+                  (And.intro hx.right (And.intro hy.right differ)))))))))))))
+        Unit.unit i total (archiveStartAt_lt_length starts i hx.left)
+        ((congrArg (fun o : Option S => o.bind (replayArchiveClock step cost eqB record))
+          hx.left).trans hx.right))
+    (fun right found => found.elim fun x hx => hx.elim fun y hy => hy.left.elim fun i hi =>
+      hy.right.left.elim fun j hj => hy.right.right.elim fun record hr => hr.elim fun a ha =>
+      ha.elim fun b hb => hb.right.right.right (congrArg (fun o : Option Int => o.getD a)
+        ((right record hb.left a (Exists.intro i (Exists.intro x
+          (And.intro hi hb.right.left)))).symm.trans
+          (right record hb.left b (Exists.intro j (Exists.intro y
+            (And.intro hj hb.right.right.left))))))))
+
+/-- If the records of length at most `h` can only be free of ambiguity when all records are, a
+    finite test decides exact recovery: an exact decoder exists if and only if one is correct on all
+    records of length at most `h`. -/
 theorem exact_archive_decoder_iff_through (starts : List S) {h : Nat}
-    (short : ∀ l, allowedReplayAmbiguityWithin step cost eqB
-        (fun x => Exists (fun i => Eq (archiveStartAt starts i) (Option.some x))) l →
-      allowedReplayAmbiguityWithin step cost eqB
-        (fun x => Exists (fun i => Eq (archiveStartAt starts i) (Option.some x))) h) :
+    (enough : Not (allowedReplayAmbiguityWithin step cost eqB
+        (fun x => Exists (fun i => Eq (archiveStartAt starts i) (Option.some x))) h) →
+      ∀ l, Not (allowedReplayAmbiguityWithin step cost eqB
+        (fun x => Exists (fun i => Eq (archiveStartAt starts i) (Option.some x))) l)) :
     Iff (HasExactArchiveDecoder step cost eqB starts)
       (HasArchiveDecoderThrough step cost eqB starts h Nat.zero) :=
   Iff.intro
     (fun exact => (archive_decoder_through_zero_iff step cost eqB starts h).mpr
       ((exact_archive_decoder_iff_no_ambiguity step cost eqB starts).mp exact h))
     (fun through => (exact_archive_decoder_iff_no_ambiguity step cost eqB starts).mpr
-      (fun l found => (archive_decoder_through_zero_iff step cost eqB starts h).mp through
-        (short l found)))
+      (enough ((archive_decoder_through_zero_iff step cost eqB starts h).mp through)))
 
 /-- If an ambiguity, whenever there is one, already occurs within length `h`, then for finitely
     many states and actions either an exact decoder exists, or a shortest record with two different

@@ -24,44 +24,34 @@ universe u v w
 section Lists
 variable {S : Type u}
 
-private def listedOnce (l : List S) : Prop :=
-  List.rec (motive := fun _ => Prop) True
-    (fun x rest once => And (Not (containsMatching (Eq x) rest)) once) l
+private theorem member_of_matching {x : S} {l : List S} (found : containsMatching (Eq x) l) :
+    List.Mem x l :=
+  (archiveStartAt_mem_iff x l).mpr (memberHasArchiveIndex l x found)
 
-private theorem listedOnce_of_index (l : List S)
-    (once : ∀ i j x, Eq (archiveStartAt l i) (Option.some x) →
-      Eq (archiveStartAt l j) (Option.some x) → Eq i j) : listedOnce l :=
-  List.rec (motive := fun l => (∀ i j x, Eq (archiveStartAt l i) (Option.some x) →
-      Eq (archiveStartAt l j) (Option.some x) → Eq i j) → listedOnce l)
-    (fun _ => True.intro)
-    (fun _ rest ih once => And.intro
-      (fun again => (memberHasArchiveIndex rest _ again).elim fun j hj =>
-        Nat.succ_ne_zero j (once Nat.zero j.succ _ rfl hj).symm)
-      (ih (fun i j x hi hj => congrArg Nat.pred (once i.succ j.succ x hi hj)))) l once
-
-private theorem memberOrNot (eqS : S → S → Bool)
-    (stateSound : ∀ x y, Iff (Eq (eqS x y) Bool.true) (Eq x y)) (x : S) (l : List S) :
-    Or (containsMatching (Eq x) l) (Not (containsMatching (Eq x) l)) :=
-  List.rec (motive := fun l => Or (containsMatching (Eq x) l) (Not (containsMatching (Eq x) l)))
+private theorem matchingOrNot {X : Type u} {P : X → Prop} (test : ∀ x, Or (P x) (Not (P x)))
+    (l : List X) : Or (containsMatching P l) (Not (containsMatching P l)) :=
+  List.rec (motive := fun l => Or (containsMatching P l) (Not (containsMatching P l)))
     (Or.inr (fun no => no))
-    (fun y _ ih =>
-      (Bool.rec (motive := fun t => Eq (eqS x y) t → Or (containsMatching (Eq x) (List.cons y _))
-          (Not (containsMatching (Eq x) (List.cons y _))))
-        (fun no => ih.elim (fun found => Or.inl (Or.inr found)) (fun missing => Or.inr
-          (fun found => found.elim (fun here => falseDoesNotEqualTrue
-            (no.symm.trans ((stateSound x y).mpr here))) missing)))
-        (fun yes => Or.inl (Or.inl ((stateSound x y).mp yes))) (eqS x y)) rfl) l
+    (fun y _ ih => (test y).elim (fun yes => Or.inl (Or.inl yes)) (fun no => ih.elim
+      (fun found => Or.inl (Or.inr found))
+      (fun none => Or.inr (fun found => found.elim no none)))) l
 
-private theorem pairOrNot (eqS : S → S → Bool)
-    (stateSound : ∀ x y, Iff (Eq (eqS x y) Bool.true) (Eq x y)) (p : PProd S S)
-    (l : List (PProd S S)) : Or (containsMatching (sameUnorderedPair p) l)
-      (Not (containsMatching (sameUnorderedPair p) l)) :=
-  let test := visitedPairCorrect eqS stateSound p l
-  (Bool.rec (motive := fun t => Eq (visitedPair eqS p.fst p.snd l) t →
-      Or (containsMatching (sameUnorderedPair p) l)
-        (Not (containsMatching (sameUnorderedPair p) l)))
-    (fun no => Or.inr (fun found => falseDoesNotEqualTrue (no.symm.trans (test.mpr found))))
-    (fun yes => Or.inl (test.mp yes)) (visitedPair eqS p.fst p.snd l)) rfl
+private theorem pairOrNot (same : ∀ x y : S, Or (Eq x y) (Not (Eq x y))) (p q : PProd S S) :
+    Or (sameUnorderedPair p q) (Not (sameUnorderedPair p q)) :=
+  have both {a b c d : S} : Or (And (Eq a b) (Eq c d)) (Not (And (Eq a b) (Eq c d))) :=
+    (same a b).elim (fun left => (same c d).elim (fun right => Or.inl (And.intro left right))
+      (fun no => Or.inr (fun h => no h.right))) (fun no => Or.inr (fun h => no h.left))
+  both.elim (fun yes => Or.inl (Or.inl yes)) (fun no => both.elim (fun yes => Or.inl (Or.inr yes))
+    (fun none => Or.inr (fun h => h.elim no none)))
+
+/-- If `P x` cannot be refuted for any `x`, then neither can the statement that all entries of a
+    list satisfy `P`. -/
+private theorem refuteAll {X : Type u} {P : X → Prop} (each : ∀ x, Not (Not (P x))) (l : List X) :
+    Not (Not (∀ x, List.Mem x l → P x)) :=
+  List.rec (motive := fun l => Not (Not (∀ x, List.Mem x l → P x)))
+    (fun no => no (fun _ h => False.elim (List.not_mem_nil h)))
+    (fun y _ ih no => ih (fun all => each y (fun hy => no (fun x hx => (List.mem_cons.mp hx).elim
+      (fun here => Eq.subst (motive := P) here.symm hy) (all x))))) l
 
 private theorem distinctAppend (xs ys : List (PProd S S)) (hx : visitPairsDistinct xs)
     (hy : visitPairsDistinct ys) (apart : ∀ p, containsMatching (Eq p) xs →
@@ -102,36 +92,39 @@ private theorem enumerated_member {p : PProd S S} {l : List S}
         (fun later => And.intro (Or.inr (ih later).left) (Or.inr (ih later).right))) l found
 
 private theorem pairsWith_distinct (x : S) (rest : List S)
-    (fresh : Not (containsMatching (Eq x) rest)) (once : listedOnce rest) :
+    (fresh : Not (containsMatching (Eq x) rest)) (once : List.Nodup rest) :
     visitPairsDistinct (pairsWith x rest) :=
-  List.rec (motive := fun rest => Not (containsMatching (Eq x) rest) → listedOnce rest →
+  List.rec (motive := fun rest => Not (containsMatching (Eq x) rest) → List.Nodup rest →
       visitPairsDistinct (pairsWith x rest))
     (fun _ _ => True.intro)
     (fun _ rest ih fresh once => And.intro (fun same => fresh (Or.inl same)) (And.intro
       (fun again => (pairsWith_member again).elim fun _ hz => hz.right.elim
-        (fun same => once.left
-          (containsMatchingImplies rest (fun _ e => same.right.trans e) hz.left))
+        (fun same => (List.nodup_cons.mp once).left (member_of_matching
+          (containsMatchingImplies rest (fun _ e => same.right.trans e) hz.left)))
         (fun swapped => fresh (Or.inl swapped.right.symm)))
-      (ih (fun later => fresh (Or.inr later)) once.right))) rest fresh once
+      (ih (fun later => fresh (Or.inr later)) (List.nodup_cons.mp once).right))) rest fresh once
 
-private theorem enumerated_distinct (l : List S) (once : listedOnce l) :
+private theorem enumerated_distinct (l : List S) (once : List.Nodup l) :
     visitPairsDistinct (enumerateUnorderedPairs l) :=
-  List.rec (motive := fun l => listedOnce l → visitPairsDistinct (enumerateUnorderedPairs l))
+  List.rec (motive := fun l => List.Nodup l → visitPairsDistinct (enumerateUnorderedPairs l))
     (fun _ => True.intro)
-    (fun x rest ih once => distinctAppend (pairsWith x rest) (enumerateUnorderedPairs rest)
-      (pairsWith_distinct x rest once.left once.right) (ih once.right)
+    (fun x rest ih once =>
+      let parts := List.nodup_cons.mp once
+      have fresh := fun found => parts.left (member_of_matching found)
+      distinctAppend (pairsWith x rest) (enumerateUnorderedPairs rest)
+      (pairsWith_distinct x rest fresh parts.right) (ih parts.right)
       (fun _ hp later => (pairsWith_member (containsMatchingImplies (pairsWith x rest)
         (fun _ e => Or.inl (And.intro (congrArg PProd.fst e) (congrArg PProd.snd e))) hp)).elim
         fun _ hy =>
         hy.right.elim
-          (fun same => once.left (containsMatchingImplies rest
+          (fun same => fresh (containsMatchingImplies rest
             (fun _ e => same.left.symm.trans e) (enumerated_member later).left))
-          (fun swapped => once.left (containsMatchingImplies rest
+          (fun swapped => fresh (containsMatchingImplies rest
             (fun _ e => swapped.right.symm.trans e) (enumerated_member later).right)))) l once
 
 /-- Distinct pairs that are not inside a given set of states leave room for the pairs inside. -/
 private theorem outsidePairsBound (states chosen : List S)
-    (all : ∀ x, containsMatching (Eq x) states) (once : listedOnce chosen)
+    (all : ∀ x, containsMatching (Eq x) states) (once : List.Nodup chosen)
     (visited : List (PProd S S)) (distinct : visitPairsDistinct visited)
     (outside : ∀ p, containsMatching (Eq p) visited →
       Not (And (containsMatching (Eq p.fst) chosen) (containsMatching (Eq p.snd) chosen))) :
@@ -265,6 +258,43 @@ private theorem shortens {allowed : S → Prop}
                   hw.right))) hr.right))
           Or.inr)) record
 
+private theorem withinStartCutoff (same : ∀ x y : S, Or (Eq x y) (Not (Eq x y)))
+    (starts chosen states : List S)
+    (allStates : ∀ x, Exists (fun i => Eq (archiveStartAt states i) (Option.some x)))
+    (chosenAllowed : ∀ i x, Eq (archiveStartAt chosen i) (Option.some x) →
+      Exists (fun j => Eq (archiveStartAt starts j) (Option.some x)))
+    (chosenOnce : ∀ i j x, Eq (archiveStartAt chosen i) (Option.some x) →
+      Eq (archiveStartAt chosen j) (Option.some x) → Eq i j) {h : Nat}
+    (found : allowedReplayAmbiguityWithin step cost eqB
+      (fun x => Exists (fun i => Eq (archiveStartAt starts i) (Option.some x))) h) :
+    allowedReplayAmbiguityWithin step cost eqB
+      (fun x => Exists (fun i => Eq (archiveStartAt starts i) (Option.some x)))
+      ((archiveStatePairBudget states.length).sub (archiveStatePairBudget chosen.length)).succ :=
+  let allowed := fun x : S => containsMatching (Eq x) starts
+  let listed := fun x (hx : Exists (fun i => Eq (archiveStartAt starts i) (Option.some x))) =>
+    hx.elim fun i hi => lookupYieldsMember starts i x hi
+  found.elim fun x hx => hx.elim fun y hy =>
+  ((replayAmbiguityWithin_iff step cost eqB x y h).mp hy.right.right).elim fun record hr =>
+  (shortens step cost eqB (allowed := allowed) (fun x => matchingOrNot (same x) starts)
+    (fun p => matchingOrNot (pairOrNot same p)) record x y hr.right).elim
+    (fun outside => outside.elim fun _ h => False.elim (h.left.right ⟨x, y⟩ (Or.inl rfl)
+      (And.intro (listed x hy.left) (listed y hy.right.left))))
+    (fun inside => inside.elim fun x' hx => hx.elim fun y' hy => hy.elim fun rest h =>
+      have count := outsidePairsBound states chosen
+        (fun z => (allStates z).elim fun i hi => lookupYieldsMember states i z hi)
+        ((archiveStartAt_nodup_iff chosen).mpr chosenOnce) rest h.right.left.left
+        (fun p hp both => h.right.left.right p hp (And.intro
+          ((memberHasArchiveIndex chosen _ both.left).elim fun i hi =>
+            listed _ (chosenAllowed i _ hi))
+          ((memberHasArchiveIndex chosen _ both.right).elim fun i hi =>
+            listed _ (chosenAllowed i _ hi))))
+      h.right.right.left.elim fun record hw => Exists.intro x' (Exists.intro y'
+        (And.intro (memberHasArchiveIndex starts x' h.left.left)
+          (And.intro (memberHasArchiveIndex starts y' h.left.right)
+            ((replayAmbiguityWithin_iff step cost eqB x' y' _).mpr (Exists.intro record
+              (And.intro (Nat.le_trans (Nat.le_of_eq hw.left)
+                (Nat.succ_le_succ (Nat.le_sub_of_add_le count))) hw.right)))))))
+
 /-- Let `chosen` list `k` different allowed starts of a system with `n` listed states. If some
     record replays from two allowed starts with different costs, then some record of length at most
     `1 + n(n-1)/2 - k(k-1)/2` does, possibly from two other allowed starts. For the given two
@@ -285,36 +315,18 @@ theorem allowed_ambiguity_within_start_cutoff (eqS : S → S → Bool)
     allowedReplayAmbiguityWithin step cost eqB
       (fun x => Exists (fun i => Eq (archiveStartAt starts i) (Option.some x)))
       ((archiveStatePairBudget states.length).sub (archiveStatePairBudget chosen.length)).succ :=
-  let allowed := fun x : S => containsMatching (Eq x) starts
-  let listed := fun x (hx : Exists (fun i => Eq (archiveStartAt starts i) (Option.some x))) =>
-    hx.elim fun i hi => lookupYieldsMember starts i x hi
-  found.elim fun x hx => hx.elim fun y hy =>
-  ((replayAmbiguityWithin_iff step cost eqB x y h).mp hy.right.right).elim fun record hr =>
-  (shortens step cost eqB (allowed := allowed) (fun x => memberOrNot eqS stateSound x starts)
-    (pairOrNot eqS stateSound) record x y hr.right).elim
-    (fun outside => outside.elim fun _ h => False.elim (h.left.right ⟨x, y⟩ (Or.inl rfl)
-      (And.intro (listed x hy.left) (listed y hy.right.left))))
-    (fun inside => inside.elim fun x' hx => hx.elim fun y' hy => hy.elim fun rest h =>
-      have count := outsidePairsBound states chosen
-        (fun z => (allStates z).elim fun i hi => lookupYieldsMember states i z hi)
-        (listedOnce_of_index chosen chosenOnce) rest h.right.left.left
-        (fun p hp both => h.right.left.right p hp (And.intro
-          ((memberHasArchiveIndex chosen _ both.left).elim fun i hi =>
-            listed _ (chosenAllowed i _ hi))
-          ((memberHasArchiveIndex chosen _ both.right).elim fun i hi =>
-            listed _ (chosenAllowed i _ hi))))
-      h.right.right.left.elim fun record hw => Exists.intro x' (Exists.intro y'
-        (And.intro (memberHasArchiveIndex starts x' h.left.left)
-          (And.intro (memberHasArchiveIndex starts y' h.left.right)
-            ((replayAmbiguityWithin_iff step cost eqB x' y' _).mpr (Exists.intro record
-              (And.intro (Nat.le_trans (Nat.le_of_eq hw.left)
-                (Nat.succ_le_succ (Nat.le_sub_of_add_le count))) hw.right)))))))
+  withinStartCutoff step cost eqB (fun x y =>
+    (Bool.rec (motive := fun t => Eq (eqS x y) t → Or (Eq x y) (Not (Eq x y)))
+      (fun no => Or.inr (fun same => falseDoesNotEqualTrue
+        (no.symm.trans ((stateSound x y).mpr same))))
+      (fun yes => Or.inl ((stateSound x y).mp yes)) (eqS x y)) rfl)
+    starts chosen states allStates chosenAllowed chosenOnce found
 
 /-- Let `chosen` list `k` different allowed starts of a system with `n` listed states. An exact
     decoder exists if and only if one is correct on all records of length at most
-    `1 + n(n-1)/2 - k(k-1)/2`. There may be infinitely many actions. -/
-theorem exact_archive_decoder_iff_through_start_cutoff (eqS : S → S → Bool)
-    (stateSound : ∀ x y, Iff (Eq (eqS x y) Bool.true) (Eq x y)) (starts chosen states : List S)
+    `1 + n(n-1)/2 - k(k-1)/2`. There may be infinitely many actions, the comparison of readings is
+    arbitrary, and no test for equality of states is needed. -/
+theorem exact_archive_decoder_iff_through_start_cutoff (starts chosen states : List S)
     (allStates : ∀ x, Exists (fun i => Eq (archiveStartAt states i) (Option.some x)))
     (chosenAllowed : ∀ i x, Eq (archiveStartAt chosen i) (Option.some x) →
       Exists (fun j => Eq (archiveStartAt starts j) (Option.some x)))
@@ -323,9 +335,13 @@ theorem exact_archive_decoder_iff_through_start_cutoff (eqS : S → S → Bool)
     Iff (HasExactArchiveDecoder step cost eqB starts)
       (HasArchiveDecoderThrough step cost eqB starts ((archiveStatePairBudget states.length).sub
         (archiveStatePairBudget chosen.length)).succ Nat.zero) :=
-  exact_archive_decoder_iff_through step cost eqB starts (fun _ found =>
-    allowed_ambiguity_within_start_cutoff step cost eqB eqS stateSound starts chosen states
-      allStates chosenAllowed chosenOnce found)
+  have all (x : S) : List.Mem x states := (archiveStartAt_mem_iff x states).mpr (allStates x)
+  -- the goal is a contradiction, so equality of the finitely many states may count as decided
+  exact_archive_decoder_iff_through step cost eqB starts (fun none _ found =>
+    refuteAll (P := fun x => ∀ y, List.Mem y states → Or (Eq x y) (Not (Eq x y)))
+      (fun _ => refuteAll (fun _ no => no (Or.inr (fun same => no (Or.inl same)))) states) states
+      (fun same => none (withinStartCutoff step cost eqB (fun x y => same x (all x) y (all y))
+        starts chosen states allStates chosenAllowed chosenOnce found)))
 
 /-- Let `chosen` list `k` different allowed starts of a system with `n` listed states and finitely
     many actions. Either an exact decoder exists, or two runs from allowed starts have the same
