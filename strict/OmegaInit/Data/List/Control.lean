@@ -114,12 +114,38 @@ port_proof List.foldlM.eq_1 by_constructive_rules keeping_private_names with_pin
 port_proof List.foldlM.eq_2 by_constructive_rules keeping_private_names with_pinned_visibility
 port_proof List.idRun_findSomeM? by_constructive_rules keeping_private_names with_pinned_visibility
 
+private theorem findMPure {α : Type} {m : Type → Type u} [Omega.Monad m] [Omega.LawfulMonad m]
+    (p : α → Bool) (xs : Omega.List α) :
+    Eq (Omega.List.findM? (m := m) (fun x => Omega.Pure.pure (p x)) xs)
+      (Omega.Pure.pure (Omega.List.find? p xs)) :=
+  let search := Omega.List.findM? (m := m) (fun x => Omega.Pure.pure (p x))
+  Omega.List.rec (motive := fun xs => Eq (search xs) (Omega.Pure.pure (Omega.List.find? p xs)))
+    (by with_unfolding_all exact Eq.refl _) (fun x xs ih =>
+      let branch := fun b => @Omega.ite (m (Omega.Option α)) (Eq b Bool.true)
+        (Omega.instDecidableEqBool b Bool.true) (Omega.Pure.pure (Omega.Option.some x)) (search xs)
+      let result := fun b => Omega.List.filter.match_1 (fun _ => Omega.Option α) b
+        (fun _ => Omega.Option.some x) (fun _ => Omega.List.find? p xs)
+      have searchCons : Eq (search (Omega.List.cons x xs))
+          (Omega.Bind.bind (Omega.Pure.pure (p x)) branch) := by
+        with_unfolding_all exact Eq.refl _
+      have findCons : Eq (Omega.List.find? p (Omega.List.cons x xs)) (result (p x)) :=
+        Omega.List.find?_cons
+      searchCons.trans ((Omega.pure_bind (p x) branch).trans
+        ((Bool.casesOn (motive := fun b => Eq (branch b) (Omega.Pure.pure (result b)))
+          (p x) ih (Eq.refl _)).trans (congrArg (Omega.Pure.pure (f := m)) findCons.symm)))) xs
+
+port_proof List.findM?_pure using findMPure
+port_proof List.idRun_findM? by_constructive_rules keeping_private_names with_pinned_visibility
+port_proof List.findSome?.eq_def by_constructive_rules exposing_proof keeping_private_names with_pinned_visibility
+port_proof List.foldlM.eq_def by_constructive_rules exposing_proof keeping_private_names with_pinned_visibility
+
 port_defeq_tags
 port_direct_simp_rules
 
 port_grind_pattern List.foldlM_nil
 port_grind_pattern List.foldlM_cons
 port_grind_pattern List.foldrM_nil
+port_grind_pattern List.idRun_findM?
 port_grind_pattern List.findSomeM?_nil
 port_grind_pattern List.findSomeM?_cons
 port_grind_pattern List.idRun_findSomeM?
