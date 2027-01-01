@@ -28460,6 +28460,22 @@
       }
     },
     {
+      "path": "src/OmegaMath/Computability/ArchiveClockOneActionReadings.lean",
+      "owner": "omega",
+      "surface": "product",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "test-execution",
+          "to": "test:omega-audit"
+        }
+      ],
+      "verification": {
+        "role": "data",
+        "roots": []
+      }
+    },
+    {
       "path": "src/OmegaMath/Computability/ArchiveClockOneActionStarts.lean",
       "owner": "omega",
       "surface": "product",
