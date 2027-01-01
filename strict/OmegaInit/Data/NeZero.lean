@@ -15,6 +15,8 @@ port_proof neZero_iff by_constructive_rules keeping_private_names with_pinned_vi
 port_proof neZero_zero_iff_false by_constructive_rules keeping_private_names with_pinned_visibility
 port_proof instNeZeroNatIte by_constructive_rules keeping_private_names with_pinned_visibility
 attribute [instance] Omega.instNeZeroNatIte
+port_proof instNeZeroNatHAdd by_constructive_rules with_pinned_visibility
+attribute [instance] Omega.instNeZeroNatHAdd
 port_proof instNeZeroNatHAdd_1
 attribute [instance] Omega.instNeZeroNatHAdd_1
 
