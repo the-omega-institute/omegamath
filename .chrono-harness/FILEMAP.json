@@ -43180,6 +43180,31 @@
       }
     },
     {
+      "path": "tools/audit/src/comparison_native.rs",
+      "owner": "audit",
+      "surface": "product",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "test-execution",
+          "to": "test:audit-tests"
+        },
+        {
+          "kind": "test-execution",
+          "to": "test:omega-audit"
+        }
+      ],
+      "verification": {
+        "role": "program",
+        "roots": [
+          {
+            "path": "tools/audit/src/lib.rs",
+            "operation": "verify.audit"
+          }
+        ]
+      }
+    },
+    {
       "path": "tools/audit/src/hosted.rs",
       "owner": "audit",
       "surface": "product",

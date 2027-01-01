@@ -983,7 +983,7 @@ impl Comparison<'_> {
 }
 
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary 9e6a45e2cb5132a73b502e61765e79c818d203cee73d10aab4b0774baaa632f6 Coordinate immutable Lake snapshots, compile each requested backend and publish selected outputs.
+// verus-boundary 5ecc3c95aff45b492f0aabc242409d673f5d1dd5791a83eeddea404293f2f223 Coordinate immutable Lake snapshots, compile each requested backend and publish selected outputs.
 pub fn check(
     only: &[String],
     backend: Backend,
@@ -1210,7 +1210,7 @@ pub fn check(
             }
             common_path = stage.compile(false, true, &inputs, &dir.join("common"), None)?;
         }
-        run(&mathlib(&argv!["build", "omegaAudit"]), Some(&environment))?;
+        comparison_native::build(false, Some(&environment))?;
         verify(&stage.snapshots)?;
         if !common.is_empty() {
             let consumers = clients(&common);
