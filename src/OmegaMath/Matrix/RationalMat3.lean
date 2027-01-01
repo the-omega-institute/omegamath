@@ -11,9 +11,10 @@ Omega original.
 
 Three by three matrices of exact ratios with their characteristic polynomial, and enclosures of
 three eigenvalues from supplied isolating intervals. The matrix need not be symmetric: the supplied
-intervals already prescribe three sign changes with strict gaps. No search for isolating data,
-repeated-root case or construction of a real spectrum is provided. Interval evaluation containing
-zero is an enclosure. Separately, every rational zero belongs to one of the three intervals at
+intervals already prescribe three sign changes with strict gaps. This module does not search for
+them and has no case of repeated roots; `OmegaMath.Arithmetic.RootIsolation.Cubic` computes them
+whenever the three eigenvalues are real and distinct. Interval evaluation containing zero is an
+enclosure. Separately, every rational zero belongs to one of the three intervals at
 every choice of bisection levels.
 -/
 
