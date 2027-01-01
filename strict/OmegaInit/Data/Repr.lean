@@ -196,7 +196,7 @@ export _root_.Omega.Decidable (repr)
 end Decidable
 
 namespace Nat
-export _root_.Omega.Nat (reprFast subDigitChar superDigitChar)
+export _root_.Omega.Nat (reprFast subDigitChar superDigitChar toSuperDigits toSuperDigitsAux toSuperscriptString)
 end Nat
 
 attribute [instance] Omega.instReprSourceInfo
