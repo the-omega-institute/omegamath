@@ -89,10 +89,15 @@ public import OmegaMath.Arithmetic.WindowBisection
 public import OmegaMath.Calculus.ArcMicrostep
 public import OmegaMath.Calculus.DFiniteCompose
 public import OmegaMath.Calculus.DFiniteJet
+public import OmegaMath.Calculus.Functions.Exponential.Properties
+public import OmegaMath.Calculus.Functions.IntervalArguments
+public import OmegaMath.Calculus.Functions.SquareRootExtension
+public import OmegaMath.Calculus.Functions.UniformLimit
 public import OmegaMath.Calculus.Integral.Example
 public import OmegaMath.Calculus.Integral.Linear
 public import OmegaMath.Calculus.Integral.Lipschitz
 public import OmegaMath.Calculus.Integral.Reciprocal
+public import OmegaMath.Calculus.Integral.Stream.BetweenLinear
 public import OmegaMath.Calculus.Jet2
 public import OmegaMath.Calculus.Jet2.Semiring
 public import OmegaMath.Calculus.MidpointChain
