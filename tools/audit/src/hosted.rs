@@ -22,7 +22,7 @@ use super::*;
 #[cfg(not(verus_keep_ghost))]
 use pathdiff::diff_paths;
 #[cfg(not(verus_keep_ghost))]
-use std::io;
+use std::io::{self, Write};
 #[cfg(not(verus_keep_ghost))]
 use std::os::unix::{
     ffi::OsStrExt,
@@ -128,7 +128,7 @@ pub fn make_view(source: &Path, target: &Path) -> Result<()> {
 }
 
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary 13ac42bbaccc9a076d017f9d2ad3fe28a5e0a6d1f73cb3f65f9e193594d4fa63 Invoke the Lean projector and copy or link unchanged compiler outputs.
+// verus-boundary 319d3345ac75f164624ee1f9a8552eab6312df93e8e2907a414397cda83a4dd3 Invoke the Lean projector and copy or link unchanged compiler outputs.
 pub fn project(source: &Path, target: &Path, parts: &[PathBuf], snapshot: bool) -> Result<()> {
     fs::create_dir_all(target)?;
     let mut owners = vec![];
@@ -151,8 +151,15 @@ pub fn project(source: &Path, target: &Path, parts: &[PathBuf], snapshot: bool) 
             source,
             target
         ];
+        let _ = writeln!(
+            io::stderr(),
+            "Hosted Lean projection started for {} modules from {}",
+            owners.len(),
+            source.display()
+        );
         command.extend(owners);
         run(&command, None)?;
+        let _ = writeln!(io::stderr(), "Hosted Lean projection completed");
     }
     for file in parts {
         let dst = target.join(file.strip_prefix(source)?);

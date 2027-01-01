@@ -45,6 +45,8 @@ public import OmegaMath.Algebra.Group.Basic
 public import OmegaMath.Algebra.Heap
 public import OmegaMath.Algebra.Heap.FourElements
 public import OmegaMath.Algebra.Monoid.ExactOrder
+public import OmegaMath.Algebra.Octonion.CayleyDickson
+public import OmegaMath.Algebra.Octonion.TwoGenerated
 public import OmegaMath.Algebra.OrderedRing.Field
 public import OmegaMath.Algebra.OrderedRing.IntegerGram
 public import OmegaMath.Algebra.OrderedRing.QuadraticDiscriminant
@@ -160,6 +162,8 @@ public import OmegaMath.Geometry.LieTriple
 public import OmegaMath.Geometry.LocalRotations
 public import OmegaMath.Geometry.MirrorEntanglement
 public import OmegaMath.Geometry.OctantEdgeSum
+public import OmegaMath.Geometry.OctonionClock
+public import OmegaMath.Geometry.OctonionComparison
 public import OmegaMath.Geometry.Qubit
 public import OmegaMath.Geometry.RationalSpread
 public import OmegaMath.Geometry.SphericalLaws
