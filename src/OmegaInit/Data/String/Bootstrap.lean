@@ -1,7 +1,7 @@
 module
 public import Init.Data.String.Bootstrap
-public import OmegaInit.Prelude
 public import OmegaInit.Data.UInt.BasicAux
+public import OmegaInit.Prelude
 
 /-! Namespace aliases to the pinned public interface. -/
 public section
