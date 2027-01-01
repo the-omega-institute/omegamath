@@ -54,10 +54,10 @@ fn comparison_olean(facet: &str) -> (matches: bool)
         && bytes[start + 5] == b'n'
 }
 
-pub fn admit_strict_product(explicit: bool, all_known_modules: bool, reaches_prelude: bool) -> (admitted: bool)
-    ensures admitted == (!explicit && all_known_modules && reaches_prelude),
+pub fn admit_strict_product(explicit: bool, all_known_modules: bool, covers_selection: bool) -> (admitted: bool)
+    ensures admitted == (!explicit && all_known_modules && covers_selection),
 {
-    !explicit && all_known_modules && reaches_prelude
+    !explicit && all_known_modules && covers_selection
 }
 }
 
@@ -621,6 +621,22 @@ pub(crate) fn strict_product_targets(
         Ok(args!["+OmegaInit.Prelude:olean"])
     } else {
         Ok(vec![])
+    }
+}
+
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary 2f50b307c523b9daa33c73431c64e75f5b7cd7e587db31cca99a31cddf79b659 Resolve the ordered module facets of a scheduled isolated build that needs more than Prelude alone.
+pub(crate) fn strict_isolated_targets(
+    graph: &Graph, targets: &[String], explicit: bool,
+) -> Names {
+    let facets: Option<Names> = targets.iter().map(|target| {
+        let name = target.strip_prefix('+').filter(|name| graph.contains_key(*name))?;
+        Some(format!("+{name}:olean"))
+    }).collect();
+    if admit_strict_product(explicit, facets.is_some(), targets != ["+OmegaInit.Prelude"]) {
+        facets.unwrap_or_default()
+    } else {
+        Names::new()
     }
 }
 

@@ -40,6 +40,7 @@ fn has_hosted_product(comparison: bool, count: usize, directory: bool) -> (hoste
 
 const COMPARISON_UPLOAD: &str = "Upload the Omega comparison compiler cache";
 const STRICT_UPLOAD: &str = "Upload the Omega strict compiler cache";
+const STRICT_ISOLATED_UPLOAD: &str = "Upload the Omega isolated Strict compiler cache";
 const INITPORT_UPLOAD: &str = "Upload the Omega InitPort compiler cache";
 const COMMON_UPLOAD: &str = "Upload the Omega Portable Common compiler cache";
 const COMPARISON_PLANNER_UPLOAD: &str = "Upload the Omega comparison planner cache";
@@ -108,6 +109,7 @@ fn product_upload(profile: &str) -> (upload: Option<&'static str>)
     ensures
         upload == (if profile@ == "comparison"@ { Some(COMPARISON_UPLOAD) }
             else if profile@ == "strict"@ { Some(STRICT_UPLOAD) }
+            else if profile@ == "strict-isolated"@ { Some(STRICT_ISOLATED_UPLOAD) }
             else if profile@ == "initport"@ { Some(INITPORT_UPLOAD) }
             else if profile@ == "portable-common"@ { Some(COMMON_UPLOAD) }
             else if profile@ == "portable-strict"@ { Some(PORTABLE_STRICT_UPLOAD) }
@@ -118,6 +120,7 @@ fn product_upload(profile: &str) -> (upload: Option<&'static str>)
 {
     if profile == "comparison" { Some(COMPARISON_UPLOAD) }
     else if profile == "strict" { Some(STRICT_UPLOAD) }
+    else if profile == "strict-isolated" { Some(STRICT_ISOLATED_UPLOAD) }
     else if profile == "initport" { Some(INITPORT_UPLOAD) }
     else if profile == "portable-common" { Some(COMMON_UPLOAD) }
     else if profile == "portable-strict" { Some(PORTABLE_STRICT_UPLOAD) }
