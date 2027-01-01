@@ -58,6 +58,13 @@ LEAN_EXPORT lean_obj_res omega_word_Nat_powMod(b_lean_obj_arg base, b_lean_obj_a
     return lean_nat_powmod(base, exponent, modulus);
 }
 
+LEAN_EXPORT lean_obj_res omega_word_ByteArray_hash(b_lean_obj_arg bytes) {
+    lean_object *native = omega_bytes_to_lean(bytes);
+    uint64_t value = lean_byte_array_hash(native);
+    lean_dec_ref(native);
+    return lean_uint64_to_nat(value);
+}
+
 extern lean_obj_res lean_byte_array_copy_slice(b_lean_obj_arg, lean_obj_arg, lean_obj_arg,
                                                 lean_obj_arg, lean_obj_arg, uint8_t);
 
