@@ -24,8 +24,22 @@ fn initport_guide(path: &str) -> bool {
     path == "src/OmegaChecks/InitPort/README.md" || path == "src/OmegaChecks/InitPort/README.zh-CN.md"
 }
 
+#[cfg_attr(verus_keep_ghost, verus_spec(ok => ensures
+    ok == if isolated { !owners && !frontends }
+    else { owners && complete && (tactics == frontends) },
+))]
+fn hosted_matches(
+    isolated: bool, owners: bool, complete: bool, tactics: bool, frontends: bool,
+) -> bool {
+    if isolated {
+        !owners && !frontends
+    } else {
+        owners && complete && (tactics == frontends)
+    }
+}
+
 #[cfg(not(verus_keep_ghost))]
-const SCHEMA: &str = "omega-initport-lean/v2";
+const SCHEMA: &str = "omega-initport-lean/v3";
 #[cfg(not(verus_keep_ghost))]
 const DECLARED_INPUTS: &[&str] = &[
     "lean-toolchain",
@@ -65,6 +79,7 @@ pub struct Identity {
     source: String,
     input_sha256: String,
     native_replay: bool,
+    isolated: bool,
 }
 
 #[cfg(not(verus_keep_ghost))]
@@ -137,6 +152,74 @@ fn regular_files(root: &Path) -> Result<Vec<PathBuf>> {
 }
 
 #[cfg(not(verus_keep_ghost))]
+// verus-boundary e443a960ccb8b92ade843542911b1bcd53e7c2e4d275f543d283b69b3afaa76d Record the regular projection output while checking that omitted links belong to its own library.
+fn hosted_files(product: &Path) -> Result<Vec<PathBuf>> {
+    let view = product.join("hosted");
+    ensure!(view.symlink_metadata()?.is_dir(), "expected a Hosted directory");
+    let mut files = Vec::new();
+    for row in WalkDir::new(&view).min_depth(1) {
+        let row = row?;
+        if row.file_type().is_file() {
+            files.push(row.into_path());
+        } else if row.file_type().is_symlink() {
+            let expected = product.join("lib").join(row.path().strip_prefix(&view)?);
+            ensure!(
+                !fs::read_link(row.path())?.is_absolute()
+                    && row.path().canonicalize()? == expected.canonicalize()?,
+                "Hosted link does not refer to its isolated library: {}",
+                row.path().display()
+            );
+        } else {
+            ensure!(row.file_type().is_dir(), "unexpected Hosted product member");
+        }
+    }
+    Ok(files)
+}
+
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary 6425ea9b9e5d347530a50a4f9d89ad23b59876ec4332eb336569e5cba2495222 Require complete serialized owner groups or pinned frontend groups in the authenticated inventory.
+fn hosted_inventory(files: &Set<&str>, isolated: bool) -> Result<()> {
+    let mut owners: Map<&str, Set<&str>> = Map::new();
+    let mut frontends: Map<&str, Set<&str>> = Map::new();
+    for name in files.iter().filter_map(|p| p.strip_prefix("hosted/")) {
+        let (owner, part) = name.split_once('.').context("missing Hosted artifact part")?;
+        ensure!(
+            owner.split('/').all(|component| !component.is_empty() && component.bytes().all(
+                |byte| byte.is_ascii_alphanumeric() || byte == b'_' || byte == b'\''
+            )),
+            "invalid Hosted owner path"
+        );
+        if let Some(frontend) = owner.strip_prefix("OmegaChecks/InitCompiler/") {
+            ensure!(!frontend.contains('/'), "invalid Hosted frontend owner");
+            frontends.entry(owner).or_default().insert(part);
+        } else {
+            let root = owner.split('/').next().context("missing Hosted root")?;
+            ensure!(
+                ["OmegaInit", "OmegaMathlib", "OmegaMath"].contains(&root)
+                    && files.contains(format!("lib/{name}").as_str()),
+                "Hosted owner has no corresponding isolated file"
+            );
+            owners.entry(owner).or_default().insert(part);
+        }
+    }
+    let triplet = Set::from(["olean", "olean.server", "olean.private"]);
+    let frontend_parts = Set::from(["olean", "olean.server", "olean.private", "ir", "ir.sig"]);
+    let complete = owners.values().all(|parts| parts == &triplet)
+        && frontends.values().all(|parts| parts == &frontend_parts);
+    ensure!(
+        hosted_matches(
+            isolated,
+            !owners.is_empty(),
+            complete,
+            files.contains("lib/OmegaInit/Tactics.olean"),
+            !frontends.is_empty(),
+        ),
+        "unexpected or incomplete Hosted inventory"
+    );
+    Ok(())
+}
+
+#[cfg(not(verus_keep_ghost))]
 // verus-boundary af1658843881b8aae826db0a931219dae2e8fdeaaaa09ea554ec561537fafc11 Frame scoped selection and hash the exact selected strict seed and native seed bytes.
 fn input_digest(
     scope: &Scope<'_>,
@@ -193,7 +276,7 @@ fn input_digest(
 }
 
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary b1a38696560aa1c72546a9c20a8f0c31d1b1b7f491dcbd536ecf759f3407959e Obtain the same source and effective scoped input from either a producer or a reader.
+// verus-boundary 67c7afe9e307e53d2b525eb67b0bc92cd58e85e7017b8e66ec15027c1bf9d8c4 Obtain the same source and effective scoped input from either a producer or a reader.
 pub fn identity(scope: &Scope<'_>, stage: &Path) -> Result<Identity> {
     scope.check()?;
     let source = source()?;
@@ -246,11 +329,12 @@ pub fn identity(scope: &Scope<'_>, stage: &Path) -> Result<Identity> {
             native_abi.as_deref(),
         )?,
         native_replay: scope.native_replay,
+        isolated: scope.isolated,
     })
 }
 
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary a877bdd0756769754cce6dda97e6b2b5b6c8560a0dada7c85f2211ece7b73ac4 Select files for the scoped Lean consumer and forward its exact request to the existing publisher.
+// verus-boundary 0d956892bb055c5c02622a83afe5f44eed77832620ce9c4dc4578a7d96f0a52b Select files for the scoped Lean consumer and forward its exact request to the existing publisher.
 pub fn stage(
     publisher: &Path,
     bundle: &Path,
@@ -266,6 +350,9 @@ pub fn stage(
     fs::create_dir(&transfer)?;
     let mut files = regular_files(&product.join("lib"))?;
     ensure!(!files.is_empty(), "generated Lean library is empty");
+    if !key.isolated {
+        files.extend(hosted_files(product)?);
+    }
     if key.native_replay {
         validate_native(product)?;
         let native = regular_files(&product.join("native"))?;
@@ -296,6 +383,7 @@ pub fn stage(
         );
     }
     members.sort_unstable();
+    hosted_inventory(&members.iter().map(String::as_str).collect(), key.isolated)?;
     let request = scratch.join("generated-product-request.json");
     write_json(
         &request,
@@ -312,7 +400,7 @@ pub fn stage(
 }
 
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary 5cd379c259f1bad78a78efada2c19d8b3626b67940194150411af2291e7213a6 Read the authenticated member list while keeping local source and effective-input identity authoritative.
+// verus-boundary 9b7ae593805fcfbe761022674acf682101c0cb998b2b0ff7c2bf3a243d94afd0 Read the authenticated member list while keeping local source and effective-input identity authoritative.
 fn reader_request(bundle: &Path, digest: &str, key: &Identity) -> Result<Value> {
     const MAX_RECEIPT: u64 = 128 * 1024 * 1024;
     let path = bundle.join("receipt.json");
@@ -352,6 +440,7 @@ fn reader_request(bundle: &Path, digest: &str, key: &Identity) -> Result<Value> 
                 path.as_str().is_some_and(|path| {
                     METADATA.contains(&path)
                         || path.starts_with("lib/")
+                        || path.starts_with("hosted/")
                         || (key.native_replay
                             && path.starts_with("native/")
                             && path.ends_with(".o"))
@@ -365,6 +454,7 @@ fn reader_request(bundle: &Path, digest: &str, key: &Identity) -> Result<Value> 
                 })),
         "unexpected cached product inventory"
     );
+    hosted_inventory(&files.iter().filter_map(Value::as_str).collect(), key.isolated)?;
     Ok(json!({"source": key.source, "input_sha256": key.input_sha256, "files": files}))
 }
 
@@ -456,7 +546,7 @@ fn validate_native(product: &Path) -> Result<()> {
 }
 
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary b8cd021e4a2e8d5e94fd04261486e2dd007911e3494515abc6b7db3771cb82cd Replay the exact generated library and verify the current isolated and Hosted consumers before publication.
+// verus-boundary 223aa74982999a423e768b33ccab81fdda8f3c739e97893e28ed58af1d49340a Replay the exact generated library and verify the current isolated and Hosted consumers before publication.
 pub fn validate(product: &Path, scope: &Scope<'_>) -> Result<()> {
     scope.check()?;
     let graph = build::graph(product)?;
@@ -493,7 +583,7 @@ pub fn validate(product: &Path, scope: &Scope<'_>) -> Result<()> {
         scratch.path(),
         product,
         &format!("Omega{}", scope.roots[0]),
-        scope.isolated,
+        if scope.isolated { build::Views::Isolated } else { build::Views::RestoreHosted },
         scope.exclude.is_empty(),
         true,
     )?;
@@ -523,6 +613,95 @@ mod tests {
         let first = key(&tracked("same", "old"))?;
         assert_eq!(first, key(&tracked("same", "new"))?);
         assert_ne!(first, key(&tracked("changed", "new"))?);
+        Ok(())
+    }
+
+    #[test]
+    fn scoped_receipt_accepts_complete_hosted_triplets_and_rejects_partial_or_foreign_parts() -> Result<()> {
+        let bundle = tempfile::tempdir()?;
+        let identity = Identity {
+            source: "a".repeat(40),
+            input_sha256: "b".repeat(64),
+            native_replay: false,
+            isolated: false,
+        };
+        let check = |hosted: &[&str]| -> Result<bool> {
+            let mut files = vec![
+                "modules.json", "inventory.jsonl", "interface-rejections.jsonl",
+                "lib/OmegaInit/Prelude.olean", "lib/OmegaInit/Prelude.olean.server",
+                "lib/OmegaInit/Prelude.olean.private",
+            ];
+            files.extend_from_slice(hosted);
+            let bytes = serde_json::to_vec(&json!({
+                "schema": "lean-generated-product/v1",
+                "request": {"source":identity.source,"input_sha256":identity.input_sha256,"files":files},
+            }))?;
+            fs::write(bundle.path().join("receipt.json"), &bytes)?;
+            let digest = format!("{:x}", Sha256::digest(&bytes));
+            Ok(reader_request(bundle.path(), &digest, &identity).is_ok())
+        };
+        let parts = [
+            "hosted/OmegaInit/Prelude.olean",
+            "hosted/OmegaInit/Prelude.olean.server",
+            "hosted/OmegaInit/Prelude.olean.private",
+        ];
+        assert!(check(&parts)?);
+        assert!(!check(&[])?);
+        assert!(!check(&parts[..2])?);
+        assert!(!check(&[
+            "hosted/OmegaInit/Foreign.olean",
+            "hosted/OmegaInit/Foreign.olean.server",
+            "hosted/OmegaInit/Foreign.olean.private",
+        ])?);
+        Ok(())
+    }
+
+    #[test]
+    fn hosted_frontends_require_the_tactics_owner_and_complete_parts() -> Result<()> {
+        let mut files = Set::from([
+            "lib/OmegaInit/Prelude.olean",
+            "lib/OmegaInit/Prelude.olean.server",
+            "lib/OmegaInit/Prelude.olean.private",
+            "hosted/OmegaInit/Prelude.olean",
+            "hosted/OmegaInit/Prelude.olean.server",
+            "hosted/OmegaInit/Prelude.olean.private",
+            "hosted/OmegaChecks/InitCompiler/BinderSyntax.olean",
+            "hosted/OmegaChecks/InitCompiler/BinderSyntax.olean.server",
+            "hosted/OmegaChecks/InitCompiler/BinderSyntax.olean.private",
+            "hosted/OmegaChecks/InitCompiler/BinderSyntax.ir",
+        ]);
+        assert!(hosted_inventory(&files, false).is_err());
+        files.insert("lib/OmegaInit/Tactics.olean");
+        assert!(hosted_inventory(&files, false).is_err());
+        files.insert("hosted/OmegaChecks/InitCompiler/BinderSyntax.ir.sig");
+        hosted_inventory(&files, false)?;
+        assert!(hosted_inventory(&files, true).is_err());
+        files.insert("hosted/OmegaChecks/InitCompiler/../Audit.olean");
+        assert!(hosted_inventory(&files, false).is_err());
+        Ok(())
+    }
+
+    #[test]
+    fn hosted_replay_keeps_projected_bytes_and_constructs_only_relative_library_links() -> Result<()> {
+        let product = tempfile::tempdir()?;
+        let lib = product.path().join("lib");
+        let view = product.path().join("hosted");
+        fs::create_dir_all(lib.join("OmegaInit"))?;
+        fs::create_dir_all(view.join("OmegaInit"))?;
+        fs::write(lib.join("OmegaInit/Prelude.olean"), b"isolated")?;
+        fs::write(lib.join("OmegaInit/Prelude.ir.sig"), b"signature")?;
+        let projected = view.join("OmegaInit/Prelude.olean");
+        fs::write(&projected, b"projected")?;
+        let signature = view.join("OmegaInit/Prelude.ir.sig");
+        assert_eq!(hosted_files(product.path())?, vec![projected.clone()]);
+        omega_audit::restore_view(&lib, &view)?;
+        assert_eq!(fs::read(&projected)?, b"projected");
+        assert_eq!(fs::read_link(&signature)?, Path::new("../../lib/OmegaInit/Prelude.ir.sig"));
+        assert_eq!(fs::read(&signature)?, b"signature");
+        assert_eq!(hosted_files(product.path())?, vec![projected]);
+        fs::remove_file(&signature)?;
+        std::os::unix::fs::symlink("../../lib/OmegaInit/Prelude.olean", &signature)?;
+        assert!(hosted_files(product.path()).is_err());
         Ok(())
     }
 
@@ -613,6 +792,7 @@ mod tests {
             source: "a".repeat(40),
             input_sha256: "b".repeat(64),
             native_replay: false,
+            isolated: true,
         };
         let path = bundle.path().join("receipt.json");
         let write = |source: &str, input: &str, member: &str| -> Result<String> {
