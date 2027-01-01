@@ -456,7 +456,7 @@ pub fn backend_plan(search: &str, names: &[String], env: Option<&Environment>) -
 }
 
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary 274aa8abfb53612f058459574c71800b6f83d08a6e842ab61a008c21cf52b8de Build marker-reachable targets and read restrictions from exact official artifacts.
+// verus-boundary 7d4ea7243e06e0bae019e28a345565558631d94bdcf51ee69169fbc584eded6f Build marker-reachable targets and read restrictions from exact official artifacts.
 pub fn library_mathlib_only(graph: &Graph, targets: &[String]) -> Result<Set> {
     let mut reachable = Set::from(["OmegaBuild.Commands".into()]);
     let mut candidates = Names::new();
@@ -472,7 +472,7 @@ pub fn library_mathlib_only(graph: &Graph, targets: &[String]) -> Result<Set> {
         return Ok(Set::new());
     }
     let roots = terminal(graph, &candidates.iter().cloned().collect());
-    run(&mathlib(&build_args(&roots)), None)?;
+    comparison_native::build_modules(&roots)?;
     Ok(
         backend_plan(&audit_environment()?["LEAN_PATH"], &candidates, None)?
             .skipped

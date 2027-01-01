@@ -44,6 +44,7 @@ const INITPORT_UPLOAD: &str = "Upload the Omega InitPort compiler cache";
 const COMMON_UPLOAD: &str = "Upload the Omega Portable Common compiler cache";
 const COMPARISON_PLANNER_UPLOAD: &str = "Upload the Omega comparison planner cache";
 const COMPARISON_AUDITOR_UPLOAD: &str = "Upload the Omega comparison auditor cache";
+const COMPARISON_MODULES_UPLOAD: &str = "Upload the Omega default comparison modules cache";
 
 #[derive(Clone, Copy)]
 pub struct RootFacet {
@@ -90,6 +91,7 @@ fn product_upload(profile: &str) -> (upload: Option<&'static str>)
             else if profile@ == "portable-common"@ { Some(COMMON_UPLOAD) }
             else if profile@ == "comparison-planner"@ { Some(COMPARISON_PLANNER_UPLOAD) }
             else if profile@ == "comparison-auditor"@ { Some(COMPARISON_AUDITOR_UPLOAD) }
+            else if profile@ == "comparison-modules"@ { Some(COMPARISON_MODULES_UPLOAD) }
             else { None }),
 {
     if profile == "comparison" { Some(COMPARISON_UPLOAD) }
@@ -98,6 +100,7 @@ fn product_upload(profile: &str) -> (upload: Option<&'static str>)
     else if profile == "portable-common" { Some(COMMON_UPLOAD) }
     else if profile == "comparison-planner" { Some(COMPARISON_PLANNER_UPLOAD) }
     else if profile == "comparison-auditor" { Some(COMPARISON_AUDITOR_UPLOAD) }
+    else if profile == "comparison-modules" { Some(COMPARISON_MODULES_UPLOAD) }
     else { None }
 }
 
