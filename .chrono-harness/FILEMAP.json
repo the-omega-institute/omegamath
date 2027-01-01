@@ -43195,6 +43195,10 @@
         },
         {
           "kind": "test-execution",
+          "to": "test:initport-tests"
+        },
+        {
+          "kind": "test-execution",
           "to": "test:omega-audit"
         }
       ],
@@ -43589,6 +43593,10 @@
         {
           "kind": "runtime-input",
           "to": "file:tools/audit/src/check.rs"
+        },
+        {
+          "kind": "runtime-input",
+          "to": "file:tools/audit/src/comparison_native.rs"
         },
         {
           "kind": "runtime-input",

@@ -370,7 +370,7 @@ pub(crate) fn comparison_facets(
 }
 
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary 15fee2742cb37daa3e2c8a67fefe058f9d99da7f1fff26b10e5565fa0c115be0 Run the pinned facet command with the caller's declared Lake process environment.
+// verus-boundary bd5f46b2070c6295ca4221a6c5af7d024cd5224426cc80c665ecff0ced16e0b8 Run the pinned facet command with the caller's declared Lake process environment.
 pub(crate) fn observed_facets(
     mode: &str, publisher: &Path, config_file: &Path, scratch: &Path, bundle: &Path,
     facets: &Names, environment: &Environment,
@@ -386,7 +386,10 @@ pub(crate) fn observed_facets(
         mode, package, scratch, bundle
     ];
     flags.extend(facets.iter().cloned());
-    let result = invoke(&path(MATHLIB), &flags, Some(environment), None, true)?;
+    let mut local = environment.clone();
+    local.remove("GH_TOKEN");
+    local.remove("OMEGA_COMPILER_PRODUCT_TOKEN");
+    let result = invoke(&path(MATHLIB), &flags, Some(&local), None, true)?;
     let diagnostics = result.status.success().then(|| String::from_utf8_lossy(&result.stderr).into_owned());
     let output = checked(&flags, result)?;
     eprint!("{output}{}", diagnostics.unwrap_or_default());
