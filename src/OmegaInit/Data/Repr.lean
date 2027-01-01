@@ -24,7 +24,7 @@ namespace Omega.List
 export _root_.List (repr repr')
 end Omega.List
 namespace Omega.Nat
-export _root_.Nat (digitChar repr reprFast subDigitChar superDigitChar toDigits toDigitsCore)
+export _root_.Nat (digitChar repr reprFast subDigitChar superDigitChar toDigits toDigitsCore toSuperDigits toSuperDigitsAux toSuperscriptString)
 end Omega.Nat
 namespace Omega.Option
 export _root_.Option (repr)
