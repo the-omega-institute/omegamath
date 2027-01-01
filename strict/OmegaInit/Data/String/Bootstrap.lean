@@ -6,6 +6,7 @@ Author: Leonardo de Moura, Mario Carneiro
 module
 prelude
 public import OmegaInit.Prelude
+public import OmegaInit.Data.UInt.BasicAux
 import OmegaInit.Data.ByteArray.Bootstrap
 import OmegaInit.Data.Char.Basic
 
@@ -66,6 +67,11 @@ public opaque String.Internal.any (s : String) (p : Char → Bool) : Bool := Boo
 @[extern "omega_word_String_Internal_getUTF8Byte"]
 public opaque String.Internal.getUTF8Byte (s : @& String) (n : Nat) (h : LT.lt n s.utf8ByteSize) : UInt8 :=
   instInhabitedUInt8.default
+
+@[extern "omega_word_String_Internal_ugetUTF8Byte"]
+public opaque String.Internal.ugetUTF8Byte (s : @& String) (n : USize)
+    (h : LT.lt (USize.toNat n) s.utf8ByteSize) : UInt8 :=
+  String.Internal.getUTF8Byte s (USize.toNat n) h
 
 @[extern "omega_word_String_Internal_get"]
 public opaque String.Internal.get (s : @& String) (p : @& String.Pos.Raw) : Char := Char.instInhabited.default

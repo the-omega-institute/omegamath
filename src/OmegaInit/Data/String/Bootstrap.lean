@@ -1,6 +1,7 @@
 module
 public import Init.Data.String.Bootstrap
 public import OmegaInit.Prelude
+public import OmegaInit.Data.UInt.BasicAux
 
 /-! Namespace aliases to the pinned public interface. -/
 public section
@@ -14,7 +15,7 @@ namespace Omega.String
 export _root_.String (instInhabited instOfNatRaw push singleton)
 end Omega.String
 namespace Omega.String.Internal
-export _root_.String.Internal (any append atEnd capitalize contains drop dropRight extract foldl front get getUTF8Byte intercalate isEmpty isPrefixOf length next nextWhile offsetOfPos posOf pushn trim)
+export _root_.String.Internal (any append atEnd capitalize contains drop dropRight extract foldl front get getUTF8Byte intercalate isEmpty isPrefixOf length next nextWhile offsetOfPos posOf pushn trim ugetUTF8Byte)
 end Omega.String.Internal
 namespace Omega.String.Pos.Raw.Internal
 export _root_.String.Pos.Raw.Internal (min sub)
