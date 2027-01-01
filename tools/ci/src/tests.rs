@@ -1568,6 +1568,29 @@ fn only_fresh_records_from_protected_pushes_are_staged() {
 }
 
 #[test]
+fn initport_native_payload_has_capacity_for_the_full_generated_consumer() -> Result<()> {
+    let tmp = tempfile::tempdir()?;
+    let env = cache_env(tmp.path());
+    let key = "9".repeat(64);
+    let bundle = tmp.path().join("bundle");
+    fs::create_dir(&bundle)?;
+    fs::write(bundle.join("receipt.json"), serde_json::to_vec(&json!({
+        "request":{"source":SHA,"input_sha256":key}
+    }))?)?;
+    let payload = fs::File::create(bundle.join("payload.tar.gz"))?;
+    payload.set_len(230 * 1024 * 1024)?;
+    assert!(cache::prepare_product(&env, "comparison", &key, &bundle).is_err());
+    assert!(!bundle.join("producer.json").exists());
+    payload.set_len(385 * 1024 * 1024)?;
+    assert!(cache::prepare_product(&env, "initport", &key, &bundle).is_err());
+    assert!(!bundle.join("producer.json").exists());
+    payload.set_len(230 * 1024 * 1024)?;
+    cache::prepare_product(&env, "initport", &key, &bundle)?;
+    assert!(fs::read_to_string(tmp.path().join("output"))?.contains("name=omega-compiler-initport-v1-"));
+    Ok(())
+}
+
+#[test]
 fn comparison_upload_can_carry_a_hosted_sibling_without_another_download() -> Result<()> {
     let tmp = tempfile::tempdir()?;
     let producer = json!({"sha":SHA});
@@ -1584,9 +1607,9 @@ fn comparison_upload_can_carry_a_hosted_sibling_without_another_download() -> Re
             ("hosted/receipt.json", sibling),
             ("hosted/payload.tar.gz", payload),
         ]);
-        assert!(cache::extract_product_bundle(&raw, &producer, &tmp.path().join("denied"), false).is_err());
+        assert!(cache::extract_product_bundle(&raw, &producer, &tmp.path().join("denied"), "native").is_err());
         let path = tmp.path().join(name);
-        let ((_, root), hosted) = cache::extract_product_bundle(&raw, &producer, &path, true)?;
+        let ((_, root), hosted) = cache::extract_product_bundle(&raw, &producer, &path, "comparison")?;
         assert_eq!(root["request"]["source"], SHA);
         assert_eq!(fs::read(path.join("payload.tar.gz"))?, b"comparison");
         assert_eq!(hosted.is_some(), accepted, "{name}");
