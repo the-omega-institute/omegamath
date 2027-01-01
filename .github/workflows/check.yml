@@ -22,9 +22,9 @@ jobs:
   check:
     name: ${{ github.event_name == 'pull_request' && 'check' || format('Omega check ({0})', github.event_name) }}
     if: >-
-      github.event_name != 'push' ||
-      (!github.event.deleted && github.ref_type == 'branch' &&
-       (github.ref == 'refs/heads/dev' || github.ref == 'refs/heads/main' || github.ref_protected))
+      github.event_name == 'workflow_dispatch' &&
+      github.ref == 'refs/heads/integration/352-ci-cold' &&
+      !github.ref_protected && inputs.restore_release == ''
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     defaults:
@@ -92,7 +92,7 @@ jobs:
         run: tools/ci/target/debug/omega-ci delta "$RUNNER_TEMP/omega-changed-paths"
 
       - name: Identify compatible Omega compiler outputs
-        if: steps.delta.outputs.lean == 'true' || steps.delta.outputs.cache-check == 'true'
+        if: ${{ false }}
         id: build_inputs
         env:
           GH_TOKEN: ${{ github.token }}
@@ -198,9 +198,7 @@ jobs:
 
       - name: Prepare the shared compiler cache reader
         id: compiler_reader
-        if: >-
-          inputs.restore_release == '' &&
-          (steps.delta.outputs.cache-check == 'true' || steps.omega.outputs.needs-build == 'true')
+        if: ${{ false }}
         continue-on-error: ${{ steps.delta.outputs.cache-check != 'true' && steps.restored.outputs.source != 'cold' }}
         uses: ./.github/actions/compiler-tools
         with:
@@ -260,7 +258,7 @@ jobs:
         run: tools/ci/target/debug/omega-ci mathlib-cache
 
       - name: Restore trusted Omega audit results
-        if: steps.omega.outputs.needs-build == 'true'
+        if: ${{ false }}
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
@@ -312,6 +310,22 @@ jobs:
           OMEGA_ROOT_NATIVE_PROFILE: auditor
         run: tools/ci/target/debug/omega-ci stage-native
 
+      - name: Confirm the isolated cold inputs
+        env:
+          MATHLIB_HIT: ${{ steps.mathlib.outputs.cache-hit }}
+          MATHLIB_VERIFIED: ${{ steps.comparison.outcome }}
+          FULL_MODE: ${{ steps.omega.outputs.mode }}
+        run: |
+          set -eu
+          test "$CACHE_WRITER" = false
+          test "$FULL_MODE" = full
+          test "$MATHLIB_HIT" = true
+          test "$MATHLIB_VERIFIED" = success
+          test ! -e "$RUNNER_TEMP/omegamath-ci-linux-x86_64.zip"
+          test ! -e .lake/build
+          test ! -e checks/mathlib/.lake/build
+          printf 'Cold Omega checkout, verified Mathlib, source %s\n' "$(git rev-parse HEAD)"
+          df -h .
       - name: Run full Omega check
         id: full
         if: steps.omega.outputs.mode == 'full'
