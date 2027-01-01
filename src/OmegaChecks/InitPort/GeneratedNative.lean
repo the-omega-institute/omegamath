@@ -550,7 +550,7 @@ private unsafe def install (source publicSource : Environment) (lib out : System
         | `OmegaInit.Data.Array.BasicAux => #[`Omega.Array.mapMonoM, `Omega.Array.mapMono]
         | `OmegaInit.Data.FloatArray.Basic => OmegaChecks.InitPort.FloatArrayNative.operations.toArray.map (`Omega ++ ·)
         | `OmegaInit.Data.Float.Float => #[`Omega.Float.toString]
-        | `OmegaInit.Data.ByteArray.Basic => #[`Omega.ByteArray.copySlice, `Omega.ByteArray.get!,
+        | `OmegaInit.Data.ByteArray.Basic => #[`Omega.ByteArray.copySlice, `Omega.ByteArray.get!, `Omega.ByteArray.hash,
             `Omega.ByteArray.markLinear, `Omega.ByteArray.propagateMark, `Omega.ByteArray.set!]
         | _ => #[]
       for n in sourcePrimitives do
