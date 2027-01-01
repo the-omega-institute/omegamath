@@ -16,6 +16,14 @@ fn receipt_matches(schema: bool, source: bool, input: bool) -> bool {
     schema && source && input
 }
 
+#[cfg_attr(verus_keep_ghost, verus_spec(guide => ensures
+    guide == (path@ == "src/OmegaChecks/InitPort/README.md"@
+        || path@ == "src/OmegaChecks/InitPort/README.zh-CN.md"@),
+))]
+fn initport_guide(path: &str) -> bool {
+    path == "src/OmegaChecks/InitPort/README.md" || path == "src/OmegaChecks/InitPort/README.zh-CN.md"
+}
+
 #[cfg(not(verus_keep_ghost))]
 const SCHEMA: &str = "omega-initport-lean/v2";
 #[cfg(not(verus_keep_ghost))]
@@ -129,7 +137,7 @@ fn regular_files(root: &Path) -> Result<Vec<PathBuf>> {
 }
 
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary 3904880386eff74a3846c06c93e9dd1c01f42fcf70ae54f722be3a76fb487e9f Frame scoped selection and hash the exact selected strict seed and native seed bytes.
+// verus-boundary af1658843881b8aae826db0a931219dae2e8fdeaaaa09ea554ec561537fafc11 Frame scoped selection and hash the exact selected strict seed and native seed bytes.
 fn input_digest(
     scope: &Scope<'_>,
     stage: &Path,
@@ -149,6 +157,10 @@ fn input_digest(
         }
         _ => "5000",
     };
+    let tracked: String = tracked.split_inclusive('\n').filter(|row| {
+        let row = row.strip_suffix('\n').unwrap_or(row);
+        !row.split_once('\t').is_some_and(|(_, path)| initport_guide(path))
+    }).collect();
     let mut hash = Sha256::new();
     hash.update(serde_json::to_vec(&json!([
         SCHEMA,
@@ -444,7 +456,7 @@ fn validate_native(product: &Path) -> Result<()> {
 }
 
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary c7999abcbedd10a997d50c089672618dfd7f99e2ac12522796fcb61fdfeb8f42 Replay the exact generated library and verify the current isolated and Hosted consumers before publication.
+// verus-boundary b8cd021e4a2e8d5e94fd04261486e2dd007911e3494515abc6b7db3771cb82cd Replay the exact generated library and verify the current isolated and Hosted consumers before publication.
 pub fn validate(product: &Path, scope: &Scope<'_>) -> Result<()> {
     scope.check()?;
     let graph = build::graph(product)?;
@@ -458,13 +470,7 @@ pub fn validate(product: &Path, scope: &Scope<'_>) -> Result<()> {
             && module(&product.join("lib"), root, "olean").is_file()),
         "restored library does not cover requested Init roots"
     );
-    cmd!(
-        "lake",
-        "build",
-        "omegaAudit",
-        "+OmegaChecks.InitPort.Kernel"
-    )
-    .run()?;
+    command::root_auditor(&["+OmegaChecks.InitPort.Kernel"]).run()?;
     let mut axioms = helper(false, "ExportAxioms");
     axioms
         .arg("--check")
@@ -500,6 +506,25 @@ pub fn validate(product: &Path, scope: &Scope<'_>) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn editing_only_the_registered_guides_preserves_the_generated_key() -> Result<()> {
+        let stage = tempfile::tempdir()?;
+        fs::create_dir(stage.path().join("seed"))?;
+        let roots = ["Init.Prelude".into()];
+        let scope = Scope { roots: &roots, exclude: &[], isolated: false, native_replay: false };
+        let tracked = |implementation, guide| {
+            format!("100644 blob {implementation}\tsrc/OmegaChecks/InitPort/Select.lean\n\
+                     100644 blob {guide}\tsrc/OmegaChecks/InitPort/README.md\n\
+                     100644 blob {guide}\tsrc/OmegaChecks/InitPort/README.zh-CN.md\n\
+                     100644 blob {implementation}\tstrict/OmegaInit/Prelude.lean\n")
+        };
+        let key = |rows: &str| input_digest(&scope, stage.path(), "Lean 4.35", None, rows, None);
+        let first = key(&tracked("same", "old"))?;
+        assert_eq!(first, key(&tracked("same", "new"))?);
+        assert_ne!(first, key(&tracked("changed", "new"))?);
+        Ok(())
+    }
 
     #[test]
     fn generated_view_identity_binds_root_order_and_selected_seed_bytes() -> Result<()> {

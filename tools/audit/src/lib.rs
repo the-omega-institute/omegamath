@@ -33,7 +33,7 @@ mod probes;
 mod scope;
 mod strict_cache;
 #[cfg(not(verus_keep_ghost))]
-pub use check::entry;
+pub use check::{entry, root_native_environment};
 #[cfg(not(verus_keep_ghost))]
 pub use hosted::{Fingerprint, link_other_roots, make_view, source_fingerprint};
 #[cfg(not(verus_keep_ghost))]

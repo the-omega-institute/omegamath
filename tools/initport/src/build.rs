@@ -273,7 +273,7 @@ fn measure<T>(phase: &str, operation: impl FnOnce() -> Result<T>) -> Result<T> {
 }
 
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary 56d2c2e50292e8b72d25ff245094586439ebc611801e332fdd7310bba8e238ad Drive Lake, compare emitted rejections and archive kernel audit output
+// verus-boundary 01eb5ef934a40b85e4ddd40638a25adf2abd3d284207475b8c9b2e88a1dd4637 Drive Lake, compare emitted rejections and archive kernel audit output
 pub fn generate(
     stage: &Path,
     product: &Path,
@@ -288,14 +288,11 @@ pub fn generate(
         .map(|n| (n, "explicit exclusion".into()))
         .collect();
     let mut rejected = fs::File::create(product.join("interface-rejections.jsonl"))?;
-    cmd!(
-        "lake",
-        "build",
-        "omegaAudit",
+    command::root_auditor(&[
         "+OmegaChecks.InitPort.Kernel",
         "+OmegaChecks.InitPort.GeneratedNative",
-        "+OmegaChecks.InitPort.MacroMethodsNative"
-    )
+        "+OmegaChecks.InitPort.MacroMethodsNative",
+    ])
     .run()?;
     lake(true)
         .args([
@@ -436,7 +433,7 @@ fn options(value: &toml::Value, prefix: &str, args: &mut Vec<String>) {
     }
 }
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary b541095ff501125ce2920bcd64333afca4654d9d1f12b623faf245b5c04deec3 Schedule Lean compiler workers, compare fingerprints and run the downstream audit
+// verus-boundary cc070670cf21cbdd519d4957b7c4f11d4ebd6016587397c17c382bf5e81eca7c Schedule Lean compiler workers, compare fingerprints and run the downstream audit
 pub fn downstream(basis: &Path, product: &Path, jobs: usize, log: &str) -> Result<()> {
     let output = product.join("lib");
     fs::create_dir_all(&output)?;
@@ -539,7 +536,7 @@ pub fn downstream(basis: &Path, product: &Path, jobs: usize, log: &str) -> Resul
         .arg(&lib)
         .args(foundation.keys())
         .run()?;
-    cmd!("lake", "build", "omegaAudit").run()?;
+    command::root_auditor(&[]).run()?;
     let mut audit = cmd!(".lake/build/bin/omegaAudit", "--exact-roots", &paths);
     audit.command.envs(audit_environment()?);
     audit
