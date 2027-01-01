@@ -413,7 +413,7 @@ jobs:
         shell: sh
         run: |
           set -eu
-          for profile in comparison strict initport portable-common portable-strict comparison-planner comparison-auditor; do
+          for profile in comparison strict initport portable-common portable-strict comparison-planner comparison-auditor comparison-modules; do
             bundle="$RUNNER_TEMP/omega-compiler-products/$profile"
             [ -s "$bundle/receipt.json" ] || continue
             if ! key=$(jq -er '.request.input_sha256' "$bundle/receipt.json"); then
@@ -500,6 +500,17 @@ jobs:
         with:
           name: ${{ steps.compiler_products.outputs.comparison-auditor-name }}
           path: ${{ steps.compiler_products.outputs.comparison-auditor-path }}
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload the Omega default comparison modules cache
+        if: steps.compiler_products.outputs.comparison-modules-path != ''
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ steps.compiler_products.outputs.comparison-modules-name }}
+          path: ${{ steps.compiler_products.outputs.comparison-modules-path }}
           compression-level: 0
           if-no-files-found: error
           retention-days: 14
