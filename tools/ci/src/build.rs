@@ -215,9 +215,9 @@ pub(super) fn packages(dir: &Path, consumer: bool) -> Result<()> {
     Ok(())
 }
 
-// verus-boundary dcae39c1f74751ab3a809dc97bdd9173ece07dbedc5525ff8d8cd97060c7fa13 Invokes cp to populate the isolated Lake workspace.
+// verus-boundary 981f3f404d6062bab4c1d80f2065c3c3462b89a9eb9c7cbf55f90ba0050ff47e Invokes cp to populate the isolated Lake workspace.
 #[cfg(not(verus_keep_ghost))]
-fn copy_package(run: &mut Run<'_>, source: &Path, to: &Path) -> Result<()> {
+pub(super) fn copy_package(run: &mut Run<'_>, source: &Path, to: &Path) -> Result<()> {
     fs::create_dir_all(to)?;
     show(
         run,

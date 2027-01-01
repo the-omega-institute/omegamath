@@ -47,6 +47,12 @@ port_definition ByteArray.get with_native_code
 port_definition ByteArray.instGetElemNatUInt8LtSize with_native_code
 attribute [local instance] Omega.ByteArray.instGetElemNatUInt8LtSize
 
+@[extern "omega_word_ByteArray_hash"]
+public protected opaque Omega.ByteArray.hash (a : @& Omega.ByteArray) : Omega.UInt64 :=
+  Omega.instInhabitedUInt64.default
+
+port_definition ByteArray.instHashable with_native_code keeping_private_names with_pinned_visibility
+
 port_definition ByteArray.instAppend with_native_code with_pinned_visibility
 attribute [local instance] Omega.ByteArray.instAppend
 port_proof ByteArray.append_eq by_reflexivity
@@ -169,6 +175,7 @@ attribute [instance] Omega.ByteArray.instInhabited
 attribute [instance] Omega.ByteArray.instEmptyCollection
 attribute [instance] Omega.ByteArray.instGetElemNatUInt8LtSize
 attribute [instance] Omega.ByteArray.instGetElemUSizeUInt8LtNatValToFinSize
+attribute [instance] Omega.ByteArray.instHashable
 attribute [instance] Omega.ByteArray.instAppend
 attribute [instance] Omega.ByteArray.instForInUInt8OfMonad
 
