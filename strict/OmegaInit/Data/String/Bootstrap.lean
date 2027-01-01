@@ -71,7 +71,7 @@ public opaque String.Internal.getUTF8Byte (s : @& String) (n : Nat) (h : LT.lt n
 @[extern "omega_word_String_Internal_ugetUTF8Byte"]
 public opaque String.Internal.ugetUTF8Byte (s : @& String) (n : USize)
     (h : LT.lt (USize.toNat n) s.utf8ByteSize) : UInt8 :=
-  String.Internal.getUTF8Byte s (USize.toNat n) h
+  instInhabitedUInt8.default
 
 @[extern "omega_word_String_Internal_get"]
 public opaque String.Internal.get (s : @& String) (p : @& String.Pos.Raw) : Char := Char.instInhabited.default
