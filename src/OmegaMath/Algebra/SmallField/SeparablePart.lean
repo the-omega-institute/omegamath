@@ -61,11 +61,14 @@ theorem squareX_not_divides_power : And (Not (field.poly.eqv squareX List.nil))
 theorem separableParts_squareXTimes : Eq (separableParts field zeroTest squareXTimes)
     (List.cons (List.cons .one (List.cons .one List.nil)) List.nil) := rfl
 
-/-- The list computed for `X² (X + 1)` is not its separable decomposition. So characteristic zero is
-needed in `FieldPolynomial.isSeparableDecomposition_separableParts`. -/
+/-- The polynomial `X² (X + 1)` is not zero, and the list computed for it is not its separable
+decomposition. So characteristic zero is needed in
+`FieldPolynomial.isSeparableDecomposition_separableParts`. -/
 theorem not_isSeparableDecomposition_squareXTimes :
-    Not (IsSeparableDecomposition field zeroTest squareXTimes
-      (separableParts field zeroTest squareXTimes)) := fun h =>
-  zero_ne_one (h.eqv_powers Nat.zero)
+    And (Not (field.poly.eqv squareXTimes List.nil))
+      (Not (IsSeparableDecomposition field zeroTest squareXTimes
+        (separableParts field zeroTest squareXTimes))) :=
+  And.intro (fun h => zero_ne_one (h Nat.zero.succ.succ).symm)
+    (fun h => zero_ne_one (h.eqv_powers Nat.zero))
 
 end Omega.F2

@@ -60,7 +60,7 @@ theorem realRoots_ascending : Ascending (realRoots p hp) :=
 
 /-- Each interval has its endpoints in strict order, lies between the two Cauchy bounds of the
 separable part, and the separable part has opposite strict signs at its endpoints. The polynomial
-`p` itself changes sign there exactly when the multiplicity of the root is odd. -/
+`p` itself need not change its sign there, as `X²` shows. -/
 theorem realRoots_change {I : RatioInterval} (m : List.Mem I (realRoots p hp)) :
     And (Inside I (symmetric (rootBound (separablePart p))))
       (And (Lt I.lower I.upper) (StrictSignChange (value (separablePart p)) I)) :=
