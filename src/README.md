@@ -155,7 +155,8 @@ OmegaMath
 │   │   ├── Nonnegative
 │   │   ├── Product, QuadraticRoots, Range
 │   │   ├── Sequence
-│   │   │   ├── Basic, BinaryGrid, Bisection, Bounds, Convergent, Dyadic, Inverse, Moduli, Overlap
+│   │   │   ├── Basic, BinaryGrid, Bisection, Bounds, Convergent, Diagonal, Dyadic, Inverse, Moduli
+│   │   │   ├── Overlap
 │   │   │   ├── Pell
 │   │   │   └── PolynomialRoot, QuadraticPowers, QuadraticRoots, Shifts
 │   │   └── Sum, Width
@@ -239,10 +240,14 @@ OmegaMath
 │   ├── Fractran
 │   │   └── Division
 │   ├── IntervalMachine
-│   │   └── Arithmetic, Quadratic
+│   │   └── Arithmetic, Diagonal, Effective, EffectiveRoots, Quadratic, Roots
 │   ├── Machine
-│   │   └── Comparison, Division, Operations
-│   └── ManyOne, QuaternionFractran, QuaternionStack, ReversibleRouting, StraightLine*, WordRam*
+│   │   └── Comparison, Division, Effective, Operations
+│   ├── ManyOne, QuaternionFractran, QuaternionStack
+│   ├── Recursive
+│   │   ├── Arithmetic, Class, Coding, List, ManyVariables, Pairing, Program, Ratio, Search
+│   │   └── Universal
+│   └── ReversibleRouting, StraightLine*, WordRam*
 ├── Data
 │   ├── BitUnits*, BitWord*, Cycle
 │   ├── Enumeration
@@ -252,7 +257,7 @@ OmegaMath
 │   │   └── Types
 │   ├── FiniteIndex
 │   ├── FiniteRatio
-│   │   └── CeilLog, Dyadic, MinMax, Monotone, NatDiv, Order, Power
+│   │   └── CeilLog, Comparison, Dyadic, MinMax, Monotone, NatDiv, Order, Power
 │   ├── FixedWord, ImprovingEdge
 │   ├── Int
 │   │   └── Units

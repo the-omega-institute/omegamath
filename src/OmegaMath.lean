@@ -139,11 +139,13 @@ public import OmegaMath.Computability.ArchivePeriod.PrintedClocks
 public import OmegaMath.Computability.ArchivePeriod.Threshold
 public import OmegaMath.Computability.ArchivePeriod.TwoThree
 public import OmegaMath.Computability.Fractran
+public import OmegaMath.Computability.IntervalMachine.Diagonal
 public import OmegaMath.Computability.IntervalMachine.Quadratic
 public import OmegaMath.Computability.Machine.Division
 public import OmegaMath.Computability.ManyOne
 public import OmegaMath.Computability.QuaternionFractran
 public import OmegaMath.Computability.QuaternionStack
+public import OmegaMath.Computability.Recursive.ManyVariables
 public import OmegaMath.Computability.ReversibleRouting
 public import OmegaMath.Data.FiniteIndex
 public import OmegaMath.Data.Int
