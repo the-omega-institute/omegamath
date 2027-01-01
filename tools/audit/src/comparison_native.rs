@@ -152,7 +152,7 @@ fn restore(
 }
 
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary 0244a525cd78c81dab9f849ea79b75eaf6f2a351da414757c7a5d34b225baeed Stage only the executable completed by the live target and bind its verified Lake mapping to the protected spool.
+// verus-boundary a47156822d2636d9381581dedc9f747fd8875deb3b642148f3ef873676ae1f29 Stage only the executable completed by the live target and bind its verified Lake mapping to the protected spool.
 fn stage(
     publisher: &Path,
     workspace: &Path,
@@ -190,9 +190,12 @@ fn stage(
                 .map_err(|_| std::io::Error::other("non-UTF8 comparison native artifact"))
         })
         .collect::<std::io::Result<Set>>()?;
+    let mut local = env.clone();
+    local.remove("GH_TOKEN");
+    local.remove("OMEGA_COMPILER_PRODUCT_TOKEN");
     let source = output(
         &argv!["git", "rev-parse", "--verify", "HEAD"],
-        Some(env),
+        Some(&local),
         None,
     )?;
     let request = work.join("stage-request.json");
@@ -210,7 +213,7 @@ fn stage(
             artifacts,
             bundle
         ],
-        Some(env),
+        Some(&local),
         None,
     )?;
     Ok(())

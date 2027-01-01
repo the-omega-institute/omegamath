@@ -357,7 +357,7 @@ pub(crate) fn comparison_cache(
 }
 
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary dc22f8c3475ad003a2b80d74d27b9443ea7b91365e1c4fb97ce8028c7d9a7fcc Pass the comparison configuration, ordered selectors and absolute locations to the pinned facet runner.
+// verus-boundary 81a63ab32cb7946a5f8d4b4137c5049a41f3adac73b134607bd6036df1d838d3 Pass the comparison configuration, ordered selectors and absolute locations to the pinned facet runner.
 pub(crate) fn comparison_facets(
     mode: &str, publisher: &Path, config_file: &Path, scratch: &Path, bundle: &Path, facets: &Names,
 ) -> Result<()> {
@@ -372,7 +372,9 @@ pub(crate) fn comparison_facets(
         mode, package, scratch, bundle
     ];
     flags.extend(facets.iter().cloned());
-    let result = invoke(&path(MATHLIB), &flags, Some(&clean()), None, true)?;
+    let mut local = clean();
+    local.remove("GH_TOKEN");
+    let result = invoke(&path(MATHLIB), &flags, Some(&local), None, true)?;
     let diagnostics = result.status.success().then(|| String::from_utf8_lossy(&result.stderr).into_owned());
     let output = checked(&flags, result)?;
     eprint!("{output}{}", diagnostics.unwrap_or_default());
