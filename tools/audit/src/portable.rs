@@ -588,7 +588,7 @@ impl Stage<'_> {
         Ok(staged)
     }
 
-    // verus-boundary 3da029418fe7da4238cebec32231c83d5c6a6e4d9997450e5cb8d90211ec7dd2 Preserve the current local Hosted hit, optionally recover an authenticated sibling, and check the actual staged trace.
+    // verus-boundary ef713310ec2321de4cf8a474f6b86f74285dcdbdc82c7656d3b2dce1e22cb7a7 Preserve the current local Hosted hit, optionally recover an authenticated sibling, and check the actual staged trace.
     fn compile_hosted(
         &mut self, cmd: &Names, library: &Path, sources: &Sources, target: &Path,
         cache: &Path, projection: &Path,
@@ -619,15 +619,16 @@ impl Stage<'_> {
                 .and_then(|key| replay_portable_product(publisher, &key, work, &product, &bundle));
             match result {
                 Ok(Some(replay)) => {
-                    match self.stage(&verify, &libraries, sources, target, Some(&replay.cache)) {
+                    let projection = snapshot(target)?;
+                    match self.accept_hosted_stage(&replay, sources, target) {
                         Ok(output) => {
                             eprintln!("Portable Hosted compiler cache accepted");
                             restored = Some(output);
                         }
-                        Err(error) if try_hosted_sibling(error.downcast_ref::<Failure>().map(|f| f.0), true) => {
-                            eprintln!("Portable Hosted local query requires compilation after replay");
+                        Err(error) => {
+                            ensure!(snapshot(target)? == projection, "cannot quarantine rejected Hosted outputs: {error:#}");
+                            eprintln!("Portable Hosted compiler cache rejected: {error:#}");
                         }
-                        Err(error) => return Err(error),
                     }
                 }
                 Ok(None) => (),
@@ -649,6 +650,48 @@ impl Stage<'_> {
             }
         }
         Ok(result)
+    }
+
+    // verus-boundary acc1b71cb09c1f11132936a5f5f1f6105a627ed42f3425a2a4c47aec1e1ecfdb Verify the siblings' source and trace from their private projected library before adding outputs to the live presentation.
+    fn accept_hosted_stage(
+        &mut self, replay: &PortableReplay, sources: &Sources, target: &Path,
+    ) -> Result<String> {
+        let work = target.parent().context("missing Hosted work directory")?;
+        let scratch = tempfile::tempdir_in(work)?;
+        let candidate = scratch.path();
+        let config = lake::config(&replay.config)?;
+        let library = PathBuf::from(config["leanLibDir"].as_str().context("missing replay library")?);
+        let command = mathlib(&argv!["-f", &replay.config, "--no-build"]);
+        let libraries = Sources::from([("".into(), library)]);
+        let result = self.stage(&command, &libraries, sources, candidate, Some(&replay.cache));
+        self.snapshots.remove(candidate);
+        let search = result?;
+        let mut paths = std::env::split_paths(&search);
+        ensure!(paths.next().as_deref() == Some(candidate), "invalid Hosted replay search path");
+        let search = std::env::join_paths(std::iter::once(target.to_owned()).chain(paths))?;
+        let entries = files(candidate)?.into_iter().map(|file| {
+            let output = target.join(file.strip_prefix(candidate)?);
+            ensure!(!output.try_exists()?, "Hosted replay shadows a projected file: {}", output.display());
+            fs::create_dir_all(output.parent().context("missing Hosted output parent")?)?;
+            Ok((file, output))
+        }).collect::<Result<Vec<_>>>()?;
+        let mut added = Vec::new();
+        let adoption = (|| {
+            for (file, output) in &entries {
+                fs::hard_link(file, output)?;
+                added.push(output);
+            }
+            drop(scratch);
+            self.snapshots.insert(target.to_owned(), snapshot(target)?);
+            Ok(())
+        })();
+        if let Err(error) = adoption {
+            for output in added {
+                fs::remove_file(output).with_context(|| format!("cannot discard a rejected Hosted file: {error:#}"))?;
+            }
+            return Err(error);
+        }
+        Ok(text(search))
     }
 
     // verus-boundary 2628fcb961932da321ed69d299e38f29dd51b7c45f92453a580c42e334f2f0a7 Recover exact facets privately and preserve cold builds and replacement staging on cache rejection.
@@ -932,6 +975,226 @@ fn hosted_product_key_binds_projected_imports_and_link_input_across_relocations(
     assert_eq!(keys[0], keys[1]);
     assert_ne!(keys[0], keys[2]);
     assert_ne!(keys[0], keys[3]);
+    Ok(())
+}
+
+#[cfg(test)]
+#[test]
+fn hosted_sibling_failed_trace_leaves_the_original_projection_available() -> Result<()> {
+    use std::os::unix::process::ExitStatusExt;
+    use std::process::{ExitStatus, Output};
+
+    let scratch = tempfile::tempdir()?;
+    let root = scratch.path().canonicalize()?;
+    let library = root.join("verified-lean");
+    let system = root.join("system-lean");
+    let target = root.join("witnesses");
+    for directory in [&library, &system, &target] {
+        fs::create_dir(directory)?;
+    }
+    let source = root.join("Witness.lean");
+    fs::write(&source, "module")?;
+    fs::write(library.join("Witness.olean"), "verified member")?;
+    fs::write(library.join("Witness.trace"), r#"{"outputs":{"o":["a1.olean"]}}"#)?;
+    fs::write(target.join("Foundation.olean"), "existing projected member")?;
+    let projection = snapshot(&target)?;
+    let descriptor = root.join("replay.toml");
+    fs::write(&descriptor, toml::to_string(&toml::toml! {leanLibDir = (text(&library))})?)?;
+    let replay = PortableReplay {
+        config: descriptor,
+        build: root.join("build"),
+        cache: root.join("lake-cache"),
+        hosted: None,
+    };
+    let sources = Sources::from([("Witness".into(), source.clone())]);
+    let environment = Environment::new();
+    let packages = BTreeSet::new();
+    for trace_matches in [false, true] {
+        let mut stage = Stage {
+            lean: "lean",
+            packages: &packages,
+            environment: &environment,
+            snapshots: Map::new(),
+            hosted_bundle: None,
+        };
+        let search = format!("{}:{}", library.display(), system.display());
+        let system = text(&system);
+        let query = format!("{}\n{}\n", source.display(), library.join("Witness.olean").display());
+        MOCK.with(|mock| {
+            *mock.borrow_mut() = Some(Box::new(move |command, input| {
+                let args = command.get_args().map(|arg| arg.to_str().unwrap()).collect::<Vec<_>>();
+                let stdout = if args.contains(&"printenv") {
+                    search.clone()
+                } else if args == ["--print-libdir"] {
+                    system.clone()
+                } else if args.contains(&"query") {
+                    assert!(args.contains(&"--no-build") && args.contains(&"--rehash"));
+                    query.clone()
+                } else {
+                    assert!(Path::new(input.unwrap()).is_file());
+                    if trace_matches { "a1\n".into() } else { "wrong\n".into() }
+                };
+                Ok(Output { status: ExitStatus::from_raw(0), stdout: stdout.into_bytes(), stderr: vec![] })
+            }));
+        });
+        let response = stage.accept_hosted_stage(&replay, &sources, &target);
+        MOCK.with(|mock| mock.borrow_mut().take());
+        if trace_matches {
+            assert!(response?.starts_with(target.to_str().unwrap()));
+            assert_eq!(bytes(target.join("Witness.olean"))?, b"verified member");
+            verify(&stage.snapshots)?;
+        } else {
+            assert!(format!("{:#}", response.unwrap_err()).contains("artifact differs from its Lake trace"));
+            assert_eq!(snapshot(&target)?, projection);
+            assert!(stage.snapshots.is_empty());
+        }
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+#[test]
+fn hosted_consumer_prefers_the_local_hit_and_builds_after_a_corrupt_sibling_trace() -> Result<()> {
+    use std::cell::RefCell;
+    use std::os::unix::process::ExitStatusExt;
+    use std::process::{ExitStatus, Output};
+    use std::rc::Rc;
+
+    for local in [true, false] {
+        let temp = tempfile::tempdir()?;
+        let work = temp.path().canonicalize()?;
+        let target = work.join("witnesses");
+        let library = work.join("live-lean");
+        let projection = work.join("projection");
+        let system = work.join("system");
+        let bundle = work.join("bundle");
+        for directory in [&target, &library, &projection, &system, &bundle] {
+            fs::create_dir(directory)?;
+        }
+        fs::write(target.join("Foundation.olean"), "verified foundation")?;
+        fs::write(projection.join("Foundation.olean"), "verified foundation")?;
+        let seed = work.join("seed.o");
+        fs::write(&seed, "seed fixture")?;
+        let source = path("src/OmegaChecks/Portable/BinderNameHint.lean");
+        let sources = Sources::from([("Witness".into(), source.clone())]);
+        let descriptor = work.join("live.toml");
+        let data = toml::toml! {
+            buildDir = (text(work.join("live-build")))
+            leanLibDir = (text(&library))
+            moreLinkArgs = [(text(&seed))]
+            moreLeanArgs = ["-Dweak.omegaHostedBasis=fixture"]
+            [[lean_lib]]
+            srcDir = (text(path("src")))
+            [[lean_exe]]
+            srcDir = (text(path("src")))
+        };
+        fs::write(&descriptor, toml::to_string(&data)?)?;
+        let publisher = Path::new("/fixture/shared-publisher");
+        let product = PortableProduct {
+            name: HOSTED_PRODUCT,
+            config: &descriptor,
+            sources: &sources,
+            facets: args!["+Witness:olean"],
+            projection: Some(&projection),
+        };
+        let key = product.overlay_key(checkout(), "fixture Lean", publisher)?;
+        fs::write(bundle.join("receipt.json"), json!({"request":{"input_sha256":key,"files":[]}}).to_string())?;
+        let env = Environment::from([("OMEGA_COMPILER_PRODUCT_PUBLISHER".into(), text(publisher))]);
+        let packages = BTreeSet::new();
+        let mut stage = Stage {
+            lean: "lean",
+            packages: &packages,
+            environment: &env,
+            snapshots: Map::new(),
+            hosted_bundle: Some(json!({
+                "bundle":bundle,"source":"fixed-source","receipt_sha256":"trusted-fixture"
+            })),
+        };
+        let make_member = |lib: &Path, body: &str| -> Result<()> {
+            fs::write(lib.join("Witness.olean"), body)?;
+            fs::write(lib.join("Witness.trace"), r#"{"outputs":{"o":["a1.olean"]}}"#)?;
+            Ok(())
+        };
+        if local {
+            make_member(&library, "current local output")?;
+        }
+        let calls = Rc::new(RefCell::new(Vec::new()));
+        let observed = calls.clone();
+        let live_config = descriptor.clone();
+        let live_target = target.clone();
+        MOCK.with(|mock| {
+            *mock.borrow_mut() = Some(Box::new(move |command, input| {
+                let args = command.get_args().map(|arg| arg.to_str().unwrap()).collect::<Vec<_>>();
+                let mut status = 0;
+                let output = match command.get_program().to_str().unwrap() {
+                    "lean" if args == ["--version"] => "fixture Lean".to_owned(),
+                    "lean" if args == ["--print-libdir"] => text(&system),
+                    "lean" => {
+                        let part = Path::new(input.unwrap());
+                        if part.starts_with(&live_target) {
+                            "a1\n".to_owned()
+                        } else {
+                            observed.borrow_mut().push("rejected trace");
+                            "wrong\n".to_owned()
+                        }
+                    }
+                    "/fixture/shared-publisher" => {
+                        assert_eq!(args[0], "restore-generated-product");
+                        assert_eq!(args[3], "trusted-fixture");
+                        let config = lake::config(Path::new(args[9]))?;
+                        let restored = Path::new(config["leanLibDir"].as_str().unwrap());
+                        assert_eq!(bytes(restored.join("Foundation.olean"))?, b"verified foundation");
+                        make_member(restored, "corrupt sibling output")?;
+                        observed.borrow_mut().push("sibling replay");
+                        String::new()
+                    }
+                    "lake" => {
+                        let config_path = Path::new(args[args.iter().position(|arg| *arg == "-f").unwrap() + 1]);
+                        let config = lake::config(config_path)?;
+                        let output_library = Path::new(config["leanLibDir"].as_str().unwrap());
+                        if args.contains(&"printenv") {
+                            text(std::env::join_paths([output_library, &system])?)
+                        } else {
+                            assert!(args.contains(&"query") && args.contains(&"--rehash"));
+                            if config_path == live_config {
+                                if args.contains(&"--no-build") {
+                                    observed.borrow_mut().push("local probe");
+                                    if !local {
+                                        status = 3;
+                                    }
+                                } else {
+                                    assert!(!live_target.join("Witness.olean").exists());
+                                    assert_eq!(bytes(live_target.join("Foundation.olean"))?, b"verified foundation");
+                                    observed.borrow_mut().push("cold query");
+                                    make_member(output_library, "ordinary cold output")?;
+                                }
+                            } else {
+                                assert!(args.contains(&"--no-build"));
+                            }
+                            format!("{}\n{}\n", source.display(), output_library.join("Witness.olean").display())
+                        }
+                    }
+                    _ => panic!("unexpected Hosted subprocess: {command:?}"),
+                };
+                Ok(Output { status: ExitStatus::from_raw(status << 8), stdout: output.into_bytes(), stderr: vec![] })
+            }));
+        });
+        let result = stage.compile_hosted(
+            &mathlib(&argv!["-f", &descriptor]), &library, &sources, &target,
+            &work.join("existing-cache"), &projection,
+        );
+        MOCK.with(|mock| mock.borrow_mut().take());
+        assert!(result?.starts_with(target.to_str().unwrap()));
+        let (calls_expected, output): (&[&str], &[u8]) = if local {
+            (&["local probe"], b"current local output")
+        } else {
+            (&["local probe", "sibling replay", "rejected trace", "cold query"], b"ordinary cold output")
+        };
+        assert_eq!(*calls.borrow(), calls_expected);
+        assert_eq!(bytes(target.join("Witness.olean"))?, output);
+        assert_eq!(bytes(target.join("Foundation.olean"))?, b"verified foundation");
+        verify(&stage.snapshots)?;
+    }
     Ok(())
 }
 
