@@ -23,6 +23,21 @@ use serde::Deserialize;
 use std::os::unix::fs::symlink;
 
 #[cfg(not(verus_keep_ghost))]
+const COMMON_PROBE: &str = "OmegaChecks.Portable.Common";
+#[cfg(not(verus_keep_ghost))]
+const REPRESENTATION_PROBES: [&str; 2] = [
+    "OmegaMathlib.Data.Nat.Fib.Basic",
+    "OmegaInit.Data.Range.Polymorphic.GetElemTactic",
+];
+#[cfg(not(verus_keep_ghost))]
+pub(crate) const COMPARISON_PROBES: [&str; 4] = [
+    COMMON_PROBE,
+    REPRESENTATION_PROBES[0],
+    REPRESENTATION_PROBES[1],
+    portable::EXPORTS_PROBE,
+];
+
+#[cfg(not(verus_keep_ghost))]
 #[derive(Deserialize)]
 pub(crate) struct Fixtures {
     #[serde(rename = "FIB_ITERATOR")]
@@ -181,20 +196,13 @@ pub fn fibonacci() -> Result<()> {
 }
 
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary 136081082beeb10a95d142eb36f64422d3d184d279c04fe30f0253a23c022082 Elaborate public API and representation probes in both Lean file formats.
-fn representation(data: &Fixtures) -> Result<()> {
-    for mut profile in [
-        args!["lake"],
-        mathlib(&[]),
-        mathlib(&argv!["-f", lake::isolated()?]),
-    ] {
-        profile.extend(args![
-            "build",
-            "+OmegaMathlib.Data.Nat.Fib.Basic",
-            "+OmegaInit.Data.Range.Polymorphic.GetElemTactic"
-        ]);
-        run(&profile, None)?;
-    }
+// verus-boundary e62047c7718a357f57375d4275209158682a68016009ab56ea94a25ba906a5bb Elaborate public API and representation probes in both Lean file formats.
+fn representation(data: &Fixtures, comparison: Option<&tempfile::TempDir>) -> Result<()> {
+    let targets = REPRESENTATION_PROBES.map(|name| format!("+{name}"));
+    run(&[args!["lake", "build"], targets.to_vec()].concat(), None)?;
+    comparison_native::probe(&REPRESENTATION_PROBES, comparison, None)?;
+    let isolated = &mathlib(&[args!["-f", lake::isolated()?, "build"], targets.to_vec()].concat());
+    run(isolated, None)?;
     for lake in [
         args!["lake"],
         mathlib(&[]),
@@ -240,15 +248,13 @@ fn representation(data: &Fixtures) -> Result<()> {
 }
 
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary 5e8e3631acfaf2b5ae2e295c7c37ca294329bbca393ed4b8851b15b9257991d2 Build strict roots and compile export comparison fixtures.
-pub fn audits(ctx: &ContextData) -> Result<()> {
-    ctx.library(&[])?;
-    run(
-        &mathlib(&argv!["build", "+OmegaChecks.Portable.Common"]),
-        None,
-    )?;
+// verus-boundary d86b1639101df8196a48ea65e69c22c895d04a091757ce28cc1caa12176ceca4 Build strict roots and compile export comparison fixtures.
+pub fn audits(ctx: &ContextData) -> Result<Option<tempfile::TempDir>> {
+    let mut comparison = None;
+    ctx.library_with_comparison(&[], Some(&mut comparison))?;
+    comparison_native::probe(&[COMMON_PROBE], comparison.as_ref(), None)?;
     let data = fixtures()?;
-    representation(&data)?;
+    representation(&data, comparison.as_ref())?;
     lake::build(&ctx.graph, &argv!["OmegaChecks.ModuleSurface"])?;
     let env = &ctx.env;
     let official = audit_environment()?;
@@ -301,7 +307,7 @@ pub fn audits(ctx: &ContextData) -> Result<()> {
         cmd.push(name.into());
         expect(&cmd, &official, None, !error, marker)?;
     }
-    Ok(())
+    Ok(comparison)
 }
 
 #[cfg(not(verus_keep_ghost))]

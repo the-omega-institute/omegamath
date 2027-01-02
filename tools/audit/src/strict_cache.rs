@@ -15,6 +15,9 @@ const PRELUDE_PROFILE: &str = "strict";
 #[cfg(not(verus_keep_ghost))]
 const ISOLATED_PROFILE: &str = "strict-isolated";
 
+#[cfg(not(verus_keep_ghost))]
+const HOSTED_PROFILE: &str = "hosted";
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -196,6 +199,14 @@ mod tests {
                 input_key(ISOLATED_PROFILE, &graph, &descriptor, &targets)?,
                 input_key(ISOLATED_PROFILE, &changed, &descriptor, &targets)?,
             );
+            assert_ne!(
+                input_key(HOSTED_PROFILE, &graph, &descriptor, &targets)?,
+                input_key(ISOLATED_PROFILE, &graph, &descriptor, &targets)?,
+            );
+            assert_ne!(
+                input_key(HOSTED_PROFILE, &graph, &descriptor, &targets)?,
+                input_key(HOSTED_PROFILE, &changed, &descriptor, &targets)?,
+            );
             Ok(())
         })();
         MOCK.with(|mock| mock.borrow_mut().take());
@@ -209,6 +220,24 @@ struct Product {
     bundle: PathBuf,
     source: String,
     receipt_sha256: String,
+    hosted: Option<Box<Product>>,
+}
+
+#[cfg(not(verus_keep_ghost))]
+pub(crate) struct HostedHandoff {
+    work: tempfile::TempDir,
+    publisher: PathBuf,
+    parent_key: String,
+    incoming: Option<Product>,
+    writer: Option<HostedWriter>,
+}
+
+#[cfg(not(verus_keep_ghost))]
+struct HostedWriter {
+    spool: PathBuf,
+    descriptor: PathBuf,
+    key: String,
+    targets: Names,
 }
 
 #[cfg(not(verus_keep_ghost))]
@@ -241,7 +270,7 @@ pub(crate) fn cache_environment(env: &mut Environment, cache: &Path) {
 }
 
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary 7108e4ef88045a94a8f83582758b3f29c45ab5463550438d35d53670a2ad7b5d Hash the normalized isolated Lake inputs and the configured compiler plugin closure.
+// verus-boundary 6301b8967d92994afc27a83e3a99ca5f40b0c6a074e654fb74ad82a9422a2316 Hash the normalized isolated Lake inputs and the configured compiler plugin closure.
 fn input_key(profile: &str, graph: &Graph, descriptor: &Path, targets: &[String]) -> Result<String> {
     let mut config = lake::config(descriptor)?;
     let libraries = config["lean_lib"]
@@ -256,7 +285,7 @@ fn input_key(profile: &str, graph: &Graph, descriptor: &Path, targets: &[String]
         "OmegaInit.Prelude",
         "OmegaChecks.InitPort.Alternatives"
     ]);
-    if profile == ISOLATED_PROFILE {
+    if profile != PRELUDE_PROFILE {
         roots.extend(targets.iter().map(|target| {
             target.strip_prefix('+').and_then(|name| name.strip_suffix(":olean"))
                 .map(str::to_owned).context("invalid isolated compiler facet")
@@ -287,12 +316,16 @@ fn input_key(profile: &str, graph: &Graph, descriptor: &Path, targets: &[String]
         "manifest": sha(bytes(path("checks/mathlib/lake-manifest.json"))?),
         "descriptor": normalized, "targets": targets, "sources": inputs
     });
-    if profile == ISOLATED_PROFILE {
+    if profile != PRELUDE_PROFILE {
         ensure!(
             std::env::var_os("LEAN_CC").is_none(),
             "isolated compiler product requires the pinned Lean compiler driver"
         );
-        identity["schema"] = json!("omega-strict-isolated-facets/v1");
+        identity["schema"] = if profile == HOSTED_PROFILE {
+            json!("omega-strict-hosted-facets/v1")
+        } else {
+            json!("omega-strict-isolated-facets/v1")
+        };
         identity["native"] = json!({
             "compiler": output(&argv!["leanc", "--version"], Some(&clean()), None)?
                 .lines().filter(|line| !line.starts_with("InstalledDir:")).collect::<Vec<_>>().join("\n"),
@@ -300,6 +333,14 @@ fn input_key(profile: &str, graph: &Graph, descriptor: &Path, targets: &[String]
         });
     }
     Ok(sha(serde_json::to_vec(&identity)?))
+}
+
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary d407cee601a93f931aa2588b8bcfa7541bea693493caf19bf412d3d3d68fdc23 Bind the exact mixed witness inputs to their admitted isolated parent key.
+fn hosted_key(graph: &Graph, descriptor: &Path, targets: &[String], parent: &str) -> Result<String> {
+    ensure!(!parent.is_empty(), "missing isolated parent key");
+    let inputs = input_key(HOSTED_PROFILE, graph, descriptor, targets)?;
+    Ok(sha(serde_json::to_vec(&json!({"parent":parent,"hosted":inputs}))?))
 }
 
 #[cfg(not(verus_keep_ghost))]
@@ -332,7 +373,7 @@ pub(crate) fn replay(request: &Path, stage: &Path) -> Result<()> {
 }
 
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary 96edcdad13419fdd0d7f2ba01b6a36ee9969af43c66635121c6b4c9f73a6690c Restore protected bytes before exposing the Lake artifact mapping to the live build.
+// verus-boundary 4c4adcd3ccc25b150e7d8e3dd64c601b3cbc383e964e54eafbf39e03245ff6a5 Restore protected bytes before exposing the Lake artifact mapping to the live build.
 fn fetch(
     profile: &str,
     reader: &Path,
@@ -341,7 +382,7 @@ fn fetch(
     work: &Path,
     key: &str,
     targets: &Names,
-) -> Result<Option<PathBuf>> {
+) -> Result<Option<(PathBuf, Option<Product>)>> {
     let raw = output(
         &argv![reader, "fetch-compiler-product", profile, key, work],
         None,
@@ -350,6 +391,25 @@ fn fetch(
     let Some(product) = serde_json::from_str::<Option<Product>>(&raw)? else {
         return Ok(None);
     };
+    let cache = restore_product(&product, publisher, descriptor, work, key, targets)?;
+    let label = if profile == PRELUDE_PROFILE { "Strict" } else { "Strict isolated" };
+    println!("{label} compiler product restored from {}", product.source);
+    let hosted = product.hosted
+        .filter(|hosted| hosted.source == product.source && hosted.bundle == product.bundle.join("hosted"))
+        .map(|hosted| *hosted);
+    Ok(Some((cache, hosted)))
+}
+
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary 6440e12c14f0c30c54bff8a48883533eb8a2e43aa32884979d9a995ca1b76ba1 Admit the exact receipt and run the no-build verifier before handing its private Lake map to the live build.
+fn restore_product(
+    product: &Product,
+    publisher: &Path,
+    descriptor: &Path,
+    work: &Path,
+    key: &str,
+    targets: &Names,
+) -> Result<PathBuf> {
     let bundle = product.bundle.canonicalize()?;
     ensure!(
         bundle.starts_with(work) && bundle != work,
@@ -378,6 +438,21 @@ fn fetch(
         .context("invalid strict descriptor")?
         .insert("packagesDir".into(), text(&packages).into());
     config["buildDir"] = text(workspace.join("build")).into();
+    if let Some(basis) = config.get("leanLibDir").and_then(toml::Value::as_str) {
+        let basis = Path::new(basis);
+        let view = workspace.join("hosted");
+        for file in hosted::foundation_files(basis)? {
+            let target = view.join(file.strip_prefix(basis)?);
+            fs::create_dir_all(target.parent().context("missing Hosted output parent")?)?;
+            std::os::unix::fs::symlink(&file, target)?;
+        }
+        for file in files(&basis.join("OmegaChecks/InitCompiler"))? {
+            let target = view.join(file.strip_prefix(basis)?);
+            fs::create_dir_all(target.parent().context("missing Hosted compiler parent")?)?;
+            fs::copy(&file, target)?;
+        }
+        config["leanLibDir"] = text(view).into();
+    }
     manifest["packagesDir"] = json!(packages);
     let replay_file = workspace.join("omega-isolated.toml");
     fs::write(&replay_file, toml::to_string(&config)?)?;
@@ -413,16 +488,67 @@ fn fetch(
         ],
         Some(&clean()),
     )?;
-    if profile == PRELUDE_PROFILE {
-        println!("Strict compiler product restored from {}", product.source);
-    } else {
-        println!("Strict isolated compiler product restored from {}", product.source);
-    }
-    Ok(Some(cache))
+    Ok(cache)
 }
 
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary 5bee2a2ba97b3f415fc3c692b884b120ef8a4547cd94fbc403c502f747f79ffe Create the writer spool and package the facets after the live Lake build has succeeded.
+// verus-boundary 46ec458eea2d5793e3e60804621bdf71ffd54b4ffbd7baffe919489a8b932c00 Admit the mixed witnesses against the current hosted projection and preserve the original build on a cache miss.
+pub(crate) fn hosted_profile(
+    graph: &Graph,
+    descriptor: &Path,
+    args: &[String],
+    handoff: Option<HostedHandoff>,
+) -> Result<()> {
+    let targets = lake::strict_isolated_targets(graph, args, false);
+    let Some(handoff) = handoff.filter(|_| !targets.is_empty()) else {
+        return lake::profile_with_cache(descriptor, args, None);
+    };
+    let key = match hosted_key(graph, descriptor, &targets, &handoff.parent_key) {
+        Ok(key) => key,
+        Err(error) => {
+            eprintln!("Strict Hosted compiler inputs unavailable: {error:#}");
+            return lake::profile_with_cache(descriptor, args, None);
+        }
+    };
+    if let Some(child) = handoff.incoming {
+        let verified = restore_product(&child, &handoff.publisher, descriptor, handoff.work.path(), &key, &targets)
+            .and_then(|cache| {
+                let probe = [args!["--no-build"], args.to_vec()].concat();
+                lake::profile_with_cache(descriptor, &probe, Some(&cache))
+            });
+        match verified {
+            Ok(()) => {
+                println!("Strict Hosted compiler product restored from {}", child.source);
+                return Ok(());
+            }
+            Err(error) => eprintln!("Strict Hosted compiler product unavailable: {error:#}"),
+        }
+    }
+    lake::profile_with_cache(descriptor, args, None)?;
+    if let Some(writer) = handoff.writer {
+        let result = (|| -> Result<()> {
+            let parent = writer.spool.join(ISOLATED_PROFILE);
+            if !parent.try_exists()? {
+                let staging = tempfile::tempdir_in(handoff.work.path())?;
+                stage(ISOLATED_PROFILE, graph, &handoff.publisher, &writer.descriptor,
+                    staging.path(), &writer.spool, &writer.key, &writer.targets)?;
+            }
+            let receipt: Value = super::json(parent.join("receipt.json"))?;
+            ensure!(receipt["request"]["input_sha256"] == writer.key,
+                "Strict Hosted parent receipt differs from the selected isolated product");
+            let staging = tempfile::tempdir_in(handoff.work.path())?;
+            stage(HOSTED_PROFILE, graph, &handoff.publisher, descriptor,
+                staging.path(), &parent, &key, &targets)
+        })();
+        if let Err(error) = result {
+            eprintln!("Strict Hosted compiler product could not be staged: {error:#}");
+        }
+    }
+    Ok(())
+}
+
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary 26c2ce4ba058e0a83b37da0484ba8e11ca06f2f8da9f75e249200d4f28897a71 Create the writer spool and package the facets after the live Lake build has succeeded.
 fn stage(
     profile: &str,
     graph: &Graph,
@@ -445,8 +571,19 @@ fn stage(
         "stage",
         &staged,
     )?;
+    let parent: Option<Request> = if profile == HOSTED_PROFILE {
+        let receipt: Value = super::json(spool.join("receipt.json"))?;
+        Some(serde_json::from_value(receipt["request"].clone())?)
+    } else {
+        None
+    };
+    let observed = if let Some(parent) = &parent {
+        hosted_key(graph, descriptor, targets, &parent.input_sha256)?
+    } else {
+        input_key(profile, graph, descriptor, targets)?
+    };
     ensure!(
-        input_key(profile, graph, descriptor, targets)? == key,
+        observed == key,
         "strict compiler inputs changed during preparation"
     );
     let mut files: Names = files(&staged)?
@@ -455,6 +592,8 @@ fn stage(
         .collect::<Result<_>>()?;
     files.sort();
     let source = output(&argv!["git", "rev-parse", "HEAD"], Some(&clean()), None)?;
+    ensure!(parent.as_ref().is_none_or(|parent| parent.source == source.trim()),
+        "Strict Hosted parent was staged by another source");
     let request = work.join("write-request.json");
     fs::write(
         &request,
@@ -480,28 +619,30 @@ fn stage(
 }
 
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary d5d1d8004650b01dd6967eb6dbb67153f2952221b44a6720dd9956a5569ec24c Apply a verified private Lake restore and preserve the observed live build status.
+// verus-boundary 9fc78f6dab3b02762d0404ab8e6aa6666878f42e04d412241c8381dcbd4f4f1d Apply a verified private Lake restore and preserve the observed live build status.
 pub(crate) fn profile(
     graph: &Graph,
     descriptor: &Path,
     args: &[String],
     explicit: bool,
-) -> Result<()> {
+    reusable: Option<&[String]>,
+) -> Result<Option<HostedHandoff>> {
     let publisher = std::env::var_os("OMEGA_COMPILER_PRODUCT_PUBLISHER").map(PathBuf::from);
     let reader = std::env::var_os("OMEGA_COMPILER_PRODUCT_READER").map(PathBuf::from);
     let spool = std::env::var_os("OMEGA_COMPILER_PRODUCT_SPOOL").map(PathBuf::from);
     let Some(publisher) = publisher.filter(|p| p.is_absolute()) else {
-        return lake::profile_with_cache(descriptor, args, None);
+        return lake::profile_with_cache(descriptor, args, None).map(|_| None);
     };
     let spool = spool.filter(|p| p.is_absolute());
     let reader = reader.filter(|p| p.is_absolute());
-    let isolated = lake::strict_isolated_targets(graph, args, explicit);
-    let prelude = lake::strict_product_targets(graph, args, explicit)?;
+    let reusable_args = reusable.unwrap_or(args);
+    let isolated = lake::strict_isolated_targets(graph, reusable_args, explicit);
+    let prelude = lake::strict_product_targets(graph, reusable_args, explicit)?;
     if (isolated.is_empty() && prelude.is_empty())
         || (reader.is_none() && spool.is_none())
         || FIRST_PROFILE.set(()).is_err()
     {
-        return lake::profile_with_cache(descriptor, args, None);
+        return lake::profile_with_cache(descriptor, args, None).map(|_| None);
     }
     let local_library = path(lake::BUILD).join("lib/lean");
     let local_current = if args.iter().all(|target| at(
@@ -513,20 +654,23 @@ pub(crate) fn profile(
         false
     };
     if local_current && spool.is_none() {
-        return Ok(());
+        return Ok(None);
     }
     let work = match tempfile::tempdir_in(path(".lake")) {
         Ok(work) => work,
         Err(error) => {
             eprintln!("Strict compiler product requires private storage: {error:#}");
             if local_current {
-                return Ok(());
+                return Ok(None);
             }
-            return lake::profile_with_cache(descriptor, args, None);
+            return lake::profile_with_cache(descriptor, args, None).map(|_| None);
         }
     };
     let mut cached = None;
     let mut missing = Vec::new();
+    let mut writer = None;
+    let mut incoming = None;
+    let mut parent_key = String::new();
     for (profile, targets) in [(ISOLATED_PROFILE, isolated), (PRELUDE_PROFILE, prelude)] {
         if targets.is_empty() {
             continue;
@@ -538,6 +682,15 @@ pub(crate) fn profile(
                 continue;
             }
         };
+        if reusable.is_some() && profile == ISOLATED_PROFILE {
+            parent_key = key.clone();
+            writer = spool.as_ref().map(|spool| HostedWriter {
+                spool: spool.clone(),
+                descriptor: descriptor.to_owned(),
+                key: key.clone(),
+                targets: targets.clone(),
+            });
+        }
         let local = work.path().join(profile);
         let fetched = reader.as_ref().filter(|_| !local_current)
             .map(|reader| {
@@ -545,8 +698,11 @@ pub(crate) fn profile(
                 fetch(profile, reader, &publisher, descriptor, &local, &key, &targets)
             });
         match fetched {
-            Some(Ok(Some(cache))) => {
+            Some(Ok(Some((cache, hosted)))) => {
                 cached = Some(cache);
+                if reusable.is_some() && profile == ISOLATED_PROFILE {
+                    incoming = hosted;
+                }
                 break;
             }
             Some(Err(error)) => eprintln!("{profile} compiler product unavailable: {error:#}"),
@@ -570,5 +726,11 @@ pub(crate) fn profile(
             }
         }
     }
-    Ok(())
+    Ok((incoming.is_some() || writer.is_some()).then_some(HostedHandoff {
+        work,
+        publisher,
+        parent_key,
+        incoming,
+        writer,
+    }))
 }
