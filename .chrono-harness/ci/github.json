@@ -19,7 +19,7 @@
       ".chrono-harness/ci/exec.sh",
       "tools/ci/target/debug/omega-ci",
       "restore-files-compiler",
-      "78ba0277bc57634677888f55fb248a328ddc3459"
+      "be1a2bc1722b4238a96cf08efb52109a89e78349"
     ],
     "timeout_seconds": 600
   },

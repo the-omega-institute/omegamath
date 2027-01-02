@@ -168,10 +168,10 @@ run_case extra-origin 0 cmp '' "$@"
 printf '%s\n' "$origin" > "$from/origin"
 run_case bad-digest 0 'cmp sha256sum' '' "$@"
 run_case reuse 0 'cmp sha256sum mkdir install' ready=true "$@"
-export tool_v033=e7f7a881337eaa44e3161342cfdbaa7fc2defdbb
-export ph=89edec47d0e18cea1d2ebf165529a2b20abd03d1d184c8bc15b792ac8f099ad1
-export ch=b7b977932cd7faa0560411c9c2be1aa6280307f11196dd574dca27103f2f3757
-profile=compiler-tools-v0.3.3
+export published_tool=be1a2bc1722b4238a96cf08efb52109a89e78349
+export ph=1b9170748f3bc0a7bbdd10c3ab4c4aa943a1ae4cdc2c70b6727806727dcd4024
+export ch=60360f382c1a49d908f6cbb101713048b1e9084bd1a5070d69bfa190ec3a8bec
+profile=compiler-tools-v0.3.16
 export RUNNER_TEMP="$work/parent-new"
 export GITHUB_RUN_ID=$parent GITHUB_RUN_ATTEMPT=$retry GITHUB_WORKFLOW_SHA=$workflow
 export from="$RUNNER_TEMP/omega-compiler-artifacts/release" dest="$RUNNER_TEMP/compiler-resume/tools"
@@ -179,18 +179,18 @@ mkdir -p "$from" "$dest"
 : > "$from/$pub"
 : > "$from/$coord"
 run_case bad-source 1 '' '' stage "$source" "$tool" "$lock" "$from/$pub"
-run_case bad-lock 1 '' '' stage "$source" "$tool_v033" "$lock-bad" "$from/$pub"
-run_case bad-digest 1 sha256sum '' stage "$source" "$tool_v033" "$lock" "$from/$pub"
+run_case bad-lock 1 '' '' stage "$source" "$published_tool" "$lock-bad" "$from/$pub"
+run_case bad-digest 1 sha256sum '' stage "$source" "$published_tool" "$lock" "$from/$pub"
 test ! -e "$dest/origin"
 test ! -e "$dest/profile"
-run_case attach-current 0 'sha256sum mkdir install' '' stage "$source" "$tool_v033" "$lock" "$from/$pub"
+run_case attach-current 0 'sha256sum mkdir install' '' stage "$source" "$published_tool" "$lock" "$from/$pub"
 record="$dest/origin"
 test "$(cat "$dest/profile")" = "$profile"
 test "$(cat "$record")" = "run=$parent
 attempt=$retry
 source=$source
 workflow=$workflow
-tool-source=$tool_v033
+tool-source=$published_tool
 tool-lock-sha256=$lock
 publisher-sha256=$ph
 coordinator-sha256=$ch"
