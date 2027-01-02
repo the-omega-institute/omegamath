@@ -58,6 +58,30 @@ pub const ARCHIVE: &str = "omegamath-aarch64-unknown-linux-gnu.tar.gz";
 #[cfg(not(verus_keep_ghost))]
 pub const MANIFEST: &str = "omegamath-release.json";
 
+// A check that produced a CI build: the artifact that records the ZIP digest, and the
+// steps that must have succeeded. Only the full check can supply a release.
+#[cfg(not(verus_keep_ghost))]
+pub struct Build {
+    pub output: &'static str,
+    pub prefix: &'static str,
+    pub steps: [&'static str; 2],
+}
+#[cfg(not(verus_keep_ghost))]
+pub const FULL: Build = Build {
+    output: "artifact",
+    prefix: "omega-ci-build-",
+    steps: ["Run full Omega check", "Stage Omega CI build for release"],
+};
+#[cfg(not(verus_keep_ghost))]
+pub const AFFECTED: Build = Build {
+    output: "record",
+    prefix: "omega-ci-affected-",
+    steps: [
+        "Run affected Omega checks",
+        "Record the Omega CI build for later checks",
+    ],
+};
+
 #[cfg(not(verus_keep_ghost))]
 struct Input<'a> {
     tag: &'a str,
@@ -174,13 +198,14 @@ fn success(value: &Value) -> bool {
     value["status"] == "completed" && value["conclusion"] == "success"
 }
 
-// verus-boundary a99017e8db4f8e5e46ff18ef50d1240c2316880f6755be1997444d97f928b2b2 Fetches independent run and job pages and checks the parsed attempt against the dispatch.
+// verus-boundary 8de789bae30ab4311186495c8d5a0ed83fce27d17fed1e9c4a0788e3bf7a654d Fetches independent run and job pages and checks the parsed attempt against the dispatch.
 #[cfg(not(verus_keep_ghost))]
 pub(super) fn check_run(
     runner: &mut Run<'_>,
     run: u64,
     attempt: u64,
     source: &str,
+    build: &Build,
 ) -> Result<String> {
     let path = format!("actions/runs/{run}/attempts/{attempt}");
     let result = api(runner, &path, &[])?;
@@ -214,9 +239,9 @@ pub(super) fn check_run(
                 .filter(|job| job["name"] == name),
         );
     }
-    let job = jobs.first().context("missing full Omega job")?;
+    let job = jobs.first().context("missing Omega job")?;
     let steps = job["steps"].as_array().context("missing job steps")?;
-    for required in ["Run full Omega check", "Stage Omega CI build for release"] {
+    for required in build.steps {
         let matched: Vec<_> = steps.iter().filter(|s| s["name"] == required).collect();
         ensure!(
             policy::job_accepted(
@@ -232,32 +257,42 @@ pub(super) fn check_run(
     Ok(event.to_owned())
 }
 
-// verus-boundary addf73231018bbc112814081f13ca1bdb7ae178e676ff7890e4772a21a38aeb6 Reads the run's paginated artifact list and decodes the attempt and ZIP digest from the unique staged name.
+// verus-boundary 440f79e3e5e1ffbccf557279ff1188d48357322f6e2bf2d3e950d99918714c4e Reads the run's paginated artifact list and decodes the attempt and ZIP digest from the unique staged name.
 #[cfg(not(verus_keep_ghost))]
-pub(super) fn cache_artifact(runner: &mut Run<'_>, run: u64, attempt: u64) -> Result<String> {
+pub(super) fn cache_artifact<'a>(
+    runner: &mut Run<'_>,
+    run: u64,
+    attempt: u64,
+    builds: &[&'a Build],
+) -> Result<(&'a Build, String)> {
     let pages = api(
         runner,
         &format!("actions/runs/{run}/artifacts?per_page=100"),
         &["--paginate", "--slurp"],
     )?;
-    let prefix = format!("{}{attempt}-", snapshot::ARTIFACT_PREFIX);
     let mut found = None;
     for page in pages.as_array().context("missing artifact pages")? {
         for item in page["artifacts"].as_array().context("missing artifacts")? {
             let name = item["name"].as_str().context("missing artifact name")?;
-            if let Some(hash) = name.strip_prefix(&prefix) {
-                ensure!(
-                    eligible_artifact(found.is_none(), item["expired"] == false, hash.as_bytes()),
-                    "duplicate, expired or invalid CI build artifact for attempt {attempt}"
-                );
-                found = Some(name.to_owned());
+            for build in builds {
+                if let Some(hash) = name.strip_prefix(&format!("{}{attempt}-", build.prefix)) {
+                    ensure!(
+                        eligible_artifact(
+                            found.is_none(),
+                            item["expired"] == false,
+                            hash.as_bytes()
+                        ),
+                        "duplicate, expired or invalid CI build artifact for attempt {attempt}"
+                    );
+                    found = Some((*build, name.to_owned()));
+                }
             }
         }
     }
     found.context("missing CI build artifact")
 }
 
-// verus-boundary 3365e4631f8c6461307e9cf42b037d69050fb22a6fc6042f6773eac37948bb83 Verifies the selected CI run and passes the exact RC artifact name to the download action.
+// verus-boundary a97f6e28d1ca8f58be902ce77f6df4865683cd185ef66fe8c3cc6b14aa9b2ae3 Verifies the selected CI run and passes the exact RC artifact name to the download action.
 #[cfg(not(verus_keep_ghost))]
 pub fn gate(runner: &mut Run<'_>, env: &Env) -> Result<()> {
     let Input {
@@ -267,9 +302,9 @@ pub fn gate(runner: &mut Run<'_>, env: &Env) -> Result<()> {
         candidate,
         ..
     } = inputs(runner, env)?;
-    check_run(runner, run, attempt, source)?;
+    check_run(runner, run, attempt, source, &FULL)?;
     if candidate.is_empty() {
-        let name = cache_artifact(runner, run, attempt)?;
+        let (_, name) = cache_artifact(runner, run, attempt, &[&FULL])?;
         append(env, "GITHUB_OUTPUT", &format!("cache={name}"))?;
     }
     println!(
@@ -364,7 +399,7 @@ fn verify(
     Ok(())
 }
 
-// verus-boundary f9b814e6b485425441052ff89198877fd0d52a16c7546369729b04df50ae7f25 Reads or downloads the archive and serializes or verifies its pinned manifest.
+// verus-boundary 017a1d106be35f9d311b0cbb0155627670a5701382aee1e11975cf2098e31019 Reads or downloads the archive and serializes or verifies its pinned manifest.
 #[cfg(not(verus_keep_ghost))]
 fn prepare(run: &mut Run<'_>, env: &Env, dir: &Path, input: &Input<'_>) -> Result<Assets> {
     let candidate = input.candidate;
@@ -405,7 +440,7 @@ fn prepare(run: &mut Run<'_>, env: &Env, dir: &Path, input: &Input<'_>) -> Resul
     if published.is_none() {
         let expected = format!(
             "{}{}-{}",
-            snapshot::ARTIFACT_PREFIX,
+            FULL.prefix,
             input.attempt,
             cache_hash
                 .strip_prefix("sha256:")

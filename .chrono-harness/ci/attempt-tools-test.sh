@@ -168,4 +168,59 @@ run_case extra-origin 0 cmp '' "$@"
 printf '%s\n' "$origin" > "$from/origin"
 run_case bad-digest 0 'cmp sha256sum' '' "$@"
 run_case reuse 0 'cmp sha256sum mkdir install' ready=true "$@"
+export published_tool=be1a2bc1722b4238a96cf08efb52109a89e78349
+export ph=1b9170748f3bc0a7bbdd10c3ab4c4aa943a1ae4cdc2c70b6727806727dcd4024
+export ch=60360f382c1a49d908f6cbb101713048b1e9084bd1a5070d69bfa190ec3a8bec
+profile=compiler-tools-v0.3.16
+export RUNNER_TEMP="$work/parent-new"
+export GITHUB_RUN_ID=$parent GITHUB_RUN_ATTEMPT=$retry GITHUB_WORKFLOW_SHA=$workflow
+export from="$RUNNER_TEMP/omega-compiler-artifacts/release" dest="$RUNNER_TEMP/compiler-resume/tools"
+mkdir -p "$from" "$dest"
+: > "$from/$pub"
+: > "$from/$coord"
+run_case bad-source 1 '' '' stage "$source" "$tool" "$lock" "$from/$pub"
+run_case bad-lock 1 '' '' stage "$source" "$published_tool" "$lock-bad" "$from/$pub"
+run_case bad-digest 1 sha256sum '' stage "$source" "$published_tool" "$lock" "$from/$pub"
+test ! -e "$dest/origin"
+test ! -e "$dest/profile"
+run_case attach-current 0 'sha256sum mkdir install' '' stage "$source" "$published_tool" "$lock" "$from/$pub"
+record="$dest/origin"
+test "$(cat "$dest/profile")" = "$profile"
+test "$(cat "$record")" = "run=$parent
+attempt=$retry
+source=$source
+workflow=$workflow
+tool-source=$published_tool
+tool-lock-sha256=$lock
+publisher-sha256=$ph
+coordinator-sha256=$ch"
+
+export GITHUB_RUN_ID=52832152845 GITHUB_RUN_ATTEMPT=1 GITHUB_WORKFLOW_SHA=$source
+export RUNNER_TEMP="$work/child-new"
+export from="$RUNNER_TEMP/compiler-parent/compiler-resume-plan-$retry/tools"
+export dest="$RUNNER_TEMP/omega-compiler-tools/release"
+mkdir -p "$from"
+: > "$from/$pub"
+printf '%s\n' "$profile" > "$from/profile"
+cp "$record" "$from/origin"
+set -- install "$parent" "$retry" "$source" "$workflow"
+run_case missing-current-coordinator 1 cmp '' "$@"
+: > "$from/$coord"
+run_case bad-digest 1 'cmp sha256sum' '' "$@"
+run_case wrong-current-parent 1 cmp '' install 7 "$retry" "$source" "$workflow"
+printf '%s\n' wrong > "$from/profile"
+run_case wrong-profile 1 '' '' "$@"
+printf '%s\n' "$profile" extra > "$from/profile"
+run_case extra-profile-line 1 '' '' "$@"
+printf '%s\n' "$profile" > "$from/profile-link"
+rm "$from/profile"
+ln -s profile-link "$from/profile"
+run_case linked-profile 1 '' '' "$@"
+rm "$from/profile"
+printf '%s\n' "$profile" > "$from/profile"
+mv "$from/origin" "$from/original"
+run_case missing-current-origin 1 '' '' "$@"
+mv "$from/original" "$from/origin"
+run_case reuse-current 0 'cmp sha256sum mkdir install' ready=true "$@"
+
 printf 'Compiler attempt tools: %s mock cases passed.\n' "$cases"

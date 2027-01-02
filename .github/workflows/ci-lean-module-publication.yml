@@ -72,6 +72,7 @@ jobs:
         with:
           workspace: omegamath
           source: ${{ inputs.source }}
+          artifact-products: 'true'
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: actions/cache
