@@ -56,7 +56,7 @@ structure Record where
 /-- Lean's 64-bit hash of a byte array. It has to notice that a file changed. For the ten thousand
 files of the library the chance that some changed file keeps its digest is below 10^-15. It does not
 resist files that were made to collide. Such files would have to come from the checkout itself or
-from an archive, and archives are made only by successful runs of the protected branch. -/
+from an archive, and archives are made only by successful runs of a protected branch. -/
 def digestOf (data : ByteArray) : String := toString (hash data)
 
 def digest (file : System.FilePath) : IO String := return digestOf (← IO.FS.readBinFile file)
@@ -137,8 +137,8 @@ private def replay (imports : Kernel.Environment) (data : ModuleData) : IO Unit 
   for (name, info) in constants do
     unless env.find? name == some info do
       throw <| IO.userError s!"the kernel replay did not make the stored declaration {name}"
-  -- An imported environment keeps its additions in the second map, an empty one in the first.
-  for (name, _) in if env.constants.stage₁ then env.constants.map₁.toList else env.constants.map₂.toList do
+  -- The first map holds the constants of the imports, the second one the additions.
+  for (name, _) in env.constants.map₂.toList do
     unless constants.contains name do
       throw <| IO.userError s!"the module does not store {name}, which the kernel replay made"
   let stored := copies.foldl (init := constants) fun stored copy => stored.insert copy.name (.thmInfo copy)
