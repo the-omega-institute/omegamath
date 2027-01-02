@@ -5,6 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 prelude
 
+import OmegaInit.Data.Int.DivMod.Bootstrap
 public import OmegaMath.Algebra.ClosedWord.Clock
 public import OmegaMath.Algebra.QuadraticExt.Polynomial
 public import OmegaMath.Data.Int

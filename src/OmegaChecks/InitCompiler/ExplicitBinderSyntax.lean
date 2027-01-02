@@ -2,10 +2,12 @@ module
 prelude
 public meta import Init.Meta.Defs
 public meta import Init.GetElem
+public meta import OmegaChecks.InitCompiler.StrictRule
 
 open Lean
 
 namespace OmegaChecks.InitCompiler.ExplicitBinderSyntax
+open StrictRule (strictly)
 
 private meta def bindNames (callee : Ident) (type? : Option Term) (body : Term) :
     List Syntax → MacroM Term
@@ -26,7 +28,7 @@ private meta def bindGroups (callee : Ident) (body : Term) : List Syntax → Mac
     unless group.getKind == `Lean.bracketedExplicitBinders do Macro.throwUnsupported
     bindNames callee (some ⟨group[3]⟩) (← bindGroups callee body rest) group[1].getArgs.toList
 
-private meta def expand (name : Name) (product : Bool) : Macro := fun stx => do
+private meta def expand (name : Name) (product : Bool) : Macro := strictly fun stx => do
   let callee : Ident := ⟨.ident stx.getHeadInfo "binder".toRawSubstring name [.decl name []]⟩
   if product then
     bindGroups callee ⟨stx[2]⟩ [stx[0]]

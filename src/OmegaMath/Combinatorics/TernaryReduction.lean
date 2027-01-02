@@ -5,6 +5,9 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 prelude
 
+public import OmegaInit.Data.Int.DivMod.Basic
+import OmegaInit.Data.Int.DivMod.Bootstrap
+import OmegaInit.Data.Int.DivMod.Lemmas
 public import OmegaMath.Algebra.BigOperators.Range
 public import OmegaMath.Algebra.QuadraticExt.Polynomial
 public import OmegaMath.Combinatorics.TernaryTensorBridge

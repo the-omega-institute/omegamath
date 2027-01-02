@@ -442,6 +442,7 @@ For integer homogeneous coordinates `[P:Q]`, the overlap in Chapter 39 is `Q²/(
 - To compute the overlap, import `OmegaMath.Projective.Basic`. Its `Omega.Projective.kappa` takes the absolute values of the coordinates. [Definition](OmegaMath/Projective/Basic.lean) · [Boundary cases](OmegaChecks/Examples.lean)
 - To prove that multiplying both coordinates by the same positive integer preserves the overlap, import `OmegaMath.Projective`. In a strict file, use `prelude` to disable the implicit Init import and `open Omega` to use `Nat` and `Ratio` directly. [Scaling theorem](OmegaMath/Projective.lean) · [Diagonal coordinates](OmegaChecks/ProjectiveOverlap.lean)
 - In the separate Mathlib workspace, you can run examples that explicitly import Mathlib and bring Omega names into scope with `open Omega renaming Nat → OmegaNat`. The zero-axiom check covers the strict entry points and their transitive dependencies. [Mixed imports](OmegaChecks/Mixed.lean)
+- In a file with `prelude`, notation such as `∃`, `[a, b]` and `xs[i]` stands for Omega declarations. A file without `prelude` loads Lean’s `Init`, and there the same notation keeps Lean’s meaning, even if the file imports the library. [Ordinary file](OmegaChecks/HostNotation.lean) · [Strict file](OmegaChecks/StrictNotation.lean)
 
 ## Official Lean modules and names
 

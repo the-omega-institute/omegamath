@@ -4,7 +4,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 prelude
-public import OmegaInit.Data.Int
+public import OmegaInit.Data.Int.Lemmas
+public import OmegaInit.Data.Int.Order
 public import OmegaMath.Data.Ratio
 
 /-!

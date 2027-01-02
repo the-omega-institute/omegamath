@@ -10,7 +10,8 @@ import all OmegaInit.Prelude
 public import OmegaMath.Arithmetic.ContinuedFraction.Convergent
 public import OmegaMath.Arithmetic.Euclidean.Division
 public import OmegaMath.Data.Nat.Fib.Basic
-public import OmegaInit.Data.Int
+public import OmegaInit.Data.Int.Lemmas
+import OmegaInit.Data.Int.Order
 
 /-!
 Omega original.

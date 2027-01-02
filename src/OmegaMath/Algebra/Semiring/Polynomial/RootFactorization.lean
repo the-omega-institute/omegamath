@@ -6,6 +6,7 @@ module
 prelude
 import all OmegaInit.Prelude
 import OmegaInit.Data.List.Lemmas
+public import OmegaInit.Data.List.Basic
 public import OmegaMath.Algebra.Semiring.Polynomial.Derivative
 public import OmegaMath.Algebra.Semiring.Polynomial.LinearFactors
 

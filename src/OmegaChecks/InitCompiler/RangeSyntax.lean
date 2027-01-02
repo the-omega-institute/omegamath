@@ -6,11 +6,13 @@ public meta import Init.Data.Range.Polymorphic.GetElemTactic
 import all Init.Data.Range.Polymorphic.Basic
 import all Init.Data.Range.Basic
 import all Init.Data.Range.Polymorphic.GetElemTactic
+public meta import OmegaChecks.InitCompiler.StrictRule
 
 /-! The legacy range grammar and its positive-step constructors for strict naturals. -/
 
 open Lean
 namespace OmegaChecks.InitCompiler.RangeSyntax
+open StrictRule (strictly)
 
 private meta def term := ParserDescr.cat `term 0
 private meta def colon := ParserDescr.symbol ":"
@@ -42,14 +44,14 @@ private meta def refl := callee "rfl" `rfl
 
 private meta def arg (stx : Syntax) (i : Nat) : TSyntax `term := ⟨stx[i]⟩
 
-public meta def expandUntil : Macro := fun stx => `($ctor 0 $(arg stx 2) 1 (by exact $decideTrue $refl))
-public meta def expandBetween : Macro := fun stx => `($ctor $(arg stx 1) $(arg stx 3) 1 (by exact $decideTrue $refl))
-public meta def expandUntilStep : Macro := fun stx =>
+public meta def expandUntil : Macro := strictly fun stx => `($ctor 0 $(arg stx 2) 1 (by exact $decideTrue $refl))
+public meta def expandBetween : Macro := strictly fun stx => `($ctor $(arg stx 1) $(arg stx 3) 1 (by exact $decideTrue $refl))
+public meta def expandUntilStep : Macro := strictly fun stx =>
   `($ctor 0 $(arg stx 2) $(arg stx 4) (by exact $decideTrue $refl))
-public meta def expandBetweenStep : Macro := fun stx =>
+public meta def expandBetweenStep : Macro := strictly fun stx =>
   `($ctor $(arg stx 1) $(arg stx 3) $(arg stx 5) (by exact $decideTrue $refl))
 
-public meta def expandIndexBound : Macro := fun _ => do
+public meta def expandIndexBound : Macro := strictly fun _ => do
   let helper := callee "Omega.Membership.get_elem_helper" `Omega.Membership.get_elem_helper
   `(tactic| (apply $helper; assumption; exact $refl))
 
@@ -75,7 +77,7 @@ private meta def translateChildren : List Syntax → List Syntax
 end
 
 /-- Apply the pinned exact-bound rule using the strict lifted range lemmas. -/
-public meta def expandBasicRangeIndex : Macro := fun stx => do
+public meta def expandBasicRangeIndex : Macro := strictly fun stx => do
   let expansion ← Std._aux_Init_Data_Range_Polymorphic_Basic___macroRules_tacticGet_elem_tactic_extensible_1 stx
   return translateRangeSyntax expansion
 
@@ -89,7 +91,7 @@ private meta def withExactBounds (arithmetic basic : Syntax) : Syntax :=
   | _, _ => arithmetic
 
 /-- Resolve both pinned index rules against the strict range and slice interfaces. -/
-public meta def expandRangeIndex : Macro := fun stx => do
+public meta def expandRangeIndex : Macro := strictly fun stx => do
   let expansion ← _root_._aux_Init_Data_Range_Polymorphic_GetElemTactic___macroRules_tacticGet_elem_tactic_extensible_1 stx
   return withExactBounds (translateRangeSyntax expansion) (← expandBasicRangeIndex stx)
 

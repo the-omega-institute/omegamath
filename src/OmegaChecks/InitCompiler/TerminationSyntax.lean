@@ -5,11 +5,13 @@ public meta import Lean.Data.Name
 public meta import Init.Data.Array.Mem
 import all Init.Data.Array.Mem
 import all Init.WFTactics
+public meta import OmegaChecks.InitCompiler.StrictRule
 
 /-! Executable well-founded recursion tactics over the strict data types. -/
 
 open Lean
 namespace OmegaChecks.InitCompiler.TerminationSyntax
+open StrictRule (strictly)
 
 private meta def mathName (n : Name) : Name :=
   if [`invImage, `InvImage, `Prod.lex, `sizeOfWFRel, `measure, `Nat.lt_wfRel,
@@ -36,7 +38,7 @@ private meta def resolveChildren : List Syntax → List Syntax
   | a :: as => resolveSyntax a :: resolveChildren as
 end
 
-private meta def adapt (pinned : Macro) : Macro := fun input => do
+private meta def adapt (pinned : Macro) : Macro := strictly fun input => do
   return resolveSyntax (← pinned input)
 
 public meta def simpWF : Macro := adapt _root_._aux_Init_WFTactics___macroRules_tacticSimp_wf_1
@@ -60,7 +62,7 @@ public meta def arrayGet : Macro := fun input => do
 
 public meta def arrayMem : Macro := adapt _root_.Array._aux_Init_Data_Array_Mem___macroRules_Array_tacticArray_mem_dec_1
 
-public meta def tryArraySteps : Macro := fun _ =>
+public meta def tryArraySteps : Macro := strictly fun _ =>
   `(tactic| first | (array_mem_dec; done) | (array_get_dec; done))
 
 end OmegaChecks.InitCompiler.TerminationSyntax

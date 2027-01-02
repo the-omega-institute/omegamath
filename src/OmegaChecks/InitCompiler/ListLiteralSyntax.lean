@@ -1,9 +1,11 @@
 module
 prelude
 public meta import Init.NotationExtra
+public meta import OmegaChecks.InitCompiler.StrictRule
 
 open Lean
 namespace OmegaChecks.InitCompiler.ListLiteralSyntax
+open StrictRule (strictly)
 
 private meta def ident (ref : Syntax) (raw : String) (n : Name) : Ident :=
   ⟨.ident ref.getHeadInfo raw.toRawSubstring n [.decl n []]⟩
@@ -25,7 +27,7 @@ private meta def cons (ref : Syntax) := ident ref "Omega.List.cons" `Omega.List.
 public meta def configurationList (stx : Syntax) : MacroM Term :=
   chain (ident stx "List.cons" `List.cons) (ident stx "List.nil" `List.nil) (entries stx[1].getArgs.toList)
 
-public meta def literal : Macro := fun stx => do
+public meta def literal : Macro := strictly fun stx => do
   let nil := ident stx "Omega.List.nil" `Omega.List.nil
   if stx[1].getArgs.size < 64 then
     chain (cons stx) nil (entries stx[1].getArgs.toList)
@@ -45,14 +47,14 @@ private meta def balanced (fuel : Nat) (cons : Ident) (items : List Term) (tail 
       let left ← balanced k cons (items.take cut) var
       `(let $var:ident := $suffix; $left)
 
-public meta def arrayLiteral : Macro := fun stx => do
+public meta def arrayLiteral : Macro := strictly fun stx => do
   let items := entries stx[1].getArgs.toList
   let nil := ident stx "Omega.List.nil" `Omega.List.nil
   let values ← balanced items.length (cons stx) items nil
   let convert := ident stx "Omega.List.toArray" `Omega.List.toArray
   `($convert:ident $values)
 
-public meta def withTail : Macro := fun stx => do
+public meta def withTail : Macro := strictly fun stx => do
   let items := entries stx[1].getArgs.toList
   let tail : Term := ⟨stx[3]⟩
   balanced items.length (cons stx) items tail

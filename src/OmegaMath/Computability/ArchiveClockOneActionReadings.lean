@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 prelude
+import OmegaInit.Data.Bool
 public import OmegaMath.Computability.ArchiveClockAmbiguity
 import all OmegaMath.Computability.ArchiveClockWitness
 

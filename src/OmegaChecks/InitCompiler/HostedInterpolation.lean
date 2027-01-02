@@ -5,9 +5,11 @@ public meta import Init.MacroTrace
 public meta import Init.Data.Format.Macro
 public meta import Init.Data.String.Basic
 import all Init.Meta.Defs
+public meta import OmegaChecks.InitCompiler.StrictRule
 
 open Lean
 namespace OmegaChecks.InitCompiler.HostedInterpolation
+open StrictRule (strictly)
 
 private meta def constant (n : Name) : Term :=
   ⟨.ident .none "".toRawSubstring n [.decl n []]⟩
@@ -65,12 +67,12 @@ private meta def expandChunks (chunks : List Syntax) (strictType hostType strict
     `(by first | exact $strict | exact $official)
   else pure strict
 
-public meta def expand : Macro
+private meta def stringRule : Macro
   | `(s! $interpolation) =>
     expandChunks interpolation.raw.getArgs.toList `Omega.String `String `Omega.ToString.toString `ToString.toString
   | _ => Macro.throwUnsupported
 
-public meta def expandFormat : Macro
+private meta def formatRule : Macro
   | `(f! $interpolation) => expandChunks interpolation.raw.getArgs.toList
       `Omega.Std.Format `Std.Format `Omega.Std.ToFormat.format `Std.ToFormat.format
   | _ => Macro.throwUnsupported
@@ -85,7 +87,7 @@ private meta def traceName (host : Bool) : Name → Term
       #[traceName host parent, ⟨(Syntax.mkNumLit (Nat.repr idx)).raw⟩]
 
 /-- Quoted trace names erase macro scopes and the message uses the matching string representation. -/
-public meta def expandTrace : Macro
+private meta def traceRule : Macro
   | `(Macro.trace[ $cls:ident ] $msg) => do
     let name := cls.getId.eraseMacroScopes
     let chunks := msg.raw.getArgs.toList
@@ -99,5 +101,9 @@ public meta def expandTrace : Macro
       `(by first | exact $strict | exact $official)
     else pure strict
   | _ => Macro.throwUnsupported
+
+public meta def expand : Macro := strictly stringRule
+public meta def expandFormat : Macro := strictly formatRule
+public meta def expandTrace : Macro := strictly traceRule
 
 end OmegaChecks.InitCompiler.HostedInterpolation
