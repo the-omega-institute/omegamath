@@ -177,10 +177,23 @@ OmegaMath
 │   │   └── Basic, Cayley, Coefficients, Identities
 │   ├── Functions
 │   │   ├── Derivative
+│   │   ├── Elementary
+│   │   │   ├── Adjoin, Agreement, Application, Composition, Domain, Expression, ExpressionIntegral
+│   │   │   └── Logarithm, Margin, Range, Reciprocal, RootDerivative, Standard
 │   │   ├── Exponential
 │   │   │   └── Addition, Basic, Properties, Series, Trigonometric
-│   │   ├── IntervalArguments, PowerSeries, PrimitiveRules, SquareRoot, SquareRootExtension
-│   │   └── SquareRootIntegral, UniformLimit
+│   │   ├── IntervalArguments
+│   │   ├── IrrationalValues
+│   │   │   ├── Arguments, EvenSeries, Exponential, Extensions, Irrational, LinearForms, Logarithm
+│   │   │   └── PartialSums, ScaledError
+│   │   ├── Logarithm
+│   │   │   └── Basic, Inverse, Laws
+│   │   ├── PowerSeries, PrimitiveRules, SquareRoot, SquareRootExtension
+│   │   ├── SquareRootIntegral
+│   │   ├── Taylor
+│   │   │   ├── Comparison, Divided, Example, Expression, Formula, Ordinary, Polynomial, Remainder
+│   │   │   └── SecondDifference
+│   │   └── UniformLimit
 │   ├── GridScheme
 │   │   ├── Bounds
 │   │   ├── Flow

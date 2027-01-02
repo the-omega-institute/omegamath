@@ -99,7 +99,10 @@ public import OmegaMath.Calculus.DFiniteCompose
 public import OmegaMath.Calculus.DFiniteJet
 public import OmegaMath.Calculus.Functions.Exponential.Properties
 public import OmegaMath.Calculus.Functions.IntervalArguments
+public import OmegaMath.Calculus.Functions.IrrationalValues.Logarithm
+public import OmegaMath.Calculus.Functions.Logarithm.Laws
 public import OmegaMath.Calculus.Functions.SquareRootExtension
+public import OmegaMath.Calculus.Functions.Taylor.Example
 public import OmegaMath.Calculus.Functions.UniformLimit
 public import OmegaMath.Calculus.GridScheme.Flow.Curvature
 public import OmegaMath.Calculus.GridScheme.Wave.Instability
