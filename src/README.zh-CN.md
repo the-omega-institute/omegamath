@@ -307,6 +307,9 @@ OmegaMath
 │   │   ├── BidirectionalThreshold
 │   │   ├── CountedWalks, FixedRate, FixedRateSaturation, GcdSaturation, GreatestGap, MatchingWords
 │   │   └── ObservedPhases, OneAction, PrintedClocks, ShortestWalk, Threshold, TwoCycles, TwoThree
+│   ├── EffectiveFunction
+│   │   ├── Basic, Codes, Determinants, Diagonal, Eigenvalues, Elementary, Expression, Integral
+│   │   └── Lists, Machines, Operations, PolynomialGcd, Polynomials, PowerSeries, RealRoots
 │   ├── FiniteOrbit
 │   ├── Fractran
 │   │   └── Division
