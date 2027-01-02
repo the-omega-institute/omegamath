@@ -907,6 +907,7 @@ fn admission_requires_the_exact_completed_full_job() {
             "duplicate cache",
             "wrong branch",
             "affected check",
+            "affected artifact",
             "failed run",
         ] {
             let stable = change == "stable";
@@ -966,10 +967,14 @@ fn admission_requires_the_exact_completed_full_job() {
                         return Ok(ok(run.to_string()));
                     }
                     if a[2] == format!("repos/{REPO}/actions/runs/45/artifacts?per_page=100") {
-                        assert!(matches!(change, "valid" | "test build"));
+                        let name = match change {
+                            "valid" | "test build" => artifact.clone(),
+                            "affected artifact" => artifact.replace("-build-", "-affected-"),
+                            _ => panic!("{change}"),
+                        };
                         assert_eq!(&a[3..], ["--paginate", "--slurp"]);
                         return Ok(ok(
-                            json!([{"artifacts":[{"name":artifact,"expired":false}]}]).to_string(),
+                            json!([{"artifacts":[{"name":name,"expired":false}]}]).to_string(),
                         ));
                     }
                     assert_eq!(
@@ -2479,6 +2484,7 @@ fn build_key_ignores_modules_and_guides_and_invalidates_changed_inputs() -> Resu
         "checks/mathlib/lakefile.toml",
         "checks/mathlib/lake-manifest.json",
         "src/seed.c",
+        "src/OmegaChecks/InitPort/array_map_runtime.h",
         "tools/initport/src/Consumer.lean",
     ] {
         assert_ne!(key(path, SHA, "X64")?, key(path, HEAD, "X64")?);
@@ -2498,6 +2504,11 @@ fn build_key_ignores_modules_and_guides_and_invalidates_changed_inputs() -> Resu
 
 #[cfg(test)]
 fn snapshot_actions(a: &[String], name: &str) -> Output {
+    snapshot_run(a, name, "dev", "completed", "success")
+}
+
+#[cfg(test)]
+fn snapshot_run(a: &[String], name: &str, branch: &str, status: &str, result: &str) -> Output {
     let route = format!("repos/{REPO}/actions/runs/1");
     let build = if name.starts_with(release::AFFECTED.prefix) {
         release::AFFECTED
@@ -2508,8 +2519,8 @@ fn snapshot_actions(a: &[String], name: &str) -> Output {
     let response = match a[2].strip_prefix(&route).unwrap() {
         "/attempts/2" => {
             json!({"repository":{"full_name":REPO},"head_repository":{"full_name":REPO},
-            "id":1,"run_attempt":2,"path":".github/workflows/check.yml","head_branch":"dev",
-            "head_sha":SHA,"status":"completed","conclusion":"success","event":"push"})
+            "id":1,"run_attempt":2,"path":".github/workflows/check.yml","head_branch":branch,
+            "head_sha":SHA,"status":status,"conclusion":result,"event":"push"})
         }
         "/attempts/2/jobs?per_page=100" => json!([{"jobs":[{"name":"Omega check (push)",
             "head_sha":SHA,"run_id":1,"run_attempt":2,"status":"completed","conclusion":"success",
@@ -2528,8 +2539,9 @@ fn only_dev_checks_stage_and_actions_restores_compiler_outputs() -> Result<()> {
     let env = snapshot_env(tmp.path());
     let zip = tmp.path().join(snapshot::ARCHIVE);
     let files = [
-        ".lake/build/omega-strict/lib/lean/A.olean",
+        ".lake/build/omega-strict/lib/lean/OmegaMath.olean",
         "checks/mathlib/.lake/build/bin/omegaAudit",
+        "checks/mathlib/.lake/build/lib/lean/OmegaMath.olean",
         "tools/ci/target/debug/omega-ci",
         ".lake/build/omega-checks/official-axioms.json",
         "checks/mathlib/.lake/packages/Mathlib/file",
@@ -2586,18 +2598,69 @@ fn only_dev_checks_stage_and_actions_restores_compiler_outputs() -> Result<()> {
             dest.path(),
         )?;
         assert!(fs::read_to_string(&env["GITHUB_OUTPUT"])?.ends_with("source=Actions\n"));
-        for name in &files[..3] {
+        for name in &files[..4] {
             assert_eq!(fs::read_to_string(dest.path().join(name))?, *name);
         }
-        for name in &files[3..] {
+        for name in &files[4..] {
             assert!(!dest.path().join(name).exists())
         }
         assert_eq!(
             dest.path().join(files[1]).metadata()?.permissions().mode() & 0o777,
             0o755
         );
+        // Only a completed and successful run on dev can supply a build.
+        for (branch, status, result) in [
+            ("dev", "in_progress", ""),
+            ("dev", "completed", "failure"),
+            ("feature", "completed", "success"),
+        ] {
+            let dest = tempfile::tempdir()?;
+            fs::write(&env["GITHUB_OUTPUT"], "")?;
+            snapshot::restore(
+                &mut |cmd, _| {
+                    let a = args(cmd);
+                    if a[2].contains("/releases?") {
+                        return Ok(ok("[[]]"));
+                    }
+                    Ok(snapshot_run(&a, &name, branch, status, result))
+                },
+                &env,
+                dest.path(),
+            )?;
+            assert_eq!(fs::read_to_string(&env["GITHUB_OUTPUT"])?, "source=cold\n");
+        }
+    }
+    // Affected checks that built only a part of the library leave the previous archive alone.
+    for name in [files[0], files[2]] {
+        let hidden = tmp.path().join("hidden");
+        fs::rename(root.join(name), &hidden)?;
+        for (full, affected, stored) in [
+            ("skipped", "success", false),
+            ("success", "skipped", true),
+        ] {
+            let mut env = env.clone();
+            env.insert("OMEGA_FULL_OUTCOME".into(), full.into());
+            env.insert("OMEGA_AFFECTED_OUTCOME".into(), affected.into());
+            fs::write(&env["GITHUB_OUTPUT"], "")?;
+            fs::write(root.join(".lake/build/other"), "")?;
+            snapshot::pack(&root, &zip, &env)?;
+            assert_eq!(!fs::read_to_string(&env["GITHUB_OUTPUT"])?.is_empty(), stored);
+        }
+        fs::rename(&hidden, root.join(name))?;
     }
     Ok(())
+}
+
+#[test]
+fn the_workflow_has_the_steps_that_admit_a_build() {
+    let workflow = include_str!("../../../.github/workflows/check.yml");
+    for name in release::FULL.steps.iter().chain(&release::AFFECTED.steps) {
+        assert_eq!(
+            workflow.matches(&format!("      - name: {name}\n")).count(),
+            1,
+            "{name}"
+        );
+    }
 }
 
 #[cfg(test)]
@@ -2728,6 +2791,7 @@ fn actions_restores_only_lake_outputs_when_cargo_sources_change() -> Result<()> 
     let root = tmp.path().join("producer");
     for name in [
         ".lake/build/lib/lean/A.olean",
+        ".lake/build/lib/lean/Gone.olean",
         "checks/mathlib/.lake/build/bin/omegaAudit",
         "tools/ci/target/debug/omega-ci",
     ] {
@@ -2750,7 +2814,7 @@ fn actions_restores_only_lake_outputs_when_cargo_sources_change() -> Result<()> 
                 assert!(input.is_empty());
                 let a = args(cmd);
                 if a[0] == "git" && a[1] == "diff" {
-                    return Ok(deleted(&a, ""));
+                    return Ok(deleted(&a, "src/Gone.lean\0"));
                 }
                 if a[0] == "git" {
                     let (mode, cargo_blob) = match a[3].as_str() {
@@ -2785,6 +2849,7 @@ fn actions_restores_only_lake_outputs_when_cargo_sources_change() -> Result<()> 
             hit
         );
         assert!(!dest.path().join("tools/ci/target").exists());
+        assert!(!dest.path().join(".lake/build/lib/lean/Gone.olean").exists());
     }
     Ok(())
 }
@@ -2890,7 +2955,7 @@ fn release_fallback_is_pinned_and_rejects_inconsistent_or_missing_assets() -> Re
                 }
                 assert!(stdin.is_empty());
                 if a[0] == "git" {
-                    return Ok(deleted(&a, ""));
+                    return Ok(deleted(&a, "src/Gone.lean\0"));
                 }
                 if a[2].contains("/actions/") {
                     assert!(!scenario.starts_with("required"));
@@ -2945,6 +3010,7 @@ fn release_fallback_is_pinned_and_rejects_inconsistent_or_missing_assets() -> Re
                 fs::read(dest.path().join(".lake/build/output"))?,
                 b"compiled"
             );
+            assert!(!dest.path().join(".lake/build/Gone.olean").exists());
         } else {
             assert!(fs::read_dir(dest.path())?.next().is_none(), "{scenario}");
         }

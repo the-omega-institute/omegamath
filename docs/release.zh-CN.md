@@ -28,9 +28,9 @@ Linux x64 CI 还在既有 CI 归档内保留有容量上限的 Portable Hosted �
 
 受保护的 `dev` 缓存发布工作流沿用 gln 的编译计划器、分片 worker 和协调器。在 `cache-release` 部署环境登记固定源和运行尝试，暂存候选索引，独立精确恢复验收后晋升，并记录本次发布结果。工具链和发布工具的锁定 Cargo 编译均使用按平台区分的缓存。下文产品发行仍采用独立全量检查与离线产品验收。
 
-`check.yml` 先用当前源码编译驱动并选择检查范围。需要 Lean 的作业依次查同一提交、相同完整兼容键和相同 Lake 编译键。驱动核对本仓 `dev` 上的成功运行、尝试号及产物名中的 SHA-256。该次运行要么通过完整检查并把 ZIP 暂存为 `omega-ci-build-ATTEMPT-SHA256`，要么通过受影响检查并把摘要登记为 `omega-ci-affected-ATTEMPT-SHA256`。发布只接受前一种。完整键不同时，从固定来源与候选的 Git 树重新计算兼容键。CI、InitPort 的 Rust 驱动或审计探针变化，且其余编译输入一致时，只解包两套 Lake 构建目录，使用本次编译的 Cargo 驱动。未命中或核对失败时，驱动按发布时间从新到旧读取非草稿版本（包括 RC）的清单，校验完整键相容版本的标签提交、资产摘要和 ZIP 中的来源。日志会显示 `CI build restored from Actions`、`CI build restored from Release` 或 `Cold CI build`。无可用产物时照常编译。
+`check.yml` 先用当前源码编译驱动并选择检查范围。需要 Lean 的作业依次查同一提交、相同完整兼容键和相同 Lake 编译键。驱动核对本仓 `dev` 上的成功运行、尝试号及产物名中的 SHA-256。该次运行要么通过完整检查并把 ZIP 暂存为 `omega-ci-build-ATTEMPT-SHA256`，要么通过受影响检查、两套库都已完整编译，并把摘要登记为 `omega-ci-affected-ATTEMPT-SHA256`。发布只接受前一种。完整键不同时，从固定来源与候选的 Git 树重新计算兼容键。CI、InitPort 的 Rust 驱动或审计探针变化，且其余编译输入一致时，只解包两套 Lake 构建目录，使用本次编译的 Cargo 驱动。未命中或核对失败时，驱动按发布时间从新到旧读取非草稿版本（包括 RC）的清单，校验完整键相容版本的标签提交、资产摘要和 ZIP 中的来源。日志会显示 `CI build restored from Actions`、`CI build restored from Release` 或 `Cold CI build`。无可用产物时照常编译。
 
-兼容键包含平台、工具链、构建配置、依赖锁、C 源码和 Rust 代码，不含 Lean 模块和 Markdown 说明，因此新增模块后归档仍然可用。Lake 按内容比较每个 Lean 模块，编译新增、修改过的模块及其下游。解包前，驱动列出自生产提交以来删除或改名的模块，并略过它们的全部产物。本地历史中找不到该提交时不恢复归档。ZIP 包含 `.lake/build`、`checks/mathlib/.lake/build` 和共享的 `tools/ci/target`，不含 `omega-checks` 报告、第三方依赖目录和临时投影。归档须小于 2 GiB，解包上限为 8 GiB、250,000 个文件。隔离解包失败时放弃该副本，安装阶段的磁盘错误会阻止检查使用部分产物。离线用户包仍从干净目录构建。当前审计和 Verus 检查独立执行。
+兼容键包含平台、工具链、构建配置、依赖锁、C 源码和 Rust 代码，不含 Lean 模块和 Markdown 说明，因此新增模块后归档仍然可用。Lake 按内容比较所请求的模块及其导入，编译新增、修改过的模块及其下游。解包前，驱动列出自生产提交以来删除或改名的模块，并略过它们的全部产物。本地历史中找不到该提交时不恢复归档。ZIP 包含 `.lake/build`、`checks/mathlib/.lake/build` 和共享的 `tools/ci/target`，不含 `omega-checks` 报告、第三方依赖目录和临时投影。归档须小于 2 GiB，解包上限为 8 GiB、250,000 个文件。隔离解包失败时放弃该副本，安装阶段的磁盘错误会阻止检查使用部分产物。离线用户包仍从干净目录构建。当前审计和 Verus 检查独立执行。
 
 ## 下游安装
 

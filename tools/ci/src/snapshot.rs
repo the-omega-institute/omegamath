@@ -108,6 +108,11 @@ const ROOTS: [&str; 3] = [
 const REPORTS: &str = ".lake/build/omega-checks";
 // The more specific source directory comes first.
 #[cfg(not(verus_keep_ghost))]
+const LIBRARY_ROOTS: [&str; 2] = [
+    ".lake/build/omega-strict/lib/lean/OmegaMath.olean",
+    "checks/mathlib/.lake/build/lib/lean/OmegaMath.olean",
+];
+#[cfg(not(verus_keep_ghost))]
 const LEAN_ROOTS: [&str; 4] = ["checks/mathlib/src/", "checks/mathlib/", "src/", "strict/"];
 #[cfg(not(verus_keep_ghost))]
 const MAX_ZIP: u64 = (2 << 30) - 1; // A GitHub Release asset must be under 2 GiB.
@@ -216,6 +221,7 @@ pub fn fixture(path: &Path, source: &str, run: u64, attempt: u64) -> Result<()> 
         zip.start_file(format!("{root}/output"), SimpleFileOptions::default())?;
         zip.write_all(b"compiled")?;
     }
+    zip.start_file(format!("{}/Gone.olean", ROOTS[0]), SimpleFileOptions::default())?;
     zip.finish()?;
     Ok(())
 }
@@ -282,7 +288,7 @@ fn add_tree(
     Ok(())
 }
 
-// verus-boundary f8310d2a0defba76621d30d140f2755a3eb7347bf1875465b2f70d1ad2dd97b1 Reads workflow inputs and publishes the completed ZIP and its digest.
+// verus-boundary 3a1e548b7af960f0d3115463568e0dcff07e9997b53766ba5f93020b3a341c6a Reads workflow inputs and publishes the completed ZIP and its digest.
 #[cfg(not(verus_keep_ghost))]
 pub(super) fn pack(root: &Path, path: &Path, env: &Env) -> Result<()> {
     let start = Instant::now();
@@ -300,6 +306,11 @@ pub(super) fn pack(root: &Path, path: &Path, env: &Env) -> Result<()> {
         ),
         "only a successful dev check may stage a CI build"
     );
+    // An archive without the whole library would replace a better one in later searches.
+    if !full && !LIBRARY_ROOTS.iter().all(|file| root.join(file).is_file()) {
+        println!("The affected checks did not build the whole library; keeping the previous archive.");
+        return Ok(());
+    }
     let build = if full {
         &release::FULL
     } else {
@@ -474,7 +485,7 @@ fn activate(stage: &Path, root: &Path, cargo: bool) -> Result<()> {
 }
 
 // Cargo uses mtimes, so its inputs need exact blob identities. Lake compares the contents
-// of the Lean modules, and a restore leaves out the outputs of modules deleted since.
+// of the modules it is asked for, and a restore leaves out the outputs of modules deleted since.
 // verus-boundary e3e4377277de740544ff47117d31b3dd172a383e2ae9b98a3d303f8971d214bb Hashes the fixed Git inputs for the full archive and the Lake compiler outputs, with the root Lake settings in place of their blob.
 #[cfg(not(verus_keep_ghost))]
 fn keys(run: &mut Run<'_>, env: &Env, source: &str) -> Result<(String, String)> {

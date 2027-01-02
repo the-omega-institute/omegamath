@@ -445,6 +445,7 @@ jobs:
 
       - name: Package the checked Omega compiler outputs
         id: snapshot
+        continue-on-error: ${{ steps.full.outcome != 'success' }}
         if: >-
           env.CACHE_WRITER == 'true' && steps.pinned.outcome == 'success' &&
           (steps.full.outcome == 'success' || steps.affected.outcome == 'success')
@@ -465,7 +466,9 @@ jobs:
           retention-days: 7
 
       - name: Record the Omega CI build for later checks
+        id: record
         if: steps.snapshot.outputs.record != ''
+        continue-on-error: true
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ${{ steps.snapshot.outputs.record }}
@@ -474,7 +477,7 @@ jobs:
           retention-days: 7
 
       - name: Save the verified Omega CI build
-        if: (steps.snapshot.outputs.artifact != '' || steps.snapshot.outputs.record != '') && steps.build_cache.outputs.cache-primary-key != ''
+        if: (steps.snapshot.outputs.artifact != '' || steps.record.outcome == 'success') && steps.build_cache.outputs.cache-primary-key != ''
         continue-on-error: true
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
