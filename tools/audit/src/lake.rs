@@ -548,8 +548,21 @@ pub(crate) fn profile_with_cache(file: &Path, args: &[String], cache: Option<&Pa
     run(&command, Some(&env))
 }
 
+// The projection loads every compiled foundation module together. Outputs from an
+// earlier revision must therefore be brought up to date with the requested closure.
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary f92ec54289b819fb649f652ce6973c9384e36cc3d86ba91275f67c2d8aa10843 Schedule isolated and hosted Lake processes against fingerprinted projections.
+// verus-boundary 03702b7d6edaef5b15687a73eb0ac7b556455a949dda52f333c224aa53ee3c22 Select the foundation modules that a projection has to find up to date.
+pub(crate) fn projected(g: &Graph, roots: &[String], compiled: &[String]) -> Result<Names> {
+    let modules = closure(g, roots)?
+        .into_iter()
+        .chain(compiled.iter().filter(|n| g.contains_key(*n)).cloned())
+        .filter(|n| foundation(n))
+        .collect();
+    Ok(terminal(g, &modules))
+}
+
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary e5938a8fbf6eea476f2d10552614fc0059c0ae66a0a878ea67145697cc93c8b2 Schedule isolated and hosted Lake processes against fingerprinted projections.
 fn profiles(
     g: &Graph,
     selections: &Map<String, Set>,
@@ -582,15 +595,16 @@ fn profiles(
         );
     }
     let roots = requested.intersection(&mixed).cloned().collect::<Names>();
-    let required = closure(g, &roots)?
-        .into_iter()
-        .filter(|n| foundation(n))
-        .collect();
-    independent.extend(terminal(g, &required).iter().map(|n| format!("+{n}")));
+    let base = path(BUILD).join("lib/lean");
+    let compiled = hosted::compiled_modules(&base)?;
+    independent.extend(
+        projected(g, &roots, &compiled)?
+            .iter()
+            .map(|n| format!("+{n}")),
+    );
     if independent.len() > options.len() {
         strict_cache::profile(g, &file, &independent, original.is_some())?
     }
-    let base = path(BUILD).join("lib/lean");
     let key = hosted::fingerprint(&base, &hosted::foundation_files(&base)?)?;
     profile(&hosted_config(config(&strict()?)?, &key)?, &witnesses)
 }

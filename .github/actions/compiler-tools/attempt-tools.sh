@@ -1,7 +1,7 @@
 #!/bin/sh
 set -eu
 
-profile=compiler-tools-v0.3.3
+profile=compiler-tools-v0.3.16
 tool_lock=0c17f670ef8a27b537bb0fd50a8743c2d21a39be65132732cb37d94315824c59
 publisher=trureturing-compiler-publication
 coordinator=compiler-release-coordinator
@@ -15,10 +15,10 @@ legacy_pair() {
 }
 
 published_pair() {
-    # Official omegamath-dev-include-package-version-linux-x86_64 bundle.
-    tool_source=e7f7a881337eaa44e3161342cfdbaa7fc2defdbb
-    publisher_sha=89edec47d0e18cea1d2ebf165529a2b20abd03d1d184c8bc15b792ac8f099ad1
-    coordinator_sha=b7b977932cd7faa0560411c9c2be1aa6280307f11196dd574dca27103f2f3757
+    # Official omegamath-dev-linux-x86_64 bundle, whose module keys leave out the package version.
+    tool_source=be1a2bc1722b4238a96cf08efb52109a89e78349
+    publisher_sha=1b9170748f3bc0a7bbdd10c3ab4c4aa943a1ae4cdc2c70b6727806727dcd4024
+    coordinator_sha=60360f382c1a49d908f6cbb101713048b1e9084bd1a5070d69bfa190ec3a8bec
 }
 
 fail() {

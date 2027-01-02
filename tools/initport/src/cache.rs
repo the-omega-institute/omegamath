@@ -220,15 +220,32 @@ fn hosted_inventory(files: &Set<&str>, isolated: bool) -> Result<()> {
 }
 
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary af1658843881b8aae826db0a931219dae2e8fdeaaaa09ea554ec561537fafc11 Frame scoped selection and hash the exact selected strict seed and native seed bytes.
+// verus-boundary 5b56560a0e54d5a6eb25460d05fdf7f9aafd7261e4d5eaa0b957923e35fa1fd2 Replace the blob of the root Lake configuration by its settings without the package version, which Lake does not use for compilation.
+fn tracked_inputs(tracked: &str, config: &str) -> Result<String> {
+    let mut table = toml::from_str::<toml::Table>(config)?;
+    table.remove("version");
+    let config = serde_json::to_string(&table)?;
+    Ok(tracked
+        .lines()
+        .map(|row| match row.split_once('\t') {
+            Some((_, "lakefile.toml")) => format!("lakefile.toml\t{config}\n"),
+            _ => format!("{row}\n"),
+        })
+        .collect())
+}
+
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary c892ad52ee7cab4a9b1e67f779eb256deed08fdeb4be42e736132c783f91627a Frame scoped selection and hash the exact selected strict seed and native seed bytes.
 fn input_digest(
     scope: &Scope<'_>,
     stage: &Path,
     lean: &str,
     heartbeats: Option<&str>,
     tracked: &str,
+    config: &str,
     native_abi: Option<&str>,
 ) -> Result<String> {
+    let tracked = tracked_inputs(tracked, config)?;
     let heartbeats = match heartbeats {
         Some(value) if !value.is_empty() && value.bytes().all(|byte| byte.is_ascii_digit()) => {
             let significant = value.trim_start_matches('0');
@@ -276,7 +293,7 @@ fn input_digest(
 }
 
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary 67c7afe9e307e53d2b525eb67b0bc92cd58e85e7017b8e66ec15027c1bf9d8c4 Obtain the same source and effective scoped input from either a producer or a reader.
+// verus-boundary e617c784a304f03f6d6fbbf4b6107edf56a6f9fccf26852c76b03e468d25d97b Obtain the same source and effective scoped input from either a producer or a reader.
 pub fn identity(scope: &Scope<'_>, stage: &Path) -> Result<Identity> {
     scope.check()?;
     let source = source()?;
@@ -313,6 +330,7 @@ pub fn identity(scope: &Scope<'_>, stage: &Path) -> Result<Identity> {
         !tracked.is_empty(),
         "missing declared generated product inputs"
     );
+    let config = fs::read_to_string("lakefile.toml")?;
     let heartbeats = std::env::var_os("OMEGA_PORT_HEARTBEATS");
     let heartbeats = heartbeats
         .as_deref()
@@ -326,6 +344,7 @@ pub fn identity(scope: &Scope<'_>, stage: &Path) -> Result<Identity> {
             lean.trim(),
             heartbeats,
             &tracked,
+            &config,
             native_abi.as_deref(),
         )?,
         native_replay: scope.native_replay,
@@ -609,7 +628,7 @@ mod tests {
                      100644 blob {guide}\tsrc/OmegaChecks/InitPort/README.zh-CN.md\n\
                      100644 blob {implementation}\tstrict/OmegaInit/Prelude.lean\n")
         };
-        let key = |rows: &str| input_digest(&scope, stage.path(), "Lean 4.35", None, rows, None);
+        let key = |rows: &str| input_digest(&scope, stage.path(), "Lean 4.35", None, rows, "", None);
         let first = key(&tracked("same", "old"))?;
         assert_eq!(first, key(&tracked("same", "new"))?);
         assert_ne!(first, key(&tracked("changed", "new"))?);
@@ -706,6 +725,41 @@ mod tests {
     }
 
     #[test]
+    fn a_new_package_version_keeps_the_generated_inputs() -> Result<()> {
+        let stage = tempfile::tempdir()?;
+        fs::create_dir(stage.path().join("seed"))?;
+        let scope = Scope {
+            roots: &["Init.Prelude".into()],
+            exclude: &[],
+            isolated: false,
+            native_replay: false,
+        };
+        let digest = |root: &str, other: &str, config: &str| {
+            let rows = format!(
+                "100644 blob {root}\tlakefile.toml\n\
+                 100644 blob {other}\tchecks/mathlib/lakefile.toml\n\
+                 100644 blob same\tstrict/OmegaInit/Prelude.lean\n"
+            );
+            input_digest(&scope, stage.path(), "Lean 4.35", None, &rows, config, None)
+        };
+        let config = "name = \"omegamath\"\nversion = \"0.8.0\"\n\
+                      [leanOptions]\nmaxSynthPendingDepth = 3\n\
+                      [[lean_lib]]\nname = \"OmegaMath\"\nversion = \"1\"\n";
+        let first = digest("a", "x", config)?;
+        assert_eq!(first, digest("b", "x", &config.replace("0.8.0", "0.9.0"))?);
+        for (old, new) in [
+            ("Depth = 3", "Depth = 4"),
+            ("\"OmegaMath\"", "\"OmegaInit\""),
+            ("version = \"1\"", "version = \"2\""),
+        ] {
+            assert_ne!(first, digest("b", "x", &config.replace(old, new))?);
+        }
+        assert_ne!(first, digest("a", "y", config)?);
+        assert!(digest("a", "x", "name =").is_err());
+        Ok(())
+    }
+
+    #[test]
     fn generated_view_identity_binds_root_order_and_selected_seed_bytes() -> Result<()> {
         let stage = tempfile::tempdir()?;
         let roots = vec!["Init.Prelude".into(), "Init.Core".into()];
@@ -719,7 +773,7 @@ mod tests {
         fs::create_dir(&seed)?;
         let part = seed.join("OmegaInit.olean.private");
         fs::write(&part, "seed-a")?;
-        let key = input_digest(&scope, stage.path(), "Lean 4.35", None, "tracked-a", None)?;
+        let key = input_digest(&scope, stage.path(), "Lean 4.35", None, "tracked-a", "", None)?;
         let native = Scope {
             native_replay: true,
             ..scope
@@ -732,12 +786,13 @@ mod tests {
                 "Lean 4.35",
                 None,
                 "tracked-a",
+                "",
                 Some("abi-a")
             )?
         );
         assert_ne!(
             key,
-            input_digest(&scope, stage.path(), "Lean 4.35", None, "tracked-b", None)?
+            input_digest(&scope, stage.path(), "Lean 4.35", None, "tracked-b", "", None)?
         );
         assert_eq!(
             key,
@@ -747,6 +802,7 @@ mod tests {
                 "Lean 4.35",
                 Some("005000"),
                 "tracked-a",
+                "",
                 None,
             )?
         );
@@ -763,6 +819,7 @@ mod tests {
                 "Lean 4.35",
                 None,
                 "tracked-a",
+                "",
                 None
             )?
         );
@@ -774,13 +831,14 @@ mod tests {
                 "Lean 4.35",
                 Some("9000"),
                 "tracked-a",
+                "",
                 None
             )?
         );
         fs::write(&part, "seed-b")?;
         assert_ne!(
             key,
-            input_digest(&scope, stage.path(), "Lean 4.35", None, "tracked-a", None)?
+            input_digest(&scope, stage.path(), "Lean 4.35", None, "tracked-a", "", None)?
         );
         Ok(())
     }

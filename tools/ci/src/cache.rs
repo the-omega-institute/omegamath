@@ -555,7 +555,7 @@ pub fn restore(run: &mut Run<'_>, env: &Env) -> Result<()> {
     Ok(())
 }
 
-// verus-boundary bba947bf560541abbc61c259be1fdb60327dc9054b7e6ca95efd010bf7e3383e Observes shared compiler identity and local Lake descriptor, toolchain and runner inputs.
+// verus-boundary 4af4fb0151587e5fe2e9c6b9a87bdf5371b389739e2b8d9b7a26e9382bd527c7 Observes shared compiler identity, the Lake settings without the package version, and the lock, toolchain and runner inputs.
 #[cfg(not(verus_keep_ghost))]
 fn native_key(run: &mut Run<'_>, env: &Env, root: &Path, profile: RootFacet) -> Result<String> {
     let publisher = required(env, "OMEGA_NATIVE_PUBLISHER")?;
@@ -573,7 +573,13 @@ fn native_key(run: &mut Run<'_>, env: &Env, root: &Path, profile: RootFacet) -> 
         .context("missing root native compiler key")?;
     let descriptors: Vec<String> = ["lakefile.toml", "lake-manifest.json", "lean-toolchain"]
         .iter()
-        .map(|file| Ok(format!("{:x}", Sha256::digest(fs::read(root.join(file))?))))
+        .map(|file| {
+            let bytes = fs::read(root.join(file))?;
+            let config = (*file == "lakefile.toml")
+                .then(|| std::str::from_utf8(&bytes).ok().and_then(version_scope::compiler_config))
+                .flatten();
+            Ok(format!("{:x}", Sha256::digest(config.as_deref().map_or(&bytes[..], str::as_bytes))))
+        })
         .collect::<Result<_>>()?;
     let native = json!({
         "facet": profile.facet,
