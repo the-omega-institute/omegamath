@@ -53,6 +53,8 @@ jobs:
           sparse-checkout-cone-mode: false
           persist-credentials: false
       - uses: ./workflow-tools/.github/actions/compiler-tools
+        with:
+          artifact-products: 'true'
       - id: pin
         env:
           GH_TOKEN: ${{ github.token }}
@@ -183,6 +185,7 @@ jobs:
         with:
           workspace: omegamath
           source: ${{ needs.pin.outputs.source }}
+          artifact-products: 'true'
           prepare-lean: 'true'
           cache-writes: 'true'
       - name: Open the pinned compiler Release before computing the plan
@@ -266,6 +269,7 @@ jobs:
         with:
           workspace: omegamath
           source: ${{ needs.plan.outputs.source }}
+          artifact-products: 'true'
           coordinator: 'true'
           cache-writes: 'true'
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -298,7 +302,7 @@ jobs:
           "$PUBLISHER" compiler-coordinate-prepare
           test -s "$RUNNER_TEMP/compiler-resume/module-plan.json"
           sh "$GITHUB_WORKSPACE/workflow-tools/.github/actions/compiler-tools/attempt-tools.sh" stage \
-            "$HANDOFF_SOURCE" "$TOOL_SOURCE" "$TOOL_LOCK_SHA256"
+            "$HANDOFF_SOURCE" "$TOOL_SOURCE" "$TOOL_LOCK_SHA256" "$PUBLISHER"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: compiler-resume-plan-${{ github.run_attempt }}
@@ -344,6 +348,7 @@ jobs:
         with:
           workspace: omegamath
           source: ${{ needs.plan.outputs.source }}
+          artifact-products: 'true'
           coordinator: 'true'
           cache-writes: 'true'
       - name: Install the pinned dispatch classifier
