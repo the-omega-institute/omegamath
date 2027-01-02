@@ -38,10 +38,12 @@ structure IntervalMap (D : RatioInterval) where
 of width at most `ε`.
 
 The interval `[x, x]` has width zero, so the rate forces the value there to be a single rational
-number (`Extension.same_point`). An interval extension therefore belongs to one function with
-rational values at the rational points of `D`. Functions with irrational values at rational points,
-such as the exponential function, the sine, the logarithm and the square root, have no interval
-extension in this sense on an interval of positive length. -/
+number (`Extension.same_point`). A function with an irrational value at one rational point of `D`
+therefore has no interval extension on `D`. For the square root on an interval of positive length
+this is proved in `Extension.not_square_root`. It also applies to the exponential function, the sine
+and the logarithm, because their values are irrational at every rational number in their domain
+except `0`, `0` and `1`; those irrationality theorems are known but not proved in this library.
+`StreamExtension` allows irrational values. -/
 structure Extension (D : RatioInterval) where
   map : IntervalMap D
   precision : FiniteRatio → FiniteRatio
