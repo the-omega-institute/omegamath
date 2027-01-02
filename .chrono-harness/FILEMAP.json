@@ -27868,6 +27868,22 @@
       }
     },
     {
+      "path": "src/OmegaMath/Computability/ArchiveClockAmbiguity.lean",
+      "owner": "omega",
+      "surface": "product",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "test-execution",
+          "to": "test:omega-audit"
+        }
+      ],
+      "verification": {
+        "role": "data",
+        "roots": []
+      }
+    },
+    {
       "path": "src/OmegaMath/Computability/ArchiveClockApproximation.lean",
       "owner": "omega",
       "surface": "product",
@@ -28188,6 +28204,38 @@
       }
     },
     {
+      "path": "src/OmegaMath/Computability/ArchiveClockLine.lean",
+      "owner": "omega",
+      "surface": "product",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "test-execution",
+          "to": "test:omega-audit"
+        }
+      ],
+      "verification": {
+        "role": "data",
+        "roots": []
+      }
+    },
+    {
+      "path": "src/OmegaMath/Computability/ArchiveClockListing.lean",
+      "owner": "omega",
+      "surface": "product",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "test-execution",
+          "to": "test:omega-audit"
+        }
+      ],
+      "verification": {
+        "role": "data",
+        "roots": []
+      }
+    },
+    {
       "path": "src/OmegaMath/Computability/ArchiveClockMatchingActions.lean",
       "owner": "omega",
       "surface": "product",
@@ -28380,7 +28428,55 @@
       }
     },
     {
+      "path": "src/OmegaMath/Computability/ArchiveClockOneAction.lean",
+      "owner": "omega",
+      "surface": "product",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "test-execution",
+          "to": "test:omega-audit"
+        }
+      ],
+      "verification": {
+        "role": "data",
+        "roots": []
+      }
+    },
+    {
       "path": "src/OmegaMath/Computability/ArchiveClockOneActionPeriod.lean",
+      "owner": "omega",
+      "surface": "product",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "test-execution",
+          "to": "test:omega-audit"
+        }
+      ],
+      "verification": {
+        "role": "data",
+        "roots": []
+      }
+    },
+    {
+      "path": "src/OmegaMath/Computability/ArchiveClockOneActionReadings.lean",
+      "owner": "omega",
+      "surface": "product",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "test-execution",
+          "to": "test:omega-audit"
+        }
+      ],
+      "verification": {
+        "role": "data",
+        "roots": []
+      }
+    },
+    {
+      "path": "src/OmegaMath/Computability/ArchiveClockOneActionStarts.lean",
       "owner": "omega",
       "surface": "product",
       "cost": "unmeasured",
@@ -28572,6 +28668,38 @@
       }
     },
     {
+      "path": "src/OmegaMath/Computability/ArchiveClockRing.lean",
+      "owner": "omega",
+      "surface": "product",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "test-execution",
+          "to": "test:omega-audit"
+        }
+      ],
+      "verification": {
+        "role": "data",
+        "roots": []
+      }
+    },
+    {
+      "path": "src/OmegaMath/Computability/ArchiveClockRotor.lean",
+      "owner": "omega",
+      "surface": "product",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "test-execution",
+          "to": "test:omega-audit"
+        }
+      ],
+      "verification": {
+        "role": "data",
+        "roots": []
+      }
+    },
+    {
       "path": "src/OmegaMath/Computability/ArchiveClockScaledAdjacent.lean",
       "owner": "omega",
       "surface": "product",
@@ -28700,6 +28828,38 @@
       }
     },
     {
+      "path": "src/OmegaMath/Computability/ArchiveClockStartCutoff.lean",
+      "owner": "omega",
+      "surface": "product",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "test-execution",
+          "to": "test:omega-audit"
+        }
+      ],
+      "verification": {
+        "role": "data",
+        "roots": []
+      }
+    },
+    {
+      "path": "src/OmegaMath/Computability/ArchiveClockStartCutoffSharp.lean",
+      "owner": "omega",
+      "surface": "product",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "test-execution",
+          "to": "test:omega-audit"
+        }
+      ],
+      "verification": {
+        "role": "data",
+        "roots": []
+      }
+    },
+    {
       "path": "src/OmegaMath/Computability/ArchiveClockToggleExtrema.lean",
       "owner": "omega",
       "surface": "product",
@@ -28732,6 +28892,22 @@
       }
     },
     {
+      "path": "src/OmegaMath/Computability/ArchiveClockTwoActions.lean",
+      "owner": "omega",
+      "surface": "product",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "test-execution",
+          "to": "test:omega-audit"
+        }
+      ],
+      "verification": {
+        "role": "data",
+        "roots": []
+      }
+    },
+    {
       "path": "src/OmegaMath/Computability/ArchiveClockUniformRadius.lean",
       "owner": "omega",
       "surface": "product",
@@ -28749,6 +28925,22 @@
     },
     {
       "path": "src/OmegaMath/Computability/ArchiveClockWeightedWalk.lean",
+      "owner": "omega",
+      "surface": "product",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "test-execution",
+          "to": "test:omega-audit"
+        }
+      ],
+      "verification": {
+        "role": "data",
+        "roots": []
+      }
+    },
+    {
+      "path": "src/OmegaMath/Computability/ArchiveClockWing.lean",
       "owner": "omega",
       "surface": "product",
       "cost": "unmeasured",
@@ -29917,6 +30109,22 @@
     },
     {
       "path": "src/OmegaMath/Data/FiniteRatio/Reduce.lean",
+      "owner": "omega",
+      "surface": "product",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "test-execution",
+          "to": "test:omega-audit"
+        }
+      ],
+      "verification": {
+        "role": "data",
+        "roots": []
+      }
+    },
+    {
+      "path": "src/OmegaMath/Data/FirstDifference.lean",
       "owner": "omega",
       "surface": "product",
       "cost": "unmeasured",
