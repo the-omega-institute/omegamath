@@ -25,33 +25,18 @@ noncomputable section
 namespace Omega.RatioPolynomial
 
 open CoeffList (Same C linear rootProduct Counts IsMonic withMultiplicity)
-open FiniteRatio (Lt Equivalent zero equivalent_symm equivalent_trans)
-open RatioInterval.Sequence (RealNumber IsDyadic Precedes Overlap const)
-open RatioInterval.Sequence.RealNumber (ofRatio ring ringLaws Equal)
+open FiniteRatio (equivalent_symm equivalent_trans)
+open RatioInterval.Sequence (RealNumber IsDyadic Precedes const)
+open RatioInterval.Sequence.RealNumber (ofRatio ring ringLaws Equal unit_of_precedes)
 
 /-! ### Different real numbers and units -/
-
-/-- If one real number precedes another one, then the difference is a unit. -/
-theorem unit_of_precedes {x y : RealNumber} (h : Precedes x.val y.val) :
-    ring.Divides (ring.sub x y) ring.one :=
-  (h.later x.property.nested y.property.nested).elim (fun k hk =>
-    have up : Lt ((ring.sub x y).val k).upper zero :=
-      FiniteRatio.lt_congr (FiniteRatio.neg_sub _ _) FiniteRatio.neg_zero
-        (FiniteRatio.neg_lt_neg (FiniteRatio.sub_pos_iff.mpr (hk k.succ (Nat.le_succ k))))
-    have away : RatioInterval.AvoidsZero ((ring.sub x y).val k) :=
-      Or.inr ⟨FiniteRatio.lt_of_le_of_lt ((ring.sub x y).property.ordered k) up, up⟩
-    ⟨(ring.sub x y).inv k away,
-      ringLaws.symm (RatioInterval.Sequence.RealNumber.mul_inv (ring.sub x y) k away)⟩)
 
 /-- The difference of two real roots of a nonzero polynomial is zero or a unit. -/
 theorem IsRoot.eqv_or_unit {p : List FiniteRatio} (hp : Not (Same ratios p List.nil))
     {x y : RealNumber} (hx : IsRoot p x.val) (hy : IsRoot p y.val) :
     Or (Equal x y) (ring.Divides (ring.sub x y) ring.one) :=
-  (hx.trichotomy hp hy).elim Or.inl (fun h => Or.inr (h.elim unit_of_precedes (fun h =>
-    (unit_of_precedes h).elim (fun c hc => ⟨ring.neg c, ringLaws.trans hc
-      (Polynomial.prove ring ringLaws (.cons x (.cons y (.cons c (.nil ring))))
-        ((Polynomial.e1.sub Polynomial.e0).mul Polynomial.e2)
-        ((Polynomial.e0.sub Polynomial.e1).mul Polynomial.e2.neg) rfl)⟩))))
+  (hx.trichotomy hp hy).elim Or.inl (fun h => Or.inr (h.elim unit_of_precedes
+    (fun h => CommRingOps.Divides.sub_comm ringLaws (unit_of_precedes h))))
 
 /-- For a real root of a nonzero polynomial it is decided whether it is smaller than a ratio. -/
 theorem IsRoot.below_or_not {p : List FiniteRatio} (hp : Not (Same ratios p List.nil))

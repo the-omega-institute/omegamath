@@ -88,6 +88,11 @@ theorem mul' {a b : A} (c : A) (h : r.Divides a b) : r.Divides a (r.mul c b) :=
 theorem neg {a b : A} (h : r.Divides a b) : r.Divides a (r.neg b) :=
   h.elim (fun m hm => ⟨r.neg m, law.trans (law.neg_congr hm) (law.symm (law.mul_neg a m))⟩)
 
+/-- If `b - a` divides an element, then so does `a - b`. -/
+theorem sub_comm {a b c : A} (h : r.Divides (r.sub b a) c) : r.Divides (r.sub a b) c :=
+  h.elim (fun m hm => ⟨r.neg m, law.trans hm (prove r law (vars r a b m a a a a a)
+    ((e1.sub e0).mul e2) ((e0.sub e1).mul e2.neg) rfl)⟩)
+
 /-- A common divisor divides every difference. -/
 theorem sub {a b c : A} (h : r.Divides a b) (g : r.Divides a c) : r.Divides a (r.sub b c) :=
   add law h (neg law g)
