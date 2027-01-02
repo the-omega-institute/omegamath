@@ -35,6 +35,8 @@ public import OmegaMath.Algebra.ClosedWord.TetrahedralFrame
 public import OmegaMath.Algebra.CubicReport
 public import OmegaMath.Algebra.DeMorgan.FixedSets
 public import OmegaMath.Algebra.DeMorgan.Propositional
+public import OmegaMath.Algebra.Determinant.CayleyHamilton
+public import OmegaMath.Algebra.Determinant.PrincipalMinor
 public import OmegaMath.Algebra.Determinant.Product
 public import OmegaMath.Algebra.Determinant.SmallSizes
 public import OmegaMath.Algebra.FiniteDifferences
@@ -64,8 +66,10 @@ public import OmegaMath.Algebra.Ring.AxisAffine.Maximal
 public import OmegaMath.Algebra.Ring.AxisAffine.Witnesses
 public import OmegaMath.Algebra.Ring.AxisAffine.WordCount
 public import OmegaMath.Algebra.Ring.AxisAffine.WordEntailment
+public import OmegaMath.Algebra.Ring.TorsionFree
 public import OmegaMath.Algebra.Semiring.Examples
 public import OmegaMath.Algebra.SmallField.Field
+public import OmegaMath.Algebra.SmallField.SeparablePart
 public import OmegaMath.Algebra.ThreeTraces
 public import OmegaMath.Arithmetic.CompactFloor
 public import OmegaMath.Arithmetic.ContinuedFraction
@@ -80,6 +84,10 @@ public import OmegaMath.Arithmetic.Fibonacci.AlternatingSum
 public import OmegaMath.Arithmetic.Machin.Enclosure
 public import OmegaMath.Arithmetic.RatioInterval.Sequence.Shifts
 public import OmegaMath.Arithmetic.ReciprocalReadings
+public import OmegaMath.Arithmetic.RootIsolation.ApproximateEigenvector
+public import OmegaMath.Arithmetic.RootIsolation.Cubic
+public import OmegaMath.Arithmetic.RootIsolation.EigenvalueSum
+public import OmegaMath.Arithmetic.RootIsolation.SmallEigenvalues
 public import OmegaMath.Arithmetic.SplitPair
 public import OmegaMath.Arithmetic.WDigits.Codec
 public import OmegaMath.Arithmetic.WDigits.Geometric
