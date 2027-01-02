@@ -493,7 +493,9 @@ lake test -- OmegaInit OmegaMathlib OmegaMath
 mise exec -- cargo run --locked --manifest-path tools/audit/Cargo.toml -- check --full
 ```
 
-严格端检查由 Lake 作为构建目标运行，每个严格模块各有一个目标。它载入该模块已检查过的导入，核对导入规则，并在内核中重放该模块的声明，再把结果写入 `.lake/build/omega-strict/records`。记录写明模块的文件、检查程序和各个导入的记录。修改一个模块后，只重放该模块和导入内容随之变化的模块。`OmegaInit` 与 `OmegaMathlib` 同官方库的比较是另一个目标，只修改 `OmegaMath` 时不会重新运行。最后一步导入整个库，把每份记录与磁盘上的文件核对。完整审计先删除这些记录，再全部重放。[检查目标](../tools/audit/targets/lakefile.lean) · [检查记录](OmegaChecks/ModuleRecord.lean)
+严格端检查由 Lake 作为构建目标运行，每个严格模块各有一个目标。它载入该模块已检查过的导入，核对导入规则，在内核中重放该模块的声明，并与模块中保存的声明逐项比较，再把结果写入 `.lake/build/omega-strict/records`。记录写明模块的文件、检查程序和各个导入的记录。修改一个模块后，只重放该模块和导入内容随之变化的模块。`OmegaInit` 与 `OmegaMathlib` 同官方库的比较是另一个目标，只修改 `OmegaMath` 时不会重新运行。最后一步导入整个库，把每份记录与磁盘上的文件核对。[检查目标](../tools/audit/targets/lakefile.lean) · [检查记录](OmegaChecks/ModuleRecord.lean)
+
+增量检查依赖 `.lake/build` 中的记录和编译产物，CI 从受保护分支上成功的运行恢复它们。完整审计和每次发布先删除这些记录。核对完成后，它们还会不使用记录，在一个空内核中把整个严格库重放一遍。
 
 完整双编把官方侧公开声明、所属模块及传递公理依赖写入 `.lake/build/omega-checks/official-axioms.json`，局部双编写入同目录的 `selected-official-axioms.json`。CI 将本次比较生成的报告作为 `omega-official-axioms` 上传。
 
