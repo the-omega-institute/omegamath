@@ -247,6 +247,18 @@ jobs:
           OMEGA_ROOT_RESTORE: ${{ steps.omega.outputs.needs-build == 'true' }}
           OMEGA_ROOT_SCOPE: ${{ steps.omega.outputs.mode }}
         run: |
+          export BENCHMARK_PUBLISHER="$PUBLISHER"
+          PUBLISHER="$RUNNER_TEMP/omega-pinned-publisher"
+          export PUBLISHER
+          cat > "$PUBLISHER" <<'SH'
+          #!/bin/sh
+          set -eu
+          if [ "$#" -eq 2 ] && [ "$1" = read-published-index ] && [ "$2" = compiler ]; then
+            set -- "$@" "lean-modules-$BENCHMARK_SOURCE"
+          fi
+          exec "$BENCHMARK_PUBLISHER" "$@"
+          SH
+          chmod +x "$PUBLISHER"
           tools/ci/target/debug/omega-ci restore-compiler | tee "$RUNNER_TEMP/omega-root-warm-restore.log"
           sed -n 's/^Omega root compiler restore: //p' "$RUNNER_TEMP/omega-root-warm-restore.log" |
             jq -e --arg version "lean-modules-$BENCHMARK_SOURCE" '
